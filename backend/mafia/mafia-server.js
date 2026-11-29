@@ -28,6 +28,8 @@ var Settings = require('./mafia-settings');
 var Game = require('./mafia-game');
 var Village = require('./mafia-village');
 /** المحرك حسب النظام اللي اختاره المذيع: «القرية» (النظام الجديد) أو الحالي */
+// أقل نسخة صفحات نقبلها (MafiaNet.V بـgames/mafia/mafia-net.js — ترسل مع caps). 2 = النسختين، والليل بنفس الوقت، وشاشة جوال القرية
+var MIN_CLIENT_V = 2;
 function engineFor(settings) { return settings && settings.system === 'village' ? Village : Game; }
 
 // حدود ملامح الشخصية (لازم تطابق اللوحات في games/mafia/mafia-looks.js)
@@ -338,7 +340,13 @@ function onMessage(client, msg) {
 
     if (t === 'ping') return send(client, { t: 'pong', k: msg.k, now: Date.now() });
     // الصفحة تدعم الشات بالإضافات (chatAdd) — وresync لو اللي عندها ما يطابق: الشات الكامل بالتحديث الجاي
-    if (t === 'caps') { client.chatDelta = !!msg.chatDelta; return; }
+    if (t === 'caps') { client.chatDelta = !!msg.chatDelta; client.v = Number(msg.v) || 0; return; }
+    // صفحة قديمة (بالكاش من قبل آخر تحديث) تعرض شاشة غلط، مثل جوال يطلع له تصميم نسخة ألعاب أيمن وهو بالنسخة المعروفة:
+    // ما ندخّلها، ونقول لها تتحدّث. الصفحات الجديدة تتحدّث لحالها (reload)، والقديمة تعرض الرسالة بشاشة رقم الروم
+    if ((t === 'host' || t === 'join' || t === 'resume') && !(client.v >= MIN_CLIENT_V)) {
+        send(client, { t: 'reload' });
+        return send(client, { t: 'err', err: 'صفحة اللعبة قديمة — حدّث الصفحة (اسحب الصفحة لتحت أو اضغط تحديث) وادخل من جديد', step: 'code' });
+    }
     if (t === 'resync') { client.chatNs = null; client.lastView = null; if (room) room.dirty = true; return; }
 
     if (t === 'schema') return send(client, { t: 'schema', schema: Settings.SCHEMA, village: Settings.VILLAGE_SCHEMA, villageRoles: Settings.VILLAGE_ROLES });
