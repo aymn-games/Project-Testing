@@ -213,11 +213,11 @@ window.MafiaNet = { now: function () { return Date.now(); } };
     $('skip').onclick = function () { if (game) game.endStage(); };
 
     window.__demo = { game: function () { return game; } };   // للتجربة الآلية بس
-    // إطار المشهد ثلاثي الأبعاد: نفس تحويل village.html (الصبح = نهار بدون لقطات سينمائية، والليل بجو المافيا)
+    // إطار المشهد ثلاثي الأبعاد: نفس تحويل village.html (أول الصبح مشهد الهجوم بالسوق، وبعده نهار، والليل بجو المافيا)
     window.__mafiaFrame = function () {
         var G = game ? H : null, now = Date.now();
         if (!G) return { G: null, room: null, now: now };
-        return { G: Object.assign({}, G, { phase: G.phase === 'dawn' ? 'day' : G.phase, seq: [], turn: G.phase === 'night' ? 'mafia' : null }), room: null, now: now };
+        return { G: V.sceneFrame(G, now), room: null, now: now };
     };
     function stop() { clearInterval(tick); tick = null; game = null; botT = {}; }
 
@@ -297,13 +297,14 @@ window.MafiaNet = { now: function () { return Date.now(); } };
     function renderHost(G) {
         H = G;
         var ph_ = G.phase, alive = G.players.filter(function (p) { return p.alive; });
-        $('screen').classList.toggle('sun', ['dawn', 'day', 'vote', 'verdict'].indexOf(ph_) >= 0);
-        var night = ph_ === 'night' || ph_ === 'reveal';
+        $('screen').classList.toggle('sun', ['dawn', 'day', 'vote', 'verdict'].indexOf(ph_) >= 0 && !(ph_ === 'dawn' && V.dawnShot(G, Date.now()).on));
+        var night = ph_ === 'night' || ph_ === 'reveal' || (ph_ === 'dawn' && V.dawnShot(G, Date.now()).on);   // مشهد الهجوم بالسوق لسه ليل
         $('dayIco').textContent = night ? '🌙' : '☀️';
         $('dayTxt').textContent = ph_ === 'reveal' ? 'المافيا' : (night ? 'الليلة ' : 'النهار ') + G.round;
         $('aliveTxt').textContent = alive.length + ' أحياء';
         show('dayBox', ph_ !== 'over'); show('banner', ph_ !== 'over');
         var b = { reveal: ['افتحوا هواتفكم', 'كل واحد يعرف دوره من هاتفه، ولا يقوله لأحد'], night: ['الليلة ' + G.round, 'القرية نايمة… الأدوار تختار من جوالاتها 🌙'], dawn: ['', 'طلع الصبح على القرية', 1], day: ['النهار ' + G.round, 'ناقشوا: من المافيا؟'], vote: ['صوّت ' + alive.filter(function (p) { return G.votes[p.id]; }).length + ' من ' + alive.length + ' · صوت واحد لكل لاعب ولا يتغيّر', 'صوّتوا من هواتفكم: من المافيا؟', 1], verdict: ['', 'قرار القرية'] }[ph_] || ['', ''];
+        if (ph_ === 'dawn' && V.dawnShot(G, Date.now()).on) b = ['الليلة ' + G.round, 'في ظلام الليل… 🌙'];   // مشهد الهجوم بالسوق
         $('bSub').textContent = b[0]; $('bSub').classList.toggle('hide', !b[0]); $('bTitle').textContent = b[1]; $('bTitle').classList.toggle('gold', !!b[2]);
         // الساحة
         var t = G.tally || {};
@@ -325,14 +326,15 @@ window.MafiaNet = { now: function () { return Date.now(); } };
         var G = H; if (!G) return;
         var left = G.endsAt ? Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)) : 0, st = G.endsAt && ['over', 'dawn', 'verdict'].indexOf(G.phase) < 0;
         show('timer', st); if (st) $('timer').textContent = left;
+        var shotOn = V.dawnShot(G, Date.now()).on; if (liveHost.shot !== shotOn) { liveHost.shot = shotOn; renderHost(G); return; }   // نهاية مشهد الهجوم: لافتة «طلع الصبح»
         renderMorning(G); renderVerdict(G);
         if (G.phase === 'verdict' && !liveHost.rev && Date.now() - G.phaseAt >= 6400) { liveHost.rev = true; renderHost(G); }
         if (G.phase !== 'verdict') liveHost.rev = false;
     }
     var WHY = { mafia: 'قتلته المافيا', sniper: 'أصابته رصاصة القنّاص' };
     function renderMorning(G) {
-        var on = G.phase === 'dawn' && G.morning; show('morning', on); if (!on) return;
-        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - G.phaseAt - 900) / 1400) + 1));
+        var d = V.dawnShot(G, Date.now()), on = G.phase === 'dawn' && G.morning && !d.on; show('morning', on); if (!on) return;   // بعد مشهد الهجوم
+        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - G.phaseAt - d.ms - 900) / 1400) + 1));
         once('m', G.phaseAt + ':' + shown, function () {
             if (!items.length) { $('morning').innerHTML = '<div class="mi quiet">🌙 ليلة هادية… ما مات أحد</div>'; return; }
             $('morning').innerHTML = items.slice(0, shown).map(function (it) {

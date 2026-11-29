@@ -234,13 +234,14 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
     var ITEM_FIRST = 900, ITEM_GAP = 1400;  // ظهور سطور «طلع الصبح» واحد ورا الثاني
 
     // المشهد ثلاثي الأبعاد نفسه حق النظام الحالي: نعطيه نسخة من الحالة بمراحله هو
-    // (الصبح = نهار بدون لقطات سينمائية، والليل بجو المافيا)
+    // (أول الصبح مشهد الهجوم بالسوق لو المافيا هاجمت — MafiaVillage.sceneFrame — وبعده نهار، والليل بجو المافيا)
     window.__mafiaFrame = function () {
         var G = S.G, now = NET.now();
         if (!G) return { G: null, room: S.room, now: now };
-        var ph = G.phase === 'dawn' ? 'day' : G.phase;
-        return { G: Object.assign({}, G, { phase: ph, seq: [], turn: G.phase === 'night' ? 'mafia' : null }), room: S.room, now: now };
+        return { G: V.sceneFrame(G, now), room: S.room, now: now };
     };
+    // وقت الصبح بعد مشهد الهجوم (سطور «طلع الصبح» تبدأ بعده)
+    function morningT(G) { return NET.now() - G.phaseAt - V.dawnShot(G, NET.now()).ms; }
 
     // ---------------------------------------------------------------- الاتصال
     var net = NET.connect(onMsg, function () {
@@ -282,7 +283,7 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         document.body.classList.toggle('is-over', ph === 'over');
         // بطاقة اليوم
         showOnly('day', ph !== 'over');
-        var night = ph === 'night' || ph === 'reveal';
+        var night = ph === 'night' || ph === 'reveal' || (ph === 'dawn' && V.dawnShot(G, NET.now()).on);   // مشهد الهجوم بالسوق لسه ليل
         $('dayIco').textContent = night ? '🌙' : '☀️';
         $('dayTxt').innerHTML = ph === 'reveal' ? 'المافيا' : (night ? 'الليلة ' : 'النهار ') + '<em>' + G.round + '</em>';
         $('aliveTxt').textContent = alive().length + ' أحياء';
@@ -306,7 +307,7 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         var ph = G.phase; showOnly('banner', ph !== 'over');
         if (ph === 'reveal') banner('افتحوا هواتفكم', 'كل واحد يعرف دوره من هاتفه، ولا يقوله لأحد');
         else if (ph === 'night') banner('الليلة ' + G.round, 'القرية نايمة… الأدوار تختار من جوالاتها 🌙');
-        else if (ph === 'dawn') banner('', 'طلع الصبح على القرية', true);
+        else if (ph === 'dawn') { if (V.dawnShot(G, NET.now()).on) banner('الليلة ' + G.round, 'في ظلام الليل… 🌙'); else banner('', 'طلع الصبح على القرية', true); }
         else if (ph === 'day') banner('النهار ' + G.round, 'ناقشوا: من المافيا؟', false, '🗳️ ابدأ التصويت الحين');
         else if (ph === 'vote') {
             var n = alive().length, done = alive().filter(function (p) { return G.votes[p.id]; }).length;
@@ -329,8 +330,8 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
     // «طلع الصبح على القرية»: مين مات (وسببه ودوره) ومين نجا
     var WHY = { mafia: 'قتلته المافيا', sniper: 'أصابته رصاصة القنّاص' };
     function renderMorning(G) {
-        var on = G.phase === 'dawn' && G.morning; showOnly('morning', on); if (!on) return;
-        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((NET.now() - G.phaseAt - ITEM_FIRST) / ITEM_GAP) + 1));
+        var on = G.phase === 'dawn' && G.morning && !V.dawnShot(G, NET.now()).on; showOnly('morning', on); if (!on) return;   // بعد مشهد الهجوم
+        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((morningT(G) - ITEM_FIRST) / ITEM_GAP) + 1));
         once('morning', G.phaseAt + ':' + shown, function () {
             if (!items.length) { $('morning').innerHTML = '<div class="mi quiet">🌙 ليلة هادية… ما مات أحد</div>'; return; }
             $('morning').innerHTML = items.slice(0, shown).map(function (it) {
@@ -450,7 +451,7 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         if (key !== last.phase) {
             last.phase = key; last.items = 0;
             if (G.phase === 'night') SF.cue('owl', {});
-            else if (G.phase === 'dawn') SF.cue('bell', {});
+            else if (G.phase === 'dawn' && !V.dawnShot(G, NET.now()).on) SF.cue('bell', {});   // لو فيه مشهد هجوم: الجرس بعده (tickUI)
             else if (G.phase === 'vote') SF.cue('whoosh', {});
         }
     }
@@ -468,8 +469,11 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         }
         // الأجزاء المتحركة بالوقت: سطور الصبح، ومراحل القرار
         if (G.phase === 'dawn') {
+            // نهاية مشهد الهجوم: لافتة «طلع الصبح» والجرس
+            var shotOn = V.dawnShot(G, NET.now()).on;
+            if (last.shotOn !== shotOn) { if (last.shotOn && !shotOn && window.MafiaSFX) window.MafiaSFX.cue('bell', {}); last.shotOn = shotOn; render(); }
             renderMorning(G);
-            var n = G.morning ? Math.min(G.morning.items.length, Math.max(0, Math.floor((NET.now() - G.phaseAt - ITEM_FIRST) / ITEM_GAP) + 1)) : 0;
+            var n = G.morning && !shotOn ? Math.min(G.morning.items.length, Math.max(0, Math.floor((morningT(G) - ITEM_FIRST) / ITEM_GAP) + 1)) : 0;
             if (n > last.items && window.MafiaSFX) { var it = G.morning.items[n - 1]; window.MafiaSFX.cue(/^saved/.test(it.kind) ? 'heal' : 'stinger', {}); }
             last.items = n;
         }

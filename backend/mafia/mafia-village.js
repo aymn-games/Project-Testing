@@ -33,6 +33,8 @@ var Settings = require('./mafia-settings');
 var REVEAL_MS = 10000;
 var VERDICT_MS = 14000;       // مشهد الطرد: يقوم ويمشي لقدّام (لين ~5.6ث) ← «هل كان من المافيا؟» ← الكشف (6.4ث) ← يزعل ← يختفي (mafia-scene.js)
 var DAWN_BASE_MS = 4500, DAWN_ITEM_MS = 2600, DAWN_MAX_MS = 26000;
+// مشهد الهجوم بالسوق أول الصبح (نفس لقطات النظام الحالي بـmafia-scene.js — SHOT.attack/save بـmafia-game.js)
+var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000;
 var EARLY_END_MS = 1500;      // الكل خلّص (أكّد اختياره/صوّت) ← المرحلة تنتهي بعد هالمدة
 var CHAT_MAX = 250;
 var NIGHT_ROLES = ['mafia', 'forger', 'doctor', 'detective', 'bodyguard', 'sniper'];
@@ -209,9 +211,18 @@ function gameApi(G, hooks, restored) {
             sys(saved[id] === 'guard' ? '🛡️ حاولت المافيا قتل ' + p.name + ' فحماه الحارس الشخصي ونجا' : '💚 حاولوا قتل ' + p.name + ' لكن الطبيب أنقذه في آخر لحظة');
         });
         if (!items.length) sys('🌙 ليلة هادية — ما مات أحد');
-        G.morning = { round: G.round, items: items };
+        // مشهد البث: هجوم المافيا بالسوق (لين هدفين)، ولو الطبيب أنقذ أحد منهم لقطة إنقاذ بعده. القنّاص بدون مشهد
+        var hits = attacks.map(function (a) { return a.target; }).slice(0, 2), shot = null, shotMs = 0;
+        if (hits.length) {
+            var rescue = hits.filter(function (id) { return saved[id] === 'doctor'; });
+            shot = { target: hits[0], saved: !dies[hits[0]] };
+            if (hits[1]) { shot.target2 = hits[1]; shot.saved2 = !dies[hits[1]]; }
+            if (rescue.length) shot.rescue = rescue;
+            shotMs = SHOT_ATTACK_MS + (rescue.length ? SHOT_SAVE_MS : 0);
+        }
+        G.morning = { round: G.round, items: items, shot: shot, shotMs: shotMs };
         G.night = null;
-        go('dawn', Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
+        go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
     }
 
     // ---------------------------------------------------------------- النهار
@@ -360,4 +371,4 @@ function gameApi(G, hooks, restored) {
     return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
 }
 
-module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS };
+module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_ATTACK_MS: SHOT_ATTACK_MS, SHOT_SAVE_MS: SHOT_SAVE_MS };

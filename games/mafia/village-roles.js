@@ -171,5 +171,31 @@
         return { refresh: render, close: close, settings: function () { return s; } };
     }
 
-    window.MafiaVillage = { icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
+    /**
+     * مشهد الصبح للمشهد ثلاثي الأبعاد (mafia-scene.js): أول shotMs من الصبح = لقطات «dawn» بالسوق
+     * (الضحية تمشي، المافيا يطلع من الظلام ويهجم ويهرب، وبعدها الطبيب لو أنقذ)، وبعدها نهار عادي.
+     * الأوقات نفس SHOT_ATTACK_MS/SHOT_SAVE_MS بـbackend/mafia/mafia-village.js
+     */
+    var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000;
+    function dawnShot(G, now) {
+        var M = G && G.phase === 'dawn' && G.morning, ms = (M && M.shot && M.shotMs) || 0;
+        return { on: !!ms && now - G.phaseAt < ms, ms: ms };
+    }
+    function sceneFrame(G, now) {
+        var d = dawnShot(G, now), seq = [];
+        if (d.on) {
+            var sh = G.morning.shot, atk = { k: 'attack', at: 0, dur: SHOT_ATTACK_MS, target: sh.target, saved: !!sh.saved };
+            if (sh.target2) { atk.target2 = sh.target2; atk.saved2 = !!sh.saved2; }
+            seq.push(atk);
+            if (sh.rescue && sh.rescue.length) {
+                var sv = { k: 'save', at: SHOT_ATTACK_MS, dur: SHOT_SAVE_MS, target: sh.target };
+                if (sh.target2) { sv.target2 = sh.target2; sv.rescue = sh.rescue; }
+                seq.push(sv);
+            }
+        }
+        var ph = G.phase === 'dawn' ? (d.on ? 'dawn' : 'day') : G.phase;
+        return Object.assign({}, G, { phase: ph, seq: seq, turn: G.phase === 'night' ? 'mafia' : null });
+    }
+
+    window.MafiaVillage = { dawnShot: dawnShot, sceneFrame: sceneFrame, icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
 })();

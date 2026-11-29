@@ -157,3 +157,22 @@ test('«تخطّى» بالتصويت: لو أخذ نفس أصوات الأعل�
     assert.equal(G.verdict.id, null);
     assert.equal(ps[1].alive, true);
 });
+
+test('مشهد الهجوم بالسوق: الهدف والإنقاذ ومدته، والليلة الهادية بدون مشهد', function () {
+    // هدفين (كل مافيا يقتل): الثاني أنقذه الطبيب ← لقطة هجوم ثم لقطة إنقاذ، والصبح يطول بمدتهم
+    var t = setup(10, { mafia: 2, doctor: 1, detective: 0 }, { killMode: 'each' }), g = t.g, G = t.G;
+    toNight(g);
+    var maf = byRole(G, 'mafia'), doc = byRole(G, 'doctor')[0], cits = byRole(G, 'citizen');
+    g.act(maf[0].id, 'pick', cits[0].id); g.act(maf[1].id, 'pick', cits[1].id); g.act(doc.id, 'pick', cits[1].id);
+    var before = Date.now(); next(g);
+    var sh = G.morning.shot;
+    assert.equal(sh.target, cits[0].id); assert.equal(sh.saved, false);
+    assert.equal(sh.target2, cits[1].id); assert.equal(sh.saved2, true);
+    assert.deepEqual(sh.rescue, [cits[1].id]);
+    assert.equal(G.morning.shotMs, Village.SHOT_ATTACK_MS + Village.SHOT_SAVE_MS);
+    assert.ok(G.endsAt - before >= G.morning.shotMs);   // سطور الصبح بعد المشهد
+    // ليلة ما هاجمت فيها المافيا: بدون مشهد
+    var q = setup(8, { mafia: 1, doctor: 0, detective: 0 });
+    toNight(q.g); next(q.g);
+    assert.equal(q.G.morning.shot, null); assert.equal(q.G.morning.shotMs, 0);
+});

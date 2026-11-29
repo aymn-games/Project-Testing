@@ -351,6 +351,8 @@ var Settings = require('./mafia-settings');
 var REVEAL_MS = 10000;
 var VERDICT_MS = 14000;       // مشهد الطرد: يقوم ويمشي لقدّام (لين ~5.6ث) ← «هل كان من المافيا؟» ← الكشف (6.4ث) ← يزعل ← يختفي (mafia-scene.js)
 var DAWN_BASE_MS = 4500, DAWN_ITEM_MS = 2600, DAWN_MAX_MS = 26000;
+// مشهد الهجوم بالسوق أول الصبح (نفس لقطات النظام الحالي بـmafia-scene.js — SHOT.attack/save بـmafia-game.js)
+var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000;
 var EARLY_END_MS = 1500;      // الكل خلّص (أكّد اختياره/صوّت) ← المرحلة تنتهي بعد هالمدة
 var CHAT_MAX = 250;
 var NIGHT_ROLES = ['mafia', 'forger', 'doctor', 'detective', 'bodyguard', 'sniper'];
@@ -527,9 +529,18 @@ function gameApi(G, hooks, restored) {
             sys(saved[id] === 'guard' ? '🛡️ حاولت المافيا قتل ' + p.name + ' فحماه الحارس الشخصي ونجا' : '💚 حاولوا قتل ' + p.name + ' لكن الطبيب أنقذه في آخر لحظة');
         });
         if (!items.length) sys('🌙 ليلة هادية — ما مات أحد');
-        G.morning = { round: G.round, items: items };
+        // مشهد البث: هجوم المافيا بالسوق (لين هدفين)، ولو الطبيب أنقذ أحد منهم لقطة إنقاذ بعده. القنّاص بدون مشهد
+        var hits = attacks.map(function (a) { return a.target; }).slice(0, 2), shot = null, shotMs = 0;
+        if (hits.length) {
+            var rescue = hits.filter(function (id) { return saved[id] === 'doctor'; });
+            shot = { target: hits[0], saved: !dies[hits[0]] };
+            if (hits[1]) { shot.target2 = hits[1]; shot.saved2 = !dies[hits[1]]; }
+            if (rescue.length) shot.rescue = rescue;
+            shotMs = SHOT_ATTACK_MS + (rescue.length ? SHOT_SAVE_MS : 0);
+        }
+        G.morning = { round: G.round, items: items, shot: shot, shotMs: shotMs };
         G.night = null;
-        go('dawn', Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
+        go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
     }
 
     // ---------------------------------------------------------------- النهار
@@ -678,7 +689,7 @@ function gameApi(G, hooks, restored) {
     return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
 }
 
-module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS };
+module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_ATTACK_MS: SHOT_ATTACK_MS, SHOT_SAVE_MS: SHOT_SAVE_MS };
 
 });</script>
 <script>
@@ -1024,7 +1035,33 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
         return { refresh: render, close: close, settings: function () { return s; } };
     }
 
-    window.MafiaVillage = { icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
+    /**
+     * مشهد الصبح للمشهد ثلاثي الأبعاد (mafia-scene.js): أول shotMs من الصبح = لقطات «dawn» بالسوق
+     * (الضحية تمشي، المافيا يطلع من الظلام ويهجم ويهرب، وبعدها الطبيب لو أنقذ)، وبعدها نهار عادي.
+     * الأوقات نفس SHOT_ATTACK_MS/SHOT_SAVE_MS بـbackend/mafia/mafia-village.js
+     */
+    var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000;
+    function dawnShot(G, now) {
+        var M = G && G.phase === 'dawn' && G.morning, ms = (M && M.shot && M.shotMs) || 0;
+        return { on: !!ms && now - G.phaseAt < ms, ms: ms };
+    }
+    function sceneFrame(G, now) {
+        var d = dawnShot(G, now), seq = [];
+        if (d.on) {
+            var sh = G.morning.shot, atk = { k: 'attack', at: 0, dur: SHOT_ATTACK_MS, target: sh.target, saved: !!sh.saved };
+            if (sh.target2) { atk.target2 = sh.target2; atk.saved2 = !!sh.saved2; }
+            seq.push(atk);
+            if (sh.rescue && sh.rescue.length) {
+                var sv = { k: 'save', at: SHOT_ATTACK_MS, dur: SHOT_SAVE_MS, target: sh.target };
+                if (sh.target2) { sv.target2 = sh.target2; sv.rescue = sh.rescue; }
+                seq.push(sv);
+            }
+        }
+        var ph = G.phase === 'dawn' ? (d.on ? 'dawn' : 'day') : G.phase;
+        return Object.assign({}, G, { phase: ph, seq: seq, turn: G.phase === 'night' ? 'mafia' : null });
+    }
+
+    window.MafiaVillage = { dawnShot: dawnShot, sceneFrame: sceneFrame, icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
 })();
 
 </script>
@@ -1431,11 +1468,11 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
     $('skip').onclick = function () { if (game) game.endStage(); };
 
     window.__demo = { game: function () { return game; } };   // للتجربة الآلية بس
-    // إطار المشهد ثلاثي الأبعاد: نفس تحويل village.html (الصبح = نهار بدون لقطات سينمائية، والليل بجو المافيا)
+    // إطار المشهد ثلاثي الأبعاد: نفس تحويل village.html (أول الصبح مشهد الهجوم بالسوق، وبعده نهار، والليل بجو المافيا)
     window.__mafiaFrame = function () {
         var G = game ? H : null, now = Date.now();
         if (!G) return { G: null, room: null, now: now };
-        return { G: Object.assign({}, G, { phase: G.phase === 'dawn' ? 'day' : G.phase, seq: [], turn: G.phase === 'night' ? 'mafia' : null }), room: null, now: now };
+        return { G: V.sceneFrame(G, now), room: null, now: now };
     };
     function stop() { clearInterval(tick); tick = null; game = null; botT = {}; }
 
@@ -1515,13 +1552,14 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
     function renderHost(G) {
         H = G;
         var ph_ = G.phase, alive = G.players.filter(function (p) { return p.alive; });
-        $('screen').classList.toggle('sun', ['dawn', 'day', 'vote', 'verdict'].indexOf(ph_) >= 0);
-        var night = ph_ === 'night' || ph_ === 'reveal';
+        $('screen').classList.toggle('sun', ['dawn', 'day', 'vote', 'verdict'].indexOf(ph_) >= 0 && !(ph_ === 'dawn' && V.dawnShot(G, Date.now()).on));
+        var night = ph_ === 'night' || ph_ === 'reveal' || (ph_ === 'dawn' && V.dawnShot(G, Date.now()).on);   // مشهد الهجوم بالسوق لسه ليل
         $('dayIco').textContent = night ? '🌙' : '☀️';
         $('dayTxt').textContent = ph_ === 'reveal' ? 'المافيا' : (night ? 'الليلة ' : 'النهار ') + G.round;
         $('aliveTxt').textContent = alive.length + ' أحياء';
         show('dayBox', ph_ !== 'over'); show('banner', ph_ !== 'over');
         var b = { reveal: ['افتحوا هواتفكم', 'كل واحد يعرف دوره من هاتفه، ولا يقوله لأحد'], night: ['الليلة ' + G.round, 'القرية نايمة… الأدوار تختار من جوالاتها 🌙'], dawn: ['', 'طلع الصبح على القرية', 1], day: ['النهار ' + G.round, 'ناقشوا: من المافيا؟'], vote: ['صوّت ' + alive.filter(function (p) { return G.votes[p.id]; }).length + ' من ' + alive.length + ' · صوت واحد لكل لاعب ولا يتغيّر', 'صوّتوا من هواتفكم: من المافيا؟', 1], verdict: ['', 'قرار القرية'] }[ph_] || ['', ''];
+        if (ph_ === 'dawn' && V.dawnShot(G, Date.now()).on) b = ['الليلة ' + G.round, 'في ظلام الليل… 🌙'];   // مشهد الهجوم بالسوق
         $('bSub').textContent = b[0]; $('bSub').classList.toggle('hide', !b[0]); $('bTitle').textContent = b[1]; $('bTitle').classList.toggle('gold', !!b[2]);
         // الساحة
         var t = G.tally || {};
@@ -1543,14 +1581,15 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
         var G = H; if (!G) return;
         var left = G.endsAt ? Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)) : 0, st = G.endsAt && ['over', 'dawn', 'verdict'].indexOf(G.phase) < 0;
         show('timer', st); if (st) $('timer').textContent = left;
+        var shotOn = V.dawnShot(G, Date.now()).on; if (liveHost.shot !== shotOn) { liveHost.shot = shotOn; renderHost(G); return; }   // نهاية مشهد الهجوم: لافتة «طلع الصبح»
         renderMorning(G); renderVerdict(G);
         if (G.phase === 'verdict' && !liveHost.rev && Date.now() - G.phaseAt >= 6400) { liveHost.rev = true; renderHost(G); }
         if (G.phase !== 'verdict') liveHost.rev = false;
     }
     var WHY = { mafia: 'قتلته المافيا', sniper: 'أصابته رصاصة القنّاص' };
     function renderMorning(G) {
-        var on = G.phase === 'dawn' && G.morning; show('morning', on); if (!on) return;
-        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - G.phaseAt - 900) / 1400) + 1));
+        var d = V.dawnShot(G, Date.now()), on = G.phase === 'dawn' && G.morning && !d.on; show('morning', on); if (!on) return;   // بعد مشهد الهجوم
+        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - G.phaseAt - d.ms - 900) / 1400) + 1));
         once('m', G.phaseAt + ':' + shown, function () {
             if (!items.length) { $('morning').innerHTML = '<div class="mi quiet">🌙 ليلة هادية… ما مات أحد</div>'; return; }
             $('morning').innerHTML = items.slice(0, shown).map(function (it) {
