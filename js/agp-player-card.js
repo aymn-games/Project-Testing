@@ -580,9 +580,99 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 6.05, avatarTopPct: 15.52, avatarWidthPct: 20.64, avatarHeightPct: 65.95,
             nameLeftPct: 33.59, nameTopPct: 28.88, nameWidthPct: 38.35, nameHeightPct: 49.57,
             textColor: '#046D38'
+        },
+        // إطار «نايف» (أوراق سوداء وقماش) — 1792×576، الأصل بخلفية سوداء
+        // وفُرّغت. «نايف» مطبوعة فوق اللوح وتبقى، واسم اللاعب ينكتب داخل
+        // القماش. أول إطار يسمح بتخصيص الاسم (customName — شوف NAME_FONTS تحت).
+        'frame-naif.png': {
+            canvasW: 1792, canvasH: 576, contentTop: 36, contentHeight: 520,
+            avatarLeftPct: 9.6, avatarTopPct: 9.62, avatarWidthPct: 21.21, avatarHeightPct: 71.92,
+            nameLeftPct: 35.71, nameTopPct: 30.58, nameWidthPct: 49.11, nameHeightPct: 39.42,
+            fitFont: true
         }
     };
     var DEFAULT_TEMPLATE_KEY = 'frame-founder.png'; // fallback for an unregistered frame filename
+
+    // تخصيص الاسم على الإطار (player.frame.customName = {text, font, color, size})
+    // — يوصل من السيرفر بس للإطارات اللي تسمح (NAME_STYLE_FRAME_FILES
+    // بـbackend/collectibles/collectibles-service.js، بنفس هذي المفاتيح).
+    // الخطوط من Google Fonts (تتحمّل وقت الحاجة بس)، والديواني من assets/fonts.
+    var NAME_FONTS = {
+        'cairo': { label: 'كايرو', family: 'Cairo', google: 'Cairo:wght@800' },
+        'tajawal': { label: 'تجوال', family: 'Tajawal', google: 'Tajawal:wght@800' },
+        'reem-kufi': { label: 'ريم كوفي', family: 'Reem Kufi', google: 'Reem+Kufi:wght@700' },
+        'lalezar': { label: 'لاله‌زار', family: 'Lalezar', google: 'Lalezar' },
+        'amiri': { label: 'أميري', family: 'Amiri', google: 'Amiri:wght@700' },
+        'diwany': { label: 'ديواني', family: 'AGP Diwany', local: 'assets/fonts/diwany-thuluth.ttf' }
+    };
+    // لون واحد = color، وتدرّج (فضي/ذهبي) = نص بتدرّج.
+    var NAME_COLORS = {
+        'silver': { label: 'فضي', gradient: 'linear-gradient(180deg,#ffffff 0%,#d6d9de 45%,#8d939c 100%)', swatch: '#c9ced6' },
+        'gold': { label: 'ذهبي', gradient: 'linear-gradient(180deg,#fff3c4 0%,#e9c77b 45%,#b8863b 100%)', swatch: '#e8b13c' },
+        'white': { label: 'أبيض', color: '#ffffff' },
+        'red': { label: 'أحمر', color: '#ff4d4d' },
+        'pink': { label: 'وردي', color: '#ff6fb4' },
+        'purple': { label: 'بنفسجي', color: '#b18cff' },
+        'blue': { label: 'أزرق', color: '#4d97ff' },
+        'sky': { label: 'سماوي', color: '#5ec2ff' },
+        'green': { label: 'أخضر', color: '#2fd47a' }
+    };
+    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 140;
+
+    // مجلد الموقع من رابط هذا الملف نفسه، عشان الخط المحلي يتحمّل من أي عمق.
+    var SITE_BASE = (function () {
+        var sc = document.currentScript, src = sc && sc.src;
+        return src ? src.replace(/js\/agp-player-card\.js(\?.*)?$/, '') : '';
+    }());
+    var _fontsLoaded = {};
+    function loadNameFont(key) {
+        var f = NAME_FONTS[key];
+        if (!f || _fontsLoaded[key] || typeof document === 'undefined' || !document.head) return;
+        _fontsLoaded[key] = true;
+        if (f.google) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=' + f.google + '&display=swap';
+            document.head.appendChild(link);
+        } else if (f.local) {
+            var st = document.createElement('style');
+            st.textContent = "@font-face{font-family:'" + f.family + "';src:url('" + SITE_BASE + f.local + "') format('truetype');font-display:swap}";
+            document.head.appendChild(st);
+        }
+    }
+
+    /** التخصيص الصالح من player.frame، أو null. */
+    function customNameOf(player) {
+        var c = player && player.frame && player.frame.customName;
+        if (!c || !c.text) return null;
+        var size = parseInt(c.size, 10);
+        return {
+            text: String(c.text),
+            font: NAME_FONTS[c.font] ? c.font : 'cairo',
+            color: NAME_COLORS[c.color] ? c.color : 'silver',
+            size: size >= NAME_SIZE_MIN && size <= NAME_SIZE_MAX ? size : 100
+        };
+    }
+
+    /** ستايل نص الاسم المخصص (الخط واللون والحجم) فوق لوح الاسم. */
+    function customNameCss(cn, nameHeightPx, nameWidthPx) {
+        loadNameFont(cn.font);
+        var f = NAME_FONTS[cn.font], c = NAME_COLORS[cn.color];
+        var px = nameHeightPx * 0.62 * cn.size / 100;
+        // اسم طويل يصغر لين يدخل اللوح (تقدير ~0.58 من حجم الخط لكل حرف) بدل ما ينقص بـ«…».
+        var len = Array.from(cn.text).length;
+        if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * 0.58));
+        px = Math.max(9, Math.round(px));
+        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;';
+        if (c.gradient) {
+            css += 'background-image:' + c.gradient + ';-webkit-background-clip:text;background-clip:text;' +
+                '-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;' +
+                'filter:drop-shadow(0 1px 1px rgba(0,0,0,.85));';
+        } else {
+            css += 'color:' + c.color + ';-webkit-text-fill-color:' + c.color + ';';
+        }
+        return css;
+    }
 
     function getTemplate(imageFilename) {
         return FRAME_TEMPLATES[imageFilename] || FRAME_TEMPLATES[DEFAULT_TEMPLATE_KEY];
@@ -839,6 +929,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
      * and player.frame is set. */
     function renderFramedHtml(player, opts) {
         var name = (player && player.name) || (player && player.id) || '—';
+        // اسم مخصص على الإطار (لو صاحبه كتب واحد) يطلع بدل اسم تيك توك.
+        var customName = customNameOf(player);
         var avatarUrl = player && player.avatarUrl;
         var basePath = (opts && opts.basePath) || '';
         var imageFilename = player.frame.imageFilename;
@@ -882,7 +974,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // printedName: الاسم مطبوع بصورة الإطار نفسها — لا نكتب اسم اللاعب فوقه.
         var nameHtml = tpl.printedName ? '' :
             '<span class="agp-pcard-tpl-name" data-agp-pcard-name="1" style="' + nameStyle + '">' +
-            '<span class="agp-pcard-name-inner">' + escapeHtml(name) + '</span>' +
+            '<span class="agp-pcard-name-inner"' +
+            (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx)) + '"' : '') + '>' +
+            escapeHtml(customName ? customName.text : name) + '</span>' +
             '</span>';
 
         return '<span class="agp-pcard-tpl' + (opts && opts.outClass ? ' ' + opts.outClass : '') + '" style="' + wrapStyle + '"' +
@@ -931,6 +1025,19 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         '</svg>';
 
     AGP.playerCard = {
+
+        /** خيارات تخصيص الاسم على الإطار (لصفحة البروفايل): {fonts, colors, sizeMin, sizeMax}. */
+        nameStyleOptions: function () {
+            return {
+                fonts: Object.keys(NAME_FONTS).map(function (k) { return { key: k, label: NAME_FONTS[k].label, family: NAME_FONTS[k].family }; }),
+                colors: Object.keys(NAME_COLORS).map(function (k) { var c = NAME_COLORS[k]; return { key: k, label: c.label, swatch: c.swatch || c.color }; }),
+                sizeMin: NAME_SIZE_MIN,
+                sizeMax: NAME_SIZE_MAX
+            };
+        },
+
+        /** يحمّل خط الاسم مسبقاً (للمعاينة بالبروفايل). */
+        loadNameFont: loadNameFont,
 
         /**
          * @param {Object} player - { id, name, avatarUrl?, frame? }

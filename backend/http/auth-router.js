@@ -193,6 +193,8 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/entrance/grant', requireAuth: true, requireAdmin: true, handler: handleAdminGrantEntrance },
   { method: 'GET', path: '/api/admin/entrances', requireAuth: true, requireAdmin: true, handler: handleAdminUserEntrances },
   { method: 'POST', path: '/api/collectibles/equip', requireAuth: true, handler: handleEquipFrame },
+  { method: 'POST', path: '/api/collectibles/frame-name', requireAuth: true, handler: handleSetFrameName },
+  { method: 'POST', path: '/api/admin/collectibles/frame-name-reset', requireAuth: true, requireAdmin: true, handler: handleAdminResetFrameName },
   // أكواد استرداد الإطارات — توليد/عرض للأدمن، واسترداد لصاحب الحساب.
   { method: 'POST', path: '/api/admin/frame-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateFrameCodes },
   { method: 'GET', path: '/api/admin/frame-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListFrameCodes },
@@ -1241,6 +1243,22 @@ function handleChallengeStart(req, res, body, user) {
 /** صاحب الحساب نفسه يفعّل أحد إطاراته المملوكة كإطاره الظاهر الوحيد. */
 function handleEquipFrame(req, res, body, user) {
   var result = collectiblesService.setEquipped(user.id, body.frameType, body.frameRef);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/**
+ * صاحب الإطار يحفظ تخصيص اسمه عليه (للإطارات اللي تسمح بس).
+ * body: {frameType, frameRef, text, font, color, size} — text فاضي = اسم تيك توك.
+ */
+function handleSetFrameName(req, res, body, user) {
+  var result = collectiblesService.setFrameName(user.id, body || {});
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** الأدمن يصفّر الاسم المخصص لمستخدم على إطار. body: {userId, frameType, frameRef} */
+function handleAdminResetFrameName(req, res, body) {
+  body = body || {};
+  var result = collectiblesService.resetFrameName(body.userId, body.frameType, body.frameRef);
   sendJson(res, result.success ? 200 : 400, result);
 }
 

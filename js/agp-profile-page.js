@@ -766,8 +766,97 @@
       isAnimatedImage(f.imageFilename).then(function (moving) {
         if (moving) ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openFramePreview(f); } }, [icon('play'), 'معاينة الحركة']));
       });
+      // إطار يسمح بتخصيص الاسم: صاحبه يكتب اسمه ويختار خطه ولونه وحجمه.
+      if (S.owner && f.nameCustomizable) {
+        ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openFrameNameEditor(p, f); } }, ['✎ تخصيص الاسم']));
+      }
     });
     body.appendChild(panel('إطاراتي', S.owner ? h('a', { href: '#codes', class: 'pf-link', 'data-sec': 'codes' }, 'عندك كود؟') : plural(frames.length, 'إطار', 'إطار'), [grid]));
+  }
+
+  /* ---------- تخصيص الاسم على الإطار: نص + خط + لون + حجم، مع معاينة حية
+   * بنفس شكل اللوبي (AGP.playerCard). الحفظ: AGPAuth.setFrameName. */
+  var FRAME_NAME_ERRORS = {
+    name_too_long: 'الاسم طويل، الحد 16 حرف.',
+    invalid_chars: 'الاسم يقبل حروف وأرقام ومسافات و _ - . بس.',
+    invalid_name: 'الاسم ما يقبل روابط.',
+    not_customizable: 'هذا الإطار ما يدعم تخصيص الاسم.',
+    not_owned: 'ما تملك هذا الإطار.'
+  };
+  function openFrameNameEditor(p, f) {
+    var PC = window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
+    if (!PC || !PC.nameStyleOptions) return showToast('التخصيص ما تحمّل، حدّث الصفحة.', true);
+    var opts = PC.nameStyleOptions();
+    var cur = f.customName || {};
+    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.colors[0].key, size: cur.size || 100 };
+    var tiktokName = p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك';
+    var sheet = openSheet('تخصيص الاسم', 'الاسم اللي تكتبه هنا يطلع على إطارك باللوبي بدل اسم تيك توك — عربي أو إنقلش، لين 16 حرف.');
+
+    var stage = h('div', { class: 'pf-preview', style: 'display:flex;justify-content:center;align-items:center;min-height:150px;overflow:hidden' });
+    function paint() {
+      var html = PC.renderHtml({
+        id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
+        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null }
+      }, { showFrame: true });
+      // تكبير المعاينة بقدر عرض النافذة (الجوال أضيق)
+      var z = Math.max(0.8, Math.min(1.6, ((stage.clientWidth || 300) - 20) / 300));
+      stage.innerHTML = '<div style="zoom:' + z.toFixed(2) + '">' + html + '</div>';
+    }
+
+    var input = h('input', { type: 'text', class: 'pf-input', maxlength: '16', value: st.text, placeholder: tiktokName, 'aria-label': 'الاسم', dir: 'auto' });
+    input.addEventListener('input', function () { st.text = input.value; paint(); });
+
+    function chipRow(list, key, render) {
+      var row = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end' });
+      function draw() {
+        row.innerHTML = '';
+        list.forEach(function (it) {
+          var on = st[key] === it.key;
+          var b = h('button', { type: 'button', class: 'pf-chip', 'aria-pressed': on ? 'true' : 'false',
+            style: 'cursor:pointer;gap:7px;direction:rtl;' + (on ? 'outline:2px solid var(--gold,#e8b13c);outline-offset:1px;color:var(--ink,#fff)' : '') }, render(it));
+          b.addEventListener('click', function () { st[key] = it.key; draw(); paint(); });
+          row.appendChild(b);
+        });
+      }
+      draw();
+      return row;
+    }
+    opts.fonts.forEach(function (ft) { PC.loadNameFont(ft.key); });
+    var fonts = chipRow(opts.fonts, 'font', function (ft) { return [h('span', { style: "font-family:'" + ft.family + "',Cairo,sans-serif;font-size:15px", text: ft.label })]; });
+    var colors = chipRow(opts.colors, 'color', function (c) {
+      return [h('span', { style: 'width:14px;height:14px;border-radius:50%;display:inline-block;background:' + c.swatch + ';box-shadow:0 0 8px ' + c.swatch }), c.label];
+    });
+    var sizeVal = h('span', { style: 'min-width:44px;text-align:center;font-weight:800', text: st.size + '%' });
+    var slider = h('input', { type: 'range', min: String(opts.sizeMin), max: String(opts.sizeMax), step: '5', value: String(st.size), 'aria-label': 'حجم الاسم', style: 'width:180px;accent-color:var(--gold,#e8b13c)' });
+    slider.addEventListener('input', function () { st.size = parseInt(slider.value, 10); sizeVal.textContent = st.size + '%'; paint(); });
+
+    function save(clear) {
+      var payload = clear ? { text: '', font: st.font, color: st.color, size: st.size } : st;
+      return window.AGPAuth.setFrameName(f.frameType, f.frameRef, payload).then(function (r) {
+        if (r && r.success) { showToast(clear ? 'رجع اسم تيك توك.' : 'انحفظ اسمك.'); setTimeout(function () { window.location.reload(); }, 600); return r; }
+        showToast(FRAME_NAME_ERRORS[r && r.error] || 'تعذّر الحفظ، حاول مرة ثانية.', true);
+        return r;
+      });
+    }
+    var saveBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', text: 'حفظ' });
+    saveBtn.addEventListener('click', function () {
+      if (!st.text.trim()) return showToast('اكتب اسمك أول، أو اضغط «رجوع لاسم تيك توك».', true);
+      saveBtn.disabled = true; save(false).then(function (r) { if (!r || !r.success) saveBtn.disabled = false; }, function () { saveBtn.disabled = false; });
+    });
+    var resetBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', text: 'رجوع لاسم تيك توك' });
+    resetBtn.addEventListener('click', function () { resetBtn.disabled = true; save(true).then(function (r) { if (!r || !r.success) resetBtn.disabled = false; }, function () { resetBtn.disabled = false; }); });
+
+    sheet.body.appendChild(stage);
+    sheet.body.appendChild(h('div', { class: 'pf-kvs', style: 'margin-top:14px' }, [
+      kvRow('الاسم', h('div', { style: 'display:flex;justify-content:flex-end' }, [input])),
+      kvRow('الخط', fonts),
+      kvRow('اللون', colors),
+      kvRow('الحجم', h('div', { style: 'display:flex;gap:10px;align-items:center;justify-content:flex-end' }, [slider, sizeVal]))
+    ]));
+    sheet.body.appendChild(h('div', { class: 'pf-actions pf-actions-center', style: 'margin-top:14px;gap:10px' }, [saveBtn, f.customName ? resetBtn : null]));
+    paint();
+    // الخطوط تتحمّل من Google — نعيد الرسم بعد ما توصل.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
   }
 
   function renderCharacter(body, p) {

@@ -180,6 +180,7 @@ function getUserFrames(userId) {
       if (custom) display = { image_filename: custom.image_filename, display_name_ar: custom.display_name_ar };
     }
 
+    var customizable = isNameStyleFrame(display.image_filename);
     return {
       frameType: row.frame_type,
       frameRef: row.frame_ref,
@@ -187,9 +188,90 @@ function getUserFrames(userId) {
       grantedBy: row.granted_by,
       grantedAt: row.granted_at,
       imageFilename: display.image_filename,
-      displayNameAr: display.display_name_ar
+      displayNameAr: display.display_name_ar,
+      nameCustomizable: customizable,
+      customName: customizable ? rowCustomName(row) : null
     };
   });
+}
+
+/* ------------------------------------------------------------------
+ * تخصيص الاسم على الإطار — صاحب الإطار يكتب اسم (عربي أو إنقلش) ويختار
+ * الخط واللون والحجم، ويطلع هذا الاسم على إطاره باللوبي بدل اسم تيك توك.
+ *
+ * يشتغل بس للإطارات اللي بـNAME_STYLE_FRAME_FILES (باسم ملف الصورة، نفس
+ * مفتاح FRAME_TEMPLATES بـjs/agp-player-card.js). لتفعيله على إطار جديد:
+ * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
+ * بـjs/agp-player-card.js.
+ * ------------------------------------------------------------------ */
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png'];
+var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
+var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
+var NAME_TEXT_MAX = 16;
+var NAME_SIZE_MIN = 80;
+var NAME_SIZE_MAX = 140;
+
+function isNameStyleFrame(imageFilename) {
+  return NAME_STYLE_FRAME_FILES.indexOf(String(imageFilename || '')) >= 0;
+}
+
+/** التخصيص المحفوظ بصف user_frames، أو null لو ما كتب اسم. */
+function rowCustomName(row) {
+  if (!row || !row.name_text) return null;
+  return {
+    text: row.name_text,
+    font: NAME_FONTS.indexOf(row.name_font) >= 0 ? row.name_font : NAME_FONTS[0],
+    color: NAME_COLORS.indexOf(row.name_color) >= 0 ? row.name_color : NAME_COLORS[0],
+    size: Math.max(NAME_SIZE_MIN, Math.min(NAME_SIZE_MAX, parseInt(row.name_size, 10) || 100))
+  };
+}
+
+/**
+ * ينظّف الاسم: حروف (أي لغة) وأرقام ومسافات و _ - . بس، بحد 16 حرف،
+ * وبدون روابط. يرجع {text} أو {error}.
+ */
+function cleanFrameName(text) {
+  var t = String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  if (!t) return { text: '' };
+  if (Array.from(t).length > NAME_TEXT_MAX) return { error: 'name_too_long' };
+  if (!/^[\p{L}\p{M}\p{N} _.\-]+$/u.test(t)) return { error: 'invalid_chars' };
+  if (/https?|www\.|\.(com|net|org|sa|me|io|gg|ly)\b/i.test(t)) return { error: 'invalid_name' };
+  return { text: t };
+}
+
+/**
+ * صاحب الإطار يحفظ تخصيص اسمه. text فاضي = يرجع لاسم تيك توك.
+ * @param {{frameType, frameRef, text, font, color, size}} input
+ */
+function setFrameName(userId, input) {
+  input = input || {};
+  var row = db.prepare('SELECT * FROM user_frames WHERE user_id = ? AND frame_type = ? AND frame_ref = ?')
+    .get(userId, String(input.frameType || ''), String(input.frameRef == null ? '' : input.frameRef));
+  if (!row) return { success: false, error: 'not_owned' };
+  var display = frameDisplay(row.frame_type, row.frame_ref);
+  if (!display || !isNameStyleFrame(display.imageFilename)) return { success: false, error: 'not_customizable' };
+
+  var cleaned = cleanFrameName(input.text);
+  if (cleaned.error) return { success: false, error: cleaned.error };
+  var font = String(input.font || NAME_FONTS[0]);
+  var color = String(input.color || NAME_COLORS[0]);
+  if (NAME_FONTS.indexOf(font) < 0) return { success: false, error: 'invalid_font' };
+  if (NAME_COLORS.indexOf(color) < 0) return { success: false, error: 'invalid_color' };
+  var size = parseInt(input.size, 10);
+  if (!(size >= NAME_SIZE_MIN && size <= NAME_SIZE_MAX)) size = 100;
+
+  db.prepare('UPDATE user_frames SET name_text = ?, name_font = ?, name_color = ?, name_size = ? WHERE id = ?')
+    .run(cleaned.text || null, font, color, size, row.id);
+  return { success: true, customName: rowCustomName({ name_text: cleaned.text || null, name_font: font, name_color: color, name_size: size }) };
+}
+
+/** الأدمن يصفّر اسم مستخدم على إطار (يرجع لاسم تيك توك). */
+function resetFrameName(userId, frameType, frameRef) {
+  var info = db.prepare('UPDATE user_frames SET name_text = NULL WHERE user_id = ? AND frame_type = ? AND frame_ref = ?')
+    .run(userId, String(frameType || ''), String(frameRef == null ? '' : frameRef));
+  if (!info.changes) return { success: false, error: 'not_owned' };
+  logger.log('Collectibles: admin reset frame name for user ' + userId + ' on ' + frameType + ':' + frameRef);
+  return { success: true };
 }
 
 /**
@@ -228,7 +310,11 @@ function getEquippedFrameForVerifiedTikTok(tiktokUsername) {
 
   if (!imageFilename) return null;
 
-  return { frameType: row.frame_type, frameRef: row.frame_ref, imageFilename: imageFilename };
+  var out = { frameType: row.frame_type, frameRef: row.frame_ref, imageFilename: imageFilename };
+  // الاسم المخصص (لو الإطار يسمح وكتب اسم) — اللوبي يكتبه بدل اسم تيك توك.
+  var customName = isNameStyleFrame(imageFilename) ? rowCustomName(row) : null;
+  if (customName) out.customName = customName;
+  return out;
 }
 
 /**
@@ -1416,7 +1502,7 @@ function listFrameOwners(frameType, frameRef) {
   frameRef = String(frameRef == null ? '' : frameRef);
   if (!frameExists(frameType, frameRef)) return { success: false, error: 'unknown_frame' };
   var rows = db.prepare(
-    'SELECT f.user_id, f.granted_by, f.granted_at, f.equipped, u.username, u.custom_id, u.tiktok_username, u.tiktok_verified ' +
+    'SELECT f.user_id, f.granted_by, f.granted_at, f.equipped, f.name_text, u.username, u.custom_id, u.tiktok_username, u.tiktok_verified ' +
     'FROM user_frames f LEFT JOIN users u ON u.id = f.user_id ' +
     'WHERE f.frame_type = ? AND f.frame_ref = ? ORDER BY f.granted_at DESC'
   ).all(frameType, frameRef);
@@ -1434,6 +1520,7 @@ function listFrameOwners(frameType, frameRef) {
         grantedByLabel: GRANT_SOURCE_LABELS[r.granted_by] || r.granted_by,
         grantedAt: r.granted_at,
         equipped: !!r.equipped,
+        customNameText: r.name_text || null,
         code: used ? used.code : null,
         codeKind: used ? used.kind : null
       };
@@ -1701,6 +1788,8 @@ module.exports = {
   setPermanentExcluded: setPermanentExcluded,
   excludeFromChoiceCodes: excludeFromChoiceCodes,
   listFrameOwners: listFrameOwners,
+  setFrameName: setFrameName,
+  resetFrameName: resetFrameName,
   revokeFrameFromCodeRedeemers: revokeFrameFromCodeRedeemers,
   getWinRewardConfig: getWinRewardConfig,
   setWinRewardConfig: setWinRewardConfig,

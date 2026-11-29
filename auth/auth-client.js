@@ -761,6 +761,22 @@ function equipFrame(frameType, frameRef) {
     return request('/api/collectibles/equip', { method: 'POST', body: { frameType: frameType, frameRef: frameRef } });
 }
 
+/** Owner saves the custom name on a frame that allows it (frame.nameCustomizable).
+ * style: {text, font, color, size} — empty text goes back to the TikTok name.
+ * result.error: not_owned | not_customizable | name_too_long | invalid_chars |
+ * invalid_name | invalid_font | invalid_color */
+function setFrameName(frameType, frameRef, style) {
+    style = style || {};
+    return request('/api/collectibles/frame-name', { method: 'POST', body: {
+        frameType: frameType, frameRef: frameRef, text: style.text, font: style.font, color: style.color, size: style.size
+    } });
+}
+
+/** Admin only — clears a user's custom name on a frame (back to the TikTok name). */
+function adminResetFrameName(userId, frameType, frameRef) {
+    return request('/api/admin/collectibles/frame-name-reset', { method: 'POST', body: { userId: userId, frameType: frameType, frameRef: frameRef } });
+}
+
 /** Owner redeems a purchased code (e.g. "AGP-7K3M-Q9XD") — a frame, an
  * elimination card, a win card or a bundle. result.kind: frame | elim | win |
  * bundle (result.frame / result.card / result.bundle + result.granted +
@@ -1322,6 +1338,8 @@ global.AGPAuth = {
     adminSetEntrance: adminSetEntrance,
     adminClearEntrance: adminClearEntrance,
     equipFrame: equipFrame,
+    setFrameName: setFrameName,
+    adminResetFrameName: adminResetFrameName,
     challengeSearch: challengeSearch,
     challengeInbox: challengeInbox,
     challengePresence: challengePresence,

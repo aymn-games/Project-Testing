@@ -763,6 +763,13 @@ ensureColumn('store_orders', 'moyasar_invoice_id', 'TEXT');
 // حرق كود استرداد (استرجاع مبلغ مثلاً) — burned_at ليس NULL = الكود ملغي وما يُسترد.
 ensureColumn('frame_codes', 'burned_at', 'INTEGER');
 ensureColumn('card_codes', 'burned_at', 'INTEGER');
+// تخصيص الاسم على الإطار (الإطارات اللي تسمح فيه بس — NAME_STYLE_FRAME_FILES
+// بـcollectibles-service.js): النص اللي يطلع باللوبي بدل اسم تيك توك، والخط
+// واللون (مفاتيح من قوائم جاهزة) والحجم (نسبة 80–140). name_text NULL = اسم تيك توك.
+ensureColumn('user_frames', 'name_text', 'TEXT');
+ensureColumn('user_frames', 'name_font', 'TEXT');
+ensureColumn('user_frames', 'name_color', 'TEXT');
+ensureColumn('user_frames', 'name_size', 'INTEGER');
 ensureColumn('users', 'tiktok_username', 'TEXT');
 ensureColumn('users', 'tiktok_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'tiktok_verification_code', 'TEXT');
