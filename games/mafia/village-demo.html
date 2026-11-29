@@ -1664,6 +1664,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -1964,7 +1965,7 @@ function clothify(m, yTop, yBot, k) {
         Object.assign(sh.uniforms, u);
         sh.vertexShader = 'uniform float uT, uTop, uBot, uRip, uFlare; uniform vec3 uSway;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             float cw = clamp((uTop - transformed.y) / (uTop - uBot), 0.0, 1.0); cw *= cw;
-            float cph = atan(transformed.x, transformed.z);
+            float cph = atan(transformed.x, transformed.z + 1e-5);   // atan(0,0) غير معرّف
             float crip = sin(cph * 7.0 + uT * 2.3) * 0.6 + sin(cph * 10.0 - uT * 1.7 + 1.3) * 0.4;
             transformed.xz += transformed.xz * cw * (crip * uRip + uFlare);
             transformed += uSway * cw;`);
@@ -3160,6 +3161,12 @@ export function createStage(container, getFrame, opts) {
     // ما بعد المعالجة: توهّج (bloom) للّمبات والنار والعيون، والتلوين النهائي بـ OutputPass
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
+    // حماية: أي بكسل قيمته غلط (NaN/Inf) يصير صفر قبل التوهّج — وإلا التوهّج ينشره مربع أسود كبير بالشاشة
+    composer.addPass(new ShaderPass({
+        uniforms: { tDiffuse: { value: null } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = c; }'
+    }));
     const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.35, 0.98);   // عتبة عالية: يتوهج اللي يطلع ضوء بس (لمبات، نار، عيون)
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
