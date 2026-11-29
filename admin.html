@@ -775,17 +775,17 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </div>
               <div style="overflow-x:auto">
                 <div style="min-width:720px">
-                  <div style="display:grid;grid-template-columns:1.4fr 1.1fr 0.9fr 1.1fr 1.1fr 70px;gap:10px;padding:10px 16px;border-bottom:1px solid #262a37;font-size:12px;color:#9199ab;font-weight:500">
+                  <div style="display:grid;grid-template-columns:1.4fr 1.1fr 0.9fr 1.1fr 1.1fr 150px;gap:10px;padding:10px 16px;border-bottom:1px solid #262a37;font-size:12px;color:#9199ab;font-weight:500">
                     <span>الحساب</span><span>تيك توك</span><span>كيف أخذه</span><span>الكود</span><span>التاريخ</span><span></span>
                   </div>
                   <sc-for list="{{ ownerRows }}" as="ow" hint-placeholder-count="3">
-                    <div style="display:grid;grid-template-columns:1.4fr 1.1fr 0.9fr 1.1fr 1.1fr 70px;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #1d2029">
-                      <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ow.name }} <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9199ab">{{ ow.ids }}</span></span>
+                    <div style="display:grid;grid-template-columns:1.4fr 1.1fr 0.9fr 1.1fr 1.1fr 150px;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #1d2029">
+                      <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ow.name }} <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9199ab">{{ ow.ids }}</span><sc-if value="{{ ow.hasCustomName }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:11.5px;color:#fcd34d">{{ ow.customName }}</span></sc-if></span>
                       <span dir="ltr" style="text-align:right;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ow.tiktok }}</span>
                       <span style="font-size:12.5px;color:{{ ow.srcColor }}">{{ ow.source }}</span>
                       <span dir="ltr" style="text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px">{{ ow.code }}</span>
                       <span style="font-size:12px;color:#9199ab">{{ ow.date }}</span>
-                      <span style="text-align:left"><button onClick="{{ ow.revoke }}" style="height:30px;padding:0 12px;border-radius:8px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:12px;cursor:pointer" style-hover="background:#2a1416">سحب</button></span>
+                      <span style="text-align:left;display:flex;gap:6px;justify-content:flex-end"><sc-if value="{{ ow.hasCustomName }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ow.resetName }}" style="height:30px;padding:0 10px;border-radius:8px;background:transparent;color:#fcd34d;border:1px solid #4a3d1c;font-size:12px;cursor:pointer" style-hover="background:#2a2414">تصفير الاسم</button></sc-if><button onClick="{{ ow.revoke }}" style="height:30px;padding:0 12px;border-radius:8px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:12px;cursor:pointer" style-hover="background:#2a1416">سحب</button></span>
                     </div>
                   </sc-for>
                 </div>
@@ -1993,6 +1993,8 @@ class Component extends DCLogic {
             tiktok:o.tiktokUsername?'@'+o.tiktokUsername+(o.tiktokVerified?' ✓':''):'—',
             source:o.grantedBy==='redeem_code'?(CODE_KIND[o.codeKind]||'كود'):o.grantedByLabel, srcColor:o.grantedBy==='redeem_code'?'#fcd34d':'#c3c8d4',
             code:o.code||'—', date:fmtDate(o.grantedAt),
+            hasCustomName:!!o.customNameText, customName:o.customNameText?'الاسم على الإطار: '+o.customNameText:'',
+            resetName:()=>this.ask('تصفير الاسم المخصص؟',`سيرجع اسم ${o.username||('#'+o.userId)} على إطار «${sel.name}» لاسم تيك توك.`,'تصفير الاسم',()=>this.busy('ownname',()=>A.adminResetFrameName(o.userId,sel.type,sel.ref)).then(r=>{ if(!r) return; this.flash(r.success?'تم تصفير الاسم.':'تعذّر التصفير.',r.success?'ok':'err'); this.loadOwners(sel.key); })),
             revoke:()=>this.ask('سحب الإطار؟',`سيُسحب إطار «${sel.name}» من ${o.username||('#'+o.userId)}.`,'سحب الإطار',()=>this.busy('ownx',()=>A.adminRevokeFrame(o.userId,sel.type,sel.ref)).then(r=>{ if(!r) return; this.flash(r.success?'تم سحب الإطار.':'تعذّر السحب.',r.success?'ok':'err'); this.loadOwners(sel.key); })) })),
           revokeAllCodes:()=>{ if(!sel||!list) return; if(!codeCount) return this.flash('ما أحد أخذ هذا الإطار بكود.','err');
             this.ask('سحب من كل اللي أخذوه بكود؟',`سيُسحب إطار «${sel.name}» من ${codeCount} شخص أخذوه بكود. اللي منحته له يدوياً أو اشتراه يبقى عنده. هذا الإجراء ما يتراجع عنه.`,'سحب من الكل',

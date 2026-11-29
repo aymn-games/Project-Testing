@@ -170,6 +170,28 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             holeBleed: 8,
             avatarBg: '#f3e6c8',
             sound: 'elim-card-winged-crown.mp3'
+        },
+        // عملية إقصاء (الشاب والجناحين السوداء) — منح محدود. الأصل 1254×1254
+        // بمربعات شفافية مرسومة: فُرّغت الخلفية والدائرتين، وقُص الفراغ ووُسّط
+        // على 1642×958. الجملة "X أقصى Y" داخل الشريط الأسود السفلي بتدرّج فضي،
+        // وفوق الشريط نور يشع مع الصوت (glow). الصوت مقطع صاحب المشروع (4 ثواني)
+        // بمستوى -16 LUFS مع خفوت بالنهاية.
+        'operation': {
+            image: 'elim-card-operation.png',
+            width: 1642,
+            height: 958,
+            actorHole: { x: 1121, y: 343, w: 281, h: 319 },  // right circle
+            targetHole: { x: 243, y: 343, w: 284, h: 319 },  // left circle
+            holeBleed: 8,
+            textBox: { x: 420, y: 730, w: 795, h: 117 },      // inside the black bottom bar
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#dfe3ea 45%,#9aa1ad 100%)',
+            fontScale: 1.35,
+            avatarBg: '#111216',
+            // الاسمين بلونين: اللي أقصى ذهبي، واللي انقصى أحمر، و«أقصى» فضي
+            actorColor: 'linear-gradient(180deg,#fff3c4 0%,#f0cf7f 45%,#c08d3a 100%)',
+            targetColor: 'linear-gradient(180deg,#ffd0d0 0%,#ff6b6b 50%,#c22a2a 100%)',
+            glow: { box: { x: 357, y: 715, w: 921, h: 147 }, rgb: '225,232,255', beats: 8, beatMs: 500, holes: true },
+            sound: 'elim-card-operation.mp3'
         }
     };
 
@@ -201,7 +223,35 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-elimcard-text{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;',
             'text-align:center;font-family:"Cairo","Noto Kufi Arabic",sans-serif;font-weight:900;line-height:1.1;',
             'white-space:nowrap;overflow:hidden;-webkit-background-clip:text;background-clip:text;color:transparent;',
-            'filter:drop-shadow(0 .15cqw .2cqw rgba(0,0,0,.7));}'
+            'filter:drop-shadow(0 .15cqw .2cqw rgba(0,0,0,.7));}',
+            // نور الشريط (tpl.glow): هالة حول الشريط تنبض مع الصوت، ولمعة ضوء
+            // تمر عليه، وبعد ما يخلص الصوت يبقى توهج هادي يتنفس.
+            '.agp-elimcard-glow{position:absolute;z-index:3;pointer-events:none;border-radius:999px;',
+            '--g:var(--agp-ec-rgb,225,232,255);',
+            'box-shadow:0 0 1.2cqw .25cqw rgba(var(--g),.55),inset 0 0 1.6cqw rgba(var(--g),.35);',
+            'animation:agp-ec-pulse var(--beat,500ms) ease-out var(--beats,8),agp-ec-breathe 2.6s ease-in-out var(--total,4000ms) infinite;}',
+            '.agp-elimcard-glow-sweep{position:absolute;inset:0;border-radius:inherit;overflow:hidden;}',
+            '.agp-elimcard-glow-sweep::before{content:"";position:absolute;top:-10%;bottom:-10%;left:-60%;width:32%;',
+            'background:linear-gradient(100deg,transparent 0%,rgba(var(--g),.25) 30%,rgba(255,255,255,.9) 50%,rgba(var(--g),.25) 70%,transparent 100%);',
+            'mix-blend-mode:screen;filter:blur(.25cqw);transform:skewX(-18deg);',
+            'animation:agp-ec-sweep calc(var(--total,4000ms) / 3) ease-in-out 3;}',
+            '@keyframes agp-ec-pulse{0%{box-shadow:0 0 3.2cqw 1cqw rgba(var(--g),.95),inset 0 0 2.6cqw rgba(var(--g),.75)}',
+            '100%{box-shadow:0 0 1.2cqw .25cqw rgba(var(--g),.45),inset 0 0 1.4cqw rgba(var(--g),.28)}}',
+            '@keyframes agp-ec-breathe{0%,100%{box-shadow:0 0 1cqw .2cqw rgba(var(--g),.35),inset 0 0 1.2cqw rgba(var(--g),.22)}',
+            '50%{box-shadow:0 0 1.8cqw .45cqw rgba(var(--g),.6),inset 0 0 1.8cqw rgba(var(--g),.38)}}',
+            '@keyframes agp-ec-sweep{0%{left:-60%}100%{left:115%}}',
+            // نفس النور على دائرتي الصور (glow.holes): الحلقة تنبض، ونقطة ضوء تدور حولها.
+            '@property --agp-ec-a{syntax:"<angle>";inherits:false;initial-value:0deg}',
+            '.agp-elimcard-glow.agp-elimcard-ring{border-radius:50%;}',
+            '.agp-elimcard-ring-spin{position:absolute;inset:-3%;border-radius:50%;',
+            'background:conic-gradient(from var(--agp-ec-a),transparent 0deg,transparent 250deg,rgba(var(--g),.35) 300deg,#fff 345deg,transparent 360deg);',
+            '-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 1.1cqw),#000 calc(100% - .9cqw),#000 calc(100% - .2cqw),transparent 100%);',
+            'mask:radial-gradient(closest-side,transparent calc(100% - 1.1cqw),#000 calc(100% - .9cqw),#000 calc(100% - .2cqw),transparent 100%);',
+            'filter:blur(.15cqw) drop-shadow(0 0 .6cqw rgba(var(--g),.9));',
+            'animation:agp-ec-spin calc(var(--total,4000ms) / 2) linear 2,agp-ec-spin 6s linear var(--total,4000ms) infinite;}',
+            '@keyframes agp-ec-spin{to{--agp-ec-a:360deg}}',
+            '.agp-elimcard-part{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}',
+            '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before,.agp-elimcard-ring-spin{animation:none;opacity:0}}'
         ].join('');
         document.head.appendChild(style);
     }
@@ -278,13 +328,41 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                     ';width:' + pct(tb.w, tpl.width) + ';height:' + pct(tb.h, tpl.height) +
                     ';font-size:' + fontSizeFor(text, tpl.fontScale) + ';background-image:' + tpl.textColor + ';' +
                     (tpl.textFilter ? 'filter:' + tpl.textFilter + ';' : '');
-                textHtml = '<div class="agp-elimcard-text" style="' + textStyle + '">' + escapeHtml(text) + '</div>';
+                // actorColor/targetColor (اختياري): كل اسم بلونه عشان يتميّز المُقصي عن المُقصى.
+                var inner = escapeHtml(text);
+                if (tpl.actorColor || tpl.targetColor) {
+                    var part = function (str, grad) {
+                        return '<span class="agp-elimcard-part" style="background-image:' + (grad || tpl.textColor) + ';">' + escapeHtml(str) + '</span>';
+                    };
+                    inner = part(playerName(actor), tpl.actorColor) + '&nbsp;' + part('أقصى', tpl.textColor) + '&nbsp;' + part(playerName(target), tpl.targetColor);
+                }
+                textHtml = '<div class="agp-elimcard-text" style="' + textStyle + '">' + inner + '</div>';
+            }
+
+            // نور يشع على الشريط مع الصوت (اختياري: tpl.glow) — يبدأ لحظة ما
+            // تنرسم البطاقة، ونفس لحظة playSound بالألعاب.
+            var glowHtml = '';
+            var gl = tpl.glow;
+            if (gl) {
+                var beats = gl.beats || 8, beatMs = gl.beatMs || 500;
+                glowHtml = '<div class="agp-elimcard-glow" style="left:' + pct(gl.box.x, tpl.width) + ';top:' + pct(gl.box.y, tpl.height) +
+                    ';width:' + pct(gl.box.w, tpl.width) + ';height:' + pct(gl.box.h, tpl.height) +
+                    ';--agp-ec-rgb:' + gl.rgb + ';--beats:' + beats + ';--beat:' + beatMs + 'ms;--total:' + (beats * beatMs) + 'ms;">' +
+                    '<div class="agp-elimcard-glow-sweep"></div></div>';
+                if (gl.holes) {
+                    [tpl.actorHole, tpl.targetHole].forEach(function (hole) {
+                        glowHtml += '<div class="agp-elimcard-glow agp-elimcard-ring" style="' + holeStyle(hole, tpl.holeBleed, tpl) +
+                            '--agp-ec-rgb:' + gl.rgb + ';--beats:' + beats + ';--beat:' + beatMs + 'ms;--total:' + (beats * beatMs) + 'ms;">' +
+                            '<div class="agp-elimcard-ring-spin"></div></div>';
+                    });
+                }
             }
 
             return '<div class="agp-elimcard" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
                 avatarHtml(target, tpl.targetHole, tpl) +
                 '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
+                glowHtml +
                 textHtml +
                 '</div>';
         },
