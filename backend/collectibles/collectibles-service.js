@@ -275,7 +275,7 @@ var ENTRANCE_CATALOG = [
   { key: 'princess', displayNameAr: 'الأميرة', colors: ['pink', 'purple', 'sky'], defaultText: 'نوّرت الأميرة' },
   { key: 'storm', displayNameAr: 'العاصفة', colors: ['white', 'blue', 'purple', 'red'], defaultText: 'العاصفة وصلت' },
   { key: 'notes', displayNameAr: 'النوتات', colors: ['gold', 'silver', 'pink', 'sky'], defaultText: 'دخل على أنغام' },
-  { key: 'cloud', displayNameAr: 'الغيمة', colors: ['pink', 'purple', 'sky', 'mint'], defaultText: 'نزل من الغيوم' }
+  { key: 'cloud', displayNameAr: 'الغيمة', colors: ['sky', 'pink', 'purple', 'mint'], defaultText: 'نزل من الغيوم' }
 ];
 var ENTRANCE_BY_KEY = {};
 ENTRANCE_CATALOG.forEach(function (e) { ENTRANCE_BY_KEY[e.key] = e; });
