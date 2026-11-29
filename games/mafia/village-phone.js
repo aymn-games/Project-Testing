@@ -16,7 +16,7 @@
 (function () {
     'use strict';
     var V = window.MafiaVillage, L = window.MafiaLooks, NET = window.MafiaNet, R = V.ROLES, T = V.TEAMS, esc = V.esc;
-    var REVEAL_AT = 4200;   // نفس شاشة البث: الكشف بعد «هل كان من المافيا؟»
+    var REVEAL_AT = 6400;   // نفس شاشة البث: الكشف بعد «هل كان من المافيا؟»
 
     var CSS = '' +
         'body.vv-on{background:radial-gradient(120% 60% at 50% 0%,#18307a 0%,#0c1846 45%,#070d2b 100%) fixed;color:#eef1ff}' +

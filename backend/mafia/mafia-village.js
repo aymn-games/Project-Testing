@@ -31,7 +31,7 @@
 var Settings = require('./mafia-settings');
 
 var REVEAL_MS = 10000;
-var VERDICT_MS = 11000;       // لازم يكفي لتسلسل «هل كان من المافيا؟» ثم الكشف بشاشة البث (VERDICT_ASK_MS)
+var VERDICT_MS = 14000;       // مشهد الطرد: يقوم ويمشي لقدّام (لين ~5.6ث) ← «هل كان من المافيا؟» ← الكشف (6.4ث) ← يزعل ← يختفي (mafia-scene.js)
 var DAWN_BASE_MS = 4500, DAWN_ITEM_MS = 2600, DAWN_MAX_MS = 26000;
 var EARLY_END_MS = 1500;      // الكل خلّص (أكّد اختياره/صوّت) ← المرحلة تنتهي بعد هالمدة
 var CHAT_MAX = 250;

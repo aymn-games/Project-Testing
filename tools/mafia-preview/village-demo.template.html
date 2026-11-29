@@ -310,7 +310,7 @@ window.MafiaNet = { now: function () { return Date.now(); } };
         $('ring').innerHTML = '<div class="fire">🔥</div>' + G.players.map(function (p, i) {
             var a = i / G.players.length * Math.PI * 2 + Math.PI / 2, x = 50 + Math.cos(a) * 26, y = 47 + Math.sin(a) * 23;
             // المطرود: دوره ما يطلع على كرسيه قبل لحظة الكشف بـ«قرار القرية»
-            var hideNow = ph_ === 'verdict' && G.verdict && G.verdict.id === p.id && Date.now() - G.phaseAt < 4200;
+            var hideNow = ph_ === 'verdict' && G.verdict && G.verdict.id === p.id && Date.now() - G.phaseAt < 6400;
             var r = p.role && !p.alive && !hideNow ? R[p.role] : null;
             return '<div class="seat' + (p.alive ? '' : ' dead') + (p.id === ME ? ' me' : '') + '" style="left:' + x + '%;top:' + y + '%"><div class="av">' + L.avatarSVG(p.look, 60) + (p.role === 'mayor' ? '<span class="crown">👑</span>' : '') + (t[p.id] && ph_ === 'vote' ? '<span class="vb">' + t[p.id] + '</span>' : '') + '</div>' +
                 '<div class="nm"><i>' + (p.seat + 1) + '</i>' + esc(p.name) + '</div>' + (r ? '<div class="nm rb">' + r.i + ' ' + esc(r.n) + '</div>' : '') + '</div>';
@@ -326,7 +326,7 @@ window.MafiaNet = { now: function () { return Date.now(); } };
         var left = G.endsAt ? Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)) : 0, st = G.endsAt && ['over', 'dawn', 'verdict'].indexOf(G.phase) < 0;
         show('timer', st); if (st) $('timer').textContent = left;
         renderMorning(G); renderVerdict(G);
-        if (G.phase === 'verdict' && !liveHost.rev && Date.now() - G.phaseAt >= 4200) { liveHost.rev = true; renderHost(G); }
+        if (G.phase === 'verdict' && !liveHost.rev && Date.now() - G.phaseAt >= 6400) { liveHost.rev = true; renderHost(G); }
         if (G.phase !== 'verdict') liveHost.rev = false;
     }
     var WHY = { mafia: 'قتلته المافيا', sniper: 'أصابته رصاصة القنّاص' };
@@ -357,7 +357,7 @@ window.MafiaNet = { now: function () { return Date.now(); } };
     }
     function renderVerdict(G) {
         var on = G.phase === 'verdict' && G.verdict; show('verdict', on); if (!on) return;
-        var Vd = G.verdict, u = Date.now() - G.phaseAt, p = Vd.id && P(G, Vd.id), stage = !p ? 'none' : u < 1500 ? 'who' : u < 4200 ? 'ask' : 'rev';
+        var Vd = G.verdict, u = Date.now() - G.phaseAt, p = Vd.id && P(G, Vd.id), stage = !p ? 'none' : u < 2400 ? 'who' : u < 6400 ? 'ask' : 'rev';
         once('v', G.phaseAt + stage, function () {
             var el = $('verdict'); el.className = 'verdict paper' + (p ? '' : ' none');
             if (!p) { el.innerHTML = Vd.tie ? '⚖️ تعادل بالأصوات — ما أحد خرج من القرية' : '🤐 ما أحد صوّت — ما أحد خرج من القرية'; return; }
