@@ -728,6 +728,26 @@ function adminLookupUser(query, idType) {
 }
 
 /**
+ * قنوات كيك/تويتش الموثَّقة لحساب (custom_id) — لبطاقات «البثوث النشطة»
+ * (handlePublicLiveStreams). الحقول تكون null لو المنصة مو مربوطة.
+ */
+function getLinkedChannels(customId) {
+    customId = String(customId || '').trim();
+    if (!customId) return null;
+    var u = db.prepare('SELECT custom_id, kick_username, kick_display_name, kick_avatar_url, kick_verified, twitch_username, twitch_display_name, twitch_avatar_url, twitch_verified FROM users WHERE custom_id = ?').get(customId);
+    if (!u) return null;
+    var out = { custom_id: u.custom_id };
+    ['kick', 'twitch'].forEach(function (k) {
+        var on = Boolean(u[k + '_verified']) && Boolean(u[k + '_username']);
+        out[k + '_verified'] = on;
+        out[k + '_username'] = on ? u[k + '_username'] : null;
+        out[k + '_display_name'] = on ? (u[k + '_display_name'] || null) : null;
+        out[k + '_avatar_url'] = on ? (u[k + '_avatar_url'] || null) : null;
+    });
+    return out;
+}
+
+/**
  * بروفايل مستخدم عبر الـID العام (custom_id) — مسار عام، لكن الراوتر
  * (handlePublicProfile بـauth-router.js) هو من يقرّر أي جزء من هذا
  * الكائن يُرسَل فعلياً: صاحب الحساب أو الأدمن يشوفون كل شيء، غيرهم فقط
@@ -1688,6 +1708,7 @@ module.exports = {
     resetWelcome: resetWelcome,
     getPublicProfile: getPublicProfile,
     adminLookupUser: adminLookupUser,
+    getLinkedChannels: getLinkedChannels,
     findVerifiedUserByTikTok: findVerifiedUserByTikTok,
     fetchPublicProfileHtml: fetchPublicProfileHtml,
     extractProfileAvatarFromHtml: extractProfileAvatarFromHtml,

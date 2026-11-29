@@ -98,6 +98,14 @@ function isLive(userId) {
     });
 }
 
+/** البث الحالي للقناة ({ viewer_count, ... }) أو null لو ما تبث — لعدد المشاهدين. */
+function getStream(userId) {
+    return helix('GET', '/streams?user_id=' + encodeURIComponent(userId)).then(function (r) {
+        var data = expectOk(r, 'Get streams');
+        return (data && Array.isArray(data.data) && data.data[0]) || null;
+    });
+}
+
 /** اشتراكات EventSub للتطبيق اللي تخص مستخدم معيّن. */
 function listSubscriptions(userId) {
     return helix('GET', '/eventsub/subscriptions?user_id=' + encodeURIComponent(userId)).then(function (r) {
@@ -144,6 +152,7 @@ module.exports = {
     getAppToken: getAppToken,
     getUserByLogin: getUserByLogin,
     isLive: isLive,
+    getStream: getStream,
     listSubscriptions: listSubscriptions,
     createSubscription: createSubscription,
     deleteSubscription: deleteSubscription,

@@ -253,8 +253,8 @@
     var rank = kind === 'live' && s.weekRank >= 1 && s.weekRank <= 3 ? Number(s.weekRank) : 0;
     if (rank) card.className += ' rk rk-' + rank;
     if (kind === 'live') {
-      // الضغط يفتح بث الستريمر نفسه في تيك توك (تبويب جديد).
-      card.href = 'https://www.tiktok.com/@' + encodeURIComponent(s.tiktok) + '/live';
+      // الضغط يفتح بث الستريمر نفسه (تبويب جديد): كيك/تويتش من s.url، وإلا تيك توك.
+      card.href = s.url && /^https:\/\/(kick\.com|www\.twitch\.tv)\//.test(s.url) ? s.url : 'https://www.tiktok.com/@' + encodeURIComponent(s.tiktok) + '/live';
       card.target = '_blank';
       card.rel = 'noopener noreferrer';
     } else if (kind === 'wait') {
@@ -269,7 +269,7 @@
     function fallbackAvatar(){
       var ph = document.createElement('span');
       ph.className = 'agp-live-avatar-ph';
-      ph.textContent = String(s.name || s.tiktok || '?').charAt(0).toUpperCase();
+      ph.textContent = String(s.name || s.tiktok || s.channel || '?').charAt(0).toUpperCase();
       return ph;
     }
     // الصورة من السيرفر (المخزَّنة بالحساب) بدل رابط تيك توك اللي تنتهي
@@ -277,11 +277,13 @@
     var apiBase = (window.AGPAuth && window.AGPAuth.API_BASE) || 'https://project-testing-akds.onrender.com';
     var img = document.createElement('img');
     img.className = 'agp-live-avatar-img';
-    img.src = apiBase + '/api/public/streamer-avatar?u=' + encodeURIComponent(s.tiktok);
+    // كيك/تويتش: صورة القناة المحفوظة عند الربط (s.avatar) — روابطها ثابتة.
+    if (s.channel) { if (s.avatar && /^https:\/\//.test(s.avatar)) img.src = s.avatar; }
+    else img.src = apiBase + '/api/public/streamer-avatar?u=' + encodeURIComponent(s.tiktok);
     img.alt = '';
     img.decoding = 'async';
     img.onerror = function(){ img.replaceWith(fallbackAvatar()); };
-    av.appendChild(img);
+    av.appendChild(img.getAttribute('src') ? img : fallbackAvatar());
     var tag = document.createElement('span');
     tag.className = 'agp-live-tag';
     tag.textContent = kind === 'wait' ? 'ينتظر' : kind === 'idle' ? 'فاضي' : 'LIVE';
@@ -291,10 +293,10 @@
     info.className = 'agp-live-info';
     var name = document.createElement('div');
     name.className = 'agp-live-name';
-    name.textContent = s.name || s.tiktok;
+    name.textContent = s.name || s.tiktok || s.channel;
     var acc = document.createElement('div');
     acc.className = 'agp-live-acc';
-    acc.textContent = '@' + s.tiktok;
+    acc.textContent = s.channel ? (s.platform === 'kick' ? 'kick.com/' : 'twitch.tv/') + s.channel : '@' + s.tiktok;
     var game = document.createElement('div');
     game.className = 'agp-live-game';
     game.innerHTML = LIVE_ICON_GAME;
@@ -322,6 +324,14 @@
       idChip.textContent = 'ID: ' + s.customId;
     }
     if (kind === 'live') meta.appendChild(viewers);
+    // شارة المنصة لبثوث كيك/تويتش (تيك توك هو الافتراضي فما يحتاج شارة).
+    if (kind === 'live' && s.channel) {
+      var plat = document.createElement('span');
+      plat.className = 'agp-live-chip agp-live-chip-plat';
+      plat.style.color = s.platform === 'kick' ? '#53fc18' : '#bf94ff';
+      plat.textContent = s.platform === 'kick' ? 'كيك' : 'تويتش';
+      meta.appendChild(plat);
+    }
     meta.appendChild(idChip);
 
     // زر «شاهد» — البطاقة كلها رابط للبث، فالزر عنصر شكلي داخلها (ما نحط رابط داخل رابط).
@@ -585,7 +595,7 @@
       if (!(d && d.success) && !(L.waiting || []).length && !(L.idle || []).length) return;
       // ينتظرون خصم أول، بعدهم اللي يلعبون، وآخر شي الفاضين بالمكتبة (بدون تكرار نفس الستريمر).
       var seen = {}, list = [];
-      function add(arr, kind){ (arr || []).forEach(function(x){ var k = String(x.tiktok || '').toLowerCase(); if (!k || seen[k]) return; seen[k] = true; list.push(Object.assign({}, x, { kind: kind })); }); }
+      function add(arr, kind){ (arr || []).forEach(function(x){ var k = x.channel ? x.platform + ':' + String(x.channel).toLowerCase() : String(x.tiktok || '').toLowerCase(); if (!k || seen[k]) return; seen[k] = true; list.push(Object.assign({}, x, { kind: kind })); }); }
       add(L.waiting, 'wait'); add(d && d.streams, 'live'); add(L.idle, 'idle');
       renderLiveStreams(list);
     }).catch(function(){});

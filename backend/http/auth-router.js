@@ -2281,8 +2281,41 @@ function handlePublicLiveStreams(req, res) {
   var connections = [];
   try { connections = require('../websocket/ws-server').listLiveConnections(); } catch (err) { logger.error('Public live streams failed:', err); }
   var byUser = {};
+  // كيك وتويتش: نفس شرط تيك توك — القناة المتصلة لازم تكون قناة صاحب الجلسة الموثَّقة
+  // (kick_username/twitch_username). المفتاح "<منصة>:<قناة>" فما يتداخل مع يوزرات تيك توك.
+  var OTHER = {
+    kick: { url: 'https://kick.com/', strip: /^(https?:\/\/)?(www\.)?kick\.com\//i },
+    twitch: { url: 'https://www.twitch.tv/', strip: /^(https?:\/\/)?(www\.|m\.)?twitch\.tv\//i }
+  };
   connections.forEach(function (c) {
     if (c.status !== 'connected' || !c.user || !c.user.customId || !c.username) return;
+    var other = OTHER[c.platform];
+    if (other) {
+      var ou = null;
+      try { ou = authService.getLinkedChannels(c.user.customId); } catch (err) { logger.error('Public live streams: user lookup failed:', err); }
+      if (!ou || !ou[c.platform + '_verified'] || !ou[c.platform + '_username']) return;
+      var channel = String(c.username).replace(other.strip, '').replace(/^@+/, '').split(/[/?#]/)[0].toLowerCase();
+      if (!channel || String(ou[c.platform + '_username']).toLowerCase() !== channel) return;
+      var key = c.platform + ':' + channel;
+      var prevO = byUser[key];
+      if (prevO && (prevO.viewers || 0) >= (c.viewers || 0)) return;
+      byUser[key] = {
+        platform: c.platform,
+        channel: channel,
+        url: other.url + encodeURIComponent(channel),
+        name: ou[c.platform + '_display_name'] || channel,
+        avatar: ou[c.platform + '_avatar_url'] || null,
+        customId: ou.custom_id,
+        card: liveCardStyles.getCardByCustomId(ou.custom_id),
+        champion: topChampions.getChampionCount(ou.custom_id),
+        weekRank: weekRanks[ou.custom_id] || null,
+        gameName: c.gameName || null,
+        viewers: typeof c.viewers === 'number' ? c.viewers : null,
+        connectedAt: c.connectedAt || null
+      };
+      return;
+    }
+    if (c.platform && c.platform !== 'tiktok') return;
     var u = null;
     try { u = authService.adminLookupUser(c.user.customId, 'profile'); } catch (err) { logger.error('Public live streams: user lookup failed:', err); }
     if (!u || !u.tiktok_username) return;
@@ -2291,6 +2324,7 @@ function handlePublicLiveStreams(req, res) {
     var prev = byUser[tiktok];
     if (prev && (prev.viewers || 0) >= (c.viewers || 0)) return;
     byUser[tiktok] = {
+      platform: 'tiktok',
       name: u.tiktok_display_name || tiktok,
       tiktok: tiktok,
       customId: u.custom_id,
@@ -2313,6 +2347,7 @@ function handlePublicLiveStreams(req, res) {
     if (!u || !u.tiktok_username) return;
     if (String(u.tiktok_username).trim().replace(/^@+/, '').toLowerCase() !== p.username) return;
     byUser[p.username] = {
+      platform: 'tiktok',
       name: u.tiktok_display_name || p.username,
       tiktok: p.username,
       customId: u.custom_id,

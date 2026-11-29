@@ -111,16 +111,34 @@ function routeEvent(evt, callbacks) {
     }
 }
 
+// عدد المشاهدين: من API المنصة عند الاتصال وكل دقيقة بعدها (أحداث الشات ما فيها العدد)،
+// ويوصل لـws-server بنفس onViewerUpdate حق تيك توك («البثوث النشطة» وإحصائيات البث).
+var VIEWER_POLL_MS = 60 * 1000;
+
 function createTwitchConnector() {
     var _callbacks = null;
     var _connected = false;
     var _disposed = false;
     var _listener = null;
     var _broadcasterId = null;
+    var _viewerTimer = null;
 
     function stop() {
         _connected = false;
         if (_listener) { _listener.remove(); _listener = null; }
+        if (_viewerTimer) { clearInterval(_viewerTimer); _viewerTimer = null; }
+    }
+    function pollViewers() {
+        if (!_connected || _disposed || !_broadcasterId || typeof twitchApi.getStream !== 'function') return;
+        twitchApi.getStream(_broadcasterId).then(function (stream) {
+            if (!_connected || _disposed || !stream || typeof stream.viewer_count !== 'number') return;
+            if (_callbacks && _callbacks.onViewerUpdate) _callbacks.onViewerUpdate({ current: stream.viewer_count });
+        }).catch(function (err) { logger.error('Twitch Connector: viewer count failed:', err && err.message); });
+    }
+    function startViewerPoll() {
+        pollViewers();
+        _viewerTimer = setInterval(pollViewers, VIEWER_POLL_MS);
+        if (_viewerTimer.unref) _viewerTimer.unref();
     }
     function fail(message) {
         stop();
@@ -163,6 +181,7 @@ function createTwitchConnector() {
                         _connected = true;
                         logger.log('Twitch Connector: connected to channel "' + login + '" (' + _broadcasterId + ').');
                         callbacks.onStatus('connected');
+                        startViewerPoll();
                     }, function (err) {
                         logger.error('Twitch Connector: subscribe failed for "' + login + '":', err && err.message);
                         fail(err && err.code === 'chat_subscription_failed' ? MSG_NOT_AUTHORIZED : MSG_FAILED);

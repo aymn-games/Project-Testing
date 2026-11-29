@@ -134,16 +134,37 @@ function routeEvent(evt, callbacks) {
     }
 }
 
+// عدد المشاهدين: من API المنصة عند الاتصال وكل دقيقة بعدها (أحداث الشات ما فيها العدد)،
+// ويوصل لـws-server بنفس onViewerUpdate حق تيك توك («البثوث النشطة» وإحصائيات البث).
+var VIEWER_POLL_MS = 60 * 1000;
+
 function createKickConnector() {
     var _callbacks = null;
     var _connected = false;
     var _disposed = false;
     var _listener = null;
     var _broadcasterId = null;
+    var _slug = null;
+    var _viewerTimer = null;
 
     function stop() {
         _connected = false;
         if (_listener) { _listener.remove(); _listener = null; }
+        if (_viewerTimer) { clearInterval(_viewerTimer); _viewerTimer = null; }
+    }
+    function reportViewers(channel) {
+        var n = channel && channel.stream ? channel.stream.viewer_count : null;
+        if (!_connected || _disposed || typeof n !== 'number') return;
+        if (_callbacks && _callbacks.onViewerUpdate) _callbacks.onViewerUpdate({ current: n });
+    }
+    function startViewerPoll(channel) {
+        reportViewers(channel);
+        _viewerTimer = setInterval(function () {
+            if (!_connected || _disposed || !_slug) return;
+            kickApi.getChannelBySlug(_slug).then(reportViewers)
+                .catch(function (err) { logger.error('Kick Connector: viewer count failed:', err && err.message); });
+        }, VIEWER_POLL_MS);
+        if (_viewerTimer.unref) _viewerTimer.unref();
     }
 
     function fail(message) {
@@ -159,6 +180,7 @@ function createKickConnector() {
             if (!kickApi.isConfigured()) { callbacks.onStatus('error', MSG_NOT_CONFIGURED); return; }
             var slug = normalizeSlug(options.username);
             if (!slug) { callbacks.onStatus('error', MSG_MISSING_SLUG); return; }
+            _slug = slug;
 
             callbacks.onStatus('connecting');
 
@@ -188,6 +210,7 @@ function createKickConnector() {
                     _connected = true;
                     logger.log('Kick Connector: connected to channel "' + slug + '" (' + _broadcasterId + ').');
                     callbacks.onStatus('connected');
+                    startViewerPoll(channel);
                 }, function (err) {
                     logger.error('Kick Connector: subscribe failed for "' + slug + '":', err && err.message);
                     fail(MSG_SUBSCRIBE_FAILED);
