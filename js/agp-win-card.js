@@ -141,6 +141,24 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#f3e6c8',
             fallbackColor: '#8a5a12',
             sound: 'win-card-winged-crown.mp3'
+        },
+        // عملية إقصاء (الشاب والسلاح والجناحين وقناع الخفاش) — منح محدود، نفس
+        // باكج بطاقة الإقصاء «عملية إقصاء». الأصل 832×1248 بخلفية سوداء: فُرّغت
+        // الخلفية والدائرة وكُبّرت على 1024×1536. الاسم بالشريط الأول والنقاط
+        // والترتيب بالثاني، و«بدون اسم اللعبة» بطلب صاحب المشروع (maxLines: 2).
+        'operation': {
+            image: 'win-card-operation.png',
+            width: 1024,
+            height: 1536,
+            photoHole: { x: 261, y: 600, w: 497, h: 497 },
+            holeBleed: 8,
+            nameBox: { x: 230, y: 1125, w: 565, h: 112 },
+            detailBox: { x: 200, y: 1262, w: 625, h: 178 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#d9d9d9 50%,#9a9a9a 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cfcfcf 50%,#8a8a8a 100%)',
+            fallbackBg: '#111216',
+            fallbackColor: '#dddddd',
+            maxLines: 2
         }
     };
 
@@ -313,6 +331,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 ';background-image:' + tpl.textColor + ';';
 
             var list = normalizeLines(lines);
+            // maxLines (اختياري): يقص الأسطر الأخيرة — آخر سطر من 3 هو اسم اللعبة بكل الألعاب.
+            if (tpl.maxLines) list = list.slice(0, tpl.maxLines);
             var detailHtml = list.map(function (line, i) {
                 return '<div class="agp-wincard-line" style="font-size:' + lineFontSize(line, i, list.length) +
                     ';background-image:' + tpl.detailColor + ';">' + escapeHtml(line) + '</div>';
