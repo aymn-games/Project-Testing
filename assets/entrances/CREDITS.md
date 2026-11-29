@@ -32,8 +32,11 @@
 | cloud | rays | 18155 — Heavenly light and heaven shines |
 | cloud | petals | 3244 — Flower petals falling (البتلات مفصولة عن الخلفية الحمراء ومكرّرة بأوقات مختلفة على عرض الشاشة) |
 | cloud | sparkles | تستخدم `princess/sparkles` نفسها (47961) |
+| garden | garden | 19193 — Candles in the garden at night |
+| garden | bokeh | 36 — Orange bokeh lights |
+| garden | fireflies | 47285 — Dust floating on black background (مكبّرة ومنعّمة لتصير يراعات) |
 
-**الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة والغيمة بدون صوت بطلب صاحب المنصة):
+**الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة والغيمة والحديقة المضيئة بدون صوت بطلب صاحب المنصة):
 
 - nitro: 2724 Racing motorcycle speeding up، 1484 Speeding swoosh، 1349 Fast ignition fire، 2908 Movie trailer epic impact، 1328 Fire swoosh burning، 1143 Cinematic whoosh deep impact
 - storm: 1279 Fast thunder impact (مرتين)، 2132 Low electricity humming، 2601 Electricity lightning blast

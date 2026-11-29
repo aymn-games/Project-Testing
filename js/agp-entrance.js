@@ -2,7 +2,7 @@
  * AGP ENTRANCE — دخولية اللاعب: مشهد 4 ثواني فوق الشاشة كلها لما يدخل لاعب
  * عنده دخولية مفعّلة (backend/collectibles: user_entrances + user_owned_entrances).
  *
- * 6 نماذج: 5 بمؤثرات حقيقية مصوّرة (assets/entrances/<key>/، مصادرها
+ * 7 نماذج: 6 بمؤثرات حقيقية مصوّرة (assets/entrances/<key>/، مصادرها
  * بـCREDITS.md) تنحط فوق اللوبي بـmix-blend-mode: screen (أو blend: 'normal' للطبقة المعتمة):
  *   nitro    — نيترو: جزيئات زرقاء، لهب ينفجر، كرة نار، جمر. بصوت (مخفّف).
  *   royal    — ملكي: عمود ضوء ذهبي، غبار ولمعات ذهبية. بدون صوت.
@@ -13,6 +13,9 @@
  *   cloud    — الغيمة: دخولية ناعمة واقعية — الكاميرا تطلع من بين غيوم بيضاء على رواق
  *              أعمدة بيضاء قدام سماء زرقاء وبحر، أشعة نور من فوق، بتلات تتساقط
  *              ولمعات، والإطار يطلع من النور. مقاطع حقيقية مثل البقية. بدون صوت.
+ *   garden   — الحديقة المضيئة: ليل دافي — شموع وأضواء حقيقية بين العشب، أضواء
+ *              ضبابية دافية، يراعات صغيرة تطفو، وفراشات مضيئة (فراشات الأميرة بلون
+ *              ذهبي دافي)، والإطار يطلع بنور دافي. مقاطع حقيقية. بدون صوت.
  * المشهد يعرض إطار اللاعب نفسه (AGP.playerCard، أي إطار — مو مربوط بإطار
  * معيّن)، واسمه كبير، ونص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
  * (entrance.color من ألوان النموذج الجاهزة).
@@ -56,7 +59,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         princess: { pink: 328, purple: 282, sky: 200 },
         storm:    { white: null, blue: 215, purple: 270, red: 0 },
         notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 },
-        cloud:    { sky: 222, pink: 328, purple: 268, mint: 165 }
+        cloud:    { sky: 222, pink: 328, purple: 268, mint: 165 },
+        garden:   { gold: 40, pink: 330, sky: 200, purple: 275 }
     };
     var GLOW = {
         blue: '110,180,255', red: '255,95,95', green: '90,230,150', purple: '185,125,255', gold: '255,205,110', silver: '220,228,240',
@@ -117,6 +121,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 { n: '../princess/sparkles', z: 'front', t0: 1.1, t1: 3.9, fi: .5, fo: .45, op: .65, hue: 25, br: 1.2 },
                 // الغيوم فوق كل شي بالبداية، والكاميرا تطلع منها
                 { n: 'clouds', z: 'front', blend: 'normal', t0: 0, t1: 1.55, fi: .15, fo: .75, op: 1, hue: null, s: function (t) { return 1 + .28 * t; } }
+            ]
+        },
+        garden: {
+            // الفراشات نفسها فراشات الأميرة (وردية)، تتلوّن بلون الدخولية وتصير مضيئة شفافة
+            tag: 'دخول الحديقة المضيئة', butterflies: true, bfFilter: 'saturate(.7) brightness(1.25)',
+            dim: 'radial-gradient(ellipse at 50% 55%, rgba(26,18,8,.6), rgba(4,3,1,.96) 72%)',
+            layers: [
+                { n: 'garden', z: 'back', blend: 'normal', mask: 'radial-gradient(ellipse 75% 80% at 50% 50%,#000 60%,transparent)', t0: 0, t1: 3.98, fi: .45, fo: .45, op: 1, hue: null, s: function (t) { return 1.1 - .04 * t; } },
+                { n: 'bokeh', z: 'back', t0: .3, t1: 3.9, fi: .7, fo: .5, op: .32, hue: 30, sat: 1.5, s: function (t) { return 1.15 + .03 * t; } },
+                { n: 'fireflies', z: 'front', t0: .5, t1: 3.9, fi: .6, fo: .5, op: .9, hue: null, tint: true, base: 'brightness(1.1)' }
             ]
         }
     };
@@ -180,6 +194,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-royal.agp-ent-c-silver .agp-ent-name{background-image:linear-gradient(180deg,#ffffff 0%,#e6ebf2 35%,#9aa6b6 60%,#f4f7fb 75%,#6c7787 100%);}',
             '.agp-ent-royal.agp-ent-c-rose .agp-ent-name{background-image:linear-gradient(180deg,#fff2ec 0%,#f6c1a8 35%,#c9806a 60%,#ffe2d6 75%,#8e4d3e 100%);}',
             '.agp-ent-royal .agp-ent-tag{font-family:"Aref Ruqaa",serif;font-size:24px;letter-spacing:2px;color:#e9cf8a;}',
+            '.agp-ent-garden .agp-ent-name{font-family:"Baloo Bhaijaan 2",Cairo,sans-serif;font-weight:800;line-height:1.25;}',
             '.agp-ent-flash{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;}',
             '.agp-ent-trail{position:absolute;inset:0;}',
             '.agp-ent-notecv{position:absolute;left:0;top:0;width:1280px;height:720px;}',
@@ -221,7 +236,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var k = cubicOut(seg(t, b[5], b[5] + .9)), e = expoIn(seg(t, 3.0 + i * .04, 3.75));
         return [b[0] + (ox - b[0]) * k + (ox > 640 ? 1 : -1) * 700 * e, b[1] + (oy - b[1]) * k - 420 * e];
     }
-    function buildButterflies(box, hueShift) {
+    function buildButterflies(box, hueShift, extra) {
         var els = [];
         for (var i = 0; i < BF.length; i++) {
             var id = 'agpbf' + (++_uid), d = document.createElement('div');
@@ -230,7 +245,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 '<div class="w r">' + WING.replace(/__G/g, id + 'G').replace(/__S/g, id + 'S') + '</div><div class="bd"></div>';
             box.appendChild(d); els.push(d);
         }
-        if (hueShift) box.style.filter = 'hue-rotate(' + hueShift + 'deg)';
+        if (hueShift || extra) box.style.filter = (hueShift ? 'hue-rotate(' + hueShift + 'deg) ' : '') + (extra || '');
         return els;
     }
     function drawButterflies(els, g, t) {
@@ -407,6 +422,17 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             shake(o, t, 0);
             flash(o, .45 * bump(t, 1.15, .25), '255,255,255');
             title(o, t, 1.7, 3.05, 18);
+        },
+        garden: function (o, t) {
+            o.dim.style.opacity = seg(t, 0, .4) * (1 - seg(t, 3.55, 4));
+            // الإطار يطلع من نور دافي ناعم، ويتمايل بهدوء مع الفراشات
+            var ci = cubicOut(seg(t, .85, 1.6)), co = seg(t, 3.1, 3.5);
+            card(o, 0, (1 - ci) * 30 + (t > 1.6 && t < 3.1 ? Math.sin((t - 1.6) * 2.2) * 3 : 0) - co * 20, .93 + .07 * ci,
+                 'blur(' + ((1 - ci) * 10 + co * 8) + 'px) brightness(' + (1 + .35 * bump(t, 1.1, .3)) + ') drop-shadow(0 0 26px rgba(' + o.glow + ',.5))', ci * (1 - co));
+            shake(o, t, 0);
+            flash(o, .3 * bump(t, 1.05, .28), o.glow);
+            title(o, t, 1.55, 3.05, 16);
+            if (o.bfs) drawButterflies(o.bfs, o.trail, t);
         }
     };
 
@@ -453,8 +479,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             o.vids.push({ L: L, v: v, started: false });
         });
         if (M.butterflies) {
-            var shift = (COLORS.princess[color] || 328) - 328;
-            o.bfs = buildButterflies(q('bfs'), shift);
+            var shift = (COLORS[key][color] || 328) - 328;
+            o.bfs = buildButterflies(q('bfs'), shift, M.bfFilter);
             o.trail = q('trail').getContext('2d');
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
         }
@@ -586,6 +612,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // Kept for js/agp-game-shell.js (the old small badges are gone; the full-screen entrance replaces them).
     AGP.playerEntrance = { syncSettled: function () {} };
 
-    AGP.log('AGP Entrance loaded (6 entrances: nitro/royal/princess/storm/notes/cloud).');
+    AGP.log('AGP Entrance loaded (7 entrances: nitro/royal/princess/storm/notes/cloud/garden).');
 
 }(window.AymanGamesPlatform));

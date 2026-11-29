@@ -899,7 +899,8 @@
     princess: { name: 'الأميرة', desc: 'أضواء وردية وفراشات — بدون صوت', art: 'radial-gradient(circle at 40% 40%,#ffe0f0,#ff6fb4 35%,#2a0618 80%)' },
     storm: { name: 'العاصفة', desc: 'غيوم وصواعق حقيقية — بصوت', art: 'radial-gradient(circle at 60% 10%,#f2f5ff,#8a93a8 30%,#0b0d14 75%)' },
     notes: { name: 'النوتات', desc: 'موجة نوتات موسيقية والإطار يدخل معها — بدون صوت', art: 'radial-gradient(circle at 35% 45%,#fff6dc,#f0bf5a 30%,#3a1a5e 62%,#0d0618 85%)' },
-    cloud: { name: 'الغيمة', desc: 'غيوم حقيقية تنفتح على رواق أعمدة بيضاء، وبتلات تتساقط — بدون صوت', art: 'radial-gradient(circle at 50% 35%,#ffffff,#cfe0ff 28%,#6e9ff0 58%,#2a4fa8 88%)' }
+    cloud: { name: 'الغيمة', desc: 'غيوم حقيقية تنفتح على رواق أعمدة بيضاء، وبتلات تتساقط — بدون صوت', art: 'radial-gradient(circle at 50% 35%,#ffffff,#cfe0ff 28%,#6e9ff0 58%,#2a4fa8 88%)' },
+    garden: { name: 'الحديقة المضيئة', desc: 'شموع وأضواء دافية بالليل، يراعات وفراشات مضيئة — بدون صوت', art: 'radial-gradient(circle at 50% 55%,#fff3d1,#f2b552 28%,#5a3a12 60%,#0b0703 88%)' }
   };
   var ENT_COLORS = {
     blue: ['أزرق', '#3d8bff'], red: ['أحمر', '#ff4d4d'], green: ['أخضر', '#2fd47a'], purple: ['بنفسجي', '#9b6bff'], gold: ['ذهبي', '#e8b13c'],
