@@ -187,7 +187,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textColor: 'linear-gradient(180deg,#ffffff 0%,#dfe3ea 45%,#9aa1ad 100%)',
             fontScale: 1.35,
             avatarBg: '#111216',
-            glow: { box: { x: 357, y: 715, w: 921, h: 147 }, rgb: '225,232,255', beats: 8, beatMs: 500 },
+            // الاسمين بلونين: اللي أقصى ذهبي، واللي انقصى أحمر، و«أقصى» فضي
+            actorColor: 'linear-gradient(180deg,#fff3c4 0%,#f0cf7f 45%,#c08d3a 100%)',
+            targetColor: 'linear-gradient(180deg,#ffd0d0 0%,#ff6b6b 50%,#c22a2a 100%)',
+            glow: { box: { x: 357, y: 715, w: 921, h: 147 }, rgb: '225,232,255', beats: 8, beatMs: 500, holes: true },
             sound: 'elim-card-operation.mp3'
         }
     };
@@ -237,7 +240,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '@keyframes agp-ec-breathe{0%,100%{box-shadow:0 0 1cqw .2cqw rgba(var(--g),.35),inset 0 0 1.2cqw rgba(var(--g),.22)}',
             '50%{box-shadow:0 0 1.8cqw .45cqw rgba(var(--g),.6),inset 0 0 1.8cqw rgba(var(--g),.38)}}',
             '@keyframes agp-ec-sweep{0%{left:-60%}100%{left:115%}}',
-            '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before{animation:none;opacity:0}}'
+            // نفس النور على دائرتي الصور (glow.holes): الحلقة تنبض، ونقطة ضوء تدور حولها.
+            '@property --agp-ec-a{syntax:"<angle>";inherits:false;initial-value:0deg}',
+            '.agp-elimcard-glow.agp-elimcard-ring{border-radius:50%;}',
+            '.agp-elimcard-ring-spin{position:absolute;inset:-3%;border-radius:50%;',
+            'background:conic-gradient(from var(--agp-ec-a),transparent 0deg,transparent 250deg,rgba(var(--g),.35) 300deg,#fff 345deg,transparent 360deg);',
+            '-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 1.1cqw),#000 calc(100% - .9cqw),#000 calc(100% - .2cqw),transparent 100%);',
+            'mask:radial-gradient(closest-side,transparent calc(100% - 1.1cqw),#000 calc(100% - .9cqw),#000 calc(100% - .2cqw),transparent 100%);',
+            'filter:blur(.15cqw) drop-shadow(0 0 .6cqw rgba(var(--g),.9));',
+            'animation:agp-ec-spin calc(var(--total,4000ms) / 2) linear 2,agp-ec-spin 6s linear var(--total,4000ms) infinite;}',
+            '@keyframes agp-ec-spin{to{--agp-ec-a:360deg}}',
+            '.agp-elimcard-part{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}',
+            '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before,.agp-elimcard-ring-spin{animation:none;opacity:0}}'
         ].join('');
         document.head.appendChild(style);
     }
@@ -314,7 +328,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                     ';width:' + pct(tb.w, tpl.width) + ';height:' + pct(tb.h, tpl.height) +
                     ';font-size:' + fontSizeFor(text, tpl.fontScale) + ';background-image:' + tpl.textColor + ';' +
                     (tpl.textFilter ? 'filter:' + tpl.textFilter + ';' : '');
-                textHtml = '<div class="agp-elimcard-text" style="' + textStyle + '">' + escapeHtml(text) + '</div>';
+                // actorColor/targetColor (اختياري): كل اسم بلونه عشان يتميّز المُقصي عن المُقصى.
+                var inner = escapeHtml(text);
+                if (tpl.actorColor || tpl.targetColor) {
+                    var part = function (str, grad) {
+                        return '<span class="agp-elimcard-part" style="background-image:' + (grad || tpl.textColor) + ';">' + escapeHtml(str) + '</span>';
+                    };
+                    inner = part(playerName(actor), tpl.actorColor) + '&nbsp;' + part('أقصى', tpl.textColor) + '&nbsp;' + part(playerName(target), tpl.targetColor);
+                }
+                textHtml = '<div class="agp-elimcard-text" style="' + textStyle + '">' + inner + '</div>';
             }
 
             // نور يشع على الشريط مع الصوت (اختياري: tpl.glow) — يبدأ لحظة ما
@@ -327,6 +349,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                     ';width:' + pct(gl.box.w, tpl.width) + ';height:' + pct(gl.box.h, tpl.height) +
                     ';--agp-ec-rgb:' + gl.rgb + ';--beats:' + beats + ';--beat:' + beatMs + 'ms;--total:' + (beats * beatMs) + 'ms;">' +
                     '<div class="agp-elimcard-glow-sweep"></div></div>';
+                if (gl.holes) {
+                    [tpl.actorHole, tpl.targetHole].forEach(function (hole) {
+                        glowHtml += '<div class="agp-elimcard-glow agp-elimcard-ring" style="' + holeStyle(hole, tpl.holeBleed, tpl) +
+                            '--agp-ec-rgb:' + gl.rgb + ';--beats:' + beats + ';--beat:' + beatMs + 'ms;--total:' + (beats * beatMs) + 'ms;">' +
+                            '<div class="agp-elimcard-ring-spin"></div></div>';
+                    });
+                }
             }
 
             return '<div class="agp-elimcard" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';">' +
