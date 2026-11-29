@@ -1723,17 +1723,22 @@ function burnCode(rawCode) {
  * عشان تطلع بقائمة المنح اليدوي (لوحة الأدمن ← منح) بدون إنشاء يدوي.
  * ما يضيف إطار صورته موجودة أصلاً.
  * ---------------------------------------------------------------------- */
+// [ملف الصورة، الاسم، حصري؟] — الحصري ينضاف لـ«الاستثناء الدائم» مثل لوحة
+// الأدمن، فما يطلع بالأكواد الجماعية (أكواده الخاصة والمنح اليدوي عادي).
 var REPO_CUSTOM_FRAMES = [
-  ['frame-joker-circus.svg', 'إطار الجوكر']
+  ['frame-joker-circus.svg', 'إطار الجوكر'],
+  ['frame-naif.png', 'إطار نايف', true]
 ];
 
 (function ensureRepoCustomFrames() {
   REPO_CUSTOM_FRAMES.forEach(function (f) {
     if (db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(f[0])) return;
     var r = createCustomFrame(f[0], f[1]);
+    if (r.success && f[2]) excludeFromChoiceCodes('custom', r.id);
     logger.log('Collectibles: added custom frame #' + r.id + ' ' + f[0]);
   });
 })();
+
 
 module.exports = {
   getCatalog: getCatalog,
