@@ -30,6 +30,7 @@ function client(url) {
         ws.onmessage = function (e) { var m = JSON.parse(e.data); msgs.push(m); waiters = waiters.filter(function (w) { if (w.f(m)) { w.r(m); return false; } return true; }); };
         ws.onerror = rej;
         ws.onopen = function () {
+            ws.send(JSON.stringify({ t: 'caps', chatDelta: false, v: 2 }));   // مثل MafiaNet: نسخة الصفحة (MIN_CLIENT_V)
             res({
                 send: function (o) { ws.send(JSON.stringify(o)); },
                 next: function (t) {
@@ -64,5 +65,24 @@ test('اسم اللاعب: الموقع أول، ثم تيك توك، ثم ال�
     var again = await client(A.url); again.send({ t: 'join', code: w.code, auth: 'a', look: {} }); await again.next('welcome');
     assert.equal(names().a, 'سارة الجديدة');
     [host, again].concat(Object.values(cs)).forEach(function (c) { c.close(); });
+    await new Promise(function (r) { A.server.close(r); A.server.closeAllConnections && A.server.closeAllConnections(); });
+});
+
+test('صفحة قديمة (بدون نسخة أو أقدم) ما تدخل، وتنقال لها «حدّث الصفحة»', async function () {
+    USERS = { z: { id: 'z', username: 'user_z' } }; SITE = {};
+    var A = await freshServer();
+    var host = await client(A.url); host.send({ t: 'host' });
+    var w = await host.next('welcome');
+    // صفحة جوال قديمة: ما ترسل caps بنسخة (مثل الصفحة اللي قبل التحديث)
+    var old = await new Promise(function (res) {
+        var ws = new WebSocket(A.url), msgs = [];
+        ws.onmessage = function (e) { msgs.push(JSON.parse(e.data)); };
+        ws.onopen = function () { ws.send(JSON.stringify({ t: 'join', code: w.code, auth: 'z', look: {} })); setTimeout(function () { res({ ws: ws, msgs: msgs }); }, 300); };
+    });
+    assert.ok(old.msgs.some(function (m) { return m.t === 'reload'; }));
+    var err = old.msgs.find(function (m) { return m.t === 'err'; });
+    assert.ok(err && /حدّث الصفحة/.test(err.err) && err.step === 'code');
+    assert.equal(A.srv._rooms[w.code].players.length, 0);   // ما دخل الروم
+    old.ws.close(); host.close();
     await new Promise(function (r) { A.server.close(r); A.server.closeAllConnections && A.server.closeAllConnections(); });
 });

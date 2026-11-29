@@ -9,7 +9,7 @@
  *   → vote (صوت واحد لكل لاعب ولا يتغيّر، أو «تخطّى») → verdict («قرار القرية» وكشف دور المطرود) → night … حتى over.
  *
  * الأدوار (أعدادها من شاشة «اختر الأدوار»، واللي ما ياخذ دور يصير مواطن):
- *   مافيا (فريق المافيا) — يقتلون بالليل: «يتفقون على واحد» (killMode agree) أو «كل مافيا يقتل لاعب» (each).
+ *   مافيا (فريق المافيا) — يقتلون بالليل: «كل مافيا يقتل لاعب» (killMode each — الافتراضي) أو «يتفقون على واحد» (agree).
  *   المزوّر (فريق المافيا) — يعرف المافيا، ما يقتل. كل ليلة يزوّر لاعب: نتيجة فحصه عند المحقق تنقلب
  *     الليلة هذي. والمزوّر نفسه يطلع للمحقق «بريء» دايماً.
  *   الطبيب — يحمي لاعب من أي قتل (المافيا أو القنّاص). ما يكرر نفس الشخص ليلتين ورا بعض، ويحمي نفسه مرة وحدة.
@@ -216,17 +216,17 @@ function gameApi(G, hooks, restored) {
         });
         if (!items.length) sys('🌙 ليلة هادية — ما مات أحد');
         // مشاهد البث، كل حدث بمشهد لحاله: shots = [{k, dur (الطول الأصلي), play (المدة الحين), ...}] بالترتيب.
-        //   inspect {res}: لكل محقق فحص (النتيجة بس — بدون مين) · attack {target, saved}: لكل هدف للمافيا ·
-        //   save {target}: بعد هجوم هدفه لو الطبيب أنقذه (بمكان سقوطه) · heal: لكل طبيب حمى أحد ما انهاجم (العيادة، بدون مين).
+        //   inspect {res}: لكل محقق فحص (النتيجة بس — بدون مين) · attack {target, saved, by}: لكل هدف للمافيا (by = مين أنقذه: doctor/guard) ·
+        //   save {target}: بعد هجوم هدفه لو الطبيب أنقذه (بمكان سقوطه) · heal {protect}: لكل طبيب حمى أحد ما انهاجم (العيادة، واسمه يطلع بالبث).
         //   القنّاص بدون مشهد
         var shots = [], hits = attacks.map(function (a) { return a.target; });
         function add(k, extra) { shots.push(Object.assign({ k: k, dur: SHOT_BASE[k], play: SHOT_PLAY[k] }, extra || {})); }
         inspects.forEach(function (res) { add('inspect', { res: res }); });
         hits.forEach(function (id) {
-            add('attack', { target: id, saved: !dies[id] });
+            add('attack', dies[id] ? { target: id, saved: false } : { target: id, saved: true, by: saved[id] || null });
             if (saved[id] === 'doctor') add('save', { target: id });
         });
-        Object.keys(protect).forEach(function (t) { if (hits.indexOf(t) < 0) protect[t].forEach(function () { add('heal'); }); });   // طبيب لكل مشهد (حتى لو مات نفس الليلة)
+        Object.keys(protect).forEach(function (t) { if (hits.indexOf(t) < 0) protect[t].forEach(function () { add('heal', { protect: t }); }); });   // طبيب لكل مشهد (حتى لو مات نفس الليلة)
         if (S.cinema === 'off') shots = [];   // المشاهد السينمائية معطّلة: الليل ينتقل للصبح على طول
         var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0), listMs = Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS);
         G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs, listMs: listMs };

@@ -72,12 +72,9 @@ var VILLAGE_SCHEMA = [
         { k: 'nightSec', n: 'مدة الليل', t: 'num', min: 15, max: 120, step: 5, d: 40, u: 'ث', desc: 'كل الأدوار تختار بنفس الوقت من جوالاتها' },
         { k: 'talkSec', n: 'مدة النقاش', t: 'num', min: 0, max: 600, step: 10, d: 60, u: 'ث', desc: '0 = التصويت على طول بعد الصبح' },
         { k: 'voteSec', n: 'مدة التصويت', t: 'num', min: 15, max: 180, step: 5, d: 30, u: 'ث' }
-    ] },
-    { id: 'room', n: 'الروم', f: [
-        { k: 'maxPlayers', n: 'أكثر عدد بالروم', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: MAX_ROOM }
     ] }
 ];
-var VILLAGE_DEFAULTS = { system: 'village', killMode: 'agree' };
+var VILLAGE_DEFAULTS = { system: 'village', killMode: 'each' };   // الافتراضي: كل مافيا يقتل لاعبًا
 VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) { VILLAGE_DEFAULTS[f.k] = f.d; }); });
 VILLAGE_ROLES.forEach(function (r) { VILLAGE_DEFAULTS['v_' + r.k] = r.d; });
 
@@ -93,7 +90,7 @@ function validateVillage(src) {
         else out[f.k] = clampNum(src[f.k], f);
     }); });
     VILLAGE_ROLES.forEach(function (r) { out['v_' + r.k] = clampNum(src['v_' + r.k], r); });
-    out.killMode = KILL_MODES.indexOf(src.killMode) >= 0 ? src.killMode : 'agree';
+    out.killMode = KILL_MODES.indexOf(src.killMode) >= 0 ? src.killMode : 'each';
     return out;
 }
 /** عدد كل دور بنظام القرية (بدون المواطنين) */

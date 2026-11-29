@@ -22,7 +22,7 @@ test('الإعدادات: نظام القرية يتحقق ويحسب أقل ع�
     var s = Settings.validate({ system: 'village', v_mafia: 3, v_forger: 1, v_mayor: 4, killMode: 'x' });
     assert.equal(s.system, 'village');
     assert.equal(s.v_mayor, 1);           // العمدة واحد بالكثير
-    assert.equal(s.killMode, 'agree');
+    assert.equal(s.killMode, 'each');   // الافتراضي: كل مافيا يقتل لاعبًا
     assert.equal(Settings.minPlayers(s), 9);   // فريق المافيا 4 ← لازم 9 على الأقل
     assert.equal(Settings.validate({}).system, undefined);   // النظام الحالي ما تغيّر
 });
@@ -184,8 +184,10 @@ test('مشاهد الصبح: كل حدث بمشهد لحاله، وبدون هو
     next(d.g);
     assert.deepEqual(K(d.G), ['inspect', 'inspect', 'attack', 'heal', 'heal']);
     assert.deepEqual(d.G.morning.shots.slice(0, 2).map(function (x) { return x.res; }), ['mafia', 'innocent']);
-    var json = JSON.stringify(d.G.morning.shots.filter(function (x) { return x.k !== 'attack'; }));
-    [dm[0].id, dc[1].id, dc[2].id, dc[3].id].forEach(function (id) { assert.equal(json.indexOf('"' + id + '"'), -1); });
+    var json = JSON.stringify(d.G.morning.shots.filter(function (x) { return x.k === 'inspect'; }));
+    [dm[0].id, dc[1].id].forEach(function (id) { assert.equal(json.indexOf('"' + id + '"'), -1); });   // المفحوص ما ينكشف
+    assert.deepEqual(d.G.morning.shots.filter(function (x) { return x.k === 'heal'; }).map(function (x) { return x.protect; }), [dc[2].id, dc[3].id]);   // اسم المحمي يطلع بالبث
+    assert.equal(G.morning.shots[1].by, 'doctor');   // الهدف الثاني أنقذه الطبيب
     // ليلة ما صار فيها شي: بدون مشاهد
     var q = setup(8, { mafia: 1, doctor: 0, detective: 0 });
     toNight(q.g); next(q.g);
@@ -193,6 +195,10 @@ test('مشاهد الصبح: كل حدث بمشهد لحاله، وبدون هو
 });
 
 test('إعدادات النسخة المعروفة: عدد المافيا، والمشاهد معطّلة، و«أنا أضغط التالي»', function () {
+    // كل إعداد مرة وحدة بالمخطط (تكرار maxPlayers كان يرجّع الافتراضي 200 بدل 40)
+    var keys = []; Settings.VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) { keys.push(f.k); }); });
+    assert.equal(new Set(keys).size, keys.length);
+    assert.equal(Settings.validate({ system: 'village' }).maxPlayers, 40);
     var s = Settings.validate({ system: 'village', mafiaCount: '3', sceneNext: 'manual', cinema: 'off', maxPlayers: 42 });
     assert.equal(s.mafiaCount, 3); assert.equal(s.sceneNext, 'manual'); assert.equal(s.cinema, 'off'); assert.equal(s.maxPlayers, 40);
     var d = Settings.validate({ system: 'village', mafiaCount: 'x', sceneNext: 1 });
