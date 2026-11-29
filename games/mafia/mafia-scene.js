@@ -111,7 +111,7 @@ function makeBubble() {
     const c = document.createElement('canvas'); c.width = 640; c.height = 260;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    sp.renderOrder = 11; sp.userData = { c, tex, key: '' }; sp.scale.set(2.9, 2.9 * 260 / 640, 1); sp.visible = false;
+    sp.renderOrder = 11; sp.userData = { c, tex, key: '' }; sp.scale.set(4, 4 * 260 / 640, 1);   // كبيرة عشان تنقرا بالبث (الكاميرا بعيدة وثابتة) sp.visible = false;
     return sp;
 }
 function drawBubble(sp, text) {
@@ -973,7 +973,7 @@ export function createStage(container, getFrame, opts) {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const NIGHT_SKY = new THREE.Color('#0d1024'), DAY_SKY = new THREE.Color('#e9a86a'), DUSK_SKY = new THREE.Color('#3a2440');
+    const NIGHT_SKY = new THREE.Color('#0d1024'), DAY_SKY = new THREE.Color('#9fd0ff'), DUSK_SKY = new THREE.Color('#3a2440');
     scene.background = NIGHT_SKY.clone();
     scene.fog = new THREE.Fog(NIGHT_SKY.clone(), 26, 70);
     const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 200);
@@ -987,7 +987,7 @@ export function createStage(container, getFrame, opts) {
 
     // ---------- الأرض والساحة
     const groundTex = canvasTex(1024, 1024, (ctx, W, H) => {
-        ctx.fillStyle = '#6b4a3c'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#b39a7c'; ctx.fillRect(0, 0, W, H);   // حجر رملي فاتح (النهار مضيء، والليل يغمّقه الضوء)
         const cx = W / 2, cy = H / 2;
         for (let ring = 0; ring < 14; ring++) {
             const r0 = 40 + ring * 34, r1 = r0 + 34, n = Math.floor(TAU * (r0 + 17) / 40);
@@ -995,20 +995,20 @@ export function createStage(container, getFrame, opts) {
                 const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU;
                 ctx.beginPath(); ctx.arc(cx, cy, r1 - 2, a0 + 0.004, a1 - 0.004); ctx.arc(cx, cy, r0 + 2, a1 - 0.004, a0 + 0.004, true); ctx.closePath();
                 const v = (i + ring) % 2 ? 0 : 1, band = ring >= 3 && ring <= 4;
-                ctx.fillStyle = band ? (v ? '#8e3d25' : '#7d3420') : (v ? '#8a6b5b' : '#76584b');
+                ctx.fillStyle = band ? (v ? '#b8714a' : '#a9643f') : (v ? '#d8c3a4' : '#c6ae8d');
                 ctx.fill();
             }
         }
-        const g = ctx.createRadialGradient(cx, cy, 380, cx, cy, 512); g.addColorStop(0, 'rgba(60,38,30,0)'); g.addColorStop(1, 'rgba(60,38,30,1)');
+        const g = ctx.createRadialGradient(cx, cy, 380, cx, cy, 512); g.addColorStop(0, 'rgba(176,150,118,0)'); g.addColorStop(1, 'rgba(176,150,118,1)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     });
     const plaza = new THREE.Mesh(new THREE.CircleGeometry(16, 96), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }));
     plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true; scene.add(plaza);
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat('#4b3328', { roughness: 1 }));
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat('#b49a78', { roughness: 1 }));
     sand.rotation.x = -Math.PI / 2; sand.position.y = -0.01; sand.receiveShadow = true; scene.add(sand);
 
     // ---------- الأسوار
-    const wallM = mat('#7c3f2c', { roughness: 0.95 }), wallTop = mat('#6d3626');
+    const wallM = mat('#cdb08a', { roughness: 0.95 }), wallTop = mat('#bb9d76');   // طين فاتح
     function wall(x, z, w, h, d, rotY) {
         const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY || 0;
         g.add(mesh(new THREE.BoxGeometry(w, h, d), wallM, 0, h / 2, 0));
@@ -1031,10 +1031,10 @@ export function createStage(container, getFrame, opts) {
         for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(leafGeo, leafM); l.castShadow = true; l.position.set(0.1, h, 0); l.rotation.set(-0.35, (i / 9) * TAU, 0, 'YXZ'); g.add(l); }
         scene.add(g);
     }
-    [[-13, -11, 7], [12, -13, 8], [15, 6, 6.5], [-15, 7, 7.5], [-6, -17, 6], [5, 17, 7]].forEach((p) => palm(p[0], p[1], p[2]));
+    [[-13, -11, 7], [12, -13, 8], [16, 3, 6.5], [-16, 4, 7.5], [-6, -17, 6], [6, -18, 7]].forEach((p) => palm(p[0], p[1], p[2]));   // كلها ورا وعلى الجنب (ما تحجب الكاميرا الثابتة)
     // ---------- فوانيس
     const lanterns = [];
-    [[-13, -9], [13, -9], [-14, 9], [14, 9]].forEach(([x, z]) => {
+    [[-13, -9], [13, -9], [-15, 3], [15, 3]].forEach(([x, z]) => {
         const g = new THREE.Group(); g.position.set(x, 0, z);
         g.add(mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.2, 8), mat('#2a1d16'), 0, 2.1, 0));
         g.add(mesh(new THREE.ConeGeometry(0.45, 0.45, 4), mat('#151010'), 0, 4.75, 0));
@@ -1359,24 +1359,44 @@ export function createStage(container, getFrame, opts) {
 
     // ---------------------------------------------------------------- اللاعبين
     const chars = new Map();   // id -> {c, stool, tag, bubble, badge, seat, angle, lookKey}
-    // أول 25 حول النار بأسمائهم، والباقي (لين 200) حلقات أبعد بشخصيات أصغر وبدون أسماء
-    const INNER = 25, RINGS = [[9.4, 44], [11, 52], [12.6, 60], [14.2, 68]];
+    // أول 25 بأسمائهم على قوس ورا النار، ووجيههم للنار والكاميرا (الكاميرا ثابتة قدّام، فكل الوجيه تبان):
+    // صف قدّام لين 12، والباقي صف ورا أعلى شوي على درجة حجر (مثل المدرّج). والباقي (لين 200) حلقات أبعد بشخصيات أصغر وبدون أسماء
+    const INNER = 25, FRONT_MAX = 12, RINGS = [[9.6, 28], [11.2, 33], [12.8, 38], [14.4, 43], [16, 48]];   // الحلقات البعيدة أقواس بعد (ورا)
+    const ROW1_R = 4.6, ROW2_R = 6.9, ROW2_Y = 0.9;
+    function rowCounts(n) { const m = Math.min(n, INNER); if (m <= FRONT_MAX) return [m, 0]; const f = Math.ceil(m * 0.44); return [f, m - f]; }
+    function arcSpan(cnt, step) { return Math.min(Math.PI * 1.12, Math.max(0, cnt - 1) * step); }   // القوس يكبر مع العدد لين ~200° (أطرافه ما توصل قدّام الكاميرا)
     function seatPos(i, n) {
         if (i < INNER) {
-            const m = Math.min(n, INNER), r = Math.max(3.4, Math.min(7.2, 2.6 + m * 0.32)), a = (i / m) * TAU + Math.PI / 2;
-            return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: true };
+            const [f, b] = rowCounts(n), back = i >= f, j = back ? i - f : i, cnt = back ? b : f;
+            const r = back ? ROW2_R : Math.max(3.4, Math.min(ROW1_R, 2.4 + cnt * 0.22)), span = arcSpan(cnt, back ? 0.3 : 0.36);
+            const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * span : 0);   // وسط القوس ورا النار (z سالب)
+            return { x: Math.cos(a) * r, y: back ? ROW2_Y : 0, z: Math.sin(a) * r, a, r, inner: true };
         }
         let j = i - INNER, left = n - INNER;
         for (let k = 0; k < RINGS.length; k++) {
             const [r, cap] = RINGS[k], cnt = Math.min(cap, left);
-            if (j < cnt) { const a = (j / cnt) * TAU + Math.PI / 2 + k * 0.17; return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: false }; }
+            if (j < cnt) { const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * Math.PI * 1.15 : 0); return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: false }; }
             j -= cnt; left -= cnt;
         }
-        const a = j * 0.37; return { x: Math.cos(a) * 15.6, z: Math.sin(a) * 15.6, a, r: 15.6, inner: false };
+        const a = -Math.PI / 2 + ((j * 0.37) % (Math.PI * 1.15)) - Math.PI * 0.575; return { x: Math.cos(a) * 17.6, z: Math.sin(a) * 17.6, a, r: 17.6, inner: false };
     }
     let outerR = 0;   // نصف قطر أبعد حلقة (الكاميرات العامة ترجع لورا وتطلع فوق لما تكبر الحلقات)
+    // درجة الصف الورّاني: قوس حجر مرفوع تحت كراسيه (تنبني من جديد لما يتغيّر عدد الصف)
+    const stepM = new THREE.MeshStandardMaterial({ color: '#b89a78', roughness: 0.95 });
+    let step = null, stepKey = '';
+    function buildStep(b) {
+        const key = String(b); if (key === stepKey) return; stepKey = key;
+        if (step) { scene.remove(step); step.geometry.dispose(); step = null; }
+        if (!b) return;
+        const span = arcSpan(b, 0.3) + 0.5, r0 = ROW2_R - 0.9, r1 = ROW2_R + 0.9, sh = new THREE.Shape();
+        const t0 = Math.PI / 2 - span / 2, t1 = Math.PI / 2 + span / 2;   // بعد rotateX: الزاوية θ تصير z = -sin θ (ورا النار)
+        sh.absarc(0, 0, r1, t0, t1, false); sh.absarc(0, 0, r0, t1, t0, true);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: ROW2_Y, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2, curveSegments: 48 });
+        g.rotateX(-Math.PI / 2);
+        step = new THREE.Mesh(g, stepM); step.receiveShadow = true; step.castShadow = true; scene.add(step);
+    }
     function syncPlayers(list) {
-        outerR = 0;
+        outerR = 0; buildStep(rowCounts(list.length)[1]);
         const ids = new Set(list.map((p) => p.id));
         chars.forEach((v, id) => { if (!ids.has(id)) { scene.remove(v.group); chars.delete(id); } });
         list.forEach((p, i) => {
@@ -1395,7 +1415,7 @@ export function createStage(container, getFrame, opts) {
             }
             const s = seatPos(i, list.length);
             v.seat = s; v.num = i + 1; v.p = p; outerR = Math.max(outerR, s.r);
-            v.group.position.set(s.x, 0, s.z);
+            v.group.position.set(s.x, s.y || 0, s.z);
             v.group.rotation.y = Math.atan2(-s.x, -s.z);   // وجهه للنار
         });
     }
@@ -1413,14 +1433,14 @@ export function createStage(container, getFrame, opts) {
         const k = dayK;
         if (k < 0.5) scene.background.copy(NIGHT_SKY).lerp(DUSK_SKY, k * 2); else scene.background.copy(DUSK_SKY).lerp(DAY_SKY, (k - 0.5) * 2);
         scene.fog.color.copy(scene.background);
-        hemi.color.set('#8090ff').lerp(new THREE.Color('#ffe2b8'), k); hemi.intensity = lerp(0.45, 1.0, k);
-        sky.color.set('#9fb4ff').lerp(new THREE.Color('#ffd29a'), k); sky.intensity = lerp(0.45, 2.2, k);
+        hemi.color.set('#8090ff').lerp(new THREE.Color('#fff8ee'), k); hemi.intensity = lerp(0.45, 1.6, k);   // النهار: ضوء سماء أبيض قوي
+        sky.color.set('#9fb4ff').lerp(new THREE.Color('#fff1d6'), k); sky.intensity = lerp(0.45, 2.8, k);   // شمس الظهر (مو غروب)
         sky.position.set(lerp(-14, 16, k), lerp(22, 18, k), lerp(-10, -6, k));
         stars.material.opacity = 1 - k; moon.visible = moonGlow.visible = k < 0.8;
         sun.visible = sunGlow.visible = k > 0.02; sun.position.set(30, lerp(-8, 24, k), -55); sunGlow.position.copy(sun.position);
         moon.position.y = lerp(26, 8, k);
         lanterns.forEach((l) => { l.pl.intensity = lerp(10, 1, k); l.glass.material.emissiveIntensity = lerp(2, 0.4, k); });
-        renderer.toneMappingExposure = lerp(1.05, 0.95, k);
+        renderer.toneMappingExposure = lerp(1.05, 1.12, k);
     }
 
     // ---------------------------------------------------------------- الكاميرا
@@ -1433,8 +1453,14 @@ export function createStage(container, getFrame, opts) {
     }
     // بالرومات الكبيرة الكاميرا تكون برا أبعد حلقة وأعلى، عشان ما تنحجب بالرؤوس القريبة
     function pull(r, h) { const extra = Math.max(0, outerR - 7.2); return [Math.max(r, outerR + 7) * 1.6, (h + extra * 1.1) * 1.65]; }   // الكاميرا أبعد وأعلى عشان كل اللاعبين يبانون بالبث
+    // الكاميرا الأساسية ثابتة قدّام الساحة (ما تلف): تشوف القوس كامل ووجيه اللاعبين والنار بالنص.
+    // lookUp = ترفع النظر (الألعاب النارية). بالرومات الكبيرة ترجع لورا وتطلع فوق
+    function front(lookUp) {
+        const R = Math.max(outerR, ROW1_R), big = Math.max(0, outerR - ROW2_R);
+        setCam(0, 5.2 + R * 0.62 + big * 0.9, 6 + R * 1.25 + big * 1.1, 0, 1.2 + (lookUp || 0), -R * 0.45);
+    }
     function orbit(t, r, h, speed) { const a = t * (speed || 0.05) + 0.6, [R, H] = pull(r, h); setCam(Math.sin(a) * R, H, Math.cos(a) * R, 0, 1.0, 0); }
-    function seatWorld(v, out) { return (out || new THREE.Vector3()).set(v.seat.x, 0, v.seat.z); }
+    function seatWorld(v, out) { return (out || new THREE.Vector3()).set(v.seat.x, v.seat.y || 0, v.seat.z); }
 
     // ---------------------------------------------------------------- معلومات اللقطة الحالية (للافتات)
     let info = { shot: null };
@@ -1512,7 +1538,7 @@ export function createStage(container, getFrame, opts) {
         // ----- الشخصيات
         const speakers = {};
         const chatList = G ? G.chat : (F.room && F.room.chat) || [];   // باللوبي: شات الانتظار
-        chatList.forEach((m) => { if (m.from && m.ch !== 'district' && m.ch !== 'mafia' && now - m.at < 6000) speakers[m.from] = m; });
+        chatList.forEach((m) => { if (m.from && m.ch !== 'district' && m.ch !== 'mafia' && now - m.at < 8000) speakers[m.from] = m; });   // الفقاعة تبقى 8 ثواني
         const votes = (G && G.votes) || {}, tally = {};
         Object.keys(votes).forEach((k) => { const t = votes[k]; if (t && t !== 'skip') tally[t] = (tally[t] || 0) + 1; });
         const sleeping = phase === 'night' || (sh && sh.s.k !== 'result');
@@ -1559,10 +1585,10 @@ export function createStage(container, getFrame, opts) {
             c.root.visible = !(revealDead && p.cause === 'vote');
             const sp = speakers[id];
             v.bubble.visible = !!(sp && alive && !v.lite && (phase === 'day' || phase === 'vote' || phase === 'lobby'));
-            if (v.bubble.visible) { drawBubble(v.bubble, sp.text); v.bubble.position.set(0, 3.55, 0); }
+            if (v.bubble.visible) { drawBubble(v.bubble, sp.text); v.bubble.position.set(0, 3.9, 0); }
             const n = tally[id] || 0;
             v.badge.visible = (phase === 'vote' || phase === 'verdict') && n > 0 && alive;
-            if (v.badge.visible) { drawBadge(v.badge, String(n), '#e2483d'); v.badge.position.set(0, v.bubble.visible ? 4.6 : 3.2, 0); }
+            if (v.badge.visible) { drawBadge(v.badge, String(n), '#e2483d'); v.badge.position.set(0, v.bubble.visible ? 5.1 : 3.2, 0); }
             // دخول لاعب جديد باللوبي: يطلع من الأرض
             v.group.visible = !away;
             const ek = ease(span(pnow - v.enter, 0, 700)); v.group.scale.setScalar((0.3 + ek * 0.7) * (v.lite ? 0.85 : 1));
@@ -1863,7 +1889,7 @@ export function createStage(container, getFrame, opts) {
             } else if (V) {
                 // تعادل/ما أحد طلع: دوران هادي حول النار
                 runCues('verdict' + G.phaseAt, now - G.phaseAt, [{ t: 300, k: 'tie' }]);
-                orbit(t, 13, 6, 0.02);
+                front();
             } else if (phase === 'over') {
                 confetti.visible = true;
                 for (let i = 0; i < CONF; i++) { const s = confSeed[i], y = 12 - ((t * s.sp + s.off) % 12); confPos[i * 3] = s.x + Math.sin(t * 2 + s.w) * 0.5; confPos[i * 3 + 1] = y; confPos[i * 3 + 2] = s.z + Math.cos(t * 2 + s.w) * 0.5; }
@@ -1888,7 +1914,7 @@ export function createStage(container, getFrame, opts) {
                 }
                 fwGeo.attributes.position.needsUpdate = true; fwGeo.attributes.color.needsUpdate = true;
                 runCues('over' + G.id, now - (G.endedAt || G.phaseAt), [{ t: 150, k: 'fanfare', mafia: mafiaWin }]);
-                { const a = t * 0.035 + 0.6, [R, H] = pull(14, 4.5); setCam(Math.sin(a) * R, H, Math.cos(a) * R, 0, 5.5, 0); }   // تطالع فوق للألعاب النارية
+                front(3.5);   // تطالع فوق شوي للألعاب النارية
             } else if (phase === 'night') {
                 // جو كل دور ليل (بدون ما يكشف أحد): المافيا = عيون حمرا تحوم بالظلام، الطبيب = توهّج أخضر هادي، المحقق = كشاف يمسح الساحة
                 const tn = G && G.turn;
@@ -1904,11 +1930,9 @@ export function createStage(container, getFrame, opts) {
                     const a = t * 0.45, R = Math.max(3.4, Math.min(outerR, 9));
                     verdictSpot.color.set('#ff3b30'); verdictSpot.position.set(0, 16, 0); verdictSpot.target.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); verdictSpot.intensity = 70;   // كشاف المحقق: أحمر وهادي
                 }
-                orbit(t, 12, 4.2, 0.015);   // دوران بطيء جداً: أهدى للمشاهد وأخف
+                front();
             }
-            else if (phase === 'vote') orbit(t, 13, 7.5, 0.02);
-            else if (phase === 'day') orbit(t, 13.5, 6, 0.02);
-            else orbit(t, 14, 6.5, 0.02);
+            else front();   // النهار والتصويت واللوبي: نفس اللقطة الثابتة
         }
         if (cam) { camPos.set(cam[0], cam[1], cam[2]); camLook.set(cam[3], cam[4], cam[5]); }   // اللقطات محسوبة من الوقت مباشرة
 

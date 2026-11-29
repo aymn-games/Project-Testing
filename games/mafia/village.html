@@ -137,13 +137,15 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } }
 
 /* النقاش (شات اللاعبين العام) */
-.chat { position: absolute; top: 160px; right: 14px; bottom: 100px; width: min(280px, 21%); display: flex; flex-direction: column; border-radius: 18px; background: var(--navy); border: 1px solid var(--navy-bd); overflow: hidden; }
+/* النقاش: كرت صغير فوق يمين بآخر الرسائل بس (الساحة تبان كاملة، والفقاعات فوق الرؤوس) */
+.chat { position: absolute; top: 160px; right: 14px; max-height: 40%; width: min(300px, 22%); display: flex; flex-direction: column; border-radius: 18px; background: var(--navy); border: 1px solid var(--navy-bd); overflow: hidden; }
 .chat-h { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 17px; font-weight: 800; display: flex; justify-content: space-between; }
 .chat-h span { font-size: 13px; color: var(--mute); }
-.msgs { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; }
+.msgs { flex: 1; overflow: hidden; padding: 10px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; }
 .msg { display: flex; gap: 8px; align-items: flex-start; }
 .msg .ph { width: 32px; height: 32px; box-shadow: none; }
-.msg b { display: block; font-size: 13.5px; color: var(--gold); }
+.msg b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--gold); }
+.msg .sn { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: #1d1b26; font-size: 12.5px; font-weight: 900; display: inline-grid; place-items: center; }   /* رقم اللاعب (نفس رقمه بالساحة) */
 .msg p { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
 .chat .empty { margin: auto; text-align: center; color: var(--mute); font-weight: 700; line-height: 1.7; }
 
@@ -390,10 +392,11 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
     function renderChat(G) {
         var on = G.phase === 'day'; showOnly('chat', on); if (!on) return;
         var dayN = 0; G.chat.forEach(function (c) { if (c.sys && /بدأ النقاش/.test(c.text)) dayN = c.n; });
-        var list = G.chat.filter(function (c) { return !c.sys && c.ch === 'city' && c.n > dayN; }).slice(-30);
+        var list = G.chat.filter(function (c) { return !c.sys && c.ch === 'city' && c.n > dayN; });
+        var total = list.length; list = list.slice(-4);   // آخر 4 بس
         once('chat', dayN + ':' + (list.length ? list[list.length - 1].n : 0), function () {
-            $('chatCount').textContent = list.length + ' رسالة';
-            $('msgs').innerHTML = list.length ? list.map(function (c) { var p = P(c.from) || { name: '؟', look: {} }; return '<div class="msg">' + photo(p, 32) + '<div><b>' + esc(p.name) + '</b><p>' + esc(c.text) + '</p></div></div>'; }).join('')
+            $('chatCount').textContent = total + ' رسالة';
+            $('msgs').innerHTML = list.length ? list.map(function (c) { var p = P(c.from) || { name: '؟', look: {} }; return '<div class="msg">' + photo(p, 32) + '<div><b>' + (p.seat != null ? '<span class="sn">' + (p.seat + 1) + '</span>' : '') + esc(p.name) + '</b><p>' + esc(c.text) + '</p></div></div>'; }).join('')
                 : '<div class="empty">💬 النقاش بدأ<br>اللاعبين يكتبون من جوالاتهم…</div>';
             $('msgs').scrollTop = $('msgs').scrollHeight;
         });
