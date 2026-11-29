@@ -2063,7 +2063,13 @@
             else if (it.type === 'goal') fillGoal(n, it, preview);
             else if (it.type === 'counter') fillCounter(n, it, preview);
             else if (it.type === 'jar') buildJar(n, it, preview);
-            else if (it.type === 'alert') { n._pose = Boolean(preview && opts.pose); buildAlert(n, it, preview); }
+            else if (it.type === 'alert') {
+                n._pose = Boolean(preview && opts.pose);
+                // مقاس الشاشة من أول ما ينبني: «ملء الشاشة» (fitFull) يحتاجه، وإلا الأليرت الواقف بالمحرر
+                // يطلع بحجمه العادي ومكان الصورة والاسم يختلف عن وقت التشغيل
+                if (!n._F) n._F = F;
+                buildAlert(n, it, preview);
+            }
             else if (it.type === 'icon') buildIcon(n, it);
             else if (it.type === 'shape') buildShape(n, it);
             else if (it.type === 'lastdonation') buildLastDonation(n, it, preview);
@@ -3268,7 +3274,8 @@
                     if (own) outT = setTimeout(function () { boxes.forEach(function (b) { b.root.classList.add('out'); }); }, Math.max(0, max - 350));
                 }
             });
-            v.muted = i > 0 || Boolean(it.mute);
+            // e.mute: «جرّب» من المحرر يطلع بشاشة البث بصوته، والمعاينة بالمحرر صامتة (ما يتكرر الصوت)
+            v.muted = i > 0 || Boolean(it.mute) || Boolean(e && e.mute);
             if (i === 0) v.addEventListener('playing', function () { diagAlert('played'); }, { once: true });
             var p = v.play();
             // المتصفح منع الصوت التلقائي: نشغّله بدون صوت بدل ما يوقف
@@ -3335,7 +3342,7 @@
             q.roots = (q.roots || []).concat([c]);
             if (t.node._pos) place(t.node, t.node._pos, t.node._F);
         });
-        if (it.sound) { if (it.soundId) playAssetSound(it.soundId, it.soundVol); else chime(); }
+        if (it.sound && !e.mute) { if (it.soundId) playAssetSound(it.soundId, it.soundVol); else chime(); }
         setTimeout(function () {
             liveAlertNodes(id).forEach(function (t) {
                 var c = t.node.querySelector('.agp-so-acard');
@@ -3554,6 +3561,15 @@
     }
     function simTick() {
         if (!sim) return;
+        // تجربة وحدة للنهاية: عدد أحداث محدد، وبعدها تقف لحالها (تبقى النتيجة لحظة قبل ما ترجع البيانات)
+        if (sim.left <= 0) {
+            clearInterval(sim.timer);
+            sim.timer = null;
+            var s0 = sim;
+            setTimeout(function () { if (sim === s0) { simStop(); if (s0.onEnd) s0.onEnd(); } }, 2500);
+            return;
+        }
+        sim.left--;
         var t = sim.stats.totals, user = simPick(SIM_NAMES), e = null, fresh = null;
         var roll = Math.random();
         if (roll < 0.34) {
@@ -3600,21 +3616,23 @@
         if (e) {
             e.at = Date.now();
             e.demo = true;
-            // طابور قصير: ما نكدّس أليرتات وراء بعض (البث الحقيقي يكدّسها، التجربة بس تورّيك شكلها)
-            alertsFor(e).forEach(function (it) {
-                var q = alertQ[it.id];
-                if (q && (q.busy ? q.list.length >= 1 : q.list.length >= 2)) return;
-                queueAlert(it.id, forItem(it, e));
-            });
+            // أليرت واحد بس بالمرة: لو فيه أليرت شغّال أو منتظر ما نضيف (ما تطلع فوق بعض ولا تتكدّس)
+            var busy = Object.keys(alertQ).some(function (id) { var q = alertQ[id]; return q && (q.busy || q.list.length); });
+            if (sim.alerts && !busy) {
+                var hit = alertsFor(e)[0];
+                if (hit) queueAlert(hit.id, forItem(hit, e));
+            }
         }
         if (fresh) paintJars(fresh);
         repaintData();
         notify('stats');
     }
-    function simStart() {
+    /** opts: ticks = عدد الأحداث (افتراضي 20)، alerts = يشغّل أليرتات (افتراضي نعم)، onEnd = لما تخلص لحالها. */
+    function simStart(opts) {
         if (sim || !STUDIO) return;
+        opts = opts || {};
         sim = {
-            real: stats, n: 0, timer: null,
+            real: stats, n: 0, timer: null, left: Math.max(1, Number(opts.ticks) || 20), alerts: opts.alerts !== false, onEnd: opts.onEnd || null,
             stats: { status: 'ok', sections: { likers: [], gifters: [], commenters: [], sharers: [], donors: [] }, totals: { likes: 0, diamonds: 0, gifts: 0, follows: 0, shares: 0, comments: 0, peakViewers: 30, donations: 0, lastDonation: null } }
         };
         stats = sim.stats;
@@ -5241,7 +5259,13 @@
         AVATAR_SHAPES: AVATAR_SHAPES, AVATAR_FRAMES: AVATAR_FRAMES, SWIRL_MOTIONS: SWIRL_MOTIONS, FX_MOTIONS: FX_MOTIONS, FX_DEFAULT_COLORS: FX_DEFAULT_COLORS, avatarFrame: avatarFrame, avatarFx: avatarFx, avatarSwirl: avatarSwirl, hueDist: hueDist, calibrateHue: calibrateHue,
         KEY_DEFAULT: KEY_DEFAULT, LIVE_VERSION: LIVE_VERSION, PARTS_DEFAULT: PARTS_DEFAULT, PART_ANIMS: PART_ANIMS, PART_LOOPS: PART_LOOPS, loopOf: loopOf, partsSample: partsSample, fillMsg: fillMsg, DECOS: DECOS, veyroBase: veyroBase, vbgOf: vbgOf, vfxFilter: vfxFilter, ALERT_TINTS: ALERT_TINTS, tintFilter: tintFilter, assetUrl: assetUrl, playAssetSound: playAssetSound, videoAlertLen: videoAlertLen, prefetchVideo: prefetchVideo, videoSrc: videoSrc, PART_MSGS: PART_MSGS, partsOf: partsOf, keyOf: keyOf, isVideoAlert: isVideoAlert, videoFileUrl: videoFileUrl, makeKeyer: makeKeyer,
         /** المحرر: تنبيه تجريبي بأداة الأليرتات (type = gift/follow/share/join). */
-        alertDemo: function (itemId, type) { var it = alertItems().filter(function (x) { return x.id === itemId; })[0]; queueAlert(itemId, sampleEvent(type || 'gift', it), true); },
+        /** opts.mute = المعاينة بدون صوت (لما «جرّب» يوصل لشاشة البث، الصوت يطلع من تطبيق البث بس). */
+        alertDemo: function (itemId, type, opts) {
+            var it = alertItems().filter(function (x) { return x.id === itemId; })[0];
+            var e = sampleEvent(type || 'gift', it);
+            if (opts && opts.mute) e = Object.assign({}, e, { mute: true });
+            queueAlert(itemId, e, true);
+        },
         /** بعد أي تعديل على getState(): يحفظ ويحدّث الرسم والبيانات. */
         commit: function () { save(); if (layer) render(); else { syncPolling(); syncJarPolling(); syncLink(); } },
         /** الاستوديو: هدايا تجريبية تطيح بالوعاء (بالمعاينة فقط، ما تنحفظ). */
@@ -5258,7 +5282,9 @@
         },
         jarClearDemo: function () { jarDemo = []; paintJars(null); },
         /** «تجربة بث» بمحرر فيرو: on = يبدأ بث وهمي بالمعاينة، false = يوقفه ويرجّع البيانات الحقيقية. */
-        simulate: function (on) { if (on) simStart(); else simStop(); },
+        simulate: function (on, opts) { if (on) simStart(opts); else simStop(); },
+        /** الأليرت شغّال أو منتظر دوره (لزر «تجربة» بالمحرر). */
+        alertBusy: function (id) { var q = alertQ[id]; return Boolean(q && (q.busy || q.list.length)); },
         simulating: function () { return Boolean(sim); },
         /** للنافذة العائمة (js/agp-stream-pip.js): صور الوعاء والإجماليات. */
         jarData: function () { return { icons: jar.icons.concat(jarDemo), totals: jar.totals }; },

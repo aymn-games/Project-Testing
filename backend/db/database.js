@@ -26,7 +26,7 @@
  *   streamer_levels — كتالوج مستويات "SP" (نقاط الستريمر) القابلة
  *                    للتعديل من الأدمن — راجع backend/points/streamer-level-service.js
  *                    [0.45.0]
- *   supporters     — سجل داعمي المنصة (اسم/رسالة/مبلغ) — إدخال يدوي من
+ *   supporters     — سجل داعمي المنصة (اسم/رسالة/مبلغ) — تلقائي من Streamlabs أو يدوي من
  *                    الأدمن حالياً (لا ربط تلقائي مع منصة كريترز/دكان
  *                    تب بعد، بانتظار رد الدعم الفني منهم) — راجع
  *                    backend/supporters/supporters-service.js
@@ -738,6 +738,11 @@ function ensureColumn(table, column, definition) {
     }
 }
 ensureColumn('users', 'google_id', 'TEXT');
+// تصميم بطاقة «البثوث النشطة» يمنحه الأدمن (backend/live-cards/live-card-styles-service.js) — NULL = عادي.
+ensureColumn('users', 'live_card_style', 'TEXT');
+// سطرين اختياريين على البطاقة المميزة: «البث برعاية …» و«يقدّم البث …» — يكتبها الأدمن.
+ensureColumn('users', 'live_card_sponsor', 'TEXT');
+ensureColumn('users', 'live_card_host', 'TEXT');
 // المتجر + بيلينك: جوال المشتري (يُطلب عند الدفع) ورقم فاتورة بيلينك للطلب المعلّق.
 ensureColumn('store_orders', 'customer_mobile', 'TEXT');
 ensureColumn('store_orders', 'paylink_transaction_no', 'TEXT');
@@ -879,10 +884,21 @@ db.exec(`
 // ربط اختياري بين صف دعم (supporters) وحساب مسجَّل (users.id) — NULL
 // افتراضياً. لو مربوط، تُعرَض اسم/صورة الحساب الحيّة بدل النص الثابت.
 ensureColumn('supporters', 'user_id', 'INTEGER');
+// الدعم التلقائي من Streamlabs (حساب المنصة — supporters/platform-streamlabs.js): رقم الدونيشن
+// عند Streamlabs (sl_id، فهرس فريد يمنع التكرار لو أعاد إرساله) وعملته. الإدخال اليدوي sl_id = NULL.
+ensureColumn('supporters', 'sl_id', 'TEXT');
+ensureColumn('supporters', 'currency', "TEXT NOT NULL DEFAULT 'USD'");
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_supporters_sl ON supporters(sl_id) WHERE sl_id IS NOT NULL');
 
 // آخر مرة فتح فيها صاحب التذكرة محادثتها — أي رد أدمن بعد هذا الوقت يُعَد
 // "غير مقروء" (شارة زر "تذاكري" بالبروفايل). 0 = لم يفتحها بعد.
 ensureColumn('tickets', 'user_seen_at', 'INTEGER NOT NULL DEFAULT 0');
+
+// أكواد اختيار الإطار (الأكواد الجماعية): قائمة الإطارات المسموحة لكل كود،
+// تنحفظ وقت إنشائه (JSON مفاتيح "catalog:<slug>"/"custom:<id>"). أي إطار
+// ينضاف بعدها ما يدخل بالكود أبداً. NULL = كود قديم قبل هذا التغيير
+// (يتثبّت مرة وحدة بـcollectibles-service.js — freezeLegacyChoiceCodes).
+ensureColumn('choice_codes', 'allowed', 'TEXT');
 
 // تعدد بطاقات الإقصاء/الفوز: الشكل القديم كان صف واحد لكل مستخدم (user_id
 // = PRIMARY KEY). SQLite ما يسمح بتغيير المفتاح الأساسي بـALTER، فيُعاد
@@ -933,6 +949,7 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-roro-moon.png', display_name_ar: 'Roro — القمر والسماعات (منح محدود)' },
     { image_filename: 'frame-gold-bat.png', display_name_ar: 'الخفاش الذهبي (منح محدود)' },
     { image_filename: 'frame-winged-crown.png', display_name_ar: 'التاج المجنّح (منح محدود)' },
+    { image_filename: 'frame-winter-deer.png', display_name_ar: 'غزال الشتاء (منح محدود)' },
     // دفعة إطارات المتجر 3 — تنباع بالمتجر، ومسجّلة هنا عشان الأدمن يقدر يمنحها
     // ويسوي لها أكواد استرداد بدون انتظار أول شراء. المتجر يعيد استخدام نفس
     // الصف (ensureCustomFrameForProduct يبحث بنفس image_filename).

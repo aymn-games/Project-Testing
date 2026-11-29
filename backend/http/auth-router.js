@@ -26,6 +26,8 @@ var streamerHours = require('../points/streamer-hours');
 var supportersService = require('../supporters/supporters-service');
 var siteThemeService = require('../theme/site-theme-service');
 var partnersService = require('../partners/partners-service');
+var liveCardStyles = require('../live-cards/live-card-styles-service');
+var topChampions = require('../live-cards/champions-service');
 var lettersCellQuestionsService = require('../letters-cell/letters-cell-questions-service');
 var platformStatsService = require('../stats/platform-stats-service');
 var lastWeekRankingService = require('../stats/last-week-ranking-service');
@@ -185,6 +187,8 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/collectibles/custom-frame', requireAuth: true, requireAdmin: true, handler: handleAdminCreateCustomFrame },
   { method: 'POST', path: '/api/admin/collectibles/grant', requireAuth: true, requireAdmin: true, handler: handleAdminGrantFrame },
   { method: 'POST', path: '/api/admin/collectibles/revoke', requireAuth: true, requireAdmin: true, handler: handleAdminRevokeFrame },
+  { method: 'GET', path: '/api/admin/collectibles/frame-owners', requireAuth: true, requireAdmin: true, handler: handleAdminFrameOwners },
+  { method: 'POST', path: '/api/admin/collectibles/revoke-from-codes', requireAuth: true, requireAdmin: true, handler: handleAdminRevokeFrameFromCodes },
   { method: 'POST', path: '/api/admin/entrance', requireAuth: true, requireAdmin: true, handler: handleAdminSetEntrance },
   { method: 'POST', path: '/api/admin/entrance/grant', requireAuth: true, requireAdmin: true, handler: handleAdminGrantEntrance },
   { method: 'GET', path: '/api/admin/entrances', requireAuth: true, requireAdmin: true, handler: handleAdminUserEntrances },
@@ -213,6 +217,8 @@ var ROUTES = [
   // أكواد "اختيار إطار" — توليد/عرض للأدمن، واستلام الإطار المختار للاعب.
   { method: 'POST', path: '/api/admin/choice-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateChoiceCode },
   { method: 'GET', path: '/api/admin/choice-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListChoiceCodes },
+  { method: 'GET', path: '/api/admin/choice-codes/pool', requireAuth: true, requireAdmin: true, handler: handleAdminGetChoicePool },
+  { method: 'POST', path: '/api/admin/choice-codes/pool', requireAuth: true, requireAdmin: true, handler: handleAdminSetChoicePool },
   { method: 'GET', path: '/api/admin/choice-codes/excluded', requireAuth: true, requireAdmin: true, handler: handleAdminGetChoiceExcluded },
   { method: 'POST', path: '/api/admin/choice-codes/excluded', requireAuth: true, requireAdmin: true, handler: handleAdminSetChoiceExcluded },
   { method: 'GET', path: '/api/admin/win-reward', requireAuth: true, requireAdmin: true, handler: handleAdminGetWinReward },
@@ -382,6 +388,9 @@ var ROUTES = [
   // ---- إحصائيات لوحة الأدمن
   { method: 'GET', path: '/api/admin/stats/streamers', requireAuth: true, requireAdmin: true, handler: handleAdminStreamerStats },
   { method: 'GET', path: '/api/admin/stats/users', requireAuth: true, requireAdmin: true, handler: handleAdminUserStats },
+  // ---- تصاميم بطاقات «البثوث النشطة» المميزة (live-cards/live-card-styles-service.js)
+  { method: 'GET', path: '/api/admin/live-card-styles', requireAuth: true, requireAdmin: true, handler: handleAdminListLiveCardStyles },
+  { method: 'POST', path: '/api/admin/live-card-styles', requireAuth: true, requireAdmin: true, handler: handleAdminSetLiveCardStyle },
   { method: 'GET', path: '/api/admin/live-streams', requireAuth: true, requireAdmin: true, handler: handleAdminLiveStreams },
   // ---- تعديل بروفايل المستخدم (اسم عرض + صورة) — صاحب الجلسة فقط.
   { method: 'POST', path: '/api/profile/display-name', requireAuth: true, handler: handleUpdateDisplayName },
@@ -898,6 +907,9 @@ function handleAdminUpdateCatalog(req, res, body) {
 
 function handleAdminCreateCustomFrame(req, res, body) {
   var result = collectiblesService.createCustomFrame(body.imageFilename, body.displayNameAr);
+  // الإطار الحصري خاص من البداية: ما يطلع بالأكواد الجماعية لين الأدمن يرجّعه
+  // من «الاستثناء الدائم» بنفسه.
+  if (result.success) collectiblesService.excludeFromChoiceCodes('custom', result.id);
   sendJson(res, result.success ? 201 : 400, result);
 }
 
@@ -912,6 +924,16 @@ function handleAdminGrantFrame(req, res, body) {
     entranceTemplate: body.entranceTemplate,
     entranceText: body.entranceText
   });
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleAdminFrameOwners(req, res) {
+  var result = collectiblesService.listFrameOwners(getQueryParam(req, 'frameType'), getQueryParam(req, 'frameRef'));
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleAdminRevokeFrameFromCodes(req, res, body) {
+  var result = collectiblesService.revokeFrameFromCodeRedeemers(body.frameType, body.frameRef);
   sendJson(res, result.success ? 200 : 400, result);
 }
 
@@ -1002,12 +1024,21 @@ function handleRedeemChoiceCode(req, res, body, user) {
 }
 
 function handleAdminGenerateChoiceCode(req, res, body) {
-  var result = collectiblesService.generateChoiceCode(body.maxUses, body.excluded, body.note);
+  // الكود الجماعي ياخذ نسخة من «قائمة الكود الجماعي» المحفوظة وقت إنشائه.
+  var result = collectiblesService.generateChoiceCodeFromPool(body.maxUses, body.note);
   sendJson(res, result.success ? 200 : 400, result);
 }
 
 function handleAdminListChoiceCodes(req, res) {
   sendJson(res, 200, { success: true, codes: collectiblesService.listChoiceCodes() });
+}
+
+function handleAdminGetChoicePool(req, res) {
+  sendJson(res, 200, { success: true, frames: collectiblesService.getChoicePool() });
+}
+
+function handleAdminSetChoicePool(req, res, body) {
+  sendJson(res, 200, collectiblesService.setChoicePool(body && body.frames));
 }
 
 function handleAdminGetChoiceExcluded(req, res) {
@@ -2058,14 +2089,14 @@ function handleGetRecentSupporters(req, res) {
   sendJson(res, 200, { success: true, supporters: supportersService.listRecent(limit) });
 }
 
-/** توب الداعمين (مجموع مبالغ كل اسم) — مسار عام. */
+/** توب الداعمين (مجموع مبالغ كل اسم) — مسار عام. القوائم العامة صارت «الأحدث» (/recent). */
 function handleGetTopSupporters(req, res) {
   sendJson(res, 200, { success: true, supporters: supportersService.listTop(50) });
 }
 
 /** الأدمن فقط — كل صفوف الدعم (لوحة الإدارة بـadmin.html). */
 function handleAdminListSupporters(req, res) {
-  sendJson(res, 200, { success: true, supporters: supportersService.listAll(200) });
+  sendJson(res, 200, { success: true, supporters: supportersService.listAll(200), streamlabs: require('../supporters/platform-streamlabs').get().getState() });
 }
 
 /** الأدمن فقط — إضافة دعم جديد يدوياً. */
@@ -2220,14 +2251,33 @@ function handleAdminLiveStreams(req, res) {
   sendJson(res, 200, { success: true, now: Date.now(), connections: connections, matches: matches, chatLatency: chatLatency.getStats(), streamUsage: streamUsage });
 }
 
+/** الأدمن فقط — الحسابات اللي عندها تصميم بطاقة مميز + قائمة التصاميم المتاحة. */
+function handleAdminListLiveCardStyles(req, res) {
+  sendJson(res, 200, { success: true, styles: liveCardStyles.STYLES, users: liveCardStyles.listAdmin() });
+}
+
+/** الأدمن فقط — body: { customId, style, sponsor?, host? } (style فاضي/null = يرجع للبطاقة العادية). */
+function handleAdminSetLiveCardStyle(req, res, body) {
+  body = body || {};
+  var result = liveCardStyles.setStyleByCustomId(body.customId, body.style, body.sponsor, body.host);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
 /** البثوث المتصلة الآن من داخل الألعاب لستريمرز مسجّلين — لبطاقات مكتبة
  * الألعاب. يرجع حقول عامة فقط (بدون connectionId/user.id/role)، وبث واحد
  * لكل يوزر تيك توك (لو فاتح أكثر من تبويب ناخذ أعلى عدد مشاهدين).
  * البث يظهر فقط لو حساب تيك توك الموثَّق الحالي لصاحب الجلسة هو نفسه
  * البث المتصل — الأدمن/«تشغيل كامل» يقدرون يتصلون ببث غيرهم، وبدون هذا
- * الشرط تطلع بطاقة باسمهم وصورتهم على بث شخص ثاني. الاسم من قاعدة
- * البيانات لحظة الطلب (نفس ترتيب صفحة البروفايل: display_name ثم username). */
+ * الشرط تطلع بطاقة باسمهم وصورتهم على بث شخص ثاني. الاسم هو اسم حساب
+ * تيك توك (tiktok_display_name المحفوظ عند التوثيق)، ولو ما انحفظ نعرض يوزر
+ * تيك توك نفسه — مو اسم العرض بالموقع. */
 function handlePublicLiveStreams(req, res) {
+  // توب 3 الأسبوع الحالي مباشرة (تصنيف الاستريمرز بالساعات — نفس قائمة الرئيسية، محفوظة 5 دقائق)
+  // — weekRank بكل بث: 1/2/3 أو null. راجع وسام المركز بـjs/agp-live-streams.js.
+  var weekRanks = {};
+  try {
+    authService.getTopStreamersByHours(3).forEach(function (r, i) { if (r.customId) weekRanks[r.customId] = i + 1; });
+  } catch (err) { logger.error('Public live streams: week ranking failed:', err); }
   var connections = [];
   try { connections = require('../websocket/ws-server').listLiveConnections(); } catch (err) { logger.error('Public live streams failed:', err); }
   var byUser = {};
@@ -2241,9 +2291,12 @@ function handlePublicLiveStreams(req, res) {
     var prev = byUser[tiktok];
     if (prev && (prev.viewers || 0) >= (c.viewers || 0)) return;
     byUser[tiktok] = {
-      name: u.display_name || u.username || tiktok,
+      name: u.tiktok_display_name || tiktok,
       tiktok: tiktok,
       customId: u.custom_id,
+      card: liveCardStyles.getCardByCustomId(u.custom_id),
+      champion: topChampions.getChampionCount(u.custom_id),
+      weekRank: weekRanks[u.custom_id] || null,
       gameName: c.gameName || null,
       viewers: typeof c.viewers === 'number' ? c.viewers : null,
       connectedAt: c.connectedAt || null
@@ -2260,9 +2313,12 @@ function handlePublicLiveStreams(req, res) {
     if (!u || !u.tiktok_username) return;
     if (String(u.tiktok_username).trim().replace(/^@+/, '').toLowerCase() !== p.username) return;
     byUser[p.username] = {
-      name: u.display_name || u.username || p.username,
+      name: u.tiktok_display_name || p.username,
       tiktok: p.username,
       customId: u.custom_id,
+      card: liveCardStyles.getCardByCustomId(u.custom_id),
+      champion: topChampions.getChampionCount(u.custom_id),
+      weekRank: weekRanks[u.custom_id] || null,
       gameName: p.gameName,
       viewers: typeof p.viewers === 'number' ? p.viewers : null,
       connectedAt: p.since
