@@ -117,7 +117,7 @@
         injectCss();
         var s = Object.assign({}, opts.settings || {}, { system: 'village' });
         CORE.concat(EXTRA).forEach(function (k) { if (s['v_' + k] == null) s['v_' + k] = k === 'mafia' ? 2 : (k === 'doctor' || k === 'detective') ? 1 : 0; });
-        if (!s.killMode) s.killMode = 'agree';
+        if (!s.killMode) s.killMode = 'each';   // الافتراضي: كل مافيا يقتل لاعبًا
         // النسخة المعروفة: عدد المافيا من الإعدادات (التلقائي = واحد لكل 4 لاعبين)، والطبيب والمحقق دائمًا (واحد على الأقل)
         var always = s.mafiaCount != null;
         if (always) {

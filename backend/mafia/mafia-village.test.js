@@ -22,7 +22,7 @@ test('الإعدادات: نظام القرية يتحقق ويحسب أقل ع�
     var s = Settings.validate({ system: 'village', v_mafia: 3, v_forger: 1, v_mayor: 4, killMode: 'x' });
     assert.equal(s.system, 'village');
     assert.equal(s.v_mayor, 1);           // العمدة واحد بالكثير
-    assert.equal(s.killMode, 'agree');
+    assert.equal(s.killMode, 'each');   // الافتراضي: كل مافيا يقتل لاعبًا
     assert.equal(Settings.minPlayers(s), 9);   // فريق المافيا 4 ← لازم 9 على الأقل
     assert.equal(Settings.validate({}).system, undefined);   // النظام الحالي ما تغيّر
 });

@@ -77,7 +77,7 @@ var VILLAGE_SCHEMA = [
         { k: 'maxPlayers', n: 'أكثر عدد بالروم', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: MAX_ROOM }
     ] }
 ];
-var VILLAGE_DEFAULTS = { system: 'village', killMode: 'agree' };
+var VILLAGE_DEFAULTS = { system: 'village', killMode: 'each' };   // الافتراضي: كل مافيا يقتل لاعبًا
 VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) { VILLAGE_DEFAULTS[f.k] = f.d; }); });
 VILLAGE_ROLES.forEach(function (r) { VILLAGE_DEFAULTS['v_' + r.k] = r.d; });
 
@@ -93,7 +93,7 @@ function validateVillage(src) {
         else out[f.k] = clampNum(src[f.k], f);
     }); });
     VILLAGE_ROLES.forEach(function (r) { out['v_' + r.k] = clampNum(src['v_' + r.k], r); });
-    out.killMode = KILL_MODES.indexOf(src.killMode) >= 0 ? src.killMode : 'agree';
+    out.killMode = KILL_MODES.indexOf(src.killMode) >= 0 ? src.killMode : 'each';
     return out;
 }
 /** عدد كل دور بنظام القرية (بدون المواطنين) */
