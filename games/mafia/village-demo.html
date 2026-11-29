@@ -351,8 +351,10 @@ var Settings = require('./mafia-settings');
 var REVEAL_MS = 10000;
 var VERDICT_MS = 14000;       // مشهد الطرد: يقوم ويمشي لقدّام (لين ~5.6ث) ← «هل كان من المافيا؟» ← الكشف (6.4ث) ← يزعل ← يختفي (mafia-scene.js)
 var DAWN_BASE_MS = 4500, DAWN_ITEM_MS = 2600, DAWN_MAX_MS = 26000;
-// مشهد الهجوم بالسوق أول الصبح (نفس لقطات النظام الحالي بـmafia-scene.js — SHOT.attack/save بـmafia-game.js)
-var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000, SHOT_INSPECT_MS = 8000, SHOT_HEAL_MS = 5500;   // العيادة: الطبيب حمى أحد ما هاجمته المافيا (المريض بدون هوية)   // غرفة التحقيق قبل الهجوم: ختم بالنتيجة بدون هوية المفحوص
+// مشاهد أول الصبح (نفس لقطات mafia-scene.js): مشهد لكل حدث — تحقيق لكل محقق، هجوم لكل هدف (وبعده إنقاذ لو الطبيب أنقذه)،
+// وعيادة لكل طبيب حمى أحد ما انهاجم. SHOT_BASE = طول اللقطة الأصلي بالمشهد، SHOT_PLAY = مدتها الحين (أقصر بثانية — المشهد يمشي أسرع شوي)
+var SHOT_BASE = { inspect: 8000, attack: 10000, save: 6000, heal: 5500 };
+var SHOT_PLAY = { inspect: 7000, attack: 9000, save: 5000, heal: 4500 };   // غرفة التحقيق قبل الهجوم: ختم بالنتيجة بدون هوية المفحوص
 var EARLY_END_MS = 1500;      // الكل خلّص (أكّد اختياره/صوّت) ← المرحلة تنتهي بعد هالمدة
 var CHAT_MAX = 250;
 var NIGHT_ROLES = ['mafia', 'forger', 'doctor', 'detective', 'bodyguard', 'sniper'];
@@ -483,13 +485,13 @@ function gameApi(G, hooks, restored) {
         aliveRole('sniper').forEach(function (s) { var t = pickOf(s); if (t) { s.bullets--; shots.push({ target: t, by: s.id }); } });
 
         // نتائج المحققين (قبل الموت: كل شي يصير بنفس الوقت). أول نتيجة تطلع على البث بمشهد التحقيق (النتيجة بس، بدون مين)
-        var inspectRes = null;
+        var inspects = [];
         aliveRole('detective').forEach(function (d) {
             var t = P(pickOf(d) || ''); if (!t) return;
             var res = t.team === 'mafia' && t.role !== 'forger' ? 'mafia' : 'innocent';
             if (forged[t.id]) res = res === 'mafia' ? 'innocent' : 'mafia';
             d.inspections.push({ round: G.round, id: t.id, res: res });
-            if (!inspectRes) inspectRes = res;
+            inspects.push(res);
             notice(d, '🔍 نتيجة فحص ' + t.name + ': ' + (res === 'mafia' ? 'مافيا 🔪' : 'بريء ✓'));
         });
 
@@ -531,22 +533,20 @@ function gameApi(G, hooks, restored) {
             sys(saved[id] === 'guard' ? '🛡️ حاولت المافيا قتل ' + p.name + ' فحماه الحارس الشخصي ونجا' : '💚 حاولوا قتل ' + p.name + ' لكن الطبيب أنقذه في آخر لحظة');
         });
         if (!items.length) sys('🌙 ليلة هادية — ما مات أحد');
-        // مشهد البث: هجوم المافيا بالسوق (لين هدفين)، ولو الطبيب أنقذ أحد منهم لقطة إنقاذ بعده. القنّاص بدون مشهد
-        // قبلها غرفة التحقيق لو محقق فحص أحد: shot.inspect = 'mafia' | 'innocent' (بدون id — هوية المفحوص ما تطلع)
-        var hits = attacks.map(function (a) { return a.target; }).slice(0, 2), shot = null, shotMs = 0;
-        if (inspectRes) { shot = { inspect: inspectRes }; shotMs += SHOT_INSPECT_MS; }
-        if (hits.length) {
-            var rescue = hits.filter(function (id) { return saved[id] === 'doctor'; });
-            shot = Object.assign(shot || {}, { target: hits[0], saved: !dies[hits[0]] });
-            if (hits[1]) { shot.target2 = hits[1]; shot.saved2 = !dies[hits[1]]; }
-            if (rescue.length) shot.rescue = rescue;
-            shotMs += SHOT_ATTACK_MS + (rescue.length ? SHOT_SAVE_MS : 0);
-        }
-        // الطبيب حمى أحد ما هاجمته المافيا (وما صار إنقاذ بالسوق): مشهد العيادة — heal: true بس، بدون مين
-        if (Object.keys(protect).some(function (id) { return hits.indexOf(id) < 0; }) && !(shot && shot.rescue)) {
-            shot = Object.assign(shot || {}, { heal: true }); shotMs += SHOT_HEAL_MS;
-        }
-        G.morning = { round: G.round, items: items, shot: shot, shotMs: shotMs };
+        // مشاهد البث، كل حدث بمشهد لحاله: shots = [{k, dur (الطول الأصلي), play (المدة الحين), ...}] بالترتيب.
+        //   inspect {res}: لكل محقق فحص (النتيجة بس — بدون مين) · attack {target, saved}: لكل هدف للمافيا ·
+        //   save {target}: بعد هجوم هدفه لو الطبيب أنقذه (بمكان سقوطه) · heal: لكل طبيب حمى أحد ما انهاجم (العيادة، بدون مين).
+        //   القنّاص بدون مشهد
+        var shots = [], hits = attacks.map(function (a) { return a.target; });
+        function add(k, extra) { shots.push(Object.assign({ k: k, dur: SHOT_BASE[k], play: SHOT_PLAY[k] }, extra || {})); }
+        inspects.forEach(function (res) { add('inspect', { res: res }); });
+        hits.forEach(function (id) {
+            add('attack', { target: id, saved: !dies[id] });
+            if (saved[id] === 'doctor') add('save', { target: id });
+        });
+        Object.keys(protect).forEach(function (t) { if (hits.indexOf(t) < 0) protect[t].forEach(function () { add('heal'); }); });   // طبيب لكل مشهد (حتى لو مات نفس الليلة)
+        var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0);
+        G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs };
         G.night = null;
         go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
     }
@@ -697,7 +697,7 @@ function gameApi(G, hooks, restored) {
     return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
 }
 
-module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_ATTACK_MS: SHOT_ATTACK_MS, SHOT_SAVE_MS: SHOT_SAVE_MS, SHOT_INSPECT_MS: SHOT_INSPECT_MS, SHOT_HEAL_MS: SHOT_HEAL_MS };
+module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_BASE: SHOT_BASE, SHOT_PLAY: SHOT_PLAY };
 
 });</script>
 <script>
@@ -1044,34 +1044,19 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
     }
 
     /**
-     * مشهد الصبح للمشهد ثلاثي الأبعاد (mafia-scene.js): أول shotMs من الصبح = لقطات «dawn» بالسوق
-     * (غرفة التحقيق لو محقق فحص، ثم الضحية تمشي والمافيا يطلع من الظلام ويهجم ويهرب، وبعدها الطبيب لو أنقذ، أو العيادة لو حمى أحد ما انهاجم)، وبعدها نهار عادي.
-     * الأوقات نفس SHOT_ATTACK_MS/SHOT_SAVE_MS بـbackend/mafia/mafia-village.js
+     * مشاهد أول الصبح للمشهد ثلاثي الأبعاد (mafia-scene.js): أول shotMs من الصبح = لقطات «dawn» من G.morning.shots
+     * (كل حدث بمشهد لحاله: تحقيق لكل محقق، وهجوم لكل هدف بالسوق وبعده إنقاذ لو الطبيب أنقذه، وعيادة لكل طبيب حمى أحد ما انهاجم)،
+     * وبعدها نهار عادي. المدد من SHOT_PLAY بـbackend/mafia/mafia-village.js
      */
-    var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000, SHOT_INSPECT_MS = 8000, SHOT_HEAL_MS = 5500;
     function dawnShot(G, now) {
-        var M = G && G.phase === 'dawn' && G.morning, ms = (M && M.shot && M.shotMs) || 0;
+        var M = G && G.phase === 'dawn' && G.morning, ms = (M && M.shots && M.shots.length && M.shotMs) || 0;
         return { on: !!ms && now - G.phaseAt < ms, ms: ms };
     }
     function sceneFrame(G, now) {
-        var d = dawnShot(G, now), seq = [];
-        if (d.on) {
-            var sh = G.morning.shot, at = 0;
-            // غرفة التحقيق: res بس (مافيا/بريء) — ختم ونور بلون النتيجة، والمفحوص ظل بدون هوية
-            if (sh.inspect) { seq.push({ k: 'inspect', at: 0, dur: SHOT_INSPECT_MS, res: sh.inspect }); at += SHOT_INSPECT_MS; }
-            if (sh.target) {
-                var atk = { k: 'attack', at: at, dur: SHOT_ATTACK_MS, target: sh.target, saved: !!sh.saved };
-                if (sh.target2) { atk.target2 = sh.target2; atk.saved2 = !!sh.saved2; }
-                seq.push(atk); at += SHOT_ATTACK_MS;
-                if (sh.rescue && sh.rescue.length) {
-                    var sv = { k: 'save', at: at, dur: SHOT_SAVE_MS, target: sh.target };
-                    if (sh.target2) { sv.target2 = sh.target2; sv.rescue = sh.rescue; }
-                    seq.push(sv); at += SHOT_SAVE_MS;
-                }
-            }
-            // العيادة: الطبيب يدخل ويعالج المريض (مريض عام بدون هوية اللي انحمى)
-            if (sh.heal) seq.push({ k: 'heal', at: at, dur: SHOT_HEAL_MS });
-        }
+        var d = dawnShot(G, now), seq = [], at = 0;
+        // الخادم يرسل المشاهد بالترتيب (G.morning.shots: كل حدث بمشهد لحاله) — هنا نحط وقت بداية كل وحدة.
+        // dur = طول اللقطة الأصلي بالمشهد، play = مدتها الحين (mafia-scene.js يسرّعها على قدها)
+        if (d.on) G.morning.shots.forEach(function (s) { seq.push(Object.assign({}, s, { at: at })); at += s.play || s.dur; });
         var ph = G.phase === 'dawn' ? (d.on ? 'dawn' : 'day') : G.phase;
         return Object.assign({}, G, { phase: ph, seq: seq, turn: G.phase === 'night' ? 'mafia' : null });
     }
@@ -3163,7 +3148,8 @@ export function createStage(container, getFrame, opts) {
     function currentShot(G, now) {
         if (!G || G.phase !== 'dawn' || !G.seq) return null;
         const t = now - G.phaseAt;
-        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) return { s: G.seq[i], u: t - G.seq[i].at };
+        // play (نظام القرية) = مدة أقصر من طول اللقطة الأصلي dur: الوقت داخلها يمشي أسرع بنفس النسبة (الحركات والكاميرا والأصوات)
+        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; return { s, u: (t - s.at) * (s.play ? s.dur / s.play : 1) }; }
         return G.seq[0] ? { s: G.seq[0], u: 0 } : null;
     }
 
@@ -3351,7 +3337,7 @@ export function createStage(container, getFrame, opts) {
                 spot.color.set('#ff3b30').lerp(new THREE.Color(resCol), tint); bulb.material.color.set('#c8382e').lerp(new THREE.Color(resCol), tint); beam.material.color.copy(spot.color);
                 roomFill.color.set('#ffb36b').lerp(new THREE.Color(resCol), tint * 0.8);
                 resGlow.color.set(resCol); resGlow.intensity = tint * 14 * pulse;
-                if (s.res) runCues('stamp' + G.phaseAt, u, [{ t: STAMP_HIT, k: 'slam' }, { t: 6150, k: 'slam' }, { t: 6200, k: s.res === 'mafia' ? 'revealMafia' : 'revealTown' }]);
+                if (s.res) runCues('stamp' + G.phaseAt + ':' + s.at, u, [{ t: STAMP_HIT, k: 'slam' }, { t: 6150, k: 'slam' }, { t: 6200, k: s.res === 'mafia' ? 'revealMafia' : 'revealTown' }]);
                 if (u < 1500) { const k = ease(span(u, 0, 1500)); cam = camRoom( [lerp(3.1, 2.8, k), lerp(3.4, 3.1, k), lerp(3.0, 2.7, k)], [0, 1.2, 0], 0.004); }
                 else if (u < slamU) cam = camRoom( [1.0, 2.45, 3.35], [-0.1, 1.35, -1.35], 0.004);                 // فوق كتف المحقق
                 else if (u < 3700) cam = camRoom( [2.3, 1.45, 0.9], [0, 1.1, 0.1], 0.004);                          // الضربة من الجنب

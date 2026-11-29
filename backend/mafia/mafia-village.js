@@ -33,8 +33,10 @@ var Settings = require('./mafia-settings');
 var REVEAL_MS = 10000;
 var VERDICT_MS = 14000;       // مشهد الطرد: يقوم ويمشي لقدّام (لين ~5.6ث) ← «هل كان من المافيا؟» ← الكشف (6.4ث) ← يزعل ← يختفي (mafia-scene.js)
 var DAWN_BASE_MS = 4500, DAWN_ITEM_MS = 2600, DAWN_MAX_MS = 26000;
-// مشهد الهجوم بالسوق أول الصبح (نفس لقطات النظام الحالي بـmafia-scene.js — SHOT.attack/save بـmafia-game.js)
-var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000, SHOT_INSPECT_MS = 8000, SHOT_HEAL_MS = 5500;   // العيادة: الطبيب حمى أحد ما هاجمته المافيا (المريض بدون هوية)   // غرفة التحقيق قبل الهجوم: ختم بالنتيجة بدون هوية المفحوص
+// مشاهد أول الصبح (نفس لقطات mafia-scene.js): مشهد لكل حدث — تحقيق لكل محقق، هجوم لكل هدف (وبعده إنقاذ لو الطبيب أنقذه)،
+// وعيادة لكل طبيب حمى أحد ما انهاجم. SHOT_BASE = طول اللقطة الأصلي بالمشهد، SHOT_PLAY = مدتها الحين (أقصر بثانية — المشهد يمشي أسرع شوي)
+var SHOT_BASE = { inspect: 8000, attack: 10000, save: 6000, heal: 5500 };
+var SHOT_PLAY = { inspect: 7000, attack: 9000, save: 5000, heal: 4500 };   // غرفة التحقيق قبل الهجوم: ختم بالنتيجة بدون هوية المفحوص
 var EARLY_END_MS = 1500;      // الكل خلّص (أكّد اختياره/صوّت) ← المرحلة تنتهي بعد هالمدة
 var CHAT_MAX = 250;
 var NIGHT_ROLES = ['mafia', 'forger', 'doctor', 'detective', 'bodyguard', 'sniper'];
@@ -165,13 +167,13 @@ function gameApi(G, hooks, restored) {
         aliveRole('sniper').forEach(function (s) { var t = pickOf(s); if (t) { s.bullets--; shots.push({ target: t, by: s.id }); } });
 
         // نتائج المحققين (قبل الموت: كل شي يصير بنفس الوقت). أول نتيجة تطلع على البث بمشهد التحقيق (النتيجة بس، بدون مين)
-        var inspectRes = null;
+        var inspects = [];
         aliveRole('detective').forEach(function (d) {
             var t = P(pickOf(d) || ''); if (!t) return;
             var res = t.team === 'mafia' && t.role !== 'forger' ? 'mafia' : 'innocent';
             if (forged[t.id]) res = res === 'mafia' ? 'innocent' : 'mafia';
             d.inspections.push({ round: G.round, id: t.id, res: res });
-            if (!inspectRes) inspectRes = res;
+            inspects.push(res);
             notice(d, '🔍 نتيجة فحص ' + t.name + ': ' + (res === 'mafia' ? 'مافيا 🔪' : 'بريء ✓'));
         });
 
@@ -213,22 +215,20 @@ function gameApi(G, hooks, restored) {
             sys(saved[id] === 'guard' ? '🛡️ حاولت المافيا قتل ' + p.name + ' فحماه الحارس الشخصي ونجا' : '💚 حاولوا قتل ' + p.name + ' لكن الطبيب أنقذه في آخر لحظة');
         });
         if (!items.length) sys('🌙 ليلة هادية — ما مات أحد');
-        // مشهد البث: هجوم المافيا بالسوق (لين هدفين)، ولو الطبيب أنقذ أحد منهم لقطة إنقاذ بعده. القنّاص بدون مشهد
-        // قبلها غرفة التحقيق لو محقق فحص أحد: shot.inspect = 'mafia' | 'innocent' (بدون id — هوية المفحوص ما تطلع)
-        var hits = attacks.map(function (a) { return a.target; }).slice(0, 2), shot = null, shotMs = 0;
-        if (inspectRes) { shot = { inspect: inspectRes }; shotMs += SHOT_INSPECT_MS; }
-        if (hits.length) {
-            var rescue = hits.filter(function (id) { return saved[id] === 'doctor'; });
-            shot = Object.assign(shot || {}, { target: hits[0], saved: !dies[hits[0]] });
-            if (hits[1]) { shot.target2 = hits[1]; shot.saved2 = !dies[hits[1]]; }
-            if (rescue.length) shot.rescue = rescue;
-            shotMs += SHOT_ATTACK_MS + (rescue.length ? SHOT_SAVE_MS : 0);
-        }
-        // الطبيب حمى أحد ما هاجمته المافيا (وما صار إنقاذ بالسوق): مشهد العيادة — heal: true بس، بدون مين
-        if (Object.keys(protect).some(function (id) { return hits.indexOf(id) < 0; }) && !(shot && shot.rescue)) {
-            shot = Object.assign(shot || {}, { heal: true }); shotMs += SHOT_HEAL_MS;
-        }
-        G.morning = { round: G.round, items: items, shot: shot, shotMs: shotMs };
+        // مشاهد البث، كل حدث بمشهد لحاله: shots = [{k, dur (الطول الأصلي), play (المدة الحين), ...}] بالترتيب.
+        //   inspect {res}: لكل محقق فحص (النتيجة بس — بدون مين) · attack {target, saved}: لكل هدف للمافيا ·
+        //   save {target}: بعد هجوم هدفه لو الطبيب أنقذه (بمكان سقوطه) · heal: لكل طبيب حمى أحد ما انهاجم (العيادة، بدون مين).
+        //   القنّاص بدون مشهد
+        var shots = [], hits = attacks.map(function (a) { return a.target; });
+        function add(k, extra) { shots.push(Object.assign({ k: k, dur: SHOT_BASE[k], play: SHOT_PLAY[k] }, extra || {})); }
+        inspects.forEach(function (res) { add('inspect', { res: res }); });
+        hits.forEach(function (id) {
+            add('attack', { target: id, saved: !dies[id] });
+            if (saved[id] === 'doctor') add('save', { target: id });
+        });
+        Object.keys(protect).forEach(function (t) { if (hits.indexOf(t) < 0) protect[t].forEach(function () { add('heal'); }); });   // طبيب لكل مشهد (حتى لو مات نفس الليلة)
+        var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0);
+        G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs };
         G.night = null;
         go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
     }
@@ -379,4 +379,4 @@ function gameApi(G, hooks, restored) {
     return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
 }
 
-module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_ATTACK_MS: SHOT_ATTACK_MS, SHOT_SAVE_MS: SHOT_SAVE_MS, SHOT_INSPECT_MS: SHOT_INSPECT_MS, SHOT_HEAL_MS: SHOT_HEAL_MS };
+module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_BASE: SHOT_BASE, SHOT_PLAY: SHOT_PLAY };

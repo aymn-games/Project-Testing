@@ -158,41 +158,36 @@ test('«تخطّى» بالتصويت: لو أخذ نفس أصوات الأعل�
     assert.equal(ps[1].alive, true);
 });
 
-test('مشهد الهجوم بالسوق: الهدف والإنقاذ ومدته، والليلة الهادية بدون مشهد', function () {
-    // هدفين (كل مافيا يقتل): الثاني أنقذه الطبيب ← لقطة هجوم ثم لقطة إنقاذ، والصبح يطول بمدتهم
+test('مشاهد الصبح: كل حدث بمشهد لحاله، وبدون هوية المفحوص أو المحمي', function () {
+    var K = function (G) { return G.morning.shots.map(function (x) { return x.k; }); };
+    var sum = function (G) { return G.morning.shots.reduce(function (n, x) { return n + x.play; }, 0); };
+    // كل مافيا يقتل: هدفين، والطبيب أنقذ الثاني ← هجوم، هجوم، إنقاذ (بعد هجومه مباشرة)
     var t = setup(10, { mafia: 2, doctor: 1, detective: 0 }, { killMode: 'each' }), g = t.g, G = t.G;
     toNight(g);
     var maf = byRole(G, 'mafia'), doc = byRole(G, 'doctor')[0], cits = byRole(G, 'citizen');
     g.act(maf[0].id, 'pick', cits[0].id); g.act(maf[1].id, 'pick', cits[1].id); g.act(doc.id, 'pick', cits[1].id);
     var before = Date.now(); next(g);
-    var sh = G.morning.shot;
-    assert.equal(sh.target, cits[0].id); assert.equal(sh.saved, false);
-    assert.equal(sh.target2, cits[1].id); assert.equal(sh.saved2, true);
-    assert.deepEqual(sh.rescue, [cits[1].id]);
-    assert.equal(G.morning.shotMs, Village.SHOT_ATTACK_MS + Village.SHOT_SAVE_MS);
-    assert.ok(G.endsAt - before >= G.morning.shotMs);   // سطور الصبح بعد المشهد
-    // المحقق فحص مافيا: غرفة التحقيق قبل الهجوم، والنتيجة بس (بدون هوية المفحوص)
-    var d = setup(10, { mafia: 2, doctor: 0, detective: 1 }, { killMode: 'agree' });
+    assert.deepEqual(K(G), ['attack', 'attack', 'save']);
+    assert.equal(G.morning.shots[0].target, cits[0].id); assert.equal(G.morning.shots[0].saved, false);
+    assert.equal(G.morning.shots[1].target, cits[1].id); assert.equal(G.morning.shots[1].saved, true);
+    assert.equal(G.morning.shots[2].target, cits[1].id);
+    assert.equal(G.morning.shotMs, sum(G));
+    assert.equal(G.morning.shots[0].play, Village.SHOT_BASE.attack - 1000);   // كل مشهد أقصر بثانية
+    assert.ok(G.endsAt - before >= G.morning.shotMs);   // سطور الصبح بعد المشاهد
+    // محققين اثنين وطبيبين حموا ناس ما انهاجموا: تحقيق لكل محقق وعيادة لكل طبيب، بدون أي id للمفحوص أو المحمي
+    var d = setup(12, { mafia: 2, doctor: 2, detective: 2 }, { killMode: 'agree' });
     toNight(d.g);
-    var dm = byRole(d.G, 'mafia'), det = byRole(d.G, 'detective')[0], dc = byRole(d.G, 'citizen');
-    dm.forEach(function (m) { d.g.act(m.id, 'pick', dc[0].id); }); d.g.act(det.id, 'pick', dm[0].id);
+    var dm = byRole(d.G, 'mafia'), dets = byRole(d.G, 'detective'), docs = byRole(d.G, 'doctor'), dc = byRole(d.G, 'citizen');
+    dm.forEach(function (m) { d.g.act(m.id, 'pick', dc[0].id); });
+    d.g.act(dets[0].id, 'pick', dm[0].id); d.g.act(dets[1].id, 'pick', dc[1].id);
+    d.g.act(docs[0].id, 'pick', dc[2].id); d.g.act(docs[1].id, 'pick', dc[3].id);
     next(d.g);
-    assert.equal(d.G.morning.shot.inspect, 'mafia');
-    assert.equal(JSON.stringify(d.G.morning.shot).indexOf(dm[0].id), -1);   // المفحوص ما ينكشف
-    assert.equal(d.G.morning.shotMs, Village.SHOT_INSPECT_MS + Village.SHOT_ATTACK_MS);
-    // الطبيب حمى أحد ما انهاجم: مشهد العيادة بدون هوية المحمي
-    var h = setup(10, { mafia: 1, doctor: 1, detective: 0 });
-    toNight(h.g);
-    var hm = byRole(h.G, 'mafia')[0], hd = byRole(h.G, 'doctor')[0], hc = byRole(h.G, 'citizen');
-    h.g.act(hm.id, 'pick', hc[0].id); h.g.act(hd.id, 'pick', hc[1].id);
-    next(h.g);
-    assert.equal(h.G.morning.shot.heal, true);
-    assert.equal(JSON.stringify(h.G.morning.shot).indexOf('"' + hc[1].id + '"'), -1);   // المحمي ما ينكشف
-    assert.equal(h.G.morning.shotMs, Village.SHOT_ATTACK_MS + Village.SHOT_HEAL_MS);
-    // لو أنقذ المستهدف نفسه: لقطة الإنقاذ بالسوق بس (بدون عيادة)
-    assert.equal(sh.heal, undefined);
-    // ليلة ما هاجمت فيها المافيا: بدون مشهد
+    assert.deepEqual(K(d.G), ['inspect', 'inspect', 'attack', 'heal', 'heal']);
+    assert.deepEqual(d.G.morning.shots.slice(0, 2).map(function (x) { return x.res; }), ['mafia', 'innocent']);
+    var json = JSON.stringify(d.G.morning.shots.filter(function (x) { return x.k !== 'attack'; }));
+    [dm[0].id, dc[1].id, dc[2].id, dc[3].id].forEach(function (id) { assert.equal(json.indexOf('"' + id + '"'), -1); });
+    // ليلة ما صار فيها شي: بدون مشاهد
     var q = setup(8, { mafia: 1, doctor: 0, detective: 0 });
     toNight(q.g); next(q.g);
-    assert.equal(q.G.morning.shot, null); assert.equal(q.G.morning.shotMs, 0);
+    assert.deepEqual(q.G.morning.shots, []); assert.equal(q.G.morning.shotMs, 0);
 });

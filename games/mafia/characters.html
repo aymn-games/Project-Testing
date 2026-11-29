@@ -1734,7 +1734,8 @@ export function createStage(container, getFrame, opts) {
     function currentShot(G, now) {
         if (!G || G.phase !== 'dawn' || !G.seq) return null;
         const t = now - G.phaseAt;
-        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) return { s: G.seq[i], u: t - G.seq[i].at };
+        // play (نظام القرية) = مدة أقصر من طول اللقطة الأصلي dur: الوقت داخلها يمشي أسرع بنفس النسبة (الحركات والكاميرا والأصوات)
+        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; return { s, u: (t - s.at) * (s.play ? s.dur / s.play : 1) }; }
         return G.seq[0] ? { s: G.seq[0], u: 0 } : null;
     }
 
@@ -1922,7 +1923,7 @@ export function createStage(container, getFrame, opts) {
                 spot.color.set('#ff3b30').lerp(new THREE.Color(resCol), tint); bulb.material.color.set('#c8382e').lerp(new THREE.Color(resCol), tint); beam.material.color.copy(spot.color);
                 roomFill.color.set('#ffb36b').lerp(new THREE.Color(resCol), tint * 0.8);
                 resGlow.color.set(resCol); resGlow.intensity = tint * 14 * pulse;
-                if (s.res) runCues('stamp' + G.phaseAt, u, [{ t: STAMP_HIT, k: 'slam' }, { t: 6150, k: 'slam' }, { t: 6200, k: s.res === 'mafia' ? 'revealMafia' : 'revealTown' }]);
+                if (s.res) runCues('stamp' + G.phaseAt + ':' + s.at, u, [{ t: STAMP_HIT, k: 'slam' }, { t: 6150, k: 'slam' }, { t: 6200, k: s.res === 'mafia' ? 'revealMafia' : 'revealTown' }]);
                 if (u < 1500) { const k = ease(span(u, 0, 1500)); cam = camRoom( [lerp(3.1, 2.8, k), lerp(3.4, 3.1, k), lerp(3.0, 2.7, k)], [0, 1.2, 0], 0.004); }
                 else if (u < slamU) cam = camRoom( [1.0, 2.45, 3.35], [-0.1, 1.35, -1.35], 0.004);                 // فوق كتف المحقق
                 else if (u < 3700) cam = camRoom( [2.3, 1.45, 0.9], [0, 1.1, 0.1], 0.004);                          // الضربة من الجنب
