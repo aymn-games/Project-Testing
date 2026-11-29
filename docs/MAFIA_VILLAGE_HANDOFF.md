@@ -12,7 +12,9 @@
 | إعدادات القرية واختيار المحرك حسب `settings.system` | `backend/mafia/mafia-settings.js`، `mafia-server.js` (`engineFor()`) |
 | نافذة «اختر الأدوار» باللوبي + بيانات الأدوار وأيقوناتها | `games/mafia/village-roles.js`، `lobby.html` |
 | شاشة البث للقرية | `games/mafia/village.html` |
-| شاشة الجوال للقرية (داخل `join.html`) | `games/mafia/village-phone.js` |
+| صفحة دخول الجوال للقرية (رابط مستقل عن نسخة أيمن `join.html`؛ كل صفحة تحوّل رقم غرفة النسخة الثانية لصفحتها) | `games/mafia/village-join.html` |
+| شاشة الجوال للقرية (داخل `village-join.html`) | `games/mafia/village-phone.js` |
+| تنسيق صفحتي الدخول (مشترك) | `games/mafia/mafia-join.css` |
 | الشخصيات ثلاثية الأبعاد (مشتركة بين النظامين) | `games/mafia/mafia-scene.js` → `buildChar()` و`buildHair()` و`swayHair()` |
 | الرسم الصغير للشخصية بالجوال | `games/mafia/mafia-looks.js` → `avatarSVG()` |
 | تجربة القرية بدون سيرفر (بوتات) | `games/mafia/village-demo.html` (ملف مبني) |

@@ -261,7 +261,7 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
     }
     function makeQr() {
         if (!window.qrcode) { setTimeout(makeQr, 200); return; }
-        var q = qrcode(0, 'M'); q.addData(new URL('join.html?room=' + S.code, location.href).href); q.make();
+        var q = qrcode(0, 'M'); q.addData(new URL('village-join.html?room=' + S.code, location.href).href); q.make();
         $('qrImg').src = q.createDataURL(8, 0); $('qrCode').textContent = S.code;
     }
 

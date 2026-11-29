@@ -132,6 +132,7 @@
             $('code').textContent = m.code; makeQr();
         } else if (m.t === 'room') {
             S.room = m.room;
+            if (S.code && S.qrFor !== siteJoin()) makeQr();   // نوع الغرفة يوصل هنا: رابط نسختها
             if (m.room.started) return location.replace(isVillage() ? 'village.html' : 'game.html');   // بدأت المباراة ← شاشة المباراة (حسب النظام)
             render();
         } else if (m.t === 'avatars') { Object.keys(m.map).forEach(function (k) { PHOTOS[k] = m.map[k]; }); if (S.room) render(); }
@@ -143,9 +144,11 @@
         net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || undefined });
     }, function (ok) { if (!ok) toast('جاري الاتصال بالخادم…'); });
 
-    function siteJoin() { return new URL('join.html', location.href).href; }
+    // كل نسخة لها رابط دخول: نسخة ألعاب أيمن join.html، والنسخة المعروفة (القرية) village-join.html
+    function siteJoin() { return new URL(isVillage() ? 'village-join.html' : 'join.html', location.href).href; }
     function makeQr() {
         if (!window.qrcode) { setTimeout(makeQr, 200); return; }
+        S.qrFor = siteJoin();
         var q = qrcode(0, 'M'); q.addData(siteJoin() + '?room=' + S.code); q.make();
         $('qrImg').src = q.createDataURL(8, 0);
         $('steps').innerHTML = window.MafiaHost.joinStepsHtml(siteJoin().replace(/^https?:\/\//, ''), S.code);
