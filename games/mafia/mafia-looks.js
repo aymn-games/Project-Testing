@@ -151,7 +151,9 @@
                     '<rect x="11" y="24" width="8" height="66" rx="3" fill="#f4f1ea"/><rect x="81" y="24" width="8" height="66" rx="3" fill="#f4f1ea"/>'; break;
         }
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 100 108" width="' + s + '" height="' + s + '" aria-hidden="true">' + back +
-            shoulders(c) +
+            // الرقبة بين الكتوف والرأس، والكتوف نازلة شوي بطولها
+            '<rect x="43" y="72" width="14" height="18" rx="4" fill="' + c.skin + '"/><rect x="43" y="80" width="14" height="4" fill="rgba(0,0,0,.08)"/>' +
+            '<g transform="translate(0 5)">' + shoulders(c) + '</g>' +
             // الرأس المربع والوجه
             '<ellipse cx="50" cy="48" rx="33" ry="33" fill="' + c.skin + '"/>' +
             '<ellipse cx="38" cy="54" rx="5.6" ry="6.6" fill="#221a26"/><ellipse cx="62" cy="54" rx="5.6" ry="6.6" fill="#221a26"/><circle cx="40.2" cy="51.6" r="1.9" fill="#fff"/><circle cx="64.2" cy="51.6" r="1.9" fill="#fff"/>' +

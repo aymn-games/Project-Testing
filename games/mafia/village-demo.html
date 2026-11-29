@@ -835,7 +835,9 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
                     '<rect x="11" y="24" width="8" height="66" rx="3" fill="#f4f1ea"/><rect x="81" y="24" width="8" height="66" rx="3" fill="#f4f1ea"/>'; break;
         }
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 100 108" width="' + s + '" height="' + s + '" aria-hidden="true">' + back +
-            shoulders(c) +
+            // الرقبة بين الكتوف والرأس، والكتوف نازلة شوي بطولها
+            '<rect x="43" y="72" width="14" height="18" rx="4" fill="' + c.skin + '"/><rect x="43" y="80" width="14" height="4" fill="rgba(0,0,0,.08)"/>' +
+            '<g transform="translate(0 5)">' + shoulders(c) + '</g>' +
             // الرأس المربع والوجه
             '<ellipse cx="50" cy="48" rx="33" ry="33" fill="' + c.skin + '"/>' +
             '<ellipse cx="38" cy="54" rx="5.6" ry="6.6" fill="#221a26"/><ellipse cx="62" cy="54" rx="5.6" ry="6.6" fill="#221a26"/><circle cx="40.2" cy="51.6" r="1.9" fill="#fff"/><circle cx="64.2" cy="51.6" r="1.9" fill="#fff"/>' +
@@ -1749,7 +1751,8 @@ function drawBadge(sp, text, color) {
 }
 
 // ---------------------------------------------------------------- الشخصية (نفس تصميم شخصيات «سفينة النجاة» — games/survival-ship/ship3d.js)
-const CHAR_K = 0.55;   // مقياس الشخصية بالساحة (طولها كامل ~3.9 وحدة ← ~2.1 بالساحة)
+const CHAR_K = 0.55;   // مقياس الشخصية بالساحة (طولها كامل ~4.1 وحدة ← ~2.2 بالساحة)
+const TAG_Y = 2.45 + 0.16 * 0.55;   // لافتة الاسم فوق الرأس (2.45 + طول الرقبة NECK × CHAR_K)
 const SIT_Y = 0.3 - 0.78 * CHAR_K;   // الجسم وهو جالس: الحوض (0.78) يركب على الكرسي (ارتفاعه 0.3) والجزمة على الأرض
 const GEO_HI = {
     head: new THREE.SphereGeometry(0.62, 28, 22),
@@ -1809,6 +1812,7 @@ const GEO_LO = Object.assign({}, GEO_HI, {
  * opts.outfit = 'doctor'|'detective'|'shadow' للشخصيات الخاصة. opts.lite = الحلقات البعيدة (مثلثات أقل).
  * يرجع {root, body, head, armL, armR, legs, eyes, mats, torso, sit(bool)} — root أصله عند الأرض.
  */
+const NECK = 0.16;   // طول الرقبة الظاهر (بوحدات الشخصية) — لافتة الاسم مرفوعة بنفس المقدار (TAG_Y)
 const HEAD_W = 1.86, HEAD_H = 1.88, HEAD_D = 1.5;   // الرأس: بيضاوي مدوّر (أنصاف أقطاره HEAD_*/2)
 const HR = { x: HEAD_W / 2, y: HEAD_H / 2, z: HEAD_D / 2 };
 /** نقطة على سطح الوجه (x,y من مركز الرأس) — للعيون والخدود والفم على الرأس المدوّر */
@@ -1880,7 +1884,8 @@ function charGeo(lo) {
         string: roundCyl(0.016, 0.016, 0.2, 0.008, 6),
         shirtFront: new RoundedBoxGeometry(0.28, 0.68, 0.08, s, 0.035),
         lapel: new RoundedBoxGeometry(0.09, 0.34, 0.03, 1, 0.012),
-        flap: new RoundedBoxGeometry(0.18, 0.05, 0.04, 1, 0.015)
+        flap: new RoundedBoxGeometry(0.18, 0.05, 0.04, 1, 0.015),
+        neck: roundCyl(0.17, 0.2, NECK + 0.3, 0.04, r)
     };
     CHAR_GEO[k].skirtF = folded(CHAR_GEO[k].skirt, 10, 0.06, 0.2, -0.235);   // تنورة بطيّات
     CHAR_GEO[k].robeF = folded(CHAR_GEO[k].robe, 12, 0.03, 0.2, -0.61);    // ثوب بطيّات تحت
@@ -1999,7 +2004,7 @@ function buildChar(look, opts) {
         // الثوب: قطعة وحدة بلون اللبس لين الكعب، ياقة قايمة صغيرة، وسحّاب أزرار قدّام، وأكمام طويلة بكبك
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
         robe = add(G.robeF, flow(outfitM, 0.15, -0.61), 0, 0.82, 0, body);
-        add(G.collar2, outfitM, 0, 2.05, 0, body);
+        add(G.collar2, outfitM, 0, 2.08, 0, body).scale.set(0.82, 1.3, 0.82);   // ياقة الثوب قايمة حول الرقبة
         add(G.placket, hemM, 0, 1.84, 0.425, body);
         [1.92, 1.8].forEach((y) => add(G.stud, goldM, 0, y, 0.45, body));
         armL = arm(-1, true, outfitM, outfitM); armR = arm(1, true, outfitM, outfitM);
@@ -2048,7 +2053,9 @@ function buildChar(look, opts) {
     }
 
     // الرأس: يدور من الذقن (head) والمحتوى فوقه (hc = مركز الرأس)
-    const head = new THREE.Group(); head.position.y = 2.04; body.add(head);
+    // الرقبة: قطعة قصيرة بلون البشرة بين الياقة والرأس (الرأس مرفوع بطولها NECK)، وطرفها الفوقاني داخل الرأس المدوّر
+    add(G.neck, skinM, 0, 2.03 + NECK / 2 + 0.07, 0, body);
+    const head = new THREE.Group(); head.position.y = 2.04 + NECK; body.add(head);
     const hc = new THREE.Group(); hc.position.y = HEAD_H / 2 + 0.02; head.add(hc);   // الرأس مرفوع شوي عن الياقة
     add(G.head, skinM, 0, 0, 0, hc).scale.set(HR.x, HR.y, HR.z);
     const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 }) : S('#2a2130', { roughness: 0.35 });
@@ -3153,7 +3160,7 @@ export function createStage(container, getFrame, opts) {
             const shown = (revealDead || phase === 'over') && !hideRoleNow, isVerdict = phase === 'verdict' && G.verdict && G.verdict.id === id;
             v.tag.visible = !v.lite || isVerdict;   // الحلقات البعيدة بدون أسماء (إلا المطرود وقت مشهده)
             if (v.tag.visible) drawTag(v.tag, { photo: opts.photoOf ? opts.photoOf(id) : null, name: p.name, num: v.num, dead: revealDead && !isVerdict, role: shown ? p.role : null, team: shown ? p.team : null, ring: speakers[id] ? '#ffd34d' : null });
-            v.tag.position.set(0, revealDead ? 1.25 : 2.45, 0);
+            v.tag.position.set(0, revealDead ? 1.25 : TAG_Y, 0);
             // المطرود بالتصويت راح مع القفص: يبقى كرسيه فاضي واسمه عليه
             c.root.visible = !(revealDead && p.cause === 'vote');
             const sp = speakers[id];
@@ -3452,7 +3459,7 @@ export function createStage(container, getFrame, opts) {
                 v.c.root.rotation.z = 0; v.c.root.position.set(0, 0, 0); setGrey(v.c, 0); v.c.root.visible = true;
                 if (u < 2700) { v.c.armL.rotation.set(-2.6, 0, -0.4); v.c.armR.rotation.set(-2.6, 0, 0.4); v.c.head.rotation.set(-0.35 * drop, Math.sin(u / 120) * 0.15, 0); }
                 else { v.c.armL.rotation.set(-1.5, 0, -0.5); v.c.armR.rotation.set(-1.5, 0, 0.5); v.c.head.rotation.set(lift > 0 ? 0.45 : 0, Math.sin(u / 300) * 0.25, 0); }
-                v.tag.position.y = 2.45;
+                v.tag.position.y = TAG_Y;
                 runCues('verdict' + G.phaseAt, u, [{ t: 0, k: 'whoosh', g: 0.6 }, { t: 90, k: 'clunk' }, { t: 1850, k: 'fall' }, { t: 2700, k: 'cage' }, { t: 4200, k: V.team === 'mafia' ? 'revealMafia' : 'revealTown' }, { t: 5400, k: 'chain' }]);
                 // كاميرا وحدة شبه ثابتة: تقرب شوي وقت الارتطام والكشف، وتطالع فوق مع ارتفاع القفص
                 const base = p.clone().addScaledVector(dir, -Math.min(4.2, v.seat.r - 0.8)).addScaledVector(side, 2.4);
