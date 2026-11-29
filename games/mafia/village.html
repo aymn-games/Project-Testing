@@ -300,16 +300,22 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         sounds(G);
     }
 
-    function banner(sub, title, gold, act) {
+    function banner(sub, title, gold, act, color) {
         $('bSub').textContent = sub || ''; $('bSub').classList.toggle('hide', !sub);
-        $('bTitle').textContent = title; $('bTitle').classList.toggle('gold', !!gold);
+        $('bTitle').textContent = title; $('bTitle').classList.toggle('gold', !!gold); $('bTitle').style.color = color || '';
         $('bAct').classList.toggle('hide', !act); if (act) $('bAct').textContent = act;
     }
     function renderBanner(G) {
         var ph = G.phase; showOnly('banner', ph !== 'over');
         if (ph === 'reveal') banner('افتحوا هواتفكم', 'كل واحد يعرف دوره من هاتفه، ولا يقوله لأحد');
         else if (ph === 'night') banner('الليلة ' + G.round, 'القرية نايمة… الأدوار تختار من جوالاتها 🌙');
-        else if (ph === 'dawn') { var ds = V.dawnShot(G, NET.now()); if (ds.on) banner('الليلة ' + G.round, 'في ظلام الليل… 🌙', false, ds.manual ? (ds.i + 1 < G.morning.shots.length ? 'التالي ⏭' : 'طلع الصبح ⏭') : null); else banner('', 'طلع الصبح على القرية', true); }   // «أنا أضغط»: زر التالي للمذيع
+        else if (ph === 'dawn') {
+            var ds = V.dawnShot(G, NET.now());
+            if (ds.on) {   // مشاهد الليل: كتابة كل مشهد بوقتها (مين انهاجم، ومين أنقذه الطبيب أو حماه) — «أنا أضغط»: زر التالي للمذيع
+                var cap = V.shotCaption(G, NET.now()) || { sub: 'الليلة ' + G.round, title: 'في ظلام الليل… 🌙' };
+                banner(cap.sub, cap.title, false, ds.manual ? (ds.i + 1 < G.morning.shots.length ? 'التالي ⏭' : 'طلع الصبح ⏭') : null, cap.c);
+            } else banner('', 'طلع الصبح على القرية', true);
+        }
         else if (ph === 'day') banner('النهار ' + G.round, 'ناقشوا: من المافيا؟', false, '🗳️ ابدأ التصويت الحين');
         else if (ph === 'vote') {
             var n = alive().length, done = alive().filter(function (p) { return G.votes[p.id]; }).length;
@@ -477,6 +483,7 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
             // نهاية مشهد الهجوم: لافتة «طلع الصبح» والجرس
             var shotOn = V.dawnShot(G, NET.now()).on;
             if (last.shotOn !== shotOn) { if (last.shotOn && !shotOn && window.MafiaSFX) window.MafiaSFX.cue('bell', {}); last.shotOn = shotOn; render(); }
+            else if (shotOn) { var ck = JSON.stringify(V.shotCaption(G, NET.now())); if (ck !== last.cap) { last.cap = ck; renderBanner(G); } }   // الكتابة تتغيّر مع لحظات المشهد
             renderMorning(G);
             var n = G.morning && !shotOn ? Math.min(G.morning.items.length, Math.max(0, Math.floor((morningT(G) - ITEM_FIRST) / ITEM_GAP) + 1)) : 0;
             if (n > last.items && window.MafiaSFX) { var it = G.morning.items[n - 1]; window.MafiaSFX.cue(/^saved/.test(it.kind) ? 'heal' : 'stinger', {}); }

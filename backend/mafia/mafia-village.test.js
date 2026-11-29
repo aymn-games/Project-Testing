@@ -184,8 +184,10 @@ test('مشاهد الصبح: كل حدث بمشهد لحاله، وبدون هو
     next(d.g);
     assert.deepEqual(K(d.G), ['inspect', 'inspect', 'attack', 'heal', 'heal']);
     assert.deepEqual(d.G.morning.shots.slice(0, 2).map(function (x) { return x.res; }), ['mafia', 'innocent']);
-    var json = JSON.stringify(d.G.morning.shots.filter(function (x) { return x.k !== 'attack'; }));
-    [dm[0].id, dc[1].id, dc[2].id, dc[3].id].forEach(function (id) { assert.equal(json.indexOf('"' + id + '"'), -1); });
+    var json = JSON.stringify(d.G.morning.shots.filter(function (x) { return x.k === 'inspect'; }));
+    [dm[0].id, dc[1].id].forEach(function (id) { assert.equal(json.indexOf('"' + id + '"'), -1); });   // المفحوص ما ينكشف
+    assert.deepEqual(d.G.morning.shots.filter(function (x) { return x.k === 'heal'; }).map(function (x) { return x.protect; }), [dc[2].id, dc[3].id]);   // اسم المحمي يطلع بالبث
+    assert.equal(G.morning.shots[1].by, 'doctor');   // الهدف الثاني أنقذه الطبيب
     // ليلة ما صار فيها شي: بدون مشاهد
     var q = setup(8, { mafia: 1, doctor: 0, detective: 0 });
     toNight(q.g); next(q.g);

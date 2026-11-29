@@ -307,7 +307,9 @@ window.MafiaNet = { now: function () { return Date.now(); } };
         $('aliveTxt').textContent = alive.length + ' أحياء';
         show('dayBox', ph_ !== 'over'); show('banner', ph_ !== 'over');
         var b = { reveal: ['افتحوا هواتفكم', 'كل واحد يعرف دوره من هاتفه، ولا يقوله لأحد'], night: ['الليلة ' + G.round, 'القرية نايمة… الأدوار تختار من جوالاتها 🌙'], dawn: ['', 'طلع الصبح على القرية', 1], day: ['النهار ' + G.round, 'ناقشوا: من المافيا؟'], vote: ['صوّت ' + alive.filter(function (p) { return G.votes[p.id]; }).length + ' من ' + alive.length + ' · صوت واحد لكل لاعب ولا يتغيّر', 'صوّتوا من هواتفكم: من المافيا؟', 1], verdict: ['', 'قرار القرية'] }[ph_] || ['', ''];
-        if (ph_ === 'dawn' && V.dawnShot(G, Date.now()).on) b = ['الليلة ' + G.round, 'في ظلام الليل… 🌙'];   // مشهد الهجوم بالسوق
+        var cap = ph_ === 'dawn' && V.dawnShot(G, Date.now()).on ? (V.shotCaption(G, Date.now()) || { sub: 'الليلة ' + G.round, title: 'في ظلام الليل… 🌙' }) : null;
+        if (cap) b = [cap.sub, cap.title];   // مشاهد الليل: مين انهاجم، ومين أنقذه الطبيب أو حماه
+        $('bTitle').style.color = cap && cap.c || '';
         $('bSub').textContent = b[0]; $('bSub').classList.toggle('hide', !b[0]); $('bTitle').textContent = b[1]; $('bTitle').classList.toggle('gold', !!b[2]);
         // الساحة
         var t = G.tally || {};
@@ -330,6 +332,7 @@ window.MafiaNet = { now: function () { return Date.now(); } };
         var left = G.endsAt ? Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)) : 0, st = G.endsAt && ['over', 'dawn', 'verdict'].indexOf(G.phase) < 0;
         show('timer', st); if (st) $('timer').textContent = left;
         var shotOn = V.dawnShot(G, Date.now()).on; if (liveHost.shot !== shotOn) { liveHost.shot = shotOn; renderHost(G); return; }   // نهاية مشهد الهجوم: لافتة «طلع الصبح»
+        if (shotOn) { var ck = JSON.stringify(V.shotCaption(G, Date.now())); if (ck !== liveHost.cap) { liveHost.cap = ck; renderHost(G); return; } }   // الكتابة تتغيّر مع لحظات المشهد
         renderMorning(G); renderVerdict(G);
         if (G.phase === 'verdict' && !liveHost.rev && Date.now() - G.phaseAt >= 6400) { liveHost.rev = true; renderHost(G); }
         if (G.phase !== 'verdict') liveHost.rev = false;

@@ -202,5 +202,40 @@
         return Object.assign({}, G, { phase: ph, seq: seq, turn: G.phase === 'night' ? 'mafia' : null });
     }
 
-    window.MafiaVillage = { dawnShot: dawnShot, sceneFrame: sceneFrame, icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
+    /** المشهد الحالي ووقته داخله — نفس حساب mafia-scene.js (currentShot): play أقصر من dur ← الوقت أسرع، وhold يوقف على آخره */
+    function shotNow(G, now) {
+        var F = sceneFrame(G, now); if (F.phase !== 'dawn' || !F.seq.length) return null;
+        var t = now - G.phaseAt;
+        for (var i = F.seq.length - 1; i >= 0; i--) {
+            var s = F.seq[i]; if (t < s.at) continue;
+            var u = (t - s.at) * (s.play ? s.dur / s.play : 1); if (s.hold) u = Math.min(u, s.dur - 1);
+            return { s: s, u: u };
+        }
+        return { s: F.seq[0], u: 0 };
+    }
+    /**
+     * الكتابة فوق مشاهد الصبح (شاشة البث): {sub, title, c} — بنفس توقيتات المشهد (ATK بـmafia-scene.js، ونفس كتابات النسخة الحالية بـgame.html).
+     * اسم المستهدف يطلع وقت الهجوم، واسم اللي أنقذه الطبيب أو حماه، والمحقق نتيجته بس بدون مين
+     */
+    function shotCaption(G, now) {
+        var sh = shotNow(G, now); if (!sh) return null;
+        var s = sh.s, u = sh.u, R = 'الليلة ' + G.round;
+        var nm = function (id) { var p = (G.players || []).find(function (q) { return q.id === id; }); return p ? p.name + ' (' + (p.seat + 1) + ')' : ''; };
+        if (s.k === 'inspect') return u < 5400 ? { sub: R, title: '🕵️ غرفة التحقيق: المحقق يفحص مشتبهاً…' }
+            : { sub: 'المحقق عرف… بس مين؟ سر 🤫', title: s.res === 'mafia' ? '🔴 النتيجة: مافيا!' : '🟢 النتيجة: بريء', c: s.res === 'mafia' ? '#ff5a4d' : '#7ee2a6' };
+        if (s.k === 'attack') {
+            if (u < 3200) return { sub: R, title: '🌙 السوق بالليل… أحد يمشي لحاله بين الدكاكين' };
+            if (u < 6000) return { sub: R, title: '👁️ في أحد يراقب من الظلام…', c: '#ff8a80' };
+            if (u < 6650) return { sub: R, title: 'انتبه وراك!', c: '#ff8a80' };
+            if (u < 8200) return { sub: 'المافيا هاجمت', title: '🔪 هجوم على ' + nm(s.target) + '!', c: '#ff5a4d' };
+            if (s.saved && s.by === 'guard') return { sub: 'المافيا هاجمت ' + nm(s.target), title: '🛡️ الحارس الشخصي حماه! والمهاجم مات', c: '#7ee2a6' };
+            if (s.saved) return { sub: 'المافيا هرب في الظلام…', title: nm(s.target) + ' طايح… بس فيه أحد جاي!', c: '#ffd34d' };
+            return { sub: 'المافيا هرب في الظلام…', title: nm(s.target) + ' طايح بالسوق', c: '#ff8a80' };
+        }
+        if (s.k === 'save') return { sub: '🩺 الطبيب وصل!', title: 'أنقذ ' + nm(s.target) + ' في آخر لحظة', c: '#7ee2a6' };
+        if (s.k === 'heal') return { sub: '🩺 الطبيب في العيادة', title: s.protect ? 'حمى الليلة: ' + nm(s.protect) : 'يعالج شخص اختاره يحميه الليلة', c: '#7ee2a6' };
+        return null;
+    }
+
+    window.MafiaVillage = { dawnShot: dawnShot, sceneFrame: sceneFrame, shotNow: shotNow, shotCaption: shotCaption, icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
 })();
