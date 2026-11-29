@@ -268,7 +268,9 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
     // ---------------------------------------------------------------- أدوات
     function P(id) { return S.G && S.G.players.find(function (p) { return p.id === id; }); }
     function photo(p, size) {
-        var src = PHOTOS[p.id];
+        // صورة اللاعب: المرسلة من الخادم (PHOTOS)، وإلا صورة تيك توك المحفوظة عند الخادم (رابط avatar للحسابات الموثّقة)
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; });
+        var src = PHOTOS[p.id] || (rp && rp.avatar ? (rp.avatar.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + rp.avatar : rp.avatar) : null);
         return '<span class="ph" style="width:' + size + 'px;height:' + size + 'px' + (p.role ? ';--rc:' + (R[p.role] || R.citizen).c : '') + '">' + L.avatarSVG(p.look, size) + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '') + '</span>';
     }
     function num(p) { return '<span class="num">' + (p.seat + 1) + '</span>'; }

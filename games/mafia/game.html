@@ -436,7 +436,9 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
         return 'rgb(' + r + ',' + g + ',' + b + ')';
     }
     function chatPhoto(p) {
-        var src = PHOTOS[p.id];
+        // صورة اللاعب: المرسلة من الخادم (PHOTOS)، وإلا صورة تيك توك المحفوظة عند الخادم (رابط avatar للحسابات الموثّقة)
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; });
+        var src = PHOTOS[p.id] || (rp && rp.avatar ? (rp.avatar.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + rp.avatar : rp.avatar) : null);
         return L.avatarSVG(p.look, 40) + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '');   // الشخصية تحت الصورة: لو الصورة ما تحمّلت تبان هي
     }
     // النقاش والتصويت: الشات العام بس (رسائل اللاعبين مع الردود) · باقي المراحل: سجل أحداث المباراة

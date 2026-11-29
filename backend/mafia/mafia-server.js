@@ -265,12 +265,12 @@ function accountOf(auth) {
     if (!u) return null;
     var tk = u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null, fr = null;
     if (tk) { try { fr = _frameOf(tk) || null; } catch (err) { logger.error('Mafia: frame lookup failed:', err); } }
-    // الاسم (بالشات واللوبي وفوق الشخصية): لو الحساب مربوط بتيك توك (موثّق) = الاسم الظاهر بحساب تيك توك
-    // (مو اليوزر)، ولو مو مربوط = الاسم الظاهر بحسابه بموقع ألعاب أيمن (مو اسم المستخدم).
-    // اليوزر يبقى آخر احتياط بس لو ما فيه اسم ظاهر أبداً (ولتيك توك يتكمّل من البروفايل العام بالخلفية — enrichPlayer)
+    // الاسم (بالشات واللوبي وفوق الشخصية): الاسم الظاهر بحساب الموقع أول (اللاعب يعدّله من صفحة البروفايل ويبي يشوفه باللعبة)،
+    // وبعده الاسم الظاهر بتيك توك (للحسابات الموثّقة)، وبعده اليوزر. أول اسم مو فاضي بعد التنظيف هو اللي ينعرض
+    // («لاعب» بس لو ما فيه أي اسم أبداً). اسم تيك توك يتكمّل من البروفايل العام بالخلفية لو ما فيه اسم بالموقع — enrichPlayer
     var siteName = _siteNameOf(u.id);
-    var name = tk ? (u.tiktok_display_name || siteName || tk) : (siteName || u.username || '');
-    return { uid: String(u.id), name: cleanName(name), hasTkName: !!u.tiktok_display_name, tkAvatarUrl: tk ? u.tiktok_avatar_url || null : null, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr };   // روابط صور تيك توك تنتهي، فنستخدم الصورة المحفوظة عند الخادم
+    var name = [siteName, tk ? u.tiktok_display_name : null, tk, u.username].map(cleanName).filter(function (x) { return x.length > 0; })[0] || '';
+    return { uid: String(u.id), name: name, hasSiteName: !!(siteName && cleanName(siteName)), hasTkName: !!u.tiktok_display_name, tkAvatarUrl: tk ? u.tiktok_avatar_url || null : null, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr };   // روابط صور تيك توك تنتهي، فنستخدم الصورة المحفوظة عند الخادم
 }
 
 // ---- تكملة اسم وصورة تيك توك اللي ناقصة بالحساب (مرة وحدة لكل يوزر بكل تشغيل للسيرفر)
@@ -298,7 +298,7 @@ function enrichPlayer(room, p, acc) {
         var jobs = [];
         if (needName && prof.name) {
             try { db.prepare('UPDATE users SET tiktok_display_name = ? WHERE id = ? AND tiktok_display_name IS NULL').run(prof.name, acc.uid); } catch (e) { }
-            if (!room.started) { var nm = cleanName(prof.name); if (nm.length >= 2 && !room.players.some(function (q) { return q !== p && q.name.toLowerCase() === nm.toLowerCase(); })) p.name = nm; }
+            if (!room.started && !acc.hasSiteName) { var nm = cleanName(prof.name); if (nm.length >= 1 && !room.players.some(function (q) { return q !== p && q.name.toLowerCase() === nm.toLowerCase(); })) p.name = nm; }   // اسم الموقع له الأولوية
         }
         if (needAv && prof.avatar) jobs.push(require('../auth/tiktok-avatar-sync').saveAvatarIfMissing(acc.uid, prof.avatar).then(function (ok) { if (ok) { p.avatar = p.avatar.split('&v=')[0] + '&v=' + Date.now(); if (!p.tkPhoto) p.photo = _photoOf(acc.uid) || p.photo; } }));
         return Promise.all(jobs).then(function () { if (_rooms[room.code] === room) broadcastRoom(room); });
@@ -321,6 +321,13 @@ function tiktokPhoto(room, p, acc) {
         p.photo = d; p.tkPhoto = true;
         if (_rooms[room.code] === room) broadcastRoom(room);
     }).catch(function (err) { logger.error('Mafia: TikTok photo failed for ' + p.tiktok + ': ' + (err && err.message)); });
+}
+
+/** اسم اللاعب بالروم: اسم الحساب (أو «لاعب» لو فاضي)، ولو تكرر مع لاعب ثاني نميّزه برقم */
+function uniqueName(room, name, self) {
+    var base = name || 'لاعب', out = base;
+    for (var k = 2; room.players.some(function (q) { return q !== self && q.name.toLowerCase() === out.toLowerCase(); }); k++) out = base.slice(0, 21) + ' ' + k;
+    return out;
 }
 
 function onMessage(client, msg) {
@@ -356,7 +363,8 @@ function onMessage(client, msg) {
         var acc = accountOf(msg.auth);
         if (!acc) return send(client, { t: 'err', err: 'لازم تسجّل دخول بحساب الموقع عشان تلعب', step: 'auth' });
         var mine = jr.players.find(function (q) { return q.uid === acc.uid; });
-        if (mine) {   // نفس الحساب من جهاز ثاني ← يكمل بنفس اللاعب
+        if (mine) {   // نفس الحساب من جهاز ثاني (أو رجع بعد ما عدّل اسمه بالموقع) ← يكمل بنفس اللاعب، واسمه يتحدّث لو المباراة ما بدأت
+            if (!jr.started) mine.name = uniqueName(jr, acc.name, mine);
             mine.look = cleanLook(msg.look || mine.look); mine.avatar = acc.avatar; mine.frame = acc.frame; if (!mine.tkPhoto) mine.photo = _photoOf(acc.uid) || mine.photo;
             tiktokPhoto(jr, mine, acc);
             roomClients(jr).forEach(function (c) { if (c.id === mine.id && c !== client) { send(c, { t: 'gone', reason: 'elsewhere' }); c.code = null; c.id = null; } });
@@ -365,9 +373,7 @@ function onMessage(client, msg) {
             return broadcastRoom(jr);
         }
         if (jr.players.length >= jr.settings.maxPlayers) return send(client, { t: 'err', err: 'الروم ممتلئ' });
-        var name = acc.name.length >= 2 ? acc.name : 'لاعب';
-        // أسماء الحسابات ممكن تتكرر — نميّزها برقم
-        for (var k = 2, base = name; jr.players.some(function (q) { return q.name.toLowerCase() === name.toLowerCase(); }); k++) name = base.slice(0, 21) + ' ' + k;
+        var name = uniqueName(jr, acc.name, null);
         var p = { id: 'p' + rid(5), key: rid(16), uid: acc.uid, name: name, look: cleanLook(msg.look), tiktok: acc.tiktok, avatar: acc.avatar, frame: acc.frame, photo: _photoOf(acc.uid) };
         jr.players.push(p); attach(client, jr, 'player', p.id);
         enrichPlayer(jr, p, acc);

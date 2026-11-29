@@ -289,6 +289,9 @@ p { margin: 4px 0; color: var(--mute); font-weight: 700; font-size: 16px; }
 .bm.mine { background: rgba(124,92,255,.16); border-color: rgba(124,92,255,.35); }
 .bm .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bm .hd b { font-size: 14px; font-weight: 900; }
+.bm .who { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.bav { position: relative; width: 28px; height: 28px; flex: none; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.08); }
+.bav svg, .bav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* صورة تيك توك فوق الشخصية المرسومة */
 .bm .rp { border: 0; background: rgba(255,255,255,.08); color: #d9d6ff; font: inherit; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
 .bm .tx { font-size: 16px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
 .bm .qt { padding: 3px 8px; border-inline-start: 3px solid var(--gold); border-radius: 6px; background: rgba(0,0,0,.28); font-size: 12px; font-weight: 700; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -889,10 +892,16 @@ body.watching { overflow: hidden; }
     S.reply = {};
     var NAME_C = ['#ffcc4d', '#7ee2a6', '#8ab4ff', '#ff9e80', '#e9a6ff', '#6ee7e7', '#ffd27a', '#b5f07a'];
     function nameColor(p) { var s = String(p && p.id || ''), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return NAME_C[h % NAME_C.length]; }
+    // صورة صاحب الرسالة بالشات: صورة تيك توك المحفوظة عند الخادم (للحسابات الموثّقة) فوق شخصيته المرسومة
+    function chatAv(p) {
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; }), a = rp && rp.avatar;
+        var src = a ? (a.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + a : a) : null;
+        return '<span class="bav">' + L.avatarSVG(p.look, 34) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+    }
     function bubble(c, byId, canReply) {
         var p = byId[c.from] || { name: '؟' }, mine = c.from === S.me.id;
         var q = c.re ? '<div class="qt">↩ <b style="color:' + nameColor(byId[c.re.from]) + '">' + esc((byId[c.re.from] || { name: '؟' }).name) + '</b>: ' + esc(c.re.text) + '</div>' : '';
-        return '<div class="bm' + (mine ? ' mine' : '') + '"><div class="hd"><b style="color:' + nameColor(p) + '">' + esc(p.name) + (mine ? ' (أنت)' : '') + '</b>' +
+        return '<div class="bm' + (mine ? ' mine' : '') + '"><div class="hd"><span class="who">' + chatAv(p) + '<b style="color:' + nameColor(p) + '">' + esc(p.name) + (mine ? ' (أنت)' : '') + '</b></span>' +
             (canReply ? '<button type="button" class="rp" data-reply="' + c.ch + ':' + c.n + '">↩ رد</button>' : '') + '</div>' + q + '<div class="tx">' + esc(c.text) + '</div></div>';
     }
     function replyBar(G, ch) {
