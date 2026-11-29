@@ -1577,12 +1577,16 @@ export function createStage(container, getFrame, opts) {
             result: [{ t: 300, k: 'bell' }], resultVictim: [{ t: 1700, k: 'mourn' }]
         };
     })();
-    let cueKey = '', cueU = 0;
     /** يطلق مؤثرات اللقطة اللي وقتها بين آخر فريم والحين. الدخول بنص اللقطة (تحديث صفحة) ما يعيد اللي فات. */
+    // كل قائمة أصوات (key) لها تتبّعها لحالها — قبل كان تتبّع واحد، فقائمتين بنفس الفريم (لقطة التحقيق + الختم)
+    // يصفّرون بعض وما يطلع صوتهم. أول ما تبدأ قائمة متأخرة (بعد 400ms، مثل رجوع الصفحة) ما نشغّل اللي فات
+    const cueSeen = new Map();
     function runCues(key, u, list) {
-        if (key !== cueKey) { cueKey = key; cueU = u > 400 ? u : -1; }
-        for (let i = 0; i < list.length; i++) if (list[i].t > cueU && list[i].t <= u) onCue(list[i].k, list[i]);
-        cueU = u;
+        let from = cueSeen.has(key) ? cueSeen.get(key) : (u > 400 ? u : -1);
+        if (u < from) from = -1;   // اللقطة رجعت من أولها
+        for (let i = 0; i < list.length; i++) if (list[i].t > from && list[i].t <= u) onCue(list[i].k, list[i]);
+        cueSeen.delete(key); cueSeen.set(key, u);
+        if (cueSeen.size > 40) cueSeen.delete(cueSeen.keys().next().value);   // نخلي آخر 40 قائمة بس
     }
 
     // ---------- القفص (حكم الطرد)
@@ -2234,7 +2238,17 @@ export function createStage(container, getFrame, opts) {
                     for (let i = 0; i < RING; i++) { const d = ringSeed[i], r = 0.4 + d.s * 0.6 * ease(dk); ringPos[i * 3] = pos.x + Math.cos(d.a) * r; ringPos[i * 3 + 1] = d.y * Math.sin(dk * Math.PI); ringPos[i * 3 + 2] = pos.z + Math.sin(d.a) * r; }
                     ringGeo.attributes.position.needsUpdate = true;
                 }
-                runCues('verdict' + G.phaseAt, u, [{ t: 0, k: 'whoosh', g: 0.6 }, { t: REVEAL, k: team === 'mafia' ? 'revealMafia' : 'revealTown' }, { t: FADE0, k: 'whoosh', g: 0.5 }]);
+                if (!v.walkCues || v.walkCuesKey !== G.phaseAt) {
+                    // أصوات المشهد: خطوة مع كل قدم تنزل (نفس حساب الخطوات STRIDE)، وصوت حزين وقت ما يزعل (والمهرّج يحتفل)
+                    const cs = [{ t: 0, k: 'whoosh', g: 0.6 }];
+                    for (let t = W0, last = 0; t <= W1; t += 20) { const q = span(t, W0, W1), w = q * q * q * (q * (q * 6 - 15) + 10), n = Math.floor(w * v.walkLen / STRIDE); if (n > last) { cs.push({ t, k: 'step', g: 0.45 }); last = n; } }
+                    cs.push({ t: REVEAL, k: team === 'mafia' ? 'revealMafia' : 'revealTown' });
+                    if (team === 'jester') cs.push({ t: REVEAL + 500, k: 'fanfare', g: 0.6 });
+                    else if (team === 'mafia') cs.push({ t: SAD, k: 'mourn', g: 0.8 });   // البريء: صوت كشفه (revealTown) هو نفسه الحزين، فما نكرره
+                    cs.push({ t: FADE0, k: 'whoosh', g: 0.5 });
+                    v.walkCues = cs; v.walkCuesKey = G.phaseAt;
+                }
+                runCues('verdict' + G.phaseAt, u, v.walkCues);
                 // الكاميرا: اللقطة الثابتة وقت المشي، تقرب عليه قدّام وقت الكشف والزعل، وترجع للساحة بعد ما يختفي
                 // اللقطة الواسعة ← تتبعه بهدوء وهو يمشي ← لقطة متوسطة مايلة شوي (جسمه كامل بين لافتة فوق وكرت النتيجة تحت) ← ترجع للساحة
                 const wide = frontCam();

@@ -193,6 +193,9 @@ window.MafiaNet = { now: function () { return Date.now(); } };
 /*INLINE:games/mafia/village-phone.js*/
 </script>
 <script>
+/*INLINE:games/mafia/mafia-sfx.js*/
+</script>
+<script>
 (function () {
     'use strict';
     var Village = require('mafia-village'), Settings = require('mafia-settings');
@@ -390,7 +393,10 @@ window.MafiaNet = { now: function () { return Date.now(); } };
 <script type="module">
 /*INLINE:games/mafia/mafia-scene.js*/
 try {
-    createStage(document.getElementById('stage3d'), function () { return window.__mafiaFrame(); }, {});
+    // نفس أصوات شاشة البث (MafiaSFX: جو المكان وأصوات المشاهد — تتفعّل بأول ضغطة بالصفحة)
+    createStage(document.getElementById('stage3d'), function () { return window.__mafiaFrame(); }, {
+        onCue: function (k, d) { if (window.MafiaSFX) window.MafiaSFX.cue(k, d); }, onAmbience: function (m) { if (window.MafiaSFX) window.MafiaSFX.ambience(m); }
+    });
     document.getElementById('screen').classList.add('has3d');
 } catch (e) { console.warn('3D scene unavailable', e); }
 </script>
