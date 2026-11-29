@@ -36,7 +36,14 @@
 | garden | bokeh | 36 — Orange bokeh lights |
 | garden | fireflies | 47285 — Dust floating on black background (مكبّرة ومنعّمة لتصير يراعات) |
 
-**الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة والغيمة والحديقة المضيئة بدون صوت بطلب صاحب المنصة):
+**الفراشات (`butterfly`)** مو من Mixkit: الطبقتين من ملفي GIF أرسلهم صاحب المنصة (2026-11-29).
+
+| الدخولية | الطبقة | المصدر |
+|---|---|---|
+| butterfly | butterflies | GIF فراشات منقّطة تطير من زهرة هندباء (540×540، 4 ثواني): نسخة يسار، ونسخة يمين معكوسة ومتأخرة ثانيتين، وحوافها الداخلية متلاشية |
+| butterfly | stars | GIF نجوم تتحرك (500×281) مكبّر لـ960×540 |
+
+**الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة والغيمة والحديقة المضيئة والفراشات بدون صوت بطلب صاحب المنصة):
 
 - nitro: 2724 Racing motorcycle speeding up، 1484 Speeding swoosh، 1349 Fast ignition fire، 2908 Movie trailer epic impact، 1328 Fire swoosh burning، 1143 Cinematic whoosh deep impact
 - storm: 1279 Fast thunder impact (مرتين)، 2132 Low electricity humming، 2601 Electricity lightning blast
