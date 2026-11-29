@@ -27,8 +27,13 @@
 | storm | strike1 | 47558 — Thunders and lightning at night |
 | storm | strike2 | 47947 — Lightning Strike at night within clouds |
 | storm | smoke | 45298 — Grey smoke on a black background |
+| cloud | palace | 26418 — Clean white columns against the ocean |
+| cloud | clouds | 47718 — Time lapse of clouds in heaven |
+| cloud | rays | 18155 — Heavenly light and heaven shines |
+| cloud | petals | 3244 — Flower petals falling (البتلات مفصولة عن الخلفية الحمراء ومكرّرة بأوقات مختلفة على عرض الشاشة) |
+| cloud | sparkles | تستخدم `princess/sparkles` نفسها (47961) |
 
-**الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة بدون صوت بطلب صاحب المنصة):
+**الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة والغيمة بدون صوت بطلب صاحب المنصة):
 
 - nitro: 2724 Racing motorcycle speeding up، 1484 Speeding swoosh، 1349 Fast ignition fire، 2908 Movie trailer epic impact، 1328 Fire swoosh burning، 1143 Cinematic whoosh deep impact
 - storm: 1279 Fast thunder impact (مرتين)، 2132 Low electricity humming، 2601 Electricity lightning blast

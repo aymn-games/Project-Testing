@@ -2,17 +2,17 @@
  * AGP ENTRANCE — دخولية اللاعب: مشهد 4 ثواني فوق الشاشة كلها لما يدخل لاعب
  * عنده دخولية مفعّلة (backend/collectibles: user_entrances + user_owned_entrances).
  *
- * 6 نماذج: 4 بمؤثرات حقيقية مصوّرة (assets/entrances/<key>/، مصادرها
- * بـCREDITS.md) تنحط فوق اللوبي بـmix-blend-mode: screen:
+ * 6 نماذج: 5 بمؤثرات حقيقية مصوّرة (assets/entrances/<key>/، مصادرها
+ * بـCREDITS.md) تنحط فوق اللوبي بـmix-blend-mode: screen (أو blend: 'normal' للطبقة المعتمة):
  *   nitro    — نيترو: جزيئات زرقاء، لهب ينفجر، كرة نار، جمر. بصوت (مخفّف).
  *   royal    — ملكي: عمود ضوء ذهبي، غبار ولمعات ذهبية. بدون صوت.
  *   princess — الأميرة: أضواء ولمعات وردية، دخان ناعم، فراشات مضيئة تطير. بدون صوت.
  *   storm    — العاصفة: غيوم وصواعق حقيقية، الإطار يطلع مع الصاعقة. بصوت (مخفّف).
  *   notes    — النوتات: موجة نوتات موسيقية مضيئة (مرسومة بالكود على canvas، بدون
  *              ملفات فيديو) مع خطوط المدرج، والإطار يركب الموجة ويستقر بالنص. بدون صوت.
- *   cloud    — الغيمة: دخولية ناعمة مقتبسة من قصر أبيض بين الغيوم — سماء زرقاء،
- *              أعمدة بيضاء بتيجان ذهبية وقوس، ورد أزرق ووردي، فراشات، والإطار يطلع
- *              من منصة دائرية مع عمود ضوء. مرسومة بالكود على canvas (بدون ملفات). بدون صوت.
+ *   cloud    — الغيمة: دخولية ناعمة واقعية — الكاميرا تطلع من بين غيوم بيضاء على رواق
+ *              أعمدة بيضاء قدام سماء زرقاء وبحر، أشعة نور من فوق، بتلات تتساقط
+ *              ولمعات، والإطار يطلع من النور. مقاطع حقيقية مثل البقية. بدون صوت.
  * المشهد يعرض إطار اللاعب نفسه (AGP.playerCard، أي إطار — مو مربوط بإطار
  * معيّن)، واسمه كبير، ونص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
  * (entrance.color من ألوان النموذج الجاهزة).
@@ -108,8 +108,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             layers: []
         },
         cloud: {
-            tag: 'دخول الغيمة', cloud: true, butterflies: true, dim: 'none',
-            layers: []
+            tag: 'دخول الغيمة', dim: 'linear-gradient(180deg,#6fa6e8 0%,#a9c9f0 50%,#e9eef6 100%)',
+            layers: [
+                // الرواق والسماء والبحر: طبقة معتمة (مو screen)، والكاميرا ترجع لورا ببطء
+                { n: 'palace', z: 'back', blend: 'normal', mask: 'linear-gradient(transparent,#000 7%,#000 93%,transparent)', t0: 0, t1: 3.98, fi: .35, fo: .45, op: 1, hue: null, s: function (t) { return 1.14 - .05 * t; } },
+                { n: 'rays', z: 'back', t0: .5, t1: 3.9, fi: .7, fo: .5, op: .5, hue: null },
+                { n: 'petals', z: 'front', t0: .9, t1: 3.9, fi: .4, fo: .5, op: .85, hue: null, tint: true },
+                { n: '../princess/sparkles', z: 'front', t0: 1.1, t1: 3.9, fi: .5, fo: .45, op: .65, hue: 25, br: 1.2 },
+                // الغيوم فوق كل شي بالبداية، والكاميرا تطلع منها
+                { n: 'clouds', z: 'front', blend: 'normal', t0: 0, t1: 1.55, fi: .15, fo: .75, op: 1, hue: null, s: function (t) { return 1 + .28 * t; } }
+            ]
         }
     };
 
@@ -175,12 +183,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-flash{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;}',
             '.agp-ent-trail{position:absolute;inset:0;}',
             '.agp-ent-notecv{position:absolute;left:0;top:0;width:1280px;height:720px;}',
-            '.agp-ent-skyb,.agp-ent-skyf{position:absolute;left:0;top:0;width:1280px;height:720px;}',
             '.agp-ent-cloud .agp-ent-name{font-family:"Baloo Bhaijaan 2",Cairo,sans-serif;font-weight:800;line-height:1.25;color:#fff;text-shadow:0 0 18px rgba(60,110,220,.9),0 3px 0 rgba(36,70,160,.85),0 6px 18px rgba(20,40,110,.6)!important;}',
             '.agp-ent-cloud .agp-ent-tag{letter-spacing:3px;color:#fff;text-shadow:0 1px 6px rgba(30,60,150,.8);}',
             '.agp-ent-cloud .agp-ent-tag::before,.agp-ent-cloud .agp-ent-tag::after{content:"\\2661";width:auto;height:auto;margin:0 12px;background:none;font-size:20px;color:#ffe7a3;}',
             '.agp-ent-cloud .agp-ent-msg{text-shadow:0 2px 8px rgba(20,40,120,.85);}',
-            '.agp-ent-cloud .agp-ent-title::before{background:radial-gradient(ellipse,rgba(30,55,130,.5),rgba(30,55,130,.22) 45%,transparent 70%);}',
+            '.agp-ent-cloud .agp-ent-title::before{background:radial-gradient(ellipse,rgba(12,26,70,.72),rgba(12,26,70,.38) 48%,transparent 70%);}',
             '.agp-ent-bfs{position:absolute;inset:0;}',
             '.agp-ent-bf{position:absolute;left:0;top:0;width:0;height:0;perspective:520px;}',
             '.agp-ent-bf .w{position:absolute;top:-70px;width:100px;height:140px;filter:drop-shadow(0 0 6px rgba(255,170,220,.9)) drop-shadow(0 0 16px rgba(255,120,200,.55));}',
@@ -318,243 +325,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
     }
 
-    // ---------------------------------------------------------------- cloud (sky palace)
-    // مقتبسة من قصر أبيض بين الغيوم: سماء زرقاء صافية وغيوم، أعمدة بيضاء بتيجان
-    // ذهبية تدخل من الجوانب، قوس ينزل من فوق، رواق خلفي وأرضية مضيئة، قوس ورد
-    // أزرق ووردي، ومنصة دائرية بإطار ذهبي يطلع منها الإطار مع عمود ضوء. الفراشات
-    // نفس فراشات الأميرة بلون الدخولية. كل الأجزاء sprites مرسومة مرة وحدة بالكود،
-    // وكل حركة محسوبة من الزمن t (بذرة ثابتة)، فالحركة ناعمة بأي معدل إطارات.
-    var SKY_PAL = {   // لون الورد والبتلات: [غامق، أساسي، فاتح]
-        sky:    ['38,78,190', '78,128,235', '160,196,255'],
-        pink:   ['200,80,140', '255,135,190', '255,205,228'],
-        purple: ['96,70,190', '150,120,240', '208,194,255'],
-        mint:   ['28,140,112', '80,200,168', '172,240,220']
-    };
-    var SKY_BG = 'linear-gradient(180deg,#3f86e6 0%,#6ea8f5 30%,#a9cbff 58%,#dde8ff 80%,#f1efff 100%)';
-    function skyMk(w, h, draw) { var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
-    function goldGrad(g, x0, y0, x1, y1) {
-        var gr = g.createLinearGradient(x0, y0, x1, y1);
-        gr.addColorStop(0, '#fff1bd'); gr.addColorStop(.35, '#e8be5a'); gr.addColorStop(.6, '#b9862a'); gr.addColorStop(1, '#ffe9a6');
-        return gr;
-    }
-    function skySprites(pal) {
-        var S = {};
-        S.cloud = skyMk(460, 260, function (g) {
-            var puffs = [[130, 160, 72], [205, 120, 88], [290, 130, 78], [350, 165, 60], [85, 180, 46], [230, 180, 84], [330, 190, 48]];
-            g.shadowColor = 'rgba(150,170,230,.6)'; g.shadowBlur = 26;
-            var gr = g.createLinearGradient(0, 40, 0, 250);
-            gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#f3f6ff'); gr.addColorStop(1, '#c9d4f4');
-            g.fillStyle = gr; g.beginPath();
-            puffs.forEach(function (p) { g.moveTo(p[0] + p[2], p[1]); g.arc(p[0], p[1], p[2], 0, Math.PI * 2); });
-            g.fill();
-        });
-        // عمود أمامي 120×640: تاج ذهبي بحلزونات، ساق مخدّد، حلقات ذهب، قاعدة
-        S.column = skyMk(140, 640, function (g) {
-            var x0 = 25, x1 = 115, i;
-            var sh = g.createLinearGradient(x0, 0, x1, 0);
-            sh.addColorStop(0, '#aebde3'); sh.addColorStop(.3, '#ffffff'); sh.addColorStop(.62, '#e6ecfa'); sh.addColorStop(1, '#9fb0da');
-            g.fillStyle = sh; g.fillRect(x0, 80, x1 - x0, 520);
-            for (i = x0 + 8; i < x1 - 4; i += 11) {
-                g.strokeStyle = 'rgba(120,140,200,.38)'; g.lineWidth = 3; g.beginPath(); g.moveTo(i, 86); g.lineTo(i, 594); g.stroke();
-                g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(i + 2.5, 86); g.lineTo(i + 2.5, 594); g.stroke();
-            }
-            g.fillStyle = goldGrad(g, 0, 70, 0, 86); g.fillRect(x0 - 4, 70, x1 - x0 + 8, 14);
-            g.fillStyle = goldGrad(g, 0, 586, 0, 600); g.fillRect(x0 - 4, 586, x1 - x0 + 8, 12);
-            var cap = g.createLinearGradient(0, 0, 140, 0);
-            cap.addColorStop(0, '#c3cfee'); cap.addColorStop(.4, '#ffffff'); cap.addColorStop(1, '#b3c1e6');
-            g.fillStyle = cap; g.fillRect(2, 4, 136, 20); g.fillRect(14, 24, 112, 46);
-            g.fillStyle = goldGrad(g, 0, 22, 0, 30); g.fillRect(6, 22, 128, 6);
-            [[20, 46], [120, 46]].forEach(function (v) {   // حلزونات التاج
-                g.fillStyle = cap; g.beginPath(); g.arc(v[0], v[1], 17, 0, Math.PI * 2); g.fill();
-                g.strokeStyle = '#d2a346'; g.lineWidth = 2.5; g.beginPath();
-                for (var a = 0; a < 11; a += .2) { var r = 15 - a * 1.25; g.lineTo(v[0] + Math.cos(a) * r, v[1] + Math.sin(a) * r); }
-                g.stroke();
-            });
-            g.fillStyle = goldGrad(g, 50, 30, 90, 68);   // ورقة ذهبية بالنص
-            g.beginPath(); g.moveTo(70, 32); g.quadraticCurveTo(92, 50, 70, 68); g.quadraticCurveTo(48, 50, 70, 32); g.fill();
-            g.fillStyle = cap; g.fillRect(16, 598, 108, 16); g.fillRect(8, 614, 124, 22);
-            g.fillStyle = 'rgba(110,130,190,.35)'; g.fillRect(8, 632, 124, 4);
-        });
-        // القوس الأمامي فوق (نصف قطع ناقص على تيجان الأعمدة)
-        S.arch = skyMk(1280, 260, function (g) {
-            g.save(); g.shadowColor = 'rgba(70,100,180,.45)'; g.shadowBlur = 24; g.shadowOffsetY = 8;
-            var gr = g.createLinearGradient(0, 0, 0, 230);
-            gr.addColorStop(0, '#c8d4f2'); gr.addColorStop(.5, '#ffffff'); gr.addColorStop(1, '#dfe6f8');
-            g.fillStyle = gr; g.beginPath();
-            g.ellipse(640, 240, 640, 250, 0, Math.PI, 0); g.lineTo(1225, 240); g.ellipse(640, 240, 585, 190, 0, 0, Math.PI, true); g.closePath(); g.fill();
-            g.restore();
-            g.strokeStyle = goldGrad(g, 0, 0, 1280, 0); g.lineWidth = 5;
-            g.beginPath(); g.ellipse(640, 240, 612, 222, 0, Math.PI, 0); g.stroke();
-            g.lineWidth = 2; g.strokeStyle = 'rgba(160,175,220,.8)';
-            g.beginPath(); g.ellipse(640, 240, 588, 193, 0, Math.PI, 0); g.stroke();
-            for (var k = 0; k < 2; k++) {   // زخرفة ذهبية بالزوايا
-                var cx = k ? 1010 : 270;
-                g.save(); g.translate(cx, 52); g.scale(k ? -1 : 1, 1);
-                g.fillStyle = goldGrad(g, -60, -20, 60, 20);
-                for (var j = 0; j < 5; j++) { g.beginPath(); g.ellipse(-50 + j * 24, 4 - Math.abs(j - 2) * 6, 16, 7, -.5 + j * .25, 0, Math.PI * 2); g.fill(); }
-                g.restore();
-            }
-        });
-        // الرواق الخلفي + الأرضية (ثابتين)
-        S.hall = skyMk(1280, 720, function (g) {
-            var fl = g.createLinearGradient(0, 560, 0, 720);
-            fl.addColorStop(0, '#d7e1fb'); fl.addColorStop(1, '#f6f4ff');
-            g.fillStyle = fl; g.fillRect(0, 560, 1280, 160);
-            g.strokeStyle = 'rgba(140,158,210,.35)'; g.lineWidth = 1.5;
-            [588, 618, 658, 708].forEach(function (y) { g.beginPath(); g.moveTo(0, y); g.lineTo(1280, y); g.stroke(); });
-            for (var x = -1600; x <= 2880; x += 240) { g.beginPath(); g.moveTo(640 + (x - 640) * .16, 560); g.lineTo(x, 720); g.stroke(); }
-            var beam = g.createLinearGradient(0, 300, 0, 345);
-            beam.addColorStop(0, '#ffffff'); beam.addColorStop(1, '#c9d5f3');
-            [250, 420, 860, 1030].forEach(function (cx) {   // أعمدة الرواق البعيدة
-                var sg = g.createLinearGradient(cx - 22, 0, cx + 22, 0);
-                sg.addColorStop(0, '#b6c5ea'); sg.addColorStop(.35, '#ffffff'); sg.addColorStop(1, '#aebde4');
-                g.fillStyle = sg; g.fillRect(cx - 22, 340, 44, 225);
-                g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(cx - 30, 330, 60, 14); g.fillRect(cx - 28, 560, 56, 10);
-                g.fillStyle = goldGrad(g, 0, 344, 0, 350); g.fillRect(cx - 24, 344, 48, 5);
-            });
-            g.fillStyle = beam; g.fillRect(140, 300, 1000, 32);
-            g.fillStyle = goldGrad(g, 140, 0, 1140, 0); g.fillRect(140, 329, 1000, 4);
-        });
-        // المنصة الدائرية بإطار ذهبي
-        S.podium = skyMk(600, 130, function (g) {
-            var side = g.createLinearGradient(0, 40, 0, 120);
-            side.addColorStop(0, '#ffffff'); side.addColorStop(1, '#c4cfee');
-            g.fillStyle = side; g.beginPath(); g.ellipse(300, 82, 270, 42, 0, 0, Math.PI); g.lineTo(30, 52); g.ellipse(300, 52, 270, 42, 0, Math.PI, 0, true); g.closePath(); g.fill();
-            g.fillStyle = '#f7f8ff'; g.beginPath(); g.ellipse(300, 52, 270, 42, 0, 0, Math.PI * 2); g.fill();
-            g.strokeStyle = goldGrad(g, 30, 0, 570, 0); g.lineWidth = 6; g.beginPath(); g.ellipse(300, 52, 222, 32, 0, 0, Math.PI * 2); g.stroke();
-            var glass = g.createRadialGradient(300, 46, 10, 300, 52, 215);
-            glass.addColorStop(0, 'rgba(255,255,255,.95)'); glass.addColorStop(1, 'rgba(200,215,250,.8)');
-            g.fillStyle = glass; g.beginPath(); g.ellipse(300, 52, 218, 30, 0, 0, Math.PI * 2); g.fill();
-        });
-        // باقات ورد (هايدرنجيا) زرقاء فيها ورد وردي
-        S.flowers = [0, 1].map(function (v) {
-            return skyMk(260, 200, function (g) {
-                var i, R = function (k) { return hash(v * 913 + i * 7.31 + k * 51.7); };
-                for (i = 0; i < 16; i++) {   // أوراق
-                    g.fillStyle = 'rgba(' + pal[0] + ',' + (.55 + R(1) * .3) + ')';
-                    g.save(); g.translate(30 + R(2) * 200, 90 + R(3) * 100); g.rotate(R(4) * 6.28); g.beginPath(); g.ellipse(0, 0, 22, 10, 0, 0, Math.PI * 2); g.fill(); g.restore();
-                }
-                for (i = 0; i < 150; i++) {   // زهيرات بأربع بتلات
-                    var a = R(5) * 6.28, d = Math.sqrt(R(6)), x = 130 + Math.cos(a) * d * 110, y = 105 + Math.sin(a) * d * 85;
-                    var col = R(7) < .14 ? '255,180,210' : pal[R(8) < .3 ? 0 : R(8) < .7 ? 1 : 2], s = 6 + R(9) * 5;
-                    g.fillStyle = 'rgba(' + col + ',.95)';
-                    for (var p = 0; p < 4; p++) { var pa = p * Math.PI / 2 + R(10); g.beginPath(); g.ellipse(x + Math.cos(pa) * s * .55, y + Math.sin(pa) * s * .55, s * .55, s * .4, pa, 0, Math.PI * 2); g.fill(); }
-                    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x, y, 1.6, 0, Math.PI * 2); g.fill();
-                }
-            });
-        });
-        S.petals = [pal[1], '255,175,205'].map(function (c) {
-            return skyMk(40, 40, function (g) {
-                g.translate(20, 20); g.fillStyle = 'rgb(' + c + ')'; g.shadowColor = 'rgba(255,255,255,.8)'; g.shadowBlur = 4;
-                g.beginPath(); g.ellipse(0, 0, 11, 6.5, 0, 0, Math.PI * 2); g.fill();
-            });
-        });
-        S.glint = skyMk(64, 64, function (g) {
-            g.translate(32, 32); g.shadowColor = 'rgba(255,255,255,1)'; g.shadowBlur = 10; g.fillStyle = '#fff';
-            g.beginPath(); for (var i = 0; i < 8; i++) { var r = i % 2 ? 4 : 20, a = i * Math.PI / 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
-        });
-        return S;
-    }
-    // [x, y, scale, variant, grow time] — قوس الورد ورا الإطار، وباقات الزوايا قدام
-    var SKY_ARCH_FLOWERS = (function () {
-        var out = [];
-        for (var i = 0; i <= 12; i++) {
-            var a = Math.PI + i / 12 * Math.PI;
-            out.push([640 + Math.cos(a) * 480, 590 + Math.sin(a) * 470, .62 - .14 * Math.sin(i / 12 * Math.PI), i % 2, .55 + (6 - Math.abs(i - 6)) * .055]);
-        }
-        return out;
-    }());
-    var SKY_FRONT_FLOWERS = [[70, 650, 1.25, 0, .5], [235, 700, .95, 1, .62], [1210, 650, 1.25, 1, .55], [1045, 700, .95, 0, .68]];
-    var SKY_CLOUDS = [[260, 150, .9, 0], [760, 95, 1.15, 1.9], [1080, 230, .7, 3.4], [480, 270, .55, 4.6], [980, 420, .45, 2.4], [330, 450, .4, 5.3]];
-
-    function buildCloud(o, color) {
-        var pal = SKY_PAL[color] || SKY_PAL.sky;
-        o.dim.style.background = SKY_BG;
-        var dpr = Math.min(2, window.devicePixelRatio || 1);
-        var mkG = function (cls) { var cv = o.root.querySelector(cls); cv.width = 1280 * dpr; cv.height = 720 * dpr; var g = cv.getContext('2d'); g.scale(dpr, dpr); return g; };
-        var R = function (i, k) { return hash(i * 17.3 + k * 91.7); }, petals = [], dapples = [], glints = [], burst = [], i;
-        for (i = 0; i < 34; i++) petals.push({ born: .4 + R(i, 1) * 2.6, x: R(i, 2) * 1280, sp: 50 + R(i, 3) * 60, ph: R(i, 4) * 6.28, k: R(i, 5) < .35 ? 1 : 0, sc: .55 + R(i, 6) * .5, spin: 1.5 + R(i, 7) * 2 });
-        for (i = 0; i < 26; i++) dapples.push({ x: R(i, 8) * 1280, y: 600 + R(i, 9) * 115, w: 18 + R(i, 10) * 40, ph: R(i, 11) * 6.28 });
-        for (i = 0; i < 18; i++) glints.push({ x: 120 + R(i, 12) * 1040, y: 40 + R(i, 13) * 420, ph: R(i, 14) * 6.28, sp: 2 + R(i, 15) * 2.2, sc: .3 + R(i, 16) * .4 });
-        for (i = 0; i < 14; i++) burst.push({ a: Math.PI + (i + .5) / 14 * Math.PI + (R(i, 17) - .5) * .3, d: 200 + R(i, 18) * 140, k: i % 3 ? 0 : 1, sc: .7 + R(i, 19) * .5 });
-        o.sky = { b: mkG('.agp-ent-skyb'), f: mkG('.agp-ent-skyf'), S: skySprites(pal), petals: petals, dapples: dapples, glints: glints, burst: burst };
-    }
-    function drawCloud(o, t) {
-        var K = o.sky, S = K.S, b = K.b, f = K.f, i, p, a, d, w, h;
-        b.clearRect(0, 0, 1280, 720); f.clearRect(0, 0, 1280, 720);
-        // ---- خلف الإطار: غيوم، أشعة، رواق وأرضية، قوس ورد، منصة، عمود ضوء
-        for (i = 0; i < SKY_CLOUDS.length; i++) {
-            p = SKY_CLOUDS[i]; w = 460 * p[2]; h = 260 * p[2];
-            b.globalAlpha = seg(t, .05 + i * .05, .7 + i * .05) * .95;
-            b.drawImage(S.cloud, p[0] + 14 * t + 8 * Math.sin(t * .8 + p[3]) - w / 2, p[1] + 4 * Math.sin(t * 1.1 + p[3]) - h / 2, w, h);
-        }
-        b.save(); b.globalCompositeOperation = 'lighter'; b.globalAlpha = .1 * seg(t, .2, 1);
-        for (i = 0; i < 5; i++) {
-            var ra = -.55 + i * .27 + .05 * Math.sin(t * .7 + i);
-            b.fillStyle = '#fff'; b.beginPath(); b.moveTo(640, -60);
-            b.lineTo(640 + Math.sin(ra - .06) * 900, -60 + Math.cos(ra - .06) * 900); b.lineTo(640 + Math.sin(ra + .06) * 900, -60 + Math.cos(ra + .06) * 900); b.fill();
-        }
-        b.restore();
-        var hk = cubicOut(seg(t, .15, .85));
-        b.globalAlpha = hk; b.drawImage(S.hall, 0, (1 - hk) * 30, 1280, 720);
-        b.save(); b.globalCompositeOperation = 'lighter';   // بقع ضوء على الأرض
-        for (i = 0; i < K.dapples.length; i++) {
-            p = K.dapples[i]; b.globalAlpha = hk * (.22 + .12 * Math.sin(t * 1.6 + p.ph));
-            b.fillStyle = '#fff'; b.beginPath(); b.ellipse(p.x + 6 * Math.sin(t + p.ph), p.y, p.w, p.w * .28, 0, 0, Math.PI * 2); b.fill();
-        }
-        b.restore();
-        for (i = 0; i < SKY_ARCH_FLOWERS.length; i++) {
-            p = SKY_ARCH_FLOWERS[i]; var gk = cubicOut(seg(t, p[4], p[4] + .55)); if (gk <= 0) continue;
-            w = 260 * p[2] * gk; h = 200 * p[2] * gk;
-            b.globalAlpha = Math.min(1, gk * 1.5); b.drawImage(S.flowers[p[3]], p[0] - w / 2, p[1] - h / 2, w, h);
-        }
-        var pk = cubicOut(seg(t, .35, 1.0));
-        b.globalAlpha = pk; b.drawImage(S.podium, 340, 588 + (1 - pk) * 60, 600, 130);
-        var beam = bump(t, 1.05, .32) * .85 + .18 * smooth(1.2, 1.8, t) * (1 - smooth(3, 3.6, t));
-        if (beam > .01) {
-            var bg = b.createLinearGradient(0, 640, 0, 60);
-            bg.addColorStop(0, 'rgba(255,255,255,' + beam + ')'); bg.addColorStop(1, 'rgba(255,255,255,0)');
-            b.globalAlpha = 1; b.fillStyle = bg; b.beginPath(); b.moveTo(420, 640); b.lineTo(860, 640); b.lineTo(760, 60); b.lineTo(520, 60); b.fill();
-        }
-        // ---- قدام الإطار: أعمدة، قوس، باقات الزوايا، بتلات، لمعات
-        var ck = cubicOut(seg(t, .1, .95)), ak = cubicOut(seg(t, .25, 1.05)), out = easeInOut(seg(t, 3.2, 3.95));
-        f.globalAlpha = 1;
-        f.drawImage(S.arch, 0, -240 * (1 - ak) - 200 * out - 4, 1280, 260);
-        f.drawImage(S.column, -30 - 260 * (1 - ck) - 220 * out, 100, 140, 640);
-        f.drawImage(S.column, 1170 + 260 * (1 - ck) + 220 * out, 100, 140, 640);
-        for (i = 0; i < SKY_FRONT_FLOWERS.length; i++) {
-            p = SKY_FRONT_FLOWERS[i]; var fk = cubicOut(seg(t, p[4], p[4] + .6)) * (1 - out); if (fk <= 0) continue;
-            w = 260 * p[2] * fk; h = 200 * p[2] * fk;
-            f.save(); f.translate(p[0], p[1] + 10 * out); f.rotate(.03 * Math.sin(t * 1.4 + i)); f.drawImage(S.flowers[p[3]], -w / 2, -h * .65, w, h); f.restore();
-        }
-        var bt = t - 1.15;   // دفعة بتلات لما يطلع الإطار
-        if (bt > 0 && bt < 1.4) {
-            var bk = cubicOut(clamp(bt / 1.2)), ba = smooth(0, .1, bt) * (1 - smooth(.7, 1.4, bt));
-            for (i = 0; i < K.burst.length; i++) {
-                p = K.burst[i]; d = 40 * p.sc;
-                f.save(); f.globalAlpha = ba; f.translate(640 + Math.cos(p.a) * p.d * bk, 300 + Math.sin(p.a) * p.d * bk * .7 + 60 * bt * bt);
-                f.rotate(bt * 4 + i); f.scale(1, Math.cos(bt * 5 + i)); f.drawImage(S.petals[p.k], -d / 2, -d / 2, d, d); f.restore();
-            }
-        }
-        var all = 1 - smooth(3.4, 3.95, t);
-        for (i = 0; i < K.petals.length; i++) {
-            p = K.petals[i]; var age = t - p.born; if (age < 0) continue;
-            var py = -30 + p.sp * age; if (py > 740) continue;
-            a = smooth(0, .3, age) * all; if (a <= 0) continue;
-            d = 34 * p.sc;
-            f.save(); f.globalAlpha = a; f.translate(p.x + 40 * Math.sin(p.ph + age * 1.3), py); f.rotate(p.ph + age * p.spin);
-            f.scale(1, .35 + .65 * Math.abs(Math.cos(age * p.spin + p.ph))); f.drawImage(S.petals[p.k], -d / 2, -d / 2, d, d); f.restore();
-        }
-        f.save(); f.globalCompositeOperation = 'lighter';
-        for (i = 0; i < K.glints.length; i++) {
-            p = K.glints[i]; a = Math.pow(Math.max(0, Math.sin(t * p.sp + p.ph)), 4) * smooth(.8, 1.4, t) * all; if (a <= .02) continue;
-            d = 64 * p.sc; f.globalAlpha = a; f.drawImage(S.glint, p.x - d / 2, p.y - d / 2, d, d);
-        }
-        f.restore();
-        f.globalAlpha = 1; b.globalAlpha = 1;
-        o.skyB.style.opacity = o.skyF.style.opacity = 1 - smooth(3.5, 3.97, t);
-    }
-
     // ---------------------------------------------------------------- per-model motion of card + title
     function title(o, t, tIn, tOut, rise) {
         var a = cubicOut(seg(t, tIn, tIn + .7)), out = seg(t, tOut, tOut + .35);
@@ -629,19 +399,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             title(o, t, 2.0, 3.05, 14);
         },
         cloud: function (o, t) {
-            o.dim.style.opacity = seg(t, 0, .45) * (1 - seg(t, 3.55, 4));
-            drawCloud(o, t);
-            // الإطار يطلع من المنصة مع عمود الضوء، ينط نطّة ناعمة، ويتمايل كأنه طاير
-            var u = seg(t, .85, 1.45), bk = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
-            var st = t - 1.45, sq = st > 0 ? .06 * Math.exp(-st * 5.5) * Math.sin(st * 14) : 0;
-            var co = seg(t, 3.1, 3.5), fl = t > 1.45 ? Math.sin((t - 1.45) * 2.4) * 5 * (1 - co) : 0, sc = .55 + .45 * cubicOut(u);
-            o.card.style.transform = 'translate(0px,' + ((1 - bk) * 300 + fl - co * 40) + 'px) scale(' + (sc * (1 + sq)) + ',' + (sc * (1 - sq)) + ')';
-            o.card.style.filter = 'brightness(' + (1 + .35 * bump(t, 1.2, .25)) + ') drop-shadow(0 0 24px rgba(255,255,255,' + (.7 * smooth(1.0, 1.6, t)) + ')) drop-shadow(0 8px 22px rgba(30,60,150,.45))';
-            o.card.style.opacity = seg(t, .85, 1.1) * (1 - co);
+            o.dim.style.opacity = seg(t, 0, .35) * (1 - seg(t, 3.55, 4));
+            // الإطار يطلع من النور بعد ما تنفتح الغيوم، ويتمايل بهدوء
+            var ci = cubicOut(seg(t, 1.0, 1.75)), co = seg(t, 3.1, 3.5);
+            card(o, 0, (1 - ci) * 40 + (t > 1.75 && t < 3.1 ? Math.sin((t - 1.75) * 2.2) * 3 : 0) - co * 30, .92 + .08 * ci,
+                 'blur(' + ((1 - ci) * 10 + co * 8) + 'px) brightness(' + (1 + .45 * bump(t, 1.2, .28)) + ') drop-shadow(0 0 24px rgba(255,255,255,.55)) drop-shadow(0 8px 22px rgba(20,40,110,.5))', ci * (1 - co));
             shake(o, t, 0);
-            flash(o, .25 * bump(t, 1.2, .22), '255,255,255');
-            title(o, t, 1.65, 3.05, 22);
-            if (o.bfs) drawButterflies(o.bfs, o.trail, t);
+            flash(o, .45 * bump(t, 1.15, .25), '255,255,255');
+            title(o, t, 1.7, 3.05, 18);
         }
     };
 
@@ -667,13 +432,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
             '<div class="agp-ent-back"></div>' +
             (M.notes ? '<canvas class="agp-ent-notecv"></canvas>' : '') +
-            (M.cloud ? '<canvas class="agp-ent-skyb"></canvas>' : '') +
             '<div class="agp-ent-card"><div class="agp-ent-card-in">' + cardHtml(player) + '</div></div>' +
             '<div class="agp-ent-title"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
             '<div class="agp-ent-name" style="text-shadow:0 0 24px rgba(' + glow + ',.75),0 4px 12px rgba(0,0,0,.8)">' + esc(player.name || '') + '</div>' +
             '<div class="agp-ent-msg">' + esc((player.entrance && player.entrance.entranceText) || '') + '</div></div>' +
             '<div class="agp-ent-front"></div>' +
-            (M.cloud ? '<canvas class="agp-ent-skyf"></canvas>' : '') +
             (M.butterflies ? '<canvas class="agp-ent-trail" width="1280" height="720"></canvas><div class="agp-ent-bfs"></div>' : '') +
             '<div class="agp-ent-flash"></div></div></div>';
         var q = function (c) { return root.querySelector('.agp-ent-' + c); };
@@ -684,17 +447,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
             v.innerHTML = '<source src="' + ASSETS + key + '/' + L.n + '.mp4" type="video/mp4"><source src="' + ASSETS + key + '/' + L.n + '.webm" type="video/webm">';
             v.style.filter = layerFilter(key, L, color);
+            if (L.blend) v.style.mixBlendMode = L.blend;
+            if (L.mask) { v.style.webkitMaskImage = L.mask; v.style.maskImage = L.mask; }
             q(L.z).appendChild(v);
             o.vids.push({ L: L, v: v, started: false });
         });
         if (M.butterflies) {
-            var shift = (COLORS[key][color] || 328) - 328;
+            var shift = (COLORS.princess[color] || 328) - 328;
             o.bfs = buildButterflies(q('bfs'), shift);
             o.trail = q('trail').getContext('2d');
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
         }
         if (M.notes) buildNotes(o);
-        if (M.cloud) { buildCloud(o, color); o.skyB = q('skyb'); o.skyF = q('skyf'); }
         if (M.sound) { o.audio = new Audio(ASSETS + key + '/' + M.sound); o.audio.preload = 'auto'; }
         return o;
     }
