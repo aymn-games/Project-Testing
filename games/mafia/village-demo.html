@@ -3061,10 +3061,12 @@ export function createStage(container, getFrame, opts) {
     function pull(r, h) { const extra = Math.max(0, outerR - 7.2); return [Math.max(r, outerR + 7) * 1.6, (h + extra * 1.1) * 1.65]; }   // الكاميرا أبعد وأعلى عشان كل اللاعبين يبانون بالبث
     // الكاميرا الأساسية ثابتة قدّام الساحة (ما تلف): تشوف القوس كامل ووجيه اللاعبين والنار بالنص.
     // lookUp = ترفع النظر (الألعاب النارية). بالرومات الكبيرة ترجع لورا وتطلع فوق
-    function front(lookUp) {
+    function frontCam(lookUp) {
         const R = Math.max(outerR, ROW1_R), big = Math.max(0, outerR - ROW2_R);
-        setCam(0, 5.2 + R * 0.62 + big * 0.9, 6 + R * 1.25 + big * 1.1, 0, 1.2 + (lookUp || 0), -R * 0.45);
+        return [0, 5.2 + R * 0.62 + big * 0.9, 6 + R * 1.25 + big * 1.1, 0, 1.2 + (lookUp || 0), -R * 0.45];
     }
+    function front(lookUp) { setCam.apply(null, frontCam(lookUp)); }
+    let verdictLook = null;   // مكان المطرود الحين (نظام القرية: يمشي لقدّام) — الباقين يطالعونه
     function orbit(t, r, h, speed) { const a = t * (speed || 0.05) + 0.6, [R, H] = pull(r, h); setCam(Math.sin(a) * R, H, Math.cos(a) * R, 0, 1.0, 0); }
     function seatWorld(v, out) { return (out || new THREE.Vector3()).set(v.seat.x, v.seat.y || 0, v.seat.z); }
 
@@ -3154,7 +3156,8 @@ export function createStage(container, getFrame, opts) {
             let alive = p.alive !== false, fallK = 0;
             if (!alive) fallK = 1;
             // وضع الجلوس الأساسي
-            c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0);
+            c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.scale.setScalar(1); c.body.rotation.x = 0;
+            if (!c.sitY) c.sit(true);   // رجع لكرسيه (بعد مشهد المشي بنظام القرية)
             c.body.position.y = c.sitY;
             c.head.rotation.set(0, Math.sin(T * 0.6 + ph) * 0.18, 0);
             swayHair(c, T, speakers[id] ? 1.2 : 0);   // الشعر يتحرك (أكثر لما يتكلم)
@@ -3167,7 +3170,7 @@ export function createStage(container, getFrame, opts) {
             if (phase === 'vote' && votes[id] && alive) { c.armR.rotation.set(-2.9, 0, 0.2); }
             if (phase === 'verdict' && G.verdict && G.verdict.id && G.verdict.id !== id && alive && chars.get(G.verdict.id)) {
                 // الكل يطالع المطرود
-                const ts = chars.get(G.verdict.id).seat; let yaw = Math.atan2(ts.x - v.seat.x, ts.z - v.seat.z) - v.group.rotation.y;
+                const ts = verdictLook || chars.get(G.verdict.id).seat; let yaw = Math.atan2(ts.x - v.seat.x, ts.z - v.seat.z) - v.group.rotation.y;
                 yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); c.head.rotation.set(0, Math.max(-1.2, Math.min(1.2, yaw)), 0);
             }
             if (phase === 'over' && G && alive) {
@@ -3462,7 +3465,73 @@ export function createStage(container, getFrame, opts) {
         if (!cam) {
             const t = T;
             const V = phase === 'verdict' && G && G.verdict;
-            if (V && V.id && chars.get(V.id)) {
+            if (!(V && V.id && G.system === 'village')) verdictLook = null;
+            if (V && V.id && chars.get(V.id) && G.system === 'village') {
+                // نظام القرية (11ث): المطرود يقوم ← يمشي حول النار لقدّام الساحة ← يوقف قدّام الكاميرا متوتر ←
+                // الكشف (4.2ث، نفس توقيت «هل كان من المافيا؟» بشاشة البث) ← يزعل (والمهرّج يفرح) ← يختفي بغبار ← الساحة
+                const v = chars.get(V.id), u = now - G.phaseAt, c = v.c, s = v.seat, g = v.group;
+                const FZ = 4.1, side = s.x >= 0 ? 1 : -1, PATH_R = 3.1;   // يوقف قدّام النار بمسافة (مو داخلها)
+                if (!v.walkPath || v.walkKey !== G.phaseAt) {
+                    // المسار: من الكرسي لداخل القوس، ثم حول النار من جهة الكرسي، لين نقطة قدّام النار مواجهة للكاميرا
+                    const a0 = s.a, a1 = side > 0 ? Math.PI / 2 : -Math.PI * 1.5, pts = [new THREE.Vector3(s.x, s.y || 0, s.z)];
+                    for (let i = 0; i <= 6; i++) { const a = a0 + (a1 - a0) * (i / 6), r = i === 6 ? FZ : PATH_R; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
+                    v.walkPath = new THREE.CatmullRomCurve3(pts); v.walkKey = G.phaseAt;
+                }
+                const W0 = 600, W1 = 3800, REVEAL = 4200, SAD = 5000, FADE0 = 8800, FADE1 = 9800;
+                const wk = ease(span(u, W0, W1)), pos = v.walkPath.getPointAt(Math.min(1, wk)), tan = v.walkPath.getTangentAt(Math.min(0.999, Math.max(0.001, wk)));
+                verdictLook = pos;
+                cage.visible = false; setGrey(c, 0);
+                c.sit(false);
+                // من العالم لإحداثيات مجموعة الكرسي (الكرسي يبقى مكانه، والشخصية تمشي)
+                const ry = g.rotation.y, dx = pos.x - g.position.x, dz = pos.z - g.position.z, cs = Math.cos(ry), sn = Math.sin(ry);
+                const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs, ly = pos.y - g.position.y;
+                const fade = ease(span(u, FADE0, FADE1));
+                c.root.visible = fade < 0.999; c.root.position.set(lx, ly, lz); c.root.scale.setScalar(1 - fade * 0.95);
+                const walkYaw = Math.atan2(tan.x, tan.z), turn = ease(span(u, W1 - 200, W1 + 400));
+                const toCam = Math.atan2(Math.sin(-walkYaw), Math.cos(-walkYaw));   // أقصر لفّة لين يواجه الكاميرا (اتجاه 0)
+                c.root.rotation.set(0, walkYaw + toCam * turn - ry, 0);   // آخر المشي يلتفت للكاميرا
+                c.body.rotation.x = 0;
+                v.tag.position.set(lx, ly + TAG_Y * (1 - fade), lz); v.tag.visible = fade < 0.6;
+                const team = V.jester ? 'jester' : V.team;
+                if (u < W0) { standPose(c); c.armL.rotation.set(-0.3, 0, -0.1); c.armR.rotation.set(-0.3, 0, 0.1); c.head.rotation.set(-0.2, Math.sin(u / 90) * 0.2, 0); }   // يقوم مفزوع
+                else if (u < W1) { walkPose(c, u / 150, 0.55); c.head.rotation.set(0.1, 0, 0); }
+                else if (u < REVEAL) {   // متوتر: يديه قدّامه ورأسه يلتفت يمين ويسار
+                    standPose(c); c.armL.rotation.set(-0.7, 0, 0.35); c.armR.rotation.set(-0.7, 0, -0.35); c.head.rotation.set(-0.05, Math.sin(u / 160) * 0.25, 0);
+                } else if (team === 'jester') {   // المهرّج فاز: ينط ويرفع يديه
+                    standPose(c); c.root.position.y = ly + Math.abs(Math.sin(u / 160)) * 0.5; c.armL.rotation.set(-2.8, 0, -0.3); c.armR.rotation.set(-2.8, 0, 0.3); c.head.rotation.set(-0.15, 0, 0);
+                } else if (u < SAD) {   // لحظة الكشف: ينصدم
+                    standPose(c); const k = span(u, REVEAL, SAD); c.armL.rotation.set(-1.2 * (1 - k), 0, -0.5); c.armR.rotation.set(-1.2 * (1 - k), 0, 0.5); c.head.rotation.set(-0.25 * (1 - k), 0, 0);
+                    c.eyes.forEach((e) => { e.scale.y = e.userData.sy * 1.15; });
+                } else {   // يزعل: رأسه تحت، كتوفه نازلة، يديه متدلية، عيونه نص مسكرة، ويتنهّد
+                    standPose(c); const sigh = Math.sin(u / 700);
+                    c.head.rotation.set(0.26 + sigh * 0.04, Math.sin(u / 1300) * 0.1, 0.1); c.body.rotation.x = 0.08;   // رأسه نازل شوي بس (الوجه والدموع يبانون للكاميرا)
+                    c.armL.rotation.set(0.12, 0, -0.02); c.armR.rotation.set(0.12, 0, 0.02); c.torso.scale.y = 1 + sigh * 0.03;
+                    c.eyes.forEach((e) => { e.scale.y = e.userData.sy * 0.5; });
+                    // دموع: نقطتين زرق تنزل من تحت العيون وتتكرر
+                    if (!v.tears) {
+                        const tm = new THREE.MeshStandardMaterial({ color: '#7fc8ff', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 }), par = c.eyes[0].parent;
+                        v.tears = [-1, 1].map((sx) => { const t = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), tm); t.scale.set(1, 1.5, 0.7); t.userData.x = sx * 0.36; par.add(t); return t; });
+                    }
+                    v.tears.forEach((t, i) => { const q = ((u - SAD) / 1100 + i * 0.5) % 1, y = -0.32 - q * 0.45; t.visible = true; t.position.set(t.userData.x, y, faceZ(t.userData.x, Math.max(-0.9, y), 0.04)); t.material.opacity = 0.9 * (1 - q); });
+                }
+                if (v.tears && (u < SAD || team === 'jester' || fade > 0.3)) v.tears.forEach((t) => { t.visible = false; });
+                // الكشاف يتبعه: أبيض لين الكشف، ثم بلون الفريق (أحمر مافيا · أزرق بريء · بنفسجي مهرّج)
+                const spotK = ease(span(u, 80, 500)) * (1 - ease(span(u, FADE0, FADE1 + 400)));
+                verdictSpot.color.set(u < REVEAL ? '#fff2cc' : team === 'mafia' ? '#ff4a3d' : team === 'jester' ? '#b678ff' : '#5aa9ff');
+                verdictSpot.position.set(pos.x, 10, pos.z + 6);   // الكشاف من قدّام وفوق: يضوّي وجهه verdictSpot.target.position.set(pos.x, 0, pos.z); verdictSpot.intensity = (u < REVEAL ? 200 : 320) * spotK;
+                spotBeam.position.set(pos.x, 6, pos.z); spotBeam.material.opacity = 0.07 * spotK;
+                const dk = span(u, FADE0, FADE1 + 400);   // غبار وقت الاختفاء
+                if (dk > 0 && dk < 1) {
+                    dustRing.material.opacity = 0.6 * (1 - dk);
+                    for (let i = 0; i < RING; i++) { const d = ringSeed[i], r = 0.4 + d.s * 0.6 * ease(dk); ringPos[i * 3] = pos.x + Math.cos(d.a) * r; ringPos[i * 3 + 1] = d.y * Math.sin(dk * Math.PI); ringPos[i * 3 + 2] = pos.z + Math.sin(d.a) * r; }
+                    ringGeo.attributes.position.needsUpdate = true;
+                }
+                runCues('verdict' + G.phaseAt, u, [{ t: 0, k: 'whoosh', g: 0.6 }, { t: REVEAL, k: team === 'mafia' ? 'revealMafia' : 'revealTown' }, { t: FADE0, k: 'whoosh', g: 0.5 }]);
+                // الكاميرا: اللقطة الثابتة وقت المشي، تقرب عليه قدّام وقت الكشف والزعل، وترجع للساحة بعد ما يختفي
+                const wide = frontCam(), close = [2.2, 2.1, FZ + 4.9, 0.3, 1.0, FZ - 0.2];   // مايلة شوي على الجنب: النار ما تطلع ورا خصره بالضبط
+                const ck = ease(span(u, W1 - 900, W1 + 500)) * (1 - ease(span(u, FADE1, FADE1 + 1100)));
+                cam = wide.map((w, i) => lerp(w, close[i], ck));
+            } else if (V && V.id && chars.get(V.id)) {
                 // الطرد (12ث): كشاف ← القفص ينزل من السما ← ارتطام وغبار ← كشف الفريق ← القفص يرتفع بالسلسلة ← لقطة واسعة
                 const v = chars.get(V.id), u = now - G.phaseAt, p = seatWorld(v, tmp), dir = tmp2.copy(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
                 const hh2 = (amp) => [Math.sin(u / 310) * amp, Math.sin(u / 260) * amp * 0.7, Math.cos(u / 230) * amp * 0.5];
