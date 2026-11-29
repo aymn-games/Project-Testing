@@ -180,6 +180,17 @@ test('مشهد الهجوم بالسوق: الهدف والإنقاذ ومدته
     assert.equal(d.G.morning.shot.inspect, 'mafia');
     assert.equal(JSON.stringify(d.G.morning.shot).indexOf(dm[0].id), -1);   // المفحوص ما ينكشف
     assert.equal(d.G.morning.shotMs, Village.SHOT_INSPECT_MS + Village.SHOT_ATTACK_MS);
+    // الطبيب حمى أحد ما انهاجم: مشهد العيادة بدون هوية المحمي
+    var h = setup(10, { mafia: 1, doctor: 1, detective: 0 });
+    toNight(h.g);
+    var hm = byRole(h.G, 'mafia')[0], hd = byRole(h.G, 'doctor')[0], hc = byRole(h.G, 'citizen');
+    h.g.act(hm.id, 'pick', hc[0].id); h.g.act(hd.id, 'pick', hc[1].id);
+    next(h.g);
+    assert.equal(h.G.morning.shot.heal, true);
+    assert.equal(JSON.stringify(h.G.morning.shot).indexOf('"' + hc[1].id + '"'), -1);   // المحمي ما ينكشف
+    assert.equal(h.G.morning.shotMs, Village.SHOT_ATTACK_MS + Village.SHOT_HEAL_MS);
+    // لو أنقذ المستهدف نفسه: لقطة الإنقاذ بالسوق بس (بدون عيادة)
+    assert.equal(sh.heal, undefined);
     // ليلة ما هاجمت فيها المافيا: بدون مشهد
     var q = setup(8, { mafia: 1, doctor: 0, detective: 0 });
     toNight(q.g); next(q.g);

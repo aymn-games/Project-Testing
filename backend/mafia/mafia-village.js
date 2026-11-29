@@ -34,7 +34,7 @@ var REVEAL_MS = 10000;
 var VERDICT_MS = 14000;       // مشهد الطرد: يقوم ويمشي لقدّام (لين ~5.6ث) ← «هل كان من المافيا؟» ← الكشف (6.4ث) ← يزعل ← يختفي (mafia-scene.js)
 var DAWN_BASE_MS = 4500, DAWN_ITEM_MS = 2600, DAWN_MAX_MS = 26000;
 // مشهد الهجوم بالسوق أول الصبح (نفس لقطات النظام الحالي بـmafia-scene.js — SHOT.attack/save بـmafia-game.js)
-var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000, SHOT_INSPECT_MS = 8000;   // غرفة التحقيق قبل الهجوم: ختم بالنتيجة بدون هوية المفحوص
+var SHOT_ATTACK_MS = 10000, SHOT_SAVE_MS = 6000, SHOT_INSPECT_MS = 8000, SHOT_HEAL_MS = 5500;   // العيادة: الطبيب حمى أحد ما هاجمته المافيا (المريض بدون هوية)   // غرفة التحقيق قبل الهجوم: ختم بالنتيجة بدون هوية المفحوص
 var EARLY_END_MS = 1500;      // الكل خلّص (أكّد اختياره/صوّت) ← المرحلة تنتهي بعد هالمدة
 var CHAT_MAX = 250;
 var NIGHT_ROLES = ['mafia', 'forger', 'doctor', 'detective', 'bodyguard', 'sniper'];
@@ -224,6 +224,10 @@ function gameApi(G, hooks, restored) {
             if (rescue.length) shot.rescue = rescue;
             shotMs += SHOT_ATTACK_MS + (rescue.length ? SHOT_SAVE_MS : 0);
         }
+        // الطبيب حمى أحد ما هاجمته المافيا (وما صار إنقاذ بالسوق): مشهد العيادة — heal: true بس، بدون مين
+        if (Object.keys(protect).some(function (id) { return hits.indexOf(id) < 0; }) && !(shot && shot.rescue)) {
+            shot = Object.assign(shot || {}, { heal: true }); shotMs += SHOT_HEAL_MS;
+        }
         G.morning = { round: G.round, items: items, shot: shot, shotMs: shotMs };
         G.night = null;
         go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
@@ -375,4 +379,4 @@ function gameApi(G, hooks, restored) {
     return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
 }
 
-module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_ATTACK_MS: SHOT_ATTACK_MS, SHOT_SAVE_MS: SHOT_SAVE_MS, SHOT_INSPECT_MS: SHOT_INSPECT_MS };
+module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_ATTACK_MS: SHOT_ATTACK_MS, SHOT_SAVE_MS: SHOT_SAVE_MS, SHOT_INSPECT_MS: SHOT_INSPECT_MS, SHOT_HEAL_MS: SHOT_HEAL_MS };
