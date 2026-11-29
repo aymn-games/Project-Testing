@@ -12,6 +12,8 @@
 <script src="../../auth/auth-client.js"></script>
 <script src="mafia-net.js"></script>
 <script src="mafia-looks.js"></script>
+<script src="village-roles.js"></script>
+<script src="village-phone.js"></script>
 <style>
 :root { /* هوية ألعاب أيمن (نفس روليت الإقصاء): بنفسجي على خلفية داكنة */
     --bg: #07060b; --card: #13111b; --card2: #1c1828; --ink: #f4f2f8; --mute: #a8a3b5; --line: rgba(255,255,255,.09);
@@ -79,11 +81,23 @@ p { margin: 4px 0; color: var(--mute); font-weight: 700; font-size: 16px; }
 .opt-row .lbl { font-weight: 800; font-size: 16px; text-align: right; flex: none; }
 .opts { display: flex; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; direction: rtl; }
 .opts::-webkit-scrollbar { display: none; }
-.sw { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+.sw { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 3px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
 .sw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
 .pill { flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
 .pill.on { background: rgba(139,92,246,.28); color: #fff; border-color: var(--gold); box-shadow: 0 0 12px rgba(139,92,246,.35); }
 .pill:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+/* محرر الشكل: أقسام مرتبة، والخيارات تلتف لسطر ثاني بدل التمرير */
+.gender { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.g-btn { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; }
+.g-btn.on { background: rgba(139,92,246,.28); border-color: var(--gold); box-shadow: 0 0 12px rgba(139,92,246,.35); }
+.ed-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ed-h { font-weight: 900; font-size: 17px; margin-bottom: 4px; text-align: right; }
+.ed-h small { font-weight: 600; font-size: 12.5px; opacity: .6; margin-inline-start: 6px; }
+.ed-sec .opt-row { border-top: 0; padding: 8px 0; }
+.opt-row.ed-wrap .opts { flex-wrap: wrap; overflow: visible; justify-content: flex-end; }
+.acc-opts { flex-wrap: wrap; overflow: visible; padding: 6px 0 2px; }
+.pill.sel { outline: 2px solid #fff; outline-offset: 2px; }
+#randLook { margin-top: 16px; }
 .acct { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; }
 .acct a { color: var(--gold); font-weight: 900; }
 .acct .av { width: 52px; height: 52px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; position: relative; background: var(--card2); font-weight: 900; font-size: 22px; }
@@ -275,6 +289,9 @@ p { margin: 4px 0; color: var(--mute); font-weight: 700; font-size: 16px; }
 .bm.mine { background: rgba(124,92,255,.16); border-color: rgba(124,92,255,.35); }
 .bm .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bm .hd b { font-size: 14px; font-weight: 900; }
+.bm .who { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.bav { position: relative; width: 28px; height: 28px; flex: none; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.08); }
+.bav svg, .bav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* صورة تيك توك فوق الشخصية المرسومة */
 .bm .rp { border: 0; background: rgba(255,255,255,.08); color: #d9d6ff; font: inherit; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
 .bm .tx { font-size: 16px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
 .bm .qt { padding: 3px 8px; border-inline-start: 3px solid var(--gold); border-radius: 6px; background: rgba(0,0,0,.28); font-size: 12px; font-weight: 700; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -627,6 +644,9 @@ body.watching { overflow: hidden; }
         <div id="gTrail"></div>
         <div id="gameBody"></div>
     </section>
+
+    <!-- 5) المباراة بنظام القرية (النظام الجديد) — village-phone.js يبنيها -->
+    <section id="vVillage" class="hide"></section>
 </div>
 <div class="status" id="status">جاري الاتصال…</div>
 
@@ -637,10 +657,31 @@ body.watching { overflow: hidden; }
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
     var params = new URLSearchParams(location.search);
-    var S = { code: params.get('room') || '', me: NET.me(), room: null, G: null, look: NET.look() || L.randomLook(), view: '', hideRole: false, draft: '' };
+    // شكل محفوظ من قبل ما ينضاف اللبس: نعطيه لبس يناسب تسريحته (ويقدر يغيّره)
+    function withOutfit(l) {
+        if (l && l.outfit == null) l.outfit = L.fitOutfit(l.hair | 0);
+        if (l && l.accs == null) l.accs = l.acc > 0 && l.acc <= 6 ? 1 << (l.acc - 1) : L.fitAcc(l.hair | 0);   // الشكل القديم: زينة وحدة
+        if (l && !Array.isArray(l.accC)) l.accC = L.ACC_DEF.slice();
+        return l ? L.fitGender(l) : l;
+    }
+    var S = { code: params.get('room') || '', me: NET.me(), room: null, G: null, look: withOutfit(NET.look()) || L.randomLook(), view: '', hideRole: false, draft: '' };
     if (S.me && S.code && S.me.room !== S.code) S.me = null;
 
-    function show(v) { S.view = v; document.body.classList.toggle('in-game', v === 'vGame'); ['vCode', 'vProfile', 'vWait', 'vGame'].forEach(function (id) { $(id).classList.toggle('hide', id !== v); }); }
+    function show(v) { S.view = v; document.body.classList.toggle('in-game', v === 'vGame' || v === 'vVillage'); document.body.classList.toggle('vv-on', v === 'vVillage'); ['vCode', 'vProfile', 'vWait', 'vGame', 'vVillage'].forEach(function (id) { $(id).classList.toggle('hide', id !== v); }); }
+    // نظام القرية: شاشة اللعب لحالها (village-phone.js) — نفس الاتصال والدخول والانتظار
+    var village = null;
+    function renderVillage() {
+        if (!village) village = window.MafiaVillagePhone.mount($('vVillage'), {
+            act: function (a, arg) { net.send({ t: 'act', a: a, arg: arg }); },
+            // صورة اللاعب: صورة تيك توك المحفوظة عند الخادم (للحسابات الموثّقة)، وإلا شخصيته المرسومة
+            photo: function (p) {
+                var rp = S.room && p && S.room.players.find(function (q) { return q.id === p.id; }), a = rp && rp.avatar;
+                return a ? (a.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + a : a) : null;
+            }
+        });
+        if (S.view !== 'vVillage') show('vVillage');
+        village.render(S.G);
+    }
 
     var net = NET.connect(onMsg, function () {
         if (S.me && (S.me.room === S.code || !S.code)) { S.code = S.me.room; net.send({ t: 'resume', code: S.me.room, id: S.me.id, key: S.me.key }); }
@@ -663,7 +704,9 @@ body.watching { overflow: hidden; }
             S.room = m.room; renderRoomInfo();
             if (S.me && !m.room.started && S.view !== 'vProfile') { S.G = null; show('vWait'); renderWait(); maybeNews(); }
         } else if (m.t === 'state') {
-            S.G = m.G; if (S.view !== 'vGame') show('vGame'); renderGame(); maybeNews();
+            S.G = m.G;
+            if (m.G.system === 'village') return renderVillage();
+            if (S.view !== 'vGame') show('vGame'); renderGame(); maybeNews();
         } else if (m.t === 'lobby') {
             closeScene(); S.G = null; show('vWait'); renderWait();
         } else if (m.t === 'err') {
@@ -749,25 +792,50 @@ body.watching { overflow: hidden; }
         // تحديث بيانات الحساب من الخادم (الصورة/التوثيق/انتهاء الجلسة)
         try { if (window.AGPAuth && AGPAuth.getToken() && AGPAuth.refreshUser) AGPAuth.refreshUser().then(renderAccount, renderAccount); } catch (e) { }
     }
-    var ROWS = [
-        { k: 'skin', n: 'لون البشرة', c: L.SKIN },
-        { k: 'hair', n: 'التسريحة', names: L.HAIR_STYLES },
-        { k: 'hairC', n: 'لون الشعر', c: L.HAIR_C },
-        { k: 'shirt', n: 'القميص', c: L.SHIRT },
-        { k: 'pants', n: 'البنطلون', c: L.PANTS }
-    ];
+    // محرر الشكل: ولد/بنت، ثم الشعر (شكله ولونه)، واللبس (شكله ولونه)، والإكسسوارات (تفعيل كل وحدة، ولون اللي مختارها).
+    // الخيارات حسب ولد/بنت (L.GENDER). البشرة ولون البنطلون ما يتخصصون (يبقون من الشكل العشوائي)
+    var accSel = -1;   // الإكسسوار اللي صف الألوان يلوّنه (آخر وحدة انضغطت ومفعّلة)
+    function pills(k, names, list, cur) {
+        return list.map(function (i) { return '<button type="button" class="pill' + (cur === i ? ' on' : '') + '" data-k="' + k + '" data-v="' + i + '" aria-pressed="' + (cur === i) + '">' + names[i] + '</button>'; }).join('');
+    }
+    function swatches(k, cols, cur, extra) {
+        return cols.map(function (col, i) { return '<button type="button" class="sw' + (cur === i ? ' on' : '') + '" style="background:' + col + '" data-' + k + '="' + i + '"' + (extra || '') + ' aria-label="لون ' + (i + 1) + '"></button>'; }).join('');
+    }
+    function row(lbl, inner, wrap) { return '<div class="opt-row' + (wrap ? ' ed-wrap' : '') + '"><span class="lbl">' + lbl + '</span><div class="opts">' + inner + '</div></div>'; }
     function renderEditor(target) {
-        var host = target || $('editor');
-        $('preview').innerHTML = L.avatarSVG(S.look, 130);
-        host.innerHTML = ROWS.map(function (r) {
-            var items = r.c ? r.c.map(function (col, i) { return '<button type="button" class="sw' + (S.look[r.k] === i ? ' on' : '') + '" style="background:' + col + '" data-k="' + r.k + '" data-v="' + i + '" aria-label="' + r.n + ' ' + (i + 1) + '"></button>'; }).join('')
-                : r.names.map(function (nm, i) { return '<button type="button" class="pill' + (S.look[r.k] === i ? ' on' : '') + '" data-k="' + r.k + '" data-v="' + i + '">' + nm + '</button>'; }).join('');
-            return '<div class="opt-row"><span class="lbl">' + r.n + '</span><div class="opts">' + items + '</div></div>';
-        }).join('') + '<button type="button" class="btn ghost" id="randLook">🎲 شكل عشوائي</button>';
+        var host = target || $('editor'), lk = L.fitGender(S.look), o = L.optsFor(lk), girl = !!lk.girl;
+        $('preview').innerHTML = L.avatarSVG(lk, 130);
+        var m = lk.accs | 0;
+        if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }
+        var accPills = o.acc.map(function (i) { var on = !!(m & (1 << i)); return '<button type="button" class="pill' + (on ? ' on' : '') + (on && i === accSel ? ' sel' : '') + '" data-acc="' + i + '" aria-pressed="' + on + '">' + L.ACCS[i] + '</button>'; }).join('');
+        var accCol = accSel >= 0 ? (lk.accC[accSel] >= 0 ? lk.accC[accSel] : L.ACC_DEF[accSel]) : -1;
+        host.innerHTML =
+            '<div class="gender" role="group" aria-label="ولد أو بنت">' +
+                '<button type="button" class="g-btn' + (!girl ? ' on' : '') + '" data-girl="0" aria-pressed="' + !girl + '">👦 ولد</button>' +
+                '<button type="button" class="g-btn' + (girl ? ' on' : '') + '" data-girl="1" aria-pressed="' + girl + '">👧 بنت</button>' +
+            '</div>' +
+            '<div class="ed-sec"><div class="ed-h">الشعر</div>' + row('الشكل', pills('hair', L.HAIR_STYLES, o.hair, lk.hair), true) + row('اللون', swatches('hairc', L.HAIR_C, lk.hairC), true) + '</div>' +
+            '<div class="ed-sec"><div class="ed-h">اللبس</div>' + row('الشكل', pills('outfit', L.OUTFITS, o.outfit, lk.outfit), true) + row('اللون', swatches('shirt', L.SHIRT, lk.shirt), true) + '</div>' +
+            '<div class="ed-sec"><div class="ed-h">الإكسسوارات <small>اضغط عشان تلبسه أو تشيله</small></div>' + '<div class="opts acc-opts">' + accPills + '</div>' +
+                (accSel >= 0 ? row('لون ' + L.ACCS[accSel], swatches('accc', L.ACC_C, accCol), true) : '') + '</div>' +
+            '<button type="button" class="btn ghost" id="randLook">🎲 شكل عشوائي</button>';
     }
     $('editor').addEventListener('click', function (e) {
-        if (e.target.id === 'randLook') S.look = L.randomLook();
-        else { var b = e.target.closest('[data-k]'); if (!b) return; S.look[b.getAttribute('data-k')] = Number(b.getAttribute('data-v')); }
+        var t = e.target.closest('button'); if (!t) return;
+        var lk = S.look;
+        if (t.id === 'randLook') { S.look = L.randomLook(); accSel = -1; }
+        else if (t.hasAttribute('data-girl')) { lk.girl = Number(t.getAttribute('data-girl')); L.fitGender(lk); }
+        else if (t.hasAttribute('data-acc')) {
+            var i = Number(t.getAttribute('data-acc')), on = (lk.accs | 0) & (1 << i);
+            // أول ضغطة على مفعّل غير المختار: نختاره للون بس. وإلا نلبسه أو نشيله
+            if (on && accSel !== i) accSel = i;
+            else { lk.accs = (lk.accs | 0) ^ (1 << i); accSel = on ? -1 : i; }
+        }
+        else if (t.hasAttribute('data-accc')) { lk.accC = (lk.accC || L.ACC_DEF).slice(); lk.accC[accSel] = Number(t.getAttribute('data-accc')); }
+        else if (t.hasAttribute('data-hairc')) lk.hairC = Number(t.getAttribute('data-hairc'));
+        else if (t.hasAttribute('data-shirt')) lk.shirt = Number(t.getAttribute('data-shirt'));
+        else if (t.hasAttribute('data-k')) lk[t.getAttribute('data-k')] = Number(t.getAttribute('data-v'));
+        else return;
         NET.look(S.look); renderEditor();
         if (S.me) net.send({ t: 'look', look: S.look });
     });
@@ -824,10 +892,16 @@ body.watching { overflow: hidden; }
     S.reply = {};
     var NAME_C = ['#ffcc4d', '#7ee2a6', '#8ab4ff', '#ff9e80', '#e9a6ff', '#6ee7e7', '#ffd27a', '#b5f07a'];
     function nameColor(p) { var s = String(p && p.id || ''), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return NAME_C[h % NAME_C.length]; }
+    // صورة صاحب الرسالة بالشات: صورة تيك توك المحفوظة عند الخادم (للحسابات الموثّقة) فوق شخصيته المرسومة
+    function chatAv(p) {
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; }), a = rp && rp.avatar;
+        var src = a ? (a.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + a : a) : null;
+        return '<span class="bav">' + L.avatarSVG(p.look, 34) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+    }
     function bubble(c, byId, canReply) {
         var p = byId[c.from] || { name: '؟' }, mine = c.from === S.me.id;
         var q = c.re ? '<div class="qt">↩ <b style="color:' + nameColor(byId[c.re.from]) + '">' + esc((byId[c.re.from] || { name: '؟' }).name) + '</b>: ' + esc(c.re.text) + '</div>' : '';
-        return '<div class="bm' + (mine ? ' mine' : '') + '"><div class="hd"><b style="color:' + nameColor(p) + '">' + esc(p.name) + (mine ? ' (أنت)' : '') + '</b>' +
+        return '<div class="bm' + (mine ? ' mine' : '') + '"><div class="hd"><span class="who">' + chatAv(p) + '<b style="color:' + nameColor(p) + '">' + esc(p.name) + (mine ? ' (أنت)' : '') + '</b></span>' +
             (canReply ? '<button type="button" class="rp" data-reply="' + c.ch + ':' + c.n + '">↩ رد</button>' : '') + '</div>' + q + '<div class="tx">' + esc(c.text) + '</div></div>';
     }
     function replyBar(G, ch) {
@@ -1053,14 +1127,16 @@ body.watching { overflow: hidden; }
 
     // ---- بطاقات الحالة وخطوات الليل وشاشة الانتقال
     var TONE = { mafia: '226,72,61', doctor: '47,179,106', detective: '62,142,240', night: '124,92,255', dawn: '251,146,60', day: '242,182,50', vote: '167,139,250', ok: '47,179,106', bad: '226,72,61', skip: '245,158,11' };
-    var TURN_N = { mafia: 'المافيا', doctor: 'الطبيب', detective: 'المحقق' }, TURN_I = { mafia: '🔪', doctor: '🩺', detective: '🕵️' };
+    // all = الليل المشترك (الكل يختار بنفس الوقت) — صاحب الدور يشوف دوره هو بـG.turn، والمواطن والميت يشوفون all
+    var TURN_N = { mafia: 'المافيا', doctor: 'الطبيب', detective: 'المحقق', all: 'المافيا والطبيب والمحقق' }, TURN_I = { mafia: '🔪', doctor: '🩺', detective: '🕵️', all: '🌙' };
     var TURN_DO = { mafia: 'اختاروا ضحيتكم مع فريقك', doctor: 'اختار مين تحمي الليلة', detective: 'اختار مين تفحص الليلة' };
     function turnsOf(G) { var st = G.settings || {}; return ['mafia'].concat(st.doctors > 0 ? ['doctor'] : [], st.detectives > 0 ? ['detective'] : []); }
     function myTurnOf(me) { return me.team === 'mafia' ? 'mafia' : me.role === 'doctor' || me.role === 'detective' ? me.role : null; }
     function stepsHtml(G, myTurn) {
-        var list = turnsOf(G).concat(['morning']), cur = G.phase === 'night' ? list.indexOf(G.turn) : list.length - 1;
+        // الليل المشترك: كل الأدوار «الحين» مع بعض، والصبح بعدها
+        var list = turnsOf(G).concat(['morning']), cur = G.phase === 'night' ? list.indexOf(G.turn) : list.length - 1, allNow = G.phase === 'night';
         return '<div class="steps">' + list.map(function (k, i) {
-            var c = k === 'morning' ? TONE.day : TONE[k], cls = i < cur ? ' done' : i === cur ? ' now' : '';
+            var c = k === 'morning' ? TONE.day : TONE[k], cls = allNow ? (k === 'morning' ? '' : ' now') : i < cur ? ' done' : i === cur ? ' now' : '';
             return (i ? '<span class="sline' + (i <= cur ? ' done' : '') + '"></span>' : '') + '<div class="step' + cls + '" style="--c:' + c + '">' + (k === myTurn ? '<span class="me">أنت</span>' : '') +
                 '<span class="dot">' + (k === 'morning' ? '☀️' : TURN_I[k]) + '</span>' + (k === 'morning' ? 'الصبح' : TURN_N[k]) + '</div>';
         }).join('') + '</div>';
@@ -1224,14 +1300,14 @@ body.watching { overflow: hidden; }
             var r = (me.inspections || []).filter(function (x) { return x.round === G.round && !x.by && x.id === p.id; }).pop(), maf = r && r.res === 'mafia';
             if (r) tone = maf ? TURN_C.mafia : TURN_C.doctor;
             k = '🔍 نتيجة الفحص · الليلة ' + G.round; mid = who + (r ? '<span class="verdict">' + (maf ? '🔪 مافيا' : '✓ مواطن') + '</span>' : '');
-            txt = '🔒 النتيجة لك ولزملاءك المحققين بس — محفوظة بتبويب «الأحداث».';
+            txt = r ? '🔒 النتيجة لك ولزملاءك المحققين بس — محفوظة بتبويب «الأحداث».' : '🔒 ثبّت فحصك — النتيجة توصلك مع الصبح (لك ولزملاءك المحققين بس).';
         } else if (kind === 'doctor') { k = '🩺 الحماية · الليلة ' + G.round; mid = who + '<span class="verdict">🛡️ تمّت حمايته</span>'; txt = 'لو هاجمته المافيا الليلة بينجو.'; }
         else if (kind === 'mafia') { var rec = me.ops && me.ops[me.id] && me.ops[me.id].op === 'recruit'; k = rec ? '🤝 اخترت تجنيد' : '🔪 اختيارك الليلة'; mid = who + '<span class="verdict">🎯 تم الاختيار</span>'; }
         else { k = '🗳️ صوتك'; mid = who + '<span class="verdict">✓ تم التصويت</span>'; txt = 'النتيجة تطلع لما يخلص الوقت.'; }
         var h = '<div class="result" style="--sr:' + tone + '"><div class="k">' + k + '</div>' + mid + (txt ? '<p>' + txt + '</p>' : '') + '</div>';
         if (kind !== 'vote') h += teamRows(G, kind);
         var pending = Object.keys(me.teamDone || {}).some(function (id) { return id !== me.id && !me.teamDone[id]; });
-        if (!small && kind !== 'vote') h += '<div class="waitline" style="--sr:' + TURN_C[kind] + '"><i></i>' + (pending ? 'ننتظر زملاءك يأكّدون… الدور يخلص بانتهاء الوقت' : 'دورك خلص — الدور اللي بعده بعد شوي') + '</div>';
+        if (!small && kind !== 'vote') h += '<div class="waitline" style="--sr:' + TURN_C[kind] + '"><i></i>' + (pending ? 'ننتظر زملاءك يأكّدون… الليل يخلص بانتهاء الوقت' : 'اخترت — الصبح بعد ما يخلص الكل') + '</div>';
         return h;
     }
     // onlyDone: سطور مختصرة لزملاءك اللي أكّدوا بس (فوق شبكة الاختيار)
@@ -1362,7 +1438,7 @@ body.watching { overflow: hidden; }
     function paneHtml(G, k) { return k === 'secret' ? secretHtml(G) : k === 'events' ? eventsHtml(G) : cityHtml(G); }
 
     function renderGame() {
-        var G = S.G; if (!G || !G.me) return;
+        var G = S.G; if (!G || !G.me || G.system === 'village') return;   // نظام القرية له شاشته (village-phone.js)
         maybeFlash(G);
         var me = G.me, R = ROLE[me.role], mp = G.players.find(function (p) { return p.id === me.id; }) || {};
         var mb = avatar(mp, 40) + '<span>' + esc(mp.name || '') + (G.districts > 1 ? ' <small style="color:var(--mute)">· حي ' + me.district + '</small>' : '') + '</span>';
@@ -1454,7 +1530,7 @@ body.watching { overflow: hidden; }
         if (!G) return ['', ''];
         var nm = function (id) { return pname(G, id); }, ph = G.phase, sh = info && info.s, u = info ? info.u : 0;
         if (ph === 'reveal') return ['توزيع الأدوار', 'كل لاعب يشوف دوره على جواله'];
-        if (ph === 'night') return [{ mafia: '🔪 دور المافيا', doctor: '🩺 دور الطبيب', detective: '🕵️ دور المحقق' }[G.turn] || '🌙 الليل', 'الكل نايم… والمختارين يختارون من جوالاتهم'];
+        if (ph === 'night') return ['🌙 الليل', 'المافيا والطبيب والمحقق يختارون الحين من جوالاتهم'];
         if (ph === 'dawn' && sh) {
             if (sh.k === 'intro') return ['الليلة ' + G.round, 'المواطنين نايمين… والمافيا صاحية'];
             if (sh.k === 'inspect') return ['🕵️ غرفة التحقيق', 'المحقق يستجوب مشتبهاً… والنتيجة وصلت لجواله بس'];
@@ -1605,7 +1681,7 @@ body.watching { overflow: hidden; }
     setInterval(function () {
         var G = S.G; if (!G || S.view !== 'vGame') return;
         var names = { reveal: 'كشف الأدوار', night: '🌙 الليل', dawn: '🎬 مشاهد الليلة', day: '☀️ النقاش', vote: '🗳️ التصويت', verdict: '⚖️ النتائج', over: '🏁 النهاية' };
-        $('phaseTxt').textContent = names[G.phase] + (G.phase === 'night' && G.turn ? ' · دور ' + ({ mafia: 'المافيا', doctor: 'الطبيب', detective: 'المحقق' })[G.turn] : G.round ? ' · ' + G.round : '');
+        $('phaseTxt').textContent = names[G.phase] + (G.round ? ' · ' + G.round : '');   // الليل كله بنفس الوقت (بدون «دور فلان»)
         var left = G.endsAt ? Math.max(0, Math.ceil((G.endsAt - NET.now()) / 1000)) : 0;
         $('phaseT').textContent = G.endsAt && G.phase !== 'dawn' && G.phase !== 'verdict' ? left : '';
     }, 250);
