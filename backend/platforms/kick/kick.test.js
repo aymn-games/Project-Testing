@@ -95,6 +95,26 @@ test('الموصِّل بدون مفاتيح كيك يرجع خطأ واضح ب�
     assert.strictEqual(r.calls[0][1], 'error');
 });
 
+test('الموصِّل: عدد المشاهدين من قناة كيك عند الاتصال (الـAPI مُحاكى)', function () {
+    var kickHub = require('./kick-hub');
+    var orig = { isConfigured: kickApi.isConfigured, getChannelBySlug: kickApi.getChannelBySlug, addListener: kickHub.addListener };
+    kickApi.isConfigured = function () { return true; };
+    kickApi.getChannelBySlug = function () { return Promise.resolve({ broadcaster_user_id: 5, slug: 'abc', stream: { is_live: true, viewer_count: 17 } }); };
+    kickHub.addListener = function () { return { ready: Promise.resolve(), remove: function () {} }; };
+    var out = [];
+    var c = kickConnector.createKickConnector();
+    c.connect({ username: 'kick.com/abc' }, {
+        onStatus: function (s) { out.push('status:' + s); },
+        onViewerUpdate: function (d) { out.push('viewers:' + d.current); }
+    });
+    return new Promise(function (r) { setTimeout(r, 30); }).then(function () {
+        assert.deepStrictEqual(out, ['status:connecting', 'status:connected', 'viewers:17']);
+        c.disconnect();
+    }).finally(function () {
+        kickApi.isConfigured = orig.isConfigured; kickApi.getChannelBySlug = orig.getChannelBySlug; kickHub.addListener = orig.addListener;
+    });
+});
+
 test('ربط حساب كيك: state موقّع، وPKCE challenge = SHA256(verifier)', function () {
     var config = require('../../config');
     var saved = { id: config.kickClientId, secret: config.kickClientSecret };

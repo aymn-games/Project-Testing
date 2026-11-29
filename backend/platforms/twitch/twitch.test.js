@@ -95,8 +95,9 @@ test('Webhook: تحدي التحقق يرجع النص الخام، والتوق
 test('الموصِّل: اتصال → أحداث من الـWebhook → انتهاء البث (الـAPI مُحاكى)', function () {
     return withConfig(function () {
         var orig = {};
-        ['getUserByLogin', 'isLive', 'listSubscriptions', 'createSubscription', 'deleteSubscription'].forEach(function (k) { orig[k] = twitchApi[k]; });
+        ['getUserByLogin', 'isLive', 'getStream', 'listSubscriptions', 'createSubscription', 'deleteSubscription'].forEach(function (k) { orig[k] = twitchApi[k]; });
         var created = [];
+        twitchApi.getStream = function () { return Promise.resolve({ viewer_count: 42 }); };
         twitchApi.getUserByLogin = function () { return Promise.resolve({ id: '777', login: 'chan' }); };
         twitchApi.isLive = function () { return Promise.resolve(true); };
         twitchApi.listSubscriptions = function () { return Promise.resolve([]); };
@@ -108,7 +109,8 @@ test('الموصِّل: اتصال → أحداث من الـWebhook → انت�
             onStatus: function (s, m) { out.push('status:' + s); },
             onComment: function (d) { out.push('comment:' + d.id + ':' + d.text); },
             onGift: function (d) { out.push('gift:' + d.giftValue); },
-            onFollow: function (d) { out.push('follow:' + d.id); }
+            onFollow: function (d) { out.push('follow:' + d.id); },
+            onViewerUpdate: function (d) { out.push('viewers:' + d.current); }
         });
         return new Promise(function (r) { setTimeout(r, 30); }).then(function () {
             assert.strictEqual(created.length, twitchHub.EVENTS.length);
@@ -119,7 +121,7 @@ test('الموصِّل: اتصال → أحداث من الـWebhook → انت�
             post('notification', { subscription: sub('channel.cheer'), event: { broadcaster_user_id: '777', user_login: 'ali', bits: 100 } }, 'n2');
             post('notification', { subscription: sub('stream.offline'), event: { broadcaster_user_id: '777' } }, 'n3');
             post('notification', { subscription: sub('channel.chat.message'), event: { broadcaster_user_id: '777', chatter_user_login: 'late', message: { text: 'x' } } }, 'n4');
-            assert.deepStrictEqual(out, ['status:connecting', 'status:connected', 'comment:twitch:ali:join', 'gift:100', 'status:ended']);
+            assert.deepStrictEqual(out, ['status:connecting', 'status:connected', 'viewers:42', 'comment:twitch:ali:join', 'gift:100', 'status:ended']);
             c.disconnect();
         }).finally(function () { Object.keys(orig).forEach(function (k) { twitchApi[k] = orig[k]; }); });
     });
