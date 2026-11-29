@@ -241,7 +241,7 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         return { G: V.sceneFrame(G, now), room: S.room, now: now };
     };
     // وقت الصبح بعد مشهد الهجوم (سطور «طلع الصبح» تبدأ بعده)
-    function morningT(G) { return NET.now() - G.phaseAt - V.dawnShot(G, NET.now()).ms; }
+    function morningT(G) { return NET.now() - V.dawnShot(G, NET.now()).end; }
 
     // ---------------------------------------------------------------- الاتصال
     var net = NET.connect(onMsg, function () {
@@ -307,14 +307,17 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         var ph = G.phase; showOnly('banner', ph !== 'over');
         if (ph === 'reveal') banner('افتحوا هواتفكم', 'كل واحد يعرف دوره من هاتفه، ولا يقوله لأحد');
         else if (ph === 'night') banner('الليلة ' + G.round, 'القرية نايمة… الأدوار تختار من جوالاتها 🌙');
-        else if (ph === 'dawn') { if (V.dawnShot(G, NET.now()).on) banner('الليلة ' + G.round, 'في ظلام الليل… 🌙'); else banner('', 'طلع الصبح على القرية', true); }
+        else if (ph === 'dawn') { var ds = V.dawnShot(G, NET.now()); if (ds.on) banner('الليلة ' + G.round, 'في ظلام الليل… 🌙', false, ds.manual ? (ds.i + 1 < G.morning.shots.length ? 'التالي ⏭' : 'طلع الصبح ⏭') : null); else banner('', 'طلع الصبح على القرية', true); }   // «أنا أضغط»: زر التالي للمذيع
         else if (ph === 'day') banner('النهار ' + G.round, 'ناقشوا: من المافيا؟', false, '🗳️ ابدأ التصويت الحين');
         else if (ph === 'vote') {
             var n = alive().length, done = alive().filter(function (p) { return G.votes[p.id]; }).length;
             banner('صوّت ' + done + ' من ' + n + ' · صوت واحد لكل لاعب ولا يتغيّر', 'صوّتوا من هواتفكم: من المافيا؟', true);
         } else if (ph === 'verdict') banner('', 'قرار القرية');
     }
-    $('bAct').onclick = function () { if (S.G && S.G.phase === 'day') { net.send({ t: 'endStage' }); this.classList.add('hide'); } };
+    $('bAct').onclick = function () {
+        if (S.G && S.G.phase === 'day') { net.send({ t: 'endStage' }); this.classList.add('hide'); }
+        else if (S.G && S.G.phase === 'dawn') net.send({ t: 'nextShot' });   // المشهد الجاي
+    };
 
     function renderRoleBar(G) {
         var on = S.showRoles && (G.phase === 'reveal' || G.phase === 'night' || G.phase === 'day');

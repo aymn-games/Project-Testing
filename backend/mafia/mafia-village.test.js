@@ -191,3 +191,24 @@ test('مشاهد الصبح: كل حدث بمشهد لحاله، وبدون هو
     toNight(q.g); next(q.g);
     assert.deepEqual(q.G.morning.shots, []); assert.equal(q.G.morning.shotMs, 0);
 });
+
+test('إعدادات النسخة المعروفة: عدد المافيا، والمشاهد معطّلة، و«أنا أضغط التالي»', function () {
+    var s = Settings.validate({ system: 'village', mafiaCount: '3', sceneNext: 'manual', cinema: 'off', maxPlayers: 42 });
+    assert.equal(s.mafiaCount, 3); assert.equal(s.sceneNext, 'manual'); assert.equal(s.cinema, 'off'); assert.equal(s.maxPlayers, 40);
+    var d = Settings.validate({ system: 'village', mafiaCount: 'x', sceneNext: 1 });
+    assert.equal(d.mafiaCount, 'auto'); assert.equal(d.sceneNext, 'auto'); assert.equal(d.cinema, 'on');
+    function night(extra) {
+        var t = setup(8, { mafia: 1, doctor: 0, detective: 0 }, extra); toNight(t.g);
+        var m = byRole(t.G, 'mafia')[0], c = byRole(t.G, 'citizen')[0]; t.g.act(m.id, 'pick', c.id); next(t.g); return t;
+    }
+    // المشاهد معطّلة: الصبح بدون مشاهد
+    var off = night({ cinema: 'off' });
+    assert.deepEqual(off.G.morning.shots, []); assert.equal(off.G.morning.shotMs, 0);
+    // «أنا أضغط»: الصبح بدون مؤقت، ويمشي بـnextShot لين آخر مشهد ثم يبدأ وقت سطور الصبح
+    var man = night({ sceneNext: 'manual' });
+    assert.equal(man.G.phase, 'dawn'); assert.equal(man.G.endsAt, 0); assert.equal(man.G.morning.cursor.i, 0);
+    man.g.tick(Date.now() + 3600 * 1000); assert.equal(man.G.phase, 'dawn');   // ما يمشي لحاله
+    man.g.nextShot();
+    assert.equal(man.G.morning.cursor.i, 1); assert.ok(man.G.endsAt > 0);   // مشهد واحد بس (الهجوم) ← خلصت المشاهد
+    man.g.tick(man.G.endsAt + 1); assert.notEqual(man.G.phase, 'dawn');
+});

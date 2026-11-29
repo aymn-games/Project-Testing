@@ -214,9 +214,6 @@ var SCHEMA = [
         { k: 'detectiveSec', n: 'دور المحقق', t: 'num', min: 10, max: 90, step: 5, d: 25, u: 'ث' },
         { k: 'talkSec', n: 'مدة النقاش', t: 'num', min: 30, max: 600, step: 10, d: 60, u: 'ث' },
         { k: 'voteSec', n: 'مدة التصويت', t: 'num', min: 15, max: 180, step: 5, d: 30, u: 'ث' }
-    ] },
-    { id: 'room', n: 'الروم', f: [
-        { k: 'maxPlayers', n: 'أكثر عدد بالروم', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: MAX_ROOM }
     ] }
 ];
 
@@ -239,8 +236,19 @@ var VILLAGE_ROLES = [
     { k: 'jester', n: 'المهرّج', team: 'neutral', min: 0, max: 3, d: 0 }
 ];
 var KILL_MODES = ['agree', 'each'];   // agree = يتفقون على واحد · each = كل مافيا يقتل لاعب
+// t: 'pick' = أزرار اختيار (o = [[قيمة، اسم]...]) — شاشة الإعدادات ترسمها صف أزرار تحت العنوان
 var VILLAGE_SCHEMA = [
-    { id: 'time', n: 'الوقت', f: [
+    { id: 'game', n: 'اللعبة', f: [
+        { k: 'mafiaCount', n: 'عدد المافيا', t: 'pick', o: [['auto', 'تلقائي'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], d: 'auto',
+            desc: 'التلقائي: مافيا واحد لكل 4 لاعبين. ومعهم دائمًا طبيب ومحقق، وتقدر تضيف أدوار ثانية من «اختر الأدوار» باللوبي.' },
+        { k: 'sceneNext', n: 'الانتقال بين المشاهد', t: 'pick', o: [['auto', 'تلقائي'], ['manual', 'أنا أضغط «التالي»']], d: 'auto',
+            desc: 'مع «أنا أضغط» ينتظر كل مشهد زرك «التالي ⏭» بشاشة البث.' },
+        { k: 'cinema', n: 'المشاهد السينمائية', t: 'pick', o: [['on', 'مفعّلة'], ['off', 'معطّلة']], d: 'on',
+            desc: 'مشاهد الليل على البث: القاتل والمحقق والطبيب. عند تعطيلها ينتقل الليل مباشرة إلى الصبح ويُعلن مين مات ومين نجا.' },
+        { k: 'maxPlayers', n: 'الحد الأقصى للاعبين', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: 40,
+            desc: 'كل لاعب يمسح باركود اللوبي بجواله مرة وحدة. تبدأ اللعبة من 5 لاعبين.' }
+    ] },
+    { id: 'time', n: 'الوقت', extra: true, f: [
         { k: 'nightSec', n: 'مدة الليل', t: 'num', min: 15, max: 120, step: 5, d: 40, u: 'ث', desc: 'كل الأدوار تختار بنفس الوقت من جوالاتها' },
         { k: 'talkSec', n: 'مدة النقاش', t: 'num', min: 0, max: 600, step: 10, d: 60, u: 'ث', desc: '0 = التصويت على طول بعد الصبح' },
         { k: 'voteSec', n: 'مدة التصويت', t: 'num', min: 15, max: 180, step: 5, d: 30, u: 'ث' }
@@ -260,7 +268,10 @@ function clampNum(v, f) {
 }
 function validateVillage(src) {
     var out = { system: 'village' };
-    VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) { out[f.k] = clampNum(src[f.k], f); }); });
+    VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) {
+        if (f.t === 'pick') { var hit = f.o.filter(function (o) { return String(o[0]) === String(src[f.k]); })[0]; out[f.k] = hit ? hit[0] : f.d; }
+        else out[f.k] = clampNum(src[f.k], f);
+    }); });
     VILLAGE_ROLES.forEach(function (r) { out['v_' + r.k] = clampNum(src['v_' + r.k], r); });
     out.killMode = KILL_MODES.indexOf(src.killMode) >= 0 ? src.killMode : 'agree';
     return out;
@@ -545,10 +556,13 @@ function gameApi(G, hooks, restored) {
             if (saved[id] === 'doctor') add('save', { target: id });
         });
         Object.keys(protect).forEach(function (t) { if (hits.indexOf(t) < 0) protect[t].forEach(function () { add('heal'); }); });   // طبيب لكل مشهد (حتى لو مات نفس الليلة)
-        var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0);
-        G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs };
+        if (S.cinema === 'off') shots = [];   // المشاهد السينمائية معطّلة: الليل ينتقل للصبح على طول
+        var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0), listMs = Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS);
+        G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs, listMs: listMs };
         G.night = null;
-        go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
+        // «أنا أضغط التالي»: كل مشهد يوقف على آخره لين المذيع يضغط (nextShot)، والصبح بدون مؤقت لين آخر مشهد
+        if (S.sceneNext === 'manual' && shots.length) { G.morning.cursor = { i: 0, at: Date.now() }; go('dawn', 0); }
+        else go('dawn', shotMs + listMs);
     }
 
     // ---------------------------------------------------------------- النهار
@@ -562,6 +576,14 @@ function gameApi(G, hooks, restored) {
         G.winner = w; G.endedAt = Date.now();
         sys(w === 'mafia' ? '🏆 فازت المافيا! سيطرت على القرية' : '🏆 فاز أهل القرية! خرجت المافيا كلها');
         go('over', 0);
+    }
+    /** «التالي ⏭» من المذيع: المشهد الجاي، وبعد آخر مشهد تبدأ سطور الصبح بوقتها العادي */
+    function nextShot() {
+        var M = G.morning, c = M && M.cursor;
+        if (G.phase !== 'dawn' || !c || c.i >= M.shots.length) return;
+        var now = Date.now(); c.i++; c.at = now;
+        if (c.i >= M.shots.length) { c.doneAt = now; G.endsAt = now + M.listMs; }
+        changed();
     }
     function afterDawn() {
         var w = winner(); if (w) return finish(w);
@@ -694,7 +716,7 @@ function gameApi(G, hooks, restored) {
 
     if (!restored) sys('بدأت المباراة: ' + G.players.length + ' لاعب بالقرية — كل واحد يعرف دوره من جواله، ولا يقوله لأحد');
     changed();
-    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
+    return { G: G, tick: tick, act: act, endStage: endStage, nextShot: nextShot, remove: remove, view: view, serialize: serialize };
 }
 
 module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_BASE: SHOT_BASE, SHOT_PLAY: SHOT_PLAY };
@@ -990,11 +1012,18 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
         var s = Object.assign({}, opts.settings || {}, { system: 'village' });
         CORE.concat(EXTRA).forEach(function (k) { if (s['v_' + k] == null) s['v_' + k] = k === 'mafia' ? 2 : (k === 'doctor' || k === 'detective') ? 1 : 0; });
         if (!s.killMode) s.killMode = 'agree';
+        // النسخة المعروفة: عدد المافيا من الإعدادات (التلقائي = واحد لكل 4 لاعبين)، والطبيب والمحقق دائمًا (واحد على الأقل)
+        var always = s.mafiaCount != null;
+        if (always) {
+            s.v_mafia = s.mafiaCount === 'auto' ? Math.max(1, Math.floor(opts.count() / 4)) : Number(s.mafiaCount) || 1;
+            s.v_doctor = Math.max(1, s.v_doctor || 0); s.v_detective = Math.max(1, s.v_detective || 0);
+        }
+        function lim(k) { var L = LIMITS[k]; return always && (k === 'doctor' || k === 'detective') ? [Math.max(1, L[0]), L[1]] : L; }
         var open = EXTRA.some(function (k) { return s['v_' + k] > 0; }), tip = null;
         var bg = document.createElement('div'); bg.className = 'vrp-bg'; document.body.appendChild(bg);
 
         function card(k) {
-            var R = ROLES[k], T = TEAMS[R.team], v = s['v_' + k], L = LIMITS[k];
+            var R = ROLES[k], T = TEAMS[R.team], v = s['v_' + k], L = lim(k);
             var km = k === 'mafia' ? '<div class="km">' + [['each', 'كل مافيا يقتل لاعبًا'], ['agree', 'يتفقون على واحد']].map(function (m) {
                 return '<button type="button" class="' + (s.killMode === m[0] ? 'on' : '') + '" data-km="' + m[0] + '">' + m[1] + '</button>';
             }).join('') + '</div>' : '';
@@ -1031,7 +1060,7 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
             if ((b = t.closest('[data-q]'))) { var q = b.getAttribute('data-q'); tip = tip === q ? null : q; return render(); }
             tip = null;
             if ((b = t.closest('[data-k]'))) {
-                var k = b.getAttribute('data-k'), L = LIMITS[k];
+                var k = b.getAttribute('data-k'), L = lim(k);
                 s['v_' + k] = Math.max(L[0], Math.min(L[1], s['v_' + k] + Number(b.getAttribute('data-d'))));
             } else if ((b = t.closest('[data-km]'))) s.killMode = b.getAttribute('data-km');
             else if (t.closest('[data-more]')) open = !open;
@@ -1048,15 +1077,21 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
      * (كل حدث بمشهد لحاله: تحقيق لكل محقق، وهجوم لكل هدف بالسوق وبعده إنقاذ لو الطبيب أنقذه، وعيادة لكل طبيب حمى أحد ما انهاجم)،
      * وبعدها نهار عادي. المدد من SHOT_PLAY بـbackend/mafia/mafia-village.js
      */
+    /**
+     * حالة مشاهد الصبح: on = فيه مشهد شغّال الحين، end = وقت ما خلصت المشاهد (سطور الصبح تبدأ بعده).
+     * تلقائي: المشاهد ورا بعض بمددها. «أنا أضغط»: M.cursor (i = المشهد الحالي، at = بدايته) والمشهد يوقف على آخره لين «التالي»
+     */
     function dawnShot(G, now) {
-        var M = G && G.phase === 'dawn' && G.morning, ms = (M && M.shots && M.shots.length && M.shotMs) || 0;
-        return { on: !!ms && now - G.phaseAt < ms, ms: ms };
+        var M = G && G.phase === 'dawn' && G.morning, shots = (M && M.shots) || [];
+        if (!shots.length) return { on: false, end: G ? G.phaseAt : 0, manual: false };
+        if (M.cursor) { var on = M.cursor.i < shots.length; return { on: on, end: on ? Infinity : M.cursor.doneAt, manual: true, i: M.cursor.i, at: M.cursor.at }; }
+        return { on: now - G.phaseAt < M.shotMs, end: G.phaseAt + M.shotMs, manual: false };
     }
     function sceneFrame(G, now) {
         var d = dawnShot(G, now), seq = [], at = 0;
-        // الخادم يرسل المشاهد بالترتيب (G.morning.shots: كل حدث بمشهد لحاله) — هنا نحط وقت بداية كل وحدة.
         // dur = طول اللقطة الأصلي بالمشهد، play = مدتها الحين (mafia-scene.js يسرّعها على قدها)
-        if (d.on) G.morning.shots.forEach(function (s) { seq.push(Object.assign({}, s, { at: at })); at += s.play || s.dur; });
+        if (d.on && d.manual) seq.push(Object.assign({}, G.morning.shots[d.i], { at: d.at - G.phaseAt, hold: true }));   // يوقف على آخره
+        else if (d.on) G.morning.shots.forEach(function (s) { seq.push(Object.assign({}, s, { at: at })); at += s.play || s.dur; });
         var ph = G.phase === 'dawn' ? (d.on ? 'dawn' : 'day') : G.phase;
         return Object.assign({}, G, { phase: ph, seq: seq, turn: G.phase === 'night' ? 'mafia' : null });
     }
@@ -1589,7 +1624,7 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
     var WHY = { mafia: 'قتلته المافيا', sniper: 'أصابته رصاصة القنّاص' };
     function renderMorning(G) {
         var d = V.dawnShot(G, Date.now()), on = G.phase === 'dawn' && G.morning && !d.on; show('morning', on); if (!on) return;   // بعد مشهد الهجوم
-        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - G.phaseAt - d.ms - 900) / 1400) + 1));
+        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - d.end - 900) / 1400) + 1));
         once('m', G.phaseAt + ':' + shown, function () {
             if (!items.length) { $('morning').innerHTML = '<div class="mi quiet">🌙 ليلة هادية… ما مات أحد</div>'; return; }
             $('morning').innerHTML = items.slice(0, shown).map(function (it) {
@@ -3150,7 +3185,7 @@ export function createStage(container, getFrame, opts) {
         if (!G || G.phase !== 'dawn' || !G.seq) return null;
         const t = now - G.phaseAt;
         // play (نظام القرية) = مدة أقصر من طول اللقطة الأصلي dur: الوقت داخلها يمشي أسرع بنفس النسبة (الحركات والكاميرا والأصوات)
-        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; return { s, u: (t - s.at) * (s.play ? s.dur / s.play : 1) }; }
+        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; let u = (t - s.at) * (s.play ? s.dur / s.play : 1); if (s.hold) u = Math.min(u, s.dur - 1); return { s, u }; }   // hold = «أنا أضغط التالي»: يوقف على آخر لقطة
         return G.seq[0] ? { s: G.seq[0], u: 0 } : null;
     }
 

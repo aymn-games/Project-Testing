@@ -35,6 +35,16 @@
 .sys-card.new .go { color: #2a1d00; background: linear-gradient(180deg, #ffe08a, #f0b93a); }
 .sys-switch { cursor: pointer; }
 @media (max-width: 760px) { .sys-cards { grid-template-columns: 1fr; } .sys-card .em { font-size: 34px; } }
+.reset-btn { margin-inline-start: auto; height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #fff; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+/* أزرار الاختيار (نسخة القرية): صف أزرار تحت العنوان، والمختار مضيء */
+.row.pick-row { flex-wrap: wrap; }
+.row.pick-row .lbl { flex: 1 1 100%; }
+.pick { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin-top: 8px; direction: rtl; }
+.pick button { min-height: 46px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: rgba(255,255,255,.78); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.pick button.on { background: rgba(99,102,241,.22); border-color: #6c7bff; color: #fff; box-shadow: 0 0 0 1px #6c7bff inset; }
+.pick-d { flex: 1 1 100%; display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.6; opacity: .7; text-align: right; }
+.sec.extra .sec-h { cursor: pointer; }
+.sec-x { margin-inline-start: auto; font-size: 12.5px; opacity: .7; }
 </style>
 </head>
 <body>
@@ -56,16 +66,16 @@
             </div>
             <div class="sys-cards">
                 <button class="sys-card" type="button" data-sys="classic" style="animation-delay:.05s">
-                    <span class="tag">النظام الحالي</span><span class="em">🔪</span><h2>مدينة المافيا</h2>
-                    <p>النظام اللي تعرفونه: الليل بالأدوار (المافيا ← الطبيب ← المحقق) مع مشاهد سينمائية.</p>
+                    <span class="tag">نسخة ألعاب أيمن</span><span class="em">🔪</span><h2>مدينة المافيا</h2>
+                    <p>تحط الأدوار والبطاقات: الليل بالأدوار (المافيا ← الطبيب ← المحقق) مع مشاهد سينمائية.</p>
                     <ul><li>🃏 كروت المافيا: تجنيد، حماية، تضليل، إسكات…</li><li>🔒 شات سري للمافيا والأطباء والمحققين</li><li>🏙️ أحياء للرومات الكبيرة</li></ul>
-                    <span class="go">العب بالنظام الحالي</span>
+                    <span class="go">العب بنسخة ألعاب أيمن</span>
                 </button>
                 <button class="sys-card new" type="button" data-sys="village" style="animation-delay:.12s">
-                    <span class="tag">🆕 النظام الجديد</span><span class="em">🏘️</span><h2>القرية</h2>
-                    <p>تختار الأدوار قبل التوزيع، والليل كله بنفس الوقت. الصبح يكشف مين مات ودوره، والقرية تصوّت وتطرد.</p>
+                    <span class="tag">النسخة المعروفة</span><span class="em">🏘️</span><h2>القرية</h2>
+                    <p>المافيا اللي يعرفها الأغلب: تختار عدد المافيا، ومعهم طبيب ومحقق. الليل كله بنفس الوقت، والصبح يكشف مين مات، والقرية تصوّت وتطرد.</p>
                     <ul><li>👑 العمدة · 🛡️ الحارس الشخصي · 🎯 القنّاص</li><li>✒️ المزوّر (مع المافيا) · 🤡 المهرّج (محايد)</li><li>🗳️ صوت واحد لكل لاعب ولا يتغيّر</li></ul>
-                    <span class="go">العب بالنظام الجديد</span>
+                    <span class="go">العب بالنسخة المعروفة</span>
                 </button>
             </div>
         </section>
@@ -73,6 +83,7 @@
         <div class="titlebox hide" id="setTitle">
             <span class="title" id="setName">المافيا</span>
             <span class="pill"><span class="dot"></span>اللاعبين يدخلون من جوالاتهم بحساب الموقع</span>
+            <button type="button" class="reset-btn" id="resetBtn">استعادة الافتراضي</button>
         </div>
         <div class="scroll noscroll hide" id="setScroll">
             <div class="grid" id="sections"><div class="spinner" aria-label="جاري التحميل"></div></div>
@@ -122,7 +133,7 @@
         mode = k; cur = store[k]; firstRender = true;
         ['setTitle', 'setScroll', 'setFooter', 'sysBtn'].forEach(function (id) { $(id).classList.remove('hide'); });
         $('sysPick').classList.add('hide');
-        $('setName').textContent = k === 'village' ? 'المافيا · القرية' : 'المافيا';
+        $('setName').textContent = k === 'village' ? 'المافيا · النسخة المعروفة' : 'المافيا · نسخة ألعاب أيمن';
         if (!schemas) return;
         schema = schemas[k];
         render(); $('goBtn').disabled = false;
@@ -150,9 +161,20 @@
         // حركة الدخول أول مرة بس — بعدها كل ضغطة تعيد الرسم بدون ما تختفي الكروت
         var html = '', anim = firstRender ? ' anim' : ''; firstRender = false;
         schema.forEach(function (g, gi) {
-            html += '<section class="sec' + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span></div>';
+            // قسم إضافي (extra): ينطوي، ويفتح بضغطة على عنوانه
+            var shut = g.extra && !openExtra[g.id];
+            html += '<section class="sec' + (g.extra ? ' extra' + (shut ? ' shut' : '') : '') + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"' + (g.extra ? ' role="button" tabindex="0" data-extra="' + g.id + '" aria-expanded="' + !shut + '"' : '') + '><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span>' + (g.extra ? '<span class="sec-x">' + (shut ? 'إظهار ▾' : 'إخفاء ▴') + '</span>' : '') + '</div>';
+            if (shut) { html += '</section>'; return; }
             g.f.forEach(function (f) {
                 if (hidden(f.k)) return;
+                // أزرار اختيار: العنوان يمين، والأزرار صف تحته (نفس قاعدة الإعدادات: العنوان يمين والتحكم يسار)
+                if (f.t === 'pick') {
+                    html += '<div class="row pick-row"><span class="lbl"><b>' + esc(f.n) + '</b></span><div class="pick">' + f.o.map(function (o) {
+                        var on = String(cur[f.k]) === String(o[0]);
+                        return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-k="' + f.k + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>';
+                    }).join('') + '</div>' + (f.desc ? '<small class="pick-d">' + esc(f.desc) + '</small>' : '') + '</div>';
+                    return;
+                }
                 var ctl = f.t === 'bool'
                     ? '<button type="button" class="toggle' + (cur[f.k] ? ' on' : '') + '" role="switch" aria-checked="' + !!cur[f.k] + '" aria-label="' + esc(f.n) + '" data-k="' + f.k + '"><span></span></button>'
                     : '<div class="stepper"><button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص">−</button><output>' + cur[f.k] + (f.u ? ' ' + f.u : '') + '</output><button type="button" data-k="' + f.k + '" data-d="1" aria-label="زيادة">+</button></div>';
@@ -163,7 +185,7 @@
         var s = cur;
         if (mode === 'village') {
             html += '<section class="sec full' + anim + '" style="animation-delay:.2s"><div class="sec-h"><span class="sec-n">' + (schema.length + 1) + '</span><span class="sec-t">الأدوار</span></div>' +
-                '<div class="note" style="padding-top:8px">بعد ما يدخلون اللاعبين، اضغط <b style="color:#fff">«اختر الأدوار ووزّعها»</b> باللوبي وحدد عدد كل دور: المافيا، الطبيب، المحقق، والأدوار الإضافية (العمدة، الحارس الشخصي، القنّاص، المزوّر، المهرّج). اللي ما ياخذ دور يصير مواطن.</div>' +
+                '<div class="note" style="padding-top:8px">بعد ما يدخلون اللاعبين، اضغط <b style="color:#fff">«اختر الأدوار ووزّعها»</b> باللوبي: المافيا بالعدد اللي اخترته، ومعهم طبيب ومحقق، وتقدر تضيف أدوار ثانية (العمدة، الحارس الشخصي، القنّاص، المزوّر، المهرّج). اللي ما ياخذ دور يصير مواطن.</div>' +
                 '<div class="chips" style="padding:10px 0 4px"><span class="chip">🌙 الليل كله بنفس الوقت</span><span class="chip">☀️ الصبح يكشف دور الميت</span><span class="chip">🗳️ صوت واحد ما يتغيّر</span><span class="chip">👥 من 5 لاعبين لين ' + s.maxPlayers + '</span></div></section>';
             $('sections').innerHTML = html;
             return;
@@ -178,10 +200,22 @@
         $('sections').innerHTML = html;
     }
 
+    var openExtra = {};
+    // استعادة الافتراضي: قيم الخادم الافتراضية لإعدادات النسخة المختارة
+    $('resetBtn').onclick = function () {
+        if (!schema) return;
+        Object.keys(cur).forEach(function (k) { if (k !== 'system') delete cur[k]; });
+        schema.forEach(function (g) { g.f.forEach(function (f) { cur[f.k] = f.d; }); });
+        if (mode === 'village') writeLS('mafia-setup-village', cur); else { NET.setup(cur); writeLS('mafia-setup-classic', cur); }
+        render();
+    };
     $('sections').addEventListener('click', function (e) {
+        var x = e.target.closest('[data-extra]');
+        if (x) { var id = x.getAttribute('data-extra'); openExtra[id] = !openExtra[id]; return render(); }
         var b = e.target.closest('button[data-k]'); if (!b || !schema) return;
         var k = b.getAttribute('data-k'), f = field(k);
-        if (f.t === 'bool') cur[k] = !cur[k];
+        if (f.t === 'pick') { var hit = f.o.filter(function (o) { return String(o[0]) === b.getAttribute('data-v'); })[0]; cur[k] = hit ? hit[0] : f.d; }
+        else if (f.t === 'bool') cur[k] = !cur[k];
         else cur[k] = Math.max(f.min, Math.min(f.max, cur[k] + f.step * Number(b.getAttribute('data-d'))));
         if (mode === 'village') { writeLS('mafia-setup-village', cur); return render(); }
         if (cur.disguised > cur.mafia) cur.disguised = cur.mafia;   // المتخفين من ضمن المافيا

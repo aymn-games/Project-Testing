@@ -334,7 +334,7 @@ window.MafiaNet = { now: function () { return Date.now(); } };
     var WHY = { mafia: 'قتلته المافيا', sniper: 'أصابته رصاصة القنّاص' };
     function renderMorning(G) {
         var d = V.dawnShot(G, Date.now()), on = G.phase === 'dawn' && G.morning && !d.on; show('morning', on); if (!on) return;   // بعد مشهد الهجوم
-        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - G.phaseAt - d.ms - 900) / 1400) + 1));
+        var items = G.morning.items, shown = Math.min(items.length, Math.max(0, Math.floor((Date.now() - d.end - 900) / 1400) + 1));
         once('m', G.phaseAt + ':' + shown, function () {
             if (!items.length) { $('morning').innerHTML = '<div class="mi quiet">🌙 ليلة هادية… ما مات أحد</div>'; return; }
             $('morning').innerHTML = items.slice(0, shown).map(function (it) {

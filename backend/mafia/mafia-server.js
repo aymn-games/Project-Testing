@@ -14,7 +14,7 @@
  *                                        والموثّق بتيك توك تنحسب له النقاط)
  *   عميل → resume {code,id,key} · leave · look {look} · lchat {text} (شات الانتظار، باللوبي) · ping {k}
  *   اللاعب → act {a,arg}   a: kill|recruit|card ('كرت|هدف' أو 'none')|protect|inspect|vote|confirm (تأكيد الاختيار: نهائي)|chat ('city|district|mafia' + '|' + النص)
- *   المذيع → settings {settings} · kick {id} · endStage · start · again · lobby · close
+ *   المذيع → settings {settings} · kick {id} · endStage · nextShot · start · again · lobby · close
  *   خادم → welcome · room {room} · state {G,now} · err {err} · kicked · lobby · closed · gone · pong
  */
 'use strict';
@@ -438,6 +438,7 @@ function onMessage(client, msg) {
         return broadcastRoom(room);
     }
     if (t === 'endStage') { if (room.game) room.game.endStage(); return; }
+    if (t === 'nextShot') { if (room.game && room.game.nextShot) room.game.nextShot(); return; }   // نظام القرية: «التالي ⏭» بين مشاهد الصبح
     if (t === 'start' || t === 'again') {
         if (room.players.length < Settings.minPlayers(room.settings)) return send(client, { t: 'err', err: 'تحتاج ' + Settings.minPlayers(room.settings) + ' لاعبين على الأقل لهالإعدادات' });
         return startGame(room);

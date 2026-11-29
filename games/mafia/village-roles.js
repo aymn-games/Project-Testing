@@ -118,11 +118,18 @@
         var s = Object.assign({}, opts.settings || {}, { system: 'village' });
         CORE.concat(EXTRA).forEach(function (k) { if (s['v_' + k] == null) s['v_' + k] = k === 'mafia' ? 2 : (k === 'doctor' || k === 'detective') ? 1 : 0; });
         if (!s.killMode) s.killMode = 'agree';
+        // النسخة المعروفة: عدد المافيا من الإعدادات (التلقائي = واحد لكل 4 لاعبين)، والطبيب والمحقق دائمًا (واحد على الأقل)
+        var always = s.mafiaCount != null;
+        if (always) {
+            s.v_mafia = s.mafiaCount === 'auto' ? Math.max(1, Math.floor(opts.count() / 4)) : Number(s.mafiaCount) || 1;
+            s.v_doctor = Math.max(1, s.v_doctor || 0); s.v_detective = Math.max(1, s.v_detective || 0);
+        }
+        function lim(k) { var L = LIMITS[k]; return always && (k === 'doctor' || k === 'detective') ? [Math.max(1, L[0]), L[1]] : L; }
         var open = EXTRA.some(function (k) { return s['v_' + k] > 0; }), tip = null;
         var bg = document.createElement('div'); bg.className = 'vrp-bg'; document.body.appendChild(bg);
 
         function card(k) {
-            var R = ROLES[k], T = TEAMS[R.team], v = s['v_' + k], L = LIMITS[k];
+            var R = ROLES[k], T = TEAMS[R.team], v = s['v_' + k], L = lim(k);
             var km = k === 'mafia' ? '<div class="km">' + [['each', 'كل مافيا يقتل لاعبًا'], ['agree', 'يتفقون على واحد']].map(function (m) {
                 return '<button type="button" class="' + (s.killMode === m[0] ? 'on' : '') + '" data-km="' + m[0] + '">' + m[1] + '</button>';
             }).join('') + '</div>' : '';
@@ -159,7 +166,7 @@
             if ((b = t.closest('[data-q]'))) { var q = b.getAttribute('data-q'); tip = tip === q ? null : q; return render(); }
             tip = null;
             if ((b = t.closest('[data-k]'))) {
-                var k = b.getAttribute('data-k'), L = LIMITS[k];
+                var k = b.getAttribute('data-k'), L = lim(k);
                 s['v_' + k] = Math.max(L[0], Math.min(L[1], s['v_' + k] + Number(b.getAttribute('data-d'))));
             } else if ((b = t.closest('[data-km]'))) s.killMode = b.getAttribute('data-km');
             else if (t.closest('[data-more]')) open = !open;
@@ -176,15 +183,21 @@
      * (كل حدث بمشهد لحاله: تحقيق لكل محقق، وهجوم لكل هدف بالسوق وبعده إنقاذ لو الطبيب أنقذه، وعيادة لكل طبيب حمى أحد ما انهاجم)،
      * وبعدها نهار عادي. المدد من SHOT_PLAY بـbackend/mafia/mafia-village.js
      */
+    /**
+     * حالة مشاهد الصبح: on = فيه مشهد شغّال الحين، end = وقت ما خلصت المشاهد (سطور الصبح تبدأ بعده).
+     * تلقائي: المشاهد ورا بعض بمددها. «أنا أضغط»: M.cursor (i = المشهد الحالي، at = بدايته) والمشهد يوقف على آخره لين «التالي»
+     */
     function dawnShot(G, now) {
-        var M = G && G.phase === 'dawn' && G.morning, ms = (M && M.shots && M.shots.length && M.shotMs) || 0;
-        return { on: !!ms && now - G.phaseAt < ms, ms: ms };
+        var M = G && G.phase === 'dawn' && G.morning, shots = (M && M.shots) || [];
+        if (!shots.length) return { on: false, end: G ? G.phaseAt : 0, manual: false };
+        if (M.cursor) { var on = M.cursor.i < shots.length; return { on: on, end: on ? Infinity : M.cursor.doneAt, manual: true, i: M.cursor.i, at: M.cursor.at }; }
+        return { on: now - G.phaseAt < M.shotMs, end: G.phaseAt + M.shotMs, manual: false };
     }
     function sceneFrame(G, now) {
         var d = dawnShot(G, now), seq = [], at = 0;
-        // الخادم يرسل المشاهد بالترتيب (G.morning.shots: كل حدث بمشهد لحاله) — هنا نحط وقت بداية كل وحدة.
         // dur = طول اللقطة الأصلي بالمشهد، play = مدتها الحين (mafia-scene.js يسرّعها على قدها)
-        if (d.on) G.morning.shots.forEach(function (s) { seq.push(Object.assign({}, s, { at: at })); at += s.play || s.dur; });
+        if (d.on && d.manual) seq.push(Object.assign({}, G.morning.shots[d.i], { at: d.at - G.phaseAt, hold: true }));   // يوقف على آخره
+        else if (d.on) G.morning.shots.forEach(function (s) { seq.push(Object.assign({}, s, { at: at })); at += s.play || s.dur; });
         var ph = G.phase === 'dawn' ? (d.on ? 'dawn' : 'day') : G.phase;
         return Object.assign({}, G, { phase: ph, seq: seq, turn: G.phase === 'night' ? 'mafia' : null });
     }

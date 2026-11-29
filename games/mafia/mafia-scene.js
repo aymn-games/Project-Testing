@@ -1505,7 +1505,7 @@ export function createStage(container, getFrame, opts) {
         if (!G || G.phase !== 'dawn' || !G.seq) return null;
         const t = now - G.phaseAt;
         // play (نظام القرية) = مدة أقصر من طول اللقطة الأصلي dur: الوقت داخلها يمشي أسرع بنفس النسبة (الحركات والكاميرا والأصوات)
-        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; return { s, u: (t - s.at) * (s.play ? s.dur / s.play : 1) }; }
+        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; let u = (t - s.at) * (s.play ? s.dur / s.play : 1); if (s.hold) u = Math.min(u, s.dur - 1); return { s, u }; }   // hold = «أنا أضغط التالي»: يوقف على آخر لقطة
         return G.seq[0] ? { s: G.seq[0], u: 0 } : null;
     }
 

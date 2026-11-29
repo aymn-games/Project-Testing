@@ -227,10 +227,13 @@ function gameApi(G, hooks, restored) {
             if (saved[id] === 'doctor') add('save', { target: id });
         });
         Object.keys(protect).forEach(function (t) { if (hits.indexOf(t) < 0) protect[t].forEach(function () { add('heal'); }); });   // طبيب لكل مشهد (حتى لو مات نفس الليلة)
-        var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0);
-        G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs };
+        if (S.cinema === 'off') shots = [];   // المشاهد السينمائية معطّلة: الليل ينتقل للصبح على طول
+        var shotMs = shots.reduce(function (n, x) { return n + x.play; }, 0), listMs = Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS);
+        G.morning = { round: G.round, items: items, shots: shots, shotMs: shotMs, listMs: listMs };
         G.night = null;
-        go('dawn', shotMs + Math.min(DAWN_MAX_MS, DAWN_BASE_MS + items.length * DAWN_ITEM_MS));
+        // «أنا أضغط التالي»: كل مشهد يوقف على آخره لين المذيع يضغط (nextShot)، والصبح بدون مؤقت لين آخر مشهد
+        if (S.sceneNext === 'manual' && shots.length) { G.morning.cursor = { i: 0, at: Date.now() }; go('dawn', 0); }
+        else go('dawn', shotMs + listMs);
     }
 
     // ---------------------------------------------------------------- النهار
@@ -244,6 +247,14 @@ function gameApi(G, hooks, restored) {
         G.winner = w; G.endedAt = Date.now();
         sys(w === 'mafia' ? '🏆 فازت المافيا! سيطرت على القرية' : '🏆 فاز أهل القرية! خرجت المافيا كلها');
         go('over', 0);
+    }
+    /** «التالي ⏭» من المذيع: المشهد الجاي، وبعد آخر مشهد تبدأ سطور الصبح بوقتها العادي */
+    function nextShot() {
+        var M = G.morning, c = M && M.cursor;
+        if (G.phase !== 'dawn' || !c || c.i >= M.shots.length) return;
+        var now = Date.now(); c.i++; c.at = now;
+        if (c.i >= M.shots.length) { c.doneAt = now; G.endsAt = now + M.listMs; }
+        changed();
     }
     function afterDawn() {
         var w = winner(); if (w) return finish(w);
@@ -376,7 +387,7 @@ function gameApi(G, hooks, restored) {
 
     if (!restored) sys('بدأت المباراة: ' + G.players.length + ' لاعب بالقرية — كل واحد يعرف دوره من جواله، ولا يقوله لأحد');
     changed();
-    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize };
+    return { G: G, tick: tick, act: act, endStage: endStage, nextShot: nextShot, remove: remove, view: view, serialize: serialize };
 }
 
 module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, SHOT_BASE: SHOT_BASE, SHOT_PLAY: SHOT_PLAY };

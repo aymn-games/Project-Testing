@@ -34,9 +34,6 @@ var SCHEMA = [
         { k: 'detectiveSec', n: 'دور المحقق', t: 'num', min: 10, max: 90, step: 5, d: 25, u: 'ث' },
         { k: 'talkSec', n: 'مدة النقاش', t: 'num', min: 30, max: 600, step: 10, d: 60, u: 'ث' },
         { k: 'voteSec', n: 'مدة التصويت', t: 'num', min: 15, max: 180, step: 5, d: 30, u: 'ث' }
-    ] },
-    { id: 'room', n: 'الروم', f: [
-        { k: 'maxPlayers', n: 'أكثر عدد بالروم', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: MAX_ROOM }
     ] }
 ];
 
@@ -59,8 +56,19 @@ var VILLAGE_ROLES = [
     { k: 'jester', n: 'المهرّج', team: 'neutral', min: 0, max: 3, d: 0 }
 ];
 var KILL_MODES = ['agree', 'each'];   // agree = يتفقون على واحد · each = كل مافيا يقتل لاعب
+// t: 'pick' = أزرار اختيار (o = [[قيمة، اسم]...]) — شاشة الإعدادات ترسمها صف أزرار تحت العنوان
 var VILLAGE_SCHEMA = [
-    { id: 'time', n: 'الوقت', f: [
+    { id: 'game', n: 'اللعبة', f: [
+        { k: 'mafiaCount', n: 'عدد المافيا', t: 'pick', o: [['auto', 'تلقائي'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], d: 'auto',
+            desc: 'التلقائي: مافيا واحد لكل 4 لاعبين. ومعهم دائمًا طبيب ومحقق، وتقدر تضيف أدوار ثانية من «اختر الأدوار» باللوبي.' },
+        { k: 'sceneNext', n: 'الانتقال بين المشاهد', t: 'pick', o: [['auto', 'تلقائي'], ['manual', 'أنا أضغط «التالي»']], d: 'auto',
+            desc: 'مع «أنا أضغط» ينتظر كل مشهد زرك «التالي ⏭» بشاشة البث.' },
+        { k: 'cinema', n: 'المشاهد السينمائية', t: 'pick', o: [['on', 'مفعّلة'], ['off', 'معطّلة']], d: 'on',
+            desc: 'مشاهد الليل على البث: القاتل والمحقق والطبيب. عند تعطيلها ينتقل الليل مباشرة إلى الصبح ويُعلن مين مات ومين نجا.' },
+        { k: 'maxPlayers', n: 'الحد الأقصى للاعبين', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: 40,
+            desc: 'كل لاعب يمسح باركود اللوبي بجواله مرة وحدة. تبدأ اللعبة من 5 لاعبين.' }
+    ] },
+    { id: 'time', n: 'الوقت', extra: true, f: [
         { k: 'nightSec', n: 'مدة الليل', t: 'num', min: 15, max: 120, step: 5, d: 40, u: 'ث', desc: 'كل الأدوار تختار بنفس الوقت من جوالاتها' },
         { k: 'talkSec', n: 'مدة النقاش', t: 'num', min: 0, max: 600, step: 10, d: 60, u: 'ث', desc: '0 = التصويت على طول بعد الصبح' },
         { k: 'voteSec', n: 'مدة التصويت', t: 'num', min: 15, max: 180, step: 5, d: 30, u: 'ث' }
@@ -80,7 +88,10 @@ function clampNum(v, f) {
 }
 function validateVillage(src) {
     var out = { system: 'village' };
-    VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) { out[f.k] = clampNum(src[f.k], f); }); });
+    VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) {
+        if (f.t === 'pick') { var hit = f.o.filter(function (o) { return String(o[0]) === String(src[f.k]); })[0]; out[f.k] = hit ? hit[0] : f.d; }
+        else out[f.k] = clampNum(src[f.k], f);
+    }); });
     VILLAGE_ROLES.forEach(function (r) { out['v_' + r.k] = clampNum(src['v_' + r.k], r); });
     out.killMode = KILL_MODES.indexOf(src.killMode) >= 0 ? src.killMode : 'agree';
     return out;
