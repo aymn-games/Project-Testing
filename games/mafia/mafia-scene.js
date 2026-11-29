@@ -2073,7 +2073,7 @@ export function createStage(container, getFrame, opts) {
             } else if (phase === 'night') {
                 // جو كل دور ليل (بدون ما يكشف أحد): المافيا = عيون حمرا تحوم بالظلام، الطبيب = توهّج أخضر هادي، المحقق = كشاف يمسح الساحة
                 const tn = G && G.turn;
-                if (tn === 'mafia') {
+                if (tn === 'mafia' || tn === 'all') {   // الليل المشترك: جو المافيا (عيون حمرا تحوم)
                     const a = t * 0.04 + 1.2, R = Math.max(13, outerR + 4.5);
                     mafioso.root.visible = true; standPose(mafioso); mafioso.body.rotation.set(0.1, 0, 0);
                     mafioso.root.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); mafioso.root.rotation.set(0, Math.atan2(-Math.cos(a), -Math.sin(a)), 0);

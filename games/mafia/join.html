@@ -1127,14 +1127,16 @@ body.watching { overflow: hidden; }
 
     // ---- بطاقات الحالة وخطوات الليل وشاشة الانتقال
     var TONE = { mafia: '226,72,61', doctor: '47,179,106', detective: '62,142,240', night: '124,92,255', dawn: '251,146,60', day: '242,182,50', vote: '167,139,250', ok: '47,179,106', bad: '226,72,61', skip: '245,158,11' };
-    var TURN_N = { mafia: 'المافيا', doctor: 'الطبيب', detective: 'المحقق' }, TURN_I = { mafia: '🔪', doctor: '🩺', detective: '🕵️' };
+    // all = الليل المشترك (الكل يختار بنفس الوقت) — صاحب الدور يشوف دوره هو بـG.turn، والمواطن والميت يشوفون all
+    var TURN_N = { mafia: 'المافيا', doctor: 'الطبيب', detective: 'المحقق', all: 'المافيا والطبيب والمحقق' }, TURN_I = { mafia: '🔪', doctor: '🩺', detective: '🕵️', all: '🌙' };
     var TURN_DO = { mafia: 'اختاروا ضحيتكم مع فريقك', doctor: 'اختار مين تحمي الليلة', detective: 'اختار مين تفحص الليلة' };
     function turnsOf(G) { var st = G.settings || {}; return ['mafia'].concat(st.doctors > 0 ? ['doctor'] : [], st.detectives > 0 ? ['detective'] : []); }
     function myTurnOf(me) { return me.team === 'mafia' ? 'mafia' : me.role === 'doctor' || me.role === 'detective' ? me.role : null; }
     function stepsHtml(G, myTurn) {
-        var list = turnsOf(G).concat(['morning']), cur = G.phase === 'night' ? list.indexOf(G.turn) : list.length - 1;
+        // الليل المشترك: كل الأدوار «الحين» مع بعض، والصبح بعدها
+        var list = turnsOf(G).concat(['morning']), cur = G.phase === 'night' ? list.indexOf(G.turn) : list.length - 1, allNow = G.phase === 'night';
         return '<div class="steps">' + list.map(function (k, i) {
-            var c = k === 'morning' ? TONE.day : TONE[k], cls = i < cur ? ' done' : i === cur ? ' now' : '';
+            var c = k === 'morning' ? TONE.day : TONE[k], cls = allNow ? (k === 'morning' ? '' : ' now') : i < cur ? ' done' : i === cur ? ' now' : '';
             return (i ? '<span class="sline' + (i <= cur ? ' done' : '') + '"></span>' : '') + '<div class="step' + cls + '" style="--c:' + c + '">' + (k === myTurn ? '<span class="me">أنت</span>' : '') +
                 '<span class="dot">' + (k === 'morning' ? '☀️' : TURN_I[k]) + '</span>' + (k === 'morning' ? 'الصبح' : TURN_N[k]) + '</div>';
         }).join('') + '</div>';
@@ -1298,14 +1300,14 @@ body.watching { overflow: hidden; }
             var r = (me.inspections || []).filter(function (x) { return x.round === G.round && !x.by && x.id === p.id; }).pop(), maf = r && r.res === 'mafia';
             if (r) tone = maf ? TURN_C.mafia : TURN_C.doctor;
             k = '🔍 نتيجة الفحص · الليلة ' + G.round; mid = who + (r ? '<span class="verdict">' + (maf ? '🔪 مافيا' : '✓ مواطن') + '</span>' : '');
-            txt = '🔒 النتيجة لك ولزملاءك المحققين بس — محفوظة بتبويب «الأحداث».';
+            txt = r ? '🔒 النتيجة لك ولزملاءك المحققين بس — محفوظة بتبويب «الأحداث».' : '🔒 ثبّت فحصك — النتيجة توصلك مع الصبح (لك ولزملاءك المحققين بس).';
         } else if (kind === 'doctor') { k = '🩺 الحماية · الليلة ' + G.round; mid = who + '<span class="verdict">🛡️ تمّت حمايته</span>'; txt = 'لو هاجمته المافيا الليلة بينجو.'; }
         else if (kind === 'mafia') { var rec = me.ops && me.ops[me.id] && me.ops[me.id].op === 'recruit'; k = rec ? '🤝 اخترت تجنيد' : '🔪 اختيارك الليلة'; mid = who + '<span class="verdict">🎯 تم الاختيار</span>'; }
         else { k = '🗳️ صوتك'; mid = who + '<span class="verdict">✓ تم التصويت</span>'; txt = 'النتيجة تطلع لما يخلص الوقت.'; }
         var h = '<div class="result" style="--sr:' + tone + '"><div class="k">' + k + '</div>' + mid + (txt ? '<p>' + txt + '</p>' : '') + '</div>';
         if (kind !== 'vote') h += teamRows(G, kind);
         var pending = Object.keys(me.teamDone || {}).some(function (id) { return id !== me.id && !me.teamDone[id]; });
-        if (!small && kind !== 'vote') h += '<div class="waitline" style="--sr:' + TURN_C[kind] + '"><i></i>' + (pending ? 'ننتظر زملاءك يأكّدون… الدور يخلص بانتهاء الوقت' : 'دورك خلص — الدور اللي بعده بعد شوي') + '</div>';
+        if (!small && kind !== 'vote') h += '<div class="waitline" style="--sr:' + TURN_C[kind] + '"><i></i>' + (pending ? 'ننتظر زملاءك يأكّدون… الليل يخلص بانتهاء الوقت' : 'اخترت — الصبح بعد ما يخلص الكل') + '</div>';
         return h;
     }
     // onlyDone: سطور مختصرة لزملاءك اللي أكّدوا بس (فوق شبكة الاختيار)
@@ -1528,7 +1530,7 @@ body.watching { overflow: hidden; }
         if (!G) return ['', ''];
         var nm = function (id) { return pname(G, id); }, ph = G.phase, sh = info && info.s, u = info ? info.u : 0;
         if (ph === 'reveal') return ['توزيع الأدوار', 'كل لاعب يشوف دوره على جواله'];
-        if (ph === 'night') return [{ mafia: '🔪 دور المافيا', doctor: '🩺 دور الطبيب', detective: '🕵️ دور المحقق' }[G.turn] || '🌙 الليل', 'الكل نايم… والمختارين يختارون من جوالاتهم'];
+        if (ph === 'night') return ['🌙 الليل', 'المافيا والطبيب والمحقق يختارون الحين من جوالاتهم'];
         if (ph === 'dawn' && sh) {
             if (sh.k === 'intro') return ['الليلة ' + G.round, 'المواطنين نايمين… والمافيا صاحية'];
             if (sh.k === 'inspect') return ['🕵️ غرفة التحقيق', 'المحقق يستجوب مشتبهاً… والنتيجة وصلت لجواله بس'];
@@ -1679,7 +1681,7 @@ body.watching { overflow: hidden; }
     setInterval(function () {
         var G = S.G; if (!G || S.view !== 'vGame') return;
         var names = { reveal: 'كشف الأدوار', night: '🌙 الليل', dawn: '🎬 مشاهد الليلة', day: '☀️ النقاش', vote: '🗳️ التصويت', verdict: '⚖️ النتائج', over: '🏁 النهاية' };
-        $('phaseTxt').textContent = names[G.phase] + (G.phase === 'night' && G.turn ? ' · دور ' + ({ mafia: 'المافيا', doctor: 'الطبيب', detective: 'المحقق' })[G.turn] : G.round ? ' · ' + G.round : '');
+        $('phaseTxt').textContent = names[G.phase] + (G.round ? ' · ' + G.round : '');   // الليل كله بنفس الوقت (بدون «دور فلان»)
         var left = G.endsAt ? Math.max(0, Math.ceil((G.endsAt - NET.now()) / 1000)) : 0;
         $('phaseT').textContent = G.endsAt && G.phase !== 'dawn' && G.phase !== 'verdict' ? left : '';
     }, 250);
