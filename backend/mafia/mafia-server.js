@@ -59,6 +59,9 @@ var _frameOf = function (tiktok) { return require('../collectibles/collectibles-
 
 function rid(n) { return crypto.randomBytes(n || 12).toString('hex'); }
 function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+// اسم ما يبان (حروف مخفية بس — مثل «ㅤ» الكوري أو المسافة الصفرية) نعتبره فاضي. أي حرف أو رمز يبان (حتى «.» أو حرف واحد) اسم صالح
+var INVISIBLE = /[\s\u00AD\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0]/g;
+function visibleName(n) { var c = cleanName(n); return c.replace(INVISIBLE, '').length ? c : ''; }
 function cleanLook(l) {
     var o = {};
     Object.keys(LOOK_LIMITS).forEach(function (k) {
@@ -269,8 +272,8 @@ function accountOf(auth) {
     // وبعده الاسم الظاهر بتيك توك (للحسابات الموثّقة)، وبعده اليوزر. أول اسم مو فاضي بعد التنظيف هو اللي ينعرض
     // («لاعب» بس لو ما فيه أي اسم أبداً). اسم تيك توك يتكمّل من البروفايل العام بالخلفية لو ما فيه اسم بالموقع — enrichPlayer
     var siteName = _siteNameOf(u.id);
-    var name = [siteName, tk ? u.tiktok_display_name : null, tk, u.username].map(cleanName).filter(function (x) { return x.length > 0; })[0] || '';
-    return { uid: String(u.id), name: name, hasSiteName: !!(siteName && cleanName(siteName)), hasTkName: !!u.tiktok_display_name, tkAvatarUrl: tk ? u.tiktok_avatar_url || null : null, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr };   // روابط صور تيك توك تنتهي، فنستخدم الصورة المحفوظة عند الخادم
+    var name = [siteName, tk ? u.tiktok_display_name : null, tk, u.username].map(visibleName).filter(function (x) { return x.length > 0; })[0] || '';   // حرف أو نقطة ينعرض كما هو
+    return { uid: String(u.id), name: name, hasSiteName: !!visibleName(siteName), hasTkName: !!u.tiktok_display_name, tkAvatarUrl: tk ? u.tiktok_avatar_url || null : null, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr };   // روابط صور تيك توك تنتهي، فنستخدم الصورة المحفوظة عند الخادم
 }
 
 // ---- تكملة اسم وصورة تيك توك اللي ناقصة بالحساب (مرة وحدة لكل يوزر بكل تشغيل للسيرفر)
@@ -298,7 +301,7 @@ function enrichPlayer(room, p, acc) {
         var jobs = [];
         if (needName && prof.name) {
             try { db.prepare('UPDATE users SET tiktok_display_name = ? WHERE id = ? AND tiktok_display_name IS NULL').run(prof.name, acc.uid); } catch (e) { }
-            if (!room.started && !acc.hasSiteName) { var nm = cleanName(prof.name); if (nm.length >= 1 && !room.players.some(function (q) { return q !== p && q.name.toLowerCase() === nm.toLowerCase(); })) p.name = nm; }   // اسم الموقع له الأولوية
+            if (!room.started && !acc.hasSiteName) { var nm = visibleName(prof.name); if (nm.length >= 1 && !room.players.some(function (q) { return q !== p && q.name.toLowerCase() === nm.toLowerCase(); })) p.name = nm; }   // اسم الموقع له الأولوية
         }
         if (needAv && prof.avatar) jobs.push(require('../auth/tiktok-avatar-sync').saveAvatarIfMissing(acc.uid, prof.avatar).then(function (ok) { if (ok) { p.avatar = p.avatar.split('&v=')[0] + '&v=' + Date.now(); if (!p.tkPhoto) p.photo = _photoOf(acc.uid) || p.photo; } }));
         return Promise.all(jobs).then(function () { if (_rooms[room.code] === room) broadcastRoom(room); });

@@ -47,16 +47,18 @@ test('اسم اللاعب: الموقع أول، ثم تيك توك، ثم ال�
         a: { id: 'a', username: 'user_a', tiktok_verified: 1, tiktok_username: 'tk_a', tiktok_display_name: 'اسم تيك توك' },   // عدّل اسمه بالموقع
         b: { id: 'b', username: 'user_b', tiktok_verified: 1, tiktok_username: 'tk_b', tiktok_display_name: 'نجم التيك' },     // ما عدّل بالموقع
         c: { id: 'c', username: 'user_c' },                                                                                     // بدون تيك توك ولا اسم بالموقع
-        d: { id: 'd', username: '' }                                                                                            // ما عنده أي اسم
+        d: { id: 'd', username: '' },                                                                                           // ما عنده أي اسم
+        e: { id: 'e', username: 'user_e' }, f: { id: 'f', username: 'user_f' },                                                 // اسمه بالموقع نقطة / حرف واحد
+        g: { id: 'g', username: 'user_g', tiktok_verified: 1, tiktok_username: 'tk_g', tiktok_display_name: 'ㅤ' }              // اسم مخفي بالموقع وتيك توك
     };
-    SITE = { a: 'سارة' };
+    SITE = { a: 'سارة', e: '.', f: 'K', g: '\u200B ' };
     var A = await freshServer();
     var host = await client(A.url); host.send({ t: 'host' });
     var w = await host.next('welcome');
     var cs = {};
-    for (var k of ['a', 'b', 'c', 'd']) { cs[k] = await client(A.url); cs[k].send({ t: 'join', code: w.code, auth: k, look: {} }); await cs[k].next('welcome'); }
+    for (var k of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) { cs[k] = await client(A.url); cs[k].send({ t: 'join', code: w.code, auth: k, look: {} }); await cs[k].next('welcome'); }
     var names = function () { var o = {}; A.srv._rooms[w.code].players.forEach(function (p) { o[p.uid] = p.name; }); return o; };
-    assert.deepEqual(names(), { a: 'سارة', b: 'نجم التيك', c: 'user_c', d: 'لاعب' });
+    assert.deepEqual(names(), { a: 'سارة', b: 'نجم التيك', c: 'user_c', d: 'لاعب', e: '.', f: 'K', g: 'tk_g' });   // النقطة والحرف ينعرضون، والمخفي يروح للي بعده
     // سارة عدّلت اسمها بالموقع ورجعت للروم (تحديث الصفحة) ← اسمها الجديد
     SITE.a = 'سارة الجديدة';
     var again = await client(A.url); again.send({ t: 'join', code: w.code, auth: 'a', look: {} }); await again.next('welcome');
