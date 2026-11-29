@@ -1109,6 +1109,39 @@ export function createStage(container, getFrame, opts) {
     const phone = new THREE.Group(); phone.position.set(-0.55, 1.075, 0.25); phone.rotation.y = -0.4; table.add(phone);
     phone.add(mesh(new THREE.BoxGeometry(0.16, 0.02, 0.3), mat('#1c1c22'), 0, 0, 0));
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.27), phoneScreen); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.011; phone.add(scr);
+    // ختم النتيجة (نظام القرية): ينزل على الملف ويترك حبر «مافيا» أحمر أو «بريء» أخضر — المفحوص يبقى ظل بدون هوية
+    const FOLDER = new THREE.Vector3(0.35, 1.095, 0.1);
+    const stamp = new THREE.Group(); stamp.visible = false; table.add(stamp);
+    stamp.add(mesh(new RoundedBoxGeometry(0.3, 0.06, 0.2, 2, 0.02), mat('#3a2a1e', { roughness: 0.5 }), 0, 0.05, 0));
+    const stampPad = mesh(new RoundedBoxGeometry(0.28, 0.025, 0.18, 2, 0.01), mat('#c62828', { roughness: 0.7 }), 0, 0.012, 0); stamp.add(stampPad);
+    stamp.add(mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.24, 12), mat('#6b4a2e', { roughness: 0.6 }), 0, 0.2, 0));
+    stamp.add(mesh(new THREE.SphereGeometry(0.085, 16, 12), mat('#6b4a2e', { roughness: 0.6 }), 0, 0.35, 0));
+    const inkTex = {};
+    function inkFor(res, card) {
+        const key = res + (card ? ':card' : '');
+        if (inkTex[key]) return inkTex[key];
+        const col = res === 'mafia' ? '#d32f2f' : '#2e9d4f', txt = res === 'mafia' ? 'مافيا' : 'بريء';
+        inkTex[key] = canvasTex(512, 320, (ctx, W, H) => {
+            ctx.clearRect(0, 0, W, H);
+            if (card) { ctx.fillStyle = '#f4ead2'; roundRect(ctx, 8, 8, W - 16, H - 16, 28); ctx.fill(); ctx.strokeStyle = 'rgba(80,60,30,.35)'; ctx.lineWidth = 4; ctx.stroke(); }   // ورقة فاتحة: الختم يتقرا بأي لون إضاءة
+            ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.12); ctx.scale(card ? 0.86 : 1, card ? 0.86 : 1);
+            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 18; roundRect(ctx, -220, -120, 440, 240, 26); ctx.stroke();
+            ctx.lineWidth = 6; roundRect(ctx, -196, -96, 392, 192, 18); ctx.stroke();
+            ctx.font = '900 118px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillText(txt, 0, 8);
+            // حبر غير منتظم (مثل الختم الحقيقي): نمسح نقاط عشوائية ثابتة
+            ctx.globalCompositeOperation = 'destination-out';
+            for (let i = 0; i < 260; i++) { const x = ((i * 97) % 440) - 220, y = ((i * 53) % 240) - 120, r = 2 + (i % 5); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+            ctx.restore();
+            if (card) {   // الورقة تحت الحبر (destination-out مسح منها نقاط الحبر بس داخل الختم)
+                ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = '#f4ead2'; roundRect(ctx, 8, 8, W - 16, H - 16, 28); ctx.fill();
+            }
+        });
+        return inkTex[key];
+    }
+    const ink = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    ink.rotation.set(-Math.PI / 2, 0, 0.3); ink.position.set(FOLDER.x, FOLDER.y + 0.004, FOLDER.z); ink.renderOrder = 2; table.add(ink);
+    const bigStamp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, opacity: 0 })); bigStamp.renderOrder = 12; room.add(bigStamp);   // الختم الكبير قدّام الكاميرا (يتقرا بالبث)
+    const resGlow = new THREE.PointLight('#2e9d4f', 0, 7, 1.3); resGlow.position.set(0.35, 2.2, 0.6); room.add(resGlow);
     const clock = new THREE.Group(); clock.position.set(-4.95, 3.6, 0); clock.rotation.y = Math.PI / 2; room.add(clock);
     const face = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 32), mat('#e9e2cf'), 0, 0, 0); face.rotation.x = Math.PI / 2; clock.add(face);
     const handM = mat('#151515'), minH = new THREE.Group(), secH = new THREE.Group(); clock.add(minH); clock.add(secH);
@@ -1511,6 +1544,9 @@ export function createStage(container, getFrame, opts) {
         syncPlayers(plist);
         const phase = G ? G.phase : 'lobby';
         const sh = currentShot(G, now);
+        // لقطات السوق بعدسة أعرض (الشخصيات أصغر بالشاشة) بدل ما نرجّع الكاميرا لورا وتدخل بالبسطات
+        const wantFov = sh && (sh.s.k === 'attack' || sh.s.k === 'save') ? 56 : 42;
+        if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
         // السوق وغرفة التحقيق ما ينرسمون إلا بلقطاتهم، واللاعبين بالساحة يختفون وقتها (أداء)
         market.visible = !!(sh && (sh.s.k === 'attack' || sh.s.k === 'save'));
         room.visible = !!(sh && sh.s.k === 'inspect');
@@ -1630,13 +1666,44 @@ export function createStage(container, getFrame, opts) {
                 if (u > slamU && u < slamU + 220) shake = 0.1;
                 qTag.material.opacity = 0.6 + Math.sin(u / 200) * 0.4;
                 secH.rotation.z = -Math.floor(u / 1000) * TAU / 60 - 1.2; minH.rotation.z = -0.9;
-                phoneScreen.emissiveIntensity = u > 5300 ? 1.6 + Math.sin(u / 90) * 0.6 : 0;
+                phoneScreen.emissiveIntensity = !s.res && u > 5300 ? 1.6 + Math.sin(u / 90) * 0.6 : 0;
                 hemi.intensity = 0.06; sky.intensity = 0;
+                // النتيجة (نظام القرية — s.res بس، بدون مين): الختم ينزل على الملف ← حبر «مافيا»/«بريء» ← الغرفة تتلوّن أحمر/أخضر
+                const STAMP_HIT = 5400, resCol = s.res === 'mafia' ? '#ff3b30' : '#34d17a', hit = !!s.res && u >= STAMP_HIT;
+                stamp.visible = !!s.res && u > 4900 && u < 6600;
+                if (stamp.visible) {
+                    const down = ease(span(u, 4900, STAMP_HIT)), up = ease(span(u, 5900, 6500));
+                    stamp.position.set(FOLDER.x, FOLDER.y + lerp(0.9, 0, down) + up * 0.9, FOLDER.z); stamp.rotation.y = 0.3 + (1 - down) * 0.4;
+                    stampPad.material.color.set(s.res === 'mafia' ? '#c62828' : '#2e7d32');
+                }
+                ink.visible = !!s.res; ink.material.map = s.res ? inkFor(s.res) : null; ink.material.needsUpdate = true;
+                ink.material.opacity = hit ? Math.min(1, (u - STAMP_HIT) / 120) : 0;
+                // بعد ما يرتفع الختم: نفس الختم كبير قدّام الكاميرا ينضرب مع «ضربة» (يكبر ثم يرجع لمقاسه) ويبقى لين آخر اللقطة
+                const popU = 6150, pk = s.res ? span(u, popU, popU + 260) : 0;
+                bigStamp.visible = pk > 0;
+                if (bigStamp.visible) {
+                    bigStamp.material.map = inkFor(s.res, true); bigStamp.material.opacity = Math.min(1, pk * 1.5);
+                    bigStamp.userData.k = pk < 1 ? lerp(1.8, 1, ease(pk)) : 1; bigStamp.material.rotation = -0.06;   // مكانه ومقاسه بعد الكاميرا (تحت)
+                    if (u >= popU && u < popU + 160) shake = 0.08;
+                }
+                if (s.res && u >= STAMP_HIT && u < STAMP_HIT + 200) shake = 0.12;
+                const tint = hit ? ease(span(u, STAMP_HIT, STAMP_HIT + 400)) : 0, pulse = 1 + Math.sin(u / 160) * 0.15;
+                spot.color.set('#ff3b30').lerp(new THREE.Color(resCol), tint); bulb.material.color.set('#c8382e').lerp(new THREE.Color(resCol), tint); beam.material.color.copy(spot.color);
+                roomFill.color.set('#ffb36b').lerp(new THREE.Color(resCol), tint * 0.8);
+                resGlow.color.set(resCol); resGlow.intensity = tint * 14 * pulse;
+                if (s.res) runCues('stamp' + G.phaseAt, u, [{ t: STAMP_HIT, k: 'slam' }, { t: 6150, k: 'slam' }, { t: 6200, k: s.res === 'mafia' ? 'revealMafia' : 'revealTown' }]);
                 if (u < 1500) { const k = ease(span(u, 0, 1500)); cam = camRoom( [lerp(3.1, 2.8, k), lerp(3.4, 3.1, k), lerp(3.0, 2.7, k)], [0, 1.2, 0], 0.004); }
                 else if (u < slamU) cam = camRoom( [1.0, 2.45, 3.35], [-0.1, 1.35, -1.35], 0.004);                 // فوق كتف المحقق
                 else if (u < 3700) cam = camRoom( [2.3, 1.45, 0.9], [0, 1.1, 0.1], 0.004);                          // الضربة من الجنب
                 else if (u < 5200) { const k = ease(span(u, 3700, 5200)); cam = camRoom( [lerp(0.85, 0.75, k), 1.8, lerp(0.65, 0.5, k)], [0, 1.5, -1.35], 0.003); }   // وجه المشتبه
+                else if (s.res) { const k = ease(span(u, 6400, s.dur)); cam = camRoom( [lerp(0.95, 1.6, k), lerp(2.05, 2.6, k), lerp(1.05, 1.9, k)], [FOLDER.x, FOLDER.y + lerp(0, 0.4, k), FOLDER.z], 0.003); }   // الختم على الملف، وبعدها تبعد شوي والغرفة ملوّنة
                 else { const k = ease(span(u, 5200, s.dur)); cam = camRoom( [lerp(1.8, 2.5, k), lerp(2.3, 2.9, k), lerp(2.2, 3.0, k)], [-0.5, 1.05, 0.2], 0.004); }   // الجوال يضيء
+                if (bigStamp.visible) {   // الختم الكبير بنص الشاشة: 1.6 قدّام الكاميرا، ارتفاعه ~40% من الإطار
+                    const cp = new THREE.Vector3(cam[0], cam[1], cam[2]), dir = new THREE.Vector3(cam[3], cam[4], cam[5]).sub(cp).normalize();
+                    bigStamp.position.copy(cp.addScaledVector(dir, 1.6)).sub(ROOM);
+                    const h = 2 * 1.6 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.42 * bigStamp.userData.k;
+                    bigStamp.scale.set(h * 512 / 320, h, 1);
+                }
             } else if ((s.k === 'attack' || s.k === 'save') && vt) {
                 // كل اللقطة بالسوق: الضحية نسخة واقفة من شخصية اللاعب، وما فيه أسماء فوق أحد
                 // لو المافيا اختلفوا وهاجموا شخصين (target2): الثاني يمشي بحارة ورا الأول ومعه مافيا ثاني، والكاميرا تبعد شوي عشان يبانون الاثنين

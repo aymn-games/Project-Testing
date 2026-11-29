@@ -171,6 +171,15 @@ test('مشهد الهجوم بالسوق: الهدف والإنقاذ ومدته
     assert.deepEqual(sh.rescue, [cits[1].id]);
     assert.equal(G.morning.shotMs, Village.SHOT_ATTACK_MS + Village.SHOT_SAVE_MS);
     assert.ok(G.endsAt - before >= G.morning.shotMs);   // سطور الصبح بعد المشهد
+    // المحقق فحص مافيا: غرفة التحقيق قبل الهجوم، والنتيجة بس (بدون هوية المفحوص)
+    var d = setup(10, { mafia: 2, doctor: 0, detective: 1 }, { killMode: 'agree' });
+    toNight(d.g);
+    var dm = byRole(d.G, 'mafia'), det = byRole(d.G, 'detective')[0], dc = byRole(d.G, 'citizen');
+    dm.forEach(function (m) { d.g.act(m.id, 'pick', dc[0].id); }); d.g.act(det.id, 'pick', dm[0].id);
+    next(d.g);
+    assert.equal(d.G.morning.shot.inspect, 'mafia');
+    assert.equal(JSON.stringify(d.G.morning.shot).indexOf(dm[0].id), -1);   // المفحوص ما ينكشف
+    assert.equal(d.G.morning.shotMs, Village.SHOT_INSPECT_MS + Village.SHOT_ATTACK_MS);
     // ليلة ما هاجمت فيها المافيا: بدون مشهد
     var q = setup(8, { mafia: 1, doctor: 0, detective: 0 });
     toNight(q.g); next(q.g);
