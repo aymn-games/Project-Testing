@@ -193,6 +193,10 @@ test('مشاهد الصبح: كل حدث بمشهد لحاله، وبدون هو
 });
 
 test('إعدادات النسخة المعروفة: عدد المافيا، والمشاهد معطّلة، و«أنا أضغط التالي»', function () {
+    // كل إعداد مرة وحدة بالمخطط (تكرار maxPlayers كان يرجّع الافتراضي 200 بدل 40)
+    var keys = []; Settings.VILLAGE_SCHEMA.forEach(function (g) { g.f.forEach(function (f) { keys.push(f.k); }); });
+    assert.equal(new Set(keys).size, keys.length);
+    assert.equal(Settings.validate({ system: 'village' }).maxPlayers, 40);
     var s = Settings.validate({ system: 'village', mafiaCount: '3', sceneNext: 'manual', cinema: 'off', maxPlayers: 42 });
     assert.equal(s.mafiaCount, 3); assert.equal(s.sceneNext, 'manual'); assert.equal(s.cinema, 'off'); assert.equal(s.maxPlayers, 40);
     var d = Settings.validate({ system: 'village', mafiaCount: 'x', sceneNext: 1 });
