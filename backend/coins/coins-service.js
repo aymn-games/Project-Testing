@@ -240,7 +240,7 @@ function ensureWallet(userId) {
         if (!inserted.changes) return;
         applyEntry(userId, 'main', OPENING_BALANCE, 'opening', '');
         markReachedLevels(userId, false);
-    })();
+    }).immediate();
     return db.prepare('SELECT * FROM coin_wallets WHERE user_id = ?').get(userId);
 }
 
@@ -416,7 +416,7 @@ function recordMatch(opts) {
                 out.players[p.userId] = awardPlayer(p.userId, { won: Boolean(p.won), teamGame: Boolean(opts.teamGame), game: opts.game }, day);
             });
             if (streamerId) out.streamer = awardStreamer(streamerId, { recordedMs: Number(opts.recordedMs) || 0 }, day, verified, newPlayers);
-        })();
+        }).immediate();
     } catch (err) {
         logger.error('Coins: recordMatch failed:', err);
     }
@@ -470,7 +470,7 @@ function runWeeklyPayouts(nowMs) {
                     applyEntry(r.user_id, 'main', b.prizes[i], b.reason, 'المركز ' + (i + 1));
                     paid++;
                 });
-            })();
+            }).immediate();
         } catch (err) {
             logger.error('Coins: weekly payout failed (' + b.board + '):', err);
         }
@@ -651,7 +651,7 @@ function redeem(userId, itemId) {
                 .run(userId, row.id, row.kind, row.ref, row.price, now());
             logger.log('Coins: user ' + userId + ' redeemed ' + row.kind + ':' + row.ref + ' for ' + row.price);
             return { success: true, balance: after, item: mapShopRow(db.prepare('SELECT * FROM coin_shop_items WHERE id = ?').get(row.id), userId) };
-        })();
+        }).immediate();
     } catch (err) {
         var code = String(err && err.message || '');
         if (code === 'already_owned' || code === 'insufficient_balance') return { success: false, error: code };
@@ -763,7 +763,7 @@ function gift(senderId, query, amount, opts) {
             applyEntry(target.id, 'main', amount, source === 'pool' ? 'streamer_gift' : 'gift_received', senderName);
             if (!isStreamer) db.prepare('UPDATE coin_daily SET earned = earned + ? WHERE user_id = ? AND day = ? AND role = ?').run(amount, senderId, riyadhDay(), 'gift');
             return left;
-        })();
+        }).immediate();
         logger.log('Coins: user ' + senderId + ' sent ' + amount + ' (' + source + ') to user ' + target.id);
         var w = db.prepare('SELECT balance, pool_balance FROM coin_wallets WHERE user_id = ?').get(senderId);
         return { success: true, source: source, left: after, balance: w.balance, poolBalance: w.pool_balance, target: publicTarget(target) };
@@ -787,7 +787,7 @@ function adminAdjust(userId, amount, note, wallet) {
     if (!amount || Math.abs(amount) > MAX_GRANT) return { success: false, error: 'invalid_amount' };
     if (!ensureWallet(userId)) return { success: false, error: 'user_not_found' };
     try {
-        var after = db.transaction(function () { return applyEntry(userId, wallet === 'pool' ? 'pool' : 'main', amount, 'admin', note || ''); })();
+        var after = db.transaction(function () { return applyEntry(userId, wallet === 'pool' ? 'pool' : 'main', amount, 'admin', note || ''); }).immediate();
         logger.log('Coins: admin adjusted user ' + userId + ' by ' + amount + ' (' + (wallet || 'main') + ')');
         return { success: true, balance: after };
     } catch (err) {
