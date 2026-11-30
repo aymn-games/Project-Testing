@@ -1,10 +1,11 @@
 /**
  * إعلان «عملات أيمن» — نافذة «مرة وحدة» بمكتبة الألعاب (games.html).
  *
- *  - تعرّف بالميزة باختصار: 200 عملة هدية بكل حساب، وكيف يكسبها اللاعب والستريمر،
- *    وزر «افتح عملات أيمن» يودّي لقسم المحفظة بالبروفايل (profile.html#wallet).
- *  - الأرقام من backend/coins/coins-service.js (PLAYER / STREAMER / OPENING_BALANCE)،
- *    وشرط المباراة من backend/points/points-service.js (matchQualifies). لو تغيّرت هناك عدّلها هنا.
+ *  - تعرّف بالميزة باختصار (بدون تفاصيل طريقة الكسب): هدية البداية والحد اليومي للاعب
+ *    والستريمر، الاسترداد بمقتنيات (وبتنضاف أكثر)، والستريمر يمنح مجتمعه، وجوائز توب 5
+ *    الأسبوعية. وزر «افتح عملات أيمن» يودّي لقسم المحفظة بالبروفايل (profile.html#wallet).
+ *  - الأرقام من backend/coins/coins-service.js (OPENING / PLAYER.dailyCap / STREAMER.dailyCap /
+ *    WEEKLY_*). لو تغيّرت هناك عدّلها هنا (NUM تحت).
  *  - تطلع مرة وحدة: localStorage 'agp:notice:<KEY>:<user id|guest>'، ومسجّل الدخول
  *    ينحفظ بحسابه بالسيرفر (GET/POST /api/notices/seen) فما تطلع له بجهاز ثاني.
  *  - تنتظر لين تنقفل أي نافذة إعلان ثانية (الاشتراكات .agp-sn-bg، تنبيه المكتبة .agp-ln-bg)،
@@ -21,7 +22,13 @@
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
     var A = window.AGPAuth;
     var preview = /[?&]notice=coins-preview\b/.test(location.search);
+    // نفس أرقام coins-service.js
+    var NUM = { playerGift: 150, playerCap: 150, streamerGift: 200, streamerCap: 200, weeklyTop: 5 };
 
+    function isStreamer() {
+        var u = user();
+        return Boolean(u && A && A.isStreamerAccount && A.isStreamerAccount(u));
+    }
     function user() { try { return A && A.getCachedUser ? A.getCachedUser() : null; } catch (e) { return null; } }
     function loggedIn() { return Boolean(A && A.getToken && A.getToken()); }
     function localKey() { var u = user(); return 'agp:notice:' + NOTICE_KEY + ':' + (u && u.id ? u.id : 'guest'); }
@@ -55,8 +62,12 @@
         '.agp-cn-card li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:#d6d1e6;font-size:14px}' +
         '.agp-cn-card li b{flex:none;color:#ffd877;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}' +
         '.agp-cn-card li b.mx{direction:rtl}' +
-        '.agp-cn-cap{margin-top:8px;font-size:12.5px;color:#a9a3bf}' +
-        '.agp-cn-note{margin:12px 0 0;padding:10px 14px;border-radius:14px;font-size:13.5px;color:#e6e2f2;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.28)}' +
+        '.agp-cn-cap{margin-top:8px;font-size:13px;color:#cfc9e2}' +
+        '.agp-cn-card.is-me{border-color:rgba(255,216,119,.45);background:rgba(255,216,119,.06)}' +
+        '.agp-cn-redeem{margin-top:12px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}' +
+        '.agp-cn-redeem span{flex:none;font-size:22px}' +
+        '.agp-cn-redeem p{margin:0;color:#e6e2f2;font-size:14.5px}' +
+        '.agp-cn-redeem p b{color:#fff}' +
         '.agp-cn-foot{display:flex;gap:10px;padding:14px 26px 20px;border-top:1px solid rgba(255,255,255,.06)}' +
         '.agp-cn-go{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:50px;border-radius:15px;text-decoration:none;font:800 16px ' + FONT + ';color:#2a1a02;' +
         'background:linear-gradient(135deg,#ffe08a,#e2ad3b);box-shadow:0 12px 26px -12px rgba(226,173,59,.9)}' +
@@ -83,22 +94,23 @@
         document.head.appendChild(style);
         var bg = document.createElement('div');
         bg.className = 'agp-cn-bg';
+        var st = isStreamer(), gift = st ? NUM.streamerGift : NUM.playerGift;
         bg.innerHTML =
             '<div class="agp-cn" role="dialog" aria-modal="true" aria-labelledby="agp-cn-t">' +
               '<div class="agp-cn-head"><div class="agp-cn-coin" aria-hidden="true">A</div><div>' +
                 '<h2 id="agp-cn-t">جديد: عملات أيمن 🎉</h2>' +
-                '<p>انضاف لحسابك <b>200 عملة هدية</b>. اجمع أكثر واصرفها على إطارات وبطاقات ودخوليات.</p>' +
+                (loggedIn() ? '<p>انضاف لحسابك <b>' + gift + ' عملة هدية</b> تبدأ فيها.</p>' : '<p>كل حساب ياخذ <b>عملات هدية</b> يبدأ فيها — سجّل دخولك وشوف رصيدك.</p>') +
               '</div></div>' +
               '<div class="agp-cn-body">' +
                 '<div class="agp-cn-cols">' +
-                  '<div class="agp-cn-card"><h3><span aria-hidden="true">🎮</span>للاعب</h3>' +
-                    rows([['إكمال مباراة', '+2'], ['الفوز', '+5'], ['أول مباراة باليوم', '+5'], ['المهام اليومية', '5 لكل مهمة', true], ['7 أيام لعب ورا بعض', '+30']]) +
-                    '<div class="agp-cn-cap">الحد اليومي 150 عملة.</div></div>' +
-                  '<div class="agp-cn-card"><h3><span aria-hidden="true">📡</span>للستريمر</h3>' +
-                    rows([['مباراة فيها 3 لاعبين موثّقين', '+3'], ['كل ساعة لعب', '+20'], ['كل 5 لاعبين جدد باليوم', '+2'], ['ترقية مستواك', '100 × رقم المستوى', true]]) +
-                    '<div class="agp-cn-cap">الحد اليومي 250 عملة، وربعها رصيد توزيع تهديه للاعبينك.</div></div>' +
+                  '<div class="agp-cn-card' + (loggedIn() && !st ? ' is-me' : '') + '"><h3><span aria-hidden="true">🎮</span>للاعب</h3>' +
+                    rows([['هدية البداية', NUM.playerGift + ' عملة', true], ['الحد اليومي للكسب', NUM.playerCap + ' عملة', true]]) + '</div>' +
+                  '<div class="agp-cn-card' + (st ? ' is-me' : '') + '"><h3><span aria-hidden="true">📡</span>للستريمر</h3>' +
+                    rows([['هدية البداية', NUM.streamerGift + ' عملة', true], ['الحد اليومي للكسب', NUM.streamerCap + ' عملة', true]]) +
+                    '<div class="agp-cn-cap">ويقدر يمنح عملات للناس اللي بمجتمعه.</div></div>' +
                 '</div>' +
-                '<p class="agp-cn-note">العملات للحسابات المربوطة بتيك توك، وتنحسب بالمباريات اللي فيها 7 لاعبين على الأقل وتطول 5 دقائق. وكل أسبوع جوائز لأفضل 10 لاعبين و10 ستريمرز.</p>' +
+                '<div class="agp-cn-redeem"><span aria-hidden="true">🎁</span><p><b>استبدل عملاتك بمقتنيات</b>: إطارات وبطاقات ودخوليات، وبتنضاف مقتنيات أكثر قريب.</p></div>' +
+                '<div class="agp-cn-redeem"><span aria-hidden="true">🏆</span><p>كل أسبوع جوائز عملات لأفضل <b>' + NUM.weeklyTop + ' لاعبين</b> وأفضل <b>' + NUM.weeklyTop + ' ستريمرز</b>.</p></div>' +
               '</div>' +
               '<div class="agp-cn-foot">' +
                 '<a class="agp-cn-go" href="' + WALLET_URL + '">افتح عملات أيمن</a>' +

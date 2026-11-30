@@ -28,10 +28,15 @@ test.after(function () {
     db.prepare("DELETE FROM coin_shop_items WHERE ref LIKE 'catalog:level-7' OR ref = 'ksa-green'").run();
 });
 
-test('رصيد افتتاحي 200 مرة وحدة بس', function () {
+test('رصيد افتتاحي مرة وحدة بس: 150 للاعب و200 للستريمر', function () {
     var id = makeUser('open');
-    assert.equal(coins.getBalance(id), 200);
-    assert.equal(coins.getBalance(id), 200);
+    assert.equal(coins.getBalance(id), 150);
+    assert.equal(coins.getBalance(id), 150);
+    var st = makeUser('openst');
+    db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(st);
+    assert.equal(coins.getBalance(st), 200);
+    assert.equal(coins.STREAMER.dailyCap, 200);
+    assert.equal(coins.PLAYER.dailyCap, 150);
     var rows = db.prepare("SELECT COUNT(*) AS n FROM coin_ledger WHERE user_id = ? AND reason = 'opening'").get(id).n;
     assert.equal(rows, 1);
 });
@@ -55,12 +60,13 @@ test('كسب اللاعب: مباراة + فوز + أول مباراة + الم�
     assert.equal(total, 150);
     var w = coins.getWallet(player);
     assert.equal(w.today.earned, 150);
-    assert.equal(w.balance, 350);
+    assert.equal(w.balance, 300); // 150 افتتاحي للاعب + 150
     assert.ok(w.today.missions.every(function (m) { return m.done; }));
 });
 
 test('الستريمر: يكسب بس وقت البث، وربع الكسب لرصيد التوزيع، و15 مباراة لكل لاعب عنده', function () {
     var streamer = makeUser('s1');
+    db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(streamer);
     var players = [makeUser('a'), makeUser('b'), makeUser('c')];
     var parts = players.map(function (id) { return { userId: id, won: false }; });
 
@@ -86,7 +92,7 @@ test('منح من رصيد التوزيع', function () {
     var res = coins.grantFromPool(streamer, '#' + tag + 'g_cid', 30);
     assert.equal(res.success, true);
     assert.equal(res.pool, 20);
-    assert.equal(coins.getBalance(player), 230);
+    assert.equal(coins.getBalance(player), 180);
     assert.equal(coins.grantFromPool(streamer, tag + 'g_tt', 21).error, 'insufficient_pool');
     assert.equal(coins.grantFromPool(streamer, tag + 's2_cid', 1).error, 'self_grant');
     assert.equal(coins.grantFromPool(streamer, 'nobody_' + tag, 1).error, 'user_not_found');
@@ -99,8 +105,8 @@ test('إهداء اللاعب: من رصيده، حد 100 باليوم، وال�
     var unverified = makeUser('gunv', false);
     var r = coins.gift(a, '@' + tag + 'gb_tt', 60, { source: 'main' });
     assert.equal(r.success, true);
-    assert.equal(r.balance, 140);
-    assert.equal(coins.getBalance(b), 260);
+    assert.equal(r.balance, 90);
+    assert.equal(coins.getBalance(b), 210);
     r = coins.gift(a, tag + 'gb_cid', 41, { source: 'main' });
     assert.equal(r.error, 'daily_limit');
     assert.equal(r.remainingToday, 40);
@@ -116,17 +122,18 @@ test('إهداء اللاعب: من رصيده، حد 100 باليوم، وال�
 
 test('إهداء الستريمر: من رصيده الأساسي بدون حد يومي', function () {
     var s = makeUser('gs', true, 1);
+    db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(s); // افتتاحي الستريمر 200
     var p = makeUser('gp');
     var r = coins.gift(s, tag + 'gp_cid', 180, { source: 'main', isStreamer: true });
     assert.equal(r.success, true);
     assert.equal(r.balance, 20);
     assert.equal(coins.gift(s, tag + 'gp_cid', 21, { source: 'main', isStreamer: true }).error, 'insufficient_balance');
-    assert.equal(coins.getBalance(p), 380);
+    assert.equal(coins.getBalance(p), 330);
 });
 
 test('متجر العملات: الأدمن يختار العنصر وسعره، والاسترداد يخصم ويمنح', function () {
     var buyer = makeUser('buy');
-    var frame = coins.adminSaveShopItem({ kind: 'frame', ref: 'catalog:level-7', price: 150, stock: 1 });
+    var frame = coins.adminSaveShopItem({ kind: 'frame', ref: 'catalog:level-7', price: 100, stock: 1 });
     assert.equal(frame.success, true);
     assert.equal(coins.adminSaveShopItem({ kind: 'frame', ref: 'catalog:level-7', price: 10 }).error, 'already_listed');
     assert.equal(coins.adminSaveShopItem({ kind: 'frame', ref: 'catalog:nope', price: 10 }).error, 'unknown_item');

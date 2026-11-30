@@ -19,13 +19,14 @@
  * الستريمر (المباراة لازم تكون وقت بث مسجّل — streamer-hours.js):
  *   مباراة فيها 3 لاعبين موثّقين أو أكثر 3 · كل ساعة لعب +20 · كل 5 لاعبين
  *   موثّقين مختلفين باليوم +2 · ترقية مستوى SP = 100 × رقم المستوى.
- *   الحد اليومي 250. ربع أي عملة يكسبها الستريمر تروح لـ«رصيد التوزيع»
+ *   الحد اليومي 200. ربع أي عملة يكسبها الستريمر تروح لـ«رصيد التوزيع»
  *   (pool) اللي ما ينصرف إلا منحاً للاعبين.
  *
- * التصنيف الأسبوعي (يتصفّر سبت 12:00 ص بتوقيت السعودية): توب 10 لاعبين
- * بالفوز وتوب 10 ستريمرز بالساعات ياخذون جوائز — خارج الحد اليومي.
+ * التصنيف الأسبوعي (يتصفّر سبت 12:00 ص بتوقيت السعودية): توب 5 لاعبين
+ * بالفوز وتوب 5 ستريمرز بالساعات ياخذون جوائز — خارج الحد اليومي.
  *
- * رصيد افتتاحي 200 لكل حساب، ينضاف مرة وحدة أول ما تنشأ محفظته.
+ * رصيد افتتاحي ينضاف مرة وحدة أول ما تنشأ المحفظة: 150 للاعب و200 لحساب الستريمر
+ * (isStreamerRow: ستريمر أو أدمن أو صلاحية تشغيل). OPENING_BALANCE = رصيد اللاعب.
  *
  * متجر العملات: الأدمن يختار يدوياً وش ينسترد (إطار/بطاقة إقصاء/بطاقة
  * فوز/دخولية) وسعره. الاسترداد يخصم ويمنح العنصر بنفس المعاملة، فيطلع
@@ -43,7 +44,9 @@ var streamerHours = require('../points/streamer-hours');
 /* ----------------------------------------------------------------------
  * القواعد
  * ---------------------------------------------------------------------- */
-var OPENING_BALANCE = 200;
+// الرصيد الافتتاحي: اللاعب 150، والستريمر 200 (حسب نوع الحساب وقت إنشاء المحفظة)
+var OPENING = { player: 150, streamer: 200 };
+var OPENING_BALANCE = OPENING.player;
 
 var PLAYER = {
     match: 2,
@@ -72,12 +75,13 @@ var STREAMER = {
     playersEvery: 5,
     playersBonus: 2,
     levelBonusPerLevel: 100,
-    dailyCap: 250,
+    dailyCap: 200,
     poolShare: 0.25
 };
 
-var WEEKLY_PLAYERS = [150, 100, 80, 60, 50, 40, 35, 30, 25, 20];
-var WEEKLY_STREAMERS = [500, 350, 250, 200, 150, 120, 100, 80, 60, 50];
+// جوائز التصنيف الأسبوعي: توب 5 (طول القائمة = عدد الفائزين)
+var WEEKLY_PLAYERS = [150, 100, 80, 60, 50];
+var WEEKLY_STREAMERS = [500, 350, 250, 200, 150];
 
 var MAX_GRANT = 100000;
 var HOUR_MS = 3600000;
@@ -227,7 +231,7 @@ function parseList(text) {
 function userExists(userId) { return Boolean(userId && db.prepare('SELECT id FROM users WHERE id = ?').get(userId)); }
 
 /**
- * ينشئ المحفظة أول مرة: رصيد افتتاحي 200، ومستويات SP اللي وصلها الستريمر
+ * ينشئ المحفظة أول مرة: رصيد افتتاحي (150 لاعب / 200 ستريمر)، ومستويات SP اللي وصلها الستريمر
  * قبل النظام تنعلّم «محسوبة» (ما ينصرف عنها بأثر رجعي).
  */
 function ensureWallet(userId) {
@@ -238,7 +242,8 @@ function ensureWallet(userId) {
         var t = now();
         var inserted = db.prepare('INSERT OR IGNORE INTO coin_wallets (user_id, balance, pool_balance, created_at, updated_at) VALUES (?, 0, 0, ?, ?)').run(userId, t, t);
         if (!inserted.changes) return;
-        applyEntry(userId, 'main', OPENING_BALANCE, 'opening', '');
+        var u = db.prepare('SELECT role, is_streamer, permissions FROM users WHERE id = ?').get(userId);
+        applyEntry(userId, 'main', u && isStreamerRow(u) ? OPENING.streamer : OPENING.player, 'opening', '');
         markReachedLevels(userId, false);
     }).immediate();
     return db.prepare('SELECT * FROM coin_wallets WHERE user_id = ?').get(userId);
@@ -843,6 +848,7 @@ function getWallet(userId) {
 function getRules() {
     return {
         openingBalance: OPENING_BALANCE,
+        openingBalances: Object.assign({}, OPENING),
         player: Object.assign({}, PLAYER),
         streamer: Object.assign({}, STREAMER),
         weeklyPlayers: WEEKLY_PLAYERS.slice(),
@@ -852,6 +858,7 @@ function getRules() {
 
 module.exports = {
     OPENING_BALANCE: OPENING_BALANCE,
+    OPENING: OPENING,
     PLAYER: PLAYER,
     STREAMER: STREAMER,
     riyadhDay: riyadhDay,
