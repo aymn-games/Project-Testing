@@ -186,7 +186,10 @@
             ctl = '<button type="button" class="pickv" data-choose="' + esc(id) + '"><span>' + esc(v == null || v === '' ? 'اختيار' : v) + '</span><i aria-hidden="true">▾</i></button>';
         } else if (it.type === 'choice' || it.type === 'multi') {
             var multi = it.type === 'multi', sel = multi ? (Array.isArray(v) ? v.map(String) : []) : null;
-            ctl = '<span class="seg">' + (it.options || []).map(function (o) {
+            // خيارات قليلة وقصيرة (2/4/6/8، الجميع/المتابعون فقط) تبقى بسطر واحد، والعنوان وشرحه هم اللي يلتفّون
+            var opts = it.options || [], chars = opts.reduce(function (n, o) { return n + String(o).length; }, 0);
+            var few = opts.length <= 2 || (opts.length <= 4 && chars <= 16);
+            ctl = '<span class="seg' + (few ? ' few' : '') + '">' + opts.map(function (o) {
                 var on = multi ? sel.indexOf(String(o)) >= 0 : String(o) === String(v);
                 return '<button type="button" class="opt' + (multi ? ' multi' : '') + (on ? ' on' : '') + '" data-set="' + esc(id) + '" data-val="' + esc(o) + '">' + esc(o) + '</button>';
             }).join('') + '</span>';
