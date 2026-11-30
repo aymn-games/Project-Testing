@@ -34,11 +34,12 @@ test.after(function () {
     free._setClock(null); sub._setClock(null);
     free._active.clear();
     made.forEach(function (id) {
-        db.prepare('DELETE FROM free_minutes_usage WHERE user_id = ?').run(id);
+        db.prepare('DELETE FROM free_minutes_used WHERE key = ?').run('u:' + id);
         db.prepare('DELETE FROM streamer_subscriptions WHERE user_id = ?').run(id);
         db.prepare('DELETE FROM subscription_events WHERE user_id = ?').run(id);
         db.prepare('DELETE FROM users WHERE id = ?').run(id);
     });
+    db.prepare("DELETE FROM free_minutes_used WHERE key LIKE ?").run('%' + tag + '%');
 });
 
 test('التجدد 12 بالليل بتوقيت السعودية', function () {
@@ -105,5 +106,40 @@ test('اشترك وهو داخل اللعبة: يوقف العد', function () {
     run(5 * MIN);
     assert.equal(free.info(u).applies, false);
     free.release(u.id, 'c3');
-    assert.equal(db.prepare('SELECT used_ms FROM free_minutes_usage WHERE user_id = ?').get(u.id).used_ms, used);
+    assert.equal(db.prepare('SELECT used_ms FROM free_minutes_used WHERE key = ?').get('u:' + u.id).used_ms, used);
+});
+
+test('فك ربط التيك توك وربطه بحساب جديد ما يرجّع الدقائق', function () {
+    var a = makeUser('ta'), b = makeUser('tb');
+    var link = function (id) { db.prepare('UPDATE users SET tiktok_verified = 1, tiktok_open_id = ?, tiktok_username = ? WHERE id = ?').run('oid_' + tag, 'TT_' + tag, id); };
+    var unlink = function (id) { db.prepare('UPDATE users SET tiktok_verified = 0, tiktok_open_id = NULL, tiktok_username = NULL WHERE id = ?').run(id); };
+    link(a.id);
+    free.hold(a, 'ca');
+    run(20 * MIN);
+    free.release(a.id, 'ca');
+    unlink(a.id); link(b.id);
+    assert.equal(free.info(b).usedMs, 20 * MIN);
+    // الحساب الجديد بدون التيك توك يبقى عنده 30
+    unlink(b.id);
+    assert.equal(free.info(b).usedMs, 0);
+});
+
+test('نفس البث من أكثر من حساب: 30 دقيقة للبث كله، والمتزامن ما ينحسب مرتين', function () {
+    var a = makeUser('sa'), b = makeUser('sb'), c = makeUser('sc');
+    var st = free.streamKey('tiktok', '@Live_' + tag);
+    assert.equal(st, 'st:tiktok:live_' + tag.toLowerCase());
+    // حسابين بنفس الوقت على نفس البث 10 دقائق = 10 على البث
+    free.hold(a, 'c-a', st); free.hold(b, 'c-b', st);
+    run(10 * MIN);
+    assert.equal(free.info(c, st).usedMs, 10 * MIN);
+    free.release(a.id, 'c-a'); free.release(b.id, 'c-b');
+    // حساب ثالث يكمل على نفس البث لين تخلص دقائق البث
+    var cut = [];
+    free.onExhausted(function (id) { if (id === c.id) cut.push(id); });
+    free.hold(c, 'c-c', st);
+    run(21 * MIN);
+    assert.ok(cut.length >= 1);
+    assert.equal(free.blocked(makeUser('sd'), st), true);
+    assert.equal(free.blocked(makeUser('se'), null), false); // حساب جديد على بث ثاني يقدر
+    free.release(c.id, 'c-c');
 });

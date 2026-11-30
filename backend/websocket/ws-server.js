@@ -213,10 +213,12 @@ function normalizeTikTokUsername(name) {
  * الأدمن مستثنى عند المستدعي.
  * @returns {null|{code: string, message: string}}
  */
-function checkSubscription(user) {
-  // بدون اشتراك: مسموح لين تخلص دقائقه المجانية اليوم (free-minutes-service.js)
+function checkSubscription(user, payload, platform) {
+  // بدون اشتراك: مسموح لين تخلص دقائقه المجانية اليوم (free-minutes-service.js) —
+  // دقائقه هو وحساباته المربوطة، ودقائق البث اللي بيتصل فيه (مهما كان الحساب)
   var isBlocked = false;
-  try { isBlocked = freeMinutes.blocked(user); } catch (err) { logger.error('WS Server: subscription check failed:', err); }
+  var stream = payload ? freeMinutes.streamKey(platform, payload.username) : null;
+  try { isBlocked = freeMinutes.blocked(user, stream); } catch (err) { logger.error('WS Server: subscription check failed:', err); }
   if (!isBlocked) return null;
   return { code: 'free_minutes_used', message: freeMinutes.blockedMessage() };
 }
@@ -227,7 +229,7 @@ function checkSubscription(user) {
 function freeHold(entry, connectionId) {
   if (!entry.freeUser || entry.freeHeld) return;
   entry.freeHeld = true;
-  freeMinutes.hold(entry.freeUser, connectionId);
+  freeMinutes.hold(entry.freeUser, connectionId, entry.freeStream || null);
 }
 function freeRelease(entry, connectionId) {
   if (!entry || !entry.freeUser || !entry.freeHeld) return;
@@ -263,7 +265,7 @@ function checkStreamConnectAllowed(payload) {
   if (user.role === 'admin') return null;
   // صلاحية «تشغيل كامل» يمنحها الأدمن (admin.html → منح الصلاحيات): كل
   // الألعاب على أي بث، بدون شرط حساب ستريمر أو ربط تيك توك أو تطابق اليوزر.
-  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user);
+  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user, payload, 'tiktok');
   // حساب ستريمر = اختار "ستريمر" بالتسجيل، أو حوّله الأدمن (can_run_games).
   var isStreamerAccount = Boolean(user.is_streamer) || Boolean(user.permissions && user.permissions.can_run_games);
   if (!isStreamerAccount) {
@@ -271,7 +273,7 @@ function checkStreamConnectAllowed(payload) {
   }
   // أي ستريمر يقدر يتصل بأي بث (حسابه المربوط أو «اتصال بحساب آخر» بمكتبة الألعاب).
   // ساعات البث تنحسب لصاحب الحساب بس لما يكون هو اللي متصل (handleConnectMessage).
-  return checkSubscription(user);
+  return checkSubscription(user, payload, 'tiktok');
 }
 
 // ربط بث كيك/تويتش — نفس شروط تيك توك: حساب ستريمر + اشتراك فعّال. الأدمن
@@ -289,13 +291,13 @@ function checkLinkedPlatformConnectAllowed(platform, payload) {
     return { code: 'auth_required', message: 'لازم تسجّل دخول بحسابك في الموقع عشان تتصل ببث ' + def.label + '.' };
   }
   if (user.role === 'admin') return null;
-  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user);
+  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user, payload, platform);
   var isStreamerAccount = Boolean(user.is_streamer) || Boolean(user.permissions && user.permissions.can_run_games);
   if (!isStreamerAccount) {
     return { code: 'not_streamer', message: 'تشغيل الألعاب لحسابات الستريمر فقط — حسابك حساب لاعب، تواصل مع الإدارة لتحويله لحساب ستريمر.' };
   }
   // أي ستريمر يقدر يتصل بأي قناة، مثل تيك توك فوق.
-  return checkSubscription(user);
+  return checkSubscription(user, payload, platform);
 }
 
 // اسم اللعبة من مسار الصفحة (/games/<slug>/...) — للعرض بلوحة الأدمن فقط.
@@ -501,7 +503,10 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   if (payload.source !== 'library' && payload.source !== 'overlay' && (platform === 'phone' || GAME_PAGE_RE.test(String(payload.page || '')))) {
     try {
       var meteredUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
-      if (meteredUser && meteredUser.role !== 'admin') entry.freeUser = meteredUser;
+      if (meteredUser && meteredUser.role !== 'admin') {
+        entry.freeUser = meteredUser;
+        entry.freeStream = freeMinutes.streamKey(platform, payload.username);
+      }
     } catch (err) { logger.error('WS Server: free minutes user lookup failed:', err); }
   }
 
