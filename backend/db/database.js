@@ -759,6 +759,9 @@ ensureColumn('subscription_codes', 'with_veyro', 'INTEGER NOT NULL DEFAULT 0');
 // وopen_carry_ms = الأيام المحددة اللي كانت باقية وقت المنح (ترجع له لما ينلغي).
 ensureColumn('streamer_subscriptions', 'open_ended', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('streamer_subscriptions', 'open_carry_ms', 'INTEGER NOT NULL DEFAULT 0');
+// يوم التجربة المجاني (startTrial): is_trial=1 لين ينضاف اشتراك حقيقي (كود/متجر/منح).
+// التجربة ما لها أيام سماح — أول ما تخلص يدخل على الدقائق المجانية اليومية.
+ensureColumn('streamer_subscriptions', 'is_trial', 'INTEGER NOT NULL DEFAULT 0');
 // التجربة المجانية (يوم): سجل دائم بحسابات تيك توك اللي جرّبت — المفتاح
 // 'u:<يوزر>' و'o:<open_id>'. ما فيه ربط بجدول users عشان يبقى حتى لو
 // انحذف الحساب، فنفس التيك توك ما ياخذ تجربة ثانية بحساب جديد.
