@@ -140,7 +140,7 @@
         var tries = 0;
         (function check() {
             if (window.__agpNoticesDismissed) return;
-            if (document.querySelector('.agp-sn-bg, .agp-ln-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
+            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-sr-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
             fn();
         }());
     }
