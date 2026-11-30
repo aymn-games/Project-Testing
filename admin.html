@@ -439,8 +439,14 @@ input::placeholder,textarea::placeholder{color:#5b6274}
         <sc-if value="{{ is.codes }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:6px">
             <h1 style="margin:0;font-size:22px;font-weight:600">أكواد الاسترداد</h1>
-            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">اختر الإطار أو بطاقة الإقصاء/الفوز أو باكج (تسويه من «إنشاء باكج» تحت)، وحدد العدد، ثم انسخ الأكواد وارفعها في المتجر. كل كود يُستخدم مرة وحدة فقط من خانة الاسترداد بالبروفايل (الإطار يُمنح بدون دخولية).</p></sc-if>
+            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">اختر الإطار أو بطاقة الإقصاء/الفوز أو باكج (تسويه من تبويب «الباكجات»)، وحدد العدد، ثم انسخ الأكواد وارفعها في المتجر. كل كود يُستخدم مرة وحدة فقط من خانة الاسترداد بالبروفايل (الإطار يُمنح بدون دخولية).</p></sc-if>
           </div>
+          <!-- أقسام شاشة الأكواد — كل قسم بتبويب لحاله (codesTab) -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#0b0d12;border:1px solid #262a37;border-radius:10px;align-self:flex-start;max-width:100%">
+            <sc-for list="{{ codesTabs }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.go }}" style="height:36px;padding:0 16px;border:none;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap;background:{{ t.bg }};color:{{ t.color }}">{{ t.label }}</button></sc-for>
+          </div>
+          <sc-if value="{{ ct.single }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
             <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
               <div style="padding:14px 18px;font-weight:600;border-bottom:1px solid #262a37">توليد دفعة جديدة</div>
@@ -467,6 +473,10 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               <textarea readOnly="{{ true }}" rows="8" dir="ltr" value="{{ codesOut }}" placeholder="الأكواد تظهر هنا بعد التوليد" style="border:none;resize:none;background:#0b0d12;color:#c4b5fd;padding:14px 18px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.8;outline:none"></textarea>
             </div>
           </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.bulk }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
               <span style="font-weight:600">كود استرداد جماعي (اختيار إطار)</span>
@@ -520,15 +530,22 @@ input::placeholder,textarea::placeholder{color:#5b6274}
             </div></div>
             <sc-if value="{{ choiceEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه أكواد اختيار بعد.</div></sc-if>
           </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.subs }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+          <!-- الاشتراكات: كل باقة بتبويب (subTab = أشهر الباقة) + المشتركين والباقات -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#0b0d12;border:1px solid #262a37;border-radius:10px;align-self:flex-start;max-width:100%">
+            <sc-for list="{{ subTabs }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.go }}" style="height:36px;padding:0 16px;border:none;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap;background:{{ t.bg }};color:{{ t.color }}">{{ t.label }}</button></sc-for>
+          </div>
+          <sc-if value="{{ subIsCodes }}" hint-placeholder-val="{{ false }}">
           <!-- أكواد اشتراك الستريمر (backend/subscriptions/subscription-service.js): شهر أو شهرين، والستريمر يفعّلها من بروفايله -->
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
-              <span style="font-weight:600">أكواد اشتراك الستريمر</span>
+              <span style="font-weight:600">أكواد اشتراك الستريمر — {{ subPlanName }}</span>
               <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل كود يستخدمه ستريمر واحد من قسم «الاشتراك» ببروفايله. المدد ورصيد التعليق حسب الباقات (تحت بـ«مشتركين الاشتراك»). لو كان مشترك، الكود يمدّد أو يجدّد اشتراكه حسب اختياره. كود «الألعاب + فيرو» يفعّل كمان اشتراك فيرو بنفس المدة (شهر = 30 يوم).</span>
             </div>
             <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap">
-              <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">المدة</span>
-                <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ subPlanPicks }}" as="pp" hint-placeholder-count="2"><button onClick="{{ pp.pick }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid {{ pp.border }};background:{{ pp.bg }};color:#e7e9ee;font-size:13px;cursor:pointer">{{ pp.label }}</button></sc-for></div></div>
               <!-- «ألعاب + فيرو»: الكود يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle) -->
               <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">يشمل</span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ subVeyroPicks }}" as="vp" hint-placeholder-count="2"><button onClick="{{ vp.pick }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid {{ vp.border }};background:{{ vp.bg }};color:#e7e9ee;font-size:13px;cursor:pointer">{{ vp.label }}</button></sc-for></div></div>
@@ -552,8 +569,10 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                 <td style="padding:11px 18px;border-bottom:1px solid #1d2029"><sc-if value="{{ c.canBurn }}"><button onClick="{{ c.burn }}" style="height:28px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #7f1d1d;font-size:12px;cursor:pointer" style-hover="background:#2a1214">إيقاف</button></sc-if></td>
               </tr></sc-for></tbody>
             </table></div>
-            <sc-if value="{{ subEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه أكواد اشتراك بعد.</div></sc-if>
+            <sc-if value="{{ subEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه أكواد لهالباقة بعد.</div></sc-if>
           </div>
+          </sc-if>
+          <sc-if value="{{ subIsPeople }}" hint-placeholder-val="{{ false }}">
           <!-- مشتركين الاشتراك + الباقات (subscription-service.js listSubscribers/adjustDays/endSubscription/adminUnpause/savePlan) -->
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
@@ -614,6 +633,11 @@ input::placeholder,textarea::placeholder{color:#5b6274}
             </table></div>
             <sc-if value="{{ subscribersEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه مشتركين بعد.</div></sc-if>
           </div>
+          </sc-if>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.reward }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
               <span style="font-weight:600">جائزة فوز مباريات البثين</span>
@@ -638,6 +662,10 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </sc-for>
             </div>
           </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.bundles }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
             <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
               <div style="padding:14px 18px;font-weight:600;border-bottom:1px solid #262a37">إنشاء باكج</div>
@@ -655,11 +683,17 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                 <button onClick="{{ createBundle }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">حفظ الباكج</button>
               </div>
               <div style="padding:10px 18px 14px;border-top:1px solid #1f222c;display:flex;flex-direction:column;gap:6px">
-                <span style="font-size:12px;color:#9199ab">الباكجات المحفوظة (تظهر بقائمة «العنصر» فوق لتوليد أكوادها)</span>
+                <span style="font-size:12px;color:#9199ab">الباكجات المحفوظة (تظهر بقائمة «العنصر» بتبويب «إطارات فردية» لتوليد أكوادها)</span>
                 <sc-for list="{{ bundleRows }}" as="b"><div style="font-size:12.5px"><b>{{ b.name }}</b> <span style="color:#9199ab">— {{ b.items }}</span></div></sc-for>
                 <sc-if value="{{ bundlesEmpty }}"><span style="font-size:12.5px;color:#5b6274">ما فيه باكجات بعد.</span></sc-if>
               </div>
             </div>
+          </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.all }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
             <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
               <div style="padding:14px 18px;font-weight:600;border-bottom:1px solid #262a37">حرق كود (استرجاع)</div>
               <p style="margin:0;padding:12px 18px 0;font-size:12.5px;color:#9199ab;line-height:1.8">يلغي الكود نهائياً فما يقدر أحد يسترده — لأي نوع (إطار، بطاقة، باكج). الكود المستخدم ما ينحرق (اسحب العناصر يدوياً من صفحاتها لو لزم).</p>
@@ -691,6 +725,8 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </tr></sc-for></tbody>
             </table></div>
           </div>
+          </div>
+          </sc-if>
         </sc-if>
 
         <!-- CATALOG -->
@@ -1342,7 +1378,7 @@ function downloadCsv(filename, rows){
 
 class Component extends DCLogic {
   state = (() => { const h=readHash(); return {
-    me:null, page:h.page, usersTab:'players', q:'', drawerId:null, pidDraft:'', emailDraft:'', confirm:null, toast:null,
+    me:null, page:h.page, usersTab:'players', codesTab:(()=>{ try{ return localStorage.getItem('agp:admin-codes-tab')||'single'; }catch(e){ return 'single'; } })(), subView:'codes', q:'', drawerId:null, pidDraft:'', emailDraft:'', confirm:null, toast:null,
     users:null, catalog:null, customFrames:[], elimCardList:[], winCardList:[], codes:null,
     pickType:'internal', pickId:'', pickUser:null, pickState:'empty',
     frameKey:null, libTab:'club', libQ:'', grantTpl:'', grantText:'', entranceModel:'nitro', entranceText:'', entOwned:null, entOwnedFor:null, cardKey:null,
@@ -1814,7 +1850,7 @@ class Component extends DCLogic {
       createBundle:()=>{ const name=s.bundleName.trim(); if(!name) return this.flash('اكتب اسم الباكج أولاً.','err');
         const items=baseItems.filter(x=>s.bundlePick.includes(x.key)).map(x=>x.item); if(items.length<2) return this.flash('اختر عنصرين على الأقل.','err');
         this.busy('bundle',()=>A.adminCreateBundle(name,items)).then(r=>{ if(!r) return; if(!r.success) return this.flash('تعذّر الحفظ: '+(r.error||'unknown'),'err');
-          this.setState({ bundleName:'', bundlePick:[], codesFrame:'bundle:'+r.bundle.id }); this.flash(`تم حفظ باكج "${name}" — تقدر تولّد أكواده الحين.`); this.loadCodes(); }); },
+          this.setState({ bundleName:'', bundlePick:[], codesFrame:'bundle:'+r.bundle.id, codesTab:'single' }); this.flash(`تم حفظ باكج "${name}" — تقدر تولّد أكواده الحين.`); this.loadCodes(); }); },
       burnInput:s.burnInput, onBurnInput:e=>this.setState({ burnInput:e.target.value }),
       burnTyped:()=>{ const c=s.burnInput.trim(); if(!c) return this.flash('اكتب الكود أولاً.','err'); this.burnCode(c); },
       genCodes:()=>{ const f=codeItems.find(x=>x.key===s.codesFrame); if(!f) return this.flash('اختر الإطار أو البطاقة أولاً.','err');
@@ -1881,7 +1917,16 @@ class Component extends DCLogic {
         const adjDays=()=>{ const n=Math.floor(Number(s.subAdjDays)); return n>=1&&n<=365?n:0; };
         const subs=s.subscribers||[];
         return {
-          subPlanPicks:plans.filter(p=>p.active).map(p=>{ const c=pick(p.months); return { label:p.name, border:c.border, bg:c.bg, pick:()=>this.setState({ subMonths:p.months }) }; }),
+          // تبويبات شاشة الأكواد (codesTab) — كل قسم لحاله، والتبويب الأخير ينحفظ بالمتصفح
+          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['all','كل الأكواد']].map(([k,label])=>({ label,
+            bg:s.codesTab===k?'#7c3aed':'transparent', color:s.codesTab===k?'#fff':'#9199ab',
+            go:()=>{ try{ localStorage.setItem('agp:admin-codes-tab',k); }catch(e){} this.setState({ codesTab:k }); } })),
+          ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', all:s.codesTab==='all' },
+          // الاشتراكات: كل باقة فعّالة بتبويب (توليد أكوادها + أكوادها بس)، وتبويب «المشتركين والباقات»
+          subTabs:plans.filter(p=>p.active).map(p=>{ const on=s.subView==='codes'&&s.subMonths===p.months; return { label:'باقة '+p.name, bg:on?'#7c3aed':'transparent', color:on?'#fff':'#9199ab', go:()=>this.setState({ subView:'codes', subMonths:p.months, subOut:'' }) }; })
+            .concat([{ label:'المشتركين والباقات', bg:s.subView==='people'?'#7c3aed':'transparent', color:s.subView==='people'?'#fff':'#9199ab', go:()=>this.setState({ subView:'people' }) }]),
+          subIsCodes:s.subView==='codes', subIsPeople:s.subView==='people',
+          subPlanName:'باقة '+(((plans.find(p=>p.months===s.subMonths))||{}).name||monthsAr(s.subMonths)),
           planRows:plans.map(p=>({ name:p.name, info:`${monthsAr(p.months)} · ${p.pauses} تعليق`, state:p.active?'فعّالة':'موقوفة', color:p.active?'#4ade80':'#9199ab',
             edit:()=>this.setState({ planMonths:p.months, planName:p.name, planPauses:p.pauses }), toggleLabel:p.active?'إيقاف':'تفعيل',
             toggle:()=>this.busy('plan',()=>A.adminSaveSubscriptionPlan({ months:p.months, name:p.name, pauses:p.pauses, active:!p.active })).then(r=>{ if(!r) return;
@@ -1944,8 +1989,8 @@ class Component extends DCLogic {
           copySubCodes:()=>{ const t=s.subOut; if(!t) return; const done=()=>this.flash('تم نسخ الأكواد.');
             const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
             if(navigator.clipboard) navigator.clipboard.writeText(t).then(done,fallback); else fallback(); },
-          subEmpty:!!s.subCodes&&!s.subCodes.length,
-          subRows:(s.subCodes||[]).map(c=>({ code:c.code, months:monthsAr(c.months)+(c.veyro?' + فيرو':''), note:c.note||'—',
+          subEmpty:!!s.subCodes&&!s.subCodes.filter(c=>c.months===s.subMonths).length,
+          subRows:(s.subCodes||[]).filter(c=>c.months===s.subMonths).map(c=>({ code:c.code, months:monthsAr(c.months)+(c.veyro?' + فيرو':''), note:c.note||'—',
             status:c.burnedAt?'موقوف':c.redeemedAt?`مستخدم · ${(c.redeemedBy&&c.redeemedBy.name)||'—'}`:'متاح', color:c.burnedAt?'#f87171':c.redeemedAt?'#9199ab':'#4ade80',
             canBurn:!c.burnedAt&&!c.redeemedAt,
             burn:()=>this.ask('إيقاف الكود؟',`الكود ${c.code} يوقف ومحد يقدر يفعّله.`,'إيقاف',()=>this.busy('subburn',()=>A.adminBurnSubscriptionCode(c.code)).then(r=>{ if(!r) return;
