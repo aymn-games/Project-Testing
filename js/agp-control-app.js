@@ -4,6 +4,7 @@
  * تتصل بـ '/ws/remote' كـ ctl برقم الستريمر (?s=)، وتعرض:
  *  - شبكة الألعاب (لعبتين بكل صف) — الضغط يفتح اللعبة عند الستريمر.
  *  - اللعبة المفتوحة الحين: حالتها، أزرارها، إعداداتها بقيمها، وأوامر الشات.
+ *  - وقت المباراة (لو اللعبة ترسل board): مرآة شاشة الستريمر — matchView تحت.
  * كل ضغطة ترسل نفس أمر الشات (cmd + arg) وصفحة الستريمر تنفّذه
  * (js/agp-remote-control.js) وترد بالنتيجة.
  *
@@ -216,8 +217,130 @@
         return list.map(function (x, k) { return actBtn(x.a, x.i, n % 2 === 1 && k === list.length - 1 && x.a.tone !== 'primary'); }).join('');
     }
 
+    // ---------- شاشة المباراة: مرآة شاشة الستريمر ----------
+    /*
+     * اللعبة ترسل board مع وصف الشاشة (attach({board: fn}) بـ js/agp-remote-control.js):
+     *   kind      مفتاح رسم اللوحة الخاصة باللعبة (BOARDS تحت) — اختياري
+     *   phaseName نص المرحلة، chip: لون الشريحة (attack | recover | live | over)
+     *   timer     {left, total} بالملي ثانية، أو cd: رقم العد التنازلي
+     *   teams     [{name, color:'blue'|'red'|'#hex', score, sub, players:[{n, img, badge, busy, note, out}]}]
+     *   players   نفس شكل لاعبي الفريق — للألعاب الفردية
+     *   events    [{k:'ok'|'fail'|'info', t, at}]
+     *   cover     {icon, title, sub} — غطاء فوق اللوحة (شاشة الشرح، العد، الفائز)
+     *   main      {cmd, label, icon:'play'|'stop'|'again', tone:'go'|'stop', disabled} — الزر الكبير الثابت تحت
+     *   exit      اسم أمر الخروج (زر «خروج» فوق)
+     *   data      بيانات الرسم الخاصة باللعبة (تقراها BOARDS[kind])
+     * الإعدادات = أقسام الوصف نفسها (sections)، وتنفتح بنافذة «الإعدادات».
+     */
+    var IC = {
+        set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        ppl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        ev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+        exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+        play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+        stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+        again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+        x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+    };
+    function actIdx(s, cmd) { var a = s.actions || []; for (var i = 0; i < a.length; i++) if (a[i].cmd === cmd) return i; return -1; }
+    function mmssMs(ms) { var x = Math.max(0, Math.ceil(ms / 1000)); return ('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
+    function tcol(c) { return c === 'blue' ? '#38bdf8' : c === 'red' ? '#fb7185' : (c || '#a78bfa'); }
+    function colorAttr(c) { return c === 'blue' || c === 'red' ? ' ' + c : '" style="--tc:' + esc(c || '#a78bfa'); }
+    function memHtml(p, color) {
+        var ini = esc(Array.from(String(p.n || '؟'))[0] || '؟');
+        return '<span class="mv-mem' + (p.busy ? ' busy' : '') + (p.out ? ' out' : '') + (color === 'blue' || color === 'red' ? ' ' + color : '') + '" title="' + esc(p.n) + '">' +
+            (p.img ? '<img alt="" src="' + esc(p.img) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<b>' + ini + '</b></span>';
+    }
+    function teamCard(t) {
+        var max = 8, ps = (t.players || []).slice(0, max);
+        return '<div class="mv-team' + colorAttr(t.color) + '"><div class="mv-team-top"><span class="mv-tname">' + esc(t.name) + '</span>' +
+            (t.score != null ? '<b class="mv-score">' + esc(t.score) + '</b>' : '') + '</div>' + (t.sub ? '<small class="mv-sub">' + esc(t.sub) + '</small>' : '') +
+            '<div class="mv-roster">' + ps.map(function (p) { return memHtml(p, t.color); }).join('') +
+            ((t.players || []).length > max ? '<span class="mv-mem more"><b>+' + (t.players.length - max) + '</b></span>' : '') + '</div></div>';
+    }
+    /** رسم اللوحة الخاصة بكل لعبة (نسخة مصغّرة من شاشة الستريمر). */
+    var BOARDS = {
+        'box-war': function (b) {
+            var boxes = (b.data && b.data.boxes) || [];
+            return '<div class="mv-boxes">' + boxes.map(function (x) {
+                var c = 'mv-box o-' + x.owner + (x.open ? ' open by-' + x.open.team : '') + (x.cool ? ' cool' : '') + (x.target && !x.open ? ' target' : '');
+                var inner = x.open
+                    ? '<span class="mv-who">' + esc(x.open.by) + '</span>' + (x.open.left != null ? '<span class="mv-qt">⏱ ' + x.open.left + '</span>' : '')
+                    : '<span class="mv-num">' + esc(x.num) + '</span>' + (x.cool ? '<span class="mv-lock">🔒</span>' : '');
+                return '<div class="' + c + '">' + inner + '</div>';
+            }).join('') + '</div>';
+        }
+    };
+    function playerRows(list, color) {
+        return list.length ? list.map(function (pl) {
+            return '<div class="row"><span class="lbl"><span>' + esc(pl.n) + '</span>' + (pl.note ? '<small>' + esc(pl.note) + '</small>' : '') + '</span>' +
+                (pl.badge != null && pl.badge !== '' ? '<span class="mv-badge">' + esc(pl.badge) + '</span>' : '') + memHtml(pl, color) + '</div>';
+        }).join('') : '<div class="row"><span class="lbl"><small>ما فيه لاعبين</small></span></div>';
+    }
+    function matchPanel(s, b) {
+        var p = S.panel, title = '', body = '';
+        if (p === 'set' && (s.sections || []).length) {
+            title = 'الإعدادات';
+            body = '<p class="mv-note">نفس إعدادات شاشة الستريمر. التغيير يوصل اللعبة على طول.</p>' + s.sections.map(function (sec) {
+                return '<div class="h">' + esc(sec.title) + '</div><div class="card">' + sec.items.map(settingRow).join('') + '</div>';
+            }).join('');
+        } else if (p === 'ppl' && (b.teams || b.players)) {
+            title = 'اللاعبين';
+            body = b.teams ? b.teams.map(function (t) {
+                return '<div class="h"><span class="mv-dot' + colorAttr(t.color) + '"></span><span class="mv-grow">' + esc(t.name) + '</span><small>' + (t.players || []).length + ' لاعب' + (t.score != null ? ' · ' + esc(t.score) : '') + '</small></div>' +
+                    '<div class="card">' + playerRows(t.players || [], t.color) + '</div>';
+            }).join('') : '<div class="h"><span>كل اللاعبين</span><small>' + b.players.length + ' لاعب</small></div><div class="card">' + playerRows(b.players, '') + '</div>';
+        } else if (p === 'ev' && b.events) {
+            title = 'الأحداث';
+            body = b.events.length ? '<div class="card">' + b.events.map(function (e) {
+                return '<div class="row mv-ev ' + esc(e.k || 'info') + '"><span class="lbl"><span>' + esc(e.t) + '</span></span><small class="mv-evt">' + esc(e.at || '') + '</small></div>';
+            }).join('') + '</div>' : '<p class="mv-note">ما صار شي للحين. الأحداث تطلع هنا أول ما تبدأ المباراة.</p>';
+        } else { S.panel = null; return ''; }
+        return '<div class="mv-panel" role="dialog" aria-label="' + esc(title) + '"><div class="mv-panel-head"><b>' + esc(title) + '</b>' +
+            '<button type="button" class="mv-x" data-panel="" aria-label="إغلاق">' + IC.x + '</button></div><div class="mv-panel-body">' + body + '</div></div>';
+    }
+    function matchView(s) {
+        var b = s.board, btns = [], g = gameById(s.game);
+        if (b.exit && actIdx(s, b.exit) >= 0) btns.push('<button type="button" class="mv-btn exit" data-act="' + actIdx(s, b.exit) + '">' + IC.exit + '<span>خروج</span></button>');
+        if (b.events) btns.push('<button type="button" class="mv-btn" data-panel="ev">' + IC.ev + '<span>الأحداث</span></button>');
+        if (b.teams || b.players) btns.push('<button type="button" class="mv-btn" data-panel="ppl">' + IC.ppl + '<span>اللاعبين</span></button>');
+        if ((s.sections || []).length) btns.push('<button type="button" class="mv-btn set" data-panel="set">' + IC.set + '<span>الإعدادات</span></button>');
+        var t = b.timer, pct = t && t.total ? Math.max(0, Math.min(100, t.left / t.total * 100)) : 100;
+        var html = '<div class="mv" style="--h:' + hueOf(s.game) + '">' +
+            '<div class="mv-title"><span class="tile">' + esc(g ? g.icon : '🎮') + '</span><b>' + esc(s.gameName || (g && g.name) || '') + '</b></div>' +
+            (btns.length ? '<div class="mv-bar" style="grid-template-columns:repeat(' + btns.length + ',1fr)">' + btns.join('') + '</div>' : '') +
+            '<div class="mv-clock">' + (b.phaseName ? '<span class="mv-chip ' + esc(b.chip || '') + '">' + esc(b.phaseName) + '</span>' : '') +
+                '<b class="mv-time' + (t && t.left < 15000 ? ' warn' : '') + '">' + (t ? mmssMs(t.left) : b.cd ? esc(b.cd) : '--:--') + '</b>' +
+                (t ? '<span class="mv-tbar"><i style="width:' + pct + '%"></i></span>' : '') + '</div>';
+        if (b.teams && b.teams.length) {
+            html += '<div class="mv-hud" style="grid-template-columns:repeat(' + Math.min(b.teams.length, 2) + ',1fr)">' + b.teams.map(teamCard).join('') + '</div>';
+            if (b.teams.length === 2 && b.teams[0].score != null && b.teams[1].score != null) {
+                var a0 = +b.teams[0].score || 0, a1 = +b.teams[1].score || 0, tot = Math.max(1, a0 + a1);
+                html += '<div class="mv-tug"><i style="width:' + (a0 / tot * 100) + '%;background:' + esc(tcol(b.teams[0].color)) + '"></i><i style="width:' + (a1 / tot * 100) + '%;background:' + esc(tcol(b.teams[1].color)) + '"></i></div>';
+            }
+        } else if (b.players && b.players.length) {
+            html += '<div class="mv-strip">' + b.players.slice(0, 24).map(function (p) { return '<span class="mv-pl">' + memHtml(p, '') + '<small>' + esc(p.n) + '</small>' + (p.badge != null && p.badge !== '' ? '<em>' + esc(p.badge) + '</em>' : '') + '</span>'; }).join('') + '</div>';
+        }
+        var area = BOARDS[b.kind] ? BOARDS[b.kind](b) : '';
+        var cover = b.cover ? '<div class="mv-cover' + (b.cover.big ? ' big' : '') + '">' + (b.cover.icon ? '<span class="mv-cicon">' + esc(b.cover.icon) + '</span>' : '') +
+            '<b>' + esc(b.cover.title || '') + '</b>' + (b.cover.sub ? '<span>' + esc(b.cover.sub) + '</span>' : '') + '</div>' : '';
+        if (area || cover) html += '<div class="mv-area' + (area ? '' : ' solo') + '">' + area + cover + '</div>';
+        if (s.status && !area) html += '<div class="status mv-status">' + esc(s.status) + '</div>'; // اللوحة نفسها فيها الوقت والنتيجة
+        // باقي أزرار اللعبة (غير الزر الرئيسي والخروج)
+        var rest = (s.actions || []).map(function (a, i) { return { a: a, i: i }; }).filter(function (x) { return !(b.main && x.a.cmd === b.main.cmd) && x.a.cmd !== b.exit && !x.a.screen; });
+        if (rest.length) html += '<div class="h">إجراءات</div><div class="grid">' + gridBtns(rest.map(function (x) { var a = Object.assign({}, x.a); if (a.tone === 'primary') a.tone = ''; return { a: a, i: x.i }; })) + '</div>';
+        html += '</div>';
+        if (b.main && actIdx(s, b.main.cmd) >= 0) {
+            var m = b.main;
+            html += '<div class="mv-dock"><button type="button" class="mv-main ' + (m.tone === 'stop' ? 'stop' : 'go') + '" data-act="' + actIdx(s, m.cmd) + '"' + (m.disabled ? ' disabled' : '') + '>' +
+                (IC[m.icon] || '') + esc(m.label || (s.actions[actIdx(s, m.cmd)] || {}).label || '') + '</button></div>';
+        }
+        return html + matchPanel(s, b);
+    }
+
     function gameView() {
         var s = S.state;
+        if (s.board) return matchView(s);
         var g = gameById(s.game);
         var html = '<div class="hero fade" style="--h:' + hueOf(s.game) + '"><div class="hero-head"><span class="tile">' + esc(g ? g.icon : '🎮') + '</span>' +
             '<span class="hero-t"><b>' + esc(s.gameName || (g && g.name) || '') + '</b>' + (s.page ? '<span class="chip">' + esc(s.page) + '</span>' : '') + '</span></div>' +
@@ -283,7 +406,13 @@
         else body += '<div class="h"><span>اختر لعبة</span><small>تنفتح إعداداتها عند الستريمر</small></div>' + gamesGrid();
         var animate = S._lastView !== view;
         S._lastView = view;
+        // نافذة مفتوحة (إعدادات/لاعبين/أحداث): نحافظ على مكان التمرير، وما نعيد حركة الفتح مع كل تحديث
+        var pb = app.querySelector('.mv-panel-body'), pst = pb ? pb.scrollTop : 0;
+        if (!(s && s.board) || view !== 'game') S.panel = null;
         app.innerHTML = header() + '<div class="wrap">' + body + '</div>' + tabbar(view);
+        var pb2 = app.querySelector('.mv-panel-body'); if (pb2) pb2.scrollTop = pst;
+        var pn = app.querySelector('.mv-panel'); if (pn && S._lp === S.panel) pn.style.animation = 'none'; S._lp = S.panel;
+        document.body.classList.toggle('mv-on', !!app.querySelector('.mv-dock'));
         if (!animate) {
             Array.prototype.forEach.call(app.querySelectorAll('.fade'), function (e) { e.classList.remove('fade'); });
             window.scrollTo(0, y);
@@ -367,6 +496,7 @@
         var t = e.target.closest ? e.target.closest('button') : null;
         if (!t || t.disabled) return;
         var v, it;
+        if ((v = t.getAttribute('data-panel')) != null) { S.panel = v || null; render(); return; }
         if ((v = t.getAttribute('data-game'))) {
             var g = gameById(v);
             if (v !== 'library' && (!g || !g.ready)) { toast((g ? g.name : 'اللعبة') + ': التحكم فيها قريباً', false); return; }

@@ -28,6 +28,7 @@
  *     page: 'الإعدادات',             // اسم الشاشة
  *     connect: ER.connect,           // اتصال الشات بالبث (اختياري)
  *     status: function () { return 'باقي 12 لاعب'; },   // سطر حالة للجوال (اختياري)
+ *     board: function () { return {...}; },   // شاشة المباراة بالجوال — مرآة شاشة الستريمر (اختياري، الشكل بـ js/agp-control-app.js)
  *     commands: [{
  *       names: ['ابدأ'],             // أول اسم = اسم الأمر بالجوال
  *       args: '<اسم>' | '[تشغيل / ايقاف]',  // <> إلزامي، [] اختياري
@@ -256,6 +257,7 @@
             commands: (opts && opts.commands) || [],
             mirror: !!(opts && opts.mirror),
             mirrorExclude: (opts && opts.mirrorExclude) || '',
+            board: opts && typeof opts.board === 'function' ? opts.board : null,
             auto: !!(opts && opts._auto)
         };
         if (!_page.auto) _explicit = true;
@@ -403,8 +405,12 @@
         var status = '';
         if (typeof _page.status === 'function') { try { status = String(_page.status() || ''); } catch (e) { status = ''; } }
         var g = _page.game && AGP.remoteGames && AGP.remoteGames.find ? AGP.remoteGames.find(_page.game) : null;
+        // شاشة المباراة بالجوال (مرآة شاشة الستريمر): اللعبة ترسل حالتها، و control.html يرسمها
+        var board = null;
+        if (_page.board) { try { board = _page.board() || null; } catch (e) { board = null; } }
         return {
             v: 1,
+            board: board,
             game: _page.game,
             gameName: g ? g.name : (_page.game ? _page.game : 'مكتبة الألعاب'),
             page: _page.page,
