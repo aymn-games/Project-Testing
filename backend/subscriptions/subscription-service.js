@@ -404,12 +404,16 @@ function burnCode(rawCode) {
 /** الأدمن: كل المشتركين مع حالتهم (الفعّال أولاً، ثم الأقرب انتهاءً). */
 function listSubscribers() {
     var rows = db.prepare(
-        'SELECT s.user_id, u.username, u.display_name, u.custom_id, u.tiktok_username FROM streamer_subscriptions s JOIN users u ON u.id = s.user_id'
+        'SELECT s.user_id, u.username, u.display_name, u.custom_id, u.tiktok_username, u.tiktok_verified, u.tiktok_display_name, u.tiktok_avatar_url ' +
+        'FROM streamer_subscriptions s JOIN users u ON u.id = s.user_id'
     ).all();
     return rows.map(function (r) {
         var st = status(r.user_id).subscription;
         return {
-            userId: r.user_id, name: r.display_name || r.username, customId: r.custom_id, tiktok: r.tiktok_username || null,
+            userId: r.user_id, name: r.display_name || r.username, username: r.username || null, customId: r.custom_id, tiktok: r.tiktok_username || null,
+            // لخانة «الحسابات المشتركة» بلوحة الأدمن: اسم وصورة حساب التيك توك الموثّق
+            tiktokName: r.tiktok_verified ? (r.tiktok_display_name || null) : null, tiktokAvatar: r.tiktok_verified ? (r.tiktok_avatar_url || null) : null,
+            startedAt: st.startedAt,
             active: st.active, openEnded: st.openEnded, carryMs: st.carryMs || 0, paused: st.paused, remainingMs: st.remainingMs, endsAt: st.endsAt, months: st.months,
             pausesUsed: st.pausesUsed, pausesAllowed: st.pausesAllowed, expiringSoon: st.expiringSoon
         };
