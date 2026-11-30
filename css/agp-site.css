@@ -1408,6 +1408,10 @@ body.lock{overflow:hidden}
   background:linear-gradient(180deg,#a782ec,#7448c8);box-shadow:0 14px 28px -14px rgba(122,63,212,.95),inset 0 1px 0 rgba(255,255,255,.22);transition:filter .2s,transform .15s}
 .pl.best .pl-btn{color:#2a1d05;border-color:rgba(255,236,180,.5);background:linear-gradient(180deg,#f6dc95,#d6a947);box-shadow:0 14px 28px -14px rgba(214,169,71,.95),inset 0 1px 0 rgba(255,255,255,.4)}
 .pl-btn:hover{filter:brightness(1.08)}
+a.pl-btn{text-decoration:none}
+.pz-salla{max-width:920px;margin:var(--s4) auto 0;text-align:center;font-size:.86rem;color:var(--text-3)}
+.pz-salla[hidden]{display:none}
+.pz-salla a{color:#d878ff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .pl-btn[disabled]{cursor:not-allowed;filter:saturate(.75) brightness(.9)}
 .pl-btn .soon{font-size:.72rem;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,.22)}
 .pl-btn:focus-visible,.pz-trial button:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}

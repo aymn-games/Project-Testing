@@ -47,11 +47,38 @@
     });
   }
 
-  /* اشترك */
+  /* اشترك — الدفع عبر سلة (js/agp-salla.js): كل زر يصير رابط لصفحة الدفع بتبويب جديد،
+     بدون دخول وبدون انتظار 1 ديسمبر، ويظهر تحت الباقات سطر تفعيل الكود.
+     لو SALLA_CHECKOUT_ENABLED = false يرجع المنطق القديم تحت كما هو. */
+  var SALLA = window.AGPSalla;
+  var sallaOn = Boolean(SALLA && SALLA.SALLA_CHECKOUT_ENABLED && SALLA.plans);
+  if (sallaOn) {
+    Array.prototype.forEach.call(document.querySelectorAll('.pl-btn[data-plan]'), function (b) {
+      var p = SALLA.plans[b.dataset.plan];
+      if (!p || !p.url) return;
+      var a = document.createElement('a');
+      a.className = b.className;
+      a.dataset.plan = b.dataset.plan;
+      a.href = p.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = b.innerHTML;
+      var soon = a.querySelector('.soon'); if (soon) soon.remove();
+      b.replaceWith(a);
+    });
+    var note = $('#pz-salla');
+    if (note) {
+      var link = note.querySelector('a');
+      if (link) link.href = profileUrl('#subscription');
+      note.hidden = false;
+    }
+  }
+
   var plans = $('.pz-plans');
   if (plans) plans.addEventListener('click', function (e) {
     var b = e.target.closest('.pl-btn');
     if (!b) return;
+    if (b.tagName === 'A') return; // رابط سلة: المتصفح يفتحه بتبويب جديد
     if (Date.now() < START_AT) { toast('الاشتراكات تبدأ 1 ديسمبر وحاليا كل الألعاب مفتوحة'); return; }
     if (!signedIn()) { if (window.AGPSite) window.AGPSite.openAuth(); else location.href = 'login.html?next=pricing.html'; return; }
     location.href = profileUrl('#subscription');
