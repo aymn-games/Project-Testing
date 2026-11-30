@@ -286,6 +286,76 @@
   .mv-ev .lbl span{font-weight:500;font-size:13.5px}
   .mv-ev.ok .lbl span{color:#a7f3d0} .mv-ev.fail .lbl span{color:#fecdd3}
   .mv-evt{flex:none;color:var(--dim);font-variant-numeric:tabular-nums}
+  /* حرب الفريقين */
+  .mv-turn{--tc:#a78bfa;display:flex;align-items:center;gap:10px;padding:8px 12px;margin-bottom:8px;border-radius:14px;border:1.5px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent)}
+  .mv-turn .mv-mem{width:34px;height:34px;background:var(--tc);font-size:14px}
+  .mv-turn small{display:block;color:var(--muted);font-size:11px} .mv-turn b{font-size:15px}
+  .mv-card{--cc:#22c55e;display:flex;flex-direction:column;gap:2px;padding:8px 12px;margin-bottom:8px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--cc) 55%,transparent);background:color-mix(in srgb,var(--cc) 10%,transparent);text-align:right}
+  .mv-card.now{box-shadow:0 0 0 3px color-mix(in srgb,var(--cc) 25%,transparent)}
+  .mv-card-l{font-size:11.5px;font-weight:700;color:var(--cc)} .mv-card-l b{font-size:15px}
+  .mv-card-t{font-size:13.5px;font-weight:600} .mv-card small{font-size:11px;color:var(--muted)}
+  .mv-tiles{display:grid;gap:4px;direction:ltr}
+  .mv-tile{aspect-ratio:1;border-radius:7px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,#241d3c,#140f22);color:#e9e3ff;
+    font:700 11.5px "IBM Plex Sans Arabic",sans-serif;display:grid;place-items:center;padding:0;font-variant-numeric:tabular-nums}
+  button.mv-tile{cursor:pointer} button.mv-tile:active{transform:scale(.92);background:rgba(139,92,246,.4)}
+  .mv-tile.done{border:1px dashed rgba(255,255,255,.07);background:transparent}
+  /* كود نيمز */
+  .mv-hint{--tc:#a78bfa;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;margin-bottom:8px;border-radius:14px;border:1.5px solid var(--tc);background:color-mix(in srgb,var(--tc) 16%,transparent)}
+  .mv-hint small{color:var(--muted);font-size:11px} .mv-hint b{font:700 20px "Noto Kufi Arabic",sans-serif}
+  .mv-hint em{font-style:normal;min-width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--tc);color:#fff;font-weight:700}
+  .mv-hint.wait span{font-size:13px;font-weight:600}
+  .mv-words{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .mv-word{position:relative;min-height:52px;padding:14px 2px 4px;border-radius:9px;border:none;background:linear-gradient(165deg,#fdecdb,#f2d4b6);color:#3a2414;box-shadow:0 3px 0 #d8ae89;
+    display:flex;align-items:center;justify-content:center;text-align:center;font:700 11px/1.25 "IBM Plex Sans Arabic",sans-serif;overflow:hidden;word-break:break-word}
+  .mv-word i{position:absolute;top:2px;right:4px;font-style:normal;font-size:9px;opacity:.6}
+  .mv-word em{position:absolute;top:2px;left:3px;font-style:normal;min-width:15px;height:15px;border-radius:8px;background:#7c3aed;color:#fff;font-size:9.5px;display:grid;place-items:center}
+  .mv-word em.v{background:rgba(58,36,20,.7)}
+  .mv-word.t1{background:linear-gradient(160deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 3px 0 #7f1d1d}
+  .mv-word.t2{background:linear-gradient(160deg,#3b82f6,#1d4ed8);color:#fff;box-shadow:0 3px 0 #1e3a8a}
+  .mv-word.t0{background:#e6d6b4;color:#5b4a2e;box-shadow:0 3px 0 #b9a47c}
+  .mv-word.tx{background:#17131f;color:#fca5a5;box-shadow:0 3px 0 #000}
+  .mv-word.auto{opacity:.7}
+  .mv-word.picked{outline:3px solid #a855f7;outline-offset:1px}
+  button.mv-word{cursor:pointer} button.mv-word:active{transform:scale(.94)}
+  /* إكس أو */
+  .mv-vs{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .mv-vs span{--tc:#a78bfa;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--tc) 50%,transparent);font-weight:600;font-size:13.5px}
+  .mv-vs span.on{background:color-mix(in srgb,var(--tc) 22%,transparent);border-color:var(--tc)}
+  .mv-vs b{font:700 18px/1 "IBM Plex Sans Arabic",sans-serif;color:var(--tc)} .mv-vs i{font-style:normal;color:var(--muted);font-size:12px}
+  .mv-xo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:0 auto;direction:ltr}
+  .mv-xc{--tc:#fff;aspect-ratio:1;border-radius:14px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);display:grid;place-items:center}
+  .mv-xc b{font:700 44px/1 "IBM Plex Sans Arabic",sans-serif;color:var(--tc)} .mv-xc small{color:var(--dim);font-size:14px}
+  .mv-xc.last{border-color:color-mix(in srgb,var(--tc) 60%,transparent)}
+  .mv-xc.win{background:color-mix(in srgb,var(--tc) 25%,transparent);border-color:var(--tc)}
+  /* توصيل النقاط */
+  .mv-dots{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;direction:ltr}
+  /* أسرع إجابة */
+  .mv-q{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px;border-radius:16px;border:1.5px solid rgba(167,139,250,.35);background:rgba(139,92,246,.08);text-align:center}
+  .mv-q small{color:var(--muted);font-size:12px} .mv-q b{font:700 24px/1.4 "Noto Kufi Arabic",sans-serif;word-break:break-word}
+  .mv-q img{max-width:180px;max-height:120px;border-radius:10px} .mv-q-emo{font-size:52px;line-height:1}
+  .mv-q em{font-style:normal;margin-top:4px;padding:4px 12px;border-radius:999px;background:rgba(52,211,153,.14);color:#a7f3d0;font-weight:700;font-size:14px}
+  .mv-ans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+  .mv-ans span{--tc:#a78bfa;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--tc);font-size:13px;font-weight:600}
+  .mv-ans i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--tc);color:#fff;display:grid;place-items:center;font-size:11px}
+  .mv-ans b{color:var(--gold);font-size:12.5px}
+  /* تحدي المفردات */
+  .mv-vlbl{margin:6px 2px 4px;font-size:11.5px;color:var(--muted);text-align:right}
+  .mv-vw{display:flex;justify-content:center;gap:6px;direction:rtl;flex-wrap:wrap}
+  .mv-vw span{width:40px;height:46px;border-radius:10px;display:grid;place-items:center;font:700 22px "Noto Kufi Arabic",sans-serif;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12)}
+  .mv-vw span.on{background:rgba(251,191,36,.18);border-color:#fbbf24;color:#fde68a}
+  .mv-vw.pend span{border-style:dashed} .mv-vw.dup span{border-color:#f87171}
+  .mv-vteams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .mv-vteams>div{--tc:#a78bfa;padding:8px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--tc) 50%,transparent)}
+  .mv-vteams small{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+  .mv-vteams>div>div{display:flex;flex-wrap:wrap;gap:4px}
+  .mv-vteams i{font-style:normal;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:13px;background:color-mix(in srgb,var(--tc) 22%,transparent)}
+  /* شد الحبل */
+  .mv-tow{display:flex;flex-direction:column;gap:12px;padding:8px 4px}
+  .mv-tow-names{display:flex;justify-content:space-between;direction:ltr;font-weight:700;font-size:13px}
+  .mv-tow-rope{position:relative;height:16px;border-radius:9px;direction:ltr;background:linear-gradient(90deg,var(--l),rgba(255,255,255,.12) 50%,var(--r))}
+  .mv-tow-rope .mid{position:absolute;left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px;background:rgba(255,255,255,.5)}
+  .mv-tow-rope b{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#fde68a;border:3px solid #fff;box-shadow:0 0 14px rgba(253,230,138,.7);transition:left .3s}
+  .mv-tow-auto{color:var(--muted);font-size:11.5px;text-align:center}
   /* استحواذ: 30 صندوق، الأزرق يسار والأحمر يمين (نفس شاشة الستريمر) */
   .mv-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 5px;direction:ltr;position:relative}
   .mv-boxes::after{content:"";position:absolute;top:-6px;bottom:-6px;left:50%;width:3px;margin-left:-1.5px;border-radius:3px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.25),transparent);pointer-events:none}

@@ -230,6 +230,7 @@
      *   main      {cmd, label, icon:'play'|'stop'|'again', tone:'go'|'stop', disabled} — الزر الكبير الثابت تحت
      *   exit      اسم أمر الخروج (زر «خروج» فوق)
      *   data      بيانات الرسم الخاصة باللعبة (تقراها BOARDS[kind])
+     * عنصر باللوحة يقدر يكون زر أمر: <button data-cmdx="اسم الأمر" data-arg="القيمة" [data-confirm="سؤال"]>
      * الإعدادات = أقسام الوصف نفسها (sections)، وتنفتح بنافذة «الإعدادات».
      */
     var IC = {
@@ -260,6 +261,94 @@
     }
     /** رسم اللوحة الخاصة بكل لعبة (نسخة مصغّرة من شاشة الستريمر). */
     var BOARDS = {
+        // حرب الفريقين: صاحب الدور، آخر بطاقة، والمربعات (الضغط يفتح المربع باسم صاحب الدور)
+        'team-war': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.turn) h += '<div class="mv-turn" style="--tc:' + esc(d.turn.color) + '"><span class="mv-mem"><b>' + esc(Array.from(d.turn.name)[0] || '؟') + '</b></span><span><small>الدور على · ' + esc(d.turn.team) + '</small><b>' + esc(d.turn.name) + '</b></span></div>';
+            if (d.card) h += '<div class="mv-card' + (d.card.now ? ' now' : '') + '" style="--cc:' + esc(d.card.c) + '"><span class="mv-card-l">' + esc(d.card.label) + (d.card.val ? ' <b>' + esc(d.card.val) + '</b>' : '') + '</span><span class="mv-card-t">' + esc(d.card.text) + '</span><small>' + esc(d.card.cap) + '</small></div>';
+            h += '<div class="mv-tiles" style="grid-template-columns:repeat(' + (d.cols || 10) + ',minmax(0,1fr))">' + (d.tiles || []).map(function (c, i) {
+                var n = i + 1;
+                if (!c) return '<span class="mv-tile done"></span>';
+                return d.canPick ? '<button type="button" class="mv-tile" data-cmdx="مربع" data-arg="' + n + '">' + n + '</button>' : '<span class="mv-tile">' + n + '</span>';
+            }).join('') + '</div>';
+            return h;
+        },
+        // كود نيمز: 25 كلمة (لون المفتوحة بس)، التلميح، والضغط يختار الصندوق وقت دور الفريق
+        'codenames': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.hint) h += '<div class="mv-hint" style="--tc:' + esc(d.turnC) + '"><small>التلميح</small><b>' + esc(d.hint.w) + '</b><em>' + esc(d.hint.n) + '</em>' + (d.hint.old ? '<small>+ ' + esc(d.hint.old) + ' قديم</small>' : '') + '</div>';
+            else if (d.wait) h += '<div class="mv-hint wait" style="--tc:' + esc(d.turnC) + '"><span>' + esc(d.wait) + '</span></div>';
+            h += '<div class="mv-words">' + (d.tiles || []).map(function (x, i) {
+                var cls = 'mv-word' + (x.t === 1 ? ' t1' : x.t === 2 ? ' t2' : x.t === 0 ? ' t0' : x.t === -1 ? ' tx' : '') + (x.auto ? ' auto' : '') + (x.pick ? ' picked' : '');
+                var inner = '<i>' + (i + 1) + '</i><span>' + esc(x.w) + '</span>' + (x.pick ? '<em>' + x.pick + '</em>' : x.votes ? '<em class="v">' + x.votes + '</em>' : '');
+                return d.canPick && x.t == null ? '<button type="button" class="' + cls + '" data-cmdx="اختيار" data-arg="' + (i + 1) + '">' + inner + '</button>' : '<span class="' + cls + '">' + inner + '</span>';
+            }).join('') + '</div>';
+            return h;
+        },
+        // إكس أو: اللاعبين بالجولة وعلامة كل واحد، ولوحة 3×3 (المربع الفاضي برقمه، وخط الفوز يضيء)
+        'xo': function (b) {
+            var d = b.data || {}, h = '', col = d.colors || ['#a78bfa', '#38bdf8'], line = d.line || [];
+            if (d.vs) h += '<div class="mv-vs">' + [0, 1].map(function (i) {
+                return '<span class="' + (d.turn === i ? 'on' : '') + '" style="--tc:' + esc(col[i]) + '"><b>' + esc(d.syms && d.syms[i] || '؟') + '</b>' + esc(d.vs[i] || '') + '</span>';
+            }).join('<i>ضد</i>') + '</div>';
+            h += '<div class="mv-xo">' + (d.board || []).map(function (v, k) {
+                var on = line.indexOf(k) >= 0, sym = v == null ? '' : (d.syms && d.syms[v]) || (v ? 'O' : 'X');
+                return '<span class="mv-xc' + (on ? ' win' : '') + (d.last === k ? ' last' : '') + '"' + (v != null ? ' style="--tc:' + esc(col[v]) + '"' : '') + '>' + (v == null ? '<small>' + (k + 1) + '</small>' : '<b>' + esc(sym) + '</b>') + '</span>';
+            }).join('') + '</div>';
+            return h;
+        },
+        // توصيل النقاط: النقاط بأرقامها، الخطوط بلون الفريق اللي رسمها، والمربعات المكتملة
+        'dots': function (b) {
+            var d = b.data || {}, R = d.rows || 0, C = d.cols || 0, G = 40, P = 18, W = C * G + P * 2, H = R * G + P * 2, out = [];
+            var x = function (c) { return P + c * G; }, y = function (r) { return P + r * G; };
+            for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) { var bx = d.boxes[r * C + c]; if (bx) out.push('<rect x="' + (x(c) + 3) + '" y="' + (y(r) + 3) + '" width="' + (G - 6) + '" height="' + (G - 6) + '" rx="5" fill="' + esc(d.box[bx]) + '" opacity=".55"/>'); }
+            for (r = 0; r <= R; r++) for (c = 0; c < C; c++) { var t = d.h[r * C + c]; out.push('<line x1="' + x(c) + '" y1="' + y(r) + '" x2="' + x(c + 1) + '" y2="' + y(r) + '" stroke="' + (t ? esc(d.col[t]) : 'rgba(255,255,255,.08)') + '" stroke-width="' + (t ? 4 : 2) + '" stroke-linecap="round"' + (t ? '' : ' stroke-dasharray="2 5"') + '/>'); }
+            for (r = 0; r < R; r++) for (c = 0; c <= C; c++) { var t2 = d.v[r * (C + 1) + c]; out.push('<line x1="' + x(c) + '" y1="' + y(r) + '" x2="' + x(c) + '" y2="' + y(r + 1) + '" stroke="' + (t2 ? esc(d.col[t2]) : 'rgba(255,255,255,.08)') + '" stroke-width="' + (t2 ? 4 : 2) + '" stroke-linecap="round"' + (t2 ? '' : ' stroke-dasharray="2 5"') + '/>'); }
+            for (r = 0; r <= R; r++) for (c = 0; c <= C; c++) {
+                out.push('<circle cx="' + x(c) + '" cy="' + y(r) + '" r="4" fill="#e9e3ff"/>');
+                if (d.nums) out.push('<text x="' + (x(c) + 6) + '" y="' + (y(r) - 5) + '" font-size="9" font-weight="700" fill="rgba(233,227,255,.65)">' + (r * (C + 1) + c + 1) + '</text>');
+            }
+            return '<svg class="mv-dots" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="لوحة النقاط">' + out.join('') + '</svg>';
+        },
+        // أسرع إجابة: مين يجاوب الحين، بطاقة السؤال (الجواب يطلع بنتيجة الجولة بس)، وترتيب الإجابات الصحيحة
+        'fastest-answer': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.vs) h += '<div class="mv-vs">' + d.vs.map(function (x) { return '<span style="--tc:' + esc(x.c) + '"><b>●</b>' + esc(x.n || '') + '</span>'; }).join('<i>ضد</i>') + '</div>';
+            if (d.q) {
+                var q = d.q;
+                h += '<div class="mv-q"><small>' + esc(q.cat || '') + (q.sub ? ' · ' + esc(q.sub) : '') + '</small>' +
+                    (q.img ? '<img alt="" src="' + esc(q.img) + '" referrerpolicy="no-referrer">' : '') +
+                    (q.emoji ? '<span class="mv-q-emo">' + esc(q.emoji) + '</span>' : '') +
+                    (q.prompt ? '<b dir="auto">' + esc(q.prompt) + '</b>' : '') +
+                    (q.words ? '<b>' + q.words.map(esc).join(' · ') + '</b>' : '') +
+                    (q.answer ? '<em>الجواب: ' + esc(q.answer) + '</em>' : '') + '</div>';
+            }
+            if (d.answers && d.answers.length) h += '<div class="mv-ans">' + d.answers.map(function (a) {
+                return '<span style="--tc:' + esc(a.c) + '"><i>' + a.rank + '</i>' + esc(a.n) + (a.pts ? '<b>+' + a.pts + '</b>' : '') + '</span>';
+            }).join('') + '</div>';
+            return h || '<div class="mv-note" style="text-align:center">بانتظار السؤال</div>';
+        },
+        // تحدي المفردات: الكلمة الحالية (الحرف المتغيّر يضيء)، الإجابة اللي تنتظر القبول، وحروف كل فريق
+        'vocab': function (b) {
+            var d = b.data || {}, h = '';
+            var word = function (w, pos, cls) { return '<div class="mv-vw ' + (cls || '') + '">' + Array.from(String(w || '')).map(function (ch, i) { return '<span' + (i === pos ? ' class="on"' : '') + '>' + esc(ch) + '</span>'; }).join('') + '</div>'; };
+            if (d.turnName) h += '<div class="mv-turn" style="--tc:' + esc(d.turnC) + '"><span class="mv-mem"><b>' + esc(Array.from(d.turnName)[0] || '؟') + '</b></span><span><small>الدور على</small><b>' + esc(d.turnName) + '</b></span></div>';
+            h += '<div class="mv-vlbl">الكلمة الحالية</div>' + word(d.word, d.changed);
+            if (d.pending) h += '<div class="mv-vlbl">إجابة ' + esc(d.pending.by || '') + (d.pending.dup ? ' · ⚠️ مكررة' : '') + '</div>' + word(d.pending.word, d.pending.pos, 'pend' + (d.pending.dup ? ' dup' : ''));
+            h += '<div class="mv-vteams">' + (d.letters || []).map(function (t) {
+                return '<div style="--tc:' + esc(t.c) + '"><small>حروف ' + esc(t.name) + ' (' + t.l.length + ')</small><div>' + t.l.map(function (x) { return '<i>' + esc(x) + '</i>'; }).join('') + '</div></div>';
+            }).join('') + '</div>';
+            return h;
+        },
+        // شد الحبل: الحبل وعقدة النص (تتحرك لجهة الفريق اللي يسحب أقوى)، وكلمة التحدي لو فيه
+        'tug-of-war': function (b) {
+            var d = b.data || {}, c = d.colors || ['#38bdf8', '#fb7185'], x = Math.max(4, Math.min(96, 50 + (+d.pos || 0) / 2));
+            return '<div class="mv-tow" style="--l:' + esc(c[0]) + ';--r:' + esc(c[1]) + '">' +
+                '<div class="mv-tow-names"><span style="color:' + esc(c[0]) + '">← ' + esc(d.names && d.names[0] || '') + '</span><span style="color:' + esc(c[1]) + '">' + esc(d.names && d.names[1] || '') + ' →</span></div>' +
+                '<div class="mv-tow-rope"><i class="mid"></i><b style="left:' + x + '%"></b></div>' +
+                (d.ch ? '<div class="mv-hint"><small>أول من يكتب</small><b>' + esc(d.ch) + '</b></div>' : '') +
+                '<small class="mv-tow-auto">الدخول التلقائي: ' + (d.autoJoin ? 'مفعّل' : 'مقفول') + '</small></div>';
+        },
         'box-war': function (b) {
             var boxes = (b.data && b.data.boxes) || [];
             return '<div class="mv-boxes">' + boxes.map(function (x) {
@@ -310,7 +399,7 @@
             '<div class="mv-title"><span class="tile">' + esc(g ? g.icon : '🎮') + '</span><b>' + esc(s.gameName || (g && g.name) || '') + '</b></div>' +
             (btns.length ? '<div class="mv-bar" style="grid-template-columns:repeat(' + btns.length + ',1fr)">' + btns.join('') + '</div>' : '') +
             '<div class="mv-clock">' + (b.phaseName ? '<span class="mv-chip ' + esc(b.chip || '') + '">' + esc(b.phaseName) + '</span>' : '') +
-                '<b class="mv-time' + (t && t.left < 15000 ? ' warn' : '') + '">' + (t ? mmssMs(t.left) : b.cd ? esc(b.cd) : '--:--') + '</b>' +
+                (t || b.cd ? '<b class="mv-time' + (t && t.left < 15000 ? ' warn' : '') + '">' + (t ? mmssMs(t.left) : esc(b.cd)) + '</b>' : '') + // بدون مؤقت: ما نعرض «--:--»
                 (t ? '<span class="mv-tbar"><i style="width:' + pct + '%"></i></span>' : '') + '</div>';
         if (b.teams && b.teams.length) {
             html += '<div class="mv-hud" style="grid-template-columns:repeat(' + Math.min(b.teams.length, 2) + ',1fr)">' + b.teams.map(teamCard).join('') + '</div>';
@@ -497,6 +586,12 @@
         if (!t || t.disabled) return;
         var v, it;
         if ((v = t.getAttribute('data-panel')) != null) { S.panel = v || null; render(); return; }
+        // ضغطة على عنصر باللوحة (مربع، صندوق، خلية…): أمر مباشر بقيمته
+        if ((v = t.getAttribute('data-cmdx'))) {
+            var arg = t.getAttribute('data-arg') || '', cf = t.getAttribute('data-confirm');
+            if (cf) confirmThen(cf, function () { sendCmd(v, arg); }); else sendCmd(v, arg);
+            return;
+        }
         if ((v = t.getAttribute('data-game'))) {
             var g = gameById(v);
             if (v !== 'library' && (!g || !g.ready)) { toast((g ? g.name : 'اللعبة') + ': التحكم فيها قريباً', false); return; }

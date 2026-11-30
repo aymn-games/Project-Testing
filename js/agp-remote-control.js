@@ -454,11 +454,14 @@
     function templateSettings(comp, SETTINGS, opts) {
         opts = opts || {};
         var api = { get: function (k) { return comp.state.values[k]; }, set: function (k, v) { comp.set(k, v); } };
-        var cmds = [];
+        var cmds = [], seen = {};
+        // نفس العنوان بأكثر من قسم («اسم الفريق» للفريقين): نضيف اسم القسم عشان كل صف يكون له أمر خاص فيه
+        (SETTINGS || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) { if (r && r.key && !(r.rc && r.rc.length)) { var k = labelName(r.label); seen[k] = (seen[k] || 0) + 1; } }); });
         (SETTINGS || []).forEach(function (sec) {
             (sec.rows || []).forEach(function (r) {
                 if (!r || !r.key || SETTING_TYPES.indexOf(r.type) < 0) return;
                 var nm = labelName(r.label);
+                if (!(r.rc && r.rc.length) && seen[nm] > 1 && sec.title) nm = nm + ' ' + labelName(sec.title);
                 cmds.push({
                     names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, section: sec.title || 'الإعدادات',
                     when: r.showIf ? function () { return !!comp.state.values[r.showIf]; } : null,
@@ -517,6 +520,32 @@
                 { names: ['رجوع', 'الاعدادات'], label: 'رجوع للإعدادات', icon: '↩', run: function () { setTimeout(function () { location.href = 'index.html'; }, 700); return 'رجوع للإعدادات'; } }
             ].concat(opts.commands || [])
         });
+    }
+
+    /**
+     * إعدادات وقت المباراة (شاشة المباراة بالجوال ← نافذة «الإعدادات»):
+     * نفس صفوف شاشة الإعدادات (type/label/options/min/max/hint) + rc (اسم الأمر)
+     * و section، واللعبة تطبّق التغيير على طول بـ api.set.
+     *   api.get(key) → القيمة بنفس شكل الصف (choice = رقم الخيار، toggle = true/false)
+     *   api.set(key, v) → يطبّق ويحفظ؛ يرجّع نص خطأ لو مرفوض (أو لا شي)
+     *   row.note → سطر يطلع تحت الإعداد بالجوال (مثل «من المباراة الجاية»)
+     */
+    function matchSettings(rows, api) {
+        return (rows || []).map(function (r) {
+            if (!r || !r.key || SETTING_TYPES.indexOf(r.type) < 0) return null;
+            var nm = labelName(r.label);
+            return {
+                names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, label: r.label, section: r.section || 'الإعدادات',
+                when: typeof r.when === 'function' ? r.when : null,
+                ui: { type: r.type, options: r.options || null, min: r.min, max: r.max, step: r.step, placeholder: r.placeholder || '',
+                    desc: [r.hint, r.note].filter(Boolean).join(' · '), get: function () { return api.get(r.key); } },
+                run: function (arg) {
+                    var err = null;
+                    var res = settingRun(r, arg, { get: api.get, set: function (k, v) { err = api.set(k, v) || null; } });
+                    return err ? { ok: false, msg: err } : res;
+                }
+            };
+        }).filter(Boolean);
     }
 
     // ---------- ألعاب agp-game-shell.js (settingsFields) ----------
@@ -1059,6 +1088,7 @@
         detach: detach,
         settingsCommands: settingsCommands,
         templateSettings: templateSettings,
+        matchSettings: matchSettings,
         templateLobby: templateLobby,
         describe: describe,
         captureToast: captureToast,
