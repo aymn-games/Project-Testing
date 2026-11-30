@@ -225,7 +225,8 @@ function handlePlans(req, res) { sendJson(res, 200, { success: true, plans: svc(
 
 /**
  * POST /api/veyro/internal/store-grant — من سيرفر الألعاب بعد الدفع (backend/store/veyro-link.js).
- * مقفل بالسر VEYRO_STORE_SECRET (نفس القيمة بالخدمتين). body: { ref, orderId, plan, amount, user }
+ * مقفل بالسر VEYRO_STORE_SECRET (نفس القيمة بالخدمتين). body: { ref, orderId, plan, amount, user, days?, label? }
+ * days/label: باقة «ألعاب + فيرو» (مدة الألعاب بالأيام، ووصف المصدر).
  */
 function handleStoreGrant(req, res, body) {
     var want = config.storeSecret, got = String(req.headers['x-veyro-secret'] || '');
@@ -237,7 +238,8 @@ function handleStoreGrant(req, res, body) {
     if (!(uid > 0)) { sendJson(res, 400, { success: false, error: 'bad_user' }); return; }
     // الحساب يظهر بلوحة فيرو حتى لو ما فتح فيرو قبل
     try { require('../core/core-auth').get().save(u); } catch (e) { /* ignore */ }
-    var r = svc().storeGrant(body.ref, uid, String(body.plan || ''), Number(body.amount) || 0, body.orderId);
+    var r = svc().storeGrant(body.ref, uid, String(body.plan || ''), Number(body.amount) || 0, body.orderId,
+        body.days == null ? null : body.days, body.label ? String(body.label) : null);
     sendJson(res, r.success ? 200 : 400, r);
 }
 

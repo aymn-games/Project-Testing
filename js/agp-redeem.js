@@ -117,7 +117,8 @@
       if (r && r.success) {
         done();
         var dur = monthsText(r.months);
-        result('ok', r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')', 'تفاصيل اشتراكك بصفحة حسابك', profileBtn('#subscription'));
+        result('ok', (r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')') + (r.veyro ? ' + فيرو' : ''),
+          r.veyro ? 'اشتراك فيرو يتفعّل خلال دقائق بنفس المدة — تفاصيل اشتراكك بصفحة حسابك' : 'تفاصيل اشتراكك بصفحة حسابك', profileBtn('#subscription'));
         if (A.refreshUser) A.refreshUser();
       } else { rc.classList.add('bad'); result('err', SUB_ERRORS[r && r.error] || 'تعذّر التفعيل، حاول مرة ثانية'); }
     }).catch(function () { busy(false); result('err', 'تعذّر الاتصال، حاول مرة ثانية'); });

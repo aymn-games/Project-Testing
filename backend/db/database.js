@@ -748,6 +748,8 @@ ensureColumn('store_orders', 'customer_mobile', 'TEXT');
 ensureColumn('store_orders', 'paylink_transaction_no', 'TEXT');
 // اشتراك الستريمر: رصيد التعليق للكود يُنسخ من الباقة وقت التوليد.
 ensureColumn('subscription_codes', 'pauses', 'INTEGER');
+// كود «ألعاب + فيرو»: يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle).
+ensureColumn('subscription_codes', 'with_veyro', 'INTEGER NOT NULL DEFAULT 0');
 // اشتراك مفتوح (بدون مدة) يمنحه الأدمن: open_ended=1 يفتح الأدوات لين يلغيه،
 // وopen_carry_ms = الأيام المحددة اللي كانت باقية وقت المنح (ترجع له لما ينلغي).
 ensureColumn('streamer_subscriptions', 'open_ended', 'INTEGER NOT NULL DEFAULT 0');

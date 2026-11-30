@@ -748,6 +748,16 @@
   .pf-pause-dots{display:flex;gap:6px}
   .pf-pause-dot{width:28px;height:8px;border-radius:8px;background:rgba(232,216,166,.55)}
   .pf-pause-dot.used{background:rgba(255,255,255,.12)}
+  /* الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js) */
+  .pf-sub-free{display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:1 1 280px;min-width:240px}
+  .pf-sub-free .pf-panel-head{width:100%;margin-bottom:0}
+  .pf-free-bar{height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pf-free-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .8s var(--ease)}
+  .pf-sub-free.low .pf-free-fill{background:var(--amber)}
+  .pf-sub-free.out .pf-free-fill{background:var(--rose)}
+  .pf-free-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+  .pf-free-left{font-size:15px;font-weight:800;color:var(--ink)}
+  .pf-sub-free.out .pf-free-left{color:var(--rose)}
   .pf-btn .pf-ic{flex:none}
 
   /* ---------------------------------------------------------- تجاوب */

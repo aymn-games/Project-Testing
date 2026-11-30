@@ -15,6 +15,8 @@
  *   'subscription:<أشهر>' بـstore-service.js)، والأدمن (adjustDays/end/unpause).
  *   كل حدث ينكتب بـsubscription_events (يظهر للستريمر كسجل مختصر).
  * - الباقات (subscription_plans): الأشهر + رصيد التعليق، يديرها الأدمن.
+ * - «ألعاب + فيرو»: كود with_veyro=1 يفعّل كمان اشتراك فيرو بنفس المدة (شهر = 30 يوم)
+ *   عبر store/veyro-link.js grantBundle (طابور يعيد المحاولة). المتجر: 'subscription-veyro:<أشهر>'.
  * - القفل: hasActiveSubscription(userId) — يشتغل تلقائياً من
  *   config.subscriptionStartAt (1 ديسمبر 2026) أو يدوياً بـconfig.subscriptionEnforcement
  *   (isEnforced). قبلها يرجع true دائماً. بعدها فيه أيام سماح بعد الانتهاء
@@ -57,6 +59,12 @@ function parsePermissions(p) {
 function isStreamerUser(u) {
     if (!u) return false;
     return u.role === 'admin' || Boolean(u.is_streamer) || Boolean(parsePermissions(u.permissions).can_run_games);
+}
+
+/** يقدر يفعّل كود اشتراك: ستريمر، أو صلاحية «تشغيل كامل» أو «غرفة الجوالات» (تنحسب عليهم الدقائق المجانية). */
+function canRedeem(u) {
+    var p = u ? parsePermissions(u.permissions) : {};
+    return isStreamerUser(u) || Boolean(p.full_game_access) || Boolean(p.phone_rooms);
 }
 
 function normalizeCode(raw) {
@@ -315,7 +323,7 @@ function grantFromStore(userId, months, orderId) {
 }
 
 /**
- * تفعيل كود اشتراك. لحسابات الستريمر فقط.
+ * تفعيل كود اشتراك. لحسابات الستريمر وصلاحيتي «تشغيل كامل» و«غرفة الجوالات» فقط.
  * mode (للاشتراك الفعّال):
  *   'extend' تمديد — يضيف مدة الكود على نهاية الاشتراك الحالي ويزيد رصيد التعليق.
  *   'renew'  تجديد — دورة جديدة من الحين بمدة الكود + الأيام الباقية (ما تضيع)،
@@ -326,7 +334,7 @@ function grantFromStore(userId, months, orderId) {
 function redeem(user, rawCode, mode) {
     if (mode != null && mode !== 'extend' && mode !== 'renew') return { success: false, error: 'invalid_mode' };
     var me = db.prepare('SELECT id, role, is_streamer, permissions FROM users WHERE id = ?').get(user.id);
-    if (!isStreamerUser(me)) return { success: false, error: 'not_streamer' };
+    if (!canRedeem(me)) return { success: false, error: 'not_streamer' };
     var code = normalizeCode(rawCode);
     if (!/^SUB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return { success: false, error: 'invalid_code' };
     var result = db.transaction(function () {
@@ -338,40 +346,47 @@ function redeem(user, rawCode, mode) {
         var t = _now();
         var used = db.prepare('UPDATE subscription_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL').run(user.id, t, code);
         if (used.changes !== 1) throw new Error('code_race');
-        return { success: true, months: c.months, mode: applied };
+        return { success: true, months: c.months, mode: applied, veyro: Boolean(c.with_veyro) };
     })();
-    if (result.success) logger.log('Subscriptions: user ' + user.id + ' redeemed ' + code + ' (' + result.months + ' months)');
+    if (result.success) {
+        logger.log('Subscriptions: user ' + user.id + ' redeemed ' + code + ' (' + result.months + ' months' + (result.veyro ? ' + Veyro' : '') + ')');
+        // require هنا لأن veyro-link يستورد هذا الملف
+        if (result.veyro) {
+            try { require('../store/veyro-link').grantBundle(user.id, result.months * 30, 'code:' + code, 0, 'كود ألعاب ' + code); }
+            catch (err) { logger.error('Subscriptions: Veyro grant for ' + code + ' failed:', err); }
+        }
+    }
     return result;
 }
 
-/** الأدمن: توليد أكواد. @returns {{success: boolean, codes?: string[], error?: string}} */
-function generateCodes(months, count, note) {
+/** الأدمن: توليد أكواد. withVeyro = «ألعاب + فيرو». @returns {{success: boolean, codes?: string[], error?: string}} */
+function generateCodes(months, count, note, withVeyro) {
     months = Math.floor(Number(months));
     count = Math.floor(Number(count));
     var plan = planFor(months);
     if (!plan || !plan.active) return { success: false, error: 'invalid_months' };
     if (!count || count < 1 || count > MAX_CODES_PER_BATCH) return { success: false, error: 'invalid_count' };
-    var insert = db.prepare('INSERT OR IGNORE INTO subscription_codes (code, months, pauses, note, created_at) VALUES (?, ?, ?, ?, ?)');
+    var insert = db.prepare('INSERT OR IGNORE INTO subscription_codes (code, months, pauses, note, created_at, with_veyro) VALUES (?, ?, ?, ?, ?, ?)');
     var codes = [];
     db.transaction(function () {
         var tries = 0;
         while (codes.length < count && tries++ < count * 20) {
             var c = randomCode();
-            if (insert.run(c, months, plan.pauses, String(note || '').slice(0, 200), _now()).changes === 1) codes.push(c);
+            if (insert.run(c, months, plan.pauses, String(note || '').slice(0, 200), _now(), withVeyro ? 1 : 0).changes === 1) codes.push(c);
         }
     })();
-    logger.log('Subscriptions: generated ' + codes.length + ' codes (' + months + ' months)');
+    logger.log('Subscriptions: generated ' + codes.length + ' codes (' + months + ' months' + (withVeyro ? ' + Veyro' : '') + ')');
     return { success: true, codes: codes };
 }
 
 /** الأدمن: آخر الأكواد مع حالتها ومين فعّلها. */
 function listCodes() {
     return db.prepare(
-        'SELECT c.code, c.months, c.note, c.created_at, c.redeemed_at, c.burned_at, u.username, u.display_name, u.custom_id ' +
+        'SELECT c.code, c.months, c.with_veyro, c.note, c.created_at, c.redeemed_at, c.burned_at, u.username, u.display_name, u.custom_id ' +
         'FROM subscription_codes c LEFT JOIN users u ON u.id = c.redeemed_by ORDER BY c.created_at DESC LIMIT 300'
     ).all().map(function (r) {
         return {
-            code: r.code, months: r.months, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
+            code: r.code, months: r.months, veyro: Boolean(r.with_veyro), note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
             redeemedBy: r.redeemed_at ? { name: r.display_name || r.username, customId: r.custom_id } : null
         };
     });
@@ -389,12 +404,16 @@ function burnCode(rawCode) {
 /** الأدمن: كل المشتركين مع حالتهم (الفعّال أولاً، ثم الأقرب انتهاءً). */
 function listSubscribers() {
     var rows = db.prepare(
-        'SELECT s.user_id, u.username, u.display_name, u.custom_id, u.tiktok_username FROM streamer_subscriptions s JOIN users u ON u.id = s.user_id'
+        'SELECT s.user_id, u.username, u.display_name, u.custom_id, u.tiktok_username, u.tiktok_verified, u.tiktok_display_name, u.tiktok_avatar_url ' +
+        'FROM streamer_subscriptions s JOIN users u ON u.id = s.user_id'
     ).all();
     return rows.map(function (r) {
         var st = status(r.user_id).subscription;
         return {
-            userId: r.user_id, name: r.display_name || r.username, customId: r.custom_id, tiktok: r.tiktok_username || null,
+            userId: r.user_id, name: r.display_name || r.username, username: r.username || null, customId: r.custom_id, tiktok: r.tiktok_username || null,
+            // لخانة «الحسابات المشتركة» بلوحة الأدمن: اسم وصورة حساب التيك توك الموثّق
+            tiktokName: r.tiktok_verified ? (r.tiktok_display_name || null) : null, tiktokAvatar: r.tiktok_verified ? (r.tiktok_avatar_url || null) : null,
+            startedAt: st.startedAt,
             active: st.active, openEnded: st.openEnded, carryMs: st.carryMs || 0, paused: st.paused, remainingMs: st.remainingMs, endsAt: st.endsAt, months: st.months,
             pausesUsed: st.pausesUsed, pausesAllowed: st.pausesAllowed, expiringSoon: st.expiringSoon
         };

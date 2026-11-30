@@ -50,6 +50,22 @@
     } catch (e) { return '—'; }
   }
   function isStreamerAccount(p) { return !!(p && (p.is_streamer || p.can_run_games || p.role === 'admin')); }
+  /** صاحب البروفايل عنده صلاحية «تشغيل كامل» (يمنحها الأدمن) — يقدر يفعّل كود
+   *  الاشتراك مثل الستريمر (الخادم: subscription-service.js canRedeem). */
+  function hasFullGameAccess() {
+    var u = S.owner ? cachedUser() : null;
+    return !!(u && u.permissions && u.permissions.full_game_access);
+  }
+  /** صاحب البروفايل عنده صلاحية «غرفة الجوالات» — تنحسب عليه الدقائق المجانية ويقدر يشترك. */
+  function hasPhoneRooms() {
+    var u = S.owner ? cachedUser() : null;
+    return !!(u && u.permissions && u.permissions.phone_rooms);
+  }
+  /** قسم مقفول لغير الستريمر؟ «الاشتراك» مفتوح كمان لصلاحيتي «تشغيل كامل» و«غرفة الجوالات». */
+  function sectionLocked(sec) {
+    if (!sec.streamerOnly || isStreamerAccount(S.p)) return false;
+    return !(sec.id === 'subscription' && (hasFullGameAccess() || hasPhoneRooms()));
+  }
   function roleLabel(p) {
     if (p.role === 'admin') return 'أدمن';
     // ستريمر = اختار "ستريمر" بالتسجيل، أو حوّله الأدمن (can_run_games).
@@ -342,7 +358,7 @@
       if (!items.length) return;
       var grp = h('div', { class: 'pf-side-group' }, [h('div', { class: 'pf-side-label', text: g.label })]);
       items.forEach(function (s) {
-        var locked = s.streamerOnly && !isStreamerAccount(S.p);
+        var locked = sectionLocked(s);
         var badge = null;
         // العدّاد بس على شي يحتاج إجراء: ردود الدعم الجديدة
         if (s.id === 'support' && S.unread > 0) badge = h('span', { class: 'pf-side-count num', title: 'ردود جديدة من فريق الدعم', text: S.unread > 99 ? '99+' : String(S.unread) });
@@ -377,7 +393,7 @@
     renderSideNav();
     var c = $('#pfContent');
     c.innerHTML = '';
-    var locked = sec.streamerOnly && !isStreamerAccount(S.p);
+    var locked = sectionLocked(sec);
     var body = h('div', { class: 'pf-content-body pf-anim' });
     c.appendChild(h('h2', { class: 'pf-content-title', text: sec.label }));
     c.appendChild(body);
@@ -1296,6 +1312,29 @@
           ctl
         ]));
       }
+
+      // الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js) —
+      // لأي حساب بدون اشتراك فعّال بعد بدء القفل
+      var free = extra.free;
+      if (free && free.applies) {
+        var limitMin = Math.round(free.limitMs / 60000);
+        var usedMin = Math.min(limitMin, Math.floor(free.usedMs / 60000));
+        var leftMin = Math.ceil(free.remainingMs / 60000);
+        var untilMs = Math.max(0, free.resetAt - Date.now());
+        var untilTxt = Math.floor(untilMs / 3600000) + ' ساعة و' + Math.floor((untilMs % 3600000) / 60000) + ' دقيقة';
+        var freePct = limitMin ? Math.round(100 * free.remainingMs / free.limitMs) : 0;
+        grid.appendChild(h('div', { class: 'pf-panel pf-sub-free' + (free.remainingMs <= 0 ? ' out' : free.warn ? ' low' : '') }, [
+          h('div', { class: 'pf-panel-head' }, [h('h3', { class: 'pf-panel-title', text: 'دقائقك المجانية اليوم' }), h('span', { class: 'pf-panel-sub num', text: 'استخدمت ' + usedMin + ' من ' + limitMin + ' دقيقة' })]),
+          h('div', { class: 'pf-free-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(limitMin), 'aria-valuenow': String(Math.max(0, limitMin - usedMin)), 'aria-label': 'الدقائق الباقية' }, [
+            h('div', { class: 'pf-free-fill', style: 'width:' + freePct + '%' })
+          ]),
+          h('div', { class: 'pf-free-row' }, [
+            h('span', { class: 'pf-free-left num', text: free.remainingMs > 0 ? 'باقي ' + leftMin + ' دقيقة' : 'خلصت دقائق اليوم' }),
+            h('span', { class: 'num', text: 'تتجدد 12 بالليل (بعد ' + untilTxt + ')' })
+          ]),
+          h('p', { class: 'pf-lrow-s pf-sub-note', text: 'ينحسب الوقت اللي تكون فيه داخل الألعاب (وغرفة الجوالات). اشترك عشان تلعب بدون حد.' })
+        ]));
+      }
       box.appendChild(grid);
 
       // يوم التجربة المجاني (backend: startTrial) — لحساب ما اشترك قبل وتيك توكه
@@ -1348,8 +1387,10 @@
           btn.disabled = false; btn.textContent = label;
           if (r && r.success) {
             var dur = monthsText(r.months);
-            showToast(r.mode === 'renew' ? 'تجدّد اشتراكك (' + dur + ')' : r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')');
+            showToast((r.mode === 'renew' ? 'تجدّد اشتراكك (' + dur + ')' : r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')') + (r.veyro ? ' + فيرو' : ''));
             load();
+            // تحديث الحساب المحفوظ (subscription_access) عشان الألعاب تفتح على طول
+            if (window.AGPAuth.refreshUser) window.AGPAuth.refreshUser().catch(function () {});
           } else { msg.textContent = SUB_ERRORS[r && r.error] || 'تعذّر التفعيل، حاول مرة ثانية.'; msg.className = 'pf-msg err'; }
         }).catch(function () { btn.disabled = false; btn.textContent = label; });
       }
@@ -1360,10 +1401,10 @@
       // الشراء من المتجر — يظهر بس لما يكون فيه منتجات اشتراك ظاهرة بالمتجر
       var products = extra.storeProducts || [];
       if (products.length) {
-        box.appendChild(panel(active ? 'جدّد من المتجر' : 'اشترك من المتجر', 'الدفع يفعّل اشتراكك تلقائياً، ولو فعّال يتمدّد.', [
+        box.appendChild(panel(active ? 'جدّد من المتجر' : 'اشترك من المتجر', 'الدفع يفعّل اشتراكك تلقائياً، ولو فعّال يتمدّد.' + (products.some(function (pr) { return pr.veyro; }) ? ' باقة «+ فيرو» تفعّل معه اشتراك فيرو بنفس المدة.' : ''), [
           h('div', { class: 'pf-sub-buy' }, products.map(function (pr) {
             return h('a', { class: 'pf-btn pf-btn-ghost', href: 'store.html' + (pr.categoryId ? '#c-' + pr.categoryId : ''), 'data-product': String(pr.id) }, [
-              icon('crown'), (active ? 'جدّد ' : 'اشترك ') + monthsText(pr.months), h('span', { class: 'pf-sub-price num', text: pr.price + ' ر.س' })
+              icon('crown'), (active ? 'جدّد ' : 'اشترك ') + monthsText(pr.months) + (pr.veyro ? ' + فيرو' : ''), h('span', { class: 'pf-sub-price num', text: pr.price + ' ر.س' })
             ]);
           }))
         ]));
@@ -2830,7 +2871,7 @@
       }
     }).catch(function () {});
     // تنبيه الاشتراك (قرب الانتهاء/منتهي) — شارة بالقائمة + شريط بالنظرة العامة
-    if (isStreamerAccount(p) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
+    if ((isStreamerAccount(p) || hasFullGameAccess() || hasPhoneRooms()) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
       if (r && r.success && setSubAlert(r.subscription) && S.section === 'overview') go('overview', { noHash: true });
     }).catch(function () {});
     // «مجتمعي»: رسائل جديدة وطلبات صداقة — شارة بالقائمة
