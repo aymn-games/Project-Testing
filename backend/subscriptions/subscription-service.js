@@ -28,6 +28,8 @@
  * - التجربة المجانية (startTrial): يوم واحد يفعّله الستريمر بنفسه من البروفايل،
  *   بعد بدء القفل، لحساب ما عمره اشترك وتيك توكه مربوط. حساب التيك توك ينحفظ
  *   بـsubscription_trials (يوزر + open_id) فما ياخذ تجربة ثانية بأي حساب ثاني.
+ *   التجربة (is_trial=1) بدون أيام سماح: أول ما تخلص يدخل على الدقائق المجانية
+ *   اليومية (free-minutes-service.js). أي اشتراك حقيقي بعدها يصفّر is_trial (clearTrial).
  * الجداول streamer_subscriptions وsubscription_codes وsubscription_events
  * وsubscription_plans بـbackend/db/database.js.
  */
@@ -129,6 +131,15 @@ function savePlan(input) {
     return { success: true, plan: planFor(months) };
 }
 
+/** أيام السماح بعد الانتهاء بالـms — يوم التجربة (is_trial) بدون سماح. */
+function graceMsFor(row) {
+    return row && row.is_trial ? 0 : config.subscriptionGraceDays * DAY_MS;
+}
+/** اشتراك حقيقي انضاف (كود/متجر/منح الأدمن): ما عاد تجربة. لازم بعد أي منح. */
+function clearTrial(userId) {
+    db.prepare('UPDATE streamer_subscriptions SET is_trial = 0 WHERE user_id = ? AND is_trial = 1').run(userId);
+}
+
 /** فكّ التعليق تلقائياً لو خلصت الـ5 أيام (يُستدعى قبل أي قراءة أو تعديل). */
 function settle(row) {
     if (row && row.paused_at && _now() >= row.pause_until) {
@@ -194,7 +205,7 @@ function status(userId) {
             pauseMaxDays: PAUSE_MAX_MS / DAY_MS,
             // تنبيه قرب الانتهاء (≤5 أيام) — المعلّق ما يتنبّه لأن أيامه متجمّدة
             expiringSoon: active && !paused && remaining <= EXPIRING_SOON_MS,
-            graceUntil: active ? null : row.ends_at + config.subscriptionGraceDays * DAY_MS
+            graceUntil: active ? null : row.ends_at + graceMsFor(row)
         }
     };
 }
@@ -219,7 +230,7 @@ function hasActiveSubscription(userId) {
     var row = settle(getRow(userId));
     if (!row) return false;
     if (row.open_ended || row.paused_at) return true;
-    return _now() < row.ends_at + config.subscriptionGraceDays * DAY_MS;
+    return _now() < row.ends_at + graceMsFor(row);
 }
 
 /** للمتصفح (/api/auth/me): هل يقدر يشغّل الألعاب؟ الأدمن دائماً. */
@@ -281,6 +292,7 @@ function applyGrant(userId, months, pauses, mode, source, ref) {
         db.prepare('UPDATE streamer_subscriptions SET open_carry_ms = open_carry_ms + ?, months_total = months_total + ?, pauses_allowed = pauses_allowed + ?, updated_at = ? WHERE user_id = ?')
             .run(add, months, pauses, t, userId);
         logEvent(userId, 'extend', source, ref, months, add);
+        clearTrial(userId);
         return 'extend';
     }
     var activeNow = row && (row.paused_at || row.ends_at > t);
@@ -302,6 +314,7 @@ function applyGrant(userId, months, pauses, mode, source, ref) {
         ).run(userId, t, t + add, months, pauses, t);
     }
     logEvent(userId, applied === 'new' ? 'activate' : applied, source, ref, months, add);
+    clearTrial(userId);
     return applied;
 }
 
@@ -439,6 +452,7 @@ function adjustDays(userId, days) {
     var base = days > 0 && !row.paused_at && row.ends_at < t ? t : row.ends_at;
     db.prepare('UPDATE streamer_subscriptions SET ends_at = ?, updated_at = ? WHERE user_id = ?').run(base + ms, t, userId);
     logEvent(userId, days > 0 ? 'admin_add' : 'admin_subtract', 'admin', null, 0, Math.abs(ms));
+    if (days > 0) clearTrial(userId);
     logger.log('Subscriptions: admin adjusted user ' + userId + ' by ' + days + ' days');
     return { success: true };
 }
@@ -491,6 +505,7 @@ function grantDays(userId, days) {
         logEvent(userId, 'admin_grant', 'admin', null, 0, ms);
         return 'new';
     })();
+    if (mode !== 'open_ended') clearTrial(userId);
     if (mode === 'open_ended') return { success: false, error: 'open_ended' };
     logger.log('Subscriptions: admin granted ' + days + ' days to user ' + userId + ' (' + mode + ')');
     return { success: true, mode: mode };
@@ -519,6 +534,7 @@ function setOpenEnded(userId, on) {
                     .run(carry, t, pausedFor, t, userId);
             }
             logEvent(userId, 'admin_open', 'admin', null, 0, 0);
+            clearTrial(userId);
             return { success: true };
         }
         if (!row || !row.open_ended) return { success: false, error: 'not_open' };
@@ -569,8 +585,8 @@ function startTrial(user) {
         var t = _now();
         var ins = db.prepare('INSERT OR IGNORE INTO subscription_trials (tiktok_key, user_id, created_at) VALUES (?, ?, ?)');
         trialKeys(info._user).forEach(function (k) { ins.run(k, user.id, t); });
-        db.prepare('INSERT INTO streamer_subscriptions (user_id, started_at, ends_at, months_total, pauses_allowed, pauses_used, paused_total_ms, paused_at, pause_until, open_ended, open_carry_ms, updated_at) ' +
-            'VALUES (?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, 0, ?)').run(user.id, t, t + TRIAL_MS, t);
+        db.prepare('INSERT INTO streamer_subscriptions (user_id, started_at, ends_at, months_total, pauses_allowed, pauses_used, paused_total_ms, paused_at, pause_until, open_ended, open_carry_ms, updated_at, is_trial) ' +
+            'VALUES (?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, 0, ?, 1)').run(user.id, t, t + TRIAL_MS, t);
         logEvent(user.id, 'trial', 'user', null, 0, TRIAL_MS);
         return { success: true };
     })();
@@ -594,7 +610,6 @@ function compensateAll(days, note) {
     if (!days || days < 1 || days > MAX_COMPENSATE_DAYS) return { success: false, error: 'invalid_days' };
     var ms = days * DAY_MS;
     var ref = String(note || '').trim().slice(0, 100) || null;
-    var graceMs = config.subscriptionGraceDays * DAY_MS;
     var count = db.transaction(function () {
         var t = _now();
         var n = 0;
@@ -603,7 +618,7 @@ function compensateAll(days, note) {
             if (!row || row.open_ended) return;
             var base;
             if (row.paused_at || row.ends_at > t) base = row.ends_at;
-            else if (t < row.ends_at + graceMs) base = t;
+            else if (t < row.ends_at + graceMsFor(row)) base = t;
             else return;
             db.prepare('UPDATE streamer_subscriptions SET ends_at = ?, updated_at = ? WHERE user_id = ?').run(base + ms, t, row.user_id);
             logEvent(row.user_id, 'admin_compensate', 'admin', ref, 0, ms);

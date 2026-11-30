@@ -373,6 +373,17 @@ test('التجربة المجانية: يوم واحد بعد بدء القفل�
         // غيّر يوزره بتيك توك بس نفس open_id
         linkTT(c, tag + 'renamed', tag + 'oid');
         assert.equal(sub.startTrial(c).error, 'tiktok_trial_used');
+        // التجربة بدون أيام سماح: بعد اليوم مباشرة ما عنده وصول (ويدخل على الدقائق المجانية)
+        clock += sub.DAY_MS + 60 * 1000;
+        assert.equal(sub.hasActiveSubscription(a.id), false);
+        assert.equal(sub.status(a.id).subscription.graceUntil, sub.status(a.id).subscription.endsAt);
+        // كود حقيقي بعد التجربة: يرجع له السماح العادي لما ينتهي
+        var realCode = gen(1);
+        db.prepare('UPDATE users SET tiktok_username = ?, tiktok_verified = 1 WHERE id = ?').run(tag + 'back', a.id);
+        assert.equal(sub.redeem(a, realCode).success, true);
+        clock += 31 * sub.DAY_MS;
+        assert.equal(sub.hasActiveSubscription(a.id), true); // داخل أيام السماح
+        clock -= 32 * sub.DAY_MS + 60 * 1000;
         // اللي اشترك قبل ما ياخذ تجربة
         linkTT(paid, tag + 'paid');
         sub.grantDays(paid.id, 3);
