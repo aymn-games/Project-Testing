@@ -996,6 +996,9 @@ function listFrameCodes(limit) {
       kind: 'bundle',
       bundleId: row.bundle_id,
       displayNameAr: bundle ? 'باكج — ' + bundle.name : 'باكج #' + row.bundle_id,
+      // كود مشترك (عدة أشخاص): maxUses > 1 وuses = كم استخدمه
+      maxUses: row.max_uses || 1,
+      uses: row.max_uses > 1 ? row.uses : (row.redeemed_at ? 1 : 0),
       note: row.note,
       createdAt: row.created_at,
       redeemedAt: row.redeemed_at,
@@ -1183,6 +1186,27 @@ function generateBundleCodes(bundleId, count, note) {
   return { success: true, codes: codes };
 }
 
+/**
+ * كود باكج مشترك: كود واحد يستخدمه maxUses شخص (2..MAX_CHOICE_CODE_USES)، وكل
+ * واحد ياخذ الباكج كامل — مرة وحدة لكل حساب.
+ * @returns {{success: boolean, code?: string, error?: string}}
+ */
+function createSharedBundleCode(bundleId, maxUses, note) {
+  maxUses = Math.floor(Number(maxUses));
+  if (!maxUses || maxUses < 2 || maxUses > MAX_CHOICE_CODE_USES) return { success: false, error: 'invalid_max_uses' };
+  if (!getBundle(bundleId)) return { success: false, error: 'unknown_bundle' };
+  var insert = db.prepare('INSERT OR IGNORE INTO bundle_codes (code, bundle_id, note, created_at, max_uses, uses) VALUES (?, ?, ?, ?, ?, 0)');
+  for (var tries = 0; tries < 50; tries++) {
+    var code = 'AGP-' + randomCodeChunk(4) + '-' + randomCodeChunk(4);
+    if (codeTakenElsewhere(code, 'bundle_codes')) continue;
+    if (insert.run(code, Number(bundleId), String(note || '').slice(0, 200), now(), maxUses).changes === 1) {
+      logger.log('Collectibles: created shared bundle code ' + code + ' for bundle #' + bundleId + ' (' + maxUses + ' uses)');
+      return { success: true, code: code };
+    }
+  }
+  return { success: false, error: 'code_generation_failed' };
+}
+
 function userOwnsItem(userId, item) {
   if (item.kind === 'frame') {
     return Boolean(db.prepare('SELECT id FROM user_frames WHERE user_id = ? AND frame_type = ? AND frame_ref = ?').get(userId, item.frameType, item.frameRef));
@@ -1197,25 +1221,42 @@ function grantItem(userId, item) {
 
 function redeemBundleCode(userId, code, row) {
   if (row.burned_at) return { success: false, error: 'code_burned' };
-  if (row.redeemed_at) return { success: false, error: 'code_used' };
+  var shared = row.max_uses > 1;
+  if (shared) {
+    if (db.prepare('SELECT 1 FROM bundle_code_uses WHERE code = ? AND user_id = ?').get(code, userId)) return { success: false, error: 'already_redeemed' };
+    if (row.uses >= row.max_uses) return { success: false, error: 'code_full' };
+  } else if (row.redeemed_at) return { success: false, error: 'code_used' };
   var bundle = getBundle(row.bundle_id);
   if (!bundle || !bundle.items.length) return { success: false, error: 'invalid_code' };
 
   var granted = [], alreadyOwned = [];
-  var result = db.transaction(function () {
+  var result;
+  try { result = db.transaction(function () {
     bundle.items.forEach(function (item) {
       if (userOwnsItem(userId, item)) alreadyOwned.push(item); else granted.push(item);
     });
     if (!granted.length) return { success: false, error: 'already_owned' }; // يملك كل شي — الكود يبقى صالح
-    var claimed = db.prepare('UPDATE bundle_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL')
-      .run(userId, now(), code);
-    if (claimed.changes !== 1) return { success: false, error: 'code_used' };
+    if (shared) {
+      // المشترك: استخدام لكل حساب، والعداد ما يتجاوز الحد
+      var counted = db.prepare('UPDATE bundle_codes SET uses = uses + 1 WHERE code = ? AND uses < max_uses AND burned_at IS NULL').run(code);
+      if (counted.changes !== 1) return { success: false, error: 'code_full' };
+      var mine = db.prepare('INSERT OR IGNORE INTO bundle_code_uses (code, user_id, redeemed_at) VALUES (?, ?, ?)').run(code, userId, now());
+      if (mine.changes !== 1) throw new Error('already_redeemed');
+    } else {
+      var claimed = db.prepare('UPDATE bundle_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL')
+        .run(userId, now(), code);
+      if (claimed.changes !== 1) return { success: false, error: 'code_used' };
+    }
     granted.forEach(function (item) {
       var g = grantItem(userId, item);
       if (!g.success) throw new Error('grant_failed:' + g.error); // يلغي كل شي ويرجع الكود غير مستخدم
     });
     return { success: true };
-  })();
+  })(); } catch (err) {
+    // نفس الحساب استخدم الكود المشترك بنفس اللحظة من طلبين
+    if (err && err.message === 'already_redeemed') return { success: false, error: 'already_redeemed' };
+    throw err;
+  }
   if (!result.success) return result;
 
   logger.log('Collectibles: user ' + userId + ' redeemed bundle #' + bundle.id + ' code ' + code + ' (' + granted.length + ' granted, ' + alreadyOwned.length + ' already owned)');
@@ -1487,7 +1528,8 @@ function codeUsedForFrame(userId, frameType, frameRef) {
   var choice = db.prepare('SELECT code FROM choice_code_redemptions WHERE user_id = ? AND frame_type = ? AND frame_ref = ? ORDER BY redeemed_at DESC LIMIT 1')
     .get(userId, frameType, frameRef);
   if (choice) return { code: choice.code, kind: 'choice' };
-  var bundles = db.prepare('SELECT code, bundle_id FROM bundle_codes WHERE redeemed_by = ? ORDER BY redeemed_at DESC').all(userId);
+  var bundles = db.prepare('SELECT code, bundle_id FROM bundle_codes WHERE redeemed_by = ? ' +
+    'UNION ALL SELECT c.code, c.bundle_id FROM bundle_code_uses x JOIN bundle_codes c ON c.code = x.code WHERE x.user_id = ?').all(userId, userId);
   for (var i = 0; i < bundles.length; i++) {
     var b = getBundle(bundles[i].bundle_id);
     if (b && b.items.some(function (it) { return it.kind === 'frame' && it.frameType === frameType && String(it.frameRef) === frameRef; })) {
@@ -1784,6 +1826,7 @@ module.exports = {
   createBundle: createBundle,
   listBundles: listBundles,
   generateBundleCodes: generateBundleCodes,
+  createSharedBundleCode: createSharedBundleCode,
   burnCode: burnCode,
   claimChoiceCode: claimChoiceCode,
   generateChoiceCode: generateChoiceCode,

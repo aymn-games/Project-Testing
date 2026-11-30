@@ -815,10 +815,11 @@ function adminListBundles() {
 function adminCreateBundle(name, items) {
     return request('/api/admin/bundles', { method: 'POST', body: { name: name, items: items } });
 }
-function adminGenerateBundleCodes(bundleId, count, note) {
+/** maxUses > 1 = كود واحد مشترك يستخدمه هالعدد من الناس (كل واحد ياخذ الباكج كامل). */
+function adminGenerateBundleCodes(bundleId, count, note, maxUses) {
     return request('/api/admin/bundle-codes/generate', {
         method: 'POST',
-        body: { bundleId: bundleId, count: count, note: note || '' }
+        body: { bundleId: bundleId, count: count, note: note || '', maxUses: maxUses || null }
     });
 }
 /** Admin only — burns (cancels) an unused code of any kind, e.g. after a refund.

@@ -1006,7 +1006,11 @@ function handleAdminCreateBundle(req, res, body) {
 }
 
 function handleAdminGenerateBundleCodes(req, res, body) {
-  var result = collectiblesService.generateBundleCodes(body.bundleId, body.count, body.note);
+  // maxUses > 1 = كود واحد مشترك يستخدمه هالعدد من الناس (كل واحد ياخذ الباكج كامل)
+  var result = Number(body.maxUses) > 1
+    ? collectiblesService.createSharedBundleCode(body.bundleId, body.maxUses, body.note)
+    : collectiblesService.generateBundleCodes(body.bundleId, body.count, body.note);
+  if (result.success && result.code) result.codes = [result.code];
   sendJson(res, result.success ? 200 : 400, result);
 }
 
