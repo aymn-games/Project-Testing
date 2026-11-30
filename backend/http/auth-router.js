@@ -21,6 +21,7 @@ var teamChatService = require('../community/team-chat-service');
 var friendsService = require('../community/friends-service');
 var subscriptionService = require('../subscriptions/subscription-service');
 var freeMinutes = require('../subscriptions/free-minutes-service');
+var coinFrames = require('../coins/coin-frames-service');
 var pointsService = require('../points/points-service');
 var streamerLevelService = require('../points/streamer-level-service');
 var streamerHours = require('../points/streamer-hours');
@@ -200,6 +201,9 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/frame-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateFrameCodes },
   { method: 'GET', path: '/api/admin/frame-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListFrameCodes },
   { method: 'POST', path: '/api/admin/card-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateCardCodes },
+  // إطارات الاسترداد بعملات أيمن (coins/coin-frames-service.js): القائمة للكل، والإدارة للأدمن
+  { method: 'GET', path: '/api/coin-frames', requireAuth: false, handler: function (req, res) { sendJson(res, 200, coinFrames.publicList()); } },
+  { method: 'POST', path: '/api/admin/coin-frames', requireAuth: true, requireAdmin: true, handler: handleAdminCoinFrames },
   { method: 'GET', path: '/api/admin/bundles', requireAuth: true, requireAdmin: true, handler: handleAdminListBundles },
   { method: 'POST', path: '/api/admin/bundles', requireAuth: true, requireAdmin: true, handler: handleAdminCreateBundle },
   { method: 'POST', path: '/api/admin/bundle-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateBundleCodes },
@@ -998,6 +1002,17 @@ function handleAdminGenerateCardCodes(req, res, body) {
 
 function handleAdminListBundles(req, res) {
   sendJson(res, 200, { success: true, bundles: collectiblesService.listBundles() });
+}
+
+/** body.action: 'add' {frameType, frameRef, price} | 'price' {id, price} | 'remove' {id}. */
+function handleAdminCoinFrames(req, res, body) {
+  body = body || {};
+  var r = body.action === 'add' ? coinFrames.add(body.frameType, body.frameRef, body.price)
+    : body.action === 'price' ? coinFrames.setPrice(body.id, body.price)
+    : body.action === 'remove' ? coinFrames.remove(body.id)
+    : { success: false, error: 'invalid_action' };
+  if (r.success) r.frames = coinFrames.list();
+  sendJson(res, r.success ? 200 : 400, r);
 }
 
 function handleAdminCreateBundle(req, res, body) {

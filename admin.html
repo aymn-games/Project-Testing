@@ -738,6 +738,47 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           </div>
           </div>
           </sc-if>
+          <!-- الاسترداد بعملات أيمن (backend/coins/coin-frames-service.js): الأدمن يضيف الإطار وسعره يدوياً، ويظهر بمحفظة البروفايل -->
+          <sc-if value="{{ ct.coins }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
+              <span style="font-weight:600">إضافة إطار للاسترداد بالعملات</span>
+              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">اختر الإطار وحدد كم عملة يحتاج، ويظهر فوراً بقسم «عملات أيمن» ببروفايل المستخدمين. ما ينضاف أي إطار تلقائياً. نظام العملات نفسه لسا ما انطلق، فالإطارات تظهر للمستخدمين بزر «قريباً» لين يتفعّل.</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap;border-bottom:1px solid #1f222c">
+              <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px"><span style="font-size:12px;color:#9199ab">الإطار المختار</span><span style="font-size:13.5px;color:{{ coinPickColor }}">{{ coinPickLabel }}</span></div>
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">السعر (عملة)</span><input type="number" min="1" value="{{ coinPrice }}" onChange="{{ onCoinPrice }}" placeholder="500" style="width:140px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"></label>
+              <button onClick="{{ coinAdd }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">إضافة</button>
+            </div>
+            <div style="padding:12px 18px 0"><input value="{{ coinQ }}" onChange="{{ onCoinQ }}" placeholder="بحث باسم الإطار" style="width:100%;max-width:320px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none"></div>
+            <div style="padding:12px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;max-height:420px;overflow-y:auto">
+              <sc-for list="{{ coinChoices }}" as="cf" hint-placeholder-count="8"><button onClick="{{ cf.pick }}" title="{{ cf.name }}" style="position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;cursor:pointer;text-align:right;border:1px solid {{ cf.bd }};background:{{ cf.bg }};color:#e7e9ee;opacity:{{ cf.op }}">
+                <div style="height:78px;border-radius:7px;background:#0b0d12;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="{{ cf.img }}" alt="" loading="lazy" style="max-width:100%;max-height:78px;object-fit:contain"></div>
+                <span style="font-size:12px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ cf.name }}</span>
+                <span style="font-size:10.5px;color:#4ade80">{{ cf.added }}</span>
+              </button></sc-for>
+            </div>
+          </div>
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="padding:14px 18px;border-bottom:1px solid #262a37;font-weight:600">الإطارات المضافة <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9199ab">{{ coinCount }}</span></div>
+            <div style="padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+              <sc-for list="{{ coinRows }}" as="cr" hint-placeholder-count="3">
+                <div style="background:#0f1117;border:1px solid #232633;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px">
+                  <div style="height:90px;border-radius:8px;background:#0b0d12;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="{{ cr.img }}" alt="" loading="lazy" style="max-width:100%;max-height:90px;object-fit:contain"></div>
+                  <span style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ cr.name }}</span>
+                  <div style="display:flex;align-items:center;gap:6px"><input type="number" min="1" value="{{ cr.price }}" onChange="{{ cr.onPrice }}" style="width:100%;min-width:0;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"><span style="font-size:12px;color:#fcd34d;flex:none">عملة</span></div>
+                  <div style="display:flex;gap:6px">
+                    <button onClick="{{ cr.save }}" style="flex:1;height:30px;border-radius:7px;background:#1b1e27;color:#e7e9ee;border:1px solid #2f3342;font-size:12px;cursor:pointer">حفظ السعر</button>
+                    <button onClick="{{ cr.remove }}" style="height:30px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #7f1d1d;font-size:12px;cursor:pointer">إزالة</button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ coinEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:0 18px 18px;text-align:center;color:#5b6274;font-size:13px">ما أضفت إطارات بعد.</div></sc-if>
+          </div>
+          </div>
+          </sc-if>
           <sc-if value="{{ ct.all }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
@@ -1429,7 +1470,7 @@ class Component extends DCLogic {
     users:null, catalog:null, customFrames:[], elimCardList:[], winCardList:[], codes:null,
     pickType:'internal', pickId:'', pickUser:null, pickState:'empty',
     frameKey:null, libTab:'club', libQ:'', grantTpl:'', grantText:'', entranceModel:'nitro', entranceText:'', entOwned:null, entOwnedFor:null, cardKey:null,
-    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], bundleFilter:'all', codesShared:false, burnInput:'',
+    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], bundleFilter:'all', codesShared:false, coinFrames:null, coinPick:'', coinPrice:'', coinQ:'', coinEdits:{}, burnInput:'',
     catEdits:{}, exFile:'', exName:'', ownKey:null, ownQ:'', owners:null, ownersFor:null,
     annText:'', annImage:'', annActive:false,
     supporters:null, supName:'', supMsg:'', supAmount:'',
@@ -1533,7 +1574,8 @@ class Component extends DCLogic {
   // دخوليات المستخدم المختار (صفحة الدخوليات) — force يعيد التحميل بعد منح/سحب
   loadEntOwned(userId, force){ if(!userId||(!force&&this._entLoading===userId)) return; this._entLoading=userId;
     A.adminGetUserEntrances(userId).then(r=>{ this._entLoading=null; this.setState({ entOwned:(r&&r.success?(r.owned||[]).map(e=>e.key):[]), entOwnedFor:userId }); }); }
-  loadCodes(){ A.adminGetWinReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ winReward:r.config }); }); A.adminListBundles().then(r=>this.setState({ bundles:(r&&r.bundles)||[] })); A.adminListChoiceCodes().then(r=>this.setState({ choiceCodes:(r&&r.codes)||[] })); A.adminGetChoiceExcluded().then(r=>{ if(r&&r.success) this.setState({ choicePerm:r.frames||[] }); }); A.adminGetChoicePool().then(r=>{ if(r&&r.success) this.setState({ choicePool:r.frames||[] }); }); if(A.adminListSubscriptionCodes) A.adminListSubscriptionCodes().then(r=>this.setState({ subCodes:(r&&r.codes)||[] })); this.loadSubscribers(); return A.adminListFrameCodes().then(r=>this.setState({ codes:(r&&r.codes)||[] })); }
+  loadCoinFrames(){ if(A.getCoinFrames) A.getCoinFrames().then(r=>{ if(r&&r.success) this.setState({ coinFrames:r.frames||[] }); }); }
+  loadCodes(){ this.loadCoinFrames(); A.adminGetWinReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ winReward:r.config }); }); A.adminListBundles().then(r=>this.setState({ bundles:(r&&r.bundles)||[] })); A.adminListChoiceCodes().then(r=>this.setState({ choiceCodes:(r&&r.codes)||[] })); A.adminGetChoiceExcluded().then(r=>{ if(r&&r.success) this.setState({ choicePerm:r.frames||[] }); }); A.adminGetChoicePool().then(r=>{ if(r&&r.success) this.setState({ choicePool:r.frames||[] }); }); if(A.adminListSubscriptionCodes) A.adminListSubscriptionCodes().then(r=>this.setState({ subCodes:(r&&r.codes)||[] })); this.loadSubscribers(); return A.adminListFrameCodes().then(r=>this.setState({ codes:(r&&r.codes)||[] })); }
   // مين عنده الإطار؟ — يحمّل ملّاك الإطار المختار (force بعد السحب)
   loadOwners(key){ const f=this.allFrames().find(x=>x.key===key); if(!f) return; this.setState({ ownKey:key, owners:null, ownersFor:key });
     A.adminGetFrameOwners(f.type,f.ref).then(r=>{ if(this.state.ownersFor!==key) return; if(!r||!r.success){ this.setState({ owners:[] }); return this.flash('تعذّر تحميل ملّاك الإطار.','err'); } this.setState({ owners:r.owners||[] }); }); }
@@ -1909,6 +1951,26 @@ class Component extends DCLogic {
       ...(()=>{ const f=codeItems.find(x=>x.key===s.codesFrame), shared=!!(f&&f.bundle&&s.codesShared);
         return { codesIsBundle:!!(f&&f.bundle), codesCountLabel:shared?'عدد الأشخاص (كم شخص يستخدم الكود)':'عدد الأكواد',
           codesModes:[[false,'كود لكل شخص'],[true,'كود واحد لعدة أشخاص']].map(([v,label])=>({ label, bd:s.codesShared===v?'#7c3aed':'#2f3342', bg:s.codesShared===v?'rgba(124,58,237,.18)':'#0b0d12', fg:s.codesShared===v?'#e9d5ff':'#c3c8d4', go:()=>this.setState({ codesShared:v }) })) }; })(),
+      // الاسترداد بعملات أيمن: اختيار إطار + سعره، والقائمة المضافة (تعديل السعر/إزالة)
+      ...(()=>{ const all=this.allFrames(), added=new Set((s.coinFrames||[]).map(x=>x.frameType+':'+x.frameRef)), ql=s.coinQ.trim().toLowerCase();
+        const picked=all.find(f=>f.key===s.coinPick);
+        const done=(r,msg)=>{ if(!r) return; if(!r.success) return this.flash({ unknown_frame:'الإطار غير موجود.', invalid_price:'السعر لازم يكون رقم صحيح من 1 إلى 1000000.', already_added:'هذا الإطار مضاف أصلاً.', not_found:'الإطار مو بالقائمة.' }[r.error]||('تعذّر: '+(r.error||'unknown')),'err');
+          this.setState({ coinFrames:r.frames||s.coinFrames }); this.flash(msg); };
+        const priceOk=v=>{ const n=Number(v); return Number.isInteger(n)&&n>=1&&n<=1000000?n:0; };
+        return {
+          coinPickLabel:picked?picked.name:'اختر إطار من القائمة تحت', coinPickColor:picked?'#e7e9ee':'#5b6274',
+          coinPrice:s.coinPrice, onCoinPrice:e=>this.setState({ coinPrice:e.target.value }), coinQ:s.coinQ, onCoinQ:e=>this.setState({ coinQ:e.target.value }),
+          coinChoices:all.filter(f=>!ql||String(f.name).toLowerCase().includes(ql)).map(f=>{ const on=s.coinPick===f.key, has=added.has(f.key);
+            return { name:f.name, img:f.file, added:has?'✓ مضاف':'', op:has?.55:1, bd:on?'#7c3aed':'#2f3342', bg:on?'rgba(124,58,237,.18)':'#11131a',
+              pick:()=>{ if(has) return this.flash('هذا الإطار مضاف أصلاً — عدّل سعره من «الإطارات المضافة».','err'); this.setState({ coinPick:f.key }); } }; }),
+          coinAdd:()=>{ if(!picked) return this.flash('اختر الإطار أولاً.','err'); const n=priceOk(s.coinPrice); if(!n) return this.flash('اكتب السعر (رقم صحيح من 1 إلى 1000000).','err');
+            this.busy('coins',()=>A.adminCoinFrames('add',{ frameType:picked.type, frameRef:picked.ref, price:n })).then(r=>{ done(r,`انضاف "${picked.name}" بـ ${n} عملة.`); if(r&&r.success) this.setState({ coinPick:'', coinPrice:'' }); }); },
+          coinCount:s.coinFrames?s.coinFrames.length:'…', coinEmpty:!!s.coinFrames&&!s.coinFrames.length,
+          coinRows:(s.coinFrames||[]).map(x=>({ name:x.displayNameAr, img:x.imageFilename, price:s.coinEdits[x.id]!=null?s.coinEdits[x.id]:x.price,
+            onPrice:e=>{ const v=e.target.value; this.setState(st=>({ coinEdits:{ ...st.coinEdits, [x.id]:v } })); },
+            save:()=>{ const n=priceOk(s.coinEdits[x.id]!=null?s.coinEdits[x.id]:x.price); if(!n) return this.flash('السعر لازم يكون رقم صحيح من 1 إلى 1000000.','err');
+              this.busy('coins',()=>A.adminCoinFrames('price',{ id:x.id, price:n })).then(r=>{ done(r,`صار سعر "${x.displayNameAr}" ${n} عملة.`); if(r&&r.success) this.setState(st=>{ const ce={ ...st.coinEdits }; delete ce[x.id]; return { coinEdits:ce }; }); }); },
+            remove:()=>this.ask('إزالة الإطار؟',`"${x.displayNameAr}" يختفي من قائمة الاسترداد بالعملات. اللي أخذوه يبقى لهم.`,'إزالة',()=>this.busy('coins',()=>A.adminCoinFrames('remove',{ id:x.id })).then(r=>done(r,`انشال "${x.displayNameAr}" من القائمة.`))) })) }; })(),
       genCodes:()=>{ const f=codeItems.find(x=>x.key===s.codesFrame); if(!f) return this.flash('اختر الإطار أو البطاقة أولاً.','err');
         const n=Number(s.codesCount);
         // باكج بكود واحد مشترك: n = عدد الأشخاص
@@ -1979,10 +2041,10 @@ class Component extends DCLogic {
         const subs=s.subscribers||[];
         return {
           // تبويبات شاشة الأكواد (codesTab) — كل قسم لحاله، والتبويب الأخير ينحفظ بالمتصفح
-          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['all','كل الأكواد']].map(([k,label])=>({ label,
+          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['coins','الاسترداد بالعملات'],['all','كل الأكواد']].map(([k,label])=>({ label,
             bg:s.codesTab===k?'#7c3aed':'transparent', color:s.codesTab===k?'#fff':'#9199ab',
             go:()=>{ try{ localStorage.setItem('agp:admin-codes-tab',k); }catch(e){} this.setState({ codesTab:k }); } })),
-          ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', all:s.codesTab==='all' },
+          ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', coins:s.codesTab==='coins', all:s.codesTab==='all' },
           // الاشتراكات: كل باقة فعّالة بتبويب (توليد أكوادها + أكوادها بس)، وتبويب «المشتركين والباقات»
           subTabs:plans.filter(p=>p.active).map(p=>{ const on=s.subView==='codes'&&s.subMonths===p.months; return { label:'باقة '+p.name, bg:on?'#7c3aed':'transparent', color:on?'#fff':'#9199ab', go:()=>this.setState({ subView:'codes', subMonths:p.months, subOut:'' }) }; })
             .concat([['accounts','الحسابات المشتركة'],['people','المشتركين والباقات']].map(([k,label])=>({ label, bg:s.subView===k?'#7c3aed':'transparent', color:s.subView===k?'#fff':'#9199ab', go:()=>this.setState({ subView:k }) }))),

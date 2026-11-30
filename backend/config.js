@@ -129,6 +129,9 @@ module.exports = {
     subscriptionStartAt: Date.parse(process.env.SUBSCRIPTION_START_AT || '2026-12-01T00:00:00+03:00') || Date.parse('2026-12-01T00:00:00+03:00'),
     subscriptionGraceDays: Math.max(0, parseInt(process.env.SUBSCRIPTION_GRACE_DAYS || '3', 10) || 0),
     // الدقائق المجانية اليومية لغير المشتركين بعد بدء القفل (subscriptions/free-minutes-service.js).
+    // نظام عملات أيمن (الرصيد والصرف) — مطفي لين ينبني. إطارات الاسترداد بالعملات
+    // (coins/coin-frames-service.js) تظهر بالمحفظة بزر «قريباً» لين يتفعّل.
+    coinsEnabled: process.env.COINS_ENABLED === 'true',
     freeDailyMinutes: Math.max(0, parseInt(process.env.FREE_DAILY_MINUTES || '30', 10) || 0),
     // رابط هذا السيرفر نفسه (لإشعارات بوابة الدفع).
     publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://project-testing-akds.onrender.com',

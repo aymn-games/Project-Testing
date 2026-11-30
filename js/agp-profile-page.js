@@ -1175,7 +1175,8 @@
       '<circle cx="70" cy="70" r="66" fill="none" stroke="#fff6dc" stroke-opacity=".6" stroke-width=".8"/>';
     return s;
   }
-  function renderWallet(body) {
+  function renderWallet(body, p) {
+    p = p || S.p || {};
     body.appendChild(h('div', { class: 'pf-panel pf-wallet' }, [
       h('div', { class: 'pf-wallet-coin' }, coinSvg('spin')),
       h('div', { class: 'pf-wallet-txt' }, [
@@ -1192,6 +1193,26 @@
     body.appendChild(h('div', { class: 'pf-howgrid' }, steps.map(function (st) {
       return h('div', { class: 'pf-panel pf-how' }, [h('span', { class: 'pf-how-ic' }, icon(st[0])), h('div', { class: 'pf-how-t', text: st[1] }), h('p', { class: 'pf-how-d', text: st[2] })]);
     })));
+
+    // إطارات الاسترداد بالعملات — يضيفها الأدمن يدوياً (backend/coins/coin-frames-service.js).
+    // الاسترداد نفسه يتفعّل مع نظام العملات؛ قبلها الزر «قريباً».
+    var shop = h('div');
+    body.appendChild(shop);
+    if (typeof window.AGPAuth.getCoinFrames !== 'function') return;
+    window.AGPAuth.getCoinFrames().then(function (r) {
+      if (!r || !r.success || !(r.frames || []).length || !document.body.contains(shop)) return;
+      var owned = {};
+      (p.frames || []).forEach(function (f) { owned[f.frameType + ':' + f.frameRef] = true; });
+      var grid = h('div', { class: 'pf-items pf-items-frames' });
+      r.frames.forEach(function (f) {
+        var has = owned[f.frameType + ':' + String(f.frameRef)];
+        var price = h('span', { class: 'pf-coin-price' }, [h('span', { class: 'pf-coin-chip-ic' }, coinSvg()), h('span', { class: 'num', text: num(f.price) })]);
+        var ctl = h('div', { class: 'pf-item-ctl' }, [has ? pill('عندك', 'ok')
+          : h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', disabled: true, title: 'الاسترداد بالعملات يتفعّل مع إطلاق نظام العملات' }, 'قريباً')]);
+        grid.appendChild(itemCard({ img: f.imageFilename, name: f.displayNameAr, artHeight: 76, status: price, control: ctl }));
+      });
+      shop.appendChild(panel('استبدل عملاتك بإطارات', plural(r.frames.length, 'إطار', 'إطار'), [grid]));
+    }).catch(function () {});
   }
 
   /* ---------- اشتراك الستريمر: المدة المتبقية + التعليق + كود التفعيل

@@ -816,6 +816,14 @@ function adminCreateBundle(name, items) {
     return request('/api/admin/bundles', { method: 'POST', body: { name: name, items: items } });
 }
 /** maxUses > 1 = كود واحد مشترك يستخدمه هالعدد من الناس (كل واحد ياخذ الباكج كامل). */
+/** إطارات الاسترداد بعملات أيمن: { enabled, frames: [{id, frameType, frameRef, price, displayNameAr, imageFilename}] }. */
+function getCoinFrames() {
+    return request('/api/coin-frames', { method: 'GET' });
+}
+/** Admin only. action: 'add' {frameType, frameRef, price} | 'price' {id, price} | 'remove' {id}. يرجّع القائمة المحدّثة. */
+function adminCoinFrames(action, data) {
+    return request('/api/admin/coin-frames', { method: 'POST', body: Object.assign({ action: action }, data || {}) });
+}
 function adminGenerateBundleCodes(bundleId, count, note, maxUses) {
     return request('/api/admin/bundle-codes/generate', {
         method: 'POST',
@@ -1413,6 +1421,8 @@ global.AGPAuth = {
     adminGenerateCardCodes: adminGenerateCardCodes,
     adminListBundles: adminListBundles,
     adminCreateBundle: adminCreateBundle,
+    getCoinFrames: getCoinFrames,
+    adminCoinFrames: adminCoinFrames,
     adminGenerateBundleCodes: adminGenerateBundleCodes,
     adminBurnCode: adminBurnCode,
     adminListFrameCodes: adminListFrameCodes,

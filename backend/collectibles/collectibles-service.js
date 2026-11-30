@@ -1784,6 +1784,7 @@ var REPO_CUSTOM_FRAMES = [
 
 
 module.exports = {
+  frameDisplay: frameDisplay,
   getCatalog: getCatalog,
   getCatalogEntry: getCatalogEntry,
   updateCatalogEntry: updateCatalogEntry,
