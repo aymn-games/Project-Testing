@@ -2123,6 +2123,13 @@ function handleRoundComplete(req, res, body, user) {
   // حد أعلى ٥٠٠ للمباراة الوحدة: العدد يجي من متصفح الاستريمر، فالحد يمنع
   // قائمة مزيفة ضخمة تقفز بالتصنيف من مباراة وحدة.
   try { authService.recordStreamerParticipations(user && user.id, Math.min(MAX_PARTICIPATIONS_PER_MATCH, Object.keys(seen).length)); } catch (err) { logger.error('Round complete: participations record failed:', err); }
+  // شرط المباراة: 7 لاعبين و5 دقائق على الأقل (points-service.js matchQualifies) — غير كذا
+  // ما فيه نقاط خبرة ولا عملات ولا فوز لأحد (ساعات البث فوق تنحسب عادي).
+  var qualify = pointsService.matchQualifies(Object.keys(seen).length, durationMs);
+  if (!qualify.ok) {
+    sendJson(res, 200, { success: true, qualified: false, reason: qualify.reason, minPlayers: qualify.minPlayers, minMinutes: qualify.minMinutes, awarded: [], streamerCoins: 0 });
+    return;
+  }
   var teamGame = Boolean(body.teamGame);
   var results = [];
   participants.forEach(function (p) {
@@ -2143,7 +2150,7 @@ function handleRoundComplete(req, res, body, user) {
     })
   });
   results.forEach(function (r) { r.coins = coinResult.players[r.userId] || 0; });
-  sendJson(res, 200, { success: true, awarded: results, streamerCoins: coinResult.streamer });
+  sendJson(res, 200, { success: true, qualified: true, awarded: results, streamerCoins: coinResult.streamer });
 }
 
 /* -----------------------------------------------------------------------

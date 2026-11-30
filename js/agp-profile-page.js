@@ -1491,7 +1491,7 @@
       kvRow('كل مهمة يومية', coinAmount(pl.mission)),
       kvRow('كل ' + pl.streakEvery + ' أيام لعب متتالية', coinAmount(pl.streakBonus)),
       kvRow('الحد اليومي', num(pl.dailyCap) + ' عملة')
-    ]), h('p', { class: 'pf-field-help', text: 'توب 10 لاعبين بالفوز كل أسبوع ياخذون جوائز من ' + num(rules.weeklyPlayers[0]) + ' عملة للأول (خارج الحد اليومي).' })]));
+    ]), h('p', { class: 'pf-field-help', text: 'توب ' + rules.weeklyPlayers.length + ' لاعبين بالفوز كل أسبوع ياخذون جوائز من ' + num(rules.weeklyPlayers[0]) + ' عملة للأول (خارج الحد اليومي).' })]));
     if (S.coinGift && S.coinGift.isStreamer) {
       wrap.appendChild(panel('الستريمر', 'وقت البث بس', [h('div', { class: 'pf-kv-list' }, [
         kvRow('مباراة فيها ' + st.minVerifiedPlayers + ' لاعبين موثّقين+', coinAmount(st.match)),
@@ -1499,7 +1499,7 @@
         kvRow('كل ' + st.playersEvery + ' لاعبين جدد باليوم', coinAmount(st.playersBonus)),
         kvRow('ترقية مستوى الستريمر', (st.levelBonusPerLevel) + ' × رقم المستوى'),
         kvRow('الحد اليومي', num(st.dailyCap) + ' عملة')
-      ]), h('p', { class: 'pf-field-help', text: 'ربع كسبك يروح لرصيد التوزيع. وتوب 10 ستريمرز بالساعات كل أسبوع ياخذون من ' + num(rules.weeklyStreamers[0]) + ' عملة للأول.' })]));
+      ]), h('p', { class: 'pf-field-help', text: 'ربع كسبك يروح لرصيد التوزيع. وتوب ' + rules.weeklyStreamers.length + ' ستريمرز بالساعات كل أسبوع ياخذون من ' + num(rules.weeklyStreamers[0]) + ' عملة للأول.' })]));
     }
     var g = S.coinGift || {};
     wrap.appendChild(panel('الإهداء', null, [h('div', { class: 'pf-kv-list' }, [
