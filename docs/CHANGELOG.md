@@ -14,6 +14,7 @@
 - **منع تجميع الفوز بمباريات صغيرة:** نقاط الخبرة وعملات أيمن وعدد الفوز تنحسب بس لمباراة فيها 7 لاعبين على الأقل (بدون تكرار) وتطول 5 دقائق على الأقل. دالة جديدة `matchQualifies(playerCount, durationMs)` بـ`backend/points/points-service.js`، ومتغيرات `MATCH_MIN_PLAYERS` (7) و`MATCH_MIN_MINUTES` (5) بـ`config.js`.
 - `POST /api/points/round-complete` (`handleRoundComplete`): المباراة اللي ما تستوفي الشرط ترجع `qualified: false` مع `reason` (`too_few_players` أو `too_short`) بدون نقاط ولا عملات ولا فوز. ساعات البث ومشاركات الستريمر تنحسب عادي مثل قبل.
 - مباريات التحدي بين بثين (`challenge/challenge-match.js` reportPoints): نفس الشرط على لاعبين الفريقين مع بعض.
+- **إعلان «عملات أيمن» بمكتبة الألعاب** (`js/agp-coins-notice.js`، محمّل بـ`games.html`): نافذة مرة وحدة (localStorage + `/api/notices/seen` بالمفتاح `coins-launch-2026-12`) تعرّف بالـ200 عملة الهدية وطريقة الكسب للاعب والستريمر وشرط المباراة، وزر «افتح عملات أيمن» لـ`profile.html#wallet`. تنتظر لين ينقفل إعلان الاشتراكات أو تنبيه المكتبة. معاينة: `games.html?notice=coins-preview`.
 
 ## البروفايل: تخفيف الحمل والاستهلاك (2026-11-24)
 
