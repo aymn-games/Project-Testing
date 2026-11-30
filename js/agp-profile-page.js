@@ -50,6 +50,17 @@
     } catch (e) { return '—'; }
   }
   function isStreamerAccount(p) { return !!(p && (p.is_streamer || p.can_run_games || p.role === 'admin')); }
+  /** صاحب البروفايل عنده صلاحية «تشغيل كامل» (يمنحها الأدمن) — يقدر يفعّل كود
+   *  الاشتراك مثل الستريمر (الخادم: subscription-service.js canRedeem). */
+  function hasFullGameAccess() {
+    var u = S.owner ? cachedUser() : null;
+    return !!(u && u.permissions && u.permissions.full_game_access);
+  }
+  /** قسم مقفول لغير الستريمر؟ «الاشتراك» مفتوح كمان لصلاحية «تشغيل كامل». */
+  function sectionLocked(sec) {
+    if (!sec.streamerOnly || isStreamerAccount(S.p)) return false;
+    return !(sec.id === 'subscription' && hasFullGameAccess());
+  }
   function roleLabel(p) {
     if (p.role === 'admin') return 'أدمن';
     // ستريمر = اختار "ستريمر" بالتسجيل، أو حوّله الأدمن (can_run_games).
@@ -342,7 +353,7 @@
       if (!items.length) return;
       var grp = h('div', { class: 'pf-side-group' }, [h('div', { class: 'pf-side-label', text: g.label })]);
       items.forEach(function (s) {
-        var locked = s.streamerOnly && !isStreamerAccount(S.p);
+        var locked = sectionLocked(s);
         var badge = null;
         // العدّاد بس على شي يحتاج إجراء: ردود الدعم الجديدة
         if (s.id === 'support' && S.unread > 0) badge = h('span', { class: 'pf-side-count num', title: 'ردود جديدة من فريق الدعم', text: S.unread > 99 ? '99+' : String(S.unread) });
@@ -377,7 +388,7 @@
     renderSideNav();
     var c = $('#pfContent');
     c.innerHTML = '';
-    var locked = sec.streamerOnly && !isStreamerAccount(S.p);
+    var locked = sectionLocked(sec);
     var body = h('div', { class: 'pf-content-body pf-anim' });
     c.appendChild(h('h2', { class: 'pf-content-title', text: sec.label }));
     c.appendChild(body);
@@ -1350,6 +1361,8 @@
             var dur = monthsText(r.months);
             showToast(r.mode === 'renew' ? 'تجدّد اشتراكك (' + dur + ')' : r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')');
             load();
+            // تحديث الحساب المحفوظ (subscription_access) عشان الألعاب تفتح على طول
+            if (window.AGPAuth.refreshUser) window.AGPAuth.refreshUser().catch(function () {});
           } else { msg.textContent = SUB_ERRORS[r && r.error] || 'تعذّر التفعيل، حاول مرة ثانية.'; msg.className = 'pf-msg err'; }
         }).catch(function () { btn.disabled = false; btn.textContent = label; });
       }
@@ -2830,7 +2843,7 @@
       }
     }).catch(function () {});
     // تنبيه الاشتراك (قرب الانتهاء/منتهي) — شارة بالقائمة + شريط بالنظرة العامة
-    if (isStreamerAccount(p) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
+    if ((isStreamerAccount(p) || hasFullGameAccess()) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
       if (r && r.success && setSubAlert(r.subscription) && S.section === 'overview') go('overview', { noHash: true });
     }).catch(function () {});
     // «مجتمعي»: رسائل جديدة وطلبات صداقة — شارة بالقائمة

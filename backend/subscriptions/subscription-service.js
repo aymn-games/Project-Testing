@@ -59,6 +59,11 @@ function isStreamerUser(u) {
     return u.role === 'admin' || Boolean(u.is_streamer) || Boolean(parsePermissions(u.permissions).can_run_games);
 }
 
+/** يقدر يفعّل كود اشتراك: ستريمر، أو صلاحية «تشغيل كامل» (ws-server.js يطلب منها اشتراك). */
+function canRedeem(u) {
+    return isStreamerUser(u) || Boolean(u && parsePermissions(u.permissions).full_game_access);
+}
+
 function normalizeCode(raw) {
     return String(raw == null ? '' : raw).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^SUB/, '').replace(/^(.{4})(.{4})$/, 'SUB-$1-$2');
 }
@@ -315,7 +320,7 @@ function grantFromStore(userId, months, orderId) {
 }
 
 /**
- * تفعيل كود اشتراك. لحسابات الستريمر فقط.
+ * تفعيل كود اشتراك. لحسابات الستريمر وصلاحية «تشغيل كامل» فقط.
  * mode (للاشتراك الفعّال):
  *   'extend' تمديد — يضيف مدة الكود على نهاية الاشتراك الحالي ويزيد رصيد التعليق.
  *   'renew'  تجديد — دورة جديدة من الحين بمدة الكود + الأيام الباقية (ما تضيع)،
@@ -326,7 +331,7 @@ function grantFromStore(userId, months, orderId) {
 function redeem(user, rawCode, mode) {
     if (mode != null && mode !== 'extend' && mode !== 'renew') return { success: false, error: 'invalid_mode' };
     var me = db.prepare('SELECT id, role, is_streamer, permissions FROM users WHERE id = ?').get(user.id);
-    if (!isStreamerUser(me)) return { success: false, error: 'not_streamer' };
+    if (!canRedeem(me)) return { success: false, error: 'not_streamer' };
     var code = normalizeCode(rawCode);
     if (!/^SUB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return { success: false, error: 'invalid_code' };
     var result = db.transaction(function () {

@@ -50,6 +50,13 @@ test('التفعيل لحسابات الستريمر فقط، والكود مر�
     assert.ok(Math.abs(st.remainingMs - 30 * DAY) < 1000);
 });
 
+test('صلاحية «تشغيل كامل» تقدر تفعّل الكود (بدون حساب ستريمر)', function () {
+    var u = makeUser('fga', false);
+    db.prepare('UPDATE users SET permissions = ? WHERE id = ?').run(JSON.stringify({ full_game_access: true }), u.id);
+    assert.equal(sub.redeem(u, gen(1)).success, true);
+    assert.equal(sub.status(u.id).subscription.active, true);
+});
+
 test('شهر: تعليق واحد، الأيام ما تنحسب، وفكّه بدري يحسب تعليق كامل', function () {
     var s = makeUser('s1', true);
     sub.redeem(s, gen(1));
