@@ -76,6 +76,8 @@ function start() {
         require('./store/veyro-link').start();
         // الدقائق المجانية اليومية لغير المشتركين — subscriptions/free-minutes-service.js
         require('./subscriptions/free-minutes-service').start();
+        // عملات أيمن: جوائز التصنيف الأسبوعي (تنصرف مرة وحدة بعد تصفير السبت) — coins/coins-service.js
+        require('./coins/coins-service').start();
         logger.log('AGP Backend listening on port ' + config.port + ' (WebSocket implemented; TikTok connector: ' + connectorRouter.getActiveConnectorName('tiktok') + ').');
     });
 

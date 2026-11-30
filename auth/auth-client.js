@@ -898,8 +898,31 @@ function setCharacter(kind) {
 function reportRoundCompletion(participants, durationMs, options) {
     return request('/api/points/round-complete', {
         method: 'POST',
-        body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame) }
+        body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame), game: (options && options.game) || currentGameId() }
     });
+}
+
+/* معرّف اللعبة من مسار الصفحة (games/<id>/ أو discord-games/<id>/) — لمهمة
+ * «العب لعبتين مختلفتين» بعملات أيمن. بدون تعديل بكل لعبة. */
+function currentGameId() {
+    var m = String((window.location && window.location.pathname) || '').match(/\/(?:games|discord-games)\/([^\/]+)/);
+    return m ? m[1] : 'dashboard';
+}
+
+/* عملات أيمن — backend/coins/coins-service.js */
+function getCoinWallet() {
+    return request('/api/coins/wallet', { method: 'GET' });
+}
+function redeemCoinItem(itemId) {
+    return request('/api/coins/redeem', { method: 'POST', body: { itemId: itemId } });
+}
+/** إهداء عملات. target = ID البروفايل أو يوزر تيك توك، source = 'main' (رصيدك) أو 'pool' (رصيد التوزيع، للستريمر). */
+function grantCoins(target, amount, source) {
+    return request('/api/coins/grant', { method: 'POST', body: { target: target, amount: amount, source: source || 'main' } });
+}
+/** معاينة المستلم (الاسم والصورة) قبل الإهداء. */
+function lookupCoinRecipient(query) {
+    return request('/api/coins/lookup?q=' + encodeURIComponent(query), { method: 'GET' });
 }
 
 /* TikTok username of an AGP player: ids from the TikTok adapter are
@@ -932,7 +955,7 @@ function reportMatchPoints(opts) {
         return { tiktokUsername: tiktokUsernameForPlayer(p), won: Boolean(p && winners[p.id]) };
     }).filter(function (p) { return p.tiktokUsername; });
     if (!participants.length) return Promise.resolve(null);
-    return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame) })
+    return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame), game: opts.game })
         .catch(function () { return null; });
 }
 
@@ -1430,6 +1453,10 @@ global.AGPAuth = {
     setCharacter: setCharacter,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
+    getCoinWallet: getCoinWallet,
+    redeemCoinItem: redeemCoinItem,
+    grantCoins: grantCoins,
+    lookupCoinRecipient: lookupCoinRecipient,
     getStreamerLevels: getStreamerLevels,
     adminUpdateStreamerLevel: adminUpdateStreamerLevel,
     adminListHoursAdjustments: adminListHoursAdjustments,
