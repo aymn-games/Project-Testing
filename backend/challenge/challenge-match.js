@@ -155,6 +155,14 @@ function reportPoints(m, winnerIdx, durationMs) {
     } catch (err) {
         logger.error('Challenge: participations record failed:', err);
     }
+    // شرط المباراة: 7 لاعبين (من الفريقين بدون تكرار) و5 دقائق على الأقل — points-service.js matchQualifies
+    var everyone = {};
+    try { m.logic.participants().forEach(function (p) { everyone[p.tiktokUsername.toLowerCase()] = true; }); } catch (err) { logger.error('Challenge: participants read failed:', err); }
+    var qualify = pointsService.matchQualifies(Object.keys(everyone).length, durationMs);
+    if (!qualify.ok) {
+        logger.log('Challenge: match ' + (m.id || '') + ' not counted for points/coins (' + qualify.reason + ')');
+        return;
+    }
     try {
         var seen = {};
         var coinSides = [[], []];
