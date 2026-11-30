@@ -11,6 +11,8 @@
  *  - بعد الإغلاق ينحفظ بـ localStorage (STORE_KEY) فما تطلع مرة ثانية بنفس المتصفح.
  *
  * للمعاينة بدون ما ينحفظ: index.html?notice=subs-preview
+ * فتح يدوي (تبويب «نظام الاشتراكات» بمكتبة الألعاب): window.AGPSubscriptionNotice.open()
+ *   — تنقفل على طول (بدون انتظار 15 ثانية) وبـESC أو الضغط برا، وما تغيّر حالة «انقفلت».
  * لإعلان جديد بالمستقبل: غيّر STORE_KEY والنص.
  */
 (function () {
@@ -30,7 +32,8 @@
         try { localStorage.setItem(STORE_KEY, '1'); } catch (e) {}
     }
 
-    if (!preview && wasClosed()) return;
+    // انقفلت قبل؟ ما تطلع تلقائياً، لكن تبقى تنفتح يدوياً من AGPSubscriptionNotice.open()
+    var autoShow = preview || !wasClosed();
 
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
 
@@ -179,8 +182,9 @@
             '</div>' +
         '</div>';
 
-    function show() {
-        if (window.__agpNoticesDismissed || document.querySelector('.agp-sn-bg')) return;
+    function show(manual) {
+        manual = manual === true;
+        if ((!manual && window.__agpNoticesDismissed) || document.querySelector('.agp-sn-bg')) return;
 
         var style = document.createElement('style');
         style.textContent = CSS;
@@ -203,10 +207,17 @@
         html.style.overflow = 'hidden';
 
         try { box.focus({ preventScroll: true }); } catch (e) {}
-        requestAnimationFrame(function () { fill.style.transform = 'scaleX(' + (1 / LOCK_SECONDS) + ')'; });
+        function makeReady() {
+            ready = true;
+            okBtn.classList.add('is-ready');
+            okBtn.removeAttribute('aria-disabled');
+            txt.innerHTML = '<span>فهمت، متابعة</span>' + ICON_CHECK;
+        }
 
-        var left = LOCK_SECONDS;
-        var timer = setInterval(function () {
+        var left = LOCK_SECONDS, timer = null;
+        if (manual) { fill.style.transform = 'scaleX(1)'; makeReady(); }
+        else requestAnimationFrame(function () { fill.style.transform = 'scaleX(' + (1 / LOCK_SECONDS) + ')'; });
+        if (!manual) timer = setInterval(function () {
             left -= 1;
             if (left > 0) {
                 txt.innerHTML = waitLabel(left);
@@ -214,10 +225,7 @@
                 return;
             }
             clearInterval(timer);
-            ready = true;
-            okBtn.classList.add('is-ready');
-            okBtn.removeAttribute('aria-disabled');
-            txt.innerHTML = '<span>فهمت، متابعة</span>' + ICON_CHECK;
+            makeReady();
             try { okBtn.focus({ preventScroll: true }); } catch (e) {}
         }, 1000);
 
@@ -226,7 +234,7 @@
             closed = true;
             clearInterval(timer);
             document.removeEventListener('agp:notices:dismiss-all', dismissAll);
-            if (force !== true) markClosed();
+            if (force !== true && !manual) markClosed();
             document.removeEventListener('keydown', onKey, true);
             html.style.overflow = prevOverflow;
             bg.classList.add('is-out');
@@ -235,6 +243,7 @@
 
         function onKey(e) {
             if (e.key === 'Escape') {
+                if (manual) { e.preventDefault(); close(); return; }
                 // ESC ما يقفل — الإغلاق من الزر بس
                 e.preventDefault();
                 e.stopPropagation();
@@ -255,9 +264,14 @@
         function dismissAll() { close(true); }
         document.addEventListener('agp:notices:dismiss-all', dismissAll);
         // الضغط برا النافذة ما يقفلها أبداً — نوقفه بس عشان ما يوصل للصفحة تحت
-        bg.addEventListener('click', function (e) { if (e.target === bg) e.stopPropagation(); });
+        // (الفتح اليدوي ينقفل بالضغط برا)
+        bg.addEventListener('click', function (e) { if (e.target === bg) { e.stopPropagation(); if (manual) close(); } });
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
-    else show();
+    window.AGPSubscriptionNotice = { open: function () { show(true); } };
+
+    if (autoShow) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(); });
+        else show();
+    }
 })();
