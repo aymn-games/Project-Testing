@@ -1359,7 +1359,7 @@
           btn.disabled = false; btn.textContent = label;
           if (r && r.success) {
             var dur = monthsText(r.months);
-            showToast(r.mode === 'renew' ? 'تجدّد اشتراكك (' + dur + ')' : r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')');
+            showToast((r.mode === 'renew' ? 'تجدّد اشتراكك (' + dur + ')' : r.mode === 'extend' ? 'تمدّد اشتراكك ' + dur : 'تفعّل اشتراكك (' + dur + ')') + (r.veyro ? ' + فيرو' : ''));
             load();
             // تحديث الحساب المحفوظ (subscription_access) عشان الألعاب تفتح على طول
             if (window.AGPAuth.refreshUser) window.AGPAuth.refreshUser().catch(function () {});
@@ -1373,10 +1373,10 @@
       // الشراء من المتجر — يظهر بس لما يكون فيه منتجات اشتراك ظاهرة بالمتجر
       var products = extra.storeProducts || [];
       if (products.length) {
-        box.appendChild(panel(active ? 'جدّد من المتجر' : 'اشترك من المتجر', 'الدفع يفعّل اشتراكك تلقائياً، ولو فعّال يتمدّد.', [
+        box.appendChild(panel(active ? 'جدّد من المتجر' : 'اشترك من المتجر', 'الدفع يفعّل اشتراكك تلقائياً، ولو فعّال يتمدّد.' + (products.some(function (pr) { return pr.veyro; }) ? ' باقة «+ فيرو» تفعّل معه اشتراك فيرو بنفس المدة.' : ''), [
           h('div', { class: 'pf-sub-buy' }, products.map(function (pr) {
             return h('a', { class: 'pf-btn pf-btn-ghost', href: 'store.html' + (pr.categoryId ? '#c-' + pr.categoryId : ''), 'data-product': String(pr.id) }, [
-              icon('crown'), (active ? 'جدّد ' : 'اشترك ') + monthsText(pr.months), h('span', { class: 'pf-sub-price num', text: pr.price + ' ر.س' })
+              icon('crown'), (active ? 'جدّد ' : 'اشترك ') + monthsText(pr.months) + (pr.veyro ? ' + فيرو' : ''), h('span', { class: 'pf-sub-price num', text: pr.price + ' ر.س' })
             ]);
           }))
         ]));

@@ -676,9 +676,9 @@ function pauseSubscription() {
 function resumeSubscription() {
     return request('/api/subscription/resume', { method: 'POST', body: {} });
 }
-/** Admin only. months: أشهر باقة فعّالة (subscription_plans). */
-function adminGenerateSubscriptionCodes(months, count, note) {
-    return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '' } });
+/** Admin only. months: أشهر باقة فعّالة (subscription_plans). withVeyro: كود «ألعاب + فيرو». */
+function adminGenerateSubscriptionCodes(months, count, note, withVeyro) {
+    return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '', withVeyro: withVeyro === true } });
 }
 function adminListSubscriptionCodes() {
     return request('/api/admin/subscription-codes', { method: 'GET' });

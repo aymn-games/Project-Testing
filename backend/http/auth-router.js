@@ -1146,7 +1146,7 @@ function handleAdminListSubscriptionCodes(req, res) {
   sendJson(res, 200, { success: true, codes: subscriptionService.listCodes() });
 }
 function handleAdminGenerateSubscriptionCodes(req, res, body) {
-  var r = subscriptionService.generateCodes(body.months, body.count, body.note);
+  var r = subscriptionService.generateCodes(body.months, body.count, body.note, body.withVeyro === true);
   sendJson(res, r.success ? 200 : 400, r);
 }
 function handleAdminBurnSubscriptionCode(req, res, body) {

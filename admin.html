@@ -524,11 +524,14 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
               <span style="font-weight:600">أكواد اشتراك الستريمر</span>
-              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل كود يستخدمه ستريمر واحد من قسم «الاشتراك» ببروفايله. المدد ورصيد التعليق حسب الباقات (تحت بـ«مشتركين الاشتراك»). لو كان مشترك، الكود يمدّد أو يجدّد اشتراكه حسب اختياره.</span>
+              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل كود يستخدمه ستريمر واحد من قسم «الاشتراك» ببروفايله. المدد ورصيد التعليق حسب الباقات (تحت بـ«مشتركين الاشتراك»). لو كان مشترك، الكود يمدّد أو يجدّد اشتراكه حسب اختياره. كود «الألعاب + فيرو» يفعّل كمان اشتراك فيرو بنفس المدة (شهر = 30 يوم).</span>
             </div>
             <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap">
               <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">المدة</span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ subPlanPicks }}" as="pp" hint-placeholder-count="2"><button onClick="{{ pp.pick }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid {{ pp.border }};background:{{ pp.bg }};color:#e7e9ee;font-size:13px;cursor:pointer">{{ pp.label }}</button></sc-for></div></div>
+              <!-- «ألعاب + فيرو»: الكود يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle) -->
+              <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">يشمل</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ subVeyroPicks }}" as="vp" hint-placeholder-count="2"><button onClick="{{ vp.pick }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid {{ vp.border }};background:{{ vp.bg }};color:#e7e9ee;font-size:13px;cursor:pointer">{{ vp.label }}</button></sc-for></div></div>
               <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">عدد الأكواد</span><input type="number" min="1" max="200" value="{{ subCount }}" onChange="{{ onSubCount }}" style="width:120px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"></label>
               <label style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px"><span style="font-size:12px;color:#9199ab">ملاحظة (اختياري)</span><input value="{{ subNote }}" onChange="{{ onSubNote }}" placeholder="اشتراكات نوفمبر" style="height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none"></label>
               <button onClick="{{ genSubCodes }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">توليد الأكواد</button>
@@ -1343,7 +1346,7 @@ class Component extends DCLogic {
     users:null, catalog:null, customFrames:[], elimCardList:[], winCardList:[], codes:null,
     pickType:'internal', pickId:'', pickUser:null, pickState:'empty',
     frameKey:null, libTab:'club', libQ:'', grantTpl:'', grantText:'', entranceModel:'nitro', entranceText:'', entOwned:null, entOwnedFor:null, cardKey:null,
-    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], burnInput:'',
+    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], burnInput:'',
     catEdits:{}, exFile:'', exName:'', ownKey:null, ownQ:'', owners:null, ownersFor:null,
     annText:'', annImage:'', annActive:false,
     supporters:null, supName:'', supMsg:'', supAmount:'',
@@ -1932,16 +1935,17 @@ class Component extends DCLogic {
               unpause:()=>this.ask('فك التعليق؟',`يرجع اشتراك ${u.name} يشتغل الحين، والتعليق ينحسب له.`,'فك التعليق',()=>act('subadj',()=>A.adminUnpauseSubscription(u.userId),`انفك تعليق ${u.name}.`)),
               end:()=>this.ask('إنهاء الاشتراك؟',`ينتهي اشتراك ${u.name} الحين والأيام الباقية تضيع.`,'إنهاء',()=>act('subadj',()=>A.adminEndSubscription(u.userId),`انتهى اشتراك ${u.name}.`)) }; }),
           subCount:s.subCount, subNote:s.subNote, subOut:s.subOut,
+          subVeyroPicks:[[false,'الألعاب فقط'],[true,'الألعاب + فيرو']].map(([v,label])=>({ label, border:s.subVeyro===v?'#7c3aed':'#2f3342', bg:s.subVeyro===v?'#2a1d4a':'#0b0d12', pick:()=>this.setState({ subVeyro:v }) })),
           onSubCount:e=>this.setState({ subCount:e.target.value }), onSubNote:e=>this.setState({ subNote:e.target.value }),
           genSubCodes:()=>{ const n=Math.floor(Number(s.subCount)); if(!(n>=1&&n<=200)) return this.flash('عدد الأكواد من 1 إلى 200.','err');
-            this.busy('subgen',()=>A.adminGenerateSubscriptionCodes(s.subMonths,n,s.subNote)).then(r=>{ if(!r) return;
+            this.busy('subgen',()=>A.adminGenerateSubscriptionCodes(s.subMonths,n,s.subNote,s.subVeyro)).then(r=>{ if(!r) return;
               if(!r.success) return this.flash('تعذّر التوليد: '+(r.error||'unknown'),'err');
-              this.setState({ subOut:(r.codes||[]).join('\n'), subNote:'' }); this.flash(`تم توليد ${(r.codes||[]).length} كود اشتراك (${monthsAr(s.subMonths)}).`); this.loadCodes(); }); },
+              this.setState({ subOut:(r.codes||[]).join('\n'), subNote:'' }); this.flash(`تم توليد ${(r.codes||[]).length} كود اشتراك (${monthsAr(s.subMonths)}${s.subVeyro?' + فيرو':''}).`); this.loadCodes(); }); },
           copySubCodes:()=>{ const t=s.subOut; if(!t) return; const done=()=>this.flash('تم نسخ الأكواد.');
             const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
             if(navigator.clipboard) navigator.clipboard.writeText(t).then(done,fallback); else fallback(); },
           subEmpty:!!s.subCodes&&!s.subCodes.length,
-          subRows:(s.subCodes||[]).map(c=>({ code:c.code, months:monthsAr(c.months), note:c.note||'—',
+          subRows:(s.subCodes||[]).map(c=>({ code:c.code, months:monthsAr(c.months)+(c.veyro?' + فيرو':''), note:c.note||'—',
             status:c.burnedAt?'موقوف':c.redeemedAt?`مستخدم · ${(c.redeemedBy&&c.redeemedBy.name)||'—'}`:'متاح', color:c.burnedAt?'#f87171':c.redeemedAt?'#9199ab':'#4ade80',
             canBurn:!c.burnedAt&&!c.redeemedAt,
             burn:()=>this.ask('إيقاف الكود؟',`الكود ${c.code} يوقف ومحد يقدر يفعّله.`,'إيقاف',()=>this.busy('subburn',()=>A.adminBurnSubscriptionCode(c.code)).then(r=>{ if(!r) return;

@@ -15,6 +15,8 @@
  *   'subscription:<أشهر>' بـstore-service.js)، والأدمن (adjustDays/end/unpause).
  *   كل حدث ينكتب بـsubscription_events (يظهر للستريمر كسجل مختصر).
  * - الباقات (subscription_plans): الأشهر + رصيد التعليق، يديرها الأدمن.
+ * - «ألعاب + فيرو»: كود with_veyro=1 يفعّل كمان اشتراك فيرو بنفس المدة (شهر = 30 يوم)
+ *   عبر store/veyro-link.js grantBundle (طابور يعيد المحاولة). المتجر: 'subscription-veyro:<أشهر>'.
  * - القفل: hasActiveSubscription(userId) — يشتغل تلقائياً من
  *   config.subscriptionStartAt (1 ديسمبر 2026) أو يدوياً بـconfig.subscriptionEnforcement
  *   (isEnforced). قبلها يرجع true دائماً. بعدها فيه أيام سماح بعد الانتهاء
@@ -343,40 +345,47 @@ function redeem(user, rawCode, mode) {
         var t = _now();
         var used = db.prepare('UPDATE subscription_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL').run(user.id, t, code);
         if (used.changes !== 1) throw new Error('code_race');
-        return { success: true, months: c.months, mode: applied };
+        return { success: true, months: c.months, mode: applied, veyro: Boolean(c.with_veyro) };
     })();
-    if (result.success) logger.log('Subscriptions: user ' + user.id + ' redeemed ' + code + ' (' + result.months + ' months)');
+    if (result.success) {
+        logger.log('Subscriptions: user ' + user.id + ' redeemed ' + code + ' (' + result.months + ' months' + (result.veyro ? ' + Veyro' : '') + ')');
+        // require هنا لأن veyro-link يستورد هذا الملف
+        if (result.veyro) {
+            try { require('../store/veyro-link').grantBundle(user.id, result.months * 30, 'code:' + code, 0, 'كود ألعاب ' + code); }
+            catch (err) { logger.error('Subscriptions: Veyro grant for ' + code + ' failed:', err); }
+        }
+    }
     return result;
 }
 
-/** الأدمن: توليد أكواد. @returns {{success: boolean, codes?: string[], error?: string}} */
-function generateCodes(months, count, note) {
+/** الأدمن: توليد أكواد. withVeyro = «ألعاب + فيرو». @returns {{success: boolean, codes?: string[], error?: string}} */
+function generateCodes(months, count, note, withVeyro) {
     months = Math.floor(Number(months));
     count = Math.floor(Number(count));
     var plan = planFor(months);
     if (!plan || !plan.active) return { success: false, error: 'invalid_months' };
     if (!count || count < 1 || count > MAX_CODES_PER_BATCH) return { success: false, error: 'invalid_count' };
-    var insert = db.prepare('INSERT OR IGNORE INTO subscription_codes (code, months, pauses, note, created_at) VALUES (?, ?, ?, ?, ?)');
+    var insert = db.prepare('INSERT OR IGNORE INTO subscription_codes (code, months, pauses, note, created_at, with_veyro) VALUES (?, ?, ?, ?, ?, ?)');
     var codes = [];
     db.transaction(function () {
         var tries = 0;
         while (codes.length < count && tries++ < count * 20) {
             var c = randomCode();
-            if (insert.run(c, months, plan.pauses, String(note || '').slice(0, 200), _now()).changes === 1) codes.push(c);
+            if (insert.run(c, months, plan.pauses, String(note || '').slice(0, 200), _now(), withVeyro ? 1 : 0).changes === 1) codes.push(c);
         }
     })();
-    logger.log('Subscriptions: generated ' + codes.length + ' codes (' + months + ' months)');
+    logger.log('Subscriptions: generated ' + codes.length + ' codes (' + months + ' months' + (withVeyro ? ' + Veyro' : '') + ')');
     return { success: true, codes: codes };
 }
 
 /** الأدمن: آخر الأكواد مع حالتها ومين فعّلها. */
 function listCodes() {
     return db.prepare(
-        'SELECT c.code, c.months, c.note, c.created_at, c.redeemed_at, c.burned_at, u.username, u.display_name, u.custom_id ' +
+        'SELECT c.code, c.months, c.with_veyro, c.note, c.created_at, c.redeemed_at, c.burned_at, u.username, u.display_name, u.custom_id ' +
         'FROM subscription_codes c LEFT JOIN users u ON u.id = c.redeemed_by ORDER BY c.created_at DESC LIMIT 300'
     ).all().map(function (r) {
         return {
-            code: r.code, months: r.months, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
+            code: r.code, months: r.months, veyro: Boolean(r.with_veyro), note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
             redeemedBy: r.redeemed_at ? { name: r.display_name || r.username, customId: r.custom_id } : null
         };
     });
