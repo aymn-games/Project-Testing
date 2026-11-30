@@ -144,14 +144,23 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         notice(p, 'دورك: ' + ROLE_NAMES[p.role] + (p.faction === 'mafia' ? ' — تقدر تدخل شات المافيا السري.' : ' — دوّر على المافيا.'));
     });
 
-    // ---- الليل بأدوار متتالية: المافيا ← الطبيب ← المحقق ← الصبح (resolveNight)
-    // دور صاحب دور ميت يمر برضو بمدة عشوائية قصيرة عشان البث ما يكشف إنه مات (مثل الراوي)،
-    // والدور اللي ما له أحد بالإعدادات أصلاً (0 أطباء مثلاً) ينحذف.
+    // ---- الليل: المافيا والطبيب والمحقق يختارون كلهم بنفس الوقت (G.turn = 'all') ← الصبح (resolveNight).
+    // مدته أطول وقت من أوقات الأدوار الموجودة بالإعدادات. (الأدوار المتتالية mafia/doctor/detective باقية بالكود للمباريات المحفوظة قبل التحديث)
     var TURNS = ['mafia', 'doctor', 'detective'];
-    var TURN_TXT = { mafia: '🔪 دور المافيا: يختارون ضحيتهم من جوالاتهم', doctor: '🩺 دور الطبيب: يختار مين يحمي الليلة', detective: '🕵️ دور المحقق: يختار مين يفحص' };
-    function turnActors(turn) { return turn === 'mafia' ? aliveMafia() : aliveRole(turn); }
+    var TURN_TXT = { all: '🌙 الكل يختار الحين من جواله: المافيا والطبيب والمحقق', mafia: '🔪 دور المافيا: يختارون ضحيتهم من جوالاتهم', doctor: '🩺 دور الطبيب: يختار مين يحمي الليلة', detective: '🕵️ دور المحقق: يختار مين يفحص' };
+    /** دور اللاعب بالليل: mafia (المافيا والمتخفي) / doctor / detective، والمواطن null */
+    function myTurn(p) { return !p ? null : p.faction === 'mafia' ? 'mafia' : (p.role === 'doctor' || p.role === 'detective') ? p.role : null; }
+    /** اللاعب يقدر يختار الحين بدور t؟ (بالليل المشترك كل واحد بدوره) */
+    function turnOk(p, t) { return G.turn === t || (G.turn === 'all' && myTurn(p) === t); }
+    function turnActors(turn) {
+        if (turn === 'all') return aliveMafia().concat(S.doctors > 0 ? aliveRole('doctor') : [], S.detectives > 0 ? aliveRole('detective') : []);
+        return turn === 'mafia' ? aliveMafia() : aliveRole(turn);
+    }
     function turnExists(turn) { return turn === 'mafia' || (turn === 'doctor' ? S.doctors > 0 : S.detectives > 0); }
-    function turnSec(turn) { return turn === 'mafia' ? S.mafiaSec : turn === 'doctor' ? S.doctorSec : S.detectiveSec; }
+    function turnSec(turn) {
+        if (turn === 'all') return Math.max.apply(null, TURNS.filter(turnExists).map(turnSec));
+        return turn === 'mafia' ? S.mafiaSec : turn === 'doctor' ? S.doctorSec : S.detectiveSec;
+    }
     function startTurn(turn) {
         G.turn = turn;
         var ms = turnActors(turn).length ? turnSec(turn) * 1000 : 6000 + Math.floor(Math.random() * 5000);
@@ -161,6 +170,12 @@ function gameApi(G, S, hooks, chatSeq, restored) {
     // (انشال إقصاء غير النشطين: اللي يفوته دوره أو التصويت أو يقفل الصفحة يبقى باللعبة — دوره يمر بانتهاء الوقت)
     function nextTurn() {
         // نهاية الدور: اللي حدد وما أكّد ينحسب اختياره
+        if (G.turn === 'all') {
+            // الليل المشترك: قرار المافيا أول (كرت الحماية/التضليل يأثر على فحص الليلة)، وبعده نتائج المحققين، ثم الصبح
+            resolveMafiaDecision();
+            aliveRole('detective').forEach(function (d) { deliverReport(d); });
+            G.turn = null; return resolveNight();
+        }
         if (G.turn === 'mafia') resolveMafiaDecision();
         if (G.turn === 'detective') aliveRole('detective').forEach(function (d) { deliverReport(d); });
         for (var j = TURNS.indexOf(G.turn) + 1; j < TURNS.length; j++) if (turnExists(TURNS[j])) return startTurn(TURNS[j]);
@@ -175,7 +190,7 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         alive().forEach(function (p) { if (p.role === 'disguised' && !p.disguisedScanned) G.night.unscanned[p.id] = true; });
         G.votes = {}; G.verdict = null; G.seq = []; G.silenced = [];
         sys('🌙 الليلة ' + G.round + ' — الكل يغمّض عيونه');
-        G.turn = null; startTurn('mafia');
+        G.turn = null; startTurn('all');
     }
 
     function anyAuxCard() { return ['shield', 'reveal', 'mislead', 'silence'].some(available); }
@@ -186,12 +201,12 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         if (!actors.length) return false;   // دور وهمي (صاحبه ميت): يكمّل مدته
         return actors.every(function (a) { return G.night.confirmed[a.id]; });
     }
-    function picked(N, id) { return G.turn === 'mafia' ? !!N.ops[id] || (teamMode() && realCard(N.cards[id])) : !!N.actions[id]; }
+    function picked(N, id) { return turnOk(P(id), 'mafia') ? !!N.ops[id] || (teamMode() && realCard(N.cards[id])) : !!N.actions[id]; }
 
     /** تأكيد الاختيار: نهائي، والنتيجة تطلع على طول (المحقق نتيجته، الطبيب الحماية، المافيا الهدف) ويدري فيها الفريق */
     function confirm(me) {
-        var N = G.night, turn = G.turn;
-        if (N.confirmed[me.id] || turnActors(turn).indexOf(me) < 0 || !picked(N, me.id)) return;
+        var N = G.night, turn = G.turn === 'all' ? myTurn(me) : G.turn;
+        if (N.confirmed[me.id] || turnActors(G.turn).indexOf(me) < 0 || !picked(N, me.id)) return;
         N.confirmed[me.id] = true;
         if (turn === 'mafia') {
             var o = N.ops[me.id];
@@ -210,7 +225,11 @@ function gameApi(G, S, hooks, chatSeq, restored) {
             var dt = N.actions[me.id], dp = dt === 'skip' ? null : P(dt);
             notice(me, dp ? '🛡️ تمّت حماية ' + (dp === me ? 'نفسك' : dp.name) + ' الليلة' : '⏭️ ما حميت أحد الليلة');
             aliveRole('doctor').forEach(function (d) { if (d !== me) notice(d, '🛡️ زميلك ' + me.name + ' · ' + (dp ? 'حماية: ' + dp.name : 'تخطى الليلة'), true); });
-        } else if (turn === 'detective') deliverReport(me);
+        } else if (turn === 'detective') {
+            // الليل المشترك: النتيجة توصل مع الصبح (بعد قرار المافيا — كرتهم ممكن يغيّرها)، والأدوار المتتالية على طول
+            if (G.turn === 'all') { var it = N.actions[me.id], ip = it === 'skip' ? null : P(it); notice(me, ip ? '🔒 ثبّت فحص ' + ip.name + ' — النتيجة توصلك مع الصبح' : '⏭️ ما فحصت أحد الليلة'); }
+            else deliverReport(me);
+        }
         changed();
         if (turnDone()) { G.endsAt = Math.min(G.endsAt, Date.now() + 600); changed(); }
     }
@@ -493,15 +512,15 @@ function gameApi(G, S, hooks, chatSeq, restored) {
             var turn = G.turn;
             if (a === 'confirm') return confirm(me);
             if (N.confirmed[id]) return;   // بعد التأكيد ما يتغيّر شي
-            if (a === 'kill' && arg === 'skip' && me.faction === 'mafia' && turn === 'mafia') { N.ops[id] = { op: 'skip' }; if (teamMode()) delete N.cards[id]; }   // تخطي: ما يقتلون أحد
-            else if ((a === 'kill' || a === 'recruit') && me.faction === 'mafia' && turn === 'mafia') {
+            if (a === 'kill' && arg === 'skip' && turnOk(me, 'mafia')) { N.ops[id] = { op: 'skip' }; if (teamMode()) delete N.cards[id]; }   // تخطي: ما يقتلون أحد
+            else if ((a === 'kill' || a === 'recruit') && turnOk(me, 'mafia')) {
                 var t = P(String(arg || ''));
                 if (!t || !t.alive || t.faction === 'mafia' || G.mafiaPrev.indexOf(t.id) >= 0) return;   // ممنوع نفس هدف الليلة اللي فاتت
                 if (!targetAllowed(opPicks(N), id, t.id)) return;   // الفريق اختار شخصين مختلفين: واحد منهم بس
                 if (a === 'recruit' && !available('recruit')) return;
                 N.ops[id] = { op: a, target: t.id };
                 if (teamMode()) { delete N.cards[id]; cancelLockedCards(N); }   // الفريق: الهدف بدل الكرت، وهدفين مختلفين يقفلون الكروت
-            } else if (a === 'card' && me.faction === 'mafia' && turn === 'mafia') {
+            } else if (a === 'card' && turnOk(me, 'mafia')) {
                 var parts = String(arg || '').split('|'), c = parts[0], ct = P(parts[1] || '');
                 if (c === 'none') { if (teamMode()) delete N.cards[id]; else N.cards[id] = { card: 'none' }; }
                 else {
@@ -511,14 +530,14 @@ function gameApi(G, S, hooks, chatSeq, restored) {
                     N.cards[id] = { card: c, target: ct.id };
                     if (teamMode()) delete N.ops[id];   // الفريق: الكرت بدل الهدف
                 }
-            } else if ((a === 'protect' || a === 'inspect') && arg === 'skip' && me.role === (a === 'protect' ? 'doctor' : 'detective') && turn === me.role) {
+            } else if ((a === 'protect' || a === 'inspect') && arg === 'skip' && me.role === (a === 'protect' ? 'doctor' : 'detective') && turnOk(me, me.role)) {
                 N.actions[id] = 'skip';   // تخطي الليلة
-            } else if (a === 'protect' && me.role === 'doctor' && turn === 'doctor') {
+            } else if (a === 'protect' && me.role === 'doctor' && turnOk(me, 'doctor')) {
                 var dt = P(String(arg || ''));
                 if (!dt || !dt.alive || dt.id === me.doctorPrev || (dt.id === id && me.doctorSelfUsed)) return;
                 if (!targetAllowed(rolePicks(N, 'doctor'), id, dt.id)) return;   // الأطباء: شخصين بالكثير
                 N.actions[id] = dt.id;
-            } else if (a === 'inspect' && me.role === 'detective' && turn === 'detective') {
+            } else if (a === 'inspect' && me.role === 'detective' && turnOk(me, 'detective')) {
                 var it = P(String(arg || ''));
                 if (!it || !it.alive || it.id === id) return;   // يقدر يغيّر لين يأكّد
                 if (!targetAllowed(rolePicks(N, 'detective'), id, it.id)) return;   // المحققين: شخصين بالكثير
@@ -598,8 +617,9 @@ function gameApi(G, S, hooks, chatSeq, restored) {
             lastExile: G.lastExile || null,
             cards: over ? G.cards.map(function (c) { return { id: c, name: CARD_NAMES[c], used: G.usedCards.indexOf(c) >= 0 }; }) : null
         };
-        // دور الليل الحالي (بدون عدد اللي خلّصوا: العدد يكشف كم مافيا/طبيب باقي حي)
-        v.turn = G.phase === 'night' ? G.turn : null;
+        // دور الليل الحالي (بدون عدد اللي خلّصوا: العدد يكشف كم مافيا/طبيب باقي حي). بالليل المشترك ('all')
+        // صاحب الدور الحي يشوف دوره هو (جواله يعرضه كأنه دوره الحين)، والباقين والمذيع يشوفون 'all'
+        v.turn = G.phase === 'night' ? (G.turn === 'all' && me && me.alive && myTurn(me) ? myTurn(me) : G.turn) : null;
         if (me) {
             v.me = {
                 id: me.id, role: me.role, team: me.faction, alive: me.alive, district: me.district, formerRole: me.formerRole || null,

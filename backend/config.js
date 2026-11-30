@@ -43,6 +43,9 @@ module.exports = {
     googleTtsApiKey: process.env.GOOGLE_TTS_API_KEY || '',
     // زر «اربط Streamlabs» (OAuth) — من تطبيق مسجّل عند Streamlabs. فارغ = الزر مخفي، والربط بلصق
     // الرمز يكمل عادي. الـSecret سري تماماً (Render بس). راجع streamlabs/streamlabs-oauth.js.
+    // رمز Socket API لحساب Streamlabs الخاص بالمنصة: كل دونيشن له ينضاف تلقائياً لـ«داعمي
+    // المنصة» (supporters/platform-streamlabs.js). سري (Render بس). فارغ = إدخال يدوي بس.
+    platformStreamlabsSocketToken: process.env.PLATFORM_STREAMLABS_SOCKET_TOKEN || '',
     streamlabsClientId: process.env.STREAMLABS_CLIENT_ID || '',
     streamlabsClientSecret: process.env.STREAMLABS_CLIENT_SECRET || '',
     streamlabsRedirectUri: process.env.STREAMLABS_REDIRECT_URI || 'https://project-testing-akds.onrender.com/api/streamlabs/oauth/callback',
@@ -125,6 +128,8 @@ module.exports = {
     subscriptionEnforcement: process.env.SUBSCRIPTION_ENFORCEMENT === 'true' ? true : process.env.SUBSCRIPTION_ENFORCEMENT === 'false' ? false : null,
     subscriptionStartAt: Date.parse(process.env.SUBSCRIPTION_START_AT || '2026-12-01T00:00:00+03:00') || Date.parse('2026-12-01T00:00:00+03:00'),
     subscriptionGraceDays: Math.max(0, parseInt(process.env.SUBSCRIPTION_GRACE_DAYS || '3', 10) || 0),
+    // الدقائق المجانية اليومية لغير المشتركين بعد بدء القفل (subscriptions/free-minutes-service.js).
+    freeDailyMinutes: Math.max(0, parseInt(process.env.FREE_DAILY_MINUTES || '30', 10) || 0),
     // رابط هذا السيرفر نفسه (لإشعارات بوابة الدفع).
     publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://project-testing-akds.onrender.com',
 

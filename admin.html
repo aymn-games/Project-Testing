@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة الأدمن — AGP</title>
 <link rel="icon" href="favicon.ico">
@@ -444,8 +445,14 @@ input::placeholder,textarea::placeholder{color:#5b6274}
         <sc-if value="{{ is.codes }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:6px">
             <h1 style="margin:0;font-size:22px;font-weight:600">أكواد الاسترداد</h1>
-            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">اختر الإطار أو بطاقة الإقصاء/الفوز أو باكج (تسويه من «إنشاء باكج» تحت)، وحدد العدد، ثم انسخ الأكواد وارفعها في المتجر. كل كود يُستخدم مرة وحدة فقط من خانة الاسترداد بالبروفايل (الإطار يُمنح بدون دخولية).</p></sc-if>
+            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">اختر الإطار أو بطاقة الإقصاء/الفوز أو باكج (تسويه من تبويب «الباكجات»)، وحدد العدد، ثم انسخ الأكواد وارفعها في المتجر. كل كود يُستخدم مرة وحدة فقط من خانة الاسترداد بالبروفايل (الإطار يُمنح بدون دخولية).</p></sc-if>
           </div>
+          <!-- أقسام شاشة الأكواد — كل قسم بتبويب لحاله (codesTab) -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#0b0d12;border:1px solid #262a37;border-radius:10px;align-self:flex-start;max-width:100%">
+            <sc-for list="{{ codesTabs }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.go }}" style="height:36px;padding:0 16px;border:none;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap;background:{{ t.bg }};color:{{ t.color }}">{{ t.label }}</button></sc-for>
+          </div>
+          <sc-if value="{{ ct.single }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
             <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
               <div style="padding:14px 18px;font-weight:600;border-bottom:1px solid #262a37">توليد دفعة جديدة</div>
@@ -472,10 +479,14 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               <textarea readOnly="{{ true }}" rows="8" dir="ltr" value="{{ codesOut }}" placeholder="الأكواد تظهر هنا بعد التوليد" style="border:none;resize:none;background:#0b0d12;color:#c4b5fd;padding:14px 18px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.8;outline:none"></textarea>
             </div>
           </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.bulk }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
-              <span style="font-weight:600">كود اختيار إطار</span>
-              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كود واحد تشاركه، وكل لاعب يستخدمه يختار إطار واحد بنفسه من الإطارات الظاهرة تحت. حدد كم شخص يقدر يستخدمه، واضغط على أي إطار تبي تستثنيه من هذا الكود. الإطارات اللي ما تبيها تنعطى بأي كود أبداً (الحصرية مثلاً)، حطها مرة وحدة بـ«الاستثناء الدائم» وتنطبق على كل الأكواد تلقائياً، حتى القديمة.</span>
+              <span style="font-weight:600">كود استرداد جماعي (اختيار إطار)</span>
+              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كود واحد تشاركه، وكل لاعب يستخدمه يختار إطار واحد بنفسه. الكود ما يعرض إلا الإطارات اللي أضفتها بيدك لـ«قائمة الكود الجماعي» تحت، وكل كود ياخذ نسخة من القائمة وقت ما تسويه: أي إطار ينضاف للموقع بعدها ما يطلع فيه أبداً، وتعديل القائمة ما يغيّر الأكواد اللي سويتها قبل. «الاستثناء الدائم» حماية إضافية: الإطار المستثنى ما يطلع بأي كود حتى لو كان بقائمته.</span>
             </div>
             <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap">
               <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">عدد مرات الاستخدام (كم شخص)</span><input type="number" min="1" value="{{ choiceMax }}" onChange="{{ onChoiceMax }}" style="width:160px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"></label>
@@ -492,12 +503,12 @@ input::placeholder,textarea::placeholder{color:#5b6274}
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-top:1px solid #1f222c;flex-wrap:wrap">
               <div style="display:flex;flex-direction:column;gap:8px">
                 <div style="display:inline-flex;border:1px solid #2f3342;border-radius:9px;overflow:hidden;width:max-content">
-                  <button onClick="{{ choiceModeCode }}" style="height:30px;padding:0 12px;border:none;font-size:12.5px;cursor:pointer;background:{{ choiceModeCodeBg }};color:{{ choiceModeCodeFg }}">استثناء لهذا الكود</button>
+                  <button onClick="{{ choiceModeCode }}" style="height:30px;padding:0 12px;border:none;font-size:12.5px;cursor:pointer;background:{{ choiceModeCodeBg }};color:{{ choiceModeCodeFg }}">📋 قائمة الكود الجماعي ({{ choicePoolCount }})</button>
                   <button onClick="{{ choiceModePerm }}" style="height:30px;padding:0 12px;border:none;border-right:1px solid #2f3342;font-size:12.5px;cursor:pointer;background:{{ choiceModePermBg }};color:{{ choiceModePermFg }}">🔒 الاستثناء الدائم ({{ choicePermCount }})</button>
                 </div>
                 <span style="font-size:12.5px;color:#9199ab">{{ choiceSummary }}</span>
               </div>
-              <div style="display:flex;gap:6px"><button onClick="{{ choiceShowAll }}" style="height:28px;padding:0 10px;border-radius:7px;background:#1b1e27;color:#e7e9ee;border:1px solid #2f3342;font-size:12px;cursor:pointer">إظهار الكل</button><button onClick="{{ choiceHideAll }}" style="height:28px;padding:0 10px;border-radius:7px;background:#1b1e27;color:#e7e9ee;border:1px solid #2f3342;font-size:12px;cursor:pointer">استثناء الكل</button></div>
+              <div style="display:flex;gap:6px"><button onClick="{{ choiceClear }}" style="height:28px;padding:0 10px;border-radius:7px;background:#1b1e27;color:#e7e9ee;border:1px solid #2f3342;font-size:12px;cursor:pointer">{{ choiceClearLabel }}</button></div>
             </div>
             <div style="padding:4px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:520px;overflow-y:auto">
               <sc-for list="{{ choiceFrames }}" as="f" hint-placeholder-count="8">
@@ -508,35 +519,42 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                 </button>
               </sc-for>
             </div>
-            <div style="border-top:1px solid #262a37;overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:720px">
-              <thead><tr>
-                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">الكود</th>
-                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">الاستخدام</th>
-                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">الإطارات المستثناة</th>
-                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">الملاحظة</th>
-                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">الحالة</th>
-                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37"></th>
-              </tr></thead>
-              <tbody><sc-for list="{{ choiceRows }}" as="c" hint-placeholder-count="2"><tr>
-                <td dir="ltr" style="text-align:right;padding:11px 18px;border-bottom:1px solid #1d2029;font-family:'IBM Plex Mono',monospace;font-size:12.5px">{{ c.code }}</td>
-                <td dir="ltr" style="text-align:right;padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px;font-family:'IBM Plex Mono',monospace">{{ c.uses }}</td>
-                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px">{{ c.excluded }}</td>
-                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px;color:#9199ab">{{ c.note }}</td>
-                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:12.5px;color:{{ c.color }}">{{ c.status }}</td>
-                <td style="padding:11px 18px;border-bottom:1px solid #1d2029"><sc-if value="{{ c.canBurn }}"><button onClick="{{ c.burn }}" style="height:28px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #7f1d1d;font-size:12px;cursor:pointer" style-hover="background:#2a1214">إيقاف</button></sc-if></td>
-              </tr></sc-for></tbody>
-            </table></div>
+            <div style="border-top:1px solid #262a37;overflow-x:auto"><div style="min-width:720px">
+              <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr 1.4fr 1.2fr 80px;gap:10px;padding:10px 18px;border-bottom:1px solid #262a37;font-size:12px;color:#9199ab;font-weight:500">
+                <span>الكود</span><span>الاستخدام</span><span>الإطارات</span><span>الملاحظة</span><span>الحالة</span><span></span>
+              </div>
+              <sc-for list="{{ choiceRows }}" as="c" hint-placeholder-count="2">
+                <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr 1.4fr 1.2fr 80px;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid #1d2029">
+                  <span dir="ltr" style="text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12.5px">{{ c.code }}</span>
+                  <span dir="ltr" style="text-align:right;font-size:13px;font-family:'IBM Plex Mono',monospace">{{ c.uses }}</span>
+                  <span style="font-size:13px">{{ c.frames }}</span>
+                  <span style="font-size:13px;color:#9199ab;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.note }}</span>
+                  <span style="font-size:12.5px;color:{{ c.color }}">{{ c.status }}</span>
+                  <span><sc-if value="{{ c.canBurn }}"><button onClick="{{ c.burn }}" style="height:28px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #7f1d1d;font-size:12px;cursor:pointer" style-hover="background:#2a1214">إيقاف</button></sc-if></span>
+                </div>
+              </sc-for>
+            </div></div>
             <sc-if value="{{ choiceEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه أكواد اختيار بعد.</div></sc-if>
           </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.subs }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+          <!-- الاشتراكات: كل باقة بتبويب (subTab = أشهر الباقة) + المشتركين والباقات -->
+          <div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#0b0d12;border:1px solid #262a37;border-radius:10px;align-self:flex-start;max-width:100%">
+            <sc-for list="{{ subTabs }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.go }}" style="height:36px;padding:0 16px;border:none;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap;background:{{ t.bg }};color:{{ t.color }}">{{ t.label }}</button></sc-for>
+          </div>
+          <sc-if value="{{ subIsCodes }}" hint-placeholder-val="{{ false }}">
           <!-- أكواد اشتراك الستريمر (backend/subscriptions/subscription-service.js): شهر أو شهرين، والستريمر يفعّلها من بروفايله -->
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
-              <span style="font-weight:600">أكواد اشتراك الستريمر</span>
-              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل كود يستخدمه ستريمر واحد من قسم «الاشتراك» ببروفايله. المدد ورصيد التعليق حسب الباقات (تحت بـ«مشتركين الاشتراك»). لو كان مشترك، الكود يمدّد أو يجدّد اشتراكه حسب اختياره.</span>
+              <span style="font-weight:600">أكواد اشتراك الستريمر — {{ subPlanName }}</span>
+              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل كود يستخدمه ستريمر واحد من قسم «الاشتراك» ببروفايله. المدد ورصيد التعليق حسب الباقات (تحت بـ«مشتركين الاشتراك»). لو كان مشترك، الكود يمدّد أو يجدّد اشتراكه حسب اختياره. كود «الألعاب + فيرو» يفعّل كمان اشتراك فيرو بنفس المدة (شهر = 30 يوم).</span>
             </div>
             <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap">
-              <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">المدة</span>
-                <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ subPlanPicks }}" as="pp" hint-placeholder-count="2"><button onClick="{{ pp.pick }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid {{ pp.border }};background:{{ pp.bg }};color:#e7e9ee;font-size:13px;cursor:pointer">{{ pp.label }}</button></sc-for></div></div>
+              <!-- «ألعاب + فيرو»: الكود يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle) -->
+              <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">يشمل</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ subVeyroPicks }}" as="vp" hint-placeholder-count="2"><button onClick="{{ vp.pick }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid {{ vp.border }};background:{{ vp.bg }};color:#e7e9ee;font-size:13px;cursor:pointer">{{ vp.label }}</button></sc-for></div></div>
               <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">عدد الأكواد</span><input type="number" min="1" max="200" value="{{ subCount }}" onChange="{{ onSubCount }}" style="width:120px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"></label>
               <label style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px"><span style="font-size:12px;color:#9199ab">ملاحظة (اختياري)</span><input value="{{ subNote }}" onChange="{{ onSubNote }}" placeholder="اشتراكات نوفمبر" style="height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none"></label>
               <button onClick="{{ genSubCodes }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">توليد الأكواد</button>
@@ -557,8 +575,10 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                 <td style="padding:11px 18px;border-bottom:1px solid #1d2029"><sc-if value="{{ c.canBurn }}"><button onClick="{{ c.burn }}" style="height:28px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #7f1d1d;font-size:12px;cursor:pointer" style-hover="background:#2a1214">إيقاف</button></sc-if></td>
               </tr></sc-for></tbody>
             </table></div>
-            <sc-if value="{{ subEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه أكواد اشتراك بعد.</div></sc-if>
+            <sc-if value="{{ subEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه أكواد لهالباقة بعد.</div></sc-if>
           </div>
+          </sc-if>
+          <sc-if value="{{ subIsPeople }}" hint-placeholder-val="{{ false }}">
           <!-- مشتركين الاشتراك + الباقات (subscription-service.js listSubscribers/adjustDays/endSubscription/adminUnpause/savePlan) -->
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
@@ -619,6 +639,44 @@ input::placeholder,textarea::placeholder{color:#5b6274}
             </table></div>
             <sc-if value="{{ subscribersEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;text-align:center;color:#5b6274;font-size:13px">ما فيه مشتركين بعد.</div></sc-if>
           </div>
+          </sc-if>
+          <!-- الحسابات المشتركة (subscription-service.js listSubscribers): الصورة واسم التيك توك ويوزر الموقع ومدة الاشتراك -->
+          <sc-if value="{{ subIsAccounts }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:600">الحسابات المشتركة <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9199ab">{{ accCount }}</span></span>
+                <span style="font-size:12.5px;color:#9199ab">الاشتراك الفعّال والمعلّق والمفتوح. الأقرب انتهاءً أول.</span></div>
+              <input value="{{ subAccQ }}" onChange="{{ onSubAccQ }}" placeholder="بحث بالاسم أو اليوزر أو التيك توك أو الآيدي" style="width:100%;max-width:320px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none">
+            </div>
+            <div style="padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">
+              <sc-for list="{{ accRows }}" as="acc" hint-placeholder-count="3">
+                <div style="background:#0f1117;border:1px solid #232633;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;align-items:center;gap:12px">
+                    <div style="position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:#2a1d4a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#c4b5fd;overflow:hidden"><span>{{ acc.initial }}</span><div aria-hidden="true" style="position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;background-image:{{ acc.bg }}"></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <span style="font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ acc.name }}</span>
+                      <span dir="ltr" style="text-align:right;font-size:12px;color:#9199ab;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ acc.site }}</span>
+                    </div>
+                    <span style="margin-inline-start:auto;flex:none;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid {{ acc.color }};color:{{ acc.color }}">{{ acc.status }}</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;border-top:1px solid #1d2029;padding-top:10px">
+                    <span style="color:#9199ab">تيك توك</span>
+                    <span style="text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ acc.tiktokName }} <span dir="ltr" style="color:#9199ab">{{ acc.tiktok }}</span></span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px"><span style="color:#9199ab">الباقة</span><span>{{ acc.plan }}</span></div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px"><span style="color:#9199ab">بدأ</span><span>{{ acc.started }}</span></div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px"><span style="color:#9199ab">ينتهي</span><span>{{ acc.ends }}</span></div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px"><span style="color:#9199ab">الباقي</span><span style="font-weight:600;color:{{ acc.color }}">{{ acc.remaining }}</span></div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ accEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:0 18px 18px;text-align:center;color:#5b6274;font-size:13px">{{ accEmptyText }}</div></sc-if>
+          </div>
+          </sc-if>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.reward }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
               <span style="font-weight:600">جائزة فوز مباريات البثين</span>
@@ -643,6 +701,10 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </sc-for>
             </div>
           </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.bundles }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
             <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
               <div style="padding:14px 18px;font-weight:600;border-bottom:1px solid #262a37">إنشاء باكج</div>
@@ -660,11 +722,17 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                 <button onClick="{{ createBundle }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">حفظ الباكج</button>
               </div>
               <div style="padding:10px 18px 14px;border-top:1px solid #1f222c;display:flex;flex-direction:column;gap:6px">
-                <span style="font-size:12px;color:#9199ab">الباكجات المحفوظة (تظهر بقائمة «العنصر» فوق لتوليد أكوادها)</span>
+                <span style="font-size:12px;color:#9199ab">الباكجات المحفوظة (تظهر بقائمة «العنصر» بتبويب «إطارات فردية» لتوليد أكوادها)</span>
                 <sc-for list="{{ bundleRows }}" as="b"><div style="font-size:12.5px"><b>{{ b.name }}</b> <span style="color:#9199ab">— {{ b.items }}</span></div></sc-for>
                 <sc-if value="{{ bundlesEmpty }}"><span style="font-size:12.5px;color:#5b6274">ما فيه باكجات بعد.</span></sc-if>
               </div>
             </div>
+          </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ ct.all }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
             <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
               <div style="padding:14px 18px;font-weight:600;border-bottom:1px solid #262a37">حرق كود (استرجاع)</div>
               <p style="margin:0;padding:12px 18px 0;font-size:12.5px;color:#9199ab;line-height:1.8">يلغي الكود نهائياً فما يقدر أحد يسترده — لأي نوع (إطار، بطاقة، باكج). الكود المستخدم ما ينحرق (اسحب العناصر يدوياً من صفحاتها لو لزم).</p>
@@ -696,6 +764,8 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </tr></sc-for></tbody>
             </table></div>
           </div>
+          </div>
+          </sc-if>
         </sc-if>
 
         <!-- CATALOG -->
@@ -754,6 +824,55 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           </div>
         </sc-if>
 
+        <!-- OWNERS: مين عنده الإطار؟ -->
+        <sc-if value="{{ is.owners }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <h1 style="margin:0;font-size:22px;font-weight:600">مين عنده الإطار؟</h1>
+            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px">اختر أي إطار وتشوف كل اللي عندهم: كيف أخذوه والكود اللي استخدموه. تقدر تسحبه من شخص واحد، أو من كل اللي أخذوه بكود دفعة وحدة (اللي منحته له يدوياً أو اشتراه من المتجر يبقى عنده).</p></sc-if>
+          </div>
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #262a37;flex-wrap:wrap">
+              <span style="font-weight:600">اختر الإطار</span>
+              <input value="{{ ownQ }}" onChange="{{ onOwnQ }}" placeholder="اكتب اسم الإطار…" style="width:100%;max-width:440px;height:34px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none">
+            </div>
+            <div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:420px;overflow-y:auto">
+              <sc-for list="{{ ownFrames }}" as="f" hint-placeholder-count="8">
+                <button onClick="{{ f.pick }}" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;cursor:pointer;text-align:right;color:#e7e9ee;border:2px solid {{ f.border }};background:{{ f.bg }}" style-hover="border-color:#7c3aed">
+                  <div style="height:72px;border-radius:6px;background:#0b0d12;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="{{ f.file }}" alt="" loading="lazy" style="max-width:100%;max-height:72px;object-fit:contain"></div>
+                  <span style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ ownFramesEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 24px;text-align:center;color:#5b6274;font-size:13px">ما فيه إطار بهذا الاسم.</div></sc-if>
+          </div>
+          <sc-if value="{{ ownHasFrame }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #262a37;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:10px"><img src="{{ ownSel.file }}" alt="" style="width:34px;height:34px;border-radius:6px;object-fit:contain;background:#0b0d12"><span style="font-weight:600">{{ ownSel.name }}</span><span style="font-size:12px;color:#9199ab">{{ ownSummary }}</span></div>
+                <button onClick="{{ revokeAllCodes }}" style="height:34px;padding:0 14px;border-radius:8px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:13px;cursor:pointer" style-hover="background:#2a1416">سحب من كل اللي أخذوه بكود ({{ ownCodeCount }})</button>
+              </div>
+              <div style="overflow-x:auto">
+                <div style="min-width:720px">
+                  <div style="display:grid;grid-template-columns:1.4fr 1.1fr 0.9fr 1.1fr 1.1fr 150px;gap:10px;padding:10px 16px;border-bottom:1px solid #262a37;font-size:12px;color:#9199ab;font-weight:500">
+                    <span>الحساب</span><span>تيك توك</span><span>كيف أخذه</span><span>الكود</span><span>التاريخ</span><span></span>
+                  </div>
+                  <sc-for list="{{ ownerRows }}" as="ow" hint-placeholder-count="3">
+                    <div style="display:grid;grid-template-columns:1.4fr 1.1fr 0.9fr 1.1fr 1.1fr 150px;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #1d2029">
+                      <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ow.name }} <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9199ab">{{ ow.ids }}</span><sc-if value="{{ ow.hasCustomName }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:11.5px;color:#fcd34d">{{ ow.customName }}</span></sc-if></span>
+                      <span dir="ltr" style="text-align:right;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ow.tiktok }}</span>
+                      <span style="font-size:12.5px;color:{{ ow.srcColor }}">{{ ow.source }}</span>
+                      <span dir="ltr" style="text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px">{{ ow.code }}</span>
+                      <span style="font-size:12px;color:#9199ab">{{ ow.date }}</span>
+                      <span style="text-align:left;display:flex;gap:6px;justify-content:flex-end"><sc-if value="{{ ow.hasCustomName }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ow.resetName }}" style="height:30px;padding:0 10px;border-radius:8px;background:transparent;color:#fcd34d;border:1px solid #4a3d1c;font-size:12px;cursor:pointer" style-hover="background:#2a2414">تصفير الاسم</button></sc-if><button onClick="{{ ow.revoke }}" style="height:30px;padding:0 12px;border-radius:8px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:12px;cursor:pointer" style-hover="background:#2a1416">سحب</button></span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <sc-if value="{{ ownEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px;text-align:center;color:#5b6274;font-size:13px">{{ ownEmptyText }}</div></sc-if>
+            </div>
+          </sc-if>
+        </sc-if>
+
         <!-- ANNOUNCEMENT -->
         <sc-if value="{{ is.announce }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:6px">
@@ -781,7 +900,8 @@ input::placeholder,textarea::placeholder{color:#5b6274}
         <sc-if value="{{ is.supporters }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:6px">
             <h1 style="margin:0;font-size:22px;font-weight:600">داعمو المنصة</h1>
-            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">إدخال يدوي حالياً — أضف كل دعم تشوفه بلوحة تحكم كريترز… يظهر فوراً بالشريط المتحرك بالصفحة الرئيسية وبصفحة "توب الداعمين".</p></sc-if>
+            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">أي دعم يوصل لحساب المنصة على Streamlabs ينضاف هنا تلقائياً، ويظهر أول القائمة بالصفحة الرئيسية وبصفحة "توب الداعمين" (الأحدث أولاً). والإضافة اليدوية تحت لأي دعم ما وصل.</p></sc-if>
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#c5cad6"><span style="width:8px;height:8px;border-radius:50%;background:{{ slDot }}"></span><span>Streamlabs: {{ slLabel }}</span></div>
           </div>
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="display:flex;align-items:flex-end;gap:12px;padding:16px 18px;flex-wrap:wrap;border-bottom:1px solid #262a37">
@@ -799,9 +919,9 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                 <th style="border-bottom:1px solid #262a37"></th>
               </tr></thead>
               <tbody><sc-for list="{{ supporters }}" as="s" hint-placeholder-count="4"><tr>
-                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-weight:500">{{ s.name }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-weight:500">{{ s.name }} <span style="font-size:11px;font-weight:400;color:#7c8396">{{ s.src }}</span></td>
                 <td style="padding:11px 18px;border-bottom:1px solid #1d2029;color:#9199ab;font-size:13px">{{ s.msg }}</td>
-                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-family:'IBM Plex Mono',monospace;font-size:12.5px">${{ s.amount }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-family:'IBM Plex Mono',monospace;font-size:12.5px">{{ s.amt }}</td>
                 <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:12.5px;color:#9199ab">{{ s.date }}</td>
                 <td style="padding:11px 18px;border-bottom:1px solid #1d2029;text-align:left"><button onClick="{{ s.del }}" style="height:28px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:12px;cursor:pointer">حذف</button></td>
               </tr></sc-for></tbody>
@@ -845,6 +965,52 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </tr></sc-for></tbody>
             </table>
             <sc-if value="{{ partnersEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:32px;text-align:center;color:#5b6274;font-size:13px">لا يوجد شركاء إبداع بعد.</div></sc-if>
+          </div>
+        </sc-if>
+
+        <!-- LIVE CARD STYLES -->
+        <sc-if value="{{ is.livecards }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <h1 style="margin:0;font-size:22px;font-weight:600">بطاقات البث المميزة</h1>
+            <sc-if value="{{ showHelp }}"><p style="margin:0;font-size:13px;color:#9199ab;max-width:1100px;text-wrap:pretty">امنح أي حساب تصميم بطاقة مميز يظهر بقسم «بثوث شغّالة الآن» بمكتبة الألعاب لما يفتح بث. اكتب معرّف الحساب (ID) وتأكد منه، ثم اختر التصميم، واكتب لو تبي «يقدّم البث» و«البث برعاية» (يظهرون تحت البطاقة). المنح مرة ثانية لنفس الحساب يعدّل بياناته. تقدر بعد تمنحها من نافذة المستخدم بصفحة المستخدمين.</p></sc-if>
+          </div>
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="display:flex;align-items:flex-end;gap:12px;padding:16px 18px;flex-wrap:wrap;border-bottom:1px solid #262a37">
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">معرّف الحساب (ID)</span>
+                <div style="display:flex;gap:6px"><input value="{{ lcQ }}" onChange="{{ onLcQ }}" placeholder="AY-0001" style="width:150px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"><button onClick="{{ searchLc }}" style="height:36px;padding:0 14px;border-radius:8px;background:#1b1e27;color:#e7e9ee;border:1px solid #2f3342;font-size:13px;cursor:pointer">بحث</button></div>
+              </label>
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:200px;flex:1"><span style="font-size:12px;color:#9199ab">معاينة الحساب</span>
+                <div style="height:36px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:8px;border:1px dashed #2f3342;font-size:13px;color:{{ lcPreview.color }}">
+                  <sc-if value="{{ lcPreview.ok }}"><span style="position:relative;overflow:hidden;width:28px;height:28px;border-radius:50%;background:#2a2f40;display:flex;align-items:center;justify-content:center;font-size:12px;color:#c4b5fd">{{ lcPreview.initial }}<sc-if value="{{ lcPreview.avatar }}"><img src="{{ lcPreview.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span></sc-if>
+                  <span>{{ lcPreview.label }}</span>
+                </div>
+              </div>
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">التصميم</span><select value="{{ lcStyle }}" onChange="{{ onLcStyle }}" style="height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 10px;font-size:13px"><option value="founder">المؤسس (ذهبي شمباني)</option><option value="platform">حساب المنصة — رسمي</option><option value="vip">مميز (وردي لؤلؤي)</option><option value="diamond">ألماسي (ثلجي)</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">يقدّم البث (اختياري)</span><input value="{{ lcHost }}" onChange="{{ onLcHost }}" maxLength="40" placeholder="اسم اللي ماسك البث" style="width:170px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none"></label>
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">البث برعاية (اختياري)</span><input value="{{ lcSponsor }}" onChange="{{ onLcSponsor }}" maxLength="40" placeholder="اسم الراعي" style="width:170px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none"></label>
+              <button onClick="{{ grantLc }}" disabled="{{ lcGrantDisabled }}" style="height:36px;padding:0 18px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer;opacity:{{ lcGrantOpacity }}">منح</button>
+            </div>
+            <table style="width:100%;border-collapse:collapse">
+              <thead><tr>
+                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">الاسم</th>
+                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">ID</th>
+                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">تيك توك</th>
+                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">التصميم</th>
+                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">يقدّم البث</th>
+                <th style="text-align:right;font-weight:500;color:#9199ab;font-size:12px;padding:10px 18px;border-bottom:1px solid #262a37">برعاية</th>
+                <th style="border-bottom:1px solid #262a37"></th>
+              </tr></thead>
+              <tbody><sc-for list="{{ lcUsers }}" as="lc" hint-placeholder-count="3"><tr>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-weight:500">{{ lc.name }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-family:'IBM Plex Mono',monospace;font-size:12.5px">{{ lc.customId }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px;direction:ltr;text-align:right">{{ lc.tk }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px">{{ lc.styleLabel }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px;color:#c7cbd6">{{ lc.hostLabel }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;font-size:13px;color:#c7cbd6">{{ lc.sponsorLabel }}</td>
+                <td style="padding:11px 18px;border-bottom:1px solid #1d2029;text-align:left;white-space:nowrap"><button onClick="{{ lc.edit }}" style="height:28px;padding:0 10px;margin-left:6px;border-radius:7px;background:#1b1e27;color:#e7e9ee;border:1px solid #2f3342;font-size:12px;cursor:pointer">تعديل</button><button onClick="{{ lc.del }}" style="height:28px;padding:0 10px;border-radius:7px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:12px;cursor:pointer">إزالة</button></td>
+              </tr></sc-for></tbody>
+            </table>
+            <sc-if value="{{ lcEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:32px;text-align:center;color:#5b6274;font-size:13px">ما فيه حسابات ببطاقات مميزة بعد.</div></sc-if>
           </div>
         </sc-if>
 
@@ -1118,6 +1284,23 @@ input::placeholder,textarea::placeholder{color:#5b6274}
         </div>
 
         <div style="display:flex;flex-direction:column;border:1px solid #262a37;border-radius:12px;overflow:hidden">
+          <div style="padding:10px 14px;font-size:12px;font-weight:600;color:#9199ab;background:#14161d;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>بطاقة البث المميزة</span><span style="font-weight:500;color:#5b6274">{{ du.lcHint }}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #1f222c">
+            <span style="font-size:13.5px">التصميم</span>
+            <select value="{{ du.lcStyle }}" onChange="{{ du.onLcStyle }}" style="height:34px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 10px;font-size:13px"><option value="">عادية (بدون تصميم)</option><option value="founder">المؤسس (ذهبي شمباني)</option><option value="platform">حساب المنصة — رسمي</option><option value="vip">مميز (وردي لؤلؤي)</option><option value="diamond">ألماسي (ثلجي)</option></select>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #1f222c">
+            <span style="font-size:13.5px">يقدّم البث</span>
+            <input value="{{ du.lcHost }}" onChange="{{ du.onLcHost }}" maxLength="40" placeholder="اختياري" style="width:190px;height:34px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 10px;font-size:13px;outline:none">
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #1f222c">
+            <span style="font-size:13.5px">البث برعاية</span>
+            <input value="{{ du.lcSponsor }}" onChange="{{ du.onLcSponsor }}" maxLength="40" placeholder="اختياري" style="width:190px;height:34px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 10px;font-size:13px;outline:none">
+          </div>
+          <div style="display:flex;justify-content:flex-start;padding:0 14px 12px"><button onClick="{{ du.saveLc }}" style="height:32px;padding:0 14px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:12.5px;cursor:pointer">حفظ البطاقة</button></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;border:1px solid #262a37;border-radius:12px;overflow:hidden">
           <div style="padding:10px 14px;font-size:12px;font-weight:600;color:#9199ab;background:#14161d">الصلاحيات</div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #1f222c">
             <span style="font-size:13.5px">تحويل لحساب ستريمر</span>
@@ -1207,7 +1390,7 @@ input::placeholder,textarea::placeholder{color:#5b6274}
 //  التنقل بالـ hash: #users · #support · #support/41 · #grant ... إلخ.
 // ============================================================
 const A = window.AGPAuth;
-const PAGES = ['users','support','grant','codes','entrances','elim','win','perms','catalog','exclusive','announce','supporters','partners','theme','levels','stats','live','store','coins'];
+const PAGES = ['users','support','grant','codes','entrances','elim','win','perms','catalog','exclusive','owners','announce','supporters','partners','livecards','theme','levels','stats','live','store','coins'];
 const TEMPLATE_LABELS = { nitro:'نيترو', royal:'ملكي', princess:'الأميرة', storm:'العاصفة', notes:'النوتات' };
 const THEME_PRESETS = { 'national-day': { accent:'#006c35', accentPink:'#c9a24b', accent2:'#ffffff' }, 'founding-day': { accent:'#2c3e2d', accentPink:'#a85c32', accent2:'#d8c79d' } };
 const CATEGORY_LABELS = { idea:'أصحاب الأفكار', dev:'فريق التطوير' };
@@ -1234,15 +1417,16 @@ function downloadCsv(filename, rows){
 
 class Component extends DCLogic {
   state = (() => { const h=readHash(); return {
-    me:null, page:h.page, usersTab:'players', q:'', drawerId:null, pidDraft:'', emailDraft:'', confirm:null, toast:null,
+    me:null, page:h.page, usersTab:'players', codesTab:(()=>{ try{ return localStorage.getItem('agp:admin-codes-tab')||'single'; }catch(e){ return 'single'; } })(), subView:'codes', subAccQ:'', q:'', drawerId:null, pidDraft:'', emailDraft:'', confirm:null, toast:null,
     users:null, catalog:null, customFrames:[], elimCardList:[], winCardList:[], codes:null,
     pickType:'internal', pickId:'', pickUser:null, pickState:'empty',
     frameKey:null, libTab:'club', libQ:'', grantTpl:'', grantText:'', entranceModel:'nitro', entranceText:'', entOwned:null, entOwnedFor:null, cardKey:null,
-    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choiceExcluded:[], choiceCodes:null, choicePerm:[], choiceMode:'code', choiceOut:'', subMonths:1, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], burnInput:'',
-    catEdits:{}, exFile:'', exName:'',
+    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], burnInput:'',
+    catEdits:{}, exFile:'', exName:'', ownKey:null, ownQ:'', owners:null, ownersFor:null,
     annText:'', annImage:'', annActive:false,
     supporters:null, supName:'', supMsg:'', supAmount:'',
     partners:null, partnerQ:'', partnerFound:undefined, partnerCat:'idea',
+    lcUsers:null, lcStyles:null, lcQ:'', lcFound:undefined, lcStyle:'founder', lcSponsor:'', lcHost:'', dLcStyle:null, dLcSponsor:null, dLcHost:null,
     theme:null, themePreset:'', themeColors:{ accent:'#7c3aed', accentPink:'#ff4dff', accent2:'#00c2ff' },
     levels:null, lvEdits:{},
     statsTab:'streamers', streamerStats:null, userStats:null, hrsType:'internal', hrsId:'', hrsUser:null, hrsState:'empty', hrsMode:'add', hrsAmount:'', hrsDate:riyadhDay(Date.now()), hrsReason:'', hrsLog:null, live:null, liveErr:false,
@@ -1277,11 +1461,12 @@ class Component extends DCLogic {
 
   loadPage(page){
     if((page==='users'||page==='perms') && !this.state.users) this.loadUsers();
-    if(['grant','codes','elim','win','catalog','exclusive'].includes(page) && !this.state.catalog) this.loadCatalog();
+    if(['grant','codes','elim','win','catalog','exclusive','owners'].includes(page) && !this.state.catalog) this.loadCatalog();
     if(page==='codes' && !this.state.codes) this.loadCodes();
     if(page==='announce') this.loadAnnouncement();
     if(page==='supporters' && !this.state.supporters) this.loadSupporters();
     if(page==='partners' && !this.state.partners) this.loadPartners();
+    if(page==='livecards' && !this.state.lcUsers) this.loadLiveCards();
     if(page==='theme' && !this.state.theme) this.loadTheme();
     if(page==='levels' && !this.state.levels) this.loadLevels();
     if(page==='stats' && !this.state.streamerStats) this.loadStats();
@@ -1316,7 +1501,7 @@ class Component extends DCLogic {
       levelLabel: lvl?`${pts} — ${lvl}`:(pts?`${pts} — بلا مستوى`:'بلا مستوى'), frameLabel: u.equippedFrame?(u.equippedFrame.displayNameAr||u.equippedFrame.frameRef):'—',
       giftsLabel:`${st.total_gifts||0} (${st.total_gifts_value||0})`,
       roleBg: u.role==='admin'?'#241a3d':'#1d2130', roleColor: u.role==='admin'?'#c4b5fd':'#9199ab',
-      devLabel:dv.label, devColor:dv.color, initial:initialOf(u.username), open:()=>this.setState({ drawerId:u.id, pidDraft:u.custom_id||'', emailDraft:u.email||'' }) };
+      devLabel:dv.label, devColor:dv.color, initial:initialOf(u.username), open:()=>this.setState({ drawerId:u.id, pidDraft:u.custom_id||'', emailDraft:u.email||'', dLcStyle:null, dLcSponsor:null, dLcHost:null }) };
   }
   userAction(key, call, ok, fail){ return this.busy(key, call).then(r=>{ if(!r) return; if(r.success){ if(ok) this.flash(ok); this.loadUsers(); } else this.flash(fail(r),'err'); return r; }); }
 
@@ -1340,15 +1525,19 @@ class Component extends DCLogic {
   // دخوليات المستخدم المختار (صفحة الدخوليات) — force يعيد التحميل بعد منح/سحب
   loadEntOwned(userId, force){ if(!userId||(!force&&this._entLoading===userId)) return; this._entLoading=userId;
     A.adminGetUserEntrances(userId).then(r=>{ this._entLoading=null; this.setState({ entOwned:(r&&r.success?(r.owned||[]).map(e=>e.key):[]), entOwnedFor:userId }); }); }
-  loadCodes(){ A.adminGetWinReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ winReward:r.config }); }); A.adminListBundles().then(r=>this.setState({ bundles:(r&&r.bundles)||[] })); A.adminListChoiceCodes().then(r=>this.setState({ choiceCodes:(r&&r.codes)||[] })); A.adminGetChoiceExcluded().then(r=>{ if(r&&r.success) this.setState({ choicePerm:r.frames||[] }); }); if(A.adminListSubscriptionCodes) A.adminListSubscriptionCodes().then(r=>this.setState({ subCodes:(r&&r.codes)||[] })); this.loadSubscribers(); return A.adminListFrameCodes().then(r=>this.setState({ codes:(r&&r.codes)||[] })); }
+  loadCodes(){ A.adminGetWinReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ winReward:r.config }); }); A.adminListBundles().then(r=>this.setState({ bundles:(r&&r.bundles)||[] })); A.adminListChoiceCodes().then(r=>this.setState({ choiceCodes:(r&&r.codes)||[] })); A.adminGetChoiceExcluded().then(r=>{ if(r&&r.success) this.setState({ choicePerm:r.frames||[] }); }); A.adminGetChoicePool().then(r=>{ if(r&&r.success) this.setState({ choicePool:r.frames||[] }); }); if(A.adminListSubscriptionCodes) A.adminListSubscriptionCodes().then(r=>this.setState({ subCodes:(r&&r.codes)||[] })); this.loadSubscribers(); return A.adminListFrameCodes().then(r=>this.setState({ codes:(r&&r.codes)||[] })); }
+  // مين عنده الإطار؟ — يحمّل ملّاك الإطار المختار (force بعد السحب)
+  loadOwners(key){ const f=this.allFrames().find(x=>x.key===key); if(!f) return; this.setState({ ownKey:key, owners:null, ownersFor:key });
+    A.adminGetFrameOwners(f.type,f.ref).then(r=>{ if(this.state.ownersFor!==key) return; if(!r||!r.success){ this.setState({ owners:[] }); return this.flash('تعذّر تحميل ملّاك الإطار.','err'); } this.setState({ owners:r.owners||[] }); }); }
   burnCode(code){ this.ask('حرق الكود؟',`الكود ${code} بيتلغى نهائياً وما يقدر أحد يسترده. هذا الإجراء ما يتراجع عنه.`,'حرق الكود',()=>this.busy('burn',()=>A.adminBurnCode(code)).then(r=>{ if(!r) return;
     const E={ invalid_code:'الكود غير موجود.', code_used:'الكود مستخدم — ما ينحرق.', already_burned:'الكود محروق من قبل.' };
     if(!r.success) return this.flash(E[r.error]||('تعذّر الحرق: '+(r.error||'unknown')),'err'); this.setState({ burnInput:'' }); this.flash(`تم حرق الكود ${r.code}.`); this.loadCodes(); })); }
 
   // ---------- واجهة الموقع ----------
   loadAnnouncement(){ return A.getAnnouncement().then(r=>{ const a=r&&r.success?r.announcement:null; this.setState({ annActive:!!a, annText:a?(a.text||''):this.state.annText, annImage:a?(a.imageFilename||''):this.state.annImage }); }); }
-  loadSupporters(){ return A.adminListSupporters().then(r=>{ if(!r||!r.success) return this.flash('تعذّر تحميل قائمة الداعمين.','err'); this.setState({ supporters:r.supporters||[] }); }); }
+  loadSupporters(){ return A.adminListSupporters().then(r=>{ if(!r||!r.success) return this.flash('تعذّر تحميل قائمة الداعمين.','err'); this.setState({ supporters:r.supporters||[], supSl:r.streamlabs||null }); }); }
   loadPartners(){ return A.adminListPartners().then(r=>{ if(!r||!r.success) return this.flash('تعذّر تحميل القائمة.','err'); this.setState({ partners:r.partners||[] }); }); }
+  loadLiveCards(){ return A.adminListLiveCardStyles().then(r=>{ if(!r||!r.success) return this.flash('تعذّر تحميل القائمة.','err'); this.setState({ lcUsers:r.users||[], lcStyles:r.styles||{} }); }); }
   loadTheme(){ return A.getSiteTheme().then(r=>{ const t=r&&r.success?r.theme:null; this.setState(s=>({ theme:{ active:!!t, data:t }, themePreset:t&&t.presetKey?t.presetKey:s.themePreset,
     themeColors: t?{ accent:t.accent||'#7c3aed', accentPink:t.accentPink||'#ff4dff', accent2:t.accent2||'#00c2ff' }:s.themeColors })); }); }
 
@@ -1398,8 +1587,8 @@ class Component extends DCLogic {
     const navDef=[
       ['الحسابات',[['users','المستخدمون']]],
       ['الدعم',[['support','تذاكر الدعم']]],
-      ['المقتنيات',[['grant','منح الإطارات'],['codes','أكواد الاسترداد'],['entrances','الدخوليات'],['elim','بطاقات الإقصاء'],['win','بطاقات الفوز'],['perms','منح الصلاحيات'],['catalog','كتالوج الإطارات'],['exclusive','إطارات حصرية']]],
-      ['واجهة الموقع',[['announce','الإعلان'],['supporters','الداعمون'],['partners','شركاء الإبداع'],['theme','ثيم المناسبات']]],
+      ['المقتنيات',[['grant','منح الإطارات'],['codes','أكواد الاسترداد'],['entrances','الدخوليات'],['elim','بطاقات الإقصاء'],['win','بطاقات الفوز'],['perms','منح الصلاحيات'],['catalog','كتالوج الإطارات'],['exclusive','إطارات حصرية'],['owners','مين عنده الإطار؟']]],
+      ['واجهة الموقع',[['announce','الإعلان'],['supporters','الداعمون'],['partners','شركاء الإبداع'],['livecards','بطاقات البث المميزة'],['theme','ثيم المناسبات']]],
       ['المستويات والتقارير',[['levels','مستويات الستريمر (SP)'],['stats','الإحصائيات'],['live','البثوث الشغّالة الآن']]],
       ['المتجر',[['store','إدارة المتجر'],['coins','عملات أيمن']]]
     ];
@@ -1448,6 +1637,16 @@ class Component extends DCLogic {
         // «تجربة الحلبة»: يفتح لعبة الحلبة وهي بمرحلة الاختبار (permissions.arena_tester)
         tAr:this.tog(perm('arena_tester')||dRaw.role==='admin'), toggleArena:()=>{ if(dRaw.role==='admin') return this.flash('الأدمن يفتح الحلبة دائماً','err'); setPerm('arena_tester'); },
         tSt:this.tog(perm('stream_studio')||dRaw.role==='admin'), toggleStudio:()=>{ if(dRaw.role==='admin') return this.flash('الأدمن يفتح استوديو البث دائماً','err'); setPerm('stream_studio'); },
+        // بطاقة البث المميزة (backend/live-cards/live-card-styles-service.js) — المسودة null = القيمة المحفوظة
+        lcStyle:s.dLcStyle!==null?s.dLcStyle:(dRaw.live_card_style||''),
+        lcSponsor:s.dLcSponsor!==null?s.dLcSponsor:(dRaw.live_card_sponsor||''),
+        lcHost:s.dLcHost!==null?s.dLcHost:(dRaw.live_card_host||''),
+        onLcStyle:e=>this.setState({ dLcStyle:e.target.value }), onLcSponsor:e=>this.setState({ dLcSponsor:e.target.value }), onLcHost:e=>this.setState({ dLcHost:e.target.value }),
+        lcHint:dRaw.live_card_style?'عنده بطاقة مميزة — تظهر لما يفتح بث':'بطاقة عادية',
+        saveLc:()=>{ const st=s.dLcStyle!==null?s.dLcStyle:(dRaw.live_card_style||''); const sp=s.dLcSponsor!==null?s.dLcSponsor:(dRaw.live_card_sponsor||''); const ho=s.dLcHost!==null?s.dLcHost:(dRaw.live_card_host||'');
+          if(!dRaw.custom_id) return this.flash('الحساب ما عنده ID عام.','err');
+          this.userAction('lc',()=>A.adminSetLiveCardStyle(dRaw.custom_id,st||null,sp,ho),st?'تم حفظ البطاقة المميزة.':'رجعت بطاقته للشكل العادي.',r=>'تعذّر الحفظ: '+(r.error||'unknown'))
+            .then(r=>{ if(r&&r.success) this.setState({ dLcStyle:null, dLcSponsor:null, dLcHost:null, lcUsers:null }); }); },
         savePid:()=>{ const v=s.pidDraft.trim(); if(!v) return this.flash('اكتب ID قبل الحفظ.','err');
           this.userAction('pid',()=>A.adminSetCustomId(dRaw.id,v),'تم تحديث الـID.',r=>'تعذّر الحفظ: '+(r.error||'unknown')+(r.error==='custom_id_taken'?' (هذا الـID مستخدَم لحساب آخر)':'')); },
         viewProfile:()=>window.open('profile.html?id='+encodeURIComponent(dRaw.custom_id||''),'_blank'),
@@ -1508,11 +1707,19 @@ class Component extends DCLogic {
         save:()=>this.busy('lv'+l.slug,()=>A.adminUpdateStreamerLevel(l.slug,{ displayNameAr:name, minSp:Number(sp) })).then(r=>{ if(!r) return; if(r.success){ this.flash('تم الحفظ.'); this.loadLevels(); } else this.flash('تعذّر الحفظ: '+(r.error||'unknown'),'err'); }) }; });
 
     // ---- supporters / partners
-    const supporters=(s.supporters||[]).map(x=>({ ...x, msg:x.message||'—', date:fmtDay(x.created_at),
+    const supporters=(s.supporters||[]).map(x=>({ ...x, msg:x.message||'—', date:fmtDay(x.created_at), src:x.source==='streamlabs'?'Streamlabs':'يدوي',
+      amt:(!x.currency||x.currency==='USD')?'$'+x.amount:x.amount+' '+x.currency,
       del:()=>this.ask('حذف هذا الدعم؟',`سيُحذف دعم «${x.name}» من الشريط المتحرك وصفحة توب الداعمين.`,'حذف',()=>A.adminDeleteSupporter(x.id).then(r=>{ if(r&&r.success===false) return this.flash('تعذّر الحذف: '+(r.error||'unknown'),'err'); this.flash('تم الحذف.'); this.loadSupporters(); })) }));
     const partners=(s.partners||[]).map(x=>({ ...x, pid:x.customId, cat:CATEGORY_LABELS[x.category]||x.category,
       del:()=>this.ask('حذف هذا الشريك؟',`سيُزال «${x.name}» من شركاء الإبداع بالصفحة الرئيسية.`,'حذف',()=>A.adminDeletePartner(x.id).then(r=>{ if(r&&r.success===false) return this.flash('تعذّر الحذف: '+(r.error||'unknown'),'err'); this.flash('تم الحذف.'); this.loadPartners(); })) }));
     const pf=s.partnerFound;
+    // ---- بطاقات البث المميزة
+    const lcStyles=s.lcStyles||{};
+    const lcUsers=(s.lcUsers||[]).map(x=>({ ...x, tk:x.tiktok?'@'+x.tiktok:'—', styleLabel:lcStyles[x.style]||x.style, hostLabel:x.host||'—', sponsorLabel:x.sponsor||'—',
+      edit:()=>{ this.setState({ lcQ:x.customId, lcStyle:x.style, lcHost:x.host||'', lcSponsor:x.sponsor||'' }); A.adminFindSupporterUser(x.customId).then(r=>{ if(r&&r.success&&r.user) this.setState({ lcFound:r.user }); }); window.scrollTo({ top:0, behavior:'smooth' }); },
+      del:()=>this.ask('إزالة التصميم المميز؟',`بطاقة «${x.name}» ترجع للتصميم العادي.`,'إزالة',()=>A.adminSetLiveCardStyle(x.customId,null,'','').then(r=>{ if(r&&r.success===false) return this.flash('تعذّرت الإزالة: '+(r.error||'unknown'),'err'); this.flash('تمت الإزالة.'); this.loadLiveCards(); })) }));
+    const lf=s.lcFound;
+    const lcPreview=lf?{ ok:true, label:lf.name, initial:initialOf(lf.name), avatar:lf.avatarBase64||'', color:'#e7e9ee' }:lf===null?{ ok:false, label:'ما فيه حساب بهذا المعرّف.', color:'#fca5a5' }:{ ok:false, label:'ابحث بالمعرّف لعرض الحساب', color:'#5b6274' };
     const partnerPreview=pf?{ ok:true, label:pf.name, initial:initialOf(pf.name), avatar:pf.avatarBase64||'', color:'#e7e9ee' }:pf===null?{ ok:false, label:'ما فيه حساب بهذا المعرّف.', color:'#fca5a5' }:{ ok:false, label:'ابحث بالمعرّف لعرض الحساب', color:'#5b6274' };
 
     // ---- tickets
@@ -1682,7 +1889,7 @@ class Component extends DCLogic {
       createBundle:()=>{ const name=s.bundleName.trim(); if(!name) return this.flash('اكتب اسم الباكج أولاً.','err');
         const items=baseItems.filter(x=>s.bundlePick.includes(x.key)).map(x=>x.item); if(items.length<2) return this.flash('اختر عنصرين على الأقل.','err');
         this.busy('bundle',()=>A.adminCreateBundle(name,items)).then(r=>{ if(!r) return; if(!r.success) return this.flash('تعذّر الحفظ: '+(r.error||'unknown'),'err');
-          this.setState({ bundleName:'', bundlePick:[], codesFrame:'bundle:'+r.bundle.id }); this.flash(`تم حفظ باكج "${name}" — تقدر تولّد أكواده الحين.`); this.loadCodes(); }); },
+          this.setState({ bundleName:'', bundlePick:[], codesFrame:'bundle:'+r.bundle.id, codesTab:'single' }); this.flash(`تم حفظ باكج "${name}" — تقدر تولّد أكواده الحين.`); this.loadCodes(); }); },
       burnInput:s.burnInput, onBurnInput:e=>this.setState({ burnInput:e.target.value }),
       burnTyped:()=>{ const c=s.burnInput.trim(); if(!c) return this.flash('اكتب الكود أولاً.','err'); this.burnCode(c); },
       genCodes:()=>{ const f=codeItems.find(x=>x.key===s.codesFrame); if(!f) return this.flash('اختر الإطار أو البطاقة أولاً.','err');
@@ -1694,46 +1901,50 @@ class Component extends DCLogic {
         const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=s.codesOut; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
         if(navigator.clipboard) navigator.clipboard.writeText(s.codesOut).then(done,fallback); else fallback(); },
       // choice codes (كود اختيار إطار)
-      ...(()=>{ const frames=this.allFrames(), ex=new Set(s.choiceExcluded), perm=new Set(s.choicePerm), permMode=s.choiceMode==='perm';
-        const shown=frames.filter(f=>!ex.has(f.key)&&!perm.has(f.key)).length, permCount=frames.filter(f=>perm.has(f.key)).length;
-        // الاستثناء الدائم يتحفظ بالسيرفر على طول (يرجع للقائمة القديمة لو فشل الحفظ)
+      ...(()=>{ const frames=this.allFrames(), pool=new Set(s.choicePool), perm=new Set(s.choicePerm), permMode=s.choiceMode==='perm';
+        const shown=frames.filter(f=>pool.has(f.key)&&!perm.has(f.key)).length, permCount=frames.filter(f=>perm.has(f.key)).length, poolCount=frames.filter(f=>pool.has(f.key)).length;
+        // القائمة والاستثناء الدائم يتحفظون بالسيرفر على طول (يرجعون للقديم لو فشل الحفظ)
         const savePerm=next=>{ const prev=s.choicePerm; this.setState({ choicePerm:next });
           A.adminSetChoiceExcluded(next).then(r=>{ if(!r||!r.success){ this.setState({ choicePerm:prev }); this.flash('تعذّر حفظ الاستثناء الدائم.','err'); } else this.setState({ choicePerm:r.frames||next }); }); };
+        const savePool=next=>{ const prev=s.choicePool; this.setState({ choicePool:next });
+          A.adminSetChoicePool(next).then(r=>{ if(!r||!r.success){ this.setState({ choicePool:prev }); this.flash('تعذّر حفظ قائمة الكود الجماعي.','err'); } else this.setState({ choicePool:r.frames||next }); }); };
         const NAMES={ founder:'المؤسس', streamer:'الاستريمر', supporter:'الداعم', distinguished:'المميز' };
         const label=f=>(f.type==='catalog'&&!(s.catalog||[]).find(c=>c.slug===f.ref&&c.display_name_ar))?(NAMES[f.ref]||(/^level-\d$/.test(f.ref)?'المستوى '+f.ref.slice(6):f.name)):f.name;
         return {
           choiceMax:s.choiceMax, choiceNote:s.choiceNote, choiceOut:s.choiceOut,
           onChoiceMax:e=>this.setState({ choiceMax:e.target.value }), onChoiceNote:e=>this.setState({ choiceNote:e.target.value }),
-          choicePermCount:permCount,
-          choiceModeCode:()=>this.setState({ choiceMode:'code' }), choiceModePerm:()=>this.setState({ choiceMode:'perm' }),
+          choicePermCount:permCount, choicePoolCount:poolCount,
+          choiceModeCode:()=>this.setState({ choiceMode:'pool' }), choiceModePerm:()=>this.setState({ choiceMode:'perm' }),
           choiceModeCodeBg:permMode?'#0b0d12':'#7c3aed', choiceModeCodeFg:permMode?'#c3c8d4':'#fff',
           choiceModePermBg:permMode?'#b45309':'#0b0d12', choiceModePermFg:permMode?'#fff':'#c3c8d4',
           choiceSummary:permMode
-            ?`اضغط على الإطار عشان ما ينعطى بأي كود اختيار أبداً · مستثنى دائماً ${permCount} من ${frames.length} — يتحفظ تلقائياً`
-            :`يظهر للاعب ${shown} من ${frames.length} إطار`+(permCount?` · مستثنى دائماً ${permCount}`:'')+(ex.size?` · مستثنى لهذا الكود ${ex.size}`:''),
-          choiceShowAll:()=>permMode?savePerm([]):this.setState({ choiceExcluded:[] }),
-          choiceHideAll:()=>permMode?savePerm(frames.map(f=>f.key)):this.setState({ choiceExcluded:frames.map(f=>f.key) }),
-          choiceFrames:frames.map(f=>{ const p=perm.has(f.key), off=ex.has(f.key);
-            if(permMode) return { file:f.file, name:label(f), status:p?'🔒 مستثنى دائماً':'يدخل بالأكواد', statusColor:p?'#f59e0b':'#4ade80',
-              border:p?'#5a3d10':'#262a37', opacity:p?0.35:1, hint:p?'اضغط لإرجاعه للأكواد':'اضغط لاستثنائه من كل الأكواد',
+            ?`اضغط على الإطار عشان ما ينعطى بأي كود جماعي أبداً · مستثنى دائماً ${permCount} من ${frames.length} — يتحفظ تلقائياً`
+            :`اضغط على الإطار عشان تضيفه للقائمة أو تشيله · الكود الجديد يعرض ${shown} إطار — تتحفظ تلقائياً`,
+          choiceClearLabel:permMode?'إلغاء كل الاستثناءات':'تفريغ القائمة',
+          choiceClear:()=>permMode
+            ?this.ask('إلغاء كل الاستثناءات الدائمة؟','الإطارات المستثناة ترجع تقدر تنضاف للقائمة. الأكواد ما تعرض إلا اللي بقائمتها.','إلغاء الكل',()=>savePerm([]))
+            :this.ask('تفريغ قائمة الكود الجماعي؟','القائمة تصير فاضية. الأكواد اللي سويتها قبل ما تتأثر.','تفريغ',()=>savePool([])),
+          choiceFrames:frames.map(f=>{ const p=perm.has(f.key), inPool=pool.has(f.key);
+            if(permMode) return { file:f.file, name:label(f), status:p?'🔒 مستثنى دائماً':'غير مستثنى', statusColor:p?'#f59e0b':'#9199ab',
+              border:p?'#5a3d10':'#262a37', opacity:p?0.35:1, hint:p?'اضغط لإلغاء استثنائه':'اضغط لاستثنائه من كل الأكواد',
               toggle:()=>savePerm(p?s.choicePerm.filter(k=>k!==f.key):[...s.choicePerm,f.key]) };
             if(p) return { file:f.file, name:label(f), status:'🔒 مستثنى دائماً', statusColor:'#f59e0b', border:'#5a3d10', opacity:0.25,
-              hint:'مستثنى دائماً — غيّره من «الاستثناء الدائم»', toggle:()=>this.flash('هذا الإطار مستثنى دائماً. لإرجاعه افتح «الاستثناء الدائم».') };
-            return { file:f.file, name:label(f), status:off?'مستثنى لهذا الكود':'يظهر', statusColor:off?'#f87171':'#4ade80',
-            border:off?'#4a2427':'#262a37', opacity:off?0.35:1, hint:off?'اضغط لإرجاعه':'اضغط لاستثنائه',
-            toggle:()=>this.setState(st=>({ choiceExcluded:st.choiceExcluded.includes(f.key)?st.choiceExcluded.filter(k=>k!==f.key):[...st.choiceExcluded,f.key] })) }; }),
+              hint:'مستثنى دائماً — غيّره من «الاستثناء الدائم»', toggle:()=>this.flash('هذا الإطار مستثنى دائماً. لإضافته ألغِ استثناءه من «الاستثناء الدائم» أولاً.','err') };
+            return { file:f.file, name:label(f), status:inPool?'✓ بالقائمة':'مو بالقائمة', statusColor:inPool?'#4ade80':'#5b6274',
+              border:inPool?'#7c3aed':'#262a37', opacity:inPool?1:0.35, hint:inPool?'اضغط لإزالته من القائمة':'اضغط لإضافته للقائمة',
+              toggle:()=>savePool(inPool?s.choicePool.filter(k=>k!==f.key):[...s.choicePool,f.key]) }; }),
           genChoiceCode:()=>{ const n=Math.floor(Number(s.choiceMax)); if(!(n>=1)) return this.flash('عدد مرات الاستخدام لازم يكون 1 أو أكثر.','err');
-            if(shown<1) return this.flash('لازم يظهر إطار واحد على الأقل.','err');
-            this.busy('choice',()=>A.adminGenerateChoiceCode(n,s.choiceExcluded,s.choiceNote)).then(r=>{ if(!r) return;
-              const E={ invalid_max_uses:'عدد مرات الاستخدام غير صحيح.', all_excluded:'لازم يظهر إطار واحد على الأقل.' };
+            if(shown<1) return this.flash('أضف إطار واحد على الأقل لقائمة الكود الجماعي.','err');
+            this.busy('choice',()=>A.adminGenerateChoiceCode(n,s.choiceNote)).then(r=>{ if(!r) return;
+              const E={ invalid_max_uses:'عدد مرات الاستخدام غير صحيح.', empty_pool:'أضف إطار واحد على الأقل لقائمة الكود الجماعي.', no_frames:'كل إطارات القائمة مستثناة دائماً.' };
               if(!r.success) return this.flash(E[r.error]||('تعذّر الإنشاء: '+(r.error||'unknown')),'err');
-              this.setState({ choiceOut:r.code, choiceNote:'' }); this.flash(`تم إنشاء الكود ${r.code} — يستخدمه ${n} شخص.`); this.loadCodes(); }); },
+              this.setState({ choiceOut:r.code, choiceNote:'' }); this.flash(`تم إنشاء الكود ${r.code} — يستخدمه ${n} شخص، وفيه ${r.frames} إطار.`); this.loadCodes(); }); },
           copyChoice:()=>{ const t=s.choiceOut; if(!t) return; const done=()=>this.flash('تم نسخ الكود.');
             const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
             if(navigator.clipboard) navigator.clipboard.writeText(t).then(done,fallback); else fallback(); },
           choiceEmpty:!!s.choiceCodes&&!s.choiceCodes.length,
           choiceRows:(s.choiceCodes||[]).map(c=>{ const full=c.uses>=c.maxUses;
-            return { code:c.code, uses:`${c.uses} / ${c.maxUses}`, excluded:c.excluded.length?c.excluded.length+' إطار'+(permCount?' + الدائم':''):(permCount?'الدائم فقط':'لا شيء'), note:c.note||'—',
+            return { code:c.code, uses:`${c.uses} / ${c.maxUses}`, frames:c.framesCount==null?'—':c.framesCount+' إطار', note:c.note||'—',
               status:c.burnedAt?`موقوف · \u2068${fmtDate(c.burnedAt)}\u2069`:full?'اكتمل':'فعّال', color:c.burnedAt?'#f87171':full?'#9199ab':'#4ade80',
               canBurn:!c.burnedAt&&!full, burn:()=>this.ask('إيقاف الكود؟',`الكود ${c.code} يوقف ومحد يقدر يستخدمه بعد الآن. اللي استخدموه يبقى لهم إطارهم.`,'إيقاف',()=>this.busy('burn',()=>A.adminBurnCode(c.code)).then(r=>{ if(!r) return;
                 if(!r.success) return this.flash('تعذّر الإيقاف: '+(r.error||'unknown'),'err'); this.flash(`تم إيقاف الكود ${c.code}.`); this.loadCodes(); })) }; }) }; })(),
@@ -1745,7 +1956,29 @@ class Component extends DCLogic {
         const adjDays=()=>{ const n=Math.floor(Number(s.subAdjDays)); return n>=1&&n<=365?n:0; };
         const subs=s.subscribers||[];
         return {
-          subPlanPicks:plans.filter(p=>p.active).map(p=>{ const c=pick(p.months); return { label:p.name, border:c.border, bg:c.bg, pick:()=>this.setState({ subMonths:p.months }) }; }),
+          // تبويبات شاشة الأكواد (codesTab) — كل قسم لحاله، والتبويب الأخير ينحفظ بالمتصفح
+          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['all','كل الأكواد']].map(([k,label])=>({ label,
+            bg:s.codesTab===k?'#7c3aed':'transparent', color:s.codesTab===k?'#fff':'#9199ab',
+            go:()=>{ try{ localStorage.setItem('agp:admin-codes-tab',k); }catch(e){} this.setState({ codesTab:k }); } })),
+          ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', all:s.codesTab==='all' },
+          // الاشتراكات: كل باقة فعّالة بتبويب (توليد أكوادها + أكوادها بس)، وتبويب «المشتركين والباقات»
+          subTabs:plans.filter(p=>p.active).map(p=>{ const on=s.subView==='codes'&&s.subMonths===p.months; return { label:'باقة '+p.name, bg:on?'#7c3aed':'transparent', color:on?'#fff':'#9199ab', go:()=>this.setState({ subView:'codes', subMonths:p.months, subOut:'' }) }; })
+            .concat([['accounts','الحسابات المشتركة'],['people','المشتركين والباقات']].map(([k,label])=>({ label, bg:s.subView===k?'#7c3aed':'transparent', color:s.subView===k?'#fff':'#9199ab', go:()=>this.setState({ subView:k }) }))),
+          subIsCodes:s.subView==='codes', subIsPeople:s.subView==='people', subIsAccounts:s.subView==='accounts',
+          // الحسابات المشتركة: الفعّال والمعلّق والمفتوح، مع الصورة واسم التيك توك ومدة الاشتراك
+          ...(()=>{ const ql=s.subAccQ.trim().toLowerCase().replace(/^@+/,'');
+            const cur=subs.filter(u=>u.active||u.paused||u.openEnded);
+            const shown=cur.filter(u=>!ql||[u.name,u.username,u.tiktok,u.tiktokName,u.customId].some(x=>x&&String(x).toLowerCase().includes(ql)));
+            return { accCount:s.subscribers?cur.length:'…', subAccQ:s.subAccQ, onSubAccQ:e=>this.setState({ subAccQ:e.target.value }),
+              accEmpty:!!s.subscribers&&!shown.length, accEmptyText:cur.length?'ما فيه نتائج للبحث.':'ما فيه حسابات مشتركة الحين.',
+              accRows:shown.map(u=>({ name:u.name||'—', initial:initialOf(u.tiktokName||u.name), bg:u.tiktokAvatar?'url("'+String(u.tiktokAvatar).replace(/["\\\n\r()]/g,encodeURIComponent)+'")':'none',
+                site:(u.username?'@'+u.username:'')+(u.customId?' · ID '+u.customId:''),
+                tiktokName:u.tiktokName||(u.tiktok?'':'غير مربوط'), tiktok:u.tiktok?'@'+u.tiktok:'',
+                plan:u.openEnded?'مفتوح (بدون مدة)':u.months>0?'باقة '+monthsAr(u.months):'منح من الإدارة / تجربة',
+                started:fmtDay(u.startedAt), ends:u.openEnded?'—':fmtDay(u.endsAt),
+                remaining:u.openEnded?'بدون حد':u.paused?daysAr(u.remainingMs)+' (معلّق)':daysAr(u.remainingMs),
+                status:u.openEnded?'مفتوح':u.paused?'معلّق':u.expiringSoon?'قرب ينتهي':'فعّال', color:u.openEnded?'#a78bfa':u.paused?'#fbbf24':u.expiringSoon?'#fb923c':'#4ade80' })) }; })(),
+          subPlanName:'باقة '+(((plans.find(p=>p.months===s.subMonths))||{}).name||monthsAr(s.subMonths)),
           planRows:plans.map(p=>({ name:p.name, info:`${monthsAr(p.months)} · ${p.pauses} تعليق`, state:p.active?'فعّالة':'موقوفة', color:p.active?'#4ade80':'#9199ab',
             edit:()=>this.setState({ planMonths:p.months, planName:p.name, planPauses:p.pauses }), toggleLabel:p.active?'إيقاف':'تفعيل',
             toggle:()=>this.busy('plan',()=>A.adminSaveSubscriptionPlan({ months:p.months, name:p.name, pauses:p.pauses, active:!p.active })).then(r=>{ if(!r) return;
@@ -1799,16 +2032,17 @@ class Component extends DCLogic {
               unpause:()=>this.ask('فك التعليق؟',`يرجع اشتراك ${u.name} يشتغل الحين، والتعليق ينحسب له.`,'فك التعليق',()=>act('subadj',()=>A.adminUnpauseSubscription(u.userId),`انفك تعليق ${u.name}.`)),
               end:()=>this.ask('إنهاء الاشتراك؟',`ينتهي اشتراك ${u.name} الحين والأيام الباقية تضيع.`,'إنهاء',()=>act('subadj',()=>A.adminEndSubscription(u.userId),`انتهى اشتراك ${u.name}.`)) }; }),
           subCount:s.subCount, subNote:s.subNote, subOut:s.subOut,
+          subVeyroPicks:[[false,'الألعاب فقط'],[true,'الألعاب + فيرو']].map(([v,label])=>({ label, border:s.subVeyro===v?'#7c3aed':'#2f3342', bg:s.subVeyro===v?'#2a1d4a':'#0b0d12', pick:()=>this.setState({ subVeyro:v }) })),
           onSubCount:e=>this.setState({ subCount:e.target.value }), onSubNote:e=>this.setState({ subNote:e.target.value }),
           genSubCodes:()=>{ const n=Math.floor(Number(s.subCount)); if(!(n>=1&&n<=200)) return this.flash('عدد الأكواد من 1 إلى 200.','err');
-            this.busy('subgen',()=>A.adminGenerateSubscriptionCodes(s.subMonths,n,s.subNote)).then(r=>{ if(!r) return;
+            this.busy('subgen',()=>A.adminGenerateSubscriptionCodes(s.subMonths,n,s.subNote,s.subVeyro)).then(r=>{ if(!r) return;
               if(!r.success) return this.flash('تعذّر التوليد: '+(r.error||'unknown'),'err');
-              this.setState({ subOut:(r.codes||[]).join('\n'), subNote:'' }); this.flash(`تم توليد ${(r.codes||[]).length} كود اشتراك (${monthsAr(s.subMonths)}).`); this.loadCodes(); }); },
+              this.setState({ subOut:(r.codes||[]).join('\n'), subNote:'' }); this.flash(`تم توليد ${(r.codes||[]).length} كود اشتراك (${monthsAr(s.subMonths)}${s.subVeyro?' + فيرو':''}).`); this.loadCodes(); }); },
           copySubCodes:()=>{ const t=s.subOut; if(!t) return; const done=()=>this.flash('تم نسخ الأكواد.');
             const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
             if(navigator.clipboard) navigator.clipboard.writeText(t).then(done,fallback); else fallback(); },
-          subEmpty:!!s.subCodes&&!s.subCodes.length,
-          subRows:(s.subCodes||[]).map(c=>({ code:c.code, months:monthsAr(c.months), note:c.note||'—',
+          subEmpty:!!s.subCodes&&!s.subCodes.filter(c=>c.months===s.subMonths).length,
+          subRows:(s.subCodes||[]).filter(c=>c.months===s.subMonths).map(c=>({ code:c.code, months:monthsAr(c.months)+(c.veyro?' + فيرو':''), note:c.note||'—',
             status:c.burnedAt?'موقوف':c.redeemedAt?`مستخدم · ${(c.redeemedBy&&c.redeemedBy.name)||'—'}`:'متاح', color:c.burnedAt?'#f87171':c.redeemedAt?'#9199ab':'#4ade80',
             canBurn:!c.burnedAt&&!c.redeemedAt,
             burn:()=>this.ask('إيقاف الكود؟',`الكود ${c.code} يوقف ومحد يقدر يفعّله.`,'إيقاف',()=>this.busy('subburn',()=>A.adminBurnSubscriptionCode(c.code)).then(r=>{ if(!r) return;
@@ -1844,6 +2078,29 @@ class Component extends DCLogic {
       exFile:s.exFile, exName:s.exName, onExFile:e=>this.setState({ exFile:e.target.value }), onExName:e=>this.setState({ exName:e.target.value }),
       addExclusive:()=>{ const file=s.exFile.trim(); if(!file) return this.flash('اكتب اسم ملف الإطار الحصري أولاً.','err');
         this.busy('ex',()=>A.adminCreateCustomFrame(file,s.exName)).then(r=>{ if(!r) return; if(r.success){ this.setState({ exFile:'', exName:'' }); this.flash('تمت الإضافة — ارفع الصورة بنفس اسم الملف لجذر المستودع.'); this.loadCatalog(); } else this.flash('تعذّرت الإضافة: '+(r.error||'unknown'),'err'); }); },
+      // مين عنده الإطار؟
+      ...(()=>{ const frames=this.allFrames(), oq=s.ownQ.trim().toLowerCase(), sel=frames.find(f=>f.key===s.ownKey)||null;
+        const list=s.ownersFor===s.ownKey?s.owners:null, codeCount=(list||[]).filter(o=>o.grantedBy==='redeem_code').length;
+        const CODE_KIND={ frame:'كود إطار', choice:'كود جماعي', bundle:'كود باكج' };
+        return {
+          ownQ:s.ownQ, onOwnQ:e=>this.setState({ ownQ:e.target.value }),
+          ownFrames:frames.filter(f=>!oq||String(f.name).toLowerCase().includes(oq)||String(f.file).toLowerCase().includes(oq))
+            .map(f=>({ file:f.file, name:f.name, pick:()=>this.loadOwners(f.key), border:f.key===s.ownKey?'#7c3aed':'#262a37', bg:f.key===s.ownKey?'rgba(124,58,237,.12)':'#11131a' })),
+          ownFramesEmpty:!!s.catalog&&!frames.some(f=>!oq||String(f.name).toLowerCase().includes(oq)||String(f.file).toLowerCase().includes(oq)),
+          ownHasFrame:!!sel, ownSel:sel?{ file:sel.file, name:sel.name }:{ file:'', name:'' },
+          ownSummary:list?`${list.length} شخص عنده · ${codeCount} أخذوه بكود`:'جارٍ التحميل…', ownCodeCount:codeCount,
+          ownEmpty:!list||!list.length, ownEmptyText:!list?'جارٍ التحميل…':'ما أحد عنده هذا الإطار.',
+          ownerRows:(list||[]).map(o=>({ name:o.username||('#'+o.userId), ids:`#${o.userId}${o.customId?' · '+o.customId:''}`,
+            tiktok:o.tiktokUsername?'@'+o.tiktokUsername+(o.tiktokVerified?' ✓':''):'—',
+            source:o.grantedBy==='redeem_code'?(CODE_KIND[o.codeKind]||'كود'):o.grantedByLabel, srcColor:o.grantedBy==='redeem_code'?'#fcd34d':'#c3c8d4',
+            code:o.code||'—', date:fmtDate(o.grantedAt),
+            hasCustomName:!!o.customNameText, customName:o.customNameText?'الاسم على الإطار: '+o.customNameText:'',
+            resetName:()=>this.ask('تصفير الاسم المخصص؟',`سيرجع اسم ${o.username||('#'+o.userId)} على إطار «${sel.name}» لاسم تيك توك.`,'تصفير الاسم',()=>this.busy('ownname',()=>A.adminResetFrameName(o.userId,sel.type,sel.ref)).then(r=>{ if(!r) return; this.flash(r.success?'تم تصفير الاسم.':'تعذّر التصفير.',r.success?'ok':'err'); this.loadOwners(sel.key); })),
+            revoke:()=>this.ask('سحب الإطار؟',`سيُسحب إطار «${sel.name}» من ${o.username||('#'+o.userId)}.`,'سحب الإطار',()=>this.busy('ownx',()=>A.adminRevokeFrame(o.userId,sel.type,sel.ref)).then(r=>{ if(!r) return; this.flash(r.success?'تم سحب الإطار.':'تعذّر السحب.',r.success?'ok':'err'); this.loadOwners(sel.key); })) })),
+          revokeAllCodes:()=>{ if(!sel||!list) return; if(!codeCount) return this.flash('ما أحد أخذ هذا الإطار بكود.','err');
+            this.ask('سحب من كل اللي أخذوه بكود؟',`سيُسحب إطار «${sel.name}» من ${codeCount} شخص أخذوه بكود. اللي منحته له يدوياً أو اشتراه يبقى عنده. هذا الإجراء ما يتراجع عنه.`,'سحب من الكل',
+              ()=>this.busy('ownall',()=>A.adminRevokeFrameFromCodes(sel.type,sel.ref)).then(r=>{ if(!r) return; this.flash(r.success?`تم سحب الإطار من ${r.revoked} شخص.`:'تعذّر السحب: '+(r.error||'unknown'),r.success?'ok':'err'); this.loadOwners(sel.key); })); }
+        }; })(),
       levels,
       // announce
       ann:s.annActive?{ label:'يوجد إعلان منشور حالياً ويظهر لكل زائر.', dot:'#22c55e', border:'#14532d', bg:'#0f1d15' }:{ label:'لا يوجد إعلان منشور.', dot:'#5b6274', border:'#262a37', bg:'#14161d' },
@@ -1852,7 +2109,8 @@ class Component extends DCLogic {
         this.busy('ann',()=>A.adminSetAnnouncement(text,s.annImage.trim())).then(r=>{ if(!r) return; if(r.success){ this.setState({ annActive:true }); this.flash('تم نشر الإعلان — يظهر الآن لكل زائر جديد للصفحة الرئيسية.'); } else this.flash('تعذّر النشر: '+(r.error||'unknown'),'err'); }); },
       removeAnn:()=>this.ask('إزالة الإعلان الحالي؟','ما راح يظهر لأي زائر بعد الآن.','إزالة',()=>this.busy('annx',()=>A.adminClearAnnouncement()).then(r=>{ if(!r) return; if(r.success){ this.setState({ annActive:false }); this.flash('تمت إزالة الإعلان — ما راح يظهر لأي زائر بعد الآن.'); } else this.flash('تعذّرت الإزالة.','err'); })),
       // supporters / partners
-      supporters, supportersEmpty:!supporters.length, supName:s.supName, supMsg:s.supMsg, supAmount:s.supAmount,
+      supporters, supportersEmpty:!supporters.length, ...(()=>{ const st=(s.supSl||{}).status; return { slDot:st==='connected'?'#34d399':st==='connecting'?'#fbbf24':st==='invalid_token'?'#f87171':'#5b6274',
+        slLabel:st==='connected'?'متصل — الدعم ينضاف تلقائياً':st==='connecting'?'جاري الاتصال…':st==='invalid_token'?'الرمز مرفوض — حدّث PLATFORM_STREAMLABS_SOCKET_TOKEN بـRender':'غير مربوط — أضف PLATFORM_STREAMLABS_SOCKET_TOKEN بـRender' }; })(), supName:s.supName, supMsg:s.supMsg, supAmount:s.supAmount,
       onSupName:e=>this.setState({ supName:e.target.value }), onSupMsg:e=>this.setState({ supMsg:e.target.value }), onSupAmount:e=>this.setState({ supAmount:e.target.value }),
       addSupporter:()=>{ const name=s.supName.trim(); if(!name) return this.flash('اكتب اسم الداعم أولاً.','err');
         this.busy('sup',()=>A.adminAddSupporter(name,s.supMsg,s.supAmount)).then(r=>{ if(!r) return; if(r.success){ this.setState({ supName:'', supMsg:'', supAmount:'' }); this.flash('تمت الإضافة — يظهر الآن بالصفحة الرئيسية.'); this.loadSupporters(); } else this.flash('تعذّرت الإضافة: '+(r.error||'unknown'),'err'); }); },
@@ -1863,6 +2121,16 @@ class Component extends DCLogic {
       partnerAddDisabled:!pf, partnerAddOpacity:pf?1:0.4,
       addPartner:()=>{ if(!pf) return; const v=s.partnerQ.trim();
         this.busy('padd',()=>A.adminAddPartner(v,s.partnerCat)).then(r=>{ if(!r) return; if(r.success){ this.setState({ partnerQ:'', partnerFound:undefined }); this.flash('تمت الإضافة — يظهر الآن بالصفحة الرئيسية.'); this.loadPartners(); } else this.flash('تعذّرت الإضافة: '+(r.error||'unknown'),'err'); }); },
+      // live card styles
+      lcUsers, lcEmpty:!lcUsers.length, lcQ:s.lcQ, lcPreview, lcStyle:s.lcStyle,
+      onLcStyle:e=>this.setState({ lcStyle:e.target.value }),
+      lcSponsor:s.lcSponsor, lcHost:s.lcHost, onLcSponsor:e=>this.setState({ lcSponsor:e.target.value }), onLcHost:e=>this.setState({ lcHost:e.target.value }),
+      onLcQ:e=>this.setState({ lcQ:e.target.value, lcFound:undefined }),
+      searchLc:()=>{ const v=s.lcQ.trim(); if(!v) return this.flash('اكتب معرّف الحساب أولاً.','err');
+        this.busy('lcsearch',()=>A.adminFindSupporterUser(v)).then(r=>{ if(!r) return; if(r.success&&r.user) this.setState({ lcFound:r.user }); else { this.setState({ lcFound:null }); this.flash('ما فيه حساب بهذا المعرّف.','err'); } }); },
+      lcGrantDisabled:!lf, lcGrantOpacity:lf?1:0.4,
+      grantLc:()=>{ if(!lf) return; const v=s.lcQ.trim();
+        this.busy('lcgrant',()=>A.adminSetLiveCardStyle(v,s.lcStyle,s.lcSponsor,s.lcHost)).then(r=>{ if(!r) return; if(r.success){ this.setState({ lcQ:'', lcFound:undefined, lcSponsor:'', lcHost:'' }); this.loadUsers&&this.state.users&&this.loadUsers(); this.flash('تم المنح — يظهر التصميم ببطاقته أول ما يفتح بث.'); this.loadLiveCards(); } else this.flash('تعذّر المنح: '+(r.error||'unknown'),'err'); }); },
       // theme
       themeStatus:s.theme&&s.theme.active?{ label:'ثيم مناسبة مفعّل حالياً على الصفحة الرئيسية'+(s.theme.data&&s.theme.data.presetKey&&THEME_PRESETS[s.theme.data.presetKey]?' ('+(s.theme.data.presetKey==='national-day'?'اليوم الوطني السعودي':'يوم التأسيس')+')':'')+'.', dot:'#a855f7', border:'#33285a', bg:'#1d1830' }
         :{ label:s.theme?'الموقع على ألوانه الافتراضية — لا يوجد ثيم مفعّل.':'جارٍ التحميل…', dot:'#5b6274', border:'#262a37', bg:'#14161d' },

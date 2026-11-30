@@ -356,6 +356,7 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
             if (!m.room.started) return location.replace('lobby.html');
             renderCtl();
         } else if (m.t === 'state') {
+            if (m.G && m.G.system === 'village') return location.replace('village.html');   // مباراة «نظام القرية» لها شاشتها
             S.G = m.G; onState();
         } else if (m.t === 'err') {
             $('status').textContent = m.err || ''; $('status').classList.add('on');
@@ -435,7 +436,9 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
         return 'rgb(' + r + ',' + g + ',' + b + ')';
     }
     function chatPhoto(p) {
-        var src = PHOTOS[p.id];
+        // صورة اللاعب: المرسلة من الخادم (PHOTOS)، وإلا صورة تيك توك المحفوظة عند الخادم (رابط avatar للحسابات الموثّقة)
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; });
+        var src = PHOTOS[p.id] || (rp && rp.avatar ? (rp.avatar.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + rp.avatar : rp.avatar) : null);
         return L.avatarSVG(p.look, 40) + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '');   // الشخصية تحت الصورة: لو الصورة ما تحمّلت تبان هي
     }
     // النقاش والتصويت: الشات العام بس (رسائل اللاعبين مع الردود) · باقي المراحل: سجل أحداث المباراة
@@ -622,11 +625,14 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
             : Array.from({ length: prog.need }, function (_, i) { return '<i class="' + (i < prog.done ? 'on' : '') + '"></i>'; }).join('');
     }
     // أدوار الليل بالترتيب (اللي ما له أحد بالإعدادات ينحذف) — يبين للمشاهدين وين وصلت الليلة
-    var TURN = { mafia: { n: '🔪 المافيا', c: '#e2483d', t: '🔪 دور المافيا', s: 'المافيا يختارون ضحيتهم من جوالاتهم — الكل نايم' },
+    var TURN = { all: { n: '🌙 الكل', c: '#9fb4ff', t: '🌙 الليل', s: 'المافيا والطبيب والمحقق يختارون الحين من جوالاتهم — بنفس الوقت' },
+        mafia: { n: '🔪 المافيا', c: '#e2483d', t: '🔪 دور المافيا', s: 'المافيا يختارون ضحيتهم من جوالاتهم — الكل نايم' },
         doctor: { n: '🩺 الطبيب', c: '#2fb36a', t: '🩺 دور الطبيب', s: 'الطبيب يختار مين يحمي الليلة' },
         detective: { n: '🕵️ المحقق', c: '#3e8ef0', t: '🕵️ دور المحقق', s: 'المحقق يختار مين يفحص الليلة' } };
     function turnsHtml(G) {
-        var order = ['mafia'].concat(G.settings.doctors ? ['doctor'] : [], G.settings.detectives ? ['detective'] : []), i = order.indexOf(G.turn);
+        var order = ['mafia'].concat(G.settings.doctors ? ['doctor'] : [], G.settings.detectives ? ['detective'] : []), i = order.indexOf(G.turn), all = G.turn === 'all';
+        // الليل المشترك: الأدوار كلها مضيئة مع بعض (بدون أسهم ترتيب)
+        if (all) return '<div class="turns">' + order.map(function (k) { return '<span class="on" style="--tc:' + TURN[k].c + '">' + TURN[k].n + '</span>'; }).join('<b>+</b>') + '<b>←</b><span>☀️ الصباح</span></div>';
         return '<div class="turns">' + order.map(function (k, j) { return '<span class="' + (j === i ? 'on' : j < i ? 'done' : '') + '" style="--tc:' + TURN[k].c + '">' + TURN[k].n + '</span>'; }).join('<b>←</b>') + '<b>←</b><span>☀️ الصباح</span></div>';
     }
     function flash(color, a) { var f = $('flash'); f.style.background = color; f.style.opacity = a; }
@@ -648,7 +654,7 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
         }
         // صوت مع كل دور ليل جديد
         var tk = G && G.phase === 'night' ? G.turn + G.round : '';
-        if (tk && tk !== tickUI.lastTurn) window.MafiaSFX.cue({ mafia: 'eyes', doctor: 'heal', detective: 'paper' }[G.turn] || 'whoosh', {});
+        if (tk && tk !== tickUI.lastTurn) window.MafiaSFX.cue({ all: 'eyes', mafia: 'eyes', doctor: 'heal', detective: 'paper' }[G.turn] || 'whoosh', {});
         tickUI.lastTurn = tk;
         if (!started) { $('timer').classList.add('hide'); banner(''); caption(''); $('letterbox').classList.remove('on'); flash('#000', 0); return; }
 

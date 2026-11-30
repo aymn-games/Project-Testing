@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>الملف الشخصي — ألعاب أيمن</title>
 <meta name="description" content="ملفك الشخصي على منصة ألعاب أيمن: الحساب، النقاط، المقتنيات وأدوات البث.">
@@ -559,6 +560,48 @@
   .pf-sheet-sub{margin:4px 0 12px;font-size:calc(13px * var(--pf-fs));color:var(--ink-3)}
   .pf-sheet-body{display:flex;flex-direction:column}
   .pf-sheet-note{margin-top:10px;font-size:calc(12px * var(--pf-fs));color:var(--ink-4)}
+
+  /* ---------------------------------------------------------- تخصيص الاسم على الإطار */
+  .agp-ed-sheet.pf-fn-sheet{max-width:560px}
+  .pf-fn-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:170px;padding:26px 10px 14px;border-radius:var(--r-lg);overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.22),transparent 60%),linear-gradient(180deg,#0d0b14,#07060b);border:1px solid var(--edge-hi);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+  .pf-fn-stage-tag{position:absolute;top:10px;inset-inline-start:12px;font-size:calc(11px * var(--pf-fs));font-weight:700;color:var(--ink-4);letter-spacing:.02em}
+  .pf-fn-rows{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .pf-fn-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:var(--r-md);background:var(--glass-2);border:1px solid var(--edge)}
+  .pf-fn-label{flex:none;width:58px;text-align:right;font-size:calc(14px * var(--pf-fs));font-weight:800;color:var(--ink-2)}
+  .pf-fn-label small{display:block;font-size:calc(11.5px * var(--pf-fs));font-weight:700;color:var(--gold-deep);line-height:1.3}
+  .pf-fn-ctl{flex:1;min-width:0;display:flex;justify-content:flex-end}
+  .pf-fn-field{position:relative;width:100%;max-width:300px}
+  .pf-fn-field .pf-input{width:100%;padding-left:62px}
+  .pf-fn-count{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:calc(12px * var(--pf-fs));font-weight:700;color:var(--ink-4);direction:ltr;pointer-events:none}
+  .pf-fn-count.full{color:var(--rose)}
+  .pf-fn-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:400px}
+  .pf-fn-font{container-type:inline-size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:6px 4px;border-radius:12px;cursor:pointer;
+    background:rgba(0,0,0,.25);border:1px solid var(--edge);color:var(--ink);transition:border-color .2s,background .2s,transform .15s}
+  .pf-fn-font:hover{border-color:var(--edge-hi);background:rgba(255,255,255,.04)}
+  .pf-fn-font b{font-size:min(19px,calc(165cqw / var(--n,6)));font-weight:700;line-height:1.35;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pf-fn-font span{font-size:calc(10.5px * var(--pf-fs));font-weight:700;color:var(--ink-4)}
+  .pf-fn-font.on{border-color:var(--gold-deep);background:rgba(232,216,166,.08);box-shadow:0 0 0 1px var(--gold-deep) inset}
+  .pf-fn-font.on span{color:var(--gold)}
+  .pf-fn-swatches{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end;max-width:360px}
+  .pf-fn-sw{position:relative;width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.14);padding:0;transition:transform .15s}
+  .pf-fn-sw:hover{transform:scale(1.08)}
+  .pf-fn-sw.on{border-color:transparent;box-shadow:0 0 0 2px #0e0b16,0 0 0 4px var(--gold)}
+  .pf-fn-sw.on::after{content:'';position:absolute;inset:0;margin:auto;width:9px;height:5px;border:2.5px solid #111;border-top:0;border-right:0;transform:translate(0,-1px) rotate(-45deg)}
+  .pf-fn-size{display:flex;align-items:center;gap:8px;width:100%;max-width:300px;direction:ltr}
+  .pf-fn-step{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--edge-hi);background:var(--glass-3);color:var(--ink);font-size:calc(18px * var(--pf-fs));font-weight:800;line-height:1;cursor:pointer}
+  .pf-fn-step:hover{background:rgba(255,255,255,.09)}
+  .pf-fn-size input[type=range]{flex:1;min-width:0;accent-color:var(--gold-deep)}
+  .pf-fn-val{flex:none;min-width:50px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(232,216,166,.1);color:var(--gold);font-size:calc(12.5px * var(--pf-fs));font-weight:800;direction:ltr}
+  .pf-fn-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+  .pf-fn-actions .pf-btn{width:100%}
+  @media (max-width:520px){
+    .agp-ed-sheet.pf-fn-sheet{padding:18px}
+    .pf-fn-row{flex-direction:row;padding:10px 12px;gap:10px}
+    .pf-fn-label{width:46px;font-size:calc(13px * var(--pf-fs))}
+    .pf-fn-font{min-height:52px}
+    .pf-fn-sw{width:28px;height:28px}
+  }
   .pf-skel-row{height:52px;border-radius:12px}
 
   /* ---------------------------------------------------------- مبدّل البروفايل: لوحين واضحين */
@@ -754,6 +797,16 @@
   .pf-pause-dots{display:flex;gap:6px}
   .pf-pause-dot{width:28px;height:8px;border-radius:8px;background:rgba(232,216,166,.55)}
   .pf-pause-dot.used{background:rgba(255,255,255,.12)}
+  /* الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js) */
+  .pf-sub-free{display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:1 1 280px;min-width:240px}
+  .pf-sub-free .pf-panel-head{width:100%;margin-bottom:0}
+  .pf-free-bar{height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pf-free-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .8s var(--ease)}
+  .pf-sub-free.low .pf-free-fill{background:var(--amber)}
+  .pf-sub-free.out .pf-free-fill{background:var(--rose)}
+  .pf-free-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:calc(12.5px * var(--pf-fs));color:var(--ink-3)}
+  .pf-free-left{font-size:calc(15px * var(--pf-fs));font-weight:800;color:var(--ink)}
+  .pf-sub-free.out .pf-free-left{color:var(--rose)}
   .pf-btn .pf-ic{flex:none}
 
   /* ---------------------------------------------------------- تجاوب */

@@ -14,7 +14,7 @@
  *                                        والموثّق بتيك توك تنحسب له النقاط)
  *   عميل → resume {code,id,key} · leave · look {look} · lchat {text} (شات الانتظار، باللوبي) · ping {k}
  *   اللاعب → act {a,arg}   a: kill|recruit|card ('كرت|هدف' أو 'none')|protect|inspect|vote|confirm (تأكيد الاختيار: نهائي)|chat ('city|district|mafia' + '|' + النص)
- *   المذيع → settings {settings} · kick {id} · endStage · start · again · lobby · close
+ *   المذيع → settings {settings} · kick {id} · endStage · nextShot · start · again · lobby · close
  *   خادم → welcome · room {room} · state {G,now} · err {err} · kicked · lobby · closed · gone · pong
  */
 'use strict';
@@ -26,9 +26,15 @@ var logger = require('../utils/logger');
 var CodeRanges = require('../rooms/room-code-ranges');
 var Settings = require('./mafia-settings');
 var Game = require('./mafia-game');
+var Village = require('./mafia-village');
+/** المحرك حسب النظام اللي اختاره المذيع: «القرية» (النظام الجديد) أو الحالي */
+// أقل نسخة صفحات نقبلها (MafiaNet.V بـgames/mafia/mafia-net.js — ترسل مع caps). 2 = النسختين، والليل بنفس الوقت، وشاشة جوال القرية
+var MIN_CLIENT_V = 2;
+function engineFor(settings) { return settings && settings.system === 'village' ? Village : Game; }
 
 // حدود ملامح الشخصية (لازم تطابق اللوحات في games/mafia/mafia-looks.js)
-var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6 };
+var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };   // girl = 0 ولد · 1 بنت   // outfit = نوع اللبس (OUTFITS)، accs = الزينة المفعّلة (bitmask على ACCS) بـmafia-looks.js
+var ACC_N = 8, ACC_COLORS = 10;   // accC = لون كل زينة (ACCS.length و ACC_C.length بـmafia-looks.js)
 var HOST_GRACE_MS = 30 * 60 * 1000;
 var TICK_MS = 100, LIVE_SEND_MS = 250, IDLE_SEND_MS = 1000;
 var MAX_MSG = 8 * 1024;
@@ -55,12 +61,23 @@ var _frameOf = function (tiktok) { return require('../collectibles/collectibles-
 
 function rid(n) { return crypto.randomBytes(n || 12).toString('hex'); }
 function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+// اسم ما يبان (حروف مخفية بس — مثل «ㅤ» الكوري أو المسافة الصفرية) نعتبره فاضي. أي حرف أو رمز يبان (حتى «.» أو حرف واحد) اسم صالح
+var INVISIBLE = /[\s\u00AD\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0]/g;
+function visibleName(n) { var c = cleanName(n); return c.replace(INVISIBLE, '').length ? c : ''; }
 function cleanLook(l) {
     var o = {};
     Object.keys(LOOK_LIMITS).forEach(function (k) {
         var v = Math.floor(Number(l && l[k]));
         o[k] = isFinite(v) && v >= 0 && v < LOOK_LIMITS[k] ? v : Math.floor(Math.random() * LOOK_LIMITS[k]);
     });
+    // الزينة: لو ما وصلت (شكل قديم) نحوّل acc القديم أو بدون، وألوانها أرقام داخل اللوحة
+    if (!(l && l.girl != null)) o.girl = [1, 2, 3].indexOf(o.hair) >= 0 ? 1 : 0;   // شكل قديم بدون ولد/بنت: من التسريحة (مو عشوائي)
+    var am = Math.floor(Number(l && l.accs));
+    if (!(l && l.accs != null)) { var old = Math.floor(Number(l && l.acc)); o.accs = old >= 1 && old <= 6 ? 1 << (old - 1) : 0; }
+    else if (!(isFinite(am) && am >= 0 && am < LOOK_LIMITS.accs)) o.accs = 0;   // قيمة غلط ← بدون زينة (مو زينة عشوائية كثيرة)
+    var cs = l && Array.isArray(l.accC) ? l.accC : [];
+    o.accC = [];
+    for (var i = 0; i < ACC_N; i++) { var c = Math.floor(Number(cs[i])); o.accC.push(isFinite(c) && c >= 0 && c < ACC_COLORS ? c : -1); }
     return o;
 }
 
@@ -183,7 +200,7 @@ function restoreRoom(o) {
     var room = { code: o.code, token: o.token, settings: Settings.validate(o.settings || {}), players: [], lobbyChat: o.lobbyChat || [], lobbyChatN: o.lobbyChatN || 0, started: false, game: null, hostConn: null, hostGoneAt: Date.now(), dirty: true, lastSend: 0 };
     room.players = (o.players || []).map(function (p) { var q = Object.assign({}, p); q.photo = q.uid != null ? _photoOf(q.uid) : null; return q; });
     if (o.started && o.game) {
-        room.game = Game.createGame(null, room.settings, { onChange: function () { room.dirty = true; markSave(room); } }, o.game);
+        room.game = engineFor(room.settings).createGame(null, room.settings, { onChange: function () { room.dirty = true; markSave(room); } }, o.game);
         room.started = true;
     }
     _rooms[room.code] = room;
@@ -224,7 +241,7 @@ function closeRoom(room, reason) {
 }
 
 function startGame(room) {
-    room.game = Game.createGame(room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, tiktok: p.tiktok }; }), room.settings, {
+    room.game = engineFor(room.settings).createGame(room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, tiktok: p.tiktok }; }), room.settings, {
         onChange: function () { room.dirty = true; markSave(room); }
     });
     room.started = true; room.dirty = true;
@@ -253,12 +270,12 @@ function accountOf(auth) {
     if (!u) return null;
     var tk = u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null, fr = null;
     if (tk) { try { fr = _frameOf(tk) || null; } catch (err) { logger.error('Mafia: frame lookup failed:', err); } }
-    // الاسم (بالشات واللوبي وفوق الشخصية): لو الحساب مربوط بتيك توك (موثّق) = الاسم الظاهر بحساب تيك توك
-    // (مو اليوزر)، ولو مو مربوط = الاسم الظاهر بحسابه بموقع ألعاب أيمن (مو اسم المستخدم).
-    // اليوزر يبقى آخر احتياط بس لو ما فيه اسم ظاهر أبداً (ولتيك توك يتكمّل من البروفايل العام بالخلفية — enrichPlayer)
+    // الاسم (بالشات واللوبي وفوق الشخصية): الاسم الظاهر بحساب الموقع أول (اللاعب يعدّله من صفحة البروفايل ويبي يشوفه باللعبة)،
+    // وبعده الاسم الظاهر بتيك توك (للحسابات الموثّقة)، وبعده اليوزر. أول اسم مو فاضي بعد التنظيف هو اللي ينعرض
+    // («لاعب» بس لو ما فيه أي اسم أبداً). اسم تيك توك يتكمّل من البروفايل العام بالخلفية لو ما فيه اسم بالموقع — enrichPlayer
     var siteName = _siteNameOf(u.id);
-    var name = tk ? (u.tiktok_display_name || siteName || tk) : (siteName || u.username || '');
-    return { uid: String(u.id), name: cleanName(name), hasTkName: !!u.tiktok_display_name, tkAvatarUrl: tk ? u.tiktok_avatar_url || null : null, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr };   // روابط صور تيك توك تنتهي، فنستخدم الصورة المحفوظة عند الخادم
+    var name = [siteName, tk ? u.tiktok_display_name : null, tk, u.username].map(visibleName).filter(function (x) { return x.length > 0; })[0] || '';   // حرف أو نقطة ينعرض كما هو
+    return { uid: String(u.id), name: name, hasSiteName: !!visibleName(siteName), hasTkName: !!u.tiktok_display_name, tkAvatarUrl: tk ? u.tiktok_avatar_url || null : null, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr };   // روابط صور تيك توك تنتهي، فنستخدم الصورة المحفوظة عند الخادم
 }
 
 // ---- تكملة اسم وصورة تيك توك اللي ناقصة بالحساب (مرة وحدة لكل يوزر بكل تشغيل للسيرفر)
@@ -286,7 +303,7 @@ function enrichPlayer(room, p, acc) {
         var jobs = [];
         if (needName && prof.name) {
             try { db.prepare('UPDATE users SET tiktok_display_name = ? WHERE id = ? AND tiktok_display_name IS NULL').run(prof.name, acc.uid); } catch (e) { }
-            if (!room.started) { var nm = cleanName(prof.name); if (nm.length >= 2 && !room.players.some(function (q) { return q !== p && q.name.toLowerCase() === nm.toLowerCase(); })) p.name = nm; }
+            if (!room.started && !acc.hasSiteName) { var nm = visibleName(prof.name); if (nm.length >= 1 && !room.players.some(function (q) { return q !== p && q.name.toLowerCase() === nm.toLowerCase(); })) p.name = nm; }   // اسم الموقع له الأولوية
         }
         if (needAv && prof.avatar) jobs.push(require('../auth/tiktok-avatar-sync').saveAvatarIfMissing(acc.uid, prof.avatar).then(function (ok) { if (ok) { p.avatar = p.avatar.split('&v=')[0] + '&v=' + Date.now(); if (!p.tkPhoto) p.photo = _photoOf(acc.uid) || p.photo; } }));
         return Promise.all(jobs).then(function () { if (_rooms[room.code] === room) broadcastRoom(room); });
@@ -311,15 +328,28 @@ function tiktokPhoto(room, p, acc) {
     }).catch(function (err) { logger.error('Mafia: TikTok photo failed for ' + p.tiktok + ': ' + (err && err.message)); });
 }
 
+/** اسم اللاعب بالروم: اسم الحساب (أو «لاعب» لو فاضي)، ولو تكرر مع لاعب ثاني نميّزه برقم */
+function uniqueName(room, name, self) {
+    var base = name || 'لاعب', out = base;
+    for (var k = 2; room.players.some(function (q) { return q !== self && q.name.toLowerCase() === out.toLowerCase(); }); k++) out = base.slice(0, 21) + ' ' + k;
+    return out;
+}
+
 function onMessage(client, msg) {
     var t = msg && msg.t, room = client.code ? _rooms[client.code] : null;
 
     if (t === 'ping') return send(client, { t: 'pong', k: msg.k, now: Date.now() });
     // الصفحة تدعم الشات بالإضافات (chatAdd) — وresync لو اللي عندها ما يطابق: الشات الكامل بالتحديث الجاي
-    if (t === 'caps') { client.chatDelta = !!msg.chatDelta; return; }
+    if (t === 'caps') { client.chatDelta = !!msg.chatDelta; client.v = Number(msg.v) || 0; return; }
+    // صفحة قديمة (بالكاش من قبل آخر تحديث) تعرض شاشة غلط، مثل جوال يطلع له تصميم نسخة ألعاب أيمن وهو بالنسخة المعروفة:
+    // ما ندخّلها، ونقول لها تتحدّث. الصفحات الجديدة تتحدّث لحالها (reload)، والقديمة تعرض الرسالة بشاشة رقم الروم
+    if ((t === 'host' || t === 'join' || t === 'resume') && !(client.v >= MIN_CLIENT_V)) {
+        send(client, { t: 'reload' });
+        return send(client, { t: 'err', err: 'صفحة اللعبة قديمة — حدّث الصفحة (اسحب الصفحة لتحت أو اضغط تحديث) وادخل من جديد', step: 'code' });
+    }
     if (t === 'resync') { client.chatNs = null; client.lastView = null; if (room) room.dirty = true; return; }
 
-    if (t === 'schema') return send(client, { t: 'schema', schema: Settings.SCHEMA });
+    if (t === 'schema') return send(client, { t: 'schema', schema: Settings.SCHEMA, village: Settings.VILLAGE_SCHEMA, villageRoles: Settings.VILLAGE_ROLES });
     if (t === 'host') {
         var r = msg.code && _rooms[msg.code];
         if (!(r && msg.token && r.token === msg.token)) r = createRoom();
@@ -327,7 +357,7 @@ function onMessage(client, msg) {
         // إعدادات شاشة الإعدادات تنطبق قبل البداية بس
         if (msg.settings && !r.started) r.settings = Settings.validate(msg.settings);
         attach(client, r, 'host', 'host');
-        send(client, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token, schema: Settings.SCHEMA });
+        send(client, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token, schema: Settings.SCHEMA, villageRoles: Settings.VILLAGE_ROLES });
         broadcastRoom(r); if (r.game) sendStates(r);
         return;
     }
@@ -344,7 +374,8 @@ function onMessage(client, msg) {
         var acc = accountOf(msg.auth);
         if (!acc) return send(client, { t: 'err', err: 'لازم تسجّل دخول بحساب الموقع عشان تلعب', step: 'auth' });
         var mine = jr.players.find(function (q) { return q.uid === acc.uid; });
-        if (mine) {   // نفس الحساب من جهاز ثاني ← يكمل بنفس اللاعب
+        if (mine) {   // نفس الحساب من جهاز ثاني (أو رجع بعد ما عدّل اسمه بالموقع) ← يكمل بنفس اللاعب، واسمه يتحدّث لو المباراة ما بدأت
+            if (!jr.started) mine.name = uniqueName(jr, acc.name, mine);
             mine.look = cleanLook(msg.look || mine.look); mine.avatar = acc.avatar; mine.frame = acc.frame; if (!mine.tkPhoto) mine.photo = _photoOf(acc.uid) || mine.photo;
             tiktokPhoto(jr, mine, acc);
             roomClients(jr).forEach(function (c) { if (c.id === mine.id && c !== client) { send(c, { t: 'gone', reason: 'elsewhere' }); c.code = null; c.id = null; } });
@@ -353,9 +384,7 @@ function onMessage(client, msg) {
             return broadcastRoom(jr);
         }
         if (jr.players.length >= jr.settings.maxPlayers) return send(client, { t: 'err', err: 'الروم ممتلئ' });
-        var name = acc.name.length >= 2 ? acc.name : 'لاعب';
-        // أسماء الحسابات ممكن تتكرر — نميّزها برقم
-        for (var k = 2, base = name; jr.players.some(function (q) { return q.name.toLowerCase() === name.toLowerCase(); }); k++) name = base.slice(0, 21) + ' ' + k;
+        var name = uniqueName(jr, acc.name, null);
         var p = { id: 'p' + rid(5), key: rid(16), uid: acc.uid, name: name, look: cleanLook(msg.look), tiktok: acc.tiktok, avatar: acc.avatar, frame: acc.frame, photo: _photoOf(acc.uid) };
         jr.players.push(p); attach(client, jr, 'player', p.id);
         enrichPlayer(jr, p, acc);
@@ -426,6 +455,7 @@ function onMessage(client, msg) {
         return broadcastRoom(room);
     }
     if (t === 'endStage') { if (room.game) room.game.endStage(); return; }
+    if (t === 'nextShot') { if (room.game && room.game.nextShot) room.game.nextShot(); return; }   // نظام القرية: «التالي ⏭» بين مشاهد الصبح
     if (t === 'start' || t === 'again') {
         if (room.players.length < Settings.minPlayers(room.settings)) return send(client, { t: 'err', err: 'تحتاج ' + Settings.minPlayers(room.settings) + ' لاعبين على الأقل لهالإعدادات' });
         return startGame(room);
