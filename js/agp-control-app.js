@@ -181,7 +181,10 @@
         var id = itemId(it);
         var v = Object.prototype.hasOwnProperty.call(S.pending, id) ? S.pending[id] : it.value;
         var ctl = '';
-        if (it.type === 'choice' || it.type === 'multi') {
+        if (it.type === 'choice' && (it.options || []).length > 6) {
+            // خيارات كثيرة (مثل قائمة الهدايا): زر بالقيمة الحالية يفتح قائمة من تحت، بدل صف كبسولات طويل
+            ctl = '<button type="button" class="pickv" data-choose="' + esc(id) + '"><span>' + esc(v == null || v === '' ? 'اختيار' : v) + '</span><i aria-hidden="true">▾</i></button>';
+        } else if (it.type === 'choice' || it.type === 'multi') {
             var multi = it.type === 'multi', sel = multi ? (Array.isArray(v) ? v.map(String) : []) : null;
             ctl = '<span class="seg">' + (it.options || []).map(function (o) {
                 var on = multi ? sel.indexOf(String(o)) >= 0 : String(o) === String(v);
@@ -380,6 +383,20 @@
                 S.pending[v] = cur.indexOf(val) >= 0 ? cur.filter(function (x) { return x !== val; }) : cur.concat([val]);
             } else S.pending[v] = val;
             render();
+        } else if ((v = t.getAttribute('data-choose'))) {
+            it = findItem(v); if (!it) return;
+            var curC = Object.prototype.hasOwnProperty.call(S.pending, v) ? S.pending[v] : it.value, idC = v;
+            openSheet('<h3>' + esc(it.label) + '</h3>' + (it.desc ? '<p>' + esc(it.desc) + '</p>' : '') + '<div class="list">' + (it.options || []).map(function (o, i) {
+                return '<button type="button" data-i="' + i + '"' + (String(o) === String(curC) ? ' class="on"' : '') + '>' + esc(o) + '</button>';
+            }).join('') + '</div>', function (el) {
+                Array.prototype.forEach.call(el.querySelectorAll('[data-i]'), function (b) {
+                    b.onclick = function () {
+                        var o = String(it.options[+b.getAttribute('data-i')]);
+                        closeSheet();
+                        if (sendSetting(it, o)) { S.pending[idC] = o; render(); }
+                    };
+                });
+            });
         } else if ((v = t.getAttribute('data-tg'))) {
             it = findItem(v); if (!it) return;
             var on = t.getAttribute('data-on') !== '1';

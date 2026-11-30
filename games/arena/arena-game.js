@@ -1002,34 +1002,56 @@ function startLikesPoll(){if(likesPoll||liveLikes)return;let base=null,inflight=
 
 // ---- التحكم عن بعد (js/agp-remote-control.js): من جوال المتحكم أو بأوامر الشات ----
 (function attachRemote(){const A=window.AymanGamesPlatform,RC=A&&A.remoteControl;if(!RC||typeof RC.attach!=='function')return;
-  const SEC='إعدادات الحلبة',onOff=(arg,cur)=>String(arg||'').trim()?RC.parseBool(arg):!cur;
-  const Q_NAMES=['تلقائي','ضعيفة','متوازنة','قوية'],Q_IDS=['auto','low','balanced','high'];
+  // نفس شاشة إعدادات الستريمر: نفس الأقسام والعناوين والشروحات، والأزرار تطلع حسب الشاشة الحالية (when)
+  const onOff=(arg,cur)=>String(arg||'').trim()?RC.parseBool(arg):!cur;
+  const inSet=()=>UI.phase==='settings'||document.body.classList.contains('settings-open');
+  const Q_NAMES=['تلقائي','ضعيفة','متوازنة','قوية'],Q_IDS=['auto','low','balanced','high'],RINGS=[2,4,6,8],JOIN=['الجميع','المتابعون فقط'];
+  // أسماء الهدايا للجوال (هديتين بنفس الاسم ← نرقّمهم: «قلبي بين يديك 1» و«… 2»)
+  const GIFT_OPTS=AG_GIFTS.map((g,i)=>{const same=AG_GIFTS.filter(x=>x.label===g.label);return same.length>1?g.label+' '+(same.indexOf(g)+1):g.label;});
+  const giftCmds=POWERS.map(p=>({names:['هدية '+p.name],args:'<الهدية>',desc:p.desc,label:p.icon+' '+p.name,section:'هدايا القوى',when:inSet,
+    ui:{type:'choice',options:GIFT_OPTS,desc:p.desc,get(){const i=AG_GIFTS.findIndex(g=>g.id===SET.gifts[p.id]);return i<0?null:i;}},
+    run(arg){const q=RC.norm(arg);let i=GIFT_OPTS.map(RC.norm).indexOf(q);if(i<0)i=AG_GIFTS.findIndex(g=>RC.norm(g.label)===q);if(i<0)return {ok:false,msg:'ما لقيت هالهدية'};
+      const gid=AG_GIFTS[i].id,other=POWERS.find(x=>x.id!==p.id&&SET.gifts[x.id]===gid);if(other)SET.gifts[other.id]=SET.gifts[p.id];   // تبديل: الهدية ما تتكرر لقوتين
+      SET.gifts[p.id]=gid;saveSet();renderGiftRows();return 'هدية '+p.name+': '+AG_GIFTS[i].label+(other?' (تبدّلت مع '+other.name+')':'');}}));
   RC.attach({game:'arena',page:'الحلبة',connect,
-    status(){if(UI.phase==='settings')return '⚙ الإعدادات';if(UI.phase==='lobby')return 'اللوبي: '+G.lobby.length+' لاعب · كلمة الدخول «'+SET.keyword+'»';
+    status(){if(UI.phase==='settings')return '⚙ الإعدادات · للمشاركة اكتب بالشات «'+SET.keyword+'»';if(UI.phase==='lobby')return 'اللوبي: '+G.lobby.length+' لاعب · كلمة الدخول «'+SET.keyword+'»';
       if(UI.phase==='win')return '🏆 الفائز '+(G.winner?G.winner.name:'');return '🥊 القتال شغّال · بالحلبة '+FS.filter(alive).length+' · بالدور '+G.queue.length;},
     commands:[
-      {names:['ابدأ','ابدا'],desc:'يبدأ القتال',label:'ابدأ القتال 🥊',tone:'primary',run(){if(UI.phase==='settings'){setPhase('lobby');renderLobby();}
+      // الإعدادات
+      {names:['لوبي','اللوبي'],desc:'يحفظ الإعدادات ويفتح لوبي الدخول',label:'التالي: لوبي الدخول',tone:'primary',when:()=>UI.phase==='settings',run(){if(UI.phase!=='settings')return {ok:false,msg:'اللعبة مو بالإعدادات'};setPhase('lobby');renderLobby();return 'فتح لوبي الدخول';}},
+      {names:['افتراضي','استعادة الافتراضي'],desc:'يرجّع كل الإعدادات للافتراضي',label:'↺ استعادة الافتراضي',confirm:'ترجع كل الإعدادات للافتراضي؟',when:inSet,run(){$('resetSet').click();return 'رجعت الإعدادات للافتراضي';}},
+      // اللوبي
+      {names:['ابدأ','ابدا'],desc:'يبدأ القتال',label:'ابدأ القتال 🥊',tone:'primary',when:()=>UI.phase==='lobby',run(){if(UI.phase==='settings'){setPhase('lobby');renderLobby();}
         if(UI.phase!=='lobby')return {ok:false,msg:'اللعبة مو باللوبي'};if(!G.lobby.length)return {ok:false,msg:'ما فيه لاعبين باللوبي'};startTournament();return 'بدأ القتال 🥊';}},
-      {names:['لوبي','اللوبي'],desc:'يفتح لوبي الدخول',label:'لوبي الدخول',run(){if(UI.phase!=='settings')return {ok:false,msg:'اللعبة مو بالإعدادات'};setPhase('lobby');renderLobby();return 'فتح لوبي الدخول';}},
-      {names:['تجربة'],desc:'لاعبين تجريبيين بتكبيس وهدايا محاكاة (بدون نقاط)',label:'تجربة ▷',run(){if(UI.phase!=='lobby')return {ok:false,msg:'التجربة من اللوبي بس'};$('testBtn').click();return 'انضافوا لاعبين تجريبيين';}},
-      {names:['جديد','جولة جديدة'],desc:'جولة جديدة من اللوبي',label:'جولة جديدة',run(){if(UI.phase!=='win')return {ok:false,msg:'الجولة ما خلصت'};$('wNew').click();return 'رجعنا للوبي';}},
-      {names:['اعادة','إعادة'],desc:'إعادة بنفس اللاعبين',label:'إعادة بنفس اللاعبين 🔁',run(){if(UI.phase!=='win')return {ok:false,msg:'الجولة ما خلصت'};$('wSame').click();return 'بدأت الإعادة';}},
-      {names:['شيل','اطرد'],args:'<اسم>',desc:'يشيل لاعب من اللوبي',section:'اللوبي',pick(){return G.lobby.map(p=>p.name);},run(arg){const q=RC.norm(arg);
+      {names:['تجربة'],desc:'لاعبين تجريبيين بتكبيس وهدايا محاكاة (بدون نقاط)',label:'▷ تجربة',when:()=>UI.phase==='lobby',run(){if(UI.phase!=='lobby')return {ok:false,msg:'التجربة من اللوبي بس'};$('testBtn').click();return 'انضافوا لاعبين تجريبيين';}},
+      {names:['شيل','اطرد','طرد'],args:'<اسم>',desc:'يشيل لاعب من اللوبي',label:'طرد لاعب',tone:'danger',when:()=>UI.phase==='lobby',pick(){return G.lobby.map(p=>p.name);},run(arg){const q=RC.norm(arg);
         const p=G.lobby.find(x=>RC.norm(x.name)===q)||G.lobby.find(x=>RC.norm(x.name).indexOf(q)===0);if(!p)return {ok:false,msg:'ما لقيت هاللاعب'};G.lobby=G.lobby.filter(x=>x!==p);renderLobby();return 'انشال '+p.name;}},
-      {names:['الحلبة','عدد الحلبة'],args:'<2–8>',desc:'عدد اللاعبين داخل الحلبة (2، 4، 6، 8)',section:SEC,ui:{type:'number',min:2,max:8,step:2,get(){return SET.ringSize;}},run(arg){const v=RC.toInt(arg);
-        if(![2,4,6,8].includes(v))return {ok:false,msg:'2 أو 4 أو 6 أو 8'};SET.ringSize=v;saveSet();renderSettings();return 'داخل الحلبة: '+v;}},
-      {names:['الرسوم','جودة'],args:'<'+Q_NAMES.join(' / ')+'>',desc:'جودة الرسوم',section:SEC,ui:{type:'choice',options:Q_NAMES,get(){return Math.max(0,Q_IDS.indexOf(SET.quality));}},run(arg){
+      // النتيجة
+      {names:['جديد','جولة جديدة'],desc:'جولة جديدة من اللوبي',label:'جولة جديدة',tone:'primary',when:()=>UI.phase==='win',run(){if(UI.phase!=='win')return {ok:false,msg:'الجولة ما خلصت'};$('wNew').click();return 'رجعنا للوبي';}},
+      {names:['اعادة','إعادة'],desc:'إعادة بنفس اللاعبين',label:'إعادة بنفس اللاعبين 🔁',when:()=>UI.phase==='win',run(){if(UI.phase!=='win')return {ok:false,msg:'الجولة ما خلصت'};$('wSame').click();return 'بدأت الإعادة';}},
+      // ١ إعدادات الحلبة
+      {names:['الحلبة','عدد الحلبة'],args:'<2 / 4 / 6 / 8>',desc:'عدد اللاعبين داخل الحلبة',label:'عدد اللاعبين داخل الحلبة',section:'إعدادات الحلبة',when:inSet,
+        ui:{type:'choice',options:RINGS.map(String),desc:'بدون حد للدخول · الباقين بالدور، وكل ما يُقصى لاعب يدخل اللي بعده',get(){return Math.max(0,RINGS.indexOf(SET.ringSize));}},run(arg){const v=RC.toInt(arg);
+        if(!RINGS.includes(v))return {ok:false,msg:'2 أو 4 أو 6 أو 8'};SET.ringSize=v;saveSet();renderSettings();return 'داخل الحلبة: '+v;}},
+      {names:['كلمة','كلمة الدخول'],args:'<الكلمة>',desc:'كلمة الدخول بالشات',label:'كلمة الدخول',section:'إعدادات الحلبة',when:inSet,
+        ui:{type:'text',get desc(){return 'اكتب «'+SET.keyword+'» بالشات وتدخل الحلبة';},get(){return SET.keyword;}},run(arg){const v=String(arg||'').trim().slice(0,20);
+        if(!v)return {ok:false,msg:'اكتب الكلمة'};SET.keyword=v;saveSet();renderSettings();renderLobby();return 'كلمة الدخول: '+v;}},
+      {names:['الانضمام','المتابعين','متابعين فقط'],args:'<الجميع / المتابعون فقط>',desc:'من يمكنه الانضمام',label:'من يمكنه الانضمام؟',section:'إعدادات الحلبة',when:inSet,
+        ui:{type:'choice',options:JOIN,desc:'صلاحية المشاركة من شات TikTok',get(){return SET.joinMode==='followers'?1:0;}},run(arg){const q=RC.norm(arg);
+        let v=q===RC.norm('الجميع')?false:/متابع/.test(q)?true:onOff(arg,SET.joinMode==='followers');if(v==null)return {ok:false,msg:'الجميع أو المتابعون فقط'};
+        SET.joinMode=v?'followers':'all';saveSet();renderSettings();return v?'المتابعون فقط':'الجميع يقدر يدخل';}},
+      {names:['الدخول التلقائي','تلقائي'],args:'[تشغيل / ايقاف]',desc:'الدخول التلقائي',label:'الدخول التلقائي',section:'إعدادات الحلبة',when:inSet,
+        ui:{type:'toggle',desc:'اللي يكتب الكلمة وقت القتال يدخل الجولة الجاية تلقائياً',get(){return !!SET.autoJoin;}},run(arg){
+        const v=onOff(arg,SET.autoJoin);if(v==null)return {ok:false,msg:'تشغيل أو ايقاف'};SET.autoJoin=v;saveSet();renderAJ();renderSettings();return 'الدخول التلقائي: '+(v?'تشغيل':'ايقاف');}},
+      // ٢ الرسوم والصوت
+      {names:['الرسوم','جودة'],args:'<'+Q_NAMES.join(' / ')+'>',desc:'جودة الرسوم',label:'جودة الرسوم',section:'الرسوم والصوت',when:inSet,
+        ui:{type:'choice',options:Q_NAMES,get desc(){return SET.quality==='auto'?'التلقائي يختار الأنسب لجهازك ويخفّف إذا صار تقطيع · الحالي: '+QUAL[QL].name:'الضعيفة للأجهزة الضعيفة، والقوية أعلى جودة';},get(){return Math.max(0,Q_IDS.indexOf(SET.quality));}},run(arg){
         const k=RC.toInt(arg),i=k!=null&&/^\d+$/.test(String(arg).trim())?k:Q_NAMES.map(RC.norm).indexOf(RC.norm(arg));if(i<0||i>3)return {ok:false,msg:Q_NAMES.join(' / ')};
         $('setQ').querySelector('[data-v="'+Q_IDS[i]+'"]').click();return 'الرسوم: '+Q_NAMES[i];}},
-      {names:['كلمة','كلمة الدخول'],args:'<الكلمة>',desc:'كلمة الدخول بالشات',section:SEC,ui:{type:'text',get(){return SET.keyword;}},run(arg){const v=String(arg||'').trim().slice(0,20);
-        if(!v)return {ok:false,msg:'اكتب الكلمة'};SET.keyword=v;saveSet();renderSettings();renderLobby();return 'كلمة الدخول: '+v;}},
-      {names:['المتابعين','متابعين فقط'],args:'[تشغيل / ايقاف]',desc:'الانضمام للمتابعين فقط',section:SEC,ui:{type:'toggle',get(){return SET.joinMode==='followers';}},run(arg){
-        const v=onOff(arg,SET.joinMode==='followers');if(v==null)return {ok:false,msg:'تشغيل أو ايقاف'};SET.joinMode=v?'followers':'all';saveSet();renderSettings();return v?'المتابعين فقط':'الجميع يقدر يدخل';}},
-      {names:['الدخول التلقائي','تلقائي'],args:'[تشغيل / ايقاف]',desc:'اللي يكتب الكلمة وقت القتال يدخل بالدور',section:SEC,ui:{type:'toggle',get(){return !!SET.autoJoin;}},run(arg){
-        const v=onOff(arg,SET.autoJoin);if(v==null)return {ok:false,msg:'تشغيل أو ايقاف'};SET.autoJoin=v;saveSet();renderAJ();renderSettings();return 'الدخول التلقائي: '+(v?'تشغيل':'ايقاف');}},
-      {names:['الصوت','الأصوات'],args:'[تشغيل / ايقاف]',desc:'أصوات الضربات والهدايا',section:SEC,ui:{type:'toggle',get(){return !!SET.sfx;}},run(arg){
+      {names:['الصوت','الأصوات'],args:'[تشغيل / ايقاف]',desc:'أصوات الضربات والهدايا',label:'أصوات الضربات والهدايا',section:'الرسوم والصوت',when:inSet,
+        ui:{type:'toggle',desc:'اللكمات، الشحن، الانفجار، جرس الحلبة',get(){return !!SET.sfx;}},run(arg){
         const v=onOff(arg,SET.sfx);if(v==null)return {ok:false,msg:'تشغيل أو ايقاف'};$('setSfx').checked=v;$('setSfx').dispatchEvent(new Event('change'));return 'الأصوات: '+(v?'تشغيل':'ايقاف');}}
-    ]});})();
+    ].concat(giftCmds)});})();
 
 ARENA_API.ready=true;if(window.AymanGamesPlatform)window.AymanGamesPlatform.arena=ARENA_API;
 if(/[?&]demo=1/.test(location.search)){window.BeastArena=ARENA_API;window.arenaReady=true;}

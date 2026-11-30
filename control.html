@@ -117,6 +117,11 @@
   .opt:active{transform:scale(.95)}
   .opt.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 6px 16px -6px rgba(139,92,246,.9),inset 0 1px 0 rgba(255,255,255,.25)}
   .opt.multi.on{background:rgba(139,92,246,.22);color:#ece4ff;box-shadow:inset 0 0 0 1px rgba(192,132,252,.5)}
+  .pickv{flex:0 1 auto;max-width:64%;min-height:42px;display:inline-flex;align-items:center;gap:10px;padding:0 14px;border-radius:14px;cursor:pointer;
+    border:1px solid rgba(192,132,252,.45);background:rgba(139,92,246,.14);color:#ece4ff;font-weight:600;font-size:14px;transition:transform .15s}
+  .pickv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .pickv i{font-style:normal;color:var(--muted);flex:none}
+  .pickv:active{transform:scale(.96)}
   .tg{flex:none;width:58px;height:34px;border-radius:999px;border:none;position:relative;cursor:pointer;
     background:rgba(255,255,255,.12);box-shadow:inset 0 1px 3px rgba(0,0,0,.4);transition:background .3s var(--ease)}
   .tg::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;
@@ -185,6 +190,7 @@
   .sheet .list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
   .sheet .list button{min-height:48px;padding:8px 10px;border-radius:14px;border:1px solid var(--hair);background:var(--glass);font-weight:600;cursor:pointer;word-break:break-word;transition:transform .15s,background .2s}
   .sheet .list button:active{transform:scale(.96);background:rgba(139,92,246,.25)}
+  .sheet .list button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,#7c3aed,#a855f7)}
   .sheet .row2{display:flex;gap:8px;margin-bottom:10px}
   .sheet .field{max-width:none;height:48px}
 
