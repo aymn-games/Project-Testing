@@ -127,10 +127,13 @@
     if (!auth || !auth.getToken || !auth.getToken()) return 'login';
     var user = auth.getCachedUser ? auth.getCachedUser() : null;
     if (auth.canPlayGames && auth.canPlayGames(user)) return null;
-    // اشتراك منتهي (بعد بدء القفل 1 ديسمبر) لحساب مستوفي باقي الشروط
+    // اشتراك منتهي (بعد بدء القفل 1 ديسمبر) لحساب مستوفي باقي الشروط — وبدون اشتراك
+    // خلصت دقائقه المجانية اليوم (free_minutes من /api/auth/me)
     if (auth.hasSubscriptionAccess && !auth.hasSubscriptionAccess(user) && user &&
-        ((user.permissions && user.permissions.full_game_access) ||
-         (auth.isStreamerAccount && auth.isStreamerAccount(user) && (user.tiktok_verified || user.kick_verified || user.twitch_verified)))) return 'subscription';
+        ((user.permissions && (user.permissions.full_game_access || user.permissions.phone_rooms)) ||
+         (auth.isStreamerAccount && auth.isStreamerAccount(user) && (user.tiktok_verified || user.kick_verified || user.twitch_verified)))) {
+      return user.free_minutes && user.free_minutes.applies ? 'free_minutes' : 'subscription';
+    }
     if (auth.isStreamerAccount && !auth.isStreamerAccount(user)) return 'not_streamer';
     return 'tiktok';
   }
@@ -180,6 +183,9 @@
     } else if (reason === 'login') {
       msg = 'لازم تسجّل دخول وتربط حساب تيك توك أو كيك بحسابك عشان تفتح الألعاب.';
       btnLabel = 'تسجيل الدخول'; btnHref = 'login.html?next=games.html';
+    } else if (reason === 'free_minutes') {
+      msg = 'خلصت دقائقك المجانية اليوم — تتجدد الساعة 12 بالليل بتوقيت السعودية. اشترك أو فعّل كود الاشتراك من قسم «الاشتراك» بحسابك عشان تلعب بدون حد.';
+      btnLabel = 'الاشتراك'; btnHref = profileHref + '#subscription';
     } else if (reason === 'subscription') {
       msg = 'اشتراكك منتهي أو ما عندك اشتراك. فعّل كود الاشتراك أو اشترك من قسم «الاشتراك» بحسابك عشان تفتح الألعاب.';
       btnLabel = 'الاشتراك'; btnHref = profileHref + '#subscription';
@@ -226,7 +232,7 @@
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeGameLockModal(); });
   // صفحة لعبة رجّعت المستخدم هنا لأنه غير مسموح له (auth/game-access-guard.js) — نعرض سبب القفل
   (function(){
-    var m = /[?&]locked=(login|not_streamer|tiktok|testing|subscription)\b/.exec(window.location.search);
+    var m = /[?&]locked=(login|not_streamer|tiktok|testing|subscription|free_minutes)\b/.exec(window.location.search);
     if (!m) return;
     // بعد ما يكتمل بناء الصفحة (القالب يعيد رسم المحتوى) — ننتظر ظهور بطاقات الألعاب
     var tries = 0;

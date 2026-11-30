@@ -61,9 +61,10 @@ function isStreamerUser(u) {
     return u.role === 'admin' || Boolean(u.is_streamer) || Boolean(parsePermissions(u.permissions).can_run_games);
 }
 
-/** يقدر يفعّل كود اشتراك: ستريمر، أو صلاحية «تشغيل كامل» (ws-server.js يطلب منها اشتراك). */
+/** يقدر يفعّل كود اشتراك: ستريمر، أو صلاحية «تشغيل كامل» أو «غرفة الجوالات» (تنحسب عليهم الدقائق المجانية). */
 function canRedeem(u) {
-    return isStreamerUser(u) || Boolean(u && parsePermissions(u.permissions).full_game_access);
+    var p = u ? parsePermissions(u.permissions) : {};
+    return isStreamerUser(u) || Boolean(p.full_game_access) || Boolean(p.phone_rooms);
 }
 
 function normalizeCode(raw) {
@@ -322,7 +323,7 @@ function grantFromStore(userId, months, orderId) {
 }
 
 /**
- * تفعيل كود اشتراك. لحسابات الستريمر وصلاحية «تشغيل كامل» فقط.
+ * تفعيل كود اشتراك. لحسابات الستريمر وصلاحيتي «تشغيل كامل» و«غرفة الجوالات» فقط.
  * mode (للاشتراك الفعّال):
  *   'extend' تمديد — يضيف مدة الكود على نهاية الاشتراك الحالي ويزيد رصيد التعليق.
  *   'renew'  تجديد — دورة جديدة من الحين بمدة الكود + الأيام الباقية (ما تضيع)،

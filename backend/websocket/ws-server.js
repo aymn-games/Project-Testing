@@ -32,6 +32,7 @@ var registry = require('./connection-registry');
 var logger = require('../utils/logger');
 var authService = require('../auth/auth-service');
 var subscriptionService = require('../subscriptions/subscription-service');
+var freeMinutes = require('../subscriptions/free-minutes-service');
 var liveSessionStats = require('../stats/live-session-stats');
 var config = require('../config');
 var tiktokLiveCheck = require('../platforms/tiktok/tiktok-live-check');
@@ -141,6 +142,7 @@ function cleanupConnection(connectionId, endedAt) {
   if (entry.activeConnector && typeof entry.activeConnector.disconnect === 'function') {
     entry.activeConnector.disconnect();
   }
+  freeRelease(entry, connectionId);
 
   // العميل قد يُغلق التبويب/يفقد الشبكة دون "disconnect" صريح — بدون هذا،
   // يبقى البث "مفتوحاً" للأبد بقاعدة البيانات (ended_at = NULL).
@@ -212,11 +214,43 @@ function normalizeTikTokUsername(name) {
  * @returns {null|{code: string, message: string}}
  */
 function checkSubscription(user) {
-  var ok = true;
-  try { ok = subscriptionService.hasActiveSubscription(user.id); } catch (err) { logger.error('WS Server: subscription check failed:', err); }
-  if (ok) return null;
-  return { code: 'subscription_required', message: 'اشتراكك منتهي أو ما عندك اشتراك — فعّل كود الاشتراك أو اشترك من صفحة حسابي (قسم الاشتراك) عشان تشغّل الألعاب.' };
+  // بدون اشتراك: مسموح لين تخلص دقائقه المجانية اليوم (free-minutes-service.js)
+  var isBlocked = false;
+  try { isBlocked = freeMinutes.blocked(user); } catch (err) { logger.error('WS Server: subscription check failed:', err); }
+  if (!isBlocked) return null;
+  return { code: 'free_minutes_used', message: freeMinutes.blockedMessage() };
 }
+
+/* ---------- الدقائق المجانية (subscriptions/free-minutes-service.js) ----------
+ * اتصال بث من صفحة لعبة أو غرفة الجوالات ينحسب من دقائق صاحب الحساب (لو
+ * ما عنده اشتراك) من لحظة 'connected' لين ينقطع. لما تخلص: ينقطع مع رسالة. */
+function freeHold(entry, connectionId) {
+  if (!entry.freeUser || entry.freeHeld) return;
+  entry.freeHeld = true;
+  freeMinutes.hold(entry.freeUser, connectionId);
+}
+function freeRelease(entry, connectionId) {
+  if (!entry || !entry.freeUser || !entry.freeHeld) return;
+  entry.freeHeld = false;
+  freeMinutes.release(entry.freeUser.id, connectionId);
+}
+freeMinutes.onExhausted(function (userId) {
+  registry.listConnectionIds().forEach(function (connectionId) {
+    var entry = registry.get(connectionId);
+    if (!entry || !entry.freeUser || entry.freeUser.id !== userId || !entry.activeConnector) return;
+    var platform = entry.activePlatform;
+    logger.log('WS Server: free minutes used — disconnecting connection ' + connectionId);
+    freeRelease(entry, connectionId);
+    try { entry.activeConnector.disconnect(); } catch (err) { logger.error('WS Server: free minutes disconnect failed:', err); }
+    endActiveBroadcastIfAny(entry);
+    entry.activeConnector = null;
+    entry.activePlatform = null;
+    entry.live = null;
+    var msg = builder.buildStatusMessage(platform, 'error', freeMinutes.blockedMessage());
+    msg.payload.reason = 'free_minutes_used';
+    sendEnvelope(entry.socket, msg);
+  });
+});
 
 /**
  * @returns {null|{code: string, message: string}} null = مسموح
@@ -374,9 +408,24 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   }
   // أي بث نشط سابق لهذا الاتصال يُختَم أيضاً بنفس لحظة استبدال الموصِّل.
   endActiveBroadcastIfAny(entry);
+  freeRelease(entry, connectionId);
+  entry.freeUser = null;
 
   entry.activeConnector = null;
   entry.activePlatform = null;
+
+  // غرفة الجوالات: بدون شروط ستريمر/ربط، بس تنحسب من الدقائق المجانية لغير المشتركين
+  if (platform === 'phone') {
+    var phoneUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
+    var phoneDenial = phoneUser && phoneUser.role !== 'admin' ? checkSubscription(phoneUser) : null;
+    if (phoneDenial) {
+      sendEnvelope(socket, builder.buildErrorMessage(platform, phoneDenial.code, phoneDenial.message));
+      var phoneDenied = builder.buildStatusMessage(platform, 'error', phoneDenial.message);
+      phoneDenied.payload.reason = phoneDenial.code;
+      sendEnvelope(socket, phoneDenied);
+      return;
+    }
+  }
 
   // قيد تشغيل البث: لازم حساب ستريمر مسجَّل بالموقع واشتراك فعّال (الأدمن مستثنى).
   // الستريمر يتصل بأي بث. الرسالة تُعرض للمستخدم كما هي بالواجهة.
@@ -448,6 +497,14 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   entry.activeConnector = connector;
   entry.activePlatform = platform;
 
+  // الدقائق المجانية: اتصال من صفحة لعبة أو غرفة الجوالات (مو تحقق المكتبة ولا الأوفرلي)
+  if (payload.source !== 'library' && payload.source !== 'overlay' && (platform === 'phone' || GAME_PAGE_RE.test(String(payload.page || '')))) {
+    try {
+      var meteredUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
+      if (meteredUser && meteredUser.role !== 'admin') entry.freeUser = meteredUser;
+    } catch (err) { logger.error('WS Server: free minutes user lookup failed:', err); }
+  }
+
   // ساعات البث = فقط الوقت اللي كان فيه متصل فعلياً ببث تيك توك من داخل
   // لعبة. التحقق من اليوزر بمكتبة الألعاب (source: 'library') لا يُحتسب،
   // والبث يبدأ فقط لما تيك توك يؤكّد الاتصال (مو لحظة الطلب)، ويُختَم لحظة
@@ -499,7 +556,11 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   connector.connect(payload, {
     // reason (اختياري): مثل 'rate_limited' — الواجهة تعرض الرسالة بس لما يكون فيه reason
     onStatus: function (status, message, reason) {
-      if (entry.activeConnector === connector) updateLiveStatus(entry, status);
+      if (entry.activeConnector === connector) {
+        updateLiveStatus(entry, status);
+        if (status === 'connected') freeHold(entry, connectionId);
+        else if (status === 'error' || status === 'disconnected' || status === 'ended') freeRelease(entry, connectionId);
+      }
       // البث انتهى فعلياً في تيك توك (الموصِّل أوقف نفسه بدون إعادة اتصال):
       // يُختَم البث، ويوصل للواجهة كـ 'disconnected' مع reason 'stream_ended'
       // عشان تمسح الاتصال المحفوظ بمكتبة الألعاب وتعرض الرسالة.
@@ -623,6 +684,7 @@ function handleDisconnectMessage(connectionId, socket, payload) {
   if (entry.activeConnector && typeof entry.activeConnector.disconnect === 'function') {
     entry.activeConnector.disconnect();
   }
+  freeRelease(entry, connectionId);
   endActiveBroadcastIfAny(entry);
 
   entry.activeConnector = null;

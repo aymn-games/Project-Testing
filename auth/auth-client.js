@@ -667,6 +667,10 @@ function redeemSubscriptionCode(code, mode) {
     return request('/api/subscription/redeem', { method: 'POST', body: { code: code, mode: mode || null } });
 }
 /** يوم التجربة المجاني — مرة وحدة لكل حساب ولكل حساب تيك توك (backend: startTrial). */
+/** نبضة صفحة لعبة للدقائق المجانية اليومية (auth/game-access-guard.js). يرجع { success, free }. */
+function freeMinutesTick(game) {
+    return request('/api/subscription/free-tick', { method: 'POST', body: { game: game || '' } });
+}
 function startSubscriptionTrial() {
     return request('/api/subscription/trial', { method: 'POST' });
 }
@@ -995,7 +999,8 @@ function canPlayGames(user) {
     // «غرفة الجوالات» (اللعب بدون بث — phone-room.html): صلاحية يمنحها الأدمن
     // بنفسه لكل حساب، فتفتح الألعاب بدون شرط ستريمر/ربط/اشتراك. الاتصال ببث
     // حقيقي يبقى بنفس شروطه بالخادم (ws-server.js checkStreamConnectAllowed).
-    if (user.permissions && user.permissions.phone_rooms) return true;
+    // بدون اشتراك: تنحسب من الدقائق المجانية اليومية (subscription_access يشملها).
+    if (user.permissions && user.permissions.phone_rooms) return hasSubscriptionAccess(user);
     if (!hasSubscriptionAccess(user)) return false;
     // Admin-granted full access: every game on any stream, no streamer
     // account or TikTok link needed (see admin.html → منح الصلاحيات).
@@ -1385,6 +1390,7 @@ global.AGPAuth = {
     grantWinCode: grantWinCode,
     getMyGrants: getMyGrants,
     getSubscription: getSubscription,
+    freeMinutesTick: freeMinutesTick,
     redeemSubscriptionCode: redeemSubscriptionCode,
     pauseSubscription: pauseSubscription,
     resumeSubscription: resumeSubscription,

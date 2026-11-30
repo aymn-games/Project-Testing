@@ -20,6 +20,7 @@ var teamService = require('../teams/team-service');
 var teamChatService = require('../community/team-chat-service');
 var friendsService = require('../community/friends-service');
 var subscriptionService = require('../subscriptions/subscription-service');
+var freeMinutes = require('../subscriptions/free-minutes-service');
 var pointsService = require('../points/points-service');
 var streamerLevelService = require('../points/streamer-level-service');
 var streamerHours = require('../points/streamer-hours');
@@ -263,6 +264,8 @@ var ROUTES = [
   { method: 'POST', path: '/api/subscription/pause', requireAuth: true, handler: handleSubscriptionPause },
   { method: 'POST', path: '/api/subscription/resume', requireAuth: true, handler: handleSubscriptionResume },
   { method: 'POST', path: '/api/subscription/trial', requireAuth: true, handler: handleSubscriptionTrial },
+  // نبضة صفحة لعبة (auth/game-access-guard.js) — الدقائق المجانية اليومية
+  { method: 'POST', path: '/api/subscription/free-tick', requireAuth: true, handler: handleFreeMinutesTick },
   { method: 'GET', path: '/api/admin/subscription-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListSubscriptionCodes },
   { method: 'POST', path: '/api/admin/subscription-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateSubscriptionCodes },
   { method: 'POST', path: '/api/admin/subscription-codes/burn', requireAuth: true, requireAdmin: true, handler: handleAdminBurnSubscriptionCode },
@@ -494,7 +497,11 @@ function handleMe(req, res, body, user) {
   // subscription_access: هل يقدر يشغّل الألعاب حسب الاشتراك (AGPAuth.canPlayGames
   // + auth/game-access-guard.js). القفل الفعلي بالخادم عند ربط البث (ws-server.js).
   var out = Object.assign({}, user);
-  try { out.subscription_access = subscriptionService.accessForUser(user); } catch (err) { out.subscription_access = true; }
+  // بدون اشتراك: مسموح لين تخلص الدقائق المجانية اليوم (free_minutes — subscriptions/free-minutes-service.js)
+  try {
+    out.free_minutes = freeMinutes.info(user);
+    out.subscription_access = subscriptionService.accessForUser(user) || (out.free_minutes.applies && out.free_minutes.remainingMs > 0);
+  } catch (err) { out.subscription_access = true; }
   sendJson(res, 200, { success: true, user: out });
 }
 
@@ -1127,7 +1134,12 @@ function handleSubscriptionStatus(req, res, body, user) {
   r.trial = subscriptionService.trialStatus(user.id); // يوم التجربة المجاني (available + reason)
   r.plans = subscriptionService.listPlans(false);
   r.storeProducts = storeService.subscriptionProducts(); // فاضية = أزرار الشراء مخفية
+  r.free = freeMinutes.info(user); // الدقائق المجانية اليوم (applies=false للمشترك والأدمن وقبل القفل)
   sendJson(res, 200, r);
+}
+function handleFreeMinutesTick(req, res, body, user) {
+  var game = body && typeof body.game === 'string' ? body.game.replace(/[^a-z0-9-]/gi, '').slice(0, 40) : '';
+  sendJson(res, 200, { success: true, free: freeMinutes.beat(user, game || 'page') });
 }
 function handleSubscriptionRedeem(req, res, body, user) {
   var r = subscriptionService.redeem(user, body.code, body.mode);

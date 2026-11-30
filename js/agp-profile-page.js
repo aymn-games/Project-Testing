@@ -56,10 +56,15 @@
     var u = S.owner ? cachedUser() : null;
     return !!(u && u.permissions && u.permissions.full_game_access);
   }
-  /** قسم مقفول لغير الستريمر؟ «الاشتراك» مفتوح كمان لصلاحية «تشغيل كامل». */
+  /** صاحب البروفايل عنده صلاحية «غرفة الجوالات» — تنحسب عليه الدقائق المجانية ويقدر يشترك. */
+  function hasPhoneRooms() {
+    var u = S.owner ? cachedUser() : null;
+    return !!(u && u.permissions && u.permissions.phone_rooms);
+  }
+  /** قسم مقفول لغير الستريمر؟ «الاشتراك» مفتوح كمان لصلاحيتي «تشغيل كامل» و«غرفة الجوالات». */
   function sectionLocked(sec) {
     if (!sec.streamerOnly || isStreamerAccount(S.p)) return false;
-    return !(sec.id === 'subscription' && hasFullGameAccess());
+    return !(sec.id === 'subscription' && (hasFullGameAccess() || hasPhoneRooms()));
   }
   function roleLabel(p) {
     if (p.role === 'admin') return 'أدمن';
@@ -1305,6 +1310,29 @@
           })),
           h('p', { class: 'pf-lrow-s pf-sub-note', text: note }),
           ctl
+        ]));
+      }
+
+      // الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js) —
+      // لأي حساب بدون اشتراك فعّال بعد بدء القفل
+      var free = extra.free;
+      if (free && free.applies) {
+        var limitMin = Math.round(free.limitMs / 60000);
+        var usedMin = Math.min(limitMin, Math.floor(free.usedMs / 60000));
+        var leftMin = Math.ceil(free.remainingMs / 60000);
+        var untilMs = Math.max(0, free.resetAt - Date.now());
+        var untilTxt = Math.floor(untilMs / 3600000) + ' ساعة و' + Math.floor((untilMs % 3600000) / 60000) + ' دقيقة';
+        var freePct = limitMin ? Math.round(100 * free.remainingMs / free.limitMs) : 0;
+        grid.appendChild(h('div', { class: 'pf-panel pf-sub-free' + (free.remainingMs <= 0 ? ' out' : free.warn ? ' low' : '') }, [
+          h('div', { class: 'pf-panel-head' }, [h('h3', { class: 'pf-panel-title', text: 'دقائقك المجانية اليوم' }), h('span', { class: 'pf-panel-sub num', text: 'استخدمت ' + usedMin + ' من ' + limitMin + ' دقيقة' })]),
+          h('div', { class: 'pf-free-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(limitMin), 'aria-valuenow': String(Math.max(0, limitMin - usedMin)), 'aria-label': 'الدقائق الباقية' }, [
+            h('div', { class: 'pf-free-fill', style: 'width:' + freePct + '%' })
+          ]),
+          h('div', { class: 'pf-free-row' }, [
+            h('span', { class: 'pf-free-left num', text: free.remainingMs > 0 ? 'باقي ' + leftMin + ' دقيقة' : 'خلصت دقائق اليوم' }),
+            h('span', { class: 'num', text: 'تتجدد 12 بالليل (بعد ' + untilTxt + ')' })
+          ]),
+          h('p', { class: 'pf-lrow-s pf-sub-note', text: 'ينحسب الوقت اللي تكون فيه داخل الألعاب (وغرفة الجوالات). اشترك عشان تلعب بدون حد.' })
         ]));
       }
       box.appendChild(grid);
@@ -2843,7 +2871,7 @@
       }
     }).catch(function () {});
     // تنبيه الاشتراك (قرب الانتهاء/منتهي) — شارة بالقائمة + شريط بالنظرة العامة
-    if ((isStreamerAccount(p) || hasFullGameAccess()) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
+    if ((isStreamerAccount(p) || hasFullGameAccess() || hasPhoneRooms()) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
       if (r && r.success && setSubAlert(r.subscription) && S.section === 'overview') go('overview', { noHash: true });
     }).catch(function () {});
     // «مجتمعي»: رسائل جديدة وطلبات صداقة — شارة بالقائمة

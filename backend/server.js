@@ -74,6 +74,8 @@ function start() {
         require('./platforms/tiktok/gift-catalog').startAutoRefresh(logger);
         // اشتراكات فيرو من المتجر: خطط فيرو ونسب خصم مشتركي الألعاب، وإعادة إرسال اللي ما وصل — store/veyro-link.js
         require('./store/veyro-link').start();
+        // الدقائق المجانية اليومية لغير المشتركين — subscriptions/free-minutes-service.js
+        require('./subscriptions/free-minutes-service').start();
         logger.log('AGP Backend listening on port ' + config.port + ' (WebSocket implemented; TikTok connector: ' + connectorRouter.getActiveConnectorName('tiktok') + ').');
     });
 
