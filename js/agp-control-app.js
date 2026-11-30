@@ -199,9 +199,15 @@
         return '<div class="row"><span class="lbl"><span>' + esc(it.label) + '</span>' + (it.desc ? '<small>' + esc(it.desc) + '</small>' : '') + '</span>' + ctl + '</div>';
     }
 
-    function actBtn(a, i) {
-        return '<button type="button" class="act' + (a.tone ? ' ' + a.tone : '') + (a.screen ? ' screen' : '') + '" data-act="' + i + '">' +
+    function actBtn(a, i, wide) {
+        return '<button type="button" class="act' + (a.tone ? ' ' + a.tone : '') + (a.screen ? ' screen' : '') + (wide ? ' wide' : '') + '" data-act="' + i + '">' +
             (a.icon ? '<span class="ai">' + esc(a.icon) + '</span>' : '') + '<span>' + esc(a.label) + (a.desc ? '<small style="display:block">' + esc(a.desc) + '</small>' : '') + '</span></button>';
+    }
+
+    /** أزرار بشبكة عمودين: الأساسي بعرض كامل، ولو بقي زر وحيد بآخر صف ياخذ العرض كامل بدل ما يطلع نص صف. */
+    function gridBtns(list) {
+        var n = list.filter(function (x) { return x.a.tone !== 'primary'; }).length;
+        return list.map(function (x, k) { return actBtn(x.a, x.i, n % 2 === 1 && k === list.length - 1 && x.a.tone !== 'primary'); }).join('');
     }
 
     function gameView() {
@@ -216,7 +222,7 @@
         // الأساسي أول، بعده العادي، والخطر آخر
         var rank = function (x) { return x.a.tone === 'primary' ? 0 : x.a.tone === 'danger' ? 2 : 1; };
         main.sort(function (x, y) { return rank(x) - rank(y) || x.i - y.i; });
-        if (main.length) html += '<div class="h">الإجراءات</div><div class="grid">' + main.map(function (x) { return actBtn(x.a, x.i); }).join('') + '</div>';
+        if (main.length) html += '<div class="h">الإجراءات</div><div class="grid">' + gridBtns(main) + '</div>';
         (s.sections || []).forEach(function (sec) {
             if (!sec.items || !sec.items.length) return;
             html += '<div class="h">' + esc(sec.title) + '</div><div class="card">' + sec.items.map(settingRow).join('') + '</div>';
@@ -239,7 +245,7 @@
             singles.sort(function (x, y) { return rank(x) - rank(y) || x.i - y.i; });
             html += '<div class="h"><span>أزرار الشاشة</span><small>نفس أزرار شاشة الستريمر</small></div>';
             if (rows) html += '<div class="card" style="margin-bottom:11px">' + rows + '</div>';
-            if (singles.length) html += '<div class="grid">' + singles.map(function (x) { var a = Object.assign({}, x.a); if (a.tone === 'primary') a.tone = ''; return actBtn(a, x.i); }).join('') + '</div>';
+            if (singles.length) html += '<div class="grid">' + gridBtns(singles.map(function (x) { var a = Object.assign({}, x.a); if (a.tone === 'primary') a.tone = ''; return { a: a, i: x.i }; })) + '</div>';
         }
         if (s.help && s.help.length) {
             html += '<details class="cmds"><summary>⌨️ أوامر الشات لهذي الشاشة (' + s.help.length + ')</summary>' + s.help.map(function (l) {
