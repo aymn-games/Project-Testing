@@ -456,9 +456,16 @@ input::placeholder,textarea::placeholder{color:#5b6274}
                   <sc-for list="{{ codeItems }}" as="f"><option value="{{ f.key }}">{{ f.name }}</option></sc-for>
                 </select>
               </div>
+              <!-- باكج: كود لكل شخص، أو كود واحد مشترك يستخدمه عدد ناس (كل واحد ياخذ الباكج كامل) -->
+              <sc-if value="{{ codesIsBundle }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-top:1px solid #1f222c;flex-wrap:wrap">
+                <span style="font-size:13.5px">نوع الكود</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ codesModes }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.go }}" style="height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;cursor:pointer;border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button></sc-for></div>
+              </div>
+              </sc-if>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-top:1px solid #1f222c">
-                <span style="font-size:13.5px">عدد الأكواد</span>
-                <input type="number" min="1" max="500" value="{{ codesCount }}" onChange="{{ onCodesCount }}" style="width:110px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace">
+                <span style="font-size:13.5px">{{ codesCountLabel }}</span>
+                <input type="number" min="1" value="{{ codesCount }}" onChange="{{ onCodesCount }}" style="width:110px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace">
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-top:1px solid #1f222c">
                 <span style="font-size:13.5px">ملاحظة (اختياري)</span>
@@ -708,8 +715,15 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               </div>
               <div style="display:flex;flex-direction:column;gap:10px;padding:14px 18px;border-top:1px solid #1f222c">
                 <span style="font-size:13.5px">عناصر الباكج <span style="color:#9199ab;font-size:12px">(اختر عنصرين أو أكثر — المختار: {{ bundlePickCount }})</span></span>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow-y:auto">
-                  <sc-for list="{{ bundleChoices }}" as="b"><button onClick="{{ b.toggle }}" style="padding:6px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;border:1px solid {{ b.bd }};background:{{ b.bg }};color:{{ b.fg }}">{{ b.name }}</button></sc-for>
+                <!-- فلتر النوع: الكل / إطارات / بطاقات إقصاء / بطاقات فوز، وكل عنصر بصورته -->
+                <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ bundleFilters }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.go }}" style="height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;cursor:pointer;border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button></sc-for></div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;max-height:440px;overflow-y:auto;padding:2px">
+                  <sc-for list="{{ bundleChoices }}" as="b" hint-placeholder-count="8"><button onClick="{{ b.toggle }}" title="{{ b.name }}" style="position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;cursor:pointer;text-align:right;border:1px solid {{ b.bd }};background:{{ b.bg }};color:{{ b.fg }}">
+                    <div style="height:78px;border-radius:7px;background:#0b0d12;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="{{ b.img }}" alt="" loading="lazy" style="max-width:100%;max-height:78px;object-fit:contain"></div>
+                    <span style="font-size:10.5px;color:{{ b.typeColor }}">{{ b.type }}</span>
+                    <span style="font-size:12px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ b.label }}</span>
+                    <span style="position:absolute;top:6px;left:6px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:{{ b.checkBg }};color:#fff;border:1px solid {{ b.bd }}">{{ b.check }}</span>
+                  </button></sc-for>
                 </div>
               </div>
               <div style="display:flex;justify-content:flex-end;padding:14px 18px;border-top:1px solid #1f222c">
@@ -1415,7 +1429,7 @@ class Component extends DCLogic {
     users:null, catalog:null, customFrames:[], elimCardList:[], winCardList:[], codes:null,
     pickType:'internal', pickId:'', pickUser:null, pickState:'empty',
     frameKey:null, libTab:'club', libQ:'', grantTpl:'', grantText:'', entranceModel:'nitro', entranceText:'', entOwned:null, entOwnedFor:null, cardKey:null,
-    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], burnInput:'',
+    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], bundleFilter:'all', codesShared:false, burnInput:'',
     catEdits:{}, exFile:'', exName:'', ownKey:null, ownQ:'', owners:null, ownersFor:null,
     annText:'', annImage:'', annActive:false,
     supporters:null, supName:'', supMsg:'', supAmount:'',
@@ -1664,9 +1678,9 @@ class Component extends DCLogic {
     // ---- frames
     const frames=this.allFrames().map(f=>({ ...f, cat:categorize(f.file) }));
     // عناصر أكواد الاسترداد: الإطارات + بطاقات الإقصاء + بطاقات الفوز (نفس صيغة الكود ونفس خانة الاسترداد بالبروفايل)
-    const baseItems=[ ...frames.map(f=>({ key:f.key, type:f.type, ref:f.ref, name:'إطار — '+f.name, label:'إطار '+f.name, item:{ kind:'frame', frameType:f.type, frameRef:f.ref } })),
-      ...(s.elimCardList||[]).map(c=>({ key:'elim:'+c.key, card:'elim', ref:c.key, name:c.displayNameAr, label:c.displayNameAr, item:{ kind:'elim', cardKey:c.key } })),
-      ...(s.winCardList||[]).map(c=>({ key:'win:'+c.key, card:'win', ref:c.key, name:c.displayNameAr, label:c.displayNameAr, item:{ kind:'win', cardKey:c.key } })) ];
+    const baseItems=[ ...frames.map(f=>({ key:f.key, type:f.type, ref:f.ref, name:'إطار — '+f.name, label:'إطار '+f.name, short:f.name, img:f.file, group:'frame', item:{ kind:'frame', frameType:f.type, frameRef:f.ref } })),
+      ...(s.elimCardList||[]).map(c=>({ key:'elim:'+c.key, card:'elim', ref:c.key, name:c.displayNameAr, label:c.displayNameAr, short:c.displayNameAr, img:c.imageFilename, group:'elim', item:{ kind:'elim', cardKey:c.key } })),
+      ...(s.winCardList||[]).map(c=>({ key:'win:'+c.key, card:'win', ref:c.key, name:c.displayNameAr, label:c.displayNameAr, short:c.displayNameAr, img:c.imageFilename, group:'win', item:{ kind:'win', cardKey:c.key } })) ];
     const codeItems=[ ...(s.bundles||[]).map(b=>({ key:'bundle:'+b.id, bundle:b.id, name:`باكج — ${b.name} (${b.items.length} عناصر)`, label:'باكج '+b.name })), ...baseItems ];
     const sf=frames.find(f=>f.key===s.frameKey);
     const selFrame=sf?{ ok:true, label:sf.name, img:sf.file, color:'#e7e9ee', border:'#7c3aed' }:{ ok:false, label:'اختر إطاراً من القائمة بالأسفل', img:'', color:'#5b6274', border:'#2f3342' };
@@ -1877,7 +1891,13 @@ class Component extends DCLogic {
       codesCount:s.codesCount, onCodesCount:e=>this.setState({ codesCount:e.target.value }), codesNote:s.codesNote, onCodesNote:e=>this.setState({ codesNote:e.target.value }), codesOut:s.codesOut,
       codeItems,
       bundleName:s.bundleName, onBundleName:e=>this.setState({ bundleName:e.target.value }), bundlePickCount:s.bundlePick.length,
-      bundleChoices:baseItems.map(x=>{ const on=s.bundlePick.includes(x.key); return { name:x.name, bd:on?'#7c3aed':'#2f3342', bg:on?'rgba(124,58,237,.18)':'#0b0d12', fg:on?'#e9d5ff':'#c3c8d4',
+      // اختيار عناصر الباكج: بطاقة لكل عنصر بصورته ونوعه، وفلتر حسب النوع
+      bundleFilters:[['all','الكل'],['frame','الإطارات'],['elim','بطاقات الإقصاء'],['win','بطاقات الفوز']].map(([k,label])=>({ label:label+' ('+(k==='all'?baseItems.length:baseItems.filter(x=>x.group===k).length)+')',
+        bd:s.bundleFilter===k?'#7c3aed':'#2f3342', bg:s.bundleFilter===k?'rgba(124,58,237,.18)':'#0b0d12', fg:s.bundleFilter===k?'#e9d5ff':'#c3c8d4', go:()=>this.setState({ bundleFilter:k }) })),
+      bundleChoices:baseItems.filter(x=>s.bundleFilter==='all'||x.group===s.bundleFilter||s.bundlePick.includes(x.key)).map(x=>{ const on=s.bundlePick.includes(x.key); return { name:x.name, label:x.short, img:x.img||'',
+        type:x.group==='frame'?'إطار':x.group==='elim'?'بطاقة إقصاء':'بطاقة فوز', typeColor:x.group==='frame'?'#a78bfa':x.group==='elim'?'#f87171':'#fbbf24',
+        check:on?'✓':'', checkBg:on?'#7c3aed':'rgba(11,13,18,.7)',
+        bd:on?'#7c3aed':'#2f3342', bg:on?'rgba(124,58,237,.18)':'#11131a', fg:on?'#e9d5ff':'#c3c8d4',
         toggle:()=>this.setState(st=>({ bundlePick:st.bundlePick.includes(x.key)?st.bundlePick.filter(k=>k!==x.key):[...st.bundlePick,x.key] })) }; }),
       bundleRows:(s.bundles||[]).map(b=>({ name:b.name, items:(b.itemsDisplay||[]).map(i=>i.displayNameAr).join('، ') })), bundlesEmpty:!(s.bundles||[]).length,
       createBundle:()=>{ const name=s.bundleName.trim(); if(!name) return this.flash('اكتب اسم الباكج أولاً.','err');
@@ -1886,8 +1906,16 @@ class Component extends DCLogic {
           this.setState({ bundleName:'', bundlePick:[], codesFrame:'bundle:'+r.bundle.id, codesTab:'single' }); this.flash(`تم حفظ باكج "${name}" — تقدر تولّد أكواده الحين.`); this.loadCodes(); }); },
       burnInput:s.burnInput, onBurnInput:e=>this.setState({ burnInput:e.target.value }),
       burnTyped:()=>{ const c=s.burnInput.trim(); if(!c) return this.flash('اكتب الكود أولاً.','err'); this.burnCode(c); },
+      ...(()=>{ const f=codeItems.find(x=>x.key===s.codesFrame), shared=!!(f&&f.bundle&&s.codesShared);
+        return { codesIsBundle:!!(f&&f.bundle), codesCountLabel:shared?'عدد الأشخاص (كم شخص يستخدم الكود)':'عدد الأكواد',
+          codesModes:[[false,'كود لكل شخص'],[true,'كود واحد لعدة أشخاص']].map(([v,label])=>({ label, bd:s.codesShared===v?'#7c3aed':'#2f3342', bg:s.codesShared===v?'rgba(124,58,237,.18)':'#0b0d12', fg:s.codesShared===v?'#e9d5ff':'#c3c8d4', go:()=>this.setState({ codesShared:v }) })) }; })(),
       genCodes:()=>{ const f=codeItems.find(x=>x.key===s.codesFrame); if(!f) return this.flash('اختر الإطار أو البطاقة أولاً.','err');
-        const n=Number(s.codesCount); if(!(n>=1&&n<=500)) return this.flash('العدد لازم يكون بين 1 و 500.','err');
+        const n=Number(s.codesCount);
+        // باكج بكود واحد مشترك: n = عدد الأشخاص
+        if(f.bundle&&s.codesShared){ if(!(n>=2&&n<=100000&&Math.floor(n)===n)) return this.flash('عدد الأشخاص لازم يكون من 2 إلى 100000.','err');
+          return this.busy('codes',()=>A.adminGenerateBundleCodes(f.bundle,1,s.codesNote,n)).then(r=>{ if(!r) return; if(!r.success) return this.flash('تعذّر التوليد: '+(r.error||'unknown'),'err');
+            this.setState({ codesOut:(r.codes||[]).join('\n') }); this.flash(`تم إنشاء كود واحد لـ"${f.label}" يستخدمه ${n} شخص.`); this.loadCodes(); }); }
+        if(!(n>=1&&n<=500)) return this.flash('العدد لازم يكون بين 1 و 500.','err');
         const gen=f.bundle?()=>A.adminGenerateBundleCodes(f.bundle,n,s.codesNote):f.card?()=>A.adminGenerateCardCodes(f.card,f.ref,n,s.codesNote):()=>A.adminGenerateFrameCodes(f.type,f.ref,n,s.codesNote);
         this.busy('codes',gen).then(r=>{ if(!r) return; if(!r.success) return this.flash('تعذّر التوليد: '+(r.error||'unknown'),'err');
           this.setState({ codesOut:(r.codes||[]).join('\n') }); this.flash(`تم توليد ${(r.codes||[]).length} كود لـ"${f.label}".`); this.loadCodes(); }); },
@@ -2063,9 +2091,9 @@ class Component extends DCLogic {
               const E={ invalid_max_uses:'عدد مرات الاستخدام غير صحيح.', no_frames:'اختر إطار واحد على الأقل قبل تشغيل الجائزة.' };
               if(!r.success) return this.flash(E[r.error]||('تعذّر الحفظ: '+(r.error||'unknown')),'err');
               this.setState({ winReward:r.config }); this.flash(r.config.enabled?`تم الحفظ — كل فوز بمباراة بثين يعطي كود لـ ${r.config.maxUses} شخص.`:'تم الحفظ — الجائزة موقوفة.'); }); } }; })(),
-      codeRows:(s.codes||[]).map(c=>({ code:c.code, frame:c.displayNameAr||c.cardKey||c.frameRef, note:c.note||'—',
+      codeRows:(s.codes||[]).map(c=>({ code:c.code, frame:(c.displayNameAr||c.cardKey||c.frameRef)+(c.maxUses>1?' (كود مشترك)':''), note:c.note||'—',
         canBurn:!c.redeemedAt&&!c.burnedAt, burn:()=>this.burnCode(c.code),
-        status:c.burnedAt?`محروق · \u2068${fmtDate(c.burnedAt)}\u2069`:c.redeemedAt?`مستخدم — \u2068${c.redeemedUsername||('#'+c.redeemedBy)}\u2069${c.redeemedCustomId?' (\u2066'+c.redeemedCustomId+'\u2069)':''} · \u2068${fmtDate(c.redeemedAt)}\u2069`:'غير مستخدم', color:c.burnedAt?'#f87171':c.redeemedAt?'#4ade80':'#fcd34d' })),
+        status:c.maxUses>1?(c.burnedAt?`محروق · مستخدم ${c.uses}/${c.maxUses}`:`مستخدم ${c.uses} من ${c.maxUses}`+(c.uses>=c.maxUses?' — اكتمل':'')):c.burnedAt?`محروق · \u2068${fmtDate(c.burnedAt)}\u2069`:c.redeemedAt?`مستخدم — \u2068${c.redeemedUsername||('#'+c.redeemedBy)}\u2069${c.redeemedCustomId?' (\u2066'+c.redeemedCustomId+'\u2069)':''} · \u2068${fmtDate(c.redeemedAt)}\u2069`:'غير مستخدم', color:c.burnedAt?'#f87171':c.maxUses>1?(c.uses>=c.maxUses?'#4ade80':'#fcd34d'):c.redeemedAt?'#4ade80':'#fcd34d' })),
       // catalog / exclusive / levels
       catalog,
       exclusives:(s.customFrames||[]).map(e=>({ n:e.id, file:e.image_filename, name:e.display_name_ar||'—' })),
