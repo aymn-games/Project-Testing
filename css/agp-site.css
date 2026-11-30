@@ -702,8 +702,8 @@ html{transition:background-color .5s ease}
 @keyframes v-in-l{from{opacity:0;transform:translateX(18%) scale(.98);filter:blur(4px)}}
 @keyframes v-in-r{from{opacity:0;transform:translateX(-18%) scale(.98);filter:blur(4px)}}
 .view.dragging{transition:none!important}
-.nav-redeem{gap:7px}
-.nav-redeem svg{width:17px;height:17px;color:var(--brand-accent)}
+.nav-redeem,.nav-frame{gap:7px}
+.nav-redeem svg,.nav-frame svg{width:17px;height:17px;color:var(--brand-accent)}
 .rd{padding-block:clamp(40px,6vw,72px) var(--s8);max-width:880px}
 .rd-head{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s3)}
 .rd-back{color:var(--text-2);padding-inline:6px 12px}
@@ -1454,6 +1454,9 @@ a.pl-btn{text-decoration:none}
 }
 /* ---------- responsive ---------- */
 @media (max-width:1080px){.quick ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* «صمّم إطارك»: أيقونة بس لين 1366، وتحت 1200 الهيدر يتحول لقائمة ☰ (روابطه ما تتسع) */
+@media (max-width:1365px){.nav a{padding:0 10px}.nav a.nav-frame{font-size:0;gap:0;padding:0 12px}.nav a.nav-frame svg{width:20px;height:20px}}
+@media (max-width:1199px){.nav{display:none}.menu-btn{display:inline-flex}.actions{margin-inline-start:auto}}
 @media (max-width:860px){
   .nav{display:none}.menu-btn{display:inline-flex}.dd-trigger .q-badge{display:none}.actions{gap:6px}.login-btn{padding:0 14px}.login-btn span{font-size:.88rem}
   .bar{height:64px;gap:var(--s3)}.actions{margin-inline-start:auto}.logo img{height:36px}
