@@ -747,6 +747,11 @@ ensureColumn('users', 'live_card_host', 'TEXT');
 ensureColumn('store_orders', 'customer_mobile', 'TEXT');
 ensureColumn('store_orders', 'paylink_transaction_no', 'TEXT');
 // اشتراك الستريمر: رصيد التعليق للكود يُنسخ من الباقة وقت التوليد.
+// كود باكج مشترك: كود واحد يستخدمه max_uses شخص، وكل واحد ياخذ الباكج كامل (مرة لكل حساب —
+// bundle_code_uses). الكود العادي max_uses = 1 ويبقى بـredeemed_by/redeemed_at مثل قبل.
+ensureColumn('bundle_codes', 'max_uses', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('bundle_codes', 'uses', 'INTEGER NOT NULL DEFAULT 0');
+db.exec('CREATE TABLE IF NOT EXISTS bundle_code_uses (code TEXT NOT NULL, user_id INTEGER NOT NULL, redeemed_at INTEGER NOT NULL, PRIMARY KEY (code, user_id))');
 ensureColumn('subscription_codes', 'pauses', 'INTEGER');
 // كود «ألعاب + فيرو»: يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle).
 ensureColumn('subscription_codes', 'with_veyro', 'INTEGER NOT NULL DEFAULT 0');
