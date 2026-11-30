@@ -47,6 +47,7 @@
  <a href="discord-games.html">ألعاب الديسكورد</a>
  <a href="pricing.html" aria-current="page">الأسعار</a>
  <a href="redeem.html" class="nav-redeem"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,128a32,32,0,0,0,32,32v32a8,8,0,0,1-8,8H96V56H224a8,8,0,0,1,8,8V96A32,32,0,0,0,200,128Z" opacity="0.2"/><path d="M232,104a8,8,0,0,0,8-8V64a16,16,0,0,0-16-16H32A16,16,0,0,0,16,64V96a8,8,0,0,0,8,8,24,24,0,0,1,0,48,8,8,0,0,0-8,8v32a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160a8,8,0,0,0-8-8,24,24,0,0,1,0-48ZM32,167.2a40,40,0,0,0,0-78.4V64H88V192H32Zm192,0V192H104V64H224V88.8a40,40,0,0,0,0,78.4Z"/></svg>استرداد كود</a>
+ <a href="https://aymn.store/" class="nav-frame" data-salla="frame" title="صمّم إطارك" aria-label="صمّم إطارك" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="72" y="72" width="112" height="112" rx="10" fill="currentColor" opacity="0.2" stroke="none"/><path d="M40 88V48h40M176 48h40v40M216 168v40h-40M80 208H40v-40"/><rect x="72" y="72" width="112" height="112" rx="10"/></svg>صمّم إطارك</a>
  </nav>
  <div class="actions">
  <button class="btn btn-secondary btn-icon tone-btn" id="tone-btn" type="button" aria-pressed="false" aria-label="السطوع">
@@ -84,6 +85,7 @@
  <a href="./#ranks" data-goto="ranks">التصنيف</a>
  <a href="pricing.html" aria-current="page">الأسعار</a>
  <a href="redeem.html">استرداد كود</a>
+ <a href="https://aymn.store/" data-salla="frame" target="_blank" rel="noopener noreferrer">صمّم إطارك</a>
   <div class="mset" aria-label="الإعدادات">
     <div class="mset-row"><span class="mset-l">السطوع<small>إضاءة خفيفة لكل الشاشات</small></span>
       <button class="mtog" id="m-tone" type="button" role="switch" aria-checked="false" aria-label="السطوع"><span></span></button></div>
@@ -122,6 +124,7 @@
         <button type="button" class="pl-btn" data-plan="two">اشترك ووفر <span class="soon">قريبا</span></button>
       </article>
     </div>
+    <p class="pz-salla" id="pz-salla" hidden>بعد إتمام الدفع بيوصلك كود الاشتراك على جوالك/إيميلك — فعّله من صفحة <a href="profile.html#subscription">الاشتراك</a> في حسابك.</p>
     <div class="pz-trial">
       <div><h2><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128Z" opacity="0.2"/><path d="M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z"/></svg>عندك يوم مجاني</h2><p>للحسابات الجديدة جرب كل الألعاب يوم كامل 24 ساعة بدون اشتراك والتجربة مرة وحدة لكل حساب تيك توك</p></div>
       <button type="button" id="pz-trial-btn">ابدأ اليوم المجاني</button>
@@ -357,6 +360,7 @@
 <script src="js/agp-join-room.js"></script>
 <script src="js/agp-site.js"></script>
 <script src="js/agp-subscription-notice.js"></script>
+<script src="js/agp-salla.js"></script>
 <script src="js/agp-pricing.js"></script>
 </body>
 </html>
