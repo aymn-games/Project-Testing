@@ -588,7 +588,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             canvasW: 1792, canvasH: 576, contentTop: 36, contentHeight: 520,
             avatarLeftPct: 9.6, avatarTopPct: 9.62, avatarWidthPct: 21.21, avatarHeightPct: 71.92,
             nameLeftPct: 35.71, nameTopPct: 30.58, nameWidthPct: 49.11, nameHeightPct: 39.42,
-            fitFont: true
+            fitFont: true,
+            // الإطار أسود والوبي أسود: توهج فضي يمشي مع حدود رسمته عشان يبان.
+            edgeGlow: '215,225,255'
         }
     };
     var DEFAULT_TEMPLATE_KEY = 'frame-founder.png'; // fallback for an unregistered frame filename
@@ -954,7 +956,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var frameImgStyle = 'top:' + layout.frameTopOffsetPx + 'px;' +
             'width:' + layout.frameImgWidthPx + 'px;height:' + layout.frameImgHeightPx + 'px;' +
             'background-size:' + layout.frameImgWidthPx + 'px ' + layout.frameImgHeightPx + 'px;' +
-            'background-image:url(' + escapeHtml(frameSrc) + ')';
+            'background-image:url(' + escapeHtml(frameSrc) + ')' +
+            // edgeGlow (اختياري، "r,g,b"): حدود مضيئة حول شكل الإطار نفسه (تتبع
+            // الشفافية) — لإطار غامق يختفي على خلفية اللوبي الغامقة.
+            (tpl.edgeGlow ? ';filter:drop-shadow(0 0 1px rgba(' + tpl.edgeGlow + ',.95)) drop-shadow(0 0 4px rgba(' + tpl.edgeGlow + ',.6))' : '');
         var shineMask = 'url(' + escapeHtml(frameSrc) + ')';
         var shineSize = layout.frameImgWidthPx + 'px ' + layout.frameImgHeightPx + 'px';
         var shineStyle = 'top:' + layout.frameTopOffsetPx + 'px;' +
