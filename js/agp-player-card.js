@@ -589,8 +589,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 9.6, avatarTopPct: 9.62, avatarWidthPct: 21.21, avatarHeightPct: 71.92,
             nameLeftPct: 35.71, nameTopPct: 30.58, nameWidthPct: 49.11, nameHeightPct: 39.42,
             fitFont: true,
-            // الإطار أسود والوبي أسود: توهج فضي يمشي مع حدود رسمته عشان يبان.
-            edgeGlow: '215,225,255'
+            // الإطار أسود والوبي أسود: توهج فضي يمشي مع حدود رسمته ويتنفس عشان
+            // يبان، ولمعة ضوء خفيفة تمر على لوح الاسم.
+            edgeGlow: '215,225,255',
+            nameShimmer: true
         }
     };
     var DEFAULT_TEMPLATE_KEY = 'frame-founder.png'; // fallback for an unregistered frame filename
@@ -741,6 +743,19 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'animation:agp-pcard-shine 4s linear infinite;}',
             '@keyframes agp-pcard-shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}',
             '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-shine{animation:none;opacity:0}}',
+            // edgeGlow: حدود مضيئة تتبع شكل الإطار (شفافيته) وتتنفس ببطء.
+            '.agp-pcard-tpl-frame-img.agp-pcard-edgeglow{',
+            'filter:drop-shadow(0 0 1px rgba(var(--agp-eg),.9)) drop-shadow(0 0 3px rgba(var(--agp-eg),.45));',
+            'animation:agp-pcard-edgeglow 3.6s ease-in-out infinite;}',
+            '@keyframes agp-pcard-edgeglow{0%,100%{filter:drop-shadow(0 0 1px rgba(var(--agp-eg),.85)) drop-shadow(0 0 3px rgba(var(--agp-eg),.35))}',
+            '50%{filter:drop-shadow(0 0 1.5px rgba(var(--agp-eg),1)) drop-shadow(0 0 7px rgba(var(--agp-eg),.75))}}',
+            // nameShimmer: لمعة ضوء مائلة تمر على لوح الاسم كل ~5 ثواني (فوق اللوح وتحت النص).
+            '.agp-pcard-tpl-nameshine{position:absolute;z-index:2;pointer-events:none;overflow:hidden;border-radius:6px;}',
+            '.agp-pcard-tpl-nameshine::before{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:22%;',
+            'background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.1) 30%,rgba(255,255,255,.55) 50%,rgba(255,255,255,.1) 70%,transparent 100%);',
+            'transform:skewX(-20deg);mix-blend-mode:screen;animation:agp-pcard-nameshine 5s ease-in-out infinite;}',
+            '@keyframes agp-pcard-nameshine{0%{left:-40%}45%,100%{left:120%}}',
+            '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-frame-img.agp-pcard-edgeglow{animation:none}.agp-pcard-tpl-nameshine::before{animation:none;opacity:0}}',
             '.agp-pcard-tpl-name{position:absolute;z-index:3;',
             'display:flex;align-items:center;justify-content:center;overflow:hidden;',
             'font-weight:800;color:#fff;text-align:center;line-height:1.1;',
@@ -959,7 +974,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'background-image:url(' + escapeHtml(frameSrc) + ')' +
             // edgeGlow (اختياري، "r,g,b"): حدود مضيئة حول شكل الإطار نفسه (تتبع
             // الشفافية) — لإطار غامق يختفي على خلفية اللوبي الغامقة.
-            (tpl.edgeGlow ? ';filter:drop-shadow(0 0 1px rgba(' + tpl.edgeGlow + ',.95)) drop-shadow(0 0 4px rgba(' + tpl.edgeGlow + ',.6))' : '');
+            (tpl.edgeGlow ? ';--agp-eg:' + tpl.edgeGlow : '');
         var shineMask = 'url(' + escapeHtml(frameSrc) + ')';
         var shineSize = layout.frameImgWidthPx + 'px ' + layout.frameImgHeightPx + 'px';
         var shineStyle = 'top:' + layout.frameTopOffsetPx + 'px;' +
@@ -987,7 +1002,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return '<span class="agp-pcard-tpl' + (opts && opts.outClass ? ' ' + opts.outClass : '') + '" style="' + wrapStyle + '"' +
             (tpl.printedName ? ' title="' + escapeHtml(name) + '"' : '') + '>' +
             avatarHtml +
-            '<span class="agp-pcard-tpl-frame-img" style="' + frameImgStyle + '"></span>' +
+            '<span class="agp-pcard-tpl-frame-img' + (tpl.edgeGlow ? ' agp-pcard-edgeglow' : '') + '" style="' + frameImgStyle + '"></span>' +
+            (tpl.nameShimmer ? '<span class="agp-pcard-tpl-nameshine" style="left:' + tpl.nameLeftPct + '%;top:' + layout.nameTopPx +
+                'px;width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;"></span>' : '') +
             (tpl.shine ? '<span class="agp-pcard-tpl-shine" style="' + shineStyle + '"></span>' : '') +
             nameHtml +
             '</span>';
