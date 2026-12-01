@@ -2919,8 +2919,10 @@
         box.appendChild(row('أقصى مدة', numInput(Math.round((Number(it.maxDurSec) || 360) / 60), 1, 60, '6', function (n) { update(it, 'maxDurSec', (n || 6) * 60); }), false, 'بالدقايق — الأطول ما تشتغل'));
         box.appendChild(row('حد الطابور', numInput(it.maxQueue || 10, 1, 50, '10', function (n) { update(it, 'maxQueue', n || 10); }), false, 'كل مشاهد له طلب واحد بالطابور'));
         box = group(root, 'الشكل');
-        box.appendChild(row('الشكل', pills([{ label: 'أيقونة + اسم الأغنية', value: 'card' }, { label: 'أيقونة بس', value: 'icon' }], it.design === 'icon' ? 'icon' : 'card', function (v) { update(it, 'design', v, true); }), true));
-        sizeColor(it, box, 1, 8);
+        var mDesign = it.design === 'icon' || it.design === 'none' ? it.design : 'card';
+        box.appendChild(row('الشكل', pills([{ label: 'أيقونة + اسم الأغنية', value: 'card' }, { label: 'أيقونة بس', value: 'icon' }, { label: 'مخفي', value: 'none' }], mDesign, function (v) { update(it, 'design', v, true); }), true,
+            mDesign === 'none' ? 'ما يبان شي بشاشة البث، والأغاني تشتغل عادي' : ''));
+        if (mDesign !== 'none') sizeColor(it, box, 1, 8);
         box = root;
         var a = el('div', 'ob-actions');
         a.appendChild(button('جرّب أغنية', 'ob-btn primary', function () { tryAudio(it, 'music', 'أغنية التجربة بتشتغل بشاشة البث بعد ثواني…'); }));
