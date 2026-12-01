@@ -340,13 +340,13 @@ function getEquippedEntranceForVerifiedTikTok(tiktokUsername) {
 
   // الدخولية مستقلة عن الإطار (ما يحتاج إطار مُجهَّز)، ولازم يكون يملكها.
   var row = db.prepare(
-    'SELECT e.template_key, e.entrance_text, e.color FROM user_entrances e ' +
+    'SELECT e.template_key, e.entrance_text, e.color, e.volume FROM user_entrances e ' +
     'JOIN user_owned_entrances o ON o.user_id = e.user_id AND o.entrance_key = e.template_key ' +
     'WHERE e.user_id = ? AND e.enabled = 1'
   ).get(user.id);
   if (!row || !ENTRANCE_BY_KEY[row.template_key]) return null;
 
-  return { templateKey: row.template_key, entranceText: row.entrance_text || '', color: validColor(row.template_key, row.color) };
+  return { templateKey: row.template_key, entranceText: row.entrance_text || '', color: validColor(row.template_key, row.color), volume: cleanVolume(row.volume) };
 }
 
 /* ----------------------------------------------------------------------
@@ -375,6 +375,11 @@ function normalizeEntranceKey(key) {
 function validColor(key, color) {
   var e = ENTRANCE_BY_KEY[key];
   return e && e.colors.indexOf(color) >= 0 ? color : (e ? e.colors[0] : '');
+}
+/** مستوى الصوت 0–100 (الافتراضي 100). */
+function cleanVolume(v) {
+  var n = parseInt(v, 10);
+  return isNaN(n) ? 100 : Math.max(0, Math.min(100, n));
 }
 function cleanEntranceText(text) {
   return String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, ENTRANCE_TEXT_MAX);
@@ -452,9 +457,10 @@ function clearEntrance(userId) {
 
 /** الدخولية المفعّلة (أو null). */
 function getEntrance(userId) {
-  var row = db.prepare('SELECT template_key, entrance_text, source, enabled, color FROM user_entrances WHERE user_id = ?').get(userId);
+  var row = db.prepare('SELECT template_key, entrance_text, source, enabled, color, volume FROM user_entrances WHERE user_id = ?').get(userId);
   if (!row) return null;
   row.color = validColor(row.template_key, row.color);
+  row.volume = cleanVolume(row.volume);
   return row;
 }
 
@@ -479,10 +485,10 @@ function equipEntrance(userId, key) {
   return { success: true, entrance: getEntrance(userId) };
 }
 
-/** اللاعب يعدّل نص دخوليته ولونها (من ألوانها الجاهزة). */
+/** اللاعب يعدّل نص دخوليته ولونها (من ألوانها الجاهزة) ومستوى صوتها (0–100). */
 function updateEntranceSettings(userId, input) {
   input = input || {};
-  var cur = db.prepare('SELECT template_key, entrance_text, color FROM user_entrances WHERE user_id = ?').get(userId);
+  var cur = db.prepare('SELECT template_key, entrance_text, color, volume FROM user_entrances WHERE user_id = ?').get(userId);
   if (!cur) return { success: false, error: 'no_entrance' };
   var text = input.text !== undefined ? cleanEntranceText(input.text) : cur.entrance_text;
   var color = cur.color;
@@ -490,7 +496,8 @@ function updateEntranceSettings(userId, input) {
     if (ENTRANCE_BY_KEY[cur.template_key].colors.indexOf(String(input.color)) < 0) return { success: false, error: 'invalid_color' };
     color = String(input.color);
   }
-  db.prepare('UPDATE user_entrances SET entrance_text = ?, color = ?, updated_at = ? WHERE user_id = ?').run(text, color, now(), userId);
+  var volume = input.volume !== undefined ? cleanVolume(input.volume) : cleanVolume(cur.volume);
+  db.prepare('UPDATE user_entrances SET entrance_text = ?, color = ?, volume = ?, updated_at = ? WHERE user_id = ?').run(text, color, volume, now(), userId);
   return { success: true, entrance: getEntrance(userId) };
 }
 

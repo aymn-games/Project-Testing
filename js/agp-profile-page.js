@@ -1036,31 +1036,34 @@
   // يختار وحدة من اللي يملكها، ويعدّل نصها ولونها، ويوقفها أو يشغّلها، ويعاينها
   // بشكلها الحقيقي (js/agp-entrance.js — نفس اللي يطلع باللوبي).
   var ENT_INFO = {
-    nitro: { name: 'نيترو', desc: 'لهب نيترو وانطلاق — بصوت', art: 'radial-gradient(circle at 30% 40%,#bfe3ff,#2f7dff 35%,#06112b 75%)' },
+    nitro: { name: 'نيترو', sound: true, desc: 'لهب نيترو وانطلاق — بصوت', art: 'radial-gradient(circle at 30% 40%,#bfe3ff,#2f7dff 35%,#06112b 75%)' },
     royal: { name: 'ملكي', desc: 'ضوء ذهبي ولمعات — بدون صوت', art: 'radial-gradient(circle at 50% 20%,#fff2c4,#e0a93a 35%,#1a1004 80%)' },
     princess: { name: 'الأميرة', desc: 'أضواء وردية وفراشات — بدون صوت', art: 'radial-gradient(circle at 40% 40%,#ffe0f0,#ff6fb4 35%,#2a0618 80%)' },
-    storm: { name: 'العاصفة', desc: 'غيوم وصواعق حقيقية — بصوت', art: 'radial-gradient(circle at 60% 10%,#f2f5ff,#8a93a8 30%,#0b0d14 75%)' },
+    storm: { name: 'العاصفة', sound: true, desc: 'غيوم وصواعق حقيقية — بصوت', art: 'radial-gradient(circle at 60% 10%,#f2f5ff,#8a93a8 30%,#0b0d14 75%)' },
     notes: { name: 'النوتات', desc: 'موجة نوتات موسيقية والإطار يدخل معها — بدون صوت', art: 'radial-gradient(circle at 35% 45%,#fff6dc,#f0bf5a 30%,#3a1a5e 62%,#0d0618 85%)' }
   };
   var ENT_COLORS = {
     blue: ['أزرق', '#3d8bff'], red: ['أحمر', '#ff4d4d'], green: ['أخضر', '#2fd47a'], purple: ['بنفسجي', '#9b6bff'], gold: ['ذهبي', '#e8b13c'],
     silver: ['فضي', '#c9d1dc'], rose: ['ذهبي وردي', '#e59a82'], pink: ['وردي', '#ff6fb4'], sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8']
   };
-  function entPreview(p, key, text, color) {
+  function entPreview(p, key, text, color, volume) {
     if (!window.AymanGamesPlatform || !window.AymanGamesPlatform.entrance) return showToast('المعاينة ما تحمّلت، حدّث الصفحة.', true);
     var fr = (p.frames || []).filter(function (f) { return f.equipped; })[0];
     window.AymanGamesPlatform.entrance.preview({
       id: 'preview', name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-      frame: fr ? { imageFilename: fr.imageFilename } : null, entrance: { templateKey: key, entranceText: text, color: color }
+      frame: fr ? { imageFilename: fr.imageFilename } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume }
     });
   }
   function renderEntrance(body, p) {
     var e = p.entrance, owned = p.entrances || [];
+    // enabled يوصل من قاعدة البيانات رقم (1/0) مو true/false — فـ0 لازم ينحسب «موقوفة»،
+    // وإلا بعد الإيقاف تطلع «مفعّلة» وزر «إيقاف» يعيد الإيقاف بدل التشغيل.
+    var entOff = !!e && (e.enabled === false || Number(e.enabled) === 0);
     if (!S.owner) {
       body.appendChild(panel(null, null, [e ? h('div', { class: 'pf-kvs' }, [
         kvRow('الدخولية', (ENT_INFO[e.template_key] || {}).name || e.template_key || '—'),
         e.entrance_text ? kvRow('النص', e.entrance_text) : null,
-        kvRow('الحالة', e.enabled === false ? pill('موقوفة', 'warn') : pill('مفعّلة', 'ok'))
+        kvRow('الحالة', entOff ? pill('موقوفة', 'warn') : pill('مفعّلة', 'ok'))
       ]) : emptyNote('ما عنده دخولية.')]));
       return;
     }
@@ -1072,11 +1075,13 @@
       var active = e && e.template_key === o.key;
       var card = h('div', { class: 'pf-item' }, [
         h('div', { class: 'pf-item-art', style: '--art-h:76px;background:' + info.art + ';border-radius:12px' }),
-        h('div', { class: 'pf-item-row' }, [h('div', { class: 'pf-item-name', text: info.name }), active ? pill(e.enabled === false ? 'موقوفة' : 'مفعّلة', e.enabled === false ? 'warn' : 'ok') : null]),
+        h('div', { class: 'pf-item-row' }, [h('div', { class: 'pf-item-name', text: info.name }), active ? pill(entOff ? 'موقوفة' : 'مفعّلة', entOff ? 'warn' : 'ok') : null]),
         h('div', { class: 'pf-muted', style: 'font-size:calc(12px * var(--pf-fs, 1));margin:2px 0 6px', text: info.desc }),
         h('div', { class: 'pf-item-ctl' }, [
-          active ? null : actionBtn('تفعيل', function () { return window.AGPAuth.equipEntrance(o.key); }),
-          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { entPreview(p, o.key, active ? e.entrance_text : o.defaultText, active ? e.color : o.colors[0]); } }, [icon('play'), 'معاينة'])
+          // المختارة: زر إيقاف/تشغيل مباشر · غيرها: «اختيار» تصير هي المختارة
+          active ? actionBtn(entOff ? 'تشغيل' : 'إيقاف', function () { return window.AGPAuth.toggleEntrance(entOff); }, entOff ? 'pf-btn-primary' : 'pf-btn-ghost')
+            : actionBtn('تفعيل', function () { return window.AGPAuth.equipEntrance(o.key); }),
+          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { entPreview(p, o.key, active ? e.entrance_text : o.defaultText, active ? e.color : o.colors[0], active ? e.volume : 100); } }, [icon('play'), 'معاينة'])
         ])
       ]);
       grid.appendChild(card);
@@ -1097,14 +1102,27 @@
         });
         return b;
       }));
-      var enabled = e.enabled !== false;
+      var enabled = !entOff;
+      // الصوت (للدخوليات اللي لها صوت بس): شريط 0–100، ينحفظ لما تفلت الشريط، و0 = بدون صوت.
+      var vol = e.volume === undefined || e.volume === null ? 100 : e.volume;
+      var volVal = h('span', { style: 'min-width:46px;text-align:center;font-weight:800;direction:ltr', text: vol === 0 ? 'صامت' : vol + '%' });
+      var volSlider = h('input', { type: 'range', min: '0', max: '100', step: '5', value: String(vol), 'aria-label': 'صوت الدخولية', style: 'width:180px;accent-color:var(--accent);direction:ltr' });
+      volSlider.addEventListener('input', function () { var v = parseInt(volSlider.value, 10); volVal.textContent = v === 0 ? 'صامت' : v + '%'; });
+      volSlider.addEventListener('change', function () {
+        var v = parseInt(volSlider.value, 10);
+        window.AGPAuth.updateEntranceSettings({ volume: v }).then(function (r) {
+          if (r && r.success) { e.volume = v; showToast(v === 0 ? 'الدخولية صارت بدون صوت.' : 'انحفظ مستوى الصوت.'); }
+          else showToast('تعذّر حفظ الصوت.', true);
+        });
+      });
       kids.push(h('div', { class: 'pf-kvs', style: 'margin-top:14px' }, [
         kvRow('النص اللي يطلع تحت اسمك', h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, [input, saveText])),
         kvRow('اللون', chips),
+        ENT_INFO[e.template_key].sound ? kvRow('الصوت', h('div', { style: 'display:flex;gap:10px;align-items:center' }, [volSlider, volVal])) : null,
         kvRow('الحالة', h('div', { style: 'display:flex;gap:8px;align-items:center' }, [
           pill(enabled ? 'مفعّلة' : 'موقوفة', enabled ? 'ok' : 'warn'),
           actionBtn(enabled ? 'إيقاف' : 'تشغيل', function () { return window.AGPAuth.toggleEntrance(!enabled); }),
-          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: function () { entPreview(p, e.template_key, input.value || cat.defaultText, e.color || cat.colors[0]); } }, [icon('play'), 'معاينة'])
+          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: function () { entPreview(p, e.template_key, input.value || cat.defaultText, e.color || cat.colors[0], e.volume === undefined ? 100 : e.volume); } }, [icon('play'), 'معاينة'])
         ]))
       ]));
       kids.push(h('p', { class: 'pf-field-help', text: 'دخوليتك تطلع بالشاشة أول ما تدخل لوبي أي لعبة (لازم حسابك موثّق بتيك توك). تطلع مع إطارك المفعّل لو عندك واحد.' }));
