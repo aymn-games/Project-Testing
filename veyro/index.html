@@ -1553,6 +1553,21 @@
   /* وضع التعديل بملء الشاشة: بدون الشريط العلوي وشريط الاشتراك (زي القائمة) */
   .vy-app.focus .vy-topbar, .vy-app.focus .vy-access { display: none; }
   @media (prefers-reduced-motion: reduce) { .vy-skip, .vy-promo, .vy-access { transition: none; } }
+
+  /* شريط وقت أليرت الفيديو (وضع التعديل، vtl بـstudio.js): فوق شريط التجربة، تسحبه تقدّم وتأخّر الفيديو */
+  .ob-vtl { position: absolute; bottom: 66px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border-radius: 15px; background: rgba(24,21,31,.94); border: 1px solid var(--line); z-index: 3; }
+  .ob-vtl[hidden] { display: none; }
+  .ob-vtl.dis { opacity: .5; }
+  .ob-vtl .ob-vtl-play { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; }
+  .ob-vtl .ob-vtl-play svg { width: 16px; height: 16px; }
+  .ob-vtl-track { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+  .ob-vtl .ob-vtl-range { flex: 1; width: 100%; max-width: none; min-width: 0; }
+  .ob-vtl-mark { position: absolute; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--warn, #f3c969); pointer-events: none; transform: translateX(50%); }
+  .ob-vtl-mark[hidden] { display: none; }
+  .ob-vtl-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; min-width: 78px; text-align: center; }
+  /* عنصر (صورة/اسم/رسالة) وقته ما جا أو خلص عند وقت الشريط: يبان باهت عشان تقدر تسحبه */
+  .ob-sel .agp-so-vpart.ob-tl-off { opacity: .14; }
+  @media (max-width: 900px) { .ob-vtl { bottom: 58px; } .ob-vtl-time { min-width: 64px; font-size: 11px; } }
 </style>
 </head>
 <body>

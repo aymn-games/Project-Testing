@@ -862,7 +862,9 @@
         var st = S();
         var o = orientNow();
         var pad = app.classList.contains('focus') ? 14 : 28;
-        var W = stage.clientWidth - pad * 2, H = stage.clientHeight - pad * 2 - 54;
+        // شريط وقت أليرت الفيديو (vtl) ياخذ سطر فوق شريط التجربة
+        var vtlOn = Boolean(vtlItem());
+        var W = stage.clientWidth - pad * 2, H = stage.clientHeight - pad * 2 - 54 - (vtlOn ? 50 : 0);
         if (W < 50 || H < 50) return;
         var box = O.frameIn(TEMPLATE, o, W, H);
         F = { w: box.w, h: box.h };
@@ -898,6 +900,7 @@
         shown.forEach(function (it) { frame.appendChild(buildNode(it)); });
         // الأماكن بعد ما ينضافون كلهم (القياس يحتاج العنصر بالصفحة)
         shown.forEach(function (it) { placeNode(it); });
+        vtlSync();
     }
 
     function buildNode(it) {
@@ -948,6 +951,7 @@
         var n = buildNode(it);
         frame.replaceChild(n, old);
         placeNode(it);
+        if (it.id === selectedId) vtlSync();
     }
 
     function select(id) {
@@ -1114,6 +1118,7 @@
         zoomBar.textContent = '';
         var simOn = O.simulating() || Boolean(simAlert);
         var tgt = simTarget();
+        vtlSync();
         var sb = el('button', 'ob-btn ob-simb' + (simOn ? ' on' : ' primary'));
         sb.type = 'button';
         sb.innerHTML = svg(ic(simOn ? 'pause' : 'play'));
@@ -1152,6 +1157,154 @@
             x.setAttribute('aria-label', 'شيل صورتك');
             zoomBar.appendChild(x);
         }
+    }
+
+    /*
+     * شريط وقت أليرت الفيديو (وضع التعديل): تحت شاشة البث، يمشي مع مدة الأليرت (videoAlertLen)،
+     * وتسحبه تقدّم وتأخّر الفيديو. الصورة والاسم والرسالة تبان وتختفي حسب وقتها (_t و_e من partTiming).
+     * vtl.t = null: الوضع الواقف العادي (كل العناصر ظاهرة) لين تسحب أو تشغّل.
+     * المعاينة بس: ما يتغيّر شي بالأليرت ولا يوصل لشاشة البث.
+     */
+    var vtl = { id: null, t: null, playing: false, raf: 0, base: 0, at: 0 };
+    var vtlBar = el('div', 'ob-vtl');
+    vtlBar.hidden = true;
+    var vtlPlay = el('button', 'ob-btn ghost icon ob-vtl-play');
+    vtlPlay.type = 'button';
+    var vtlTrack = el('div', 'ob-vtl-track');
+    var vtlRange = slider(0, 1000, 1, 0, function (x) {
+        var it = vtlItem();
+        if (!it) return;
+        vtlStop(true);
+        vtl.t = x / 1000 * vtlLen(it);
+        vtlApply(it, true);
+    });
+    vtlRange.classList.add('ob-vtl-range');
+    vtlRange.setAttribute('aria-label', 'وقت الأليرت');
+    var vtlMark = el('i', 'ob-vtl-mark');
+    vtlTrack.appendChild(vtlRange);
+    vtlTrack.appendChild(vtlMark);
+    var vtlTime = el('span', 'ob-vtl-time');
+    vtlBar.appendChild(vtlPlay);
+    vtlBar.appendChild(vtlTrack);
+    vtlBar.appendChild(vtlTime);
+    stage.appendChild(vtlBar);
+    vtlPlay.addEventListener('click', function () { if (vtl.playing) vtlStop(); else vtlStart(); });
+    vtlBar.addEventListener('keydown', function (e) {
+        // الأسهم: ربع ثانية (مع Shift ثانية) — يمين/يسار حسب اتجاه الشريط (RTL)
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        var it = vtlItem();
+        if (!it) return;
+        e.preventDefault();
+        vtlStop(true);
+        var d = (e.shiftKey ? 1 : 0.25) * (e.key === 'ArrowLeft' ? 1 : -1);
+        vtl.t = Math.max(0, Math.min(vtlLen(it), (vtl.t || 0) + d));
+        vtlApply(it, true);
+    });
+
+    /** الأليرت المفتوح بوضع التعديل لو كان أليرت فيديو. */
+    function vtlItem() {
+        if (!vtlBar || !app.classList.contains('focus') || !selectedId) return null;
+        var it = find(selectedId);
+        return it && O.isVideoAlert(it) ? it : null;
+    }
+    function vtlLen(it) { return O.videoAlertLen(it) || Number(it.video.d) || 5; }
+    function vtlBox() { var n = selectedId && nodes[selectedId]; return n ? n.querySelector('.agp-so-vbox') : null; }
+    function vtlFmt(s) { return (Math.round(s * 10) / 10).toFixed(1); }
+
+    /** يظهر/يخفي الشريط ويطبّق الوقت الحالي على المعاينة (بعد كل إعادة رسم). */
+    function vtlSync() {
+        if (!vtlBar) return; // قبل ما ينبني الشريط (أول تحميل)
+        var it = vtlItem();
+        var show = Boolean(it);
+        if (!it || vtl.id !== it.id) { vtlStop(true); vtl.t = null; vtl.id = it ? it.id : null; }
+        if (vtlBar.hidden === show) vtlBar.hidden = !show;
+        if (!show) return;
+        // «جرّب الأليرت» شغّال: الأليرت الحقيقي ماسك المعاينة، فالشريط يتعطّل لين يخلص
+        if (simAlert) { vtlStop(true); vtl.t = null; }
+        vtlBar.classList.toggle('dis', Boolean(simAlert));
+        vtlRange.disabled = vtlPlay.disabled = Boolean(simAlert);
+        // علامة نهاية الفيديو لو الأليرت أطول منه (بعدها يوقف على آخر لقطة أو يعيد)
+        var L = vtlLen(it), vd = Number(it.video.d) || 0;
+        vtlMark.hidden = !(vd && vd < L - 0.05);
+        if (!vtlMark.hidden) {
+            vtlMark.style.insetInlineStart = (vd / L * 100) + '%';
+            vtlMark.title = 'نهاية الفيديو (' + fmtSec(vd) + ')';
+        }
+        vtlApply(it, true);
+    }
+
+    /** يحط الفيديو والعناصر على وقت vtl.t. seek = يحرّك الفيديو نفسه (مو وقت التشغيل العادي). */
+    function vtlApply(it, seek) {
+        var L = vtlLen(it);
+        var t = vtl.t;
+        vtlRange.value = t == null ? 0 : Math.round(Math.min(1, t / L) * 1000);
+        vtlTime.textContent = vtlFmt(t || 0) + ' / ' + vtlFmt(L) + ' ث';
+        vtlPlay.innerHTML = svg(ic(vtl.playing ? 'pause' : 'play'));
+        vtlPlay.title = vtl.playing ? 'وقّف' : 'شغّل من هنا';
+        vtlPlay.setAttribute('aria-label', vtlPlay.title);
+        var box = !simAlert && vtlBox();
+        if (!box) return;
+        Array.prototype.forEach.call(box.querySelectorAll('.agp-so-vpart'), function (p) {
+            var off = t != null && (t < (p._t || 0) || (p._e > (p._t || 0) && t >= p._e));
+            p.classList.toggle('ob-tl-off', off);
+        });
+        if (t == null || !seek) return;
+        var v = box.querySelector('video');
+        if (!v) return;
+        function go() {
+            var vd = Number(it.video.d) || v.duration || 0;
+            var vt = !vd || t < vd ? t : (it.vend === 'loop' ? t % vd : vd - 0.04);
+            try { v.currentTime = Math.max(0, vt); } catch (e) { /* ignore */ }
+        }
+        // الفيديو لسا يحمّل: المعاينة تحطه على 0.6 أول ما يحمّل، فنطبّق وقتنا بعدها
+        if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+    }
+
+    function vtlStart() {
+        var it = vtlItem();
+        if (!it) return;
+        var L = vtlLen(it);
+        if (vtl.t == null || vtl.t >= L - 0.05) vtl.t = 0;
+        vtl.playing = true;
+        vtl.base = vtl.t;
+        vtl.at = performance.now();
+        vtlApply(it, true);
+        var box = vtlBox(), v = box && box.querySelector('video');
+        if (v) v.play().catch(function () {});
+        cancelAnimationFrame(vtl.raf);
+        vtl.raf = requestAnimationFrame(vtlTick);
+    }
+    function vtlTick() {
+        if (!vtl.playing) return;
+        var it = vtlItem();
+        if (!it) { vtlStop(true); return; }
+        var L = vtlLen(it);
+        vtl.t = Math.min(L, vtl.base + (performance.now() - vtl.at) / 1000);
+        var box = vtlBox(), v = box && box.querySelector('video');
+        if (v) {
+            var vd = Number(it.video.d) || v.duration || 0;
+            if (vd && vtl.t >= vd && it.vend !== 'loop') { if (!v.paused) v.pause(); }
+            else {
+                var want = vd ? vtl.t % vd : vtl.t;
+                // المعاينة انعاد رسمها أو الفيديو تأخر/خلص: نرجّعه لوقت الشريط
+                if (v.paused || v.ended || Math.abs(v.currentTime - want) > 0.3) {
+                    try { v.currentTime = want; } catch (e) { /* ignore */ }
+                    if (v.paused) v.play().catch(function () {});
+                }
+            }
+        }
+        vtlApply(it, false);
+        if (vtl.t >= L) { vtlStop(); return; }
+        vtl.raf = requestAnimationFrame(vtlTick);
+    }
+    /** quiet = بدون إعادة رسم الزر (من داخل السحب). */
+    function vtlStop(quiet) {
+        var was = vtl.playing;
+        vtl.playing = false;
+        cancelAnimationFrame(vtl.raf);
+        var box = vtlBox(), v = box && box.querySelector('video');
+        if (v && was) v.pause();
+        if (!quiet || was) { var it = vtlItem(); if (it) vtlApply(it, false); }
     }
 
     /* ---------------- اللوحة ---------------- */
