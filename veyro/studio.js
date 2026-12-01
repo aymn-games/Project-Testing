@@ -1091,6 +1091,7 @@
     function setSim(on) {
         if (!on) {
             if (O.simulating()) O.simulate(false);
+            if (simAlert && O.alertStop) O.alertStop(simAlert);
             simAlert = null;
             renderZoom();
             renderCanvas();
@@ -1122,11 +1123,11 @@
         var sb = el('button', 'ob-btn ob-simb' + (simOn ? ' on' : ' primary'));
         sb.type = 'button';
         sb.innerHTML = svg(ic(simOn ? 'pause' : 'play'));
-        sb.appendChild(el('span', null, simOn ? (simAlert ? 'يشتغل…' : 'وقّف التجربة') : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
+        sb.appendChild(el('span', null, simOn ? (simAlert ? 'وقّف الأليرت' : 'وقّف التجربة') : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
         sb.title = tgt && tgt.type === 'alert' ? 'يشغّل هالأليرت مرة وحدة بالمعاينة بس — ما يوصل لشاشة البث'
             : 'بث وهمي قصير بالمعاينة بس (هدايا وتكبيسات ومتابعات ودونيشن) ويقف لحاله — ما يوصل لشاشة البث';
-        if (simAlert) sb.disabled = true;
-        sb.addEventListener('click', function () { setSim(!O.simulating()); });
+        // الأليرت شغّال: الزر يصير «وقّف» (الفيديو الطويل ما تحتاج تنتظره لين يخلص)
+        sb.addEventListener('click', function () { setSim(!(O.simulating() || simAlert)); });
         zoomBar.appendChild(sb);
         zoomBar.appendChild(el('i', 'ob-zsep'));
         zoomBar.appendChild(el('span', null, 'خلفية المعاينة'));
@@ -3917,9 +3918,12 @@
         var lay = el('div', 'va-lay');
         lay.style.aspectRatio = vw + ' / ' + vh;
         if (vh > vw) lay.style.width = Math.round(220 * vw / vh) + 'px';
+        // وضع التعديل: الترتيب على شاشة البث نفسها والمعاينة الصغيرة مخفية — ما نحمّل فيها الفيديو ولا التفريغ
+        // (كانت تحمّل الفيديو كامل مع كل تعديل وهي مخفية، فالأليرت الطويل يعلق). نقرا بس مدته لو ناقصة
+        var lite = app.classList.contains('focus') || focusOn();
         var v = document.createElement('video');
-        v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
-        v.src = O.videoSrc(it.video.id);
+        v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = lite ? 'metadata' : 'auto';
+        if (!lite || !(Number(it.video.d) > 0)) v.src = O.videoSrc(it.video.id);
         lay.appendChild(v);
         v.addEventListener('loadeddata', function () { if (v.paused && !v.currentTime) { try { v.currentTime = 0.6; } catch (e) { /* ignore */ } } }, { once: true });
         // مدة الفيديو تلقائي: لو الأليرت قديم وما فيه مدة، ناخذها من الفيديو ونحفظها
@@ -3930,7 +3934,7 @@
             }
         }, { once: true });
         var k = O.keyOf(it);
-        if (k.on) {
+        if (k.on && !lite) {
             var kr = O.makeKeyer(v, function () { return O.keyOf(it); });
             if (kr) { lay.appendChild(kr.canvas); lay.className += ' keyed'; kr.onfail = function () { lay.classList.remove('keyed'); }; }
         }
