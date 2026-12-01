@@ -151,7 +151,7 @@ input:focus{outline:none}
              وضع الفريقين: الشاشة تنقسم نصين (الأحمر يمين · الأزرق يسار)، وكل فريق شبكته الخاصة -->
         <section style="flex:1;min-height:0;display:flex;gap:{{ groupGap }}px">
           <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1">
-            <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;position:relative">
+            <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;position:relative;box-sizing:border-box;padding:{{ g.pd }}px;border-radius:{{ g.rd }}px;border:1.5px solid {{ g.bd }};background:{{ g.bg }}">
               <sc-if value="{{ g.divider }}" hint-placeholder-val="{{ false }}">
                 <span style="position:absolute;top:0;bottom:0;right:-{{ g.divX }}px;width:2px;border-radius:2px;background:linear-gradient(180deg, transparent, rgba(255,255,255,.16), transparent)"></span>
               </sc-if>
@@ -162,11 +162,23 @@ input:focus{outline:none}
               <div style="flex:1;min-height:0;display:grid;grid-template-columns:{{ g.colT }};grid-template-rows:{{ g.rowT }};justify-content:center;align-content:start;gap:{{ gridGap }}px">
                 <sc-for list="{{ g.cards }}" as="p" hint-placeholder-count="12">
                   <div style="position:relative;min-height:0;box-sizing:border-box;border-radius:{{ cardR }}px;overflow:hidden;display:flex;flex-direction:column;background:{{ p.bg }};border:{{ p.bw }}px solid {{ p.bd }};box-shadow:{{ p.sh }};opacity:{{ p.op }};transform:{{ p.tf }};z-index:{{ p.z }};animation:{{ p.an }};transition:opacity .3s, transform .25s cubic-bezier(.2,1.2,.4,1), background .3s, border-color .3s">
+                    <sc-if value="{{ p.std }}" hint-placeholder-val="{{ true }}">
                     <span style="flex-shrink:0;height:{{ headH }}px;display:grid;place-items:center;background:{{ p.hBg }};color:{{ p.hC }};font:900 {{ numF }}px/1 'Zain';font-variant-numeric:tabular-nums;text-decoration:{{ p.deco }};text-decoration-thickness:3px;letter-spacing:.04em">{{ p.num }}</span>
                     <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ inGap }}px;padding:0 8px">
                       <span style="position:relative;flex-shrink:0;width:{{ avS }}px;height:{{ avS }}px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:800 {{ avF }}px 'Zain';color:#fff;background:{{ p.av }};box-shadow:0 0 0 2px {{ p.ring }};filter:{{ p.fl }}">{{ p.ini }}<sc-if value="{{ p.img }}" hint-placeholder-val="{{ false }}"><img src="{{ p.img }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
                       <span style="max-width:100%;font:800 {{ nameF }}px/1.15 'Zain';color:{{ p.nC }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:{{ p.deco }}">{{ p.name }}</span>
                     </div>
+                    </sc-if>
+                    <!-- وضع الفريقين: الرقم بدائرة جنب صورة اللاعب (بحد لون فريقه) والاسم تحت -->
+                    <sc-if value="{{ p.tm }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ inGap }}px;padding:0 8px">
+                        <div style="display:flex;align-items:center;gap:{{ tGap }}px">
+                          <span style="position:relative;flex-shrink:0;width:{{ tAv }}px;height:{{ tAv }}px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:800 {{ tAvF }}px 'Zain';color:#fff;background:{{ p.av }};box-shadow:0 0 0 3px {{ p.tRing }};filter:{{ p.fl }}">{{ p.ini }}<sc-if value="{{ p.img }}" hint-placeholder-val="{{ false }}"><img src="{{ p.img }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
+                          <span style="flex-shrink:0;width:{{ tNum }}px;height:{{ tNum }}px;border-radius:50%;display:grid;place-items:center;background:{{ p.tNumBg }};border:1.5px solid {{ p.tNumBd }};color:{{ p.tNumC }};font:900 {{ tNumF }}px/1 'Zain';font-variant-numeric:tabular-nums;text-decoration:{{ p.deco }};text-decoration-thickness:2px">{{ p.num }}</span>
+                        </div>
+                        <span style="max-width:100%;font:800 {{ nameF }}px/1.15 'Zain';color:{{ p.nC }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:{{ p.deco }}">{{ p.name }}</span>
+                      </div>
+                    </sc-if>
                     <sc-if value="{{ p.isHolder }}" hint-placeholder-val="{{ false }}">
                       <span style="position:absolute;bottom:4px;left:6px;width:{{ bombF }}px;height:{{ bombF }}px;animation:bombHop .5s cubic-bezier(.2,1.1,.3,1), wobble .6s ease-in-out .5s infinite">{{ miniBomb }}</span>
                     </sc-if>
@@ -358,6 +370,8 @@ if(!BM.setupOk(SETUP)) location.replace('index.html');
 else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 else if(TEAM_MODE&&[0,1].some(t=>!ROSTER.some(n=>(TEAM_OF[n]===1?1:0)===t))) location.replace('lobby.html');
 // لون الوقت: أخضر نعناعي هادي ← عنبري ← مرجاني، يتدرّج بنعومة كل ما قرب الانفجار
+// رقم اللاعب الظاهر واللي ينكتب بالشات: بالفريقين كل فريق أرقامه تبدأ من 1 (tnum)، وبالفردي نفس id
+const dn = p => TEAM_MODE ? p.tnum : p.id;
 const TIME_STOPS = [[0,[143,211,182]],[.55,[233,196,106]],[1,[233,123,123]]];
 const timeColor = hot => { const x=Math.max(0,Math.min(1,hot)); let i=0; while(i<TIME_STOPS.length-2&&x>TIME_STOPS[i+1][0]) i++;
   const [a,ca]=TIME_STOPS[i], [b,cb]=TIME_STOPS[i+1], k=(x-a)/(b-a); return 'rgb('+ca.map((v,j)=>Math.round(v+(cb[j]-v)*k)).join(',')+')'; };
@@ -387,11 +401,18 @@ class Component extends DCLogic {
   roster(){ return (Array.isArray(ROSTER)?ROSTER:[]).map(n=>typeof n==='string'?n:n&&n.name).filter(Boolean); }
   // «تغيير أرقام اللاعبين كل جولة»: الباقين ياخذون 1..N بترتيب عشوائي، والمقصيين بعدهم (ما يتكرر رقم).
   // ترجع اللاعبين بأرقامهم الجديدة + خريطة القديم ← الجديد (للقوائم اللي تحفظ أرقام).
-  renumber(players){ const alive=players.filter(p=>!p.out).map(p=>p.id), nums=alive.map((_,i)=>i+1);
+  renumber(players){
+    // وضع الفريقين: نخلط أرقام الباقين داخل كل فريق (1..k) والمقصيين بعدهم، والـid الداخلي ما يتغير
+    if(TEAM_MODE){ const out=players.map(p=>({...p})); [0,1].forEach(t=>{ const al=out.filter(p=>p.team===t&&!p.out), nums=al.map((_,i)=>i+1);
+        for(let i=nums.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [nums[i],nums[j]]=[nums[j],nums[i]]; }
+        al.forEach((p,i)=>{ p.tnum=nums[i]; }); let nx=al.length; out.filter(p=>p.team===t&&p.out).sort((a,b)=>a.tnum-b.tnum).forEach(p=>{ p.tnum=++nx; }); });
+      return {players:out, map:Object.fromEntries(out.map(p=>[p.id,p.id]))}; }
+    const alive=players.filter(p=>!p.out).map(p=>p.id), nums=alive.map((_,i)=>i+1);
     for(let i=nums.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [nums[i],nums[j]]=[nums[j],nums[i]]; }
     const map={}; alive.forEach((id,i)=>{ map[id]=nums[i]; }); let next=alive.length; players.forEach(p=>{ if(p.out) map[p.id]=++next; });
     return {players:players.map(p=>({...p,id:map[p.id]})).sort((a,b)=>a.id-b.id), map}; }
   fresh(){ const pl=this.roster().map((n,i)=>({id:i+1,ci:i,name:n,img:this.reg.avatar(n),out:false,team:TEAM_MODE&&TEAM_OF[n]===1?1:0}));
+    if(TEAM_MODE){ const c=[0,0]; pl.forEach(p=>{ p.tnum=++c[p.team]; }); }
     return { players:this.cfg().shuffle?this.renumber(pl).players:pl, phase:'idle', round:1, holder:null, holderKey:0, endAt:0, total:1, now:0, log:[], victim:null, killer:null, winner:null, lastSec:-1, paused:false, pauseLeft:0, passes:0, winTeam:null }; }
   componentDidMount(){ this.setState(s=>({ever:s.players.map(p=>p.name)}));
     this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,2600); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw)}); }; this.fit(); addEventListener('resize',this.fit);
@@ -423,7 +444,9 @@ class Component extends DCLogic {
     this.setState({paused:false,endAt:t+S.pauseLeft,now:t}); this.tone(660,.1,'triangle',.06);
     cancelAnimationFrame(this.raf); this.raf=requestAnimationFrame(this.tick); }
   pass(to){
-    const S=this.state; if(S.phase!=='live'||S.paused) return; const tgt=S.players.find(p=>p.id===to&&!p.out);
+    const S=this.state; if(S.phase!=='live'||S.paused) return;
+    if(TEAM_MODE){ const fr=S.players.find(p=>p.id===S.holder), t=fr&&S.players.find(p=>!p.out&&p.team!==fr.team&&p.tnum===to); if(!t) return; to=t.id; }
+    const tgt=S.players.find(p=>p.id===to&&!p.out);
     if(!tgt||tgt.out||to===S.holder) return;
     const from=S.players.find(p=>p.id===S.holder); if(TEAM_MODE&&from&&tgt.team===from.team) return;
     const left=Math.max(0,S.endAt-performance.now());
@@ -434,7 +457,7 @@ class Component extends DCLogic {
     cancelAnimationFrame(this.raf); const S=this.state, v=S.holder;
     // اللي أقصاه = آخر لاعب رمى القنبلة عليه بهذي الجولة (سجل الرميات الأحدث أول)، وإلا ما فيه أحد
     const vp=S.players.find(p=>p.id===v), last=S.log[0], kp=last&&vp&&last.to===vp.name?S.players.find(p=>p.name===last.from):null;
-    const killer=kp?{name:kp.name,id:kp.id,img:kp.img||null,ci:kp.ci}:null;
+    const killer=kp?{name:kp.name,id:dn(kp),img:kp.img||null,ci:kp.ci}:null;
     this.setState(s=>({phase:'boom',now:s.endAt,victim:v,killer,players:s.players.map(p=>p.id===v?{...p,out:true}:p)}));
     this.boomSound();
     clearTimeout(this.bt); this.bt=setTimeout(()=>{ this.setState({boomOut:true}); this.bt=setTimeout(()=>{ this.setState({boomOut:false}); this.afterBoom(); },300); },3000);
@@ -450,7 +473,7 @@ class Component extends DCLogic {
       if(this.followersOnly&&!isFollower) return;
       if(S.ever.includes(user)) return;
       this.setState(st=>{ if(st.ever.includes(user)) return null; const id=Math.max(0,...st.players.map(p=>p.id))+1;
-        return {players:[...st.players,{id,ci:st.players.length,name:user,img:this.reg.avatar(user),out:false,team:jt}],ever:[...st.ever,user],joiners:[...st.joiners,id]}; }); this.tone(880,.12,'triangle'); return; }
+        return {players:[...st.players,{id,ci:st.players.length,name:user,img:this.reg.avatar(user),out:false,team:jt,tnum:Math.max(0,...st.players.filter(p=>p.team===jt).map(p=>p.tnum||0))+1}],ever:[...st.ever,user],joiners:[...st.joiners,id]}; }); this.tone(880,.12,'triangle'); return; }
     if(S.phase!=='live') return; if(!h||h.name!==user) return; const n=toNum(text); if(n) this.pass(n); }
 
   // نظام نقاط المنصة (backend/points/points-service.js) — مرة واحدة لكل مباراة عند إعلان الفائز
@@ -502,30 +525,32 @@ class Component extends DCLogic {
     // الشبكة تعرض كل اللاعبين بترتيب أرقامهم (المُقصى يبقى بمكانه باهت). الكروت تملأ المساحة كاملة،
     // ونختار عدد الأعمدة اللي يقرّب شكل الكرت من 1.45 (عرض/طول) بأقل خانات فاضية.
     // وضع الفريقين: نصين متساويين (الأحمر يمين · الأزرق يسار)، وكل نص يحسب أعمدته لحاله.
-    const all=[...S.players].sort((a,b)=>a.id-b.id), NT=all.length||1, GWall=(S.dW||1920)-104, GH=574, gridGap=NT>40?10:NT>20?12:14, AR=1.45, groupGap=TEAM_MODE?56:0;
-    const parts=TEAM_MODE?[0,1].map(t=>all.filter(p=>p.team===t)):[all], GW=TEAM_MODE?(GWall-groupGap)/2:GWall;
+    const all=[...S.players].sort((a,b)=>a.id-b.id), NT=all.length||1, GWall=(S.dW||1920)-104, GH=574, gridGap=NT>40?10:NT>20?12:14, AR=1.45, groupGap=TEAM_MODE?24:0;
+    const parts=TEAM_MODE?[0,1].map(t=>all.filter(p=>p.team===t).sort((a,b)=>a.tnum-b.tnum)):[all], GW=TEAM_MODE?(GWall-groupGap)/2:GWall;
     const fit=(n,W)=>{ n=Math.max(1,n); let cols=1, best=1e9; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=(W-(c-1)*gridGap)/c, hh=(GH-(r-1)*gridGap)/r, sc=Math.abs(Math.log(w/hh/AR))+1.5*((c*r-n)/c); if(sc<best){ best=sc; cols=c; } }
       const rows=Math.ceil(n/cols), w=(W-(cols-1)*gridGap)/cols, hh=(GH-(rows-1)*gridGap)/rows; return {cols,rows,w,hh,u:Math.min(hh,w/1.15,360),colT:`repeat(${cols},minmax(0,1fr))`,rowT:`repeat(${rows},minmax(0,1fr))`}; };
     // وضع الفريقين: الكرت بنفس مقاس الفردي (كأن كل اللاعبين بشبكة وحدة)، وكل نص يرصّ كروته بهالمقاس بدون ما تتمدد.
     // لو ما دخلت بالطول نصغّرها كلها بنفس النسبة.
     const teamFits=()=>{ const base=fit(NT,GWall); let k=1, res;
-      for(let it=0;it<40;it++){ const cw=base.w*k, ch=base.hh*k;
-        res=parts.map(l=>{ const n=Math.max(1,l.length), cols=Math.max(1,Math.min(n,Math.floor((GW+gridGap)/(cw+gridGap)))), rows=Math.ceil(n/cols); return {cols,rows,need:rows*ch+(rows-1)*gridGap}; });
-        if(res.every(z=>z.need<=GH)) return res.map(z=>({cols:z.cols,rows:z.rows,u:Math.min(ch,cw/1.15,360),colT:`repeat(${z.cols},${Math.floor(cw)}px)`,rowT:`repeat(${z.rows},${Math.floor(ch)}px)`}));
+      for(let it=0;it<40;it++){ const cw=base.w*k, ch=base.hh*k, PW=GW-31, PH=GH-31;
+        res=parts.map(l=>{ const n=Math.max(1,l.length), cols=Math.max(1,Math.min(n,Math.floor((PW+gridGap)/(cw+gridGap)))), rows=Math.ceil(n/cols); return {cols,rows,need:rows*ch+(rows-1)*gridGap}; });
+        if(res.every(z=>z.need<=PH)) return res.map(z=>({cols:z.cols,rows:z.rows,u:Math.min(ch,cw/1.15,360),colT:`repeat(${z.cols},${Math.floor(cw)}px)`,rowT:`repeat(${z.rows},${Math.floor(ch)}px)`}));
         k*=.95; }
       return parts.map(l=>fit(l.length,GW)); };
-    const fits=TEAM_MODE?teamFits():[fit(NT,GW)], u=Math.min(...fits.map(z=>z.u)), headH=Math.round(u*.34), avS=Math.round(u*.36), maxId=Math.max(0,...all.map(p=>p.id)), pad=maxId>=10?2:1;
+    const fits=TEAM_MODE?teamFits():[fit(NT,GW)], u=Math.min(...fits.map(z=>z.u)), headH=Math.round(u*.34), avS=Math.round(u*.36), maxId=Math.max(0,...all.map(dn)), pad=maxId>=10?2:1;
     const mk=p=>{ const isH=S.holder===p.id&&(live||S.phase==='boom')&&!p.out, out=p.out;
-      return {...p,ini:ini(p.name),av:avOf(p),num:String(p.id).padStart(pad,'0'),isHolder:isH&&live,
-        bg:out?'rgba(255,255,255,.015)':isH?'linear-gradient(180deg, rgba(62,44,92,.95), rgba(30,22,38,.95))':'linear-gradient(180deg, rgba(38,30,60,.85), rgba(20,17,30,.92))',
-        bw:isH?2.5:2, bd:out?'rgba(255,255,255,.14)':isH?'rgba(217,138,138,.75)':'rgba(255,255,255,.62)',
+      const tc=TEAM_MODE?TEAMS[p.team]:null;
+      return {...p,std:!TEAM_MODE,tm:TEAM_MODE,ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
+        bg:out?'rgba(255,255,255,.015)':isH?'linear-gradient(180deg, rgba(62,44,92,.95), rgba(30,22,38,.95))':TEAM_MODE?'rgba(255,255,255,.03)':'linear-gradient(180deg, rgba(38,30,60,.85), rgba(20,17,30,.92))',
+        bw:isH?2.5:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?'rgba(217,138,138,.75)':TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
+        tRing:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?'#e9e4f2':tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#4a3680':'#f1edf8',
         sh:out?'none':isH?'0 0 0 4px rgba(217,138,138,.12), 0 0 22px rgba(200,100,100,.25)':'0 6px 14px rgba(0,0,0,.22)',
         hBg:out?'rgba(255,255,255,.035)':isH?'#e9e4f2':TEAM_MODE?TEAMS[p.team].hd:'linear-gradient(90deg, #5e4a9c, #7a64b4)', hC:out?'#57525f':isH?'#4a3680':'#f1edf8',
         nC:out?'#625d6e':'#e6e2ee', an:'rise .35s ease both', op:out?.5:1, fl:out?'grayscale(1) brightness(.6)':'none',
         tf:isH&&live?'scale(1.06)':'none', z:isH?2:1, deco:out?'line-through':'none', ring:isH?'rgba(217,138,138,.7)':out?'rgba(255,255,255,.05)':'rgba(255,255,255,.14)'}; };
     const groups=parts.map((l,gi)=>{ const al=l.filter(p=>!p.out).length;
       return {title:TEAM_MODE?TEAMS[gi].name:'اللاعبون', titleC:TEAM_MODE?TEAMS[gi].c:'#ece8f3', dot:TEAM_MODE?TEAMS[gi].c:null, sub:TEAM_MODE?`· باقي ${al} من ${l.length}`:null,
-        rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:TEAM_MODE&&gi===1, divX:Math.round(groupGap/2)}; });
+        rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:false, divX:0, pd:TEAM_MODE?14:0, rd:TEAM_MODE?18:0, bd:TEAM_MODE?TEAMS[gi].c+'8c':'transparent', bg:TEAM_MODE?TEAMS[gi].c+'0d':'transparent'}; });
     const hp=S.players.find(p=>p.id===S.holder), vp=S.players.find(p=>p.id===S.victim), wp=S.players.find(p=>p.id===S.winner);
     const A=S.players.filter(p=>!p.out);
     // فيديو الفوز (من المنصة): يحاول التشغيل بالصوت، ولو منعه المتصفح يكمل بدون صوت
@@ -538,7 +563,7 @@ class Component extends DCLogic {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round((S.dW||1920)*S.scale), dW:S.dW||1920, stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
-      round:S.round, roundLbl:'الجولة '+S.round, aliveN:A.length, totalN:A.length, groups, groupGap, gridGap, headH, avS, avF:Math.round(avS*.44), cardR:Math.round(Math.min(22,u*.14)), numF:Math.round(headH*.86), nameF:Math.round(Math.min(34,Math.max(12,u*.15))), inGap:Math.round(u*.05), bombF:Math.round(Math.min(48,u*.24)), noLog:!S.log.length,
+      round:S.round, roundLbl:'الجولة '+S.round, aliveN:A.length, totalN:A.length, groups, groupGap, gridGap, headH, tAv:Math.round(u*.44), tAvF:Math.round(u*.2), tNum:Math.round(u*.34), tNumF:Math.round(u*.17), tGap:Math.round(u*.06), avS, avF:Math.round(avS*.44), cardR:Math.round(Math.min(22,u*.14)), numF:Math.round(headH*.86), nameF:Math.round(Math.min(34,Math.max(12,u*.15))), inGap:Math.round(u*.05), bombF:Math.round(Math.min(48,u*.24)), noLog:!S.log.length,
       stats:TEAM_MODE?[{v:A.filter(p=>p.team===0).length,l:TEAMS[0].short,c:TEAMS[0].c},{v:A.filter(p=>p.team===1).length,l:TEAMS[1].short,c:TEAMS[1].c},{v:S.round,l:'الجولة',c:'#b7aad8'},{v:S.passes,l:'تمريرة',c:'#e6e2ee'},{v:S.players.length-A.length,l:'خارج اللعب',c:'#d98a8a'}]:[{v:A.length,l:'في الساحة',c:'#e6e2ee'},{v:S.round,l:'الجولة',c:'#b7aad8'},{v:S.passes,l:'تمريرة',c:'#e6e2ee'},{v:S.players.length-A.length,l:'خارج اللعب',c:'#d98a8a'}],
       notIdle:S.phase!=='idle', ringOn:live&&!S.paused, pctW:Math.round(pct*1000)/10,
       leftLbl:S.paused?'⏸ متوقفة مؤقتاً':'متبقي على الانفجار', leftLblC:S.paused?'#e6d29a':'#a8a3b5',
@@ -555,11 +580,11 @@ class Component extends DCLogic {
       throwTo:TEAM_MODE&&hp?`من ${TEAMS[1-hp.team].name} وارمِها عليه`:'بالشات وارمِ القنبلة عليه',
       overTitle:TEAM_MODE&&S.winTeam!=null?`🏆 الفائز: ${TEAMS[S.winTeam].name}`:'🏆 الفائز في لعبة "القنبلة"', teamOver:TEAM_MODE&&S.phase==='over'&&S.winTeam!=null,
       winTeam:TEAM_MODE&&S.winTeam!=null?S.players.filter(p=>p.team===S.winTeam).map(p=>({name:p.name,ini:ini(p.name),av:avOf(p),img:p.img||null,op:p.out?.5:1,bd:TEAMS[S.winTeam].c+'99'})):[], boomOv:S.boomOut?'fadeOut .3s ease forwards':'fade .25s ease', boomAn:S.boomOut?'popOut .3s ease forwards':'softIn .45s cubic-bezier(.2,.9,.3,1)', bombAn:live&&!S.paused?`wobble ${(0.9-hot*.7).toFixed(2)}s ease-in-out infinite`:'none', ringDur:(1.2-hot*.9).toFixed(2),
-      hasHolder:live&&!!hp, noHolder:!(live&&hp), holder:hp?{name:hp.name,id:hp.id,ini:ini(hp.name),av:avOf(hp),img:hp.img||null}:{}, holderKey:S.holderKey,
+      hasHolder:live&&!!hp, noHolder:!(live&&hp), holder:hp?{name:hp.name,id:dn(hp),ini:ini(hp.name),av:avOf(hp),img:hp.img||null}:{}, holderKey:S.holderKey,
       idleTxt:S.round===1?'القنبلة تبدأ عند لاعب عشوائي ووقتها عشوائي. اللي ماسكها يكتب رقم لاعب ثاني بالشات عشان يرميها عليه. تنفجر بيد أحد؟ ينقصى.':`انقصى ${vp?vp.name:''}. جاهزين للجولة ${S.round}؟`,
       startLbl:S.round===1?'💣 ابدأ اللعب':'💣 الجولة التالية', startRound:()=>this.startRound(),
       log:S.log.map((g,i)=>({...g,c:i===0?'#f4f2f8':'#8a8596'})),
-      victim:vp?{name:vp.name,id:vp.id,ini:ini(vp.name),av:avOf(vp),img:vp.img||null}:{},
+      victim:vp?{name:vp.name,id:dn(vp),ini:ini(vp.name),av:avOf(vp),img:vp.img||null}:{},
       hasKiller:!!S.killer, noKiller:S.phase==='boom'&&!S.killer, killer:S.killer?{...S.killer,ini:ini(S.killer.name),av:avOf(S.killer)}:{}, afterBoom:()=>this.afterBoom(), afterLbl:A.length<=1?'🏆 عرض الفائز':'متابعة',
       shakeAn:'none',
       winVideoEl,
@@ -576,13 +601,13 @@ class Component extends DCLogic {
       dirty:(()=>{ const D=S.draft; return !!(D&&(D.minS!==S.minS||D.maxS!==S.maxS||D.tMode!==S.tMode)); })(),
       ...(()=>{ const on=(S.draft&&(S.draft.minS!==S.minS||S.draft.maxS!==S.maxS||S.draft.tMode!==S.tMode)); return {saveBg:on?'linear-gradient(90deg, #059669, #10b981)':'rgba(255,255,255,.08)',saveSh:on?'0 8px 24px rgba(16,185,129,.35)':'none',saveOp:on?1:.6}; })(),
       playerCount:A.length,
-      admPlayers:A.map(p=>{ const pd=false, hold=live&&p.id===S.holder; return {id:p.id,name:p.name,ini:ini(p.name),av:avOf(p),img:p.img||null,pending:pd,canKick:!hold&&A.length>2&&(!TEAM_MODE||A.filter(x=>x.team===p.team).length>1),hold,op:pd?.55:1,deco:pd?'line-through':'none',
+      admPlayers:A.map(p=>{ const pd=false, hold=live&&p.id===S.holder; return {id:dn(p),name:p.name,ini:ini(p.name),av:avOf(p),img:p.img||null,pending:pd,canKick:!hold&&A.length>2&&(!TEAM_MODE||A.filter(x=>x.team===p.team).length>1),hold,op:pd?.55:1,deco:pd?'line-through':'none',
         bg:pd?'rgba(248,113,113,.06)':'rgba(255,255,255,.025)',bd:pd?'rgba(248,113,113,.25)':'rgba(255,255,255,.07)',
         kick:()=>this.setState(st=>{ const alive=st.players.filter(x=>!x.out); if(alive.length<=2||(st.phase==='live'&&st.holder===p.id)||(TEAM_MODE&&alive.filter(x=>x.team===p.team).length<=1)) return null; return {players:st.players.map(x=>x.id===p.id?{...x,out:true}:x)}; }), undo:()=>{}}; }),
       joinOpen:S.joinOpen, openJoin:()=>{ this.shut('settingsOpen'); setTimeout(()=>this.setState({joinOpen:true,joiners:[],draft:null,kick:[]}),260); }, closeJoin:()=>this.shut('joinOpen'),
       keyword:TEAM_MODE?`${TEAMS[0].word} · ${TEAMS[1].word}`:S.keyword, joinCount:S.joiners.length, noJoiners:!S.joiners.length,
       // حذف لاعب انضم الحين — ما يُحذف لو القنبلة عنده بالجولة الحالية
-      joiners:S.joiners.map(id=>S.players.find(p=>p.id===id)).filter(Boolean).map(p=>({id:p.id,name:p.name,ini:ini(p.name),av:avOf(p),img:p.img||null,remove:()=>this.setState(st=>(st.phase==='live'||st.phase==='boom')&&st.holder===p.id?null:{joiners:st.joiners.filter(x=>x!==p.id),players:st.players.filter(x=>x.id!==p.id)})})),
+      joiners:S.joiners.map(id=>S.players.find(p=>p.id===id)).filter(Boolean).map(p=>({id:dn(p),name:p.name,ini:ini(p.name),av:avOf(p),img:p.img||null,remove:()=>this.setState(st=>(st.phase==='live'||st.phase==='boom')&&st.holder===p.id?null:{joiners:st.joiners.filter(x=>x!==p.id),players:st.players.filter(x=>x.id!==p.id)})})),
       settOv:o('settingsOpen','fade .25s ease','fadeOut .26s ease forwards'), settAn:o('settingsOpen','slideIn .45s cubic-bezier(.2,1,.3,1)','slideOut .26s ease forwards'),
       joinOv:o('joinOpen','fade .25s ease','fadeOut .26s ease forwards'), joinAn:o('joinOpen','popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards'),
       exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); this.go(LIBRARY_URL); },
