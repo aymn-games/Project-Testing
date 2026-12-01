@@ -1056,11 +1056,14 @@
   }
   function renderEntrance(body, p) {
     var e = p.entrance, owned = p.entrances || [];
+    // enabled يوصل من قاعدة البيانات رقم (1/0) مو true/false — فـ0 لازم ينحسب «موقوفة»،
+    // وإلا بعد الإيقاف تطلع «مفعّلة» وزر «إيقاف» يعيد الإيقاف بدل التشغيل.
+    var entOff = !!e && (e.enabled === false || Number(e.enabled) === 0);
     if (!S.owner) {
       body.appendChild(panel(null, null, [e ? h('div', { class: 'pf-kvs' }, [
         kvRow('الدخولية', (ENT_INFO[e.template_key] || {}).name || e.template_key || '—'),
         e.entrance_text ? kvRow('النص', e.entrance_text) : null,
-        kvRow('الحالة', e.enabled === false ? pill('موقوفة', 'warn') : pill('مفعّلة', 'ok'))
+        kvRow('الحالة', entOff ? pill('موقوفة', 'warn') : pill('مفعّلة', 'ok'))
       ]) : emptyNote('ما عنده دخولية.')]));
       return;
     }
@@ -1072,11 +1075,11 @@
       var active = e && e.template_key === o.key;
       var card = h('div', { class: 'pf-item' }, [
         h('div', { class: 'pf-item-art', style: '--art-h:76px;background:' + info.art + ';border-radius:12px' }),
-        h('div', { class: 'pf-item-row' }, [h('div', { class: 'pf-item-name', text: info.name }), active ? pill(e.enabled === false ? 'موقوفة' : 'مفعّلة', e.enabled === false ? 'warn' : 'ok') : null]),
+        h('div', { class: 'pf-item-row' }, [h('div', { class: 'pf-item-name', text: info.name }), active ? pill(entOff ? 'موقوفة' : 'مفعّلة', entOff ? 'warn' : 'ok') : null]),
         h('div', { class: 'pf-muted', style: 'font-size:calc(12px * var(--pf-fs, 1));margin:2px 0 6px', text: info.desc }),
         h('div', { class: 'pf-item-ctl' }, [
           // المختارة: زر إيقاف/تشغيل مباشر · غيرها: «اختيار» تصير هي المختارة
-          active ? actionBtn(e.enabled === false ? 'تشغيل' : 'إيقاف', function () { return window.AGPAuth.toggleEntrance(e.enabled === false); }, e.enabled === false ? 'pf-btn-primary' : 'pf-btn-ghost')
+          active ? actionBtn(entOff ? 'تشغيل' : 'إيقاف', function () { return window.AGPAuth.toggleEntrance(entOff); }, entOff ? 'pf-btn-primary' : 'pf-btn-ghost')
             : actionBtn('تفعيل', function () { return window.AGPAuth.equipEntrance(o.key); }),
           h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { entPreview(p, o.key, active ? e.entrance_text : o.defaultText, active ? e.color : o.colors[0], active ? e.volume : 100); } }, [icon('play'), 'معاينة'])
         ])
@@ -1099,7 +1102,7 @@
         });
         return b;
       }));
-      var enabled = e.enabled !== false;
+      var enabled = !entOff;
       // الصوت (للدخوليات اللي لها صوت بس): شريط 0–100، ينحفظ لما تفلت الشريط، و0 = بدون صوت.
       var vol = e.volume === undefined || e.volume === null ? 100 : e.volume;
       var volVal = h('span', { style: 'min-width:46px;text-align:center;font-weight:800;direction:ltr', text: vol === 0 ? 'صامت' : vol + '%' });
