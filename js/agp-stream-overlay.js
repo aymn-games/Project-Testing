@@ -80,7 +80,7 @@
     var SCREENS = document.documentElement.hasAttribute('data-agp-screens');
     var EVENTS_POLL_MS = 2000;
     // نسخة رابط الشاشة: المحرر يعرف لو التطبيق فاتح نسخة قديمة (يحتاج تحديث المصدر)
-    var LIVE_VERSION = '11'; // 11: إطارات صورة الداعم المتحركة (neon/comet/electric/metal) بدل القديمة — 10: 10: «دوامة ضوء» حول صورة الداعم بأليرت الفيديو (fr = swirl) + النص تحت أهداف السائل (lbl*) — 9: أهداف بأشكال زجاج ونيون تتعبّى (cat/blob/crescent) — 8: ألوان جاهزة لأليرت الفيديو (vfx.tint) — 7: 7: أليرت الفيديو ملء الشاشة (it.full) — 6: 6: خلفية أليرت الفيديو (vbg) وألوانه (vfx) — 5: أصول مكتبة فيرو (أيقونة، قالب توب، صوت أليرت، إطار صورة) — 4: 4: أليرت لهدية معيّنة (giftIds) — 3: تفريغ «لون الخلفية» (hue) + أشكال الصورة وستايل النص بأليرت الفيديو
+    var LIVE_VERSION = '12'; // 12: أداة الأغاني «مخفي» (design 'none'): تشتغل بدون ما تبان بالبث — 11: إطارات صورة الداعم المتحركة (neon/comet/electric/metal) بدل القديمة — 10: 10: «دوامة ضوء» حول صورة الداعم بأليرت الفيديو (fr = swirl) + النص تحت أهداف السائل (lbl*) — 9: أهداف بأشكال زجاج ونيون تتعبّى (cat/blob/crescent) — 8: ألوان جاهزة لأليرت الفيديو (vfx.tint) — 7: 7: أليرت الفيديو ملء الشاشة (it.full) — 6: 6: خلفية أليرت الفيديو (vbg) وألوانه (vfx) — 5: أصول مكتبة فيرو (أيقونة، قالب توب، صوت أليرت، إطار صورة) — 4: 4: أليرت لهدية معيّنة (giftIds) — 3: تفريغ «لون الخلفية» (hue) + أشكال الصورة وستايل النص بأليرت الفيديو
     var LINK_KEY = LINK ? (new URLSearchParams(location.search).get('k') || '') : '';
     var DESIGN_POLL_MS = 5000;
     var FONT = '"IBM Plex Sans Arabic","Noto Kufi Arabic",system-ui,-apple-system,sans-serif';
@@ -4346,6 +4346,20 @@
 
     function buildMusic(n, it, preview) {
         var cur = preview ? { title: 'الأماكن', channel: 'محمد عبده', user: 'أبو فهد' } : music.cur;
+        /*
+         * «مخفي» (design 'none'): الأغاني تشتغل عادي (المشغّل مو داخل العنصر — agp-so-ythost)، بس ما يبان شي
+         * بشاشة البث. بالمحرر يبان باهت عشان الستريمر يلقاه ويفتح إعداداته.
+         * غير «إخفاء» (it.hidden) اللي يوقف الأداة كلها.
+         */
+        if (it.design === 'none') {
+            n.className += ' mnone';
+            if (!preview) return;
+            var gh = el('span', 'agp-so-aic');
+            gh.innerHTML = NOTE_SVG;
+            n.appendChild(gh);
+            n.appendChild(el('span', 'agp-so-mhint', 'مخفي بالبث — الأغاني تشتغل'));
+            return;
+        }
         var card = it.design !== 'icon';
         n.className += cur ? ' playing' : ' idle';
         var ic = el('span', 'agp-so-aic');
@@ -5178,6 +5192,9 @@
         '.agp-so-mtx small{font-size:.62em;color:rgba(231,224,240,.75)}',
         '.agp-so-mbar{display:block;height:.22em;border-radius:1em;background:rgba(255,255,255,.15);overflow:hidden;margin-top:.15em}',
         '.agp-so-mbar i{display:block;height:100%;border-radius:inherit;background:var(--agp-so-c,#cfc3dc);transition:width 1s linear}',
+        '.agp-so-music.mnone{opacity:.4}',
+        '.agp-so-music.mnone .agp-so-aic{animation:none;filter:grayscale(.6)}',
+        '.agp-so-mhint{font-size:.6em;font-weight:600;color:rgba(231,224,240,.85);white-space:nowrap}',
         '.agp-so-ythost{position:fixed;left:-10px;top:-10px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}',
         '.agp-so-unlock{position:fixed;left:12px;bottom:12px;z-index:99;padding:10px 16px;border-radius:12px;border:0;background:#6e617f;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}'
     ].join('\n');
