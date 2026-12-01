@@ -194,8 +194,8 @@
     function withAl(full) { return full.split(' ').map(function (w) { return /^ال/.test(w) ? w : 'ال' + w; }).join(' '); }
 
     // صور الأوراق النقدية: assets/notes/<الكود>.jpg (من Wikimedia Commons — المصادر بـ assets/notes/SOURCES.md).
-    // [الكود, الفئة المكتوبة على الورقة] — العملة نفسها من C (أو اليورو).
-    var NOTES = [];
+    // [الكود] — العملة نفسها من C (أو اليورو). لإضافة عملة: حط صورتها بنفس الاسم وأضف كودها هنا.
+    var NOTES = [['SAR'], ['BHD'], ['OMR'], ['JOD'], ['EGP'], ['MAD'], ['MRU'], ['INR']];
     var NOTE_CUR = NOTES.map(function (n) {
         var c = n[0] === 'EUR' ? EURO : C.filter(function (x) { return x.iso === n[0]; })[0];
         return c ? { c: c, file: 'assets/notes/' + n[0] + '.jpg' } : null;
