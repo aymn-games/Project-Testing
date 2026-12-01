@@ -312,7 +312,7 @@ var GAME_NAMES = {
   'rock-paper-scissors': 'حجرة ورقة مقص', 'impostor': 'من الأمبوستر؟', 'uno': 'أونو',
   'cowboy-duel': 'بلدة الكاوبوي', 'abyss': 'الهاوية', 'formula-race': 'فورمولا ون',
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
-  'box-war': 'استحواذ'
+  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
