@@ -356,6 +356,49 @@
   .mv-tow-rope .mid{position:absolute;left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px;background:rgba(255,255,255,.5)}
   .mv-tow-rope b{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#fde68a;border:3px solid #fff;box-shadow:0 0 14px rgba(253,230,138,.7);transition:left .3s}
   .mv-tow-auto{color:var(--muted);font-size:11.5px;text-align:center}
+  /* القنبلة (وأي لعبة بلاعبين مرقّمين) */
+  .mv-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+  .mv-numc{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);min-width:0}
+  .mv-numc b{font:700 20px/1 "IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums}
+  .mv-numc small{font-size:11px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mv-numc.hot{border-color:#fb923c;background:rgba(251,146,60,.16);box-shadow:0 0 16px rgba(251,146,60,.35)}
+  .mv-numc.hot small{color:#fed7aa} .mv-numc i{position:absolute;top:-8px;left:-4px;font-style:normal;font-size:18px}
+  .mv-numc.out{opacity:.35;filter:grayscale(1)}
+  button.mv-numc{cursor:pointer;color:inherit;font:inherit} button.mv-numc:active{transform:scale(.95)}
+  .mv-numc .mv-hearts{color:#f43f5e;font-size:10px;letter-spacing:1px}
+  /* الطمع */
+  .mv-gslot{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;border-radius:14px;border:1.5px solid rgba(167,139,250,.4);background:rgba(139,92,246,.1)}
+  .mv-gslot .mv-mem{width:34px;height:34px;font-size:14px} .mv-gslot b{display:block;font-size:14px} .mv-gslot small{color:var(--muted);font-size:11.5px}
+  .mv-gslot em{font-style:normal;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:18px;background:rgba(74,222,128,.18);color:#4ade80}
+  .mv-gslot em.bad{background:rgba(248,113,113,.18);color:#f87171} .mv-gslot i{font-style:normal;color:#fde68a;font-size:12.5px;font-weight:700;min-width:34px;text-align:center}
+  .mv-rank{display:flex;flex-direction:column;gap:5px}
+  .mv-rank>div{position:relative;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);overflow:hidden;font-size:13px}
+  .mv-rank i{position:absolute;inset:0 auto 0 0;background:rgba(139,92,246,.22)} .mv-rank span,.mv-rank b{position:relative} .mv-rank b{color:var(--gold)}
+  /* روليت مخفي */
+  .mv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+  .mv-card2{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:70px;padding:16px 4px 6px;border-radius:12px;cursor:pointer;color:#fff;
+    border:1.5px solid rgba(167,139,250,.45);background:linear-gradient(160deg,#4c1d95,#1e1b4b);font:600 12px "IBM Plex Sans Arabic",sans-serif;text-align:center}
+  .mv-card2:active{transform:scale(.95)} .mv-card2 i{position:absolute;top:3px;right:6px;font-style:normal;font-size:11px;color:#fde68a;font-weight:700} .mv-card2 em{font-style:normal;font-size:22px}
+  /* خمّن العشرة */
+  .mv-tt{display:flex;flex-direction:column;gap:5px}
+  .mv-tt>div{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;border:1.5px solid rgba(196,181,253,.3);background:rgba(44,36,80,.6);font-size:13.5px}
+  .mv-tt>div.top{border-color:rgba(253,230,138,.4)} .mv-tt i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#7c3aed;font-size:11px;font-weight:700}
+  .mv-tt>div.top i{background:#f59e0b;color:#1a1206} .mv-tt span{flex:1;font-weight:600} .mv-tt small{color:#a7f3d0;font-size:11px} .mv-tt b{color:var(--gold);font-size:12px}
+  .mv-tt>div.open{background:rgba(16,70,54,.7);border-color:rgba(110,231,183,.5)} .mv-tt>div.miss{opacity:.6}
+  /* شخبليطة */
+  .mv-draw{display:block;width:100%;border-radius:12px;background:#fff;margin:4px 0 8px}
+  .mv-ask{display:flex;gap:8px;width:100%;margin-top:6px} .mv-ask input{flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid var(--hair);background:rgba(0,0,0,.3);color:var(--text);padding:0 12px;font:600 16px "IBM Plex Sans Arabic",sans-serif}
+  /* سلسلة الكلمات */
+  .mv-chain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+  .mv-chain span{display:flex;flex-direction:column;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(139,92,246,.14);border:1px solid rgba(167,139,250,.35)}
+  .mv-chain b{font-size:14px} .mv-chain small{font-size:10.5px;color:var(--muted)} .mv-chain i{font-style:normal;color:var(--dim)}
+  /* اسم وحيوان (المراجعة) */
+  .mv-rev{margin-bottom:8px;padding:8px;border-radius:12px;border:1px solid var(--hair);background:rgba(255,255,255,.03)}
+  .mv-rev-h{display:flex;justify-content:space-between;margin-bottom:6px;font-size:13.5px} .mv-rev-h span{color:var(--gold);font-weight:700}
+  .mv-rev-c{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:5px}
+  .mv-rev-c button,.mv-rev-c span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border-radius:9px;border:1.5px solid rgba(248,113,113,.35);background:rgba(248,113,113,.08);color:var(--text);font:600 12.5px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+  .mv-rev-c button.on{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.14)} .mv-rev-c button.dup{border-style:dashed}
+  .mv-rev-c span{opacity:.4;cursor:default;border-color:var(--hair)} .mv-rev-c small{font-size:10px;color:var(--muted);font-weight:500}
   /* استحواذ: 30 صندوق، الأزرق يسار والأحمر يمين (نفس شاشة الستريمر) */
   .mv-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 5px;direction:ltr;position:relative}
   .mv-boxes::after{content:"";position:absolute;top:-6px;bottom:-6px;left:50%;width:3px;margin-left:-1.5px;border-radius:3px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.25),transparent);pointer-events:none}

@@ -505,8 +505,60 @@ class Component extends DCLogic {
     return out; }
   componentDidMount(){ try{ if(localStorage.getItem(SHIP.keys.guideHide)!=='1') this.setState({guideOn:true}); }catch(e){ this.setState({guideOn:true}); } this.onFs=()=>this.setState({fs:!!document.fullscreenElement}); document.addEventListener('fullscreenchange',this.onFs); const A=this.fallAud=new Audio(FALL_SOUND); A.preload='auto'; A.oncanplaythrough=()=>{ this.fallOk=true; }; A.onerror=()=>{ this.fallOk=false; }; this.fit=()=>this.setState({narrow:innerWidth<820,vw:innerWidth,vh:innerHeight-80,scale:Math.min(innerWidth/1920,(innerHeight-80)/1000)}); this.fit(); addEventListener('resize',this.fit);
     // الشات والهدايا من البث المتصل بمكتبة الألعاب
-    SHIP.connect(); this.unsub=SHIP.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=SHIP.onGift(p=>this.onGift(this.reg.nameFor(p),p.giftName,p.giftValue)); }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); document.removeEventListener('fullscreenchange',this.onFs); this.unsub?.(); this.unsubGift?.(); this.clearAll(); }
+    SHIP.connect(); this.unsub=SHIP.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=SHIP.onGift(p=>this.onGift(this.reg.nameFor(p),p.giftName,p.giftValue)); this.attachRemote(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); document.removeEventListener('fullscreenchange',this.onFs); this.unsub?.(); this.unsubGift?.(); this.rc?.detach(); this.clearAll(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر
+  // (الحكم على الإجابات، طوق النجاة، البدء والإعادة)، والإعدادات تتغيّر وقت المباراة (نفس نافذة إعدادات المباراة)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const rows=[
+      {section:'نظام الإقصاء',key:'sys',rc:['نظام الإقصاء'],type:'choice',label:'نظام الإقصاء',options:SYS.map(x=>x.icon+' '+x.name),hint:'كم غلطة لين يطيح اللاعب من السفينة'},
+      {section:'اللعب',key:'time',rc:['وقت الإجابة'],type:'choice',label:'⏳ وقت الإجابة',options:TIMES.map(t=>t+' ث'),note:'من السؤال الجاي'},
+      {section:'اللعب',key:'types',rc:['أنواع الأسئلة'],type:'multi',label:'أنواع الأسئلة',options:TYPES.map(t=>t.icon+' '+t.label),minPick:1},
+      {section:'🛟 طوق النجاة',key:'gift',rc:['هدية الطوق'],type:'choice',label:'هدية طوق النجاة (للعرض)',options:GIFTS.map(g=>g[0]+' '+g[1])},
+      {section:'🛟 طوق النجاة',key:'extra',rc:['حماية إضافية'],type:'toggle',label:'حماية إضافية',hint:'اللاعب يقدر ياخذ طوق جديد بعد ما يستخدم الأول'},
+      {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'اللي يكتب كلمة الدخول يركب السفينة'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; if(k==='types') return S.types.map((x,i)=>x?i:-1).filter(i=>i>=0); if(k==='time') return Math.max(0,TIMES.indexOf(S.time)); if(k==='autoJoin') return !!S.autoJoin; if(k==='extra') return !!S.extra; return S[k]; },
+      set:(k,v)=>{
+        if(k==='types'){ if(!v.length) return 'لازم يكون فيه نوع أسئلة واحد على الأقل'; this.setState({types:TYPES.map((_,i)=>v.includes(i))},()=>this.save()); }
+        else if(k==='time') this.setState({time:TIMES[v]},()=>this.save());
+        else if(k==='autoJoin') this.setState({autoJoin:!!v});
+        else this.setState({[k]:k==='extra'?!!v:v},()=>this.save()); }
+    });
+    const curP=()=>{ const S=this.state; return S.players.find(p=>p.id===S.cur); };
+    const pend=()=>{ const S=this.state, c=curP(); return S.phase==='ask'&&!S.duel&&S.chat.filter(m=>m.ans&&!m.res&&c&&m.name===c.name).pop(); };
+    const dHead=()=>{ const S=this.state; return S.phase==='ask'&&S.duel?S.chat.filter(m=>m.ans).find(m=>!m.res):null; };
+    this.rc=RC.attach({ game:'survival-ship', page:'شاشة اللعب', connect:SHIP.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state, c=curP(); return S.phase==='over'?'🏆 فاز '+((S.players.find(p=>p.id===S.winner)||{}).name||''):S.phase==='ready'?'بانتظار «ابدأ»':(c?'دور '+c.name:'')+' · باقي '+this.alive().length; },
+      commands:[
+        { names:['ابدأ','ابدا'], label:'ابدأ المباراة', tone:'primary', when:()=>this.state.phase==='ready', run:()=>{ if(this.state.phase!=='ready') return {ok:false,msg:'المباراة شغالة'}; if(this.alive().length<2) return {ok:false,msg:'لازم لاعبين على الأقل'}; this.setState({guideOn:false}); this.start(); return 'بدأت المباراة'; } },
+        { names:['قبول'], get label(){ const m=pend()||dHead(); return '✅ قبول'+(m?' «'+m.text+'»':''); }, tone:'primary', when:()=>!!(pend()||dHead()),
+          run:()=>{ const m=pend(), d=dHead(); if(m){ this.judgeMsg(m.id,true); return 'انقبلت'; } if(d){ this.duelJudge(d.id,true); return 'انقبلت'; } return {ok:false,msg:'ما فيه إجابة'}; } },
+        { names:['رفض'], label:'❌ رفض', tone:'danger', when:()=>!!(pend()||dHead()),
+          run:()=>{ const m=pend(), d=dHead(); if(m){ this.judgeMsg(m.id,false); return 'انرفضت'; } if(d){ this.duelJudge(d.id,false); return 'انرفضت'; } return {ok:false,msg:'ما فيه إجابة'}; } },
+        { names:['صح'], label:'✅ صح (بدون إجابة مكتوبة)', desc:'الستريمر يحكم يدوياً', when:()=>this.state.phase==='ask'&&!pend()&&!dHead()&&!this.state.duel, run:()=>{ this.resolve('ok'); return 'صح'; } },
+        { names:['غلط'], label:'❌ غلط', desc:'الستريمر يحكم يدوياً', tone:'danger', when:()=>this.state.phase==='ask'&&!pend()&&!dHead()&&!this.state.duel, run:()=>{ this.resolve('bad'); return 'غلط'; } },
+        { names:['طوق'], get label(){ const c=curP(); return '🛟 طوق نجاة'+(c?' لـ'+c.name:''); }, when:()=>this.state.phase==='ask'&&!!curP(), run:()=>{ const c=curP(); if(!c) return {ok:false,msg:'ما فيه صاحب دور'}; const err=(()=>{ let t=null; const o=this.toast; this.toast=x=>{ t=x; }; try{ this.giveGold(); } finally { this.toast=o; } return t; })(); return err?{ok:false,msg:err}:'طوق نجاة لـ'+c.name; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>this.state.phase==='over', run:()=>{ this.replay(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (اللوبي)', confirm:'ترجع للوبي؟', when:()=>this.state.phase==='over', run:()=>{ setTimeout(()=>{ location.href=LOBBY_URL; },600); return 'رجوع للوبي'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>SHIP.go(LIBRARY_URL),600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['survival-ship'])
+  boardState(){ const S=this.state, c=S.players.find(p=>p.id===S.cur), stages=SYS[S.sys].stages, W=S.players.find(p=>p.id===S.winner);
+    const m=S.phase==='ask'&&!S.duel?S.chat.filter(x=>x.ans&&!x.res&&c&&x.name===c.name).pop():null, dh=S.phase==='ask'&&S.duel?S.chat.filter(x=>x.ans).find(x=>!x.res):null;
+    let cover=null, main=null;
+    if(S.phase==='over'){ cover={icon:'🏆',title:'فاز '+(W?W.name:''),sub:'آخر واحد على السفينة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(S.phase==='ready'){ cover={icon:'⚓',title:'بانتظار بدء المباراة',sub:this.alive().length+' لاعب على السفينة'}; main={cmd:'ابدأ',label:'ابدأ المباراة',icon:'play'}; }
+    else if(m||dh) main={cmd:'قبول',label:'✅ قبول «'+(m||dh).text+'»',icon:'play'};
+    const q=S.q&&S.phase==='ask'?{type:TYPES[S.q.ti]?TYPES[S.q.ti].icon+' '+TYPES[S.q.ti].label:'',letter:S.q.letter}:null;
+    const st=p=>p.out?'طاح':p.dmg?STG[stages[Math.min(p.dmg,stages.length)-1]]?.label||'':'سليم';
+    return { kind:'survival-ship', phaseName:S.phase==='over'?'انتهت':S.phase==='ready'?'جاهزين':S.duel?'⚔️ مواجهة':'الجولة '+S.round, chip:S.phase==='ask'?'live':S.phase==='over'?'over':'',
+      timer:S.phase==='ask'&&!S.paused?{left:S.left*1000,total:S.total*1000}:null,
+      players:S.players.map(p=>({n:p.name,out:p.out,busy:p.id===S.cur||(S.duel||[]).includes(p.id)?1:null,badge:p.gold?'🛟':'',note:st(p)+(p.gold?' · معه طوق':'')})),
+      events:(S.chat||[]).slice(-7).reverse().map(x=>({k:x.res==='ok'?'ok':x.res==='bad'?'fail':'info',t:x.name+': '+x.text,at:''})),
+      cover, main, exit:'خروج',
+      data:{ q, cur:c?c.name:'', duel:S.duel?S.duel.map(id=>(S.players.find(p=>p.id===id)||{}).name):null, ans:m?{n:m.name,t:m.text,dup:!!m.dup}:dh?{n:dh.name,t:dh.text,dup:!!dh.dup}:null, paused:!!S.paused, ev:S.ev?S.ev.icon+' '+S.ev.text:'' } }; }
   clearAll(){ clearInterval(this.iv); (this.ctm||[]).forEach(clearTimeout); (this.tm||[]).forEach(clearTimeout); this.tm=[]; }
   later(fn,ms){ (this.tm=this.tm||[]).push(setTimeout(fn,ms)); }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }

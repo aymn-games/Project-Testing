@@ -224,7 +224,7 @@
      *   phaseName نص المرحلة، chip: لون الشريحة (attack | recover | live | over)
      *   timer     {left, total} بالملي ثانية، أو cd: رقم العد التنازلي
      *   teams     [{name, color:'blue'|'red'|'#hex', score, sub, players:[{n, img, badge, busy, note, out}]}]
-     *   players   نفس شكل لاعبي الفريق — للألعاب الفردية
+     *   players   نفس شكل لاعبي الفريق — للألعاب الفردية (strip:false يخفي شريطهم فوق لو اللوحة فيها اللاعبين)
      *   events    [{k:'ok'|'fail'|'info', t, at}]
      *   cover     {icon, title, sub} — غطاء فوق اللوحة (شاشة الشرح، العد، الفائز)
      *   main      {cmd, label, icon:'play'|'stop'|'again', tone:'go'|'stop', disabled} — الزر الكبير الثابت تحت
@@ -349,6 +349,105 @@
                 (d.ch ? '<div class="mv-hint"><small>أول من يكتب</small><b>' + esc(d.ch) + '</b></div>' : '') +
                 '<small class="mv-tow-auto">الدخول التلقائي: ' + (d.autoJoin ? 'مفعّل' : 'مقفول') + '</small></div>';
         },
+        // القنبلة: اللاعبين بأرقامهم، واللي معه القنبلة يضيء (المُقصى باهت)
+        'bomb': function (b) {
+            var d = b.data || {};
+            return (d.hidden ? '<div class="mv-note" style="text-align:center;margin:0 0 8px">⏱ الوقت مخفي (نفس شاشة الستريمر)</div>' : '') +
+                '<div class="mv-nums">' + (d.players || []).map(function (p) {
+                    return '<span class="mv-numc' + (p.out ? ' out' : '') + (d.holder === p.id ? ' hot' : '') + '"><b>' + p.id + '</b><small>' + esc(p.n) + '</small>' + (d.holder === p.id ? '<i>💣</i>' : '') + '</span>';
+                }).join('') + '</div>';
+        },
+        // الطمع: أصحاب الدور (نقاط الدور والمهلة وآخر رقم)، وترتيب الرصيد
+        'greed': function (b) {
+            var d = b.data || {};
+            var h = (d.slots || []).map(function (s) {
+                return '<div class="mv-gslot"><span class="mv-mem"><b>' + esc(Array.from(s.n)[0] || '؟') + '</b></span><span class="mv-grow"><b>' + esc(s.n) + '</b><small>رصيده ' + s.total + ' · الدور +' + s.turn + '</small></span>' +
+                    (s.res ? '<em class="' + (s.res === 1 ? 'bad' : '') + '">' + s.res + '</em>' : '') + '<i>' + (s.busy ? '…' : s.left + ' ث') + '</i></div>';
+            }).join('');
+            h += '<div class="mv-vlbl">الترتيب · الهدف ' + esc(d.target) + '</div><div class="mv-rank">' + (d.top || []).map(function (p, i) {
+                var w = Math.max(3, Math.min(100, p.t / Math.max(1, d.target) * 100));
+                return '<div><span>' + (i + 1) + '. ' + esc(p.n) + '</span><i style="width:' + w + '%"></i><b>' + p.t + '</b></div>';
+            }).join('') + '</div>';
+            return h;
+        },
+        // الروليتات: اللاعبين الباقين بأرقامهم، اللي وقفت عليه العجلة يضيء، والمقصيين تحت
+        'roulette': function (b) {
+            var d = b.data || {};
+            var card = function (p, cls) {
+                var inner = '<b>' + esc(p.num) + '</b><small>' + esc(p.n) + '</small>' + (p.h != null ? '<small class="mv-hearts">' + '❤'.repeat(Math.max(0, p.h)) + '</small>' : '') + (cls.indexOf('hot') >= 0 ? '<i>🎯</i>' : '');
+                // وقت الاختيار: الضغط على رقم = استهداف (بدل صاحب الدور)
+                return d.pick && cls.indexOf('out') < 0 && p.id !== d.chooser
+                    ? '<button type="button" class="mv-numc' + cls + '" data-cmdx="' + esc(d.pick) + '" data-arg="' + esc(p.num) + '" data-confirm="تستهدف ' + esc(p.n) + '؟">' + inner + '</button>'
+                    : '<span class="mv-numc' + cls + '">' + inner + '</span>';
+            };
+            return (d.auto ? '<div class="mv-note" style="text-align:center;margin:0 0 8px">🔁 اللف التلقائي مفعّل</div>' : '') +
+                (d.extra ? '<div class="mv-hint"><span>' + esc(d.extra) + '</span></div>' : '') +
+                '<div class="mv-nums">' + (d.live || []).map(function (p) { return card(p, p.n === d.landed ? ' hot' : ''); }).join('') + '</div>' +
+                ((d.out || []).length ? '<div class="mv-vlbl">المقصيين (' + d.out.length + ')</div><div class="mv-nums">' + d.out.map(function (p) { return card(p, ' out'); }).join('') + '</div>' : '');
+        },
+        // روليت مخفي: صاحب الدور، والبطاقات المقلوبة (اللاعبين مخفيين وراها) — الضغط يختار البطاقة
+        'tribe-roulette': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.chooser) h += '<div class="mv-hint"><span>' + (d.revive ? '💚 ' + esc(d.chooser) + ' يختار بطاقة يرجّع اللي وراها' : '🎯 ' + esc(d.chooser) + ' يختار ' + esc(d.deck || 'بطاقة') + ' يقصي اللي وراها') + '</span></div>';
+            if ((d.cards || []).length) h += '<div class="mv-cards">' + d.cards.map(function (c) {
+                return '<button type="button" class="mv-card2" data-cmdx="بطاقة" data-arg="' + c.num + '" data-confirm="تفتح البطاقة ' + c.num + '؟"><i>' + c.num + '</i>' + (c.icon ? '<em>' + esc(c.icon) + '</em>' : '') + '<span>' + esc(c.name) + '</span></button>';
+            }).join('') + '</div>';
+            else h += '<div class="mv-note" style="text-align:center">' + (d.landed ? 'وقفت على ' + esc(d.landed) : 'لف العجلة عشان يطلع صاحب الدور') + '</div>';
+            return h;
+        },
+        // سفينة النجاة: صاحب الدور (أو المواجهة)، الحرف والنوع، والإجابة اللي تنتظر الحكم
+        'survival-ship': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.ev) h += '<div class="mv-note" style="text-align:center;margin:0 0 8px">' + esc(d.ev) + '</div>';
+            if (d.cur || d.duel) h += '<div class="mv-turn" style="--tc:#38bdf8"><span class="mv-mem"><b>' + esc(Array.from(d.cur || (d.duel || [])[0] || '؟')[0]) + '</b></span><span><small>' + (d.duel ? '⚔️ مواجهة' : 'الدور على') + '</small><b>' + esc(d.duel ? d.duel.join(' ضد ') : d.cur) + '</b></span></div>';
+            if (d.q) h += '<div class="mv-q"><small>' + esc(d.q.type) + '</small><b>حرف «' + esc(d.q.letter) + '»</b></div>';
+            if (d.ans) h += '<div class="mv-vlbl">إجابة ' + esc(d.ans.n) + (d.ans.dup ? ' · ⚠️ مكررة' : '') + '</div><div class="mv-hint"><b>' + esc(d.ans.t) + '</b></div>';
+            return h || '<div class="mv-note" style="text-align:center">بانتظار الدور</div>';
+        },
+        // محِك العقول: اللاعبين بالجولة وسؤال كل واحد ونقاطه، وكم باقي ما لعب
+        'lamha': function (b) {
+            var d = b.data || {};
+            return (d.slots || []).map(function (x) {
+                return '<div class="mv-gslot"><span class="mv-mem"><b>' + esc(Array.from(x.n)[0] || '؟') + '</b></span><span class="mv-grow"><b>' + esc(x.n) + '</b><small>' + (x.q ? esc(x.cat ? x.cat + ' · ' : '') + esc(x.q) : 'بانتظار السؤال') + '</small></span><i>' + esc(x.score) + '</i></div>';
+            }).join('') + '<div class="mv-note" style="text-align:center">باقي ' + esc(d.left) + ' لاعب ما لعبوا بهالمرحلة</div>';
+        },
+        // خمّن العشرة: السؤال والصناديق العشرة (المقفولة بدون جواب — نفس شاشة الستريمر)
+        'top-ten': function (b) {
+            var d = b.data || {};
+            return '<div class="mv-q" style="margin-bottom:8px"><b style="font-size:18px">' + esc(d.q || '') + '</b></div><div class="mv-tt">' + (d.boxes || []).map(function (x) {
+                return '<div class="' + (x.answer ? (x.missed ? 'miss' : 'open') : '') + (x.rank <= 3 ? ' top' : '') + '"><i>' + x.rank + '</i><span>' + (x.answer ? esc(x.answer) : '🔒') + '</span>' + (x.by ? '<small>' + esc(x.by) + '</small>' : '') + '<b>' + x.pts + '</b></div>';
+            }).join('') + '</div>';
+        },
+        // شخبليطة: الرسمة نفسها (صورة مصغّرة من شاشة الستريمر)، والكلمة، وخانة الكلمة السرية
+        'draw': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.ask) h += '<div class="mv-q"><small>اكتب الكلمة السرية — الجولة تبدأ والستريمر يرسم</small><div class="mv-ask"><input type="text" data-txt="__askword" maxlength="30" placeholder="مثال: قطة" enterkeyhint="go">' +
+                '<button type="button" class="btn" data-askword data-save="__askword">ابدأ</button></div></div>'; // data-txt: الكتابة تبقى مع تحديث الشاشة
+            if (d.img) h += '<img class="mv-draw" alt="الرسمة" src="' + esc(d.img) + '">';
+            if (d.word && d.phase !== 'word') h += '<div class="mv-note" style="text-align:center">الكلمة: <b>' + esc(d.word) + '</b>' + (d.phase === 'reveal' ? (d.winner ? ' · خمّنها ' + esc(d.winner) : ' · ما أحد عرفها') : '') + '</div>';
+            return h;
+        },
+        // سلسلة الكلمات: الحرف المطلوب، والفئة، وآخر كلمات بالسلسلة
+        'word-chain': function (b) {
+            var d = b.data || {};
+            return (d.letter ? '<div class="mv-hint"><small>' + esc(d.cat) + ' · الكلمة الجاية تبدأ بـ</small><b>«' + esc(d.letter) + '»</b></div>' : '') +
+                (d.hint ? '<div class="mv-note" style="text-align:center;margin:0 0 8px">💡 ' + esc(d.hint) + '</div>' : '') +
+                '<div class="mv-chain">' + (d.chain || []).map(function (c) { return '<span><b>' + esc(c.w) + '</b>' + (c.by ? '<small>' + esc(c.by) + '</small>' : '<small>البداية</small>') + '</span>'; }).join('<i>←</i>') + '</div>';
+        },
+        // اسم وحيوان: الحرف والفئات، ووقت المراجعة: إجابات كل لاعب (الضغط على الخانة يقبلها أو يرفضها)
+        'word-categories': function (b) {
+            var d = b.data || {}, h = '';
+            if (d.letter) h += '<div class="mv-hint"><small>الحرف</small><b>«' + esc(d.letter) + '»</b><small>' + (d.cats || []).map(esc).join(' · ') + '</small></div>';
+            if ((d.review || []).length) h += d.review.map(function (r) {
+                return '<div class="mv-rev"><div class="mv-rev-h"><b>' + esc(r.n) + '</b><span>' + r.total + ' نقطة</span></div><div class="mv-rev-c">' + r.cells.map(function (c, k) {
+                    var lbl = esc((d.cats || [])[k] || '');
+                    return c.has ? '<button type="button" class="' + (c.on ? 'on' : '') + (c.dup ? ' dup' : '') + '" data-cmdx="خانة" data-arg="' + esc(r.n) + '|' + k + '"><small>' + lbl + '</small>' + esc(c.w) + '</button>'
+                        : '<span><small>' + lbl + '</small>—</span>';
+                }).join('') + '</div></div>';
+            }).join('');
+            else if (d.letter) h += '<div class="mv-note" style="text-align:center">أرسلوا ' + esc(d.sent) + ' لاعب</div>';
+            return h;
+        },
         'box-war': function (b) {
             var boxes = (b.data && b.data.boxes) || [];
             return '<div class="mv-boxes">' + boxes.map(function (x) {
@@ -407,7 +506,7 @@
                 var a0 = +b.teams[0].score || 0, a1 = +b.teams[1].score || 0, tot = Math.max(1, a0 + a1);
                 html += '<div class="mv-tug"><i style="width:' + (a0 / tot * 100) + '%;background:' + esc(tcol(b.teams[0].color)) + '"></i><i style="width:' + (a1 / tot * 100) + '%;background:' + esc(tcol(b.teams[1].color)) + '"></i></div>';
             }
-        } else if (b.players && b.players.length) {
+        } else if (b.players && b.players.length && b.strip !== false) { // strip:false = اللوحة نفسها فيها اللاعبين
             html += '<div class="mv-strip">' + b.players.slice(0, 24).map(function (p) { return '<span class="mv-pl">' + memHtml(p, '') + '<small>' + esc(p.n) + '</small>' + (p.badge != null && p.badge !== '' ? '<em>' + esc(p.badge) + '</em>' : '') + '</span>'; }).join('') + '</div>';
         }
         var area = BOARDS[b.kind] ? BOARDS[b.kind](b) : '';
@@ -586,6 +685,7 @@
         if (!t || t.disabled) return;
         var v, it;
         if ((v = t.getAttribute('data-panel')) != null) { S.panel = v || null; render(); return; }
+        if (t.hasAttribute('data-askword')) { var wi = app.querySelector('[data-txt="__askword"]'), wv = wi ? wi.value.trim() : ''; if (!wv) { toast('اكتب الكلمة أولاً', false); return; } sendCmd('الكلمة', wv); wi.value = ''; return; }
         // ضغطة على عنصر باللوحة (مربع، صندوق، خلية…): أمر مباشر بقيمته
         if ((v = t.getAttribute('data-cmdx'))) {
             var arg = t.getAttribute('data-arg') || '', cf = t.getAttribute('data-confirm');
