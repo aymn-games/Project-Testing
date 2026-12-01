@@ -1382,7 +1382,7 @@ module.exports = { createGame: createGame, ROLE_NAMES: ROLE_NAMES, REVEAL_MS: RE
             $('vvMsgs').classList.toggle('hide', !isOpen);
             $('vvMsgs').classList.toggle('maf', maf);
             $('vvSend').classList.toggle('maf', maf);
-            $('vvIn').placeholder = maf ? 'رسالة سرية لـ' + SECRET[ch].replace('شات ', '') + '… واكتب @ لتمنشن' : 'اكتب للقرية… واكتب @ لتمنشن أحدًا';
+            $('vvIn').placeholder = maf ? 'رسالة سرية ' + SECRET[ch].replace('شات ال', 'لل') + '… واكتب @ لتمنشن' : 'اكتب للقرية… واكتب @ لتمنشن أحدًا';
             var key = ch + ':' + (last ? last.n : 0) + ':' + isOpen;
             if (key === msgKey) return; msgKey = key;
             $('vvMsgs').innerHTML = list.length ? list.map(msgHtml).join('') : '<div class="empty">' + (maf ? SECRET_EMPTY[ch] || 'شات سري بينك وبين باقي ' + SECRET[ch].replace('شات ', '') + '. لا أحد غيركم يراه.' : 'النقاش بدأ… اكتب للقرية مين تشك فيه.') + '</div>';
