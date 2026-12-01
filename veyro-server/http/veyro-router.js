@@ -507,11 +507,11 @@ function handleStreamlabsOAuthStart(req, res, body, user) {
 
 /**
  * GET /api/streamlabs/oauth/callback?code=&state= (رجوع Streamlabs) → socket token → نفس ربط لصق الرمز،
- * ويرجّع الستريمر لـVeyro: veyro/index.html?sl=<ok|cancelled|expired|failed|invalid_token>#tools/donations
+ * ويرجّع الستريمر لصفحة «ربط ستريم لابز» بفيرو: veyro/index.html?view=streamlabs&sl=<ok|cancelled|expired|failed|invalid_token>
  */
 function handleStreamlabsOAuthCallback(req, res) {
   function back(status) {
-    res.writeHead(302, { Location: config.frontendBaseUrl + '/veyro/index.html?sl=' + encodeURIComponent(status) + '#tools/donations' });
+    res.writeHead(302, { Location: config.frontendBaseUrl + '/veyro/index.html?view=streamlabs&sl=' + encodeURIComponent(status) });
     res.end();
   }
   var oauth = require('../streamlabs/streamlabs-oauth').get();
