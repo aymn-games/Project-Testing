@@ -105,7 +105,9 @@
     var sim = PH.createSim({ difficulty: cfg.round.difficulty, speedMul: cfg.round.speedMul, maxStunSec: cfg.round.maxStunSec });
     var scene = null, no3d = false;
     var stage = $('stage');
-    import('./cc-scene.js').then(function (m) {
+    // المسار نسبةً لهذا الملف (يشتغل بصفحة اللعبة وبنسخة التجربة المستقلة)
+    var HERE = (document.currentScript && document.currentScript.src) ? document.currentScript.src.replace(/[^/]*$/, '') : './';
+    import(HERE + 'cc-scene.js').then(function (m) {
         try {
             scene = m.createScene(stage, sim, { quality: cfg.display.quality, character: cfg.display.character, accent: cfg.display.accent });
             scene.setCamera({ distance: cfg.display.camDistance, sensitivity: cfg.display.camSensitivity });
@@ -146,6 +148,16 @@
         if (e.code === 'KeyE' && engine.phase === 'running') { var b = sim.interact(); if (b) { AU.play('button'); toast('hero', '🔧 ' + b.label, b.holdSec + ' ثواني'); } }
     });
     addEventListener('keyup', function (e) { keys[e.code] = false; });
+    // أزرار اللمس (جوال/تابلت): نفس مفاتيح الكيبورد
+    if ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || params.get('touch') === '1') {
+        document.body.classList.add('touch');
+        Array.prototype.forEach.call(document.querySelectorAll('#touch button'), function (b) {
+            var code = b.getAttribute('data-k');
+            var down = function (e) { e.preventDefault(); AU.unlock(); b.classList.add('on'); if (!keys[code]) { keys[code] = true; if (code === 'Space') input.jumpPressed = true; if (code === 'KeyE' && engine.phase === 'running') { var bt = sim.interact(); if (bt) { AU.play('button'); toast('hero', '🔧 ' + bt.label, bt.holdSec + ' ثواني'); } } } };
+            var up = function (e) { e.preventDefault(); b.classList.remove('on'); keys[code] = false; };
+            b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+        });
+    }
     addEventListener('blur', function () { keys = {}; });
     function readInput() {
         input.forward = !!(keys.KeyW || keys.ArrowUp); input.back = !!(keys.KeyS || keys.ArrowDown);

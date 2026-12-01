@@ -199,7 +199,19 @@ table.fx input{width:52px;height:28px;border-radius:8px;border:1px solid var(--l
 .tierrow{display:grid;grid-template-columns:90px 1fr 1fr 30px;gap:6px;margin:4px 0}
 .tierrow input,.tierrow select{height:32px;border-radius:9px;border:1px solid var(--line);background:#0f1426;color:#fff;font-family:inherit;padding:0 6px}
 .tierrow .del{border-radius:9px;border:1px solid rgba(248,113,113,.4);background:transparent;color:#fca5a5}
+/* ================= أزرار اللمس (تظهر بشاشات اللمس فقط) ================= */
+#touch{direction:ltr;display:none;position:fixed;inset:auto 0 0 0;z-index:12;pointer-events:none;padding:0 max(12px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area-inset-bottom,0px))}
+body.touch #touch{display:flex;justify-content:space-between;align-items:flex-end}
+#touch .pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px);gap:6px;pointer-events:auto}
+#touch .act{display:grid;grid-template-columns:repeat(2,64px);gap:8px;pointer-events:auto;align-items:end}
+#touch button{border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(10,12,24,.55);color:#fff;font:900 22px 'Zain',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(6px)}
+#touch button.on{background:var(--agp-accent);border-color:var(--agp-accent)}
+#touch .jump{grid-column:1/-1;height:76px;font-size:18px;background:rgba(255,61,127,.35)}
+#touch .small{height:52px;font-size:15px}
+body.touch #topBtns{bottom:auto;top:calc(150px + env(safe-area-inset-top,0px))}
+.screen{overflow:auto;padding:16px}
 @media (max-width:900px){.meter,#vitals,#abilities{width:44vw}#feed{display:none}.logo{font-size:2.8em}.teams,.hl{grid-template-columns:1fr}}
+@media (max-width:640px){#hud{font-size:12px}.meter{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(50vw - 12px);padding:6px 8px}#chaosMeter{left:8px}#heroMeter{right:8px}#heroMeter .sub:nth-of-type(2),#shareBarW{display:none}#topCenter{top:calc(6px + env(safe-area-inset-top,0px));width:calc(100vw - 16px)}#timer{font-size:2em}#vitals{left:8px;top:calc(98px + env(safe-area-inset-top,0px));bottom:auto;width:calc(50vw - 12px);padding:6px 8px}#vitals .row span{width:44px}#abilities{right:8px;top:calc(98px + env(safe-area-inset-top,0px));bottom:auto;width:calc(50vw - 12px);padding:6px 8px}#warning{font-size:1.5em;white-space:normal;width:86vw}.card{padding:18px 16px}.keys{display:none}#bigCount{font-size:6em}body.touch #topBtns{top:calc(228px + env(safe-area-inset-top,0px));bottom:auto}#topBtns button{height:30px;font-size:12px}#touch{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}.meter h3 small{display:none}#touch .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}}
 </style>
 </head>
 <body>
@@ -288,6 +300,10 @@ table.fx input{width:52px;height:28px;border-radius:8px;border:1px solid var(--l
   </div>
 </div>
 
+<div id="touch" aria-label="أزرار اللمس">
+  <div class="pad"><span></span><button data-k="KeyW" aria-label="للأمام">▲</button><span></span><button data-k="KeyA" aria-label="يسار">◀</button><button data-k="KeyS" aria-label="للخلف">▼</button><button data-k="KeyD" aria-label="يمين">▶</button></div>
+  <div class="act"><button class="small" data-k="ShiftLeft">اندفاع</button><button class="small" data-k="KeyE">E</button><button class="jump" data-k="Space">قفز</button></div>
+</div>
 <div id="topBtns"><button id="btnDash">⚙️ لوحة التحكم (F2)</button><button id="btnPauseFloat">⏸ إيقاف</button></div>
 
 <aside id="dash" aria-label="لوحة تحكم الستريمر">

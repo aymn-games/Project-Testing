@@ -16,3 +16,6 @@ backend/screen-media/
 veyro-server/veyro-data.sqlite
 veyro-server/veyro-data.sqlite-*
 veyro-server/screen-media/
+
+# نسخة التجربة المستقلة لـ Chaos Control (tools/build-play.js)
+games/chaos-control/dist-play/
