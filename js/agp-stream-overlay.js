@@ -3175,6 +3175,13 @@
             k = reuse.keyer;
             v.style.filter = ''; v.style.opacity = '';
             if (k) k.canvas.style.filter = '';
+            // الفيديو صار محفوظ بالذاكرة (blob): ننقله له عشان التقديم والتأخير يصير فوري بدون تحميل من السيرفر
+            var bc = vidBlobs[it.video.id];
+            if (bc && bc.url && v.src !== bc.url && v.paused) {
+                var keepT = v.currentTime;
+                v.src = bc.url;
+                v.addEventListener('loadedmetadata', function () { try { v.currentTime = keepT || Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }, { once: true });
+            }
             // واقف على أول لقطة (بعد ما خلص «جرّب» مثلاً): نرجّعه لنفس لقطة المعاينة
             if (!v.currentTime && v.readyState >= 1) { try { v.currentTime = Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }
         } else {
