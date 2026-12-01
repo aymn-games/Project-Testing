@@ -10,6 +10,8 @@
  *   }
  * Layout: the eliminator's photo in the right circle, the eliminated
  * player's in the left circle, "<actor> أقصى <target>" in the bottom banner.
+ * البطاقة تطلع بعد لما صاحبها يطلع بنفسه أو بانتهاء الوقت (opts.reason):
+ * self = صورته بالدائرتين و«X أقصى نفسه»، timeout = صورته و⏱ و«X طلع بانتهاء الوقت».
  *
  * Every position is a percentage of the card image's own pixel size
  * (CARD_TEMPLATES), so the card scales to any width. Photos sit behind the
@@ -261,6 +263,19 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             ';width:' + pct(hole.w + bleed * 2, tpl.width) + ';height:' + pct(hole.h + bleed * 2, tpl.height) + ';';
     }
 
+    // دائرة بدل صورة (مثلاً ⏱ لما يطلع اللاعب بانتهاء الوقت).
+    function glyphHtml(glyph, hole, tpl) {
+        return '<div class="agp-elimcard-avatar" style="' + holeStyle(hole, tpl.holeBleed, tpl) +
+            (tpl.avatarBg ? 'background:' + tpl.avatarBg + ';' : '') + '"><div class="agp-elimcard-avatar-fallback" style="font-size:11cqw">' + glyph + '</div></div>';
+    }
+
+    function samePlayer(a, b) {
+        if (!a || !b) return false;
+        if (a === b) return true;
+        if (a.id && b.id) return String(a.id) === String(b.id);
+        return playerName(a) === playerName(b);
+    }
+
     function avatarHtml(player, hole, tpl) {
         var name = playerName(player);
         var initials = escapeHtml(name.trim().slice(0, 2).toUpperCase() || '؟');
@@ -310,20 +325,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
 
         /**
-         * @param {Object} actor - the eliminating player (must own a card)
-         * @param {Object} target - the eliminated player
+         * @param {Object} actor - صاحب البطاقة: اللي أقصى، أو اللي طلع بنفسه/بالوقت
+         * @param {Object} target - اللي انقصى (يتجاهل مع self/timeout)
+         * @param {Object} [opts]
+         * @param {string} [opts.reason] - 'kill' (الافتراضي) · 'self' أقصى نفسه ·
+         *   'timeout' طلع بانتهاء الوقت. لو actor وtarget نفس اللاعب يصير 'self' تلقائياً.
          * @returns {string} HTML for the card; fills its container's width
          */
-        renderHtml: function (actor, target) {
+        renderHtml: function (actor, target, opts) {
             var tpl = templateFor(actor);
             if (!tpl) return '';
             injectStyles();
+            var reason = opts && opts.reason;
+            if (reason !== 'self' && reason !== 'timeout') reason = samePlayer(actor, target) ? 'self' : 'kill';
+            if (reason !== 'kill') target = actor;
 
             // textBox اختياري — بطاقة بدونه تعرض الصورتين فقط بدون جملة.
             var textHtml = '';
             var tb = tpl.textBox;
             if (tb) {
-                var text = playerName(actor) + ' أقصى ' + playerName(target);
+                // الجملة على 3 أجزاء: [الاسم] [الفعل] [المقصى] — تتغير مع سبب الطلعة.
+                var parts = reason === 'self' ? [playerName(actor), 'أقصى', 'نفسه']
+                    : reason === 'timeout' ? [playerName(actor), 'طلع بانتهاء', 'الوقت']
+                    : [playerName(actor), 'أقصى', playerName(target)];
+                var text = parts.join(' ');
                 var textStyle = 'left:' + pct(tb.x, tpl.width) + ';top:' + pct(tb.y, tpl.height) +
                     ';width:' + pct(tb.w, tpl.width) + ';height:' + pct(tb.h, tpl.height) +
                     ';font-size:' + fontSizeFor(text, tpl.fontScale) + ';background-image:' + tpl.textColor + ';' +
@@ -334,7 +359,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                     var part = function (str, grad) {
                         return '<span class="agp-elimcard-part" style="background-image:' + (grad || tpl.textColor) + ';">' + escapeHtml(str) + '</span>';
                     };
-                    inner = part(playerName(actor), tpl.actorColor) + '&nbsp;' + part('أقصى', tpl.textColor) + '&nbsp;' + part(playerName(target), tpl.targetColor);
+                    inner = reason === 'timeout'
+                        ? part(parts[0], tpl.targetColor) + '&nbsp;' + part(parts[1] + ' ' + parts[2], tpl.textColor)
+                        : part(parts[0], tpl.actorColor) + '&nbsp;' + part(parts[1], tpl.textColor) + '&nbsp;' + part(parts[2], tpl.targetColor);
                 }
                 textHtml = '<div class="agp-elimcard-text" style="' + textStyle + '">' + inner + '</div>';
             }
@@ -360,7 +387,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             return '<div class="agp-elimcard" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
-                avatarHtml(target, tpl.targetHole, tpl) +
+                (reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl)) +
                 '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
                 glowHtml +
                 textHtml +
