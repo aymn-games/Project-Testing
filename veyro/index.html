@@ -1565,6 +1565,14 @@
   .ob-vtl-mark { position: absolute; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--warn, #f3c969); pointer-events: none; transform: translateX(50%); }
   .ob-vtl-mark[hidden] { display: none; }
   .ob-vtl-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; min-width: 78px; text-align: center; }
+  /* صوت التجربة جنب شريط الوقت (كتم + مستوى) */
+  .ob-vtl .ob-vtl-mute { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; }
+  .ob-vtl .ob-vtl-mute svg { width: 17px; height: 17px; }
+  .ob-vtl .ob-vtl-mute.off { color: var(--bad, #ec8f9d); }
+  .ob-vtl .ob-vtl-vol { flex: none; width: 90px; min-width: 0; }
+  /* مقبض حجم صورة/اسم/رسالة الداعم المحدد (الزاوية اليسار تحت) — السحب منه يكبّر ويصغّر */
+  .vy-app.focus .ob-sel[data-psel="avatar"] .agp-so-vav::after, .vy-app.focus .ob-sel[data-psel="name"] .agp-so-vname::after, .vy-app.focus .ob-sel[data-psel="msg"] .agp-so-vmsg::after {
+    content: ""; position: absolute; left: -7px; bottom: -7px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--lav-d, #6e617f); box-shadow: 0 0 0 3px rgba(169,155,184,.35); cursor: nesw-resize; z-index: 6; }
   /* عنصر (صورة/اسم/رسالة) وقته ما جا أو خلص عند وقت الشريط: يبان باهت عشان تقدر تسحبه */
   .ob-sel .agp-so-vpart.ob-tl-off { opacity: .14; }
   @media (max-width: 900px) { .ob-vtl { bottom: 58px; } .ob-vtl-time { min-width: 64px; font-size: 11px; } }

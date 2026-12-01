@@ -927,10 +927,19 @@
     function partHit(n, x, y) {
         if (!n) return null;
         var keys = Object.keys(PART_CLS);
+        // مقبض الحجم للعنصر المحدد أول (ولو العنصر اللي تحته يغطي زاويته)
+        var sk = n.getAttribute('data-psel'), sq = sk && PART_CLS[sk] && n.querySelector('.' + PART_CLS[sk]);
+        if (sq) {
+            var sr = sq.getBoundingClientRect();
+            if (Math.abs(x - sr.left) <= 14 && Math.abs(y - sr.bottom) <= 14) return { el: sq, key: sk, corner: true };
+        }
         for (var i = keys.length - 1; i >= 0; i--) {
             var q = n.querySelector('.' + PART_CLS[keys[i]]);
             if (!q) continue;
             var r = q.getBoundingClientRect(), pad = 6;
+            // مقبض الحجم: الزاوية اليسار تحت للعنصر المحدد (نفس مكان مقبض العناصر)
+            var sel = n.getAttribute('data-psel') === keys[i];
+            if (sel && Math.abs(x - r.left) <= 14 && Math.abs(y - r.bottom) <= 14) return { el: q, key: keys[i], corner: true };
             if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return { el: q, key: keys[i] };
         }
         return null;
@@ -966,6 +975,29 @@
         body.classList.toggle('closed', !panelOpen);
     }
 
+    /** حجم صورة/اسم/رسالة الداعم من الشاشة نفسها (مقبض الزاوية أو عجلة الماوس) — يتطبّق على طول، والحفظ بعدين. */
+    function partSize(it, key, elx, sv) {
+        var rg = PART_RANGE[key] || [0.4, 3];
+        sv = Math.round(clamp(sv, rg[0], rg[1]) * 100) / 100;
+        if (!it.parts) it.parts = JSON.parse(JSON.stringify(O.partsOf(it)));
+        it.parts[key] = Object.assign({}, O.partsOf(it)[key], { s: sv });
+        if (key === 'avatar') { elx.style.width = sv + 'em'; elx.style.height = sv + 'em'; }
+        else elx.style.fontSize = sv + 'em';
+        return sv;
+    }
+    var wheelT = null;
+    frame.addEventListener('wheel', function (e) {
+        var selIt = selectedId && find(selectedId);
+        var hit = selIt && app.classList.contains('focus') && partHit(nodes[selIt.id], e.clientX, e.clientY);
+        if (!hit) return;
+        e.preventDefault();
+        nodes[selIt.id].setAttribute('data-psel', hit.key);
+        partSel = hit.key;
+        partSize(selIt, hit.key, hit.el, (Number(O.partsOf(selIt)[hit.key].s) || 1) * (e.deltaY < 0 ? 1.06 : 1 / 1.06));
+        clearTimeout(wheelT);
+        wheelT = setTimeout(function () { commit(); rebuildNode(selIt); renderPanel(); }, 350);
+    }, { passive: false });
+
     var partDrag = null;
     frame.addEventListener('pointerdown', function (e) {
         var selIt = selectedId && find(selectedId);
@@ -973,12 +1005,30 @@
         if (hit) {
             e.preventDefault();
             partDrag = { it: selIt, key: hit.key, el: hit.el, box: hit.el.closest('.agp-so-vbox'), pid: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY };
+            if (hit.corner) {
+                var pr = hit.el.getBoundingClientRect();
+                partDrag.size = true;
+                partDrag.cx = pr.left + pr.width / 2; partDrag.cy = pr.top + pr.height / 2;
+                partDrag.d0 = Math.max(8, Math.hypot(e.clientX - partDrag.cx, e.clientY - partDrag.cy));
+                partDrag.s0 = Number(O.partsOf(selIt)[hit.key].s) || 1;
+            }
             hit.el.classList.add('ob-vdrag');
             nodes[selIt.id].setAttribute('data-psel', hit.key);
             return;
         }
         var handle = e.target.closest && e.target.closest('.ob-handle');
         var n = e.target.closest && e.target.closest('.agp-so-item');
+        /*
+         * الأليرت (خصوصاً «ملء الشاشة») ياخذ مساحة كبيرة وفوق باقي الأدوات: الضغطة تروح للأداة اللي تحته
+         * (توب، وعاء، آخر داعم…). الأليرت نفسه ينفتح من قسم الأليرتات أو الطبقات، أو لو هو المفتوح أصلاً.
+         */
+        var nIt = n && find(n.getAttribute('data-id'));
+        if (nIt && nIt.type === 'alert' && !handle) {
+            var under = document.elementsFromPoint(e.clientX, e.clientY).map(function (x) { return x.closest && x.closest('.agp-so-item'); })
+                .filter(function (m) { var mi = m && m !== n && frame.contains(m) && find(m.getAttribute('data-id')); return mi && mi.type !== 'alert'; })[0];
+            if (under) n = under;
+            else if (nIt.id !== selectedId) n = null;
+        }
         if (!n) { if (selectedId) select(null); return; }
         e.preventDefault();
         var it = find(n.getAttribute('data-id'));
@@ -1000,6 +1050,7 @@
         if (partDrag && e.pointerId === partDrag.pid) {
             if (Math.abs(e.clientX - partDrag.sx) + Math.abs(e.clientY - partDrag.sy) < 3 && !partDrag.moved) return;
             partDrag.moved = true;
+            if (partDrag.size) { partSize(partDrag.it, partDrag.key, partDrag.el, partDrag.s0 * Math.hypot(e.clientX - partDrag.cx, e.clientY - partDrag.cy) / partDrag.d0); return; }
             var r = partDrag.box.getBoundingClientRect();
             var px = clamp((e.clientX - r.left) / r.width * 100, 0, 100), py = clamp((e.clientY - r.top) / r.height * 100, 0, 100);
             px = Math.round(px * 10) / 10; py = Math.round(py * 10) / 10;
@@ -1038,7 +1089,7 @@
             // ضغطة بدون سحب = يفتح ستايل العنصر بتبويب «النصوص»
             if (!pd.moved) { partOpen = pd.key; tabSel[pd.it.type] = 'النصوص'; }
             if (pd.moved) { commit(); rebuildNode(pd.it); }
-            if (again) renderPanel();
+            if (again || pd.size) renderPanel();
             return;
         }
         if (resize && e.pointerId === resize.pid) { resize = null; commit(); renderPanel(); return; }
@@ -1190,9 +1241,42 @@
     vtlTrack.appendChild(vtlRange);
     vtlTrack.appendChild(vtlMark);
     var vtlTime = el('span', 'ob-vtl-time');
+    /*
+     * صوت التجربة (بالمحرر بس): كتم وشريط مستوى — ما يغيّر صوت الأليرت نفسه بالبث (ذاك بتبويب «الصوت»).
+     * ينحفظ بالمتصفح.
+     */
+    var pv = { vol: 1, mute: false };
+    try { var pv0 = JSON.parse(localStorage.getItem('vy:test-vol') || 'null'); if (pv0) { pv.vol = clamp(Number(pv0.vol), 0, 1); pv.mute = Boolean(pv0.mute); if (!isFinite(pv.vol)) pv.vol = 1; } } catch (e) { /* ignore */ }
+    var vtlMute = el('button', 'ob-btn ghost icon ob-vtl-mute');
+    vtlMute.type = 'button';
+    var vtlVol = slider(0, 1, 0.05, pv.vol, function (x) { pv.vol = x; if (x > 0) pv.mute = false; pvApply(); });
+    vtlVol.classList.add('ob-vtl-vol');
+    vtlVol.setAttribute('aria-label', 'صوت التجربة');
+    vtlMute.addEventListener('click', function () { pv.mute = !pv.mute; pvApply(); });
+    function pvPaint() {
+        var off = pv.mute || pv.vol === 0;
+        vtlMute.innerHTML = svg(off ? '<path d="M3 9h4l5-4v14l-5-4H3zM16.6 8.2L15.2 9.6 17.6 12l-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4-2.4-2.4 2.4-2.4-1.4-1.4-2.4 2.4z"/>' : ic('speaker'));
+        vtlMute.title = off ? 'شغّل صوت التجربة' : 'اكتم صوت التجربة';
+        vtlMute.setAttribute('aria-label', vtlMute.title);
+        vtlMute.classList.toggle('off', off);
+    }
+    /** يطبّق صوت التجربة على الأليرت الشغّال الحين ويحفظه. */
+    function pvApply() {
+        pvPaint();
+        try { localStorage.setItem('vy:test-vol', JSON.stringify(pv)); } catch (e) { /* ignore */ }
+        var it = vtlItem(), v = vtlVideo && vtlVideo();
+        if (it && v && vtl.playing) pvSet(it, v);
+    }
+    function pvSet(it, v) {
+        v.muted = Boolean(it.mute) || pv.mute || pv.vol === 0;
+        v.volume = clamp((it.volume == null ? 0.8 : Number(it.volume)) * pv.vol, 0, 1);
+    }
+    pvPaint();
     vtlBar.appendChild(vtlPlay);
     vtlBar.appendChild(vtlTrack);
     vtlBar.appendChild(vtlTime);
+    vtlBar.appendChild(vtlMute);
+    vtlBar.appendChild(vtlVol);
     stage.appendChild(vtlBar);
     vtlPlay.addEventListener('click', function () { if (vtl.playing) vtlStop(); else vtlStart(); });
     vtlBar.addEventListener('keydown', function (e) {
@@ -1285,8 +1369,7 @@
         vtl.loops = vd && it.vend === 'loop' ? Math.floor(vtl.t / vd) : 0;
         vtlApply(it, true);
         if (v) {
-            v.muted = Boolean(it.mute);
-            v.volume = Math.max(0, Math.min(1, it.volume == null ? 0.8 : Number(it.volume)));
+            pvSet(it, v);
             if (!vd || vtl.t < vd || it.vend === 'loop') v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
         }
         cancelAnimationFrame(vtl.raf);
@@ -3932,7 +4015,7 @@
     function partsEditor(it, box, parts) {
         var card = el('div', 'ob-card va-parts');
         card.appendChild(el('h3', null, 'الصورة والاسم والرسالة'));
-        card.appendChild(el('div', 'ob-hint', 'اسحب الصورة والاسم والرسالة لمكانها على شاشة البث فوق، أو اضغط أي وحدة وعدّل ستايلها هنا. «جرّب» يشغّل الأليرت بالتوقيت.'));
+        card.appendChild(el('div', 'ob-hint', 'على شاشة البث فوق: اسحب الصورة أو الاسم أو الرسالة لمكانها، وكبّرها أو صغّرها من النقطة اللي بزاويتها أو بعجلة الماوس. واضغط أي وحدة تعدّل ستايلها هنا.'));
         var vw = Number(it.video.w) || 16, vh = Number(it.video.h) || 9;
         var wEm = 18 * Math.min(1, vw / vh);
         var lay = el('div', 'va-lay');
