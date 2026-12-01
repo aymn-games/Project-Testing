@@ -75,7 +75,7 @@
         ['at', 'النمسا', ['austria'], 'يورو', 'يورو', ['euro', 'يوروه'], 'EUR', 'سنت', ['cent', 'سنتات'], ''],
         ['ie', 'أيرلندا', ['ايرلندا', 'ireland'], 'يورو', 'يورو', ['euro', 'يوروه'], 'EUR', 'سنت', ['cent', 'سنتات'], ''],
         ['fi', 'فنلندا', ['finland'], 'يورو', 'يورو', ['euro', 'يوروه'], 'EUR', 'سنت', ['cent', 'سنتات'], ''],
-        ['ch', 'سويسرا', ['switzerland'], 'فرنك', 'فرنك سويسري', ['فرانك', 'franc'], 'CHF', 'سنتيم', ['رابن', 'centime', 'rappen'], 'um'],
+        ['ch', 'سويسرا', ['switzerland'], 'فرنك', 'فرنك سويسري', ['فرانك', 'franc'], 'CHF', 'سنتيم', ['رابن', 'centime', 'rappen'], 'm'],
         ['se', 'السويد', ['sweden'], 'كرونة', 'كرونة سويدية', ['كرونا', 'كرون', 'كرونه سويدي', 'krona'], 'SEK', null, [], ''],
         ['no', 'النرويج', ['norway'], 'كرونة', 'كرونة نرويجية', ['كرونا', 'كرون', 'كرونه نرويجي', 'krone'], 'NOK', null, [], ''],
         ['dk', 'الدنمارك', ['الدانمارك', 'denmark'], 'كرونة', 'كرونة دنماركية', ['كرونا', 'كرون', 'كرونه دنماركي', 'krone'], 'DKK', null, [], ''],
@@ -219,7 +219,7 @@
             var ways = ['name', 'name', 'iso'].concat(NOTE_CUR.length ? ['note', 'note'] : []), w = pick(ways), c, q;
             if (w === 'note') { var n = draw('country-note', NOTE_CUR.filter(function (x) { return x.c.cur !== 'يورو'; })); c = n.c; q = { img: n.file, note: true }; }
             else if (w === 'iso') { c = draw('country-iso', C.filter(function (x) { return x.cur !== 'يورو'; })); q = { prompt: c.iso, dir: 'ltr', ls: '10px' }; }
-            else { c = draw('country', UNIQ); q = { prompt: withAl(c.full) }; }
+            else { c = draw('country', UNIQ); q = { prompt: withAl(c.cur) }; } // الاسم بدون الصفة (الدونغ مو الدونغ الفيتنامي) عشان ما ينكشف اسم الدولة
             q.sub = pick(['هذه العملة لأي دولة؟', 'أي دولة تستخدم هذه العملة؟', 'اكتب اسم الدولة صاحبة هذه العملة']);
             q.answer = c.country; q.accept = uniqList([c.country].concat(c.countryAlts)); return q;
         },
