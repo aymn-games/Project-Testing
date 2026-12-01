@@ -60,6 +60,11 @@ module.exports = {
         return buildEnvelope(MESSAGE_TYPES.LIKE, { platform: platform, id: id, name: name, count: Math.max(1, Number(count) || 1), avatarUrl: avatarUrl || null });
     },
 
+    // مشاهد شارك البث (حدث SHARE من تيك توك) — للألعاب اللي تعتمد على المشاركة (Chaos Control).
+    buildShareMessage: function (platform, id, name) {
+        return buildEnvelope(MESSAGE_TYPES.SHARE, { platform: platform, id: id, name: name });
+    },
+
     buildErrorMessage: function (platform, code, message) {
         return buildEnvelope(MESSAGE_TYPES.ERROR, { platform: platform, code: code, message: message });
     }

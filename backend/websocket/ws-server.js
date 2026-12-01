@@ -666,6 +666,8 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
 
     onShare: function (data) {
       if (entry.statsUsername) liveSessionStats.recordShare(entry.statsUsername, connectionId, data);
+      // للألعاب اللي تستخدم المشاركة (Chaos Control): 'stream:shareReceived' بالواجهة
+      if (!isOverlay && data && data.id) sendEnvelope(socket, builder.buildShareMessage(platform, data.id, data.name));
     },
 
     onMember: function (data) {

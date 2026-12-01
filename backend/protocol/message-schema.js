@@ -10,6 +10,7 @@
  *   gift:       { platform, id, name, giftName, giftId, giftValue, repeatCount, avatarUrl? }
  *   follow:     { platform, id, name }
  *   like:       { platform, id, name, count, avatarUrl? }
+ *   share:      { platform, id, name }
  *   error:      { platform, code, message }
  */
 

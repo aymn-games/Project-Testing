@@ -10,6 +10,7 @@
  *   Browser → Backend (تحكّم فقط):  CONNECT, DISCONNECT
  *   Backend → Browser (بيانات/دورة حياة): STATUS, COMMENT, GIFT, FOLLOW, LIKE, ERROR
  *   (LIKE = تكبيسات مجمّعة كل ~300ms لكل مشاهد — تستخدمها شد الحبل وفورمولا ون)
+ *   (SHARE = مشاهد شارك البث — تستخدمها Chaos Control لعدّاد المشاركات)
  * ==========================================================================
  */
 
@@ -23,6 +24,7 @@ var MESSAGE_TYPES = {
     GIFT: 'gift',
     FOLLOW: 'follow',
     LIKE: 'like',
+    SHARE: 'share',
     ERROR: 'error'
 };
 

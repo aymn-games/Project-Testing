@@ -114,6 +114,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         AGP.events.emit('stream:likeReceived', payload);
     }
 
+    // مشاهد شارك البث: {id, name} — Chaos Control (games/chaos-control)
+    function handleIncomingShare(payload) {
+        AGP.events.emit('stream:shareReceived', payload);
+    }
+
     function handleIncomingFollow(payload) {
         AGP.events.emit('stream:followReceived', payload);
     }
@@ -192,6 +197,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             case 'gift': handleIncomingGift(envelope.payload); break;
             case 'follow': handleIncomingFollow(envelope.payload); break;
             case 'like': handleIncomingLike(envelope.payload); break;
+            case 'share': handleIncomingShare(envelope.payload); break;
             case 'error': handleIncomingError(envelope.payload); break;
             default: AGP.log('TikTok Adapter: unknown message type from backend:', envelope.type);
         }

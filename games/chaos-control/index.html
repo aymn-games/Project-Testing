@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHAOS CONTROL — ألعاب أيمن</title>
+<!--
+    CHAOS CONTROL — الستريمر ضد الشات. الدليل: games/chaos-control/README.md
+    الطبقات: cc-engine.js (الحَكَم: أحداث البث والقواعد والصحة والنتيجة) · cc-adapters.js (Mock / موصّل تيك توك بالمنصة)
+    · cc-physics.js (الخريطة والفيزياء) · cc-scene.js (عرض Three.js) · cc-audio.js · cc-app.js (الربط والواجهة).
+-->
+<!-- three + شخصيات الأنمي المشتركة (docs/CHARACTERS.md) — نفس النسخ بكل ألعاب الثري دي -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.3/lib/three-vrm.module.min.js" } }</script>
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-remote-control.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Zain:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --agp-accent:#ff3d7f;
+  --chaos:#ff3d6e; --hero:#34d399; --ink:#f8fafc; --mut:#a8b3cf;
+  --panel:rgba(10,12,24,.78); --line:rgba(255,255,255,.12);
+  --hud-scale:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ink);font-family:'IBM Plex Sans Arabic',sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+#stage{position:fixed;inset:0;background:#0b1020}
+#stage canvas{display:block;width:100%;height:100%}
+#fallback2d{position:fixed;inset:0;display:none;background:#0f172a}
+body.no3d #fallback2d{display:block}
+.num{font-family:'Zain','IBM Plex Sans Arabic',sans-serif;font-variant-numeric:tabular-nums}
+
+/* ================= HUD (16:9، يقرأ من مسافة البث) ================= */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;transform-origin:center;font-size:calc(16px * var(--hud-scale))}
+body.hud-off #hud{display:none}
+body.hud-clear .hud-box,body.hud-clear .fe{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;text-shadow:0 2px 6px #000,0 0 2px #000}
+.hud-box{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.meter{top:16px;width:min(24vw,330px);padding:10px 14px 12px}
+#chaosMeter{left:16px;border-color:rgba(255,61,110,.45)}
+#heroMeter{right:16px;border-color:rgba(52,211,153,.45)}
+.meter h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;font:900 1.15em 'Zain',sans-serif;letter-spacing:.5px}
+.meter h3 small{font:600 .7em 'IBM Plex Sans Arabic';color:var(--mut)}
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:7px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;transition:width .25s}
+#chaosMeter .bar i{background:linear-gradient(90deg,#ff7a45,var(--chaos))}
+#heroMeter .bar i{background:linear-gradient(90deg,#22d3ee,var(--hero))}
+.sub{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:.78em;color:var(--mut);gap:8px}
+.sub b{color:var(--ink)}
+.mini.bar{height:7px;margin-top:4px}
+.mini.bar i{background:linear-gradient(90deg,#f472b6,#facc15)!important}
+.unavail{color:#94a3b8;font-style:italic}
+
+#topCenter{left:50%;top:12px;transform:translateX(-50%);width:min(40vw,560px);padding:8px 16px 10px;text-align:center}
+#timer{font:900 2.6em/1 'Zain',sans-serif;letter-spacing:1px}
+#timer.low{color:#fca5a5;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+#progress{position:relative;height:14px;margin:6px 2px 4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:visible}
+#progress .seg{position:absolute;top:0;bottom:0;opacity:.55}
+#progress .cp{position:absolute;top:-3px;width:3px;height:20px;background:#e2e8f0;border-radius:2px;opacity:.6}
+#progress .cp.on{background:#4ade80;opacity:1}
+#progress .me{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--agp-accent);border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 12px var(--agp-accent);transition:left .15s}
+#zoneName{font-size:.8em;color:var(--mut);display:flex;justify-content:space-between}
+#conn{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:3px 12px;border-radius:99px;font:800 .72em 'IBM Plex Sans Arabic';letter-spacing:.6px;border:1px solid}
+#conn::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+#conn.demo{color:#fbbf24;border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08)}
+#conn.live{color:#4ade80;border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
+#conn.bad{color:#f87171;border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08)}
+#conn.wait{color:#93c5fd;border-color:rgba(147,197,253,.45);background:rgba(147,197,253,.08)}
+
+#vitals{left:16px;bottom:16px;width:min(26vw,340px);padding:12px 14px}
+#vitals .row{display:flex;align-items:center;gap:10px;margin:4px 0}
+#vitals .row span{width:64px;font-weight:700;font-size:.85em}
+#vitals .bar{flex:1;margin:0;height:16px}
+#hpBar i{background:linear-gradient(90deg,#ef4444,#f97316 40%,#4ade80)}
+#stBar i{background:linear-gradient(90deg,#38bdf8,#a78bfa)}
+#vitals .val{width:48px;text-align:left;font:800 1.05em 'Zain'}
+#shieldPips{display:flex;gap:6px;margin-top:4px;min-height:18px;font-size:.85em;color:#7dd3fc}
+#abilities{right:16px;bottom:16px;width:min(26vw,340px);padding:12px 14px}
+#abilities h4{margin:0 0 6px;font-size:.8em;color:var(--mut);display:flex;justify-content:space-between}
+#buffList{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.buff{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:.82em;font-weight:700}
+.buff.chaos{border-color:rgba(255,61,110,.5)}.buff.hero{border-color:rgba(52,211,153,.5)}
+.buff em{font-style:normal;color:var(--mut);font-family:'Zain'}
+#cpInfo{display:flex;justify-content:space-between;margin-top:8px;font-size:.85em}
+#cpInfo b{font-family:'Zain';font-size:1.25em}
+
+#feed{position:absolute;right:16px;top:50%;transform:translateY(-55%);width:min(22vw,300px);display:flex;flex-direction:column;gap:6px}
+.fe{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid #94a3b8;font-size:.82em;animation:feIn .35s ease-out;backdrop-filter:blur(6px)}
+.fe.chaos{border-inline-start-color:var(--chaos)}.fe.hero{border-inline-start-color:var(--hero)}.fe.neutral{border-inline-start-color:#a78bfa}
+.fe .ic{font-size:1.4em}.fe .tx{flex:1;min-width:0}.fe .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fe .tx small{color:var(--mut)}
+.fe .st{font:800 .9em 'Zain';color:#fde68a}
+@keyframes feIn{from{opacity:0;transform:translateX(30px)}}
+body.feed-off #feed{display:none}
+
+#warning{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.9);padding:12px 26px;border-radius:18px;font:900 2.1em 'Zain',sans-serif;opacity:0;transition:opacity .2s,transform .2s;text-align:center;white-space:nowrap}
+#warning.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#warning.chaos{background:rgba(127,29,29,.82);border:2px solid #f87171;color:#fee2e2}
+#warning.hero{background:rgba(6,78,59,.82);border:2px solid #34d399;color:#d1fae5}
+#warning.neutral{background:rgba(76,29,149,.82);border:2px solid #a78bfa}
+#warning small{display:block;font:600 .45em 'IBM Plex Sans Arabic';opacity:.85}
+#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:rgba(8,47,73,.85);border:1px solid #22d3ee;font-weight:700;display:none}
+#prompt kbd{display:inline-block;min-width:26px;padding:1px 8px;margin-inline-end:6px;border-radius:6px;background:#22d3ee;color:#082f49;font:900 1em 'Zain'}
+#bigCount{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:900 9em/1 'Zain',sans-serif;text-shadow:0 8px 40px rgba(0,0,0,.6);display:none}
+
+/* ================= الشاشات (بداية / تعليمات / نتيجة) ================= */
+.screen{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(8,10,24,.55),rgba(8,10,24,.88))}
+.screen.show{display:flex}
+.card{width:min(92vw,820px);background:rgba(12,14,30,.9);border:1px solid var(--line);border-radius:24px;padding:28px 32px;box-shadow:0 30px 80px rgba(0,0,0,.5);text-align:center}
+.logo{font:900 4.2em/1 'Zain',sans-serif;letter-spacing:2px;background:linear-gradient(90deg,var(--chaos),#facc15 50%,var(--hero));-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.tag{margin:6px 0 18px;font:800 1.05em 'IBM Plex Sans Arabic';letter-spacing:3px;color:var(--mut);direction:ltr}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0;text-align:right}
+.team{padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.team h4{margin:0 0 6px;font:900 1.3em 'Zain'}
+.team.c h4{color:var(--chaos)}.team.h h4{color:var(--hero)}
+.team p{margin:0;color:var(--mut);font-size:.9em;line-height:1.7}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0;color:var(--mut);font-size:.88em}
+.keys kbd{display:inline-block;padding:2px 8px;border-radius:7px;background:rgba(255,255,255,.1);border:1px solid var(--line);color:var(--ink);font:800 .95em 'Zain'}
+.btn{height:50px;padding:0 28px;border-radius:14px;border:0;font-weight:800;font-size:1.05em;color:#fff;background:linear-gradient(135deg,var(--chaos),#f97316);box-shadow:0 10px 30px rgba(255,61,110,.35)}
+.btn.alt{background:rgba(255,255,255,.08);border:1px solid var(--line);box-shadow:none}
+.btn.go{background:linear-gradient(135deg,#10b981,#22d3ee);box-shadow:0 10px 30px rgba(16,185,129,.35)}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.note{margin-top:12px;font-size:.8em;color:var(--mut)}
+#lobbyTimer{font:900 3em 'Zain'}
+#resultTitle{font:900 3.4em/1.1 'Zain'}
+#resultTitle.chaos{color:var(--chaos)}#resultTitle.hero{color:var(--hero)}
+.hl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;text-align:right}
+.hl .box{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.hl .box h5{margin:0 0 6px;font-size:.85em;color:var(--mut)}
+.hl ol{margin:0;padding-inline-start:20px}.hl li{margin:3px 0}
+.hl .wide{grid-column:1/-1;display:flex;justify-content:space-around;text-align:center}
+.hl .wide b{display:block;font:900 1.8em 'Zain'}
+#pointsNote{margin-top:8px;font-size:.8em;color:var(--mut)}
+
+/* ================= أزرار عائمة ================= */
+#topBtns{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:15;display:flex;gap:8px}
+#topBtns button{height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:rgba(10,12,24,.7);color:#e2e8f0;font-weight:700;font-size:13px;backdrop-filter:blur(8px)}
+body.obs #topBtns,body.obs .dash-hint{display:none}
+body.obs{cursor:none}
+
+/* ================= لوحة الستريمر ================= */
+#dash{position:fixed;top:0;bottom:0;right:0;width:min(560px,100vw);z-index:40;background:rgba(9,11,22,.97);border-inline-start:1px solid var(--line);transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;direction:rtl}
+#dash.open{transform:none}
+#dash header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+#dash header h2{margin:0;font:900 1.4em 'Zain'}
+#dash .x{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#fff;font-size:18px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#tabs button{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#cbd5e1;font-size:13px;font-weight:700}
+#tabs button.on{background:var(--agp-accent);border-color:var(--agp-accent);color:#fff}
+#panes{flex:1;overflow:auto;padding:12px 14px 30px}
+.pane{display:none}.pane.on{display:block}
+.pane h3{margin:16px 0 8px;font-size:15px;color:#e2e8f0}
+/* صفوف الإعدادات — قاعدة المنصة: RTL، العنوان يمين والعنصر يسار بنفس السطر */
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;margin:6px 0;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02))}
+.row .lbl{text-align:right;font-size:14px;font-weight:600}
+.row .lbl small{display:block;font-size:11.5px;color:#94a3b8;font-weight:500;margin-top:2px}
+.row .ctl{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.row input[type=number],.row input[type=text],.row select{height:34px;border-radius:10px;border:1px solid var(--line);background:#0f1426;color:#fff;padding:0 10px;font-family:inherit;font-size:14px}
+.row input[type=number]{width:86px;text-align:center}
+.row input[type=range]{width:150px;accent-color:var(--agp-accent)}
+.row input[type=color]{width:44px;height:34px;border:0;background:none;padding:0}
+.sw{position:relative;width:46px;height:26px;border-radius:99px;background:#334155;border:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .2s}
+.sw.on{background:#10b981}.sw.on::after{right:23px}
+.pill{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#e2e8f0;font-weight:700;font-size:13px}
+.pill.on{background:var(--agp-accent);border-color:var(--agp-accent);color:#fff}
+.pill.red{border-color:rgba(248,113,113,.5);color:#fca5a5}
+.pill.green{border-color:rgba(74,222,128,.5);color:#86efac}
+.grid-btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.grid-btns button{min-height:40px;padding:6px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#e2e8f0;font-size:12.5px;font-weight:700;line-height:1.3}
+.grid-btns button.chaos{border-color:rgba(255,61,110,.45)}.grid-btns button.hero{border-color:rgba(52,211,153,.45)}.grid-btns button.neutral{border-color:rgba(167,139,250,.45)}
+.grid-btns button small{display:block;color:#94a3b8;font-weight:500;font-size:11px}
+table.fx{width:100%;border-collapse:collapse;font-size:12.5px}
+table.fx th{color:#94a3b8;font-weight:600;padding:4px;text-align:center}
+table.fx td{padding:3px;text-align:center;border-top:1px solid rgba(255,255,255,.06)}
+table.fx td:first-child{text-align:right;white-space:nowrap}
+table.fx input{width:52px;height:28px;border-radius:8px;border:1px solid var(--line);background:#0f1426;color:#fff;text-align:center;font-family:inherit}
+.log{font:12px/1.6 ui-monospace,monospace;direction:ltr;text-align:left;background:#060812;border:1px solid var(--line);border-radius:12px;padding:8px;max-height:300px;overflow:auto;white-space:pre-wrap}
+.log .ok{color:#86efac}.log .no{color:#fca5a5}.log .info{color:#93c5fd}
+.caps{display:flex;gap:6px;flex-wrap:wrap}
+.cap{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid}
+.cap.supported{color:#86efac;border-color:rgba(74,222,128,.4)}.cap.unverified{color:#fde68a;border-color:rgba(253,230,138,.4)}.cap.unsupported{color:#fca5a5;border-color:rgba(252,165,165,.4)}
+.help{font-size:12.5px;color:#a8b3cf;line-height:1.8;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.help code{direction:ltr;display:inline-block;background:#0f1426;border-radius:6px;padding:0 6px}
+.maprow{display:grid;grid-template-columns:1fr 200px 46px 34px;gap:6px;align-items:center;padding:6px 8px;margin:4px 0;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.maprow b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.maprow small{display:block;color:#94a3b8;font-size:11px;direction:ltr;text-align:right}
+.maprow select{height:32px;border-radius:9px;border:1px solid var(--line);background:#0f1426;color:#fff;font-family:inherit}
+.maprow .del{height:30px;border-radius:9px;border:1px solid rgba(248,113,113,.4);background:transparent;color:#fca5a5}
+.tierrow{display:grid;grid-template-columns:90px 1fr 1fr 30px;gap:6px;margin:4px 0}
+.tierrow input,.tierrow select{height:32px;border-radius:9px;border:1px solid var(--line);background:#0f1426;color:#fff;font-family:inherit;padding:0 6px}
+.tierrow .del{border-radius:9px;border:1px solid rgba(248,113,113,.4);background:transparent;color:#fca5a5}
+@media (max-width:900px){.meter,#vitals,#abilities{width:44vw}#feed{display:none}.logo{font-size:2.8em}.teams,.hl{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<canvas id="fallback2d"></canvas>
+
+<div id="hud">
+  <div class="hud-box meter" id="chaosMeter">
+    <h3><span>CHAOS METER</span><small>فريق الفوضى</small></h3>
+    <div class="bar"><i id="chaosBar"></i></div>
+    <div class="sub"><span>نقاط التخريب <b class="num" id="chaosPts">0</b></span><span id="chaosLikeLbl"></span></div>
+    <div class="mini bar" id="chaosLikeBarW" hidden><i id="chaosLikeBar"></i></div>
+  </div>
+  <div class="hud-box meter" id="heroMeter">
+    <h3><span>SUPPORT METER</span><small>فريق الأبطال</small></h3>
+    <div class="bar"><i id="heroBar"></i></div>
+    <div class="sub"><span>نقاط المساعدة <b class="num" id="heroPts">0</b></span><span id="heroLikeLbl"></span></div>
+    <div class="mini bar" id="heroLikeBarW" hidden><i id="heroLikeBar"></i></div>
+    <div class="sub"><span>المشاركات</span><span id="shareLbl"></span></div>
+    <div class="mini bar" id="shareBarW"><i id="shareBar"></i></div>
+  </div>
+  <div class="hud-box" id="topCenter">
+    <div id="timer" class="num">3:00</div>
+    <div id="progress"></div>
+    <div id="zoneName"><span id="zoneLbl">—</span><span class="num" id="pctLbl">0%</span></div>
+    <span id="conn" class="demo">DEMO MODE</span>
+  </div>
+  <div class="hud-box" id="vitals">
+    <div class="row"><span>الصحة</span><div class="bar" id="hpBar"><i></i></div><b class="val num" id="hpVal">100</b></div>
+    <div class="row"><span>الطاقة</span><div class="bar" id="stBar"><i></i></div><b class="val num" id="stVal">100</b></div>
+    <div id="shieldPips"></div>
+  </div>
+  <div class="hud-box" id="abilities">
+    <h4><span>القدرات الحالية</span><span id="queueInfo"></span></h4>
+    <div id="buffList"></div>
+    <div id="cpInfo"><span>نقطة الحفظ <b class="num" id="cpVal">0/4</b></span><span>النقاط <b class="num" id="scoreVal">0</b></span></div>
+  </div>
+  <div id="feed"></div>
+  <div id="warning"></div>
+  <div id="prompt"><kbd>E</kbd><span id="promptTxt"></span></div>
+  <div id="bigCount"></div>
+</div>
+
+<!-- شاشة البداية -->
+<div class="screen show" id="startScreen">
+  <div class="card">
+    <div class="logo">CHAOS CONTROL</div>
+    <div class="tag">THE STREAMER VS THE LIVE CHAT</div>
+    <div class="teams">
+      <div class="team c"><h4>TEAM CHAOS 😈</h4><p>هدايا التخريب والتكبيس يحطون حواجز ومطارق ونيازك ورياح… هدفهم يطيحون الستريمر قبل خط النهاية.</p></div>
+      <div class="team h"><h4>TEAM HERO 🦸</h4><p>هدايا المساعدة تعطيه درع وعلاج وسرعة وقفزة مزدوجة وجسر أمان… هدفهم يوصلونه للنهاية.</p></div>
+    </div>
+    <div class="keys"><span><kbd>W A S D</kbd> / الأسهم حركة</span><span><kbd>Space</kbd> قفز</span><span><kbd>Shift</kbd> اندفاع</span><span><kbd>E</kbd> تفاعل</span><span><kbd>Esc</kbd> إيقاف (التجربة)</span><span><kbd>F2</kbd> لوحة التحكم</span></div>
+    <div class="btns">
+      <button class="btn go" id="btnStart">ابدأ الجولة</button>
+      <button class="btn alt" id="btnOpenDash">لوحة التحكم والربط</button>
+    </div>
+    <div class="note" id="startNote">الجمهور ما يدخل اللعبة ولا يمسح باركود: يشارك من بث تيك توك بالهدايا والتكبيس والمشاركة. بدون ربط تشتغل اللعبة بوضع التجربة (DEMO).</div>
+  </div>
+</div>
+<!-- تعليمات قبل الجولة -->
+<div class="screen" id="lobbyScreen">
+  <div class="card">
+    <div class="tag" style="margin:0">ROUND · THE CHAOS FACTORY</div>
+    <div class="logo" style="font-size:3em">مصنع الفوضى</div>
+    <p style="color:var(--mut);line-height:1.9">اعبر خمس مناطق: ساحة الإحماء ← الورشة الزلقة ← قاعة المكابس ← قلب الحمم ← التحدي الأخير.<br>
+    كل منطقة فيها نقطة حفظ. السقوط يرجعك لآخر نقطة. الهجمات تجي مع تحذير قبلها — تقدر تتفاداها!</p>
+    <div class="teams">
+      <div class="team c"><h4>للمخربين</h4><p id="lobbyChaos">أرسلوا هدايا التخريب</p></div>
+      <div class="team h"><h4>للأبطال</h4><p id="lobbyHero">أرسلوا هدايا المساعدة</p></div>
+    </div>
+    <div id="lobbyTimer" class="num">15</div>
+    <div class="btns"><button class="btn alt" id="btnSkipLobby">ابدأ الآن</button></div>
+  </div>
+</div>
+<!-- إيقاف -->
+<div class="screen" id="pauseScreen"><div class="card"><div class="logo" style="font-size:3em">متوقفة مؤقتاً</div><p style="color:var(--mut)">الأحداث ما تنحسب وقت الإيقاف، والوقت ما ينقص.</p><div class="btns"><button class="btn go" id="btnResume">كمّل</button><button class="btn alt" id="btnEndFromPause">إنهاء الجولة</button></div></div></div>
+<!-- النتيجة + أبرز اللحظات -->
+<div class="screen" id="resultScreen">
+  <div class="card">
+    <div id="resultTitle"></div>
+    <div id="resultSub" style="color:var(--mut);margin-top:6px"></div>
+    <div class="hl" id="highlights"></div>
+    <div id="pointsNote"></div>
+    <div class="btns"><button class="btn go" id="btnAgain">جولة جديدة</button><button class="btn alt" id="btnResultDash">لوحة التحكم</button></div>
+  </div>
+</div>
+
+<div id="topBtns"><button id="btnDash">⚙️ لوحة التحكم (F2)</button><button id="btnPauseFloat">⏸ إيقاف</button></div>
+
+<aside id="dash" aria-label="لوحة تحكم الستريمر">
+  <header><h2>لوحة تحكم الستريمر</h2><button class="x" id="dashClose" aria-label="إغلاق">✕</button></header>
+  <nav id="tabs"></nav>
+  <div id="panes"></div>
+</aside>
+
+<script src="cc-engine.js"></script>
+<script src="cc-adapters.js"></script>
+<script src="cc-physics.js"></script>
+<script src="cc-audio.js"></script>
+<script src="cc-app.js"></script>
+</body>
+</html>
