@@ -1091,6 +1091,7 @@
     function setSim(on) {
         if (!on) {
             if (O.simulating()) O.simulate(false);
+            if (vtl.playing) vtlStop();
             if (simAlert && O.alertStop) O.alertStop(simAlert);
             simAlert = null;
             renderZoom();
@@ -1098,8 +1099,11 @@
             paintSim();
             return;
         }
-        if (O.simulating() || simAlert) return;
+        if (O.simulating() || simAlert || vtl.playing) return;
         var it = simTarget();
+        // أليرت فيديو: «جرّب» = شريط الوقت نفسه من البداية (نفس الفيديو الواقف، بصوته) — توقف وتكمّل وتقدّم بدون تحميل
+        // وقّفته بنصه: يكمّل من مكانه (vtlStart يبدأ من الأول لو كان بالنهاية أو ما بدأ)
+        if (it && vtlItem() === it) { vtlStart(); return; }
         if (it && it.type === 'alert') {
             simAlert = it.id;
             O.alertDemo(it.id, (it.events || ['gift'])[0]);
@@ -1117,17 +1121,18 @@
     }
     function renderZoom() {
         zoomBar.textContent = '';
-        var simOn = O.simulating() || Boolean(simAlert);
+        var simOn = O.simulating() || Boolean(simAlert) || vtl.playing;
         var tgt = simTarget();
         vtlSync();
         var sb = el('button', 'ob-btn ob-simb' + (simOn ? ' on' : ' primary'));
         sb.type = 'button';
         sb.innerHTML = svg(ic(simOn ? 'pause' : 'play'));
-        sb.appendChild(el('span', null, simOn ? (simAlert ? 'وقّف الأليرت' : 'وقّف التجربة') : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
+        var mid = !simOn && vtlItem() && vtl.t > 0.05 && vtl.t < vtlLen(vtlItem()) - 0.05;
+        sb.appendChild(el('span', null, simOn ? (simAlert || vtl.playing ? 'وقّف الأليرت' : 'وقّف التجربة') : mid ? 'كمّل الأليرت' : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
         sb.title = tgt && tgt.type === 'alert' ? 'يشغّل هالأليرت مرة وحدة بالمعاينة بس — ما يوصل لشاشة البث'
             : 'بث وهمي قصير بالمعاينة بس (هدايا وتكبيسات ومتابعات ودونيشن) ويقف لحاله — ما يوصل لشاشة البث';
         // الأليرت شغّال: الزر يصير «وقّف» (الفيديو الطويل ما تحتاج تنتظره لين يخلص)
-        sb.addEventListener('click', function () { setSim(!(O.simulating() || simAlert)); });
+        sb.addEventListener('click', function () { setSim(!(O.simulating() || simAlert || vtl.playing)); });
         zoomBar.appendChild(sb);
         zoomBar.appendChild(el('i', 'ob-zsep'));
         zoomBar.appendChild(el('span', null, 'خلفية المعاينة'));
@@ -1231,7 +1236,8 @@
             vtlMark.style.insetInlineStart = (vd / L * 100) + '%';
             vtlMark.title = 'نهاية الفيديو (' + fmtSec(vd) + ')';
         }
-        vtlApply(it, true);
+        // وهو يشتغل ما نحرّك الفيديو (أي تعديل يعيد رسم الأزرار — كان يقطّع التشغيل)
+        vtlApply(it, !vtl.playing);
     }
 
     /** يحط الفيديو والعناصر على وقت vtl.t. seek = يحرّك الفيديو نفسه (مو وقت التشغيل العادي). */
@@ -1261,41 +1267,54 @@
         if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
     }
 
+    /*
+     * التشغيل: الفيديو نفسه هو الساعة — الشريط يمشي مع وقت الفيديو، ولو الفيديو يحمّل يوقف الشريط ينتظره
+     * (قبل كان الشريط يمشي بساعته ويرجّع الفيديو بالقوة كل ما تأخر، فيعلق ويعيد التحميل).
+     * بعد نهاية الفيديو (لو الأليرت أطول منه ومو «يعيد») يكمّل بالساعة على آخر لقطة. بصوت الفيديو (بالموقع بس).
+     */
+    function vtlVideo() { var box = vtlBox(); return box && box.querySelector('video'); }
     function vtlStart() {
         var it = vtlItem();
         if (!it) return;
         var L = vtlLen(it);
         if (vtl.t == null || vtl.t >= L - 0.05) vtl.t = 0;
         vtl.playing = true;
-        vtl.base = vtl.t;
-        vtl.at = performance.now();
+        vtl.last = performance.now();
+        var v = vtlVideo();
+        var vd = Number(it.video.d) || (v && v.duration) || 0;
+        vtl.loops = vd && it.vend === 'loop' ? Math.floor(vtl.t / vd) : 0;
         vtlApply(it, true);
-        var box = vtlBox(), v = box && box.querySelector('video');
-        if (v) v.play().catch(function () {});
+        if (v) {
+            v.muted = Boolean(it.mute);
+            v.volume = Math.max(0, Math.min(1, it.volume == null ? 0.8 : Number(it.volume)));
+            if (!vd || vtl.t < vd || it.vend === 'loop') v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
+        }
         cancelAnimationFrame(vtl.raf);
         vtl.raf = requestAnimationFrame(vtlTick);
+        renderZoom();
     }
     function vtlTick() {
         if (!vtl.playing) return;
         var it = vtlItem();
         if (!it) { vtlStop(true); return; }
         var L = vtlLen(it);
-        vtl.t = Math.min(L, vtl.base + (performance.now() - vtl.at) / 1000);
-        var box = vtlBox(), v = box && box.querySelector('video');
-        if (v) {
-            var vd = Number(it.video.d) || v.duration || 0;
-            if (vd && vtl.t >= vd && it.vend !== 'loop') { if (!v.paused) v.pause(); }
-            else {
-                var want = vd ? vtl.t % vd : vtl.t;
-                // المعاينة انعاد رسمها أو الفيديو تأخر/خلص: نرجّعه لوقت الشريط
-                if (v.paused || v.ended || Math.abs(v.currentTime - want) > 0.3) {
-                    try { v.currentTime = want; } catch (e) { /* ignore */ }
-                    if (v.paused) v.play().catch(function () {});
-                }
-            }
+        var now = performance.now();
+        var v = vtlVideo();
+        var vd = Number(it.video.d) || (v && v.duration) || 0;
+        var inVid = v && vd && (it.vend === 'loop' || vtl.t < vd - 0.04);
+        if (inVid) {
+            if (v.ended && it.vend === 'loop') { vtl.loops = (vtl.loops || 0) + 1; try { v.currentTime = 0; } catch (e) { /* ignore */ } }
+            // انعاد رسم الأليرت (نقلنا الفيديو) فوقف لحاله: نكمّله من مكانه
+            if (v.paused && !v.ended) v.play().catch(function () {});
+            if (!v.seeking && v.readyState >= 3 && !v.paused) vtl.t = Math.min(L, (vtl.loops || 0) * vd + v.currentTime);
+            // غير كذا الفيديو يحمّل: الشريط ينتظره بمكانه
+        } else {
+            if (v && !v.paused) v.pause();
+            vtl.t = Math.min(L, vtl.t + (now - vtl.last) / 1000);
         }
+        vtl.last = now;
         vtlApply(it, false);
-        if (vtl.t >= L) { vtlStop(); return; }
+        if (vtl.t >= L - 0.02) { vtlStop(); return; }
         vtl.raf = requestAnimationFrame(vtlTick);
     }
     /** quiet = بدون إعادة رسم الزر (من داخل السحب). */
@@ -1303,9 +1322,10 @@
         var was = vtl.playing;
         vtl.playing = false;
         cancelAnimationFrame(vtl.raf);
-        var box = vtlBox(), v = box && box.querySelector('video');
-        if (v && was) v.pause();
+        var v = vtlVideo();
+        if (v && was) { v.pause(); v.muted = true; }
         if (!quiet || was) { var it = vtlItem(); if (it) vtlApply(it, false); }
+        if (was) renderZoom();
     }
 
     /* ---------------- اللوحة ---------------- */
