@@ -297,12 +297,21 @@ function gameApi(G, hooks, restored) {
     }
     function tick(now) { if (G.endsAt && now >= G.endsAt) next(); }
 
-    // ---------------------------------------------------------------- الشات: العام وقت النقاش، والمافيا (مع المزوّر) سري طول المباراة
+    // ---------------------------------------------------------------- الشات: العام وقت النقاش، والسري طول المباراة:
+    //   المافيا (مع المزوّر) شات واحد، وكل دور من ROLE_CHATS شات لحاله (الأطباء لحالهم، والمحققين لحالهم…) لو فيه منه أكثر من واحد حي
+    var ROLE_CHATS = ['doctor', 'detective', 'bodyguard', 'sniper'];
+    /** الشات السري للاعب: 'mafia' أو اسم دوره أو null (ميت، أو مواطن/عمدة/مهرّج، أو آخر واحد حي بدوره) */
+    function secretOf(me) {
+        if (!me || !me.alive) return null;
+        if (me.team === 'mafia') return 'mafia';   // زي قبل: شات المافيا موجود حتى لو لحاله
+        return ROLE_CHATS.indexOf(me.role) >= 0 && aliveRole(me.role).length > 1 ? me.role : null;
+    }
     function chat(me, arg) {
         var raw = String(arg == null ? '' : arg), bar = raw.indexOf('|');
         var ch = bar > 0 ? raw.slice(0, bar) : 'city', text = (bar > 0 ? raw.slice(bar + 1) : raw).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140);
         if (!text || !me.alive || G.phase === 'over') return;
         if (ch === 'mafia') { if (me.team !== 'mafia') return; }
+        else if (ROLE_CHATS.indexOf(ch) >= 0) { if (secretOf(me) !== ch) return; }
         else if (ch === 'city') { if (G.phase !== 'day' && G.phase !== 'vote') return; }
         else return;
         var now = Date.now();
@@ -350,11 +359,14 @@ function gameApi(G, hooks, restored) {
         var isHost = id === 'host', me = !isHost && P(id), over = G.phase === 'over';
         var meMafia = !!(me && me.alive && me.team === 'mafia');
         var knowsMafia = !!(me && me.team === 'mafia');   // المافيا الميت يبقى يعرف زملاءه (شاشة الميت)، بس شاتهم واختياراتهم للأحياء
+        var roleMates = !!(me && ROLE_CHATS.indexOf(me.role) >= 0);   // أصحاب الدور الواحد (الأطباء، المحققين…) يعرفون بعض عشان شاتهم السري
+        var secret = me ? secretOf(me) : null;
         var players = G.players.map(function (p) {
             var o = { id: p.id, name: p.name, look: p.look, tiktok: p.tiktok, seat: p.seat, alive: p.alive, cause: p.cause, causeRef: p.causeRef, diedRound: p.diedRound, role: null, team: null };
             // الدور ينكشف: بالنهاية، ولما يموت، ولصاحبه، والمافيا يعرفون بعض (مع المزوّر)، والعمدة معروف للكل
             if (over || !p.alive || p === me || (knowsMafia && p.team === 'mafia') || p.role === 'mayor') { o.role = p.role; o.team = p.team; }
             if (knowsMafia && p.team === 'mafia' && p !== me) o.mate = true;
+            if (roleMates && p.role === me.role && p !== me) { o.role = p.role; o.team = p.team; o.mate = true; }
             return o;
         });
         var v = {
@@ -365,10 +377,10 @@ function gameApi(G, hooks, restored) {
             tally: G.phase === 'vote' || G.phase === 'verdict' ? tally() : {},
             skipVotes: G.phase === 'vote' || G.phase === 'verdict' ? Object.keys(G.votes).filter(function (k) { return G.votes[k] === 'skip'; }).reduce(function (n, k) { var v = P(k); return n + (v ? weight(v) : 0); }, 0) : 0,
             verdict: G.phase === 'verdict' || over ? G.verdict : null,
-            chat: G.chat.filter(function (c) { return c.ch !== 'mafia' || meMafia; }).slice(isHost ? -60 : -120)
+            chat: G.chat.filter(function (c) { return c.ch === 'city' || (!!secret && c.ch === secret) || (c.ch === 'mafia' && meMafia); }).slice(isHost ? -60 : -120)
         };
         if (me) {
-            v.me = { id: me.id, role: me.role, team: me.team, alive: me.alive, notices: me.notices.slice(-20), inspections: me.inspections, bullets: me.bullets, doctorPrev: me.doctorPrev, doctorSelf: me.doctorSelf, guardPrev: me.guardPrev };
+            v.me = { id: me.id, role: me.role, team: me.team, alive: me.alive, secret: secret, notices: me.notices.slice(-20), inspections: me.inspections, bullets: me.bullets, doctorPrev: me.doctorPrev, doctorSelf: me.doctorSelf, guardPrev: me.guardPrev };
             if (G.phase === 'night' && G.night) {
                 v.me.actor = nightActor(me);
                 v.me.pick = G.night.picks[me.id] || null;
