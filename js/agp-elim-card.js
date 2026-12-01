@@ -125,6 +125,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textColor: 'linear-gradient(180deg,#ffffff 0%,#dbeaff 50%,#9cc4ff 100%)',
             fontScale: 1.3,
             avatarBg: '#0b2a6b',
+            // نور أزرق ثلجي على الشريط والدائرتين ينبض مع الصوت (7 × 500ms = طول المقطع)
+            glow: { box: { x: 269, y: 665, w: 1103, h: 173 }, rgb: '150,205,255', beats: 7, beatMs: 500, holes: true },
             sound: 'elim-card-blue-kitty.mp3'
         },
         // الفرس المجنّح الأسود — منح محدود (باكج مع إطار frame-black-pegasus.png).
