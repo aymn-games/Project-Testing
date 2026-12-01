@@ -3,6 +3,7 @@
  *
  * كل الأسئلة عن العملات، بأنواع مختلفة (كل نوع = فئة بشاشة الفئات):
  *   cur      : اسم الدولة ← اسم عملتها
+ *   note     : صورة الورقة النقدية ← اسم العملة
  *   flag     : صورة علم الدولة ← اسم عملتها
  *   country  : اسم العملة ← الدولة صاحبتها (للعملات اللي اسمها خاص بدولة وحدة)
  *   symbol   : رمز العملة أو إيموجي الفلوس ← اسم العملة
@@ -192,7 +193,20 @@
     // الاسم مع "ال" للعرض بسؤال الأجزاء والكود: الريال السعودي، اليورو
     function withAl(full) { return full.split(' ').map(function (w) { return /^ال/.test(w) ? w : 'ال' + w; }).join(' '); }
 
+    // صور الأوراق النقدية: assets/notes/<الكود>.jpg (من Wikimedia Commons — المصادر بـ assets/notes/SOURCES.md).
+    // [الكود, الفئة المكتوبة على الورقة] — العملة نفسها من C (أو اليورو).
+    var NOTES = [];
+    var NOTE_CUR = NOTES.map(function (n) {
+        var c = n[0] === 'EUR' ? EURO : C.filter(function (x) { return x.iso === n[0]; })[0];
+        return c ? { c: c, file: 'assets/notes/' + n[0] + '.jpg' } : null;
+    }).filter(Boolean);
+
     var KINDS = {
+        note: function () {
+            if (!NOTE_CUR.length) return KINDS.flag();
+            var n = draw('note', NOTE_CUR), c = n.c;
+            return { sub: 'ما اسم هذه العملة؟', img: n.file, note: true, answer: c.full + (c.cur === 'يورو' ? '' : ' (' + c.country + ')'), accept: curAccept(c) };
+        },
         cur: function () { var c = draw('cur', C); return { sub: 'ما عملة هذه الدولة؟', prompt: c.country, answer: c.full, accept: curAccept(c) }; },
         flag: function () { var c = draw('flag', C); return { sub: 'ما عملة الدولة صاحبة هذا العلم؟', img: 'https://flagcdn.com/w640/' + c.flag + '.png', answer: c.full + ' (' + c.country + ')', accept: curAccept(c) }; },
         country: function () { var c = draw('country', UNIQ); return { sub: 'هذه العملة لأي دولة؟', prompt: withAl(c.full), answer: c.country, accept: uniqList([c.country].concat(c.countryAlts)) }; },

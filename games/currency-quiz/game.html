@@ -187,7 +187,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
                 <span style="font:700 40px/1.2 'IBM Plex Sans Arabic';color:#ddd6fe;text-align:center">{{ q.head }}</span>
               </sc-if>
               <sc-if value="{{ q.img }}" hint-placeholder-val="{{ false }}">
-                <img src="{{ q.img }}" alt="" style="height:120px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+                <img src="{{ q.img }}" alt="" style="height:{{ qImgH }};max-width:960px;object-fit:contain;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
               </sc-if>
               <sc-if value="{{ q.emoji }}" hint-placeholder-val="{{ false }}">
                 <span style="font-size:110px;line-height:1">{{ q.emoji }}</span>
@@ -463,7 +463,7 @@ class Component extends DCLogic {
   // النمط الفردي المحلي: أول 3 إجابات صحيحة تُقبل — الأول نقطتين، الثاني نقطة ونص، الثالث نقطة.
   SOLO_PTS = [2,1.5,1];
   KW = BOARD ? [SETUP?.keywordS||''] : [SETUP?.keyword1||'', SETUP?.keyword2||'']; MAX = +SETUP?.maxPlayers||20; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
-  ALL_CATS = [{id:'cur',name:'عملة الدولة'},{id:'flag',name:'علم الدولة'},{id:'country',name:'صاحبة العملة'},{id:'symbol',name:'رمز العملة'},{id:'iso',name:'كود العملة'},{id:'writeiso',name:'اكتب الكود'},{id:'sub',name:'أجزاء العملة'},{id:'choice',name:'اختر الإجابة'},{id:'trivia',name:'معلومات عملات'}];
+  ALL_CATS = [{id:'cur',name:'عملة الدولة'},{id:'note',name:'صورة العملة'},{id:'flag',name:'علم الدولة'},{id:'country',name:'صاحبة العملة'},{id:'symbol',name:'رمز العملة'},{id:'iso',name:'كود العملة'},{id:'writeiso',name:'اكتب الكود'},{id:'sub',name:'أجزاء العملة'},{id:'choice',name:'اختر الإجابة'},{id:'trivia',name:'معلومات عملات'}];
   CATS = (c=>c.length?c:this.ALL_CATS)(this.ALL_CATS.filter(c=>(SETUP?.cats||[]).includes(c.name)));
   DATA = window.FA_QUESTIONS; // بنك أسئلة العملات — cq-questions.js
   reg = FA.createRegistry(PLAYERS);
@@ -750,7 +750,7 @@ class Component extends DCLogic {
           h('span',{style:{font:"600 28px 'IBM Plex Sans Arabic'",color:'#c4b5fd',padding:'8px 22px',borderRadius:999,border:'1px solid rgba(167,139,250,.35)',background:'rgba(139,92,246,.1)'}},catName),
           h('span',{style:{font:"700 300px/1 'IBM Plex Sans Arabic'",background:'linear-gradient(180deg, #ddd6fe, #8b5cf6)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent',filter:'drop-shadow(0 0 40px rgba(139,92,246,.5))'}},String(s.countdown)))):null,
       showModal:!soloQ&&(P==='question'||P==='results')&&!!s.q, isResults:P==='results', resultLabel:s.answers.length?(s.timeLeft>0?'وصلت كل الإجابات':'انتهى الوقت'):'لا توجد إجابة صحيحة',
-      q:s.q||{}, qHasWords:!!(s.q&&s.q.words&&s.q.words.length), qWords:((s.q&&s.q.words)||[]).map(t=>({t})), qWordFs:s.q&&s.q.head?'34px':((s.q&&s.q.words)||[]).length>4?'40px':'50px', ...(L=>({qFs:L<=14?'72px':L<=24?'56px':L<=36?'44px':'36px',qFsBig:L<=12?'96px':L<=22?'72px':L<=34?'56px':'46px'}))(String((s.q&&s.q.prompt)||'').length), timeLeft:s.timeLeft, timerDeg:s.timeLeft/this.DUR*360, timerColor:s.timeLeft<=5?'#f87171':'#a78bfa',
+      q:s.q||{}, qImgH:s.q&&s.q.note?'230px':'120px', qHasWords:!!(s.q&&s.q.words&&s.q.words.length), qWords:((s.q&&s.q.words)||[]).map(t=>({t})), qWordFs:s.q&&s.q.head?'34px':((s.q&&s.q.words)||[]).length>4?'40px':'50px', ...(L=>({qFs:L<=14?'72px':L<=24?'56px':L<=36?'44px':'36px',qFsBig:L<=12?'96px':L<=22?'72px':L<=34?'56px':'46px'}))(String((s.q&&s.q.prompt)||'').length), timeLeft:s.timeLeft, timerDeg:s.timeLeft/this.DUR*360, timerColor:s.timeLeft<=5?'#f87171':'#a78bfa',
       chosen:this.solo?[]:s.reels.map((r,i)=>({name:r.chosen||'—',color:col(i),bg:col(i)+'1a',bd:col(i)+'55',...this.avItem(r.chosen,col(i))})), received:s.received,
       answers:s.answers.map(a=>({...a,pts:fmt(a.pts),color:col(a.team),bg:col(a.team)+'26',glow:col(a.team)+'40',...this.avItem(a.user,col(a.team))})),
       closeResults:this.closeResults, newGame:this.newGame, goLibrary:()=>{ this.snd('close'); if(CHALLENGE){ this.chSend('leave'); location.href='versus.html'; return; } location.href=FA.libraryUrl; },
