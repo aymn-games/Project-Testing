@@ -19,6 +19,7 @@ var crypto = require('crypto');
 var MAX_FILE_BYTES = 50 * 1024 * 1024; // 50MB
 var MAX_FILES = 10;
 var MAX_NAME = 60;
+var WRITE_BUFFER = 8 * 1024 * 1024; // فيرو: مخزن الكتابة على القرص وقت الرفع (شوف upload)
 var ID_RE = /^[a-f0-9]{32}$/;
 
 function defaultDir() {
@@ -119,7 +120,14 @@ function createService(db, dir) {
             try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { resolve({ success: false, error: 'storage_unavailable' }); return; }
             var id = crypto.randomBytes(16).toString('hex');
             var tmp = fileOf(id + '.part');
-            var out = fs.createWriteStream(tmp);
+            /*
+             * فيرو: مخزن كتابة كبير (WRITE_BUFFER). بالافتراضي (16KB) كل قطعة توصل توقف قراءة الرفع
+             * لين تنكتب على القرص، فلو قرص Render بطيء شوي يصير هو اللي يحدد سرعة الرفع.
+             * بمخزن كبير الرفع يكمل والقرص يلحقه.
+             */
+            var out = fs.createWriteStream(tmp, { highWaterMark: WRITE_BUFFER });
+            // فيرو: توقيت كل مرحلة (انتظار أول بايت، استلام الملف، الحفظ) — يرجع مع النتيجة ويطلع بالسجل
+            var t0 = Date.now(), tFirst = 0, tEnd = 0;
             var size = 0, head = [], headLen = 0, done = false;
             function finish(result) {
                 if (done) return;
@@ -129,14 +137,18 @@ function createService(db, dir) {
             }
             input.on('data', function (chunk) {
                 if (done) return;
+                if (!tFirst) tFirst = Date.now();
                 size += chunk.length;
                 if (size > MAX_FILE_BYTES) { finish({ success: false, error: 'file_too_large', max: MAX_FILE_BYTES }); input.resume(); return; }
                 if (headLen < 16) { head.push(chunk); headLen += chunk.length; }
                 if (!out.write(chunk)) { input.pause(); out.once('drain', function () { input.resume(); }); }
             });
             input.on('error', function () { finish({ success: false, error: 'upload_failed' }); });
+            // خطأ كتابة (القرص، أو كتابات باقية بالمخزن بعد ما وقفنا الملف لأنه كبير): ما يطيّح السيرفر
+            out.on('error', function () { finish({ success: false, error: 'storage_unavailable' }); input.resume(); });
             input.on('end', function () {
                 if (done) return;
+                tEnd = Date.now();
                 var mime = sniff(Buffer.concat(head));
                 if (!size) { finish({ success: false, error: 'empty_file' }); return; }
                 if (!mime) { finish({ success: false, error: 'unsupported_type' }); return; }
@@ -152,7 +164,10 @@ function createService(db, dir) {
                         db.prepare('INSERT INTO screen_media (id, user_id, name, mime, size, width, height, duration, created_at) VALUES (@id, @user_id, @name, @mime, @size, @width, @height, @duration, @created_at)').run(row);
                         row.settings = '{}';
                         done = true;
-                        resolve({ success: true, media: shape(row) });
+                        var now = Date.now();
+                        resolve({ success: true, media: shape(row), timing: {
+                            waitMs: (tFirst || tEnd) - t0, recvMs: tEnd - (tFirst || tEnd), saveMs: now - tEnd
+                        } });
                     });
                 });
             });
