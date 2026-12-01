@@ -831,6 +831,8 @@ ensureColumn('player_rounds_log', 'duration_ms', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('user_entrances', 'enabled', 'INTEGER NOT NULL DEFAULT 1');
 // لون الدخولية اللي اختاره اللاعب (من ألوانها الجاهزة؛ فاضي = لونها الأساسي).
 ensureColumn('user_entrances', 'color', "TEXT NOT NULL DEFAULT ''");
+// مستوى صوت الدخولية (0–100) — صاحبها يعدّله من بروفايله، و0 = بدون صوت.
+ensureColumn('user_entrances', 'volume', 'INTEGER NOT NULL DEFAULT 100');
 // اختيار نوع الحساب (لاعب/استريمر) بعد تسجيل الدخول عبر جوجل — افتراضي 1
 // ("تم الاختيار") للحسابات الحالية؛ فقط حسابات جوجل الجديدة تُنشأ بـ0.
 ensureColumn('users', 'account_type_chosen', 'INTEGER NOT NULL DEFAULT 1');

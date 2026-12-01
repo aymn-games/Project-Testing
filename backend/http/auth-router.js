@@ -1374,7 +1374,7 @@ function handleEquipEntrance(req, res, body, user) {
 
 /** صاحب الحساب يعدّل نص دخوليته ولونها. body.text / body.color (اختياريان) */
 function handleEntranceSettings(req, res, body, user) {
-  var result = collectiblesService.updateEntranceSettings(user.id, { text: body.text, color: body.color });
+  var result = collectiblesService.updateEntranceSettings(user.id, { text: body.text, color: body.color, volume: body.volume });
   sendJson(res, result.success ? 200 : 400, result);
 }
 
