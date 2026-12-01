@@ -179,18 +179,18 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
         <!-- السؤال: اسم الفئة فوق، تحته المطلوب، وتحتهم السؤال نفسه (والمؤقت جنبه) -->
         <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:8px">
           <span style="display:flex;align-items:center;gap:8px;padding:6px 20px;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.1);color:#ddd6fe;font:700 22px 'IBM Plex Sans Arabic'"><span style="width:8px;height:8px;border-radius:50%;background:#a78bfa"></span>{{ q.catName }}</span>
-          <span style="font:500 21px 'IBM Plex Sans Arabic';color:#a8a3b5">{{ q.sub }}</span>
+          <span style="font:500 {{ qSubFs }} 'IBM Plex Sans Arabic';color:#a8a3b5">{{ q.sub }}</span>
           <div style="display:flex;align-items:center;justify-content:center;gap:28px;margin-top:4px">
             <span style="width:120px;flex-shrink:0"></span>
             <div style="width:1000px;flex-shrink:0;min-height:130px;box-sizing:border-box;padding:8px 0;display:grid;place-items:center;gap:8px;border-radius:26px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);overflow:hidden">
               <sc-if value="{{ q.head }}" hint-placeholder-val="{{ false }}">
-                <span style="font:700 40px/1.2 'IBM Plex Sans Arabic';color:#ddd6fe;text-align:center">{{ q.head }}</span>
+                <span style="font:700 {{ qHeadFs }}/1.2 'IBM Plex Sans Arabic';color:#ddd6fe;text-align:center">{{ q.head }}</span>
               </sc-if>
               <sc-if value="{{ q.img }}" hint-placeholder-val="{{ false }}">
                 <img src="{{ q.img }}" alt="" style="height:{{ qImgH }};max-width:960px;object-fit:contain;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
               </sc-if>
               <sc-if value="{{ q.emoji }}" hint-placeholder-val="{{ false }}">
-                <span style="font-size:110px;line-height:1">{{ q.emoji }}</span>
+                <span style="font-size:{{ qEmojiFs }};line-height:1">{{ q.emoji }}</span>
               </sc-if>
               <sc-if value="{{ qHasWords }}" hint-placeholder-val="{{ false }}">
                 <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;padding:0 20px"><sc-for list="{{ qWords }}" as="w" hint-placeholder-count="3"><span style="padding:6px 22px;border-radius:18px;background:rgba(139,92,246,.14);border:1.5px solid rgba(167,139,250,.45);box-shadow:0 8px 24px rgba(0,0,0,.35);font:700 {{ qWordFs }} 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap">{{ w.t }}</span></sc-for></span>
@@ -465,6 +465,11 @@ class Component extends DCLogic {
   KW = BOARD ? [SETUP?.keywordS||''] : [SETUP?.keyword1||'', SETUP?.keyword2||'']; MAX = +SETUP?.maxPlayers||20; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
   ALL_CATS = [{id:'cur',name:'عملة الدولة'},{id:'note',name:'صورة العملة'},{id:'flag',name:'علم الدولة'},{id:'country',name:'صاحبة العملة'},{id:'symbol',name:'رمز العملة'},{id:'iso',name:'كود العملة'},{id:'writeiso',name:'اكتب الكود'},{id:'sub',name:'أجزاء العملة'},{id:'choice',name:'اختر الإجابة'},{id:'trivia',name:'معلومات عملات'}];
   CATS = (c=>c.length?c:this.ALL_CATS)(this.ALL_CATS.filter(c=>(SETUP?.cats||[]).includes(c.name)));
+  // حجم السؤال من الإعدادات (عادي / كبير / كبير جداً) — يكبّر نص السؤال والصورة والخيارات.
+  QS = ({'عادي':1,'كبير':1.3,'كبير جداً':1.6})[SETUP?.qSize]||1.3;
+  // الفئات اللي تتكرر أكثر (بشكل عشوائي): اسم العملة، لأي دولة، عملة الدولة — وزن أعلى بالقرعة.
+  CAT_W = {cur:4,country:4,note:3,flag:3};
+  pickCat(){ const C=this.CATS, w=C.map(c=>this.CAT_W[c.id]||1); let x=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<C.length;i++){ x-=w[i]; if(x<0) return i; } return C.length-1; }
   DATA = window.FA_QUESTIONS; // بنك أسئلة العملات — cq-questions.js
   reg = FA.createRegistry(PLAYERS);
   avatar(name){ if(CHALLENGE) return (this.chInfo&&this.chInfo[name]&&this.chInfo[name].avatar)||null; return this.reg.avatar(name); }
@@ -593,7 +598,7 @@ class Component extends DCLogic {
   spinTo=(chosenGiven,idxGiven)=>{ const s=this.state,n=this.solo?0:2;
     clearInterval(this.ti); this.ac(); this.snd('start'); if(!this.matchStartedAt) this.matchStartedAt=Date.now();
     const reels=this.solo?s.reels.map(()=>this.blankReel()):s.reels.map((r,i)=>{ const P=s.teams[i].players,L=26+i*5,items=Array.from({length:L},()=>this.pick(P)),chosen=chosenGiven?chosenGiven[i]:this.nextPlayer(i,P); items[L-2]=chosen; return {items,offset:0,trans:'none',stopped:false,chosen,ci:L-2}; });
-    const C=this.CATS,CL=34,idx=idxGiven!=null?idxGiven:this.r(C.length),st0=this.r(C.length),citems=Array.from({length:CL},(_,j)=>C[(j+st0)%C.length].name); citems[CL-2]=C[idx].name;
+    const C=this.CATS,CL=34,idx=idxGiven!=null?idxGiven:this.pickCat(),st0=this.r(C.length),citems=Array.from({length:CL},(_,j)=>C[(j+st0)%C.length].name); citems[CL-2]=C[idx].name;
     this.setState({phase:'spinning',reels,cat:{items:citems,offset:0,trans:'none',stopped:false,idx,ci:CL-2},q:null,answers:[],received:0,answered:{},round:CHALLENGE?this.chRound:s.round+1});
     // النمط الفردي: بكرة الفئة بس (نفس SPIN_MS_SOLO بالخادم)
     const ease='cubic-bezier(.12,.86,.2,1)', teamEnd=n?(2.6+(n-1)*.55)*1000:0, catStart=n?teamEnd+500:0, catDur=2600;
@@ -750,7 +755,7 @@ class Component extends DCLogic {
           h('span',{style:{font:"600 28px 'IBM Plex Sans Arabic'",color:'#c4b5fd',padding:'8px 22px',borderRadius:999,border:'1px solid rgba(167,139,250,.35)',background:'rgba(139,92,246,.1)'}},catName),
           h('span',{style:{font:"700 300px/1 'IBM Plex Sans Arabic'",background:'linear-gradient(180deg, #ddd6fe, #8b5cf6)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent',filter:'drop-shadow(0 0 40px rgba(139,92,246,.5))'}},String(s.countdown)))):null,
       showModal:!soloQ&&(P==='question'||P==='results')&&!!s.q, isResults:P==='results', resultLabel:s.answers.length?(s.timeLeft>0?'وصلت كل الإجابات':'انتهى الوقت'):'لا توجد إجابة صحيحة',
-      q:s.q||{}, qImgH:s.q&&s.q.note?'230px':'120px', qHasWords:!!(s.q&&s.q.words&&s.q.words.length), qWords:((s.q&&s.q.words)||[]).map(t=>({t})), qWordFs:s.q&&s.q.head?'34px':((s.q&&s.q.words)||[]).length>4?'40px':'50px', ...(L=>({qFs:L<=14?'72px':L<=24?'56px':L<=36?'44px':'36px',qFsBig:L<=12?'96px':L<=22?'72px':L<=34?'56px':'46px'}))(String((s.q&&s.q.prompt)||'').length), timeLeft:s.timeLeft, timerDeg:s.timeLeft/this.DUR*360, timerColor:s.timeLeft<=5?'#f87171':'#a78bfa',
+      q:s.q||{}, qImgH:Math.round((s.q&&s.q.note?230:120)*Math.min(this.QS,1.4))+'px', qEmojiFs:Math.round(110*this.QS)+'px', qHeadFs:Math.round(40*this.QS)+'px', qSubFs:Math.round(21*Math.min(this.QS,1.3))+'px', qHasWords:!!(s.q&&s.q.words&&s.q.words.length), qWords:((s.q&&s.q.words)||[]).map(t=>({t})), qWordFs:Math.round((s.q&&s.q.head?34:((s.q&&s.q.words)||[]).length>4?40:50)*this.QS)+'px', ...(L=>({qFs:Math.round((L<=14?72:L<=24?56:L<=36?44:36)*this.QS)+'px',qFsBig:L<=12?'96px':L<=22?'72px':L<=34?'56px':'46px'}))(String((s.q&&s.q.prompt)||'').length), timeLeft:s.timeLeft, timerDeg:s.timeLeft/this.DUR*360, timerColor:s.timeLeft<=5?'#f87171':'#a78bfa',
       chosen:this.solo?[]:s.reels.map((r,i)=>({name:r.chosen||'—',color:col(i),bg:col(i)+'1a',bd:col(i)+'55',...this.avItem(r.chosen,col(i))})), received:s.received,
       answers:s.answers.map(a=>({...a,pts:fmt(a.pts),color:col(a.team),bg:col(a.team)+'26',glow:col(a.team)+'40',...this.avItem(a.user,col(a.team))})),
       closeResults:this.closeResults, newGame:this.newGame, goLibrary:()=>{ this.snd('close'); if(CHALLENGE){ this.chSend('leave'); location.href='versus.html'; return; } location.href=FA.libraryUrl; },

@@ -171,6 +171,7 @@
         ['ما اسم العملة القديمة لإسبانيا قبل اليورو؟', 'بيزيتا', ['بيسيتا', 'peseta']]
     ];
 
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
     // كل نوع يسحب من مجموعة مخلوطة بدون تكرار لين تخلص، وبعدها تنخلط من جديد.
     var decks = {};
@@ -205,11 +206,23 @@
         note: function () {
             if (!NOTE_CUR.length) return KINDS.flag();
             var n = draw('note', NOTE_CUR), c = n.c;
-            return { sub: 'ما اسم هذه العملة؟', img: n.file, note: true, answer: c.full + (c.cur === 'يورو' ? '' : ' (' + c.country + ')'), accept: curAccept(c) };
+            return { sub: pick(['ما اسم هذه العملة؟', 'وش اسم هذه العملة؟', 'اكتب اسم العملة اللي بالصورة']), img: n.file, note: true, answer: c.full + (c.cur === 'يورو' ? '' : ' (' + c.country + ')'), accept: curAccept(c) };
         },
-        cur: function () { var c = draw('cur', C); return { sub: 'ما عملة هذه الدولة؟', prompt: c.country, answer: c.full, accept: curAccept(c) }; },
-        flag: function () { var c = draw('flag', C); return { sub: 'ما عملة الدولة صاحبة هذا العلم؟', img: 'https://flagcdn.com/w640/' + c.flag + '.png', answer: c.full + ' (' + c.country + ')', accept: curAccept(c) }; },
-        country: function () { var c = draw('country', UNIQ); return { sub: 'هذه العملة لأي دولة؟', prompt: withAl(c.full), answer: c.country, accept: uniqList([c.country].concat(c.countryAlts)) }; },
+        // عملة الدولة: صيغ سؤال مختلفة بشكل عشوائي
+        cur: function () {
+            var c = draw('cur', C), f = pick(['ما عملة هذه الدولة؟', 'وش اسم عملة هذه الدولة؟', 'هذه الدولة تتعامل بأي عملة؟', 'اكتب اسم عملة الدولة']);
+            return { sub: f, prompt: c.country, answer: c.full, accept: curAccept(c) };
+        },
+        flag: function () { var c = draw('flag', C); return { sub: pick(['ما عملة الدولة صاحبة هذا العلم؟', 'عملة هذه الدولة اسمها؟', 'هذا العلم لدولة.. وش عملتها؟']), img: 'https://flagcdn.com/w640/' + c.flag + '.png', answer: c.full + ' (' + c.country + ')', accept: curAccept(c) }; },
+        // لأي دولة: باسم العملة (الخاصة بدولة وحدة)، أو بصورة ورقتها، أو بكودها الدولي — بشكل عشوائي
+        country: function () {
+            var ways = ['name', 'name', 'iso'].concat(NOTE_CUR.length ? ['note', 'note'] : []), w = pick(ways), c, q;
+            if (w === 'note') { var n = draw('country-note', NOTE_CUR.filter(function (x) { return x.c.cur !== 'يورو'; })); c = n.c; q = { img: n.file, note: true }; }
+            else if (w === 'iso') { c = draw('country-iso', C.filter(function (x) { return x.cur !== 'يورو'; })); q = { prompt: c.iso, dir: 'ltr', ls: '10px' }; }
+            else { c = draw('country', UNIQ); q = { prompt: withAl(c.full) }; }
+            q.sub = pick(['هذه العملة لأي دولة؟', 'أي دولة تستخدم هذه العملة؟', 'اكتب اسم الدولة صاحبة هذه العملة']);
+            q.answer = c.country; q.accept = uniqList([c.country].concat(c.countryAlts)); return q;
+        },
         symbol: function () {
             var all = SYMBOLS.map(function (s) { return { t: 's', v: s }; }).concat(EMOJIS.map(function (e) { return { t: 'e', v: e }; }));
             var x = draw('symbol', all), s = x.v;

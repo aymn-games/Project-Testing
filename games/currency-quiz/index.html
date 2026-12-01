@@ -218,6 +218,7 @@ const SETTINGS = [
   { title:'المباراة', rows:[
     { type:'number', key:'target', label:'نقاط الفوز', min:1, max:99, step:1, default:10 },
     { type:'choice', key:'dur',    label:'وقت الإجابة (ثانية)', options:['10','15','20','30'], default:1 },
+    { type:'choice', key:'qSize',  label:'حجم السؤال', options:['عادي','كبير','كبير جداً'], default:1 },
     { type:'toggle', key:'sound',  label:'الأصوات', default:true }
   ]}
 ];
