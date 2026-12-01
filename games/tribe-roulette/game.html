@@ -658,10 +658,12 @@ class Component extends DCLogic {
     const sys=by==='المذيع'||by==='الوقت', self=!sys&&by===n;
     if(!sys&&!self) this.setState(x=>({kills:{...x.kills,[by]:(x.kills[by]||0)+1}}));
     const hid=!sys&&s.resOpen?(s.tribes||[]).find(x=>x.p===n):null, trb=hid?DECK.one+' '+hid.item.name:null; this.logEv('kick',sys?(by==='الوقت'?'انتهاء الوقت':'المذيع'):by,n,trb);
-    // المُقصي يملك بطاقة إقصاء لها صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
-    const actor=!sys&&!self?this.reg.player(by):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard, vol=this.state.vol??7;
+    // بطاقة الإقصاء: تطلع لما صاحبها يقصي أحد، أو يقصي نفسه، أو يطلع بانتهاء الوقت (إقصاء المذيع اليدوي بدون بطاقة).
+    // صاحب البطاقة يملك صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
+    const reason=by==='الوقت'?'timeout':self?'self':!sys?'kill':null;
+    const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(n):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard, vol=this.state.vol??7;
     if(!(this.props.sound!==false&&vol&&actor&&TR.hasElimCard(actor)&&EC&&EC.playSound(actor,Math.min(1,.9*vol/7)))) this.tone(220,.45,'sawtooth',.07); if(s.resOpen) this.shut('resOpen');
-    this.setState(x=>({out:[...x.out.filter(y=>y!==n),n],players:x.players.filter(y=>y!==n),landedIdx:null,sIdx:null,sLanded:false,kicked:n,kickBy:sys?'المذيع':by,kickByStreamer:sys,kickTimeout:by==='الوقت',kickSelf:self,kickOpen:true,kickOpenOut:false,kickRun:(x.kickRun||0)+1}));
+    this.setState(x=>({out:[...x.out.filter(y=>y!==n),n],players:x.players.filter(y=>y!==n),landedIdx:null,sIdx:null,sLanded:false,kicked:n,kickBy:sys?'المذيع':by,kickByStreamer:sys,kickTimeout:by==='الوقت',kickSelf:self,kickReason:reason,kickOpen:true,kickOpenOut:false,kickRun:(x.kickRun||0)+1}));
     this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },3000); }
   resLayout(){ const w=this.state.vw||innerWidth, stack=w<820; return { resScroll:stack?'auto':'hidden', listMinH:stack?'360px':'0' }; }
   // مساحة شبكة اللاعبين (تتحدث مع تغيّر الحجم) — منها يُحسب مقاس البطاقة
@@ -709,7 +711,7 @@ class Component extends DCLogic {
   wheelVals(){ const s=this.state, P=this.wheelPlayers(), N=P.length, a=360/N;
     const fs=N>36?Math.max(8,Math.min(20,Math.floor(2*Math.PI*330/N*.8))):N>18?20:N>12?25:30;
     const L=this.av(s.landed), kd=this.av(s.kicked), kb=s.kickByStreamer?{av:'',op:0}:this.av(s.kickBy), rv=this.av(s.revName);
-    const actor=!s.kickByStreamer&&!s.kickSelf&&s.kickBy?this.reg.player(s.kickBy):null, card=s.kickOpen&&actor&&TR.hasElimCard(actor);
+    const actor=s.kickReason==='kill'&&s.kickBy?this.reg.player(s.kickBy):s.kickReason&&s.kicked?this.reg.player(s.kicked):null, card=s.kickOpen&&actor&&TR.hasElimCard(actor);
     return { count:s.players.length, wheelBg:'conic-gradient('+P.map((n,i)=>`${this.segCol(i,N)} ${i*a}deg ${(i+1)*a}deg`).join(',')+')',
       rot:s.rot, wheelTr:s.spinning?`transform ${s.dur}ms cubic-bezier(0.215,0.61,0.355,1)`:'none',
       seps:P.map((n,i)=>({ang:i*a})), labels:P.map((n,i)=>({name:n,ini:n[0],ang:i*a+a/2-90,fs})),
@@ -723,7 +725,7 @@ class Component extends DCLogic {
       revOv:s.revOpenOut?'fadeOut .26s ease forwards':'fade .25s ease', revAn:s.revOpenOut?'popOut .26s ease forwards':'popIn .45s cubic-bezier(.2,1.25,.35,1)',
       revHeart:React.createElement('span',{key:'hb'+(s.revRun||0),'aria-hidden':true,style:{position:'absolute',bottom:-2,left:-2,width:42,height:42,borderRadius:'50%',display:'grid',placeItems:'center',background:'#08140f',border:'2px solid rgba(52,211,153,.6)',fontSize:22,lineHeight:1,animation:'heartBeat 1s cubic-bezier(.2,1.3,.4,1) .7s both'}},'💚'),
       revHearts:React.createElement('div',{key:'hf'+(s.revRun||0),'aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none'}},[[18,.6,'-12deg',14],[72,.9,'10deg',18],[40,1.2,'-6deg',12],[85,1.4,'14deg',14],[8,1.1,'8deg',16],[58,.75,'-14deg',12]].map(([x,d,r,fs],i)=>React.createElement('span',{key:i,style:{position:'absolute',left:x+'%',bottom:20,fontSize:fs,'--r':r,animation:`heartFloat 1.6s ease-out ${d}s both`}},'💚'))),
-      kickOpen:!!s.kickOpen, kickCard:!!card, kickStd:!card, kickCardEl:card?TR.elimCard(actor,this.reg.player(s.kicked),'ec'+(s.kickRun||0)):null, kickedName:s.kicked||'', kickedIni:ini(s.kicked), kickedAv:kd.av, kickedOp:kd.op, winName:s.kickBy||'', winIni:s.kickByStreamer?'':ini(s.kickBy), winAv:kb.av, winOp:kb.op,
+      kickOpen:!!s.kickOpen, kickCard:!!card, kickStd:!card, kickCardEl:card?TR.elimCard(actor,this.reg.player(s.kicked),'ec'+(s.kickRun||0),s.kickReason):null, kickedName:s.kicked||'', kickedIni:ini(s.kicked), kickedAv:kd.av, kickedOp:kd.op, winName:s.kickBy||'', winIni:s.kickByStreamer?'':ini(s.kickBy), winAv:kb.av, winOp:kb.op,
       streamerAv:TR.streamerAvatar()||'', kickByStreamer:!!s.kickByStreamer, hideImg:e=>{e.currentTarget.style.display='none';}, hasWinner:!!s.kickBy, winLabel:s.kickTimeout?'انتهى الوقت':'أقصى', noWinner:!s.kickBy,
       kickLine:s.kickSelf?'قام '+s.kicked+' بإقصاء نفسه!':s.kickTimeout?'انتهى الوقت وتم إقصاء '+(s.kicked||''):'قام '+(s.kickBy||'')+' بإقصاء '+(s.kicked||'')+' بنجاح', elimAn:'elimOut 1s cubic-bezier(.5,0,.75,0) 1.6s both',
       zapEl:React.createElement('span',{key:'z'+(s.kickRun||0),'aria-hidden':true,style:{fontSize:'clamp(36px,7vw,56px)',lineHeight:1,animation:'zap 1.1s cubic-bezier(.2,1.3,.4,1) .25s both, zapFlicker 1.6s linear 1.4s infinite'}},'⚡️'), kickOv:s.kickOpenOut?'fadeOut .26s ease forwards':'fade .25s ease', kickAn:s.kickOpenOut?'popOut .26s ease forwards':'popIn .45s cubic-bezier(.2,1.25,.35,1)', landedName:s.landed||'',
