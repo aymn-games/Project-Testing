@@ -1568,6 +1568,135 @@
   /* عنصر (صورة/اسم/رسالة) وقته ما جا أو خلص عند وقت الشريط: يبان باهت عشان تقدر تسحبه */
   .ob-sel .agp-so-vpart.ob-tl-off { opacity: .14; }
   @media (max-width: 900px) { .ob-vtl { bottom: 58px; } .ob-vtl-time { min-width: 64px; font-size: 11px; } }
+  /* =====================================================================
+     تكبير اللوحة (2026-12، طلب صاحب المنصة): الخطوط والأزرار والقائمة أكبر وأوضح، والتمرير واضح.
+     نفس ترتيب «مواصفات اللوحة» فوق — هذا البلوك بس يكبّر المقاسات، ومكانه آخر الملف عشان يغلبها.
+     ===================================================================== */
+  :root { --nav-w: 260px; }
+  @media (max-width: 1599px) { :root { --nav-w: 240px; } }
+
+  /* القائمة الجانبية: أزرار أطول وخط أكبر */
+  .vy-side { padding: 16px 12px 12px; }
+  .vy-side .vy-brand { padding: 18px 14px; }
+  .vy-side .vy-brand img.full { max-width: 170px; }
+  .nav-category > h2 { margin: 0 8px 6px; font-size: 12.5px; font-weight: 700; line-height: 18px; color: var(--lav); }
+  .vy-side .vy-nav .vy-item { height: 44px; margin: 2px 0; padding: 0 12px; gap: 12px; font-size: 15px; font-weight: 600; line-height: 20px; }
+  .vy-side .vy-nav .vy-item svg { width: 22px; height: 22px; }
+  .vy-side .vy-nav .vy-item .badge { height: 22px; min-width: 22px; font-size: 12px; }
+  .vy-side .vy-links .ob-btn { height: 44px; font-size: 14px; }
+  .vy-side .vy-links .ob-btn svg { width: 21px; height: 21px; }
+  .vy-side .vy-links .ob-btn.fix { height: 52px; }
+  .vy-promo b { font-size: 16px; line-height: 24px; }
+  .vy-promo small { font-size: 13px; line-height: 20px; }
+  .vy-acct { font-size: 12.5px; }
+  .vy-acct b { font-size: 14px; }
+  .vy-side .vy-foot .vy-collapse { height: 42px; font-size: 13.5px; }
+
+  /* الشريط العلوي */
+  .vy-topbar { gap: 8px 12px; padding: 4px 0 8px; }
+  .vy-topbar .ob-btn { padding: 9px 16px; font-size: 14px; gap: 8px; }
+  .vy-topbar .ob-btn svg { width: 18px; height: 18px; }
+  .vy-topbar .ob-btn.icon { width: 42px; height: 42px; }
+  .vy-crumb { font-size: 14px; gap: 8px; }
+  .vy-crumb b { font-size: 17px; }
+  .vy-tb-user .vy-user { padding: 5px 5px 5px 14px; }
+  .vy-tb-user .vy-user .av { width: 38px; height: 38px; font-size: 15px; }
+  .vy-tb-user .vy-user .who b { font-size: 14px; }
+  .vy-tb-user .vy-user .who small { font-size: 12px; }
+  .vy-connbar { gap: 10px; }
+  .vy-connbar .vy-connect { padding: 6px 8px 6px 14px; }
+  .vy-connbar .vy-connect .dot, .vy-pill .dot { width: 10px; height: 10px; }
+  .vy-connbar .vy-connect .ci b, .vy-connbar .vy-connect .who { font-size: 14px; }
+  .vy-connbar .vy-connect .ci .note { font-size: 13px; }
+  .vy-connbar .vy-connect .uin .ob-input { width: 190px; padding: 8px 6px; font-size: 14px; }
+  .vy-connbar .vy-connect .ob-btn, .vy-pill .ob-btn { padding: 8px 16px; font-size: 13.5px; }
+  .vy-pill { padding: 6px 8px 6px 14px; font-size: 13.5px; gap: 8px; }
+  .vy-access { min-height: 18px; margin: 0 0 10px; font-size: 12.5px; gap: 10px; }
+  .vy-access .bar { height: 5px; }
+
+  /* العناوين والبطاقات */
+  .vy-sechead h2 { font-size: 19px; }
+  .vy-sechead p { font-size: 14px; }
+  .vy-panel { padding: 20px 22px; gap: 14px; }
+  .vy-panel > h2, .vy-panel-h h2 { font-size: 18px; }
+  .vy-panel > p, .vy-panel-h p { font-size: 14px; }
+  .vy-page-h .eyebrow { font-size: 11.5px; }
+  .vy-page-h h1 { font-size: 28px; }
+  .vy-page-h p { font-size: 15px; }
+  .vy-empty { padding: 22px 14px; font-size: 14.5px; }
+  .vy-foot-line { font-size: 12.5px; }
+
+  /* الرئيسية */
+  .vy-wrap { gap: 16px; }
+  .vy-hero { padding: 28px 32px; }
+  .vy-hero .kicker { font-size: 13.5px; padding: 5px 12px; }
+  .vy-hero h1 { font-size: 40px; }
+  .vy-hero p { font-size: 16px; line-height: 1.8; }
+  .vy-hero .acts .ob-btn { padding: 12px 22px; font-size: 15px; }
+  .vy-stats { gap: 12px; }
+  .vy-stat { padding: 16px 14px; column-gap: 12px; }
+  .vy-stat .ic { width: 44px; height: 44px; border-radius: 12px; }
+  .vy-stat .ic svg { width: 22px; height: 22px; }
+  .vy-stat b { font-size: 28px; }
+  .vy-stat .sub { font-size: 13px; }
+  .vy-stat.ok b, .vy-stat.warn b { font-size: 20px; }
+  .vy-middle, .vy-bottom { gap: 14px; }
+  .vy-hconn .row { font-size: 15px; }
+  .vy-hconn .mini b { font-size: 20px; }
+  .vy-hconn .mini small { font-size: 12.5px; }
+  .vy-tools { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .vy-tool { padding: 16px; gap: 8px; }
+  .vy-tool .ic { width: 42px; height: 42px; }
+  .vy-tool .ic svg { width: 22px; height: 22px; }
+  .vy-tool b { font-size: 16px; }
+  .vy-tool small { font-size: 13.5px; line-height: 1.7; }
+  .vy-middle .vy-screens { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .ob-toast { font-size: 15px; }
+
+  /* التمرير: شريط واضح بلون فيرو للصفحة والقائمة، وما يسحب الصفحة كلها معه */
+  .vy-scroll, .vy-side, .ob-pbody, .ob-fl-list { scrollbar-width: thin; scrollbar-color: rgba(169,155,184,.5) rgba(169,155,184,.06); overscroll-behavior: contain; }
+  .vy-scroll { scrollbar-gutter: stable; scroll-padding-top: 12px; }
+  .vy-scroll::-webkit-scrollbar, .vy-side::-webkit-scrollbar, .ob-pbody::-webkit-scrollbar, .ob-fl-list::-webkit-scrollbar { display: block; width: 10px; }
+  .vy-scroll::-webkit-scrollbar-track, .vy-side::-webkit-scrollbar-track, .ob-pbody::-webkit-scrollbar-track, .ob-fl-list::-webkit-scrollbar-track { background: rgba(169,155,184,.06); border-radius: 10px; }
+  .vy-scroll::-webkit-scrollbar-thumb, .vy-side::-webkit-scrollbar-thumb, .ob-pbody::-webkit-scrollbar-thumb, .ob-fl-list::-webkit-scrollbar-thumb { background: rgba(169,155,184,.5); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  .vy-scroll::-webkit-scrollbar-thumb:hover, .vy-side::-webkit-scrollbar-thumb:hover, .ob-pbody::-webkit-scrollbar-thumb:hover { background-color: rgba(207,195,220,.75); }
+
+  /* محرر الأدوات: عناوين الخيارات وأزرارها وشرحها أكبر */
+  .ob-phead h2 { font-size: 21px; }
+  .ob-phead p { font-size: 14px; line-height: 1.7; }
+  .ob-row > .ob-label { font-size: 15.5px; font-weight: 700; }
+  .ob-row > .ob-label small { font-size: 13px; line-height: 1.6; }
+  .ob-pill, .ob-seg button, .ob-ptabs button, .ob-chip { font-size: 14.5px; }
+  .ob-itabs button { font-size: 15px; padding-block: 10px; }
+  .ob-grp-t { font-size: 15.5px; }
+  .ob-grp-t small { font-size: 12.5px; }
+  .ob-hint { font-size: 13.5px; }
+  .ob-gtitle { font-size: 15px; }
+  .ob-tool .meta b { font-size: 15px; }
+  .ob-tool .meta small { font-size: 12.5px; line-height: 1.6; }
+  .ob-input { font-size: 15px; }
+  .ob-ibar-b { font-size: 13px; }
+  .ob-zoom { font-size: 13px; }
+  .ob-zoom .ob-btn { font-size: 14px; }
+  .ob-fl-h b { font-size: 16px; }
+  .ob-fl-t b { font-size: 15px; }
+  .ob-fl-t small { font-size: 12.5px; }
+  .ob-top .ob-ttl b { font-size: 18px; }
+  .ob-saved, .ob-status, .ob-live { font-size: 13px; }
+
+  /* شاشات أصغر: نرجّع جزء من التكبير عشان ما يزحم */
+  @media (max-width: 1399px) {
+    .vy-hero h1 { font-size: 34px; }
+    .vy-stat b { font-size: 24px; }
+    .vy-connbar .vy-connect .uin .ob-input { width: 160px; }
+  }
+  @media (max-width: 760px) {
+    .vy-hero h1 { font-size: 30px; }
+    .vy-hero p { font-size: 14.5px; }
+    .vy-topbar .ob-btn { padding: 8px 12px; font-size: 13px; }
+    .vy-connbar .vy-connect .uin .ob-input { width: 120px; }
+  }
+
 </style>
 </head>
 <body>
