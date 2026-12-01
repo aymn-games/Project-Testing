@@ -97,10 +97,11 @@ function makeParticles(max) {
         vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending
     });
     const pts = new T.Points(geo, mat); pts.frustumCulled = false;
-    let next = 0;
+    let next = 0, density = 1;
     const c = new T.Color();
     function emit(x, y, z, { n = 20, color = '#fff', speed = 5, up = 3, life: lf = 1, size: sz = .5, gravity = 9, spread = 1, vx = 0 } = {}) {
         c.set(color);
+        n = n * density; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); // أجهزة أضعف = جزيئات أقل
         for (let i = 0; i < n; i++) {
             const k = next; next = (next + 1) % max;
             const a = Math.random() * TAU, e = Math.random() * 2 - 1, s = speed * (.4 + Math.random() * .6);
@@ -120,7 +121,7 @@ function makeParticles(max) {
         }
         geo.attributes.position.needsUpdate = true; geo.attributes.size.needsUpdate = true; geo.attributes.color.needsUpdate = true;
     }
-    return { points: pts, emit, update, mat };
+    return { points: pts, emit, update, mat, setDensity(d) { density = d; } };
 }
 
 // ===================================================================== حركات الشخصية (وضعيات بالكود)
@@ -208,12 +209,15 @@ function createAnimator(rig, hipsScale) {
 // ===================================================================== المشهد
 export function createScene(container, sim, opts = {}) {
     const X = textures();
-    const quality = { value: opts.quality || 'medium' };
-    const renderer = new T.WebGLRenderer({ antialias: quality.value !== 'low', powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, quality.value === 'high' ? 1.75 : 1));
+    // ---- جودة تتكيّف مع الجهاز (cc-quality.js): تقدير أولي من كرت الشاشة + قياس FPS مستمر
+    const Q = window.AymanGamesPlatform.chaosControl.quality;
+    const gpu = detectGpu();
+    const profile = Q.profileDevice({ gpu, cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, dpr: devicePixelRatio, width: screen.width, height: screen.height });
+    const qc = Q.createController({ mode: opts.quality || 'auto', start: profile.level });
+    const renderer = new T.WebGLRenderer({ antialias: qc.level >= 2, powerPreference: 'high-performance' });
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = quality.value !== 'low'; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.domElement.className = 'cc-canvas';
     container.appendChild(renderer.domElement);
 
@@ -227,7 +231,7 @@ export function createScene(container, sim, opts = {}) {
     const hemi = new T.HemisphereLight('#cfe3ff', '#4a3a5a', 1.15); scene.add(hemi);
     const sun = new T.DirectionalLight('#fff1dc', 2.4);
     sun.position.set(-18, 30, -12); sun.castShadow = true;
-    sun.shadow.mapSize.set(quality.value === 'high' ? 2048 : 1024, quality.value === 'high' ? 2048 : 1024);
+    sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
     scene.add(sun); scene.add(sun.target);
     const rim = new T.DirectionalLight('#ff7ad9', .55); rim.position.set(20, 10, 40); scene.add(rim);
@@ -533,7 +537,7 @@ export function createScene(container, sim, opts = {}) {
     }
 
     // ---- الجزيئات
-    let parts = makeParticles(quality.value === 'low' ? 500 : 1400);
+    let parts = makeParticles(1600);
     scene.add(parts.points);
 
     // ---- الشخصية
@@ -601,11 +605,45 @@ export function createScene(container, sim, opts = {}) {
         renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
         parts.mat.uniforms.scale.value = h * .9;
     }
-    const ro = new ResizeObserver(resize); ro.observe(container); resize();
+    const ro = new ResizeObserver(resize); ro.observe(container);
 
     const _m = new T.Matrix4(), _q = new T.Quaternion(), _s = new T.Vector3(1, 1, 1), _p = new T.Vector3();
+    // تطبيق مستوى الجودة: دقة الرسم، الظلال وحجمها، كثافة الجزيئات، ومدى الرؤية
+    let appliedShadows = -1, onQualityChange = null;
+    function applyLevel() {
+        const L = qc.current();
+        renderer.setPixelRatio(L.pixelRatio >= 1 ? Math.min(devicePixelRatio, L.pixelRatio) : L.pixelRatio * Math.min(devicePixelRatio, 1));
+        if (L.shadows !== appliedShadows) {
+            const on = L.shadows > 0;
+            if (on !== appliedShadows > 0) { renderer.shadowMap.enabled = on; sun.castShadow = on; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+            if (on && sun.shadow.mapSize.x !== L.shadows) { sun.shadow.mapSize.set(L.shadows, L.shadows); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+            appliedShadows = L.shadows;
+        }
+        blobShadow.material.opacity = L.shadows ? .3 : .45; // بدون ظلال حقيقية: ظل دائري أوضح تحت الشخصية
+        parts.setDensity(L.particles);
+        scene.fog.far = L.fogFar;
+        resize();
+        if (onQualityChange) onQualityChange(qualityInfo());
+    }
+    function qualityInfo() { const L = qc.current(); return { mode: qc.mode, level: qc.level, max: Q.LEVELS.length - 1, label: L.ar, fps: Math.round(qc.fps), gpu, tier: profile.tier, reason: profile.reason, pixelRatio: renderer.getPixelRatio(), shadows: L.shadows }; }
+    function detectGpu() {
+        try {
+            const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+            if (!gl) return '';
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            const r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+            const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            return r;
+        } catch (e) { return ''; }
+    }
+    let lastFrameAt = 0;
+    applyLevel();
+
     function frame(dt, view) {
         time += dt;
+        const nowMs = performance.now();
+        if (lastFrameAt) { const changed = qc.sample(nowMs - lastFrameAt); if (changed >= 0) applyLevel(); }
+        lastFrameAt = nowMs;
         const pl = sim.player;
         syncColliders(dt, time);
         // عقبات متحركة
@@ -714,13 +752,10 @@ export function createScene(container, sim, opts = {}) {
         setCharacter,
         setAccent(hex) { accent.set(hex); accentMat.emissive.set(accent); footRing.material.color.set(accent); },
         setCamera(o) { if (o.distance) cam.distance = o.distance; if (o.sensitivity) cam.sensitivity = o.sensitivity; },
-        setQuality(q) {
-            quality.value = q;
-            renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.75 : 1));
-            renderer.shadowMap.enabled = q !== 'low'; sun.castShadow = q !== 'low';
-            scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
-            resize();
-        },
+        /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */
+        setQuality(q) { qc.setMode(q); applyLevel(); },
+        qualityInfo,
+        onQuality(fn) { onQualityChange = fn; },
         snapCamera() { const pl = sim.player; cam.pos.set(pl.x * .75, pl.y + 4.1 * cam.distance, pl.z - 7.6 * cam.distance); cam.look.set(pl.x, pl.y + 1.25, pl.z + 4); },
         dispose() {
             ro.disconnect();

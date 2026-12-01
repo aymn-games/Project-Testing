@@ -12,5 +12,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "files": ["cc-engine.js", "cc-adapters.js", "cc-physics.js"]
+  "files": ["cc-engine.js", "cc-adapters.js", "cc-physics.js", "cc-quality.js"]
 }

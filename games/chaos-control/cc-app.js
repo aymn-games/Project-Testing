@@ -109,6 +109,12 @@
         try {
             scene = m.createScene(stage, sim, { quality: cfg.display.quality, character: cfg.display.character, accent: cfg.display.accent });
             scene.setCamera({ distance: cfg.display.camDistance, sensitivity: cfg.display.camSensitivity });
+            var qi = scene.qualityInfo();
+            log('info', 'graphics: ' + (qi.gpu || 'unknown GPU') + ' → ' + qi.tier + ' tier, start level ' + qi.level + '/' + qi.max + ' (' + qi.mode + ')');
+            scene.onQuality(function (q) {
+                log('info', 'graphics level → ' + q.level + '/' + q.max + ' ' + q.label + ' @ ' + q.fps + ' FPS (pixelRatio ' + q.pixelRatio.toFixed(2) + ', shadows ' + (q.shadows || 'off') + ')');
+                if (dashOpen && currentTab === 'display') renderPane();
+            });
         } catch (e) { fail3d(e); }
     }).catch(fail3d);
     function fail3d(e) {
@@ -480,6 +486,10 @@
             caps.appendChild(el('span', { class: 'cap ' + v, text: k[1] + ': ' + (v === 'supported' ? 'مدعوم' : v === 'unverified' ? 'غير مؤكد' : 'غير متاح') }));
         });
         p.appendChild(row('الأحداث المتاحة من المصدر', 'تنعرض حسب الموصّل الفعلي — ما نخترع أرقام', caps));
+        if (!AGP.streamConnector) {
+            p.appendChild(el('div', { class: 'help', text: 'هذي نسخة تجربة مستقلة (بدون ملفات المنصة): وضع DEMO والمحاكي يشتغلون كامل. الربط ببث تيك توك من صفحة اللعبة على الموقع.' }));
+            return;
+        }
         var uname = el('input', { type: 'text', placeholder: 'يوزر تيك توك', value: live.savedUsername() || '', dir: 'ltr', style: 'width:170px' });
         p.appendChild(row('Connect TikTok LIVE', 'يمر عبر موصّل المنصة وبحساب تيك توك الموثّق على حسابك — بدون كلمة مرور أو كوكيز', [uname,
             active === 'tiktok' ? btn('قطع الاتصال', 'red', function () { disconnectLive(); renderPane(); }) : btn('اتصال', 'green', function () { connectLive(uname.value.trim()); renderPane(); })]));
@@ -706,7 +716,15 @@
         p.appendChild(el('h3', { text: 'الكاميرا والجودة' }));
         p.appendChild(row('بُعد الكاميرا', '', range(cfg.display.camDistance, 0.7, 1.5, 0.05, function (v) { updateConfig(function (c) { c.display.camDistance = v; }, true); })));
         p.appendChild(row('حساسية الكاميرا', 'سرعة اللحاق بالشخصية', range(cfg.display.camSensitivity, 0.3, 2, 0.1, function (v) { updateConfig(function (c) { c.display.camSensitivity = v; }, true); })));
-        p.appendChild(row('الجودة', 'Low للأجهزة الضعيفة · High للبث 1080p القوي', sel([['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], cfg.display.quality, function (v) { updateConfig(function (c) { c.display.quality = v; }); if (scene && v !== lastQuality) { lastQuality = v; scene.setQuality(v); } })));
+        p.appendChild(row('جودة الرسومات', 'تلقائي = تتكيّف مع قوة جهازك وتنزل/ترفع حسب الـ FPS', sel([['auto', 'تلقائي (مستحسن)'], ['low', 'خفيفة'], ['medium', 'متوسطة'], ['high', 'عالية'], ['ultra', 'فائقة']], cfg.display.quality, function (v) { updateConfig(function (c) { c.display.quality = v; }); if (scene && v !== lastQuality) { lastQuality = v; scene.setQuality(v); } })));
+        if (scene) {
+            var q = scene.qualityInfo();
+            p.appendChild(el('div', { class: 'help', id: 'qualityBox' }, [
+                el('div', { text: 'المستوى الحالي: ' + q.label + ' (' + q.level + ' من ' + q.max + ')' + (q.mode === 'auto' ? ' — تلقائي' : ' — مثبّت يدوياً') }),
+                el('div', { text: 'الأداء: ' + (q.fps ? q.fps + ' FPS' : 'جاري القياس…') + ' · دقة الرسم ×' + q.pixelRatio.toFixed(2) + ' · الظلال ' + (q.shadows ? q.shadows + 'px' : 'مطفأة') }),
+                el('div', { text: 'جهازك: ' + q.reason + (q.gpu ? ' (' + q.gpu.slice(0, 70) + ')' : '') })
+            ]));
+        }
         p.appendChild(el('h3', { text: 'الواجهة والخصوصية' }));
         p.appendChild(row('إخفاء أسماء المرسلين', 'يظهر «مشاهد» بدل الاسم', sw(cfg.privacy.hideNames, function (v) { updateConfig(function (c) { c.privacy.hideNames = v; }); })));
         p.appendChild(row('حجم الواجهة (HUD)', '', range(cfg.display.hudScale, 0.7, 1.4, 0.05, function (v) { updateConfig(function (c) { c.display.hudScale = v; }, true); })));

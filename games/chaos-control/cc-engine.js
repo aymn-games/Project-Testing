@@ -134,7 +134,7 @@
                 ]
             },
             audio: { music: 0.5, sfx: 0.8, events: 0.8 },
-            display: { quality: 'medium', camDistance: 1, camSensitivity: 1, character: 'girl', accent: '#ff3d7f', hudScale: 1 }
+            display: { quality: 'auto', camDistance: 1, camSensitivity: 1, character: 'girl', accent: '#ff3d7f', hudScale: 1 }
         };
     }
 
@@ -217,7 +217,7 @@
         var au = c.audio || {};
         d.audio.music = num(au.music, 0, 1, d.audio.music); d.audio.sfx = num(au.sfx, 0, 1, d.audio.sfx); d.audio.events = num(au.events, 0, 1, d.audio.events);
         var di = c.display || {};
-        d.display.quality = pick(di.quality, ['low', 'medium', 'high'], d.display.quality);
+        d.display.quality = pick(di.quality, ['auto', 'low', 'medium', 'high', 'ultra'], d.display.quality);
         d.display.camDistance = num(di.camDistance, 0.7, 1.5, d.display.camDistance);
         d.display.camSensitivity = num(di.camSensitivity, 0.3, 2, d.display.camSensitivity);
         d.display.character = pick(di.character, ['girl', 'boy'], d.display.character);
