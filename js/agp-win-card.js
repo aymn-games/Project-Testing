@@ -92,18 +92,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // 274→778)، الاسم داخل اللوح البيضاوي تحت القطة (222→782 × 964→1056)،
         // والنقاط/الترتيب بالكرت السفلي (108→916 × 1204→1410) بعيداً عن
         // النجوم. اللوحان أزرق فاتح — نص أزرق غامق.
+        // تصميم ستيتش (بدل القطة القديمة، نفس المفتاح والاسم) — الأصل JPG 1079×1620
+        // بخلفية بيضاء: فُرّغت الخلفية والدائرة وصُغّرت على 1024×1536. الشريطين
+        // أزرق فاتح لامع، فالنص أبيض بظل غامق؛ والثاني صغير فسطرين بس (maxLines).
         'blue-kitty': {
-            image: 'win-card-blue-kitty.png',
+            image: 'win-card-blue-kitty-stitch.png',
             width: 1024,
             height: 1536,
-            photoHole: { x: 256, y: 274, w: 510, h: 505 },
+            photoHole: { x: 233, y: 495, w: 580, h: 550 },
             holeBleed: 8,
-            nameBox: { x: 250, y: 968, w: 524, h: 86 },
-            detailBox: { x: 175, y: 1215, w: 674, h: 185 },
-            textColor: 'linear-gradient(180deg,#3a5fa8 0%,#2b4a86 50%,#16306a 100%)',
-            detailColor: 'linear-gradient(180deg,#3a5fa8 0%,#2b4a86 50%,#16306a 100%)',
-            fallbackBg: '#dce7f7',
-            fallbackColor: '#2b4a86'
+            nameBox: { x: 200, y: 1245, w: 645, h: 92 },
+            detailBox: { x: 205, y: 1379, w: 635, h: 98 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#eef5ff 50%,#cfe2ff 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#eef5ff 50%,#cfe2ff 100%)',
+            fallbackBg: '#0b2a6b',
+            fallbackColor: '#cfe2ff',
+            maxLines: 2,
+            detailScale: 0.56                                  // الشريط الثاني قصير: سطرين أصغر
         },
         // الخفاش الذهبي — منح محدود. الأصل JPG 832×1248 بمربعات «شفافية»
         // مرسومة: فُرّغت الخلفية والدائرة لشفافية حقيقية، وكُبّرت على 1024×1536.
@@ -333,8 +338,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var list = normalizeLines(lines);
             // maxLines (اختياري): يقص الأسطر الأخيرة — آخر سطر من 3 هو اسم اللعبة بكل الألعاب.
             if (tpl.maxLines) list = list.slice(0, tpl.maxLines);
+            // detailScale (اختياري): يصغّر خط أسطر الكرت السفلي لشريط قصير.
             var detailHtml = list.map(function (line, i) {
-                return '<div class="agp-wincard-line" style="font-size:' + lineFontSize(line, i, list.length) +
+                return '<div class="agp-wincard-line" style="font-size:' + (tpl.detailScale ? (parseFloat(lineFontSize(line, i, list.length)) * tpl.detailScale).toFixed(2) + 'cqw' : lineFontSize(line, i, list.length)) +
                     ';background-image:' + tpl.detailColor + ';">' + escapeHtml(line) + '</div>';
             }).join('');
 

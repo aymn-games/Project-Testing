@@ -111,14 +111,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // الأوسط، فالبطاقة بدون textBox (الصورتين فقط) مثل البجعة الوردية.
         // الدائرتين = حدود الفتحتين الشفافتين بالبكسل. الصوت = المقطع الجديد
         // اللي أرسله صاحب المشروع كامل (3.5 ثانية)، بمستوى -16 LUFS.
+        // تصميم ستيتش (بدل القطة القديمة، نفس المفتاح والاسم والصوت) — الأصل JPG
+        // 1079×609 بخلفية بيضاء: فُرّغت الخلفية والدائرتين، وكُبّر على عرض 1642
+        // ووُسّط على 958. «عملية اقصاء» مطبوعة، والجملة "X أقصى Y" بالشريط الكحلي.
         'blue-kitty': {
-            image: 'elim-card-blue-kitty.png',
+            image: 'elim-card-blue-kitty-stitch.png',
             width: 1642,
             height: 958,
-            actorHole: { x: 1162, y: 242, w: 303, h: 283 },  // right circle
-            targetHole: { x: 176, y: 242, w: 300, h: 282 },  // left circle
+            actorHole: { x: 1166, y: 284, w: 330, h: 342 },  // right circle
+            targetHole: { x: 143, y: 284, w: 330, h: 342 },  // left circle
             holeBleed: 8,
-            avatarBg: '#dce7f7',
+            textBox: { x: 300, y: 680, w: 1040, h: 143 },     // inside the navy bottom bar
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#dbeaff 50%,#9cc4ff 100%)',
+            fontScale: 1.3,
+            avatarBg: '#0b2a6b',
+            // نور أزرق ثلجي على الشريط والدائرتين ينبض مع الصوت (7 × 500ms = طول المقطع)
+            glow: { box: { x: 269, y: 665, w: 1103, h: 173 }, rgb: '150,205,255', beats: 7, beatMs: 500, holes: true },
             sound: 'elim-card-blue-kitty.mp3'
         },
         // الفرس المجنّح الأسود — منح محدود (باكج مع إطار frame-black-pegasus.png).
