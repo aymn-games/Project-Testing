@@ -13,6 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap">
+<!-- three.js لمعاينة الشخصية الثري دي (قسم «الشخصيات» — js/agp-look-studio.js، تنحمّل بس لما يفتح القسم) -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="js/agp-apple-emoji.js"></script>
 <!-- الشاشات العريضة (فوق 1920، أو آيباد/متصفح يعرض الصفحة بعرض كبير): تكبير متناسق لكل الصفحة بدل ما تصغر وتبقى بالنص -->
 <script src="store/store-scale.js"></script>
@@ -645,6 +647,43 @@
   .pf-item-ctl.three .pf-btn{flex:1 1 40%}
   .pf-item-ctl.three .pf-btn:first-child{flex-basis:100%}
   .pf-btn .pf-ic{width:15px;height:15px}
+  /* الشخصيات: معاينة ثري دي يمين، والمحرر بتبويبات يسار (وفوق بعض بالجوال). صف الإعداد: العنوان يمين والعناصر يسار */
+  .pf-ch{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:var(--gap);align-items:start;margin-top:12px}
+  .pf-ch-stage{position:relative;height:380px;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--edge);
+    background:radial-gradient(120% 80% at 50% 18%,rgba(var(--accent-rgb),.28),transparent 62%),radial-gradient(90% 60% at 50% 100%,rgba(224,112,196,.14),transparent 70%),#0b0912}
+  .pf-ch-flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .3s var(--ease)}
+  .pf-ch-stage.is-3d .pf-ch-flat{opacity:0;pointer-events:none}
+  .pf-ch-stage canvas{position:absolute;inset:0}
+  .pf-ch-hint{position:absolute;inset:auto 0 10px;text-align:center;font-size:calc(12px * var(--pf-fs));color:var(--ink-4);pointer-events:none}
+  .pf-ch-stage:not(.is-3d) .pf-ch-hint{display:none}
+  .pf-ch-editor{min-width:0;display:flex;flex-direction:column;gap:12px}
+  .pf-ch-tabs{margin-bottom:0}
+  .pf-ch-pane{display:flex;flex-direction:column;gap:10px;min-height:150px}
+  .pf-ch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--edge);background:var(--glass-1)}
+  .pf-ch-label{text-align:right;flex:none;font-weight:700;color:var(--ink-2);font-size:calc(14px * var(--pf-fs))}
+  .pf-ch-ctl{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;min-width:0}
+  .pf-ch-pill{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--edge-hi);background:rgba(255,255,255,.04);color:var(--ink-2);font:inherit;font-size:calc(13px * var(--pf-fs));font-weight:700;cursor:pointer;transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}
+  .pf-ch-pill.big{height:40px;padding:0 18px;font-size:calc(14px * var(--pf-fs))}
+  .pf-ch-pill:hover{background:var(--glass-3);color:#fff}
+  .pf-ch-pill.on{color:#fff;background:rgba(var(--accent-rgb),.3);border-color:rgba(var(--accent-rgb),.75)}
+  .pf-ch-pill.sel{box-shadow:0 0 0 2px var(--gold) inset}
+  .pf-ch-sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0;transition:transform .15s var(--ease)}
+  .pf-ch-sw:hover{transform:scale(1.1)}
+  .pf-ch-sw.on{border-color:#fff;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.65)}
+  .pf-ch-pill:focus-visible,.pf-ch-sw:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .pf-ch-note{margin:0;color:var(--ink-4);font-size:calc(13px * var(--pf-fs))}
+  .pf-ch-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}
+  .pf-ch-status{font-size:calc(13px * var(--pf-fs));color:var(--ink-4)}
+  .pf-ch-status.ok{color:var(--mint)} .pf-ch-status.warn{color:var(--amber)}
+  .pf-ch-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .pf-ch-btns .pf-btn[disabled]{opacity:.5;cursor:default}
+  @media (max-width:760px){
+    .pf-ch{grid-template-columns:1fr}
+    .pf-ch-stage{height:320px}
+    .pf-ch-row{flex-direction:row}
+    .pf-ch-actions{flex-direction:column;align-items:stretch}
+    .pf-ch-btns .pf-btn{flex:1}
+  }
   .pf-items-chars .pf-item-art img{animation:pf-float 3.2s ease-in-out infinite}
   .pf-items-chars .pf-item:nth-child(2) .pf-item-art img{animation-delay:-1.6s}
   @keyframes pf-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -1223,6 +1262,7 @@
 <script src="js/agp-elim-card.js"></script>
 <script src="js/agp-win-card.js"></script>
 <script src="js/agp-remote-control.js"></script>
+<script src="games/mafia/mafia-looks.js"></script>
 <script src="js/agp-profile-page.js"></script>
 </body>
 </html>

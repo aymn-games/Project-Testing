@@ -761,10 +761,61 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
 }
 
 /* ----------------------------------------------------------------------
- * شخصية الأنمي بالألعاب (VRM: بنت أو ولد) — مجانية لكل حساب، المستخدم
- * يختارها من المقتنيات بالبروفايل، وتوصل للعبة مع تعليقه (حقل character)
- * لو حسابه موثّق بتيك توك. بدون اختيار = اللعبة تعطيه شكل عشوائي.
+ * شخصية اللاعب بالألعاب (شخصيات المافيا: ولد أو بنت، والشعر واللبس والألوان
+ * والزينة) — مجانية لكل حساب، المستخدم يخصّصها من البروفايل ← «الشخصيات»،
+ * وتوصل للعبة مع تعليقه (character = الجنس، characterLook = الشكل كامل) لو
+ * حسابه موثّق بتيك توك. بدون اختيار = اللعبة تعطيه شكل ثابت من معرّفه.
+ * نفس الشكل يستخدمه المافيا (النسخة المعروفة) لما يدخل اللاعب بحسابه.
  * ---------------------------------------------------------------------- */
+
+// حدود ملامح الشكل — لازم تطابق games/mafia/mafia-looks.js (وLOOK_LIMITS بـbackend/mafia/mafia-server.js)
+var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };
+var LOOK_ACC_N = 8, LOOK_ACC_COLORS = 10;
+
+/** ينظّف شكل جاي من المستخدم: أرقام داخل الحدود فقط، وإلا null */
+function sanitizeLook(l) {
+  if (!l || typeof l !== 'object') return null;
+  var o = {};
+  var keys = Object.keys(LOOK_LIMITS);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i], v = Math.floor(Number(l[k]));
+    if (!isFinite(v) || v < 0 || v >= LOOK_LIMITS[k]) return null;
+    o[k] = v;
+  }
+  var cs = Array.isArray(l.accC) ? l.accC : [];
+  o.accC = [];
+  for (var j = 0; j < LOOK_ACC_N; j++) {
+    var c = Math.floor(Number(cs[j]));
+    o.accC.push(isFinite(c) && c >= 0 && c < LOOK_ACC_COLORS ? c : -1);
+  }
+  return o;
+}
+
+/** الشكل المحفوظ (أو null لو ما خصّص) */
+function getCharacterLook(userId) {
+  var row = db.prepare('SELECT look FROM user_characters WHERE user_id = ?').get(userId);
+  if (!row || !row.look) return null;
+  try { return sanitizeLook(JSON.parse(row.look)); } catch (e) { return null; }
+}
+
+/**
+ * يحفظ الشكل كامل (ومعه الجنس بعمود kind). null يرجّع الشكل العشوائي.
+ * @returns {{success: boolean, character?: string|null, look?: object|null, error?: string}}
+ */
+function setCharacterLook(userId, look) {
+  if (look === null || look === undefined || look === '') {
+    db.prepare('DELETE FROM user_characters WHERE user_id = ?').run(userId);
+    return { success: true, character: null, look: null };
+  }
+  var clean = sanitizeLook(look);
+  if (!clean) return { success: false, error: 'invalid_look' };
+  var kind = clean.girl ? 'girl' : 'boy';
+  db.prepare(
+    'INSERT INTO user_characters (user_id, kind, look, updated_at) VALUES (?, ?, ?, ?) ' +
+    'ON CONFLICT(user_id) DO UPDATE SET kind = excluded.kind, look = excluded.look, updated_at = excluded.updated_at'
+  ).run(userId, kind, JSON.stringify(clean), now());
+  return { success: true, character: kind, look: clean };
+}
 
 var CHARACTER_KINDS = ['girl', 'boy'];
 
@@ -807,6 +858,16 @@ function getCharacterForVerifiedTikTok(tiktokUsername) {
     'SELECT id FROM users WHERE tiktok_verified = 1 AND tiktok_username = ? COLLATE NOCASE'
   ).get(tiktokUsername);
   return user ? (getCharacter(user.id) || 'any') : null;
+}
+
+/** شكل الشخصية كامل لصاحب تعليق موثّق (أو null) — يوصل للعبة مع character */
+function getCharacterLookForVerifiedTikTok(tiktokUsername) {
+  tiktokUsername = (tiktokUsername || '').trim();
+  if (!tiktokUsername) return null;
+  var user = db.prepare(
+    'SELECT id FROM users WHERE tiktok_verified = 1 AND tiktok_username = ? COLLATE NOCASE'
+  ).get(tiktokUsername);
+  return user ? getCharacterLook(user.id) : null;
 }
 
 /* ----------------------------------------------------------------------
@@ -1828,6 +1889,10 @@ module.exports = {
   getCharacter: getCharacter,
   setCharacter: setCharacter,
   getCharacterForVerifiedTikTok: getCharacterForVerifiedTikTok,
+  getCharacterLook: getCharacterLook,
+  setCharacterLook: setCharacterLook,
+  getCharacterLookForVerifiedTikTok: getCharacterLookForVerifiedTikTok,
+  sanitizeLook: sanitizeLook,
   generateFrameCodes: generateFrameCodes,
   generateCardCodes: generateCardCodes,
   createBundle: createBundle,
