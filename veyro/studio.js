@@ -2985,7 +2985,8 @@
         return new Promise(function (resolve) {
             var v = document.createElement('video');
             var url = URL.createObjectURL(file);
-            var t = setTimeout(function () { done({ ok: null }); }, 10000);
+            // ما ننتظر كثير: لو المتصفح ما قرأ الأبعاد بسرعة نرفع بدونها (الأليرت ياخذها من الفيديو بعدين)
+            var t = setTimeout(function () { done({ ok: null }); }, 4000);
             function done(m) { clearTimeout(t); URL.revokeObjectURL(url); resolve(m); }
             v.preload = 'metadata';
             v.muted = true;
@@ -2995,12 +2996,23 @@
         });
     }
 
+    /** سطر حالة الرفع: كم انرفع من كم، والسرعة، والوقت المتبقي — أو «يحفظ» بعد 100٪. */
+    function uploadText(u) {
+        if (u.saving) return '100٪ — السيرفر يحفظ الملف…';
+        if (!u.loaded) return 'يبدأ الرفع…';
+        var s = (Date.now() - u.at) / 1000;
+        var bps = s > 0.5 ? u.loaded / s : 0;
+        var t = u.pct + '٪ · ' + fmtSize(u.loaded) + ' من ' + fmtSize(u.total);
+        if (bps) t += ' · ' + (bps / 1048576).toFixed(1) + ' MB/ث · باقي ' + Math.max(1, Math.round((u.total - u.loaded) / bps)) + ' ث';
+        return t;
+    }
+
     function paintUpload() {
         var u = media.uploading;
         var bar = panel.querySelector('.vy-up-bar i');
         var pct = panel.querySelector('.vy-up-pct');
         if (u && bar) bar.style.width = u.pct + '%';
-        if (u && pct) pct.textContent = u.pct + '%';
+        if (u && pct) pct.textContent = uploadText(u);
     }
 
     function uploadVideo(file) {
@@ -3008,27 +3020,48 @@
         if (media.list.length >= media.max) { toast(UPLOAD_ERR.too_many_files); return; }
         if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) { toast(UPLOAD_ERR.unsupported_type); return; }
         if (file.size > media.maxBytes) { toast('حجم الملف ' + fmtSize(file.size) + ' — الحد ' + fmtSize(media.maxBytes)); return; }
+        // وقت ما المتصفح يقرأ أبعاد الفيديو، نصحّي تأكيد الحساب بسيرفر فيرو (لو له أكثر من 5 دقايق ينسأل سيرفر الألعاب)
+        // عشان الرفع نفسه يبدأ على طول بدل ما ينتظره
+        api('GET', '/api/auth/me').catch(function () {});
+        var started = Date.now();
         readVideoMeta(file).then(function (m) {
             if (m.ok === false) { toast('المتصفح ما قدر يشغّل هذا الفيديو — جرّب MP4 (H.264) أو WebM'); return; }
             if (m.d > 60) { toast('الأليرت لازم يكون دقيقة أو أقل'); return; }
             var name = file.name.replace(/\.[^.]+$/, '').slice(0, 60);
-            media.uploading = { name: name, pct: 0 };
+            media.uploading = { name: name, pct: 0, loaded: 0, total: file.size, at: 0 };
             renderPanel();
             var q = '?name=' + encodeURIComponent(name) + '&w=' + (m.w || 0) + '&h=' + (m.h || 0) + '&d=' + (Number(m.d) || 0).toFixed(2);
             var xhr = new XMLHttpRequest();
             xhr.open('POST', apiBase() + '/api/screens/media/upload' + q);
             xhr.setRequestHeader('Authorization', 'Bearer ' + token());
             xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+            var sentAt = Date.now(), upDone = 0;
             xhr.upload.onprogress = function (ev) {
-                if (ev.lengthComputable && media.uploading) { media.uploading.pct = Math.round(ev.loaded / ev.total * 100); paintUpload(); }
+                var u = media.uploading;
+                if (!ev.lengthComputable || !u) return;
+                if (!u.at && ev.loaded) u.at = Date.now();
+                u.loaded = ev.loaded;
+                u.total = ev.total;
+                u.pct = Math.round(ev.loaded / ev.total * 100);
+                paintUpload();
+            };
+            xhr.upload.onload = function () {
+                upDone = Date.now();
+                if (media.uploading) { media.uploading.pct = 100; media.uploading.saving = true; paintUpload(); }
             };
             xhr.onload = function () {
                 var d = {};
                 try { d = JSON.parse(xhr.responseText); } catch (e) { d = {}; }
                 media.uploading = null;
+                var end = Date.now();
+                // توقيت كل مرحلة بالـConsole (للتشخيص): التحضير، الرفع، ورد السيرفر — مع توقيت السيرفر نفسه
+                try {
+                    console.info('[Veyro] upload ' + fmtSize(file.size) + ': prep ' + (sentAt - started) + 'ms, send ' + ((upDone || end) - sentAt) +
+                        'ms, server reply ' + (upDone ? end - upDone : 0) + 'ms', d.timing || '');
+                } catch (e) { /* ignore */ }
                 if (d.success && d.media) {
                     media.list.unshift(d.media);
-                    toast('انرفع «' + d.media.name + '» ✓ — فرّغه أو استخدمه كأليرت');
+                    toast('انرفع «' + d.media.name + '» ✓ خلال ' + Math.max(1, Math.round((end - started) / 1000)) + ' ث — فرّغه أو استخدمه كأليرت');
                 } else toast(UPLOAD_ERR[d.error] || (xhr.status === 413 ? UPLOAD_ERR.file_too_large : 'ما انرفع الملف'));
                 renderPanel();
             };
@@ -3301,7 +3334,7 @@
             fill.style.width = media.uploading.pct + '%';
             bar.appendChild(fill);
             drop.appendChild(bar);
-            drop.appendChild(el('small', 'vy-up-pct', media.uploading.pct + '%'));
+            drop.appendChild(el('small', 'vy-up-pct', uploadText(media.uploading)));
         } else {
             drop.appendChild(svgEl('upload'));
             drop.appendChild(el('b', null, 'ارفع فيديو أليرت'));
