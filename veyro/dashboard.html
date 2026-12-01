@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="lavender">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Veyro — لوحة التحكم</title>
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="brand/veyro-icon.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="theme-color" content="#14121a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<script>
+/* الثيم والتفضيلات قبل الرسم عشان ما يرمش اللون */
+(function () {
+  try {
+    var p = JSON.parse(localStorage.getItem('veyro.dash.prefs') || '{}');
+    if (p.theme) document.documentElement.setAttribute('data-theme', p.theme);
+    if (p.noMotion) document.documentElement.classList.add('no-motion');
+    if (p.noGlass) document.documentElement.classList.add('no-glass');
+  } catch (e) { /* ignore */ }
+})();
+</script>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<!--
+  لوحة تحكم فيرو الجديدة (تجريبية): الهيكل حسب مواصفات اللوحة، بهوية فيرو.
+  dashboard.html = الهيكل الثابت، dashboard.css = التصميم، dashboard.js = الراوتر والصفحات.
+  البيانات حالياً تجريبية (DEMO بـdashboard.js) — المحرر الحالي veyro/index.html ما تأثّر.
+-->
+<a class="skip-link" href="#content">تجاوز إلى المحتوى</a>
+
+<div id="app">
+  <!-- صفحة الدخول/التسجيل (تظهر لغير المسجّل) -->
+  <div id="auth-screen" hidden></div>
+
+  <div class="layout" id="layout" hidden>
+    <button type="button" class="nav-shade" id="nav-shade" aria-label="إغلاق القائمة" tabindex="-1"></button>
+
+    <aside id="sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+      <button type="button" class="icon-btn drawer-close" id="drawer-close" aria-label="إغلاق القائمة"></button>
+      <a class="brand" href="?view=home" data-view-link="home">
+        <img src="brand/veyro-logo.webp" alt="" width="118" height="118">
+        <span class="sr-only">Veyro فيرو</span>
+        <small>Stream Studio</small>
+      </a>
+      <nav class="nav" id="nav"></nav>
+      <div class="nav-links" id="nav-links"></div>
+      <div class="sidebar-foot">
+        <a class="promo-card" href="?view=store" data-view-link="store">
+          <b>متجر الأليرتات</b>
+          <small>تصاميم جديدة كل أسبوع ←</small>
+        </a>
+        <p class="account-note" id="account-note"></p>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar" id="topbar"></header>
+      <div id="access-countdown" role="status"></div>
+      <main id="content" tabindex="-1"></main>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div class="assistant" id="assistant"></div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
