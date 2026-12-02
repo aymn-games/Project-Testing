@@ -428,7 +428,7 @@ function shade(cols, dark) { const v = 1 - 0.55 * Math.max(0, Math.min(1, dark))
  *  · غُرّة ستارة مفروقة بالنص، وشعرات رفيعة متفرّقة فوق كل شي تكسر الحواف.
  * كل القطع تتمرجح (sway) من جذرها.
  */
-function realLongHair(head, color, mats, lite, sway, under) {
+function realLongHair(head, color, mats, lite, sway, under, cut) {
     // under = طبقة تحت الشعرات الحقيقية (agp-hair-strands.js): الفروة والصفحة الخلفية لين الكتف بس، أغمق، عشان ما يبان فراغ بين الشعرات
     const M = realHairMat(under ? new THREE.Color(color).multiplyScalar(0.55) : color, lite); mats.push(M);
     const Q = lite ? 0.5 : 1;   // دقة الشبكة
@@ -492,7 +492,7 @@ function realLongHair(head, color, mats, lite, sway, under) {
 
     // ---- 2) الصفحة الخلفية: تلف من الصدغ للصدغ ورا الرأس، وتنزل لين الخصر
     {
-        const PH = under ? 1.8 : 2.2, TOPY = HR.y * 0.92, BOT = under ? -1.0 : -1.9;   // الطبقة اللي تحت: ورا بس (ما تبان قدّام الكتف)
+        const PH = under ? 1.8 : 2.2, TOPY = HR.y * 0.92, BOT = under ? (cut === 'bob' ? -0.78 : -1.0) : -1.9;   // الطبقة اللي تحت: ورا بس (ما تبان قدّام الكتف)
         const NU = Math.round(64 * Q), NV = Math.round(40 * Q);
         const clump = (u) => 0.035 * Math.sin(u * 23) + 0.02 * Math.sin(u * 41 + 1.3) + 0.012 * Math.sin(u * 67 + 0.4);
         const tipLen = (u) => { const c = Math.abs(2 * u - 1); return BOT - 0.2 * (1 - c * c) + 0.05 * Math.sin(u * 29) + 0.025 * Math.sin(u * 61 + 2) + c * 0.15; };
@@ -780,8 +780,8 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
         case 2:                                                                    // طويل (لين الخصر)
             if (opts.lite || opts.hairQ === 'none') { realLongHair(head, hairM.color, mats, !!opts.lite, sway); break; }   // الحلقات البعيدة/الجوال: قطع مجسّمة خفيفة
             {   // شعر حقيقي: آلاف الشعرات بفيزياء، وتحتها طبقة غامقة تسد الفراغات
-                realLongHair(head, hairM.color, mats, false, sway, true);
-                const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR);   // opts.hairQ: 'ultra' | 'high' | 'crowd' | 'none'
+                realLongHair(head, hairM.color, mats, false, sway, true, opts.hairCut);
+                const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR, opts.hairCut);   // opts.hairCut: القصة (CUTS بـagp-hair-strands.js)   // opts.hairQ: 'ultra' | 'high' | 'crowd' | 'none'
                 mats.push(hs.mat); sway.push({ sim: hs.step });
             }
             break;
