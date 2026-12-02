@@ -4,6 +4,10 @@
 // عرض السفينة (من جنب لجنب): كل أبعاد السطح والدرابزين والكابينة واللوح وصفوف اللاعبين بالاتجاه هذا تنضرب فيه.
 // كان 1 (سطح عرضه 10) والسطح يزدحم باللاعبين، فصار أعرض.
 const BW=1.6;
+// جودة الرسومات تلقائياً حسب قوة الجهاز: 0 منخفضة · 1 متوازنة · 2 قوية.
+// pr = دقة الرسم (نسبة البكسل) · sh = حجم خريطة الظلال (0 = بدون ظلال) · sea = تحديث موج البحر كل كم إطار
+const GFX=[{name:'low',pr:.75,sh:0,sea:2},{name:'balanced',pr:1,sh:1024,sea:1},{name:'high',pr:1.5,sh:2048,sea:1}];
+const GFX_KEY='ship-gfx-v1'; // آخر مستوى ثبت على هالجهاز، عشان المرة الجاية يبدأ منه على طول
 class Ship3D extends HTMLElement {
   static get observedAttributes(){ return ['scene']; }
   constructor(){ super(); this.data={players:[],focus:null}; this.figs=new Map(); this.ang=0; }
@@ -17,13 +21,13 @@ class Ship3D extends HTMLElement {
   disconnectedCallback(){ cancelAnimationFrame(this.raf); this.ro&&this.ro.disconnect(); this.r&&this.r.dispose(); }
   tex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new this.T.CanvasTexture(c); t.colorSpace=this.T.SRGBColorSpace; t.anisotropy=4; return t; }
   init(){
-    const T=this.T, r=this.r=new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(devicePixelRatio,1)); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
+    const T=this.T, r=this.r=new T.WebGLRenderer({antialias:true}); r.shadowMap.type=T.PCFSoftShadowMap;
     r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=1.05; this.appendChild(r.domElement); r.domElement.style.cssText='display:block;width:100%;height:100%';
     const sc=this.sc=new T.Scene(); sc.background=this.tex(4,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#5fc4e0'); gr.addColorStop(.55,'#a8e6f0'); gr.addColorStop(1,'#d9f6f7'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
     sc.fog=new T.Fog('#bdeef3',70,230);
     const cam=this.cam=new T.PerspectiveCamera(42,1,.1,600); cam.position.set(0,20,36);
     sc.add(new T.HemisphereLight('#e8fbff','#0a7fa0',1.1));
-    const sun=this.sun=new T.DirectionalLight('#fff6e0',2.2); sun.position.set(-20,40,25); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+    const sun=this.sun=new T.DirectionalLight('#fff6e0',2.2); sun.position.set(-20,40,25); 
     Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:120}); sc.add(sun);
     // sea
     const sg=this.seaG=new T.PlaneGeometry(420,420,55,55); sg.rotateX(-Math.PI/2); this.seaBase=sg.attributes.position.array.slice();
@@ -31,9 +35,12 @@ class Ship3D extends HTMLElement {
     const spark=new T.Mesh(new T.PlaneGeometry(420,420),new T.MeshBasicMaterial({map:this.tex(512,512,(g,w,h)=>{ g.fillStyle='rgba(255,255,255,.55)'; for(let i=0;i<260;i++){ g.beginPath(); g.ellipse(Math.random()*w,Math.random()*h,3+Math.random()*7,1+Math.random()*1.5,0,0,7); g.fill(); } }),transparent:true,depthWrite:false}));
     spark.material.map.wrapS=spark.material.map.wrapT=T.RepeatWrapping; spark.material.map.repeat.set(14,14); spark.rotation.x=-Math.PI/2; spark.position.y=.35; sc.add(spark); this.spark=spark;
     this.buildShip(); this.buildFx();
+    let saved=null; try{ const v=localStorage.getItem(GFX_KEY); if(v!=null&&GFX[+v]) saved=+v; }catch(e){}
+    this.ceil=GFX.length-1; this.setGfx(saved!=null?saved:this.guessGfx(r));
     this.ro=new ResizeObserver(()=>{ const w=this.clientWidth||1,h=this.clientHeight||1; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }); this.ro.observe(this);
     this.clock=new T.Clock(); this.camLook=new T.Vector3(0,2,0); // حد 30 إطار/ث: البث نفسه 30، فالرسم الزايد على شاشات 60/144 هرتز يستهلك كرت الشاشة بدون فايدة (نص الشغل تقريباً)
-    let last=-1e9; const loop=now=>{ this.raf=requestAnimationFrame(loop); if(now-last<29) return; last=now; this.tick(); }; this.raf=requestAnimationFrame(loop);
+    // الإطارات تنحسب على جدول ثابت (كل 33.3ms) مو من آخر إطار، عشان تطلع 30/ث فعلاً حتى على شاشات 75 أو 144 هرتز — وقياس الأداء تحت يعتمد على هذا
+    const iv=1000/30; let last=-1e9; const loop=now=>{ this.raf=requestAnimationFrame(loop); if(now-last<iv-4) return; last=now-last>iv*2?now:last+iv; this.tick(); }; this.raf=requestAnimationFrame(loop);
   }
   mat(c,o={}){ return new this.T.MeshStandardMaterial({color:c,roughness:.75,flatShading:true,...o}); }
   box(w,h,d,c,x,y,z,p){ const m=new this.T.Mesh(new this.T.BoxGeometry(w,h,d),this.mat(c)); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; (p||this.ship).add(m); return m; }
@@ -141,13 +148,33 @@ class Ship3D extends HTMLElement {
       if(p.fall&&f.fallT==null){ f.fallT=0; f.from=f.g.position.clone(); f.splashed=false; } if(!p.fall&&!p.out){ if(f.fallT!=null) f.g.position.copy(f.target); f.fallT=null; f.g.visible=true; f.g.rotation.set(0,0,0); } if(p.out&&!p.fall){ f.fallT=null; f.g.visible=false; }
       // ring: يطلع الطوق بقفزة (ringIn) ويختفي بانكماش (ringOut) — الحركة في tick()
       if(!!p.ring!==!!f.ring){ f.ring=!!p.ring; f.ringT=born?1:0; } f.out=p.out; if(p.out&&!p.fall) f.g.visible=false; }); }
-  // وضع الأداء: لو متوسط الإطارات نزل تحت 22/ث (والهدف 30) (بعد أول 3 ث) تنطفي الظلال، وتنضاف ship-lite للصفحة (تشيل التغبيش بالـ CSS)
-  perf(raw){ if(this.lite||raw>.5) return; const p=this.pf||(this.pf={n:0,s:0,w:0}); p.w+=raw; if(p.w<3) return; p.n++; p.s+=raw;
-    if(p.s>=2){ const fps=p.n/p.s; p.n=0; p.s=0; if(fps<22) this.goLite(); } }
-  goLite(){ this.lite=true; this.sun.castShadow=false; this.r.shadowMap.enabled=false; this.r.setPixelRatio(.75); this.r.setSize(this.clientWidth||1,this.clientHeight||1,false); this.sc.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.needsUpdate=true; }); });
-    try{ document.documentElement.classList.add('ship-lite'); }catch(e){} }
+  // أول تخمين لمستوى الرسومات من الجهاز نفسه: كرت شاشة برمجي أو جهاز ضعيف جداً = منخفضة،
+  // كمبيوتر بكرت شاشة منفصل (NVIDIA / Radeon / Apple M / Intel Arc) ومعالج 8 أنوية وذاكرة 8 جيجا = قوية، والباقي متوازنة
+  guessGfx(r){ try{ const gl=r.getContext(), e=gl.getExtension('WEBGL_debug_renderer_info'), g=String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'').toLowerCase();
+      const c=navigator.hardwareConcurrency||4, m=navigator.deviceMemory||8, mob=/android|iphone|ipad|mobile/i.test(navigator.userAgent);
+      if(/swiftshader|llvmpipe|software|basic render/.test(g)||c<=2||m<=2) return 0;
+      if(!mob&&c>=8&&m>=8&&/nvidia|geforce|rtx|gtx|radeon|rx ?\d|apple m\d|intel.*arc/.test(g)) return 2;
+      return 1; }catch(e){ return 1; } }
+  // تطبيق مستوى الرسومات (يتغير وقت اللعب بدون ما يعيد بناء المشهد). منخفضة تضيف ship-lite للصفحة (تشيل التغبيش بالـ CSS)
+  setGfx(i){ const G=GFX[i], r=this.r, sun=this.sun, shOn=!!G.sh, flip=shOn!==r.shadowMap.enabled; this.gfx=i; this.dataset.gfx=G.name;
+    r.setPixelRatio(G.pr<1?G.pr:Math.min(devicePixelRatio||1,G.pr));
+    r.shadowMap.enabled=sun.castShadow=shOn;
+    if(shOn&&sun.shadow.mapSize.x!==G.sh){ if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } sun.shadow.mapSize.set(G.sh,G.sh); }
+    r.setSize(this.clientWidth||1,this.clientHeight||1,false);
+    if(flip) this.sc.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.needsUpdate=true; }); });
+    try{ document.documentElement.classList.toggle('ship-lite',i===0); }catch(e){} }
+  // مراقبة الأداء وقت اللعب (الهدف 30 إطار/ث): كل ثانيتين نحسب المتوسط (بعد أول 3 ث من البداية أو من آخر تغيير).
+  // · تحت 24 مرتين ورا بعض، أو تحت 18 مرة وحدة = ينزل مستوى، وما يرجع له مرة ثانية بنفس الجلسة (عشان ما يتذبذب)
+  // · ثابت على 27+ لمدة 20 ثانية = يجرب يطلع مستوى (لين أعلى مستوى ما نزل منه)
+  // المستوى ينحفظ بالجهاز. والتبويب المخفي (raw كبير) ما ينحسب
+  perf(raw){ const p=this.pf||(this.pf={n:0,s:0,w:0,bad:0,good:0}); if(raw>.5){ p.n=p.s=0; return; }
+    p.w+=raw; if(p.w<3) return; p.n++; p.s+=raw; if(p.s<2) return;
+    const fps=p.n/p.s; p.n=p.s=0;
+    const move=i=>{ this.setGfx(i); p.w=0; p.bad=p.good=0; try{ localStorage.setItem(GFX_KEY,String(i)); }catch(e){} };
+    if(fps<24){ p.good=0; p.bad++; if((fps<18||p.bad>=2)&&this.gfx>0){ this.ceil=this.gfx-1; move(this.gfx-1); } }
+    else { p.bad=0; if(fps>=27){ p.good++; if(p.good>=10&&this.gfx<this.ceil) move(this.gfx+1); } else p.good=0; } }
   tick(){ const T=this.T, raw=this.clock.getDelta(), dt=Math.min(raw,.05), t=this.clock.elapsedTime, d=this.data;
-    const a=this.seaG.attributes.position.array, b=this.seaBase; for(let i=0;i<a.length;i+=3){ const x=b[i], z=b[i+2]; a[i+1]=Math.sin(x*.07+t*1.3)*.75+Math.cos(z*.09+t*1.05)*.55+Math.sin((x-z)*.16+t*2.1)*.25+Math.sin((x+z)*.33+t*2.9)*.1; } this.seaG.attributes.position.needsUpdate=true; this.perf(raw);
+    if(GFX[this.gfx].sea<2||(this.seaN=(this.seaN||0)+1)%2){ const a=this.seaG.attributes.position.array, b=this.seaBase; for(let i=0;i<a.length;i+=3){ const x=b[i], z=b[i+2]; a[i+1]=Math.sin(x*.07+t*1.3)*.75+Math.cos(z*.09+t*1.05)*.55+Math.sin((x-z)*.16+t*2.1)*.25+Math.sin((x+z)*.33+t*2.9)*.1; } this.seaG.attributes.position.needsUpdate=true; } this.perf(raw);
     this.spark.material.map.offset.set(t*.012+Math.sin(t*.5)*.01,t*.018); this.spark.position.y=.55+Math.sin(t*1.2)*.12;
     this.ship.position.y=Math.sin(t*.8)*.14; this.ship.rotation.z=Math.sin(t*.6)*.008; this.ship.rotation.x=Math.cos(t*.5)*.01; this.flag.rotation.y=Math.sin(t*3)*.3;
     // names:false (شاشة المباراة) = بدون أسماء فوق اللاعبين
