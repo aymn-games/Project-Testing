@@ -125,15 +125,22 @@ function layout(q, HR, cut) {
         let len = 0.3 + 0.2 * smooth(-0.2, 0.7, k0) + 0.06 * rr;                     // فوق أطول، الجوانب أقصر
         if (cut === 'quiff') len = front > 0.3 ? 0.55 + 0.15 * rr : 0.18 + 0.12 * smooth(-0.2, 0.7, k0);
         if (cut === 'capped') len = 0.24 + 0.06 * rr;
-        const fringeLock = MESSY && front > 0.4 && k0 < 0.78 + 0.1 * h(5);              // قدّام: خصل تنزل وتلف على الجبهة (تغطي خط الشعر)
-        if (MESSY) len = fringeLock ? 0.2 + 0.24 * h(1) + 0.1 * smooth(0.5, -0.6, phi0) : 0.6 + 0.35 * h(1) + 0.05 * rr;
+        // شعر ولد: قدّام مرفوع لفوق (مو نازل على الجبهة)، الجوانب قصيرة والأذن تبان، والرقبة نظيفة إلا خصلة بالنص
+        const fringeLock = MESSY && front > 0.4 && k0 < 0.85;
+        const ap = Math.abs(phi0), sideK = MESSY ? smooth(0.7, 1.15, ap) * smooth(2.7, 2.1, ap) * smooth(0.5, 0.05, k0) : 0;
+        const napeK = MESSY ? smooth(0.0, -0.35, k0) * (1 - smooth(2.75, 3.0, ap)) : 0;
+        if (MESSY) len = fringeLock ? 0.38 + 0.2 * h(1) : 0.55 + 0.35 * h(1) + 0.05 * rr;
+        if (MESSY) len = len * (1 - 0.75 * Math.max(sideK, napeK));
         const N = 12, pts = [], jit = (rr - 0.5) * (MESSY ? 0.2 : 0.5), off0 = MESSY ? 0.04 + 0.1 * L : 0.025 + 0.05 * L;
-        const turn = MESSY ? (fringeLock ? 0.85 + (h(2) - 0.5) * 0.5 : (h(2) - 0.5) * 0.7) : 0, flick = MESSY ? (fringeLock ? 0.04 : 0.14 + 0.36 * h(3)) : 0;
+        const turn = MESSY ? (h(2) - 0.5) * (fringeLock ? 0.4 : 0.7) : 0;
+        const flick = MESSY ? (fringeLock ? 0.1 + 0.1 * h(3) : 0.14 + 0.36 * h(3)) * (1 - Math.max(sideK, napeK)) : 0;
         for (let i = 0; i <= N; i++) {
             const s = i / N;
             // اتجاه التسريحة عند النقطة
             d.copy(u).sub(WHORL); d.y -= 0.35 + 0.5 * smooth(0.5, -0.2, u.y); d.normalize();                    // من التاج لبرا ولتحت
-            if (MESSY && !fringeLock) d.set(0, -0.15 - 0.9 * smooth(0.2, -0.6, u.z), -1);                          // مسحوب لورا، وورا ينزل
+            if (MESSY) d.set(0, -0.15 - 0.9 * smooth(0.2, -0.6, u.z), -1);                                         // مسحوب لورا، وورا ينزل
+            if (fringeLock) d.set(0, 1, -0.45 - 0.5 * s);                                                       // قدّام: رفعة لفوق ولورا
+            if (sideK > 0.2) d.set(-0.4 * Math.sign(u.x) * 0, -1, -0.6);                                       // الجوانب قصيرة لاصقة
             if (cut === 'quiff' && front > 0.3) d.set(0, 1, -0.7 - 0.4 * s);                                    // الرفعة: لفوق ولورا
             else if (cut === 'sidepart') {                                                                      // من الفرق للجنب، وتحت يرجع ينزل (بدون خط)
                 const w = smooth(-0.15, 0.4, u.y); t.set(side * u.z, -0.3, -side * u.x - 0.15).normalize();
@@ -145,7 +152,7 @@ function layout(q, HR, cut) {
             const kk = u.y, ry = HR.y;
             let lift = off0 + puff(kk * ry) * 0.6;
             if (cut === 'quiff') lift += front * (0.3 + 0.06 * L) * smooth(0, 0.3, s) * (1 - 0.55 * smooth(0.55, 1, s));   // الرفعة منفوخة فوق الجبهة
-            else if (MESSY) lift += 0.08 * Math.sin(s * Math.PI) * smooth(-0.4, 0.6, kk) + (fringeLock ? 0.05 : front * 0.2) * smooth(0, 0.35, s) + flick * smooth(0.4, 1, s) ** 2;   // حجم + رفعة قدّام + الأطراف تطير لبرا
+            else if (MESSY) lift += 0.08 * Math.sin(s * Math.PI) * smooth(-0.4, 0.6, kk) + (fringeLock ? 0.3 + 0.05 * L : front * 0.2) * smooth(0, 0.35, s) * (1 - sideK) + flick * smooth(0.4, 1, s) ** 2;   // حجم + رفعة قدّام + الأطراف تطير لبرا
             else lift += 0.035 * Math.sin(s * Math.PI) * smooth(-0.3, 0.6, kk);
             pts.push(new THREE.Vector3(u.x * (HR.x + lift), u.y * (HR.y + lift), u.z * (HR.z + lift)));
             if (i === N) break;
@@ -153,7 +160,7 @@ function layout(q, HR, cut) {
             // ما ينزل على الوجه: قدّام يوقف فوق الحواجب، والجوانب فوق الأذن
             const phiN = Math.atan2(next.x, next.z), fz = smooth(1.3, 0.5, Math.abs(phiN));
             const clump = Math.sin(Math.round(phi0 / 0.11) * 12.9898) * 0.045;   // أطراف الغرّة مو مسطرة
-            const minK = MESSY ? 0.09 / HR.y * fz + (hairline(phiN) - 0.22) / HR.y * (1 - fz)
+            const minK = MESSY ? 0.4 / HR.y * fz + (hairline(phiN) - 0.06) / HR.y * (1 - fz)
                 : (0.28 - 0.06 * L + clump) / HR.y * fz + (hairline(phiN) - 0.12) / HR.y * (1 - fz);
             if (next.y < minK) next.y = Math.max(next.y, minK);
             u.copy(next.normalize());
