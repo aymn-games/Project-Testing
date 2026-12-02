@@ -174,6 +174,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackColor: '#dddddd',
             maxLines: 2
         },
+        // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
+        // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
+        // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
+        'hathat': {
+            image: 'win-card-hathat.png',
+            width: 1024,
+            height: 1536,
+            photoHole: { x: 204, y: 322, w: 615, h: 599 },
+            holeBleed: 8,
+            nameBox: { x: 225, y: 978, w: 574, h: 88 },
+            detailBox: { x: 215, y: 1132, w: 594, h: 136 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#e3ebf7 45%,#a9b8cf 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cfe0ff 50%,#8fb2f0 100%)',
+            fallbackBg: '#0b1a3d',
+            fallbackColor: '#cfe0ff',
+            maxLines: 2
+        },
         // الزنبق الأحمر — منح محدود. الأصل JPG 1079×1122 بخلفية كحلية: فُرّغت
         // الخلفية (مع إزالة الأزرق من الأطراف) والدائرة، وصُغّرت على عرض 1024.
         // التصميم فيه لوح واحد (الاسم)، فالكانفس 1024×1300 والنقاط/الترتيب تحت
