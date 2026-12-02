@@ -892,6 +892,15 @@ function setCharacter(kind) {
     return request('/api/character/set', { method: 'POST', body: { kind: kind || null } });
 }
 
+/** شكل الشخصية كامل (ملامح MafiaLooks: girl, skin, hair, hairC, shirt, pants, outfit, accs, accC)، أو null = عشوائي.
+ * يطلع مع اللاعب بالألعاب ثلاثية الأبعاد وبالمافيا (docs/CHARACTERS.md). */
+function setCharacterLook(look) {
+    return request('/api/character/look', { method: 'POST', body: { look: look || null } });
+}
+function getCharacterLook() {
+    return request('/api/character/look');
+}
+
 /** Called on round/match end. participants: [{tiktokUsername, won}].
  * options.teamGame: true for two-team games (smaller per-player win bonus,
  * see backend/points/points-service.js). */
@@ -1451,6 +1460,8 @@ global.AGPAuth = {
     adminRevokeWinCard: adminRevokeWinCard,
     toggleWinCard: toggleWinCard,
     setCharacter: setCharacter,
+    setCharacterLook: setCharacterLook,
+    getCharacterLook: getCharacterLook,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
     getCoinWallet: getCoinWallet,

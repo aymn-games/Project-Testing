@@ -1,20 +1,27 @@
-# شخصيات الأنمي المشتركة (VRM)
+# شخصيات اللاعبين المشتركة (شخصيات المافيا)
 
-شخصيات أنمي ثلاثية الأبعاد (بنت وولد)، صممها صاحب المنصة بـ **VRoid Studio**. أي لعبة ثري دي تقدر
-تستخدمها. أول لعبة استخدمتها: «حجرة ورقة مقص».
+شخصيات كرتونية ثلاثية الأبعاد مبنية بالكود (بدون ملفات موديلات)، نفسها شخصيات لعبة **المافيا**.
+كل لاعب يخصّص شخصيته من **البروفايل ← «الشخصيات»**، وتطلع معه بأي لعبة ثري دي على المنصة.
+حلّت محل شخصيات الأنمي (VRM: بنت وولد) بطلب صاحب المنصة.
 
 | الشي | المكان |
 |---|---|
-| الموديلات | `assets/characters/girl.vrm` و`assets/characters/boy.vrm` |
-| كود التشغيل (ES module) | `js/agp-vrm-characters.js` |
+| بناء الشخصية (الجسم والشعر واللبس والزينة) | `js/agp-look-char.js` (`buildChar`, `swayHair`) — المافيا تستخدمه من `games/mafia/mafia-scene.js` |
+| الملامح وخياراتها وألوانها (`window.MafiaLooks`) | `games/mafia/mafia-looks.js` |
+| الشخصية بالألعاب (هيكل عظام + حركات) | `js/agp-vrm-characters.js` (`makeVrmRig` — الاسم باقي من VRM عشان الألعاب ما تتغيّر) |
 | الحركات (نفسها حق حفلة الميلاد) | `games/birthday-party/rig3d.js` (`getClip`) + `games/birthday-party/anims/` |
-| سكربت تخفيف موديل جديد | `tools/vrm-slim.py` |
+| محرر البروفايل (المعاينة الثري دي) | `js/agp-profile-page.js` (`renderCharacter`) + `js/agp-look-studio.js` |
+| حفظ الشكل (السيرفر) | جدول `user_characters` (عمود `look`) + `backend/collectibles/collectibles-service.js` |
 | مثال كامل شغّال | `games/rock-paper-scissors/rps-scene.js` (ابحث عن `makeVrmRig`) |
-| صور الاختيار بالبروفايل | `assets/characters/girl.png` و`boy.png` |
-| اختيار اللاعب (السيرفر) | جدول `user_characters` + `backend/collectibles/collectibles-service.js` |
 
-**الموديل:** VRM 1.0، فيه 13–15 ألف مثلث وخامتين، وحجمه تقريباً 2.9 ميقا بعد التخفيف.
-**التعابير:** happy, angry, sad, relaxed, surprised, blink، وحروف الفم aa/ih/ou/ee/oh.
+## الشكل (look)
+
+`{ girl, skin, hair, hairC, shirt, pants, outfit, accs, accC }` — كلها أرقام داخل خيارات `MafiaLooks`:
+
+- `girl`: 0 ولد · 1 بنت. لكل جنس تسريحاته ولبسه وزينته (`MafiaLooks.GENDER`)، و`fitGender(look)` يرتّب الشكل عليها.
+- `hair`/`hairC`: القصة ولونها. `outfit`/`shirt`: اللبس ولونه. `pants`: لون البنطلون أو التنورة. `skin`: البشرة.
+- `accs`: الزينة (bitmask على `ACCS`: طوق، فيونكة، وردة، تاج، بنسات، آذان قطة، نظارة، تاج ورد)، و`accC` لون كل وحدة (-1 = الافتراضي).
+- الحدود لازم تتطابق بثلاث أماكن: `mafia-looks.js`، و`LOOK_LIMITS` بـ`backend/mafia/mafia-server.js`، و`LOOK_LIMITS` بـ`collectibles-service.js`.
 
 ## الاستخدام بأي لعبة
 
@@ -24,12 +31,13 @@
 ```html
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.3/lib/three-vrm.module.min.js"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }</script>
 ```
 
-### 2. التحميل وإنشاء الشخصيات
+(`@pixiv/three-vrm` ما عاد له داعي، ووجوده بالخريطة ما يضر.) `mafia-looks.js` ينحمّل تلقائياً من `agp-look-char.js`.
+
+### 2. إنشاء الشخصيات
 
 ```js
 import { loadModels, makeVrmRig } from '../../js/agp-vrm-characters.js';
@@ -37,73 +45,58 @@ import { loadClips } from '../birthday-party/rig3d.js';
 
 loadClips('../birthday-party/anims/');   // الوقوف والمشي والسامبا المسجّلة (اختياري، وإلا نسخ مكتوبة بالكود)
 
-let MODELS = null;
-(function tryLoad() {                     // لو فشل (نت المذيع) نعيد المحاولة
-  loadModels().then(m => { if (!m) return setTimeout(tryLoad, 5000); MODELS = m; /* أنشئ الشخصيات */ });
-}());
+loadModels().then(MODELS => {            // ما يحمّل شي (مبنية بالكود) — يرجع على طول
+  const look = p.characterLook || null;  // شكل اللاعب من البروفايل (يوصل مع التعليق)
+  const rig = makeVrmRig(isBoy ? MODELS.boy : MODELS.girl, { n: playerNumber, look });
+  scene.add(rig.root);
+});
 
-const rig = makeVrmRig(isBoy ? MODELS.boy : MODELS.girl, { n: playerNumber });
-scene.add(rig.root);
 rig.play(0);                              // 0 وقوف · 1 مشي · 2 سامبا · 3 تلويح · 4 تصفيق · 5 لفّة · 6 قفز
                                           // 7 قلب · 8 تمايل · 9 ديسكو · 10 هيب هوب
-
 // كل إطار:
 rig.update(dt);
 // ... أي تعديل يدوي على rig.bones (Mixamo: Hips, Spine, Head, RightArm, RightForeArm, RightHand ...)
-rig.sync();                               // لازم بعد التعديلات، ينقل الوضعية للهيكل الفعلي
+rig.sync();                               // للتوافق (الشخصية تتبع العظام مباشرة)
 
-rig.play('win');                          // رقصة الفوز الخاصة بالشخصية (البنت «رقصة النجمة» والولد «رقصة البطل»)
-rig.mood('laugh');                        // smile · laugh · scared · sad · focus (والرمشة تلقائية)
-rig.gesture('Right', 'rock');             // rock · paper · scissors · relax
+rig.play('win');                          // رقصة الفوز (البنت «رقصة الفراشة» والولد «رقصة الملك»)
+rig.mood('laugh');                        // smile · laugh · scared · sad · focus (العيون والفم، والرمشة تلقائية)
 rig.dispose();                            // لما يطلع اللاعب
 ```
 
-- **التحميل:** `loadModels()` يحمّل الموديلين مرة وحدة بالصفحة، وكل `makeVrmRig` نسخة خفيفة منه بنفس الجيومتري والصور. الطول الافتراضي: البنت 1.62م والولد 1.7م.
-- **توجيه العظام:** العظام بوضع T، ودوران الراحة صفر، والوجه لـ+Z، واليسار +X. نفس هيكل `rig3d.js`، فأي حركة أو `aimBone` مكتوبة له تشتغل على VRM.
-- **أي لاعب ياخذ أي موديل:** اللعبة تقرر، مثلاً `g` عشوائي للاعب. كل البنات بنفس الموديل وكل الأولاد بنفس الموديل.
-- **يد خاصة:** لو اللعبة تبي يد خاصة فيها (مثل يد المواجهة الكبيرة بحجرة ورقة مقص، `games/rock-paper-scissors/rps-hand.js`)، تخفي يد الموديل بـ`rig.hideHand(side, true)` وتركّب يدها على `rig.bones.RightHand`. ولون البشرة بـ`rig.skin`.
+- **`look`:** لو موجود، الجنس منه (يغلب `MODELS.boy/girl`). بدونه: شكل ثابت من `n` بجنس الموديل (`seededLook`)، فنفس اللاعب ياخذ نفس الشكل كل مرة.
+- **`lite: true`:** مثلثات أقل للأعداد الكبيرة.
+- **الطول:** البنت 1.62م والولد 1.7م (نفس شخصيات الأنمي القديمة)، فالكاميرات والمسافات بالألعاب ما تغيّرت.
+- **العظام:** بوضع T، ودوران الراحة صفر، والوجه لـ+Z، واليسار +X. نفس هيكل `rig3d.js`، فأي حركة أو `aimBone` مكتوبة له تشتغل. قطع الشخصية مركّبة على العظام كقطع صلبة (`rigChar`)، والعظام بمقياس حقيقي (متر)، فأي شي تركّبه اللعبة على عظمة (يد كبيرة، كاس) يطلع بمقاسه.
+- **اليد:** كرة بدون أصابع، فـ`gesture()` يلف المعصم بس. اللعبة اللي تبي يد بأصابع (حجرة ورقة مقص — `rps-hand.js`) تخفي يد الشخصية بـ`rig.hideHand(side, true)` وتركّب يدها على `rig.bones.RightHand`. ولون البشرة بـ`rig.skin`.
+- **الشعر والتنورة:** يتمرجحون مع الحركة (`swayHair` داخل `update`).
 
-## اختيار اللاعب لشخصيته (من البروفايل)
-- **وين يختار:** صاحب الحساب يختار من **البروفايل ← المقتنيات ← «شخصيتي بالألعاب»**: بنت، أو ولد، أو عشوائي. مجانية لكل حساب، وصورها `assets/characters/girl.png` و`boy.png`.
-- **وين تنحفظ:** جدول `user_characters` (صف لكل مستخدم، وما فيه صف = عشوائي). الخدمة بـ`collectibles-service.js`: `getCharacter` و`setCharacter` و`getCharacterForVerifiedTikTok`. الرابط `POST /api/character/set {kind}`، ومن الواجهة `AGPAuth.setCharacter(kind)`.
-- **كيف توصل للعبة:** مع كل تعليق من البث يوصل الحقل **`character`**، ويوصل بـ`stream:commentReceived`، وبـ`playerData` للألعاب اللي تستخدم `keywordManager`/`queueManager`. قيمه:
-  - `'girl'` أو `'boy'`: صاحب حساب موثّق بنفس يوزر تيك توك، واختار شخصيته.
-  - `'any'`: صاحب حساب موثّق، بس ما اختار، فاللعبة تعطيه وحدة من الثنتين عشوائي.
-  - `null`: ما عنده حساب موثّق.
-- **قاعدة صاحب المنصة:** شخصيات الأنمي لأصحاب الحسابات. اللي بدون حساب (`null`) ياخذ الشخصية القديمة حق اللعبة لو عندها وحدة، مثل سفينة النجاة. واللعبة اللي ما عندها شخصيات قديمة، مثل حجرة ورقة مقص، تعطيه شخصية أنمي عشوائية.
-- **بأي لعبة:** استخدم اختيار اللاعب، وإلا عشوائي:
+## تخصيص اللاعب لشخصيته (من البروفايل)
+- **وين يخصّص:** **البروفايل ← «الشخصيات»**: معاينة ثري دي تلف (يسحبها بإصبعه)، وتبويبات: **الأساس** (ولد/بنت، البشرة) · **الشعر** (القصة، اللون) · **اللبس** (النوع، لونه، لون البنطلون/التنورة) · **الإكسسوارات** (يلبس أكثر من وحدة، ولكل وحدة لون). وأزرار: حفظ الشخصية · تراجع · شكل عشوائي.
+- **وين تنحفظ:** جدول `user_characters`: `kind` (الجنس) و`look` (JSON). الخدمة: `getCharacterLook` و`setCharacterLook` (تنظّف القيم وترفض اللي برا الحدود) و`getCharacterLookForVerifiedTikTok`. الروابط: `POST /api/character/look {look}` (null = يرجع عشوائي) و`GET /api/character/look`، ومن الواجهة `AGPAuth.setCharacterLook(look)` و`AGPAuth.getCharacterLook()`. البروفايل (`/api/profile`) يرجع `characterLook`.
+- **كيف توصل للعبة:** مع كل تعليق من البث يوصل الحقلين:
+  - **`character`:** `'girl'`/`'boy'` (حساب موثّق خصّص شخصيته)، `'any'` (موثّق وما خصّص — شكل ثابت من id)، `null` (ما عنده حساب موثّق).
+  - **`characterLook`:** الشكل كامل، أو `null`.
+  - يوصلون بـ`stream:commentReceived`، وبـ`playerData` للألعاب اللي تستخدم `keywordManager`/`queueManager`.
+- **المافيا (النسخة المعروفة — `games/mafia/village-join.html`):** مربوطة بالاتجاهين: اللاعب بحسابه يبدأ بشكل البروفايل، وأي تعديل بمحرر المافيا ينحفظ ببروفايله (`pullAccountLook`/`pushAccountLook`).
+- **قاعدة صاحب المنصة:** الشخصيات المخصّصة لأصحاب الحسابات. اللي بدون حساب (`null`) ياخذ الشخصية القديمة حق اللعبة لو عندها وحدة (سفينة النجاة والهاوية)، واللعبة اللي ما عندها (حجرة ورقة مقص، الهرم، الفورمولا) تعطيه شكل ثابت من رقمه.
 
-```js
-var g = p.character === 'boy' ? 1 : p.character === 'girl' ? 0 : (Math.random() < .5 ? 0 : 1);
-makeVrmRig(g ? MODELS.boy : MODELS.girl, { n });
-```
-
-أمثلة:
-- `genderOf(p)` بـ`games/rock-paper-scissors/game.html`: كل اللاعبين شخصيات أنمي.
-- **سفينة النجاة:** `reg.vrm(name)` بـ`games/survival-ship/sh-platform.js` يرجع `'girl'` أو `'boy'` أو `null`، و`'any'` تصير وحدة ثابتة من id الحساب. وفي `games/survival-ship/ship3d.js`، `attachVrm` تخفي جسم الشخصية القديمة وتحط الموديل مكانه. السفينة تستخدم three من unpkg، فـimportmap حقها يحوّل `three` ورابط jsdelivr لنفس نسخة unpkg، عشان يبقى three واحد بالصفحة.
+## الألعاب اللي تستخدمها
+- **حجرة ورقة مقص:** `genderOf(p)` و`p.look` بـ`game.html`، و`newRig` بـ`rps-scene.js`.
+- **سفينة النجاة والهاوية:** `reg.vrm(name)` و`reg.vrmLook(name)` بـ`games/survival-ship/sh-platform.js` (والهاوية `vrmOf`/`vrmLook` بـ`abyss-game.js`)، و`attachVrm` بـ`ship3d.js` تخفي جسم الشخصية القديمة وتحط شخصية اللاعب مكانه.
+- **الهرم:** `Actor` بـ`games/pyramid/pyr3d.js` (`p.characterLook`).
+- **سباق الفورمولا:** مراسم النهاية (`ceremony()` بـ`f1-scene.js`) — الثلاثة الأوائل قدام سياراتهم بأشكالهم.
+- **الساحة:** شخصياتها خاصة فيها، بس الولد/البنت يتبع الشكل المخصّص (`isBoy`).
 
 ## رقصات الفوز
-- **`rig.play('win')`:** كل شخصية لها رقصة فوز أصلية خاصة فيها، مكتوبة بالكود في `js/agp-vrm-characters.js` (`DANCE_DEF`) بأدوات `POSE_KIT` من `rig3d.js`، وتتكرر بدون قفزة:
-  - **البنت «رقصة الفراشة» (5.1ث):** خطوات جانبية وقلب باليدين فوق الراس، ثم أجنحة فراشة ترفرف مع قفزات خفيفة، ثم بوسة للكاميرا، ثم لفّة باليه.
-  - **الولد «رقصة الملك» (4.8ث):** فلوس، ثم قفزات انتصار بقبضة لفوق، ثم استعراض العضلات، ثم ينفض كتوفه بثقة.
-- **التأثيرات (`createWinFx`):** تطلع تلقائياً مع الرقصة، كدفعة مع بداية كل حركة، ولمعات خفيفة طول الرقص، وتختفي بهدوء بعدها:
-  - **البنت:** قلوب ولمعات وردية تطلع لفوق وتتمايل، وحلقة وردية تكبر على الأرض.
-  - **الولد:** نجوم ذهبية وشرار أزرق ينفجر حوله، وموجة ذهبية على الأرض.
-  - **الأداء:** أمر رسم للجزيئات (90 جزيء) وأمر للحلقة، ولا تنبني إلا لما يرقص.
-- **وين تشتغل:** حجرة ورقة مقص (البطل على المنصة)، وسفينة النجاة (الفائز بالمباراة، ويبقى ثابت والكاميرا تدور حوله)، وسباق الفورمولا (الأول بمراسم النهاية قدام سيارته — `ceremony()` بـ`games/formula-race/f1-scene.js`، ومعها ميداليات وكاس بيد البطل).
-- **رقصة جديدة:** أضف مفتاح لـ`DANCE_DEF` بنفس شكل `seqPose([[مدة، (u, P) => {...}], ...])`، وألوانها بـ`FX_STYLE`.
+- **`rig.play('win')`:** مكتوبة بالكود بـ`js/agp-vrm-characters.js` (`DANCE_DEF`) بأدوات `POSE_KIT` من `rig3d.js`:
+  - **البنت «رقصة الفراشة» (5.1ث):** خطوات جانبية وقلب باليدين فوق الراس، ثم أجنحة فراشة، ثم بوسة للكاميرا، ثم لفّة.
+  - **الولد «رقصة الملك» (4.8ث):** فلوس، ثم قفزات انتصار، ثم استعراض العضلات، ثم ينفض كتوفه.
+- **التأثيرات (`createWinFx`):** البنت قلوب ولمعات وردية وحلقة وردية، والولد نجوم ذهبية وشرار أزرق وموجة ذهبية.
 
 ## الأداء
-- كل شخصية أمرين رسم بس. 32 لاعب = تقريباً 150 أمر رسم بالمشهد كله (الشخصيات المبنية بالكود كانت 221).
-- فيزياء الشعر والتنورة طافية. لو تبيها، شغّلها للقريبين بس.
-- مع عدد كبير على جهاز ضعيف: حدّث البعيدين كل إطارين أو ثلاثة، ونزّل الدقة (`setPixelRatio(1)`). شوف «الوضع الخفيف» بـ`rps-scene.js`.
+- الشخصية قطع كثيرة (تقريباً 30–40 أمر رسم)، أكثر من موديل VRM (أمرين). مع عدد كبير: استخدم `lite: true` للبعيدين، وحدّث البعيدين كل إطارين أو ثلاثة، ونزّل الدقة (`setPixelRatio(1)`). شوف «الوضع الخفيف» بـ`rps-scene.js`.
 - اللعبة تشتغل على جهاز المذيع بس (المتصفح أو OBS)، والمشاهدين يشوفون البث فيديو.
 
-## إضافة موديل جديد (لبس أو تسريحة ثانية)
-1. صمّمه بـVRoid Studio، وصدّره بصيغة **VRM 1.0**.
-2. خفّفه: `python3 tools/vrm-slim.py input.vrm assets/characters/<name>.vrm`. يصغّر الصور لـ1024، ويشيل صورة المعاينة والتعابير غير المستخدمة، والشكل ما يتغيّر.
-3. أضفه بـ`loadModels` (`js/agp-vrm-characters.js`) مع ارتفاعه بـ`HEIGHT` ولون بشرته بـ`SKIN`.
-
-## الحقوق
-الموديلات ملك صاحب المنصة (المؤلف aymngame). بيانات الملف (meta) فيها «التعديل ممنوع» و«إعادة التوزيع
-ممنوعة»، وهذا يخص الغير. التخفيف بـ`vrm-slim.py` صار بموافقته.
+## ملفات شخصيات الأنمي القديمة
+`assets/characters/girl.vrm` و`boy.vrm` و`tools/vrm-slim.py` باقية بالمستودع بس ما عاد فيه كود يحمّلها.
+صور `assets/characters/girl.png` و`boy.png` باقية (تستخدمها صور اللاعبين التجريبيين بالفورمولا).

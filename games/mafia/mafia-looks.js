@@ -3,7 +3,7 @@
  *
  * look = {skin, hair, hairC, shirt, pants, outfit} أرقام داخل حدود اللوحات تحت —
  * outfit = نوع اللبس (OUTFITS)، وshirt لونه، وpants لون البنطلون أو التنورة، وaccs/accC = زينة الشعر (ACCS) وألوانها —
- * لازم تطابق LOOK_LIMITS في backend/mafia/mafia-server.js.
+ * لازم تطابق LOOK_LIMITS في backend/mafia/mafia-server.js وbackend/collectibles/collectibles-service.js (شكل الشخصية بالبروفايل).
  * avatarSVG(look) يرسم نسخة ثنائية الأبعاد للجوال واللوبي (بدون Three.js).
  */
 (function () {

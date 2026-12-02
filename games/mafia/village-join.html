@@ -169,9 +169,29 @@
         box.innerHTML = '<span class="who2"><span class="av">' + esc(name.slice(0, 1)) + (tk ? '<img src="' + esc(((window.AGPAuth && window.AGPAuth.API_BASE) || '') + '/api/public/streamer-avatar?u=' + encodeURIComponent(tk)) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0">' : '') + '</span>' +
             '<div><div class="nm2">' + esc(name) + '</div><div class="sub2">' + (tk ? '@' + esc(tk) + ' · <span style="color:#7ee2a6">تنحسب لك النقاط</span>' : 'حسابك مو موثّق بتيك توك — بدون نقاط ولا إطار') + '</div></div></span>';
     }
+    // الشكل مربوط بحساب اللاعب (البروفايل ← «الشخصيات»): يبدأ بشكل حسابه، وأي تعديل هنا ينحفظ بحسابه بعد
+    var lookPullT = 0, lookPushT = 0;
+    function pullAccountLook() {
+        try {
+            if (!(window.AGPAuth && AGPAuth.getToken() && AGPAuth.getCharacterLook)) return;
+            AGPAuth.getCharacterLook().then(function (r) {
+                if (!r || !r.look || Date.now() - lookPushT < 3000) return;   // لا تقلب تعديل اللاعب اللي توه سواه
+                S.look = r.look; accSel = -1; NET.look(S.look);
+                if (S.view === 'vProfile') renderEditor();
+                if (S.me) { net.send({ t: 'look', look: S.look }); if ($('waitAv')) $('waitAv').innerHTML = L.avatarSVG(S.look, 130); }
+            }, function () { });
+        } catch (e) { }
+    }
+    function pushAccountLook() {
+        lookPushT = Date.now();
+        clearTimeout(lookPullT);
+        lookPullT = setTimeout(function () {
+            try { if (window.AGPAuth && AGPAuth.getToken() && AGPAuth.setCharacterLook) AGPAuth.setCharacterLook(S.look).catch(function () { }); } catch (e) { }
+        }, 700);
+    }
     function openProfile() {
         show('vProfile');
-        renderAccount(); renderEditor();
+        renderAccount(); renderEditor(); pullAccountLook();
         // تحديث بيانات الحساب من الخادم (الصورة/التوثيق/انتهاء الجلسة)
         try { if (window.AGPAuth && AGPAuth.getToken() && AGPAuth.refreshUser) AGPAuth.refreshUser().then(renderAccount, renderAccount); } catch (e) { }
     }
@@ -219,7 +239,7 @@
         else if (t.hasAttribute('data-shirt')) lk.shirt = Number(t.getAttribute('data-shirt'));
         else if (t.hasAttribute('data-k')) lk[t.getAttribute('data-k')] = Number(t.getAttribute('data-v'));
         else return;
-        NET.look(S.look); renderEditor();
+        NET.look(S.look); renderEditor(); pushAccountLook();
         if (S.me) net.send({ t: 'look', look: S.look });
     });
     $('joinGo').onclick = function () {
