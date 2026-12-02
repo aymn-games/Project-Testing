@@ -281,13 +281,15 @@ var ROUTES = [
 
 /**
  * قبل أي مسار محمي: حالة الحساب بفيرو، تسجيل الخروج من كل الأجهزة، وصلاحية التجربة من لوحة فيرو.
- * يرجع {status, error} لو الطلب لازم ينرفض، أو null. يعدّل user.permissions.veyro_tester لو الأدمن غيّرها.
+ * يرجع {status, error} لو الطلب لازم ينرفض، أو null. يضيف user.permissions.veyro_tester لو لوحة فيرو عطته الصلاحية.
  */
 function guard(route, user, token) {
     var g;
     try { g = svc().gate(user, token); } catch (e) { return null; } // خلل بالقاعدة ما يوقف المحرر
     if (g.revoked) return { status: 401, error: 'session_revoked' };
-    if (g.tester != null) user.permissions = Object.assign({}, user.permissions || {}, { veyro_tester: g.tester });
+    // الصلاحية من أي لوحة تكفي: لوحة أدمن ألعاب أيمن (permissions.veyro_tester) أو لوحة فيرو (tester).
+    // قبل كانت «ما عنده» بلوحة فيرو تغلب صلاحية لوحة الألعاب، فالحساب يطلع له «قريباً» وهو معطى الصلاحية
+    if (g.tester === true) user.permissions = Object.assign({}, user.permissions || {}, { veyro_tester: true });
     if (g.blocked && !route.allowBlocked && !adminRole(user)) return { status: 403, error: 'veyro_' + g.blocked };
     return null;
 }

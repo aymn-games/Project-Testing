@@ -676,7 +676,9 @@ function handle(req, res) {
   if (!route) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
   var token = extractBearerToken(req);
   // الحساب بس للمسارات المحمية (روابط الشاشات العامة ما تسأل سيرفر الألعاب أبداً)
-  var auth = route.requireAuth ? coreAuth.get().resolve(token) : Promise.resolve({ user: null });
+  // ?fresh=1 على /api/auth/me = «تحقّق مرة ثانية» (صلاحية انعطت توها): يسأل سيرفر الألعاب بدل النتيجة المحفوظة
+  var fresh = pathname === '/api/auth/me' && /[?&]fresh=1(&|$)/.test(req.url || '');
+  var auth = route.requireAuth ? coreAuth.get().resolve(token, { fresh: fresh }) : Promise.resolve({ user: null });
   auth.then(function (a) {
     if (route.requireAuth && !a.user) {
       if (route.rawBody) req.resume();

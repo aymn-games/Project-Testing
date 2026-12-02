@@ -5604,11 +5604,32 @@
         if (kind === 'login') {
             buildLoginForm(f);
         } else if (kind === 'preview') {
-            f.appendChild(el('h2', null, 'قريباً'));
-            f.appendChild(el('p', null, 'Veyro بمرحلة التجربة الحين ومتاح للإدارة بس. شاشات البث الحالية شغّالة زي ما هي من حسابك.'));
-            var c = el('a', 'ob-btn primary lg', 'شاشات البث الحالية');
+            // يوضّح أي حساب داخل (كثير يجرّب بحساب ثاني أو بنافذة متخفية)، ويعيد التحقق بدون ما يطلع من فيرو
+            var gu = gateUser || me || {};
+            f.appendChild(el('h2', null, 'فيرو بمرحلة التجربة'));
+            f.appendChild(el('p', null, 'متاح الحين للإدارة وللحسابات اللي عندها صلاحية «تجربة Veyro».'));
+            var who = el('div', 'ob-gwho');
+            who.appendChild(el('span', null, 'داخل بحساب:'));
+            who.appendChild(el('b', null, (gu.display_name || gu.username || 'حسابك') + (gu.username ? ' (@' + gu.username + ')' : '')));
+            f.appendChild(who);
+            f.appendChild(el('p', 'ob-gsub', 'لو عطيت هالحساب الصلاحية للحين، اضغط «تحقّق مرة ثانية» وتنفتح على طول. ولو ما انفتحت، تأكد إنك داخل بنفس الحساب اللي عطيته الصلاحية.'));
+            var again = button('', 'ob-btn primary lg', function () {
+                again.disabled = true;
+                again.lastChild.textContent = 'يتحقق…';
+                setTimeout(function () { gate.hidden = true; start(true); }, 300);
+            });
+            again.innerHTML = svg(ic('check'));
+            again.appendChild(el('span', null, 'تحقّق مرة ثانية'));
+            f.appendChild(again);
+            var acts = el('div', 'ob-gacts');
+            acts.appendChild(button('دخول بحساب ثاني', 'ob-btn ghost', function () {
+                var done = function () { me = null; gateUser = null; renderUser(); showGate('login'); };
+                if (window.AGPAuth && window.AGPAuth.logout) window.AGPAuth.logout().then(done, done); else done();
+            }));
+            var c = el('a', 'ob-btn ghost', 'المحرر القديم');
             c.href = '../overlay/index.html';
-            f.appendChild(c);
+            acts.appendChild(c);
+            f.appendChild(acts);
         } else if (kind === 'blocked') {
             var banned = vyInfo && vyInfo.status === 'banned';
             f.appendChild(el('h2', null, banned ? 'حسابك محظور من فيرو' : 'حسابك موقوف مؤقتاً'));
@@ -5829,11 +5850,13 @@
      * مو من الكاش. لفتحه للستريمرز: خلّ PREVIEW_ADMIN_ONLY = false.
      */
     var PREVIEW_ADMIN_ONLY = true;
+    var gateUser = null; // الحساب اللي طلعت له بوابة «مرحلة التجربة» (يبان فيها)
 
-    function start() {
+    /** fresh = «تحقّق مرة ثانية»: سيرفر فيرو يسأل سيرفر الألعاب من جديد بدل النتيجة المحفوظة (5 دقايق). */
+    function start(fresh) {
         renderUser();
         if (!token()) { renderHome(); showGate('login'); return; }
-        api('GET', '/api/auth/me').then(function (m) {
+        api('GET', '/api/auth/me' + (fresh === true ? '?fresh=1' : '')).then(function (m) {
             if (m._status === 401) { renderHome(); showGate('login'); return; }
             if (!m.success || !m.user) { renderHome(); showGate('error'); return; }
             // لوحة تحكم فيرو (veyro/admin.html): حالة الحساب، «للأدمن بس»، الاشتراك الإلزامي، والإعلان
@@ -5844,7 +5867,7 @@
             // الأدمن، أو حساب عنده صلاحية «تجربة Veyro» (من لوحة الأدمن أو لوحة فيرو)
             var special = m.user.role === 'admin' || Boolean(m.user.permissions && m.user.permissions.veyro_tester) || Boolean(vyInfo && vyInfo.isAdmin);
             var previewOnly = vyInfo ? vyInfo.previewAdminOnly : PREVIEW_ADMIN_ONLY;
-            if (previewOnly && !special) { renderHome(); showGate('preview'); return; }
+            if (previewOnly && !special) { gateUser = m.user; renderHome(); showGate('preview'); return; }
             if (vyInfo && vyInfo.requireSub && !special && !(vyInfo.sub && vyInfo.sub.active)) { renderHome(); showGate('subscribe'); return; }
             loadScreens();
         }).catch(function () { renderHome(); showGate('error'); });

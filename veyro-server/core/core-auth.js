@@ -17,6 +17,7 @@
 var crypto = require('crypto');
 
 var FRESH_MS = 5 * 60 * 1000;
+var FRESH_RETRY_MS = 10 * 1000;
 var STALE_MS = 24 * 60 * 60 * 1000;
 var TIMEOUT_MS = 8000;
 var MAX_TOKENS = 5000;
@@ -106,11 +107,12 @@ function createCoreAuth(deps) {
      * @returns {Promise<{user: object}|{status: number, error: string}>}
      *   status 401 = التوكن غلط/انتهى، 503 = سيرفر الألعاب ما رد وما عندنا نتيجة سابقة.
      */
-    function resolve(token) {
+    /** opts.fresh: «تحقّق مرة ثانية» ببوابة فيرو — يسأل سيرفر الألعاب من جديد (صلاحية انعطت توها)، إلا لو سأله قبل ثواني. */
+    function resolve(token, opts) {
         if (!token) return Promise.resolve({ status: 401, error: 'unauthorized' });
         var key = hash(token);
         var c = cache.get(key);
-        if (c && now() - c.at < FRESH_MS) return Promise.resolve({ user: c.user });
+        if (c && now() - c.at < (opts && opts.fresh ? FRESH_RETRY_MS : FRESH_MS)) return Promise.resolve({ user: c.user });
         if (inflight.has(key)) return inflight.get(key);
         var p = askCore(token).then(function (r) {
             if (r.status === 401 || r.status === 403) { cache.delete(key); dropSession.run(key); return { status: 401, error: 'unauthorized' }; }
