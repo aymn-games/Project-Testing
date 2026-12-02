@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import '../games/mafia/mafia-looks.js';
+import { buildStrandHair, hairline, puff } from './agp-hair-strands.js';
 
 const L = window.MafiaLooks;
 const TAU = Math.PI * 2;
@@ -319,6 +320,7 @@ function swayHair(c, T, k) {
     const m = 1 + (k || 0);
     if (c.cloth && c.cloth.length) swayCloth(c, T, k || 0, m);
     c.hairSway.forEach((h) => {
+        if (h.sim) { h.sim(T, m); return; }   // الشعر الحقيقي: فيزياء (agp-hair-strands.js)
         const a = h.amp * m, t = T * h.sp + h.ph;
         h.g.rotation.set(Math.sin(t) * a * 0.6, 0, Math.sin(t * 0.83 + 1.1) * a + (h.side ? h.side * a * 0.3 : 0));
     });
@@ -357,7 +359,7 @@ function bakeChar(c) {
     const pos = [], nor = [], col = [], idx = [];
     let base = 0;
     c.root.traverse((o) => {
-        if (!o.isMesh || !o.material.color) return;
+        if (!o.isMesh || !o.material.color || o.userData.noBake) return;
         const g = o.geometry.clone(); g.applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld));
         const P = g.attributes.position, N = g.attributes.normal, cc = o.material.color;
         for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(cc.r, cc.g, cc.b); }
@@ -426,8 +428,9 @@ function shade(cols, dark) { const v = 1 - 0.55 * Math.max(0, Math.min(1, dark))
  *  · غُرّة ستارة مفروقة بالنص، وشعرات رفيعة متفرّقة فوق كل شي تكسر الحواف.
  * كل القطع تتمرجح (sway) من جذرها.
  */
-function realLongHair(head, color, mats, lite, sway) {
-    const M = realHairMat(color, lite); mats.push(M);
+function realLongHair(head, color, mats, lite, sway, under) {
+    // under = طبقة تحت الشعرات الحقيقية (agp-hair-strands.js): الفروة والصفحة الخلفية لين الكتف بس، أغمق، عشان ما يبان فراغ بين الشعرات
+    const M = realHairMat(under ? new THREE.Color(color).multiplyScalar(0.55) : color, lite); mats.push(M);
     const Q = lite ? 0.5 : 1;   // دقة الشبكة
     const rx = (o) => HR.x + o, ry = (o) => HR.y + o, rz = (o) => HR.z + o;
     // نقطة على سطح الرأس: phi = 0 قدّام (+Z)، y من مركز الرأس، off = بُعدها عن الجلد
@@ -447,8 +450,7 @@ function realLongHair(head, color, mats, lite, sway) {
 
     // ---- 1) الفروة: الرأس كله لين خط الشعر، والوجه مكشوف
     // خط الشعر (y) حسب الزاوية: قدّام فوق الجبهة، الجنب عند الأذن، الخلف عند الرقبة
-    const hairline = (phi) => { const f = Math.abs(phi) / Math.PI; return 0.5 - 1.34 * f + 0.36 * f * f; };
-    const puff = (y) => 0.04 * smooth(-0.2, 0.7, y);   // الشعر منفوخ شوي فوق (حجم طبيعي)
+    // خط الشعر (hairline) والنفخة (puff) من agp-hair-strands.js — نفس الشكل للطبقتين
     {
         const NU = Math.round(72 * Q), NV = Math.round(30 * Q), pos = [], uv = [], col = [], idx = [];
         for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
@@ -490,7 +492,7 @@ function realLongHair(head, color, mats, lite, sway) {
 
     // ---- 2) الصفحة الخلفية: تلف من الصدغ للصدغ ورا الرأس، وتنزل لين الخصر
     {
-        const PH = 2.2, TOPY = HR.y * 0.92, BOT = -1.9;
+        const PH = under ? 1.8 : 2.2, TOPY = HR.y * 0.92, BOT = under ? -1.0 : -1.9;   // الطبقة اللي تحت: ورا بس (ما تبان قدّام الكتف)
         const NU = Math.round(64 * Q), NV = Math.round(40 * Q);
         const clump = (u) => 0.035 * Math.sin(u * 23) + 0.02 * Math.sin(u * 41 + 1.3) + 0.012 * Math.sin(u * 67 + 0.4);
         const tipLen = (u) => { const c = Math.abs(2 * u - 1); return BOT - 0.2 * (1 - c * c) + 0.05 * Math.sin(u * 29) + 0.025 * Math.sin(u * 61 + 2) + c * 0.15; };
@@ -504,11 +506,12 @@ function realLongHair(head, color, mats, lite, sway) {
             const off = 0.075 + puff(y) + clump(u) * below + 0.02 * below - th * k;   // فوق الفروة دايماً (بدون تداخل)
             const p = hang(phi, y, off, 0.06, -0.03);
             // الأطراف الجانبية تلف شوي لقدّام فوق الكتف
-            const side = 1 - smooth(0, 0.16, edge); p.z += side * smooth(HANG, HANG - 0.8, y) * 0.12;
+            const side = under ? 0 : 1 - smooth(0, 0.16, edge); p.z += side * smooth(HANG, HANG - 0.8, y) * 0.12;
             return p;
         }, 9, g, origin);
     }
 
+    if (under) return;
     // ---- 3) ستارتين جنب الوجه: من الفرق فوق تنزل على الصدغ، وتحت الذقن تجي قدّام الكتف
     [-1, 1].forEach((s) => {
         const NU = Math.round(18 * Q), NV = Math.round(36 * Q), BOT = -1.55;
@@ -774,7 +777,14 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
         case 1:                                                                    // ضفاير: غرة خصل، خصل جنب الوجه لين الذقن، وذيلين
             cap(); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
             break;
-        case 2: realLongHair(head, hairM.color, mats, !!opts.lite, sway); break;   // طويل (لين الخصر): شعر واقعي يغطي الرأس كامل
+        case 2:                                                                    // طويل (لين الخصر)
+            if (opts.lite || opts.hairQ === 'none') { realLongHair(head, hairM.color, mats, !!opts.lite, sway); break; }   // الحلقات البعيدة/الجوال: قطع مجسّمة خفيفة
+            {   // شعر حقيقي: آلاف الشعرات بفيزياء، وتحتها طبقة غامقة تسد الفراغات
+                realLongHair(head, hairM.color, mats, false, sway, true);
+                const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR);   // opts.hairQ: 'ultra' | 'high' | 'crowd' | 'none'
+                mats.push(hs.mat); sway.push({ sim: hs.step });
+            }
+            break;
         case 3: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9);              // كعكتين
             [-1, 1].forEach((s) => head.add(mesh(G.bun, hairM, s * 0.5, TOP + 0.12, -0.12))); break;
         case 4: {                                                                  // كيرلي: غيمة كرات شعر ناعمة بأحجام مختلفة (والوجه مكشوف)

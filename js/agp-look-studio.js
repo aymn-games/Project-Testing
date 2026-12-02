@@ -36,7 +36,7 @@ export function mount(el, look) {
     function build(lk) {
         if (!models) { pending = lk; return; }
         if (rig) rig.dispose();
-        rig = makeVrmRig(lk && lk.girl ? models.girl : models.boy, { n: 1, look: lk });
+        rig = makeVrmRig(lk && lk.girl ? models.girl : models.boy, { n: 1, look: lk, hairQ: 'ultra' });   // شخصية وحدة: أكثف شعر
         turn.add(rig.root);
         rig.play(3); rig.mood('laugh'); waveT = 2.4;   // تلويح أول ما يتغيّر الشكل
     }

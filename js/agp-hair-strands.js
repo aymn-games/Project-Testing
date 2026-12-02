@@ -1,0 +1,280 @@
+/**
+ * شعر حقيقي من شعرات (strands) لشخصيات المنصة — js/agp-look-char.js يستخدمه للشعر الطويل.
+ *
+ * الفكرة (نفس شعر ألعاب الكونسول، مصغّرة للمتصفح):
+ *  1) الشكل: آلاف الشعرات، كل وحدة تطلع من نقطة على فروة الرأس، تمشي على الرأس بعيد عن الفرق
+ *     (الأمامية تلف على الجبهة للصدغ = غرّة ستارة)، وبعد الرقبة تتدلّى لين الخصر، وأطرافها تتجمّع خصل.
+ *     كلها هندسة وحدة مشتركة بين كل الشخصيات (draw call واحد للشعر كله).
+ *  2) الرسم: كل شعرة شريط رفيع يلف دايم مواجه للكاميرا (بكرت الشاشة)، ويستدق لطرفه.
+ *     الإضاءة: إضاءة three العادية (كل أنواع الأضواء والضباب) + لمعة Kajiya-Kay
+ *     (لمعتين: بيضاء حادة، وثانية أعرض بلون الشعر — مثل الشعر الحقيقي).
+ *  3) الحركة: خيوط دليلية قليلة (guides) فيها فيزياء Verlet: جاذبية، وتتأخر ورا حركة الرأس، وتتصادم
+ *     مع الرأس والكتوف والظهر، وترجع لتسريحتها (shape matching). كل شعرة تتبع أقرب 3 خيوط (بكرت الشاشة).
+ *
+ * buildStrandHair(head, color, quality, HR) ← { mesh, mat, step(T, m) }
+ *   head = مركز الرأس (Group)، quality = 'ultra' (البروفايل) | 'high' (الألعاب) | 'crowd' (شخصيات كثيرة)، HR = أنصاف أقطار الرأس.
+ */
+import * as THREE from 'three';
+
+const TAU = Math.PI * 2;
+const GSEG = 16;   // نقاط كل خيط دليلي
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** خط الشعر (y من مركز الرأس) حسب الزاوية حول الرأس: قدّام فوق الجبهة، الجنب عند الأذن، ورا عند الرقبة */
+export function hairline(phi) { const f = Math.abs(phi) / Math.PI; return 0.5 - 1.34 * f + 0.36 * f * f; }
+/** الشعر منفوخ شوي فوق (حجم طبيعي) */
+export function puff(y) { return 0.04 * smooth(-0.2, 0.7, y); }
+
+const QUALITY = {
+    ultra: { n: 9000, seg: 26, w: 0.017, guides: 160 },
+    high: { n: 3200, seg: 17, w: 0.03, guides: 100 },    // الألعاب (لين ~16 شخصية)
+    crowd: { n: 1500, seg: 12, w: 0.042, guides: 64 }    // شخصيات كثيرة مع بعض (ساحة المافيا لين 25)
+};
+
+// ---------------------------------------------------------------- الشكل (مشترك ومحفوظ لكل جودة)
+const LAYOUT = {};
+function layout(q, HR) {
+    if (LAYOUT[q]) return LAYOUT[q];
+    const Q = QUALITY[q];
+    let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const surf = (phi, y, off, out) => {
+        const rx = HR.x + off, ry = HR.y + off, rz = HR.z + off;
+        const yy = Math.max(-ry * 0.999, Math.min(ry * 0.999, y)), c = Math.sqrt(1 - (yy / ry) ** 2);
+        return out.set(Math.sin(phi) * rx * c, yy, Math.cos(phi) * rz * c);
+    };
+    const HANG = -HR.y * 0.5;
+    // مسار شعرة: s من 0 (الجذر) لين 1 (الطرف)
+    const strandFn = (r) => {
+        const { phi0, y0, L, rr } = r;
+        const sg = phi0 >= 0 ? 1 : -1;
+        const front = smooth(1.15, 0.25, Math.abs(phi0));                // قد إيش هي من شعر قدّام
+        const phi1 = sg * Math.max(Math.abs(phi0), 0.95 + 0.45 * rr);   // الأمامية تنفرق على الجنب
+        const back = (1 - Math.cos(phi1)) / 2;                           // 0 قدّام .. 1 ورا
+        const yEnd = -1.5 - 0.42 * back - 0.08 * smooth(0.4, 1, back) + (r.rl - 0.5) * 0.22 - (1 - L) * 0.05;
+        const headLen = Math.max(0.05, y0 - HANG), hangLen = HANG - yEnd, tot = headLen * 1.25 + hangLen, sH = headLen * 1.25 / tot;
+        const offR = 0.07 + L * 0.085;                                    // طبقة الشعرة (جوا .. برا)
+        const clumpC = Math.round(phi1 / 0.16) * 0.16 + (r.rc - 0.5) * 0.02; // الخصلة اللي تنضم لها عند الطرف
+        const wave = r.rw * TAU, fwdK = smooth(1.75, 1.05, Math.abs(phi1)) * (0.6 + 0.4 * front);
+        const p = new THREE.Vector3();
+        return (s, out) => {
+            if (s <= sH) {
+                const k = s / sH, y = y0 + (HANG - y0) * k;
+                const phi = phi0 + (phi1 - phi0) * smooth(0, 0.6, k);
+                // الأمامية ترتفع شوي فوق الجبهة (نفخة الغرّة) وبعدين تلصق
+                const lift = front * 0.07 * Math.sin(Math.min(1, k * 1.4) * Math.PI);
+                return surf(phi, y, offR + puff(y) + lift + 0.012 * k, out);
+            }
+            const k = (s - sH) / (1 - sH), y = HANG - hangLen * k, d = HANG - y;
+            const phi = phi1 + (clumpC - phi1) * smooth(0.5, 1, k) * 0.35;   // الأطراف تتجمّع خصل (خفيف)
+            surf(phi, HANG, offR + 0.012, p);
+            const f = 1 + d * (0.045 + 0.04 * L);
+            const wv = 0.025 * Math.sin(d * 3.2 + wave) * smooth(0, 0.3, k);   // موجة خفيفة
+            return out.set(p.x * f + wv * Math.cos(phi1), y, p.z * f + d * (0.13 * fwdK - 0.025 * (1 - fwdK)) - wv * Math.sin(phi1) * 0.5);
+        };
+    };
+    // الجذور: موزّعة على الفروة فوق خط الشعر (أكثر عند خط الشعر عشان ما يبان فراغ)
+    const roots = [];
+    while (roots.length < Q.n) {
+        const u = rnd() * 2 - 1, phi0 = (rnd() * 2 - 1) * Math.PI, y0 = u * HR.y;
+        const hl = hairline(phi0);
+        if (y0 < hl + 0.01) continue;
+        const nearEdge = smooth(hl + 0.35, hl + 0.02, y0);
+        if (rnd() > 0.55 + 0.45 * nearEdge && rnd() < 0.3) continue;
+        // ما فيه شعر بالنص بالضبط قدّام (خط الفرق)
+        if (Math.abs(phi0) < 0.035 && y0 > 0.2) continue;
+        roots.push({ phi0, y0, L: Math.pow(rnd(), 0.8), rr: rnd(), rl: rnd(), rc: rnd(), rw: rnd(), tone: rnd() });
+    }
+    // الخيوط الدليلية: أول G شعرات (عشوائية ومتوزعة)، بنقاطها على مسارها
+    const G = Q.guides, fns = roots.map(strandFn), tmp = new THREE.Vector3();
+    const gRest = new Float32Array(G * GSEG * 3);
+    // نختار الخيوط متباعدة: كل مرة الأبعد عن اللي قبلها (بالجذر والطرف)
+    const key = (i) => { const a = fns[i](0, new THREE.Vector3()), b = fns[i](1, new THREE.Vector3()); return [a.x, a.y, a.z, b.x * 0.6, b.y * 0.6, b.z * 0.6]; };
+    const keys = roots.map((_, i) => key(i)), dist = (a, b) => { let s = 0; for (let k = 0; k < 6; k++) s += (a[k] - b[k]) ** 2; return s; };
+    const gIdx = [0], best = keys.map((k) => dist(k, keys[0]));
+    while (gIdx.length < G) { let m = 0; for (let i = 1; i < best.length; i++) if (best[i] > best[m]) m = i; gIdx.push(m); for (let i = 0; i < best.length; i++) best[i] = Math.min(best[i], dist(keys[i], keys[m])); }
+    gIdx.forEach((si, g) => { for (let j = 0; j < GSEG; j++) { fns[si](j / (GSEG - 1), tmp); gRest.set([tmp.x, tmp.y, tmp.z], (g * GSEG + j) * 3); } });
+    // كل شعرة: أقرب 3 خيوط (بالشكل كامل) بأوزان
+    const S = Q.seg, VPS = (S + 1) * 2, NV = Q.n * VPS;
+    const pos = new Float32Array(NV * 3), nxt = new Float32Array(NV * 3), aT = new Float32Array(NV), aSide = new Float32Array(NV), aWid = new Float32Array(NV);
+    const aG = new Float32Array(NV * 3), aW = new Float32Array(NV * 3), col = new Float32Array(NV * 3), aR = new Float32Array(NV), uv = new Float32Array(NV * 2);
+    const idx = new Uint32Array(Q.n * S * 6);
+    const pts = []; for (let j = 0; j <= S + 1; j++) pts.push(new THREE.Vector3());
+    let v = 0, ii = 0;
+    roots.forEach((r, si) => {
+        const kk = keys[si], near = [[1e9, 0], [1e9, 0], [1e9, 0]];
+        gIdx.forEach((gi, g) => { const d = dist(kk, keys[gi]); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]); } });
+        let ws = near.map(([d]) => 1 / (d + 1e-3)), wt = ws[0] + ws[1] + ws[2]; ws = ws.map((w) => w / wt);
+        for (let j = 0; j <= S + 1; j++) fns[si](Math.min(1, j / S), pts[j]);
+        pts[S + 1].copy(pts[S]).multiplyScalar(2).sub(pts[S - 1]);   // بعد الطرف (للاتجاه)
+        const w0 = Q.w * (0.7 + 0.6 * r.tone) * (0.85 + 0.3 * r.L);
+        const dark = 0.74 + 0.26 * r.L, tone = 0.88 + 0.22 * r.tone;   // الطبقة الجوانية أغمق (ظل بين الشعر)
+        const base = v;
+        for (let j = 0; j <= S; j++) {
+            const t = j / S, rootK = smooth(0, 0.1, t), tip = 1 - smooth(0.7, 1, t) * 0.85;
+            const shadeV = tone * dark * (0.72 + 0.28 * rootK) * (1 - 0.18 * smooth(0.7, 1, t) * (1 - r.L));
+            for (let sd = -1; sd <= 1; sd += 2) {
+                pos.set([pts[j].x, pts[j].y, pts[j].z], v * 3); nxt.set([pts[j + 1].x, pts[j + 1].y, pts[j + 1].z], v * 3);
+                aT[v] = t; aSide[v] = sd; aWid[v] = w0 * tip * (0.55 + 0.45 * rootK) * 0.5;
+                aG.set([near[0][1], near[1][1], near[2][1]], v * 3); aW.set(ws, v * 3);
+                col.set([shadeV, shadeV, shadeV], v * 3); aR[v] = r.tone; uv.set([sd * 0.5 + 0.5, t], v * 2);
+                v++;
+            }
+            if (j < S) { const a = base + j * 2; idx.set([a, a + 2, a + 1, a + 1, a + 2, a + 3], ii); ii += 6; }
+        }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aNext', new THREE.BufferAttribute(nxt, 3));
+    geo.setAttribute('aT', new THREE.BufferAttribute(aT, 1));
+    geo.setAttribute('aSide', new THREE.BufferAttribute(aSide, 1));
+    geo.setAttribute('aWid', new THREE.BufferAttribute(aWid, 1));
+    geo.setAttribute('aG', new THREE.BufferAttribute(aG, 3));
+    geo.setAttribute('aW', new THREE.BufferAttribute(aW, 3));
+    geo.setAttribute('aR', new THREE.BufferAttribute(aR, 1));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingSphere(); geo.boundingSphere.radius += 0.8;   // الحركة تطلع الشعر عن شكله الأصلي
+    // أطوال أجزاء الخيوط
+    const gLen = new Float32Array(G * GSEG);
+    for (let g = 0; g < G; g++) for (let j = 1; j < GSEG; j++) { const a = (g * GSEG + j) * 3, b = a - 3; gLen[g * GSEG + j] = Math.hypot(gRest[a] - gRest[b], gRest[a + 1] - gRest[b + 1], gRest[a + 2] - gRest[b + 2]); }
+    LAYOUT[q] = { geo, G, gRest, gLen, S };
+    return LAYOUT[q];
+}
+
+// ---------------------------------------------------------------- المادة (إضاءة three + لمعة Kajiya-Kay)
+function strandMat(color, simTex, S) {
+    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0, vertexColors: true, side: THREE.DoubleSide });
+    m.onBeforeCompile = (sh) => {
+        sh.uniforms.uSim = { value: simTex };
+        sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', `#include <common>
+                uniform sampler2D uSim; attribute vec3 aNext, aG, aW; attribute float aT, aSide, aWid, aR;
+                varying vec3 vHairT; varying float vHairR, vHairTip;
+                vec3 simD(float t) {
+                    float f = clamp(t, 0.0, 1.0) * ${GSEG - 1}.0; int s0 = int(floor(f)); int s1 = min(s0 + 1, ${GSEG - 1}); float a = f - float(s0);
+                    vec3 d = vec3(0.0);
+                    for (int k = 0; k < 3; k++) { int g = int(aG[k] + 0.5);
+                        d += aW[k] * mix(texelFetch(uSim, ivec2(s0, g), 0).xyz, texelFetch(uSim, ivec2(s1, g), 0).xyz, a); }
+                    return d;
+                }`)
+            .replace('#include <beginnormal_vertex>', `
+                vec3 hP = position + simD(aT);
+                vec3 hN = aNext + simD(aT + ${(1 / S).toFixed(6)});
+                vec3 hT = normalize(hN - hP);
+                vec3 camL = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+                vec3 hO = normalize(hP * vec3(1.0, 0.55, 1.0));
+                // الشعرة شريط منبسط على سطح الشعر (مثل الشعر الحقيقي)، ومايل شوي للكاميرا عشان ما يختفي من الجنب
+                vec3 hS = cross(hT, hO), hC = cross(hT, normalize(camL - hP));
+                vec3 hX = normalize(hS * 0.8 + hC * 0.2 * sign(dot(hS, hC) + 1e-4));
+                vec3 objectNormal = normalize(hO - hT * dot(hO, hT) + hX * aSide * 0.35);   // الحجم كامل + انحناء الشعرة نفسها
+                vHairT = normalize((modelViewMatrix * vec4(hT, 0.0)).xyz); vHairR = aR; vHairTip = aT;`)
+            .replace('#include <begin_vertex>', 'vec3 transformed = hP + hX * aWid * aSide;');
+        sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', `#include <common>
+                varying vec3 vHairT; varying float vHairR, vHairTip;
+                float kkSpec(vec3 T, vec3 H, float e) { float th = dot(T, H); return smoothstep(-1.0, 0.0, th) * pow(sqrt(max(0.0, 1.0 - th * th)), e); }`)
+            .replace('#include <opaque_fragment>', `
+                {
+                    vec3 T = normalize(vHairT), Vd = normalize(vViewPosition), Nn = normal;
+                    float sh = (vHairR - 0.5) * 0.24;
+                    vec3 T1 = normalize(T + Nn * (sh - 0.06)), T2 = normalize(T + Nn * (sh + 0.12));
+                    vec3 hc = diffuseColor.rgb, spec = vec3(0.0);
+                    float glint = 0.55 + 0.45 * sin(vHairR * 91.0 + vHairTip * 6.0);   // كل شعرة تلمع شوي غير
+                    #if NUM_DIR_LIGHTS > 0
+                    for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+                        vec3 L = directionalLights[i].direction, H = normalize(L + Vd);
+                        float vis = smoothstep(-0.3, 0.6, dot(Nn, L));
+                        spec += directionalLights[i].color * vis * (kkSpec(T1, H, 180.0) * 0.26 + kkSpec(T2, H, 34.0) * glint * 0.45 * (hc + 0.08));
+                    }
+                    #endif
+                    #if NUM_POINT_LIGHTS > 0
+                    for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+                        vec3 lv = pointLights[i].position + vViewPosition; float dd = length(lv); vec3 L = lv / dd, H = normalize(L + Vd);
+                        float vis = smoothstep(-0.3, 0.6, dot(Nn, L)) * getDistanceAttenuation(dd, pointLights[i].distance, pointLights[i].decay);
+                        spec += pointLights[i].color * vis * (kkSpec(T1, H, 180.0) * 0.32 + kkSpec(T2, H, 34.0) * glint * 0.5 * (hc + 0.08));
+                    }
+                    #endif
+                    outgoingLight += spec * (0.35 + 0.65 * vColor.r);
+                }
+                #include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'agp-strands-' + S;
+    return m;
+}
+
+// ---------------------------------------------------------------- الفيزياء (خيوط دليلية)
+const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _bi = new THREE.Matrix4(), _v = new THREE.Vector3(), _t = new THREE.Vector3(), _sc = new THREE.Vector3();
+
+export function buildStrandHair(head, color, quality, HR) {
+    const q = QUALITY[quality] ? quality : 'high';
+    const { geo, G, gRest, gLen, S } = layout(q, HR);
+    const data = new Float32Array(GSEG * G * 4);
+    const tex = new THREE.DataTexture(data, GSEG, G, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+    const mat = strandMat(color, tex, S);
+    mat.addEventListener('dispose', () => tex.dispose());
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = false; mesh.receiveShadow = false; mesh.userData.noBake = true; mesh.userData.sharedGeo = true;
+    head.add(mesh);
+
+    const N = G * GSEG, P = new Float32Array(N * 3), Pp = new Float32Array(N * 3), TG = new Float32Array(N * 3);
+    let lastT = -1, ready = false;
+    const bodyOf = () => head.parent && head.parent.parent;   // hc ← head ← body
+    const ER = { x: HR.x + 0.07, y: HR.y + 0.07, z: HR.z + 0.07 };
+
+    function reset() { for (let i = 0; i < N; i++) { _v.fromArray(gRest, i * 3).applyMatrix4(_m); _v.toArray(P, i * 3); _v.toArray(Pp, i * 3); } }
+    /** T = الوقت بالثواني، m = شدة الحركة (0 = الشعر واقف على تسريحته) */
+    function step(T, m) {
+        if (!head.parent) return;
+        _m.copy(head.matrixWorld); _mi.copy(_m).invert();
+        const body = bodyOf(); if (body) _bi.copy(body.matrixWorld).invert();
+        const s = _sc.setFromMatrixScale(_m).x || 1;
+        let dt = T - lastT; lastT = T;
+        if (!ready || dt > 0.3 || dt < 0) { reset(); ready = true; return; }
+        if (dt <= 0) return;
+        dt = Math.min(dt, 1 / 30);
+        const SUB = 2, h = dt / SUB, grav = -38 * s * h * h;
+        const wind = m === 0 ? 0 : 0.6 * s * h * h * m;
+        for (let i = 0; i < N; i++) { _v.fromArray(gRest, i * 3).applyMatrix4(_m); _v.toArray(TG, i * 3); }
+        for (let sub = 0; sub < SUB; sub++) {
+            for (let g = 0; g < G; g++) {
+                for (let j = 0; j < GSEG; j++) {
+                    const i = (g * GSEG + j) * 3;
+                    if (j < 2 || m === 0) { P[i] = Pp[i] = TG[i]; P[i + 1] = Pp[i + 1] = TG[i + 1]; P[i + 2] = Pp[i + 2] = TG[i + 2]; continue; }
+                    const tt = j / (GSEG - 1);
+                    for (let a = 0; a < 3; a++) { const x = P[i + a], vel = (x - Pp[i + a]) * 0.955; Pp[i + a] = x; P[i + a] = x + vel; }
+                    P[i + 1] += grav;
+                    P[i] += wind * Math.sin(T * 1.3 + g * 0.7) * tt; P[i + 2] += wind * Math.cos(T * 0.9 + g) * tt * 0.6;
+                    // ترجع لتسريحتها: الجذر قوي، والطرف حر أكثر
+                    const k = 0.3 * Math.pow(1 - tt, 1.6) + 0.028;
+                    for (let a = 0; a < 3; a++) P[i + a] += (TG[i + a] - P[i + a]) * k;
+                }
+                // طول ثابت: كل نقطة على مسافتها من اللي قبلها (follow the leader)، والتصادم
+                for (let j = 2; j < GSEG; j++) {
+                    const i = (g * GSEG + j) * 3, p = i - 3, L = gLen[g * GSEG + j] * s;
+                    let dx = P[i] - P[p], dy = P[i + 1] - P[p + 1], dz = P[i + 2] - P[p + 2]; const d = Math.hypot(dx, dy, dz) || 1, f = L / d;
+                    P[i] = P[p] + dx * f; P[i + 1] = P[p + 1] + dy * f; P[i + 2] = P[p + 2] + dz * f;
+                    // الرأس (بيضاوي)
+                    _v.fromArray(P, i).applyMatrix4(_mi);
+                    const e = (_v.x / ER.x) ** 2 + (_v.y / ER.y) ** 2 + (_v.z / ER.z) ** 2;
+                    let hit = false;
+                    if (e < 1) { _v.multiplyScalar(1 / Math.sqrt(e)); hit = true; }
+                    if (hit) { _v.applyMatrix4(_m); _v.toArray(P, i); }
+                    // الجسم: الظهر/الصدر (أسطوانة) والكتوف (كرتين)
+                    if (body) {
+                        _t.fromArray(P, i).applyMatrix4(_bi); let bh = false;
+                        if (_t.y > 0.95 && _t.y < 2.25) { const r = Math.hypot(_t.x, _t.z), R = 0.56; if (r < R) { const k2 = R / (r || 1); _t.x *= k2; _t.z *= k2; bh = true; } }
+                        for (let sd = -1; sd <= 1; sd += 2) { const ox = _t.x - sd * 0.52, oy = _t.y - 1.98, d2 = Math.hypot(ox, oy, _t.z); if (d2 < 0.34) { const k2 = 0.34 / (d2 || 1); _t.set(sd * 0.52 + ox * k2, 1.98 + oy * k2, _t.z * k2); bh = true; } }
+                        if (bh) { _t.applyMatrix4(body.matrixWorld); _t.toArray(P, i); }
+                    }
+                }
+            }
+        }
+        // للرسم: الإزاحة عن التسريحة بإحداثيات الرأس
+        for (let i = 0; i < N; i++) {
+            _v.fromArray(P, i * 3).applyMatrix4(_mi);
+            data[i * 4] = _v.x - gRest[i * 3]; data[i * 4 + 1] = _v.y - gRest[i * 3 + 1]; data[i * 4 + 2] = _v.z - gRest[i * 3 + 2];
+        }
+        tex.needsUpdate = true;
+    }
+    return { mesh, mat, step };
+}

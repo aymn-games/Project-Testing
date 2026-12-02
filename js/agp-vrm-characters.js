@@ -283,14 +283,14 @@ function rigChar(c, k) {
     return { bones, hand, skel };
 }
 
-export function makeVrmRig(model, { n = 0, look = null, lite } = {}) {
+export function makeVrmRig(model, { n = 0, look = null, lite, hairQ } = {}) {
     model = model && model.kind ? model : MODELS.girl;
     const L = LK();
     let lk = cleanLook(look);
     if (!lk) lk = seededLook('n' + n + model.kind, model.kind === 'girl');
     const kind = lk.girl ? 'girl' : 'boy', mdl = MODELS[kind];
     const root = new T.Group(); root.name = 'look-rig';
-    const c = buildChar(lk, { lite: !!lite });
+    const c = buildChar(lk, { lite: !!lite, hairQ });   // hairQ: 'ultra' = شعر أكثف (معاينة البروفايل)
     c.sit(false);
     root.add(c.root);
     // الطول: نفس طول الشخصيات القديمة تقريباً (البنت 1.62 والولد 1.7)

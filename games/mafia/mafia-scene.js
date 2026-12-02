@@ -682,7 +682,7 @@ export function createStage(container, getFrame, opts) {
             let v = chars.get(p.id); const lookKey = JSON.stringify(p.look || {});
             if (v && (v.lookKey !== lookKey || v.lite !== (i >= INNER))) { scene.remove(v.group); chars.delete(p.id); v = null; }
             if (!v) {
-                const lite = i >= INNER, group = new THREE.Group(), c = buildChar(p.look, { lite });
+                const lite = i >= INNER, group = new THREE.Group(), c = buildChar(p.look, { lite, hairQ: opts.lite ? 'none' : 'crowd' });   // الشعر الطويل: شعرات أقل (شخصيات كثيرة)، وبجوال اللاعب مجسّم خفيف
                 if (lite) bakeChar(c);
                 const stool = mesh(GEO.stool, mat('#4a3020'), 0, 0.15, 0); if (lite) stool.castShadow = false;
                 group.add(stool); group.add(c.root);
