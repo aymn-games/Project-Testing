@@ -230,6 +230,17 @@ db.exec(`
         UNIQUE(user_id, card_key)
     );
 
+    -- لون الباكج اللي يختاره صاحبه (مثلاً الزنبق الأحمر: أزرق/بنفسجي...) — صف لكل
+    -- مستخدم وباكج (skin)، ويطبق على الإطار وبطاقتي الإقصاء والفوز مع بعض.
+    -- الألوان المسموحة لكل باكج بـSKIN_COLORS بـbackend/collectibles/collectibles-service.js.
+    CREATE TABLE IF NOT EXISTS user_skin_colors (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        skin TEXT NOT NULL,
+        color TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, skin)
+    );
+
     -- شخصية الأنمي (VRM) اللي يختارها المستخدم من المقتنيات تظهر معه بالألعاب الثري دي
     -- (assets/characters/ — docs/CHARACTERS.md). صف واحد لكل مستخدم؛ ما فيه صف = شكل عشوائي.
     CREATE TABLE IF NOT EXISTS user_characters (
@@ -972,6 +983,10 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-roro-moon.png', display_name_ar: 'Roro — القمر والسماعات (منح محدود)' },
     { image_filename: 'frame-gold-bat.png', display_name_ar: 'الخفاش الذهبي (منح محدود)' },
     { image_filename: 'frame-winged-crown.png', display_name_ar: 'التاج المجنّح (منح محدود)' },
+    { image_filename: 'frame-red-lily.png', display_name_ar: 'الزنبق الأحمر (منح محدود)' },
+    { image_filename: 'frame-hathat.png', display_name_ar: 'حتحت (منح محدود)' },
+    { image_filename: 'frame-pink-kitty.png', display_name_ar: 'القطة الوردية (منح محدود)' },
+    { image_filename: 'frame-royal-leopard.png', display_name_ar: 'النمر الملكي (منح محدود)' },
     { image_filename: 'frame-winter-deer.png', display_name_ar: 'غزال الشتاء (منح محدود)' },
     { image_filename: 'frame-ice-kitten.png', display_name_ar: 'القطة الثلجية (منح محدود)' },
     { image_filename: 'frame-ice-dancer.png', display_name_ar: 'سيدة الجليد (منح محدود)' },
@@ -1001,16 +1016,18 @@ migrateSingleCardTable('user_win_cards');
 [
     { name: 'القطة الزرقاء (منح محدود)', frameImage: 'frame-blue-kitty.png', cardKey: 'blue-kitty' },
     { name: 'الخفاش الذهبي (منح محدود)', frameImage: 'frame-gold-bat.png', cardKey: 'gold-bat' },
+    { name: 'الزنبق الأحمر (منح محدود)', frameImage: 'frame-red-lily.png', cardKey: 'red-lily' },
+    // إطار + بطاقة فوز بس (ما لها بطاقة إقصاء للحين).
+    { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat', noElimCard: true },
+    { name: 'القطة الوردية (منح محدود)', frameImage: 'frame-pink-kitty.png', cardKey: 'pink-kitty' },
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
     { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);
     if (!frame) return;
-    var items = [
-        { kind: 'frame', frameType: 'custom', frameRef: String(frame.id) },
-        { kind: 'elim', cardKey: bundle.cardKey }
-    ];
+    var items = [{ kind: 'frame', frameType: 'custom', frameRef: String(frame.id) }];
+    if (!bundle.noElimCard) items.push({ kind: 'elim', cardKey: bundle.cardKey });
     if (!bundle.noWinCard) items.push({ kind: 'win', cardKey: bundle.cardKey });
     db.prepare('INSERT INTO bundles (name, items, created_at) VALUES (?, ?, ?)')
         .run(bundle.name, JSON.stringify(items), Date.now());
