@@ -86,7 +86,7 @@
     function show(id, on) { $(id).hidden = !on; }
     function hashOf(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
     // شخصية الأنمي لأصحاب الحسابات الموثّقة (docs/CHARACTERS.md): girl/boy، و any = وحدة ثابتة من id
-    function vrmOf(c, id) { if (c === 'girl' || c === 'boy') return c; return c === 'any' ? (hashOf(id) & 1 ? 'boy' : 'girl') : null; }
+    function vrmOf(c, id, lk) { if (lk && (lk.girl === 0 || lk.girl === 1)) return lk.girl ? 'girl' : 'boy'; if (c === 'girl' || c === 'boy') return c; return c === 'any' ? (hashOf(id) & 1 ? 'boy' : 'girl') : null; }
     function initialOf(n) { return ([].slice.call(String(n || '')).filter(function (c) { return /[^\s_\d]/.test(c); }).slice(0, 2).join('')) || '؟'; }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -137,7 +137,7 @@
         scene.scene = {
             names: true, quality: CFG.quality, cam: S.cam, row: S.row, finish: CFG.mode === 'steps', win: S.winners, rows: S.rows,
             players: S.players.map(function (p) {
-                return { id: p.id, name: p.name, skin: p.look.skin, hair: p.look.hair, girl: p.look.girl, outfit: p.look.outfit, pants: p.look.pants, vrm: p.vrm, row: p.row, lane: p.lane, fall: p.fall, rise: p.rise || 0 };
+                return { id: p.id, name: p.name, skin: p.look.skin, hair: p.look.hair, girl: p.look.girl, outfit: p.look.outfit, pants: p.look.pants, vrm: p.vrm, vrmLook: p.vrmLook || null, row: p.row, lane: p.lane, fall: p.fall, rise: p.rise || 0 };
             })
         };
     }
@@ -181,7 +181,7 @@
     // ---------- اللاعبين ----------
     function makePlayer(name) {
         var p = reg.player(name);
-        return { id: p.id, name: name, look: LOOKS[hashOf(p.id) % LOOKS.length], vrm: vrmOf(p.character, p.id), row: -1, lane: 0, alive: true, fall: false, ans: -1 };
+        return { id: p.id, name: name, look: LOOKS[hashOf(p.id) % LOOKS.length], vrm: vrmOf(p.character, p.id, p.characterLook), vrmLook: p.characterLook || null, row: -1, lane: 0, alive: true, fall: false, ans: -1 };
     }
     // دخول أثناء المباراة (الدخول التلقائي): يوقف مع الناجين على آخر لوح سليم
     function joinMidMatch(name) {

@@ -390,7 +390,7 @@ export function createArena(container, opts = {}) {
     // الشخصيات: موديلات VRM بس (js/agp-vrm-characters.js). قبل ما يخلص تحميلها ما تطلع أي شخصية، ولو فشل
     // التحميل (نت المذيع أو السيرفر) نعيد المحاولة كل 5 ثواني. آخر حالة توصل تنحفظ وتنطبق بعد التحميل
     let MODELS = null, lastState = null;
-    function newRig(n, g) { const rig = makeVrmRig(g ? MODELS.boy : MODELS.girl, { n }); rig.root.visible = false; scene.add(rig.root); return rig; }
+    function newRig(n, g, look) { const rig = makeVrmRig(g ? MODELS.boy : MODELS.girl, { n, look }); rig.root.visible = false; scene.add(rig.root); return rig; }
     (function tryLoad() {
         loadModels().then(m => {
             if (stopped) return;
@@ -403,7 +403,7 @@ export function createArena(container, opts = {}) {
         const n = idNum(p.id);
         // بنت أو ولد حسب الرقم، والباقي من الشكل الافتراضي المشتق من نفس الرقم (crowd-common.js)
         const g = p.g === 0 || p.g === 1 ? p.g : n % 2; // بنت أو ولد (عشوائي من الشاشة)
-        const rig = newRig(n, g);
+        const rig = newRig(n, g, p.look || null);   // شكل اللاعب من البروفايل (characterLook)، وإلا شكل ثابت من الرقم
         const tag = makeSprite(512, 104, .36); scene.add(tag);
         const bubble = makeSprite(420, 120, .27); bubble.visible = false; scene.add(bubble);
         const badge = makeSprite(420, 120, .27); badge.visible = false; scene.add(badge);

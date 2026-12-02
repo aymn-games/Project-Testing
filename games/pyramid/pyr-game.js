@@ -162,10 +162,10 @@ function renderLobby() {
 }
 let syncT = 0;
 function syncScene() { clearTimeout(syncT); syncT = setTimeout(() => G.scene && G.phase === 'lobby' && G.scene.setPlayers(G.players), 60); }
-function addPlayer(id, name, bot = false, avatar = null, frame = null, winCard = null, character = null) {
+function addPlayer(id, name, bot = false, avatar = null, frame = null, winCard = null, character = null, characterLook = null) {
     if (G.phase !== 'lobby' || G.players.some(p => p.id === id)) return;
     if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.warned) { addPlayer.warned = true; notice(`🚫 الساحة ممتلئة (${G.settings.maxPlayers} لاعب)`); } return; }
-    G.players.push({ id, name, bot, avatar, frame, winCard, character });
+    G.players.push({ id, name, bot, avatar, frame, winCard, character, characterLook });
     try { const W = window.AymanGamesPlatform && window.AymanGamesPlatform.winCard; if (W && winCard) W.preloadFor({ name, avatarUrl: avatar, winCard }); } catch (e) { }
     syncScene(); renderLobby();
 }
@@ -345,7 +345,7 @@ function hookStream() {
     P.connect();
     // التعليق: { id: 'tiktok:<user>', name, text, isFollower, avatarUrl, frame, winCard, character } (adapters/agp-tiktok-adapter.js)
     P.onComment(pl => { const id = String(pl.id), name = pl.name || pl.nickname || 'لاعب';
-        if (G.phase === 'lobby' && isJoin(pl.text)) { if (G.settings.who === 'followers' && !pl.isFollower) return; const before = G.players.length; addPlayer(id, name, false, pl.avatarUrl || null, pl.frame || null, pl.winCard || null, pl.character || null);
+        if (G.phase === 'lobby' && isJoin(pl.text)) { if (G.settings.who === 'followers' && !pl.isFollower) return; const before = G.players.length; addPlayer(id, name, false, pl.avatarUrl || null, pl.frame || null, pl.winCard || null, pl.character || null, pl.characterLook || null);
             if (G.players.length > before) { const AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) try { AE.play(pl, { rejoin: true }); } catch (e) { } } }
         else answer(id, pl.text); });
 }

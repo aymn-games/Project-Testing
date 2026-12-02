@@ -352,6 +352,8 @@ var ROUTES = [
   { method: 'POST', path: '/api/win-card/toggle', requireAuth: true, handler: handleToggleWinCard },
   // شخصية الأنمي بالألعاب (بنت/ولد، أو null = عشوائي) — من المقتنيات بالبروفايل
   { method: 'POST', path: '/api/character/set', requireAuth: true, handler: handleSetCharacter },
+  { method: 'POST', path: '/api/character/look', requireAuth: true, handler: handleSetCharacterLook },
+  { method: 'GET', path: '/api/character/look', requireAuth: true, handler: handleGetCharacterLook },
   // ---- مستوى الستريمر (SP). القراءة العامة لعتبات المستويات مسموحة
   // بدون تسجيل دخول — لا بيانات حساسة، فقط عتبات ثابتة للعرض.
   { method: 'GET', path: '/api/streamer-levels', requireAuth: false, handler: handleGetStreamerLevels },
@@ -1411,6 +1413,17 @@ function handleAdminSetWinCard(req, res, body) {
 function handleSetCharacter(req, res, body, user) {
   var result = collectiblesService.setCharacter(user.id, body && body.kind);
   sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** شكل الشخصية كامل (محرر البروفايل، والمافيا النسخة المعروفة). body: {look} — null يرجّع الشكل العشوائي. */
+function handleSetCharacterLook(req, res, body, user) {
+  var result = collectiblesService.setCharacterLook(user.id, body ? body.look : null);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** شكل شخصية صاحب الجلسة (المافيا تبدأ فيه). */
+function handleGetCharacterLook(req, res, body, user) {
+  sendJson(res, 200, { success: true, look: collectiblesService.getCharacterLook(user.id) });
 }
 
 function handleToggleWinCard(req, res, body, user) {

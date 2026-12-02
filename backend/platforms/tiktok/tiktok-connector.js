@@ -5,7 +5,7 @@
  *   createTikTokConnector() -> { connect(options, callbacks), disconnect(), isConnected() }
  *   callbacks = {
  *     onStatus(status, message?),   // 'connecting'/'connected'/'error'، و'ended' لما ينتهي البث فعلياً في تيك توك
- *     onComment({ id, name, text, isFollower, avatarUrl, frame, entrance, elimCard, winCard, character }),
+ *     onComment({ id, name, text, isFollower, avatarUrl, frame, entrance, elimCard, winCard, character, characterLook }),
  *     onGift({ id, name, giftName, giftId, giftValue, giftImage, repeatCount }),
  *     onFollow({ id, name, avatarUrls }),
  *     onViewerUpdate({ current, totalUsers }),  // اختياري
@@ -255,6 +255,16 @@ function extractCharacter(uniqueId) {
     }
 }
 
+/** شكل الشخصية كامل لصاحب التعليق (محرر البروفايل) أو null. */
+function extractCharacterLook(uniqueId) {
+    try {
+        return collectiblesService.getCharacterLookForVerifiedTikTok(uniqueId);
+    } catch (err) {
+        logger.error('TikTok Connector: character look lookup failed for "' + uniqueId + '":', err);
+        return null;
+    }
+}
+
 /**
  * بطاقة الفوز المفعّلة (لو وُجدت) لصاحب هذا التعليق — نفس extractElimCard.
  * @param {string} uniqueId
@@ -483,6 +493,7 @@ function createTikTokConnector() {
                 elimCard: extractElimCard(user.uniqueId),
                 winCard: extractWinCard(user.uniqueId),
                 character: extractCharacter(user.uniqueId),
+                characterLook: extractCharacterLook(user.uniqueId),
                 _debugFollowStatus: followDebug.followStatus,
                 _debugIsFollowerOfAnchor: followDebug.isFollowerOfAnchor
             });

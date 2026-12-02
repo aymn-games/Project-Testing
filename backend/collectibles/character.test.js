@@ -52,3 +52,39 @@ test('رسالة التعليق تحمل الشخصية (والقيم الغري
     assert.equal(msg('dragon'), null);
     assert.equal(msg(undefined), null);
 });
+
+test('شكل الشخصية كامل (محرر البروفايل): حفظ وقراءة، والجنس يتبعه، والقيم الغلط مرفوضة', function () {
+    var id = makeUser('d', tag + '_lk', true);
+    var look = { girl: 1, skin: 2, hair: 3, hairC: 4, shirt: 5, pants: 1, outfit: 4, accs: 3, accC: [0, 1, 2, 3, 4, 5, 6, 7] };
+    try {
+        assert.equal(svc.getCharacterLook(id), null);
+        var r = svc.setCharacterLook(id, look);
+        assert.equal(r.success, true);
+        assert.equal(r.character, 'girl');
+        assert.deepEqual(svc.getCharacterLook(id), look);
+        assert.equal(svc.getCharacter(id), 'girl');
+        assert.deepEqual(svc.getCharacterLookForVerifiedTikTok(tag + '_LK'), look);
+        assert.equal(svc.getCharacterForVerifiedTikTok(tag + '_lk'), 'girl');
+        // ولد: الجنس يتغيّر معه
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { girl: 0 })).character, 'boy');
+        assert.equal(svc.getCharacter(id), 'boy');
+        // قيم برا الحدود ← مرفوض والمحفوظ ما يتغيّر
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: 99 })).success, false);
+        assert.equal(svc.setCharacterLook(id, 'x').success, false);
+        assert.equal(svc.getCharacterLook(id).girl, 0);
+        // ألوان الزينة الغلط تصير -1 (اللون الافتراضي)
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { accC: [99, 'a'] })).look.accC.join(','), '-1,-1,-1,-1,-1,-1,-1,-1');
+        // null ← يرجع عشوائي
+        assert.equal(svc.setCharacterLook(id, null).success, true);
+        assert.equal(svc.getCharacterLook(id), null);
+        assert.equal(svc.getCharacterForVerifiedTikTok(tag + '_lk'), 'any');
+    } finally { db.prepare('DELETE FROM users WHERE id = ?').run(id); }
+});
+
+test('رسالة التعليق تحمل شكل الشخصية (أو null)', function () {
+    var lk = { girl: 0, skin: 1, hair: 0, hairC: 0, shirt: 0, pants: 0, outfit: 1, accs: 0, accC: [] };
+    var msg = function (l) { var e = builder.buildCommentMessage('tiktok', 'tiktok:x', 'x', 'hi', false, null, null, null, null, 'boy', null, l); return (e.payload || e.data || e).characterLook; };
+    assert.deepEqual(msg(lk), lk);
+    assert.equal(msg(undefined), null);
+    assert.equal(msg('bad'), null);
+});

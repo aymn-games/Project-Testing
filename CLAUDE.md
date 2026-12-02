@@ -13,12 +13,12 @@
 | سيرفر فيرو المستقل (شاشات البث — خدمة Render منفصلة) | `veyro-server/` + الواجهة `veyro/` — الدليل `docs/VEYRO_SERVER.md` |
 | ربط بث تيك توك | `backend/platforms/tiktok/` ← WebSocket ← `adapters/agp-tiktok-adapter.js` |
 | تسجيل الدخول وتوثيق تيك توك (OAuth) | `backend/auth/` + `auth/auth-client.js` (`window.AGPAuth`) |
-| شخصيات الأنمي ثلاثية الأبعاد المشتركة (VRM: بنت وولد) | `assets/characters/` + `js/agp-vrm-characters.js` — الدليل `docs/CHARACTERS.md` |
+| شخصيات اللاعبين ثلاثية الأبعاد المشتركة (شخصيات المافيا، يخصّصها اللاعب بالبروفايل) | `js/agp-look-char.js` + `js/agp-vrm-characters.js` — الدليل `docs/CHARACTERS.md` |
 
 **قبل أي شغل اقرأ:**
 - `docs/CLAUDE.md` — فلسفة المشروع، طريقة كتابة الكود، ترتيب تحميل الملفات، وخطوات إضافة لعبة.
 - `docs/ARCHITECTURE.md` و`docs/BACKEND_ARCHITECTURE.md` — تفاصيل البنية.
-- `docs/CHARACTERS.md` — لو اللعبة تحتاج شخصيات ثلاثية الأبعاد: شخصيات الأنمي المشتركة (VRM) وطريقة تركيبها بأي لعبة.
+- `docs/CHARACTERS.md` — لو اللعبة تحتاج شخصيات ثلاثية الأبعاد: شخصيات اللاعبين المشتركة (شخصيات المافيا المخصّصة من البروفايل) وطريقة تركيبها بأي لعبة.
 - `docs/VEYRO_STATUS.md` ثم `docs/VEYRO_SERVER.md` — لو الشغل على فيرو أو شاشات البث: الوضع الحالي، وسيرفره منفصل، وبعض ملفاته منسوخة من `backend/`.
 - `docs/CHANGELOG.md` — تاريخ كل تغيير (طويل؛ ابحث فيه عن اسم اللعبة أو الميزة بدل قراءته كاملاً).
 

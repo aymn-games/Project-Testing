@@ -779,6 +779,8 @@ ensureColumn('card_codes', 'burned_at', 'INTEGER');
 // بـcollectibles-service.js): النص اللي يطلع باللوبي بدل اسم تيك توك، والخط
 // واللون (مفاتيح من قوائم جاهزة) والحجم (نسبة 80–140). name_text NULL = اسم تيك توك.
 ensureColumn('user_frames', 'name_text', 'TEXT');
+// شكل الشخصية كامل (ملامح شخصيات المافيا: الشعر واللبس والألوان والزينة — JSON) — محرر البروفايل
+ensureColumn('user_characters', 'look', 'TEXT');
 ensureColumn('user_frames', 'name_font', 'TEXT');
 ensureColumn('user_frames', 'name_color', 'TEXT');
 ensureColumn('user_frames', 'name_size', 'INTEGER');

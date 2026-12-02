@@ -1,5 +1,6 @@
 // <ship-3d> — three.js ship scene. attr scene = JSON {players:[{id,name,skin,hair,girl,outfit,pants,out,fall,ring,vrm}], focus:id|null, duel:[id,id]|null}
-// vrm: 'girl'|'boy' = شخصية أنمي مشتركة (js/agp-vrm-characters.js — docs/CHARACTERS.md) لأصحاب الحسابات الموثّقة، وإلا الشخصية المرسومة هنا.
+// vrm: 'girl'|'boy' = شخصية اللاعب المشتركة (شخصيات البروفايل — js/agp-vrm-characters.js — docs/CHARACTERS.md) لكل اللاعبين (reg.vrm بـsh-platform.js)، والشخصية المرسومة هنا تطلع بس لين تنحمّل أو لو فشل تحميلها.
+// vrmLook: شكلها اللي خصّصه اللاعب بالبروفايل (characterLook) أو null = شكل ثابت من id.
 //   الموديلات تنحمّل بس لو فيه لاعب عنده vrm، ولين تخلص (أو لو فشلت) يطلع الشكل القديم. يحتاج importmap بالصفحة (game.html / lobby.html).
 // عرض السفينة (من جنب لجنب): كل أبعاد السطح والدرابزين والكابينة واللوح وصفوف اللاعبين بالاتجاه هذا تنضرب فيه.
 // كان 1 (سطح عرضه 10) والسطح يزدحم باللاعبين، فصار أعرض.
@@ -128,8 +129,11 @@ class Ship3D extends HTMLElement {
       .catch(()=>{ this.vrmP=null; setTimeout(()=>{ if(this.isConnected) this.loadVrm(); },5000); }); }
   // الجسم المرسوم يختفي (الاسم والطوق يبقون) والموديل ياخذ مكانه بنفس طول شخصيات السفينة
   attachVrm(G,kind,d){ const U=G.userData, keep=new Set([U.sp,U.buoy]); G.children.forEach(o=>{ if(!keep.has(o)) o.visible=false; });
-    let h=0; const id=String(d.id); for(let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0;
-    const rig=this.V.make(this.V.M[kind],{n:Math.abs(h)}); rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
+    // n من اسم اللاعب (مو رقمه بالمباراة) عشان اللي ما خصّص شكله ياخذ نفس الشكل العشوائي باللوبي والمباراة وكل مرة يلعب
+    let h=0; const id=String(d.name||d.id); for(let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0;
+    // شكل اللاعب من البروفايل (characterLook)، وإلا شكل عشوائي ثابت. lite (مثلثات أقل) مع العدد الكبير أو الرسومات المنخفضة
+    const rig=this.V.make(this.V.M[kind],{n:Math.abs(h),look:d.vrmLook||null,lite:this.gfx===0||(this.data.players||[]).length>16});
+    rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
     rig.root.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); G.add(rig.root); U.rig=rig; U.vrmAnim=-1; }
   dropFig(f){ this.crew.remove(f.g); const r=f.g.userData.rig; if(r) r.dispose(); }
   slots(n){ const sk=this.sk, cols=Math.max(2,Math.ceil(Math.sqrt(n*2.4/BW))), rows=Math.ceil(n/cols), out=[]; const sx=Math.min(2.67,17/Math.max(1,cols-1)), sz=rows>1?Math.min(2.4,7.3*BW/(rows-1)):0;

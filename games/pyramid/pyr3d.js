@@ -564,9 +564,9 @@ export async function mountPyramid(el, opts = {}) {
     class Actor {
         constructor(p, idx) {
             this.id = String(p.id); this.name = p.name || '—'; this.color = colorOf(this.id); this.rnd = rng(hash(this.id) ^ 0x9e37); this.idx = idx;
-            const g = p.character === 'boy' ? 1 : p.character === 'girl' ? 0 : (hash(this.id) >> 3) % 2;
+            const lk = p.characterLook || null, g = lk && (lk.girl === 0 || lk.girl === 1) ? (lk.girl ? 0 : 1) : p.character === 'boy' ? 1 : p.character === 'girl' ? 0 : (hash(this.id) >> 3) % 2;
             this.group = new T.Group(); sc.add(this.group);
-            this.rig = VRM ? VRM.make(g ? VRM.models.boy : VRM.models.girl, { n: hash(this.id) % 997 }) : fallbackRig(this.color);
+            this.rig = VRM ? VRM.make(g ? VRM.models.boy : VRM.models.girl, { n: hash(this.id) % 997, look: lk }) : fallbackRig(this.color);
             if (VRM) this.rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             this.group.add(this.rig.root);
             this.plateT = plateTex(this.name, this.color);
