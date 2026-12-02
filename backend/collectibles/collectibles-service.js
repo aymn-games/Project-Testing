@@ -210,7 +210,7 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
 var NAME_TEXT_MAX = 16;
@@ -732,7 +732,8 @@ var WIN_CARD_CATALOG = [
   { key: 'gold-bat', displayNameAr: 'بطاقة الفوز — الخفاش الذهبي (منح محدود)', imageFilename: 'assets/win-cards/win-card-gold-bat.png', limited: true },
   { key: 'winged-crown', displayNameAr: 'بطاقة الفوز — التاج المجنّح (منح محدود)', imageFilename: 'assets/win-cards/win-card-winged-crown.png', limited: true },
   { key: 'operation', displayNameAr: 'بطاقة الفوز — عملية إقصاء (منح محدود)', imageFilename: 'assets/win-cards/win-card-operation.png', limited: true },
-  { key: 'red-lily', displayNameAr: 'بطاقة الفوز — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/win-cards/win-card-red-lily.png', limited: true }
+  { key: 'red-lily', displayNameAr: 'بطاقة الفوز — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/win-cards/win-card-red-lily.png', limited: true },
+  { key: 'hathat', displayNameAr: 'بطاقة الفوز — حتحت (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat.png', limited: true }
 ];
 
 function getWinCardCatalog() {

@@ -984,6 +984,7 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-gold-bat.png', display_name_ar: 'الخفاش الذهبي (منح محدود)' },
     { image_filename: 'frame-winged-crown.png', display_name_ar: 'التاج المجنّح (منح محدود)' },
     { image_filename: 'frame-red-lily.png', display_name_ar: 'الزنبق الأحمر (منح محدود)' },
+    { image_filename: 'frame-hathat.png', display_name_ar: 'حتحت (منح محدود)' },
     { image_filename: 'frame-winter-deer.png', display_name_ar: 'غزال الشتاء (منح محدود)' },
     // دفعة إطارات المتجر 3 — تنباع بالمتجر، ومسجّلة هنا عشان الأدمن يقدر يمنحها
     // ويسوي لها أكواد استرداد بدون انتظار أول شراء. المتجر يعيد استخدام نفس
@@ -1011,16 +1012,16 @@ migrateSingleCardTable('user_win_cards');
     { name: 'القطة الزرقاء (منح محدود)', frameImage: 'frame-blue-kitty.png', cardKey: 'blue-kitty' },
     { name: 'الخفاش الذهبي (منح محدود)', frameImage: 'frame-gold-bat.png', cardKey: 'gold-bat' },
     { name: 'الزنبق الأحمر (منح محدود)', frameImage: 'frame-red-lily.png', cardKey: 'red-lily' },
+    // إطار + بطاقة فوز بس (ما لها بطاقة إقصاء للحين).
+    { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat', noElimCard: true },
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
     { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);
     if (!frame) return;
-    var items = [
-        { kind: 'frame', frameType: 'custom', frameRef: String(frame.id) },
-        { kind: 'elim', cardKey: bundle.cardKey }
-    ];
+    var items = [{ kind: 'frame', frameType: 'custom', frameRef: String(frame.id) }];
+    if (!bundle.noElimCard) items.push({ kind: 'elim', cardKey: bundle.cardKey });
     if (!bundle.noWinCard) items.push({ kind: 'win', cardKey: bundle.cardKey });
     db.prepare('INSERT INTO bundles (name, items, created_at) VALUES (?, ?, ?)')
         .run(bundle.name, JSON.stringify(items), Date.now());
