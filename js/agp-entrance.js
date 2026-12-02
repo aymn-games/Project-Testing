@@ -10,6 +10,10 @@
  *   storm    — العاصفة: غيوم وصواعق حقيقية، الإطار يطلع مع الصاعقة. بصوت (مخفّف).
  *   notes    — النوتات: موجة نوتات موسيقية مضيئة (مرسومة بالكود على canvas، بدون
  *              ملفات فيديو) مع خطوط المدرج، والإطار يركب الموجة ويستقر بالنص. بدون صوت.
+ *   sakura   — الربيع: صورة شجرة أزهار الكرز (assets/entrances/sakura/bg.jpg) تملأ
+ *              الشاشة كلها وتظهر وتختفي بنعومة مع تقريب بطيء، وفوقها بتلات واقعية
+ *              تتساقط وتتقلّب بالهواء (canvas، قريبة ومغبّشة وبعيدة صغيرة)، والإطار
+ *              ينزل مثل بتلة ويستقر. 5.5 ثانية. بدون صوت.
  * المشهد يعرض إطار اللاعب نفسه (AGP.playerCard، أي إطار — مو مربوط بإطار
  * معيّن)، واسمه كبير، ونص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
  * (entrance.color من ألوان النموذج الجاهزة).
@@ -52,7 +56,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         royal:    { gold: 45, silver: 'silver', rose: 18 },
         princess: { pink: 328, purple: 282, sky: 200 },
         storm:    { white: null, blue: 215, purple: 270, red: 0 },
-        notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 }
+        notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 },
+        sakura:   { pink: 0, white: 0, purple: 0 }
     };
     var GLOW = {
         blue: '110,180,255', red: '255,95,95', green: '90,230,150', purple: '185,125,255', gold: '255,205,110', silver: '220,228,240',
@@ -101,6 +106,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
         notes: {
             tag: 'دخول النوتات', notes: true, dim: 'radial-gradient(ellipse at 50% 45%, rgba(22,8,44,.6), rgba(4,2,10,.95) 72%)',
+            layers: []
+        },
+        sakura: {
+            tag: 'دخول الربيع', photo: 'bg.jpg', petals: true, dur: 5.5, cardScale: 1.9,
+            glow: { pink: '255,150,200', white: '255,225,238', purple: '200,150,255' },
+            dim: 'radial-gradient(ellipse 70% 55% at 50% 58%, rgba(70,10,40,.38), rgba(70,10,40,.08) 60%, rgba(30,4,18,.32) 100%)',
             layers: []
         }
     };
@@ -167,6 +178,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-flash{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;}',
             '.agp-ent-trail{position:absolute;inset:0;}',
             '.agp-ent-notecv{position:absolute;left:0;top:0;width:1280px;height:720px;}',
+            '.agp-ent-photo{position:absolute;inset:-2%;background-size:cover;background-position:50% 42%;opacity:0;will-change:transform,opacity,filter;}',
+            '.agp-ent-petals{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;}',
+            '.agp-ent-sakura .agp-ent-title::before{background:radial-gradient(ellipse,rgba(60,8,34,.55),rgba(60,8,34,.25) 45%,transparent 70%);}',
+            // الإطار كامل بزخارفه: بطاقة اللاعب المشتركة تقص الإطار على ارتفاع اللوبي (100px)،
+            // وهنا يبان كله (أصغر من باقي الدخوليات عشان ما يطلع برا مكانه).
+            '.agp-ent-sakura .agp-pcard-tpl{overflow:visible;}',
+            '.agp-ent-sakura .agp-ent-tag{letter-spacing:4px;color:rgba(255,240,246,.95);text-shadow:0 1px 8px rgba(90,10,50,.7);}',
             '.agp-ent-bfs{position:absolute;inset:0;}',
             '.agp-ent-bf{position:absolute;left:0;top:0;width:0;height:0;perspective:520px;}',
             '.agp-ent-bf .w{position:absolute;top:-70px;width:100px;height:140px;filter:drop-shadow(0 0 6px rgba(255,170,220,.9)) drop-shadow(0 0 16px rgba(255,120,200,.55));}',
@@ -304,6 +322,95 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
     }
 
+    // ---------------------------------------------------------------- sakura (falling petals)
+    // بتلات أزهار كرز تتساقط فوق الشاشة كلها (مو المسرح 1280×720): كل بتلة لها عمق
+    // z (البعيدة صغيرة وباهتة وبطيئة، القريبة كبيرة ومغبّشة وتمر قدّام الإطار)، وتتقلّب
+    // بالهواء (تنضغط وتلمع مع الدوران). مكانها محسوب من الزمن t مباشرة ويلف من فوق
+    // لما تطلع من تحت، فالتساقط متواصل وناعم بأي معدل إطارات. نسمة هواء خفيفة مع
+    // نزول الإطار تميّل البتلات لليسار.
+    var PETAL_TONES = {
+        pink:   [['#fff3f8', '#ffc2da', '#f58fb8'], ['#fff8fb', '#ffd5e6', '#f7a6c6'], ['#ffeef5', '#ffb0cf', '#e9779f']],
+        white:  [['#ffffff', '#fff1f6', '#f3d3e1'], ['#ffffff', '#fbeef3', '#e9cdd9'], ['#fffdfd', '#ffe6ef', '#efc2d3']],
+        purple: [['#fbf4ff', '#e2c6ff', '#b88cf0'], ['#fdf8ff', '#ecd8ff', '#c7a3f5'], ['#f8efff', '#d6b0ff', '#a676e6']]
+    };
+    var PHOTO_FILTER = { pink: 'saturate(1.05)', white: 'saturate(.32) brightness(1.08) contrast(.97)', purple: 'hue-rotate(-48deg) saturate(1.05)' };
+    function petalSprite(tone, blur) {
+        var S = 96, pad = blur * 2 + 4, c = document.createElement('canvas');
+        c.width = c.height = S + pad * 2;
+        var g = c.getContext('2d');
+        g.translate(pad + S / 2, pad + S / 2);
+        if (blur) { try { g.filter = 'blur(' + blur + 'px)'; } catch (e) { /* no canvas filter: sharp */ } }
+        // بتلة كرز: قاعدة رفيعة، عريضة بالنص، وشق صغير بالطرف
+        g.beginPath();
+        g.moveTo(0, 44);
+        g.bezierCurveTo(-30, 30, -40, -10, -24, -34);
+        g.bezierCurveTo(-16, -44, -6, -44, 0, -34);
+        g.bezierCurveTo(6, -44, 16, -44, 24, -34);
+        g.bezierCurveTo(40, -10, 30, 30, 0, 44);
+        g.closePath();
+        var gr = g.createRadialGradient(0, 36, 2, 0, 0, 56);
+        gr.addColorStop(0, tone[0]); gr.addColorStop(.55, tone[1]); gr.addColorStop(1, tone[2]);
+        g.fillStyle = gr; g.fill();
+        g.save(); g.clip();
+        g.globalAlpha = .18; g.strokeStyle = tone[2]; g.lineWidth = 1;
+        [-14, -5, 5, 14].forEach(function (x) { g.beginPath(); g.moveTo(0, 42); g.quadraticCurveTo(x * .6, 4, x * 1.3, -34); g.stroke(); });
+        var sh = g.createLinearGradient(-30, -30, 30, 30);
+        sh.addColorStop(0, 'rgba(255,255,255,.45)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(120,20,60,.12)');
+        g.globalAlpha = 1; g.fillStyle = sh; g.fillRect(-50, -50, 100, 100);
+        g.restore();
+        return { c: c, s: c.width / S };
+    }
+    function buildPetals(o, color) {
+        var tones = PETAL_TONES[color] || PETAL_TONES.pink, sprites = [];
+        [0, 2, 6].forEach(function (b) { sprites.push(tones.map(function (tn) { return petalSprite(tn, b); })); });
+        var parts = [];
+        for (var i = 0; i < 150; i++) {
+            var r = function (k) { return hash(i * 17.3 + k * 59.1 + 3); };
+            var z = r(1) < .1 ? .85 + r(2) * .15 : Math.pow(r(2), 1.4) * .82;   // ~10% قريبة جداً (قدّام الإطار)
+            parts.push({
+                z: z, front: z > .84, x0: r(3), y0: r(4), tone: Math.floor(r(5) * 3),
+                vy: .07 + .13 * z + r(6) * .03, vx: .025 + .05 * z + r(7) * .02,
+                sw: .012 + r(8) * .03, sf: .6 + r(9) * 1.1, ph: r(10) * 6.28,
+                fl: 1.2 + r(11) * 2.6, rot: r(12) * 6.28, rs: (r(13) - .5) * 2.4, tilt: r(14) * 6.28
+            });
+        }
+        o.petals = { sprites: sprites, parts: parts, back: o.root.querySelector('.agp-ent-petals.b'), front: o.root.querySelector('.agp-ent-petals.f') };
+        o.petals.bg = o.petals.back.getContext('2d'); o.petals.fg = o.petals.front.getContext('2d');
+        sizePetals(o);
+    }
+    function sizePetals(o) {
+        var P = o.petals; if (!P) return;
+        var dpr = Math.min(1.5, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+        [P.back, P.front].forEach(function (cv) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); });
+        P.bg.setTransform(dpr, 0, 0, dpr, 0, 0); P.fg.setTransform(dpr, 0, 0, dpr, 0, 0);
+        P.W = W; P.H = H;
+    }
+    function drawPetals(o, t) {
+        var P = o.petals, W = P.W, H = P.H, unit = Math.min(W, H) / 720;
+        P.bg.clearRect(0, 0, W, H); P.fg.clearRect(0, 0, W, H);
+        var T = t + 6;                                       // تسخين: الشاشة فيها بتلات من أول لحظة
+        var gust = 1.4 * smooth(.6, 2.6, t);                 // نسمة مع نزول الإطار (ثواني إضافية من الريح)
+        for (var i = 0; i < P.parts.length; i++) {
+            var p = P.parts[i], g = p.front ? P.fg : P.bg;
+            var spanY = 1.3, spanX = 1.4;
+            var yy = ((p.y0 * spanY + p.vy * T) % spanY) - .15;
+            var xx = (((p.x0 * spanX - p.vx * (T + gust * (1 + p.z))) % spanX) + spanX) % spanX - .2;
+            xx += p.sw * Math.sin(p.ph + T * p.sf);
+            var size = (9 + 44 * Math.pow(p.z, 1.6)) * unit;
+            var flip = Math.cos(p.tilt + T * p.fl), sq = .22 + .78 * Math.abs(flip);
+            var blurIdx = p.z > .84 ? 2 : p.z < .18 ? 1 : 0;
+            var spr = P.sprites[blurIdx][p.tone], d = size * spr.s;
+            var alpha = (p.front ? .78 : .45 + .5 * p.z) * (.72 + .28 * Math.abs(flip));
+            g.save();
+            g.globalAlpha = alpha;
+            g.translate(xx * W, yy * H);
+            g.rotate(p.rot + T * p.rs * .5 + .35 * Math.sin(p.ph + T * p.sf));
+            g.scale(1, sq);
+            g.drawImage(spr.c, -d / 2, -d / 2, d, d);
+            g.restore();
+        }
+    }
+
     // ---------------------------------------------------------------- per-model motion of card + title
     function title(o, t, tIn, tOut, rise) {
         var a = cubicOut(seg(t, tIn, tIn + .7)), out = seg(t, tOut, tOut + .35);
@@ -376,6 +483,34 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             shake(o, t, 0);
             flash(o, .22 * bump(t, 2.05, .2), o.glow);
             title(o, t, 2.0, 3.05, 14);
+        },
+        sakura: function (o, t) {
+            // الصورة: تظهر من ضباب ناعم مع تقريب بطيء، وتختفي بنفس النعومة (تفتح وتتغبّش)
+            var pin = easeInOut(seg(t, 0, 1.3)), pout = easeInOut(seg(t, 4.4, 5.5));
+            var vis = pin * (1 - pout);
+            o.photo.style.opacity = vis;
+            o.photo.style.transform = 'scale(' + (1.14 - .1 * cubicOut(t / 5.5) + .03 * pout) + ') translateY(' + (-1.2 * smooth(0, 5.5, t)) + '%)';
+            o.photo.style.filter = o.photoFilter + ' blur(' + ((1 - pin) * 14 + pout * 10).toFixed(2) + 'px) brightness(' + (1 + .18 * pout) + ')';
+            o.dim.style.opacity = vis;
+            var pa = smooth(.15, 1.3, t) * (1 - smooth(4.3, 5.4, t));
+            o.petals.back.style.opacity = pa; o.petals.front.style.opacity = pa;
+            drawPetals(o, t);
+            // الإطار ينزل مثل بتلة: يتمايل ويتقلّب شوي ويستقر بنعومة
+            var ci = easeInOut(seg(t, .9, 2.4)), co = easeInOut(seg(t, 4.0, 4.7)), settle = 1 - ci;
+            var sway = Math.sin((t - .9) * 3.1) * settle;
+            card(o, 60 * sway, -150 * settle - 10 * co + (t > 2.4 && t < 4.0 ? Math.sin((t - 2.4) * 2) * 3 : 0), (.88 + .12 * ci) * (1 + .03 * co),
+                 'blur(' + (settle * 10 + co * 9).toFixed(2) + 'px) brightness(' + (1 + .22 * bump(t, 2.4, .3)) + ') drop-shadow(0 0 26px rgba(' + o.glow + ',.5))',
+                 seg(t, .9, 1.7) * (1 - co));
+            o.card.style.transform += ' rotate(' + (.14 * sway) + 'rad)';
+            shake(o, t, 0);
+            flash(o, .2 * bump(t, 2.4, .3), o.glow);
+            var a = cubicOut(seg(t, 2.3, 3.2)), out = easeInOut(seg(t, 3.95, 4.6));
+            o.title.style.opacity = a * (1 - out);
+            o.title.style.transform = 'translateY(' + ((1 - a) * 18 - out * 10) + 'px)';
+            o.title.style.filter = 'blur(' + ((1 - a) * 6 + out * 6).toFixed(2) + 'px)';
+            o.name.style.letterSpacing = ((1 - a) * 8) + 'px';
+            o.tag.style.opacity = seg(t, 2.45, 2.95);
+            o.msg.style.opacity = seg(t, 2.7, 3.2);
         }
     };
 
@@ -393,23 +528,26 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function build(player, key, color) {
         injectStyles();
-        var M = MODELS[key], glow = GLOW[color] || '255,255,255';
+        var M = MODELS[key], glow = (M.glow && M.glow[color]) || GLOW[color] || '255,255,255';
         var root = document.createElement('div');
         root.className = 'agp-ent agp-ent-' + key + ' agp-ent-c-' + color;
         root.innerHTML =
+            (M.photo ? '<div class="agp-ent-photo" style="background-image:url(\'' + ASSETS + key + '/' + M.photo + '\')"></div>' : '') +
             '<div class="agp-ent-dim" style="background:' + M.dim + '"></div>' +
+            (M.petals ? '<canvas class="agp-ent-petals b"></canvas>' : '') +
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
             '<div class="agp-ent-back"></div>' +
             (M.notes ? '<canvas class="agp-ent-notecv"></canvas>' : '') +
-            '<div class="agp-ent-card"><div class="agp-ent-card-in">' + cardHtml(player) + '</div></div>' +
+            '<div class="agp-ent-card"><div class="agp-ent-card-in"' + (M.cardScale ? ' style="transform:scale(' + M.cardScale + ')"' : '') + '>' + cardHtml(player) + '</div></div>' +
             '<div class="agp-ent-title"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
             '<div class="agp-ent-name" style="text-shadow:0 0 24px rgba(' + glow + ',.75),0 4px 12px rgba(0,0,0,.8)">' + esc(player.name || '') + '</div>' +
             '<div class="agp-ent-msg">' + esc((player.entrance && player.entrance.entranceText) || '') + '</div></div>' +
             '<div class="agp-ent-front"></div>' +
             (M.butterflies ? '<canvas class="agp-ent-trail" width="1280" height="720"></canvas><div class="agp-ent-bfs"></div>' : '') +
-            '<div class="agp-ent-flash"></div></div></div>';
+            '<div class="agp-ent-flash"></div></div></div>' +
+            (M.petals ? '<canvas class="agp-ent-petals f"></canvas>' : '');
         var q = function (c) { return root.querySelector('.agp-ent-' + c); };
-        var o = { root: root, key: key, glow: glow, dim: q('dim'), stage: q('stage'), world: q('world'), card: q('card'), title: q('title'), tag: q('tag'), name: q('name'), msg: q('msg'), flash: q('flash'), vids: [] };
+        var o = { root: root, key: key, glow: glow, dur: M.dur || DURATION, dim: q('dim'), stage: q('stage'), world: q('world'), card: q('card'), title: q('title'), tag: q('tag'), name: q('name'), msg: q('msg'), flash: q('flash'), vids: [] };
         M.layers.forEach(function (L) {
             var v = document.createElement('video');
             v.className = 'agp-ent-fx'; v.muted = true; v.playsInline = true; v.preload = 'auto';
@@ -426,6 +564,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
         }
         if (M.notes) buildNotes(o);
+        if (M.photo) {
+            o.photo = q('photo'); o.photoFilter = PHOTO_FILTER[color] || '';
+            o.img = new Image(); o.img.src = ASSETS + key + '/' + M.photo;   // نفس الرابط = من الكاش
+        }
+        if (M.petals) buildPetals(o, color);
         // مستوى الصوت من إعدادات صاحب الدخولية (entrance.volume 0–100، الافتراضي 100) — 0 = بدون صوت.
         var vol = player.entrance && player.entrance.volume !== undefined && player.entrance.volume !== null ? Number(player.entrance.volume) : 100;
         if (isNaN(vol)) vol = 100;
@@ -436,12 +579,17 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function fit(o) {
         var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
         o.stage.style.transform = 'scale(' + s + ')';
+        if (o.petals) sizePetals(o);
     }
 
     function whenReady(o, cb) {
-        var left = o.vids.length, done = false;
+        var left = o.vids.length + (o.img ? 1 : 0), done = false;
         var go = function () { if (!done) { done = true; cb(); } };
         if (!left) return go();
+        if (o.img) {
+            var imgOk = function () { if (--left <= 0) go(); };
+            if (o.img.complete) imgOk(); else { o.img.onload = imgOk; o.img.onerror = imgOk; }
+        }
         o.vids.forEach(function (x) {
             var ok = function () { if (--left <= 0) go(); };
             if (x.v.readyState >= 3) ok(); else { x.v.addEventListener('canplaythrough', ok, { once: true }); x.v.addEventListener('error', ok, { once: true }); }
@@ -474,7 +622,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                     if (t > L.t1 && !x.v.paused) x.v.pause();
                 });
                 RUN[key](o, t);
-                if (t < DURATION) return requestAnimationFrame(frame);
+                if (t < o.dur) return requestAnimationFrame(frame);
                 window.removeEventListener('resize', onResize);
                 o.vids.forEach(function (x) { x.v.pause(); x.v.removeAttribute('src'); x.v.innerHTML = ''; });
                 if (o.root.parentNode) o.root.parentNode.removeChild(o.root);
@@ -556,6 +704,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // Kept for js/agp-game-shell.js (the old small badges are gone; the full-screen entrance replaces them).
     AGP.playerEntrance = { syncSettled: function () {} };
 
-    AGP.log('AGP Entrance loaded (5 entrances: nitro/royal/princess/storm/notes).');
+    AGP.log('AGP Entrance loaded (6 entrances: nitro/royal/princess/storm/notes/sakura).');
 
 }(window.AymanGamesPlatform));
