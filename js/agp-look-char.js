@@ -646,7 +646,7 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
 }
 
 /** تسريحات الشعر الحقيقي (look.hair) ← القصة بـagp-hair-strands.js */
-const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob', 0: 'short', 11: 'quiff', 12: 'sidepart', 5: 'capped', 13: 'spiky' };
+const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob', 0: 'short', 11: 'quiff', 12: 'sidepart', 5: 'capped' };
 
 function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     opts = opts || {};
@@ -836,7 +836,66 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        case 0: case 11: case 12: case 13: {                                       // قصير، رفعة، مسرّح جنب، سبايكي (شعر حقيقي قصير)
+        case 13: {                                                                 // سبايكي: خصل سميكة مصمتة مدبّبة (مثل رسمة الكرتون) — مسحوبة لورا
+            const n0 = head.children.length;
+            realLongHair(head, hairM.color, mats, !!opts.lite, sway, true, 'short');   // فروة مليانة تحت الخصل
+            for (let c = n0; c < head.children.length; c++) head.children[c].material = hairM;   // بنفس لون الخصل (مصمت)
+            let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+            const V = (x, y, z) => new THREE.Vector3(x, y, z);
+            // نقطة على خط طول الرأس: a = 0 فوق، موجب لقدّام، سالب لورا
+            const mer = (phi, a, off) => V(Math.sin(phi) * Math.sin(a) * (HR.x + off), Math.cos(a) * (HR.y + off), Math.cos(phi) * Math.sin(a) * (HR.z + off));
+            const SG = opts.lite ? 10 : 18, RD = opts.lite ? 6 : 10;
+            // خصلة سبايك: تضيق بالتدريج من الجذر لين رأس حاد، مقطعها عدسة (عريضة على سطح الرأس ورقيقة بالسماكة)
+            const spike = (pts, w, t) => {
+                const curve = new THREE.CatmullRomCurve3(pts), root = curve.getPointAt(0), pos = [], idx = [];
+                for (let i = 0; i <= SG; i++) {
+                    const u = i / SG, c = curve.getPointAt(u), T = curve.getTangentAt(u);
+                    const out = V(c.x / HR.x ** 2, c.y / HR.y ** 2, c.z / HR.z ** 2).normalize();
+                    const N = new THREE.Vector3().crossVectors(T, out).normalize(), B = new THREE.Vector3().crossVectors(N, T).normalize();
+                    const tp = Math.pow(1 - u, 0.85) + 0.004, ww = w * tp * (u < 0.2 ? 0.45 + u / 0.2 * 0.55 : 1), tt = Math.max(t, w * 0.5) * Math.pow(tp, 0.75);   // مقطع مليان (مو شريحة) عشان ما تبان عصا من الجنب
+                    for (let k = 0; k <= RD; k++) {
+                        const a = k / RD * TAU, ca = Math.cos(a), sa = Math.sin(a);
+                        const v = new THREE.Vector3().addScaledVector(N, Math.sign(ca) * Math.pow(Math.abs(ca), 0.7) * ww).addScaledVector(B, sa * tt);
+                        pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z);
+                    }
+                    if (i) for (let k = 0; k < RD; k++) { const a2 = (i - 1) * (RD + 1) + k, b2 = i * (RD + 1) + k; idx.push(a2, b2, a2 + 1, b2, b2 + 1, a2 + 1); }
+                }
+                const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+                const grp = new THREE.Group(); grp.position.copy(root); grp.add(mesh(g, hairM, 0, 0, 0)); head.add(grp);
+                sway.push({ g: grp, amp: 0.02, ph: rnd() * TAU, sp: 0.8 + rnd() * 0.5 });
+            };
+            // 1) فوق (تحت): طبقة مسحوبة لورا تغطي الرأس، أطرافها سبايك طالعة لفوق ولورا
+            for (let i = 0; i < 11; i++) {
+                const k = i / 10 * 2 - 1, phi = k * 0.95, j = rnd();
+                spike([mer(phi, 0.7, 0.03), mer(phi, 0.3, 0.08), mer(phi * 1.03, -0.2, 0.1), mer(phi * 1.06, -0.55 - 0.12 * j, 0.24 + 0.14 * j)], 0.5, 0.14);
+            }
+            // ورا فوق: طبقة لاصقة من التاج تنزل لين الخصلة المنفوشة
+            for (let i = 0; i < 7; i++) {
+                const k = i / 6 * 2 - 1, phi = k * 0.9, j = rnd();
+                spike([mer(phi, -0.35, 0.04), mer(phi, -0.8, 0.07), mer(phi * 1.05, -1.2, 0.1), mer(phi * 1.1, -1.5 - 0.1 * j, 0.22 + 0.1 * j)], 0.5, 0.13);
+            }
+            // 2) الرفعة قدّام: من خط الشعر تطلع لفوق وتنسحب لورا، أطرافها تطير لفوق
+            for (let i = 0; i < 7; i++) {
+                const k = i / 6 * 2 - 1, phi = k * 0.85, j = rnd();
+                spike([mer(phi, 1.02, 0.02), mer(phi * 0.96, 0.74, 0.26), mer(phi * 0.92, 0.34, 0.4 - k * k * 0.1), mer(phi * 0.88, -0.08 - 0.12 * j, 0.48 + 0.14 * j)], 0.46 - k * k * 0.1, 0.17);
+            }
+            // خصلة قدّام تلف لقدّام وتنزل (الخطّاف)
+            spike([mer(0.28, 0.5, 0.3), mer(0.3, 0.82, 0.42), mer(0.32, 1.05, 0.38), mer(0.34, 1.2, 0.24)], 0.3, 0.12);
+            // 3) الجوانب: خصل لاصقة مسحوبة لورا فوق الأذن
+            [-1, 1].forEach((s) => [0.4, 0.15].forEach((y, r) => {
+                spike([surf(s * 1.2, y + 0.04, 0.03), surf(s * 1.65, y, 0.06), surf(s * 2.1, y - 0.03, 0.1), surf(s * (2.5 + 0.1 * rnd()), y - 0.06 - r * 0.06, 0.24)], 0.32, 0.11);
+            }));
+            // 4) ورا: خصلة منفوشة — سبايك طالعة من نقطة وحدة لكل الجهات
+            const C = surf(Math.PI, 0.0, 0.08), nB = V(0, 0.1, -1).normalize();
+            for (let i = 0; i < 12; i++) {
+                const b = i / 12 * TAU + 0.2, dir = V(Math.cos(b), Math.sin(b) * 0.95, 0), L = 0.45 + 0.25 * rnd();
+                spike([C.clone().addScaledVector(dir, 0.05), C.clone().addScaledVector(dir, L * 0.45).addScaledVector(nB, 0.16), C.clone().addScaledVector(dir, L).addScaledVector(nB, 0.34)], 0.36, 0.14);
+            }
+            // 5) الرقبة: كم خصلة مدبّبة نازلة بالنص
+            [-0.3, 0, 0.3].forEach((dp, i) => spike([surf(Math.PI + dp, -0.22, 0.04), surf(Math.PI + dp * 1.1, -0.55, 0.07), surf(Math.PI + dp * 1.25, -0.88 - (i === 1 ? 0.16 : 0), 0.14)], 0.34, 0.12));
+            break;
+        }
+        case 0: case 11: case 12: {                                                // قصير، رفعة، مسرّح جنب (شعر حقيقي قصير)
             if (opts.lite || opts.hairQ === 'none') { cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break; }
             const cut = opts.hairCut || STYLE_CUT[style];
             realLongHair(head, hairM.color, mats, false, sway, true, cut);
