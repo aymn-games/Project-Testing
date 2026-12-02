@@ -19,7 +19,7 @@
 `{ girl, skin, hair, hairC, shirt, pants, outfit, accs, accC }` — كلها أرقام داخل خيارات `MafiaLooks`:
 
 - `girl`: 0 ولد · 1 بنت. لكل جنس تسريحاته ولبسه وزينته (`MafiaLooks.GENDER`)، و`fitGender(look)` يرتّب الشكل عليها.
-- `hair`/`hairC`: القصة ولونها. الشعر الحقيقي (`agp-hair-strands.js`): 2 طويل · 7 طويل مموّج · 8 غرّة · 9 فرق جانبي · 10 متوسط لين الكتف، وللولد: 0 قصير · 13 منفوش · 11 رفعة · 12 مسرّح جنب · 5 الكاب (شعر قصير تحت الطاقية) (`STYLE_CUT` بـ`agp-look-char.js` ← `CUTS`). `outfit`/`shirt`: اللبس ولونه. `pants`: لون البنطلون أو التنورة. `skin`: البشرة.
+- `hair`/`hairC`: القصة ولونها. الشعر الحقيقي (`agp-hair-strands.js`): 2 طويل · 7 طويل مموّج · 8 غرّة · 9 فرق جانبي · 10 متوسط لين الكتف، وللولد: 0 قصير · 13 سبايكي · 11 رفعة · 12 مسرّح جنب · 5 الكاب (شعر قصير تحت الطاقية) (`STYLE_CUT` بـ`agp-look-char.js` ← `CUTS`). `outfit`/`shirt`: اللبس ولونه. `pants`: لون البنطلون أو التنورة. `skin`: البشرة.
 - `accs`: الزينة (bitmask على `ACCS`: طوق، فيونكة، وردة، تاج، بنسات، آذان قطة، نظارة، تاج ورد)، و`accC` لون كل وحدة (-1 = الافتراضي).
 - الحدود لازم تتطابق بثلاث أماكن: `mafia-looks.js`، و`LOOK_LIMITS` بـ`backend/mafia/mafia-server.js`، و`LOOK_LIMITS` بـ`collectibles-service.js`.
 

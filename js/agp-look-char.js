@@ -646,7 +646,7 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
 }
 
 /** تسريحات الشعر الحقيقي (look.hair) ← القصة بـagp-hair-strands.js */
-const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob', 0: 'short', 11: 'quiff', 12: 'sidepart', 5: 'capped', 13: 'messy' };
+const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob', 0: 'short', 11: 'quiff', 12: 'sidepart', 5: 'capped', 13: 'spiky' };
 
 function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     opts = opts || {};
@@ -836,7 +836,7 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        case 0: case 11: case 12: case 13: {                                       // قصير، رفعة، مسرّح جنب، منفوش (شعر حقيقي قصير)
+        case 0: case 11: case 12: case 13: {                                       // قصير، رفعة، مسرّح جنب، سبايكي (شعر حقيقي قصير)
             if (opts.lite || opts.hairQ === 'none') { cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break; }
             const cut = opts.hairCut || STYLE_CUT[style];
             realLongHair(head, hairM.color, mats, false, sway, true, cut);
