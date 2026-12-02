@@ -275,7 +275,7 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
         <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,.06)">
           <div style="display:flex;flex-direction:column;gap:2px">
             <span style="font:900 24px 'Zain'">إعدادات الستريمر</span>
-            <span style="font:400 14px 'Zain';color:#8a90b5">تظهر لك أنت بس · التغييرات تتطبق من الدور الجاي</span>
+            <span style="font:400 14px 'Zain';color:#8a90b5">تظهر لك أنت بس · تغيير الفئات يتطبق على طول</span>
           </div>
           <button onClick="{{ closeSettings }}" aria-label="إغلاق" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center;font:400 24px/1 'Zain'" style-hover="background:rgba(255,255,255,.09)">×</button>
         </div>
@@ -570,19 +570,29 @@ class Component extends DCLogic {
     const cur=queue[0];
     // نمط المواجهة: صاحب الدور + اللي بعده بالطابور، ولو ما بقى غيره بالجولة (عدد فردي) خصمه عشوائي من الباقين
     let pair=null; if(this.cfg.duel){ const opp=queue[1]!=null?queue[1]:rand(al.filter(p=>p.id!==cur)).id; pair=[cur,opp]; }
-    const S=this.state, on=TYPES.map((t,i)=>i).filter(i=>S.types[i]), ti=rand(on.length?on:[0]), T=TYPES[ti], POOL=letterPool(T,this.lastL), letter=rand(POOL), pre={ti,letter}; this.lastL=letter;
+    const S=this.state, onNow=()=>{ const o=TYPES.map((t,i)=>i).filter(i=>this.state.types[i]); return o.length?o:[0]; }, pre=this.pre=this.pickQ(), {ti,letter}=pre, T=TYPES[ti], POOL=letterPool(T,this.lastL);
     const nm=pair?pair.map(id=>S.players.find(p=>p.id===id).name).join(' و '):S.players.find(p=>p.id===cur).name;
     this.setState({paused:false,chat:[],fallFx:null,popShake:false,landShake:false,camFall:null,fxk:null,cam:null,duel:null,phase:'shuffle',cur,queue:queue.slice(pair&&queue[1]!=null?2:1),round,status:'turn',okId:null,badId:null,q:null,left:S.time,total:S.time,intro:null,
       shuf:{name:'…',type:'…',ic:'🎲',letter:'؟',lock:false},ev:{icon:'🎲',text:'خلط عشوائي للدور القادم…'}});
     const AL=POOL.filter(c=>c!==letter), names=al.map(p=>p.name); let t=600, prev='';
-    for(let i=0;i<24;i++){ t+=50+Math.pow(i/23,2.2)*330; this.later(()=>{ const rt=TYPES[rand(on.length?on:[0])]; this.setState({shuf:{name:nm,type:rt.label,ic:rt.icon,letter:i===23?letter:(()=>{ let c; do{ c=rand(AL); }while(c===prev); prev=c; return c; })(),lock:false}}); this.tone(520+Math.random()*380,.045,'square',.025); },t); }
-    t+=420; this.later(()=>{ this.setState({shuf:{name:nm,type:T.label,ic:T.icon,letter,lock:true}}); this.sfx('turn'); },t);
+    for(let i=0;i<24;i++){ t+=50+Math.pow(i/23,2.2)*330; this.later(()=>{ const rt=TYPES[rand(onNow())]; this.setState({shuf:{name:nm,type:rt.label,ic:rt.icon,letter:i===23?letter:(()=>{ let c; do{ c=rand(AL); }while(c===prev); prev=c; return c; })(),lock:false}}); this.tone(520+Math.random()*380,.045,'square',.025); },t); }
+    t+=420; this.later(()=>{ const P=this.pre, PT=TYPES[P.ti]; this.setState({shuf:{name:nm,type:PT.label,ic:PT.icon,letter:P.letter,lock:true}}); this.sfx('turn'); },t);
     t+=1000; this.later(()=>this.setState({shuf:null,cam:cur,duel:pair,phase:'turn',ev:pair?{icon:'⚔️',text:`مواجهة: ${nm.replace(' و ',' ضد ')}`}:{icon:'🎯',text:`الدور على ${nm}`}}),t);
-    t+=900; this.later(()=>this.ask(pre),t);
+    t+=900; this.later(()=>this.ask(this.pre),t);
   }
+  // فئة وحرف الدور: فئة من المشغّلة الحين، وحرف من حروف هالفئة (غير حرف الدور اللي قبل)
+  pickQ(){ const on=TYPES.map((t,i)=>i).filter(i=>this.state.types[i]), ti=rand(on.length?on:[0]), letter=rand(letterPool(TYPES[ti],this.lastL)); this.lastL=letter; return {ti,letter}; }
+  // تغيير الفئات من زر «تغيير الفئات» يتطبق على طول: لو الفئة اللي طلعت للدور الحالي انطفت، تتبدل بفئة مشغّلة وحرف يناسبها —
+  // وقت الخلط (يتغير اللي على الشاشة)، أو وقت السؤال (سؤال جديد ووقت كامل). إلا لو فيه إجابة تنتظر حكم الستريمر: تنحكم على فئتها، والجاي بالفئات الجديدة
+  applyTypes(){ const S=this.state, P=this.pre;
+    if(S.phase==='ask'&&S.q){ if(S.types[S.q.ti]||S.chat.some(m=>m.ans&&!m.res)) return;
+      const n=this.pickQ(); this.pre=n; const T=TYPES[n.ti];
+      this.setState({q:{...S.q,ti:n.ti,letter:n.letter,k:Date.now()},left:S.time,total:S.time,ev:{icon:T.icon,text:`تغيّرت الفئة: ${T.label} بحرف ${LDISP(n.letter)}`}}); this.sfx('q'); this.countdown(); return; }
+    if(P&&!S.types[P.ti]&&(S.phase==='shuffle'||S.phase==='turn')){ const n=this.pre=this.pickQ(), T=TYPES[n.ti];
+      if(S.shuf&&S.shuf.lock) this.setState({shuf:{...S.shuf,type:T.label,ic:T.icon,letter:n.letter}}); } }
   ask(pre){
-    const S=this.state, on=TYPES.map((t,i)=>i).filter(i=>S.types[i]), ti=pre?pre.ti:rand(on.length?on:[0]), T=TYPES[ti];
-    this.setState({phase:'ask',status:'wait',q:{ti,txt:'',tiles:[],letter:pre?pre.letter:'ا',k:Date.now()},left:S.time,total:S.time});
+    const S=this.state; if(!pre||!S.types[pre.ti]) pre=this.pre=this.pickQ(); const ti=pre.ti;
+    this.setState({phase:'ask',status:'wait',q:{ti,txt:'',tiles:[],letter:pre.letter,k:Date.now()},left:S.time,total:S.time});
     this.sfx('q');
     this.countdown();
   }
@@ -844,7 +854,7 @@ class Component extends DCLogic {
       typeBtns:TYPES.map((t,i)=>{ const on=S.types[i]; return {label:t.label,icon:t.icon,on:String(on),check:on?'✓':'',iop:on?1:.4,
         bg:on?'rgba(56,189,248,.1)':'rgba(255,255,255,.02)',bd:on?'rgba(125,211,252,.5)':'rgba(255,255,255,.12)',bs:on?'solid':'dashed',fg:on?'#f4f2f8':'#6f7396',
         boxBg:on?'#0ea5e9':'transparent',boxBd:on?'#bae6fd':'rgba(255,255,255,.25)',
-        flip:()=>{ if(on&&S.types.filter(Boolean).length===1) return this.toast('لازم يكون فيه نوع أسئلة واحد على الأقل'); this.setState(s=>({types:s.types.map((x,j)=>j===i?!x:x)}),()=>this.save()); }}; }),
+        flip:()=>{ if(on&&S.types.filter(Boolean).length===1) return this.toast('لازم يكون فيه نوع أسئلة واحد على الأقل'); this.setState(s=>({types:s.types.map((x,j)=>j===i?!x:x)}),()=>{ this.save(); this.applyTypes(); }); }}; }),
       gifts:GIFTS.map(([icon,name],i)=>{ const on=S.gift===i; return {icon,name,bg:on?'linear-gradient(180deg, rgba(251,191,36,.25), rgba(180,83,9,.2))':'rgba(255,255,255,.03)',bd:on?'#fbbf24':'rgba(255,255,255,.08)',fg:on?'#fde68a':'#c7d2fe',sh:on?'0 8px 22px rgba(251,191,36,.2)':'none',pick:()=>this.setState({gift:i},()=>this.save())}; }),
       extraOn:String(S.extra), flipExtra:()=>this.setState({extra:!S.extra},()=>this.save()),
       extraDesc:S.extra?'مفعّل · اللاعب يقدر ياخذ طوق جديد بعد ما يستخدم الأول':'مطفأ · كل لاعب ياخذ طوق نجاة مرة وحدة بس في المباراة',
