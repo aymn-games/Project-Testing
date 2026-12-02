@@ -93,6 +93,8 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
     <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ onExit }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج</span></button>
       <button onClick="{{ toggleFs }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(125,211,252,.3);background:rgba(56,189,248,.08);color:#e0f2fe" style-hover="background:rgba(56,189,248,.16);border-color:rgba(125,211,252,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ fsIcon }}"></path></svg><span style="display:{{ lblDisp }}">{{ fsLabel }}</span></button>
+      <!-- «تغيير الفئات»: يفتح إعدادات الستريمر أثناء المباراة (أنواع الأسئلة/الفئات، وقت الإجابة، الحماية الإضافية) — التغيير يتطبق من الدور الجاي -->
+      <button onClick="{{ openSettings }}" title="تغيير الفئات ووقت الإجابة" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(196,181,253,.3);background:rgba(139,92,246,.1);color:#ede9fe" style-hover="background:rgba(139,92,246,.2);border-color:rgba(196,181,253,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg><span style="display:{{ setLblDisp }}">تغيير الفئات</span></button>
       <!-- الدخول التلقائي أثناء المباراة: مفعّل = أي أحد جديد يكتب كلمة الدخول بالشات يركب السفينة على طول -->
       <button onClick="{{ toggleAuto }}" role="switch" aria-checked="{{ autoAria }}" title="الدخول التلقائي للاعبين الجدد أثناء المباراة" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:10px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ autoBd }};background:{{ autoBg }};color:{{ autoInk }}" style-active="transform:scale(.97)">
         <span style="position:relative;width:38px;height:22px;flex-shrink:0;border-radius:999px;background:{{ autoTrack }};transition:background .2s"><span style="position:absolute;top:3px;right:{{ autoKnob }};width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:right .2s"></span></span>
@@ -273,7 +275,7 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
         <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,.06)">
           <div style="display:flex;flex-direction:column;gap:2px">
             <span style="font:900 24px 'Zain'">إعدادات الستريمر</span>
-            <span style="font:400 14px 'Zain';color:#8a90b5">تظهر لك أنت بس · التغييرات تتطبق على طول</span>
+            <span style="font:400 14px 'Zain';color:#8a90b5">تظهر لك أنت بس · تغيير الفئات يتطبق على طول</span>
           </div>
           <button onClick="{{ closeSettings }}" aria-label="إغلاق" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center;font:400 24px/1 'Zain'" style-hover="background:rgba(255,255,255,.09)">×</button>
         </div>
@@ -296,15 +298,6 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
                   <span style="width:20px;height:20px;flex-shrink:0;border-radius:6px;display:grid;place-items:center;background:{{ t.boxBg }};border:1.5px solid {{ t.boxBd }};font:900 12px/1 'Zain';color:#fff">{{ t.check }}</span>
                   <span style="font:400 17px/1 'Zain';opacity:{{ t.iop }}">{{ t.icon }}</span>{{ t.label }}
                 </button>
-              </sc-for>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <div style="display:flex;flex-direction:column;gap:2px"><span style="font:900 19px 'Zain'">🛟 هدية طوق النجاة</span><span style="font:400 14px 'Zain';color:#8a90b5">اللاعب اللي يرسلها ياخذ طوق نجاة يحميه من رمية وحدة في البحر</span></div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-              <sc-for list="{{ gifts }}" as="g" hint-placeholder-count="6">
-                <button onClick="{{ g.pick }}" style="height:64px;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:{{ g.bg }};border:1.5px solid {{ g.bd }};color:{{ g.fg }};box-shadow:{{ g.sh }};transition:all .2s" style-hover="filter:brightness(1.15)"><span style="font:400 22px/1 'Zain'">{{ g.icon }}</span><span style="font:800 14px 'Zain'">{{ g.name }}</span></button>
               </sc-for>
             </div>
           </div>
@@ -415,7 +408,7 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
             <div style="height:52px;padding:0 12px;border-radius:14px;display:flex;align-items:center;gap:10px;background:#84cc161f;border:1.5px solid #84cc1666;font:800 17px 'Zain';color:#fff"><span style="font:400 22px/1 'Zain'">⚽</span>رياضات</div>
           </div>
           <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(252,211,77,.14);font:900 26px 'Zain';color:#fcd34d">ط</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">لكل فئة حروفها الخاصة، فما يطلع لك حرف ما له إجابات بهالفئة</span></div>
-          <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(56,189,248,.14);font:400 24px/1 'Zain'">⚙️</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">كلها مشغّلة، وتقدر تطفي اللي ما تبيه من الإعدادات ← أنواع الأسئلة</span></div>
+          <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(56,189,248,.14);font:400 24px/1 'Zain'">⚙️</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">كلها مشغّلة، وتقدر تطفي اللي ما تبيه من زر «تغيير الفئات» فوق</span></div>
         </div>
         <button onClick="{{ guideOk }}" style="height:58px;border:none;border-radius:18px;cursor:pointer;background:linear-gradient(180deg, #7dd3fc, #38bdf8);color:#082f49;font:900 22px 'Zain';box-shadow:0 10px 24px rgba(56,189,248,.3)" style-hover="filter:brightness(1.08)" style-active="transform:scale(.98)">فهمت</button>
         <button onClick="{{ guideFlip }}" role="checkbox" aria-checked="{{ guideNo }}" style="align-self:center;display:flex;align-items:center;gap:10px;border:none;background:transparent;cursor:pointer;font:700 16px 'Zain';color:#94a3d8;padding:4px 8px">
@@ -577,19 +570,29 @@ class Component extends DCLogic {
     const cur=queue[0];
     // نمط المواجهة: صاحب الدور + اللي بعده بالطابور، ولو ما بقى غيره بالجولة (عدد فردي) خصمه عشوائي من الباقين
     let pair=null; if(this.cfg.duel){ const opp=queue[1]!=null?queue[1]:rand(al.filter(p=>p.id!==cur)).id; pair=[cur,opp]; }
-    const S=this.state, on=TYPES.map((t,i)=>i).filter(i=>S.types[i]), ti=rand(on.length?on:[0]), T=TYPES[ti], POOL=letterPool(T,this.lastL), letter=rand(POOL), pre={ti,letter}; this.lastL=letter;
+    const S=this.state, onNow=()=>{ const o=TYPES.map((t,i)=>i).filter(i=>this.state.types[i]); return o.length?o:[0]; }, pre=this.pre=this.pickQ(), {ti,letter}=pre, T=TYPES[ti], POOL=letterPool(T,this.lastL);
     const nm=pair?pair.map(id=>S.players.find(p=>p.id===id).name).join(' و '):S.players.find(p=>p.id===cur).name;
     this.setState({paused:false,chat:[],fallFx:null,popShake:false,landShake:false,camFall:null,fxk:null,cam:null,duel:null,phase:'shuffle',cur,queue:queue.slice(pair&&queue[1]!=null?2:1),round,status:'turn',okId:null,badId:null,q:null,left:S.time,total:S.time,intro:null,
       shuf:{name:'…',type:'…',ic:'🎲',letter:'؟',lock:false},ev:{icon:'🎲',text:'خلط عشوائي للدور القادم…'}});
     const AL=POOL.filter(c=>c!==letter), names=al.map(p=>p.name); let t=600, prev='';
-    for(let i=0;i<24;i++){ t+=50+Math.pow(i/23,2.2)*330; this.later(()=>{ const rt=TYPES[rand(on.length?on:[0])]; this.setState({shuf:{name:nm,type:rt.label,ic:rt.icon,letter:i===23?letter:(()=>{ let c; do{ c=rand(AL); }while(c===prev); prev=c; return c; })(),lock:false}}); this.tone(520+Math.random()*380,.045,'square',.025); },t); }
-    t+=420; this.later(()=>{ this.setState({shuf:{name:nm,type:T.label,ic:T.icon,letter,lock:true}}); this.sfx('turn'); },t);
+    for(let i=0;i<24;i++){ t+=50+Math.pow(i/23,2.2)*330; this.later(()=>{ const rt=TYPES[rand(onNow())]; this.setState({shuf:{name:nm,type:rt.label,ic:rt.icon,letter:i===23?letter:(()=>{ let c; do{ c=rand(AL); }while(c===prev); prev=c; return c; })(),lock:false}}); this.tone(520+Math.random()*380,.045,'square',.025); },t); }
+    t+=420; this.later(()=>{ const P=this.pre, PT=TYPES[P.ti]; this.setState({shuf:{name:nm,type:PT.label,ic:PT.icon,letter:P.letter,lock:true}}); this.sfx('turn'); },t);
     t+=1000; this.later(()=>this.setState({shuf:null,cam:cur,duel:pair,phase:'turn',ev:pair?{icon:'⚔️',text:`مواجهة: ${nm.replace(' و ',' ضد ')}`}:{icon:'🎯',text:`الدور على ${nm}`}}),t);
-    t+=900; this.later(()=>this.ask(pre),t);
+    t+=900; this.later(()=>this.ask(this.pre),t);
   }
+  // فئة وحرف الدور: فئة من المشغّلة الحين، وحرف من حروف هالفئة (غير حرف الدور اللي قبل)
+  pickQ(){ const on=TYPES.map((t,i)=>i).filter(i=>this.state.types[i]), ti=rand(on.length?on:[0]), letter=rand(letterPool(TYPES[ti],this.lastL)); this.lastL=letter; return {ti,letter}; }
+  // تغيير الفئات من زر «تغيير الفئات» يتطبق على طول: لو الفئة اللي طلعت للدور الحالي انطفت، تتبدل بفئة مشغّلة وحرف يناسبها —
+  // وقت الخلط (يتغير اللي على الشاشة)، أو وقت السؤال (سؤال جديد ووقت كامل). إلا لو فيه إجابة تنتظر حكم الستريمر: تنحكم على فئتها، والجاي بالفئات الجديدة
+  applyTypes(){ const S=this.state, P=this.pre;
+    if(S.phase==='ask'&&S.q){ if(S.types[S.q.ti]||S.chat.some(m=>m.ans&&!m.res)) return;
+      const n=this.pickQ(); this.pre=n; const T=TYPES[n.ti];
+      this.setState({q:{...S.q,ti:n.ti,letter:n.letter,k:Date.now()},left:S.time,total:S.time,ev:{icon:T.icon,text:`تغيّرت الفئة: ${T.label} بحرف ${LDISP(n.letter)}`}}); this.sfx('q'); this.countdown(); return; }
+    if(P&&!S.types[P.ti]&&(S.phase==='shuffle'||S.phase==='turn')){ const n=this.pre=this.pickQ(), T=TYPES[n.ti];
+      if(S.shuf&&S.shuf.lock) this.setState({shuf:{...S.shuf,type:T.label,ic:T.icon,letter:n.letter}}); } }
   ask(pre){
-    const S=this.state, on=TYPES.map((t,i)=>i).filter(i=>S.types[i]), ti=pre?pre.ti:rand(on.length?on:[0]), T=TYPES[ti];
-    this.setState({phase:'ask',status:'wait',q:{ti,txt:'',tiles:[],letter:pre?pre.letter:'ا',k:Date.now()},left:S.time,total:S.time});
+    const S=this.state; if(!pre||!S.types[pre.ti]) pre=this.pre=this.pickQ(); const ti=pre.ti;
+    this.setState({phase:'ask',status:'wait',q:{ti,txt:'',tiles:[],letter:pre.letter,k:Date.now()},left:S.time,total:S.time});
     this.sfx('q');
     this.countdown();
   }
@@ -781,7 +784,8 @@ class Component extends DCLogic {
       autoTrack:S.autoJoin?'#22c55e':'rgba(255,255,255,.18)', autoKnob:S.autoJoin?'19px':'3px',
       toggleAuto:()=>{ const on=!this.state.autoJoin; this.setState({autoJoin:on}); this.toast(on?`الدخول التلقائي مفعّل · اللي يكتب «${(JOIN&&JOIN.keyword)||''}» يركب السفينة`:'الدخول التلقائي مقفل'); },
       joinNotes:S.joinNotes.map(n=>{ const p=S.players.find(x=>x.name===n.name); return {k:n.k,name:n.name,av:this.reg.avatar(n.name)||'',bg:p?bgOf(p.col):'#334155',an:n.out?'joinOut .35s ease forwards':'joinIn .5s cubic-bezier(.2,1.2,.4,1)'}; }),
-      lblDisp:S.narrow?'none':'inline', hudDisp:S.phase==='over'?'none':'flex', hudVis:S.phase==='over'?'hidden':'visible', softConf:this.conf||(this.conf=React.createElement('div',{key:'cf','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none'}},Array.from({length:46},(_,i)=>React.createElement('span',{key:i,style:{position:'absolute',top:-30,left:(i*37%100)+'%',width:i%3?10:14,height:i%3?16:14,borderRadius:i%3?3:'50%',background:['#bae6fd','#fbcfe8','#fde68a','#bbf7d0','#ddd6fe'][i%5],opacity:.9,animation:`softFall ${6+(i%7)}s linear ${(i*.37)%6}s infinite`}})))), guideOn:!!S.guideOn, guideNo:!!S.guideNo, guideTick:S.guideNo?'✓':'', guideBoxBg:S.guideNo?'#7dd3fc':'transparent', guideBoxBd:S.guideNo?'#7dd3fc':'rgba(148,163,216,.6)',
+      lblDisp:S.narrow?'none':'inline', setLblDisp:S.narrow||(S.vw||innerWidth)<1100?'none':'inline', // زر «تغيير الفئات» أيقونة بس تحت 1100px عشان الهيدر ما يزحم لما يكون الدخول التلقائي مفعّل
+       hudDisp:S.phase==='over'?'none':'flex', hudVis:S.phase==='over'?'hidden':'visible', softConf:this.conf||(this.conf=React.createElement('div',{key:'cf','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none'}},Array.from({length:46},(_,i)=>React.createElement('span',{key:i,style:{position:'absolute',top:-30,left:(i*37%100)+'%',width:i%3?10:14,height:i%3?16:14,borderRadius:i%3?3:'50%',background:['#bae6fd','#fbcfe8','#fde68a','#bbf7d0','#ddd6fe'][i%5],opacity:.9,animation:`softFall ${6+(i%7)}s linear ${(i*.37)%6}s infinite`}})))), guideOn:!!S.guideOn, guideNo:!!S.guideNo, guideTick:S.guideNo?'✓':'', guideBoxBg:S.guideNo?'#7dd3fc':'transparent', guideBoxBd:S.guideNo?'#7dd3fc':'rgba(148,163,216,.6)',
       guideFlip:()=>this.setState(x=>({guideNo:!x.guideNo})), guideOk:()=>{ try{ if(this.state.guideNo) localStorage.setItem(SHIP.keys.guideHide,'1'); }catch(e){} this.setState({guideOn:false}); }, fsLabel:S.fs?'الخروج من ملء الشاشة':'ملء الشاشة', fsIcon:S.fs?'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3':'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
       toggleFs:()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement); }catch(e){} }, stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
@@ -850,7 +854,7 @@ class Component extends DCLogic {
       typeBtns:TYPES.map((t,i)=>{ const on=S.types[i]; return {label:t.label,icon:t.icon,on:String(on),check:on?'✓':'',iop:on?1:.4,
         bg:on?'rgba(56,189,248,.1)':'rgba(255,255,255,.02)',bd:on?'rgba(125,211,252,.5)':'rgba(255,255,255,.12)',bs:on?'solid':'dashed',fg:on?'#f4f2f8':'#6f7396',
         boxBg:on?'#0ea5e9':'transparent',boxBd:on?'#bae6fd':'rgba(255,255,255,.25)',
-        flip:()=>{ if(on&&S.types.filter(Boolean).length===1) return this.toast('لازم يكون فيه نوع أسئلة واحد على الأقل'); this.setState(s=>({types:s.types.map((x,j)=>j===i?!x:x)}),()=>this.save()); }}; }),
+        flip:()=>{ if(on&&S.types.filter(Boolean).length===1) return this.toast('لازم يكون فيه نوع أسئلة واحد على الأقل'); this.setState(s=>({types:s.types.map((x,j)=>j===i?!x:x)}),()=>{ this.save(); this.applyTypes(); }); }}; }),
       gifts:GIFTS.map(([icon,name],i)=>{ const on=S.gift===i; return {icon,name,bg:on?'linear-gradient(180deg, rgba(251,191,36,.25), rgba(180,83,9,.2))':'rgba(255,255,255,.03)',bd:on?'#fbbf24':'rgba(255,255,255,.08)',fg:on?'#fde68a':'#c7d2fe',sh:on?'0 8px 22px rgba(251,191,36,.2)':'none',pick:()=>this.setState({gift:i},()=>this.save())}; }),
       extraOn:String(S.extra), flipExtra:()=>this.setState({extra:!S.extra},()=>this.save()),
       extraDesc:S.extra?'مفعّل · اللاعب يقدر ياخذ طوق جديد بعد ما يستخدم الأول':'مطفأ · كل لاعب ياخذ طوق نجاة مرة وحدة بس في المباراة',
