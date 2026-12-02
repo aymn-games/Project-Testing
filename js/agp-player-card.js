@@ -496,6 +496,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             nameLeftPct: 41.67, nameTopPct: 35.16, nameWidthPct: 47.42, nameHeightPct: 33.14,
             shine: true
         },
+        // [دفعة الجليد — منح محدود] 3 إطارات PNG شفافة 2172×724، مقاسة بالبكسل
+        // على الملف النهائي. الألواح داكنة = اسم أبيض افتراضي.
+        // [القطة الثلجية] hole 187→639 × 136→586 (الكريستالة تغطي أعلى الدائرة،
+        // فالمربع = الدائرة المقدّرة من عرض الفتحة)، name 990→1880 × 290→505،
+        // content 16→706 (فراغ 40px يمين ويسار عشان طرف اللوح ما ينقص).
+        'frame-ice-kitten.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 16, contentHeight: 690,
+            avatarLeftPct: 8.61, avatarTopPct: 17.39, avatarWidthPct: 20.81, avatarHeightPct: 65.22,
+            nameLeftPct: 45.58, nameTopPct: 39.71, nameWidthPct: 40.98, nameHeightPct: 31.16
+        },
+        // [سيدة الجليد] hole 113→536 × 144→554، name 830→1850 × 270→520، content 6→709.
+        'frame-ice-dancer.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 6, contentHeight: 703,
+            avatarLeftPct: 5.20, avatarTopPct: 19.63, avatarWidthPct: 19.48, avatarHeightPct: 58.32,
+            nameLeftPct: 38.21, nameTopPct: 37.55, nameWidthPct: 46.96, nameHeightPct: 35.56
+        },
+        // [الحصان الجليدي] الأصل كان فيه 219px فاضية يسار: قُصّ على حدود المحتوى
+        // وكُبّر بنفس النسبة لارتفاع 704 ووُسِّط. hole 193→553 × 125→470،
+        // name 814→1972 × 289→465، content 10→714.
+        'frame-ice-horse.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
+            avatarLeftPct: 8.87, avatarTopPct: 16.30, avatarWidthPct: 16.56, avatarHeightPct: 49.05,
+            nameLeftPct: 37.48, nameTopPct: 39.65, nameWidthPct: 53.31, nameHeightPct: 24.96
+        },
         // [الدبدوب] hole 189→672 × 156→619, name 800→1960 × 355→580, content 4→689
         'frame-cute-bear.png': {
             canvasW: 2172, canvasH: 724, contentTop: 4, contentHeight: 685,
