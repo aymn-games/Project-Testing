@@ -628,7 +628,7 @@ function perfTick(now){PERF.frames++;if(!PERF.t0){PERF.t0=now;return;}const el=n
 
 /* ===== الواجهة ===== */
 const UI={phase:'settings'};
-function setPhase(p){UI.phase=p;document.body.dataset.phase=p;updateMusicGain();if(p!=='game'&&p!=='lobby'&&document.body.classList.contains('settings-open'))closeSettings();}
+function setPhase(p){UI.phase=p;document.body.dataset.phase=p;if(window.AGPHideAvatars)AGPHideAvatars.setLobby(p==='lobby'||p==='settings');updateMusicGain();if(p!=='game'&&p!=='lobby'&&document.body.classList.contains('settings-open'))closeSettings();}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(text){const d=document.createElement('div');d.className='toast';d.textContent=text;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3200);}
 const TG=(window.AymanGamesPlatform||{}).tiktokGifts;   // assets/tiktok-gifts/tiktok-gifts.js (نفس صور هدايا البثوث)

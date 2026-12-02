@@ -539,7 +539,7 @@
     // ------------------------------------------------------------------
     function startCountdown() {
         if (S.phase !== 'lobby' || S.cars.length < 1) return;
-        S.phase = 'countdown';
+        S.phase = 'countdown'; if (window.AGPHideAvatars) window.AGPHideAvatars.setLobby(false); // «إخفاء صور اللاعبين» باللوبي بس
         document.body.dataset.phase = 'countdown';
         $('lights').classList.add('show');
         var n = 0, token = ++S.countToken;
@@ -698,7 +698,7 @@
     function newRace() { resetRace(); stopTest(); clearDrivers(); }
     function resetRace() {
         hideWin(); S.run = (S.run || 0) + 1; engineStop();
-        S.phase = 'lobby'; document.body.dataset.phase = 'lobby';
+        S.phase = 'lobby'; document.body.dataset.phase = 'lobby'; if (window.AGPHideAvatars) window.AGPHideAvatars.setLobby(true); 
         S.winner = null; S.reported = false; S.raceClock = 0;
         S.cars.forEach(function (c, i) {
             var sl = gridSlot(i);

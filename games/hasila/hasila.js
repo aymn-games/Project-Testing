@@ -388,6 +388,8 @@
     // ---------- التنقل والرسم ----------
     function go(screen) {
         S.screen = screen;
+        // «إخفاء صور اللاعبين» (js/agp-hide-avatars.js) باللوبي وشاشات التجهيز بس
+        if (window.AGPHideAvatars) window.AGPHideAvatars.setLobby(screen === 'lobby' || screen === 'settings' || screen === 'cats');
         closeModal();
         render();
         window.scrollTo(0, 0);

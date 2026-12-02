@@ -518,8 +518,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (!_lastIsReopened && document.getElementById('agp-connect-btn')) renderSettingsScreen(false);
     });
 
+    // «إخفاء صور اللاعبين» (js/agp-hide-avatars.js) يشتغل باللوبي بس — نبلّغه بالمرحلة.
+    function setLobbyPhase(v) {
+        if (window.AGPHideAvatars && typeof window.AGPHideAvatars.setLobby === 'function') window.AGPHideAvatars.setLobby(v);
+    }
+
     function renderSettingsScreen(isReopened) {
         _lastIsReopened = Boolean(isReopened);
+        if (!isReopened) setLobbyPhase(true); // إعدادات مباراة جديدة (قبل اللوبي)
         // Preserve username/keyword field values across the full re-render
         // triggered by any toggle click (conditional field visibility).
         var preservedUsername = (el('agp-tiktok-username') && el('agp-tiktok-username').value) || '';
@@ -696,6 +702,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
 
         AGP.keywordManager.activate();
+        setLobbyPhase(true);
         _miniLobbyKnownIds = {};
         AGP.gameManager.getPlayers().forEach(function (p) { _miniLobbyKnownIds[p.id] = true; });
 
@@ -732,6 +739,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function handleMiniLobbyDone() {
         AGP.keywordManager.deactivate();
         _miniLobbyKnownIds = null;
+        setLobbyPhase(false);
         renderSettingsScreen(true);
     }
 
@@ -801,6 +809,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function renderLobbyScreen() {
         var box = el('agp-shell-box');
         box.className = 'agp-lobby-box';
+        setLobbyPhase(true);
         box.innerHTML =
             '<h2>اللوبي بانتظار اللاعبين</h2>' +
             '<div class="agp-join-hint"><span class="agp-join-hint-text">عشان تدخل المباراة اكتب بالشات:</span>' +
@@ -881,6 +890,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         AGP.gameManager.closeRegistration();
         AGP.keywordManager.deactivate();
         _roundStarted = true;
+        setLobbyPhase(false);
         AGP.events.emit('game:roundStarted', { id: _config.gameId });
         hideOverlay();
         if (typeof _config.onStartRound === 'function') {

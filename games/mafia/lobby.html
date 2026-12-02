@@ -118,7 +118,8 @@
     // صورة اللاعب: مسار نسبي من خادم المنصة (صورة تيك توك المحفوظة) أو رابط كامل
     // صور بروفايل اللاعبين بالموقع (يرسلها الخادم مرة لكل لاعب)، وإلا صورة تيك توك المحفوظة
     var PHOTOS = {};
-    function photoOf(p) { return PHOTOS[p.id] || (p.avatar ? avUrl(p.avatar) : null); }
+    // mark: صور المافيا Data URL / رابط من خادمنا — نسجّلها عشان «إخفاء صور اللاعبين» (js/agp-hide-avatars.js) يعرفها
+    function photoOf(p) { var u = PHOTOS[p.id] || (p.avatar ? avUrl(p.avatar) : null); return u && window.AGPHideAvatars ? window.AGPHideAvatars.mark(u) : u; }
     function avUrl(a) { return a && a.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + a : a; }
     'use strict';
     var NET = window.MafiaNet, AGP = window.AymanGamesPlatform;

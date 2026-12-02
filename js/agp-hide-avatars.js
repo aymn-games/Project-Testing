@@ -1,10 +1,17 @@
 /**
  * AGP HIDE AVATARS — «إخفاء صور اللاعبين» (window.AGPHideAvatars)
  *
- * زر يفعّله الستريمر فتختفي صور حسابات اللاعبين (تيك توك/كيك/تويتش) من كل
- * الألعاب — اللوبي وأثناء اللعب — وتظهر بدالها صورة ثابتة عادية للجميع
+ * زر يفعّله الستريمر فتختفي صور حسابات اللاعبين (تيك توك/كيك/تويتش) من
+ * لوبي الألعاب كلها — وتظهر بدالها صورة ثابتة عادية للجميع
  * (assets/avatars/default-player.svg). يتطبّق مباشرة بدون إعادة تحميل:
  * بنفس الصفحة فوراً، وبباقي التبويبات المفتوحة عبر حدث storage.
+ *
+ * اللوبي بس: أثناء اللعب (وشاشة الفوز) الصور الحقيقية ترجع.
+ *  - الألعاب اللي لوبيها صفحة مستقلة (lobby.html): الملف يُحمَّل باللوبي
+ *    وما يُحمَّل بصفحة اللعب (game.html).
+ *  - الألعاب اللي كلها بصفحة وحدة: اللعبة تبلّغ عن مرحلتها بـ
+ *    AGPHideAvatars.setLobby(true/false) — js/agp-game-shell.js يسويها
+ *    تلقائياً لكل الألعاب المبنية عليه. الافتراضي true (الصفحة كلها لوبي).
  *
  * ليش هنا وما هو بكل لعبة: كل لعبة تعرض الصورة بطريقتها (<img> من innerHTML،
  * new Image() للكانفس/ثري دي، background-image). فبدل تعديل 40 لعبة، الملف
@@ -26,7 +33,9 @@
  * AGPHideAvatars.mountButton(el).
  *
  * API: AGPHideAvatars.isOn() / set(bool) / toggle() / onChange(fn) /
- *      DEFAULT_SRC / isAvatarUrl(url) / mountButton(el)
+ *      setLobby(bool) / mark(url) / DEFAULT_SRC / isAvatarUrl(url) / mountButton(el)
+ *  mark(url): رابط صورة لاعب ما نقدر نعرفه من شكله (Data URL أو رابط من
+ *  خادمنا) — اللعبة تسجّله وترجع نفس الرابط: photo = AGPHideAvatars.mark(url).
  */
 (function () {
     'use strict';
@@ -45,15 +54,26 @@
         /^https?:\/\/static-cdn\.jtvnw\.net\/(jtv_user_pictures|user-default-pictures)/i,
         /^https?:\/\/[^/]*kick\.com\/images\/user\//i
     ];
+    var _marked = new Set();
+    function mark(u) {
+        if (typeof u === 'string' && u && u !== DEFAULT_SRC) {
+            _marked.add(u);
+            if (_marked.size > 800) _marked.delete(_marked.values().next().value);
+        }
+        return u;
+    }
     function isAvatarUrl(u) {
         if (typeof u !== 'string' || !u || u === DEFAULT_SRC) return false;
+        if (_marked.has(u)) return true;
         for (var i = 0; i < AVATAR_RE.length; i++) if (AVATAR_RE[i].test(u)) return true;
         return false;
     }
 
     function read() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
     var _on = read();
+    var _lobby = true;   // مرحلة اللوبي؟ (setLobby)
     var _listeners = [];
+    function active() { return _on && _lobby; }
     // الاستبدال يشتغل بصفحات الألعاب بس؛ بمكتبة الألعاب الملف يوفّر الزر والحالة فقط.
     var APPLY = /\/(games|discord-games)\//.test(location.pathname);
 
@@ -81,7 +101,7 @@
     function applyImg(img) {
         var orig = img[ORIG];
         if (!orig) return;
-        var want = _on ? DEFAULT_SRC : orig;
+        var want = active() ? DEFAULT_SRC : orig;
         var cur = srcDesc && srcDesc.get ? srcDesc.get.call(img) : nativeGetAttr.call(img, 'src');
         if (cur !== want) rawSetSrc(img, want);
     }
@@ -90,7 +110,7 @@
         if (isAvatarUrl(v)) {
             img[ORIG] = v;
             track(img);
-            rawSetSrc(img, _on ? DEFAULT_SRC : v);
+            rawSetSrc(img, active() ? DEFAULT_SRC : v);
             return;
         }
         if (img[ORIG] && v !== DEFAULT_SRC) img[ORIG] = null;
@@ -125,7 +145,7 @@
         var u = m && m[2];
         if (u && isAvatarUrl(u)) el.__agpOrigBg = s;
         if (!el.__agpOrigBg) return;
-        var want = _on ? 'url("' + DEFAULT_SRC + '")' : el.__agpOrigBg;
+        var want = active() ? 'url("' + DEFAULT_SRC + '")' : el.__agpOrigBg;
         if (s !== want && (u === DEFAULT_SRC || isAvatarUrl(u))) el.style.backgroundImage = want;
     }
 
@@ -187,6 +207,15 @@
         if (AGP && AGP.events && typeof AGP.events.emit === 'function') AGP.events.emit('ui:hideAvatarsChanged', { on: _on });
     }
 
+    var _fab = null;
+    function setLobby(v) {
+        v = !!v;
+        if (v === _lobby) return;
+        _lobby = v;
+        applyAll();
+        if (_fab) _fab.hidden = !_lobby;
+    }
+
     window.addEventListener('storage', function (e) {
         if (e.key === KEY || e.key === null) setState(read(), false);
     });
@@ -231,11 +260,14 @@
             '.agp-hav-fab:hover{background:rgba(40,32,62,.95);}' +
             '.agp-hav-fab[aria-pressed="true"]{border-color:rgba(167,139,250,.75);background:rgba(76,50,140,.9);}' +
             '.agp-hav-fab svg{width:18px;height:18px;flex:none;}' +
+            '.agp-hav-fab[hidden]{display:none;}' +
             '.agp-hav-fab:focus-visible{outline:2px solid #a78bfa;outline-offset:3px;opacity:1;pointer-events:auto;}';
         document.head.appendChild(css);
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'agp-hav-fab';
+        btn.hidden = !_lobby;
+        _fab = btn;
         mountButton(btn);
         document.body.appendChild(btn);
         var t = null;
@@ -251,6 +283,10 @@
     window.AGPHideAvatars = {
         DEFAULT_SRC: DEFAULT_SRC,
         isOn: function () { return _on; },
+        /** الصور مخفية الحين فعلياً؟ (مفعّل + مرحلة لوبي) */
+        isActive: active,
+        setLobby: setLobby,
+        mark: mark,
         set: function (on) { setState(on, true); },
         toggle: function () { setState(!_on, true); return _on; },
         onChange: function (fn) { if (typeof fn === 'function') _listeners.push(fn); },

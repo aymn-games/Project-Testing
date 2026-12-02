@@ -710,8 +710,8 @@ class Component extends DCLogic {
     if(KZ.isConnected()) return this.goLobby();
     this.setState({pop:'loading'}); KZ.connect(); clearTimeout(this._ct);
     this._ct=setTimeout(()=>{ if(this.state.pop==='loading') this.setState({pop:'error',popErr:'تعذّر الاتصال بالبث، تأكد إنك في بث مباشر وحاول مرة ثانية'}); },30000); }
-  goLobby(){ this.clearT(); this.setState({screen:'lobby',conn:'ok'}); }
-  closeLobby=()=>{ if(!this.state.players.length) return; this.startMatch(); let hide=false; try{ hide=localStorage.getItem('khazna-intro-hide')==='1'; }catch(e){} if(hide) this.goWheel(); else this.setState({intro:true,introHide:false}); };
+  goLobby(){ this.clearT(); if(window.AGPHideAvatars) AGPHideAvatars.setLobby(true); this.setState({screen:'lobby',conn:'ok'}); }
+  closeLobby=()=>{ if(!this.state.players.length) return; if(window.AGPHideAvatars) AGPHideAvatars.setLobby(false); this.startMatch(); let hide=false; try{ hide=localStorage.getItem('khazna-intro-hide')==='1'; }catch(e){} if(hide) this.goWheel(); else this.setState({intro:true,introHide:false}); };
   introStart=()=>{ try{ if(this.state.introHide) localStorage.setItem('khazna-intro-hide','1'); }catch(e){} this.setState({intro:false}); this.goWheel(); };
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; }
   goWheel(){ this.clearT(); const A=this.act(); if(A.length<=1) return this.showWinner(); const reel=[]; while(reel.length<48) reel.push(...this.shuffle(A)); reel.push(...this.shuffle(A));
