@@ -481,12 +481,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // إطار "حتحت" — منح محدود (مع بطاقة الفوز بنفس التصميم). الأصل JPG
         // 1284×1500 بخلفية سوداء والرسمة بالنص (1269×441): أُصلح خط أسود رفيع
         // كان يقطع حلقة الدائرة من اليمين، وفُرّغت الخلفية والفتحة (مع إبقاء لوح
-        // الاسم الأسود صلب)، وكُبّر لارتفاع 704 ووُسِّط على 2172×724.
+        // الاسم الأسود صلب). قُصّت الغيوم الزايدة برا القمر والفانوس (بتلاشي
+        // ناعم على الحافتين) وتعبّي عرض 2172، والكانفس أطول (898) عشان الدائرة
+        // تطلع بحجم باقي الإطارات باللوبي (اللوبي يعرض النص حول الصورة والاسم).
         // "حتحت" مطبوعة فوق اللوح، والاسم داخل اللوح الأسود بالأبيض الافتراضي.
         'frame-hathat.png': {
-            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
-            avatarLeftPct: 22.70, avatarTopPct: 33.24, avatarWidthPct: 13.26, avatarHeightPct: 39.20,
-            nameLeftPct: 41.28, nameTopPct: 37.89, nameWidthPct: 40.77, nameHeightPct: 23.09
+            canvasW: 2172, canvasH: 898, contentTop: 0, contentHeight: 898,
+            avatarLeftPct: 14.92, avatarTopPct: 33.41, avatarWidthPct: 16.76, avatarHeightPct: 38.75,
+            nameLeftPct: 38.42, nameTopPct: 38.01, nameWidthPct: 51.56, nameHeightPct: 22.90
         },
         'frame-red-lily.png': {
             canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
