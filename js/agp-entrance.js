@@ -109,7 +109,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             layers: []
         },
         sakura: {
-            tag: 'دخول الربيع', photo: 'bg.jpg', petals: true, dur: 5.5,
+            tag: 'دخول الربيع', photo: 'bg.jpg', petals: true, dur: 5.5, cardScale: 1.9,
             glow: { pink: '255,150,200', white: '255,225,238', purple: '200,150,255' },
             dim: 'radial-gradient(ellipse 70% 55% at 50% 58%, rgba(70,10,40,.38), rgba(70,10,40,.08) 60%, rgba(30,4,18,.32) 100%)',
             layers: []
@@ -181,6 +181,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-photo{position:absolute;inset:-2%;background-size:cover;background-position:50% 42%;opacity:0;will-change:transform,opacity,filter;}',
             '.agp-ent-petals{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;}',
             '.agp-ent-sakura .agp-ent-title::before{background:radial-gradient(ellipse,rgba(60,8,34,.55),rgba(60,8,34,.25) 45%,transparent 70%);}',
+            // الإطار كامل بزخارفه: بطاقة اللاعب المشتركة تقص الإطار على ارتفاع اللوبي (100px)،
+            // وهنا يبان كله (أصغر من باقي الدخوليات عشان ما يطلع برا مكانه).
+            '.agp-ent-sakura .agp-pcard-tpl{overflow:visible;}',
             '.agp-ent-sakura .agp-ent-tag{letter-spacing:4px;color:rgba(255,240,246,.95);text-shadow:0 1px 8px rgba(90,10,50,.7);}',
             '.agp-ent-bfs{position:absolute;inset:0;}',
             '.agp-ent-bf{position:absolute;left:0;top:0;width:0;height:0;perspective:520px;}',
@@ -535,7 +538,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
             '<div class="agp-ent-back"></div>' +
             (M.notes ? '<canvas class="agp-ent-notecv"></canvas>' : '') +
-            '<div class="agp-ent-card"><div class="agp-ent-card-in">' + cardHtml(player) + '</div></div>' +
+            '<div class="agp-ent-card"><div class="agp-ent-card-in"' + (M.cardScale ? ' style="transform:scale(' + M.cardScale + ')"' : '') + '>' + cardHtml(player) + '</div></div>' +
             '<div class="agp-ent-title"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
             '<div class="agp-ent-name" style="text-shadow:0 0 24px rgba(' + glow + ',.75),0 4px 12px rgba(0,0,0,.8)">' + esc(player.name || '') + '</div>' +
             '<div class="agp-ent-msg">' + esc((player.entrance && player.entrance.entranceText) || '') + '</div></div>' +
