@@ -986,6 +986,7 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-red-lily.png', display_name_ar: 'الزنبق الأحمر (منح محدود)' },
     { image_filename: 'frame-hathat.png', display_name_ar: 'حتحت (منح محدود)' },
     { image_filename: 'frame-pink-kitty.png', display_name_ar: 'القطة الوردية (منح محدود)' },
+    { image_filename: 'frame-royal-leopard.png', display_name_ar: 'النمر الملكي (منح محدود)' },
     { image_filename: 'frame-winter-deer.png', display_name_ar: 'غزال الشتاء (منح محدود)' },
     // دفعة إطارات المتجر 3 — تنباع بالمتجر، ومسجّلة هنا عشان الأدمن يقدر يمنحها
     // ويسوي لها أكواد استرداد بدون انتظار أول شراء. المتجر يعيد استخدام نفس
