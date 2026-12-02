@@ -180,7 +180,7 @@
 
     window.SHIP = {
         libraryUrl: new URL('../../games.html', location.href).href, // مكتبة الألعاب (كانت الرئيسية بالغلط)
-        keys: { setup: 'ship-settings', join: 'ship-join', roster: 'ship-roster', players: 'ship-players', guideHide: 'ship-guide-hide-v2' },
+        keys: { setup: 'ship-settings', join: 'ship-join', roster: 'ship-roster', players: 'ship-players', guideHide: 'ship-guide-hide-v3' },
         readJSON: readJSON,
         writeJSON: writeJSON,
         getSavedConnection: getSavedConnection,
