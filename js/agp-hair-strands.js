@@ -37,13 +37,15 @@ const LAYOUT = {};
  * القصّات (cut): 'straight' ناعم لين الخصر بفرق بالنص · 'wavy' طويل مموّج · 'bangs' طويل بغرّة كاملة ·
  * 'side' طويل مفروق على جنب · 'bob' متوسط لين الكتف (أطرافه مدرّجة وتلف لجوا)
  */
-export const CUTS = ['straight', 'wavy', 'bangs', 'side', 'bob', 'short', 'quiff', 'sidepart', 'capped'];
+export const CUTS = ['straight', 'wavy', 'bangs', 'side', 'bob', 'short', 'quiff', 'sidepart', 'capped', 'textured'];
 /**
  * قصّات الولد (شعر قصير لاصق بالرأس، يمشي على الفروة بدل ما يتدلّى):
  * 'short' قصير مسرّح من التاج لقدّام بغرّة خفيفة · 'quiff' رفعة قدّام وجوانب قصيرة ·
- * 'sidepart' مسرّح على جنب بفرق · 'capped' جوانب وخلف بس (تحت الطاقية)
+ * 'sidepart' مسرّح على جنب بفرق · 'capped' جوانب وخلف بس (تحت الطاقية) ·
+ * 'textured' مسحوب لورا (قصّة رجالية حديثة): فوق كثيف بحجم طبيعي مرفوع ومسحوب لورا بخصل ناعمة،
+ *   والجوانب والرقبة قصيرة لاصقة (تدريج) والأذن تبان
  */
-export const SHORT_CUTS = ['short', 'quiff', 'sidepart', 'capped'];
+export const SHORT_CUTS = ['short', 'quiff', 'sidepart', 'capped', 'textured'];
 function layout(q, HR, cut) {
     const KEY = q + ':' + cut;
     if (LAYOUT[KEY]) return LAYOUT[KEY];
@@ -113,19 +115,33 @@ function layout(q, HR, cut) {
     // شعر قصير: الشعرة تمشي على سطح الرأس (كرة الوحدة) باتجاه التسريحة، وتنتهي قبل الوجه
     const dirOf = (phi, k, o) => { const c = Math.sqrt(Math.max(0, 1 - k * k)); return o.set(Math.sin(phi) * c, k, Math.cos(phi) * c); };
     const WHORL = dirOf(Math.PI, 0.72, new THREE.Vector3());          // دوّامة التاج ورا فوق
-    const shortFn = (r) => {
-        const { phi0, y0, L, rr } = r, k0 = y0 / HR.y;
+    const shortFn = (r, isCenter) => {
+        const { phi0, y0, L, rr } = r, k0 = y0 / HR.y, MESSY = cut === 'textured';
+        // السبايكي: الشعر خصل (كل خصلة لها اتجاه وطول وطيرة خاصة)، وشعرات الخصلة تنضم لطرف مدبّب
+        const cphi = Math.round(phi0 / 0.24), ck = Math.round(k0 / 0.22);
+        const h = (n) => { const x = Math.sin(cphi * 12.9898 + ck * 78.233 + n * 37.719) * 43758.5453; return x - Math.floor(x); };
         const u = dirOf(phi0, k0, new THREE.Vector3()), d = new THREE.Vector3(), t = new THREE.Vector3();
         const front = smooth(1.2, 0.3, Math.abs(phi0)) * smooth(0.1, 0.45, k0);   // شعر قدّام فوق الجبهة
         const side = phi0 >= PART ? 1 : -1;
         let len = 0.3 + 0.2 * smooth(-0.2, 0.7, k0) + 0.06 * rr;                     // فوق أطول، الجوانب أقصر
         if (cut === 'quiff') len = front > 0.3 ? 0.55 + 0.15 * rr : 0.18 + 0.12 * smooth(-0.2, 0.7, k0);
         if (cut === 'capped') len = 0.24 + 0.06 * rr;
-        const N = 12, pts = [], jit = (rr - 0.5) * 0.5, off0 = 0.025 + 0.05 * L;
+        // شعر ولد: قدّام مرفوع لفوق (مو نازل على الجبهة)، الجوانب قصيرة والأذن تبان، والرقبة نظيفة إلا خصلة بالنص
+        const fringeLock = MESSY && front > 0.4 && k0 < 0.85;
+        const ap = Math.abs(phi0), sideK = MESSY ? smooth(0.7, 1.15, ap) * smooth(2.7, 2.1, ap) * smooth(0.6, 0.15, k0) : 0;
+        const napeK = MESSY ? smooth(0.45, -0.1, k0) * smooth(1.6, 2.4, ap) : 0;   // ورا تحت: قصير (تدريج لين الرقبة)
+        if (MESSY) len = fringeLock ? 0.42 + 0.12 * h(1) : 0.5 + 0.16 * h(1) + 0.05 * rr;
+        if (MESSY) len = len * (1 - 0.8 * Math.max(sideK, napeK)) * (1 - 0.45 * smooth(-0.2, -0.9, Math.cos(phi0)) * smooth(0.95, 0.4, k0));   // اللي جذورها ورا أقصر
+        const N = 12, pts = [], jit = (rr - 0.5) * (MESSY ? 0.2 : 0.5), off0 = MESSY ? 0.03 + 0.08 * L : 0.025 + 0.05 * L;
+        const turn = MESSY ? (h(2) - 0.5) * 0.3 : 0;   // اتجاه الخصل متقارب (مسرّح، مو منكوش)
+        const flick = MESSY ? (0.03 + 0.05 * h(3)) * (1 - Math.max(sideK, napeK)) : 0;   // الأطراف ترتفع شوي بس (ملمس طبيعي)
         for (let i = 0; i <= N; i++) {
             const s = i / N;
             // اتجاه التسريحة عند النقطة
             d.copy(u).sub(WHORL); d.y -= 0.35 + 0.5 * smooth(0.5, -0.2, u.y); d.normalize();                    // من التاج لبرا ولتحت
+            if (MESSY) d.set(0, -0.15 - 0.9 * smooth(0.2, -0.6, u.z), -1);                                         // مسحوب لورا، وورا ينزل
+            if (fringeLock) d.set(0, 1, -0.45 - 0.5 * s);                                                       // قدّام: رفعة لفوق ولورا
+            if (sideK > 0.2) d.set(-0.4 * Math.sign(u.x) * 0, -1, -0.6);                                       // الجوانب قصيرة لاصقة
             if (cut === 'quiff' && front > 0.3) d.set(0, 1, -0.7 - 0.4 * s);                                    // الرفعة: لفوق ولورا
             else if (cut === 'sidepart') {                                                                      // من الفرق للجنب، وتحت يرجع ينزل (بدون خط)
                 const w = smooth(-0.15, 0.4, u.y); t.set(side * u.z, -0.3, -side * u.x - 0.15).normalize();
@@ -133,9 +149,11 @@ function layout(q, HR, cut) {
             }
             d.x += jit * 0.25 * u.z; d.z -= jit * 0.25 * u.x;
             d.addScaledVector(u, -d.dot(u)).normalize();
+            if (turn) { t.crossVectors(u, d); d.multiplyScalar(Math.cos(turn)).addScaledVector(t, Math.sin(turn)).normalize(); }   // كل خصلة لها اتجاه
             const kk = u.y, ry = HR.y;
             let lift = off0 + puff(kk * ry) * 0.6;
             if (cut === 'quiff') lift += front * (0.3 + 0.06 * L) * smooth(0, 0.3, s) * (1 - 0.55 * smooth(0.55, 1, s));   // الرفعة منفوخة فوق الجبهة
+            else if (MESSY) lift += 0.06 * Math.sin(s * Math.PI) * smooth(-0.2, 0.6, kk) * (1 - sideK) + (fringeLock ? (0.2 + 0.05 * L) * (1 - 0.35 * smooth(0.5, 1, s)) : front * 0.12) * smooth(0, 0.35, s) * (1 - sideK) + flick * smooth(0.4, 1, s) ** 2;   // حجم + رفعة قدّام + الأطراف تطير لبرا
             else lift += 0.035 * Math.sin(s * Math.PI) * smooth(-0.3, 0.6, kk);
             pts.push(new THREE.Vector3(u.x * (HR.x + lift), u.y * (HR.y + lift), u.z * (HR.z + lift)));
             if (i === N) break;
@@ -143,11 +161,18 @@ function layout(q, HR, cut) {
             // ما ينزل على الوجه: قدّام يوقف فوق الحواجب، والجوانب فوق الأذن
             const phiN = Math.atan2(next.x, next.z), fz = smooth(1.3, 0.5, Math.abs(phiN));
             const clump = Math.sin(Math.round(phi0 / 0.11) * 12.9898) * 0.045;   // أطراف الغرّة مو مسطرة
-            const minK = (0.28 - 0.06 * L + clump) / HR.y * fz + (hairline(phiN) - 0.12) / HR.y * (1 - fz);
+            const minK = MESSY ? 0.4 / HR.y * fz + (hairline(phiN) - 0.06) / HR.y * (1 - fz)
+                : (0.28 - 0.06 * L + clump) / HR.y * fz + (hairline(phiN) - 0.12) / HR.y * (1 - fz);
             if (next.y < minK) next.y = Math.max(next.y, minK);
             u.copy(next.normalize());
         }
-        return (s, out) => { const f = Math.min(N - 1e-6, s * N), i = Math.floor(f), a = f - i; return out.copy(pts[i]).lerp(pts[i + 1], a); };
+        const at = (s, out) => { const f = Math.min(N - 1e-6, s * N), i = Math.floor(f), a = f - i; return out.copy(pts[i]).lerp(pts[i + 1], a); };
+        if (!MESSY || isCenter) return at;
+        // تنضم لمسار شعرة بنص الخصلة (نفس الطبقة) — الطرف مدبّب
+        const kc = Math.max(hairline(cphi * 0.24) / HR.y + 0.02, Math.min(0.97, ck * 0.22));
+        const cen = shortFn({ phi0: cphi * 0.24, y0: kc * HR.y, L, rr: 0.5 }, true), c = new THREE.Vector3();
+        const pull = 0.55;   // تجمّع خفيف بخصل (ملمس شعر حقيقي، مو سبايك)
+        return (s, out) => { at(s, out); cen(s, c); return out.lerp(c, Math.pow(s, 0.9) * pull); };
     };
     // الجذور: موزّعة على الفروة فوق خط الشعر (أكثر عند خط الشعر عشان ما يبان فراغ)
     const roots = [];
@@ -184,7 +209,7 @@ function layout(q, HR, cut) {
         let ws = near.map(([d]) => 1 / (d + 1e-3)), wt = ws[0] + ws[1] + ws[2]; ws = ws.map((w) => w / wt);
         for (let j = 0; j <= S + 1; j++) fns[si](Math.min(1, j / S), pts[j]);
         pts[S + 1].copy(pts[S]).multiplyScalar(2).sub(pts[S - 1]);   // بعد الطرف (للاتجاه)
-        const w0 = Q.w * (0.7 + 0.6 * r.tone) * (0.85 + 0.3 * r.L), crown = smooth(0.35, 0.85, r.y0 / HR.y);
+        const w0 = Q.w * (0.7 + 0.6 * r.tone) * (0.85 + 0.3 * r.L) * (cut === 'textured' ? 1.7 : 1), crown = smooth(0.35, 0.85, r.y0 / HR.y);
         const dark = 0.74 + 0.26 * r.L, tone = 0.88 + 0.22 * r.tone;   // الطبقة الجوانية أغمق (ظل بين الشعر)
         const base = v;
         for (let j = 0; j <= S; j++) {
