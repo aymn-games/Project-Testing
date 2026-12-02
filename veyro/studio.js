@@ -910,9 +910,13 @@
         if (it.id === selectedId) {
             n.classList.add('ob-sel');
             if (O.isVideoAlert(it) && O.partsOf(it)) n.setAttribute('data-psel', partSel);
-            var h = el('span', 'ob-handle');
-            h.title = 'كبّر / صغّر';
-            n.appendChild(h);
+            // إطار التحديد: أربع زوايا كلها تكبّر وتصغّر (من المنتصف)، ورقم الحجم يطلع وأنت تعدّل
+            ['nw', 'ne', 'sw', 'se'].forEach(function (c) {
+                var h = el('span', 'ob-handle c-' + c);
+                h.title = 'اسحب تكبّر أو تصغّر — أو عجلة الماوس فوق العنصر';
+                n.appendChild(h);
+            });
+            n.appendChild(el('span', 'ob-tfsize'));
         }
         nodes[it.id] = n;
         return n;
@@ -985,11 +989,27 @@
         else elx.style.fontSize = sv + 'em';
         return sv;
     }
-    var wheelT = null;
+    var wheelT = null, scaleT = null;
+    /** يكبّر/يصغّر العنصر بنسبة (عجلة الماوس أو + و-)، والحفظ بعد ما توقف. */
+    function scaleItem(it, k) {
+        if (it.type === 'shape') { it.w = Math.round(clamp((Number(it.w) || 40) * k, 2, 200)); it.h = Math.round(clamp((Number(it.h) || 20) * k, 1, 200) * 10) / 10; }
+        else it.size = Math.round(clamp((Number(it.size) || 5) * k, 0.8, 40) * 10) / 10;
+        rebuildNode(it);
+        tfBadge(it, 'الحجم ' + (it.type === 'shape' ? Math.round(it.w) : it.size));
+        clearTimeout(scaleT);
+        scaleT = setTimeout(function () { commit(); renderPanel(); tfDone(); }, 450);
+    }
     frame.addEventListener('wheel', function (e) {
         var selIt = selectedId && find(selectedId);
         var hit = selIt && app.classList.contains('focus') && partHit(nodes[selIt.id], e.clientX, e.clientY);
-        if (!hit) return;
+        if (!hit) {
+            // عجلة الماوس فوق العنصر المحدد = تكبير وتصغير (غير المحدد ما يتأثر، عشان التمرير العادي)
+            var sn = selIt && nodes[selIt.id];
+            if (!sn || !(e.target.closest && e.target.closest('.agp-so-item') === sn)) return;
+            e.preventDefault();
+            scaleItem(selIt, e.deltaY < 0 ? 1.05 : 1 / 1.05);
+            return;
+        }
         e.preventDefault();
         nodes[selIt.id].setAttribute('data-psel', hit.key);
         partSel = hit.key;
@@ -1035,7 +1055,9 @@
         if (!it) return;
         if (handle) {
             var r0 = n.getBoundingClientRect();
-            resize = { it: it, pid: e.pointerId, sx: e.clientX, sy: e.clientY, half: Math.max(20, r0.width / 2), size: Number(it.size) || 5, w: Number(it.w) || 40, h: Number(it.h) || 20 };
+            var cx0 = r0.left + r0.width / 2, cy0 = r0.top + r0.height / 2;
+            resize = { it: it, pid: e.pointerId, cx: cx0, cy: cy0, d0: Math.max(10, Math.hypot(e.clientX - cx0, e.clientY - cy0)), size: Number(it.size) || 5, w: Number(it.w) || 40, h: Number(it.h) || 20, raf: 0 };
+            n.classList.add('ob-tf-on');
             return;
         }
         if (selectedId !== it.id) { select(it.id); n = nodes[it.id] || n; }
@@ -1062,22 +1084,59 @@
             return;
         }
         if (resize && e.pointerId === resize.pid) {
-            // المقبض بالزاوية اليسار تحت: نبعد عنه = يكبر
-            var d = ((resize.sx - e.clientX) + (e.clientY - resize.sy)) / 2;
-            var k = clamp(1 + d / resize.half, 0.15, 6);
+            // أي زاوية: نبعد عن منتصف العنصر = يكبر، نقرّب = يصغر (العنصر يكبر من منتصفه)
+            var k = clamp(Math.hypot(e.clientX - resize.cx, e.clientY - resize.cy) / resize.d0, 0.15, 6);
             var it = resize.it;
             if (it.type === 'shape') { it.w = Math.round(clamp(resize.w * k, 2, 200)); it.h = Math.round(clamp(resize.h * k, 1, 200) * 10) / 10; }
             else it.size = Math.round(clamp(resize.size * k, 0.8, 40) * 10) / 10;
-            rebuildNode(it);
+            // نرسم مرة وحدة كل فريم بس (الوعاء والتوب ثقيلين لو انعاد رسمهم مع كل حركة ماوس)
+            if (!resize.raf) resize.raf = requestAnimationFrame(function () {
+                if (!resize) return;
+                resize.raf = 0;
+                rebuildNode(resize.it);
+                tfBadge(resize.it, 'الحجم ' + (resize.it.type === 'shape' ? Math.round(resize.it.w) : resize.it.size));
+            });
             return;
         }
         if (!drag || e.pointerId !== drag.pid) return;
         var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
         if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
-        drag.it.pos[drag.key] = { x: clamp(drag.px + dx / F.w, 0.01, 0.99), y: clamp(drag.py + dy / F.h, 0.01, 0.99) };
+        var nx = clamp(drag.px + dx / F.w, 0.01, 0.99), ny = clamp(drag.py + dy / F.h, 0.01, 0.99);
         var n = nodes[drag.it.id];
-        if (n) { n._pos = drag.it.pos[drag.key]; O.place(n, n._pos, F); }
+        // مغناطيس: المنتصف وحواف الشاشة يمسكون العنصر لو قرّبت منهم (8 بكسل)، ويطلع خط إرشاد. Alt = بدون مغناطيس
+        var gx = null, gy = null;
+        if (n && !e.altKey) {
+            var hw = n.offsetWidth / 2 / F.w, hh = n.offsetHeight / 2 / F.h, tx = 8 / F.w, ty = 8 / F.h;
+            [[0.5, 0.5], [hw, 0], [1 - hw, 1]].forEach(function (c) { if (gx == null && Math.abs(nx - c[0]) < tx) { nx = c[0]; gx = c[1]; } });
+            [[0.5, 0.5], [hh, 0], [1 - hh, 1]].forEach(function (c) { if (gy == null && Math.abs(ny - c[0]) < ty) { ny = c[0]; gy = c[1]; } });
+        }
+        guides(gx, gy);
+        drag.it.pos[drag.key] = { x: nx, y: ny };
+        if (n) { n._pos = drag.it.pos[drag.key]; O.place(n, n._pos, F); if (drag.moved) tfBadge(drag.it, Math.round(nx * 100) + '٪ · ' + Math.round(ny * 100) + '٪'); }
     });
+
+    /** خطوط الإرشاد وقت السحب (gx/gy = 0 حافة، 0.5 منتصف، 1 حافة — null = بدون). */
+    var guideEls = null;
+    function guides(gx, gy) {
+        if (!guideEls) { guideEls = [el('i', 'ob-guide v'), el('i', 'ob-guide h')]; }
+        [[guideEls[0], gx, 'left'], [guideEls[1], gy, 'top']].forEach(function (g) {
+            if (g[1] == null) { if (g[0].parentNode) g[0].remove(); return; }
+            g[0].style[g[2]] = (g[1] * 100) + '%';
+            if (g[0].parentNode !== frame) frame.appendChild(g[0]);
+        });
+    }
+    /** رقم الحجم أو المكان فوق العنصر المحدد وقت التعديل. */
+    function tfBadge(it, text) {
+        var n = nodes[it.id], b = n && n.querySelector('.ob-tfsize');
+        if (!b) return;
+        b.textContent = text;
+        n.classList.add('ob-tf-on');
+    }
+    function tfDone() {
+        guides(null, null);
+        var n = selectedId && nodes[selectedId];
+        if (n) n.classList.remove('ob-tf-on');
+    }
 
     function endPointer(e) {
         if (partDrag && e.pointerId === partDrag.pid) {
@@ -1092,10 +1151,11 @@
             if (again || pd.size) renderPanel();
             return;
         }
-        if (resize && e.pointerId === resize.pid) { resize = null; commit(); renderPanel(); return; }
+        if (resize && e.pointerId === resize.pid) { var rz = resize; resize = null; cancelAnimationFrame(rz.raf); rebuildNode(rz.it); commit(); renderPanel(); tfDone(); return; }
         if (!drag || e.pointerId !== drag.pid) return;
         var moved = drag.moved;
         drag = null;
+        tfDone();
         if (moved) commit();
     }
     window.addEventListener('pointerup', endPointer);
@@ -1112,6 +1172,9 @@
             p.y = clamp(p.y + moves[e.key][1], 0.01, 0.99);
             placeNode(it);
             commit();
+        } else if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            scaleItem(it, e.key === '-' || e.key === '_' ? 1 / 1.05 : 1.05);
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
             e.preventDefault();
             removeItem(it);
@@ -1785,7 +1848,7 @@
         else if (it.type === 'lastdonation') lastDonationProps(it, box);
         else if (it.type === 'tts') ttsProps(it, box);
         else if (it.type === 'music') musicProps(it, box);
-        box.appendChild(el('div', 'ob-hint', 'اسحبه على شاشة البث لأي مكان، وكبّره من النقطة اللي بزاويته. بالكيبورد: الأسهم للتحريك، Delete للحذف، Ctrl+D للتكرار، Esc للرجوع.'));
+        box.appendChild(el('div', 'ob-hint', 'اسحبه على شاشة البث لأي مكان (يمسك بالمنتصف والحواف لحاله — Alt بدون)، وكبّره من أي زاوية أو بعجلة الماوس. بالكيبورد: الأسهم للتحريك، + و- للحجم، Delete للحذف، Ctrl+D للتكرار، Esc للرجوع.'));
     }
 
     /** أزرار العنصر (ترتيب، تكرار، إخفاء، حذف): ثابتة فوق اللوحة، ما تحتاج تنزل لآخرها. */
@@ -5541,11 +5604,32 @@
         if (kind === 'login') {
             buildLoginForm(f);
         } else if (kind === 'preview') {
-            f.appendChild(el('h2', null, 'قريباً'));
-            f.appendChild(el('p', null, 'Veyro بمرحلة التجربة الحين ومتاح للإدارة بس. شاشات البث الحالية شغّالة زي ما هي من حسابك.'));
-            var c = el('a', 'ob-btn primary lg', 'شاشات البث الحالية');
+            // يوضّح أي حساب داخل (كثير يجرّب بحساب ثاني أو بنافذة متخفية)، ويعيد التحقق بدون ما يطلع من فيرو
+            var gu = gateUser || me || {};
+            f.appendChild(el('h2', null, 'فيرو بمرحلة التجربة'));
+            f.appendChild(el('p', null, 'متاح الحين للإدارة وللحسابات اللي عندها صلاحية «تجربة Veyro».'));
+            var who = el('div', 'ob-gwho');
+            who.appendChild(el('span', null, 'داخل بحساب:'));
+            who.appendChild(el('b', null, (gu.display_name || gu.username || 'حسابك') + (gu.username ? ' (@' + gu.username + ')' : '')));
+            f.appendChild(who);
+            f.appendChild(el('p', 'ob-gsub', 'لو عطيت هالحساب الصلاحية للحين، اضغط «تحقّق مرة ثانية» وتنفتح على طول. ولو ما انفتحت، تأكد إنك داخل بنفس الحساب اللي عطيته الصلاحية.'));
+            var again = button('', 'ob-btn primary lg', function () {
+                again.disabled = true;
+                again.lastChild.textContent = 'يتحقق…';
+                setTimeout(function () { gate.hidden = true; start(true); }, 300);
+            });
+            again.innerHTML = svg(ic('check'));
+            again.appendChild(el('span', null, 'تحقّق مرة ثانية'));
+            f.appendChild(again);
+            var acts = el('div', 'ob-gacts');
+            acts.appendChild(button('دخول بحساب ثاني', 'ob-btn ghost', function () {
+                var done = function () { me = null; gateUser = null; renderUser(); showGate('login'); };
+                if (window.AGPAuth && window.AGPAuth.logout) window.AGPAuth.logout().then(done, done); else done();
+            }));
+            var c = el('a', 'ob-btn ghost', 'المحرر القديم');
             c.href = '../overlay/index.html';
-            f.appendChild(c);
+            acts.appendChild(c);
+            f.appendChild(acts);
         } else if (kind === 'blocked') {
             var banned = vyInfo && vyInfo.status === 'banned';
             f.appendChild(el('h2', null, banned ? 'حسابك محظور من فيرو' : 'حسابك موقوف مؤقتاً'));
@@ -5766,11 +5850,13 @@
      * مو من الكاش. لفتحه للستريمرز: خلّ PREVIEW_ADMIN_ONLY = false.
      */
     var PREVIEW_ADMIN_ONLY = true;
+    var gateUser = null; // الحساب اللي طلعت له بوابة «مرحلة التجربة» (يبان فيها)
 
-    function start() {
+    /** fresh = «تحقّق مرة ثانية»: سيرفر فيرو يسأل سيرفر الألعاب من جديد بدل النتيجة المحفوظة (5 دقايق). */
+    function start(fresh) {
         renderUser();
         if (!token()) { renderHome(); showGate('login'); return; }
-        api('GET', '/api/auth/me').then(function (m) {
+        api('GET', '/api/auth/me' + (fresh === true ? '?fresh=1' : '')).then(function (m) {
             if (m._status === 401) { renderHome(); showGate('login'); return; }
             if (!m.success || !m.user) { renderHome(); showGate('error'); return; }
             // لوحة تحكم فيرو (veyro/admin.html): حالة الحساب، «للأدمن بس»، الاشتراك الإلزامي، والإعلان
@@ -5781,7 +5867,7 @@
             // الأدمن، أو حساب عنده صلاحية «تجربة Veyro» (من لوحة الأدمن أو لوحة فيرو)
             var special = m.user.role === 'admin' || Boolean(m.user.permissions && m.user.permissions.veyro_tester) || Boolean(vyInfo && vyInfo.isAdmin);
             var previewOnly = vyInfo ? vyInfo.previewAdminOnly : PREVIEW_ADMIN_ONLY;
-            if (previewOnly && !special) { renderHome(); showGate('preview'); return; }
+            if (previewOnly && !special) { gateUser = m.user; renderHome(); showGate('preview'); return; }
             if (vyInfo && vyInfo.requireSub && !special && !(vyInfo.sub && vyInfo.sub.active)) { renderHome(); showGate('subscribe'); return; }
             loadScreens();
         }).catch(function () { renderHome(); showGate('error'); });

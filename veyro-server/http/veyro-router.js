@@ -507,11 +507,11 @@ function handleStreamlabsOAuthStart(req, res, body, user) {
 
 /**
  * GET /api/streamlabs/oauth/callback?code=&state= (رجوع Streamlabs) → socket token → نفس ربط لصق الرمز،
- * ويرجّع الستريمر لـVeyro: veyro/index.html?sl=<ok|cancelled|expired|failed|invalid_token>#tools/donations
+ * ويرجّع الستريمر لصفحة «ربط ستريم لابز» بفيرو: veyro/index.html?view=streamlabs&sl=<ok|cancelled|expired|failed|invalid_token>
  */
 function handleStreamlabsOAuthCallback(req, res) {
   function back(status) {
-    res.writeHead(302, { Location: config.frontendBaseUrl + '/veyro/index.html?sl=' + encodeURIComponent(status) + '#tools/donations' });
+    res.writeHead(302, { Location: config.frontendBaseUrl + '/veyro/index.html?view=streamlabs&sl=' + encodeURIComponent(status) });
     res.end();
   }
   var oauth = require('../streamlabs/streamlabs-oauth').get();
@@ -676,7 +676,9 @@ function handle(req, res) {
   if (!route) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
   var token = extractBearerToken(req);
   // الحساب بس للمسارات المحمية (روابط الشاشات العامة ما تسأل سيرفر الألعاب أبداً)
-  var auth = route.requireAuth ? coreAuth.get().resolve(token) : Promise.resolve({ user: null });
+  // ?fresh=1 على /api/auth/me = «تحقّق مرة ثانية» (صلاحية انعطت توها): يسأل سيرفر الألعاب بدل النتيجة المحفوظة
+  var fresh = pathname === '/api/auth/me' && /[?&]fresh=1(&|$)/.test(req.url || '');
+  var auth = route.requireAuth ? coreAuth.get().resolve(token, { fresh: fresh }) : Promise.resolve({ user: null });
   auth.then(function (a) {
     if (route.requireAuth && !a.user) {
       if (route.rawBody) req.resume();
