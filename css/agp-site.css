@@ -911,6 +911,7 @@ main .glass{background-color:rgba(20,16,34,.86)}
 .lib-act.upd:hover{background:rgba(178,140,245,.12);border-color:rgba(178,140,245,.5);transform:translateY(-2px)}
 .lib-act.upd[aria-expanded="true"]{background:rgba(178,140,245,.18);border-color:rgba(178,140,245,.6)}
 .lib-act.upd svg{color:var(--brand-primary)}
+.lib-act.hav[aria-pressed="true"]{background:rgba(178,140,245,.22);border-color:rgba(178,140,245,.75)}
 .lib-act.upd.has svg{animation:gl-upd-ring 2.4s ease-in-out infinite;transform-origin:50% 10%}
 .lib-act .dot{position:absolute;top:-6px;inset-inline-end:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font:700 .72rem/16px var(--f-num);text-align:center;border:2px solid #0d0b14;animation:gl-upd-ping 1.6s infinite}
 .lib-act .dot[hidden]{display:none}
