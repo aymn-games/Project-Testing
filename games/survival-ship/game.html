@@ -289,7 +289,7 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
           </div>
 
           <div style="display:flex;flex-direction:column;gap:10px">
-            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:900 19px 'Zain'">❓ أنواع الأسئلة</span><span style="font:400 14px 'Zain';color:#8a90b5">{{ typesOn }} من 8 مفعّلة · اضغط للتشغيل أو الإطفاء</span></div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:900 19px 'Zain'">❓ أنواع الأسئلة</span><span style="font:400 14px 'Zain';color:#8a90b5">{{ typesOn }} من {{ typesAll }} مفعّلة · اضغط للتشغيل أو الإطفاء</span></div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
               <sc-for list="{{ typeBtns }}" as="t" hint-placeholder-count="8">
                 <button onClick="{{ t.flip }}" role="switch" aria-checked="{{ t.on }}" style="height:50px;padding:0 12px;border-radius:14px;cursor:pointer;display:flex;align-items:center;gap:10px;background:{{ t.bg }};border:1.5px {{ t.bs }} {{ t.bd }};color:{{ t.fg }};font:800 16px 'Zain';text-align:right;transition:all .2s" style-hover="filter:brightness(1.15)">
@@ -405,7 +405,7 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
           <span style="font:900 28px 'Zain';color:#fff">طريقة اللعب</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:12px">
-          <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(252,211,77,.14);font:900 26px 'Zain';color:#fcd34d">ط</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">يتم اختيار حرف وفئة: اسم، نبات، جماد أو بلاد</span></div>
+          <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(252,211,77,.14);font:900 26px 'Zain';color:#fcd34d">ط</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">يتم اختيار حرف وفئة: اسم، نبات، جماد، بلاد، مهن أو سيارات</span></div>
           <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(56,189,248,.14);font:400 24px/1 'Zain'">💬</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">صاحب الدور يكتب إجابته في الشات قبل ما يخلص الوقت</span></div>
           <div style="display:flex;align-items:center;gap:14px"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(251,113,133,.14);font:400 24px/1 'Zain'">🌊</span><span style="font:700 18px/1.5 'Zain';color:#e0e7ff;text-wrap:pretty">إجابة غلط أو تأخير = ينرمي في البحر، وآخر واحد على السفينة يفوز</span></div>
           <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(242,135,106,.1);border:1px solid rgba(242,135,106,.3)"><span style="width:46px;height:46px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;background:rgba(242,135,106,.18);font:400 24px/1 'Zain'">🛟</span><span style="font:700 18px/1.5 'Zain';color:#ffe4dc;text-wrap:pretty"><b style="font-weight:900;color:#fff">طوق النجاة</b> <span style="font:900 12px 'Zain';padding:2px 8px;border-radius:999px;background:#ff5a00;color:#fff;vertical-align:middle">جديد</span><br>وأنت على السفينة أرسل الهدية المحددة وتلبس طوق برتقالي يبان عليك. أول مرة تغلط أو يخلص وقتك ما تطيح في البحر — الطوق ينقذك ويختفي وتكمل اللعب</span></div>
@@ -470,7 +470,12 @@ const EXPR={
  sad3:{eyeH:24,eyeT:42,browD:'block',bL:-26,bR:26,browT:30,mw:14,mh:8,mr:'8px 8px 4px 4px',mbg:'#7c2d12',mbb:'none',sweatD:'none',glossD:'block',wetM:20,tearD:'block',tear2D:'block',mAn:'quiver .22s ease-in-out infinite'},
  shocked:{eyeH:22,eyeT:43,browD:'block',bL:-6,bR:6,browT:31,mw:17,mh:20,mr:'50%',mbg:'#7c2d12',mbb:'none',sweatD:'none'}};
 const BASE_EXPR={ok:'normal',leak:'tense',drop:'scared',sway:'shocked'};
-const TYPES=[{label:'اسم',icon:'👤',c:'#f472b6'},{label:'نبات',icon:'🌿',c:'#4ade80'},{label:'جماد',icon:'🪨',c:'#fbbf24'},{label:'بلاد',icon:'🌍',c:'#38bdf8'}];
+const TYPES=[{label:'اسم',icon:'👤',c:'#f472b6'},{label:'نبات',icon:'🌿',c:'#4ade80'},{label:'جماد',icon:'🪨',c:'#fbbf24'},{label:'بلاد',icon:'🌍',c:'#38bdf8'},
+  {label:'مهن',icon:'💼',c:'#a78bfa',ex:'ثذظهي'},
+  {label:'سيارات',icon:'🚗',c:'#fb7185',ex:'ثحخذزصضطظعغقو'}];
+// حروف كل فئة: الحروف العامة ناقص الحروف المستبعدة للفئة (ex) — لأن كلماتها نادرة أو معدومة بهالحرف
+const LETTERS='ابتجحدرزسشصطعفقكلمنهوي';
+const letterPool=(T,skip)=>{ const all=LETTERS.split('').filter(c=>!(T.ex||'').includes(c)), p=all.filter(c=>c!==skip); return p.length?p:all; };
 const GIFTS=[['🌹','وردة'],['💖','قلب'],['🍩','دونات'],['🎈','بالونات'],['🦁','أسد'],['🌌','مجرة']];
 const TIMES=[10,15,20,25,30];
 const bgOf=c=>`radial-gradient(circle at 34% 26%, ${c[1]} 0%, ${c[0]} 36%, ${c[2]} 100%)`;
@@ -493,7 +498,7 @@ class Component extends DCLogic {
       cam:null, chat:[], autoJoin:false, joinNotes:[], settingsOpen:false, exitOpen:false, scale:1, narrow:innerWidth<820, logo:false };
     this.confetti=Array.from({length:46},(_,i)=>({x:(Math.random()*100).toFixed(1),w:8+Math.round(Math.random()*8),h:12+Math.round(Math.random()*10),c:rand(['#fbbf24','#38bdf8','#f472b6','#a78bfa','#34d399','#fff']),d:(4+Math.random()*4).toFixed(2),dl:(-Math.random()*8).toFixed(2)})); }
   loadCfg(){ const c=SHIP.readJSON(SHIP.keys.setup,{})||{};
-    return { sys:[0,1,2,3].includes(c.sys)?c.sys:2, time:TIMES.includes(c.time)?c.time:15, types:Array.isArray(c.types)&&c.types.length===TYPES.length&&c.types.some(Boolean)?c.types:TYPES.map(()=>true), gift:c.gift>=0&&c.gift<6?c.gift:0, extra:!!c.extra, ring:!!c.ring&&!!c.giftId, ringGift:c.giftId||null, ringName:c.giftName||'', ringCoins:+c.giftCoins||0, ringUses:Math.max(0,+c.ringUses||0), duel:c.mode===1 }; }
+    return { sys:[0,1,2,3].includes(c.sys)?c.sys:2, time:TIMES.includes(c.time)?c.time:15, types:(()=>{ const t=Array.isArray(c.types)?TYPES.map((x,i)=>i<c.types.length?!!c.types[i]:true):null; return t&&t.some(Boolean)?t:TYPES.map(()=>true); })(), gift:c.gift>=0&&c.gift<6?c.gift:0, extra:!!c.extra, ring:!!c.ring&&!!c.giftId, ringGift:c.giftId||null, ringName:c.giftName||'', ringCoins:+c.giftCoins||0, ringUses:Math.max(0,+c.ringUses||0), duel:c.mode===1 }; }
   save(){ const S=this.state; SHIP.writeJSON(SHIP.keys.setup,{...SHIP.readJSON(SHIP.keys.setup,{}),sys:S.sys,time:S.time,types:S.types,gift:S.gift,extra:S.extra}); }
   fresh(){ const r=this.roster;
     const slots=this.layout(r.length);
@@ -552,7 +557,7 @@ class Component extends DCLogic {
     const cur=queue[0];
     // نمط المواجهة: صاحب الدور + اللي بعده بالطابور، ولو ما بقى غيره بالجولة (عدد فردي) خصمه عشوائي من الباقين
     let pair=null; if(this.cfg.duel){ const opp=queue[1]!=null?queue[1]:rand(al.filter(p=>p.id!==cur)).id; pair=[cur,opp]; }
-    const S=this.state, on=TYPES.map((t,i)=>i).filter(i=>S.types[i]), ti=rand(on.length?on:[0]), T=TYPES[ti], POOL='ابتجحدرزسشصطعفقكلمنهوي'.split('').filter(c=>c!==this.lastL), letter=rand(POOL), pre={ti,letter}; this.lastL=letter;
+    const S=this.state, on=TYPES.map((t,i)=>i).filter(i=>S.types[i]), ti=rand(on.length?on:[0]), T=TYPES[ti], POOL=letterPool(T,this.lastL), letter=rand(POOL), pre={ti,letter}; this.lastL=letter;
     const nm=pair?pair.map(id=>S.players.find(p=>p.id===id).name).join(' و '):S.players.find(p=>p.id===cur).name;
     this.setState({paused:false,chat:[],fallFx:null,popShake:false,landShake:false,camFall:null,fxk:null,cam:null,duel:null,phase:'shuffle',cur,queue:queue.slice(pair&&queue[1]!=null?2:1),round,status:'turn',okId:null,badId:null,q:null,left:S.time,total:S.time,intro:null,
       shuf:{name:'…',type:'…',ic:'🎲',letter:'؟',lock:false},ev:{icon:'🎲',text:'خلط عشوائي للدور القادم…'}});
@@ -821,7 +826,7 @@ class Component extends DCLogic {
         pick:()=>{ this.setState({sys:i},()=>this.save()); }}; }),
       preview:[stage('ok',bgOf(COLORS[2])),...SYS[S.sys].stages.map(k2=>stage(k2,bgOf(COLORS[2]))),{...STG.ok,label:'ذهبي',bg:bgOf(GOLD),op:1,popD:'none',lc:'#fde68a',haloD:'block'}],
       timeOpts:TIMES.map(t=>({lbl:t,...seg(S.time===t),set:()=>this.setState({time:t},()=>this.save())})),
-      typesOn:S.types.filter(Boolean).length,
+      typesOn:S.types.filter(Boolean).length, typesAll:TYPES.length,
       typeBtns:TYPES.map((t,i)=>{ const on=S.types[i]; return {label:t.label,icon:t.icon,on:String(on),check:on?'✓':'',iop:on?1:.4,
         bg:on?'rgba(56,189,248,.1)':'rgba(255,255,255,.02)',bd:on?'rgba(125,211,252,.5)':'rgba(255,255,255,.12)',bs:on?'solid':'dashed',fg:on?'#f4f2f8':'#6f7396',
         boxBg:on?'#0ea5e9':'transparent',boxBd:on?'#bae6fd':'rgba(255,255,255,.25)',
