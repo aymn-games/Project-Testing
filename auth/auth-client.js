@@ -776,6 +776,12 @@ function setFrameName(frameType, frameRef, style) {
     } });
 }
 
+/** Owner picks the colour of a coloured package (frame.skin / frame.skinColors) —
+ * applies to the frame and both cards. result.error: invalid_skin | invalid_color | not_owned */
+function setSkinColor(skin, color) {
+    return request('/api/collectibles/skin-color', { method: 'POST', body: { skin: skin, color: color } });
+}
+
 /** Admin only — clears a user's custom name on a frame (back to the TikTok name). */
 function adminResetFrameName(userId, frameType, frameRef) {
     return request('/api/admin/collectibles/frame-name-reset', { method: 'POST', body: { userId: userId, frameType: frameType, frameRef: frameRef } });
@@ -890,6 +896,15 @@ function toggleWinCard(cardKey, enabled) {
 /** شخصية الأنمي بالألعاب: 'girl' أو 'boy'، أو null = شكل عشوائي (docs/CHARACTERS.md). */
 function setCharacter(kind) {
     return request('/api/character/set', { method: 'POST', body: { kind: kind || null } });
+}
+
+/** شكل الشخصية كامل (ملامح MafiaLooks: girl, skin, hair, hairC, shirt, pants, outfit, accs, accC)، أو null = عشوائي.
+ * يطلع مع اللاعب بالألعاب ثلاثية الأبعاد وبالمافيا (docs/CHARACTERS.md). */
+function setCharacterLook(look) {
+    return request('/api/character/look', { method: 'POST', body: { look: look || null } });
+}
+function getCharacterLook() {
+    return request('/api/character/look');
 }
 
 /** Called on round/match end. participants: [{tiktokUsername, won}].
@@ -1368,6 +1383,7 @@ global.AGPAuth = {
     adminClearEntrance: adminClearEntrance,
     equipFrame: equipFrame,
     setFrameName: setFrameName,
+    setSkinColor: setSkinColor,
     adminResetFrameName: adminResetFrameName,
     challengeSearch: challengeSearch,
     challengeInbox: challengeInbox,
@@ -1451,6 +1467,8 @@ global.AGPAuth = {
     adminRevokeWinCard: adminRevokeWinCard,
     toggleWinCard: toggleWinCard,
     setCharacter: setCharacter,
+    setCharacterLook: setCharacterLook,
+    getCharacterLook: getCharacterLook,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
     getCoinWallet: getCoinWallet,

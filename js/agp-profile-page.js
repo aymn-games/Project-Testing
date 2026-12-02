@@ -778,13 +778,17 @@
     if (!frames.length) grid.appendChild(emptyNote('ما عندك إطارات بعد. تجيك من المتجر أو المستويات أو أكواد الجوائز.'));
     frames.forEach(function (f) {
       var ctl = h('div', { class: 'pf-item-ctl' }, [f.equipped ? null : (S.owner ? actionBtn('تفعيل', function () { return window.AGPAuth.equipFrame(f.frameType, f.frameRef); }) : null)]);
-      grid.appendChild(itemCard({ img: f.imageFilename, name: f.displayNameAr || f.frameRef, artHeight: 76, status: f.equipped ? pill('مفعّل', 'ok') : null, control: ctl }));
+      grid.appendChild(itemCard({ img: f.previewImage || f.imageFilename, name: f.displayNameAr || f.frameRef, artHeight: 76, status: f.equipped ? pill('مفعّل', 'ok') : null, control: ctl }));
       isAnimatedImage(f.imageFilename).then(function (moving) {
         if (moving) ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openFramePreview(f); } }, [icon('play'), 'معاينة الحركة']));
       });
       // إطار يسمح بتخصيص الاسم: صاحبه يكتب اسمه ويختار خطه ولونه وحجمه.
       if (S.owner && f.nameCustomizable) {
         ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openFrameNameEditor(p, f); } }, ['✎ تخصيص الاسم']));
+      }
+      // باكج ملوّن (مثل الزنبق الأحمر): لون واحد للإطار وبطاقتي الإقصاء والفوز.
+      if (S.owner && f.skin && f.skinColors && f.skinColors.length > 1) {
+        ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openSkinColorEditor(p, f); } }, ['🎨 لون الباكج']));
       }
     });
     body.appendChild(panel('إطاراتي', S.owner ? h('a', { href: '#codes', class: 'pf-link', 'data-sec': 'codes' }, 'عندك كود؟') : plural(frames.length, 'إطار', 'إطار'), [grid]));
@@ -816,7 +820,7 @@
     function paint() {
       var html = PC.renderHtml({
         id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null }
+        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null }
       }, { showFrame: true });
       var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
       stage.innerHTML = '';
@@ -912,22 +916,188 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
   }
 
-  function renderCharacter(body, p) {
-    var cur = p.character === 'girl' || p.character === 'boy' ? p.character : null;
-    var grid = h('div', { class: 'pf-items pf-items-3 pf-items-chars' });
-    [
-      { kind: 'girl', name: 'بنت', img: 'assets/characters/girl.png' },
-      { kind: 'boy', name: 'ولد', img: 'assets/characters/boy.png' },
-      { kind: null, name: 'عشوائي', img: null }
-    ].forEach(function (opt) {
-      var active = opt.kind === cur;
-      var control = S.owner && !active ? actionBtn('اختيار', function () { return window.AGPAuth.setCharacter(opt.kind); }) : null;
-      grid.appendChild(itemCard({ img: opt.img, glyph: opt.img ? null : '؟', name: opt.name, artHeight: 170, status: active ? pill('مختارة', 'ok') : null, control: control }));
+  /* ---------- لون الباكج: لون واحد يطبق على الإطار وبطاقتي الإقصاء والفوز.
+   * المعاينة بنفس شكل الألعاب (AGP.playerCard وAGP.elimCard). الحفظ: AGPAuth.setSkinColor. */
+  var SKIN_COLOR_INFO = {
+    red: { label: 'أحمر (الأصلي)', swatch: '#e0142c' }, blue: { label: 'أزرق', swatch: '#3b7bff' },
+    purple: { label: 'بنفسجي', swatch: '#9b4dff' }, pink: { label: 'وردي', swatch: '#ff3ea5' },
+    green: { label: 'أخضر', swatch: '#22c55e' }, gold: { label: 'ذهبي', swatch: '#f0b429' }
+  };
+  var SKIN_COLOR_ERRORS = { not_owned: 'ما تملك هذا الباكج.', invalid_color: 'اللون غير متاح.', invalid_skin: 'هذا الإطار ما له ألوان.' };
+  function openSkinColorEditor(p, f) {
+    var A = window.AymanGamesPlatform || {};
+    var PC = A.playerCard, EC = A.elimCard;
+    var st = { color: f.color || f.skinColors[0] };
+    var me = { id: 'preview', name: p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null };
+    var sheet = openSheet('لون الباكج', 'اللون يتغير بالإطار وبطاقة الإقصاء وبطاقة الفوز مع بعض.');
+    var sheetEl = sheet.body.closest('.agp-ed-sheet');
+    if (sheetEl) sheetEl.classList.add('pf-fn-sheet');
+    var stage = h('div', { class: 'pf-fn-stage', style: 'flex-direction:column;gap:14px' });
+    function paint() {
+      stage.innerHTML = '';
+      stage.appendChild(h('span', { class: 'pf-fn-stage-tag', text: 'معاينة' }));
+      if (PC) {
+        var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
+        stage.appendChild(h('div', { style: 'zoom:' + z.toFixed(2), html: PC.renderHtml({ id: 'preview', name: me.name, avatarUrl: me.avatarUrl,
+          frame: { imageFilename: f.imageFilename, customName: f.customName || null, color: st.color } }, { showFrame: true }) }));
+      }
+      var elimMe = Object.assign({}, me, { elimCard: { cardKey: f.skin, color: st.color } });
+      if (EC && EC.canShow(elimMe)) {
+        stage.appendChild(h('div', { style: 'width:100%;max-width:420px;line-height:0', html: EC.renderHtml(elimMe, { name: 'لاعب', avatarUrl: null }) }));
+      }
+    }
+    var colorName = h('small');
+    var swatches = h('div', { class: 'pf-fn-swatches', role: 'radiogroup', 'aria-label': 'لون الباكج' });
+    function drawColors() {
+      swatches.innerHTML = '';
+      f.skinColors.forEach(function (k) {
+        var c = SKIN_COLOR_INFO[k] || { label: k, swatch: '#888' };
+        var on = st.color === k;
+        if (on) colorName.textContent = c.label;
+        var b = h('button', { type: 'button', class: 'pf-fn-sw' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'aria-label': c.label, title: c.label,
+          style: 'background:' + c.swatch + ';box-shadow:' + (on ? '' : '0 0 10px ' + c.swatch + '55') });
+        b.addEventListener('click', function () { st.color = k; drawColors(); paint(); });
+        swatches.appendChild(b);
+      });
+    }
+    drawColors();
+    var saveBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', text: 'حفظ اللون' });
+    saveBtn.addEventListener('click', function () {
+      saveBtn.disabled = true;
+      window.AGPAuth.setSkinColor(f.skin, st.color).then(function (r) {
+        if (r && r.success) { showToast('انحفظ اللون.'); setTimeout(function () { window.location.reload(); }, 600); return; }
+        saveBtn.disabled = false;
+        showToast(SKIN_COLOR_ERRORS[r && r.error] || 'تعذّر الحفظ، حاول مرة ثانية.', true);
+      }, function () { saveBtn.disabled = false; showToast('تعذّر الحفظ، حاول مرة ثانية.', true); });
     });
-    body.appendChild(panel(null, null, [
-      h('p', { class: 'pf-muted', text: 'شخصيتك الثري دي تطلع معك بالألعاب لما يكون حسابك موثّق بتيك توك.' }),
-      grid
+    sheet.body.appendChild(stage);
+    sheet.body.appendChild(h('div', { class: 'pf-fn-rows' }, [
+      h('div', { class: 'pf-fn-row' }, [h('div', { class: 'pf-fn-label' }, ['اللون', colorName]), h('div', { class: 'pf-fn-ctl' }, [swatches])])
     ]));
+    sheet.body.appendChild(h('div', { class: 'pf-fn-actions' }, [saveBtn]));
+    paint();
+  }
+
+  /* ---------- الشخصيات: شخصية اللاعب بالألعاب (شخصيات المافيا — js/agp-vrm-characters.js).
+     معاينة ثري دي تلف (js/agp-look-studio.js)، وتحتها تبويبات: الأساس (ولد/بنت والبشرة) · الشعر · اللبس · الإكسسوارات.
+     الشكل ينحفظ بالحساب (AGPAuth.setCharacterLook)، ويطلع مع اللاعب بالألعاب ثلاثية الأبعاد وبالمافيا (النسخة المعروفة). */
+  var lookStudio = null, lookStudioP = null;
+  function renderCharacter(body, p) {
+    var L = window.MafiaLooks;
+    if (lookStudio) { lookStudio.dispose(); lookStudio = null; }
+    if (!L) { body.appendChild(panel(null, null, [emptyNote('تعذّر تحميل محرر الشخصية. حدّث الصفحة.')])); return; }
+    var saved = p.characterLook || null;
+    var look = L.fitGender(JSON.parse(JSON.stringify(saved || L.randomLook())));
+    var tab = segMemory.character || 'base', accSel = -1;
+
+    // المعاينة: ثري دي، وقبل ما تتحمّل (أو لو ما اشتغل WebGL) رسمة الشخصية
+    var stage = h('div', { class: 'pf-ch-stage', 'aria-label': 'معاينة الشخصية — اسحب عشان تلفها' });
+    var flat = h('div', { class: 'pf-ch-flat', html: L.avatarSVG(look, 190) });
+    stage.appendChild(flat);
+    stage.appendChild(h('span', { class: 'pf-ch-hint', text: 'اسحب للّف' }));
+    function mountStudio() {
+      if (!lookStudioP) lookStudioP = import(new URL('js/agp-look-studio.js', document.baseURI).href);
+      lookStudioP.then(function (m) {
+        if (!stage.isConnected) return;
+        try { lookStudio = m.mount(stage, look); stage.classList.add('is-3d'); } catch (e) { }
+      }).catch(function () { lookStudioP = null; });
+    }
+    function paint() {
+      flat.innerHTML = L.avatarSVG(look, 190);
+      if (lookStudio) lookStudio.set(look);
+    }
+
+    var status = h('span', { class: 'pf-ch-status' });
+    var saveBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', text: 'حفظ الشخصية' });
+    var resetBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', text: 'تراجع' });
+    var randBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', text: '🎲 شكل عشوائي' });
+    function dirty() { return JSON.stringify(look) !== JSON.stringify(saved ? L.fitGender(JSON.parse(JSON.stringify(saved))) : null); }
+    function syncBtns() {
+      var d = dirty();
+      saveBtn.disabled = !d; resetBtn.style.display = d && saved ? '' : 'none';
+      status.textContent = d ? 'فيه تعديلات ما انحفظت' : saved ? 'محفوظة ✓ — تطلع معك بالألعاب' : 'ما حفظت شخصية بعد — الألعاب تعطيك شكل عشوائي';
+      status.className = 'pf-ch-status' + (d ? ' warn' : saved ? ' ok' : '');
+    }
+    saveBtn.addEventListener('click', function () {
+      saveBtn.disabled = true; saveBtn.textContent = 'جارٍ الحفظ...';
+      window.AGPAuth.setCharacterLook(look).then(function (r) {
+        saveBtn.textContent = 'حفظ الشخصية';
+        if (r && r.success) { saved = r.look || look; p.characterLook = saved; p.character = r.character; showToast('انحفظت شخصيتك ✓'); }
+        else showToast('تعذّر الحفظ، حاول مرة ثانية.', true);
+        syncBtns();
+      }).catch(function () { saveBtn.textContent = 'حفظ الشخصية'; syncBtns(); showToast('تعذّر الحفظ، حاول مرة ثانية.', true); });
+    });
+    resetBtn.addEventListener('click', function () { if (saved) { look = L.fitGender(JSON.parse(JSON.stringify(saved))); accSel = -1; changed(); } });
+    randBtn.addEventListener('click', function () { look = L.fitGender(L.randomLook()); accSel = -1; changed(); });
+
+    // ---- التبويبات
+    var TABS = [['base', 'الأساس'], ['hair', 'الشعر'], ['outfit', 'اللبس'], ['acc', 'الإكسسوارات']];
+    var bar = h('div', { class: 'pf-seg pf-ch-tabs', role: 'tablist', 'aria-label': 'تخصيص الشخصية' });
+    var pane = h('div', { class: 'pf-ch-pane', role: 'tabpanel' });
+    TABS.forEach(function (t) {
+      bar.appendChild(h('button', { type: 'button', role: 'tab', 'data-t': t[0], onclick: function () { tab = segMemory.character = t[0]; renderPane(); } }, t[1]));
+    });
+    // صف إعداد: العنوان يمين والعناصر يسار (قاعدة واجهات الإعدادات)
+    function row(label, ctl) { return h('div', { class: 'pf-ch-row' }, [h('span', { class: 'pf-ch-label', text: label }), h('div', { class: 'pf-ch-ctl' }, ctl)]); }
+    function pills(list, names, cur, onPick) {
+      return list.map(function (i) {
+        var on = cur === i;
+        return h('button', { type: 'button', class: 'pf-ch-pill' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: names[i], onclick: function () { onPick(i); } });
+      });
+    }
+    function swatches(cols, cur, onPick, label) {
+      return cols.map(function (c, i) {
+        var on = cur === i;
+        return h('button', { type: 'button', class: 'pf-ch-sw' + (on ? ' on' : ''), style: 'background:' + c, 'aria-pressed': on ? 'true' : 'false', 'aria-label': label + ' ' + (i + 1), onclick: function () { onPick(i); } });
+      });
+    }
+    function set(k, v) { look[k] = v; changed(); }
+    function renderPane() {
+      Array.prototype.forEach.call(bar.children, function (b) { var on = b.getAttribute('data-t') === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      pane.innerHTML = '';
+      var o = L.optsFor(look), girl = !!look.girl;
+      if (tab === 'base') {
+        pane.appendChild(row('ولد أو بنت', [
+          h('button', { type: 'button', class: 'pf-ch-pill big' + (!girl ? ' on' : ''), 'aria-pressed': !girl ? 'true' : 'false', text: '👦 ولد', onclick: function () { look.girl = 0; L.fitGender(look); accSel = -1; changed(); } }),
+          h('button', { type: 'button', class: 'pf-ch-pill big' + (girl ? ' on' : ''), 'aria-pressed': girl ? 'true' : 'false', text: '👧 بنت', onclick: function () { look.girl = 1; L.fitGender(look); accSel = -1; changed(); } })
+        ]));
+        pane.appendChild(row('لون البشرة', swatches(L.SKIN, look.skin, function (i) { set('skin', i); }, 'لون البشرة')));
+      } else if (tab === 'hair') {
+        pane.appendChild(row('القصة', pills(o.hair, L.HAIR_STYLES, look.hair, function (i) { look.hair = i; L.fitGender(look); changed(); })));
+        pane.appendChild(row('لون الشعر', swatches(L.HAIR_C, look.hairC, function (i) { set('hairC', i); }, 'لون الشعر')));
+      } else if (tab === 'outfit') {
+        pane.appendChild(row('اللبس', pills(o.outfit, L.OUTFITS, look.outfit, function (i) { set('outfit', i); })));
+        pane.appendChild(row('لون اللبس', swatches(L.SHIRT, look.shirt, function (i) { set('shirt', i); }, 'لون اللبس')));
+        if (look.outfit !== 1) pane.appendChild(row(girl && (look.outfit === 0 || look.outfit === 4) ? 'لون التنورة' : 'لون البنطلون', swatches(L.PANTS, look.pants, function (i) { set('pants', i); }, 'لون البنطلون')));
+      } else {
+        var m = look.accs | 0;
+        if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }
+        pane.appendChild(h('p', { class: 'pf-ch-note', text: 'اضغط على الإكسسوار عشان تلبسه أو تشيله. تقدر تلبس أكثر من واحد.' }));
+        pane.appendChild(row('الإكسسوارات', o.acc.map(function (i) {
+          var on = !!(m & (1 << i));
+          return h('button', { type: 'button', class: 'pf-ch-pill' + (on ? ' on' : '') + (on && i === accSel ? ' sel' : ''), 'aria-pressed': on ? 'true' : 'false', text: L.ACCS[i], onclick: function () {
+            // أول ضغطة على مفعّل مو مختار: نختاره عشان نلوّنه. وإلا نلبسه أو نشيله
+            if (on && accSel !== i) accSel = i;
+            else { look.accs = (look.accs | 0) ^ (1 << i); accSel = on ? -1 : i; }
+            changed();
+          } });
+        })));
+        if (accSel >= 0) {
+          var cur = look.accC && look.accC[accSel] >= 0 ? look.accC[accSel] : L.ACC_DEF[accSel];
+          pane.appendChild(row('لون ' + L.ACCS[accSel], swatches(L.ACC_C, cur, function (i) { look.accC = (look.accC || L.ACC_DEF).slice(); look.accC[accSel] = i; changed(); }, 'لون ' + L.ACCS[accSel])));
+        }
+      }
+    }
+    function changed() { L.fitGender(look); paint(); renderPane(); syncBtns(); }
+
+    var editor = S.owner ? h('div', { class: 'pf-ch-editor' }, [bar, pane, h('div', { class: 'pf-ch-actions' }, [status, h('div', { class: 'pf-ch-btns' }, [randBtn, resetBtn, saveBtn])])]) : null;
+    if (!S.owner && !saved) { body.appendChild(panel(null, null, [emptyNote('ما خصّص شخصيته بعد.')])); return; }
+    body.appendChild(panel(null, null, [
+      S.owner ? h('p', { class: 'pf-muted', text: 'خصّص شخصيتك: تطلع معك بالألعاب الثري دي لما يكون حسابك موثّق بتيك توك، وبالمافيا لما تدخل بحسابك.' }) : null,
+      h('div', { class: 'pf-ch' }, [stage, editor])
+    ]));
+    if (S.owner) { renderPane(); syncBtns(); }
+    mountStudio();
   }
 
   /* ---------- المقتنيات: كل نوع بقسم، والمتحرك يتحرك، واللي له صوت يشتغل صوته */
@@ -948,7 +1118,7 @@
         S.owner ? actionBtn(c.enabled ? 'إيقاف' : 'تفعيل', function () { return toggleFn(c.cardKey, !c.enabled); }) : null
       ].concat(extra));
       grid.appendChild(itemCard({
-        img: c.imageFilename, name: cleanCardName(c.displayNameAr || c.cardKey), artHeight: artHeight,
+        img: c.previewImage || c.imageFilename, name: cleanCardName(c.displayNameAr || c.cardKey), artHeight: artHeight,
         status: c.enabled ? pill('مفعّلة', 'ok') : pill('موقوفة'),
         control: ctl
       }));
@@ -991,7 +1161,7 @@
   function previewPlayer(kind, c) {
     var p = S.p || {};
     var pl = { name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null };
-    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey };
+    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey, color: c.color || null };
     return pl;
   }
   function cardApi(kind) { var A = window.AymanGamesPlatform || {}; return kind === 'elim' ? A.elimCard : A.winCard; }

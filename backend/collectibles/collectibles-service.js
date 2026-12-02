@@ -181,6 +181,7 @@ function getUserFrames(userId) {
     }
 
     var customizable = isNameStyleFrame(display.image_filename);
+    var skin = skinOfFrame(display.image_filename);
     return {
       frameType: row.frame_type,
       frameRef: row.frame_ref,
@@ -190,7 +191,12 @@ function getUserFrames(userId) {
       imageFilename: display.image_filename,
       displayNameAr: display.display_name_ar,
       nameCustomizable: customizable,
-      customName: customizable ? rowCustomName(row) : null
+      customName: customizable ? rowCustomName(row) : null,
+      // باكج ملوّن: الألوان المتاحة واللون الحالي (يتغير من البروفايل).
+      skin: skin,
+      skinColors: skin ? SKIN_COLORS[skin].colors.slice() : null,
+      color: skin ? getSkinColor(userId, skin) : null,
+      previewImage: skin ? skinPreview(skin, getSkinColor(userId, skin), 'frame') : null
     };
   });
 }
@@ -204,12 +210,82 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-pink-kitty.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
 var NAME_TEXT_MAX = 16;
 var NAME_SIZE_MIN = 80;
 var NAME_SIZE_MAX = 140;
+
+/* ------------------------------------------------------------------
+ * لون الباكج — صاحب باكج ملوّن (مثل الزنبق الأحمر) يختار لون واحد يطبق على
+ * الإطار وبطاقتي الإقصاء والفوز مع بعض. أول لون = الأصلي (ما ينحفظ له صف).
+ * الصور الملونة ومؤثراتها معرّفة بـtpl.colors بـjs/agp-player-card.js
+ * وjs/agp-elim-card.js وjs/agp-win-card.js بنفس المفاتيح.
+ * ------------------------------------------------------------------ */
+var SKIN_COLORS = {
+  'red-lily': {
+    frameFile: 'frame-red-lily.png', cardKey: 'red-lily', colors: ['red', 'blue', 'purple', 'pink', 'green', 'gold'],
+    // صور الألوان (غير الأصلي) — للمعاينات المصغّرة بالبروفايل.
+    previews: { frame: 'assets/frames/frame-red-lily-%s.webp', elim: 'assets/elim-cards/elim-card-red-lily-%s.webp', win: 'assets/win-cards/win-card-red-lily-%s.webp' }
+  }
+};
+
+/** صورة المعاينة باللون المختار، أو null لو اللون الأصلي. */
+function skinPreview(skin, color, kind) {
+  var def = SKIN_COLORS[skin];
+  if (!def || !color || color === def.colors[0] || !def.previews || !def.previews[kind]) return null;
+  return def.previews[kind].replace('%s', color);
+}
+
+function skinOfFrame(imageFilename) {
+  var k = Object.keys(SKIN_COLORS).filter(function (s) { return SKIN_COLORS[s].frameFile === imageFilename; })[0];
+  return k || null;
+}
+function skinOfCard(cardKey) {
+  var k = Object.keys(SKIN_COLORS).filter(function (s) { return SKIN_COLORS[s].cardKey === cardKey; })[0];
+  return k || null;
+}
+
+/** اللون المحفوظ للباكج، أو الأصلي (أول لون). */
+function getSkinColor(userId, skin) {
+  var def = SKIN_COLORS[skin];
+  if (!def) return null;
+  var row = db.prepare('SELECT color FROM user_skin_colors WHERE user_id = ? AND skin = ?').get(userId, skin);
+  return row && def.colors.indexOf(row.color) >= 0 ? row.color : def.colors[0];
+}
+
+/** يضيف color للحمولة لو المستخدم مختار لون غير الأصلي (الألعاب تتجاهله لو ما تعرفه). */
+function withSkinColor(out, userId, skin) {
+  if (!skin) return out;
+  var c = getSkinColor(userId, skin);
+  if (c && c !== SKIN_COLORS[skin].colors[0]) out.color = c;
+  return out;
+}
+
+function ownsSkin(userId, skin) {
+  var def = SKIN_COLORS[skin];
+  if (!def) return false;
+  if (db.prepare('SELECT 1 FROM user_elim_cards WHERE user_id = ? AND card_key = ?').get(userId, def.cardKey)) return true;
+  if (db.prepare('SELECT 1 FROM user_win_cards WHERE user_id = ? AND card_key = ?').get(userId, def.cardKey)) return true;
+  return getUserFrames(userId).some(function (f) { return f.imageFilename === def.frameFile; });
+}
+
+/**
+ * صاحب الباكج يغيّر لونه (الإطار + البطاقتين).
+ * @returns {{success: boolean, color?: string, error?: 'invalid_skin'|'invalid_color'|'not_owned'}}
+ */
+function setSkinColor(userId, skin, color) {
+  skin = String(skin || ''); color = String(color || '');
+  var def = SKIN_COLORS[skin];
+  if (!def) return { success: false, error: 'invalid_skin' };
+  if (def.colors.indexOf(color) < 0) return { success: false, error: 'invalid_color' };
+  if (!ownsSkin(userId, skin)) return { success: false, error: 'not_owned' };
+  db.prepare('INSERT INTO user_skin_colors (user_id, skin, color, updated_at) VALUES (?, ?, ?, ?) ' +
+    'ON CONFLICT(user_id, skin) DO UPDATE SET color = excluded.color, updated_at = excluded.updated_at')
+    .run(userId, skin, color, now());
+  return { success: true, color: color };
+}
 
 function isNameStyleFrame(imageFilename) {
   return NAME_STYLE_FRAME_FILES.indexOf(String(imageFilename || '')) >= 0;
@@ -314,7 +390,7 @@ function getEquippedFrameForVerifiedTikTok(tiktokUsername) {
   // الاسم المخصص (لو الإطار يسمح وكتب اسم) — اللوبي يكتبه بدل اسم تيك توك.
   var customName = isNameStyleFrame(imageFilename) ? rowCustomName(row) : null;
   if (customName) out.customName = customName;
-  return out;
+  return withSkinColor(out, user.id, skinOfFrame(imageFilename));
 }
 
 /**
@@ -529,7 +605,9 @@ var ELIM_CARD_CATALOG = [
   { key: 'black-pegasus', displayNameAr: 'بطاقة الإقصاء — الفرس المجنّح الأسود (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-black-pegasus.png', limited: true },
   { key: 'gold-bat', displayNameAr: 'بطاقة الإقصاء — الخفاش الذهبي (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-gold-bat.png', limited: true },
   { key: 'winged-crown', displayNameAr: 'بطاقة الإقصاء — التاج المجنّح (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-winged-crown.png', limited: true },
-  { key: 'operation', displayNameAr: 'بطاقة الإقصاء — عملية إقصاء (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-operation.png', limited: true }
+  { key: 'operation', displayNameAr: 'بطاقة الإقصاء — عملية إقصاء (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-operation.png', limited: true },
+  { key: 'red-lily', displayNameAr: 'بطاقة الإقصاء — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-red-lily.png', limited: true },
+  { key: 'pink-kitty', displayNameAr: 'بطاقة الإقصاء — القطة الوردية (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-pink-kitty.png', limited: true }
 ];
 
 function getElimCardCatalog() {
@@ -588,7 +666,9 @@ function getElimCards(userId) {
       displayNameAr: entry ? entry.displayNameAr : row.card_key,
       imageFilename: entry ? entry.imageFilename : null,
       enabled: Boolean(row.enabled),
-      grantedAt: row.granted_at
+      grantedAt: row.granted_at,
+      color: skinOfCard(row.card_key) ? getSkinColor(userId, skinOfCard(row.card_key)) : null,
+      previewImage: skinOfCard(row.card_key) ? skinPreview(skinOfCard(row.card_key), getSkinColor(userId, skinOfCard(row.card_key)), 'elim') : null
     };
   });
 }
@@ -634,7 +714,7 @@ function getElimCardForVerifiedTikTok(tiktokUsername) {
   var row = db.prepare('SELECT card_key FROM user_elim_cards WHERE user_id = ? AND enabled = 1').get(user.id);
   if (!row || !isValidElimCardKey(row.card_key)) return null;
 
-  return { cardKey: row.card_key };
+  return withSkinColor({ cardKey: row.card_key }, user.id, skinOfCard(row.card_key));
 }
 
 /* ----------------------------------------------------------------------
@@ -652,7 +732,10 @@ var WIN_CARD_CATALOG = [
   { key: 'blue-kitty', displayNameAr: 'بطاقة الفوز — القطة الزرقاء (منح محدود)', imageFilename: 'assets/win-cards/win-card-blue-kitty-stitch.png', limited: true },
   { key: 'gold-bat', displayNameAr: 'بطاقة الفوز — الخفاش الذهبي (منح محدود)', imageFilename: 'assets/win-cards/win-card-gold-bat.png', limited: true },
   { key: 'winged-crown', displayNameAr: 'بطاقة الفوز — التاج المجنّح (منح محدود)', imageFilename: 'assets/win-cards/win-card-winged-crown.png', limited: true },
-  { key: 'operation', displayNameAr: 'بطاقة الفوز — عملية إقصاء (منح محدود)', imageFilename: 'assets/win-cards/win-card-operation.png', limited: true }
+  { key: 'operation', displayNameAr: 'بطاقة الفوز — عملية إقصاء (منح محدود)', imageFilename: 'assets/win-cards/win-card-operation.png', limited: true },
+  { key: 'red-lily', displayNameAr: 'بطاقة الفوز — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/win-cards/win-card-red-lily.png', limited: true },
+  { key: 'hathat', displayNameAr: 'بطاقة الفوز — حتحت (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat.png', limited: true },
+  { key: 'pink-kitty', displayNameAr: 'بطاقة الفوز — القطة الوردية (منح محدود)', imageFilename: 'assets/win-cards/win-card-pink-kitty.png', limited: true }
 ];
 
 function getWinCardCatalog() {
@@ -711,7 +794,9 @@ function getWinCards(userId) {
       displayNameAr: entry ? entry.displayNameAr : row.card_key,
       imageFilename: entry ? entry.imageFilename : null,
       enabled: Boolean(row.enabled),
-      grantedAt: row.granted_at
+      grantedAt: row.granted_at,
+      color: skinOfCard(row.card_key) ? getSkinColor(userId, skinOfCard(row.card_key)) : null,
+      previewImage: skinOfCard(row.card_key) ? skinPreview(skinOfCard(row.card_key), getSkinColor(userId, skinOfCard(row.card_key)), 'win') : null
     };
   });
 }
@@ -757,14 +842,65 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
   var row = db.prepare('SELECT card_key FROM user_win_cards WHERE user_id = ? AND enabled = 1').get(user.id);
   if (!row || !isValidWinCardKey(row.card_key)) return null;
 
-  return { cardKey: row.card_key };
+  return withSkinColor({ cardKey: row.card_key }, user.id, skinOfCard(row.card_key));
 }
 
 /* ----------------------------------------------------------------------
- * شخصية الأنمي بالألعاب (VRM: بنت أو ولد) — مجانية لكل حساب، المستخدم
- * يختارها من المقتنيات بالبروفايل، وتوصل للعبة مع تعليقه (حقل character)
- * لو حسابه موثّق بتيك توك. بدون اختيار = اللعبة تعطيه شكل عشوائي.
+ * شخصية اللاعب بالألعاب (شخصيات المافيا: ولد أو بنت، والشعر واللبس والألوان
+ * والزينة) — مجانية لكل حساب، المستخدم يخصّصها من البروفايل ← «الشخصيات»،
+ * وتوصل للعبة مع تعليقه (character = الجنس، characterLook = الشكل كامل) لو
+ * حسابه موثّق بتيك توك. بدون اختيار = اللعبة تعطيه شكل ثابت من معرّفه.
+ * نفس الشكل يستخدمه المافيا (النسخة المعروفة) لما يدخل اللاعب بحسابه.
  * ---------------------------------------------------------------------- */
+
+// حدود ملامح الشكل — لازم تطابق games/mafia/mafia-looks.js (وLOOK_LIMITS بـbackend/mafia/mafia-server.js)
+var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };
+var LOOK_ACC_N = 8, LOOK_ACC_COLORS = 10;
+
+/** ينظّف شكل جاي من المستخدم: أرقام داخل الحدود فقط، وإلا null */
+function sanitizeLook(l) {
+  if (!l || typeof l !== 'object') return null;
+  var o = {};
+  var keys = Object.keys(LOOK_LIMITS);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i], v = Math.floor(Number(l[k]));
+    if (!isFinite(v) || v < 0 || v >= LOOK_LIMITS[k]) return null;
+    o[k] = v;
+  }
+  var cs = Array.isArray(l.accC) ? l.accC : [];
+  o.accC = [];
+  for (var j = 0; j < LOOK_ACC_N; j++) {
+    var c = Math.floor(Number(cs[j]));
+    o.accC.push(isFinite(c) && c >= 0 && c < LOOK_ACC_COLORS ? c : -1);
+  }
+  return o;
+}
+
+/** الشكل المحفوظ (أو null لو ما خصّص) */
+function getCharacterLook(userId) {
+  var row = db.prepare('SELECT look FROM user_characters WHERE user_id = ?').get(userId);
+  if (!row || !row.look) return null;
+  try { return sanitizeLook(JSON.parse(row.look)); } catch (e) { return null; }
+}
+
+/**
+ * يحفظ الشكل كامل (ومعه الجنس بعمود kind). null يرجّع الشكل العشوائي.
+ * @returns {{success: boolean, character?: string|null, look?: object|null, error?: string}}
+ */
+function setCharacterLook(userId, look) {
+  if (look === null || look === undefined || look === '') {
+    db.prepare('DELETE FROM user_characters WHERE user_id = ?').run(userId);
+    return { success: true, character: null, look: null };
+  }
+  var clean = sanitizeLook(look);
+  if (!clean) return { success: false, error: 'invalid_look' };
+  var kind = clean.girl ? 'girl' : 'boy';
+  db.prepare(
+    'INSERT INTO user_characters (user_id, kind, look, updated_at) VALUES (?, ?, ?, ?) ' +
+    'ON CONFLICT(user_id) DO UPDATE SET kind = excluded.kind, look = excluded.look, updated_at = excluded.updated_at'
+  ).run(userId, kind, JSON.stringify(clean), now());
+  return { success: true, character: kind, look: clean };
+}
 
 var CHARACTER_KINDS = ['girl', 'boy'];
 
@@ -807,6 +943,16 @@ function getCharacterForVerifiedTikTok(tiktokUsername) {
     'SELECT id FROM users WHERE tiktok_verified = 1 AND tiktok_username = ? COLLATE NOCASE'
   ).get(tiktokUsername);
   return user ? (getCharacter(user.id) || 'any') : null;
+}
+
+/** شكل الشخصية كامل لصاحب تعليق موثّق (أو null) — يوصل للعبة مع character */
+function getCharacterLookForVerifiedTikTok(tiktokUsername) {
+  tiktokUsername = (tiktokUsername || '').trim();
+  if (!tiktokUsername) return null;
+  var user = db.prepare(
+    'SELECT id FROM users WHERE tiktok_verified = 1 AND tiktok_username = ? COLLATE NOCASE'
+  ).get(tiktokUsername);
+  return user ? getCharacterLook(user.id) : null;
 }
 
 /* ----------------------------------------------------------------------
@@ -1819,6 +1965,8 @@ module.exports = {
   getElimCards: getElimCards,
   setElimCardEnabled: setElimCardEnabled,
   getElimCardForVerifiedTikTok: getElimCardForVerifiedTikTok,
+  setSkinColor: setSkinColor,
+  getSkinColor: getSkinColor,
   getWinCardCatalog: getWinCardCatalog,
   grantWinCard: grantWinCard,
   revokeWinCard: revokeWinCard,
@@ -1828,6 +1976,10 @@ module.exports = {
   getCharacter: getCharacter,
   setCharacter: setCharacter,
   getCharacterForVerifiedTikTok: getCharacterForVerifiedTikTok,
+  getCharacterLook: getCharacterLook,
+  setCharacterLook: setCharacterLook,
+  getCharacterLookForVerifiedTikTok: getCharacterLookForVerifiedTikTok,
+  sanitizeLook: sanitizeLook,
   generateFrameCodes: generateFrameCodes,
   generateCardCodes: generateCardCodes,
   createBundle: createBundle,
