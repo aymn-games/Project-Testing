@@ -229,7 +229,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             holeBleed: 8,
             avatarBg: '#1a0507',
             sound: 'elim-card-red-lily.mp3',
-            fx: { skin: 'red-lily', totalMs: 4300, leaveMs: 3600, accents: [1220, 2350, 3530], sweeps: [[450, 1050], [1220, 1800], [3530, 4000]], rgb: '255,50,80' }
+            fx: { skin: 'red-lily', totalMs: 4300, leaveMs: 3600, accents: [1220, 2350, 3530], sweeps: [[450, 1050], [1220, 1800], [3530, 4000]], rgb: '255,50,80' },
+            // لون الباكج (elimCard.color من backend SKIN_COLORS): صورة ملونة + لون النبضات والبتلات.
+            colors: {
+                blue:   { image: 'elim-card-red-lily-blue.webp', rgb: '70,140,255', petal: ['#4d8dff', '#0b2f8a'] },
+                purple: { image: 'elim-card-red-lily-purple.webp', rgb: '170,90,255', petal: ['#a65bff', '#3d0a8a'] },
+                pink:   { image: 'elim-card-red-lily-pink.webp', rgb: '255,70,170', petal: ['#ff4fb0', '#8a0a52'] },
+                green:  { image: 'elim-card-red-lily-green.webp', rgb: '60,220,120', petal: ['#3ddc7a', '#0a6b30'] },
+                gold:   { image: 'elim-card-red-lily-gold.webp', rgb: '255,190,60', petal: ['#ffc23d', '#8a5a07'] }
+            }
         }
     };
 
@@ -300,7 +308,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ec-band{position:absolute;top:-20%;left:0;height:140%;width:24%;opacity:0;',
             'background:linear-gradient(90deg,transparent,rgba(255,236,225,.85),transparent);}',
             '.agp-ec-petal{position:absolute;left:50%;top:50%;width:1.5cqw;height:.85cqw;margin:-.42cqw 0 0 -.75cqw;z-index:5;pointer-events:none;',
-            'border-radius:70% 10% 70% 10%;background:linear-gradient(135deg,#ff3a4e,#9e0718);opacity:0;',
+            'border-radius:70% 10% 70% 10%;background:linear-gradient(135deg,var(--p1,#ff3a4e),var(--p2,#9e0718));opacity:0;',
             'animation:agp-ec-petal var(--t,1.8s) cubic-bezier(.15,.7,.3,1) var(--d,0s) both;}',
             '@keyframes agp-ec-petal{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(var(--s,1))}',
             '10%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(var(--s,1))}}',
@@ -351,7 +359,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function templateFor(player) {
         var key = player && player.elimCard && player.elimCard.cardKey;
-        return (key && CARD_TEMPLATES[key]) || null;
+        var tpl = (key && CARD_TEMPLATES[key]) || null;
+        // لون الباكج: نفس القالب بصورة ولون مؤثرات ثانية (المقاسات نفسها).
+        var theme = tpl && tpl.colors && tpl.colors[player.elimCard.color];
+        if (!theme) return tpl;
+        var out = Object.assign({}, tpl, { image: theme.image, petal: theme.petal });
+        if (tpl.fx && theme.rgb) out.fx = Object.assign({}, tpl.fx, { rgb: theme.rgb });
+        return out;
     }
 
     // صوت خاص لكل بطاقة (اختياري: tpl.sound) — نسخة Audio وحدة لكل ملف.
@@ -485,7 +499,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 }
             }
 
-            return '<div class="agp-elimcard" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';">' +
+            return '<div class="agp-elimcard" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+                (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
                 (reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl)) +
                 '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +

@@ -197,6 +197,7 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/entrances', requireAuth: true, requireAdmin: true, handler: handleAdminUserEntrances },
   { method: 'POST', path: '/api/collectibles/equip', requireAuth: true, handler: handleEquipFrame },
   { method: 'POST', path: '/api/collectibles/frame-name', requireAuth: true, handler: handleSetFrameName },
+  { method: 'POST', path: '/api/collectibles/skin-color', requireAuth: true, handler: handleSetSkinColor },
   { method: 'POST', path: '/api/admin/collectibles/frame-name-reset', requireAuth: true, requireAdmin: true, handler: handleAdminResetFrameName },
   // أكواد استرداد الإطارات — توليد/عرض للأدمن، واسترداد لصاحب الحساب.
   { method: 'POST', path: '/api/admin/frame-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateFrameCodes },
@@ -1349,6 +1350,13 @@ function handleEquipFrame(req, res, body, user) {
  */
 function handleSetFrameName(req, res, body, user) {
   var result = collectiblesService.setFrameName(user.id, body || {});
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** صاحب باكج ملوّن يغيّر لونه (الإطار + بطاقتي الإقصاء والفوز). body: {skin, color} */
+function handleSetSkinColor(req, res, body, user) {
+  body = body || {};
+  var result = collectiblesService.setSkinColor(user.id, body.skin, body.color);
   sendJson(res, result.success ? 200 : 400, result);
 }
 

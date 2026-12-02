@@ -192,7 +192,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#1a0507',
             fallbackColor: '#f5d6a8',
             maxLines: 2,
-            fx: { skin: 'red-lily', rgb: '255,50,80' }
+            fx: { skin: 'red-lily', rgb: '255,50,80' },
+            // لون الباكج (winCard.color من backend SKIN_COLORS): صورة ملونة + لون التوهج والبتلات.
+            colors: {
+                blue:   { image: 'win-card-red-lily-blue.webp', rgb: '70,140,255', petal: ['#4d8dff', '#0b2f8a'] },
+                purple: { image: 'win-card-red-lily-purple.webp', rgb: '170,90,255', petal: ['#a65bff', '#3d0a8a'] },
+                pink:   { image: 'win-card-red-lily-pink.webp', rgb: '255,70,170', petal: ['#ff4fb0', '#8a0a52'] },
+                green:  { image: 'win-card-red-lily-green.webp', rgb: '60,220,120', petal: ['#3ddc7a', '#0a6b30'] },
+                gold:   { image: 'win-card-red-lily-gold.webp', rgb: '255,190,60', petal: ['#ffc23d', '#8a5a07'] }
+            }
         }
     };
 
@@ -251,7 +259,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'animation:agp-wc-band 2.2s linear calc(var(--el,0s) + .6s) infinite;}',
             '@keyframes agp-wc-band{0%{opacity:0;transform:translateX(-160%) skewX(-20deg)}17%{opacity:1}34%{opacity:0;transform:translateX(420%) skewX(-20deg)}100%{opacity:0;transform:translateX(420%) skewX(-20deg)}}',
             '.agp-wc-petal{position:absolute;left:50%;top:32%;width:3cqw;height:1.7cqw;margin:-.85cqw 0 0 -1.5cqw;z-index:5;pointer-events:none;',
-            'border-radius:70% 10% 70% 10%;background:linear-gradient(135deg,#ff3a4e,#9e0718);opacity:0;',
+            'border-radius:70% 10% 70% 10%;background:linear-gradient(135deg,var(--p1,#ff3a4e),var(--p2,#9e0718));opacity:0;',
             'animation:agp-ec-petal2 var(--t,1.8s) cubic-bezier(.15,.7,.3,1) calc(var(--el,0s) + var(--d,0s)) both;}',
             '@keyframes agp-ec-petal2{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(var(--s,1))}',
             '10%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(var(--s,1))}}',
@@ -295,7 +303,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function templateFor(player) {
         var key = player && player.winCard && player.winCard.cardKey;
-        return (key && CARD_TEMPLATES[key]) || null;
+        var tpl = (key && CARD_TEMPLATES[key]) || null;
+        // لون الباكج: نفس القالب بصورة ولون مؤثرات ثانية (المقاسات نفسها).
+        var theme = tpl && tpl.colors && tpl.colors[player.winCard.color];
+        if (!theme) return tpl;
+        var out = Object.assign({}, tpl, { image: theme.image, petal: theme.petal });
+        if (tpl.fx && theme.rgb) out.fx = Object.assign({}, tpl.fx, { rgb: theme.rgb });
+        return out;
     }
 
     function preload(tpl) {
@@ -427,7 +441,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             var pop = !(opts && opts.pop === false);
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
-            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';">' +
+            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+                (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(player, tpl) +
                 '<img class="agp-wincard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
                 '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +

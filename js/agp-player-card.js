@@ -486,7 +486,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             shineTint: ['255,110,130', '255,228,218'],   // لمعة وردية دافية بدل الأزرق
             shineBlend: 'screen',
             nameShimmer: true,
-            butterflies: 'red-lily'
+            butterflies: 'red-lily',
+            // لون الباكج (player.frame.color من backend SKIN_COLORS) — نفس الرسمة
+            // بلون ثاني للزهور والجواهر ورخام اللوح (الذهبي والفراشات ثابتة).
+            colors: {
+                blue:   { image: 'assets/frames/frame-red-lily-blue.webp', shineTint: ['110,160,255', '225,235,255'] },
+                purple: { image: 'assets/frames/frame-red-lily-purple.webp', shineTint: ['170,120,255', '235,225,255'] },
+                pink:   { image: 'assets/frames/frame-red-lily-pink.webp', shineTint: ['255,120,190', '255,225,240'] },
+                green:  { image: 'assets/frames/frame-red-lily-green.webp', shineTint: ['110,230,150', '225,255,235'] },
+                gold:   { image: 'assets/frames/frame-red-lily-gold.webp', shineTint: ['255,200,110', '255,240,215'] }
+            }
         },
         // [دفعة إطارات المتجر] 7 إطارات 2172×724 — مقاسة بالبكسل: مربع الصورة =
         // حدود الفتحة الشفافة، لوح الاسم = داخل اللوح بعيداً عن الزخارف والشخصيات
@@ -984,6 +993,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var frameSrc = /^https?:\/\//i.test(imageFilename) ? imageFilename : basePath + imageFilename;
 
         var tpl = getTemplate(imageFilename);
+        // لون الباكج (tpl.colors): صورة ملونة بنفس المقاسات ولمعة بنفس اللون.
+        var theme = tpl.colors && player.frame.color ? tpl.colors[player.frame.color] : null;
+        if (theme) {
+            frameSrc = basePath + theme.image;
+            if (theme.shineTint) tpl = Object.assign({}, tpl, { shineTint: theme.shineTint });
+        }
         var h = (opts && opts.size) || AVATAR_SIZE_PX;
         // Width matches the frameless card's width; height is fixed at
         // LOBBY_CARD_HEIGHT_PX regardless of h, so every card (framed or

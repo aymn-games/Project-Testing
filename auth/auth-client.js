@@ -776,6 +776,12 @@ function setFrameName(frameType, frameRef, style) {
     } });
 }
 
+/** Owner picks the colour of a coloured package (frame.skin / frame.skinColors) —
+ * applies to the frame and both cards. result.error: invalid_skin | invalid_color | not_owned */
+function setSkinColor(skin, color) {
+    return request('/api/collectibles/skin-color', { method: 'POST', body: { skin: skin, color: color } });
+}
+
 /** Admin only — clears a user's custom name on a frame (back to the TikTok name). */
 function adminResetFrameName(userId, frameType, frameRef) {
     return request('/api/admin/collectibles/frame-name-reset', { method: 'POST', body: { userId: userId, frameType: frameType, frameRef: frameRef } });
@@ -1377,6 +1383,7 @@ global.AGPAuth = {
     adminClearEntrance: adminClearEntrance,
     equipFrame: equipFrame,
     setFrameName: setFrameName,
+    setSkinColor: setSkinColor,
     adminResetFrameName: adminResetFrameName,
     challengeSearch: challengeSearch,
     challengeInbox: challengeInbox,

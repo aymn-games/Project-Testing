@@ -230,6 +230,17 @@ db.exec(`
         UNIQUE(user_id, card_key)
     );
 
+    -- لون الباكج اللي يختاره صاحبه (مثلاً الزنبق الأحمر: أزرق/بنفسجي...) — صف لكل
+    -- مستخدم وباكج (skin)، ويطبق على الإطار وبطاقتي الإقصاء والفوز مع بعض.
+    -- الألوان المسموحة لكل باكج بـSKIN_COLORS بـbackend/collectibles/collectibles-service.js.
+    CREATE TABLE IF NOT EXISTS user_skin_colors (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        skin TEXT NOT NULL,
+        color TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, skin)
+    );
+
     -- شخصية الأنمي (VRM) اللي يختارها المستخدم من المقتنيات تظهر معه بالألعاب الثري دي
     -- (assets/characters/ — docs/CHARACTERS.md). صف واحد لكل مستخدم؛ ما فيه صف = شكل عشوائي.
     CREATE TABLE IF NOT EXISTS user_characters (

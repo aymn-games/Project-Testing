@@ -778,13 +778,17 @@
     if (!frames.length) grid.appendChild(emptyNote('ما عندك إطارات بعد. تجيك من المتجر أو المستويات أو أكواد الجوائز.'));
     frames.forEach(function (f) {
       var ctl = h('div', { class: 'pf-item-ctl' }, [f.equipped ? null : (S.owner ? actionBtn('تفعيل', function () { return window.AGPAuth.equipFrame(f.frameType, f.frameRef); }) : null)]);
-      grid.appendChild(itemCard({ img: f.imageFilename, name: f.displayNameAr || f.frameRef, artHeight: 76, status: f.equipped ? pill('مفعّل', 'ok') : null, control: ctl }));
+      grid.appendChild(itemCard({ img: f.previewImage || f.imageFilename, name: f.displayNameAr || f.frameRef, artHeight: 76, status: f.equipped ? pill('مفعّل', 'ok') : null, control: ctl }));
       isAnimatedImage(f.imageFilename).then(function (moving) {
         if (moving) ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openFramePreview(f); } }, [icon('play'), 'معاينة الحركة']));
       });
       // إطار يسمح بتخصيص الاسم: صاحبه يكتب اسمه ويختار خطه ولونه وحجمه.
       if (S.owner && f.nameCustomizable) {
         ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openFrameNameEditor(p, f); } }, ['✎ تخصيص الاسم']));
+      }
+      // باكج ملوّن (مثل الزنبق الأحمر): لون واحد للإطار وبطاقتي الإقصاء والفوز.
+      if (S.owner && f.skin && f.skinColors && f.skinColors.length > 1) {
+        ctl.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { openSkinColorEditor(p, f); } }, ['🎨 لون الباكج']));
       }
     });
     body.appendChild(panel('إطاراتي', S.owner ? h('a', { href: '#codes', class: 'pf-link', 'data-sec': 'codes' }, 'عندك كود؟') : plural(frames.length, 'إطار', 'إطار'), [grid]));
@@ -816,7 +820,7 @@
     function paint() {
       var html = PC.renderHtml({
         id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null }
+        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null }
       }, { showFrame: true });
       var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
       stage.innerHTML = '';
@@ -910,6 +914,68 @@
     paint();
     // الخطوط تتحمّل من Google — نعيد الرسم بعد ما توصل.
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+  }
+
+  /* ---------- لون الباكج: لون واحد يطبق على الإطار وبطاقتي الإقصاء والفوز.
+   * المعاينة بنفس شكل الألعاب (AGP.playerCard وAGP.elimCard). الحفظ: AGPAuth.setSkinColor. */
+  var SKIN_COLOR_INFO = {
+    red: { label: 'أحمر (الأصلي)', swatch: '#e0142c' }, blue: { label: 'أزرق', swatch: '#3b7bff' },
+    purple: { label: 'بنفسجي', swatch: '#9b4dff' }, pink: { label: 'وردي', swatch: '#ff3ea5' },
+    green: { label: 'أخضر', swatch: '#22c55e' }, gold: { label: 'ذهبي', swatch: '#f0b429' }
+  };
+  var SKIN_COLOR_ERRORS = { not_owned: 'ما تملك هذا الباكج.', invalid_color: 'اللون غير متاح.', invalid_skin: 'هذا الإطار ما له ألوان.' };
+  function openSkinColorEditor(p, f) {
+    var A = window.AymanGamesPlatform || {};
+    var PC = A.playerCard, EC = A.elimCard;
+    var st = { color: f.color || f.skinColors[0] };
+    var me = { id: 'preview', name: p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null };
+    var sheet = openSheet('لون الباكج', 'اللون يتغير بالإطار وبطاقة الإقصاء وبطاقة الفوز مع بعض.');
+    var sheetEl = sheet.body.closest('.agp-ed-sheet');
+    if (sheetEl) sheetEl.classList.add('pf-fn-sheet');
+    var stage = h('div', { class: 'pf-fn-stage', style: 'flex-direction:column;gap:14px' });
+    function paint() {
+      stage.innerHTML = '';
+      stage.appendChild(h('span', { class: 'pf-fn-stage-tag', text: 'معاينة' }));
+      if (PC) {
+        var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
+        stage.appendChild(h('div', { style: 'zoom:' + z.toFixed(2), html: PC.renderHtml({ id: 'preview', name: me.name, avatarUrl: me.avatarUrl,
+          frame: { imageFilename: f.imageFilename, customName: f.customName || null, color: st.color } }, { showFrame: true }) }));
+      }
+      var elimMe = Object.assign({}, me, { elimCard: { cardKey: f.skin, color: st.color } });
+      if (EC && EC.canShow(elimMe)) {
+        stage.appendChild(h('div', { style: 'width:100%;max-width:420px;line-height:0', html: EC.renderHtml(elimMe, { name: 'لاعب', avatarUrl: null }) }));
+      }
+    }
+    var colorName = h('small');
+    var swatches = h('div', { class: 'pf-fn-swatches', role: 'radiogroup', 'aria-label': 'لون الباكج' });
+    function drawColors() {
+      swatches.innerHTML = '';
+      f.skinColors.forEach(function (k) {
+        var c = SKIN_COLOR_INFO[k] || { label: k, swatch: '#888' };
+        var on = st.color === k;
+        if (on) colorName.textContent = c.label;
+        var b = h('button', { type: 'button', class: 'pf-fn-sw' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'aria-label': c.label, title: c.label,
+          style: 'background:' + c.swatch + ';box-shadow:' + (on ? '' : '0 0 10px ' + c.swatch + '55') });
+        b.addEventListener('click', function () { st.color = k; drawColors(); paint(); });
+        swatches.appendChild(b);
+      });
+    }
+    drawColors();
+    var saveBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', text: 'حفظ اللون' });
+    saveBtn.addEventListener('click', function () {
+      saveBtn.disabled = true;
+      window.AGPAuth.setSkinColor(f.skin, st.color).then(function (r) {
+        if (r && r.success) { showToast('انحفظ اللون.'); setTimeout(function () { window.location.reload(); }, 600); return; }
+        saveBtn.disabled = false;
+        showToast(SKIN_COLOR_ERRORS[r && r.error] || 'تعذّر الحفظ، حاول مرة ثانية.', true);
+      }, function () { saveBtn.disabled = false; showToast('تعذّر الحفظ، حاول مرة ثانية.', true); });
+    });
+    sheet.body.appendChild(stage);
+    sheet.body.appendChild(h('div', { class: 'pf-fn-rows' }, [
+      h('div', { class: 'pf-fn-row' }, [h('div', { class: 'pf-fn-label' }, ['اللون', colorName]), h('div', { class: 'pf-fn-ctl' }, [swatches])])
+    ]));
+    sheet.body.appendChild(h('div', { class: 'pf-fn-actions' }, [saveBtn]));
+    paint();
   }
 
   /* ---------- الشخصيات: شخصية اللاعب بالألعاب (شخصيات المافيا — js/agp-vrm-characters.js).
@@ -1052,7 +1118,7 @@
         S.owner ? actionBtn(c.enabled ? 'إيقاف' : 'تفعيل', function () { return toggleFn(c.cardKey, !c.enabled); }) : null
       ].concat(extra));
       grid.appendChild(itemCard({
-        img: c.imageFilename, name: cleanCardName(c.displayNameAr || c.cardKey), artHeight: artHeight,
+        img: c.previewImage || c.imageFilename, name: cleanCardName(c.displayNameAr || c.cardKey), artHeight: artHeight,
         status: c.enabled ? pill('مفعّلة', 'ok') : pill('موقوفة'),
         control: ctl
       }));
@@ -1095,7 +1161,7 @@
   function previewPlayer(kind, c) {
     var p = S.p || {};
     var pl = { name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null };
-    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey };
+    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey, color: c.color || null };
     return pl;
   }
   function cardApi(kind) { var A = window.AymanGamesPlatform || {}; return kind === 'elim' ? A.elimCard : A.winCard; }
