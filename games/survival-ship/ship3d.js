@@ -1,6 +1,9 @@
 // <ship-3d> — three.js ship scene. attr scene = JSON {players:[{id,name,skin,hair,girl,outfit,pants,out,fall,ring,vrm}], focus:id|null, duel:[id,id]|null}
 // vrm: 'girl'|'boy' = شخصية أنمي مشتركة (js/agp-vrm-characters.js — docs/CHARACTERS.md) لأصحاب الحسابات الموثّقة، وإلا الشخصية المرسومة هنا.
 //   الموديلات تنحمّل بس لو فيه لاعب عنده vrm، ولين تخلص (أو لو فشلت) يطلع الشكل القديم. يحتاج importmap بالصفحة (game.html / lobby.html).
+// عرض السفينة (من جنب لجنب): كل أبعاد السطح والدرابزين والكابينة واللوح وصفوف اللاعبين بالاتجاه هذا تنضرب فيه.
+// كان 1 (سطح عرضه 10) والسطح يزدحم باللاعبين، فصار أعرض.
+const BW=1.6;
 class Ship3D extends HTMLElement {
   static get observedAttributes(){ return ['scene']; }
   constructor(){ super(); this.data={players:[],focus:null}; this.figs=new Map(); this.ang=0; }
@@ -36,17 +39,17 @@ class Ship3D extends HTMLElement {
   box(w,h,d,c,x,y,z,p){ const m=new this.T.Mesh(new this.T.BoxGeometry(w,h,d),this.mat(c)); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; (p||this.ship).add(m); return m; }
   buildShip(){
     const T=this.T, ship=this.ship=new T.Group(); this.sc.add(ship);
-    const shape=new T.Shape(); shape.moveTo(-15,-5); shape.lineTo(8,-5); shape.quadraticCurveTo(15,-4.2,17,0); shape.quadraticCurveTo(15,4.2,8,5); shape.lineTo(-15,5); shape.lineTo(-15,-5);
+    const shape=new T.Shape(); shape.moveTo(-15,-5*BW); shape.lineTo(8,-5*BW); shape.quadraticCurveTo(15,-4.2*BW,17,0); shape.quadraticCurveTo(15,4.2*BW,8,5*BW); shape.lineTo(-15,5*BW); shape.lineTo(-15,-5*BW);
     const ext=(d,c,y,s=1,mat)=>{ const g=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,mat||this.mat(c)); m.scale.set(s,1,s); m.position.y=y; m.castShadow=m.receiveShadow=true; ship.add(m); return m; };
     ext(2.4,'#f1e2b6',-1);
     ext(.35,'#2aa8a6',.55,1.012);
     const plank=this.tex(512,512,(g,w,h)=>{ g.fillStyle='#efd9a4'; g.fillRect(0,0,w,h); g.strokeStyle='rgba(150,105,55,.45)'; g.lineWidth=3; for(let y=0;y<h;y+=32){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); } for(let i=0;i<40;i++){ const y=Math.floor(Math.random()*16)*32, x=Math.random()*w; g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+32); g.stroke(); } });
     plank.wrapS=plank.wrapT=T.RepeatWrapping; plank.repeat.set(.12,.12);
     ext(.1,'#fff',1.4,.97,new T.MeshStandardMaterial({map:plank,roughness:.85}));
-    for(const z of [-4.75,4.75]){ this.box(23.5,.28,.32,'#b8693a',-3,2.65,z); for(let x=-14.5;x<=8.5;x+=2.1) this.box(.26,1.15,.26,'#f3ead2',x,2.05,z); this.box(23.5,.12,.2,'#f3ead2',-3,1.95,z); }
-    this.box(.32,.28,9.5,'#b8693a',-14.75,2.65,0);
+    for(const z of [-4.75*BW,4.75*BW]){ this.box(23.5,.28,.32,'#b8693a',-3,2.65,z); for(let x=-14.5;x<=8.5;x+=2.1) this.box(.26,1.15,.26,'#f3ead2',x,2.05,z); this.box(23.5,.12,.2,'#f3ead2',-3,1.95,z); }
+    this.box(.32,.28,9.5*BW,'#b8693a',-14.75,2.65,0);
     // cabin
-    this.box(6,2.6,8,'#eef0ea',-10.5,2.8,0); this.box(6.8,.45,8.8,'#2aa8a6',-10.5,4.32,0);
+    this.box(6,2.6,8*BW,'#eef0ea',-10.5,2.8,0); this.box(6.8,.45,8.8*BW,'#2aa8a6',-10.5,4.32,0);
     for(const z of [-2.2,.2]) this.box(.1,.9,1.3,'#1f7f86',-7.47,3.1,z); this.box(.1,1.8,1.4,'#8f6329',-7.47,2.4,2.6);
     for(let i=0;i<4;i++) this.box(1.6,.22,2.4,'#d9b67a',-6.6+i*.0,1.6+i*.0,0).visible=false;
     // stairs
@@ -59,11 +62,11 @@ class Ship3D extends HTMLElement {
     const sail=this.sail=new T.Mesh(sg,new T.MeshStandardMaterial({map:stripes,side:T.DoubleSide,roughness:.9})); sail.position.set(1.3,9.3,0); sail.castShadow=true; ship.add(sail);
     const flag=new T.Mesh(new T.PlaneGeometry(1.8,1),new T.MeshStandardMaterial({color:'#14b8a6',side:T.DoubleSide})); flag.position.set(-2.1,16.1,0); ship.add(flag); this.flag=flag;
     // barrel, ring, plank
-    const bar=new T.Mesh(new T.CylinderGeometry(1,1.1,1.8,12),this.mat('#c98a48')); bar.position.set(11,2.35,1.5); bar.castShadow=true; ship.add(bar);
-    for(const y of [1.85,2.85]){ const b=new T.Mesh(new T.TorusGeometry(1.06,.07,6,16),this.mat('#2a6f74')); b.rotation.x=Math.PI/2; b.position.set(11,y,1.5); ship.add(b); }
-    const ring=new T.Mesh(new T.TorusGeometry(.8,.28,10,20),this.mat('#f2876a')); ring.position.set(-13,2.4,4.95); ship.add(ring);
-    this.box(1.3,.18,4,'#b07a45',4,1.6,6.6); for(const x of [3.4,4.6]) this.box(.18,.7,.18,'#f3ead2',x,1.95,4.9);
-    this.plankEnd=new T.Vector3(6,2.55,12.45);
+    const bar=new T.Mesh(new T.CylinderGeometry(1,1.1,1.8,12),this.mat('#c98a48')); bar.position.set(14.4,2.35,-2.6*BW); bar.castShadow=true; ship.add(bar);
+    for(const y of [1.85,2.85]){ const b=new T.Mesh(new T.TorusGeometry(1.06,.07,6,16),this.mat('#2a6f74')); b.rotation.x=Math.PI/2; b.position.set(14.4,y,-2.6*BW); ship.add(b); }
+    const ring=new T.Mesh(new T.TorusGeometry(.8,.28,10,20),this.mat('#f2876a')); ring.position.set(-13,2.4,4.95*BW); ship.add(ring);
+    this.box(1.3,.18,4,'#b07a45',4,1.6,4.6*BW+2); for(const x of [3.4,4.6]) this.box(.18,.7,.18,'#f3ead2',x,1.95,4.9*BW);
+    this.plankEnd=new T.Vector3(6,2.55,(4.6*BW+3.7)*1.5);
     this.sk=1.5; ship.scale.setScalar(1.5); const crew=this.crew=new T.Group(); crew.scale.setScalar(1/1.5); ship.add(crew);
     // focus ring
     const fr=this.focusRing=new T.Mesh(new T.RingGeometry(.9,1.15,32),new T.MeshBasicMaterial({color:'#fde68a',transparent:true,opacity:.9,side:T.DoubleSide})); fr.rotation.x=-Math.PI/2; fr.visible=false; this.crew.add(fr);
@@ -123,12 +126,12 @@ class Ship3D extends HTMLElement {
     const rig=this.V.make(this.V.M[kind],{n:Math.abs(h)}); rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
     rig.root.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); G.add(rig.root); U.rig=rig; U.vrmAnim=-1; }
   dropFig(f){ this.crew.remove(f.g); const r=f.g.userData.rig; if(r) r.dispose(); }
-  slots(n){ const sk=this.sk, cols=Math.max(2,Math.ceil(Math.sqrt(n*2.4))), rows=Math.ceil(n/cols), out=[]; const sx=Math.min(2.67,17/Math.max(1,cols-1)), sz=rows>1?Math.min(2.4,7.3/(rows-1)):0;
+  slots(n){ const sk=this.sk, cols=Math.max(2,Math.ceil(Math.sqrt(n*2.4/BW))), rows=Math.ceil(n/cols), out=[]; const sx=Math.min(2.67,17/Math.max(1,cols-1)), sz=rows>1?Math.min(2.4,7.3*BW/(rows-1)):0;
     for(let i=0;i<n;i++){ const r=Math.floor(i/cols), c=i%cols, inRow=Math.min(cols,n-r*cols); out.push(new this.T.Vector3((3.3+(c-(inRow-1)/2)*sx+(r%2?sx/2:0))*sk,1.5*sk,(r-(rows-1)/2)*sz*sk)); } return out; }
   // نمط المواجهة: مكان الثنائي جنب بعض بمقدمة السطح (الأول يمين الشاشة والثاني يساره)
-  duelSpot(i){ const sk=this.sk; return new this.T.Vector3(3.3*sk+(i?-1.1:1.1),1.5*sk,3.3*sk); }
+  duelSpot(i){ const sk=this.sk; return new this.T.Vector3(3.3*sk+(i?-1.1:1.1),1.5*sk,3.3*BW*sk); }
   sync(){ const ps=this.data.players||[], keep=new Set(ps.map(p=>p.id)), D=Array.isArray(this.data.duel)?this.data.duel:null;
-    const sk=+Math.min(3.4,1.5*Math.max(1,Math.sqrt(ps.length/12))).toFixed(2); if(sk!==this.sk){ this.sk=sk; this.ship.scale.setScalar(sk); this.crew.scale.setScalar(1/sk); this.plankEnd.set(4*sk,1.7*sk,8.3*sk); }
+    const sk=+Math.min(3.4,1.5*Math.max(1,Math.sqrt(ps.length/12))).toFixed(2); if(sk!==this.sk){ this.sk=sk; this.ship.scale.setScalar(sk); this.crew.scale.setScalar(1/sk); this.plankEnd.set(4*sk,1.7*sk,(4.6*BW+3.7)*sk); }
     const sl=this.slots(ps.length);
     for(const [id,f] of this.figs) if(!keep.has(id)){ this.dropFig(f); this.figs.delete(id); }
     if(ps.some(p=>p.vrm)) this.loadVrm();
@@ -160,7 +163,7 @@ class Ship3D extends HTMLElement {
       U.stars.forEach((st,i)=>{ const a=t*1.6+i*Math.PI*2/3+f.ph; st.position.set(Math.cos(a)*.95,Math.sin(t*2.2+i*2)*.35,Math.sin(a)*.95); st.material.opacity=.55+Math.sin(t*6+i*2)*.45; st.scale.setScalar(.3+Math.sin(t*5+i)*.08); }); }
     let fallF=null, focusF=d.focus!=null?this.figs.get(d.focus):null; const duelOn=Array.isArray(d.duel);
     for(const [id,f] of this.figs){ const U=f.g.userData, ph=t*2+f.ph;
-      if(f.fallT!=null){ f.fallT+=dt; const k=f.fallT, s=new T.Vector3(4*this.sk,1.5*this.sk,4.3*this.sk), e=this.plankEnd; if(k<3.4) fallF=f;
+      if(f.fallT!=null){ f.fallT+=dt; const k=f.fallT, s=new T.Vector3(4*this.sk,1.5*this.sk,4.3*BW*this.sk), e=this.plankEnd; if(k<3.4) fallF=f;
         if(k<.8){ f.g.position.lerpVectors(f.from,s,k/.8); f.g.rotation.y=Math.atan2(s.x-f.from.x,s.z-f.from.z)||0; U.legs[0].rotation.x=Math.sin(k*18)*.6; U.legs[1].rotation.x=-Math.sin(k*18)*.6; }
         else if(k<1.4){ f.g.position.lerpVectors(s,new T.Vector3(e.x,1.6*this.sk,e.z),(k-.8)/.6); f.g.rotation.y=0; U.legs[0].rotation.x=Math.sin(k*14)*.4; U.legs[1].rotation.x=-Math.sin(k*14)*.4; U.arms[0].rotation.z=-1.2; U.arms[1].rotation.z=1.2; }
         else { const q=Math.min(1,(k-1.4)/.7); f.g.position.set(e.x,1.6*this.sk+Math.sin(q*Math.PI*.5)*1.2-q*q*(1.6*this.sk+3),e.z+q*3.9); f.g.rotation.x=q*1.4; U.arms[0].rotation.z=-2.6; U.arms[1].rotation.z=2.6;
