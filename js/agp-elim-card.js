@@ -229,6 +229,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textFilter: 'drop-shadow(0 0 .15cqw rgba(255,255,255,.9))',
             fontScale: 1.4,
             avatarBg: '#fde4ea',
+            // الصوت أول 2.9 ثانية من مقطع صاحب المشروع (نهاية أول جملة موسيقية)،
+            // -16 LUFS مع خفوت آخر 0.4 ثانية — يخلص مع نافذة الروليت (3 ثواني).
+            sound: 'elim-card-pink-kitty.mp3',
+            // fx: ظهور ناعم + ومضة وردية وانفجار قلوب، قلوب تطلع بهدوء، نبضة على
+            // الدائرتين ولمعة مع ضربات الصوت، واختفاء ناعم من 2.45 ثانية (outroMs).
+            fx: { totalMs: 2900, outroMs: 2450, accents: [820, 1390, 1940], sweeps: [[320, 900], [1390, 1950]], rgb: '255,120,170', burst: 'heart', floaters: 9 },
+            petal: ['#ff8fb8', '#e0457f'],
             // لمعات خفيفة جداً (js/agp-butterflies.js): [x%, y%, حجم% من العرض]
             sparkles: [[50.6, 8, 2.4], [56, 33, 2], [10.7, 10, 2.4], [89, 10, 2.4], [18.7, 72, 2], [81.8, 74, 2], [49.8, 91, 2.2], [97.8, 41.5, 1.8]],
             sparkleRgb: '255,200,220'
@@ -332,7 +339,19 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'animation:agp-ec-petal var(--t,1.8s) cubic-bezier(.15,.7,.3,1) var(--d,0s) both;}',
             '@keyframes agp-ec-petal{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(var(--s,1))}',
             '10%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(var(--s,1))}}',
-            '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal{display:none}}',
+            // fx.burst:'heart' — قلوب بدل البتلات (نفس حركة الانفجار)، وfx.floaters — قلوب تطلع لفوق بهدوء.
+            '.agp-ec-heart{position:absolute;left:50%;top:50%;width:2.1cqw;aspect-ratio:20/18;margin:-.95cqw 0 0 -1.05cqw;z-index:5;pointer-events:none;opacity:0;',
+            'color:var(--p1,#ff8fb8);animation:agp-ec-petal var(--t,1.8s) cubic-bezier(.15,.7,.3,1) var(--d,0s) both;}',
+            '.agp-ec-heart svg,.agp-ec-float svg{display:block;width:100%;height:100%;}',
+            '.agp-ec-float{position:absolute;width:1.7cqw;aspect-ratio:20/18;z-index:5;pointer-events:none;opacity:0;color:var(--p1,#ff8fb8);',
+            'animation:agp-ec-float var(--t,2.2s) ease-out var(--d,0s) var(--n,1) both;}',
+            '@keyframes agp-ec-float{0%{opacity:0;transform:translate(0,0) scale(.5) rotate(0deg)}18%{opacity:.9}',
+            '60%{transform:translate(var(--sx),-9cqw) scale(1) rotate(var(--r))}100%{opacity:0;transform:translate(calc(var(--sx) * -.5),-16cqw) scale(.8) rotate(0deg)}}',
+            // fx.outroMs — ظهور واختفاء البطاقة نفسها (البطاقة تختفي مع نهاية صوتها).
+            '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
+            '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
+            '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal,.agp-ec-heart,.agp-ec-float{display:none}.agp-ec-io{animation:none}}',
             '.agp-elimcard-part{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}',
             '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before,.agp-elimcard-ring-spin{animation:none;opacity:0}}'
         ].join('');
@@ -427,6 +446,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     function rnd(i) { var x = Math.sin(i * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); }
+    var HEART_SVG = '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17.5C4.2 13 1 9.9 1 6.2 1 3.4 3.2 1.2 5.9 1.2c1.7 0 3.2.9 4.1 2.2.9-1.3 2.4-2.2 4.1-2.2 2.7 0 4.9 2.2 4.9 5 0 3.7-3.2 6.8-9 11.3z" fill="currentColor"/></svg>';
 
     function fxHtml(key, tpl) {
         var fx = tpl.fx;
@@ -440,13 +460,25 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         });
         html += '<div class="agp-ec-sweep" style="-webkit-mask-image:' + mask + ';mask-image:' + mask + ';">' +
             '<div class="agp-ec-band" style="animation:agp-ec-band-' + key + ' ' + T + ' linear both;"></div></div>';
+        var heart = fx.burst === 'heart';
         for (var i = 0; i < 14; i++) {
             var a = rnd(i) * 6.283, d = 18 + rnd(i + 30) * 30;
-            html += '<i class="agp-ec-petal" style="--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d * 0.6 + 6).toFixed(1) +
+            html += '<i class="' + (heart ? 'agp-ec-heart' : 'agp-ec-petal') + '" style="--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d * 0.6 + 6).toFixed(1) +
                 'cqw;--r:' + Math.round((rnd(i + 60) - 0.5) * 720) + 'deg;--s:' + (0.7 + rnd(i + 90) * 0.8).toFixed(2) +
-                ';--t:' + (1.5 + rnd(i + 120) * 0.8).toFixed(2) + 's;--d:' + (0.06 + rnd(i + 150) * 0.12).toFixed(2) + 's;"></i>';
+                ';--t:' + (1.5 + rnd(i + 120) * 0.8).toFixed(2) + 's;--d:' + (0.06 + rnd(i + 150) * 0.12).toFixed(2) + 's;">' + (heart ? HEART_SVG : '') + '</i>';
         }
-        if (AGP.butterflies) {
+        // قلوب تطلع بهدوء من اللوح والدوائر، وتخلص قبل الاختفاء (عدد دورات محدود).
+        if (fx.floaters) {
+            var stop = (fx.outroMs || fx.totalMs) / 1000;
+            for (var k = 0; k < fx.floaters; k++) {
+                var t = 1.9 + rnd(k + 200) * 0.9, dl = 0.35 + rnd(k + 230) * 1.1;
+                var n = Math.max(1, Math.floor((stop - dl) / t));
+                html += '<i class="agp-ec-float" style="left:' + (14 + rnd(k + 260) * 72).toFixed(1) + '%;top:' + (62 + rnd(k + 290) * 26).toFixed(1) + '%;' +
+                    '--sx:' + ((rnd(k + 320) - 0.5) * 6).toFixed(1) + 'cqw;--r:' + Math.round((rnd(k + 350) - 0.5) * 40) + 'deg;' +
+                    '--t:' + t.toFixed(2) + 's;--d:' + dl.toFixed(2) + 's;--n:' + n + ';' + (k % 3 === 0 ? 'color:var(--p2,#e0457f);' : '') + '">' + HEART_SVG + '</i>';
+            }
+        }
+        if (AGP.butterflies && fx.skin) {
             html += AGP.butterflies.html({ preset: 'elim', skin: fx.skin, aspect: tpl.height / tpl.width, totalMs: fx.totalMs, leaveMs: fx.leaveMs });
         }
         return html;
@@ -519,7 +551,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 }
             }
 
-            return '<div class="agp-elimcard" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+            var io = tpl.fx && tpl.fx.outroMs;
+            return '<div class="agp-elimcard' + (io ? ' agp-ec-io' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+                (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
                 (reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl)) +
