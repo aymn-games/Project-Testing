@@ -52,6 +52,53 @@ function roundCyl(rTop, rBot, h, bevel, seg) {
     pts.push(new THREE.Vector2(0.0001, h / 2));
     return new THREE.LatheGeometry(pts, seg || 24);
 }
+/** إحداثيات الرسمة من قدّام (x,y ← u,v) — للعين: الرسمة تنطبع على وجهها الأمامي بدون مط */
+function planarUV(g) {
+    const P = g.attributes.position, uv = g.attributes.uv, bb = (g.computeBoundingBox(), g.boundingBox);
+    for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) - bb.min.x) / (bb.max.x - bb.min.x), (P.getY(i) - bb.min.y) / (bb.max.y - bb.min.y));
+    return g;
+}
+/**
+ * رسمة العين: بياض رفيع، وقزحية كبيرة (تعبّي أغلب العين) بحلقة غامقة وتدرّج أفتح تحت وخطوط شعاعية،
+ * وبؤبؤ أسود، ولمعة صغيرة تحت، وظل الجفن فوق. (اللمعة الكبيرة فوق قطعة لحالها)
+ */
+/**
+ * حد العين: حلقة غامقة حول الجزء الظاهر من العين (العين نصها داخل الرأس)، أعرض فوق (خط الرموش) ورفيعة تحت،
+ * وطرفها الفوقاني برا يطلع شوي (رمش). بإحداثيات العين قبل مقاسها.
+ */
+function eyeRimGeo() {
+    const IN = 0.145 * 0.8, N = 64, sh = new THREE.Shape(), hole = new THREE.Path();
+    const t = (a) => { const up = Math.max(0, Math.sin(a)), dn = Math.max(0, -Math.sin(a)); return 0.016 + 0.034 * up * up - 0.009 * dn; };
+    for (let i = 0; i <= N; i++) { const a = i / N * TAU, r = IN + t(a); const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+    for (let i = 0; i <= N; i++) { const a = -i / N * TAU, x = Math.cos(a) * IN * 0.96, y = Math.sin(a) * IN * 0.96; i ? hole.lineTo(x, y) : hole.moveTo(x, y); }
+    sh.holes.push(hole);
+    return new THREE.ShapeGeometry(sh, 2);
+}
+let EYE_TEX = null;
+function eyeTex() {
+    if (EYE_TEX) return EYE_TEX;
+    EYE_TEX = canvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#fbf8f4'; ctx.fillRect(0, 0, w, h);
+        const cx = w * 0.5, cy = h * 0.47, R = w * 0.4;
+        // القزحية: من غامق عند الحافة لبني دافي بالنص، وأفتح تحت
+        let g = ctx.createRadialGradient(cx, cy + R * 0.35, R * 0.1, cx, cy, R);
+        g.addColorStop(0, '#b07a4c'); g.addColorStop(0.45, '#7a4b2e'); g.addColorStop(0.8, '#3f2618'); g.addColorStop(1, '#1d120c');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+        // خطوط شعاعية خفيفة (نسيج القزحية)
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.95, 0, Math.PI * 2); ctx.clip();
+        for (let i = 0; i < 70; i++) { const a = i / 70 * Math.PI * 2, l = 0.35 + (i * 37 % 11) / 22; ctx.strokeStyle = i % 2 ? 'rgba(255,220,170,.10)' : 'rgba(20,10,5,.16)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R * 0.32, cy + Math.sin(a) * R * 0.32); ctx.lineTo(cx + Math.cos(a) * R * (0.32 + l * 0.6), cy + Math.sin(a) * R * (0.32 + l * 0.6)); ctx.stroke(); }
+        ctx.restore();
+        ctx.lineWidth = w * 0.025; ctx.strokeStyle = '#140c08'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.985, 0, Math.PI * 2); ctx.stroke();   // حلقة القزحية
+        ctx.fillStyle = '#0b0708'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.42, 0, Math.PI * 2); ctx.fill();   // البؤبؤ
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(cx - R * 0.42, cy + R * 0.5, R * 0.13, R * 0.09, -0.5, 0, Math.PI * 2); ctx.fill();   // لمعة صغيرة تحت
+        // ظل الجفن فوق
+        g = ctx.createLinearGradient(0, 0, 0, h * 0.35); g.addColorStop(0, 'rgba(60,30,40,.32)'); g.addColorStop(1, 'rgba(60,30,40,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h * 0.35);
+    });
+    // الرسمة مقلوبة (canvas من فوق لتحت، وv من تحت لفوق)
+    EYE_TEX.flipY = true;
+    return EYE_TEX;
+}
 const CHAR_GEO = {};
 function charGeo(lo) {
     const k = lo ? 'lo' : 'hi';
@@ -60,6 +107,8 @@ function charGeo(lo) {
     CHAR_GEO[k] = {
         head: new THREE.SphereGeometry(1, r * 2, r + 4),
         eye: new THREE.SphereGeometry(0.145, r + 8, r + 4),
+        eyeP: planarUV(new THREE.SphereGeometry(0.145, r + 16, r + 8)),   // العين برسمتها (إسقاط من قدّام)
+        eyeRim: eyeRimGeo(),
         shine: new THREE.SphereGeometry(0.045, 12, 10),
         cheek: new THREE.SphereGeometry(0.1, r + 8, r + 4),
         hairTop: new RoundedBoxGeometry(HEAD_W + 0.5, 0.78, HEAD_D + 0.14, s + 2, 0.3),
@@ -282,14 +331,21 @@ function buildChar(look, opts) {
     add(G.head, skinM, 0, 0, 0, hc).scale.set(HR.x, HR.y, HR.z);
     const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 }) : S('#2a2130', { roughness: 0.35 });
     const shineM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const eyeTexM = shadow || opts.lite ? null : S('#ffffff', { map: eyeTex(), roughness: 0.22 }), eyeRimM = S('#1c1219', { roughness: 0.5 });
     const cheekM = S('#f2a19c', { roughness: 0.8 });   // خدود وردية بيضاوية
     if (!shadow) mats.push(cheekM);
     const eyes = [];
     [-1, 1].forEach((s) => {
-        const e = onFace(add(G.eye, eyeM, s * 0.33, -0.17, faceZ(s * 0.33, -0.17, -0.02), hc)); e.scale.set(1, 1.25, 0.3); e.userData.sy = 1.25; eyes.push(e);
-        if (shadow || opts.lite) return;
-        const sh = new THREE.Mesh(G.shine, shineM); sh.position.set(s * 0.33 + 0.05, -0.11, faceZ(s * 0.33 + 0.05, -0.11, 0.02)); hc.add(sh); sh.userData.sy = 1; eyes.push(sh);
-        const ck = onFace(add(G.cheek, cheekM, s * 0.55, -0.35, faceZ(s * 0.55, -0.35, -0.02), hc)); ck.scale.set(1.3, 0.75, 0.2); ck.castShadow = false;
+        if (shadow || opts.lite) {   // الظل (عيون حمرا تضوي) والحلقات البعيدة: العين القديمة البسيطة
+            const e = onFace(add(G.eye, eyeM, s * 0.33, -0.17, faceZ(s * 0.33, -0.17, -0.02), hc)); e.scale.set(1, 1.25, 0.3); e.userData.sy = 1.25; eyes.push(e);
+            return;
+        }
+        // العين: كرة مسطّحة عليها رسمة (بياض رفيع + قزحية كبيرة + بؤبؤ)، وحولها حد غامق أعرض فوق (خط الرموش).
+        // الحد ابن العين، فالرمشة (scale.y) تقفلهم سوا
+        const e = onFace(add(G.eyeP, eyeTexM, s * 0.33, -0.16, faceZ(s * 0.33, -0.16, -0.025), hc)); e.scale.set(1.2, 1.42, 0.3); e.userData.sy = 1.42; eyes.push(e);
+        const rim = mesh(G.eyeRim, eyeRimM, 0, 0, 0.1); rim.castShadow = false; e.add(rim);   // على الجلد، ويغطي طرف العين شوي
+        const sh = new THREE.Mesh(G.shine, shineM); sh.position.set(s * 0.33 + 0.06, -0.085, faceZ(s * 0.33 + 0.06, -0.085, 0.03)); sh.scale.setScalar(1.15); hc.add(sh); sh.userData.sy = 1; eyes.push(sh);
+        const ck = onFace(add(G.cheek, cheekM, s * 0.6, -0.4, faceZ(s * 0.6, -0.4, -0.02), hc)); ck.scale.set(1.3, 0.75, 0.2); ck.castShadow = false;
     });
     let mouth = null;
     if (!shadow) { mouth = onFace(add(G.cheek, S('#e0704f', { roughness: 0.5 }), 0, -0.46, faceZ(0, -0.46, -0.006), hc)); mouth.scale.set(0.85, 0.32, 0.18); }   // فم صغير ناعم
