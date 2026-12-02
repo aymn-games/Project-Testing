@@ -32,3 +32,5 @@
 
 - nitro: 2724 Racing motorcycle speeding up، 1484 Speeding swoosh، 1349 Fast ignition fire، 2908 Movie trailer epic impact، 1328 Fire swoosh burning، 1143 Cinematic whoosh deep impact
 - storm: 1279 Fast thunder impact (مرتين)، 2132 Low electricity humming، 2601 Electricity lightning blast
+
+**sakura (الربيع):** `sakura/bg.jpg` صورة شجرة أزهار الكرز من صاحب المنصة (مو من Mixkit). البتلات المتساقطة مرسومة بالكود (canvas)، بدون ملفات.
