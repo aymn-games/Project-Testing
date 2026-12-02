@@ -377,6 +377,211 @@ function bakeChar(c) {
     return c;
 }
 
+// ---------------------------------------------------------------- الشعر الواقعي (البنات — الطويل)
+/**
+ * ملمس الشعر: خطوط شعر رفيعة كثيرة بدرجات مختلفة على طول الخصلة (v)، وتتكرر بالعرض (u).
+ * نفس الصورة للون (map) والنتوء (bumpMap) عشان كل شعرة تمسك الضو لحالها.
+ */
+let HAIR_TEX = null;
+function hairTex() {
+    if (HAIR_TEX) return HAIR_TEX;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    HAIR_TEX = canvasTex(256, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#9a9a9a'; ctx.fillRect(0, 0, w, h);
+        // خصل عريضة خفيفة (فرق بسيط بين مجموعات الشعر)
+        for (let i = 0; i < 26; i++) { const x = rnd() * w, bw = 6 + rnd() * 18, v = 120 + rnd() * 70; ctx.fillStyle = `rgba(${v},${v},${v},0.35)`; ctx.fillRect(x, 0, bw, h); ctx.fillRect(x - w, 0, bw, h); }
+        // شعرات رفيعة: خط متموّج شوي من فوق لتحت
+        for (let i = 0; i < 900; i++) {
+            const x0 = rnd() * w, v = rnd() < 0.5 ? 60 + rnd() * 60 : 170 + rnd() * 85, a = 0.25 + rnd() * 0.45, lw = 0.6 + rnd() * 1.1, wob = rnd() * 3, ph = rnd() * TAU;
+            ctx.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},${a})`; ctx.lineWidth = lw;
+            [0, w, -w].forEach((dx) => { ctx.beginPath(); for (let y = 0; y <= h; y += 16) { const x = x0 + dx + Math.sin(y / h * TAU * 2 + ph) * wob; y ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); });
+        }
+    });
+    HAIR_TEX.wrapS = HAIR_TEX.wrapT = THREE.RepeatWrapping; HAIR_TEX.colorSpace = THREE.NoColorSpace;
+    return HAIR_TEX;
+}
+/**
+ * مادة الشعر الواقعي: لمعة ممدودة على طول الشعر (anisotropy) مثل الشعر الحقيقي، ونسيج شعرات،
+ * وظل خفيف عند الجذور وبين الطبقات (ألوان على الرؤوس). الحلقات البعيدة (lite): مادة عادية أخف.
+ */
+function realHairMat(color, lite) {
+    const c = new THREE.Color(color), tex = hairTex();
+    if (lite) return new THREE.MeshStandardMaterial({ color: c, map: tex, roughness: 0.55, side: THREE.DoubleSide, vertexColors: true });
+    return new THREE.MeshPhysicalMaterial({
+        color: c, map: tex, bumpMap: tex, bumpScale: 1.4, roughness: 0.38, metalness: 0,
+        anisotropy: 0.85, anisotropyRotation: Math.PI / 2,   // اللمعة تمتد بالعرض فتطلع شريط لمعة حول الرأس (مثل الشعر الحقيقي)
+        sheen: 0.35, sheenRoughness: 0.45, sheenColor: c.clone().lerp(new THREE.Color('#ffffff'), 0.35),
+        side: THREE.DoubleSide, vertexColors: true
+    });
+}
+const _hc = new THREE.Color();
+/** ألوان الرؤوس للشعر: dark 0..1 = قد إيش تغمق النقطة (الجذور والطبقة الجوانية) */
+function shade(cols, dark) { const v = 1 - 0.55 * Math.max(0, Math.min(1, dark)); cols.push(v, v, v); }
+
+/**
+ * الشعر الطويل الواقعي (لين الخصر) — يغطي الرأس كامل:
+ *  · فروة: قشرة ناعمة على الرأس كله لين خط الشعر (قدّام فوق الجبهة، وعلى الجنبين عند الأذن، وورا لين الرقبة)، وفيها فرق بالنص.
+ *  · الصفحة الخلفية: قطعة وحدة لها سماكة تطلع من فوق الرأس وتلف الجنبين والخلف وتنزل لين الخصر، بخصل متموّجة وأطراف غير متساوية.
+ *  · ستارتين جنب الوجه: من الفرق تنزل على الصدغ وقدّام الكتف.
+ *  · غُرّة ستارة مفروقة بالنص، وشعرات رفيعة متفرّقة فوق كل شي تكسر الحواف.
+ * كل القطع تتمرجح (sway) من جذرها.
+ */
+function realLongHair(head, color, mats, lite, sway) {
+    const M = realHairMat(color, lite); mats.push(M);
+    const Q = lite ? 0.5 : 1;   // دقة الشبكة
+    const rx = (o) => HR.x + o, ry = (o) => HR.y + o, rz = (o) => HR.z + o;
+    // نقطة على سطح الرأس: phi = 0 قدّام (+Z)، y من مركز الرأس، off = بُعدها عن الجلد
+    const surf = (phi, y, off) => {
+        const yy = Math.max(-ry(off) * 0.999, Math.min(ry(off) * 0.999, y)), c = Math.sqrt(1 - (yy / ry(off)) ** 2);
+        return new THREE.Vector3(Math.sin(phi) * rx(off) * c, yy, Math.cos(phi) * rz(off) * c);
+    };
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const addMesh = (geo, parent) => { const m = mesh(geo, M, 0, 0, 0); (parent || head).add(m); return m; };
+    const pivot = (p, amp, sp, side) => { const g = new THREE.Group(); g.position.copy(p); head.add(g); sway.push({ g, amp, ph: rnd() * TAU, sp, side }); return g; };
+    const toGeo = (pos, uv, col, idx) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); g.computeVertexNormals(); return g;
+    };
+
+    // ---- 1) الفروة: الرأس كله لين خط الشعر، والوجه مكشوف
+    // خط الشعر (y) حسب الزاوية: قدّام فوق الجبهة، الجنب عند الأذن، الخلف عند الرقبة
+    const hairline = (phi) => { const f = Math.abs(phi) / Math.PI; return 0.5 - 1.34 * f + 0.36 * f * f; };
+    const puff = (y) => 0.04 * smooth(-0.2, 0.7, y);   // الشعر منفوخ شوي فوق (حجم طبيعي)
+    {
+        const NU = Math.round(72 * Q), NV = Math.round(30 * Q), pos = [], uv = [], col = [], idx = [];
+        for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+            const phi = -Math.PI + TAU * i / NU, yh = hairline(phi), t = j / NV;
+            const y = ry(0.06) * Math.cos(t * Math.acos(Math.max(-0.99, yh / ry(0.06))));   // من فوق الرأس لين خط الشعر
+            // فرق بالنص: خط غاير على طول الوسط قدّام، والشعر منفوخ شوي جنبه
+            const part = Math.exp(-((phi / 0.07) ** 2)) * smooth(0.1, 0.6, y);
+            const p = surf(phi, y, 0.055 + puff(y) - part * 0.035);
+            pos.push(p.x, p.y, p.z); uv.push(phi / TAU * 7, t * 1.2); shade(col, part * 0.9 + (1 - t) * 0.05);
+        }
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + NU + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        addMesh(toGeo(pos, uv, col, idx));
+    }
+
+    // ---- شريحة لها سماكة: surface(u, v, k) — u بالعرض، v بالطول (0 الجذر .. 1 الطرف)، k = 0 برا .. 1 جوا.
+    // الحواف (اليمين واليسار والطرف) مقفولة بحافة مدوّرة رقيقة، والجذر مدفون بالفروة.
+    const slab = (NU, NV, surface, uRep, parent, origin) => {
+        const pos = [], uv = [], col = [], idx = [], o = origin || new THREE.Vector3();
+        const P = (u, v, k) => { const p = surface(u, v, k); pos.push(p.x - o.x, p.y - o.y, p.z - o.z); uv.push(u * uRep + k * 0.37, v * 2.2); shade(col, k * 0.75 + (1 - smooth(0, 0.25, v)) * 0.35); };
+        [0, 1].forEach((k) => {
+            const base = pos.length / 3;
+            for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) P(i / NU, j / NV, k);
+            for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = base + j * (NU + 1) + i, b = a + NU + 1; if (k) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        });
+        // الحافة: يسار (من فوق لتحت) ← تحت ← يمين (من تحت لفوق)
+        const edge = []; for (let j = 0; j <= NV; j++) edge.push([0, j / NV]); for (let i = 1; i <= NU; i++) edge.push([i / NU, 1]); for (let j = NV - 1; j >= 0; j--) edge.push([1, j / NV]);
+        const base = pos.length / 3, R = 3;
+        edge.forEach(([u, v]) => { for (let r = 0; r <= R; r++) P(u, v, r / R); });
+        for (let e = 0; e < edge.length - 1; e++) for (let r = 0; r < R; r++) { const a = base + e * (R + 1) + r, b = a + R + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        return addMesh(toGeo(pos, uv, col, idx), parent);
+    };
+    // مسار شعر نازل: لاصق بالرأس لين HANG، بعدها يتدلّى مستقيم مع انفراج خفيف ويرجع لورا شوي (فوق الظهر)
+    const HANG = -HR.y * 0.5;
+    const hang = (phi, y, off, flare, fwd) => {
+        if (y >= HANG) return surf(phi, y, off);
+        const b = surf(phi, HANG, off), d = HANG - y, f = 1 + d * flare;
+        return new THREE.Vector3(b.x * f, y, b.z * f + d * (fwd || 0));
+    };
+
+    // ---- 2) الصفحة الخلفية: تلف من الصدغ للصدغ ورا الرأس، وتنزل لين الخصر
+    {
+        const PH = 2.2, TOPY = HR.y * 0.92, BOT = -1.9;
+        const NU = Math.round(64 * Q), NV = Math.round(40 * Q);
+        const clump = (u) => 0.035 * Math.sin(u * 23) + 0.02 * Math.sin(u * 41 + 1.3) + 0.012 * Math.sin(u * 67 + 0.4);
+        const tipLen = (u) => { const c = Math.abs(2 * u - 1); return BOT - 0.2 * (1 - c * c) + 0.05 * Math.sin(u * 29) + 0.025 * Math.sin(u * 61 + 2) + c * 0.15; };
+        const origin = surf(Math.PI, HANG, 0.1);
+        const g = pivot(origin, 0.025, 0.7, 0);
+        slab(NU, NV, (u, v, k) => {
+            const phi = Math.PI + (u - 0.5) * 2 * PH, edge = Math.min(u, 1 - u);
+            const yb = tipLen(u), y = TOPY + (yb - TOPY) * v;
+            const below = smooth(HANG, HANG - 0.6, y);   // تحت الرقبة: خصل وسماكة أوضح
+            const th = (0.11 * (1 - smooth(0.82, 1, v) * 0.85)) * smooth(0, 0.05, edge * 2 + 0.02);   // الطرف رقيق
+            const off = 0.075 + puff(y) + clump(u) * below + 0.02 * below - th * k;   // فوق الفروة دايماً (بدون تداخل)
+            const p = hang(phi, y, off, 0.06, -0.03);
+            // الأطراف الجانبية تلف شوي لقدّام فوق الكتف
+            const side = 1 - smooth(0, 0.16, edge); p.z += side * smooth(HANG, HANG - 0.8, y) * 0.12;
+            return p;
+        }, 9, g, origin);
+    }
+
+    // ---- 3) ستارتين جنب الوجه: من الفرق فوق تنزل على الصدغ، وتحت الذقن تجي قدّام الكتف
+    [-1, 1].forEach((s) => {
+        const NU = Math.round(18 * Q), NV = Math.round(36 * Q), BOT = -1.55;
+        const origin = surf(s * 0.95, 0.1, 0.12), g = pivot(origin, 0.04, 0.9, s);
+        slab(NU, NV, (u, v, k) => {
+            // u = 0 عند حافة الوجه، 1 ورا (يدخل تحت الصفحة الخلفية)
+            const phiTop = s * (0.12 + u * 0.9), phiLow = s * (0.86 + u * 0.75);
+            const yTip = BOT + 0.12 * Math.sin(u * 9) - u * 0.2, y = HR.y * 0.9 + (yTip - HR.y * 0.9) * v;
+            const w = smooth(HR.y * 0.9, 0.2, y), phi = phiTop + (phiLow - phiTop) * w;
+            const th = 0.085 * (1 - smooth(0.8, 1, v) * 0.85), off = 0.135 + puff(y) + 0.025 * Math.sin(u * 14) * smooth(0.2, -0.6, y) - th * k;
+            return hang(phi, y, off, 0.12, 0.13);
+        }, 2.4, g, origin);
+    });
+
+    // ---- 4) غُرّة ستارة مفروقة بالنص: خصل رفيعة من الفرق تلف على الجبهة للصدغ
+    const strand = (pts, w, t, uOff) => {   // خصلة مستدقة على مسار (مقطع بيضاوي مسطّح)، ترجع الهندسة نسبةً لجذرها
+        const curve = new THREE.CatmullRomCurve3(pts), root = pts[0], SEG = Math.round(24 * Q) + 4, RAD = lite ? 6 : 10;
+        const pos = [], uv = [], col = [], idx = [];
+        for (let i = 0; i <= SEG; i++) {
+            const u = i / SEG, c = curve.getPointAt(u), T = curve.getTangentAt(u);
+            const out = new THREE.Vector3(c.x, c.y * 0.3, c.z).normalize();
+            const N = new THREE.Vector3().crossVectors(T, out).normalize(), B = new THREE.Vector3().crossVectors(N, T).normalize();
+            const tp = smooth(0.45, 1, u), ww = w * (1 - tp * 0.92) * (0.35 + 0.65 * smooth(0, 0.15, u)), tt = t * (1 - tp * 0.7);   // الجذر رفيع يطلع من الشعر
+            for (let j = 0; j <= RAD; j++) {
+                const a = j / RAD * TAU, ca = Math.cos(a), sa = Math.sin(a);
+                const v = new THREE.Vector3().addScaledVector(N, Math.sign(ca) * Math.pow(Math.abs(ca), 0.7) * ww).addScaledVector(B, sa * tt);
+                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z); uv.push(uOff + j / RAD * 0.25, u * 1.6); shade(col, (sa < 0 ? 0.35 : 0) + (1 - smooth(0, 0.2, u)) * 0.3);
+            }
+            if (i) for (let j = 0; j < RAD; j++) { const a = (i - 1) * (RAD + 1) + j, b = i * (RAD + 1) + j; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+        }
+        return toGeo(pos, uv, col, idx);
+    };
+    // يجمع خصل كثيرة بقطعة وحدة (draw call واحد) تتمرجح من نقطة
+    const bundle = (list, at, amp, sp, side) => {
+        if (!list.length) return;
+        const g = pivot(at, amp, sp, side);
+        const geos = list.map(([pts, w, t]) => { const gg = strand(pts, w, t, rnd()); gg.translate(pts[0].x - at.x, pts[0].y - at.y, pts[0].z - at.z); return gg; });
+        addMesh(mergeGeometries(geos), g); geos.forEach((x) => x.dispose());
+    };
+    [-1, 1].forEach((s) => {
+        const list = [], n = lite ? 4 : 7;
+        for (let i = 0; i < n; i++) {
+            const k = i / (n - 1), p0 = s * (0.03 + k * 0.05), p1 = s * (0.62 + k * 0.42), yEnd = 0.3 - k * 0.45 - (i % 2) * 0.04;
+            const pts = [];
+            for (let m = 0; m <= 8; m++) {
+                const t = m / 8, ph = p0 + (p1 - p0) * smooth(0, 1, t * 1.1), y = HR.y * 0.88 + (yEnd - HR.y * 0.88) * t;
+                pts.push(surf(ph, y, 0.12 + puff(y) + 0.06 * Math.sin(t * Math.PI) + k * 0.02));
+            }
+            list.push([pts, 0.16 - k * 0.03, 0.04]);
+        }
+        bundle(list, surf(s * 0.05, HR.y * 0.88, 0.1), 0.012, 1.1, s);
+    });
+
+    // ---- 5) شعرات متفرّقة فوق الصفحة والستاير: تكسر الحواف وتعطي عمق
+    if (!lite) {
+        const back = [], sides = [[], []];
+        for (let i = 0; i < 46; i++) {
+            const u = rnd(), phi = Math.PI + (u - 0.5) * 2 * 2.1, y0 = HR.y * (0.2 + rnd() * 0.6), y1 = -1.75 - rnd() * 0.35 - 0.15 * (1 - Math.abs(2 * u - 1)), off = 0.15 + rnd() * 0.04;
+            const pts = []; for (let m = 0; m <= 9; m++) { const y = y0 + (y1 - y0) * m / 9; pts.push(hang(phi + Math.sin(m * 0.7 + i) * 0.02, y, off + puff(y) + 0.02 * Math.sin(m * 0.5 + i), 0.065, -0.03)); }
+            back.push([pts, 0.04 + rnd() * 0.05, 0.016]);
+        }
+        bundle(back, surf(Math.PI, HANG, 0.1), 0.03, 0.75, 0);
+        [-1, 1].forEach((s, si) => {
+            for (let i = 0; i < 9; i++) {
+                const u = rnd(), y1 = -1.3 - rnd() * 0.35, pts = [];
+                for (let m = 0; m <= 9; m++) { const t = m / 9, y = HR.y * 0.85 + (y1 - HR.y * 0.85) * t, w = smooth(HR.y * 0.85, 0.2, y), phi = s * ((0.15 + u * 0.6) + ((0.9 + u * 0.55) - (0.15 + u * 0.6)) * w); pts.push(hang(phi, y, 0.17 + puff(y) + rnd() * 0.02, 0.12, 0.13)); }
+                sides[si].push([pts, 0.035 + rnd() * 0.04, 0.014]);
+            }
+            bundle(sides[si], surf(s * 0.95, 0.1, 0.12), 0.045, 0.9, s);
+        });
+    }
+}
+
 function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     opts = opts || {};
     // head = مركز الرأس. الرأس بيضاوي بأنصاف أقطار HR، والشعر قشرة أكبر منه شوي (HX/HY/HZ)
@@ -569,7 +774,7 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
         case 1:                                                                    // ضفاير: غرة خصل، خصل جنب الوجه لين الذقن، وذيلين
             cap(); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
             break;
-        case 2: cap(); drape(-1.75); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-1.85, 2); backLocks(-1.95, 11); break;   // طويل (لين الخصر): صفحة وحدة ناعمة وفوقها خصل
+        case 2: realLongHair(head, hairM.color, mats, !!opts.lite, sway); break;   // طويل (لين الخصر): شعر واقعي يغطي الرأس كامل
         case 3: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9);              // كعكتين
             [-1, 1].forEach((s) => head.add(mesh(G.bun, hairM, s * 0.5, TOP + 0.12, -0.12))); break;
         case 4: {                                                                  // كيرلي: غيمة كرات شعر ناعمة بأحجام مختلفة (والوجه مكشوف)
