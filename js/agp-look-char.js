@@ -430,7 +430,7 @@ function shade(cols, dark) { const v = 1 - 0.55 * Math.max(0, Math.min(1, dark))
  */
 function realLongHair(head, color, mats, lite, sway, under, cut) {
     // under = طبقة تحت الشعرات الحقيقية (agp-hair-strands.js): الفروة والصفحة الخلفية لين الكتف بس، أغمق، عشان ما يبان فراغ بين الشعرات
-    const M = realHairMat(under ? new THREE.Color(color).multiplyScalar(0.55) : color, lite); mats.push(M);
+    const M = realHairMat(under ? new THREE.Color(color).multiplyScalar(0.8) : color, lite); mats.push(M);
     const Q = lite ? 0.5 : 1;   // دقة الشبكة
     const rx = (o) => HR.x + o, ry = (o) => HR.y + o, rz = (o) => HR.z + o;
     // نقطة على سطح الرأس: phi = 0 قدّام (+Z)، y من مركز الرأس، off = بُعدها عن الجلد
@@ -448,6 +448,7 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
         g.setIndex(idx); g.computeVertexNormals(); return g;
     };
 
+    const PART = cut === 'bangs' ? null : cut === 'side' ? 0.42 : 0;   // مكان الفرق (نفس agp-hair-strands.js)
     // ---- 1) الفروة: الرأس كله لين خط الشعر، والوجه مكشوف
     // خط الشعر (y) حسب الزاوية: قدّام فوق الجبهة، الجنب عند الأذن، الخلف عند الرقبة
     // خط الشعر (hairline) والنفخة (puff) من agp-hair-strands.js — نفس الشكل للطبقتين
@@ -455,10 +456,12 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
         const NU = Math.round(72 * Q), NV = Math.round(30 * Q), pos = [], uv = [], col = [], idx = [];
         for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
             const phi = -Math.PI + TAU * i / NU, yh = hairline(phi), t = j / NV;
-            const y = ry(0.06) * Math.cos(t * Math.acos(Math.max(-0.99, yh / ry(0.06))));   // من فوق الرأس لين خط الشعر
-            // فرق بالنص: خط غاير على طول الوسط قدّام، والشعر منفوخ شوي جنبه
-            const part = Math.exp(-((phi / 0.07) ** 2)) * smooth(0.1, 0.6, y);
-            const p = surf(phi, y, 0.055 + puff(y) - part * 0.035);
+            // زاوية من قمة الرأس (0) لين خط الشعر — النقطة الأولى بالقمة بالضبط (بدون فتحة فوق)
+            const th = t * Math.acos(Math.max(-0.99, yh / ry(0.06))), y0 = ry(0.06) * Math.cos(th);
+            // الفرق: خط غاير خفيف مكان الفرق (بالنص، أو على جنب)، والغرّة الكاملة بدون فرق
+            const part = PART == null ? 0 : Math.exp(-(((phi - PART) / 0.07) ** 2)) * smooth(0.1, 0.6, y0);
+            const off = 0.055 + puff(y0) - part * 0.035;
+            const p = new THREE.Vector3(Math.sin(phi) * rx(off) * Math.sin(th), ry(off) * Math.cos(th), Math.cos(phi) * rz(off) * Math.sin(th));
             pos.push(p.x, p.y, p.z); uv.push(phi / TAU * 7, t * 1.2); shade(col, part * 0.9 + (1 - t) * 0.05);
         }
         for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + NU + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -584,6 +587,9 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
         });
     }
 }
+
+/** تسريحات الشعر الحقيقي (look.hair) ← القصة بـagp-hair-strands.js */
+const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob' };
 
 function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     opts = opts || {};
@@ -777,14 +783,18 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
         case 1:                                                                    // ضفاير: غرة خصل، خصل جنب الوجه لين الذقن، وذيلين
             cap(); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
             break;
-        case 2:                                                                    // طويل (لين الخصر)
-            if (opts.lite || opts.hairQ === 'none') { realLongHair(head, hairM.color, mats, !!opts.lite, sway); break; }   // الحلقات البعيدة/الجوال: قطع مجسّمة خفيفة
-            {   // شعر حقيقي: آلاف الشعرات بفيزياء، وتحتها طبقة غامقة تسد الفراغات
-                realLongHair(head, hairM.color, mats, false, sway, true, opts.hairCut);
-                const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR, opts.hairCut);   // opts.hairCut: القصة (CUTS بـagp-hair-strands.js)   // opts.hairQ: 'ultra' | 'high' | 'crowd' | 'none'
-                mats.push(hs.mat); sway.push({ sim: hs.step });
+        case 2: case 7: case 8: case 9: case 10: {                                 // طويل وقصّاته (شعر حقيقي)
+            const cut = opts.hairCut || STYLE_CUT[style];
+            if (opts.lite || opts.hairQ === 'none') {   // الحلقات البعيدة/الجوال: قطع مجسّمة خفيفة (المتوسط: نسخة أقصر)
+                if (cut === 'bob') { cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.75, 2); backLocks(-0.9, 9); } else realLongHair(head, hairM.color, mats, !!opts.lite, sway);
+                break;
             }
+            // آلاف الشعرات بفيزياء، وتحتها طبقة تسد الفراغات. opts.hairQ: 'ultra' | 'high' | 'crowd' | 'none'
+            realLongHair(head, hairM.color, mats, false, sway, true, cut);
+            const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR, cut);
+            mats.push(hs.mat); sway.push({ sim: hs.step });
             break;
+        }
         case 3: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9);              // كعكتين
             [-1, 1].forEach((s) => head.add(mesh(G.bun, hairM, s * 0.5, TOP + 0.12, -0.12))); break;
         case 4: {                                                                  // كيرلي: غيمة كرات شعر ناعمة بأحجام مختلفة (والوجه مكشوف)

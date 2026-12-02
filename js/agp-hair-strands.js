@@ -45,8 +45,9 @@ function layout(q, HR, cut) {
     let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const surf = (phi, y, off, out) => {
         const rx = HR.x + off, ry = HR.y + off, rz = HR.z + off;
-        const yy = Math.max(-ry * 0.999, Math.min(ry * 0.999, y)), c = Math.sqrt(1 - (yy / ry) ** 2);
-        return out.set(Math.sin(phi) * rx * c, yy, Math.cos(phi) * rz * c);
+        // y = ارتفاع على الرأس نفسه (−HR.y..HR.y)، ويتكبّر مع البُعد عن الجلد — عشان القمة توصلها جذور (بدون بقعة فاضية فوق)
+        const k = Math.max(-0.999, Math.min(0.999, y / HR.y)), c = Math.sqrt(1 - k * k);
+        return out.set(Math.sin(phi) * rx * c, k * ry, Math.cos(phi) * rz * c);
     };
     const HANG = -HR.y * 0.5;
     const PART = cut === 'side' ? 0.42 : 0;   // مكان الفرق (0 = بالنص)
@@ -75,7 +76,7 @@ function layout(q, HR, cut) {
         const headLen = Math.max(0.05, y0 - HANG), hangLen = HANG - yEnd, tot = headLen * 1.25 + hangLen, sH = headLen * 1.25 / tot;
         const clumpC = Math.round(phi1 / 0.16) * 0.16 + (r.rc - 0.5) * 0.02; // الخصلة اللي تنضم لها عند الطرف
         // الموجة: نفس الطور لشعرات الخصلة الوحدة (موج متناسق مو شعر منكوش)
-        const wave = cut === 'wavy' ? clumpC * 4 + r.rw * 0.35 : r.rw * TAU;
+        const wave = cut === 'wavy' ? clumpC * 2.5 + r.rw * 0.25 : r.rw * TAU;
         const fwdK = smooth(1.75, 1.05, Math.abs(phi1)) * (0.6 + 0.4 * front) * (cut === 'bob' ? 0.5 : 1);
         // الفرق على جنب: الشعر الكثير يعبر الجبهة أوطى (يغطي طرفها)
         const dip = cut === 'side' && sg < 0 ? front * 0.16 : 0;
@@ -93,13 +94,13 @@ function layout(q, HR, cut) {
             surf(phi, HANG, offR + 0.012, p);
             let f = 1 + d * (0.045 + 0.04 * L), wv = 0.025 * Math.sin(d * 3.2 + wave) * smooth(0, 0.3, k), wr = 0;
             if (cut === 'wavy') {   // موج واضح يكبر لتحت، والشعر أعرض (حجم)
-                const a = smooth(0, 0.25, k) * (0.045 + 0.035 * k);
-                wv = a * Math.sin(d * 4.4 + wave); wr = a * 0.35 * Math.cos(d * 4.4 + wave);
+                const a = smooth(0, 0.2, k) * (0.07 + 0.05 * k);
+                wv = a * Math.sin(d * 4.8 + wave); wr = a * 0.2 * Math.cos(d * 4.8 + wave);
                 f = 1 + d * (0.1 + 0.05 * L);
             }
             if (cut === 'bob') f *= 1 - 0.13 * smooth(0.65, 1, k);   // الأطراف تلف لجوا
             const ox = p.x * f, oz = p.z * f, rl = Math.hypot(ox, oz) || 1;
-            return out.set(ox + wv * Math.cos(phi1) + wr * ox / rl, y, oz + d * (0.13 * fwdK - 0.025 * (1 - fwdK)) - wv * Math.sin(phi1) * 0.5 + wr * oz / rl);
+            return out.set(ox + wv * Math.cos(phi1) + wr * ox / rl, p.y + (y - HANG), oz + d * (0.13 * fwdK - 0.025 * (1 - fwdK)) - wv * Math.sin(phi1) * 0.5 + wr * oz / rl);
         };
     };
     // الجذور: موزّعة على الفروة فوق خط الشعر (أكثر عند خط الشعر عشان ما يبان فراغ)
@@ -136,15 +137,15 @@ function layout(q, HR, cut) {
         let ws = near.map(([d]) => 1 / (d + 1e-3)), wt = ws[0] + ws[1] + ws[2]; ws = ws.map((w) => w / wt);
         for (let j = 0; j <= S + 1; j++) fns[si](Math.min(1, j / S), pts[j]);
         pts[S + 1].copy(pts[S]).multiplyScalar(2).sub(pts[S - 1]);   // بعد الطرف (للاتجاه)
-        const w0 = Q.w * (0.7 + 0.6 * r.tone) * (0.85 + 0.3 * r.L);
+        const w0 = Q.w * (0.7 + 0.6 * r.tone) * (0.85 + 0.3 * r.L), crown = smooth(0.35, 0.85, r.y0 / HR.y);
         const dark = 0.74 + 0.26 * r.L, tone = 0.88 + 0.22 * r.tone;   // الطبقة الجوانية أغمق (ظل بين الشعر)
         const base = v;
         for (let j = 0; j <= S; j++) {
             const t = j / S, rootK = smooth(0, 0.1, t), tip = 1 - smooth(0.7, 1, t) * 0.85;
-            const shadeV = tone * dark * (0.72 + 0.28 * rootK) * (1 - 0.18 * smooth(0.7, 1, t) * (1 - r.L));
+            const shadeV = tone * dark * (0.86 + 0.14 * rootK) * (1 - 0.18 * smooth(0.7, 1, t) * (1 - r.L));
             for (let sd = -1; sd <= 1; sd += 2) {
                 pos.set([pts[j].x, pts[j].y, pts[j].z], v * 3); nxt.set([pts[j + 1].x, pts[j + 1].y, pts[j + 1].z], v * 3);
-                aT[v] = t; aSide[v] = sd; aWid[v] = w0 * tip * (0.55 + 0.45 * rootK) * 0.5;
+                aT[v] = t; aSide[v] = sd; aWid[v] = w0 * tip * (0.9 + 0.1 * rootK) * (1 + 0.5 * crown) * 0.5;   // الجذور عريضة (القمة مليانة)
                 aG.set([near[0][1], near[1][1], near[2][1]], v * 3); aW.set(ws, v * 3);
                 col.set([shadeV, shadeV, shadeV], v * 3); aR[v] = r.tone; uv.set([sd * 0.5 + 0.5, t], v * 2);
                 v++;
