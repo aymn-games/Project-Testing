@@ -298,7 +298,14 @@ function handleUploadScreenMedia(req, res, body, user) {
   if (!screensGate(res, user)) { req.resume(); return; }
   var meta = { name: getQueryParam(req, 'name'), w: getQueryParam(req, 'w'), h: getQueryParam(req, 'h'), d: getQueryParam(req, 'd') };
   var declared = Number(req.headers['content-length']) || 0;
+  // وقت التأكد من الحساب قبل ما نبدأ نقرأ الملف (req._vyAt من handle)
+  var authMs = req._vyAt ? Date.now() - req._vyAt : 0;
   return screenMedia.upload(user.id, meta, req, declared, veyroAdmin.limits(user.id).videos).then(function (r) {
+    if (r.timing) {
+      r.timing.authMs = authMs;
+      logger.info('Veyro upload: user ' + user.id + ', ' + Math.round(declared / 1048576 * 10) / 10 + 'MB — auth ' + authMs + 'ms, wait ' + r.timing.waitMs +
+        'ms, receive ' + r.timing.recvMs + 'ms, save ' + r.timing.saveMs + 'ms');
+    }
     var status = r.success ? 200 : (r.error === 'file_too_large' ? 413 : r.error === 'storage_unavailable' ? 500 : 400);
     if (!res.headersSent) sendJson(res, status, r);
   });
@@ -661,6 +668,7 @@ function handleStreamMedia(req, res) {
 
 /** نقطة الدخول لكل طلب /api/* — CORS، الحساب (من سيرفر الألعاب)، الجسم، والأخطاء. */
 function handle(req, res) {
+  req._vyAt = Date.now();
   response.applyCors(req, res, config);
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   var pathname = (req.url || '').split('?')[0];

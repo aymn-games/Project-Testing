@@ -1353,9 +1353,362 @@
     .vt-field { flex-wrap: wrap; }
   }
   @media (prefers-reduced-motion: reduce) { .vt-full { animation: none; } }
+
+  /* =====================================================================
+     تنسيق «مواصفات اللوحة» (2026-12): القائمة يمين بخمس أقسام، شريط علوي، شريط الاشتراك،
+     ومقاسات اللوحة. بنفس ألوان فيرو (متغيرات :root فوق) — هذا البلوك بس يرتّب ويعيد المقاسات،
+     ومكانه آخر الملف عشان يغلب المقاسات القديمة اللي فوق بدون ما نلمسها.
+     ===================================================================== */
+  :root { --nav-w: 220px; --nav-w-mini: 84px; --r-xs: 10px; --r-sm: 11px; --r-card: 15px; --r-hero: 19px; --r-side: 21px; --r-modal: 24px; --r-auth: 26px; }
+  @media (max-width: 1599px) { :root { --nav-w: 202px; } }
+
+  .vy-skip { position: fixed; top: -60px; right: 12px; z-index: 1000; padding: 8px 14px; border-radius: 10px; background: var(--grad); color: #fff; transition: top .18s; }
+  .vy-skip:focus { top: 12px; }
+
+  /* 1) الهيكل: RTL حقيقي — القائمة أول عمود = يمين الشاشة */
+  .vy-app { direction: rtl; padding: 8px; gap: 0; }
+  .vy-main { padding-inline: 5px 14px; outline: none; }
+
+  /* 2) القائمة الجانبية (2 و2.1) */
+  .vy-side { position: relative; border-radius: var(--r-side); padding: 16px 10px 10px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .vy-side::-webkit-scrollbar { display: none; }
+  .vy-side .vy-brand { height: auto; padding: 26px 14px; margin: 0; }
+  .vy-side .vy-brand img.full { width: 100%; max-width: 160px; }
+  .vy-side .vy-nav { flex: none; overflow: visible; gap: 0; padding: 0; }
+  .nav-category { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+  .nav-category > h2 { margin: 0 7px 7px; padding: 0 2px; font-family: inherit; font-size: 10px; font-weight: 400; line-height: 15px; color: var(--muted-2); white-space: nowrap; overflow: hidden; transition: opacity .2s; }
+  .nav-category + .nav-category > h2 { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .vy-side .vy-nav .vy-item { height: 36px; margin: 4px 0; padding: 7px 10px; gap: 10px; border-radius: var(--r-xs); font-size: 11px; font-weight: 400; line-height: 16.5px; transition: background-color .18s, border-color .18s, color .18s; }
+  .vy-side .vy-nav .vy-item svg { width: 20px; height: 20px; }
+  .vy-side .vy-nav .vy-item .badge { height: 18px; min-width: 18px; font-size: 10px; }
+  .vy-side .vy-nav .vy-item.on { font-weight: 700; }
+  .vy-side .vy-nav .vy-item.on::after { left: auto; right: 0; border-radius: 3px 0 0 3px; }
+  .vy-links { flex: none; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .vy-side .vy-links .ob-btn { justify-content: flex-start; height: 40px; padding: 9px 12px; gap: 11px; font-size: 12px; border-radius: var(--r-xs); }
+  .vy-side .vy-links .ob-btn svg { width: 20px; height: 20px; }
+  .vy-side .vy-links .ob-btn.fix { height: 49px; }
+  .vy-side .vy-foot { flex: none; margin-top: auto; padding-top: 15px; border-top: 0; gap: 8px; }
+  .vy-promo { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; height: 110px; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; text-align: center; color: var(--text); background: linear-gradient(0deg, rgba(14,13,19,.85), rgba(14,13,19,.25)), url("brand/library-bg.webp") center / cover; transition: border-color .18s; }
+  .vy-promo:hover { border-color: var(--line-2); }
+  .vy-promo b { font-family: "Noto Kufi Arabic", sans-serif; font-size: 14px; line-height: 20px; }
+  .vy-promo small { font-size: 11px; line-height: 17px; color: var(--lav-l); }
+  .vy-acct { margin: 0; padding: 0 4px; font-size: 10px; line-height: 1.6; color: var(--muted-2); }
+  .vy-acct:empty { display: none; }
+  .vy-acct b { display: block; font-size: 11px; color: var(--text); }
+  .vy-dclose { display: none; }
+  .vy-side .vy-foot .vy-collapse { height: 36px; padding: 0 10px; font-size: 11px; border-radius: var(--r-xs); }
+  /* القائمة مطوية (أيقونات بس) */
+  .vy-app.mini .nav-category > h2 { opacity: 0; height: 1px; margin: 8px 14px; padding: 0; border: 0; background: var(--line); }
+  .vy-app.mini .vy-side .vy-nav .vy-item, .vy-app.mini .vy-side .vy-links .ob-btn { justify-content: center; padding: 0; }
+  .vy-app.mini .vy-links .ob-btn .lbl, .vy-app.mini .vy-promo, .vy-app.mini .vy-acct { display: none; }
+  .vy-app.mini .vy-side .vy-brand { padding: 14px 0; }
+
+  /* 3) الشريط العلوي: Grid 3 أعمدة، والصف الثاني للاتصال */
+  .vy-topbar { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 9px; padding: 2px 0 6px; }
+  .vy-tb-tools { display: flex; align-items: center; gap: 6px; }
+  .vy-topbar .ob-btn { padding: 7px 12px; font-size: 11px; border-radius: var(--r-xs); gap: 6px; }
+  .vy-topbar .ob-btn svg { width: 16px; height: 16px; }
+  .vy-topbar .ob-btn.icon { width: 34px; height: 34px; padding: 0; }
+  .vy-menu { display: none; }
+  .vy-crumb { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .vy-crumb b { color: var(--text); font-family: "Noto Kufi Arabic", sans-serif; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .vy-tb-user { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .vy-tb-user .vy-user { padding: 4px 4px 4px 10px; border-radius: 999px; gap: 8px; }
+  .vy-tb-user .vy-user .av { width: 32px; height: 32px; font-size: 13px; }
+  .vy-tb-user .vy-user .who b { font-size: 12px; }
+  .vy-tb-user .vy-user .who small { font-size: 10px; }
+  .vy-tb-user > .ob-btn { width: auto !important; }
+  .vy-connbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .vy-connbar:empty { display: none; }
+  /* اتصال تيك توك (نفس البطاقة القديمة بشكل كبسولة) */
+  .vy-connbar .vy-connect { flex: 1 1 520px; padding: 4px 6px 4px 12px; border-radius: 999px; gap: 10px; flex-wrap: nowrap; min-width: 0; }
+  .vy-connbar .vy-connect .ci { flex: 1 1 auto; gap: 8px; }
+  .vy-connbar .vy-connect .dot { width: 8px; height: 8px; }
+  .vy-connbar .vy-connect .ci b { display: inline; font-size: 11px; font-family: inherit; }
+  .vy-connbar .vy-connect .ci .note { display: inline; margin: 0 6px 0 0; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vy-connbar .vy-connect .ci > div { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .vy-connbar .vy-connect .cc { flex-wrap: nowrap; gap: 6px; }
+  .vy-connbar .vy-connect .uin { border-radius: 999px; padding: 0 4px 0 10px; }
+  .vy-connbar .vy-connect .uin .ob-input { width: 150px; padding: 6px 4px; font-size: 12px; }
+  .vy-connbar .vy-connect .ob-btn { padding: 6px 12px; font-size: 11px; border-radius: 999px; }
+  .vy-connbar .vy-connect .who { font-size: 11px; }
+  .vy-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 11px; color: var(--muted); }
+  .vy-pill b { color: var(--text); }
+  .vy-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
+  .vy-pill .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .vy-pill .ob-btn { padding: 5px 10px; font-size: 10.5px; border-radius: 999px; }
+  /* شريط الاشتراك تحت الشريط العلوي */
+  .vy-access { flex: none; display: flex; align-items: center; gap: 8px; min-height: 14px; margin: -2px 0 8px; padding: 0 4px; font-size: 9px; color: var(--muted-2); cursor: pointer; background: none; border: 0; text-align: right; width: 100%; }
+  .vy-access .bar { flex: 1; height: 3px; border-radius: 3px; background: var(--card-2); overflow: hidden; }
+  .vy-access .bar i { display: block; height: 100%; border-radius: 3px; background: var(--grad); }
+  .vy-access.bad, .vy-access.bad .bar i { color: var(--bad); }
+  .vy-access.bad .bar i { background: var(--bad); }
+  .vy-access:hover { color: var(--lav-l); }
+
+  /* 13.0) مكوّنات مشتركة بمقاسات اللوحة */
+  .glass { border-radius: var(--r-card); }
+  .ob-btn { border-radius: var(--r-sm); }
+  .vy-sechead h2 { font-size: 15px; }
+  .vy-sechead p { font-size: 11.5px; }
+  .vy-panel { border-radius: var(--r-card); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .vy-panel > h2, .vy-panel-h h2 { margin: 0; font-family: "Noto Kufi Arabic", sans-serif; font-size: 14px; }
+  .vy-panel-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .vy-panel > p, .vy-panel-h p { margin: 0; font-size: 11.5px; color: var(--muted); }
+  .vy-page-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 6px 2px 2px; }
+  .vy-page-h .eyebrow { display: block; margin-bottom: 4px; font-size: 9px; font-weight: 700; letter-spacing: .3em; color: var(--lav-l); direction: ltr; text-align: right; }
+  .vy-page-h h1 { margin: 0; font-family: "Noto Kufi Arabic", sans-serif; font-size: 22px; font-weight: 800; }
+  .vy-page-h p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .vy-empty { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px 12px; border: 1px dashed var(--line); border-radius: var(--r-xs); font-size: 12px; color: var(--muted-2); text-align: center; }
+  .vy-foot-line { text-align: center; font-size: 10px; color: var(--muted-2); padding: 6px 0 0; }
+
+  /* 4) الرئيسية */
+  .vy-wrap { gap: 12px; }
+  .vy-hero { min-height: 238px; border-radius: var(--r-hero); padding: 22px 26px; gap: 20px; }
+  .vy-hero .kicker { font-size: 11px; padding: 4px 10px; }
+  .vy-hero h1 { margin: 10px 0 4px; font-size: 30px; font-weight: 750; }
+  .vy-hero p { font-size: 12px; margin-bottom: 14px; }
+  .vy-hero .acts .ob-btn { padding: 9px 17px; font-size: 12px; border-radius: var(--r-sm); transition: transform .18s, border-color .18s, box-shadow .18s; }
+  .vy-live { max-height: 200px; justify-self: end; width: 100%; max-width: 340px; }
+  .vy-stats { gap: 8px; }
+  .vy-stat { flex-direction: row; align-items: center; gap: 8px; padding: 12px 9px; border-radius: var(--r-card); }
+  .vy-stat .ic { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+  .vy-stat .ic svg { width: 17px; height: 17px; }
+  .vy-stat b { font-size: 20px; order: 2; }
+  .vy-stat .sub { font-size: 9px; order: 1; }
+  .vy-stat > b, .vy-stat > .sub { display: block; }
+  .vy-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; row-gap: 0; }
+  .vy-stat > svg, .vy-stat > .ic { grid-row: 1 / 3; }
+  .vy-stat > .sub { grid-column: 2; grid-row: 1; }
+  .vy-stat > b { grid-column: 2; grid-row: 2; }
+  .vy-stat.ok b, .vy-stat.warn b { font-size: 15px; }
+  .vy-middle { display: grid; grid-template-columns: 1.8fr 1fr; gap: 9px; align-items: start; }
+  .vy-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .vy-bottom > .full { grid-column: 1 / -1; }
+  .vy-hconn .row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .vy-hconn .row .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted-2); flex: none; }
+  .vy-hconn .row .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .vy-hconn .row .dot.wait { background: var(--warn); }
+  .vy-hconn .banner { height: 86px; border-radius: var(--r-xs); border: 1px solid var(--line); background: linear-gradient(0deg, rgba(14,13,19,.6), transparent), url("brand/library-bg.webp") center / cover; }
+  .vy-hconn .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vy-hconn .mini div { padding: 8px; border-radius: var(--r-xs); border: 1px solid var(--line); background: var(--card); text-align: center; }
+  .vy-hconn .mini b { display: block; font-family: "Noto Kufi Arabic", sans-serif; font-size: 15px; }
+  .vy-hconn .mini small { font-size: 9px; color: var(--muted-2); }
+  .vy-tools { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 7px; }
+  .vy-tool { padding: 12px; gap: 6px; border-radius: var(--r-card); }
+  .vy-tool .ic { width: 34px; height: 34px; border-radius: 10px; }
+  .vy-tool .ic svg { width: 18px; height: 18px; }
+  .vy-tool b { font-size: 12.5px; }
+  .vy-tool small { font-size: 10.5px; line-height: 1.6; }
+  .vy-middle .vy-screens { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 9px; }
+
+  /* 9) النوافذ والإشعار */
+  .ob-gbox { border-radius: var(--r-modal); }
+  .ob-gate { transition: opacity .2s; }
+  .ob-gate:not([hidden]) .ob-gbox { animation: vy-modal-in .28s cubic-bezier(.16, 1, .3, 1); }
+  @keyframes vy-modal-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .ob-gform .ob-glogin { border-radius: var(--r-auth); }
+  .ob-toast { padding: 16px 24px; border-radius: 12px; font-size: 13px; transition: opacity .18s, transform .24s var(--ease); }
+
+  /* 11) المقاسات: ≤1200 الشبكة الوسطى عمود، ≤1000 القائمة درج من اليمين، ≤760 الإحصائيات عمودين، ≤500 كل شي عمود */
+  @media (max-width: 1200px) { .vy-middle { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1000px) {
+    .vy-app, .vy-app.mini { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; }
+    .vy-side { position: fixed; z-index: 70; right: 8px; left: auto; top: 8px; bottom: 8px; width: min(280px, 84vw); transform: translateX(calc(100% + 16px)); transition: transform .4s var(--ease); background: rgba(22,19,28,.96); }
+    .vy-app.drawer .vy-side { transform: none; }
+    .vy-dclose { display: inline-flex; position: absolute; top: 10px; left: 10px; z-index: 2; width: 34px; height: 34px; }
+    .vy-menu { display: inline-flex; }
+    .vy-scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(5,5,8,.5); opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .vy-app.drawer .vy-scrim { opacity: 1; pointer-events: auto; }
+    .vy-collapse { display: none; }
+    .vy-main { padding: 8px 10px 10px; }
+    /* بالدرج القائمة كاملة حتى لو كانت مطوية */
+    .vy-app.mini .vy-brand img.full { opacity: 1; transform: none; pointer-events: auto; }
+    .vy-app.mini .vy-brand img.mini { opacity: 0; }
+    .vy-app.mini .nav-category > h2 { opacity: 1; height: auto; margin: 0 7px 7px; padding: 0 2px; background: none; }
+    .vy-app.mini .nav-category + .nav-category > h2 { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .vy-app.mini .vy-side .vy-nav .vy-item, .vy-app.mini .vy-side .vy-links .ob-btn { justify-content: flex-start; padding: 7px 10px; }
+    .vy-app.mini .vy-item .lbl, .vy-app.mini .vy-item .badge { opacity: 1; position: static; }
+    .vy-app.mini .vy-links .ob-btn .lbl { display: inline; }
+    .vy-app.mini .vy-promo { display: flex; }
+    .vy-app.mini .vy-acct { display: block; }
+  }
+  @media (min-width: 901px) and (max-width: 1000px) {
+    /* بين 901 و1000 كان فيه شريط الجوال فوق — الحين الشريط العلوي يغطيه */
+    .vy-mbar { display: none; }
+  }
+  @media (max-width: 760px) {
+    .vy-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vy-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .vy-tb-user .vy-user .who { display: none; }
+    .vy-connbar .vy-connect { flex-wrap: wrap; border-radius: var(--r-card); }
+    .vy-connbar .vy-connect .ci .note { display: none; }
+    .vy-hero { padding: 20px 18px; }
+  }
+  @media (max-width: 560px) { .vy-tb-sim span { display: none; } .vy-connbar .vy-connect .uin .ob-input { width: 110px; } }
+  @media (max-width: 500px) {
+    .vy-stats, .vy-bottom, .vy-tools, .vy-hconn .mini { grid-template-columns: minmax(0, 1fr); }
+    .vy-connbar .vy-connect .cc, .vy-connbar .vy-connect .uin { width: 100%; }
+    .vy-connbar .vy-connect .uin .ob-input { flex: 1; width: auto; }
+  }
+  /* وضع التعديل بملء الشاشة: بدون الشريط العلوي وشريط الاشتراك (زي القائمة) */
+  .vy-app.focus .vy-topbar, .vy-app.focus .vy-access { display: none; }
+  @media (prefers-reduced-motion: reduce) { .vy-skip, .vy-promo, .vy-access { transition: none; } }
+
+  /* شريط وقت أليرت الفيديو (وضع التعديل، vtl بـstudio.js): فوق شريط التجربة، تسحبه تقدّم وتأخّر الفيديو */
+  .ob-vtl { position: absolute; bottom: 66px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border-radius: 15px; background: rgba(24,21,31,.94); border: 1px solid var(--line); z-index: 3; }
+  .ob-vtl[hidden] { display: none; }
+  .ob-vtl.dis { opacity: .5; }
+  .ob-vtl .ob-vtl-play { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; }
+  .ob-vtl .ob-vtl-play svg { width: 16px; height: 16px; }
+  .ob-vtl-track { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+  .ob-vtl .ob-vtl-range { flex: 1; width: 100%; max-width: none; min-width: 0; }
+  .ob-vtl-mark { position: absolute; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--warn, #f3c969); pointer-events: none; transform: translateX(50%); }
+  .ob-vtl-mark[hidden] { display: none; }
+  .ob-vtl-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; min-width: 78px; text-align: center; }
+  /* صوت التجربة جنب شريط الوقت (كتم + مستوى) */
+  .ob-vtl .ob-vtl-mute { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; }
+  .ob-vtl .ob-vtl-mute svg { width: 17px; height: 17px; }
+  .ob-vtl .ob-vtl-mute.off { color: var(--bad, #ec8f9d); }
+  .ob-vtl .ob-vtl-vol { flex: none; width: 90px; min-width: 0; }
+  /* مقبض حجم صورة/اسم/رسالة الداعم المحدد (الزاوية اليسار تحت) — السحب منه يكبّر ويصغّر */
+  .vy-app.focus .ob-sel[data-psel="avatar"] .agp-so-vav::after, .vy-app.focus .ob-sel[data-psel="name"] .agp-so-vname::after, .vy-app.focus .ob-sel[data-psel="msg"] .agp-so-vmsg::after {
+    content: ""; position: absolute; left: -7px; bottom: -7px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--lav-d, #6e617f); box-shadow: 0 0 0 3px rgba(169,155,184,.35); cursor: nesw-resize; z-index: 6; }
+  /* عنصر (صورة/اسم/رسالة) وقته ما جا أو خلص عند وقت الشريط: يبان باهت عشان تقدر تسحبه */
+  .ob-sel .agp-so-vpart.ob-tl-off { opacity: .14; }
+  @media (max-width: 900px) { .ob-vtl { bottom: 58px; } .ob-vtl-time { min-width: 64px; font-size: 11px; } }
+  /* =====================================================================
+     تكبير اللوحة (2026-12، طلب صاحب المنصة): الخطوط والأزرار والقائمة أكبر وأوضح، والتمرير واضح.
+     نفس ترتيب «مواصفات اللوحة» فوق — هذا البلوك بس يكبّر المقاسات، ومكانه آخر الملف عشان يغلبها.
+     ===================================================================== */
+  :root { --nav-w: 260px; }
+  @media (max-width: 1599px) { :root { --nav-w: 240px; } }
+
+  /* القائمة الجانبية: أزرار أطول وخط أكبر */
+  .vy-side { padding: 16px 12px 12px; }
+  .vy-side .vy-brand { padding: 18px 14px; }
+  .vy-side .vy-brand img.full { max-width: 170px; }
+  .nav-category > h2 { margin: 0 8px 6px; font-size: 12.5px; font-weight: 700; line-height: 18px; color: var(--lav); }
+  .vy-side .vy-nav .vy-item { height: 44px; margin: 2px 0; padding: 0 12px; gap: 12px; font-size: 15px; font-weight: 600; line-height: 20px; }
+  .vy-side .vy-nav .vy-item svg { width: 22px; height: 22px; }
+  .vy-side .vy-nav .vy-item .badge { height: 22px; min-width: 22px; font-size: 12px; }
+  .vy-side .vy-links .ob-btn { height: 44px; font-size: 14px; }
+  .vy-side .vy-links .ob-btn svg { width: 21px; height: 21px; }
+  .vy-side .vy-links .ob-btn.fix { height: 52px; }
+  .vy-promo b { font-size: 16px; line-height: 24px; }
+  .vy-promo small { font-size: 13px; line-height: 20px; }
+  .vy-acct { font-size: 12.5px; }
+  .vy-acct b { font-size: 14px; }
+  .vy-side .vy-foot .vy-collapse { height: 42px; font-size: 13.5px; }
+
+  /* الشريط العلوي */
+  .vy-topbar { gap: 8px 12px; padding: 4px 0 8px; }
+  .vy-topbar .ob-btn { padding: 9px 16px; font-size: 14px; gap: 8px; }
+  .vy-topbar .ob-btn svg { width: 18px; height: 18px; }
+  .vy-topbar .ob-btn.icon { width: 42px; height: 42px; }
+  .vy-crumb { font-size: 14px; gap: 8px; }
+  .vy-crumb b { font-size: 17px; }
+  .vy-tb-user .vy-user { padding: 5px 5px 5px 14px; }
+  .vy-tb-user .vy-user .av { width: 38px; height: 38px; font-size: 15px; }
+  .vy-tb-user .vy-user .who b { font-size: 14px; }
+  .vy-tb-user .vy-user .who small { font-size: 12px; }
+  .vy-connbar { gap: 10px; }
+  .vy-connbar .vy-connect { padding: 6px 8px 6px 14px; }
+  .vy-connbar .vy-connect .dot, .vy-pill .dot { width: 10px; height: 10px; }
+  .vy-connbar .vy-connect .ci b, .vy-connbar .vy-connect .who { font-size: 14px; }
+  .vy-connbar .vy-connect .ci .note { font-size: 13px; }
+  .vy-connbar .vy-connect .uin .ob-input { width: 190px; padding: 8px 6px; font-size: 14px; }
+  .vy-connbar .vy-connect .ob-btn, .vy-pill .ob-btn { padding: 8px 16px; font-size: 13.5px; }
+  .vy-pill { padding: 6px 8px 6px 14px; font-size: 13.5px; gap: 8px; }
+  .vy-access { min-height: 18px; margin: 0 0 10px; font-size: 12.5px; gap: 10px; }
+  .vy-access .bar { height: 5px; }
+
+  /* العناوين والبطاقات */
+  .vy-sechead h2 { font-size: 19px; }
+  .vy-sechead p { font-size: 14px; }
+  .vy-panel { padding: 20px 22px; gap: 14px; }
+  .vy-panel > h2, .vy-panel-h h2 { font-size: 18px; }
+  .vy-panel > p, .vy-panel-h p { font-size: 14px; }
+  .vy-page-h .eyebrow { font-size: 11.5px; }
+  .vy-page-h h1 { font-size: 28px; }
+  .vy-page-h p { font-size: 15px; }
+  .vy-empty { padding: 22px 14px; font-size: 14.5px; }
+  .vy-foot-line { font-size: 12.5px; }
+
+  /* الرئيسية */
+  .vy-wrap { gap: 16px; }
+  .vy-hero { padding: 28px 32px; }
+  .vy-hero .kicker { font-size: 13.5px; padding: 5px 12px; }
+  .vy-hero h1 { font-size: 40px; }
+  .vy-hero p { font-size: 16px; line-height: 1.8; }
+  .vy-hero .acts .ob-btn { padding: 12px 22px; font-size: 15px; }
+  .vy-stats { gap: 12px; }
+  .vy-stat { padding: 16px 14px; column-gap: 12px; }
+  .vy-stat .ic { width: 44px; height: 44px; border-radius: 12px; }
+  .vy-stat .ic svg { width: 22px; height: 22px; }
+  .vy-stat b { font-size: 28px; }
+  .vy-stat .sub { font-size: 13px; }
+  .vy-stat.ok b, .vy-stat.warn b { font-size: 20px; }
+  .vy-middle, .vy-bottom { gap: 14px; }
+  .vy-hconn .row { font-size: 15px; }
+  .vy-hconn .mini b { font-size: 20px; }
+  .vy-hconn .mini small { font-size: 12.5px; }
+  .vy-tools { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .vy-tool { padding: 16px; gap: 8px; }
+  .vy-tool .ic { width: 42px; height: 42px; }
+  .vy-tool .ic svg { width: 22px; height: 22px; }
+  .vy-tool b { font-size: 16px; }
+  .vy-tool small { font-size: 13.5px; line-height: 1.7; }
+  .vy-middle .vy-screens { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .ob-toast { font-size: 15px; }
+
+  /* التمرير: شريط واضح بلون فيرو للصفحة والقائمة، وما يسحب الصفحة كلها معه */
+  .vy-scroll, .vy-side, .ob-pbody, .ob-fl-list { scrollbar-width: thin; scrollbar-color: rgba(169,155,184,.5) rgba(169,155,184,.06); overscroll-behavior: contain; }
+  .vy-scroll { scrollbar-gutter: stable; scroll-padding-top: 12px; }
+  .vy-scroll::-webkit-scrollbar, .vy-side::-webkit-scrollbar, .ob-pbody::-webkit-scrollbar, .ob-fl-list::-webkit-scrollbar { display: block; width: 10px; }
+  .vy-scroll::-webkit-scrollbar-track, .vy-side::-webkit-scrollbar-track, .ob-pbody::-webkit-scrollbar-track, .ob-fl-list::-webkit-scrollbar-track { background: rgba(169,155,184,.06); border-radius: 10px; }
+  .vy-scroll::-webkit-scrollbar-thumb, .vy-side::-webkit-scrollbar-thumb, .ob-pbody::-webkit-scrollbar-thumb, .ob-fl-list::-webkit-scrollbar-thumb { background: rgba(169,155,184,.5); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  .vy-scroll::-webkit-scrollbar-thumb:hover, .vy-side::-webkit-scrollbar-thumb:hover, .ob-pbody::-webkit-scrollbar-thumb:hover { background-color: rgba(207,195,220,.75); }
+
+  /* محرر الأدوات: عناوين الخيارات وأزرارها وشرحها أكبر */
+  .ob-phead h2 { font-size: 21px; }
+  .ob-phead p { font-size: 14px; line-height: 1.7; }
+  .ob-row > .ob-label { font-size: 15.5px; font-weight: 700; }
+  .ob-row > .ob-label small { font-size: 13px; line-height: 1.6; }
+  .ob-pill, .ob-seg button, .ob-ptabs button, .ob-chip { font-size: 14.5px; }
+  .ob-itabs button { font-size: 15px; padding-block: 10px; }
+  .ob-grp-t { font-size: 15.5px; }
+  .ob-grp-t small { font-size: 12.5px; }
+  .ob-hint { font-size: 13.5px; }
+  .ob-gtitle { font-size: 15px; }
+  .ob-tool .meta b { font-size: 15px; }
+  .ob-tool .meta small { font-size: 12.5px; line-height: 1.6; }
+  .ob-input { font-size: 15px; }
+  .ob-ibar-b { font-size: 13px; }
+  .ob-zoom { font-size: 13px; }
+  .ob-zoom .ob-btn { font-size: 14px; }
+  .ob-fl-h b { font-size: 16px; }
+  .ob-fl-t b { font-size: 15px; }
+  .ob-fl-t small { font-size: 12.5px; }
+  .ob-top .ob-ttl b { font-size: 18px; }
+  .ob-saved, .ob-status, .ob-live { font-size: 13px; }
+
+  /* شاشات أصغر: نرجّع جزء من التكبير عشان ما يزحم */
+  @media (max-width: 1399px) {
+    .vy-hero h1 { font-size: 34px; }
+    .vy-stat b { font-size: 24px; }
+    .vy-connbar .vy-connect .uin .ob-input { width: 160px; }
+  }
+  @media (max-width: 760px) {
+    .vy-hero h1 { font-size: 30px; }
+    .vy-hero p { font-size: 14.5px; }
+    .vy-topbar .ob-btn { padding: 8px 12px; font-size: 13px; }
+    .vy-connbar .vy-connect .uin .ob-input { width: 120px; }
+  }
+
 </style>
 </head>
 <body>
+<a class="vy-skip" href="#content">تجاوز إلى المحتوى</a>
 <div class="vy-bg" aria-hidden="true">
   <svg class="waves" viewBox="0 0 1600 900" preserveAspectRatio="none">
     <defs>
@@ -1373,13 +1726,18 @@
 
 <div class="vy-app" id="vy-app">
   <aside class="vy-side glass" id="vy-side" aria-label="القائمة">
-    <a class="vy-brand" href="#home" data-go="home" aria-label="Veyro — الرئيسية">
+    <button type="button" class="ob-btn ghost icon vy-dclose" id="vy-dclose" aria-label="إغلاق القائمة">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.4 5L12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg>
+    </button>
+    <a class="vy-brand" href="?view=home" data-go="home" aria-label="Veyro — الرئيسية">
       <img class="full" src="brand/veyro-logo.webp" alt="Veyro فيرو" width="176" height="87">
       <img class="mini" src="brand/veyro-icon.png" alt="" width="44" height="44">
     </a>
     <nav class="vy-nav" id="vy-nav"></nav>
+    <div class="vy-links" id="vy-links"></div>
     <div class="vy-foot">
-      <div id="vy-user"></div>
+      <a class="vy-promo" href="?view=library" id="vy-promo"><b>مكتبتي</b><small>أليرتاتك المحفوظة ومكتبة فيرو ←</small></a>
+      <p class="vy-acct" id="vy-acct"></p>
       <button type="button" class="ob-btn ghost vy-collapse" id="vy-collapse" aria-label="طي القائمة">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
         <span class="lbl">طي القائمة</span>
@@ -1388,18 +1746,28 @@
   </aside>
   <div class="vy-scrim" id="vy-scrim"></div>
 
-  <main class="vy-main">
-    <div class="vy-mbar">
-      <img src="brand/veyro-icon.png" alt="" width="34" height="34">
-      <b id="vy-mtitle">الرئيسية</b>
-      <button type="button" class="ob-btn ghost icon" id="vy-menu" aria-label="القائمة">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-      </button>
-    </div>
+  <main class="vy-main" id="content" tabindex="-1">
+    <!-- الشريط العلوي (مواصفات اللوحة، القسم 3): الصف الأول أدوات + اسم الصفحة + الحساب، والثاني الاتصال بالمنصات -->
+    <header class="vy-topbar" id="vy-topbar">
+      <div class="vy-tb-tools">
+        <button type="button" class="ob-btn ghost icon vy-menu" id="vy-menu" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+        <button type="button" class="ob-btn ghost vy-tb-sim" id="vy-tb-sim" title="تجربة بث بالموقع بس — ما توصل للبث">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>تجربة بث</span>
+        </button>
+      </div>
+      <div class="vy-crumb"><span>فيرو</span><span aria-hidden="true">‹</span><b id="vy-mtitle">الرئيسية</b></div>
+      <div id="vy-user" class="vy-tb-user"></div>
+      <div class="vy-connbar" id="vy-connbar"></div>
+    </header>
+    <div class="vy-access" id="access-countdown" hidden></div>
 
     <section class="vy-view" id="vy-home" data-view="home"><div class="vy-scroll" id="vy-home-body"></div></section>
     <section class="vy-view" id="vy-screens" data-view="screens" hidden><div class="vy-scroll" id="vy-screens-body"></div></section>
     <section class="vy-view" id="vy-stats" data-view="stats" hidden><div class="vy-scroll" id="vy-stats-body"></div></section>
+    <section class="vy-view" id="vy-streamlabs" data-view="streamlabs" hidden><div class="vy-scroll" id="vy-streamlabs-body"></div></section>
+    <section class="vy-view" id="vy-guides" data-view="guides" hidden><div class="vy-scroll" id="vy-guides-body"></div></section>
 
     <section class="vy-view" id="vy-editor" data-view="editor" hidden>
       <div class="ob-editor">

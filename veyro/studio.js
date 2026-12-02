@@ -45,6 +45,15 @@
     var gate = document.getElementById('ob-gate');
     var gbox = document.getElementById('ob-gbox');
     var toastEl = document.getElementById('ob-toast');
+    // تنسيق «مواصفات اللوحة»: الشريط العلوي، شريط الاشتراك، روابط القائمة، وصفحتين (Streamlabs والشروحات)
+    var connbarEl = document.getElementById('vy-connbar');
+    var accessEl = document.getElementById('access-countdown');
+    var linksEl = document.getElementById('vy-links');
+    var acctEl = document.getElementById('vy-acct');
+    var slBody = document.getElementById('vy-streamlabs-body');
+    var guidesBody = document.getElementById('vy-guides-body');
+    var tbSim = document.getElementById('vy-tb-sim');
+    var VIEWS_ALL = ['home', 'screens', 'stats', 'streamlabs', 'guides', 'editor'];
 
     var UI = {
         text: '<path d="M4 4h16v4h-2V6h-5v12h2v2H9v-2h2V6H6v2H4z"/>',
@@ -104,7 +113,19 @@
         { label: 'الصوت والنصوص', keys: ['audio', 'text'] }
     ];
     var TOOL_KEYS = [].concat.apply([], TOOL_GROUPS.map(function (g) { return g.keys; }));
-    var VIEW_TITLES = { home: 'الرئيسية', screens: 'الشاشات', stats: 'إحصائيات البث', editor: 'أدوات البث' };
+    var VIEW_TITLES = { home: 'الرئيسية', screens: 'الشاشات', stats: 'إحصائيات البث', streamlabs: 'ربط ستريم لابز', guides: 'الشروحات', editor: 'أدوات البث' };
+    /*
+     * القائمة الجانبية بخمس أقسام (مواصفات اللوحة، القسم 2). كل عنصر: صفحة (view) أو قسم أداة بالمحرر (sec).
+     * الأدوات نفسها ما تغيّرت — بس ترتيبها وعناوين أقسامها. قسم جديد بالمحرر؟ أضف مفتاحه هنا وبـTOOL_GROUPS.
+     */
+    var NAV = [
+        { label: 'الاستوديو', items: [{ view: 'home' }, { view: 'screens' }, { sec: 'library' }] },
+        { label: 'أدوات البث', items: [{ sec: 'alerts' }, { sec: 'goals' }, { sec: 'tops' }, { sec: 'audio' }] },
+        { label: 'المجتمع والتفاعل', items: [{ sec: 'jar' }] },
+        { label: 'أدوات الاستوديو', items: [{ sec: 'lastsup' }, { view: 'streamlabs' }, { sec: 'donations' }, { view: 'stats' }, { sec: 'text' }, { sec: 'layers' }, { sec: 'screen' }] },
+        { label: 'الحساب والمساعدة', items: [{ act: 'sub' }, { view: 'guides' }] }
+    ];
+    var VIEW_ICONS = { home: 'home', screens: 'screens', stats: 'bars', streamlabs: 'link', guides: 'library' };
     var TYPE_NAMES = { text: 'نص', top: 'توب', goal: 'هدف', counter: 'عدّادات', jar: 'وعاء الهدايا', alert: 'أليرت', icon: 'أيقونة', shape: 'شكل', tts: 'القارئ الصوتي', music: 'مشغّل الأغاني', lastdonation: 'آخر دعم' };
     var TYPE_ICONS = { text: 'text', top: 'trophy', goal: 'bars', counter: 'bars', jar: 'gift', alert: 'bell', icon: 'star', shape: 'shapes', tts: 'speaker', music: 'note', lastdonation: 'dollar' };
     var PREVIEWS = [
@@ -497,21 +518,23 @@
     function renderRail() {
         navEl.textContent = '';
         var n = S().items.length;
-        navEl.appendChild(navItem('الرئيسية', 'home', view === 'home', function () { go('home'); }));
-        navEl.appendChild(navItem('الشاشات', 'screens', view === 'screens', function () { go('screens'); }, screens.length ? String(screens.length) : ''));
-        navEl.appendChild(navItem('إحصائيات البث', 'bars', view === 'stats', function () { go('stats'); }));
-        TOOL_GROUPS.forEach(function (g) {
-            navEl.appendChild(el('div', 'vy-group', g.label));
-            g.keys.forEach(function (k) {
-                var sec = secOf(k);
-                navEl.appendChild(navItem(sec.label, sec.icon, view === 'editor' && section === k && panelOpen && !selectedId, function () { pickSection(k); }));
+        NAV.forEach(function (g) {
+            var box = el('section', 'nav-category');
+            box.appendChild(el('h2', null, g.label));
+            g.items.forEach(function (it) {
+                if (it.view) {
+                    box.appendChild(navItem(VIEW_TITLES[it.view], VIEW_ICONS[it.view], view === it.view, function () { go(it.view); }, it.view === 'screens' && screens.length ? String(screens.length) : ''));
+                } else if (it.sec) {
+                    var sec = secOf(it.sec);
+                    box.appendChild(navItem(sec.label, sec.icon, view === 'editor' && section === it.sec && panelOpen && !selectedId, function () { pickSection(it.sec); }, it.sec === 'layers' && cur && n ? String(n) : ''));
+                } else if (it.act === 'sub' && vyInfo && vyInfo.sub) {
+                    // «اشتراكاتي»: نفس نافذة الاشتراك والكود (showGate) — يطلع بس لما لوحة فيرو ترسل حالة الاشتراك
+                    box.appendChild(navItem('اشتراكاتي', 'check', false, function () { app.classList.remove('drawer'); showGate('subscribe', true); }));
+                }
             });
+            navEl.appendChild(box);
         });
-        navEl.appendChild(el('div', 'vy-group', 'الشاشة المفتوحة'));
-        ['layers', 'screen'].forEach(function (k) {
-            var sec = secOf(k);
-            navEl.appendChild(navItem(sec.label, sec.icon, view === 'editor' && section === k && panelOpen && !selectedId, function () { pickSection(k); }, k === 'layers' && cur && n ? String(n) : ''));
-        });
+        renderLinks();
         // بالجوال: نفس أقسام المحرر كشريط فوقه
         mtabs.textContent = '';
         TOOL_KEYS.concat(['layers', 'screen']).forEach(function (k) {
@@ -522,7 +545,40 @@
         if (on && on.scrollIntoView && view === 'editor') on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
-    /** التنقّل بين الصفحات: home | screens | editor (و sec = قسم أداة بالمحرر). */
+    /** الروابط تحت القائمة: صفحات موجودة بموقع ألعاب أيمن + «لوحة التحكم» للأدمن (كانت تحت الحساب). */
+    function renderLinks() {
+        if (!linksEl) return;
+        linksEl.textContent = '';
+        function link(label, href, icon, cls) {
+            var a = el('a', 'ob-btn ghost' + (cls ? ' ' + cls : ''));
+            a.href = href;
+            a.innerHTML = icon;
+            a.appendChild(el('span', 'lbl', label));
+            a.setAttribute('data-tip', label);
+            linksEl.appendChild(a);
+            return a;
+        }
+        var S_ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+        if (vyInfo && vyInfo.isAdmin) link('لوحة التحكم', 'admin.html', S_ + '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>', 'vy-adminbtn');
+        link('ألعاب أيمن', '../games.html', S_ + '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>');
+        link('الدعم الفني', '../support-tickets.html', S_ + '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M14.8 9.2l3.6-3.6M5.6 18.4l3.6-3.6"/></svg>');
+        // «إصلاح المصادر»: يفتح الشروحات (طريقة إضافة الرابط بـOBS وTikTok LIVE Studio)
+        var fix = link('⟳ إصلاح المصادر', '?view=guides', '', 'fix');
+        fix.addEventListener('click', function (e) { e.preventDefault(); go('guides'); });
+    }
+
+    /*
+     * الرابط: ?view=<صفحة أو قسم أداة> (مواصفات اللوحة). الروابط القديمة (#home، #tools/alerts…) تشتغل،
+     * و?s=<رقم الشاشة> يبقى زي ما هو. pushState = زر الرجوع بالمتصفح يرجع للصفحة اللي قبل.
+     */
+    var fromPop = false, navReady = false;
+    function urlFor(v, sec) {
+        var q = new URLSearchParams(location.search);
+        q.set('view', v === 'editor' ? sec : v);
+        return location.pathname + '?' + q.toString();
+    }
+
+    /** التنقّل بين الصفحات: home | screens | stats | streamlabs | guides | editor (و sec = قسم أداة بالمحرر). */
     function go(next, sec) {
         if (sec) { section = sec; panelOpen = true; selectedId = null; }
         if (next === 'editor' && !cur) { if (screens[0]) openScreen(screens[0]); else { next = 'screens'; } }
@@ -531,7 +587,7 @@
         syncFocus();
         if (view !== 'editor') setSim(false);
         syncMini();
-        ['home', 'screens', 'stats', 'editor'].forEach(function (v) {
+        VIEWS_ALL.forEach(function (v) {
             var sEl = document.getElementById('vy-' + v);
             sEl.hidden = v !== view;
             if (v === view && changed) { sEl.classList.remove('enter'); void sEl.offsetWidth; sEl.classList.add('enter'); }
@@ -539,10 +595,19 @@
         mtitle.textContent = view === 'editor' ? (secOf(section) || {}).label || VIEW_TITLES.editor : VIEW_TITLES[view];
         document.title = 'Veyro — ' + (view === 'editor' && cur ? cur.name : VIEW_TITLES[view]);
         app.classList.remove('drawer');
-        try { history.replaceState(null, '', '#' + (view === 'editor' ? 'tools/' + section : view)); } catch (e) { /* ignore */ }
+        try {
+            var url = urlFor(view, section);
+            // أول فتح للصفحة replaceState (ما نضيف خطوة رجوع وهمية)، وبعدها كل صفحة جديدة pushState
+            if (fromPop) { /* زر الرجوع: الرابط تغيّر أصلاً */ }
+            else if (url !== location.pathname + location.search || location.hash) history[changed && navReady ? 'pushState' : 'replaceState'](null, '', url);
+            navReady = true;
+        } catch (e) { /* ignore */ }
         renderRail();
+        paintSim();
         // الرئيسية والشاشات ما تنعاد رسمتها إلا لو تغيّر شي (أسرع تنقّل)
         if (view === 'home') { if (dirty.home) renderHome(); }
+        else if (view === 'streamlabs') renderStreamlabsView();
+        else if (view === 'guides') renderGuidesView();
         else if (view === 'stats') {
             // «إحصائيات البث» (stats-card.js): تنبني أول مرة، وبعدها تحدّث أرقامها بس
             if (!statsUi && window.VeyroStats) statsUi = window.VeyroStats.mount(statsBody, { api: api, toast: toast });
@@ -797,7 +862,9 @@
         var st = S();
         var o = orientNow();
         var pad = app.classList.contains('focus') ? 14 : 28;
-        var W = stage.clientWidth - pad * 2, H = stage.clientHeight - pad * 2 - 54;
+        // شريط وقت أليرت الفيديو (vtl) ياخذ سطر فوق شريط التجربة
+        var vtlOn = Boolean(vtlItem());
+        var W = stage.clientWidth - pad * 2, H = stage.clientHeight - pad * 2 - 54 - (vtlOn ? 50 : 0);
         if (W < 50 || H < 50) return;
         var box = O.frameIn(TEMPLATE, o, W, H);
         F = { w: box.w, h: box.h };
@@ -833,6 +900,7 @@
         shown.forEach(function (it) { frame.appendChild(buildNode(it)); });
         // الأماكن بعد ما ينضافون كلهم (القياس يحتاج العنصر بالصفحة)
         shown.forEach(function (it) { placeNode(it); });
+        vtlSync();
     }
 
     function buildNode(it) {
@@ -859,10 +927,19 @@
     function partHit(n, x, y) {
         if (!n) return null;
         var keys = Object.keys(PART_CLS);
+        // مقبض الحجم للعنصر المحدد أول (ولو العنصر اللي تحته يغطي زاويته)
+        var sk = n.getAttribute('data-psel'), sq = sk && PART_CLS[sk] && n.querySelector('.' + PART_CLS[sk]);
+        if (sq) {
+            var sr = sq.getBoundingClientRect();
+            if (Math.abs(x - sr.left) <= 14 && Math.abs(y - sr.bottom) <= 14) return { el: sq, key: sk, corner: true };
+        }
         for (var i = keys.length - 1; i >= 0; i--) {
             var q = n.querySelector('.' + PART_CLS[keys[i]]);
             if (!q) continue;
             var r = q.getBoundingClientRect(), pad = 6;
+            // مقبض الحجم: الزاوية اليسار تحت للعنصر المحدد (نفس مكان مقبض العناصر)
+            var sel = n.getAttribute('data-psel') === keys[i];
+            if (sel && Math.abs(x - r.left) <= 14 && Math.abs(y - r.bottom) <= 14) return { el: q, key: keys[i], corner: true };
             if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return { el: q, key: keys[i] };
         }
         return null;
@@ -883,6 +960,7 @@
         var n = buildNode(it);
         frame.replaceChild(n, old);
         placeNode(it);
+        if (it.id === selectedId) vtlSync();
     }
 
     function select(id) {
@@ -897,6 +975,29 @@
         body.classList.toggle('closed', !panelOpen);
     }
 
+    /** حجم صورة/اسم/رسالة الداعم من الشاشة نفسها (مقبض الزاوية أو عجلة الماوس) — يتطبّق على طول، والحفظ بعدين. */
+    function partSize(it, key, elx, sv) {
+        var rg = PART_RANGE[key] || [0.4, 3];
+        sv = Math.round(clamp(sv, rg[0], rg[1]) * 100) / 100;
+        if (!it.parts) it.parts = JSON.parse(JSON.stringify(O.partsOf(it)));
+        it.parts[key] = Object.assign({}, O.partsOf(it)[key], { s: sv });
+        if (key === 'avatar') { elx.style.width = sv + 'em'; elx.style.height = sv + 'em'; }
+        else elx.style.fontSize = sv + 'em';
+        return sv;
+    }
+    var wheelT = null;
+    frame.addEventListener('wheel', function (e) {
+        var selIt = selectedId && find(selectedId);
+        var hit = selIt && app.classList.contains('focus') && partHit(nodes[selIt.id], e.clientX, e.clientY);
+        if (!hit) return;
+        e.preventDefault();
+        nodes[selIt.id].setAttribute('data-psel', hit.key);
+        partSel = hit.key;
+        partSize(selIt, hit.key, hit.el, (Number(O.partsOf(selIt)[hit.key].s) || 1) * (e.deltaY < 0 ? 1.06 : 1 / 1.06));
+        clearTimeout(wheelT);
+        wheelT = setTimeout(function () { commit(); rebuildNode(selIt); renderPanel(); }, 350);
+    }, { passive: false });
+
     var partDrag = null;
     frame.addEventListener('pointerdown', function (e) {
         var selIt = selectedId && find(selectedId);
@@ -904,12 +1005,30 @@
         if (hit) {
             e.preventDefault();
             partDrag = { it: selIt, key: hit.key, el: hit.el, box: hit.el.closest('.agp-so-vbox'), pid: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY };
+            if (hit.corner) {
+                var pr = hit.el.getBoundingClientRect();
+                partDrag.size = true;
+                partDrag.cx = pr.left + pr.width / 2; partDrag.cy = pr.top + pr.height / 2;
+                partDrag.d0 = Math.max(8, Math.hypot(e.clientX - partDrag.cx, e.clientY - partDrag.cy));
+                partDrag.s0 = Number(O.partsOf(selIt)[hit.key].s) || 1;
+            }
             hit.el.classList.add('ob-vdrag');
             nodes[selIt.id].setAttribute('data-psel', hit.key);
             return;
         }
         var handle = e.target.closest && e.target.closest('.ob-handle');
         var n = e.target.closest && e.target.closest('.agp-so-item');
+        /*
+         * الأليرت (خصوصاً «ملء الشاشة») ياخذ مساحة كبيرة وفوق باقي الأدوات: الضغطة تروح للأداة اللي تحته
+         * (توب، وعاء، آخر داعم…). الأليرت نفسه ينفتح من قسم الأليرتات أو الطبقات، أو لو هو المفتوح أصلاً.
+         */
+        var nIt = n && find(n.getAttribute('data-id'));
+        if (nIt && nIt.type === 'alert' && !handle) {
+            var under = document.elementsFromPoint(e.clientX, e.clientY).map(function (x) { return x.closest && x.closest('.agp-so-item'); })
+                .filter(function (m) { var mi = m && m !== n && frame.contains(m) && find(m.getAttribute('data-id')); return mi && mi.type !== 'alert'; })[0];
+            if (under) n = under;
+            else if (nIt.id !== selectedId) n = null;
+        }
         if (!n) { if (selectedId) select(null); return; }
         e.preventDefault();
         var it = find(n.getAttribute('data-id'));
@@ -931,6 +1050,7 @@
         if (partDrag && e.pointerId === partDrag.pid) {
             if (Math.abs(e.clientX - partDrag.sx) + Math.abs(e.clientY - partDrag.sy) < 3 && !partDrag.moved) return;
             partDrag.moved = true;
+            if (partDrag.size) { partSize(partDrag.it, partDrag.key, partDrag.el, partDrag.s0 * Math.hypot(e.clientX - partDrag.cx, e.clientY - partDrag.cy) / partDrag.d0); return; }
             var r = partDrag.box.getBoundingClientRect();
             var px = clamp((e.clientX - r.left) / r.width * 100, 0, 100), py = clamp((e.clientY - r.top) / r.height * 100, 0, 100);
             px = Math.round(px * 10) / 10; py = Math.round(py * 10) / 10;
@@ -969,7 +1089,7 @@
             // ضغطة بدون سحب = يفتح ستايل العنصر بتبويب «النصوص»
             if (!pd.moved) { partOpen = pd.key; tabSel[pd.it.type] = 'النصوص'; }
             if (pd.moved) { commit(); rebuildNode(pd.it); }
-            if (again) renderPanel();
+            if (again || pd.size) renderPanel();
             return;
         }
         if (resize && e.pointerId === resize.pid) { resize = null; commit(); renderPanel(); return; }
@@ -1022,13 +1142,19 @@
     function setSim(on) {
         if (!on) {
             if (O.simulating()) O.simulate(false);
+            if (vtl.playing) vtlStop();
+            if (simAlert && O.alertStop) O.alertStop(simAlert);
             simAlert = null;
             renderZoom();
             renderCanvas();
+            paintSim();
             return;
         }
-        if (O.simulating() || simAlert) return;
+        if (O.simulating() || simAlert || vtl.playing) return;
         var it = simTarget();
+        // أليرت فيديو: «جرّب» = شريط الوقت نفسه من البداية (نفس الفيديو الواقف، بصوته) — توقف وتكمّل وتقدّم بدون تحميل
+        // وقّفته بنصه: يكمّل من مكانه (vtlStart يبدأ من الأول لو كان بالنهاية أو ما بدأ)
+        if (it && vtlItem() === it) { vtlStart(); return; }
         if (it && it.type === 'alert') {
             simAlert = it.id;
             O.alertDemo(it.id, (it.events || ['gift'])[0]);
@@ -1039,23 +1165,25 @@
             }, 400);
             return;
         }
-        O.simulate(true, { ticks: it ? 12 : 20, alerts: !it, onEnd: function () { renderZoom(); renderCanvas(); } });
+        O.simulate(true, { ticks: it ? 12 : 20, alerts: !it, onEnd: function () { renderZoom(); renderCanvas(); paintSim(); } });
         renderZoom();
         renderCanvas();
         toast(it ? 'تجربة لهالأداة بالموقع بس — تقف لحالها' : 'تجربة بث بالموقع بس — ما يوصل شي لشاشة البث، وتقف لحالها');
     }
     function renderZoom() {
         zoomBar.textContent = '';
-        var simOn = O.simulating() || Boolean(simAlert);
+        var simOn = O.simulating() || Boolean(simAlert) || vtl.playing;
         var tgt = simTarget();
+        vtlSync();
         var sb = el('button', 'ob-btn ob-simb' + (simOn ? ' on' : ' primary'));
         sb.type = 'button';
         sb.innerHTML = svg(ic(simOn ? 'pause' : 'play'));
-        sb.appendChild(el('span', null, simOn ? (simAlert ? 'يشتغل…' : 'وقّف التجربة') : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
+        var mid = !simOn && vtlItem() && vtl.t > 0.05 && vtl.t < vtlLen(vtlItem()) - 0.05;
+        sb.appendChild(el('span', null, simOn ? (simAlert || vtl.playing ? 'وقّف الأليرت' : 'وقّف التجربة') : mid ? 'كمّل الأليرت' : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
         sb.title = tgt && tgt.type === 'alert' ? 'يشغّل هالأليرت مرة وحدة بالمعاينة بس — ما يوصل لشاشة البث'
             : 'بث وهمي قصير بالمعاينة بس (هدايا وتكبيسات ومتابعات ودونيشن) ويقف لحاله — ما يوصل لشاشة البث';
-        if (simAlert) sb.disabled = true;
-        sb.addEventListener('click', function () { setSim(!O.simulating()); });
+        // الأليرت شغّال: الزر يصير «وقّف» (الفيديو الطويل ما تحتاج تنتظره لين يخلص)
+        sb.addEventListener('click', function () { setSim(!(O.simulating() || simAlert || vtl.playing)); });
         zoomBar.appendChild(sb);
         zoomBar.appendChild(el('i', 'ob-zsep'));
         zoomBar.appendChild(el('span', null, 'خلفية المعاينة'));
@@ -1086,6 +1214,201 @@
             x.setAttribute('aria-label', 'شيل صورتك');
             zoomBar.appendChild(x);
         }
+    }
+
+    /*
+     * شريط وقت أليرت الفيديو (وضع التعديل): تحت شاشة البث، يمشي مع مدة الأليرت (videoAlertLen)،
+     * وتسحبه تقدّم وتأخّر الفيديو. الصورة والاسم والرسالة تبان وتختفي حسب وقتها (_t و_e من partTiming).
+     * vtl.t = null: الوضع الواقف العادي (كل العناصر ظاهرة) لين تسحب أو تشغّل.
+     * المعاينة بس: ما يتغيّر شي بالأليرت ولا يوصل لشاشة البث.
+     */
+    var vtl = { id: null, t: null, playing: false, raf: 0, base: 0, at: 0 };
+    var vtlBar = el('div', 'ob-vtl');
+    vtlBar.hidden = true;
+    var vtlPlay = el('button', 'ob-btn ghost icon ob-vtl-play');
+    vtlPlay.type = 'button';
+    var vtlTrack = el('div', 'ob-vtl-track');
+    var vtlRange = slider(0, 1000, 1, 0, function (x) {
+        var it = vtlItem();
+        if (!it) return;
+        vtlStop(true);
+        vtl.t = x / 1000 * vtlLen(it);
+        vtlApply(it, true);
+    });
+    vtlRange.classList.add('ob-vtl-range');
+    vtlRange.setAttribute('aria-label', 'وقت الأليرت');
+    var vtlMark = el('i', 'ob-vtl-mark');
+    vtlTrack.appendChild(vtlRange);
+    vtlTrack.appendChild(vtlMark);
+    var vtlTime = el('span', 'ob-vtl-time');
+    /*
+     * صوت التجربة (بالمحرر بس): كتم وشريط مستوى — ما يغيّر صوت الأليرت نفسه بالبث (ذاك بتبويب «الصوت»).
+     * ينحفظ بالمتصفح.
+     */
+    var pv = { vol: 1, mute: false };
+    try { var pv0 = JSON.parse(localStorage.getItem('vy:test-vol') || 'null'); if (pv0) { pv.vol = clamp(Number(pv0.vol), 0, 1); pv.mute = Boolean(pv0.mute); if (!isFinite(pv.vol)) pv.vol = 1; } } catch (e) { /* ignore */ }
+    var vtlMute = el('button', 'ob-btn ghost icon ob-vtl-mute');
+    vtlMute.type = 'button';
+    var vtlVol = slider(0, 1, 0.05, pv.vol, function (x) { pv.vol = x; if (x > 0) pv.mute = false; pvApply(); });
+    vtlVol.classList.add('ob-vtl-vol');
+    vtlVol.setAttribute('aria-label', 'صوت التجربة');
+    vtlMute.addEventListener('click', function () { pv.mute = !pv.mute; pvApply(); });
+    function pvPaint() {
+        var off = pv.mute || pv.vol === 0;
+        vtlMute.innerHTML = svg(off ? '<path d="M3 9h4l5-4v14l-5-4H3zM16.6 8.2L15.2 9.6 17.6 12l-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4-2.4-2.4 2.4-2.4-1.4-1.4-2.4 2.4z"/>' : ic('speaker'));
+        vtlMute.title = off ? 'شغّل صوت التجربة' : 'اكتم صوت التجربة';
+        vtlMute.setAttribute('aria-label', vtlMute.title);
+        vtlMute.classList.toggle('off', off);
+    }
+    /** يطبّق صوت التجربة على الأليرت الشغّال الحين ويحفظه. */
+    function pvApply() {
+        pvPaint();
+        try { localStorage.setItem('vy:test-vol', JSON.stringify(pv)); } catch (e) { /* ignore */ }
+        var it = vtlItem(), v = vtlVideo && vtlVideo();
+        if (it && v && vtl.playing) pvSet(it, v);
+    }
+    function pvSet(it, v) {
+        v.muted = Boolean(it.mute) || pv.mute || pv.vol === 0;
+        v.volume = clamp((it.volume == null ? 0.8 : Number(it.volume)) * pv.vol, 0, 1);
+    }
+    pvPaint();
+    vtlBar.appendChild(vtlPlay);
+    vtlBar.appendChild(vtlTrack);
+    vtlBar.appendChild(vtlTime);
+    vtlBar.appendChild(vtlMute);
+    vtlBar.appendChild(vtlVol);
+    stage.appendChild(vtlBar);
+    vtlPlay.addEventListener('click', function () { if (vtl.playing) vtlStop(); else vtlStart(); });
+    vtlBar.addEventListener('keydown', function (e) {
+        // الأسهم: ربع ثانية (مع Shift ثانية) — يمين/يسار حسب اتجاه الشريط (RTL)
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        var it = vtlItem();
+        if (!it) return;
+        e.preventDefault();
+        vtlStop(true);
+        var d = (e.shiftKey ? 1 : 0.25) * (e.key === 'ArrowLeft' ? 1 : -1);
+        vtl.t = Math.max(0, Math.min(vtlLen(it), (vtl.t || 0) + d));
+        vtlApply(it, true);
+    });
+
+    /** الأليرت المفتوح بوضع التعديل لو كان أليرت فيديو. */
+    function vtlItem() {
+        if (!vtlBar || !app.classList.contains('focus') || !selectedId) return null;
+        var it = find(selectedId);
+        return it && O.isVideoAlert(it) ? it : null;
+    }
+    function vtlLen(it) { return O.videoAlertLen(it) || Number(it.video.d) || 5; }
+    function vtlBox() { var n = selectedId && nodes[selectedId]; return n ? n.querySelector('.agp-so-vbox') : null; }
+    function vtlFmt(s) { return (Math.round(s * 10) / 10).toFixed(1); }
+
+    /** يظهر/يخفي الشريط ويطبّق الوقت الحالي على المعاينة (بعد كل إعادة رسم). */
+    function vtlSync() {
+        if (!vtlBar) return; // قبل ما ينبني الشريط (أول تحميل)
+        var it = vtlItem();
+        var show = Boolean(it);
+        if (!it || vtl.id !== it.id) { vtlStop(true); vtl.t = null; vtl.id = it ? it.id : null; }
+        if (vtlBar.hidden === show) vtlBar.hidden = !show;
+        if (!show) return;
+        // «جرّب الأليرت» شغّال: الأليرت الحقيقي ماسك المعاينة، فالشريط يتعطّل لين يخلص
+        if (simAlert) { vtlStop(true); vtl.t = null; }
+        vtlBar.classList.toggle('dis', Boolean(simAlert));
+        vtlRange.disabled = vtlPlay.disabled = Boolean(simAlert);
+        // علامة نهاية الفيديو لو الأليرت أطول منه (بعدها يوقف على آخر لقطة أو يعيد)
+        var L = vtlLen(it), vd = Number(it.video.d) || 0;
+        vtlMark.hidden = !(vd && vd < L - 0.05);
+        if (!vtlMark.hidden) {
+            vtlMark.style.insetInlineStart = (vd / L * 100) + '%';
+            vtlMark.title = 'نهاية الفيديو (' + fmtSec(vd) + ')';
+        }
+        // وهو يشتغل ما نحرّك الفيديو (أي تعديل يعيد رسم الأزرار — كان يقطّع التشغيل)
+        vtlApply(it, !vtl.playing);
+    }
+
+    /** يحط الفيديو والعناصر على وقت vtl.t. seek = يحرّك الفيديو نفسه (مو وقت التشغيل العادي). */
+    function vtlApply(it, seek) {
+        var L = vtlLen(it);
+        var t = vtl.t;
+        vtlRange.value = t == null ? 0 : Math.round(Math.min(1, t / L) * 1000);
+        vtlTime.textContent = vtlFmt(t || 0) + ' / ' + vtlFmt(L) + ' ث';
+        vtlPlay.innerHTML = svg(ic(vtl.playing ? 'pause' : 'play'));
+        vtlPlay.title = vtl.playing ? 'وقّف' : 'شغّل من هنا';
+        vtlPlay.setAttribute('aria-label', vtlPlay.title);
+        var box = !simAlert && vtlBox();
+        if (!box) return;
+        Array.prototype.forEach.call(box.querySelectorAll('.agp-so-vpart'), function (p) {
+            var off = t != null && (t < (p._t || 0) || (p._e > (p._t || 0) && t >= p._e));
+            p.classList.toggle('ob-tl-off', off);
+        });
+        if (t == null || !seek) return;
+        var v = box.querySelector('video');
+        if (!v) return;
+        function go() {
+            var vd = Number(it.video.d) || v.duration || 0;
+            var vt = !vd || t < vd ? t : (it.vend === 'loop' ? t % vd : vd - 0.04);
+            try { v.currentTime = Math.max(0, vt); } catch (e) { /* ignore */ }
+        }
+        // الفيديو لسا يحمّل: المعاينة تحطه على 0.6 أول ما يحمّل، فنطبّق وقتنا بعدها
+        if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+    }
+
+    /*
+     * التشغيل: الفيديو نفسه هو الساعة — الشريط يمشي مع وقت الفيديو، ولو الفيديو يحمّل يوقف الشريط ينتظره
+     * (قبل كان الشريط يمشي بساعته ويرجّع الفيديو بالقوة كل ما تأخر، فيعلق ويعيد التحميل).
+     * بعد نهاية الفيديو (لو الأليرت أطول منه ومو «يعيد») يكمّل بالساعة على آخر لقطة. بصوت الفيديو (بالموقع بس).
+     */
+    function vtlVideo() { var box = vtlBox(); return box && box.querySelector('video'); }
+    function vtlStart() {
+        var it = vtlItem();
+        if (!it) return;
+        var L = vtlLen(it);
+        if (vtl.t == null || vtl.t >= L - 0.05) vtl.t = 0;
+        vtl.playing = true;
+        vtl.last = performance.now();
+        var v = vtlVideo();
+        var vd = Number(it.video.d) || (v && v.duration) || 0;
+        vtl.loops = vd && it.vend === 'loop' ? Math.floor(vtl.t / vd) : 0;
+        vtlApply(it, true);
+        if (v) {
+            pvSet(it, v);
+            if (!vd || vtl.t < vd || it.vend === 'loop') v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
+        }
+        cancelAnimationFrame(vtl.raf);
+        vtl.raf = requestAnimationFrame(vtlTick);
+        renderZoom();
+    }
+    function vtlTick() {
+        if (!vtl.playing) return;
+        var it = vtlItem();
+        if (!it) { vtlStop(true); return; }
+        var L = vtlLen(it);
+        var now = performance.now();
+        var v = vtlVideo();
+        var vd = Number(it.video.d) || (v && v.duration) || 0;
+        var inVid = v && vd && (it.vend === 'loop' || vtl.t < vd - 0.04);
+        if (inVid) {
+            if (v.ended && it.vend === 'loop') { vtl.loops = (vtl.loops || 0) + 1; try { v.currentTime = 0; } catch (e) { /* ignore */ } }
+            // انعاد رسم الأليرت (نقلنا الفيديو) فوقف لحاله: نكمّله من مكانه
+            if (v.paused && !v.ended) v.play().catch(function () {});
+            if (!v.seeking && v.readyState >= 3 && !v.paused) vtl.t = Math.min(L, (vtl.loops || 0) * vd + v.currentTime);
+            // غير كذا الفيديو يحمّل: الشريط ينتظره بمكانه
+        } else {
+            if (v && !v.paused) v.pause();
+            vtl.t = Math.min(L, vtl.t + (now - vtl.last) / 1000);
+        }
+        vtl.last = now;
+        vtlApply(it, false);
+        if (vtl.t >= L - 0.02) { vtlStop(); return; }
+        vtl.raf = requestAnimationFrame(vtlTick);
+    }
+    /** quiet = بدون إعادة رسم الزر (من داخل السحب). */
+    function vtlStop(quiet) {
+        var was = vtl.playing;
+        vtl.playing = false;
+        cancelAnimationFrame(vtl.raf);
+        var v = vtlVideo();
+        if (v && was) { v.pause(); v.muted = true; }
+        if (!quiet || was) { var it = vtlItem(); if (it) vtlApply(it, false); }
+        if (was) renderZoom();
     }
 
     /* ---------------- اللوحة ---------------- */
@@ -1907,6 +2230,7 @@
     function slRepaint() {
         var cards = document.querySelectorAll('.vy-sl');
         for (var i = 0; i < cards.length; i++) fillStreamlabs(cards[i]);
+        if (document.getElementById('vy-slpill')) paintTopConn();
     }
     function loadStreamlabs(force) {
         if (slState.loading || (slState.loaded && !force)) return;
@@ -2699,8 +3023,10 @@
         box.appendChild(row('أقصى مدة', numInput(Math.round((Number(it.maxDurSec) || 360) / 60), 1, 60, '6', function (n) { update(it, 'maxDurSec', (n || 6) * 60); }), false, 'بالدقايق — الأطول ما تشتغل'));
         box.appendChild(row('حد الطابور', numInput(it.maxQueue || 10, 1, 50, '10', function (n) { update(it, 'maxQueue', n || 10); }), false, 'كل مشاهد له طلب واحد بالطابور'));
         box = group(root, 'الشكل');
-        box.appendChild(row('الشكل', pills([{ label: 'أيقونة + اسم الأغنية', value: 'card' }, { label: 'أيقونة بس', value: 'icon' }], it.design === 'icon' ? 'icon' : 'card', function (v) { update(it, 'design', v, true); }), true));
-        sizeColor(it, box, 1, 8);
+        var mDesign = it.design === 'icon' || it.design === 'none' ? it.design : 'card';
+        box.appendChild(row('الشكل', pills([{ label: 'أيقونة + اسم الأغنية', value: 'card' }, { label: 'أيقونة بس', value: 'icon' }, { label: 'مخفي', value: 'none' }], mDesign, function (v) { update(it, 'design', v, true); }), true,
+            mDesign === 'none' ? 'ما يبان شي بشاشة البث، والأغاني تشتغل عادي' : ''));
+        if (mDesign !== 'none') sizeColor(it, box, 1, 8);
         box = root;
         var a = el('div', 'ob-actions');
         a.appendChild(button('جرّب أغنية', 'ob-btn primary', function () { tryAudio(it, 'music', 'أغنية التجربة بتشتغل بشاشة البث بعد ثواني…'); }));
@@ -2765,7 +3091,8 @@
         return new Promise(function (resolve) {
             var v = document.createElement('video');
             var url = URL.createObjectURL(file);
-            var t = setTimeout(function () { done({ ok: null }); }, 10000);
+            // ما ننتظر كثير: لو المتصفح ما قرأ الأبعاد بسرعة نرفع بدونها (الأليرت ياخذها من الفيديو بعدين)
+            var t = setTimeout(function () { done({ ok: null }); }, 4000);
             function done(m) { clearTimeout(t); URL.revokeObjectURL(url); resolve(m); }
             v.preload = 'metadata';
             v.muted = true;
@@ -2775,12 +3102,23 @@
         });
     }
 
+    /** سطر حالة الرفع: كم انرفع من كم، والسرعة، والوقت المتبقي — أو «يحفظ» بعد 100٪. */
+    function uploadText(u) {
+        if (u.saving) return '100٪ — السيرفر يحفظ الملف…';
+        if (!u.loaded) return 'يبدأ الرفع…';
+        var s = (Date.now() - u.at) / 1000;
+        var bps = s > 0.5 ? u.loaded / s : 0;
+        var t = u.pct + '٪ · ' + fmtSize(u.loaded) + ' من ' + fmtSize(u.total);
+        if (bps) t += ' · ' + (bps / 1048576).toFixed(1) + ' MB/ث · باقي ' + Math.max(1, Math.round((u.total - u.loaded) / bps)) + ' ث';
+        return t;
+    }
+
     function paintUpload() {
         var u = media.uploading;
         var bar = panel.querySelector('.vy-up-bar i');
         var pct = panel.querySelector('.vy-up-pct');
         if (u && bar) bar.style.width = u.pct + '%';
-        if (u && pct) pct.textContent = u.pct + '%';
+        if (u && pct) pct.textContent = uploadText(u);
     }
 
     function uploadVideo(file) {
@@ -2788,27 +3126,48 @@
         if (media.list.length >= media.max) { toast(UPLOAD_ERR.too_many_files); return; }
         if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) { toast(UPLOAD_ERR.unsupported_type); return; }
         if (file.size > media.maxBytes) { toast('حجم الملف ' + fmtSize(file.size) + ' — الحد ' + fmtSize(media.maxBytes)); return; }
+        // وقت ما المتصفح يقرأ أبعاد الفيديو، نصحّي تأكيد الحساب بسيرفر فيرو (لو له أكثر من 5 دقايق ينسأل سيرفر الألعاب)
+        // عشان الرفع نفسه يبدأ على طول بدل ما ينتظره
+        api('GET', '/api/auth/me').catch(function () {});
+        var started = Date.now();
         readVideoMeta(file).then(function (m) {
             if (m.ok === false) { toast('المتصفح ما قدر يشغّل هذا الفيديو — جرّب MP4 (H.264) أو WebM'); return; }
             if (m.d > 60) { toast('الأليرت لازم يكون دقيقة أو أقل'); return; }
             var name = file.name.replace(/\.[^.]+$/, '').slice(0, 60);
-            media.uploading = { name: name, pct: 0 };
+            media.uploading = { name: name, pct: 0, loaded: 0, total: file.size, at: 0 };
             renderPanel();
             var q = '?name=' + encodeURIComponent(name) + '&w=' + (m.w || 0) + '&h=' + (m.h || 0) + '&d=' + (Number(m.d) || 0).toFixed(2);
             var xhr = new XMLHttpRequest();
             xhr.open('POST', apiBase() + '/api/screens/media/upload' + q);
             xhr.setRequestHeader('Authorization', 'Bearer ' + token());
             xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+            var sentAt = Date.now(), upDone = 0;
             xhr.upload.onprogress = function (ev) {
-                if (ev.lengthComputable && media.uploading) { media.uploading.pct = Math.round(ev.loaded / ev.total * 100); paintUpload(); }
+                var u = media.uploading;
+                if (!ev.lengthComputable || !u) return;
+                if (!u.at && ev.loaded) u.at = Date.now();
+                u.loaded = ev.loaded;
+                u.total = ev.total;
+                u.pct = Math.round(ev.loaded / ev.total * 100);
+                paintUpload();
+            };
+            xhr.upload.onload = function () {
+                upDone = Date.now();
+                if (media.uploading) { media.uploading.pct = 100; media.uploading.saving = true; paintUpload(); }
             };
             xhr.onload = function () {
                 var d = {};
                 try { d = JSON.parse(xhr.responseText); } catch (e) { d = {}; }
                 media.uploading = null;
+                var end = Date.now();
+                // توقيت كل مرحلة بالـConsole (للتشخيص): التحضير، الرفع، ورد السيرفر — مع توقيت السيرفر نفسه
+                try {
+                    console.info('[Veyro] upload ' + fmtSize(file.size) + ': prep ' + (sentAt - started) + 'ms, send ' + ((upDone || end) - sentAt) +
+                        'ms, server reply ' + (upDone ? end - upDone : 0) + 'ms', d.timing || '');
+                } catch (e) { /* ignore */ }
                 if (d.success && d.media) {
                     media.list.unshift(d.media);
-                    toast('انرفع «' + d.media.name + '» ✓ — فرّغه أو استخدمه كأليرت');
+                    toast('انرفع «' + d.media.name + '» ✓ خلال ' + Math.max(1, Math.round((end - started) / 1000)) + ' ث — فرّغه أو استخدمه كأليرت');
                 } else toast(UPLOAD_ERR[d.error] || (xhr.status === 413 ? UPLOAD_ERR.file_too_large : 'ما انرفع الملف'));
                 renderPanel();
             };
@@ -3081,7 +3440,7 @@
             fill.style.width = media.uploading.pct + '%';
             bar.appendChild(fill);
             drop.appendChild(bar);
-            drop.appendChild(el('small', 'vy-up-pct', media.uploading.pct + '%'));
+            drop.appendChild(el('small', 'vy-up-pct', uploadText(media.uploading)));
         } else {
             drop.appendChild(svgEl('upload'));
             drop.appendChild(el('b', null, 'ارفع فيديو أليرت'));
@@ -3656,15 +4015,18 @@
     function partsEditor(it, box, parts) {
         var card = el('div', 'ob-card va-parts');
         card.appendChild(el('h3', null, 'الصورة والاسم والرسالة'));
-        card.appendChild(el('div', 'ob-hint', 'اسحب الصورة والاسم والرسالة لمكانها على شاشة البث فوق، أو اضغط أي وحدة وعدّل ستايلها هنا. «جرّب» يشغّل الأليرت بالتوقيت.'));
+        card.appendChild(el('div', 'ob-hint', 'على شاشة البث فوق: اسحب الصورة أو الاسم أو الرسالة لمكانها، وكبّرها أو صغّرها من النقطة اللي بزاويتها أو بعجلة الماوس. واضغط أي وحدة تعدّل ستايلها هنا.'));
         var vw = Number(it.video.w) || 16, vh = Number(it.video.h) || 9;
         var wEm = 18 * Math.min(1, vw / vh);
         var lay = el('div', 'va-lay');
         lay.style.aspectRatio = vw + ' / ' + vh;
         if (vh > vw) lay.style.width = Math.round(220 * vw / vh) + 'px';
+        // وضع التعديل: الترتيب على شاشة البث نفسها والمعاينة الصغيرة مخفية — ما نحمّل فيها الفيديو ولا التفريغ
+        // (كانت تحمّل الفيديو كامل مع كل تعديل وهي مخفية، فالأليرت الطويل يعلق). نقرا بس مدته لو ناقصة
+        var lite = app.classList.contains('focus') || focusOn();
         var v = document.createElement('video');
-        v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
-        v.src = O.videoSrc(it.video.id);
+        v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = lite ? 'metadata' : 'auto';
+        if (!lite || !(Number(it.video.d) > 0)) v.src = O.videoSrc(it.video.id);
         lay.appendChild(v);
         v.addEventListener('loadeddata', function () { if (v.paused && !v.currentTime) { try { v.currentTime = 0.6; } catch (e) { /* ignore */ } } }, { once: true });
         // مدة الفيديو تلقائي: لو الأليرت قديم وما فيه مدة، ناخذها من الفيديو ونحفظها
@@ -3675,7 +4037,7 @@
             }
         }, { once: true });
         var k = O.keyOf(it);
-        if (k.on) {
+        if (k.on && !lite) {
             var kr = O.makeKeyer(v, function () { return O.keyOf(it); });
             if (kr) { lay.appendChild(kr.canvas); lay.className += ' keyed'; kr.onfail = function () { lay.classList.remove('keyed'); }; }
         }
@@ -4549,7 +4911,127 @@
         if (c) fillConnect(c);
         var ds = document.getElementById('vy-data-stat');
         if (ds) paintDataStat(ds);
+        var hc = document.getElementById('vy-hconn');
+        if (hc) fillHomeConn(hc);
     }
+
+    /*
+     * الشريط العلوي، الصف الثاني (مواصفات اللوحة، القسم 3): كبسولة «اتصل بالبث» (نفس connectCard ونفس منطقه)
+     * + كبسولة Streamlabs بدل Kick (فيرو ما فيه Kick).
+     */
+    function paintTopConn() {
+        if (!connbarEl) return;
+        if (!document.getElementById('vy-connect')) { connbarEl.textContent = ''; connbarEl.appendChild(connectCard()); }
+        var old = document.getElementById('vy-slpill');
+        if (old) old.remove();
+        var d = slState.data || {};
+        var st = !slState.loaded ? 'loading' : !d.linked ? 'none' : d.status || 'connecting';
+        var p = el('div', 'vy-pill');
+        p.id = 'vy-slpill';
+        p.appendChild(el('span', 'dot' + (st === 'connected' ? ' on' : '')));
+        p.appendChild(el('b', null, 'Streamlabs'));
+        p.appendChild(el('span', null, { loading: '…', none: 'غير مربوط', connecting: 'يتصل…', connected: 'متصل', invalid_token: 'الرمز مرفوض', error: 'خطأ' }[st] || st));
+        p.appendChild(button(st === 'connected' ? 'الإعدادات' : 'ربط', 'ob-btn ghost', function () { go('streamlabs'); }));
+        connbarEl.appendChild(p);
+    }
+
+    /** لوحة «اتصال البث» بالرئيسية: الحالة والأرقام، وزر يودّي لخانة الاتصال بالشريط العلوي. */
+    function fillHomeConn(c) {
+        c.textContent = '';
+        var st = conn.state;
+        var h = el('div', 'vy-panel-h');
+        h.appendChild(el('h2', null, 'اتصال البث'));
+        var r = el('span', 'row');
+        r.appendChild(el('span', 'dot' + (st === 'connected' ? ' on' : st === 'connecting' ? ' wait' : '')));
+        r.appendChild(el('span', null, st === 'connected' ? 'متصل' + (conn.username ? ' @' + conn.username : '') : st === 'connecting' ? 'يتصل…' : 'غير متصل'));
+        h.appendChild(r);
+        c.appendChild(h);
+        c.appendChild(el('div', 'banner'));
+        var ok = O.linkOk() || st === 'connected';
+        var total = 0, on = 0;
+        screens.forEach(function (x) { total += itemsCount(x); if (!(x === cur ? S().enabled === false : x.design && x.design.enabled === false)) on++; });
+        var mini = el('div', 'mini');
+        [[String(on), 'رابط شغّال'], [String(total), 'عنصر'], [ok ? 'متصلة' : 'لا', 'البيانات']].forEach(function (m) {
+            var d = el('div');
+            d.appendChild(el('b', null, m[0]));
+            d.appendChild(el('small', null, m[1]));
+            mini.appendChild(d);
+        });
+        c.appendChild(mini);
+        c.appendChild(button('إدارة اتصال البث', 'ob-btn', function () {
+            var i = connbarEl && connbarEl.querySelector('input, .ob-btn');
+            if (i) { i.focus(); if (i.animate) document.getElementById('vy-connect').animate([{ boxShadow: '0 0 0 0 rgba(207,195,220,.7)' }, { boxShadow: '0 0 0 8px rgba(207,195,220,0)' }], { duration: 900, iterations: 2 }); }
+        }));
+    }
+
+    /** صفحة «ربط ستريم لابز» (كانت بطاقة بالرئيسية): نفس streamlabsCard + خطوات الربط. */
+    function renderStreamlabsView() {
+        slBody.textContent = '';
+        var w = el('div', 'vy-wrap');
+        w.appendChild(pageHead('STREAMLABS', 'ربط ستريم لابز', 'استقبل الدونيشن من Streamlabs داخل فيرو: أليرتات، توب، هدف، وآخر داعم.'));
+        var g = el('div', 'vy-bottom');
+        var a = el('section', 'vy-panel glass vy-sl-home');
+        a.appendChild(streamlabsCard());
+        g.appendChild(a);
+        var b = el('section', 'vy-panel glass');
+        b.appendChild(el('h2', null, 'بعد الربط'));
+        var ol = el('ol', 'ob-steps');
+        ['من «أليرتات الدونيشن» اختر أليرت لكل مبلغ.', 'من «آخر داعم» أضف بطاقة اسم الداعم ومبلغه.', 'من «التوب» أضف «توب الدونيشن» أو «هدف الدونيشن».', 'جرّب دونيشن تجريبي من لوحة Streamlabs وتأكد إنه يطلع.'].forEach(function (t) { ol.appendChild(el('li', null, t)); });
+        b.appendChild(ol);
+        var acts = el('div', 'acts');
+        acts.style.display = 'flex'; acts.style.gap = '6px'; acts.style.flexWrap = 'wrap';
+        acts.appendChild(iconBtn('أليرتات الدونيشن', 'dollar', 'ghost', function () { pickSection('donations'); }));
+        acts.appendChild(iconBtn('آخر داعم', 'crown', 'ghost', function () { pickSection('lastsup'); }));
+        b.appendChild(acts);
+        g.appendChild(b);
+        w.appendChild(g);
+        slBody.appendChild(w);
+    }
+
+    /** صفحة «الشروحات»: طريقة إضافة الرابط (كانت بالرئيسية) + حلول المصدر لما ما يظهر. */
+    function renderGuidesView() {
+        guidesBody.textContent = '';
+        var w = el('div', 'vy-wrap');
+        w.appendChild(pageHead('GUIDES', 'الشروحات', 'كل اللي تحتاجه عشان تحط شاشاتك ببرنامج البث.'));
+        var a = el('section', 'vy-panel glass');
+        a.appendChild(el('h2', null, 'طريقة الإضافة ببرنامج البث'));
+        a.appendChild(guideCard());
+        w.appendChild(a);
+        var b = el('section', 'vy-panel glass');
+        b.appendChild(el('h2', null, '⟳ المصدر ما يظهر؟'));
+        var ol = el('ol', 'ob-steps');
+        ['تأكد إن الشاشة «شغّالة» من «الرابط والإعدادات».', 'بـOBS: كليك يمين على المصدر ← «Refresh cache of current page».', 'تأكد من المقاس: 1920×1080 (أو 1080×1920 للعمودي).', 'لو غيّرت الرابط («رابط جديد») لازم تحط الجديد بتطبيق البث.', 'اتصل ببثك من الشريط العلوي عشان توصل الأرقام والأليرتات.'].forEach(function (t) { ol.appendChild(el('li', null, t)); });
+        b.appendChild(ol);
+        b.appendChild(iconBtn('الرابط والإعدادات', 'gear', 'ghost', function () { pickSection('screen'); }));
+        w.appendChild(b);
+        guidesBody.appendChild(w);
+    }
+
+    /** رأس الصفحة (PageHeader): eyebrow إنجليزي + عنوان + وصف. */
+    function pageHead(eyebrow, title, desc) {
+        var h = el('header', 'vy-page-h');
+        var t = el('div');
+        t.appendChild(el('span', 'eyebrow', 'VEYRO / ' + eyebrow));
+        t.appendChild(el('h1', null, title));
+        if (desc) t.appendChild(el('p', null, desc));
+        h.appendChild(t);
+        return h;
+    }
+
+    /** زر «تجربة بث» بالشريط العلوي: يفتح المحرر ويشغّل نفس تجربة البث (setSim). */
+    function paintSim() {
+        if (!tbSim) return;
+        var on = O.simulating && O.simulating();
+        tbSim.classList.toggle('primary', !!on);
+        tbSim.querySelector('span').textContent = on ? 'إيقاف التجربة' : 'تجربة بث';
+    }
+    if (tbSim) tbSim.addEventListener('click', function () {
+        if (O.simulating && O.simulating()) { setSim(false); paintSim(); return; }
+        if (!cur) { toast('افتح شاشة أول عشان تجرّب'); go('screens'); return; }
+        if (view !== 'editor') go('editor');
+        setSim(true);
+        paintSim();
+    });
 
     function fillConnect(c) {
         c.textContent = '';
@@ -4657,10 +5139,7 @@
         live.appendChild(st2);
         hero.appendChild(live);
         w.appendChild(hero);
-        w.appendChild(connectCard());
-        var slw = el('div', 'vy-sl-home glass');
-        slw.appendChild(streamlabsCard());
-        w.appendChild(slw);
+        // «اتصل بالبث» انتقل للشريط العلوي (paintTopConn)، و Streamlabs صار له صفحة (?view=streamlabs)
 
         // أرقام سريعة
         var stats = el('div', 'vy-stats');
@@ -4674,8 +5153,37 @@
         stats.appendChild(ds);
         w.appendChild(stats);
 
-        // أدوات البث
-        w.appendChild(secHead('أدوات البث', 'اختر أداة وتنضاف للشاشة المفتوحة — وبعدها اسحبها لأي مكان.'));
+        // الشبكة الوسطى (1.8fr / 1fr): آخر الشاشات + لوحة اتصال البث
+        var mid = el('div', 'vy-middle');
+        var sp = el('section', 'vy-panel glass');
+        var sph = el('div', 'vy-panel-h');
+        var spt = el('div');
+        spt.appendChild(el('h2', null, 'شاشاتك'));
+        spt.appendChild(el('p', null, 'آخر الشاشات اللي اشتغلت عليها.'));
+        sph.appendChild(spt);
+        if (screens.length) sph.appendChild(iconBtn('عرض الكل', 'screens', 'ghost', function () { go('screens'); }));
+        sp.appendChild(sph);
+        if (screens.length) {
+            var grid = el('div', 'vy-screens');
+            screensSorted().slice(0, 3).forEach(function (scr) { grid.appendChild(screenCard(scr)); });
+            sp.appendChild(grid);
+        } else sp.appendChild(el('div', 'vy-empty', '◌ ما عندك شاشات للحين — «ابدأ أول شاشة» من فوق'));
+        mid.appendChild(sp);
+        var hc = el('section', 'vy-panel glass vy-hconn');
+        hc.id = 'vy-hconn';
+        fillHomeConn(hc);
+        mid.appendChild(hc);
+        w.appendChild(mid);
+
+        // الشبكة السفلية: أدوات سريعة (عرض كامل) + طريقة الإضافة
+        var bot = el('div', 'vy-bottom');
+        var tp = el('section', 'vy-panel glass full');
+        var tph = el('div', 'vy-panel-h');
+        var tpt = el('div');
+        tpt.appendChild(el('h2', null, 'أدوات سريعة'));
+        tpt.appendChild(el('p', null, 'اختر أداة وتنضاف للشاشة المفتوحة — وبعدها اسحبها لأي مكان.'));
+        tph.appendChild(tpt);
+        tp.appendChild(tph);
         var tools = el('div', 'vy-tools');
         TOOL_KEYS.forEach(function (key) {
             var sec = secOf(key);
@@ -4685,21 +5193,20 @@
             c.appendChild(el('small', null, sec.desc));
             tools.appendChild(c);
         });
-        w.appendChild(tools);
-
-        // آخر الشاشات
-        if (screens.length) {
-            var hd = secHead('شاشاتك', 'آخر الشاشات اللي اشتغلت عليها.');
-            hd.appendChild(iconBtn('كل الشاشات', 'screens', 'ghost', function () { go('screens'); }));
-            w.appendChild(hd);
-            var grid = el('div', 'vy-screens');
-            screensSorted().slice(0, 3).forEach(function (scr) { grid.appendChild(screenCard(scr)); });
-            w.appendChild(grid);
-        }
-
-        // طريقة الإضافة
-        w.appendChild(secHead('طريقة الإضافة ببرنامج البث', 'انسخ رابط الشاشة وحطه كمصدر متصفح — الخلفية شفافة لحالها.'));
-        w.appendChild(guideCard());
+        tp.appendChild(tools);
+        bot.appendChild(tp);
+        var gp = el('section', 'vy-panel glass full');
+        var gph = el('div', 'vy-panel-h');
+        var gpt = el('div');
+        gpt.appendChild(el('h2', null, 'طريقة الإضافة ببرنامج البث'));
+        gpt.appendChild(el('p', null, 'انسخ رابط الشاشة وحطه كمصدر متصفح — الخلفية شفافة لحالها.'));
+        gph.appendChild(gpt);
+        gph.appendChild(iconBtn('كل الشروحات', 'library', 'ghost', function () { go('guides'); }));
+        gp.appendChild(gph);
+        gp.appendChild(guideCard());
+        bot.appendChild(gp);
+        w.appendChild(bot);
+        w.appendChild(el('p', 'vy-foot-line', 'Veyro فيرو · شاشات البث وأدوات التفاعل من منظومة ألعاب أيمن'));
 
         homeBody.appendChild(w);
         thumbsLater(homeBody);
@@ -4848,7 +5355,7 @@
      * تاخذ مساحتها. ما ينحفظ كاختيار — اختيار الستريمر («طي القائمة») يرجع بالشاشات الأكبر وبباقي الصفحات.
      */
     var miniPref = false;
-    function autoMini() { return view === 'editor' && window.innerWidth > 900 && window.innerWidth < 1280; }
+    function autoMini() { return view === 'editor' && window.innerWidth > 1000 && window.innerWidth < 1280; }
     function syncMini() {
         var on = miniPref || autoMini();
         if (app.classList.contains('mini') === on) return;
@@ -4869,10 +5376,15 @@
     document.getElementById('vy-collapse').addEventListener('click', function () { setMini(!app.classList.contains('mini')); });
     document.getElementById('vy-menu').addEventListener('click', function () { app.classList.add('drawer'); });
     document.getElementById('vy-scrim').addEventListener('click', function () { app.classList.remove('drawer'); });
+    document.getElementById('vy-dclose').addEventListener('click', function () { app.classList.remove('drawer'); document.getElementById('vy-menu').focus(); });
+    document.getElementById('vy-promo').addEventListener('click', function (e) { e.preventDefault(); pickSection('library'); });
+    // Esc يقفل درج الجوال
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && app.classList.contains('drawer')) app.classList.remove('drawer'); });
     document.querySelector('.vy-brand').addEventListener('click', function (e) { e.preventDefault(); go('home'); });
 
     function renderUser() {
         userEl.textContent = '';
+        paintAccess();
         try { me = window.AGPAuth && window.AGPAuth.getCachedUser ? window.AGPAuth.getCachedUser() : null; } catch (e) { me = null; }
         if (!token() || !me) {
             var b = button('', 'ob-btn primary', function () { app.classList.remove('drawer'); showGate('login'); });
@@ -4896,27 +5408,39 @@
         who.appendChild(el('small', null, me.tiktok_username ? '@' + me.tiktok_username : 'حسابي'));
         u.appendChild(who);
         userEl.appendChild(u);
-        // «لوحة التحكم» (veyro/admin.html): للأدمن والمشرفين بس (isAdmin من /api/auth/me → veyro)
-        if (vyInfo && vyInfo.isAdmin) {
-            var ab = el('a', 'ob-btn ghost vy-subline vy-adminbtn');
-            ab.href = 'admin.html';
-            ab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
-            ab.appendChild(el('span', 'lbl', 'لوحة التحكم'));
-            ab.setAttribute('data-tip', 'لوحة التحكم');
-            ab.style.width = '100%';
-            userEl.appendChild(ab);
+        // «لوحة التحكم» صارت بروابط القائمة (renderLinks)، والاشتراك بشريط تحت الشريط العلوي + سطر أسفل القائمة
+        paintAccess();
+        renderRail();
+    }
+    /** الاشتراك من لوحة تحكم فيرو: شريط رفيع تحت الشريط العلوي (الضغط = نافذة الاشتراك والكود) + سطر الحالة أسفل القائمة. */
+    function paintAccess() {
+        var s = vyInfo && vyInfo.sub;
+        if (!s || !accessEl) { if (accessEl) accessEl.hidden = true; if (acctEl) acctEl.textContent = ''; return; }
+        var txt = subText(s);
+        var bad = s.state === 'none' || s.state === 'expired' || s.state === 'frozen';
+        accessEl.hidden = false;
+        accessEl.className = 'vy-access' + (bad ? ' bad' : '');
+        accessEl.textContent = '';
+        accessEl.setAttribute('role', 'button');
+        accessEl.tabIndex = 0;
+        accessEl.title = 'اشترك أو جدّد، أو اكتب كود';
+        accessEl.appendChild(el('span', null, s.state === 'expired' ? 'انتهت صلاحية الاشتراك — ' + txt : txt));
+        var bar = el('span', 'bar');
+        var fill = el('i');
+        // باقي الأيام كنسبة من شهر (تقريبية للشريط بس — الرقم الدقيق بالنص)
+        var pct = s.state === 'lifetime' ? 100 : bad ? 100 : Math.max(3, Math.min(100, (s.msLeft || 0) / (30 * 864e5) * 100));
+        fill.style.width = pct.toFixed(1) + '%';
+        bar.appendChild(fill);
+        accessEl.appendChild(bar);
+        if (acctEl) {
+            acctEl.textContent = '';
+            acctEl.appendChild(el('b', null, bad ? 'فعّل اشتراكك للمتابعة' : 'إعداداتك محفوظة'));
+            acctEl.appendChild(document.createTextNode(txt));
         }
-        // الاشتراك من لوحة تحكم فيرو + «عندك كود؟»
-        if (vyInfo && vyInfo.sub) {
-            var sb = button('', 'ob-btn ghost vy-subline', function () { showGate('subscribe', true); });
-            sb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
-            var txt = subText(vyInfo.sub);
-            sb.appendChild(el('span', 'lbl', txt));
-            sb.setAttribute('data-tip', txt);
-            sb.title = 'اشترك أو جدّد، أو اكتب كود';
-            sb.style.width = '100%';
-            userEl.appendChild(sb);
-        }
+    }
+    if (accessEl) {
+        accessEl.addEventListener('click', function () { showGate('subscribe', true); });
+        accessEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showGate('subscribe', true); } });
     }
     function subText(s) {
         if (!s || s.state === 'none') return 'بدون اشتراك — عندك كود؟';
@@ -4933,6 +5457,7 @@
             vyInfo = Object.assign({}, vyInfo || {}, { sub: d.sub });
             toast('انطبق الكود ✓ ' + subText(d.sub));
             renderUser();
+            paintAccess();
             return true;
         }).catch(function () { toast('ما وصل الطلب — تأكد من الاتصال'); return false; });
     }
@@ -4983,10 +5508,11 @@
     // اسم القسم كتلميح لما القائمة مطوية
     document.getElementById('vy-side').addEventListener('pointerover', function (e) {
         var t = e.target.closest && e.target.closest('[data-tip]');
-        if (!t || !app.classList.contains('mini') || window.innerWidth <= 900) { tipEl.classList.remove('show'); return; }
+        if (!t || !app.classList.contains('mini') || window.innerWidth <= 1000) { tipEl.classList.remove('show'); return; }
         var r = t.getBoundingClientRect();
         tipEl.textContent = t.getAttribute('data-tip');
-        tipEl.style.left = (r.right + 12) + 'px';
+        // القائمة يمين الشاشة: التلميح يطلع يسار العنصر
+        tipEl.style.left = Math.max(8, r.left - 12 - tipEl.offsetWidth) + 'px';
         tipEl.style.top = (r.top + r.height / 2 - 16) + 'px';
         tipEl.classList.add('show');
     });
@@ -5083,7 +5609,12 @@
         gbox.appendChild(br);
         gbox.appendChild(f);
         gate.hidden = false;
+        gateClosable = !!closable;
     }
+    // النافذة اللي تنقفل (الاشتراك من «اشتراكاتي»): Esc أو الضغط على الخلفية يقفلها — البوابات الإلزامية (الدخول، الحظر…) ما تنقفل
+    var gateClosable = false;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !gate.hidden && gateClosable) gate.hidden = true; });
+    gate.addEventListener('click', function (e) { if (e.target === gate && gateClosable) gate.hidden = true; });
 
     /**
      * الدخول داخل Veyro نفسه بنفس حساب ألعاب أيمن (نفس السيرفر و AGPAuth) — بدون تحويل لصفحة login.html.
@@ -5214,6 +5745,12 @@
 
     /** الصفحة من الرابط: #home، #screens، #tools/<قسم> (أو ?s=<شاشة> = المحرر). */
     function viewFromUrl() {
+        var qv = new URLSearchParams(location.search).get('view');
+        if (qv) {
+            if (secOf(qv)) return { view: 'editor', sec: qv };
+            if (VIEWS_ALL.indexOf(qv) !== -1 && qv !== 'editor') return { view: qv };
+        }
+        // الروابط القديمة بالـ# (#home، #screens، #stats، #tools/<قسم>)
         var h = (location.hash || '').replace(/^#/, '');
         var m = /^tools\/(\w+)$/.exec(h);
         if (m && secOf(m[1])) return { view: 'editor', sec: m[1] };
@@ -5281,14 +5818,18 @@
     window.addEventListener('resize', function () { if (!drag) renderCanvas(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!drag) renderCanvas(); });
 
-    window.addEventListener('resize', function () { if (window.innerWidth > 900) app.classList.remove('drawer'); });
-    // تغيّر الرابط (#home / #screens / #tools/<قسم>) من زر الرجوع أو رابط مباشر
-    window.addEventListener('hashchange', function () {
+    window.addEventListener('resize', function () { if (window.innerWidth > 1000) app.classList.remove('drawer'); });
+    // تغيّر الرابط (?view= من زر الرجوع/التقدّم، أو #tools/<قسم> القديم) — نفتح الصفحة بدون ما نضيف للتاريخ
+    function onUrlChange() {
         if (!screens.length && !cur) return;
         var v = viewFromUrl();
-        if (v.view !== view || (v.sec && v.sec !== section)) go(v.view, v.sec);
-    });
+        if (v.view !== view || (v.sec && v.sec !== section)) { fromPop = true; try { go(v.view, v.sec); } finally { fromPop = false; } }
+    }
+    window.addEventListener('popstate', onUrlChange);
+    window.addEventListener('hashchange', onUrlChange);
     renderRail();
+    paintTopConn();
+    if (token()) loadStreamlabs();
     paintStatus();
     start();
 }());
