@@ -37,7 +37,13 @@ const LAYOUT = {};
  * القصّات (cut): 'straight' ناعم لين الخصر بفرق بالنص · 'wavy' طويل مموّج · 'bangs' طويل بغرّة كاملة ·
  * 'side' طويل مفروق على جنب · 'bob' متوسط لين الكتف (أطرافه مدرّجة وتلف لجوا)
  */
-export const CUTS = ['straight', 'wavy', 'bangs', 'side', 'bob'];
+export const CUTS = ['straight', 'wavy', 'bangs', 'side', 'bob', 'short', 'quiff', 'sidepart', 'capped'];
+/**
+ * قصّات الولد (شعر قصير لاصق بالرأس، يمشي على الفروة بدل ما يتدلّى):
+ * 'short' قصير مسرّح من التاج لقدّام بغرّة خفيفة · 'quiff' رفعة قدّام وجوانب قصيرة ·
+ * 'sidepart' مسرّح على جنب بفرق · 'capped' جوانب وخلف بس (تحت الطاقية)
+ */
+export const SHORT_CUTS = ['short', 'quiff', 'sidepart', 'capped'];
 function layout(q, HR, cut) {
     const KEY = q + ':' + cut;
     if (LAYOUT[KEY]) return LAYOUT[KEY];
@@ -50,7 +56,8 @@ function layout(q, HR, cut) {
         return out.set(Math.sin(phi) * rx * c, k * ry, Math.cos(phi) * rz * c);
     };
     const HANG = -HR.y * 0.5;
-    const PART = cut === 'side' ? 0.42 : 0;   // مكان الفرق (0 = بالنص)
+    const PART = cut === 'side' || cut === 'sidepart' ? 0.42 : 0;
+    const SHORT = SHORT_CUTS.indexOf(cut) >= 0;   // مكان الفرق (0 = بالنص)
     const isFringe = (r) => cut === 'bangs' && Math.abs(r.phi0) < 0.78 && r.y0 > 0.3;
     // مسار شعرة: s من 0 (الجذر) لين 1 (الطرف)
     const strandFn = (r) => {
@@ -103,6 +110,45 @@ function layout(q, HR, cut) {
             return out.set(ox + wv * Math.cos(phi1) + wr * ox / rl, p.y + (y - HANG), oz + d * (0.13 * fwdK - 0.025 * (1 - fwdK)) - wv * Math.sin(phi1) * 0.5 + wr * oz / rl);
         };
     };
+    // شعر قصير: الشعرة تمشي على سطح الرأس (كرة الوحدة) باتجاه التسريحة، وتنتهي قبل الوجه
+    const dirOf = (phi, k, o) => { const c = Math.sqrt(Math.max(0, 1 - k * k)); return o.set(Math.sin(phi) * c, k, Math.cos(phi) * c); };
+    const WHORL = dirOf(Math.PI, 0.72, new THREE.Vector3());          // دوّامة التاج ورا فوق
+    const shortFn = (r) => {
+        const { phi0, y0, L, rr } = r, k0 = y0 / HR.y;
+        const u = dirOf(phi0, k0, new THREE.Vector3()), d = new THREE.Vector3(), t = new THREE.Vector3();
+        const front = smooth(1.2, 0.3, Math.abs(phi0)) * smooth(0.1, 0.45, k0);   // شعر قدّام فوق الجبهة
+        const side = phi0 >= PART ? 1 : -1;
+        let len = 0.3 + 0.2 * smooth(-0.2, 0.7, k0) + 0.06 * rr;                     // فوق أطول، الجوانب أقصر
+        if (cut === 'quiff') len = front > 0.3 ? 0.55 + 0.15 * rr : 0.18 + 0.12 * smooth(-0.2, 0.7, k0);
+        if (cut === 'capped') len = 0.24 + 0.06 * rr;
+        const N = 12, pts = [], jit = (rr - 0.5) * 0.5, off0 = 0.025 + 0.05 * L;
+        for (let i = 0; i <= N; i++) {
+            const s = i / N;
+            // اتجاه التسريحة عند النقطة
+            d.copy(u).sub(WHORL); d.y -= 0.35 + 0.5 * smooth(0.5, -0.2, u.y); d.normalize();                    // من التاج لبرا ولتحت
+            if (cut === 'quiff' && front > 0.3) d.set(0, 1, -0.7 - 0.4 * s);                                    // الرفعة: لفوق ولورا
+            else if (cut === 'sidepart') {                                                                      // من الفرق للجنب، وتحت يرجع ينزل (بدون خط)
+                const w = smooth(-0.15, 0.4, u.y); t.set(side * u.z, -0.3, -side * u.x - 0.15).normalize();
+                d.multiplyScalar(1 - w).addScaledVector(t, w);
+            }
+            d.x += jit * 0.25 * u.z; d.z -= jit * 0.25 * u.x;
+            d.addScaledVector(u, -d.dot(u)).normalize();
+            const kk = u.y, ry = HR.y;
+            let lift = off0 + puff(kk * ry) * 0.6;
+            if (cut === 'quiff') lift += front * (0.3 + 0.06 * L) * smooth(0, 0.3, s) * (1 - 0.55 * smooth(0.55, 1, s));   // الرفعة منفوخة فوق الجبهة
+            else lift += 0.035 * Math.sin(s * Math.PI) * smooth(-0.3, 0.6, kk);
+            pts.push(new THREE.Vector3(u.x * (HR.x + lift), u.y * (HR.y + lift), u.z * (HR.z + lift)));
+            if (i === N) break;
+            const next = u.clone().addScaledVector(d, len / N / 0.9).normalize();
+            // ما ينزل على الوجه: قدّام يوقف فوق الحواجب، والجوانب فوق الأذن
+            const phiN = Math.atan2(next.x, next.z), fz = smooth(1.3, 0.5, Math.abs(phiN));
+            const clump = Math.sin(Math.round(phi0 / 0.11) * 12.9898) * 0.045;   // أطراف الغرّة مو مسطرة
+            const minK = (0.28 - 0.06 * L + clump) / HR.y * fz + (hairline(phiN) - 0.12) / HR.y * (1 - fz);
+            if (next.y < minK) next.y = Math.max(next.y, minK);
+            u.copy(next.normalize());
+        }
+        return (s, out) => { const f = Math.min(N - 1e-6, s * N), i = Math.floor(f), a = f - i; return out.copy(pts[i]).lerp(pts[i + 1], a); };
+    };
     // الجذور: موزّعة على الفروة فوق خط الشعر (أكثر عند خط الشعر عشان ما يبان فراغ)
     const roots = [];
     while (roots.length < Q.n) {
@@ -112,11 +158,12 @@ function layout(q, HR, cut) {
         const nearEdge = smooth(hl + 0.35, hl + 0.02, y0);
         if (rnd() > 0.55 + 0.45 * nearEdge && rnd() < 0.3) continue;
         // ما فيه شعر بالنص بالضبط قدّام (خط الفرق)
-        if (Math.abs(phi0 - PART) < 0.035 && y0 > 0.2 && cut !== 'bangs') continue;
+        if (Math.abs(phi0 - PART) < 0.035 && y0 > 0.2 && cut !== 'bangs' && (!SHORT || cut === 'sidepart')) continue;
+        if (cut === 'capped' && y0 > 0.33) continue;   // فوق تحت الطاقية
         roots.push({ phi0, y0, L: Math.pow(rnd(), 0.8), rr: rnd(), rl: rnd(), rc: rnd(), rw: rnd(), tone: rnd() });
     }
     // الخيوط الدليلية: أول G شعرات (عشوائية ومتوزعة)، بنقاطها على مسارها
-    const G = Q.guides, fns = roots.map(strandFn), tmp = new THREE.Vector3();
+    const G = Q.guides, fns = roots.map(SHORT ? shortFn : strandFn), tmp = new THREE.Vector3();
     const gRest = new Float32Array(G * GSEG * 3);
     // نختار الخيوط متباعدة: كل مرة الأبعد عن اللي قبلها (بالجذر والطرف)
     const key = (i) => { const a = fns[i](0, new THREE.Vector3()), b = fns[i](1, new THREE.Vector3()); return [a.x, a.y, a.z, b.x * 0.6, b.y * 0.6, b.z * 0.6]; };
@@ -141,7 +188,7 @@ function layout(q, HR, cut) {
         const dark = 0.74 + 0.26 * r.L, tone = 0.88 + 0.22 * r.tone;   // الطبقة الجوانية أغمق (ظل بين الشعر)
         const base = v;
         for (let j = 0; j <= S; j++) {
-            const t = j / S, rootK = smooth(0, 0.1, t), tip = 1 - smooth(0.7, 1, t) * 0.85;
+            const t = j / S, rootK = smooth(0, 0.1, t), tip = 1 - smooth(SHORT ? 0.55 : 0.7, 1, t) * 0.85;
             const shadeV = tone * dark * (0.86 + 0.14 * rootK) * (1 - 0.18 * smooth(0.7, 1, t) * (1 - r.L));
             for (let sd = -1; sd <= 1; sd += 2) {
                 pos.set([pts[j].x, pts[j].y, pts[j].z], v * 3); nxt.set([pts[j + 1].x, pts[j + 1].y, pts[j + 1].z], v * 3);
@@ -169,7 +216,7 @@ function layout(q, HR, cut) {
     // أطوال أجزاء الخيوط
     const gLen = new Float32Array(G * GSEG);
     for (let g = 0; g < G; g++) for (let j = 1; j < GSEG; j++) { const a = (g * GSEG + j) * 3, b = a - 3; gLen[g * GSEG + j] = Math.hypot(gRest[a] - gRest[b], gRest[a + 1] - gRest[b + 1], gRest[a + 2] - gRest[b + 2]); }
-    LAYOUT[KEY] = { geo, G, gRest, gLen, S };
+    LAYOUT[KEY] = { geo, G, gRest, gLen, S, stiff: SHORT };
     return LAYOUT[KEY];
 }
 
@@ -239,7 +286,7 @@ const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _bi = new THREE.Matri
 
 export function buildStrandHair(head, color, quality, HR, cut) {
     const q = QUALITY[quality] ? quality : 'high';
-    const { geo, G, gRest, gLen, S } = layout(q, HR, CUTS.indexOf(cut) >= 0 ? cut : 'straight');
+    const { geo, G, gRest, gLen, S, stiff } = layout(q, HR, CUTS.indexOf(cut) >= 0 ? cut : 'straight');
     const data = new Float32Array(GSEG * G * 4);
     const tex = new THREE.DataTexture(data, GSEG, G, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
     const mat = strandMat(color, tex, S);
@@ -250,7 +297,7 @@ export function buildStrandHair(head, color, quality, HR, cut) {
     const N = G * GSEG, P = new Float32Array(N * 3), Pp = new Float32Array(N * 3), TG = new Float32Array(N * 3);
     let lastT = -1, ready = false;
     const bodyOf = () => head.parent && head.parent.parent;   // hc ← head ← body
-    const ER = { x: HR.x + 0.07, y: HR.y + 0.07, z: HR.z + 0.07 };
+    const EO = stiff ? 0.01 : 0.07, ER = { x: HR.x + EO, y: HR.y + EO, z: HR.z + EO };   // الشعر القصير لاصق بالرأس
 
     function reset() { for (let i = 0; i < N; i++) { _v.fromArray(gRest, i * 3).applyMatrix4(_m); _v.toArray(P, i * 3); _v.toArray(Pp, i * 3); } }
     /** T = الوقت بالثواني، m = شدة الحركة (0 = الشعر واقف على تسريحته) */
@@ -263,7 +310,7 @@ export function buildStrandHair(head, color, quality, HR, cut) {
         if (!ready || dt > 0.3 || dt < 0) { reset(); ready = true; return; }
         if (dt <= 0) return;
         dt = Math.min(dt, 1 / 30);
-        const SUB = 2, h = dt / SUB, grav = -38 * s * h * h;
+        const SUB = 2, h = dt / SUB, grav = -38 * s * h * h * (stiff ? 0.25 : 1);
         const wind = m === 0 ? 0 : 0.6 * s * h * h * m;
         for (let i = 0; i < N; i++) { _v.fromArray(gRest, i * 3).applyMatrix4(_m); _v.toArray(TG, i * 3); }
         for (let sub = 0; sub < SUB; sub++) {
@@ -276,7 +323,7 @@ export function buildStrandHair(head, color, quality, HR, cut) {
                     P[i + 1] += grav;
                     P[i] += wind * Math.sin(T * 1.3 + g * 0.7) * tt; P[i + 2] += wind * Math.cos(T * 0.9 + g) * tt * 0.6;
                     // ترجع لتسريحتها: الجذر قوي، والطرف حر أكثر
-                    const k = 0.3 * Math.pow(1 - tt, 1.6) + 0.028;
+                    const k = stiff ? 0.45 * (1 - tt) + 0.2 : 0.3 * Math.pow(1 - tt, 1.6) + 0.028;   // القصير قاسي (يهتز بس)
                     for (let a = 0; a < 3; a++) P[i + a] += (TG[i + a] - P[i + a]) * k;
                 }
                 // طول ثابت: كل نقطة على مسافتها من اللي قبلها (follow the leader)، والتصادم

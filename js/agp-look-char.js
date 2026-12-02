@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import '../games/mafia/mafia-looks.js';
-import { buildStrandHair, hairline, puff } from './agp-hair-strands.js';
+import { buildStrandHair, hairline, puff, SHORT_CUTS } from './agp-hair-strands.js';
 
 const L = window.MafiaLooks;
 const TAU = Math.PI * 2;
@@ -516,13 +516,14 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
             const th = t * Math.acos(Math.max(-0.99, yh / ry(0.06))), y0 = ry(0.06) * Math.cos(th);
             // الفرق: خط غاير خفيف مكان الفرق (بالنص، أو على جنب)، والغرّة الكاملة بدون فرق
             const part = PART == null ? 0 : Math.exp(-(((phi - PART) / 0.07) ** 2)) * smooth(0.1, 0.6, y0);
-            const off = 0.055 + puff(y0) - part * 0.035;
+            const off = (SHORT_CUTS.indexOf(cut) >= 0 ? 0.012 + puff(y0) * 0.5 : 0.055 + puff(y0)) - part * 0.035;   // تحت الشعر القصير: لاصقة بالجلد
             const p = new THREE.Vector3(Math.sin(phi) * rx(off) * Math.sin(th), ry(off) * Math.cos(th), Math.cos(phi) * rz(off) * Math.sin(th));
             pos.push(p.x, p.y, p.z); uv.push(phi / TAU * 7, t * 1.2); shade(col, part * 0.9 + (1 - t) * 0.05);
         }
         for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + NU + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
         addMesh(toGeo(pos, uv, col, idx));
     }
+    if (SHORT_CUTS.indexOf(cut) >= 0) return;   // الشعر القصير: الفروة بس
 
     // ---- شريحة لها سماكة: surface(u, v, k) — u بالعرض، v بالطول (0 الجذر .. 1 الطرف)، k = 0 برا .. 1 جوا.
     // الحواف (اليمين واليسار والطرف) مقفولة بحافة مدوّرة رقيقة، والجذر مدفون بالفروة.
@@ -645,7 +646,7 @@ function realLongHair(head, color, mats, lite, sway, under, cut) {
 }
 
 /** تسريحات الشعر الحقيقي (look.hair) ← القصة بـagp-hair-strands.js */
-const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob' };
+const STYLE_CUT = { 2: 'straight', 7: 'wavy', 8: 'bangs', 9: 'side', 10: 'bob', 0: 'short', 11: 'quiff', 12: 'sidepart', 5: 'capped' };
 
 function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     opts = opts || {};
@@ -835,7 +836,14 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        case 0: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
+        case 0: case 11: case 12: {                                                // قصير، رفعة، مسرّح جنب (شعر حقيقي قصير)
+            if (opts.lite || opts.hairQ === 'none') { cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break; }
+            const cut = opts.hairCut || STYLE_CUT[style];
+            realLongHair(head, hairM.color, mats, false, sway, true, cut);
+            const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR, cut);
+            mats.push(hs.mat); sway.push({ sim: hs.step });
+            break;
+        }
         case 1:                                                                    // ضفاير: غرة خصل، خصل جنب الوجه لين الذقن، وذيلين
             cap(); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
             break;
@@ -868,7 +876,8 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
             break;
         }
         case 5: {                                                                  // كاب: طاقية بلون اللبس وحافة قدّام وزر فوق، والشعر يطلع من تحتها
-            cap(); sideLocks(-0.3, 2, 0.2); backLocks(-0.55, 9, 0.22);   // الخصل تطلع من تحت حافة الطاقية
+            if (opts.lite || opts.hairQ === 'none') { cap(); sideLocks(-0.3, 2, 0.2); backLocks(-0.55, 9, 0.22); }   // الخصل تطلع من تحت حافة الطاقية
+            else { realLongHair(head, hairM.color, mats, false, sway, true, 'capped'); const hs = buildStrandHair(head, hairM.color.clone(), opts.hairQ || 'high', HR, 'capped'); mats.push(hs.mat); sway.push({ sim: hs.step }); }
             const capM = mat(accent || '#e2483d', { roughness: 0.6 }); mats.push(capM);
             const crown = mesh(new THREE.SphereGeometry(1, 48, 20, 0, TAU, 0, 1.2), capM, 0, 0, 0); crown.scale.set(HR.x + 0.19, HR.y + 0.12, HR.z + 0.19); head.add(crown);
             const brimG = new THREE.CylinderGeometry(1, 1, 0.09, 40, 1, false, -Math.PI / 2, Math.PI);

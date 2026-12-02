@@ -769,7 +769,7 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
  * ---------------------------------------------------------------------- */
 
 // حدود ملامح الشكل — لازم تطابق games/mafia/mafia-looks.js (وLOOK_LIMITS بـbackend/mafia/mafia-server.js)
-var LOOK_LIMITS = { skin: 6, hair: 11, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };
+var LOOK_LIMITS = { skin: 6, hair: 13, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };
 var LOOK_ACC_N = 8, LOOK_ACC_COLORS = 10;
 
 /** ينظّف شكل جاي من المستخدم: أرقام داخل الحدود فقط، وإلا null */
