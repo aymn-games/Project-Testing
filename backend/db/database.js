@@ -985,6 +985,7 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-winged-crown.png', display_name_ar: 'التاج المجنّح (منح محدود)' },
     { image_filename: 'frame-red-lily.png', display_name_ar: 'الزنبق الأحمر (منح محدود)' },
     { image_filename: 'frame-hathat.png', display_name_ar: 'حتحت (منح محدود)' },
+    { image_filename: 'frame-pink-kitty.png', display_name_ar: 'القطة الوردية (منح محدود)' },
     { image_filename: 'frame-winter-deer.png', display_name_ar: 'غزال الشتاء (منح محدود)' },
     // دفعة إطارات المتجر 3 — تنباع بالمتجر، ومسجّلة هنا عشان الأدمن يقدر يمنحها
     // ويسوي لها أكواد استرداد بدون انتظار أول شراء. المتجر يعيد استخدام نفس
@@ -1014,6 +1015,7 @@ migrateSingleCardTable('user_win_cards');
     { name: 'الزنبق الأحمر (منح محدود)', frameImage: 'frame-red-lily.png', cardKey: 'red-lily' },
     // إطار + بطاقة فوز بس (ما لها بطاقة إقصاء للحين).
     { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat', noElimCard: true },
+    { name: 'القطة الوردية (منح محدود)', frameImage: 'frame-pink-kitty.png', cardKey: 'pink-kitty' },
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
     { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true }
 ].forEach(function (bundle) {

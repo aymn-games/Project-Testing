@@ -174,6 +174,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackColor: '#dddddd',
             maxLines: 2
         },
+        // القطة الوردية — منح محدود. الأصل JPG 1333×2000 بخلفية بيضاء: فُرّغت
+        // الخلفية (الأبيض الصافي بس، فشعر القطة يبقى) والدائرة، وصُغّرت على
+        // 1024×1536. الاسم باللوح الوردي الأول والنقاط/الترتيب بالثاني، بنص وردي غامق.
+        'pink-kitty': {
+            image: 'win-card-pink-kitty.png',
+            width: 1024,
+            height: 1536,
+            photoHole: { x: 318, y: 479, w: 398, h: 396 },
+            holeBleed: 8,
+            nameBox: { x: 261, y: 1045, w: 515, h: 131 },
+            detailBox: { x: 261, y: 1291, w: 515, h: 142 },
+            textColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
+            detailColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
+            fallbackBg: '#fde4ea',
+            fallbackColor: '#b52a60',
+            maxLines: 2
+        },
         // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
         // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
         // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.

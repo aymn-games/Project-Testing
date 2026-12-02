@@ -213,6 +213,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             glow: { box: { x: 357, y: 715, w: 921, h: 147 }, rgb: '225,232,255', beats: 8, beatMs: 500, holes: true },
             sound: 'elim-card-operation.mp3'
         },
+        // القطة الوردية (قطة بيضاء وغيوم وردية) — منح محدود. الأصل JPG 1280×720
+        // بخلفية بيضاء: فُرّغت الخلفية (الأبيض الصافي بس، فشعر القطة الأبيض
+        // يبقى) والدائرتين، وانشالت بقع سوداء تحت الأشرطة، وكُبّرت على 1642×958.
+        // "عملية اقصاء" مطبوعة، والجملة "X أقصى Y" باللوح الوردي السفلي.
+        'pink-kitty': {
+            image: 'elim-card-pink-kitty.png',
+            width: 1642,
+            height: 958,
+            actorHole: { x: 1160, y: 181, w: 343, h: 360 },  // right circle
+            targetHole: { x: 139, y: 181, w: 343, h: 360 },  // left circle
+            holeBleed: 8,
+            textBox: { x: 372, y: 648, w: 892, h: 131 },      // inside the pink bottom plate
+            textColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
+            textFilter: 'drop-shadow(0 0 .15cqw rgba(255,255,255,.9))',
+            fontScale: 1.4,
+            avatarBg: '#fde4ea'
+        },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
         // 1642×958. «عملية إقصاء» مطبوعة باللوح الأوسط فبدون جملة. التاج على
