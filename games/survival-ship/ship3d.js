@@ -46,7 +46,8 @@ class Ship3D extends HTMLElement {
     const plank=this.tex(512,512,(g,w,h)=>{ g.fillStyle='#efd9a4'; g.fillRect(0,0,w,h); g.strokeStyle='rgba(150,105,55,.45)'; g.lineWidth=3; for(let y=0;y<h;y+=32){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); } for(let i=0;i<40;i++){ const y=Math.floor(Math.random()*16)*32, x=Math.random()*w; g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+32); g.stroke(); } });
     plank.wrapS=plank.wrapT=T.RepeatWrapping; plank.repeat.set(.12,.12);
     ext(.1,'#fff',1.4,.97,new T.MeshStandardMaterial({map:plank,roughness:.85}));
-    for(const z of [-4.75*BW,4.75*BW]){ this.box(23.5,.28,.32,'#b8693a',-3,2.65,z); for(let x=-14.5;x<=8.5;x+=2.1) this.box(.26,1.15,.26,'#f3ead2',x,2.05,z); this.box(23.5,.12,.2,'#f3ead2',-3,1.95,z); }
+    // الدرابزين: الجهة البعيدة كاملة، وجهة لوح السقوط (z موجب) نصها بس من جهة الكابينة، فالجهة القريبة من اللوح مفتوحة
+    for(const [z,len] of [[-4.75*BW,23.5],[4.75*BW,11.75]]){ const x0=-14.75, cx=x0+len/2; this.box(len,.28,.32,'#b8693a',cx,2.65,z); for(let x=-14.5;x<=x0+len-.25;x+=2.1) this.box(.26,1.15,.26,'#f3ead2',x,2.05,z); this.box(len,.12,.2,'#f3ead2',cx,1.95,z); }
     this.box(.32,.28,9.5*BW,'#b8693a',-14.75,2.65,0);
     // cabin
     this.box(6,2.6,8*BW,'#eef0ea',-10.5,2.8,0); this.box(6.8,.45,8.8*BW,'#2aa8a6',-10.5,4.32,0);
@@ -61,9 +62,7 @@ class Ship3D extends HTMLElement {
     const sg=new T.PlaneGeometry(8.4,9,16,8), pa=sg.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i); pa.setZ(i,Math.cos(x/8.4*Math.PI)*1.2*(1-Math.abs(y)/12)); } sg.computeVertexNormals();
     const sail=this.sail=new T.Mesh(sg,new T.MeshStandardMaterial({map:stripes,side:T.DoubleSide,roughness:.9})); sail.position.set(1.3,9.3,0); sail.castShadow=true; ship.add(sail);
     const flag=new T.Mesh(new T.PlaneGeometry(1.8,1),new T.MeshStandardMaterial({color:'#14b8a6',side:T.DoubleSide})); flag.position.set(-2.1,16.1,0); ship.add(flag); this.flag=flag;
-    // barrel, ring, plank
-    const bar=new T.Mesh(new T.CylinderGeometry(1,1.1,1.8,12),this.mat('#c98a48')); bar.position.set(14.4,2.35,-2.6*BW); bar.castShadow=true; ship.add(bar);
-    for(const y of [1.85,2.85]){ const b=new T.Mesh(new T.TorusGeometry(1.06,.07,6,16),this.mat('#2a6f74')); b.rotation.x=Math.PI/2; b.position.set(14.4,y,-2.6*BW); ship.add(b); }
+    // ring, plank
     const ring=new T.Mesh(new T.TorusGeometry(.8,.28,10,20),this.mat('#f2876a')); ring.position.set(-13,2.4,4.95*BW); ship.add(ring);
     this.box(1.3,.18,4,'#b07a45',4,1.6,4.6*BW+2); for(const x of [3.4,4.6]) this.box(.18,.7,.18,'#f3ead2',x,1.95,4.9*BW);
     this.plankEnd=new T.Vector3(6,2.55,(4.6*BW+3.7)*1.5);
