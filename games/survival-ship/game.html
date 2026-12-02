@@ -93,6 +93,8 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
     <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ onExit }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج</span></button>
       <button onClick="{{ toggleFs }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(125,211,252,.3);background:rgba(56,189,248,.08);color:#e0f2fe" style-hover="background:rgba(56,189,248,.16);border-color:rgba(125,211,252,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ fsIcon }}"></path></svg><span style="display:{{ lblDisp }}">{{ fsLabel }}</span></button>
+      <!-- إعدادات الستريمر أثناء المباراة: وقت الإجابة، أنواع الأسئلة (الفئات)، والحماية الإضافية — التغيير يتطبق من الدور الجاي -->
+      <button onClick="{{ openSettings }}" title="إعدادات الستريمر: الوقت والفئات" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(196,181,253,.3);background:rgba(139,92,246,.1);color:#ede9fe" style-hover="background:rgba(139,92,246,.2);border-color:rgba(196,181,253,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:{{ lblDisp }}">الإعدادات</span></button>
       <!-- الدخول التلقائي أثناء المباراة: مفعّل = أي أحد جديد يكتب كلمة الدخول بالشات يركب السفينة على طول -->
       <button onClick="{{ toggleAuto }}" role="switch" aria-checked="{{ autoAria }}" title="الدخول التلقائي للاعبين الجدد أثناء المباراة" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:10px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ autoBd }};background:{{ autoBg }};color:{{ autoInk }}" style-active="transform:scale(.97)">
         <span style="position:relative;width:38px;height:22px;flex-shrink:0;border-radius:999px;background:{{ autoTrack }};transition:background .2s"><span style="position:absolute;top:3px;right:{{ autoKnob }};width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:right .2s"></span></span>
@@ -273,7 +275,7 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
         <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,.06)">
           <div style="display:flex;flex-direction:column;gap:2px">
             <span style="font:900 24px 'Zain'">إعدادات الستريمر</span>
-            <span style="font:400 14px 'Zain';color:#8a90b5">تظهر لك أنت بس · التغييرات تتطبق على طول</span>
+            <span style="font:400 14px 'Zain';color:#8a90b5">تظهر لك أنت بس · التغييرات تتطبق من الدور الجاي</span>
           </div>
           <button onClick="{{ closeSettings }}" aria-label="إغلاق" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center;font:400 24px/1 'Zain'" style-hover="background:rgba(255,255,255,.09)">×</button>
         </div>
@@ -296,15 +298,6 @@ html.ship-lite [data-lite-bg]{background:rgba(4,40,70,.78)!important}
                   <span style="width:20px;height:20px;flex-shrink:0;border-radius:6px;display:grid;place-items:center;background:{{ t.boxBg }};border:1.5px solid {{ t.boxBd }};font:900 12px/1 'Zain';color:#fff">{{ t.check }}</span>
                   <span style="font:400 17px/1 'Zain';opacity:{{ t.iop }}">{{ t.icon }}</span>{{ t.label }}
                 </button>
-              </sc-for>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <div style="display:flex;flex-direction:column;gap:2px"><span style="font:900 19px 'Zain'">🛟 هدية طوق النجاة</span><span style="font:400 14px 'Zain';color:#8a90b5">اللاعب اللي يرسلها ياخذ طوق نجاة يحميه من رمية وحدة في البحر</span></div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-              <sc-for list="{{ gifts }}" as="g" hint-placeholder-count="6">
-                <button onClick="{{ g.pick }}" style="height:64px;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:{{ g.bg }};border:1.5px solid {{ g.bd }};color:{{ g.fg }};box-shadow:{{ g.sh }};transition:all .2s" style-hover="filter:brightness(1.15)"><span style="font:400 22px/1 'Zain'">{{ g.icon }}</span><span style="font:800 14px 'Zain'">{{ g.name }}</span></button>
               </sc-for>
             </div>
           </div>
