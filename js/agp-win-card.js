@@ -189,7 +189,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             detailColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
             fallbackBg: '#fde4ea',
             fallbackColor: '#b52a60',
-            maxLines: 2
+            maxLines: 2,
+            // لمعات خفيفة جداً (js/agp-butterflies.js): [x%, y%, حجم% من العرض]
+            sparkles: [[44, 4, 4.5], [7.5, 35, 4], [93.8, 30, 4], [35, 54, 3.5], [67.5, 37.5, 3.5], [24.7, 67, 3.5], [76.5, 94, 3.5], [84.8, 52, 3.5]],
+            sparkleRgb: '255,200,220'
         },
         // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
         // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
@@ -482,6 +485,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +
                 (detailHtml ? '<div class="agp-wincard-detail" style="' + boxStyle(tpl.detailBox, tpl) + '">' + detailHtml + '</div>' : '') +
                 (tpl.fx ? fxHtml(player, tpl, name + '|' + list.join('|')) : '') +
+                (tpl.sparkles && AGP.butterflies && AGP.butterflies.sparkles ? AGP.butterflies.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb }) : '') +
                 '</div>';
         },
 

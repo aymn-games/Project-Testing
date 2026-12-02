@@ -480,13 +480,17 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // الصورة (js/agp-butterflies.js، أول 6 إطارات باللوبي بس).
         // إطار "القطة الوردية" — منح محدود (مع بطاقتي الإقصاء والفوز بنفس التصميم).
         // الأصل JPG 1500×483 بخلفية بيضاء: فُرّغت الخلفية (الأبيض الصافي بس، فأذان
-        // القطة البيضاء تبقى) والفتحة، وانشالت بقع سوداء تحت الأشرطة، وكُبّر لارتفاع
-        // 704 ووُسِّط على 2172×724. لوح الاسم وردي فاتح — نص وردي غامق.
+        // القطة البيضاء تبقى) والفتحة، وانشالت بقع سوداء تحت الأشرطة. الرسمة 78% من
+        // ارتفاع الكانفس (2172×724) = ارتفاع صف اللوبي (78 من 100)، فما تدخل على
+        // الإطارات اللي فوقها وتحتها. لوح الاسم وردي فاتح — نص وردي غامق، ويقبل
+        // الاسم المخصص. sparkles = لمعات خفيفة (أول 6 لاعبين باللوبي بس).
         'frame-pink-kitty.png': {
-            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
-            avatarLeftPct: 9.39, avatarTopPct: 16.05, avatarWidthPct: 22.97, avatarHeightPct: 71.31,
-            nameLeftPct: 38.72, nameTopPct: 42.61, nameWidthPct: 50.18, nameHeightPct: 35.37,
-            textColor: '#a3245a'
+            canvasW: 2172, canvasH: 724, contentTop: 0, contentHeight: 724,
+            avatarLeftPct: 17.43, avatarTopPct: 23.40, avatarWidthPct: 18.43, avatarHeightPct: 55.62,
+            nameLeftPct: 40.95, nameTopPct: 44.15, nameWidthPct: 40.27, nameHeightPct: 27.57,
+            textColor: '#a3245a',
+            sparkles: [[49, 22, 2.6], [19.6, 20.6, 2.4], [81, 43, 2.2], [57.8, 83.6, 2.2]],
+            sparkleRgb: '255,200,220'
         },
         // إطار "حتحت" — منح محدود (مع بطاقة الفوز بنفس التصميم). الأصل JPG
         // 1284×1500 بخلفية سوداء والرسمة بالنص (1269×441): أُصلح خط أسود رفيع
@@ -1074,6 +1078,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 'px;width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;"></span>' : '') +
             (tpl.shine ? '<span class="agp-pcard-tpl-shine" style="' + shineStyle + '"></span>' : '') +
             butterfliesHtml(tpl, player, layout) +
+            sparklesHtml(tpl, player) +
             nameHtml +
             '</span>';
     }
@@ -1090,6 +1095,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             cx: (tpl.avatarLeftPct + tpl.avatarWidthPct / 2) / 100,
             rx: tpl.avatarWidthPct / 100 * 0.72
         });
+    }
+
+    // لمعات خفيفة على الإطار (tpl.sparkles) — نفس حد اللوبي (أول 6 لاعبين بمؤثرات).
+    function sparklesHtml(tpl, player) {
+        var BF = window.AymanGamesPlatform && window.AymanGamesPlatform.butterflies;
+        var id = player && (player.id || player.name);
+        if (!tpl.sparkles || !BF || !BF.sparkles || !BF.frameAllowed(id)) return '';
+        return BF.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb, opacity: 0.7 });
     }
 
     /** Plain circular avatar (no name) for inside a trophy card's photo

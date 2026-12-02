@@ -63,7 +63,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-bf-body{position:absolute;left:-.24em;top:-.28em;width:.48em;height:1.92em;overflow:visible;}',
             flapKeyframes('agp-bf-flapR', 'perspective(8.4em) '),
             flapKeyframes('agp-bf-flapL', 'scaleX(-1) perspective(8.4em) '),
-            '@media (prefers-reduced-motion:reduce){.agp-bf-layer{display:none}}'
+            // لمعات (sparkles): نجمة صغيرة بأربع رؤوس + هالة، تلمع لحظة وتختفي —
+            // opacity/transform بس، وكل وحدة بوقتها.
+            '.agp-spk-layer{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:visible;}',
+            '.agp-spk{position:absolute;width:var(--s,3%);aspect-ratio:1;margin:calc(var(--s,3%) / -2) 0 0 calc(var(--s,3%) / -2);opacity:0;will-change:transform,opacity;',
+            'animation:agp-spk var(--t,4s) ease-in-out var(--d,0s) infinite;}',
+            '.agp-spk::before{content:"";position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,rgba(var(--c,255,235,245),.55) 0%,rgba(var(--c,255,235,245),0) 65%);}',
+            '.agp-spk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}',
+            '@keyframes agp-spk{0%,100%{opacity:0;transform:scale(.25) rotate(0deg)}9%{opacity:var(--o,.8);transform:scale(1) rotate(22deg)}20%{opacity:0;transform:scale(.35) rotate(45deg)}}',
+            '@media (prefers-reduced-motion:reduce){.agp-bf-layer,.agp-spk-layer{display:none}}'
         ].join('');
         document.head.appendChild(st);
         _sheet = st;
@@ -192,7 +200,26 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return bfHtml(o.skin, size, name + ' ' + P + 's linear ' + (-(h % 60) / 10).toFixed(1) + 's infinite', 1.7, -(h % 17) / 10);
     }
 
+    var SPARK = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0,-10 C.9,-2.2 2.2,-.9 10,0 C2.2,.9 .9,2.2 0,10 C-.9,2.2 -2.2,.9 -10,0 C-2.2,-.9 -.9,-2.2 0,-10Z" fill="#fff"/></svg>';
+
     AGP.butterflies = {
+        /**
+         * لمعات خفيفة بنقاط ثابتة: points = [[x%, y%, حجم% من العرض], ...] نسبة من
+         * البطاقة. opts.rgb لون الهالة، opts.opacity أقصى لمعان (افتراضي .75).
+         * كل لمعة تاخذ وقت ومدة مختلفة (ثابتة لنفس النقاط) فما تلمع كلها مع بعض.
+         */
+        sparkles: function (points, opts) {
+            if (!points || !points.length || reducedMotion()) return '';
+            injectBase();
+            opts = opts || {};
+            var html = points.map(function (p, i) {
+                var t = 3.6 + rnd(i + 7) * 2.4, d = -rnd(i + 31) * t;
+                return '<i class="agp-spk" style="left:' + p[0] + '%;top:' + p[1] + '%;--s:' + (p[2] || 3) + '%;--t:' + t.toFixed(2) + 's;--d:' + d.toFixed(2) + 's;' +
+                    '--o:' + (opts.opacity || 0.75) + ';' + (opts.rgb ? '--c:' + opts.rgb + ';' : '') + '">' + SPARK + '</i>';
+            }).join('');
+            return '<div class="agp-spk-layer">' + html + '</div>';
+        },
+
         /** HTML طبقة الفراشات، أو '' لو «تقليل الحركة» مفعّل. */
         html: function (o) {
             if (!o || !o.skin || reducedMotion()) return '';

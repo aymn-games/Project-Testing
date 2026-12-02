@@ -228,7 +228,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
             textFilter: 'drop-shadow(0 0 .15cqw rgba(255,255,255,.9))',
             fontScale: 1.4,
-            avatarBg: '#fde4ea'
+            avatarBg: '#fde4ea',
+            // لمعات خفيفة جداً (js/agp-butterflies.js): [x%, y%, حجم% من العرض]
+            sparkles: [[50.6, 8, 2.4], [56, 33, 2], [10.7, 10, 2.4], [89, 10, 2.4], [18.7, 72, 2], [81.8, 74, 2], [49.8, 91, 2.2], [97.8, 41.5, 1.8]],
+            sparkleRgb: '255,200,220'
         },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
@@ -524,6 +527,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
+                (tpl.sparkles && AGP.butterflies && AGP.butterflies.sparkles ? AGP.butterflies.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb }) : '') +
                 '</div>';
         },
 
