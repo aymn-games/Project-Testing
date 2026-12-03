@@ -1001,10 +1001,44 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         for (let i = 0; i < 6; i++) { const k = i / 5 * 2 - 1; lock(lockPath(k * 0.8 + 0.12, HR.y * 0.8, BANG_Y + 0.02 - k * k * 0.06 - (i % 2) * 0.05, 0.065, 0), 0.24, 0.1, 0.02, 0.35).rotation.z = -0.12; }
         sideLocks(-0.2, 1); backLocks(-0.45, 9);
     };
+    // ---------------------------------------------------------------- شعر الولد الجديد (كتلة تعبّي الرأس كامل)
+    // volume: قشرة سميكة منفوخة فوق الرأس كله (فوق والجنب والخلف)، خط الشعر: فوق الجبهة قدّام، عند الصدغ بالجنب، والقفا ورا.
+    // hl0 = خط الشعر قدّام، hlS = بالجنب، hlB = ورا (y من مركز الرأس). thick = سماكة القمة.
+    const volume = (hl0, hlS, hlB, thick) => {
+        const geo = new THREE.SphereGeometry(1, opts.lite ? 36 : 72, opts.lite ? 18 : 40, 0, TAU, 0, Math.PI * 0.8), pa = geo.attributes.position;
+        const hl = (phi) => { const c = Math.cos(phi); return c >= 0 ? hlS + (hl0 - hlS) * c * c : hlS + (hlB - hlS) * c * c; };
+        for (let i = 0; i < pa.count; i++) {
+            let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); const phi = Math.atan2(x, z), h = hl(phi) / HR.y;
+            if (y < h) { y = h; const k = Math.sqrt(Math.max(0, 1 - y * y) / Math.max(1e-6, x * x + z * z)); x *= k; z *= k; }
+            const up = Math.min(1, Math.max(0, (y - h) / 0.55)), t = 0.04 + thick * up * up * (3 - 2 * up);
+            const lump = 1 + 0.025 * up * Math.max(0, Math.sin(phi * 9 + y * 4));   // كتل خفيفة مو سطح أملس
+            pa.setXYZ(i, x * (HR.x + t) * lump, y * (HR.y + t * 0.9), z * (HR.z + t) * lump);
+        }
+        geo.computeVertexNormals(); const o = mesh(geo, hairM, 0, 0, 0); head.add(o); return o;
+    };
+    const clump = (curve, w, t, tip) => lock(curve, w, t, 0.012, tip == null ? 0.1 : tip);   // خصلة سميكة مدببة
+    const boyA = () => {   // نموذج ١: منفوش كثيف — غرة خصل مدببة مايلة شوي، وخصل على الصدغ، وقفا مدبب، وخصلة واقفة فوق
+        volume(BANG_Y + 0.12, 0.05, -0.5, 0.2);
+        for (let i = 0; i < 6; i++) { const k = i / 5 * 2 - 1; clump(arcPath(k * 0.5, 1.25, k * 0.62 + 0.1, 0.2 - (i % 2) * 0.05 - k * k * 0.04, 0.13), 0.27, 0.13, 0.08); }
+        [-1, 1].forEach((s2) => { for (let i = 0; i < 2; i++) clump(lockPath(s2 * (1.3 + i * 0.3), HR.y * 0.5, -0.05 - i * 0.12, 0.08, 0), 0.22, 0.11, 0.1); });
+        for (let i = 0; i < 7; i++) { const phi = Math.PI - 1.4 + 2.8 * i / 6; clump(lockPath(phi, HR.y * 0.5, -0.62 - (i % 2) * 0.08, 0.1, 0.02), 0.3, 0.12, 0.1); }
+        for (let i = 0; i < 9; i++) { const phi = i / 9 * TAU + 0.3; clump(lockPath(phi, HR.y + 0.2, HR.y * 0.45, 0.17, 0), 0.3, 0.12, 0.25); }
+        if (!opts.lite) { const ah = new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, HR.y + 0.2, -0.05), new THREE.Vector3(0.12, HR.y + 0.45, 0.02), new THREE.Vector3(0.3, HR.y + 0.52, 0.12)]); lock(ah, 0.11, 0.07, 0.05, 0.1); }
+    };
+    const boyB = () => {   // نموذج ٢: مفرق بالنص (كيرتن) — الغرة تنقسم من النص وتنزل على الجبهة لجنب، والجنب يغطي الإذن، وورا ناعم
+        volume(BANG_Y + 0.34, -0.12, -0.55, 0.18);
+        [-1, 1].forEach((s2) => {
+            for (let i = 0; i < 4; i++) clump(arcPath(s2 * (0.04 + i * 0.05), 1.42 - i * 0.05, s2 * (0.2 + i * 0.2), 0.62 - i * 0.11, 0.1 + i * 0.01), 0.3, 0.13, 0.14);
+            for (let i = 0; i < 3; i++) clump(lockPath(s2 * (1.25 + i * 0.28), HR.y * 0.6, -0.3 - i * 0.06, 0.09, 0.02), 0.28, 0.12, 0.15);
+        });
+        for (let i = 0; i < 8; i++) { const phi = Math.PI - 1.6 + 3.2 * i / 7; clump(lockPath(phi, HR.y * 0.55, -0.66 - (i % 2) * 0.06, 0.1, 0.02), 0.32, 0.12, 0.2); }
+        for (let i = 0; i < 8; i++) { const phi = Math.PI - 1.3 + 2.6 * i / 7; clump(lockPath(phi, HR.y + 0.18, HR.y * 0.2, 0.16, 0), 0.32, 0.12, 0.3); }
+    };
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        case 0: if (!girl) { boyShort(); break; } cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
+        // تجربة: نموذجين لشعر الولد (__HP للمعاينة فقط) لين يختار صاحب المنصة
+        case 0: if (!girl) { (globalThis.__HP === 2 ? boyB : boyA)(); break; } cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
         case 7: {   // تدريج: فوق أطول شوي ومرفوع قدّام، والجنب والخلف قصير جداً (القشرة بس)
             cap(); crown(opts.lite ? 10 : 16, HR.y * 0.62);
             for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; lock(arcPath(k * 0.42, 1.35, k * 0.5, 0.72 - (i % 2) * 0.05, 0.075), 0.2, 0.11, 0.01, 0.5); }

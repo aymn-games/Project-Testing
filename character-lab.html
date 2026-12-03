@@ -373,7 +373,7 @@
       add(section('لون البشرة', colName(look.skin), swatches(L.SKIN, look.skin, function (i, live) { set('skin', i, live); }, 'لون البشرة')));
     } else if (tab === 'hair') {
       add(section('القصة', L.HAIR_STYLES[look.hair], grid(o.hair.map(function (i) {
-        return { label: L.HAIR_STYLES[i], on: look.hair === i, look: variant({ hair: i }), opts: { view: 'bust' }, onPick: function () { look.hair = i; L.fitGender(look); changed(); } };
+        return { label: L.HAIR_STYLES[i], on: look.hair === i, look: variant({ hair: i }), opts: { view: 'hair' }, onPick: function () { look.hair = i; L.fitGender(look); changed(); } };
       }))));
       add(section('لون الشعر', colName(look.hairC), swatches(L.HAIR_C, look.hairC, function (i, live) { set('hairC', i, live); }, 'لون الشعر')));
     } else if (tab === 'outfit') {

@@ -107,7 +107,7 @@ export function mount(el, look) {
 /**
  * صور الخيارات: يرسم الشخصية بشكل معيّن (وحركة/تعبير اختياري) ويرجع صورة PNG.
  * renderer واحد مخفي للكل، والطلبات بالدور (وحدة وحدة مع فسحة للصفحة بينها)، والصور محفوظة بالـcache حسب الطلب.
- * opts: { view: 'head'|'bust'|'body'|'legs'|'feet', anim, t (ثانية من الحركة), mood, size }
+ * opts: { view: 'head'|'hair'|'bust'|'body'|'legs'|'feet', anim, t (ثانية من الحركة), mood, size }
  * stale(): لو رجعت true قبل دور الطلب ينلغى (الخيارات تغيّرت) ويرجع null.
  */
 export function thumbnailer() {
@@ -129,6 +129,7 @@ export function thumbnailer() {
         const T = Math.min(1.4, o.t != null ? o.t : .6), steps = Math.max(4, Math.ceil(T / .05));   // أقل من أول رمشة (1.5ث)
         for (let i = 0; i < steps; i++) rig.update(T / steps);
         if (o.view === 'head') { cam.fov = 26; aim(cam, 0, 1.3, 1.75, 0, 1.2, 0); }           // الوجه (التعابير)
+        else if (o.view === 'hair') { cam.fov = 30; aim(cam, 0, 1.3, 2.75, 0, 1.2, 0); }   // الراس كامل مع الشعر المنفوش والكتوف
         else if (o.view === 'bust') { cam.fov = 28; aim(cam, 0, 1.2, 2.55, 0, 1.08, 0); }   // الراس والكتوف (القصات والإكسسوارات)
         else if (o.view === 'legs') { cam.fov = 28; aim(cam, 0, .5, 2.2, 0, .34, 0); }    // الخصر لين الرجول (القطعة السفلية)
         else if (o.view === 'feet') { cam.fov = 24; aim(cam, 0, .3, 1.5, 0, .13, 0); }    // الحذاء
