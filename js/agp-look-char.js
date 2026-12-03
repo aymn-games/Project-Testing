@@ -177,16 +177,17 @@ function buildChar(look, opts) {
     const S = (c, o) => mat(c, Object.assign({ roughness: 0.6 }, o || {}));
     // لبس المهن: المحقق والطبيب (شخصيات المافيا الخاصة opts.outfit، أو لبس اللاعب look.outfit 14/15 — يلبسه هو بشعره وزينته)
     const role = opts.outfit === 'detective' || opts.outfit === 'doctor' ? opts.outfit : opts.outfit ? null : C.outfit === 14 ? 'detective' : C.outfit === 15 ? 'doctor' : null;
+    const cowboy = !opts.outfit && C.outfit === 16;   // لبس الكاوبوي: قميص كاروه بلون اللاعب، صديري جلد، منديل، جينز وبوت، وقبعة كاوبوي فوق شعره
     const outfitC = role === 'doctor' ? '#f4f6f8' : role === 'detective' ? '#b8965f' : shadow ? '#0b0b10' : C.shirt;
     const skinM = shadow ? S('#0b0b10', { roughness: 1 }) : S(C.skin, { roughness: 0.75 });
     const outfitM = S(outfitC), hemM = S(new THREE.Color(outfitC).multiplyScalar(0.72).getStyle());
-    const lowC = shadow ? '#0b0b10' : role === 'doctor' ? '#2a9d8f' : role === 'detective' ? '#2f3239' : C.pants;
+    const lowC = shadow ? '#0b0b10' : role === 'doctor' ? '#2a9d8f' : role === 'detective' ? '#2f3239' : cowboy ? '#3d5a8a' : C.pants;
     const lowM = S(lowC), beltM = S(new THREE.Color(lowC).multiplyScalar(0.78).getStyle());
     const sleeveM = S(shadow ? '#0b0b10' : opts.outfit ? outfitC : '#f6f3ec');
     const goldM = S(shadow ? '#0b0b10' : '#f2c230', { roughness: 0.45 });
     // الحذاء (look.shoes — MafiaLooks.SHOES): 0 كوتشي بمقدمة ونعل أبيض · 1 بوت لين نص الساق · 2 كلاسيك لامع بكعب. الشخصيات الخاصة كوتشي أسود
     // الحذاء: شخصيات المافيا الخاصة لها حذاءها، واللاعب بلبس المهنة يبقى بحذاءه
-    const shoeKind = opts.outfit === 'detective' ? 2 : opts.outfit ? 0 : C.shoes, shoeC = shadow ? '#000' : opts.outfit === 'detective' ? '#3b2416' : opts.outfit === 'doctor' ? '#eef2f6' : opts.outfit ? '#18181f' : C.shoe;
+    const shoeKind = opts.outfit === 'detective' ? 2 : opts.outfit ? 0 : cowboy ? 1 : C.shoes, shoeC = shadow ? '#000' : opts.outfit === 'detective' ? '#3b2416' : cowboy ? '#7a4a24' : opts.outfit === 'doctor' ? '#eef2f6' : opts.outfit ? '#18181f' : C.shoe;
     const sockM = S(shadow ? '#0b0b10' : '#f8fafc'), shoeM = S(shoeC, { roughness: shoeKind === 2 ? 0.28 : 0.4 }), toeM = S(shadow ? '#000' : '#f8fafc');
     const soleM = S(shadow ? '#000' : new THREE.Color(shoeC).multiplyScalar(0.45).getStyle(), { roughness: 0.7 }), studM = S(shadow ? '#000' : '#18181f', { roughness: 0.4 });
     const hairM = S(C.hair, { roughness: 0.48, side: THREE.DoubleSide });   // لمعة خفيفة مثل الشعر
@@ -197,14 +198,14 @@ function buildChar(look, opts) {
     const add = (geo, m, x, y, z, par) => { const o = mesh(geo, m, x, y, z); par.add(o); return o; };
 
     const root = new THREE.Group(), body = new THREE.Group(); body.scale.setScalar(CHAR_K); root.add(body);
-    const style = opts.outfit ? (opts.outfit === 'detective' ? 'fedora' : opts.outfit === 'doctor' ? 'surgeon' : 'hood') : C.style;
+    const style = opts.outfit ? (opts.outfit === 'detective' ? 'fedora' : opts.outfit === 'doctor' ? 'surgeon' : 'hood') : cowboy && L.isCapped(C.style) ? 7 : cowboy && C.style === 3 ? 0 : C.style;   // الكاوبوي: الكاب والشماغ ما ينلبسون تحت القبعة (تدريج بدالهم)، والكعكتين تطلع من القبعة (قصير بدالها)
     const girl = !opts.outfit && C.girl;   // بنت: البلوزة مع تنورة (الولد شورت)
 
     // نوع اللبس (look.outfit — MafiaLooks.OUTFITS): 0 بلوزة · 1 ثوب · 2 هودي · 3 جاكيت · 4 فستان. الشخصيات الخاصة (opts.outfit) لها لبسها
     const wear = opts.outfit ? -1 : C.outfit;
     // القطعة السفلية (look.bottom — MafiaLooks.BOTTOMS): 0 شورت · 1 تنورة · 2 بنطلون طويل. الثوب والفستان يغطون تحت (-1)
     const robed = wear === 1 || wear === 8 || wear === 10 || wear === 13;   // ثوب، عباية، بشت: القماش لين الكعب ويغطي الرجول
-    const bot = robed || wear === 9 ? -1 : role ? 2 : opts.outfit ? 0 : wear === 4 && C.bottom === 1 ? 0 : C.bottom;
+    const bot = robed || wear === 9 ? -1 : role || cowboy ? 2 : opts.outfit ? 0 : wear === 4 && C.bottom === 1 ? 0 : C.bottom;
     const longPants = bot === 2 || bot === 4, bare = shoeKind >= 3;   // الصندل والكعب والباليرينا بدون جوارب
     const whiteM = shadow ? outfitM : S('#f3efe6', { roughness: 0.7 }), creamM = shadow ? outfitM : S('#dcd6c8', { roughness: 0.7 });
     const accM = shadow ? outfitM : opts.outfit ? outfitM : S(outfitC, { roughness: 0.6 });
@@ -422,6 +423,33 @@ function buildChar(look, opts) {
             const t2 = add(G.trim, goldM, s2 * 0.1, 0.82, 0.53, body); t2.scale.set(1, 1.1, 1); t2.rotation.set(-0.07, 0, -s2 * 0.04);
         });
         armL = arm(-1, true, outfitM, goldM); armR = arm(1, true, outfitM, goldM);
+    } else if (cowboy) {
+        // الكاوبوي: قميص كاروه بلون قميص اللاعب وكم طويل، صديري جلد مفتوح بنجمة شريف، منديل أحمر على الرقبة، حزام بإبزيم ذهبي كبير، وجينز
+        const leatherM = S('#7a4a24', { roughness: 0.55 }), bandM = S('#c0392b'), starM = S('#e8b93a', { roughness: 0.3, metalness: 0.7 });
+        leatherM.side = THREE.DoubleSide;
+        let plaidM = outfitM;
+        if (!opts.lite) {
+            const key = 'plaid' + outfitC;
+            const tex = TEX[key] || (TEX[key] = canvasTex(64, 64, (ctx) => {
+                ctx.fillStyle = outfitC; ctx.fillRect(0, 0, 64, 64);
+                ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(0, 22, 64, 20); ctx.fillRect(22, 0, 20, 64);
+                ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(0, 52, 64, 3); ctx.fillRect(52, 0, 3, 64);
+            }));
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3);
+            plaidM = S('#ffffff', { map: tex, roughness: 0.8 });
+        }
+        mats.push(leatherM, bandM, starM, plaidM);
+        torso = add(G.torso, plaidM, 0, 1.68, 0, body);
+        add(G.hem, plaidM, 0, 1.33, 0, body).scale.set(1.03, 1.1, 1.03);
+        add(new THREE.CylinderGeometry(0.455, 0.47, 0.66, opts.lite ? 12 : 28, 1, true, 0.42, TAU - 0.84), leatherM, 0, 1.72, 0, body);   // الصديري
+        add(new THREE.CylinderGeometry(0.3, 0.455, 0.1, opts.lite ? 12 : 28, 1, true, 0.42, TAU - 0.84), leatherM, 0, 2.09, 0, body);
+        const star = add(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 5), starM, 0.27, 1.8, 0.4, body); star.rotation.set(Math.PI / 2, 0, 0); star.rotation.y = 0.55;   // نجمة الشريف
+        [-1, 1].forEach((s2) => add(G.stud, starM, s2 * 0.2, 1.56, 0.42, body).scale.setScalar(1.4));
+        const nk = add(G.hoodRoll, bandM, 0, 2.02, 0, body); nk.rotation.x = Math.PI / 2; nk.scale.set(1.05, 1.05, 0.55);   // المنديل
+        const tri = add(new THREE.ConeGeometry(0.16, 0.26, 3), bandM, 0, 1.9, 0.42, body); tri.rotation.set(Math.PI, 0, 0); tri.scale.z = 0.35;
+        add(G.belt, S('#3a2414'), 0, 1.27, 0, body).scale.set(1.02, 1.3, 1.02);
+        add(new RoundedBoxGeometry(0.2, 0.14, 0.04, 1, 0.02), starM, 0, 1.27, 0.46, body);   // الإبزيم
+        armL = arm(-1, true, plaidM, hemM); armR = arm(1, true, plaidM, hemM);
     } else if (role) {
         // المحقق: معطف ترنش بيج طويل لين الركبة، صفّين أزرار، ياقة عريضة مرفوعة وكتّافات، حزام بإبزيم، وتحته قميص أبيض وكرفتة.
         // الطبيب: بالطو أبيض لين الركبة مفتوح قدّام، وتحته سكراب أخضر بياقة V، وسماعة على الرقبة، وقلم بالجيب وبطاقة.
@@ -531,7 +559,8 @@ function buildChar(look, opts) {
 
     const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow, girl).concat(extraSway);
     // زينة الشعر: كل اللي مفعّلة بلونها. مع الكاب والشماغ النظارة بس (الباقي فوق الرأس)
-    if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => (a.k <= 9 || a.k === 11) && (L.ACC_ANY.indexOf(a.k - 1) >= 0 || !L.isCapped(style))), style, mats, !!opts.lite));
+    if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => (a.k <= 9 || a.k === 11) && (L.ACC_ANY.indexOf(a.k - 1) >= 0 || (!L.isCapped(style) && !cowboy))), style, mats, !!opts.lite));
+    if (cowboy) cowboyHat(hc, mats, !!opts.lite, style);
 
     // الشخصية ترمي ظلها على الأرض بس، وما تستقبل ظل من نفسها: ظل الشعر كان يغمّق الوجه (رمادي)
     // ويطلع خطوط كثيفة على الشعر (shadow acne). الحلقات البعيدة (فوق 25 لاعب): بدون ظلال أبداً عشان الأداء
@@ -1211,6 +1240,22 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         }
     }
     return sway;
+}
+
+/** قبعة الكاوبوي (لبس الكاوبوي look.outfit 16) فوق شعر اللاعب: تاج بنص مطوي وقرصتين قدّام، وحافة عريضة ملفوفة لفوق على الجنبين، وشريط جلد */
+function cowboyHat(head, mats, lite, style) {
+    const seg = lite ? 16 : 40, big = style === 3 || style === 4 ? 1.08 : 1;   // الكعكتين والكيرلي: قبعة أوسع شوي
+    const hm = mat('#a0682f', { roughness: 0.8, side: THREE.DoubleSide }), bm = mat('#4a2c14', { roughness: 0.6 }); mats.push(hm, bm);
+    const hat = new THREE.Group(); hat.position.set(0, 0.4, -0.02); hat.rotation.x = -0.1; hat.scale.set(big, big, big * 0.86); head.add(hat);
+    const cp = [[1.02, 0], [1.0, 0.25], [0.95, 0.5], [0.86, 0.68], [0.6, 0.74], [0.3, 0.6], [0, 0.56]].map(([r, y]) => new THREE.Vector2(r, y)).reverse();
+    const cg = new THREE.LatheGeometry(cp, seg), P = cg.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z) || 1, f = Math.max(0, z / r) * Math.pow(y / 0.74, 2); P.setX(i, x * (1 - 0.22 * f)); }
+    cg.computeVertexNormals(); hat.add(mesh(cg, hm, 0, 0, 0));
+    const bp = [[1.0, 0.03], [1.35, 0.0], [1.62, 0.03], [1.74, 0.1], [1.72, 0.13], [1.6, 0.07], [1.35, 0.04], [1.0, 0.07]].map(([r, y]) => new THREE.Vector2(r, y)).reverse();
+    const bg = new THREE.LatheGeometry(bp, seg), B = bg.attributes.position;
+    for (let i = 0; i < B.count; i++) { const x = B.getX(i), z = B.getZ(i), sx = Math.max(0, Math.abs(x) - 0.85); B.setY(i, B.getY(i) + sx * sx * 0.75 - Math.max(0, z - 1.0) * 0.1); }   // الجنبين ملفوفة لفوق
+    bg.computeVertexNormals(); hat.add(mesh(bg, hm, 0, 0, 0));
+    hat.add(mesh(new THREE.CylinderGeometry(1.025, 1.03, 0.15, seg, 1, true), bm, 0, 0.11, 0));
 }
 
 /**

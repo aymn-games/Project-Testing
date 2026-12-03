@@ -99,8 +99,8 @@ test('شكل الشخصية كامل (محرر البروفايل): حفظ وق�
         var rn = svc.setCharacterLook(id, Object.assign({}, look, { outfit: 8, accs: (1 << 13) | 1, bottom: 4, shoes: 5, face: 7, lipC: '#C0FFEE', eyeC: 2 }));
         assert.equal(rn.success, true);
         assert.equal(rn.look.outfit, 8); assert.equal(rn.look.accs, 8193); assert.equal(rn.look.face, 7); assert.equal(rn.look.lipC, '#c0ffee'); assert.equal(rn.look.eyeC, 2);
-        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { outfit: 15 })).success, true);   // لبس المهن: 14 محقق، 15 طبيب
-        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { outfit: 16 })).success, false);
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { outfit: 16 })).success, true);   // لبس المهن: 14 محقق، 15 طبيب، و16 كاوبوي
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { outfit: 17 })).success, false);
         assert.equal('face' in svc.setCharacterLook(id, Object.assign({}, look, { face: 512 })).look, false);
         // null ← يرجع عشوائي
         assert.equal(svc.setCharacterLook(id, null).success, true);

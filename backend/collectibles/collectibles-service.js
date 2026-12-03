@@ -854,7 +854,7 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
  * ---------------------------------------------------------------------- */
 
 // حدود ملامح الشكل — لازم تطابق games/mafia/mafia-looks.js (وLOOK_LIMITS بـbackend/mafia/mafia-server.js)
-var LOOK_LIMITS = { skin: 6, hair: 13, hairC: 8, shirt: 12, pants: 6, outfit: 16, accs: 16384, girl: 2 };
+var LOOK_LIMITS = { skin: 6, hair: 13, hairC: 8, shirt: 12, pants: 6, outfit: 17, accs: 16384, girl: 2 };
 var LOOK_ACC_N = 14, LOOK_ACC_COLORS = 10;
 // الألوان تقدر تكون رقم من اللوحة أو لون مخصّص "#rrggbb" (يختاره اللاعب يدوي) — نفس mafia-looks.js (CUSTOM_KEYS)
 var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1, shoeC: 1, lipC: 1, eyeC: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;

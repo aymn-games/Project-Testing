@@ -251,7 +251,7 @@
         if (pros.length) add(section('لبس المهن', pro ? L.OUTFITS[look.outfit] : 'بدون', grid(pros.map(function (i) {
           return { label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { pickTop(i); } };
         })), 'لبس كامل بألوانه. بالمافيا: لو صرت محقق أو طبيب، يتغيّر لبسك لحاله لهذا (بجوالك، وبالشاشة لين ينكشف دورك)، وشعرك وزينتك نفسها.'));
-        if (full && !pro) add(section('لون ' + L.OUTFITS[look.outfit], colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
+        if (full && !pro) add(section(look.outfit === 16 ? 'لون القميص' : 'لون ' + L.OUTFITS[look.outfit], colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
         if (look.outfit === 10) add(section('لون البشت', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون البشت')));
         if (look.outfit === 13) add(section('لون السديري', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون السديري')));
         add(section('القطعة العلوية', full ? 'بدون' : L.OUTFITS[look.outfit], grid(tops.map(function (i) {
