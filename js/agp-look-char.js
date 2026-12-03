@@ -106,7 +106,7 @@ function charGeo(lo) {
         shirtFront: new RoundedBoxGeometry(0.28, 0.68, 0.08, s, 0.035),
         lapel: new RoundedBoxGeometry(0.09, 0.34, 0.03, 1, 0.012),
         flap: new RoundedBoxGeometry(0.18, 0.05, 0.04, 1, 0.015),
-        neck: roundCyl(0.17, 0.2, NECK + 0.3, 0.04, r)
+        neck: roundCyl(0.22, 0.25, NECK + 0.3, 0.04, r)
     };
     CHAR_GEO[k].skirtF = folded(CHAR_GEO[k].skirt, 10, 0.06, 0.2, -0.235);   // تنورة بطيّات
     CHAR_GEO[k].robeF = folded(CHAR_GEO[k].robe, 12, 0.03, 0.2, -0.61);    // ثوب بطيّات تحت
@@ -279,19 +279,8 @@ function buildChar(look, opts) {
     const head = new THREE.Group(); head.position.y = 2.04 + NECK; body.add(head);
     const hc = new THREE.Group(); hc.position.y = HEAD_H / 2 + 0.02; head.add(hc);   // الرأس مرفوع شوي عن الياقة
     add(G.head, skinM, 0, 0, 0, hc).scale.set(HR.x, HR.y, HR.z);
-    const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 }) : S('#2a2130', { roughness: 0.35 });
-    const shineM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-    const cheekM = S('#f2a19c', { roughness: 0.8 });   // خدود وردية بيضاوية
-    if (!shadow) mats.push(cheekM);
-    const eyes = [];
-    [-1, 1].forEach((s) => {
-        const e = onFace(add(G.eye, eyeM, s * 0.33, -0.17, faceZ(s * 0.33, -0.17, -0.02), hc)); e.scale.set(1, 1.25, 0.3); e.userData.sy = 1.25; eyes.push(e);
-        if (shadow || opts.lite) return;
-        const sh = new THREE.Mesh(G.shine, shineM); sh.position.set(s * 0.33 + 0.05, -0.11, faceZ(s * 0.33 + 0.05, -0.11, 0.02)); hc.add(sh); sh.userData.sy = 1; eyes.push(sh);
-        const ck = onFace(add(G.cheek, cheekM, s * 0.55, -0.35, faceZ(s * 0.55, -0.35, -0.02), hc)); ck.scale.set(1.3, 0.75, 0.2); ck.castShadow = false;
-    });
-    let mouth = null;
-    if (!shadow) { mouth = onFace(add(G.cheek, S('#e0704f', { roughness: 0.5 }), 0, -0.46, faceZ(0, -0.46, -0.006), hc)); mouth.scale.set(0.85, 0.32, 0.18); }   // فم صغير ناعم
+    const face = buildFace(hc, G, C, { shadow, lite: !!opts.lite, girl: C.girl && !opts.outfit, mats, S });
+    const eyes = face.eyes, mouth = face.mouth;
 
     const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow).concat(extraSway);
     // زينة الشعر: كل اللي مفعّلة بلونها. مع الكاب والشماغ النظارة بس (الباقي فوق الرأس)
@@ -301,7 +290,7 @@ function buildChar(look, opts) {
     // ويطلع خطوط كثيفة على الشعر (shadow acne). الحلقات البعيدة (فوق 25 لاعب): بدون ظلال أبداً عشان الأداء
     root.traverse((o) => { o.receiveShadow = false; if (opts.lite) o.castShadow = false; });
     root.userData.base = mats.map((m) => m.color.clone());
-    const c = { root, body, head, hc, armL, armR, legs, eyes, mouth, mats, torso, robe, sitY: SIT_Y, hairSway, cloth };
+    const c = { root, body, head, hc, armL, armR, legs, eyes, mouth, brows: face.brows, faceMood: face.mood, mats, torso, robe, sitY: SIT_Y, hairSway, cloth };
     c.sit = (on) => {
         c.sitY = on ? SIT_Y : 0; body.position.y = c.sitY;
         legs.forEach((l) => { l.hip.rotation.x = on ? -Math.PI / 2 : 0; l.knee.rotation.x = on ? Math.PI / 2 : 0; });
@@ -310,6 +299,123 @@ function buildChar(look, opts) {
     };
     c.sit(true);
     return c;
+}
+
+// ---------------------------------------------------------------- الوجه
+// العيون والحواجب والفم والخدود والخشم. المقاسات بوحدات الرأس (hc = مركز الرأس)، والعيون تحت النص (أحلى للتشيبي).
+const EYE_Y = -0.2, EYE_X = 0.33, BROW_Y = 0.055, MOUTH_Y = -0.48;
+const TEX = {};
+/** ملمس العين: بؤبؤ ملوّن متدرّج (غامق فوق وفاتح تحت) وحدقة ولمعة صغيرة تحت — لونه من لون الشعر (الغامق ← بني) */
+function eyeTex(hairHex) {
+    const hc = new THREE.Color(hairHex), lum = hc.r * 0.3 + hc.g * 0.59 + hc.b * 0.11;
+    const iris = lum < 0.12 ? new THREE.Color('#7a4f36') : hc.clone().lerp(new THREE.Color('#7a4f36'), 0.35);
+    const key = 'eye' + iris.getHexString();
+    if (TEX[key]) return TEX[key];
+    const css = (c, k) => '#' + c.clone().multiplyScalar(k).getHexString();
+    return (TEX[key] = canvasTex(128, 128, (ctx) => {
+        ctx.fillStyle = '#1a1220'; ctx.fillRect(0, 0, 128, 128);
+        const g = ctx.createLinearGradient(0, 22, 0, 122);
+        g.addColorStop(0, css(iris, 0.28)); g.addColorStop(0.55, css(iris, 0.8)); g.addColorStop(1, css(iris.clone().lerp(new THREE.Color('#ffffff'), 0.35), 1));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(64, 72, 46, 50, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#120c16'; ctx.beginPath(); ctx.ellipse(64, 66, 22, 26, 0, 0, TAU); ctx.fill();   // الحدقة
+        ctx.strokeStyle = 'rgba(20,12,24,.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(64, 72, 46, 50, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(64, 104, 26, 10, 0, 0, TAU); ctx.fill();   // انعكاس خفيف تحت
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(46, 92, 7, 0, TAU); ctx.fill();   // لمعة صغيرة تحت يسار
+    }));
+}
+/** خدود ناعمة: دائرة بتدرّج شفاف (بدل البيضاوي الصلب) */
+function blushTex() {
+    return TEX.blush || (TEX.blush = canvasTex(64, 64, (ctx) => {
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, 'rgba(255,120,130,.75)'); g.addColorStop(0.55, 'rgba(255,130,140,.4)'); g.addColorStop(1, 'rgba(255,140,150,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+    }));
+}
+/** كرة بإسقاط UV مسطّح من قدّام (للعين: الملمس يطلع دائرة على الوجه) */
+function planarSphere(r, w, h) {
+    const g = new THREE.SphereGeometry(r, w, h), P = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / r * 0.5 + 0.5, P.getY(i) / r * 0.5 + 0.5);
+    return g;
+}
+/** يلصق مجموعة على سطح الوجه عند (x,y) */
+function faceGroup(hc, x, y, out) { const g = new THREE.Group(); g.position.set(x, y, faceZ(x, y, out)); onFace(g); hc.add(g); return g; }
+
+/**
+ * يبني الوجه ويرجع { eyes, mouth, brows, mood(k) }:
+ * - eyes: [عين، لمعة، عين، لمعة] (أو [عين، عين] بالخفيف/الظل) — الألعاب تصغّر scale.y للرمشة (userData.sy).
+ *   الرموش قطع داخل العين نفسها فتنرمش معها.
+ * - mouth: مجموعة الفم اللي الألعاب تغيّر scale.x/y حقها (الضحكة تفتحه).
+ * - mood(k): الحواجب (ترتفع بالخوف والحزن وتنزل بالتركيز) والفم مقلوب بالحزن.
+ */
+function buildFace(hc, G, C, o) {
+    const { shadow, lite, girl, mats, S } = o;
+    const eyes = [], brows = [];
+    const hi = !shadow && !lite;
+    if (hi && !G.eyeT) G.eyeT = planarSphere(0.155, 40, 26);
+    const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 })
+        : hi ? S('#ffffff', { roughness: 0.25, map: eyeTex(C.hair) }) : S('#2a2130', { roughness: 0.35 });
+    const shineM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const lashM = S('#1a1220', { roughness: 0.6 });
+    const browM = S('#' + new THREE.Color(C.hair).multiplyScalar(0.78).getHexString(), { roughness: 0.6 });
+    mats.push(eyeM, lashM, browM);
+    [-1, 1].forEach((s) => {
+        const x = s * EYE_X;
+        const e = onFace(mesh(hi ? G.eyeT : G.eye, eyeM, x, EYE_Y, faceZ(x, EYE_Y, -0.02))); hc.add(e);
+        e.scale.set(1, 1.22, 0.3); e.userData.sy = 1.22; eyes.push(e);
+        if (hi) {
+            // خط الرمش فوق العين (قوس على حافتها) — للبنت أسمك وبطرف مرفوع لبرا
+            const R = 0.155, arc = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, girl ? 0.026 : 0.019, 6, 24, Math.PI * 0.82), lashM);
+            arc.position.z = R * 0.52; arc.rotation.z = Math.PI * 0.09; arc.scale.z = 2.5; e.add(arc);
+            if (girl) [0, 1].forEach((j) => {
+                const f = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.09 - j * 0.02, 6), lashM);
+                const a = 0.18 + j * 0.3;   // زاوية على حافة العين (من الطرف البراني)
+                f.position.set(s * Math.cos(a) * R * 0.96, Math.sin(a) * R * 0.96 + 0.02, R * 0.5);
+                f.rotation.z = -s * (0.9 + j * 0.25); f.scale.z = 2.5; e.add(f);
+            });
+            const sh = new THREE.Mesh(G.shine, shineM); sh.position.set(x + 0.055, EYE_Y + 0.07, faceZ(x + 0.055, EYE_Y + 0.07, 0.022)); sh.scale.setScalar(1.15); hc.add(sh); sh.userData.sy = 1.15; eyes.push(sh);
+        }
+        if (shadow) return;
+        // الحاجب: كبسولة مقوّسة بلون الشعر أغمق، تلف حول محورها مع المزاج
+        const bg = faceGroup(hc, s * 0.34, BROW_Y, 0.004);
+        const bgeo = new THREE.CapsuleGeometry(0.028, 0.15, 3, 8).rotateZ(Math.PI / 2), bp = bgeo.attributes.position;
+        for (let i = 0; i < bp.count; i++) bp.setY(i, bp.getY(i) - 2.4 * bp.getX(i) ** 2 + (girl ? 0 : 0.004));
+        bgeo.computeVertexNormals();
+        const b = new THREE.Mesh(bgeo, browM); b.scale.set(girl ? 0.92 : 1.05, girl ? 0.85 : 1.15, 0.45); b.castShadow = false; bg.add(b);
+        b.userData.s = s; brows.push(b);
+        if (!hi) return;
+        // الخدود: لمسة وردية ناعمة
+        const bl = faceGroup(hc, s * 0.56, -0.38, 0.008);
+        const blM = new THREE.MeshBasicMaterial({ map: blushTex(), transparent: true, depthWrite: false, opacity: 0.9 }); mats.push(blM);
+        const bm = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), blM); bm.scale.y = 0.62; bl.add(bm);
+    });
+    if (hi) {   // خشم صغير (نتوء خفيف يبان بالإضاءة)
+        const n = onFace(mesh(G.cheek, S(C.skin, { roughness: 0.7 }), 0, -0.34, faceZ(0, -0.34, -0.012))); n.scale.set(0.42, 0.32, 0.3); n.castShadow = false; hc.add(n);
+        mats.push(n.material);
+    }
+    // الفم: شكل D (خط فوق ودائري تحت) بداخل غامق ولسان — الألعاب تكبّره للضحكة (scale)، وبالحزن ينقلب
+    let mouth = null;
+    if (!shadow) {
+        const sh = new THREE.Shape(), W = 0.12, Hh = 0.2;
+        sh.moveTo(-W, 0.02); sh.quadraticCurveTo(0, -0.01, W, 0.02);
+        sh.bezierCurveTo(W, -Hh * 0.75, W * 0.4, -Hh, 0, -Hh); sh.bezierCurveTo(-W * 0.4, -Hh, -W, -Hh * 0.75, -W, 0.02);
+        const inM = S('#6e2131', { roughness: 0.55 }), tongueM = S('#f08a8c', { roughness: 0.6 }), lipM = S('#c9585a', { roughness: 0.55 }); mats.push(inM, tongueM, lipM);
+        const outer = faceGroup(hc, 0, MOUTH_Y, 0.006);
+        mouth = new THREE.Group(); mouth.position.y = 0.035; outer.add(mouth);
+        const inside = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), inM); mouth.add(inside);
+        if (hi) {   // حافة الشفايف واللسان (الخفيف: الداخل بس)
+            const outline = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), lipM); outline.scale.setScalar(1.14); outline.position.z = -0.002; mouth.add(outline);
+            const tg = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), tongueM); tg.position.set(0, -0.14, 0.002); tg.scale.y = 0.55; mouth.add(tg);
+        }
+        mouth.scale.set(0.85, 0.32, 1);
+    }
+    const BROW = { smile: [0, 0], laugh: [0.05, 0.03], scared: [0.32, 0.06], sad: [0.28, -0.01], focus: [-0.25, -0.03] };
+    function mood(k) {
+        const v = BROW[k] || BROW.smile;
+        brows.forEach((b) => { b.rotation.z = -b.userData.s * v[0]; b.position.y = v[1]; });
+        if (mouth) mouth.rotation.z = k === 'sad' ? Math.PI : 0;
+    }
+    mood('smile');
+    return { eyes, mouth, brows, mood };
 }
 
 /** حركة الشعر: كل خصلة (والذيلين) تتمرجح بهدوء من جذرها، وأقوى لما الشخصية تتحرك (k = شدة إضافية) */
@@ -730,7 +836,7 @@ function hairAcc(head, list, style, mats, lite) {
         }
         case 7: {   // نظارة دايرية على العيون: إطارين وجسر، وعدسة شفافة خفيفة، وذراعين لين جنب الرأس
             const lensM = new THREE.MeshStandardMaterial({ color: '#dff3ff', transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }); mats.push(lensM);
-            const EY = -0.17, R = 0.2;
+            const EY = EYE_Y, R = 0.21;
             [-1, 1].forEach((s) => {
                 const x = s * 0.33, z = faceZ(x, EY, 0.07);
                 const fr = onFace(mesh(new THREE.TorusGeometry(R, 0.028, 8, lite ? 16 : 32), main, x, EY, z)); head.add(fr);

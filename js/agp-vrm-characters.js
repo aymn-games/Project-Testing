@@ -326,13 +326,14 @@ export function makeVrmRig(model, { n = 0, look = null, lite } = {}) {
         focus: { eye: .7, m: [.6, .2] },
     };
     let moodK = 'smile', exprT = 0, exprK = null, blinkT = 1.5 + (hash(String(n)) % 300) / 100, blinking = 0;
-    let eyeV = 1; const mv = [.85, .32];
+    let eyeV = 1, faceK = 'smile'; const mv = [.85, .32];
     function mood(k) { moodK = MOODS[k] ? k : 'smile'; }
     function express(kind2, sec = 1.6) { exprK = kind2 === 'laugh' || kind2 === 'smile' || kind2 === 'party' ? 'laugh' : 'scared'; exprT = sec; }
     function face(dt) {
         if (exprT > 0) exprT -= dt;
         blinkT -= dt; if (blinkT < 0) { blinking = .14; blinkT = 2.4 + Math.random() * 2.8; } if (blinking > 0) blinking -= dt;
-        const m = MOODS[exprT > 0 ? exprK : moodK], kk = 1 - Math.exp(-dt * 14);
+        const mk = exprT > 0 ? exprK : moodK, m = MOODS[mk], kk = 1 - Math.exp(-dt * 14);
+        if (c.faceMood && mk !== faceK) { faceK = mk; c.faceMood(mk); }   // الحواجب (والفم المقلوب بالحزن)
         const wantEye = blinking > 0 && m.eye >= .7 ? .08 : m.eye;
         eyeV = blinking > 0 ? wantEye : eyeV + (wantEye - eyeV) * kk;
         for (const e of c.eyes) e.scale.y = (e.userData.sy || 1) * eyeV;
