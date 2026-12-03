@@ -221,20 +221,35 @@ function sprite(w, h, scaleY, order) {
     sp.renderOrder = order || 10; sp.userData = { c, tex, key: '' }; sp.scale.set(scaleY * w / h, scaleY, 1);
     return sp;
 }
-function drawName(sp, name, num, ring, dim) {
-    const key = [name, num, ring, dim, FONTS_OK].join('|'); if (sp.userData.key === key) return; sp.userData.key = key;
+// صور الشخصيات (نفس صورة الجوال من oc-looks.js) للبطاقة فوق الرأس
+const AV_IMG = new Map();
+function avatarImg(look) {
+    let im = AV_IMG.get(look);
+    if (!im) { im = new Image(); im.onload = () => { im._ok = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Looks.avatarSvg(look, 128).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); AV_IMG.set(look, im); }
+    return im._ok ? im : null;
+}
+/** بطاقة الاسم فوق الرأس: صورة الشخصية بدائرة + الاسم، بخلفية زجاجية ناعمة */
+function drawName(sp, name, look, ring, dim) {
+    const av = avatarImg(look);
+    const key = [name, look, ring, dim, FONTS_OK, !!av].join('|'); if (sp.userData.key === key) return; sp.userData.key = key;
     const { c, tex } = sp.userData, ctx = c.getContext('2d'), W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.font = '700 46px ' + FONT; ctx.direction = 'rtl';
+    ctx.font = '700 42px ' + FONT; ctx.direction = 'rtl';
     const nm = name.length > 14 ? name.slice(0, 13) + '…' : name;
-    const tw = Math.min(330, ctx.measureText(nm).width), bw = tw + 104, x = (W - bw) / 2, y = 12, h = 70;
-    ctx.globalAlpha = dim ? 0.45 : 1;
-    roundRect(ctx, x, y, bw, h, 35); ctx.fillStyle = 'rgba(12,10,20,.86)'; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = ring || 'rgba(167,139,250,.45)'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + 38, y + h / 2, 24, 0, TAU); ctx.fillStyle = ring || '#7c3aed'; ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 28px ' + FONT;
-    ctx.fillText(String(num), x + 38, y + h / 2 + 2);
-    ctx.font = '700 44px ' + FONT; ctx.textAlign = 'right'; ctx.fillText(nm, x + bw - 22, y + h / 2 + 3, tw);
+    const tw = Math.min(320, ctx.measureText(nm).width), AV = 64, bw = tw + AV + 58, x = (W - bw) / 2, y = 14, h = 80;
+    ctx.globalAlpha = dim ? 0.5 : 1;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+    roundRect(ctx, x, y, bw, h, 40); ctx.fillStyle = 'rgba(30,27,46,.82)'; ctx.fill(); ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = ring || 'rgba(255,255,255,.22)'; roundRect(ctx, x, y, bw, h, 40); ctx.stroke();
+    // الصورة يمين (RTL)
+    const cx = x + bw - 8 - AV / 2, cy = y + h / 2;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, AV / 2, 0, TAU); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = '#e9e4f5'; ctx.fillRect(cx - AV / 2, cy - AV / 2, AV, AV);
+    if (av) ctx.drawImage(av, cx - AV / 2, cy - AV / 2 + 2, AV, AV);
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, AV / 2, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = ring || 'rgba(255,255,255,.85)'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(nm, cx - AV / 2 - 14, cy + 2, tw);
     tex.needsUpdate = true;
 }
 const BADGE = {
@@ -544,7 +559,7 @@ export function createStage(container, getFrame) {
         const glow = new THREE.Mesh(new THREE.CircleGeometry(1.3, 40), new THREE.MeshBasicMaterial({ color: NIGHT.signal, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, map: radialTex() }));
         glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; root.add(glow);
         const ch = buildFigure(p.look); root.add(ch);
-        const name = sprite(512, 96, 0.78, 10); root.add(name);
+        const name = sprite(512, 108, 0.85, 10); root.add(name);
         const badge = sprite(128, 128, 0.7, 12); badge.visible = false; root.add(badge);
         scene.add(root);
         return { root, glow, ch, name, badge, look: p.look, home: new THREE.Vector3(), podH: 0, hop: -1, ph: Math.random() * 6, scale: 0.001, flash: 0, lastSent: false };
@@ -595,7 +610,7 @@ export function createStage(container, getFrame) {
     const P = new THREE.Vector3(), Lk = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3(), tmpL = new THREE.Vector3();
     const tmpColor = new THREE.Color(), tmpC2 = new THREE.Color();
     const vo = { x: 0, y: 0 };
-    const mood = { hemi: 0.85, moon: 0.9, lamps: 1, city: 0.95, focus: 0, red: 0, search: 0, orb: 1 };
+    const mood = { dim: 0, hemi: 0.85, moon: 0.9, lamps: 1, city: 0.95, focus: 0, red: 0, search: 0, orb: 1 };
     let raf = 0, last = -1e9, lite = false, pf = { n: 0, s: 0, w: 0 }, fwFor = '';
     const mob = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // المخرج: لقطة لها اسم — لو تغيّر الاسم وفيها «قطع» تنتقل الكاميرا فوراً، وإلا تنزلق
@@ -634,7 +649,7 @@ export function createStage(container, getFrame) {
         // ---- الأجواء: وقت الدور الانتظار خافت · التصويت أحمر · الكشف: المدينة تطفي والكشاف يدوّر
         let tHemi = 0.85, tMoon = 0.9, tLamps = 1, tCity = 0.95, tFocus = 0, tRed = 0, tSearch = 0, tOrb = 1; focus = null;
         if (k === 'deal') { tLamps = 0.8; tCity = 0.8; }
-        if (turn) { tHemi = 0.6; tMoon = 0.65; tLamps = 0.7; tOrb = 0.8; }
+        if (turn) { tHemi = 0.42; tMoon = 0.45; tLamps = 0.45; tOrb = 0.55; tCity = 0.55; }
         if (k === 'vote' || k === 'runoff') { tHemi = 0.65; tMoon = 0.7; tLamps = 0.8; tCity = 0.75; tRed = 0.6; }
         if (k === 'reveal') {
             const blk = ease(span(u, 0.05, 0.25));
@@ -655,6 +670,7 @@ export function createStage(container, getFrame) {
         lamps.forEach((l, i) => { l.intensity = mood.lamps * (8 + Math.sin(t * 3.1 + i * 1.7) * 0.4); });
         bulbs.mesh.material.color.set('#ffcf8a').multiplyScalar(0.35 + 0.65 * Math.min(1, mood.lamps));
         cityMat.emissiveIntensity = mood.city;
+        mood.dim += ((turn ? 1 : 0) - mood.dim) * km; sky.material.color.setScalar(1 - mood.dim * 0.35);
         tmpColor.set(NIGHT.fog).lerp(tmpC2.set('#7a5a74'), mood.red * 0.4); scene.background.copy(tmpColor); scene.fog.color.copy(tmpColor);
         beaconMat.color.set('#ff9a9a').multiplyScalar(0.55 + 0.45 * Math.max(0, Math.sin(t * 2.4)));
 
@@ -714,7 +730,7 @@ export function createStage(container, getFrame) {
             f.glow.material.color.set(f.flash > 0 ? '#8ff0b4' : glowC); f.glow.material.opacity = Math.min(0.85, glowO + f.flash * 0.7);
             f.glow.position.set(f.ch.position.x, f.ch.position.y + 0.02, f.ch.position.z);
             if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : badge === 'typing' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
-            drawName(f.name, p.name, p.seat + 1, inBatch && turn ? '#8fb0ff' : (p.id === accused && (k === 'unmask' || k === 'guess' || k === 'guessed')) ? (G.accusedOut ? '#ef4444' : '#3b82f6') : null, p.left);
+            drawName(f.name, p.name, p.look, inBatch && turn ? '#c9b8ff' : (p.id === accused && (k === 'unmask' || k === 'guess' || k === 'guessed')) ? (G.accusedOut ? '#ef4444' : '#3b82f6') : null, p.left);
             f.name.visible = !(k === 'show' && inBatch);
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
@@ -735,7 +751,7 @@ export function createStage(container, getFrame) {
             const gp = on ? pById[batchIds[i]] || {} : {}, sent = k === 'write' ? gp.sent : !!gp.hint;
             H.ring.material.color.set(sent ? '#a6ecc2' : NIGHT.signal); H.ring.material.opacity = H.a * 0.45;
             H.pool.material.opacity = H.a * 0.22;
-            H.sl.intensity = lite ? 0 : H.a * 30;
+            H.sl.intensity = lite ? 0 : H.a * 44;
         });
 
         // ---- كشاف البرج: يمسح السطح ثم يثبت على المتّهم (ونفس الشي بالتخمين)
@@ -834,15 +850,10 @@ export function createStage(container, getFrame) {
         if ((k === 'write' || k === 'show') && batchIds.length) {
             const n = batchIds.length, spread = (n - 1) * FRONT_GAP / 2;
             const C = tmpL.set(PAD.x, PAD.h + 2.2, PAD.z);
-            const medium = (tag, cut) => { const s = setShot(tag, { cut, occl: true, rate: cut ? 3 : 1.8 }); const side = [0.32, -0.32, 0][G.batch % 3], d = (9.8 + spread * 1.45 - Math.min(s, 6) * 0.12) * far; P.set(C.x + Math.sin(side) * d, C.y + 2.2, C.z + Math.cos(side) * d); Lk.set(C.x, C.y + 1.0, C.z); };
-            if (k === 'show') return medium('show-' + G.batch, true);
-            // أول ثانيتين: لقطة متوسطة وهم يمشون للدائرة · بعدها وجوه الدفعة بالتناوب (قطع كل 2.6ث) · وكل دورة ترجع للمتوسطة
-            if (el < 2300) return medium('walk-' + G.batch, true);
-            const cyc = Math.floor((el - 2300) / 2600), slot = cyc % (n + 1);
-            if (slot === n) return medium('med-' + G.batch + '-' + cyc, true);
-            const f = figs.get(batchIds[slot]); if (!f || f.walking) return medium('med-' + G.batch, false);
-            const s = setShot('wface-' + batchIds[slot] + '-' + cyc, { cut: true, subject: f.p.id, close: true, rate: 4 });
-            face(f, s, 3.2 * Math.min(far, 1.3), slot % 2 ? -0.3 : 0.3, 0.35); return;
+            // لقطة أمامية ثابتة تقريباً تبيّن الدفعة كلها (من رجولهم لبطاقات أسمائهم)، مع انزلاق بطيء جداً يمين ويسار
+            const s = setShot('turn-' + G.batch, { cut: true, occl: true, rate: 2.2 });
+            const d = (12.2 + spread * 1.6) * far, sway = Math.sin(s * 0.12) * 0.07;
+            P.set(C.x + Math.sin(sway) * d, C.y + 3.4, C.z + Math.cos(sway) * d); Lk.set(C.x, C.y + 0.55, C.z); return;
         }
         if (k === 'talk') {
             // نقاش: لقطة واسعة تدور، وبينها وجوه لاعبين عشوائية
