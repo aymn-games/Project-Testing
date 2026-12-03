@@ -5,6 +5,7 @@
  * الصفحة تحتاج importmap فيه three (0.160.0) و three/addons/.
  *
  * mount(el, look) ← { set(look), dispose(), play(anim), mood(k), spin(on), rig }
+ * thumbnailer() ← { render(look, opts) → Promise<dataURL> }: صور مصغّرة حقيقية للخيارات (القصات، اللبس، الحركات...) بنفس الشخصية.
  * play/mood/spin لصفحة التجربة (character-lab.html): الحركة والتعبير يثبتون بعد التلويح، وspin(false) يوقّف اللف التلقائي.
  */
 import * as THREE from 'three';
@@ -97,5 +98,56 @@ export function mount(el, look) {
             disc.geometry.dispose(); disc.material.dispose();
             renderer.dispose(); cv.remove();
         }
+    };
+}
+
+/**
+ * صور الخيارات: يرسم الشخصية بشكل معيّن (وحركة/تعبير اختياري) ويرجع صورة PNG.
+ * renderer واحد مخفي للكل، والطلبات بالدور (وحدة وحدة مع فسحة للصفحة بينها)، والصور محفوظة بالـcache حسب الطلب.
+ * opts: { view: 'head'|'bust'|'body', anim, t (ثانية من الحركة), mood, size }
+ * stale(): لو رجعت true قبل دور الطلب ينلغى (الخيارات تغيّرت) ويرجع null.
+ */
+export function thumbnailer() {
+    const SIZE = 192;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight('#ffffff', '#5a4a78', 2.1));
+    const key = new THREE.DirectionalLight('#fff4e8', 1.7); key.position.set(2.5, 4, 5); scene.add(key);
+    const rim = new THREE.DirectionalLight('#c9a8ff', 1.1); rim.position.set(-3, 2.5, -3); scene.add(rim);
+    const cam = new THREE.PerspectiveCamera(28, 1, .1, 50);
+    const cache = new Map();
+    let chain = Promise.resolve(), models = null;
+    const ready = loadModels().then((m) => { models = m; if (!clipsP) clipsP = loadClips(ANIMS).catch(() => null); return clipsP; });
+    function draw(look, o) {
+        const rig = makeVrmRig(look && look.girl ? models.girl : models.boy, { n: 1, look });
+        rig.root.rotation.y = o.yaw != null ? o.yaw : -.3; scene.add(rig.root);
+        rig.play(o.anim != null ? o.anim : 0); rig.mood(o.mood || 'smile');
+        const T = Math.min(1.4, o.t != null ? o.t : .6), steps = Math.max(4, Math.ceil(T / .05));   // أقل من أول رمشة (1.5ث)
+        for (let i = 0; i < steps; i++) rig.update(T / steps);
+        if (o.view === 'head') { cam.fov = 26; cam.position.set(0, 1.3, 1.75); cam.lookAt(0, 1.2, 0); }           // الوجه (التعابير)
+        else if (o.view === 'bust') { cam.fov = 28; cam.position.set(0, 1.2, 2.55); cam.lookAt(0, 1.08, 0); }   // الراس والكتوف (القصات والإكسسوارات)
+        else { cam.fov = 28; cam.position.set(0, .92, 3.4); cam.lookAt(0, .86, 0); }                          // الجسم كامل
+        cam.updateProjectionMatrix();
+        renderer.render(scene, cam);
+        const url = renderer.domElement.toDataURL('image/png');
+        scene.remove(rig.root);
+        rig.root.traverse((x) => { if (x.geometry) x.geometry.dispose(); });   // ما تتراكم بالذاكرة (المشتركة ترجع تنرفع لحالها لو انرسمت)
+        rig.dispose();
+        return url;
+    }
+    return {
+        render(look, o = {}, stale) {
+            const k = JSON.stringify([look, o.view, o.anim, o.t, o.mood, o.yaw]);
+            if (cache.has(k)) return Promise.resolve(cache.get(k));
+            const job = chain.then(() => ready).then(() => new Promise((res) => setTimeout(res, 0))).then(() => {
+                if (stale && stale()) return null;
+                if (cache.has(k)) return cache.get(k);
+                const url = draw(look, o); cache.set(k, url); return url;
+            });
+            chain = job.catch(() => null);
+            return job.catch(() => null);
+        },
+        dispose() { renderer.dispose(); cache.clear(); }
     };
 }

@@ -169,6 +169,17 @@
     .lab-stage-col{top:0;margin-inline:-16px;padding:8px 16px;background:var(--night);box-shadow:0 10px 18px -12px rgba(0,0,0,.9)}
     .lab-stage-col .pf-ch-stage{height:min(300px,40vh)}
   }
+  /* خيارات بالصور: كل خيار صورة حقيقية للشخصية فيه (js/agp-look-studio.js — thumbnailer) */
+  .lab-tile{width:100px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 5px 7px;border-radius:14px;border:1px solid var(--edge-hi);background:rgba(255,255,255,.04);color:var(--ink-2);font:inherit;font-size:12px;font-weight:700;line-height:1.3;cursor:pointer;transition:background .2s var(--ease),border-color .2s var(--ease)}
+  .lab-tile:hover{background:var(--glass-3);color:#fff}
+  .lab-tile.on{color:#fff;background:rgba(var(--accent-rgb),.24);border-color:rgba(var(--accent-rgb),.8)}
+  .lab-tile.sel{box-shadow:0 0 0 2px var(--gold) inset}
+  .lab-tile:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .lab-tile .pic{width:88px;height:88px;border-radius:10px;background:radial-gradient(90% 70% at 50% 25%,rgba(var(--accent-rgb),.3),transparent 70%),#0b0912;display:block;object-fit:cover}
+  .lab-tile .pic.wait{animation:labPulse 1.2s ease-in-out infinite}
+  @keyframes labPulse{50%{opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.lab-tile .pic.wait{animation:none}}
+  @media (max-width:760px){.lab-tile{width:76px}.lab-tile .pic{width:64px;height:64px}}
   .lab-panel{padding:var(--pad);border-radius:var(--r-lg);background:var(--glass-1);border:1px solid var(--edge);box-shadow:var(--lift);margin-top:var(--gap)}
   .lab-panel h2{margin:0 0 4px;font-size:17px;font-weight:800}
   .lab-panel > p{margin:0 0 12px;color:var(--ink-4);font-size:13px}
@@ -227,7 +238,7 @@
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
 
   // ---------------- المحرر: نفس renderCharacter بـjs/agp-profile-page.js (بدون الحساب) ----------------
-  var studio = null, saved = load();
+  var studio = null, thumbs = null, gen = 0, saved = load();
   var look = L.fitGender(clone(saved || L.randomLook()));
   var tab = 'base', accSel = -1;
   var stage = h('div', { class: 'pf-ch-stage', 'aria-label': 'معاينة الشخصية — اسحب عشان تلفها' });
@@ -236,6 +247,7 @@
   stage.appendChild(h('span', { class: 'pf-ch-hint', text: 'اسحب للّف' }));
   import('./js/agp-look-studio.js').then(function (m) {
     try { studio = m.mount(stage, look); stage.classList.add('is-3d'); } catch (e) { showToast('تعذّر تشغيل المعاينة الثري دي (WebGL).', true); }
+    try { thumbs = m.thumbnailer(); renderPane(); renderTools(); } catch (e) { thumbs = null; }
   }).catch(function () { showToast('تعذّر تحميل المعاينة الثري دي.', true); });
   function paint() { flat.innerHTML = L.avatarSVG(look, 190); if (studio) studio.set(look); json.value = JSON.stringify(look); json.classList.remove('bad'); }
 
@@ -266,31 +278,49 @@
   function swatches(cols, cur, onPick, label) {
     return cols.map(function (c, i) { var on = cur === i; return h('button', { type: 'button', class: 'pf-ch-sw' + (on ? ' on' : ''), style: 'background:' + c, 'aria-pressed': on ? 'true' : 'false', 'aria-label': label + ' ' + (i + 1), onclick: function () { onPick(i); } }); });
   }
+  /**
+   * خيار بصورة: {label, on, sel, look (الشكل اللي ينرسم), opts (view/anim/t/mood), onPick}.
+   * الصورة تنطلب من thumbs وتنحط لما تجهز؛ لو تغيّر الشكل قبلها (gen) ينلغى الطلب.
+   */
+  function tile(it) {
+    var img = h('img', { class: 'pic wait', alt: '', width: '88', height: '88' });
+    var b = h('button', { type: 'button', class: 'lab-tile' + (it.on ? ' on' : '') + (it.sel ? ' sel' : ''), 'aria-pressed': it.on ? 'true' : 'false', title: it.label, onclick: it.onPick }, [img, h('span', { text: it.label })]);
+    if (thumbs) {
+      var my = gen;
+      thumbs.render(it.look, it.opts, function () { return my !== gen || !img.isConnected; }).then(function (url) { if (url) { img.src = url; img.classList.remove('wait'); } });
+    }
+    return b;
+  }
+  function variant(ch) { var v = clone(look); Object.keys(ch).forEach(function (k) { v[k] = ch[k]; }); return L.fitGender(v); }
   function set(k, v) { look[k] = v; changed(); }
   function renderPane() {
     Array.prototype.forEach.call(bar.children, function (b) { var on = b.getAttribute('data-t') === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     pane.innerHTML = '';
     var o = L.optsFor(look), girl = !!look.girl;
     if (tab === 'base') {
-      pane.appendChild(row('ولد أو بنت', [
-        h('button', { type: 'button', class: 'pf-ch-pill big' + (!girl ? ' on' : ''), 'aria-pressed': !girl ? 'true' : 'false', text: '👦 ولد', onclick: function () { look.girl = 0; L.fitGender(look); accSel = -1; changed(); } }),
-        h('button', { type: 'button', class: 'pf-ch-pill big' + (girl ? ' on' : ''), 'aria-pressed': girl ? 'true' : 'false', text: '👧 بنت', onclick: function () { look.girl = 1; L.fitGender(look); accSel = -1; changed(); } })
-      ]));
+      pane.appendChild(row('ولد أو بنت', [[0, 'ولد'], [1, 'بنت']].map(function (g) {
+        return tile({ label: g[1], on: (girl ? 1 : 0) === g[0], look: variant({ girl: g[0] }), opts: { view: 'body' }, onPick: function () { look.girl = g[0]; L.fitGender(look); accSel = -1; changed(); } });
+      })));
       pane.appendChild(row('لون البشرة', swatches(L.SKIN, look.skin, function (i) { set('skin', i); }, 'لون البشرة')));
     } else if (tab === 'hair') {
-      pane.appendChild(row('القصة', pills(o.hair, L.HAIR_STYLES, look.hair, function (i) { look.hair = i; L.fitGender(look); changed(); })));
+      pane.appendChild(row('القصة', o.hair.map(function (i) {
+        return tile({ label: L.HAIR_STYLES[i], on: look.hair === i, look: variant({ hair: i }), opts: { view: 'bust' }, onPick: function () { look.hair = i; L.fitGender(look); changed(); } });
+      })));
       pane.appendChild(row('لون الشعر', swatches(L.HAIR_C, look.hairC, function (i) { set('hairC', i); }, 'لون الشعر')));
     } else if (tab === 'outfit') {
-      pane.appendChild(row('اللبس', pills(o.outfit, L.OUTFITS, look.outfit, function (i) { set('outfit', i); })));
+      pane.appendChild(row('اللبس', o.outfit.map(function (i) {
+        return tile({ label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { set('outfit', i); } });
+      })));
       pane.appendChild(row('لون اللبس', swatches(L.SHIRT, look.shirt, function (i) { set('shirt', i); }, 'لون اللبس')));
       if (look.outfit !== 1) pane.appendChild(row(girl && (look.outfit === 0 || look.outfit === 4) ? 'لون التنورة' : 'لون البنطلون', swatches(L.PANTS, look.pants, function (i) { set('pants', i); }, 'لون البنطلون')));
     } else {
       var m = look.accs | 0;
       if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }
-      pane.appendChild(h('p', { class: 'pf-ch-note', text: 'اضغط على الإكسسوار عشان تلبسه أو تشيله. تقدر تلبس أكثر من واحد.' }));
+      pane.appendChild(h('p', { class: 'pf-ch-note', text: 'اضغط على الإكسسوار عشان تلبسه أو تشيله. تقدر تلبس أكثر من واحد. الصورة تورّي الإكسسوار لحاله.' }));
       pane.appendChild(row('الإكسسوارات', o.acc.map(function (i) {
         var on = !!(m & (1 << i));
-        return h('button', { type: 'button', class: 'pf-ch-pill' + (on ? ' on' : '') + (on && i === accSel ? ' sel' : ''), 'aria-pressed': on ? 'true' : 'false', text: L.ACCS[i], onclick: function () {
+        // الصورة: الإكسسوار لحاله على الشخصية (بلونه الحالي)
+        return tile({ label: L.ACCS[i], on: on, sel: on && i === accSel, look: variant({ accs: 1 << i }), opts: { view: 'bust' }, onPick: function () {
           if (on && accSel !== i) accSel = i; else { look.accs = (look.accs | 0) ^ (1 << i); accSel = on ? -1 : i; }
           changed();
         } });
@@ -301,10 +331,11 @@
       }
     }
   }
-  function changed() { L.fitGender(look); paint(); renderPane(); syncBtns(); }
+  function changed() { gen++; L.fitGender(look); paint(); renderPane(); renderTools(); syncBtns(); }
 
   // ---------------- لوحة التجربة ----------------
-  var ANIMS = [[0, 'وقوف'], [1, 'مشي'], [3, 'تلويح'], [4, 'تصفيق'], [6, 'قفز'], [2, 'سامبا'], [9, 'ديسكو'], [10, 'هيب هوب'], ['win', 'رقصة الفوز']];
+  // [الحركة، الاسم، اللحظة اللي تنرسم بصورتها (ثانية)]
+  var ANIMS = [[0, 'وقوف', .6], [1, 'مشي', .45], [3, 'تلويح', .9], [4, 'تصفيق', .55], [6, 'قفز', .4], [2, 'سامبا', 1], [9, 'ديسكو', 1.1], [10, 'هيب هوب', 1.1], ['win', 'رقصة الفوز', 1.3]];
   var MOODS = [['smile', 'ابتسامة'], ['laugh', 'ضحك'], ['scared', 'خوف'], ['sad', 'حزن'], ['focus', 'تركيز']];
   var animCur = 0, moodCur = 'smile', spinOn = true;
   var tools = document.getElementById('tools');
@@ -317,8 +348,12 @@
   }
   function renderTools() {
     tools.innerHTML = '';
-    tools.appendChild(pickRow('الحركة', ANIMS, function () { return animCur; }, function (a) { animCur = a; if (studio) studio.play(a); }));
-    tools.appendChild(pickRow('تعبير الوجه', MOODS, function () { return moodCur; }, function (k) { moodCur = k; if (studio) studio.mood(k); }));
+    tools.appendChild(row('الحركة', ANIMS.map(function (a) {
+      return tile({ label: a[1], on: animCur === a[0], look: L.fitGender(clone(look)), opts: { view: 'body', anim: a[0], t: a[2], yaw: -.5 }, onPick: function () { animCur = a[0]; if (studio) studio.play(a[0]); renderTools(); } });
+    })));
+    tools.appendChild(row('تعبير الوجه', MOODS.map(function (m) {
+      return tile({ label: m[1], on: moodCur === m[0], look: L.fitGender(clone(look)), opts: { view: 'head', mood: m[0], yaw: -.15 }, onPick: function () { moodCur = m[0]; if (studio) studio.mood(m[0]); renderTools(); } });
+    })));
     tools.appendChild(pickRow('اللف التلقائي', [[true, 'شغّال'], [false, 'موقف']], function () { return spinOn; }, function (v) { spinOn = v; if (studio) studio.spin(v); }));
     tools.appendChild(row('كود الشكل', [
       h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', text: 'نسخ', onclick: function () {

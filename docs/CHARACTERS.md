@@ -12,7 +12,7 @@
 | الحركات (نفسها حق حفلة الميلاد) | `games/birthday-party/rig3d.js` (`getClip`) + `games/birthday-party/anims/` |
 | محرر البروفايل (المعاينة الثري دي) | `js/agp-profile-page.js` (`renderCharacter`) + `js/agp-look-studio.js` |
 | حفظ الشكل (السيرفر) | جدول `user_characters` (عمود `look`) + `backend/collectibles/collectibles-service.js` |
-| صفحة تجربة (بدون تسجيل دخول) | `character-lab.html` — نفس محرر البروفايل ومعاينته، والحفظ بالمتصفح بس، وتحته الحركات والتعابير وكود الشكل |
+| صفحة تجربة (بدون تسجيل دخول) | `character-lab.html` — نفس محرر البروفايل ومعاينته (المعاينة ثابتة وأنت تنزل)، والخيارات صور حقيقية للشخصية (`thumbnailer` بـ`agp-look-studio.js`)، والحفظ بالمتصفح بس، وتحته الحركات والتعابير وكود الشكل |
 | مثال كامل شغّال | `games/rock-paper-scissors/rps-scene.js` (ابحث عن `makeVrmRig`) |
 
 ## الشكل (look)
