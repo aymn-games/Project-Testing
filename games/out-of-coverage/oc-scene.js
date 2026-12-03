@@ -29,11 +29,16 @@ const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const span = (u, a, b) => clamp01((u - a) / (b - a));
 const FONT = '"IBM Plex Sans Arabic", "Zain", "Segoe UI", Tahoma, sans-serif';
 // السطح والبرج ومنطقة الإشارة (وحدات المشهد بالمتر تقريباً)
+// السطح ومجموعات الانتظار يكبرون مع عدد اللاعبين (setScale)
 const ROOF = { w: 56, d: 42, cz: -2 };
+let SF = 1;
 const PAD = { x: 0, z: 4, r: 5.2, h: 0.24 };
 const FRONT_GAP = 2.7, WALK_SPEED = 6.5;
 // مجموعات الانتظار على جوانب السطح وورا، بعيد عن منطقة الإشارة (لاعبين بكل مجموعة أول، وبعدها تكبر)
-const CLUSTERS = [[-14, -2], [14, -2], [-9, -11], [9, -11], [-19, 9], [19, 9]];
+const BASE_CLUSTERS = [[-14, -2], [14, -2], [-9, -11], [9, -11], [-19, 9], [19, 9]];
+const CLUSTERS = BASE_CLUSTERS.map((c) => c.slice());
+/** حجم السطح حسب العدد (درجات عشان ما يعاد بناؤه مع كل لاعب) */
+function scaleFor(n) { return n <= 8 ? 1 : n <= 12 ? 1.15 : n <= 16 ? 1.3 : 1.45; }
 const OFFS = [[0, 0], [1.7, 0.9], [-1.6, 1.0], [0.2, -1.6]];
 const NIGHT = { fog: '#5d618c', signal: '#c9d6f6' }, SKY = NIGHT;
 /** خامة شريط إضاءة (تتوهّج مع الـBloom) */
@@ -329,101 +334,114 @@ export function createStage(container, getFrame) {
             m4.compose(ps, q, sc); city.setMatrixAt(k++, m4);
         }
         city.count = k; scene.add(city);
-        const own = new THREE.Mesh(new THREE.BoxGeometry(ROOF.w, 75, ROOF.d), cityMat); own.position.set(0, -37.8, ROOF.cz); scene.add(own);
     }
 
-    // ---------------------------------------------------------------- السطح: تراس كبير — بلاط حجري فاتح، أرضيات خشب، زجاج، نباتات وجلسات
-    const hw = ROOF.w / 2, hd = ROOF.d / 2, Z0 = ROOF.cz - hd, Z1 = ROOF.cz + hd;
-    const stone = new THREE.MeshStandardMaterial({ color: '#b9b2b4', roughness: 0.85, envMapIntensity: 0.35, map: canvasTex(512, 512, (g, w, h) => {
-        g.fillStyle = '#c4bdbf'; g.fillRect(0, 0, w, h);
-        for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 128) {   // بلاط كبير بتفاوت لوني بسيط
-            const o = (y / 64) % 2 ? 64 : 0, v = 186 + Math.floor(Math.random() * 18);
-            g.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 3) + ')'; g.fillRect(x + o + 2, y + 2, 124, 60); g.fillRect(x + o - 126, y + 2, 124, 60);
-        }
-        for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(80,70,80,' + (Math.random() * 0.05).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
-    }) });
-    stone.map.wrapS = stone.map.wrapT = THREE.RepeatWrapping; stone.map.repeat.set(ROOF.w / 6, ROOF.d / 6);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(ROOF.w, 0.5, ROOF.d), stone); roof.position.set(0, -0.25, ROOF.cz); roof.receiveShadow = true; scene.add(roof);
-    const curbMat = new THREE.MeshStandardMaterial({ color: '#9c9598', roughness: 0.75 });
-    const alu = new THREE.MeshStandardMaterial({ color: '#d9dbe2', roughness: 0.3, metalness: 0.8, envMapIntensity: 0.8 });
-    const glass = new THREE.MeshStandardMaterial({ color: '#cfe0ee', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, envMapIntensity: 1, depthWrite: false });
-    // حافة منخفضة + زجاج بدرابزين ألمنيوم (بدل الجدار الخرساني)
-    [[0, Z0, ROOF.w, 0.4], [0, Z1, ROOF.w, 0.4], [-hw, ROOF.cz, 0.4, ROOF.d], [hw, ROOF.cz, 0.4, ROOF.d]].forEach(([x, z, w, d]) => {
-        add(scene, new THREE.BoxGeometry(w, 0.35, d), curbMat, x, 0.17, z).receiveShadow = true;
-        const gl = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w - 0.1, 0.06), 1.05, Math.max(d - 0.1, 0.06)), glass); gl.position.set(x, 0.87, z); gl.renderOrder = 2; scene.add(gl);
-        add(scene, new THREE.BoxGeometry(w + 0.05, 0.08, d + 0.05), alu, x, 1.43, z);
-    });
-    const wood = new THREE.MeshStandardMaterial({ color: '#a88a70', roughness: 0.7, envMapIntensity: 0.3, map: canvasTex(256, 256, (g, w, h) => {
-        for (let y = 0; y < h; y += 32) { const v = Math.floor(Math.random() * 20); g.fillStyle = 'rgb(' + (176 + v) + ',' + (128 + v) + ',' + (92 + v) + ')'; g.fillRect(0, y, w, 30); g.fillStyle = 'rgba(70,40,20,.25)'; g.fillRect(0, y + 30, w, 2); }
-    }) });
-    wood.map.wrapS = wood.map.wrapT = THREE.RepeatWrapping; wood.map.repeat.set(1.5, 1.5);
-    // أرضية خشب تحت كل مجموعة انتظار (سميكة بحافة)
-    CLUSTERS.forEach(([x, z]) => { const dk = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 5.2), wood); dk.position.set(x, 0.07, z + 0.2); dk.receiveShadow = true; scene.add(dk); });
-    // أحواض نباتات على الأطراف
-    const potMat = new THREE.MeshStandardMaterial({ color: '#8d8385', roughness: 0.8 }), leafMat = new THREE.MeshStandardMaterial({ color: '#7d9a73', roughness: 0.9 }), leaf2 = new THREE.MeshStandardMaterial({ color: '#94ad83', roughness: 0.9 });
-    const planter = (x, z, len, rot) => {
-        const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
-        add(g, new THREE.BoxGeometry(len, 0.75, 1.1), potMat, 0, 0.375, 0).receiveShadow = true;
-        for (let i = 0; i < Math.round(len / 0.9); i++) { const b = add(g, new THREE.SphereGeometry(0.55 + Math.random() * 0.2, 10, 8), i % 2 ? leafMat : leaf2, -len / 2 + 0.5 + i * 0.9, 1.0 + Math.random() * 0.15, (Math.random() - 0.5) * 0.3); b.scale.y = 0.85; }
-    };
-    planter(-hw + 1.4, ROOF.cz - 4, 9, Math.PI / 2); planter(hw - 1.4, ROOF.cz - 4, 9, Math.PI / 2);
-    planter(-hw + 1.4, ROOF.cz + 12, 7, Math.PI / 2); planter(hw - 1.4, ROOF.cz + 12, 7, Math.PI / 2);
-    planter(-13, Z0 + 1.3, 8); planter(13, Z0 + 1.3, 8);
-    // جلسات خارجية (كنب بمخدات ناعمة) ورا المجموعات
-    const sofaMat = new THREE.MeshStandardMaterial({ color: '#e6ddd3', roughness: 0.95 }), cushion = [new THREE.MeshStandardMaterial({ color: '#c9b6e6', roughness: 1 }), new THREE.MeshStandardMaterial({ color: '#f0c9a8', roughness: 1 })];
-    [[-hw + 4, ROOF.cz + 3, Math.PI / 2], [hw - 4, ROOF.cz + 3, -Math.PI / 2]].forEach(([x, z, ry], i) => {
-        const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
-        add(g, new THREE.BoxGeometry(4, 0.5, 1.4), sofaMat, 0, 0.35, 0); add(g, new THREE.BoxGeometry(4, 0.8, 0.35), sofaMat, 0, 0.8, -0.55);
-        [-1.2, 0, 1.2].forEach((cx) => add(g, new THREE.BoxGeometry(0.9, 0.5, 0.18), cushion[i], cx, 0.95, -0.32).rotation.x = -0.25);
-    });
-    // مظلات
-    [[-hw + 6.5, Z0 + 5], [hw - 6.5, Z0 + 5]].forEach(([x, z]) => {
-        add(scene, new THREE.CylinderGeometry(0.07, 0.07, 3.4, 8), alu, x, 1.7, z);
-        add(scene, new THREE.ConeGeometry(2.6, 0.8, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#efe6da', roughness: 0.95, side: THREE.DoubleSide }), x, 3.5, z);
-    });
-    // غرفة الدرج والخزان بالزوايا الخلفية (أنعم وأفتح)
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#a7a0a6', roughness: 0.85 });
-    {
-        const hut = new THREE.Group(); hut.position.set(-hw + 4.5, 0, Z0 + 3); scene.add(hut);
-        add(hut, new THREE.BoxGeometry(6, 3.2, 4), wallMat, 0, 1.6, 0).receiveShadow = true;
-        add(hut, new THREE.BoxGeometry(6.3, 0.2, 4.3), curbMat, 0, 3.3, 0);
-        add(hut, new THREE.BoxGeometry(1.3, 2.3, 0.08), new THREE.MeshStandardMaterial({ color: '#6c6470', roughness: 0.6 }), 1.2, 1.15, 2.02);
-        add(hut, new THREE.BoxGeometry(0.4, 0.22, 0.2), new THREE.MeshBasicMaterial({ color: '#ffe0b0' }), 1.2, 2.6, 2.1);
-        const tank = new THREE.Group(); tank.position.set(hw - 4.5, 0, Z0 + 3); scene.add(tank);
-        add(tank, new THREE.CylinderGeometry(1.7, 1.7, 3, 28), alu, 0, 3.1, 0); add(tank, new THREE.ConeGeometry(1.75, 0.6, 28), alu, 0, 4.9, 0);
-        [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([x, z]) => add(tank, new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6), curbMat, x, 0.8, z));
-    }
-
-    // لمبات معلّقة على أسلاك بين أعمدة رفيعة قصيرة على الأطراف
-    const bulbs = [];
-    {
-        const posts = [[-hw + 0.6, Z0 + 0.6], [-hw + 0.6, ROOF.cz], [-hw + 0.6, Z1 - 0.6], [hw - 0.6, Z0 + 0.6], [hw - 0.6, ROOF.cz], [hw - 0.6, Z1 - 0.6], [0, Z0 + 0.6]];
-        posts.forEach(([x, z]) => add(scene, new THREE.CylinderGeometry(0.05, 0.06, 3.4, 8), alu, x, 1.7, z));
-        const runs = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 6], [6, 3]];
-        const wire = new THREE.LineBasicMaterial({ color: '#6a6470', transparent: true, opacity: 0.6 });
-        runs.forEach(([a, b]) => {
-            const A = new THREE.Vector3(posts[a][0], 3.3, posts[a][1]), Bp = new THREE.Vector3(posts[b][0], 3.3, posts[b][1]), pts = [];
-            for (let i = 0; i <= 18; i++) { const t = i / 18, p = A.clone().lerp(Bp, t); p.y -= Math.sin(t * Math.PI) * 0.8; pts.push(p); if (i % 2 === 1) bulbs.push(p.clone().add(new THREE.Vector3(0, -0.1, 0))); }
-            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire));
-        });
-        const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd8a0', toneMapped: false }), bulbs.length);
-        const m4 = new THREE.Matrix4(); bulbs.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); bm.setMatrixAt(i, m4); });
-        scene.add(bm); bulbs.mesh = bm;
-    }
-
-    // ---------------------------------------------------------------- لوحة الشاشة على طرف السطح الخلفي (بدل البرج)
-    const BB = { x: 0, z: Z0 + 2.2, y: 4.4 };
+    // ---------------------------------------------------------------- التراس (ينعاد بناؤه لما يكبر عدد اللاعبين)
     const ledC = document.createElement('canvas'); ledC.width = 1536; ledC.height = 480;
     const ledTex = new THREE.CanvasTexture(ledC); ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.anisotropy = 4;
     const beaconMat = new THREE.MeshBasicMaterial({ color: '#ff8a8a', toneMapped: false });
-    {
-        const g = new THREE.Group(); g.position.set(BB.x, BB.y, BB.z); scene.add(g);
-        const frameMat = new THREE.MeshStandardMaterial({ color: '#4a4656', roughness: 0.45, metalness: 0.4, envMapIntensity: 0.6 });
-        add(g, new THREE.BoxGeometry(15.4, 5.2, 0.6), frameMat, 0, 0, 0);
-        const scr = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 4.56), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })); scr.position.z = 0.31; g.add(scr);
-        [-5.5, 5.5].forEach((x) => add(g, new THREE.BoxGeometry(0.5, BB.y - 2.6, 0.5), frameMat, x, -2.6 - (BB.y - 2.6) / 2, -0.1));
-        add(g, new THREE.CylinderGeometry(0.04, 0.05, 1.6, 6), alu, 6.8, 3.3, 0); add(g, new THREE.SphereGeometry(0.13, 10, 8), beaconMat, 6.8, 4.15, 0);
+    const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffd8a0', toneMapped: false });
+    const KEEP = new Set([ledTex, beaconMat, bulbMat, cityMat, cityMat.emissiveMap]);
+    const bulbs = { mesh: null }, BB = { x: 0, z: 0, y: 4.4 };
+    let terrace = null;
+    function buildTerrace() {
+        if (terrace) {
+            scene.remove(terrace);
+            terrace.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (KEEP.has(m) || MATS_SET.has(m)) return; for (const kk in m) if (m[kk] && m[kk].isTexture && !KEEP.has(m[kk])) m[kk].dispose(); m.dispose(); }); });
+        }
+        const T = terrace = new THREE.Group(); scene.add(T);
+        const own = new THREE.Mesh(new THREE.BoxGeometry(ROOF.w, 75, ROOF.d), cityMat); own.position.set(0, -37.8, ROOF.cz); T.add(own);
+        // ---------------------------------------------------------------- السطح: تراس كبير — بلاط حجري فاتح، أرضيات خشب، زجاج، نباتات وجلسات
+        const hw = ROOF.w / 2, hd = ROOF.d / 2, Z0 = ROOF.cz - hd, Z1 = ROOF.cz + hd;
+        const stone = new THREE.MeshStandardMaterial({ color: '#b9b2b4', roughness: 0.85, envMapIntensity: 0.35, map: canvasTex(512, 512, (g, w, h) => {
+            g.fillStyle = '#c4bdbf'; g.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 128) {   // بلاط كبير بتفاوت لوني بسيط
+                const o = (y / 64) % 2 ? 64 : 0, v = 186 + Math.floor(Math.random() * 18);
+                g.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 3) + ')'; g.fillRect(x + o + 2, y + 2, 124, 60); g.fillRect(x + o - 126, y + 2, 124, 60);
+            }
+            for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(80,70,80,' + (Math.random() * 0.05).toFixed(3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+        }) });
+        stone.map.wrapS = stone.map.wrapT = THREE.RepeatWrapping; stone.map.repeat.set(ROOF.w / 6, ROOF.d / 6);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(ROOF.w, 0.5, ROOF.d), stone); roof.position.set(0, -0.25, ROOF.cz); roof.receiveShadow = true; T.add(roof);
+        const curbMat = new THREE.MeshStandardMaterial({ color: '#9c9598', roughness: 0.75 });
+        const alu = new THREE.MeshStandardMaterial({ color: '#d9dbe2', roughness: 0.3, metalness: 0.8, envMapIntensity: 0.8 });
+        const glass = new THREE.MeshStandardMaterial({ color: '#cfe0ee', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, envMapIntensity: 1, depthWrite: false });
+        // حافة منخفضة + زجاج بدرابزين ألمنيوم (بدل الجدار الخرساني)
+        [[0, Z0, ROOF.w, 0.4], [0, Z1, ROOF.w, 0.4], [-hw, ROOF.cz, 0.4, ROOF.d], [hw, ROOF.cz, 0.4, ROOF.d]].forEach(([x, z, w, d]) => {
+            add(T, new THREE.BoxGeometry(w, 0.35, d), curbMat, x, 0.17, z).receiveShadow = true;
+            const gl = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w - 0.1, 0.06), 1.05, Math.max(d - 0.1, 0.06)), glass); gl.position.set(x, 0.87, z); gl.renderOrder = 2; T.add(gl);
+            add(T, new THREE.BoxGeometry(w + 0.05, 0.08, d + 0.05), alu, x, 1.43, z);
+        });
+        const wood = new THREE.MeshStandardMaterial({ color: '#a88a70', roughness: 0.7, envMapIntensity: 0.3, map: canvasTex(256, 256, (g, w, h) => {
+            for (let y = 0; y < h; y += 32) { const v = Math.floor(Math.random() * 20); g.fillStyle = 'rgb(' + (176 + v) + ',' + (128 + v) + ',' + (92 + v) + ')'; g.fillRect(0, y, w, 30); g.fillStyle = 'rgba(70,40,20,.25)'; g.fillRect(0, y + 30, w, 2); }
+        }) });
+        wood.map.wrapS = wood.map.wrapT = THREE.RepeatWrapping; wood.map.repeat.set(1.5, 1.5);
+        // أرضية خشب تحت كل مجموعة انتظار (سميكة بحافة)
+        CLUSTERS.forEach(([x, z]) => { const dk = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 5.2), wood); dk.position.set(x, 0.07, z + 0.2); dk.receiveShadow = true; T.add(dk); });
+        // أحواض نباتات على الأطراف
+        const potMat = new THREE.MeshStandardMaterial({ color: '#8d8385', roughness: 0.8 }), leafMat = new THREE.MeshStandardMaterial({ color: '#7d9a73', roughness: 0.9 }), leaf2 = new THREE.MeshStandardMaterial({ color: '#94ad83', roughness: 0.9 });
+        const planter = (x, z, len, rot) => {
+            const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot || 0; T.add(g);
+            add(g, new THREE.BoxGeometry(len, 0.75, 1.1), potMat, 0, 0.375, 0).receiveShadow = true;
+            for (let i = 0; i < Math.round(len / 0.9); i++) { const b = add(g, new THREE.SphereGeometry(0.55 + Math.random() * 0.2, 10, 8), i % 2 ? leafMat : leaf2, -len / 2 + 0.5 + i * 0.9, 1.0 + Math.random() * 0.15, (Math.random() - 0.5) * 0.3); b.scale.y = 0.85; }
+        };
+        planter(-hw + 1.4, ROOF.cz - 4, 9, Math.PI / 2); planter(hw - 1.4, ROOF.cz - 4, 9, Math.PI / 2);
+        planter(-hw + 1.4, ROOF.cz + 12, 7, Math.PI / 2); planter(hw - 1.4, ROOF.cz + 12, 7, Math.PI / 2);
+        planter(-13, Z0 + 1.3, 8); planter(13, Z0 + 1.3, 8);
+        // جلسات خارجية (كنب بمخدات ناعمة) ورا المجموعات
+        const sofaMat = new THREE.MeshStandardMaterial({ color: '#e6ddd3', roughness: 0.95 }), cushion = [new THREE.MeshStandardMaterial({ color: '#c9b6e6', roughness: 1 }), new THREE.MeshStandardMaterial({ color: '#f0c9a8', roughness: 1 })];
+        [[-hw + 4, ROOF.cz + 3, Math.PI / 2], [hw - 4, ROOF.cz + 3, -Math.PI / 2]].forEach(([x, z, ry], i) => {
+            const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; T.add(g);
+            add(g, new THREE.BoxGeometry(4, 0.5, 1.4), sofaMat, 0, 0.35, 0); add(g, new THREE.BoxGeometry(4, 0.8, 0.35), sofaMat, 0, 0.8, -0.55);
+            [-1.2, 0, 1.2].forEach((cx) => add(g, new THREE.BoxGeometry(0.9, 0.5, 0.18), cushion[i], cx, 0.95, -0.32).rotation.x = -0.25);
+        });
+        // مظلات
+        [[-hw + 6.5, Z0 + 5], [hw - 6.5, Z0 + 5]].forEach(([x, z]) => {
+            add(T, new THREE.CylinderGeometry(0.07, 0.07, 3.4, 8), alu, x, 1.7, z);
+            add(T, new THREE.ConeGeometry(2.6, 0.8, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#efe6da', roughness: 0.95, side: THREE.DoubleSide }), x, 3.5, z);
+        });
+        // غرفة الدرج والخزان بالزوايا الخلفية (أنعم وأفتح)
+        const wallMat = new THREE.MeshStandardMaterial({ color: '#a7a0a6', roughness: 0.85 });
+        {
+            const hut = new THREE.Group(); hut.position.set(-hw + 4.5, 0, Z0 + 3); T.add(hut);
+            add(hut, new THREE.BoxGeometry(6, 3.2, 4), wallMat, 0, 1.6, 0).receiveShadow = true;
+            add(hut, new THREE.BoxGeometry(6.3, 0.2, 4.3), curbMat, 0, 3.3, 0);
+            add(hut, new THREE.BoxGeometry(1.3, 2.3, 0.08), new THREE.MeshStandardMaterial({ color: '#6c6470', roughness: 0.6 }), 1.2, 1.15, 2.02);
+            add(hut, new THREE.BoxGeometry(0.4, 0.22, 0.2), new THREE.MeshBasicMaterial({ color: '#ffe0b0' }), 1.2, 2.6, 2.1);
+            const tank = new THREE.Group(); tank.position.set(hw - 4.5, 0, Z0 + 3); T.add(tank);
+            add(tank, new THREE.CylinderGeometry(1.7, 1.7, 3, 28), alu, 0, 3.1, 0); add(tank, new THREE.ConeGeometry(1.75, 0.6, 28), alu, 0, 4.9, 0);
+            [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([x, z]) => add(tank, new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6), curbMat, x, 0.8, z));
+        }
+
+        // لمبات معلّقة على أسلاك بين أعمدة رفيعة قصيرة على الأطراف
+        const bulbPts = [];
+        {
+            const posts = [[-hw + 0.6, Z0 + 0.6], [-hw + 0.6, ROOF.cz], [-hw + 0.6, Z1 - 0.6], [hw - 0.6, Z0 + 0.6], [hw - 0.6, ROOF.cz], [hw - 0.6, Z1 - 0.6], [0, Z0 + 0.6]];
+            posts.forEach(([x, z]) => add(T, new THREE.CylinderGeometry(0.05, 0.06, 3.4, 8), alu, x, 1.7, z));
+            const runs = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 6], [6, 3]];
+            const wire = new THREE.LineBasicMaterial({ color: '#6a6470', transparent: true, opacity: 0.6 });
+            runs.forEach(([a, b]) => {
+                const A = new THREE.Vector3(posts[a][0], 3.3, posts[a][1]), Bp = new THREE.Vector3(posts[b][0], 3.3, posts[b][1]), pts = [];
+                for (let i = 0; i <= 18; i++) { const t = i / 18, p = A.clone().lerp(Bp, t); p.y -= Math.sin(t * Math.PI) * 0.8; pts.push(p); if (i % 2 === 1) bulbPts.push(p.clone().add(new THREE.Vector3(0, -0.1, 0))); }
+                T.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire));
+            });
+            const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat, bulbPts.length);
+            const m4 = new THREE.Matrix4(); bulbPts.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); bm.setMatrixAt(i, m4); });
+            T.add(bm); bulbs.mesh = bm;
+        }
+
+        // ---- لوحة الشاشة على طرف السطح الخلفي
+        BB.z = Z0 + 2.2;
+        {
+            const g = new THREE.Group(); g.position.set(BB.x, BB.y, BB.z); T.add(g);
+            const frameMat = new THREE.MeshStandardMaterial({ color: '#4a4656', roughness: 0.45, metalness: 0.4, envMapIntensity: 0.6 });
+            add(g, new THREE.BoxGeometry(15.4, 5.2, 0.6), frameMat, 0, 0, 0);
+            const scr = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 4.56), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })); scr.position.z = 0.31; g.add(scr);
+            [-5.5, 5.5].forEach((x) => add(g, new THREE.BoxGeometry(0.5, BB.y - 2.6, 0.5), frameMat, x, -2.6 - (BB.y - 2.6) / 2, -0.1));
+            add(g, new THREE.CylinderGeometry(0.04, 0.05, 1.6, 6), alu, 6.8, 3.3, 0); add(g, new THREE.SphereGeometry(0.13, 10, 8), beaconMat, 6.8, 4.15, 0);
+        }
     }
+    buildTerrace();
     const waves = [0, 1, 2].map((i) => {
         const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 6, 64), new THREE.MeshBasicMaterial({ color: SKY.signal, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
         m.rotation.x = Math.PI / 2; m.position.set(BB.x + 6.8, BB.y + 4.15, BB.z); scene.add(m); return { m, ph: i / 3 };
@@ -474,6 +492,22 @@ export function createStage(container, getFrame) {
     search.add(searchCone);
     const searchL = new THREE.SpotLight('#fff2e0', 0, 70, 0.16, 0.9, 1); searchL.position.copy(search.position); scene.add(searchL); scene.add(searchL.target);
     const searchAim = new THREE.Vector3(0, 0, 6);
+    /** أماكن اللي يعتمد على حجم السطح: موجات الإشارة، الكشاف، لمبات المجموعات، الظلال */
+    function relocate() {
+        waves.forEach((w) => w.m.position.set(BB.x + 6.8, BB.y + 4.15, BB.z));
+        search.position.set(BB.x, BB.y + 3, BB.z + 0.6); searchL.position.copy(search.position);
+        lamps.forEach((l, i) => l.position.set(CLUSTERS[i][0], 3.2, CLUSTERS[i][1]));
+        Object.assign(moonL.shadow.camera, { left: -34 * SF, right: 34 * SF, top: 30 * SF, bottom: -30 * SF }); moonL.shadow.camera.updateProjectionMatrix();
+    }
+    relocate();
+    /** يكبّر السطح ويبعّد المجموعات لما يزيد عدد اللاعبين (ويصغّره لما يقل) */
+    function setScale(n) {
+        const sf = scaleFor(n); if (sf === SF) return false;
+        SF = sf; ROOF.w = 56 * sf; ROOF.d = 42 * sf; ROOF.cz = -2 - (sf - 1) * 4;
+        BASE_CLUSTERS.forEach((c, i) => { CLUSTERS[i][0] = c[0] * sf; CLUSTERS[i][1] = c[1] * sf - (sf - 1) * 2; });
+        buildTerrace(); relocate();
+        return true;
+    }
 
     // ---------------------------------------------------------------- ألعاب نارية فوق المدينة
     const FW_N = 4, FW_P = 140, fws = [];
@@ -536,6 +570,7 @@ export function createStage(container, getFrame) {
     function sync() {
         const list = roster(), keep = new Set(list.map((p) => p.id));
         for (const [id, f] of figs) if (!keep.has(id)) { dropFig(f); figs.delete(id); }
+        setScale(list.length);
         list.forEach((p) => {
             let f = figs.get(p.id);
             if (f && f.look !== p.look) { dropFig(f); figs.delete(p.id); f = null; }
@@ -781,7 +816,7 @@ export function createStage(container, getFrame) {
         if (!G) {
             // اللوبي: درون يدور ببطء حول السطح والمدينة ورا
             const s = setShot('lobby', { rate: 1.2 }), a = 0.35 + Math.sin(s * 0.05) * 0.5;
-            P.set(Math.sin(a) * 40 * far, 19 * Math.min(far, 1.3), ROOF.cz + Math.cos(a) * 40 * far); Lk.set(0, 2, ROOF.cz - 2); return;
+            P.set(Math.sin(a) * 40 * far * SF, 19 * Math.min(far, 1.3) * SF, ROOF.cz + Math.cos(a) * 40 * far * SF); Lk.set(0, 2, ROOF.cz - 2); return;
         }
         if (k === 'intro') {
             // درون من فوق المدينة ينزل على السطح، ثم قطع للقطة منخفضة تمر على وجوه اللاعبين
@@ -812,7 +847,7 @@ export function createStage(container, getFrame) {
         if (k === 'talk') {
             // نقاش: لقطة واسعة تدور، وبينها وجوه لاعبين عشوائية
             const cyc = Math.floor(el / 3000);
-            if (cyc % 2 === 0 || !live.length) { const s = setShot('talk-wide-' + cyc, { cut: cyc > 0, rate: 3 }), a = -0.5 + (cyc % 4) * 0.33 + s * 0.04; P.set(Math.sin(a) * 30 * far, 11, ROOF.cz + Math.cos(a) * 30 * far); Lk.set(0, 1.6, ROOF.cz - 2); return; }
+            if (cyc % 2 === 0 || !live.length) { const s = setShot('talk-wide-' + cyc, { cut: cyc > 0, rate: 3 }), a = -0.5 + (cyc % 4) * 0.33 + s * 0.04; P.set(Math.sin(a) * 30 * far * SF, 11 * SF, ROOF.cz + Math.cos(a) * 30 * far * SF); Lk.set(0, 1.6, ROOF.cz - 2); return; }
             const f = live[(cyc * 7) % live.length], s = setShot('talk-face-' + cyc, { cut: true, subject: f.p.id, close: true, rate: 4 });
             face(f, s, 3.4 * Math.min(far, 1.3), 0.35, 0.3); return;
         }
@@ -823,13 +858,13 @@ export function createStage(container, getFrame) {
             }
             // التصويت: درون عالي فوق السطح يدور ببطء (الكل يطالع جواله)
             const s = setShot('vote-top', { cut: false, rate: 1.6 }), a = s * 0.035;
-            P.set(Math.sin(a) * 10, 40 * Math.min(far, 1.3), ROOF.cz + 18 * far + Math.cos(a) * 4); Lk.set(0, 0, ROOF.cz - 0.5); return;
+            P.set(Math.sin(a) * 10, 40 * Math.min(far, 1.3) * SF, ROOF.cz + 18 * far * SF + Math.cos(a) * 4); Lk.set(0, 0, ROOF.cz - 0.5); return;
         }
         const af = accused && figs.get(accused);
         if (k === 'reveal') {
             // إظلام ← كاميرا واسعة والكشاف يدوّر ← قطع على وجه المتّهم ودفع بطيء
             if (af && u > 0.66) { const s = setShot('rev-face', { cut: true, subject: accused, close: true, rate: 4 }); face(af, s, 4.2 * Math.min(far, 1.35), 0.15, 0.45); return; }
-            const s = setShot('rev-wide', { cut: true, rate: 1.4, occl: false }); P.set(-18 + s * 0.7, 13, ROOF.cz + 30 * far); Lk.set(0, 1, ROOF.cz - 3); return;
+            const s = setShot('rev-wide', { cut: true, rate: 1.4, occl: false }); P.set(-18 + s * 0.7, 13 * SF, ROOF.cz + 30 * far * SF); Lk.set(0, 1, ROOF.cz - 3); return;
         }
         if ((k === 'unmask' || k === 'guess' || k === 'guessed') && af) {
             // لقطة البطل: منخفضة وتدور حوله، والبرج ورا
@@ -844,9 +879,9 @@ export function createStage(container, getFrame) {
                 if (c) { const s = setShot('win-hero', { cut: true, subject: winners.length === 1 ? winners[0] : null, occl: true, rate: 2 }), a = Math.sin(s * 0.12) * 0.5, d = (6 + c.spread * 1.3) * Math.min(far, 1.4); P.set(c.c.x + Math.sin(a) * d, c.c.y - 0.4, c.c.z + Math.cos(a) * d); Lk.set(c.c.x, c.c.y + 0.6, c.c.z); return; }
             }
             // فوز جماعي: لقطة واسعة من مستوى منخفض والألعاب النارية فوق المدينة
-            const s = setShot('win-wide', { cut: true, rate: 1.5 }), a = -0.25 + s * 0.03; P.set(Math.sin(a) * 32 * far, 5, ROOF.cz + Math.cos(a) * 32 * far); Lk.set(0, 6, ROOF.cz - 10); return;
+            const s = setShot('win-wide', { cut: true, rate: 1.5 }), a = -0.25 + s * 0.03; P.set(Math.sin(a) * 32 * far * SF, 5, ROOF.cz + Math.cos(a) * 32 * far * SF); Lk.set(0, 6, ROOF.cz - 10); return;
         }
-        const s = setShot('wide', { rate: 1.6 }), a = Math.sin(s * 0.05) * 0.3; P.set(Math.sin(a) * 34 * far, 13, ROOF.cz + Math.cos(a) * 34 * far); Lk.set(0, 2, ROOF.cz - 2);
+        const s = setShot('wide', { rate: 1.6 }), a = Math.sin(s * 0.05) * 0.3; P.set(Math.sin(a) * 34 * far * SF, 13 * SF, ROOF.cz + Math.cos(a) * 34 * far * SF); Lk.set(0, 2, ROOF.cz - 2);
     }
 
     /** يحرك الشخصية لمكان (عالمي) أو يرجعها لمكانها بمجموعتها (null). يرجع true وهي تمشي. */
