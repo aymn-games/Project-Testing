@@ -854,12 +854,12 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
  * ---------------------------------------------------------------------- */
 
 // حدود ملامح الشكل — لازم تطابق games/mafia/mafia-looks.js (وLOOK_LIMITS بـbackend/mafia/mafia-server.js)
-var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };
-var LOOK_ACC_N = 8, LOOK_ACC_COLORS = 10;
+var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 9, accs: 16384, girl: 2 };
+var LOOK_ACC_N = 14, LOOK_ACC_COLORS = 10;
 // الألوان تقدر تكون رقم من اللوحة أو لون مخصّص "#rrggbb" (يختاره اللاعب يدوي) — نفس mafia-looks.js (CUSTOM_KEYS)
-var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1, shoeC: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
+var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1, shoeC: 1, lipC: 1, eyeC: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
 // قطع اختيارية (القطعة السفلية، الحذاء ولونه): الشكل القديم بدونها مقبول، والقيمة الغلط تنشال بس (ما ترفض الشكل كامل)
-var LOOK_OPTIONAL = { bottom: 3, shoes: 3, shoeC: 8 };
+var LOOK_OPTIONAL = { bottom: 5, shoes: 6, shoeC: 8, face: 64, lipC: 8, eyeC: 8 };
 
 /** ينظّف شكل جاي من المستخدم: أرقام داخل الحدود فقط، وإلا null */
 function sanitizeLook(l) {

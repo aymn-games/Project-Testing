@@ -1,7 +1,7 @@
 /**
  * «المافيا» — ملامح الشخصيات (مشتركة بين شاشة البث والجوال).
  *
- * look = {skin, hair, hairC, shirt, pants, outfit} أرقام داخل حدود اللوحات تحت —
+ * look = {skin, hair, hairC, shirt, pants, outfit} (+ اختيارية: bottom, shoes, shoeC, face, lipC, eyeC) أرقام داخل حدود اللوحات تحت —
  * outfit = نوع اللبس (OUTFITS)، وshirt لونه، وpants لون البنطلون أو التنورة، وaccs/accC = زينة الشعر (ACCS) وألوانها —
  * لازم تطابق LOOK_LIMITS في backend/mafia/mafia-server.js وbackend/collectibles/collectibles-service.js (شكل الشخصية بالبروفايل).
  * الألوان (skin, hairC, shirt, pants, وكل وحدة بـaccC) تقدر تكون رقم من اللوحة، أو لون مخصّص "#rrggbb" (اللاعب يختاره يدوي).
@@ -15,17 +15,24 @@
     var HAIR_C = ['#1f1a17', '#4a2c1a', '#7b4a24', '#e2b65a', '#f07c2a', '#b3261e', '#3459c9', '#e26aa8'];
     var SHIRT = ['#e2483d', '#2f7de1', '#2fb36a', '#f2b632', '#f07c2a', '#8f55d6', '#e65fa3', '#18a8a0', '#f4f1ea', '#3b4250', '#7cc243', '#1aa6d6'];
     var PANTS = ['#2b3346', '#4a3b2c', '#1f2b4a', '#5a5f6b', '#6b4a2b', '#20242c'];
-    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان'];   // القطعة العلوية (look.outfit)
+    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان', 'تيشيرت', 'كنزة', 'قميص', 'عباية'];   // القطعة العلوية (look.outfit)
     // القطعة السفلية (look.bottom) والحذاء (look.shoes) ولونه (look.shoeC) — اختيارية: الشكل القديم بدونها ياخذ اللي كان (defaultBottom)
-    var BOTTOMS = ['شورت', 'تنورة', 'بنطلون'];
-    var SHOES = ['كوتشي', 'بوت', 'كلاسيك'];
+    var BOTTOMS = ['شورت', 'تنورة', 'بنطلون', 'تنورة طويلة', 'بنطلون واسع'];
+    var SHOES = ['كوتشي', 'بوت', 'كلاسيك', 'صندل', 'كعب', 'باليرينا'];
     var SHOE_C = ['#18181f', '#f4f1ea', '#e2483d', '#2f7de1', '#8a5a3b', '#e65fa3', '#f2b632', '#2fb36a'];
-    var FULL_TOPS = [1, 4];   // الثوب والفستان يغطون تحت (ما لهم قطعة سفلية)
+    var FULL_TOPS = [1, 4, 8];   // الثوب والفستان والعباية يغطون تحت (ما لهم قطعة سفلية)
     // زينة الشعر: كل وحدة تتفعّل لحالها (accs = bitmask، البت i = ACCS[i]) ولها لون من ACC_C (accC[i]).
     // النظارة تنلبس مع كل التسريحات، والباقي ما ينلبس مع الكاب والشماغ
-    var ACCS = ['طوق', 'فيونكة', 'وردة', 'تاج', 'بنسات', 'آذان قطة', 'نظارة', 'تاج ورد'];
+    // الأولى زينة الشعر والوجه، وبعدها (من القلادة) زينة الجسم: تنلبس مع كل التسريحات
+    var ACCS = ['طوق', 'فيونكة', 'وردة', 'تاج', 'بنسات', 'آذان قطة', 'نظارة', 'تاج ورد', 'حلق', 'قلادة', 'نظارة شمسية', 'شنطة ظهر', 'ساعة', 'سكارف'];
     var ACC_C = ['#ff8fb8', '#e2483d', '#f2c230', '#fbf7f0', '#2f7de1', '#8f55d6', '#2fb36a', '#1f1a17', '#f07c2a', '#18a8a0'];
-    var ACC_DEF = [0, 1, 0, 2, 4, 7, 7, 0];   // اللون الافتراضي لكل زينة
+    var ACC_DEF = [0, 1, 0, 2, 4, 7, 7, 0, 2, 2, 7, 4, 7, 1];   // اللون الافتراضي لكل زينة
+    /** زينة تنلبس مع الكاب والشماغ (الباقي فوق الرأس): النظارة، الحلق، الشمسية، وزينة الجسم */
+    var ACC_ANY = [6, 8, 9, 10, 11, 12, 13];
+    // الوجه (look.face — bitmask اختياري على FACES) ولون أحمر الشفايف (lipC) وظل العيون (eyeC)
+    var FACES = ['رموش كثيفة', 'أحمر شفايف', 'ظل عيون', 'خدود', 'نمش', 'شامة'];
+    var LIP_C = ['#d6336c', '#e2483d', '#a51d3a', '#f28b9b', '#b5654a', '#8f55d6', '#e26aa8', '#7a2a2a'];
+    var EYE_C = ['#c86dd7', '#e889b5', '#d9a066', '#6aa8e8', '#7cc29a', '#8a6a5a', '#f2c230', '#4a4a6a'];
     var ROLE = {
         mafia: { n: 'مافيا', icon: '🔪', c: '#e2483d', team: 'mafia', desc: 'كل ليلة تصوّت مع فريقك على عملية (قتل أو تجنيد) وكرت مساعد. لا تنكشف بالنهار!' },
         doctor: { n: 'طبيب', icon: '🩺', c: '#2fb36a', team: 'town', desc: 'كل ليلة تحمي شخص من هجوم المافيا. ما تكرر نفس الشخص ليلتين ورا بعض، وتحمي نفسك مرة وحدة بس.' },
@@ -42,8 +49,8 @@
 
     // ولد أو بنت (look.girl): كل واحد له خياراته من التسريحات واللبس والزينة (أرقامها من HAIR_STYLES/OUTFITS/ACCS)
     var GENDER = {
-        boy: { hair: [0, 4, 5, 6], outfit: [1, 2, 3], bottom: [0, 2], shoes: [0, 1, 2], acc: [6] },                    // قصير، كيرلي، كاب، شماغ · ثوب، هودي، جاكيت · شورت، بنطلون · نظارة
-        girl: { hair: [0, 1, 2, 3, 4], outfit: [0, 4, 2, 3], bottom: [0, 1, 2], shoes: [0, 1, 2], acc: [0, 1, 2, 3, 4, 5, 6, 7] }   // + ضفاير، طويل، كعكتين · بلوزة، فستان · + تنورة · كل الزينة
+        boy: { hair: [0, 4, 5, 6], outfit: [1, 2, 3, 5, 6, 7], bottom: [0, 2, 4], shoes: [0, 1, 2, 3], acc: [6, 10, 11, 12, 13], face: [4, 5] },
+        girl: { hair: [0, 1, 2, 3, 4], outfit: [0, 4, 8, 2, 3, 5, 6, 7], bottom: [0, 1, 3, 2, 4], shoes: [0, 1, 2, 3, 4, 5], acc: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], face: [0, 1, 2, 3, 4, 5] }
     };
     var GIRL_HAIR = [1, 2, 3];
     /** ولد ولا بنت: من look.girl، والشكل القديم (بدونه) من التسريحة */
@@ -58,10 +65,11 @@
         look.girl = isGirl(look) ? 1 : 0;
         if (o.hair.indexOf(look.hair | 0) < 0) look.hair = o.hair[0];
         if (o.outfit.indexOf(look.outfit | 0) < 0) look.outfit = o.outfit[0];
-        if (look.bottom == null || o.bottom.indexOf(look.bottom) < 0) look.bottom = look.bottom == null ? defaultBottom(look) : o.bottom[o.bottom.length - 1];
+        if (look.bottom == null || o.bottom.indexOf(look.bottom) < 0) look.bottom = look.bottom == null ? defaultBottom(look) : 2;   // تنورة للولد ← بنطلون
         if (o.shoes.indexOf(look.shoes) < 0) look.shoes = 0;
         if (look.shoeC == null || !(isHex(look.shoeC) || (look.shoeC >= 0 && look.shoeC < SHOE_C.length))) look.shoeC = 0;
         o.acc.forEach(function (i) { m |= (look.accs | 0) & (1 << i); }); look.accs = m;
+        if (look.face != null) { var f = 0; o.face.forEach(function (i) { f |= (look.face | 0) & (1 << i); }); look.face = f; }
         if (!Array.isArray(look.accC)) look.accC = ACC_DEF.slice();
         return look;
     }
@@ -100,12 +108,16 @@
         { n: 'حفلة', girl: 1, v: { outfit: 4, shirt: 6, shoes: 2, shoeC: 5 } },
         { n: 'رياضي', girl: 1, v: { outfit: 2, bottom: 2, shirt: 7, pants: 3, shoes: 0, shoeC: 1 } },
         { n: 'شتوي', girl: 1, v: { outfit: 3, bottom: 1, shirt: 5, pants: 5, shoes: 1, shoeC: 4 } },
-        { n: 'صيفي', girl: 1, v: { outfit: 0, bottom: 0, shirt: 11, pants: 0, shoes: 0, shoeC: 1 } },
+        { n: 'صيفي', girl: 1, v: { outfit: 0, bottom: 0, shirt: 11, pants: 0, shoes: 3, shoeC: 6 } },
+        { n: 'عباية', girl: 1, v: { outfit: 8, shirt: 9, shoes: 5, shoeC: 0 } },
+        { n: 'كاجوال', girl: 1, v: { outfit: 5, bottom: 4, shirt: 8, pants: 2, shoes: 0, shoeC: 1 } },
+        { n: 'سهرة', girl: 1, v: { outfit: 7, bottom: 3, shirt: 6, pants: 5, shoes: 4, shoeC: 0 } },
         { n: 'ثوب', girl: 0, v: { outfit: 1, shirt: 8, shoes: 2, shoeC: 4 } },
         { n: 'رياضي', girl: 0, v: { outfit: 2, bottom: 2, shirt: 0, pants: 5, shoes: 0, shoeC: 1 } },
         { n: 'رسمي', girl: 0, v: { outfit: 3, bottom: 2, shirt: 9, pants: 5, shoes: 2, shoeC: 0 } },
-        { n: 'صيفي', girl: 0, v: { outfit: 2, bottom: 0, shirt: 10, pants: 0, shoes: 0, shoeC: 3 } },
-        { n: 'شتوي', girl: 0, v: { outfit: 3, bottom: 2, shirt: 1, pants: 1, shoes: 1, shoeC: 4 } }
+        { n: 'صيفي', girl: 0, v: { outfit: 5, bottom: 0, shirt: 10, pants: 0, shoes: 3, shoeC: 4 } },
+        { n: 'كاجوال', girl: 0, v: { outfit: 7, bottom: 2, shirt: 1, pants: 0, shoes: 0, shoeC: 1 } },
+        { n: 'شتوي', girl: 0, v: { outfit: 6, bottom: 2, shirt: 5, pants: 1, shoes: 1, shoeC: 4 } }
     ];
     function outfitSets(look) { var g = isGirl(look) ? 1 : 0; return OUTFIT_SETS.filter(function (s) { return s.girl === g; }); }
     /** يلبّس الطقم (يعدّل look ويرجعه) */
@@ -124,7 +136,7 @@
 
     /** الزينة المفعّلة بألوانها: [{k (1..ACCS.length), col}] — والشكل القديم (acc رقم وحدة، 1..6) ينقرأ بعد */
     // لون مخصّص: "#rrggbb" بدل رقم من اللوحة (CUSTOM_KEYS + accC). colorOf يرجع اللون نفسه أو لون اللوحة
-    var HEX = /^#[0-9a-f]{6}$/i, CUSTOM_KEYS = ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
+    var HEX = /^#[0-9a-f]{6}$/i, CUSTOM_KEYS = ['skin', 'hairC', 'shirt', 'pants', 'shoeC', 'lipC', 'eyeC'];
     function isHex(v) { return typeof v === 'string' && HEX.test(v); }
     function colorOf(pal, v, def) { return isHex(v) ? v.toLowerCase() : pal[v] || pal[def || 0]; }
     function accList(look) {
@@ -142,7 +154,8 @@
             bottom: look.bottom >= 0 && look.bottom < BOTTOMS.length ? look.bottom | 0 : defaultBottom(look),
             shoes: look.shoes >= 0 && look.shoes < SHOES.length ? look.shoes | 0 : 0, shoe: colorOf(SHOE_C, look.shoeC),
             girl: isGirl(look),
-            accs: accList(look)
+            accs: accList(look),
+            face: (look.face | 0) & 63, lip: colorOf(LIP_C, look.lipC), eyeSh: colorOf(EYE_C, look.eyeC)
         };
     }
 
@@ -158,6 +171,10 @@
             case 2: return body(col) + '<path d="M34 81 Q50 90 66 81" stroke="' + col + '" stroke-width="6" fill="none"/><path d="M34 81 Q50 90 66 81" stroke="' + dark + '" stroke-width="1.5" fill="none"/><path d="M46 85 V95 M54 85 V95" stroke="' + W + '" stroke-width="1.6" stroke-linecap="round"/>';   // هودي
             case 3: return body(col) + '<path d="M42 80 L50 100 L58 80 Q50 83 42 80Z" fill="' + W + '"/><path d="M42 80 L48 92 M58 80 L52 92" stroke="' + dark + '" stroke-width="2.4"/>';   // جاكيت وقميص أبيض
             case 4: return body(col) + '<path d="M38 80 Q50 85 62 80" stroke="' + W + '" stroke-width="3.5" fill="none"/><path d="M44 87 L50 85 L44 83Z M56 87 L50 85 L56 83Z" fill="' + W + '"/>';   // فستان
+            case 5: return body(col) + '<path d="M40 80 Q50 86 60 80" stroke="' + dark + '" stroke-width="2.5" fill="none"/><circle cx="50" cy="92" r="4" fill="' + W + '"/>';   // تيشيرت
+            case 6: return body(col) + '<rect x="30" y="88" width="40" height="3" fill="' + W + '"/><rect x="30" y="95" width="40" height="3" fill="' + W + '"/><path d="M40 80 Q50 85 60 80" stroke="' + dark + '" stroke-width="4" fill="none"/>';   // كنزة
+            case 7: return body(col) + '<path d="M41 79 L50 86 L46 89Z M59 79 L50 86 L54 89Z" fill="' + W + '"/><path d="M50 86 V100" stroke="' + dark + '" stroke-width="1.5"/>';   // قميص
+            case 8: return body(col) + '<path d="M38 80 Q50 85 62 80" stroke="#f2c230" stroke-width="2" fill="none"/><path d="M50 84 V100" stroke="#f2c230" stroke-width="1.6"/>';   // عباية
             default:   // بلوزة بيضاء وأكمام منفوخة، وياقة وحزام وفيونكة بلون قميص اللاعب
                 return body(W) + '<rect x="30" y="93" width="40" height="7" fill="' + col + '"/>' +
                     '<path d="M38 80 Q50 85 62 80" stroke="' + col + '" stroke-width="3.5" fill="none"/><path d="M44 87 L50 85 L44 83Z M56 87 L50 85 L56 83Z" fill="' + col + '"/>';
@@ -169,7 +186,7 @@
         var pk = '#ff8fb8', g = '#f2c230', capped = c.style === 5 || c.style === 6;
         return c.accs.map(function (a) {
             var col = a.col;
-            if (capped && a.k !== 7) return '';   // مع الكاب والشماغ: النظارة بس
+            if (capped && ACC_ANY.indexOf(a.k - 1) < 0) return '';   // مع الكاب والشماغ: النظارة وزينة الوجه والجسم بس
             switch (a.k) {
                 case 1: return '<path d="M14 30 Q50 -6 86 30" stroke="' + col + '" stroke-width="7" fill="none" stroke-linecap="round"/>';
                 case 2: return '<g transform="translate(74 12) rotate(20)"><ellipse cx="-10" cy="0" rx="10" ry="7" fill="' + col + '"/><ellipse cx="10" cy="0" rx="10" ry="7" fill="' + col + '"/><circle r="4.5" fill="' + col + '" stroke="rgba(0,0,0,.25)"/></g>';
@@ -178,6 +195,10 @@
                 case 5: return '<rect x="64" y="22" width="16" height="4" rx="2" fill="' + col + '" transform="rotate(-25 72 24)"/><rect x="68" y="29" width="16" height="4" rx="2" fill="#ffd84a" transform="rotate(-25 76 31)"/>';
                 case 6: return '<path d="M18 22 L22 -2 L38 12Z" fill="' + col + '"/><path d="M23 15 L25 4 L32 11Z" fill="' + pk + '"/><path d="M82 22 L78 -2 L62 12Z" fill="' + col + '"/><path d="M77 15 L75 4 L68 11Z" fill="' + pk + '"/>';
                 case 7: return '<g fill="rgba(220,240,255,.25)" stroke="' + col + '" stroke-width="2.6"><circle cx="38" cy="54" r="9"/><circle cx="62" cy="54" r="9"/></g><path d="M47 52 Q50 49 53 52 M29 52 L18 49 M71 52 L82 49" stroke="' + col + '" stroke-width="2.4" fill="none"/>';
+                case 9: return '<circle cx="15" cy="66" r="3.2" fill="' + col + '"/><circle cx="85" cy="66" r="3.2" fill="' + col + '"/>';
+                case 10: return '<path d="M38 84 Q50 94 62 84" stroke="' + col + '" stroke-width="1.6" fill="none"/><circle cx="50" cy="92" r="2.6" fill="' + col + '"/>';
+                case 11: return '<g fill="#14121a" stroke="' + col + '" stroke-width="2"><rect x="28" y="47" width="19" height="13" rx="5"/><rect x="53" y="47" width="19" height="13" rx="5"/></g><path d="M47 51 H53 M28 51 L18 49 M72 51 L82 49" stroke="' + col + '" stroke-width="2.2"/>';
+                case 14: return '<path d="M34 82 Q50 92 66 82 L66 87 Q50 97 34 87Z" fill="' + col + '"/>';
                 case 8: var f = ''; [16, 28, 40, 50, 60, 72, 84].forEach(function (x, i) { var y = 18 - Math.sin((x - 16) / 68 * Math.PI) * 12; f += '<circle cx="' + x + '" cy="' + y + '" r="5.2" fill="' + (i % 2 ? '#fbf7f0' : col) + '"/><circle cx="' + x + '" cy="' + y + '" r="1.8" fill="' + g + '"/>'; }); return f;
             }
             return '';
@@ -215,5 +236,5 @@
     }
 
     window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG, isHex: isHex, colorOf: colorOf, CUSTOM_KEYS: CUSTOM_KEYS,
-        BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf };
+        ACC_ANY: ACC_ANY, FACES: FACES, LIP_C: LIP_C, EYE_C: EYE_C, BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf };
 })();

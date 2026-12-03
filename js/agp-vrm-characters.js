@@ -223,8 +223,9 @@ export function seededLook(seed, girl) {
     const L = LK(); let x = hash(String(seed)) || 1;
     const r = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
     const o = girl ? L.GENDER.girl : L.GENDER.boy, hair = o.hair[r(o.hair.length)];
-    const look = { girl: girl ? 1 : 0, skin: r(L.SKIN.length), hair, hairC: r(L.HAIR_C.length), shirt: r(L.SHIRT.length), pants: r(L.PANTS.length), outfit: o.outfit[r(o.outfit.length)], accs: 0, accC: L.ACC_DEF.slice() };
-    if (girl && r(3)) { const a = o.acc.filter(i => i !== 6); look.accs = 1 << a[r(a.length)]; }
+    // اللبس من القائمة الأصلية عشان الأشكال الثابتة ما تتغيّر مع إضافة لبس جديد
+    const look = { girl: girl ? 1 : 0, skin: r(L.SKIN.length), hair, hairC: r(L.HAIR_C.length), shirt: r(L.SHIRT.length), pants: r(L.PANTS.length), outfit: (girl ? [0, 4, 2, 3] : [1, 2, 3])[r(girl ? 4 : 3)], accs: 0, accC: L.ACC_DEF.slice() };
+    if (girl && r(3)) { const a = o.acc.filter(i => i < 8 && i !== 6); look.accs = 1 << a[r(a.length)]; }   // زينة الشعر بس (نفس الأشكال الثابتة القديمة)
     return L.fitGender(look);
 }
 /** شكل صالح (من البروفايل/التعليق) أو null */
@@ -233,10 +234,10 @@ export function cleanLook(l) {
     const L = LK(), lim = { skin: L.SKIN.length, hair: L.HAIR_STYLES.length, hairC: L.HAIR_C.length, shirt: L.SHIRT.length, pants: L.PANTS.length, outfit: L.OUTFITS.length, accs: 1 << L.ACCS.length, girl: 2 };
     const o = {};
     const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);   // لون مخصّص (MafiaLooks.CUSTOM_KEYS)
-    const custom = ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
+    const custom = L.CUSTOM_KEYS || ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
     for (const k in lim) { if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); o[k] = isFinite(v) && v >= 0 && v < lim[k] ? v : 0; }
     // قطع اختيارية (السفلية، الحذاء ولونه): لو ناقصة أو غلط يكمّلها fitGender بالافتراضي
-    const opt = { bottom: (L.BOTTOMS || []).length, shoes: (L.SHOES || []).length, shoeC: (L.SHOE_C || []).length };
+    const opt = { bottom: (L.BOTTOMS || []).length, shoes: (L.SHOES || []).length, shoeC: (L.SHOE_C || []).length, face: 1 << (L.FACES || []).length, lipC: (L.LIP_C || []).length, eyeC: (L.EYE_C || []).length };
     for (const k in opt) { if (l[k] == null) continue; if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); if (isFinite(v) && v >= 0 && v < opt[k]) o[k] = v; }
     o.accC = L.ACC_DEF.map((d, i) => { const r = Array.isArray(l.accC) ? l.accC[i] : NaN; if (hex(r)) return r.toLowerCase(); const v = Math.floor(Number(r)); return isFinite(v) && v >= 0 && v < L.ACC_C.length ? v : d; });
     return L.fitGender(o);

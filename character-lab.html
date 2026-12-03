@@ -282,11 +282,12 @@
     ['outfit', 'اللبس', '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2.5 3-4 3S9 5 8 3z"/>'],
     ['acc', 'الإكسسوارات', '<path d="M3 9l4 9h10l4-9-5 4-4-7-4 7z"/>'],
     ['anim', 'الحركة', '<circle cx="13" cy="4.5" r="2"/><path d="M9 21l3-6-2-3 3-4 3 4h3M12 15l3 2v4M10 12l-4 2"/>'],
-    ['mood', 'التعبير', '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>']
+    ['mood', 'الوجه', '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>']
   ];
   var tab = load(TAB_KEY); if (!TABS.some(function (t) { return t[0] === tab; })) tab = 'base';
   // [الحركة، الاسم، اللحظة اللي تنرسم بصورتها (ثانية)]
   var ANIMS = [[0, 'وقوف', .6], [1, 'مشي', .45], [3, 'تلويح', .9], [4, 'تصفيق', .55], [6, 'قفز', .4], [2, 'سامبا', 1], [9, 'ديسكو', 1.1], [10, 'هيب هوب', 1.1], ['win', 'رقصة الفوز', 1.3]];
+  var ACC_HEAD = [0, 1, 2, 3, 4, 5, 7], ACC_FACE = [6, 10, 8], ACC_BODY = [9, 13, 11, 12];   // تقسيم الإكسسوارات (أرقام MafiaLooks.ACCS)
   var MOODS = [['smile', 'ابتسامة'], ['laugh', 'ضحك'], ['scared', 'خوف'], ['sad', 'حزن'], ['focus', 'تركيز']];
 
   // ---------------- المعاينة والتبويبات (ثابتة) ----------------
@@ -391,22 +392,32 @@
         }))));
         add(section('لون ال' + L.BOTTOMS[look.bottom], colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون القطعة السفلية')));
       } else add(section('القطعة السفلية', 'ما فيه', h('span'), L.OUTFITS[look.outfit] + ' قطعة وحدة لين تحت، فما له قطعة سفلية. اختر قطعة علوية ثانية لو تبي تنسّق تحت.'));
+      // لو اللبس طويل يغطي الرجول (ثوب، عباية، تنورة طويلة): صور الحذاء بقطعة أقصر عشان يبان الحذاء نفسه
+      var covered = !L.hasBottom(look) || look.bottom === 3, shoeView = covered ? { outfit: L.hasBottom(look) ? look.outfit : 5, bottom: girl ? 1 : 0 } : {};
       add(section('الحذاء', L.SHOES[look.shoes], grid(o.shoes.map(function (i) {
-        return { label: L.SHOES[i], on: look.shoes === i, look: variant({ shoes: i }), opts: { view: 'feet' }, onPick: function () { set('shoes', i); } };
-      }))));
+        return { label: L.SHOES[i], on: look.shoes === i, look: variant(Object.assign({ shoes: i }, shoeView)), opts: { view: 'feet' }, onPick: function () { set('shoes', i); } };
+      })), covered ? 'لبسك طويل ويغطي الحذاء أغلبه، فالصور هنا بلبس أقصر عشان تشوف الحذاء.' : null));
       add(section('لون الحذاء', colName(look.shoeC), swatches(L.SHOE_C, look.shoeC, function (i, live) { set('shoeC', i, live); }, 'لون الحذاء')));
     } else if (tab === 'acc') {
       var m = look.accs | 0, count = 0;
       if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }
       o.acc.forEach(function (i) { if (m & (1 << i)) count++; });
-      add(section('الإكسسوارات', count ? 'لابس ' + count : 'بدون', grid(o.acc.map(function (i) {
+      var accTile = function (i) {
         var on = !!(m & (1 << i));
-        return { label: L.ACCS[i], on: on, sel: on && i === accSel, look: variant({ accs: 1 << i }), opts: { view: 'bust' }, onPick: function () {
+        return { label: L.ACCS[i], on: on, sel: on && i === accSel, look: variant({ accs: 1 << i }), opts: { view: ACC_BODY.indexOf(i) >= 0 ? (i === 12 ? 'body' : 'bust') : 'bust', yaw: i === 11 ? 2.4 : null }, onPick: function () {
           // أول ضغطة على مفعّل مو مختار: نختاره عشان نلوّنه. وإلا نلبسه أو نشيله
           if (on && accSel !== i) accSel = i; else { look.accs = (look.accs | 0) ^ (1 << i); accSel = on ? -1 : i; }
           changed();
         } };
-      })), 'تقدر تلبس أكثر من واحد. اضغط مرة تلبسه، ومرة ثانية تشيله.'));
+      };
+      var capped = look.hair === 5 || look.hair === 6;
+      [['زينة الشعر', ACC_HEAD], ['زينة الوجه', ACC_FACE], ['زينة الجسم', ACC_BODY]].forEach(function (gp, gi) {
+        var ids = o.acc.filter(function (i) { return gp[1].indexOf(i) >= 0; });
+        if (!ids.length) return;
+        var n = ids.filter(function (i) { return m & (1 << i); }).length;
+        if (gi === 0 && capped) { add(section(gp[0], null, h('span'), 'مع ' + L.HAIR_STYLES[look.hair] + ' ما تبان زينة الشعر. غيّر القصة لو تبيها.')); return; }
+        add(section(gp[0], n ? 'لابس ' + n : 'بدون', grid(ids.map(accTile)), gi === 0 ? 'تقدر تلبس أكثر من واحد. اضغط مرة تلبسه، ومرة ثانية تشيله.' : null));
+      });
       if (accSel >= 0) {
         var ac = look.accC && look.accC[accSel], cur = L.isHex(ac) || ac >= 0 ? ac : L.ACC_DEF[accSel];
         add(section('لون ' + L.ACCS[accSel], colName(cur), swatches(L.ACC_C, cur, function (i, live) { look.accC = (look.accC || L.ACC_DEF).slice(); look.accC[accSel] = i; if (live) { wasLive = true; livePaint(); } else changed(); }, 'لون ' + L.ACCS[accSel]),
@@ -417,6 +428,13 @@
         return { label: a[1], on: animCur === a[0], look: L.fitGender(clone(look)), opts: { view: 'body', anim: a[0], t: a[2], yaw: -.5 }, onPick: function () { animCur = a[0]; if (studio) studio.play(a[0]); renderPane(); } };
       })), 'تجربة بس: تشوف الشخصية تتحرك بالمعاينة، وما تنحفظ مع الشكل.'));
     } else {
+      var F = look.face | 0;
+      add(section(girl ? 'المكياج والملامح' : 'الملامح', o.face.filter(function (i) { return F & (1 << i); }).length ? 'لابس ' + o.face.filter(function (i) { return F & (1 << i); }).length : 'بدون', grid(o.face.map(function (i) {
+        var on = !!(F & (1 << i));
+        return { label: L.FACES[i], on: on, look: variant({ face: 1 << i }), opts: { view: 'head', yaw: -.15 }, onPick: function () { set('face', (look.face | 0) ^ (1 << i)); } };
+      })), 'تقدر تختار أكثر من واحد. اضغط مرة تضيفه، ومرة ثانية تشيله.'));
+      if (F & 2) add(section('لون أحمر الشفايف', colName(look.lipC), swatches(L.LIP_C, look.lipC == null ? 0 : look.lipC, function (i, live) { set('lipC', i, live); }, 'لون أحمر الشفايف')));
+      if (F & 4) add(section('لون ظل العيون', colName(look.eyeC), swatches(L.EYE_C, look.eyeC == null ? 0 : look.eyeC, function (i, live) { set('eyeC', i, live); }, 'لون ظل العيون')));
       add(section('تعبير الوجه', MOODS.filter(function (x) { return x[0] === moodCur; })[0][1], grid(MOODS.map(function (x) {
         return { label: x[1], on: moodCur === x[0], look: L.fitGender(clone(look)), opts: { view: 'head', mood: x[0], yaw: -.15 }, onPick: function () { moodCur = x[0]; if (studio) studio.mood(x[0]); renderPane(); } };
       })), 'تجربة بس: الألعاب تغيّر التعبير لحالها حسب اللعب.'));

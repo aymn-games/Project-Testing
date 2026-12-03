@@ -93,6 +93,13 @@ function charGeo(lo) {
         bootTop: roundCyl(0.2, 0.19, 0.3, 0.06, r),        // ساق البوت (look.shoes = 1)
         bootCuff: roundCyl(0.215, 0.215, 0.07, 0.03, r),
         heel: new RoundedBoxGeometry(0.34, 0.08, 0.16, 1, 0.025),
+        heelPost: roundCyl(0.05, 0.035, 0.16, 0.015, 8),   // كعب عالي (look.shoes = 4)
+        strap: new RoundedBoxGeometry(0.44, 0.05, 0.08, 1, 0.02),   // سيور الصندل
+        flare: roundCyl(0.17, 0.27, 0.4, 0.04, r),         // رجل البنطلون الواسع (look.bottom = 4)
+        trim: new RoundedBoxGeometry(0.05, 1, 0.03, 1, 0.012),    // حواشي العباية
+        pack: new RoundedBoxGeometry(0.66, 0.72, 0.3, s, 0.1),    // شنطة الظهر
+        packPocket: new RoundedBoxGeometry(0.46, 0.3, 0.12, s, 0.05),
+        packStrap: new RoundedBoxGeometry(0.09, 0.5, 0.04, 1, 0.015),
         tail: new THREE.CapsuleGeometry(0.2, 1.1, 3, r - 4),
         tie: new THREE.SphereGeometry(0.13, r - 4, r - 6),
         bun: new THREE.SphereGeometry(0.3, r, r - 4),
@@ -112,6 +119,7 @@ function charGeo(lo) {
         neck: roundCyl(0.22, 0.25, NECK + 0.3, 0.04, r)
     };
     CHAR_GEO[k].skirtF = folded(CHAR_GEO[k].skirt, 10, 0.06, 0.2, -0.235);   // تنورة بطيّات
+    CHAR_GEO[k].skirtL = folded(roundCyl(0.43, 0.72, 0.95, 0.07, r + 8), 10, 0.07, 0.45, -0.475);   // تنورة طويلة
     CHAR_GEO[k].robeF = folded(CHAR_GEO[k].robe, 12, 0.03, 0.2, -0.61);    // ثوب بطيّات تحت
     return CHAR_GEO[k];
 }
@@ -190,7 +198,8 @@ function buildChar(look, opts) {
     // نوع اللبس (look.outfit — MafiaLooks.OUTFITS): 0 بلوزة · 1 ثوب · 2 هودي · 3 جاكيت · 4 فستان. الشخصيات الخاصة (opts.outfit) لها لبسها
     const wear = opts.outfit ? -1 : C.outfit;
     // القطعة السفلية (look.bottom — MafiaLooks.BOTTOMS): 0 شورت · 1 تنورة · 2 بنطلون طويل. الثوب والفستان يغطون تحت (-1)
-    const bot = wear === 1 || wear === 4 ? -1 : opts.outfit ? 0 : C.bottom;
+    const bot = wear === 1 || wear === 4 || wear === 8 ? -1 : opts.outfit ? 0 : C.bottom;
+    const longPants = bot === 2 || bot === 4, bare = shoeKind >= 3;   // الصندل والكعب والباليرينا بدون جوارب
     const whiteM = shadow ? outfitM : S('#f3efe6', { roughness: 0.7 }), creamM = shadow ? outfitM : S('#dcd6c8', { roughness: 0.7 });
     const accM = shadow ? outfitM : opts.outfit ? outfitM : S(outfitC, { roughness: 0.6 });
     mats.push(whiteM, creamM, accM);
@@ -198,15 +207,33 @@ function buildChar(look, opts) {
     if (!opts.lite && !shadow) [outfitM, hemM, lowM, beltM, sleeveM, whiteM, creamM, accM].forEach((m) => { m.bumpMap = weave(); m.bumpScale = 0.35; m.roughness = Math.max(m.roughness, 0.78); });
     // الرجول: الفخذ من الحوض، والركبة محور للساق (جلوس = فخذ للأمام وساق للأسفل).
     // الثوب يغطيها بلونه (لو جلس يبان القماش على حضنه)، والبنطلون بلونه لين الكاحل، والباقي رجول وجوارب بيض
-    const legM = wear === 1 ? outfitM : bot === 2 ? lowM : skinM;
-    const sockLegM = wear === 1 ? outfitM : bot === 2 ? lowM : sockM;
+    const legM = wear === 1 || wear === 8 ? outfitM : longPants ? lowM : skinM;
+    const sockLegM = wear === 1 || wear === 8 ? outfitM : longPants ? lowM : bare ? skinM : sockM;
     const legs = [-0.19, 0.19].map((x) => {
         const hip = new THREE.Group(); hip.position.set(x, 0.78, 0); body.add(hip);
         add(G.thigh, legM, 0, -0.16, 0, hip);
         const knee = new THREE.Group(); knee.position.y = -0.31; hip.add(knee);
         add(G.sock, sockLegM, 0, -0.13, 0, knee);
-        add(G.rim, bot === 2 ? beltM : sockLegM, 0, -0.02, 0, knee);
-        if (shoeKind === 1) {   // بوت: ساق لين نص الساق بحافة، والجزمة كلها بلونه ونعل أغمق
+        add(G.rim, longPants ? beltM : sockLegM, 0, -0.02, 0, knee);
+        if (bot === 4) add(G.flare, lowM, 0, -0.2, 0, knee);   // البنطلون الواسع: رجل تتسع تحت
+        if (shoeKind === 3) {   // صندل: القدم مكشوفة بنعل وسيرين بلونه
+            add(G.shoe, skinM, 0, -0.38, 0.06, knee).scale.set(0.86, 0.7, 0.95);
+            add(G.sole, shoeM, 0, -0.47, 0.06, knee).scale.set(1, 1.6, 1);
+            add(G.strap, shoeM, 0, -0.36, 0.18, knee).scale.set(0.92, 1, 1);
+            add(G.strap, shoeM, 0, -0.34, -0.06, knee).scale.set(0.92, 1, 1);
+        } else if (shoeKind === 4) {   // كعب: الجزمة مايلة (الكعب فوق) على عمود، وسير على الكاحل
+            const f = new THREE.Group(); f.position.set(0, -0.36, 0.08); f.rotation.x = 0.22; knee.add(f);
+            add(G.shoe, shoeM, 0, 0, 0, f).scale.set(0.82, 0.72, 0.98);
+            add(G.toe, shoeM, 0, -0.03, 0.2, f).scale.set(0.85, 0.8, 1);
+            add(G.sole, soleM, 0, -0.1, 0, f).scale.set(0.84, 0.7, 0.98);
+            f.position.y = -0.33;
+            add(G.heelPost, soleM, 0, -0.43, -0.12, knee);
+            add(G.rim, shoeM, 0, -0.27, 0, knee).scale.set(0.95, 0.5, 0.95);
+        } else if (shoeKind === 5) {   // باليرينا: واطية ناعمة بفيونكة صغيرة قدّام
+            add(G.shoe, shoeM, 0, -0.41, 0.06, knee).scale.set(0.9, 0.55, 1);
+            add(G.sole, soleM, 0, -0.47, 0.06, knee).scale.set(0.92, 0.7, 1);
+            [-1, 1].forEach((s2) => { const bw = add(G.bow, soleM, s2 * 0.06, -0.36, 0.3, knee); bw.scale.set(0.6, 0.9, 1); bw.rotation.z = -s2 * 0.5; });
+        } else if (shoeKind === 1) {   // بوت: ساق لين نص الساق بحافة، والجزمة كلها بلونه ونعل أغمق
             add(G.bootTop, shoeM, 0, -0.2, 0, knee);
             add(G.bootCuff, soleM, 0, -0.06, 0, knee);
             add(G.shoe, shoeM, 0, -0.36, 0.06, knee);
@@ -224,7 +251,7 @@ function buildChar(look, opts) {
         }
         return { hip, knee };
     });
-    let torso, robe = null;
+    let torso, robe = null, longSkirt = null;
     const extraSway = [];
     // الكم: قصير منفوخ بسوار ملوّن وتحته الذراع (sleeve=false)، أو طويل لين الرسغ بلون اللبس (sleeve=true)
     const arm = (s, long, sleeveCol, cuffCol) => {
@@ -243,7 +270,11 @@ function buildChar(look, opts) {
     };
     let armL, armR;
     // القطعة السفلية تحت البلوزة والهودي والجاكيت: تنورة بطيّات، أو شورت (والبنطلون = شورت + الرجول بلونه)
-    const lower = () => { if (bot === 1) add(G.skirtF, flow(lowM, 0.2, -0.235), 0, 0.98, 0, body); else add(G.shorts, lowM, 0, 1.08, 0, body); };
+    const lower = () => {
+        if (bot === 1) add(G.skirtF, flow(lowM, 0.2, -0.235), 0, 0.98, 0, body);
+        else if (bot === 3) longSkirt = add(G.skirtL, flow(lowM, 0.45, -0.475), 0, 0.74, 0, body);
+        else add(G.shorts, lowM, 0, 1.08, 0, body);
+    };
     if (wear === 1) {
         // الثوب: قطعة وحدة بلون اللبس لين الكعب، ياقة قايمة صغيرة، وسحّاب أزرار قدّام، وأكمام طويلة بكبك
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
@@ -269,7 +300,7 @@ function buildChar(look, opts) {
         add(G.ruff, whiteM, 0, 2.03, 0, body).scale.set(0.95, 1, 0.95);
         [-1, 1].forEach((s2) => { const lp = add(G.lapel, hemM, s2 * 0.13, 1.84, 0.425, body); lp.rotation.set(-0.12, 0, s2 * 0.32); });
         lower();
-        if (bot !== 1) add(G.belt, beltM, 0, 1.25, 0, body);
+        if (bot !== 1 && bot !== 3) add(G.belt, beltM, 0, 1.25, 0, body);
         [1.74, 1.56].forEach((y) => add(G.stud, studM, 0.17, y, 0.43, body).scale.setScalar(1.6));   // أزرار الجاكيت
         [-1, 1].forEach((s2) => { const fl = add(G.flap, hemM, s2 * 0.25, 1.45, 0.385, body); fl.rotation.y = s2 * 0.5; });   // غطا الجيبين
         armL = arm(-1, true, outfitM, whiteM); armR = arm(1, true, outfitM, whiteM);
@@ -282,6 +313,45 @@ function buildChar(look, opts) {
         add(G.skirtF, flow(outfitM, 0.2, -0.235), 0, 0.98, 0, body).scale.set(1.1, 1.15, 1.1);
         add(G.hem, flow(whiteM, 10, 9, 1.1 / 1.62), 0, 0.72, 0, body).scale.set(1.62, 0.6, 1.62);   // الحافة تمشي مع طرف التنورة
         armL = arm(-1, false, outfitM, whiteM); armR = arm(1, false, outfitM, whiteM);
+    } else if (wear === 5) {
+        // تيشيرت: سادة بلونه، ياقة دايرية أغمق، ورسمة دايرية بيضاء على الصدر، وكم قصير
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        add(G.hem, hemM, 0, 1.33, 0, body).scale.set(1.04, 1.1, 1.04);
+        add(G.collar, hemM, 0, 2.02, 0, body).rotation.x = Math.PI / 2;
+        const pr = add(G.button, whiteM, 0, 1.74, 0.4, body); pr.scale.set(0.85, 0.85, 0.25);
+        add(G.stud, outfitM, 0, 1.74, 0.44, body).scale.setScalar(2.4);
+        lower();
+        armL = arm(-1, false, outfitM, hemM); armR = arm(1, false, outfitM, hemM);
+    } else if (wear === 6) {
+        // كنزة: صوف بلونه بخطين بيض عريضين، ياقة عالية وحافة مضلّعة أغمق، وكم طويل
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        [1.8, 1.6].forEach((y) => add(G.band, whiteM, 0, y, 0, body).scale.set(1.005, 0.35, 1.005));
+        add(G.hem, hemM, 0, 1.33, 0, body).scale.set(1.05, 1.5, 1.05);
+        add(G.collar2, hemM, 0, 2.06, 0, body).scale.set(0.9, 1.5, 0.9);
+        lower();
+        armL = arm(-1, true, outfitM, hemM); armR = arm(1, true, outfitM, hemM);
+    } else if (wear === 7) {
+        // قميص: ياقة بطرفين، وسحّاب أزرار بيض قدّام، وجيب على الصدر، وكم طويل بكبك
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        add(G.hem, outfitM, 0, 1.33, 0, body).scale.set(1.03, 1.1, 1.03);
+        add(G.ruff, outfitM, 0, 2.03, 0, body).scale.set(0.95, 1, 0.95);
+        [-1, 1].forEach((s2) => { const lp = add(G.lapel, hemM, s2 * 0.09, 1.95, 0.4, body); lp.scale.set(1.3, 0.45, 1); lp.rotation.set(-0.3, 0, s2 * 0.9); });
+        add(G.placket, hemM, 0, 1.68, 0.425, body).scale.set(0.8, 1.7, 1);
+        [1.86, 1.7, 1.54].forEach((y) => add(G.stud, whiteM, 0, y, 0.445, body));
+        add(G.flap, hemM, -0.22, 1.8, 0.4, body).rotation.y = -0.45;
+        lower();
+        if (bot !== 1 && bot !== 3) add(G.belt, beltM, 0, 1.25, 0, body);
+        armL = arm(-1, true, outfitM, hemM); armR = arm(1, true, outfitM, hemM);
+    } else if (wear === 8) {
+        // العباية: قطعة وحدة لين الكعب أوسع من الثوب، مفتوحة قدّام بحواشي ذهبية، وأكمام طويلة بكبك ذهبي
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        robe = add(G.robeF, flow(outfitM, 0.15, -0.61), 0, 0.82, 0, body); robe.scale.set(1.1, 1, 1.1);
+        add(G.collar2, outfitM, 0, 2.06, 0, body).scale.set(0.85, 1, 0.85);
+        [-1, 1].forEach((s2) => {
+            add(G.trim, goldM, s2 * 0.07, 1.64, 0.43, body).scale.set(1, 0.72, 1);
+            const t2 = add(G.trim, goldM, s2 * 0.1, 0.82, 0.53, body); t2.scale.set(1, 1.1, 1); t2.rotation.set(-0.07, 0, -s2 * 0.04);
+        });
+        armL = arm(-1, true, outfitM, goldM); armR = arm(1, true, outfitM, goldM);
     } else {
         // البلوزة (تصميم صاحب المنصة): بيضاء، وعليها حزام عريض بلون قميص اللاعب، وياقة مكشكشة وفيونكة
         // بنفس اللون، وشريط أوف وايت تحت، والتنورة أو الشورت. الكم قصير منفوخ بسوار ملوّن، وتحته الذراع والكف
@@ -295,18 +365,41 @@ function buildChar(look, opts) {
         armL = arm(-1, false, opts.outfit ? sleeveM : whiteM, accM); armR = arm(1, false, opts.outfit ? sleeveM : whiteM, accM);
     }
 
+    // زينة الجسم (قلادة، شنطة ظهر، ساعة، سكارف): بلونها من accC، وتنلبس مع كل التسريحات
+    if (!opts.outfit) C.accs.forEach(({ k: ak, col }) => {
+        const m = S(col, { roughness: 0.45 }), dk = S(new THREE.Color(col).multiplyScalar(0.7).getStyle()); mats.push(m, dk);
+        if (ak === 10) {   // قلادة: سلسلة رفيعة حول الرقبة ومعلّقة قدّام
+            const ch = S(col, { roughness: 0.25, metalness: 0.7 }); mats.push(ch);
+            const ring = add(new THREE.TorusGeometry(0.335, 0.016, 6, opts.lite ? 16 : 36), ch, 0, 1.99, 0.03, body); ring.rotation.x = Math.PI / 2 + 0.42;
+            add(G.stud, ch, 0, 1.86, 0.43, body).scale.set(2.6, 3, 1.6);
+        } else if (ak === 12) {   // شنطة ظهر: جسم وجيب أفتح، وحزامين قدّام على الكتوف
+            add(G.pack, m, 0, 1.66, -0.55, body);
+            add(G.packPocket, S(new THREE.Color(col).lerp(new THREE.Color('#ffffff'), 0.3).getStyle()), 0, 1.52, -0.74, body);
+            [-1, 1].forEach((s2) => { add(G.packStrap, dk, s2 * 0.2, 1.8, 0.405, body); const t = add(G.packStrap, dk, s2 * 0.2, 2.03, -0.08, body); t.scale.set(1, 1.2, 1); t.rotation.x = Math.PI / 2; });
+        } else if (ak === 14) {   // سكارف: لفة سميكة حول الرقبة وطرف نازل قدّام
+            const sc = add(G.hoodRoll, flow(m, 10, 9, 1), 0, 2.03, 0, body); sc.rotation.x = Math.PI / 2; sc.scale.set(1.06, 1.06, 0.9);
+            const tail = add(G.packStrap, m, 0.18, 1.76, 0.43, body); tail.scale.set(1.9, 1, 1.4); tail.rotation.z = 0.12;
+        }
+    });
+    const watch = !opts.outfit && C.accs.find((a) => a.k === 13);
+    if (watch) {   // ساعة على اليد اليسار: سوار وشاشة صغيرة
+        const wm = S(watch.col, { roughness: 0.4 }), face = S('#dff3ff', { roughness: 0.15, metalness: 0.2 }); mats.push(wm, face);
+        add(G.rim, wm, 0, -0.8, 0, armL).scale.set(0.82, 0.9, 0.82);
+        const sc2 = add(G.stud, face, -0.15, -0.8, 0, armL); sc2.scale.set(1.2, 2.6, 2.6);
+    }
+
     // الرأس: يدور من الذقن (head) والمحتوى فوقه (hc = مركز الرأس)
     // الرقبة: قطعة قصيرة بلون البشرة بين الياقة والرأس (الرأس مرفوع بطولها NECK)، وطرفها الفوقاني داخل الرأس المدوّر
     add(G.neck, skinM, 0, 2.03 + NECK / 2 + 0.07, 0, body);
     const head = new THREE.Group(); head.position.y = 2.04 + NECK; body.add(head);
     const hc = new THREE.Group(); hc.position.y = HEAD_H / 2 + 0.02; head.add(hc);   // الرأس مرفوع شوي عن الياقة
     add(G.head, skinM, 0, 0, 0, hc).scale.set(HR.x, HR.y, HR.z);
-    const face = buildFace(hc, G, C, { shadow, lite: !!opts.lite, girl: C.girl && !opts.outfit, mats, S });
+    const face = buildFace(hc, G, C, { shadow, lite: !!opts.lite, girl: C.girl && !opts.outfit, special: !!opts.outfit, mats, S });
     const eyes = face.eyes, mouth = face.mouth;
 
     const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow, girl).concat(extraSway);
     // زينة الشعر: كل اللي مفعّلة بلونها. مع الكاب والشماغ النظارة بس (الباقي فوق الرأس)
-    if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => a.k === 7 || (style !== 5 && style !== 6)), style, mats, !!opts.lite));
+    if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => (a.k <= 9 || a.k === 11) && (L.ACC_ANY.indexOf(a.k - 1) >= 0 || (style !== 5 && style !== 6))), style, mats, !!opts.lite));
 
     // الشخصية ترمي ظلها على الأرض بس، وما تستقبل ظل من نفسها: ظل الشعر كان يغمّق الوجه (رمادي)
     // ويطلع خطوط كثيفة على الشعر (shadow acne). الحلقات البعيدة (فوق 25 لاعب): بدون ظلال أبداً عشان الأداء
@@ -318,6 +411,7 @@ function buildChar(look, opts) {
         legs.forEach((l) => { l.hip.rotation.x = on ? -Math.PI / 2 : 0; l.knee.rotation.x = on ? Math.PI / 2 : 0; });
         // الثوب: وهو جالس ينتهي عند الحضن (والفخذين بلونه) بدل ما يخترق الكرسي لين الأرض
         if (robe) { robe.scale.y = on ? 0.56 : 1; robe.position.y = on ? 1.09 : 0.82; }
+        if (longSkirt) { longSkirt.scale.y = on ? 0.4 : 1; longSkirt.position.y = on ? 1.03 : 0.74; }
     };
     c.sit(true);
     return c;
@@ -353,6 +447,14 @@ function blushTex() {
         ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
     }));
 }
+/** بقعة ناعمة بيضاء (تتلوّن بلون المادة): ظل العيون والخدود القوية */
+function softTex() {
+    return TEX.soft || (TEX.soft = canvasTex(64, 64, (ctx) => {
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+    }));
+}
 /** كرة بإسقاط UV مسطّح من قدّام (للعين: الملمس يطلع دائرة على الوجه) */
 function planarSphere(r, w, h) {
     const g = new THREE.SphereGeometry(r, w, h), P = g.attributes.position, uv = g.attributes.uv;
@@ -372,6 +474,8 @@ function faceGroup(hc, x, y, out) { const g = new THREE.Group(); g.position.set(
 function buildFace(hc, G, C, o) {
     const { shadow, lite, girl, mats, S } = o;
     const eyes = [], brows = [];
+    // الوجه (look.face — MafiaLooks.FACES): 1 رموش كثيفة · 2 أحمر شفايف · 4 ظل عيون · 8 خدود · 16 نمش · 32 شامة
+    const F = shadow || o.special ? 0 : C.face | 0;
     const hi = !shadow && !lite;
     if (hi && !G.eyeT) G.eyeT = planarSphere(0.155, 40, 26);
     const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 })
@@ -385,12 +489,12 @@ function buildFace(hc, G, C, o) {
         const e = onFace(mesh(hi ? G.eyeT : G.eye, eyeM, x, EYE_Y, faceZ(x, EYE_Y, -0.02))); hc.add(e);
         e.scale.set(1, 1.22, 0.3); e.userData.sy = 1.22; eyes.push(e);
         if (hi) {
-            // خط الرمش فوق العين (قوس على حافتها) — للبنت أسمك وبطرف مرفوع لبرا
-            const R = 0.155, arc = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, girl ? 0.026 : 0.019, 6, 24, Math.PI * 0.82), lashM);
+            // خط الرمش فوق العين (قوس على حافتها) — للبنت أسمك وبطرف مرفوع لبرا، والرموش الكثيفة أسمك وأطول وأكثر
+            const thick = F & 1, R = 0.155, arc = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, thick ? 0.034 : girl ? 0.026 : 0.019, 6, 24, Math.PI * 0.82), lashM);
             arc.position.z = R * 0.52; arc.rotation.z = Math.PI * 0.09; arc.scale.z = 2.5; e.add(arc);
-            if (girl) [0, 1].forEach((j) => {
-                const f = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.09 - j * 0.02, 6), lashM);
-                const a = 0.18 + j * 0.3;   // زاوية على حافة العين (من الطرف البراني)
+            if (girl || thick) (thick ? [0, 1, 2, 3] : [0, 1]).forEach((j) => {
+                const f = new THREE.Mesh(new THREE.ConeGeometry(thick ? 0.022 : 0.018, (thick ? 0.13 : 0.09) - j * (thick ? 0.018 : 0.02), 6), lashM);
+                const a = 0.18 + j * (thick ? 0.24 : 0.3);   // زاوية على حافة العين (من الطرف البراني)
                 f.position.set(s * Math.cos(a) * R * 0.96, Math.sin(a) * R * 0.96 + 0.02, R * 0.5);
                 f.rotation.z = -s * (0.9 + j * 0.25); f.scale.z = 2.5; e.add(f);
             });
@@ -409,7 +513,24 @@ function buildFace(hc, G, C, o) {
         const bl = faceGroup(hc, s * 0.56, -0.38, 0.008);
         const blM = new THREE.MeshBasicMaterial({ map: blushTex(), transparent: true, depthWrite: false, opacity: 0.9 }); mats.push(blM);
         const bm = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), blM); bm.scale.y = 0.62; bl.add(bm);
+        const soft = (col, op) => { const m = new THREE.MeshBasicMaterial({ map: softTex(), color: col, transparent: true, depthWrite: false, opacity: op }); mats.push(m); return m; };
+        if (F & 8) { const b2 = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), soft('#ff5d86', 0.75)); b2.scale.y = 0.66; b2.position.z = 0.001; bl.add(b2); }   // خدود زهرية أقوى
+        if (F & 4) {   // ظل عيون: هالة ملوّنة فوق العين (العين تغطي نصها)
+            const es = faceGroup(hc, x + s * 0.02, EYE_Y + 0.12, 0.004);
+            const em = new THREE.Mesh(new THREE.CircleGeometry(0.25, 24), soft(C.eyeSh, 1)); em.scale.set(1.1, 0.7, 1); es.add(em);
+            const em2 = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), soft(C.eyeSh, 0.9)); em2.scale.set(1.1, 0.6, 1); em2.position.set(s * 0.05, 0.02, 0.001); es.add(em2);
+        }
+        if (F & 16) {   // نمش: نقاط صغيرة على الخد والخشم
+            const fm = S('#' + new THREE.Color(C.skin).multiplyScalar(0.62).getHexString(), { roughness: 0.8 }); mats.push(fm);
+            [[0.42, -0.3], [0.5, -0.36], [0.38, -0.38], [0.56, -0.29], [0.47, -0.25]].forEach(([fx, fy], j) => {
+                const d = faceGroup(hc, s * fx, fy, 0.01); const dm = new THREE.Mesh(new THREE.CircleGeometry(0.016 + (j % 2) * 0.005, 8), fm); dm.castShadow = false; d.add(dm);
+            });
+        }
     });
+    if (hi && (F & 32)) {   // شامة: نقطة صغيرة جنب الفم
+        const mm = S('#3a2320', { roughness: 0.7 }); mats.push(mm);
+        const d = faceGroup(hc, 0.26, MOUTH_Y - 0.06, 0.01); const dm = new THREE.Mesh(new THREE.CircleGeometry(0.024, 12), mm); dm.castShadow = false; d.add(dm);
+    }
     if (hi) {   // خشم صغير (نتوء خفيف يبان بالإضاءة)
         const n = onFace(mesh(G.cheek, S(C.skin, { roughness: 0.7 }), 0, -0.34, faceZ(0, -0.34, -0.012))); n.scale.set(0.42, 0.32, 0.3); n.castShadow = false; hc.add(n);
         mats.push(n.material);
@@ -420,12 +541,12 @@ function buildFace(hc, G, C, o) {
         const sh = new THREE.Shape(), W = 0.12, Hh = 0.2;
         sh.moveTo(-W, 0.02); sh.quadraticCurveTo(0, -0.01, W, 0.02);
         sh.bezierCurveTo(W, -Hh * 0.75, W * 0.4, -Hh, 0, -Hh); sh.bezierCurveTo(-W * 0.4, -Hh, -W, -Hh * 0.75, -W, 0.02);
-        const inM = S('#6e2131', { roughness: 0.55 }), tongueM = S('#f08a8c', { roughness: 0.6 }), lipM = S('#c9585a', { roughness: 0.55 }); mats.push(inM, tongueM, lipM);
+        const inM = S('#6e2131', { roughness: 0.55 }), tongueM = S('#f08a8c', { roughness: 0.6 }), lipM = S((F & 2) ? C.lip : '#c9585a', { roughness: (F & 2) ? 0.3 : 0.55 }); mats.push(inM, tongueM, lipM);
         const outer = faceGroup(hc, 0, MOUTH_Y, 0.006);
         mouth = new THREE.Group(); mouth.position.y = 0.035; outer.add(mouth);
         const inside = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), inM); mouth.add(inside);
         if (hi) {   // حافة الشفايف واللسان (الخفيف: الداخل بس)
-            const outline = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), lipM); outline.scale.setScalar(1.14); outline.position.z = -0.002; mouth.add(outline);
+            const outline = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), lipM); outline.scale.setScalar((F & 2) ? 1.26 : 1.14); outline.position.z = -0.002; mouth.add(outline);
             const tg = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), tongueM); tg.position.set(0, -0.14, 0.002); tg.scale.y = 0.55; mouth.add(tg);
         }
         mouth.scale.set(0.85, 0.32, 1);
@@ -941,19 +1062,33 @@ function hairAcc(head, list, style, mats, lite) {
             });
             break;
         }
-        case 7: {   // نظارة دايرية على العيون: إطارين وجسر، وعدسة شفافة خفيفة، وذراعين لين جنب الرأس
-            const lensM = new THREE.MeshStandardMaterial({ color: '#dff3ff', transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }); mats.push(lensM);
-            const EY = EYE_Y, R = 0.21;
+        case 7: case 11: {   // نظارة دايرية (عدسة شفافة خفيفة) أو شمسية (عدسة غامقة لامعة أعرض): إطارين وجسر، وذراعين لين جنب الرأس
+            const sun = acc === 11;
+            const lensM = sun ? new THREE.MeshStandardMaterial({ color: '#17131f', roughness: 0.12, metalness: 0.4 })
+                : new THREE.MeshStandardMaterial({ color: '#dff3ff', transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }); mats.push(lensM);
+            const EY = EYE_Y, R = sun ? 0.23 : 0.21;
             [-1, 1].forEach((s) => {
-                const x = s * 0.33, z = faceZ(x, EY, 0.07);
-                const fr = onFace(mesh(new THREE.TorusGeometry(R, 0.028, 8, lite ? 16 : 32), main, x, EY, z)); head.add(fr);
+                const x = s * 0.33, z = faceZ(x, EY, sun ? 0.08 : 0.07);
+                const fr = onFace(mesh(new THREE.TorusGeometry(R, sun ? 0.034 : 0.028, 8, lite ? 16 : 32), main, x, EY, z)); head.add(fr);
                 const ln = onFace(mesh(new THREE.CircleGeometry(R, lite ? 12 : 24), lensM, x, EY, z - 0.005)); ln.castShadow = false; head.add(ln);
+                if (sun) { fr.scale.set(1.12, 0.86, 1); ln.scale.set(1.12, 0.86, 1); if (!lite) { const gl = onFace(mesh(new THREE.CircleGeometry(0.05, 10), S('#ffffff', { roughness: 0.2 }), x - 0.08, EY + 0.07, z + 0.003)); gl.castShadow = false; head.add(gl); } }
                 // الذراع: من طرف الإطار لين فوق الأذن على سطح الرأس
                 const a = new THREE.Vector3(s * (0.33 + R), EY + 0.03, faceZ(s * (0.33 + R), EY + 0.03, 0.05)), b = new THREE.Vector3(s * (HR.x + 0.03), EY + 0.1, 0.05);
                 head.add(mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, 0.022, 6, false), main, 0, 0, 0));
             });
             const br = new THREE.Vector3(-0.13, EY + 0.04, faceZ(-0.13, EY + 0.04, 0.08)), br2 = new THREE.Vector3(0.13, EY + 0.04, faceZ(0.13, EY + 0.04, 0.08));
             head.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(br, new THREE.Vector3(0, EY + 0.09, faceZ(0, EY + 0.09, 0.09)), br2), 8, 0.024, 6, false), main, 0, 0, 0));
+            break;
+        }
+        case 9: {   // حلق: حبة على الأذن وحلقة متدلية تحتها بلونه، وكرة صغيرة بطرفها
+            const metal = S(col, { roughness: 0.25, metalness: 0.65 });
+            [-1, 1].forEach((s) => {
+                const g = new THREE.Group(); g.position.set(s * 0.74, -0.52, 0.46); g.scale.setScalar(1.35); head.add(g);   // قدّام خصل الجنب عشان تبان مع الشعر الطويل
+                sph(0.05, metal, 0, 0, 0, 1, 1, 1, g);
+                const ring = mesh(new THREE.TorusGeometry(0.08, 0.018, 6, lite ? 12 : 20), metal, 0, -0.12, 0); ring.rotation.y = Math.PI / 2; g.add(ring);
+                sph(0.045, light, 0, -0.21, 0, 1, 1, 1, g);
+                bob(g, 0.08, s);
+            });
             break;
         }
         case 8: {   // تاج ورد: حلقة ورود صغيرة حوالين أعلى الرأس، بلونها وأبيض بالتناوب، ونص أصفر، وأوراق خضرا بينها
