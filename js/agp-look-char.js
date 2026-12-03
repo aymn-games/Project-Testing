@@ -282,7 +282,7 @@ function buildChar(look, opts) {
     const face = buildFace(hc, G, C, { shadow, lite: !!opts.lite, girl: C.girl && !opts.outfit, mats, S });
     const eyes = face.eyes, mouth = face.mouth;
 
-    const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow).concat(extraSway);
+    const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow, girl).concat(extraSway);
     // زينة الشعر: كل اللي مفعّلة بلونها. مع الكاب والشماغ النظارة بس (الباقي فوق الرأس)
     if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => a.k === 7 || (style !== 5 && style !== 6)), style, mats, !!opts.lite));
 
@@ -483,7 +483,7 @@ function bakeChar(c) {
     return c;
 }
 
-function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
+function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
     opts = opts || {};
     // head = مركز الرأس. الرأس بيضاوي بأنصاف أقطار HR، والشعر قشرة أكبر منه شوي (HX/HY/HZ)
     const HX = HR.x + 0.1, HY = HR.y + 0.08, HZ = HR.z + 0.08, TOP = HR.y, FZ = HR.z, BANG = BANG_Y;
@@ -668,6 +668,72 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
         }
         geo.computeVertexNormals(); head.add(mesh(geo, hairM, 0, 0, 0));
     };
+    // ---------------------------------------------------------------- الكيرلي الطويل (البنات)
+    // خصلة لولبية (ringlet): أنبوب مستدق يلف حول مسار ينزل من الرأس. فوق خط التعليق (HANG) لاصقة بالرأس ومتموّجة،
+    // وتحته لولب يكبر شوي لتحت. ترجع geometry بإحداثيات الرأس (تنجمع مع جيرانها بمجسم واحد).
+    const ringlet = (phi, y0, y1, coil, rad, turns, off, ph) => {
+        const HANG = -HR.y * 0.45, SEG = opts.lite ? 40 : 90, RAD = opts.lite ? 5 : 8, pos = [], idx = [];
+        const len = y0 - y1, center = (u) => {
+            const y = y0 - len * u;
+            let c;
+            if (y >= HANG) c = surf(phi, y, off);
+            else { const b = surf(phi, HANG, off), k = HANG - y; c = new THREE.Vector3(b.x * (1 + k * 0.28), y, b.z * (1 + k * 0.28) - k * 0.04); }
+            // اللولب: دوران أفقي حول المسار، نصف قطره يكبر لتحت (فوق صغير لأنه لاصق بالرأس)
+            const a = u * turns * TAU + ph, rr = coil * (y >= HANG ? 0.35 : 0.6 + 0.5 * u);
+            const out = new THREE.Vector3(c.x, 0, c.z).normalize(), side = new THREE.Vector3(-out.z, 0, out.x);
+            return c.addScaledVector(side, Math.cos(a) * rr).addScaledVector(out, (Math.sin(a) * 0.6 + 0.4) * rr);
+        };
+        const pts = []; for (let i = 0; i <= SEG; i++) pts.push(center(i / SEG));
+        const curve = new THREE.CatmullRomCurve3(pts), frames = curve.computeFrenetFrames(SEG, false);
+        for (let i = 0; i <= SEG; i++) {
+            const u = i / SEG, c = curve.getPointAt(u), N = frames.normals[i], B = frames.binormals[i];
+            const r = rad * (u < 0.06 ? 0.6 + u / 0.06 * 0.4 : 1 - 0.4 * Math.max(0, (u - 0.55) / 0.45) ** 1.5);
+            for (let j = 0; j <= RAD; j++) { const a = j / RAD * TAU; pos.push(c.x + (N.x * Math.cos(a) + B.x * Math.sin(a)) * r, c.y + (N.y * Math.cos(a) + B.y * Math.sin(a)) * r, c.z + (N.z * Math.cos(a) + B.z * Math.sin(a)) * r); }
+            if (i) for (let j = 0; j < RAD; j++) { const a2 = (i - 1) * (RAD + 1) + j, b2 = i * (RAD + 1) + j; idx.push(a2, b2, a2 + 1, b2, b2 + 1, a2 + 1); }
+        }
+        // طرف مدوّر
+        const tip = curve.getPointAt(1), tr = rad * 0.45, tg = new THREE.SphereGeometry(tr, RAD, 5).translate(tip.x, tip.y, tip.z);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+        tg.deleteAttribute('uv'); return [g, tg];
+    };
+    // مجموعة خصل تتمرجح مع بعض من نقطة تعليق (pivot): نجمعها بمجسم واحد (أداء)
+    const ringletGroup = (geos, pivot, amp, ph) => {
+        const grp = new THREE.Group(); grp.position.copy(pivot); head.add(grp);
+        const merged = mergeGeometries(geos.map((g) => g.translate(-pivot.x, -pivot.y, -pivot.z)), false); geos.forEach((g) => g.dispose());
+        grp.add(mesh(merged, hairM, 0, 0, 0)); sway.push({ g: grp, amp, ph, sp: 0.9 });
+    };
+    const curlyLong = () => {
+        // التاج: قشرة الرأس بملمس تموّج خفيف (شعر كيرلي ملموم فوق) بدل السطح الأملس
+        const geo = new THREE.SphereGeometry(1, opts.lite ? 32 : 72, opts.lite ? 16 : 32, 0, TAU, 0, HAIR_CUT + 0.3), pa = geo.attributes.position;
+        for (let i = 0; i < pa.count; i++) {
+            let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); const phi = Math.atan2(x, z), front = Math.max(0, Math.cos(phi));
+            const lift = front * front * Math.max(0, 0.62 - y);
+            if (lift > 0) { y = Math.min(1, y + lift * 0.9); const k = Math.sqrt(Math.max(0, 1 - y * y) / Math.max(1e-4, x * x + z * z)); x *= k; z *= k; }
+            const th = Math.acos(Math.max(-1, Math.min(1, y)));
+            const bump = 1 + 0.035 * Math.sin(phi * 9 + th * 7) * Math.sin(th * 11 - phi * 4) + 0.02 * Math.sin(phi * 17 + th * 13);
+            pa.setXYZ(i, x * (HR.x + 0.09) * bump, y * (HR.y + 0.1) * bump, z * (HR.z + 0.07) * bump);
+        }
+        geo.computeVertexNormals(); head.add(mesh(geo, hairM, 0, 0, 0));
+        // كتلة الشعر تحت الخصل (عشان ما يبان الرأس والرقبة من بين اللولبات)
+        drape(-1.05);
+        // غُرّة: خصل لولبية قصيرة على الجبهة، أطرافها بأطوال مختلفة
+        const fr = [];
+        for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; fr.push(...ringlet(k * 0.88, HR.y * 0.85, BANG_Y - 0.02 - k * k * 0.14 - (i % 2) * 0.04, 0.07, 0.11, 1.1, 0.08, i * 1.7)); }
+        ringletGroup(fr, new THREE.Vector3(0, HR.y * 0.8, 0.3), 0.015, 0);
+        // الجنبين والخلف: لولبات طويلة لين تحت الكتف، كل جنب مجموعة تتمرجح لحالها
+        const n = opts.lite ? 4 : 6;
+        [-1, 1].forEach((s) => {
+            const geos = [];
+            for (let i = 0; i < n; i++) {
+                const phi = s * (1.0 + i / (n - 1) * 1.5), y1 = -1.25 - ((i * 37) % 5) * 0.06 - (i > n / 2 ? 0.1 : 0);
+                geos.push(...ringlet(phi, HR.y * 0.55, y1, 0.12, 0.15, 2.3 + (i % 3) * 0.3, 0.07, i * 2.3 + s));
+            }
+            ringletGroup(geos, new THREE.Vector3(s * HR.x * 0.8, 0, -0.1), 0.04, s * 1.3);
+        });
+        const back = [];
+        for (let i = 0; i < 4; i++) back.push(...ringlet(Math.PI + (i - 1.5) * 0.3, HR.y * 0.6, -1.38 - (i % 2) * 0.1, 0.12, 0.15, 2.5, 0.07, i * 1.9));
+        ringletGroup(back, new THREE.Vector3(0, 0, -HR.z), 0.035, 0.7);
+    };
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
@@ -678,7 +744,8 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow) {
         case 2: cap(); drape(-1.75); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-1.85, 2); backLocks(-1.95, 11); break;   // طويل (لين الخصر): صفحة وحدة ناعمة وفوقها خصل
         case 3: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9);              // كعكتين
             [-1, 1].forEach((s) => head.add(mesh(G.bun, hairM, s * 0.5, TOP + 0.12, -0.12))); break;
-        case 4: {                                                                  // كيرلي: غيمة كرات شعر ناعمة بأحجام مختلفة (والوجه مكشوف)
+        case 4: {                                                                  // كيرلي: البنت خصل لولبية طويلة، والولد غيمة كرات شعر ناعمة
+            if (girl) { curlyLong(); break; }
             cap();
             const N = opts.lite ? 40 : 76;
             for (let i = 0; i < N; i++) {

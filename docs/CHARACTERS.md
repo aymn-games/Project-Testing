@@ -18,6 +18,7 @@
 
 `{ girl, skin, hair, hairC, shirt, pants, outfit, accs, accC }` — كلها أرقام داخل خيارات `MafiaLooks`:
 
+- `hair` = 4 (كيرلي): للبنت خصل لولبية طويلة (`curlyLong`)، وللولد غيمة كرات.
 - `girl`: 0 ولد · 1 بنت. لكل جنس تسريحاته ولبسه وزينته (`MafiaLooks.GENDER`)، و`fitGender(look)` يرتّب الشكل عليها.
 - `hair`/`hairC`: القصة ولونها. `outfit`/`shirt`: اللبس ولونه. `pants`: لون البنطلون أو التنورة. `skin`: البشرة.
 - `accs`: الزينة (bitmask على `ACCS`: طوق، فيونكة، وردة، تاج، بنسات، آذان قطة، نظارة، تاج ورد)، و`accC` لون كل وحدة (-1 = الافتراضي).
