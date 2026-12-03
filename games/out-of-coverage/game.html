@@ -21,7 +21,7 @@
 <style>
 :root {
     /* هوية ألعاب المنصة (نفس المافيا وروليت الإقصاء): بنفسجي على خلفية داكنة */
-    --ink: #f4f2f8; --mute: #a8a3b5; --panel: rgba(14, 12, 22, .84);
+    --ink: #f4f2f8; --mute: #b3aec4; --panel: rgba(28, 25, 44, .8);
     --line: rgba(255, 255, 255, .1); --c: #a78bfa; --c2: #c4b5fd; --c3: #ddd6fe; --g1: #7c3aed; --g2: #a855f7;
     --c-bd: rgba(167,139,250,.28); --red: #e2483d; --green: #22c55e; --blue: #3b82f6;
     --agp-accent: #a78bfa;
@@ -47,17 +47,17 @@ button { font-family: inherit; cursor: pointer; }
 .logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 54px; pointer-events: none; }
 .logo img { height: 54px; max-width: 220px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(139,92,246,.45)); }
 .top-actions { display: flex; gap: 8px; }
-.tbtn { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-bd); background: rgba(139,92,246,.08); color: var(--c3); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .2s, border-color .2s; }
-.tbtn:hover { background: rgba(139,92,246,.18); border-color: rgba(167,139,250,.55); }
+.tbtn { height: 44px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.2), rgba(124,92,240,.1)); color: var(--c3); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 7px; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.25); transition: transform .15s, background .2s, border-color .2s; text-decoration: none; }
+.tbtn:hover { background: linear-gradient(180deg, rgba(167,139,250,.3), rgba(124,92,240,.16)); border-color: rgba(196,181,253,.4); transform: translateY(-1px); }
 .tbtn.exit { border-color: rgba(248,113,113,.28); background: rgba(255,255,255,.03); color: #fca5a5; }
-.vol { display: flex; align-items: center; gap: 6px; padding-inline-end: 8px; height: 38px; border-radius: 999px; border: 1px solid var(--c-bd); background: rgba(139,92,246,.06); }
-.vol .tbtn { border: 0; background: transparent; height: 36px; }
-.vol .vb { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(167,139,250,.4); background: rgba(139,92,246,.12); color: #fff; font-size: 17px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; }
-.vol .vbar { width: 64px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; direction: ltr; }
+.vol { display: flex; align-items: center; gap: 8px; padding-inline-end: 10px; height: 44px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(124,92,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 6px 18px rgba(0,0,0,.25); }
+.vol .tbtn { border: 0; background: transparent; height: 42px; box-shadow: none; }
+.vol .vb { width: 32px; height: 32px; border-radius: 11px; border: 1px solid rgba(167,139,250,.4); background: rgba(139,92,246,.12); color: #fff; font-size: 17px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; }
+.vol .vbar { width: 64px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; direction: ltr; }
 .vol .vbar i { display: block; height: 100%; width: 70%; background: linear-gradient(90deg, var(--g1), var(--g2)); border-radius: 6px; }
 
 /* لافتة المرحلة + المؤقت */
-.banner { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); min-width: 300px; max-width: min(720px, 62%); text-align: center; padding: 8px 26px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,.5); }
+.banner { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); min-width: 300px; max-width: min(720px, 62%); text-align: center; padding: 10px 28px 12px; border-radius: 22px; backdrop-filter: blur(10px); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,.5); }
 .banner .sub { font-size: 14px; font-weight: 600; color: var(--mute); }
 .banner .title { font-size: 28px; font-weight: 700; color: var(--c2); line-height: 1.25; }
 .banner .prog { margin-top: 6px; display: flex; gap: 6px; justify-content: center; }
@@ -65,14 +65,19 @@ button { font-family: inherit; cursor: pointer; }
 .banner .prog i.done { background: rgba(167,139,250,.55); }
 .banner .prog i.on { background: var(--c); box-shadow: 0 0 10px var(--c); }
 .banner .next { margin-top: 4px; font-size: 13px; color: var(--mute); }
-.skip { margin-top: 8px; height: 36px; padding: 0 18px; border-radius: 999px; border: 0; background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 18px rgba(124,58,237,.4); }
+/* أزرار المذيع كلها تحت يسار الشاشة: سميكة وناعمة */
+.dock { position: absolute; left: 18px; bottom: 18px; z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 250px; }
+.dock .row2 { display: flex; gap: 10px; }
+.skip, .btn, .cta { height: 58px; padding: 0 26px; border-radius: 20px; border: 1px solid rgba(255,255,255,.16); background: linear-gradient(180deg, #a48bf6 0%, #8063ee 55%, #7254e6 100%); color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -4px 0 rgba(40,20,110,.25), 0 12px 28px rgba(80,55,190,.35); transition: transform .15s, filter .15s, opacity .2s; animation: rise .35s ease both; }
+.skip:hover, .btn:hover, .cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.skip:active, .btn:active, .cta:active { transform: translateY(1px); }
 .timer { position: absolute; top: 84px; left: 18px; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); font-weight: 700; font-size: 30px; box-shadow: 0 4px 18px rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
 .timer svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .timer circle { fill: none; stroke-width: 6; }
 .timer.low { color: #fca5a5; }
 
 /* شريط الدفعة الحالية: حالة كل لاعب */
-.strip { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 92%; }
+.strip { display: none !important; position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 92%; }
 .pchip { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--panel); border: 1.5px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.4); animation: rise .35s ease both; }
 .pchip .av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); flex: none; }
 .pchip b { display: block; font-size: 16px; font-weight: 700; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -131,7 +136,7 @@ button { font-family: inherit; cursor: pointer; }
 .letterbox.on::before, .letterbox.on::after { height: 7%; }
 
 /* اللوبي فوق المسرح */
-.lobby { position: absolute; top: 86px; left: 16px; width: min(380px, 34%); padding: 18px; border-radius: 22px; background: var(--panel); border: 1.5px solid rgba(167,139,250,.45); box-shadow: 0 20px 60px rgba(0,0,0,.45), 0 0 40px rgba(167,139,250,.15); display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); animation: rise .4s ease; max-height: calc(100% - 100px); overflow: auto; scrollbar-width: none; }
+.lobby { position: absolute; top: 86px; left: 16px; width: min(380px, 34%); padding: 18px; border-radius: 22px; background: var(--panel); border: 1.5px solid rgba(167,139,250,.45); box-shadow: 0 20px 60px rgba(0,0,0,.45), 0 0 40px rgba(167,139,250,.15); display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); animation: rise .4s ease; max-height: calc(100% - 186px); overflow: auto; scrollbar-width: none; }
 .lobby h2 { margin: 0; font-size: 22px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
 .lobby h2 span { font-size: 14px; color: var(--c2); background: rgba(139,92,246,.12); border: 1px solid var(--c-bd); padding: 4px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .joinbox { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
@@ -142,7 +147,6 @@ button { font-family: inherit; cursor: pointer; }
 .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #e7e3ef; line-height: 1.5; }
 .steps b { color: #fff; }
 .need { font-size: 13px; color: var(--mute); text-align: center; }
-.cta { height: 54px; border: none; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; font-size: 18px; font-weight: 700; box-shadow: 0 10px 30px rgba(139,92,246,.45); }
 .cta[disabled] { opacity: .45; cursor: not-allowed; }
 .lplayers { display: flex; flex-wrap: wrap; gap: 6px; }
 .lp { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); font-size: 13px; font-weight: 600; animation: pop .35s ease both; }
@@ -151,7 +155,7 @@ button { font-family: inherit; cursor: pointer; }
 .lp button { border: 0; background: transparent; color: #fca5a5; font-size: 14px; padding: 0 4px; }
 
 /* النتائج */
-.over { position: absolute; inset: 84px 14px 14px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.over { position: absolute; inset: 84px 14px 96px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .over .card { pointer-events: auto; width: min(980px, 100%); padding: 18px 22px; border-radius: 24px; background: rgba(12,10,20,.9); border: 1px solid rgba(167,139,250,.3); box-shadow: 0 30px 80px rgba(0,0,0,.6); display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; animation: rise .5s ease; backdrop-filter: blur(10px); }
 .over h2 { margin: 0; font-size: 32px; font-weight: 700; }
 .over .why { color: var(--mute); font-size: 15px; font-weight: 600; margin-top: 2px; }
@@ -164,8 +168,7 @@ button { font-family: inherit; cursor: pointer; }
 .stat { padding: 6px 12px; border-radius: 999px; background: rgba(139,92,246,.1); border: 1px solid var(--c-bd); font-size: 13px; font-weight: 600; }
 .stat b { color: #fff; }
 .acts { display: flex; gap: 10px; margin-top: 14px; }
-.btn { height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 8px 22px rgba(139,92,246,.4); }
-.btn.ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); box-shadow: none; }
+.btn.ghost { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.3); }
 .rank { display: flex; flex-direction: column; gap: 6px; max-height: 230px; overflow: auto; scrollbar-width: none; }
 .rank-h { font-size: 14px; font-weight: 700; color: var(--mute); margin-bottom: 2px; }
 .rk { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.04); }
@@ -196,7 +199,7 @@ button { font-family: inherit; cursor: pointer; }
     .banner .title { font-size: 24px; }
     .timer { top: auto; bottom: 120px; left: 14px; }
     .board { top: auto; bottom: 14px; right: 14px; left: 14px; width: auto; height: 30%; }
-    .lobby { left: 50%; transform: translateX(-50%); width: 92%; top: auto; bottom: 14px; animation: none; }
+    .lobby { left: 50%; transform: translateX(-50%); width: 92%; top: auto; bottom: 96px; animation: none; }
     .over .card { grid-template-columns: 1fr; }
     .caption .k { font-size: 40px; }
 }
@@ -217,7 +220,7 @@ button { font-family: inherit; cursor: pointer; }
         </div>
     </header>
 
-    <div class="banner hide" id="banner"><div class="sub" id="bSub"></div><div class="title" id="bTitle"></div><div class="prog" id="bProg"></div><div class="next" id="bNext"></div><button class="skip hide" id="skipBtn" type="button"></button></div>
+    <div class="banner hide" id="banner"><div class="sub" id="bSub"></div><div class="title" id="bTitle"></div><div class="prog" id="bProg"></div><div class="next" id="bNext"></div></div>
     <div class="timer hide" id="timer"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="33" stroke="rgba(255,255,255,.12)"/><circle id="timerArc" cx="38" cy="38" r="33" stroke="#c4b5fd" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><span id="timerTxt">0</span></div>
     <div class="hints-layer" id="hintsLayer"></div>
     <aside class="board off" id="board"><div class="board-h"><b id="boardTitle">التلميحات</b><span id="boardSub"></span></div><div class="blist" id="blist"></div></aside>
@@ -240,7 +243,6 @@ button { font-family: inherit; cursor: pointer; }
         </ol>
         <div class="lplayers" id="lplayers"></div>
         <div class="need" id="lobbyNeed"></div>
-        <button class="cta" id="startBtn" type="button" disabled>ابدأ المباراة</button>
     </section>
 
     <section class="over hide" id="over"><div class="card">
@@ -248,11 +250,15 @@ button { font-family: inherit; cursor: pointer; }
             <h2 id="winTxt"></h2><div class="why" id="winWhy"></div>
             <div class="words" id="winWords"></div>
             <div class="stats" id="winStats"></div>
-            <div class="acts"><button class="btn" id="againBtn" type="button">جولة جديدة</button><button class="btn ghost" id="lobbyBtn" type="button">رجوع للوبي</button></div>
         </div>
         <div><div class="rank-h">الترتيب (نقاط الغرفة)</div><div class="rank" id="rank"></div></div>
     </div></section>
 
+    <div class="dock" id="dock">
+        <button class="cta hide" id="startBtn" type="button" disabled>ابدأ المباراة</button>
+        <button class="skip hide" id="skipBtn" type="button"></button>
+        <div class="row2 hide" id="overActs"><button class="btn" id="againBtn" type="button">جولة جديدة</button><button class="btn ghost" id="lobbyBtn" type="button">رجوع للوبي</button></div>
+    </div>
     <div class="lower" id="lower"><span class="av" id="lowerAv"></span><div><b id="lowerName"></b><small id="lowerSub"></small></div></div>
     <div class="status hide" id="status">جاري الاتصال بالخادم…</div>
     <div class="toast hide" id="toast" role="status"></div>
@@ -351,6 +357,8 @@ button { font-family: inherit; cursor: pointer; }
     function render() {
         var R = S.room, G = S.G, lobby = !R || !R.started || !G;
         $('lobby').classList.toggle('hide', !lobby);
+        $('startBtn').classList.toggle('hide', !lobby); $('overActs').classList.toggle('hide', lobby || !S.G || S.G.stage.k !== 'over');
+        if (lobby) $('skipBtn').classList.add('hide');
         $('setBtn').classList.toggle('hide', !lobby);
         if (lobby) { renderLobby(); hideMatch(); return; }
         renderMatch();
@@ -379,7 +387,7 @@ button { font-family: inherit; cursor: pointer; }
         runoff: ['تعادل!', 'تصويت فاصل بين المتعادلين'], reveal: ['لحظة الكشف', ''], unmask: ['لحظة الكشف', ''], guess: ['التخمين الأخير', ''], guessed: ['التخمين الأخير', '']
     };
     var NEXT = { intro: 'التالي: توزيع الكلمات', deal: 'التالي: التلميحات على دفعات', talk: 'التالي: التصويت', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النتيجة' };
-    var SKIP = { intro: '⏭ تخطي الافتتاحية', write: '⏭ إنهاء الدفعة', show: '⏭ الدفعة التالية', talk: '⏭ إنهاء النقاش وابدأ التصويت', vote: '⏭ قفل التصويت', runoff: '⏭ قفل التصويت' };
+    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الدفعة ⏭', show: 'الدفعة التالية ⏭', talk: 'إنهاء النقاش والتصويت ⏭', vote: 'قفل التصويت ⏭', runoff: 'قفل التصويت ⏭' };
 
     function renderMatch() {
         var G = S.G, k = G.stage.k, now = NET.now();
@@ -398,8 +406,9 @@ button { font-family: inherit; cursor: pointer; }
             $('bProg').innerHTML = prog;
             $('bNext').textContent = k === 'show' ? (G.batch + 1 < G.batches ? 'التالي: الدفعة ' + (G.batch + 2) : 'التالي: ' + (G.settings.talkSec ? 'النقاش' : 'التصويت')) : (NEXT[k] || '');
             var sk = SKIP[k];
-            $('skipBtn').classList.toggle('hide', !sk); if (sk) $('skipBtn').textContent = sk;
+
         }
+        var skT = k !== 'over' && SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT && $('skipBtn').textContent !== skT) $('skipBtn').textContent = skT;
         // المؤقت (من ساعة الخادم)
         var ends = G.stage.ends, timed = ends && ['write', 'talk', 'vote', 'runoff', 'guess'].indexOf(k) >= 0;
         $('timer').classList.toggle('hide', !timed);

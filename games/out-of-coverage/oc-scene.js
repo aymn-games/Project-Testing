@@ -36,7 +36,7 @@ const FRONT_GAP = 2.7, WALK_SPEED = 6.5;
 // مجموعات الانتظار على جوانب السطح وورا، بعيد عن منطقة الإشارة (لاعبين بكل مجموعة أول، وبعدها تكبر)
 const CLUSTERS = [[-11, -1], [11, -1], [-7, -7.5], [7, -7.5], [-14.5, 6.5], [14.5, 6.5]];
 const OFFS = [[0, 0], [1.7, 0.9], [-1.6, 1.0], [0.2, -1.6]];
-const NIGHT = { fog: '#121831', signal: '#9fc0ff' };
+const NIGHT = { fog: '#232b4c', signal: '#b4c9f5' };
 /** خامة شريط إضاءة (تتوهّج مع الـBloom) */
 function ledMat(color, k) { return new THREE.MeshStandardMaterial({ color: '#000000', emissive: color, emissiveIntensity: k || 1, roughness: 0.4 }); }
 let RADIAL = null;
@@ -241,6 +241,13 @@ function drawBadge(sp, kind, n) {
     const key = kind + '|' + (n == null ? '' : n); if (sp.userData.key === key) return; sp.userData.key = key;
     const { c, tex } = sp.userData, ctx = c.getContext('2d');
     ctx.clearRect(0, 0, 128, 128);
+    if (kind === 'typing') {
+        // فقاعة كلام ناعمة فيها ثلاث نقاط تضوي بالتتابع
+        roundRect(ctx, 6, 22, 116, 70, 34); ctx.fillStyle = 'rgba(250,248,255,.95)'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(40, 88); ctx.lineTo(30, 112); ctx.lineTo(60, 90); ctx.fill();
+        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(36 + i * 28, 57, 9, 0, TAU); ctx.fillStyle = i === (n || 0) % 3 ? '#7c5cf0' : 'rgba(124,92,240,.3)'; ctx.fill(); }
+        tex.needsUpdate = true; return;
+    }
     const B = kind === 'count' ? { bg: n ? '#e2483d' : '#3f3f46', t: String(n), fs: 66 } : BADGE[kind];
     ctx.beginPath(); ctx.arc(64, 64, 54, 0, TAU); ctx.fillStyle = B.bg; ctx.fill();
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
@@ -256,13 +263,13 @@ export function createStage(container, getFrame) {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.3;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(NIGHT.fog);
-    scene.fog = new THREE.FogExp2(NIGHT.fog, 0.0052);
+    scene.fog = new THREE.FogExp2(NIGHT.fog, 0.0036);
     try { const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) { }
     const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 900); cam.position.set(30, 16, 34);
     const camLook = new THREE.Vector3(0, 2, 0);
@@ -270,7 +277,7 @@ export function createStage(container, getFrame) {
     // ---------------------------------------------------------------- السماء: تدرّج ليلي + نجوم + قمر
     const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, map: canvasTex(8, 512, (g, w, h) => {
         const gr = g.createLinearGradient(0, 0, 0, h);
-        gr.addColorStop(0, '#04050d'); gr.addColorStop(0.32, '#0b1030'); gr.addColorStop(0.47, '#2a2350'); gr.addColorStop(0.52, '#4a3460'); gr.addColorStop(0.56, '#1a1426'); gr.addColorStop(1, '#07060b');
+        gr.addColorStop(0, '#0d1230'); gr.addColorStop(0.3, '#1c2652'); gr.addColorStop(0.46, '#3c3a6e'); gr.addColorStop(0.52, '#6a5584'); gr.addColorStop(0.57, '#2b2640'); gr.addColorStop(1, '#14121c');
         g.fillStyle = gr; g.fillRect(0, 0, w, h);
     }) }));
     scene.add(sky);
@@ -287,12 +294,17 @@ export function createStage(container, getFrame) {
 
     // ---------------------------------------------------------------- الإضاءة
     // قمر بارد (الظلال) + سماء خافتة + إنارة دافية لكل مجموعة انتظار + كشافات منطقة الإشارة + كشاف البرج
-    const hemi = new THREE.HemisphereLight('#7f8fd0', '#0d0b14', 0.45); scene.add(hemi);
+    const hemi = new THREE.HemisphereLight('#b7c3f0', '#3a3350', 0.85); scene.add(hemi);
     const moonL = new THREE.DirectionalLight('#aebfff', 0.75); moonL.position.set(-24, 36, -30); moonL.target.position.set(0, 0, 0); scene.add(moonL.target);
     moonL.castShadow = true; moonL.shadow.mapSize.set(1024, 1024); moonL.shadow.bias = -0.0006;
     Object.assign(moonL.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 100 }); scene.add(moonL);
-    const front = new THREE.DirectionalLight('#ffd9b8', 0.35); front.position.set(6, 10, 30); scene.add(front);   // إضاءة وجوه خفيفة من جهة الكاميرا
+    const front = new THREE.DirectionalLight('#ffe2c6', 0.9); front.position.set(6, 10, 30); scene.add(front);   // إضاءة وجوه خفيفة من جهة الكاميرا
     const lamps = CLUSTERS.map(([x, z]) => { const l = new THREE.PointLight('#ffb36b', 9, 13, 1.6); l.position.set(x, 3.4, z); scene.add(l); return l; });
+    // مصدر مشع: فانوس ضوء كبير معلّق فوق السطح — يشيل السواد عن اللاعبين بنور دافي ناعم
+    const orb = new THREE.Group(); orb.position.set(0, 13, ROOF.cz + 1); scene.add(orb);
+    const orbL = new THREE.PointLight('#ffe3bf', 170, 60, 1.25); orb.add(orbL);
+    orb.add(new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff3dc', toneMapped: false })));
+    const orbHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#ffd9a8', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); orbHalo.scale.setScalar(9); orb.add(orbHalo);
     const focusL = new THREE.SpotLight('#fff1dc', 0, 40, 0.24, 0.45, 1.2); focusL.position.set(0, 18, 12); scene.add(focusL); scene.add(focusL.target);
 
     // ---------------------------------------------------------------- المدينة: مباني بنوافذ مضيئة (أمر رسم واحد)
@@ -305,7 +317,7 @@ export function createStage(container, getFrame) {
         g.globalAlpha = 1;
     });
     winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping; winTex.repeat.set(2, 5);
-    const cityMat = new THREE.MeshStandardMaterial({ color: '#0e1222', roughness: 0.75, metalness: 0.2, emissive: '#ffffff', emissiveMap: winTex, emissiveIntensity: 1.25, envMapIntensity: 0.3 });
+    const cityMat = new THREE.MeshStandardMaterial({ color: '#0e1222', roughness: 0.75, metalness: 0.2, emissive: '#ffffff', emissiveMap: winTex, emissiveIntensity: 0.95, envMapIntensity: 0.3 });
     {
         const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
         const N = 240, city = new THREE.InstancedMesh(bg, cityMat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
@@ -495,7 +507,7 @@ export function createStage(container, getFrame) {
     try {
         composer = new EffectComposer(r);
         composer.addPass(new RenderPass(scene, cam));
-        composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 288), 0.55, 0.6, 0.82));
+        composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 288), 0.3, 0.7, 0.9));
         composer.addPass(new OutputPass());
     } catch (e) { composer = null; }
 
@@ -556,7 +568,7 @@ export function createStage(container, getFrame) {
     const P = new THREE.Vector3(), Lk = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3(), tmpL = new THREE.Vector3();
     const tmpColor = new THREE.Color(), tmpC2 = new THREE.Color();
     const vo = { x: 0, y: 0 };
-    const mood = { hemi: 0.45, moon: 0.75, lamps: 1, city: 1.25, focus: 0, red: 0, search: 0 };
+    const mood = { hemi: 0.85, moon: 0.9, lamps: 1, city: 0.95, focus: 0, red: 0, search: 0, orb: 1 };
     let raf = 0, last = -1e9, lite = false, pf = { n: 0, s: 0, w: 0 }, fwFor = '';
     const mob = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // المخرج: لقطة لها اسم — لو تغيّر الاسم وفيها «قطع» تنتقل الكاميرا فوراً، وإلا تنزلق
@@ -593,29 +605,30 @@ export function createStage(container, getFrame) {
         else if (k === 'over') drawLed(res && res.winner === 'in' ? 'انكشف!' : res && res.winner === 'out' ? 'خارج التغطية فاز' : 'انتهت', G.words ? 'الكلمة: ' + G.words.word : '', '');
 
         // ---- الأجواء: وقت الدور الانتظار خافت · التصويت أحمر · الكشف: المدينة تطفي والكشاف يدوّر
-        let tHemi = 0.45, tMoon = 0.75, tLamps = 1, tCity = 1.25, tFocus = 0, tRed = 0, tSearch = 0; focus = null;
-        if (k === 'deal') { tLamps = 0.55; tCity = 0.9; }
-        if (turn) { tHemi = 0.22; tMoon = 0.4; tLamps = 0.35; tCity = 0.85; }
-        if (k === 'vote' || k === 'runoff') { tHemi = 0.32; tMoon = 0.55; tLamps = 0.6; tCity = 0.7; tRed = 1; }
+        let tHemi = 0.85, tMoon = 0.9, tLamps = 1, tCity = 0.95, tFocus = 0, tRed = 0, tSearch = 0, tOrb = 1; focus = null;
+        if (k === 'deal') { tLamps = 0.8; tCity = 0.8; }
+        if (turn) { tHemi = 0.6; tMoon = 0.65; tLamps = 0.7; tOrb = 0.8; }
+        if (k === 'vote' || k === 'runoff') { tHemi = 0.65; tMoon = 0.7; tLamps = 0.8; tCity = 0.75; tRed = 0.6; }
         if (k === 'reveal') {
             const blk = ease(span(u, 0.05, 0.25));
-            tHemi = 0.45 - blk * 0.33; tMoon = 0.75 - blk * 0.55; tLamps = 1 - blk * 0.9; tCity = 1.25 - blk * 1.15; tRed = 0.5;
+            tHemi = 0.85 - blk * 0.5; tMoon = 0.9 - blk * 0.5; tLamps = 1 - blk * 0.75; tCity = 0.95 - blk * 0.85; tOrb = 1 - blk * 0.55; tRed = 0.4;
             tSearch = u > 0.2 ? 1 : 0; if (accused && u > 0.66) { focus = accused; tFocus = 1; }
         }
         if (k === 'unmask' || k === 'guess' || k === 'guessed') {
-            tHemi = 0.16; tMoon = 0.3; tLamps = 0.15; focus = accused; tFocus = 1; tSearch = 0.7;
-            tCity = G.accusedOut ? 0.1 + (k === 'unmask' && el < 1600 ? (Math.random() < 0.3 ? 0.9 : 0) : 0) : 0.9; tRed = G.accusedOut ? 1 : 0;
-            if (k === 'guessed' && G.guessOk) { tCity = 1.3; tRed = 0.3; }
+            tHemi = 0.4; tMoon = 0.45; tLamps = 0.35; tOrb = 0.5; focus = accused; tFocus = 1; tSearch = 0.7;
+            tCity = G.accusedOut ? 0.15 + (k === 'unmask' && el < 1600 ? (Math.random() < 0.3 ? 0.7 : 0) : 0) : 0.85; tRed = G.accusedOut ? 0.7 : 0;
+            if (k === 'guessed' && G.guessOk) { tCity = 1.1; tRed = 0.2; }
         }
-        if (k === 'over') { tHemi = 0.5; tMoon = 0.8; tLamps = 1.1; tCity = 1.4; tFocus = winners.length && winners.length <= 3 ? 0.8 : 0; }
+        if (k === 'over') { tHemi = 0.9; tMoon = 0.9; tLamps = 1.1; tCity = 1.1; tFocus = winners.length && winners.length <= 3 ? 0.8 : 0; }
         const km = 1 - Math.exp(-dt * 3);
         mood.hemi += (tHemi - mood.hemi) * km; mood.moon += (tMoon - mood.moon) * km; mood.lamps += (tLamps - mood.lamps) * km;
-        mood.city += (tCity - mood.city) * (k === 'unmask' ? 0.5 : km); mood.focus += (tFocus - mood.focus) * km; mood.red += (tRed - mood.red) * km; mood.search += (tSearch - mood.search) * km;
-        hemi.intensity = mood.hemi; moonL.intensity = mood.moon; front.intensity = 0.35 * (0.4 + 0.6 * mood.hemi / 0.45);
+        mood.city += (tCity - mood.city) * (k === 'unmask' ? 0.5 : km); mood.focus += (tFocus - mood.focus) * km; mood.orb += (tOrb - mood.orb) * km; mood.red += (tRed - mood.red) * km; mood.search += (tSearch - mood.search) * km;
+        hemi.intensity = mood.hemi; moonL.intensity = mood.moon; front.intensity = 0.9 * (0.5 + 0.5 * mood.hemi / 0.85);
+        orbL.intensity = 170 * mood.orb; orbHalo.material.opacity = 0.55 * mood.orb; orb.position.y = 13 + Math.sin(t * 0.6) * 0.25;
         lamps.forEach((l, i) => { l.intensity = mood.lamps * (8 + Math.sin(t * 3.1 + i * 1.7) * 0.4); });
         bulbs.mesh.material.color.set('#ffcf8a').multiplyScalar(0.35 + 0.65 * Math.min(1, mood.lamps));
         cityMat.emissiveIntensity = mood.city;
-        tmpColor.set(NIGHT.fog).lerp(tmpC2.set('#2a0c16'), mood.red * 0.55); scene.background.copy(tmpColor); scene.fog.color.copy(tmpColor);
+        tmpColor.set(NIGHT.fog).lerp(tmpC2.set('#3a1a2a'), mood.red * 0.45); scene.background.copy(tmpColor); scene.fog.color.copy(tmpColor);
         beaconMat.color.set('#ff3b3b').multiplyScalar(Math.sin(t * 3) > 0.2 ? 1.6 : 0.25);
 
         // موجات الإشارة: أسرع وقت الدور، حمراء وقت التصويت، تنقطع لما ينكشف خارج التغطية
@@ -625,7 +638,7 @@ export function createStage(container, getFrame) {
         waves.forEach((w) => {
             const q = (t * speed + w.ph) % 1, sc = 1 + q * 16;
             w.m.scale.set(sc, sc, sc); w.m.material.color.copy(tmpColor);
-            w.m.material.opacity = broken || (k === 'reveal' && u > 0.1) ? 0 : (1 - q) * 0.6;
+            w.m.material.opacity = broken || (k === 'reveal' && u > 0.1) ? 0 : (1 - q) * 0.35;
         });
         waves.band.material.color.copy(tmpColor); waves.band.material.opacity = turn ? 0.9 : 0.45;
 
@@ -646,7 +659,7 @@ export function createStage(container, getFrame) {
             let glowC = NIGHT.signal, glowO = 0, badge = null, badgeN = null, anim = 'idle';
             if (p.left) anim = 'still';
             else if (k === 'deal') anim = 'read';
-            else if (k === 'write' && inBatch) { badge = gp.sent ? 'sent' : 'typing'; anim = gp.sent ? 'idle' : 'type'; }
+            else if (k === 'write' && inBatch) { badge = gp.sent ? 'sent' : 'typing'; badgeN = gp.sent ? null : Math.floor(t * 3.2); anim = gp.sent ? 'idle' : 'type'; }
             else if (k === 'show' && inBatch) { badge = gp.hint ? null : 'none'; }
             else if (k === 'talk') anim = 'chat';
             else if (k === 'vote' || k === 'runoff') { const cand = !G.runoff || G.runoff.indexOf(p.id) >= 0; badge = gp.voted ? 'voted' : null; anim = gp.voted ? 'still' : 'read'; if (G.runoff && cand) { glowC = '#ff8a8a'; glowO = 0.5; } }
@@ -673,13 +686,15 @@ export function createStage(container, getFrame) {
             f.flash = Math.max(0, f.flash - dt * 1.4);
             f.glow.material.color.set(f.flash > 0 ? '#8ff0b4' : glowC); f.glow.material.opacity = Math.min(0.85, glowO + f.flash * 0.7);
             f.glow.position.set(f.ch.position.x, f.ch.position.y + 0.02, f.ch.position.z);
-            if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
+            if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : badge === 'typing' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
             drawName(f.name, p.name, p.seat + 1, inBatch && turn ? '#8fb0ff' : (p.id === accused && (k === 'unmask' || k === 'guess' || k === 'guessed')) ? (G.accusedOut ? '#ef4444' : '#3b82f6') : null, p.left);
             f.name.visible = !(k === 'show' && inBatch);
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
             f.name.position.copy(f.ch.position); f.name.position.y += 3.35;
-            f.badge.position.copy(f.ch.position); f.badge.position.y += 4.1;
+            f.badge.position.copy(f.ch.position);
+            if (badge === 'typing') { const a = -f.root.rotation.y; f.badge.position.x += Math.cos(a) * 1.0; f.badge.position.z -= Math.sin(a) * 1.0; f.badge.position.y += 2.85; }   // فقاعة الكتابة جنب الرأس
+            else f.badge.position.y += 4.1;
         });
 
         // ---- بقع منطقة الإشارة
@@ -732,7 +747,7 @@ export function createStage(container, getFrame) {
         if (shot.justCut) { cam.position.copy(P); camLook.copy(Lk); shot.justCut = false; }
         else { const kc = 1 - Math.exp(-dt * (shot.rate || 2.2) * (mob ? 0.7 : 1)); cam.position.lerp(P, kc); camLook.lerp(Lk, kc); }
         cam.lookAt(camLook);
-        const fov = (asp < 0.8 ? 60 : asp < 1.3 ? 50 : 42) - (shot.close ? 6 : 0);
+        const fov = asp < 0.8 ? 60 : asp < 1.3 ? 50 : 42;
         if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * 0.2; cam.updateProjectionMatrix(); }
         const tall = asp < 0.8; let sx = 0, sy = 0;
         if (!G) { if (tall) sy = 0.2; else sx = -0.15; }
@@ -745,7 +760,7 @@ export function createStage(container, getFrame) {
         const seg = camLook.clone().sub(cam.position), segL = seg.length(); seg.normalize();
         for (const [id, f] of figs) {
             let hide = false;
-            if (id !== shot.subject && (shot.close || shot.occl)) { headPos(f, tmpV).y -= 0.8; const rel = tmpV.sub(cam.position), along = rel.dot(seg); hide = along > 0 && along < segL - (shot.close ? 0.35 : 1.2) && rel.addScaledVector(seg, -along).length() < (shot.close ? 1.9 : 1.3); }
+            if (id !== shot.subject && (shot.close || shot.occl)) { headPos(f, tmpV).y -= 0.8; const rel = tmpV.sub(cam.position), along = rel.dot(seg); hide = along > 0 && along < segL - (shot.close ? 0.5 : 1.2) && rel.addScaledVector(seg, -along).length() < (shot.close ? 1.5 : 1.3); }
             f.ch.visible = !hide;
             if (hide || (shot.close && id !== shot.subject)) { f.name.visible = false; f.badge.visible = false; }
         }
@@ -764,9 +779,9 @@ export function createStage(container, getFrame) {
     /** لقطة وجه: قدّام الشخصية وأعلى شوي، مع دفع بطيء للداخل */
     function face(f, s, dist, side, lift) {
         headPos(f, tmpV);
-        const yaw = yawOf(f) + (side || 0), d = dist * 1.35 - Math.min(s, 4) * 0.12;
-        P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y + (lift == null ? 0.25 : lift), tmpV.z + Math.cos(yaw) * d);
-        Lk.set(tmpV.x, tmpV.y - 0.55, tmpV.z);
+        const yaw = yawOf(f) + (side || 0), d = dist * 2.05 - Math.min(s, 4) * 0.1;
+        P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y + (lift == null ? 0.25 : lift) + 0.5, tmpV.z + Math.cos(yaw) * d);
+        Lk.set(tmpV.x, tmpV.y - 0.35, tmpV.z);
     }
     function direct(k, u, el, G, batchIds, accused, winners, ordered, t) {
         const asp = (container.clientWidth || 1) / (container.clientHeight || 1), far = asp < 0.8 ? 1.7 : asp < 1.3 ? 1.2 : 1;
@@ -792,10 +807,10 @@ export function createStage(container, getFrame) {
         if ((k === 'write' || k === 'show') && batchIds.length) {
             const n = batchIds.length, spread = (n - 1) * FRONT_GAP / 2;
             const C = tmpL.set(PAD.x, PAD.h + 2.2, PAD.z);
-            const medium = (tag, cut) => { const s = setShot(tag, { cut, occl: true, rate: cut ? 3 : 1.8 }); const side = [0.32, -0.32, 0][G.batch % 3], d = (7.2 + spread * 1.25 - Math.min(s, 6) * 0.15) * far; P.set(C.x + Math.sin(side) * d, C.y + 1.1, C.z + Math.cos(side) * d); Lk.set(C.x, C.y - 0.35, C.z); };
+            const medium = (tag, cut) => { const s = setShot(tag, { cut, occl: true, rate: cut ? 3 : 1.8 }); const side = [0.32, -0.32, 0][G.batch % 3], d = (9.8 + spread * 1.45 - Math.min(s, 6) * 0.12) * far; P.set(C.x + Math.sin(side) * d, C.y + 2.2, C.z + Math.cos(side) * d); Lk.set(C.x, C.y + 1.0, C.z); };
             if (k === 'show') return medium('show-' + G.batch, true);
             // أول ثانيتين: لقطة متوسطة وهم يمشون للدائرة · بعدها وجوه الدفعة بالتناوب (قطع كل 2.6ث) · وكل دورة ترجع للمتوسطة
-            if (el < 2300) return medium('walk-' + G.batch, false);
+            if (el < 2300) return medium('walk-' + G.batch, true);
             const cyc = Math.floor((el - 2300) / 2600), slot = cyc % (n + 1);
             if (slot === n) return medium('med-' + G.batch + '-' + cyc, true);
             const f = figs.get(batchIds[slot]); if (!f || f.walking) return medium('med-' + G.batch, false);
@@ -828,8 +843,8 @@ export function createStage(container, getFrame) {
             // لقطة البطل: منخفضة وتدور حوله، والبرج ورا
             const s = setShot('hero-' + k, { cut: k !== 'guessed', subject: accused, close: true, rate: 3 });
             headPos(af, tmpV);
-            const yaw = yawOf(af) + 0.45 + s * 0.06 * (k === 'guess' ? 1 : 0.5), d = (k === 'guess' ? 4.6 : 5.4) * Math.min(far, 1.4);
-            P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y - 0.7, tmpV.z + Math.cos(yaw) * d); Lk.set(tmpV.x, tmpV.y - 0.1, tmpV.z); return;
+            const yaw = yawOf(af) + 0.45 + s * 0.06 * (k === 'guess' ? 1 : 0.5), d = (k === 'guess' ? 7 : 8) * Math.min(far, 1.4);
+            P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y - 0.2, tmpV.z + Math.cos(yaw) * d); Lk.set(tmpV.x, tmpV.y - 0.7, tmpV.z); return;
         }
         if (k === 'over') {
             if (winners.length && winners.length <= 3) {
@@ -919,6 +934,7 @@ export function createStage(container, getFrame) {
         },
         /** صاحب اللقطة القريبة الحالية (لاسمه أسفل الشاشة) أو null */
         subject() { return shot.close ? shot.subject : null; },
+        /* للفحص بالاختبارات */ _peek(id) { const f = figs.get(id); if (!f) return null; const w = new THREE.Vector3(); f.badge.getWorldPosition(w); const c = w.clone().project(cam); return { badge: f.badge.visible, name: f.name.visible, op: f.name.material.opacity, w: w.toArray().map((x) => +x.toFixed(2)), scr: [+(c.x).toFixed(2), +(c.y).toFixed(2), +(c.z).toFixed(3)], chVis: f.ch.visible, key: f.badge.userData.key }; },
         isLite: () => lite,
         dispose() {
             cancelAnimationFrame(raf); ro.disconnect();
