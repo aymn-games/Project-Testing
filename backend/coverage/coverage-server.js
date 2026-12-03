@@ -6,8 +6,8 @@
  * الرقم. كل منطق الغرف والمباراة بـ coverage-rooms.js (بدون شبكة)، وهنا بس
  * فك وتغليف إطارات WebSocket.
  *
- * الدخول للعب بدون حساب (الاسم بس). لو اللاعب مسجّل وموثّق بتيك توك يوصل
- * يوزره لشاشة البث عشان نقاط المنصة (reportMatchPoints).
+ * الدخول للعب بدون حساب (الاسم بس). لو اللاعب مسجّل: شخصيته تطلع بشكلها المحفوظ
+ * بالبروفايل، ولو موثّق بتيك توك يوصل يوزره لشاشة البث عشان نقاط المنصة (reportMatchPoints).
  */
 'use strict';
 
@@ -20,10 +20,13 @@ var Rooms = require('./coverage-rooms');
 
 var TICK_MS = 100, MAX_MSG = 8 * 1024, SILENT_MS = 75 * 1000;
 
+// حساب الموقع (اختياري): يوزر تيك توك الموثّق للنقاط، وشكل الشخصية المحفوظ بالبروفايل (characterLook)
 var _accountOf = function (token) {
     var u = require('../auth/auth-service').validateSession(String(token || ''));
     if (!u) return null;
-    return { tiktok: u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null };
+    var look = null;
+    try { look = require('../collectibles/collectibles-service').getCharacterLook(u.id); } catch (e) { look = null; }
+    return { tiktok: u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null, look: look };
 };
 
 var hub = Rooms.createHub({

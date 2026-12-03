@@ -4,7 +4,7 @@
  * تراس على سطح ناطحة سحاب وقت «الساعة الزرقاء» بعد الغروب: المدينة حوله، ولوحة شاشة على الطرف بلمبة إشارة
  * وموجات إشارة هادية. المنتظرين بمجموعات صغيرة على أرضيات خشب تحت لمبات دافية،
  * وصاحب الدور يمشي لـ«منطقة الإشارة» الحجرية بالنص ويوقف تحت ضوء ناعم.
- * الشخصيات نفس شخصيات «سفينة النجاة» بقصات شعر مختلفة (oc-looks.js).
+ * الشخصيات: شخصيات البروفايل المشتركة (makeVrmRig) بشكل حساب كل لاعب، واللي بدون حساب شكل ثابت.
  *
  * الإخراج (direct): لقطات لها أسماء — قطع مباشر بين وجوه اللاعبين، ودرون بالافتتاحية
  * والتصويت، وبالكشف تطفي المدينة والكشاف يدوّر لين يثبت على المتّهم.
@@ -15,12 +15,15 @@
  * يرجع { project(id), subject(), dispose() }
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+// شخصيات البروفايل المشتركة (docs/CHARACTERS.md) والحركات المسجّلة
+import { makeVrmRig } from '../../js/agp-vrm-characters.js';
+import { loadClips } from '../birthday-party/rig3d.js';
+try { Promise.resolve(loadClips(new URL('../birthday-party/anims/', import.meta.url).href)).catch(() => {}); } catch (e) { }
 
 const Looks = window.OCLooks;
 const TAU = Math.PI * 2;
@@ -78,150 +81,23 @@ function canvasTex(w, h, draw) {
 }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
-// ---------------------------------------------------------------- الشخصية (نفس سفينة النجاة)
+// ---------------------------------------------------------------- الشخصية: شخصية البروفايل المشتركة
+// صاحب الحساب بشكله المحفوظ بالبروفايل، واللي بدون حساب شكل ثابت من اسمه (oc-looks.js) — نفس صورته بالجوال
 function add(par, geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; par.add(m); return m; }
-const sph = (r, w, h) => new THREE.SphereGeometry(r, w || 16, h || 12);
-const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 10);
-
-/** قصات الشعر — كل وحدة تنحط على مجموعة الرأس (نصف قطر الرأس .62 والوجه باتجاه +z). */
-function hairCap(head, hm, k) { const c = add(head, new THREE.SphereGeometry(0.67 * (k || 1), 24, 14, 0, TAU, 0, Math.PI * 0.52), hm, 0, 0.04, -0.05); c.rotation.x = -0.32; return c; }
-function fringe(head, hm, lift) { for (let i = -2; i <= 2; i++) add(head, sph(0.2, 10, 8), hm, i * 0.17, 0.36 - Math.abs(i) * 0.03 + (lift || 0), 0.46 - Math.abs(i) * 0.05).scale.set(1, 0.7, 0.6); }
-function onHead(dirX, dirY, dirZ, r) { return new THREE.Vector3(dirX, dirY, dirZ).normalize().multiplyScalar(r); }
-const HAIR = {
-    spiky(head, hm) {
-        hairCap(head, hm);
-        [[0, 1, 0.15], [0.45, 0.85, 0.1], [-0.45, 0.85, 0.1], [0.3, 0.8, -0.5], [-0.3, 0.8, -0.5], [0, 0.7, -0.75], [0.15, 0.95, 0.5], [-0.2, 0.9, 0.45]].forEach(([x, y, z]) => {
-            const d = new THREE.Vector3(x, y, z).normalize(), c = add(head, new THREE.ConeGeometry(0.14, 0.46, 7), hm);
-            c.position.copy(d.clone().multiplyScalar(0.66)); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-        });
-        fringe(head, hm);
-    },
-    curly(head, hm) {
-        hairCap(head, hm, 1.03);
-        for (let i = 0; i < 22; i++) {
-            const a = i * 2.39996, y = 1 - (i / 21) * 1.15, r = Math.sqrt(Math.max(0, 1 - y * y));
-            const d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-            if (d.z > 0.45 && d.y < 0.35) continue;   // الوجه مكشوف
-            add(head, sph(0.19, 8, 6), hm).position.copy(d.normalize().multiplyScalar(0.68));
-        }
-        fringe(head, hm, 0.04);
-    },
-    mohawk(head, hm) {
-        const b = add(head, new THREE.SphereGeometry(0.635, 22, 12, 0, TAU, 0, Math.PI * 0.5), M(hm.color.getStyle(), { roughness: 0.7, transparent: true, opacity: 0.55 }), 0, 0.02, -0.03); b.rotation.x = -0.25;
-        for (let i = 0; i < 7; i++) {
-            const a = -0.35 + i * 0.32, d = new THREE.Vector3(0, Math.cos(a), -Math.sin(a));
-            const s = add(head, sph(0.2, 10, 8), hm); s.position.copy(d.clone().multiplyScalar(0.7)); s.scale.set(0.4, 1.25 - Math.abs(i - 2) * 0.08, 0.9); s.rotation.x = -a;
-        }
-    },
-    quiff(head, hm) {
-        hairCap(head, hm);
-        const q = add(head, sph(0.34, 14, 10), hm, 0, 0.58, 0.26); q.scale.set(1.35, 0.9, 1); q.rotation.x = -0.5;
-        add(head, sph(0.5, 16, 12), hm, 0, -0.05, -0.28).scale.set(1.15, 1, 0.8);
-        for (const s of [-1, 1]) add(head, sph(0.16, 8, 6), hm, s * 0.52, 0.18, 0.2).scale.set(0.6, 1, 1);
-    },
-    buzz(head, hm) {
-        const b = add(head, new THREE.SphereGeometry(0.64, 22, 12, 0, TAU, 0, Math.PI * 0.48), hm, 0, 0.03, -0.04); b.rotation.x = -0.28;
-        add(head, sph(0.45, 14, 10), hm, 0, -0.05, -0.3).scale.set(1.2, 1, 0.75);
-    },
-    side(head, hm) {
-        hairCap(head, hm);
-        const sw = add(head, sph(0.3, 14, 10), hm, -0.18, 0.42, 0.36); sw.scale.set(1.7, 0.62, 0.75); sw.rotation.z = 0.32;
-        add(head, sph(0.18, 10, 8), hm, 0.42, 0.3, 0.33).scale.set(0.8, 0.8, 0.6);
-        add(head, sph(0.5, 16, 12), hm, 0, -0.05, -0.28).scale.set(1.15, 1, 0.8);
-    },
-    ponytail(head, hm) {
-        hairCap(head, hm); fringe(head, hm);
-        const t = add(head, cap(0.16, 0.62), hm, 0, -0.18, -0.78); t.rotation.x = 0.55;
-        add(head, new THREE.TorusGeometry(0.13, 0.05, 6, 14), M('#f472b6'), 0, 0.15, -0.66).rotation.x = 0.9;
-    },
-    bun(head, hm) {
-        hairCap(head, hm); fringe(head, hm);
-        add(head, sph(0.29, 14, 10), hm, 0, 0.66, -0.26);
-        add(head, new THREE.TorusGeometry(0.2, 0.05, 6, 16), M('#fbbf24', { metalness: 0.4 }), 0, 0.5, -0.2).rotation.x = Math.PI / 2 - 0.4;
-    },
-    long(head, hm) {
-        hairCap(head, hm); fringe(head, hm);
-        add(head, cap(0.5, 0.75), hm, 0, -0.5, -0.32).scale.set(1.16, 1, 0.48);
-        for (const s of [-1, 1]) { const l = add(head, cap(0.14, 0.62), hm, s * 0.57, -0.36, 0.08); l.rotation.z = s * 0.08; }
-    },
-    bob(head, hm) {
-        hairCap(head, hm, 1.02);
-        add(head, new THREE.SphereGeometry(0.71, 24, 14, Math.PI / 2 + 0.95, TAU - 1.9, Math.PI * 0.28, Math.PI * 0.46), hm, 0, 0.02, -0.03);
-        for (let i = -2; i <= 2; i++) add(head, sph(0.19, 10, 8), hm, i * 0.18, 0.32, 0.47 - Math.abs(i) * 0.05).scale.set(1, 0.6, 0.55);
-    },
-    twinbuns(head, hm) {
-        hairCap(head, hm); fringe(head, hm);
-        for (const s of [-1, 1]) { add(head, sph(0.23, 12, 10), hm, s * 0.44, 0.56, -0.12); add(head, sph(0.08, 8, 6), M('#a78bfa'), s * 0.3, 0.5, 0.04); }
-    },
-    pigtails(head, hm) {
-        hairCap(head, hm); fringe(head, hm);
-        for (const s of [-1, 1]) { const p = add(head, cap(0.16, 0.55), hm, s * 0.62, -0.32, -0.12); p.rotation.z = s * 0.12; add(head, sph(0.09, 10, 8), M('#f472b6'), s * 0.6, 0.08, -0.1); }
-    }
-};
-
-/** يدمج القطع الثابتة داخل كل مجموعة حسب الخامة (أوامر رسم أقل بكثير بدون ما يتغيّر الشكل). */
-function bake(group) {
-    const byMat = new Map();
-    group.children.slice().forEach((o) => {
-        if (!o.isMesh) return;
-        o.updateMatrix();
-        const g = o.geometry.index ? o.geometry : null;
-        if (!g || !g.attributes.uv) return;
-        let arr = byMat.get(o.material); if (!arr) byMat.set(o.material, arr = []);
-        arr.push(o);
-    });
-    byMat.forEach((list, mat) => {
-        if (list.length < 2) return;
-        const geos = list.map((o) => { const c = o.geometry.clone(); c.applyMatrix4(o.matrix); return c; });
-        let merged = null; try { merged = mergeGeometries(geos, false); } catch (e) { merged = null; }
-        geos.forEach((gq) => gq.dispose());
-        if (!merged) return;
-        list.forEach((o) => { group.remove(o); o.geometry.dispose(); });
-        const m = new THREE.Mesh(merged, mat); m.castShadow = true; group.add(m);
-    });
-}
-
-function buildFigure(look) {
-    const L = Looks.get(look), G = new THREE.Group();
-    const skin = M(L.skin, { roughness: 0.5 }), outfit = M(L.outfit), hm = M(L.hair, { roughness: 0.45 });
-    const shade = new THREE.Color(L.outfit).multiplyScalar(0.75).getStyle();
-    const legs = [], arms = [];
-    for (const x of [-0.17, 0.17]) {
-        const l = new THREE.Group(); l.position.set(x, 0.78, 0);
-        add(l, cap(0.13, 0.42), M(L.pants), 0, -0.32, 0);
-        add(l, sph(0.19, 12, 8), M('#f8fafc'), 0, -0.7, 0.07).scale.set(1, 0.62, 1.35);
-        add(l, new THREE.CylinderGeometry(0.19, 0.19, 0.05, 12), M('#334155'), 0, -0.77, 0.07);
-        G.add(l); legs.push(l);
-    }
-    const body = new THREE.Group(); G.add(body);
-    add(body, cap(0.36, 0.42), outfit, 0, 1.18, 0).scale.set(1, 1, 0.82);
-    add(body, new THREE.TorusGeometry(0.3, 0.06, 8, 18), M('#ffffff'), 0, 1.52, 0).rotation.x = Math.PI / 2;
-    add(body, new THREE.CylinderGeometry(0.37, 0.37, 0.09, 16), M(shade), 0, 0.93, 0);
-    add(body, sph(0.07, 8, 6), M('#fde68a'), 0, 1.22, 0.31);
-    add(body, new THREE.CylinderGeometry(0.13, 0.15, 0.16, 10), skin, 0, 1.66, 0);
-    for (const s of [-1, 1]) {
-        const a = new THREE.Group(); a.position.set(s * 0.44, 1.42, 0);
-        add(a, cap(0.1, 0.34), outfit, 0, -0.24, 0); add(a, sph(0.12, 10, 8), skin, 0, -0.52, 0);
-        a.rotation.z = s * 0.2; G.add(a); arms.push(a);
-    }
-    const head = new THREE.Group(); head.position.y = 2.18; G.add(head);
-    add(head, sph(0.62, 26, 20), skin).scale.set(1, 0.96, 0.94);
-    for (const s of [-1, 1]) add(head, sph(0.13, 10, 8), skin, s * 0.6, -0.04, 0).scale.set(0.6, 1, 0.8);
-    (HAIR[L.style] || HAIR.buzz)(head, hm);
-    const eyeB = M('#1e1b2e', { roughness: 0.2 }), eyeW = M('#ffffff', { roughness: 0.2 }), cheek = M('#fb7185', { transparent: true, opacity: 0.55 });
-    for (const s of [-1, 1]) {
-        add(head, sph(0.12, 12, 10), eyeB, s * 0.22, -0.02, 0.53).scale.set(0.85, 1.15, 0.5);
-        add(head, sph(0.04, 6, 5), eyeW, s * 0.22 + 0.03, 0.05, 0.59);
-        add(head, cap(0.025, 0.13), hm, s * 0.22, 0.2, 0.55).rotation.z = Math.PI / 2 + s * 0.15;
-        add(head, sph(0.09, 8, 6), cheek, s * 0.36, -0.2, 0.47).scale.set(1, 0.55, 0.3);
-    }
-    const mouth = add(head, new THREE.TorusGeometry(0.08, 0.022, 6, 12, Math.PI), M('#9f1239'), 0, -0.2, 0.57); mouth.rotation.z = Math.PI;
-    bake(body); bake(head); legs.forEach(bake); arms.forEach(bake);
-    // الجوال: يطلع بين اليدين وقت كتابة التلميح، وشاشته تضوي على الوجه
-    const phone = new THREE.Group(); phone.position.set(0, 1.18, 0.5); phone.rotation.x = -0.95; phone.visible = false; G.add(phone);
-    add(phone, new THREE.BoxGeometry(0.34, 0.56, 0.05), M('#18151f', { roughness: 0.3, metalness: 0.4 }));
-    add(phone, new THREE.PlaneGeometry(0.29, 0.49), new THREE.MeshBasicMaterial({ color: '#c4b5fd', toneMapped: false }), 0, 0, 0.027);
-    G.userData = { legs, arms, head, body, mouth, phone };
+const RIG_SCALE = 1.3;   // نفس حجم الشخصيات بالمشهد (الطول تقريباً 2.7 وحدة)
+function strHash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function lookKey(p) { return p.cl ? 'cl' + JSON.stringify(p.cl) : 's' + (p.name || '') + ':' + (p.look | 0); }
+function buildFigure(p, lite) {
+    const G = new THREE.Group();
+    const rig = makeVrmRig(null, { n: strHash(p.id || p.name), look: Looks.full(p), lite: !!lite });
+    rig.root.scale.setScalar(RIG_SCALE); G.add(rig.root);
+    rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // جوال بيده (يطلع وقت قراءة الكلمة والكتابة والتصويت) — شاشته تضوي على الوجه
+    const phone = new THREE.Group(); phone.position.set(0, 1.12, 0.42); phone.rotation.x = -0.9; phone.visible = false; G.add(phone);
+    const pm = add(phone, new THREE.BoxGeometry(0.2, 0.34, 0.03), new THREE.MeshStandardMaterial({ color: '#1a1722', roughness: 0.3, metalness: 0.4 }));
+    const ps = add(phone, new THREE.PlaneGeometry(0.17, 0.3), new THREE.MeshBasicMaterial({ color: '#cfc2ff', toneMapped: false }), 0, 0, 0.017);
+    pm.userData.own = ps.userData.own = true;
+    G.userData = { rig, phone, clip: -1 };
     return G;
 }
 
@@ -235,15 +111,20 @@ function sprite(w, h, scaleY, order) {
 }
 // صور الشخصيات (نفس صورة الجوال من oc-looks.js) للبطاقة فوق الرأس
 const AV_IMG = new Map();
-function avatarImg(look) {
-    let im = AV_IMG.get(look);
-    if (!im) { im = new Image(); im.onload = () => { im._ok = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Looks.avatarSvg(look, 128).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); AV_IMG.set(look, im); }
+function avatarImg(p) {
+    const key = lookKey(p);
+    let im = AV_IMG.get(key);
+    if (!im) {
+        let svg = Looks.avatarSvg(p, 128); if (svg.indexOf('xmlns=') < 0) svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+        im = new Image(); im.onload = () => { im._ok = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); AV_IMG.set(key, im);
+        if (AV_IMG.size > 300) AV_IMG.delete(AV_IMG.keys().next().value);
+    }
     return im._ok ? im : null;
 }
 /** بطاقة الاسم فوق الرأس: صورة الشخصية بدائرة + الاسم، بخلفية زجاجية ناعمة */
-function drawName(sp, name, look, ring, dim) {
-    const av = avatarImg(look);
-    const key = [name, look, ring, dim, FONTS_OK, !!av].join('|'); if (sp.userData.key === key) return; sp.userData.key = key;
+function drawName(sp, name, p, ring, dim) {
+    const av = avatarImg(p);
+    const key = [name, lookKey(p), ring, dim, FONTS_OK, !!av].join('|'); if (sp.userData.key === key) return; sp.userData.key = key;
     const { c, tex } = sp.userData, ctx = c.getContext('2d'), W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
     ctx.font = '700 42px ' + FONT; ctx.direction = 'rtl';
@@ -621,15 +502,17 @@ export function createStage(container, getFrame) {
         const root = new THREE.Group();
         const glow = new THREE.Mesh(new THREE.CircleGeometry(1.3, 40), new THREE.MeshBasicMaterial({ color: NIGHT.signal, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, map: radialTex() }));
         glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; root.add(glow);
-        const ch = buildFigure(p.look); root.add(ch);
+        const ch = buildFigure(p, nNow > 16); root.add(ch);
         const name = sprite(512, 108, 0.85, 10); root.add(name);
         const badge = sprite(128, 128, 0.7, 12); badge.visible = false; root.add(badge);
         scene.add(root);
-        return { root, glow, ch, name, badge, look: p.look, home: new THREE.Vector3(), podH: 0, hop: -1, ph: Math.random() * 6, scale: 0.001, flash: 0, lastSent: false };
+        return { root, glow, ch, name, badge, look: lookKey(p), U: ch.userData, acc: 0, idx: figs.size, home: new THREE.Vector3(), podH: 0, hop: -1, ph: Math.random() * 6, scale: 0.001, flash: 0, lastSent: false };
     }
     function dropFig(f) {
+        // أجزاء شخصية البروفايل تنظّفها dispose حقها (بعض أشكالها مشتركة بين الشخصيات)
+        f.U.rig.dispose();
         scene.remove(f.root);
-        f.root.traverse((o) => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } else if (o.isMesh && o.geometry) { o.geometry.dispose(); if (!MATS_SET.has(o.material)) o.material.dispose(); } });
+        f.root.traverse((o) => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } else if (o.isMesh && (o.userData.own || o === f.glow)) { o.geometry.dispose(); o.material.dispose(); } });
     }
     /** مكان كل لاعب: مجموعات صغيرة متفرقة على السطح (2 بكل مجموعة، وبعدها تكبر)، كل واحد يطالع منطقة الإشارة */
     function spot(i) {
@@ -652,7 +535,7 @@ export function createStage(container, getFrame) {
         setScale(list.length);
         list.forEach((p) => {
             let f = figs.get(p.id);
-            if (f && f.look !== p.look) { dropFig(f); figs.delete(p.id); f = null; }
+            if (f && f.look !== lookKey(p)) { dropFig(f); figs.delete(p.id); f = null; }
             if (!f) { f = makeFig(p); figs.set(p.id, f); }
             const S = spot(p.seat);
             f.home.copy(S.pos); f.root.rotation.y = S.rot; f.p = p;
@@ -686,7 +569,7 @@ export function createStage(container, getFrame) {
         last = nowMs;
         const raw = clock.getDelta(), dt = Math.min(raw, 0.06), t = clock.elapsedTime;
         perf(raw);
-        F = getFrame() || {}; sync();
+        F = getFrame() || {}; sync(); frameNo++;
         const G = F.G, st = G && G.stage, k = st ? st.k : 'lobby';
         const now = F.now || Date.now();
         const el = st ? now - st.at : 0, dur = st && st.ends ? st.ends - st.at : 0, u = dur ? clamp01(el / dur) : 0;
@@ -754,7 +637,7 @@ export function createStage(container, getFrame) {
         const ordered = [...figs.values()].sort((a, b) => a.p.seat - b.p.seat);
         ordered.forEach((f) => {
             seatNo++;
-            const p = f.p, gp = pById[p.id] || {}, U = f.ch.userData, ph = t * 2 + f.ph;
+            const p = f.p, gp = pById[p.id] || {}, U = f.U, ph = t * 2 + f.ph;
             const targetScale = p.left ? 0.82 : 1;
             f.scale += (targetScale - f.scale) * (1 - Math.exp(-dt * 6));
             const pop = f.scale < 0.98 && !p.left ? Math.sin(f.scale * Math.PI) * 0.15 : 0;
@@ -782,7 +665,7 @@ export function createStage(container, getFrame) {
             else if (k === 'over' && res) {
                 const win = winners.indexOf(p.id) >= 0;
                 glowC = gp.out ? '#ff6b6b' : '#7fb0ff'; glowO = win ? 0.55 : 0; badge = gp.out ? 'out' : null;
-                anim = win ? 'cheer' : res.winner === 'none' ? 'idle' : 'sad';
+                anim = win ? 'cheer' : res.winner === 'none' ? 'idle' : 'sad'; f.solo = winners.length <= 3;   // رقصة الفوز للفائزين القليلين، والباقين يقفزون
             }
             else if (k === 'intro' && el > 2600) anim = 'wave';
             const sentNow = k === 'write' && inBatch && !!gp.sent;
@@ -794,7 +677,7 @@ export function createStage(container, getFrame) {
             f.glow.material.color.set(f.flash > 0 ? '#8ff0b4' : glowC); f.glow.material.opacity = Math.min(0.85, glowO + f.flash * 0.7);
             f.glow.position.set(f.ch.position.x, f.ch.position.y + 0.02, f.ch.position.z);
             if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : badge === 'typing' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
-            drawName(f.name, p.name, p.look, inBatch && turn ? '#c9b8ff' : (p.id === accused && (k === 'unmask' || k === 'guess' || k === 'guessed')) ? (G.accusedOut ? '#ef4444' : '#3b82f6') : null, p.left);
+            drawName(f.name, p.name, p, inBatch && turn ? '#c9b8ff' : (p.id === accused && (k === 'unmask' || k === 'guess' || k === 'guessed')) ? (G.accusedOut ? '#ef4444' : '#3b82f6') : null, p.left);
             f.name.visible = !(k === 'show' && inBatch);
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
@@ -978,35 +861,52 @@ export function createStage(container, getFrame) {
         return false;
     }
 
-    /** حركة الشخصية حسب الحدث — المنتظرين هادئين، والحركة الواضحة لصاحب الحدث بس. */
+    /**
+     * حركة الشخصية حسب الحدث، على هيكل شخصية البروفايل: حركات الحفلة المسجّلة (وقوف، مشي، تلويح، قفز، رقصة الفوز)
+     * وفوقها وضعيات يدوية للعظام (يمسك الجوال ويكتب، يرفع يدينه، يسولف). المنتظرين هادئين.
+     * بالأعداد الكبيرة البعيدين يتحدّثون كل ثالث إطار (أخف على جهاز المذيع).
+     */
+    let frameNo = 0;
     function animate(f, U, anim, dt, t, ph) {
-        const k = 1 - Math.exp(-dt * 10);
-        let y = 0, ax0 = 0, ax1 = 0, az0 = -0.2, az1 = 0.2, hx = 0, hz = Math.sin(ph * 0.4) * 0.04, ry = f.baseYaw || 0, lg = 0, hy = 0;
+        const r = U.rig, B = r.bones;
+        let clip = 0, mood = 'smile', y = 0, ry = f.baseYaw || 0;
+        if (anim === 'walk') clip = 1;
+        else if (anim === 'wave') clip = 3;
+        else if (anim === 'cheer') { clip = f.solo ? 'win' : 6; mood = 'laugh'; }
+        else if (anim === 'sad') mood = 'sad';
+        else if (anim === 'caught') mood = 'scared';
+        else if (anim === 'type' || anim === 'read') mood = 'focus';
+        else if (anim === 'shrug') mood = 'laugh';
+        if (U.clip !== clip) { r.play(clip); U.clip = clip; }
+        r.mood(mood);
         U.phone.visible = anim === 'type' || anim === 'read';
-        if (anim === 'walk') { const w = t * 11 + f.ph; lg = Math.sin(w) * 0.6; ax0 = -Math.sin(w) * 0.5; ax1 = Math.sin(w) * 0.5; y = Math.abs(Math.sin(w)) * 0.06; hz = 0; }
-        else if (anim === 'type' || anim === 'read') {
-            const tap = anim === 'type' ? Math.sin(t * 16 + f.ph) * 0.06 : 0;
-            hx = 0.5 + Math.sin(t * 1.3 + f.ph) * 0.04; hz = Math.sin(t * 0.9 + f.ph) * 0.05;
-            ax0 = -1.05 + tap; ax1 = -1.05 - tap; az0 = 0.42; az1 = -0.42;
+        f.acc += dt;
+        const important = anim !== 'idle' && anim !== 'still' && anim !== 'chat';
+        if (important || nNow <= 24 || (frameNo + f.idx) % 3 === 0) {
+            r.update(f.acc); f.acc = 0;
+            // ---- الوضعيات اليدوية فوق الحركة (العظام بوضع T: يسار الشخصية +X، والوجه +Z)
+            const set = (b, x, yy, z) => { if (B[b]) B[b].rotation.set(x, yy, z); };
+            if (anim === 'type' || anim === 'read') {
+                const tap = anim === 'type' ? Math.sin(t * 16 + f.ph) * 0.08 : 0;
+                set('LeftArm', 0, -1.15, -0.75); set('RightArm', 0, 1.15, 0.75);
+                set('LeftForeArm', 0, -1.05 - tap, 0); set('RightForeArm', 0, 1.05 - tap, 0);
+                set('Head', 0.42 + Math.sin(t * 1.3 + f.ph) * 0.03, 0, Math.sin(t * 0.9 + f.ph) * 0.04);
+            } else if (anim === 'caught') {
+                set('LeftArm', 0, 0, 1.25); set('RightArm', 0, 0, -1.25); set('LeftForeArm', 0, 0, 0.3); set('RightForeArm', 0, 0, -0.3);
+                set('Head', 0, Math.sin(t * 6) * 0.25, 0);
+            } else if (anim === 'shrug') {
+                set('LeftArm', 0, -0.5, -0.7); set('RightArm', 0, 0.5, 0.7); set('LeftForeArm', 0, -0.6, 0.6); set('RightForeArm', 0, 0.6, -0.6);
+                set('Head', 0, 0, 0.18);
+            } else if (anim === 'sad') {
+                set('Head', 0.4, 0, 0);
+            } else if (anim === 'chat') {
+                const c = t * 1.6 + f.ph * 3;
+                set('Head', 0, Math.sin(c * 0.5) * 0.35, Math.sin(c) * 0.05);
+                if (Math.sin(c * 0.7) > 0.2) { set('RightArm', 0, 0.6, 0.95 + Math.sin(c * 3) * 0.15); set('RightForeArm', 0, 0.9 + Math.sin(c * 2.3) * 0.2, 0); }
+            }
         }
-        else if (anim === 'chat') {
-            // يسولف: حركة يد ورأس هادية، كل واحد بإيقاعه
-            const c = t * 1.6 + f.ph * 3, talk = Math.sin(c * 0.7) > 0.2;
-            hy = Math.sin(c * 0.5) * 0.35; hz = Math.sin(c) * 0.06;
-            if (talk) { az1 = 0.9 + Math.sin(c * 3) * 0.25; ax1 = -0.7 + Math.sin(c * 2.3) * 0.2; }
-        }
-        else if (anim === 'wave') { az1 = 2.6 + Math.sin(t * 9) * 0.35; hz = 0.1; }
-        else if (anim === 'cheer') { const c = t * 7 + f.ph; y = Math.abs(Math.sin(c * 0.5)) * 0.8; az0 = -2.7 + Math.sin(c) * 0.3; az1 = 2.7 - Math.sin(c) * 0.3; hz = Math.sin(c) * 0.15; lg = Math.sin(c * 0.5) * 0.4; }
-        else if (anim === 'sad') { hx = 0.38; az0 = -0.08; az1 = 0.08; }
-        else if (anim === 'caught') { az0 = -2.4; az1 = 2.4; hz = Math.sin(t * 6) * 0.18; ax0 = ax1 = -0.2; }
-        else if (anim === 'shrug') { az0 = -1.1; az1 = 1.1; ax0 = ax1 = -0.6; hz = 0.18; }
-        else if (anim === 'still') { hz = 0; }
-        if (f.hop >= 0) { f.hop += dt; const q = f.hop / 0.5; if (q >= 1) f.hop = -1; else y += Math.sin(q * Math.PI) * 0.45; }
-        U.arms[0].rotation.z += (az0 - U.arms[0].rotation.z) * k; U.arms[1].rotation.z += (az1 - U.arms[1].rotation.z) * k;
-        U.arms[0].rotation.x += (ax0 - U.arms[0].rotation.x) * k; U.arms[1].rotation.x += (ax1 - U.arms[1].rotation.x) * k;
-        U.head.rotation.x += (hx - U.head.rotation.x) * k; U.head.rotation.z += (hz - U.head.rotation.z) * k; U.head.rotation.y += (hy - U.head.rotation.y) * k;
-        U.legs[0].rotation.x = lg; U.legs[1].rotation.x = -lg;
-        f.ch.position.y = (f.baseY || 0) + y + (anim === 'idle' ? Math.sin(ph * 0.7) * 0.015 : 0);
+        if (f.hop >= 0) { f.hop += dt; const q = f.hop / 0.5; if (q >= 1) f.hop = -1; else y += Math.sin(q * Math.PI) * 0.4; }
+        f.ch.position.y = (f.baseY || 0) + y;
         let dy = ry - f.ch.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         f.ch.rotation.y += dy * (1 - Math.exp(-dt * 8));
     }

@@ -7,7 +7,7 @@
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="../../auth/auth-client.js"></script>
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
@@ -15,6 +15,7 @@
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-live-presence.js" data-game="out-of-coverage"></script>
 <script src="oc-net.js"></script>
+<script src="../mafia/mafia-looks.js"></script>
 <script src="oc-looks.js"></script>
 <script src="oc-sfx.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -367,7 +368,7 @@ button { font-family: inherit; cursor: pointer; }
     }
 
     // ---------------------------------------------------------------- الرسم
-    function av(look, size) { return LK.avatarSvg(look, size || 40); }
+    function av(p, size) { return LK.avatarSvg(p, size || 40); }
     function P(id) { return S.G && S.G.players.find(function (p) { return p.id === id; }); }
     function render() {
         var R = S.room, G = S.G, lobby = !R || !R.started || !G;
@@ -388,7 +389,7 @@ button { font-family: inherit; cursor: pointer; }
         var list = R.players;
         $('lobbyCount').textContent = list.length + ' / ' + R.settings.maxPlayers;
         $('lplayers').innerHTML = list.map(function (p) {
-            return '<span class="lp' + (p.online ? '' : ' off') + '"><span class="av">' + av(p.look, 26) + '</span>' + esc(p.name) + '<button type="button" data-kick="' + p.id + '" aria-label="إخراج ' + esc(p.name) + '">✕</button></span>';
+            return '<span class="lp' + (p.online ? '' : ' off') + '"><span class="av">' + av(p, 26) + '</span>' + esc(p.name) + '<button type="button" data-kick="' + p.id + '" aria-label="إخراج ' + esc(p.name) + '">✕</button></span>';
         }).join('');
         var need = R.minPlayers, ok = list.length >= need;
         $('startBtn').disabled = !ok;
@@ -450,7 +451,7 @@ button { font-family: inherit; cursor: pointer; }
         if (showStrip) {
             $('strip').innerHTML = batch.map(function (p) {
                 var cls = p.left ? 'off' : p.sent ? 'sent' : 'typing', txt = p.left ? 'طلع من الغرفة' : p.sent ? '✓ تم الإرسال' : '✍ يكتب التلميح…';
-                return '<div class="pchip ' + cls + '"><span class="av">' + av(p.look) + '</span><div><b>' + esc(p.name) + '</b><small>' + txt + '</small></div></div>';
+                return '<div class="pchip ' + cls + '"><span class="av">' + av(p) + '</span><div><b>' + esc(p.name) + '</b><small>' + txt + '</small></div></div>';
             }).join('');
         }
         // بطاقات التلميح فوق الشخصيات (لحظة انكشاف الدفعة)
@@ -483,7 +484,7 @@ button { font-family: inherit; cursor: pointer; }
                 el = document.createElement('div'); el.setAttribute('data-h', p.id);
                 el.className = 'hcard' + (p.hint ? '' : ' empty');
                 el.style.animationDelay = (idx * 0.22) + 's';
-                el.innerHTML = '<div class="who"><span class="a">' + av(p.look, 24) + '</span>' + esc(p.name) + '</div><div class="tx">' + (p.hint ? '<i>«</i>' + esc(p.hint) + '<i>»</i>' : 'لم يرسل تلميحًا') + '</div>';
+                el.innerHTML = '<div class="who"><span class="a">' + av(p, 24) + '</span>' + esc(p.name) + '</div><div class="tx">' + (p.hint ? '<i>«</i>' + esc(p.hint) + '<i>»</i>' : 'لم يرسل تلميحًا') + '</div>';
                 layer.appendChild(el);
             }
         });
@@ -510,7 +511,7 @@ button { font-family: inherit; cursor: pointer; }
         if (!show || el.dataset.id === id) return;
         el.dataset.id = id;
         var k = S.G.stage.k;
-        $('lowerAv').innerHTML = av(p.look, 46); $('lowerName').textContent = p.name;
+        $('lowerAv').innerHTML = av(p, 46); $('lowerName').textContent = p.name;
         $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'talk' ? 'تلميحه: ' + (p.hint || '—') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
     }
     // تحديث العدّاد والمؤقت بين رسائل الخادم
@@ -523,7 +524,7 @@ button { font-family: inherit; cursor: pointer; }
         $('boardSub').textContent = 'الفئة: ' + G.cat;
         $('blist').innerHTML = list.map(function (p) {
             var dim = p.left || (k === 'runoff' && G.runoff && G.runoff.indexOf(p.id) < 0);
-            return '<div class="brow' + (dim ? ' left' : '') + ((k === 'vote' || k === 'runoff') && p.voted ? ' voted' : '') + '"><span class="av">' + av(p.look, 36) + '</span><div class="col"><div class="nm"><span>' + esc(p.name) + '</span>' + ((k === 'vote' || k === 'runoff') && p.voted ? '<i>✓ صوّت</i>' : '') + '</div>' +
+            return '<div class="brow' + (dim ? ' left' : '') + ((k === 'vote' || k === 'runoff') && p.voted ? ' voted' : '') + '"><span class="av">' + av(p, 36) + '</span><div class="col"><div class="nm"><span>' + esc(p.name) + '</span>' + ((k === 'vote' || k === 'runoff') && p.voted ? '<i>✓ صوّت</i>' : '') + '</div>' +
                 '<div class="tx' + (p.hint ? '' : ' none') + '">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div></div>';
         }).join('');
         // الخط يصغر لو اللاعبين كثير عشان القائمة تبان كاملة
@@ -572,7 +573,7 @@ button { font-family: inherit; cursor: pointer; }
         var scores = (S.room && S.room.scores) || {};
         var rows = G.players.map(function (p) { return { p: p, s: scores[p.id] || 0, d: r.points[p.id] || 0 }; }).sort(function (a, b) { return b.s - a.s || b.d - a.d; });
         $('rank').innerHTML = rows.map(function (x, i) {
-            return '<div class="rk' + (i === 0 && x.s ? ' top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="av">' + av(x.p.look, 32) + '</span><span class="nm">' + esc(x.p.name) + '</span>' +
+            return '<div class="rk' + (i === 0 && x.s ? ' top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="av">' + av(x.p, 32) + '</span><span class="nm">' + esc(x.p.name) + '</span>' +
                 (x.p.out ? '<span class="tag">📵 خارج التغطية</span>' : '') + '<span class="pt">' + x.s + (x.d ? '<em>+' + x.d + '</em>' : '') + '</span></div>';
         }).join('');
     }

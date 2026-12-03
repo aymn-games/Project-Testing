@@ -4,7 +4,8 @@
  * coverage-server.js يلفّه على WebSocket ('/ws/coverage')، ونسخة التجربة المحلية
  * (بدون خادم) تلفّه على BroadcastChannel بالمتصفح — نفس المنطق بالمكانين.
  *
- * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(auth)→{tiktok}|null, log, now}
+ * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(auth)→{tiktok, look}|null, log, now}
+ *   look = شكل شخصية اللاعب المحفوظ بالبروفايل (cl بالغرفة والمباراة)، واللي بدون حساب يطلع له شكل ثابت بالمتصفح من اسمه ورقم شكله
  *   → { open(sendFn) → client, message(client, msg), close(client), tick(), hasRoom(code), rooms }
  *
  * بروتوكول (JSON، كل رسالة فيها t):
@@ -21,7 +22,7 @@ var crypto = require('crypto');
 var Settings = require('./coverage-settings');
 var Game = require('./coverage-game');
 
-var LOOK_COUNT = 12;                 // لازم يطابق LOOKS في games/out-of-coverage/oc-looks.js
+var LOOK_COUNT = 12;                 // «رقم الشكل» للي بدون حساب: بذرة الشكل الثابت (oc-looks.js)، وزر «غيّر شكلي» يغيّره
 var HOST_GRACE_MS = 30 * 60 * 1000;  // غرفة بدون مذيع متصل أكثر من كذا ← تنقفل
 var LIVE_SEND_MS = 250, IDLE_SEND_MS = 1000;
 var RECENT_PAIRS = 40;
@@ -47,7 +48,7 @@ function createHub(deps) {
         return {
             code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.minPlayers(room.settings),
             hostOnline: !!room.hostConn, matches: room.matches, scores: room.scores,
-            players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; })
+            players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; })
         };
     }
     function broadcastRoom(room) { var msg = { t: 'room', room: publicRoom(room) }; roomClients(room).forEach(function (c) { send(c, msg); }); }
@@ -78,7 +79,7 @@ function createHub(deps) {
     }
 
     function startGame(room) {
-        var roster = room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, tiktok: p.tiktok }; });
+        var roster = room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, tiktok: p.tiktok }; });
         room.game = Game.createGame(roster, room.settings, {
             now: now, recent: room.recent, intro: room.matches ? 'short' : 'long',
             isOnline: function (id) { return isOnline(room, id); },
@@ -136,7 +137,7 @@ function createHub(deps) {
             if (jr.players.some(function (q) { return q.name.toLowerCase() === name.toLowerCase(); })) return send(c, { t: 'err', err: 'الاسم مستخدم، اختار اسم ثاني', step: 'name' });
             // الحساب اختياري: لو اللاعب مسجّل وموثّق بتيك توك تنحسب له نقاط المنصة
             var acc = null; try { acc = msg.auth && deps.accountOf ? deps.accountOf(msg.auth) : null; } catch (e) { acc = null; }
-            var p = { id: 'p' + rid(5), key: rid(16), name: name, look: freeLook(jr), tiktok: acc && acc.tiktok || null };
+            var p = { id: 'p' + rid(5), key: rid(16), name: name, look: freeLook(jr), cl: acc && acc.look || null, tiktok: acc && acc.tiktok || null };
             jr.players.push(p); attach(c, jr, 'player', p.id);
             send(c, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });
             broadcastRoom(jr); if (jr.game) sendStates(jr);

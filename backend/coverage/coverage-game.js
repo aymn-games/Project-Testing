@@ -53,7 +53,7 @@ function createGame(roster, settings, opts) {
         // seat = مكان الشخصية على المسرح (ترتيب الدخول)، ثابت طول المباراة
         players: roster.map(function (p, i) {
             var out = outIds.indexOf(p.id) >= 0;
-            return { id: p.id, name: p.name, look: p.look, tiktok: p.tiktok || null, seat: i, out: out, left: false, hint: null, hintAt: 0, vote: null, guess: null };
+            return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, tiktok: p.tiktok || null, seat: i, out: out, left: false, hint: null, hintAt: 0, vote: null, guess: null };
         }),
         // دفعات التلميح: ترتيب عشوائي جديد كل مباراة، وكل لاعب بدفعة وحدة بس
         batches: chunk(shuffle(ids.slice(), rnd), S.batchSize),
@@ -271,7 +271,7 @@ function createGame(roster, settings, opts) {
         var showTally = k === 'reveal' || unmasked;
         var players = G.players.map(function (p) {
             var bi = -1; G.batches.forEach(function (b, i) { if (b.indexOf(p.id) >= 0) bi = i; });
-            var o = { id: p.id, name: p.name, look: p.look, seat: p.seat, left: p.left, batch: bi, tiktok: p.tiktok };
+            var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, batch: bi, tiktok: p.tiktok };
             if (G.shown.indexOf(bi) >= 0) o.hint = p.hint || '';           // '' = ما أرسل تلميح
             if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
             if (k === 'vote' || k === 'runoff') o.voted = !!p.vote;

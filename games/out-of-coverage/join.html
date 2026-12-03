@@ -11,6 +11,7 @@
 <!-- الحساب اختياري: لو اللاعب مسجّل وموثّق بتيك توك تنحسب له نقاط المنصة -->
 <script src="../../auth/auth-client.js"></script>
 <script src="oc-net.js"></script>
+<script src="../mafia/mafia-looks.js"></script>
 <script src="oc-looks.js"></script>
 <style>
 :root { --bg: #0b0814; --card: rgba(22,18,34,.9); --line: rgba(255,255,255,.09); --ink: #f4f2f8; --mute: #a8a3b5; --c: #a78bfa; --c2: #c4b5fd; --g1: #7c3aed; --g2: #a855f7; --red: #ef4444; --green: #22c55e; }
@@ -227,11 +228,11 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         if (G && G.me && R && R.started) { show('sGame'); return renderGame(); }
         show('sLobby');
         var me = myPlayer(); if (!me || !R) return;
-        $('meAv').innerHTML = LK.avatarSvg(me.look, 84); $('meName').textContent = me.name; $('meLook').textContent = 'قصة الشعر: ' + LK.get(me.look).n;
-        $('lookBtn').classList.toggle('hide', R.started);
+        $('meAv').innerHTML = LK.avatarSvg(me, 84); $('meName').textContent = me.name; $('meLook').textContent = LK.fromProfile(me) ? 'شخصيتك من البروفايل' : 'شكل عشوائي — سجّل دخول عشان تطلع شخصيتك';
+        $('lookBtn').classList.toggle('hide', R.started || LK.fromProfile(me));
         $('lobbyTitle').textContent = R.started ? 'المباراة شغالة الحين' : 'بانتظار بداية المباراة';
         $('lobbySub').textContent = R.started ? 'تدخل معهم من الجولة الجاية 👀' : R.players.length + ' لاعبين بالغرفة · تحتاج ' + R.minPlayers + ' على الأقل';
-        $('lobbyList').innerHTML = R.players.map(function (p) { return '<span class="chip"><span class="a">' + LK.avatarSvg(p.look, 24) + '</span>' + esc(p.name) + '</span>'; }).join('');
+        $('lobbyList').innerHTML = R.players.map(function (p) { return '<span class="chip"><span class="a">' + LK.avatarSvg(p, 24) + '</span>' + esc(p.name) + '</span>'; }).join('');
     }
 
     var STAGE_T = { intro: 'بداية المباراة', deal: 'كلمتك السرية', write: 'التلميحات', show: 'التلميحات', talk: 'النقاش', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'النتيجة' };
@@ -251,7 +252,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         var list = S.G.players.filter(function (p) { return p.hint !== undefined && (filterBatch == null || p.batch === filterBatch); });
         if (!list.length) return '';
         return '<div class="list">' + list.map(function (p) {
-            return '<div class="row"><span class="a">' + LK.avatarSvg(p.look, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div><div class="h">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div></div>';
+            return '<div class="row"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div><div class="h">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div></div>';
         }).join('') + '</div>';
     }
 
@@ -292,7 +293,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
                 var cands = G.players.filter(function (p) { return !p.left && p.id !== S.me.id; });
                 html += '<div class="card"><h2>' + (k === 'runoff' ? '⚖️ تعادل! صوّت بين المتعادلين' : '🗳️ مين خارج التغطية؟') + '</h2><div class="list">' + cands.map(function (p) {
                     var ok = k !== 'runoff' || (G.runoff || []).indexOf(p.id) >= 0;
-                    return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p.look, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div><span class="radio"></span></div>';
+                    return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div><span class="radio"></span></div>';
                 }).join('') + '</div><button class="btn" type="button" data-act="vote"' + (S.pickVote ? '' : ' disabled') + '>تأكيد التصويت</button><div class="lock">🔒 تصويتك سري ولا يتغيّر بعد التأكيد</div></div>';
             }
         }
@@ -318,7 +319,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
                 (pts ? '<span class="pts">+' + pts + ' نقاط</span>' : '') + '<p style="margin-top:8px">مجموعك بالغرفة: <b style="color:#fff">' + total + '</b></p></div>';
             var scores = (S.room && S.room.scores) || {};
             var rank = G.players.slice().sort(function (x, y) { return (scores[y.id] || 0) - (scores[x.id] || 0); }).slice(0, 5);
-            html += '<div class="card"><h2>الترتيب</h2><div class="list">' + rank.map(function (p, i) { return '<div class="row"><span class="a">' + LK.avatarSvg(p.look, 42) + '</span><div class="col"><div class="n">' + (i + 1) + '. ' + esc(p.name) + (p.out ? ' 📵' : '') + '</div></div><b>' + (scores[p.id] || 0) + '</b></div>'; }).join('') + '</div><p style="margin-top:10px;text-align:center">بانتظار المذيع يبدأ جولة جديدة…</p></div>';
+            html += '<div class="card"><h2>الترتيب</h2><div class="list">' + rank.map(function (p, i) { return '<div class="row"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + (i + 1) + '. ' + esc(p.name) + (p.out ? ' 📵' : '') + '</div></div><b>' + (scores[p.id] || 0) + '</b></div>'; }).join('') + '</div><p style="margin-top:10px;text-align:center">بانتظار المذيع يبدأ جولة جديدة…</p></div>';
         }
         body.classList.toggle('still', renderGame.seq === G.stage.seq); renderGame.seq = G.stage.seq;
         body.innerHTML = html;
