@@ -859,16 +859,19 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
     };
     const lock = (curve, w, t, amp, tipW) => {
         const pos = [], idx = [], uv = [], root = curve.getPointAt(0), up = new THREE.Vector3(0, 1, 0);
+        const sharp = tipW != null && tipW < 0.2;   // خصل الولد (clump/wisp): أطراف مدببة ناعمة
         for (let i = 0; i <= SEGL; i++) {
             const u = i / SEGL, c = curve.getPointAt(u), T = curve.getTangentAt(u);
             // اتجاه "للخارج" = بعيد عن مركز الرأس (أفقياً)، والعرض عمودي عليه
             const out = new THREE.Vector3(c.x, Math.max(-0.2, Math.min(0.6, c.y * 0.3)), c.z).normalize();
             const N = new THREE.Vector3().crossVectors(T, out).normalize(), B = new THREE.Vector3().crossVectors(N, T).normalize();
-            const tu = Math.max(0, (u - 0.55) / 0.45), taper = 1 - (tu * tu * (3 - 2 * tu)) * (1 - (tipW || 0.12));   // يستدق بنعومة لين رأس مدوّر
-            const ww = w * taper * (0.92 + 0.08 * Math.sin(u * Math.PI)) * (u < 0.08 ? 0.75 + u / 0.08 * 0.25 : 1), tt = t * (0.55 + 0.45 * taper);
+            let tu = Math.max(0, (u - 0.55) / 0.45), taper = 1 - (tu * tu * (3 - 2 * tu)) * (1 - (tipW || 0.12));   // يستدق بنعومة لين رأس مدوّر
+            if (sharp) { tu = Math.max(0, (u - 0.3) / 0.7); taper = Math.pow(1 - tu, 1.6) * (1 - tu * 0.2); }   // طرف واقعي: يرق تدريجياً لين نقطة (مو مقصوص)
+            if (sharp && u < 0.15) taper *= Math.sqrt(0.05 + 0.95 * u / 0.15);   // الجذر بعد مقفول (يطلع من الشعر بدون فتحة)
+            const ww = w * taper * (0.92 + 0.08 * Math.sin(u * Math.PI)) * (u < 0.08 ? 0.75 + u / 0.08 * 0.25 : 1), tt = sharp ? t * Math.pow(taper, 0.6) : t * (0.55 + 0.45 * taper);
             for (let j = 0; j <= RADL; j++) {
                 const a = j / RADL * TAU, ca = Math.cos(a), sa = Math.sin(a), v = new THREE.Vector3().addScaledVector(N, Math.sign(ca) * Math.pow(Math.abs(ca), 0.8) * ww).addScaledVector(B, sa * tt);
-                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z); uv.push(j / RADL * 0.14 + (pos.length % 7) * 0.13, 1 - u * 0.75);   // فوق الملمس = الجذر (نفس قشرة الراس)
+                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z); uv.push(j / RADL * 0.14 + (pos.length % 7) * 0.13, 0.62 - u * 0.6);   // فوق الملمس = الجذر (نفس قشرة الراس)
             }
             if (i) for (let j = 0; j < RADL; j++) { const a2 = (i - 1) * (RADL + 1) + j, b2 = i * (RADL + 1) + j; idx.push(a2, b2, a2 + 1, b2, b2 + 1, a2 + 1); }
         }
@@ -1040,7 +1043,7 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
     };
     // خصل رفيعة فوق الكتل الكبيرة (أطراف ناعمة تفرّق الحافة)
     const wisp = (curve) => { if (!opts.lite) lock(curve, 0.08, 0.05, 0.02, 0.06); };
-    const clump = (curve, w, t, tip) => lock(curve, w, t, 0.012, tip == null ? 0.1 : tip);   // خصلة سميكة مدببة
+    const clump = (curve, w, t) => lock(curve, w, t, 0.012, 0.1);   // خصلة سميكة مدببة
     const boyA = () => {   // نموذج ١: منفوش كثيف — غرة خصل مدببة مايلة شوي، وخصل على الصدغ، وقفا مدبب، وخصلة واقفة فوق
         detail(); volume(BANG_Y + 0.12, 0.05, -0.5, 0.2);
         for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; wisp(arcPath(k * 0.55 + 0.04, 1.15, k * 0.7 + 0.14, 0.16 - (i % 3) * 0.04, 0.2)); }
