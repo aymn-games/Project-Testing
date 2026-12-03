@@ -858,24 +858,21 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         return new THREE.CatmullRomCurve3(pts);
     };
     const lock = (curve, w, t, amp, tipW) => {
-        const pos = [], idx = [], uv = [], root = curve.getPointAt(0), up = new THREE.Vector3(0, 1, 0);
-        const sharp = tipW != null && tipW < 0.2;   // خصل الولد (clump/wisp): أطراف مدببة ناعمة
+        const pos = [], idx = [], root = curve.getPointAt(0), up = new THREE.Vector3(0, 1, 0);
         for (let i = 0; i <= SEGL; i++) {
             const u = i / SEGL, c = curve.getPointAt(u), T = curve.getTangentAt(u);
             // اتجاه "للخارج" = بعيد عن مركز الرأس (أفقياً)، والعرض عمودي عليه
             const out = new THREE.Vector3(c.x, Math.max(-0.2, Math.min(0.6, c.y * 0.3)), c.z).normalize();
             const N = new THREE.Vector3().crossVectors(T, out).normalize(), B = new THREE.Vector3().crossVectors(N, T).normalize();
-            let tu = Math.max(0, (u - 0.55) / 0.45), taper = 1 - (tu * tu * (3 - 2 * tu)) * (1 - (tipW || 0.12));   // يستدق بنعومة لين رأس مدوّر
-            if (sharp) { tu = Math.max(0, (u - 0.3) / 0.7); taper = Math.pow(1 - tu, 1.6) * (1 - tu * 0.2); }   // طرف واقعي: يرق تدريجياً لين نقطة (مو مقصوص)
-            if (sharp && u < 0.15) taper *= Math.sqrt(0.05 + 0.95 * u / 0.15);   // الجذر بعد مقفول (يطلع من الشعر بدون فتحة)
-            const ww = w * taper * (0.92 + 0.08 * Math.sin(u * Math.PI)) * (u < 0.08 ? 0.75 + u / 0.08 * 0.25 : 1), tt = sharp ? t * Math.pow(taper, 0.6) : t * (0.55 + 0.45 * taper);
+            const tu = Math.max(0, (u - 0.55) / 0.45), taper = 1 - (tu * tu * (3 - 2 * tu)) * (1 - (tipW || 0.12));   // يستدق بنعومة لين رأس مدوّر
+            const ww = w * taper * (0.92 + 0.08 * Math.sin(u * Math.PI)) * (u < 0.08 ? 0.75 + u / 0.08 * 0.25 : 1), tt = t * (0.55 + 0.45 * taper);
             for (let j = 0; j <= RADL; j++) {
                 const a = j / RADL * TAU, ca = Math.cos(a), sa = Math.sin(a), v = new THREE.Vector3().addScaledVector(N, Math.sign(ca) * Math.pow(Math.abs(ca), 0.8) * ww).addScaledVector(B, sa * tt);
-                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z); uv.push(j / RADL * 0.14 + (pos.length % 7) * 0.13, 0.62 - u * 0.6);   // فوق الملمس = الجذر (نفس قشرة الراس)
+                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z);
             }
             if (i) for (let j = 0; j < RADL; j++) { const a2 = (i - 1) * (RADL + 1) + j, b2 = i * (RADL + 1) + j; idx.push(a2, b2, a2 + 1, b2, b2 + 1, a2 + 1); }
         }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
         const grp = new THREE.Group(); grp.position.copy(root); grp.add(mesh(g, hairM, 0, 0, 0)); head.add(grp);
         sway.push({ g: grp, amp: amp || 0.03, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.5 });
         return grp;
@@ -1004,217 +1001,10 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         for (let i = 0; i < 6; i++) { const k = i / 5 * 2 - 1; lock(lockPath(k * 0.8 + 0.12, HR.y * 0.8, BANG_Y + 0.02 - k * k * 0.06 - (i % 2) * 0.05, 0.065, 0), 0.24, 0.1, 0.02, 0.35).rotation.z = -0.12; }
         sideLocks(-0.2, 1); backLocks(-0.45, 9);
     };
-    // ---------------------------------------------------------------- شعر الولد الجديد (كتلة تعبّي الرأس كامل)
-    // volume: قشرة سميكة منفوخة فوق الرأس كله (فوق والجنب والخلف)، خط الشعر: فوق الجبهة قدّام، عند الصدغ بالجنب، والقفا ورا.
-    // hl0 = خط الشعر قدّام، hlS = بالجنب، hlB = ورا (y من مركز الرأس). thick = سماكة القمة.
-    const volume = (hl0, hlS, hlB, thick) => {
-        const geo = new THREE.SphereGeometry(1, opts.lite ? 36 : 72, opts.lite ? 18 : 40, 0, TAU, 0, Math.PI * 0.8), pa = geo.attributes.position;
-        const hl = (phi) => { const c = Math.cos(phi); return c >= 0 ? hlS + (hl0 - hlS) * c * c : hlS + (hlB - hlS) * c * c; };
-        for (let i = 0; i < pa.count; i++) {
-            let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); const phi = Math.atan2(x, z), h = hl(phi) / HR.y;
-            if (y < h) { y = h; const k = Math.sqrt(Math.max(0, 1 - y * y) / Math.max(1e-6, x * x + z * z)); x *= k; z *= k; }
-            const up = Math.min(1, Math.max(0, (y - h) / 0.55)), t = 0.04 + thick * up * up * (3 - 2 * up);
-            const lump = 1 + 0.025 * up * Math.max(0, Math.sin(phi * 9 + y * 4));   // كتل خفيفة مو سطح أملس
-            pa.setXYZ(i, x * (HR.x + t) * lump, y * (HR.y + t * 0.9), z * (HR.z + t) * lump);
-        }
-        geo.computeVertexNormals(); const o = mesh(geo, hairM, 0, 0, 0); head.add(o); return o;
-    };
-    // تفاصيل الشعر: ملمس خصل رفيعة (لون ونتوء) عشان يلمع مثل الشعر الحقيقي بدل البلاستيك
-    const detail = () => {
-        if (opts.lite) return;
-        const tex = TEX['strands'] || (TEX['strands'] = (() => {
-            const t = canvasTex(512, 512, (ctx, w, h) => {
-                ctx.fillStyle = '#d8d8d8'; ctx.fillRect(0, 0, w, h);
-                let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-                for (let i = 0; i < 520; i++) {
-                    const x = rnd() * w, g = 150 + rnd() * 105 | 0, a = 0.25 + rnd() * 0.4, ph = rnd() * 6;
-                    ctx.strokeStyle = 'rgba(' + g + ',' + g + ',' + g + ',' + a + ')'; ctx.lineWidth = 0.8 + rnd() * 2.2;
-                    ctx.beginPath(); for (let y = -8; y <= h + 8; y += 16) { const xx = x + Math.sin(y / h * 6.28 * 2 + ph) * 3; y < 0 ? ctx.moveTo(xx, y) : ctx.lineTo(xx, y); } ctx.stroke();
-                }
-                // الجذور أغمق والأطراف أفتح شوي (عمق مثل الشعر الحقيقي)
-                const gr = ctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.38)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
-                const lt = ctx.createLinearGradient(0, h * 0.5, 0, h); lt.addColorStop(0, 'rgba(255,255,255,0)'); lt.addColorStop(1, 'rgba(255,255,255,0.16)');
-                ctx.fillStyle = lt; ctx.fillRect(0, h * 0.5, w, h * 0.5);
-            });
-            t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-        })());
-        hairM.map = tex; hairM.bumpMap = tex; hairM.bumpScale = 0.9; hairM.roughness = 0.42; hairM.needsUpdate = true;
-    };
-    // خصل رفيعة فوق الكتل الكبيرة (أطراف ناعمة تفرّق الحافة)
-    const wisp = (curve) => { if (!opts.lite) lock(curve, 0.08, 0.05, 0.02, 0.06); };
-    const clump = (curve, w, t) => lock(curve, w, t, 0.012, 0.1);   // خصلة سميكة مدببة
-    const boyA = () => {   // نموذج ١: منفوش كثيف — غرة خصل مدببة مايلة شوي، وخصل على الصدغ، وقفا مدبب، وخصلة واقفة فوق
-        detail(); volume(BANG_Y + 0.12, 0.05, -0.5, 0.2);
-        for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; wisp(arcPath(k * 0.55 + 0.04, 1.15, k * 0.7 + 0.14, 0.16 - (i % 3) * 0.04, 0.2)); }
-        [-1, 1].forEach((s2) => wisp(lockPath(s2 * 1.45, HR.y * 0.3, -0.22, 0.13, 0)));
-        for (let i = 0; i < 6; i++) { const k = i / 5 * 2 - 1; clump(arcPath(k * 0.5, 1.25, k * 0.62 + 0.1, 0.2 - (i % 2) * 0.05 - k * k * 0.04, 0.13), 0.27, 0.13, 0.08); }
-        [-1, 1].forEach((s2) => { for (let i = 0; i < 2; i++) clump(lockPath(s2 * (1.3 + i * 0.3), HR.y * 0.5, -0.05 - i * 0.12, 0.08, 0), 0.22, 0.11, 0.1); });
-        for (let i = 0; i < 7; i++) { const phi = Math.PI - 1.4 + 2.8 * i / 6; clump(lockPath(phi, HR.y * 0.5, -0.62 - (i % 2) * 0.08, 0.1, 0.02), 0.3, 0.12, 0.1); }
-        for (let i = 0; i < 9; i++) { const phi = i / 9 * TAU + 0.3; clump(lockPath(phi, HR.y + 0.2, HR.y * 0.45, 0.17, 0), 0.3, 0.12, 0.25); }
-        if (!opts.lite) { const ah = new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, HR.y + 0.2, -0.05), new THREE.Vector3(0.12, HR.y + 0.45, 0.02), new THREE.Vector3(0.3, HR.y + 0.52, 0.12)]); lock(ah, 0.11, 0.07, 0.05, 0.1); }
-    };
-    const boyB = () => {   // نموذج ٢: مفرق بالنص (كيرتن) — الغرة تنقسم من النص وتنزل على الجبهة لجنب، والجنب يغطي الإذن، وورا ناعم
-        detail(); volume(BANG_Y + 0.34, -0.12, -0.55, 0.18);
-        [-1, 1].forEach((s2) => { for (let i = 0; i < 4; i++) wisp(arcPath(s2 * (0.08 + i * 0.12), 1.3, s2 * (0.3 + i * 0.2), 0.5 - i * 0.1, 0.17)); });
-        [-1, 1].forEach((s2) => {
-            for (let i = 0; i < 4; i++) clump(arcPath(s2 * (0.04 + i * 0.05), 1.42 - i * 0.05, s2 * (0.2 + i * 0.2), 0.62 - i * 0.11, 0.1 + i * 0.01), 0.3, 0.13, 0.14);
-            for (let i = 0; i < 3; i++) clump(lockPath(s2 * (1.25 + i * 0.28), HR.y * 0.6, -0.3 - i * 0.06, 0.09, 0.02), 0.28, 0.12, 0.15);
-        });
-        for (let i = 0; i < 8; i++) { const phi = Math.PI - 1.6 + 3.2 * i / 7; clump(lockPath(phi, HR.y * 0.55, -0.66 - (i % 2) * 0.06, 0.1, 0.02), 0.32, 0.12, 0.2); }
-        for (let i = 0; i < 8; i++) { const phi = Math.PI - 1.3 + 2.6 * i / 7; clump(lockPath(phi, HR.y + 0.18, HR.y * 0.2, 0.16, 0), 0.32, 0.12, 0.3); }
-    };
-    // ---------------------------------------------------------------- شعر واقعي (hair cards): طبقات شرائح رفيعة عليها مئات الشعرات
-    // كل شريحة شريط منحني يمشي على سطح الراس من التاج لطرفها، عليه ملمس شعرات شفافة الأطراف (alphaTest) — مثل ألعاب الواقعية.
-    const cardTex = () => TEX['hcard'] || (TEX['hcard'] = (() => {
-        const t = canvasTex(256, 512, (ctx, w, h) => {
-            let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-            const base = ctx.createLinearGradient(0, 0, 0, h); base.addColorStop(0, 'rgba(150,150,150,1)'); base.addColorStop(0.45, 'rgba(165,165,165,0.95)'); base.addColorStop(0.62, 'rgba(170,170,170,0)');
-            ctx.fillStyle = base; ctx.fillRect(w * 0.06, 0, w * 0.88, h);
-            const groups = [0.2, 0.42, 0.62, 0.82];   // الشعرات تتجمّع بخصل صغيرة عند الأطراف
-            for (let i = 0; i < 420; i++) {
-                const x0 = w * (0.04 + rnd() * 0.92), gx = w * groups[(rnd() * groups.length) | 0], len = h * (0.55 + rnd() * 0.43);
-                const g = 140 + rnd() * 115 | 0, lw = 0.7 + rnd() * 1.3, ph = rnd() * 6, N = 24;
-                for (let k = 0; k < N; k++) {
-                    const t0 = k / N, t1 = (k + 1) / N, X = (tt) => x0 + (gx - x0) * tt * tt * 0.55 + Math.sin(tt * 5 + ph) * 2;
-                    ctx.strokeStyle = 'rgba(' + g + ',' + g + ',' + g + ',' + (0.95 * (1 - Math.max(0, t0 - 0.7) / 0.3)).toFixed(3) + ')';
-                    ctx.lineWidth = lw * (1 - t0 * 0.6); ctx.beginPath(); ctx.moveTo(X(t0), t0 * len); ctx.lineTo(X(t1), t1 * len); ctx.stroke();
-                }
-            }
-        });
-        t.wrapS = THREE.ClampToEdgeWrapping; return t;
-    })());
-    // شريحة: path = نقاط على الراس (من الجذر للطرف)، w = عرضها، lift = كم تبعد عن الراس عند طرفها
-    const cardGeo = (pts, w, off, lift) => {
-        const pos = [], uv = [], idx = [], n = pts.length - 1, ACR = 4;
-        for (let i = 0; i <= n; i++) {
-            const u = i / n, p = pts[i], T = pts[Math.min(n, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize();
-            const Nn = new THREE.Vector3(p.x / HR.x ** 2, p.y / HR.y ** 2, p.z / HR.z ** 2).normalize(), A = new THREE.Vector3().crossVectors(T, Nn).normalize();
-            const o = off + lift * u * u, ww = w * (0.85 + 0.3 * Math.sin(u * Math.PI));
-            for (let j = 0; j <= ACR; j++) {
-                const a = j / ACR * 2 - 1, bend = (1 - a * a) * 0.035;   // الشريحة منحنية شوي مع الراس
-                pos.push(p.x + A.x * a * ww / 2 + Nn.x * (o + bend), p.y + A.y * a * ww / 2 + Nn.y * (o + bend), p.z + A.z * a * ww / 2 + Nn.z * (o + bend));
-                uv.push(j / ACR, 1 - u);
-            }
-            if (i) for (let j = 0; j < ACR; j++) { const a2 = (i - 1) * (ACR + 1) + j, b2 = i * (ACR + 1) + j; idx.push(a2, b2, a2 + 1, b2, b2 + 1, a2 + 1); }
-        }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-    };
-    // مسار على الراس: من التاج (b0 زاوية من فوق) باتجاه phi لين ارتفاع y1، مع لفّة sweep (تميل لجنب عند الطرف)
-    const scalpPath = (phi, b0, y1, sweep, off) => {
-        const pts = [], b1 = Math.acos(Math.max(-0.98, Math.min(0.98, y1 / HR.y)));
-        for (let i = 0; i <= 14; i++) {
-            const u = i / 14, b = b0 + (b1 - b0) * u, ph = phi + sweep * u * u, sb = Math.sin(b);
-            pts.push(new THREE.Vector3(Math.sin(ph) * sb * (HR.x + off), Math.cos(b) * (HR.y + off), Math.cos(ph) * sb * (HR.z + off)));
-        }
-        return pts;
-    };
-    const realHair = (cfg) => {
-        // تحت الشرايح: قشرة بلون الشعر وملمس خصل (ما يبان الراس من بين الشعرات)
-        detail(); volume(cfg.hl0, cfg.hlS, cfg.hlB, 0.06);
-        if (opts.lite) return;
-        const cm = hairM.clone(); cm.map = cardTex(); cm.bumpMap = null; cm.alphaTest = 0.42; cm.transparent = false; cm.side = THREE.DoubleSide; cm.roughness = 0.45; mats.push(cm);
-        const geos = [];
-        let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-        cfg.layers.forEach(([off, count, lift, w], li) => {
-            for (let i = 0; i < count; i++) {
-                const phi = (i + rnd() * 0.6) / count * TAU + li * 0.4, c = Math.cos(phi), front = c > 0.55;
-                const y1 = cfg.end(phi) - rnd() * (front ? 0.1 : 0.16) + (li === 2 ? 0.08 : 0), sweep = cfg.sweep(phi) + (rnd() - 0.5) * 0.25;
-                geos.push(cardGeo(scalpPath(phi, 0.08 + rnd() * 0.18, y1, sweep, off), w * (0.8 + rnd() * 0.4), 0, lift * (front ? 0.6 : 1) * (0.7 + rnd() * 0.6)));
-            }
-        });
-        const g = mergeGeometries(geos, false); geos.forEach((x) => x.dispose()); head.add(mesh(g, cm, 0, 0, 0));
-    };
-    const boyReal1 = () => realHair({   // واقعي ١: قصير مرتب، الغرة مايلة لليمين على الجبهة، والجنب والقفا قصير
-        hl0: BANG_Y + 0.1, hlS: 0.0, hlB: -0.42,
-        end: (phi) => { const c = Math.cos(phi); return c > 0.5 ? BANG_Y - 0.08 + (1 - c) * 0.3 : c > -0.3 ? 0.02 - (0.5 - c) * 0.1 : -0.5; },
-        sweep: (phi) => Math.cos(phi) > 0.4 ? -0.18 : 0,
-        layers: [[0.06, 40, 0.06, 0.38], [0.12, 34, 0.1, 0.34], [0.19, 26, 0.16, 0.28]],
-    });
-    const boyReal2 = () => realHair({   // واقعي ٢: أطول شوي ومنفوش، غرة لين الحواجب والجنب يغطي نص الإذن والقفا
-        hl0: BANG_Y + 0.08, hlS: -0.12, hlB: -0.55,
-        end: (phi) => { const c = Math.cos(phi); return c > 0.55 ? BANG_Y - 0.2 : c > -0.2 ? -0.2 : -0.68; },
-        sweep: (phi) => Math.sin(phi) * 0.15,
-        layers: [[0.06, 42, 0.08, 0.4], [0.13, 36, 0.14, 0.36], [0.21, 28, 0.22, 0.3]],
-    });
-    // ---------------------------------------------------------------- شعر منحوت (ستايل أفلام الأنيميشن الثلاثية): كتلة وحدة بأخاديد تمشيط
-    // الأخاديد تطلع من نقطة (pivot: الفرق أو الدوّامة) وتمشي مع اتجاه التمشيط، وطرف الشعر يتقسّم معها (خصل طبيعية مو قصّة مستقيمة).
-    const S2 = (m, k) => { const c = m.clone(); c.color = m.color.clone().multiplyScalar(k); c.map = null; c.bumpMap = null; c.roughness = 0.85; return c; };
-    const sculpt = (cfg) => {
-        if (!cfg.zep) detail();
-        const W = opts.lite ? 48 : 140, H = opts.lite ? 24 : 70;
-        const geo = new THREE.SphereGeometry(1, W, H, 0, TAU, 0, Math.PI * 0.82), pa = geo.attributes.position;
-        const pv = new THREE.Vector3(...cfg.pivot).normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(pv); if (e1.lengthSq() < 1e-4) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(pv, e1);
-        const hl = (phi) => { const c = Math.cos(phi); return c >= 0 ? cfg.hlS + (cfg.hl0 - cfg.hlS) * c * c : cfg.hlS + (cfg.hlB - cfg.hlS) * c * c; };
-        const d = new THREE.Vector3();
-        for (let i = 0; i < pa.count; i++) {
-            d.set(pa.getX(i), pa.getY(i), pa.getZ(i));
-            const phi = Math.atan2(d.x, d.z), dist = d.distanceTo(pv);
-            const v = d.clone().sub(pv), ang = Math.atan2(v.dot(e2), v.dot(e1)) + (cfg.twist || 0) * dist;
-            const g = 0.5 + 0.5 * Math.cos(ang * cfg.N) * (cfg.wave ? Math.cos(dist * cfg.wave) : 1), ridge = Math.pow(g, cfg.zep ? 1.4 : 0.7) * Math.min(1, (1 - d.y) / 0.06), near = Math.min(1, dist / 0.5);   // عند قمة الكرة بدون أخاديد (ما تطلع شوكة)
-            // خط الشعر: ينزل أكثر عند قمة كل خصلة وأقل بين الخصل (أطراف مقسّمة)
-            const h = (hl(phi) - ridge * near * cfg.tips) / HR.y;
-            let y = d.y, x = d.x, z = d.z;
-            if (y < h) { y = h; const k = Math.sqrt(Math.max(0, 1 - y * y) / Math.max(1e-6, x * x + z * z)); x *= k; z *= k; }
-            const up = Math.min(1, Math.max(0, (y - h) / 0.5)), sm = up * up * (3 - 2 * up);
-            let t = 0.03 + cfg.thick * sm + cfg.depth * ridge * near * (0.35 + 0.65 * sm);
-            // الرفعة قدّام (كويف): قدّام فوق ينتفخ لبرا ولفوق
-            const fr = Math.max(0, Math.cos(phi - (cfg.qPhi || 0))), q = (cfg.quiff || 0) * Math.pow(fr, 3) * Math.max(0, Math.min(1, (y - 0.25) / 0.35)) * Math.max(0, 1 - Math.max(0, y - 0.85) * 4);
-            t += q + (cfg.flip || 0) * Math.pow(1 - sm, 3) * Math.max(0, 1 - Math.max(0, Math.cos(phi)) * 1.6);   // أطراف طالعة لبرا (الجنب والقفا)
-            pa.setXYZ(i, x * (HR.x + t), y * (HR.y + t * 0.9) + q * 0.35, z * (HR.z + t));
-        }
-        geo.computeVertexNormals(); return head.add(mesh(geo, cfg.mat || hairM, 0, 0, 0));
-    };
-    const boySculpt1 = () => sculpt({   // منحوت ١: فرق جنب ورفعة قدّام ممشطة لفوق ولجنب، والجنب قصير
-        pivot: [0.45, 0.75, 0.45], N: 9, twist: 0.6, hl0: BANG_Y + 0.2, hlS: 0.02, hlB: -0.42, thick: 0.16, depth: 0.06, tips: 0.12, quiff: 0.16, qPhi: -0.15,
-    });
-    const boySculpt2 = () => sculpt({   // منحوت ٢: كروب منفوش ممشط لقدّام من الدوّامة، غرة مقسّمة على الجبهة
-        pivot: [0, 0.8, -0.6], N: 11, twist: 0, hl0: BANG_Y + 0.02, hlS: -0.05, hlB: -0.5, thick: 0.2, depth: 0.07, tips: 0.18, quiff: 0.04,
-    });
-    // ---------------------------------------------------------------- ستايل كيوت ناعم (زيبيتو): كتلة ناعمة لامعة مرتبة وحلقة لمعة فوق الراس
-    const zepMat = () => {
-        const tex = TEX['zepRing'] || (TEX['zepRing'] = canvasTex(8, 256, (ctx, w, h) => {
-            for (let y = 0; y < h; y++) {
-                const v = y / h, ring = Math.exp(-(((v - 0.4) / 0.045) ** 2)), base = 0.66 - Math.max(0, v - 0.5) * 0.25;
-                const k = Math.min(1, base + ring * 0.5) * 255 | 0; ctx.fillStyle = 'rgb(' + k + ',' + k + ',' + k + ')'; ctx.fillRect(0, y, w, 1);
-            }
-        }));
-        if (!opts.lite) { hairM.map = tex; hairM.bumpMap = null; }
-        hairM.roughness = 0.3; hairM.needsUpdate = true;
-    };
-    // خصلة ناعمة (غرة زيبيتو): عريضة ومدوّرة وطرفها مدبب ناعم
-    const zl = (curve, w, t) => lock(curve, w, t || 0.1, 0.012, 0.15);
-    const zepShort = () => {   // قصير مرتب: ممشط لجنب بفرق خفيف، غرة خصل ناعمة مايلة، والجنب مرتب
-        zepMat();
-        sculpt({ zep: 1, pivot: [0.5, 0.8, 0.3], N: 7, twist: 0.4, hl0: BANG_Y + 0.16, hlS: 0.0, hlB: -0.45, thick: 0.17, depth: 0.03, tips: 0.07, quiff: 0.08, qPhi: -0.2 });
-        for (let i = 0; i < 5; i++) { const t = i / 4; zl(arcPath(0.45 - t * 0.2, 1.35 - t * 0.1, -0.15 - t * 0.55, 0.42 - Math.sin(t * 3.14) * 0.08, 0.17), 0.34, 0.11); }
-    };
-    const zepFade = () => {   // تدريج: الجنب والقفا قصير جداً (ظل شعر)، وفوق أطول ومرفوع لقدّام
-        zepMat();
-        const sideM = S2(hairM, 0.78); mats.push(sideM);
-        sculpt({ zep: 1, mat: sideM, pivot: [0, 1, 0], N: 1, hl0: BANG_Y + 0.12, hlS: -0.05, hlB: -0.5, thick: 0.0, depth: 0, tips: 0 });
-        sculpt({ zep: 1, pivot: [0, 0.85, -0.5], N: 9, hl0: BANG_Y + 0.22, hlS: 0.42, hlB: 0.3, thick: 0.2, depth: 0.035, tips: 0.06, quiff: 0.14 });
-        for (let i = 0; i < 4; i++) { const k = i / 3 * 2 - 1; zl(arcPath(k * 0.3, 1.0, k * 0.42 + 0.08, 0.55 - (i % 2) * 0.05, 0.19), 0.3, 0.08); }
-    };
-    const zepWavy = () => {   // مموج: كتلة منفوشة بتموّجات، وغرة خصل مموجة على الجبهة
-        zepMat();
-        sculpt({ zep: 1, pivot: [0, 0.75, -0.65], N: 10, wave: 9, hl0: BANG_Y + 0.08, hlS: -0.15, hlB: -0.55, thick: 0.24, depth: 0.06, tips: 0.12, quiff: 0.04 });
-        for (let i = 0; i < 6; i++) {
-            const k = i / 5 * 2 - 1, pts = [];
-            for (let j = 0; j <= 10; j++) { const t = j / 10, x = k * 0.62 + Math.sin(t * 5 + i) * 0.06, b = 1.3 - t * (0.98 - Math.abs(k) * 0.12), c = Math.sqrt(Math.max(0.02, 1 - x * x)), o = 0.17 + Math.sin(t * 6 + i) * 0.03; pts.push(new THREE.Vector3(x * (HR.x + o), Math.sin(b) * c * (HR.y + o), Math.cos(b) * c * (HR.z + o))); }
-            zl(new THREE.CatmullRomCurve3(pts), 0.3, 0.12);
-        }
-    };
-    const zepLong = () => {   // طويل شوي: لين نص الرقبة، غرة طويلة مايلة لين الحاجب، والجنب يغطي الإذن وأطرافه طالعة لبرا
-        zepMat();
-        sculpt({ zep: 1, pivot: [0.4, 0.85, 0.3], N: 9, twist: 0.3, hl0: BANG_Y + 0.12, hlS: -0.45, hlB: -0.85, thick: 0.18, depth: 0.04, tips: 0.12, quiff: 0.03, flip: 0.1 });
-        for (let i = 0; i < 6; i++) { const t = i / 5; zl(arcPath(0.4 - t * 0.12, 1.38, 0.15 - t * 0.85, 0.3 - t * 0.12, 0.17 + t * 0.01), 0.34, 0.11); }
-    };
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        // تجربة: نموذجين لشعر الولد (__HP للمعاينة فقط) لين يختار صاحب المنصة
-        case 0: if (!girl) { ({ 1: boyA, 2: boyB, 3: boyReal1, 4: boyReal2, 5: boySculpt1, 6: boySculpt2, 7: zepShort, 8: zepFade, 9: zepWavy, 10: zepLong }[globalThis.__HP] || boyA)(); break; } cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
+        case 0: if (!girl) { boyShort(); break; } cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
         case 7: {   // تدريج: فوق أطول شوي ومرفوع قدّام، والجنب والخلف قصير جداً (القشرة بس)
             cap(); crown(opts.lite ? 10 : 16, HR.y * 0.62);
             for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; lock(arcPath(k * 0.42, 1.35, k * 0.5, 0.72 - (i % 2) * 0.05, 0.075), 0.2, 0.11, 0.01, 0.5); }
