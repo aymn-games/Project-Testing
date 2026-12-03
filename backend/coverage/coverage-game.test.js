@@ -212,26 +212,46 @@ test('الغرفة: رقم من نطاق اللعبة، دخول بالاسم ب
     ps.forEach(function (p) { assert.ok(p.last('state').G.me); });
 });
 
-test('الدخول: كلمة الدخول ما تطلع للجوالات، والدخول للجميع بدون حساب', function () {
+test('الدخول للجميع: بالاسم بس، بدون كلمة دخول ولا حساب', function () {
     var H = hub(), host = H.client();
-    host.send({ t: 'host', settings: { password: '  البحر ', maxPlayers: 8 } });
-    var w = host.last('welcome'), code = w.code;
-    assert.equal(w.pass, 'البحر', 'المذيع يوصله نص الكلمة');
-    var peek = H.client(); peek.send({ t: 'peek', code: code });
-    var pr = peek.last('peek').room;
-    assert.equal(pr.settings.password, undefined); assert.equal(pr.settings.hasPass, true);
-    assert.ok(JSON.stringify(host.box).indexOf('"password"') < 0, 'ولا حتى برسائل الغرفة');
-    var a = H.client(); a.send({ t: 'join', code: code, name: 'سعد' }); assert.equal(a.last('err').step, 'pass');
-    a.send({ t: 'join', code: code, name: 'سعد', pass: 'جبل' }); assert.equal(a.last('err').err, 'كلمة الدخول غلط');
-    a.send({ t: 'join', code: code, name: 'سعد', pass: 'البحر' }); assert.ok(a.last('welcome'), 'ضيف بدون حساب يدخل');
-    host.send({ t: 'settings', settings: { password: '', maxPlayers: 8 } });
-    var b = H.client(); b.send({ t: 'join', code: code, name: 'نوف' }); assert.ok(b.last('welcome'));
-    var Set = require('./coverage-settings'), S = Set.validate({ gfx: 'turbo', outsiders: 9, maxPlayers: 500, password: '<b>' + 'ا'.repeat(40) });
-    assert.equal(S.gfx, 'auto'); assert.equal(S.outsiders, 3); assert.equal(S.maxPlayers, 100);
-    assert.ok(S.password.length <= 16 && S.password.indexOf('<') < 0);
+    host.send({ t: 'host', settings: { password: 'البحر', maxPlayers: 8 } });
+    var code = host.last('welcome').code;
+    assert.equal(H.h.rooms[code].settings.password, undefined, 'ما فيه كلمة دخول أصلاً');
+    var a = H.client(); a.send({ t: 'join', code: code, name: 'سعد' }); assert.ok(a.last('welcome'));
+    var Set = require('./coverage-settings'), S = Set.validate({ gfx: 'turbo', outsiders: 9, maxPlayers: 500, rounds: '2' });
+    assert.equal(S.gfx, 'auto'); assert.equal(S.outsiders, 3); assert.equal(S.maxPlayers, 100); assert.equal(S.rounds, 2);
+    assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
     assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
     var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
-    assert.deepEqual(shown, ['password', 'maxPlayers', 'outsiders', 'gfx']);
+    assert.deepEqual(shown, ['maxPlayers', 'outsiders', 'rounds', 'gfx']);
+});
+
+test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها النقاش', function () {
+    var x = mk(7, { rounds: 3 }), G = x.g.G, seen = [];
+    toStage(x, 'write');
+    for (var r = 0; r < 3; r++) {
+        assert.equal(G.round, r);
+        var wrote = {};
+        while (G.round === r && (G.stage.k === 'write' || G.stage.k === 'show')) {
+            if (G.stage.k === 'write') G.batches[G.batch].forEach(function (id) { x.g.act(id, 'hint', 'تلميح' + r + id); wrote[id] = 1; });
+            skip(x);
+        }
+        assert.equal(Object.keys(wrote).length, 7, 'الكل كتب بالجولة ' + (r + 1));
+        seen.push(G.batches.map(function (b) { return b.join(','); }).join('|'));
+    }
+    assert.equal(G.stage.k, 'talk');
+    var p = G.players[0];
+    assert.deepEqual(p.hints, ['تلميح0p0', 'تلميح1p0']); assert.equal(p.hint, 'تلميح2p0');
+    var v = x.g.view('host').players.find(function (q) { return q.id === 'p0'; });
+    assert.deepEqual(v.hints, ['تلميح0p0', 'تلميح1p0']); assert.equal(v.hint, 'تلميح2p0');
+    // ما يكرر نفس التلميح بجولة ثانية
+    var y = mk(4, { rounds: 2 }); toStage(y, 'write');
+    var Y = y.g.G;
+    while (Y.round === 0) { if (Y.stage.k === 'write') Y.batches[Y.batch].forEach(function (id) { y.g.act(id, 'hint', 'نفس'); }); skip(y); }
+    while (Y.stage.k !== 'write') skip(y);
+    var id = Y.batches[Y.batch][0];
+    assert.ok(y.g.act(id, 'hint', 'نفس').err);
+    assert.ok(!y.g.act(id, 'hint', 'جديد'));
 });
 
 test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع والكلمات والأصوات تتصفّر', function () {

@@ -34,11 +34,8 @@
 .qr { width: clamp(108px,10.5vw,148px); aspect-ratio: 1; padding: 9px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1.5px var(--c-bd2), 0 10px 30px rgba(0,0,0,.4); }
 .qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .jinfo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.jrow { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
-.jcol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .jlbl { font: 500 13px 'IBM Plex Sans Arabic', sans-serif; color: var(--sub); }
 .code { text-align: center; padding: 6px 22px; border-radius: 999px; background: var(--c-soft); border: 1.5px dashed var(--c); font: 700 clamp(26px,2.9vw,38px)/1.2 'IBM Plex Sans Arabic', sans-serif; color: var(--c); letter-spacing: 12px; direction: ltr; font-variant-numeric: tabular-nums; }
-.pass { min-width: 150px; text-align: center; padding: 6px 20px; border-radius: 999px; background: rgba(251,191,36,.08); border: 1.5px dashed rgba(251,191,36,.55); font: 700 clamp(20px,2vw,28px)/1.45 'IBM Plex Sans Arabic', sans-serif; color: #fcd34d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font: 500 13px/1.5 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); }
 .steps b { color: #fff; }
 
@@ -56,8 +53,7 @@
 .x { width: 30px; height: 30px; flex-shrink: 0; border: none; background: transparent; padding: 0; color: #fca5a5; cursor: pointer; display: grid; place-items: center; opacity: .75; transition: opacity .2s, transform .2s; }
 .x:hover { opacity: 1; transform: scale(1.15); }
 @media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0,1fr)); } }
-@media (max-width: 820px) { .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } .join { grid-template-columns: 1fr; justify-items: center; } .jinfo { width: 100%; } .jrow { grid-template-columns: 1fr; } .pass { max-width: none; } }
-</style>
+@media (max-width: 820px) { .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } .join { grid-template-columns: 1fr; justify-items: center; } .jinfo { width: 100%; } </style>
 </head>
 <body>
 <div class="fx" aria-hidden="true"></div>
@@ -86,10 +82,8 @@
                 <div class="join">
                     <div class="qr"><img id="qrImg" alt="باركود الدخول للعبة"></div>
                     <div class="jinfo">
-                        <div class="jrow">
-                            <div class="jcol"><span class="jlbl">رقم الغرفة</span><span class="code" id="code">----</span></div>
-                            <div class="jcol hide" id="passBox"><span class="jlbl">🔒 كلمة الدخول</span><span class="pass" id="pass"></span></div>
-                        </div>
+                        <span class="jlbl">رقم الغرفة</span>
+                        <span class="code" id="code">----</span>
                         <ul class="steps" id="steps"></ul>
                     </div>
                 </div>
@@ -122,7 +116,7 @@
     var NET = window.OCNet, LK = window.OCLooks, SFX = window.OCSfx;
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-    var S = { code: '', pass: '', room: null, qrFor: '' };
+    var S = { code: '', room: null, qrFor: '' };
     var X_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>';
 
     // الخلفية: توهجات ونجوم (نفس buildFx بالمافيا وروليت الإقصاء)
@@ -134,10 +128,8 @@
 
     var net = NET.connect(function (m) {
         if (m.t === 'welcome') {
-            S.code = m.code; S.pass = m.pass || ''; NET.hostSession({ code: m.code, token: m.token });
-            $('code').textContent = m.code;
-            $('passBox').classList.toggle('hide', !S.pass); $('pass').textContent = S.pass; $('pass').title = S.pass;
-            makeQr();
+            S.code = m.code; NET.hostSession({ code: m.code, token: m.token });
+            $('code').textContent = m.code; makeQr();
         } else if (m.t === 'room') {
             var before = S.room ? S.room.players.length : -1;
             S.room = m.room;
@@ -152,8 +144,8 @@
         net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || undefined });
     }, function (ok) { if (!ok) toast('جاري الاتصال بالخادم…'); });
 
-    // الباركود يدخل مباشرة: رقم الغرفة وكلمة الدخول بالرابط (اللي يكتب الرقم بنفسه يكتب الكلمة)
-    function joinUrl() { return new URL('join.html', location.href).href + '?room=' + S.code + (S.pass ? '&k=' + encodeURIComponent(S.pass) : ''); }
+    // الباركود يدخل مباشرة على الغرفة
+    function joinUrl() { return new URL('join.html', location.href).href + '?room=' + S.code; }
     function makeQr() {
         if (!S.code) return;
         if (!window.qrcode) { setTimeout(makeQr, 200); return; }
@@ -184,10 +176,10 @@
         $('empty').classList.toggle('hide', list.length > 0);
         $('cnt').textContent = list.length; $('cntMax').textContent = '/ ' + s.maxPlayers + ' لاعب';
         $('chips').innerHTML = '<span class="chip">📵 ' + (s.outsiders > 1 ? s.outsiders + ' برا السالفة' : 'واحد برا السالفة') + '</span>' +
-            (s.hasPass ? '<span class="chip">🔒 بكلمة دخول</span>' : '') +
+            '<span class="chip">💬 ' + (s.rounds > 1 ? s.rounds + ' تلميحات لكل لاعب' : 'تلميح واحد لكل لاعب') + '</span>' +
             '<span class="chip">🎨 ' + GFX[s.gfx || 'auto'] + '</span>';
         $('steps').innerHTML = '<li>📱 <b>امسح الباركود</b> أو اكتب رقم الغرفة بخانة «عندك رقم غرفة؟» في الصفحة الرئيسية لموقع <b>ألعاب أيمن</b></li>' +
-            (S.pass ? '<li>🔒 اللي يدخل بالرقم يكتب <b>كلمة الدخول</b></li>' : '') + '<li>✍️ اكتب اسمك وادخل، <b>بدون حساب</b></li>';
+            '<li>✍️ اكتب اسمك وادخل، <b>بدون حساب</b></li>';
         var need = R.minPlayers, ok = list.length >= need;
         $('startBtn').disabled = !ok;
         $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'تحتاج ' + need + ' لاعبين (' + list.length + '/' + need + ')';

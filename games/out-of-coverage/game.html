@@ -126,7 +126,8 @@ button { font-family: inherit; cursor: pointer; }
 .brow .nm { font-size: 13px; font-weight: 600; color: var(--mute); display: flex; justify-content: space-between; gap: 6px; }
 .brow .nm i { font-style: normal; color: var(--c2); }
 .brow .tx { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.3; }
-.brow .tx.none { color: #71717a; font-size: 14px; }
+.brow .tx .sep { font-style: normal; opacity: .45; }
+.tx.none { color: #71717a; font-size: 14px; }
 .brow.voted { box-shadow: inset -3px 0 0 var(--c); }
 .brow.left { opacity: .4; }
 
@@ -358,13 +359,13 @@ button { font-family: inherit; cursor: pointer; }
         $('dim').classList.toggle('on', turnK);
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
-            $('miniTxt').textContent = 'التلميحات ' + (G.batch + 1) + '/' + G.batches;
+            $('miniTxt').textContent = (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + 'الدفعة ' + (G.batch + 1) + '/' + G.batches;
             var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
             if ($('miniDots').innerHTML !== md) $('miniDots').innerHTML = md;
         }
         if (T) {
             var sub = T[1];
-            if (k === 'write' || k === 'show') sub = 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + (k === 'show' ? ' · انكشفت التلميحات' : ' · يكتبون الحين');
+            if (k === 'write' || k === 'show') sub = (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds + ' · ' : '') + 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + (k === 'show' ? ' · انكشفت التلميحات' : ' · يكتبون الحين');
             if (k === 'reveal') sub = 'مين خارج التغطية؟';
             if (k === 'unmask' || k === 'guess' || k === 'guessed') { var a = P(G.accused); sub = a ? a.name : ''; }
             $('bTitle').textContent = k === 'write' || k === 'show' ? 'التلميحات ' + (G.batch + 1) + ' من ' + G.batches : T[0];
@@ -372,7 +373,7 @@ button { font-family: inherit; cursor: pointer; }
             var prog = '';
             if (k === 'write' || k === 'show') for (var i = 0; i < G.batches; i++) prog += '<i class="' + (i < G.batch || (i === G.batch && k === 'show') ? 'done' : i === G.batch ? 'on' : '') + '"></i>';
             $('bProg').innerHTML = prog;
-            $('bNext').textContent = k === 'show' ? (G.batch + 1 < G.batches ? 'التالي: الدفعة ' + (G.batch + 2) : 'التالي: ' + (G.settings.talkSec ? 'النقاش' : 'التصويت')) : (NEXT[k] || '');
+            $('bNext').textContent = k === 'show' ? (G.batch + 1 < G.batches ? 'التالي: الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التالي: التلميح ' + (G.round + 2) : 'التالي: ' + (G.settings.talkSec ? 'النقاش' : 'التصويت')) : (NEXT[k] || '');
             var sk = SKIP[k];
 
         }
@@ -456,11 +457,13 @@ button { font-family: inherit; cursor: pointer; }
         el.dataset.id = id;
         var k = S.G.stage.k;
         $('lowerAv').innerHTML = av(p, 46); $('lowerName').textContent = p.name;
-        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'talk' ? 'تلميحه: ' + (p.hint || '—') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
+        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'talk' ? (allHints(p).length > 1 ? 'تلميحاته: ' : 'تلميحه: ') + (allHints(p).join(' · ') || '—') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
     }
     // تحديث العدّاد والمؤقت بين رسائل الخادم
     setInterval(function () { if (S.G && S.room && S.room.started) renderMatch(); }, 250);
 
+    /** كل تلميحات اللاعب: الجولات اللي خلصت + تلميح الجولة الحالية لو انكشف */
+    function allHints(p) { return (p.hints || []).concat(p.hint !== undefined ? [p.hint] : []).filter(function (h) { return h; }); }
     function renderBoard(G, k) {
         var list = G.players.slice().sort(function (a, b) { return (a.batch - b.batch) || (a.seat - b.seat); });
         if (k === 'runoff' && G.runoff) list = list.filter(function (p) { return G.runoff.indexOf(p.id) >= 0; }).concat(list.filter(function (p) { return G.runoff.indexOf(p.id) < 0; }));
@@ -469,7 +472,7 @@ button { font-family: inherit; cursor: pointer; }
         $('blist').innerHTML = list.map(function (p) {
             var dim = p.left || (k === 'runoff' && G.runoff && G.runoff.indexOf(p.id) < 0);
             return '<div class="brow' + (dim ? ' left' : '') + ((k === 'vote' || k === 'runoff') && p.voted ? ' voted' : '') + '"><span class="av">' + av(p, 36) + '</span><div class="col"><div class="nm"><span>' + esc(p.name) + '</span>' + ((k === 'vote' || k === 'runoff') && p.voted ? '<i>✓ صوّت</i>' : '') + '</div>' +
-                '<div class="tx' + (p.hint ? '' : ' none') + '">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div></div>';
+                '<div class="tx' + (allHints(p).length ? '' : ' none') + '">' + (allHints(p).length ? allHints(p).map(esc).join('<i class="sep"> · </i>') : 'لم يرسل تلميحًا') + '</div></div></div>';
         }).join('');
         // الخط يصغر لو اللاعبين كثير عشان القائمة تبان كاملة
         // أعداد كبيرة: عمودين وخط أصغر، والقائمة تنسحب

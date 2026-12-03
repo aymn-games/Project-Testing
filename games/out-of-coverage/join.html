@@ -40,6 +40,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .btn:active { transform: translateY(1px); filter: brightness(.97); }
 .btn[disabled] { opacity: .45; }
 .btn.alt { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.25); }
+.h .sep { font-style: normal; opacity: .45; margin: 0 2px; }
 .err { margin-top: 10px; color: #fca5a5; font-size: 14px; font-weight: 600; min-height: 20px; }
 .me { display: flex; align-items: center; gap: 14px; }
 .me .av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.05); box-shadow: 0 0 0 3px rgba(167,139,250,.5); flex: none; }
@@ -121,9 +122,6 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         <p id="roomInfo">بيظهر اسمك فوق شخصيتك على المسرح</p>
         <label class="f" for="nameIn">الاسم</label>
         <input class="in" id="nameIn" maxlength="18" autocomplete="nickname" placeholder="اسمك">
-        <!-- كلمة الدخول: تطلع لو المذيع حطها ودخلت برقم الغرفة (الباركود يجيبها معه) -->
-        <div class="hide" id="passWrap"><label class="f" for="passIn">🔒 كلمة الدخول</label>
-        <input class="in" id="passIn" maxlength="16" autocomplete="off" placeholder="الكلمة اللي بالبث"></div>
         <button class="btn" id="joinBtn" type="button">ادخل اللعبة</button>
         <div class="err" id="nameErr"></div>
     </section>
@@ -158,8 +156,6 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
     var qs = new URLSearchParams(location.search);
     var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, room: null, G: null, reveal: false, pickVote: null, draft: '', guessDraft: '' };
-    var urlPass = qs.get('k') || '';   // الباركود يجيب كلمة الدخول معه
-    S.urlCode = S.code;
     var saved = NET.me();
     if (saved && (!S.code || saved.room === S.code)) { S.code = saved.room; S.me = saved; }
 
@@ -169,8 +165,6 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         if (m.t === 'peek') {
             if (!m.ok) { show('sCode'); $('codeErr').textContent = m.err || 'الغرفة غير موجودة'; return; }
             S.room = m.room; $('roomInfo').textContent = 'الغرفة ' + m.room.code + ' · ' + m.room.players.length + ' لاعبين داخل';
-            var st = m.room.settings || {};
-            $('passWrap').classList.toggle('hide', !st.hasPass || (!!urlPass && S.code === S.urlCode));
             show('sName'); setTimeout(function () { $('nameIn').focus(); }, 50);
         } else if (m.t === 'welcome') {
             S.me = { room: m.code, id: m.id, key: m.key, name: S.me && S.me.name || $('nameIn').value.trim() };
@@ -181,7 +175,6 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         else if (m.t === 'err') {
             if (m.step === 'code') { NET.me(null); S.me = null; show('sCode'); $('codeErr').textContent = m.err; }
             else if (m.step === 'name') { $('nameErr').textContent = m.err; $('joinBtn').disabled = false; }
-            else if (m.step === 'pass') { urlPass = ''; $('passWrap').classList.remove('hide'); $('nameErr').textContent = m.err; $('joinBtn').disabled = false; $('passIn').focus(); }
             else toast(m.err);
         }
         else if (m.t === 'kicked' || m.t === 'closed' || m.t === 'gone') {
@@ -209,12 +202,10 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         try { localStorage.setItem('oc-name', n); } catch (e) { }
         $('nameErr').textContent = ''; this.disabled = true; S.me = null;
         S.pendingName = n;
-        var pass = $('passIn').value.trim() || (S.code === S.urlCode ? urlPass : '');
-        net.send({ t: 'join', code: S.code, name: n, pass: pass || undefined, auth: NET.authToken() || undefined });
+        net.send({ t: 'join', code: S.code, name: n, auth: NET.authToken() || undefined });
         setTimeout(function () { $('joinBtn').disabled = false; }, 2500);
     };
     $('nameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
-    $('passIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
     $('lookBtn').onclick = function () { net.send({ t: 'look' }); };
     $('leaveBtn').onclick = function () {
         if (!confirm('تطلع من الغرفة؟')) return;
@@ -258,22 +249,28 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
             '<div class="w">' + esc(w) + '</div><span class="role">' + (me.out ? '📵 أنت خارج التغطية' : '📶 أنت داخل التغطية') + '</span>' +
             '<div class="ins">' + ins + '</div><div class="warn">🤫 لا تخلّي أحد يشوف شاشتك</div></div>';
     }
+    /** تلميحات اللاعب كلها: الجولات اللي خلصت، وتلميح الجولة الحالية لو انكشف (onlyNow = الحالي بس) */
+    function hintsTxt(p, onlyNow) {
+        var a = (onlyNow ? [] : (p.hints || [])).concat(p.hint !== undefined ? [p.hint] : []).filter(function (h) { return h; });
+        return a.length ? a.map(esc).join(' <i class="sep">·</i> ') : 'لم يرسل تلميحًا';
+    }
     function hintRows(filterBatch) {
-        var list = S.G.players.filter(function (p) { return p.hint !== undefined && (filterBatch == null || p.batch === filterBatch); });
+        var now = filterBatch != null;
+        var list = S.G.players.filter(function (p) { return now ? p.hint !== undefined && p.batch === filterBatch : (p.hint !== undefined || (p.hints && p.hints.length)); });
         if (!list.length) return '';
         return '<div class="list">' + list.map(function (p) {
-            return '<div class="row"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div><div class="h">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div></div>';
+            return '<div class="row"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div><div class="h">' + hintsTxt(p, now) + '</div></div></div>';
         }).join('') + '</div>';
     }
 
     var lastKey = '';
     function renderGame() {
         var G = S.G, k = G.stage.k, me = G.me, body = $('gBody');
-        $('stageT').textContent = (STAGE_T[k] || '') + (k === 'write' || k === 'show' ? ' · الدفعة ' + (G.batch + 1) + ' من ' + G.batches : '');
+        $('stageT').textContent = (STAGE_T[k] || '') + (k === 'write' || k === 'show' ? (G.rounds > 1 ? ' · التلميح ' + (G.round + 1) + ' من ' + G.rounds : '') + ' · الدفعة ' + (G.batch + 1) + ' من ' + G.batches : '');
         tickClock();
         var inBatch = me.batch === G.batch;
         // نعيد رسم المحتوى بس لو تغيّر شي يخصه (عشان ما ينمسح اللي يكتبه اللاعب)
-        var key = [k, G.stage.seq, S.reveal, me.hint, me.vote, me.guess, S.pickVote, JSON.stringify(G.players.map(function (p) { return [p.hint, p.sent, p.voted, p.left]; })), G.accused, G.accusedOut, G.guessOk, !!G.result, S.room && JSON.stringify(S.room.scores)].join('|');
+        var key = [k, G.stage.seq, S.reveal, me.hint, me.vote, me.guess, S.pickVote, G.round, JSON.stringify(G.players.map(function (p) { return [p.hint, p.hints, p.sent, p.voted, p.left]; })), G.accused, G.accusedOut, G.guessOk, !!G.result, S.room && JSON.stringify(S.room.scores)].join('|');
         if (key === lastKey) return; lastKey = key;
         var html = '';
         if (me.left) html = '<div class="card big"><div class="e">🚪</div><h2>طلعت من المباراة</h2></div>';
@@ -281,13 +278,13 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         else if (k === 'write') {
             html += wordCard(false);
             if (inBatch && !me.hint) {
-                html += '<div class="card turn"><h2>✍️ دورك تكتب تلميح</h2><p>تلميح قصير (كلمة أو كلمتين) بدون ما تذكر الكلمة. تلميحات دفعتك تنكشف مع بعض.</p>' +
+                html += '<div class="card turn"><h2>✍️ دورك تكتب ' + (G.rounds > 1 ? 'تلميحك رقم ' + (G.round + 1) : 'تلميح') + '</h2><p>تلميح قصير (كلمة أو كلمتين) بدون ما تذكر الكلمة. تلميحات دفعتك تنكشف مع بعض.</p>' +
                     '<input class="in" id="hintIn" maxlength="40" autocomplete="off" placeholder="تلميحك…" value="' + esc(S.draft) + '"><div class="count" id="hintCount">' + S.draft.length + '/40</div>' +
                     '<button class="btn" type="button" data-act="hint">إرسال التلميح</button></div>';
             } else if (inBatch) {
                 html += '<div class="card"><div class="ok">✓ تم الإرسال</div><p style="margin-top:6px">تلميحك: <b style="color:#fff">' + esc(me.hint) + '</b></p><p>ينكشف مع تلميحات دفعتك لما يخلص الوقت.</p></div>';
             } else {
-                var wait = me.batch > G.batch ? 'دفعتك رقم ' + (me.batch + 1) + ' — بعد ' + (me.batch - G.batch) + (me.batch - G.batch === 1 ? ' دفعة' : ' دفعات') : 'خلّصت تلميحك 👌';
+                var wait = me.batch > G.batch ? 'دفعتك رقم ' + (me.batch + 1) + ' — بعد ' + (me.batch - G.batch) + (me.batch - G.batch === 1 ? ' دفعة' : ' دفعات') : (G.round + 1 < G.rounds ? 'خلّصت تلميحك، والتلميح الجاي بالجولة ' + (G.round + 2) + ' 👌' : 'خلّصت تلميحك 👌');
                 html += '<div class="card"><h2>⏳ ' + wait + '</h2><p>الحين يكتبون: ' + esc(G.players.filter(function (p) { return p.batch === G.batch; }).map(function (p) { return p.name; }).join('، ')) + '</p></div>';
             }
             var shown = hintRows(); if (shown) html += '<div class="card"><h2>التلميحات اللي انكشفت</h2>' + shown + '</div>';
@@ -303,7 +300,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
                 var cands = G.players.filter(function (p) { return !p.left && p.id !== S.me.id; });
                 html += '<div class="card"><h2>' + (k === 'runoff' ? '⚖️ تعادل! صوّت بين المتعادلين' : '🗳️ مين خارج التغطية؟') + '</h2><div class="list">' + cands.map(function (p) {
                     var ok = k !== 'runoff' || (G.runoff || []).indexOf(p.id) >= 0;
-                    return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div><span class="radio"></span></div>';
+                    return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + hintsTxt(p) + '</div></div><span class="radio"></span></div>';
                 }).join('') + '</div><button class="btn" type="button" data-act="vote"' + (S.pickVote ? '' : ' disabled') + '>تأكيد التصويت</button><div class="lock">🔒 تصويتك سري ولا يتغيّر بعد التأكيد</div></div>';
             }
         }

@@ -597,7 +597,7 @@ export function createStage(container, getFrame, opts) {
         if (!G) drawLed('خارج التغطية', 'امسح الباركود وادخل من جوالك', '');
         else if (k === 'intro') drawLed('خارج التغطية', 'استعدوا… بدأت المباراة', '');
         else if (k === 'deal') drawLed('المعلومات السرية', 'شوف كلمتك بجوالك', '');
-        else if (turn) drawLed('التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
+        else if (turn) drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
         else if (k === 'talk') drawLed('مين تشك فيه؟', 'نقاش · الفئة: ' + G.cat, '');
         else if (k === 'vote') drawLed('التصويت السري', 'صوّت من جوالك', 'red');
         else if (k === 'runoff') drawLed('تصويت فاصل', 'تعادل! صوّتوا بين المتعادلين', 'red');
@@ -810,7 +810,7 @@ export function createStage(container, getFrame, opts) {
             const n = batchIds.length, spread = (n - 1) * FRONT_GAP / 2;
             const C = tmpL.set(PAD.x, PAD.h + 2.2, PAD.z);
             // لقطة أمامية ثابتة تقريباً تبيّن الدفعة كلها (من رجولهم لبطاقات أسمائهم)، مع انزلاق بطيء جداً يمين ويسار
-            const s = setShot('turn-' + G.batch, { cut: true, occl: true, rate: 2.2 });
+            const s = setShot('turn-' + (G.round || 0) + '-' + G.batch, { cut: true, occl: true, rate: 2.2 });
             const d = (10.5 + spread * 1.75) * far, sway = Math.sin(s * 0.12) * 0.07;
             P.set(C.x + Math.sin(sway) * d, C.y + 3.4, C.z + Math.cos(sway) * d); Lk.set(C.x, C.y + 0.55, C.z); return;
         }

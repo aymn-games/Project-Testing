@@ -47,17 +47,20 @@ function createGame(roster, settings, opts) {
     var G = {
         mid: Math.random().toString(36).slice(2, 10),
         startedAt: clock(), endedAt: 0,
-        settings: { mode: S.mode, batchSize: S.batchSize, finalGuess: S.finalGuess, outsiders: outIds.length, hintSec: S.hintSec, talkSec: S.talkSec, voteSec: S.voteSec, guessSec: S.guessSec },
+        settings: { mode: S.mode, rounds: S.rounds || 1, batchSize: S.batchSize, finalGuess: S.finalGuess, outsiders: outIds.length, hintSec: S.hintSec, talkSec: S.talkSec, voteSec: S.voteSec, guessSec: S.guessSec },
         cat: pair.catName, pairKey: pair.key,
         word: pair.word, alt: S.mode === 'blank' ? null : pair.alt,
         // seat = مكان الشخصية على المسرح (ترتيب الدخول)، ثابت طول المباراة
         players: roster.map(function (p, i) {
             var out = outIds.indexOf(p.id) >= 0;
-            return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, tiktok: p.tiktok || null, seat: i, out: out, left: false, hint: null, hintAt: 0, vote: null, guess: null };
+            return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, tiktok: p.tiktok || null, seat: i, out: out, left: false, hint: null, hintAt: 0, hints: [], vote: null, guess: null };
         }),
         // دفعات التلميح: ترتيب عشوائي جديد كل مباراة، وكل لاعب بدفعة وحدة بس
         batches: chunk(shuffle(ids.slice(), rnd), S.batchSize),
-        batch: -1, shown: [],   // shown = أرقام الدفعات اللي انكشفت تلميحاتها
+        batch: -1, shown: [],   // shown = أرقام الدفعات اللي انكشفت تلميحاتها (بالجولة الحالية)
+        // عدد التلميحات = عدد الجولات: كل جولة كل لاعب يكتب تلميح، وبعد آخر جولة النقاش.
+        // p.hint = تلميح الجولة الحالية، p.hints = تلميحات الجولات اللي خلصت
+        round: 0, rounds: Math.max(1, Math.min(3, S.rounds || 1)),
         stage: null, seq: 0,
         tally: null, tally1: null, runoff: null, accused: null, accusedOut: null, guessOk: null,
         result: null
@@ -79,9 +82,16 @@ function createGame(roster, settings, opts) {
     function startBatch(i) {
         // دفعة كل لاعبينها طلعوا من الغرفة ← نتخطاها
         while (i < G.batches.length && !G.batches[i].some(function (id) { var p = P(id); return p && !p.left; })) i++;
-        if (i >= G.batches.length) return startTalk();
+        if (i >= G.batches.length) return G.round + 1 < G.rounds ? nextRound() : startTalk();
         G.batch = i;
         setStage('write', S.hintSec * 1000);
+    }
+    /** جولة تلميح جديدة: تلميحات الجولة اللي خلصت تنحفظ، وترتيب الدفعات يتغيّر */
+    function nextRound() {
+        G.players.forEach(function (p) { p.hints.push(p.hint || ''); p.hint = null; p.hintAt = 0; });
+        G.round++; G.shown = [];
+        G.batches = chunk(shuffle(G.batches.reduce(function (a, b) { return a.concat(b); }, []), rnd), S.batchSize);
+        startBatch(0);
     }
     function startTalk() {
         G.batch = -1;
@@ -216,6 +226,7 @@ function createGame(roster, settings, opts) {
             if (!h) return { err: 'اكتب تلميح' };
             var mine = p.out ? G.alt : G.word;
             if (mine && Words.containsWord(h, mine)) return { err: 'لا تكتب الكلمة نفسها 😉' };
+            if (p.hints.some(function (x) { return x && Words.normalize(x) === Words.normalize(h); })) return { err: 'كتبت هالتلميح قبل، اكتب شي جديد' };
             p.hint = h; p.hintAt = clock(); onChange();
             return;
         }
@@ -273,6 +284,7 @@ function createGame(roster, settings, opts) {
             var bi = -1; G.batches.forEach(function (b, i) { if (b.indexOf(p.id) >= 0) bi = i; });
             var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, batch: bi, tiktok: p.tiktok };
             if (G.shown.indexOf(bi) >= 0) o.hint = p.hint || '';           // '' = ما أرسل تلميح
+            if (p.hints.length) o.hints = p.hints.slice();                   // تلميحات الجولات اللي خلصت (كلها مكشوفة)
             if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
             if (k === 'vote' || k === 'runoff') o.voted = !!p.vote;
             if (over) { o.out = p.out; o.vote = (G.tally && G.tally.votes[p.id]) || null; }
@@ -280,7 +292,7 @@ function createGame(roster, settings, opts) {
         });
         var v = {
             mid: G.mid, startedAt: G.startedAt, endedAt: G.endedAt, settings: G.settings, cat: G.cat,
-            stage: G.stage, batches: G.batches.length, batch: G.batch, shownCount: G.shown.length,
+            stage: G.stage, batches: G.batches.length, batch: G.batch, shownCount: G.shown.length, round: G.round, rounds: G.rounds,
             players: players, runoff: G.runoff,
             tally: showTally && G.tally ? { counts: G.tally.counts, top: G.tally.top } : null,
             tally1: showTally && G.tally1 && G.runoff ? { counts: G.tally1.counts } : null,
@@ -296,7 +308,7 @@ function createGame(roster, settings, opts) {
             v.me = {
                 id: me.id, out: me.out, word: me.out ? G.alt : G.word, mode: G.settings.mode,
                 batch: players.find(function (q) { return q.id === me.id; }).batch,
-                hint: me.hint, vote: me.vote, guess: me.guess, left: me.left
+                hint: me.hint, hints: me.hints.slice(), vote: me.vote, guess: me.guess, left: me.left
             };
         }
         return v;

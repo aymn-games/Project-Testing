@@ -81,7 +81,7 @@
         if (f.t === 'text') return '<input class="tin" type="text" maxlength="' + (f.max || 16) + '" placeholder="' + esc(f.ph || '') + '" value="' + esc(cur[f.k] || '') + '" data-tk="' + f.k + '" aria-label="' + esc(f.n) + '" autocomplete="off" spellcheck="false">';
         if (f.t === 'bool') return '<button type="button" class="toggle' + (cur[f.k] ? ' on' : '') + '" role="switch" aria-checked="' + !!cur[f.k] + '" aria-label="' + esc(f.n) + '" data-k="' + f.k + '"><span></span></button>';
         if (f.t === 'pick') return '<div class="pills" role="radiogroup" aria-label="' + esc(f.n) + '">' + f.o.map(function (o) {
-            return '<button type="button" role="radio" aria-checked="' + (cur[f.k] === o.v) + '" class="' + (cur[f.k] === o.v ? 'on' : '') + '" data-k="' + f.k + '" data-v="' + esc(o.v) + '">' + esc(o.n) + '</button>';
+            return '<button type="button" role="radio" aria-checked="' + (String(cur[f.k]) === String(o.v)) + '" class="' + (String(cur[f.k]) === String(o.v) ? 'on' : '') + '" data-k="' + f.k + '" data-v="' + esc(o.v) + '">' + esc(o.n) + '</button>';
         }).join('') + '</div>';
         // عدّاد: − و +، والرقم نفسه خانة يقدر يكتب فيها (type) — يتصحّح للحدود لما يطلع منها
         var mid = f.type
@@ -114,7 +114,7 @@
         var b = e.target.closest('button[data-k]'); if (!b || !schema) return;
         var k = b.getAttribute('data-k'), f = field(k);
         if (f.t === 'bool') cur[k] = !cur[k];
-        else if (f.t === 'pick') cur[k] = b.getAttribute('data-v');
+        else if (f.t === 'pick') { var hit = f.o.filter(function (o) { return String(o.v) === b.getAttribute('data-v'); })[0]; if (hit) cur[k] = hit.v; }
         else cur[k] = clampNum(f, cur[k] + f.step * Number(b.getAttribute('data-d')));
         fixRoom(); NET.setup(cur); render();
     });
