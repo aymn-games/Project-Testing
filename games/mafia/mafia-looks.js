@@ -15,7 +15,12 @@
     var HAIR_C = ['#1f1a17', '#4a2c1a', '#7b4a24', '#e2b65a', '#f07c2a', '#b3261e', '#3459c9', '#e26aa8'];
     var SHIRT = ['#e2483d', '#2f7de1', '#2fb36a', '#f2b632', '#f07c2a', '#8f55d6', '#e65fa3', '#18a8a0', '#f4f1ea', '#3b4250', '#7cc243', '#1aa6d6'];
     var PANTS = ['#2b3346', '#4a3b2c', '#1f2b4a', '#5a5f6b', '#6b4a2b', '#20242c'];
-    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان'];
+    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان'];   // القطعة العلوية (look.outfit)
+    // القطعة السفلية (look.bottom) والحذاء (look.shoes) ولونه (look.shoeC) — اختيارية: الشكل القديم بدونها ياخذ اللي كان (defaultBottom)
+    var BOTTOMS = ['شورت', 'تنورة', 'بنطلون'];
+    var SHOES = ['كوتشي', 'بوت', 'كلاسيك'];
+    var SHOE_C = ['#18181f', '#f4f1ea', '#e2483d', '#2f7de1', '#8a5a3b', '#e65fa3', '#f2b632', '#2fb36a'];
+    var FULL_TOPS = [1, 4];   // الثوب والفستان يغطون تحت (ما لهم قطعة سفلية)
     // زينة الشعر: كل وحدة تتفعّل لحالها (accs = bitmask، البت i = ACCS[i]) ولها لون من ACC_C (accC[i]).
     // النظارة تنلبس مع كل التسريحات، والباقي ما ينلبس مع الكاب والشماغ
     var ACCS = ['طوق', 'فيونكة', 'وردة', 'تاج', 'بنسات', 'آذان قطة', 'نظارة', 'تاج ورد'];
@@ -37,8 +42,8 @@
 
     // ولد أو بنت (look.girl): كل واحد له خياراته من التسريحات واللبس والزينة (أرقامها من HAIR_STYLES/OUTFITS/ACCS)
     var GENDER = {
-        boy: { hair: [0, 4, 5, 6], outfit: [1, 2, 3], acc: [6] },                    // قصير، كيرلي، كاب، شماغ · ثوب، هودي، جاكيت · نظارة
-        girl: { hair: [0, 1, 2, 3, 4], outfit: [0, 4, 2, 3], acc: [0, 1, 2, 3, 4, 5, 6, 7] }   // + ضفاير، طويل، كعكتين · بلوزة، فستان · كل الزينة
+        boy: { hair: [0, 4, 5, 6], outfit: [1, 2, 3], bottom: [0, 2], shoes: [0, 1, 2], acc: [6] },                    // قصير، كيرلي، كاب، شماغ · ثوب، هودي، جاكيت · شورت، بنطلون · نظارة
+        girl: { hair: [0, 1, 2, 3, 4], outfit: [0, 4, 2, 3], bottom: [0, 1, 2], shoes: [0, 1, 2], acc: [0, 1, 2, 3, 4, 5, 6, 7] }   // + ضفاير، طويل، كعكتين · بلوزة، فستان · + تنورة · كل الزينة
     };
     var GIRL_HAIR = [1, 2, 3];
     /** ولد ولا بنت: من look.girl، والشكل القديم (بدونه) من التسريحة */
@@ -53,6 +58,9 @@
         look.girl = isGirl(look) ? 1 : 0;
         if (o.hair.indexOf(look.hair | 0) < 0) look.hair = o.hair[0];
         if (o.outfit.indexOf(look.outfit | 0) < 0) look.outfit = o.outfit[0];
+        if (look.bottom == null || o.bottom.indexOf(look.bottom) < 0) look.bottom = look.bottom == null ? defaultBottom(look) : o.bottom[o.bottom.length - 1];
+        if (o.shoes.indexOf(look.shoes) < 0) look.shoes = 0;
+        if (look.shoeC == null || !(isHex(look.shoeC) || (look.shoeC >= 0 && look.shoeC < SHOE_C.length))) look.shoeC = 0;
         o.acc.forEach(function (i) { m |= (look.accs | 0) & (1 << i); }); look.accs = m;
         if (!Array.isArray(look.accC)) look.accC = ACC_DEF.slice();
         return look;
@@ -61,7 +69,9 @@
         function r(n) { return Math.floor(Math.random() * n); }
         function pick(a) { return a[r(a.length)]; }
         var girl = r(2), o = girl ? GENDER.girl : GENDER.boy, hair = pick(o.hair);
-        return { girl: girl, skin: r(SKIN.length), hair: hair, hairC: r(HAIR_C.length), shirt: r(SHIRT.length), pants: r(PANTS.length), outfit: fitOutfit(hair, girl), accs: fitAcc(hair, girl), accC: ACC_DEF.slice() };
+        var lk = { girl: girl, skin: r(SKIN.length), hair: hair, hairC: r(HAIR_C.length), shirt: r(SHIRT.length), pants: r(PANTS.length), outfit: fitOutfit(hair, girl), accs: fitAcc(hair, girl), accC: ACC_DEF.slice() };
+        lk.bottom = defaultBottom(lk); lk.shoes = Math.random() < 0.7 ? 0 : 1 + r(2); lk.shoeC = Math.random() < 0.5 ? 0 : r(SHOE_C.length);
+        return lk;
     }
     /** زينة عشوائية (bitmask): للبنت وحدة من زينة الشعر، وأحياناً نظارة لأي أحد (واللاعب يغيّرها) */
     function fitAcc(hair, girl) {
@@ -77,9 +87,44 @@
         return pick[Math.floor(Math.random() * pick.length)];
     }
 
+    /** القطعة السفلية الافتراضية (للشكل القديم بدون bottom): الهودي والجاكيت بنطلون، والبلوزة تنورة للبنت وشورت للولد */
+    function defaultBottom(look) { var w = look.outfit | 0; return w === 2 || w === 3 ? 2 : isGirl(look) ? 1 : 0; }
+    function hasBottom(look) { return FULL_TOPS.indexOf(look.outfit | 0) < 0; }
+
+    /**
+     * اللبس الكامل (طقم جاهز): قيم القطع وألوانها. اختياره يكتبها بالشكل، وأي تغيير بعدها (قطعة أو لون) يشيله لحاله
+     * لأن الطقم «مختار» بس لو الشكل مطابق له (outfitSetOf).
+     */
+    var OUTFIT_SETS = [
+        { n: 'مدرسة', girl: 1, v: { outfit: 0, bottom: 1, shirt: 3, pants: 2, shoes: 2, shoeC: 0 } },
+        { n: 'حفلة', girl: 1, v: { outfit: 4, shirt: 6, shoes: 2, shoeC: 5 } },
+        { n: 'رياضي', girl: 1, v: { outfit: 2, bottom: 2, shirt: 7, pants: 3, shoes: 0, shoeC: 1 } },
+        { n: 'شتوي', girl: 1, v: { outfit: 3, bottom: 1, shirt: 5, pants: 5, shoes: 1, shoeC: 4 } },
+        { n: 'صيفي', girl: 1, v: { outfit: 0, bottom: 0, shirt: 11, pants: 0, shoes: 0, shoeC: 1 } },
+        { n: 'ثوب', girl: 0, v: { outfit: 1, shirt: 8, shoes: 2, shoeC: 4 } },
+        { n: 'رياضي', girl: 0, v: { outfit: 2, bottom: 2, shirt: 0, pants: 5, shoes: 0, shoeC: 1 } },
+        { n: 'رسمي', girl: 0, v: { outfit: 3, bottom: 2, shirt: 9, pants: 5, shoes: 2, shoeC: 0 } },
+        { n: 'صيفي', girl: 0, v: { outfit: 2, bottom: 0, shirt: 10, pants: 0, shoes: 0, shoeC: 3 } },
+        { n: 'شتوي', girl: 0, v: { outfit: 3, bottom: 2, shirt: 1, pants: 1, shoes: 1, shoeC: 4 } }
+    ];
+    function outfitSets(look) { var g = isGirl(look) ? 1 : 0; return OUTFIT_SETS.filter(function (s) { return s.girl === g; }); }
+    /** يلبّس الطقم (يعدّل look ويرجعه) */
+    function applyOutfitSet(look, set) { for (var k in set.v) look[k] = set.v[k]; if (!hasBottom(look)) look.bottom = defaultBottom(look); return fitGender(look); }
+    /** الطقم اللابسه الحين (الشكل مطابق له بالقطع والألوان) أو null */
+    function outfitSetOf(look) {
+        var sets = outfitSets(look);
+        for (var i = 0; i < sets.length; i++) {
+            var v = sets[i].v, ok = true;
+            for (var k in v) if (look[k] !== v[k]) { ok = false; break; }
+            if (ok && v.bottom == null && hasBottom(look)) ok = false;
+            if (ok) return sets[i];
+        }
+        return null;
+    }
+
     /** الزينة المفعّلة بألوانها: [{k (1..ACCS.length), col}] — والشكل القديم (acc رقم وحدة، 1..6) ينقرأ بعد */
     // لون مخصّص: "#rrggbb" بدل رقم من اللوحة (CUSTOM_KEYS + accC). colorOf يرجع اللون نفسه أو لون اللوحة
-    var HEX = /^#[0-9a-f]{6}$/i, CUSTOM_KEYS = ['skin', 'hairC', 'shirt', 'pants'];
+    var HEX = /^#[0-9a-f]{6}$/i, CUSTOM_KEYS = ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
     function isHex(v) { return typeof v === 'string' && HEX.test(v); }
     function colorOf(pal, v, def) { return isHex(v) ? v.toLowerCase() : pal[v] || pal[def || 0]; }
     function accList(look) {
@@ -94,6 +139,8 @@
             skin: colorOf(SKIN, look.skin), hair: colorOf(HAIR_C, look.hairC),
             shirt: colorOf(SHIRT, look.shirt), pants: colorOf(PANTS, look.pants), style: look.hair | 0,
             outfit: look.outfit >= 0 && look.outfit < OUTFITS.length ? look.outfit | 0 : 0,
+            bottom: look.bottom >= 0 && look.bottom < BOTTOMS.length ? look.bottom | 0 : defaultBottom(look),
+            shoes: look.shoes >= 0 && look.shoes < SHOES.length ? look.shoes | 0 : 0, shoe: colorOf(SHOE_C, look.shoeC),
             girl: isGirl(look),
             accs: accList(look)
         };
@@ -167,5 +214,6 @@
             front + accSVG(c) + '</svg>';
     }
 
-    window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG, isHex: isHex, colorOf: colorOf, CUSTOM_KEYS: CUSTOM_KEYS };
+    window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG, isHex: isHex, colorOf: colorOf, CUSTOM_KEYS: CUSTOM_KEYS,
+        BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf };
 })();

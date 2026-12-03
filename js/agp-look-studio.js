@@ -105,7 +105,7 @@ export function mount(el, look) {
 /**
  * صور الخيارات: يرسم الشخصية بشكل معيّن (وحركة/تعبير اختياري) ويرجع صورة PNG.
  * renderer واحد مخفي للكل، والطلبات بالدور (وحدة وحدة مع فسحة للصفحة بينها)، والصور محفوظة بالـcache حسب الطلب.
- * opts: { view: 'head'|'bust'|'body', anim, t (ثانية من الحركة), mood, size }
+ * opts: { view: 'head'|'bust'|'body'|'legs'|'feet', anim, t (ثانية من الحركة), mood, size }
  * stale(): لو رجعت true قبل دور الطلب ينلغى (الخيارات تغيّرت) ويرجع null.
  */
 export function thumbnailer() {
@@ -128,6 +128,8 @@ export function thumbnailer() {
         for (let i = 0; i < steps; i++) rig.update(T / steps);
         if (o.view === 'head') { cam.fov = 26; cam.position.set(0, 1.3, 1.75); cam.lookAt(0, 1.2, 0); }           // الوجه (التعابير)
         else if (o.view === 'bust') { cam.fov = 28; cam.position.set(0, 1.2, 2.55); cam.lookAt(0, 1.08, 0); }   // الراس والكتوف (القصات والإكسسوارات)
+        else if (o.view === 'legs') { cam.fov = 28; cam.position.set(0, .5, 2.2); cam.lookAt(0, .34, 0); }    // الخصر لين الرجول (القطعة السفلية)
+        else if (o.view === 'feet') { cam.fov = 24; cam.position.set(0, .3, 1.5); cam.lookAt(0, .13, 0); }    // الحذاء
         else { cam.fov = 28; cam.position.set(0, .92, 3.4); cam.lookAt(0, .86, 0); }                          // الجسم كامل
         cam.updateProjectionMatrix();
         renderer.render(scene, cam);

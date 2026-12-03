@@ -233,8 +233,11 @@ export function cleanLook(l) {
     const L = LK(), lim = { skin: L.SKIN.length, hair: L.HAIR_STYLES.length, hairC: L.HAIR_C.length, shirt: L.SHIRT.length, pants: L.PANTS.length, outfit: L.OUTFITS.length, accs: 1 << L.ACCS.length, girl: 2 };
     const o = {};
     const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);   // لون مخصّص (MafiaLooks.CUSTOM_KEYS)
-    const custom = ['skin', 'hairC', 'shirt', 'pants'];
+    const custom = ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
     for (const k in lim) { if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); o[k] = isFinite(v) && v >= 0 && v < lim[k] ? v : 0; }
+    // قطع اختيارية (السفلية، الحذاء ولونه): لو ناقصة أو غلط يكمّلها fitGender بالافتراضي
+    const opt = { bottom: (L.BOTTOMS || []).length, shoes: (L.SHOES || []).length, shoeC: (L.SHOE_C || []).length };
+    for (const k in opt) { if (l[k] == null) continue; if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); if (isFinite(v) && v >= 0 && v < opt[k]) o[k] = v; }
     o.accC = L.ACC_DEF.map((d, i) => { const r = Array.isArray(l.accC) ? l.accC[i] : NaN; if (hex(r)) return r.toLowerCase(); const v = Math.floor(Number(r)); return isFinite(v) && v >= 0 && v < L.ACC_C.length ? v : d; });
     return L.fitGender(o);
 }

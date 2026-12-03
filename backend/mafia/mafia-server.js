@@ -33,7 +33,8 @@ var MIN_CLIENT_V = 2;
 function engineFor(settings) { return settings && settings.system === 'village' ? Village : Game; }
 
 // حدود ملامح الشخصية (لازم تطابق اللوحات في games/mafia/mafia-looks.js)
-var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
+var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1, shoeC: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
+var LOOK_OPTIONAL = { bottom: 3, shoes: 3, shoeC: 8 };   // القطعة السفلية، الحذاء ولونه (اختيارية؛ الغلط ينشال) — نفس collectibles-service.js
 var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };   // girl = 0 ولد · 1 بنت   // outfit = نوع اللبس (OUTFITS)، accs = الزينة المفعّلة (bitmask على ACCS) بـmafia-looks.js
 var ACC_N = 8, ACC_COLORS = 10;   // accC = لون كل زينة (ACCS.length و ACC_C.length بـmafia-looks.js)
 var HOST_GRACE_MS = 30 * 60 * 1000;
@@ -81,6 +82,12 @@ function cleanLook(l) {
     var cs = l && Array.isArray(l.accC) ? l.accC : [];
     o.accC = [];
     for (var i = 0; i < ACC_N; i++) { if (typeof cs[i] === 'string' && LOOK_HEX.test(cs[i])) { o.accC.push(cs[i].toLowerCase()); continue; } var c = Math.floor(Number(cs[i])); o.accC.push(isFinite(c) && c >= 0 && c < ACC_COLORS ? c : -1); }
+    Object.keys(LOOK_OPTIONAL).forEach(function (k) {
+        if (!l || l[k] == null) return;
+        if (LOOK_CUSTOM[k] && typeof l[k] === 'string' && LOOK_HEX.test(l[k])) { o[k] = l[k].toLowerCase(); return; }
+        var v = Math.floor(Number(l[k]));
+        if (isFinite(v) && v >= 0 && v < LOOK_OPTIONAL[k]) o[k] = v;
+    });
     return o;
 }
 

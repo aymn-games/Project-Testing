@@ -85,6 +85,14 @@ test('شكل الشخصية كامل (محرر البروفايل): حفظ وق�
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hairC: 'red' })).success, false);
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: '#ff0000' })).success, false);   // القصة رقم بس
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { accC: ['#ff00000'] })).look.accC[0], -1);
+        // القطع الاختيارية: السفلية والحذاء ولونه (رقم أو "#rrggbb")، والقيمة الغلط تنشال بس والشكل يبقى مقبول
+        var rp = svc.setCharacterLook(id, Object.assign({}, look, { bottom: 1, shoes: 2, shoeC: '#AA5500' }));
+        assert.equal(rp.success, true);
+        assert.equal(rp.look.bottom, 1); assert.equal(rp.look.shoes, 2); assert.equal(rp.look.shoeC, '#aa5500');
+        assert.equal(svc.getCharacterLook(id).shoes, 2);
+        var rb = svc.setCharacterLook(id, Object.assign({}, look, { bottom: 9, shoes: 'x', shoeC: 3 }));
+        assert.equal(rb.success, true);
+        assert.equal('bottom' in rb.look, false); assert.equal('shoes' in rb.look, false); assert.equal(rb.look.shoeC, 3);
         // null ← يرجع عشوائي
         assert.equal(svc.setCharacterLook(id, null).success, true);
         assert.equal(svc.getCharacterLook(id), null);

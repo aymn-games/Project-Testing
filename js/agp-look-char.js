@@ -90,6 +90,9 @@ function charGeo(lo) {
         shoe: new RoundedBoxGeometry(0.42, 0.26, 0.52, s, 0.12),
         sole: new RoundedBoxGeometry(0.43, 0.06, 0.55, s, 0.03),
         toe: new RoundedBoxGeometry(0.38, 0.13, 0.17, s, 0.06),
+        bootTop: roundCyl(0.2, 0.19, 0.3, 0.06, r),        // ساق البوت (look.shoes = 1)
+        bootCuff: roundCyl(0.215, 0.215, 0.07, 0.03, r),
+        heel: new RoundedBoxGeometry(0.34, 0.08, 0.16, 1, 0.025),
         tail: new THREE.CapsuleGeometry(0.2, 1.1, 3, r - 4),
         tie: new THREE.SphereGeometry(0.13, r - 4, r - 6),
         bun: new THREE.SphereGeometry(0.3, r, r - 4),
@@ -169,9 +172,12 @@ function buildChar(look, opts) {
     const lowM = S(lowC), beltM = S(new THREE.Color(lowC).multiplyScalar(0.78).getStyle());
     const sleeveM = S(shadow ? '#0b0b10' : opts.outfit ? outfitC : '#f6f3ec');
     const goldM = S(shadow ? '#0b0b10' : '#f2c230', { roughness: 0.45 });
-    const sockM = S(shadow ? '#0b0b10' : '#f8fafc'), shoeM = S(shadow ? '#000' : '#18181f', { roughness: 0.4 }), toeM = S(shadow ? '#000' : '#f8fafc');
+    // الحذاء (look.shoes — MafiaLooks.SHOES): 0 كوتشي بمقدمة ونعل أبيض · 1 بوت لين نص الساق · 2 كلاسيك لامع بكعب. الشخصيات الخاصة كوتشي أسود
+    const shoeKind = opts.outfit ? 0 : C.shoes, shoeC = shadow ? '#000' : opts.outfit ? '#18181f' : C.shoe;
+    const sockM = S(shadow ? '#0b0b10' : '#f8fafc'), shoeM = S(shoeC, { roughness: shoeKind === 2 ? 0.28 : 0.4 }), toeM = S(shadow ? '#000' : '#f8fafc');
+    const soleM = S(shadow ? '#000' : new THREE.Color(shoeC).multiplyScalar(0.45).getStyle(), { roughness: 0.7 }), studM = S(shadow ? '#000' : '#18181f', { roughness: 0.4 });
     const hairM = S(C.hair, { roughness: 0.48, side: THREE.DoubleSide });   // لمعة خفيفة مثل الشعر
-    const mats = [skinM, outfitM, hemM, lowM, beltM, sleeveM, goldM, sockM, shoeM, toeM, hairM];
+    const mats = [skinM, outfitM, hemM, lowM, beltM, sleeveM, goldM, sockM, shoeM, toeM, soleM, studM, hairM];
     const cloth = [];   // القطع اللي تتحرك (clothify)
     // قماش يتحرك: نسخة من المادة بحركة على مقاس القطعة (عشان باقي القطع بنفس اللون تبقى ثابتة)
     const flow = (m, yTop, yBot, k) => { if (opts.lite) return m; const c2 = m.clone(); cloth.push(clothify(c2, yTop, yBot, k)); mats.push(c2); return c2; };
@@ -183,24 +189,39 @@ function buildChar(look, opts) {
 
     // نوع اللبس (look.outfit — MafiaLooks.OUTFITS): 0 بلوزة · 1 ثوب · 2 هودي · 3 جاكيت · 4 فستان. الشخصيات الخاصة (opts.outfit) لها لبسها
     const wear = opts.outfit ? -1 : C.outfit;
+    // القطعة السفلية (look.bottom — MafiaLooks.BOTTOMS): 0 شورت · 1 تنورة · 2 بنطلون طويل. الثوب والفستان يغطون تحت (-1)
+    const bot = wear === 1 || wear === 4 ? -1 : opts.outfit ? 0 : C.bottom;
     const whiteM = shadow ? outfitM : S('#f3efe6', { roughness: 0.7 }), creamM = shadow ? outfitM : S('#dcd6c8', { roughness: 0.7 });
     const accM = shadow ? outfitM : opts.outfit ? outfitM : S(outfitC, { roughness: 0.6 });
     mats.push(whiteM, creamM, accM);
     // ملمس نسيج خفيف على كل الأقمشة (مو على البشرة والشعر والجزمة)
     if (!opts.lite && !shadow) [outfitM, hemM, lowM, beltM, sleeveM, whiteM, creamM, accM].forEach((m) => { m.bumpMap = weave(); m.bumpScale = 0.35; m.roughness = Math.max(m.roughness, 0.78); });
     // الرجول: الفخذ من الحوض، والركبة محور للساق (جلوس = فخذ للأمام وساق للأسفل).
-    // الثوب يغطيها بلونه (لو جلس يبان القماش على حضنه)، والهودي والجاكيت ببنطلون طويل، والباقي رجول وجوارب بيض
-    const legM = wear === 1 ? outfitM : (wear === 2 || wear === 3) ? lowM : skinM;
-    const sockLegM = wear === 1 ? outfitM : (wear === 2 || wear === 3) ? lowM : sockM;
+    // الثوب يغطيها بلونه (لو جلس يبان القماش على حضنه)، والبنطلون بلونه لين الكاحل، والباقي رجول وجوارب بيض
+    const legM = wear === 1 ? outfitM : bot === 2 ? lowM : skinM;
+    const sockLegM = wear === 1 ? outfitM : bot === 2 ? lowM : sockM;
     const legs = [-0.19, 0.19].map((x) => {
         const hip = new THREE.Group(); hip.position.set(x, 0.78, 0); body.add(hip);
         add(G.thigh, legM, 0, -0.16, 0, hip);
         const knee = new THREE.Group(); knee.position.y = -0.31; hip.add(knee);
         add(G.sock, sockLegM, 0, -0.13, 0, knee);
-        add(G.rim, (wear === 2 || wear === 3) ? beltM : sockLegM, 0, -0.02, 0, knee);
-        add(G.shoe, shoeM, 0, -0.36, 0.06, knee);
-        add(G.toe, toeM, 0, -0.39, 0.27, knee);
-        add(G.sole, toeM, 0, -0.47, 0.06, knee);
+        add(G.rim, bot === 2 ? beltM : sockLegM, 0, -0.02, 0, knee);
+        if (shoeKind === 1) {   // بوت: ساق لين نص الساق بحافة، والجزمة كلها بلونه ونعل أغمق
+            add(G.bootTop, shoeM, 0, -0.2, 0, knee);
+            add(G.bootCuff, soleM, 0, -0.06, 0, knee);
+            add(G.shoe, shoeM, 0, -0.36, 0.06, knee);
+            add(G.toe, shoeM, 0, -0.39, 0.27, knee);
+            add(G.sole, soleM, 0, -0.47, 0.06, knee).scale.set(1.03, 1.4, 1.02);
+        } else if (shoeKind === 2) {   // كلاسيك: أنحف وأوطى ولامع، بكعب ونعل أغمق
+            add(G.shoe, shoeM, 0, -0.38, 0.07, knee).scale.set(0.92, 0.82, 1.02);
+            add(G.toe, shoeM, 0, -0.41, 0.27, knee).scale.set(0.95, 0.85, 1);
+            add(G.sole, soleM, 0, -0.47, 0.07, knee).scale.set(0.94, 0.8, 1);
+            add(G.heel, soleM, 0, -0.49, -0.13, knee);
+        } else {
+            add(G.shoe, shoeM, 0, -0.36, 0.06, knee);
+            add(G.toe, toeM, 0, -0.39, 0.27, knee);
+            add(G.sole, toeM, 0, -0.47, 0.06, knee);
+        }
         return { hip, knee };
     });
     let torso, robe = null;
@@ -221,6 +242,8 @@ function buildChar(look, opts) {
         g.rotation.z = s * 0.06; return g;
     };
     let armL, armR;
+    // القطعة السفلية تحت البلوزة والهودي والجاكيت: تنورة بطيّات، أو شورت (والبنطلون = شورت + الرجول بلونه)
+    const lower = () => { if (bot === 1) add(G.skirtF, flow(lowM, 0.2, -0.235), 0, 0.98, 0, body); else add(G.shorts, lowM, 0, 1.08, 0, body); };
     if (wear === 1) {
         // الثوب: قطعة وحدة بلون اللبس لين الكعب، ياقة قايمة صغيرة، وسحّاب أزرار قدّام، وأكمام طويلة بكبك
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
@@ -236,7 +259,7 @@ function buildChar(look, opts) {
         add(G.pocket, hemM, 0, 1.5, 0.405, body);
         const hood = add(G.hoodRoll, outfitM, 0, 2.02, -0.1, body); hood.rotation.x = Math.PI / 2 + 0.25; hood.scale.set(1, 1.05, 0.8);
         [-1, 1].forEach((s2) => { const pv = new THREE.Group(); pv.position.set(s2 * 0.09, 1.96, 0.43); body.add(pv); add(G.string, whiteM, 0, -0.1, 0, pv); extraSway.push({ g: pv, amp: 0.12, ph: s2 * 1.7, sp: 1.6 }); });   // الخيطين يتمرجحون
-        add(G.shorts, lowM, 0, 1.08, 0, body);
+        lower();
         armL = arm(-1, true, outfitM, hemM); armR = arm(1, true, outfitM, hemM);
     } else if (wear === 3) {
         // قميص وجاكيت: جاكيت مفتوح بلون اللبس، وتحته قميص أبيض يبان قدّام بياقته، وطيّتين للجاكيت؛ وبنطلون بحزام
@@ -245,9 +268,9 @@ function buildChar(look, opts) {
         add(G.shirtFront, whiteM, 0, 1.68, 0.385, body);
         add(G.ruff, whiteM, 0, 2.03, 0, body).scale.set(0.95, 1, 0.95);
         [-1, 1].forEach((s2) => { const lp = add(G.lapel, hemM, s2 * 0.13, 1.84, 0.425, body); lp.rotation.set(-0.12, 0, s2 * 0.32); });
-        add(G.shorts, lowM, 0, 1.08, 0, body);
-        add(G.belt, beltM, 0, 1.25, 0, body);
-        [1.74, 1.56].forEach((y) => add(G.stud, shoeM, 0.17, y, 0.43, body).scale.setScalar(1.6));   // أزرار الجاكيت
+        lower();
+        if (bot !== 1) add(G.belt, beltM, 0, 1.25, 0, body);
+        [1.74, 1.56].forEach((y) => add(G.stud, studM, 0.17, y, 0.43, body).scale.setScalar(1.6));   // أزرار الجاكيت
         [-1, 1].forEach((s2) => { const fl = add(G.flap, hemM, s2 * 0.25, 1.45, 0.385, body); fl.rotation.y = s2 * 0.5; });   // غطا الجيبين
         armL = arm(-1, true, outfitM, whiteM); armR = arm(1, true, outfitM, whiteM);
     } else if (wear === 4) {
@@ -268,8 +291,7 @@ function buildChar(look, opts) {
         add(G.ruff, accM, 0, 2.03, 0, body);
         if (!opts.outfit) [-1, 1].forEach((s2) => { const bw = add(G.bow, accM, s2 * 0.1, 1.93, 0.42, body); bw.rotation.set(0.1, 0, -s2 * 0.5); });
         add(G.belt, beltM, 0, 1.27, 0, body);
-        if (girl) add(G.skirtF, flow(lowM, 0.2, -0.235), 0, 0.98, 0, body);
-        else add(G.shorts, lowM, 0, 1.08, 0, body);
+        lower();
         armL = arm(-1, false, opts.outfit ? sleeveM : whiteM, accM); armR = arm(1, false, opts.outfit ? sleeveM : whiteM, accM);
     }
 
