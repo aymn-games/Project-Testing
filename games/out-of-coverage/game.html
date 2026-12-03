@@ -410,7 +410,7 @@ button { font-family: inherit; cursor: pointer; }
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
             $('miniTxt').textContent = 'التلميحات ' + (G.batch + 1) + '/' + G.batches;
-            var md = ''; for (var mi = 0; mi < G.batches; mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
+            var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
             if ($('miniDots').innerHTML !== md) $('miniDots').innerHTML = md;
         }
         if (T) {
@@ -521,7 +521,9 @@ button { font-family: inherit; cursor: pointer; }
                 '<div class="tx' + (p.hint ? '' : ' none') + '">' + (p.hint ? esc(p.hint) : 'لم يرسل تلميحًا') + '</div></div></div>';
         }).join('');
         // الخط يصغر لو اللاعبين كثير عشان القائمة تبان كاملة
-        var n = list.length; $('blist').style.zoom = n > 12 ? '.72' : n > 9 ? '.85' : '';
+        // أعداد كبيرة: عمودين وخط أصغر، والقائمة تنسحب
+        var n = list.length; $('blist').style.zoom = n > 40 ? '.62' : n > 12 ? '.72' : n > 9 ? '.85' : '';
+        $('blist').style.display = n > 20 ? 'grid' : ''; $('blist').style.gridTemplateColumns = n > 20 ? '1fr 1fr' : ''; $('blist').style.overflowY = n > 20 ? 'auto' : '';
     }
 
     function caption(c) {

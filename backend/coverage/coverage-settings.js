@@ -10,7 +10,7 @@
 
 var Words = require('./coverage-words');
 
-var MIN_ROOM = 4, MAX_ROOM = 20;
+var MIN_ROOM = 4, MAX_ROOM = 100;
 
 var SCHEMA = [
     { id: 'play', n: 'اللعب', f: [

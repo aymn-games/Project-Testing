@@ -35,10 +35,22 @@ let SF = 1;
 const PAD = { x: 0, z: 4, r: 5.2, h: 0.24 };
 const FRONT_GAP = 2.7, WALK_SPEED = 6.5;
 // مجموعات الانتظار على جوانب السطح وورا، بعيد عن منطقة الإشارة (لاعبين بكل مجموعة أول، وبعدها تكبر)
-const BASE_CLUSTERS = [[-14, -2], [14, -2], [-9, -11], [9, -11], [-19, 9], [19, 9]];
-const CLUSTERS = BASE_CLUSTERS.map((c) => c.slice());
-/** حجم السطح حسب العدد (درجات عشان ما يعاد بناؤه مع كل لاعب) */
-function scaleFor(n) { return n <= 8 ? 1 : n <= 12 ? 1.15 : n <= 16 ? 1.3 : 1.45; }
+/**
+ * توزيع مجموعات الانتظار لأي عدد (لين 100): حلقات حول منطقة الإشارة من الجوانب وورا
+ * (قدّامها فاضي عشان الكاميرا). المجموعة 2 لين 12 لاعب، 3 لين 36، وبعدها 4.
+ * كل ما امتلت حلقة تنضاف حلقة أبعد، والسطح يكبر على قدها.
+ */
+const ARC0 = 0.87, ARC = 4.54, RING0 = 12, RING_GAP = 8, CL_GAP = 7.6;
+function layoutFor(n) {
+    const per = n <= 12 ? 2 : n <= 36 ? 3 : 4, C = Math.max(4, Math.ceil(n / per)), rings = [];
+    let left = C, R = RING0;
+    while (left > 0) { const cap = Math.max(4, Math.floor(R * ARC / CL_GAP)), k = Math.min(cap, left); rings.push([R, k]); left -= k; R += RING_GAP; }
+    const clusters = [];
+    rings.forEach(([R, k], ri) => { for (let j = 0; j < k; j++) { const th = ARC0 + ((j + 0.5) / k) * ARC + (ri % 2 ? 0.12 : 0); clusters.push([PAD.x + Math.sin(th) * R, PAD.z + Math.cos(th) * R, th]); } });
+    const Rmax = rings[rings.length - 1][0], back = PAD.z - Rmax - 8, front = PAD.z + Math.max(14, Rmax * 0.65 + 8);
+    return { key: rings.map((r) => r.join('x')).join('|'), clusters, sf: (Rmax + 8) / (RING0 + 8), roof: { w: 2 * (Rmax + 8), d: front - back, cz: (front + back) / 2 } };
+}
+let CLUSTERS = layoutFor(6).clusters;
 const OFFS = [[0, 0], [1.7, 0.9], [-1.6, 1.0], [0.2, -1.6]];
 const NIGHT = { fog: '#5d618c', signal: '#c9d6f6' }, SKY = NIGHT;
 /** خامة شريط إضاءة (تتوهّج مع الـBloom) */
@@ -392,7 +404,7 @@ export function createStage(container, getFrame) {
         }) });
         wood.map.wrapS = wood.map.wrapT = THREE.RepeatWrapping; wood.map.repeat.set(1.5, 1.5);
         // أرضية خشب تحت كل مجموعة انتظار (سميكة بحافة)
-        CLUSTERS.forEach(([x, z]) => { const dk = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 5.2), wood); dk.position.set(x, 0.07, z + 0.2); dk.receiveShadow = true; T.add(dk); });
+        CLUSTERS.forEach(([x, z, th]) => { const dk = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 5.4), wood); dk.position.set(x, 0.07, z); dk.rotation.y = th; dk.receiveShadow = true; T.add(dk); });
         // أحواض نباتات على الأطراف
         const potMat = new THREE.MeshStandardMaterial({ color: '#8d8385', roughness: 0.8 }), leafMat = new THREE.MeshStandardMaterial({ color: '#7d9a73', roughness: 0.9 }), leaf2 = new THREE.MeshStandardMaterial({ color: '#94ad83', roughness: 0.9 });
         const planter = (x, z, len, rot) => {
@@ -511,15 +523,18 @@ export function createStage(container, getFrame) {
     function relocate() {
         waves.forEach((w) => w.m.position.set(BB.x + 6.8, BB.y + 4.15, BB.z));
         search.position.set(BB.x, BB.y + 3, BB.z + 0.6); searchL.position.copy(search.position);
-        lamps.forEach((l, i) => l.position.set(CLUSTERS[i][0], 3.2, CLUSTERS[i][1]));
+        lamps.forEach((l, i) => { const c = CLUSTERS[i % CLUSTERS.length]; l.position.set(c[0], 3.2, c[1]); });
         Object.assign(moonL.shadow.camera, { left: -34 * SF, right: 34 * SF, top: 30 * SF, bottom: -30 * SF }); moonL.shadow.camera.updateProjectionMatrix();
     }
     relocate();
     /** يكبّر السطح ويبعّد المجموعات لما يزيد عدد اللاعبين (ويصغّره لما يقل) */
+    let layoutKey = '', nNow = 0;
     function setScale(n) {
-        const sf = scaleFor(n); if (sf === SF) return false;
-        SF = sf; ROOF.w = 56 * sf; ROOF.d = 42 * sf; ROOF.cz = -2 - (sf - 1) * 4;
-        BASE_CLUSTERS.forEach((c, i) => { CLUSTERS[i][0] = c[0] * sf; CLUSTERS[i][1] = c[1] * sf - (sf - 1) * 2; });
+        const L = layoutFor(Math.max(1, n));
+        nNow = n;
+        if (L.key === layoutKey) return false;
+        layoutKey = L.key; CLUSTERS = L.clusters; SF = L.sf; Object.assign(ROOF, L.roof);
+        moonL.castShadow = !lite && n <= 30;   // أعداد كبيرة: بدون ظلال عشان يبقى خفيف
         buildTerrace(); relocate();
         return true;
     }
@@ -570,10 +585,11 @@ export function createStage(container, getFrame) {
     }
     /** مكان كل لاعب: مجموعات صغيرة متفرقة على السطح (2 بكل مجموعة، وبعدها تكبر)، كل واحد يطالع منطقة الإشارة */
     function spot(i) {
-        const c = CLUSTERS[Math.floor(i / 2) % CLUSTERS.length], slot = (i % 2) + 2 * Math.floor(i / (2 * CLUSTERS.length)), o = OFFS[slot % OFFS.length];
-        const side = c[0] < 0 ? -1 : 1, x = c[0] + o[0] * side, z = c[1] + o[1];
+        const C = CLUSTERS.length, c = CLUSTERS[i % C], slot = Math.floor(i / C), o = OFFS[slot % OFFS.length];
+        // الإزاحة داخل المجموعة تدور مع اتجاه المجموعة
+        const th = c[2], cs = Math.cos(th), sn = Math.sin(th), x = c[0] + o[0] * cs + o[1] * sn, z = c[1] - o[0] * sn + o[1] * cs;
         // يواجه منطقة الإشارة مع ميلان بسيط لشريكه بالمجموعة (يبان كأنهم يسولفون)
-        const yaw = Math.atan2(PAD.x - x, PAD.z - z) + (slot % 2 ? -0.35 : 0.35) * side;
+        const yaw = Math.atan2(PAD.x - x, PAD.z - z) + (slot % 2 ? -0.35 : 0.35);
         return { pos: new THREE.Vector3(x, 0, z), rot: yaw };
     }
 
