@@ -84,7 +84,7 @@ test('شكل الشخصية كامل (محرر البروفايل): حفظ وق�
         assert.equal(svc.getCharacterLook(id).hairC, '#ff66aa');
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hairC: 'red' })).success, false);
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: '#ff0000' })).success, false);   // القصة رقم بس
-        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: 12, outfit: 13, face: 448 })).success, true);   // غترة، صديري، شنب ولحية وسكسوكة
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: 12, outfit: 13, face: 448 })).success, true);   // غترة، سديري، شنب ولحية وسكسوكة
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: 13 })).success, false);
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { accC: ['#ff00000'] })).look.accC[0], -1);
         // القطع الاختيارية: السفلية والحذاء ولونه (رقم أو "#rrggbb")، والقيمة الغلط تنشال بس والشكل يبقى مقبول

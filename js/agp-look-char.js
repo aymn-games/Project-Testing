@@ -287,7 +287,7 @@ function buildChar(look, opts) {
         [1.92, 1.8].forEach((y) => add(G.stud, goldM, 0, y, 0.45, body));
         armL = arm(-1, true, outfitM, outfitM); armR = arm(1, true, outfitM, outfitM);
         if (wear === 13) {
-            // الصديري: سترة بدون أكمام فوق الثوب، مفتوحة قدّام، بلون «القطعة السفلية» (pants) وحواشي ذهبية وزرارين
+            // السديري: سترة بدون أكمام فوق الثوب، مفتوحة قدّام، بلون «القطعة السفلية» (pants) وحواشي ذهبية وزرارين
             const vm = S(lowC, { roughness: 0.55 }); vm.side = THREE.DoubleSide; mats.push(vm);
             add(new THREE.CylinderGeometry(0.455, 0.47, 0.74, opts.lite ? 12 : 28, 1, true, 0.33, TAU - 0.66), vm, 0, 1.68, 0, body);
             add(new THREE.CylinderGeometry(0.3, 0.455, 0.1, opts.lite ? 12 : 28, 1, true, 0.33, TAU - 0.66), vm, 0, 2.09, 0, body);
@@ -295,10 +295,27 @@ function buildChar(look, opts) {
         }
         if (wear === 10) {
             // البشت: عباءة مفتوحة قدّام فوق الثوب بلون «القطعة السفلية» (pants)، وحواشيها ذهبية على الفتحة والكتوف
-            const bm = flow(lowM, 0.6, -0.65); bm.side = THREE.DoubleSide;
-            cloak = add(new THREE.CylinderGeometry(0.8, 0.88, 1.34, opts.lite ? 12 : 28, 1, true, 0.42, TAU - 0.84), bm, 0, 1.37, 0, body);   // يغطي الذراعين
-            add(new THREE.CylinderGeometry(0.3, 0.8, 0.2, opts.lite ? 12 : 28, 1, true, 0.42, TAU - 0.84), bm, 0, 2.13, 0, body);   // فوق الكتوف
-            [-1, 1].forEach((s2) => { const t = add(G.trim, goldM, s2 * Math.sin(0.44) * 0.84, 1.37, Math.cos(0.44) * 0.84, body); t.scale.set(1.4, 1.34, 1.4); t.rotation.y = s2 * 0.44; });
+            // نازل من الكتوف (مو صندوق): ملفوف على الكتف ويتوسّع شوي لين فوق الكعب، والثوب يبان من الفتحة وتحت.
+            // كل شي داخل مجموعة أصلها فوق الكتوف، فالجلسة تقصّره من تحت بس (c.sit)، والزري يتموّج مع القماش نفسه.
+            cloak = new THREE.Group(); cloak.position.y = 2.14; body.add(cloak);
+            const P = [[0.27, 0.03], [0.4, -0.01], [0.56, -0.08], [0.68, -0.19], [0.77, -0.36], [0.83, -0.62], [0.88, -1.05], [0.93, -1.45], [0.98, -1.78]];
+            const A0 = 0.42, seg = opts.lite ? 14 : 40;
+            const bm = flow(lowM, -0.45, -1.78, 0.6); bm.side = THREE.DoubleSide;
+            const gm = flow(goldM, -0.45, -1.78, 0.6);
+            const prof = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 4; k++) { const t = k / 4; prof.push(new THREE.Vector2(P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t)); }
+            prof.push(new THREE.Vector2(P[P.length - 1][0], P[P.length - 1][1]));
+            prof.reverse();   // اللاث يبي النقاط من تحت لفوق عشان الوجه يطلع برا
+            add(new THREE.LatheGeometry(prof, seg, A0, TAU - 2 * A0), bm, 0, 0, 0, cloak);
+            const edge = (a, r, from, to, out) => {   // خط زري ملصوق على حافة القماش (out: كم يطلع برا)
+                const pts = []; for (let i = from; i < to; i++) { const q = prof[prof.length - 1 - i]; pts.push(new THREE.Vector3(Math.sin(a) * (q.x + out), q.y, Math.cos(a) * (q.x + out))); }
+                return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), opts.lite ? 12 : 48, r, opts.lite ? 4 : 6, false);
+            };
+            [-1, 1].forEach((s2) => {
+                add(edge(s2 * A0, 0.032, 0, prof.length, 0.012), gm, 0, 0, 0, cloak);                 // الحاشية الذهبية على طول الفتحة
+                add(edge(s2 * (A0 + 0.11), 0.018, 1, 18, 0.014), gm, 0, 0, 0, cloak);                // خط زري ثاني على الصدر
+            });
+            const rim = []; for (let i = 0; i <= 24; i++) { const a = A0 + (TAU - 2 * A0) * i / 24; rim.push(new THREE.Vector3(Math.sin(a) * 0.285, 0.03, Math.cos(a) * 0.285)); }
+            add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim), opts.lite ? 16 : 48, 0.035, opts.lite ? 4 : 6, false), gm, 0, 0, 0, cloak);   // الزري حول الرقبة
         }
     } else if (wear === 2) {
         // الهودي: بلون اللبس وحافة مضلّعة أغمق، جيب كنغر قدّام، قبعة الهودي ملفوفة ورا الرقبة، وخيطين؛ وبنطلون طويل
@@ -474,7 +491,7 @@ function buildChar(look, opts) {
         // الثوب: وهو جالس ينتهي عند الحضن (والفخذين بلونه) بدل ما يخترق الكرسي لين الأرض
         if (robe) { robe.scale.y = on ? 0.56 : 1; robe.position.y = on ? 1.09 : 0.82; }
         if (longSkirt) { longSkirt.scale.y = on ? 0.4 : 1; longSkirt.position.y = on ? 1.03 : 0.74; }
-        if (cloak) { cloak.scale.y = on ? 0.72 : 1; cloak.position.y = on ? 1.58 : 1.38; }
+        if (cloak) cloak.scale.y = on ? 0.5 : 1;   // البشت وهو جالس ينتهي عند الحضن
     };
     c.sit(true);
     return c;

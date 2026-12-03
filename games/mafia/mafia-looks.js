@@ -17,7 +17,7 @@
     var HAIR_C = ['#1f1a17', '#4a2c1a', '#7b4a24', '#e2b65a', '#f07c2a', '#b3261e', '#3459c9', '#e26aa8'];
     var SHIRT = ['#e2483d', '#2f7de1', '#2fb36a', '#f2b632', '#f07c2a', '#8f55d6', '#e65fa3', '#18a8a0', '#f4f1ea', '#3b4250', '#7cc243', '#1aa6d6'];
     var PANTS = ['#2b3346', '#4a3b2c', '#1f2b4a', '#5a5f6b', '#6b4a2b', '#20242c'];
-    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان قصير', 'تيشيرت', 'كنزة', 'قميص', 'عباية', 'فستان طويل', 'بشت', 'فنيلة كورة', 'بدلة رياضية', 'صديري'];   // القطعة العلوية (look.outfit)
+    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان قصير', 'تيشيرت', 'كنزة', 'قميص', 'عباية', 'فستان طويل', 'بشت', 'فنيلة كورة', 'بدلة رياضية', 'سديري'];   // القطعة العلوية (look.outfit)
     // القطعة السفلية (look.bottom) والحذاء (look.shoes) ولونه (look.shoeC) — اختيارية: الشكل القديم بدونها ياخذ اللي كان (defaultBottom)
     var BOTTOMS = ['شورت', 'تنورة', 'بنطلون', 'تنورة طويلة', 'بنطلون واسع'];
     var SHOES = ['كوتشي', 'بوت', 'كلاسيك', 'صندل', 'كعب', 'باليرينا'];
@@ -123,7 +123,7 @@
         { n: 'مناسبة', girl: 0, v: { outfit: 10, shirt: 8, pants: 1, shoes: 2, shoeC: 0 } },
         { n: 'رياضي', girl: 0, v: { outfit: 12, bottom: 2, shirt: 0, pants: 5, shoes: 0, shoeC: 1 } },
         { n: 'كورة', girl: 0, v: { outfit: 11, bottom: 0, shirt: 7, pants: 5, shoes: 0, shoeC: 1 } },
-        { n: 'صديري', girl: 0, v: { outfit: 13, shirt: 8, pants: 5, shoes: 3, shoeC: 4 } },
+        { n: 'سديري', girl: 0, v: { outfit: 13, shirt: 8, pants: 5, shoes: 3, shoeC: 4 } },
         { n: 'رسمي', girl: 0, v: { outfit: 3, bottom: 2, shirt: 9, pants: 5, shoes: 2, shoeC: 0 } },
         { n: 'صيفي', girl: 0, v: { outfit: 5, bottom: 0, shirt: 10, pants: 0, shoes: 3, shoeC: 4 } },
         { n: 'كاجوال', girl: 0, v: { outfit: 7, bottom: 2, shirt: 1, pants: 0, shoes: 0, shoeC: 1 } },
@@ -188,7 +188,7 @@
             case 10: return body(c.pants) + '<path d="M38 80 L50 100 L62 80Z" fill="' + col + '"/><path d="M38 80 L48 100 M62 80 L52 100" stroke="#f2c230" stroke-width="2"/>';   // بشت فوق الثوب
             case 11: return body(col) + '<path d="M42 80 L50 90 L58 80" stroke="' + W + '" stroke-width="3" fill="none"/><text x="50" y="104" font-size="12" font-weight="900" text-anchor="middle" fill="' + W + '">10</text>';   // فنيلة كورة
             case 12: return body(col) + '<rect x="44" y="76" width="12" height="7" rx="3" fill="' + col + '" stroke="' + dark + '"/><path d="M50 83 V112" stroke="' + W + '" stroke-width="2"/><path d="M26 92 L22 112 M74 92 L78 112" stroke="' + W + '" stroke-width="2.5"/>';   // بدلة رياضية
-            case 13: return body(col) + '<path d="M28 84 Q36 80 44 80 L48 112 L28 112Z M72 84 Q64 80 56 80 L52 112 L72 112Z" fill="' + c.pants + '"/><circle cx="46" cy="94" r="2" fill="#f2c230"/><circle cx="54" cy="94" r="2" fill="#f2c230"/>';   // صديري فوق الثوب
+            case 13: return body(col) + '<path d="M28 84 Q36 80 44 80 L48 112 L28 112Z M72 84 Q64 80 56 80 L52 112 L72 112Z" fill="' + c.pants + '"/><circle cx="46" cy="94" r="2" fill="#f2c230"/><circle cx="54" cy="94" r="2" fill="#f2c230"/>';   // سديري فوق الثوب
             case 8: return body(col) + '<path d="M38 80 Q50 85 62 80" stroke="#f2c230" stroke-width="2" fill="none"/><path d="M50 84 V100" stroke="#f2c230" stroke-width="1.6"/>';   // عباية
             default:   // بلوزة بيضاء وأكمام منفوخة، وياقة وحزام وفيونكة بلون قميص اللاعب
                 return body(W) + '<rect x="30" y="93" width="40" height="7" fill="' + col + '"/>' +

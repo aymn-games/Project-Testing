@@ -249,7 +249,7 @@
         })), full ? 'قطعة وحدة من فوق لين تحت. لو تبي تنسّق علوي وسفلي، اختر قطعة علوية تحت.' : 'قطعة وحدة من فوق لين تحت. اختيارها يشيل القطع العلوية والسفلية.'));
         if (full) add(section('لون ' + L.OUTFITS[look.outfit], colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
         if (look.outfit === 10) add(section('لون البشت', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون البشت')));
-        if (look.outfit === 13) add(section('لون الصديري', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون الصديري')));
+        if (look.outfit === 13) add(section('لون السديري', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون السديري')));
         add(section('القطعة العلوية', full ? 'بدون' : L.OUTFITS[look.outfit], grid(tops.map(function (i) {
           var v = { outfit: i }; if (full) v.bottom = L.defaultBottom({ outfit: i, girl: look.girl });
           return { label: L.OUTFITS[i], on: look.outfit === i, look: variant(v), opts: { view: 'bust' }, onPick: function () { pickTop(i); } };
