@@ -175,16 +175,18 @@ function buildChar(look, opts) {
     const C = L.colors(look);
     const shadow = opts.outfit === 'shadow';
     const S = (c, o) => mat(c, Object.assign({ roughness: 0.6 }, o || {}));
-    const outfitC = opts.outfit === 'doctor' ? '#f4f6f8' : opts.outfit === 'detective' ? '#b8965f' : shadow ? '#0b0b10' : C.shirt;
+    // لبس المهن: المحقق والطبيب (شخصيات المافيا الخاصة opts.outfit، أو لبس اللاعب look.outfit 14/15 — يلبسه هو بشعره وزينته)
+    const role = opts.outfit === 'detective' || opts.outfit === 'doctor' ? opts.outfit : opts.outfit ? null : C.outfit === 14 ? 'detective' : C.outfit === 15 ? 'doctor' : null;
+    const outfitC = role === 'doctor' ? '#f4f6f8' : role === 'detective' ? '#b8965f' : shadow ? '#0b0b10' : C.shirt;
     const skinM = shadow ? S('#0b0b10', { roughness: 1 }) : S(C.skin, { roughness: 0.75 });
     const outfitM = S(outfitC), hemM = S(new THREE.Color(outfitC).multiplyScalar(0.72).getStyle());
-    const lowC = shadow ? '#0b0b10' : opts.outfit === 'doctor' ? '#2a9d8f' : opts.outfit === 'detective' ? '#2f3239' : C.pants;
+    const lowC = shadow ? '#0b0b10' : role === 'doctor' ? '#2a9d8f' : role === 'detective' ? '#2f3239' : C.pants;
     const lowM = S(lowC), beltM = S(new THREE.Color(lowC).multiplyScalar(0.78).getStyle());
     const sleeveM = S(shadow ? '#0b0b10' : opts.outfit ? outfitC : '#f6f3ec');
     const goldM = S(shadow ? '#0b0b10' : '#f2c230', { roughness: 0.45 });
     // الحذاء (look.shoes — MafiaLooks.SHOES): 0 كوتشي بمقدمة ونعل أبيض · 1 بوت لين نص الساق · 2 كلاسيك لامع بكعب. الشخصيات الخاصة كوتشي أسود
-    const role = opts.outfit === 'detective' || opts.outfit === 'doctor' ? opts.outfit : null;   // المحقق والطبيب (المافيا): لبس المهنة كامل
-    const shoeKind = role === 'detective' ? 2 : opts.outfit ? 0 : C.shoes, shoeC = shadow ? '#000' : role === 'detective' ? '#3b2416' : role === 'doctor' ? '#eef2f6' : opts.outfit ? '#18181f' : C.shoe;
+    // الحذاء: شخصيات المافيا الخاصة لها حذاءها، واللاعب بلبس المهنة يبقى بحذاءه
+    const shoeKind = opts.outfit === 'detective' ? 2 : opts.outfit ? 0 : C.shoes, shoeC = shadow ? '#000' : opts.outfit === 'detective' ? '#3b2416' : opts.outfit === 'doctor' ? '#eef2f6' : opts.outfit ? '#18181f' : C.shoe;
     const sockM = S(shadow ? '#0b0b10' : '#f8fafc'), shoeM = S(shoeC, { roughness: shoeKind === 2 ? 0.28 : 0.4 }), toeM = S(shadow ? '#000' : '#f8fafc');
     const soleM = S(shadow ? '#000' : new THREE.Color(shoeC).multiplyScalar(0.45).getStyle(), { roughness: 0.7 }), studM = S(shadow ? '#000' : '#18181f', { roughness: 0.4 });
     const hairM = S(C.hair, { roughness: 0.48, side: THREE.DoubleSide });   // لمعة خفيفة مثل الشعر

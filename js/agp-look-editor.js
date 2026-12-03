@@ -242,12 +242,16 @@
         add(section('لون الشعر', colName(look.hairC), swatches(L.HAIR_C, look.hairC, function (i, live) { set('hairC', i, live); }, 'لون الشعر')));
       } else if (tab === 'outfit') {
         // «لبس كامل» = قطعة وحدة من فوق لين تحت (ثوب، بشت، عباية، فستان طويل). أو تنسيق قطع: علوية + سفلية. والحذاء مع الاثنين
-        var full = L.isFull(look.outfit), fulls = o.outfit.filter(L.isFull), tops = o.outfit.filter(function (i) { return !L.isFull(i); });
+        var full = L.isFull(look.outfit), fulls = o.outfit.filter(function (i) { return L.isFull(i) && !L.isPro(i); }), pros = o.outfit.filter(L.isPro), pro = L.isPro(look.outfit), tops = o.outfit.filter(function (i) { return !L.isFull(i); });
         var pickTop = function (i) { if (L.isFull(look.outfit) && !L.isFull(i)) look.bottom = L.defaultBottom({ outfit: i, girl: look.girl }); look.outfit = i; L.fitGender(look); changed(); };
-        add(section('لبس كامل', full ? L.OUTFITS[look.outfit] : 'بدون', grid(fulls.map(function (i) {
+        add(section('لبس كامل', full && !pro ? L.OUTFITS[look.outfit] : 'بدون', grid(fulls.map(function (i) {
           return { label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { pickTop(i); } };
         })), full ? 'قطعة وحدة من فوق لين تحت. لو تبي تنسّق علوي وسفلي، اختر قطعة علوية تحت.' : 'قطعة وحدة من فوق لين تحت. اختيارها يشيل القطع العلوية والسفلية.'));
-        if (full) add(section('لون ' + L.OUTFITS[look.outfit], colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
+        // لبس المهن (المحقق والطبيب): بألوانه الثابتة، وبالمافيا يلبسه اللي يصير محقق أو طبيب
+        if (pros.length) add(section('لبس المهن', pro ? L.OUTFITS[look.outfit] : 'بدون', grid(pros.map(function (i) {
+          return { label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { pickTop(i); } };
+        })), 'لبس كامل بألوانه. بالمافيا: لو صرت محقق أو طبيب، يتغيّر لبسك لحاله لهذا (بجوالك، وبالشاشة لين ينكشف دورك)، وشعرك وزينتك نفسها.'));
+        if (full && !pro) add(section('لون ' + L.OUTFITS[look.outfit], colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
         if (look.outfit === 10) add(section('لون البشت', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون البشت')));
         if (look.outfit === 13) add(section('لون السديري', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون السديري')));
         add(section('القطعة العلوية', full ? 'بدون' : L.OUTFITS[look.outfit], grid(tops.map(function (i) {
