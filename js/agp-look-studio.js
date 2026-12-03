@@ -35,12 +35,13 @@ export function mount(el, look) {
     const turn = new THREE.Group(); scene.add(turn);
 
     let rig = null, models = null, pending = look, dead = false, hold = { anim: 0, mood: 'smile' }, autoSpin = true;
-    function build(lk) {
+    function build(lk, quiet) {
         if (!models) { pending = lk; return; }
         if (rig) rig.dispose();
         rig = makeVrmRig(lk && lk.girl ? models.girl : models.boy, { n: 1, look: lk });
         turn.add(rig.root);
-        rig.play(3); rig.mood('laugh'); waveT = 2.4;   // تلويح أول ما يتغيّر الشكل
+        if (quiet) { waveT = 0; rig.play(hold.anim); rig.mood(hold.mood); }   // quiet: بدون تلويح (مثل سحب منتقي اللون)
+        else { rig.play(3); rig.mood('laugh'); waveT = 2.4; }   // تلويح أول ما يتغيّر الشكل
     }
     loadModels().then((m) => {
         if (dead) return; models = m; build(pending);
@@ -86,7 +87,7 @@ export function mount(el, look) {
     loop();
 
     return {
-        set(lk) { build(lk); },
+        set(lk, quiet) { build(lk, quiet); },
         play(a) { hold.anim = a; waveT = 0; if (rig) { rig.play(a); rig.mood(hold.mood); } },
         mood(k) { hold.mood = k; waveT = 0; if (rig) rig.mood(k); },
         spin(on) { autoSpin = !!on; },

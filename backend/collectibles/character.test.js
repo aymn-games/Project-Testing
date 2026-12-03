@@ -74,6 +74,17 @@ test('شكل الشخصية كامل (محرر البروفايل): حفظ وق�
         assert.equal(svc.getCharacterLook(id).girl, 0);
         // ألوان الزينة الغلط تصير -1 (اللون الافتراضي)
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { accC: [99, 'a'] })).look.accC.join(','), '-1,-1,-1,-1,-1,-1,-1,-1');
+        // ألوان مخصّصة "#rrggbb" للبشرة والشعر واللبس والبنطلون والزينة (تنحفظ بحروف صغيرة)، والنص الغلط مرفوض
+        var custom = Object.assign({}, look, { hairC: '#FF66AA', shirt: '#1a2b3c', accC: ['#00ff00', 2] });
+        var rc = svc.setCharacterLook(id, custom);
+        assert.equal(rc.success, true);
+        assert.equal(rc.look.hairC, '#ff66aa');
+        assert.equal(rc.look.shirt, '#1a2b3c');
+        assert.equal(rc.look.accC.slice(0, 3).join(','), '#00ff00,2,-1');
+        assert.equal(svc.getCharacterLook(id).hairC, '#ff66aa');
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hairC: 'red' })).success, false);
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: '#ff0000' })).success, false);   // القصة رقم بس
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { accC: ['#ff00000'] })).look.accC[0], -1);
         // null ← يرجع عشوائي
         assert.equal(svc.setCharacterLook(id, null).success, true);
         assert.equal(svc.getCharacterLook(id), null);

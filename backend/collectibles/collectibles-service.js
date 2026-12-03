@@ -856,6 +856,8 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
 // حدود ملامح الشكل — لازم تطابق games/mafia/mafia-looks.js (وLOOK_LIMITS بـbackend/mafia/mafia-server.js)
 var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };
 var LOOK_ACC_N = 8, LOOK_ACC_COLORS = 10;
+// الألوان تقدر تكون رقم من اللوحة أو لون مخصّص "#rrggbb" (يختاره اللاعب يدوي) — نفس mafia-looks.js (CUSTOM_KEYS)
+var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
 
 /** ينظّف شكل جاي من المستخدم: أرقام داخل الحدود فقط، وإلا null */
 function sanitizeLook(l) {
@@ -863,13 +865,16 @@ function sanitizeLook(l) {
   var o = {};
   var keys = Object.keys(LOOK_LIMITS);
   for (var i = 0; i < keys.length; i++) {
-    var k = keys[i], v = Math.floor(Number(l[k]));
+    var k = keys[i];
+    if (LOOK_CUSTOM[k] && typeof l[k] === 'string' && LOOK_HEX.test(l[k])) { o[k] = l[k].toLowerCase(); continue; }
+    var v = Math.floor(Number(l[k]));
     if (!isFinite(v) || v < 0 || v >= LOOK_LIMITS[k]) return null;
     o[k] = v;
   }
   var cs = Array.isArray(l.accC) ? l.accC : [];
   o.accC = [];
   for (var j = 0; j < LOOK_ACC_N; j++) {
+    if (typeof cs[j] === 'string' && LOOK_HEX.test(cs[j])) { o.accC.push(cs[j].toLowerCase()); continue; }
     var c = Math.floor(Number(cs[j]));
     o.accC.push(isFinite(c) && c >= 0 && c < LOOK_ACC_COLORS ? c : -1);
   }

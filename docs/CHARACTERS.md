@@ -23,6 +23,7 @@
 - `girl`: 0 ولد · 1 بنت. لكل جنس تسريحاته ولبسه وزينته (`MafiaLooks.GENDER`)، و`fitGender(look)` يرتّب الشكل عليها.
 - `hair`/`hairC`: القصة ولونها. `outfit`/`shirt`: اللبس ولونه. `pants`: لون البنطلون أو التنورة. `skin`: البشرة.
 - `accs`: الزينة (bitmask على `ACCS`: طوق، فيونكة، وردة، تاج، بنسات، آذان قطة، نظارة، تاج ورد)، و`accC` لون كل وحدة (-1 = الافتراضي).
+- **لون مخصّص:** `skin` و`hairC` و`shirt` و`pants` وكل وحدة بـ`accC` تقدر تكون رقم من اللوحة، أو لون يدوي `"#rrggbb"`. `MafiaLooks.colorOf(palette, v)` يرجع اللون الصحيح للحالتين، و`colors(look)` يستخدمه. القصة واللبس والزينة أرقام بس.
 - الحدود لازم تتطابق بثلاث أماكن: `mafia-looks.js`، و`LOOK_LIMITS` بـ`backend/mafia/mafia-server.js`، و`LOOK_LIMITS` بـ`collectibles-service.js`.
 
 ## الاستخدام بأي لعبة

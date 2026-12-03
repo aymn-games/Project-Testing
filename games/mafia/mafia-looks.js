@@ -4,6 +4,7 @@
  * look = {skin, hair, hairC, shirt, pants, outfit} أرقام داخل حدود اللوحات تحت —
  * outfit = نوع اللبس (OUTFITS)، وshirt لونه، وpants لون البنطلون أو التنورة، وaccs/accC = زينة الشعر (ACCS) وألوانها —
  * لازم تطابق LOOK_LIMITS في backend/mafia/mafia-server.js وbackend/collectibles/collectibles-service.js (شكل الشخصية بالبروفايل).
+ * الألوان (skin, hairC, shirt, pants, وكل وحدة بـaccC) تقدر تكون رقم من اللوحة، أو لون مخصّص "#rrggbb" (اللاعب يختاره يدوي).
  * avatarSVG(look) يرسم نسخة ثنائية الأبعاد للجوال واللوبي (بدون Three.js).
  */
 (function () {
@@ -77,17 +78,21 @@
     }
 
     /** الزينة المفعّلة بألوانها: [{k (1..ACCS.length), col}] — والشكل القديم (acc رقم وحدة، 1..6) ينقرأ بعد */
+    // لون مخصّص: "#rrggbb" بدل رقم من اللوحة (CUSTOM_KEYS + accC). colorOf يرجع اللون نفسه أو لون اللوحة
+    var HEX = /^#[0-9a-f]{6}$/i, CUSTOM_KEYS = ['skin', 'hairC', 'shirt', 'pants'];
+    function isHex(v) { return typeof v === 'string' && HEX.test(v); }
+    function colorOf(pal, v, def) { return isHex(v) ? v.toLowerCase() : pal[v] || pal[def || 0]; }
     function accList(look) {
         var m = look.accs != null ? look.accs | 0 : (look.acc > 0 && look.acc <= 6 ? 1 << (look.acc - 1) : 0), cs = Array.isArray(look.accC) ? look.accC : [], out = [];
-        for (var i = 0; i < ACCS.length; i++) if (m & (1 << i)) { var ci = cs[i]; out.push({ k: i + 1, col: ACC_C[ci >= 0 && ci < ACC_C.length ? ci : ACC_DEF[i]] }); }
+        for (var i = 0; i < ACCS.length; i++) if (m & (1 << i)) { var ci = cs[i]; out.push({ k: i + 1, col: isHex(ci) ? ci.toLowerCase() : ACC_C[ci >= 0 && ci < ACC_C.length ? ci : ACC_DEF[i]] }); }
         return out;
     }
 
     function colors(look) {
         look = look || {};
         return {
-            skin: SKIN[look.skin] || SKIN[0], hair: HAIR_C[look.hairC] || HAIR_C[0],
-            shirt: SHIRT[look.shirt] || SHIRT[0], pants: PANTS[look.pants] || PANTS[0], style: look.hair | 0,
+            skin: colorOf(SKIN, look.skin), hair: colorOf(HAIR_C, look.hairC),
+            shirt: colorOf(SHIRT, look.shirt), pants: colorOf(PANTS, look.pants), style: look.hair | 0,
             outfit: look.outfit >= 0 && look.outfit < OUTFITS.length ? look.outfit | 0 : 0,
             girl: isGirl(look),
             accs: accList(look)
@@ -162,5 +167,5 @@
             front + accSVG(c) + '</svg>';
     }
 
-    window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG };
+    window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG, isHex: isHex, colorOf: colorOf, CUSTOM_KEYS: CUSTOM_KEYS };
 })();

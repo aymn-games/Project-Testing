@@ -191,6 +191,13 @@
   @keyframes labPulse{50%{opacity:.5}}
   .lab-sw{display:flex;flex-wrap:wrap;gap:10px}
   .lab-sw .pf-ch-sw{width:38px;height:38px}
+  /* لون مخصّص: آخر دائرة (ألوان الطيف)، تفتح منتقي اللون. لو اللون مخصّص تاخذ لونه */
+  .lab-custom{position:relative;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:conic-gradient(#ff4d4d,#ffd84d,#5cff6b,#4de1ff,#5b6bff,#e04dff,#ff4d4d);cursor:pointer;display:grid;place-items:center;transition:transform .15s var(--ease)}
+  .lab-custom:hover{transform:scale(1.1)}
+  .lab-custom.on{border-color:#fff;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.65)}
+  .lab-custom svg{width:18px;height:18px;stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6));pointer-events:none}
+  .lab-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+  .lab-custom:focus-within{outline:2px solid var(--gold);outline-offset:2px}
   .lab-dev{margin:0 20px 14px;border-top:1px solid var(--rule);padding-top:12px}
   .lab-dev summary{cursor:pointer;color:var(--ink-4);font-size:13px;font-weight:700}
   .lab-dev-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 8px;flex-wrap:wrap}
@@ -329,14 +336,30 @@
     return b;
   }
   function grid(items) { return h('div', { class: 'lab-grid' }, items.map(tile)); }
+  /**
+   * دوائر الألوان، وآخرها «لون مخصّص» (منتقي لون): cur رقم من اللوحة أو "#rrggbb".
+   * onPick(قيمة، live): live = وهو يسحب بالمنتقي (تحديث خفيف بدون صور الخيارات)، وبعد ما يثبت ينادى بدونه.
+   */
   function swatches(cols, cur, onPick, label) {
-    return h('div', { class: 'lab-sw' }, cols.map(function (c, i) {
+    var custom = L.isHex(cur);
+    var list = cols.map(function (c, i) {
       var on = cur === i;
       return h('button', { type: 'button', class: 'pf-ch-sw' + (on ? ' on' : ''), style: 'background:' + c, 'aria-pressed': on ? 'true' : 'false', 'aria-label': label + ' ' + (i + 1), onclick: function () { onPick(i); } });
-    }));
+    });
+    var input = h('input', { type: 'color', value: L.colorOf(cols, cur), 'aria-label': label + ' — لون مخصّص' });
+    input.addEventListener('input', function () { onPick(input.value, true); });
+    input.addEventListener('change', function () { onPick(input.value); });
+    list.push(h('label', { class: 'lab-custom' + (custom ? ' on' : ''), style: custom ? 'background:' + cur : null, title: 'لون مخصّص' },
+      [custom ? null : h('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>' }).firstChild, input]));
+    return h('div', { class: 'lab-sw' }, list);
   }
+  /** اسم اللون للعنوان: «مخصّص» للون اليدوي */
+  function colName(v) { return L.isHex(v) ? 'مخصّص' : null; }
   function variant(ch) { var v = clone(look); Object.keys(ch).forEach(function (k) { v[k] = ch[k]; }); return L.fitGender(v); }
-  function set(k, v) { look[k] = v; changed(); }
+  function set(k, v, live) { look[k] = v; if (live) { wasLive = true; livePaint(); } else changed(); }
+  // وهو يسحب بمنتقي اللون: نحدّث المعاينة بس (مرة كل فريم، بدون تلويح)، وصور الخيارات لما يثبت
+  var liveRaf = 0;
+  function livePaint() { if (liveRaf) return; liveRaf = requestAnimationFrame(function () { liveRaf = 0; paint(true); }); }
 
   function renderPane() {
     Array.prototype.forEach.call(tabBar.children, function (b) { b.setAttribute('aria-selected', b.getAttribute('data-t') === tab ? 'true' : 'false'); });
@@ -346,18 +369,18 @@
       add(section('ولد أو بنت', girl ? 'بنت' : 'ولد', grid([[0, 'ولد'], [1, 'بنت']].map(function (g) {
         return { label: g[1], on: (girl ? 1 : 0) === g[0], look: variant({ girl: g[0] }), opts: { view: 'body' }, onPick: function () { look.girl = g[0]; L.fitGender(look); accSel = -1; changed(); } };
       }))));
-      add(section('لون البشرة', null, swatches(L.SKIN, look.skin, function (i) { set('skin', i); }, 'لون البشرة')));
+      add(section('لون البشرة', colName(look.skin), swatches(L.SKIN, look.skin, function (i, live) { set('skin', i, live); }, 'لون البشرة')));
     } else if (tab === 'hair') {
       add(section('القصة', L.HAIR_STYLES[look.hair], grid(o.hair.map(function (i) {
         return { label: L.HAIR_STYLES[i], on: look.hair === i, look: variant({ hair: i }), opts: { view: 'bust' }, onPick: function () { look.hair = i; L.fitGender(look); changed(); } };
       }))));
-      add(section('لون الشعر', null, swatches(L.HAIR_C, look.hairC, function (i) { set('hairC', i); }, 'لون الشعر')));
+      add(section('لون الشعر', colName(look.hairC), swatches(L.HAIR_C, look.hairC, function (i, live) { set('hairC', i, live); }, 'لون الشعر')));
     } else if (tab === 'outfit') {
       add(section('نوع اللبس', L.OUTFITS[look.outfit], grid(o.outfit.map(function (i) {
         return { label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { set('outfit', i); } };
       }))));
-      add(section('لون اللبس', null, swatches(L.SHIRT, look.shirt, function (i) { set('shirt', i); }, 'لون اللبس')));
-      if (look.outfit !== 1) add(section(girl && (look.outfit === 0 || look.outfit === 4) ? 'لون التنورة' : 'لون البنطلون', null, swatches(L.PANTS, look.pants, function (i) { set('pants', i); }, 'لون البنطلون')));
+      add(section('لون اللبس', colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
+      if (look.outfit !== 1) add(section(girl && (look.outfit === 0 || look.outfit === 4) ? 'لون التنورة' : 'لون البنطلون', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون البنطلون')));
     } else if (tab === 'acc') {
       var m = look.accs | 0, count = 0;
       if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }
@@ -371,8 +394,8 @@
         } };
       })), 'تقدر تلبس أكثر من واحد. اضغط مرة تلبسه، ومرة ثانية تشيله.'));
       if (accSel >= 0) {
-        var cur = look.accC && look.accC[accSel] >= 0 ? look.accC[accSel] : L.ACC_DEF[accSel];
-        add(section('لون ' + L.ACCS[accSel], null, swatches(L.ACC_C, cur, function (i) { look.accC = (look.accC || L.ACC_DEF).slice(); look.accC[accSel] = i; changed(); }, 'لون ' + L.ACCS[accSel]),
+        var ac = look.accC && look.accC[accSel], cur = L.isHex(ac) || ac >= 0 ? ac : L.ACC_DEF[accSel];
+        add(section('لون ' + L.ACCS[accSel], colName(cur), swatches(L.ACC_C, cur, function (i, live) { look.accC = (look.accC || L.ACC_DEF).slice(); look.accC[accSel] = i; if (live) { wasLive = true; livePaint(); } else changed(); }, 'لون ' + L.ACCS[accSel]),
           count > 1 ? 'عندك أكثر من إكسسوار: اضغط على اللي تبي تلوّنه (عليه إطار ذهبي).' : null));
       }
     } else if (tab === 'anim') {
@@ -417,8 +440,10 @@
     } })
   ]));
 
-  function paint() { flat.innerHTML = L.avatarSVG(look, 190); if (studio) studio.set(look); json.value = JSON.stringify(look); json.classList.remove('bad'); }
-  function changed() { gen++; L.fitGender(look); paint(); renderPane(); syncBtns(); }
+  function paint(quiet) { flat.innerHTML = L.avatarSVG(look, 190); if (studio) studio.set(look, quiet); json.value = JSON.stringify(look); json.classList.remove('bad'); }
+  // تغيير ثابت: المعاينة (بتلويح، إلا بعد منتقي اللون) وصور الخيارات وأزرار الحفظ
+  var wasLive = false;
+  function changed() { gen++; L.fitGender(look); paint(wasLive); wasLive = false; renderPane(); syncBtns(); }
   renderPane(); syncBtns(); json.value = JSON.stringify(look);
 })();
 </script>
