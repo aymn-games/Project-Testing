@@ -12,7 +12,7 @@
 ## [غير مُرقَّم] — نافذة «تخصيص الشخصيات» بمكتبة الألعاب (2026-12-03)
 
 ### أُضيف (Added)
-- `js/agp-characters-notice.js`: نافذة تطلع مرة وحدة بـ`games.html` (مفتاح `characters-custom-2026-12`): اعتذار عن تعليق الألعاب، وإن اللاعبين صاروا يخصّصون شخصياتهم أكثر من البروفايل، مع صورتين لشخصيات المنصة (`assets/notices/characters-*.webp`) وزرّين «شوف الشخصيات» (`profile.html#character`) و«فهمت». معاينة: `games.html?notice=characters-preview`.
+- `js/agp-characters-notice.js`: نافذة تطلع مرة وحدة بـ`games.html` (مفتاح `characters-custom-2026-12`): اعتذار عن تعليق الألعاب، وإن اللاعبين صاروا يخصّصون شخصياتهم أكثر من البروفايل، مع صورتين لشخصيات المنصة (`assets/notices/characters-*.webp`) وزرّين «شوف الشخصيات» (`profile.html#character`) و«إغلاق». تطلع مرة وحدة لكل مستخدم للأبد (بالجهاز وبحسابه بالسيرفر، واللي شافها زائر ما تطلع له بعد تسجيل الدخول). معاينة: `games.html?notice=characters-preview`.
 
 ---
 

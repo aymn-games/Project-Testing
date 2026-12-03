@@ -3,9 +3,10 @@
  *
  *  - اعتذار عن تعليق الألعاب، ومعه إن اللاعبين صاروا يخصّصون شخصياتهم أكثر من البروفايل
  *    (البروفايل ← «الشخصيات»). صورتين لشخصيات المنصة (ولد وبنت) من assets/notices/characters-*.webp.
- *  - زر «شوف الشخصيات» يودّي لقسم الشخصيات بالبروفايل (profile.html#character)، وزر «فهمت» يقفلها.
- *  - تطلع مرة وحدة: localStorage 'agp:notice:<KEY>:<user id|guest>'، ومسجّل الدخول
- *    ينحفظ بحسابه بالسيرفر (GET/POST /api/notices/seen) فما تطلع له بجهاز ثاني.
+ *  - زر «شوف الشخصيات» يودّي لقسم الشخصيات بالبروفايل (profile.html#character)، وزر «إغلاق» يقفلها.
+ *  - تطلع مرة وحدة لكل مستخدم للأبد: localStorage 'agp:notice:<KEY>:<user id|guest>' (اللي شافها زائر
+ *    ما تطلع له بعد ما يسجّل دخول)، ومسجّل الدخول ينحفظ بحسابه بالسيرفر (GET/POST /api/notices/seen)
+ *    فما تطلع له بأي جهاز ثاني. ما فيها تاريخ انتهاء ولا تتصفّر.
  *  - تنتظر لين تنقفل أي نافذة إعلان ثانية (الاشتراكات، تنبيه المكتبة، عملات أيمن)،
  *    ولو المستخدم قفل كل التنويهات بهالزيارة (window.__agpNoticesDismissed) ما تطلع.
  *
@@ -22,12 +23,16 @@
 
     function user() { try { return A && A.getCachedUser ? A.getCachedUser() : null; } catch (e) { return null; } }
     function loggedIn() { return Boolean(A && A.getToken && A.getToken()); }
-    function localKey() { var u = user(); return 'agp:notice:' + NOTICE_KEY + ':' + (u && u.id ? u.id : 'guest'); }
-    function seenLocally() { try { return localStorage.getItem(localKey()) === '1'; } catch (e) { return false; } }
+    // للأبد ومرة وحدة لكل مستخدم: تنحفظ بالجهاز (للحساب وللزائر مع بعض، فلو شافها زائر بعدين سجّل
+    // دخول ما تطلع له مرة ثانية) وبحسابه بالسيرفر (فما تطلع له بأي جهاز ثاني)
+    function keyFor(id) { return 'agp:notice:' + NOTICE_KEY + ':' + id; }
+    function localKeys() { var u = user(); return u && u.id ? [keyFor(u.id), keyFor('guest')] : [keyFor('guest')]; }
+    function seenLocally() { try { return localKeys().some(function (k) { return localStorage.getItem(k) === '1'; }); } catch (e) { return false; } }
+    function saveLocal() { try { localKeys().forEach(function (k) { localStorage.setItem(k, '1'); }); } catch (e) {} }
+    function saveServer() { if (loggedIn() && A.request) A.request('/api/notices/seen', { method: 'POST', body: { key: NOTICE_KEY } }).catch(function () {}); }
     function markSeen() {
         if (preview) return;
-        try { localStorage.setItem(localKey(), '1'); } catch (e) {}
-        if (loggedIn() && A.request) A.request('/api/notices/seen', { method: 'POST', body: { key: NOTICE_KEY } }).catch(function () {});
+        saveLocal(); saveServer();
     }
 
     var CSS = '' +
@@ -100,7 +105,7 @@
               '</div>' +
               '<div class="agp-chn-foot">' +
                 '<a class="agp-chn-go" href="' + PROFILE_URL + '">شوف الشخصيات</a>' +
-                '<button type="button" class="agp-chn-ok">فهمت</button>' +
+                '<button type="button" class="agp-chn-ok">إغلاق</button>' +
               '</div>' +
             '</div>';
 
@@ -133,11 +138,11 @@
     function start() {
         if (window.__agpNoticesDismissed) return;
         if (preview) { whenFree(show); return; }
-        if (seenLocally()) return;
+        if (seenLocally()) { saveServer(); return; }   // شافها بهالجهاز (حتى قبل ما يسجّل دخول) ← تنحسب لحسابه بعد
         if (!loggedIn() || !A.request) { whenFree(show); return; }
         A.request('/api/notices/seen?key=' + encodeURIComponent(NOTICE_KEY)).then(function (r) {
             if (r && r.success && !r.seen) { if (!seenLocally()) whenFree(show); }
-            else if (r && r.success) { try { localStorage.setItem(localKey(), '1'); } catch (e) {} }
+            else if (r && r.success) saveLocal();
         }).catch(function () {});
     }
 
