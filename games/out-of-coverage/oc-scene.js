@@ -32,23 +32,23 @@ const FONT = '"IBM Plex Sans Arabic", "Zain", "Segoe UI", Tahoma, sans-serif';
 // السطح ومجموعات الانتظار يكبرون مع عدد اللاعبين (setScale)
 const ROOF = { w: 56, d: 42, cz: -2 };
 let SF = 1;
-const PAD = { x: 0, z: 4, r: 5.2, h: 0.24 };
-const FRONT_GAP = 2.7, WALK_SPEED = 6.5;
+const PAD = { x: 0, z: 4, r: 8, h: 0.26 };
+const FRONT_GAP = 3.6, WALK_SPEED = 6.5;
 // مجموعات الانتظار على جوانب السطح وورا، بعيد عن منطقة الإشارة (لاعبين بكل مجموعة أول، وبعدها تكبر)
 /**
  * توزيع مجموعات الانتظار لأي عدد (لين 100): حلقات حول منطقة الإشارة من الجوانب وورا
  * (قدّامها فاضي عشان الكاميرا). المجموعة 2 لين 12 لاعب، 3 لين 36، وبعدها 4.
  * كل ما امتلت حلقة تنضاف حلقة أبعد، والسطح يكبر على قدها.
  */
-const ARC0 = 0.87, ARC = 4.54, RING0 = 12, RING_GAP = 8, CL_GAP = 7.6;
+const ARC0 = 0.87, ARC = 4.54, RING0 = 16.5, RING_GAP = 10, CL_GAP = 9;
 function layoutFor(n) {
     const per = n <= 12 ? 2 : n <= 36 ? 3 : 4, C = Math.max(4, Math.ceil(n / per)), rings = [];
     let left = C, R = RING0;
     while (left > 0) { const cap = Math.max(4, Math.floor(R * ARC / CL_GAP)), k = Math.min(cap, left); rings.push([R, k]); left -= k; R += RING_GAP; }
     const clusters = [];
     rings.forEach(([R, k], ri) => { for (let j = 0; j < k; j++) { const th = ARC0 + ((j + 0.5) / k) * ARC + (ri % 2 ? 0.12 : 0); clusters.push([PAD.x + Math.sin(th) * R, PAD.z + Math.cos(th) * R, th]); } });
-    const Rmax = rings[rings.length - 1][0], back = PAD.z - Rmax - 8, front = PAD.z + Math.max(14, Rmax * 0.65 + 8);
-    return { key: rings.map((r) => r.join('x')).join('|'), clusters, sf: (Rmax + 8) / (RING0 + 8), roof: { w: 2 * (Rmax + 8), d: front - back, cz: (front + back) / 2 } };
+    const M = 13, Rmax = rings[rings.length - 1][0], back = PAD.z - Rmax - M, front = PAD.z + Math.max(20, Rmax * 0.7 + M);
+    return { key: rings.map((r) => r.join('x')).join('|'), clusters, sf: (Rmax + M) / (RING0 + M), roof: { w: 2 * (Rmax + M), d: front - back, cz: (front + back) / 2 } };
 }
 let CLUSTERS = layoutFor(6).clusters;
 const OFFS = [[0, 0], [1.7, 0.9], [-1.6, 1.0], [0.2, -1.6]];
@@ -440,8 +440,56 @@ export function createStage(container, getFrame) {
             [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([x, z]) => add(tank, new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6), curbMat, x, 0.8, z));
         }
 
-        // لمبات معلّقة على أسلاك بين أعمدة رفيعة قصيرة على الأطراف
         const bulbPts = [];
+        // ---- ديكور التراس (على الأطراف، برا حلقات الانتظار وبعيد عن جهة الكاميرا)
+        {
+            const potM = new THREE.MeshStandardMaterial({ color: '#d8cfc6', roughness: 0.7 }), trunkM = new THREE.MeshStandardMaterial({ color: '#7a5a44', roughness: 0.9 });
+            const leafs = ['#7fa073', '#8fb27e', '#6f9468', '#a1bf8c'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+            const tree = (x, z, k) => {
+                const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(k || 1); T.add(g);
+                add(g, new THREE.CylinderGeometry(0.75, 0.6, 1.0, 20), potM, 0, 0.5, 0).receiveShadow = true;
+                add(g, new THREE.CylinderGeometry(0.1, 0.14, 1.8, 8), trunkM, 0, 1.8, 0);
+                [[0, 3.0, 0, 1.15], [0.55, 2.65, 0.25, 0.85], [-0.5, 2.7, -0.2, 0.9], [0.1, 3.55, -0.1, 0.8]].forEach(([a, b, c, r], i) => add(g, new THREE.SphereGeometry(r, 12, 10), leafs[i % 4], a, b, c));
+            };
+            // على الأطراف كل 9م تقريباً
+            const inset = 3.2, step = 9;
+            for (let x = -hw + inset; x <= hw - inset; x += step) {
+                if (Math.abs(x) > 11) tree(x, Z0 + inset, 1.1);                 // ورا (بعيد عن اللوحة)
+                if (Math.abs(x) > 17) tree(x, Z1 - inset, 1.0);                 // قدّام (الوسط فاضي للكاميرا)
+            }
+            for (let z = Z0 + inset + step; z <= Z1 - inset - step; z += step) { tree(-hw + inset, z, 1.05); tree(hw - inset, z, 1.05); }
+            // برغولة خشب بأضواء معلّقة وجلسة تحتها (الزاوية الأمامية اليسار)
+            {
+                const g = new THREE.Group(); g.position.set(-hw + 8.5, 0, Z1 - 7.5); T.add(g);
+                const beam = new THREE.MeshStandardMaterial({ color: '#c9a786', roughness: 0.75 });
+                [[-3.2, -2.4], [3.2, -2.4], [-3.2, 2.4], [3.2, 2.4]].forEach(([a, b]) => add(g, new THREE.BoxGeometry(0.28, 3.6, 0.28), beam, a, 1.8, b));
+                [-2.4, 2.4].forEach((b) => add(g, new THREE.BoxGeometry(7, 0.25, 0.3), beam, 0, 3.65, b));
+                for (let i = -3; i <= 3; i++) add(g, new THREE.BoxGeometry(0.18, 0.16, 5.4), beam, i, 3.82, 0);
+                const rug = new THREE.Mesh(new THREE.CircleGeometry(3, 40), new THREE.MeshStandardMaterial({ color: '#d9c7e8', roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.y = 0.02; g.add(rug);
+                const sofa = new THREE.MeshStandardMaterial({ color: '#efe7dd', roughness: 0.95 });
+                [[-1.6, Math.PI / 2], [1.6, -Math.PI / 2]].forEach(([a, ry]) => { const sg = new THREE.Group(); sg.position.set(a, 0, 0); sg.rotation.y = ry; g.add(sg); add(sg, new THREE.BoxGeometry(3, 0.5, 1.2), sofa, 0, 0.32, 0); add(sg, new THREE.BoxGeometry(3, 0.7, 0.3), sofa, 0, 0.75, -0.48); });
+                add(g, new THREE.CylinderGeometry(0.6, 0.6, 0.08, 24), beam, 0, 0.55, 0); add(g, new THREE.CylinderGeometry(0.08, 0.1, 0.5, 8), beam, 0, 0.27, 0);
+                for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j += 2) bulbPts.push(new THREE.Vector3(g.position.x + i, 3.45 - Math.random() * 0.25, g.position.z + j));
+            }
+            // كاونتر قهوة (الزاوية الأمامية اليمين)
+            {
+                const g = new THREE.Group(); g.position.set(hw - 8, 0, Z1 - 6.5); g.rotation.y = -0.5; T.add(g);
+                add(g, new THREE.BoxGeometry(5.2, 1.1, 1.2), new THREE.MeshStandardMaterial({ color: '#e9e1d8', roughness: 0.7 }), 0, 0.55, 0);
+                add(g, new THREE.BoxGeometry(5.5, 0.12, 1.5), new THREE.MeshStandardMaterial({ color: '#b48d6a', roughness: 0.6 }), 0, 1.16, 0);
+                add(g, new THREE.BoxGeometry(5.2, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: '#ffd9a8', toneMapped: false }), 0, 0.15, 0.62);
+                [-1.8, -0.6, 0.6, 1.8].forEach((a) => { add(g, new THREE.CylinderGeometry(0.32, 0.32, 0.08, 16), new THREE.MeshStandardMaterial({ color: '#c9b6e6', roughness: 0.9 }), a, 0.8, 1.15); add(g, new THREE.CylinderGeometry(0.05, 0.05, 0.8, 6), alu, a, 0.4, 1.15); });
+                [-1.6, 0, 1.6].forEach((a) => add(g, new THREE.SphereGeometry(0.16, 10, 8), bulbMat, a, 2.4, 0));
+                [-1.6, 0, 1.6].forEach((a) => add(g, new THREE.CylinderGeometry(0.01, 0.01, 1.1, 4), alu, a, 2.95, 0));
+                add(g, new THREE.BoxGeometry(5.6, 0.1, 0.1), alu, 0, 3.5, 0);
+            }
+            // حلقة أضواء أرضية دافية حول منطقة الإشارة
+            {
+                const N = 48, im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 10), bulbMat, N), m4 = new THREE.Matrix4();
+                for (let i = 0; i < N; i++) { const a = i / N * TAU; m4.makeTranslation(PAD.x + Math.sin(a) * (PAD.r + 1.1), 0.03, PAD.z + Math.cos(a) * (PAD.r + 1.1)); im.setMatrixAt(i, m4); }
+                T.add(im);
+            }
+        }
+        // لمبات معلّقة على أسلاك بين أعمدة رفيعة قصيرة على الأطراف
         {
             const posts = [[-hw + 0.6, Z0 + 0.6], [-hw + 0.6, ROOF.cz], [-hw + 0.6, Z1 - 0.6], [hw - 0.6, Z0 + 0.6], [hw - 0.6, ROOF.cz], [hw - 0.6, Z1 - 0.6], [0, Z0 + 0.6]];
             posts.forEach(([x, z]) => add(T, new THREE.CylinderGeometry(0.05, 0.06, 3.4, 8), alu, x, 1.7, z));
@@ -868,7 +916,7 @@ export function createStage(container, getFrame) {
             const C = tmpL.set(PAD.x, PAD.h + 2.2, PAD.z);
             // لقطة أمامية ثابتة تقريباً تبيّن الدفعة كلها (من رجولهم لبطاقات أسمائهم)، مع انزلاق بطيء جداً يمين ويسار
             const s = setShot('turn-' + G.batch, { cut: true, occl: true, rate: 2.2 });
-            const d = (12.2 + spread * 1.6) * far, sway = Math.sin(s * 0.12) * 0.07;
+            const d = (10.5 + spread * 1.75) * far, sway = Math.sin(s * 0.12) * 0.07;
             P.set(C.x + Math.sin(sway) * d, C.y + 3.4, C.z + Math.cos(sway) * d); Lk.set(C.x, C.y + 0.55, C.z); return;
         }
         if (k === 'talk') {
