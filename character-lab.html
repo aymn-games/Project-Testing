@@ -419,7 +419,7 @@
           changed();
         } };
       };
-      var capped = look.hair === 5 || look.hair === 6;
+      var capped = L.isCapped(look.hair);
       [['زينة الشعر', ACC_HEAD], ['زينة الوجه', ACC_FACE], ['زينة الجسم', ACC_BODY]].forEach(function (gp, gi) {
         var ids = o.acc.filter(function (i) { return gp[1].indexOf(i) >= 0; });
         if (!ids.length) return;

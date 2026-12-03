@@ -200,7 +200,7 @@ function buildChar(look, opts) {
     // نوع اللبس (look.outfit — MafiaLooks.OUTFITS): 0 بلوزة · 1 ثوب · 2 هودي · 3 جاكيت · 4 فستان. الشخصيات الخاصة (opts.outfit) لها لبسها
     const wear = opts.outfit ? -1 : C.outfit;
     // القطعة السفلية (look.bottom — MafiaLooks.BOTTOMS): 0 شورت · 1 تنورة · 2 بنطلون طويل. الثوب والفستان يغطون تحت (-1)
-    const robed = wear === 1 || wear === 8 || wear === 10;   // ثوب، عباية، بشت: القماش لين الكعب ويغطي الرجول
+    const robed = wear === 1 || wear === 8 || wear === 10 || wear === 13;   // ثوب، عباية، بشت: القماش لين الكعب ويغطي الرجول
     const bot = robed || wear === 9 ? -1 : opts.outfit ? 0 : wear === 4 && C.bottom === 1 ? 0 : C.bottom;
     const longPants = bot === 2 || bot === 4, bare = shoeKind >= 3;   // الصندل والكعب والباليرينا بدون جوارب
     const whiteM = shadow ? outfitM : S('#f3efe6', { roughness: 0.7 }), creamM = shadow ? outfitM : S('#dcd6c8', { roughness: 0.7 });
@@ -278,7 +278,7 @@ function buildChar(look, opts) {
         else if (bot === 3) longSkirt = add(G.skirtL, flow(lowM, 0.45, -0.475), 0, 0.74, 0, body);
         else add(G.shorts, lowM, 0, 1.08, 0, body);
     };
-    if (wear === 1 || wear === 10) {
+    if (wear === 1 || wear === 10 || wear === 13) {
         // الثوب: قطعة وحدة بلون اللبس لين الكعب، ياقة قايمة صغيرة، وسحّاب أزرار قدّام، وأكمام طويلة بكبك
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
         robe = add(G.robeF, flow(outfitM, 0.15, -0.61), 0, 0.82, 0, body);
@@ -286,6 +286,13 @@ function buildChar(look, opts) {
         add(G.placket, hemM, 0, 1.84, 0.425, body);
         [1.92, 1.8].forEach((y) => add(G.stud, goldM, 0, y, 0.45, body));
         armL = arm(-1, true, outfitM, outfitM); armR = arm(1, true, outfitM, outfitM);
+        if (wear === 13) {
+            // الصديري: سترة بدون أكمام فوق الثوب، مفتوحة قدّام، بلون «القطعة السفلية» (pants) وحواشي ذهبية وزرارين
+            const vm = S(lowC, { roughness: 0.55 }); vm.side = THREE.DoubleSide; mats.push(vm);
+            add(new THREE.CylinderGeometry(0.455, 0.47, 0.74, opts.lite ? 12 : 28, 1, true, 0.33, TAU - 0.66), vm, 0, 1.68, 0, body);
+            add(new THREE.CylinderGeometry(0.3, 0.455, 0.1, opts.lite ? 12 : 28, 1, true, 0.33, TAU - 0.66), vm, 0, 2.09, 0, body);
+            [-1, 1].forEach((s2) => { const t = add(G.trim, goldM, s2 * Math.sin(0.35) * 0.465, 1.68, Math.cos(0.35) * 0.465, body); t.scale.set(1, 0.74, 1); t.rotation.y = s2 * 0.35; add(G.stud, goldM, s2 * 0.19, 1.6, 0.44, body).scale.setScalar(1.6); });
+        }
         if (wear === 10) {
             // البشت: عباءة مفتوحة قدّام فوق الثوب بلون «القطعة السفلية» (pants)، وحواشيها ذهبية على الفتحة والكتوف
             const bm = flow(lowM, 0.6, -0.65); bm.side = THREE.DoubleSide;
@@ -341,6 +348,30 @@ function buildChar(look, opts) {
         add(G.stud, outfitM, 0, 1.74, 0.44, body).scale.setScalar(2.4);
         lower();
         armL = arm(-1, false, outfitM, hemM); armR = arm(1, false, outfitM, hemM);
+    } else if (wear === 11) {
+        // فنيلة كورة: ياقة V وحواف الكم بيضاء، شعار صغير على الصدر، ورقم كبير ورا
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        add(G.hem, hemM, 0, 1.33, 0, body).scale.set(1.04, 1.1, 1.04);
+        add(G.collar, whiteM, 0, 2.02, 0, body).rotation.x = Math.PI / 2;
+        [-1, 1].forEach((s2) => { const v = add(G.lapel, whiteM, s2 * 0.06, 1.93, 0.41, body); v.scale.set(0.7, 0.5, 1); v.rotation.z = s2 * 0.6; });
+        add(G.button, whiteM, -0.2, 1.8, 0.39, body).scale.set(0.5, 0.55, 0.2);
+        if (!opts.lite) {
+            const tex = TEX['num10'] || (TEX['num10'] = canvasTex(128, 128, (ctx) => { ctx.fillStyle = '#fff'; ctx.font = '900 92px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('10', 64, 70); }));
+            const nm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); mats.push(nm);
+            const num = add(new THREE.PlaneGeometry(0.5, 0.5), nm, 0, 1.7, -0.445, body); num.rotation.y = Math.PI; num.castShadow = false;
+        }
+        lower();
+        armL = arm(-1, false, outfitM, whiteM); armR = arm(1, false, outfitM, whiteM);
+    } else if (wear === 12) {
+        // بدلة رياضية: جاكيت بسحّاب وياقة واقفة، وخطين بيض على طول الكم
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        add(G.hem, hemM, 0, 1.33, 0, body).scale.set(1.05, 1.3, 1.05);
+        add(G.collar2, outfitM, 0, 2.06, 0, body).scale.set(0.95, 1.4, 0.95);
+        add(G.placket, whiteM, 0, 1.7, 0.425, body).scale.set(0.35, 1.9, 1);
+        add(G.stud, whiteM, 0, 2.02, 0.44, body).scale.setScalar(1.8);
+        lower();
+        armL = arm(-1, true, outfitM, hemM); armR = arm(1, true, outfitM, hemM);
+        [[armL, -1], [armR, 1]].forEach(([g, s2]) => { [[-0.3, 0.42], [-0.68, 0.3]].forEach(([y, h]) => add(G.trim, whiteM, s2 * 0.172, y, 0, g).scale.set(1, h, 1.2)); });
     } else if (wear === 6) {
         // كنزة: صوف بلونه بخطين بيض عريضين، ياقة عالية وحافة مضلّعة أغمق، وكم طويل
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
@@ -407,15 +438,17 @@ function buildChar(look, opts) {
         const sc2 = add(G.stud, face, -0.15, -0.8, 0, armL); sc2.scale.set(1.2, 2.6, 2.6);
     }
 
+    const broad = !opts.outfit && !C.girl;
     // اللبس أوسع شوي من الجسم (مو لاصق): كل قطع الجذع تتوسّع بالعرض والعمق، والذراعين تبعد معها، والقطع تحت الخصر أقل
     body.children.forEach((o) => {
         if (legs.some((l) => l.hip === o)) return;
         const y = o.position.y, k = y > 1.2 && y < 2.12 ? 1.07 : y > 0.6 && y <= 1.2 ? 1.04 : 1;
         if (k === 1) return;
-        o.position.x *= k; o.position.z *= k;
-        if (o.isMesh && o !== torso) { o.scale.x *= k; o.scale.z *= k; }
+        const kx = k * (broad && k > 1.05 ? 1.07 : 1);   // الولد: الجذع والكتوف أعرض
+        o.position.x *= kx; o.position.z *= k;
+        if (o.isMesh && o !== torso) { o.scale.x *= kx; o.scale.z *= k; }
     });
-    torso.scale.set(1.07, 1, 1.07);
+    torso.scale.set(broad ? 1.145 : 1.07, 1, 1.07);
 
     // الرأس: يدور من الذقن (head) والمحتوى فوقه (hc = مركز الرأس)
     // الرقبة: قطعة قصيرة بلون البشرة بين الياقة والرأس (الرأس مرفوع بطولها NECK)، وطرفها الفوقاني داخل الرأس المدوّر
@@ -428,7 +461,7 @@ function buildChar(look, opts) {
 
     const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow, girl).concat(extraSway);
     // زينة الشعر: كل اللي مفعّلة بلونها. مع الكاب والشماغ النظارة بس (الباقي فوق الرأس)
-    if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => (a.k <= 9 || a.k === 11) && (L.ACC_ANY.indexOf(a.k - 1) >= 0 || (style !== 5 && style !== 6))), style, mats, !!opts.lite));
+    if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => (a.k <= 9 || a.k === 11) && (L.ACC_ANY.indexOf(a.k - 1) >= 0 || !L.isCapped(style))), style, mats, !!opts.lite));
 
     // الشخصية ترمي ظلها على الأرض بس، وما تستقبل ظل من نفسها: ظل الشعر كان يغمّق الوجه (رمادي)
     // ويطلع خطوط كثيفة على الشعر (shadow acne). الحلقات البعيدة (فوق 25 لاعب): بدون ظلال أبداً عشان الأداء
@@ -517,7 +550,8 @@ function buildFace(hc, G, C, o) {
     [-1, 1].forEach((s) => {
         const x = s * EYE_X;
         const e = onFace(mesh(hi ? G.eyeT : G.eye, eyeM, x, EYE_Y, faceZ(x, EYE_Y, -0.02))); hc.add(e);
-        e.scale.set(1, 1.22, 0.3); e.userData.sy = 1.22; eyes.push(e);
+        const ey = girl || o.special ? 1.22 : 1.1;   // عيون الولد أقصر شوي (أرجل)
+        e.scale.set(1, ey, 0.3); e.userData.sy = ey; eyes.push(e);
         if (hi) {
             // خط الرمش فوق العين (قوس على حافتها) — للبنت أسمك وبطرف مرفوع لبرا، والرموش الكثيفة أسمك وأطول وأكثر
             const thick = F & 1, R = 0.155, arc = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, thick ? 0.034 : girl ? 0.026 : 0.019, 6, 24, Math.PI * 0.82), lashM);
@@ -534,9 +568,9 @@ function buildFace(hc, G, C, o) {
         // الحاجب: كبسولة مقوّسة بلون الشعر أغمق، تلف حول محورها مع المزاج
         const bg = faceGroup(hc, s * 0.34, BROW_Y, 0.004);
         const bgeo = new THREE.CapsuleGeometry(0.028, 0.15, 3, 8).rotateZ(Math.PI / 2), bp = bgeo.attributes.position;
-        for (let i = 0; i < bp.count; i++) bp.setY(i, bp.getY(i) - 2.4 * bp.getX(i) ** 2 + (girl ? 0 : 0.004));
+        for (let i = 0; i < bp.count; i++) bp.setY(i, bp.getY(i) - (girl ? 2.4 : 1.1) * bp.getX(i) ** 2 + (girl ? 0 : 0.004) - (girl ? 0 : s * bp.getX(i) * 0.12));   // الولد: أعرض وأقل تقوّس ومايل شوي لبرا
         bgeo.computeVertexNormals();
-        const b = new THREE.Mesh(bgeo, browM); b.scale.set(girl ? 0.92 : 1.05, girl ? 0.85 : 1.15, 0.45); b.castShadow = false; bg.add(b);
+        const b = new THREE.Mesh(bgeo, browM); b.scale.set(girl ? 0.92 : 1.15, girl ? 0.85 : 1.45, 0.45); b.castShadow = false; bg.add(b);
         b.userData.s = s; brows.push(b);
         if (!hi) return;
         // الخدود: لمسة وردية ناعمة
@@ -557,6 +591,34 @@ function buildFace(hc, G, C, o) {
             });
         }
     });
+    // شعر الوجه للولد (بلون الشعر أغمق): 64 شنب · 128 لحية خفيفة (ظل على الفك) · 256 سكسوكة (شنب + ذقن)
+    if (F & (64 | 128 | 256)) {
+        const fh = '#' + new THREE.Color(C.hair).multiplyScalar(0.7).getHexString();
+        const fhM = S(fh, { roughness: 0.75 }); mats.push(fhM);
+        if (F & (64 | 256)) [-1, 1].forEach((s) => {   // الشنب: نصّين مقوّسين فوق الفم
+            const g = faceGroup(hc, s * 0.1, MOUTH_Y + 0.13, 0.012);
+            const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.12, 3, 8).rotateZ(Math.PI / 2), fhM); m.rotation.z = -s * 0.22; m.scale.z = 0.45; m.castShadow = false; g.add(m);
+        });
+        if (F & 256) { const g = faceGroup(hc, 0, MOUTH_Y - 0.2, 0.012); const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.06, 3, 10), fhM); m.scale.set(1.1, 1, 0.4); m.castShadow = false; g.add(m); }
+        if ((F & 128) && hi) {   // لحية خفيفة: ظل ناعم على الفك والذقن، والفم مكشوف
+            const tex = TEX['stub'] || (TEX['stub'] = canvasTex(128, 64, (ctx) => {
+                const img = ctx.createImageData(128, 64);
+                for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+                    const u = x / 127, v = y / 63, mu = (u - 0.5) / 0.13, mv = (v - 0.16) / 0.15;
+                    let a = Math.min(1, v / 0.25) * Math.min(1, Math.min(u, 1 - u) / 0.12);   // يتلاشى فوق وعلى الأطراف
+                    if (mu * mu + mv * mv < 1) a *= Math.max(0, (mu * mu + mv * mv - 0.75) / 0.25);   // فتحة الفم
+                    a *= 0.75 + 0.25 * Math.random();
+                    const i = (y * 128 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a * 200;
+                }
+                ctx.putImageData(img, 0, 0);
+            }));
+            const bm = new THREE.MeshStandardMaterial({ color: fh, map: tex, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }); mats.push(bm);
+            const geo = new THREE.SphereGeometry(1, 40, 14, Math.PI / 2 - 1.25, 2.5, 1.95, 0.85);
+            geo.scale(HR.x + 0.006, HR.y + 0.006, HR.z + 0.006);
+            // u بالـSphereGeometry يمشي مع phi عكس اتجاه x؛ نقلبه عشان الفتحة بالنص تبقى بالنص
+            const sh = new THREE.Mesh(geo, bm); sh.castShadow = false; sh.renderOrder = 1; hc.add(sh);
+        }
+    }
     if (hi && (F & 32)) {   // شامة: نقطة صغيرة جنب الفم
         const mm = S('#3a2320', { roughness: 0.7 }); mats.push(mm);
         const d = faceGroup(hc, 0.26, MOUTH_Y - 0.06, 0.01); const dm = new THREE.Mesh(new THREE.CircleGeometry(0.024, 12), mm); dm.castShadow = false; d.add(dm);
@@ -925,10 +987,55 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         sway.length = before;
         head.add(mesh(mergeGeometries(geos, false), hairM, 0, 0, 0)); geos.forEach((g) => g.dispose());
     };
+    // خصلة على سطح الرأس بين نقطتين: x = الموضع بالعرض (-1..1)، b = الزاوية من قدّام (0 قدّام عند الوجه، π/2 فوق، π ورا)
+    const arcPath = (x0, b0, x1, b1, off) => {
+        const pts = [];
+        for (let i = 0; i <= 10; i++) {
+            const t = i / 10, x = x0 + (x1 - x0) * t, b = b0 + (b1 - b0) * t, c = Math.sqrt(Math.max(0.02, 1 - x * x));
+            pts.push(new THREE.Vector3(x * (HR.x + off), Math.sin(b) * c * (HR.y + off), Math.cos(b) * c * (HR.z + off)));
+        }
+        return new THREE.CatmullRomCurve3(pts);
+    };
+    const boyShort = () => {   // قصير للولد: غرة أقصر وأخف (تبان الجبهة شوي) بدل قصة الصحن، والجنب قصير
+        cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42);
+        for (let i = 0; i < 6; i++) { const k = i / 5 * 2 - 1; lock(lockPath(k * 0.8 + 0.12, HR.y * 0.8, BANG_Y + 0.02 - k * k * 0.06 - (i % 2) * 0.05, 0.065, 0), 0.24, 0.1, 0.02, 0.35).rotation.z = -0.12; }
+        sideLocks(-0.2, 1); backLocks(-0.45, 9);
+    };
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        case 0: cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
+        case 0: if (!girl) { boyShort(); break; } cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
+        case 7: {   // تدريج: فوق أطول شوي ومرفوع قدّام، والجنب والخلف قصير جداً (القشرة بس)
+            cap(); crown(opts.lite ? 10 : 16, HR.y * 0.62);
+            for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; lock(arcPath(k * 0.42, 1.35, k * 0.5, 0.72 - (i % 2) * 0.05, 0.075), 0.2, 0.11, 0.01, 0.5); }
+            break;
+        }
+        case 8: {   // فرق جنب: فرق على اليسار والخصل تنمشط فوق الجبهة لليمين، والجنب قصير
+            cap(); crown(opts.lite ? 10 : 16, HR.y * 0.5);
+            const n = opts.lite ? 6 : 9;
+            for (let i = 0; i < n; i++) { const t = i / (n - 1); lock(arcPath(0.42, 1.45 - t * 0.25, -0.75 + t * 0.5, 0.62 + t * 0.12, 0.07 + t * 0.012), 0.24, 0.1, 0.015, 0.45); }
+            sideLocks(-0.15, 1); backLocks(-0.4, 9);
+            break;
+        }
+        case 9: {   // سبايكي: خصل مدببة واقفة لفوق ولورا
+            cap();
+            const spikeG = new THREE.ConeGeometry(0.17, 0.5, opts.lite ? 6 : 10), N = opts.lite ? 12 : 22;
+            for (let i = 0; i < N; i++) {
+                const b = 0.55 + (i % 4) * 0.42 + (i * 0.13 % 0.2), x = Math.sin(i * 2.399) * (0.75 - Math.abs(b - 1.3) * 0.25), c = Math.sqrt(Math.max(0.02, 1 - x * x));
+                const p = new THREE.Vector3(x * HR.x, Math.sin(b) * c * HR.y, Math.cos(b) * c * HR.z), n = new THREE.Vector3(p.x / HR.x ** 2, p.y / HR.y ** 2, p.z / HR.z ** 2).normalize();
+                n.y += 0.55; n.z -= 0.2; n.normalize();
+                const o = mesh(spikeG, hairM, p.x + n.x * 0.16, p.y + n.y * 0.16, p.z + n.z * 0.16);
+                o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); o.scale.set(1, 0.85 + (i % 3) * 0.15, 0.7); head.add(o);
+            }
+            break;
+        }
+        case 10: {   // مسحوب لورا: كل الشعر من خط الجبهة لورا فوق الرأس، ناعم ولامع
+            cap();
+            const n = opts.lite ? 7 : 11;
+            for (let i = 0; i < n; i++) { const k = i / (n - 1) * 2 - 1; lock(arcPath(k * 0.62, 0.62, k * 0.55, Math.PI - 0.35, 0.065), 0.27, 0.09, 0.01, 0.6); }
+            backLocks(-0.45, 9);
+            break;
+        }
         case 1:                                                                    // ضفاير: غرة خصل، خصل جنب الوجه لين الذقن، وذيلين
             cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
             break;
@@ -950,20 +1057,27 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
             for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1, ph = k * 0.95, p = surf(ph, BANG_Y + 0.06 - k * k * 0.12, 0.06); const o = mesh(G.blob, hairM, p.x, p.y, p.z); o.scale.setScalar(0.5 + (i % 2) * 0.08); head.add(o); }
             break;
         }
-        case 5: {                                                                  // كاب: طاقية بلون اللبس وحافة قدّام وزر فوق، والشعر يطلع من تحتها
+        case 5: case 11: {                                                         // كاب (11 مقلوب: الحافة ورا وفتحة القفل قدّام): طاقية بلون اللبس وزر فوق، والشعر يطلع من تحتها
+            const back = style === 11;
             cap(); sideLocks(-0.3, 2, 0.2); backLocks(-0.55, 9, 0.22);   // الخصل تطلع من تحت حافة الطاقية
+            if (back) for (let i = 0; i < 5; i++) { const k = i / 4 * 2 - 1; lock(lockPath(k * 0.5, HR.y * 0.5, BANG_Y + 0.02 - (i % 2) * 0.04, 0.12, 0), 0.2, 0.09, 0.01, 0.4); }   // غرة من فتحة الكاب
             const capM = mat(accent || '#e2483d', { roughness: 0.6 }); mats.push(capM);
             const crown = mesh(new THREE.SphereGeometry(1, 48, 20, 0, TAU, 0, 1.2), capM, 0, 0, 0); crown.scale.set(HR.x + 0.19, HR.y + 0.12, HR.z + 0.19); head.add(crown);
             const brimG = new THREE.CylinderGeometry(1, 1, 0.09, 40, 1, false, -Math.PI / 2, Math.PI);
             const brimM = mat(new THREE.Color(accent || '#e2483d').multiplyScalar(0.78).getStyle(), { roughness: 0.6 }); mats.push(brimM);
-            const brim = mesh(brimG, brimM, 0, (HR.y + 0.12) * Math.cos(1.2) + 0.03, 0.05); brim.scale.set(HR.x * 0.86, 1, (HR.z + 0.19) * 1.45); brim.rotation.x = 0.22; head.add(brim);
+            const brim = mesh(brimG, brimM, 0, (HR.y + 0.12) * Math.cos(1.2) + 0.03, back ? -0.05 : 0.05); brim.scale.set(HR.x * 0.86, 1, (HR.z + 0.19) * 1.45); brim.rotation.x = 0.22;
+            if (back) { brim.rotation.set(-0.3, Math.PI, 0); brim.position.y += 0.05; const strap = mesh(new RoundedBoxGeometry(0.5, 0.08, 0.06, 1, 0.02), brimM, 0, (HR.y + 0.12) * Math.cos(1.2) + 0.12, HR.z + 0.12); strap.rotation.x = -0.5; head.add(strap); }
+            head.add(brim);
             const btn = mesh(G.tie, capM, 0, HR.y + 0.13, 0); btn.scale.set(0.6, 0.4, 0.6); head.add(btn);
             break;
         }
-        case 6: {                                                                  // شماغ وعقال
+        case 6: case 12: {                                                         // شماغ (أحمر) أو غترة (بيضاء) وعقال
+            const white = style === 12;
             const ghutraM = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, map: canvasTex(64, 64, (ctx) => {
                 // نقشة الشماغ: أرضية بيضاء وشبكة حمرا رفيعة بمعيّنات صغيرة عند التقاطعات
-                ctx.fillStyle = '#f6f3ec'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#c4302b';
+                ctx.fillStyle = '#f6f3ec'; ctx.fillRect(0, 0, 64, 64);
+                if (white) { ctx.fillStyle = 'rgba(0,0,0,.035)'; for (let i = 0; i < 64; i += 4) { ctx.fillRect(i, 0, 1, 64); ctx.fillRect(0, i, 64, 1); } return; }   // الغترة: بيضاء بنسيج خفيف
+                ctx.fillStyle = '#c4302b';
                 ctx.fillRect(0, 30, 64, 4); ctx.fillRect(30, 0, 4, 64);
                 [[0, 0], [64, 0], [0, 64], [64, 64]].forEach(([cx, cy]) => { ctx.beginPath(); ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 12, cy); ctx.lineTo(cx, cy + 12); ctx.lineTo(cx - 12, cy); ctx.fill(); });
             }) });
@@ -989,6 +1103,15 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
             topG.computeVertexNormals(); head.add(mesh(topG, ghutraM, 0, 0, 0));
             const iqalM = mat('#141414', { roughness: 0.5 });
             [0, 0.12].forEach((dy) => { const y0 = HR.y * 0.55 + dy, k = Math.sqrt(1 - (y0 / (HR.y + 0.09)) ** 2); const iq = mesh(new THREE.TorusGeometry(1, 0.055, 12, 48), iqalM, 0, y0, 0); iq.rotation.x = Math.PI / 2; iq.scale.set((HR.x + 0.11) * k, (HR.z + 0.11) * k, 1); head.add(iq); });   // العقال لاصق على الشماغ
+            // «الذيول»: حبلين ورا من العقال ينزلون على الشماغ وبطرفهم شرّابة
+            const y0 = HR.y * 0.6, zb = -(HR.z + 0.12) * Math.sqrt(1 - (y0 / (HR.y + 0.09)) ** 2);
+            [-1, 1].forEach((s2) => {
+                const tail = new THREE.Group(); tail.position.set(s2 * 0.1, y0, zb); head.add(tail);
+                const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(s2 * 0.03, -0.5, -0.12), new THREE.Vector3(s2 * 0.05, -1.0, -0.2)]);
+                tail.add(mesh(new THREE.TubeGeometry(cv, 12, 0.03, 6, false), iqalM, 0, 0, 0));
+                const ts = mesh(new THREE.ConeGeometry(0.06, 0.18, 8), iqalM, s2 * 0.05, -1.08, -0.2); tail.add(ts);
+                sway.push({ g: tail, amp: 0.05, ph: s2, sp: 1.1 });
+            });
             break;
         }
         case 'fedora': {

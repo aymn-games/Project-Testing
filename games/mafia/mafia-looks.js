@@ -11,17 +11,19 @@
     'use strict';
 
     var SKIN = ['#f8d7bc', '#f0c09a', '#dca277', '#bd7e55', '#8f5b3b', '#603c27'];
-    var HAIR_STYLES = ['قصير', 'ضفاير', 'طويل', 'كعكتين', 'كيرلي', 'كاب', 'شماغ'];
+    var HAIR_STYLES = ['قصير', 'ضفاير', 'طويل', 'كعكتين', 'كيرلي', 'كاب', 'شماغ', 'تدريج', 'فرق جنب', 'سبايكي', 'مسحوب لورا', 'كاب مقلوب', 'غترة'];
+    var CAPPED = [5, 6, 11, 12];   // تغطي الرأس: زينة الشعر ما تبان معها
+    function isCapped(hair) { return CAPPED.indexOf(hair | 0) >= 0; }
     var HAIR_C = ['#1f1a17', '#4a2c1a', '#7b4a24', '#e2b65a', '#f07c2a', '#b3261e', '#3459c9', '#e26aa8'];
     var SHIRT = ['#e2483d', '#2f7de1', '#2fb36a', '#f2b632', '#f07c2a', '#8f55d6', '#e65fa3', '#18a8a0', '#f4f1ea', '#3b4250', '#7cc243', '#1aa6d6'];
     var PANTS = ['#2b3346', '#4a3b2c', '#1f2b4a', '#5a5f6b', '#6b4a2b', '#20242c'];
-    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان قصير', 'تيشيرت', 'كنزة', 'قميص', 'عباية', 'فستان طويل', 'بشت'];   // القطعة العلوية (look.outfit)
+    var OUTFITS = ['بلوزة', 'ثوب', 'هودي', 'جاكيت', 'فستان قصير', 'تيشيرت', 'كنزة', 'قميص', 'عباية', 'فستان طويل', 'بشت', 'فنيلة كورة', 'بدلة رياضية', 'صديري'];   // القطعة العلوية (look.outfit)
     // القطعة السفلية (look.bottom) والحذاء (look.shoes) ولونه (look.shoeC) — اختيارية: الشكل القديم بدونها ياخذ اللي كان (defaultBottom)
     var BOTTOMS = ['شورت', 'تنورة', 'بنطلون', 'تنورة طويلة', 'بنطلون واسع'];
     var SHOES = ['كوتشي', 'بوت', 'كلاسيك', 'صندل', 'كعب', 'باليرينا'];
     var SHOE_C = ['#18181f', '#f4f1ea', '#e2483d', '#2f7de1', '#8a5a3b', '#e65fa3', '#f2b632', '#2fb36a'];
     // «لبس كامل»: قطعة وحدة من فوق لين تحت (ما لها قطعة سفلية). الباقي قطع علوية تنلبس مع قطعة سفلية (الفستان القصير معه شورت أو بنطلون تحته)
-    var FULL_TOPS = [1, 8, 9, 10];
+    var FULL_TOPS = [1, 8, 9, 10, 13];
     function isFull(o) { return FULL_TOPS.indexOf(o | 0) >= 0; }
     // زينة الشعر: كل وحدة تتفعّل لحالها (accs = bitmask، البت i = ACCS[i]) ولها لون من ACC_C (accC[i]).
     // النظارة تنلبس مع كل التسريحات، والباقي ما ينلبس مع الكاب والشماغ
@@ -32,7 +34,7 @@
     /** زينة تنلبس مع الكاب والشماغ (الباقي فوق الرأس): النظارة، الحلق، الشمسية، وزينة الجسم */
     var ACC_ANY = [6, 8, 9, 10, 11, 12, 13];
     // الوجه (look.face — bitmask اختياري على FACES) ولون أحمر الشفايف (lipC) وظل العيون (eyeC)
-    var FACES = ['رموش كثيفة', 'أحمر شفايف', 'ظل عيون', 'خدود', 'نمش', 'شامة'];
+    var FACES = ['رموش كثيفة', 'أحمر شفايف', 'ظل عيون', 'خدود', 'نمش', 'شامة', 'شنب', 'لحية خفيفة', 'سكسوكة'];
     var LIP_C = ['#d6336c', '#e2483d', '#a51d3a', '#f28b9b', '#b5654a', '#8f55d6', '#e26aa8', '#7a2a2a'];
     var EYE_C = ['#c86dd7', '#e889b5', '#d9a066', '#6aa8e8', '#7cc29a', '#8a6a5a', '#f2c230', '#4a4a6a'];
     var ROLE = {
@@ -51,8 +53,8 @@
 
     // ولد أو بنت (look.girl): كل واحد له خياراته من التسريحات واللبس والزينة (أرقامها من HAIR_STYLES/OUTFITS/ACCS)
     var GENDER = {
-        boy: { hair: [0, 4, 5, 6], outfit: [1, 10, 2, 3, 5, 6, 7], bottom: [0, 2, 4], shoes: [0, 1, 2, 3], acc: [6, 10, 11, 12, 13], face: [4, 5] },
-        girl: { hair: [0, 1, 2, 3, 4], outfit: [8, 9, 0, 4, 2, 3, 5, 6, 7], bottom: [0, 1, 3, 2, 4], shoes: [0, 1, 2, 3, 4, 5], acc: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], face: [0, 1, 2, 3, 4, 5] }
+        boy: { hair: [0, 7, 8, 9, 10, 4, 5, 11, 6, 12], outfit: [1, 13, 10, 5, 11, 12, 2, 3, 6, 7], bottom: [0, 2, 4], shoes: [0, 1, 2, 3], acc: [6, 10, 11, 12, 13], face: [6, 7, 8, 4, 5] },
+        girl: { hair: [0, 1, 2, 3, 4], outfit: [8, 9, 0, 4, 2, 3, 5, 6, 7, 11, 12], bottom: [0, 1, 3, 2, 4], shoes: [0, 1, 2, 3, 4, 5], acc: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], face: [0, 1, 2, 3, 4, 5] }
     };
     var GIRL_HAIR = [1, 2, 3];
     /** ولد ولا بنت: من look.girl، والشكل القديم (بدونه) من التسريحة */
@@ -119,7 +121,9 @@
         { n: 'سهرة', girl: 1, v: { outfit: 7, bottom: 3, shirt: 6, pants: 5, shoes: 4, shoeC: 0 } },
         { n: 'ثوب', girl: 0, v: { outfit: 1, shirt: 8, shoes: 2, shoeC: 4 } },
         { n: 'مناسبة', girl: 0, v: { outfit: 10, shirt: 8, pants: 1, shoes: 2, shoeC: 0 } },
-        { n: 'رياضي', girl: 0, v: { outfit: 2, bottom: 2, shirt: 0, pants: 5, shoes: 0, shoeC: 1 } },
+        { n: 'رياضي', girl: 0, v: { outfit: 12, bottom: 2, shirt: 0, pants: 5, shoes: 0, shoeC: 1 } },
+        { n: 'كورة', girl: 0, v: { outfit: 11, bottom: 0, shirt: 7, pants: 5, shoes: 0, shoeC: 1 } },
+        { n: 'صديري', girl: 0, v: { outfit: 13, shirt: 8, pants: 5, shoes: 3, shoeC: 4 } },
         { n: 'رسمي', girl: 0, v: { outfit: 3, bottom: 2, shirt: 9, pants: 5, shoes: 2, shoeC: 0 } },
         { n: 'صيفي', girl: 0, v: { outfit: 5, bottom: 0, shirt: 10, pants: 0, shoes: 3, shoeC: 4 } },
         { n: 'كاجوال', girl: 0, v: { outfit: 7, bottom: 2, shirt: 1, pants: 0, shoes: 0, shoeC: 1 } },
@@ -161,7 +165,7 @@
             shoes: look.shoes >= 0 && look.shoes < SHOES.length ? look.shoes | 0 : 0, shoe: colorOf(SHOE_C, look.shoeC),
             girl: isGirl(look),
             accs: accList(look),
-            face: (look.face | 0) & 63, lip: colorOf(LIP_C, look.lipC), eyeSh: colorOf(EYE_C, look.eyeC)
+            face: (look.face | 0) & 511, lip: colorOf(LIP_C, look.lipC), eyeSh: colorOf(EYE_C, look.eyeC)
         };
     }
 
@@ -182,6 +186,9 @@
             case 7: return body(col) + '<path d="M41 79 L50 86 L46 89Z M59 79 L50 86 L54 89Z" fill="' + W + '"/><path d="M50 86 V100" stroke="' + dark + '" stroke-width="1.5"/>';   // قميص
             case 9: return body(col) + '<path d="M38 80 Q50 85 62 80" stroke="' + W + '" stroke-width="3.5" fill="none"/>';   // فستان طويل
             case 10: return body(c.pants) + '<path d="M38 80 L50 100 L62 80Z" fill="' + col + '"/><path d="M38 80 L48 100 M62 80 L52 100" stroke="#f2c230" stroke-width="2"/>';   // بشت فوق الثوب
+            case 11: return body(col) + '<path d="M42 80 L50 90 L58 80" stroke="' + W + '" stroke-width="3" fill="none"/><text x="50" y="104" font-size="12" font-weight="900" text-anchor="middle" fill="' + W + '">10</text>';   // فنيلة كورة
+            case 12: return body(col) + '<rect x="44" y="76" width="12" height="7" rx="3" fill="' + col + '" stroke="' + dark + '"/><path d="M50 83 V112" stroke="' + W + '" stroke-width="2"/><path d="M26 92 L22 112 M74 92 L78 112" stroke="' + W + '" stroke-width="2.5"/>';   // بدلة رياضية
+            case 13: return body(col) + '<path d="M28 84 Q36 80 44 80 L48 112 L28 112Z M72 84 Q64 80 56 80 L52 112 L72 112Z" fill="' + c.pants + '"/><circle cx="46" cy="94" r="2" fill="#f2c230"/><circle cx="54" cy="94" r="2" fill="#f2c230"/>';   // صديري فوق الثوب
             case 8: return body(col) + '<path d="M38 80 Q50 85 62 80" stroke="#f2c230" stroke-width="2" fill="none"/><path d="M50 84 V100" stroke="#f2c230" stroke-width="1.6"/>';   // عباية
             default:   // بلوزة بيضاء وأكمام منفوخة، وياقة وحزام وفيونكة بلون قميص اللاعب
                 return body(W) + '<rect x="30" y="93" width="40" height="7" fill="' + col + '"/>' +
@@ -191,7 +198,7 @@
 
     /** زينة الشعر بالرسم الصغير */
     function accSVG(c) {
-        var pk = '#ff8fb8', g = '#f2c230', capped = c.style === 5 || c.style === 6;
+        var pk = '#ff8fb8', g = '#f2c230', capped = isCapped(c.style);
         return c.accs.map(function (a) {
             var col = a.col;
             if (capped && ACC_ANY.indexOf(a.k - 1) < 0) return '';   // مع الكاب والشماغ: النظارة وزينة الوجه والجسم بس
@@ -219,7 +226,9 @@
         var top = '<path d="M13 34 C13 8 30 3 50 3 C70 3 87 8 87 34 Z" fill="' + h + '"/>';
         var sides = function (len) { return '<rect x="11" y="22" width="13" height="' + (len + 6) + '" rx="6" fill="' + h + '"/><rect x="76" y="22" width="13" height="' + (len + 6) + '" rx="6" fill="' + h + '"/>'; };
         switch (c.style) {
-            case 0: front = top + sides(26); break;
+            case 0: case 7: case 8: case 10: front = top + sides(c.style === 7 ? 14 : 26); break;
+            case 9: front = '<path d="M13 34 L18 8 L28 20 L36 0 L44 16 L52 -2 L60 16 L68 2 L74 20 L84 8 L87 34Z" fill="' + h + '"/>' + sides(14); break;
+            case 11: front = top + '<rect x="6" y="28" width="20" height="6" rx="3" fill="' + h + '"/>' + sides(16); break;
             case 1: back = '<path d="M14 26 Q2 22 4 40 Q6 62 10 74 L15 74 Q11 54 16 34Z" fill="' + h + '"/><path d="M86 26 Q98 22 96 40 Q94 62 90 74 L85 74 Q89 54 84 34Z" fill="' + h + '"/>';
                 front = '<path d="M13 40 C13 9 30 3 50 3 C70 3 87 9 87 40 L82 40 L76 34 L69 40 L63 34 L56 40 L50 34 L44 40 L37 34 L31 40 L24 34 L18 40Z" fill="' + h + '"/>' + sides(22) +
                     '<circle cx="14" cy="27" r="5" fill="#f0646a"/><circle cx="86" cy="27" r="5" fill="#f0646a"/>'; break;
@@ -227,8 +236,8 @@
             case 3: back = '<circle cx="31" cy="9" r="9" fill="' + h + '"/><circle cx="69" cy="9" r="9" fill="' + h + '"/>'; front = top + sides(26); break;
             case 4: front = '<g fill="' + h + '"><circle cx="22" cy="24" r="11"/><circle cx="36" cy="14" r="12"/><circle cx="50" cy="11" r="12"/><circle cx="64" cy="14" r="12"/><circle cx="78" cy="24" r="11"/><circle cx="16" cy="38" r="8"/><circle cx="84" cy="38" r="8"/></g>'; break;
             case 5: front = top + '<rect x="20" y="32" width="74" height="6" rx="3" fill="' + h + '"/>' + sides(20); break;
-            case 6: back = '<rect x="11" y="16" width="78" height="80" rx="8" fill="#f4f1ea"/>';
-                front = '<rect x="13" y="9" width="74" height="24" rx="11" fill="#f4f1ea"/><path d="M18 22 H82" stroke="#c4302b" stroke-width="4" stroke-dasharray="4 4"/><rect x="16" y="10" width="68" height="6" rx="3" fill="#1f1a17"/>' +
+            case 6: case 12: back = '<rect x="11" y="16" width="78" height="80" rx="8" fill="#f4f1ea"/>';
+                front = '<rect x="13" y="9" width="74" height="24" rx="11" fill="#f4f1ea"/>' + (c.style === 6 ? '<path d="M18 22 H82" stroke="#c4302b" stroke-width="4" stroke-dasharray="4 4"/>' : '') + '<rect x="16" y="10" width="68" height="6" rx="3" fill="#1f1a17"/>' +
                     '<rect x="11" y="24" width="8" height="66" rx="3" fill="#f4f1ea"/><rect x="81" y="24" width="8" height="66" rx="3" fill="#f4f1ea"/>'; break;
         }
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 100 108" width="' + s + '" height="' + s + '" aria-hidden="true">' + back +
@@ -244,5 +253,5 @@
     }
 
     window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG, isHex: isHex, colorOf: colorOf, CUSTOM_KEYS: CUSTOM_KEYS,
-        isFull: isFull, FULL_TOPS: FULL_TOPS, bottomsFor: bottomsFor, ACC_ANY: ACC_ANY, FACES: FACES, LIP_C: LIP_C, EYE_C: EYE_C, BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf };
+        isFull: isFull, isCapped: isCapped, FULL_TOPS: FULL_TOPS, bottomsFor: bottomsFor, ACC_ANY: ACC_ANY, FACES: FACES, LIP_C: LIP_C, EYE_C: EYE_C, BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf };
 })();

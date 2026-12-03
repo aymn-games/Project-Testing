@@ -34,8 +34,8 @@ function engineFor(settings) { return settings && settings.system === 'village' 
 
 // حدود ملامح الشخصية (لازم تطابق اللوحات في games/mafia/mafia-looks.js)
 var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1, shoeC: 1, lipC: 1, eyeC: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
-var LOOK_OPTIONAL = { bottom: 5, shoes: 6, shoeC: 8, face: 64, lipC: 8, eyeC: 8 };   // القطعة السفلية، الحذاء ولونه (اختيارية؛ الغلط ينشال) — نفس collectibles-service.js
-var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 11, accs: 16384, girl: 2 };   // girl = 0 ولد · 1 بنت   // outfit = نوع اللبس (OUTFITS)، accs = الزينة المفعّلة (bitmask على ACCS) بـmafia-looks.js
+var LOOK_OPTIONAL = { bottom: 5, shoes: 6, shoeC: 8, face: 512, lipC: 8, eyeC: 8 };   // القطعة السفلية، الحذاء ولونه (اختيارية؛ الغلط ينشال) — نفس collectibles-service.js
+var LOOK_LIMITS = { skin: 6, hair: 13, hairC: 8, shirt: 12, pants: 6, outfit: 14, accs: 16384, girl: 2 };   // girl = 0 ولد · 1 بنت   // outfit = نوع اللبس (OUTFITS)، accs = الزينة المفعّلة (bitmask على ACCS) بـmafia-looks.js
 var ACC_N = 14, ACC_COLORS = 10;   // accC = لون كل زينة (ACCS.length و ACC_C.length بـmafia-looks.js)
 var HOST_GRACE_MS = 30 * 60 * 1000;
 var TICK_MS = 100, LIVE_SEND_MS = 250, IDLE_SEND_MS = 1000;

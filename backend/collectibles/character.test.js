@@ -84,6 +84,8 @@ test('شكل الشخصية كامل (محرر البروفايل): حفظ وق�
         assert.equal(svc.getCharacterLook(id).hairC, '#ff66aa');
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hairC: 'red' })).success, false);
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: '#ff0000' })).success, false);   // القصة رقم بس
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: 12, outfit: 13, face: 448 })).success, true);   // غترة، صديري، شنب ولحية وسكسوكة
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { hair: 13 })).success, false);
         assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { accC: ['#ff00000'] })).look.accC[0], -1);
         // القطع الاختيارية: السفلية والحذاء ولونه (رقم أو "#rrggbb")، والقيمة الغلط تنشال بس والشكل يبقى مقبول
         var rp = svc.setCharacterLook(id, Object.assign({}, look, { bottom: 1, shoes: 2, shoeC: '#AA5500' }));
@@ -97,8 +99,8 @@ test('شكل الشخصية كامل (محرر البروفايل): حفظ وق�
         var rn = svc.setCharacterLook(id, Object.assign({}, look, { outfit: 8, accs: (1 << 13) | 1, bottom: 4, shoes: 5, face: 7, lipC: '#C0FFEE', eyeC: 2 }));
         assert.equal(rn.success, true);
         assert.equal(rn.look.outfit, 8); assert.equal(rn.look.accs, 8193); assert.equal(rn.look.face, 7); assert.equal(rn.look.lipC, '#c0ffee'); assert.equal(rn.look.eyeC, 2);
-        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { outfit: 11 })).success, false);
-        assert.equal('face' in svc.setCharacterLook(id, Object.assign({}, look, { face: 64 })).look, false);
+        assert.equal(svc.setCharacterLook(id, Object.assign({}, look, { outfit: 14 })).success, false);
+        assert.equal('face' in svc.setCharacterLook(id, Object.assign({}, look, { face: 512 })).look, false);
         // null ← يرجع عشوائي
         assert.equal(svc.setCharacterLook(id, null).success, true);
         assert.equal(svc.getCharacterLook(id), null);
