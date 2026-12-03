@@ -677,6 +677,9 @@
   .pf-ch-status.ok{color:var(--mint)} .pf-ch-status.warn{color:var(--amber)}
   .pf-ch-btns{display:flex;gap:8px;flex-wrap:wrap}
   .pf-ch-btns .pf-btn[disabled]{opacity:.5;cursor:default}
+  /* المحرر المشترك (js/agp-look-editor.js): بالجوال المعاينة الثابتة تمتد لحواف اللوحة وخلفيتها غامقة */
+  .pf-ch-ed{margin-top:12px;--le-bleed:var(--pad);--le-side-bg:#0b0912}
+  .pf-ch-view{grid-template-columns:minmax(220px,360px);justify-content:center}
   @media (max-width:760px){
     .pf-ch{grid-template-columns:1fr}
     .pf-ch-stage{height:320px}
@@ -1263,6 +1266,7 @@
 <script src="js/agp-win-card.js"></script>
 <script src="js/agp-remote-control.js"></script>
 <script src="games/mafia/mafia-looks.js"></script>
+<script src="js/agp-look-editor.js"></script>
 <script src="js/agp-profile-page.js"></script>
 </body>
 </html>

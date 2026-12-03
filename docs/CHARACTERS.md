@@ -10,9 +10,10 @@
 | الملامح وخياراتها وألوانها (`window.MafiaLooks`) | `games/mafia/mafia-looks.js` |
 | الشخصية بالألعاب (هيكل عظام + حركات) | `js/agp-vrm-characters.js` (`makeVrmRig` — الاسم باقي من VRM عشان الألعاب ما تتغيّر) |
 | الحركات (نفسها حق حفلة الميلاد) | `games/birthday-party/rig3d.js` (`getClip`) + `games/birthday-party/anims/` |
-| محرر البروفايل (المعاينة الثري دي) | `js/agp-profile-page.js` (`renderCharacter`) + `js/agp-look-studio.js` |
+| محرر الشخصية (مشترك بين البروفايل وصفحة التجربة) | `js/agp-look-editor.js` (`AGPLookEditor.mount(el, {look, saved, save, text, tab, stickyTop})`) — المعاينة الثري دي من `js/agp-look-studio.js` |
+| محرر البروفايل | `js/agp-profile-page.js` (`renderCharacter`): صاحب الحساب يعدّل ويحفظ بـ`AGPAuth.setCharacterLook`، والزائر يشوف الشخصية المحفوظة بس |
 | حفظ الشكل (السيرفر) | جدول `user_characters` (عمود `look`) + `backend/collectibles/collectibles-service.js` |
-| صفحة تجربة (بدون تسجيل دخول) | `character-lab.html` — نفس محرر البروفايل ومعاينته (المعاينة ثابتة وأنت تنزل)، والخيارات صور حقيقية للشخصية (`thumbnailer` بـ`agp-look-studio.js`)، والحفظ بالمتصفح بس، وتحته الحركات والتعابير وكود الشكل |
+| صفحة تجربة (بدون تسجيل دخول) | `character-lab.html` — نفس محرر البروفايل بالضبط (`agp-look-editor.js`) (المعاينة ثابتة وأنت تنزل)، والخيارات صور حقيقية للشخصية (`thumbnailer` بـ`agp-look-studio.js`)، والحفظ بالمتصفح بس، وتحته الحركات والتعابير وكود الشكل |
 | مثال كامل شغّال | `games/rock-paper-scissors/rps-scene.js` (ابحث عن `makeVrmRig`) |
 
 ## الشكل (look)
