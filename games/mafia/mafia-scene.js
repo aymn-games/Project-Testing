@@ -22,7 +22,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildChar, swayHair, bakeChar, faceZ, SIT_Y } from '../../js/agp-look-char.js';   // الشخصيات نفسها (مشتركة مع البروفايل والألعاب)
+import { buildChar, swayHair, bakeChar, faceZ, SIT_Y, CHAR_SIZE } from '../../js/agp-look-char.js';   // الشخصيات نفسها (مشتركة مع البروفايل والألعاب)
 
 const L = window.MafiaLooks;
 const TAU = Math.PI * 2;
@@ -147,7 +147,7 @@ function drawBadge(sp, text, color) {
 }
 
 // ---------------------------------------------------------------- الشخصية (نفس تصميم شخصيات «سفينة النجاة» — games/survival-ship/ship3d.js)
-const TAG_Y = 2.45 + 0.16 * 0.55;   // لافتة الاسم فوق الرأس (2.45 + طول الرقبة NECK × CHAR_K)
+const TAG_Y = (2.45 + 0.16 * 0.55) * CHAR_SIZE;   // لافتة الاسم فوق الرأس (2.45 + طول الرقبة NECK × CHAR_K)، وتكبر مع حجم الشخصية
 const GEO_HI = {
     head: new THREE.SphereGeometry(0.62, 28, 22),
     ear: new THREE.SphereGeometry(0.13, 12, 10),
@@ -674,15 +674,18 @@ export function createStage(container, getFrame, opts) {
         g.rotateX(-Math.PI / 2);
         step = new THREE.Mesh(g, stepM); step.receiveShadow = true; step.castShadow = true; scene.add(step);
     }
-    function syncPlayers(list) {
+    // لبس الدور (المحقق/الطبيب) يطلع على شخصية اللاعب بالشاشة لين ينكشف دوره بس (مات أو خلصت المباراة) — قبلها سرّي
+    function shownLook(p, G) { return G && p.role && (p.alive === false || G.phase === 'over') && L.roleLook ? L.roleLook(p.look, p.role) : p.look; }
+    function syncPlayers(list, G) {
         outerR = 0; buildStep(rowCounts(list.length)[1]);
         const ids = new Set(list.map((p) => p.id));
         chars.forEach((v, id) => { if (!ids.has(id)) { scene.remove(v.group); chars.delete(id); } });
         list.forEach((p, i) => {
-            let v = chars.get(p.id); const lookKey = JSON.stringify(p.look || {});
+            const look = shownLook(p, G);
+            let v = chars.get(p.id); const lookKey = JSON.stringify(look || {});
             if (v && (v.lookKey !== lookKey || v.lite !== (i >= INNER))) { scene.remove(v.group); chars.delete(p.id); v = null; }
             if (!v) {
-                const lite = i >= INNER, group = new THREE.Group(), c = buildChar(p.look, { lite });
+                const lite = i >= INNER, group = new THREE.Group(), c = buildChar(look, { lite });
                 if (lite) bakeChar(c);
                 const stool = mesh(GEO.stool, mat('#4a3020'), 0, 0.15, 0); if (lite) stool.castShadow = false;
                 group.add(stool); group.add(c.root);
@@ -794,7 +797,7 @@ export function createStage(container, getFrame, opts) {
         const F = getFrame() || {}, G = F.G, now = F.now || Date.now();
         const lobbyPlayers = (F.room && F.room.players) || [];
         const plist = G ? G.players.slice().sort((a, b) => a.seat - b.seat) : lobbyPlayers;
-        syncPlayers(plist);
+        syncPlayers(plist, G);
         const phase = G ? G.phase : 'lobby';
         const sh = currentShot(G, now);
         // لقطات السوق بعدسة أعرض (الشخصيات أصغر بالشاشة) بدل ما نرجّع الكاميرا لورا وتدخل بالبسطات

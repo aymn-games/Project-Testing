@@ -500,7 +500,7 @@ export async function mountPyramid(el, opts = {}) {
         const [mod, rig3d] = await Promise.all([import('../../js/agp-vrm-characters.js'), import('../birthday-party/rig3d.js')]);
         rig3d.loadClips(new URL('../birthday-party/anims/', import.meta.url).href).catch(() => { });
         const models = await Promise.race([mod.loadModels(), wait(20).then(() => null)]);
-        if (models) VRM = { make: mod.makeVrmRig, models, K: rig3d.POSE_KIT };
+        if (models) VRM = { make: mod.makeVrmRig, models, K: rig3d.POSE_KIT, size: mod.CHAR_SIZE || 1 };
     } catch (e) { console.warn('[pyramid] VRM unavailable, using fallback figures', e); }
 
     // وضعيات إضافية فوق حركة الوقوف (الجزء العلوي من الجسم) — POSE_KIT: arm(P, sd, عضد, ساعد) sd=1 يسار
@@ -570,7 +570,7 @@ export async function mountPyramid(el, opts = {}) {
             if (VRM) this.rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             this.group.add(this.rig.root);
             this.plateT = plateTex(this.name, this.color);
-            this.plate = new T.Sprite(new T.SpriteMaterial({ map: this.plateT, transparent: true, depthWrite: false, toneMapped: false, fog: false })); this.plate.scale.set(1.9, .475, 1); this.plate.position.y = 2.1; this.plate.renderOrder = 5; this.group.add(this.plate);
+            this.plate = new T.Sprite(new T.SpriteMaterial({ map: this.plateT, transparent: true, depthWrite: false, toneMapped: false, fog: false })); this.plate.scale.set(1.9, .475, 1); this.plate.position.y = 2.1 * (VRM ? VRM.size : 1); this.plate.renderOrder = 5; this.group.add(this.plate);
             this.pos = V(); this.yaw = 0; this.yawT = 0; this.path = null; this.state = 'idle'; this.moodSet = 'calm';
             this.beh = 'idle'; this.behUntil = 0; this.ov = null; this.ovW = 0; this.ovT = 0; this.lookAt = null; this.headY = 0; this.headX = 0; this.acc = 0; this.extraY = 0; this.spinY = 0; this.scale = 1; this.dead = false;
             this.group.scale.setScalar(.001); this.appear = 0;

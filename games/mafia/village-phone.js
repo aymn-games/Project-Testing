@@ -159,9 +159,11 @@
         document.body.classList.add('vv-on');
 
         function P(id) { return G.players.find(function (q) { return q.id === id; }); }
+        // لبس الدور: اللاعب يشوف نفسه بلبس دوره (المحقق/الطبيب) من أول، واللي دوره معروف له (زملاه أو اللي انكشف) بلبسه بعد
+        function roleLookOf(p) { var role = G.me && p.id === G.me.id ? G.me.role : p.role; return L.roleLook ? L.roleLook(p.look, role) : p.look; }
         function av(p, size) {
             var src = api.photo ? api.photo(p) : null;
-            return '<span class="vv-av" style="width:' + size + 'px;height:' + size + 'px">' + L.avatarSVG(p.look, size) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+            return '<span class="vv-av" style="width:' + size + 'px;height:' + size + 'px">' + L.avatarSVG(roleLookOf(p), size) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
         }
         function chip(p) { return '<span class="vv-chip' + (p.alive ? '' : ' dead') + '">' + esc(p.name) + (p.role === 'forger' ? ' (المزوّر)' : '') + ' <em>' + (p.seat + 1) + '</em>' + av(p, 30) + '</span>'; }
         function mates() { return G.players.filter(function (p) { return p.mate; }).sort(function (a, b) { return a.seat - b.seat; }); }
@@ -246,7 +248,7 @@
         function bigRole(me) {
             var r = R[me.role] || R.citizen, ms = mates();
             return '<div class="vv-role' + (hideRole ? ' hidden' : '') + '" data-hide style="--rc:' + r.c + '"><span class="k">دورك</span>' +
-                '<span class="vv-tile" style="width:96px;height:96px">' + V.icon(me.role, 58) + '</span><h2>' + esc(r.n) + '</h2><p>' + esc(r.desc) + '</p>' +
+                '<span class="vv-tile" style="width:96px;height:96px">' + (L.ROLE_OUTFIT && L.ROLE_OUTFIT[me.role] != null && P(me.id) ? L.avatarSVG(roleLookOf(P(me.id)), 88) : V.icon(me.role, 58)) + '</span><h2>' + esc(r.n) + '</h2><p>' + esc(r.desc) + '</p>' +
                 (ms.length ? '<div class="mh">' + (MATES_H[me.team === 'mafia' ? 'mafia' : me.role] || '') + '</div><div class="vv-chips">' + ms.map(chip).join('') + '</div>' : '') +
                 '<div class="hint">' + (hideRole ? 'اضغط لإظهاره' : 'اضغط لإخفائه عمن بجانبك') + '</div></div>';
         }

@@ -22,11 +22,12 @@
  */
 import * as THREE from 'three';
 import { getClip, getClipsVersion, POSE_KIT } from '../games/birthday-party/rig3d.js';
-import { buildChar, swayHair } from './agp-look-char.js';
+import { buildChar, swayHair, CHAR_SIZE } from './agp-look-char.js';
+export { CHAR_SIZE };   // الألعاب ترفع لافتات الأسماء فوق الراس بنفس النسبة
 
 const T = THREE, TAU = Math.PI * 2, FADE = .25;
 const RIG_HIPS = .92; // ارتفاع الورك بوحدات حركات الحفلة (HIPS_Y بـ rig3d.js)
-const HEIGHT = { girl: 1.62, boy: 1.7 };
+const HEIGHT = { girl: 1.62 * CHAR_SIZE, boy: 1.7 * CHAR_SIZE };   // الطول بالمتر (أكبر 15% من الأول)
 const LOOPED = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 const LK = () => window.MafiaLooks;
 
@@ -223,8 +224,9 @@ export function seededLook(seed, girl) {
     const L = LK(); let x = hash(String(seed)) || 1;
     const r = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
     const o = girl ? L.GENDER.girl : L.GENDER.boy, hair = o.hair[r(o.hair.length)];
-    const look = { girl: girl ? 1 : 0, skin: r(L.SKIN.length), hair, hairC: r(L.HAIR_C.length), shirt: r(L.SHIRT.length), pants: r(L.PANTS.length), outfit: o.outfit[r(o.outfit.length)], accs: 0, accC: L.ACC_DEF.slice() };
-    if (girl && r(3)) { const a = o.acc.filter(i => i !== 6); look.accs = 1 << a[r(a.length)]; }
+    // اللبس من القائمة الأصلية عشان الأشكال الثابتة ما تتغيّر مع إضافة لبس جديد
+    const look = { girl: girl ? 1 : 0, skin: r(L.SKIN.length), hair, hairC: r(L.HAIR_C.length), shirt: r(L.SHIRT.length), pants: r(L.PANTS.length), outfit: (girl ? [0, 4, 2, 3] : [1, 2, 3])[r(girl ? 4 : 3)], accs: 0, accC: L.ACC_DEF.slice() };
+    if (girl && r(3)) { const a = o.acc.filter(i => i < 8 && i !== 6); look.accs = 1 << a[r(a.length)]; }   // زينة الشعر بس (نفس الأشكال الثابتة القديمة)
     return L.fitGender(look);
 }
 /** شكل صالح (من البروفايل/التعليق) أو null */
@@ -232,8 +234,13 @@ export function cleanLook(l) {
     if (!l || typeof l !== 'object') return null;
     const L = LK(), lim = { skin: L.SKIN.length, hair: L.HAIR_STYLES.length, hairC: L.HAIR_C.length, shirt: L.SHIRT.length, pants: L.PANTS.length, outfit: L.OUTFITS.length, accs: 1 << L.ACCS.length, girl: 2 };
     const o = {};
-    for (const k in lim) { const v = Math.floor(Number(l[k])); o[k] = isFinite(v) && v >= 0 && v < lim[k] ? v : 0; }
-    o.accC = L.ACC_DEF.map((d, i) => { const v = Math.floor(Number(Array.isArray(l.accC) ? l.accC[i] : NaN)); return isFinite(v) && v >= 0 && v < L.ACC_C.length ? v : d; });
+    const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);   // لون مخصّص (MafiaLooks.CUSTOM_KEYS)
+    const custom = L.CUSTOM_KEYS || ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
+    for (const k in lim) { if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); o[k] = isFinite(v) && v >= 0 && v < lim[k] ? v : 0; }
+    // قطع اختيارية (السفلية، الحذاء ولونه): لو ناقصة أو غلط يكمّلها fitGender بالافتراضي
+    const opt = { bottom: (L.BOTTOMS || []).length, shoes: (L.SHOES || []).length, shoeC: (L.SHOE_C || []).length, face: 1 << (L.FACES || []).length, lipC: (L.LIP_C || []).length, eyeC: (L.EYE_C || []).length };
+    for (const k in opt) { if (l[k] == null) continue; if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); if (isFinite(v) && v >= 0 && v < opt[k]) o[k] = v; }
+    o.accC = L.ACC_DEF.map((d, i) => { const r = Array.isArray(l.accC) ? l.accC[i] : NaN; if (hex(r)) return r.toLowerCase(); const v = Math.floor(Number(r)); return isFinite(v) && v >= 0 && v < L.ACC_C.length ? v : d; });
     return L.fitGender(o);
 }
 
@@ -326,13 +333,14 @@ export function makeVrmRig(model, { n = 0, look = null, lite } = {}) {
         focus: { eye: .7, m: [.6, .2] },
     };
     let moodK = 'smile', exprT = 0, exprK = null, blinkT = 1.5 + (hash(String(n)) % 300) / 100, blinking = 0;
-    let eyeV = 1; const mv = [.85, .32];
+    let eyeV = 1, faceK = 'smile'; const mv = [.85, .32];
     function mood(k) { moodK = MOODS[k] ? k : 'smile'; }
     function express(kind2, sec = 1.6) { exprK = kind2 === 'laugh' || kind2 === 'smile' || kind2 === 'party' ? 'laugh' : 'scared'; exprT = sec; }
     function face(dt) {
         if (exprT > 0) exprT -= dt;
         blinkT -= dt; if (blinkT < 0) { blinking = .14; blinkT = 2.4 + Math.random() * 2.8; } if (blinking > 0) blinking -= dt;
-        const m = MOODS[exprT > 0 ? exprK : moodK], kk = 1 - Math.exp(-dt * 14);
+        const mk = exprT > 0 ? exprK : moodK, m = MOODS[mk], kk = 1 - Math.exp(-dt * 14);
+        if (c.faceMood && mk !== faceK) { faceK = mk; c.faceMood(mk); }   // الحواجب (والفم المقلوب بالحزن)
         const wantEye = blinking > 0 && m.eye >= .7 ? .08 : m.eye;
         eyeV = blinking > 0 ? wantEye : eyeV + (wantEye - eyeV) * kk;
         for (const e of c.eyes) e.scale.y = (e.userData.sy || 1) * eyeV;
