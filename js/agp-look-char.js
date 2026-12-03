@@ -858,7 +858,7 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         return new THREE.CatmullRomCurve3(pts);
     };
     const lock = (curve, w, t, amp, tipW) => {
-        const pos = [], idx = [], root = curve.getPointAt(0), up = new THREE.Vector3(0, 1, 0);
+        const pos = [], idx = [], uv = [], root = curve.getPointAt(0), up = new THREE.Vector3(0, 1, 0);
         for (let i = 0; i <= SEGL; i++) {
             const u = i / SEGL, c = curve.getPointAt(u), T = curve.getTangentAt(u);
             // اتجاه "للخارج" = بعيد عن مركز الرأس (أفقياً)، والعرض عمودي عليه
@@ -868,11 +868,11 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
             const ww = w * taper * (0.92 + 0.08 * Math.sin(u * Math.PI)) * (u < 0.08 ? 0.75 + u / 0.08 * 0.25 : 1), tt = t * (0.55 + 0.45 * taper);
             for (let j = 0; j <= RADL; j++) {
                 const a = j / RADL * TAU, ca = Math.cos(a), sa = Math.sin(a), v = new THREE.Vector3().addScaledVector(N, Math.sign(ca) * Math.pow(Math.abs(ca), 0.8) * ww).addScaledVector(B, sa * tt);
-                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z);
+                pos.push(c.x + v.x - root.x, c.y + v.y - root.y, c.z + v.z - root.z); uv.push(j / RADL * 0.14 + (pos.length % 7) * 0.13, 1 - u * 0.75);   // فوق الملمس = الجذر (نفس قشرة الراس)
             }
             if (i) for (let j = 0; j < RADL; j++) { const a2 = (i - 1) * (RADL + 1) + j, b2 = i * (RADL + 1) + j; idx.push(a2, b2, a2 + 1, b2, b2 + 1, a2 + 1); }
         }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
         const grp = new THREE.Group(); grp.position.copy(root); grp.add(mesh(g, hairM, 0, 0, 0)); head.add(grp);
         sway.push({ g: grp, amp: amp || 0.03, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.5 });
         return grp;
@@ -1016,9 +1016,35 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         }
         geo.computeVertexNormals(); const o = mesh(geo, hairM, 0, 0, 0); head.add(o); return o;
     };
+    // تفاصيل الشعر: ملمس خصل رفيعة (لون ونتوء) عشان يلمع مثل الشعر الحقيقي بدل البلاستيك
+    const detail = () => {
+        if (opts.lite) return;
+        const tex = TEX['strands'] || (TEX['strands'] = (() => {
+            const t = canvasTex(512, 512, (ctx, w, h) => {
+                ctx.fillStyle = '#d8d8d8'; ctx.fillRect(0, 0, w, h);
+                let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+                for (let i = 0; i < 520; i++) {
+                    const x = rnd() * w, g = 150 + rnd() * 105 | 0, a = 0.25 + rnd() * 0.4, ph = rnd() * 6;
+                    ctx.strokeStyle = 'rgba(' + g + ',' + g + ',' + g + ',' + a + ')'; ctx.lineWidth = 0.8 + rnd() * 2.2;
+                    ctx.beginPath(); for (let y = -8; y <= h + 8; y += 16) { const xx = x + Math.sin(y / h * 6.28 * 2 + ph) * 3; y < 0 ? ctx.moveTo(xx, y) : ctx.lineTo(xx, y); } ctx.stroke();
+                }
+                // الجذور أغمق والأطراف أفتح شوي (عمق مثل الشعر الحقيقي)
+                const gr = ctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.38)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+                const lt = ctx.createLinearGradient(0, h * 0.5, 0, h); lt.addColorStop(0, 'rgba(255,255,255,0)'); lt.addColorStop(1, 'rgba(255,255,255,0.16)');
+                ctx.fillStyle = lt; ctx.fillRect(0, h * 0.5, w, h * 0.5);
+            });
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+        })());
+        hairM.map = tex; hairM.bumpMap = tex; hairM.bumpScale = 0.9; hairM.roughness = 0.42; hairM.needsUpdate = true;
+    };
+    // خصل رفيعة فوق الكتل الكبيرة (أطراف ناعمة تفرّق الحافة)
+    const wisp = (curve) => { if (!opts.lite) lock(curve, 0.08, 0.05, 0.02, 0.06); };
     const clump = (curve, w, t, tip) => lock(curve, w, t, 0.012, tip == null ? 0.1 : tip);   // خصلة سميكة مدببة
     const boyA = () => {   // نموذج ١: منفوش كثيف — غرة خصل مدببة مايلة شوي، وخصل على الصدغ، وقفا مدبب، وخصلة واقفة فوق
-        volume(BANG_Y + 0.12, 0.05, -0.5, 0.2);
+        detail(); volume(BANG_Y + 0.12, 0.05, -0.5, 0.2);
+        for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; wisp(arcPath(k * 0.55 + 0.04, 1.15, k * 0.7 + 0.14, 0.16 - (i % 3) * 0.04, 0.2)); }
+        [-1, 1].forEach((s2) => wisp(lockPath(s2 * 1.45, HR.y * 0.3, -0.22, 0.13, 0)));
         for (let i = 0; i < 6; i++) { const k = i / 5 * 2 - 1; clump(arcPath(k * 0.5, 1.25, k * 0.62 + 0.1, 0.2 - (i % 2) * 0.05 - k * k * 0.04, 0.13), 0.27, 0.13, 0.08); }
         [-1, 1].forEach((s2) => { for (let i = 0; i < 2; i++) clump(lockPath(s2 * (1.3 + i * 0.3), HR.y * 0.5, -0.05 - i * 0.12, 0.08, 0), 0.22, 0.11, 0.1); });
         for (let i = 0; i < 7; i++) { const phi = Math.PI - 1.4 + 2.8 * i / 6; clump(lockPath(phi, HR.y * 0.5, -0.62 - (i % 2) * 0.08, 0.1, 0.02), 0.3, 0.12, 0.1); }
@@ -1026,7 +1052,8 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         if (!opts.lite) { const ah = new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, HR.y + 0.2, -0.05), new THREE.Vector3(0.12, HR.y + 0.45, 0.02), new THREE.Vector3(0.3, HR.y + 0.52, 0.12)]); lock(ah, 0.11, 0.07, 0.05, 0.1); }
     };
     const boyB = () => {   // نموذج ٢: مفرق بالنص (كيرتن) — الغرة تنقسم من النص وتنزل على الجبهة لجنب، والجنب يغطي الإذن، وورا ناعم
-        volume(BANG_Y + 0.34, -0.12, -0.55, 0.18);
+        detail(); volume(BANG_Y + 0.34, -0.12, -0.55, 0.18);
+        [-1, 1].forEach((s2) => { for (let i = 0; i < 4; i++) wisp(arcPath(s2 * (0.08 + i * 0.12), 1.3, s2 * (0.3 + i * 0.2), 0.5 - i * 0.1, 0.17)); });
         [-1, 1].forEach((s2) => {
             for (let i = 0; i < 4; i++) clump(arcPath(s2 * (0.04 + i * 0.05), 1.42 - i * 0.05, s2 * (0.2 + i * 0.2), 0.62 - i * 0.11, 0.1 + i * 0.01), 0.3, 0.13, 0.14);
             for (let i = 0; i < 3; i++) clump(lockPath(s2 * (1.25 + i * 0.28), HR.y * 0.6, -0.3 - i * 0.06, 0.09, 0.02), 0.28, 0.12, 0.15);
