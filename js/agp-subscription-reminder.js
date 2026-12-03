@@ -7,7 +7,7 @@
  *  - تنقفل كمان بـESC أو الضغط برا.
  *  - مرة كل يوم (بتوقيت الجهاز): localStorage STORE_KEY = تاريخ آخر يوم طلعت فيه.
  *  - تنتظر لين تنقفل أي نافذة إعلان ثانية (الاشتراكات .agp-sn-bg، تنبيه المكتبة
- *    .agp-ln-bg، العملات .agp-cn-bg). ولو نافذة الإعلان الكاملة طلعت تلقائياً
+ *    .agp-ln-bg، العملات .agp-cn-bg، الشخصيات .agp-chn-bg). ولو نافذة الإعلان الكاملة طلعت تلقائياً
  *    بهالزيارة ينحسب اليوم وما يطلع التذكير فوقها مكرر.
  *    ولو المستخدم قفل كل التنويهات بهالزيارة (window.__agpNoticesDismissed) ما تطلع.
  *
@@ -154,7 +154,7 @@
         (function check() {
             if (window.__agpNoticesDismissed) return;
             if (document.querySelector('.agp-sn-bg')) sawFull = true;
-            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-cn-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
+            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-cn-bg, .agp-chn-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
             if (sawFull && !preview) { markToday(); return; }
             show();
         }());
