@@ -9,7 +9,9 @@
  * play/mood/spin لصفحة التجربة (character-lab.html): الحركة والتعبير يثبتون بعد التلويح، وspin(false) يوقّف اللف التلقائي.
  */
 import * as THREE from 'three';
-import { loadModels, makeVrmRig } from './agp-vrm-characters.js';
+import { loadModels, makeVrmRig, CHAR_SIZE } from './agp-vrm-characters.js';
+// الكاميرا تبعد بنفس نسبة حجم الشخصية (CHAR_SIZE) عشان الكادر يبقى نفسه
+const aim = (cam, px, py, pz, tx, ty, tz) => { const k = CHAR_SIZE; cam.position.set(px * k, py * k, pz * k); cam.lookAt(tx * k, ty * k, tz * k); };
 import { loadClips } from '../games/birthday-party/rig3d.js';
 
 const ANIMS = new URL('../games/birthday-party/anims/', import.meta.url).href;
@@ -61,7 +63,7 @@ export function mount(el, look) {
         renderer.setSize(w, h, false); cam.aspect = w / h;
         // الشخصية كاملة بالكادر (طولها ~1.65): الكاميرا تبعد أكثر لو الكادر ضيق
         const fit = Math.max(1, 1.05 / cam.aspect);
-        cam.position.set(0, .9, 3.75 * fit); cam.lookAt(0, .84, 0); cam.updateProjectionMatrix();
+        aim(cam, 0, .9, 3.75 * fit, 0, .84, 0); cam.updateProjectionMatrix();
     }
     const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(el); else window.addEventListener('resize', size);
     size();
@@ -126,11 +128,11 @@ export function thumbnailer() {
         rig.play(o.anim != null ? o.anim : 0); rig.mood(o.mood || 'smile');
         const T = Math.min(1.4, o.t != null ? o.t : .6), steps = Math.max(4, Math.ceil(T / .05));   // أقل من أول رمشة (1.5ث)
         for (let i = 0; i < steps; i++) rig.update(T / steps);
-        if (o.view === 'head') { cam.fov = 26; cam.position.set(0, 1.3, 1.75); cam.lookAt(0, 1.2, 0); }           // الوجه (التعابير)
-        else if (o.view === 'bust') { cam.fov = 28; cam.position.set(0, 1.2, 2.55); cam.lookAt(0, 1.08, 0); }   // الراس والكتوف (القصات والإكسسوارات)
-        else if (o.view === 'legs') { cam.fov = 28; cam.position.set(0, .5, 2.2); cam.lookAt(0, .34, 0); }    // الخصر لين الرجول (القطعة السفلية)
-        else if (o.view === 'feet') { cam.fov = 24; cam.position.set(0, .3, 1.5); cam.lookAt(0, .13, 0); }    // الحذاء
-        else { cam.fov = 28; cam.position.set(0, .92, 3.4); cam.lookAt(0, .86, 0); }                          // الجسم كامل
+        if (o.view === 'head') { cam.fov = 26; aim(cam, 0, 1.3, 1.75, 0, 1.2, 0); }           // الوجه (التعابير)
+        else if (o.view === 'bust') { cam.fov = 28; aim(cam, 0, 1.2, 2.55, 0, 1.08, 0); }   // الراس والكتوف (القصات والإكسسوارات)
+        else if (o.view === 'legs') { cam.fov = 28; aim(cam, 0, .5, 2.2, 0, .34, 0); }    // الخصر لين الرجول (القطعة السفلية)
+        else if (o.view === 'feet') { cam.fov = 24; aim(cam, 0, .3, 1.5, 0, .13, 0); }    // الحذاء
+        else { cam.fov = 28; aim(cam, 0, .92, 3.4, 0, .86, 0); }                          // الجسم كامل
         cam.updateProjectionMatrix();
         renderer.render(scene, cam);
         const url = renderer.domElement.toDataURL('image/png');

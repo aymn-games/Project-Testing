@@ -27,7 +27,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadClips } from '../birthday-party/rig3d.js';
 import { makeHand } from './rps-hand.js';
-import { loadModels, makeVrmRig } from '../../js/agp-vrm-characters.js'; // شخصيات الأنمي المشتركة (docs/CHARACTERS.md)
+import { loadModels, makeVrmRig, CHAR_SIZE } from '../../js/agp-vrm-characters.js'; // شخصيات الأنمي المشتركة (docs/CHARACTERS.md)
 
 const T = THREE, TAU = Math.PI * 2;
 const clamp01 = x => Math.max(0, Math.min(1, x));
@@ -745,7 +745,7 @@ export function createArena(container, opts = {}) {
                 f.ring.material.opacity = .95 * f.a * pulse; f.beam.material.opacity = (c.hl === 2 ? .5 : .38) * f.a * pulse;
             }
             // اللافتات فوق الراس
-            const head = c.pos.y + 1.92;
+            const head = c.pos.y + 1.92 * CHAR_SIZE;   // فوق الراس (يكبر مع حجم الشخصية)
             c.tag.position.set(c.pos.x, head, c.pos.z);
             c.bubble.position.set(c.pos.x, head + .26, c.pos.z);
             c.badge.position.set(c.pos.x, head + (c.bubble.visible ? .56 : .26), c.pos.z);

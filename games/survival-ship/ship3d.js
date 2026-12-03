@@ -125,7 +125,7 @@ class Ship3D extends HTMLElement {
   loadVrm(){ if(this.vrmP||this.V) return; const base=document.baseURI;
     this.vrmP=Promise.all([import(new URL('../../js/agp-vrm-characters.js',base).href),import(new URL('../birthday-party/rig3d.js',base).href)]).then(([V,R])=>{
       R.loadClips(new URL('../birthday-party/anims/',base).href).catch(()=>{});
-      return V.loadModels().then(M=>{ if(!M) throw new Error('vrm models'); this.V={make:V.makeVrmRig,M}; this.vrmP=null; if(this.T) this.sync(); }); })
+      return V.loadModels().then(M=>{ if(!M) throw new Error('vrm models'); this.V={make:V.makeVrmRig,M,size:V.CHAR_SIZE||1}; this.vrmP=null; if(this.T) this.sync(); }); })
       .catch(()=>{ this.vrmP=null; setTimeout(()=>{ if(this.isConnected) this.loadVrm(); },5000); }); }
   // الجسم المرسوم يختفي (الاسم والطوق يبقون) والموديل ياخذ مكانه بنفس طول شخصيات السفينة
   attachVrm(G,kind,d){ const U=G.userData, keep=new Set([U.sp,U.buoy]); G.children.forEach(o=>{ if(!keep.has(o)) o.visible=false; });
@@ -134,6 +134,8 @@ class Ship3D extends HTMLElement {
     // شكل اللاعب من البروفايل (characterLook)، وإلا شكل عشوائي ثابت. lite (مثلثات أقل) مع العدد الكبير أو الرسومات المنخفضة
     const rig=this.V.make(this.V.M[kind],{n:Math.abs(h),look:d.vrmLook||null,lite:this.gfx===0||(this.data.players||[]).length>16});
     rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
+    // الشخصية أكبر بنسبة CHAR_SIZE: الاسم والطوق (حول الخصر) يرتفعون معها
+    const cs=this.V.size; U.buoyY=cs; U.sp.position.y=3.4*cs;
     rig.root.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); G.add(rig.root); U.rig=rig; U.vrmAnim=-1; }
   dropFig(f){ this.crew.remove(f.g); const r=f.g.userData.rig; if(r) r.dispose(); }
   slots(n){ const sk=this.sk, cols=Math.max(2,Math.ceil(Math.sqrt(n*2.4/BW))), rows=Math.ceil(n/cols), out=[]; const sx=Math.min(2.67,17/Math.max(1,cols-1)), sz=rows>1?Math.min(2.4,7.3*BW/(rows-1)):0;
@@ -188,7 +190,7 @@ class Ship3D extends HTMLElement {
       if(f.ringT!=null){ f.ringT=Math.min(1,f.ringT+dt/(f.ring?.6:.35)); const k=f.ringT;
         B.scale.setScalar(f.ring?Math.max(.001,1+Math.sin(k*Math.PI)*.45*(1-k)+(1-Math.pow(1-k,3))-1):Math.max(.001,1-k)); B.visible=true;
         if(k>=1){ f.ringT=null; B.visible=f.ring; B.scale.setScalar(1); } }
-      U.spin.rotation.z+=dt*.8; B.position.y=1+Math.sin(t*2.4+f.ph)*.05; B.rotation.z=Math.sin(t*1.7+f.ph)*.06;
+      U.spin.rotation.z+=dt*.8; B.position.y=(U.buoyY||1)+Math.sin(t*2.4+f.ph)*.05; B.rotation.z=Math.sin(t*1.7+f.ph)*.06;
       U.glow.material.opacity=.22+Math.sin(t*4+f.ph)*.14; const gs=1+Math.sin(t*4+f.ph)*.05; U.glow.scale.set(gs,gs,gs);
       U.stars.forEach((st,i)=>{ const a=t*1.6+i*Math.PI*2/3+f.ph; st.position.set(Math.cos(a)*.95,Math.sin(t*2.2+i*2)*.35,Math.sin(a)*.95); st.material.opacity=.55+Math.sin(t*6+i*2)*.45; st.scale.setScalar(.3+Math.sin(t*5+i)*.08); }); }
     let fallF=null, focusF=d.focus!=null?this.figs.get(d.focus):null; const duelOn=Array.isArray(d.duel);

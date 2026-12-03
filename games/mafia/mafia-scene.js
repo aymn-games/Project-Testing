@@ -22,7 +22,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildChar, swayHair, bakeChar, faceZ, SIT_Y } from '../../js/agp-look-char.js';   // الشخصيات نفسها (مشتركة مع البروفايل والألعاب)
+import { buildChar, swayHair, bakeChar, faceZ, SIT_Y, CHAR_SIZE } from '../../js/agp-look-char.js';   // الشخصيات نفسها (مشتركة مع البروفايل والألعاب)
 
 const L = window.MafiaLooks;
 const TAU = Math.PI * 2;
@@ -147,7 +147,7 @@ function drawBadge(sp, text, color) {
 }
 
 // ---------------------------------------------------------------- الشخصية (نفس تصميم شخصيات «سفينة النجاة» — games/survival-ship/ship3d.js)
-const TAG_Y = 2.45 + 0.16 * 0.55;   // لافتة الاسم فوق الرأس (2.45 + طول الرقبة NECK × CHAR_K)
+const TAG_Y = (2.45 + 0.16 * 0.55) * CHAR_SIZE;   // لافتة الاسم فوق الرأس (2.45 + طول الرقبة NECK × CHAR_K)، وتكبر مع حجم الشخصية
 const GEO_HI = {
     head: new THREE.SphereGeometry(0.62, 28, 22),
     ear: new THREE.SphereGeometry(0.13, 12, 10),

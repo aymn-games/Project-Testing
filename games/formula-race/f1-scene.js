@@ -1223,7 +1223,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
             rig.root.traverse(m => { if (m.isMesh) m.castShadow = true; });
             group.add(rig.root);
             rig.play(i === 0 ? 'win' : i === 1 ? 9 : 10); rig.mood('laugh');
-            const tag = makeNameTag({ name: (i + 1) + ' · ' + c.name, color: c.color }); tag.visible = true; tag.scale.set(1.9, 1.9 * 112 / 512, 1); tag.position.y = 2.0; rig.root.add(tag);
+            const tag = makeNameTag({ name: (i + 1) + ' · ' + c.name, color: c.color }); tag.visible = true; tag.scale.set(1.9, 1.9 * 112 / 512, 1); tag.position.y = 2.0 * (VRM.CHAR_SIZE || 1); rig.root.add(tag);
             return { c, rig, i, tag, ry: p.heading, state: 'show', from: null, to: null, walkT: 0, hopT: 0 };
         });
         confetti = confetti || makeConfetti(); group.add(confetti.mesh);
