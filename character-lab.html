@@ -158,6 +158,17 @@
   .lab-head h1{margin:0;font-size:26px;font-weight:800}
   .lab-tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-size:12px;font-weight:700;margin-inline-start:8px;vertical-align:middle}
   .lab-sub{margin:0 0 4px;color:var(--ink-3);font-size:14px}
+  /* المعاينة ثابتة: عمود لحالها جنب المحرر ولوحة التجربة (sticky)، وبالجوال فوق والخيارات تمشي تحتها */
+  .lab-body{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:var(--gap);align-items:start;margin-top:var(--gap)}
+  .lab-stage-col{position:sticky;top:12px;z-index:5}
+  .lab-stage-col .pf-ch-stage{height:min(600px,calc(100vh - 24px))}
+  .lab-main{min-width:0}
+  .lab-main .lab-panel:first-child{margin-top:0}
+  @media (max-width:760px){
+    .lab-body{grid-template-columns:minmax(0,1fr);gap:12px}
+    .lab-stage-col{top:0;margin-inline:-16px;padding:8px 16px;background:var(--night);box-shadow:0 10px 18px -12px rgba(0,0,0,.9)}
+    .lab-stage-col .pf-ch-stage{height:min(300px,40vh)}
+  }
   .lab-panel{padding:var(--pad);border-radius:var(--r-lg);background:var(--glass-1);border:1px solid var(--edge);box-shadow:var(--lift);margin-top:var(--gap)}
   .lab-panel h2{margin:0 0 4px;font-size:17px;font-weight:800}
   .lab-panel > p{margin:0 0 12px;color:var(--ink-4);font-size:13px}
@@ -178,6 +189,9 @@
     </div>
     <a class="pf-btn pf-btn-ghost pf-btn-sm" href="profile.html#character">فتح البروفايل الحقيقي</a>
   </div>
+  <div class="lab-body">
+  <aside class="lab-stage-col" id="stageCol" aria-label="معاينة الشخصية"></aside>
+  <div class="lab-main">
   <section class="lab-panel" aria-label="محرر الشخصية">
     <h2>المحرر (نسخة البروفايل)</h2>
     <div id="editor"></div>
@@ -187,6 +201,8 @@
     <p>تحرّك الشخصية اللي فوق: الحركة والتعبير يثبتون لين تغيّرهم (التلويح بعد كل تعديل يرجع لهم).</p>
     <div class="lab-grid" id="tools"></div>
   </section>
+  </div>
+  </div>
 </main>
 <div class="lab-toast" id="toast" role="status" aria-live="polite"></div>
 <script src="games/mafia/mafia-looks.js"></script>
@@ -321,7 +337,8 @@
   }
 
   var editor = h('div', { class: 'pf-ch-editor' }, [bar, pane, h('div', { class: 'pf-ch-actions' }, [status, h('div', { class: 'pf-ch-btns' }, [randBtn, resetBtn, saveBtn])])]);
-  document.getElementById('editor').appendChild(h('div', { class: 'pf-ch' }, [stage, editor]));
+  document.getElementById('stageCol').appendChild(stage);
+  document.getElementById('editor').appendChild(editor);
   renderPane(); syncBtns(); renderTools(); json.value = JSON.stringify(look);
 })();
 </script>
