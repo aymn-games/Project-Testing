@@ -15,10 +15,10 @@
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-live-presence.js" data-game="out-of-coverage"></script>
 <script src="oc-net.js"></script>
+<script src="oc-gfx.js"></script>
 <script src="../mafia/mafia-looks.js"></script>
 <script src="oc-looks.js"></script>
 <script src="oc-sfx.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 :root {
     /* هوية ألعاب المنصة (نفس المافيا وروليت الإقصاء): بنفسجي على خلفية داكنة */
@@ -150,23 +150,7 @@ button { font-family: inherit; cursor: pointer; }
 .letterbox.on::before, .letterbox.on::after { height: 7%; }
 
 /* اللوبي فوق المسرح */
-.lobby { position: absolute; top: 86px; left: 16px; width: min(380px, 34%); padding: 18px; border-radius: 22px; background: var(--panel); border: 1.5px solid rgba(167,139,250,.45); box-shadow: 0 20px 60px rgba(0,0,0,.45), 0 0 40px rgba(167,139,250,.15); display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); animation: rise .4s ease; max-height: calc(100% - 186px); overflow: auto; scrollbar-width: none; }
-.lobby h2 { margin: 0; font-size: 22px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-.lobby h2 span { font-size: 14px; color: var(--c2); background: rgba(139,92,246,.12); border: 1px solid var(--c-bd); padding: 4px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; }
-.joinbox { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
-.qr { width: 132px; aspect-ratio: 1; padding: 8px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1.5px rgba(167,139,250,.5); }
-.qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-.jl { font-size: 13px; color: var(--mute); font-weight: 600; }
-.bigcode { text-align: center; padding: 4px 10px; border-radius: 999px; background: rgba(167,139,250,.1); border: 1.5px dashed var(--c); font-size: 34px; font-weight: 700; color: var(--c); letter-spacing: 10px; direction: ltr; font-variant-numeric: tabular-nums; }
-.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #e7e3ef; line-height: 1.5; }
-.steps b { color: #fff; }
-.need { font-size: 13px; color: var(--mute); text-align: center; }
 .cta[disabled] { opacity: .45; cursor: not-allowed; }
-.lplayers { display: flex; flex-wrap: wrap; gap: 6px; }
-.lp { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); font-size: 13px; font-weight: 600; animation: pop .35s ease both; }
-.lp .av { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; }
-.lp.off { opacity: .45; }
-.lp button { border: 0; background: transparent; color: #fca5a5; font-size: 14px; padding: 0 4px; }
 
 /* النتائج */
 .over { position: absolute; inset: 84px 14px 96px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
@@ -213,7 +197,6 @@ button { font-family: inherit; cursor: pointer; }
     .banner .title { font-size: 24px; }
     .timer { top: auto; bottom: 120px; left: 14px; }
     .board { top: auto; bottom: 14px; right: 14px; left: 14px; width: auto; height: 30%; }
-    .lobby { left: 50%; transform: translateX(-50%); width: 92%; top: auto; bottom: 96px; animation: none; }
     .over .card { grid-template-columns: 1fr; }
     .caption .k { font-size: 40px; }
 }
@@ -230,7 +213,6 @@ button { font-family: inherit; cursor: pointer; }
         <div class="logo"><img src="../../logo.png" alt="ألعاب أيمن" onerror="this.style.display='none'"></div>
         <div class="top-actions">
             <div class="vol" id="volBox"><button class="tbtn" id="sndBtn" type="button" aria-label="كتم الصوت">🔊<span class="lbl"> الصوت</span></button><button type="button" class="vb" id="volDown" aria-label="خفض الصوت">−</button><span class="vbar"><i id="volFill"></i></span><button type="button" class="vb" id="volUp" aria-label="رفع الصوت">+</button></div>
-            <a class="tbtn" id="setBtn" href="index.html">⚙<span class="lbl"> الإعدادات</span></a>
             <button class="tbtn exit" id="exitBtn" type="button">⏻<span class="lbl"> خروج</span></button>
         </div>
     </header>
@@ -244,23 +226,6 @@ button { font-family: inherit; cursor: pointer; }
     <div class="vmeter hide" id="vmeter"><b id="vCount">0</b> <span id="vOf"></span><div class="dots" id="vDots"></div></div>
     <div class="caption" id="caption"><div class="k" id="capK"></div><div class="s" id="capS"></div><div id="capT"></div></div>
 
-    <section class="lobby hide" id="lobby">
-        <h2>انضموا للعبة <span id="lobbyCount">0</span></h2>
-        <div class="joinbox">
-            <div class="qr"><img id="qrImg" alt="باركود الدخول للعبة"></div>
-            <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-                <span class="jl">رقم الغرفة</span>
-                <span class="bigcode" id="bigCode">----</span>
-            </div>
-        </div>
-        <ol class="steps">
-            <li>📱 <b>امسح الباركود</b> أو اكتب رقم الغرفة بخانة «عندك رقم غرفة؟» في الصفحة الرئيسية لموقع <b>ألعاب أيمن</b></li>
-            <li>✍️ اكتب اسمك وادخل، بدون حساب</li>
-        </ol>
-        <div class="lplayers" id="lplayers"></div>
-        <div class="need" id="lobbyNeed"></div>
-    </section>
-
     <section class="over hide" id="over"><div class="card">
         <div>
             <h2 id="winTxt"></h2><div class="why" id="winWhy"></div>
@@ -271,7 +236,6 @@ button { font-family: inherit; cursor: pointer; }
     </div></section>
 
     <div class="dock" id="dock">
-        <button class="cta hide" id="startBtn" type="button" disabled>ابدأ المباراة</button>
         <button class="skip hide" id="skipBtn" type="button"></button>
         <div class="row2 hide" id="overActs"><button class="btn" id="againBtn" type="button">جولة جديدة</button><button class="btn ghost" id="lobbyBtn" type="button">رجوع للوبي</button></div>
     </div>
@@ -295,12 +259,12 @@ button { font-family: inherit; cursor: pointer; }
     var net = NET.connect(function (m) {
         if (m.t === 'welcome') {
             S.code = m.code; NET.hostSession({ code: m.code, token: m.token });
-            $('bigCode').textContent = m.code; $('codeChip').textContent = m.code; $('codeChip').classList.remove('hide'); makeQr();
+            $('codeChip').textContent = m.code; $('codeChip').classList.remove('hide');
         } else if (m.t === 'room') {
             var before = S.room ? S.room.players.length : 0;
             S.room = m.room;
-            if (!m.room.started) { S.G = null; }
-            if (!m.room.started && m.room.players.length > before && before > 0) SFX.cue('join');
+            // اللوبي صفحة لحالها (lobby.html، نفس تسلسل المافيا): المباراة ما بدأت أو المذيع رجع للوبي ← نروح لها
+            if (!m.room.started) return location.replace('lobby.html');
             render();
         } else if (m.t === 'state') { onState(m.G); }
         else if (m.t === 'err') toast(m.err);
@@ -310,16 +274,12 @@ button { font-family: inherit; cursor: pointer; }
         net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || undefined });
     }, function (ok) { $('status').classList.toggle('hide', ok); });
 
-    function siteJoin() { return new URL('join.html', location.href).href; }
-    function makeQr() {
-        if (!window.qrcode) { setTimeout(makeQr, 200); return; }
-        var q = qrcode(0, 'M'); q.addData(siteJoin() + '?room=' + S.code); q.make();
-        $('qrImg').src = q.createDataURL(8, 0);
-    }
 
     // ---------------------------------------------------------------- المسرح ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة)
     import('./oc-scene.js').then(function (mod) {
-        try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, now: NET.now() }; }); }
+        // جودة الرسومات من الإعدادات (تلقائي = حسب قوة الجهاز، oc-gfx.js)
+        var gfx = (NET.setup() || {}).gfx || 'auto';
+        try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, now: NET.now() }; }, { gfx: gfx, level: window.OCGfx ? OCGfx.resolve(gfx) : 'mid' }); }
         catch (e) { fallback(e); }
     }).catch(fallback);
     function fallback(e) { try { console.warn('3D unavailable', e); } catch (x) { } $('stage').innerHTML = '<div class="fallback">خارج التغطية</div>'; }
@@ -371,30 +331,14 @@ button { font-family: inherit; cursor: pointer; }
     function av(p, size) { return LK.avatarSvg(p, size || 40); }
     function P(id) { return S.G && S.G.players.find(function (p) { return p.id === id; }); }
     function render() {
-        var R = S.room, G = S.G, lobby = !R || !R.started || !G;
-        $('lobby').classList.toggle('hide', !lobby);
-        $('startBtn').classList.toggle('hide', !lobby); $('overActs').classList.toggle('hide', lobby || !S.G || S.G.stage.k !== 'over');
-        if (lobby) $('skipBtn').classList.add('hide');
-        $('setBtn').classList.toggle('hide', !lobby);
-        if (lobby) { renderLobby(); hideMatch(); return; }
+        var R = S.room, G = S.G;
+        $('overActs').classList.toggle('hide', !G || G.stage.k !== 'over');
+        if (!R || !G) { $('skipBtn').classList.add('hide'); hideMatch(); return; }
         renderMatch();
     }
     function hideMatch() {
         ['banner', 'timer', 'strip', 'vmeter', 'over'].forEach(function (id) { $(id).classList.add('hide'); });
         $('board').classList.add('off'); $('hintsLayer').innerHTML = ''; caption(null); $('letterbox').classList.remove('on');
-    }
-
-    function renderLobby() {
-        var R = S.room; if (!R) return;
-        var list = R.players;
-        $('lobbyCount').textContent = list.length + ' / ' + R.settings.maxPlayers;
-        $('lplayers').innerHTML = list.map(function (p) {
-            return '<span class="lp' + (p.online ? '' : ' off') + '"><span class="av">' + av(p, 26) + '</span>' + esc(p.name) + '<button type="button" data-kick="' + p.id + '" aria-label="إخراج ' + esc(p.name) + '">✕</button></span>';
-        }).join('');
-        var need = R.minPlayers, ok = list.length >= need;
-        $('startBtn').disabled = !ok;
-        $('startBtn').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'بانتظار اللاعبين (' + list.length + '/' + need + ')';
-        $('lobbyNeed').textContent = 'تحتاج ' + need + ' لاعبين على الأقل · ' + (R.settings.outsiders > 1 ? R.settings.outsiders + ' لاعبين' : 'لاعب واحد') + ' خارج التغطية';
     }
 
     var TITLES = {
@@ -579,11 +523,9 @@ button { font-family: inherit; cursor: pointer; }
     }
 
     // ---------------------------------------------------------------- أزرار المذيع
-    $('startBtn').onclick = function () { this.disabled = true; net.send({ t: S.room && S.room.matches ? 'again' : 'start' }); };
     $('againBtn').onclick = function () { net.send({ t: 'again' }); };
     $('lobbyBtn').onclick = function () { net.send({ t: 'lobby' }); };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
-    $('lplayers').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') }); });
     $('exitBtn').onclick = function () {
         if (!confirm('تقفل الغرفة وترجع لمكتبة الألعاب؟')) return;
         net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 200);

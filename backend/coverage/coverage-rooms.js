@@ -10,7 +10,8 @@
  *
  * بروتوكول (JSON، كل رسالة فيها t):
  *   عميل → schema · host {code?,token?,settings?} · peek {code} · ping {k}
- *          join {code,name,auth?} ← welcome {id,key}   (الحساب اختياري: للنقاط بس)
+ *          join {code,name,pass?,auth?} ← welcome {id,key}   (الحساب اختياري، إلا لو settings.allow يطلبه)
+ *          welcome المذيع فيه pass (كلمة الدخول)؛ الغرفة العامة ما فيها الكلمة، بس settings.hasPass
  *          resume {code,id,key} · leave · look (يغيّر شكل شخصيته باللوبي)
  *   اللاعب → act {a: hint|vote|guess, arg}
  *   المذيع → settings {settings} · kick {id} · endStage {seq} · start · again · lobby · close
@@ -46,7 +47,7 @@ function createHub(deps) {
     function publicRoom(room) {
         var ingame = room.game ? room.game.G.players.map(function (p) { return p.id; }) : [];
         return {
-            code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.minPlayers(room.settings),
+            code: room.code, started: room.started, settings: Settings.publicSettings(room.settings), minPlayers: Settings.minPlayers(room.settings),
             hostOnline: !!room.hostConn, matches: room.matches, scores: room.scores,
             players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; })
         };
@@ -118,7 +119,7 @@ function createHub(deps) {
             if (!r) return send(c, { t: 'err', err: 'الغرف ممتلئة الحين، جرّب بعد شوي' });
             if (msg.settings && !r.started) r.settings = Settings.validate(msg.settings);
             attach(c, r, 'host', 'host');
-            send(c, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token });
+            send(c, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token, pass: r.settings.password || '' });
             broadcastRoom(r); if (r.game) sendStates(r);
             return;
         }
@@ -135,8 +136,13 @@ function createHub(deps) {
             if (name.length < 2) return send(c, { t: 'err', err: 'اكتب اسم من حرفين أو أكثر', step: 'name' });
             if (jr.players.length >= jr.settings.maxPlayers) return send(c, { t: 'err', err: 'الغرفة ممتلئة', step: 'name' });
             if (jr.players.some(function (q) { return q.name.toLowerCase() === name.toLowerCase(); })) return send(c, { t: 'err', err: 'الاسم مستخدم، اختار اسم ثاني', step: 'name' });
-            // الحساب اختياري: لو اللاعب مسجّل وموثّق بتيك توك تنحسب له نقاط المنصة
+            // كلمة الدخول: الباركود يرسلها معه، واللي يدخل برقم الغرفة يكتبها
+            if (!Settings.passOk(jr.settings, msg.pass)) return send(c, { t: 'err', err: msg.pass ? 'كلمة الدخول غلط' : 'اكتب كلمة الدخول', step: 'pass' });
+            // الحساب اختياري (للنقاط وشكل الشخصية)، إلا إذا المذيع حدد «بحساب الموقع» أو «موثّق تيك توك»
             var acc = null; try { acc = msg.auth && deps.accountOf ? deps.accountOf(msg.auth) : null; } catch (e) { acc = null; }
+            var allow = jr.settings.allow;
+            if (allow === 'account' && !acc) return send(c, { t: 'err', err: 'هالغرفة لأصحاب الحسابات بس: سجّل دخولك بالموقع', step: 'auth' });
+            if (allow === 'tiktok' && !(acc && acc.tiktok)) return send(c, { t: 'err', err: acc ? 'هالغرفة للحسابات الموثّقة بتيك توك بس: وثّق حسابك من البروفايل' : 'هالغرفة للحسابات الموثّقة بتيك توك بس: سجّل دخولك بالموقع', step: 'auth' });
             var p = { id: 'p' + rid(5), key: rid(16), name: name, look: freeLook(jr), cl: acc && acc.look || null, tiktok: acc && acc.tiktok || null };
             jr.players.push(p); attach(c, jr, 'player', p.id);
             send(c, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });

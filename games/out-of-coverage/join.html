@@ -40,6 +40,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .btn:active { transform: translateY(1px); filter: brightness(.97); }
 .btn[disabled] { opacity: .45; }
 .btn.alt { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.25); }
+.authnote { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.3); color: #fde68a; font-size: 14px; font-weight: 600; line-height: 1.6; }
+.authnote a { display: inline-block; margin-top: 8px; color: #fff; background: rgba(251,191,36,.2); padding: 6px 14px; border-radius: 12px; text-decoration: none; }
 .err { margin-top: 10px; color: #fca5a5; font-size: 14px; font-weight: 600; min-height: 20px; }
 .me { display: flex; align-items: center; gap: 14px; }
 .me .av { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.05); box-shadow: 0 0 0 3px rgba(167,139,250,.5); flex: none; }
@@ -121,6 +123,10 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         <p id="roomInfo">بيظهر اسمك فوق شخصيتك على المسرح</p>
         <label class="f" for="nameIn">الاسم</label>
         <input class="in" id="nameIn" maxlength="18" autocomplete="nickname" placeholder="اسمك">
+        <!-- كلمة الدخول: تطلع لو المذيع حطها ودخلت برقم الغرفة (الباركود يجيبها معه) -->
+        <div class="hide" id="passWrap"><label class="f" for="passIn">🔒 كلمة الدخول</label>
+        <input class="in" id="passIn" maxlength="16" autocomplete="off" placeholder="الكلمة اللي بالبث"></div>
+        <div class="authnote hide" id="authNote"></div>
         <button class="btn" id="joinBtn" type="button">ادخل اللعبة</button>
         <div class="err" id="nameErr"></div>
     </section>
@@ -155,6 +161,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
     var qs = new URLSearchParams(location.search);
     var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, room: null, G: null, reveal: false, pickVote: null, draft: '', guessDraft: '' };
+    var urlPass = qs.get('k') || '';   // الباركود يجيب كلمة الدخول معه
+    S.urlCode = S.code;
     var saved = NET.me();
     if (saved && (!S.code || saved.room === S.code)) { S.code = saved.room; S.me = saved; }
 
@@ -164,6 +172,9 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         if (m.t === 'peek') {
             if (!m.ok) { show('sCode'); $('codeErr').textContent = m.err || 'الغرفة غير موجودة'; return; }
             S.room = m.room; $('roomInfo').textContent = 'الغرفة ' + m.room.code + ' · ' + m.room.players.length + ' لاعبين داخل';
+            var st = m.room.settings || {};
+            $('passWrap').classList.toggle('hide', !st.hasPass || (!!urlPass && S.code === S.urlCode));
+            authNote(st.allow);
             show('sName'); setTimeout(function () { $('nameIn').focus(); }, 50);
         } else if (m.t === 'welcome') {
             S.me = { room: m.code, id: m.id, key: m.key, name: S.me && S.me.name || $('nameIn').value.trim() };
@@ -174,6 +185,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         else if (m.t === 'err') {
             if (m.step === 'code') { NET.me(null); S.me = null; show('sCode'); $('codeErr').textContent = m.err; }
             else if (m.step === 'name') { $('nameErr').textContent = m.err; $('joinBtn').disabled = false; }
+            else if (m.step === 'pass') { urlPass = ''; $('passWrap').classList.remove('hide'); $('nameErr').textContent = m.err; $('joinBtn').disabled = false; $('passIn').focus(); }
+            else if (m.step === 'auth') { $('nameErr').innerHTML = esc(m.err) + ' — <a href="' + loginUrl() + '" style="color:#c4b5fd">سجّل دخول</a>'; $('joinBtn').disabled = false; }
             else toast(m.err);
         }
         else if (m.t === 'kicked' || m.t === 'closed' || m.t === 'gone') {
@@ -189,6 +202,15 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     }, function (ok) { $('net').classList.toggle('hide', ok); });
 
     // ---------------------------------------------------------------- الدخول
+    function loginUrl() { return '../../login.html?next=' + encodeURIComponent('games/out-of-coverage/join.html?room=' + S.code + (urlPass ? '&k=' + encodeURIComponent(urlPass) : '')); }
+    // المسموح لهم: لو الغرفة تطلب حساب (أو توثيق تيك توك) نوضّحها قبل ما يكتب اسمه
+    function authNote(allow) {
+        var box = $('authNote'), logged = !!NET.authToken();
+        if (allow !== 'account' && allow !== 'tiktok') return box.classList.add('hide');
+        box.classList.remove('hide');
+        box.innerHTML = (allow === 'tiktok' ? '✔️ هالغرفة للحسابات الموثّقة بتيك توك بس' : '👤 هالغرفة لأصحاب الحسابات بالموقع بس') +
+            (logged ? (allow === 'tiktok' ? '<br><small style="opacity:.8">لو حسابك مو موثّق، وثّقه من البروفايل</small>' : '') : '<br><a href="' + loginUrl() + '">تسجيل الدخول / إنشاء حساب</a>');
+    }
     $('codeIn').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); $('codeErr').textContent = ''; });
     $('codeBtn').onclick = function () {
         var c = $('codeIn').value; if (c.length !== 4) { $('codeErr').textContent = 'رقم الغرفة 4 أرقام'; return; }
@@ -201,10 +223,12 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         try { localStorage.setItem('oc-name', n); } catch (e) { }
         $('nameErr').textContent = ''; this.disabled = true; S.me = null;
         S.pendingName = n;
-        net.send({ t: 'join', code: S.code, name: n, auth: NET.authToken() || undefined });
+        var pass = $('passIn').value.trim() || (S.code === S.urlCode ? urlPass : '');
+        net.send({ t: 'join', code: S.code, name: n, pass: pass || undefined, auth: NET.authToken() || undefined });
         setTimeout(function () { $('joinBtn').disabled = false; }, 2500);
     };
     $('nameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
+    $('passIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
     $('lookBtn').onclick = function () { net.send({ t: 'look' }); };
     $('leaveBtn').onclick = function () {
         if (!confirm('تطلع من الغرفة؟')) return;

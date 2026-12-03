@@ -171,12 +171,22 @@ let FONTS_OK = 0;
 try { document.fonts && document.fonts.ready.then(() => { FONTS_OK = 1; }); } catch (e) { }
 
 // ---------------------------------------------------------------- المسرح
-export function createStage(container, getFrame) {
-    const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+// opts.gfx = إعداد «الرسومات» (auto · low · mid · high)، opts.level = المستوى الفعلي (oc-gfx.js يحسبه لـ auto).
+// ضعيف: بدون ظلال ولا توهّج وشخصيات خفيفة · متوازن: الوضع العادي · قوي: دقة أعلى وظلال لأعداد أكبر.
+// بس «تلقائي» ينزل لوضع الأداء لحاله لو طاحت الإطارات؛ المستوى اللي يختاره المذيع يثبت.
+const GFX = {
+    low: { dpr: 1, shadows: false, bloom: false, liteAbove: 0, shadowMax: 0 },
+    mid: { dpr: 1.25, shadows: true, bloom: true, liteAbove: 16, shadowMax: 30 },
+    high: { dpr: 2, shadows: true, bloom: true, liteAbove: 30, shadowMax: 60 }
+};
+export function createStage(container, getFrame, opts) {
+    opts = opts || {};
+    const level = GFX[opts.level] ? opts.level : 'mid', Q = GFX[level], autoGfx = !opts.gfx || opts.gfx === 'auto';
+    const r = new THREE.WebGLRenderer({ antialias: level !== 'low', powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, Q.dpr));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = Q.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
 
     const scene = new THREE.Scene();
@@ -463,7 +473,7 @@ export function createStage(container, getFrame) {
         nNow = n;
         if (L.key === layoutKey) return false;
         layoutKey = L.key; CLUSTERS = L.clusters; SF = L.sf; Object.assign(ROOF, L.roof);
-        moonL.castShadow = !lite && n <= 30;   // أعداد كبيرة: بدون ظلال عشان يبقى خفيف
+        moonL.castShadow = Q.shadows && !lite && n <= Q.shadowMax;   // أعداد كبيرة: بدون ظلال عشان يبقى خفيف
         buildTerrace(); relocate();
         return true;
     }
@@ -489,12 +499,14 @@ export function createStage(container, getFrame) {
 
     // ---------------------------------------------------------------- توهّج ناعم (Bloom)
     let composer = null;
-    try {
-        composer = new EffectComposer(r);
-        composer.addPass(new RenderPass(scene, cam));
-        composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 288), 0.2, 0.8, 0.93));
-        composer.addPass(new OutputPass());
-    } catch (e) { composer = null; }
+    if (Q.bloom) {
+        try {
+            composer = new EffectComposer(r);
+            composer.addPass(new RenderPass(scene, cam));
+            composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 288), 0.2, 0.8, 0.93));
+            composer.addPass(new OutputPass());
+        } catch (e) { composer = null; }
+    }
 
     // ---------------------------------------------------------------- اللاعبين
     const figs = new Map();
@@ -502,7 +514,7 @@ export function createStage(container, getFrame) {
         const root = new THREE.Group();
         const glow = new THREE.Mesh(new THREE.CircleGeometry(1.3, 40), new THREE.MeshBasicMaterial({ color: NIGHT.signal, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, map: radialTex() }));
         glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; root.add(glow);
-        const ch = buildFigure(p, nNow > 16); root.add(ch);
+        const ch = buildFigure(p, nNow > Q.liteAbove); root.add(ch);
         const name = sprite(512, 108, 0.85, 10); root.add(name);
         const badge = sprite(128, 128, 0.7, 12); badge.visible = false; root.add(badge);
         scene.add(root);
@@ -913,7 +925,7 @@ export function createStage(container, getFrame) {
 
     // وضع الأداء: الإطارات تحت 22/ث ← بدون ظلال ولا توهّج ولا كشافات حقيقية
     function perf(raw) {
-        if (lite || raw > 0.5) return; pf.w += raw; if (pf.w < 3) return; pf.n++; pf.s += raw;
+        if (lite || !autoGfx || raw > 0.5) return; pf.w += raw; if (pf.w < 3) return; pf.n++; pf.s += raw;
         if (pf.s >= 2) { const fps = pf.n / pf.s; pf.n = 0; pf.s = 0; if (fps < 22) goLite(); }
     }
     function goLite() {
@@ -923,6 +935,7 @@ export function createStage(container, getFrame) {
     }
     function resize() { const w = container.clientWidth || 1, h = container.clientHeight || 1; r.setSize(w, h, false); if (composer) composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     const ro = new ResizeObserver(resize); ro.observe(container); resize();
+    if (level === 'low') goLite();   // «ضعيف»: وضع الأداء من البداية
     raf = requestAnimationFrame(frame);
 
     const proj = new THREE.Vector3();
@@ -938,6 +951,7 @@ export function createStage(container, getFrame) {
         subject() { return shot.close ? shot.subject : null; },
         /* للفحص بالاختبارات */ _peek(id) { const f = figs.get(id); if (!f) return null; const w = new THREE.Vector3(); f.badge.getWorldPosition(w); const c = w.clone().project(cam); return { badge: f.badge.visible, name: f.name.visible, op: f.name.material.opacity, w: w.toArray().map((x) => +x.toFixed(2)), scr: [+(c.x).toFixed(2), +(c.y).toFixed(2), +(c.z).toFixed(3)], chVis: f.ch.visible, key: f.badge.userData.key }; },
         isLite: () => lite,
+        gfx: () => level,
         dispose() {
             cancelAnimationFrame(raf); ro.disconnect();
             for (const [, f] of figs) dropFig(f); figs.clear();

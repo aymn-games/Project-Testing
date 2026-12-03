@@ -15,10 +15,11 @@
 <script src="../../js/agp-live-presence.js" data-game="out-of-coverage"></script>
 <link rel="stylesheet" href="oc-host.css">
 <script src="oc-net.js"></script>
+<script src="oc-gfx.js"></script>
 </head>
 <body>
 <div class="fx" aria-hidden="true"></div>
-<!-- 1) الإعدادات ← 2) game.html (اللوبي بالباركود على المسرح، ثم المباراة) -->
+<!-- نفس تسلسل المافيا: 1) الإعدادات ← 2) lobby.html (الباركود ورقم الغرفة) ← 3) game.html (المباراة) -->
 <header class="hdr">
     <div class="side"><button class="hbtn exit" id="exitBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="lbl-txt">خروج</span></button></div>
     <div class="logo"><img src="../../logo.png" alt="" onerror="this.style.display='none'"></div>
@@ -76,35 +77,49 @@
     // نفس منطق الخادم (coverage-settings.minPlayers)
     function minPlayers(s) { return Math.max(4, (s.outsiders || 1) * 2 + 2); }
     var HIDE = { guessSec: function (s) { return !s.finalGuess; } };
+    var openExtra = {};
 
     function control(f) {
+        if (f.t === 'text') return '<input class="tin" type="text" maxlength="' + (f.max || 16) + '" placeholder="' + esc(f.ph || '') + '" value="' + esc(cur[f.k] || '') + '" data-tk="' + f.k + '" aria-label="' + esc(f.n) + '" autocomplete="off" spellcheck="false">';
         if (f.t === 'bool') return '<button type="button" class="toggle' + (cur[f.k] ? ' on' : '') + '" role="switch" aria-checked="' + !!cur[f.k] + '" aria-label="' + esc(f.n) + '" data-k="' + f.k + '"><span></span></button>';
-        if (f.t === 'pick') return '<div class="pills' + (f.o.length > 3 ? ' wrap' : '') + '" role="radiogroup" aria-label="' + esc(f.n) + '">' + f.o.map(function (o) {
+        if (f.t === 'pick') return '<div class="pills' + (f.o.length > 4 ? ' wrap' : '') + '" role="radiogroup" aria-label="' + esc(f.n) + '">' + f.o.map(function (o) {
             return '<button type="button" role="radio" aria-checked="' + (cur[f.k] === o.v) + '" class="' + (cur[f.k] === o.v ? 'on' : '') + '" data-k="' + f.k + '" data-v="' + esc(o.v) + '">' + esc(o.n) + '</button>';
         }).join('') + '</div>';
         return '<div class="stepper"><button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص">−</button><output>' + (f.k === 'talkSec' && !cur[f.k] ? 'بدون' : cur[f.k] + (f.u ? ' ' + f.u : '')) + '</output><button type="button" data-k="' + f.k + '" data-d="1" aria-label="زيادة">+</button></div>';
     }
+    // الوصف تحت العنوان (الرسومات على «تلقائي» تعرض المستوى اللي اختاره النظام لهالجهاز)
+    function desc(f) {
+        if (f.k === 'gfx' && cur.gfx === 'auto' && window.OCGfx) return 'النظام اختار لجهازك: <span class="gfx-auto">' + OCGfx.NAMES[OCGfx.detect()] + '</span>';
+        if (f.k === 'allow') return ({ all: 'أي أحد يدخل باسمه، والحساب اختياري', account: 'لازم يكون مسجّل دخول بحسابه بالموقع', tiktok: 'لازم حسابه بالموقع موثّق بتيك توك' })[cur.allow] || '';
+        return f.desc ? esc(f.desc) : '';
+    }
+    function row(f) {
+        if (HIDE[f.k] && HIDE[f.k](cur)) return '';
+        var d = desc(f);
+        return '<div class="row"><span class="lbl"><b>' + esc(f.n) + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + control(f) + '</div>';
+    }
     function render() {
         var html = '', anim = firstRender ? ' anim' : ''; firstRender = false;
         schema.forEach(function (g, gi) {
-            html += '<section class="sec' + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span></div>';
-            g.f.forEach(function (f) {
-                if (HIDE[f.k] && HIDE[f.k](cur)) return;
-                html += '<div class="row"><span class="lbl"><b>' + esc(f.n) + '</b>' + (f.desc ? '<small>' + esc(f.desc) + '</small>' : '') + '</span>' + control(f) + '</div>';
-            });
+            var shut = g.extra && !openExtra[g.id];
+            html += '<section class="sec' + (g.extra ? ' full extra' + (shut ? ' shut' : '') : '') + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"' + (g.extra ? ' role="button" tabindex="0" data-extra="' + g.id + '" aria-expanded="' + !shut + '"' : '') + '><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span>' + (g.extra ? '<span class="sec-x">' + (shut ? 'إظهار ▾' : 'إخفاء ▴') + '</span>' : '') + '</div>';
+            if (!shut) html += (g.extra ? '<div class="grid2">' : '') + g.f.map(row).join('') + (g.extra ? '</div>' : '');
             html += '</section>';
         });
-        var s = cur, rounds = Math.ceil(s.maxPlayers / s.batchSize);
-        html += '<section class="sec full' + anim + '" style="animation-delay:.24s"><div class="sec-h"><span class="sec-n">' + (schema.length + 1) + '</span><span class="sec-t">ملخص</span></div>' +
-            '<div class="chips" style="padding:10px 0 4px"><span class="chip">📵 ' + s.outsiders + ' خارج التغطية</span>' +
-            '<span class="chip">' + (s.mode === 'blank' ? '❔ بدون كلمة' : '🔀 كلمة مختلفة') + '</span>' +
-            '<span class="chip">✍️ دفعات من ' + s.batchSize + ' · ' + s.hintSec + ' ث لكل دفعة</span>' +
-            '<span class="chip">' + (s.finalGuess ? '🎯 مع تخمين أخير' : '🚫 بدون تخمين أخير') + '</span></div>' +
-            '<div class="note" style="padding-top:6px">تحتاج <b style="color:#fff">' + minPlayers(s) + '</b> لاعبين على الأقل، والغرفة تقبل لين ' + s.maxPlayers + ' لاعب (التلميحات تخلص بـ' + rounds + ' دفعات تقريباً لو اكتملت).</div></section>';
+        var s = cur;
+        html += '<section class="sec full' + anim + '" style="animation-delay:.2s"><div class="sec-h"><span class="sec-n">' + (schema.length + 1) + '</span><span class="sec-t">ملخص</span></div>' +
+            '<div class="chips" style="padding:10px 0 4px"><span class="chip">📵 ' + (s.outsiders > 1 ? s.outsiders + ' برا السالفة' : 'واحد برا السالفة') + '</span>' +
+            '<span class="chip">👥 لين ' + s.maxPlayers + ' لاعب</span>' +
+            '<span class="chip">' + (s.password ? '🔒 بكلمة دخول' : '🔓 بدون كلمة دخول') + '</span>' +
+            '<span class="chip">' + ({ all: '🌐 الجميع', account: '👤 بحساب الموقع', tiktok: '✔️ موثّق تيك توك' })[s.allow] + '</span>' +
+            '<span class="chip">🎨 الرسومات: ' + (s.gfx === 'auto' ? 'تلقائي' : OCGfx.NAMES[s.gfx]) + '</span></div>' +
+            '<div class="note" style="padding-top:6px">تحتاج <b style="color:#fff">' + minPlayers(s) + '</b> لاعبين على الأقل. اللاعبين يدخلون من جوالاتهم بالباركود أو رقم الغرفة' + (s.password ? '، واللي يدخل بالرقم يكتب كلمة الدخول' : '') + '.</div></section>';
         $('sections').innerHTML = html;
     }
 
     $('sections').addEventListener('click', function (e) {
+        var x = e.target.closest('[data-extra]');
+        if (x) { var id = x.getAttribute('data-extra'); openExtra[id] = !openExtra[id]; return render(); }
         var b = e.target.closest('button[data-k]'); if (!b || !schema) return;
         var k = b.getAttribute('data-k'), f = field(k);
         if (f.t === 'bool') cur[k] = !cur[k];
@@ -113,8 +128,18 @@
         cur.maxPlayers = Math.max(cur.maxPlayers, minPlayers(cur));
         NET.setup(cur); render();
     });
+    $('sections').addEventListener('keydown', function (e) {
+        var x = e.target.closest('[data-extra]');
+        if (x && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); x.click(); }
+    });
+    // خانة النص: تتحفظ مع كل حرف بدون إعادة رسم (عشان ما يطير المؤشر)، والملخص يتحدّث لما تطلع منها
+    $('sections').addEventListener('input', function (e) {
+        var k = e.target.getAttribute('data-tk'); if (!k) return;
+        cur[k] = e.target.value; NET.setup(cur);
+    });
+    $('sections').addEventListener('change', function (e) { if (e.target.getAttribute('data-tk')) { cur[e.target.getAttribute('data-tk')] = e.target.value.trim(); NET.setup(cur); render(); } });
 
-    $('goBtn').onclick = function () { NET.setup(cur); location.href = 'game.html'; };
+    $('goBtn').onclick = function () { var t = document.querySelector('[data-tk]'); if (t) cur[t.getAttribute('data-tk')] = t.value.trim(); NET.setup(cur); location.href = 'lobby.html'; };
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
     $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
     $('exitYes').onclick = function () {
