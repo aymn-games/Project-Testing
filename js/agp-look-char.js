@@ -709,13 +709,18 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
             let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); const phi = Math.atan2(x, z), front = Math.max(0, Math.cos(phi));
             const lift = front * front * Math.max(0, 0.62 - y);
             if (lift > 0) { y = Math.min(1, y + lift * 0.9); const k = Math.sqrt(Math.max(0, 1 - y * y) / Math.max(1e-4, x * x + z * z)); x *= k; z *= k; }
-            const th = Math.acos(Math.max(-1, Math.min(1, y)));
-            const bump = 1 + 0.035 * Math.sin(phi * 9 + th * 7) * Math.sin(th * 11 - phi * 4) + 0.02 * Math.sin(phi * 17 + th * 13);
+            // تموّج من الإحداثيات نفسها (مو من الزوايا) عشان ما يتجمّع على شكل دوّامة عند القمة
+            const bump = 1 + 0.035 * Math.sin(x * 9 + y * 5) * Math.sin(z * 8 - y * 6 + 1.3) + 0.02 * Math.sin(x * 15 + z * 13 + y * 7);
             pa.setXYZ(i, x * (HR.x + 0.09) * bump, y * (HR.y + 0.1) * bump, z * (HR.z + 0.07) * bump);
         }
         geo.computeVertexNormals(); head.add(mesh(geo, hairM, 0, 0, 0));
         // كتلة الشعر تحت الخصل (عشان ما يبان الرأس والرقبة من بين اللولبات)
         drape(-1.05);
+        // فوق الرأس: خصل كيرلي قصيرة من القمة لين نص الرأس (تعبّي القبة)
+        const top = [], nt = opts.lite ? 8 : 13;
+        for (let i = 0; i < nt; i++) top.push(...ringlet(i / nt * TAU + 0.2, HR.y + 0.06, HR.y * (0.2 + (i % 3) * 0.1), 0.13, 0.1, 2.6, 0.09, i * 1.3));
+        head.add(mesh(mergeGeometries(top, false), hairM, 0, 0, 0)); top.forEach((g) => g.dispose());
+        const knot = mesh(G.blob, hairM, 0, HR.y + 0.08, -0.02); knot.scale.set(0.75, 0.45, 0.75); head.add(knot);   // يقفل نقطة القمة
         // غُرّة: خصل لولبية قصيرة على الجبهة، أطرافها بأطوال مختلفة
         const fr = [];
         for (let i = 0; i < 7; i++) { const k = i / 6 * 2 - 1; fr.push(...ringlet(k * 0.88, HR.y * 0.85, BANG_Y - 0.02 - k * k * 0.14 - (i % 2) * 0.04, 0.07, 0.11, 1.1, 0.08, i * 1.7)); }
@@ -734,15 +739,28 @@ function buildHair(head, style, hairM, mats, G, accent, opts, flow, girl) {
         for (let i = 0; i < 4; i++) back.push(...ringlet(Math.PI + (i - 1.5) * 0.3, HR.y * 0.6, -1.38 - (i % 2) * 0.1, 0.12, 0.15, 2.5, 0.07, i * 1.9));
         ringletGroup(back, new THREE.Vector3(0, 0, -HR.z), 0.035, 0.7);
     };
+    // التاج: خصل تطلع من دوّامة فوق الرأس (ورا القمة شوي) وتنزل على القبة لين تختفي تحت الغُرّة والخصل —
+    // تعبّي القبة الملساء. كلها مجسم واحد ثابت (ما تتمرجح). yEnd = وين تنتهي (ارتفاع من مركز الرأس)
+    const crown = (n, yEnd) => {
+        const geos = [], before = sway.length;
+        for (let i = 0; i < n; i++) {
+            const phi = i / n * TAU + 0.15, front = Math.max(0, Math.cos(phi));
+            const grp = lock(lockPath(phi, HR.y + 0.075, yEnd + front * 0.12 + (i % 2) * 0.05, 0.075, 0), 0.26, 0.085, 0, 0.55);
+            grp.updateMatrix(); const g = grp.children[0].geometry.clone().applyMatrix4(grp.matrix); geos.push(g);
+            head.remove(grp); grp.children[0].geometry.dispose();
+        }
+        sway.length = before;
+        head.add(mesh(mergeGeometries(geos, false), hairM, 0, 0, 0)); geos.forEach((g) => g.dispose());
+    };
     // الشماغ والقبعات القديمة مصممة على رأس كروي صغير (0.45) فنكبّرها للرأس الكبير
     const big = new THREE.Group(); big.scale.setScalar(2.05); big.position.y = 0.05; head.add(big);
     switch (style) {
-        case 0: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
+        case 0: cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9); break;   // قصير
         case 1:                                                                    // ضفاير: غرة خصل، خصل جنب الوجه لين الذقن، وذيلين
-            cap(); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
+            cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.2); sideLocks(-0.55, 2); backLocks(-0.7, 9); [-1, 1].forEach(pigtail);
             break;
-        case 2: cap(); drape(-1.75); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-1.85, 2); backLocks(-1.95, 11); break;   // طويل (لين الخصر): صفحة وحدة ناعمة وفوقها خصل
-        case 3: cap(); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9);              // كعكتين
+        case 2: cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); drape(-1.75); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-1.85, 2); backLocks(-1.95, 11); break;   // طويل (لين الخصر): صفحة وحدة ناعمة وفوقها خصل
+        case 3: cap(); crown(opts.lite ? 10 : 16, HR.y * 0.42); bangs(7, 0.92, BANG_Y - 0.22); sideLocks(-0.35, 2); backLocks(-0.62, 9);              // كعكتين
             [-1, 1].forEach((s) => head.add(mesh(G.bun, hairM, s * 0.5, TOP + 0.12, -0.12))); break;
         case 4: {                                                                  // كيرلي: البنت خصل لولبية طويلة، والولد غيمة كرات شعر ناعمة
             if (girl) { curlyLong(); break; }
@@ -830,7 +848,7 @@ function hairAcc(head, list, style, mats, lite) {
     const S = (c, o) => { const m = mat(c, Object.assign({ roughness: 0.5 }, o || {})); mats.push(m); return m; };
     const gold = S('#f2c230', { roughness: 0.3, metalness: 0.6 }), pink = S('#ff8fb8', { roughness: 0.4 });
     // نقطة فوق سطح الشعر (phi = 0 قدّام، y من مركز الرأس) والاتجاه العمودي عليه — عشان القطعة تلصق على الرأس المدوّر
-    const RX = HR.x + 0.13, RY = HR.y + 0.11, RZ = HR.z + 0.13;
+    const RX = HR.x + 0.17, RY = HR.y + 0.17, RZ = HR.z + 0.17;   // فوق خصل التاج (crown)
     const at = (phi, y, off) => { const k = off || 0, c = Math.sqrt(Math.max(0.02, 1 - (y / RY) ** 2)); return new THREE.Vector3(Math.sin(phi) * (RX + k) * c, y + (k * y / RY), Math.cos(phi) * (RZ + k) * c); };
     const nrm = (p) => new THREE.Vector3(p.x / RX ** 2, p.y / RY ** 2, p.z / RZ ** 2).normalize();
     const place = (g, phi, y, off, spin) => {   // يلصق مجموعة على الرأس: z المحلي للخارج، وy المحلي لفوق
@@ -846,11 +864,11 @@ function hairAcc(head, list, style, mats, lite) {
     const shiny = S(col, { roughness: 0.3, metalness: 0.6 });
     switch (acc) {
         case 1: {   // طوق: شريط مدوّر فوق الرأس من أذن لأذن، مايل لقدّام شوي، وعليه نقاط فاتحة
-            const pts = []; for (let i = 0; i <= 24; i++) { const t = -1.3 + 2.6 * i / 24; pts.push(new THREE.Vector3(Math.sin(t) * (HR.x + 0.1), Math.cos(t) * (HR.y + 0.09), 0)); }
+            const pts = []; for (let i = 0; i <= 24; i++) { const t = -1.3 + 2.6 * i / 24; pts.push(new THREE.Vector3(Math.sin(t) * (HR.x + 0.16), Math.cos(t) * (HR.y + 0.17), 0)); }
             const band = new THREE.Group(); band.rotation.x = 0.36; head.add(band);
             band.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.07, lite ? 6 : 12, false), main, 0, 0, 0));
             [-1, 1].forEach((s) => { const e = pts[s < 0 ? 0 : 24]; band.add(mesh(new THREE.SphereGeometry(0.075, 12, 8), main, e.x, e.y, e.z)); });
-            if (!lite) [-0.7, -0.35, 0, 0.35, 0.7].forEach((t) => sph(0.035, light, Math.sin(t) * (HR.x + 0.16), Math.cos(t) * (HR.y + 0.15), 0.02, 1, 1, 0.6, band));
+            if (!lite) [-0.7, -0.35, 0, 0.35, 0.7].forEach((t) => sph(0.035, light, Math.sin(t) * (HR.x + 0.22), Math.cos(t) * (HR.y + 0.23), 0.02, 1, 1, 0.6, band));
             break;
         }
         case 2: {   // فيونكة كبيرة فوق جنب الرأس: جناحين منفوخين وعقدة بالنص وطرفين نازلين
@@ -870,7 +888,7 @@ function hairAcc(head, list, style, mats, lite) {
             break;
         }
         case 4: {   // تاج صغير ذهبي فوق الرأس: حلقة وأسنان مدوّرة الرؤوس وجواهر وردية
-            const g = new THREE.Group(); g.position.set(0, HR.y + 0.06, 0.08); g.rotation.x = 0.25; head.add(g);
+            const g = new THREE.Group(); g.position.set(0, HR.y + 0.13, 0.08); g.rotation.x = 0.25; head.add(g);
             const R = style === 3 ? 0.26 : 0.34;   // أصغر بين الكعكتين
             const ring = mesh(new THREE.TorusGeometry(R, 0.045, 8, lite ? 16 : 32), shiny, 0, 0.02, 0); ring.rotation.x = Math.PI / 2; g.add(ring);
             for (let i = 0; i < 5; i++) {
@@ -894,7 +912,7 @@ function hairAcc(head, list, style, mats, lite) {
         case 6: {   // آذان قطة: مثلّثات مدوّرة بلون الشعر وداخلها وردي
             const hm = main;
             [-1, 1].forEach((s) => {
-                const g = new THREE.Group(); g.position.set(s * 0.5, HR.y * 0.78, -0.05); g.rotation.set(-0.1, 0, -s * 0.38); head.add(g);   // على جنب أعلى الرأس، مايلة لبرا
+                const g = new THREE.Group(); g.position.set(s * 0.53, HR.y * 0.84, -0.05); g.rotation.set(-0.1, 0, -s * 0.38); head.add(g);   // على جنب أعلى الرأس، مايلة لبرا
                 const outer = mesh(new THREE.ConeGeometry(0.27, 0.55, lite ? 6 : 14, 1), hm, 0, 0.22, 0); outer.scale.z = 0.5; g.add(outer);
                 const inner = mesh(new THREE.ConeGeometry(0.16, 0.36, lite ? 6 : 14, 1), pink, 0, 0.19, 0.1); inner.scale.z = 0.25; g.add(inner);
                 bob(g, 0.04, s);
