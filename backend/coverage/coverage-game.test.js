@@ -212,24 +212,26 @@ test('الغرفة: رقم من نطاق اللعبة، دخول بالاسم ب
     ps.forEach(function (p) { assert.ok(p.last('state').G.me); });
 });
 
-test('الدخول: كلمة الدخول ما تطلع للجوالات، والمسموح لهم يتطبّق', function () {
-    var H = hub({ acc: { tiktok: null, look: null }, tt: { tiktok: 'fan1', look: null } }), host = H.client();
-    host.send({ t: 'host', settings: { password: '  البحر ', allow: 'account', maxPlayers: 8 } });
+test('الدخول: كلمة الدخول ما تطلع للجوالات، والدخول للجميع بدون حساب', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host', settings: { password: '  البحر ', maxPlayers: 8 } });
     var w = host.last('welcome'), code = w.code;
     assert.equal(w.pass, 'البحر', 'المذيع يوصله نص الكلمة');
     var peek = H.client(); peek.send({ t: 'peek', code: code });
     var pr = peek.last('peek').room;
     assert.equal(pr.settings.password, undefined); assert.equal(pr.settings.hasPass, true);
     assert.ok(JSON.stringify(host.box).indexOf('"password"') < 0, 'ولا حتى برسائل الغرفة');
-    var a = H.client(); a.send({ t: 'join', code: code, name: 'سعد', auth: 'acc' }); assert.equal(a.last('err').step, 'pass');
-    a.send({ t: 'join', code: code, name: 'سعد', auth: 'acc', pass: 'جبل' }); assert.equal(a.last('err').err, 'كلمة الدخول غلط');
-    a.send({ t: 'join', code: code, name: 'سعد', auth: 'acc', pass: 'البحر' }); assert.ok(a.last('welcome'));
-    var g = H.client(); g.send({ t: 'join', code: code, name: 'ضيف', pass: 'البحر' }); assert.equal(g.last('err').step, 'auth');
-    host.send({ t: 'settings', settings: { password: '', allow: 'tiktok', maxPlayers: 8 } });
-    var b = H.client(); b.send({ t: 'join', code: code, name: 'نوف', auth: 'acc' }); assert.equal(b.last('err').step, 'auth');
-    b.send({ t: 'join', code: code, name: 'نوف', auth: 'tt' }); assert.ok(b.last('welcome'));
-    var S = require('./coverage-settings').validate({ gfx: 'turbo', allow: 'x', password: '<b>' + 'ا'.repeat(40) });
-    assert.equal(S.gfx, 'auto'); assert.equal(S.allow, 'all'); assert.ok(S.password.length <= 16 && S.password.indexOf('<') < 0);
+    var a = H.client(); a.send({ t: 'join', code: code, name: 'سعد' }); assert.equal(a.last('err').step, 'pass');
+    a.send({ t: 'join', code: code, name: 'سعد', pass: 'جبل' }); assert.equal(a.last('err').err, 'كلمة الدخول غلط');
+    a.send({ t: 'join', code: code, name: 'سعد', pass: 'البحر' }); assert.ok(a.last('welcome'), 'ضيف بدون حساب يدخل');
+    host.send({ t: 'settings', settings: { password: '', maxPlayers: 8 } });
+    var b = H.client(); b.send({ t: 'join', code: code, name: 'نوف' }); assert.ok(b.last('welcome'));
+    var Set = require('./coverage-settings'), S = Set.validate({ gfx: 'turbo', outsiders: 9, maxPlayers: 500, password: '<b>' + 'ا'.repeat(40) });
+    assert.equal(S.gfx, 'auto'); assert.equal(S.outsiders, 3); assert.equal(S.maxPlayers, 100);
+    assert.ok(S.password.length <= 16 && S.password.indexOf('<') < 0);
+    assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
+    var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
+    assert.deepEqual(shown, ['password', 'maxPlayers', 'outsiders', 'gfx']);
 });
 
 test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع والكلمات والأصوات تتصفّر', function () {

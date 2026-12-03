@@ -162,12 +162,11 @@
         $('qrImg').src = q.createDataURL(8, 0);
     }
 
-    var ALLOW = { all: ['🌐 الجميع', '✍️ اكتب اسمك وادخل، <b>بدون حساب</b>'], account: ['👤 بحساب الموقع', '👤 لازم تكون <b>مسجّل دخول</b> بحسابك بالموقع'], tiktok: ['✔️ موثّق تيك توك', '✔️ لازم حسابك بالموقع <b>موثّق بتيك توك</b>'] };
     var GFX = { auto: 'تلقائي', low: 'ضعيف', mid: 'متوازن', high: 'قوي' };
     var cells = {};
     function render() {
         var R = S.room; if (!R) return;
-        var s = R.settings, list = R.players, box = $('cards'), seen = {}, al = ALLOW[s.allow] || ALLOW.all;
+        var s = R.settings, list = R.players, box = $('cards'), seen = {};
         list.forEach(function (p) {
             seen[p.id] = true;
             var key = p.name + '|' + LK.fromProfile(p) + '|' + (p.cl ? JSON.stringify(p.cl) : p.look);
@@ -185,10 +184,10 @@
         $('empty').classList.toggle('hide', list.length > 0);
         $('cnt').textContent = list.length; $('cntMax').textContent = '/ ' + s.maxPlayers + ' لاعب';
         $('chips').innerHTML = '<span class="chip">📵 ' + (s.outsiders > 1 ? s.outsiders + ' برا السالفة' : 'واحد برا السالفة') + '</span>' +
-            '<span class="chip">' + al[0] + '</span>' + (s.hasPass ? '<span class="chip">🔒 بكلمة دخول</span>' : '') +
+            (s.hasPass ? '<span class="chip">🔒 بكلمة دخول</span>' : '') +
             '<span class="chip">🎨 ' + GFX[s.gfx || 'auto'] + '</span>';
         $('steps').innerHTML = '<li>📱 <b>امسح الباركود</b> أو اكتب رقم الغرفة بخانة «عندك رقم غرفة؟» في الصفحة الرئيسية لموقع <b>ألعاب أيمن</b></li>' +
-            (S.pass ? '<li>🔒 اللي يدخل بالرقم يكتب <b>كلمة الدخول</b></li>' : '') + '<li>' + al[1] + '</li>';
+            (S.pass ? '<li>🔒 اللي يدخل بالرقم يكتب <b>كلمة الدخول</b></li>' : '') + '<li>✍️ اكتب اسمك وادخل، <b>بدون حساب</b></li>';
         var need = R.minPlayers, ok = list.length >= need;
         $('startBtn').disabled = !ok;
         $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'تحتاج ' + need + ' لاعبين (' + list.length + '/' + need + ')';

@@ -10,7 +10,7 @@
  *
  * بروتوكول (JSON، كل رسالة فيها t):
  *   عميل → schema · host {code?,token?,settings?} · peek {code} · ping {k}
- *          join {code,name,pass?,auth?} ← welcome {id,key}   (الحساب اختياري، إلا لو settings.allow يطلبه)
+ *          join {code,name,pass?,auth?} ← welcome {id,key}   (الحساب اختياري)
  *          welcome المذيع فيه pass (كلمة الدخول)؛ الغرفة العامة ما فيها الكلمة، بس settings.hasPass
  *          resume {code,id,key} · leave · look (يغيّر شكل شخصيته باللوبي)
  *   اللاعب → act {a: hint|vote|guess, arg}
@@ -138,11 +138,8 @@ function createHub(deps) {
             if (jr.players.some(function (q) { return q.name.toLowerCase() === name.toLowerCase(); })) return send(c, { t: 'err', err: 'الاسم مستخدم، اختار اسم ثاني', step: 'name' });
             // كلمة الدخول: الباركود يرسلها معه، واللي يدخل برقم الغرفة يكتبها
             if (!Settings.passOk(jr.settings, msg.pass)) return send(c, { t: 'err', err: msg.pass ? 'كلمة الدخول غلط' : 'اكتب كلمة الدخول', step: 'pass' });
-            // الحساب اختياري (للنقاط وشكل الشخصية)، إلا إذا المذيع حدد «بحساب الموقع» أو «موثّق تيك توك»
+            // الدخول للجميع: الحساب اختياري (للنقاط وشكل الشخصية من البروفايل)
             var acc = null; try { acc = msg.auth && deps.accountOf ? deps.accountOf(msg.auth) : null; } catch (e) { acc = null; }
-            var allow = jr.settings.allow;
-            if (allow === 'account' && !acc) return send(c, { t: 'err', err: 'هالغرفة لأصحاب الحسابات بس: سجّل دخولك بالموقع', step: 'auth' });
-            if (allow === 'tiktok' && !(acc && acc.tiktok)) return send(c, { t: 'err', err: acc ? 'هالغرفة للحسابات الموثّقة بتيك توك بس: وثّق حسابك من البروفايل' : 'هالغرفة للحسابات الموثّقة بتيك توك بس: سجّل دخولك بالموقع', step: 'auth' });
             var p = { id: 'p' + rid(5), key: rid(16), name: name, look: freeLook(jr), cl: acc && acc.look || null, tiktok: acc && acc.tiktok || null };
             jr.players.push(p); attach(c, jr, 'player', p.id);
             send(c, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });
