@@ -55,7 +55,8 @@ test('exchange: code → access token → socket token', async function () {
     assert.deepEqual(await o.socketTokenFromCode('code_9'), { success: true, socketToken: 'sock_1' });
     assert.equal(calls[0].url, 'https://streamlabs.com/api/v2.0/token');
     assert.equal(calls[0].opts.method, 'POST');
-    var body = JSON.parse(calls[0].opts.body);
+    var body = Object.fromEntries(new URLSearchParams(calls[0].opts.body));
+    assert.equal(calls[0].opts.headers['Content-Type'], 'application/x-www-form-urlencoded');
     assert.deepEqual(body, { grant_type: 'authorization_code', client_id: 'cid123', client_secret: 'sec456', redirect_uri: 'https://api.example.com/api/streamlabs/oauth/callback', code: 'code_9' });
     assert.equal(calls[1].url, 'https://streamlabs.com/api/v2.0/socket/token');
     assert.equal(calls[1].opts.headers.Authorization, 'Bearer acc_1');

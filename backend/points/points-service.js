@@ -5,12 +5,17 @@
  *   +4  نقاط لكل جولة مكتملة، +10 إضافية لو فاز (+5 فقط لكل لاعب بالفريق
  *   الفائز في ألعاب الفريقين)، +4 لكل ساعة لعب فعلي.
  *   سقف يومي: 100 نقطة — الزائد لا يُحتسب، ويُعاد العداد عند تغيّر اليوم (UTC).
+ * شرط المباراة (matchQualifies): نقاط الخبرة وعملات أيمن والفوز تنحسب بس لمباراة فيها
+ *   config.matchMinPlayers لاعب (7) على الأقل وتطول config.matchMinMinutes دقيقة (5).
+ *   المباراة الأصغر أو الأقصر ما تعطي شي (ساعات البث للستريمر تنحسب عادي). يُفحص بـ
+ *   http/auth-router.js handleRoundComplete وchallenge/challenge-match.js reportPoints.
  */
 
 'use strict';
 
 var db = require('../db/database');
 var logger = require('../utils/logger');
+var config = require('../config');
 var collectiblesService = require('../collectibles/collectibles-service');
 
 var POINTS_PER_COMPLETED_ROUND = 4;
@@ -20,6 +25,18 @@ var POINTS_PER_HOUR_PLAYED = 4;
 var DAILY_CAP = 100;
 
 function now() { return Date.now(); }
+
+/**
+ * هل المباراة تنحسب (نقاط خبرة + عملات + فوز)؟ playerCount = عدد اللاعبين بدون تكرار.
+ * @returns {{ok: boolean, reason?: 'too_few_players'|'too_short', minPlayers: number, minMinutes: number}}
+ */
+function matchQualifies(playerCount, durationMs) {
+    var minPlayers = config.matchMinPlayers, minMinutes = config.matchMinMinutes;
+    var out = { ok: true, minPlayers: minPlayers, minMinutes: minMinutes };
+    if ((Number(playerCount) || 0) < minPlayers) { out.ok = false; out.reason = 'too_few_players'; }
+    else if ((Number(durationMs) || 0) < minMinutes * 60000) { out.ok = false; out.reason = 'too_short'; }
+    return out;
+}
 function todayUtc() { return new Date().toISOString().slice(0, 10); }
 
 function getRow(userId) {
@@ -155,18 +172,18 @@ var TOP_PLAYERS_MIN = {
     hours: 'l.play_ms > 0'
 };
 
-function getTopPlayers(metric, limit, sinceMs) {
+function getTopPlayers(metric, limit, sinceMs, untilMs) {
     var rows = db.prepare(
         `SELECT u.username, u.display_name AS displayName, u.avatar_image_base64 AS avatarBase64,
                 u.custom_id AS customId, l.games_won AS gamesWon, l.games_played AS gamesPlayed,
                 l.play_ms AS playMs
          FROM (SELECT user_id, SUM(won) AS games_won, COUNT(*) AS games_played, SUM(duration_ms) AS play_ms
-               FROM player_rounds_log WHERE created_at >= ? GROUP BY user_id) l
+               FROM player_rounds_log WHERE created_at >= ? AND created_at < ? GROUP BY user_id) l
          JOIN users u ON u.id = l.user_id
          WHERE ${TOP_PLAYERS_MIN[metric]}
          ORDER BY ${TOP_PLAYERS_ORDER[metric]}
          LIMIT ?`
-    ).all(sinceMs || 0, limit || 20);
+    ).all(sinceMs || 0, untilMs || 8640000000000000, limit || 20);
     return rows.map(function (r) {
         return {
             username: r.username,
@@ -212,7 +229,7 @@ function getPlayerWeeklyRanks(userId, sinceMs) {
  * @param {number} [limit]
  * @param {number} [sinceMs]
  */
-function getTopPlayersByWins(limit, sinceMs) { return getTopPlayers('wins', limit, sinceMs); }
+function getTopPlayersByWins(limit, sinceMs, untilMs) { return getTopPlayers('wins', limit, sinceMs, untilMs); }
 
 /** أعلى اللاعبين بعدد الجولات المكتملة هالأسبوع ("الأكثر لعباً"). */
 function getTopPlayersByRounds(limit, sinceMs) { return getTopPlayers('rounds', limit, sinceMs); }
@@ -223,6 +240,7 @@ function getTopPlayersByHours(limit, sinceMs) { return getTopPlayers('hours', li
 module.exports = {
     awardPoints: awardPoints,
     awardForRoundCompletion: awardForRoundCompletion,
+    matchQualifies: matchQualifies,
     getUserPoints: getUserPoints,
     getTopPlayersByWins: getTopPlayersByWins,
     getTopPlayersByHours: getTopPlayersByHours,

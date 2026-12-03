@@ -26,7 +26,7 @@
  *   streamer_levels — كتالوج مستويات "SP" (نقاط الستريمر) القابلة
  *                    للتعديل من الأدمن — راجع backend/points/streamer-level-service.js
  *                    [0.45.0]
- *   supporters     — سجل داعمي المنصة (اسم/رسالة/مبلغ) — إدخال يدوي من
+ *   supporters     — سجل داعمي المنصة (اسم/رسالة/مبلغ) — تلقائي من Streamlabs أو يدوي من
  *                    الأدمن حالياً (لا ربط تلقائي مع منصة كريترز/دكان
  *                    تب بعد، بانتظار رد الدعم الفني منهم) — راجع
  *                    backend/supporters/supporters-service.js
@@ -37,6 +37,9 @@
  *                    بين كل من عنده صلاحية إدارتها، صف واحد ثابت يُستبدَل
  *                    بالكامل مع كل حفظ من لوحة admin-questions.html —
  *                    راجع backend/letters-cell/letters-cell-questions-service.js
+ *   ranking_snapshots — تصنيف كل أسبوع منتهي محفوظ كما هو (توب الاستريمرز
+ *                    بالساعات واللاعبين بالفوز) لتبويب «الأسبوع الماضي» —
+ *                    راجع backend/stats/last-week-ranking-service.js
  *   platform_stats_cache — أرقام حقيقية مُجمَّعة لقسم "الأرقام" بالصفحة
  *                    الرئيسية (حسابات مسجّلة، استريمرز نشطين، مشاهدين...)،
  *                    محسوبة من الجداول الفعلية ومخزَّنة مؤقتاً (٣ أيام) —
@@ -45,6 +48,8 @@
  *                    راجع backend/support/support-service.js
  *   stream_screens — «شاشات البث» (تصميم + رمز رابط لكل شاشة) — ينشأ من
  *                    backend/stats/stream-screens-service.js
+ *   coin_*         — عملات أيمن (المحافظ، سجل الحركات، الحد اليومي، متجر
+ *                    العملات والاسترداد) — تنشأ من backend/coins/coins-service.js
  *   store_*        — المتجر: تصنيفات/استريمرز/منتجات/أكواد خصم/طلبات/
  *                    مقتنيات المشتري/المفضلة — راجع backend/store/store-service.js
  * ==========================================================================
@@ -164,8 +169,18 @@ db.exec(`
         UNIQUE(user_id, frame_type, frame_ref)
     );
 
-    -- الدخولية النشطة لكل مستخدم — صف واحد لكل مستخدم، يُستبدَل بالكامل
-    -- مع كل منح جديد (تلقائي مع إطار خاص، أو يدوي من الأدمن).
+    -- الدخوليات اللي يملكها المستخدم (منح يدوي من الأدمن، مثل الإطارات) —
+    -- مفتاحها من ENTRANCE_CATALOG بـcollectibles-service.js (nitro/royal/princess/storm/notes).
+    CREATE TABLE IF NOT EXISTS user_owned_entrances (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        entrance_key TEXT NOT NULL,
+        granted_by TEXT NOT NULL DEFAULT 'admin_manual',
+        granted_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, entrance_key)
+    );
+
+    -- الدخولية المفعّلة لكل مستخدم — صف واحد: المفتاح (لازم يكون من اللي
+    -- يملكها) + النص + اللون، واللاعب يعدّلها من بروفايله.
     CREATE TABLE IF NOT EXISTS user_entrances (
         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
         template_key TEXT NOT NULL,
@@ -213,6 +228,17 @@ db.exec(`
         granted_by TEXT NOT NULL DEFAULT 'admin_manual',
         granted_at INTEGER NOT NULL,
         UNIQUE(user_id, card_key)
+    );
+
+    -- لون الباكج اللي يختاره صاحبه (مثلاً الزنبق الأحمر: أزرق/بنفسجي...) — صف لكل
+    -- مستخدم وباكج (skin)، ويطبق على الإطار وبطاقتي الإقصاء والفوز مع بعض.
+    -- الألوان المسموحة لكل باكج بـSKIN_COLORS بـbackend/collectibles/collectibles-service.js.
+    CREATE TABLE IF NOT EXISTS user_skin_colors (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        skin TEXT NOT NULL,
+        color TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, skin)
     );
 
     -- شخصية الأنمي (VRM) اللي يختارها المستخدم من المقتنيات تظهر معه بالألعاب الثري دي
@@ -366,6 +392,15 @@ db.exec(`
         computed_at INTEGER NOT NULL
     );
 
+    -- نسخة محفوظة من التصنيف الأسبوعي بعد ما يخلص الأسبوع (قبل ما يتصفر
+    -- العرض): صف لكل أسبوع منتهي — راجع backend/stats/last-week-ranking-service.js
+    CREATE TABLE IF NOT EXISTS ranking_snapshots (
+        period_start INTEGER PRIMARY KEY,
+        period_end INTEGER NOT NULL,
+        data TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+
     -- ساعات البث الفعلية = وقت المباريات المكتملة فقط (من بدايتها لإعلان
     -- الفائز) أثناء بث مباشر. راجع backend/points/streamer-hours.js
     CREATE TABLE IF NOT EXISTS streamer_match_time (
@@ -375,6 +410,20 @@ db.exec(`
         ended_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_streamer_match_time_user ON streamer_match_time(user_id);
+
+    -- تعديل يدوي لساعات الاستريمر من لوحة الأدمن (تعويض ساعات ما انحسبت، أو
+    -- خصم لتصحيح خطأ). ms بالموجب = إضافة، بالسالب = خصم. effective_at = اليوم
+    -- اللي تنحسب فيه (يحدد أسبوع التصنيف). راجع backend/points/streamer-hours.js
+    CREATE TABLE IF NOT EXISTS streamer_hours_adjustments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        ms INTEGER NOT NULL,
+        effective_at INTEGER NOT NULL,
+        reason TEXT,
+        admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_streamer_hours_adj_user ON streamer_hours_adjustments(user_id);
 
     -- سجل الجولات المكتملة لكل لاعب (صف لكل جولة) — لتصنيف "توب اللاعبين"
     -- الأسبوعي بالرئيسية (getTopPlayersByWins بـpoints-service.js). العدّادات
@@ -702,15 +751,30 @@ function ensureColumn(table, column, definition) {
     }
 }
 ensureColumn('users', 'google_id', 'TEXT');
+// تصميم بطاقة «البثوث النشطة» يمنحه الأدمن (backend/live-cards/live-card-styles-service.js) — NULL = عادي.
+ensureColumn('users', 'live_card_style', 'TEXT');
+// سطرين اختياريين على البطاقة المميزة: «البث برعاية …» و«يقدّم البث …» — يكتبها الأدمن.
+ensureColumn('users', 'live_card_sponsor', 'TEXT');
+ensureColumn('users', 'live_card_host', 'TEXT');
 // المتجر + بيلينك: جوال المشتري (يُطلب عند الدفع) ورقم فاتورة بيلينك للطلب المعلّق.
 ensureColumn('store_orders', 'customer_mobile', 'TEXT');
 ensureColumn('store_orders', 'paylink_transaction_no', 'TEXT');
 // اشتراك الستريمر: رصيد التعليق للكود يُنسخ من الباقة وقت التوليد.
+// كود باكج مشترك: كود واحد يستخدمه max_uses شخص، وكل واحد ياخذ الباكج كامل (مرة لكل حساب —
+// bundle_code_uses). الكود العادي max_uses = 1 ويبقى بـredeemed_by/redeemed_at مثل قبل.
+ensureColumn('bundle_codes', 'max_uses', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('bundle_codes', 'uses', 'INTEGER NOT NULL DEFAULT 0');
+db.exec('CREATE TABLE IF NOT EXISTS bundle_code_uses (code TEXT NOT NULL, user_id INTEGER NOT NULL, redeemed_at INTEGER NOT NULL, PRIMARY KEY (code, user_id))');
 ensureColumn('subscription_codes', 'pauses', 'INTEGER');
+// كود «ألعاب + فيرو»: يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle).
+ensureColumn('subscription_codes', 'with_veyro', 'INTEGER NOT NULL DEFAULT 0');
 // اشتراك مفتوح (بدون مدة) يمنحه الأدمن: open_ended=1 يفتح الأدوات لين يلغيه،
 // وopen_carry_ms = الأيام المحددة اللي كانت باقية وقت المنح (ترجع له لما ينلغي).
 ensureColumn('streamer_subscriptions', 'open_ended', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('streamer_subscriptions', 'open_carry_ms', 'INTEGER NOT NULL DEFAULT 0');
+// يوم التجربة المجاني (startTrial): is_trial=1 لين ينضاف اشتراك حقيقي (كود/متجر/منح).
+// التجربة ما لها أيام سماح — أول ما تخلص يدخل على الدقائق المجانية اليومية.
+ensureColumn('streamer_subscriptions', 'is_trial', 'INTEGER NOT NULL DEFAULT 0');
 // التجربة المجانية (يوم): سجل دائم بحسابات تيك توك اللي جرّبت — المفتاح
 // 'u:<يوزر>' و'o:<open_id>'. ما فيه ربط بجدول users عشان يبقى حتى لو
 // انحذف الحساب، فنفس التيك توك ما ياخذ تجربة ثانية بحساب جديد.
@@ -722,6 +786,15 @@ ensureColumn('store_orders', 'moyasar_invoice_id', 'TEXT');
 // حرق كود استرداد (استرجاع مبلغ مثلاً) — burned_at ليس NULL = الكود ملغي وما يُسترد.
 ensureColumn('frame_codes', 'burned_at', 'INTEGER');
 ensureColumn('card_codes', 'burned_at', 'INTEGER');
+// تخصيص الاسم على الإطار (الإطارات اللي تسمح فيه بس — NAME_STYLE_FRAME_FILES
+// بـcollectibles-service.js): النص اللي يطلع باللوبي بدل اسم تيك توك، والخط
+// واللون (مفاتيح من قوائم جاهزة) والحجم (نسبة 80–140). name_text NULL = اسم تيك توك.
+ensureColumn('user_frames', 'name_text', 'TEXT');
+// شكل الشخصية كامل (ملامح شخصيات المافيا: الشعر واللبس والألوان والزينة — JSON) — محرر البروفايل
+ensureColumn('user_characters', 'look', 'TEXT');
+ensureColumn('user_frames', 'name_font', 'TEXT');
+ensureColumn('user_frames', 'name_color', 'TEXT');
+ensureColumn('user_frames', 'name_size', 'INTEGER');
 ensureColumn('users', 'tiktok_username', 'TEXT');
 ensureColumn('users', 'tiktok_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'tiktok_verification_code', 'TEXT');
@@ -769,6 +842,10 @@ ensureColumn('player_rounds_log', 'duration_ms', 'INTEGER NOT NULL DEFAULT 0');
 // تفعيل/إيقاف ذاتي للدخولية من البروفايل — 1 افتراضي (مفعّلة)، 0 يعني
 // الستريمر أطفأها بنفسه (القالب/النص يبقيان محفوظين لإعادة التفعيل).
 ensureColumn('user_entrances', 'enabled', 'INTEGER NOT NULL DEFAULT 1');
+// لون الدخولية اللي اختاره اللاعب (من ألوانها الجاهزة؛ فاضي = لونها الأساسي).
+ensureColumn('user_entrances', 'color', "TEXT NOT NULL DEFAULT ''");
+// مستوى صوت الدخولية (0–100) — صاحبها يعدّله من بروفايله، و0 = بدون صوت.
+ensureColumn('user_entrances', 'volume', 'INTEGER NOT NULL DEFAULT 100');
 // اختيار نوع الحساب (لاعب/استريمر) بعد تسجيل الدخول عبر جوجل — افتراضي 1
 // ("تم الاختيار") للحسابات الحالية؛ فقط حسابات جوجل الجديدة تُنشأ بـ0.
 ensureColumn('users', 'account_type_chosen', 'INTEGER NOT NULL DEFAULT 1');
@@ -841,10 +918,21 @@ db.exec(`
 // ربط اختياري بين صف دعم (supporters) وحساب مسجَّل (users.id) — NULL
 // افتراضياً. لو مربوط، تُعرَض اسم/صورة الحساب الحيّة بدل النص الثابت.
 ensureColumn('supporters', 'user_id', 'INTEGER');
+// الدعم التلقائي من Streamlabs (حساب المنصة — supporters/platform-streamlabs.js): رقم الدونيشن
+// عند Streamlabs (sl_id، فهرس فريد يمنع التكرار لو أعاد إرساله) وعملته. الإدخال اليدوي sl_id = NULL.
+ensureColumn('supporters', 'sl_id', 'TEXT');
+ensureColumn('supporters', 'currency', "TEXT NOT NULL DEFAULT 'USD'");
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_supporters_sl ON supporters(sl_id) WHERE sl_id IS NOT NULL');
 
 // آخر مرة فتح فيها صاحب التذكرة محادثتها — أي رد أدمن بعد هذا الوقت يُعَد
 // "غير مقروء" (شارة زر "تذاكري" بالبروفايل). 0 = لم يفتحها بعد.
 ensureColumn('tickets', 'user_seen_at', 'INTEGER NOT NULL DEFAULT 0');
+
+// أكواد اختيار الإطار (الأكواد الجماعية): قائمة الإطارات المسموحة لكل كود،
+// تنحفظ وقت إنشائه (JSON مفاتيح "catalog:<slug>"/"custom:<id>"). أي إطار
+// ينضاف بعدها ما يدخل بالكود أبداً. NULL = كود قديم قبل هذا التغيير
+// (يتثبّت مرة وحدة بـcollectibles-service.js — freezeLegacyChoiceCodes).
+ensureColumn('choice_codes', 'allowed', 'TEXT');
 
 // تعدد بطاقات الإقصاء/الفوز: الشكل القديم كان صف واحد لكل مستخدم (user_id
 // = PRIMARY KEY). SQLite ما يسمح بتغيير المفتاح الأساسي بـALTER، فيُعاد
@@ -893,6 +981,16 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-purple-spider.png', display_name_ar: 'العنكبوت البنفسجي (منح محدود)' },
     { image_filename: 'frame-roro-lilac.png', display_name_ar: 'Roro — الليلك واللؤلؤ (منح محدود)' },
     { image_filename: 'frame-roro-moon.png', display_name_ar: 'Roro — القمر والسماعات (منح محدود)' },
+    { image_filename: 'frame-gold-bat.png', display_name_ar: 'الخفاش الذهبي (منح محدود)' },
+    { image_filename: 'frame-winged-crown.png', display_name_ar: 'التاج المجنّح (منح محدود)' },
+    { image_filename: 'frame-red-lily.png', display_name_ar: 'الزنبق الأحمر (منح محدود)' },
+    { image_filename: 'frame-hathat.png', display_name_ar: 'حتحت (منح محدود)' },
+    { image_filename: 'frame-pink-kitty.png', display_name_ar: 'القطة الوردية (منح محدود)' },
+    { image_filename: 'frame-royal-leopard.png', display_name_ar: 'النمر الملكي (منح محدود)' },
+    { image_filename: 'frame-winter-deer.png', display_name_ar: 'غزال الشتاء (منح محدود)' },
+    { image_filename: 'frame-ice-kitten.png', display_name_ar: 'القطة الثلجية (منح محدود)' },
+    { image_filename: 'frame-ice-dancer.png', display_name_ar: 'سيدة الجليد (منح محدود)' },
+    { image_filename: 'frame-ice-horse.png', display_name_ar: 'الحصان الجليدي (منح محدود)' },
     // دفعة إطارات المتجر 3 — تنباع بالمتجر، ومسجّلة هنا عشان الأدمن يقدر يمنحها
     // ويسوي لها أكواد استرداد بدون انتظار أول شراء. المتجر يعيد استخدام نفس
     // الصف (ensureCustomFrameForProduct يبحث بنفس image_filename).
@@ -917,16 +1015,19 @@ migrateSingleCardTable('user_win_cards');
 // معرّفة بـbackend/collectibles/collectibles-service.js.
 [
     { name: 'القطة الزرقاء (منح محدود)', frameImage: 'frame-blue-kitty.png', cardKey: 'blue-kitty' },
+    { name: 'الخفاش الذهبي (منح محدود)', frameImage: 'frame-gold-bat.png', cardKey: 'gold-bat' },
+    { name: 'الزنبق الأحمر (منح محدود)', frameImage: 'frame-red-lily.png', cardKey: 'red-lily' },
+    // إطار + بطاقة فوز بس (ما لها بطاقة إقصاء للحين).
+    { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat', noElimCard: true },
+    { name: 'القطة الوردية (منح محدود)', frameImage: 'frame-pink-kitty.png', cardKey: 'pink-kitty' },
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
     { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);
     if (!frame) return;
-    var items = [
-        { kind: 'frame', frameType: 'custom', frameRef: String(frame.id) },
-        { kind: 'elim', cardKey: bundle.cardKey }
-    ];
+    var items = [{ kind: 'frame', frameType: 'custom', frameRef: String(frame.id) }];
+    if (!bundle.noElimCard) items.push({ kind: 'elim', cardKey: bundle.cardKey });
     if (!bundle.noWinCard) items.push({ kind: 'win', cardKey: bundle.cardKey });
     db.prepare('INSERT INTO bundles (name, items, created_at) VALUES (?, ?, ?)')
         .run(bundle.name, JSON.stringify(items), Date.now());

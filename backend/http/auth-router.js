@@ -20,14 +20,20 @@ var teamService = require('../teams/team-service');
 var teamChatService = require('../community/team-chat-service');
 var friendsService = require('../community/friends-service');
 var subscriptionService = require('../subscriptions/subscription-service');
+var freeMinutes = require('../subscriptions/free-minutes-service');
 var pointsService = require('../points/points-service');
+// عملات أيمن (رصيد/كسب/متجر العملات) — backend/coins/coins-service.js
+var coinsService = require('../coins/coins-service');
 var streamerLevelService = require('../points/streamer-level-service');
 var streamerHours = require('../points/streamer-hours');
 var supportersService = require('../supporters/supporters-service');
 var siteThemeService = require('../theme/site-theme-service');
 var partnersService = require('../partners/partners-service');
+var liveCardStyles = require('../live-cards/live-card-styles-service');
+var topChampions = require('../live-cards/champions-service');
 var lettersCellQuestionsService = require('../letters-cell/letters-cell-questions-service');
 var platformStatsService = require('../stats/platform-stats-service');
+var lastWeekRankingService = require('../stats/last-week-ranking-service');
 var supportService = require('../support/support-service');
 var codenamesSpySlots = require('../codenames/spy-slots-service');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
@@ -46,6 +52,7 @@ var fs = require('fs');
 var roomLookupService = require('../rooms/room-lookup-service');
 var gamePrefsService = require('../game-prefs/game-prefs-service');
 var remoteControlService = require('../remote-control/remote-control-service');
+var phoneRoomService = require('../phone-room/phone-room-service');
 var seenNotices = require('../notices/seen-notices');
 var logger = require('../utils/logger');
 var chatLatency = require('../utils/chat-latency');
@@ -113,6 +120,12 @@ var ROUTES = [
   { method: 'GET', path: '/api/game-prefs', requireAuth: true, handler: handleGetGamePrefs },
   { method: 'POST', path: '/api/game-prefs', requireAuth: true, handler: handleSaveGamePrefs },
   // «التحكم عن بعد» — الستريمر يدير المتحكمين، والمتحكم يشوف مين أعطاه صلاحية (remote-control/)
+  // «غرفة الجوالات» (اللعب بدون بث) — صاحب صلاحية 'phone_rooms' يفتح غرفة واللاعبين يدخلون بجوالاتهم (phone-room/)
+  { method: 'GET', path: '/api/phone-room/mine', requireAuth: true, handler: handlePhoneRoomMine },
+  { method: 'POST', path: '/api/phone-room/open', requireAuth: true, handler: handlePhoneRoomOpen },
+  { method: 'POST', path: '/api/phone-room/close', requireAuth: true, handler: handlePhoneRoomClose },
+  { method: 'POST', path: '/api/phone-room/kick', requireAuth: true, handler: handlePhoneRoomKick },
+  { method: 'GET', path: '/api/phone-room/info', requireAuth: false, handler: handlePhoneRoomInfo },
   { method: 'GET', path: '/api/remote-control/config', requireAuth: true, handler: handleGetRemoteControl },
   { method: 'POST', path: '/api/remote-control/config', requireAuth: true, handler: handleSaveRemoteControl },
   { method: 'GET', path: '/api/remote-control/access', requireAuth: true, handler: handleRemoteControlAccess },
@@ -177,8 +190,15 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/collectibles/custom-frame', requireAuth: true, requireAdmin: true, handler: handleAdminCreateCustomFrame },
   { method: 'POST', path: '/api/admin/collectibles/grant', requireAuth: true, requireAdmin: true, handler: handleAdminGrantFrame },
   { method: 'POST', path: '/api/admin/collectibles/revoke', requireAuth: true, requireAdmin: true, handler: handleAdminRevokeFrame },
+  { method: 'GET', path: '/api/admin/collectibles/frame-owners', requireAuth: true, requireAdmin: true, handler: handleAdminFrameOwners },
+  { method: 'POST', path: '/api/admin/collectibles/revoke-from-codes', requireAuth: true, requireAdmin: true, handler: handleAdminRevokeFrameFromCodes },
   { method: 'POST', path: '/api/admin/entrance', requireAuth: true, requireAdmin: true, handler: handleAdminSetEntrance },
+  { method: 'POST', path: '/api/admin/entrance/grant', requireAuth: true, requireAdmin: true, handler: handleAdminGrantEntrance },
+  { method: 'GET', path: '/api/admin/entrances', requireAuth: true, requireAdmin: true, handler: handleAdminUserEntrances },
   { method: 'POST', path: '/api/collectibles/equip', requireAuth: true, handler: handleEquipFrame },
+  { method: 'POST', path: '/api/collectibles/frame-name', requireAuth: true, handler: handleSetFrameName },
+  { method: 'POST', path: '/api/collectibles/skin-color', requireAuth: true, handler: handleSetSkinColor },
+  { method: 'POST', path: '/api/admin/collectibles/frame-name-reset', requireAuth: true, requireAdmin: true, handler: handleAdminResetFrameName },
   // أكواد استرداد الإطارات — توليد/عرض للأدمن، واسترداد لصاحب الحساب.
   { method: 'POST', path: '/api/admin/frame-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateFrameCodes },
   { method: 'GET', path: '/api/admin/frame-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListFrameCodes },
@@ -188,6 +208,16 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/bundle-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateBundleCodes },
   { method: 'POST', path: '/api/admin/codes/burn', requireAuth: true, requireAdmin: true, handler: handleAdminBurnCode },
   { method: 'POST', path: '/api/collectibles/redeem', requireAuth: true, handler: handleRedeemFrameCode },
+  // عملات أيمن — المحفظة ومتجر العملات (backend/coins/coins-service.js).
+  { method: 'GET', path: '/api/coins/wallet', requireAuth: true, handler: handleCoinsWallet },
+  { method: 'POST', path: '/api/coins/redeem', requireAuth: true, handler: handleCoinsRedeem },
+  { method: 'GET', path: '/api/coins/lookup', requireAuth: true, handler: handleCoinsLookup },
+  { method: 'POST', path: '/api/coins/grant', requireAuth: true, handler: handleCoinsGrant },
+  { method: 'GET', path: '/api/admin/coins/shop', requireAuth: true, requireAdmin: true, handler: handleAdminCoinsShop },
+  { method: 'POST', path: '/api/admin/coins/shop', requireAuth: true, requireAdmin: true, handler: handleAdminCoinsSaveItem },
+  { method: 'POST', path: '/api/admin/coins/shop/delete', requireAuth: true, requireAdmin: true, handler: handleAdminCoinsDeleteItem },
+  { method: 'GET', path: '/api/admin/coins/user', requireAuth: true, requireAdmin: true, handler: handleAdminCoinsUser },
+  { method: 'POST', path: '/api/admin/coins/adjust', requireAuth: true, requireAdmin: true, handler: handleAdminCoinsAdjust },
   // تحدي البثوث — بحث عن خصم، دعوات، وقبول (المباراة نفسها عبر /ws/challenge).
   { method: 'GET', path: '/api/challenge/search', requireAuth: true, handler: handleChallengeSearch },
   { method: 'GET', path: '/api/challenge/inbox', requireAuth: true, handler: handleChallengeInbox },
@@ -203,6 +233,8 @@ var ROUTES = [
   // أكواد "اختيار إطار" — توليد/عرض للأدمن، واستلام الإطار المختار للاعب.
   { method: 'POST', path: '/api/admin/choice-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateChoiceCode },
   { method: 'GET', path: '/api/admin/choice-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListChoiceCodes },
+  { method: 'GET', path: '/api/admin/choice-codes/pool', requireAuth: true, requireAdmin: true, handler: handleAdminGetChoicePool },
+  { method: 'POST', path: '/api/admin/choice-codes/pool', requireAuth: true, requireAdmin: true, handler: handleAdminSetChoicePool },
   { method: 'GET', path: '/api/admin/choice-codes/excluded', requireAuth: true, requireAdmin: true, handler: handleAdminGetChoiceExcluded },
   { method: 'POST', path: '/api/admin/choice-codes/excluded', requireAuth: true, requireAdmin: true, handler: handleAdminSetChoiceExcluded },
   { method: 'GET', path: '/api/admin/win-reward', requireAuth: true, requireAdmin: true, handler: handleAdminGetWinReward },
@@ -245,6 +277,8 @@ var ROUTES = [
   { method: 'POST', path: '/api/subscription/pause', requireAuth: true, handler: handleSubscriptionPause },
   { method: 'POST', path: '/api/subscription/resume', requireAuth: true, handler: handleSubscriptionResume },
   { method: 'POST', path: '/api/subscription/trial', requireAuth: true, handler: handleSubscriptionTrial },
+  // نبضة صفحة لعبة (auth/game-access-guard.js) — الدقائق المجانية اليومية
+  { method: 'POST', path: '/api/subscription/free-tick', requireAuth: true, handler: handleFreeMinutesTick },
   { method: 'GET', path: '/api/admin/subscription-codes', requireAuth: true, requireAdmin: true, handler: handleAdminListSubscriptionCodes },
   { method: 'POST', path: '/api/admin/subscription-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateSubscriptionCodes },
   { method: 'POST', path: '/api/admin/subscription-codes/burn', requireAuth: true, requireAdmin: true, handler: handleAdminBurnSubscriptionCode },
@@ -311,16 +345,24 @@ var ROUTES = [
   { method: 'GET', path: '/api/rooms/lookup', requireAuth: false, handler: handleRoomLookup },
   // تفعيل/إيقاف الدخولية ذاتياً — نفس نمط handleEquipFrame (صاحب الجلسة فقط).
   { method: 'POST', path: '/api/entrance/toggle', requireAuth: true, handler: handleToggleEntrance },
+  { method: 'POST', path: '/api/entrance/equip', requireAuth: true, handler: handleEquipEntrance },
+  { method: 'POST', path: '/api/entrance/settings', requireAuth: true, handler: handleEntranceSettings },
   { method: 'POST', path: '/api/admin/elim-card', requireAuth: true, requireAdmin: true, handler: handleAdminSetElimCard },
   { method: 'POST', path: '/api/elim-card/toggle', requireAuth: true, handler: handleToggleElimCard },
   { method: 'POST', path: '/api/admin/win-card', requireAuth: true, requireAdmin: true, handler: handleAdminSetWinCard },
   { method: 'POST', path: '/api/win-card/toggle', requireAuth: true, handler: handleToggleWinCard },
   // شخصية الأنمي بالألعاب (بنت/ولد، أو null = عشوائي) — من المقتنيات بالبروفايل
   { method: 'POST', path: '/api/character/set', requireAuth: true, handler: handleSetCharacter },
+  { method: 'POST', path: '/api/character/look', requireAuth: true, handler: handleSetCharacterLook },
+  { method: 'GET', path: '/api/character/look', requireAuth: true, handler: handleGetCharacterLook },
   // ---- مستوى الستريمر (SP). القراءة العامة لعتبات المستويات مسموحة
   // بدون تسجيل دخول — لا بيانات حساسة، فقط عتبات ثابتة للعرض.
   { method: 'GET', path: '/api/streamer-levels', requireAuth: false, handler: handleGetStreamerLevels },
   { method: 'POST', path: '/api/admin/streamer-levels', requireAuth: true, requireAdmin: true, handler: handleAdminUpdateStreamerLevel },
+  // ---- تعديل ساعات الاستريمر يدوياً (تعويض/خصم) — points/streamer-hours.js
+  { method: 'GET', path: '/api/admin/streamer-hours/adjustments', requireAuth: true, requireAdmin: true, handler: handleAdminListHoursAdjustments },
+  { method: 'POST', path: '/api/admin/streamer-hours/adjust', requireAuth: true, requireAdmin: true, handler: handleAdminAdjustHours },
+  { method: 'POST', path: '/api/admin/streamer-hours/adjustments/delete', requireAuth: true, requireAdmin: true, handler: handleAdminDeleteHoursAdjustment },
   // ---- حفلة ترحيب الستريمر الجديد
   { method: 'POST', path: '/api/auth/welcome/complete', requireAuth: true, handler: handleCompleteWelcome },
   { method: 'POST', path: '/api/admin/welcome/reset', requireAuth: true, requireAdmin: true, handler: handleAdminResetWelcome },
@@ -352,6 +394,9 @@ var ROUTES = [
   // ---- أرقام حقيقية لقسم "الأرقام" بالصفحة الرئيسية — عام، مخزَّن مؤقتاً
   // (٣ أيام) بالسيرفر — راجع backend/stats/platform-stats-service.js
   { method: 'GET', path: '/api/public/platform-stats', requireAuth: false, handler: handleGetPlatformStats },
+  // ---- تصنيف «الأسبوع الماضي» المحفوظ (توب الاستريمرز بالساعات واللاعبين
+  // بالفوز للأسبوع اللي خلص) — عام — راجع backend/stats/last-week-ranking-service.js
+  { method: 'GET', path: '/api/public/last-week-ranking', requireAuth: false, handler: handleLastWeekRanking },
   // ---- البثوث الشغّالة الآن (بطاقات مكتبة الألعاب) — عام، حقول عامة فقط.
   { method: 'GET', path: '/api/public/live-streams', requireAuth: false, handler: handlePublicLiveStreams },
   // نبضة حضور من شاشة المذيع بألعاب الباركود (المافيا، محطة سهيل، حفلة
@@ -363,6 +408,9 @@ var ROUTES = [
   // ---- إحصائيات لوحة الأدمن
   { method: 'GET', path: '/api/admin/stats/streamers', requireAuth: true, requireAdmin: true, handler: handleAdminStreamerStats },
   { method: 'GET', path: '/api/admin/stats/users', requireAuth: true, requireAdmin: true, handler: handleAdminUserStats },
+  // ---- تصاميم بطاقات «البثوث النشطة» المميزة (live-cards/live-card-styles-service.js)
+  { method: 'GET', path: '/api/admin/live-card-styles', requireAuth: true, requireAdmin: true, handler: handleAdminListLiveCardStyles },
+  { method: 'POST', path: '/api/admin/live-card-styles', requireAuth: true, requireAdmin: true, handler: handleAdminSetLiveCardStyle },
   { method: 'GET', path: '/api/admin/live-streams', requireAuth: true, requireAdmin: true, handler: handleAdminLiveStreams },
   // ---- تعديل بروفايل المستخدم (اسم عرض + صورة) — صاحب الجلسة فقط.
   { method: 'POST', path: '/api/profile/display-name', requireAuth: true, handler: handleUpdateDisplayName },
@@ -464,7 +512,11 @@ function handleMe(req, res, body, user) {
   // subscription_access: هل يقدر يشغّل الألعاب حسب الاشتراك (AGPAuth.canPlayGames
   // + auth/game-access-guard.js). القفل الفعلي بالخادم عند ربط البث (ws-server.js).
   var out = Object.assign({}, user);
-  try { out.subscription_access = subscriptionService.accessForUser(user); } catch (err) { out.subscription_access = true; }
+  // بدون اشتراك: مسموح لين تخلص الدقائق المجانية اليوم (free_minutes — subscriptions/free-minutes-service.js)
+  try {
+    out.free_minutes = freeMinutes.info(user);
+    out.subscription_access = subscriptionService.accessForUser(user) || (out.free_minutes.applies && out.free_minutes.remainingMs > 0);
+  } catch (err) { out.subscription_access = true; }
   sendJson(res, 200, { success: true, user: out });
 }
 
@@ -816,18 +868,19 @@ function handleAdminLookupUser(req, res) {
  */
 function handlePublicProfile(req, res, body, user) {
   var customId = getQueryParam(req, 'id');
-  var profile = authService.getPublicProfile(customId);
-  if (!profile) {
+  // الزائر ياخذ الاسم والـID بس — فنتحقق قبل ما نحسب الإحصائيات والمقتنيات (حمل على الفاضي).
+  var identity = authService.getProfileIdentity(customId);
+  if (!identity) {
     sendJson(res, 404, { success: false, error: 'not_found' });
     return;
   }
-  var isOwner = Boolean(user && user.custom_id === profile.custom_id);
+  var isOwner = Boolean(user && user.custom_id === identity.custom_id);
   var isAdmin = Boolean(user && user.role === 'admin');
   if (!isOwner && !isAdmin) {
-    sendJson(res, 200, { success: true, profile: { username: profile.username, custom_id: profile.custom_id, restricted: true } });
+    sendJson(res, 200, { success: true, profile: { username: identity.username, custom_id: identity.custom_id, restricted: true } });
     return;
   }
-  sendJson(res, 200, { success: true, profile: profile });
+  sendJson(res, 200, { success: true, profile: authService.getPublicProfile(customId) });
 }
 
 /**
@@ -879,6 +932,9 @@ function handleAdminUpdateCatalog(req, res, body) {
 
 function handleAdminCreateCustomFrame(req, res, body) {
   var result = collectiblesService.createCustomFrame(body.imageFilename, body.displayNameAr);
+  // الإطار الحصري خاص من البداية: ما يطلع بالأكواد الجماعية لين الأدمن يرجّعه
+  // من «الاستثناء الدائم» بنفسه.
+  if (result.success) collectiblesService.excludeFromChoiceCodes('custom', result.id);
   sendJson(res, result.success ? 201 : 400, result);
 }
 
@@ -893,6 +949,16 @@ function handleAdminGrantFrame(req, res, body) {
     entranceTemplate: body.entranceTemplate,
     entranceText: body.entranceText
   });
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleAdminFrameOwners(req, res) {
+  var result = collectiblesService.listFrameOwners(getQueryParam(req, 'frameType'), getQueryParam(req, 'frameRef'));
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleAdminRevokeFrameFromCodes(req, res, body) {
+  var result = collectiblesService.revokeFrameFromCodeRedeemers(body.frameType, body.frameRef);
   sendJson(res, result.success ? 200 : 400, result);
 }
 
@@ -912,6 +978,28 @@ function handleAdminSetEntrance(req, res, body) {
   }
   var result = collectiblesService.setEntrance(body.userId, body.templateKey, body.entranceText, 'admin_manual');
   sendJson(res, 200, result);
+}
+
+/**
+ * منح/سحب دخولية واحدة (nitro/royal/princess/storm/notes) — مثل الإطارات، المستخدم
+ * يقدر يملك أكثر من وحدة. body.revoke === true يسحب body.key.
+ */
+function handleAdminGrantEntrance(req, res, body) {
+  var result = body.revoke
+    ? collectiblesService.revokeEntrance(body.userId, body.key)
+    : collectiblesService.grantEntrance(body.userId, body.key, 'admin_manual');
+  sendJson(res, result.success || result.error === 'already_owned' ? 200 : 400, result);
+}
+
+/** دخوليات مستخدم معيّن (للوحة الأدمن): الكتالوج + اللي يملكها + المفعّلة. */
+function handleAdminUserEntrances(req, res) {
+  var userId = Number(getQueryParam(req, 'userId'));
+  sendJson(res, 200, {
+    success: true,
+    catalog: collectiblesService.getEntranceCatalog(),
+    owned: userId ? collectiblesService.getOwnedEntrances(userId) : [],
+    active: userId ? collectiblesService.getEntrance(userId) : null
+  });
 }
 
 function handleAdminGenerateFrameCodes(req, res, body) {
@@ -934,7 +1022,11 @@ function handleAdminCreateBundle(req, res, body) {
 }
 
 function handleAdminGenerateBundleCodes(req, res, body) {
-  var result = collectiblesService.generateBundleCodes(body.bundleId, body.count, body.note);
+  // maxUses > 1 = كود واحد مشترك يستخدمه هالعدد من الناس (كل واحد ياخذ الباكج كامل)
+  var result = Number(body.maxUses) > 1
+    ? collectiblesService.createSharedBundleCode(body.bundleId, body.maxUses, body.note)
+    : collectiblesService.generateBundleCodes(body.bundleId, body.count, body.note);
+  if (result.success && result.code) result.codes = [result.code];
   sendJson(res, result.success ? 200 : 400, result);
 }
 
@@ -955,18 +1047,93 @@ function handleRedeemFrameCode(req, res, body, user) {
   sendJson(res, result.success ? 200 : (REDEEM_ERROR_STATUS[result.error] || 400), result);
 }
 
+/* -----------------------------------------------------------------------
+ * عملات أيمن (backend/coins/coins-service.js).
+ * ----------------------------------------------------------------------- */
+var COINS_ERROR_STATUS = { not_available: 404, user_not_found: 404, sold_out: 409, already_owned: 409, insufficient_balance: 409, insufficient_pool: 409, daily_limit: 409, account_too_new: 403, not_verified: 403, streamers_only: 403, server_error: 500 };
+
+function coinsReply(res, result) {
+  sendJson(res, result.success ? 200 : (COINS_ERROR_STATUS[result.error] || 400), result);
+}
+
+/** GET /api/coins/wallet → رصيدك + مهام اليوم + آخر الحركات + متجر العملات. */
+function handleCoinsWallet(req, res, body, user) {
+  var wallet = coinsService.getWallet(user.id);
+  if (!wallet) { sendJson(res, 404, { success: false, error: 'user_not_found' }); return; }
+  var streamer = isStreamerUser(user);
+  sendJson(res, 200, { success: true, wallet: wallet, shop: coinsService.listShop(user.id), isStreamer: streamer, gift: coinsService.getGiftInfo(user.id, streamer) });
+}
+
+/** GET /api/coins/lookup?q=<ID البروفايل أو يوزر تيك توك> → اسم وصورة المستلم قبل الإرسال. */
+function handleCoinsLookup(req, res, body, user) {
+  coinsReply(res, coinsService.lookupRecipient(user.id, getQueryParam(req, 'q')));
+}
+
+/** POST /api/coins/redeem { itemId } — يخصم ويمنح العنصر بنفس اللحظة. */
+function handleCoinsRedeem(req, res, body, user) {
+  coinsReply(res, coinsService.redeem(user.id, Number(body && body.itemId)));
+}
+
+/**
+ * POST /api/coins/grant { target, amount, source: 'main'|'pool' } — إهداء عملات.
+ * اللاعب من رصيده بحد يومي، والستريمر من رصيد التوزيع أو رصيده بدون حد.
+ */
+function handleCoinsGrant(req, res, body, user) {
+  body = body || {};
+  coinsReply(res, coinsService.gift(user.id, body.target, body.amount, { source: body.source, isStreamer: isStreamerUser(user) }));
+}
+
+function handleAdminCoinsShop(req, res) {
+  sendJson(res, 200, { success: true, items: coinsService.adminListShop(), options: coinsService.adminShopOptions() });
+}
+
+function handleAdminCoinsSaveItem(req, res, body) {
+  coinsReply(res, coinsService.adminSaveShopItem(body || {}));
+}
+
+function handleAdminCoinsDeleteItem(req, res, body) {
+  coinsReply(res, coinsService.adminDeleteShopItem(Number(body && body.id)));
+}
+
+/** GET /api/admin/coins/user?q=<ID البروفايل أو يوزر تيك توك> → الحساب ورصيده وآخر حركاته. */
+function handleAdminCoinsUser(req, res) {
+  var target = coinsService.findTarget(getQueryParam(req, 'q'));
+  if (!target) { sendJson(res, 404, { success: false, error: 'user_not_found' }); return; }
+  var wallet = coinsService.getWallet(target.id);
+  sendJson(res, 200, {
+    success: true,
+    user: { id: target.id, name: target.display_name || target.username, customId: target.custom_id || null, tiktokUsername: target.tiktok_verified ? target.tiktok_username : null },
+    balance: wallet.balance, poolBalance: wallet.poolBalance, history: coinsService.getHistory(target.id, 50)
+  });
+}
+
+/** POST /api/admin/coins/adjust { userId, amount (موجب يضيف / سالب يخصم), note, wallet: 'main'|'pool' } */
+function handleAdminCoinsAdjust(req, res, body) {
+  body = body || {};
+  coinsReply(res, coinsService.adminAdjust(Number(body.userId), body.amount, String(body.note || '').slice(0, 200), body.wallet));
+}
+
 function handleRedeemChoiceCode(req, res, body, user) {
   var result = collectiblesService.claimChoiceCode(user.id, body.code, body.frameType, body.frameRef);
   sendJson(res, result.success ? 200 : (REDEEM_ERROR_STATUS[result.error] || 400), result);
 }
 
 function handleAdminGenerateChoiceCode(req, res, body) {
-  var result = collectiblesService.generateChoiceCode(body.maxUses, body.excluded, body.note);
+  // الكود الجماعي ياخذ نسخة من «قائمة الكود الجماعي» المحفوظة وقت إنشائه.
+  var result = collectiblesService.generateChoiceCodeFromPool(body.maxUses, body.note);
   sendJson(res, result.success ? 200 : 400, result);
 }
 
 function handleAdminListChoiceCodes(req, res) {
   sendJson(res, 200, { success: true, codes: collectiblesService.listChoiceCodes() });
+}
+
+function handleAdminGetChoicePool(req, res) {
+  sendJson(res, 200, { success: true, frames: collectiblesService.getChoicePool() });
+}
+
+function handleAdminSetChoicePool(req, res, body) {
+  sendJson(res, 200, collectiblesService.setChoicePool(body && body.frames));
 }
 
 function handleAdminGetChoiceExcluded(req, res) {
@@ -1053,7 +1220,12 @@ function handleSubscriptionStatus(req, res, body, user) {
   r.trial = subscriptionService.trialStatus(user.id); // يوم التجربة المجاني (available + reason)
   r.plans = subscriptionService.listPlans(false);
   r.storeProducts = storeService.subscriptionProducts(); // فاضية = أزرار الشراء مخفية
+  r.free = freeMinutes.info(user); // الدقائق المجانية اليوم (applies=false للمشترك والأدمن وقبل القفل)
   sendJson(res, 200, r);
+}
+function handleFreeMinutesTick(req, res, body, user) {
+  var game = body && typeof body.game === 'string' ? body.game.replace(/[^a-z0-9-]/gi, '').slice(0, 40) : '';
+  sendJson(res, 200, { success: true, free: freeMinutes.beat(user, game || 'page') });
 }
 function handleSubscriptionRedeem(req, res, body, user) {
   var r = subscriptionService.redeem(user, body.code, body.mode);
@@ -1072,7 +1244,7 @@ function handleAdminListSubscriptionCodes(req, res) {
   sendJson(res, 200, { success: true, codes: subscriptionService.listCodes() });
 }
 function handleAdminGenerateSubscriptionCodes(req, res, body) {
-  var r = subscriptionService.generateCodes(body.months, body.count, body.note);
+  var r = subscriptionService.generateCodes(body.months, body.count, body.note, body.withVeyro === true);
   sendJson(res, r.success ? 200 : 400, r);
 }
 function handleAdminBurnSubscriptionCode(req, res, body) {
@@ -1173,11 +1345,46 @@ function handleEquipFrame(req, res, body, user) {
 }
 
 /**
+ * صاحب الإطار يحفظ تخصيص اسمه عليه (للإطارات اللي تسمح بس).
+ * body: {frameType, frameRef, text, font, color, size} — text فاضي = اسم تيك توك.
+ */
+function handleSetFrameName(req, res, body, user) {
+  var result = collectiblesService.setFrameName(user.id, body || {});
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** صاحب باكج ملوّن يغيّر لونه (الإطار + بطاقتي الإقصاء والفوز). body: {skin, color} */
+function handleSetSkinColor(req, res, body, user) {
+  body = body || {};
+  var result = collectiblesService.setSkinColor(user.id, body.skin, body.color);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** الأدمن يصفّر الاسم المخصص لمستخدم على إطار. body: {userId, frameType, frameRef} */
+function handleAdminResetFrameName(req, res, body) {
+  body = body || {};
+  var result = collectiblesService.resetFrameName(body.userId, body.frameType, body.frameRef);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/**
  * تفعيل/إيقاف ذاتي للدخولية — نفس نمط handleEquipFrame (user.id من
  * الجلسة نفسها). body.enabled: true/false.
  */
 function handleToggleEntrance(req, res, body, user) {
   var result = collectiblesService.setEntranceEnabled(user.id, Boolean(body.enabled));
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** صاحب الحساب يختار دخولية من اللي يملكها. body.key */
+function handleEquipEntrance(req, res, body, user) {
+  var result = collectiblesService.equipEntrance(user.id, body.key);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** صاحب الحساب يعدّل نص دخوليته ولونها. body.text / body.color (اختياريان) */
+function handleEntranceSettings(req, res, body, user) {
+  var result = collectiblesService.updateEntranceSettings(user.id, { text: body.text, color: body.color, volume: body.volume });
   sendJson(res, result.success ? 200 : 400, result);
 }
 
@@ -1214,6 +1421,17 @@ function handleAdminSetWinCard(req, res, body) {
 function handleSetCharacter(req, res, body, user) {
   var result = collectiblesService.setCharacter(user.id, body && body.kind);
   sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** شكل الشخصية كامل (محرر البروفايل، والمافيا النسخة المعروفة). body: {look} — null يرجّع الشكل العشوائي. */
+function handleSetCharacterLook(req, res, body, user) {
+  var result = collectiblesService.setCharacterLook(user.id, body ? body.look : null);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** شكل شخصية صاحب الجلسة (المافيا تبدأ فيه). */
+function handleGetCharacterLook(req, res, body, user) {
+  sendJson(res, 200, { success: true, look: collectiblesService.getCharacterLook(user.id) });
 }
 
 function handleToggleWinCard(req, res, body, user) {
@@ -1360,6 +1578,35 @@ function handleSaveGamePrefs(req, res, body, user) {
  * ----------------------------------------------------------------------- */
 
 /** GET /api/remote-control/config → { success, enabled, max, controllers:[{username, enabled, createdAt, account}] } */
+/** GET /api/phone-room/mine → { success, allowed, room: {code, hostOnline, players:[{id,name,online}]} | null } */
+function handlePhoneRoomMine(req, res, body, user) {
+  var allowed = phoneRoomService.canHost(user);
+  sendJson(res, 200, { success: true, allowed: allowed, room: allowed ? phoneRoomService.getRoomOf(user) : null });
+}
+
+/** POST /api/phone-room/open → { success, room } أو error: no_permission | rooms_full */
+function handlePhoneRoomOpen(req, res, body, user) {
+  var r = phoneRoomService.openRoom(user);
+  sendJson(res, r.success ? 200 : (r.error === 'no_permission' ? 403 : 503), r);
+}
+
+function handlePhoneRoomClose(req, res, body, user) {
+  var r = phoneRoomService.closeRoom(user);
+  sendJson(res, 200, r);
+}
+
+/** POST /api/phone-room/kick { playerId } */
+function handlePhoneRoomKick(req, res, body, user) {
+  var r = phoneRoomService.kickPlayer(user, String(body.playerId || ''));
+  sendJson(res, r.success ? 200 : 404, r);
+}
+
+/** GET /api/phone-room/info?code= → { success, room: {code, host, live} } — صفحة الجوال قبل الدخول (بدون حساب) */
+function handlePhoneRoomInfo(req, res) {
+  var info = phoneRoomService.roomInfo(String(getQueryParam(req, 'code') || '').trim());
+  sendJson(res, info ? 200 : 404, info ? { success: true, room: info } : { success: false, error: 'no_room' });
+}
+
 function handleGetRemoteControl(req, res, body, user) {
   if (!isStreamerUser(user)) { sendJson(res, 403, { success: false, error: 'not_streamer' }); return; }
   sendJson(res, 200, Object.assign({ success: true }, remoteControlService.getConfig(user.id)));
@@ -1886,7 +2133,8 @@ function handleRoundComplete(req, res, body, user) {
   var participants = Array.isArray(body.participants) ? body.participants : [];
   var durationMs = Number(body.durationMs) || 0;
   // ساعات البث للاستريمر = وقت المباريات المكتملة فقط (لا وقت فتح الصفحة).
-  try { streamerHours.recordMatchTime(user && user.id, durationMs); } catch (err) { logger.error('Round complete: match time record failed:', err); }
+  var recordedMs = 0;
+  try { recordedMs = streamerHours.recordMatchTime(user && user.id, durationMs); } catch (err) { logger.error('Round complete: match time record failed:', err); }
   // عدد المشاركين بالمباراة (بدون تكرار) — لتصنيف "الأكثر مشاركات" للاستريمر.
   var seen = {};
   participants.forEach(function (p) {
@@ -1896,6 +2144,13 @@ function handleRoundComplete(req, res, body, user) {
   // حد أعلى ٥٠٠ للمباراة الوحدة: العدد يجي من متصفح الاستريمر، فالحد يمنع
   // قائمة مزيفة ضخمة تقفز بالتصنيف من مباراة وحدة.
   try { authService.recordStreamerParticipations(user && user.id, Math.min(MAX_PARTICIPATIONS_PER_MATCH, Object.keys(seen).length)); } catch (err) { logger.error('Round complete: participations record failed:', err); }
+  // شرط المباراة: 7 لاعبين و5 دقائق على الأقل (points-service.js matchQualifies) — غير كذا
+  // ما فيه نقاط خبرة ولا عملات ولا فوز لأحد (ساعات البث فوق تنحسب عادي).
+  var qualify = pointsService.matchQualifies(Object.keys(seen).length, durationMs);
+  if (!qualify.ok) {
+    sendJson(res, 200, { success: true, qualified: false, reason: qualify.reason, minPlayers: qualify.minPlayers, minMinutes: qualify.minMinutes, awarded: [], streamerCoins: 0 });
+    return;
+  }
   var teamGame = Boolean(body.teamGame);
   var results = [];
   participants.forEach(function (p) {
@@ -1904,7 +2159,19 @@ function handleRoundComplete(req, res, body, user) {
     var award = pointsService.awardForRoundCompletion(matched.id, { won: Boolean(p.won), teamGame: teamGame, durationMs: durationMs });
     results.push({ tiktokUsername: p.tiktokUsername, userId: matched.id, added: award.added, totalPoints: award.totalPoints });
   });
-  sendJson(res, 200, { success: true, awarded: results });
+  // عملات أيمن: نفس اللاعبين الموثّقين + الستريمر صاحب الطلب (راجع coins-service.js).
+  var coinResult = coinsService.recordMatch({
+    streamerId: user && user.id,
+    recordedMs: recordedMs,
+    teamGame: teamGame,
+    game: body.game,
+    participants: results.map(function (r) {
+      var src = participants.filter(function (p) { return p && String(p.tiktokUsername || '').toLowerCase() === String(r.tiktokUsername || '').toLowerCase(); })[0];
+      return { userId: r.userId, won: Boolean(src && src.won) };
+    })
+  });
+  results.forEach(function (r) { r.coins = coinResult.players[r.userId] || 0; });
+  sendJson(res, 200, { success: true, qualified: true, awarded: results, streamerCoins: coinResult.streamer });
 }
 
 /* -----------------------------------------------------------------------
@@ -1923,6 +2190,30 @@ function handleAdminUpdateStreamerLevel(req, res, body) {
     displayNameAr: body.displayNameAr
   });
   sendJson(res, ok ? 200 : 400, { success: ok, error: ok ? undefined : 'unknown_slug' });
+}
+
+/* -----------------------------------------------------------------------
+ * تعديل ساعات الاستريمر يدوياً (لوحة الأدمن ← إحصائيات الستريمرز).
+ * ----------------------------------------------------------------------- */
+
+/** GET ?userId= (اختياري) → { success, adjustments:[...] } */
+function handleAdminListHoursAdjustments(req, res) {
+  var userId = Number(getQueryParam(req, 'userId')) || null;
+  sendJson(res, 200, { success: true, adjustments: streamerHours.listAdjustments(userId, 100) });
+}
+
+/** POST { userId, hours (سالب = خصم), effectiveAt (ms), reason } */
+function handleAdminAdjustHours(req, res, body, user) {
+  var r = streamerHours.addAdjustment(Number(body.userId), body.hours, body.effectiveAt, body.reason, user && user.id);
+  if (r.success) logger.log('Admin ' + (user && user.id) + ' adjusted streamer hours: user=' + body.userId + ' hours=' + body.hours + '.');
+  sendJson(res, r.success ? 200 : (r.error === 'user_not_found' ? 404 : 400), r);
+}
+
+/** POST { id } — تراجع عن تعديل. */
+function handleAdminDeleteHoursAdjustment(req, res, body, user) {
+  var r = streamerHours.deleteAdjustment(body.id);
+  if (r.success) logger.log('Admin ' + (user && user.id) + ' deleted streamer hours adjustment #' + body.id + '.');
+  sendJson(res, r.success ? 200 : 404, r);
 }
 
 /* -----------------------------------------------------------------------
@@ -1952,14 +2243,14 @@ function handleGetRecentSupporters(req, res) {
   sendJson(res, 200, { success: true, supporters: supportersService.listRecent(limit) });
 }
 
-/** توب الداعمين (مجموع مبالغ كل اسم) — مسار عام. */
+/** توب الداعمين (مجموع مبالغ كل اسم) — مسار عام. القوائم العامة صارت «الأحدث» (/recent). */
 function handleGetTopSupporters(req, res) {
   sendJson(res, 200, { success: true, supporters: supportersService.listTop(50) });
 }
 
 /** الأدمن فقط — كل صفوف الدعم (لوحة الإدارة بـadmin.html). */
 function handleAdminListSupporters(req, res) {
-  sendJson(res, 200, { success: true, supporters: supportersService.listAll(200) });
+  sendJson(res, 200, { success: true, supporters: supportersService.listAll(200), streamlabs: require('../supporters/platform-streamlabs').get().getState() });
 }
 
 /** الأدمن فقط — إضافة دعم جديد يدوياً. */
@@ -2077,6 +2368,11 @@ function handleTopPlayersByRounds(req, res) {
 }
 
 /** أرقام حقيقية لقسم "الأرقام" بالصفحة الرئيسية — عام، مخزَّن مؤقتاً بالسيرفر. */
+function handleLastWeekRanking(req, res) {
+  var r = lastWeekRankingService.getLastWeekRanking();
+  sendJson(res, 200, { success: true, periodStart: r.periodStart, periodEnd: r.periodEnd, savedAt: r.savedAt, streamers: r.streamers, players: r.players });
+}
+
 function handleGetPlatformStats(req, res) {
   var result = platformStatsService.getCachedStats();
   sendJson(res, 200, { success: true, stats: result.stats, computedAt: result.computedAt });
@@ -2109,14 +2405,33 @@ function handleAdminLiveStreams(req, res) {
   sendJson(res, 200, { success: true, now: Date.now(), connections: connections, matches: matches, chatLatency: chatLatency.getStats(), streamUsage: streamUsage });
 }
 
+/** الأدمن فقط — الحسابات اللي عندها تصميم بطاقة مميز + قائمة التصاميم المتاحة. */
+function handleAdminListLiveCardStyles(req, res) {
+  sendJson(res, 200, { success: true, styles: liveCardStyles.STYLES, users: liveCardStyles.listAdmin() });
+}
+
+/** الأدمن فقط — body: { customId, style, sponsor?, host? } (style فاضي/null = يرجع للبطاقة العادية). */
+function handleAdminSetLiveCardStyle(req, res, body) {
+  body = body || {};
+  var result = liveCardStyles.setStyleByCustomId(body.customId, body.style, body.sponsor, body.host);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
 /** البثوث المتصلة الآن من داخل الألعاب لستريمرز مسجّلين — لبطاقات مكتبة
  * الألعاب. يرجع حقول عامة فقط (بدون connectionId/user.id/role)، وبث واحد
  * لكل يوزر تيك توك (لو فاتح أكثر من تبويب ناخذ أعلى عدد مشاهدين).
  * البث يظهر فقط لو حساب تيك توك الموثَّق الحالي لصاحب الجلسة هو نفسه
  * البث المتصل — الأدمن/«تشغيل كامل» يقدرون يتصلون ببث غيرهم، وبدون هذا
- * الشرط تطلع بطاقة باسمهم وصورتهم على بث شخص ثاني. الاسم من قاعدة
- * البيانات لحظة الطلب (نفس ترتيب صفحة البروفايل: display_name ثم username). */
+ * الشرط تطلع بطاقة باسمهم وصورتهم على بث شخص ثاني. الاسم هو اسم حساب
+ * تيك توك (tiktok_display_name المحفوظ عند التوثيق)، ولو ما انحفظ نعرض يوزر
+ * تيك توك نفسه — مو اسم العرض بالموقع. */
 function handlePublicLiveStreams(req, res) {
+  // توب 3 الأسبوع الحالي مباشرة (تصنيف الاستريمرز بالساعات — نفس قائمة الرئيسية، محفوظة 5 دقائق)
+  // — weekRank بكل بث: 1/2/3 أو null. راجع وسام المركز بـjs/agp-live-streams.js.
+  var weekRanks = {};
+  try {
+    authService.getTopStreamersByHours(3).forEach(function (r, i) { if (r.customId) weekRanks[r.customId] = i + 1; });
+  } catch (err) { logger.error('Public live streams: week ranking failed:', err); }
   var connections = [];
   try { connections = require('../websocket/ws-server').listLiveConnections(); } catch (err) { logger.error('Public live streams failed:', err); }
   var byUser = {};
@@ -2130,9 +2445,12 @@ function handlePublicLiveStreams(req, res) {
     var prev = byUser[tiktok];
     if (prev && (prev.viewers || 0) >= (c.viewers || 0)) return;
     byUser[tiktok] = {
-      name: u.display_name || u.username || tiktok,
+      name: u.tiktok_display_name || tiktok,
       tiktok: tiktok,
       customId: u.custom_id,
+      card: liveCardStyles.getCardByCustomId(u.custom_id),
+      champion: topChampions.getChampionCount(u.custom_id),
+      weekRank: weekRanks[u.custom_id] || null,
       gameName: c.gameName || null,
       viewers: typeof c.viewers === 'number' ? c.viewers : null,
       connectedAt: c.connectedAt || null
@@ -2149,9 +2467,12 @@ function handlePublicLiveStreams(req, res) {
     if (!u || !u.tiktok_username) return;
     if (String(u.tiktok_username).trim().replace(/^@+/, '').toLowerCase() !== p.username) return;
     byUser[p.username] = {
-      name: u.display_name || u.username || p.username,
+      name: u.tiktok_display_name || p.username,
       tiktok: p.username,
       customId: u.custom_id,
+      card: liveCardStyles.getCardByCustomId(u.custom_id),
+      champion: topChampions.getChampionCount(u.custom_id),
+      weekRank: weekRanks[u.custom_id] || null,
       gameName: p.gameName,
       viewers: typeof p.viewers === 'number' ? p.viewers : null,
       connectedAt: p.since

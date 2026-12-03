@@ -26,8 +26,9 @@ var RANGES = {
     billiards: { name: 'بلياردو ٨',     from: 1300, to: 1399 },
     mafia:     { name: 'المافيا',       from: 1400, to: 1499 },
     codenames: { name: 'كود نيمز',      from: 1500, to: 1599 }, // رقم لكل سباي ماستر (codenames/spy-codes-service.js)
-    coverage:  { name: 'خارج التغطية', from: 1600, to: 1699 }  // coverage/coverage-server.js
-    // 1700–9999 محجوزة لألعاب قادمة
+    phone:     { name: 'غرفة الجوالات', from: 1600, to: 1699 }, // اللعب بدون بث (phone-room/phone-room-service.js)
+    coverage:  { name: 'خارج التغطية', from: 1700, to: 1799 }  // coverage/coverage-server.js
+    // 1800–9999 محجوزة لألعاب قادمة
 };
 
 /**

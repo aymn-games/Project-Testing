@@ -12,6 +12,9 @@
  *   (subscription-service.status) ياخذ خصم خطة فيرو (gamesDiscount — يتحدد من لوحة فيرو)
  *   على كل شراء لفيرو طول ما اشتراكه بالألعاب فعّال. السعر ينحسب هنا بالسيرفر.
  * - الخطط وأسعارها ونسب الخصم تنجاب من سيرفر فيرو (GET /api/veyro/plans) وتنحفظ مؤقتاً.
+ * - باقة «ألعاب + فيرو» (grantBundle): منتج تسليمه 'subscription-veyro:<أشهر>' أو كود
+ *   SUB «يشمل فيرو». فيرو ياخذ نفس مدة الألعاب بالأيام (شهر = 30) بمميزات الخطة
+ *   الشهرية (BUNDLE_PLAN) — ولو اشتراكه بفيرو شغّال بخطة ثانية يتمدد بنفس خطته.
  */
 
 var db = require('../db/database');
@@ -20,6 +23,7 @@ var logger = require('../utils/logger');
 var subscriptionService = require('../subscriptions/subscription-service');
 
 var PLANS_TTL_MS = 10 * 60 * 1000;
+var BUNDLE_PLAN = 'monthly';
 var RETRY_MS = 2 * 60 * 1000;
 var MAX_TRIES = 200;
 var DEFAULT_PLANS = [
@@ -38,6 +42,10 @@ db.exec(
     '  plan TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT \'pending\', tries INTEGER NOT NULL DEFAULT 0,' +
     '  last_error TEXT, created_at INTEGER NOT NULL, sent_at INTEGER)'
 );
+// باقة «ألعاب + فيرو»: days = مدة فيرو بالأيام (بدل مدة الخطة)، label = وصف المصدر بلوحة فيرو
+['days INTEGER', 'label TEXT'].forEach(function (col) {
+    try { db.exec('ALTER TABLE veyro_store_grants ADD COLUMN ' + col); } catch (e) { /* موجود */ }
+});
 
 /* ---------------- خطط فيرو ---------------- */
 var cache = { plans: null, at: 0, loading: null };
@@ -117,6 +125,7 @@ function send(row) {
         return Promise.resolve(false);
     }
     var body = { ref: row.ref, orderId: row.order_id, plan: row.plan, amount: row.amount, user: userPayload(row.user_id) };
+    if (row.days) { body.days = row.days; body.label = row.label || null; }
     return doFetch(apiBase() + '/api/veyro/internal/store-grant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Veyro-Secret': config.veyroStoreSecret },
@@ -125,7 +134,7 @@ function send(row) {
         return r.json().catch(function () { return {}; }).then(function (d) {
             if (r.status === 200 && d && d.success) {
                 db.prepare("UPDATE veyro_store_grants SET status = 'sent', sent_at = ?, tries = tries + 1, last_error = NULL WHERE id = ?").run(Date.now(), row.id);
-                logger.log('Veyro link: order #' + row.order_id + ' → Veyro ' + row.plan + ' for user ' + row.user_id);
+                logger.log('Veyro link: ' + row.ref + ' → Veyro ' + row.plan + (row.days ? ' (' + row.days + ' days)' : '') + ' for user ' + row.user_id);
                 return true;
             }
             throw new Error('veyro ' + r.status + ' ' + ((d && d.error) || ''));
@@ -133,7 +142,7 @@ function send(row) {
     }).catch(function (err) {
         var tries = row.tries + 1;
         db.prepare('UPDATE veyro_store_grants SET tries = ?, last_error = ?, status = ? WHERE id = ?').run(tries, String(err && err.message || err).slice(0, 200), tries >= MAX_TRIES ? 'failed' : 'pending', row.id);
-        logger.error('Veyro link: grant for order #' + row.order_id + ' failed (try ' + tries + '):', err && err.message);
+        logger.error('Veyro link: grant ' + row.ref + ' failed (try ' + tries + '):', err && err.message);
         return false;
     });
 }
@@ -154,6 +163,21 @@ function grant(userId, delivery, amount, orderId, productId) {
     setImmediate(function () { send(row); });
 }
 
+/**
+ * باقة «ألعاب + فيرو»: يسجّل اشتراك فيرو بعدد أيام ويرسله (بنفس الطابور). ما يرمي أخطاء.
+ * ref فريد لكل مصدر ('store:<طلب>:<منتج>' أو 'code:<الكود>')، فالتكرار ما يفعّل مرتين.
+ * المبلغ ما ينرسل: الدفعة كاملة مسجّلة بمتجر الألعاب.
+ */
+function grantBundle(userId, days, ref, orderId, label) {
+    days = Math.floor(Number(days));
+    if (!userId || !(days >= 1) || !ref) return;
+    var info = db.prepare('INSERT OR IGNORE INTO veyro_store_grants (ref, order_id, user_id, plan, amount, created_at, days, label) VALUES (?, ?, ?, ?, 0, ?, ?, ?)')
+        .run(String(ref), Number(orderId) || 0, userId, BUNDLE_PLAN, Date.now(), days, label ? String(label).slice(0, 60) : null);
+    if (!info.changes) return;
+    var row = db.prepare('SELECT * FROM veyro_store_grants WHERE ref = ?').get(String(ref));
+    setImmediate(function () { send(row); });
+}
+
 /** يعيد إرسال اللي ما وصل لفيرو. */
 function retryPending() {
     var rows = db.prepare("SELECT * FROM veyro_store_grants WHERE status = 'pending' ORDER BY id LIMIT 50").all();
@@ -171,6 +195,6 @@ function start() {
 module.exports = {
     plans: plans, refreshPlans: refreshPlans, deliveryOptions: deliveryOptions, planOfDelivery: planOfDelivery,
     isGamesSubscriber: isGamesSubscriber, discountPct: discountPct, priceRowFor: priceRowFor,
-    grant: grant, retryPending: retryPending, start: start, _setFetch: _setFetch,
+    grant: grant, grantBundle: grantBundle, retryPending: retryPending, start: start, _setFetch: _setFetch,
     _setPlans: function (p) { cache.plans = p; cache.at = p ? Date.now() : 0; }
 };

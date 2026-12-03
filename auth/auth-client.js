@@ -568,8 +568,16 @@ function redeemChoiceCode(code, frameType, frameRef) {
 }
 
 /** Admin only — one multi-use "choose your frame" code. excluded: ["catalog:<slug>", "custom:<id>"] */
-function adminGenerateChoiceCode(maxUses, excluded, note) {
-    return request('/api/admin/choice-codes/generate', { method: 'POST', body: { maxUses: maxUses, excluded: excluded || [], note: note || '' } });
+/** كود جماعي جديد ياخذ نسخة من «قائمة الكود الجماعي» المحفوظة. */
+function adminGenerateChoiceCode(maxUses, note) {
+    return request('/api/admin/choice-codes/generate', { method: 'POST', body: { maxUses: maxUses, note: note || '' } });
+}
+/** قائمة الكود الجماعي: الإطارات اللي يضيفها الأدمن بيده ["catalog:<slug>"|"custom:<id>"]. */
+function adminGetChoicePool() {
+    return request('/api/admin/choice-codes/pool', { method: 'GET' });
+}
+function adminSetChoicePool(frames) {
+    return request('/api/admin/choice-codes/pool', { method: 'POST', body: { frames: frames || [] } });
 }
 
 /** Admin only — list "choose your frame" codes with their usage. */
@@ -577,6 +585,14 @@ function adminListChoiceCodes() {
     return request('/api/admin/choice-codes', { method: 'GET' });
 }
 /** Admin only — frames permanently excluded from every choice code: ["catalog:<slug>"|"custom:<id>"] */
+/** مين عنده هذا الإطار: {owners:[{userId, username, customId, tiktokUsername, grantedBy, grantedByLabel, grantedAt, code}]} */
+function adminGetFrameOwners(frameType, frameRef) {
+    return request('/api/admin/collectibles/frame-owners?frameType=' + encodeURIComponent(frameType) + '&frameRef=' + encodeURIComponent(frameRef), { method: 'GET' });
+}
+/** سحب الإطار من كل اللي أخذوه بكود — {revoked: عدد} */
+function adminRevokeFrameFromCodes(frameType, frameRef) {
+    return request('/api/admin/collectibles/revoke-from-codes', { method: 'POST', body: { frameType: frameType, frameRef: String(frameRef) } });
+}
 function adminGetChoiceExcluded() {
     return request('/api/admin/choice-codes/excluded', { method: 'GET' });
 }
@@ -651,6 +667,10 @@ function redeemSubscriptionCode(code, mode) {
     return request('/api/subscription/redeem', { method: 'POST', body: { code: code, mode: mode || null } });
 }
 /** يوم التجربة المجاني — مرة وحدة لكل حساب ولكل حساب تيك توك (backend: startTrial). */
+/** نبضة صفحة لعبة للدقائق المجانية اليومية (auth/game-access-guard.js). يرجع { success, free }. */
+function freeMinutesTick(game) {
+    return request('/api/subscription/free-tick', { method: 'POST', body: { game: game || '' } });
+}
 function startSubscriptionTrial() {
     return request('/api/subscription/trial', { method: 'POST' });
 }
@@ -660,9 +680,9 @@ function pauseSubscription() {
 function resumeSubscription() {
     return request('/api/subscription/resume', { method: 'POST', body: {} });
 }
-/** Admin only. months: أشهر باقة فعّالة (subscription_plans). */
-function adminGenerateSubscriptionCodes(months, count, note) {
-    return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '' } });
+/** Admin only. months: أشهر باقة فعّالة (subscription_plans). withVeyro: كود «ألعاب + فيرو». */
+function adminGenerateSubscriptionCodes(months, count, note, withVeyro) {
+    return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '', withVeyro: withVeyro === true } });
 }
 function adminListSubscriptionCodes() {
     return request('/api/admin/subscription-codes', { method: 'GET' });
@@ -745,6 +765,28 @@ function equipFrame(frameType, frameRef) {
     return request('/api/collectibles/equip', { method: 'POST', body: { frameType: frameType, frameRef: frameRef } });
 }
 
+/** Owner saves the custom name on a frame that allows it (frame.nameCustomizable).
+ * style: {text, font, color, size} — empty text goes back to the TikTok name.
+ * result.error: not_owned | not_customizable | name_too_long | invalid_chars |
+ * invalid_name | invalid_font | invalid_color */
+function setFrameName(frameType, frameRef, style) {
+    style = style || {};
+    return request('/api/collectibles/frame-name', { method: 'POST', body: {
+        frameType: frameType, frameRef: frameRef, text: style.text, font: style.font, color: style.color, size: style.size
+    } });
+}
+
+/** Owner picks the colour of a coloured package (frame.skin / frame.skinColors) —
+ * applies to the frame and both cards. result.error: invalid_skin | invalid_color | not_owned */
+function setSkinColor(skin, color) {
+    return request('/api/collectibles/skin-color', { method: 'POST', body: { skin: skin, color: color } });
+}
+
+/** Admin only — clears a user's custom name on a frame (back to the TikTok name). */
+function adminResetFrameName(userId, frameType, frameRef) {
+    return request('/api/admin/collectibles/frame-name-reset', { method: 'POST', body: { userId: userId, frameType: frameType, frameRef: frameRef } });
+}
+
 /** Owner redeems a purchased code (e.g. "AGP-7K3M-Q9XD") — a frame, an
  * elimination card, a win card or a bundle. result.kind: frame | elim | win |
  * bundle (result.frame / result.card / result.bundle + result.granted +
@@ -779,10 +821,11 @@ function adminListBundles() {
 function adminCreateBundle(name, items) {
     return request('/api/admin/bundles', { method: 'POST', body: { name: name, items: items } });
 }
-function adminGenerateBundleCodes(bundleId, count, note) {
+/** maxUses > 1 = كود واحد مشترك يستخدمه هالعدد من الناس (كل واحد ياخذ الباكج كامل). */
+function adminGenerateBundleCodes(bundleId, count, note, maxUses) {
     return request('/api/admin/bundle-codes/generate', {
         method: 'POST',
-        body: { bundleId: bundleId, count: count, note: note || '' }
+        body: { bundleId: bundleId, count: count, note: note || '', maxUses: maxUses || null }
     });
 }
 /** Admin only — burns (cancels) an unused code of any kind, e.g. after a refund.
@@ -798,6 +841,22 @@ function adminListFrameCodes() {
 
 /** Owner toggles their entrance on/off without deleting it (template/text
  * stay saved for one-click re-enable). */
+/** Owner picks one of their owned entrances (nitro/royal/princess/storm/notes). */
+function equipEntrance(key) {
+    return request('/api/entrance/equip', { method: 'POST', body: { key: key } });
+}
+/** Owner edits their entrance text and/or colour preset. settings: {text?, color?} */
+function updateEntranceSettings(settings) {
+    return request('/api/entrance/settings', { method: 'POST', body: settings || {} });
+}
+/** Admin only — grant (or revoke with revoke:true) one entrance to a user. */
+function adminGrantEntrance(userId, key, revoke) {
+    return request('/api/admin/entrance/grant', { method: 'POST', body: { userId: userId, key: key, revoke: Boolean(revoke) } });
+}
+/** Admin only — a user's entrances: {catalog, owned, active}. */
+function adminGetUserEntrances(userId) {
+    return request('/api/admin/entrances?userId=' + encodeURIComponent(userId || ''), { method: 'GET' });
+}
 function toggleEntrance(enabled) {
     return request('/api/entrance/toggle', { method: 'POST', body: { enabled: Boolean(enabled) } });
 }
@@ -839,14 +898,46 @@ function setCharacter(kind) {
     return request('/api/character/set', { method: 'POST', body: { kind: kind || null } });
 }
 
+/** شكل الشخصية كامل (ملامح MafiaLooks: girl, skin, hair, hairC, shirt, pants, outfit, accs, accC)، أو null = عشوائي.
+ * يطلع مع اللاعب بالألعاب ثلاثية الأبعاد وبالمافيا (docs/CHARACTERS.md). */
+function setCharacterLook(look) {
+    return request('/api/character/look', { method: 'POST', body: { look: look || null } });
+}
+function getCharacterLook() {
+    return request('/api/character/look');
+}
+
 /** Called on round/match end. participants: [{tiktokUsername, won}].
  * options.teamGame: true for two-team games (smaller per-player win bonus,
  * see backend/points/points-service.js). */
 function reportRoundCompletion(participants, durationMs, options) {
     return request('/api/points/round-complete', {
         method: 'POST',
-        body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame) }
+        body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame), game: (options && options.game) || currentGameId() }
     });
+}
+
+/* معرّف اللعبة من مسار الصفحة (games/<id>/ أو discord-games/<id>/) — لمهمة
+ * «العب لعبتين مختلفتين» بعملات أيمن. بدون تعديل بكل لعبة. */
+function currentGameId() {
+    var m = String((window.location && window.location.pathname) || '').match(/\/(?:games|discord-games)\/([^\/]+)/);
+    return m ? m[1] : 'dashboard';
+}
+
+/* عملات أيمن — backend/coins/coins-service.js */
+function getCoinWallet() {
+    return request('/api/coins/wallet', { method: 'GET' });
+}
+function redeemCoinItem(itemId) {
+    return request('/api/coins/redeem', { method: 'POST', body: { itemId: itemId } });
+}
+/** إهداء عملات. target = ID البروفايل أو يوزر تيك توك، source = 'main' (رصيدك) أو 'pool' (رصيد التوزيع، للستريمر). */
+function grantCoins(target, amount, source) {
+    return request('/api/coins/grant', { method: 'POST', body: { target: target, amount: amount, source: source || 'main' } });
+}
+/** معاينة المستلم (الاسم والصورة) قبل الإهداء. */
+function lookupCoinRecipient(query) {
+    return request('/api/coins/lookup?q=' + encodeURIComponent(query), { method: 'GET' });
 }
 
 /* TikTok username of an AGP player: ids from the TikTok adapter are
@@ -879,7 +970,7 @@ function reportMatchPoints(opts) {
         return { tiktokUsername: tiktokUsernameForPlayer(p), won: Boolean(p && winners[p.id]) };
     }).filter(function (p) { return p.tiktokUsername; });
     if (!participants.length) return Promise.resolve(null);
-    return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame) })
+    return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame), game: opts.game })
         .catch(function () { return null; });
 }
 
@@ -895,6 +986,23 @@ function adminUpdateStreamerLevel(slug, fields) {
         method: 'POST',
         body: Object.assign({ slug: slug }, fields)
     });
+}
+
+/* Admin only — manual streamer hours (compensate/deduct), see
+ * backend/points/streamer-hours.js. hours < 0 = deduction. */
+function adminListHoursAdjustments(userId) {
+    return request('/api/admin/streamer-hours/adjustments' + (userId ? '?userId=' + encodeURIComponent(userId) : ''), { method: 'GET' });
+}
+
+function adminAdjustStreamerHours(userId, hours, effectiveAt, reason) {
+    return request('/api/admin/streamer-hours/adjust', {
+        method: 'POST',
+        body: { userId: userId, hours: hours, effectiveAt: effectiveAt, reason: reason || '' }
+    });
+}
+
+function adminDeleteHoursAdjustment(id) {
+    return request('/api/admin/streamer-hours/adjustments/delete', { method: 'POST', body: { id: id } });
 }
 
 /** Only admin accounts can access the streamer dashboard (dashboard-core);
@@ -927,6 +1035,11 @@ function hasSubscriptionAccess(user) {
 function canPlayGames(user) {
     if (!user) return false;
     if (user.role === 'admin') return true;
+    // «غرفة الجوالات» (اللعب بدون بث — phone-room.html): صلاحية يمنحها الأدمن
+    // بنفسه لكل حساب، فتفتح الألعاب بدون شرط ستريمر/ربط/اشتراك. الاتصال ببث
+    // حقيقي يبقى بنفس شروطه بالخادم (ws-server.js checkStreamConnectAllowed).
+    // بدون اشتراك: تنحسب من الدقائق المجانية اليومية (subscription_access يشملها).
+    if (user.permissions && user.permissions.phone_rooms) return hasSubscriptionAccess(user);
     if (!hasSubscriptionAccess(user)) return false;
     // Admin-granted full access: every game on any stream, no streamer
     // account or TikTok link needed (see admin.html → منح الصلاحيات).
@@ -958,6 +1071,12 @@ function getRecentSupporters(limit) {
     var path = '/api/supporters/recent';
     if (limit) path += '?limit=' + encodeURIComponent(limit);
     return request(path, { method: 'GET' });
+}
+
+/** تصنيف «الأسبوع الماضي» المحفوظ: توب الاستريمرز بالساعات واللاعبين بالفوز
+ * للأسبوع اللي خلص (backend/stats/last-week-ranking-service.js). */
+function getLastWeekRanking() {
+    return request('/api/public/last-week-ranking', { method: 'GET' });
 }
 
 /** Top streamers by total stream hours. Returns TikTok username + hours
@@ -1051,6 +1170,18 @@ function adminAddPartner(customId, category) {
 
 function adminDeletePartner(id) {
     return request('/api/admin/partners/delete', { method: 'POST', body: { id: id } });
+}
+
+/* Featured live-stream cards — see backend/live-cards/live-card-styles-service.js */
+
+function adminListLiveCardStyles() {
+    return request('/api/admin/live-card-styles', { method: 'GET' });
+}
+
+/** style: a key from STYLES, or null to reset to the normal card.
+ * sponsor/host: optional card lines («البث برعاية …» / «يقدّم البث: …»). */
+function adminSetLiveCardStyle(customId, style, sponsor, host) {
+    return request('/api/admin/live-card-styles', { method: 'POST', body: { customId: customId, style: style || null, sponsor: sponsor || '', host: host || '' } });
 }
 
 /* Event theme — see backend/theme/site-theme-service.js */
@@ -1251,6 +1382,9 @@ global.AGPAuth = {
     adminSetEntrance: adminSetEntrance,
     adminClearEntrance: adminClearEntrance,
     equipFrame: equipFrame,
+    setFrameName: setFrameName,
+    setSkinColor: setSkinColor,
+    adminResetFrameName: adminResetFrameName,
     challengeSearch: challengeSearch,
     challengeInbox: challengeInbox,
     challengePresence: challengePresence,
@@ -1265,6 +1399,10 @@ global.AGPAuth = {
     adminGenerateChoiceCode: adminGenerateChoiceCode,
     adminListChoiceCodes: adminListChoiceCodes,
     adminGetChoiceExcluded: adminGetChoiceExcluded,
+    adminGetChoicePool: adminGetChoicePool,
+    adminSetChoicePool: adminSetChoicePool,
+    adminGetFrameOwners: adminGetFrameOwners,
+    adminRevokeFrameFromCodes: adminRevokeFrameFromCodes,
     adminSetChoiceExcluded: adminSetChoiceExcluded,
     adminGetWinReward: adminGetWinReward,
     adminSetWinReward: adminSetWinReward,
@@ -1292,6 +1430,7 @@ global.AGPAuth = {
     grantWinCode: grantWinCode,
     getMyGrants: getMyGrants,
     getSubscription: getSubscription,
+    freeMinutesTick: freeMinutesTick,
     redeemSubscriptionCode: redeemSubscriptionCode,
     pauseSubscription: pauseSubscription,
     resumeSubscription: resumeSubscription,
@@ -1317,6 +1456,10 @@ global.AGPAuth = {
     adminBurnCode: adminBurnCode,
     adminListFrameCodes: adminListFrameCodes,
     toggleEntrance: toggleEntrance,
+    equipEntrance: equipEntrance,
+    updateEntranceSettings: updateEntranceSettings,
+    adminGrantEntrance: adminGrantEntrance,
+    adminGetUserEntrances: adminGetUserEntrances,
     adminGrantElimCard: adminGrantElimCard,
     adminRevokeElimCard: adminRevokeElimCard,
     toggleElimCard: toggleElimCard,
@@ -1324,16 +1467,26 @@ global.AGPAuth = {
     adminRevokeWinCard: adminRevokeWinCard,
     toggleWinCard: toggleWinCard,
     setCharacter: setCharacter,
+    setCharacterLook: setCharacterLook,
+    getCharacterLook: getCharacterLook,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
+    getCoinWallet: getCoinWallet,
+    redeemCoinItem: redeemCoinItem,
+    grantCoins: grantCoins,
+    lookupCoinRecipient: lookupCoinRecipient,
     getStreamerLevels: getStreamerLevels,
     adminUpdateStreamerLevel: adminUpdateStreamerLevel,
+    adminListHoursAdjustments: adminListHoursAdjustments,
+    adminAdjustStreamerHours: adminAdjustStreamerHours,
+    adminDeleteHoursAdjustment: adminDeleteHoursAdjustment,
     canAccessDashboard: canAccessDashboard,
     isStreamerAccount: isStreamerAccount,
     canPlayGames: canPlayGames,
     needsWelcome: needsWelcome,
     completeWelcome: completeWelcome,
     adminResetWelcome: adminResetWelcome,
+    getLastWeekRanking: getLastWeekRanking,
     getTopStreamers: getTopStreamers,
     getTopStreamersByParticipations: getTopStreamersByParticipations,
     getUserWeeklyRanks: getUserWeeklyRanks,
@@ -1353,6 +1506,8 @@ global.AGPAuth = {
     adminListPartners: adminListPartners,
     adminAddPartner: adminAddPartner,
     adminDeletePartner: adminDeletePartner,
+    adminListLiveCardStyles: adminListLiveCardStyles,
+    adminSetLiveCardStyle: adminSetLiveCardStyle,
     getSiteTheme: getSiteTheme,
     adminSetSiteTheme: adminSetSiteTheme,
     adminClearSiteTheme: adminClearSiteTheme,

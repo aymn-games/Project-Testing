@@ -15,6 +15,8 @@
  *   'subscription:<أشهر>' بـstore-service.js)، والأدمن (adjustDays/end/unpause).
  *   كل حدث ينكتب بـsubscription_events (يظهر للستريمر كسجل مختصر).
  * - الباقات (subscription_plans): الأشهر + رصيد التعليق، يديرها الأدمن.
+ * - «ألعاب + فيرو»: كود with_veyro=1 يفعّل كمان اشتراك فيرو بنفس المدة (شهر = 30 يوم)
+ *   عبر store/veyro-link.js grantBundle (طابور يعيد المحاولة). المتجر: 'subscription-veyro:<أشهر>'.
  * - القفل: hasActiveSubscription(userId) — يشتغل تلقائياً من
  *   config.subscriptionStartAt (1 ديسمبر 2026) أو يدوياً بـconfig.subscriptionEnforcement
  *   (isEnforced). قبلها يرجع true دائماً. بعدها فيه أيام سماح بعد الانتهاء
@@ -26,6 +28,8 @@
  * - التجربة المجانية (startTrial): يوم واحد يفعّله الستريمر بنفسه من البروفايل،
  *   بعد بدء القفل، لحساب ما عمره اشترك وتيك توكه مربوط. حساب التيك توك ينحفظ
  *   بـsubscription_trials (يوزر + open_id) فما ياخذ تجربة ثانية بأي حساب ثاني.
+ *   التجربة (is_trial=1) بدون أيام سماح: أول ما تخلص يدخل على الدقائق المجانية
+ *   اليومية (free-minutes-service.js). أي اشتراك حقيقي بعدها يصفّر is_trial (clearTrial).
  * الجداول streamer_subscriptions وsubscription_codes وsubscription_events
  * وsubscription_plans بـbackend/db/database.js.
  */
@@ -57,6 +61,12 @@ function parsePermissions(p) {
 function isStreamerUser(u) {
     if (!u) return false;
     return u.role === 'admin' || Boolean(u.is_streamer) || Boolean(parsePermissions(u.permissions).can_run_games);
+}
+
+/** يقدر يفعّل كود اشتراك: ستريمر، أو صلاحية «تشغيل كامل» أو «غرفة الجوالات» (تنحسب عليهم الدقائق المجانية). */
+function canRedeem(u) {
+    var p = u ? parsePermissions(u.permissions) : {};
+    return isStreamerUser(u) || Boolean(p.full_game_access) || Boolean(p.phone_rooms);
 }
 
 function normalizeCode(raw) {
@@ -119,6 +129,15 @@ function savePlan(input) {
         .run(months, name, pauses, active, _now());
     logger.log('Subscriptions: plan saved (' + months + ' months, ' + pauses + ' pauses, active=' + active + ')');
     return { success: true, plan: planFor(months) };
+}
+
+/** أيام السماح بعد الانتهاء بالـms — يوم التجربة (is_trial) بدون سماح. */
+function graceMsFor(row) {
+    return row && row.is_trial ? 0 : config.subscriptionGraceDays * DAY_MS;
+}
+/** اشتراك حقيقي انضاف (كود/متجر/منح الأدمن): ما عاد تجربة. لازم بعد أي منح. */
+function clearTrial(userId) {
+    db.prepare('UPDATE streamer_subscriptions SET is_trial = 0 WHERE user_id = ? AND is_trial = 1').run(userId);
 }
 
 /** فكّ التعليق تلقائياً لو خلصت الـ5 أيام (يُستدعى قبل أي قراءة أو تعديل). */
@@ -186,7 +205,7 @@ function status(userId) {
             pauseMaxDays: PAUSE_MAX_MS / DAY_MS,
             // تنبيه قرب الانتهاء (≤5 أيام) — المعلّق ما يتنبّه لأن أيامه متجمّدة
             expiringSoon: active && !paused && remaining <= EXPIRING_SOON_MS,
-            graceUntil: active ? null : row.ends_at + config.subscriptionGraceDays * DAY_MS
+            graceUntil: active ? null : row.ends_at + graceMsFor(row)
         }
     };
 }
@@ -211,7 +230,7 @@ function hasActiveSubscription(userId) {
     var row = settle(getRow(userId));
     if (!row) return false;
     if (row.open_ended || row.paused_at) return true;
-    return _now() < row.ends_at + config.subscriptionGraceDays * DAY_MS;
+    return _now() < row.ends_at + graceMsFor(row);
 }
 
 /** للمتصفح (/api/auth/me): هل يقدر يشغّل الألعاب؟ الأدمن دائماً. */
@@ -273,6 +292,7 @@ function applyGrant(userId, months, pauses, mode, source, ref) {
         db.prepare('UPDATE streamer_subscriptions SET open_carry_ms = open_carry_ms + ?, months_total = months_total + ?, pauses_allowed = pauses_allowed + ?, updated_at = ? WHERE user_id = ?')
             .run(add, months, pauses, t, userId);
         logEvent(userId, 'extend', source, ref, months, add);
+        clearTrial(userId);
         return 'extend';
     }
     var activeNow = row && (row.paused_at || row.ends_at > t);
@@ -294,6 +314,7 @@ function applyGrant(userId, months, pauses, mode, source, ref) {
         ).run(userId, t, t + add, months, pauses, t);
     }
     logEvent(userId, applied === 'new' ? 'activate' : applied, source, ref, months, add);
+    clearTrial(userId);
     return applied;
 }
 
@@ -315,7 +336,7 @@ function grantFromStore(userId, months, orderId) {
 }
 
 /**
- * تفعيل كود اشتراك. لحسابات الستريمر فقط.
+ * تفعيل كود اشتراك. لحسابات الستريمر وصلاحيتي «تشغيل كامل» و«غرفة الجوالات» فقط.
  * mode (للاشتراك الفعّال):
  *   'extend' تمديد — يضيف مدة الكود على نهاية الاشتراك الحالي ويزيد رصيد التعليق.
  *   'renew'  تجديد — دورة جديدة من الحين بمدة الكود + الأيام الباقية (ما تضيع)،
@@ -326,7 +347,7 @@ function grantFromStore(userId, months, orderId) {
 function redeem(user, rawCode, mode) {
     if (mode != null && mode !== 'extend' && mode !== 'renew') return { success: false, error: 'invalid_mode' };
     var me = db.prepare('SELECT id, role, is_streamer, permissions FROM users WHERE id = ?').get(user.id);
-    if (!isStreamerUser(me)) return { success: false, error: 'not_streamer' };
+    if (!canRedeem(me)) return { success: false, error: 'not_streamer' };
     var code = normalizeCode(rawCode);
     if (!/^SUB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return { success: false, error: 'invalid_code' };
     var result = db.transaction(function () {
@@ -338,40 +359,47 @@ function redeem(user, rawCode, mode) {
         var t = _now();
         var used = db.prepare('UPDATE subscription_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL').run(user.id, t, code);
         if (used.changes !== 1) throw new Error('code_race');
-        return { success: true, months: c.months, mode: applied };
+        return { success: true, months: c.months, mode: applied, veyro: Boolean(c.with_veyro) };
     })();
-    if (result.success) logger.log('Subscriptions: user ' + user.id + ' redeemed ' + code + ' (' + result.months + ' months)');
+    if (result.success) {
+        logger.log('Subscriptions: user ' + user.id + ' redeemed ' + code + ' (' + result.months + ' months' + (result.veyro ? ' + Veyro' : '') + ')');
+        // require هنا لأن veyro-link يستورد هذا الملف
+        if (result.veyro) {
+            try { require('../store/veyro-link').grantBundle(user.id, result.months * 30, 'code:' + code, 0, 'كود ألعاب ' + code); }
+            catch (err) { logger.error('Subscriptions: Veyro grant for ' + code + ' failed:', err); }
+        }
+    }
     return result;
 }
 
-/** الأدمن: توليد أكواد. @returns {{success: boolean, codes?: string[], error?: string}} */
-function generateCodes(months, count, note) {
+/** الأدمن: توليد أكواد. withVeyro = «ألعاب + فيرو». @returns {{success: boolean, codes?: string[], error?: string}} */
+function generateCodes(months, count, note, withVeyro) {
     months = Math.floor(Number(months));
     count = Math.floor(Number(count));
     var plan = planFor(months);
     if (!plan || !plan.active) return { success: false, error: 'invalid_months' };
     if (!count || count < 1 || count > MAX_CODES_PER_BATCH) return { success: false, error: 'invalid_count' };
-    var insert = db.prepare('INSERT OR IGNORE INTO subscription_codes (code, months, pauses, note, created_at) VALUES (?, ?, ?, ?, ?)');
+    var insert = db.prepare('INSERT OR IGNORE INTO subscription_codes (code, months, pauses, note, created_at, with_veyro) VALUES (?, ?, ?, ?, ?, ?)');
     var codes = [];
     db.transaction(function () {
         var tries = 0;
         while (codes.length < count && tries++ < count * 20) {
             var c = randomCode();
-            if (insert.run(c, months, plan.pauses, String(note || '').slice(0, 200), _now()).changes === 1) codes.push(c);
+            if (insert.run(c, months, plan.pauses, String(note || '').slice(0, 200), _now(), withVeyro ? 1 : 0).changes === 1) codes.push(c);
         }
     })();
-    logger.log('Subscriptions: generated ' + codes.length + ' codes (' + months + ' months)');
+    logger.log('Subscriptions: generated ' + codes.length + ' codes (' + months + ' months' + (withVeyro ? ' + Veyro' : '') + ')');
     return { success: true, codes: codes };
 }
 
 /** الأدمن: آخر الأكواد مع حالتها ومين فعّلها. */
 function listCodes() {
     return db.prepare(
-        'SELECT c.code, c.months, c.note, c.created_at, c.redeemed_at, c.burned_at, u.username, u.display_name, u.custom_id ' +
+        'SELECT c.code, c.months, c.with_veyro, c.note, c.created_at, c.redeemed_at, c.burned_at, u.username, u.display_name, u.custom_id ' +
         'FROM subscription_codes c LEFT JOIN users u ON u.id = c.redeemed_by ORDER BY c.created_at DESC LIMIT 300'
     ).all().map(function (r) {
         return {
-            code: r.code, months: r.months, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
+            code: r.code, months: r.months, veyro: Boolean(r.with_veyro), note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
             redeemedBy: r.redeemed_at ? { name: r.display_name || r.username, customId: r.custom_id } : null
         };
     });
@@ -389,12 +417,16 @@ function burnCode(rawCode) {
 /** الأدمن: كل المشتركين مع حالتهم (الفعّال أولاً، ثم الأقرب انتهاءً). */
 function listSubscribers() {
     var rows = db.prepare(
-        'SELECT s.user_id, u.username, u.display_name, u.custom_id, u.tiktok_username FROM streamer_subscriptions s JOIN users u ON u.id = s.user_id'
+        'SELECT s.user_id, u.username, u.display_name, u.custom_id, u.tiktok_username, u.tiktok_verified, u.tiktok_display_name, u.tiktok_avatar_url ' +
+        'FROM streamer_subscriptions s JOIN users u ON u.id = s.user_id'
     ).all();
     return rows.map(function (r) {
         var st = status(r.user_id).subscription;
         return {
-            userId: r.user_id, name: r.display_name || r.username, customId: r.custom_id, tiktok: r.tiktok_username || null,
+            userId: r.user_id, name: r.display_name || r.username, username: r.username || null, customId: r.custom_id, tiktok: r.tiktok_username || null,
+            // لخانة «الحسابات المشتركة» بلوحة الأدمن: اسم وصورة حساب التيك توك الموثّق
+            tiktokName: r.tiktok_verified ? (r.tiktok_display_name || null) : null, tiktokAvatar: r.tiktok_verified ? (r.tiktok_avatar_url || null) : null,
+            startedAt: st.startedAt,
             active: st.active, openEnded: st.openEnded, carryMs: st.carryMs || 0, paused: st.paused, remainingMs: st.remainingMs, endsAt: st.endsAt, months: st.months,
             pausesUsed: st.pausesUsed, pausesAllowed: st.pausesAllowed, expiringSoon: st.expiringSoon
         };
@@ -420,6 +452,7 @@ function adjustDays(userId, days) {
     var base = days > 0 && !row.paused_at && row.ends_at < t ? t : row.ends_at;
     db.prepare('UPDATE streamer_subscriptions SET ends_at = ?, updated_at = ? WHERE user_id = ?').run(base + ms, t, userId);
     logEvent(userId, days > 0 ? 'admin_add' : 'admin_subtract', 'admin', null, 0, Math.abs(ms));
+    if (days > 0) clearTrial(userId);
     logger.log('Subscriptions: admin adjusted user ' + userId + ' by ' + days + ' days');
     return { success: true };
 }
@@ -472,6 +505,7 @@ function grantDays(userId, days) {
         logEvent(userId, 'admin_grant', 'admin', null, 0, ms);
         return 'new';
     })();
+    if (mode !== 'open_ended') clearTrial(userId);
     if (mode === 'open_ended') return { success: false, error: 'open_ended' };
     logger.log('Subscriptions: admin granted ' + days + ' days to user ' + userId + ' (' + mode + ')');
     return { success: true, mode: mode };
@@ -500,6 +534,7 @@ function setOpenEnded(userId, on) {
                     .run(carry, t, pausedFor, t, userId);
             }
             logEvent(userId, 'admin_open', 'admin', null, 0, 0);
+            clearTrial(userId);
             return { success: true };
         }
         if (!row || !row.open_ended) return { success: false, error: 'not_open' };
@@ -550,8 +585,8 @@ function startTrial(user) {
         var t = _now();
         var ins = db.prepare('INSERT OR IGNORE INTO subscription_trials (tiktok_key, user_id, created_at) VALUES (?, ?, ?)');
         trialKeys(info._user).forEach(function (k) { ins.run(k, user.id, t); });
-        db.prepare('INSERT INTO streamer_subscriptions (user_id, started_at, ends_at, months_total, pauses_allowed, pauses_used, paused_total_ms, paused_at, pause_until, open_ended, open_carry_ms, updated_at) ' +
-            'VALUES (?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, 0, ?)').run(user.id, t, t + TRIAL_MS, t);
+        db.prepare('INSERT INTO streamer_subscriptions (user_id, started_at, ends_at, months_total, pauses_allowed, pauses_used, paused_total_ms, paused_at, pause_until, open_ended, open_carry_ms, updated_at, is_trial) ' +
+            'VALUES (?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, 0, ?, 1)').run(user.id, t, t + TRIAL_MS, t);
         logEvent(user.id, 'trial', 'user', null, 0, TRIAL_MS);
         return { success: true };
     })();
@@ -575,7 +610,6 @@ function compensateAll(days, note) {
     if (!days || days < 1 || days > MAX_COMPENSATE_DAYS) return { success: false, error: 'invalid_days' };
     var ms = days * DAY_MS;
     var ref = String(note || '').trim().slice(0, 100) || null;
-    var graceMs = config.subscriptionGraceDays * DAY_MS;
     var count = db.transaction(function () {
         var t = _now();
         var n = 0;
@@ -584,7 +618,7 @@ function compensateAll(days, note) {
             if (!row || row.open_ended) return;
             var base;
             if (row.paused_at || row.ends_at > t) base = row.ends_at;
-            else if (t < row.ends_at + graceMs) base = t;
+            else if (t < row.ends_at + graceMsFor(row)) base = t;
             else return;
             db.prepare('UPDATE streamer_subscriptions SET ends_at = ?, updated_at = ? WHERE user_id = ?').run(base + ms, t, row.user_id);
             logEvent(row.user_id, 'admin_compensate', 'admin', ref, 0, ms);

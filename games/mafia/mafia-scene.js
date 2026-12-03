@@ -19,6 +19,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildChar, swayHair, bakeChar, faceZ, SIT_Y, CHAR_SIZE } from '../../js/agp-look-char.js';   // الشخصيات نفسها (مشتركة مع البروفايل والألعاب)
 
 const L = window.MafiaLooks;
 const TAU = Math.PI * 2;
@@ -109,7 +113,7 @@ function makeBubble() {
     const c = document.createElement('canvas'); c.width = 640; c.height = 260;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    sp.renderOrder = 11; sp.userData = { c, tex, key: '' }; sp.scale.set(2.9, 2.9 * 260 / 640, 1); sp.visible = false;
+    sp.renderOrder = 11; sp.userData = { c, tex, key: '' }; sp.scale.set(4, 4 * 260 / 640, 1);   // كبيرة عشان تنقرا بالبث (الكاميرا بعيدة وثابتة) sp.visible = false;
     return sp;
 }
 function drawBubble(sp, text) {
@@ -143,8 +147,7 @@ function drawBadge(sp, text, color) {
 }
 
 // ---------------------------------------------------------------- الشخصية (نفس تصميم شخصيات «سفينة النجاة» — games/survival-ship/ship3d.js)
-const CHAR_K = 0.72;   // مقياس الشخصية بالساحة (وحدات السفينة أكبر)
-const SIT_Y = -0.12;   // نزول الجسم وهو جالس عشان الحوض يركب على الكرسي
+const TAG_Y = (2.45 + 0.16 * 0.55) * CHAR_SIZE;   // لافتة الاسم فوق الرأس (2.45 + طول الرقبة NECK × CHAR_K)، وتكبر مع حجم الشخصية
 const GEO_HI = {
     head: new THREE.SphereGeometry(0.62, 28, 22),
     ear: new THREE.SphereGeometry(0.13, 12, 10),
@@ -170,7 +173,7 @@ const GEO_HI = {
     backHair: new THREE.SphereGeometry(0.5, 18, 14),
     cap: new THREE.SphereGeometry(0.475, 32, 16, 0, TAU, 0, 1.3),
     blob: new THREE.SphereGeometry(0.17, 12, 10),
-    stool: new THREE.CylinderGeometry(0.3, 0.26, 0.42, 18)
+    stool: new THREE.CylinderGeometry(0.3, 0.26, 0.3, 18)
 };
 
 // نسخة خفيفة للحلقات البعيدة (أقل تقسيمات) — نفس الأشكال بمثلثات أقل بكثير
@@ -193,187 +196,13 @@ const GEO_LO = Object.assign({}, GEO_HI, {
     blob: new THREE.SphereGeometry(0.17, 6, 5)
 });
 
-/**
- * يبني شخصية بتصميم السفينة (رأس كبير، ياقة بيضاء وحزام وزر، جزمة بيضاء).
- * opts.outfit = 'doctor'|'detective'|'shadow' للشخصيات الخاصة.
- * يرجع {root, body, head, armL, armR, legs, eyes, mats, torso, sit(bool)} — root أصله عند الأرض.
- */
-function buildChar(look, opts) {
-    opts = opts || {};
-    const GEO = opts.lite ? GEO_LO : GEO_HI;
-    const C = L.colors(look);
-    const shadow = opts.outfit === 'shadow';
-    const S = (c, o) => mat(c, Object.assign({ roughness: 0.55 }, o || {}));
-    const outfitC = opts.outfit === 'doctor' ? '#f4f6f8' : opts.outfit === 'detective' ? '#8a6a45' : shadow ? '#0b0b10' : C.shirt;
-    const skinM = shadow ? S('#0b0b10', { roughness: 1 }) : S(C.skin, { roughness: 0.5 });
-    const outfitM = S(outfitC), shadeM = S(new THREE.Color(outfitC).multiplyScalar(0.75).getStyle());
-    const pantsM = S(shadow ? '#0b0b10' : opts.outfit === 'doctor' ? '#2c8f86' : C.pants);
-    const shoeM = S(shadow ? '#000' : '#f8fafc'), soleM = S(shadow ? '#000' : '#334155');
-    const hairM = S(C.hair, { roughness: 0.45 });
-    const whiteM = S(shadow ? '#0b0b10' : '#ffffff'), btnM = S(shadow ? '#0b0b10' : '#fde68a');
-    const mats = [skinM, outfitM, shadeM, pantsM, shoeM, soleM, hairM, whiteM, btnM];
-    const add = (geo, m, x, y, z, par) => { const o = mesh(geo, m, x, y, z); par.add(o); return o; };
-
-    const root = new THREE.Group(), body = new THREE.Group(); body.scale.setScalar(CHAR_K); root.add(body);
-    // الأرجل: فخذ من الحوض، والركبة محور للساق (جلوس = فخذ للأمام وساق للأسفل)
-    const legs = [-0.17, 0.17].map((x) => {
-        const hip = new THREE.Group(); hip.position.set(x, 0.78, 0); body.add(hip);
-        add(GEO.leg, pantsM, 0, -0.17, 0, hip);
-        const knee = new THREE.Group(); knee.position.y = -0.36; hip.add(knee);
-        add(GEO.leg, pantsM, 0, -0.14, 0, knee);
-        add(GEO.shoe, shoeM, 0, -0.34, 0.07, knee).scale.set(1, 0.62, 1.35);
-        if (!opts.lite) add(GEO.sole, soleM, 0, -0.41, 0.07, knee);
-        return { hip, knee };
-    });
-    const torso = add(GEO.torso, outfitM, 0, 1.18, 0, body); torso.scale.set(1, 1, 0.82);
-    if (!opts.lite) {
-        add(GEO.collar, whiteM, 0, 1.52, 0, body).rotation.x = Math.PI / 2;
-        add(GEO.belt, shadeM, 0, 0.93, 0, body);
-        add(GEO.button, btnM, 0, 1.22, 0.31, body);
-    }
-    const arm = (s) => {
-        const g = new THREE.Group(); g.position.set(s * 0.44, 1.42, 0); body.add(g);
-        add(GEO.arm, outfitM, 0, -0.24, 0, g); add(GEO.hand, skinM, 0, -0.52, 0, g);
-        g.rotation.x = -0.55; g.rotation.z = s * 0.2; return g;
-    };
-    const armL = arm(-1), armR = arm(1);
-    add(GEO.neck, skinM, 0, 1.66, 0, body);
-
-    const head = new THREE.Group(); head.position.y = 2.18; body.add(head);
-    add(GEO.head, skinM, 0, 0, 0, head).scale.set(1, 0.96, 0.94);
-    if (!opts.lite) [-1, 1].forEach((s) => add(GEO.ear, skinM, s * 0.6, -0.04, 0, head).scale.set(0.6, 1, 0.8));
-
-    const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 }) : S('#1e1b2e', { roughness: 0.2 });
-    const shineM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-    const eyes = [];
-    [-1, 1].forEach((s) => {
-        const e = add(GEO.eye, eyeM, s * 0.22, -0.02, 0.53, head); e.scale.set(0.85, 1.15, 0.5); e.userData.sy = 1.15; eyes.push(e);
-        if (shadow || opts.lite) return;
-        const sh = new THREE.Mesh(GEO.shine, shineM); sh.position.set(s * 0.22 + 0.03, 0.05, 0.59); head.add(sh); sh.userData.sy = 1; eyes.push(sh);
-        add(GEO.brow, hairM, s * 0.22, 0.2, 0.55, head).rotation.z = Math.PI / 2 + s * 0.15;
-        add(GEO.cheek, new THREE.MeshStandardMaterial({ color: '#fb7185', transparent: true, opacity: 0.55, roughness: 0.55 }), s * 0.36, -0.2, 0.47, head).scale.set(1, 0.55, 0.3);
-    });
-    if (!shadow) add(GEO.mouth, S('#9f1239'), 0, -0.2, 0.57, head).rotation.z = Math.PI;
-
-    const style = opts.outfit ? (opts.outfit === 'detective' ? 'fedora' : opts.outfit === 'doctor' ? 'surgeon' : 'hood') : C.style;
-    buildHair(head, style, hairM, mats, GEO);
-
-    // الحلقات البعيدة (فوق 25 لاعب): بدون ظلال عشان الأداء
-    if (opts.lite) root.traverse((o) => { o.castShadow = false; });
-    root.userData.base = mats.map((m) => m.color.clone());
-    const c = { root, body, head, armL, armR, legs, eyes, mats, torso, sitY: SIT_Y };
-    c.sit = (on) => {
-        c.sitY = on ? SIT_Y : 0; body.position.y = c.sitY;
-        legs.forEach((l) => { l.hip.rotation.x = on ? -Math.PI / 2 : 0; l.knee.rotation.x = on ? Math.PI / 2 : 0; });
-    };
-    c.sit(true);
-    return c;
-}
-
-/**
- * الحلقات البعيدة (لين 200 لاعب): نذوّب الشخصية كلها في mesh واحد بألوان على الرؤوس
- * (draw call واحد بدل ~30). الحركة بعدها للجسم كامل بس (طيحة/قفز/تلوين الميت).
- */
-function bakeChar(c) {
-    c.root.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(c.root.matrixWorld).invert(), m = new THREE.Matrix4();
-    const pos = [], nor = [], col = [], idx = [];
-    let base = 0;
-    c.root.traverse((o) => {
-        if (!o.isMesh || !o.material.color) return;
-        const g = o.geometry.clone(); g.applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld));
-        const P = g.attributes.position, N = g.attributes.normal, cc = o.material.color;
-        for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(cc.r, cc.g, cc.b); }
-        if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i));
-        else for (let i = 0; i < P.count; i++) idx.push(base + i);
-        base += P.count; g.dispose();
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.setIndex(idx);
-    const baked = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
-    baked.receiveShadow = true;
-    c.root.remove(c.body); c.root.add(baked); c.baked = baked;
-    c.mats.forEach((mm) => mm.dispose());
-    return c;
-}
-
-function buildHair(head, style, hairM, mats, GEO) {
-    // تسريحة السفينة: طاقية شعر + غُرّة من خمس كرات
-    const shipCap = () => {
-        const cap = mesh(GEO.hairCap, hairM, 0, 0.04, -0.05); cap.rotation.x = -0.32; head.add(cap);
-        for (let i = -2; i <= 2; i++) { const f = mesh(GEO.fringe, hairM, i * 0.17, 0.36 - Math.abs(i) * 0.03, 0.46 - Math.abs(i) * 0.05); f.scale.set(1, 0.7, 0.6); head.add(f); }
-    };
-    // باقي التسريحات مصممة على رأس أصغر (0.45) فنكبّرها لرأس السفينة
-    const big = new THREE.Group(); big.scale.setScalar(1.4); head.add(big);
-    const cap = () => { const c = mesh(GEO.cap, hairM, 0, 0.02, -0.02); c.rotation.x = -0.42; return c; };
-    switch (style) {
-        case 0: { shipCap(); const back = mesh(GEO.backHair, hairM, 0, -0.05, -0.28); back.scale.set(1.15, 1, 0.8); head.add(back); break; }
-        case 1: {
-            shipCap();
-            [-1, 1].forEach((s) => {
-                const p = mesh(GEO.tail, hairM, s * 0.62, -0.32, -0.12); p.rotation.z = s * 0.12; head.add(p);
-                head.add(mesh(GEO.clip, mat('#f472b6'), s * 0.6, 0.08, -0.1));
-            });
-            break;
-        }
-        case 2: {
-            shipCap();
-            const back = mesh(new THREE.CylinderGeometry(0.47, 0.52, 0.85, 24, 1, true, Math.PI / 2, Math.PI), hairM.clone(), 0, -0.3, -0.02);
-            back.material.side = THREE.DoubleSide; mats.push(back.material); big.add(back);
-            break;
-        }
-        case 3: shipCap(); [-1, 1].forEach((s) => big.add(mesh(new THREE.SphereGeometry(0.2, 16, 12), hairM, s * 0.33, 0.36, -0.08))); break;
-        case 4: {
-            for (let i = 0; i < 26; i++) {
-                const phi = Math.acos(1 - (i + 0.5) / 26 * 1.15), th = i * 2.399;
-                const x = Math.sin(phi) * Math.cos(th), y = Math.cos(phi), z = Math.sin(phi) * Math.sin(th);
-                if (z > 0.55 && y < 0.55) continue;   // نترك الوجه مكشوف
-                big.add(mesh(GEO.blob, hairM, x * 0.47, y * 0.47 + 0.02, z * 0.47 - 0.03));
-            }
-            break;
-        }
-        case 5: {
-            big.add(cap());
-            big.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20, 1, false, -Math.PI / 2, Math.PI), hairM, 0, 0.2, 0.25));
-            break;
-        }
-        case 6: {
-            const ghutraM = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, map: canvasTex(128, 128, (ctx) => {
-                ctx.fillStyle = '#f6f3ec'; ctx.fillRect(0, 0, 128, 128); ctx.fillStyle = '#c4302b';
-                for (let y = 0; y < 128; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < 128; x += 16) ctx.fillRect(x, y, 8, 8);
-            }) });
-            ghutraM.map.wrapS = ghutraM.map.wrapT = THREE.RepeatWrapping; ghutraM.map.repeat.set(3, 2);
-            mats.push(ghutraM);
-            const top = mesh(new THREE.SphereGeometry(0.5, 28, 14, 0, TAU, 0, 1.45), ghutraM, 0, 0.02, -0.03); top.rotation.x = -0.25; big.add(top);
-            big.add(mesh(new THREE.CylinderGeometry(0.49, 0.56, 0.72, 24, 1, true, Math.PI * 0.45, Math.PI * 1.1), ghutraM, 0, -0.3, -0.03));
-            const iqal = mesh(new THREE.TorusGeometry(0.4, 0.045, 8, 28), mat('#141414'), 0, 0.3, -0.06); iqal.rotation.x = Math.PI / 2 - 0.3; big.add(iqal);
-            break;
-        }
-        case 'fedora': {
-            const fm = mat('#3a2c22');
-            big.add(mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.04, 28), fm, 0, 0.3, 0));
-            big.add(mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.36, 24), fm, 0, 0.48, 0));
-            big.add(mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.08, 24), mat('#16110d'), 0, 0.36, 0));
-            break;
-        }
-        case 'surgeon': big.add(mesh(GEO.cap, mat('#3fb7a8'), 0, 0.04, -0.02)); break;
-        case 'hood': {
-            // مفتوح من قدّام عشان تبان العيون الحمر
-            const hood = mesh(new THREE.SphereGeometry(0.56, 24, 18, Math.PI / 2 + 0.75, TAU - 1.5, 0, 2.2), mat('#09090d', { roughness: 1, side: THREE.DoubleSide }), 0, 0.04, -0.06);
-            hood.rotation.x = -0.2; big.add(hood);
-            break;
-        }
-    }
-}
 
 // ---------------------------------------------------------------- المسرح
 /**
  * opts.onCue(k, data)   مؤثر صوتي لحظي بتوقيت اللقطة (mafia-sfx.js)
  * opts.onAmbience(mode) جو المكان الحالي: 'plaza-night' | 'plaza-day' | 'market' | 'room'
  */
+export { buildChar, swayHair };   // لعارض الشخصيات
 export function createStage(container, getFrame, opts) {
     opts = opts || {};
     const onCue = opts.onCue || (() => {}), onAmbience = opts.onAmbience || (() => {});
@@ -386,7 +215,7 @@ export function createStage(container, getFrame, opts) {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const NIGHT_SKY = new THREE.Color('#0d1024'), DAY_SKY = new THREE.Color('#e9a86a'), DUSK_SKY = new THREE.Color('#3a2440');
+    const NIGHT_SKY = new THREE.Color('#0d1024'), DAY_SKY = new THREE.Color('#9fd0ff'), DUSK_SKY = new THREE.Color('#3a2440');
     scene.background = NIGHT_SKY.clone();
     scene.fog = new THREE.Fog(NIGHT_SKY.clone(), 26, 70);
     const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 200);
@@ -400,7 +229,7 @@ export function createStage(container, getFrame, opts) {
 
     // ---------- الأرض والساحة
     const groundTex = canvasTex(1024, 1024, (ctx, W, H) => {
-        ctx.fillStyle = '#6b4a3c'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#b39a7c'; ctx.fillRect(0, 0, W, H);   // حجر رملي فاتح (النهار مضيء، والليل يغمّقه الضوء)
         const cx = W / 2, cy = H / 2;
         for (let ring = 0; ring < 14; ring++) {
             const r0 = 40 + ring * 34, r1 = r0 + 34, n = Math.floor(TAU * (r0 + 17) / 40);
@@ -408,20 +237,20 @@ export function createStage(container, getFrame, opts) {
                 const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU;
                 ctx.beginPath(); ctx.arc(cx, cy, r1 - 2, a0 + 0.004, a1 - 0.004); ctx.arc(cx, cy, r0 + 2, a1 - 0.004, a0 + 0.004, true); ctx.closePath();
                 const v = (i + ring) % 2 ? 0 : 1, band = ring >= 3 && ring <= 4;
-                ctx.fillStyle = band ? (v ? '#8e3d25' : '#7d3420') : (v ? '#8a6b5b' : '#76584b');
+                ctx.fillStyle = band ? (v ? '#b8714a' : '#a9643f') : (v ? '#d8c3a4' : '#c6ae8d');
                 ctx.fill();
             }
         }
-        const g = ctx.createRadialGradient(cx, cy, 380, cx, cy, 512); g.addColorStop(0, 'rgba(60,38,30,0)'); g.addColorStop(1, 'rgba(60,38,30,1)');
+        const g = ctx.createRadialGradient(cx, cy, 380, cx, cy, 512); g.addColorStop(0, 'rgba(176,150,118,0)'); g.addColorStop(1, 'rgba(176,150,118,1)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     });
     const plaza = new THREE.Mesh(new THREE.CircleGeometry(16, 96), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }));
     plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true; scene.add(plaza);
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat('#4b3328', { roughness: 1 }));
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat('#b49a78', { roughness: 1 }));
     sand.rotation.x = -Math.PI / 2; sand.position.y = -0.01; sand.receiveShadow = true; scene.add(sand);
 
     // ---------- الأسوار
-    const wallM = mat('#7c3f2c', { roughness: 0.95 }), wallTop = mat('#6d3626');
+    const wallM = mat('#cdb08a', { roughness: 0.95 }), wallTop = mat('#bb9d76');   // طين فاتح
     function wall(x, z, w, h, d, rotY) {
         const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY || 0;
         g.add(mesh(new THREE.BoxGeometry(w, h, d), wallM, 0, h / 2, 0));
@@ -444,10 +273,10 @@ export function createStage(container, getFrame, opts) {
         for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(leafGeo, leafM); l.castShadow = true; l.position.set(0.1, h, 0); l.rotation.set(-0.35, (i / 9) * TAU, 0, 'YXZ'); g.add(l); }
         scene.add(g);
     }
-    [[-13, -11, 7], [12, -13, 8], [15, 6, 6.5], [-15, 7, 7.5], [-6, -17, 6], [5, 17, 7]].forEach((p) => palm(p[0], p[1], p[2]));
+    [[-13, -11, 7], [12, -13, 8], [16, 3, 6.5], [-16, 4, 7.5], [-6, -17, 6], [6, -18, 7]].forEach((p) => palm(p[0], p[1], p[2]));   // كلها ورا وعلى الجنب (ما تحجب الكاميرا الثابتة)
     // ---------- فوانيس
     const lanterns = [];
-    [[-13, -9], [13, -9], [-14, 9], [14, 9]].forEach(([x, z]) => {
+    [[-13, -9], [13, -9], [-15, 3], [15, 3]].forEach(([x, z]) => {
         const g = new THREE.Group(); g.position.set(x, 0, z);
         g.add(mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.2, 8), mat('#2a1d16'), 0, 2.1, 0));
         g.add(mesh(new THREE.ConeGeometry(0.45, 0.45, 4), mat('#151010'), 0, 4.75, 0));
@@ -511,7 +340,7 @@ export function createStage(container, getFrame, opts) {
     lampPivot.add(spot); const spotTarget = new THREE.Object3D(); spotTarget.position.set(0, -6, 0); lampPivot.add(spotTarget); spot.target = spotTarget;
     const detective = buildChar({ skin: 1 }, { outfit: 'detective' }); detective.root.position.set(0, 0, 1.35); detective.root.rotation.y = Math.PI; room.add(detective.root);
     const susp = buildChar({}, { outfit: 'shadow' }); susp.root.position.set(0, 0, -1.35); room.add(susp.root);
-    [detective, susp].forEach((c) => c.root.add(mesh(GEO.stool, mat('#3a281c'), 0, 0.21, 0)));
+    [detective, susp].forEach((c) => c.root.add(mesh(GEO.stool, mat('#3a281c'), 0, 0.15, 0)));
     const glass = new THREE.Group();
     glass.add(mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 20), mat('#c9a24a', { metalness: 0.6, roughness: 0.3 })));
     glass.add(mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.28, 8), mat('#3a2416'), 0, -0.27, 0));
@@ -522,6 +351,39 @@ export function createStage(container, getFrame, opts) {
     const phone = new THREE.Group(); phone.position.set(-0.55, 1.075, 0.25); phone.rotation.y = -0.4; table.add(phone);
     phone.add(mesh(new THREE.BoxGeometry(0.16, 0.02, 0.3), mat('#1c1c22'), 0, 0, 0));
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.27), phoneScreen); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.011; phone.add(scr);
+    // ختم النتيجة (نظام القرية): ينزل على الملف ويترك حبر «مافيا» أحمر أو «بريء» أخضر — المفحوص يبقى ظل بدون هوية
+    const FOLDER = new THREE.Vector3(0.35, 1.095, 0.1);
+    const stamp = new THREE.Group(); stamp.visible = false; table.add(stamp);
+    stamp.add(mesh(new RoundedBoxGeometry(0.3, 0.06, 0.2, 2, 0.02), mat('#3a2a1e', { roughness: 0.5 }), 0, 0.05, 0));
+    const stampPad = mesh(new RoundedBoxGeometry(0.28, 0.025, 0.18, 2, 0.01), mat('#c62828', { roughness: 0.7 }), 0, 0.012, 0); stamp.add(stampPad);
+    stamp.add(mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.24, 12), mat('#6b4a2e', { roughness: 0.6 }), 0, 0.2, 0));
+    stamp.add(mesh(new THREE.SphereGeometry(0.085, 16, 12), mat('#6b4a2e', { roughness: 0.6 }), 0, 0.35, 0));
+    const inkTex = {};
+    function inkFor(res, card) {
+        const key = res + (card ? ':card' : '');
+        if (inkTex[key]) return inkTex[key];
+        const col = res === 'mafia' ? '#d32f2f' : '#2e9d4f', txt = res === 'mafia' ? 'مافيا' : 'بريء';
+        inkTex[key] = canvasTex(512, 320, (ctx, W, H) => {
+            ctx.clearRect(0, 0, W, H);
+            if (card) { ctx.fillStyle = '#f4ead2'; roundRect(ctx, 8, 8, W - 16, H - 16, 28); ctx.fill(); ctx.strokeStyle = 'rgba(80,60,30,.35)'; ctx.lineWidth = 4; ctx.stroke(); }   // ورقة فاتحة: الختم يتقرا بأي لون إضاءة
+            ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.12); ctx.scale(card ? 0.86 : 1, card ? 0.86 : 1);
+            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 18; roundRect(ctx, -220, -120, 440, 240, 26); ctx.stroke();
+            ctx.lineWidth = 6; roundRect(ctx, -196, -96, 392, 192, 18); ctx.stroke();
+            ctx.font = '900 118px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillText(txt, 0, 8);
+            // حبر غير منتظم (مثل الختم الحقيقي): نمسح نقاط عشوائية ثابتة
+            ctx.globalCompositeOperation = 'destination-out';
+            for (let i = 0; i < 260; i++) { const x = ((i * 97) % 440) - 220, y = ((i * 53) % 240) - 120, r = 2 + (i % 5); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+            ctx.restore();
+            if (card) {   // الورقة تحت الحبر (destination-out مسح منها نقاط الحبر بس داخل الختم)
+                ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = '#f4ead2'; roundRect(ctx, 8, 8, W - 16, H - 16, 28); ctx.fill();
+            }
+        });
+        return inkTex[key];
+    }
+    const ink = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    ink.rotation.set(-Math.PI / 2, 0, 0.3); ink.position.set(FOLDER.x, FOLDER.y + 0.004, FOLDER.z); ink.renderOrder = 2; table.add(ink);
+    const bigStamp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, opacity: 0 })); bigStamp.renderOrder = 12; room.add(bigStamp);   // الختم الكبير قدّام الكاميرا (يتقرا بالبث)
+    const resGlow = new THREE.PointLight('#2e9d4f', 0, 7, 1.3); resGlow.position.set(0.35, 2.2, 0.6); room.add(resGlow);
     const clock = new THREE.Group(); clock.position.set(-4.95, 3.6, 0); clock.rotation.y = Math.PI / 2; room.add(clock);
     const face = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 32), mat('#e9e2cf'), 0, 0, 0); face.rotation.x = Math.PI / 2; clock.add(face);
     const handM = mat('#151515'), minH = new THREE.Group(), secH = new THREE.Group(); clock.add(minH); clock.add(secH);
@@ -679,8 +541,9 @@ export function createStage(container, getFrame, opts) {
         c.legs[0].hip.rotation.x = w * amp; c.legs[1].hip.rotation.x = -w * amp;
         c.legs[0].knee.rotation.x = Math.max(0, -w) * amp; c.legs[1].knee.rotation.x = Math.max(0, w) * amp;
         c.armL.rotation.set(-w * amp * 0.8, 0, -0.2); c.armR.rotation.set(w * amp * 0.8, 0, 0.2);
+        swayHair(c, performance.now() / 1000, amp * 1.5);   // الشعر واللبس يتحركون مع المشي
     }
-    function standPose(c) { c.legs.forEach((l) => { l.hip.rotation.x = 0; l.knee.rotation.x = 0; }); }
+    function standPose(c) { c.legs.forEach((l) => { l.hip.rotation.x = 0; l.knee.rotation.x = 0; }); swayHair(c, performance.now() / 1000, 0); }
     const mw = (x, y, z) => new THREE.Vector3(MARKET.x + x, MARKET.y + y, MARKET.z + z);   // من إحداثيات السوق للعالم
 
     // ---------- توقيتات مشهد الهجوم (ms من بداية اللقطة — مدتها SHOT.attack=10000 بالخادم)
@@ -724,12 +587,16 @@ export function createStage(container, getFrame, opts) {
             result: [{ t: 300, k: 'bell' }], resultVictim: [{ t: 1700, k: 'mourn' }]
         };
     })();
-    let cueKey = '', cueU = 0;
     /** يطلق مؤثرات اللقطة اللي وقتها بين آخر فريم والحين. الدخول بنص اللقطة (تحديث صفحة) ما يعيد اللي فات. */
+    // كل قائمة أصوات (key) لها تتبّعها لحالها — قبل كان تتبّع واحد، فقائمتين بنفس الفريم (لقطة التحقيق + الختم)
+    // يصفّرون بعض وما يطلع صوتهم. أول ما تبدأ قائمة متأخرة (بعد 400ms، مثل رجوع الصفحة) ما نشغّل اللي فات
+    const cueSeen = new Map();
     function runCues(key, u, list) {
-        if (key !== cueKey) { cueKey = key; cueU = u > 400 ? u : -1; }
-        for (let i = 0; i < list.length; i++) if (list[i].t > cueU && list[i].t <= u) onCue(list[i].k, list[i]);
-        cueU = u;
+        let from = cueSeen.has(key) ? cueSeen.get(key) : (u > 400 ? u : -1);
+        if (u < from) from = -1;   // اللقطة رجعت من أولها
+        for (let i = 0; i < list.length; i++) if (list[i].t > from && list[i].t <= u) onCue(list[i].k, list[i]);
+        cueSeen.delete(key); cueSeen.set(key, u);
+        if (cueSeen.size > 40) cueSeen.delete(cueSeen.keys().next().value);   // نخلي آخر 40 قائمة بس
     }
 
     // ---------- القفص (حكم الطرد)
@@ -771,33 +638,56 @@ export function createStage(container, getFrame, opts) {
 
     // ---------------------------------------------------------------- اللاعبين
     const chars = new Map();   // id -> {c, stool, tag, bubble, badge, seat, angle, lookKey}
-    // أول 25 حول النار بأسمائهم، والباقي (لين 200) حلقات أبعد بشخصيات أصغر وبدون أسماء
-    const INNER = 25, RINGS = [[9.4, 44], [11, 52], [12.6, 60], [14.2, 68]];
+    // أول 25 بأسمائهم على قوس ورا النار، ووجيههم للنار والكاميرا (الكاميرا ثابتة قدّام، فكل الوجيه تبان):
+    // صف قدّام لين 12، والباقي صف ورا أعلى شوي على درجة حجر (مثل المدرّج). والباقي (لين 200) حلقات أبعد بشخصيات أصغر وبدون أسماء
+    const INNER = 25, FRONT_MAX = 12, RINGS = [[9.6, 28], [11.2, 33], [12.8, 38], [14.4, 43], [16, 48]];   // الحلقات البعيدة أقواس بعد (ورا)
+    const ROW1_R = 4.6, ROW2_R = 6.9, ROW2_Y = 0.9;
+    function rowCounts(n) { const m = Math.min(n, INNER); if (m <= FRONT_MAX) return [m, 0]; const f = Math.ceil(m * 0.44); return [f, m - f]; }
+    function arcSpan(cnt, step) { return Math.min(Math.PI * 1.12, Math.max(0, cnt - 1) * step); }   // القوس يكبر مع العدد لين ~200° (أطرافه ما توصل قدّام الكاميرا)
     function seatPos(i, n) {
         if (i < INNER) {
-            const m = Math.min(n, INNER), r = Math.max(3.4, Math.min(7.2, 2.6 + m * 0.32)), a = (i / m) * TAU + Math.PI / 2;
-            return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: true };
+            const [f, b] = rowCounts(n), back = i >= f, j = back ? i - f : i, cnt = back ? b : f;
+            const r = back ? ROW2_R : Math.max(3.4, Math.min(ROW1_R, 2.4 + cnt * 0.22)), span = arcSpan(cnt, back ? 0.3 : 0.36);
+            const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * span : 0);   // وسط القوس ورا النار (z سالب)
+            return { x: Math.cos(a) * r, y: back ? ROW2_Y : 0, z: Math.sin(a) * r, a, r, inner: true };
         }
         let j = i - INNER, left = n - INNER;
         for (let k = 0; k < RINGS.length; k++) {
             const [r, cap] = RINGS[k], cnt = Math.min(cap, left);
-            if (j < cnt) { const a = (j / cnt) * TAU + Math.PI / 2 + k * 0.17; return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: false }; }
+            if (j < cnt) { const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * Math.PI * 1.15 : 0); return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: false }; }
             j -= cnt; left -= cnt;
         }
-        const a = j * 0.37; return { x: Math.cos(a) * 15.6, z: Math.sin(a) * 15.6, a, r: 15.6, inner: false };
+        const a = -Math.PI / 2 + ((j * 0.37) % (Math.PI * 1.15)) - Math.PI * 0.575; return { x: Math.cos(a) * 17.6, z: Math.sin(a) * 17.6, a, r: 17.6, inner: false };
     }
     let outerR = 0;   // نصف قطر أبعد حلقة (الكاميرات العامة ترجع لورا وتطلع فوق لما تكبر الحلقات)
-    function syncPlayers(list) {
-        outerR = 0;
+    // درجة الصف الورّاني: قوس حجر مرفوع تحت كراسيه (تنبني من جديد لما يتغيّر عدد الصف)
+    const stepM = new THREE.MeshStandardMaterial({ color: '#b89a78', roughness: 0.95 });
+    let step = null, stepKey = '';
+    function buildStep(b) {
+        const key = String(b); if (key === stepKey) return; stepKey = key;
+        if (step) { scene.remove(step); step.geometry.dispose(); step = null; }
+        if (!b) return;
+        const span = arcSpan(b, 0.3) + 0.5, r0 = ROW2_R - 0.9, r1 = ROW2_R + 0.9, sh = new THREE.Shape();
+        const t0 = Math.PI / 2 - span / 2, t1 = Math.PI / 2 + span / 2;   // بعد rotateX: الزاوية θ تصير z = -sin θ (ورا النار)
+        sh.absarc(0, 0, r1, t0, t1, false); sh.absarc(0, 0, r0, t1, t0, true);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: ROW2_Y, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2, curveSegments: 48 });
+        g.rotateX(-Math.PI / 2);
+        step = new THREE.Mesh(g, stepM); step.receiveShadow = true; step.castShadow = true; scene.add(step);
+    }
+    // لبس الدور (المحقق/الطبيب) يطلع على شخصية اللاعب بالشاشة لين ينكشف دوره بس (مات أو خلصت المباراة) — قبلها سرّي
+    function shownLook(p, G) { return G && p.role && (p.alive === false || G.phase === 'over') && L.roleLook ? L.roleLook(p.look, p.role) : p.look; }
+    function syncPlayers(list, G) {
+        outerR = 0; buildStep(rowCounts(list.length)[1]);
         const ids = new Set(list.map((p) => p.id));
         chars.forEach((v, id) => { if (!ids.has(id)) { scene.remove(v.group); chars.delete(id); } });
         list.forEach((p, i) => {
-            let v = chars.get(p.id); const lookKey = JSON.stringify(p.look || {});
+            const look = shownLook(p, G);
+            let v = chars.get(p.id); const lookKey = JSON.stringify(look || {});
             if (v && (v.lookKey !== lookKey || v.lite !== (i >= INNER))) { scene.remove(v.group); chars.delete(p.id); v = null; }
             if (!v) {
-                const lite = i >= INNER, group = new THREE.Group(), c = buildChar(p.look, { lite });
+                const lite = i >= INNER, group = new THREE.Group(), c = buildChar(look, { lite });
                 if (lite) bakeChar(c);
-                const stool = mesh(GEO.stool, mat('#4a3020'), 0, 0.21, 0); if (lite) stool.castShadow = false;
+                const stool = mesh(GEO.stool, mat('#4a3020'), 0, 0.15, 0); if (lite) stool.castShadow = false;
                 group.add(stool); group.add(c.root);
                 const tag = makeSprite(0.62), bubble = makeBubble(), badge = makeBadge();
                 group.add(tag); group.add(bubble); group.add(badge);
@@ -807,7 +697,7 @@ export function createStage(container, getFrame, opts) {
             }
             const s = seatPos(i, list.length);
             v.seat = s; v.num = i + 1; v.p = p; outerR = Math.max(outerR, s.r);
-            v.group.position.set(s.x, 0, s.z);
+            v.group.position.set(s.x, s.y || 0, s.z);
             v.group.rotation.y = Math.atan2(-s.x, -s.z);   // وجهه للنار
         });
     }
@@ -825,14 +715,14 @@ export function createStage(container, getFrame, opts) {
         const k = dayK;
         if (k < 0.5) scene.background.copy(NIGHT_SKY).lerp(DUSK_SKY, k * 2); else scene.background.copy(DUSK_SKY).lerp(DAY_SKY, (k - 0.5) * 2);
         scene.fog.color.copy(scene.background);
-        hemi.color.set('#8090ff').lerp(new THREE.Color('#ffe2b8'), k); hemi.intensity = lerp(0.45, 1.0, k);
-        sky.color.set('#9fb4ff').lerp(new THREE.Color('#ffd29a'), k); sky.intensity = lerp(0.45, 2.2, k);
+        hemi.color.set('#8090ff').lerp(new THREE.Color('#fff8ee'), k); hemi.intensity = lerp(0.45, 1.6, k);   // النهار: ضوء سماء أبيض قوي
+        sky.color.set('#9fb4ff').lerp(new THREE.Color('#fff1d6'), k); sky.intensity = lerp(0.45, 2.8, k);   // شمس الظهر (مو غروب)
         sky.position.set(lerp(-14, 16, k), lerp(22, 18, k), lerp(-10, -6, k));
         stars.material.opacity = 1 - k; moon.visible = moonGlow.visible = k < 0.8;
         sun.visible = sunGlow.visible = k > 0.02; sun.position.set(30, lerp(-8, 24, k), -55); sunGlow.position.copy(sun.position);
         moon.position.y = lerp(26, 8, k);
         lanterns.forEach((l) => { l.pl.intensity = lerp(10, 1, k); l.glass.material.emissiveIntensity = lerp(2, 0.4, k); });
-        renderer.toneMappingExposure = lerp(1.05, 0.95, k);
+        renderer.toneMappingExposure = lerp(1.05, 1.12, k);
     }
 
     // ---------------------------------------------------------------- الكاميرا
@@ -845,15 +735,25 @@ export function createStage(container, getFrame, opts) {
     }
     // بالرومات الكبيرة الكاميرا تكون برا أبعد حلقة وأعلى، عشان ما تنحجب بالرؤوس القريبة
     function pull(r, h) { const extra = Math.max(0, outerR - 7.2); return [Math.max(r, outerR + 7) * 1.6, (h + extra * 1.1) * 1.65]; }   // الكاميرا أبعد وأعلى عشان كل اللاعبين يبانون بالبث
+    // الكاميرا الأساسية ثابتة قدّام الساحة (ما تلف): تشوف القوس كامل ووجيه اللاعبين والنار بالنص.
+    // lookUp = ترفع النظر (الألعاب النارية). بالرومات الكبيرة ترجع لورا وتطلع فوق
+    function frontCam(lookUp) {
+        const R = Math.max(outerR, ROW1_R), big = Math.max(0, outerR - ROW2_R);
+        return [0, 5.2 + R * 0.62 + big * 0.9, 6 + R * 1.25 + big * 1.1, 0, 1.2 + (lookUp || 0), -R * 0.45];
+    }
+    function front(lookUp) { setCam.apply(null, frontCam(lookUp)); }
+    let verdictLook = null;
+    const VILLAGE_REVEAL = 6400;   // كشف المطرود بنظام القرية (نفس REVEAL_AT بـvillage.html وvillage-phone.js)   // مكان المطرود الحين (نظام القرية: يمشي لقدّام) — الباقين يطالعونه
     function orbit(t, r, h, speed) { const a = t * (speed || 0.05) + 0.6, [R, H] = pull(r, h); setCam(Math.sin(a) * R, H, Math.cos(a) * R, 0, 1.0, 0); }
-    function seatWorld(v, out) { return (out || new THREE.Vector3()).set(v.seat.x, 0, v.seat.z); }
+    function seatWorld(v, out) { return (out || new THREE.Vector3()).set(v.seat.x, v.seat.y || 0, v.seat.z); }
 
     // ---------------------------------------------------------------- معلومات اللقطة الحالية (للافتات)
     let info = { shot: null };
     function currentShot(G, now) {
         if (!G || G.phase !== 'dawn' || !G.seq) return null;
         const t = now - G.phaseAt;
-        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) return { s: G.seq[i], u: t - G.seq[i].at };
+        // play (نظام القرية) = مدة أقصر من طول اللقطة الأصلي dur: الوقت داخلها يمشي أسرع بنفس النسبة (الحركات والكاميرا والأصوات)
+        for (let i = G.seq.length - 1; i >= 0; i--) if (t >= G.seq[i].at) { const s = G.seq[i]; let u = (t - s.at) * (s.play ? s.dur / s.play : 1); if (s.hold) u = Math.min(u, s.dur - 1); return { s, u }; }   // hold = «أنا أضغط التالي»: يوقف على آخر لقطة
         return G.seq[0] ? { s: G.seq[0], u: 0 } : null;
     }
 
@@ -864,6 +764,12 @@ export function createStage(container, getFrame, opts) {
     // ما بعد المعالجة: توهّج (bloom) للّمبات والنار والعيون، والتلوين النهائي بـ OutputPass
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
+    // حماية: أي بكسل قيمته غلط (NaN/Inf) يصير صفر قبل التوهّج — وإلا التوهّج ينشره مربع أسود كبير بالشاشة
+    composer.addPass(new ShaderPass({
+        uniforms: { tDiffuse: { value: null } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = c; }'
+    }));
     const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.35, 0.98);   // عتبة عالية: يتوهج اللي يطلع ضوء بس (لمبات، نار، عيون)
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
@@ -891,9 +797,12 @@ export function createStage(container, getFrame, opts) {
         const F = getFrame() || {}, G = F.G, now = F.now || Date.now();
         const lobbyPlayers = (F.room && F.room.players) || [];
         const plist = G ? G.players.slice().sort((a, b) => a.seat - b.seat) : lobbyPlayers;
-        syncPlayers(plist);
+        syncPlayers(plist, G);
         const phase = G ? G.phase : 'lobby';
         const sh = currentShot(G, now);
+        // لقطات السوق بعدسة أعرض (الشخصيات أصغر بالشاشة) بدل ما نرجّع الكاميرا لورا وتدخل بالبسطات
+        const wantFov = sh && (sh.s.k === 'attack' || sh.s.k === 'save') ? 56 : 42;
+        if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
         // السوق وغرفة التحقيق ما ينرسمون إلا بلقطاتهم، واللاعبين بالساحة يختفون وقتها (أداء)
         market.visible = !!(sh && (sh.s.k === 'attack' || sh.s.k === 'save'));
         room.visible = !!(sh && sh.s.k === 'inspect');
@@ -924,7 +833,7 @@ export function createStage(container, getFrame, opts) {
         // ----- الشخصيات
         const speakers = {};
         const chatList = G ? G.chat : (F.room && F.room.chat) || [];   // باللوبي: شات الانتظار
-        chatList.forEach((m) => { if (m.from && m.ch !== 'district' && m.ch !== 'mafia' && now - m.at < 6000) speakers[m.from] = m; });
+        chatList.forEach((m) => { if (m.from && m.ch !== 'district' && m.ch !== 'mafia' && now - m.at < 8000) speakers[m.from] = m; });   // الفقاعة تبقى 8 ثواني
         const votes = (G && G.votes) || {}, tally = {};
         Object.keys(votes).forEach((k) => { const t = votes[k]; if (t && t !== 'skip') tally[t] = (tally[t] || 0) + 1; });
         const sleeping = phase === 'night' || (sh && sh.s.k !== 'result');
@@ -934,9 +843,11 @@ export function createStage(container, getFrame, opts) {
             let alive = p.alive !== false, fallK = 0;
             if (!alive) fallK = 1;
             // وضع الجلوس الأساسي
-            c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0);
+            c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.scale.setScalar(1); c.body.rotation.x = 0;
+            if (!c.sitY) c.sit(true);   // رجع لكرسيه (بعد مشهد المشي بنظام القرية)
             c.body.position.y = c.sitY;
             c.head.rotation.set(0, Math.sin(T * 0.6 + ph) * 0.18, 0);
+            swayHair(c, T, speakers[id] ? 1.2 : 0);   // الشعر يتحرك (أكثر لما يتكلم)
             c.torso.scale.y = 1 + Math.sin(T * 2 + ph) * 0.025;
             c.armL.rotation.set(-0.55, 0, -0.2); c.armR.rotation.set(-0.55, 0, 0.2);
             const eyeOpen = sleeping && alive && fallK === 0 ? 0.12 : 1;
@@ -946,7 +857,7 @@ export function createStage(container, getFrame, opts) {
             if (phase === 'vote' && votes[id] && alive) { c.armR.rotation.set(-2.9, 0, 0.2); }
             if (phase === 'verdict' && G.verdict && G.verdict.id && G.verdict.id !== id && alive && chars.get(G.verdict.id)) {
                 // الكل يطالع المطرود
-                const ts = chars.get(G.verdict.id).seat; let yaw = Math.atan2(ts.x - v.seat.x, ts.z - v.seat.z) - v.group.rotation.y;
+                const ts = verdictLook || chars.get(G.verdict.id).seat; let yaw = Math.atan2(ts.x - v.seat.x, ts.z - v.seat.z) - v.group.rotation.y;
                 yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); c.head.rotation.set(0, Math.max(-1.2, Math.min(1.2, yaw)), 0);
             }
             if (phase === 'over' && G && alive) {
@@ -961,19 +872,19 @@ export function createStage(container, getFrame, opts) {
             setGrey(c, !alive ? 0.85 : fallK * 0.3);
             // اللافتات
             let revealDead = !alive;
-            const hideRoleNow = phase === 'verdict' && G.verdict && G.verdict.id === id && now - G.phaseAt < 4200;
+            const hideRoleNow = phase === 'verdict' && G.verdict && G.verdict.id === id && now - G.phaseAt < (G.system === 'village' ? VILLAGE_REVEAL : 4200);
             const shown = (revealDead || phase === 'over') && !hideRoleNow, isVerdict = phase === 'verdict' && G.verdict && G.verdict.id === id;
             v.tag.visible = !v.lite || isVerdict;   // الحلقات البعيدة بدون أسماء (إلا المطرود وقت مشهده)
             if (v.tag.visible) drawTag(v.tag, { photo: opts.photoOf ? opts.photoOf(id) : null, name: p.name, num: v.num, dead: revealDead && !isVerdict, role: shown ? p.role : null, team: shown ? p.team : null, ring: speakers[id] ? '#ffd34d' : null });
-            v.tag.position.set(0, revealDead ? 1.25 : 2.45, 0);
+            v.tag.position.set(0, revealDead ? 1.25 : TAG_Y, 0);
             // المطرود بالتصويت راح مع القفص: يبقى كرسيه فاضي واسمه عليه
             c.root.visible = !(revealDead && p.cause === 'vote');
             const sp = speakers[id];
             v.bubble.visible = !!(sp && alive && !v.lite && (phase === 'day' || phase === 'vote' || phase === 'lobby'));
-            if (v.bubble.visible) { drawBubble(v.bubble, sp.text); v.bubble.position.set(0, 3.55, 0); }
+            if (v.bubble.visible) { drawBubble(v.bubble, sp.text); v.bubble.position.set(0, 3.9, 0); }
             const n = tally[id] || 0;
             v.badge.visible = (phase === 'vote' || phase === 'verdict') && n > 0 && alive;
-            if (v.badge.visible) { drawBadge(v.badge, String(n), '#e2483d'); v.badge.position.set(0, v.bubble.visible ? 4.6 : 3.2, 0); }
+            if (v.badge.visible) { drawBadge(v.badge, String(n), '#e2483d'); v.badge.position.set(0, v.bubble.visible ? 5.1 : 3.2, 0); }
             // دخول لاعب جديد باللوبي: يطلع من الأرض
             v.group.visible = !away;
             const ek = ease(span(pnow - v.enter, 0, 700)); v.group.scale.setScalar((0.3 + ek * 0.7) * (v.lite ? 0.85 : 1));
@@ -1011,13 +922,44 @@ export function createStage(container, getFrame, opts) {
                 if (u > slamU && u < slamU + 220) shake = 0.1;
                 qTag.material.opacity = 0.6 + Math.sin(u / 200) * 0.4;
                 secH.rotation.z = -Math.floor(u / 1000) * TAU / 60 - 1.2; minH.rotation.z = -0.9;
-                phoneScreen.emissiveIntensity = u > 5300 ? 1.6 + Math.sin(u / 90) * 0.6 : 0;
+                phoneScreen.emissiveIntensity = !s.res && u > 5300 ? 1.6 + Math.sin(u / 90) * 0.6 : 0;
                 hemi.intensity = 0.06; sky.intensity = 0;
+                // النتيجة (نظام القرية — s.res بس، بدون مين): الختم ينزل على الملف ← حبر «مافيا»/«بريء» ← الغرفة تتلوّن أحمر/أخضر
+                const STAMP_HIT = 5400, resCol = s.res === 'mafia' ? '#ff3b30' : '#34d17a', hit = !!s.res && u >= STAMP_HIT;
+                stamp.visible = !!s.res && u > 4900 && u < 6600;
+                if (stamp.visible) {
+                    const down = ease(span(u, 4900, STAMP_HIT)), up = ease(span(u, 5900, 6500));
+                    stamp.position.set(FOLDER.x, FOLDER.y + lerp(0.9, 0, down) + up * 0.9, FOLDER.z); stamp.rotation.y = 0.3 + (1 - down) * 0.4;
+                    stampPad.material.color.set(s.res === 'mafia' ? '#c62828' : '#2e7d32');
+                }
+                ink.visible = !!s.res; ink.material.map = s.res ? inkFor(s.res) : null; ink.material.needsUpdate = true;
+                ink.material.opacity = hit ? Math.min(1, (u - STAMP_HIT) / 120) : 0;
+                // بعد ما يرتفع الختم: نفس الختم كبير قدّام الكاميرا ينضرب مع «ضربة» (يكبر ثم يرجع لمقاسه) ويبقى لين آخر اللقطة
+                const popU = 6150, pk = s.res ? span(u, popU, popU + 260) : 0;
+                bigStamp.visible = pk > 0;
+                if (bigStamp.visible) {
+                    bigStamp.material.map = inkFor(s.res, true); bigStamp.material.opacity = Math.min(1, pk * 1.5);
+                    bigStamp.userData.k = pk < 1 ? lerp(1.8, 1, ease(pk)) : 1; bigStamp.material.rotation = -0.06;   // مكانه ومقاسه بعد الكاميرا (تحت)
+                    if (u >= popU && u < popU + 160) shake = 0.08;
+                }
+                if (s.res && u >= STAMP_HIT && u < STAMP_HIT + 200) shake = 0.12;
+                const tint = hit ? ease(span(u, STAMP_HIT, STAMP_HIT + 400)) : 0, pulse = 1 + Math.sin(u / 160) * 0.15;
+                spot.color.set('#ff3b30').lerp(new THREE.Color(resCol), tint); bulb.material.color.set('#c8382e').lerp(new THREE.Color(resCol), tint); beam.material.color.copy(spot.color);
+                roomFill.color.set('#ffb36b').lerp(new THREE.Color(resCol), tint * 0.8);
+                resGlow.color.set(resCol); resGlow.intensity = tint * 14 * pulse;
+                if (s.res) runCues('stamp' + G.phaseAt + ':' + s.at, u, [{ t: STAMP_HIT, k: 'slam' }, { t: 6150, k: 'slam' }, { t: 6200, k: s.res === 'mafia' ? 'revealMafia' : 'revealTown' }]);
                 if (u < 1500) { const k = ease(span(u, 0, 1500)); cam = camRoom( [lerp(3.1, 2.8, k), lerp(3.4, 3.1, k), lerp(3.0, 2.7, k)], [0, 1.2, 0], 0.004); }
                 else if (u < slamU) cam = camRoom( [1.0, 2.45, 3.35], [-0.1, 1.35, -1.35], 0.004);                 // فوق كتف المحقق
                 else if (u < 3700) cam = camRoom( [2.3, 1.45, 0.9], [0, 1.1, 0.1], 0.004);                          // الضربة من الجنب
                 else if (u < 5200) { const k = ease(span(u, 3700, 5200)); cam = camRoom( [lerp(0.85, 0.75, k), 1.8, lerp(0.65, 0.5, k)], [0, 1.5, -1.35], 0.003); }   // وجه المشتبه
+                else if (s.res) { const k = ease(span(u, 6400, s.dur)); cam = camRoom( [lerp(0.95, 1.6, k), lerp(2.05, 2.6, k), lerp(1.05, 1.9, k)], [FOLDER.x, FOLDER.y + lerp(0, 0.4, k), FOLDER.z], 0.003); }   // الختم على الملف، وبعدها تبعد شوي والغرفة ملوّنة
                 else { const k = ease(span(u, 5200, s.dur)); cam = camRoom( [lerp(1.8, 2.5, k), lerp(2.3, 2.9, k), lerp(2.2, 3.0, k)], [-0.5, 1.05, 0.2], 0.004); }   // الجوال يضيء
+                if (bigStamp.visible) {   // الختم الكبير بنص الشاشة: 1.6 قدّام الكاميرا، ارتفاعه ~40% من الإطار
+                    const cp = new THREE.Vector3(cam[0], cam[1], cam[2]), dir = new THREE.Vector3(cam[3], cam[4], cam[5]).sub(cp).normalize();
+                    bigStamp.position.copy(cp.addScaledVector(dir, 1.6)).sub(ROOM);
+                    const h = 2 * 1.6 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.42 * bigStamp.userData.k;
+                    bigStamp.scale.set(h * 512 / 320, h, 1);
+                }
             } else if ((s.k === 'attack' || s.k === 'save') && vt) {
                 // كل اللقطة بالسوق: الضحية نسخة واقفة من شخصية اللاعب، وما فيه أسماء فوق أحد
                 // لو المافيا اختلفوا وهاجموا شخصين (target2): الثاني يمشي بحارة ورا الأول ومعه مافيا ثاني، والكاميرا تبعد شوي عشان يبانون الاثنين
@@ -1241,7 +1183,93 @@ export function createStage(container, getFrame, opts) {
         if (!cam) {
             const t = T;
             const V = phase === 'verdict' && G && G.verdict;
-            if (V && V.id && chars.get(V.id)) {
+            if (!(V && V.id && G.system === 'village')) verdictLook = null;
+            if (V && V.id && chars.get(V.id) && G.system === 'village') {
+                // نظام القرية (14ث — VERDICT_MS بـmafia-village.js): المطرود يقوم بالتدريج ← يمشي حول النار لقدّام الساحة والكاميرا تتبعه ←
+                // يوقف قدّام الكاميرا متوتر ← الكشف (6.4ث، نفس «هل كان من المافيا؟» بشاشة البث) ← يزعل (والمهرّج يفرح) ← يختفي بغبار ← الساحة
+                const v = chars.get(V.id), u = now - G.phaseAt, c = v.c, s = v.seat, g = v.group;
+                const FZ = 4.1, side = s.x >= 0 ? 1 : -1, PATH_R = 3.1;   // يوقف قدّام النار بمسافة (مو داخلها)
+                if (!v.walkPath || v.walkKey !== G.phaseAt) {
+                    // المسار: من الكرسي لداخل القوس، ثم حول النار من جهة الكرسي، لين نقطة قدّام النار مواجهة للكاميرا
+                    const a0 = s.a, a1 = side > 0 ? Math.PI / 2 : -Math.PI * 1.5, pts = [new THREE.Vector3(s.x, s.y || 0, s.z)];
+                    for (let i = 0; i <= 6; i++) { const a = a0 + (a1 - a0) * (i / 6), r = i === 6 ? FZ : PATH_R; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
+                    v.walkPath = new THREE.CatmullRomCurve3(pts); v.walkKey = G.phaseAt; v.walkLen = v.walkPath.getLength();
+                }
+                const STAND = 900, W0 = 900, W1 = 5600, REVEAL = VILLAGE_REVEAL, SAD = 7200, FADE0 = 11600, FADE1 = 12600, STRIDE = 0.75;
+                const wq = span(u, W0, W1), wk = wq * wq * wq * (wq * (wq * 6 - 15) + 10), pos = v.walkPath.getPointAt(Math.min(1, wk)), tan = v.walkPath.getTangentAt(Math.min(0.999, Math.max(0.001, wk)));
+                verdictLook = pos;
+                cage.visible = false; setGrey(c, 0);
+                c.sit(false);
+                // من العالم لإحداثيات مجموعة الكرسي (الكرسي يبقى مكانه، والشخصية تمشي)
+                const ry = g.rotation.y, dx = pos.x - g.position.x, dz = pos.z - g.position.z, cs = Math.cos(ry), sn = Math.sin(ry);
+                const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs, ly = pos.y - g.position.y;
+                const fade = ease(span(u, FADE0, FADE1));
+                c.root.visible = fade < 0.999; c.root.position.set(lx, ly, lz); c.root.scale.setScalar(1 - fade * 0.95);
+                const walkYaw = Math.atan2(tan.x, tan.z), turn = ease(span(u, W1 - 200, W1 + 400));
+                const toCam = Math.atan2(Math.sin(-walkYaw), Math.cos(-walkYaw));   // أقصر لفّة لين يواجه الكاميرا (اتجاه 0)
+                c.root.rotation.set(0, walkYaw + toCam * turn - ry, 0);   // آخر المشي يلتفت للكاميرا
+                c.body.rotation.x = 0;
+                v.tag.position.set(lx, ly + TAG_Y * (1 - fade), lz); v.tag.visible = fade < 0.6;
+                const team = V.jester ? 'jester' : V.team;
+                if (u < STAND) {   // يقوم من الكرسي بالتدريج (الحوض يرتفع والرجول تتعدّل)، مفزوع ويتلفّت
+                    const k = ease(u / STAND);
+                    c.legs.forEach((l) => { l.hip.rotation.x = lerp(-Math.PI / 2, 0, k); l.knee.rotation.x = lerp(Math.PI / 2, 0, k); });
+                    c.body.position.y = lerp(SIT_Y, 0, k);
+                    c.armL.rotation.set(lerp(-0.55, -0.25, k), 0, -0.15); c.armR.rotation.set(lerp(-0.55, -0.25, k), 0, 0.15); c.head.rotation.set(-0.2 * k, Math.sin(u / 110) * 0.22, 0);
+                } else if (u < W1) {   // خطوات على قد المسافة اللي قطعها (الرجول ما تتزحلق)، ورأسه شوي تحت
+                    const ph = wk * v.walkLen / STRIDE * Math.PI, amp = 0.5 * Math.min(1, wq * 6, (1 - wq) * 6 + 0.15);
+                    walkPose(c, ph, amp); c.root.position.y = ly + Math.abs(Math.sin(ph)) * 0.05 * amp; c.head.rotation.set(0.12, 0, 0);
+                }
+                else if (u < REVEAL) {   // متوتر: يديه قدّامه ورأسه يلتفت يمين ويسار
+                    standPose(c); c.armL.rotation.set(-0.7, 0, 0.35); c.armR.rotation.set(-0.7, 0, -0.35); c.head.rotation.set(-0.05, Math.sin(u / 160) * 0.25, 0);
+                } else if (team === 'jester') {   // المهرّج فاز: ينط ويرفع يديه
+                    standPose(c); c.root.position.y = ly + Math.abs(Math.sin(u / 160)) * 0.5; c.armL.rotation.set(-2.8, 0, -0.3); c.armR.rotation.set(-2.8, 0, 0.3); c.head.rotation.set(-0.15, 0, 0);
+                } else if (u < SAD) {   // لحظة الكشف: ينصدم
+                    standPose(c); const k = span(u, REVEAL, SAD); c.armL.rotation.set(-1.2 * (1 - k), 0, -0.5); c.armR.rotation.set(-1.2 * (1 - k), 0, 0.5); c.head.rotation.set(-0.25 * (1 - k), 0, 0);
+                    c.eyes.forEach((e) => { e.scale.y = e.userData.sy * 1.15; });
+                } else {   // يزعل: رأسه تحت، كتوفه نازلة، يديه متدلية، عيونه نص مسكرة، ويتنهّد
+                    standPose(c); const sigh = Math.sin(u / 700);
+                    c.head.rotation.set(0.26 + sigh * 0.04, Math.sin(u / 1300) * 0.1, 0.1); c.body.rotation.x = 0.08;   // رأسه نازل شوي بس (الوجه والدموع يبانون للكاميرا)
+                    c.armL.rotation.set(0.12, 0, -0.02); c.armR.rotation.set(0.12, 0, 0.02); c.torso.scale.y = 1 + sigh * 0.03;
+                    c.eyes.forEach((e) => { e.scale.y = e.userData.sy * 0.5; });
+                    // دموع: نقطتين زرق تنزل من تحت العيون وتتكرر
+                    if (!v.tears) {
+                        const tm = new THREE.MeshStandardMaterial({ color: '#7fc8ff', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 }), par = c.eyes[0].parent;
+                        v.tears = [-1, 1].map((sx) => { const t = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), tm); t.scale.set(1, 1.5, 0.7); t.userData.x = sx * 0.36; par.add(t); return t; });
+                    }
+                    v.tears.forEach((t, i) => { const q = ((u - SAD) / 1100 + i * 0.5) % 1, y = -0.32 - q * 0.45; t.visible = true; t.position.set(t.userData.x, y, faceZ(t.userData.x, Math.max(-0.9, y), 0.04)); t.material.opacity = 0.9 * (1 - q); });
+                }
+                if (v.tears && (u < SAD || team === 'jester' || fade > 0.3)) v.tears.forEach((t) => { t.visible = false; });
+                // الكشاف يتبعه: أبيض لين الكشف، ثم بلون الفريق (أحمر مافيا · أزرق بريء · بنفسجي مهرّج)
+                const spotK = ease(span(u, 80, 500)) * (1 - ease(span(u, FADE0, FADE1 + 400)));
+                verdictSpot.color.set(u < REVEAL ? '#fff2cc' : team === 'mafia' ? '#ff4a3d' : team === 'jester' ? '#b678ff' : '#5aa9ff');
+                verdictSpot.position.set(pos.x, 10, pos.z + 6);   // الكشاف من قدّام وفوق: يضوّي وجهه verdictSpot.target.position.set(pos.x, 0, pos.z); verdictSpot.intensity = (u < REVEAL ? 200 : 320) * spotK;
+                spotBeam.position.set(pos.x, 6, pos.z); spotBeam.material.opacity = 0.07 * spotK;
+                const dk = span(u, FADE0, FADE1 + 400);   // غبار وقت الاختفاء
+                if (dk > 0 && dk < 1) {
+                    dustRing.material.opacity = 0.6 * (1 - dk);
+                    for (let i = 0; i < RING; i++) { const d = ringSeed[i], r = 0.4 + d.s * 0.6 * ease(dk); ringPos[i * 3] = pos.x + Math.cos(d.a) * r; ringPos[i * 3 + 1] = d.y * Math.sin(dk * Math.PI); ringPos[i * 3 + 2] = pos.z + Math.sin(d.a) * r; }
+                    ringGeo.attributes.position.needsUpdate = true;
+                }
+                if (!v.walkCues || v.walkCuesKey !== G.phaseAt) {
+                    // أصوات المشهد: خطوة مع كل قدم تنزل (نفس حساب الخطوات STRIDE)، وصوت حزين وقت ما يزعل (والمهرّج يحتفل)
+                    const cs = [{ t: 0, k: 'whoosh', g: 0.6 }];
+                    for (let t = W0, last = 0; t <= W1; t += 20) { const q = span(t, W0, W1), w = q * q * q * (q * (q * 6 - 15) + 10), n = Math.floor(w * v.walkLen / STRIDE); if (n > last) { cs.push({ t, k: 'step', g: 0.45 }); last = n; } }
+                    cs.push({ t: REVEAL, k: team === 'mafia' ? 'revealMafia' : 'revealTown' });
+                    if (team === 'jester') cs.push({ t: REVEAL + 500, k: 'fanfare', g: 0.6 });
+                    else if (team === 'mafia') cs.push({ t: SAD, k: 'mourn', g: 0.8 });   // البريء: صوت كشفه (revealTown) هو نفسه الحزين، فما نكرره
+                    cs.push({ t: FADE0, k: 'whoosh', g: 0.5 });
+                    v.walkCues = cs; v.walkCuesKey = G.phaseAt;
+                }
+                runCues('verdict' + G.phaseAt, u, v.walkCues);
+                // الكاميرا: اللقطة الثابتة وقت المشي، تقرب عليه قدّام وقت الكشف والزعل، وترجع للساحة بعد ما يختفي
+                // اللقطة الواسعة ← تتبعه بهدوء وهو يمشي ← لقطة متوسطة مايلة شوي (جسمه كامل بين لافتة فوق وكرت النتيجة تحت) ← ترجع للساحة
+                const wide = frontCam();
+                const follow = [pos.x * 0.35, 4.3, Math.max(pos.z, -1) + 10.5, pos.x * 0.7, 0.9, pos.z * 0.6 - 0.6];
+                const close = [1.6, 2.0, FZ + 6.2, 0.15, 0.72, FZ];
+                const k1 = ease(span(u, W0, W0 + 1600)), k2 = ease(span(u, W1 - 700, W1 + 600)), k3 = ease(span(u, FADE1, FADE1 + 1300));
+                cam = wide.map((w, i) => lerp(lerp(lerp(w, follow[i], k1), close[i], k2), w, k3));
+            } else if (V && V.id && chars.get(V.id)) {
                 // الطرد (12ث): كشاف ← القفص ينزل من السما ← ارتطام وغبار ← كشف الفريق ← القفص يرتفع بالسلسلة ← لقطة واسعة
                 const v = chars.get(V.id), u = now - G.phaseAt, p = seatWorld(v, tmp), dir = tmp2.copy(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
                 const hh2 = (amp) => [Math.sin(u / 310) * amp, Math.sin(u / 260) * amp * 0.7, Math.cos(u / 230) * amp * 0.5];
@@ -1264,7 +1292,7 @@ export function createStage(container, getFrame, opts) {
                 v.c.root.rotation.z = 0; v.c.root.position.set(0, 0, 0); setGrey(v.c, 0); v.c.root.visible = true;
                 if (u < 2700) { v.c.armL.rotation.set(-2.6, 0, -0.4); v.c.armR.rotation.set(-2.6, 0, 0.4); v.c.head.rotation.set(-0.35 * drop, Math.sin(u / 120) * 0.15, 0); }
                 else { v.c.armL.rotation.set(-1.5, 0, -0.5); v.c.armR.rotation.set(-1.5, 0, 0.5); v.c.head.rotation.set(lift > 0 ? 0.45 : 0, Math.sin(u / 300) * 0.25, 0); }
-                v.tag.position.y = 2.45;
+                v.tag.position.y = TAG_Y;
                 runCues('verdict' + G.phaseAt, u, [{ t: 0, k: 'whoosh', g: 0.6 }, { t: 90, k: 'clunk' }, { t: 1850, k: 'fall' }, { t: 2700, k: 'cage' }, { t: 4200, k: V.team === 'mafia' ? 'revealMafia' : 'revealTown' }, { t: 5400, k: 'chain' }]);
                 // كاميرا وحدة شبه ثابتة: تقرب شوي وقت الارتطام والكشف، وتطالع فوق مع ارتفاع القفص
                 const base = p.clone().addScaledVector(dir, -Math.min(4.2, v.seat.r - 0.8)).addScaledVector(side, 2.4);
@@ -1274,7 +1302,7 @@ export function createStage(container, getFrame, opts) {
             } else if (V) {
                 // تعادل/ما أحد طلع: دوران هادي حول النار
                 runCues('verdict' + G.phaseAt, now - G.phaseAt, [{ t: 300, k: 'tie' }]);
-                orbit(t, 13, 6, 0.02);
+                front();
             } else if (phase === 'over') {
                 confetti.visible = true;
                 for (let i = 0; i < CONF; i++) { const s = confSeed[i], y = 12 - ((t * s.sp + s.off) % 12); confPos[i * 3] = s.x + Math.sin(t * 2 + s.w) * 0.5; confPos[i * 3 + 1] = y; confPos[i * 3 + 2] = s.z + Math.cos(t * 2 + s.w) * 0.5; }
@@ -1299,11 +1327,11 @@ export function createStage(container, getFrame, opts) {
                 }
                 fwGeo.attributes.position.needsUpdate = true; fwGeo.attributes.color.needsUpdate = true;
                 runCues('over' + G.id, now - (G.endedAt || G.phaseAt), [{ t: 150, k: 'fanfare', mafia: mafiaWin }]);
-                { const a = t * 0.035 + 0.6, [R, H] = pull(14, 4.5); setCam(Math.sin(a) * R, H, Math.cos(a) * R, 0, 5.5, 0); }   // تطالع فوق للألعاب النارية
+                front(3.5);   // تطالع فوق شوي للألعاب النارية
             } else if (phase === 'night') {
                 // جو كل دور ليل (بدون ما يكشف أحد): المافيا = عيون حمرا تحوم بالظلام، الطبيب = توهّج أخضر هادي، المحقق = كشاف يمسح الساحة
                 const tn = G && G.turn;
-                if (tn === 'mafia') {
+                if (tn === 'mafia' || tn === 'all') {   // الليل المشترك: جو المافيا (عيون حمرا تحوم)
                     const a = t * 0.04 + 1.2, R = Math.max(13, outerR + 4.5);
                     mafioso.root.visible = true; standPose(mafioso); mafioso.body.rotation.set(0.1, 0, 0);
                     mafioso.root.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); mafioso.root.rotation.set(0, Math.atan2(-Math.cos(a), -Math.sin(a)), 0);
@@ -1315,11 +1343,9 @@ export function createStage(container, getFrame, opts) {
                     const a = t * 0.45, R = Math.max(3.4, Math.min(outerR, 9));
                     verdictSpot.color.set('#ff3b30'); verdictSpot.position.set(0, 16, 0); verdictSpot.target.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); verdictSpot.intensity = 70;   // كشاف المحقق: أحمر وهادي
                 }
-                orbit(t, 12, 4.2, 0.015);   // دوران بطيء جداً: أهدى للمشاهد وأخف
+                front();
             }
-            else if (phase === 'vote') orbit(t, 13, 7.5, 0.02);
-            else if (phase === 'day') orbit(t, 13.5, 6, 0.02);
-            else orbit(t, 14, 6.5, 0.02);
+            else front();   // النهار والتصويت واللوبي: نفس اللقطة الثابتة
         }
         if (cam) { camPos.set(cam[0], cam[1], cam[2]); camLook.set(cam[3], cam[4], cam[5]); }   // اللقطات محسوبة من الوقت مباشرة
 

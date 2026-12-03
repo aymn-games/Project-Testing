@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07060b">
+<title>المافيا — العب من جوالك (النسخة المعروفة)</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../../auth/auth-client.js"></script>
+<script src="mafia-net.js"></script>
+<script src="mafia-looks.js"></script>
+<script src="village-roles.js"></script>
+<script src="village-phone.js"></script>
+<link rel="stylesheet" href="mafia-join.css">
+</head>
+<body>
+<div class="wrap">
+    <div class="brand"><img src="../../logo.png" alt="ألعاب أيمن" onerror="this.style.display='none'"><span>🔪 المافيا</span></div>
+
+    <!-- 1) رقم الروم -->
+    <section id="vCode" class="hide pre">
+        <div class="hero">
+            <div class="orb-s">🔪</div>
+            <h1>ادخل رقم الروم</h1>
+            <p>رقم الغرفة ظاهر على شاشة البث جنب الباركود. اللعب بحساب الموقع — لو ما عندك حساب بنطلب منك تنشئ واحد بالخطوة الجاية.</p>
+            <input class="field code-in" id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="رقم الروم">
+            <button class="btn" id="codeGo" type="button">التالي</button>
+            <div class="err" id="codeErr"></div>
+        </div>
+    </section>
+
+    <!-- 2) الاسم والشخصية -->
+    <section id="vProfile" class="hide pre">
+        <div class="pre-head"><h1>جهّز شخصيتك</h1><p id="roomInfo"></p></div>
+        <!-- بالآيباد عمودين: الشخصية والحساب وزر الدخول يمين، والمحرر يسار — بالجوال تحت بعض -->
+        <div class="cols">
+            <div class="col-a">
+                <div class="card prev-card"><div class="preview" id="preview"></div></div>
+                <!-- الدخول بحساب الموقع إلزامي: الاسم والصورة والإطار من الحساب نفسه -->
+                <div class="card acct" id="acct"></div>
+                <button class="btn" id="joinGo" type="button">ادخل الساحة</button>
+                <div class="err" id="joinErr"></div>
+            </div>
+            <div class="col-b"><div class="card"><div class="card-h">🎨 شكل شخصيتك</div><div id="editor"></div></div></div>
+        </div>
+    </section>
+
+    <!-- 3) انتظار البداية -->
+    <section id="vWait" class="hide pre">
+        <div class="cols">
+            <div class="col-a">
+                <div class="card wait-card"><div class="preview" id="waitAv"></div><div class="tt">أنت جالس حول النار 🔥</div><p>شوف شخصيتك على البث! بانتظار المذيع يبدأ اللعبة…</p><p class="wait-n" id="waitCount"></p></div>
+                <div class="wait-btns"><button class="btn ghost" id="editLook" type="button">🎨 غيّر شكلك</button><button class="btn ghost" id="leaveBtn" type="button">🚪 اطلع من الروم</button></div>
+            </div>
+            <div class="col-b chatcol">
+                <div class="chead"><span>شات الانتظار</span><small>سلّم على اللي معك</small></div>
+                <div class="chatbox" id="lobbyChat"></div>
+                <div class="send"><input class="field" id="lobbyIn" maxlength="140" placeholder="اكتب…" autocomplete="off"><button type="button" id="lobbySend">إرسال</button></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5) المباراة بنظام القرية (النظام الجديد) — village-phone.js يبنيها -->
+    <section id="vVillage" class="hide"></section>
+</div>
+<div class="status" id="status">جاري الاتصال…</div>
+
+<script>
+(function () {
+    'use strict';
+    var L = window.MafiaLooks, NET = window.MafiaNet, ROLE = L.ROLE;
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    var params = new URLSearchParams(location.search);
+    // شكل محفوظ من قبل ما ينضاف اللبس: نعطيه لبس يناسب تسريحته (ويقدر يغيّره)
+    function withOutfit(l) {
+        if (l && l.outfit == null) l.outfit = L.fitOutfit(l.hair | 0);
+        if (l && l.accs == null) l.accs = l.acc > 0 && l.acc <= 6 ? 1 << (l.acc - 1) : L.fitAcc(l.hair | 0);   // الشكل القديم: زينة وحدة
+        if (l && !Array.isArray(l.accC)) l.accC = L.ACC_DEF.slice();
+        return l ? L.fitGender(l) : l;
+    }
+    var S = { code: params.get('room') || '', me: NET.me(), room: null, G: null, look: withOutfit(NET.look()) || L.randomLook(), view: '', hideRole: false, draft: '' };
+    if (S.me && S.code && S.me.room !== S.code) S.me = null;
+
+    function show(v) { S.view = v; document.body.classList.toggle('in-game', v === 'vVillage'); document.body.classList.toggle('vv-on', v === 'vVillage'); ['vCode', 'vProfile', 'vWait', 'vVillage'].forEach(function (id) { $(id).classList.toggle('hide', id !== v); }); }
+    // نسخة ألعاب أيمن لها رابط لحالها: join.html — لو انفتح هنا رقم غرفتها نحوّله لها على طول
+    function isClassicRoom(r) { return !!(r && r.settings && r.settings.system !== 'village'); }
+    function toClassic(code) { location.replace('join.html?room=' + encodeURIComponent(code || S.code || '')); }
+    // شاشة اللعب: village-phone.js
+    var village = null;
+    function renderVillage() {
+        if (!village) village = window.MafiaVillagePhone.mount($('vVillage'), {
+            act: function (a, arg) { net.send({ t: 'act', a: a, arg: arg }); },
+            // صورة اللاعب: صورة تيك توك المحفوظة عند الخادم (للحسابات الموثّقة)، وإلا شخصيته المرسومة
+            photo: function (p) {
+                var rp = S.room && p && S.room.players.find(function (q) { return q.id === p.id; }), a = rp && rp.avatar;
+                return a ? (a.charAt(0) === '/' ? ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + a : a) : null;
+            }
+        });
+        if (S.view !== 'vVillage') show('vVillage');
+        village.render(S.G);
+    }
+
+    var net = NET.connect(onMsg, function () {
+        if (S.me && (S.me.room === S.code || !S.code)) { S.code = S.me.room; net.send({ t: 'resume', code: S.me.room, id: S.me.id, key: S.me.key }); }
+        else if (S.code) net.send({ t: 'peek', code: S.code });
+        else show('vCode');
+    }, function (ok) { $('status').classList.toggle('on', !ok); });
+
+    function onMsg(m) {
+        if (m.t === 'peek') {
+            if (!m.ok) { show('vCode'); $('codeErr').textContent = m.err; return; }
+            if (isClassicRoom(m.room)) return toClassic(m.room.code);
+            S.room = m.room; if (S.view !== 'vProfile') openProfile();
+            renderRoomInfo();
+        } else if (m.t === 'welcome') {
+            S.me = { room: m.code, id: m.id, key: m.key }; NET.me(S.me);
+            if (!S.G) show('vWait');
+        } else if (m.t === 'room') {
+            if (isClassicRoom(m.room)) return toClassic(m.room.code);
+            S.room = m.room; renderRoomInfo();
+            if (S.me && !m.room.started && S.view !== 'vProfile') { S.G = null; show('vWait'); renderWait(); }
+        } else if (m.t === 'state') {
+            S.G = m.G;
+            if (m.G.system !== 'village') return toClassic(S.code || (S.me && S.me.room));
+            renderVillage();
+        } else if (m.t === 'lobby') {
+            S.G = null; show('vWait'); renderWait();
+        } else if (m.t === 'err') {
+            if (m.step === 'code') { show('vCode'); $('codeErr').textContent = m.err; }
+            else if (m.step === 'auth') { $('joinErr').innerHTML = esc(m.err) + ' — <a href="' + loginUrl() + '" style="color:var(--gold)">سجّل دخول</a>'; }
+            else $('joinErr').textContent = m.err;
+        } else if (m.t === 'gone' || m.t === 'kicked' || m.t === 'closed') {
+            NET.me(null); S.me = null; S.G = null;
+            show('vCode'); $('codeErr').textContent = m.t === 'kicked' || m.reason === 'kicked' ? 'المذيع طلّعك من الروم' : 'الروم انقفل';
+        }
+    }
+
+
+    // ---------------------------------------------------------------- رقم الروم
+    $('codeGo').onclick = function () {
+        var c = $('codeIn').value.replace(/\D/g, '');
+        if (c.length !== 4) { $('codeErr').textContent = 'الرقم من 4 خانات'; return; }
+        S.code = c; $('codeErr').textContent = ''; net.send({ t: 'peek', code: c });
+    };
+    $('codeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('codeGo').click(); });
+
+    // ---------------------------------------------------------------- الشخصية
+    function renderRoomInfo() {
+        if (!S.room) return;
+        $('roomInfo').textContent = 'روم ' + S.room.code + ' · ' + S.room.players.length + ' لاعب داخل';
+        if (S.view === 'vWait') renderWait();
+    }
+    function loginUrl() { return '../../login.html?next=' + encodeURIComponent('games/mafia/village-join.html?room=' + S.code); }
+    function account() { try { return window.AGPAuth && AGPAuth.getToken() ? AGPAuth.getCachedUser() : null; } catch (e) { return null; } }
+    function renderAccount() {
+        var u = account(), box = $('acct');
+        box.classList.toggle('need-login', !u);
+        $('joinGo').classList.toggle('hide', !u);
+        if (!u) {
+            box.innerHTML = '<div style="font-size:42px">🔐</div><b style="font-size:20px">لازم تسجّل دخول بحساب الموقع</b>' +
+                '<p>اللعب بحساب الموقع بس. بعد الدخول يرجعك هنا تلقائياً، واسمك وصورتك وإطارك يطلعون على البث.</p>' +
+                '<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="' + loginUrl() + '">تسجيل الدخول / إنشاء حساب</a>';
+            return;
+        }
+        var tk = u.tiktok_verified && u.tiktok_username, name = (tk ? u.tiktok_display_name || u.display_name || tk : u.display_name || u.username) || '';   // نفس قاعدة الخادم: مربوط = الاسم الظاهر بتيك توك، غير كذا = الاسم الظاهر بالموقع (مو اليوزر)
+        box.innerHTML = '<span class="who2"><span class="av">' + esc(name.slice(0, 1)) + (tk ? '<img src="' + esc(((window.AGPAuth && window.AGPAuth.API_BASE) || '') + '/api/public/streamer-avatar?u=' + encodeURIComponent(tk)) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0">' : '') + '</span>' +
+            '<div><div class="nm2">' + esc(name) + '</div><div class="sub2">' + (tk ? '@' + esc(tk) + ' · <span style="color:#7ee2a6">تنحسب لك النقاط</span>' : 'حسابك مو موثّق بتيك توك — بدون نقاط ولا إطار') + '</div></div></span>';
+    }
+    // الشكل مربوط بحساب اللاعب (البروفايل ← «الشخصيات»): يبدأ بشكل حسابه، وأي تعديل هنا ينحفظ بحسابه بعد
+    var lookPullT = 0, lookPushT = 0;
+    function pullAccountLook() {
+        try {
+            if (!(window.AGPAuth && AGPAuth.getToken() && AGPAuth.getCharacterLook)) return;
+            AGPAuth.getCharacterLook().then(function (r) {
+                if (!r || !r.look || Date.now() - lookPushT < 3000) return;   // لا تقلب تعديل اللاعب اللي توه سواه
+                S.look = r.look; accSel = -1; NET.look(S.look);
+                if (S.view === 'vProfile') renderEditor();
+                if (S.me) { net.send({ t: 'look', look: S.look }); if ($('waitAv')) $('waitAv').innerHTML = L.avatarSVG(S.look, 130); }
+            }, function () { });
+        } catch (e) { }
+    }
+    function pushAccountLook() {
+        lookPushT = Date.now();
+        clearTimeout(lookPullT);
+        lookPullT = setTimeout(function () {
+            try { if (window.AGPAuth && AGPAuth.getToken() && AGPAuth.setCharacterLook) AGPAuth.setCharacterLook(S.look).catch(function () { }); } catch (e) { }
+        }, 700);
+    }
+    function openProfile() {
+        show('vProfile');
+        renderAccount(); renderEditor(); pullAccountLook();
+        // تحديث بيانات الحساب من الخادم (الصورة/التوثيق/انتهاء الجلسة)
+        try { if (window.AGPAuth && AGPAuth.getToken() && AGPAuth.refreshUser) AGPAuth.refreshUser().then(renderAccount, renderAccount); } catch (e) { }
+    }
+    // محرر الشكل: ولد/بنت، ثم الشعر (شكله ولونه)، واللبس (شكله ولونه)، والإكسسوارات (تفعيل كل وحدة، ولون اللي مختارها).
+    // الخيارات حسب ولد/بنت (L.GENDER). البشرة ولون البنطلون ما يتخصصون (يبقون من الشكل العشوائي)
+    var accSel = -1;   // الإكسسوار اللي صف الألوان يلوّنه (آخر وحدة انضغطت ومفعّلة)
+    function pills(k, names, list, cur) {
+        return list.map(function (i) { return '<button type="button" class="pill' + (cur === i ? ' on' : '') + '" data-k="' + k + '" data-v="' + i + '" aria-pressed="' + (cur === i) + '">' + names[i] + '</button>'; }).join('');
+    }
+    function swatches(k, cols, cur, extra) {
+        return cols.map(function (col, i) { return '<button type="button" class="sw' + (cur === i ? ' on' : '') + '" style="background:' + col + '" data-' + k + '="' + i + '"' + (extra || '') + ' aria-label="لون ' + (i + 1) + '"></button>'; }).join('');
+    }
+    function row(lbl, inner, wrap) { return '<div class="opt-row' + (wrap ? ' ed-wrap' : '') + '"><span class="lbl">' + lbl + '</span><div class="opts">' + inner + '</div></div>'; }
+    function renderEditor(target) {
+        var host = target || $('editor'), lk = L.fitGender(S.look), o = L.optsFor(lk), girl = !!lk.girl;
+        $('preview').innerHTML = L.avatarSVG(lk, 130);
+        var m = lk.accs | 0;
+        if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }
+        var accPills = o.acc.map(function (i) { var on = !!(m & (1 << i)); return '<button type="button" class="pill' + (on ? ' on' : '') + (on && i === accSel ? ' sel' : '') + '" data-acc="' + i + '" aria-pressed="' + on + '">' + L.ACCS[i] + '</button>'; }).join('');
+        var accCol = accSel >= 0 ? (lk.accC[accSel] >= 0 ? lk.accC[accSel] : L.ACC_DEF[accSel]) : -1;
+        host.innerHTML =
+            '<div class="gender" role="group" aria-label="ولد أو بنت">' +
+                '<button type="button" class="g-btn' + (!girl ? ' on' : '') + '" data-girl="0" aria-pressed="' + !girl + '">👦 ولد</button>' +
+                '<button type="button" class="g-btn' + (girl ? ' on' : '') + '" data-girl="1" aria-pressed="' + girl + '">👧 بنت</button>' +
+            '</div>' +
+            '<div class="ed-sec"><div class="ed-h">الشعر</div>' + row('الشكل', pills('hair', L.HAIR_STYLES, o.hair, lk.hair), true) + row('اللون', swatches('hairc', L.HAIR_C, lk.hairC), true) + '</div>' +
+            '<div class="ed-sec"><div class="ed-h">اللبس</div>' + row('الشكل', pills('outfit', L.OUTFITS, o.outfit, lk.outfit), true) + row('اللون', swatches('shirt', L.SHIRT, lk.shirt), true) + '</div>' +
+            '<div class="ed-sec"><div class="ed-h">الإكسسوارات <small>اضغط عشان تلبسه أو تشيله</small></div>' + '<div class="opts acc-opts">' + accPills + '</div>' +
+                (accSel >= 0 ? row('لون ' + L.ACCS[accSel], swatches('accc', L.ACC_C, accCol), true) : '') + '</div>' +
+            '<button type="button" class="btn ghost" id="randLook">🎲 شكل عشوائي</button>';
+    }
+    $('editor').addEventListener('click', function (e) {
+        var t = e.target.closest('button'); if (!t) return;
+        var lk = S.look;
+        if (t.id === 'randLook') { S.look = L.randomLook(); accSel = -1; }
+        else if (t.hasAttribute('data-girl')) { lk.girl = Number(t.getAttribute('data-girl')); L.fitGender(lk); }
+        else if (t.hasAttribute('data-acc')) {
+            var i = Number(t.getAttribute('data-acc')), on = (lk.accs | 0) & (1 << i);
+            // أول ضغطة على مفعّل غير المختار: نختاره للون بس. وإلا نلبسه أو نشيله
+            if (on && accSel !== i) accSel = i;
+            else { lk.accs = (lk.accs | 0) ^ (1 << i); accSel = on ? -1 : i; }
+        }
+        else if (t.hasAttribute('data-accc')) { lk.accC = (lk.accC || L.ACC_DEF).slice(); lk.accC[accSel] = Number(t.getAttribute('data-accc')); }
+        else if (t.hasAttribute('data-hairc')) lk.hairC = Number(t.getAttribute('data-hairc'));
+        else if (t.hasAttribute('data-shirt')) lk.shirt = Number(t.getAttribute('data-shirt'));
+        else if (t.hasAttribute('data-k')) lk[t.getAttribute('data-k')] = Number(t.getAttribute('data-v'));
+        else return;
+        NET.look(S.look); renderEditor(); pushAccountLook();
+        if (S.me) net.send({ t: 'look', look: S.look });
+    });
+    $('joinGo').onclick = function () {
+        $('joinErr').textContent = ''; NET.look(S.look);
+        if (S.me) { net.send({ t: 'look', look: S.look }); show('vWait'); renderWait(); return; }   // تعديل الشكل بعد الدخول
+        if (!NET.authToken()) { location.href = loginUrl(); return; }
+        net.send({ t: 'join', code: S.code, look: S.look, auth: NET.authToken() });
+    };
+
+    // ---------------------------------------------------------------- الانتظار
+    function renderWait() {
+        $('waitAv').innerHTML = L.avatarSVG(S.look, 130);
+        $('waitCount').textContent = S.room ? 'داخل الروم: ' + S.room.players.length + ' لاعب' : '';
+        var byId = {}, chat = (S.room && S.room.chat) || [], box = $('lobbyChat');
+        (S.room ? S.room.players : []).forEach(function (p) { byId[p.id] = p; });
+        var last = chat.length ? chat[chat.length - 1].n : 0;
+        if (box.dataset.n !== String(last)) {
+            box.dataset.n = last;
+            box.innerHTML = chat.length ? chat.map(function (c) { return '<div class="cm"><b>' + esc((byId[c.from] || { name: '؟' }).name) + ':</b> ' + esc(c.text) + '</div>'; }).join('') : '<div class="cm sys">ما فيه رسائل للحين</div>';
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+    function sendLobby() { var i = $('lobbyIn'), t = i.value.trim(); if (!t) return; net.send({ t: 'lchat', text: t }); i.value = ''; i.focus(); }
+    $('lobbySend').onclick = sendLobby;
+    $('lobbyIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendLobby(); });
+    $('editLook').onclick = function () { show('vProfile'); $('joinGo').textContent = 'حفظ'; renderEditor(); };
+    $('leaveBtn').onclick = function () { if (!confirm('تطلع من الروم؟')) return; net.send({ t: 'leave' }); NET.me(null); S.me = null; show('vCode'); };
+
+    if (!S.code && !S.me) show('vCode');
+    if (S.code) $('codeIn').value = S.code;
+})();
+</script>
+</body>
+</html>

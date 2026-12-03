@@ -234,3 +234,38 @@ test('store: plan discount for games subscribers and idempotent store grants', f
     assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM veyro_payments WHERE user_id = 7').get().n, 1);
     assert.equal(x.s.storeGrant('store:2:5', 7, 'nope', 30, 2).error, 'bad_plan');
 });
+
+test('store: games + Veyro bundle adds the games days, keeps a bigger plan, and skips lifetime', function () {
+    var x = setup();
+    var r = x.s.storeGrant('code:SUB-AAAA-BBBB', 7, 'monthly', 0, 0, 60, 'كود ألعاب SUB-AAAA-BBBB');
+    assert.equal(r.success, true);
+    assert.equal(x.s.subSummary(7).msLeft, 60 * DAY);
+    assert.equal(x.s.subRow(7).source, 'code');
+    assert.equal(x.s.storeGrant('code:SUB-AAAA-BBBB', 7, 'monthly', 0, 0, 60, 'x').duplicate, true);
+    assert.equal(x.s.storeGrant('store:9:1', 7, 'monthly', 0, 9, 0, 'x').error, 'bad_days');
+    // اشتراك أكبر شغّال: يتمدد بنفس خطته
+    x.s.renew(8, 'quarter', 99, 'مدى', ADMIN);
+    x.s.storeGrant('store:3:1', 8, 'monthly', 0, 3, 30, 'باقة ألعاب + فيرو #3');
+    assert.equal(x.s.subRow(8).plan, 'quarter');
+    assert.equal(x.s.subSummary(8).msLeft, 120 * DAY);
+    assert.equal(x.s.subRow(8).source, 'paid');
+    // مدى الحياة ما يتغير
+    x.s.setLifetime(9, true, 'test', ADMIN);
+    assert.equal(x.s.storeGrant('store:4:1', 9, 'monthly', 0, 4, 30, 'x').lifetime, true);
+    assert.equal(x.s.subSummary(9).lifetime, true);
+});
+
+test('library: alert look (background, video colors, part colors) is cleaned and returned', function () {
+    var x = setup();
+    var a = x.s.saveAsset({ type: 'alert', name: 'أليرت', look: { vbg: { on: true, c: '#000000', a: 5, r: 99 }, vfx: { hue: 400, sat: 1.5, bri: 9 }, parts: { name: { on: true, c: '#ff0000' }, msg: { on: false, c: 'red' }, evil: { c: '#000000' } } } }, false, ADMIN).asset;
+    assert.deepEqual(a.look.vbg, { on: true, c: '#000000', a: 1, r: 9 });
+    assert.deepEqual(a.look.vfx, { hue: 180, sat: 1.5, bri: 2 });
+    assert.deepEqual(a.look.parts, { name: { on: true, c: '#ff0000' }, msg: { on: false } });
+    assert.equal(a.look.full, false);
+    var b = x.s.saveAsset({ type: 'alert', name: 'كامل', look: { full: 1, variants: true, size: 99 } }, false, ADMIN).asset;
+    assert.equal(b.look.full, true);
+    assert.equal(b.look.variants, true);
+    assert.equal(b.look.size, 9);
+    var icon = x.s.saveAsset({ type: 'icon', name: 'ا', look: { vbg: { on: true } } }, false, ADMIN).asset;
+    assert.equal(icon.look, null);
+});

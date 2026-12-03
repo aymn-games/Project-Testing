@@ -231,7 +231,8 @@
             winCard: p.winCard || null,                                   // بطاقة الفوز المملوكة (js/agp-win-card.js)
             frame: p.frame || null,                                       // الإطار المفعّل (يظهر بلوبي الدخول)
             winVideo: (p.winVideo && (p.winVideo.url || p.winVideo)) || p.winVideoUrl || null,
-            character: p.character || null   // شخصية الأنمي المختارة من البروفايل (girl/boy/any/null) — لمراسم النهاية
+            character: p.character || null,   // جنس شخصية اللاعب من البروفايل (girl/boy/any/null) — لمراسم النهاية
+            characterLook: p.characterLook || null   // شكلها اللي خصّصه بالبروفايل (أو null)
         };
         S.cars.push(car); S.byId[car.id] = car;
         if (scene) scene.setCars(S.cars);
@@ -682,7 +683,7 @@
         });
         if (scene) { scene.setPhase('finish'); }
         // مراسم ثري دي للثلاثة الأوائل (لو الشخصيات جاهزة)، وإلا منصة HTML العادية
-        var top3 = st.slice(0, 3).map(function (c) { return { id: c.id, name: c.name, color: c.color, character: c.character }; });
+        var top3 = st.slice(0, 3).map(function (c) { return { id: c.id, name: c.name, color: c.color, character: c.character, characterLook: c.characterLook }; });
         var started = false;
         try {
             started = !!(scene && scene.ceremony && scene.ceremony(top3, { onStage: function (stg) {
@@ -1153,7 +1154,8 @@
             if (known && !known.frame && p.frame && S.phase === 'lobby') { known.frame = p.frame; renderReady(); }
             if (S.phase !== 'lobby' || norm(p.text) !== norm(settings.keyword)) return;
             if (settings.joinMode === 'followers' && !p.isFollower) return;
-            addCar(p);
+            var hadCar = !!S.byId[p.id];
+            if (addCar(p) && !hadCar) { var AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) AE.play(p, { rejoin: true }); } // دخولية اللاعب (js/agp-entrance.js)
         });
         AGP.events.on('stream:giftReceived', function (p) { if (p && p.id) onGift(p); });
         AGP.events.on('stream:likeReceived', function (p) {

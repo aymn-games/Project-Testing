@@ -705,7 +705,7 @@ const SAMPLE=['نورة','فهد','سارة','عبدالله','ريم','سلما
 // مقتنيات اللاعب من المنصة (تجي مع كل تعليق/تكبيس/هدية من البث): الإطار (agp-player-card.js) وبطاقة الفوز (agp-win-card.js)
 const XTRA=new Map();
 function noteXtra(p){if(!p||!p.id)return;const o=XTRA.get(p.id)||{};
-  if(p.frame!==undefined)o.frame=p.frame||null;if(p.winCard!==undefined)o.winCard=p.winCard||null;if(p.character!==undefined)o.character=p.character||null;XTRA.set(p.id,o);
+  if(p.frame!==undefined)o.frame=p.frame||null;if(p.winCard!==undefined)o.winCard=p.winCard||null;if(p.character!==undefined)o.character=p.character||null;if(p.characterLook!==undefined)o.characterLook=p.characterLook||null;XTRA.set(p.id,o);
   const A=window.AymanGamesPlatform;if(o.winCard&&A&&A.winCard)A.winCard.preloadFor({winCard:o.winCard});}
 const xtra=pid=>XTRA.get(pid)||{};
 const AGPX=()=>window.AymanGamesPlatform||{};
@@ -786,7 +786,7 @@ function isWaiting(F){return alive(F)&&(!F.match||(F.match.done&&F.match.winner=
 let outfitBag=[],boyBag=[];
 // بنت أو ولد: حسب اختيار اللاعب من بروفايله («شخصيتي بالألعاب» — docs/CHARACTERS.md)، وإلا عشوائي
 const GENDER=new Map();   // يثبت للاعب طول الجلسة (العشوائي ما يتبدّل بين الجولات)
-function isBoy(p){const c=xtra(p.pid).character;if(c==='boy'||c==='girl')return c==='boy';if(!GENDER.has(p.pid))GENDER.set(p.pid,Math.random()<.5);return GENDER.get(p.pid);}
+function isBoy(p){const x=xtra(p.pid),lk=x.characterLook;if(lk&&(lk.girl===0||lk.girl===1))return !lk.girl;const c=x.character;if(c==='boy'||c==='girl')return c==='boy';if(!GENDER.has(p.pid))GENDER.set(p.pid,Math.random()<.5);return GENDER.get(p.pid);}
 function spawnFromQueue(slot,side){const p=G.queue.shift();if(!p)return null;const boy=isBoy(p);
   if(!outfitBag.length)outfitBag=shuffle([...OUTFITS.keys()]);if(!boyBag.length)boyBag=shuffle([...BOY_OUTFITS.keys()]);
   const F=makeFighter(p.name,(boy?boyBag:outfitBag).pop(),SLOT_COLS[(G.colorIdx++)%SLOT_COLS.length],p.avatar,p.pid,boy);F.x=side*1.36;F.z=slot.cz;F.laneZ=slot.cz;
@@ -880,7 +880,7 @@ function onStreamGift(p){if(!p||!p.id)return;let F=findF(p.id);
   if(!F)return;const pw=powerForPayload(p);if(!pw)return;const g=giftById(SET.gifts[pw]);const n=Math.max(1,Math.min(5,Number(p.repeatCount)||1));
   for(let i=0;i<n;i++)power(p.id,pw,g&&g.label);}
 function bindStream(){const A=window.AymanGamesPlatform;if(!A||!A.events||typeof A.events.on!=='function')return;
-  A.events.on('stream:commentReceived',p=>{noteXtra(p);if(p&&p.id&&typeof p.text==='string')chat(p.name||p.id,p.text,p.avatarUrl,{id:p.id,follower:!!p.isFollower});});
+  A.events.on('stream:commentReceived',p=>{noteXtra(p);if(p&&p.id&&typeof p.text==='string'){const wasLobby=UI.phase==='lobby';if(chat(p.name||p.id,p.text,p.avatarUrl,{id:p.id,follower:!!p.isFollower})&&wasLobby){var AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) AE.play(p, { rejoin: true });}}});
   A.events.on('stream:likeReceived',p=>{noteXtra(p);if(p&&p.id)onLike(p.id,p.count,p.name,p.avatarUrl);});
   A.events.on('stream:giftReceived',p=>{noteXtra(p);onStreamGift(p);});}
 bindStream();

@@ -32,6 +32,7 @@ var registry = require('./connection-registry');
 var logger = require('../utils/logger');
 var authService = require('../auth/auth-service');
 var subscriptionService = require('../subscriptions/subscription-service');
+var freeMinutes = require('../subscriptions/free-minutes-service');
 var liveSessionStats = require('../stats/live-session-stats');
 var config = require('../config');
 var tiktokLiveCheck = require('../platforms/tiktok/tiktok-live-check');
@@ -141,6 +142,7 @@ function cleanupConnection(connectionId, endedAt) {
   if (entry.activeConnector && typeof entry.activeConnector.disconnect === 'function') {
     entry.activeConnector.disconnect();
   }
+  freeRelease(entry, connectionId);
 
   // العميل قد يُغلق التبويب/يفقد الشبكة دون "disconnect" صريح — بدون هذا،
   // يبقى البث "مفتوحاً" للأبد بقاعدة البيانات (ended_at = NULL).
@@ -211,12 +213,46 @@ function normalizeTikTokUsername(name) {
  * الأدمن مستثنى عند المستدعي.
  * @returns {null|{code: string, message: string}}
  */
-function checkSubscription(user) {
-  var ok = true;
-  try { ok = subscriptionService.hasActiveSubscription(user.id); } catch (err) { logger.error('WS Server: subscription check failed:', err); }
-  if (ok) return null;
-  return { code: 'subscription_required', message: 'اشتراكك منتهي أو ما عندك اشتراك — فعّل كود الاشتراك أو اشترك من صفحة حسابي (قسم الاشتراك) عشان تشغّل الألعاب.' };
+function checkSubscription(user, payload, platform) {
+  // بدون اشتراك: مسموح لين تخلص دقائقه المجانية اليوم (free-minutes-service.js) —
+  // دقائقه هو وحساباته المربوطة، ودقائق البث اللي بيتصل فيه (مهما كان الحساب)
+  var isBlocked = false;
+  var stream = payload ? freeMinutes.streamKey(platform, payload.username) : null;
+  try { isBlocked = freeMinutes.blocked(user, stream); } catch (err) { logger.error('WS Server: subscription check failed:', err); }
+  if (!isBlocked) return null;
+  return { code: 'free_minutes_used', message: freeMinutes.blockedMessage() };
 }
+
+/* ---------- الدقائق المجانية (subscriptions/free-minutes-service.js) ----------
+ * اتصال بث من صفحة لعبة أو غرفة الجوالات ينحسب من دقائق صاحب الحساب (لو
+ * ما عنده اشتراك) من لحظة 'connected' لين ينقطع. لما تخلص: ينقطع مع رسالة. */
+function freeHold(entry, connectionId) {
+  if (!entry.freeUser || entry.freeHeld) return;
+  entry.freeHeld = true;
+  freeMinutes.hold(entry.freeUser, connectionId, entry.freeStream || null);
+}
+function freeRelease(entry, connectionId) {
+  if (!entry || !entry.freeUser || !entry.freeHeld) return;
+  entry.freeHeld = false;
+  freeMinutes.release(entry.freeUser.id, connectionId);
+}
+freeMinutes.onExhausted(function (userId) {
+  registry.listConnectionIds().forEach(function (connectionId) {
+    var entry = registry.get(connectionId);
+    if (!entry || !entry.freeUser || entry.freeUser.id !== userId || !entry.activeConnector) return;
+    var platform = entry.activePlatform;
+    logger.log('WS Server: free minutes used — disconnecting connection ' + connectionId);
+    freeRelease(entry, connectionId);
+    try { entry.activeConnector.disconnect(); } catch (err) { logger.error('WS Server: free minutes disconnect failed:', err); }
+    endActiveBroadcastIfAny(entry);
+    entry.activeConnector = null;
+    entry.activePlatform = null;
+    entry.live = null;
+    var msg = builder.buildStatusMessage(platform, 'error', freeMinutes.blockedMessage());
+    msg.payload.reason = 'free_minutes_used';
+    sendEnvelope(entry.socket, msg);
+  });
+});
 
 /**
  * @returns {null|{code: string, message: string}} null = مسموح
@@ -224,58 +260,44 @@ function checkSubscription(user) {
 function checkStreamConnectAllowed(payload) {
   var user = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
   if (!user) {
-    return { code: 'auth_required', message: 'لازم تسجّل دخول بحسابك في الموقع وتربط حساب تيك توك عشان تتصل بالبث.' };
+    return { code: 'auth_required', message: 'لازم تسجّل دخول بحسابك في الموقع عشان تتصل بالبث.' };
   }
   if (user.role === 'admin') return null;
   // صلاحية «تشغيل كامل» يمنحها الأدمن (admin.html → منح الصلاحيات): كل
   // الألعاب على أي بث، بدون شرط حساب ستريمر أو ربط تيك توك أو تطابق اليوزر.
-  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user);
+  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user, payload, 'tiktok');
   // حساب ستريمر = اختار "ستريمر" بالتسجيل، أو حوّله الأدمن (can_run_games).
   var isStreamerAccount = Boolean(user.is_streamer) || Boolean(user.permissions && user.permissions.can_run_games);
   if (!isStreamerAccount) {
     return { code: 'not_streamer', message: 'تشغيل الألعاب لحسابات الستريمر فقط — حسابك حساب لاعب، تواصل مع الإدارة لتحويله لحساب ستريمر.' };
   }
-  if (!user.tiktok_verified || !user.tiktok_username) {
-    return { code: 'tiktok_not_linked', message: 'لازم تربط حساب تيك توك بحسابك في الموقع (من صفحة حسابي) عشان تتصل بالبث.' };
-  }
-  if (normalizeTikTokUsername(payload.username) !== normalizeTikTokUsername(user.tiktok_username)) {
-    return { code: 'tiktok_account_mismatch', message: 'تقدر تتصل فقط ببث حساب تيك توك المربوط بحسابك: @' + normalizeTikTokUsername(user.tiktok_username) };
-  }
-  return checkSubscription(user);
+  // أي ستريمر يقدر يتصل بأي بث (حسابه المربوط أو «اتصال بحساب آخر» بمكتبة الألعاب).
+  // ساعات البث تنحسب لصاحب الحساب بس لما يكون هو اللي متصل (handleConnectMessage).
+  return checkSubscription(user, payload, 'tiktok');
 }
 
-// ربط بث كيك/تويتش — نفس شروط تيك توك: حساب ستريمر + حساب المنصة مربوط
-// (OAuth — auth/kick-oauth-service.js و auth/twitch-oauth-service.js) ويكون
-// هو نفس القناة المطلوبة + اشتراك فعّال. الأدمن مستثنى، و«تشغيل كامل»
-// مستثنى من الشروط كلها إلا الاشتراك.
+// ربط بث كيك/تويتش — نفس شروط تيك توك: حساب ستريمر + اشتراك فعّال. الأدمن
+// مستثنى، و«تشغيل كامل» مستثنى من الشروط كلها إلا الاشتراك. ربط القناة
+// (OAuth — auth/kick-oauth-service.js و auth/twitch-oauth-service.js) يخلي
+// مكتبة الألعاب تتصل فيها تلقائياً، بس مو شرط.
 var LINKED_PLATFORMS = {
-  kick: { label: 'كيك', field: 'kick', strip: /^(https?:\/\/)?(www\.)?kick\.com\//i },
-  twitch: { label: 'تويتش', field: 'twitch', strip: /^(https?:\/\/)?(www\.|m\.)?twitch\.tv\//i }
+  kick: { label: 'كيك' },
+  twitch: { label: 'تويتش' }
 };
-function normalizeChannelName(platform, s) {
-  var def = LINKED_PLATFORMS[platform];
-  return String(s || '').trim().replace(def.strip, '').replace(/^@+/, '').split(/[/?#]/)[0].toLowerCase();
-}
 function checkLinkedPlatformConnectAllowed(platform, payload) {
   var def = LINKED_PLATFORMS[platform];
   var user = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
   if (!user) {
-    return { code: 'auth_required', message: 'لازم تسجّل دخول بحسابك في الموقع وتربط حساب ' + def.label + ' عشان تتصل بالبث.' };
+    return { code: 'auth_required', message: 'لازم تسجّل دخول بحسابك في الموقع عشان تتصل ببث ' + def.label + '.' };
   }
   if (user.role === 'admin') return null;
-  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user);
+  if (user.permissions && user.permissions.full_game_access) return checkSubscription(user, payload, platform);
   var isStreamerAccount = Boolean(user.is_streamer) || Boolean(user.permissions && user.permissions.can_run_games);
   if (!isStreamerAccount) {
     return { code: 'not_streamer', message: 'تشغيل الألعاب لحسابات الستريمر فقط — حسابك حساب لاعب، تواصل مع الإدارة لتحويله لحساب ستريمر.' };
   }
-  var linkedName = user[def.field + '_username'];
-  if (!user[def.field + '_verified'] || !linkedName) {
-    return { code: def.field + '_not_linked', message: 'لازم تربط حساب ' + def.label + ' بحسابك في الموقع (من صفحة حسابي) عشان تتصل ببث ' + def.label + '.' };
-  }
-  if (normalizeChannelName(platform, payload.username) !== normalizeChannelName(platform, linkedName)) {
-    return { code: def.field + '_account_mismatch', message: 'تقدر تتصل فقط ببث قناة ' + def.label + ' المربوطة بحسابك: ' + linkedName };
-  }
-  return checkSubscription(user);
+  // أي ستريمر يقدر يتصل بأي قناة، مثل تيك توك فوق.
+  return checkSubscription(user, payload, platform);
 }
 
 // اسم اللعبة من مسار الصفحة (/games/<slug>/...) — للعرض بلوحة الأدمن فقط.
@@ -289,7 +311,8 @@ var GAME_NAMES = {
   'birthday-party': 'حفلة الميلاد', 'intruder': 'محطة سهيل', 'mafia': 'المافيا', 'penalty': 'ركلات الترجيح',
   'rock-paper-scissors': 'حجرة ورقة مقص', 'impostor': 'من الأمبوستر؟', 'uno': 'أونو',
   'cowboy-duel': 'بلدة الكاوبوي', 'abyss': 'الهاوية', 'formula-race': 'فورمولا ون',
-  'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'out-of-coverage': 'خارج التغطية'
+  'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
+  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'خارج التغطية'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
@@ -387,13 +410,27 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   }
   // أي بث نشط سابق لهذا الاتصال يُختَم أيضاً بنفس لحظة استبدال الموصِّل.
   endActiveBroadcastIfAny(entry);
+  freeRelease(entry, connectionId);
+  entry.freeUser = null;
 
   entry.activeConnector = null;
   entry.activePlatform = null;
 
-  // قيد تشغيل البث: لازم حساب ستريمر مسجَّل بالموقع، وحساب تيك توك موثَّق عليه،
-  // ويكون هو نفسه اليوزرنيم المطلوب الاتصال ببثه (الأدمن مستثنى من شرط
-  // الربط/التطابق للتجربة). الرسالة تُعرض للمستخدم كما هي بالواجهة.
+  // غرفة الجوالات: بدون شروط ستريمر/ربط، بس تنحسب من الدقائق المجانية لغير المشتركين
+  if (platform === 'phone') {
+    var phoneUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
+    var phoneDenial = phoneUser && phoneUser.role !== 'admin' ? checkSubscription(phoneUser) : null;
+    if (phoneDenial) {
+      sendEnvelope(socket, builder.buildErrorMessage(platform, phoneDenial.code, phoneDenial.message));
+      var phoneDenied = builder.buildStatusMessage(platform, 'error', phoneDenial.message);
+      phoneDenied.payload.reason = phoneDenial.code;
+      sendEnvelope(socket, phoneDenied);
+      return;
+    }
+  }
+
+  // قيد تشغيل البث: لازم حساب ستريمر مسجَّل بالموقع واشتراك فعّال (الأدمن مستثنى).
+  // الستريمر يتصل بأي بث. الرسالة تُعرض للمستخدم كما هي بالواجهة.
   if (platform === 'tiktok' || LINKED_PLATFORMS[platform]) {
     var denial = LINKED_PLATFORMS[platform] ? checkLinkedPlatformConnectAllowed(platform, payload) : checkStreamConnectAllowed(payload);
     if (denial) {
@@ -462,6 +499,17 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   entry.activeConnector = connector;
   entry.activePlatform = platform;
 
+  // الدقائق المجانية: اتصال من صفحة لعبة أو غرفة الجوالات (مو تحقق المكتبة ولا الأوفرلي)
+  if (payload.source !== 'library' && payload.source !== 'overlay' && (platform === 'phone' || GAME_PAGE_RE.test(String(payload.page || '')))) {
+    try {
+      var meteredUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
+      if (meteredUser && meteredUser.role !== 'admin') {
+        entry.freeUser = meteredUser;
+        entry.freeStream = freeMinutes.streamKey(platform, payload.username);
+      }
+    } catch (err) { logger.error('WS Server: free minutes user lookup failed:', err); }
+  }
+
   // ساعات البث = فقط الوقت اللي كان فيه متصل فعلياً ببث تيك توك من داخل
   // لعبة. التحقق من اليوزر بمكتبة الألعاب (source: 'library') لا يُحتسب،
   // والبث يبدأ فقط لما تيك توك يؤكّد الاتصال (مو لحظة الطلب)، ويُختَم لحظة
@@ -486,7 +534,12 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
       var matchedUser = authService.findVerifiedUserByTikTok(payload.username);
       if (matchedUser) {
         entry.statsUsername = payload.username;
-        if (!isOverlay) entry.broadcastTracking = { userId: matchedUser.id, username: payload.username };
+        // ساعات البث لصاحب الحساب بس لما يكون هو المتصل (أو أدمن/تشغيل كامل مثل قبل)،
+        // عشان اتصال ستريمر ثاني ببثه ما يزوّد ساعاته بالتصنيف.
+        var connectingUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
+        var mayTrack = Boolean(connectingUser && (connectingUser.id === matchedUser.id || connectingUser.role === 'admin' ||
+          (connectingUser.permissions && connectingUser.permissions.full_game_access)));
+        if (!isOverlay && mayTrack) entry.broadcastTracking = { userId: matchedUser.id, username: payload.username };
       }
     } catch (err) {
       logger.error('WS Server: failed to resolve broadcast owner:', err);
@@ -508,7 +561,11 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   connector.connect(payload, {
     // reason (اختياري): مثل 'rate_limited' — الواجهة تعرض الرسالة بس لما يكون فيه reason
     onStatus: function (status, message, reason) {
-      if (entry.activeConnector === connector) updateLiveStatus(entry, status);
+      if (entry.activeConnector === connector) {
+        updateLiveStatus(entry, status);
+        if (status === 'connected') freeHold(entry, connectionId);
+        else if (status === 'error' || status === 'disconnected' || status === 'ended') freeRelease(entry, connectionId);
+      }
       // البث انتهى فعلياً في تيك توك (الموصِّل أوقف نفسه بدون إعادة اتصال):
       // يُختَم البث، ويوصل للواجهة كـ 'disconnected' مع reason 'stream_ended'
       // عشان تمسح الاتصال المحفوظ بمكتبة الألعاب وتعرض الرسالة.
@@ -542,7 +599,7 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
       // الأوفرلي ما يحتاج التعليقات/الهدايا نفسها — يقرأ الملخص من /api/stream/session-stats.
       // الاستثناء: payload.chat = مكتبة الألعاب والتحكم بالشات مفعّل (js/agp-remote-control.js)
       // → نرسل التعليق مختصر (المعرّف والاسم والنص) عشان أوامر المتحكم توصل.
-      if (!isOverlay) sendEnvelope(socket, builder.buildCommentMessage(platform, data.id, data.name, data.text, data.isFollower, data.avatarUrl, data.frame, data.elimCard, data.winCard, data.character));
+      if (!isOverlay) sendEnvelope(socket, builder.buildCommentMessage(platform, data.id, data.name, data.text, data.isFollower, data.avatarUrl, data.frame, data.elimCard, data.winCard, data.character, data.entrance, data.characterLook));
       else if (payload.chat && data.text) sendEnvelope(socket, builder.buildCommentMessage(platform, data.id, data.name, data.text, false, null, null, null, null));
 
       if (entry.live && entry.activeConnector === connector) entry.live.comments++;
@@ -632,6 +689,7 @@ function handleDisconnectMessage(connectionId, socket, payload) {
   if (entry.activeConnector && typeof entry.activeConnector.disconnect === 'function') {
     entry.activeConnector.disconnect();
   }
+  freeRelease(entry, connectionId);
   endActiveBroadcastIfAny(entry);
 
   entry.activeConnector = null;
@@ -783,6 +841,11 @@ module.exports = {
       if (pathname === '/ws/remote') {
         // «التحكم عن بعد»: جوال المتحكم ↔ صفحة اللعبة عند الستريمر
         require('../remote-control/remote-control-server').handleUpgrade(req, socket);
+        return;
+      }
+      if (pathname === '/ws/phone-room') {
+        // «غرفة الجوالات» (اللعب بدون بث): جوالات اللاعبين — phone-room/
+        require('../phone-room/phone-room-server').handleUpgrade(req, socket);
         return;
       }
       if (pathname === '/ws/party') {

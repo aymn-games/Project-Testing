@@ -185,7 +185,7 @@ test('توحيد الكتابة بالتخمين', function () {
 // ---------------------------------------------------------------- الغرف (بدون شبكة)
 function hub() {
     var clk = clockAt(), n = 0;
-    var h = Rooms.createHub({ now: clk.fn, allocate: function (taken) { var c = String(1600 + (n++)); return taken(c) ? null : c; } });
+    var h = Rooms.createHub({ now: clk.fn, allocate: function (taken) { var c = String(1700 + (n++)); return taken(c) ? null : c; } });
     function client() { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.send = function (m) { h.message(c.c, m); }; c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; }; return c; }
     return { h: h, clk: clk, client: client };
 }
@@ -194,7 +194,7 @@ test('الغرفة: رقم من نطاق اللعبة، دخول بالاسم ب
     var H = hub(), host = H.client();
     host.send({ t: 'host' });
     var code = host.last('welcome').code;
-    assert.equal(code, '1600');
+    assert.equal(code, '1700');
     var ps = [];
     for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, name: 'لاعب' + i }); assert.ok(p.last('welcome')); ps.push(p); }
     var dup = H.client(); dup.send({ t: 'join', code: code, name: 'لاعب0' }); assert.equal(dup.last('err').step, 'name');

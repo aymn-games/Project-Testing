@@ -35,6 +35,7 @@ function client(url) {
         };
         ws.onerror = rej;
         ws.onopen = function () {
+            ws.send(JSON.stringify({ t: 'caps', chatDelta: false, v: 2 }));   // مثل MafiaNet: نسخة الصفحة (MIN_CLIENT_V)
             res({
                 ws: ws, msgs: msgs,
                 send: function (o) { ws.send(JSON.stringify(o)); },

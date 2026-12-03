@@ -127,3 +127,63 @@ test('المتجر: سعر فيرو بالسلة بعد الخصم، والطل�
         db.prepare('DELETE FROM store_products WHERE id = ?').run(pid);
     }
 });
+
+test('«ألعاب + فيرو»: الكود يفعّل الألعاب ويرسل لفيرو نفس المدة بالأيام، مرة وحدة', async function () {
+    var u = makeUser('bundle');
+    config.veyroApiUrl = 'http://veyro.test'; config.veyroStoreSecret = 's3cret';
+    var sent = [];
+    link._setFetch(function (url, opt) { sent.push(JSON.parse(opt.body)); return Promise.resolve({ status: 200, json: function () { return Promise.resolve({ success: true }); } }); });
+    var codes = sub.generateCodes(2, 2, 'test', true).codes.concat(sub.generateCodes(1, 1, 'test', false).codes);
+    try {
+        var r = sub.redeem(u, codes[0]);
+        assert.equal(r.success, true);
+        assert.equal(r.veyro, true);
+        assert.equal(sub.status(u.id).subscription.active, true);
+        await new Promise(function (res) { setTimeout(res, 30); });
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].days, 60);
+        assert.equal(sent[0].plan, 'monthly');
+        assert.equal(sent[0].amount, 0);
+        assert.equal(sent[0].ref, 'code:' + codes[0]);
+        assert.ok(/^كود ألعاب /.test(sent[0].label));
+        // كود ألعاب بس: ما ينرسل شي لفيرو
+        assert.equal(sub.redeem(u, codes[2]).veyro, false);
+        await new Promise(function (res) { setTimeout(res, 30); });
+        assert.equal(sent.length, 1);
+        assert.equal(sub.listCodes().filter(function (c) { return c.code === codes[1]; })[0].veyro, true);
+    } finally {
+        codes.forEach(function (c) { db.prepare('DELETE FROM subscription_codes WHERE code = ?').run(c); });
+    }
+});
+
+test('«ألعاب + فيرو» بالمتجر: خيار التسليم، أزرار البروفايل، والطلب يفعّل الاثنين', async function () {
+    var store = require('./store-service');
+    var opts = store.adminGetData().deliveryOptions.map(function (o) { return o.value; });
+    assert.ok(opts.indexOf('subscription-veyro:1') !== -1);
+    var info = db.prepare("INSERT INTO users (username, email, role, is_streamer, created_at) VALUES (?, ?, 'admin', 1, ?)").run(tag + 'adm2', tag + 'adm2@test.local', Date.now());
+    var adm = { id: Number(info.lastInsertRowid), role: 'admin', username: tag + 'adm2' };
+    made.push(adm.id);
+    var pid = Number(db.prepare("INSERT INTO store_products (category_id, name, price, delivery, hidden, created_at) VALUES (NULL, 'شهر + فيرو تجربة', 70, 'subscription-veyro:1', 0, ?)").run(Date.now()).lastInsertRowid);
+    config.veyroApiUrl = 'http://veyro.test'; config.veyroStoreSecret = 's3cret';
+    var sent = [];
+    link._setFetch(function (url, opt) { sent.push(JSON.parse(opt.body)); return Promise.resolve({ status: 200, json: function () { return Promise.resolve({ success: true }); } }); });
+    try {
+        var sp = store.subscriptionProducts().filter(function (p) { return p.id === pid; })[0];
+        assert.equal(sp.veyro, true);
+        assert.equal(sp.months, 1);
+        var r = await store.checkout(adm, { items: [pid] });
+        if (r.success && r.order) {
+            await new Promise(function (res) { setTimeout(res, 30); });
+            assert.equal(sub.status(adm.id).subscription.active, true);
+            assert.equal(sent.length, 1);
+            assert.equal(sent[0].days, 30);
+            assert.equal(sent[0].ref, 'store:' + r.order.id + ':' + pid);
+            db.prepare('DELETE FROM store_inventory WHERE order_id = ?').run(r.order.id);
+            db.prepare('DELETE FROM store_orders WHERE id = ?').run(r.order.id);
+        } else {
+            assert.ok(r.redirectUrl || r.error, JSON.stringify(r));
+        }
+    } finally {
+        db.prepare('DELETE FROM store_products WHERE id = ?').run(pid);
+    }
+});

@@ -483,7 +483,7 @@
     var modalStack = [];
     function openModal(o) {
         var bg = document.createElement('div'); bg.className = 'modal-bg';
-        bg.innerHTML = '<div class="modal' + (o.wide ? ' wide' : '') + '" role="dialog" aria-modal="true"><div class="modal-h"><h3>' + o.title + '</h3><button type="button" class="ob-btn ghost icon sm" data-x aria-label="إغلاق">' + ic('x') + '</button></div><div class="modal-b">' + (o.body || '') + '</div>' + (o.foot ? '<div class="modal-f">' + o.foot + '</div>' : '') + '</div>';
+        bg.innerHTML = '<div class="modal' + (o.wide ? ' wide' : '') + (o.xwide ? ' xwide' : '') + '" role="dialog" aria-modal="true"><div class="modal-h"><h3>' + o.title + '</h3><button type="button" class="ob-btn ghost icon sm" data-x aria-label="إغلاق">' + ic('x') + '</button></div><div class="modal-b">' + (o.body || '') + '</div>' + (o.foot ? '<div class="modal-f">' + o.foot + '</div>' : '') + '</div>';
         $('#modal-root').appendChild(bg);
         var m = { el: bg, close: function () { if (o.onClose) o.onClose(); bg.remove(); modalStack = modalStack.filter(function (x) { return x !== m; }); } };
         modalStack.push(m);
@@ -821,7 +821,7 @@
             return '<div class="sec"><h4>' + ic('shield', ' style="width:16px;height:16px"') + 'حالة الحساب</h4><div class="rows">' +
                 '<div class="ob-row"><div class="lb"><b>الحالة</b><small>الموقوف ما يقدر يفتح فيرو، وشاشاته تطفى بالبث</small></div><div class="ct"><div class="ob-seg">' +
                 [['active', 'نشط'], ['suspended', 'موقوف'], ['banned', 'محظور']].map(function (s) { return '<button type="button" data-a="uStatus" data-v="' + s[0] + '" class="' + (u.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div></div>' +
-                '<div class="ob-row"><div class="lb"><b>صلاحية «تجربة Veyro»</b><small>يدخل فيرو وقت ما يكون مقفول للأدمن بس</small></div><div class="ct"><label class="ob-toggle"><input type="checkbox" data-c="uTester"' + (u.tester ? ' checked' : '') + '><span></span></label></div></div>' +
+                '<div class="ob-row"><div class="lb"><b>صلاحية «تجربة Veyro»</b><small>يدخل فيرو وقت ما يكون مقفول للأدمن بس' + (u.coreTester ? ' — معطاة من لوحة أدمن ألعاب أيمن، وتنشال من هناك' : '') + '</small></div><div class="ct"><label class="ob-toggle"><input type="checkbox" data-c="uTester"' + (u.tester ? ' checked' : '') + '><span></span></label></div></div>' +
                 '<div class="ob-row"><div class="lb"><b>تسجيل خروج من كل الأجهزة</b><small>' + u.devices + ' جهاز مسجّل الحين</small></div><div class="ct"><button type="button" class="ob-btn sm" data-a="uLogout">' + ic('logout') + 'تسجيل خروج</button></div></div>' +
                 '<div class="ob-row"><div class="lb"><b>توثيق تيك توك</b><small class="ltr" style="text-align:right">@' + esc(u.tiktok) + '</small></div><div class="ct">' + (u.tiktokVerified ? '<span class="tag ok">موثّق</span>' + (REAL ? '' : '<button type="button" class="ob-btn ghost sm" data-a="uUnlink">فك التوثيق</button>') : '<span class="tag warn">غير موثّق</span>') + '</div></div>' +
                 '</div></div>' +
@@ -1042,6 +1042,17 @@
         var c = IMG_CACHE[src]; if (c) { if (c.complete && c.naturalWidth) return c; c._cbs.push(cb); return null; }
         var im = new Image(); im._cbs = [cb]; im.onload = function () { im._cbs.forEach(function (f) { if (f) f(); }); im._cbs = []; }; if (/^https?:/.test(src)) im.crossOrigin = 'anonymous'; im.src = src; IMG_CACHE[src] = im; return null;
     }
+    /** الألوان الجاهزة للأليرت — نفس ALERT_TINTS وtintFilter بـjs/agp-stream-overlay.js (أي تغيير يتعدّل بالمكانين). */
+    var TINTS = [['', 'الأصلي'], ['#ff3b5c', 'أحمر'], ['#ff6fb5', 'وردي'], ['#a26bff', 'بنفسجي'], ['#3fa9ff', 'أزرق'], ['#2ee6d6', 'سماوي'], ['#3ddc84', 'أخضر'], ['#ffc83d', 'ذهبي'], ['#ff8a3d', 'برتقالي'], ['#ffffff', 'أبيض']];
+    function tintFilter(hex) {
+        if (!/^#[0-9a-f]{6}$/i.test(String(hex || ''))) return '';
+        var c = hexRgb(hex), mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]);
+        if (mx - mn < 24) return 'grayscale(1) brightness(' + (0.7 + mx / 255 * 0.6).toFixed(2) + ')';
+        var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, d = (mx - mn) / 255, h;
+        if (mx === c[0]) h = ((g - b) / d) % 6; else if (mx === c[1]) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+        h = (h * 60 + 360) % 360;
+        return 'grayscale(1) sepia(1) saturate(4.5) hue-rotate(' + Math.round(h - 38) + 'deg) brightness(1.05)';
+    }
     function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(function (x) { return x + x; }).join(''); var n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
     function rgbHex(r, g, b) { return '#' + [r, g, b].map(function (v) { return clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0'); }).join(''); }
     function sstep(a, b, x) { var t = clamp((x - a) / Math.max(1e-6, b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -1121,7 +1132,7 @@
         var list = lbList();
         return '<div class="a-grid"><button type="button" class="a-card add" data-a="assetNew">' + ic('upload') + 'رفع أصل جديد<small class="mut2" style="font-weight:500">فيديو، صورة، صوت، أو توب جاهز</small></button>' +
             list.map(function (a) {
-                return '<div class="a-card' + (a.status === 'hidden' ? ' hid' : '') + '" data-a="assetEdit" data-id="' + a.id + '" tabindex="0" role="button" aria-label="تعديل ' + esc(a.name) + '"><div class="th">' + thumbHTML(a) + '<span class="ty tag lav">' + typeName(a.type) + '</span><span class="st tag ' + A_ST[a.status][1] + '">' + A_ST[a.status][0] + '</span></div>' +
+                return '<div class="a-card' + (a.status === 'hidden' ? ' hid' : '') + '" data-a="assetEdit" data-id="' + a.id + '" tabindex="0" role="button" aria-label="تعديل ' + esc(a.name) + '"><div class="th' + (a.type === 'alert' ? ' brand' : '') + '">' + thumbHTML(a) + '<span class="ty tag lav">' + typeName(a.type) + '</span><span class="st tag ' + A_ST[a.status][1] + '">' + A_ST[a.status][0] + '</span></div>' +
                     '<div class="bd"><b>' + esc(a.name) + '</b><small><span>' + (a.status === 'published' ? 'يستخدمه ' + fmtN(a.usage) : 'ما نُشر') + '</span><span>' + ACCESS[a.access] + '</span><span>v' + a.version + '</span></small></div></div>';
             }).join('') + '</div>';
     }
@@ -1215,7 +1226,7 @@
      * يرجع Promise بالأصل من السيرفر، أو false.
      */
     function persistAsset(a, isNew, publish) {
-        var meta = { type: a.type, name: a.name, cat: a.cat, access: a.access, status: publish ? undefined : a.status, key: a.key, top: a.top, vol: a.vol, dur: a.dur, w: a.w, h: a.h, d: a.d, fscale: a.fscale };
+        var meta = { type: a.type, name: a.name, cat: a.cat, access: a.access, status: publish ? undefined : a.status, key: a.key, top: a.top, vol: a.vol, dur: a.dur, w: a.w, h: a.h, d: a.d, fscale: a.fscale, look: a.type === 'alert' ? a.look : undefined };
         if (!isNew) meta.id = a.id;
         if (isNew && meta.status === 'published') meta.status = 'draft';
         busy(true);
@@ -1283,21 +1294,50 @@
             '</div></div>' : '';
         var soundUI = a.type === 'sound' ? '<div class="sec"><h4>الصوت</h4><div class="rows">' + keyRow('مستوى الصوت', rng('s-vol', a.vol, 0, 1, 0.01)) + '<button type="button" class="ob-btn" id="s-play">' + ic('play') + 'تشغيل</button></div></div>' : '';
         var frameUI = a.type === 'frame' ? keyRow('حجم الإطار حول الصورة', rng('f-scale', a.fscale || 1.3, 1, 2.5, 0.05), 'الدائرة بالمعاينة = صورة الداعم') : '';
-        var alertUI = a.type === 'alert' ? keyRow('مدة الأليرت (ثانية)', rng('al-dur', a.dur, 2, 20, 1)) + keyRow('صوت الفيديو', rng('al-vol', a.vol, 0, 1, 0.01)) : '';
+        // الأليرت: الشكل اللي ياخذه الستريمر (خلفية خلفه، ألوان الفيديو، ألوان العناصر وظهورها)
+        if (a.type === 'alert') {
+            var L0 = a.look || {};
+            a.look = {
+                full: Boolean(L0.full), size: L0.size || 3, variants: L0.variants == null ? true : Boolean(L0.variants),
+                vbg: Object.assign({ on: false, c: '#000000', a: 0.6, r: 0.6 }, L0.vbg || {}),
+                vfx: Object.assign({ hue: 0, sat: 1, bri: 1, tint: '' }, L0.vfx || {}),
+                parts: { avatar: Object.assign({ on: true, c: '#ffffff' }, (L0.parts || {}).avatar || {}), name: Object.assign({ on: true, c: '#ffffff' }, (L0.parts || {}).name || {}), msg: Object.assign({ on: true, c: '#ffd54a' }, (L0.parts || {}).msg || {}) }
+            };
+        }
+        function clr(id, v, label) { return '<input type="color" class="ob-color" id="' + id + '" value="' + v + '" aria-label="' + label + '">'; }
+        function tgl(id, on) { return '<label class="ob-toggle"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span></span></label>'; }
+        var lookUI = a.type === 'alert' ? '<div class="sec"><h4>' + ic('drop', ' style="width:16px;height:16px"') + 'شكل الأليرت للستريمرز</h4><div class="rows">' +
+            '<small class="mut2" style="line-height:1.7">يوصل للستريمر مع الأليرت لما يستخدمه، ويقدر يعدّله من المحرر. المعاينة = شاشة بث 1920×1080.</small>' +
+            keyRow('ملء الشاشة', tgl('lk-full', a.look.full), 'الأليرت ياخذ الشاشة كاملة') +
+            '<div id="lk-size-row">' + keyRow('حجم الأليرت', rng('lk-size', a.look.size, 1.5, 9, 0.1), 'حجمه على الشاشة لما ما يكون ملء الشاشة') + '</div>' +
+            keyRow('شكلين للستريمر', tgl('lk-var', a.look.variants), 'يختار: مفرّغ بالكامل، أو بخلفية سودا شفافة (إعدادات الخلفية تحت)') +
+            keyRow('خلفية خلف الأليرت', tgl('lk-bg-on', a.look.vbg.on), 'شغّلها تشوف شكل «بخلفية» بالمعاينة') +
+            '<div id="lk-bg-rows">' + keyRow('لون الخلفية', clr('lk-bg-c', a.look.vbg.c, 'لون الخلفية')) + keyRow('شفافية الخلفية', rng('lk-bg-a', a.look.vbg.a, 0, 1, 0.01), '0 = شفافة، 1 = لون كامل') + keyRow('حواف الخلفية', rng('lk-bg-r', a.look.vbg.r, 0, 3, 0.05)) + '</div>' +
+            '<div class="ob-row col"><div class="lb"><b>لون الأليرت</b><small>ألوان جاهزة: يتلوّن الأليرت كله باللون</small></div><div class="ob-pills" id="lk-tint">' +
+                TINTS.map(function (t) { return '<button type="button" class="ob-pill' + ((a.look.vfx.tint || '') === t[0] ? ' on' : '') + '" data-v="' + t[0] + '"><i class="tdot" style="background:' + (t[0] || 'conic-gradient(#ff3b5c,#ffc83d,#3ddc84,#3fa9ff,#a26bff,#ff3b5c)') + '"></i>' + t[1] + '</button>'; }).join('') + '</div></div>' +
+            keyRow('درجة اللون', rng('lk-hue', a.look.vfx.hue, -180, 180, 1), 'تغيّر ألوان الفيديو (0 = الأصلي)') +
+            keyRow('التشبّع', rng('lk-sat', a.look.vfx.sat, 0, 2, 0.05)) +
+            keyRow('السطوع', rng('lk-bri', a.look.vfx.bri, 0.5, 1.5, 0.05)) +
+            keyRow('صورة الداعم', tgl('lk-av-on', a.look.parts.avatar.on) + clr('lk-av-c', a.look.parts.avatar.c, 'لون إطار الصورة'), 'اللون = لون الإطار') +
+            keyRow('اسم الداعم', tgl('lk-nm-on', a.look.parts.name.on) + clr('lk-nm-c', a.look.parts.name.c, 'لون الاسم')) +
+            keyRow('الرسالة', tgl('lk-ms-on', a.look.parts.msg.on) + clr('lk-ms-c', a.look.parts.msg.c, 'لون الرسالة')) +
+            '</div></div>' : '';
+        var alertUI = a.type === 'alert' ? keyRow('مدة الأليرت (ثانية)', rng('al-dur', a.dur, 2, 20, 1)) + keyRow('صوت الفيديو', rng('al-vol', a.vol, 0, 1, 0.01), 'ينحفظ مع الأليرت ويوصل للستريمر') : '';
         var stage = a.type === 'top' ? '<div class="ed-stage stream" id="ed-stage">' + topHTML(a.top) + '</div>'
             : a.type === 'sound' ? '<div class="ed-stage" id="ed-stage" style="background:rgba(12,11,16,.5)">' + thumbHTML(a) + '</div>'
-                : '<div class="ed-stage bg-' + bg + '" id="ed-stage"><canvas id="ed-cv"></canvas>' + (a.type === 'frame' ? '<div class="fprev" id="f-prev"></div>' : '') + '<span class="pick-hint" id="ed-hint" hidden>اضغط على لون الخلفية بالمعاينة</span><div class="ob-seg bgsw" id="ed-bg"><button type="button" data-v="chk" class="on">شفاف</button><button type="button" data-v="stream">بث</button><button type="button" data-v="white">أبيض</button></div></div>' +
-                (a.type === 'alert' ? '<div class="ed-play"><button type="button" class="ob-btn icon sm" id="ed-pp" aria-label="تشغيل/إيقاف">' + ic('pause') + '</button><input type="range" class="ob-range" id="ed-seek" min="0" max="1000" value="0" aria-label="الوقت"><span class="rv num" id="ed-time">0.0</span></div>' : '');
+                : '<div class="ed-stage bg-' + bg + '" id="ed-stage">' + (a.type === 'alert' ? '<span class="lk-res">1920×1080</span><div class="lk-box" id="lk-box"><div class="lk-bg" id="lk-bg"></div><canvas id="ed-cv"></canvas><div class="lk-parts"><span class="lk-av" id="lk-av"></span><span class="lk-nm" id="lk-nm">اسم الداعم</span><span class="lk-ms" id="lk-ms">أرسل 5 وردة</span></div></div>' : '<canvas id="ed-cv"></canvas>') + (a.type === 'frame' ? '<div class="fprev" id="f-prev"></div>' : '') + '<span class="pick-hint" id="ed-hint" hidden>اضغط على لون الخلفية بالمعاينة</span><div class="ob-seg bgsw" id="ed-bg"><button type="button" data-v="chk" class="on">شفاف</button><button type="button" data-v="stream">محاكاة بث</button><button type="button" data-v="white">أبيض</button></div></div>' +
+                (a.type === 'alert' ? '<div class="ed-play"><button type="button" class="ob-btn icon sm" id="ed-pp" aria-label="تشغيل/إيقاف">' + ic('pause') + '</button><button type="button" class="ob-btn icon sm" id="ed-snd" aria-label="الصوت" title="شغّل صوت الأليرت">' + ic('sound') + '</button><input type="range" class="ob-range" id="ed-seek" min="0" max="1000" value="0" aria-label="الوقت"><span class="rv num" id="ed-time">0.0</span></div>' : '');
 
         var m = openModal({
-            title: (isNew ? 'أصل جديد: ' : 'تعديل: ') + esc(a.name), wide: true, noFocus: true,
-            body: '<div class="ed"><div>' + stage + '<div class="rows" style="margin-top:12px">' +
+            title: (isNew ? 'أصل جديد: ' : 'تعديل: ') + esc(a.name), wide: true, xwide: true, noFocus: true,
+            // المعاينة ثابتة فوق (sticky) وانت تنزل بالخيارات
+            body: '<div class="ed"><div class="ed-main"><div class="ed-pv">' + stage + '</div><div class="rows" style="margin-top:12px">' +
                 keyRow('الاسم', '<input id="ed-name" class="ob-input" value="' + esc(a.name) + '" style="width:200px">') +
                 keyRow('التصنيف', '<input id="ed-cat" class="ob-input" value="' + esc(a.cat) + '" placeholder="هدايا، متابعة…" style="width:200px">') +
                 '<div class="ob-row col"><div class="lb"><b>متاح لـ</b><small>مين يشوفه بمكتبته</small></div><div class="ob-pills" id="ed-access">' + Object.keys(ACCESS).map(function (k) { return '<button type="button" class="ob-pill' + (a.access === k ? ' on' : '') + '" data-v="' + k + '">' + ACCESS[k] + '</button>'; }).join('') + '</div></div>' +
                 '<div class="ob-row col"><div class="lb"><b>الحالة</b><small>«مخفي» يختفي من المكتبات، واللي يستخدمونه يبقى عندهم</small></div><div class="ob-pills" id="ed-st">' + Object.keys(A_ST).map(function (k) { return '<button type="button" class="ob-pill' + (a.status === k ? ' on' : '') + '" data-v="' + k + '">' + A_ST[k][0] + '</button>'; }).join('') + '</div></div>' +
                 alertUI + frameUI + '</div></div>' +
-                '<div class="ed-side">' + keyUI + topUI + soundUI +
+                '<div class="ed-side">' + keyUI + lookUI + topUI + soundUI +
                 (!isNew ? '<div class="sec"><h4>معلومات</h4><div class="kv">' + kv('النسخة', 'v' + a.version) + kv('آخر تعديل', fdt(a.updated)) + kv('يستخدمه', fmtN(a.usage) + ' ستريمر') + '</div></div>' : '') +
                 '</div></div>',
             foot: '<button type="button" class="ob-btn primary" id="ed-pub">' + ic('send') + (a.status === 'published' && !isNew ? 'نشر التحديث للجميع' : 'نشر للجميع') + '</button><button type="button" class="ob-btn" id="ed-save">حفظ</button><button type="button" class="ob-btn ghost" id="ed-cancel">رجوع</button>' + (!isNew ? '<span style="flex:1"></span><button type="button" class="ob-btn danger" id="ed-del">' + ic('trash') + 'حذف</button>' : ''),
@@ -1311,10 +1351,12 @@
                 function fit(w, h, mx) { var s = Math.min(1, mx / Math.max(w, h)); return [Math.round(w * s), Math.round(h * s)]; }
                 if (cv) {
                     if (a.src.video) {
-                        video = document.createElement('video'); video.src = a.src.video; video.muted = true; video.loop = true; video.playsInline = true; video.crossOrigin = 'anonymous';
+                        video = document.createElement('video'); video.src = a.src.video; video.muted = false; video.volume = clamp(a.vol == null ? 0.8 : a.vol, 0, 1); video.loop = true; video.playsInline = true; video.crossOrigin = 'anonymous';
                         video.addEventListener('loadedmetadata', function () { a.w = video.videoWidth; a.h = video.videoHeight; a.d = Math.round((video.duration || 0) * 100) / 100; sizeCanvas(); a.dur = Math.min(20, Math.max(2, Math.round(video.duration))) || a.dur; var dr = el.querySelector('#al-dur'); if (dr) { dr.value = a.dur; el.querySelector('#al-dur-v').textContent = a.dur; } });
                         video.addEventListener('loadeddata', function () { if (!a.src.thumb) { try { var tc = document.createElement('canvas'); var sz = fit(video.videoWidth, video.videoHeight, 320); tc.width = sz[0]; tc.height = sz[1]; tc.getContext('2d').drawImage(video, 0, 0, sz[0], sz[1]); a.src.thumb = tc.toDataURL('image/jpeg', .7); } catch (e) { /* ignore */ } } });
-                        video.play().catch(function () { /* ignore */ });
+                        // يبدأ بالصوت (فتح المحرر ضغطة)، ولو المتصفح منعه يكمل صامت وزر السماعة يشغّله
+                        video.play().then(function () { var sb = el.querySelector('#ed-snd'); if (sb) sb.classList.toggle('primary', !video.muted); })
+                            .catch(function () { video.muted = true; video.play().catch(function () {}); });
                     }
                     sizeCanvas();
                     if (a.type === 'alert') loop(); else { draw(); if (a.src.img) getImg(a.src.img, function () { sizeCanvas(); draw(); }); }
@@ -1332,6 +1374,15 @@
                     el.querySelector('#ed-pp').addEventListener('click', function () {
                         var wasT = tNow(); playing = !playing; if (video) { if (playing) video.play(); else video.pause(); } else { tOff = wasT; t0 = performance.now(); }
                         el.querySelector('#ed-pp').innerHTML = ic(playing ? 'pause' : 'play');
+                    });
+                    // صوت الأليرت بالمعاينة (يبدأ صامت — المتصفح ما يشغّل الصوت إلا بعد ضغطة)
+                    var sndB = el.querySelector('#ed-snd');
+                    function paintSnd() { var on = video && !video.muted; sndB.classList.toggle('primary', Boolean(on)); sndB.title = on ? 'اكتم الصوت' : 'شغّل صوت الأليرت'; }
+                    sndB.addEventListener('click', function () {
+                        if (!video) { toast('هذا الأليرت التجريبي بدون صوت — ارفع فيديو', true); return; }
+                        video.muted = !video.muted; video.volume = clamp(a.vol == null ? 0.8 : a.vol, 0, 1);
+                        if (!video.muted) { video.currentTime = 0; video.play().catch(function () {}); }
+                        paintSnd();
                     });
                     el.querySelector('#ed-seek').addEventListener('input', function (e) { var v = e.target.value / 1000; if (video) video.currentTime = v * (video.duration || 0); else { tOff = v * 3; t0 = performance.now(); } });
                 }
@@ -1383,7 +1434,58 @@
                     pills('#t-shape', function (v) { a.top.shape = v; redrawTop(); }); pills('#t-font', function (v) { a.top.font = v; redrawTop(); });
                 }
                 if (a.type === 'sound') { bindRange('s-vol', function (v) { a.vol = v; }); el.querySelector('#s-play').addEventListener('click', function () { playSound(a, a.vol); }); }
-                if (a.type === 'alert') { bindRange('al-dur', function (v) { a.dur = v; }); bindRange('al-vol', function (v) { a.vol = v; }); }
+                if (a.type === 'alert') { bindRange('al-dur', function (v) { a.dur = v; }); bindRange('al-vol', function (v) {
+                    a.vol = v;
+                    // تحريك الصوت يشغّله ويسمّعك المستوى على طول
+                    if (video) { video.volume = clamp(v, 0, 1); video.muted = false; video.play().catch(function () {}); var sb = el.querySelector('#ed-snd'); if (sb) sb.classList.add('primary'); }
+                }); }
+                // شكل الأليرت: معاينة مباشرة (نفس اللي يطلع بالبث)
+                function paintLook() {
+                    if (a.type !== 'alert' || !cv) return;
+                    if (!document.body.contains(el)) { window.removeEventListener('resize', paintLook); return; } // المحرر تسكّر
+                    var L = a.look, box = el.querySelector('#lk-box'), b = L.vbg;
+                    el.querySelector('#lk-bg-rows').hidden = !b.on;
+                    el.querySelector('#lk-size-row').hidden = L.full;
+                    var m = hexRgb(b.c);
+                    // شاشة البث 1920×1080: نفس حساب الرسم (الحجم = size٪ من أصغر ضلع، والأليرت 18em)
+                    var stg = el.querySelector('#ed-stage'), W = stg.clientWidth, H = stg.clientHeight;
+                    var em = (L.size || 3) * Math.min(W, H) / 100;
+                    var vw = cv.width || 16, vh = cv.height || 9, bw, bh;
+                    if (L.full) { bw = W; bh = H; } else { bw = 18 * em * Math.min(1, vw / vh); bh = 18 * em * Math.min(1, vh / vw); }
+                    box.style.width = bw + 'px'; box.style.height = bh + 'px';
+                    box.style.fontSize = em + 'px';
+                    var bgEl = el.querySelector('#lk-bg');
+                    bgEl.style.display = b.on ? '' : 'none';
+                    bgEl.style.background = 'rgba(' + m.join(',') + ',' + b.a + ')';
+                    bgEl.style.borderRadius = b.r + 'em';
+                    var f = [];
+                    var tf = tintFilter(L.vfx.tint);
+                    if (tf) f.push(tf);
+                    if (L.vfx.hue) f.push('hue-rotate(' + L.vfx.hue + 'deg)');
+                    if (L.vfx.sat !== 1) f.push('saturate(' + L.vfx.sat + ')');
+                    if (L.vfx.bri !== 1) f.push('brightness(' + L.vfx.bri + ')');
+                    cv.style.filter = f.join(' ');
+                    var P = L.parts;
+                    var av = el.querySelector('#lk-av'), nm = el.querySelector('#lk-nm'), ms = el.querySelector('#lk-ms');
+                    av.hidden = !P.avatar.on; av.style.borderColor = P.avatar.c;
+                    nm.hidden = !P.name.on; nm.style.color = P.name.c;
+                    ms.hidden = !P.msg.on; ms.style.color = P.msg.c;
+                }
+                if (a.type === 'alert') {
+                    var L = a.look;
+                    function lkRange(id, obj, key) { bindRange(id, function (v) { obj[key] = v; paintLook(); }); }
+                    lkRange('lk-bg-a', L.vbg, 'a'); lkRange('lk-bg-r', L.vbg, 'r'); lkRange('lk-hue', L.vfx, 'hue'); lkRange('lk-sat', L.vfx, 'sat'); lkRange('lk-bri', L.vfx, 'bri');
+                    lkRange('lk-size', L, 'size');
+                    pills('#lk-tint', function (v) { L.vfx.tint = v; paintLook(); });
+                    [['lk-full', L, 'full'], ['lk-var', L, 'variants'], ['lk-bg-on', L.vbg, 'on'], ['lk-av-on', L.parts.avatar, 'on'], ['lk-nm-on', L.parts.name, 'on'], ['lk-ms-on', L.parts.msg, 'on']].forEach(function (t) {
+                        el.querySelector('#' + t[0]).addEventListener('change', function (e) { t[1][t[2]] = e.target.checked; paintLook(); });
+                    });
+                    [['lk-bg-c', L.vbg], ['lk-av-c', L.parts.avatar], ['lk-nm-c', L.parts.name], ['lk-ms-c', L.parts.msg]].forEach(function (t) {
+                        el.querySelector('#' + t[0]).addEventListener('input', function (e) { t[1].c = e.target.value; paintLook(); });
+                    });
+                    paintLook(); setTimeout(paintLook, 80); setTimeout(paintLook, 500);
+                    window.addEventListener('resize', paintLook);
+                }
                 // الإطار: دائرة بحجم صورة الداعم تحت الإطار عشان يضبط الحجم
                 function paintFprev() { var fp = el.querySelector('#f-prev'); if (!fp || !cv) return; var d = Math.min(cv.clientWidth, cv.clientHeight) / (a.fscale || 1.3); fp.style.width = fp.style.height = d + 'px'; }
                 if (a.type === 'frame') { bindRange('f-scale', function (v) { a.fscale = v; paintFprev(); }); setTimeout(paintFprev, 60); setTimeout(paintFprev, 400); }
@@ -1531,7 +1633,7 @@
         not_running: 'الاشتراك مو شغّال', not_frozen: 'الاشتراك مو مجمّد', no_sub: 'ما عنده اشتراك', not_lifetime: 'الاشتراك مو مفتوح', bad_status: 'الحالة غلط',
         bad_user: 'الحساب مو موجود', bad_type: 'النوع غلط', bad_date: 'التاريخ لازم يكون بعد اليوم', code_used: 'الكود انستخدم وما ينحذف — عطّله بداله', not_found: 'مو موجود',
         name_required: 'اكتب الاسم', file_required: 'ارفع الملف أول', no_permission: 'ما عندك صلاحية لهالإجراء', not_admin: 'ما عندك صلاحية للوحة فيرو',
-        unsupported_type: 'نوع الملف مو مدعوم', file_too_large: 'الملف كبير (الحد 30MB)', storage_unavailable: 'التخزين بالسيرفر مو متاح الحين', bad_role: 'الصلاحية غلط', bad_key: 'إعداد غلط',
+        unsupported_type: 'نوع الملف مو مدعوم', file_too_large: 'الملف كبير (الحد 50MB)', storage_unavailable: 'التخزين بالسيرفر مو متاح الحين', bad_role: 'الصلاحية غلط', bad_key: 'إعداد غلط',
         unauthorized: 'انتهت جلستك — سجّل دخول من جديد', session_revoked: 'انتهت جلستك — سجّل دخول من جديد'
     };
     function errText(d) { return (d && (d.message || ERR[d.error])) || 'ما تم — صار خطأ' + (d && d.error ? ' (' + d.error + ')' : ''); }

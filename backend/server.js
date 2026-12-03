@@ -68,10 +68,16 @@ function start() {
             // Streamlabs: اتصال لكل ستريمر مربوط (الدونيشن — كريترز وغيره) — streamlabs/streamlabs-manager.js
             require('./streamlabs/streamlabs-manager').startStreamlabs();
         }
+        // داعمو المنصة: دونيشن Streamlabs حساب المنصة ينضاف تلقائياً (PLATFORM_STREAMLABS_SOCKET_TOKEN)
+        require('./supporters/platform-streamlabs').startPlatformStreamlabs();
         // كتالوج هدايا تيك توك (الأسماء بالعربي والإنجليزي، الأسعار، الصور) — مرة باليوم من تيك توك نفسه.
         require('./platforms/tiktok/gift-catalog').startAutoRefresh(logger);
         // اشتراكات فيرو من المتجر: خطط فيرو ونسب خصم مشتركي الألعاب، وإعادة إرسال اللي ما وصل — store/veyro-link.js
         require('./store/veyro-link').start();
+        // الدقائق المجانية اليومية لغير المشتركين — subscriptions/free-minutes-service.js
+        require('./subscriptions/free-minutes-service').start();
+        // عملات أيمن: جوائز التصنيف الأسبوعي (تنصرف مرة وحدة بعد تصفير السبت) — coins/coins-service.js
+        require('./coins/coins-service').start();
         logger.log('AGP Backend listening on port ' + config.port + ' (WebSocket implemented; TikTok connector: ' + connectorRouter.getActiveConnectorName('tiktok') + ').');
     });
 

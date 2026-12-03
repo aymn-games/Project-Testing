@@ -40,9 +40,31 @@ var CODE_TYPES = { days: 'اشتراك بأيام', plan: 'خطة كاملة', l
 var ASSET_TYPES = ['alert', 'top', 'icon', 'frame', 'sound'];
 var ASSET_STATUS = ['published', 'draft', 'hidden'];
 var ASSET_ACCESS = ['all', 'subs', 'yearly'];
-var MAX_ASSET_BYTES = 30 * 1024 * 1024;
+var MAX_ASSET_BYTES = 50 * 1024 * 1024;
 var GAMES_DISCOUNT = 30; // خصم مشتركي منصة الألعاب الافتراضي (٪) لكل خطة
 
+/** شكل أليرت الفيديو الافتراضي من المكتبة (نفس حقول it.vbg / it.vfx / it.parts بـjs/agp-stream-overlay.js). */
+function cleanLook(l) {
+    if (!l || typeof l !== 'object') return null;
+    var hex = /^#[0-9a-f]{6}$/i, out = {};
+    // ملء الشاشة، والحجم العادي، و«شكلين» (الستريمر يختار مفرّغ أو بخلفية)
+    out.full = Boolean(l.full);
+    out.variants = Boolean(l.variants);
+    if (l.size != null) out.size = clamp(Number(l.size) || 3, 1.5, 9);
+    if (l.vbg && typeof l.vbg === 'object') out.vbg = { on: Boolean(l.vbg.on), c: hex.test(l.vbg.c) ? l.vbg.c : '#000000', a: clamp(Number(l.vbg.a), 0, 1) || 0, r: clamp(Number(l.vbg.r) || 0, 0, 9) };
+    if (l.vfx && typeof l.vfx === 'object') out.vfx = { hue: clamp(Number(l.vfx.hue) || 0, -180, 180), sat: l.vfx.sat == null ? 1 : clamp(Number(l.vfx.sat), 0, 3), bri: l.vfx.bri == null ? 1 : clamp(Number(l.vfx.bri), 0.2, 2) };
+    if (out.vfx && hex.test(l.vfx.tint)) out.vfx.tint = l.vfx.tint; // لون جاهز للأليرت
+    if (l.parts && typeof l.parts === 'object') {
+        out.parts = {};
+        ['avatar', 'name', 'msg'].forEach(function (k) {
+            var p = l.parts[k];
+            if (!p || typeof p !== 'object') return;
+            out.parts[k] = { on: p.on !== false };
+            if (hex.test(p.c)) out.parts[k].c = p.c;
+        });
+    }
+    return out;
+}
 function dayKey(ts) { var d = new Date(ts + TZ_MS); return d.toISOString().slice(0, 10); }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function int(v, def) { var n = Math.round(Number(v)); return isFinite(n) ? n : def; }
@@ -160,15 +182,27 @@ function createService(db, deps) {
      * اشتراك انشرى من متجر الألعاب: يفعّل الخطة ويسجّل الدفعة. ref = رقم الطلب والمنتج،
      * فلو المتجر أعاد الإرسال ما يتفعّل مرتين.
      */
-    function storeGrant(ref, uid, planId, amount, orderId) {
+    /**
+     * days (اختياري): باقة «ألعاب + فيرو» من سيرفر الألعاب — مدة بالأيام بدل مدة الخطة
+     * (نفس مدة اشتراك الألعاب)، ومميزات الخطة planId. label: وصف المصدر (مثل «كود ألعاب …»).
+     */
+    function storeGrant(ref, uid, planId, amount, orderId, days, label) {
         ref = str(ref, 80);
         if (!ref || !(uid > 0)) return { success: false, error: 'bad_request' };
         if (db.prepare('SELECT 1 FROM veyro_store_refs WHERE ref = ?').get(ref)) return { success: true, duplicate: true };
         if (!plan(planId)) return { success: false, error: 'bad_plan' };
+        if (days != null && !(int(days, 0) >= 1 && int(days, 0) <= 3650)) return { success: false, error: 'bad_days' };
         ensureAccount(uid);
+        // باقة «ألعاب + فيرو» ومشترك فيرو مدى الحياة: ما فيه شي يضاف (ولا يتحوّل لمدة محددة)
+        if (days != null && subState(subRow(uid)) === 'lifetime') {
+            db.prepare('INSERT INTO veyro_store_refs (ref, user_id, plan, amount, at) VALUES (?, ?, ?, ?, ?)').run(ref, uid, planId, Number(amount) || 0, now());
+            hist(uid, 'باقة ألعاب + فيرو' + (label ? ' (' + str(label, 60) + ')' : '') + ' — اشتراكه مدى الحياة، ما تغيّر شي', 'gold', 'المتجر');
+            return { success: true, lifetime: true, sub: subSummary(uid) };
+        }
         var r;
         db.transaction(function () {
-            r = renew(uid, planId, amount, 'متجر الألعاب #' + str(orderId, 20), { id: null, name: 'المتجر' });
+            r = renew(uid, planId, amount, label ? str(label, 60) : 'متجر الألعاب #' + str(orderId, 20), { id: null, name: 'المتجر' }, false,
+                days != null ? int(days, 0) : null, days != null ? (/^كود/.test(label || '') ? 'code' : 'paid') : null);
             if (r.success) db.prepare('INSERT INTO veyro_store_refs (ref, user_id, plan, amount, at) VALUES (?, ?, ?, ?, ?)').run(ref, uid, planId, Number(amount) || 0, now());
         })();
         return r.success ? { success: true, sub: subSummary(uid) } : r;
@@ -308,18 +342,21 @@ function createService(db, deps) {
         }
         return { success: true };
     }
-    function renew(uid, planId, amount, method, admin, quiet) {
+    /** days/source (اختياري): مدة بالأيام بدل مدة الخطة ومصدر صريح — باقة «ألعاب + فيرو» (storeGrant). */
+    function renew(uid, planId, amount, method, admin, quiet, days, source) {
         var p = plan(planId);
         if (!p) return { success: false, error: 'bad_plan' };
         if (p.id === 'lifetime') return setLifetime(uid, true, method, admin, quiet);
+        var addDays = days > 0 ? days : p.days;
         var s = subRow(uid), st = subState(s);
         if (st === 'frozen') { putSub(uid, { end_at: now() + s.frozen_remaining, frozen_at: null, frozen_remaining: null }); s = subRow(uid); st = subState(s); }
         var had = st !== 'none';
         var running = st === 'active' || st === 'expiring';
         amount = Math.max(0, Number(amount) || 0);
-        putSub(uid, { plan: p.id, start_at: running ? s.start_at : now(), end_at: (running ? s.end_at : now()) + p.days * DAY, lifetime: 0, frozen_at: null, frozen_remaining: null, renewals: (s ? s.renewals : 0) + (had ? 1 : 0), source: amount ? 'paid' : (/^كود/.test(method || '') ? 'code' : 'gift') });
+        // باقة «ألعاب + فيرو» (days) والاشتراك شغّال: تمديد بنفس خطته الحالية (ما تنزل مميزاته)
+        putSub(uid, { plan: days > 0 && running && s.plan ? s.plan : p.id, start_at: running ? s.start_at : now(), end_at: (running ? s.end_at : now()) + addDays * DAY, lifetime: 0, frozen_at: null, frozen_remaining: null, renewals: (s ? s.renewals : 0) + (had ? 1 : 0), source: source ? source : amount ? 'paid' : (/^كود/.test(method || '') ? 'code' : 'gift') });
         db.prepare('INSERT INTO veyro_payments (user_id, at, amount, plan, method, by_admin) VALUES (?, ?, ?, ?, ?, ?)').run(uid, now(), amount, p.id, str(method || 'يدوي', 60), admin ? admin.name : '');
-        hist(uid, (had ? 'تجديد ' : 'اشتراك ') + p.name + (amount ? ' — ' + amount + ' ر.س' : ' (بدون مبلغ)') + (method ? ' (' + str(method, 60) + ')' : ''), 'gold', admin && admin.name);
+        hist(uid, (had ? 'تجديد ' : 'اشتراك ') + p.name + (addDays !== p.days ? ' (' + addDays + ' يوم)' : '') + (amount ? ' — ' + amount + ' ر.س' : ' (بدون مبلغ)') + (method ? ' (' + str(method, 60) + ')' : ''), 'gold', admin && admin.name);
         if (!quiet) log(admin, (had ? 'جدّد ' : 'فعّل ') + p.name, userTag(uid), uid);
         return { success: true };
     }
@@ -422,7 +459,7 @@ function createService(db, deps) {
     function assetFile(id) { return dir ? path.join(dir, id) : null; }
     function assetRow(r, withUsage) {
         var st = json(r.settings, {});
-        var a = { id: r.id, type: r.type, name: r.name, cat: r.cat, status: r.status, access: r.access, version: r.version, updated: r.updated_at, created: r.created_at, mime: r.mime, size: r.size, key: st.key || null, top: st.top || null, vol: st.vol == null ? 0.8 : st.vol, dur: st.dur || 6, w: st.w || 0, h: st.h || 0, d: st.d || 0, fscale: st.fscale || 1.3, src: {} };
+        var a = { id: r.id, type: r.type, name: r.name, cat: r.cat, status: r.status, access: r.access, version: r.version, updated: r.updated_at, created: r.created_at, mime: r.mime, size: r.size, key: st.key || null, top: st.top || null, look: st.look || null, vol: st.vol == null ? 0.8 : st.vol, dur: st.dur || 6, w: st.w || 0, h: st.h || 0, d: st.d || 0, fscale: st.fscale || 1.3, src: {} };
         if (r.mime) {
             var url = fileUrl(r.id) + '&v=' + r.updated_at;
             if (r.type === 'alert') a.src.video = url; else if (r.type === 'sound') a.src.audio = url; else a.src.img = url;
@@ -446,6 +483,8 @@ function createService(db, deps) {
         if (a.w != null) st.w = clamp(int(a.w, 0), 0, 10000);
         if (a.h != null) st.h = clamp(int(a.h, 0), 0, 10000);
         if (a.d != null) st.d = clamp(Number(a.d) || 0, 0, 3600);
+        // الأليرت: الشكل اللي ياخذه الستريمر (خلفية، ألوان الفيديو، ألوان العناصر)
+        if (type === 'alert' && 'look' in a) st.look = cleanLook(a.look);
         // الإطار: حجمه نسبة لصورة الداعم (المحرر يحطه حولها)
         if (a.fscale != null) st.fscale = clamp(Number(a.fscale) || 1.3, 1, 2.5);
         return JSON.stringify(st);
@@ -465,7 +504,7 @@ function createService(db, deps) {
         if (publish) version = (old && old.status === 'published') ? version + 1 : Math.max(1, version);
         var access = ASSET_ACCESS.indexOf(a.access) >= 0 ? a.access : (old ? old.access : 'all');
         var settingsJson = cleanAssetSettings(type, a, old && old.settings);
-        if (old) db.prepare('UPDATE veyro_assets SET name = ?, cat = ?, status = ?, access = ?, version = ?, settings = ?, updated_at = ? WHERE id = ?').run(name, str(a.cat, 40), status, access, version, settingsJson, t, id);
+        if (old) db.prepare('UPDATE veyro_assets SET name = ?, cat = ?, status = ?, access = ?, version = ?, settings = ?, updated_at = ? WHERE id = ?').run(name, 'cat' in a ? str(a.cat, 40) : old.cat, status, access, version, settingsJson, t, id);
         else db.prepare('INSERT INTO veyro_assets (id, type, name, cat, status, access, version, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, type, name, str(a.cat, 40), status, access, version, settingsJson, t, t);
         log(admin, publish ? 'نشر أصل للجميع' : (old ? 'عدّل أصل' : 'أضاف أصل'), name);
         return { success: true, asset: assetRow(db.prepare('SELECT * FROM veyro_assets WHERE id = ?').get(id), true) };
@@ -594,7 +633,7 @@ function createService(db, deps) {
                 role: r.role, isStreamer: Boolean(r.is_streamer), coreTester: Boolean(perms.veyro_tester),
                 joined: r.created_at || r.first_seen || r.updated_at, veyroSince: r.first_seen || r.updated_at, lastSeen: Math.max(r.last_seen || 0, pr.last || 0) || r.updated_at,
                 online: Boolean(pr.online), liveSince: pr.since || null, onAir: Boolean(pr.live),
-                status: r.status || 'active', statusReason: r.status_reason || '', tester: r.a_tester == null ? Boolean(perms.veyro_tester) : Boolean(r.a_tester),
+                status: r.status || 'active', statusReason: r.status_reason || '', tester: Boolean(perms.veyro_tester) || Boolean(r.a_tester), panelTester: r.a_tester == null ? null : Boolean(r.a_tester),
                 notes: r.notes || '', limits: { screens: r.limit_screens == null ? null : r.limit_screens, videos: r.limit_videos == null ? null : r.limit_videos },
                 devices: devs[r.id] || 0,
                 sub: s ? { plan: s.plan, start: s.start_at, end: s.end_at, lifetime: Boolean(s.lifetime), frozen: s.frozen_at ? { at: s.frozen_at, remaining: s.frozen_remaining, why: s.frozen_why } : null, renewals: s.renewals, source: s.source } : null,

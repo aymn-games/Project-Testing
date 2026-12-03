@@ -94,7 +94,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // and the entrance intro animation (agp-entrance.js); elimCard feeds
         // the owned elimination card (agp-elim-card.js); winCard the owned win
         // card (agp-win-card.js); character the chosen anime character ('girl'|'boy'|null — docs/CHARACTERS.md).
-        var playerData = { id: payload.id, name: payload.name, avatarUrl: payload.avatarUrl || null, frame: payload.frame || null, entrance: payload.entrance || null, elimCard: payload.elimCard || null, winCard: payload.winCard || null, character: payload.character || null };
+        var playerData = { id: payload.id, name: payload.name, avatarUrl: payload.avatarUrl || null, frame: payload.frame || null, entrance: payload.entrance || null, elimCard: payload.elimCard || null, winCard: payload.winCard || null, character: payload.character || null, characterLook: payload.characterLook || null };
         var keywordActive = AGP.keywordManager && AGP.keywordManager.isActive();
 
         if (keywordActive) {
@@ -154,9 +154,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var PLATFORM_FEATURES = {
         tiktok: { likes: true, followersOnly: true, tiktokGifts: true, shares: true },
         kick: { subscriptions: true },
-        twitch: { subscriptions: true }
+        twitch: { subscriptions: true },
+        // «غرفة الجوالات» (اللعب بدون بث — phone-room.html): اللاعبين يرسلون
+        // من جوالاتهم تعليقات وهدايا تيك توك وتكبيس، بنفس شكل أحداث البث.
+        phone: { likes: true, tiktokGifts: true }
     };
-    var PLATFORM_LABELS = { tiktok: 'تيك توك', kick: 'كيك', twitch: 'تويتش' };
+    var PLATFORM_LABELS = { tiktok: 'تيك توك', kick: 'كيك', twitch: 'تويتش', phone: 'غرفة الجوالات' };
     function currentPlatform() {
         var saved = readSavedConnection();
         if (saved && PLATFORM_FEATURES[saved.platform]) return saved.platform;
