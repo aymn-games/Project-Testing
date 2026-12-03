@@ -4,7 +4,8 @@
  * تلف لحالها بهدوء، وتنسحب بالإصبع/الماوس عشان تلفها، وتلوّح أول ما يتغيّر شكلها.
  * الصفحة تحتاج importmap فيه three (0.160.0) و three/addons/.
  *
- * mount(el, look) ← { set(look), dispose() }
+ * mount(el, look) ← { set(look), dispose(), play(anim), mood(k), spin(on), rig }
+ * play/mood/spin لصفحة التجربة (character-lab.html): الحركة والتعبير يثبتون بعد التلويح، وspin(false) يوقّف اللف التلقائي.
  */
 import * as THREE from 'three';
 import { loadModels, makeVrmRig } from './agp-vrm-characters.js';
@@ -32,7 +33,7 @@ export function mount(el, look) {
     const cam = new THREE.PerspectiveCamera(28, 1, .1, 50);
     const turn = new THREE.Group(); scene.add(turn);
 
-    let rig = null, models = null, pending = look, dead = false;
+    let rig = null, models = null, pending = look, dead = false, hold = { anim: 0, mood: 'smile' }, autoSpin = true;
     function build(lk) {
         if (!models) { pending = lk; return; }
         if (rig) rig.dispose();
@@ -71,10 +72,10 @@ export function mount(el, look) {
         raf = 0;
         if (dead || !visible || document.hidden) return;
         const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
-        if (!drag) { idleT += dt; vel *= Math.exp(-dt * 4); yaw += vel * dt + (idleT > 1.5 && !reduce ? dt * .35 : 0); }
+        if (!drag) { idleT += dt; vel *= Math.exp(-dt * 4); yaw += vel * dt + (idleT > 1.5 && !reduce && autoSpin ? dt * .35 : 0); }
         turn.rotation.y = yaw;
         if (rig) {
-            if (waveT > 0) { waveT -= dt; if (waveT <= 0) { rig.play(0); rig.mood('smile'); } }
+            if (waveT > 0) { waveT -= dt; if (waveT <= 0) { rig.play(hold.anim); rig.mood(hold.mood); } }
             rig.update(dt);
         }
         renderer.render(scene, cam);
@@ -85,6 +86,10 @@ export function mount(el, look) {
 
     return {
         set(lk) { build(lk); },
+        play(a) { hold.anim = a; waveT = 0; if (rig) { rig.play(a); rig.mood(hold.mood); } },
+        mood(k) { hold.mood = k; waveT = 0; if (rig) rig.mood(k); },
+        spin(on) { autoSpin = !!on; },
+        get rig() { return rig; },
         dispose() {
             dead = true; if (raf) cancelAnimationFrame(raf);
             if (ro) ro.disconnect(); if (io) io.disconnect();
