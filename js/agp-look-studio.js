@@ -61,7 +61,7 @@ export function mount(el, look) {
         renderer.setSize(w, h, false); cam.aspect = w / h;
         // الشخصية كاملة بالكادر (طولها ~1.65): الكاميرا تبعد أكثر لو الكادر ضيق
         const fit = Math.max(1, 1.05 / cam.aspect);
-        cam.position.set(0, .92, 4.6 * fit); cam.lookAt(0, .84, 0); cam.updateProjectionMatrix();
+        cam.position.set(0, .9, 3.75 * fit); cam.lookAt(0, .84, 0); cam.updateProjectionMatrix();
     }
     const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(el); else window.addEventListener('resize', size);
     size();

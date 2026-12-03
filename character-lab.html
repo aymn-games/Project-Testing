@@ -377,27 +377,36 @@
       }))));
       add(section('لون الشعر', colName(look.hairC), swatches(L.HAIR_C, look.hairC, function (i, live) { set('hairC', i, live); }, 'لون الشعر')));
     } else if (tab === 'outfit') {
-      // لبس كامل (طقم جاهز) — أو تنسيق كل قطعة لحالها: أي قطعة أو لون تغيّره بعد الطقم يشيله ويصير التنسيق «مخصّص»
-      var cur = L.outfitSetOf(look);
-      add(section('لبس كامل', cur ? cur.n : 'مخصّص', grid(L.outfitSets(look).map(function (st) {
-        return { label: st.n, on: cur === st, look: L.applyOutfitSet(clone(look), st), opts: { view: 'body' }, onPick: function () { L.applyOutfitSet(look, st); changed(); } };
-      })), cur ? 'لو غيّرت أي قطعة أو لون تحت، ينشال الطقم ويصير لبسك مخصّص.' : 'تنسيقك مخصّص. اختر طقم جاهز، أو كمّل تنسيق كل قطعة تحت.'));
-      add(section('القطعة العلوية', L.OUTFITS[look.outfit], grid(o.outfit.map(function (i) {
-        return { label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { set('outfit', i); } };
-      }))));
-      add(section('لون العلوية', colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون القطعة العلوية')));
-      if (L.hasBottom(look)) {
-        add(section('القطعة السفلية', L.BOTTOMS[look.bottom], grid(o.bottom.map(function (i) {
+      // «لبس كامل» = قطعة وحدة من فوق لين تحت (ثوب، بشت، عباية، فستان طويل). أو تنسيق قطع: علوية + سفلية. والحذاء مع الاثنين
+      var full = L.isFull(look.outfit), fulls = o.outfit.filter(L.isFull), tops = o.outfit.filter(function (i) { return !L.isFull(i); });
+      var pickTop = function (i) { if (L.isFull(look.outfit) && !L.isFull(i)) look.bottom = L.defaultBottom({ outfit: i, girl: look.girl }); look.outfit = i; L.fitGender(look); changed(); };
+      add(section('لبس كامل', full ? L.OUTFITS[look.outfit] : 'بدون', grid(fulls.map(function (i) {
+        return { label: L.OUTFITS[i], on: look.outfit === i, look: variant({ outfit: i }), opts: { view: 'body' }, onPick: function () { pickTop(i); } };
+      })), full ? 'قطعة وحدة من فوق لين تحت. لو تبي تنسّق علوي وسفلي، اختر قطعة علوية تحت.' : 'قطعة وحدة من فوق لين تحت. اختيارها يشيل القطع العلوية والسفلية.'));
+      if (full) add(section('لون ' + L.OUTFITS[look.outfit], colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون اللبس')));
+      if (look.outfit === 10) add(section('لون البشت', colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون البشت')));
+      add(section('القطعة العلوية', full ? 'بدون' : L.OUTFITS[look.outfit], grid(tops.map(function (i) {
+        var v = { outfit: i }; if (full) v.bottom = L.defaultBottom({ outfit: i, girl: look.girl });
+        return { label: L.OUTFITS[i], on: look.outfit === i, look: variant(v), opts: { view: 'bust' }, onPick: function () { pickTop(i); } };
+      })), full ? 'اختيار قطعة علوية يشيل «' + L.OUTFITS[look.outfit] + '» وتنسّق فوق وتحت لحالهم.' : null));
+      if (!full) {
+        add(section('لون القطعة العلوية', colName(look.shirt), swatches(L.SHIRT, look.shirt, function (i, live) { set('shirt', i, live); }, 'لون القطعة العلوية')));
+        add(section('القطعة السفلية', L.BOTTOMS[look.bottom], grid(L.bottomsFor(look).map(function (i) {
           return { label: L.BOTTOMS[i], on: look.bottom === i, look: variant({ bottom: i }), opts: { view: 'legs' }, onPick: function () { set('bottom', i); } };
-        }))));
+        })), look.outfit === 4 ? 'تحت الفستان القصير: الشورت ما يبان (رجول)، أو بنطلون أو تنورة طويلة.' : null));
         add(section('لون ال' + L.BOTTOMS[look.bottom], colName(look.pants), swatches(L.PANTS, look.pants, function (i, live) { set('pants', i, live); }, 'لون القطعة السفلية')));
-      } else add(section('القطعة السفلية', 'ما فيه', h('span'), L.OUTFITS[look.outfit] + ' قطعة وحدة لين تحت، فما له قطعة سفلية. اختر قطعة علوية ثانية لو تبي تنسّق تحت.'));
-      // لو اللبس طويل يغطي الرجول (ثوب، عباية، تنورة طويلة): صور الحذاء بقطعة أقصر عشان يبان الحذاء نفسه
-      var covered = !L.hasBottom(look) || look.bottom === 3, shoeView = covered ? { outfit: L.hasBottom(look) ? look.outfit : 5, bottom: girl ? 1 : 0 } : {};
+      }
+      // لو اللبس طويل يغطي الرجول (لبس كامل أو تنورة طويلة): صور الحذاء بقطعة أقصر عشان يبان الحذاء نفسه
+      var covered = full || look.bottom === 3, shoeView = covered ? { outfit: 5, bottom: girl ? 1 : 0 } : {};
       add(section('الحذاء', L.SHOES[look.shoes], grid(o.shoes.map(function (i) {
         return { label: L.SHOES[i], on: look.shoes === i, look: variant(Object.assign({ shoes: i }, shoeView)), opts: { view: 'feet' }, onPick: function () { set('shoes', i); } };
       })), covered ? 'لبسك طويل ويغطي الحذاء أغلبه، فالصور هنا بلبس أقصر عشان تشوف الحذاء.' : null));
       add(section('لون الحذاء', colName(look.shoeC), swatches(L.SHOE_C, look.shoeC, function (i, live) { set('shoeC', i, live); }, 'لون الحذاء')));
+      // تنسيقات جاهزة (لبس + حذاء + ألوان): اختيارها يكتب كل القطع، وأي تغيير بعدها يخليه «مخصّص»
+      var cur = L.outfitSetOf(look);
+      add(section('تنسيقات جاهزة', cur ? cur.n : 'مخصّص', grid(L.outfitSets(look).map(function (st) {
+        return { label: st.n, on: cur === st, look: L.applyOutfitSet(clone(look), st), opts: { view: 'body' }, onPick: function () { L.applyOutfitSet(look, st); changed(); } };
+      })), 'أفكار جاهزة باللبس والحذاء والألوان. بعدها تقدر تغيّر أي قطعة.'));
     } else if (tab === 'acc') {
       var m = look.accs | 0, count = 0;
       if (accSel < 0 || !(m & (1 << accSel))) { accSel = -1; o.acc.forEach(function (i) { if (accSel < 0 && (m & (1 << i))) accSel = i; }); }

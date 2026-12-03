@@ -198,7 +198,8 @@ function buildChar(look, opts) {
     // نوع اللبس (look.outfit — MafiaLooks.OUTFITS): 0 بلوزة · 1 ثوب · 2 هودي · 3 جاكيت · 4 فستان. الشخصيات الخاصة (opts.outfit) لها لبسها
     const wear = opts.outfit ? -1 : C.outfit;
     // القطعة السفلية (look.bottom — MafiaLooks.BOTTOMS): 0 شورت · 1 تنورة · 2 بنطلون طويل. الثوب والفستان يغطون تحت (-1)
-    const bot = wear === 1 || wear === 4 || wear === 8 ? -1 : opts.outfit ? 0 : C.bottom;
+    const robed = wear === 1 || wear === 8 || wear === 10;   // ثوب، عباية، بشت: القماش لين الكعب ويغطي الرجول
+    const bot = robed || wear === 9 ? -1 : opts.outfit ? 0 : wear === 4 && C.bottom === 1 ? 0 : C.bottom;
     const longPants = bot === 2 || bot === 4, bare = shoeKind >= 3;   // الصندل والكعب والباليرينا بدون جوارب
     const whiteM = shadow ? outfitM : S('#f3efe6', { roughness: 0.7 }), creamM = shadow ? outfitM : S('#dcd6c8', { roughness: 0.7 });
     const accM = shadow ? outfitM : opts.outfit ? outfitM : S(outfitC, { roughness: 0.6 });
@@ -207,13 +208,13 @@ function buildChar(look, opts) {
     if (!opts.lite && !shadow) [outfitM, hemM, lowM, beltM, sleeveM, whiteM, creamM, accM].forEach((m) => { m.bumpMap = weave(); m.bumpScale = 0.35; m.roughness = Math.max(m.roughness, 0.78); });
     // الرجول: الفخذ من الحوض، والركبة محور للساق (جلوس = فخذ للأمام وساق للأسفل).
     // الثوب يغطيها بلونه (لو جلس يبان القماش على حضنه)، والبنطلون بلونه لين الكاحل، والباقي رجول وجوارب بيض
-    const legM = wear === 1 || wear === 8 ? outfitM : longPants ? lowM : skinM;
-    const sockLegM = wear === 1 || wear === 8 ? outfitM : longPants ? lowM : bare ? skinM : sockM;
+    const legM = robed ? outfitM : longPants ? lowM : skinM;
+    const sockLegM = robed ? outfitM : longPants ? lowM : bare ? skinM : sockM;
     const legs = [-0.19, 0.19].map((x) => {
         const hip = new THREE.Group(); hip.position.set(x, 0.78, 0); body.add(hip);
-        add(G.thigh, legM, 0, -0.16, 0, hip);
+        const th = add(G.thigh, legM, 0, -0.16, 0, hip); if (longPants) th.scale.set(1.14, 1, 1.14);   // البنطلون أوسع من الرجل
         const knee = new THREE.Group(); knee.position.y = -0.31; hip.add(knee);
-        add(G.sock, sockLegM, 0, -0.13, 0, knee);
+        const sk = add(G.sock, sockLegM, 0, -0.13, 0, knee); if (longPants) sk.scale.set(1.12, 1, 1.12);
         add(G.rim, longPants ? beltM : sockLegM, 0, -0.02, 0, knee);
         if (bot === 4) add(G.flare, lowM, 0, -0.2, 0, knee);   // البنطلون الواسع: رجل تتسع تحت
         if (shoeKind === 3) {   // صندل: القدم مكشوفة بنعل وسيرين بلونه
@@ -251,14 +252,14 @@ function buildChar(look, opts) {
         }
         return { hip, knee };
     });
-    let torso, robe = null, longSkirt = null;
+    let torso, robe = null, longSkirt = null, cloak = null;
     const extraSway = [];
     // الكم: قصير منفوخ بسوار ملوّن وتحته الذراع (sleeve=false)، أو طويل لين الرسغ بلون اللبس (sleeve=true)
     const arm = (s, long, sleeveCol, cuffCol) => {
         const g = new THREE.Group(); g.position.set(s * 0.5, 1.97, 0); body.add(g);
         if (long) {
-            add(G.puff, sleeveCol, 0, -0.22, 0, g).scale.set(0.8, 1.5, 0.8);
-            add(G.forearm, sleeveCol, 0, -0.66, 0, g).scale.set(1.12, 0.85, 1.12);
+            add(G.puff, sleeveCol, 0, -0.22, 0, g).scale.set(0.9, 1.5, 0.9);   // الكم أوسع من الذراع
+            add(G.forearm, sleeveCol, 0, -0.66, 0, g).scale.set(1.24, 0.85, 1.24);
             add(G.cuff, cuffCol, 0, -0.84, 0, g).scale.set(0.82, 0.8, 0.82);
         } else {
             add(G.puff, sleeveCol, 0, -0.22, 0, g).scale.set(0.85, 1.55, 0.85);
@@ -275,7 +276,7 @@ function buildChar(look, opts) {
         else if (bot === 3) longSkirt = add(G.skirtL, flow(lowM, 0.45, -0.475), 0, 0.74, 0, body);
         else add(G.shorts, lowM, 0, 1.08, 0, body);
     };
-    if (wear === 1) {
+    if (wear === 1 || wear === 10) {
         // الثوب: قطعة وحدة بلون اللبس لين الكعب، ياقة قايمة صغيرة، وسحّاب أزرار قدّام، وأكمام طويلة بكبك
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
         robe = add(G.robeF, flow(outfitM, 0.15, -0.61), 0, 0.82, 0, body);
@@ -283,6 +284,13 @@ function buildChar(look, opts) {
         add(G.placket, hemM, 0, 1.84, 0.425, body);
         [1.92, 1.8].forEach((y) => add(G.stud, goldM, 0, y, 0.45, body));
         armL = arm(-1, true, outfitM, outfitM); armR = arm(1, true, outfitM, outfitM);
+        if (wear === 10) {
+            // البشت: عباءة مفتوحة قدّام فوق الثوب بلون «القطعة السفلية» (pants)، وحواشيها ذهبية على الفتحة والكتوف
+            const bm = flow(lowM, 0.6, -0.65); bm.side = THREE.DoubleSide;
+            cloak = add(new THREE.CylinderGeometry(0.8, 0.88, 1.34, opts.lite ? 12 : 28, 1, true, 0.42, TAU - 0.84), bm, 0, 1.37, 0, body);   // يغطي الذراعين
+            add(new THREE.CylinderGeometry(0.3, 0.8, 0.2, opts.lite ? 12 : 28, 1, true, 0.42, TAU - 0.84), bm, 0, 2.13, 0, body);   // فوق الكتوف
+            [-1, 1].forEach((s2) => { const t = add(G.trim, goldM, s2 * Math.sin(0.44) * 0.84, 1.37, Math.cos(0.44) * 0.84, body); t.scale.set(1.4, 1.34, 1.4); t.rotation.y = s2 * 0.44; });
+        }
     } else if (wear === 2) {
         // الهودي: بلون اللبس وحافة مضلّعة أغمق، جيب كنغر قدّام، قبعة الهودي ملفوفة ورا الرقبة، وخيطين؛ وبنطلون طويل
         torso = add(G.torso, outfitM, 0, 1.68, 0, body);
@@ -312,6 +320,15 @@ function buildChar(look, opts) {
         add(G.belt, whiteM, 0, 1.31, 0, body).scale.set(1.01, 1.4, 1.01);
         add(G.skirtF, flow(outfitM, 0.2, -0.235), 0, 0.98, 0, body).scale.set(1.1, 1.15, 1.1);
         add(G.hem, flow(whiteM, 10, 9, 1.1 / 1.62), 0, 0.72, 0, body).scale.set(1.62, 0.6, 1.62);   // الحافة تمشي مع طرف التنورة
+        if (bot === 3) lower();   // تحته تنورة طويلة تبان، والبنطلون يبان برجوله (legM)، والشورت مخفي
+        armL = arm(-1, false, outfitM, whiteM); armR = arm(1, false, outfitM, whiteM);
+    } else if (wear === 9) {
+        // الفستان الطويل: نفس الفستان بتنورة طويلة لين الكاحل بطيّات، وشريطة خصر وياقة بيضاء
+        torso = add(G.torso, outfitM, 0, 1.68, 0, body);
+        add(G.ruff, whiteM, 0, 2.03, 0, body);
+        [-1, 1].forEach((s2) => { const bw = add(G.bow, whiteM, s2 * 0.1, 1.93, 0.42, body); bw.rotation.set(0.1, 0, -s2 * 0.5); });
+        add(G.belt, whiteM, 0, 1.31, 0, body).scale.set(1.01, 1.4, 1.01);
+        longSkirt = add(G.skirtL, flow(outfitM, 0.45, -0.475), 0, 0.74, 0, body); longSkirt.scale.set(1.12, 1, 1.12);
         armL = arm(-1, false, outfitM, whiteM); armR = arm(1, false, outfitM, whiteM);
     } else if (wear === 5) {
         // تيشيرت: سادة بلونه، ياقة دايرية أغمق، ورسمة دايرية بيضاء على الصدر، وكم قصير
@@ -388,6 +405,16 @@ function buildChar(look, opts) {
         const sc2 = add(G.stud, face, -0.15, -0.8, 0, armL); sc2.scale.set(1.2, 2.6, 2.6);
     }
 
+    // اللبس أوسع شوي من الجسم (مو لاصق): كل قطع الجذع تتوسّع بالعرض والعمق، والذراعين تبعد معها، والقطع تحت الخصر أقل
+    body.children.forEach((o) => {
+        if (legs.some((l) => l.hip === o)) return;
+        const y = o.position.y, k = y > 1.2 && y < 2.12 ? 1.07 : y > 0.6 && y <= 1.2 ? 1.04 : 1;
+        if (k === 1) return;
+        o.position.x *= k; o.position.z *= k;
+        if (o.isMesh && o !== torso) { o.scale.x *= k; o.scale.z *= k; }
+    });
+    torso.scale.set(1.07, 1, 1.07);
+
     // الرأس: يدور من الذقن (head) والمحتوى فوقه (hc = مركز الرأس)
     // الرقبة: قطعة قصيرة بلون البشرة بين الياقة والرأس (الرأس مرفوع بطولها NECK)، وطرفها الفوقاني داخل الرأس المدوّر
     add(G.neck, skinM, 0, 2.03 + NECK / 2 + 0.07, 0, body);
@@ -412,6 +439,7 @@ function buildChar(look, opts) {
         // الثوب: وهو جالس ينتهي عند الحضن (والفخذين بلونه) بدل ما يخترق الكرسي لين الأرض
         if (robe) { robe.scale.y = on ? 0.56 : 1; robe.position.y = on ? 1.09 : 0.82; }
         if (longSkirt) { longSkirt.scale.y = on ? 0.4 : 1; longSkirt.position.y = on ? 1.03 : 0.74; }
+        if (cloak) { cloak.scale.y = on ? 0.72 : 1; cloak.position.y = on ? 1.58 : 1.38; }
     };
     c.sit(true);
     return c;
