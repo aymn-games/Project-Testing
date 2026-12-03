@@ -177,6 +177,12 @@ button { font-family: inherit; cursor: pointer; }
 .rk .pt em { font-style: normal; font-size: 12px; color: #86efac; margin-inline-start: 4px; }
 .rk.top { background: rgba(167,139,250,.14); }
 
+/* اسم صاحب اللقطة القريبة (مثل شريط الأسماء بالبث) */
+.lower { position: absolute; left: 50%; bottom: 96px; transform: translate(-50%, 12px); display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 10px; border-radius: 999px; background: rgba(10,12,26,.82); border: 1px solid rgba(159,192,255,.35); box-shadow: 0 10px 30px rgba(0,0,0,.45); opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+.lower.on { opacity: 1; transform: translate(-50%, 0); }
+.lower .av { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); }
+.lower b { font-size: 24px; font-weight: 700; }
+.lower small { display: block; font-size: 13px; color: #b9c8ef; font-weight: 600; }
 .status { position: absolute; bottom: 14px; right: 14px; padding: 8px 16px; border-radius: 999px; background: rgba(12,10,20,.9); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; }
 .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,10,20,.94); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; animation: rise .3s ease; z-index: 9; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 18px; background: radial-gradient(ellipse at center, #1f1638, #0b0814 70%); }
@@ -247,6 +253,7 @@ button { font-family: inherit; cursor: pointer; }
         <div><div class="rank-h">الترتيب (نقاط الغرفة)</div><div class="rank" id="rank"></div></div>
     </div></section>
 
+    <div class="lower" id="lower"><span class="av" id="lowerAv"></span><div><b id="lowerName"></b><small id="lowerSub"></small></div></div>
     <div class="status hide" id="status">جاري الاتصال بالخادم…</div>
     <div class="toast hide" id="toast" role="status"></div>
 </div>
@@ -451,7 +458,9 @@ button { font-family: inherit; cursor: pointer; }
     // بطاقات التلميح تتبع الشخصيات كل فريم (الكاميرا ثابتة تقريباً بهاللقطة)
     (function follow() {
         requestAnimationFrame(follow);
-        var st = S.stage3d, layer = $('hintsLayer'); if (!st || !layer.childElementCount) return;
+        var st = S.stage3d, layer = $('hintsLayer');
+        lowerThird(st);
+        if (!st || !layer.childElementCount) return;
         [].slice.call(layer.children).forEach(function (el) {
             var pos = st.project(el.getAttribute('data-h')); if (!pos) return;
             el.style.left = Math.round(Math.max(110, Math.min(innerWidth - 110, pos.x))) + 'px';
@@ -459,6 +468,17 @@ button { font-family: inherit; cursor: pointer; }
             el.style.visibility = pos.on ? 'visible' : 'hidden';
         });
     })();
+    // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
+    function lowerThird(st) {
+        var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
+        var show = !!(p && S.G && ['strip', 'vmeter'].every(function (x) { return $(x).classList.contains('hide'); }) && $('over').classList.contains('hide') && !$('caption').classList.contains('on'));
+        el.classList.toggle('on', show);
+        if (!show || el.dataset.id === id) return;
+        el.dataset.id = id;
+        var k = S.G.stage.k;
+        $('lowerAv').innerHTML = av(p.look, 46); $('lowerName').textContent = p.name;
+        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'talk' ? 'تلميحه: ' + (p.hint || '—') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
+    }
     // تحديث العدّاد والمؤقت بين رسائل الخادم
     setInterval(function () { if (S.G && S.room && S.room.started) renderMatch(); }, 250);
 
@@ -488,7 +508,7 @@ button { font-family: inherit; cursor: pointer; }
     function renderCaption(G, k, now) {
         var el = now - G.stage.at, a = P(G.accused);
         if (k === 'intro') return caption(el < 900 ? null : { k: 'خارج التغطية', s: 'استعدوا… بدأت خارج التغطية', color: '#c4b5fd', mid: true });
-        if (k === 'deal') return caption({ k: '🤫 تم توزيع المعلومات السرية', s: 'كل لاعب يشوف كلمته بجواله بس', mid: true });
+        if (k === 'deal') return caption({ k: '🤫 تم توزيع المعلومات السرية', s: 'كل لاعب يشوف كلمته بجواله بس' });
         if (k === 'reveal') {
             if (!G.accused) return caption(el > 3400 ? { k: 'ما أحد انكشف!', s: G.tally && G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت', color: '#fbbf24' } : null);
             return caption(el > 3900 && a ? { k: a.name, s: 'صاحب أعلى الأصوات (' + (G.tally.counts[a.id] || 0) + ')', color: '#fff' } : null);
