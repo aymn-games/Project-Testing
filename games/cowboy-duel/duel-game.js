@@ -148,10 +148,11 @@ function renderLobby() {
 }
 
 // ---------- اللاعبين (الحد الأقصى ومن يمكنه الانضمام من الإعدادات)
-function addPlayer(id, name, bot = false, avatar = null, frame = null, winCard = null) {
+// look/character: شكل شخصية اللاعب من بروفايله (characterLook/character مع تعليقه) — المشهد يلبّسه لبس الكاوبوي
+function addPlayer(id, name, bot = false, avatar = null, frame = null, winCard = null, look = null, character = null) {
     if (G.phase !== 'lobby' || G.players.some(p => p.id === id)) return;
     if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.warned) { addPlayer.warned = true; notice(`🚫 السوق ممتلئ (${G.settings.maxPlayers} لاعب)`); } return; }
-    G.players.push({ id, name, bot, avatar, frame, winCard }); try { const W = window.AymanGamesPlatform && window.AymanGamesPlatform.winCard; if (W && winCard) W.preloadFor({ name, avatarUrl: avatar, winCard }); } catch (e) { } G.scene && G.scene.setPlayers(G.players); renderLobby();
+    G.players.push({ id, name, bot, avatar, frame, winCard, look, character }); try { const W = window.AymanGamesPlatform && window.AymanGamesPlatform.winCard; if (W && winCard) W.preloadFor({ name, avatarUrl: avatar, winCard }); } catch (e) { } G.scene && G.scene.setPlayers(G.players); renderLobby();
 }
 function addBot() { const used = new Set(G.players.map(p => p.name)), name = BOT_NAMES.find(n => !used.has(n)) || ('راعي ' + (G.players.length + 1)); addPlayer('bot:' + name, name, true); }
 
@@ -462,7 +463,7 @@ function hookStream() {
     P.connect(); // الاتصال من صفحة اللعبة: تطلع بـ«البثوث الحالية» وتنحسب إحصائيات البث
     // التعليق: { id: 'tiktok:<user>', name, text, isFollower, avatarUrl } (adapters/agp-tiktok-adapter.js)
     P.onComment(pl => { const id = String(pl.id), name = pl.name || pl.nickname || 'راعي';
-        if (G.phase === 'lobby' && isJoin(pl.text)) { if (G.settings.who === 'followers' && !pl.isFollower) return; const before = G.players.length; addPlayer(id, name, false, pl.avatarUrl || null, pl.frame || null, pl.winCard || null); if (G.players.length > before) { const AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) AE.play(pl, { rejoin: true }); } } else answer(id, pl.text); });
+        if (G.phase === 'lobby' && isJoin(pl.text)) { if (G.settings.who === 'followers' && !pl.isFollower) return; const before = G.players.length; addPlayer(id, name, false, pl.avatarUrl || null, pl.frame || null, pl.winCard || null, pl.characterLook || null, pl.character || null); if (G.players.length > before) { const AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) AE.play(pl, { rejoin: true }); } } else answer(id, pl.text); });
 }
 
 // ---------- تشغيل

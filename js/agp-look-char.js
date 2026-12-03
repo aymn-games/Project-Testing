@@ -560,13 +560,13 @@ function buildChar(look, opts) {
     const hairSway = buildHair(hc, style, hairM, mats, G, shadow ? '#0b0b10' : C.shirt, opts, flow, girl).concat(extraSway);
     // زينة الشعر: كل اللي مفعّلة بلونها. مع الكاب والشماغ النظارة بس (الباقي فوق الرأس)
     if (!opts.outfit) hairSway.push(...hairAcc(hc, C.accs.filter((a) => (a.k <= 9 || a.k === 11) && (L.ACC_ANY.indexOf(a.k - 1) >= 0 || (!L.isCapped(style) && !cowboy))), style, mats, !!opts.lite));
-    if (cowboy) cowboyHat(hc, mats, !!opts.lite, style);
+    const hat = cowboy ? cowboyHat(hc, mats, !!opts.lite, style) : null;   // c.hat: بلدة الكاوبوي تطيّرها لما ينضرب
 
     // الشخصية ترمي ظلها على الأرض بس، وما تستقبل ظل من نفسها: ظل الشعر كان يغمّق الوجه (رمادي)
     // ويطلع خطوط كثيفة على الشعر (shadow acne). الحلقات البعيدة (فوق 25 لاعب): بدون ظلال أبداً عشان الأداء
     root.traverse((o) => { o.receiveShadow = false; if (opts.lite) o.castShadow = false; });
     root.userData.base = mats.map((m) => m.color.clone());
-    const c = { root, body, head, hc, armL, armR, legs, eyes, mouth, brows: face.brows, faceMood: face.mood, mats, torso, robe, sitY: SIT_Y, hairSway, cloth };
+    const c = { root, body, head, hc, hat, armL, armR, legs, eyes, mouth, brows: face.brows, faceMood: face.mood, mats, torso, robe, sitY: SIT_Y, hairSway, cloth };
     c.sit = (on) => {
         c.sitY = on ? SIT_Y : 0; body.position.y = c.sitY;
         legs.forEach((l) => { l.hip.rotation.x = on ? -Math.PI / 2 : 0; l.knee.rotation.x = on ? Math.PI / 2 : 0; });
@@ -1256,6 +1256,7 @@ function cowboyHat(head, mats, lite, style) {
     for (let i = 0; i < B.count; i++) { const x = B.getX(i), z = B.getZ(i), sx = Math.max(0, Math.abs(x) - 0.85); B.setY(i, B.getY(i) + sx * sx * 0.75 - Math.max(0, z - 1.0) * 0.1); }   // الجنبين ملفوفة لفوق
     bg.computeVertexNormals(); hat.add(mesh(bg, hm, 0, 0, 0));
     hat.add(mesh(new THREE.CylinderGeometry(1.025, 1.03, 0.15, seg, 1, true), bm, 0, 0.11, 0));
+    return hat;
 }
 
 /**
