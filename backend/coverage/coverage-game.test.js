@@ -343,3 +343,28 @@ test('شاشة المذيع السرية: بالتوكن بس، تختار ال�
     var o = G.players.find(function (p) { return p.out; });
     assert.equal(H.h.rooms[code].game.view(o.id).me.word, null);
 });
+
+test('«ألعب معهم»: الكلمة عشوائية، وشاشة المذيع ما توصلها الكلمة ولا مين برا السالفة لين تخلص', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var w = host.last('welcome'), code = w.code;
+    var ctl = H.client(); ctl.send({ t: 'ctrl', code: code, token: w.token });
+    for (var i = 0; i < 5; i++) H.client().send({ t: 'join', code: code, name: 'لاعب' + i });
+    ctl.send({ t: 'pick', cat: 'places', word: 'مطار' });
+    ctl.send({ t: 'pick', cat: 'places', blind: true });
+    assert.equal(H.h.rooms[code].pick.word, null, 'الكلمة اللي شافها تنشال');
+    ctl.send({ t: 'pick', cat: 'places', word: 'مطار' }); assert.ok(ctl.last('err'), 'ما يختار كلمة وهو يلعب');
+    host.send({ t: 'start' });
+    var G = H.h.rooms[code].game.G;
+    assert.equal(G.cat, 'أماكن');
+    ctl.box.length = 0;
+    ctl.send({ t: 'pick', cat: 'places', blind: false });           // يطفّيه بنص المباراة
+    H.h.tick();
+    var seen = JSON.stringify(ctl.box);
+    assert.ok(seen.indexOf(G.word) < 0 && seen.indexOf(G.alt) < 0, 'ما تنكشف الكلمة');
+    assert.ok(!G.players.filter(function (p) { return p.out; }).some(function (p) { return seen.indexOf(p.name) >= 0 && /outs/.test(seen); }));
+    assert.equal(ctl.last('ctrl').cur.blind, true);
+    H.h.rooms[code].game.finish('abort'); H.h.tick();
+    ctl.send({ t: 'pick', cat: 'places', blind: false });
+    assert.equal(ctl.last('ctrl').cur.word, G.word, 'بعد النهاية تنكشف');
+});

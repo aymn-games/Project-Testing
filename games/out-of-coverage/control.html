@@ -74,6 +74,16 @@ label.f small { color: var(--mute); font-weight: 600; }
 .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(127,211,160,.16); color: #a7e3bd; border: 1.5px solid rgba(127,211,160,.35); }
 .reveal { margin-top: 10px; }
 .outs { margin-top: 8px; padding: 10px 14px; border-radius: 14px; background: rgba(190,80,80,.12); border: 2px solid rgba(226,140,140,.35); font-weight: 800; }
+/* مفتاح «ألعب معهم» */
+.sw { position: relative; flex: none; width: 62px; height: 36px; }
+.sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.sw i { position: absolute; inset: 0; border-radius: 999px; background: rgba(214,202,255,.12); border: 2px solid rgba(214,202,255,.25); transition: background .2s; }
+.sw i::after { content: ''; position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border-radius: 50%; background: #d9d3ec; box-shadow: 0 2px 6px rgba(0,0,0,.4); transition: right .2s; }
+.sw input:checked + i { background: var(--fill); border-color: #b9a8ff; }
+.sw input:checked + i::after { right: 29px; background: #fff; }
+.row.play { margin-top: 12px; }
+.row.play.on { border-color: rgba(185,168,255,.45); background: rgba(138,123,208,.12); }
+.blindNote { margin-top: 12px; padding: 14px; border-radius: 16px; background: rgba(214,202,255,.05); border: 2px dashed rgba(214,202,255,.2); text-align: center; color: #ddd6f3; font-size: 14px; font-weight: 600; line-height: 1.7; }
 .share { display: flex; gap: 14px; align-items: center; }
 .share .qr { width: 120px; flex: none; padding: 8px; border-radius: 16px; background: #fff; }
 .share .qr img { display: block; width: 100%; image-rendering: pixelated; }
@@ -99,10 +109,11 @@ label.f small { color: var(--mute); font-weight: 600; }
         <!-- المباراة الحالية -->
         <section class="card hide" id="curCard">
             <h2>المباراة الحالية <small id="curStage"></small></h2>
-            <div class="big">
+            <div class="big" id="curWords">
                 <div class="wcard"><small>كلمة داخل السالفة · <span id="curCat"></span></small><b id="curWord"></b></div>
                 <div class="wcard out"><small>كلمة برا السالفة</small><b id="curAlt"></b></div>
             </div>
+            <div class="blindNote hide" id="curBlind">🙈 مخفية لأنك تلعب معهم. تنكشف هنا لما تخلص المباراة.</div>
             <button class="btn alt reveal" type="button" id="revealBtn">👁️ اضغط تشوف مين برا السالفة</button>
             <div class="outs hide" id="outs"></div>
         </section>
@@ -114,7 +125,10 @@ label.f small { color: var(--mute); font-weight: 600; }
                 <div class="big" id="nextBox"></div>
                 <button class="btn alt hide" type="button" id="clearBtn" style="margin-top:0">🎲 رجّعها عشوائية</button>
             </div>
+            <div class="row play" id="playRow"><span>🎮 ألعب معهم<small>الكلمة عشوائية، ومخفية عنك هي ومين برا السالفة</small></span><label class="sw"><input type="checkbox" id="blindChk" aria-label="ألعب معهم"><i></i></label></div>
             <div class="row" style="margin-top:12px"><span>الفئة<small>الكلمة العشوائية والخيارات الثمانية منها</small></span><select id="catSel" aria-label="الفئة"></select></div>
+            <div class="blindNote hide" id="blindNote">🙈 بتلعب معهم: الكلمة تنختار عشوائياً من الفئة وما تطلع لك بهالشاشة لين تخلص المباراة.<br>ادخل اللعبة من جوالك مثل أي لاعب.</div>
+            <div id="pickArea">
             <div class="tabs" role="tablist"><button type="button" class="on" data-tab="bank">من بنك الكلمات</button><button type="button" data-tab="own">كلمة من عندك</button></div>
 
             <div id="tabBank">
@@ -128,6 +142,7 @@ label.f small { color: var(--mute); font-weight: 600; }
                 <label class="f" for="ownAlt">كلمة برا السالفة <small>(اختياري، قريبة منها)</small></label>
                 <input class="in" id="ownAlt" maxlength="24" autocomplete="off" placeholder="لو تركتها فاضية ما توصله كلمة">
                 <button class="btn" type="button" id="ownBtn">اعتمد الكلمة</button>
+            </div>
             </div>
         </section>
 
@@ -180,7 +195,7 @@ label.f small { color: var(--mute); font-weight: 600; }
         $('catSel').innerHTML = '<option value="all">كل الفئات</option>' + S.cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('');
     }
     function sendPick(word, extra) {
-        var m = { t: 'pick', cat: $('catSel').value };
+        var m = { t: 'pick', cat: $('catSel').value, blind: $('blindChk').checked };
         if (word) { m.word = word; if (extra) { m.alt = extra.alt; m.custom = true; } }
         net.send(m);
     }
@@ -192,6 +207,10 @@ label.f small { color: var(--mute); font-weight: 600; }
         $('nextBox').innerHTML = w
             ? '<div class="wcard"><small>داخل السالفة' + (w.custom ? ' · من عندك' : '') + '</small><b>' + esc(w.word) + '</b></div><div class="wcard out"><small>برا السالفة</small><b>' + (w.alt ? esc(w.alt) : 'بدون كلمة') + '</b></div>'
             : '<div class="wcard rand"><small>الفئة: ' + esc(cn) + '</small><b>🎲 كلمة عشوائية</b></div>';
+        var blind = !!p.blind;
+        $('blindChk').checked = blind; $('playRow').classList.toggle('on', blind);
+        $('blindNote').classList.toggle('hide', !blind); $('pickArea').classList.toggle('hide', blind);
+        if (blind) $('nextBox').innerHTML = '<div class="wcard rand"><small>الفئة: ' + esc(cn) + '</small><b>🎲 عشوائية ومخفية عنك</b></div>';
         $('setTag').classList.toggle('hide', !w); $('clearBtn').classList.toggle('hide', !w);
         renderPairs();
         // المباراة الحالية
@@ -199,7 +218,9 @@ label.f small { color: var(--mute); font-weight: 600; }
         $('curCard').classList.toggle('hide', !c);
         if (c) {
             if (S.curMid !== c.mid) { S.curMid = c.mid; S.reveal = false; }
-            $('curStage').textContent = (STAGE[c.stage] || '') + (c.fromHost ? ' · كلمتك' : '');
+            $('curStage').textContent = (STAGE[c.stage] || '') + (c.fromHost ? ' · كلمتك' : c.blind ? ' · تلعب معهم' : '');
+            $('curWords').classList.toggle('hide', !!c.blind); $('curBlind').classList.toggle('hide', !c.blind); $('revealBtn').classList.toggle('hide', !!c.blind);
+            if (c.blind) { $('outs').classList.add('hide'); return; }
             $('curCat').textContent = c.cat; $('curWord').textContent = c.word; $('curAlt').textContent = c.alt || 'بدون كلمة';
             $('outs').textContent = '📵 ' + (c.outs.length ? c.outs.join('، ') : '—');
             $('outs').classList.toggle('hide', !S.reveal);
@@ -232,6 +253,7 @@ label.f small { color: var(--mute); font-weight: 600; }
     };
     $('catSel').onchange = function () { renderPairs.key = ''; sendPick(null); };
     $('clearBtn').onclick = function () { sendPick(null); };
+    $('blindChk').onchange = function () { sendPick(null); toast(this.checked ? 'الكلمة الجاية عشوائية ومخفية عنك 🎮' : 'رجعت تقدر تختار الكلمة'); };
     $('ownBtn').onclick = function () {
         var w = $('ownWord').value.trim(), a = $('ownAlt').value.trim();
         if (w.length < 2) return toast('اكتب كلمة من حرفين أو أكثر');

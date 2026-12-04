@@ -15,7 +15,8 @@
  *   اللاعب → act {a: hint|vote|guess, arg}
  *   المذيع → settings {settings} · kick {id} · endStage {seq} · start · again · lobby · close
  *   شاشة المذيع السرية (control.html، ما تطلع بالبث):
- *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?} (word فاضي = عشوائي)
+ *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?, blind?} (word فاضي = عشوائي)
+ *          blind = «ألعب معهم»: الكلمة عشوائية، وأسرار المباراة ما توصل حتى لشاشة المذيع لين تخلص
  *          ← ctrl {pick, cur}: اختيار المباراة الجاية، والمباراة الحالية (الكلمتين ومين برا السالفة)
  *   خادم → schema · welcome · room {room} · state {G,now} · err {err} · kicked · lobby · closed · gone · pong
  */
@@ -60,6 +61,8 @@ function createHub(deps) {
     /** شاشة المذيع السرية بس: الكلمة الجاية، وأسرار المباراة الحالية. ما توصل لشاشة البث ولا للاعبين. */
     function ctrlView(room) {
         var G = room.game && room.game.G;
+        // المذيع يلعب معهم: ولا سر من المباراة يطلع (الكلمة ولا مين برا السالفة) لين تخلص — حتى لو طفّى الخيار بنصها
+        if (G && G.blind && !G.result) return { t: 'ctrl', pick: room.pick, cur: { mid: G.mid, blind: true, cat: G.cat, stage: G.stage ? G.stage.k : null } };
         return {
             t: 'ctrl', pick: room.pick,
             cur: G ? { mid: G.mid, cat: G.cat, word: G.word, alt: G.alt, stage: G.stage ? G.stage.k : null, round: G.round, rounds: G.rounds,
@@ -88,7 +91,7 @@ function createHub(deps) {
     function createRoom() {
         var code = deps.allocate(function (c) { return !!rooms[c]; });
         if (!code) return null;
-        var room = { code: code, token: rid(16), settings: Settings.validate({}), players: [], started: false, game: null, hostConn: null, hostGoneAt: 0, dirty: false, lastSend: 0, matches: 0, scores: {}, recent: [], pick: { cat: 'all', word: null } };
+        var room = { code: code, token: rid(16), settings: Settings.validate({}), players: [], started: false, game: null, hostConn: null, hostGoneAt: 0, dirty: false, lastSend: 0, matches: 0, scores: {}, recent: [], pick: { cat: 'all', word: null, blind: false } };
         rooms[code] = room;
         log('Coverage: room ' + code + ' created');
         return room;
@@ -102,14 +105,14 @@ function createHub(deps) {
     function startGame(room) {
         var roster = room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, tiktok: p.tiktok }; });
         // اختيار المذيع من شاشته: الفئة تبقى لين يغيّرها، والكلمة لمباراة وحدة بس
-        var chosen = room.pick.word ? Words.resolvePick(room.pick.word) : null;
+        var chosen = room.pick.word && !room.pick.blind ? Words.resolvePick(room.pick.word) : null;
         if (chosen && chosen.err) chosen = null;
         room.game = Game.createGame(roster, Object.assign({}, room.settings, { cat: room.pick.cat || 'all' }), {
             now: now, recent: room.recent, pick: chosen, intro: room.matches ? 'short' : 'long',
             isOnline: function (id) { return isOnline(room, id); },
             onChange: function () { room.dirty = true; onGameChange(room); }
         });
-        room.game.G.fromHost = !!chosen;
+        room.game.G.fromHost = !!chosen; room.game.G.blind = !!room.pick.blind;
         room.pick.word = null;
         room.recent.push(room.game.G.pairKey); if (room.recent.length > RECENT_PAIRS) room.recent.shift();
         room.started = true; room.dirty = true; room.scored = false;
@@ -215,13 +218,14 @@ function createHub(deps) {
         if (t === 'pick' && c.role === 'ctrl') {
             var cat = String(msg.cat || 'all');
             if (cat !== 'all' && !Words.CATEGORIES.some(function (x) { return x.id === cat; })) cat = 'all';
-            var w = null;
+            var w = null, blind = msg.blind == null ? !!room.pick.blind : !!msg.blind;
+            if (msg.word && blind) return send(c, { t: 'err', err: 'طفّ «ألعب معهم» عشان تختار الكلمة' });
             if (msg.word) {
                 var req = { cat: cat, word: msg.word, alt: msg.alt, custom: !!msg.custom }, rp = Words.resolvePick(req);
                 if (rp.err) return send(c, { t: 'err', err: rp.err });
                 w = { cat: cat, word: rp.word, alt: rp.alt, custom: !!msg.custom };
             }
-            room.pick = { cat: cat, word: w };
+            room.pick = { cat: cat, word: w, blind: blind };
             return sendCtrl(room);
         }
 
