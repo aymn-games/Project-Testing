@@ -115,7 +115,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* شبكة التصويت (نفس «تصويت القرية» بالمافيا): بطاقة لكل لاعب برقمه وصورته واسمه وتحته تلميحاته، و«✓ صوّت» على اللي صوّت.
    التصويت سري: ما تطلع أعداد الأصوات هنا، تطلع بلحظة الكشف بس */
-.votes { position: absolute; top: 196px; left: 18px; right: 18px; bottom: 108px; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(0, 96px); align-content: center; gap: 12px; }
+.votes { position: absolute; top: 196px; left: 18px; right: 18px; bottom: 108px; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: var(--rowh, 96px); align-content: center; gap: 12px; }
 .vc { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 14px; min-width: 0; border-radius: 20px; background: linear-gradient(180deg, rgba(40,34,64,.94), rgba(24,20,40,.94)); border: 2px solid rgba(214,202,255,.16); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.4); animation: rise .35s ease both; transition: border-color .3s, opacity .3s; }
 .vc.voted { border-color: rgba(134,200,160,.5); }
 .vc.dim { opacity: .35; }
@@ -129,8 +129,25 @@ button { font-family: inherit; cursor: pointer; }
 .vc .hs span { padding: 2px 12px; border-radius: 10px; background: rgba(214,202,255,.14); border: 1.5px solid rgba(214,202,255,.22); color: #ece6ff; font-size: 17px; font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .vc .hs .none { background: transparent; border-color: transparent; color: var(--mute); font-weight: 600; padding: 0; }
 .vc .did { position: absolute; top: -11px; left: 14px; padding: 2px 12px; border-radius: 999px; background: #4e9a6e; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
-.votes.many .vc { gap: 8px; padding: 0 10px; } .votes.many .vc .ph { width: 40px; height: 40px; } .votes.many .vc .num { min-width: 30px; height: 30px; font-size: 14px; }
-.votes.many .vc .nm { font-size: 16px; } .votes.many .vc .hs span { font-size: 14px; padding: 1px 8px; }
+.vc .ht { display: none; }
+.votes.many .vc .hs, .votes.tiny .vc .hs { display: none; }
+.votes.many .vc .ht, .votes.tiny .vc .ht { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e4dcff; font-weight: 700; font-size: 14.5px; }
+.votes.tiny .vc .ht { font-size: 12px; line-height: 1.3; }
+.vc .ht.none { color: var(--mute); font-weight: 600; }
+/* أعداد كبيرة: أعمدة أكثر وبطاقة مضغوطة (التلميحات بسطر واحد)، و«صوّت» تصير علامة صغيرة داخل البطاقة */
+.votes.many { gap: 8px; } .votes.many .vc { gap: 8px; padding: 0 10px; border-radius: 16px; }
+.votes.many .vc .ph { width: 40px; height: 40px; } .votes.many .vc .num { min-width: 30px; height: 30px; font-size: 14px; border-radius: 10px; }
+.votes.many .vc .col { gap: 3px; } .votes.many .vc .nm { font-size: 16px; }
+.votes.many .vc .hs { flex-wrap: nowrap; } .votes.many .vc .hs span { font-size: 14px; padding: 1px 8px; flex-shrink: 1; min-width: 0; }
+.votes.many .vc .did, .votes.tiny .vc .did { top: 50%; left: 8px; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; display: grid; place-items: center; font-size: 0; }
+.votes.many .vc .did::before, .votes.tiny .vc .did::before { content: '✓'; font-size: 13px; }
+.votes.many .vc.voted .col, .votes.tiny .vc.voted .col { padding-left: 24px; }
+.votes.tiny { gap: 6px; } .votes.tiny .vc { gap: 6px; padding: 0 6px; border-radius: 12px; border-width: 1.5px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.35); }
+.votes.tiny .vc .ph { width: 28px; height: 28px; border-width: 1.5px; } .votes.tiny .vc .num { min-width: 22px; height: 22px; font-size: 11.5px; border-radius: 7px; }
+.votes.tiny .vc .col { gap: 1px; } .votes.tiny .vc .nm { font-size: 13px; line-height: 1.2; }
+.votes.tiny .vc .hs { flex-wrap: nowrap; gap: 3px; } .votes.tiny .vc .hs span { font-size: 11.5px; padding: 0 5px; border-radius: 6px; border-width: 1px; line-height: 1.45; flex-shrink: 1; min-width: 0; }
+.votes.tiny .vc .did { width: 18px; height: 18px; left: 5px; } .votes.tiny .vc .did::before { font-size: 11px; }
+.votes.tiny .vc.voted .col { padding-left: 18px; }
 
 /* عدّاد التصويت */
 .vmeter { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(248,113,113,.35); text-align: center; box-shadow: 0 8px 26px rgba(0,0,0,.5); }
@@ -471,16 +488,21 @@ button { font-family: inherit; cursor: pointer; }
     function renderVotes(G, k) {
         var list = G.players.filter(function (p) { return !p.left; }).sort(function (a, b) { return a.seat - b.seat; });
         if (k === 'runoff' && G.runoff) list = list.filter(function (p) { return G.runoff.indexOf(p.id) >= 0; });
-        var key = JSON.stringify([k, list.map(function (p) { return [p.id, p.voted, allHints(p)]; })]);
+        var key = JSON.stringify([k, innerWidth, innerHeight, list.map(function (p) { return [p.id, p.voted, allHints(p)]; })]);
         if (key === votesKey) return; votesKey = key;
-        var n = list.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 24 ? 4 : 5, el = $('votes');
-        el.style.setProperty('--cols', cols); el.classList.toggle('many', n > 20);
+        // الأعمدة تزيد مع العدد، وطول البطاقة على قد المساحة (لين 100 لاعب تبان كلها بدون تمرير)
+        var n = list.length, el = $('votes'), narrow = innerWidth < 760;
+        var cols = narrow ? (n <= 12 ? 2 : 3) : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : n <= 30 ? 5 : n <= 48 ? 6 : n <= 70 ? 7 : 8;
+        var rows = Math.ceil(n / cols), gap = n > 48 ? 6 : n > 16 ? 8 : 12, rowh = Math.max(34, Math.min(96, Math.floor((el.clientHeight - gap * (rows - 1)) / rows)));
+        el.style.setProperty('--cols', cols); el.style.setProperty('--rowh', rowh + 'px'); el.style.gap = gap + 'px';
+        el.classList.toggle('tiny', rowh < 54); el.classList.toggle('many', rowh >= 54 && rowh < 84);
         el.innerHTML = list.map(function (p, i) {
             var hs = allHints(p);
             return '<div class="vc' + (p.voted ? ' voted' : '') + (k === 'runoff' ? ' cand' : '') + '" style="animation-delay:' + Math.min(i * 0.03, 0.6) + 's">' +
                 (p.voted ? '<span class="did">✓ صوّت</span>' : '') + '<span class="num">' + (p.seat + 1) + '</span><span class="ph">' + av(p, 54) + '</span>' +
                 '<div class="col"><span class="nm">' + esc(p.name) + '</span><div class="hs">' +
-                (hs.length ? hs.map(function (h) { return '<span>' + esc(h) + '</span>'; }).join('') : '<span class="none">ما كتب تلميح</span>') + '</div></div></div>';
+                (hs.length ? hs.map(function (h) { return '<span>' + esc(h) + '</span>'; }).join('') : '<span class="none">ما كتب تلميح</span>') + '</div>' +
+                '<div class="ht' + (hs.length ? '' : ' none') + '">' + (hs.length ? hs.map(esc).join(' · ') : 'ما كتب تلميح') + '</div></div></div>';
         }).join('');
     }
 
