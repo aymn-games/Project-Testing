@@ -70,7 +70,7 @@ const MATS = new Map(), MATS_SET = new Set();
 function M(color, o) {
     const key = color + JSON.stringify(o || {});
     let m = MATS.get(key);
-    if (!m) { m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, envMapIntensity: 0.35 }, o || {})); MATS.set(key, m); MATS_SET.add(m); }
+    if (!m) { m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, envMapIntensity: 0.18 }, o || {})); MATS.set(key, m); MATS_SET.add(m); }
     return m;
 }
 function canvasTex(w, h, draw) {
@@ -185,7 +185,7 @@ export function createStage(container, getFrame, opts) {
     const r = new THREE.WebGLRenderer({ antialias: level !== 'low', powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, Q.dpr));
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;   // تعريض هادي: ألوان ناعمة بدون حرق بالأبيض
     r.shadowMap.enabled = Q.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
 
@@ -207,7 +207,7 @@ export function createStage(container, getFrame, opts) {
         const n = 260, pos = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) { const a = Math.random() * TAU, e = 0.45 + Math.random() * 1.0, R = 560; pos[i * 3] = Math.cos(a) * Math.cos(e) * R; pos[i * 3 + 1] = Math.sin(e) * R; pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * R; }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#eef1ff', size: 1.3, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.55 })));
+        scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#e6e9f7', size: 1.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.4 })));
         const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 256, (c, w, h) => {
             const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,250,240,1)'); gr.addColorStop(0.2, 'rgba(255,248,235,.95)'); gr.addColorStop(0.3, 'rgba(230,225,255,.25)'); gr.addColorStop(1, 'rgba(200,200,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
         }), fog: false, depthWrite: false, transparent: true }));
@@ -215,11 +215,11 @@ export function createStage(container, getFrame, opts) {
     }
 
     // ---------------------------------------------------------------- الإضاءة: ناعمة ومتوازنة (بدون ظلال قاسية)
-    const hemi = new THREE.HemisphereLight('#d4dbf7', '#776a7c', 1.0); scene.add(hemi);
-    const moonL = new THREE.DirectionalLight('#ffd8c4', 0.8); moonL.position.set(-30, 34, -40); moonL.target.position.set(0, 0, 0); scene.add(moonL.target);
+    const hemi = new THREE.HemisphereLight('#cfd4ea', '#6f6676', 1.0); scene.add(hemi);
+    const moonL = new THREE.DirectionalLight('#f3d6c8', 0.65); moonL.position.set(-30, 34, -40); moonL.target.position.set(0, 0, 0); scene.add(moonL.target);
     moonL.castShadow = true; moonL.shadow.mapSize.set(1024, 1024); moonL.shadow.bias = -0.0006; moonL.shadow.radius = 6;
     Object.assign(moonL.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 1, far: 120 }); scene.add(moonL);
-    const front = new THREE.DirectionalLight('#fff1e2', 0.9); front.position.set(8, 14, 40); scene.add(front);
+    const front = new THREE.DirectionalLight('#f6ece2', 0.7); front.position.set(8, 14, 40); scene.add(front);
     const lamps = CLUSTERS.map(([x, z]) => { const l = new THREE.PointLight('#ffc88f', 6, 14, 1.5); l.position.set(x, 3.2, z); scene.add(l); return l; });
     // مصدر مشع: فانوس كبير معلّق فوق السطح — نور دافي ناعم يغطي اللاعبين
     const orb = new THREE.Group(); orb.position.set(0, 13, ROOF.cz + 2); scene.add(orb);
@@ -238,7 +238,7 @@ export function createStage(container, getFrame, opts) {
         g.globalAlpha = 1;
     });
     winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping; winTex.repeat.set(2, 5);
-    const cityMat = new THREE.MeshStandardMaterial({ color: '#4a4f6e', roughness: 0.8, metalness: 0.15, emissive: '#ffffff', emissiveMap: winTex, emissiveIntensity: 0.7, envMapIntensity: 0.4 });
+    const cityMat = new THREE.MeshStandardMaterial({ color: '#484c66', roughness: 0.9, metalness: 0.1, emissive: '#f3ead8', emissiveMap: winTex, emissiveIntensity: 0.5, envMapIntensity: 0.2 });
     {
         const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
         const N = 240, city = new THREE.InstancedMesh(bg, cityMat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
@@ -257,8 +257,8 @@ export function createStage(container, getFrame, opts) {
     // ---------------------------------------------------------------- التراس (ينعاد بناؤه لما يكبر عدد اللاعبين)
     const ledC = document.createElement('canvas'); ledC.width = 1536; ledC.height = 480;
     const ledTex = new THREE.CanvasTexture(ledC); ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.anisotropy = 4;
-    const beaconMat = new THREE.MeshBasicMaterial({ color: '#ff8a8a', toneMapped: false });
-    const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffd8a0', toneMapped: false });
+    const beaconMat = new THREE.MeshBasicMaterial({ color: '#e59a9a' });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: '#e8c9a0' });
     const KEEP = new Set([ledTex, beaconMat, bulbMat, cityMat, cityMat.emissiveMap]);
     const bulbs = { mesh: null }, BB = { x: 0, z: 0, y: 4.4 };
     let terrace = null;
@@ -271,7 +271,7 @@ export function createStage(container, getFrame, opts) {
         const own = new THREE.Mesh(new THREE.BoxGeometry(ROOF.w, 75, ROOF.d), cityMat); own.position.set(0, -37.8, ROOF.cz); T.add(own);
         // ---------------------------------------------------------------- السطح: تراس كبير — بلاط حجري فاتح، أرضيات خشب، زجاج، نباتات وجلسات
         const hw = ROOF.w / 2, hd = ROOF.d / 2, Z0 = ROOF.cz - hd, Z1 = ROOF.cz + hd;
-        const stone = new THREE.MeshStandardMaterial({ color: '#b9b2b4', roughness: 0.85, envMapIntensity: 0.35, map: canvasTex(512, 512, (g, w, h) => {
+        const stone = new THREE.MeshStandardMaterial({ color: '#a7a1a5', roughness: 0.95, envMapIntensity: 0.12, map: canvasTex(512, 512, (g, w, h) => {
             g.fillStyle = '#c4bdbf'; g.fillRect(0, 0, w, h);
             for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 128) {   // بلاط كبير بتفاوت لوني بسيط
                 const o = (y / 64) % 2 ? 64 : 0, v = 186 + Math.floor(Math.random() * 18);
@@ -282,15 +282,15 @@ export function createStage(container, getFrame, opts) {
         stone.map.wrapS = stone.map.wrapT = THREE.RepeatWrapping; stone.map.repeat.set(ROOF.w / 6, ROOF.d / 6);
         const roof = new THREE.Mesh(new THREE.BoxGeometry(ROOF.w, 0.5, ROOF.d), stone); roof.position.set(0, -0.25, ROOF.cz); roof.receiveShadow = true; T.add(roof);
         const curbMat = new THREE.MeshStandardMaterial({ color: '#9c9598', roughness: 0.75 });
-        const alu = new THREE.MeshStandardMaterial({ color: '#d9dbe2', roughness: 0.3, metalness: 0.8, envMapIntensity: 0.8 });
-        const glass = new THREE.MeshStandardMaterial({ color: '#cfe0ee', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, envMapIntensity: 1, depthWrite: false });
+        const alu = new THREE.MeshStandardMaterial({ color: '#c9cbd2', roughness: 0.5, metalness: 0.5, envMapIntensity: 0.35 });
+        const glass = new THREE.MeshStandardMaterial({ color: '#c6d3de', roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.2, envMapIntensity: 0.45, depthWrite: false });
         // حافة منخفضة + زجاج بدرابزين ألمنيوم (بدل الجدار الخرساني)
         [[0, Z0, ROOF.w, 0.4], [0, Z1, ROOF.w, 0.4], [-hw, ROOF.cz, 0.4, ROOF.d], [hw, ROOF.cz, 0.4, ROOF.d]].forEach(([x, z, w, d]) => {
             add(T, new THREE.BoxGeometry(w, 0.35, d), curbMat, x, 0.17, z).receiveShadow = true;
             const gl = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w - 0.1, 0.06), 1.05, Math.max(d - 0.1, 0.06)), glass); gl.position.set(x, 0.87, z); gl.renderOrder = 2; T.add(gl);
             add(T, new THREE.BoxGeometry(w + 0.05, 0.08, d + 0.05), alu, x, 1.43, z);
         });
-        const wood = new THREE.MeshStandardMaterial({ color: '#a88a70', roughness: 0.7, envMapIntensity: 0.3, map: canvasTex(256, 256, (g, w, h) => {
+        const wood = new THREE.MeshStandardMaterial({ color: '#9c8270', roughness: 0.85, envMapIntensity: 0.12, map: canvasTex(256, 256, (g, w, h) => {
             for (let y = 0; y < h; y += 32) { const v = Math.floor(Math.random() * 20); g.fillStyle = 'rgb(' + (176 + v) + ',' + (128 + v) + ',' + (92 + v) + ')'; g.fillRect(0, y, w, 30); g.fillStyle = 'rgba(70,40,20,.25)'; g.fillRect(0, y + 30, w, 2); }
         }) });
         wood.map.wrapS = wood.map.wrapT = THREE.RepeatWrapping; wood.map.repeat.set(1.5, 1.5);
@@ -400,7 +400,7 @@ export function createStage(container, getFrame, opts) {
         BB.z = Z0 + 2.2;
         {
             const g = new THREE.Group(); g.position.set(BB.x, BB.y, BB.z); T.add(g);
-            const frameMat = new THREE.MeshStandardMaterial({ color: '#4a4656', roughness: 0.45, metalness: 0.4, envMapIntensity: 0.6 });
+            const frameMat = new THREE.MeshStandardMaterial({ color: '#4a4656', roughness: 0.6, metalness: 0.3, envMapIntensity: 0.3 });
             add(g, new THREE.BoxGeometry(15.4, 5.2, 0.6), frameMat, 0, 0, 0);
             const scr = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 4.56), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })); scr.position.z = 0.31; g.add(scr);
             [-5.5, 5.5].forEach((x) => add(g, new THREE.BoxGeometry(0.5, BB.y - 2.6, 0.5), frameMat, x, -2.6 - (BB.y - 2.6) / 2, -0.1));
@@ -429,14 +429,14 @@ export function createStage(container, getFrame, opts) {
     // ---------------------------------------------------------------- منطقة الإشارة: منصة دائرية حجرية سميكة بالنص (هنا يوقف صاحب الدور)
     {
         const prof = [[0, 0], [PAD.r + 0.05, 0], [PAD.r + 0.15, 0.06], [PAD.r + 0.15, PAD.h - 0.06], [PAD.r + 0.05, PAD.h], [0, PAD.h]].map((q) => new THREE.Vector2(q[0], q[1]));
-        const pad = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), new THREE.MeshStandardMaterial({ color: '#d8d0cc', roughness: 0.6, envMapIntensity: 0.4, map: canvasTex(1024, 1024, (g, w, h) => {
+        const pad = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), new THREE.MeshStandardMaterial({ color: '#cbc5c3', roughness: 0.9, envMapIntensity: 0.12, map: canvasTex(1024, 1024, (g, w, h) => {
             g.fillStyle = '#d6cfcb'; g.fillRect(0, 0, w, h);
             g.strokeStyle = 'rgba(140,130,160,.45)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 50, 0, TAU); g.stroke();
             g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 110, 0, TAU); g.stroke();
             g.fillStyle = 'rgba(140,130,170,.18)'; for (let i = 0; i < 4; i++) roundRect(g, w / 2 - 130 + i * 66, h / 2 + 70 - 50 - i * 46, 46, 50 + i * 46, 10), g.fill();
         }) }));
         pad.position.set(PAD.x, 0, PAD.z); pad.receiveShadow = true; scene.add(pad);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(PAD.r + 0.16, PAD.r + 0.16, 0.05, 72, 1, true), new THREE.MeshBasicMaterial({ color: SKY.signal, toneMapped: false, transparent: true, opacity: 0.5 }));
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(PAD.r + 0.16, PAD.r + 0.16, 0.05, 72, 1, true), new THREE.MeshBasicMaterial({ color: SKY.signal, transparent: true, opacity: 0.32 }));
         band.position.set(PAD.x, PAD.h * 0.5, PAD.z); scene.add(band); waves.band = band;
     }
     // ضوء ناعم لكل لاعب بالدفعة: كشاف واسع بحافة ناعمة جداً + هالة خفيفة على الأرض
@@ -503,7 +503,7 @@ export function createStage(container, getFrame, opts) {
         try {
             composer = new EffectComposer(r);
             composer.addPass(new RenderPass(scene, cam));
-            composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 288), 0.2, 0.8, 0.93));
+            composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 288), 0.08, 0.6, 0.97));
             composer.addPass(new OutputPass());
         } catch (e) { composer = null; }
     }
@@ -623,11 +623,11 @@ export function createStage(container, getFrame, opts) {
         const km = 1 - Math.exp(-dt * 3);
         mood.hemi += (tHemi - mood.hemi) * km; mood.moon += (tMoon - mood.moon) * km; mood.lamps += (tLamps - mood.lamps) * km;
         mood.city += (tCity - mood.city) * (k === 'unmask' ? 0.5 : km); mood.focus += (tFocus - mood.focus) * km; mood.orb += (tOrb - mood.orb) * km; mood.red += (tRed - mood.red) * km; mood.search += (tSearch - mood.search) * km;
-        hemi.intensity = mood.hemi; moonL.intensity = mood.moon; front.intensity = 0.9 * (0.5 + 0.5 * mood.hemi / 0.85);
-        orbL.intensity = 120 * mood.orb; orbHalo.material.opacity = 0.4 * mood.orb; orb.position.y = 13 + Math.sin(t * 0.6) * 0.25;
-        lamps.forEach((l, i) => { l.intensity = mood.lamps * (8 + Math.sin(t * 3.1 + i * 1.7) * 0.4); });
+        hemi.intensity = mood.hemi; moonL.intensity = mood.moon; front.intensity = 0.7 * (0.5 + 0.5 * mood.hemi / 0.85);
+        orbL.intensity = 55 * mood.orb; orbHalo.material.opacity = 0.22 * mood.orb; orb.position.y = 13 + Math.sin(t * 0.6) * 0.25;
+        lamps.forEach((l, i) => { l.intensity = mood.lamps * (5 + Math.sin(t * 3.1 + i * 1.7) * 0.3); });
         bulbs.mesh.material.color.set('#ffcf8a').multiplyScalar(0.35 + 0.65 * Math.min(1, mood.lamps));
-        cityMat.emissiveIntensity = mood.city;
+        cityMat.emissiveIntensity = mood.city * 0.7;
         mood.dim += ((turn ? 1 : 0) - mood.dim) * km; sky.material.color.setScalar(1 - mood.dim * 0.35);
         tmpColor.set(NIGHT.fog).lerp(tmpC2.set('#7a5a74'), mood.red * 0.4); scene.background.copy(tmpColor); scene.fog.color.copy(tmpColor);
         beaconMat.color.set('#ff9a9a').multiplyScalar(0.55 + 0.45 * Math.max(0, Math.sin(t * 2.4)));
@@ -641,7 +641,7 @@ export function createStage(container, getFrame, opts) {
             w.m.scale.set(sc, sc, sc); w.m.material.color.copy(tmpColor);
             w.m.material.opacity = broken || (k === 'reveal' && u > 0.1) ? 0 : (1 - q) * 0.25;
         });
-        waves.band.material.color.copy(tmpColor); waves.band.material.opacity = turn ? 0.6 : 0.3;
+        waves.band.material.color.copy(tmpColor); waves.band.material.opacity = turn ? 0.4 : 0.2;
 
         // ---- الشخصيات
         let seatNo = 0;
@@ -708,7 +708,7 @@ export function createStage(container, getFrame, opts) {
             const gp = on ? pById[batchIds[i]] || {} : {}, sent = k === 'write' ? gp.sent : !!gp.hint;
             H.ring.material.color.set(sent ? '#a6ecc2' : NIGHT.signal); H.ring.material.opacity = H.a * 0.45;
             H.pool.material.opacity = H.a * 0.22;
-            H.sl.intensity = lite ? 0 : H.a * 44;
+            H.sl.intensity = lite ? 0 : H.a * 28;
         });
 
         // ---- كشاف البرج: يمسح السطح ثم يثبت على المتّهم (ونفس الشي بالتخمين)
@@ -720,14 +720,14 @@ export function createStage(container, getFrame, opts) {
             if (aim) searchAim.lerp(aim, 1 - Math.exp(-dt * (accused && u > 0.62 ? 5 : 3.2)));
             search.lookAt(searchAim);
             searchCone.material.opacity = mood.search * 0.06;
-            searchL.target.position.copy(searchAim); searchL.intensity = lite ? 0 : mood.search * 130;
+            searchL.target.position.copy(searchAim); searchL.intensity = lite ? 0 : mood.search * 95;
         } else { searchCone.material.opacity = 0; searchL.intensity = 0; }
         // البقعة الأمامية على صاحب اللحظة / الفائزين
         let fT = null;
         if (focus && figs.get(focus)) fT = figs.get(focus).ch.getWorldPosition(tmpV).clone();
         else if (k === 'over' && winners.length) { const c = centroid(winners); if (c) fT = c.c; }
         if (fT) { focusL.target.position.lerp(tmpL.set(fT.x, 0, fT.z), km * 2); focusL.position.set(fT.x * 0.7, 18, fT.z + 11); }
-        focusL.intensity = mood.focus * 60;
+        focusL.intensity = mood.focus * 40;
 
         // ---- ألعاب نارية
         if (k === 'over' && res && res.winner !== 'none') { if (fwFor !== G.mid) { fwFor = G.mid; fwNext = 0; } if (el < 9000 && t > fwNext) { fwNext = t + 0.7 + Math.random() * 0.5; launch(tmpV.set((Math.random() - 0.5) * 120, 35 + Math.random() * 25, -70 - Math.random() * 60)); } }
