@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0814">
+<meta name="robots" content="noindex">
+<title>برا السالفة — شاشة المذيع</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="oc-net.js"></script>
+<!--
+  شاشة المذيع السرية: تنفتح بتبويب/جوال ثاني (ما تنعرض بالبث). تدخل بتوكن الغرفة بس
+  (?code=1234#t=التوكن، أو من تخزين المتصفح لو هو نفس متصفح شاشة البث).
+  المذيع يختار منها الفئة وكلمة المباراة الجاية (من البنك أو من عنده)، ويشوف أسرار المباراة الحالية.
+-->
+<style>
+:root { --bg: #0b0814; --card: rgba(26,22,40,.92); --line: rgba(214,202,255,.14); --ink: #f6f3ff; --mute: #a9a3bd; --c2: #c9bcff;
+    --fill: linear-gradient(180deg, #8a7bd0, #6f60bb 55%, #6253ad); --edge: inset 0 -4px 0 rgba(28,18,70,.4), inset 0 1px 0 rgba(255,255,255,.22); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; direction: rtl; }
+body { background: radial-gradient(600px 380px at 100% 0%, rgba(124,58,237,.18), transparent 70%), var(--bg); background-attachment: fixed; }
+button, input, select { font-family: inherit; }
+.hide { display: none !important; }
+.app { max-width: 560px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px; }
+.brand i { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--fill); box-shadow: var(--edge); font-style: normal; font-size: 17px; }
+.chip { font-size: 13px; font-weight: 800; color: var(--c2); background: rgba(214,202,255,.1); border: 2px solid rgba(214,202,255,.22); padding: 3px 12px; border-radius: 999px; direction: ltr; letter-spacing: 1px; display: inline-flex; align-items: center; gap: 6px; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #e08a8a; }
+.chip.on .dot { background: #7fd3a0; }
+.secret { padding: 10px 14px; border-radius: 16px; background: rgba(226,160,90,.1); border: 2px solid rgba(226,160,90,.3); color: #f3dcc0; font-size: 14px; font-weight: 600; line-height: 1.6; }
+.card { padding: 18px; border-radius: 24px; background: var(--card); border: 2px solid var(--line); box-shadow: 0 14px 36px rgba(0,0,0,.35); }
+h2 { margin: 0 0 10px; font-size: 19px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h2 small { font-size: 13px; color: var(--mute); font-weight: 700; }
+p { margin: 0; color: var(--mute); font-size: 14px; line-height: 1.7; }
+/* صف إعداد: العنوان يمين والعنصر يسار */
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgba(214,202,255,.05); border: 2px solid rgba(214,202,255,.1); }
+.row > span { text-align: right; font-weight: 800; font-size: 15px; }
+.row > span small { display: block; font-size: 12.5px; color: var(--mute); font-weight: 600; }
+select { height: 46px; min-width: 150px; padding: 0 14px; border-radius: 14px; border: 2px solid rgba(214,202,255,.22); background: rgba(214,202,255,.08); color: #fff; font-size: 16px; font-weight: 700; outline: none; }
+select option { background: #1a1528; }
+.words { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.words .w { display: flex; flex-direction: column; gap: 6px; }
+.wb { min-height: 50px; padding: 6px 10px; border-radius: 16px; border: 2px solid rgba(214,202,255,.2); background: rgba(214,202,255,.07); color: #f6f3ff; font-size: 17px; font-weight: 800; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); cursor: pointer; }
+.wb:active { transform: translateY(1px); }
+.wb.sel { border-color: #b9a8ff; background: var(--fill); box-shadow: var(--edge); }
+.pair { padding: 8px; border-radius: 18px; background: rgba(255,255,255,.025); border: 2px solid rgba(214,202,255,.08); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair.sel { border-color: rgba(185,168,255,.5); }
+.pairs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 52vh; overflow: auto; padding-left: 2px; }
+.cat-h { margin: 6px 4px 0; font-size: 13px; font-weight: 800; color: var(--mute); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 18px; background: rgba(214,202,255,.06); border: 2px solid rgba(214,202,255,.1); margin-top: 12px; }
+.tabs button { height: 44px; border-radius: 13px; border: 0; background: transparent; color: var(--mute); font-size: 15px; font-weight: 800; cursor: pointer; }
+.tabs button.on { background: var(--fill); color: #fff; box-shadow: var(--edge); }
+.btn { width: 100%; height: 54px; margin-top: 12px; border-radius: 18px; border: 2px solid rgba(255,255,255,.16); background: var(--fill); color: #fff; font-size: 17px; font-weight: 800; box-shadow: var(--edge); cursor: pointer; }
+.btn.alt { background: rgba(214,202,255,.07); color: #ddd6f3; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: .45; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+input.in { width: 100%; height: 54px; padding: 0 16px; border-radius: 16px; border: 2px solid rgba(214,202,255,.22); background: rgba(214,202,255,.06); color: #fff; font-size: 17px; font-weight: 700; outline: none; margin-top: 6px; }
+input.in:focus { border-color: #b9a8ff; }
+label.f { display: block; margin-top: 12px; font-size: 14px; font-weight: 800; }
+label.f small { color: var(--mute); font-weight: 600; }
+/* الكلمة المختارة */
+.next { display: flex; flex-direction: column; gap: 8px; }
+.big { display: flex; gap: 8px; flex-wrap: wrap; }
+.wcard { flex: 1; min-width: 140px; padding: 10px 14px; border-radius: 16px; background: rgba(214,202,255,.06); border: 2px solid rgba(214,202,255,.14); }
+.wcard small { display: block; font-size: 12.5px; color: var(--mute); font-weight: 700; }
+.wcard b { font-size: 22px; font-weight: 800; }
+.wcard.out { border-color: rgba(226,140,140,.4); background: rgba(190,80,80,.1); }
+.wcard.rand b { color: var(--mute); font-size: 18px; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(127,211,160,.16); color: #a7e3bd; border: 1.5px solid rgba(127,211,160,.35); }
+.reveal { margin-top: 10px; }
+.outs { margin-top: 8px; padding: 10px 14px; border-radius: 14px; background: rgba(190,80,80,.12); border: 2px solid rgba(226,140,140,.35); font-weight: 800; }
+.share { display: flex; gap: 14px; align-items: center; }
+.share .qr { width: 120px; flex: none; padding: 8px; border-radius: 16px; background: #fff; }
+.share .qr img { display: block; width: 100%; image-rendering: pixelated; }
+.center { text-align: center; padding: 40px 16px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: rgba(14,12,24,.96); border: 2px solid rgba(214,202,255,.25); font-weight: 700; font-size: 14px; z-index: 9; max-width: 90%; }
+</style>
+</head>
+<body>
+<div class="app">
+    <header class="top">
+        <div class="brand"><i>🎛️</i>شاشة المذيع</div>
+        <span class="chip" id="chip"><span class="dot"></span><span id="codeTxt">----</span></span>
+    </header>
+
+    <section class="card center hide" id="noAccess">
+        <h2 style="justify-content:center">🔒 ما تقدر تدخل</h2>
+        <p id="noAccessTxt">افتح هالشاشة من زر «🎛️ شاشة المذيع» بشاشة البث أو اللوبي.</p>
+    </section>
+
+    <div id="main" class="hide" style="display:flex;flex-direction:column;gap:12px">
+        <div class="secret">🔒 هالشاشة لك بس: لا تعرضها بالبث. فيها الكلمة ومين برا السالفة.</div>
+
+        <!-- المباراة الحالية -->
+        <section class="card hide" id="curCard">
+            <h2>المباراة الحالية <small id="curStage"></small></h2>
+            <div class="big">
+                <div class="wcard"><small>كلمة داخل السالفة · <span id="curCat"></span></small><b id="curWord"></b></div>
+                <div class="wcard out"><small>كلمة برا السالفة</small><b id="curAlt"></b></div>
+            </div>
+            <button class="btn alt reveal" type="button" id="revealBtn">👁️ اضغط تشوف مين برا السالفة</button>
+            <div class="outs hide" id="outs"></div>
+        </section>
+
+        <!-- المباراة الجاية -->
+        <section class="card">
+            <h2>كلمة المباراة الجاية <span class="tag hide" id="setTag">✓ محددة</span></h2>
+            <div class="next">
+                <div class="big" id="nextBox"></div>
+                <button class="btn alt hide" type="button" id="clearBtn" style="margin-top:0">🎲 رجّعها عشوائية</button>
+            </div>
+            <div class="row" style="margin-top:12px"><span>الفئة<small>الكلمة العشوائية والخيارات الثمانية منها</small></span><select id="catSel" aria-label="الفئة"></select></div>
+            <div class="tabs" role="tablist"><button type="button" class="on" data-tab="bank">من بنك الكلمات</button><button type="button" data-tab="own">كلمة من عندك</button></div>
+
+            <div id="tabBank">
+                <p style="margin-top:10px">اضغط الكلمة اللي تبيها للاعبين، وبرا السالفة توصله الكلمة اللي جنبها.</p>
+                <button class="btn alt" type="button" id="randBtn">🎲 اختار لي كلمة من الفئة</button>
+                <div class="pairs" id="pairs"></div>
+            </div>
+            <div id="tabOwn" class="hide">
+                <label class="f" for="ownWord">كلمة داخل السالفة <small>(توصل للاعبين)</small></label>
+                <input class="in" id="ownWord" maxlength="24" autocomplete="off" placeholder="مثلاً: كأس العالم">
+                <label class="f" for="ownAlt">كلمة برا السالفة <small>(اختياري، قريبة منها)</small></label>
+                <input class="in" id="ownAlt" maxlength="24" autocomplete="off" placeholder="لو تركتها فاضية ما توصله كلمة">
+                <button class="btn" type="button" id="ownBtn">اعتمد الكلمة</button>
+            </div>
+        </section>
+
+        <!-- فتحها بالجوال -->
+        <section class="card">
+            <h2>افتحها بجوالك</h2>
+            <div class="share">
+                <div class="qr"><img id="qrImg" alt="باركود شاشة المذيع"></div>
+                <div style="flex:1">
+                    <p>امسح الباركود بجوالك وتصير الشاشة معك. لا ترسل الرابط لأحد: اللي معه يشوف الكلمة.</p>
+                    <button class="btn alt" type="button" id="copyBtn">📋 نسخ الرابط</button>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script>
+(function () {
+    'use strict';
+    var NET = window.OCNet, $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    var STAGE = { intro: 'البداية', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت', runoff: 'تصويت فاصل', reveal: 'الكشف', unmask: 'الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'انتهت' };
+
+    // الدخول: الرقم والتوكن من الرابط (#t=)، أو من جلسة شاشة البث بنفس المتصفح
+    var qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.slice(1));
+    var auth = null;
+    if (qs.get('code') && hs.get('t')) auth = { code: qs.get('code').replace(/\D/g, '').slice(0, 4), token: hs.get('t') };
+    else { var h = NET.hostSession(); if (h && h.code && h.token) auth = h; }
+    if (!auth) { $('noAccess').classList.remove('hide'); return; }
+
+    var S = { cats: [], pick: null, cur: null, tab: 'bank', reveal: false, curMid: null };
+    $('codeTxt').textContent = auth.code;
+
+    var net = NET.connect(function (m) {
+        if (m.t === 'welcome' && m.role === 'ctrl') {
+            S.cats = m.cats || []; $('main').classList.remove('hide'); $('noAccess').classList.add('hide');
+            fillCats(); makeQr();
+        } else if (m.t === 'ctrl') { S.pick = m.pick; S.cur = m.cur; render(); }
+        else if (m.t === 'err') {
+            if (m.step === 'ctrl') { $('main').classList.add('hide'); $('noAccess').classList.remove('hide'); $('noAccessTxt').textContent = m.err + '. افتحها من جديد من زر «🎛️ شاشة المذيع».'; }
+            else toast(m.err);
+        }
+    }, function () { net.send({ t: 'ctrl', code: auth.code, token: auth.token }); },
+    function (on) { $('chip').classList.toggle('on', on); });
+
+    function cat(id) { return S.cats.find(function (c) { return c.id === id; }); }
+    function fillCats() {
+        $('catSel').innerHTML = '<option value="all">كل الفئات</option>' + S.cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('');
+    }
+    function sendPick(word, extra) {
+        var m = { t: 'pick', cat: $('catSel').value };
+        if (word) { m.word = word; if (extra) { m.alt = extra.alt; m.custom = true; } }
+        net.send(m);
+    }
+
+    function render() {
+        var p = S.pick || { cat: 'all' }, w = p.word;
+        if ($('catSel').value !== p.cat && document.activeElement !== $('catSel')) $('catSel').value = p.cat || 'all';
+        var cn = p.cat === 'all' ? 'كل الفئات' : (cat(p.cat) || {}).n;
+        $('nextBox').innerHTML = w
+            ? '<div class="wcard"><small>داخل السالفة' + (w.custom ? ' · من عندك' : '') + '</small><b>' + esc(w.word) + '</b></div><div class="wcard out"><small>برا السالفة</small><b>' + (w.alt ? esc(w.alt) : 'بدون كلمة') + '</b></div>'
+            : '<div class="wcard rand"><small>الفئة: ' + esc(cn) + '</small><b>🎲 كلمة عشوائية</b></div>';
+        $('setTag').classList.toggle('hide', !w); $('clearBtn').classList.toggle('hide', !w);
+        renderPairs();
+        // المباراة الحالية
+        var c = S.cur;
+        $('curCard').classList.toggle('hide', !c);
+        if (c) {
+            if (S.curMid !== c.mid) { S.curMid = c.mid; S.reveal = false; }
+            $('curStage').textContent = (STAGE[c.stage] || '') + (c.fromHost ? ' · كلمتك' : '');
+            $('curCat').textContent = c.cat; $('curWord').textContent = c.word; $('curAlt').textContent = c.alt || 'بدون كلمة';
+            $('outs').textContent = '📵 ' + (c.outs.length ? c.outs.join('، ') : '—');
+            $('outs').classList.toggle('hide', !S.reveal);
+            $('revealBtn').textContent = S.reveal ? '🙈 اخفِ الأسماء' : '👁️ اضغط تشوف مين برا السالفة';
+        }
+    }
+    function renderPairs() {
+        var p = S.pick || {}, sel = p.word && !p.word.custom ? p.word.word : null, id = $('catSel').value;
+        var list = id === 'all' ? S.cats : S.cats.filter(function (c) { return c.id === id; });
+        var key = JSON.stringify([id, sel]); if (renderPairs.key === key) return; renderPairs.key = key;
+        $('pairs').innerHTML = list.map(function (c) {
+            return (id === 'all' ? '<div class="cat-h">' + esc(c.n) + '</div>' : '') + c.pairs.map(function (pr) {
+                var on = sel === pr[0] || sel === pr[1];
+                return '<div class="pair' + (on ? ' sel' : '') + '">' + pr.map(function (x) { return '<button type="button" class="wb' + (sel === x ? ' sel' : '') + '" data-w="' + esc(x) + '" data-c="' + c.id + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+            }).join('');
+        }).join('');
+    }
+
+    $('pairs').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-w]'); if (!b) return;
+        // بكل الفئات: الفئة تصير فئة الكلمة (عشان الخيارات الثمانية تطلع منها)
+        if ($('catSel').value === 'all') $('catSel').value = b.getAttribute('data-c');
+        sendPick(b.getAttribute('data-w')); toast('انحفظت للمباراة الجاية ✓');
+    });
+    $('randBtn').onclick = function () {
+        var id = $('catSel').value, list = id === 'all' ? S.cats : S.cats.filter(function (c) { return c.id === id; });
+        var all = []; list.forEach(function (c) { c.pairs.forEach(function (pr) { all.push([c.id, pr[Math.random() < 0.5 ? 0 : 1]]); }); });
+        var r = all[Math.floor(Math.random() * all.length)]; if (!r) return;
+        $('catSel').value = r[0]; sendPick(r[1]);
+    };
+    $('catSel').onchange = function () { renderPairs.key = ''; sendPick(null); };
+    $('clearBtn').onclick = function () { sendPick(null); };
+    $('ownBtn').onclick = function () {
+        var w = $('ownWord').value.trim(), a = $('ownAlt').value.trim();
+        if (w.length < 2) return toast('اكتب كلمة من حرفين أو أكثر');
+        sendPick(w, { alt: a }); toast('انحفظت للمباراة الجاية ✓');
+    };
+    [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+        b.onclick = function () {
+            S.tab = b.getAttribute('data-tab');
+            [].forEach.call(document.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+            $('tabBank').classList.toggle('hide', S.tab !== 'bank'); $('tabOwn').classList.toggle('hide', S.tab !== 'own');
+        };
+    });
+    $('revealBtn').onclick = function () { S.reveal = !S.reveal; render(); };
+
+    function link() { return location.origin + location.pathname + '?code=' + auth.code + '#t=' + auth.token; }
+    function makeQr() {
+        if (!window.qrcode) { setTimeout(makeQr, 200); return; }
+        var q = qrcode(0, 'M'); q.addData(link()); q.make(); $('qrImg').src = q.createDataURL(6, 0);
+    }
+    $('copyBtn').onclick = function () {
+        var u = link();
+        (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('انسخ الرابط ✓'); }, function () { prompt('انسخ الرابط:', u); });
+    };
+    var tt = null;
+    function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(function () { el.classList.add('hide'); }, 2200); }
+})();
+</script>
+</body>
+</html>

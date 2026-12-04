@@ -40,7 +40,8 @@ function createGame(roster, settings, opts) {
     var onChange = opts.onChange || function () { };
     var S = settings;
 
-    var pair = Words.pick(S.cat, opts.recent, rnd);
+    // الكلمة: اللي اختارها المذيع من شاشته (opts.pick)، أو عشوائية من الفئة
+    var pair = opts.pick || Words.pick(S.cat, opts.recent, rnd);
     var ids = roster.map(function (p) { return p.id; });
     var outIds = shuffle(ids.slice(), rnd).slice(0, Math.min(S.outsiders, Math.max(1, Math.floor((ids.length - 1) / 2))));
 
@@ -64,7 +65,7 @@ function createGame(roster, settings, opts) {
         stage: null, seq: 0,
         tally: null, tally1: null, runoff: null, accused: null, accusedOut: null, guessOk: null,
         // التخمين الأخير: ٨ خيارات (كلمة الأغلبية + ٧ قريبة منها من نفس الفئة) يختار منها كل لاعب برا السالفة
-        choices: Words.choices(pair.key, pair.word, pair.alt, rnd, 8), guessers: [], outcome: null,
+        choices: Words.choices(pair.cat, pair.word, pair.alt, rnd, 8), guessers: [], outcome: null,
         result: null
     };
 

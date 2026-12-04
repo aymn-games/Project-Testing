@@ -309,3 +309,37 @@ test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع وال�
     host.send({ t: 'close' });
     assert.equal(H.h.hasRoom(code), false);
 });
+
+test('شاشة المذيع السرية: بالتوكن بس، تختار الفئة والكلمة، والكلمة ما توصل لشاشة البث', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var w = host.last('welcome'), code = w.code;
+    var bad = H.client(); bad.send({ t: 'ctrl', code: code, token: 'غلط' }); assert.equal(bad.last('err').step, 'ctrl');
+    var ctl = H.client(); ctl.send({ t: 'ctrl', code: code, token: w.token });
+    assert.equal(ctl.last('welcome').role, 'ctrl'); assert.ok(ctl.last('welcome').cats.length > 5);
+    var ps = [];
+    for (var i = 0; i < 5; i++) { var p = H.client(); p.send({ t: 'join', code: code, name: 'لاعب' + i }); ps.push(p); }
+    // لاعب ما يقدر يختار
+    ps[0].send({ t: 'pick', cat: 'food', word: 'كبسة' }); assert.equal(H.h.rooms[code].pick.word, null);
+    ctl.send({ t: 'pick', cat: 'places', word: 'كلمة مو بالبنك' }); assert.ok(ctl.last('err'));
+    ctl.send({ t: 'pick', cat: 'places', word: 'مطار' });
+    assert.equal(ctl.last('ctrl').pick.word.alt, 'محطة قطار');
+    host.send({ t: 'start' });
+    var G = H.h.rooms[code].game.G;
+    assert.equal(G.word, 'مطار'); assert.equal(G.alt, 'محطة قطار'); assert.equal(G.cat, 'أماكن');
+    assert.ok(G.choices.indexOf('مطار') >= 0);
+    H.h.tick();
+    assert.ok(JSON.stringify(host.box).indexOf('مطار') < 0, 'شاشة البث ما يوصلها شي من الكلمة');
+    var cur = ctl.last('ctrl').cur;
+    assert.equal(cur.word, 'مطار'); assert.equal(cur.outs.length, 1); assert.equal(cur.fromHost, true);
+    assert.equal(H.h.rooms[code].pick.word, null, 'الكلمة لمباراة وحدة بس');
+    assert.equal(H.h.rooms[code].pick.cat, 'places', 'والفئة تبقى');
+    // كلمة من عنده بدون كلمة لبرا السالفة
+    ctl.send({ t: 'pick', cat: 'all', word: 'كأس العالم', custom: true });
+    var g = H.h.rooms[code].game; g.finish('abort');
+    host.send({ t: 'again' });
+    G = H.h.rooms[code].game.G;
+    assert.equal(G.word, 'كأس العالم'); assert.equal(G.alt, null); assert.equal(G.choices.length, 8);
+    var o = G.players.find(function (p) { return p.out; });
+    assert.equal(H.h.rooms[code].game.view(o.id).me.word, null);
+});

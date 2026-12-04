@@ -271,6 +271,7 @@ button { font-family: inherit; cursor: pointer; }
         <div class="logo"><img src="../../logo.png" alt="ألعاب أيمن" onerror="this.style.display='none'"></div>
         <div class="top-actions">
             <div class="vol" id="volBox"><button class="tbtn" id="sndBtn" type="button" aria-label="كتم الصوت">🔊<span class="lbl"> الصوت</span></button><button type="button" class="vb" id="volDown" aria-label="خفض الصوت">−</button><span class="vbar"><i id="volFill"></i></span><button type="button" class="vb" id="volUp" aria-label="رفع الصوت">+</button></div>
+            <button class="tbtn" id="ctrlBtn" type="button" title="تنفتح بنافذة ثانية، ما تطلع بالبث">🎛️<span class="lbl"> شاشة المذيع</span></button>
             <button class="tbtn exit" id="exitBtn" type="button">⏻<span class="lbl"> خروج</span></button>
         </div>
     </header>
@@ -627,6 +628,9 @@ button { font-family: inherit; cursor: pointer; }
     $('againBtn').onclick = function () { net.send({ t: 'again' }); };
     $('lobbyBtn').onclick = function () { net.send({ t: 'lobby' }); };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
+    // شاشة المذيع السرية (تبويب/نافذة ثانية ما تنعرض بالبث): يختار منها الفئة والكلمة
+    function openCtrl() { var h = NET.hostSession(); if (!h || !h.code) return; window.open('control.html?code=' + h.code + '#t=' + h.token, 'oc-ctrl'); }
+    $('ctrlBtn').onclick = openCtrl;
     $('exitBtn').onclick = function () {
         if (!confirm('تقفل الغرفة وترجع لمكتبة الألعاب؟')) return;
         net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 200);

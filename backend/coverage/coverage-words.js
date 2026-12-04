@@ -108,6 +108,37 @@ function containsWord(hint, word) {
     return w.length >= 2 && h.indexOf(w) >= 0;
 }
 
+var WORD_MAX = 24;
+function cleanWord(w) { return String(w == null ? '' : w).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, WORD_MAX); }
+
+/**
+ * كلمة يختارها المذيع من شاشته (للمباراة الجاية) ← نفس شكل pick().
+ *   {cat, word}: كلمة من البنك، وبرا السالفة ياخذ الكلمة اللي معها بالزوج
+ *   {cat, word, alt, custom:true}: كلمة من عنده، وكلمة برا السالفة اختيارية (بدونها ما توصله كلمة)
+ * @returns {{cat, catName, word, alt, key}|{err}}
+ */
+function resolvePick(req) {
+    req = req || {};
+    var cat = CATEGORIES.find(function (c) { return c.id === req.cat; });
+    var word = cleanWord(req.word);
+    if (!req.custom) {
+        var hit = null;
+        (cat ? [cat] : CATEGORIES).some(function (c) {
+            return c.pairs.some(function (p, i) {
+                var j = normalize(p[0]) === normalize(word) ? 0 : normalize(p[1]) === normalize(word) ? 1 : -1;
+                if (j < 0) return false;
+                hit = { cat: c.id, catName: c.n, word: p[j], alt: p[1 - j], key: c.id + ':' + i };
+                return true;
+            });
+        });
+        return hit || { err: 'الكلمة مو موجودة بالفئة' };
+    }
+    var alt = cleanWord(req.alt) || null;
+    if (word.length < 2) return { err: 'اكتب كلمة من حرفين أو أكثر' };
+    if (alt && normalize(alt) === normalize(word)) return { err: 'كلمة برا السالفة لازم تختلف' };
+    return { cat: cat ? cat.id : 'custom', catName: cat ? cat.n : 'كلمة من المذيع', word: word, alt: alt, key: 'custom:' + normalize(word), custom: true };
+}
+
 /**
  * خيارات التخمين الأخير: كلمة الأغلبية + ٧ كلمات قريبة منها، كلها من نفس الفئة
  * (وأولها كلمة برا السالفة نفسها لو عنده كلمة، لأنها أقرب وحدة). الترتيب عشوائي.
@@ -132,4 +163,4 @@ function shuffleIn(a, rnd) {
 
 var CATEGORY_OPTIONS = [{ v: 'all', n: 'كل الفئات' }].concat(CATEGORIES.map(function (c) { return { v: c.id, n: c.n }; }));
 
-module.exports = { CATEGORIES: CATEGORIES, CATEGORY_OPTIONS: CATEGORY_OPTIONS, pick: pick, normalize: normalize, matches: matches, containsWord: containsWord, allKeys: allKeys, choices: choices };
+module.exports = { CATEGORIES: CATEGORIES, CATEGORY_OPTIONS: CATEGORY_OPTIONS, pick: pick, normalize: normalize, matches: matches, containsWord: containsWord, allKeys: allKeys, choices: choices, resolvePick: resolvePick };
