@@ -237,7 +237,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         $('lobbyList').innerHTML = R.players.map(function (p) { return '<span class="chip"><span class="a">' + LK.avatarSvg(p, 24) + '</span>' + esc(p.name) + '</span>'; }).join('');
     }
 
-    var STAGE_T = { intro: 'بداية المباراة', deal: 'كلمتك السرية', write: 'التلميحات', show: 'التلميحات', talk: 'النقاش', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'النتيجة' };
+    var STAGE_T = { intro: 'بداية المباراة', deal: 'كلمتك السرية', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'النتيجة' };
     function P(id) { return S.G.players.find(function (p) { return p.id === id; }); }
     function wordCard(full) {
         var me = S.G.me, blank = me.out && !me.word;
@@ -291,7 +291,6 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
             var shown = hintRows(); if (shown) html += '<div class="card"><h2>التلميحات اللي انكشفت</h2>' + shown + '</div>';
         }
         else if (k === 'show') html = wordCard(false) + '<div class="card"><h2>تلميحات الدفعة ' + (G.batch + 1) + '</h2>' + hintRows(G.batch) + '</div>';
-        else if (k === 'talk') html = wordCard(false) + '<div class="card"><h2>🗣️ مين تشك فيه؟</h2><p>ناقشوا بالبث، والتصويت بعدها.</p></div><div class="card"><h2>كل التلميحات</h2>' + hintRows() + '</div>';
         else if (k === 'vote' || k === 'runoff') {
             html += wordCard(false);
             if (me.vote) {
@@ -350,7 +349,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     // العدّاد من ساعة الخادم
     function tickClock() {
         var G = S.G; if (!G || !G.stage) return;
-        var ends = G.stage.ends, timed = !!ends && ['write', 'talk', 'vote', 'runoff', 'guess'].indexOf(G.stage.k) >= 0;
+        var ends = G.stage.ends, timed = !!ends && ['write', 'vote', 'runoff', 'guess'].indexOf(G.stage.k) >= 0;
         $('clock').classList.toggle('hide', !timed); $('tline').classList.toggle('hide', !timed);
         if (!timed) return;
         var left = Math.max(0, ends - NET.now()), secs = Math.ceil(left / 1000);

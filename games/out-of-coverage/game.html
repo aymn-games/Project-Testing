@@ -113,7 +113,7 @@ button { font-family: inherit; cursor: pointer; }
 .hcard.empty .tx { font-size: 17px; font-weight: 700; }
 @keyframes cardIn { 0% { opacity: 0; transform: translate(-50%, -70%) scale(.55); } 100% { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
 
-/* لوحة التلميحات (النقاش والتصويت) */
+/* لوحة التلميحات (التصويت) */
 .board { position: absolute; top: 84px; right: 14px; bottom: 14px; width: min(300px, 24%); display: flex; flex-direction: column; border-radius: 18px; background: linear-gradient(180deg, rgba(22,19,32,.92), rgba(10,9,15,.94)); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 50px rgba(0,0,0,.5); overflow: hidden; transition: opacity .35s, transform .35s; }
 .board.off { opacity: 0; transform: translateX(30px); pointer-events: none; }
 .board-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
@@ -185,6 +185,10 @@ button { font-family: inherit; cursor: pointer; }
 .lower .av { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); }
 .lower b { font-size: 24px; font-weight: 700; }
 .lower small { display: block; font-size: 13px; color: #b9c8ef; font-weight: 600; }
+/* بالتصويت: الاسم فوق عدّاد الأصوات، والتلميحات بخط كبير */
+.lower.hints { bottom: 112px; padding: 10px 26px 10px 12px; }
+.lower.hints small { margin-top: 2px; font-size: 22px; font-weight: 700; color: #241a4a; background: #ece6ff; padding: 3px 14px; border-radius: 12px; }
+.lower.hints small:empty { display: none; }
 .status { position: absolute; bottom: 14px; right: 14px; padding: 8px 16px; border-radius: 999px; background: rgba(12,10,20,.9); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; }
 .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,10,20,.94); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; animation: rise .3s ease; z-index: 9; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 18px; background: radial-gradient(ellipse at center, #1f1638, #0b0814 70%); }
@@ -345,11 +349,11 @@ button { font-family: inherit; cursor: pointer; }
 
     var TITLES = {
         intro: ['استعدوا…', 'بدأت خارج التغطية'], deal: ['لا تكشف كلمتك', 'تم توزيع المعلومات السرية'],
-        write: ['التلميحات', ''], show: ['التلميحات', ''], talk: ['النقاش', 'مين تشك فيه؟'], vote: ['التصويت السري', 'صوّتوا من جوالاتكم'],
+        write: ['التلميحات', ''], show: ['التلميحات', ''], vote: ['التصويت السري', 'صوّتوا من جوالاتكم'],
         runoff: ['تعادل!', 'تصويت فاصل بين المتعادلين'], reveal: ['لحظة الكشف', ''], unmask: ['لحظة الكشف', ''], guess: ['التخمين الأخير', ''], guessed: ['التخمين الأخير', '']
     };
-    var NEXT = { intro: 'التالي: توزيع الكلمات', deal: 'التالي: التلميحات على دفعات', talk: 'التالي: التصويت', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النتيجة' };
-    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الدفعة ⏭', show: 'الدفعة التالية ⏭', talk: 'إنهاء النقاش والتصويت ⏭', vote: 'قفل التصويت ⏭', runoff: 'قفل التصويت ⏭' };
+    var NEXT = { intro: 'التالي: توزيع الكلمات', deal: 'التالي: التلميحات على دفعات', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النتيجة' };
+    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الدفعة ⏭', show: 'الدفعة التالية ⏭', vote: 'قفل التصويت ⏭', runoff: 'قفل التصويت ⏭' };
 
     function renderMatch() {
         var G = S.G, k = G.stage.k, now = NET.now();
@@ -370,17 +374,17 @@ button { font-family: inherit; cursor: pointer; }
             if (k === 'reveal') sub = 'مين خارج التغطية؟';
             if (k === 'unmask' || k === 'guess' || k === 'guessed') { var a = P(G.accused); sub = a ? a.name : ''; }
             $('bTitle').textContent = k === 'write' || k === 'show' ? 'التلميحات ' + (G.batch + 1) + ' من ' + G.batches : T[0];
-            $('bSub').textContent = sub + (k === 'talk' || k === 'vote' ? ' · الفئة: ' + G.cat : '');
+            $('bSub').textContent = sub + (k === 'vote' ? ' · الفئة: ' + G.cat : '');
             var prog = '';
             if (k === 'write' || k === 'show') for (var i = 0; i < G.batches; i++) prog += '<i class="' + (i < G.batch || (i === G.batch && k === 'show') ? 'done' : i === G.batch ? 'on' : '') + '"></i>';
             $('bProg').innerHTML = prog;
-            $('bNext').textContent = k === 'show' ? (G.batch + 1 < G.batches ? 'التالي: الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التالي: التلميح ' + (G.round + 2) : 'التالي: ' + (G.settings.talkSec ? 'النقاش' : 'التصويت')) : (NEXT[k] || '');
+            $('bNext').textContent = k === 'show' ? (G.batch + 1 < G.batches ? 'التالي: الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التالي: التلميح ' + (G.round + 2) : 'التالي: التصويت') : (NEXT[k] || '');
             var sk = SKIP[k];
 
         }
         var skT = k !== 'over' && SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT && $('skipBtn').textContent !== skT) $('skipBtn').textContent = skT;
         // المؤقت (من ساعة الخادم)
-        var ends = G.stage.ends, timed = ends && ['write', 'talk', 'vote', 'runoff', 'guess'].indexOf(k) >= 0;
+        var ends = G.stage.ends, timed = ends && ['write', 'vote', 'runoff', 'guess'].indexOf(k) >= 0;
         $('timer').classList.toggle('hide', !timed);
         if (timed) {
             var left = Math.max(0, ends - now), total = ends - G.stage.at, secs = Math.ceil(left / 1000);
@@ -402,8 +406,8 @@ button { font-family: inherit; cursor: pointer; }
         }
         // بطاقات التلميح فوق الشخصيات (لحظة انكشاف الدفعة)
         renderHints(k === 'show' ? batch : []);
-        // لوحة كل التلميحات (النقاش والتصويت)
-        var boardOn = ['talk', 'vote', 'runoff'].indexOf(k) >= 0;
+        // لوحة كل التلميحات (التصويت)
+        var boardOn = ['vote', 'runoff'].indexOf(k) >= 0;
         $('board').classList.toggle('off', !boardOn);
         if (boardOn) renderBoard(G, k);
         // عدّاد التصويت (بدون كشف الاختيارات)
@@ -452,13 +456,14 @@ button { font-family: inherit; cursor: pointer; }
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
-        var show = !!(p && S.G && ['strip', 'vmeter'].every(function (x) { return $(x).classList.contains('hide'); }) && $('over').classList.contains('hide') && !$('caption').classList.contains('on'));
+        var show = !!(p && S.G && ['strip'].every(function (x) { return $(x).classList.contains('hide'); }) && $('over').classList.contains('hide') && !$('caption').classList.contains('on'));
         el.classList.toggle('on', show);
         if (!show || el.dataset.id === id) return;
         el.dataset.id = id;
         var k = S.G.stage.k;
+        el.classList.toggle('hints', k === 'vote');
         $('lowerAv').innerHTML = av(p, 46); $('lowerName').textContent = p.name;
-        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'talk' ? (allHints(p).length > 1 ? 'تلميحاته: ' : 'تلميحه: ') + (allHints(p).join(' · ') || '—') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
+        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'vote' ? (allHints(p).join('  ·  ') || 'ما كتب تلميح') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
     }
     // تحديث العدّاد والمؤقت بين رسائل الخادم
     setInterval(function () { if (S.G && S.room && S.room.started) renderMatch(); }, 250);

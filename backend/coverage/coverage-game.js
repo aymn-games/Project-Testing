@@ -1,7 +1,7 @@
 /**
  * «خارج التغطية» — منطق المباراة (الخادم يملكه، والشاشات تعرض بس).
  *
- * مباراة = جولة وحدة: توزيع سري ← تلميحات على دفعات ← نقاش ← تصويت (وجولة
+ * مباراة = جولة وحدة: توزيع سري ← تلميحات على دفعات ← تصويت (وجولة
  * فاصلة لو تعادل) ← كشف ← تخمين أخير ← نتيجة. كل مرحلة لها وقت نهاية من ساعة
  * الخادم (stage.ends)، والشاشات تحسب العدّاد منه — ما تعتمد على ساعة الجهاز.
  *
@@ -13,7 +13,7 @@
  *   → { G, tick(now), act(id, a, arg) → {err}|undefined, endStage(seq), remove(id), view(id) }
  *
  * المراحل (G.stage.k) ومددها بالملّي ثانية (لازم تطابق لقطات games/out-of-coverage/oc-scene.js):
- *   intro · deal · write · show · talk · vote · runoff · reveal · unmask · guess · guessed · over
+ *   intro · deal · write · show · vote · runoff · reveal · unmask · guess · guessed · over
  */
 'use strict';
 
@@ -26,7 +26,7 @@ var DUR = {
 var HINT_MAX = 40, GUESS_MAX = 30;
 // المراحل اللي يقدر المذيع ينهيها بدري (بدون ما تخرب حالة المباراة).
 // الكشف والتخمين ما ينتخطون: الكشف لقطة قصيرة، والتخمين فرصة اللاعب.
-var SKIPPABLE = { intro: 1, deal: 1, write: 1, show: 1, talk: 1, vote: 1, runoff: 1 };
+var SKIPPABLE = { intro: 1, deal: 1, write: 1, show: 1, vote: 1, runoff: 1 };
 
 function shuffle(a, rnd) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -47,7 +47,7 @@ function createGame(roster, settings, opts) {
     var G = {
         mid: Math.random().toString(36).slice(2, 10),
         startedAt: clock(), endedAt: 0,
-        settings: { mode: S.mode, rounds: S.rounds || 1, batchSize: S.batchSize, finalGuess: S.finalGuess, outsiders: outIds.length, hintSec: S.hintSec, talkSec: S.talkSec, voteSec: S.voteSec, guessSec: S.guessSec },
+        settings: { mode: S.mode, rounds: S.rounds || 1, batchSize: S.batchSize, finalGuess: S.finalGuess, outsiders: outIds.length, hintSec: S.hintSec, voteSec: S.voteSec, guessSec: S.guessSec },
         cat: pair.catName, pairKey: pair.key,
         word: pair.word, alt: S.mode === 'blank' ? null : pair.alt,
         // seat = مكان الشخصية على المسرح (ترتيب الدخول)، ثابت طول المباراة
@@ -58,7 +58,7 @@ function createGame(roster, settings, opts) {
         // دفعات التلميح: ترتيب عشوائي جديد كل مباراة، وكل لاعب بدفعة وحدة بس
         batches: chunk(shuffle(ids.slice(), rnd), S.batchSize),
         batch: -1, shown: [],   // shown = أرقام الدفعات اللي انكشفت تلميحاتها (بالجولة الحالية)
-        // عدد التلميحات = عدد الجولات: كل جولة كل لاعب يكتب تلميح، وبعد آخر جولة النقاش.
+        // عدد التلميحات = عدد الجولات: كل جولة كل لاعب يكتب تلميح، وبعد آخر جولة التصويت.
         // p.hint = تلميح الجولة الحالية، p.hints = تلميحات الجولات اللي خلصت
         round: 0, rounds: Math.max(1, Math.min(3, S.rounds || 1)),
         stage: null, seq: 0,
@@ -82,7 +82,7 @@ function createGame(roster, settings, opts) {
     function startBatch(i) {
         // دفعة كل لاعبينها طلعوا من الغرفة ← نتخطاها
         while (i < G.batches.length && !G.batches[i].some(function (id) { var p = P(id); return p && !p.left; })) i++;
-        if (i >= G.batches.length) return G.round + 1 < G.rounds ? nextRound() : startTalk();
+        if (i >= G.batches.length) return G.round + 1 < G.rounds ? nextRound() : startVote();
         G.batch = i;
         setStage('write', S.hintSec * 1000);
     }
@@ -93,11 +93,8 @@ function createGame(roster, settings, opts) {
         G.batches = chunk(shuffle(G.batches.reduce(function (a, b) { return a.concat(b); }, []), rnd), S.batchSize);
         startBatch(0);
     }
-    function startTalk() {
-        G.batch = -1;
-        if (S.talkSec > 0) setStage('talk', S.talkSec * 1000); else startVote();
-    }
     function startVote() {
+        G.batch = -1;
         G.players.forEach(function (p) { p.vote = null; });
         G.runoff = null;
         setStage('vote', S.voteSec * 1000);
@@ -110,7 +107,6 @@ function createGame(roster, settings, opts) {
         if (k === 'deal') return startBatch(0);
         if (k === 'write') { G.shown.push(G.batch); return setStage('show', DUR.show); }
         if (k === 'show') return startBatch(G.batch + 1);
-        if (k === 'talk') return startVote();
         if (k === 'vote' || k === 'runoff') return closeVote();
         if (k === 'reveal') {
             if (!G.accused) return finish(G.tally && G.tally.top ? 'tie' : 'novote');

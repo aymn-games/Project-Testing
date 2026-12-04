@@ -74,7 +74,7 @@ test('الدفعة تنتهي بدري لما الكل يرسل', function () {
     x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'show');
     skip(x); assert.equal(x.g.G.stage.k, 'write'); assert.equal(x.g.G.batch, 1);
-    skip(x); skip(x); assert.equal(x.g.G.stage.k, 'talk');
+    skip(x); skip(x); assert.equal(x.g.G.stage.k, 'vote', 'بعد آخر دفعة يبدأ التصويت على طول، بدون نقاش');
 });
 
 function playToVote(x) { toStage(x, 'vote'); }
@@ -157,14 +157,14 @@ test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يك�
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.result.winner, 'none');
 });
 
-test('المذيع ينهي النقاش مرة وحدة بس حتى مع الضغط المكرر', function () {
+test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الضغط المكرر', function () {
     var x = mk(4);
-    toStage(x, 'talk');
+    toStage(x, 'write');
     var seq = x.g.G.stage.seq;
     assert.equal(x.g.endStage(seq), true);
-    assert.equal(x.g.G.stage.k, 'vote');
+    assert.equal(x.g.G.stage.k, 'show');
     assert.equal(x.g.endStage(seq), false);
-    assert.equal(x.g.G.stage.k, 'vote');
+    assert.equal(x.g.G.stage.k, 'show');
 });
 
 test('بدون كلمة: خارج التغطية ما توصله كلمة', function () {
@@ -226,7 +226,7 @@ test('الدخول للجميع: بالاسم بس، بدون كلمة دخول 
     assert.deepEqual(shown, ['maxPlayers', 'outsiders', 'rounds', 'gfx']);
 });
 
-test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها النقاش', function () {
+test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها التصويت', function () {
     var x = mk(7, { rounds: 3 }), G = x.g.G, seen = [];
     toStage(x, 'write');
     for (var r = 0; r < 3; r++) {
@@ -239,7 +239,7 @@ test('عدد التلميحات = عدد الجولات: كل لاعب يكتب 
         assert.equal(Object.keys(wrote).length, 7, 'الكل كتب بالجولة ' + (r + 1));
         seen.push(G.batches.map(function (b) { return b.join(','); }).join('|'));
     }
-    assert.equal(G.stage.k, 'talk');
+    assert.equal(G.stage.k, 'vote');
     var p = G.players[0];
     assert.deepEqual(p.hints, ['تلميح0p0', 'تلميح1p0']); assert.equal(p.hint, 'تلميح2p0');
     var v = x.g.view('host').players.find(function (q) { return q.id === 'p0'; });

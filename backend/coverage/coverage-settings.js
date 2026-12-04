@@ -38,7 +38,6 @@ var HIDDEN = [
     { k: 'finalGuess', t: 'bool', d: true },
     { k: 'batchSize', t: 'num', min: 1, max: 5, step: 1, d: 3 },
     { k: 'hintSec', t: 'num', min: 10, max: 60, step: 5, d: 15 },
-    { k: 'talkSec', t: 'num', min: 0, max: 120, step: 5, d: 25 },
     { k: 'voteSec', t: 'num', min: 10, max: 60, step: 5, d: 20 },
     { k: 'guessSec', t: 'num', min: 10, max: 60, step: 5, d: 20 }
 ];
