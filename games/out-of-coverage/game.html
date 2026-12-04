@@ -113,23 +113,24 @@ button { font-family: inherit; cursor: pointer; }
 .hcard.empty .tx { font-size: 17px; font-weight: 700; }
 @keyframes cardIn { 0% { opacity: 0; transform: translate(-50%, -70%) scale(.55); } 100% { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
 
-/* لوحة التلميحات (التصويت) */
-.board { position: absolute; top: 84px; right: 14px; bottom: 14px; width: min(300px, 24%); display: flex; flex-direction: column; border-radius: 18px; background: linear-gradient(180deg, rgba(22,19,32,.92), rgba(10,9,15,.94)); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 50px rgba(0,0,0,.5); overflow: hidden; transition: opacity .35s, transform .35s; }
-.board.off { opacity: 0; transform: translateX(30px); pointer-events: none; }
-.board-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
-.board-h b { font-size: 18px; font-weight: 700; }
-.board-h span { font-size: 12px; font-weight: 600; color: var(--mute); background: rgba(255,255,255,.06); padding: 3px 10px; border-radius: 999px; }
-.blist { flex: 1; overflow: hidden; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
-.brow { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 12px; background: rgba(255,255,255,.04); }
-.brow .av { width: 36px; height: 36px; flex: none; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); }
-.brow .col { min-width: 0; flex: 1; }
-.brow .nm { font-size: 13px; font-weight: 600; color: var(--mute); display: flex; justify-content: space-between; gap: 6px; }
-.brow .nm i { font-style: normal; color: var(--c2); }
-.brow .tx { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.3; }
-.brow .tx .sep { font-style: normal; opacity: .45; }
-.tx.none { color: #71717a; font-size: 14px; }
-.brow.voted { box-shadow: inset -3px 0 0 var(--c); }
-.brow.left { opacity: .4; }
+/* شبكة التصويت (نفس «تصويت القرية» بالمافيا): بطاقة لكل لاعب برقمه وصورته واسمه وتحته تلميحاته، و«✓ صوّت» على اللي صوّت.
+   التصويت سري: ما تطلع أعداد الأصوات هنا، تطلع بلحظة الكشف بس */
+.votes { position: absolute; top: 196px; left: 18px; right: 18px; bottom: 108px; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(0, 96px); align-content: center; gap: 12px; }
+.vc { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 14px; min-width: 0; border-radius: 20px; background: linear-gradient(180deg, rgba(40,34,64,.94), rgba(24,20,40,.94)); border: 2px solid rgba(214,202,255,.16); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.4); animation: rise .35s ease both; transition: border-color .3s, opacity .3s; }
+.vc.voted { border-color: rgba(134,200,160,.5); }
+.vc.dim { opacity: .35; }
+.vc.cand { border-color: rgba(226,140,140,.6); }
+.vc .num { flex: none; min-width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(180deg, #8a7bd0, #6253ad); color: #f6f3ff; font-size: 18px; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(28,18,70,.4); }
+.vc .ph { flex: none; width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); border: 2px solid rgba(214,202,255,.3); }
+.vc .ph svg { width: 100%; height: 100%; display: block; }
+.vc .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.vc .nm { font-size: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc .hs { display: flex; gap: 6px; flex-wrap: wrap; max-height: 64px; overflow: hidden; }
+.vc .hs span { padding: 2px 12px; border-radius: 10px; background: rgba(214,202,255,.14); border: 1.5px solid rgba(214,202,255,.22); color: #ece6ff; font-size: 17px; font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.vc .hs .none { background: transparent; border-color: transparent; color: var(--mute); font-weight: 600; padding: 0; }
+.vc .did { position: absolute; top: -11px; left: 14px; padding: 2px 12px; border-radius: 999px; background: #4e9a6e; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.votes.many .vc { gap: 8px; padding: 0 10px; } .votes.many .vc .ph { width: 40px; height: 40px; } .votes.many .vc .num { min-width: 30px; height: 30px; font-size: 14px; }
+.votes.many .vc .nm { font-size: 16px; } .votes.many .vc .hs span { font-size: 14px; padding: 1px 8px; }
 
 /* عدّاد التصويت */
 .vmeter { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(248,113,113,.35); text-align: center; box-shadow: 0 8px 26px rgba(0,0,0,.5); }
@@ -185,10 +186,6 @@ button { font-family: inherit; cursor: pointer; }
 .lower .av { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); }
 .lower b { font-size: 24px; font-weight: 700; }
 .lower small { display: block; font-size: 13px; color: #b9c8ef; font-weight: 600; }
-/* بالتصويت: الاسم فوق عدّاد الأصوات، والتلميحات بخط كبير */
-.lower.hints { bottom: 112px; padding: 10px 26px 10px 12px; }
-.lower.hints small { margin-top: 2px; font-size: 22px; font-weight: 700; color: #241a4a; background: #ece6ff; padding: 3px 14px; border-radius: 12px; }
-.lower.hints small:empty { display: none; }
 .status { position: absolute; bottom: 14px; right: 14px; padding: 8px 16px; border-radius: 999px; background: rgba(12,10,20,.9); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; }
 .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,10,20,.94); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; animation: rise .3s ease; z-index: 9; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 18px; background: radial-gradient(ellipse at center, #1f1638, #0b0814 70%); }
@@ -201,7 +198,7 @@ button { font-family: inherit; cursor: pointer; }
     .banner { top: 80px; max-width: 92%; min-width: 0; width: 92%; }
     .banner .title { font-size: 24px; }
     .timer { top: auto; bottom: 120px; left: 14px; }
-    .board { top: auto; bottom: 14px; right: 14px; left: 14px; width: auto; height: 30%; }
+    .votes { --cols: 2 !important; top: 200px; }
     .over .card { grid-template-columns: 1fr; }
     .caption .k { font-size: 40px; }
 }
@@ -227,7 +224,7 @@ button { font-family: inherit; cursor: pointer; }
     <div class="mini hide" id="mini"><b id="miniTxt"></b><span class="dots" id="miniDots"></span></div>
     <div class="timer hide" id="timer"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="33" stroke="rgba(255,255,255,.12)"/><circle id="timerArc" cx="38" cy="38" r="33" stroke="#c4b5fd" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><span id="timerTxt">0</span></div>
     <div class="hints-layer" id="hintsLayer"></div>
-    <aside class="board off" id="board"><div class="board-h"><b id="boardTitle">التلميحات</b><span id="boardSub"></span></div><div class="blist" id="blist"></div></aside>
+    <section class="votes hide" id="votes"></section>
     <div class="strip hide" id="strip"></div>
     <div class="vmeter hide" id="vmeter"><b id="vCount">0</b> <span id="vOf"></span><div class="dots" id="vDots"></div></div>
     <div class="caption" id="caption"><div class="k" id="capK"></div><div class="s" id="capS"></div><div id="capT"></div></div>
@@ -344,7 +341,7 @@ button { font-family: inherit; cursor: pointer; }
     }
     function hideMatch() {
         ['banner', 'timer', 'strip', 'vmeter', 'over'].forEach(function (id) { $(id).classList.add('hide'); });
-        $('board').classList.add('off'); $('hintsLayer').innerHTML = ''; caption(null); $('letterbox').classList.remove('on');
+        $('votes').classList.add('hide'); $('hintsLayer').innerHTML = ''; caption(null); $('letterbox').classList.remove('on');
     }
 
     var TITLES = {
@@ -406,10 +403,10 @@ button { font-family: inherit; cursor: pointer; }
         }
         // بطاقات التلميح فوق الشخصيات (لحظة انكشاف الدفعة)
         renderHints(k === 'show' ? batch : []);
-        // لوحة كل التلميحات (التصويت)
-        var boardOn = ['vote', 'runoff'].indexOf(k) >= 0;
-        $('board').classList.toggle('off', !boardOn);
-        if (boardOn) renderBoard(G, k);
+        // شبكة بطاقات التصويت: كل لاعب بتلميحاته
+        var votesOn = ['vote', 'runoff'].indexOf(k) >= 0;
+        $('votes').classList.toggle('hide', !votesOn);
+        if (votesOn) renderVotes(G, k);
         // عدّاد التصويت (بدون كشف الاختيارات)
         var voting = k === 'vote' || k === 'runoff';
         $('vmeter').classList.toggle('hide', !voting);
@@ -456,34 +453,35 @@ button { font-family: inherit; cursor: pointer; }
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
-        var show = !!(p && S.G && ['strip'].every(function (x) { return $(x).classList.contains('hide'); }) && $('over').classList.contains('hide') && !$('caption').classList.contains('on'));
+        var show = !!(p && S.G && ['strip', 'votes'].every(function (x) { return $(x).classList.contains('hide'); }) && $('over').classList.contains('hide') && !$('caption').classList.contains('on'));
         el.classList.toggle('on', show);
         if (!show || el.dataset.id === id) return;
         el.dataset.id = id;
         var k = S.G.stage.k;
-        el.classList.toggle('hints', k === 'vote');
         $('lowerAv').innerHTML = av(p, 46); $('lowerName').textContent = p.name;
-        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'vote' ? (allHints(p).join('  ·  ') || 'ما كتب تلميح') : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
+        $('lowerSub').textContent = k === 'deal' ? 'يشوف كلمته السرية' : k === 'write' ? 'يكتب تلميحه…' : k === 'runoff' ? 'متعادل بالأصوات' : (k === 'reveal' || k === 'unmask') ? 'صاحب أعلى الأصوات' : k === 'guess' ? 'يخمّن الكلمة' : '';
     }
     // تحديث العدّاد والمؤقت بين رسائل الخادم
     setInterval(function () { if (S.G && S.room && S.room.started) renderMatch(); }, 250);
 
     /** كل تلميحات اللاعب: الجولات اللي خلصت + تلميح الجولة الحالية لو انكشف */
     function allHints(p) { return (p.hints || []).concat(p.hint !== undefined ? [p.hint] : []).filter(function (h) { return h; }); }
-    function renderBoard(G, k) {
-        var list = G.players.slice().sort(function (a, b) { return (a.batch - b.batch) || (a.seat - b.seat); });
-        if (k === 'runoff' && G.runoff) list = list.filter(function (p) { return G.runoff.indexOf(p.id) >= 0; }).concat(list.filter(function (p) { return G.runoff.indexOf(p.id) < 0; }));
-        $('boardTitle').textContent = k === 'runoff' ? 'المتعادلين' : 'التلميحات';
-        $('boardSub').textContent = 'الفئة: ' + G.cat;
-        $('blist').innerHTML = list.map(function (p) {
-            var dim = p.left || (k === 'runoff' && G.runoff && G.runoff.indexOf(p.id) < 0);
-            return '<div class="brow' + (dim ? ' left' : '') + ((k === 'vote' || k === 'runoff') && p.voted ? ' voted' : '') + '"><span class="av">' + av(p, 36) + '</span><div class="col"><div class="nm"><span>' + esc(p.name) + '</span>' + ((k === 'vote' || k === 'runoff') && p.voted ? '<i>✓ صوّت</i>' : '') + '</div>' +
-                '<div class="tx' + (allHints(p).length ? '' : ' none') + '">' + (allHints(p).length ? allHints(p).map(esc).join('<i class="sep"> · </i>') : 'لم يرسل تلميحًا') + '</div></div></div>';
+    // شبكة التصويت: بطاقة لكل لاعب برقمه وصورته واسمه وتلميحاته (بالتصويت الفاصل: المتعادلين بس)
+    var votesKey = '';
+    function renderVotes(G, k) {
+        var list = G.players.filter(function (p) { return !p.left; }).sort(function (a, b) { return a.seat - b.seat; });
+        if (k === 'runoff' && G.runoff) list = list.filter(function (p) { return G.runoff.indexOf(p.id) >= 0; });
+        var key = JSON.stringify([k, list.map(function (p) { return [p.id, p.voted, allHints(p)]; })]);
+        if (key === votesKey) return; votesKey = key;
+        var n = list.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 24 ? 4 : 5, el = $('votes');
+        el.style.setProperty('--cols', cols); el.classList.toggle('many', n > 20);
+        el.innerHTML = list.map(function (p, i) {
+            var hs = allHints(p);
+            return '<div class="vc' + (p.voted ? ' voted' : '') + (k === 'runoff' ? ' cand' : '') + '" style="animation-delay:' + Math.min(i * 0.03, 0.6) + 's">' +
+                (p.voted ? '<span class="did">✓ صوّت</span>' : '') + '<span class="num">' + (p.seat + 1) + '</span><span class="ph">' + av(p, 54) + '</span>' +
+                '<div class="col"><span class="nm">' + esc(p.name) + '</span><div class="hs">' +
+                (hs.length ? hs.map(function (h) { return '<span>' + esc(h) + '</span>'; }).join('') : '<span class="none">ما كتب تلميح</span>') + '</div></div></div>';
         }).join('');
-        // الخط يصغر لو اللاعبين كثير عشان القائمة تبان كاملة
-        // أعداد كبيرة: عمودين وخط أصغر، والقائمة تنسحب
-        var n = list.length; $('blist').style.zoom = n > 40 ? '.62' : n > 12 ? '.72' : n > 9 ? '.85' : '';
-        $('blist').style.display = n > 20 ? 'grid' : ''; $('blist').style.gridTemplateColumns = n > 20 ? '1fr 1fr' : ''; $('blist').style.overflowY = n > 20 ? 'auto' : '';
     }
 
     function caption(c) {

@@ -145,26 +145,6 @@ function drawName(sp, name, p, ring, dim) {
     ctx.fillText(nm, cx - AV / 2 - 14, cy + 2, tw);
     tex.needsUpdate = true;
 }
-/** بطاقة تلميحات اللاعب فوق اسمه بالتصويت: كل اللي كتبه (كل جولة تلميح) بخط كبير، ولو ما كتب شي «—» */
-function drawHints(sp, list, dim) {
-    const key = list.join('\u0001') + '|' + dim + '|' + FONTS_OK; if (sp.userData.key === key) return; sp.userData.key = key;
-    const { c, tex } = sp.userData, ctx = c.getContext('2d'), W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-    const txt = list.length ? list.join('  ·  ') : '—';
-    let fs = 46; ctx.direction = 'rtl';
-    do { ctx.font = '700 ' + fs + 'px ' + FONT; } while (ctx.measureText(txt).width > W - 70 && (fs -= 2) > 22);
-    const tw = Math.min(W - 70, ctx.measureText(txt).width), bw = Math.max(150, tw + 56), x = (W - bw) / 2, y = 8, h = H - 34;
-    ctx.globalAlpha = dim ? 0.55 : 1;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
-    roundRect(ctx, x, y, bw, h, 30); ctx.fillStyle = list.length ? 'rgba(236,230,255,.96)' : 'rgba(60,55,80,.88)'; ctx.fill();
-    // ذيل صغير يأشّر على الاسم تحت
-    ctx.beginPath(); ctx.moveTo(W / 2 - 16, y + h - 1); ctx.lineTo(W / 2, y + h + 18); ctx.lineTo(W / 2 + 16, y + h - 1); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 4; ctx.strokeStyle = list.length ? 'rgba(171,152,240,.9)' : 'rgba(255,255,255,.2)'; roundRect(ctx, x, y, bw, h, 30); ctx.stroke();
-    ctx.fillStyle = list.length ? '#241a4a' : '#c9c1de'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(txt, W / 2, y + h / 2 + 2, W - 70);
-    tex.needsUpdate = true;
-}
 const BADGE = {
     typing: { bg: '#7c3aed', t: '✍', fs: 64 }, sent: { bg: '#16a34a', t: '✓', fs: 74 }, none: { bg: '#52525b', t: '✕', fs: 64 },
     voted: { bg: '#a78bfa', t: '✓', fs: 74 }, out: { bg: '#e2483d', t: '📵', fs: 60 }, in: { bg: '#2f7de1', t: '📶', fs: 60 }
@@ -537,9 +517,8 @@ export function createStage(container, getFrame, opts) {
         const ch = buildFigure(p, nNow > Q.liteAbove); root.add(ch);
         const name = sprite(512, 108, 0.85, 10); root.add(name);
         const badge = sprite(128, 128, 0.7, 12); badge.visible = false; root.add(badge);
-        const hintTag = sprite(768, 140, 0.95, 11); hintTag.visible = false; root.add(hintTag);
         scene.add(root);
-        return { root, glow, ch, name, badge, hintTag, look: lookKey(p), U: ch.userData, acc: 0, idx: figs.size, home: new THREE.Vector3(), podH: 0, hop: -1, ph: Math.random() * 6, scale: 0.001, flash: 0, lastSent: false };
+        return { root, glow, ch, name, badge, look: lookKey(p), U: ch.userData, acc: 0, idx: figs.size, home: new THREE.Vector3(), podH: 0, hop: -1, ph: Math.random() * 6, scale: 0.001, flash: 0, lastSent: false };
     }
     function dropFig(f) {
         // أجزاء شخصية البروفايل تنظّفها dispose حقها (بعض أشكالها مشتركة بين الشخصيات)
@@ -713,19 +692,9 @@ export function createStage(container, getFrame, opts) {
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
             f.name.position.copy(f.ch.position); f.name.position.y += 3.35;
-            const showHints = (k === 'vote' || k === 'runoff') && !p.left;
-            f.hintTag.visible = showHints;
-            // بالتصويت الكاميرا بعيدة: الاسم وبطاقة التلميحات يكبرون مع المسافة عشان ينقرون
-            const big = showHints ? Math.max(1, Math.min(2.2, cam.position.distanceTo(f.root.position) / 16)) : 1;
-            if (f.name.userData.big !== big) { f.name.userData.big = big; f.name.scale.set(0.85 * 512 / 108 * big, 0.85 * big, 1); f.hintTag.scale.set(0.95 * 768 / 140 * big, 0.95 * big, 1); }
-            f.name.position.y += 0.43 * (big - 1);   // الاسم الكبير يرتفع عشان ما يغطي الراس
-            if (showHints) {
-                drawHints(f.hintTag, (gp.hints || []).concat(gp.hint || []).filter(Boolean), !!(G.runoff && G.runoff.indexOf(p.id) < 0));
-                f.hintTag.position.copy(f.ch.position); f.hintTag.position.y = f.name.position.y + 0.9 * big;
-            }
             f.badge.position.copy(f.ch.position);
             if (badge === 'typing') { const a = -f.root.rotation.y; f.badge.position.x += Math.cos(a) * 1.0; f.badge.position.z -= Math.sin(a) * 1.0; f.badge.position.y += 2.85; }   // فقاعة الكتابة جنب الرأس
-            else f.badge.position.y += (k === 'vote' || k === 'runoff') && !p.left ? 3.35 + 0.43 * (big - 1) + 1.75 * big : 4.1;
+            else f.badge.position.y += 4.1;
         });
 
         // ---- بقع منطقة الإشارة
@@ -848,14 +817,8 @@ export function createStage(container, getFrame, opts) {
                 const cyc = Math.floor(el / 2200), f = figs.get(G.runoff[cyc % G.runoff.length]);
                 if (f) { const s = setShot('run-' + cyc, { cut: true, subject: f.p.id, close: true, rate: 4 }); face(f, s, 3.4, cyc % 2 ? -0.35 : 0.35, 0.4); return; }
             }
-            // التصويت: لقطة واسعة (بطاقات التلميحات فوق الأسماء) وبينها وجه كل لاعب بدوره، واسمه وتلميحاته أسفل الشاشة
-            const vc = Math.floor(el / 3500);
-            if (vc % 2 === 1 && live.length) {
-                const f = live[((vc - 1) / 2) % live.length], s = setShot('vote-face-' + vc, { cut: true, subject: f.p.id, close: true, rate: 4 });
-                face(f, s, 3.6 * Math.min(far, 1.3), vc % 4 === 1 ? 0.35 : -0.35, 0.3); return;
-            }
-            // الواسعة: درون فوق السطح بزاوية مايلة يدور ببطء، عشان تنقرا بطاقات التلميحات فوق الأسماء
-            const s = setShot('vote-top-' + vc, { cut: vc > 0, rate: 1.6 }), a = vc * 0.5 + s * 0.035;
+            // التصويت: درون فوق السطح بزاوية مايلة يدور ببطء (خلف شبكة بطاقات التصويت)
+            const s = setShot('vote-top', { cut: false, rate: 1.6 }), a = s * 0.035;
             P.set(Math.sin(a) * 10, 26 * Math.min(far, 1.3) * SF, ROOF.cz + 26 * far * SF + Math.cos(a) * 4); Lk.set(0, 0, ROOF.cz - 2.5); return;
         }
         const af = accused && figs.get(accused);
