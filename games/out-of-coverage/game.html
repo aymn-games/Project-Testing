@@ -120,7 +120,8 @@ button { font-family: inherit; cursor: pointer; }
 .vc.voted { border-color: rgba(134,200,160,.5); }
 .vc.dim { opacity: .35; }
 .vc.cand { border-color: rgba(226,140,140,.6); }
-.vc .num { flex: none; min-width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(180deg, #8a7bd0, #6253ad); color: #f6f3ff; font-size: 18px; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(28,18,70,.4); }
+/* رقم اللاعب: سميك وواضح (خط عريض مع حد للحروف وحافة سفلية) */
+.vc .num { flex: none; min-width: 44px; height: 44px; padding: 0 4px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(180deg, #8a7bd0, #6253ad); border: 2px solid rgba(255,255,255,.2); color: #fff; font-size: 22px; font-weight: 700; -webkit-text-stroke: 1px #fff; paint-order: stroke fill; text-shadow: 0 2px 0 rgba(28,18,70,.55); font-variant-numeric: tabular-nums; box-shadow: inset 0 -4px 0 rgba(28,18,70,.45), 0 3px 8px rgba(0,0,0,.3); }
 .vc .ph { flex: none; width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); border: 2px solid rgba(214,202,255,.3); }
 .vc .ph svg { width: 100%; height: 100%; display: block; }
 .vc .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -136,14 +137,14 @@ button { font-family: inherit; cursor: pointer; }
 .vc .ht.none { color: var(--mute); font-weight: 600; }
 /* أعداد كبيرة: أعمدة أكثر وبطاقة مضغوطة (التلميحات بسطر واحد)، و«صوّت» تصير علامة صغيرة داخل البطاقة */
 .votes.many { gap: 8px; } .votes.many .vc { gap: 8px; padding: 0 10px; border-radius: 16px; }
-.votes.many .vc .ph { width: 40px; height: 40px; } .votes.many .vc .num { min-width: 30px; height: 30px; font-size: 14px; border-radius: 10px; }
+.votes.many .vc .ph { width: 40px; height: 40px; } .votes.many .vc .num { min-width: 36px; height: 36px; font-size: 18px; border-radius: 11px; -webkit-text-stroke: .8px #fff; }
 .votes.many .vc .col { gap: 3px; } .votes.many .vc .nm { font-size: 16px; }
 .votes.many .vc .hs { flex-wrap: nowrap; } .votes.many .vc .hs span { font-size: 14px; padding: 1px 8px; flex-shrink: 1; min-width: 0; }
 .votes.many .vc .did, .votes.tiny .vc .did { top: 50%; left: 8px; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; display: grid; place-items: center; font-size: 0; }
 .votes.many .vc .did::before, .votes.tiny .vc .did::before { content: '✓'; font-size: 13px; }
 .votes.many .vc.voted .col, .votes.tiny .vc.voted .col { padding-left: 24px; }
 .votes.tiny { gap: 6px; } .votes.tiny .vc { gap: 6px; padding: 0 6px; border-radius: 12px; border-width: 1.5px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.35); }
-.votes.tiny .vc .ph { width: 28px; height: 28px; border-width: 1.5px; } .votes.tiny .vc .num { min-width: 22px; height: 22px; font-size: 11.5px; border-radius: 7px; }
+.votes.tiny .vc .ph { width: 28px; height: 28px; border-width: 1.5px; } .votes.tiny .vc .num { min-width: 27px; height: 27px; padding: 0 2px; font-size: 14.5px; border-radius: 8px; border-width: 1.5px; -webkit-text-stroke: .6px #fff; box-shadow: inset 0 -2px 0 rgba(28,18,70,.45); }
 .votes.tiny .vc .col { gap: 1px; } .votes.tiny .vc .nm { font-size: 13px; line-height: 1.2; }
 .votes.tiny .vc .hs { flex-wrap: nowrap; gap: 3px; } .votes.tiny .vc .hs span { font-size: 11.5px; padding: 0 5px; border-radius: 6px; border-width: 1px; line-height: 1.45; flex-shrink: 1; min-width: 0; }
 .votes.tiny .vc .did { width: 18px; height: 18px; left: 5px; } .votes.tiny .vc .did::before { font-size: 11px; }
@@ -153,7 +154,10 @@ button { font-family: inherit; cursor: pointer; }
 .vmeter { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(248,113,113,.35); text-align: center; box-shadow: 0 8px 26px rgba(0,0,0,.5); }
 .vmeter b { font-size: 26px; font-weight: 700; }
 .vmeter span { color: var(--mute); font-size: 14px; font-weight: 600; }
-.vmeter .dots { display: flex; gap: 5px; justify-content: center; margin-top: 6px; flex-wrap: wrap; max-width: 420px; }
+/* نقاط اللي صوّتوا: صف واحد دايماً — دوائر للعدد القليل، وشرائح أنحف تتقاسم نفس العرض لما يكثرون */
+.vmeter .dots { display: flex; gap: 5px; justify-content: center; align-items: center; margin-top: 7px; flex-wrap: nowrap; width: min(560px, 60vw); }
+.vmeter .dots.bar { gap: 2px; }
+.vmeter .dots.bar i { flex: 1 1 0; min-width: 0; width: auto; height: 12px; border-radius: 3px; transform: none !important; box-shadow: none; }
 .vmeter .dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.15); transition: background .3s, transform .3s; }
 .vmeter .dots i.on { background: #f87171; transform: scale(1.15); box-shadow: 0 0 8px #f87171; }
 
@@ -430,6 +434,7 @@ button { font-family: inherit; cursor: pointer; }
         if (voting) {
             var voters = G.players.filter(function (p) { return !p.left; }), done = voters.filter(function (p) { return p.voted; }).length;
             $('vCount').textContent = done; $('vOf').textContent = 'من ' + voters.length + ' صوّتوا · التصويت سري';
+            $('vDots').classList.toggle('bar', voters.length > 30);
             $('vDots').innerHTML = voters.map(function (p) { return '<i class="' + (p.voted ? 'on' : '') + '"></i>'; }).join('');
         }
         renderCaption(G, k, now);
