@@ -1,0 +1,134 @@
+/* «خارج التغطية» — الشكل الناعم السميك لكل الأزرار والتبويبات والخيارات.
+   يتحمّل آخر شي بالأربع صفحات (index / lobby / game / join) بعد تنسيق كل صفحة، فيغطي عليه.
+   الألوان: بنفسجي فاتح هادي (لافندر) بدل البنفسجي الحاد والتوهّج النيون،
+   والأزرار سميكة: حدود 2px، ارتفاع أكبر، خط عريض، وحافة سفلية تعطيها عمق (مثل زر مضغوط). */
+:root {
+    --c: #b9a8f5; --c2: #cdbffb; --c3: #e4dcff; --g1: #a28ff0; --g2: #c0b0f8;
+    --c-bd: rgba(197,184,250,.32); --c-bd2: rgba(197,184,250,.55); --c-soft: rgba(197,184,250,.1);
+    --c-halo: rgba(185,168,245,.16); --c-glow: rgba(185,168,245,.22); --agp-accent: #b9a8f5;
+    --sf-ink: #241a4a;                                                     /* نص داكن فوق الأزرار الفاتحة */
+    --sf-fill: linear-gradient(180deg, #d9cffd 0%, #bcabf6 55%, #ab98f0 100%);
+    --sf-fill-hi: linear-gradient(180deg, #e2d9ff 0%, #c6b6f9 55%, #b4a2f3 100%);
+    --sf-edge: inset 0 -4px 0 rgba(70,48,150,.28), inset 0 1px 0 rgba(255,255,255,.55);
+    --sf-lift: 0 10px 24px rgba(140,115,230,.22);
+    --sf-ghost: linear-gradient(180deg, rgba(220,210,255,.13), rgba(220,210,255,.06));
+    --sf-ghost-bd: rgba(214,202,255,.26);
+    --sf-ghost-edge: inset 0 -3px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.1);
+    --sf-red: #f3a9a9; --sf-red-bd: rgba(243,169,169,.34);
+}
+
+/* ===== الأزرار الرئيسية (ابدأ، الدخول للوبي، التالي، ادخل اللعبة، إنهاء الدفعة...) ===== */
+.cta, .skip, .btn, .btn-red {
+    border: 2px solid rgba(255,255,255,.42) !important; color: var(--sf-ink) !important; font-weight: 800 !important;
+    background: var(--sf-fill) !important; box-shadow: var(--sf-edge), var(--sf-lift) !important; letter-spacing: .2px;
+}
+.cta, .skip, .btn { border-radius: 22px !important; }
+.cta { height: clamp(60px,7.4vh,70px) !important; font-size: clamp(19px,1.7vw,22px) !important; }
+.skip { height: 62px !important; padding: 0 30px !important; font-size: 18px !important; }
+.btn { min-height: 62px; font-size: 18px !important; }
+.cta:hover, .skip:hover, .btn:hover { background: var(--sf-fill-hi) !important; filter: none !important; }
+.cta:active, .skip:active, .btn:active { transform: translateY(2px) !important; box-shadow: inset 0 -1px 0 rgba(70,48,150,.28), 0 4px 12px rgba(140,115,230,.18) !important; }
+.cta[disabled], .btn[disabled] { opacity: .5 !important; }
+.cta svg, .skip svg { stroke-width: 3; }
+/* الزر الثانوي (رجوع للوبي، غيّر شكل شخصيتي، إلغاء) */
+.btn.ghost, .btn.alt, .btn-ghost {
+    background: var(--sf-ghost) !important; border: 2px solid var(--sf-ghost-bd) !important; color: var(--c3) !important;
+    box-shadow: var(--sf-ghost-edge), 0 8px 20px rgba(0,0,0,.22) !important; font-weight: 800 !important;
+}
+.btn.ghost:hover, .btn.alt:hover, .btn-ghost:hover { background: linear-gradient(180deg, rgba(220,210,255,.2), rgba(220,210,255,.09)) !important; }
+/* الأحمر الناعم (تأكيد الخروج) */
+.btn-red { background: linear-gradient(180deg, #fbc4c4, #f0a2a2 60%, #e99191) !important; color: #4a1616 !important; box-shadow: inset 0 -4px 0 rgba(140,40,40,.25), inset 0 1px 0 rgba(255,255,255,.5), 0 10px 24px rgba(240,140,140,.2) !important; }
+.dlg .two button { height: 56px !important; border-radius: 20px !important; font-size: 16px !important; }
+
+/* ===== أزرار الهيدر (خروج، الإعدادات، الصوت) ===== */
+.hbtn, .tbtn, .ghost:not(.btn) {
+    height: 46px !important; padding: 0 18px !important; border-radius: 16px !important; font-weight: 700 !important;
+    border: 2px solid var(--sf-ghost-bd) !important; background: var(--sf-ghost) !important; color: var(--c3) !important;
+    box-shadow: var(--sf-ghost-edge), 0 6px 16px rgba(0,0,0,.22) !important;
+}
+.hbtn:hover, .tbtn:hover { background: linear-gradient(180deg, rgba(220,210,255,.22), rgba(220,210,255,.1)) !important; transform: none; }
+.hbtn svg { stroke-width: 2.6; }
+.hbtn.exit, .tbtn.exit, .ghost:not(.btn) { color: var(--sf-red) !important; border-color: var(--sf-red-bd) !important; background: linear-gradient(180deg, rgba(243,169,169,.12), rgba(243,169,169,.05)) !important; }
+.ghost:not(.btn) { height: 42px !important; border-radius: 14px !important; }
+.vol { height: 46px !important; border-radius: 16px !important; border: 2px solid var(--sf-ghost-bd) !important; background: var(--sf-ghost) !important; box-shadow: var(--sf-ghost-edge), 0 6px 16px rgba(0,0,0,.22) !important; }
+.vol .tbtn { border: 0 !important; background: transparent !important; box-shadow: none !important; height: 42px !important; }
+.vol .vb { width: 34px; height: 34px; border-radius: 11px; border: 2px solid rgba(255,255,255,.4); background: var(--sf-fill); color: var(--sf-ink); font-weight: 800; box-shadow: inset 0 -3px 0 rgba(70,48,150,.25); }
+.vol .vbar { height: 10px; border-radius: 8px; }
+.vol .vbar i, .tline i { background: linear-gradient(90deg, #ab98f0, #d3c7fc) !important; }
+
+/* ===== مجموعات الاختيار (عدد التلميحات، الرسومات) ===== */
+.pills { gap: 6px !important; padding: 5px !important; border: 2px solid rgba(214,202,255,.16) !important; background: rgba(214,202,255,.06) !important; }
+.pills button {
+    height: 44px !important; min-width: 46px; padding: 0 13px !important; border-radius: 999px !important;
+    font-size: 15px !important; font-weight: 700 !important; color: #c9c1de !important; border: 2px solid transparent !important;
+}
+.pills button:hover { background: rgba(214,202,255,.1) !important; color: #fff !important; }
+.pills button.on {
+    color: var(--sf-ink) !important; font-weight: 800 !important; background: var(--sf-fill) !important;
+    border-color: rgba(255,255,255,.45) !important; box-shadow: inset 0 -3px 0 rgba(70,48,150,.26), 0 6px 14px rgba(140,115,230,.2) !important;
+}
+
+/* ===== العدّاد (عدد اللاعبين، كم واحد برا السالفة) ===== */
+.stepper { gap: 6px !important; padding: 5px !important; border: 2px solid rgba(214,202,255,.16) !important; background: rgba(214,202,255,.06) !important; }
+.stepper button {
+    width: 42px !important; height: 42px !important; font-size: 22px !important; font-weight: 800 !important;
+    border: 2px solid rgba(255,255,255,.4) !important; background: var(--sf-fill) !important; color: var(--sf-ink) !important;
+    box-shadow: inset 0 -3px 0 rgba(70,48,150,.26) !important;
+}
+.stepper button:hover { background: var(--sf-fill-hi) !important; color: var(--sf-ink) !important; }
+.stepper button:active { transform: translateY(1px); }
+.stepper button:disabled { opacity: .35 !important; background: rgba(214,202,255,.12) !important; border-color: transparent !important; box-shadow: none !important; color: #c9c1de !important; }
+.stepper output, .stepper .num { font-size: 20px !important; font-weight: 800 !important; color: var(--c3) !important; }
+.stepper .num { width: 70px !important; height: 42px !important; }
+.stepper .num:focus { background: rgba(214,202,255,.12) !important; box-shadow: inset 0 0 0 2px var(--c-bd2) !important; }
+
+/* ===== كروت الإعدادات والأقسام ===== */
+.sec { border: 2px solid rgba(214,202,255,.12) !important; border-radius: 28px !important; }
+.sec-n { width: 34px !important; height: 34px !important; background: var(--sf-fill) !important; color: var(--sf-ink) !important; font-weight: 800 !important; box-shadow: inset 0 -2px 0 rgba(70,48,150,.25); }
+.sec-t { font-weight: 800 !important; }
+.row .lbl b { font-weight: 700 !important; font-size: clamp(15px,1.15vw,17px) !important; }
+.scroll.fit .row + .row { border-top: 2px solid rgba(255,255,255,.05) !important; }
+.gfx-auto { color: var(--c2) !important; }
+.pill { height: 34px !important; border: 2px solid var(--c-bd) !important; background: var(--c-soft) !important; font-weight: 700 !important; }
+.pill .dot { box-shadow: none !important; }
+.title { background: linear-gradient(180deg, #f6f3ff, #cdbffb) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+.logo img { filter: drop-shadow(0 0 12px rgba(185,168,245,.3)) !important; }
+
+/* ===== اللوبي ===== */
+.team { border: 2px solid var(--c-bd2) !important; box-shadow: 0 20px 60px rgba(0,0,0,.3), 0 0 40px var(--c-halo) !important; }
+.team-name i { box-shadow: none !important; }
+.chips .chip { height: 38px !important; padding: 0 16px !important; border: 2px solid rgba(214,202,255,.18) !important; background: rgba(214,202,255,.08) !important; font-weight: 700 !important; }
+.team .count { border: 2px solid var(--c-bd) !important; }
+.code { border: 2.5px dashed var(--c2) !important; color: var(--c2) !important; background: rgba(214,202,255,.08) !important; }
+.qr { box-shadow: 0 0 0 3px var(--c-bd2), 0 10px 30px rgba(0,0,0,.4) !important; }
+.plain { border: 2px solid rgba(214,202,255,.12) !important; background: rgba(214,202,255,.05) !important; }
+.plain .av { border-width: 2px !important; }
+.x { width: 32px !important; height: 32px !important; border-radius: 10px !important; background: rgba(243,169,169,.1) !important; color: var(--sf-red) !important; }
+.steps-note { border: 2px solid var(--c-bd) !important; }
+
+/* ===== شاشة البث ===== */
+.banner, .mini, .board, .pchip { border-width: 2px !important; }
+.banner .title { color: var(--c2) !important; }
+.banner .prog i { height: 8px !important; }
+.banner .prog i.on { box-shadow: none !important; }
+.code-chip, .room-chip { border: 2px solid var(--c-bd) !important; background: rgba(214,202,255,.1) !important; color: var(--c3) !important; }
+.stat { border-width: 2px !important; background: rgba(214,202,255,.08) !important; }
+.rk.top { background: rgba(214,202,255,.12) !important; }
+
+/* ===== جوال اللاعب ===== */
+input.in { border: 2px solid rgba(214,202,255,.3) !important; height: 62px !important; border-radius: 20px !important; }
+input.in:focus { border-color: var(--c2) !important; box-shadow: 0 0 0 4px rgba(214,202,255,.14) !important; }
+.mini-word button {
+    height: 42px !important; border-radius: 14px !important; font-weight: 800 !important;
+    border: 2px solid rgba(255,255,255,.4) !important; background: var(--sf-fill) !important; color: var(--sf-ink) !important;
+    box-shadow: inset 0 -3px 0 rgba(70,48,150,.26) !important;
+}
+.secret { border-width: 2px !important; background: linear-gradient(160deg, rgba(185,168,245,.24), rgba(20,16,32,.9)) !important; }
+.secret.out { background: linear-gradient(160deg, rgba(243,169,169,.2), rgba(20,16,32,.9)) !important; border-color: var(--sf-red-bd) !important; }
+.row.sel { border: 2px solid var(--c2) !important; background: rgba(214,202,255,.14) !important; }
+.row .radio { width: 28px !important; height: 28px !important; border-width: 2.5px !important; }
+.row.sel .radio { border-color: var(--c2) !important; background: radial-gradient(circle, var(--c2) 45%, transparent 50%) !important; }
+.clock { border: 2px solid rgba(214,202,255,.14); }
+.tline { height: 7px !important; }
+.turn { border-color: var(--c-bd2) !important; }
+.brand i { background: var(--sf-fill) !important; }
