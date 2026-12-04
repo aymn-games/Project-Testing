@@ -1,4 +1,4 @@
-/* «خارج التغطية» — شاشة الإعدادات للمذيع، نسخة من تنسيق «المافيا» (games/mafia/mafia-host.css)
+/* «برا السالفة» — شاشة الإعدادات للمذيع، نسخة من تنسيق «المافيا» (games/mafia/mafia-host.css)
    اللي هو نفسه تنسيق «روليت الإقصاء»: نفس الألوان البنفسجية، الهيدر الزجاجي، العنوان المتدرّج وكروت الأقسام.
    صفوف الإعدادات حسب قاعدة المنصة: العنوان يمين وعنصر التحكم يسار (flex + space-between). */
 :root {
@@ -108,14 +108,14 @@ a { color: var(--c); } a:hover { color: var(--c2); }
 
 @media (max-width: 640px) { .hbtn .lbl-txt { display: none; } }
 
-/* «خارج التغطية»: مجموعة أزرار كبسولة لإعدادات الاختيار (pick) — نفس شكل agp-pill-group بالمنصة */
+/* «برا السالفة»: مجموعة أزرار كبسولة لإعدادات الاختيار (pick) — نفس شكل agp-pill-group بالمنصة */
 .pills { flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); max-width: 62%; }
 .pills button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--sub2); font: 600 13px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; white-space: nowrap; }
 .pills button:hover { color: #fff; background: rgba(255,255,255,.06); }
 .pills button.on { color: #fff; background: rgba(139,92,246,.22); border-color: var(--c-bd2); box-shadow: 0 0 12px var(--c-glow); }
 .pills.wrap { border-radius: 18px; }
 
-/* «خارج التغطية»: خانة نص (كلمة الدخول) — نفس خانة «كلمة الدخول» بروليت الإقصاء */
+/* «برا السالفة»: خانة نص (كلمة الدخول) — نفس خانة «كلمة الدخول» بروليت الإقصاء */
 .tin { flex-shrink: 0; width: min(240px, 52%); height: 40px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); color: #fff; font: 600 14px 'IBM Plex Sans Arabic', sans-serif; text-align: center; }
 .tin::placeholder { color: #6f6a7c; }
 .tin:focus { outline: none; border-color: rgba(167,139,250,.5); box-shadow: 0 0 0 3px rgba(139,92,246,.15); }

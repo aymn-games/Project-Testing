@@ -1,5 +1,5 @@
 /**
- * «خارج التغطية» — اتصال الشاشات بخادم اللعبة (backend/coverage/coverage-server.js).
+ * «برا السالفة» — اتصال الشاشات بخادم اللعبة (backend/coverage/coverage-server.js).
  * نفس أسلوب games/mafia/mafia-net.js: اتصال WebSocket واحد يعيد الاتصال تلقائياً،
  * وعند كل (إعادة) اتصال تُستدعى onOpen عشان الشاشة ترسل host/resume.
  *

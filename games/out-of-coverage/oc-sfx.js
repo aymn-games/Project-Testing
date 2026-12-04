@@ -1,5 +1,5 @@
 /**
- * «خارج التغطية» — مؤثرات شاشة البث (Web Audio، كلها مولّدة بالكود بدون ملفات، نفس أسلوب mafia-sfx.js).
+ * «برا السالفة» — مؤثرات شاشة البث (Web Audio، كلها مولّدة بالكود بدون ملفات، نفس أسلوب mafia-sfx.js).
  *
  * OCSfx.cue(k)   join · start · deal · batch · sent · timeup · vote · cast · drum · reveal
  *                · caught · innocent · guessOk · guessFail · win · tick

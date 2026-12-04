@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0814">
-<title>خارج التغطية — العب من جوالك</title>
+<title>برا السالفة — العب من جوالك</title>
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -99,13 +99,23 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .pts { display: inline-block; margin-top: 8px; padding: 6px 16px; border-radius: 999px; background: rgba(34,197,94,.18); color: #86efac; font-weight: 700; }
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: rgba(12,10,20,.95); border: 1px solid rgba(248,113,113,.45); color: #fca5a5; font-weight: 600; font-size: 14px; z-index: 9; max-width: 90%; text-align: center; }
 .net { text-align: center; font-size: 12px; color: #fcd34d; }
+/* التخمين الأخير: ٨ كلمات بكروت سميكة، عمودين */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.ch { min-height: 62px; padding: 8px 10px; border-radius: 18px; border: 2px solid rgba(214,202,255,.22); background: rgba(214,202,255,.08); color: #f6f3ff; font: 700 18px 'IBM Plex Sans Arabic', system-ui, sans-serif; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); cursor: pointer; transition: transform .12s, border-color .2s, background .2s; }
+.ch:active { transform: translateY(1px); }
+.ch.sel { border-color: #b9a8ff; background: linear-gradient(180deg, #8a7bd0, #6253ad); box-shadow: inset 0 -4px 0 rgba(28,18,70,.4), inset 0 1px 0 rgba(255,255,255,.22); }
+.ch.ok { border-color: rgba(134,200,160,.8); background: rgba(78,154,110,.35); }
+.ch.bad { border-color: rgba(226,140,140,.7); background: rgba(190,80,80,.25); }
+.ch[disabled] { cursor: default; }
+.ch.dimc { opacity: .55; }
+.whos { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; text-align: right; }
 </style>
 <link rel="stylesheet" href="oc-soft.css">
 </head>
 <body>
 <div class="app">
     <div class="top">
-        <div class="brand"><i>📵</i>خارج التغطية</div>
+        <div class="brand"><i>📵</i>برا السالفة</div>
         <div style="display:flex;gap:8px;align-items:center"><span class="room-chip hide" id="roomChip"></span><button class="ghost hide" id="leaveBtn" type="button">خروج</button></div>
     </div>
     <div class="net hide" id="net">جاري الاتصال…</div>
@@ -158,7 +168,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
     var qs = new URLSearchParams(location.search);
-    var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, room: null, G: null, reveal: false, pickVote: null, draft: '', guessDraft: '' };
+    var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, room: null, G: null, reveal: false, pickVote: null, pickGuess: null, draft: '' };
     var saved = NET.me();
     if (saved && (!S.code || saved.room === S.code)) { S.code = saved.room; S.me = saved; }
 
@@ -220,8 +230,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     function onState(G) {
         var prevK = S.G && S.G.stage.k, prevMid = S.G && S.G.mid;
         S.G = G;
-        if (G.mid !== prevMid) { S.reveal = false; S.draft = ''; S.guessDraft = ''; S.pickVote = null; }
-        if (G.stage.k !== prevK) { S.pickVote = null; if (navigator.vibrate && (G.stage.k === 'vote' || (G.stage.k === 'write' && G.me && G.me.batch === G.batch) || (G.stage.k === 'guess' && G.accused === S.me.id))) try { navigator.vibrate(120); } catch (e) { } }
+        if (G.mid !== prevMid) { S.reveal = false; S.draft = ''; S.pickGuess = null; S.pickVote = null; }
+        if (G.stage.k !== prevK) { S.pickVote = null; S.pickGuess = null; if (navigator.vibrate && (G.stage.k === 'vote' || (G.stage.k === 'write' && G.me && G.me.batch === G.batch) || (G.stage.k === 'guess' && (G.guessers || []).indexOf(S.me.id) >= 0))) try { navigator.vibrate(120); } catch (e) { } }
         render();
     }
     function myPlayer() { return S.room && S.me && S.room.players.find(function (p) { return p.id === S.me.id; }); }
@@ -244,12 +254,12 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     function wordCard(full) {
         var me = S.G.me, blank = me.out && !me.word;
         var w = blank ? 'بدون كلمة' : me.word;
-        if (!full) return '<div class="mini-word"><span>' + (me.out ? '📵 أنت خارج التغطية · ' : 'كلمتك: ') + '<b>' + (S.reveal ? esc(w) : '••••') + '</b></span><button type="button" data-act="peek">' + (S.reveal ? 'إخفاء' : 'إظهار') + '</button></div>';
+        if (!full) return '<div class="mini-word"><span>' + (me.out ? '📵 أنت برا السالفة · ' : 'كلمتك: ') + '<b>' + (S.reveal ? esc(w) : '••••') + '</b></span><button type="button" data-act="peek">' + (S.reveal ? 'إخفاء' : 'إظهار') + '</button></div>';
         var ins = me.out
             ? (blank ? 'ما عندك كلمة! الفئة: <b>' + esc(S.G.cat) + '</b>. اسمع تلميحات الباقين واكتب تلميح عام يمشي معهم، وحاول تعرف كلمتهم.' : 'كلمتك تختلف عن كلمة الباقين. اكتب تلميح عام يمشي مع الكلمتين، وحاول تكتشف كلمتهم.')
             : 'اكتب تلميح قصير يوصف الكلمة بدون ما تذكرها، ودوّر على اللي تلميحه ما يركب.';
         return '<div class="secret' + (me.out ? ' out' : '') + '"><small>' + (me.out ? 'دورك' : 'كلمتك السرية') + ' · الفئة: ' + esc(S.G.cat) + '</small>' +
-            '<div class="w">' + esc(w) + '</div><span class="role">' + (me.out ? '📵 أنت خارج التغطية' : '📶 أنت داخل التغطية') + '</span>' +
+            '<div class="w">' + esc(w) + '</div><span class="role">' + (me.out ? '📵 أنت برا السالفة' : '📶 أنت داخل السالفة') + '</span>' +
             '<div class="ins">' + ins + '</div><div class="warn">🤫 لا تخلّي أحد يشوف شاشتك</div></div>';
     }
     /** تلميحات اللاعب كلها: الجولات اللي خلصت، وتلميح الجولة الحالية لو انكشف (onlyNow = الحالي بس) */
@@ -273,7 +283,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         tickClock();
         var inBatch = me.batch === G.batch;
         // نعيد رسم المحتوى بس لو تغيّر شي يخصه (عشان ما ينمسح اللي يكتبه اللاعب)
-        var key = [k, G.stage.seq, S.reveal, me.hint, me.vote, me.guess, S.pickVote, G.round, JSON.stringify(G.players.map(function (p) { return [p.hint, p.hints, p.sent, p.voted, p.left]; })), G.accused, G.accusedOut, G.guessOk, !!G.result, S.room && JSON.stringify(S.room.scores)].join('|');
+        var key = [k, G.stage.seq, S.reveal, me.hint, me.vote, me.guess, S.pickVote, S.pickGuess, G.round, JSON.stringify(G.players.map(function (p) { return [p.hint, p.hints, p.sent, p.voted, p.left, p.picked, p.guess]; })), G.accused, G.accusedOut, G.guessOk, !!G.result, S.room && JSON.stringify(S.room.scores)].join('|');
         if (key === lastKey) return; lastKey = key;
         var html = '';
         if (me.left) html = '<div class="card big"><div class="e">🚪</div><h2>طلعت من المباراة</h2></div>';
@@ -301,8 +311,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
             } else {
                 var cands = G.players.filter(function (p) { return !p.left && p.id !== S.me.id; });
                 var tied = (G.runoff || []).map(function (id) { var q = P(id); return q ? q.name : ''; }).filter(Boolean);
-                html += '<div class="card"><h2>' + (k === 'runoff' ? '⚖️ تعادل! صوّت بين المتعادلين' : '🗳️ مين خارج التغطية؟') + '</h2>' +
-                    (k === 'runoff' ? '<p class="why">تعادلت الأصوات بين <b>' + tied.map(esc).join('</b> و<b>') + '</b>، فاختار واحد منهم بس.<br>لو واحد أخذ أصوات أكثر ينكشف، ولو تعادلوا مرة ثانية ما أحد ينكشف ويفوز خارج التغطية.</p>' : '') +
+                html += '<div class="card"><h2>' + (k === 'runoff' ? '⚖️ تعادل! صوّت بين المتعادلين' : '🗳️ مين برا السالفة؟') + '</h2>' +
+                    (k === 'runoff' ? '<p class="why">تعادلت الأصوات بين <b>' + tied.map(esc).join('</b> و<b>') + '</b>، فاختار واحد منهم بس.<br>لو واحد أخذ أصوات أكثر ينكشف، ولو تعادلوا مرة ثانية ما أحد ينكشف ويفوز برا السالفة.</p>' : '') +
                     '<div class="list">' + cands.map(function (p) {
                     var ok = k !== 'runoff' || (G.runoff || []).indexOf(p.id) >= 0;
                     return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + hintsTxt(p) + '</div></div><span class="radio"></span></div>';
@@ -312,22 +322,32 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         else if (k === 'reveal') html = '<div class="card big"><div class="e">🥁</div><h2>لحظة الكشف…</h2><p>تابع شاشة البث</p></div>';
         else if (k === 'unmask') {
             var a = P(G.accused), mine = G.accused === S.me.id;
-            html = '<div class="card big"><div class="e">' + (G.accusedOut ? '📵' : '📶') + '</div><h2>' + (mine ? 'الأصوات عليك!' : esc(a ? a.name : '')) + '</h2><p>' + (G.accusedOut ? (mine ? 'انكشفت!' : 'طلع خارج التغطية!') : 'طلع بريء!') + '</p></div>';
+            html = '<div class="card big"><div class="e">' + (G.accusedOut ? '📵' : '📶') + '</div><h2>' + (mine ? 'الأصوات عليك!' : esc(a ? a.name : '')) + '</h2><p>' + (G.accusedOut ? (mine ? 'انكشفت!' : 'طلع برا السالفة!') : 'طلع بريء!') + '</p></div>';
         }
         else if (k === 'guess') {
-            if (G.accused === S.me.id && !me.guess) {
-                html = '<div class="card turn"><h2>🎯 فرصتك الأخيرة</h2><p>انكشفت! خمّن كلمة الباقين صح وتفوز.</p>' +
-                    '<input class="in" id="guessIn" maxlength="30" autocomplete="off" placeholder="الكلمة…" value="' + esc(S.guessDraft) + '"><button class="btn" type="button" data-act="guess">تأكيد التخمين</button></div>' +
+            var gIds = G.guessers || [], iGuess = gIds.indexOf(S.me.id) >= 0, gNames = gIds.map(function (id) { var q = P(id); return q ? esc(q.name) : ''; }).filter(Boolean);
+            if (iGuess && !me.guess) {
+                var caught = G.outcome === 'caught';
+                html = '<div class="card turn"><h2>🎯 وش كانت كلمة داخل السالفة؟</h2><p>' + (caught ? 'انكشفت! اختار الكلمة الصح وتقلب الفوز لفريقك 🔥' : 'نجوت من التصويت 😎 اختار الكلمة الصح وخذ <b style="color:#fff">+2 نقاط</b>') + '</p>' +
+                    '<div class="choices">' + G.choices.map(function (w, i) { return '<button type="button" class="ch' + (S.pickGuess === i ? ' sel' : '') + '" data-pick="' + i + '">' + esc(w) + '</button>'; }).join('') + '</div>' +
+                    '<button class="btn" type="button" data-act="guess"' + (S.pickGuess == null ? ' disabled' : '') + '>تأكيد الاختيار</button><div class="lock">🔒 فرصة وحدة بس، والاختيار نهائي</div></div>' +
                     '<div class="card"><h2>التلميحات</h2>' + hintRows() + '</div>';
-            } else if (G.accused === S.me.id) html = '<div class="card big"><div class="e">⏳</div><h2>تخمينك: ' + esc(me.guess) + '</h2><p>تابع البث…</p></div>';
-            else { var ga = P(G.accused); html = '<div class="card big"><div class="e">⏳</div><h2>' + esc(ga ? ga.name : '') + ' يخمّن الكلمة</h2><p>لو خمّنها صح يفوز</p></div>'; }
+            } else if (iGuess) html = '<div class="card big"><div class="e">⏳</div><h2>اخترت: ' + esc(me.guess) + '</h2><p>تابع البث…</p></div>';
+            else html = '<div class="card big"><div class="e">🎯</div><h2>' + (gNames.length > 1 ? 'برا السالفة يختارون الكلمة' : (gNames[0] || '') + ' يختار الكلمة') + '</h2>' +
+                '<p>' + (gNames.length > 1 ? 'برا السالفة كانوا: <b style="color:#fff">' + gNames.join('، ') + '</b><br>' : 'طلع برا السالفة!<br>') + (gNames.length > 1 ? 'عندهم' : 'عنده') + ' ٨ خيارات، وحدة منها كلمتكم</p>' +
+                '<div class="choices">' + G.choices.map(function (w) { return '<button type="button" class="ch dimc" disabled>' + esc(w) + '</button>'; }).join('') + '</div></div>';
         }
-        else if (k === 'guessed') html = '<div class="card big"><div class="e">' + (G.guessOk ? '🎯' : '❌') + '</div><h2>' + (G.guessOk ? 'خمّنها صح!' : 'تخمين غلط') + '</h2><p>الكلمة كانت <b style="color:#fff">' + esc(G.words.word) + '</b></p></div>';
+        else if (k === 'guessed') {
+            var mineG = (G.guessers || []).indexOf(S.me.id) >= 0, meP = P(S.me.id) || {};
+            if (mineG) html = '<div class="card big"><div class="e">' + (meP.guessOk ? '🎯' : '❌') + '</div><h2>' + (meP.guessOk ? 'اخترت الكلمة الصح!' : 'اختيار غلط') + '</h2><p>الكلمة كانت <b style="color:#fff">' + esc(G.words.word) + '</b>' + (meP.guess && !meP.guessOk ? ' · اخترت «' + esc(meP.guess) + '»' : !meP.guess ? ' · ما اخترت شي' : '') + '</p></div>';
+            else html = '<div class="card big"><div class="e">' + (G.guessOk ? '🎯' : '❌') + '</div><h2>' + (G.guessOk ? 'عرفوا كلمتكم!' : 'ما عرفوا كلمتكم') + '</h2><p>الكلمة: <b style="color:#fff">' + esc(G.words.word) + '</b></p>' +
+                '<div class="whos">' + (G.guessers || []).map(function (id) { var q = P(id); if (!q) return ''; return '<div class="row"><span class="a">' + LK.avatarSvg(q, 42) + '</span><div class="col"><div class="n">' + esc(q.name) + '</div><div class="h">' + (q.guess ? 'اختار «' + esc(q.guess) + '»' : 'ما اختار') + '</div></div><b>' + (q.guessOk ? '✅' : '❌') + '</b></div>'; }).join('') + '</div></div>';
+        }
         else if (k === 'over') {
             var r = G.result, won = r.winner === 'none' ? null : (r.winner === 'out') === !!me.out, pts = r.points[S.me.id] || 0, total = (S.room && S.room.scores[S.me.id]) || 0;
             html = '<div class="card big"><div class="e">' + (won == null ? '🤝' : won ? '🏆' : '😅') + '</div><div class="res-win">' + (won == null ? 'انتهت بدون فائز' : won ? 'فزت!' : 'خسرت هالمرة') + '</div>' +
-                '<p>' + (r.winner === 'in' ? 'فاز الفريق اللي كشف خارج التغطية' : r.winner === 'out' ? 'فاز خارج التغطية' : '') + '</p>' +
-                '<p style="margin-top:8px">كلمة الأغلبية: <b style="color:#fff">' + esc(G.words.word) + '</b>' + (G.words.alt ? ' · كلمة خارج التغطية: <b style="color:#fff">' + esc(G.words.alt) + '</b>' : '') + '</p>' +
+                '<p>' + (r.winner === 'in' ? 'فاز الفريق اللي كشف برا السالفة' : r.winner === 'out' ? 'فاز برا السالفة' : '') + '</p>' +
+                '<p style="margin-top:8px">كلمة الأغلبية: <b style="color:#fff">' + esc(G.words.word) + '</b>' + (G.words.alt ? ' · كلمة برا السالفة: <b style="color:#fff">' + esc(G.words.alt) + '</b>' : '') + '</p>' +
                 (pts ? '<span class="pts">+' + pts + ' نقاط</span>' : '') + '<p style="margin-top:8px">مجموعك بالغرفة: <b style="color:#fff">' + total + '</b></p></div>';
             var scores = (S.room && S.room.scores) || {};
             var rank = G.players.slice().sort(function (x, y) { return (scores[y.id] || 0) - (scores[x.id] || 0); }).slice(0, 5);
@@ -336,17 +356,18 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         body.classList.toggle('still', renderGame.seq === G.stage.seq); renderGame.seq = G.stage.seq;
         body.innerHTML = html;
         var hi = $('hintIn'); if (hi) { hi.addEventListener('input', function () { S.draft = hi.value; $('hintCount').textContent = hi.value.length + '/40'; }); hi.addEventListener('keydown', function (e) { if (e.key === 'Enter') send('hint'); }); }
-        var gi = $('guessIn'); if (gi) { gi.addEventListener('input', function () { S.guessDraft = gi.value; }); gi.addEventListener('keydown', function (e) { if (e.key === 'Enter') send('guess'); }); }
     }
 
     function send(a) {
         if (a === 'hint') { var h = ($('hintIn') && $('hintIn').value || '').trim(); if (!h) return toast('اكتب تلميح'); net.send({ t: 'act', a: 'hint', arg: h }); }
-        if (a === 'guess') { var g = ($('guessIn') && $('guessIn').value || '').trim(); if (!g) return toast('اكتب الكلمة'); net.send({ t: 'act', a: 'guess', arg: g }); }
+        if (a === 'guess') { if (S.pickGuess == null) return toast('اختار كلمة'); net.send({ t: 'act', a: 'guess', arg: String(S.pickGuess) }); }
         if (a === 'vote' && S.pickVote) net.send({ t: 'act', a: 'vote', arg: S.pickVote });
     }
     $('gBody').addEventListener('click', function (e) {
         var b = e.target.closest('[data-act]');
         if (b) { var a = b.getAttribute('data-act'); if (a === 'peek') { S.reveal = !S.reveal; lastKey = ''; return renderGame(); } return send(a); }
+        var pk = e.target.closest('[data-pick]');
+        if (pk) { S.pickGuess = Number(pk.getAttribute('data-pick')); lastKey = ''; return renderGame(); }
         var v = e.target.closest('[data-vote]');
         if (v) { S.pickVote = v.getAttribute('data-vote'); lastKey = ''; renderGame(); }
     });

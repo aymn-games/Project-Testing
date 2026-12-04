@@ -1,6 +1,6 @@
 'use strict';
 
-// «خارج التغطية»: منطق المباراة والغرف — الدفعات، السرية، التصويت والتعادل، التخمين، الانقطاع، وإعادة اللعب.
+// «برا السالفة»: منطق المباراة والغرف — الدفعات، السرية، التصويت والتعادل، التخمين، الانقطاع، وإعادة اللعب.
 var test = require('node:test');
 var assert = require('node:assert/strict');
 var Game = require('./coverage-game');
@@ -42,7 +42,7 @@ test('السرية: شاشة البث وباقي اللاعبين ما يوصل�
     assert.equal(x.g.view(o).me.word, x.g.G.alt);
     assert.equal(x.g.view(c).me.word, x.g.G.word);
     var other = JSON.stringify(x.g.view(c));
-    assert.ok(other.indexOf(x.g.G.alt) < 0, 'كلمة خارج التغطية ما توصل للأغلبية');
+    assert.ok(other.indexOf(x.g.G.alt) < 0, 'كلمة برا السالفة ما توصل للأغلبية');
     assert.ok(!/"out":true/.test(other.replace(/"me":\{[^}]*\}/, '')));
 });
 
@@ -97,14 +97,48 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     skip(x); assert.equal(x.g.G.stage.k, 'guess');
     assert.equal(x.g.view('host').words, null);
     assert.ok(x.g.act(cs[0], 'guess', 'x').err);
-    x.g.act(o, 'guess', 'ال' + x.g.G.word);
+    assert.ok(x.g.act(o, 'guess', 'كلمة مو من الخيارات').err);
+    x.g.act(o, 'guess', x.g.G.choices.indexOf(x.g.G.word));
     x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'guessed'); assert.equal(x.g.G.guessOk, true);
     skip(x);
     var r = x.g.G.result;
     assert.equal(r.winner, 'out'); assert.equal(r.reason, 'guessed');
-    assert.equal(r.points[o], 4);
+    assert.equal(r.points[o], 5);   // فوز +3 واختار الكلمة الصح +2
     cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا صح
+});
+
+test('بعد التصويت: برا السالفة يختار من ٨ كلمات قريبة، والصح يعطيه نقاط حتى لو فريقه فايز', function () {
+    var x = mk(7, { outsiders: 2 }), G = x.g.G;
+    assert.equal(G.choices.length, 8);
+    assert.equal(new Set(G.choices.map(Words.normalize)).size, 8, 'بدون تكرار');
+    assert.ok(G.choices.indexOf(G.word) >= 0 && G.choices.indexOf(G.alt) >= 0, 'فيها كلمة الأغلبية وكلمة برا السالفة');
+    var cat = Words.CATEGORIES.find(function (c) { return c.n === G.cat; }), inCat = [].concat.apply([], cat.pairs);
+    assert.ok(G.choices.every(function (w) { return inCat.indexOf(w) >= 0; }), 'كلها من نفس الفئة');
+    playToVote(x);
+    assert.equal(x.g.view('host').choices, null, 'الخيارات ما تطلع قبل التخمين');
+    var os = outs(x), cs = civs(x);
+    // الأصوات على بريء ← برا السالفة فايزين، وبعدها يختارون
+    x.g.G.players.forEach(function (p) { x.g.act(p.id, 'vote', p.id === cs[0] ? cs[1] : cs[0]); });
+    skip(x); skip(x); skip(x);
+    assert.equal(G.stage.k, 'guess');
+    var hv = x.g.view('host');
+    assert.deepEqual(hv.guessers.slice().sort(), os.slice().sort()); assert.equal(hv.choices.length, 8);
+    assert.ok(x.g.act(cs[0], 'guess', 0).err, 'داخل السالفة ما يختار');
+    x.g.act(os[0], 'guess', G.word);                                           // صح (بالكلمة)
+    assert.equal(x.g.view('host').players.find(function (p) { return p.id === os[0]; }).picked, true);
+    assert.ok(x.g.act(os[0], 'guess', 1).err, 'الاختيار نهائي');
+    x.g.act(os[1], 'guess', G.choices.findIndex(function (w) { return w !== G.word; })); // غلط
+    x.g.tick(x.clk.t);
+    assert.equal(G.stage.k, 'guessed');
+    var gv = x.g.view('host').players;
+    assert.equal(gv.find(function (p) { return p.id === os[0]; }).guessOk, true);
+    assert.equal(gv.find(function (p) { return p.id === os[1]; }).guessOk, false);
+    skip(x);
+    var r = G.result;
+    assert.equal(r.winner, 'out'); assert.equal(r.reason, 'wrong');
+    assert.equal(r.points[os[0]], 5); assert.equal(r.points[os[1]], 3);
+    assert.equal(r.stats.guesses.length, 2);
 });
 
 test('التخمين الغلط = فوز الأغلبية، ومدة التخمين تنتهي بدون إرسال', function () {
@@ -135,7 +169,7 @@ test('التعادل: جولة فاصلة بين المتعادلين، وتعا
     assert.equal(x.g.G.result.winner, 'out'); assert.equal(x.g.G.result.reason, 'tie');
 });
 
-test('اتهام بريء = فوز خارج التغطية', function () {
+test('اتهام بريء = فوز برا السالفة', function () {
     var x = mk(5);
     playToVote(x);
     var cs = civs(x);
@@ -152,7 +186,7 @@ test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يك�
     offline[b[2]] = true;
     x.g.act(b[0], 'hint', 'أ'); x.g.act(b[1], 'hint', 'ب'); x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'show');
-    // خارج التغطية يطلع ← المباراة تنتهي بدون فايز
+    // برا السالفة يطلع ← المباراة تنتهي بدون فايز
     x.g.remove(outs(x)[0]);
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.result.winner, 'none');
 });
@@ -167,7 +201,7 @@ test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الض
     assert.equal(x.g.G.stage.k, 'show');
 });
 
-test('بدون كلمة: خارج التغطية ما توصله كلمة', function () {
+test('بدون كلمة: برا السالفة ما توصله كلمة', function () {
     var x = mk(5, { mode: 'blank' });
     var o = outs(x)[0];
     assert.equal(x.g.view(o).me.word, null);

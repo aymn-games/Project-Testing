@@ -1,5 +1,5 @@
 /**
- * «خارج التغطية» — مشهد شاشة البث ثلاثي الأبعاد (Three.js 0.160).
+ * «برا السالفة» — مشهد شاشة البث ثلاثي الأبعاد (Three.js 0.160).
  *
  * تراس على سطح ناطحة سحاب وقت «الساعة الزرقاء» بعد الغروب: المدينة حوله، ولوحة شاشة على الطرف بلمبة إشارة
  * وموجات إشارة هادية. المنتظرين بمجموعات صغيرة على أرضيات خشب تحت لمبات دافية،
@@ -588,21 +588,24 @@ export function createStage(container, getFrame, opts) {
         const players = G ? G.players : [];
         const pById = {}; players.forEach((p) => { pById[p.id] = p; });
         const batchIds = G && G.batch >= 0 ? players.filter((p) => p.batch === G.batch).map((p) => p.id) : [];
-        const accused = G && G.accused;
+        // التخمين الأخير: كل اللي برا السالفة يختارون، والكاميرا على المكشوف منهم (أو أولهم لو ما انكشف أحد)
+        const gIds = (G && G.guessers) || [], guessK = k === 'guess' || k === 'guessed';
+        const accused = G && (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused);
+        const aOut = G && (guessK ? true : G.accusedOut);
         const res = G && G.result;
         const winners = res ? players.filter((p) => (res.winner === 'out' ? p.out : res.winner === 'in' ? !p.out : false)).map((p) => p.id) : [];
         const turn = (k === 'write' || k === 'show') && batchIds.length > 0;
 
         // ---- الشاشة
-        if (!G) drawLed('خارج التغطية', 'امسح الباركود وادخل من جوالك', '');
-        else if (k === 'intro') drawLed('خارج التغطية', 'استعدوا… بدأت المباراة', '');
+        if (!G) drawLed('برا السالفة', 'امسح الباركود وادخل من جوالك', '');
+        else if (k === 'intro') drawLed('برا السالفة', 'استعدوا… بدأت المباراة', '');
         else if (k === 'deal') drawLed('المعلومات السرية', 'شوف كلمتك بجوالك', '');
         else if (turn) drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
         else if (k === 'vote') drawLed('التصويت السري', 'صوّت من جوالك', 'red');
         else if (k === 'runoff') drawLed('تصويت فاصل', 'تعادل! صوّتوا بين المتعادلين', 'red');
         else if (k === 'reveal' || k === 'unmask') drawLed('لحظة الكشف', '', 'red');
-        else if (k === 'guess' || k === 'guessed') drawLed('التخمين الأخير', 'فرصة أخيرة للفوز', 'red');
-        else if (k === 'over') drawLed(res && res.winner === 'in' ? 'انكشف!' : res && res.winner === 'out' ? 'خارج التغطية فاز' : 'انتهت', G.words ? 'الكلمة: ' + G.words.word : '', '');
+        else if (k === 'guess' || k === 'guessed') drawLed('التخمين الأخير', 'برا السالفة يختار الكلمة من ٨', 'red');
+        else if (k === 'over') drawLed(res && res.winner === 'in' ? 'انكشف!' : res && res.winner === 'out' ? 'برا السالفة فاز' : 'انتهت', G.words ? 'الكلمة: ' + G.words.word : '', '');
 
         // ---- الأجواء: وقت الدور الانتظار خافت · التصويت أحمر · الكشف: المدينة تطفي والكشاف يدوّر
         let tHemi = 0.85, tMoon = 0.9, tLamps = 1, tCity = 0.95, tFocus = 0, tRed = 0, tSearch = 0, tOrb = 1; focus = null;
@@ -616,7 +619,7 @@ export function createStage(container, getFrame, opts) {
         }
         if (k === 'unmask' || k === 'guess' || k === 'guessed') {
             tHemi = 0.4; tMoon = 0.45; tLamps = 0.35; tOrb = 0.5; focus = accused; tFocus = 1; tSearch = 0.7;
-            tCity = G.accusedOut ? 0.15 + (k === 'unmask' && el < 1600 ? (Math.random() < 0.3 ? 0.7 : 0) : 0) : 0.85; tRed = G.accusedOut ? 0.7 : 0;
+            tCity = aOut ? 0.15 + (k === 'unmask' && el < 1600 ? (Math.random() < 0.3 ? 0.7 : 0) : 0) : 0.85; tRed = aOut ? 0.7 : 0;
             if (k === 'guessed' && G.guessOk) { tCity = 1.1; tRed = 0.2; }
         }
         if (k === 'over') { tHemi = 0.9; tMoon = 0.9; tLamps = 1.1; tCity = 1.1; tFocus = winners.length && winners.length <= 3 ? 0.8 : 0; }
@@ -632,8 +635,8 @@ export function createStage(container, getFrame, opts) {
         tmpColor.set(NIGHT.fog).lerp(tmpC2.set('#7a5a74'), mood.red * 0.4); scene.background.copy(tmpColor); scene.fog.color.copy(tmpColor);
         beaconMat.color.set('#ff9a9a').multiplyScalar(0.55 + 0.45 * Math.max(0, Math.sin(t * 2.4)));
 
-        // موجات الإشارة: أسرع وقت الدور، حمراء وقت التصويت، تنقطع لما ينكشف خارج التغطية
-        const broken = (k === 'unmask' || k === 'guess' || k === 'guessed') && G.accusedOut && !(k === 'guessed' && G.guessOk);
+        // موجات الإشارة: أسرع وقت الدور، حمراء وقت التصويت، تنقطع لما ينكشف برا السالفة
+        const broken = (k === 'unmask' || k === 'guess' || k === 'guessed') && aOut && !(k === 'guessed' && G.guessOk);
         const speed = turn ? 0.55 : 0.32;
         tmpColor.set(NIGHT.signal).lerp(tmpC2.set('#ff6b6b'), mood.red);
         waves.forEach((w) => {
@@ -669,7 +672,7 @@ export function createStage(container, getFrame, opts) {
                 anim = 'still'; if (p.id === accused && u > 0.66) { glowC = '#fff1d6'; glowO = 0.6; }
             }
             else if (k === 'unmask' || k === 'guess' || k === 'guessed') {
-                if (p.id === accused) { glowC = G.accusedOut ? '#ff6b6b' : '#7fb0ff'; glowO = 0.7; badge = G.accusedOut ? 'out' : 'in'; anim = G.accusedOut ? (k === 'guessed' && G.guessOk ? 'cheer' : k === 'guess' ? 'type' : 'caught') : 'shrug'; }
+                if (p.id === accused || (guessK && gIds.indexOf(p.id) >= 0)) { const ok = k === 'guessed' && (gp.guessOk != null ? gp.guessOk : G.guessOk); glowC = aOut ? '#ff6b6b' : '#7fb0ff'; glowO = 0.7; badge = aOut ? 'out' : 'in'; anim = aOut ? (ok ? 'cheer' : k === 'guess' ? 'type' : 'caught') : 'shrug'; }
                 else anim = 'still';
             }
             else if (k === 'over' && res) {
@@ -687,7 +690,7 @@ export function createStage(container, getFrame, opts) {
             f.glow.material.color.set(f.flash > 0 ? '#8ff0b4' : glowC); f.glow.material.opacity = Math.min(0.85, glowO + f.flash * 0.7);
             f.glow.position.set(f.ch.position.x, f.ch.position.y + 0.02, f.ch.position.z);
             if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : badge === 'typing' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
-            drawName(f.name, p.name, p, inBatch && turn ? '#c9b8ff' : (p.id === accused && (k === 'unmask' || k === 'guess' || k === 'guessed')) ? (G.accusedOut ? '#ef4444' : '#3b82f6') : null, p.left);
+            drawName(f.name, p.name, p, inBatch && turn ? '#c9b8ff' : ((p.id === accused || (guessK && gIds.indexOf(p.id) >= 0)) && (k === 'unmask' || guessK)) ? (aOut ? '#ef4444' : '#3b82f6') : null, p.left);
             f.name.visible = !(k === 'show' && inBatch);
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);

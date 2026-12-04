@@ -1,7 +1,7 @@
 /**
- * «خارج التغطية» — بنك الكلمات.
+ * «برا السالفة» — بنك الكلمات.
  *
- * كل فئة فيها أزواج كلمات متقاربة: الأغلبية تاخذ وحدة، واللاعب خارج التغطية
+ * كل فئة فيها أزواج كلمات متقاربة: الأغلبية تاخذ وحدة، واللاعب برا السالفة
  * ياخذ الثانية (بنمط «كلمة مختلفة»)، أو ما ياخذ شي (بنمط «بدون كلمة»).
  * الأزواج متقاربة عن قصد: التلميح العام يمشي على الكلمتين، والتلميح الدقيق يفضح.
  * الملف يشتغل بالخادم (CommonJS) ونسخة التجربة المحلية تحمّله كما هو.
@@ -71,7 +71,7 @@ function byKey(key) {
 
 /**
  * يختار زوج بعيد عن آخر الأزواج المستخدمة بالروم، ويقلب الترتيب عشوائياً
- * (فمرة «مطار» للأغلبية ومرة للخارج عن التغطية).
+ * (فمرة «مطار» للأغلبية ومرة للبرا السالفة).
  * @returns {{cat, catName, word, alt, key}}
  */
 function pick(cat, recent, rnd) {
@@ -108,6 +108,28 @@ function containsWord(hint, word) {
     return w.length >= 2 && h.indexOf(w) >= 0;
 }
 
+/**
+ * خيارات التخمين الأخير: كلمة الأغلبية + ٧ كلمات قريبة منها، كلها من نفس الفئة
+ * (وأولها كلمة برا السالفة نفسها لو عنده كلمة، لأنها أقرب وحدة). الترتيب عشوائي.
+ * @returns {string[]} n كلمات بدون تكرار
+ */
+function choices(key, word, alt, rnd, n) {
+    rnd = rnd || Math.random; n = n || 8;
+    var c = CATEGORIES.find(function (x) { return x.id === String(key).split(':')[0]; });
+    var seen = {}, out = [];
+    function add(w) { var k = normalize(w); if (!w || seen[k]) return; seen[k] = 1; out.push(w); }
+    add(word); add(alt);
+    var pool = [];
+    (c ? [c] : CATEGORIES).forEach(function (cat) { cat.pairs.forEach(function (p) { pool.push(p[0], p[1]); }); });
+    shuffleIn(pool, rnd).forEach(function (w) { if (out.length < n) add(w); });
+    return shuffleIn(out, rnd);
+}
+function shuffleIn(a, rnd) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+}
+
 var CATEGORY_OPTIONS = [{ v: 'all', n: 'كل الفئات' }].concat(CATEGORIES.map(function (c) { return { v: c.id, n: c.n }; }));
 
-module.exports = { CATEGORIES: CATEGORIES, CATEGORY_OPTIONS: CATEGORY_OPTIONS, pick: pick, normalize: normalize, matches: matches, containsWord: containsWord, allKeys: allKeys };
+module.exports = { CATEGORIES: CATEGORIES, CATEGORY_OPTIONS: CATEGORY_OPTIONS, pick: pick, normalize: normalize, matches: matches, containsWord: containsWord, allKeys: allKeys, choices: choices };

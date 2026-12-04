@@ -1,5 +1,5 @@
 /**
- * «خارج التغطية» — منطق المباراة (الخادم يملكه، والشاشات تعرض بس).
+ * «برا السالفة» — منطق المباراة (الخادم يملكه، والشاشات تعرض بس).
  *
  * مباراة = جولة وحدة: توزيع سري ← تلميحات على دفعات ← تصويت (وجولة
  * فاصلة لو تعادل) ← كشف ← تخمين أخير ← نتيجة. كل مرحلة لها وقت نهاية من ساعة
@@ -63,6 +63,8 @@ function createGame(roster, settings, opts) {
         round: 0, rounds: Math.max(1, Math.min(3, S.rounds || 1)),
         stage: null, seq: 0,
         tally: null, tally1: null, runoff: null, accused: null, accusedOut: null, guessOk: null,
+        // التخمين الأخير: ٨ خيارات (كلمة الأغلبية + ٧ قريبة منها من نفس الفئة) يختار منها كل لاعب برا السالفة
+        choices: Words.choices(pair.key, pair.word, pair.alt, rnd, 8), guessers: [], outcome: null,
         result: null
     };
 
@@ -109,21 +111,28 @@ function createGame(roster, settings, opts) {
         if (k === 'show') return startBatch(G.batch + 1);
         if (k === 'vote' || k === 'runoff') return closeVote();
         if (k === 'reveal') {
-            if (!G.accused) return finish(G.tally && G.tally.top ? 'tie' : 'novote');
+            if (!G.accused) return afterVote(G.tally && G.tally.top ? 'tie' : 'novote');
             G.accusedOut = !!P(G.accused).out;
             return setStage('unmask', DUR.unmask);
         }
-        if (k === 'unmask') {
-            if (!G.accusedOut) return finish('wrong');
-            if (S.finalGuess && !P(G.accused).left) return setStage('guess', S.guessSec * 1000);
-            return finish('caught');
-        }
+        if (k === 'unmask') return afterVote(G.accusedOut ? 'caught' : 'wrong');
         if (k === 'guess') {
-            var g = P(G.accused);
-            G.guessOk = !!(g && g.guess && Words.matches(g.guess, G.word));
+            G.guessers.forEach(function (id) { var g = P(id); g.guessOk = !!(g.guess && Words.matches(g.guess, G.word)); });
+            G.guessOk = G.guessers.some(function (id) { return P(id).guessOk; });
             return setStage('guessed', DUR.guessed);
         }
-        if (k === 'guessed') return finish(G.guessOk ? 'guessed' : 'caught');
+        if (k === 'guessed') return finish(G.outcome === 'caught' && G.guessOk ? 'guessed' : G.outcome);
+    }
+
+    /**
+     * بعد نتيجة التصويت (أياً كانت): كل لاعب برا السالفة يطلع له ٨ خيارات ويختار كلمة الأغلبية.
+     * الاختيار الصح يعطيه نقاط، ولو كان انكشف يقلب الفوز لفريقه.
+     */
+    function afterVote(outcome) {
+        G.outcome = outcome;
+        G.guessers = active().filter(function (p) { return p.out; }).map(function (p) { return p.id; });
+        if (S.finalGuess && G.guessers.length) return setStage('guess', S.guessSec * 1000);
+        return finish(outcome);
     }
 
     function tallyVotes(candidates) {
@@ -139,7 +148,7 @@ function createGame(roster, settings, opts) {
 
     /**
      * قفل التصويت. التعادل بالتصويت الأول ← جولة فاصلة قصيرة بين المتعادلين.
-     * التعادل بالجولة الفاصلة (أو ما أحد صوّت) ← ما أحد ينكشف، ويفوز خارج التغطية.
+     * التعادل بالجولة الفاصلة (أو ما أحد صوّت) ← ما أحد ينكشف، ويفوز برا السالفة.
      */
     function closeVote() {
         var isRunoff = G.stage.k === 'runoff';
@@ -158,8 +167,9 @@ function createGame(roster, settings, opts) {
 
     /**
      * النتيجة والنقاط (نقاط الغرفة، مو نقاط المنصة):
-     *   فوز الأغلبية: كل واحد منهم +2 · فوز خارج التغطية: كل واحد منهم +3، واللي خمّن صح +1
-     *   وأي لاعب من الأغلبية صوّت على خارج التغطية +1 (حتى لو فريقه خسر)
+     *   فوز الأغلبية: كل واحد منهم +2 · فوز برا السالفة: كل واحد منهم +3
+     *   وكل لاعب برا السالفة اختار الكلمة الصح من الثمانية +2
+     *   وأي لاعب من الأغلبية صوّت على برا السالفة +1 (حتى لو فريقه خسر)
      */
     function finish(reason) {
         var winner = reason === 'caught' ? 'in' : reason === 'abort' ? 'none' : 'out';
@@ -169,7 +179,7 @@ function createGame(roster, settings, opts) {
             var n = 0;
             if (winner === 'in' && !p.out) n += 2;
             if (winner === 'out' && p.out) n += 3;
-            if (reason === 'guessed' && p.id === G.accused) n += 1;
+            if (p.out && p.guessOk) n += 2;
             if (winner !== 'none' && !p.out && finalVotes[p.id] && P(finalVotes[p.id]).out) n += 1;
             if (n) pts[p.id] = n;
         });
@@ -178,7 +188,7 @@ function createGame(roster, settings, opts) {
         var fooled = civ.length - correct;
         var deceiver = null;
         if (winner !== 'none') {
-            // اللي خدع أكثر: خارج التغطية اللي جاه أقل أصوات من الأغلبية
+            // اللي خدع أكثر: برا السالفة اللي جاه أقل أصوات من الأغلبية
             G.players.filter(function (p) { return p.out; }).forEach(function (p) {
                 var on = civ.filter(function (c) { return finalVotes[c.id] === p.id; }).length;
                 if (!deceiver || on < deceiver.on) deceiver = { id: p.id, on: on };
@@ -187,7 +197,8 @@ function createGame(roster, settings, opts) {
         G.result = {
             winner: winner, reason: reason, points: pts,
             outs: G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }),
-            stats: { correct: correct, voters: civ.length, fooled: fooled, deceiver: deceiver && fooled ? deceiver.id : null, guess: G.accused && P(G.accused).guess ? P(G.accused).guess : null }
+            stats: { correct: correct, voters: civ.length, fooled: fooled, deceiver: deceiver && fooled ? deceiver.id : null,
+                guesses: G.guessers.map(function (id) { var g = P(id); return { id: id, guess: g.guess || null, ok: !!g.guessOk }; }) }
         };
         G.endedAt = clock();
         G.batch = -1;
@@ -209,7 +220,10 @@ function createGame(roster, settings, opts) {
             var voters = active().filter(function (p) { return online(p.id); });
             if (voters.length && voters.every(function (p) { return p.vote; })) return next();
         }
-        if (k === 'guess') { var g = P(G.accused); if (g && g.guess) return next(); }
+        if (k === 'guess') {
+            var gs = G.guessers.map(P).filter(function (p) { return p && !p.left && online(p.id); });
+            if (!gs.length || gs.every(function (p) { return p.guess; })) return next();
+        }
     }
 
     function act(id, a, arg) {
@@ -237,10 +251,11 @@ function createGame(roster, settings, opts) {
             return;
         }
         if (a === 'guess') {
-            if (k !== 'guess' || id !== G.accused) return { err: 'مو وقت التخمين' };
-            if (p.guess) return;
-            var gs = clean(arg, GUESS_MAX);
-            if (!gs) return { err: 'اكتب الكلمة' };
+            if (k !== 'guess' || G.guessers.indexOf(id) < 0) return { err: 'مو وقت التخمين' };
+            if (p.guess) return { err: 'اخترت كلمتك' };
+            // الاختيار برقمه (0-7) أو بالكلمة نفسها، ولازم يكون من الخيارات
+            var gs = typeof arg === 'number' || /^\d+$/.test(String(arg)) ? G.choices[Number(arg)] : G.choices.find(function (w) { return Words.matches(String(arg || ''), w); });
+            if (!gs) return { err: 'اختار كلمة من الخيارات' };
             p.guess = gs; onChange();
             return;
         }
@@ -265,7 +280,6 @@ function createGame(roster, settings, opts) {
         var left = active();
         if (!left.some(function (q) { return q.out; }) || left.length < 3) return finish('abort');
         if (G.stage.k === 'runoff' && G.runoff.length < 2) return closeVote();
-        if ((G.stage.k === 'guess') && id === G.accused) return next();
     }
 
     /**
@@ -275,6 +289,7 @@ function createGame(roster, settings, opts) {
         var k = G.stage ? G.stage.k : 'intro', over = k === 'over';
         var curBatch = G.batch >= 0 ? G.batches[G.batch] : [];
         var unmasked = k === 'unmask' || k === 'guess' || k === 'guessed' || over;
+        var guessing = k === 'guess' || k === 'guessed' || over;
         var showTally = k === 'reveal' || unmasked;
         var players = G.players.map(function (p) {
             var bi = -1; G.batches.forEach(function (b, i) { if (b.indexOf(p.id) >= 0) bi = i; });
@@ -284,6 +299,8 @@ function createGame(roster, settings, opts) {
             if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
             if (k === 'vote' || k === 'runoff') o.voted = !!p.vote;
             if (over) { o.out = p.out; o.vote = (G.tally && G.tally.votes[p.id]) || null; }
+            if (k === 'guess' && G.guessers.indexOf(p.id) >= 0) o.picked = !!p.guess;   // اختار ولا لا (بدون الكلمة)
+            if ((k === 'guessed' || over) && G.guessers.indexOf(p.id) >= 0) { o.guess = p.guess || null; o.guessOk = !!p.guessOk; }
             return o;
         });
         var v = {
@@ -294,7 +311,9 @@ function createGame(roster, settings, opts) {
             tally1: showTally && G.tally1 && G.runoff ? { counts: G.tally1.counts } : null,
             accused: showTally ? G.accused : null,
             accusedOut: unmasked ? G.accusedOut : null,
-            guess: (k === 'guessed' || over) && G.accused ? P(G.accused).guess : null,
+            guess: (k === 'guessed' || over) && G.accused ? P(G.accused).guess || null : null,
+            // بعد التصويت يبين مين برا السالفة (اللي يختارون) والخيارات الثمانية للكل
+            guessers: guessing ? G.guessers.slice() : null, choices: guessing ? G.choices.slice() : null, outcome: guessing ? G.outcome : null,
             guessOk: k === 'guessed' || over ? G.guessOk : null,
             words: k === 'guessed' || over ? { word: G.word, alt: G.alt } : null,
             result: over ? G.result : null

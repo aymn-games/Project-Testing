@@ -1,5 +1,5 @@
 /**
- * «خارج التغطية» — مخطط إعدادات المباراة والتحقق منها (الخادم هو المرجع).
+ * «برا السالفة» — مخطط إعدادات المباراة والتحقق منها (الخادم هو المرجع).
  *
  * نفس شكل مخطط «المافيا» (mafia/mafia-settings.js): الخادم يرسل SCHEMA لشاشة
  * الإعدادات فتبني صفوفها منه مباشرة. الأنواع: num (عدّاد) · bool (مفتاح)
@@ -64,7 +64,7 @@ function validate(input) {
     return out;
 }
 
-/** أقل عدد: 4، وخارج التغطية دايم أقل من نص اللاعبين (عشان الأغلبية لها معنى). */
+/** أقل عدد: 4، وبرا السالفة دايم أقل من نص اللاعبين (عشان الأغلبية لها معنى). */
 function minPlayers(s) { return Math.max(MIN_ROOM, (s.outsiders || 1) * 2 + 2); }
 
 module.exports = { SCHEMA: SCHEMA, HIDDEN: HIDDEN, DEFAULTS: DEFAULTS, validate: validate, minPlayers: minPlayers, MIN_ROOM: MIN_ROOM, MAX_ROOM: MAX_ROOM };
