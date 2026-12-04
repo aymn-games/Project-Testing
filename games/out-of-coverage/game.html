@@ -629,7 +629,7 @@ button { font-family: inherit; cursor: pointer; }
     $('lobbyBtn').onclick = function () { net.send({ t: 'lobby' }); };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
     // شاشة المذيع السرية (تبويب/نافذة ثانية ما تنعرض بالبث): يختار منها الفئة والكلمة
-    function openCtrl() { var h = NET.hostSession(); if (!h || !h.code) return; window.open('control.html?code=' + h.code + '#t=' + h.token, 'oc-ctrl'); }
+    function openCtrl() { var h = NET.hostSession(); if (!h || !h.code) return; window.open('control.html?code=' + h.code + '#t=' + h.token, 'oc-ctrl', 'popup,width=520,height=900'); }
     $('ctrlBtn').onclick = openCtrl;
     $('exitBtn').onclick = function () {
         if (!confirm('تقفل الغرفة وترجع لمكتبة الألعاب؟')) return;

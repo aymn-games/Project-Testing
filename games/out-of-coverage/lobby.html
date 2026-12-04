@@ -195,7 +195,7 @@
     function toast(text) { var t = $('toast'); t.textContent = text; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(function () { t.classList.add('hide'); }, 3500); }
 
     // شاشة المذيع السرية (تبويب/نافذة ثانية ما تنعرض بالبث): يختار منها الفئة والكلمة
-    function openCtrl() { var h = NET.hostSession(); if (!h || !h.code) return; window.open('control.html?code=' + h.code + '#t=' + h.token, 'oc-ctrl'); }
+    function openCtrl() { var h = NET.hostSession(); if (!h || !h.code) return; window.open('control.html?code=' + h.code + '#t=' + h.token, 'oc-ctrl', 'popup,width=520,height=900'); }
     $('ctrlBtn').onclick = openCtrl;
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
     $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
