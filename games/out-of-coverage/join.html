@@ -89,6 +89,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .row.dim { opacity: .4; pointer-events: none; }
 .row .radio { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); flex: none; }
 .row.sel .radio { border-color: var(--c); background: radial-gradient(circle, var(--c) 45%, transparent 50%); }
+.why { margin: -2px 0 12px; padding: 10px 14px; border-radius: 16px; background: rgba(226,140,140,.12); border: 2px solid rgba(226,140,140,.35); color: #f1dfe4; font-size: 14px; line-height: 1.7; }
+.why b { color: #fff; }
 .lock { text-align: center; font-size: 13px; color: var(--mute); margin-top: 8px; }
 
 .big { text-align: center; padding: 26px 16px; }
@@ -298,7 +300,10 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
                 html += '<div class="card big"><div class="e">🗳️</div><h2>صوتك انحسب</h2><p>صوّتت على <b style="color:#fff">' + esc(v ? v.name : '') + '</b> · التصويت سري ونهائي</p></div>';
             } else {
                 var cands = G.players.filter(function (p) { return !p.left && p.id !== S.me.id; });
-                html += '<div class="card"><h2>' + (k === 'runoff' ? '⚖️ تعادل! صوّت بين المتعادلين' : '🗳️ مين خارج التغطية؟') + '</h2><div class="list">' + cands.map(function (p) {
+                var tied = (G.runoff || []).map(function (id) { var q = P(id); return q ? q.name : ''; }).filter(Boolean);
+                html += '<div class="card"><h2>' + (k === 'runoff' ? '⚖️ تعادل! صوّت بين المتعادلين' : '🗳️ مين خارج التغطية؟') + '</h2>' +
+                    (k === 'runoff' ? '<p class="why">تعادلت الأصوات بين <b>' + tied.map(esc).join('</b> و<b>') + '</b>، فاختار واحد منهم بس.<br>لو واحد أخذ أصوات أكثر ينكشف، ولو تعادلوا مرة ثانية ما أحد ينكشف ويفوز خارج التغطية.</p>' : '') +
+                    '<div class="list">' + cands.map(function (p) {
                     var ok = k !== 'runoff' || (G.runoff || []).indexOf(p.id) >= 0;
                     return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + hintsTxt(p) + '</div></div><span class="radio"></span></div>';
                 }).join('') + '</div><button class="btn" type="button" data-act="vote"' + (S.pickVote ? '' : ' disabled') + '>تأكيد التصويت</button><div class="lock">🔒 تصويتك سري ولا يتغيّر بعد التأكيد</div></div>';

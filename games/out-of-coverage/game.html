@@ -135,6 +135,14 @@ button { font-family: inherit; cursor: pointer; }
 .votes.many .vc .ht, .votes.tiny .vc .ht { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e4dcff; font-weight: 700; font-size: 14.5px; }
 .votes.tiny .vc .ht { font-size: 12px; line-height: 1.3; }
 .vc .ht.none { color: var(--mute); font-weight: 600; }
+/* شرح التصويت الفاصل فوق بطاقات المتعادلين: ليش صار، ومين تصوّتون عليه، ووش يصير بعده */
+.vrule { grid-column: 1 / -1; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 22px; border-radius: 22px; text-align: center; background: linear-gradient(180deg, rgba(64,34,44,.95), rgba(36,22,34,.95)); border: 2px solid rgba(226,140,140,.5); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.45); animation: rise .35s ease both; }
+.vrule h3 { margin: 0; font-size: 28px; font-weight: 700; color: #ffd9d9; }
+.vrule h3 b { color: #fff; }
+.vrule p { margin: 0; font-size: 18px; font-weight: 600; color: #e9d9df; }
+.vrule .ifs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 2px; }
+.vrule .ifs span { padding: 6px 16px; border-radius: 14px; font-size: 17px; font-weight: 700; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); color: #f4eef2; }
+.vrule .ifs span i { font-style: normal; color: #fca5a5; }
 /* أعداد كبيرة: أعمدة أكثر وبطاقة مضغوطة (التلميحات بسطر واحد)، و«صوّت» تصير علامة صغيرة داخل البطاقة */
 .votes.many { gap: 8px; } .votes.many .vc { gap: 8px; padding: 0 10px; border-radius: 16px; }
 .votes.many .vc .ph { width: 40px; height: 40px; } .votes.many .vc .num { min-width: 36px; height: 36px; font-size: 18px; border-radius: 11px; -webkit-text-stroke: .8px #fff; }
@@ -496,12 +504,16 @@ button { font-family: inherit; cursor: pointer; }
         var key = JSON.stringify([k, innerWidth, innerHeight, list.map(function (p) { return [p.id, p.voted, allHints(p)]; })]);
         if (key === votesKey) return; votesKey = key;
         // الأعمدة تزيد مع العدد، وطول البطاقة على قد المساحة (لين 100 لاعب تبان كلها بدون تمرير)
-        var n = list.length, el = $('votes'), narrow = innerWidth < 760;
-        var cols = narrow ? (n <= 12 ? 2 : 3) : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : n <= 30 ? 5 : n <= 48 ? 6 : n <= 70 ? 7 : 8;
-        var rows = Math.ceil(n / cols), gap = n > 48 ? 6 : n > 16 ? 8 : 12, rowh = Math.max(34, Math.min(96, Math.floor((el.clientHeight - gap * (rows - 1)) / rows)));
+        var n = list.length, el = $('votes'), narrow = innerWidth < 760, run = k === 'runoff';
+        var cols = run ? Math.min(n, narrow ? 2 : 3) : narrow ? (n <= 12 ? 2 : 3) : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : n <= 30 ? 5 : n <= 48 ? 6 : n <= 70 ? 7 : 8;
+        var rows = Math.ceil(n / cols) + (run ? 2 : 0), gap = n > 48 ? 6 : n > 16 ? 8 : 12, rowh = Math.max(34, Math.min(96, Math.floor((el.clientHeight - gap * (rows - 1)) / rows)));
         el.style.setProperty('--cols', cols); el.style.setProperty('--rowh', rowh + 'px'); el.style.gap = gap + 'px';
         el.classList.toggle('tiny', rowh < 54); el.classList.toggle('many', rowh >= 54 && rowh < 84);
-        el.innerHTML = list.map(function (p, i) {
+        var names = list.map(function (p) { return '<b>' + esc(p.name) + '</b>'; });
+        var rule = !run ? '' : '<div class="vrule" style="grid-row: span 2"><h3>⚖️ تعادل بالأصوات بين ' + (names.length > 1 ? names.slice(0, -1).join('، ') + ' و' + names[names.length - 1] : names.join('')) + '</h3>' +
+            '<p>صوّتوا مرة ثانية من جوالاتكم، والاختيار بينهم بس</p>' +
+            '<div class="ifs"><span>لو واحد أخذ أصوات أكثر <i>←</i> هو اللي ينكشف</span><span>لو تعادلوا مرة ثانية <i>←</i> ما أحد ينكشف ويفوز 📵 خارج التغطية</span></div></div>';
+        el.innerHTML = rule + list.map(function (p, i) {
             var hs = allHints(p);
             return '<div class="vc' + (p.voted ? ' voted' : '') + (k === 'runoff' ? ' cand' : '') + '" style="animation-delay:' + Math.min(i * 0.03, 0.6) + 's">' +
                 (p.voted ? '<span class="did">✓ صوّت</span>' : '') + '<span class="num">' + (p.seat + 1) + '</span><span class="ph">' + av(p, 54) + '</span>' +
