@@ -420,7 +420,8 @@ function banner(text,sub,color){const b=$('banner');b.innerHTML='';const d=docum
 const tmpP=V(0,0,0);
 function toScreen(p){tmpP.copy(p).project(cam);const r=stage.getBoundingClientRect();return [(tmpP.x+1)/2*r.width,(1-tmpP.y)/2*r.height];}
 function pop(pos,text,color,size=28){const [x,y]=toScreen(pos);const d=document.createElement('div');d.className='pop';d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';d.style.color=color;d.style.fontSize=size+'px';$('pops').appendChild(d);setTimeout(()=>d.remove(),1000);}
-function feed(F,text){const d=document.createElement('div');if(F)d.style.borderColor=F.col;d.textContent=text;const f=$('feed');f.prepend(d);while(f.children.length>4)f.lastChild.remove();}
+function feed(F,text){const ev=G.ev||(G.ev=[]),t=new Date();ev.unshift({k:/بطل/.test(text)?'win':/خرج|انهزم|ضربة قاضية|KO/i.test(text)?'out':'info',t:text,at:String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')});if(ev.length>40)ev.length=40;
+  const d=document.createElement('div');if(F)d.style.borderColor=F.col;d.textContent=text;const f=$('feed');f.prepend(d);while(f.children.length>4)f.lastChild.remove();}
 const chest=F=>F.B.spine.getWorldPosition(V(0,0,0)).add(V(0,.06,0));
 const fist=(F,s)=>F.B['hd'+s].getWorldPosition(V(0,0,0));
 const active=F=>F.match&&!F.match.done&&G.phase==='fight';
@@ -1004,7 +1005,20 @@ function startLikesPoll(){if(likesPoll||liveLikes)return;let base=null,inflight=
 (function attachRemote(){const A=window.AymanGamesPlatform,RC=A&&A.remoteControl;if(!RC||typeof RC.attach!=='function')return;
   // نفس شاشة إعدادات الستريمر: نفس الأقسام والعناوين والشروحات، والأزرار تطلع حسب الشاشة الحالية (when)
   const onOff=(arg,cur)=>String(arg||'').trim()?RC.parseBool(arg):!cur;
-  const inSet=()=>UI.phase==='settings'||document.body.classList.contains('settings-open');
+  // الإعدادات تتعدّل من الجوال بأي وقت قبل النتيجة (نفس درج الإعدادات اللي يفتحه الستريمر وقت القتال)
+  const inSet=()=>UI.phase!=='win'||document.body.classList.contains('settings-open');
+  const pct=F=>Math.round(Math.max(0,F.hp)/CONFIG.hp*100);
+  const side=F=>F?{n:F.name,c:F.col,hp:pct(F),out:!alive(F)}:null;
+  // شاشة القتال بالجوال: النزالات الشغّالة بصحة كل لاعب، اللي ينتظر خصم، والدور
+  function board(){if(UI.phase!=='game')return null;
+    const duels=G.matches.map(M=>({a:side(M.a),b:side(M.b),done:M.done,w:M.done&&M.winner?(M.winner===M.a?0:1):null,mid:M.final?'النهائي':'ضد'}));
+    G.slots.forEach(s=>{if(!s.match&&s.holder&&alive(s.holder))duels.push({a:side(s.holder),b:null});});
+    const champ=G.phase==='champion'&&G.champion;
+    const ppl=[];FS.filter(F=>!F.gone).forEach(F=>ppl.push({n:F.name,img:F.avatar||'',badge:alive(F)?pct(F)+'%':'',out:!alive(F)}));
+    G.queue.forEach(p=>ppl.push({n:p.name,img:p.avatar||'',badge:'بالدور'}));
+    return {kind:'duels',phaseName:champ?'البطل':'القتال',chip:champ?'over':'live',strip:false,players:ppl,events:(G.ev||[]).slice(0,30),
+      cover:champ?{icon:'🏆',title:G.champion.name,sub:'بطل الحلبة'}:null,
+      data:{duels:champ?[]:duels,queue:G.queue.map(p=>p.name),note:'بانتظار اللاعبين'},exit:'انهاء'};}
   const Q_NAMES=['تلقائي','ضعيفة','متوازنة','قوية'],Q_IDS=['auto','low','balanced','high'],RINGS=[2,4,6,8],JOIN=['الجميع','المتابعون فقط'];
   // أسماء الهدايا للجوال (هديتين بنفس الاسم ← نرقّمهم: «قلبي بين يديك 1» و«… 2»)
   const GIFT_OPTS=AG_GIFTS.map((g,i)=>{const same=AG_GIFTS.filter(x=>x.label===g.label);return same.length>1?g.label+' '+(same.indexOf(g)+1):g.label;});
@@ -1013,13 +1027,13 @@ function startLikesPoll(){if(likesPoll||liveLikes)return;let base=null,inflight=
     run(arg){const q=RC.norm(arg);let i=GIFT_OPTS.map(RC.norm).indexOf(q);if(i<0)i=AG_GIFTS.findIndex(g=>RC.norm(g.label)===q);if(i<0)return {ok:false,msg:'ما لقيت هالهدية'};
       const gid=AG_GIFTS[i].id,other=POWERS.find(x=>x.id!==p.id&&SET.gifts[x.id]===gid);if(other)SET.gifts[other.id]=SET.gifts[p.id];   // تبديل: الهدية ما تتكرر لقوتين
       SET.gifts[p.id]=gid;saveSet();renderGiftRows();return 'هدية '+p.name+': '+AG_GIFTS[i].label+(other?' (تبدّلت مع '+other.name+')':'');}}));
-  RC.attach({game:'arena',page:'الحلبة',connect,
+  RC.attach({game:'arena',page:'الحلبة',connect,board,
     status(){if(UI.phase==='settings')return '⚙ الإعدادات · للمشاركة اكتب بالشات «'+SET.keyword+'»';if(UI.phase==='lobby')return 'اللوبي: '+G.lobby.length+' لاعب · كلمة الدخول «'+SET.keyword+'»';
       if(UI.phase==='win')return '🏆 الفائز '+(G.winner?G.winner.name:'');return '🥊 القتال شغّال · بالحلبة '+FS.filter(alive).length+' · بالدور '+G.queue.length;},
     commands:[
       // الإعدادات
       {names:['لوبي','اللوبي'],desc:'يحفظ الإعدادات ويفتح لوبي الدخول',label:'التالي: لوبي الدخول',tone:'primary',when:()=>UI.phase==='settings',run(){if(UI.phase!=='settings')return {ok:false,msg:'اللعبة مو بالإعدادات'};setPhase('lobby');renderLobby();return 'فتح لوبي الدخول';}},
-      {names:['افتراضي','استعادة الافتراضي'],desc:'يرجّع كل الإعدادات للافتراضي',label:'↺ استعادة الافتراضي',confirm:'ترجع كل الإعدادات للافتراضي؟',when:inSet,run(){$('resetSet').click();return 'رجعت الإعدادات للافتراضي';}},
+      {names:['افتراضي','استعادة الافتراضي'],desc:'يرجّع كل الإعدادات للافتراضي',label:'↺ استعادة الافتراضي',confirm:'ترجع كل الإعدادات للافتراضي؟',when:()=>UI.phase==='settings'||document.body.classList.contains('settings-open'),run(){$('resetSet').click();return 'رجعت الإعدادات للافتراضي';}},
       // اللوبي
       {names:['ابدأ','ابدا'],desc:'يبدأ القتال',label:'ابدأ القتال 🥊',tone:'primary',when:()=>UI.phase==='lobby',run(){if(UI.phase==='settings'){setPhase('lobby');renderLobby();}
         if(UI.phase!=='lobby')return {ok:false,msg:'اللعبة مو باللوبي'};if(!G.lobby.length)return {ok:false,msg:'ما فيه لاعبين باللوبي'};startTournament();return 'بدأ القتال 🥊';}},
@@ -1029,6 +1043,10 @@ function startLikesPoll(){if(likesPoll||liveLikes)return;let base=null,inflight=
       // النتيجة
       {names:['جديد','جولة جديدة'],desc:'جولة جديدة من اللوبي',label:'جولة جديدة',tone:'primary',when:()=>UI.phase==='win',run(){if(UI.phase!=='win')return {ok:false,msg:'الجولة ما خلصت'};$('wNew').click();return 'رجعنا للوبي';}},
       {names:['اعادة','إعادة'],desc:'إعادة بنفس اللاعبين',label:'إعادة بنفس اللاعبين 🔁',when:()=>UI.phase==='win',run(){if(UI.phase!=='win')return {ok:false,msg:'الجولة ما خلصت'};$('wSame').click();return 'بدأت الإعادة';}},
+      // القتال
+      {names:['انهاء','خروج'],desc:'يوقف القتال ويطلع من اللعبة',label:'إنهاء القتال',tone:'danger',confirm:'توقف القتال وتطلع؟',when:()=>UI.phase==='game',run(){if(UI.phase!=='game')return {ok:false,msg:'ما فيه قتال شغّال'};$('exitBtn').click();return 'انتهى القتال';}},
+      {names:['شيل من الدور','طرد من الدور'],args:'<اسم>',desc:'يشيل لاعب من طابور الدخول',label:'شيل لاعب من الدور',tone:'danger',when:()=>UI.phase==='game'&&G.queue.length>0,pick(){return G.queue.map(p=>p.name);},run(arg){const q=RC.norm(arg);
+        const p=G.queue.find(x=>RC.norm(x.name)===q)||G.queue.find(x=>RC.norm(x.name).indexOf(q)===0);if(!p)return {ok:false,msg:'ما لقيت هاللاعب بالدور'};G.queue=G.queue.filter(x=>x!==p);renderAll();return 'انشال '+p.name+' من الدور';}},
       // ١ إعدادات الحلبة
       {names:['الحلبة','عدد الحلبة'],args:'<2 / 4 / 6 / 8>',desc:'عدد اللاعبين داخل الحلبة',label:'عدد اللاعبين داخل الحلبة',section:'إعدادات الحلبة',when:inSet,
         ui:{type:'choice',options:RINGS.map(String),desc:'بدون حد للدخول · الباقين بالدور، وكل ما يُقصى لاعب يدخل اللي بعده',get(){return Math.max(0,RINGS.indexOf(SET.ringSize));}},run(arg){const v=RC.toInt(arg);

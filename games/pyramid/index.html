@@ -134,6 +134,16 @@ h1{margin:0;text-align:center;font:700 clamp(32px,4.2vw,56px)/1.1 'IBM Plex Sans
         location.href = P.gameUrl + (P.demo ? '?demo=1' : '');
     };
     $('#exitBtn').onclick = function () { location.href = P.libraryUrl; };
+    // التحكم عن بعد (js/agp-remote-control.js): نفس الأقسام والصفوف بالجوال، والتغيير يتطبّق على الشاشة ويتحفظ على طول
+    var RC = window.AymanGamesPlatform && AymanGamesPlatform.remoteControl;
+    if (RC && RC.fieldSettings) RC.attach({ game: 'pyramid', page: 'الإعدادات', connect: P.connect,
+        status: function () { var c = P.getSavedConnection(); return c ? '🟢 متصل بالبث · @' + c.username : '🔴 غير متصل بالبث — الستريمر يبدأ البث ونتصل تلقائياً'; },
+        commands: RC.fieldSettings(S, { get: function (k) { return values[k]; }, set: function (k, v) {
+            if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
+            values[k] = v; values = S.save(values); if (SP) SP.save(values); render(); } })
+            .concat([{ names: ['ابدأ', 'ابدا', 'اللوبي'], label: 'الدخول للوبي', desc: 'يحفظ الإعدادات ويفتح اللوبي', tone: 'primary', icon: '▶', run: function () {
+                $('#toast').textContent = ''; $('#startBtn').click(); var msg = $('#toast').textContent;
+                return msg ? { ok: false, msg: msg } : 'تم — جارٍ فتح اللوبي'; } }]) });
 }());
 </script>
 </body>

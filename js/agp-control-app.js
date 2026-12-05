@@ -455,6 +455,67 @@
             return h;
         },
         // الكراسي الموسيقية: الكراسي بأرقامها ومين جلس عليها (اللاعبين بالشريط فوق: 🪑 جلس، الأحمر بدون كرسي)
+        // نزالات (الحلبة، المبارزة…): كل نزال بسطر — اللاعبين بصحّتهم، والفائز يضيء؛ تحته الدور
+        'duels': function (b) {
+            var d = b.data || {}, h = '';
+            var side = function (x, win) {
+                if (!x) return '<span class="mv-dside empty">بانتظار خصم</span>';
+                var hp = x.hp == null ? null : Math.max(0, Math.min(100, x.hp));
+                return '<span class="mv-dside' + (win ? ' win' : '') + (x.out ? ' out' : '') + '" style="--tc:' + esc(x.c || '#a78bfa') + '"><b>' + esc(x.n) + '</b>' +
+                    (hp != null ? '<i class="mv-hp"><i style="width:' + hp + '%"></i></i>' : '') + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>';
+            };
+            h += (d.duels || []).map(function (m) {
+                var sides = m.sides || [m.a, m.b];   // مواجهة ثلاثية: sides فيها ثلاثة
+                return '<div class="mv-duel' + (m.done ? ' done' : '') + (sides.length > 2 ? ' tri' : '') + '">' + sides.map(function (x, i) { return side(x, m.w === i); }).join('<em>' + esc(m.mid || 'ضد') + '</em>') + '</div>';
+            }).join('');
+            if (!(d.duels || []).length && d.note) h += '<div class="mv-hint"><span>' + esc(d.note) + '</span></div>';
+            if (d.queue && d.queue.length) h += '<div class="mv-note" style="margin-top:10px">بالدور (' + d.queue.length + '): ' + d.queue.slice(0, 12).map(esc).join('، ') + (d.queue.length > 12 ? '…' : '') + '</div>';
+            return h;
+        },
+        // ترتيب (السباقات): كل لاعب بمركزه وتقدّمه؛ d.cmd = الضغط على لاعب ينفّذ أمر (مثل «تابع» للكاميرا)
+        'rank': function (b) {
+            var d = b.data || {};
+            var rows = (d.rows || []).map(function (r) {
+                var inner = '<i class="mv-rpos">' + esc(r.pos) + '</i><span class="mv-rn"><b>' + esc(r.n) + '</b>' + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') +
+                    (r.pct != null ? '<i class="mv-hp"><i style="width:' + Math.max(0, Math.min(100, r.pct)) + '%"></i></i>' : '') + '</span>' + (r.tag ? '<em>' + esc(r.tag) + '</em>' : '');
+                var cls = 'mv-rrow' + (r.on ? ' on' : '') + (r.done ? ' done' : '') + (r.out ? ' out' : '');
+                var st = ' style="--tc:' + esc(r.c || '#a78bfa') + '"';
+                return d.cmd && r.arg != null ? '<button type="button" class="' + cls + '"' + st + ' data-cmdx="' + esc(d.cmd) + '" data-arg="' + esc(r.arg) + '">' + inner + '</button>' : '<div class="' + cls + '"' + st + '>' + inner + '</div>';
+            }).join('');
+            return (d.note ? '<div class="mv-note" style="text-align:center;margin:0 0 8px">' + esc(d.note) + '</div>' : '') + '<div class="mv-ranks">' + (rows || '<div class="mv-note">ما فيه لاعبين</div>') + '</div>';
+        },
+        // أرقام يختارها اللاعبين (الهرم…): كل رقم واسم اللي حجزه
+        'picks': function (b) {
+            var d = b.data || {};
+            return (d.note ? '<div class="mv-note" style="text-align:center;margin:0 0 8px">' + esc(d.note) + '</div>' : '') +
+                '<div class="mv-nums">' + (d.cells || []).map(function (c) {
+                    return '<span class="mv-numc' + (c.n ? ' hot' : '') + (c.bad ? ' bad' : '') + '"><b>' + esc(c.num) + '</b><small>' + esc(c.n || 'فاضي') + '</small></span>';
+                }).join('') + '</div>';
+        },
+        // لوحة فئات ونقاط (حصيلة): عمود لكل فئة، والخانة المفتوحة بلون الفريق اللي أخذها؛ الضغط يفتح السؤال
+        'jeopardy': function (b) {
+            var d = b.data || {}, cols = d.cols || [];
+            if (d.q) {
+                var q = d.q;
+                return '<div class="mv-q"><small>' + esc(q.cat) + ' · ' + esc(q.p) + ' نقطة</small>' + (q.img ? '<img alt="" src="' + esc(q.img) + '" referrerpolicy="no-referrer">' : '') +
+                    (q.text ? '<b dir="auto">' + esc(q.text) + '</b>' : '') + (q.answer ? '<em>الجواب: ' + esc(q.answer) + '</em>' : '') + '</div>' +
+                    (q.who ? '<div class="mv-hint" style="--tc:' + esc(q.whoC || '#a78bfa') + '"><span>' + esc(q.who) + '</span></div>' : '');
+            }
+            return '<div class="mv-jp" style="grid-template-columns:repeat(' + Math.max(1, cols.length) + ',minmax(0,1fr))">' + cols.map(function (c, ci) {
+                return '<div class="mv-jcol"><span class="mv-jh">' + esc(c.t) + '</span>' + c.tiles.map(function (t, ri) {
+                    var cls = 'mv-jt' + (t.by === 0 ? ' w0' : t.by === 1 ? ' w1' : t.used ? ' used' : '');
+                    return !t.used && d.canPick ? '<button type="button" class="' + cls + '" data-cmdx="' + esc(d.cmd) + '" data-arg="' + (ci + 1) + ' ' + (ri + 1) + '">' + t.p + '</button>' : '<span class="' + cls + '">' + (t.used ? '' : t.p) + '</span>';
+                }).join('') + '</div>';
+            }).join('') + '</div>' + (d.note ? '<div class="mv-note" style="text-align:center">' + esc(d.note) + '</div>' : '');
+        },
+        // سؤال باختيارات (الهاوية…): السؤال، وكل خيار بعدد اللي اختاروه، والصح يضيء بعد الكشف
+        'quiz': function (b) {
+            var d = b.data || {}, q = d.q;
+            if (!q) return d.note ? '<div class="mv-hint"><span>' + esc(d.note) + '</span></div>' : '';
+            return '<div class="mv-q"><small>' + esc(q.cat || '') + '</small><b dir="auto">' + esc(q.text) + '</b></div><div class="mv-opts">' + (q.opts || []).map(function (o, i) {
+                return '<span class="mv-opt' + (o.ok ? ' ok' : o.bad ? ' bad' : '') + '"><i>' + esc(o.key || (i + 1)) + '</i><b>' + esc(o.t) + '</b>' + (o.n != null ? '<em>' + o.n + '</em>' : '') + '</span>';
+            }).join('') + '</div>' + (d.note ? '<div class="mv-note" style="text-align:center">' + esc(d.note) + '</div>' : '');
+        },
         'chairs': function (b) {
             var d = b.data || {};
             return '<div class="mv-note" style="text-align:center;margin:0 0 8px">🪑 ' + (d.chairs || []).length + ' كرسي · ' + d.alive + ' لاعب' + (d.out ? ' · خرج ' + d.out : '') + '</div>' +

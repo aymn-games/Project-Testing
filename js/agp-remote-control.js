@@ -548,6 +548,37 @@
         }).filter(Boolean);
     }
 
+    /**
+     * إعدادات بشكل FIELDS/SECTIONS (cowboy-duel/cd-settings.js، pyramid/pyr-settings.js):
+     * { key, type:text|number|choice|toggle, section:n, label, options:[[قيمة, نص]], min, max, desc | descs:{قيمة: نص} }
+     * ترجع أوامر إعدادات (نفس matchSettings) بنفس الأقسام والعناوين والشروحات.
+     *   api.get(key) → القيمة الحقيقية · api.set(key, v) → يطبّق (يرجّع نص خطأ لو مرفوض)
+     *   api.skip = [مفاتيح ما تطلع] · api.when(key) → false يخفي الصف · api.note = {key: سطر}
+     */
+    function fieldSettings(DEF, api) {
+        var F = (DEF && DEF.FIELDS) || [], SEC = (DEF && DEF.SECTIONS) || [], skip = api.skip || [], notes = api.note || {};
+        var byKey = {}; F.forEach(function (f) { byKey[f.key] = f; });
+        var title = function (n) { var s = SEC.filter(function (x) { return x.n === n; })[0]; return s ? s.title : 'الإعدادات'; };
+        var rows = F.filter(function (f) { return skip.indexOf(f.key) < 0; }).map(function (f) {
+            var r = { key: f.key, label: f.label, section: title(f.section), type: f.type, hint: f.desc || '', note: notes[f.key] || '', placeholder: f.placeholder || '' };
+            if (f.type === 'choice') r.options = f.options.map(function (o) { return String(o[1]); });
+            if (f.type === 'number') { r.min = f.min; r.max = f.max; }
+            var showIf = f.showIf ? function () { return api.get(f.showIf[0]) === f.showIf[1]; } : null;
+            if (showIf || api.when) r.when = function () { return (!showIf || showIf()) && (!api.when || api.when(f.key) !== false); };
+            return r;
+        });
+        var cmds = matchSettings(rows, {
+            get: function (k) { var f = byKey[k], v = api.get(k); if (f.type !== 'choice') return v; for (var i = 0; i < f.options.length; i++) if (f.options[i][0] === v) return i; return null; },
+            set: function (k, v) { var f = byKey[k]; return api.set(k, f.type === 'choice' ? f.options[v][0] : v); }
+        });
+        // الشرح اللي يتغيّر حسب الخيار (descs) يطلع بقيمته الحالية
+        cmds.forEach(function (c, i) {
+            var f = byKey[rows[i].key];
+            if (f.descs) Object.defineProperty(c.ui, 'desc', { enumerable: true, configurable: true, get: function () { return [f.descs[api.get(f.key)], notes[f.key]].filter(Boolean).join(' · '); } });
+        });
+        return cmds;
+    }
+
     // ---------- ألعاب agp-game-shell.js (settingsFields) ----------
 
     function shellCommands() {
@@ -1100,6 +1131,7 @@
         detach: detach,
         settingsCommands: settingsCommands,
         templateSettings: templateSettings,
+        fieldSettings: fieldSettings,
         matchSettings: matchSettings,
         templateLobby: templateLobby,
         shellAttach: shellAttach,

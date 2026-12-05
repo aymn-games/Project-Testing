@@ -284,7 +284,12 @@ const SHARED = AGPSharedPrefs.bind({keyword:'keyword'});
 
 class Component extends DCLogic {
   state = { supCount:1, supPick:false, values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!AB.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
-  componentDidMount(){ SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl;
+    // التحكم عن بعد: صفوف القالب + هدية طوق النجاة (نوع «support» خاص بالهاوية) بقائمة الهدايا
+    if(_rc) _rc.templateSettings(this,SETTINGS,{game:'abyss',commands:[{names:['هدية طوق النجاة','هدية الرجوع'],args:'<الهدية>',desc:'هدية الرجوع للعبة',label:'هدية طوق النجاة',section:'الرجوع للعبة',
+      when:()=>!!this.state.values.supOn,ui:{type:'choice',options:SUPPORT_TYPES.map(g=>g.name),get:()=>{const g=SUPPORT_TYPES.find(x=>x.id===this.state.values.supType);return g?g.name:null;}},
+      run:arg=>{const i=_rc.matchOption(SUPPORT_TYPES.map(g=>g.name),arg);if(i<0)return {ok:false,msg:'ما لقيت هالهدية'};this.set('supType',SUPPORT_TYPES[i].id);return 'هدية طوق النجاة: '+SUPPORT_TYPES[i].name;}}]});
+    SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // حالة الاتصال من مكتبة الألعاب — تتحدث فوراً لو اتصل/قطع من تبويب المكتبة
     this.onStore=e=>{ if(!e.key||e.key==='agp:agp-stream-connection') this.setState({live:!!AB.getSavedConnection()}); }; addEventListener('storage',this.onStore);
     this.onFocus=()=>this.setState({live:!!AB.getSavedConnection()}); addEventListener('focus',this.onFocus);
