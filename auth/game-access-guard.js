@@ -15,6 +15,10 @@
  *
  * لا يُحمَّل في صفحات اللاعبين على جوالاتهم (مثل codenames/spymaster.html)
  * ولا صفحات الإدارة (admin-*.html).
+ * صفحة مشتركة بين المذيع واللاعب (مثل intruder/index.html: لوبي اللاعب
+ * index.html?view=player) تحدد شاشة اللاعب بـ data-player-view="player" على
+ * وسم السكربت: لو ?view= بالرابط بنفس القيمة، الحارس ما يسوي شي — اللاعبين
+ * حسابات عادية، وما يحتاجون حساب ستريمر ولا اشتراك.
  *
  * الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js): حساب
  * بدون اشتراك ينبض للخادم كل 30 ثانية وهو بصفحة اللعبة (الخادم هو اللي يحسب الوقت).
@@ -27,6 +31,14 @@
     var script = document.currentScript;
     // جذر الموقع من مسار هذا الملف نفسه (…/auth/game-access-guard.js)
     var root = script && script.src ? script.src.replace(/auth\/game-access-guard\.js(\?.*)?$/, '') : '../../';
+
+    // شاشة اللاعب بصفحة مشتركة مع المذيع ← بدون حارس
+    var playerView = script && script.getAttribute('data-player-view');
+    if (playerView) {
+        var view = null;
+        try { view = new URLSearchParams(window.location.search).get('view'); } catch (e) { view = null; }
+        if (view === playerView) return;
+    }
 
     function blockReason() {
         if (!auth || !auth.getToken || !auth.getToken()) return 'login';
