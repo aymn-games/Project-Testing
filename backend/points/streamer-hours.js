@@ -46,7 +46,7 @@ function getCutoverAt() { return CUTOVER_AT; }
 
 /**
  * تسجيل وقت مباراة مكتملة لحساب الاستريمر. يُقبل فقط لو عنده بث مباشر
- * مسجَّل الآن (أو انتهى قبل لحظات)، وبداية المباراة تُقصّ لبداية البث
+ * مسجَّل الآن (أو انتهى قبل لحظات)، أو حضور مؤكَّد إنه يبث بلعبة باركود، وبداية المباراة تُقصّ لبداية البث
  * ولنهاية آخر مباراة مسجّلة (ما يتكرر احتساب نفس الوقت).
  * @param {number} userId
  * @param {number} durationMs - مدة المباراة كما أرسلتها اللعبة
@@ -61,6 +61,13 @@ function recordMatchTime(userId, durationMs) {
          WHERE user_id = ? AND (ended_at >= ? OR (ended_at IS NULL AND started_at >= ?))
          ORDER BY started_at DESC LIMIT 1`
     ).get(userId, end - BROADCAST_GRACE_MS, end - OPEN_BROADCAST_MAX_AGE_MS);
+    // ألعاب الباركود (المافيا وغيرها) ما فيها اتصال تيك توك، فما ينفتح لها
+    // صف broadcasts: نعتمد نبضات الحضور اللي تتأكد إن المذيع يبث
+    // (stats/live-presence.js) — بدون أي استهلاك من EulerStream.
+    if (!b) {
+        try { b = require('../stats/live-presence').liveWindow(userId); } catch (e) { b = null; }
+        if (b) b = { started_at: b.startedAt, ended_at: null };
+    }
     if (!b) return 0;
     if (b.ended_at) end = Math.min(end, b.ended_at);
     var last = db.prepare('SELECT MAX(ended_at) AS t FROM streamer_match_time WHERE user_id = ?').get(userId);

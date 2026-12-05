@@ -30,7 +30,7 @@ var GAMES = {
 
 var TTL_MS = 2 * 60 * 1000; // النبضة كل 45 ثانية بالواجهة؛ نتحمّل نبضة أو نبضتين ضايعة
 
-var _presence = new Map(); // tiktokUsername -> { userId, customId, slug, gameName, since, lastSeen, live, viewers }
+var _presence = new Map(); // tiktokUsername -> { userId, customId, slug, gameName, since, lastSeen, live, viewers, liveSince, lastLiveAt }
 
 function prune() {
   var now = Date.now();
@@ -66,7 +66,10 @@ function report(user, slug, leave) {
     since: prev && prev.slug === slug ? prev.since : now,
     lastSeen: now,
     live: prev ? prev.live : null,
-    viewers: prev ? prev.viewers : null
+    viewers: prev ? prev.viewers : null,
+    // نافذة البث المؤكَّد (لساعات الاستريمر — points/streamer-hours.js liveWindow)
+    liveSince: prev ? prev.liveSince : null,
+    lastLiveAt: prev ? prev.lastLiveAt : null
   };
   _presence.set(username, entry);
 
@@ -74,6 +77,13 @@ function report(user, slug, leave) {
     // null = الفحص ما قدر يتأكد: نخلي آخر نتيجة معروفة
     if (info && info.live !== null && _presence.get(username) === entry) {
       entry.live = info.live;
+      if (info.live) {
+        // بداية البث المؤكَّد = أول نبضة بالصفحة (since)، لو ما انقطع التأكيد بين النبضات
+        if (!entry.liveSince || !entry.lastLiveAt || now - entry.lastLiveAt > TTL_MS) entry.liveSince = entry.since;
+        entry.lastLiveAt = Date.now();
+      } else {
+        entry.liveSince = null;
+      }
       // عدد المشاهدين: آخر رقم معروف يبقى لو هالمرة ما انجاب (الصفحة ما رجعته)
       if (!info.live) entry.viewers = null;
       else if (typeof info.viewers === 'number') entry.viewers = info.viewers;
@@ -96,9 +106,28 @@ function listLive() {
   return out;
 }
 
+/**
+ * نافذة البث المؤكَّد لحساب (لساعات الاستريمر بألعاب الباركود، بدل جدول
+ * broadcasts اللي يحتاج اتصال تيك توك — points/streamer-hours.js).
+ * @returns {{startedAt:number, endedAt:number}|null} endedAt = الآن لو آخر فحص
+ *   قال «يبث» ونبضاته مستمرة، وإلا null.
+ */
+function liveWindow(userId) {
+  if (!userId) return null;
+  var now = Date.now(), found = null;
+  _presence.forEach(function (p) {
+    if (found || p.userId !== userId) return;
+    if (p.live !== true || !p.liveSince || !p.lastLiveAt) return;
+    if (now - p.lastSeen > TTL_MS || now - p.lastLiveAt > TTL_MS) return;
+    found = { startedAt: p.liveSince, endedAt: now };
+  });
+  return found;
+}
+
 module.exports = {
   _clear: function () { _presence.clear(); },   // للاختبارات
   GAMES: GAMES,
   report: report,
-  listLive: listLive
+  listLive: listLive,
+  liveWindow: liveWindow
 };
