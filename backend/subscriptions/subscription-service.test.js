@@ -50,6 +50,13 @@ test('التفعيل لحسابات الستريمر فقط، والكود مر�
     assert.ok(Math.abs(st.remainingMs - 30 * DAY) < 1000);
 });
 
+test('صلاحية «تشغيل كامل» تقدر تفعّل الكود (بدون حساب ستريمر)', function () {
+    var u = makeUser('fga', false);
+    db.prepare('UPDATE users SET permissions = ? WHERE id = ?').run(JSON.stringify({ full_game_access: true }), u.id);
+    assert.equal(sub.redeem(u, gen(1)).success, true);
+    assert.equal(sub.status(u.id).subscription.active, true);
+});
+
 test('شهر: تعليق واحد، الأيام ما تنحسب، وفكّه بدري يحسب تعليق كامل', function () {
     var s = makeUser('s1', true);
     sub.redeem(s, gen(1));
@@ -366,6 +373,17 @@ test('التجربة المجانية: يوم واحد بعد بدء القفل�
         // غيّر يوزره بتيك توك بس نفس open_id
         linkTT(c, tag + 'renamed', tag + 'oid');
         assert.equal(sub.startTrial(c).error, 'tiktok_trial_used');
+        // التجربة بدون أيام سماح: بعد اليوم مباشرة ما عنده وصول (ويدخل على الدقائق المجانية)
+        clock += sub.DAY_MS + 60 * 1000;
+        assert.equal(sub.hasActiveSubscription(a.id), false);
+        assert.equal(sub.status(a.id).subscription.graceUntil, sub.status(a.id).subscription.endsAt);
+        // كود حقيقي بعد التجربة: يرجع له السماح العادي لما ينتهي
+        var realCode = gen(1);
+        db.prepare('UPDATE users SET tiktok_username = ?, tiktok_verified = 1 WHERE id = ?').run(tag + 'back', a.id);
+        assert.equal(sub.redeem(a, realCode).success, true);
+        clock += 31 * sub.DAY_MS;
+        assert.equal(sub.hasActiveSubscription(a.id), true); // داخل أيام السماح
+        clock -= 32 * sub.DAY_MS + 60 * 1000;
         // اللي اشترك قبل ما ياخذ تجربة
         linkTT(paid, tag + 'paid');
         sub.grantDays(paid.id, 3);

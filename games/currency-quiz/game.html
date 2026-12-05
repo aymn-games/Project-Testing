@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../js/agp-dc-raw-guard.js"></script>
+<title>عملات العالم — ألعاب أيمن</title>
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../js/agp-keyword-manager.js"></script>
+<script src="../../js/agp-queue-manager.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
+<script src="../../js/agp-remote-control.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-challenge-comms.js"></script>
+<script src="../../js/agp-challenge-win.js"></script>
+<script src="../../js/agp-win-card.js"></script>
+<script src="cq-platform.js"></script>
+<script src="cq-questions.js"></script>
+<script src="./support.js"></script>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="66" font-size="44" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">?</text></svg></template>
+    <script src="../../js/agp-apple-emoji.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#07060b;overflow:hidden}
+a{color:#a78bfa}a:hover{color:#c4b5fd}
+input:focus{outline:none}
+input[type=number]::-webkit-inner-spin-button{opacity:.4}
+[data-noscroll]::-webkit-scrollbar{display:none}
+@keyframes slideDown{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes slideOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(60px)}}
+@keyframes slideUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px) scale(.97)}}
+@keyframes popOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9)}}
+@keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.86);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
+@keyframes joinBar{from{width:100%}to{width:0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{box-shadow:0 10px 30px rgba(139,92,246,.4), 0 0 0 0 rgba(139,92,246,0)}50%{box-shadow:0 10px 30px rgba(139,92,246,.4), 0 0 0 12px rgba(139,92,246,.16)}}
+</style>
+</helmet>
+<div dir="rtl" style="position:fixed;inset:0;overflow:hidden;background:#07060b;font-family:'IBM Plex Sans Arabic',sans-serif;color:#f4f2f8">
+  {{ fx }}
+  <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
+    <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
+      <button onClick="{{ onExit }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج من المباراة</span></button>
+      <button onClick="{{ onSettings }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#e7e3ef" style-hover="background:rgba(255,255,255,.07);border-color:rgba(167,139,250,.4)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.830 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.650 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:{{ lblDisp }}">إعدادات المباراة</span></button>
+      <sc-if value="{{ showAutoJoin }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ toggleAutoJoin }}" role="switch" aria-checked="{{ autoJoinAria }}" title="الدخول التلقائي: عند التفعيل يدخل أي لاعب جديد بكتابة كلمة الدخول بالشات" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(8px,0.7vw,12px) 0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(8px,0.6vw,12px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid {{ autoJoinBd }};background:{{ autoJoinBg }};color:#e7e3ef" style-active="transform:scale(.97)"><span style="display:{{ lblDisp }}">الدخول التلقائي</span><span style="width:40px;height:22px;flex-shrink:0;border-radius:999px;position:relative;background:{{ autoJoinTrack }};transition:background .25s"><span style="position:absolute;top:3px;right:{{ autoJoinKnob }};width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:right .25s cubic-bezier(.2,1,.3,1)"></span></span></button>
+      </sc-if>
+      <sc-if value="{{ showJoinKw }}" hint-placeholder-val="{{ false }}">
+        <span style="display:flex;align-items:center;gap:clamp(8px,0.7vw,14px);white-space:nowrap;padding:0 clamp(4px,0.4vw,8px);animation:fade .3s ease"><span style="display:{{ lblDisp }};font:600 clamp(12px,0.8vw,15px) 'IBM Plex Sans Arabic';color:#a8a3b5">كلمة الدخول</span><sc-for list="{{ joinKws }}" as="k" hint-placeholder-count="1"><span style="font:700 clamp(18px,1.45vw,28px)/1 'IBM Plex Sans Arabic';color:{{ k.color }};text-shadow:0 0 18px {{ k.soft }}">{{ k.label }}</span></sc-for></span>
+      </sc-if>
+    </div>
+    <div style="height:60px;min-width:clamp(96px,14vw,280px);position:relative;display:grid;place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,{{ phBorder }})">
+      <span style="font:500 clamp(11px,0.75vw,14px) 'IBM Plex Sans Arabic';color:#8a8596;opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
+      <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;opacity:{{ logoOp }};filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
+    </div>
+    <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-end">
+      <button onClick="{{ onEvents }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;border:none;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;box-shadow:0 8px 26px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.2)" style-hover="filter:brightness(1.1);transform:translateY(-1px)" style-active="transform:scale(.97)"><span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399"></span><span style="display:{{ lblDisp }}">أحداث المباراة</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"></path></svg></button>
+    </div>
+  </header>
+
+  <div style="position:absolute;left:50%;top:50%;width:{{ stageW }}px;height:{{ stageH }}px;transform:translate(-50%,-50%) scale({{ scale }});padding:108px {{ stagePadR }} 36px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+    <sc-if value="{{ showChips }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;justify-content:center;align-items:center;gap:14px">
+      <span style="display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);font:600 18px 'IBM Plex Sans Arabic';color:#c4b5fd"><span style="width:7px;height:7px;border-radius:50%;background:#a78bfa"></span>عملات العالم · الجولة {{ round }}</span>
+      <span style="padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font:500 18px 'IBM Plex Sans Arabic';color:#a8a3b5">الفوز عند {{ target }} نقطة</span>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ showSides }}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{ sides }}" as="sd" hint-placeholder-count="2">
+        <div style="position:absolute;top:50%;{{ sd.pos }};transform:translateY(-50%);width:230px;box-sizing:border-box;padding:26px 18px 22px;border-radius:28px;background:linear-gradient(180deg, {{ sd.soft }}, rgba(12,11,18,.6));border:1px solid {{ sd.bd }};box-shadow:0 20px 50px rgba(0,0,0,.4), 0 0 40px {{ sd.glow }};display:flex;flex-direction:column;align-items:center;gap:8px;z-index:1">
+          <span style="width:96px;height:96px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg, #7c3aed, #4c1d95);border:3px solid {{ sd.color }};box-sizing:border-box;font:700 40px 'IBM Plex Sans Arabic';color:#fff">{{ sd.initial }}<img src="{{ sd.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ sd.imgOp }}"></span>
+          <span style="max-width:100%;margin-top:6px;font:700 26px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sd.name }}</span>
+          <span style="max-width:100%;font:500 15px 'IBM Plex Sans Arabic';color:#8a8596;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px">{{ sd.handle }}</span>
+          <span style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span style="font:700 64px/1 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:{{ sd.color }}">{{ sd.score }}</span><span style="font:500 18px 'IBM Plex Sans Arabic';color:#8a8596">نقطة</span></span>
+          <span style="font:500 15px 'IBM Plex Sans Arabic';color:#8a8596">{{ sd.count }} لاعب</span>
+        </div>
+      </sc-for>
+    </sc-if>
+
+    <sc-if value="{{ showBoard }}" hint-placeholder-val="{{ false }}">
+      <!-- بطاقات اللاعبين: عمود يمين الشاشة بالترتيب (الأعلى نقاط فوق) -->
+      <div style="position:absolute;top:100px;right:32px;bottom:32px;width:360px;display:flex;flex-direction:column;gap:10px;overflow:hidden;z-index:2">
+        <sc-for list="{{ board }}" as="p" hint-placeholder-count="10">
+          <div style="min-width:0;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:20px;background:{{ p.bg }};border:1px solid {{ p.bd }};box-shadow:0 10px 30px rgba(0,0,0,.3);transition:all .35s">
+            <span style="width:30px;flex-shrink:0;font:700 20px 'IBM Plex Sans Arabic';color:{{ p.rankColor }};text-align:center;font-variant-numeric:tabular-nums">{{ p.rank }}</span>
+            <span style="width:54px;height:54px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg, #7c3aed, #4c1d95);border:2px solid rgba(167,139,250,.45);box-sizing:border-box;font:700 22px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+            <span style="flex:1;min-width:0;font:600 21px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+            <span style="font:700 28px 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:#c4b5fd">{{ p.score }}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{ boardEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="height:76px;display:grid;place-items:center;font:500 20px 'IBM Plex Sans Arabic';color:#8a8596">بانتظار انضمام اللاعبين</div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showTeams }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;gap:28px">
+      <sc-for list="{{ teams }}" as="t" hint-placeholder-count="2">
+        <div style="flex:1;min-width:0;background:rgba(18,16,26,.7);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);border-radius:30px;padding:28px;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35)">
+          <div style="position:absolute;top:-120px;left:50%;width:420px;height:240px;margin-left:-210px;border-radius:50%;background:{{ t.halo }};filter:blur(40px);pointer-events:none"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative">
+            <div style="display:flex;align-items:center;gap:14px;min-width:0">
+              <span style="width:14px;height:14px;border-radius:50%;background:{{ t.color }};box-shadow:0 0 16px {{ t.color }}"></span>
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font:700 30px 'IBM Plex Sans Arabic';white-space:nowrap">{{ t.name }}</span>
+                <span style="font:500 16px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.count }} لاعب</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span style="font:700 68px/1 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:{{ t.color }}">{{ t.scoreText }}</span>
+              <span style="font:500 18px 'IBM Plex Sans Arabic';color:#8a8596">نقطة</span>
+            </div>
+          </div>
+          <div style="height:252px;position:relative;overflow:hidden;border-radius:22px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.05);-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)">
+            <div style="position:absolute;left:12px;right:12px;top:84px;height:84px;border-radius:999px;background:{{ t.band }};border:1.5px solid {{ t.bandLine }};transition:all .4s"></div>
+            <div style="position:relative;transform:translateY({{ t.offset }}px);transition:{{ t.trans }}">
+              <sc-for list="{{ t.items }}" as="p" hint-placeholder-count="3">
+                <div style="height:84px;display:flex;align-items:center;justify-content:center;gap:18px;font:600 32px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;color:{{ p.color }};opacity:{{ p.op }};transform:scale({{ p.sc }});transition:all .35s">
+                  <sc-if value="{{ p.name }}" hint-placeholder-val="{{ true }}">
+                    <span style="width:60px;height:60px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ p.avBg }};border:2px solid {{ p.avBd }};box-shadow:{{ p.avSh }};font:700 26px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+                  </sc-if>
+                  <span>{{ p.name }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute;inset:0;display:grid;place-items:center;font:500 20px 'IBM Plex Sans Arabic';color:#8a8596;text-align:center;padding:20px">بانتظار انضمام اللاعبين</div>
+            </sc-if>
+          </div>
+          <div style="height:6px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden">
+            <div style="height:100%;width:{{ t.pct }}%;background:{{ t.color }};border-radius:999px;box-shadow:0 0 12px {{ t.color }};transition:width .8s cubic-bezier(.2,.9,.3,1)"></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ showCatArea }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px">
+      <div style="width:100%;max-width:1100px;display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div style="display:flex;align-items:baseline;gap:14px">
+          <span style="font:700 26px 'IBM Plex Sans Arabic';color:#c4b5fd">{{ statusTitle }}</span>
+          <span style="font:500 19px 'IBM Plex Sans Arabic';color:#8a8596">{{ statusText }}</span>
+        </div>
+        <div style="width:100%;height:228px;position:relative;overflow:hidden;border-radius:28px;background:rgba(18,16,26,.7);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)">
+          <div style="position:absolute;left:16px;right:16px;top:76px;height:76px;border-radius:999px;background:{{ catBand }};border:1.5px solid rgba(167,139,250,.6)"></div>
+          <div style="position:relative;transform:translateY({{ catOffset }}px);transition:{{ catTrans }}">
+            <sc-for list="{{ catItems }}" as="c" hint-placeholder-count="3">
+              <div style="height:76px;display:flex;align-items:center;justify-content:center;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;color:{{ c.color }};opacity:{{ c.op }};transform:scale({{ c.sc }});transition:all .35s">{{ c.name }}</div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <button onClick="{{ spin }}" style="height:96px;min-width:420px;padding:0 64px;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 36px 'IBM Plex Sans Arabic';opacity:{{ spinOp }};animation:{{ spinAnim }};box-shadow:0 10px 30px rgba(139,92,246,.4);transition:transform .15s,opacity .3s" style-hover="filter:brightness(1.08)" style-active="transform:scale(.96)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>تحريك</button>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ showSoloQ }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 20px;animation:fade .3s ease">
+        <!-- السؤال: اسم الفئة فوق، تحته المطلوب، وتحتهم السؤال نفسه (والمؤقت جنبه) -->
+        <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:8px">
+          <span style="display:flex;align-items:center;gap:8px;padding:6px 20px;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.1);color:#ddd6fe;font:700 22px 'IBM Plex Sans Arabic'"><span style="width:8px;height:8px;border-radius:50%;background:#a78bfa"></span>{{ q.catName }}</span>
+          <span style="font:500 {{ qSubFs }} 'IBM Plex Sans Arabic';color:#a8a3b5">{{ q.sub }}</span>
+          <div style="width:100%;display:flex;align-items:center;justify-content:center;gap:28px;margin-top:4px">
+            <div style="width:1180px;max-width:calc(100% - 150px);flex-shrink:1;min-width:0;min-height:130px;box-sizing:border-box;padding:8px 0;display:grid;place-items:center;gap:8px;border-radius:26px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);overflow:hidden">
+              <sc-if value="{{ q.head }}" hint-placeholder-val="{{ false }}">
+                <span style="font:700 {{ qHeadFs }}/1.2 'IBM Plex Sans Arabic';color:#ddd6fe;text-align:center">{{ q.head }}</span>
+              </sc-if>
+              <sc-if value="{{ q.img }}" hint-placeholder-val="{{ false }}">
+                <img src="{{ q.img }}" alt="" style="height:{{ qImgH }};max-width:960px;object-fit:contain;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+              </sc-if>
+              <sc-if value="{{ q.emoji }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:{{ qEmojiFs }};line-height:1">{{ q.emoji }}</span>
+              </sc-if>
+              <sc-if value="{{ qHasWords }}" hint-placeholder-val="{{ false }}">
+                <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;padding:0 20px"><sc-for list="{{ qWords }}" as="w" hint-placeholder-count="3"><span style="padding:6px 22px;border-radius:18px;background:rgba(139,92,246,.14);border:1.5px solid rgba(167,139,250,.45);box-shadow:0 8px 24px rgba(0,0,0,.35);font:700 {{ qWordFs }} 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap">{{ w.t }}</span></sc-for></span>
+              </sc-if>
+              <sc-if value="{{ q.prompt }}" hint-placeholder-val="{{ true }}">
+                <span dir="{{ q.dir }}" style="font:700 {{ qFs }}/1.4 'IBM Plex Sans Arabic';text-align:center;padding:0 20px;letter-spacing:{{ q.ls }}">{{ q.prompt }}</span>
+              </sc-if>
+            </div>
+            <div style="width:120px;height:120px;flex-shrink:0;border-radius:50%;background:conic-gradient({{ timerColor }} {{ timerDeg }}deg, rgba(255,255,255,.07) 0);display:grid;place-items:center">
+              <div style="width:100px;height:100px;border-radius:50%;background:#0c0b12;display:grid;place-items:center;font:700 46px 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:{{ timerColor }}">{{ timeLeft }}</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:center;align-items:center;gap:14px;font:600 20px 'IBM Plex Sans Arabic';color:#c4b5fd">
+          <span style="height:1px;width:180px;background:linear-gradient(90deg, transparent, rgba(167,139,250,.5))"></span>{{ podiumTitle }}<span style="height:1px;width:180px;background:linear-gradient(270deg, transparent, rgba(167,139,250,.5))"></span>
+        </div>
+        <div style="display:grid;grid-template-columns:220px 240px 220px;justify-content:center;gap:22px;align-items:end;min-height:180px;padding-top:14px">
+          <sc-for list="{{ podium }}" as="a" hint-placeholder-count="3">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;transform:translateY({{ a.lift }});opacity:{{ a.op }};animation:{{ a.anim }}">
+              <span style="font:600 13px 'IBM Plex Sans Arabic';color:#c4b5fd;margin-bottom:4px">{{ a.place }}</span>
+              <span style="width:{{ a.size }};height:{{ a.size }};position:relative;filter:drop-shadow(0 0 22px rgba(139,92,246,.45))">
+                <span style="position:absolute;inset:0;border-radius:50%;padding:3px;background:{{ a.ring }}">
+                  <span style="width:100%;height:100%;box-sizing:border-box;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ a.avBg }};border:3px solid #0c0b12;font:700 {{ a.fs }} 'IBM Plex Sans Arabic';color:#fff">{{ a.initial }}<img src="{{ a.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ a.imgOp }}"></span>
+                </span>
+                <span style="position:absolute;bottom:-2px;left:-2px;width:26px;height:26px;border-radius:50%;background:#a78bfa;color:#1e1033;display:grid;place-items:center;font:700 14px 'IBM Plex Sans Arabic';border:3px solid #0c0b12;opacity:{{ a.dataOp }}">{{ a.rank }}</span>
+              </span>
+              <span style="margin-top:6px;max-width:100%;font:700 {{ a.nameFs }}/1.15 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(180deg, #fff, #d8ccff);-webkit-background-clip:text;background-clip:text;color:transparent">{{ a.user }}</span>
+              <span style="font:500 14px 'IBM Plex Sans Arabic';color:#8a8596;direction:ltr;margin-top:-4px;min-height:18px">{{ a.handle }}</span>
+              <span style="display:flex;align-items:center;gap:8px;margin-top:4px;opacity:{{ a.dataOp }}">
+                <span style="direction:ltr;font:700 15px 'IBM Plex Sans Arabic';padding:4px 11px;border-radius:999px;background:{{ a.pill }};color:#1e1033;box-shadow:0 0 20px rgba(167,139,250,.35)">+{{ a.pts }}</span>
+                <span style="display:flex;align-items:center;gap:6px;font:600 14px 'IBM Plex Sans Arabic';color:#e2e8f0;font-variant-numeric:tabular-nums;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M9 2h6"></path></svg>{{ a.time }} ث</span>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ isResults }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px;animation:rise .5s ease">
+            <div style="display:flex;align-items:baseline;gap:14px">
+              <span style="font:500 20px 'IBM Plex Sans Arabic';color:#a8a3b5">{{ resultLabel }} · الإجابة:</span>
+              <span style="font:700 34px 'IBM Plex Sans Arabic';color:#ddd6fe">{{ q.answer }}</span>
+            </div>
+            <button onClick="{{ closeResults }}" style="height:64px;padding:0 56px;border:none;border-radius:999px;display:flex;align-items:center;gap:14px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 28px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 10px 30px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)">الجولة التالية<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    {{ countdownEl }}
+
+    <sc-if value="{{ showModal }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);display:grid;place-items:center;animation:fade .3s ease">
+        <div style="width:1240px;max-width:94%;background:rgba(12,11,18,.94);border:1px solid rgba(255,255,255,.08);border-radius:36px;padding:40px 48px;display:flex;flex-direction:column;gap:26px;box-shadow:0 40px 120px rgba(0,0,0,.6), 0 0 100px rgba(124,58,237,.15);animation:pop .6s cubic-bezier(.2,1.2,.35,1)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:24px">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.1);color:#c4b5fd;font:600 19px 'IBM Plex Sans Arabic'"><span style="width:7px;height:7px;border-radius:50%;background:#a78bfa"></span>{{ q.catName }}</span>
+              <span style="font:700 60px/1.2 'IBM Plex Sans Arabic';color:#ddd6fe;text-shadow:0 0 30px rgba(139,92,246,.5)">{{ q.sub }}</span>
+            </div>
+            <div style="width:132px;height:132px;flex-shrink:0;border-radius:50%;background:conic-gradient({{ timerColor }} {{ timerDeg }}deg, rgba(255,255,255,.07) 0);display:grid;place-items:center">
+              <div style="width:112px;height:112px;border-radius:50%;background:#0c0b12;display:grid;place-items:center;font:700 50px 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:{{ timerColor }}">{{ timeLeft }}</div>
+            </div>
+          </div>
+          <div style="min-height:260px;display:grid;place-items:center;border-radius:28px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);padding:24px">
+            <sc-if value="{{ q.img }}" hint-placeholder-val="{{ false }}">
+              <img src="{{ q.img }}" alt="" style="height:220px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+            </sc-if>
+            <sc-if value="{{ q.emoji }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:190px;line-height:1">{{ q.emoji }}</span>
+            </sc-if>
+            <sc-if value="{{ qHasWords }}" hint-placeholder-val="{{ false }}">
+              <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;padding:0 20px"><sc-for list="{{ qWords }}" as="w" hint-placeholder-count="3"><span style="padding:10px 28px;border-radius:18px;background:rgba(139,92,246,.14);border:1.5px solid rgba(167,139,250,.45);box-shadow:0 8px 24px rgba(0,0,0,.35);font:700 64px 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap">{{ w.t }}</span></sc-for></span>
+            </sc-if>
+            <sc-if value="{{ q.prompt }}" hint-placeholder-val="{{ true }}">
+              <span dir="{{ q.dir }}" style="font:700 {{ qFsBig }}/1.3 'IBM Plex Sans Arabic';text-align:center;text-wrap:balance;letter-spacing:{{ q.ls }}">{{ q.prompt }}</span>
+            </sc-if>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:24px">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <span style="font:500 18px 'IBM Plex Sans Arabic';color:#8a8596">{{ answerWho }}</span>
+              <sc-for list="{{ chosen }}" as="c" hint-placeholder-count="2">
+                <span style="display:flex;align-items:center;gap:10px;padding:6px 20px 6px 6px;border-radius:999px;font:600 20px 'IBM Plex Sans Arabic';background:{{ c.bg }};border:1px solid {{ c.bd }};color:{{ c.color }}"><span style="width:44px;height:44px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ c.avBg }};border:2px solid {{ c.color }};font:700 19px 'IBM Plex Sans Arabic';color:#fff">{{ c.initial }}<img src="{{ c.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ c.imgOp }}"></span>{{ c.name }}</span>
+              </sc-for>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:10px;padding:10px 22px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+              <span style="font:700 32px 'IBM Plex Sans Arabic';color:#c4b5fd">{{ received }}</span>
+              <span style="font:500 17px 'IBM Plex Sans Arabic';color:#a8a3b5">إجابة وصلت</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;min-height:92px">
+            <sc-for list="{{ answers }}" as="a" hint-placeholder-count="0">
+              <div style="display:flex;align-items:center;gap:16px;padding:12px 28px 12px 14px;border-radius:999px;background:{{ a.bg }};border:1.5px solid {{ a.color }};box-shadow:0 10px 30px rgba(0,0,0,.35), 0 0 30px {{ a.glow }};animation:rise .5s cubic-bezier(.2,1.3,.4,1)">
+                <span style="width:64px;height:64px;flex-shrink:0;position:relative">
+                  <span style="position:absolute;inset:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:{{ a.avBg }};border:2.5px solid {{ a.color }};box-sizing:border-box;font:700 28px 'IBM Plex Sans Arabic';color:#fff">{{ a.initial }}<img src="{{ a.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ a.imgOp }}"></span>
+                  <span style="position:absolute;bottom:-4px;left:-4px;width:28px;height:28px;border-radius:50%;background:{{ a.color }};color:#0c0b12;display:grid;place-items:center;font:700 15px 'IBM Plex Sans Arabic';border:2px solid #0c0b12">{{ a.rank }}</span>
+                </span>
+                <span style="font:700 34px 'IBM Plex Sans Arabic';color:#f4f2f8">{{ a.user }}</span>
+                <span style="font:700 34px 'IBM Plex Sans Arabic';color:{{ a.color }}">+{{ a.pts }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ isResults }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:20px;padding-top:24px;border-top:1px solid rgba(255,255,255,.07);animation:rise .5s ease">
+              <div style="display:flex;align-items:baseline;gap:14px">
+                <span style="font:500 21px 'IBM Plex Sans Arabic';color:#a8a3b5">{{ resultLabel }} · الإجابة:</span>
+                <span style="font:700 40px 'IBM Plex Sans Arabic';color:#34d399">{{ q.answer }}</span>
+              </div>
+              <button onClick="{{ closeResults }}" style="height:64px;padding:0 60px;border:none;border-radius:999px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 24px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 26px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)">كمل</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ winner }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:-108px -40px -36px;z-index:30;background:#07060b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px;padding:140px 80px 80px;box-sizing:border-box;overflow:hidden;animation:fade .5s ease">
+        <div style="position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse, {{ winner.ring }}, transparent 62%);filter:blur(30px);pointer-events:none"></div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;animation:pop .8s cubic-bezier(.2,1.3,.35,1)">
+          <span style="display:flex;align-items:center;gap:10px;padding:10px 26px;border-radius:999px;border:1px solid {{ winner.bd }};background:{{ winner.soft }};font:600 26px 'IBM Plex Sans Arabic';color:{{ winner.color }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>{{ winner.score }} نقطة</span>
+          <span style="font:700 150px/1.05 'IBM Plex Sans Arabic';color:{{ winner.color }};text-shadow:0 0 60px {{ winner.ring }}">{{ winner.name }}</span>
+          <span style="font:700 56px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8">فاز بالمباراة</span>
+        </div>
+        <div style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:24px;max-width:1560px">
+          <sc-for list="{{ winner.players }}" as="p" hint-placeholder-count="6">
+            <!-- بطاقة الفوز المملوكة (js/agp-win-card.js) تحل محل بطاقة اللاعب العادية بنفس المكان -->
+            <sc-if value="{{ p.wcOn }}" hint-placeholder-val="{{ false }}">{{ p.wcEl }}</sc-if>
+            <sc-if value="{{ p.wcStd }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:190px;box-sizing:border-box;padding:26px 16px 22px;border-radius:26px;background:rgba(18,16,26,.75);backdrop-filter:blur(14px);border:1px solid {{ p.cardBd }};box-shadow:0 20px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);position:relative;overflow:hidden;animation:rise .6s cubic-bezier(.2,1.3,.4,1) both;animation-delay:{{ p.delay }}">
+              <span style="position:absolute;top:-60px;left:50%;width:200px;height:120px;margin-left:-100px;border-radius:50%;background:{{ p.glow }};filter:blur(30px);pointer-events:none"></span>
+              <span style="width:110px;height:110px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ p.avBg }};border:3px solid {{ p.color }};box-shadow:0 0 30px {{ p.glow }};font:700 48px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+              <span style="position:relative;max-width:100%;font:600 24px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+              <span style="position:relative;padding:4px 14px;border-radius:999px;background:{{ p.soft }};border:1px solid {{ p.cardBd }};font:600 14px 'IBM Plex Sans Arabic';color:{{ p.color }}">فائز</span>
+            </div>
+            </sc-if>
+          </sc-for>
+        </div>
+        <div style="position:relative;display:flex;gap:18px">
+          <button onClick="{{ newGame }}" style="height:72px;padding:0 56px;border:none;border-radius:999px;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 26px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 26px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>مباراة جديدة</button>
+          <button onClick="{{ goLibrary }}" style="height:72px;padding:0 48px;border-radius:999px;display:flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 24px 'IBM Plex Sans Arabic';cursor:pointer;backdrop-filter:blur(10px)" style-hover="background:rgba(255,255,255,.09)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>خروج لمكتبة الألعاب</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  {{ joinEl }}
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:90;padding:12px 24px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:600 16px 'IBM Plex Sans Arabic';box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .35s ease">{{ toast }}</div>
+  </sc-if>
+
+  <sc-if value="{{ settingsOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeSettings }}" style="position:fixed;inset:80px 0 0 0;z-index:60;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);animation:{{ settOv }}">
+      <aside onClick="{{ stop }}" style="position:absolute;top:clamp(6px,1vw,12px);right:clamp(8px,1vw,16px);width:min(400px, calc(100vw - 16px));height:min(1100px, calc(100dvh - 92px));box-sizing:border-box;background:rgba(12,11,18,.94);border:1px solid rgba(255,255,255,.08);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6), 0 0 80px rgba(124,58,237,.12);display:flex;flex-direction:column;overflow:hidden;animation:{{ settAn }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,3.5vw,22px) clamp(16px,4vw,26px);border-bottom:1px solid rgba(255,255,255,.06)">
+          <span style="font:700 clamp(18px,1.2vw,24px) 'IBM Plex Sans Arabic'">إعدادات المباراة</span>
+          <button onClick="{{ closeSettings }}" aria-label="إغلاق" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center;transition:background .2s" style-hover="background:rgba(255,255,255,.09)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+        </div>
+        <div style="padding:clamp(12px,3vw,18px) clamp(14px,3.5vw,22px) 0">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+            <sc-for list="{{ setTabs }}" as="tb" hint-placeholder-count="2">
+              <button onClick="{{ tb.pick }}" style="height:44px;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font:700 16px 'IBM Plex Sans Arabic';background:{{ tb.bg }};color:{{ tb.fg }};box-shadow:{{ tb.sh }};transition:all .25s">{{ tb.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:clamp(14px,3.5vw,20px) clamp(14px,3.5vw,22px);display:flex;flex-direction:column;gap:10px">
+          <sc-if value="{{ tabSettings }}" hint-placeholder-val="{{ true }}">
+            <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)">
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font:600 16px 'IBM Plex Sans Arabic'">الفوز عند</span>
+                <span style="font:500 13px 'IBM Plex Sans Arabic';color:#8a8596">عدد النقاط لإعلان الفائز</span>
+              </div>
+              <input type="number" value="{{ target }}" onChange="{{ setTarget }}" style="width:84px;height:44px;box-sizing:border-box;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.08);color:#ddd6fe;font:700 20px 'IBM Plex Sans Arabic';text-align:center">
+            </div>
+            
+            </sc-if>
+          <sc-if value="{{ tabPlayers }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ teams }}" as="t" hint-placeholder-count="2">
+              <div style="flex-shrink:0;display:flex;flex-direction:column;gap:8px;padding-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 2px">
+                  <span style="display:flex;align-items:center;gap:8px;font:700 15px 'IBM Plex Sans Arabic';color:{{ t.color }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ t.color }}"></span>{{ t.name }}</span>
+                  <span style="font:600 13px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.count }} لاعب</span>
+                </div>
+                <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="4">
+                  <div style="flex-shrink:0;display:flex;align-items:center;gap:12px;height:52px;padding:0 8px 0 14px;border-radius:14px;background:{{ p.bg }};border:1px solid {{ p.bd }};opacity:{{ p.op }};transition:all .25s;animation:fade .3s ease">
+                    <span style="width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(139,92,246,.14);color:#c4b5fd;font:700 13px 'IBM Plex Sans Arabic'">{{ p.num }}</span>
+                    <span style="flex:1;min-width:0;font:600 16px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:{{ p.deco }}">{{ p.name }}</span>
+                    <sc-if value="{{ p.pending }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ p.undo }}" style="height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:rgba(139,92,246,.15);color:#ddd6fe;font:700 13px 'IBM Plex Sans Arabic';cursor:pointer;display:flex;align-items:center;gap:6px;animation:fade .25s ease" style-hover="background:rgba(139,92,246,.28)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>تراجع</button>
+                    </sc-if>
+                    <sc-if value="{{ p.active }}" hint-placeholder-val="{{ true }}">
+                      <button onClick="{{ p.kick }}" aria-label="إقصاء" style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.08);color:#fca5a5;cursor:pointer;display:grid;place-items:center;transition:background .2s" style-hover="background:rgba(248,113,113,.18)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </sc-if>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ eventsOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeEvents }}" style="position:fixed;inset:80px 0 0 0;z-index:60;animation:{{ evOv }}">
+      <aside onClick="{{ stop }}" style="position:absolute;top:clamp(6px,1vw,12px);left:clamp(8px,1.25vw,24px);width:min(300px, calc(100vw - 16px));height:min(1100px, calc(100dvh - 92px));box-sizing:border-box;background:rgba(12,11,18,.94);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.6), 0 0 80px rgba(124,58,237,.12);display:flex;flex-direction:column;overflow:hidden;animation:{{ evAn }};transform-origin:top left">
+        <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.06)">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399"></span>
+            <span style="font:700 17px 'IBM Plex Sans Arabic'">أحداث المباراة</span>
+          </div>
+          <button onClick="{{ closeEvents }}" aria-label="إغلاق" style="width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center" style-hover="background:rgba(255,255,255,.09)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+        </div>
+        <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px 14px 14px;display:flex;flex-direction:column;gap:12px">
+          <sc-if value="{{ noEvents }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:40px 0;text-align:center;color:#8a8596;font:500 14px 'IBM Plex Sans Arabic'">لا توجد أحداث بعد</div>
+          </sc-if>
+          <sc-for list="{{ eventGroups }}" as="g" hint-placeholder-count="2">
+            <div style="flex-shrink:0;display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 4px 8px">
+                <span style="font:700 12px 'IBM Plex Sans Arabic';color:#a78bfa">{{ g.title }}</span>
+                <span style="flex:1;height:1px;background:rgba(255,255,255,.07)"></span>
+              </div>
+              <sc-for list="{{ g.items }}" as="e" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);animation:fade .3s ease">
+                  <span style="width:8px;height:8px;border-radius:50%;background:{{ e.c }}"></span>
+                  <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
+                    <span style="font:600 11px 'IBM Plex Sans Arabic';color:{{ e.c }}">{{ e.label }}</span>
+                    <span style="font:500 13px/1.45 'IBM Plex Sans Arabic';color:#e7e3ef;text-wrap:pretty">{{ e.text }}</span>
+                  </div>
+                  <span style="font:500 11px 'IBM Plex Sans Arabic';color:#8a8596;font-variant-numeric:tabular-nums">{{ e.time }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ exitOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeExit }}" style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);display:grid;place-items:center;animation:{{ exitOv }}">
+      <div onClick="{{ stop }}" style="width:min(420px, calc(100vw - 16px));box-sizing:border-box;padding:clamp(18px,5vw,28px);border-radius:24px;background:rgba(12,11,18,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 90px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:{{ exitAn }}">
+        <span style="width:60px;height:60px;border-radius:999px;display:grid;place-items:center;background:rgba(248,113,113,.1);color:#fca5a5"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span>
+        <span style="font:700 22px 'IBM Plex Sans Arabic'">الخروج من المباراة؟</span>
+        <span style="font:500 15px/1.6 'IBM Plex Sans Arabic';color:#a8a3b5">سيتم إنهاء المباراة الحالية وفقدان تقدم الجولة</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px">
+          <button onClick="{{ closeExit }}" style="height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="background:rgba(255,255,255,.09)">إلغاء</button>
+          <button onClick="{{ confirmExit }}" style="height:48px;border-radius:999px;border:none;background:linear-gradient(90deg, #dc2626, #ef4444);color:#fff;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 22px rgba(239,68,68,.3)" style-hover="filter:brightness(1.1)">خروج</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+// إعدادات المباراة (fa-setup) + اللاعبين من اللوبي (fa-roster + fa-players)
+// [تحدي البثوث] game.html?match=<id>: نفس الشاشة، بس الخادم هو الحكم
+// (backend/challenge/) — الحالة توصل عبر /ws/challenge وتتحرك الشاشة عليها،
+// وما فيه اتصال تيك توك محلي ولا منطق جولة محلي.
+const CHALLENGE = new URLSearchParams(location.search).get('match') || null;
+const CH_LOBBY = 'challenge.html?match=' + encodeURIComponent(CHALLENGE || '');
+const SETUP = CHALLENGE ? {} : FA.readJSON('cq-setup', null);
+if(!SETUP) location.replace('index.html');
+const ROSTER = CHALLENGE ? [[],[]] : FA.readJSON('cq-roster', [[],[]]);
+const PLAYERS = CHALLENGE ? {} : FA.readJSON('cq-players', {});
+// النمط الفردي المحلي: قائمة مشاركين وحدة، أسرع إجابة صحيحة = نقطة للاعب، وأول لاعب يوصل نقاط الفوز يكسب.
+const BOARD = !CHALLENGE && SETUP?.mode==='فردي';
+class Component extends DCLogic {
+  IT = 84; CI = 76; DUR = +SETUP?.dur||15; TC = ['#a78bfa','#38bdf8'];
+  // solo: بدون اختيار لاعبين — أي لاعب منضم يجاوب والأسرع ياخذ نقطة (محلياً، أو بتحدي البثوث من إعدادات الخادم)
+  solo = BOARD;
+  // النمط الفردي المحلي: أول 3 إجابات صحيحة تُقبل — الأول نقطتين، الثاني نقطة ونص، الثالث نقطة.
+  SOLO_PTS = [2,1.5,1];
+  KW = BOARD ? [SETUP?.keywordS||''] : [SETUP?.keyword1||'', SETUP?.keyword2||'']; MAX = +SETUP?.maxPlayers||20; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
+  ALL_CATS = [{id:'cur',name:'عملة الدولة'},{id:'note',name:'صورة العملة'},{id:'flag',name:'علم الدولة'},{id:'country',name:'صاحبة العملة'},{id:'symbol',name:'رمز العملة'},{id:'iso',name:'كود العملة'},{id:'writeiso',name:'اكتب الكود'},{id:'sub',name:'أجزاء العملة'},{id:'choice',name:'اختر الإجابة'},{id:'trivia',name:'معلومات عملات'}];
+  CATS = (c=>c.length?c:this.ALL_CATS)(this.ALL_CATS.filter(c=>(SETUP?.cats||[]).includes(c.name)));
+  // حجم السؤال من الإعدادات (عادي / كبير / كبير جداً) — يكبّر نص السؤال والصورة والخيارات.
+  QS = ({'عادي':1,'كبير':1.3,'كبير جداً':1.6})[SETUP?.qSize]||1.3;
+  // الفئات اللي تتكرر أكثر (بشكل عشوائي): اسم العملة، لأي دولة، عملة الدولة — وزن أعلى بالقرعة.
+  CAT_W = {cur:4,country:4,note:3,flag:3};
+  pickCat(){ const C=this.CATS, w=C.map(c=>this.CAT_W[c.id]||1); let x=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<C.length;i++){ x-=w[i]; if(x<0) return i; } return C.length-1; }
+  DATA = window.FA_QUESTIONS; // بنك أسئلة العملات — cq-questions.js
+  reg = FA.createRegistry(PLAYERS);
+  avatar(name){ if(CHALLENGE) return (this.chInfo&&this.chInfo[name]&&this.chInfo[name].avatar)||null; return this.reg.avatar(name); }
+  // صورة اللاعب (أو أول حرف من اسمه لو ما عنده صورة) — لشاشة السؤال.
+  avItem(n,c){ const av=n?this.avatar(n):null; return {avatar:av||'',imgOp:av?1:0,initial:[...(n||'')].find(ch=>/[^\s_\d]/.test(ch))||'',avBg:`linear-gradient(135deg, ${c}, ${c}66)`}; }
+  blankReel(){ return {items:[],offset:0,trans:'none',stopped:false,chosen:null,ci:-1}; }
+  state = { narrow:innerWidth<820, scale:1, logo:false, settingsOpen:false, eventsOpen:false, exitOpen:false, setTab:0, pending:[], autoJoin:FA.readJSON('cq-auto-join',true)!==false, joinQ:[],
+    teams:BOARD?[{name:'المشاركين',players:[...(ROSTER[0]||[])],score:0}]:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])],score:0})), phase:'ready', round:0, scores:{},
+    reels:(BOARD?[0]:[0,1]).map(()=>this.blankReel()), cat:{items:[],offset:0,trans:'none',stopped:false,idx:null,ci:-1},
+    q:null, timeLeft:this.DUR, answers:[], received:0, answered:{}, target:+SETUP?.target||15, winner:null, toast:null, countdown:null, log:[] };
+
+  // تكبير المتصفح (Ctrl +): المسرح يصغر بالـ px الافتراضية فيكبر كل شي بالشاشة (السؤال والبطاقات والصور)، مو بس الخلفية.
+  zoom(){ const z=window.outerWidth&&innerWidth?outerWidth/innerWidth:1; return Math.min(1.5,Math.max(1,Math.round(z*20)/20)); }
+  componentDidMount(){ this.fit=()=>{ const z=this.zoom(), W=Math.max(1440,Math.round(1920/z)), H=Math.max(810,Math.round(1080/z)); this.setState({stageW:W,stageH:H,scale:Math.min(innerWidth/W,innerHeight/H),narrow:innerWidth<820}); }; this.fit(); addEventListener('resize',this.fit);
+    if(CHALLENGE){ this.chConnect(); return; }
+    FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.jt); this.unsub?.(); this.chClosed=true; try{ this.ws&&this.ws.close(); }catch(e){} }
+
+  // ---------- [تحدي البثوث] ----------
+  chConnect(){ const base=String((window.AGPAuth&&window.AGPAuth.API_BASE)||'https://project-testing-akds.onrender.com').replace(/^http/,'ws');
+    let ws; try{ ws=new WebSocket(base+'/ws/challenge'); }catch(e){ setTimeout(()=>this.chConnect(),2000); return; }
+    this.ws=ws;
+    ws.onopen=()=>ws.send(JSON.stringify({type:'join',matchId:CHALLENGE,token:window.AGPAuth&&window.AGPAuth.getToken?window.AGPAuth.getToken():''}));
+    ws.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      if(m.type==='state'&&m.match){ this.chComms().onState(m.match); this.chApply(m.match); }
+      else if(this.chComms().onMessage(m)) return;
+      else if(m.type==='error'){ if(['match_not_found','not_in_match','auth_required'].includes(m.error)){ this.chClosed=true; location.replace(CH_LOBBY); }
+        else this.toastMsg({need_players:'كل فريق يحتاج لاعب واحد على الأقل',busy:'الجولة شغّالة',match_over:'المباراة انتهت — ابدأ مباراة جديدة',host_only:'التحكم لمنشئ المباراة',not_found:'اللاعب مو موجود بالفريق'}[m.error]||'تعذّر تنفيذ الأمر'); } };
+    ws.onclose=()=>{ this.ws=null; if(!this.chClosed) setTimeout(()=>this.chConnect(),2000); }; }
+  // تواصل الستريمرين (شات + مايك طوال المباراة) و شاشة الفوز المشتركة لمباريات البثين.
+  chComms(){ if(!this._comms){ const bar=document.createElement('div'); bar.style.cssText='position:fixed;top:92px;left:clamp(12px,1.25vw,24px);z-index:60;display:flex;gap:10px;direction:rtl'; document.body.appendChild(bar);
+      this._comms=window.AGPChallengeComms.create({container:bar,matchId:CHALLENGE,send:o=>{ const ws=this.ws; if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)); },toast:t=>this.toastMsg(t),colors:['#a78bfa','#38bdf8']}); }
+    return this._comms; }
+  chShowWin(M){ const st=M.state, w=st.winner, stats=st.playerStats||{}, info=st.playerInfo||{}, W=window.AGPChallengeWin;
+    W.show({ color:['#a78bfa','#38bdf8'][w], teamName:st.teams[w].name, streamer:M.sides[w],
+      scoreHtml:'النقاط <b>'+st.teams[w].score+'</b> مقابل <b>'+st.teams[1-w].score+'</b> ضد '+String(st.teams[1-w].name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+      players:st.teams[w].players.map(n=>({name:n,avatar:info[n]&&info[n].avatar,value:(stats[n]&&stats[n].pts)||0})),
+      unit:W.arabicUnit('نقطة','نقطتين','نقاط'),
+      reward:M.reward&&M.reward.mine?{href:'../../profile.html#win-codes'}:null,
+      onBack:()=>{ this.chClosed=true; this.chSend('leave'); setTimeout(()=>{ location.href='../../games.html'; },300); } }); }
+  chSend(action){ const ws=this.ws; if(ws&&ws.readyState===1) ws.send(JSON.stringify({type:'action',action})); }
+  chHostOnly(){ if(this.chHost) return true; this.toastMsg('التحكم لـ '+((this.chM&&this.chM.sides[this.chM.host].name)||'منشئ المباراة')); return false; }
+  chApply(M){ this.chM=M; const st=M.state;
+    // بعد إعلان الفائز تبقى شاشة الفوز حتى لو الطرف الثاني طلع (المباراة انتهت).
+    if(st.winner!=null&&st.phase==='results'){ this.chShowWin(M); if(M.ended){ this.chClosed=true; return; } } else window.AGPChallengeWin.hide();
+    if(M.ended||st.phase==='lobby'){ this.chClosed=true; try{ this.ws&&this.ws.close(); }catch(e){} location.replace(CH_LOBBY); return; }
+    this.chOffset=M.serverNow-Date.now(); this.chHost=M.you===M.host; this.chInfo=st.playerInfo||{};
+    if(!this.chInit){ this.chInit=true; this.solo=M.settings.mode==='solo'; this.DUR=M.settings.dur; this.KW=M.settings.keywords.slice();
+      this.CATS=this.ALL_CATS.filter(c=>M.settings.cats.includes(c.id)); if(!this.CATS.length) this.CATS=this.ALL_CATS; this.chRound=st.round; }
+    const s=this.state, catIdx=Math.max(0,this.CATS.findIndex(c=>c.name===st.catName));
+    const LK={join:'join',correct:'correct',wrong:'wrong',round:'round',win:'points',kick:'kick'};
+    const log=(st.log||[]).map((e,i)=>{ const d=new Date(e.at); return {k:LK[e.kind]||'round',text:e.text,time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),round:st.round,between:false,id:e.at+'_'+i}; });
+    const patch={ teams:st.teams.map((t,i)=>({name:t.name,players:t.players.slice(),score:t.score})), target:M.settings.target, log, received:st.received,
+      answers:(st.answers||[]).map(a=>({user:a.user,team:a.team,pts:a.pts,rank:a.rank,ms:a.ms})) };
+    if(patch.answers.length>s.answers.length&&s.phase==='question') this.snd('correct');
+    const left=()=>Math.max(0,Math.ceil(((st.phaseEndsAt||0)-(Date.now()+this.chOffset))/1000));
+    // جولة جديدة بدأت → نفس حركة التحريك الأصلية بالنتيجة اللي اختارها الخادم
+    if(st.round>this.chRound&&['spinning','countdown','question','results'].includes(st.phase)){ this.chRound=st.round; this.chQ=null;
+      if(st.phase==='spinning'){ this.setState(patch); this.spinTo(st.chosen,catIdx); return; }
+      // دخل متأخر (تحديث الصفحة وسط جولة): بدون حركة
+      patch.reels=[0,1].map(i=>this.solo?this.blankReel():({items:[st.chosen[i]],offset:0,trans:'none',stopped:true,chosen:st.chosen[i],ci:0}));
+      patch.cat={items:[st.catName],offset:0,trans:'none',stopped:true,idx:catIdx,ci:0}; patch.round=st.round; }
+    if(st.phase==='question'&&st.question){ this.chQ=st.question;
+      if(s.phase!=='question'&&(s.phase==='countdown'||patch.reels)){ clearInterval(this.ti); patch.countdown=null; patch.phase='question'; patch.q={...st.question}; patch.timeLeft=left(); patch.answered={};
+        if(s.phase==='countdown') this.snd('open'); this.chTick(st); } }
+    if(st.phase==='results'&&(s.phase==='question'||s.phase==='countdown'||patch.reels)){ clearInterval(this.ti);
+      patch.phase='results'; patch.countdown=null; patch.q={...(this.chQ||st.question||{catName:st.catName,sub:''}),answer:st.answer}; patch.timeLeft=(st.answers||[]).length>=(this.solo?this.SOLO_PTS.length:2)?Math.max(1,s.timeLeft):0; if(s.phase==='question') this.snd('timeup'); }
+    if(st.phase==='results'&&st.winner!=null&&!this.chWinSnd){ this.chWinSnd=true; setTimeout(()=>this.snd('win'),300); }
+    if(st.winner==null) this.chWinSnd=false;
+    if(st.phase==='ready'&&st.round===0&&s.round>0){ // مباراة جديدة من المنشئ
+      clearInterval(this.ti); this.chRound=0; this.played=[new Set(),new Set()];
+      Object.assign(patch,{winner:null,phase:'ready',round:0,q:null,countdown:null,reels:[0,1].map(()=>this.blankReel()),cat:{items:[],offset:0,trans:'none',stopped:false,idx:null,ci:-1}}); }
+    this.setState(patch); }
+  chTick(st){ clearInterval(this.ti); this.ti=setInterval(()=>{ const t=Math.max(0,Math.ceil(((st.phaseEndsAt||0)-(Date.now()+this.chOffset))/1000));
+      if(t>0&&t<=5&&t!==this.state.timeLeft) this.snd('beep'); this.setState({timeLeft:t}); if(t<=0) clearInterval(this.ti); },250); }
+  // نظام نقاط المنصة: مرة واحدة لكل مباراة عند إعلان الفائز
+  // wi: رقم الفريق الفائز، أو اسم اللاعب الفائز بالنمط الفردي المحلي (لعبة فردية: teamGame:false).
+  reportPoints(wi){ if(CHALLENGE||this.reported) return; this.reported=true; const s=this.state;
+    const players=s.teams.flatMap(t=>t.players).map(n=>({id:this.reg.id(n),name:n})).filter(p=>p.id);
+    const winnerIds=(BOARD?[wi]:s.teams[wi].players).map(n=>this.reg.id(n)).filter(Boolean);
+    if(window.AGPAuth&&typeof window.AGPAuth.reportMatchPoints==='function')
+      window.AGPAuth.reportMatchPoints({players,winnerIds,teamGame:!BOARD,durationMs:Date.now()-(this.matchStartedAt||Date.now())}); }
+  // ترتيب المشاركين بالنمط الفردي المحلي: الأعلى نقاطاً أولاً (والتعادل بترتيب الانضمام)
+  ranking(s=this.state){ return s.teams[0].players.map((n,j)=>({name:n,score:s.scores[n]||0,j})).sort((a,b)=>b.score-a.score||a.j-b.j); }
+  soloWinner(n,score){ return {name:n,score,i:0,player:n}; }
+  // بطاقة الفوز (js/agp-win-card.js) — تحل محل بطاقة اللاعب العادية بشاشة الفوز لو يملك بطاقة مفعّلة
+  winCardItem(n,j,lines){ const el=FA.winCard(this.reg.player(n),lines,'wc'+j,200); return { wcOn:!!el, wcStd:!el, wcEl:el }; }
+
+  ac(){ if(!this._ac) this._ac=new (window.AudioContext||window.webkitAudioContext)(); if(this._ac.state==='suspended') this._ac.resume(); return this._ac; }
+  tone(f,d,type='sine',v=.12,f2,delay=0){ try{const a=this.ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);}catch(e){} }
+  snd(k){ if(this.muted) return; const T=(...a)=>this.tone(...a);
+    ({tick:()=>T(1400,.03,'square',.03), start:()=>T(220,.35,'sawtooth',.06,880), stop:()=>{T(180,.22,'triangle',.25,90);T(900,.06,'square',.04);},
+      reveal:()=>[523,659,784,1047].forEach((f,i)=>T(f,.25,'triangle',.14,null,i*.08)), open:()=>{T(300,.4,'sine',.12,1200);T(1200,.3,'triangle',.06,null,.25);},
+      close:()=>T(900,.18,'sine',.06,400), beep:()=>T(1000,.12,'sine',.15), correct:()=>{T(880,.12,'sine',.18);T(1320,.25,'sine',.16,null,.09);},
+      wrong:()=>T(150,.18,'sawtooth',.06,110), join:()=>T(700,.1,'sine',.1,1000), timeup:()=>T(400,.6,'sawtooth',.1,120),
+      win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>T(f,.4,'triangle',.16,null,i*.13))
+    })[k]?.(); }
+
+  r(n){return Math.floor(Math.random()*n);}
+  // تدوير الأدوار: كل لاعب بالفريق يجيه الدور مرة وحدة (بترتيب عشوائي) قبل ما يتكرر أي أحد،
+  // ولما يخلص الكل تبدأ دورة جديدة. المنضم الجديد يدخل الدورة الحالية، والمُقصى يطلع منها تلقائياً.
+  played=[new Set(),new Set()];
+  nextPlayer(i,P){ const done=this.played[i]; let left=P.filter(n=>!done.has(n));
+    // بداية دورة جديدة: آخر من لعب ما يجيه الدور مرتين ورا بعض (لو بالفريق أكثر من لاعب)
+    if(!left.length){ done.clear(); left=P.length>1?P.filter(n=>n!==this.lastPick?.[i]):P.slice(); }
+    const c=this.pick(left); done.add(c); (this.lastPick=this.lastPick||[])[i]=c; return c; }
+  pick(a){return a[this.r(a.length)];}
+  // نفس pick بس ما يعيد آخر سؤال طلع من نفس الفئة مباشرةً.
+  pickNew(k,a){ const L=(this.lastQ=this.lastQ||{}); let x; do{x=this.pick(a);}while(a.length>1&&x===L[k]); L[k]=x; return x; }
+  // تطبيع الإجابة قبل المقارنة — نفس قواعد كلمة الدخول (FA.norm في fa-platform.js).
+  norm(s){ return FA.norm(s); }
+  // يُقبل أيضاً لو "ال" ملتصقة بكلمة قبلها بدون مسافة (كورياالجنوبية = كوريا الجنوبية).
+  // الفحص في cq-questions.js: كل صيغ الكتابة (همزات، ة/ه، ى/ي، "ال"، الكود الدولي، الاسم الإنجليزي، الأرقام).
+  check(t,q){ if(this.DATA&&typeof this.DATA.checkAnswer==='function') return this.DATA.checkAnswer(t,q); const v=[this.norm(t),this.norm(String(t).replace(/(\S)(ال)/g,'$1 $2'))].filter(Boolean); return v.length>0&&q.accept.some(a=>v.includes(this.norm(a))); }
+  toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2600); }
+  addLog(k,text){ const d=new Date(), time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    this.setState(s=>({log:[{k,text,time,round:s.round,between:s.phase==='ready'&&s.round>0,id:Math.random()},...s.log].slice(0,200)})); }
+
+  // كل أنواع أسئلة العملات تتولّد في cq-questions.js (DATA.make) بدون تكرار لين تخلص أسئلة النوع.
+  gen(id){ const base={kind:id,catName:this.CATS.find(c=>c.id===id).name,dir:'rtl',ls:'0'}; return {...base,...this.DATA.make(id),kind:id}; }
+
+  spin=()=>{ const s=this.state; if(s.phase!=='ready'||s.winner) return;
+    if(CHALLENGE){ this.ac(); if(this.chHostOnly()) this.chSend('spin'); return; }
+    if(BOARD&&s.teams[0].players.length<2) return this.toastMsg('النمط الفردي يحتاج لاعبين اثنين على الأقل');
+    if(s.teams.some(t=>!t.players.length)) return this.toastMsg('كل فريق يحتاج لاعب واحد على الأقل');
+    this.spinTo(null,null); };
+  // chosenGiven/idxGiven: من الخادم بتحدي البثوث، وإلا اختيار محلي عادي.
+  spinTo=(chosenGiven,idxGiven)=>{ const s=this.state,n=this.solo?0:2;
+    clearInterval(this.ti); this.ac(); this.snd('start'); if(!this.matchStartedAt) this.matchStartedAt=Date.now();
+    const reels=this.solo?s.reels.map(()=>this.blankReel()):s.reels.map((r,i)=>{ const P=s.teams[i].players,L=26+i*5,items=Array.from({length:L},()=>this.pick(P)),chosen=chosenGiven?chosenGiven[i]:this.nextPlayer(i,P); items[L-2]=chosen; return {items,offset:0,trans:'none',stopped:false,chosen,ci:L-2}; });
+    const C=this.CATS,CL=34,idx=idxGiven!=null?idxGiven:this.pickCat(),st0=this.r(C.length),citems=Array.from({length:CL},(_,j)=>C[(j+st0)%C.length].name); citems[CL-2]=C[idx].name;
+    this.setState({phase:'spinning',reels,cat:{items:citems,offset:0,trans:'none',stopped:false,idx,ci:CL-2},q:null,answers:[],received:0,answered:{},round:CHALLENGE?this.chRound:s.round+1});
+    // النمط الفردي: بكرة الفئة بس (نفس SPIN_MS_SOLO بالخادم)
+    const ease='cubic-bezier(.12,.86,.2,1)', teamEnd=n?(2.6+(n-1)*.55)*1000:0, catStart=n?teamEnd+500:0, catDur=2600;
+    const ticks=(from,dur)=>{ for(let t=0;t<dur-200;){ setTimeout(()=>this.snd('tick'),from+t); const p=t/dur; t+=40+p*p*360; } };
+    setTimeout(()=>{
+      this.setState(st=>({reels:st.reels.map((r,i)=>({...r,offset:-(r.ci-1)*this.IT,trans:`transform ${2.6+i*.55}s ${ease}`}))}));
+      for(let i=0;i<n;i++) setTimeout(()=>{this.snd('stop');this.setState(st=>({reels:st.reels.map((r,j)=>j===i?{...r,stopped:true}:r)}));},(2.6+i*.55)*1000);
+      ticks(0,teamEnd);
+      setTimeout(()=>{ this.snd('start'); this.setState(st=>({phase:'category',cat:{...st.cat,offset:-(st.cat.ci-1)*this.CI,trans:`transform ${catDur/1000}s ${ease}`}})); },catStart);
+      ticks(catStart,catDur);
+      setTimeout(()=>{ this.snd('reveal'); this.setState(st=>({cat:{...st.cat,stopped:true},phase:'countdown',countdown:null}));
+        if(!CHALLENGE) this.addLog('round',this.solo?C[idx].name:`${this.state.reels.map(r=>r.chosen).join(' ضد ')} · ${C[idx].name}`);
+        [3,2,1].forEach((k,i)=>setTimeout(()=>{ this.snd('beep'); this.setState({countdown:k}); },900+i*1000));
+        setTimeout(()=>{ this.setState({countdown:null}); this.showQuestion(); },3900);
+      },catStart+catDur);
+    },50);
+  };
+
+  showQuestion=()=>{ const s=this.state; if(s.phase!=='countdown') return;
+    if(CHALLENGE){ if(this.chQ){ this.snd('open'); this.setState({phase:'question',q:{...this.chQ},countdown:null}); this.chTick(this.chM.state); } return; }
+    this.snd('open'); this.qStartedAt=Date.now(); this.setState({phase:'question',q:this.gen(this.CATS[s.cat.idx].id),timeLeft:this.DUR,answers:[],received:0,answered:{}});
+    clearInterval(this.ti); this.ti=setInterval(()=>{ const t=this.state.timeLeft-1; if(t>0&&t<=5) this.snd('beep'); this.setState({timeLeft:Math.max(0,t)}); if(t<=0){clearInterval(this.ti);this.endRound();} },1000);
+  };
+  endRound(){ if(this.state.phase!=='question') return; clearInterval(this.ti); this.snd('timeup'); this.setState({phase:'results'});
+    const s=this.state;
+    if(BOARD){ const top=this.ranking(s)[0]; if(top&&top.score>=s.target) setTimeout(()=>{this.snd('win');this.addLog('points',`فوز ${top.name} بـ ${top.score} نقطة`);this.setState({winner:this.soloWinner(top.name,top.score)});this.reportPoints(top.name);},1400); return; }
+    const lead=s.teams.map((t,i)=>({...t,i})).filter(t=>t.score>=s.target).sort((a,b)=>b.score-a.score)[0];
+    if(lead) setTimeout(()=>{this.snd('win');this.addLog('points',`فوز ${lead.name} بـ ${lead.score} نقطة`);this.setState({winner:lead});this.reportPoints(lead.i);},1400);
+  }
+  closeResults=()=>{ if(this.state.phase==='results'){ this.snd('close'); this.setState({phase:'ready',q:null}); } };
+  newGame=()=>{ if(CHALLENGE){ if(this.chHostOnly()) this.chSend('newGame'); return; } clearInterval(this.ti); this.matchStartedAt=null; this.reported=false; this.played=[new Set(),new Set()]; this.setState(s=>({teams:s.teams.map(t=>({...t,score:0})),scores:{},winner:null,phase:'ready',round:0,q:null,answers:[],received:0,countdown:null,log:[],reels:s.teams.map(()=>this.blankReel()),cat:{items:[],offset:0,trans:'none',stopped:false,idx:null,ci:-1}})); };
+  endMatch=()=>{ if(CHALLENGE){ this.shut('settingsOpen'); if(this.chHostOnly()) this.chSend('finish'); return; } clearInterval(this.ti); const s=this.state, ts=s.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
+    this.shut('settingsOpen');
+    if(BOARD){ const rk=this.ranking(s); if(!rk.length||!rk[0].score||(rk[1]&&rk[1].score===rk[0].score)) return this.toastMsg('تعادل! لا يوجد فائز');
+      this.snd('win'); this.addLog('points',`إنهاء يدوي · فوز ${rk[0].name}`); this.setState({phase:'results',q:null,winner:this.soloWinner(rk[0].name,rk[0].score)}); this.reportPoints(rk[0].name); return; }
+    if(ts[0].score===ts[1].score) return this.toastMsg('تعادل! لا يوجد فائز');
+    this.snd('win'); this.addLog('points',`إنهاء يدوي · فوز ${ts[0].name}`); this.setState({phase:'results',q:null,winner:ts[0]}); this.reportPoints(ts[0].i); };
+
+  // الانضمام: نفس قواعد اللوبي عبر FA.join (fa-platform.js · JOIN-RULES.md).
+  // سويتش «الدخول التلقائي» بالهيدر: مفعّل = أي لاعب جديد يدخل مباشرة بكتابة كلمة الدخول ويطلع إشعار بدخوله
+  // أعلى الشاشة، ومقفول = الدخول مغلق. اللاعب الموجود ما يقدر يبدّل فريقه أثناء المباراة.
+  onChat(user,text,follower){ const s=this.state, patch={};
+    const inTeam=s.teams.some(t=>t.players.includes(user));
+    const r=inTeam?null:FA.join(s.teams.map((t,i)=>({name:t.name,keyword:this.KW[i],max:this.MAX,members:t.players})),user,text,{followersOnly:this.followersOnly,isFollower:follower});
+    if(r){ if(!s.autoJoin) return;
+      if(!r.ok){ if(r.toast) this.toastMsg(r.toast); return; }
+      this.snd('join'); patch.teams=s.teams.map((t,i)=>i===r.k?{...t,players:[...t.players,user]}:t);
+      this.addLog('join',`${user} انضم لـ ${s.teams[r.k].name}`); this.joinNote(user,r.k); }
+    else if(s.phase==='question'&&s.q){ const ti=this.solo?s.teams.findIndex(t=>t.players.includes(user)):s.reels.findIndex(r=>r.chosen===user);
+      // صاحب الدور يقدر يرسل أكثر من محاولة: الغلط ما يقفل عليه، وأول إجابة صحيحة منه تُعتمد وتقفل دوره.
+      // النمط الفردي: أي لاعب منضم يجاوب، وأول 3 إجابات صحيحة تُقبل (SOLO_PTS) ثم تقفل الجولة.
+      if(ti<0||s.answered[user]||(this.solo&&s.answers.length>=this.SOLO_PTS.length)) return;
+      patch.received=s.received+1;
+      if(this.check(text,s.q)){ const rank=s.answers.length, pts=this.solo?this.SOLO_PTS[rank]:rank===0?2:0, ms=Date.now()-(this.qStartedAt||Date.now()); patch.answered={...s.answered,[user]:true};
+        patch.answers=[...s.answers,{user,team:ti,pts,rank:rank+1,ms}]; patch.teams=s.teams.map((t,i)=>i===ti?{...t,score:t.score+pts}:t); this.snd('correct');
+        if(BOARD) patch.scores={...s.scores,[user]:(s.scores[user]||0)+pts};
+        this.addLog('correct',this.solo?`${user} أجاب ${['أولاً','ثانياً','ثالثاً'][rank]}`:`${user} أجاب ${rank===0?'أولاً':'ثانياً'} · ${s.teams[ti].name}`); if(pts) this.addLog('points',`${BOARD?user:s.teams[ti].name} +${pts} نقطة`);
+      } else { this.snd('wrong'); this.addLog('wrong',`${user} أجاب خطأ`); } }
+    this.setState(patch);
+    if(patch.answers&&(this.solo?patch.answers.length>=this.SOLO_PTS.length:Object.keys(patch.answered).length>=2)) setTimeout(()=>this.endRound(),600);
+  }
+  // إشعار الدخول أعلى الشاشة بالوسط: بطاقة وحدة كل مرة تبقى 3 ثواني، والباقين بالدور وراها.
+  JOIN_MS = 3000;
+  joinNote(name,team){ const first=!this.state.joinQ.length; this.setState(st=>({joinQ:[...st.joinQ,{id:Math.random(),name,team}]})); if(first) this.joinNext(); }
+  joinNext(){ clearTimeout(this.jt); this.jt=setTimeout(()=>{ const rest=this.state.joinQ.slice(1); this.setState({joinQ:rest}); if(rest.length) this.joinNext(); },this.JOIN_MS); }
+  toggleAutoJoin=()=>{ const on=!this.state.autoJoin; this.snd(on?'open':'close'); try{ localStorage.setItem('cq-auto-join',JSON.stringify(on)); }catch(e){}
+    this.setState({autoJoin:on}); this.toastMsg(on?'الدخول التلقائي مفعّل — اكتب كلمة الدخول بالشات':'الدخول التلقائي مقفول'); }
+
+  buildFx(){
+    if(this._fx) return this._fx;
+    const h=React.createElement, rnd=(a,b)=>a+Math.random()*(b-a);
+    const glow=(k,css)=>h('div',{key:k,style:{position:'absolute',borderRadius:'50%',filter:'blur(40px)',...css}});
+    const glows=[glow('g1',{top:'-20%',right:'-10%',width:900,height:900,background:'radial-gradient(circle, rgba(124,58,237,.22), transparent 65%)'}),
+      glow('g2',{top:'30%',left:'-15%',width:800,height:800,background:'radial-gradient(circle, rgba(139,92,246,.12), transparent 65%)'}),
+      glow('g3',{bottom:'-30%',left:'35%',width:1000,height:700,background:'radial-gradient(circle, rgba(168,85,247,.1), transparent 65%)'})];
+    const stars=Array.from({length:90},(_,i)=>h('span',{key:'s'+i,style:{position:'absolute',left:rnd(0,100)+'%',top:rnd(0,100)+'%',width:i%9?1.5:3,height:i%9?1.5:3,borderRadius:'50%',background:`rgba(255,255,255,${rnd(.12,.35).toFixed(2)})`}}));
+    const sq=[[88,14,14,1],[73,82,18,0],[16,66,10,1],[42,8,12,0]].map(([x,y,s,fill],i)=>h('span',{key:'q'+i,style:{position:'absolute',left:x+'%',top:y+'%',width:s,height:s,background:fill?'rgba(139,92,246,.45)':'transparent',border:fill?'none':'1.5px solid rgba(139,92,246,.35)'}}));
+    const line=h('div',{key:'ln',style:{position:'absolute',left:0,right:0,top:'58%',height:1,background:'linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent)'}});
+    return this._fx=h('div',{key:'fx','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}},[...glows,line,...stars,...sq]);
+  }
+  eventGroups(){
+    const T={join:['انضمام','#a78bfa'],correct:['إجابة صحيحة','#34d399'],wrong:['إجابة خاطئة','#f87171'],kick:['إقصاء','#f87171'],points:['نقاط','#fbbf24'],round:['بداية الجولة','#38bdf8']};
+    const groups=[]; let cur=null;
+    for(const e of this.state.log){ const title=e.round===0?'بداية المباراة':e.between?'بين الجولات':'الجولة '+e.round;
+      if(!cur||cur.title!==title){ cur={title,items:[]}; groups.push(cur); }
+      cur.items.push({label:T[e.k][0],c:T[e.k][1],text:e.text,time:e.time}); }
+    return groups;
+  }
+  shut(k){ if(!this.state[k]) return; this.snd('close'); this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }
+  open(k,extra){ this.ac(); this.snd('open'); this.setState({[k]:true,[k+'Out']:false,...extra}); }
+  anims(){ const s=this.state, o=(k,i,out)=>s[k+'Out']?out:i;
+    return { settOv:o('settingsOpen','fade .25s ease','fadeOut .26s ease forwards'), settAn:o('settingsOpen','slideIn .45s cubic-bezier(.2,1,.3,1)','slideOut .26s ease forwards'),
+      evOv:o('eventsOpen','fade .2s ease','fadeOut .26s ease forwards'), evAn:o('eventsOpen','slideDown .4s cubic-bezier(.2,1,.3,1)','slideUp .26s ease forwards'),
+      exitOv:o('exitOpen','fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('exitOpen','popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards') }; }
+  closeSettings=()=>{ this.shut('settingsOpen'); setTimeout(()=>{ const pend=this.state.pending; if(!pend.length) return;
+    pend.forEach(k=>{ const [ti,n]=k.split('|'); this.addLog('kick',`تم إقصاء ${n} من ${this.state.teams[+ti].name}`); });
+    this.setState(s=>({teams:s.teams.map((t,i)=>({...t,players:t.players.filter(p=>!s.pending.includes(i+'|'+p))})),pending:[]})); },260); };
+
+  renderVals(){ const s=this.state, col=i=>this.TC[i], fmt=x=>String(+x.toFixed(2));
+    const teams=s.teams.map((t,i)=>{ const c=col(i), r=s.reels[i], spun=r.items.length>0;
+      const items=(spun?r.items:['',...t.players].slice(0,30)).map((p,j)=>{ const win=spun&&r.stopped&&j===r.ci, av=this.avatar(p);
+        return {name:p,color:win?c:'#e7e3ef',op:spun&&r.stopped&&!win?.28:1,sc:win?1.12:1,initial:[...(p||'')].find(ch=>/[^\s_\d]/.test(ch))||'',
+          avatar:av||'', imgOp:av?1:0, avBg:`linear-gradient(135deg, ${c}, ${c}66)`, avBd:win?c:'rgba(255,255,255,.15)', avSh:win?`0 0 22px ${c}`:'none'}; });
+      return {name:t.name,color:c,halo:c+'33',bd:c+'55',count:t.players.length,joinCmd:this.KW[i],scoreText:fmt(t.score),pct:Math.min(100,t.score/(s.target||15)*100),
+        offset:spun?r.offset:0,trans:spun?r.trans:'none',items,empty:!t.players.length,
+        band:r.stopped&&spun?c+'22':'rgba(255,255,255,.03)',bandLine:r.stopped&&spun?c:'rgba(255,255,255,.08)',
+        // تحدي البثوث: كل ستريمر يقصي من فريقه هو بس (الخادم يتحقق بعد).
+        players:t.players.map((n,j)=>{ const key=i+'|'+n, pd=s.pending.includes(key), mine=!CHALLENGE||(this.chM&&this.chM.you===i); return {name:n,num:j+1,pending:pd,active:!pd&&mine,op:pd?.55:1,deco:pd?'line-through':'none',
+          bg:pd?'rgba(248,113,113,.06)':'rgba(255,255,255,.025)',bd:pd?'rgba(248,113,113,.25)':'rgba(255,255,255,.07)',
+          // الإقصاء من الإعدادات فوري: يطلع من الفريق مباشرة (بدون انتظار إغلاق الإعدادات)
+          kick:()=>{ if(CHALLENGE){ if(!mine) return; if(!confirm('تقصي '+n+' من فريقك؟ ما يقدر يرجع لهذي المباراة.')) return; const ws=this.ws; if(ws&&ws.readyState===1){ this.snd('wrong'); ws.send(JSON.stringify({type:'action',action:'kick',name:n})); } return; } this.snd('wrong'); this.addLog('kick',`تم إقصاء ${n} من ${t.name}`); this.setState(st=>({teams:st.teams.map((tt,k)=>k===i?{...tt,players:tt.players.filter(p=>p!==n)}:tt),pending:st.pending.filter(x=>x!==key)})); }, undo:()=>this.setState(st=>({pending:st.pending.filter(x=>x!==key)}))}; })}; });
+    const cs=s.cat, cspun=cs.items.length>0;
+    const catItems=(cspun?cs.items:this.CATS.map(c=>c.name)).map((nm,j)=>{ const win=cspun&&cs.stopped&&j===cs.ci; return {name:nm,color:win?'#ddd6fe':'#e7e3ef',op:cspun&&cs.stopped&&!win?.22:1,sc:win?1.1:1}; });
+    const P=s.phase, catName=cs.idx!=null?this.CATS[cs.idx].name:'';
+    const titles={ready:['فئة الجولة',this.solo?'اضغط تحريك لاختيار الفئة':'اضغط تحريك لاختيار لاعب من كل فريق'],spinning:['اختيار اللاعبين…',''],category:['اختيار الفئة…',''],countdown:[catName,'استعدوا'],question:[catName,'الإجابة في الشات'],results:[catName,'انتهت الجولة']};
+    const h=React.createElement;
+    const eg=this.eventGroups();
+    // لوحة الصدارة بالنمط الفردي المحلي (بدل كروت الفريقين)
+    const rk=BOARD?this.ranking():[];
+    // التوب 10 على صفين (5 بكل صف) — ألوان هادية من هوية اللعبة، وأول 3 بإطار أوضح
+    const board=rk.slice(0,10).map((p,j)=>{ const lead=j<3&&p.score>0; return {name:p.name,score:fmt(p.score),rank:j+1,
+      bd:lead?'rgba(167,139,250,.35)':'rgba(255,255,255,.08)',bg:lead?'rgba(139,92,246,.10)':'rgba(255,255,255,.035)',rankColor:lead?'#c4b5fd':'#8a8596',...this.avItem(p.name,col(0))}; });
+    // منصة أسرع 3 إجابات بالنمط الفردي: الثاني يمين، الأول بالوسط، الثالث يسار (الخانة الفاضية تبقى باهتة لين توصل إجابة)
+    // تحدي البثوث: بدل اليوزر يطلع فريق أي ستريمر جاوب له اللاعب
+    const chSolo=!!CHALLENGE&&this.solo, sideName=i=>(this.chM&&this.chM.sides[i]&&this.chM.sides[i].name)||s.teams[i].name;
+    const handle=(n,team)=>{ if(chSolo) return 'فريق '+sideName(team); const id=this.reg.id(n)||''; return id.indexOf('tiktok:')===0?'@'+id.slice(7):''; };
+    const podium=[1,0,2].map(k=>{ const a=s.answers[k], first=k===0;
+      const base={place:['المركز الأول','المركز الثاني','المركز الثالث'][k],rank:k+1,size:first?'92px':'74px',fs:first?'38px':'30px',nameFs:first?'26px':'22px',lift:first?'-14px':'0',
+        ring:first?'conic-gradient(from 200deg, #c4b5fd, #ffffff88, #c4b5fd, #6d28d9, #c4b5fd)':'conic-gradient(from 200deg, #a78bfa, #ffffff66, #a78bfa, #4c1d95, #a78bfa)',pill:first?'#c4b5fd':'#a78bfa'};
+      if(!a) return {...base,user:'',handle:'',pts:fmt(this.SOLO_PTS[k]),time:'',initial:'؟',avatar:'',imgOp:0,avBg:'rgba(255,255,255,.04)',op:.28,dataOp:0,anim:'none'};
+      return {...base,user:a.user,handle:handle(a.user,a.team),pts:fmt(a.pts),time:a.ms!=null?(a.ms/1000).toFixed(2):'—',...this.avItem(a.user,'#7c3aed'),avBg:'linear-gradient(135deg, #7c3aed, #4c1d95)',op:1,dataOp:1,anim:'rise .5s cubic-bezier(.2,1.3,.4,1)'}; });
+    const soloQ=(BOARD||chSolo)&&(P==='question'||P==='results')&&!!s.q;
+    // تحدي البثوث بالنمط الفردي: بطاقتين على يمين ويسار الشاشة (الستريمر ونقاط فريقه) بدل كروت الفريقين
+    const sides=chSolo?[0,1].map(i=>{ const sd=(this.chM&&this.chM.sides[i])||{}, c=col(i), av=sd.avatar||''; return {name:sd.name||s.teams[i].name,handle:sd.tiktok?'@'+sd.tiktok:'',score:fmt(s.teams[i].score),count:s.teams[i].players.length,
+      color:c,bd:c+'55',soft:c+'1f',glow:c+'33',pos:i===0?'right:40px':'left:40px',avatar:av,imgOp:av?1:0,initial:[...String(sd.name||s.teams[i].name)].find(ch=>/[^\s_\d]/.test(ch))||''}; }):[];
+    return { ...this.anims(), stageW:this.state.stageW||1920, stageH:this.state.stageH||1080, stagePadR:BOARD?'420px':'40px', showTeams:!BOARD&&!chSolo, showBoard:BOARD, showSides:chSolo, sides, board, boardEmpty:!board.length, showSoloQ:soloQ, showCatArea:!soloQ, podium, podiumTitle:P==='results'?'نتيجة الجولة':'أسرع 3 إجابات صحيحة',
+      showAutoJoin:!CHALLENGE, toggleAutoJoin:this.toggleAutoJoin, autoJoinAria:String(s.autoJoin), autoJoinTrack:s.autoJoin?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.14)', autoJoinKnob:s.autoJoin?'21px':'3px', autoJoinBd:s.autoJoin?'rgba(167,139,250,.45)':'rgba(255,255,255,.1)', autoJoinBg:s.autoJoin?'rgba(139,92,246,.12)':'rgba(255,255,255,.03)',
+      joinEl:(()=>{ const n=s.joinQ[0]; if(!n) return null; const c=col(n.team), av=this.avItem(n.name,c);
+        return h('div',{key:n.id,style:{position:'fixed',top:96,left:'50%',marginLeft:-100,width:200,height:100,boxSizing:'border-box',zIndex:91,borderRadius:22,padding:'0 14px',display:'flex',alignItems:'center',gap:12,overflow:'hidden',pointerEvents:'none',
+            background:`linear-gradient(180deg, ${c}47, #0c0b12)`,border:`1px solid ${c}99`,boxShadow:`0 10px 30px rgba(0,0,0,.6), 0 0 24px ${c}59`,animation:'slideDown .4s cubic-bezier(.2,1,.3,1)'}},
+          h('span',{style:{width:64,height:64,flexShrink:0,borderRadius:'50%',position:'relative',overflow:'hidden',display:'grid',placeItems:'center',background:'linear-gradient(135deg, #7c3aed, #4c1d95)',border:'2px solid #c4b5fd',boxSizing:'border-box',font:"700 26px 'IBM Plex Sans Arabic'",color:'#fff'}},
+            av.initial, h('img',{src:av.avatar,alt:'',style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:av.imgOp}})),
+          h('span',{style:{minWidth:0,display:'flex',flexDirection:'column',lineHeight:1.15}},
+            h('span',{style:{font:"700 22px 'IBM Plex Sans Arabic'",color:'#fff',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},n.name),
+            h('span',{style:{font:"500 15px 'IBM Plex Sans Arabic'",color:'#c4b5fd',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},BOARD?'دخل':s.teams[n.team].name)),
+          h('span',{style:{position:'absolute',bottom:0,right:0,height:3,background:c,animation:`joinBar ${this.JOIN_MS}ms linear forwards`}})); })(),
+      // كلمة الدخول اللي حددها الستريمر بشاشة الإعدادات — تظهر وقت ما يكون الدخول التلقائي مفعّل
+      showJoinKw:!CHALLENGE&&s.autoJoin, showChips:!BOARD, joinKws:this.KW.map((w,i)=>({label:w,color:BOARD?'#ddd6fe':col(i),soft:col(i)+'88'})),
+      answerWho:this.solo?'يجاوب: كل المشاركين':'يجاوب:', joinHint:BOARD?'اكتب كلمة الدخول بشات البث':'اكتب كلمة الدخول الخاصة بفريقك بشات البث', scale:s.scale, round:s.round, target:s.target, teams, catItems, catOffset:cspun?cs.offset:0, catTrans:cspun?cs.trans:'none',
+      catBand:cs.stopped&&cspun?'rgba(139,92,246,.16)':'rgba(255,255,255,.03)', statusTitle:titles[P][0], statusText:titles[P][1],
+      spinOp:P==='ready'?1:.35, spinAnim:P==='ready'?'glow 1.8s infinite':'none', spin:this.spin,
+      countdownEl:s.countdown?h('div',{key:'cd',style:{position:'absolute',inset:0,zIndex:6,background:'rgba(0,0,0,.55)',backdropFilter:'blur(10px)',display:'grid',placeItems:'center',animation:'fade .3s ease'}},
+        h('div',{key:s.countdown,style:{display:'flex',flexDirection:'column',alignItems:'center',gap:14,animation:'pop .6s cubic-bezier(.2,1.3,.35,1)'}},
+          h('span',{style:{font:"600 28px 'IBM Plex Sans Arabic'",color:'#c4b5fd',padding:'8px 22px',borderRadius:999,border:'1px solid rgba(167,139,250,.35)',background:'rgba(139,92,246,.1)'}},catName),
+          h('span',{style:{font:"700 300px/1 'IBM Plex Sans Arabic'",background:'linear-gradient(180deg, #ddd6fe, #8b5cf6)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent',filter:'drop-shadow(0 0 40px rgba(139,92,246,.5))'}},String(s.countdown)))):null,
+      showModal:!soloQ&&(P==='question'||P==='results')&&!!s.q, isResults:P==='results', resultLabel:s.answers.length?(s.timeLeft>0?'وصلت كل الإجابات':'انتهى الوقت'):'لا توجد إجابة صحيحة',
+      q:s.q||{}, qImgH:Math.round((s.q&&s.q.note?230:120)*Math.min(this.QS,1.4))+'px', qEmojiFs:Math.round(110*this.QS)+'px', qHeadFs:Math.round(40*this.QS)+'px', qSubFs:Math.round(24*Math.min(this.QS,1.3))+'px', qHasWords:!!(s.q&&s.q.words&&s.q.words.length), qWords:((s.q&&s.q.words)||[]).map(t=>({t})), qWordFs:Math.round((s.q&&s.q.head?34:((s.q&&s.q.words)||[]).length>4?40:50)*this.QS)+'px', ...(L=>({qFs:Math.round((L<=14?88:L<=24?68:L<=36?54:44)*this.QS)+'px',qFsBig:L<=12?'96px':L<=22?'72px':L<=34?'56px':'46px'}))(String((s.q&&s.q.prompt)||'').length), timeLeft:s.timeLeft, timerDeg:s.timeLeft/this.DUR*360, timerColor:s.timeLeft<=5?'#f87171':'#a78bfa',
+      chosen:this.solo?[]:s.reels.map((r,i)=>({name:r.chosen||'—',color:col(i),bg:col(i)+'1a',bd:col(i)+'55',...this.avItem(r.chosen,col(i))})), received:s.received,
+      answers:s.answers.map(a=>({...a,pts:fmt(a.pts),color:col(a.team),bg:col(a.team)+'26',glow:col(a.team)+'40',...this.avItem(a.user,col(a.team))})),
+      closeResults:this.closeResults, newGame:this.newGame, goLibrary:()=>{ this.snd('close'); if(CHALLENGE){ this.chSend('leave'); location.href='versus.html'; return; } location.href=FA.libraryUrl; },
+      winner:s.winner?(()=>{ const w=s.winner, c=col(w.i), pl=w.player?[w.player]:s.teams[w.i].players;
+        return {name:w.name,score:fmt(w.score),color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
+          players:pl.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,[w.player?'فوز':'فوز '+w.name,fmt(w.score)+' نقطة','أسرع إجابة'])}; })}; })():null, toast:s.toast,
+      lblDisp:s.narrow?'none':'inline', stop:e=>e.stopPropagation(),
+      logoOp:s.logo?1:0, phOp:s.logo?0:1, phBorder:s.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), fx:this.buildFx(),
+      onExit:()=>this.open('exitOpen'), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.shut('exitOpen'); if(CHALLENGE){ this.chSend('leave'); setTimeout(()=>{ location.href='versus.html'; },300); return; } this.newGame(); location.href=FA.libraryUrl; }, exitOpen:s.exitOpen,
+      onEvents:()=>s.eventsOpen?this.shut('eventsOpen'):this.open('eventsOpen'), closeEvents:()=>this.shut('eventsOpen'), eventsOpen:s.eventsOpen, eventGroups:eg, noEvents:!eg.length,
+      onSettings:()=>this.open('settingsOpen'), closeSettings:this.closeSettings, settingsOpen:s.settingsOpen, tabSettings:s.setTab===0, tabPlayers:s.setTab===1,
+      setTabs:['الإعدادات','اللاعبين'].map((l,i)=>{const on=s.setTab===i;return {label:l,pick:()=>{this.snd('tick');this.setState({setTab:i});},bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5',sh:on?'0 6px 20px rgba(139,92,246,.4)':'none'};}),
+      setTarget:e=>this.setState({target:Math.max(1,+e.target.value||1)}), endMatch:this.endMatch,
+      joinCols:s.teams.map((t,i)=>{ const c=col(i); return {name:t.name,color:c,joinCmd:this.KW[i],bd:c+'40',soft:c+'14',head:c+'0f'}; }) };
+  }
+}
+</script>
+</body>
+</html>

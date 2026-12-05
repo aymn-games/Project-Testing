@@ -444,13 +444,15 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
         S.reported[G.id] = true;
         if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return;
         var verified = G.players.filter(function (p) { return p.tiktok; });
-        if (!verified.length) return;
+        var durationMs = (G.endedAt || NET.now()) - G.startedAt;
+        // بدون لاعبين موثّقين: نرسل المباراة بدون مشاركين عشان تنحسب ساعات المذيع بس
+        if (!verified.length) { if (typeof window.AGPAuth.reportRoundCompletion === 'function') window.AGPAuth.reportRoundCompletion([], durationMs, { teamGame: true }).catch(function () {}); return; }
         var pid = function (p) { return 'tiktok:' + p.tiktok; }, win = {};
         winners(G).forEach(function (p) { win[p.id] = true; });
         window.AGPAuth.reportMatchPoints({
             players: verified.map(function (p) { return { id: pid(p), name: p.name }; }),
             winnerIds: verified.filter(function (p) { return win[p.id]; }).map(pid),
-            teamGame: true, durationMs: (G.endedAt || NET.now()) - G.startedAt
+            teamGame: true, durationMs: durationMs
         });
     }
 

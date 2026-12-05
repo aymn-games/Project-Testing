@@ -128,6 +128,13 @@ module.exports = {
     subscriptionEnforcement: process.env.SUBSCRIPTION_ENFORCEMENT === 'true' ? true : process.env.SUBSCRIPTION_ENFORCEMENT === 'false' ? false : null,
     subscriptionStartAt: Date.parse(process.env.SUBSCRIPTION_START_AT || '2026-12-01T00:00:00+03:00') || Date.parse('2026-12-01T00:00:00+03:00'),
     subscriptionGraceDays: Math.max(0, parseInt(process.env.SUBSCRIPTION_GRACE_DAYS || '3', 10) || 0),
+    // الدقائق المجانية اليومية لغير المشتركين بعد بدء القفل (subscriptions/free-minutes-service.js).
+    // شرط المباراة المحسوبة (points/points-service.js matchQualifies): نقاط الخبرة وعملات أيمن
+    // والفوز تنحسب بس لمباراة فيها MATCH_MIN_PLAYERS لاعب على الأقل وتطول MATCH_MIN_MINUTES دقيقة —
+    // يمنع تجميع الفوز بمباريات صغيرة وسريعة (2–3 لاعبين).
+    matchMinPlayers: Math.max(1, parseInt(process.env.MATCH_MIN_PLAYERS || '7', 10) || 7),
+    matchMinMinutes: Math.max(0, Number(process.env.MATCH_MIN_MINUTES || '5') || 0),
+    freeDailyMinutes: Math.max(0, parseInt(process.env.FREE_DAILY_MINUTES || '30', 10) || 0),
     // رابط هذا السيرفر نفسه (لإشعارات بوابة الدفع).
     publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://project-testing-akds.onrender.com',
 

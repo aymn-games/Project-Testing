@@ -165,10 +165,11 @@
      * نافذة الإقصاء العادية فقط لو المُقصي (فائز الجولة) يملك بطاقة مفعّلة.
      * actor/target: {name, avatarUrl, elimCard}. ترجع null لو ما يملك بطاقة.
      */
-    function elimCard(actor, target, key) {
+    // reason (اختياري): 'self' أقصى نفسه · 'timeout' طلع بانتهاء الوقت — شوف js/agp-elim-card.js.
+    function elimCard(actor, target, key, reason) {
         var React = window.React;
         if (!React || !AGP.elimCard || !actor || !AGP.elimCard.canShow(actor)) return null;
-        return React.createElement('div', { key: key || 'ec', style: { width: '100%', lineHeight: 0 }, dangerouslySetInnerHTML: { __html: AGP.elimCard.renderHtml(actor, target) } });
+        return React.createElement('div', { key: key || 'ec', style: { width: '100%', lineHeight: 0 }, dangerouslySetInnerHTML: { __html: AGP.elimCard.renderHtml(actor, target, reason ? { reason: reason } : null) } });
     }
     function hasElimCard(actor) {
         return !!(actor && AGP.elimCard && AGP.elimCard.canShow(actor));

@@ -5,12 +5,17 @@
  *   +4  نقاط لكل جولة مكتملة، +10 إضافية لو فاز (+5 فقط لكل لاعب بالفريق
  *   الفائز في ألعاب الفريقين)، +4 لكل ساعة لعب فعلي.
  *   سقف يومي: 100 نقطة — الزائد لا يُحتسب، ويُعاد العداد عند تغيّر اليوم (UTC).
+ * شرط المباراة (matchQualifies): نقاط الخبرة وعملات أيمن والفوز تنحسب بس لمباراة فيها
+ *   config.matchMinPlayers لاعب (7) على الأقل وتطول config.matchMinMinutes دقيقة (5).
+ *   المباراة الأصغر أو الأقصر ما تعطي شي (ساعات البث للستريمر تنحسب عادي). يُفحص بـ
+ *   http/auth-router.js handleRoundComplete وchallenge/challenge-match.js reportPoints.
  */
 
 'use strict';
 
 var db = require('../db/database');
 var logger = require('../utils/logger');
+var config = require('../config');
 var collectiblesService = require('../collectibles/collectibles-service');
 
 var POINTS_PER_COMPLETED_ROUND = 4;
@@ -20,6 +25,18 @@ var POINTS_PER_HOUR_PLAYED = 4;
 var DAILY_CAP = 100;
 
 function now() { return Date.now(); }
+
+/**
+ * هل المباراة تنحسب (نقاط خبرة + عملات + فوز)؟ playerCount = عدد اللاعبين بدون تكرار.
+ * @returns {{ok: boolean, reason?: 'too_few_players'|'too_short', minPlayers: number, minMinutes: number}}
+ */
+function matchQualifies(playerCount, durationMs) {
+    var minPlayers = config.matchMinPlayers, minMinutes = config.matchMinMinutes;
+    var out = { ok: true, minPlayers: minPlayers, minMinutes: minMinutes };
+    if ((Number(playerCount) || 0) < minPlayers) { out.ok = false; out.reason = 'too_few_players'; }
+    else if ((Number(durationMs) || 0) < minMinutes * 60000) { out.ok = false; out.reason = 'too_short'; }
+    return out;
+}
 function todayUtc() { return new Date().toISOString().slice(0, 10); }
 
 function getRow(userId) {
@@ -223,6 +240,7 @@ function getTopPlayersByHours(limit, sinceMs) { return getTopPlayers('hours', li
 module.exports = {
     awardPoints: awardPoints,
     awardForRoundCompletion: awardForRoundCompletion,
+    matchQualifies: matchQualifies,
     getUserPoints: getUserPoints,
     getTopPlayersByWins: getTopPlayersByWins,
     getTopPlayersByHours: getTopPlayersByHours,

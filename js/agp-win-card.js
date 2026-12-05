@@ -37,6 +37,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return src ? src.replace(/js\/agp-win-card\.js(\?.*)?$/, 'assets/win-cards/') : '../../assets/win-cards/';
     }());
 
+    // الفراشات (tpl.fx) من js/agp-butterflies.js — يُحمَّل تلقائياً.
+    (function loadFx() {
+        if (AGP.butterflies || document.getElementById('agp-bf-script')) return;
+        var s = document.createElement('script');
+        s.id = 'agp-bf-script';
+        s.src = ASSETS_BASE.replace(/assets\/win-cards\/$/, 'js/agp-butterflies.js');
+        (document.head || document.documentElement).appendChild(s);
+    }());
+
     // Keys must match WIN_CARD_CATALOG in backend/collectibles/collectibles-service.js.
     // Boxes are in the image's own pixels: {x, y, w, h}.
     var CARD_TEMPLATES = {
@@ -92,18 +101,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // 274→778)، الاسم داخل اللوح البيضاوي تحت القطة (222→782 × 964→1056)،
         // والنقاط/الترتيب بالكرت السفلي (108→916 × 1204→1410) بعيداً عن
         // النجوم. اللوحان أزرق فاتح — نص أزرق غامق.
+        // تصميم ستيتش (بدل القطة القديمة، نفس المفتاح والاسم) — الأصل JPG 1079×1620
+        // بخلفية بيضاء: فُرّغت الخلفية والدائرة وصُغّرت على 1024×1536. الشريطين
+        // أزرق فاتح لامع، فالنص أبيض بظل غامق؛ والثاني صغير فسطرين بس (maxLines).
         'blue-kitty': {
-            image: 'win-card-blue-kitty.png',
+            image: 'win-card-blue-kitty-stitch.png',
             width: 1024,
             height: 1536,
-            photoHole: { x: 256, y: 274, w: 510, h: 505 },
+            photoHole: { x: 233, y: 495, w: 580, h: 550 },
             holeBleed: 8,
-            nameBox: { x: 250, y: 968, w: 524, h: 86 },
-            detailBox: { x: 175, y: 1215, w: 674, h: 185 },
-            textColor: 'linear-gradient(180deg,#3a5fa8 0%,#2b4a86 50%,#16306a 100%)',
-            detailColor: 'linear-gradient(180deg,#3a5fa8 0%,#2b4a86 50%,#16306a 100%)',
-            fallbackBg: '#dce7f7',
-            fallbackColor: '#2b4a86'
+            nameBox: { x: 200, y: 1245, w: 645, h: 92 },
+            detailBox: { x: 205, y: 1379, w: 635, h: 98 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#eef5ff 50%,#cfe2ff 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#eef5ff 50%,#cfe2ff 100%)',
+            fallbackBg: '#0b2a6b',
+            fallbackColor: '#cfe2ff',
+            maxLines: 2,
+            detailScale: 0.56                                  // الشريط الثاني قصير: سطرين أصغر
         },
         // الخفاش الذهبي — منح محدود. الأصل JPG 832×1248 بمربعات «شفافية»
         // مرسومة: فُرّغت الخلفية والدائرة لشفافية حقيقية، وكُبّرت على 1024×1536.
@@ -159,6 +173,71 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#111216',
             fallbackColor: '#dddddd',
             maxLines: 2
+        },
+        // القطة الوردية — منح محدود. الأصل JPG 1333×2000 بخلفية بيضاء: فُرّغت
+        // الخلفية (الأبيض الصافي بس، فشعر القطة يبقى) والدائرة، وصُغّرت على
+        // 1024×1536. الاسم باللوح الوردي الأول والنقاط/الترتيب بالثاني، بنص وردي غامق.
+        'pink-kitty': {
+            image: 'win-card-pink-kitty.png',
+            width: 1024,
+            height: 1536,
+            photoHole: { x: 318, y: 479, w: 398, h: 396 },
+            holeBleed: 8,
+            nameBox: { x: 261, y: 1045, w: 515, h: 131 },
+            detailBox: { x: 261, y: 1291, w: 515, h: 142 },
+            textColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
+            detailColor: 'linear-gradient(180deg,#e0558a 0%,#b52a60 55%,#7d1742 100%)',
+            fallbackBg: '#fde4ea',
+            fallbackColor: '#b52a60',
+            maxLines: 2,
+            // لمعات خفيفة جداً (js/agp-butterflies.js): [x%, y%, حجم% من العرض]
+            sparkles: [[44, 4, 4.5], [7.5, 35, 4], [93.8, 30, 4], [35, 54, 3.5], [67.5, 37.5, 3.5], [24.7, 67, 3.5], [76.5, 94, 3.5], [84.8, 52, 3.5]],
+            sparkleRgb: '255,200,220'
+        },
+        // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
+        // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
+        // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
+        'hathat': {
+            image: 'win-card-hathat.png',
+            width: 1024,
+            height: 1536,
+            photoHole: { x: 204, y: 322, w: 615, h: 599 },
+            holeBleed: 8,
+            nameBox: { x: 225, y: 978, w: 574, h: 88 },
+            detailBox: { x: 215, y: 1132, w: 594, h: 136 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#e3ebf7 45%,#a9b8cf 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cfe0ff 50%,#8fb2f0 100%)',
+            fallbackBg: '#0b1a3d',
+            fallbackColor: '#cfe0ff',
+            maxLines: 2
+        },
+        // الزنبق الأحمر — منح محدود. الأصل JPG 1079×1122 بخلفية كحلية: فُرّغت
+        // الخلفية (مع إزالة الأزرق من الأطراف) والدائرة، وصُغّرت على عرض 1024.
+        // التصميم فيه لوح واحد (الاسم)، فالكانفس 1024×1300 والنقاط/الترتيب تحت
+        // الرسمة بخط فاتح. fx: ومضة وبتلات عند الظهور، توهج يتنفس حول الصورة،
+        // لمعة على الإطار كل ~2.2 ثانية، وفراشات تلف حول البطاقة.
+        'red-lily': {
+            image: 'win-card-red-lily.png',
+            width: 1024,
+            height: 1300,
+            photoHole: { x: 309, y: 203, w: 422, h: 395 },
+            holeBleed: 8,
+            nameBox: { x: 237, y: 679, w: 565, h: 104 },
+            detailBox: { x: 150, y: 1085, w: 724, h: 200 },
+            textColor: 'linear-gradient(180deg,#fff3e0 0%,#f5d6a8 50%,#d9a066 100%)',
+            detailColor: 'linear-gradient(180deg,#fff3e0 0%,#f5d6a8 50%,#d9a066 100%)',
+            fallbackBg: '#1a0507',
+            fallbackColor: '#f5d6a8',
+            maxLines: 2,
+            fx: { skin: 'red-lily', rgb: '255,50,80' },
+            // لون الباكج (winCard.color من backend SKIN_COLORS): صورة ملونة + لون التوهج والبتلات.
+            colors: {
+                blue:   { image: 'win-card-red-lily-blue.webp', rgb: '70,140,255', petal: ['#4d8dff', '#0b2f8a'] },
+                purple: { image: 'win-card-red-lily-purple.webp', rgb: '170,90,255', petal: ['#a65bff', '#3d0a8a'] },
+                pink:   { image: 'win-card-red-lily-pink.webp', rgb: '255,70,170', petal: ['#ff4fb0', '#8a0a52'] },
+                green:  { image: 'win-card-red-lily-green.webp', rgb: '60,220,120', petal: ['#3ddc7a', '#0a6b30'] },
+                gold:   { image: 'win-card-red-lily-gold.webp', rgb: '255,190,60', petal: ['#ffc23d', '#8a5a07'] }
+            }
         }
     };
 
@@ -200,6 +279,28 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'justify-content:center;gap:1.2cqw;text-align:center;font-family:"Cairo","Noto Kufi Arabic",sans-serif;}',
             '.agp-wincard-line{max-width:100%;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;',
             '-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .3cqw .35cqw rgba(0,0,0,.75));}',
+            // tpl.fx — transform/opacity بس. البداية تتأخر بالسالب (--el) لو البطاقة
+            // انرسمت من جديد (وصلت النقاط) فتكمل الحركة بدل ما تعيد الظهور.
+            '.agp-wc-flash{position:absolute;inset:-4%;z-index:5;pointer-events:none;mix-blend-mode:screen;',
+            'background:radial-gradient(ellipse at 50% 32%,rgba(255,242,235,.95) 0%,rgba(255,70,90,.5) 24%,rgba(140,0,20,0) 62%);',
+            'animation:agp-wc-flash .8s ease-out var(--el,0s) both;}',
+            '@keyframes agp-wc-flash{0%{opacity:0;transform:scale(.25)}18%{opacity:.95}100%{opacity:0;transform:scale(1.15)}}',
+            '.agp-wc-halo{position:absolute;z-index:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen;',
+            'background:radial-gradient(circle,rgba(var(--g),0) 44%,rgba(var(--g),.8) 56%,rgba(var(--g),0) 71%);',
+            'animation:agp-wc-halo 2.6s ease-in-out var(--el,0s) infinite;}',
+            '@keyframes agp-wc-halo{0%,100%{opacity:.25;transform:scale(.97)}50%{opacity:.7;transform:scale(1.03)}}',
+            '.agp-wc-sweep{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;mix-blend-mode:screen;',
+            '-webkit-mask-size:100% 100%;mask-size:100% 100%;}',
+            '.agp-wc-band{position:absolute;top:-20%;left:0;height:140%;width:28%;opacity:0;',
+            'background:linear-gradient(90deg,transparent,rgba(255,236,225,.85),transparent);',
+            'animation:agp-wc-band 2.2s linear calc(var(--el,0s) + .6s) infinite;}',
+            '@keyframes agp-wc-band{0%{opacity:0;transform:translateX(-160%) skewX(-20deg)}17%{opacity:1}34%{opacity:0;transform:translateX(420%) skewX(-20deg)}100%{opacity:0;transform:translateX(420%) skewX(-20deg)}}',
+            '.agp-wc-petal{position:absolute;left:50%;top:32%;width:3cqw;height:1.7cqw;margin:-.85cqw 0 0 -1.5cqw;z-index:5;pointer-events:none;',
+            'border-radius:70% 10% 70% 10%;background:linear-gradient(135deg,var(--p1,#ff3a4e),var(--p2,#9e0718));opacity:0;',
+            'animation:agp-ec-petal2 var(--t,1.8s) cubic-bezier(.15,.7,.3,1) calc(var(--el,0s) + var(--d,0s)) both;}',
+            '@keyframes agp-ec-petal2{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(var(--s,1))}',
+            '10%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(var(--s,1))}}',
+            '@media (prefers-reduced-motion:reduce){.agp-wc-flash,.agp-wc-halo,.agp-wc-sweep,.agp-wc-petal{display:none}}',
             '.agp-wincard-pop{animation:agpWinCardPop .55s cubic-bezier(.2,1.3,.4,1) both;}',
             '@keyframes agpWinCardPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}'
         ].join('');
@@ -239,7 +340,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function templateFor(player) {
         var key = player && player.winCard && player.winCard.cardKey;
-        return (key && CARD_TEMPLATES[key]) || null;
+        var tpl = (key && CARD_TEMPLATES[key]) || null;
+        // لون الباكج: نفس القالب بصورة ولون مؤثرات ثانية (المقاسات نفسها).
+        var theme = tpl && tpl.colors && tpl.colors[player.winCard.color];
+        if (!theme) return tpl;
+        var out = Object.assign({}, tpl, { image: theme.image, petal: theme.petal });
+        if (tpl.fx && theme.rgb) out.fx = Object.assign({}, tpl.fx, { rgb: theme.rgb });
+        return out;
     }
 
     function preload(tpl) {
@@ -302,6 +409,36 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return (box.textContent || '').replace(/\s+/g, ' ').trim();
     }
 
+    // tpl.fx: وقت أول ظهور لكل لاعب — إعادة الرسم خلال FX_SAME_MS تكمل الحركة
+    // من مكانها (تأخير سالب) بدل ما تعيد الظهور، ونفس المحتوى يرجع نفس HTML
+    // بالضبط (فـReact ما يلمس الصفحة).
+    var FX_SAME_MS = 20000;
+    var _fxShown = {}, _fxHtml = {};
+    function rnd(i) { var x = Math.sin(i * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); }
+    function fxHtml(player, tpl, sig) {
+        var key = ((player && player.id) || playerName(player)) + '|' + tpl.image;
+        var now = Date.now(), first = _fxShown[key];
+        if (!first || now - first > FX_SAME_MS) { first = _fxShown[key] = now; _fxHtml = {}; }
+        var cacheKey = key + '|' + sig + '|' + Boolean(AGP.butterflies);
+        if (_fxHtml[cacheKey]) return _fxHtml[cacheKey];
+        var fx = tpl.fx, el = (now - first) / 1000, elv = '--el:' + (-el).toFixed(2) + 's;';
+        var b = 70, h = tpl.photoHole, mask = 'url(' + escapeHtml(ASSETS_BASE + tpl.image) + ')';
+        var html = '<div class="agp-wc-flash" style="' + elv + '"></div>' +
+            '<div class="agp-wc-halo" style="--g:' + fx.rgb + ';' + elv + boxStyle({ x: h.x - b, y: h.y - b, w: h.w + b * 2, h: h.h + b * 2 }, tpl) + '"></div>' +
+            '<div class="agp-wc-sweep" style="-webkit-mask-image:' + mask + ';mask-image:' + mask + ';"><div class="agp-wc-band" style="' + elv + '"></div></div>';
+        for (var i = 0; i < 12; i++) {
+            var a = rnd(i) * 6.283, d = 30 + rnd(i + 30) * 40;
+            html += '<i class="agp-wc-petal" style="' + elv + '--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d * 0.8 + 10).toFixed(1) +
+                'cqw;--r:' + Math.round((rnd(i + 60) - 0.5) * 720) + 'deg;--s:' + (0.7 + rnd(i + 90) * 0.8).toFixed(2) +
+                ';--t:' + (1.5 + rnd(i + 120) * 0.8).toFixed(2) + 's;--d:' + (0.06 + rnd(i + 150) * 0.12).toFixed(2) + 's;"></i>';
+        }
+        if (AGP.butterflies) {
+            html += AGP.butterflies.html({ preset: 'win', skin: fx.skin, aspect: tpl.height / tpl.width, elapsedMs: now - first });
+        }
+        _fxHtml[cacheKey] = html;
+        return html;
+    }
+
     AGP.winCard = {
         pointsLineFromHtml: pointsLineFromHtml,
 
@@ -333,18 +470,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var list = normalizeLines(lines);
             // maxLines (اختياري): يقص الأسطر الأخيرة — آخر سطر من 3 هو اسم اللعبة بكل الألعاب.
             if (tpl.maxLines) list = list.slice(0, tpl.maxLines);
+            // detailScale (اختياري): يصغّر خط أسطر الكرت السفلي لشريط قصير.
             var detailHtml = list.map(function (line, i) {
-                return '<div class="agp-wincard-line" style="font-size:' + lineFontSize(line, i, list.length) +
+                return '<div class="agp-wincard-line" style="font-size:' + (tpl.detailScale ? (parseFloat(lineFontSize(line, i, list.length)) * tpl.detailScale).toFixed(2) + 'cqw' : lineFontSize(line, i, list.length)) +
                     ';background-image:' + tpl.detailColor + ';">' + escapeHtml(line) + '</div>';
             }).join('');
 
             var pop = !(opts && opts.pop === false);
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
-            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';">' +
+            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+                (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(player, tpl) +
                 '<img class="agp-wincard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
                 '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +
                 (detailHtml ? '<div class="agp-wincard-detail" style="' + boxStyle(tpl.detailBox, tpl) + '">' + detailHtml + '</div>' : '') +
+                (tpl.fx ? fxHtml(player, tpl, name + '|' + list.join('|')) : '') +
+                (tpl.sparkles && AGP.butterflies && AGP.butterflies.sparkles ? AGP.butterflies.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb }) : '') +
                 '</div>';
         },
 

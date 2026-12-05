@@ -231,7 +231,8 @@
             winCard: p.winCard || null,                                   // بطاقة الفوز المملوكة (js/agp-win-card.js)
             frame: p.frame || null,                                       // الإطار المفعّل (يظهر بلوبي الدخول)
             winVideo: (p.winVideo && (p.winVideo.url || p.winVideo)) || p.winVideoUrl || null,
-            character: p.character || null   // شخصية الأنمي المختارة من البروفايل (girl/boy/any/null) — لمراسم النهاية
+            character: p.character || null,   // جنس شخصية اللاعب من البروفايل (girl/boy/any/null) — لمراسم النهاية
+            characterLook: p.characterLook || null   // شكلها اللي خصّصه بالبروفايل (أو null)
         };
         S.cars.push(car); S.byId[car.id] = car;
         if (scene) scene.setCars(S.cars);
@@ -682,7 +683,7 @@
         });
         if (scene) { scene.setPhase('finish'); }
         // مراسم ثري دي للثلاثة الأوائل (لو الشخصيات جاهزة)، وإلا منصة HTML العادية
-        var top3 = st.slice(0, 3).map(function (c) { return { id: c.id, name: c.name, color: c.color, character: c.character }; });
+        var top3 = st.slice(0, 3).map(function (c) { return { id: c.id, name: c.name, color: c.color, character: c.character, characterLook: c.characterLook }; });
         var started = false;
         try {
             started = !!(scene && scene.ceremony && scene.ceremony(top3, { onStage: function (stg) {

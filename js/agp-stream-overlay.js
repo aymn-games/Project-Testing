@@ -80,7 +80,7 @@
     var SCREENS = document.documentElement.hasAttribute('data-agp-screens');
     var EVENTS_POLL_MS = 2000;
     // نسخة رابط الشاشة: المحرر يعرف لو التطبيق فاتح نسخة قديمة (يحتاج تحديث المصدر)
-    var LIVE_VERSION = '11'; // 11: إطارات صورة الداعم المتحركة (neon/comet/electric/metal) بدل القديمة — 10: 10: «دوامة ضوء» حول صورة الداعم بأليرت الفيديو (fr = swirl) + النص تحت أهداف السائل (lbl*) — 9: أهداف بأشكال زجاج ونيون تتعبّى (cat/blob/crescent) — 8: ألوان جاهزة لأليرت الفيديو (vfx.tint) — 7: 7: أليرت الفيديو ملء الشاشة (it.full) — 6: 6: خلفية أليرت الفيديو (vbg) وألوانه (vfx) — 5: أصول مكتبة فيرو (أيقونة، قالب توب، صوت أليرت، إطار صورة) — 4: 4: أليرت لهدية معيّنة (giftIds) — 3: تفريغ «لون الخلفية» (hue) + أشكال الصورة وستايل النص بأليرت الفيديو
+    var LIVE_VERSION = '12'; // 12: أداة الأغاني «مخفي» (design 'none'): تشتغل بدون ما تبان بالبث — 11: إطارات صورة الداعم المتحركة (neon/comet/electric/metal) بدل القديمة — 10: 10: «دوامة ضوء» حول صورة الداعم بأليرت الفيديو (fr = swirl) + النص تحت أهداف السائل (lbl*) — 9: أهداف بأشكال زجاج ونيون تتعبّى (cat/blob/crescent) — 8: ألوان جاهزة لأليرت الفيديو (vfx.tint) — 7: 7: أليرت الفيديو ملء الشاشة (it.full) — 6: 6: خلفية أليرت الفيديو (vbg) وألوانه (vfx) — 5: أصول مكتبة فيرو (أيقونة، قالب توب، صوت أليرت، إطار صورة) — 4: 4: أليرت لهدية معيّنة (giftIds) — 3: تفريغ «لون الخلفية» (hue) + أشكال الصورة وستايل النص بأليرت الفيديو
     var LINK_KEY = LINK ? (new URLSearchParams(location.search).get('k') || '') : '';
     var DESIGN_POLL_MS = 5000;
     var FONT = '"IBM Plex Sans Arabic","Noto Kufi Arabic",system-ui,-apple-system,sans-serif';
@@ -2364,7 +2364,7 @@
             // محرر فيرو (وضع التعديل، opts.pose): الأليرت واقف بشكله الحقيقي — الفيديو والصورة والاسم والرسالة —
             // عشان الستريمر يرتّبه على الشاشة نفسها. باقي المحررات: إطار فاضي زي قبل
             if (n._preview && n._pose) {
-                var pv = videoBox(n._item, null, true);
+                var pv = videoBox(n._item, null, true, true);
                 fitFull(pv.root, n, n._item);
                 pv.root.classList.add('in');
                 stage.appendChild(pv.root);
@@ -2402,12 +2402,23 @@
         alertNodes.push({ node: n, preview: preview });
         var q = alertQ[it.id];
         if (!q || !q.busy) { idleAlert(n); return; }
-        // الشاشة انعاد بناؤها (تحدّث التصميم) والأليرت شغّال: ننقله للعنصر الجديد بدل ما ينقطع
-        var orphan = (q.roots || []).filter(function (r) { return !r.isConnected; })[0];
-        if (orphan) {
+        // الشاشة انعاد بناؤها (تحدّث التصميم) والأليرت شغّال: ننقله للعنصر الجديد بدل ما ينقطع.
+        // العنصر القديم ممكن يكون للحين بالصفحة (المحرر يبني الجديد قبل ما يشيل القديم)، فلو ما لقينا
+        // الأليرت طايح نحاول مرة ثانية بعد ما ينشال — قبل كان يختفي لين يخلص لو غيّرت أي خيار وهو شغّال
+        function adopt() {
+            var orphan = (q.roots || []).filter(function (r) { return !r.isConnected; })[0];
+            if (!orphan) return false;
             n.querySelector('.agp-so-astage').appendChild(orphan);
+            // الفيديو يوقف لحاله لما ينشال من الصفحة: نكمّله من مكانه
+            Array.prototype.forEach.call(orphan.querySelectorAll('video'), function (v) { if (v.paused && !v.ended) { var pp = v.play(); if (pp && pp.catch) pp.catch(function () { v.muted = true; v.play().catch(function () {}); }); } });
             if (n._pos) setTimeout(function () { if (n._pos) place(n, n._pos, n._F); }, 0);
+            return true;
         }
+        if (!adopt()) setTimeout(function () {
+            if (!n.isConnected) return;
+            if (!q.busy) { idleAlert(n); return; }
+            adopt();
+        }, 0);
     }
 
     function chime() {
@@ -2892,7 +2903,8 @@
     var keyers = [];
     /** يطفي سياقات WebGL للعناصر اللي انشالت من الصفحة (المتصفح له حد لعددها). */
     function sweepKeyers() {
-        keyers = keyers.filter(function (k) { if (k.canvas.isConnected) return true; k.destroy(); return false; });
+        // k.keep: تفريغ الأليرت الواقف بوضع التعديل (poseMedia) — يطلع من الصفحة لحظة إعادة الرسم ويرجع، فما نطفيه
+        keyers = keyers.filter(function (k) { if (k.canvas.isConnected || k.keep) return true; k.destroy(); return false; });
     }
 
     /**
@@ -3044,6 +3056,7 @@
         video.addEventListener('loadeddata', k.draw);
         k.destroy = function () {
             dead = true;
+            k.dead = true;
             cancelAnimationFrame(raf);
             if (vfc && hasVFC) { try { video.cancelVideoFrameCallback(vfc); } catch (e) { /* ignore */ } }
             video.removeEventListener('play', start);
@@ -3124,8 +3137,24 @@
         return timers;
     }
 
-    /** صندوق الفيديو (مع التفريغ والنص فوقه). preview = نموذج المحرر الواقف. */
-    function videoBox(it, e, preview) {
+    /*
+     * وضع التعديل بمحرر فيرو: فيديو الأليرت الواقف وتفريغه ينحفظون هنا ويتعاد استخدامهم مع كل إعادة رسم
+     * (أي تعديل يعيد رسم الأليرت — حتى سحب شريط). قبل كان كل تعديل يسوي فيديو جديد يتحمّل من أوله
+     * وسياق WebGL جديد للتفريغ، فالأليرت الطويل يعلق ويتأخر وأحياناً ما يبان لين تغيّر خيار ثاني.
+     * آخر أليرتين بس.
+     */
+    var poseMedia = {}, poseOrder = [];
+    function poseRelease(id) {
+        var m = poseMedia[id];
+        if (!m) return;
+        delete poseMedia[id];
+        poseOrder = poseOrder.filter(function (x) { return x !== id; });
+        if (m.keyer) { m.keyer.keep = false; if (!m.keyer.canvas.isConnected) m.keyer.destroy(); }
+        if (!m.video.isConnected) { try { m.video.pause(); m.video.removeAttribute('src'); m.video.load(); } catch (er) { /* ignore */ } }
+    }
+
+    /** صندوق الفيديو (مع التفريغ والنص فوقه). preview = نموذج المحرر الواقف، pose = يعيد استخدام فيديو وضع التعديل. */
+    function videoBox(it, e, preview, pose) {
         var vw = Number(it.video.w) || 16, vh = Number(it.video.h) || 9;
         var box = el('div', 'agp-so-vbox');
         box.style.width = (18 * Math.min(1, vw / vh)).toFixed(3) + 'em';
@@ -3137,14 +3166,43 @@
             bgl.style.cssText = 'background:' + vbg.rgba + ';border-radius:' + vbg.r + 'em';
             box.appendChild(bgl);
         }
-        var v = makeVideo(it);
-        box.appendChild(v);
         var key = keyOf(it);
-        var k = key.on ? makeKeyer(v, function () { return keyOf(it); }) : null;
+        var reuse = pose ? poseMedia[it.id] : null;
+        if (reuse && (reuse.vid !== it.video.id || reuse.keyOn !== Boolean(key.on) || (reuse.keyer && (reuse.keyer.dead || reuse.keyer.failed)))) { poseRelease(it.id); reuse = null; }
+        var v, k;
+        if (reuse) {
+            v = reuse.video;
+            k = reuse.keyer;
+            v.style.filter = ''; v.style.opacity = '';
+            if (k) k.canvas.style.filter = '';
+            // الفيديو صار محفوظ بالذاكرة (blob): ننقله له عشان التقديم والتأخير يصير فوري بدون تحميل من السيرفر
+            var bc = vidBlobs[it.video.id];
+            if (bc && bc.url && v.src !== bc.url && v.paused) {
+                var keepT = v.currentTime;
+                v.src = bc.url;
+                v.addEventListener('loadedmetadata', function () { try { v.currentTime = keepT || Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }, { once: true });
+            }
+            // واقف على أول لقطة (بعد ما خلص «جرّب» مثلاً): نرجّعه لنفس لقطة المعاينة
+            if (!v.currentTime && v.readyState >= 1) { try { v.currentTime = Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }
+        } else {
+            v = makeVideo(it);
+            // getKey يقرأ الأليرت الحالي (poseMedia.item) عشان تعديلات التفريغ تطبّق على نفس السياق
+            var holder = { item: it };
+            k = key.on ? makeKeyer(v, function () { return keyOf(holder.item); }) : null;
+            if (pose) {
+                if (k) k.keep = true;
+                poseMedia[it.id] = { vid: it.video.id, keyOn: Boolean(key.on), video: v, keyer: k, holder: holder };
+                poseOrder = poseOrder.filter(function (x) { return x !== it.id; }).concat([it.id]);
+                while (poseOrder.length > 2) poseRelease(poseOrder[0]);
+            }
+        }
+        if (reuse) reuse.holder.item = it;
+        box.appendChild(v);
         if (k) {
             box.className += ' keyed';
             box.appendChild(k.canvas);
             k.onfail = function () { box.classList.remove('keyed'); if (k.canvas.parentNode) k.canvas.remove(); };
+            if (reuse) k.draw();
         }
         // ألوان الفيديو (it.vfx = {hue, sat, bri}): درجة اللون والتشبع والسطوع
         var fx = vfxFilter(it);
@@ -3211,7 +3269,7 @@
             var t = el('div', 'agp-so-vtxt ' + (it.textPos === 'top' ? 'top' : it.textPos === 'middle' ? 'middle' : 'bottom'), fillMsg(msg, e));
             box.appendChild(t);
         }
-        if (preview) {
+        if (preview && !reuse) {
             v.muted = true;
             v.addEventListener('loadedmetadata', function () {
                 try { v.currentTime = Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ }
@@ -3239,6 +3297,7 @@
             clearTimeout(outT);
             partT.forEach(clearTimeout);
             q.roots = null;
+            q.stop = null;
             boxes.forEach(stopVideoBox);
             q.busy = false;
             liveAlertNodes(id).forEach(function (t) { idleAlert(t.node); });
@@ -3257,6 +3316,7 @@
         });
         if (!boxes.length) { done(); return; }
         q.roots = boxes.map(function (vb) { return vb.root; });
+        q.stop = done; // «وقّف» من المحرر
         boxes.forEach(function (vb, i) {
             var v = vb.video;
             if (own && it.vend === 'loop') v.loop = true;
@@ -3343,18 +3403,25 @@
             if (t.node._pos) place(t.node, t.node._pos, t.node._F);
         });
         if (it.sound && !e.mute) { if (it.soundId) playAssetSound(it.soundId, it.soundVol); else chime(); }
-        setTimeout(function () {
+        var outT2 = setTimeout(function () {
             liveAlertNodes(id).forEach(function (t) {
                 var c = t.node.querySelector('.agp-so-acard');
                 if (c) c.classList.add('out');
             });
         }, dur - 450);
-        setTimeout(function () {
+        var fin = false;
+        function cardDone() {
+            if (fin) return;
+            fin = true;
+            clearTimeout(outT2); clearTimeout(endT);
             q.busy = false;
             q.roots = null;
+            q.stop = null;
             liveAlertNodes(id).forEach(function (t) { idleAlert(t.node); });
             setTimeout(function () { pumpAlert(id); }, 250);
-        }, dur);
+        }
+        var endT = setTimeout(cardDone, dur);
+        q.stop = cardDone;
     }
 
     function cleanUser(u) { return String(u || '').trim().replace(/^@/, '').toLowerCase(); }
@@ -4346,6 +4413,20 @@
 
     function buildMusic(n, it, preview) {
         var cur = preview ? { title: 'الأماكن', channel: 'محمد عبده', user: 'أبو فهد' } : music.cur;
+        /*
+         * «مخفي» (design 'none'): الأغاني تشتغل عادي (المشغّل مو داخل العنصر — agp-so-ythost)، بس ما يبان شي
+         * بشاشة البث. بالمحرر يبان باهت عشان الستريمر يلقاه ويفتح إعداداته.
+         * غير «إخفاء» (it.hidden) اللي يوقف الأداة كلها.
+         */
+        if (it.design === 'none') {
+            n.className += ' mnone';
+            if (!preview) return;
+            var gh = el('span', 'agp-so-aic');
+            gh.innerHTML = NOTE_SVG;
+            n.appendChild(gh);
+            n.appendChild(el('span', 'agp-so-mhint', 'مخفي بالبث — الأغاني تشتغل'));
+            return;
+        }
         var card = it.design !== 'icon';
         n.className += cur ? ' playing' : ' idle';
         var ic = el('span', 'agp-so-aic');
@@ -5178,6 +5259,9 @@
         '.agp-so-mtx small{font-size:.62em;color:rgba(231,224,240,.75)}',
         '.agp-so-mbar{display:block;height:.22em;border-radius:1em;background:rgba(255,255,255,.15);overflow:hidden;margin-top:.15em}',
         '.agp-so-mbar i{display:block;height:100%;border-radius:inherit;background:var(--agp-so-c,#cfc3dc);transition:width 1s linear}',
+        '.agp-so-music.mnone{opacity:.4}',
+        '.agp-so-music.mnone .agp-so-aic{animation:none;filter:grayscale(.6)}',
+        '.agp-so-mhint{font-size:.6em;font-weight:600;color:rgba(231,224,240,.85);white-space:nowrap}',
         '.agp-so-ythost{position:fixed;left:-10px;top:-10px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}',
         '.agp-so-unlock{position:fixed;left:12px;bottom:12px;z-index:99;padding:10px 16px;border-radius:12px;border:0;background:#6e617f;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}'
     ].join('\n');
@@ -5285,6 +5369,8 @@
         simulate: function (on, opts) { if (on) simStart(opts); else simStop(); },
         /** الأليرت شغّال أو منتظر دوره (لزر «تجربة» بالمحرر). */
         alertBusy: function (id) { var q = alertQ[id]; return Boolean(q && (q.busy || q.list.length)); },
+        /** يوقف الأليرت الشغّال ويفضّي طابوره (زر «وقّف» بالمحرر). */
+        alertStop: function (id) { var q = alertQ[id]; if (!q) return; q.list = []; if (q.stop) q.stop(); },
         simulating: function () { return Boolean(sim); },
         /** للنافذة العائمة (js/agp-stream-pip.js): صور الوعاء والإجماليات. */
         jarData: function () { return { icons: jar.icons.concat(jarDemo), totals: jar.totals }; },

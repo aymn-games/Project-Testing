@@ -667,6 +667,10 @@ function redeemSubscriptionCode(code, mode) {
     return request('/api/subscription/redeem', { method: 'POST', body: { code: code, mode: mode || null } });
 }
 /** يوم التجربة المجاني — مرة وحدة لكل حساب ولكل حساب تيك توك (backend: startTrial). */
+/** نبضة صفحة لعبة للدقائق المجانية اليومية (auth/game-access-guard.js). يرجع { success, free }. */
+function freeMinutesTick(game) {
+    return request('/api/subscription/free-tick', { method: 'POST', body: { game: game || '' } });
+}
 function startSubscriptionTrial() {
     return request('/api/subscription/trial', { method: 'POST' });
 }
@@ -676,9 +680,9 @@ function pauseSubscription() {
 function resumeSubscription() {
     return request('/api/subscription/resume', { method: 'POST', body: {} });
 }
-/** Admin only. months: أشهر باقة فعّالة (subscription_plans). */
-function adminGenerateSubscriptionCodes(months, count, note) {
-    return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '' } });
+/** Admin only. months: أشهر باقة فعّالة (subscription_plans). withVeyro: كود «ألعاب + فيرو». */
+function adminGenerateSubscriptionCodes(months, count, note, withVeyro) {
+    return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '', withVeyro: withVeyro === true } });
 }
 function adminListSubscriptionCodes() {
     return request('/api/admin/subscription-codes', { method: 'GET' });
@@ -772,6 +776,12 @@ function setFrameName(frameType, frameRef, style) {
     } });
 }
 
+/** Owner picks the colour of a coloured package (frame.skin / frame.skinColors) —
+ * applies to the frame and both cards. result.error: invalid_skin | invalid_color | not_owned */
+function setSkinColor(skin, color) {
+    return request('/api/collectibles/skin-color', { method: 'POST', body: { skin: skin, color: color } });
+}
+
 /** Admin only — clears a user's custom name on a frame (back to the TikTok name). */
 function adminResetFrameName(userId, frameType, frameRef) {
     return request('/api/admin/collectibles/frame-name-reset', { method: 'POST', body: { userId: userId, frameType: frameType, frameRef: frameRef } });
@@ -811,10 +821,11 @@ function adminListBundles() {
 function adminCreateBundle(name, items) {
     return request('/api/admin/bundles', { method: 'POST', body: { name: name, items: items } });
 }
-function adminGenerateBundleCodes(bundleId, count, note) {
+/** maxUses > 1 = كود واحد مشترك يستخدمه هالعدد من الناس (كل واحد ياخذ الباكج كامل). */
+function adminGenerateBundleCodes(bundleId, count, note, maxUses) {
     return request('/api/admin/bundle-codes/generate', {
         method: 'POST',
-        body: { bundleId: bundleId, count: count, note: note || '' }
+        body: { bundleId: bundleId, count: count, note: note || '', maxUses: maxUses || null }
     });
 }
 /** Admin only — burns (cancels) an unused code of any kind, e.g. after a refund.
@@ -887,14 +898,46 @@ function setCharacter(kind) {
     return request('/api/character/set', { method: 'POST', body: { kind: kind || null } });
 }
 
+/** شكل الشخصية كامل (ملامح MafiaLooks: girl, skin, hair, hairC, shirt, pants, outfit, accs, accC)، أو null = عشوائي.
+ * يطلع مع اللاعب بالألعاب ثلاثية الأبعاد وبالمافيا (docs/CHARACTERS.md). */
+function setCharacterLook(look) {
+    return request('/api/character/look', { method: 'POST', body: { look: look || null } });
+}
+function getCharacterLook() {
+    return request('/api/character/look');
+}
+
 /** Called on round/match end. participants: [{tiktokUsername, won}].
  * options.teamGame: true for two-team games (smaller per-player win bonus,
  * see backend/points/points-service.js). */
 function reportRoundCompletion(participants, durationMs, options) {
     return request('/api/points/round-complete', {
         method: 'POST',
-        body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame) }
+        body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame), game: (options && options.game) || currentGameId() }
     });
+}
+
+/* معرّف اللعبة من مسار الصفحة (games/<id>/ أو discord-games/<id>/) — لمهمة
+ * «العب لعبتين مختلفتين» بعملات أيمن. بدون تعديل بكل لعبة. */
+function currentGameId() {
+    var m = String((window.location && window.location.pathname) || '').match(/\/(?:games|discord-games)\/([^\/]+)/);
+    return m ? m[1] : 'dashboard';
+}
+
+/* عملات أيمن — backend/coins/coins-service.js */
+function getCoinWallet() {
+    return request('/api/coins/wallet', { method: 'GET' });
+}
+function redeemCoinItem(itemId) {
+    return request('/api/coins/redeem', { method: 'POST', body: { itemId: itemId } });
+}
+/** إهداء عملات. target = ID البروفايل أو يوزر تيك توك، source = 'main' (رصيدك) أو 'pool' (رصيد التوزيع، للستريمر). */
+function grantCoins(target, amount, source) {
+    return request('/api/coins/grant', { method: 'POST', body: { target: target, amount: amount, source: source || 'main' } });
+}
+/** معاينة المستلم (الاسم والصورة) قبل الإهداء. */
+function lookupCoinRecipient(query) {
+    return request('/api/coins/lookup?q=' + encodeURIComponent(query), { method: 'GET' });
 }
 
 /* TikTok username of an AGP player: ids from the TikTok adapter are
@@ -927,7 +970,7 @@ function reportMatchPoints(opts) {
         return { tiktokUsername: tiktokUsernameForPlayer(p), won: Boolean(p && winners[p.id]) };
     }).filter(function (p) { return p.tiktokUsername; });
     if (!participants.length) return Promise.resolve(null);
-    return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame) })
+    return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame), game: opts.game })
         .catch(function () { return null; });
 }
 
@@ -995,7 +1038,8 @@ function canPlayGames(user) {
     // «غرفة الجوالات» (اللعب بدون بث — phone-room.html): صلاحية يمنحها الأدمن
     // بنفسه لكل حساب، فتفتح الألعاب بدون شرط ستريمر/ربط/اشتراك. الاتصال ببث
     // حقيقي يبقى بنفس شروطه بالخادم (ws-server.js checkStreamConnectAllowed).
-    if (user.permissions && user.permissions.phone_rooms) return true;
+    // بدون اشتراك: تنحسب من الدقائق المجانية اليومية (subscription_access يشملها).
+    if (user.permissions && user.permissions.phone_rooms) return hasSubscriptionAccess(user);
     if (!hasSubscriptionAccess(user)) return false;
     // Admin-granted full access: every game on any stream, no streamer
     // account or TikTok link needed (see admin.html → منح الصلاحيات).
@@ -1339,6 +1383,7 @@ global.AGPAuth = {
     adminClearEntrance: adminClearEntrance,
     equipFrame: equipFrame,
     setFrameName: setFrameName,
+    setSkinColor: setSkinColor,
     adminResetFrameName: adminResetFrameName,
     challengeSearch: challengeSearch,
     challengeInbox: challengeInbox,
@@ -1385,6 +1430,7 @@ global.AGPAuth = {
     grantWinCode: grantWinCode,
     getMyGrants: getMyGrants,
     getSubscription: getSubscription,
+    freeMinutesTick: freeMinutesTick,
     redeemSubscriptionCode: redeemSubscriptionCode,
     pauseSubscription: pauseSubscription,
     resumeSubscription: resumeSubscription,
@@ -1421,8 +1467,14 @@ global.AGPAuth = {
     adminRevokeWinCard: adminRevokeWinCard,
     toggleWinCard: toggleWinCard,
     setCharacter: setCharacter,
+    setCharacterLook: setCharacterLook,
+    getCharacterLook: getCharacterLook,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
+    getCoinWallet: getCoinWallet,
+    redeemCoinItem: redeemCoinItem,
+    grantCoins: grantCoins,
+    lookupCoinRecipient: lookupCoinRecipient,
     getStreamerLevels: getStreamerLevels,
     adminUpdateStreamerLevel: adminUpdateStreamerLevel,
     adminListHoursAdjustments: adminListHoursAdjustments,

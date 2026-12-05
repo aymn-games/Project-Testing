@@ -114,6 +114,9 @@
         '.vv-send input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:20px;border:1.5px solid rgba(110,140,255,.3);background:rgba(8,14,48,.85);color:#fff;font-size:17px;font-family:inherit}' +
         '#vvGo{flex:none;width:58px;height:56px;border-radius:18px;border:0;display:grid;place-items:center;background:linear-gradient(180deg,#ffe08a,#f0b93a);color:#2a1d00}' +
         '.vv-send.maf #vvGo{background:linear-gradient(180deg,#f0776b,#d9473d);color:#fff}' +
+        '.vv-bar.maf.role{border-color:color-mix(in srgb,var(--sc) 55%,transparent);background:color-mix(in srgb,var(--sc) 22%,rgba(8,14,40,.8))}' +
+        '.vv-msgs.maf.role{background:color-mix(in srgb,var(--sc) 12%,rgba(6,10,30,.8));border-color:color-mix(in srgb,var(--sc) 45%,transparent)}' +
+        '.vv-send.maf.role #vvGo{background:var(--sc);color:#fff}' +
         '.vv-at{position:absolute;bottom:64px;right:0;left:68px;max-height:220px;overflow-y:auto;border-radius:16px;background:#101c52;border:1px solid rgba(110,140,255,.4);box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:5}' +
         '.vv-at button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;background:none;color:#eef1ff;font-weight:800;font-size:16px;text-align:right}' +
         '.vv-at button:hover,.vv-at button:focus{background:rgba(110,140,255,.15)}' +
@@ -148,13 +151,19 @@
             '<div class="vv-send" id="vvSend"><div class="vv-at hide" id="vvAt"></div><input id="vvIn" maxlength="140" autocomplete="off"><button type="button" id="vvGo" aria-label="إرسال">' + SEND_SVG + '</button></div></div>' +
             '<div class="vv-foot" id="vvFoot">🔒 أغلق الصفحة متى شئت؛ لن تخرج من اللعبة</div>';
         var $ = function (id) { return document.getElementById(id); };
-        var G = null, hideRole = false, bodyKey = '', topKey = '', msgKey = '', tab = 'city', open = { city: true, mafia: false }, lastPhase = '';
+        var G = null, hideRole = false, bodyKey = '', topKey = '', msgKey = '', tab = 'city', open = { city: true }, lastPhase = '';
+        // الشات السري (الخادم يحدده بـG.me.secret): المافيا شات، وكل دور شات لحاله لو فيه منه أكثر من واحد حي
+        var SECRET = { mafia: 'شات المافيا', doctor: 'شات الأطباء', detective: 'شات المحققين', bodyguard: 'شات الحرّاس', sniper: 'شات القنّاصين' };
+        var SECRET_EMPTY = { mafia: 'شات سري بينك وبين باقي المافيا. لا أحد غيركم يراه.' };
+        var MATES_H = { mafia: 'المافيا معك:', doctor: 'الأطباء معك:', detective: 'المحققين معك:', bodyguard: 'الحرّاس معك:', sniper: 'القنّاصين معك:' };
         document.body.classList.add('vv-on');
 
         function P(id) { return G.players.find(function (q) { return q.id === id; }); }
+        // لبس الدور: اللاعب يشوف نفسه بلبس دوره (المحقق/الطبيب) من أول، واللي دوره معروف له (زملاه أو اللي انكشف) بلبسه بعد
+        function roleLookOf(p) { var role = G.me && p.id === G.me.id ? G.me.role : p.role; return L.roleLook ? L.roleLook(p.look, role) : p.look; }
         function av(p, size) {
             var src = api.photo ? api.photo(p) : null;
-            return '<span class="vv-av" style="width:' + size + 'px;height:' + size + 'px">' + L.avatarSVG(p.look, size) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+            return '<span class="vv-av" style="width:' + size + 'px;height:' + size + 'px">' + L.avatarSVG(roleLookOf(p), size) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
         }
         function chip(p) { return '<span class="vv-chip' + (p.alive ? '' : ' dead') + '">' + esc(p.name) + (p.role === 'forger' ? ' (المزوّر)' : '') + ' <em>' + (p.seat + 1) + '</em>' + av(p, 30) + '</span>'; }
         function mates() { return G.players.filter(function (p) { return p.mate; }).sort(function (a, b) { return a.seat - b.seat; }); }
@@ -196,13 +205,13 @@
         }
 
         // ---------------------------------------------------------------- الشات
-        function isMafia() { return G.me.alive && G.me.team === 'mafia'; }
-        /** القناة اللي تنكتب فيها الحين: النهار = تبويبين (للمافيا)، الليل = شات المافيا بس */
+        function secret() { return G.me.alive ? G.me.secret || null : null; }
+        /** القناة اللي تنكتب فيها الحين: النهار = تبويبين (لصاحب شات سري)، الليل = الشات السري بس */
         function chan() {
-            var ph = G.phase, me = G.me;
+            var ph = G.phase, me = G.me, sc = secret();
             if (!me.alive || ph === 'over' || ph === 'reveal') return null;
-            if (ph === 'day') return isMafia() && tab === 'mafia' ? 'mafia' : 'city';
-            return isMafia() ? 'mafia' : null;
+            if (ph === 'day') return sc && tab === sc ? sc : 'city';
+            return sc;
         }
         function msgHtml(c) {
             var p = P(c.from) || { name: '؟', look: {}, seat: 0 };
@@ -215,22 +224,23 @@
             $('vvDock').classList.toggle('hide', !ch);
             $('vvFoot').classList.toggle('hide', !!ch);
             if (!ch) return;
-            var tabs = G.phase === 'day' && isMafia();
+            var sc = secret(), tabs = G.phase === 'day' && !!sc;
             $('vvTabs').classList.toggle('hide', !tabs);
-            if (tabs) $('vvTabs').innerHTML = '<button type="button" data-tab="city" class="' + (ch === 'city' ? 'on' : '') + '">◎ النقاش</button><button type="button" data-tab="mafia" class="' + (ch === 'mafia' ? 'on' : '') + '">' + V.icon('mafia', 20) + ' شات المافيا</button>';
+            if (tabs) $('vvTabs').innerHTML = '<button type="button" data-tab="city" class="' + (ch === 'city' ? 'on' : '') + '">◎ النقاش</button><button type="button" data-tab="' + sc + '" class="' + (ch === sc ? 'on' : '') + '">' + V.icon(sc, 20) + ' ' + SECRET[sc] + '</button>';
             var dayN = 0; G.chat.forEach(function (c) { if (c.sys && /بدأ النقاش/.test(c.text)) dayN = c.n; });
             var list = G.chat.filter(function (c) { return !c.sys && c.ch === ch && (ch !== 'city' || c.n > dayN); }).slice(-60);
-            var last = list[list.length - 1], isOpen = open[ch], maf = ch === 'mafia';
-            $('vvBar').className = 'vv-bar' + (maf ? ' maf' : '');
+            var last = list[list.length - 1], isOpen = !!open[ch], maf = ch !== 'city', rc = maf && ch !== 'mafia' ? (R[ch] || R.citizen).c : '';
+            $('vvBar').className = 'vv-bar' + (maf ? ' maf' + (rc ? ' role' : '') : '');
+            [$('vvBar'), $('vvMsgs'), $('vvSend')].forEach(function (x) { x.style.setProperty('--sc', rc || ''); x.classList.toggle('role', !!rc); });
             var pv = !isOpen && last ? '<span class="pv"><b>' + esc((P(last.from) || {}).name || '') + ':</b> ' + esc(last.text) + '</span>' : (full && last ? '<span class="pv"><b>' + esc((P(last.from) || {}).name || '') + ':</b> ' + esc(last.text) + '</span>' : '<span class="pv"></span>');
-            $('vvBar').innerHTML = '<span class="ttl">' + (maf ? V.icon('mafia', 22) + ' شات المافيا' : '◎') + '</span>' + pv + '<span class="tg">' + (isOpen ? 'تصغير ▾' : 'فتح ▴') + '</span>';
+            $('vvBar').innerHTML = '<span class="ttl">' + (maf ? V.icon(ch, 22) + ' ' + SECRET[ch] : '◎') + '</span>' + pv + '<span class="tg">' + (isOpen ? 'تصغير ▾' : 'فتح ▴') + '</span>';
             $('vvMsgs').classList.toggle('hide', !isOpen);
             $('vvMsgs').classList.toggle('maf', maf);
             $('vvSend').classList.toggle('maf', maf);
-            $('vvIn').placeholder = maf ? 'رسالة سرية للمافيا… واكتب @ لتمنشن' : 'اكتب للقرية… واكتب @ لتمنشن أحدًا';
+            $('vvIn').placeholder = maf ? 'رسالة سرية لـ' + SECRET[ch].replace('شات ', '') + '… واكتب @ لتمنشن' : 'اكتب للقرية… واكتب @ لتمنشن أحدًا';
             var key = ch + ':' + (last ? last.n : 0) + ':' + isOpen;
             if (key === msgKey) return; msgKey = key;
-            $('vvMsgs').innerHTML = list.length ? list.map(msgHtml).join('') : '<div class="empty">' + (maf ? 'شات سري بينك وبين باقي المافيا. لا أحد غيركم يراه.' : 'النقاش بدأ… اكتب للقرية مين تشك فيه.') + '</div>';
+            $('vvMsgs').innerHTML = list.length ? list.map(msgHtml).join('') : '<div class="empty">' + (maf ? SECRET_EMPTY[ch] || 'شات سري بينك وبين باقي ' + SECRET[ch].replace('شات ', '') + '. لا أحد غيركم يراه.' : 'النقاش بدأ… اكتب للقرية مين تشك فيه.') + '</div>';
             $('vvMsgs').scrollTop = $('vvMsgs').scrollHeight;
         }
 
@@ -238,14 +248,14 @@
         function bigRole(me) {
             var r = R[me.role] || R.citizen, ms = mates();
             return '<div class="vv-role' + (hideRole ? ' hidden' : '') + '" data-hide style="--rc:' + r.c + '"><span class="k">دورك</span>' +
-                '<span class="vv-tile" style="width:96px;height:96px">' + V.icon(me.role, 58) + '</span><h2>' + esc(r.n) + '</h2><p>' + esc(r.desc) + '</p>' +
-                (ms.length ? '<div class="mh">المافيا معك:</div><div class="vv-chips">' + ms.map(chip).join('') + '</div>' : '') +
+                '<span class="vv-tile" style="width:96px;height:96px">' + (L.ROLE_OUTFIT && L.ROLE_OUTFIT[me.role] != null && P(me.id) ? L.avatarSVG(roleLookOf(P(me.id)), 88) : V.icon(me.role, 58)) + '</span><h2>' + esc(r.n) + '</h2><p>' + esc(r.desc) + '</p>' +
+                (ms.length ? '<div class="mh">' + (MATES_H[me.team === 'mafia' ? 'mafia' : me.role] || '') + '</div><div class="vv-chips">' + ms.map(chip).join('') + '</div>' : '') +
                 '<div class="hint">' + (hideRole ? 'اضغط لإظهاره' : 'اضغط لإخفائه عمن بجانبك') + '</div></div>';
         }
         function band(me) {
             var r = R[me.role] || R.citizen, ms = mates();
             return '<div class="vv-band" style="--rc:' + r.c + '"><span class="vv-tile" style="width:58px;height:58px;flex:none">' + V.icon(me.role, 32) + '</span><div class="t"><b>' + esc(r.n) + '</b>' +
-                (ms.length ? '<div class="row"><span class="mh">المافيا معك:</span><div class="vv-chips">' + ms.map(chip).join('') + '</div></div>' : '<div class="row"><span class="mh">' + esc(T[r.team].n) + '</span></div>') + '</div></div>';
+                (ms.length ? '<div class="row"><span class="mh">' + (MATES_H[me.team === 'mafia' ? 'mafia' : me.role] || '') + '</span><div class="vv-chips">' + ms.map(chip).join('') + '</div></div>' : '<div class="row"><span class="mh">' + esc(T[r.team].n) + '</span></div>') + '</div></div>';
         }
         function state(e, b, p) { return '<div class="vv-state"><div class="e">' + e + '</div><b>' + b + '</b>' + (p ? '<p>' + p + '</p>' : '') + '</div>'; }
         function card(p, o) {
@@ -360,7 +370,7 @@
             var me = G.me, mp = P(me.id) || {};
             if (G.phase + G.phaseAt !== lastPhase) {
                 lastPhase = G.phase + G.phaseAt;
-                if (G.phase !== 'day') open.mafia = false;   // الليل والتصويت: اللوحة أول، وشات المافيا مصغّر
+                if (G.phase !== 'day') Object.keys(SECRET).forEach(function (k) { open[k] = false; });   // الليل والتصويت: اللوحة أول، والشات السري مصغّر
                 $('vvAt').classList.add('hide');
                 if (G.phase === 'day') { tab = 'city'; open.city = true; }
             }

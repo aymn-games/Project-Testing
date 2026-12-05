@@ -705,7 +705,7 @@ const SAMPLE=['نورة','فهد','سارة','عبدالله','ريم','سلما
 // مقتنيات اللاعب من المنصة (تجي مع كل تعليق/تكبيس/هدية من البث): الإطار (agp-player-card.js) وبطاقة الفوز (agp-win-card.js)
 const XTRA=new Map();
 function noteXtra(p){if(!p||!p.id)return;const o=XTRA.get(p.id)||{};
-  if(p.frame!==undefined)o.frame=p.frame||null;if(p.winCard!==undefined)o.winCard=p.winCard||null;if(p.character!==undefined)o.character=p.character||null;XTRA.set(p.id,o);
+  if(p.frame!==undefined)o.frame=p.frame||null;if(p.winCard!==undefined)o.winCard=p.winCard||null;if(p.character!==undefined)o.character=p.character||null;if(p.characterLook!==undefined)o.characterLook=p.characterLook||null;XTRA.set(p.id,o);
   const A=window.AymanGamesPlatform;if(o.winCard&&A&&A.winCard)A.winCard.preloadFor({winCard:o.winCard});}
 const xtra=pid=>XTRA.get(pid)||{};
 const AGPX=()=>window.AymanGamesPlatform||{};
@@ -786,7 +786,7 @@ function isWaiting(F){return alive(F)&&(!F.match||(F.match.done&&F.match.winner=
 let outfitBag=[],boyBag=[];
 // بنت أو ولد: حسب اختيار اللاعب من بروفايله («شخصيتي بالألعاب» — docs/CHARACTERS.md)، وإلا عشوائي
 const GENDER=new Map();   // يثبت للاعب طول الجلسة (العشوائي ما يتبدّل بين الجولات)
-function isBoy(p){const c=xtra(p.pid).character;if(c==='boy'||c==='girl')return c==='boy';if(!GENDER.has(p.pid))GENDER.set(p.pid,Math.random()<.5);return GENDER.get(p.pid);}
+function isBoy(p){const x=xtra(p.pid),lk=x.characterLook;if(lk&&(lk.girl===0||lk.girl===1))return !lk.girl;const c=x.character;if(c==='boy'||c==='girl')return c==='boy';if(!GENDER.has(p.pid))GENDER.set(p.pid,Math.random()<.5);return GENDER.get(p.pid);}
 function spawnFromQueue(slot,side){const p=G.queue.shift();if(!p)return null;const boy=isBoy(p);
   if(!outfitBag.length)outfitBag=shuffle([...OUTFITS.keys()]);if(!boyBag.length)boyBag=shuffle([...BOY_OUTFITS.keys()]);
   const F=makeFighter(p.name,(boy?boyBag:outfitBag).pop(),SLOT_COLS[(G.colorIdx++)%SLOT_COLS.length],p.avatar,p.pid,boy);F.x=side*1.36;F.z=slot.cz;F.laneZ=slot.cz;

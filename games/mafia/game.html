@@ -593,11 +593,13 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
         // الموثّقين بتيك توك فقط: reportMatchPoints ترجع لاسم اللاعب لو المعرّف مو tiktok:،
         // والاسم هنا يكتبه اللاعب بنفسه فممكن يطابق حساب شخص ثاني
         var verified = G.players.filter(function (p) { return p.tiktok; });
-        if (!verified.length) return;
+        var durationMs = (G.endedAt || NET.now()) - G.startedAt;
+        // بدون لاعبين موثّقين: نرسل المباراة بدون مشاركين عشان تنحسب ساعات المذيع بس
+        if (!verified.length) { if (typeof window.AGPAuth.reportRoundCompletion === 'function') window.AGPAuth.reportRoundCompletion([], durationMs, { teamGame: true }).catch(function () {}); return; }
         var pid = function (p) { return 'tiktok:' + p.tiktok; };
         var players = verified.map(function (p) { return { id: pid(p), name: p.name }; });
         var winners = verified.filter(function (p) { return p.team === G.winner; }).map(pid);   // المجنّد يفوز مع المافيا
-        window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winners, teamGame: true, durationMs: (G.endedAt || NET.now()) - G.startedAt });
+        window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winners, teamGame: true, durationMs: durationMs });
     }
 
     // ---------------------------------------------------------------- اللافتات (كل فريم)

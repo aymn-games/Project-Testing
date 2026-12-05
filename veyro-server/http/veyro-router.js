@@ -298,7 +298,14 @@ function handleUploadScreenMedia(req, res, body, user) {
   if (!screensGate(res, user)) { req.resume(); return; }
   var meta = { name: getQueryParam(req, 'name'), w: getQueryParam(req, 'w'), h: getQueryParam(req, 'h'), d: getQueryParam(req, 'd') };
   var declared = Number(req.headers['content-length']) || 0;
+  // وقت التأكد من الحساب قبل ما نبدأ نقرأ الملف (req._vyAt من handle)
+  var authMs = req._vyAt ? Date.now() - req._vyAt : 0;
   return screenMedia.upload(user.id, meta, req, declared, veyroAdmin.limits(user.id).videos).then(function (r) {
+    if (r.timing) {
+      r.timing.authMs = authMs;
+      logger.info('Veyro upload: user ' + user.id + ', ' + Math.round(declared / 1048576 * 10) / 10 + 'MB — auth ' + authMs + 'ms, wait ' + r.timing.waitMs +
+        'ms, receive ' + r.timing.recvMs + 'ms, save ' + r.timing.saveMs + 'ms');
+    }
     var status = r.success ? 200 : (r.error === 'file_too_large' ? 413 : r.error === 'storage_unavailable' ? 500 : 400);
     if (!res.headersSent) sendJson(res, status, r);
   });
@@ -500,11 +507,11 @@ function handleStreamlabsOAuthStart(req, res, body, user) {
 
 /**
  * GET /api/streamlabs/oauth/callback?code=&state= (رجوع Streamlabs) → socket token → نفس ربط لصق الرمز،
- * ويرجّع الستريمر لـVeyro: veyro/index.html?sl=<ok|cancelled|expired|failed|invalid_token>#tools/donations
+ * ويرجّع الستريمر لصفحة «ربط ستريم لابز» بفيرو: veyro/index.html?view=streamlabs&sl=<ok|cancelled|expired|failed|invalid_token>
  */
 function handleStreamlabsOAuthCallback(req, res) {
   function back(status) {
-    res.writeHead(302, { Location: config.frontendBaseUrl + '/veyro/index.html?sl=' + encodeURIComponent(status) + '#tools/donations' });
+    res.writeHead(302, { Location: config.frontendBaseUrl + '/veyro/index.html?view=streamlabs&sl=' + encodeURIComponent(status) });
     res.end();
   }
   var oauth = require('../streamlabs/streamlabs-oauth').get();
@@ -661,6 +668,7 @@ function handleStreamMedia(req, res) {
 
 /** نقطة الدخول لكل طلب /api/* — CORS، الحساب (من سيرفر الألعاب)، الجسم، والأخطاء. */
 function handle(req, res) {
+  req._vyAt = Date.now();
   response.applyCors(req, res, config);
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   var pathname = (req.url || '').split('?')[0];
@@ -668,7 +676,9 @@ function handle(req, res) {
   if (!route) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
   var token = extractBearerToken(req);
   // الحساب بس للمسارات المحمية (روابط الشاشات العامة ما تسأل سيرفر الألعاب أبداً)
-  var auth = route.requireAuth ? coreAuth.get().resolve(token) : Promise.resolve({ user: null });
+  // ?fresh=1 على /api/auth/me = «تحقّق مرة ثانية» (صلاحية انعطت توها): يسأل سيرفر الألعاب بدل النتيجة المحفوظة
+  var fresh = pathname === '/api/auth/me' && /[?&]fresh=1(&|$)/.test(req.url || '');
+  var auth = route.requireAuth ? coreAuth.get().resolve(token, { fresh: fresh }) : Promise.resolve({ user: null });
   auth.then(function (a) {
     if (route.requireAuth && !a.user) {
       if (route.rawBody) req.resume();

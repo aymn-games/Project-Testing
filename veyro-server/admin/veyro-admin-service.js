@@ -182,15 +182,27 @@ function createService(db, deps) {
      * اشتراك انشرى من متجر الألعاب: يفعّل الخطة ويسجّل الدفعة. ref = رقم الطلب والمنتج،
      * فلو المتجر أعاد الإرسال ما يتفعّل مرتين.
      */
-    function storeGrant(ref, uid, planId, amount, orderId) {
+    /**
+     * days (اختياري): باقة «ألعاب + فيرو» من سيرفر الألعاب — مدة بالأيام بدل مدة الخطة
+     * (نفس مدة اشتراك الألعاب)، ومميزات الخطة planId. label: وصف المصدر (مثل «كود ألعاب …»).
+     */
+    function storeGrant(ref, uid, planId, amount, orderId, days, label) {
         ref = str(ref, 80);
         if (!ref || !(uid > 0)) return { success: false, error: 'bad_request' };
         if (db.prepare('SELECT 1 FROM veyro_store_refs WHERE ref = ?').get(ref)) return { success: true, duplicate: true };
         if (!plan(planId)) return { success: false, error: 'bad_plan' };
+        if (days != null && !(int(days, 0) >= 1 && int(days, 0) <= 3650)) return { success: false, error: 'bad_days' };
         ensureAccount(uid);
+        // باقة «ألعاب + فيرو» ومشترك فيرو مدى الحياة: ما فيه شي يضاف (ولا يتحوّل لمدة محددة)
+        if (days != null && subState(subRow(uid)) === 'lifetime') {
+            db.prepare('INSERT INTO veyro_store_refs (ref, user_id, plan, amount, at) VALUES (?, ?, ?, ?, ?)').run(ref, uid, planId, Number(amount) || 0, now());
+            hist(uid, 'باقة ألعاب + فيرو' + (label ? ' (' + str(label, 60) + ')' : '') + ' — اشتراكه مدى الحياة، ما تغيّر شي', 'gold', 'المتجر');
+            return { success: true, lifetime: true, sub: subSummary(uid) };
+        }
         var r;
         db.transaction(function () {
-            r = renew(uid, planId, amount, 'متجر الألعاب #' + str(orderId, 20), { id: null, name: 'المتجر' });
+            r = renew(uid, planId, amount, label ? str(label, 60) : 'متجر الألعاب #' + str(orderId, 20), { id: null, name: 'المتجر' }, false,
+                days != null ? int(days, 0) : null, days != null ? (/^كود/.test(label || '') ? 'code' : 'paid') : null);
             if (r.success) db.prepare('INSERT INTO veyro_store_refs (ref, user_id, plan, amount, at) VALUES (?, ?, ?, ?, ?)').run(ref, uid, planId, Number(amount) || 0, now());
         })();
         return r.success ? { success: true, sub: subSummary(uid) } : r;
@@ -330,18 +342,21 @@ function createService(db, deps) {
         }
         return { success: true };
     }
-    function renew(uid, planId, amount, method, admin, quiet) {
+    /** days/source (اختياري): مدة بالأيام بدل مدة الخطة ومصدر صريح — باقة «ألعاب + فيرو» (storeGrant). */
+    function renew(uid, planId, amount, method, admin, quiet, days, source) {
         var p = plan(planId);
         if (!p) return { success: false, error: 'bad_plan' };
         if (p.id === 'lifetime') return setLifetime(uid, true, method, admin, quiet);
+        var addDays = days > 0 ? days : p.days;
         var s = subRow(uid), st = subState(s);
         if (st === 'frozen') { putSub(uid, { end_at: now() + s.frozen_remaining, frozen_at: null, frozen_remaining: null }); s = subRow(uid); st = subState(s); }
         var had = st !== 'none';
         var running = st === 'active' || st === 'expiring';
         amount = Math.max(0, Number(amount) || 0);
-        putSub(uid, { plan: p.id, start_at: running ? s.start_at : now(), end_at: (running ? s.end_at : now()) + p.days * DAY, lifetime: 0, frozen_at: null, frozen_remaining: null, renewals: (s ? s.renewals : 0) + (had ? 1 : 0), source: amount ? 'paid' : (/^كود/.test(method || '') ? 'code' : 'gift') });
+        // باقة «ألعاب + فيرو» (days) والاشتراك شغّال: تمديد بنفس خطته الحالية (ما تنزل مميزاته)
+        putSub(uid, { plan: days > 0 && running && s.plan ? s.plan : p.id, start_at: running ? s.start_at : now(), end_at: (running ? s.end_at : now()) + addDays * DAY, lifetime: 0, frozen_at: null, frozen_remaining: null, renewals: (s ? s.renewals : 0) + (had ? 1 : 0), source: source ? source : amount ? 'paid' : (/^كود/.test(method || '') ? 'code' : 'gift') });
         db.prepare('INSERT INTO veyro_payments (user_id, at, amount, plan, method, by_admin) VALUES (?, ?, ?, ?, ?, ?)').run(uid, now(), amount, p.id, str(method || 'يدوي', 60), admin ? admin.name : '');
-        hist(uid, (had ? 'تجديد ' : 'اشتراك ') + p.name + (amount ? ' — ' + amount + ' ر.س' : ' (بدون مبلغ)') + (method ? ' (' + str(method, 60) + ')' : ''), 'gold', admin && admin.name);
+        hist(uid, (had ? 'تجديد ' : 'اشتراك ') + p.name + (addDays !== p.days ? ' (' + addDays + ' يوم)' : '') + (amount ? ' — ' + amount + ' ر.س' : ' (بدون مبلغ)') + (method ? ' (' + str(method, 60) + ')' : ''), 'gold', admin && admin.name);
         if (!quiet) log(admin, (had ? 'جدّد ' : 'فعّل ') + p.name, userTag(uid), uid);
         return { success: true };
     }
@@ -618,7 +633,7 @@ function createService(db, deps) {
                 role: r.role, isStreamer: Boolean(r.is_streamer), coreTester: Boolean(perms.veyro_tester),
                 joined: r.created_at || r.first_seen || r.updated_at, veyroSince: r.first_seen || r.updated_at, lastSeen: Math.max(r.last_seen || 0, pr.last || 0) || r.updated_at,
                 online: Boolean(pr.online), liveSince: pr.since || null, onAir: Boolean(pr.live),
-                status: r.status || 'active', statusReason: r.status_reason || '', tester: r.a_tester == null ? Boolean(perms.veyro_tester) : Boolean(r.a_tester),
+                status: r.status || 'active', statusReason: r.status_reason || '', tester: Boolean(perms.veyro_tester) || Boolean(r.a_tester), panelTester: r.a_tester == null ? null : Boolean(r.a_tester),
                 notes: r.notes || '', limits: { screens: r.limit_screens == null ? null : r.limit_screens, videos: r.limit_videos == null ? null : r.limit_videos },
                 devices: devs[r.id] || 0,
                 sub: s ? { plan: s.plan, start: s.start_at, end: s.end_at, lifetime: Boolean(s.lifetime), frozen: s.frozen_at ? { at: s.frozen_at, remaining: s.frozen_remaining, why: s.frozen_why } : null, renewals: s.renewals, source: s.source } : null,

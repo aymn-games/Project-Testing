@@ -757,10 +757,12 @@ class Component extends DCLogic {
       this.setState(st=>({clash:{...st.clash,stage:'miss',lost:t.hearts-1},players:st.players.map(p=>p.id===t.id?{...p,hearts:p.hearts-1}:p)}));
       this.addLog({type:'miss',a:sh?sh.name:'',v:'استهدف',b:t.name,tail:'— لم ينجح'}); if(!s.hold) this.later(()=>this.endTurn(),1400); } }
   eliminate(id,{by,type,host,tag}){ const t=this.P(id); if(!t) return;
-    this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:false,hearts:0}:p),phase:'elim',clash:null,elim:{byName:by,host:!!host,tag:tag||'أقصى',tgName:t.name}}));
+    // سبب الطلعة لبطاقة الإقصاء: kill (أقصى أحد) · self (أصاب نفسه) · timeout (انتهى وقته) — الإقصاء اليدوي بدون بطاقة
+    const reason=type==='timeout'?'timeout':type==='kill'&&!host&&by?(by===t.name?'self':'kill'):null;
+    this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:false,hearts:0}:p),phase:'elim',clash:null,elim:{byName:by,host:!!host,tag:tag||'أقصى',tgName:t.name,reason}}));
     if(type==='kill') this.addLog({type:'kill',a:by,v:'أقصى',b:t.name}); else if(type==='manual') this.addLog({type:'manual',a:'المذيع',v:'أقصى',b:t.name}); else if(type==='timeout') this.addLog({type:'timeout',a:t.name,v:'أُقصي لانتهاء وقت الاختيار'});
-    // المُقصي يملك بطاقة إقصاء لها صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
-    const actor=type==='kill'&&!host&&by?this.reg.player(by):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
+    // صاحب البطاقة (المُقصي، أو اللي طلع بنفسه/بالوقت) يملك صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
+    const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(t.name):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(this.props.sound!==false&&actor&&RR.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.tone(196,.5,'sawtooth',.08); if(this.state.hold) return;
     this.later(()=>{ if(this.alive().length<=1) this.win(); else this.endTurn(); },3000); }
   endTurn(){ this.setState({awaiting:false,phase:null,chooser:null,target:null,clash:null,elim:null,landedId:null,idleAt:Date.now()}); }
@@ -771,7 +773,7 @@ class Component extends DCLogic {
     this.setState({phase:'win',winner:w?w.id:null,auto:false,toast:null,spinning:false,awaiting:false,chooser:null,target:null,clash:null,elim:null,warn:null,winRun:(this.state.winRun||0)+1,pts:w?'pending':null}); [523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>this.tone(f,i===2?.5:.22,'sine',.16),i*160));
     if(w) this.reportPoints(w.name); }
   // بطاقة الإقصاء (js/agp-elim-card.js) — تحل محل نافذة الإقصاء العادية لو المُقصي يملك بطاقة مفعّلة
-  elimCardView(e){ const actor=e&&!e.host&&e.byName?this.reg.player(e.byName):null, el=actor&&RR.hasElimCard(actor)?RR.elimCard(actor,this.reg.player(e.tgName),'ec'+e.tgName):null; return { elCard:!!el, elStd:!el, elCardEl:el }; }
+  elimCardView(e){ const r=e&&e.reason, actor=r==='kill'?this.reg.player(e.byName):r?this.reg.player(e.tgName):null, el=actor&&RR.hasElimCard(actor)?RR.elimCard(actor,this.reg.player(e.tgName),'ec'+e.tgName,r):null; return { elCard:!!el, elStd:!el, elCardEl:el }; }
   // بطاقة الفوز (js/agp-win-card.js) — تحل محل بطاقة الفائز العادية لو الفائز يملك بطاقة مفعّلة
   winCardView(w){ const el=w?RR.winCard(this.reg.player(w.name),this.winCardLines(w),'wc'+(this.state.winRun||0),284):null; return { winCardOn:!!el, winStd:!el, winCardEl:el }; }
   winCardLines(w){ const n=this.participants?this.participants.size:this.state.players.length;

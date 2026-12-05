@@ -218,3 +218,26 @@ test('إعدادات النسخة المعروفة: عدد المافيا، وا
     assert.equal(man.G.morning.cursor.i, 1); assert.ok(man.G.endsAt > 0);   // مشهد واحد بس (الهجوم) ← خلصت المشاهد
     man.g.tick(man.G.endsAt + 1); assert.notEqual(man.G.phase, 'dawn');
 });
+
+test('الشات السري: كل دور لحاله (الأطباء لحالهم، والمحققين لحالهم) والمافيا لحالهم', function () {
+    var o = setup(12, { mafia: 2, doctor: 2, detective: 2 }), g = o.g, G = o.G;
+    var dc = byRole(G, 'doctor'), dt = byRole(G, 'detective'), mf = byRole(G, 'mafia'), ct = byRole(G, 'citizen');
+    g.act(dc[0].id, 'chat', 'doctor|نحمي مين؟');
+    g.act(dt[0].id, 'chat', 'detective|أفحص ٣');
+    g.act(ct[0].id, 'chat', 'doctor|أبي أدخل');      // مواطن: مرفوض
+    g.act(dt[1].id, 'chat', 'doctor|أتجسس');         // محقق بشات الأطباء: مرفوض
+    var texts = function (id) { return g.view(id).chat.filter(function (c) { return !c.sys; }).map(function (c) { return c.text; }); };
+    assert.deepEqual(texts(dc[1].id), ['نحمي مين؟']);
+    assert.deepEqual(texts(dt[1].id), ['أفحص ٣']);
+    assert.deepEqual(texts(mf[0].id), []);
+    assert.deepEqual(texts(ct[0].id), []);
+    assert.deepEqual(texts('host'), []);
+    assert.equal(g.view(dc[0].id).me.secret, 'doctor');
+    assert.equal(g.view(ct[0].id).me.secret, null);
+    // الأطباء يعرفون بعض
+    var mates = g.view(dc[0].id).players.filter(function (p) { return p.mate; }).map(function (p) { return p.id; });
+    assert.deepEqual(mates, [dc[1].id]);
+    // آخر طبيب حي: بدون شات
+    dc[1].alive = false;
+    assert.equal(g.view(dc[0].id).me.secret, null);
+});

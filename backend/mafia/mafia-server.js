@@ -33,8 +33,10 @@ var MIN_CLIENT_V = 2;
 function engineFor(settings) { return settings && settings.system === 'village' ? Village : Game; }
 
 // حدود ملامح الشخصية (لازم تطابق اللوحات في games/mafia/mafia-looks.js)
-var LOOK_LIMITS = { skin: 6, hair: 7, hairC: 8, shirt: 12, pants: 6, outfit: 5, accs: 256, girl: 2 };   // girl = 0 ولد · 1 بنت   // outfit = نوع اللبس (OUTFITS)، accs = الزينة المفعّلة (bitmask على ACCS) بـmafia-looks.js
-var ACC_N = 8, ACC_COLORS = 10;   // accC = لون كل زينة (ACCS.length و ACC_C.length بـmafia-looks.js)
+var LOOK_CUSTOM = { skin: 1, hairC: 1, shirt: 1, pants: 1, shoeC: 1, lipC: 1, eyeC: 1 }, LOOK_HEX = /^#[0-9a-f]{6}$/i;
+var LOOK_OPTIONAL = { bottom: 5, shoes: 6, shoeC: 8, face: 512, lipC: 8, eyeC: 8 };   // القطعة السفلية، الحذاء ولونه (اختيارية؛ الغلط ينشال) — نفس collectibles-service.js
+var LOOK_LIMITS = { skin: 6, hair: 13, hairC: 8, shirt: 12, pants: 6, outfit: 17, accs: 16384, girl: 2 };   // girl = 0 ولد · 1 بنت   // outfit = نوع اللبس (OUTFITS)، accs = الزينة المفعّلة (bitmask على ACCS) بـmafia-looks.js
+var ACC_N = 14, ACC_COLORS = 10;   // accC = لون كل زينة (ACCS.length و ACC_C.length بـmafia-looks.js)
 var HOST_GRACE_MS = 30 * 60 * 1000;
 var TICK_MS = 100, LIVE_SEND_MS = 250, IDLE_SEND_MS = 1000;
 var MAX_MSG = 8 * 1024;
@@ -67,8 +69,10 @@ function visibleName(n) { var c = cleanName(n); return c.replace(INVISIBLE, '').
 function cleanLook(l) {
     var o = {};
     Object.keys(LOOK_LIMITS).forEach(function (k) {
+        // لون مخصّص "#rrggbb" (من البروفايل) — نفس mafia-looks.js (CUSTOM_KEYS)
+        if (LOOK_CUSTOM[k] && l && typeof l[k] === 'string' && LOOK_HEX.test(l[k])) { o[k] = l[k].toLowerCase(); return; }
         var v = Math.floor(Number(l && l[k]));
-        o[k] = isFinite(v) && v >= 0 && v < LOOK_LIMITS[k] ? v : Math.floor(Math.random() * LOOK_LIMITS[k]);
+        o[k] = isFinite(v) && v >= 0 && v < LOOK_LIMITS[k] ? v : Math.floor(Math.random() * (k === 'outfit' ? 14 : LOOK_LIMITS[k]));   // العشوائي بدون لبس المهن (14 محقق، 15 طبيب) عشان ما يلخبط الأدوار
     });
     // الزينة: لو ما وصلت (شكل قديم) نحوّل acc القديم أو بدون، وألوانها أرقام داخل اللوحة
     if (!(l && l.girl != null)) o.girl = [1, 2, 3].indexOf(o.hair) >= 0 ? 1 : 0;   // شكل قديم بدون ولد/بنت: من التسريحة (مو عشوائي)
@@ -77,7 +81,13 @@ function cleanLook(l) {
     else if (!(isFinite(am) && am >= 0 && am < LOOK_LIMITS.accs)) o.accs = 0;   // قيمة غلط ← بدون زينة (مو زينة عشوائية كثيرة)
     var cs = l && Array.isArray(l.accC) ? l.accC : [];
     o.accC = [];
-    for (var i = 0; i < ACC_N; i++) { var c = Math.floor(Number(cs[i])); o.accC.push(isFinite(c) && c >= 0 && c < ACC_COLORS ? c : -1); }
+    for (var i = 0; i < ACC_N; i++) { if (typeof cs[i] === 'string' && LOOK_HEX.test(cs[i])) { o.accC.push(cs[i].toLowerCase()); continue; } var c = Math.floor(Number(cs[i])); o.accC.push(isFinite(c) && c >= 0 && c < ACC_COLORS ? c : -1); }
+    Object.keys(LOOK_OPTIONAL).forEach(function (k) {
+        if (!l || l[k] == null) return;
+        if (LOOK_CUSTOM[k] && typeof l[k] === 'string' && LOOK_HEX.test(l[k])) { o[k] = l[k].toLowerCase(); return; }
+        var v = Math.floor(Number(l[k]));
+        if (isFinite(v) && v >= 0 && v < LOOK_OPTIONAL[k]) o[k] = v;
+    });
     return o;
 }
 

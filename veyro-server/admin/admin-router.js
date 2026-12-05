@@ -225,7 +225,8 @@ function handlePlans(req, res) { sendJson(res, 200, { success: true, plans: svc(
 
 /**
  * POST /api/veyro/internal/store-grant — من سيرفر الألعاب بعد الدفع (backend/store/veyro-link.js).
- * مقفل بالسر VEYRO_STORE_SECRET (نفس القيمة بالخدمتين). body: { ref, orderId, plan, amount, user }
+ * مقفل بالسر VEYRO_STORE_SECRET (نفس القيمة بالخدمتين). body: { ref, orderId, plan, amount, user, days?, label? }
+ * days/label: باقة «ألعاب + فيرو» (مدة الألعاب بالأيام، ووصف المصدر).
  */
 function handleStoreGrant(req, res, body) {
     var want = config.storeSecret, got = String(req.headers['x-veyro-secret'] || '');
@@ -237,7 +238,8 @@ function handleStoreGrant(req, res, body) {
     if (!(uid > 0)) { sendJson(res, 400, { success: false, error: 'bad_user' }); return; }
     // الحساب يظهر بلوحة فيرو حتى لو ما فتح فيرو قبل
     try { require('../core/core-auth').get().save(u); } catch (e) { /* ignore */ }
-    var r = svc().storeGrant(body.ref, uid, String(body.plan || ''), Number(body.amount) || 0, body.orderId);
+    var r = svc().storeGrant(body.ref, uid, String(body.plan || ''), Number(body.amount) || 0, body.orderId,
+        body.days == null ? null : body.days, body.label ? String(body.label) : null);
     sendJson(res, r.success ? 200 : 400, r);
 }
 
@@ -279,13 +281,15 @@ var ROUTES = [
 
 /**
  * قبل أي مسار محمي: حالة الحساب بفيرو، تسجيل الخروج من كل الأجهزة، وصلاحية التجربة من لوحة فيرو.
- * يرجع {status, error} لو الطلب لازم ينرفض، أو null. يعدّل user.permissions.veyro_tester لو الأدمن غيّرها.
+ * يرجع {status, error} لو الطلب لازم ينرفض، أو null. يضيف user.permissions.veyro_tester لو لوحة فيرو عطته الصلاحية.
  */
 function guard(route, user, token) {
     var g;
     try { g = svc().gate(user, token); } catch (e) { return null; } // خلل بالقاعدة ما يوقف المحرر
     if (g.revoked) return { status: 401, error: 'session_revoked' };
-    if (g.tester != null) user.permissions = Object.assign({}, user.permissions || {}, { veyro_tester: g.tester });
+    // الصلاحية من أي لوحة تكفي: لوحة أدمن ألعاب أيمن (permissions.veyro_tester) أو لوحة فيرو (tester).
+    // قبل كانت «ما عنده» بلوحة فيرو تغلب صلاحية لوحة الألعاب، فالحساب يطلع له «قريباً» وهو معطى الصلاحية
+    if (g.tester === true) user.permissions = Object.assign({}, user.permissions || {}, { veyro_tester: true });
     if (g.blocked && !route.allowBlocked && !adminRole(user)) return { status: 403, error: 'veyro_' + g.blocked };
     return null;
 }

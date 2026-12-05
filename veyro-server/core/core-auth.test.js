@@ -88,3 +88,20 @@ test('سيرفر فيرو انعاد تشغيله وسيرفر الألعاب ط
     t.now += 25 * 60 * 60 * 1000;
     assert.equal((await make().resolve('tok')).status, 503);
 });
+
+test('fresh: يسأل سيرفر الألعاب من جديد (صلاحية انعطت توها)، إلا لو سأله قبل ثواني', async function () {
+    var perms = {};
+    var s = setup(function () { return { status: 200, body: { success: true, user: Object.assign({}, USER, { permissions: perms }) } }; });
+    var r = await s.auth.resolve('tok');
+    assert.equal(Boolean(r.user.permissions.veyro_tester), false);
+    perms = { veyro_tester: true };
+    s.t.now += 5 * 1000;
+    await s.auth.resolve('tok', { fresh: true });
+    assert.equal(s.t.calls, 1); // قبل 5 ثواني: النتيجة المحفوظة
+    s.t.now += 20 * 1000;
+    r = await s.auth.resolve('tok', { fresh: true });
+    assert.equal(s.t.calls, 2);
+    assert.equal(r.user.permissions.veyro_tester, true);
+    r = await s.auth.resolve('tok');
+    assert.equal(r.user.permissions.veyro_tester, true);
+});

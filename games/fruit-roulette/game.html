@@ -858,7 +858,7 @@ class Component extends DCLogic {
       soundOff:String(!s.sound), soundIcon:s.sound?'🔊':'🔇', soundLabel:s.sound?'الصوت مفعّل':'الصوت مغلق', toggleSound:()=>this.setState(x=>({sound:!x.sound})) }; }
   kickVals(){ const s=this.state, k=s.kicked||'', kd=this.av(k), self=!!s.kickSelf;
     const actor=self&&k?this.reg.player(k):null, card=!!(s.kickOpen&&actor&&FR.hasElimCard(actor));
-    return { kickOpen:!!s.kickOpen, kickCard:card, kickStd:!card, kickCardEl:card?FR.elimCard(actor,this.reg.player(k),'ec'+(s.kickRun||0)):null, kickedName:k, kickedIni:ini(k), kickedAv:kd.av, kickedOp:kd.op, kickByStreamer:!!s.kickByStreamer, streamerAv:FR.streamerAvatar()||'',
+    return { kickOpen:!!s.kickOpen, kickCard:card, kickStd:!card, kickCardEl:card?FR.elimCard(actor,this.reg.player(k),'ec'+(s.kickRun||0),'self'):null, kickedName:k, kickedIni:ini(k), kickedAv:kd.av, kickedOp:kd.op, kickByStreamer:!!s.kickByStreamer, streamerAv:FR.streamerAvatar()||'',
       byName:s.kickByStreamer?'الاستريمر':k, byIni:s.kickByStreamer?'':ini(k), byAv:s.kickByStreamer?'':kd.av, byOp:s.kickByStreamer?0:kd.op,
       byLabel:self?'أقصى نفسه':'إقصاء يدوي', byRing:self?'#f59e0b':'#34d399',
       kickLine:self?'قام '+k+' بإقصاء نفسه!':'قام الاستريمر بإقصاء '+k,
