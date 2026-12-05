@@ -382,6 +382,12 @@
             };
             return (d.auto ? '<div class="mv-note" style="text-align:center;margin:0 0 8px">🔁 اللف التلقائي مفعّل</div>' : '') +
                 (d.extra ? '<div class="mv-hint"><span>' + esc(d.extra) + '</span></div>' : '') +
+                // روليت الفواكه: صناديق صاحب الدور (الضغط يفتح الصندوق، والمفتوح يبين محتواه)
+                ((d.crates || []).length ? '<div class="mv-cards c4">' + d.crates.map(function (c) {
+                    var inner = '<i>' + c.num + '</i>' + (c.icon ? '<em>' + esc(c.icon) + '</em>' : '') + '<span>' + esc(c.name || 'صندوق') + '</span>';
+                    return c.can ? '<button type="button" class="mv-card2" data-cmdx="' + esc(d.crateCmd) + '" data-arg="' + c.num + '" data-confirm="تفتح الصندوق ' + c.num + ' لـ' + esc(d.landed || '') + '؟">' + inner + '</button>'
+                        : '<span class="mv-card2' + (c.dim ? ' dim' : '') + (c.bad ? ' bad' : '') + '">' + inner + '</span>';
+                }).join('') + '</div>' : '') +
                 '<div class="mv-nums">' + (d.live || []).map(function (p) { return card(p, p.n === d.landed ? ' hot' : ''); }).join('') + '</div>' +
                 ((d.out || []).length ? '<div class="mv-vlbl">المقصيين (' + d.out.length + ')</div><div class="mv-nums">' + d.out.map(function (p) { return card(p, ' out'); }).join('') + '</div>' : '');
         },
@@ -447,6 +453,66 @@
             }).join('');
             else if (d.letter) h += '<div class="mv-note" style="text-align:center">أرسلوا ' + esc(d.sent) + ' لاعب</div>';
             return h;
+        },
+        // الكراسي الموسيقية: الكراسي بأرقامها ومين جلس عليها (اللاعبين بالشريط فوق: 🪑 جلس، الأحمر بدون كرسي)
+        'chairs': function (b) {
+            var d = b.data || {};
+            return '<div class="mv-note" style="text-align:center;margin:0 0 8px">🪑 ' + (d.chairs || []).length + ' كرسي · ' + d.alive + ' لاعب' + (d.out ? ' · خرج ' + d.out : '') + '</div>' +
+                (d.phase === 'playing' ? '<div class="mv-hint"><span>🎵 اللاعبين يدورون — أوقف الموسيقى عشان تظهر أرقام الكراسي</span></div>' : '') +
+                (d.phase === 'claiming' ? '<div class="mv-hint"><span>اللاعبين يكتبون رقم الكرسي بالشات — أول رقم صحيح ياخذ الكرسي</span></div>' : '') +
+                '<div class="mv-nums">' + (d.chairs || []).map(function (c) {
+                    return '<span class="mv-numc' + (c.n ? ' hot' : '') + '"><b>' + (d.phase === 'playing' ? '🪑' : c.num) + '</b><small>' + esc(c.n || 'فاضي') + '</small></span>';
+                }).join('') + '</div>';
+        },
+        // السلم والثعبان: لوحة 10×10 (1 تحت يمين — نفس اتجاه شاشة الستريمر)، السلالم والثعابين، وكرات اللاعبين
+        'snakes': function (b) {
+            var d = b.data || {}, at = {}, rows = '';
+            (d.tokens || []).forEach(function (t) { (at[t.pos] = at[t.pos] || []).push(t); });
+            for (var r = 9; r >= 0; r--) {
+                var cells = '';
+                for (var c = 0; c < 10; c++) {
+                    var n = r * 10 + (r % 2 ? c : 9 - c) + 1, L = d.ladders && d.ladders[n], Sn = d.snakes && d.snakes[n];
+                    cells += '<span class="' + (L ? 'lad' : Sn ? 'snk' : '') + (n === 100 ? ' cup' : '') + '"><small>' + (n === 100 ? '🏆' : n) + '</small>' +
+                        (L ? '<em>🪜' + L + '</em>' : Sn ? '<em>🐍' + Sn + '</em>' : '') +
+                        (at[n] ? '<i>' + at[n].slice(0, 4).map(function (t) {
+                            return '<b class="' + (t.cur ? 'cur' : '') + '" style="background:hsl(' + (+t.hue || 0) + ',75%,55%)" title="' + esc(t.n) + '">' + esc(Array.from(t.n)[0] || '؟') + '</b>';
+                        }).join('') + '</i>' : '') + '</span>';
+                }
+                rows += cells;
+            }
+            return '<div class="mv-hint"><span>🎲 ' + esc(d.dice) + (d.rolling ? ' · يرمي…' : '') + (d.status ? ' — ' + esc(d.status) : '') + '</span></div>' +
+                '<div class="mv-sl">' + rows + '</div>';
+        },
+        // تحدي الذاكرة: المربعات بأرقامها (الإيموجي يبان وقت الحفظ والنتيجة بس — نفس شاشة الستريمر)، والجواب الصحيح يضيء
+        'memory': function (b) {
+            var d = b.data || {};
+            return (d.head ? '<div class="mv-hint"><span>' + esc(d.head) + '</span></div>' : '') +
+                ((d.cells || []).length ? '<div class="mv-mem-grid" style="grid-template-columns:repeat(' + Math.max(1, Math.min(8, d.cols || 3)) + ',1fr)">' + d.cells.map(function (c) {
+                    var cnt = d.counts && d.counts[c.n];
+                    return '<span class="' + (d.target === c.n ? 'ok' : '') + '"><small>' + c.n + '</small>' + (c.e ? '<em>' + esc(c.e) + '</em>' : '<b>' + c.n + '</b>') + (cnt ? '<i>' + cnt + '</i>' : '') + '</span>';
+                }).join('') + '</div>' : '');
+        },
+        // خلية الحروف: الرقعة 5×5 بنمط الطوب (الصفوف 2 و4 مزاحة نص خلية)، الخلايا الحرة تنضغط تفتح سؤالها
+        'letters': function (b) {
+            var d = b.data || {}, cells = d.cells || [], rows = '';
+            for (var r = 0; r < 5; r++) {
+                var row = '';
+                for (var c = 0; c < 5; c++) {
+                    var i = r * 5 + c, x = cells[i]; if (!x) continue;
+                    var st = x.s ? ' style="background:' + esc(x.s === 1 ? d.c1 : d.c2) + '"' : '', cls = 'mv-hex' + (x.s ? ' own' : '') + (d.active === i ? ' act' : '');
+                    row += !x.s && d.pick ? '<button type="button" class="' + cls + '" data-cmdx="' + esc(d.pick) + '" data-arg="' + (i + 1) + '" data-confirm="تفتح سؤال حرف ' + esc(x.l) + '؟">' + esc(x.l) + '</button>'
+                        : '<span class="' + cls + '"' + st + '>' + esc(x.l) + '</span>';
+                }
+                rows += '<div class="mv-hexrow' + (r % 2 ? ' off' : '') + '">' + row + '</div>';
+            }
+            return (d.hint ? '<div class="mv-hint"><span>' + esc(d.hint) + '</span></div>' : '') + '<div class="mv-hexes">' + rows + '</div>';
+        },
+        // تحدي الصور: نفس صورة التحدي اللي عند الستريمر (الجواب يطلع بالنتيجة بس)
+        'photo': function (b) {
+            var d = b.data || {};
+            return (d.hint ? '<div class="mv-hint"><span>' + esc(d.hint) + '</span></div>' : '') +
+                (d.img ? '<div class="mv-photo"><img alt="" src="' + esc(d.img) + '" onerror="this.parentNode.classList.add(\'err\');this.remove()"></div>'
+                    : d.empty ? '<div class="mv-note" style="text-align:center">⚠️ ما فيه صور ببنك التحدي</div>' : '<div class="mv-photo blank"><span>🖼️ الصورة تطلع هنا</span></div>');
         },
         'box-war': function (b) {
             var boxes = (b.data && b.data.boxes) || [];

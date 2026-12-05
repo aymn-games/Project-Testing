@@ -379,6 +379,33 @@
   .mv-card2{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:70px;padding:16px 4px 6px;border-radius:12px;cursor:pointer;color:#fff;
     border:1.5px solid rgba(167,139,250,.45);background:linear-gradient(160deg,#4c1d95,#1e1b4b);font:600 12px "IBM Plex Sans Arabic",sans-serif;text-align:center}
   .mv-card2:active{transform:scale(.95)} .mv-card2 i{position:absolute;top:3px;right:6px;font-style:normal;font-size:11px;color:#fde68a;font-weight:700} .mv-card2 em{font-style:normal;font-size:22px}
+  .mv-cards.c4{grid-template-columns:repeat(4,1fr);margin-bottom:8px} span.mv-card2{cursor:default} .mv-card2.dim{opacity:.35} .mv-card2.bad{border-color:#f87171;background:linear-gradient(160deg,#7f1d1d,#1e1b4b)}
+  /* السلم والثعبان */
+  .mv-sl{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;direction:ltr}
+  .mv-sl>span{position:relative;aspect-ratio:1.3;border-radius:5px;background:rgba(44,36,80,.55);border:1px solid rgba(196,181,253,.14);overflow:hidden}
+  .mv-sl>span:nth-child(odd){background:rgba(30,27,60,.7)}
+  .mv-sl small{position:absolute;top:1px;left:2px;font-size:8px;color:#a5b4fc;line-height:1}
+  .mv-sl em{position:absolute;bottom:1px;right:1px;font-style:normal;font-size:7px;line-height:1;color:#fde68a}
+  .mv-sl .lad{border-color:rgba(74,222,128,.55)} .mv-sl .snk{border-color:rgba(248,113,113,.55)} .mv-sl .snk em{color:#fca5a5}
+  .mv-sl .cup{border-color:var(--gold);background:rgba(251,191,36,.18)} .mv-sl .cup small{font-size:12px;top:2px}
+  .mv-sl i{position:absolute;inset:9px 1px 1px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px}
+  .mv-sl i b{width:13px;height:13px;border-radius:50%;font:700 8px/13px "IBM Plex Sans Arabic",sans-serif;color:#fff;text-align:center;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+  .mv-sl i b.cur{box-shadow:0 0 0 2px #fff,0 0 8px #fff}
+  /* تحدي الذاكرة */
+  .mv-mem-grid{display:grid;gap:5px}
+  .mv-mem-grid>span{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;border:1.5px solid rgba(167,139,250,.35);background:linear-gradient(160deg,#2e1065,#1e1b4b)}
+  .mv-mem-grid small{position:absolute;top:2px;right:5px;font-size:10px;color:#c4b5fd} .mv-mem-grid em{font-style:normal;font-size:26px} .mv-mem-grid b{font-size:20px;color:#fff}
+  .mv-mem-grid .ok{border-color:#4ade80;box-shadow:0 0 12px rgba(74,222,128,.45)} .mv-mem-grid i{position:absolute;bottom:2px;left:5px;font-style:normal;font-size:10px;color:#fde68a}
+  /* خلية الحروف */
+  .mv-hexes{display:flex;flex-direction:column;align-items:center;padding:4px 0;direction:ltr}
+  .mv-hexrow{display:flex;gap:3px;margin-top:-9px} .mv-hexrow:first-child{margin-top:0} .mv-hexrow.off{transform:translateX(14px)} .mv-hexrow:not(.off){transform:translateX(-14px)}
+  .mv-hex{width:52px;height:60px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:linear-gradient(160deg,#4c1d95,#312e81);color:#fff;font:800 22px "IBM Plex Sans Arabic",sans-serif;border:0;padding:0}
+  button.mv-hex{cursor:pointer} button.mv-hex:active{transform:scale(.92)} .mv-hex.own{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+  .mv-hex.act{background:linear-gradient(160deg,#fbbf24,#d97706);color:#1e1b4b}
+  /* تحدي الصور */
+  .mv-photo{border-radius:12px;overflow:hidden;border:1.5px solid rgba(167,139,250,.35);background:#0b0816;display:flex;align-items:center;justify-content:center;min-height:150px}
+  .mv-photo img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain} .mv-photo.blank span{color:#a5b4fc;font-size:14px}
   /* خمّن العشرة */
   .mv-tt{display:flex;flex-direction:column;gap:5px}
   .mv-tt>div{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;border:1.5px solid rgba(196,181,253,.3);background:rgba(44,36,80,.6);font-size:13.5px}

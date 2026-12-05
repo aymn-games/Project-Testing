@@ -1967,6 +1967,93 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         });
     }
 
+    // ================================================================
+    // التحكم عن بعد (js/agp-remote-control.js): شاشة المباراة بجوال المتحكم
+    // (الرقعة والفريقين والسؤال) + الأزرار + إعدادات المباراة. باللوبي
+    // والإعدادات تبقى «أزرار الشاشة» نفس قبل (mirror).
+    // ================================================================
+    var _rc = null;
+    function attachRemote() {
+        var RC = AGP.remoteControl;
+        if (!RC || _rc) return;
+        var bad = function (m) { return { ok: false, msg: m }; };
+        var inGame = function () { return _screen === 'game'; };
+        var canPick = function () { return inGame() && !_timeUpModalOpen && !_answerModal && !_showIntro; };
+        var rerender = function () { if (_screen === 'game') renderGameScreen(); };
+        var imgOf = function (p) { var a = p && p.avatarUrl || ''; return /^https?:/.test(a) && a.length < 400 ? a : ''; };
+        var timerLabels = ANSWER_TIMER_OPTIONS.map(function (o) { return o.label; }).concat(['بدون مؤقت']);
+        var timerVals = ANSWER_TIMER_OPTIONS.map(function (o) { return o.value; }).concat([0]);
+        var leftSec = function () { var t = el('lc-answer-timer-val'), m = t && /^(\d+):(\d\d)$/.exec(t.textContent.trim()); return m ? (+m[1]) * 60 + (+m[2]) : _currentAnswerTimerSeconds; };
+        _rc = RC.attach({
+            game: GAME_ID, page: 'اللعبة', mirror: true,
+            board: function () {
+                if (['game', 'celebrate', 'roundWinner', 'result'].indexOf(_screen) < 0) return null;
+                var q = _activeIdx != null ? _cellQuestions[_activeIdx] : null, cover = null, main = null, hint = '';
+                if (_screen === 'result') { var wt = _roundWins1 >= roundWinsToClinch() ? TEAM1 : TEAM2;
+                    cover = { icon: '🏆', title: 'فاز ' + teamName(wt), sub: Math.max(_roundWins1, _roundWins2) + ' - ' + Math.min(_roundWins1, _roundWins2) + ' جولات', big: true };
+                    main = { cmd: 'نفس اللاعبين', label: 'إعادة بنفس اللاعبين', icon: 'again' }; }
+                else if (_screen === 'roundWinner' || _screen === 'celebrate') { cover = { icon: '🏆', title: 'خط متصل لـ' + teamName(_connectionWinner), sub: 'فاز ب' + roundLabel() };
+                    if (_screen === 'roundWinner') main = { cmd: 'الجولة التالية', label: (_roundWins1 + (_connectionWinner === TEAM1 ? 1 : 0) >= roundWinsToClinch() || _roundWins2 + (_connectionWinner === TEAM2 ? 1 : 0) >= roundWinsToClinch()) ? 'عرض النتيجة النهائية' : 'الجولة التالية', icon: 'play' }; }
+                else if (_answerModal) { hint = '✅ ' + _answerModal.playerName + ' (' + _answerModal.teamName + ') جاوب: ' + _answerModal.answer; main = { cmd: 'تم', label: 'تم — كمل', icon: 'play' }; }
+                else if (_timeUpModalOpen) hint = '⏰ انتهى الوقت — دقيقة إضافية بنفس السؤال أو سؤال جديد';
+                else if (q) hint = '❓ ' + q.text;
+                else hint = _lastAnswererPlayer ? '🎯 ' + _lastAnswererPlayer.name + ' يختار الحرف الجاي (أو اضغط أي خلية)' : '🎯 اضغط أي خلية تفتح سؤالها';
+                if (_inviteOpen) { cover = { icon: '➕', title: 'دخول لاعبين جدد', sub: 'كود الفريق بالشات · بالانتظار ' + _joinPending.length }; main = { cmd: 'دخول', label: 'إكمال المباراة', icon: 'play' }; }
+                var team = function (t) { var ps = getTeamPlayers(t); return { name: teamName(t), color: teamColor(t), score: t === TEAM1 ? _roundWins1 : _roundWins2,
+                    sub: _cellStates.filter(function (x) { return x === t; }).length + ' خلية · ' + (t === TEAM1 ? 'من فوق لتحت' : 'من اليمين لليسار'),
+                    players: ps.map(function (p) { return { n: playerLabel(p), img: imgOf(p), busy: _lastAnswererPlayer && _lastAnswererPlayer.id === p.id ? 1 : null }; }) }; };
+                return {
+                    kind: 'letters', phaseName: _screen === 'result' ? 'انتهت' : roundLabel(), chip: _screen === 'result' ? 'over' : q && !_timeUpModalOpen ? 'live' : '',
+                    timer: q && _currentAnswerTimerSeconds && !_timeUpModalOpen && !_answerModal ? { left: leftSec() * 1000, total: _currentAnswerTimerSeconds * 1000 } : null,
+                    teams: [team(TEAM1), team(TEAM2)], cover: cover, main: main, exit: null,
+                    data: { hint: hint, pick: canPick() ? 'خلية' : '', active: _activeIdx, c1: teamColor(TEAM1), c2: teamColor(TEAM2),
+                        cells: _cellLetters.map(function (l, i) { return { l: l, s: _cellStates[i] || 0 }; }) }
+                };
+            },
+            commands: [
+                { names: ['خلية'], args: '<1-25>', desc: 'يفتح سؤال الخلية', phone: false,
+                    run: function (arg) { var k = RC.toInt(arg); if (!canPick()) return bad('ما تقدر تفتح خلية الحين'); if (!(k >= 1 && k <= BOARD_SIZE) || _cellStates[k - 1] !== 0) return bad('الخلية مو متاحة'); selectCell(k - 1); return 'فتح سؤال حرف ' + _cellLetters[k - 1]; } },
+                { names: ['فريق1', 'تصحيح1'], get label() { return '✅ تصحيح لـ' + _settings.team1Name; }, when: function () { return inGame() && _activeIdx != null && !_answerModal; },
+                    run: function () { if (_activeIdx == null) return bad('ما فيه سؤال مفتوح'); creditTeamManual(TEAM1); return 'الخلية لـ' + _settings.team1Name; } },
+                { names: ['فريق2', 'تصحيح2'], get label() { return '✅ تصحيح لـ' + _settings.team2Name; }, when: function () { return inGame() && _activeIdx != null && !_answerModal; },
+                    run: function () { if (_activeIdx == null) return bad('ما فيه سؤال مفتوح'); creditTeamManual(TEAM2); return 'الخلية لـ' + _settings.team2Name; } },
+                { names: ['تم'], label: 'تم — كمل', when: function () { return inGame() && !!_answerModal; },
+                    run: function () { if (!_answerModal) return bad('ما فيه نافذة إجابة'); closeAnswerModal(); return 'تم'; } },
+                { names: ['دقيقة'], label: '⏱ دقيقة إضافية بنفس السؤال', when: function () { return inGame() && _timeUpModalOpen; },
+                    run: function () { if (!_timeUpModalOpen) return bad('الوقت ما انتهى'); handleTimeUpSameQuestion(); return 'دقيقة إضافية'; } },
+                { names: ['سؤال جديد'], label: '🔄 سؤال جديد لنفس الحرف', when: function () { return inGame() && (_timeUpModalOpen || (_activeIdx != null && !_answerModal)); },
+                    run: function () { if (_activeIdx == null) return bad('ما فيه سؤال مفتوح'); handleTimeUpNewQuestion(); return 'سؤال جديد'; } },
+                { names: ['توزيع', 'اعادة توزيع'], label: 'إعادة توزيع الرقعة', confirm: 'أحرف وأسئلة جديدة لنفس الجولة بدون احتساب نقاط؟', when: function () { return inGame() && _activeIdx == null && !_answerModal; },
+                    run: function () { if (_activeIdx != null) return bad('خلّص السؤال المفتوح أول'); _settingsOpen = false; reshuffleRound('manual'); return 'أُعيد توزيع الرقعة'; } },
+                { names: ['دخول'], get label() { return _inviteOpen ? 'إكمال المباراة (إغلاق الدخول)' : '➕ دخول لاعبين جدد'; }, when: inGame,
+                    run: function () { if (_inviteOpen) { var n = _joinPending.length; closeInviteModal(); return n ? 'دخل ' + n + ' لاعب' : 'تم إغلاق الدخول'; } openInviteModal(); return 'الدخول مفتوح — كود الفريق بالشات'; } },
+                { names: ['حذف', 'اقصاء'], args: '<اسم اللاعب>', label: 'حذف لاعب', tone: 'danger', when: function () { return inGame() && AGP.player.getAllPlayers().length > 0; },
+                    pick: function () { return AGP.player.getAllPlayers().map(playerLabel); },
+                    run: function (arg) { var all = AGP.player.getAllPlayers(), k = RC.matchOption(all.map(playerLabel), arg); if (k < 0) return bad('ما لقيت لاعب بهذا الاسم'); var p = all[k]; AGP.player.removePlayer(p.id); rerender(); return 'تم حذف ' + playerLabel(p); } },
+                { names: ['الجولة التالية'], label: 'الجولة التالية', when: function () { return _screen === 'roundWinner'; },
+                    run: function () { if (_screen !== 'roundWinner') return bad('ما فيه جولة منتهية'); continueAfterRoundWin(); return _screen === 'result' ? 'النتيجة النهائية' : roundLabel(); } },
+                { names: ['نفس اللاعبين'], label: 'إعادة بنفس اللاعبين', when: function () { return _screen === 'result'; },
+                    run: function () { if (_screen !== 'result') return bad('متاح بعد نهاية المباراة'); goToGame(); return 'مباراة جديدة بنفس الفرق'; } },
+                { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة (اللوبي)', tone: 'primary', when: function () { return _screen === 'result'; },
+                    run: function () { restartGame(); return 'رجوع للوبي'; } },
+                { names: ['انهاء', 'إنهاء'], label: 'إنهاء المباراة', tone: 'danger', confirm: 'بينقطع الاتصال بالبث وتُصفَّر كل بيانات المباراة؟', when: function () { return inGame(); },
+                    run: function () { doEndMatch(); return 'تم إنهاء المباراة'; } },
+                { names: ['وقت الاجابة', 'المؤقت'], args: '<' + timerLabels.join(' / ') + '>', desc: 'وقت الإجابة (من السؤال الجاي)', section: 'إعدادات المباراة',
+                    ui: { type: 'choice', options: timerLabels, get: function () { return Math.max(0, timerVals.indexOf(_settings.answerTimerSeconds)); } },
+                    run: function (arg) { var k = RC.matchOption(timerLabels, arg); if (k < 0) return bad('وقت الإجابة: ' + timerLabels.join(' / ')); _settings.answerTimerSeconds = timerVals[k]; rerender(); return 'وقت الإجابة: ' + timerLabels[k]; } },
+                { names: ['الجولات'], args: '<جولة واحدة / جولتين>', desc: 'عدد الجولات', section: 'إعدادات المباراة',
+                    ui: { type: 'choice', options: ['جولة واحدة', 'جولتين'], get: function () { return _settings.rounds === 1 ? 0 : 1; } },
+                    run: function (arg) { var k = RC.matchOption(['جولة واحدة', 'جولتين'], arg); if (k < 0) return bad('الجولات: جولة واحدة أو جولتين');
+                        if (_screen !== 'lobby' && _screen !== 'settings' && (_roundWins1 || _roundWins2)) return bad('بعد ما انحسمت جولة — غيّرها من المباراة الجاية');
+                        _settings.rounds = k ? 2 : 1; rerender(); return 'عدد الجولات: ' + (k ? 'جولتين' : 'جولة واحدة'); } },
+                { names: ['اسم الفريق الاول'], args: '<الاسم>', desc: 'اسم الفريق الأول', section: 'إعدادات المباراة', ui: { type: 'text', get: function () { return _settings.team1Name; } },
+                    run: function (arg) { var v = String(arg || '').trim().slice(0, 24); if (!v) return bad('اكتب الاسم'); if (v === _settings.team2Name) return bad('نفس اسم الفريق الثاني'); _settings.team1Name = v; rerender(); return 'الفريق الأول: ' + v; } },
+                { names: ['اسم الفريق الثاني'], args: '<الاسم>', desc: 'اسم الفريق الثاني', section: 'إعدادات المباراة', ui: { type: 'text', get: function () { return _settings.team2Name; } },
+                    run: function (arg) { var v = String(arg || '').trim().slice(0, 24); if (!v) return bad('اكتب الاسم'); if (v === _settings.team1Name) return bad('نفس اسم الفريق الأول'); _settings.team2Name = v; rerender(); return 'الفريق الثاني: ' + v; } }
+            ]
+        });
+    }
+
     function registerGame() {
         var registered = AGP.gameManager.registerGame({
             id: GAME_ID,
@@ -1991,6 +2078,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             });
         }
         renderSettingsScreen();
+        attachRemote();
     }
 
     AGP.events.on('platform:ready', function () { registerGame(); });

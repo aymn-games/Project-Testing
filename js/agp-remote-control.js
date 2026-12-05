@@ -580,6 +580,18 @@
         }).filter(Boolean);
     }
 
+    /**
+     * لعبة game-shell تربط شاشة مباراتها بالجوال (تُستدعى بعد AGP.gameShell.init):
+     * إعدادات الشل (settingsFields) + أوامر اللعبة + board. باللوبي (board يرجع null)
+     * تبقى «أزرار الشاشة» نفس الربط التلقائي، ووقت المباراة تطلع شاشة المباراة.
+     */
+    function shellAttach(opts) {
+        opts = opts || {};
+        var m = location.pathname.match(/\/games\/([a-z0-9-]+)\//i);
+        return attach({ game: opts.game || (m && m[1].toLowerCase()) || null, page: opts.page || 'اللعبة', connect: opts.connect, status: opts.status,
+            commands: shellCommands().concat(opts.commands || []), board: opts.board, mirror: true, mirrorExclude: '.agp-shell-row' });
+    }
+
     // ---------- «أزرار الشاشة»: كل زر وخانة ظاهرة عند الستريمر تطلع بالجوال ----------
 
     var MIRROR_SKIP = '.agp-rc-ov,.agp-rc-toasts,.agp-rc-help,[data-rc-skip]';
@@ -1090,6 +1102,7 @@
         templateSettings: templateSettings,
         matchSettings: matchSettings,
         templateLobby: templateLobby,
+        shellAttach: shellAttach,
         describe: describe,
         captureToast: captureToast,
         matchOption: matchOption,

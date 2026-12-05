@@ -532,14 +532,13 @@ class Component extends DCLogic {
       {section:'نظام الإقصاء',key:'sys',rc:['نظام الإقصاء'],type:'choice',label:'نظام الإقصاء',options:SYS.map(x=>x.icon+' '+x.name),hint:'كم غلطة لين يطيح اللاعب من السفينة'},
       {section:'اللعب',key:'time',rc:['وقت الإجابة'],type:'choice',label:'⏳ وقت الإجابة',options:TIMES.map(t=>t+' ث'),note:'من السؤال الجاي'},
       {section:'اللعب',key:'types',rc:['أنواع الأسئلة'],type:'multi',label:'أنواع الأسئلة',options:TYPES.map(t=>t.icon+' '+t.label),minPick:1},
-      {section:'🛟 طوق النجاة',key:'gift',rc:['هدية الطوق'],type:'choice',label:'هدية طوق النجاة (للعرض)',options:GIFTS.map(g=>g[0]+' '+g[1])},
       {section:'🛟 طوق النجاة',key:'extra',rc:['حماية إضافية'],type:'toggle',label:'حماية إضافية',hint:'اللاعب يقدر ياخذ طوق جديد بعد ما يستخدم الأول'},
       {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'اللي يكتب كلمة الدخول يركب السفينة'}
     ];
     const live=RC.matchSettings(rows,{
       get:k=>{ const S=this.state; if(k==='types') return S.types.map((x,i)=>x?i:-1).filter(i=>i>=0); if(k==='time') return Math.max(0,TIMES.indexOf(S.time)); if(k==='autoJoin') return !!S.autoJoin; if(k==='extra') return !!S.extra; return S[k]; },
       set:(k,v)=>{
-        if(k==='types'){ if(!v.length) return 'لازم يكون فيه نوع أسئلة واحد على الأقل'; this.setState({types:TYPES.map((_,i)=>v.includes(i))},()=>this.save()); }
+        if(k==='types'){ if(!v.length) return 'لازم يكون فيه نوع أسئلة واحد على الأقل'; this.setState({types:TYPES.map((_,i)=>v.includes(i))},()=>{ this.save(); this.applyTypes(); }); }
         else if(k==='time') this.setState({time:TIMES[v]},()=>this.save());
         else if(k==='autoJoin') this.setState({autoJoin:!!v});
         else this.setState({[k]:k==='extra'?!!v:v},()=>this.save()); }
@@ -569,7 +568,7 @@ class Component extends DCLogic {
     if(S.phase==='over'){ cover={icon:'🏆',title:'فاز '+(W?W.name:''),sub:'آخر واحد على السفينة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
     else if(S.phase==='ready'){ cover={icon:'⚓',title:'بانتظار بدء المباراة',sub:this.alive().length+' لاعب على السفينة'}; main={cmd:'ابدأ',label:'ابدأ المباراة',icon:'play'}; }
     else if(m||dh) main={cmd:'قبول',label:'✅ قبول «'+(m||dh).text+'»',icon:'play'};
-    const q=S.q&&S.phase==='ask'?{type:TYPES[S.q.ti]?TYPES[S.q.ti].icon+' '+TYPES[S.q.ti].label:'',letter:S.q.letter}:null;
+    const q=S.q&&S.phase==='ask'?{type:TYPES[S.q.ti]?TYPES[S.q.ti].icon+' '+TYPES[S.q.ti].label:'',letter:LDISP(S.q.letter)}:null;
     const st=p=>p.out?'طاح':p.dmg?STG[stages[Math.min(p.dmg,stages.length)-1]]?.label||'':'سليم';
     return { kind:'survival-ship', phaseName:S.phase==='over'?'انتهت':S.phase==='ready'?'جاهزين':S.duel?'⚔️ مواجهة':'الجولة '+S.round, chip:S.phase==='ask'?'live':S.phase==='over'?'over':'',
       timer:S.phase==='ask'&&!S.paused?{left:S.left*1000,total:S.total*1000}:null,
