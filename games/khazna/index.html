@@ -676,9 +676,47 @@ class Component extends DCLogic {
   // ---------- المنصة: الاتصال بالبث والشات ----------
   componentDidMount(){ KZ_SHARED.watch(()=>({keyword:this.state.keyword}),p=>this.setState({keyword:p.keyword})); this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080)}); this.fit(); addEventListener('resize',this.fit);
     this.refreshLive=()=>this.setState({liveRun:(this.state.liveRun||0)+1}); addEventListener('storage',this.refreshLive); addEventListener('agp:stream-connected',this.refreshLive);
-    this.unsub=KZ.onComment(p=>this.chatIn(p)); this.unsubSt=KZ.onStatus((st,msg)=>this.onStatus(st,msg)); }
+    this.unsub=KZ.onComment(p=>this.chatIn(p)); this.unsubSt=KZ.onStatus((st,msg)=>this.onStatus(st,msg)); this.attachRemote(); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); removeEventListener('storage',this.refreshLive); removeEventListener('agp:stream-connected',this.refreshLive); this.clearT(); clearTimeout(this._ct); this.unsub?.(); this.unsubSt?.(); }
   saved(){ return KZ.getSavedConnection(); }
+  // ---------- التحكم عن بعد (js/agp-remote-control.js): كل شاشة بأزرارها، والجولة بالجوال، والإعدادات ----------
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return;
+    const S=()=>this.state, on=(...a)=>()=>a.includes(S().screen), inMatch=on('wheel','round','result');
+    const JM=['all','fol'], find=(arg,list)=>{ const q=RC.norm(arg); return list.find(p=>RC.norm(p.name)===q)||list.find(p=>RC.norm(p.name).indexOf(q)===0); };
+    const PH={pre:'الخزنة',vaultIn:'الخزنة',open:'تنفتح الخزنة',fly:'الساعات',answer:'اقرأوا الساعات',vanish:'انحسمت',return:'انلغت',closed:'انلغت',reveal:'الكشف'};
+    const board=()=>{ const s=S(), scr=s.screen; if(!['wheel','round','result','winner'].includes(scr)) return null;
+      const P=s.players, tgt=P.find(p=>p.id===s.target), W=scr==='winner'?P.find(p=>p.id===s.winId):null, el=(s.outcome&&s.outcome.el)||[];
+      const inR=id=>s.roundIds.includes(id), ans=s.answers;
+      const players=P.map(p=>({n:p.name,img:p.avatar||'',out:p.out,badge:p.out?'خرج':p.id===s.target&&scr!=='winner'?'🎯':scr==='round'&&inR(p.id)?(ans[p.id]?(s.decided?(ans[p.id].ok?'✓':'✗'):'جاوب'):''):''}));
+      const cover=scr==='winner'?{icon:W?'🏆':'💀',title:W?W.name:'ما فيه فائز',sub:'الخزنة'}
+        :scr==='wheel'?(s.settled&&tgt?{icon:'🎯',title:tgt.name,sub:'المستهدف بهالجولة'}:{icon:'🎡',title:s.spinning?'العجلة تدور…':'العجلة جاهزة',sub:'العجلة تختار المستهدف'})
+        :scr==='round'?{icon:'🕰️',title:s.phase==='reveal'||s.decided?s.clocks.join(' · '):'المستهدف: '+(tgt?tgt.name:''),sub:s.decided?(el.length?'انقصى '+el.length+': '+P.filter(p=>el.includes(p.id)).map(p=>p.name).slice(0,5).join('، '):'ما أحد انقصى'):'جاوب '+Object.keys(ans).length+' من '+s.roundIds.length+' · اكتب الساعات الثلاث مثل 3 7 12',big:s.decided}
+        :{icon:'📋',title:el.length?'انقصى '+el.length:'ما أحد انقصى',sub:(this.REASON[s.outcome&&s.outcome.kind]||'')};
+      const main=scr==='wheel'&&!s.spinning&&!s.settled?{cmd:'دور',label:'دوّر العجلة',icon:'play'}:scr==='result'?{cmd:'التالي',label:this.act().length<=1?'عرض الفائز':'الجولة التالية',icon:'play'}:scr==='winner'?{cmd:'نفس اللاعبين',label:'إعادة بنفس اللاعبين',icon:'play'}:null;
+      return {kind:'khazna',phaseName:(s.round?'الجولة '+s.round+' · ':'')+(scr==='wheel'?'العجلة':scr==='round'?(PH[s.phase]||''):scr==='result'?'النتيجة':'الفائز'),chip:scr==='winner'?'over':'live',players,cover,main,exit:scr==='winner'?null:'انهاء',
+        timer:scr==='round'&&s.phase==='answer'&&s.roundTime>0&&!s.decided?{left:s.left*1000,total:s.roundTime*1000}:null}; };
+    RC.attach({game:'khazna',page:'الخزنة',connect:()=>KZ.connect(),board,
+      status:()=>{ const s=S(); return s.screen==='lobby'?'باللوبي '+s.players.length+' · كلمة الدخول «'+s.keyword+'»':s.screen==='setup'?(this.saved()?'🟢 متصل بالبث':'🔴 غير متصل بالبث — الستريمر يبدأ البث ونتصل تلقائياً'):''; },
+      commands:[
+        {names:['ابدأ','ابدا'],label:'ابدأ — افتح اللوبي',tone:'primary',icon:'▶',when:on('setup'),run:()=>{ this.connect(); const s=S(); return s.err?{ok:false,msg:s.err}:s.pop==='error'?{ok:false,msg:s.popErr}:'جارٍ فتح اللوبي'; }},
+        {names:['ابدأ المباراة'],label:'ابدأ المباراة',tone:'primary',icon:'▶',when:()=>S().screen==='lobby'&&!S().intro,run:()=>{ if(!S().players.length) return {ok:false,msg:'ما فيه لاعبين باللوبي'}; this.closeLobby(); return 'بدأت المباراة'; }},
+        {names:['يلا','ابدأ الجولة'],label:'يلا نبدأ',desc:'يقفل الشرح ويفتح العجلة',tone:'primary',icon:'▶',when:()=>!!S().intro,run:()=>{ this.introStart(); return 'العجلة جاهزة'; }},
+        {names:['طرد','اطرد'],args:'<اسم>',label:'طرد لاعب',tone:'danger',when:()=>S().screen==='lobby'&&S().players.length>0,pick:()=>S().players.map(p=>p.name),run:arg=>{ const p=find(arg,S().players); if(!p) return {ok:false,msg:'ما لقيت هاللاعب'}; this.setState(x=>({players:x.players.filter(y=>y.id!==p.id)})); return 'انطرد '+p.name; }},
+        {names:['رجوع','الاعدادات'],label:'رجوع للإعدادات',desc:'ينقفل اللوبي وتنحذف القائمة',confirm:'ترجع للإعدادات وتنحذف قائمة اللاعبين؟',when:on('lobby'),run:()=>{ this.setState({screen:'setup',players:[]}); return 'رجعنا للإعدادات'; }},
+        {names:['دور','دوّر'],label:'دوّر العجلة',tone:'primary',when:()=>S().screen==='wheel'&&!S().spinning&&!S().settled,run:()=>{ this.spin(); return 'العجلة تدور'; }},
+        {names:['التالي','الجولة التالية'],label:'الجولة التالية',tone:'primary',when:on('result'),run:()=>{ this.nextRound(); return 'التالي'; }},
+        {names:['اقصاء','إقصاء'],args:'<اسم>',label:'إقصاء لاعب',tone:'danger',when:()=>inMatch()&&this.act().length>0,pick:()=>this.act().map(p=>p.name),run:arg=>{ const p=find(arg,this.act()); if(!p) return {ok:false,msg:'ما لقيت هاللاعب'}; this.kick(p.id); return 'انقصى '+p.name; }},
+        {names:['ارجاع','إرجاع'],args:'<اسم>',label:'إرجاع لاعب',when:()=>inMatch()&&S().players.some(p=>p.out),pick:()=>S().players.filter(p=>p.out).map(p=>p.name),run:arg=>{ const p=find(arg,S().players.filter(x=>x.out)); if(!p) return {ok:false,msg:'ما لقيت هاللاعب'}; this.restore(p.id); return 'رجع '+p.name; }},
+        {names:['نفس اللاعبين','اعادة'],label:'إعادة بنفس اللاعبين',tone:'primary',when:on('winner'),run:()=>{ this.replaySame(); return 'إعادة بنفس اللاعبين'; }},
+        {names:['جديدة','مباراة جديدة'],label:'مباراة جديدة',when:on('winner'),run:()=>{ this.newMatch(); return 'مباراة جديدة'; }},
+        {names:['انهاء','خروج'],label:'الخروج للمكتبة',tone:'danger',confirm:'تنهي المباراة وترجع لمكتبة الألعاب؟',when:inMatch,run:()=>{ setTimeout(()=>this.leave(),600); return 'خروج'; }}
+      ].concat(RC.matchSettings([
+        {key:'keyword',type:'text',label:'الكلمة المفتاحية',section:'إعدادات المباراة',hint:'المشاهد يكتبها بالشات ويدخل',when:on('setup','lobby')},
+        {key:'joinMode',type:'choice',label:'مين يقدر ينضم؟',options:['الجميع','المتابعون فقط'],section:'إعدادات المباراة'},
+        {key:'ansTime',type:'choice',label:'وقت الإجابة',options:this.TIMES.map(t=>t?t+' ث':'بدون'),section:'إعدادات المباراة',note:'من الجولة الجاية'}
+      ],{ get:k=>k==='joinMode'?JM.indexOf(S().joinMode):k==='ansTime'?this.TIMES.indexOf(S().ansTime):S()[k],
+          set:(k,v)=>{ if(k==='keyword'){ v=String(v).trim(); if(!v) return 'اكتب الكلمة'; this.setState({keyword:v,err:''}); KZ_SHARED.save({keyword:v}); }
+            else if(k==='joinMode') this.setState({joinMode:JM[v]}); else this.setState({ansTime:this.TIMES[v]}); } })) }); }
   onStatus(st,msg){ const s=this.state;
     if(s.pop==='loading'){ if(st==='connected'){ clearTimeout(this._ct); this.setState({pop:null}); this.goLobby(); }
       else if(st==='error'){ clearTimeout(this._ct); this.setState({pop:'error',popErr:msg||'تعذّر الاتصال بالبث، تأكد إنك في بث مباشر وحاول مرة ثانية'}); } return; }

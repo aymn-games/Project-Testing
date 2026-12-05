@@ -989,6 +989,51 @@
         };
     }
 
+    /* ---- التحكم عن بعد (js/agp-remote-control.js): الفريقين والتسديد بالجوال + أزرار كل مرحلة ---- */
+    (function attachRemote() {
+        var AGP = window.AymanGamesPlatform || {}, RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var RES = { goal: '⚽ هدف!', save: '🧤 صدّها الحارس', miss: '❌ ضاعت' };
+        var PH = { intro: 'المقدمة', countdown: 'استعداد', playing: 'اللعب', sudden: 'ركلات حاسمة', roundEnd: 'نهاية الجولة', over: 'النتيجة' };
+        var mine = function () { return M && M.state ? mySides() : []; };
+        var mineNames = function () { var out = []; mine().forEach(function (k) { (M.state.teams[k].players || []).forEach(function (n) { out.push({ n: n, side: k }); }); }); return out; };
+        var evs = [], seen = {};
+        function board() {
+            if (!M || !M.state || M.state.phase === 'lobby' || M.ended && M.state.phase !== 'over') return null;
+            var st = M.state, live = st.phase === 'playing' || st.phase === 'sudden' || st.phase === 'roundEnd', info = st.playerInfo || {};
+            [0, 1].forEach(function (k) { var t = st.turns[k] || {}, key = k + ':' + t.seq; if (live && t.ph === 'done' && t.res && !seen[key]) { seen[key] = 1;
+                evs.unshift({ k: t.res === 'goal' ? 'win' : 'out', t: st.teams[k].name + ': ' + (t.shooter || '') + ' · ' + RES[t.res], at: new Date().toTimeString().slice(0, 5) }); } });
+            if (evs.length > 40) evs.length = 40;
+            var sideOf = function (k) { var t = live ? st.turns[k] || {} : {}; return { n: t.shooter || st.teams[k].players[0] || '—', c: COLORS[k], sub: t.ph === 'done' && t.res ? RES[t.res] : t.ph === 'run' || t.ph === 'kick' ? 'يسدد…' : live ? 'ينتظر الصافرة' : '' }; };
+            var over = st.phase === 'over' && st.winner != null;
+            return {
+                kind: 'duels', phaseName: (st.round ? 'الجولة ' + st.round + ' · ' : '') + (PH[st.phase] || ''), chip: over ? 'over' : 'live',
+                timer: st.phase === 'playing' ? { left: left(st.roundEndsAt), total: (st.settings.roundMinutes || 4) * 60000 } : null,
+                teams: [0, 1].map(function (k) { var t = st.turns[k] || {}; return { name: st.teams[k].name, color: COLORS[k], score: st.teams[k].score, sub: 'الجولات ' + st.roundsWon[k],
+                    players: st.teams[k].players.map(function (n) { return { n: n, img: (info[n] || {}).avatar || '', badge: t.shooter === n && live ? 'يسدد' : (st.playerGoals || {})[n] ? '⚽' + st.playerGoals[n] : '' }; }) }; }),
+                events: evs.slice(),
+                cover: over ? { icon: '🏆', title: st.teams[st.winner].name, sub: 'الجولات ' + st.roundsWon[st.winner] + ' – ' + st.roundsWon[1 - st.winner] }
+                    : st.phase === 'intro' ? { icon: '🏟️', title: st.teams[0].name + ' ضد ' + st.teams[1].name, sub: 'المقدمة' }
+                    : st.phase === 'roundEnd' && st.lastRound ? { icon: '🏁', title: 'الجولة لـ ' + st.teams[st.lastRound.winner].name, sub: 'الأهداف ' + st.lastRound.goals[0] + ' — ' + st.lastRound.goals[1] } : null,
+                main: st.phase === 'intro' && isHost() ? { cmd: 'تخطي', label: 'تخطي المقدمة', icon: 'play' } : null,
+                exit: 'خروج',
+                data: { duels: live ? [{ a: sideOf(0), b: sideOf(1), mid: '⚽' }] : [] }
+            };
+        }
+        RC.attach({ game: 'penalty', page: 'بلنتي', board: board,
+            status: function () { if (!M || !M.state) return ''; var st = M.state; return st.phase === 'lobby' ? st.teams.map(function (t, k) { return t.name + ': ' + t.players.length + ' · «' + st.settings.keywords[k] + '»'; }).join(' — ') : ''; },
+            commands: [
+                { names: ['ابدأ', 'ابدا'], label: 'ابدأ المباراة الآن', tone: 'primary', icon: '▶', when: function () { return M && M.state && M.state.phase === 'lobby' && !M.ended && isHost(); },
+                  run: function () { if (!M.state.teams.every(function (t) { return t.players.length > 0; })) return { ok: false, msg: ERR.need_players }; if (!snd) setSound(true); action('start'); return 'بدأت المباراة'; } },
+                { names: ['تخطي', 'تخطى'], label: 'تخطي المقدمة', when: function () { return M && M.state && M.state.phase === 'intro' && isHost(); }, run: function () { action('skipIntro'); return 'تخطينا المقدمة'; } },
+                { names: ['اقصاء', 'إقصاء', 'طرد'], args: '<اسم>', get label() { return M && M.state && M.state.phase === 'lobby' ? 'إخراج لاعب' : 'إقصاء لاعب'; }, desc: 'من فريقك', tone: 'danger',
+                  when: function () { return M && M.state && !M.ended && M.state.phase !== 'over' && mineNames().length > 0; }, pick: function () { return mineNames().map(function (x) { return x.n; }); },
+                  run: function (arg) { var q = RC.norm(arg), l = mineNames(), p = l.filter(function (x) { return RC.norm(x.n) === q; })[0] || l.filter(function (x) { return RC.norm(x.n).indexOf(q) === 0; })[0];
+                    if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; action('kick', { name: p.n, side: p.side }); return 'انقصى ' + p.n; } },
+                { names: ['خروج', 'انسحاب'], label: 'خروج من المباراة', tone: 'danger', get confirm() { return SOLO ? 'تنهي المباراة وتطلع؟' : 'تنسحب من المباراة؟ المباراة بتنتهي للطرفين.'; },
+                  when: function () { return !!M; }, run: function () { setTimeout(function () { closeAndGo(M && M.state && M.state.phase === 'over' ? LIBRARY : HUB); }, 500); return 'خروج'; } }
+            ] });
+    })();
+
     if (SOLO) {
         solo = startSolo();
         setInterval(tick, 200);

@@ -715,6 +715,46 @@
         $('fx').innerHTML = html;
     })();
 
+    /* ---- التحكم عن بعد (js/agp-remote-control.js): الوضع + إعدادات «في بثي» + الدخول للوبي ---- */
+    (function attachRemote() {
+        var AGP = window.AymanGamesPlatform || {}, RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var soloView = function () { return !state.gate && state.view === 'solo' && !guestMode(); };
+        var save = function () { if (SHARED) SHARED.save(state.solo); try { localStorage.setItem(SOLO_KEY, JSON.stringify(state.solo)); } catch (e) {} renderSolo(); };
+        var lobbyOpts = []; for (var sec = LOBBY_MIN; sec <= LOBBY_MAX; sec += LOBBY_STEP) lobbyOpts.push(sec);
+        var rows = [
+            { key: 'team1', type: 'text', label: 'اسم الفريق الأول', rc: ['الفريق1'], section: 'الفريقين', hint: 'كلمة الدخول 1', placeholder: 'الفريق 1' },
+            { key: 'team2', type: 'text', label: 'اسم الفريق الثاني', rc: ['الفريق2'], section: 'الفريقين', hint: 'كلمة الدخول 2', placeholder: 'الفريق 2' },
+            { key: 'followersOnly', type: 'choice', label: 'المسموح لهم بالدخول', options: ['المتابعين فقط', 'الجميع'], section: 'الفريقين' },
+            { key: 'roundMinutes', type: 'choice', label: 'وقت الجولة', options: MINUTES.map(function (m) { return m + ' دقائق'; }), section: 'المباراة' },
+            { key: 'lobbySec', type: 'choice', label: 'وقت انتظار اللوبي', options: lobbyOpts.map(lobbyText), section: 'المباراة', hint: 'تقدر تبدأ المباراة قبل ما يخلص' },
+            { key: 'shotSec', type: 'choice', label: 'وقت الركلة', options: SHOT_SECS.map(function (n) { return n + ' ثانية'; }), section: 'المباراة' }
+        ].map(function (r) { r.when = soloView; return r; });
+        RC.attach({ game: 'penalty', page: 'بلنتي — الإعدادات',
+            status: function () { return state.gate ? 'سجّل دخولك أول' : MODE_TEXT[state.view] || ''; },
+            commands: [
+                { names: ['في بثي', 'بثي'], label: 'في بثك', desc: 'جمهورك ينقسم فريقين', icon: '📺', when: function () { return !state.gate && state.view === 'choose'; }, run: function () { setView('solo'); return 'في بثك'; } },
+                { names: ['ضد بث', 'تحدي'], label: 'مباراة بين بثين', desc: 'تدعو ستريمر ثاني', icon: '⚔️', when: function () { return !state.gate && state.view === 'choose'; }, run: function () { setView('versus'); return 'مباراة بين بثين'; } },
+                { names: ['رجوع'], label: 'رجوع للخيارين', icon: '↩', when: function () { return !$('back').classList.contains('hidden'); }, run: function () { $('back').click(); return 'رجوع'; } },
+                { names: ['اللوبي', 'ابدأ', 'ابدا'], get label() { return $('cta').textContent || 'الدخول للوبي'; }, tone: 'primary', icon: '▶',
+                  when: function () { return !$('cta-wrap').classList.contains('hidden'); },
+                  run: function () { if ($('cta').disabled) return { ok: false, msg: $('cta-msg').textContent || 'الزر مقفول الحين' }; $('cta').click(); return $('cta').textContent; } }
+            ].concat(RC.matchSettings(rows, {
+                get: function (k) { var v = state.solo[k];
+                    if (k === 'followersOnly') return v ? 0 : 1;
+                    if (k === 'roundMinutes') return Math.max(0, MINUTES.indexOf(v));
+                    if (k === 'shotSec') return Math.max(0, SHOT_SECS.indexOf(v));
+                    if (k === 'lobbySec') return Math.max(0, lobbyOpts.indexOf(v));
+                    return v || ''; },
+                set: function (k, v) {
+                    if (k === 'team1' || k === 'team2') state.solo[k] = String(v || '').slice(0, 24);
+                    else if (k === 'followersOnly') state.solo.followersOnly = v === 0;
+                    else if (k === 'roundMinutes') state.solo.roundMinutes = MINUTES[v];
+                    else if (k === 'shotSec') state.solo.shotSec = SHOT_SECS[v];
+                    else if (k === 'lobbySec') state.solo.lobbySec = lobbyOpts[v];
+                    save(); }
+            })) });
+    })();
+
     if (!A || !A.getToken || !A.getToken()) { setGate('login'); return; }
     try {
         var cu = A.getCachedUser ? A.getCachedUser() : null;
