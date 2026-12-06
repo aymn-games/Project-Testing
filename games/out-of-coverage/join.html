@@ -530,7 +530,8 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
             G.accused, G.accusedOut, G.guessOk, !!G.result, S.room && JSON.stringify(S.room.scores)].join('|');
         if (key === lastKey) return; lastKey = key;
         var html = '';
-        if (me.left) html = '<div class="card big"><div class="e">🚪</div><h2>طلعت من المباراة</h2></div>';
+        if (me.left) html = me.dropped ? '<div class="card big"><div class="e">❌</div><h2>المذيع أقصاك من المباراة</h2><p>ما كتبت تلميحك وقت دورك. تقدر تلعب معهم بالمباراة الجاية 👀</p></div>'
+            : '<div class="card big"><div class="e">🚪</div><h2>طلعت من المباراة</h2></div>';
         else if (k === 'intro' || k === 'ready') html = '<div class="card big"><div class="e">🃏</div><h2>استعدوا…</h2><p>كلمتك السرية توصلك هنا أول ما يبدأ المذيع التوزيع</p></div>';   // الكلمة توصل من «ابدأ التوزيع»
         else if (k === 'deal') html = wordCard(true);
         else if (k === 'write') {

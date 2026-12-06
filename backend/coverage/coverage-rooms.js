@@ -15,7 +15,7 @@
  *          join {code,auth,look?} ← welcome {id,key}   (auth إلزامي: بدونه err step 'auth')
  *          resume {code,id,key} · leave · look {look} (يغيّر شكل شخصيته باللوبي) · lchat {text} (شات الانتظار)
  *   اللاعب → act {a: hint|vote|guess, arg}
- *   المذيع → settings {settings} (وقت المباراة: الجولات والتلميحات والأوقات بس ← game.adjust) · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
+ *   المذيع → drop {id} (إقصاء اللي ما كتب تلميحه وقت دوره) · settings {settings} (وقت المباراة: الجولات والتلميحات والأوقات بس ← game.adjust) · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
  *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · بمرحلة ready = «ابدأ التوزيع» · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
  *   شاشة المذيع السرية (control.html، ما تطلع بالبث):
  *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?, blind?} (word فاضي = عشوائي)
@@ -283,6 +283,12 @@ function createHub(deps) {
             clients.forEach(function (o) { if (o.code === room.code && o.id === kid) { send(o, { t: 'kicked' }); o.code = null; o.id = null; } });
             if (room.game) room.game.remove(kid);
             return broadcastRoom(room);
+        }
+        if (t === 'drop') {   // ❌ إقصاء لاعب ما كتب وقت دوره: من المباراة بس، ويبقى بالغرفة
+            if (!room.game) return;
+            var dr = room.game.drop(String(msg.id || ''));
+            if (dr && dr.err) send(c, { t: 'err', err: dr.err });
+            return;
         }
         if (t === 'endStage') { if (room.game) room.game.endStage(msg.seq); return; }
         if (t === 'start' || t === 'again') {

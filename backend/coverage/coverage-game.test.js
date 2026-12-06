@@ -548,3 +548,35 @@ test('الغرف: «الإعدادات» وقت المباراة تغيّر ال
     assert.equal(room.game.G.settings.voteSec, 45);
     assert.equal(room.game.G.rounds, 3);
 });
+
+test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتابة التلميح وللدفعة الحالية، ويطلع من المباراة ويبقى بالغرفة', function () {
+    var x = mk(8, { outsiders: 1 });
+    assert.ok(x.g.drop(x.g.G.players[0].id).err, 'قبل التلميح ممنوع');
+    toStage(x, 'write');
+    var b = x.g.G.batches[0], other = x.g.G.batches[1][0];
+    var civ = b.filter(function (id) { return civs(x).indexOf(id) >= 0; });
+    assert.ok(x.g.drop(other).err, 'مو دوره');
+    assert.equal(x.g.act(civ[0], 'hint', 'تلميح'), undefined);
+    assert.ok(x.g.drop(civ[0]).err, 'أرسل تلميحه');
+    var lazy = civ[1] || b.filter(function (id) { return id !== civ[0]; })[0];
+    var wasOut = outs(x).indexOf(lazy) >= 0;
+    assert.equal(x.g.drop(lazy), undefined);
+    var p = x.g.G.players.find(function (q) { return q.id === lazy; });
+    assert.ok(p.left && p.dropped);
+    assert.equal(x.g.view('host').players.find(function (q) { return q.id === lazy; }).dropped, true);
+    if (!wasOut) { assert.equal(x.g.view(lazy).me.dropped, true); assert.notEqual(x.g.G.stage.k, 'over'); }
+    // من الغرفة: المذيع بس
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var code = host.last('welcome').code, pl = [];
+    for (var i = 0; i < 6; i++) { var c = H.client(); c.send({ t: 'join', code: code, auth: 'لاعب' + i }); pl.push(c); }
+    host.send({ t: 'start' });
+    var room = H.h.rooms[code], g = room.game;
+    for (var j = 0; j < 30 && g.G.stage.k !== 'write'; j++) g.endStage(g.G.stage.seq);
+    var tgt = g.G.batches[g.G.batch][0];
+    pl[0].send({ t: 'drop', id: tgt });
+    assert.ok(!g.G.players.find(function (q) { return q.id === tgt; }).left, 'اللاعب ما يقدر يقصي');
+    host.send({ t: 'drop', id: tgt });
+    assert.ok(g.G.players.find(function (q) { return q.id === tgt; }).left);
+    assert.ok(room.players.some(function (q) { return q.id === tgt; }), 'باقي بالغرفة');
+});

@@ -75,6 +75,19 @@ button { font-family: inherit; cursor: pointer; }
 /* أزرار المذيع كلها تحت يسار الشاشة: سميكة وناعمة */
 .dock { position: absolute; left: 18px; bottom: 18px; z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 250px; }
 .dock .row2 { display: flex; gap: 10px; }
+/* الدفعة اللي تكتب الحين، وزر ❌ يقصي اللي ما كتب وقت دوره (ضغطة ثانية للتأكيد) */
+.turnp { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 20px; background: rgba(20,16,32,.88); border: 1px solid rgba(214,202,255,.18); box-shadow: 0 10px 26px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); direction: rtl; }
+.turnp .th { font-size: 12.5px; font-weight: 700; color: #b8b1cc; padding: 0 4px 2px; }
+.turnp .tr { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px 5px 5px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.turnp .tr .av { width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; }
+.turnp .tr .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.turnp .tr .nm b { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turnp .tr .nm small { font-size: 11.5px; color: var(--c2); }
+.turnp .tr.sent .nm small { color: #86efac; }
+.turnp .tr.gone { opacity: .5; } .turnp .tr.gone .nm small { color: #fca5a5; }
+.turnp .dropb { flex: none; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(248,113,113,.45); background: rgba(239,68,68,.14); color: #fca5a5; font: 800 13px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; }
+.turnp .dropb:hover { background: rgba(239,68,68,.28); color: #fff; }
+.turnp .dropb.arm { background: #dc2626; border-color: #fca5a5; color: #fff; }
 .skip, .btn, .cta { height: 58px; padding: 0 26px; border-radius: 20px; border: 1px solid rgba(255,255,255,.16); background: linear-gradient(180deg, #a48bf6 0%, #8063ee 55%, #7254e6 100%); color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -4px 0 rgba(40,20,110,.25), 0 12px 28px rgba(80,55,190,.35); transition: transform .15s, filter .15s, opacity .2s; animation: rise .35s ease both; }
 .skip:hover, .btn:hover, .cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
 .skip:active, .btn:active, .cta:active { transform: translateY(1px); }
@@ -532,6 +545,7 @@ body.inlobby .vignette { opacity: .6; }
     <button class="bigbtn hide" id="nextBtn" type="button"></button>
     <button class="bigbtn red hide" id="endVoteBtn" type="button">🔒 إنهاء التصويت <small id="evCount"></small></button>
     <div class="dock" id="dock">
+        <div class="turnp hide" id="turnp"></div>
         <button class="skip hide" id="skipBtn" type="button"></button>
     </div>
     <div class="lower" id="lower"><span class="av" id="lowerAv"></span><div><b id="lowerName"></b><small id="lowerSub"></small></div></div>
@@ -860,7 +874,7 @@ body.inlobby .vignette { opacity: .6; }
         renderMatch();
     }
     function hideMatch() {
-        ['banner', 'mini', 'timer', 'strip', 'over', 'votes', 'guessp', 'tallyp', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
+        ['banner', 'mini', 'timer', 'strip', 'turnp', 'over', 'votes', 'guessp', 'tallyp', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
         $('hintsLayer').innerHTML = ''; $('phrases').innerHTML = ''; caption(null);
         $('letterbox').classList.remove('on'); $('dim').classList.remove('on'); $('spotv').classList.remove('on');
     }
@@ -949,6 +963,7 @@ body.inlobby .vignette { opacity: .6; }
                 return '<div class="pchip ' + cls + '"><span class="av">' + av(p) + '</span><div><b>' + esc(p.name) + '</b><small>' + txt + '</small></div></div>';
             }).join('');
         }
+        renderTurn(G, k, batch);
         // بطاقات التلميح فوق الشخصيات (لحظة انكشاف الدفعة) — تبقى لين «التالي»
         renderHints(k === 'show' ? batch : []);
         // شبكة تبويبات التصويت: كل لاعب بتلميحاته
@@ -1033,6 +1048,30 @@ body.inlobby .vignette { opacity: .6; }
             el.style.visibility = pos.on ? 'visible' : 'hidden';
         });
     })();
+    // لوحة الدفعة اللي تكتب الحين (بالزاوية تحت): زر ❌ يقصي اللي ما كتب وقت دوره من هالمباراة (يبقى بالغرفة).
+    // ضغطة أولى تحوّله «متأكد؟» 3 ثواني، والثانية ترسل drop للخادم
+    var dropArm = { id: null, until: 0 };
+    function renderTurn(G, k, batch) {
+        var on = k === 'write' && batch.length > 0;
+        $('turnp').classList.toggle('hide', !on);
+        if (!on) return;
+        var armed = dropArm.until > Date.now() ? dropArm.id : null;
+        var key = G.stage.seq + '|' + armed + '|' + batch.map(function (p) { return p.id + (p.left ? 'L' : p.sent ? 'S' : ''); }).join(',');
+        if ($('turnp').dataset.key === key) return;
+        $('turnp').dataset.key = key;
+        $('turnp').innerHTML = '<div class="th">✍️ يكتبون الحين</div>' + batch.map(function (p) {
+            var st = p.left ? (p.dropped ? '❌ انقصى' : 'طلع من الغرفة') : p.sent ? '✓ أرسل' : '✍ يكتب…';
+            var btn = p.left || p.sent ? '' : '<button type="button" class="dropb' + (armed === p.id ? ' arm' : '') + '" data-drop="' + esc(p.id) + '" title="إقصاء من المباراة">' + (armed === p.id ? 'متأكد؟' : '✕') + '</button>';
+            return '<div class="tr' + (p.left ? ' gone' : p.sent ? ' sent' : '') + '"><span class="av">' + av(p, 30) + '</span><span class="nm"><b>' + esc(p.name) + '</b><small>' + st + '</small></span>' + btn + '</div>';
+        }).join('');
+    }
+    $('turnp').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-drop]'); if (!b) return;
+        var id = b.getAttribute('data-drop');
+        if (dropArm.id === id && dropArm.until > Date.now()) { dropArm = { id: null, until: 0 }; SFX.cue('lock'); net.send({ t: 'drop', id: id }); }
+        else dropArm = { id: id, until: Date.now() + 3000 };
+        $('turnp').dataset.key = ''; if (S.G) renderMatch();
+    });
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');

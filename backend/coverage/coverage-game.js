@@ -336,6 +336,19 @@ function createGame(roster, settings, opts) {
     }
 
     /**
+     * المذيع يقصي لاعب ما كتب تلميحه وقت دوره (زر ❌ بشاشة البث): يطلع من هالمباراة بس ويبقى بالغرفة للمباراة الجاية.
+     * مسموح بس وقت كتابة التلميح، للاعب بالدفعة الحالية اللي ما أرسل. باقي القواعد نفس اللي يطلع (remove).
+     */
+    function drop(id) {
+        var p = P(id);
+        if (!p || p.left) return { err: 'اللاعب مو بالمباراة' };
+        if (G.stage.k !== 'write' || G.batches[G.batch].indexOf(id) < 0) return { err: 'تقدر تقصيه بس وقت دوره بكتابة التلميح' };
+        if (p.hint) return { err: 'أرسل تلميحه' };
+        p.dropped = true;
+        remove(id);
+    }
+
+    /**
      * نسخة اللاعب id (أو 'host' لشاشة البث). المعلومات السرية ما تنحط أصلاً بالنسخة العامة.
      */
     function view(id) {
@@ -346,7 +359,7 @@ function createGame(roster, settings, opts) {
         var showTally = k === 'reveal' || unmasked;
         var players = G.players.map(function (p) {
             var bi = -1; G.batches.forEach(function (b, i) { if (b.indexOf(p.id) >= 0) bi = i; });
-            var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, batch: bi, tiktok: p.tiktok };
+            var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, dropped: !!p.dropped, batch: bi, tiktok: p.tiktok };
             if (G.shown.indexOf(bi) >= 0) o.hint = p.hint || '';           // '' = ما أرسل تلميح
             if (p.hints.length) o.hints = p.hints.slice();                   // تلميحات الجولات اللي خلصت (كلها مكشوفة)
             if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
@@ -382,7 +395,7 @@ function createGame(roster, settings, opts) {
             v.me = {
                 id: me.id, out: hidden ? null : me.out, word: hidden ? null : (me.out ? G.alt : G.word), mode: G.settings.mode,
                 batch: players.find(function (q) { return q.id === me.id; }).batch,
-                hint: me.hint, hints: me.hints.slice(), vote: me.vote, guess: me.guess, left: me.left
+                hint: me.hint, hints: me.hints.slice(), vote: me.vote, guess: me.guess, left: me.left, dropped: !!me.dropped
             };
         }
         return v;
@@ -411,7 +424,7 @@ function createGame(roster, settings, opts) {
     setupRound(opts.pick || Words.pick(S.cat, used, rnd));
     setStage('intro', opts.intro === 'short' ? DUR.introShort : DUR.introLong);
 
-    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, finish: finish, adjust: adjust };
+    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, finish: finish, adjust: adjust, drop: drop };
 }
 
 module.exports = { createGame: createGame, DUR: DUR, HINT_MAX: HINT_MAX, GUESS_MAX: GUESS_MAX, MAX_PARTS: MAX_PARTS };
