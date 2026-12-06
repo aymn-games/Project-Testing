@@ -173,8 +173,16 @@ function drawName(sp, name, p, ring, dim) {
 }
 const BADGE = {
     typing: { bg: '#7c3aed', t: '✍', fs: 64 }, sent: { bg: '#16a34a', t: '✓', fs: 74 }, none: { bg: '#52525b', t: '✕', fs: 64 },
-    voted: { bg: '#a78bfa', t: '✓', fs: 74 }, out: { bg: '#e2483d', t: '📵', fs: 60 }, in: { bg: '#2f7de1', t: '📶', fs: 60 }
+    voted: { bg: '#a78bfa', t: '✓', fs: 74 }, out: { bg: '#e2483d', t: '📵', fs: 60, img: '1f4f5' }, in: { bg: '#2f7de1', t: '📶', fs: 60, img: '1f4f6' }
 };
+// إيموجي أبل للشارات فوق الراس (نفس مصدر js/agp-apple-emoji.js). لين تتحمّل الصورة يطلع الإيموجي نص، ولو ما تحمّلت يبقى النص
+const APPLE_EMOJI = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/', emojiImgs = {};
+function emojiImg(code, onload) {
+    let im = emojiImgs[code];
+    if (!im) { im = emojiImgs[code] = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = APPLE_EMOJI + code + '.png'; }
+    if (!im.complete) im.addEventListener('load', onload, { once: true });
+    return im;
+}
 function drawBadge(sp, kind, n) {
     const key = kind + '|' + (n == null ? '' : n); if (sp.userData.key === key) return; sp.userData.key = key;
     const { c, tex } = sp.userData, ctx = c.getContext('2d');
@@ -189,6 +197,10 @@ function drawBadge(sp, kind, n) {
     const B = kind === 'count' ? { bg: n ? '#e2483d' : '#3f3f46', t: String(n), fs: 66 } : BADGE[kind];
     ctx.beginPath(); ctx.arc(64, 64, 54, 0, TAU); ctx.fillStyle = B.bg; ctx.fill();
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
+    if (B.img) {
+        const im = emojiImg(B.img, () => { if (sp.userData.key === key) { sp.userData.key = null; drawBadge(sp, kind, n); } });
+        if (im.complete && im.naturalWidth) { ctx.drawImage(im, 28, 28, 72, 72); tex.needsUpdate = true; return; }
+    }
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 ' + B.fs + 'px ' + FONT;
     ctx.fillText(B.t, 64, 68);
     tex.needsUpdate = true;

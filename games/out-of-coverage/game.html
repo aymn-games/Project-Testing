@@ -13,6 +13,8 @@
 <script src="../../auth/auth-client.js"></script>
 <!-- بطاقات الإطارات والدخوليات باللوبي (نفس «بلدة الكاوبوي»): agp-player-card + agp-entrance -->
 <script src="../../js/agp-core.js"></script>
+<!-- كل إيموجي بالشاشة يطلع إيموجي أبل (نفس باقي صفحات الموقع) -->
+<script src="../../js/agp-apple-emoji.js"></script>
 <script src="../../js/agp-events.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
@@ -929,6 +931,9 @@ body.inlobby .vignette { opacity: .6; }
         if (!rp || !rp.avatar) return svg;
         return '<span class="avw">' + svg + '<img src="' + esc(absUrl(rp.avatar)) + '" alt="" loading="lazy" onerror="this.remove()"></span>';
     }
+    // نقارن بآخر قيمة كتبناها، مو بمحتوى العنصر: agp-apple-emoji.js يبدّل الإيموجي بصورة فيتغيّر المحتوى
+    function setHTML(el, h) { if (el._h !== h) { el._h = h; el._t = null; el.innerHTML = h; } }
+    function setTxt(el, t) { if (el._t !== t) { el._t = t; el._h = null; el.textContent = t; } }
     function P(id) { return S.G && S.G.players.find(function (p) { return p.id === id; }); }
     function render() {
         var R = S.room, G = S.G, inLobby = !!R && !R.started;
@@ -971,7 +976,7 @@ body.inlobby .vignette { opacity: .6; }
         if (turnK) {
             $('miniTxt').textContent = (G.parts > 1 ? partTxt(G) + ' · ' : '') + (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + 'الدفعة ' + (G.batch + 1) + '/' + G.batches;
             var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
-            if ($('miniDots').innerHTML !== md) $('miniDots').innerHTML = md;
+            setHTML($('miniDots'), md);
         }
         var voters = G.players.filter(function (p) { return !p.left; }), votedN = voters.filter(function (p) { return p.voted; }).length;
         if (T) {
@@ -986,15 +991,15 @@ body.inlobby .vignette { opacity: .6; }
             $('bProg').innerHTML = '';
             $('bNext').textContent = NEXT[k] || '';
         }
-        var skT = SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT && $('skipBtn').textContent !== skT) $('skipBtn').textContent = skT;
+        var skT = SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT) setTxt($('skipBtn'), skT);
         // زر «التالي» تحت التلميحات، و«ابدأ التوزيع» بعد الافتتاحية: المباراة واقفة لين المذيع يضغطه
         var showN = k === 'show' || k === 'ready';
         $('nextBtn').classList.toggle('hide', !showN);
-        if (k === 'ready') { var rh = '🃏 ابدأ التوزيع'; if ($('nextBtn').innerHTML !== rh) $('nextBtn').innerHTML = rh; }
+        if (k === 'ready') { var rh = '🃏 ابدأ التوزيع'; setHTML($('nextBtn'), rh); }
         else if (showN) {
             var nx = G.batch + 1 < G.batches ? 'الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التلميح ' + (G.round + 2) : 'التصويت';
             var nh = 'التالي <small>(' + nx + ')</small> <span class="ar">←</span>';
-            if ($('nextBtn').innerHTML !== nh) $('nextBtn').innerHTML = nh;
+            setHTML($('nextBtn'), nh);
         }
         $('endVoteBtn').classList.toggle('hide', !voting);
         if (voting) $('evCount').textContent = votedN + '/' + voters.length;
@@ -1340,7 +1345,7 @@ body.inlobby .vignette { opacity: .6; }
     }
     function renderWinTitle(G) {
         var t = winHead(G);
-        if ($('wtB').textContent !== t) { $('wtB').textContent = t; $('wtB').style.color = '#ffe3a3'; $('wtS').textContent = 'بأعلى نقاط: ' + fmt(G.result.top) + (G.parts > 1 ? ' بعد ' + G.parts + ' جولات' : ''); }
+        if ($('wtB')._t !== t) { setTxt($('wtB'), t); $('wtB').style.color = '#ffe3a3'; $('wtS').textContent = 'بأعلى نقاط: ' + fmt(G.result.top) + (G.parts > 1 ? ' بعد ' + G.parts + ' جولات' : ''); }
     }
     function renderOver(G) {
         var r = G.result; if (!r) return;
