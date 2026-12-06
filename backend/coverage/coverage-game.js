@@ -241,9 +241,13 @@ function createGame(roster, settings, opts) {
 
     /** النتيجة النهائية: الفوز لأكثر واحد نقاط (المتعادلين بالأعلى يفوزون كلهم، واللي طلعوا ما يفوزون) */
     function finish() {
-        var top = 0;
-        active().forEach(function (p) { top = Math.max(top, G.scores[p.id] || 0); });
-        var winners = top > 0 ? active().filter(function (p) { return (G.scores[p.id] || 0) === top; }).map(function (p) { return p.id; }) : [];
+        // فائز واحد بس: الأول بالترتيب. التعادل بالمجموع ينكسر بنقاط آخر جولة، وبعدها برقم اللاعب (الأقدم دخولاً)
+        var lastPts = (G.last && G.last.pts) || {};
+        var order = active().slice().sort(function (a, b) {
+            return (G.scores[b.id] || 0) - (G.scores[a.id] || 0) || (lastPts[b.id] || 0) - (lastPts[a.id] || 0) || a.seat - b.seat;
+        });
+        var top = order.length ? G.scores[order[0].id] || 0 : 0;
+        var winners = top > 0 ? [order[0].id] : [];
         var points = {}; Object.keys(G.scores).forEach(function (id) { if (G.scores[id]) points[id] = G.scores[id]; });
         G.result = { winners: winners, top: top, points: points, parts: G.part + 1 };
         G.endedAt = clock();

@@ -279,6 +279,7 @@ function createHub(deps) {
             if (t === 'start' && room.started) return;
             var need = Settings.minPlayers(room.settings);
             if (room.players.length < need) return send(c, { t: 'err', err: 'تحتاج ' + need + ' لاعبين على الأقل' });
+            if (t === 'again') room.scores = {};   // «إعادة بنفس اللاعبين»: كل النقاط والحسبة تبدأ من صفر
             return startGame(room);
         }
         if (t === 'lobby') {

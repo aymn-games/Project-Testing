@@ -441,7 +441,8 @@ body.inlobby .vignette { opacity: .6; }
 .rankrow .rk { padding: 6px 14px 6px 8px; border-radius: 999px; border: 2px solid rgba(255,255,255,.08); }
 .rankrow .rk .nm { max-width: 140px; }
 .cbtns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; width: 100%; margin-top: 4px; }
-.cbtns .btn { flex: 1; min-width: 220px; max-width: 340px; height: 64px; }
+.cbtns .btn { flex: 1; min-width: 180px; max-width: 300px; height: 64px; }
+.cbtns .btn.leave { flex: 0 1 auto; min-width: 150px; color: #fecaca; border-color: rgba(248,113,113,.35); }
 /* فوق الشاشة وقت الاحتفال */
 .wintitle { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: 92%; text-align: center; pointer-events: none; }
 .wintitle b { display: block; font-size: clamp(44px,6vw,84px); font-weight: 800; line-height: 1.15; text-shadow: 0 6px 26px rgba(0,0,0,.8); animation: phIn .7s cubic-bezier(.2,1.5,.35,1) both; }
@@ -520,7 +521,7 @@ body.inlobby .vignette { opacity: .6; }
         <div class="words" id="winWords"></div>
         <div class="stats" id="winStats"></div>
         <div class="rankrow" id="rank"></div>
-        <div class="cbtns"><button class="btn" id="againBtn" type="button">🔁 كمّل بنفس اللاعبين</button><button class="btn ghost" id="newBtn" type="button">✨ مباراة جديدة</button></div>
+        <div class="cbtns"><button class="btn" id="againBtn" type="button">🔁 إعادة بنفس اللاعبين</button><button class="btn ghost" id="newBtn" type="button">✨ مباراة جديدة</button><button class="btn ghost leave" id="leaveBtn" type="button">🚪 خروج</button></div>
     </div></section>
 
     <!-- «التالي» تحت التلميحات (المشهد يوقف لين المذيع يضغطه)، و«إنهاء التصويت» -->
@@ -1245,8 +1246,15 @@ body.inlobby .vignette { opacity: .6; }
     function clearConfetti() { clearTimeout(cfT); $('confetti').innerHTML = ''; }
 
     // ---------------------------------------------------------------- أزرار المذيع
-    $('againBtn').onclick = function () { SFX.cue('start'); net.send({ t: 'again' }); };
-    $('newBtn').onclick = function () { if (confirm('ترجع للوبي وتبدأ مباراة جديدة؟')) net.send({ t: 'lobby', reset: true }); };
+    // بطاقة الفوز: «إعادة بنفس اللاعبين» = مباراة جديدة فوراً والنقاط كلها من صفر (الخادم يصفّرها مع again)
+    $('againBtn').onclick = function () { if (leaving) return; SFX.cue('start'); net.send({ t: 'again' }); };
+    // «مباراة جديدة» = الغرفة ترجع للوبي بنقاط صفر وشاشة الإعدادات تنفتح. اللاعبين يبقون بالغرفة (30 دقيقة)،
+    // و«ابدأ» بالإعدادات يرجع لنفس الغرفة بنفس الرقم بالإعدادات الجديدة
+    $('newBtn').onclick = function () {
+        if (leaving) return; leaving = true;
+        net.send({ t: 'lobby', reset: true }); setTimeout(function () { location.href = 'index.html'; }, 200);
+    };
+    $('leaveBtn').onclick = function () { leaveGame(false); };
     $('nextBtn').onclick = function () { if (S.G && (S.G.stage.k === 'show' || S.G.stage.k === 'ready')) { SFX.cue('next'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('endVoteBtn').onclick = function () { if (S.G && (S.G.stage.k === 'vote' || S.G.stage.k === 'runoff')) { SFX.cue('lock'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
@@ -1277,10 +1285,18 @@ body.inlobby .vignette { opacity: .6; }
         if (!$('ctrlDlg').classList.contains('hide')) closeCtrlDlg();
         if (!$('setDlg').classList.contains('hide')) closeSetDlg();
     });
-    $('exitBtn').onclick = function () {
-        if (!confirm('تقفل الغرفة وترجع لمكتبة الألعاب؟')) return;
+    /**
+     * الخروج لمكتبة الألعاب (يقفل الغرفة): زر «خروج» بالهيدر يسأل قبل (ممكن ينضغط وسط المباراة بالغلط)،
+     * و«خروج» ببطاقة الفوز مباشر. نفس الدالة للاثنين، و leaving يمنع إنها تنفّذ مرتين أو تتداخل مع «مباراة جديدة»
+     */
+    var leaving = false;
+    function leaveGame(ask) {
+        if (leaving) return;
+        if (ask && !confirm('تقفل الغرفة وترجع لمكتبة الألعاب؟')) return;
+        leaving = true;
         net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 200);
-    };
+    }
+    $('exitBtn').onclick = function () { leaveGame(true); };
     function paintVol() { $('volFill').style.width = (SFX.muted() ? 0 : Math.round(SFX.volume() * 100)) + '%'; $('sndBtn').firstChild.textContent = SFX.muted() ? '🔇' : '🔊'; }
     $('sndBtn').onclick = function () { SFX.toggleMute(); paintVol(); };
     $('volUp').onclick = function () { SFX.volume(SFX.volume() + 0.1); paintVol(); };

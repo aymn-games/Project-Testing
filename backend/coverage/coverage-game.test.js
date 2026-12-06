@@ -113,7 +113,7 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.last.reason, 'caught');
     assert.equal(r.points[o], 1);   // الكل صوّت عليه (0) + اختار الكلمة الصح (+1)
     cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا صح +1
-    assert.equal(r.winners.length, 5, 'المتعادلين بالأعلى يفوزون كلهم');
+    assert.deepEqual(r.winners, [x.g.G.players[0].id], 'فائز واحد: التعادل الكامل ينكسر برقم اللاعب');
 });
 
 test('بعد التصويت: برا السالفة يختار من ٨ كلمات قريبة، والصح يعطيه نقاط حتى لو فريقه فايز', function () {
@@ -161,7 +161,7 @@ test('التخمين الغلط = فوز الأغلبية، ومدة التخم�
     var r = x.g.G.result;
     cs.forEach(function (id) { assert.equal(r.points[id], 2); });   // صوّت صح +1، وما اختار الكلمة ← +1
     assert.equal(r.points[o] || 0, 0);
-    assert.deepEqual(r.winners.slice().sort(), cs.slice().sort());
+    assert.deepEqual(r.winners, [cs[0]], 'فائز واحد بس من المتعادلين (أول واحد برقم اللاعب)');
 });
 
 test('التعادل: جولة فاصلة بين المتعادلين، وتعادل ثاني = ما أحد ينكشف', function () {
@@ -344,7 +344,7 @@ test('عدد التلميحات = عدد الجولات: كل لاعب يكتب 
     assert.ok(!y.g.act(id, 'hint', 'جديد'));
 });
 
-test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع والكلمات والأصوات تتصفّر', function () {
+test('إعادة اللعب نظيفة: النقاط والكلمات والأصوات تتصفّر', function () {
     var H = hub(), host = H.client();
     host.send({ t: 'host' });
     var code = host.last('welcome').code, ps = [];
@@ -353,6 +353,7 @@ test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع وال�
     for (var m = 0; m < 3; m++) {
         host.send({ t: m ? 'again' : 'start' });
         var room = H.h.rooms[code], G = room.game.G;
+        if (m) assert.deepEqual(room.scores, {}, '«إعادة بنفس اللاعبين» تصفّر النقاط');
         assert.ok(!seen[G.pairKey], 'زوج كلمات جديد كل مباراة'); seen[G.pairKey] = 1;
         assert.ok(G.players.every(function (p) { return !p.hint && !p.vote; }));
         for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show' || G.stage.k === 'ready') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
@@ -464,7 +465,8 @@ test('الجولات: كل جولة كلمة جديدة وبرا السالفة 
     G.history.forEach(function (h) { Object.keys(h.pts).forEach(function (id) { tot[id] += h.pts[id]; }); });
     G.players.forEach(function (p) { assert.equal(G.result.points[p.id] || 0, tot[p.id]); });
     var top = Math.max.apply(null, G.players.map(function (p) { return tot[p.id]; }));
-    assert.deepEqual(G.result.winners.slice().sort(), G.players.filter(function (p) { return tot[p.id] === top; }).map(function (p) { return p.id; }).sort());
+    var lp = G.last.pts, best = G.players.filter(function (p) { return tot[p.id] === top; }).sort(function (a, b) { return (lp[b.id] || 0) - (lp[a.id] || 0) || a.seat - b.seat; })[0];
+    assert.deepEqual(G.result.winners, [best.id], 'فائز واحد: الأعلى مجموع، والتعادل بنقاط آخر جولة ثم رقم اللاعب');
     assert.equal(G.history.length, 3);
 });
 
@@ -492,4 +494,21 @@ test('بعد الافتتاحية: المباراة توقف لين «ابدأ �
     assert.equal(x.g.endStage(G.stage.seq), true);
     assert.equal(G.stage.k, 'deal');
     v = x.g.view(id); assert.ok(v.me.word); assert.equal(typeof v.me.out, 'boolean');
+});
+
+test('«مباراة جديدة» من بطاقة الفوز: اللوبي بنقاط صفر، والرجوع من الإعدادات لنفس الغرفة ولاعبينها', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var w = host.last('welcome'), code = w.code;
+    for (var i = 0; i < 4; i++) H.client().send({ t: 'join', code: code, auth: 'لاعب' + i });
+    host.send({ t: 'start' });
+    var room = H.h.rooms[code]; room.game.finish();
+    host.send({ t: 'lobby', reset: true });
+    assert.equal(room.started, false); assert.deepEqual(room.scores, {});
+    H.h.close(host.c);   // المذيع راح لشاشة الإعدادات
+    var host2 = H.client();
+    host2.send({ t: 'host', code: code, token: w.token, settings: { parts: 3, outsiders: 1 } });
+    assert.equal(host2.last('welcome').code, code, 'نفس رقم الغرفة');
+    assert.equal(H.h.rooms[code].players.length, 4, 'اللاعبين باقين');
+    assert.equal(H.h.rooms[code].settings.parts, 3, 'الإعدادات الجديدة');
 });
