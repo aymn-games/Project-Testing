@@ -16,7 +16,7 @@ function mk(n, over, opts) {
     return { g: g, clk: clk, s: s };
 }
 /** يقدّم الوقت لين تنتهي المرحلة الحالية */
-function skip(x) { x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
+function skip(x) { if (!x.g.G.stage.ends) return x.g.endStage(x.g.G.stage.seq); x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
 function toStage(x, k) { for (var i = 0; i < 60 && x.g.G.stage.k !== k; i++) skip(x); assert.equal(x.g.G.stage.k, k); }
 function outs(x) { return x.g.G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }); }
 function civs(x) { return x.g.G.players.filter(function (p) { return !p.out; }).map(function (p) { return p.id; }); }
@@ -191,6 +191,19 @@ test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يك�
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.result.winner, 'none');
 });
 
+test('تلميحات الدفعة تبقى على الشاشة لين المذيع يضغط «التالي»', function () {
+    var x = mk(5);
+    toStage(x, 'write');
+    x.g.G.batches[0].forEach(function (id) { x.g.act(id, 'hint', 'تلميح ' + id); });
+    x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show');
+    assert.equal(x.g.G.stage.ends, 0, 'بدون وقت');
+    x.clk.t += 10 * 60 * 1000; x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show', 'ما تكمل لحالها');
+    assert.equal(x.g.endStage(x.g.G.stage.seq), true);
+    assert.equal(x.g.G.stage.k, 'write'); assert.equal(x.g.G.batch, 1);
+});
+
 test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الضغط المكرر', function () {
     var x = mk(4);
     toStage(x, 'write');
@@ -219,20 +232,20 @@ test('توحيد الكتابة بالتخمين', function () {
 // ---------------------------------------------------------------- الغرف (بدون شبكة)
 function hub(accounts) {
     var clk = clockAt(), n = 0;
-    var h = Rooms.createHub({ now: clk.fn, accountOf: function (a) { return (accounts || {})[a] || null; }, allocate: function (taken) { var c = String(1700 + (n++)); return taken(c) ? null : c; } });
+    var h = Rooms.createHub({ now: clk.fn, accountOf: function (a) { return accounts ? accounts[a] || null : (a ? { uid: 'u-' + a, name: a } : null); }, allocate: function (taken) { var c = String(1700 + (n++)); return taken(c) ? null : c; } });
     function client() { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.send = function (m) { h.message(c.c, m); }; c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; }; return c; }
     return { h: h, clk: clk, client: client };
 }
 
-test('الغرفة: رقم من نطاق اللعبة، دخول بالاسم بدون حساب، ومنع بدء مباراتين', function () {
+test('الغرفة: رقم من نطاق اللعبة، الدخول بحساب إلزامي، ومنع بدء مباراتين', function () {
     var H = hub(), host = H.client();
     host.send({ t: 'host' });
     var code = host.last('welcome').code;
     assert.equal(code, '1700');
     var ps = [];
-    for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, name: 'لاعب' + i }); assert.ok(p.last('welcome')); ps.push(p); }
-    var dup = H.client(); dup.send({ t: 'join', code: code, name: 'لاعب0' }); assert.equal(dup.last('err').step, 'name');
-    var bad = H.client(); bad.send({ t: 'join', code: '9999', name: 'س' }); assert.ok(bad.last('err'));
+    for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, auth: 'لاعب' + i }); assert.ok(p.last('welcome')); ps.push(p); }
+    var noAcc = H.client(); noAcc.send({ t: 'join', code: code, name: 'ضيف' }); assert.equal(noAcc.last('err').step, 'auth', 'الحساب إلزامي');
+    var bad = H.client(); bad.send({ t: 'join', code: '9999', auth: 'س' }); assert.equal(bad.last('err').step, 'code');
     host.send({ t: 'start' });
     var mid = H.h.rooms[code].game.G.mid;
     host.send({ t: 'start' }); host.send({ t: 'again' });
@@ -246,12 +259,32 @@ test('الغرفة: رقم من نطاق اللعبة، دخول بالاسم ب
     ps.forEach(function (p) { assert.ok(p.last('state').G.me); });
 });
 
-test('الدخول للجميع: بالاسم بس، بدون كلمة دخول ولا حساب', function () {
-    var H = hub(), host = H.client();
+test('الدخول بحساب الموقع (نفس المافيا): الاسم والإطار والدخولية من الحساب، ونفس الحساب ما يتكرر، وشات الانتظار', function () {
+    var acc = {
+        t1: { uid: 1, name: 'سعد', avatar: '/a.png', tiktok: 'saad', frame: { imageFilename: 'f.png' }, entrance: { templateKey: 'royal' }, look: { hair: 2 } },
+        t2: { uid: 2, name: 'سعد' }, t1b: { uid: 1, name: 'سعد' }
+    };
+    var H = hub(acc), host = H.client();
     host.send({ t: 'host', settings: { password: 'البحر', maxPlayers: 8 } });
     var code = host.last('welcome').code;
     assert.equal(H.h.rooms[code].settings.password, undefined, 'ما فيه كلمة دخول أصلاً');
-    var a = H.client(); a.send({ t: 'join', code: code, name: 'سعد' }); assert.ok(a.last('welcome'));
+    var bad = H.client(); bad.send({ t: 'join', code: code, auth: 'غلط' }); assert.equal(bad.last('err').step, 'auth');
+    var a = H.client(); a.send({ t: 'join', code: code, auth: 't1', look: { hair: 5 } }); assert.ok(a.last('welcome'));
+    var b = H.client(); b.send({ t: 'join', code: code, auth: 't2' });
+    var r = host.last('room').room;
+    assert.deepEqual(r.players.map(function (p) { return p.name; }), ['سعد', 'سعد 2'], 'الاسم المكرر يتميّز برقم');
+    var pa = r.players[0];
+    assert.equal(pa.frame.imageFilename, 'f.png'); assert.equal(pa.entrance.templateKey, 'royal'); assert.equal(pa.avatar, '/a.png');
+    assert.equal(pa.cl.hair, 5, 'الشكل اللي اختاره بالمحرر');
+    var a2 = H.client(); a2.send({ t: 'join', code: code, auth: 't1b' });
+    assert.equal(a2.last('welcome').id, a.last('welcome').id, 'نفس الحساب يكمل بنفس اللاعب');
+    assert.equal(a.last('gone').reason, 'elsewhere');
+    assert.equal(H.h.rooms[code].players.length, 2);
+    b.send({ t: 'lchat', text: 'هلا والله' }); b.send({ t: 'lchat', text: 'سبام' });
+    var chat = host.last('room').room.chat;
+    assert.equal(chat.length, 1); assert.equal(chat[0].text, 'هلا والله');
+    b.send({ t: 'look', look: { hair: 7 } });
+    assert.equal(host.last('room').room.players[1].cl.hair, 7);
     var Set = require('./coverage-settings'), S = Set.validate({ gfx: 'turbo', outsiders: 9, maxPlayers: 500, rounds: '2' });
     assert.equal(S.gfx, 'auto'); assert.equal(S.outsiders, 3); assert.equal(S.maxPlayers, 100); assert.equal(S.rounds, 2);
     assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
@@ -292,20 +325,25 @@ test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع وال�
     var H = hub(), host = H.client();
     host.send({ t: 'host' });
     var code = host.last('welcome').code, ps = [];
-    for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, name: 'لاعب' + i }); ps.push(p); }
+    for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, auth: 'لاعب' + i }); ps.push(p); }
     var seen = {};
     for (var m = 0; m < 3; m++) {
         host.send({ t: m ? 'again' : 'start' });
         var room = H.h.rooms[code], G = room.game.G;
         assert.ok(!seen[G.pairKey], 'زوج كلمات جديد كل مباراة'); seen[G.pairKey] = 1;
         assert.ok(G.players.every(function (p) { return !p.hint && !p.vote; }));
-        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
+        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
         assert.equal(G.stage.k, 'over');
         assert.equal(room.matches, m + 1);
     }
     assert.ok(Object.keys(H.h.rooms[code].scores).length > 0);
     host.send({ t: 'lobby' });
     assert.equal(H.h.rooms[code].started, false);
+    assert.ok(Object.keys(H.h.rooms[code].scores).length > 0, 'الرجوع للوبي العادي يخلي النقاط');
+    host.send({ t: 'start' }); H.h.rooms[code].game.finish('abort');
+    host.send({ t: 'lobby', reset: true });
+    assert.deepEqual(H.h.rooms[code].scores, {}, '«مباراة جديدة» تصفّر نقاط الغرفة');
+    assert.equal(H.h.rooms[code].matches, 0);
     host.send({ t: 'close' });
     assert.equal(H.h.hasRoom(code), false);
 });
@@ -318,7 +356,7 @@ test('شاشة المذيع السرية: بالتوكن بس، تختار ال�
     var ctl = H.client(); ctl.send({ t: 'ctrl', code: code, token: w.token });
     assert.equal(ctl.last('welcome').role, 'ctrl'); assert.ok(ctl.last('welcome').cats.length > 5);
     var ps = [];
-    for (var i = 0; i < 5; i++) { var p = H.client(); p.send({ t: 'join', code: code, name: 'لاعب' + i }); ps.push(p); }
+    for (var i = 0; i < 5; i++) { var p = H.client(); p.send({ t: 'join', code: code, auth: 'لاعب' + i }); ps.push(p); }
     // لاعب ما يقدر يختار
     ps[0].send({ t: 'pick', cat: 'food', word: 'كبسة' }); assert.equal(H.h.rooms[code].pick.word, null);
     ctl.send({ t: 'pick', cat: 'places', word: 'كلمة مو بالبنك' }); assert.ok(ctl.last('err'));
@@ -349,7 +387,7 @@ test('«ألعب معهم»: الكلمة عشوائية، وشاشة المذي
     host.send({ t: 'host' });
     var w = host.last('welcome'), code = w.code;
     var ctl = H.client(); ctl.send({ t: 'ctrl', code: code, token: w.token });
-    for (var i = 0; i < 5; i++) H.client().send({ t: 'join', code: code, name: 'لاعب' + i });
+    for (var i = 0; i < 5; i++) H.client().send({ t: 'join', code: code, auth: 'لاعب' + i });
     ctl.send({ t: 'pick', cat: 'places', word: 'مطار' });
     ctl.send({ t: 'pick', cat: 'places', blind: true });
     assert.equal(H.h.rooms[code].pick.word, null, 'الكلمة اللي شافها تنشال');

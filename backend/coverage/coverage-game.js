@@ -14,13 +14,15 @@
  *
  * المراحل (G.stage.k) ومددها بالملّي ثانية (لازم تطابق لقطات games/out-of-coverage/oc-scene.js):
  *   intro · deal · write · show · vote · runoff · reveal · unmask · guess · guessed · over
+ *   show ما لها وقت: تلميحات الدفعة تبقى على شاشة البث لين المذيع يضغط «التالي».
  */
 'use strict';
 
 var Words = require('./coverage-words');
 
+// show (تلميحات الدفعة على الشاشة) بدون وقت: تبقى لين المذيع يضغط «التالي» (endStage)
 var DUR = {
-    introLong: 6000, introShort: 2600, deal: 4200, show: 5200,
+    introLong: 8000, introShort: 4000, deal: 4200,
     reveal: 6200, unmask: 4200, guessed: 4800
 };
 var HINT_MAX = 40, GUESS_MAX = 30;
@@ -108,7 +110,7 @@ function createGame(roster, settings, opts) {
         var k = G.stage.k;
         if (k === 'intro') return setStage('deal', DUR.deal);
         if (k === 'deal') return startBatch(0);
-        if (k === 'write') { G.shown.push(G.batch); return setStage('show', DUR.show); }
+        if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
         if (k === 'show') return startBatch(G.batch + 1);
         if (k === 'vote' || k === 'runoff') return closeVote();
         if (k === 'reveal') {

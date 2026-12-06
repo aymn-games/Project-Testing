@@ -132,3 +132,11 @@ input.in:focus { border-color: var(--c2) !important; box-shadow: 0 0 0 4px rgba(
 .tline { height: 7px !important; }
 .turn { border-color: var(--c-bd2) !important; }
 .brand i { background: var(--sf-fill) !important; }
+
+/* ===== السكرول: رفيع وناعم بلون اللعبة، بدون أسهم ولا مسار أبيض ===== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 999px; border: 2px solid transparent; background: linear-gradient(180deg, rgba(205,191,251,.5), rgba(138,123,208,.5)) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(220,210,255,.75), rgba(150,134,216,.75)) padding-box; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+@supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: rgba(185,168,245,.45) transparent; } }

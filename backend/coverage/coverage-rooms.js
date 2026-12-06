@@ -4,16 +4,19 @@
  * coverage-server.js يلفّه على WebSocket ('/ws/coverage')، ونسخة التجربة المحلية
  * (بدون خادم) تلفّه على BroadcastChannel بالمتصفح — نفس المنطق بالمكانين.
  *
- * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(auth)→{tiktok, look}|null, log, now}
- *   look = شكل شخصية اللاعب المحفوظ بالبروفايل (cl بالغرفة والمباراة)، واللي بدون حساب يطلع له شكل ثابت بالمتصفح من اسمه ورقم شكله
+ * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(auth)→{uid, name, avatar, tiktok, frame, entrance, look}|null,
+ *                          cleanLook(look)→look|null, log, now}
+ *   الدخول بحساب الموقع إلزامي (نفس المافيا): الاسم والصورة والإطار والدخولية من الحساب نفسه.
+ *   cl = شكل الشخصية: اللي اختاره بمحرر الشخصية بالجوال (ينحفظ ببروفايله من الجوال نفسه)، وإلا المحفوظ بالبروفايل
  *   → { open(sendFn) → client, message(client, msg), close(client), tick(), hasRoom(code), rooms }
  *
  * بروتوكول (JSON، كل رسالة فيها t):
  *   عميل → schema · host {code?,token?,settings?} · peek {code} · ping {k}
- *          join {code,name,auth?} ← welcome {id,key}   (الحساب اختياري)
- *          resume {code,id,key} · leave · look (يغيّر شكل شخصيته باللوبي)
+ *          join {code,auth,look?} ← welcome {id,key}   (auth إلزامي: بدونه err step 'auth')
+ *          resume {code,id,key} · leave · look {look} (يغيّر شكل شخصيته باللوبي) · lchat {text} (شات الانتظار)
  *   اللاعب → act {a: hint|vote|guess, arg}
- *   المذيع → settings {settings} · kick {id} · endStage {seq} · start · again · lobby · close
+ *   المذيع → settings {settings} · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
+ *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
  *   شاشة المذيع السرية (control.html، ما تطلع بالبث):
  *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?, blind?} (word فاضي = عشوائي)
  *          blind = «ألعب معهم»: الكلمة عشوائية، وأسرار المباراة ما توصل حتى لشاشة المذيع لين تخلص
@@ -34,9 +37,17 @@ var RECENT_PAIRS = 40;
 
 function rid(n) { return crypto.randomBytes(n || 12).toString('hex'); }
 function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); }
+/** اسم اللاعب بالغرفة: اسم حسابه، ولو تكرر مع لاعب ثاني نميّزه برقم (نفس المافيا) */
+function uniqueName(room, name, self) {
+    var base = cleanName(name) || 'لاعب', out = base;
+    for (var k = 2; room.players.some(function (q) { return q !== self && q.name.toLowerCase() === out.toLowerCase(); }); k++) out = base.slice(0, 15) + ' ' + k;
+    return out;
+}
+var CHAT_KEEP = 40, CHAT_GAP_MS = 1500;
 
 function createHub(deps) {
     var now = deps.now || Date.now, log = deps.log || function () { };
+    var cleanLook = deps.cleanLook || function (l) { return l && typeof l === 'object' && !Array.isArray(l) ? l : null; };
     var rooms = {}, clients = [];
 
     function send(c, obj) { if (c && !c.closed) { try { c.send(obj); } catch (e) { } } }
@@ -53,7 +64,8 @@ function createHub(deps) {
         return {
             code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.minPlayers(room.settings),
             hostOnline: !!room.hostConn, matches: room.matches, scores: room.scores,
-            players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; })
+            players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: p.avatar || null, frame: p.frame || null, entrance: p.entrance || null, tiktok: p.tiktok || null, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; }),
+            chat: room.chat.slice(-CHAT_KEEP)
         };
     }
     function broadcastRoom(room) { var msg = { t: 'room', room: publicRoom(room) }; roomClients(room).forEach(function (c) { send(c, msg); }); sendCtrl(room); }
@@ -91,7 +103,7 @@ function createHub(deps) {
     function createRoom() {
         var code = deps.allocate(function (c) { return !!rooms[c]; });
         if (!code) return null;
-        var room = { code: code, token: rid(16), settings: Settings.validate({}), players: [], started: false, game: null, hostConn: null, hostGoneAt: 0, dirty: false, lastSend: 0, matches: 0, scores: {}, recent: [], pick: { cat: 'all', word: null, blind: false } };
+        var room = { code: code, token: rid(16), settings: Settings.validate({}), players: [], started: false, game: null, hostConn: null, hostGoneAt: 0, dirty: false, lastSend: 0, matches: 0, scores: {}, recent: [], pick: { cat: 'all', word: null, blind: false }, chat: [], chatN: 0 };
         rooms[code] = room;
         log('Coverage: room ' + code + ' created');
         return room;
@@ -168,13 +180,23 @@ function createHub(deps) {
         if (t === 'join') {
             var jr = rooms[String(msg.code || '')];
             if (!jr) return send(c, { t: 'err', err: 'الغرفة غير موجودة', step: 'code' });
-            var name = cleanName(msg.name);
-            if (name.length < 2) return send(c, { t: 'err', err: 'اكتب اسم من حرفين أو أكثر', step: 'name' });
-            if (jr.players.length >= jr.settings.maxPlayers) return send(c, { t: 'err', err: 'الغرفة ممتلئة', step: 'name' });
-            if (jr.players.some(function (q) { return q.name.toLowerCase() === name.toLowerCase(); })) return send(c, { t: 'err', err: 'الاسم مستخدم، اختار اسم ثاني', step: 'name' });
-            // الدخول للجميع: الحساب اختياري (للنقاط وشكل الشخصية من البروفايل)
+            // الدخول بحساب الموقع إلزامي (نفس المافيا)، والاسم والصورة والإطار والدخولية من الحساب نفسه
             var acc = null; try { acc = msg.auth && deps.accountOf ? deps.accountOf(msg.auth) : null; } catch (e) { acc = null; }
-            var p = { id: 'p' + rid(5), key: rid(16), name: name, look: freeLook(jr), cl: acc && acc.look || null, tiktok: acc && acc.tiktok || null };
+            if (!acc || !acc.uid) return send(c, { t: 'err', err: 'لازم تسجّل دخول بحساب الموقع عشان تلعب', step: 'auth' });
+            var look = cleanLook(msg.look) || acc.look || null;
+            var mine = jr.players.find(function (q) { return q.uid === String(acc.uid); });
+            if (mine) {   // نفس الحساب من جهاز ثاني (أو رجع للصفحة) ← يكمل بنفس اللاعب، والقديم يطلع
+                if (!jr.started) { mine.name = uniqueName(jr, acc.name, mine); if (look) mine.cl = look; }
+                mine.avatar = acc.avatar || null; mine.frame = acc.frame || null; mine.entrance = acc.entrance || null; mine.tiktok = acc.tiktok || null;
+                clients.forEach(function (o) { if (o !== c && o.code === jr.code && o.id === mine.id) { send(o, { t: 'gone', reason: 'elsewhere' }); o.code = null; o.id = null; } });
+                attach(c, jr, 'player', mine.id);
+                send(c, { t: 'welcome', role: 'player', id: mine.id, key: mine.key, code: jr.code });
+                broadcastRoom(jr); if (jr.game) sendStates(jr);
+                return;
+            }
+            if (jr.players.length >= jr.settings.maxPlayers) return send(c, { t: 'err', err: 'الغرفة ممتلئة' });
+            var p = { id: 'p' + rid(5), key: rid(16), uid: String(acc.uid), name: uniqueName(jr, acc.name, null), look: freeLook(jr), cl: look,
+                tiktok: acc.tiktok || null, avatar: acc.avatar || null, frame: acc.frame || null, entrance: acc.entrance || null };
             jr.players.push(p); attach(c, jr, 'player', p.id);
             send(c, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });
             broadcastRoom(jr); if (jr.game) sendStates(jr);
@@ -204,7 +226,18 @@ function createHub(deps) {
         if (t === 'look' && c.role === 'player') {
             var me = room.players.find(function (q) { return q.id === c.id; });
             if (!me || room.started) return;
-            me.look = freeLook(room, me.look);
+            var nl = cleanLook(msg.look);
+            if (nl) me.cl = nl; else me.look = freeLook(room, me.look);
+            return broadcastRoom(room);
+        }
+        if (t === 'lchat' && c.role === 'player') {
+            // شات الانتظار باللوبي (قبل بداية المباراة) — نفس المافيا
+            var who = room.players.find(function (q) { return q.id === c.id; }), tn = now();
+            var text = String(msg.text == null ? '' : msg.text).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140);
+            if (!who || room.started || !text || (who.lastChat && tn - who.lastChat < CHAT_GAP_MS)) return;
+            who.lastChat = tn; room.chatN++;
+            room.chat.push({ n: room.chatN, from: who.id, text: text, at: tn });
+            if (room.chat.length > CHAT_KEEP) room.chat.shift();
             return broadcastRoom(room);
         }
         if (t === 'act' && c.role === 'player') {
@@ -247,7 +280,11 @@ function createHub(deps) {
             if (room.players.length < need) return send(c, { t: 'err', err: 'تحتاج ' + need + ' لاعبين على الأقل' });
             return startGame(room);
         }
-        if (t === 'lobby') return toLobby(room);
+        if (t === 'lobby') {
+            // «مباراة جديدة»: رجوع للوبي ونقاط الغرفة تبدأ من صفر (و«كمّل بنفس اللاعبين» = again)
+            if (msg.reset) { room.scores = {}; room.matches = 0; }
+            return toLobby(room);
+        }
         if (t === 'close') return closeRoom(room, 'host-exit');
     }
 
