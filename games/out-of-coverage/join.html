@@ -88,6 +88,9 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .list { display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 58px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)); border: 1.5px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
 .row .a { width: 42px; height: 42px; flex: none; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.05); }
+.avw { position: relative; display: block; width: 100%; height: 100%; }
+.avw svg { width: 100%; height: 100%; display: block; }
+.avw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .row .col { min-width: 0; flex: 1; }
 .row .n { font-size: 15px; font-weight: 700; }
 .row .h { font-size: 14px; color: var(--mute); overflow-wrap: anywhere; }
@@ -229,6 +232,13 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     var NET = window.OCNet, LK = window.OCLooks, L = window.MafiaLooks;
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    // صورة اللاعب بقوائم المباراة (التصويت، النقاط، التخمين): صورة تيك توك من الغرفة لو موثّق، والشخصية تحتها لو ما تحمّلت
+    function pav(p, size) {
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; }), svg = LK.avatarSvg(p, size);
+        if (!rp || !rp.avatar) return svg;
+        var u = rp.avatar.charAt(0) === '/' ? ((window.AGPAuth && AGPAuth.API_BASE) || '') + rp.avatar : rp.avatar;
+        return '<span class="avw">' + svg + '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()"></span>';
+    }
     var qs = new URLSearchParams(location.search);
     function readLook() { try { return JSON.parse(localStorage.getItem('oc-look')); } catch (e) { return null; } }
     function saveLook() { try { localStorage.setItem('oc-look', JSON.stringify(S.look)); } catch (e) { } }
@@ -440,7 +450,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     }
     function rankCard(G, title, foot) {
         var sc = G.scores || {}, d = (G.last && G.last.pts) || {};
-        return '<div class="card"><h2>' + title + '</h2><div class="list">' + rankRows(G, 5).map(function (p, i) { return '<div class="row"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + (i + 1) + '. ' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div>' + (d[p.id] ? '<div class="h">+' + fmt(d[p.id]) + ' بآخر جولة</div>' : '') + '</div><b>' + fmt(sc[p.id]) + '</b></div>'; }).join('') + '</div>' + (foot ? '<p style="margin-top:10px;text-align:center">' + foot + '</p>' : '') + '</div>';
+        return '<div class="card"><h2>' + title + '</h2><div class="list">' + rankRows(G, 5).map(function (p, i) { return '<div class="row"><span class="a">' + pav(p, 42) + '</span><div class="col"><div class="n">' + (i + 1) + '. ' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div>' + (d[p.id] ? '<div class="h">+' + fmt(d[p.id]) + ' بآخر جولة</div>' : '') + '</div><b>' + fmt(sc[p.id]) + '</b></div>'; }).join('') + '</div>' + (foot ? '<p style="margin-top:10px;text-align:center">' + foot + '</p>' : '') + '</div>';
     }
     function P(id) { return S.G.players.find(function (p) { return p.id === id; }); }
     function wordCard(full) {
@@ -464,7 +474,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         var list = S.G.players.filter(function (p) { return now ? p.hint !== undefined && p.batch === filterBatch : (p.hint !== undefined || (p.hints && p.hints.length)); });
         if (!list.length) return '';
         return '<div class="list">' + list.map(function (p) {
-            return '<div class="row"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div><div class="h">' + hintsTxt(p, now) + '</div></div></div>';
+            return '<div class="row"><span class="a">' + pav(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + (p.id === S.me.id ? ' (أنت)' : '') + '</div><div class="h">' + hintsTxt(p, now) + '</div></div></div>';
         }).join('') + '</div>';
     }
 
@@ -512,7 +522,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
                     (k === 'runoff' ? '<p class="why">تعادلت الأصوات بين <b>' + tied.map(esc).join('</b> و<b>') + '</b>، فاختار واحد منهم بس.<br>لو واحد أخذ أصوات أكثر ينكشف، ولو تعادلوا مرة ثانية ما أحد ينكشف ويفوز برا السالفة.</p>' : '') +
                     '<div class="list">' + cands.map(function (p) {
                     var ok = k !== 'runoff' || (G.runoff || []).indexOf(p.id) >= 0;
-                    return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + LK.avatarSvg(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + hintsTxt(p) + '</div></div><span class="radio"></span></div>';
+                    return '<div class="row pick' + (S.pickVote === p.id ? ' sel' : '') + (ok ? '' : ' dim') + '" data-vote="' + p.id + '"><span class="a">' + pav(p, 42) + '</span><div class="col"><div class="n">' + esc(p.name) + '</div><div class="h">' + hintsTxt(p) + '</div></div><span class="radio"></span></div>';
                 }).join('') + '</div>' + (S.pickVote ? '<div class="stick"><button class="btn" type="button" data-act="vote">تأكيد التصويت على ' + esc((P(S.pickVote) || {}).name || '') + '</button><div class="lock">🔒 تصويتك سري ولا يتغيّر بعد التأكيد</div></div>' : '<div class="lock">اضغط على اللاعب اللي تشك فيه</div>') + '</div>';
             }
         }
@@ -538,7 +548,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
             var mineG = (G.guessers || []).indexOf(S.me.id) >= 0, meP = P(S.me.id) || {};
             if (mineG) html = '<div class="card big"><div class="e">' + (meP.guessOk ? '🎯' : '❌') + '</div><h2>' + (meP.guessOk ? 'اخترت الكلمة الصح!' : 'اختيار غلط') + '</h2><p>الكلمة كانت <b style="color:#fff">' + esc(G.words.word) + '</b>' + (meP.guess && !meP.guessOk ? ' · اخترت «' + esc(meP.guess) + '»' : !meP.guess ? ' · ما اخترت شي' : '') + '</p></div>';
             else html = '<div class="card big"><div class="e">' + (G.guessOk ? '🎯' : '❌') + '</div><h2>' + (G.guessOk ? 'عرفوا كلمتكم!' : 'ما عرفوا كلمتكم') + '</h2><p>الكلمة: <b style="color:#fff">' + esc(G.words.word) + '</b></p>' +
-                '<div class="whos">' + (G.guessers || []).map(function (id) { var q = P(id); if (!q) return ''; return '<div class="row"><span class="a">' + LK.avatarSvg(q, 42) + '</span><div class="col"><div class="n">' + esc(q.name) + '</div><div class="h">' + (q.guess ? 'اختار «' + esc(q.guess) + '»' : 'ما اختار') + '</div></div><b>' + (q.guessOk ? '✅' : '❌') + '</b></div>'; }).join('') + '</div></div>';
+                '<div class="whos">' + (G.guessers || []).map(function (id) { var q = P(id); if (!q) return ''; return '<div class="row"><span class="a">' + pav(q, 42) + '</span><div class="col"><div class="n">' + esc(q.name) + '</div><div class="h">' + (q.guess ? 'اختار «' + esc(q.guess) + '»' : 'ما اختار') + '</div></div><b>' + (q.guessOk ? '✅' : '❌') + '</b></div>'; }).join('') + '</div></div>';
         }
         else if (k === 'score') {
             var L = G.last || {}, myD = (L.pts || {})[S.me.id] || 0, myT = (G.scores || {})[S.me.id] || 0, wasOut = (L.outs || []).indexOf(S.me.id) >= 0;

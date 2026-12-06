@@ -132,6 +132,9 @@ button { font-family: inherit; cursor: pointer; }
 .vc.voted .num { background: linear-gradient(180deg, #5fae80, #3f8a5d); }
 .vc .ph { flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.06); border: 3px solid rgba(214,202,255,.35); }
 .vc .ph svg { width: 100%; height: 100%; display: block; }
+.avw { position: relative; display: block; width: 100%; height: 100%; }
+.avw svg { width: 100%; height: 100%; display: block; }
+.avw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .vc .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .vc .nm { font-size: 22px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vc .hs { display: flex; gap: 6px; flex-wrap: wrap; max-height: 64px; overflow: hidden; }
@@ -253,12 +256,13 @@ button { font-family: inherit; cursor: pointer; }
 .scorep.sm .sr { padding: 4px 10px; } .scorep.sm .sr .av { width: 26px; height: 26px; } .scorep.sm .sr .nm { font-size: 15px; } .scorep.sm .sr .t { font-size: 18px; } .scorep.sm .sr .d { font-size: 13px; min-width: 44px; }
 
 /* عنوان اللحظات الكبيرة */
-.caption { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
+/* العنوان تحت الشاشة: صغير ونازل لتحت عشان ما يغطي الشخصية وبطاقة اسمها بلقطات الكشف (oc-scene.js ← hero) */
+.caption { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .caption.on { opacity: 1; }
 .caption.mid { bottom: auto; top: 40%; }
-.caption .k { font-size: 56px; font-weight: 700; text-shadow: 0 4px 22px rgba(0,0,0,.85), 0 0 2px #000; line-height: 1.2; }
-.caption .s { font-size: 23px; font-weight: 700; color: #f1ecff; text-shadow: 0 2px 12px rgba(0,0,0,.9); margin-top: 6px; }
-.caption .tag { display: inline-block; margin-top: 10px; padding: 6px 18px; border-radius: 999px; font-size: 21px; font-weight: 700; }
+.caption .k { font-size: 44px; font-weight: 700; text-shadow: 0 4px 22px rgba(0,0,0,.85), 0 0 2px #000; line-height: 1.2; }
+.caption .s { font-size: 20px; font-weight: 700; color: #f1ecff; text-shadow: 0 2px 12px rgba(0,0,0,.9); margin-top: 4px; }
+.caption .tag { display: inline-block; margin-top: 8px; padding: 5px 16px; border-radius: 999px; font-size: 17px; font-weight: 700; }
 .letterbox::before, .letterbox::after { content: ''; position: absolute; inset-inline: 0; height: 0; background: #000; transition: height .6s; pointer-events: none; }
 .letterbox::before { top: 0; } .letterbox::after { bottom: 0; }
 .letterbox.on::before, .letterbox.on::after { height: 7%; }
@@ -591,9 +595,24 @@ body.inlobby .vignette { opacity: .6; }
     import('./oc-scene.js').then(function (mod) {
         // جودة الرسومات من الإعدادات (تلقائي = حسب قوة الجهاز، oc-gfx.js)
         var gfx = (NET.setup() || {}).gfx || 'auto';
-        try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, now: NET.now() }; }, { gfx: gfx, level: window.OCGfx ? OCGfx.resolve(gfx) : 'mid' }); }
+        try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, now: NET.now(), safe: safeZone() }; }, { gfx: gfx, level: window.OCGfx ? OCGfx.resolve(gfx) : 'mid' }); }
         catch (e) { fallback(e); }
     }).catch(fallback);
+    /**
+     * المساحة الفاضية بالشاشة (نسبة من الطول) بين اللي فوق (الهيدر، عنوان المرحلة، لوحة نتيجة التصويت) واللي تحت
+     * (الكلام، شريط الاسم، الأزرار). لقطات الكشف بالمشهد (oc-scene.js ← hero) تحط الشخصية وبطاقة اسمها فيها، فما يغطيها شي
+     */
+    function safeZone() {
+        var H = innerHeight || 1, top = 0, bot = 1;
+        var hd = document.querySelector('header'); if (hd) top = hd.getBoundingClientRect().bottom / H;
+        if ($('letterbox').classList.contains('on')) { top = Math.max(top, 0.07); bot = 0.93; }   // الأشرطة السينمائية فوق وتحت
+        ['banner', 'tallyp'].forEach(function (id) { var e = $(id); if (!e.classList.contains('hide')) top = Math.max(top, e.getBoundingClientRect().bottom / H); });
+        [['caption', 'on'], ['lower', 'on'], ['nextBtn'], ['skipBtn'], ['endVoteBtn']].forEach(function (x) {
+            var e = $(x[0]); if (x[1] ? !e.classList.contains(x[1]) : e.classList.contains('hide')) return;
+            var r = e.getBoundingClientRect(); if (r.height) bot = Math.min(bot, r.top / H);
+        });
+        return { top: top, bot: bot };
+    }
     function fallback(e) { try { console.warn('3D unavailable', e); } catch (x) { } $('stage').innerHTML = '<div class="fallback">برا السالفة</div>'; }
 
     // ---------------------------------------------------------------- اللوبي
@@ -794,7 +813,13 @@ body.inlobby .vignette { opacity: .6; }
     }
 
     // ---------------------------------------------------------------- الرسم
-    function av(p, size) { return LK.avatarSvg(p, size || 40); }
+    // صورة اللاعب بكل لوحات المباراة (التصويت، النتيجة، التخمين، النقاط): صورة تيك توك من الغرفة لو موثّق،
+    // والشخصية المرسومة تحتها (تبان لو ما عنده صورة أو ما تحمّلت)
+    function av(p, size) {
+        var rp = S.room && S.room.players.find(function (q) { return q.id === p.id; }), svg = LK.avatarSvg(p, size || 40);
+        if (!rp || !rp.avatar) return svg;
+        return '<span class="avw">' + svg + '<img src="' + esc(absUrl(rp.avatar)) + '" alt="" loading="lazy" onerror="this.remove()"></span>';
+    }
     function P(id) { return S.G && S.G.players.find(function (p) { return p.id === id; }); }
     function render() {
         var R = S.room, G = S.G, inLobby = !!R && !R.started;
