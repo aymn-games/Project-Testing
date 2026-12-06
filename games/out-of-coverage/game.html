@@ -995,7 +995,6 @@ body.inlobby .vignette { opacity: .6; }
     // شاشة المذيع: نافذة فيها باركود الجوال (مخفي لين يضغط، ويختفي بعد 20 ثانية)، والنافذة المنفصلة خيار ثاني
     function ctrlUrl() { var h = NET.hostSession(); return h && h.code ? new URL('control.html', location.href).href + '?code=' + h.code + '#t=' + h.token : null; }
     function openCtrlWindow() {
-        if (window.OCDemoOpenCtrl) return window.OCDemoOpenCtrl();   // نسخة التجربة: لوحة بنفس الصفحة
         var u = ctrlUrl(); if (u) window.open(u, 'oc-ctrl', 'popup,width=520,height=900');
     }
     var ctrlT = null;
