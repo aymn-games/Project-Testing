@@ -220,8 +220,15 @@ button { font-family: inherit; cursor: pointer; }
 .tallyp.many .tt .ph { width: 34px; height: 34px; border-width: 2px; } .tallyp.many .tt b { font-size: 16px; } .tallyp.many .tt .n { min-width: 34px; height: 34px; font-size: 19px; border-radius: 10px; }
 .tallyp.many .tc { padding: 8px 10px; gap: 5px; border-radius: 16px; } .tallyp.many .by > span { font-size: 12px; } .tallyp.many .by > span i { width: 18px; height: 18px; }
 .tallyp .nov { font-size: 15px; font-weight: 700; color: var(--mute); text-align: center; }
-.tallyp .tf { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; font-size: 30px; font-weight: 800; text-align: center; text-shadow: 0 3px 16px rgba(0,0,0,.9), 0 0 2px #000; animation: rise .4s ease both; }
-.tallyp .tf small { font-size: 18px; font-weight: 700; color: #ece6ff; }
+.tallyp .tf { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; text-align: center; font-weight: 800; text-shadow: 0 3px 16px rgba(0,0,0,.9), 0 0 2px #000; animation: rise .4s ease both; }
+.tallyp .tf .l1 { font-size: 32px; line-height: 1.25; }
+.tallyp .tf .l2 { font-size: 25px; line-height: 1.3; }
+.tallyp .tf .l3 { font-size: 17px; font-weight: 800; color: #ece6ff; letter-spacing: .2px; }
+.tallyp .tf mark { padding: 0 .35em; margin: 0 .12em; border-radius: 10px; color: #fff; font-weight: 900; text-shadow: 0 2px 6px rgba(0,0,0,.35); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tallyp.many .tf .l1 { font-size: 26px; } .tallyp.many .tf .l2 { font-size: 21px; } .tallyp.many .tf .l3 { font-size: 15px; } .tallyp.many .tf { gap: 5px; }
+.tallyp .tf mark.out { background: linear-gradient(180deg, #ff6b6b, #d93a4a); box-shadow: 0 4px 14px rgba(217,58,74,.45); }
+.tallyp .tf mark.inn { background: linear-gradient(180deg, #6ea8ff, #3b6fd8); box-shadow: 0 4px 14px rgba(59,111,216,.45); }
+.tallyp .tf mark.tie { background: linear-gradient(180deg, #fbbf24, #d98c0a); color: #2a1a00; text-shadow: none; box-shadow: 0 4px 14px rgba(217,140,10,.4); }
 
 /* عنوان اللحظات الكبيرة */
 .caption { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
@@ -924,7 +931,7 @@ body.inlobby .vignette { opacity: .6; }
         if (key !== tallyKey) {
             tallyKey = key;
             var a = P(G.accused), many = rows.length > 6 || G.players.length > 16 || innerHeight < 640, narrow = innerWidth < 760;   // الشاشات القصيرة: بطاقات أصغر
-            box.style.setProperty('--tc', Math.max(1, Math.min(rows.length, narrow ? 2 : many ? 4 : 3)));
+            box.style.setProperty('--tc', Math.max(1, Math.min(rows.length, narrow ? 2 : innerHeight < 640 ? 5 : many ? 4 : 3)));
             box.classList.toggle('many', many);
             var head = '<div class="th">🗳️ نتيجة التصويت' + (G.tally1 && G.runoff ? '<small>بعد التصويت الفاصل</small>' : '<small>مين صوّت على مين</small>') + '</div>';
             var grid = rows.length ? '<div class="tg">' + rows.map(function (p) {
@@ -938,12 +945,19 @@ body.inlobby .vignette { opacity: .6; }
             }).join('') + '</div>' : '<div class="nov">ما أحد صوّت</div>';
             // تحت اللوحة: مين برا السالفة ومين اللي بيجاوب (بعد الانكشاف)
             var foot = '';
+            var mk = function (cls, t) { return '<mark class="' + cls + '">' + t + '</mark>'; };
             if (k === 'unmask' && a) {
-                foot = G.accusedOut
-                    ? '<div class="tf">📵 ' + esc(a.name) + ' برا السالفة' + (G.settings.finalGuess ? '<small>🎯 هو اللي بيجاوب: يختار كلمة الأغلبية من ٨ خيارات بجواله</small>' : '') + '</div>'
-                    : '<div class="tf">📶 ' + esc(a.name) + ' كان داخل السالفة<small>📵 برا السالفة: ' + (G.outs || []).map(P).filter(Boolean).map(function (q) { return esc(q.name); }).join(' و') + ' — نجا من التصويت' + (G.settings.finalGuess ? '، وهو اللي بيجاوب' : '') + '</small></div>';
+                var guessTxt = G.settings.finalGuess ? '🎯 هو اللي بيجاوب · يختار كلمة الأغلبية من ٨ خيارات' : '';
+                if (G.accusedOut) {
+                    foot = '<div class="tf"><div class="l1">📵 ' + mk('out', esc(a.name)) + ' برا السالفة!</div>' + (guessTxt ? '<div class="l3">' + guessTxt + '</div>' : '') + '</div>';
+                } else {
+                    var ro = (G.outs || []).map(P).filter(Boolean).map(function (q) { return mk('out', esc(q.name)); }).join(' و');
+                    foot = '<div class="tf"><div class="l1">📶 ' + mk('inn', esc(a.name)) + ' بريء</div>' +
+                        (ro ? '<div class="l2">📵 برا السالفة: ' + ro + '</div>' : '') +
+                        '<div class="l3">نجا من التصويت' + (guessTxt ? ' · ' + guessTxt : '') + '</div></div>';
+                }
             } else if (!G.accused) {
-                foot = '<div class="tf">⚖️ ما أحد انكشف!<small>' + (G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت') + '</small></div>';
+                foot = '<div class="tf"><div class="l1">⚖️ ' + mk('tie', 'ما أحد انكشف!') + '</div><div class="l3">' + (G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت') + '</div></div>';
             }
             box.innerHTML = head + grid + foot;
         }
