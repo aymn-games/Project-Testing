@@ -311,7 +311,8 @@ test('الدخول بحساب الموقع (نفس المافيا): الاسم �
     assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
     assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
     var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
-    assert.deepEqual(shown, ['maxPlayers', 'outsiders', 'parts', 'rounds', 'gfx']);
+    assert.deepEqual(shown, ['maxPlayers', 'gfx']);
+    assert.deepEqual(Set.LOBBY.map(function (f) { return f.k; }), ['outsiders', 'parts', 'rounds']);   // تنختار من اللوبي
 });
 
 test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها التصويت', function () {

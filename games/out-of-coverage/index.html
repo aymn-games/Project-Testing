@@ -74,8 +74,8 @@
     }, function () { net.send({ t: 'schema' }); });
 
     function field(k) { var r = null; schema.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) r = f; }); }); return r; }
-    // نفس منطق الخادم (coverage-settings.minPlayers)
-    function minPlayers(s) { return Math.max(4, (s.outsiders || 1) * 2 + 2); }
+    // أقل حجم للغرفة 4 (عدد برا السالفة والجولات والتلميحات تنختار من اللوبي بعد ما يدخل اللاعبين)
+    function minPlayers() { return 4; }
 
     function control(f) {
         if (f.t === 'text') return '<input class="tin" type="text" maxlength="' + (f.max || 16) + '" placeholder="' + esc(f.ph || '') + '" value="' + esc(cur[f.k] || '') + '" data-tk="' + f.k + '" aria-label="' + esc(f.n) + '" autocomplete="off" spellcheck="false">';

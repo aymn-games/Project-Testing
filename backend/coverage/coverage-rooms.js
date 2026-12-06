@@ -62,7 +62,7 @@ function createHub(deps) {
     function publicRoom(room) {
         var ingame = room.game ? room.game.G.players.map(function (p) { return p.id; }) : [];
         return {
-            code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.minPlayers(room.settings),
+            code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.MIN_ROOM,   // اللوبي يحتاج 4، وعدد برا السالفة ينحد بعدد اللاعبين بنافذة «إعدادات المباراة»
             hostOnline: !!room.hostConn, matches: room.matches, scores: room.scores,
             players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: p.avatar || null, frame: p.frame || null, entrance: p.entrance || null, tiktok: p.tiktok || null, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; }),
             chat: room.chat.slice(-CHAT_KEEP)
@@ -152,7 +152,7 @@ function createHub(deps) {
     function message(c, msg) {
         var t = msg && msg.t, room = c.code ? rooms[c.code] : null;
         if (t === 'ping') return send(c, { t: 'pong', k: msg.k, now: now() });
-        if (t === 'schema') return send(c, { t: 'schema', schema: Settings.SCHEMA });
+        if (t === 'schema') return send(c, { t: 'schema', schema: Settings.SCHEMA, lobby: Settings.LOBBY });
 
         if (t === 'host') {
             var r = msg.code && rooms[msg.code];

@@ -20,17 +20,23 @@ var MAX_OUTSIDERS = 3;
 var SCHEMA = [
     { id: 'players', n: 'اللاعبين', f: [
         { k: 'maxPlayers', n: 'عدد اللاعبين بالمباراة', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 1, d: 16, type: true,
-            desc: 'من ' + MIN_ROOM + ' لين ' + MAX_ROOM + ' لاعب، وتقدر تكتب الرقم' },
-        { k: 'outsiders', n: 'كم واحد برا السالفة', t: 'num', min: 1, max: MAX_OUTSIDERS, step: 1, d: 1,
-            desc: 'بحد أعلى ' + MAX_OUTSIDERS + ' لاعبين' }
+            desc: 'من ' + MIN_ROOM + ' لين ' + MAX_ROOM + ' لاعب، وتقدر تكتب الرقم' }
     ] },
     { id: 'match', n: 'المباراة', f: [
-        { k: 'parts', n: 'عدد الجولات', t: 'pick', d: 2, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
-            desc: 'كل جولة كلمة جديدة وبرا السالفة جديد، والفوز لأكثر واحد نقاط' },
-        { k: 'rounds', n: 'عدد التلميحات', t: 'pick', d: 1, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
-            desc: 'كل لاعب يكتب هالعدد من التلميحات بكل جولة' },
         { k: 'gfx', n: 'الرسومات', t: 'pick', d: 'auto', o: GFX_OPTIONS, desc: 'تلقائي: يختارها النظام حسب قوة جهازك' }
     ] }
+];
+
+// إعدادات المباراة اللي تنختار من اللوبي بعد ما يدخل اللاعبين (نافذة «إعدادات المباراة» بزر «ابدأ المباراة»
+// بـgames/out-of-coverage/game.html، نفس نافذة «اختر الأدوار» بنسخة القرية بالمافيا). الخادم يرسلها مع المخطط بـ lobby.
+// عدد برا السالفة بالنافذة ينحد كمان بعدد اللاعبين الحالي (minPlayers تحت).
+var LOBBY = [
+    { k: 'outsiders', n: 'كم واحد برا السالفة', t: 'num', min: 1, max: MAX_OUTSIDERS, step: 1, d: 1,
+        desc: 'بحد أعلى ' + MAX_OUTSIDERS + '، ودايم أقل من نص اللاعبين' },
+    { k: 'parts', n: 'عدد الجولات', t: 'pick', d: 2, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
+        desc: 'كل جولة كلمة جديدة وبرا السالفة جديد، والفوز لأكثر واحد نقاط' },
+    { k: 'rounds', n: 'عدد التلميحات', t: 'pick', d: 1, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
+        desc: 'كل لاعب يكتب هالعدد من التلميحات بكل جولة' }
 ];
 
 // خيارات اللعب الثابتة: ما تطلع بالشاشة، وتاخذ قيمها الافتراضية (الخادم يقبلها بس للاختبارات)
@@ -43,7 +49,7 @@ var HIDDEN = [
     { k: 'voteSec', t: 'num', min: 10, max: 60, step: 5, d: 20 },
     { k: 'guessSec', t: 'num', min: 10, max: 60, step: 5, d: 20 }
 ];
-var ALL_FIELDS = [].concat.apply([], SCHEMA.map(function (g) { return g.f; })).concat(HIDDEN);
+var ALL_FIELDS = [].concat.apply([], SCHEMA.map(function (g) { return g.f; })).concat(LOBBY, HIDDEN);
 
 var DEFAULTS = {};
 ALL_FIELDS.forEach(function (f) { DEFAULTS[f.k] = f.d; });
@@ -69,4 +75,4 @@ function validate(input) {
 /** أقل عدد: 4، وبرا السالفة دايم أقل من نص اللاعبين (عشان الأغلبية لها معنى). */
 function minPlayers(s) { return Math.max(MIN_ROOM, (s.outsiders || 1) * 2 + 2); }
 
-module.exports = { SCHEMA: SCHEMA, HIDDEN: HIDDEN, DEFAULTS: DEFAULTS, validate: validate, minPlayers: minPlayers, MIN_ROOM: MIN_ROOM, MAX_ROOM: MAX_ROOM };
+module.exports = { SCHEMA: SCHEMA, LOBBY: LOBBY, HIDDEN: HIDDEN, DEFAULTS: DEFAULTS, validate: validate, minPlayers: minPlayers, MIN_ROOM: MIN_ROOM, MAX_ROOM: MAX_ROOM };

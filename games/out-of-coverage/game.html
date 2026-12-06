@@ -309,6 +309,23 @@ button { font-family: inherit; cursor: pointer; }
 .cdlg .warn { margin-top: 10px; padding: 10px 14px; border-radius: 16px; background: rgba(226,160,90,.1); border: 2px solid rgba(226,160,90,.3); color: #f3dcc0; font-size: 13px; font-weight: 600; line-height: 1.6; }
 .cdlg .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .cdlg .acts button { height: 50px; border-radius: 16px; font: 800 15px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; border: 2px solid rgba(214,202,255,.26); background: linear-gradient(180deg, rgba(220,210,255,.13), rgba(220,210,255,.06)); color: #e4dcff; }
+/* نافذة «إعدادات المباراة» بزر «ابدأ المباراة» باللوبي (نفس «اختر الأدوار» بقرية المافيا): العنوان يمين والعنصر يسار */
+.msdlg .box { width: min(480px, 100%); text-align: right; }
+.msdlg h3, .msdlg .k { text-align: center; }
+.msdlg .k { margin-bottom: 4px; color: var(--c2); font-size: 13.5px; font-weight: 700; }
+.msdlg .rows { display: grid; gap: 10px; margin: 16px 0 6px; }
+.msrow { direction: rtl; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); }
+.msrow .lbl { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: right; }
+.msrow .lbl b { font-size: 16px; font-weight: 700; }
+.msrow .lbl small { color: #a49dba; font-size: 12.5px; font-weight: 500; line-height: 1.5; }
+.msrow .ctl { flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
+.msrow .ctl button { min-width: 38px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: #cfc8e6; font: 700 16px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; }
+.msrow .ctl button:hover:not([disabled]) { background: rgba(255,255,255,.07); color: #fff; }
+.msrow .ctl button.on { color: #fff; background: rgba(139,92,246,.24); border-color: var(--c-bd); box-shadow: 0 0 12px rgba(167,139,250,.35); }
+.msrow .ctl button[disabled] { opacity: .3; cursor: not-allowed; }
+.msrow .ctl output { min-width: 34px; text-align: center; font-size: 18px; font-weight: 800; color: var(--c3); font-variant-numeric: tabular-nums; }
+.msdlg .acts { grid-template-columns: 2fr 1fr; }
+.msdlg .acts .go { border: none; background: linear-gradient(90deg, var(--g1), var(--g2)); color: #fff; box-shadow: 0 10px 28px rgba(139,92,246,.4); }
 .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,10,20,.94); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; animation: rise .3s ease; z-index: 9; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 18px; background: radial-gradient(ellipse at center, #1f1638, #0b0814 70%); }
 
@@ -511,6 +528,14 @@ body.inlobby .vignette { opacity: .6; }
     <div class="lower" id="lower"><span class="av" id="lowerAv"></span><div><b id="lowerName"></b><small id="lowerSub"></small></div></div>
     <div class="status hide" id="status">جاري الاتصال بالخادم…</div>
     <div class="toast hide" id="toast" role="status"></div>
+    <div class="cdlg msdlg hide" id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setDlgT">
+        <div class="box">
+            <div class="k" id="setDlgK"></div>
+            <h3 id="setDlgT">إعدادات المباراة</h3>
+            <div class="rows" id="setRows"></div>
+            <div class="acts"><button type="button" class="go" id="setGo">يلا نبدأ 🚀</button><button type="button" id="setClose">رجوع</button></div>
+        </div>
+    </div>
     <div class="cdlg hide" id="ctrlDlg" role="dialog" aria-modal="true" aria-labelledby="ctrlDlgT">
         <div class="box">
             <h3 id="ctrlDlgT">🎛️ شاشة المذيع</h3>
@@ -536,7 +561,8 @@ body.inlobby .vignette { opacity: .6; }
 
     // ---------------------------------------------------------------- الاتصال
     var net = NET.connect(function (m) {
-        if (m.t === 'welcome') {
+        if (m.t === 'schema') { S.lobbyFields = m.lobby || []; if (pick) renderSetDlg(); }
+        else if (m.t === 'welcome') {
             S.code = m.code; NET.hostSession({ code: m.code, token: m.token });
             $('codeChip').textContent = m.code; $('codeChip').classList.remove('hide');
             $('lcode').textContent = m.code; makeQr();
@@ -548,7 +574,8 @@ body.inlobby .vignette { opacity: .6; }
                 if (S.G) { S.G = null; resetMatch(); }
                 // دخول لاعب للوبي بدون صوت (بطلب صاحب المنصة)؛ الطلعة بس لها صوت
                 if (before > m.room.players.length) SFX.cue('leave');
-            }
+                if (pick) renderSetDlg();   // نافذة «إعدادات المباراة» مفتوحة: عدد اللاعبين وحد برا السالفة يتحدثون
+            } else if (pick) { $('setDlg').classList.add('hide'); pick = null; }
             render();
         } else if (m.t === 'state') { if (S.room && S.room.started) onState(m.G); }
         else if (m.t === 'err') { toast(m.err); render(); }
@@ -557,6 +584,7 @@ body.inlobby .vignette { opacity: .6; }
         // إنشاء الغرفة (أو الرجوع لها) بإعدادات شاشة الإعدادات
         var h = NET.hostSession() || {};
         net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || undefined });
+        if (!S.lobbyFields) net.send({ t: 'schema' });   // حقول نافذة «إعدادات المباراة» (coverage-settings.LOBBY)
     }, function (ok) { $('status').classList.toggle('hide', ok); });
 
     // ---------------------------------------------------------------- المسرح ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة)
@@ -649,7 +677,58 @@ body.inlobby .vignette { opacity: .6; }
     $('roster').addEventListener('click', function (e) {
         var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') });
     });
-    $('startBtn').onclick = function () { this.disabled = true; SFX.cue('start'); net.send({ t: 'start' }); };
+    // «ابدأ المباراة» يفتح نافذة «إعدادات المباراة» (نفس «اختر الأدوار» بقرية المافيا): كم واحد برا السالفة (ينحد بعدد
+    // اللاعبين الحالي) وعدد الجولات وعدد التلميحات. «يلا نبدأ» يحفظها بالغرفة وبالجهاز (للمرة الجاية) ويبدأ
+    var pick = null;
+    function maxOuts(f) { var n = S.room ? S.room.players.length : 0; return Math.max(f.min, Math.min(f.max, Math.floor((n - 2) / 2))); }
+    function setRow(f) {
+        var v = pick[f.k], ctl;
+        if (f.t === 'num') {
+            var top = f.k === 'outsiders' ? maxOuts(f) : f.max;
+            if (v > top) v = pick[f.k] = top;
+            ctl = '<button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص"' + (v <= f.min ? ' disabled' : '') + '>−</button><output>' + v + '</output>' +
+                '<button type="button" data-k="' + f.k + '" data-d="1" aria-label="زيادة"' + (v >= top ? ' disabled' : '') + '>+</button>';
+        } else ctl = f.o.map(function (o) {
+            var on = String(o.v) === String(v);
+            return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-k="' + f.k + '" data-v="' + esc(o.v) + '">' + esc(o.n) + '</button>';
+        }).join('');
+        var d = f.desc || '';
+        if (f.k === 'outsiders' && maxOuts(f) < f.max) d = 'مع ' + S.room.players.length + ' لاعبين تقدر لين ' + maxOuts(f) + '، ودايم أقل من نص اللاعبين';
+        return '<div class="msrow"><span class="lbl"><b>' + esc(f.n) + '</b>' + (d ? '<small>' + esc(d) + '</small>' : '') + '</span><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>';
+    }
+    function renderSetDlg() {
+        var F = S.lobbyFields || [], n = S.room ? S.room.players.length : 0, need = S.room ? S.room.minPlayers : 4;
+        F.forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room && S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
+        $('setDlgK').textContent = '👥 ' + (S.room ? S.room.players.length : 0) + ' لاعبين باللوبي';
+        $('setRows').innerHTML = F.length ? F.map(setRow).join('') : '<div class="spinner"></div>';
+        $('setGo').disabled = !F.length || n < need;
+        $('setGo').textContent = n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
+    }
+    function closeSetDlg() { $('setDlg').classList.add('hide'); pick = null; render(); }
+    $('startBtn').onclick = function () {
+        if (!S.room) return;
+        pick = {};
+        if (!S.lobbyFields) net.send({ t: 'schema' });
+        $('setDlg').classList.remove('hide'); renderSetDlg();
+    };
+    $('setRows').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-k]'); if (!b || !pick || b.disabled) return;
+        var k = b.getAttribute('data-k'), f = (S.lobbyFields || []).filter(function (x) { return x.k === k; })[0]; if (!f) return;
+        if (f.t === 'num') pick[k] = Math.max(f.min, Math.min(f.k === 'outsiders' ? maxOuts(f) : f.max, (pick[k] || f.d) + f.step * Number(b.getAttribute('data-d'))));
+        else { var hit = f.o.filter(function (o) { return String(o.v) === b.getAttribute('data-v'); })[0]; if (hit) pick[k] = hit.v; }
+        renderSetDlg();
+    });
+    $('setGo').onclick = function () {
+        if (!pick || !S.room) return;
+        (S.lobbyFields || []).forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
+        var st = Object.assign({}, S.room.settings, pick);
+        NET.setup(Object.assign({}, NET.setup() || {}, pick));
+        $('setDlg').classList.add('hide'); pick = null;
+        $('startBtn').disabled = true; SFX.cue('start');
+        net.send({ t: 'settings', settings: st }); net.send({ t: 'start' });
+    };
+    $('setClose').onclick = closeSetDlg;
+    $('setDlg').addEventListener('click', function (e) { if (e.target === this) closeSetDlg(); });
 
     // ---------------------------------------------------------------- الحالة ← المؤثرات
     var prev = { seq: -1, k: '', sent: 0, voted: 0, mid: '', reported: '', shot: -1, count: 0, phrase: -1, fw: 0, sec: -1 };
@@ -1167,7 +1246,11 @@ body.inlobby .vignette { opacity: .6; }
     $('ctrlWin').onclick = function () { closeCtrlDlg(); openCtrlWindow(); };
     $('ctrlClose').onclick = closeCtrlDlg;
     $('ctrlDlg').addEventListener('click', function (e) { if (e.target === this) closeCtrlDlg(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('ctrlDlg').classList.contains('hide')) closeCtrlDlg(); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (!$('ctrlDlg').classList.contains('hide')) closeCtrlDlg();
+        if (!$('setDlg').classList.contains('hide')) closeSetDlg();
+    });
     $('exitBtn').onclick = function () {
         if (!confirm('تقفل الغرفة وترجع لمكتبة الألعاب؟')) return;
         net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 200);
