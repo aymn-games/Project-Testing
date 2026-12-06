@@ -369,6 +369,20 @@ button { font-family: inherit; cursor: pointer; }
 .msrow .ctl output small { font-size: 15px; font-weight: 800; margin-inline-start: 2px; color: #a49dba; }
 .msrow .ctl output { min-width: 34px; text-align: center; font-size: 23px; font-weight: 900; color: var(--c3); font-variant-numeric: tabular-nums; }
 .msdlg .acts { grid-template-columns: 2fr 1fr; }
+/* طلعة النافذة: العنوان ينزل، والبطاقات تنوزّع وحدة ورا الثانية (تقلب وتطلع من تحت)، والأزرار آخر شي */
+.msdlg.deal { animation: fade .3s ease both; }
+.msdlg.deal h3, .msdlg.deal .k { animation: dlgTitle .5s cubic-bezier(.2,1.3,.4,1) both; }
+.msdlg.deal .k { animation-delay: .08s; }
+.msdlg.deal .rows { perspective: 1400px; }
+.msdlg.deal .msrow { animation: cardDeal .7s cubic-bezier(.2,1.25,.4,1) both; animation-delay: .18s; }
+.msdlg.deal .msrow:nth-child(2) { animation-delay: .3s; } .msdlg.deal .msrow:nth-child(3) { animation-delay: .42s; }
+.msdlg.deal .msrow:nth-child(4) { animation-delay: .54s; } .msdlg.deal .msrow:nth-child(5) { animation-delay: .66s; }
+.msdlg.deal .msrow:nth-child(n+6) { animation-delay: .78s; }
+.msdlg.deal .msrow .ico { animation: icoPop .55s cubic-bezier(.2,1.6,.4,1) both; animation-delay: inherit; }
+.msdlg.deal .acts { animation: rise .45s ease both; animation-delay: .7s; }
+@keyframes dlgTitle { from { opacity: 0; transform: translateY(-22px) scale(.9); } }
+@keyframes cardDeal { 0% { opacity: 0; transform: translateY(120px) rotateY(-35deg) rotateZ(6deg) scale(.7); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes icoPop { 0%, 30% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
 .msdlg .acts .go { border: none; background: linear-gradient(90deg, var(--g1), var(--g2)); color: #fff; box-shadow: 0 10px 28px rgba(139,92,246,.4); }
 .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,10,20,.94); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; animation: rise .3s ease; z-index: 9; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 18px; background: radial-gradient(ellipse at center, #1f1638, #0b0814 70%); }
@@ -409,6 +423,14 @@ button { font-family: inherit; cursor: pointer; }
 #lobby .lcell { position: relative; min-width: 0; height: 100%; display: flex; align-items: center; animation: lrise .4s cubic-bezier(.2,1.3,.4,1) both; transition: opacity .3s; }
 #lobby .lcell.off { opacity: .45; }
 @keyframes lrise { from { opacity: 0; transform: translateY(14px); } }
+/* «ابدأ المباراة»: اللوبي والدخول يتسكّرون بحركة، وبعدها تطلع نافذة «إعدادات المباراة»؛ و«رجوع» يرجّعه بحركة */
+#lobby.closing { animation: lobOut .45s cubic-bezier(.5,0,.75,0) forwards; pointer-events: none; }
+#lobby.shut { opacity: 0; visibility: hidden; pointer-events: none; }
+#lobby.reopen { animation: lobIn .45s cubic-bezier(.2,1.2,.4,1) both; }
+#lobby.closing .lcell { animation: cellOut .35s ease forwards; animation-delay: calc(var(--ci, 0) * 12ms); }
+@keyframes lobOut { to { opacity: 0; transform: scale(.94) translateY(18px); filter: blur(8px); } }
+@keyframes lobIn { from { opacity: 0; transform: scale(.96) translateY(14px); filter: blur(6px); } }
+@keyframes cellOut { to { opacity: 0; transform: translateY(26px) scale(.8); } }
 #lobby .lcell .pl { width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 8px 0 7px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
 #lobby .lcell .pl .av { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 1.5px solid var(--c); background: rgba(185,168,245,.2); }
 #lobby .lcell .pl .av svg { width: 100%; height: 100%; display: block; }
@@ -742,7 +764,11 @@ body.inlobby .vignette { opacity: .6; }
     });
     // «ابدأ المباراة» يفتح نافذة «إعدادات المباراة» (نفس «اختر الأدوار» بقرية المافيا): كم واحد برا السالفة (ينحد بعدد
     // اللاعبين الحالي) وعدد الجولات وعدد التلميحات، وأوقات كتابة التلميح والتصويت واختيار الكلمة. «يلا نبدأ» يحفظها بالغرفة وبالجهاز (للمرة الجاية) ويبدأ
-    var pick = null, dlgLive = false;   // dlgLive: النافذة مفتوحة وقت المباراة (تعديل) مو قبل البداية
+    var pick = null, dlgLive = false, dealt = false, lobT = 0;
+    // حركة توزيع البطاقات مرة وحدة مع فتح النافذة (أول رسم فيه الخيارات)، مو مع كل ضغطة
+    function dealIn() { var d = $('setDlg'); d.classList.remove('deal'); void d.offsetWidth; d.classList.add('deal'); setTimeout(function () { d.classList.remove('deal'); }, 1700); }
+    function openSetDlg() { dealt = false; $('setDlg').classList.remove('hide'); renderSetDlg(); }
+    function lobbyBack() { var l = $('lobby'); clearTimeout(lobT); l.classList.remove('closing', 'shut'); l.classList.add('reopen'); lobT = setTimeout(function () { l.classList.remove('reopen'); }, 500); }   // dlgLive: النافذة مفتوحة وقت المباراة (تعديل) مو قبل البداية
     function dlgFields() {
         if (!dlgLive) return S.lobbyFields || [];
         if (!S.lobbyFields || !S.schemaFields) return [];
@@ -783,15 +809,20 @@ body.inlobby .vignette { opacity: .6; }
         var sx = $('setRows').scrollLeft;   // البطاقات تتمرر يمين ويسار: نحافظ على مكانها مع كل ضغطة
         $('setRows').innerHTML = F.length ? F.map(setRow).join('') : '<div class="spinner"></div>';
         $('setRows').scrollLeft = sx;
+        if (F.length && !dealt) { dealt = true; dealIn(); }
         $('setGo').disabled = !F.length || (!dlgLive && n < need);
         $('setGo').textContent = dlgLive ? 'حفظ ✓' : n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
     }
-    function closeSetDlg() { $('setDlg').classList.add('hide'); pick = null; dlgLive = false; render(); }
+    function closeSetDlg() { var wasLobby = !dlgLive; $('setDlg').classList.add('hide'); pick = null; dlgLive = false; if (wasLobby) lobbyBack(); render(); }
     $('startBtn').onclick = function () {
         if (!S.room) return;
         pick = {}; dlgLive = false;
         if (!S.lobbyFields) net.send({ t: 'schema' });
-        $('setDlg').classList.remove('hide'); renderSetDlg();
+        // اللوبي والدخول يتسكّرون أول بحركة، وبعدها تطلع النافذة
+        var l = $('lobby'); clearTimeout(lobT); l.classList.remove('reopen');
+        Array.prototype.forEach.call(l.querySelectorAll('.lcell'), function (c, i) { c.style.setProperty('--ci', Math.min(i, 30)); });
+        l.classList.add('closing');
+        lobT = setTimeout(function () { l.classList.remove('closing'); l.classList.add('shut'); if (pick && !dlgLive) openSetDlg(); }, 460);
     };
     // زر «⚙️ الإعدادات» بالهيدر وقت المباراة: نفس النافذة بخيارات التعديل بس (coverage-settings.LIVE)
     $('setBtn').addEventListener('click', function (e) {
@@ -799,7 +830,7 @@ body.inlobby .vignette { opacity: .6; }
         e.preventDefault();
         pick = {}; dlgLive = true;
         if (!S.lobbyFields || !S.schemaFields) net.send({ t: 'schema' });
-        $('setDlg').classList.remove('hide'); renderSetDlg();
+        openSetDlg();
     });
     $('setRows').addEventListener('click', function (e) {
         var b = e.target.closest('button[data-k]'); if (!b || !pick || b.disabled) return;
@@ -902,6 +933,7 @@ body.inlobby .vignette { opacity: .6; }
     function render() {
         var R = S.room, G = S.G, inLobby = !!R && !R.started;
         $('lobby').classList.toggle('hide', !inLobby);
+        if (!inLobby) { clearTimeout(lobT); $('lobby').classList.remove('closing', 'shut', 'reopen'); }
         // باللوبي يفتح شاشة الإعدادات، ووقت المباراة يفتح نافذة تعديل الجولات والتلميحات والأوقات (liveSet)
         $('setBtn').classList.toggle('hide', !R || (!inLobby && (!G || G.stage.k === 'over')));
         document.body.classList.toggle('inlobby', inLobby);
