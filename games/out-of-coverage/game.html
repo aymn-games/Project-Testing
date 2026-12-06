@@ -230,6 +230,28 @@ button { font-family: inherit; cursor: pointer; }
 .tallyp .tf mark.inn { background: linear-gradient(180deg, #6ea8ff, #3b6fd8); box-shadow: 0 4px 14px rgba(59,111,216,.45); }
 .tallyp .tf mark.tie { background: linear-gradient(180deg, #fbbf24, #d98c0a); color: #2a1a00; text-shadow: none; box-shadow: 0 4px 14px rgba(217,140,10,.4); }
 
+/* نقاط الجولة (بين الجولات): الكلمتين ومين كان برا السالفة، وترتيب اللاعبين بمجموعهم ونقاط هالجولة */
+.scorep { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -48%); width: min(1060px, calc(100% - 36px)); max-height: calc(100% - 120px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 24px 26px; border-radius: 30px; background: linear-gradient(180deg, rgba(22,18,36,.92), rgba(14,12,24,.94)); border: 2px solid rgba(214,202,255,.16); box-shadow: 0 30px 80px rgba(0,0,0,.55); backdrop-filter: blur(8px); animation: rise .4s ease both; }
+.scorep .sh { text-align: center; }
+.scorep .sh b { display: block; font-size: 32px; font-weight: 800; }
+.scorep .sh span { display: block; margin-top: 2px; font-size: 16px; font-weight: 700; color: #ddd6f3; }
+.scorep .sw { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.scorep .sw > div { padding: 6px 16px; border-radius: 16px; background: rgba(255,255,255,.06); border: 2px solid rgba(214,202,255,.16); font-size: 15px; font-weight: 700; color: #ddd6f3; text-align: center; }
+.scorep .sw > div b { display: block; font-size: 22px; font-weight: 900; color: #fff; }
+.scorep .sw > div.out { border-color: rgba(255,107,107,.55); background: rgba(217,58,74,.14); }
+.scorep .sl { width: 100%; display: grid; grid-template-columns: repeat(var(--sc, 2), minmax(0, 1fr)); gap: 8px 14px; overflow: hidden; }
+.scorep .sr { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 12px; border-radius: 16px; background: rgba(255,255,255,.05); border: 2px solid rgba(214,202,255,.12); }
+.scorep .sr.top { border-color: rgba(255,214,122,.7); background: rgba(255,214,122,.1); }
+.scorep .sr .n { flex: none; width: 30px; text-align: center; font-size: 18px; font-weight: 900; color: #c9bff0; }
+.scorep .sr .av { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; }
+.scorep .sr .nm { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scorep .sr .tag { flex: none; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: #d93a4a; color: #fff; }
+.scorep .sr .d { flex: none; min-width: 54px; text-align: center; padding: 2px 8px; border-radius: 10px; font-size: 16px; font-weight: 900; background: rgba(134,239,172,.16); color: #86efac; }
+.scorep .sr .d.z { background: rgba(255,255,255,.06); color: var(--mute); }
+.scorep .sr .t { flex: none; min-width: 52px; text-align: center; font-size: 22px; font-weight: 900; }
+.scorep .sf { font-size: 15px; font-weight: 700; color: var(--mute); }
+.scorep.sm .sr { padding: 4px 10px; } .scorep.sm .sr .av { width: 26px; height: 26px; } .scorep.sm .sr .nm { font-size: 15px; } .scorep.sm .sr .t { font-size: 18px; } .scorep.sm .sr .d { font-size: 13px; min-width: 44px; }
+
 /* عنوان اللحظات الكبيرة */
 .caption { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .caption.on { opacity: 1; }
@@ -465,6 +487,7 @@ body.inlobby .vignette { opacity: .6; }
     <section class="votes hide" id="votes"></section>
     <section class="guessp hide" id="guessp"></section>
     <section class="tallyp hide" id="tallyp"></section>
+    <section class="scorep hide" id="scorep"></section>
     <div class="strip hide" id="strip"></div>
     <div class="caption" id="caption"><div class="k" id="capK"></div><div class="s" id="capS"></div><div id="capT"></div></div>
     <div class="confetti" id="confetti"></div>
@@ -665,7 +688,8 @@ body.inlobby .vignette { opacity: .6; }
         else if (k === 'unmask') { SFX.cue(G.accusedOut ? 'caught' : 'innocent'); if (G.accusedOut) setTimeout(function () { SFX.cue('static'); }, 350); flash(G.accusedOut ? '#ff5a5a' : '#8fb8ff'); }
         else if (k === 'guess') SFX.cue('guess');
         else if (k === 'guessed') { SFX.cue(G.guessOk ? 'guessOk' : 'guessFail'); flash(G.guessOk ? '#9ff0bf' : '#ff7a7a'); }
-        else if (k === 'over' && G.result && G.result.winner !== 'none') { SFX.cue('win'); setTimeout(function () { SFX.cue('cheer'); }, 450); confetti(G.result.winner); }
+        else if (k === 'score') SFX.cue('count');
+        else if (k === 'over' && G.result && G.result.winners.length) { SFX.cue('win'); setTimeout(function () { SFX.cue('cheer'); }, 450); confetti(); }
     }
     /** وميض ملوّن يغطي الشاشة لحظة ونفضة خفيفة (لحظة الكشف) */
     function flash(color) {
@@ -676,7 +700,7 @@ body.inlobby .vignette { opacity: .6; }
 
     // نقاط المنصة (إلزامي): مرة وحدة لكل مباراة، للاعبين الموثّقين بتيك توك بس (الأسماء هنا يكتبها اللاعب بنفسه)
     // نقاط المنصة وإحصائياتها (عملات أيمن، وقت لعب المذيع، مشاركات اللاعبين) — مرة وحدة لكل مباراة، حتى لو انفتحت الصفحة من جديد.
-    // تنرسل حتى لو انتهت بدون فائز (نقاط الإكمال)، والفوز لكل لاعبي الفريق الفائز (teamGame)
+    // تنرسل مرة وحدة بنهاية كل الجولات، حتى لو بدون فائز (نقاط الإكمال). لعبة فردية: الفوز لأكثر واحد نقاط (والمتعادلين بالأعلى)
     function reportPoints(G) {
         if (prev.reported === G.mid || !G.result) return;
         prev.reported = G.mid;
@@ -686,8 +710,8 @@ body.inlobby .vignette { opacity: .6; }
         var verified = G.players.filter(function (p) { return p.tiktok; });
         if (!verified.length) return;
         var pid = function (p) { return 'tiktok:' + p.tiktok; };
-        var winners = G.result.winner === 'none' ? [] : verified.filter(function (p) { return G.result.winner === 'out' ? p.out : !p.out; }).map(pid);
-        window.AGPAuth.reportMatchPoints({ players: verified.map(function (p) { return { id: pid(p), name: p.name }; }), winnerIds: winners, teamGame: true, durationMs: Math.max(0, (G.endedAt || NET.now()) - G.startedAt) });
+        var winners = verified.filter(function (p) { return G.result.winners.indexOf(p.id) >= 0; }).map(pid);
+        window.AGPAuth.reportMatchPoints({ players: verified.map(function (p) { return { id: pid(p), name: p.name }; }), winnerIds: winners, teamGame: false, durationMs: Math.max(0, (G.endedAt || NET.now()) - G.startedAt) });
     }
 
     // ---------------------------------------------------------------- الرسم
@@ -703,7 +727,7 @@ body.inlobby .vignette { opacity: .6; }
         renderMatch();
     }
     function hideMatch() {
-        ['banner', 'mini', 'timer', 'strip', 'over', 'votes', 'guessp', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
+        ['banner', 'mini', 'timer', 'strip', 'over', 'votes', 'guessp', 'tallyp', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
         $('hintsLayer').innerHTML = ''; $('phrases').innerHTML = ''; caption(null);
         $('letterbox').classList.remove('on'); $('dim').classList.remove('on'); $('spotv').classList.remove('on');
     }
@@ -711,11 +735,13 @@ body.inlobby .vignette { opacity: .6; }
     var TITLES = {
         intro: ['استعدوا…', 'بدأت برا السالفة'], deal: ['لا تكشف كلمتك', 'تم توزيع المعلومات السرية'],
         write: ['التلميحات', ''], show: ['التلميحات', ''], vote: ['التصويت السري', 'صوّتوا من جوالاتكم'],
-        runoff: ['تعادل!', 'تصويت فاصل بين المتعادلين'], reveal: ['لحظة الكشف', ''], unmask: ['لحظة الكشف', ''], guess: ['التخمين الأخير', ''], guessed: ['التخمين الأخير', '']
+        runoff: ['تعادل!', 'تصويت فاصل بين المتعادلين'], reveal: ['لحظة الكشف', ''], unmask: ['لحظة الكشف', ''], guess: ['التخمين الأخير', ''], guessed: ['التخمين الأخير', ''], score: ['نتيجة الجولة', '']
     };
-    var NEXT = { deal: 'التالي: التلميحات على دفعات', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النتيجة' };
+    var NEXT = { deal: 'التالي: التلميحات على دفعات', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النقاط' };
     // زر الركن للمراحل الثانية (التلميحات لها «التالي» بالنص، والتصويت «إنهاء التصويت»)
-    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الدفعة ⏭' };
+    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الدفعة ⏭', score: 'الجولة الجاية ⏭' };
+    /** «الجولة 2 من 3» (لو المباراة أكثر من جولة) */
+    function partTxt(G) { return G.parts > 1 ? 'الجولة ' + (G.part + 1) + ' من ' + G.parts : ''; }
 
     function renderMatch() {
         var G = S.G, k = G.stage.k, now = NET.now(), el = now - G.stage.at;
@@ -724,11 +750,11 @@ body.inlobby .vignette { opacity: .6; }
         var turnK = k === 'write' || k === 'show';
         var gStage = (k === 'guess' || k === 'guessed') && !!G.choices;
         var voting = k === 'vote' || k === 'runoff';
-        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'intro' || turnK || gStage || ((k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && !!G.tally));   // لوحة «نتيجة التصويت» لها عنوانها
+        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'score' || k === 'intro' || turnK || gStage || ((k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && !!G.tally));   // لوحة «نتيجة التصويت» لها عنوانها
         $('dim').classList.toggle('on', turnK);
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
-            $('miniTxt').textContent = (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + 'الدفعة ' + (G.batch + 1) + '/' + G.batches;
+            $('miniTxt').textContent = (G.parts > 1 ? partTxt(G) + ' · ' : '') + (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + 'الدفعة ' + (G.batch + 1) + '/' + G.batches;
             var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
             if ($('miniDots').innerHTML !== md) $('miniDots').innerHTML = md;
         }
@@ -736,6 +762,7 @@ body.inlobby .vignette { opacity: .6; }
         if (T) {
             var sub = T[1];
             if (k === 'reveal') sub = 'مين برا السالفة؟';
+            if (k === 'deal' && G.parts > 1) sub = partTxt(G) + ' · ' + T[1];
             if (k === 'unmask') { var a = P(G.accused), ro = !G.accusedOut && G.outs && P(G.outs[0]); sub = ro ? '📵 ' + ro.name : a ? a.name : ''; }   // العنوان على اللي برا السالفة
             if (voting) sub = 'صوّت ' + votedN + ' من ' + voters.length + ' · التصويت سري' + (k === 'vote' ? ' · الفئة: ' + G.cat : '');
             $('bTitle').textContent = T[0];
@@ -804,10 +831,13 @@ body.inlobby .vignette { opacity: .6; }
         renderCaption(G, k, now);
         $('letterbox').classList.toggle('on', ['reveal', 'unmask', 'guess', 'guessed', 'intro'].indexOf(k) >= 0);
         // الفوز: لحظة احتفال أول (العنوان فوق والفائزين يرقصون والألعاب النارية)، وبعدها كرت النتيجة بالأزرار
-        var party = k === 'over' && el < 4200 && G.result && G.result.winner !== 'none';
+        // نقاط الجولة بين الجولات
+        $('scorep').classList.toggle('hide', k !== 'score');
+        if (k === 'score') renderScore(G, now);
+        var party = k === 'over' && el < 4200 && G.result && G.result.winners.length > 0;
         $('wintitle').classList.toggle('hide', !party);
         if (party) renderWinTitle(G);
-        if (k === 'over' && G.result && G.result.winner !== 'none' && el < 8000) { var fw = Math.floor(el / 900); if (fw > prev.fw) { prev.fw = fw; SFX.cue('firework'); } }
+        if (k === 'over' && G.result && G.result.winners.length && el < 8000) { var fw = Math.floor(el / 900); if (fw > prev.fw) { prev.fw = fw; SFX.cue('firework'); } }
         $('over').classList.toggle('hide', k !== 'over' || party);
         if (k === 'over' && !party) renderOver(G);
     }
@@ -872,7 +902,7 @@ body.inlobby .vignette { opacity: .6; }
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
-        var show = !!(p && S.G && S.room && S.room.started && ['strip', 'votes', 'guessp', 'tallyp', 'over', 'wintitle'].every(function (x) { return $(x).classList.contains('hide'); }) && !$('caption').classList.contains('on'));
+        var show = !!(p && S.G && S.room && S.room.started && ['strip', 'votes', 'guessp', 'tallyp', 'scorep', 'over', 'wintitle'].every(function (x) { return $(x).classList.contains('hide'); }) && !$('caption').classList.contains('on'));
         el.classList.toggle('on', show);
         if (!show || el.dataset.id === id) return;
         el.dataset.id = id;
@@ -982,16 +1012,15 @@ body.inlobby .vignette { opacity: .6; }
         var many = gs.length > 1, caught = G.outcome === 'caught', word = done && G.words ? G.words.word : null;
         var head;
         if (done) {
+            var okN = gs.filter(function (p) { return p.guessOk; }).length, badN = gs.length - okN;
             head = '<div class="res" style="color:' + (G.guessOk ? '#86efac' : '#fca5a5') + '">' + (G.guessOk ? '🎯 ' + (many ? 'فيه منهم اللي عرفها!' : 'عرفها!') : '❌ ' + (many ? 'ما عرفوها!' : 'ما عرفها!')) +
-                '<small>' + (G.guessOk ? (caught ? 'الفوز انقلب لـ 📵 برا السالفة' : 'ياخذ +2 نقاط') : (caught ? 'الفوز للأغلبية 🏆' : 'بس فريقه فايز أصلاً')) + '</small></div>';
+                '<small>' + [okN ? (many ? 'اللي عرفها ياخذ +1' : 'ياخذ +1') : '', badN ? 'كل الأغلبية تاخذ +' + badN : ''].filter(Boolean).join(' · ') + '</small></div>';
         } else {
             // شرح المرحلة بالترتيب: مين يختار، وكيف، ووش يصير لو صح ولو غلط
             head = '<div class="gh"><span class="gtag">📵 ' + (caught ? (many ? 'انكشفوا' : 'انكشف') : (many ? 'نجوا من التصويت' : 'نجا من التصويت')) + '</span>' +
                 '<b>🎯 الفرصة الأخيرة ' + (many ? 'لبرا السالفة' : 'لـ' + names[0]) + '</b>' +
                 '<span>' + (many ? 'يختارون' : 'يختار') + ' من الجوال الكلمة اللي كانت عند الأغلبية — اختيار واحد بس</span></div>' +
-                '<div class="rules">' + (caught
-                    ? '<span class="ok">✅ لو عرفها ← يفوز 📵 برا السالفة</span><span class="bad">❌ لو غلط ← تفوز الأغلبية 🏆</span>'
-                    : '<span class="ok">✅ لو عرفها ← +2 نقاط له</span><span>📵 فريقه فايز أصلاً</span>') + '</div>';
+                '<div class="rules"><span class="ok">✅ لو عرفها ← +1 له</span><span class="bad">❌ لو غلط ← كل الأغلبية +1</span></div>';
         }
         var who = '<div class="who">' + gs.map(function (p) {
             var st = done ? (p.guessOk ? '✅ صح' : p.guess ? '❌ غلط' : 'ما اختار') : p.picked ? '✓ اختار' : 'يختار…';
@@ -1031,48 +1060,76 @@ body.inlobby .vignette { opacity: .6; }
         caption(null);
     }
 
-    // ---------------------------------------------------------------- الفوز
-    var REASON = { caught: 'انكشف وما عرف الكلمة', guessed: 'انكشف بس اختار الكلمة الصح', wrong: 'الأصوات راحت على لاعب بريء', tie: 'التعادل استمر بالتصويت الفاصل', novote: 'ما أحد صوّت', abort: 'برا السالفة طلع من الغرفة' };
-    function winHead(r) { return r.winner === 'in' ? '🏆 فاز الفريق اللي كشفه!' : r.winner === 'out' ? '📵 فاز برا السالفة!' : 'انتهت المباراة بدون فائز'; }
+    // ---------------------------------------------------------------- نقاط الجولة والنتيجة النهائية
+    function fmt(n) { n = Math.round((n || 0) * 10) / 10; return String(n).replace('.5', '½').replace(/^0½$/, '½'); }
+    /** ترتيب اللاعبين بالمجموع (والتعادل بنقاط آخر جولة) */
+    function ranked(G, pts) {
+        pts = pts || {};
+        return G.players.filter(function (p) { return !p.left || (G.scores[p.id] || 0) > 0; }).map(function (p) { return { p: p, t: G.scores[p.id] || 0, d: pts[p.id] || 0 }; })
+            .sort(function (a, b) { return b.t - a.t || b.d - a.d || a.p.seat - b.p.seat; });
+    }
+    var scoreKey = '';
+    function renderScore(G, now) {
+        var L = G.last; if (!L) return;
+        var key = JSON.stringify([G.mid, G.part, innerWidth, innerHeight]), box = $('scorep');
+        var left = Math.max(0, Math.ceil((G.stage.ends - now) / 1000));
+        if (key !== scoreKey) {
+            scoreKey = key;
+            var rows = ranked(G, L.pts), n = rows.length, sm = n > 12 || innerHeight < 640, cols = innerWidth < 760 ? 1 : n > 24 ? 3 : 2;
+            var maxRows = Math.max(3, Math.floor(((innerHeight - 330) / (sm ? 42 : 56)))) * cols;
+            box.classList.toggle('sm', sm); box.style.setProperty('--sc', cols);
+            var outs = L.outs.map(P).filter(Boolean), top = rows.length ? rows[0].t : 0;
+            box.innerHTML = '<div class="sh"><b>📊 نتيجة الجولة ' + (L.part + 1) + ' من ' + G.parts + '</b><span>الفئة: ' + esc(L.cat || '') + '</span></div>' +
+                '<div class="sw"><div>كلمة الأغلبية<b>' + esc(L.word || '') + '</b></div><div class="out">📵 برا السالفة: ' + esc(outs.map(function (q) { return q.name; }).join(' و')) + '<b>' + (L.alt ? esc(L.alt) : 'بدون كلمة') + '</b></div></div>' +
+                '<div class="sl">' + rows.slice(0, maxRows).map(function (x, i) {
+                    return '<div class="sr' + (x.t && x.t === top ? ' top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="av">' + av(x.p, 36) + '</span><span class="nm">' + esc(x.p.name) + '</span>' +
+                        (L.outs.indexOf(x.p.id) >= 0 ? '<span class="tag">📵</span>' : '') +
+                        '<span class="d' + (x.d ? '' : ' z') + '">' + (x.d ? '+' + fmt(x.d) : '0') + '</span><span class="t">' + fmt(x.t) + '</span></div>';
+                }).join('') + '</div>' +
+                (rows.length > maxRows ? '<div class="sf">+' + (rows.length - maxRows) + ' لاعب</div>' : '') +
+                '<div class="sf" id="scoreNext"></div>';
+        }
+        var nx = $('scoreNext'); if (nx) nx.textContent = 'الجولة ' + (G.part + 2) + ' تبدأ بعد ' + left + ' ثانية — كلمة جديدة وبرا السالفة جديد';
+    }
+
+    function winHead(G) {
+        var w = G.result.winners.map(P).filter(Boolean);
+        return !w.length ? 'انتهت المباراة بدون فائز' : w.length === 1 ? '🏆 الفائز: ' + w[0].name : '🏆 الفايزين: ' + w.map(function (p) { return p.name; }).join(' و');
+    }
     function renderWinTitle(G) {
-        var r = G.result, t = winHead(r);
-        if ($('wtB').textContent !== t) { $('wtB').textContent = t; $('wtB').style.color = r.winner === 'out' ? '#ffb4b4' : '#bff0d0'; $('wtS').textContent = REASON[r.reason] || ''; }
+        var t = winHead(G);
+        if ($('wtB').textContent !== t) { $('wtB').textContent = t; $('wtB').style.color = '#ffe3a3'; $('wtS').textContent = 'بأعلى نقاط: ' + fmt(G.result.top) + (G.parts > 1 ? ' بعد ' + G.parts + ' جولات' : ''); }
     }
     function renderOver(G) {
         var r = G.result; if (!r) return;
-        var key = G.mid + '|' + JSON.stringify(S.room && S.room.scores); if (renderOver.key === key) return; renderOver.key = key;
-        var outs = G.players.filter(function (p) { return p.out; });
-        $('winTxt').textContent = winHead(r);
-        $('winTxt').style.color = r.winner === 'out' ? '#ffc4c4' : r.winner === 'in' ? '#c9f3d8' : '#fff';
-        $('winWhy').textContent = REASON[r.reason] || '';
-        // بطاقات الفائزين بتاج (لو كثير: أول 10 والباقي بعدد)
-        var win = r.winner === 'none' ? [] : G.players.filter(function (p) { return r.winner === 'out' ? p.out : !p.out; });
-        win.sort(function (a, b) { return (r.points[b.id] || 0) - (r.points[a.id] || 0); });
-        var MAX = 10, shown = win.slice(0, MAX);
+        var key = G.mid + '|' + innerWidth; if (renderOver.key === key) return; renderOver.key = key;
+        $('winTxt').textContent = winHead(G);
+        $('winTxt').style.color = r.winners.length ? '#ffe3a3' : '#fff';
+        $('winWhy').textContent = r.winners.length ? 'بأعلى نقاط: ' + fmt(r.top) + (G.parts > 1 ? ' · ' + G.parts + ' جولات' : '') : 'ما أحد جاب نقاط';
+        // بطاقات الفائزين بتاج
+        var win = r.winners.map(P).filter(Boolean), MAX = 10;
         $('wcards').classList.toggle('sm', win.length > 5);
-        $('wcards').innerHTML = shown.map(function (p, i) {
-            return '<div class="wc' + (p.out ? ' out' : '') + '" style="animation-delay:' + (i * 0.08) + 's"><span class="crown">👑</span><span class="av">' + av(p, 74) + '</span><b>' + esc(p.name) + '</b><small>' + (r.points[p.id] ? '+' + r.points[p.id] + ' نقاط' : (p.out ? '📵 برا السالفة' : 'فائز')) + '</small></div>';
+        $('wcards').innerHTML = win.slice(0, MAX).map(function (p, i) {
+            return '<div class="wc" style="animation-delay:' + (i * 0.08) + 's"><span class="crown">👑</span><span class="av">' + av(p, 74) + '</span><b>' + esc(p.name) + '</b><small>' + fmt(G.scores[p.id]) + ' نقاط</small></div>';
         }).join('') + (win.length > MAX ? '<div class="wmore">+' + (win.length - MAX) + ' فائز</div>' : '');
-        var w = G.words || {};
-        $('winWords').innerHTML = '<div class="word"><small>كلمة الأغلبية</small><b>' + esc(w.word) + '</b></div>' +
-            '<div class="word out"><small>برا السالفة: ' + esc(outs.map(function (p) { return p.name; }).join('، ')) + '</small><b>' + (w.alt ? esc(w.alt) : 'بدون كلمة') + '</b></div>';
-        var st = r.stats, dec = st.deceiver && P(st.deceiver);
-        $('winStats').innerHTML = '<span class="stat">✅ أصوات صحيحة: <b>' + st.correct + ' من ' + st.voters + '</b></span>' +
-            (dec ? '<span class="stat">🎭 خدع <b>' + st.fooled + '</b> لاعبين: <b>' + esc(dec.name) + '</b></span>' : '') +
-            (st.guesses || []).map(function (g) { var q = P(g.id); return q ? '<span class="stat">🎯 ' + esc(q.name) + ': <b>' + (g.guess ? esc(g.guess) : 'ما اختار') + '</b> ' + (g.ok ? '✅' : '❌') + '</span>' : ''; }).join('');
-        // ترتيب نقاط الغرفة (أول 5)
-        var scores = (S.room && S.room.scores) || {};
-        var rows = G.players.map(function (p) { return { p: p, s: scores[p.id] || 0, d: r.points[p.id] || 0 }; }).sort(function (a, b) { return b.s - a.s || b.d - a.d; }).slice(0, 5);
+        // كلمتين آخر جولة
+        var L = G.last || {}, w = G.words || {}, outs = (L.outs || []).map(P).filter(Boolean);
+        $('winWords').innerHTML = '<div class="word"><small>كلمة الأغلبية' + (G.parts > 1 ? ' (آخر جولة)' : '') + '</small><b>' + esc(w.word || L.word || '') + '</b></div>' +
+            '<div class="word out"><small>برا السالفة: ' + esc(outs.map(function (p) { return p.name; }).join('، ')) + '</small><b>' + ((w.alt || L.alt) ? esc(w.alt || L.alt) : 'بدون كلمة') + '</b></div>';
+        // آخر جولة: اختيار برا السالفة، ونقاطها
+        $('winStats').innerHTML = (L.guesses || []).map(function (g) { var q = P(g.id); return q ? '<span class="stat">🎯 ' + esc(q.name) + ': <b>' + (g.guess ? esc(g.guess) : 'ما اختار') + '</b> ' + (g.ok ? '✅' : '❌') + '</span>' : ''; }).join('');
+        // الترتيب النهائي (أول 5)
+        var rows = ranked(G, L.pts || {}).slice(0, 5);
         $('rank').innerHTML = rows.map(function (x, i) {
-            return '<div class="rk' + (i === 0 && x.s ? ' top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="av">' + av(x.p, 32) + '</span><span class="nm">' + esc(x.p.name) + '</span>' +
-                '<span class="pt">' + x.s + (x.d ? '<em>+' + x.d + '</em>' : '') + '</span></div>';
+            return '<div class="rk' + (r.winners.indexOf(x.p.id) >= 0 ? ' top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="av">' + av(x.p, 32) + '</span><span class="nm">' + esc(x.p.name) + '</span>' +
+                '<span class="pt">' + fmt(x.t) + (x.d ? '<em>+' + fmt(x.d) + '</em>' : '') + '</span></div>';
         }).join('');
     }
-    // قصاصات ملوّنة تنزل من فوق (بلون الفريق الفائز)
+    // قصاصات ملوّنة تنزل من فوق
     var cfT = null;
-    function confetti(winner) {
+    function confetti() {
         clearConfetti();
-        var cols = winner === 'out' ? ['#f3a9a9', '#ffd27a', '#ff9ec7', '#ffffff', '#d8c4ff'] : ['#9fd8b5', '#ffd27a', '#9ec5ff', '#ffffff', '#d8c4ff'];
+        var cols = ['#ffd27a', '#9fd8b5', '#9ec5ff', '#ffffff', '#d8c4ff', '#ff9ec7'];
         var html = '';
         for (var i = 0; i < 110; i++) {
             html += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + cols[i % cols.length] + ';animation-duration:' + (2.8 + Math.random() * 2.6).toFixed(2) + 's;animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;--dx:' + Math.round((Math.random() - 0.5) * 240) + 'px;--rot:' + Math.round(360 + Math.random() * 900) + 'deg;width:' + (6 + Math.random() * 8).toFixed(0) + 'px;height:' + (10 + Math.random() * 10).toFixed(0) + 'px"></i>';
@@ -1084,7 +1141,7 @@ body.inlobby .vignette { opacity: .6; }
 
     // ---------------------------------------------------------------- أزرار المذيع
     $('againBtn').onclick = function () { SFX.cue('start'); net.send({ t: 'again' }); };
-    $('newBtn').onclick = function () { if (confirm('ترجع للوبي وتبدأ مباراة جديدة؟ نقاط الغرفة بتبدأ من صفر.')) net.send({ t: 'lobby', reset: true }); };
+    $('newBtn').onclick = function () { if (confirm('ترجع للوبي وتبدأ مباراة جديدة؟')) net.send({ t: 'lobby', reset: true }); };
     $('nextBtn').onclick = function () { if (S.G && S.G.stage.k === 'show') { SFX.cue('next'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('endVoteBtn').onclick = function () { if (S.G && (S.G.stage.k === 'vote' || S.G.stage.k === 'runoff')) { SFX.cue('lock'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };

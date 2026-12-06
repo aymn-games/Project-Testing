@@ -758,19 +758,21 @@ export function createStage(container, getFrame, opts) {
         const accused = G && (realOut || (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused));
         const aOut = G && (guessK || realOut ? true : G.accusedOut);
         const res = G && G.result;
-        const winners = res ? players.filter((p) => (res.winner === 'out' ? p.out : res.winner === 'in' ? !p.out : false)).map((p) => p.id) : [];
+        // الفائزين = أكثر نقاط بنهاية الجولات (المتعادلين بالأعلى كلهم)
+        const winners = res && res.winners ? res.winners.filter((id) => pById[id]) : [];
         const turn = (k === 'write' || k === 'show') && batchIds.length > 0;
 
         // ---- الشاشة
         if (!G) drawLed('برا السالفة', 'امسح الباركود وادخل من جوالك', '');
         else if (k === 'intro') drawLed('برا السالفة', 'استعدوا… بدأت المباراة', '');
-        else if (k === 'deal') drawLed('المعلومات السرية', 'شوف كلمتك بجوالك', '');
+        else if (k === 'deal') drawLed(G.parts > 1 ? 'الجولة ' + (G.part + 1) + ' من ' + G.parts : 'المعلومات السرية', 'شوف كلمتك بجوالك', '');
         else if (turn) drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
         else if (k === 'vote') drawLed('التصويت السري', 'صوّت من جوالك', 'red');
         else if (k === 'runoff') drawLed('تصويت فاصل', 'تعادل! صوّتوا بين المتعادلين', 'red');
         else if (k === 'reveal' || k === 'unmask') drawLed('لحظة الكشف', '', 'red');
         else if (k === 'guess' || k === 'guessed') drawLed('التخمين الأخير', 'برا السالفة يختار الكلمة من ٨', 'red');
-        else if (k === 'over') drawLed(res && res.winner === 'in' ? 'انكشف!' : res && res.winner === 'out' ? 'برا السالفة فاز' : 'انتهت', G.words ? 'الكلمة: ' + G.words.word : '', '');
+        else if (k === 'score') drawLed('نتيجة الجولة ' + (G.part + 1), 'الجولة الجاية: كلمة جديدة', '');
+        else if (k === 'over') drawLed(winners.length ? (winners.length === 1 ? 'الفائز' : 'الفايزين') : 'انتهت', winners.length === 1 && pById[winners[0]] ? pById[winners[0]].name : (G.words ? 'الكلمة: ' + G.words.word : ''), '');
 
         // ---- الأجواء: وقت الدور الانتظار خافت · التصويت أحمر · الكشف: المدينة تطفي والكشاف يدوّر
         let tHemi = 0.85, tMoon = 0.9, tLamps = 1, tCity = 0.95, tFocus = 0, tRed = 0, tSearch = 0, tOrb = 1; focus = null;
@@ -847,8 +849,8 @@ export function createStage(container, getFrame, opts) {
             }
             else if (k === 'over' && res) {
                 const win = winners.indexOf(p.id) >= 0;
-                glowC = gp.out ? '#ff6b6b' : '#7fb0ff'; glowO = win ? 0.55 : 0; badge = gp.out ? 'out' : null;
-                anim = win ? 'cheer' : res.winner === 'none' ? 'idle' : 'sad'; f.solo = winners.length <= 3;   // رقصة الفوز للفائزين القليلين، والباقين يقفزون
+                glowC = '#ffd27a'; glowO = win ? 0.6 : 0;
+                anim = win ? 'cheer' : !winners.length ? 'idle' : 'sad'; f.solo = winners.length <= 3;   // رقصة الفوز للفائزين القليلين، والباقين يقفزون
             }
             else if (k === 'intro' && el > 2600) anim = 'wave';
             const sentNow = k === 'write' && inBatch && !!gp.sent;
@@ -919,7 +921,7 @@ export function createStage(container, getFrame, opts) {
         if (burstT >= 0) { burstT += dt; const q = burstT / 0.9; burst.scale.setScalar(0.6 + q * 9); burst.material.color.set(aOut ? '#ff6b6b' : '#8fb8ff'); burst.material.opacity = Math.max(0, 1 - q) * 0.8; if (q >= 1) { burstT = -1; burst.material.opacity = 0; } }
 
         // ---- ألعاب نارية
-        if (k === 'over' && res && res.winner !== 'none') { if (fwFor !== G.mid) { fwFor = G.mid; fwNext = 0; } if (el < 9000 && t > fwNext) { fwNext = t + 0.7 + Math.random() * 0.5; launch(tmpV.set((Math.random() - 0.5) * 120, 35 + Math.random() * 25, -70 - Math.random() * 60)); } }
+        if (k === 'over' && winners.length) { if (fwFor !== G.mid) { fwFor = G.mid; fwNext = 0; } if (el < 9000 && t > fwNext) { fwNext = t + 0.7 + Math.random() * 0.5; launch(tmpV.set((Math.random() - 0.5) * 120, 35 + Math.random() * 25, -70 - Math.random() * 60)); } }
         if (k === 'guessed' && G.guessOk && fwFor !== G.mid + 'g') { fwFor = G.mid + 'g'; launch(tmpV.set(-30, 40, -80)); launch(tmpV.set(30, 45, -90)); }
         fws.forEach((f) => {
             if (f.t < 0) { f.pts.material.opacity = 0; return; }

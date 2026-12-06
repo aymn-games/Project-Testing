@@ -77,7 +77,7 @@ function createHub(deps) {
         if (G && G.blind && !G.result) return { t: 'ctrl', pick: room.pick, cur: { mid: G.mid, blind: true, cat: G.cat, stage: G.stage ? G.stage.k : null } };
         return {
             t: 'ctrl', pick: room.pick,
-            cur: G ? { mid: G.mid, cat: G.cat, word: G.word, alt: G.alt, stage: G.stage ? G.stage.k : null, round: G.round, rounds: G.rounds,
+            cur: G ? { mid: G.mid, cat: G.cat, word: G.word, alt: G.alt, stage: G.stage ? G.stage.k : null, round: G.round, rounds: G.rounds, part: G.part, parts: G.parts,
                 outs: G.players.filter(function (p) { return p.out; }).map(function (p) { return p.name; }), fromHost: !!G.fromHost } : null
         };
     }
@@ -121,12 +121,13 @@ function createHub(deps) {
         if (chosen && chosen.err) chosen = null;
         room.game = Game.createGame(roster, Object.assign({}, room.settings, { cat: room.pick.cat || 'all' }), {
             now: now, recent: room.recent, pick: chosen, intro: room.matches ? 'short' : 'long',
+            // كل كلمة تطلع بأي جولة تنحفظ عشان ما تتكرر بالمباريات الجاية
+            onPair: function (key) { room.recent.push(key); if (room.recent.length > RECENT_PAIRS) room.recent.shift(); },
             isOnline: function (id) { return isOnline(room, id); },
             onChange: function () { room.dirty = true; onGameChange(room); }
         });
         room.game.G.fromHost = !!chosen; room.game.G.blind = !!room.pick.blind;
         room.pick.word = null;
-        room.recent.push(room.game.G.pairKey); if (room.recent.length > RECENT_PAIRS) room.recent.shift();
         room.started = true; room.dirty = true; room.scored = false;
         broadcastRoom(room); sendStates(room);
     }

@@ -11,7 +11,7 @@ var Words = require('./coverage-words');
 function clockAt(t) { var c = { t: t || 1000 }; c.fn = function () { return c.t; }; return c; }
 function roster(n) { var a = []; for (var i = 0; i < n; i++) a.push({ id: 'p' + i, name: 'لاعب ' + i, look: i % 12 }); return a; }
 function mk(n, over, opts) {
-    var clk = clockAt(), s = Settings.validate(Object.assign({}, over || {}));
+    var clk = clockAt(), s = Settings.validate(Object.assign({ parts: 1 }, over || {}));   // جولة وحدة إلا لو الاختبار طلب
     var g = Game.createGame(roster(n), s, Object.assign({ now: clk.fn }, opts || {}));
     return { g: g, clk: clk, s: s };
 }
@@ -110,9 +110,10 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     assert.equal(x.g.G.stage.k, 'guessed'); assert.equal(x.g.G.guessOk, true);
     skip(x);
     var r = x.g.G.result;
-    assert.equal(r.winner, 'out'); assert.equal(r.reason, 'guessed');
-    assert.equal(r.points[o], 5);   // فوز +3 واختار الكلمة الصح +2
-    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا صح
+    assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.last.reason, 'caught');
+    assert.equal(r.points[o], 1);   // الكل صوّت عليه (0) + اختار الكلمة الصح (+1)
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا صح +1
+    assert.equal(r.winners.length, 5, 'المتعادلين بالأعلى يفوزون كلهم');
 });
 
 test('بعد التصويت: برا السالفة يختار من ٨ كلمات قريبة، والصح يعطيه نقاط حتى لو فريقه فايز', function () {
@@ -143,9 +144,12 @@ test('بعد التصويت: برا السالفة يختار من ٨ كلمات
     assert.equal(gv.find(function (p) { return p.id === os[1]; }).guessOk, false);
     skip(x);
     var r = G.result;
-    assert.equal(r.winner, 'out'); assert.equal(r.reason, 'wrong');
-    assert.equal(r.points[os[0]], 5); assert.equal(r.points[os[1]], 3);
-    assert.equal(r.stats.guesses.length, 2);
+    assert.equal(G.last.reason, 'wrong');
+    assert.equal(r.points[os[0]], 3.5);   // 5 من الأغلبية ما صوّتوا عليه (2.5) + الكلمة الصح (+1)
+    assert.equal(r.points[os[1]], 2.5);   // 2.5 بس، وغلطه يعطي كل الأغلبية +1
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });
+    assert.deepEqual(r.winners, [os[0]]);
+    assert.equal(G.last.guesses.length, 2);
 });
 
 test('التخمين الغلط = فوز الأغلبية، ومدة التخمين تنتهي بدون إرسال', function () {
@@ -154,8 +158,10 @@ test('التخمين الغلط = فوز الأغلبية، ومدة التخم�
     var o = outs(x)[0], cs = civs(x);
     cs.forEach(function (id) { x.g.act(id, 'vote', o); }); x.g.act(o, 'vote', cs[0]);
     x.g.tick(x.clk.t); toStage(x, 'guess'); skip(x); skip(x);
-    assert.equal(x.g.G.result.winner, 'in');
-    cs.forEach(function (id) { assert.equal(x.g.G.result.points[id], 3); });
+    var r = x.g.G.result;
+    cs.forEach(function (id) { assert.equal(r.points[id], 2); });   // صوّت صح +1، وما اختار الكلمة ← +1
+    assert.equal(r.points[o] || 0, 0);
+    assert.deepEqual(r.winners.slice().sort(), cs.slice().sort());
 });
 
 test('التعادل: جولة فاصلة بين المتعادلين، وتعادل ثاني = ما أحد ينكشف', function () {
@@ -173,7 +179,10 @@ test('التعادل: جولة فاصلة بين المتعادلين، وتعا
     skip(x);
     assert.equal(x.g.G.stage.k, 'reveal'); assert.equal(x.g.G.accused, null);
     skip(x);
-    assert.equal(x.g.G.result.winner, 'out'); assert.equal(x.g.G.result.reason, 'tie');
+    assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.last.reason, 'tie');
+    // النقاط من التصويت الأخير (الفاصل): اللي برا السالفة +0.5 عن كل واحد من الأغلبية ما صوّت عليه
+    var o = outs(x)[0], votes = x.g.G.tally.votes, civN = civs(x).filter(function (id) { return votes[id] !== o; }).length;
+    assert.equal(x.g.G.result.points[o] || 0, civN * 0.5);
 });
 
 test('اتهام بريء = فوز برا السالفة', function () {
@@ -182,7 +191,11 @@ test('اتهام بريء = فوز برا السالفة', function () {
     var cs = civs(x);
     x.g.G.players.forEach(function (p) { x.g.act(p.id, 'vote', p.id === cs[0] ? cs[1] : cs[0]); });
     skip(x); toStage(x, 'over');
-    assert.equal(x.g.G.result.winner, 'out'); assert.equal(x.g.G.result.reason, 'wrong');
+    var o = outs(x)[0], r = x.g.G.result;
+    assert.equal(x.g.G.last.reason, 'wrong');
+    assert.equal(r.points[o], 2);   // 4 ما صوّتوا عليه × 0.5، وما اختار الكلمة
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // تخمين برا السالفة راح ← +1
+    assert.deepEqual(r.winners, [o]);
 });
 
 test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يكمل بدونه', function () {
@@ -193,9 +206,10 @@ test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يك�
     offline[b[2]] = true;
     x.g.act(b[0], 'hint', 'أ'); x.g.act(b[1], 'hint', 'ب'); x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'show');
-    // برا السالفة يطلع ← المباراة تنتهي بدون فايز
+    // برا السالفة يطلع ← الجولة تخلص بدون نقاط (وهذي آخر جولة) ← بدون فايز
     x.g.remove(outs(x)[0]);
-    assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.result.winner, 'none');
+    assert.equal(x.g.G.stage.k, 'over'); assert.deepEqual(x.g.G.result.winners, []);
+    assert.equal(x.g.G.last.reason, 'abort');
 });
 
 test('تلميحات الدفعة تبقى على الشاشة لين المذيع يضغط «التالي»', function () {
@@ -297,7 +311,7 @@ test('الدخول بحساب الموقع (نفس المافيا): الاسم �
     assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
     assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
     var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
-    assert.deepEqual(shown, ['maxPlayers', 'outsiders', 'rounds', 'gfx']);
+    assert.deepEqual(shown, ['maxPlayers', 'outsiders', 'parts', 'rounds', 'gfx']);
 });
 
 test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها التصويت', function () {
@@ -412,4 +426,54 @@ test('«ألعب معهم»: الكلمة عشوائية، وشاشة المذي
     H.h.rooms[code].game.finish('abort'); H.h.tick();
     ctl.send({ t: 'pick', cat: 'places', blind: false });
     assert.equal(ctl.last('ctrl').cur.word, G.word, 'بعد النهاية تنكشف');
+});
+
+/** يلعب جولة لين التخمين: الأغلبية تصوّت على اللي برا السالفة، وهو يختار الكلمة الصح لو right */
+function playRound(x, right) {
+    toStage(x, 'vote');
+    var o = outs(x)[0], cs = civs(x);
+    cs.forEach(function (id) { x.g.act(id, 'vote', o); }); x.g.act(o, 'vote', cs[0]);
+    x.g.tick(x.clk.t); toStage(x, 'guess');
+    if (right) x.g.act(o, 'guess', x.g.G.choices.indexOf(x.g.G.word));
+    skip(x); skip(x);
+    return { o: o, cs: cs };
+}
+
+test('الجولات: كل جولة كلمة جديدة وبرا السالفة جديد، والنقاط تتجمع، والفوز لأكثر واحد نقاط', function () {
+    var x = mk(6, { parts: 3 }), G = x.g.G;
+    assert.equal(G.parts, 3); assert.equal(G.part, 0);
+    var words = [], seenOut = [];
+    var r1 = playRound(x, true); words.push(G.word); seenOut.push(r1.o);
+    assert.equal(G.stage.k, 'score', 'بين الجولات: نقاط الجولة');
+    var sv = x.g.view('host');
+    assert.equal(sv.last.pts[r1.o], 1); assert.equal(sv.scores[r1.o], 1);
+    assert.equal(sv.result, null, 'النتيجة النهائية بعد آخر جولة بس');
+    skip(x);   // المذيع يقدر يتخطى نقاط الجولة
+    assert.equal(G.stage.k, 'deal'); assert.equal(G.part, 1);
+    assert.ok(words.indexOf(G.word) < 0, 'كلمة جديدة');
+    assert.ok(seenOut.indexOf(outs(x)[0]) < 0, 'برا السالفة جديد');
+    assert.ok(G.players.every(function (p) { return !p.vote && !p.guess && !p.hint && !p.hints.length; }), 'كل شي يتصفّر');
+    var r2 = playRound(x, false); words.push(G.word); seenOut.push(r2.o);
+    skip(x);
+    var r3 = playRound(x, false); seenOut.push(r3.o);
+    assert.equal(new Set(seenOut).size, 3, 'ما تكرر برا السالفة');
+    assert.equal(G.stage.k, 'over');
+    var tot = {}; G.players.forEach(function (p) { tot[p.id] = 0; });
+    G.history.forEach(function (h) { Object.keys(h.pts).forEach(function (id) { tot[id] += h.pts[id]; }); });
+    G.players.forEach(function (p) { assert.equal(G.result.points[p.id] || 0, tot[p.id]); });
+    var top = Math.max.apply(null, G.players.map(function (p) { return tot[p.id]; }));
+    assert.deepEqual(G.result.winners.slice().sort(), G.players.filter(function (p) { return tot[p.id] === top; }).map(function (p) { return p.id; }).sort());
+    assert.equal(G.history.length, 3);
+});
+
+test('الجولات: لو بقى أقل من 3 لاعبين المباراة تخلص بالنقاط اللي معهم', function () {
+    var x = mk(4, { parts: 3 });
+    playRound(x, true);
+    assert.equal(x.g.G.stage.k, 'score');
+    var before = JSON.stringify(x.g.G.scores);
+    skip(x);
+    var cs = civs(x);
+    x.g.remove(cs[0]); x.g.remove(cs[1]);
+    assert.equal(x.g.G.stage.k, 'over');
+    assert.equal(JSON.stringify(x.g.G.scores), before, 'الجولة الناقصة ما تعطي نقاط');
 });
