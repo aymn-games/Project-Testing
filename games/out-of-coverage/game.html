@@ -339,9 +339,16 @@ button { font-family: inherit; cursor: pointer; }
 .msdlg .rows { display: flex; gap: 18px; margin: 16px 0 8px; padding: 4px 4px 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 .msdlg .rows > .msrow:first-child { margin-inline-start: auto; } .msdlg .rows > .msrow:last-child { margin-inline-end: auto; }
 /* بطاقة لكل خيار: سطر فوق فيه العنوان يمين والتحكم يسار (قاعدة الإعدادات الثابتة)، والشرح تحته */
-.msrow { direction: rtl; flex: none; width: var(--cw); height: calc(var(--cw) * 1.5); box-sizing: border-box; scroll-snap-align: center; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 28px; background: linear-gradient(180deg, rgba(44,34,78,.96), rgba(20,16,34,.97)); border: 2px solid rgba(214,202,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.55); }
+/* بطاقة سميكة وناعمة: حواف دائرية كبيرة، حدّ عريض فاتح، وحافة سفلية بارزة (سماكة) بظل ناعم */
+.msrow { direction: rtl; flex: none; width: var(--cw); height: calc(var(--cw) * 1.5); box-sizing: border-box; scroll-snap-align: center; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 26px; margin-bottom: 14px; border-radius: 38px;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(124,92,240,.32), transparent 62%), linear-gradient(180deg, #2f2654 0%, #231c40 55%, #1b1532 100%);
+    border: 3px solid rgba(214,202,255,.26);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.12), inset 0 -12px 0 rgba(10,6,30,.42), 0 12px 0 #120d24, 0 14px 0 rgba(214,202,255,.10), 0 34px 60px rgba(0,0,0,.5); }
 .msrow .mvis { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-.msrow .mvis .ico { width: 42%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: calc(var(--cw) * .19); background: radial-gradient(circle at 50% 40%, rgba(167,139,250,.38), rgba(124,58,237,.12) 62%, transparent 72%); box-shadow: 0 0 0 2px rgba(167,139,250,.25), 0 0 50px rgba(139,92,246,.3); }
+.msrow .mvis .ico { width: 44%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: calc(var(--cw) * .19);
+    background: radial-gradient(circle at 50% 35%, #5b4a9e, #3a2f6a 60%, #2b2350); border: 3px solid rgba(214,202,255,.3);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.16), inset 0 -8px 0 rgba(10,6,30,.4), 0 8px 0 #160f2c, 0 0 46px rgba(139,92,246,.35); }
+.msrow .mvis .ico img { width: calc(var(--cw) * .2); height: calc(var(--cw) * .2); display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); user-select: none; }
 .msrow .mvis .val { font-size: calc(var(--cw) * .15); font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 4px 22px rgba(139,92,246,.55); }
 .msrow .mvis .val small { font-size: .45em; font-weight: 700; color: var(--c2); margin-inline-start: 4px; }
 .msrow .mtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -737,7 +744,13 @@ body.inlobby .vignette { opacity: .6; }
         return (S.liveKeys || []).map(function (k) { return all.filter(function (f) { return f.k === k; })[0]; }).filter(Boolean);
     }
     function maxOuts(f) { var n = S.room ? S.room.players.length : 0; return Math.max(f.min, Math.min(f.max, Math.floor((n - 2) / 2))); }
-    var SET_ICON = { outsiders: '📵', parts: '🔁', rounds: '✍️', hintSec: '⏱️', voteSec: '🗳️', guessSec: '🎯' };
+    // أيقونات البطاقات: صور إيموجي أبل (نفس js/agp-apple-emoji.js)، ولو ما تحمّلت يرجع الإيموجي نص
+    var SET_ICON = { outsiders: ['📵', '1f4f5'], parts: ['🔁', '1f501'], rounds: ['✍️', '270d-fe0f'], hintSec: ['⏱️', '23f1-fe0f'], voteSec: ['🗳️', '1f5f3-fe0f'], guessSec: ['🎯', '1f3af'] };
+    var APPLE_EMOJI = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/';
+    function setIcon(k) {
+        var ic = SET_ICON[k] || ['⚙️', '2699-fe0f'];
+        return '<img src="' + APPLE_EMOJI + ic[1] + '.png" alt="' + ic[0] + '" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))">';
+    }
     function setRow(f) {
         var v = pick[f.k], ctl;
         if (f.t === 'num') {
@@ -752,7 +765,7 @@ body.inlobby .vignette { opacity: .6; }
         var d = f.desc || '';
         if (f.k === 'outsiders' && maxOuts(f) < f.max) d = 'مع ' + S.room.players.length + ' لاعبين تقدر لين ' + maxOuts(f) + '، ودايم أقل من نص اللاعبين';
         var shown = f.t === 'pick' ? ((f.o.filter(function (o) { return String(o.v) === String(v); })[0] || {}).n || v) : v;
-        return '<div class="msrow"><div class="mvis" aria-hidden="true"><span class="ico">' + (SET_ICON[f.k] || '⚙️') + '</span><span class="val">' + esc(shown) + (f.u ? '<small>' + esc(f.u) + '</small>' : '') + '</span></div>' +
+        return '<div class="msrow"><div class="mvis" aria-hidden="true"><span class="ico">' + setIcon(f.k) + '</span><span class="val">' + esc(shown) + (f.u ? '<small>' + esc(f.u) + '</small>' : '') + '</span></div>' +
             '<div class="mtop"><b>' + esc(f.n) + '</b><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>' +
             (d ? '<small class="mdesc">' + esc(d) + '</small>' : '') + '</div>';
     }
