@@ -220,9 +220,8 @@ button { font-family: inherit; cursor: pointer; }
 .tallyp.many .tt .ph { width: 34px; height: 34px; border-width: 2px; } .tallyp.many .tt b { font-size: 16px; } .tallyp.many .tt .n { min-width: 34px; height: 34px; font-size: 19px; border-radius: 10px; }
 .tallyp.many .tc { padding: 8px 10px; gap: 5px; border-radius: 16px; } .tallyp.many .by > span { font-size: 12px; } .tallyp.many .by > span i { width: 18px; height: 18px; }
 .tallyp .nov { font-size: 15px; font-weight: 700; color: var(--mute); text-align: center; }
-.tallyp .tf { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 10px 22px; border-radius: 999px; background: rgba(20,16,34,.92); border: 2px solid rgba(214,202,255,.2); font-size: 20px; font-weight: 800; text-align: center; animation: rise .4s ease both; }
-.tallyp .tf .av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; }
-.tallyp .tf small { font-size: 15px; font-weight: 600; color: #ddd6f3; }
+.tallyp .tf { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; font-size: 30px; font-weight: 800; text-align: center; text-shadow: 0 3px 16px rgba(0,0,0,.9), 0 0 2px #000; animation: rise .4s ease both; }
+.tallyp .tf small { font-size: 18px; font-weight: 700; color: #ece6ff; }
 
 /* عنوان اللحظات الكبيرة */
 .caption { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
@@ -941,8 +940,8 @@ body.inlobby .vignette { opacity: .6; }
             var foot = '';
             if (k === 'unmask' && a) {
                 foot = G.accusedOut
-                    ? '<div class="tf"><span class="av">' + av(a, 40) + '</span>📵 ' + esc(a.name) + ' برا السالفة' + (G.settings.finalGuess ? '<small>🎯 هو اللي بيجاوب: يختار كلمة الأغلبية من ٨ خيارات بجواله</small>' : '') + '</div>'
-                    : '<div class="tf"><span class="av">' + av(a, 40) + '</span>📶 ' + esc(a.name) + ' كان داخل السالفة<small>📵 برا السالفة: ' + (G.outs || []).map(P).filter(Boolean).map(function (q) { return esc(q.name); }).join(' و') + ' — نجا من التصويت' + (G.settings.finalGuess ? '، وهو اللي بيجاوب' : '') + '</small></div>';
+                    ? '<div class="tf">📵 ' + esc(a.name) + ' برا السالفة' + (G.settings.finalGuess ? '<small>🎯 هو اللي بيجاوب: يختار كلمة الأغلبية من ٨ خيارات بجواله</small>' : '') + '</div>'
+                    : '<div class="tf">📶 ' + esc(a.name) + ' كان داخل السالفة<small>📵 برا السالفة: ' + (G.outs || []).map(P).filter(Boolean).map(function (q) { return esc(q.name); }).join(' و') + ' — نجا من التصويت' + (G.settings.finalGuess ? '، وهو اللي بيجاوب' : '') + '</small></div>';
             } else if (!G.accused) {
                 foot = '<div class="tf">⚖️ ما أحد انكشف!<small>' + (G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت') + '</small></div>';
             }
