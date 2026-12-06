@@ -359,7 +359,8 @@ button { font-family: inherit; cursor: pointer; }
 #lobby .lsite strong { color: #fff; font-weight: 800; }
 #lobby .lsite em { font-style: normal; direction: ltr; padding: 3px 12px; border-radius: 999px; background: rgba(197,184,250,.14); border: 1.5px solid rgba(197,184,250,.35); color: var(--c3, #e4dcff); font-weight: 800; letter-spacing: .3px; }
 #lobby .lkwi b { text-align: center; padding: 10px 22px; border-radius: 999px; background: rgba(197,184,250,.1); border: 1.5px dashed var(--c); font-size: clamp(30px,3.4vw,44px); font-weight: 700; line-height: 1.2; color: var(--c); letter-spacing: 12px; direction: ltr; font-variant-numeric: tabular-nums; }
-#lobby .qr { flex: none; width: clamp(96px,9.5vw,136px); aspect-ratio: 1; padding: 8px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: 0 0 0 2px rgba(197,184,250,.5), 0 10px 30px rgba(0,0,0,.4); }
+/* الباركود كبير وواضح عشان ينمسح من البث نفسه (هامش أبيض حوله + مربعات كبيرة) */
+#lobby .qr { flex: none; width: clamp(160px, min(17vw, 27vh), 230px); aspect-ratio: 1; padding: 12px; box-sizing: border-box; border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px rgba(197,184,250,.65), 0 12px 34px rgba(0,0,0,.45); }
 #lobby .qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 #lobby .lbody { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: clamp(12px,1.6vw,20px); }
 #lobby .lbody::-webkit-scrollbar { display: none; }
@@ -624,8 +625,9 @@ body.inlobby .vignette { opacity: .6; }
         if (!S.code) return;
         if (!window.qrcode) { setTimeout(makeQr, 200); return; }
         var u = joinUrl(); if (u === S.qrFor) return; S.qrFor = u;
-        var q = qrcode(0, 'M'); q.addData(u); q.make();
-        $('qrImg').src = q.createDataURL(8, 0);
+        // تصحيح أخطاء L: مربعات أقل وأكبر، فينمسح أسهل من شاشة البث
+        var q = qrcode(0, 'L'); q.addData(u); q.make();
+        $('qrImg').src = q.createDataURL(10, 0);
     }
     // لوبي الدخول — نفس «بلدة الكاوبوي» (duel-game.js lobbyCard/fillFramed): 5 بالصف (2 بالجوال)، ارتفاع الصف 54 (78 لو فيه إطار)
     var FRAME_W_RATIO = 4.96, X_SIZE = 24;
