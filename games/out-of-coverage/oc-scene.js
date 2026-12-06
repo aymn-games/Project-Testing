@@ -835,8 +835,7 @@ export function createStage(container, getFrame, opts) {
             else if (k === 'show' && inBatch) { badge = gp.hint ? null : 'none'; }
             else if (k === 'vote' || k === 'runoff') { const cand = !G.runoff || G.runoff.indexOf(p.id) >= 0; badge = gp.voted ? 'voted' : null; anim = gp.voted ? 'still' : 'read'; if (G.runoff && cand) { glowC = '#ff8a8a'; glowO = 0.5; } }
             else if (k === 'reveal' && G.tally) {
-                const showAt = 0.2 + (seatNo / Math.max(1, figs.size)) * 0.4;
-                if (u >= showAt && G.tally.counts[p.id] != null) { badge = 'count'; badgeN = G.tally.counts[p.id]; }
+                // الأرقام صارت بلوحة «نتيجة التصويت» بشاشة البث (game.html) بدل فوق الشخصيات
                 anim = 'still'; if (p.id === accused && u > 0.66) { glowC = '#fff1d6'; glowO = 0.6; }
             }
             else if (k === 'unmask' || k === 'guess' || k === 'guessed') {

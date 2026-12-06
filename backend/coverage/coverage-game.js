@@ -301,7 +301,9 @@ function createGame(roster, settings, opts) {
             if (p.hints.length) o.hints = p.hints.slice();                   // تلميحات الجولات اللي خلصت (كلها مكشوفة)
             if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
             if (k === 'vote' || k === 'runoff') o.voted = !!p.vote;
-            if (over) { o.out = p.out; o.vote = (G.tally && G.tally.votes[p.id]) || null; }
+            // مين صوّت على مين: يبان بعد قفل التصويت (لوحة «نتيجة التصويت» بشاشة البث)، مو قبل
+            if (showTally) o.vote = (G.tally && G.tally.votes[p.id]) || null;
+            if (over) o.out = p.out;
             if (k === 'guess' && G.guessers.indexOf(p.id) >= 0) o.picked = !!p.guess;   // اختار ولا لا (بدون الكلمة)
             if ((k === 'guessed' || over) && G.guessers.indexOf(p.id) >= 0) { o.guess = p.guess || null; o.guessOk = !!p.guessOk; }
             return o;

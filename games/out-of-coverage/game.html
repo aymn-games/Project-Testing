@@ -194,6 +194,36 @@ button { font-family: inherit; cursor: pointer; }
 .gw.fade { opacity: .38; }
 .guessp .res { font-size: 34px; font-weight: 800; text-shadow: 0 3px 14px rgba(0,0,0,.75); }
 
+/* لوحة «نتيجة التصويت» (الكشف): بطاقة لكل لاعب جاته أصوات من الأكثر، وتحتها مين صوّت عليه.
+   صاحب الأعلى يضيء، وبالانكشاف ينكتب عليه برا السالفة أو بريء، وتحت مين اللي بيجاوب */
+.tallyp { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); width: min(1180px, calc(100% - 36px)); max-height: calc(100% - 140px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tallyp .th { text-align: center; font-size: 30px; font-weight: 800; text-shadow: 0 3px 14px rgba(0,0,0,.8); }
+.tallyp .th small { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; color: #ddd6f3; }
+.tallyp .tg { width: 100%; display: grid; grid-template-columns: repeat(var(--tc, 3), minmax(0, 1fr)); gap: 22px 12px; padding-top: 16px; overflow: hidden; }
+.tallyp .tc { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; min-width: 0; border-radius: 22px; background: linear-gradient(180deg, rgba(59,50,99,.94), rgba(41,34,74,.94)); border: 3px solid rgba(214,202,255,.24); box-shadow: inset 0 -6px 0 rgba(10,6,30,.45), 0 10px 22px rgba(0,0,0,.42); opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .35s, transform .35s, border-color .35s, box-shadow .35s; }
+.tallyp .tc.on { opacity: 1; transform: none; }
+.tallyp .tc.top { border-color: #fff1d6; box-shadow: inset 0 -6px 0 rgba(10,6,30,.45), 0 0 0 4px rgba(255,241,214,.25), 0 14px 30px rgba(0,0,0,.5); }
+.tallyp .tc.out { border-color: #ff6b6b; background: linear-gradient(180deg, rgba(110,40,52,.95), rgba(70,26,38,.95)); }
+.tallyp .tc.inn { border-color: #7fb0ff; background: linear-gradient(180deg, rgba(40,62,110,.95), rgba(28,42,80,.95)); }
+.tallyp .tt { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tallyp .tt .ph { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid rgba(255,255,255,.35); }
+.tallyp .tt b { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tallyp .tt .n { flex: none; min-width: 46px; height: 46px; padding: 0 8px; display: grid; place-items: center; border-radius: 14px; background: #f4f2f8; color: #241c45; font-size: 26px; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(36,28,69,.25); }
+.tallyp .tt .n small { display: none; }
+.tallyp .flag { position: absolute; top: -14px; right: 14px; padding: 2px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #fff1d6; color: #3a2a12; }
+.tallyp .tc.out .flag { background: #ff6b6b; color: #fff; } .tallyp .tc.inn .flag { background: #7fb0ff; color: #0f1d3a; }
+.tallyp .by { display: flex; flex-wrap: wrap; gap: 5px; }
+.tallyp .by > span { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 9px 2px 3px; border-radius: 999px; background: rgba(14,10,30,.55); font-size: 13.5px; font-weight: 700; color: #e4dcff; }
+.tallyp .by > span i { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: none; font-style: normal; }
+.tallyp .by > span em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tallyp .by .lbl { padding: 2px 4px; background: none; color: var(--mute); font-size: 12.5px; }
+.tallyp.many .tt .ph { width: 34px; height: 34px; border-width: 2px; } .tallyp.many .tt b { font-size: 16px; } .tallyp.many .tt .n { min-width: 34px; height: 34px; font-size: 19px; border-radius: 10px; }
+.tallyp.many .tc { padding: 8px 10px; gap: 5px; border-radius: 16px; } .tallyp.many .by > span { font-size: 12px; } .tallyp.many .by > span i { width: 18px; height: 18px; }
+.tallyp .nov { font-size: 15px; font-weight: 700; color: var(--mute); text-align: center; }
+.tallyp .tf { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 10px 22px; border-radius: 999px; background: rgba(20,16,34,.92); border: 2px solid rgba(214,202,255,.2); font-size: 20px; font-weight: 800; text-align: center; animation: rise .4s ease both; }
+.tallyp .tf .av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; }
+.tallyp .tf small { font-size: 15px; font-weight: 600; color: #ddd6f3; }
+
 /* عنوان اللحظات الكبيرة */
 .caption { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .caption.on { opacity: 1; }
@@ -428,6 +458,7 @@ body.inlobby .vignette { opacity: .6; }
     <div class="hints-layer" id="hintsLayer"></div>
     <section class="votes hide" id="votes"></section>
     <section class="guessp hide" id="guessp"></section>
+    <section class="tallyp hide" id="tallyp"></section>
     <div class="strip hide" id="strip"></div>
     <div class="caption" id="caption"><div class="k" id="capK"></div><div class="s" id="capS"></div><div id="capT"></div></div>
     <div class="confetti" id="confetti"></div>
@@ -687,7 +718,7 @@ body.inlobby .vignette { opacity: .6; }
         var turnK = k === 'write' || k === 'show';
         var gStage = (k === 'guess' || k === 'guessed') && !!G.choices;
         var voting = k === 'vote' || k === 'runoff';
-        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'intro' || turnK || gStage);
+        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'intro' || turnK || gStage || ((k === 'reveal' || k === 'unmask') && !!G.tally));   // لوحة «نتيجة التصويت» لها عنوانها
         $('dim').classList.toggle('on', turnK);
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
@@ -759,6 +790,10 @@ body.inlobby .vignette { opacity: .6; }
         // التخمين الأخير: ٨ كلمات قريبة، وحدة منها كلمة داخل السالفة
         $('guessp').classList.toggle('hide', !gStage);
         if (gStage) renderGuess(G, k);
+        // نتيجة التصويت: مين صوّت على مين (الكشف والانكشاف)
+        var tStage = (k === 'reveal' || k === 'unmask') && !!G.tally;
+        $('tallyp').classList.toggle('hide', !tStage);
+        if (tStage) renderTally(G, k, el);
         renderCaption(G, k, now);
         $('letterbox').classList.toggle('on', ['reveal', 'unmask', 'guess', 'guessed', 'intro'].indexOf(k) >= 0);
         // الفوز: لحظة احتفال أول (العنوان فوق والفائزين يرقصون والألعاب النارية)، وبعدها كرت النتيجة بالأزرار
@@ -830,7 +865,7 @@ body.inlobby .vignette { opacity: .6; }
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
-        var show = !!(p && S.G && S.room && S.room.started && ['strip', 'votes', 'guessp', 'over', 'wintitle'].every(function (x) { return $(x).classList.contains('hide'); }) && !$('caption').classList.contains('on'));
+        var show = !!(p && S.G && S.room && S.room.started && ['strip', 'votes', 'guessp', 'tallyp', 'over', 'wintitle'].every(function (x) { return $(x).classList.contains('hide'); }) && !$('caption').classList.contains('on'));
         el.classList.toggle('on', show);
         if (!show || el.dataset.id === id) return;
         el.dataset.id = id;
@@ -877,6 +912,50 @@ body.inlobby .vignette { opacity: .6; }
             }).join('');
         }
         list.forEach(function (p) { var c = el.querySelector('[data-v="' + p.id + '"]'); if (c && c.classList.contains('voted') !== !!p.voted) c.classList.toggle('voted', !!p.voted); });
+    }
+
+    // لوحة «نتيجة التصويت»: تنبني مرة لكل مرحلة، والبطاقات تطلع وحدة ورا الثانية مع صوت العدّ
+    var tallyKey = '';
+    function renderTally(G, k, el) {
+        var counts = G.tally.counts || {}, dur = (G.stage.ends - G.stage.at) || 6200, u = k === 'reveal' ? el / dur : 1;
+        var rows = Object.keys(counts).filter(function (id) { return counts[id] > 0 && P(id); })
+            .sort(function (a, b) { return counts[b] - counts[a] || P(a).seat - P(b).seat; }).map(P);
+        var box = $('tallyp'), key = JSON.stringify([k, G.mid, innerWidth, rows.map(function (p) { return p.id; })]);
+        if (key !== tallyKey) {
+            tallyKey = key;
+            var a = P(G.accused), many = rows.length > 6 || G.players.length > 16, narrow = innerWidth < 760;
+            box.style.setProperty('--tc', Math.max(1, Math.min(rows.length, narrow ? 2 : many ? 4 : 3)));
+            box.classList.toggle('many', many);
+            var head = '<div class="th">🗳️ نتيجة التصويت' + (G.tally1 && G.runoff ? '<small>بعد التصويت الفاصل</small>' : '<small>مين صوّت على مين</small>') + '</div>';
+            var grid = rows.length ? '<div class="tg">' + rows.map(function (p) {
+                var voters = G.players.filter(function (q) { return q.vote === p.id; });
+                var isTop = p.id === G.accused, cls = isTop ? (k === 'unmask' ? (G.accusedOut ? ' out' : ' inn') : ' top') : '';
+                var flag = isTop ? (k === 'unmask' ? (G.accusedOut ? '📵 برا السالفة!' : '📶 بريء') : 'صاحب أعلى الأصوات') : '';
+                return '<div class="tc' + cls + '" data-t="' + p.id + '">' + (flag ? '<span class="flag">' + flag + '</span>' : '') +
+                    '<div class="tt"><span class="ph">' + av(p, 48) + '</span><b>' + esc(p.name) + '</b><span class="n">' + counts[p.id] + '</span></div>' +
+                    '<div class="by"><span class="lbl">صوّت عليه:</span>' + voters.map(function (q) { return '<span><i>' + av(q, 22) + '</i><em>' + esc(q.name) + '</em></span>'; }).join('') + '</div></div>';
+            }).join('') + '</div>' : '<div class="nov">ما أحد صوّت</div>';
+            // تحت اللوحة: مين برا السالفة ومين اللي بيجاوب (بعد الانكشاف)
+            var foot = '';
+            if (k === 'unmask' && a) {
+                foot = G.accusedOut
+                    ? '<div class="tf"><span class="av">' + av(a, 40) + '</span>📵 ' + esc(a.name) + ' برا السالفة' + (G.settings.finalGuess ? '<small>🎯 هو اللي بيجاوب: يختار كلمة الأغلبية من ٨ خيارات بجواله</small>' : '') + '</div>'
+                    : '<div class="tf"><span class="av">' + av(a, 40) + '</span>📶 ' + esc(a.name) + ' كان داخل السالفة<small>📵 برا السالفة نجا، وبينكشف الحين' + (G.settings.finalGuess ? ' ويجاوب: يختار كلمة الأغلبية من ٨ خيارات' : '') + '</small></div>';
+            } else if (!G.accused) {
+                foot = '<div class="tf">⚖️ ما أحد انكشف!<small>' + (G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت') + '</small></div>';
+            }
+            box.innerHTML = head + grid + foot;
+        }
+        // البطاقات تطلع بنفس توقيت صوت العدّ، وصاحب الأعلى يضيء مع الضربة
+        var want = u < 0.2 ? 0 : Math.min(rows.length, Math.floor((u - 0.2) / 0.4 * rows.length) + 1);
+        rows.forEach(function (p, i) {
+            var c = box.querySelector('[data-t="' + p.id + '"]'); if (!c) return;
+            var on = k === 'unmask' || i >= rows.length - want;   // من الأقل للأكثر، وصاحب الأعلى آخر وحدة
+            if (c.classList.contains('on') !== on) c.classList.toggle('on', on);
+            var f = c.querySelector('.flag'); if (f && k === 'reveal') f.style.visibility = u > 0.66 ? 'visible' : 'hidden';
+            if (k === 'reveal' && p.id === G.accused) c.classList.toggle('top', u > 0.66);
+        });
+        var tf = box.querySelector('.tf'); if (tf && k === 'reveal') tf.style.visibility = u > 0.55 ? 'visible' : 'hidden';
     }
 
     var guessKey = '';
@@ -926,6 +1005,7 @@ body.inlobby .vignette { opacity: .6; }
     function renderCaption(G, k, now) {
         var el = now - G.stage.at, a = P(G.accused);
         if (k === 'deal') return caption({ k: '🤫 تم توزيع المعلومات السرية', s: 'كل لاعب يشوف كلمته بجواله بس' });
+        if ((k === 'reveal' || k === 'unmask') && G.tally) return caption(null);   // الكلام كله بلوحة «نتيجة التصويت»
         if (k === 'reveal') {
             if (!G.accused) return caption(el > 3400 ? { k: 'ما أحد انكشف!', s: G.tally && G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت', color: '#fbbf24' } : null);
             return caption(el > 3900 && a ? { k: a.name, s: 'صاحب أعلى الأصوات (' + (G.tally.counts[a.id] || 0) + ')', color: '#fff' } : null);

@@ -93,6 +93,11 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     assert.equal(x.g.G.stage.k, 'reveal');
     assert.equal(x.g.view('host').accused, o);
     assert.equal(x.g.view('host').accusedOut, null, 'الدور ما ينكشف قبل لحظة الكشف');
+    // بعد قفل التصويت: مين صوّت على مين يبان (لوحة «نتيجة التصويت»)، بدون الأدوار
+    var rv = x.g.view('host');
+    cs.forEach(function (id) { assert.equal(rv.players.find(function (p) { return p.id === id; }).vote, o); });
+    assert.equal(rv.players.find(function (p) { return p.id === o; }).vote, cs[0]);
+    assert.ok(rv.players.every(function (p) { return p.out === undefined; }), 'الأدوار ما تنكشف مع الأصوات');
     skip(x); assert.equal(x.g.G.stage.k, 'unmask'); assert.equal(x.g.view('host').accusedOut, true);
     skip(x); assert.equal(x.g.G.stage.k, 'guess');
     assert.equal(x.g.view('host').words, null);
