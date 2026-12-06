@@ -53,19 +53,26 @@
         return PRESENTATION_RE.test(first) || /[️‍]|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]/u.test(seq);
     }
 
+    // أسماء الملفات التي فشل تحميلها: نتركها نصًا ولا نطلبها مرة ثانية.
+    // بدون هذا، النص البديل الذي يضيفه onImgError يلتقطه MutationObserver
+    // فينشئ صورة جديدة لنفس الإيموجي، وتتكرر الطلبات بلا نهاية لو الـCDN واقف.
+    var failed = Object.create(null);
+
     function onImgError() {
+        failed[this.getAttribute('data-file')] = true;
         if (this.parentNode) this.parentNode.replaceChild(document.createTextNode(this.alt), this);
     }
 
-    function makeImg(seq) {
+    function makeImg(seq, file) {
         var img = document.createElement('img');
         img.className = 'agp-emoji';
         img.alt = seq;
         img.draggable = false;
         img.decoding = 'async';
         img.setAttribute('aria-label', seq);
+        img.setAttribute('data-file', file);
         img.addEventListener('error', onImgError);
-        img.src = CDN + fileName(seq);
+        img.src = CDN + file;
         return img;
     }
 
@@ -86,9 +93,11 @@
         var frag = null, last = 0, m;
         while ((m = SEQ_RE.exec(text))) {
             if (!isEmojiSeq(m[0])) continue;
+            var file = fileName(m[0]);
+            if (failed[file]) continue;
             if (!frag) frag = document.createDocumentFragment();
             if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
-            frag.appendChild(makeImg(m[0]));
+            frag.appendChild(makeImg(m[0], file));
             last = m.index + m[0].length;
         }
         if (!frag) return;
