@@ -791,6 +791,7 @@ export function createStage(container, getFrame, opts) {
         // ---- الشاشة
         if (!G) drawLed('برا السالفة', 'امسح الباركود وادخل من جوالك', '');
         else if (k === 'intro') drawLed('برا السالفة', 'استعدوا… بدأت المباراة', '');
+        else if (k === 'ready') drawLed('جاهزين؟', 'الكلمات بتوصل لجوالاتكم', '');
         else if (k === 'deal') drawLed(G.parts > 1 ? 'الجولة ' + (G.part + 1) + ' من ' + G.parts : 'المعلومات السرية', 'شوف كلمتك بجوالك', '');
         else if (turn) drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
         else if (k === 'vote') drawLed('التصويت السري', 'صوّت من جوالك', 'red');

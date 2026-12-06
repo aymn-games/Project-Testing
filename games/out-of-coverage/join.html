@@ -441,7 +441,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
     function keepAwake() { try { if (navigator.wakeLock && !wake && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }, function () { }); } catch (e) { } }
     document.addEventListener('visibilitychange', keepAwake); document.addEventListener('click', keepAwake, { passive: true }); keepAwake();
 
-    var STAGE_T = { intro: 'بداية المباراة', deal: 'كلمتك السرية', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', score: 'نقاط الجولة', over: 'النتيجة النهائية' };
+    var STAGE_T = { intro: 'بداية المباراة', ready: 'استعدوا', deal: 'كلمتك السرية', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', score: 'نقاط الجولة', over: 'النتيجة النهائية' };
     function fmt(n) { n = Math.round((n || 0) * 10) / 10; return String(n).replace('.5', '½').replace(/^0½$/, '½'); }
     /** ترتيب اللاعبين بمجموع نقاط المباراة */
     function rankRows(G, n) {
@@ -494,7 +494,8 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
         if (key === lastKey) return; lastKey = key;
         var html = '';
         if (me.left) html = '<div class="card big"><div class="e">🚪</div><h2>طلعت من المباراة</h2></div>';
-        else if (k === 'intro' || k === 'deal') html = wordCard(true);
+        else if (k === 'intro' || k === 'ready') html = '<div class="card big"><div class="e">🃏</div><h2>استعدوا…</h2><p>كلمتك السرية توصلك هنا أول ما يبدأ المذيع التوزيع</p></div>';   // الكلمة توصل من «ابدأ التوزيع»
+        else if (k === 'deal') html = wordCard(true);
         else if (k === 'write') {
             html += wordCard(false);
             if (inBatch && !me.hint) {

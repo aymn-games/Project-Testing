@@ -238,6 +238,7 @@ test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الض
 test('بدون كلمة: برا السالفة ما توصله كلمة', function () {
     var x = mk(5, { mode: 'blank' });
     var o = outs(x)[0];
+    toStage(x, 'deal');   // الكلمة توصل من «ابدأ التوزيع»
     assert.equal(x.g.view(o).me.word, null);
     assert.equal(x.g.view(o).me.out, true);
 });
@@ -354,7 +355,7 @@ test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع وال�
         var room = H.h.rooms[code], G = room.game.G;
         assert.ok(!seen[G.pairKey], 'زوج كلمات جديد كل مباراة'); seen[G.pairKey] = 1;
         assert.ok(G.players.every(function (p) { return !p.hint && !p.vote; }));
-        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
+        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show' || G.stage.k === 'ready') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
         assert.equal(G.stage.k, 'over');
         assert.equal(room.matches, m + 1);
     }
@@ -477,4 +478,18 @@ test('الجولات: لو بقى أقل من 3 لاعبين المباراة ت
     x.g.remove(cs[0]); x.g.remove(cs[1]);
     assert.equal(x.g.G.stage.k, 'over');
     assert.equal(JSON.stringify(x.g.G.scores), before, 'الجولة الناقصة ما تعطي نقاط');
+});
+
+test('بعد الافتتاحية: المباراة توقف لين «ابدأ التوزيع»، والكلمة ما توصل قبله', function () {
+    var x = mk(5), G = x.g.G, id = G.players[0].id;
+    assert.equal(G.stage.k, 'intro');
+    assert.equal(x.g.view(id).me.word, null);
+    skip(x);
+    assert.equal(G.stage.k, 'ready'); assert.equal(G.stage.ends, 0);
+    x.clk.t += 600000; x.g.tick(x.clk.t);
+    assert.equal(G.stage.k, 'ready');   // بدون وقت: ما تتحرك لحالها
+    var v = x.g.view(id); assert.equal(v.me.word, null); assert.equal(v.me.out, null);
+    assert.equal(x.g.endStage(G.stage.seq), true);
+    assert.equal(G.stage.k, 'deal');
+    v = x.g.view(id); assert.ok(v.me.word); assert.equal(typeof v.me.out, 'boolean');
 });

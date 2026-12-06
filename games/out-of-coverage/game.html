@@ -837,7 +837,7 @@ body.inlobby .vignette { opacity: .6; }
     }
 
     var TITLES = {
-        intro: ['استعدوا…', 'بدأت برا السالفة'], deal: ['لا تكشف كلمتك', 'تم توزيع المعلومات السرية'],
+        intro: ['استعدوا…', 'بدأت برا السالفة'], ready: ['جاهزين؟', 'الكلمات السرية بتوصل لجوالاتكم بعد شوي'], deal: ['لا تكشف كلمتك', 'تم توزيع المعلومات السرية'],
         write: ['التلميحات', ''], show: ['التلميحات', ''], vote: ['التصويت السري', 'صوّتوا من جوالاتكم'],
         runoff: ['تعادل!', 'تصويت فاصل بين المتعادلين'], reveal: ['لحظة الكشف', ''], unmask: ['لحظة الكشف', ''], guess: ['التخمين الأخير', ''], guessed: ['التخمين الأخير', ''], score: ['نتيجة الجولة', '']
     };
@@ -875,10 +875,11 @@ body.inlobby .vignette { opacity: .6; }
             $('bNext').textContent = NEXT[k] || '';
         }
         var skT = SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT && $('skipBtn').textContent !== skT) $('skipBtn').textContent = skT;
-        // زر «التالي» تحت التلميحات: المشهد واقف لين المذيع يضغطه
-        var showN = k === 'show';
+        // زر «التالي» تحت التلميحات، و«ابدأ التوزيع» بعد الافتتاحية: المباراة واقفة لين المذيع يضغطه
+        var showN = k === 'show' || k === 'ready';
         $('nextBtn').classList.toggle('hide', !showN);
-        if (showN) {
+        if (k === 'ready') { var rh = '🃏 ابدأ التوزيع'; if ($('nextBtn').innerHTML !== rh) $('nextBtn').innerHTML = rh; }
+        else if (showN) {
             var nx = G.batch + 1 < G.batches ? 'الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التلميح ' + (G.round + 2) : 'التصويت';
             var nh = 'التالي <small>(' + nx + ')</small> <span class="ar">←</span>';
             if ($('nextBtn').innerHTML !== nh) $('nextBtn').innerHTML = nh;
@@ -1246,7 +1247,7 @@ body.inlobby .vignette { opacity: .6; }
     // ---------------------------------------------------------------- أزرار المذيع
     $('againBtn').onclick = function () { SFX.cue('start'); net.send({ t: 'again' }); };
     $('newBtn').onclick = function () { if (confirm('ترجع للوبي وتبدأ مباراة جديدة؟')) net.send({ t: 'lobby', reset: true }); };
-    $('nextBtn').onclick = function () { if (S.G && S.G.stage.k === 'show') { SFX.cue('next'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
+    $('nextBtn').onclick = function () { if (S.G && (S.G.stage.k === 'show' || S.G.stage.k === 'ready')) { SFX.cue('next'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('endVoteBtn').onclick = function () { if (S.G && (S.G.stage.k === 'vote' || S.G.stage.k === 'runoff')) { SFX.cue('lock'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
     // شاشة المذيع السرية (تبويب/نافذة ثانية ما تنعرض بالبث): يختار منها الفئة والكلمة

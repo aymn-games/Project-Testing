@@ -29,6 +29,7 @@
 var Words = require('./coverage-words');
 
 // show (تلميحات الدفعة على الشاشة) بدون وقت: تبقى لين المذيع يضغط «التالي» (endStage)
+// ready (بعد الافتتاحية) بدون وقت: المباراة توقف لين المذيع يضغط «ابدأ التوزيع» (endStage)، وقبلها الكلمات ما توصل للجوالات
 var DUR = {
     introLong: 8000, introShort: 4000, deal: 4200,
     // unmask: أول 2.6 ثانية لوحة النتيجة (مين برا السالفة)، وبعدها الكاميرا عليه (game.html وoc-scene.js: BOARD_MS)
@@ -38,7 +39,7 @@ var DUR = {
 var HINT_MAX = 40, GUESS_MAX = 30;
 // المراحل اللي يقدر المذيع ينهيها بدري (بدون ما تخرب حالة المباراة).
 // الكشف والتخمين ما ينتخطون: الكشف لقطة قصيرة، والتخمين فرصة اللاعب.
-var SKIPPABLE = { intro: 1, deal: 1, write: 1, show: 1, vote: 1, runoff: 1, score: 1 };
+var SKIPPABLE = { intro: 1, ready: 1, deal: 1, write: 1, show: 1, vote: 1, runoff: 1, score: 1 };
 var MAX_PARTS = 3;
 
 function shuffle(a, rnd) {
@@ -141,7 +142,8 @@ function createGame(roster, settings, opts) {
     /** ينتقل للمرحلة اللي بعد الحالية — المكان الوحيد اللي يغيّر التسلسل (ما يصير انتقالين مع بعض). */
     function next() {
         var k = G.stage.k;
-        if (k === 'intro') return setStage('deal', DUR.deal);
+        if (k === 'intro') return setStage('ready', null);
+        if (k === 'ready') return setStage('deal', DUR.deal);
         if (k === 'deal') return startBatch(0);
         if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
         if (k === 'show') return startBatch(G.batch + 1);
@@ -370,8 +372,9 @@ function createGame(roster, settings, opts) {
         };
         var me = P(id);
         if (me) {
+            var hidden = k === 'intro' || k === 'ready';   // الكلمة (ومين برا السالفة) توصل للجوال من «ابدأ التوزيع»
             v.me = {
-                id: me.id, out: me.out, word: me.out ? G.alt : G.word, mode: G.settings.mode,
+                id: me.id, out: hidden ? null : me.out, word: hidden ? null : (me.out ? G.alt : G.word), mode: G.settings.mode,
                 batch: players.find(function (q) { return q.id === me.id; }).batch,
                 hint: me.hint, hints: me.hints.slice(), vote: me.vote, guess: me.guess, left: me.left
             };
