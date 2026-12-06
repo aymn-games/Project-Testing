@@ -12,7 +12,7 @@ var Words = require('./coverage-words');
 
 var MIN_ROOM = 4, MAX_ROOM = 100;
 
-// شاشة الإعدادات (بشكل «روليت الإقصاء») تعرض قسمين بس: «اللاعبين» و«المباراة». الدخول مفتوح للجميع بدون كلمة دخول.
+// شاشة الإعدادات (بشكل «روليت الإقصاء») تعرض قسمين بس: «اللاعبين» و«المباراة» (فيها أوقات التلميح والتصويت واختيار الكلمة). الدخول مفتوح للجميع بدون كلمة دخول.
 // gfx خاص بشاشة المذيع (جودة الرسومات) والخادم يحفظه بس.
 var GFX_OPTIONS = [{ v: 'auto', n: 'تلقائي' }, { v: 'low', n: 'ضعيف' }, { v: 'mid', n: 'متوازن' }, { v: 'high', n: 'قوي' }];
 var MAX_OUTSIDERS = 3;
@@ -23,7 +23,13 @@ var SCHEMA = [
             desc: 'من ' + MIN_ROOM + ' لين ' + MAX_ROOM + ' لاعب، وتقدر تكتب الرقم' }
     ] },
     { id: 'match', n: 'المباراة', f: [
-        { k: 'gfx', n: 'الرسومات', t: 'pick', d: 'auto', o: GFX_OPTIONS, desc: 'تلقائي: يختارها النظام حسب قوة جهازك' }
+        { k: 'gfx', n: 'الرسومات', t: 'pick', d: 'auto', o: GFX_OPTIONS, desc: 'تلقائي: يختارها النظام حسب قوة جهازك' },
+        { k: 'hintSec', n: 'وقت كتابة التلميح', t: 'num', min: 10, max: 60, step: 5, d: 15, u: 'ث',
+            desc: 'وقت كل دفعة تكتب تلميحاتها' },
+        { k: 'voteSec', n: 'وقت التصويت', t: 'num', min: 10, max: 90, step: 5, d: 20, u: 'ث',
+            desc: 'وقت التصويت على اللي برا السالفة' },
+        { k: 'guessSec', n: 'وقت اختيار الكلمة', t: 'num', min: 10, max: 60, step: 5, d: 20, u: 'ث',
+            desc: 'وقت اللي برا السالفة وهو يختار الكلمة الصح من 8 كلمات' }
     ] }
 ];
 
@@ -36,14 +42,11 @@ var LOBBY = [
     { k: 'parts', n: 'عدد الجولات', t: 'pick', d: 2, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
         desc: 'كل جولة كلمة جديدة وبرا السالفة جديد، والفوز لأكثر واحد نقاط' },
     { k: 'rounds', n: 'عدد التلميحات', t: 'pick', d: 1, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
-        desc: 'كل لاعب يكتب هالعدد من التلميحات بكل جولة' },
-    { k: 'hintSec', n: 'وقت كتابة التلميح', t: 'num', min: 10, max: 60, step: 5, d: 15, u: 'ث',
-        desc: 'وقت كل دفعة تكتب تلميحاتها' },
-    { k: 'voteSec', n: 'وقت التصويت', t: 'num', min: 10, max: 90, step: 5, d: 20, u: 'ث',
-        desc: 'وقت التصويت على اللي برا السالفة' },
-    { k: 'guessSec', n: 'وقت اختيار الكلمة', t: 'num', min: 10, max: 60, step: 5, d: 20, u: 'ث',
-        desc: 'وقت اللي برا السالفة وهو يختار الكلمة الصح من 8 كلمات' }
+        desc: 'كل لاعب يكتب هالعدد من التلميحات بكل جولة' }
 ];
+
+// اللي يقدر المذيع يغيّره وقت المباراة (زر «⚙️ الإعدادات» بالهيدر ← coverage-game.adjust): الجولات والتلميحات والأوقات
+var LIVE = ['parts', 'rounds', 'hintSec', 'voteSec', 'guessSec'];
 
 // خيارات اللعب الثابتة: ما تطلع بالشاشة، وتاخذ قيمها الافتراضية (الخادم يقبلها بس للاختبارات)
 var HIDDEN = [
@@ -78,4 +81,4 @@ function validate(input) {
 /** أقل عدد: 4، وبرا السالفة دايم أقل من نص اللاعبين (عشان الأغلبية لها معنى). */
 function minPlayers(s) { return Math.max(MIN_ROOM, (s.outsiders || 1) * 2 + 2); }
 
-module.exports = { SCHEMA: SCHEMA, LOBBY: LOBBY, HIDDEN: HIDDEN, DEFAULTS: DEFAULTS, validate: validate, minPlayers: minPlayers, MIN_ROOM: MIN_ROOM, MAX_ROOM: MAX_ROOM };
+module.exports = { SCHEMA: SCHEMA, LOBBY: LOBBY, LIVE: LIVE, HIDDEN: HIDDEN, DEFAULTS: DEFAULTS, validate: validate, minPlayers: minPlayers, MIN_ROOM: MIN_ROOM, MAX_ROOM: MAX_ROOM };

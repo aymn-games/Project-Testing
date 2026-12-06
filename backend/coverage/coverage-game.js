@@ -106,6 +106,7 @@ function createGame(roster, settings, opts) {
         // دفعات التلميح: ترتيب عشوائي جديد كل جولة، وكل لاعب بدفعة وحدة بس
         G.batches = chunk(shuffle(here.slice(), rnd), S.batchSize);
         G.batch = -1; G.shown = []; G.round = 0;
+        G.rounds = G.settings.rounds = Math.max(1, Math.min(3, S.rounds || 1));   // ممكن يتغيّر وقت المباراة (adjust)
         G.tally = null; G.tally1 = null; G.runoff = null; G.accused = null; G.accusedOut = null; G.guessOk = null;
         G.choices = Words.choices(pair.cat, pair.word, pair.alt, rnd, 8); G.guessers = []; G.outcome = null;
     }
@@ -160,7 +161,8 @@ function createGame(roster, settings, opts) {
             return setStage('guessed', DUR.guessed);
         }
         if (k === 'guessed') return endRound(G.outcome);
-        if (k === 'score') { G.part++; setupRound(Words.pick(S.cat, used, rnd)); return setStage('deal', DUR.deal); }
+        if (k === 'score') { if (G.part + 1 >= G.parts) return finish();   // المذيع نقّص الجولات وقت المباراة
+            G.part++; setupRound(Words.pick(S.cat, used, rnd)); return setStage('deal', DUR.deal); }
     }
 
     /**
@@ -387,10 +389,29 @@ function createGame(roster, settings, opts) {
     }
 
     // أول جولة: كلمة المذيع من شاشته (opts.pick) أو عشوائية من الفئة
+    /**
+     * تغيير الإعدادات وقت المباراة (المذيع من زر «⚙️ الإعدادات» بالهيدر). patch بعد التحقق (coverage-settings.validate).
+     * الأوقات تنطبق من المرحلة الجاية (العداد الشغّال ما يتغيّر). عدد الجولات ما ينزل تحت الجولة الحالية.
+     * عدد التلميحات: وقت التلميحات بالجولة الحالية ما ينزل تحت التلميح الحالي، وبعدها ينطبق من الجولة الجاية.
+     */
+    function adjust(patch) {
+        if (!G.stage || G.stage.k === 'over' || !patch) return false;
+        ['hintSec', 'voteSec', 'guessSec'].forEach(function (k) { if (patch[k] != null) S[k] = G.settings[k] = patch[k]; });
+        if (patch.parts != null) G.parts = G.settings.parts = Math.max(G.part + 1, Math.min(MAX_PARTS, patch.parts | 0 || 1));
+        if (patch.rounds != null) {
+            S.rounds = Math.max(1, Math.min(3, patch.rounds | 0 || 1));
+            var hinting = ['intro', 'ready', 'deal', 'write', 'show'].indexOf(G.stage.k) >= 0;
+            if (hinting) G.rounds = Math.max(G.round + 1, S.rounds);
+            G.settings.rounds = S.rounds;
+        }
+        onChange();
+        return true;
+    }
+
     setupRound(opts.pick || Words.pick(S.cat, used, rnd));
     setStage('intro', opts.intro === 'short' ? DUR.introShort : DUR.introLong);
 
-    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, finish: finish };
+    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, finish: finish, adjust: adjust };
 }
 
 module.exports = { createGame: createGame, DUR: DUR, HINT_MAX: HINT_MAX, GUESS_MAX: GUESS_MAX, MAX_PARTS: MAX_PARTS };

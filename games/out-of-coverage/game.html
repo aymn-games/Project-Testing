@@ -570,7 +570,7 @@ body.inlobby .vignette { opacity: .6; }
 
     // ---------------------------------------------------------------- الاتصال
     var net = NET.connect(function (m) {
-        if (m.t === 'schema') { S.lobbyFields = m.lobby || []; if (pick) renderSetDlg(); }
+        if (m.t === 'schema') { S.lobbyFields = m.lobby || []; S.liveKeys = m.live || []; S.schemaFields = [].concat.apply([], (m.schema || []).map(function (g) { return g.f; })); if (pick) renderSetDlg(); }
         else if (m.t === 'welcome') {
             S.code = m.code; NET.hostSession({ code: m.code, token: m.token });
             $('codeChip').textContent = m.code; $('codeChip').classList.remove('hide');
@@ -704,7 +704,13 @@ body.inlobby .vignette { opacity: .6; }
     });
     // «ابدأ المباراة» يفتح نافذة «إعدادات المباراة» (نفس «اختر الأدوار» بقرية المافيا): كم واحد برا السالفة (ينحد بعدد
     // اللاعبين الحالي) وعدد الجولات وعدد التلميحات، وأوقات كتابة التلميح والتصويت واختيار الكلمة. «يلا نبدأ» يحفظها بالغرفة وبالجهاز (للمرة الجاية) ويبدأ
-    var pick = null;
+    var pick = null, dlgLive = false;   // dlgLive: النافذة مفتوحة وقت المباراة (تعديل) مو قبل البداية
+    function dlgFields() {
+        if (!dlgLive) return S.lobbyFields || [];
+        if (!S.lobbyFields || !S.schemaFields) return [];
+        var all = S.lobbyFields.concat(S.schemaFields);
+        return (S.liveKeys || []).map(function (k) { return all.filter(function (f) { return f.k === k; })[0]; }).filter(Boolean);
+    }
     function maxOuts(f) { var n = S.room ? S.room.players.length : 0; return Math.max(f.min, Math.min(f.max, Math.floor((n - 2) / 2))); }
     function setRow(f) {
         var v = pick[f.k], ctl;
@@ -722,29 +728,45 @@ body.inlobby .vignette { opacity: .6; }
         return '<div class="msrow"><span class="lbl"><b>' + esc(f.n) + '</b>' + (d ? '<small>' + esc(d) + '</small>' : '') + '</span><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>';
     }
     function renderSetDlg() {
-        var F = S.lobbyFields || [], n = S.room ? S.room.players.length : 0, need = S.room ? S.room.minPlayers : 4;
+        var F = dlgFields(), n = S.room ? S.room.players.length : 0, need = S.room ? S.room.minPlayers : 4;
         F.forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room && S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
-        $('setDlgK').textContent = '👥 ' + (S.room ? S.room.players.length : 0) + ' لاعبين باللوبي';
+        $('setDlgT').textContent = dlgLive ? '⚙️ تعديل المباراة' : 'إعدادات المباراة';
+        $('setDlgK').textContent = dlgLive ? 'الأوقات تبدأ من المرحلة الجاية، والجولات والتلميحات ما تنقص عن اللي صار' : '👥 ' + n + ' لاعبين باللوبي';
         $('setRows').innerHTML = F.length ? F.map(setRow).join('') : '<div class="spinner"></div>';
-        $('setGo').disabled = !F.length || n < need;
-        $('setGo').textContent = n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
+        $('setGo').disabled = !F.length || (!dlgLive && n < need);
+        $('setGo').textContent = dlgLive ? 'حفظ ✓' : n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
     }
-    function closeSetDlg() { $('setDlg').classList.add('hide'); pick = null; render(); }
+    function closeSetDlg() { $('setDlg').classList.add('hide'); pick = null; dlgLive = false; render(); }
     $('startBtn').onclick = function () {
         if (!S.room) return;
-        pick = {};
+        pick = {}; dlgLive = false;
         if (!S.lobbyFields) net.send({ t: 'schema' });
         $('setDlg').classList.remove('hide'); renderSetDlg();
     };
+    // زر «⚙️ الإعدادات» بالهيدر وقت المباراة: نفس النافذة بخيارات التعديل بس (coverage-settings.LIVE)
+    $('setBtn').addEventListener('click', function (e) {
+        if (!S.room || !S.room.started) return;   // باللوبي: الرابط يروح لشاشة الإعدادات
+        e.preventDefault();
+        pick = {}; dlgLive = true;
+        if (!S.lobbyFields || !S.schemaFields) net.send({ t: 'schema' });
+        $('setDlg').classList.remove('hide'); renderSetDlg();
+    });
     $('setRows').addEventListener('click', function (e) {
         var b = e.target.closest('button[data-k]'); if (!b || !pick || b.disabled) return;
-        var k = b.getAttribute('data-k'), f = (S.lobbyFields || []).filter(function (x) { return x.k === k; })[0]; if (!f) return;
+        var k = b.getAttribute('data-k'), f = dlgFields().filter(function (x) { return x.k === k; })[0]; if (!f) return;
         if (f.t === 'num') pick[k] = Math.max(f.min, Math.min(f.k === 'outsiders' ? maxOuts(f) : f.max, (pick[k] || f.d) + f.step * Number(b.getAttribute('data-d'))));
         else { var hit = f.o.filter(function (o) { return String(o.v) === b.getAttribute('data-v'); })[0]; if (hit) pick[k] = hit.v; }
         renderSetDlg();
     });
     $('setGo').onclick = function () {
         if (!pick || !S.room) return;
+        if (dlgLive) {
+            var lv = Object.assign({}, S.room.settings, pick);
+            NET.setup(Object.assign({}, NET.setup() || {}, pick));
+            $('setDlg').classList.add('hide'); pick = null; dlgLive = false;
+            SFX.cue('lock'); net.send({ t: 'settings', settings: lv }); toast('✓ انحفظت إعدادات المباراة');
+            return;
+        }
         (S.lobbyFields || []).forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
         var st = Object.assign({}, S.room.settings, pick);
         NET.setup(Object.assign({}, NET.setup() || {}, pick));
@@ -830,7 +852,8 @@ body.inlobby .vignette { opacity: .6; }
     function render() {
         var R = S.room, G = S.G, inLobby = !!R && !R.started;
         $('lobby').classList.toggle('hide', !inLobby);
-        $('setBtn').classList.toggle('hide', !inLobby);
+        // باللوبي يفتح شاشة الإعدادات، ووقت المباراة يفتح نافذة تعديل الجولات والتلميحات والأوقات (liveSet)
+        $('setBtn').classList.toggle('hide', !R || (!inLobby && (!G || G.stage.k === 'over')));
         document.body.classList.toggle('inlobby', inLobby);
         if (inLobby) renderLobby();
         if (!R || !G || inLobby) { $('skipBtn').classList.add('hide'); hideMatch(); return; }

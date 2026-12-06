@@ -312,8 +312,8 @@ test('الدخول بحساب الموقع (نفس المافيا): الاسم �
     assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
     assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
     var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
-    assert.deepEqual(shown, ['maxPlayers', 'gfx']);
-    assert.deepEqual(Set.LOBBY.map(function (f) { return f.k; }), ['outsiders', 'parts', 'rounds', 'hintSec', 'voteSec', 'guessSec']);   // تنختار من اللوبي
+    assert.deepEqual(shown, ['maxPlayers', 'gfx', 'hintSec', 'voteSec', 'guessSec']);
+    assert.deepEqual(Set.LOBBY.map(function (f) { return f.k; }), ['outsiders', 'parts', 'rounds']);   // تنختار من اللوبي
 });
 
 test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها التصويت', function () {
@@ -511,4 +511,40 @@ test('«مباراة جديدة» من بطاقة الفوز: اللوبي بن�
     assert.equal(host2.last('welcome').code, code, 'نفس رقم الغرفة');
     assert.equal(H.h.rooms[code].players.length, 4, 'اللاعبين باقين');
     assert.equal(H.h.rooms[code].settings.parts, 3, 'الإعدادات الجديدة');
+});
+
+test('تغيير الإعدادات وقت المباراة: الأوقات من المرحلة الجاية، والجولات والتلميحات ما تنزل تحت اللي صار', function () {
+    var x = mk(6, { parts: 2, rounds: 1, hintSec: 15, voteSec: 20 });
+    toStage(x, 'write');
+    var ends = x.g.G.stage.ends;
+    assert.ok(x.g.adjust({ hintSec: 45, voteSec: 60, guessSec: 30, rounds: 2, parts: 3 }));
+    assert.equal(x.g.G.stage.ends, ends, 'العداد الشغّال ما يتغيّر');
+    assert.equal(x.g.G.rounds, 2, 'تلميح زيادة بنفس الجولة');
+    assert.equal(x.g.G.parts, 3);
+    assert.deepEqual([x.g.G.settings.hintSec, x.g.G.settings.voteSec, x.g.G.settings.guessSec], [45, 60, 30]);
+    skip(x); toStage(x, 'write');
+    assert.equal(x.g.G.round, 0); assert.equal(x.g.G.stage.ends - x.clk.t, 45000, 'وقت التلميح الجديد');
+    toStage(x, 'vote');
+    assert.equal(x.g.G.stage.ends - x.clk.t, 60000, 'وقت التصويت الجديد');
+    // بعد التلميحات: تقليل التلميحات ينطبق من الجولة الجاية، والجولات ما تنزل تحت الحالية
+    x.g.adjust({ rounds: 1, parts: 1 });
+    assert.equal(x.g.G.parts, 1);
+    toStage(x, 'over');
+    var y = mk(6, { parts: 2, rounds: 2 });
+    toStage(y, 'vote'); y.g.adjust({ rounds: 1 }); toStage(y, 'score'); skip(y); toStage(y, 'write');
+    assert.equal(y.g.G.rounds, 1, 'التلميحات الجديدة بالجولة الثانية');
+});
+
+test('الغرف: «الإعدادات» وقت المباراة تغيّر الجولات والتلميحات والأوقات بس، وتنحفظ للمباراة الجاية', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var code = host.last('welcome').code;
+    for (var i = 0; i < 4; i++) H.client().send({ t: 'join', code: code, auth: 'لاعب' + i });
+    host.send({ t: 'start' });
+    var room = H.h.rooms[code], maxBefore = room.settings.maxPlayers;
+    host.send({ t: 'settings', settings: { voteSec: 45, rounds: 3, maxPlayers: 4, outsiders: 3 } });
+    assert.equal(room.settings.voteSec, 45); assert.equal(room.settings.rounds, 3);
+    assert.equal(room.settings.maxPlayers, maxBefore, 'باقي الإعدادات ما تتغيّر وقت المباراة');
+    assert.equal(room.game.G.settings.voteSec, 45);
+    assert.equal(room.game.G.rounds, 3);
 });
