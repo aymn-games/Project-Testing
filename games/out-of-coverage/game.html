@@ -916,7 +916,7 @@ body.inlobby .vignette { opacity: .6; }
         var seenKey = 'oc-reported';
         try { var done = JSON.parse(sessionStorage.getItem(seenKey) || '[]'); if (done.indexOf(G.mid) >= 0) return; done.push(G.mid); sessionStorage.setItem(seenKey, JSON.stringify(done.slice(-20))); } catch (e) { }
         if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return;
-        var verified = G.players.filter(function (p) { return p.tiktok; });
+        var verified = G.players.filter(function (p) { return p.tiktok && !p.dropped; });   // المنقصى بـ❌ مو من المشاركين
         if (!verified.length) return;
         var pid = function (p) { return 'tiktok:' + p.tiktok; };
         var winners = verified.filter(function (p) { return G.result.winners.indexOf(p.id) >= 0; }).map(pid);
@@ -1312,7 +1312,7 @@ body.inlobby .vignette { opacity: .6; }
     /** ترتيب اللاعبين بالمجموع (والتعادل بنقاط آخر جولة) */
     function ranked(G, pts) {
         pts = pts || {};
-        return G.players.filter(function (p) { return !p.left || (G.scores[p.id] || 0) > 0; }).map(function (p) { return { p: p, t: G.scores[p.id] || 0, d: pts[p.id] || 0 }; })
+        return G.players.filter(function (p) { return !p.dropped && (!p.left || (G.scores[p.id] || 0) > 0); }).map(function (p) { return { p: p, t: G.scores[p.id] || 0, d: pts[p.id] || 0 }; })
             .sort(function (a, b) { return b.t - a.t || b.d - a.d || a.p.seat - b.p.seat; });
     }
     var scoreKey = '';

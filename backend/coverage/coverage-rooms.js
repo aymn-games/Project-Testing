@@ -284,7 +284,7 @@ function createHub(deps) {
             if (room.game) room.game.remove(kid);
             return broadcastRoom(room);
         }
-        if (t === 'drop') {   // ❌ إقصاء لاعب ما كتب وقت دوره: من المباراة بس، ويبقى بالغرفة
+        if (t === 'drop') {   // ❌ إقصاء لاعب ما كتب وقت دوره: من المباراة كلها (ونقاطها)، ويبقى بالغرفة
             if (!room.game) return;
             var dr = room.game.drop(String(msg.id || ''));
             if (dr && dr.err) send(c, { t: 'err', err: dr.err });

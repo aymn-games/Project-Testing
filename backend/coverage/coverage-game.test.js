@@ -553,7 +553,7 @@ test('الغرف: «الإعدادات» وقت المباراة تغيّر ال
     assert.equal(room.game.G.rounds, 3);
 });
 
-test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتابة التلميح وللدفعة الحالية، ويطلع من المباراة ويبقى بالغرفة', function () {
+test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتابة التلميح وللدفعة الحالية، ويطلع من المباراة كلها (ونقاطها) ويبقى بالغرفة', function () {
     var x = mk(8, { outsiders: 1 });
     assert.ok(x.g.drop(x.g.G.players[0].id).err, 'قبل التلميح ممنوع');
     toStage(x, 'write');
@@ -569,6 +569,13 @@ test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتاب�
     assert.ok(p.left && p.dropped);
     assert.equal(x.g.view('host').players.find(function (q) { return q.id === lazy; }).dropped, true);
     if (!wasOut) { assert.equal(x.g.view(lazy).me.dropped, true); assert.notEqual(x.g.G.stage.k, 'over'); }
+    // يطلع من المباراة كلها: ما ياخذ نقاط ولا يطلع بالنتيجة، وما يرجع بالجولات الجاية
+    if (!wasOut) {
+        for (var k = 0; k < 80 && x.g.G.stage.k !== 'over'; k++) skip(x);
+        assert.equal(x.g.G.stage.k, 'over');
+        assert.equal(x.g.G.scores[lazy], 0);
+        assert.ok(!(lazy in x.g.G.result.points) && x.g.G.result.winners.indexOf(lazy) < 0);
+    }
     // من الغرفة: المذيع بس
     var H = hub(), host = H.client();
     host.send({ t: 'host' });

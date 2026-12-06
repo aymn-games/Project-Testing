@@ -238,7 +238,7 @@ function createGame(roster, settings, opts) {
     /** نهاية الجولة: النقاط تنضاف، وبعدها نقاط الجولة (score) أو النتيجة النهائية لو هذي آخر جولة */
     function endRound(reason) {
         var pts = reason === 'abort' ? {} : roundPoints();
-        Object.keys(pts).forEach(function (id) { G.scores[id] = (G.scores[id] || 0) + pts[id]; });
+        Object.keys(pts).forEach(function (id) { var q = P(id); if (q && q.dropped) return; G.scores[id] = (G.scores[id] || 0) + pts[id]; });   // المنقصى ما ياخذ شي
         G.last = {
             part: G.part, reason: reason, pts: pts, word: G.word, alt: G.alt, cat: G.cat,
             outs: G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }),
@@ -345,7 +345,8 @@ function createGame(roster, settings, opts) {
     }
 
     /**
-     * المذيع يقصي لاعب ما كتب تلميحه وقت دوره (زر ❌ بشاشة البث): يطلع من هالمباراة بس ويبقى بالغرفة للمباراة الجاية.
+     * المذيع يقصي لاعب ما كتب تلميحه وقت دوره (زر ❌ بشاشة البث): يطلع من المباراة كلها (باقي الجولات والتصويت والنتيجة)،
+     * ونقاطه بالمباراة تنمسح فما يطلع بالترتيب ولا ينحسب له شي، ويبقى بالغرفة للمباراة الجاية.
      * مسموح بس وقت كتابة التلميح، للاعب بالدفعة الحالية اللي ما أرسل. باقي القواعد نفس اللي يطلع (remove).
      */
     function drop(id) {
@@ -353,7 +354,7 @@ function createGame(roster, settings, opts) {
         if (!p || p.left) return { err: 'اللاعب مو بالمباراة' };
         if (G.stage.k !== 'write' || G.batches[G.batch].indexOf(id) < 0) return { err: 'تقدر تقصيه بس وقت دوره بكتابة التلميح' };
         if (p.hint) return { err: 'أرسل تلميحه' };
-        p.dropped = true;
+        p.dropped = true; G.scores[id] = 0;
         remove(id);
     }
 

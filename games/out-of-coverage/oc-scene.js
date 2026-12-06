@@ -738,7 +738,7 @@ export function createStage(container, getFrame, opts) {
     function roster() {
         // cl = شكل البروفايل (شخصية المنصة المشتركة)، avatar = صورة تيك توك من الغرفة للبطاقة فوق الرأس
         const rp = {}; ((F.room && F.room.players) || []).forEach((p) => { rp[p.id] = p; });
-        if (F.G) return F.G.players.map((p) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: (rp[p.id] && rp[p.id].avatar) || null, seat: p.seat, left: p.left }));
+        if (F.G) return F.G.players.map((p) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: (rp[p.id] && rp[p.id].avatar) || null, seat: p.seat, left: p.left, dropped: !!p.dropped }));
         return ((F.room && F.room.players) || []).map((p, i) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: p.avatar || null, seat: i, left: !p.online }));
     }
     function sync() {
@@ -864,10 +864,11 @@ export function createStage(container, getFrame, opts) {
         ordered.forEach((f) => {
             seatNo++;
             const p = f.p, gp = pById[p.id] || {}, U = f.U, ph = t * 2 + f.ph;
-            const targetScale = p.left ? 0.82 : 1;
+            const targetScale = p.dropped ? 0 : p.left ? 0.82 : 1;   // المنقصى بـ❌ يختفي من المشهد
             f.scale += (targetScale - f.scale) * (1 - Math.exp(-dt * 6));
             const pop = f.scale < 0.98 && !p.left ? Math.sin(f.scale * Math.PI) * 0.15 : 0;
             f.ch.scale.setScalar(Math.max(0.001, f.scale + pop));
+            f.root.visible = !(p.dropped && f.scale < 0.03);
             f.root.position.lerp(f.home, 1 - Math.exp(-dt * 4));
             const inBatch = batchIds.indexOf(p.id) >= 0, upFront = inBatch && turn && !p.left;
             f.walking = walkTo(f, upFront ? frontSlot(batchIds.indexOf(p.id), batchIds.length, tmpW) : null, Math.min(raw, 0.25));
@@ -902,7 +903,7 @@ export function createStage(container, getFrame, opts) {
             f.glow.position.set(f.ch.position.x, f.ch.position.y + 0.02, f.ch.position.z);
             if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : badge === 'typing' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
             drawName(f.name, p.name, p, inBatch && turn ? '#c9b8ff' : ((p.id === accused || (guessK && gIds.indexOf(p.id) >= 0)) && (k === 'unmask' || guessK)) ? (aOut ? '#ef4444' : '#3b82f6') : null, p.left);
-            f.name.visible = !(k === 'show' && inBatch);
+            f.name.visible = !(k === 'show' && inBatch) && !p.dropped;
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
             f.name.position.copy(f.ch.position); f.name.position.y += 3.5;

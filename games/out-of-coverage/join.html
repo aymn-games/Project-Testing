@@ -483,7 +483,7 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
     /** ترتيب اللاعبين بمجموع نقاط المباراة */
     function rankRows(G, n) {
         var sc = G.scores || {};
-        return G.players.filter(function (p) { return !p.left || sc[p.id]; }).sort(function (x, y) { return (sc[y.id] || 0) - (sc[x.id] || 0) || x.seat - y.seat; }).slice(0, n || 5);
+        return G.players.filter(function (p) { return !p.dropped && (!p.left || sc[p.id]); }).sort(function (x, y) { return (sc[y.id] || 0) - (sc[x.id] || 0) || x.seat - y.seat; }).slice(0, n || 5);
     }
     function rankCard(G, title, foot) {
         var sc = G.scores || {}, d = (G.last && G.last.pts) || {};
