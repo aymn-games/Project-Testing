@@ -36,7 +36,13 @@ var LOBBY = [
     { k: 'parts', n: 'عدد الجولات', t: 'pick', d: 2, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
         desc: 'كل جولة كلمة جديدة وبرا السالفة جديد، والفوز لأكثر واحد نقاط' },
     { k: 'rounds', n: 'عدد التلميحات', t: 'pick', d: 1, o: [{ v: 1, n: '1' }, { v: 2, n: '2' }, { v: 3, n: '3' }],
-        desc: 'كل لاعب يكتب هالعدد من التلميحات بكل جولة' }
+        desc: 'كل لاعب يكتب هالعدد من التلميحات بكل جولة' },
+    { k: 'hintSec', n: 'وقت كتابة التلميح', t: 'num', min: 10, max: 60, step: 5, d: 15, u: 'ث',
+        desc: 'وقت كل دفعة تكتب تلميحاتها' },
+    { k: 'voteSec', n: 'وقت التصويت', t: 'num', min: 10, max: 90, step: 5, d: 20, u: 'ث',
+        desc: 'وقت التصويت على اللي برا السالفة' },
+    { k: 'guessSec', n: 'وقت اختيار الكلمة', t: 'num', min: 10, max: 60, step: 5, d: 20, u: 'ث',
+        desc: 'وقت اللي برا السالفة وهو يختار الكلمة الصح من 8 كلمات' }
 ];
 
 // خيارات اللعب الثابتة: ما تطلع بالشاشة، وتاخذ قيمها الافتراضية (الخادم يقبلها بس للاختبارات)
@@ -44,10 +50,7 @@ var HIDDEN = [
     { k: 'mode', t: 'pick', d: 'different', o: [{ v: 'different' }, { v: 'blank' }] },
     { k: 'cat', t: 'pick', d: 'all', o: Words.CATEGORY_OPTIONS },
     { k: 'finalGuess', t: 'bool', d: true },
-    { k: 'batchSize', t: 'num', min: 1, max: 5, step: 1, d: 3 },
-    { k: 'hintSec', t: 'num', min: 10, max: 60, step: 5, d: 15 },
-    { k: 'voteSec', t: 'num', min: 10, max: 60, step: 5, d: 20 },
-    { k: 'guessSec', t: 'num', min: 10, max: 60, step: 5, d: 20 }
+    { k: 'batchSize', t: 'num', min: 1, max: 5, step: 1, d: 3 }
 ];
 var ALL_FIELDS = [].concat.apply([], SCHEMA.map(function (g) { return g.f; })).concat(LOBBY, HIDDEN);
 

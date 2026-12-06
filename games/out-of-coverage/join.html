@@ -79,7 +79,11 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .mini-word b { font-size: 18px; }
 .mini-word button { border: 1px solid rgba(196,181,253,.25); background: linear-gradient(180deg, rgba(167,139,250,.25), rgba(124,92,240,.12)); color: var(--c2); font-weight: 700; padding: 0 16px; height: 38px; border-radius: 13px; font-size: 14px; }
 
-.still .card:not(.turn) { animation: none; }
+.still .card:not(.turn):not(.nextc) { animation: none; }
+.nextc { border-color: rgba(252,211,77,.55); background: linear-gradient(160deg, rgba(252,211,77,.14), rgba(22,18,34,.92)); animation: rise .35s ease both, nxpulse 1.6s ease-in-out infinite; }
+.nextc h2 { color: #fde68a; }
+.nextc .nx { margin-top: 6px; font-size: 13.5px; }
+@keyframes nxpulse { 50% { box-shadow: 0 0 0 6px rgba(252,211,77,.16) } }
 .turn { border-color: rgba(167,139,250,.6); animation: rise .35s ease both, pulse 1.8s ease-in-out infinite; }
 .count { font-size: 12px; color: var(--mute); text-align: left; margin-top: 4px; }
 .ok { display: flex; align-items: center; gap: 10px; color: #86efac; font-weight: 700; font-size: 18px; }
@@ -435,7 +439,16 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
             S.pickVote = null; S.pickGuess = null; window.scrollTo(0, 0);
             if (navigator.vibrate && G.me && (G.stage.k === 'vote' || G.stage.k === 'runoff' || (G.stage.k === 'write' && G.me.batch === G.batch) || (G.stage.k === 'guess' && (G.guessers || []).indexOf(S.me.id) >= 0))) try { navigator.vibrate(120); } catch (e) { }
         }
+        var nk = G.me && !G.me.left && (G.stage.k === 'write' || G.stage.k === 'show') && G.me.batch === G.batch + 1 ? G.mid + ':' + G.part + ':' + G.round + ':' + G.batch : '';
+        if (nk && nk !== S.nextBuzz) { S.nextBuzz = nk; if (navigator.vibrate) try { navigator.vibrate([60, 80, 60]); } catch (e) { } }
         render();
+    }
+    // تنبيه أصحاب الدور الجاي بكتابة التلميح: يطلع وقت كتابة الدفعة اللي قبلهم ووقت كشف تلميحاتها، عشان يفكرون بتلميحهم من بدري
+    function nextCard() {
+        var G = S.G, now = G.players.filter(function (p) { return p.batch === G.batch && !p.left; }).map(function (p) { return p.name; });
+        return '<div class="card nextc"><h2>🔔 استعد! دورك الجاي تكتب ' + (G.rounds > 1 ? 'تلميحك رقم ' + (G.round + 1) : 'التلميح') + '</h2>' +
+            '<p>فكّر بتلميحك من الحين: كلمة أو كلمتين تلمّح للكلمة بدون ما تفضحها.</p>' +
+            (G.stage.k === 'write' && now.length ? '<p class="nx">الحين يكتبون: ' + esc(now.join('، ')) + '</p>' : '') + '</div>';
     }
     function myPlayer() { return S.room && S.me && S.room.players.find(function (p) { return p.id === S.me.id; }); }
 
@@ -528,13 +541,15 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
                     '<button class="btn" type="button" data-act="hint">إرسال التلميح</button></div>';
             } else if (inBatch) {
                 html += '<div class="card"><div class="ok">✓ تم الإرسال</div><p style="margin-top:6px">تلميحك: <b style="color:#fff">' + esc(me.hint) + '</b></p><p>ينكشف مع تلميحات دفعتك لما يخلص الوقت.</p></div>';
+            } else if (me.batch === G.batch + 1) {
+                html += nextCard();
             } else {
                 var wait = me.batch > G.batch ? 'دفعتك رقم ' + (me.batch + 1) + ' — بعد ' + (me.batch - G.batch) + (me.batch - G.batch === 1 ? ' دفعة' : ' دفعات') : (G.round + 1 < G.rounds ? 'خلّصت تلميحك، والتلميح الجاي بالجولة ' + (G.round + 2) + ' 👌' : 'خلّصت تلميحك 👌');
                 html += '<div class="card"><h2>⏳ ' + wait + '</h2><p>الحين يكتبون: ' + esc(G.players.filter(function (p) { return p.batch === G.batch; }).map(function (p) { return p.name; }).join('، ')) + '</p></div>';
             }
             var shown = hintRows(); if (shown) html += '<div class="card"><h2>التلميحات اللي انكشفت</h2>' + shown + '</div>';
         }
-        else if (k === 'show') html = wordCard(false) + '<div class="card"><h2>تلميحات الدفعة ' + (G.batch + 1) + '</h2>' + hintRows(G.batch) + '</div>';
+        else if (k === 'show') html = wordCard(false) + (!me.left && me.batch === G.batch + 1 ? nextCard() : '') + '<div class="card"><h2>تلميحات الدفعة ' + (G.batch + 1) + '</h2>' + hintRows(G.batch) + '</div>';
         else if (k === 'vote' || k === 'runoff') {
             html += wordCard(false);
             if (me.vote) {
