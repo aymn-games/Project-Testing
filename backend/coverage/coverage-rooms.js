@@ -16,7 +16,7 @@
  *          resume {code,id,key} · leave · look {look} (يغيّر شكل شخصيته باللوبي) · lchat {text} (شات الانتظار)
  *   اللاعب → act {a: hint|vote|guess, arg}
  *   المذيع → settings {settings} · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
- *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
+ *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · بمرحلة ready = «ابدأ التوزيع» · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
  *   شاشة المذيع السرية (control.html، ما تطلع بالبث):
  *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?, blind?} (word فاضي = عشوائي)
  *          blind = «ألعب معهم»: الكلمة عشوائية، وأسرار المباراة ما توصل حتى لشاشة المذيع لين تخلص
@@ -62,7 +62,7 @@ function createHub(deps) {
     function publicRoom(room) {
         var ingame = room.game ? room.game.G.players.map(function (p) { return p.id; }) : [];
         return {
-            code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.minPlayers(room.settings),
+            code: room.code, started: room.started, settings: room.settings, minPlayers: Settings.MIN_ROOM,   // اللوبي يحتاج 4، وعدد برا السالفة ينحد بعدد اللاعبين بنافذة «إعدادات المباراة»
             hostOnline: !!room.hostConn, matches: room.matches, scores: room.scores,
             players: room.players.map(function (p) { return { id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: p.avatar || null, frame: p.frame || null, entrance: p.entrance || null, tiktok: p.tiktok || null, online: isOnline(room, p.id), inGame: ingame.indexOf(p.id) >= 0 }; }),
             chat: room.chat.slice(-CHAT_KEEP)
@@ -77,7 +77,7 @@ function createHub(deps) {
         if (G && G.blind && !G.result) return { t: 'ctrl', pick: room.pick, cur: { mid: G.mid, blind: true, cat: G.cat, stage: G.stage ? G.stage.k : null } };
         return {
             t: 'ctrl', pick: room.pick,
-            cur: G ? { mid: G.mid, cat: G.cat, word: G.word, alt: G.alt, stage: G.stage ? G.stage.k : null, round: G.round, rounds: G.rounds,
+            cur: G ? { mid: G.mid, cat: G.cat, word: G.word, alt: G.alt, stage: G.stage ? G.stage.k : null, round: G.round, rounds: G.rounds, part: G.part, parts: G.parts,
                 outs: G.players.filter(function (p) { return p.out; }).map(function (p) { return p.name; }), fromHost: !!G.fromHost } : null
         };
     }
@@ -121,12 +121,13 @@ function createHub(deps) {
         if (chosen && chosen.err) chosen = null;
         room.game = Game.createGame(roster, Object.assign({}, room.settings, { cat: room.pick.cat || 'all' }), {
             now: now, recent: room.recent, pick: chosen, intro: room.matches ? 'short' : 'long',
+            // كل كلمة تطلع بأي جولة تنحفظ عشان ما تتكرر بالمباريات الجاية
+            onPair: function (key) { room.recent.push(key); if (room.recent.length > RECENT_PAIRS) room.recent.shift(); },
             isOnline: function (id) { return isOnline(room, id); },
             onChange: function () { room.dirty = true; onGameChange(room); }
         });
         room.game.G.fromHost = !!chosen; room.game.G.blind = !!room.pick.blind;
         room.pick.word = null;
-        room.recent.push(room.game.G.pairKey); if (room.recent.length > RECENT_PAIRS) room.recent.shift();
         room.started = true; room.dirty = true; room.scored = false;
         broadcastRoom(room); sendStates(room);
     }
@@ -151,7 +152,7 @@ function createHub(deps) {
     function message(c, msg) {
         var t = msg && msg.t, room = c.code ? rooms[c.code] : null;
         if (t === 'ping') return send(c, { t: 'pong', k: msg.k, now: now() });
-        if (t === 'schema') return send(c, { t: 'schema', schema: Settings.SCHEMA });
+        if (t === 'schema') return send(c, { t: 'schema', schema: Settings.SCHEMA, lobby: Settings.LOBBY });
 
         if (t === 'host') {
             var r = msg.code && rooms[msg.code];
@@ -278,6 +279,7 @@ function createHub(deps) {
             if (t === 'start' && room.started) return;
             var need = Settings.minPlayers(room.settings);
             if (room.players.length < need) return send(c, { t: 'err', err: 'تحتاج ' + need + ' لاعبين على الأقل' });
+            if (t === 'again') room.scores = {};   // «إعادة بنفس اللاعبين»: كل النقاط والحسبة تبدأ من صفر
             return startGame(room);
         }
         if (t === 'lobby') {

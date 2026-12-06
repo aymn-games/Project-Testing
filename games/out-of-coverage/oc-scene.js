@@ -111,8 +111,8 @@ function sprite(w, h, scaleY, order) {
     sp.renderOrder = order || 10; sp.userData = { c, tex, key: '' }; sp.scale.set(scaleY * w / h, scaleY, 1);
     return sp;
 }
-// صور الشخصيات (نفس صورة الجوال من oc-looks.js) للبطاقة فوق الرأس
-const AV_IMG = new Map();
+// صور البطاقة فوق الرأس: صورة تيك توك (لو اللاعب موثّق) وإلا صورة شخصيته (نفس صورة الجوال من oc-looks.js)
+const AV_IMG = new Map(), PH_IMG = new Map();
 function avatarImg(p) {
     const key = lookKey(p);
     let im = AV_IMG.get(key);
@@ -123,28 +123,52 @@ function avatarImg(p) {
     }
     return im._ok ? im : null;
 }
-/** بطاقة الاسم فوق الرأس: صورة الشخصية بدائرة + الاسم، بخلفية زجاجية ناعمة */
+// صورة تيك توك: من خادم الموقع (/api/public/streamer-avatar) بـCORS عشان تنرسم على اللوحة بدون ما «تتلوّث»
+function photoImg(url) {
+    if (!url) return null;
+    if (url.charAt(0) === '/') url = ((window.AGPAuth && window.AGPAuth.API_BASE) || '') + url;
+    let im = PH_IMG.get(url);
+    if (!im) {
+        im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+        im.onload = () => { im._ok = true; }; im.onerror = () => { im._bad = true; };
+        im.src = url; PH_IMG.set(url, im);
+        if (PH_IMG.size > 300) PH_IMG.delete(PH_IMG.keys().next().value);
+    }
+    return im._ok ? im : null;
+}
+/**
+ * بطاقة الاسم فوق الرأس: صورة دائرية كبيرة (تيك توك أو الشخصية) فوق، وتحتها كبسولة الاسم بخط عريض،
+ * وسهم صغير يأشّر على الشخصية. ring = لون الحلقة لصاحب اللحظة (برا السالفة أحمر، بريء أزرق، دوره بنفسجي)
+ */
 function drawName(sp, name, p, ring, dim) {
-    const av = avatarImg(p);
-    const key = [name, lookKey(p), ring, dim, FONTS_OK, !!av].join('|'); if (sp.userData.key === key) return; sp.userData.key = key;
+    const ph = photoImg(p.avatar), av = ph || avatarImg(p);
+    const key = [name, lookKey(p), p.avatar || '', ring, dim, FONTS_OK, ph ? 'p' : av ? 'a' : '-'].join('|'); if (sp.userData.key === key) return; sp.userData.key = key;
     const { c, tex } = sp.userData, ctx = c.getContext('2d'), W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.font = '700 42px ' + FONT; ctx.direction = 'rtl';
-    const nm = name.length > 14 ? name.slice(0, 13) + '…' : name;
-    const tw = Math.min(320, ctx.measureText(nm).width), AV = 64, bw = tw + AV + 58, x = (W - bw) / 2, y = 14, h = 80;
     ctx.globalAlpha = dim ? 0.5 : 1;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
-    roundRect(ctx, x, y, bw, h, 40); ctx.fillStyle = 'rgba(30,27,46,.82)'; ctx.fill(); ctx.restore();
-    ctx.lineWidth = 3; ctx.strokeStyle = ring || 'rgba(255,255,255,.22)'; roundRect(ctx, x, y, bw, h, 40); ctx.stroke();
-    // الصورة يمين (RTL)
-    const cx = x + bw - 8 - AV / 2, cy = y + h / 2;
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, AV / 2, 0, TAU); ctx.closePath(); ctx.clip();
-    ctx.fillStyle = '#e9e4f5'; ctx.fillRect(cx - AV / 2, cy - AV / 2, AV, AV);
-    if (av) ctx.drawImage(av, cx - AV / 2, cy - AV / 2 + 2, AV, AV);
+    const R = 46, cx = W / 2, cy = 8 + R, rc = ring || '#d9ceff';
+    // كبسولة الاسم
+    ctx.font = '800 38px ' + FONT; ctx.direction = 'rtl';
+    const nm = name.length > 14 ? name.slice(0, 13) + '…' : name;
+    const tw = Math.min(360, ctx.measureText(nm).width), bw = tw + 52, bh = 58, bx = (W - bw) / 2, by = cy + R - 10;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+    roundRect(ctx, bx, by, bw, bh, bh / 2);
+    const g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, 'rgba(52,40,92,.95)'); g.addColorStop(1, 'rgba(24,19,44,.95)');
+    ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = ring || 'rgba(214,202,255,.45)'; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.stroke();
+    // سهم تحت الكبسولة
+    ctx.beginPath(); ctx.moveTo(cx - 11, by + bh - 1); ctx.lineTo(cx, by + bh + 12); ctx.lineTo(cx + 11, by + bh - 1); ctx.closePath();
+    ctx.fillStyle = 'rgba(24,19,44,.95)'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(nm, cx, by + bh / 2 + 2, tw);
+    // الصورة: حلقة بلون اللحظة وتوهّج خفيف
+    ctx.save(); ctx.shadowColor = ring || 'rgba(167,139,250,.6)'; ctx.shadowBlur = ring ? 18 : 10;
+    ctx.beginPath(); ctx.arc(cx, cy, R + 4, 0, TAU); ctx.fillStyle = rc; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = '#e9e4f5'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    if (ph) { const s = Math.max(R * 2 / ph.width, R * 2 / ph.height); ctx.drawImage(ph, cx - ph.width * s / 2, cy - ph.height * s / 2, ph.width * s, ph.height * s); }
+    else if (av) ctx.drawImage(av, cx - R, cy - R + 3, R * 2, R * 2);
     ctx.restore();
-    ctx.beginPath(); ctx.arc(cx, cy, AV / 2, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = ring || 'rgba(255,255,255,.85)'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.fillText(nm, cx - AV / 2 - 14, cy + 2, tw);
     tex.needsUpdate = true;
 }
 const BADGE = {
@@ -677,7 +701,7 @@ export function createStage(container, getFrame, opts) {
         const glow = new THREE.Mesh(new THREE.CircleGeometry(1.3, 40), new THREE.MeshBasicMaterial({ color: NIGHT.signal, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, map: radialTex() }));
         glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; root.add(glow);
         const ch = buildFigure(p, nNow > Q.liteAbove); root.add(ch);
-        const name = sprite(512, 108, 0.85, 10); root.add(name);
+        const name = sprite(512, 176, 1.25, 10); root.add(name);
         const badge = sprite(128, 128, 0.7, 12); badge.visible = false; root.add(badge);
         scene.add(root);
         return { root, glow, ch, name, badge, look: lookKey(p), U: ch.userData, acc: 0, idx: figs.size, home: new THREE.Vector3(), podH: 0, hop: -1, ph: Math.random() * 6, scale: 0.001, flash: 0, lastSent: false };
@@ -700,8 +724,10 @@ export function createStage(container, getFrame, opts) {
 
     let F = null, focus = null;
     function roster() {
-        if (F.G) return F.G.players.map((p) => ({ id: p.id, name: p.name, look: p.look, seat: p.seat, left: p.left }));
-        return ((F.room && F.room.players) || []).map((p, i) => ({ id: p.id, name: p.name, look: p.look, seat: i, left: !p.online }));
+        // cl = شكل البروفايل (شخصية المنصة المشتركة)، avatar = صورة تيك توك من الغرفة للبطاقة فوق الرأس
+        const rp = {}; ((F.room && F.room.players) || []).forEach((p) => { rp[p.id] = p; });
+        if (F.G) return F.G.players.map((p) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: (rp[p.id] && rp[p.id].avatar) || null, seat: p.seat, left: p.left }));
+        return ((F.room && F.room.players) || []).map((p, i) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: p.avatar || null, seat: i, left: !p.online }));
     }
     function sync() {
         const list = roster(), keep = new Set(list.map((p) => p.id));
@@ -752,22 +778,28 @@ export function createStage(container, getFrame, opts) {
         const batchIds = G && G.batch >= 0 ? players.filter((p) => p.batch === G.batch).map((p) => p.id) : [];
         // التخمين الأخير: كل اللي برا السالفة يختارون، والكاميرا على المكشوف منهم (أو أولهم لو ما انكشف أحد)
         const gIds = (G && G.guessers) || [], guessK = k === 'guess' || k === 'guessed';
-        const accused = G && (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused);
-        const aOut = G && (guessK ? true : G.accusedOut);
+        // الانكشاف: أول BOARD_MS لوحة النتيجة بشاشة البث، وبعدها الكاميرا على اللي برا السالفة (لو المتّهم بريء تروح للي برا السالفة الحقيقي)
+        const BOARD_MS = 2600, outs = (G && G.outs) || [];
+        const realOut = k === 'unmask' && el >= BOARD_MS && G && !G.accusedOut && outs.length ? outs[0] : null;
+        const accused = G && (realOut || (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused));
+        const aOut = G && (guessK || realOut ? true : G.accusedOut);
         const res = G && G.result;
-        const winners = res ? players.filter((p) => (res.winner === 'out' ? p.out : res.winner === 'in' ? !p.out : false)).map((p) => p.id) : [];
+        // الفائزين = أكثر نقاط بنهاية الجولات (المتعادلين بالأعلى كلهم)
+        const winners = res && res.winners ? res.winners.filter((id) => pById[id]) : [];
         const turn = (k === 'write' || k === 'show') && batchIds.length > 0;
 
         // ---- الشاشة
         if (!G) drawLed('برا السالفة', 'امسح الباركود وادخل من جوالك', '');
         else if (k === 'intro') drawLed('برا السالفة', 'استعدوا… بدأت المباراة', '');
-        else if (k === 'deal') drawLed('المعلومات السرية', 'شوف كلمتك بجوالك', '');
+        else if (k === 'ready') drawLed('جاهزين؟', 'الكلمات بتوصل لجوالاتكم', '');
+        else if (k === 'deal') drawLed(G.parts > 1 ? 'الجولة ' + (G.part + 1) + ' من ' + G.parts : 'المعلومات السرية', 'شوف كلمتك بجوالك', '');
         else if (turn) drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
         else if (k === 'vote') drawLed('التصويت السري', 'صوّت من جوالك', 'red');
         else if (k === 'runoff') drawLed('تصويت فاصل', 'تعادل! صوّتوا بين المتعادلين', 'red');
         else if (k === 'reveal' || k === 'unmask') drawLed('لحظة الكشف', '', 'red');
         else if (k === 'guess' || k === 'guessed') drawLed('التخمين الأخير', 'برا السالفة يختار الكلمة من ٨', 'red');
-        else if (k === 'over') drawLed(res && res.winner === 'in' ? 'انكشف!' : res && res.winner === 'out' ? 'برا السالفة فاز' : 'انتهت', G.words ? 'الكلمة: ' + G.words.word : '', '');
+        else if (k === 'score') drawLed('نتيجة الجولة ' + (G.part + 1), 'الجولة الجاية: كلمة جديدة', '');
+        else if (k === 'over') drawLed(winners.length ? (winners.length === 1 ? 'الفائز' : 'الفايزين') : 'انتهت', winners.length === 1 && pById[winners[0]] ? pById[winners[0]].name : (G.words ? 'الكلمة: ' + G.words.word : ''), '');
 
         // ---- الأجواء: وقت الدور الانتظار خافت · التصويت أحمر · الكشف: المدينة تطفي والكشاف يدوّر
         let tHemi = 0.85, tMoon = 0.9, tLamps = 1, tCity = 0.95, tFocus = 0, tRed = 0, tSearch = 0, tOrb = 1; focus = null;
@@ -835,8 +867,7 @@ export function createStage(container, getFrame, opts) {
             else if (k === 'show' && inBatch) { badge = gp.hint ? null : 'none'; }
             else if (k === 'vote' || k === 'runoff') { const cand = !G.runoff || G.runoff.indexOf(p.id) >= 0; badge = gp.voted ? 'voted' : null; anim = gp.voted ? 'still' : 'read'; if (G.runoff && cand) { glowC = '#ff8a8a'; glowO = 0.5; } }
             else if (k === 'reveal' && G.tally) {
-                const showAt = 0.2 + (seatNo / Math.max(1, figs.size)) * 0.4;
-                if (u >= showAt && G.tally.counts[p.id] != null) { badge = 'count'; badgeN = G.tally.counts[p.id]; }
+                // الأرقام صارت بلوحة «نتيجة التصويت» بشاشة البث (game.html) بدل فوق الشخصيات
                 anim = 'still'; if (p.id === accused && u > 0.66) { glowC = '#fff1d6'; glowO = 0.6; }
             }
             else if (k === 'unmask' || k === 'guess' || k === 'guessed') {
@@ -845,8 +876,8 @@ export function createStage(container, getFrame, opts) {
             }
             else if (k === 'over' && res) {
                 const win = winners.indexOf(p.id) >= 0;
-                glowC = gp.out ? '#ff6b6b' : '#7fb0ff'; glowO = win ? 0.55 : 0; badge = gp.out ? 'out' : null;
-                anim = win ? 'cheer' : res.winner === 'none' ? 'idle' : 'sad'; f.solo = winners.length <= 3;   // رقصة الفوز للفائزين القليلين، والباقين يقفزون
+                glowC = '#ffd27a'; glowO = win ? 0.6 : 0;
+                anim = win ? 'cheer' : !winners.length ? 'idle' : 'sad'; f.solo = winners.length <= 3;   // رقصة الفوز للفائزين القليلين، والباقين يقفزون
             }
             else if (k === 'intro' && el > 2600) anim = 'wave';
             const sentNow = k === 'write' && inBatch && !!gp.sent;
@@ -862,10 +893,10 @@ export function createStage(container, getFrame, opts) {
             f.name.visible = !(k === 'show' && inBatch);
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
-            f.name.position.copy(f.ch.position); f.name.position.y += 3.35;
+            f.name.position.copy(f.ch.position); f.name.position.y += 3.5;
             f.badge.position.copy(f.ch.position);
             if (badge === 'typing') { const a = -f.root.rotation.y; f.badge.position.x += Math.cos(a) * 1.0; f.badge.position.z -= Math.sin(a) * 1.0; f.badge.position.y += 2.85; }   // فقاعة الكتابة جنب الرأس
-            else f.badge.position.y += 4.1;
+            else f.badge.position.y += 4.55;
         });
 
         // ---- بقع منطقة الإشارة
@@ -917,7 +948,7 @@ export function createStage(container, getFrame, opts) {
         if (burstT >= 0) { burstT += dt; const q = burstT / 0.9; burst.scale.setScalar(0.6 + q * 9); burst.material.color.set(aOut ? '#ff6b6b' : '#8fb8ff'); burst.material.opacity = Math.max(0, 1 - q) * 0.8; if (q >= 1) { burstT = -1; burst.material.opacity = 0; } }
 
         // ---- ألعاب نارية
-        if (k === 'over' && res && res.winner !== 'none') { if (fwFor !== G.mid) { fwFor = G.mid; fwNext = 0; } if (el < 9000 && t > fwNext) { fwNext = t + 0.7 + Math.random() * 0.5; launch(tmpV.set((Math.random() - 0.5) * 120, 35 + Math.random() * 25, -70 - Math.random() * 60)); } }
+        if (k === 'over' && winners.length) { if (fwFor !== G.mid) { fwFor = G.mid; fwNext = 0; } if (el < 9000 && t > fwNext) { fwNext = t + 0.7 + Math.random() * 0.5; launch(tmpV.set((Math.random() - 0.5) * 120, 35 + Math.random() * 25, -70 - Math.random() * 60)); } }
         if (k === 'guessed' && G.guessOk && fwFor !== G.mid + 'g') { fwFor = G.mid + 'g'; launch(tmpV.set(-30, 40, -80)); launch(tmpV.set(30, 45, -90)); }
         fws.forEach((f) => {
             if (f.t < 0) { f.pts.material.opacity = 0; return; }
@@ -938,6 +969,7 @@ export function createStage(container, getFrame, opts) {
         if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * 0.2; cam.updateProjectionMatrix(); }
         const tall = asp < 0.8; let sx = 0, sy = 0;
         if (!G) { if (tall) sy = 0.2; else sx = -0.15; }
+        else if (shot.hero && shot.hz != null) sy = 0.5 - shot.hz;   // لقطة البطل: بنص المساحة الفاضية
         else if ((k === 'vote' || k === 'runoff') && !shot.close) { if (tall) sy = 0.14; else sx = 0.11; }
         else if (k === 'over') sy = 0.18;
         const kv = 1 - Math.exp(-dt * 3); vo.x += (sx - vo.x) * kv; vo.y += (sy - vo.y) * kv;
@@ -961,7 +993,7 @@ export function createStage(container, getFrame, opts) {
      */
     function setShot(id, o) {
         if (shot.id !== id) { shot.id = id; shot.t0 = clock.elapsedTime; shot.justCut = !!(o && o.cut); }
-        shot.subject = (o && o.subject) || null; shot.close = !!(o && o.close); shot.occl = !!(o && o.occl); shot.rate = (o && o.rate) || 2.2; shot.solo = !!(o && o.solo);
+        shot.hero = !!(o && o.hero); shot.subject = (o && o.subject) || null; shot.close = !!(o && o.close); shot.occl = !!(o && o.occl); shot.rate = (o && o.rate) || 2.2; shot.solo = !!(o && o.solo);
         return clock.elapsedTime - shot.t0;
     }
     /** لقطة وجه: قدّام الشخصية وأعلى شوي، مع دفع بطيء للداخل */
@@ -970,6 +1002,29 @@ export function createStage(container, getFrame, opts) {
         const yaw = yawOf(f) + (side || 0), d = dist * 2.05 - Math.min(s, 4) * 0.1;
         P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y + (lift == null ? 0.25 : lift) + 0.5, tmpV.z + Math.cos(yaw) * d);
         Lk.set(tmpV.x, tmpV.y - 0.35, tmpV.z);
+    }
+    /**
+     * لقطة البطل (المتّهم/برا السالفة): الجسم كامل وبطاقة اسمه وصورته فوق راسه بنص الكادر، بين عنوان المرحلة فوق
+     * والكلام تحت (game.html ← .banner و.caption) فما يغطيها شي. الكاميرا فوق الراس شوي، وتدور حوله ببطء مع دفع خفيف.
+     * side = زاوية البداية، spin = سرعة الدوران، dist = المسافة، push = كم تقرّب خلال اللقطة
+     */
+    function hero(f, s, side, spin, dist, push) {
+        const asp = (container.clientWidth || 1) / (container.clientHeight || 1), fov = (asp < 0.8 ? 60 : asp < 1.3 ? 50 : 42) * Math.PI / 180;
+        // المساحة الفاضية من game.html (safeZone)، مع هامش صغير (ولو ضاقت تحت لوحة كبيرة، الشخصية تصغر وتبقى كاملة فيها)
+        const z = (F && F.safe) || { top: 0.2, bot: 0.85 };
+        let top = Math.min(0.8, z.top + 0.05), bot = Math.max(top + 0.15, z.bot - 0.03);
+        if (bot > 0.99) { top -= bot - 0.99; bot = 0.99; }
+        // من رجوله لفوق بطاقة اسمه (أو العلامة فوقها لو ظاهرة) بمقاسات المشهد الفعلية، والمسافة اللي تخليه يملا المساحة الفاضية
+        const ws = f.root.getWorldScale(tmpL).y;
+        f.ch.getWorldPosition(tmpV); const feet = tmpV.y;
+        f.name.getWorldPosition(tmpW); let tip = tmpW.y + f.name.scale.y * ws / 2;
+        if (f.badge.visible) { f.badge.getWorldPosition(tmpW); tip = Math.max(tip, tmpW.y + f.badge.scale.y * ws / 2); }
+        const H = Math.max(1, tip - feet), V = H / (bot - top) / 2, midY = (tip + feet) / 2;
+        const d = Math.max(4, V / Math.tan(fov / 2)) * (dist / 10) * (1 - Math.min(s, 4) * push * 0.025);
+        const yaw = yawOf(f) + side + s * spin;
+        P.set(tmpV.x + Math.sin(yaw) * d, midY + 0.6, tmpV.z + Math.cos(yaw) * d);
+        Lk.set(tmpV.x, midY, tmpV.z);
+        shot.hz = (top + bot) / 2;   // وسط المساحة الفاضية ← الكادر ينزاح له (setViewOffset تحت)
     }
     const dealPick = { mid: '', ids: [], side: [] };
     function direct(k, u, el, G, batchIds, accused, winners, ordered, t) {
@@ -1014,22 +1069,18 @@ export function createStage(container, getFrame, opts) {
         const af = accused && figs.get(accused);
         if (k === 'reveal') {
             // إظلام ← كاميرا واسعة والكشاف يدوّر ← قطع على وجه المتّهم ودفع بطيء
-            if (af && u > 0.66) { const s = setShot('rev-face', { cut: true, subject: accused, close: true, solo: true, rate: 4 }); face(af, s, (2.9 - Math.min(s, 2) * 0.2) * Math.min(far, 1.35), 0.12, 0.25); return; }
+            if (af && u > 0.66) { const s = setShot('rev-face', { cut: true, subject: accused, close: true, solo: true, rate: 4, hero: true }); hero(af, s, 0.12, 0.05, 10, 0.2); return; }
             const s = setShot('rev-wide', { cut: true, rate: 1.4, occl: false }); P.set(-18 + s * 0.7, 13 * SF, ROOF.cz + 30 * far * SF); Lk.set(0, 1, ROOF.cz - 3); return;
         }
         if (k === 'unmask' && af) {
             // لحظة الانكشاف: البطل لحاله تحت عمود النور، الكاميرا قريبة ومنخفضة وتدور حوله ببطء
-            const s = setShot('hero-unmask', { cut: true, subject: accused, close: true, solo: true, rate: 3 });
-            headPos(af, tmpV);
-            const yaw = yawOf(af) + 0.35 + s * 0.16, d = (6.4 - Math.min(s, 3) * 0.3) * Math.min(far, 1.4);
-            P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y - 0.6, tmpV.z + Math.cos(yaw) * d); Lk.set(tmpV.x, tmpV.y - 0.45, tmpV.z); return;
+            const s = setShot('hero-unmask-' + accused, { cut: true, subject: accused, close: true, solo: true, rate: 3, hero: true });
+            hero(af, s, 0.3, 0.07, 10, 0.2); return;
         }
         if ((k === 'guess' || k === 'guessed') && af) {
             // لقطة البطل: منخفضة وتدور حوله، والبرج ورا
-            const s = setShot('hero-' + k, { cut: k !== 'guessed', subject: accused, close: true, rate: 3 });
-            headPos(af, tmpV);
-            const yaw = yawOf(af) + 0.45 + s * 0.06 * (k === 'guess' ? 1 : 0.5), d = (k === 'guess' ? 7 : 8) * Math.min(far, 1.4);
-            P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y - 0.2, tmpV.z + Math.cos(yaw) * d); Lk.set(tmpV.x, tmpV.y - 0.7, tmpV.z); return;
+            const s = setShot('hero-' + k, { cut: k !== 'guessed', subject: accused, close: true, rate: 3, hero: true });
+            hero(af, s, 0.4, 0.04 * (k === 'guess' ? 1 : 0.5), 10.5, 0.15); return;
         }
         if (k === 'over') {
             if (winners.length && winners.length <= 3) {

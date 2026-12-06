@@ -184,7 +184,7 @@ label.f small { color: var(--mute); font-weight: 600; }
     'use strict';
     var NET = window.OCNet, $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-    var STAGE = { intro: 'البداية', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت', runoff: 'تصويت فاصل', reveal: 'الكشف', unmask: 'الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'انتهت' };
+    var STAGE = { intro: 'البداية', ready: 'بانتظار «ابدأ التوزيع»', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت', runoff: 'تصويت فاصل', reveal: 'الكشف', unmask: 'الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'انتهت' };
 
     // الدخول: الرقم والتوكن من الرابط (#t=)، أو من جلسة شاشة البث بنفس المتصفح
     var qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.slice(1));

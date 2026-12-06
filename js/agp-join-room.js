@@ -220,8 +220,9 @@
     /** خانة «عندك رقم غرفة؟» بقسم البداية بالرئيسية، تحت سطر «صنعت بالسعودية». */
     function ensureHomeField() {
         if (!isHome() || document.getElementById('agp-home-join')) return;
-        var anchor = Array.prototype.slice.call(document.querySelectorAll('section p, section div, section span'))
-            .find(function (el) { return el.children.length === 0 && el.textContent.trim() === 'صنعت بالسعودية وبايدي سعودية'; });
+        // السطر ممكن يكون فيه شعار (<img>) أو همزة «وبأيدي»، فنطابق بداية النص بس ونتجاهل الصور
+        var anchor = document.querySelector('section p.made') || Array.prototype.slice.call(document.querySelectorAll('section p, section div, section span'))
+            .find(function (el) { return !el.querySelector('p, div, section') && el.textContent.trim().indexOf('صنعت بالسعودية') === 0; });
         if (!anchor) return;
         if (!document.getElementById('agp-home-join-css')) {
             var css = document.createElement('style');
