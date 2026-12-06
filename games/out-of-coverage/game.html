@@ -329,17 +329,25 @@ button { font-family: inherit; cursor: pointer; }
 /* نافذة «إعدادات المباراة» بزر «ابدأ المباراة» باللوبي (نفس «اختر الأدوار» بقرية المافيا): العنوان يمين والعنصر يسار */
 .msdlg .box { width: min(480px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; text-align: right; }
 /* الشاشة العريضة: صفوف الإعدادات عمودين (6 خيارات) عشان النافذة ما تطول وتنقص من تحت */
-/* الشاشة العريضة: الخيارات بطاقات جنب بعض (3 بكل صف) */
-@media (min-width: 900px) { .msdlg .box { width: min(1120px, 100%); } .msrow .mtop b { white-space: nowrap; } .msrow .ctl button { min-width: 32px; padding: 0 9px; } .msdlg .rows { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .msdlg .acts { width: min(480px, 100%); margin-inline: auto; } }
+/* بدون لوحة خلف الخيارات: كل خيار بطاقة 400×600 جنب بعض فوق الخلفية المعتمة. البطاقة تصغر بنفس النسبة لو الشاشة
+   أقصر (--cw)، ولو ما وسعت كلها جنب بعض تتمرر يمين ويسار */
+.msdlg { --cw: min(400px, calc((100vh - 210px) / 1.5), calc(100vw - 48px)); }
+.msdlg .box { width: 100%; max-width: none; padding: 0; background: none; border: 0; box-shadow: none; }
+.msdlg .acts { width: min(480px, 100%); margin-inline: auto; }
 .msdlg h3, .msdlg .k { text-align: center; }
 .msdlg .k { margin-bottom: 4px; color: var(--c2); font-size: 13.5px; font-weight: 700; }
-.msdlg .rows { display: grid; gap: 10px; margin: 16px 0 6px; }
+.msdlg .rows { display: flex; gap: 18px; margin: 16px 0 8px; padding: 4px 4px 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.msdlg .rows > .msrow:first-child { margin-inline-start: auto; } .msdlg .rows > .msrow:last-child { margin-inline-end: auto; }
 /* بطاقة لكل خيار: سطر فوق فيه العنوان يمين والتحكم يسار (قاعدة الإعدادات الثابتة)، والشرح تحته */
-.msrow { direction: rtl; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.09); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.msrow { direction: rtl; flex: none; width: var(--cw); height: calc(var(--cw) * 1.5); box-sizing: border-box; scroll-snap-align: center; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 28px; background: linear-gradient(180deg, rgba(44,34,78,.96), rgba(20,16,34,.97)); border: 2px solid rgba(214,202,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.55); }
+.msrow .mvis { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.msrow .mvis .ico { width: 42%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: calc(var(--cw) * .19); background: radial-gradient(circle at 50% 40%, rgba(167,139,250,.38), rgba(124,58,237,.12) 62%, transparent 72%); box-shadow: 0 0 0 2px rgba(167,139,250,.25), 0 0 50px rgba(139,92,246,.3); }
+.msrow .mvis .val { font-size: calc(var(--cw) * .15); font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 4px 22px rgba(139,92,246,.55); }
+.msrow .mvis .val small { font-size: .45em; font-weight: 700; color: var(--c2); margin-inline-start: 4px; }
 .msrow .mtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.msrow .mtop b { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15.5px; font-weight: 700; text-align: right; }
-.msrow .mtop b i { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 12px; background: rgba(139,92,246,.16); border: 1px solid rgba(167,139,250,.28); font-style: normal; font-size: 17px; }
-.msrow .mdesc { color: #a49dba; font-size: 12.5px; font-weight: 500; line-height: 1.6; text-align: right; }
+.msrow .mtop b { min-width: 0; font-size: 17px; font-weight: 800; text-align: right; }
+.msrow .ctl button { min-width: 32px; padding: 0 9px; }
+.msrow .mdesc { min-height: 3.2em; color: #a49dba; font-size: 13px; font-weight: 500; line-height: 1.6; text-align: right; }
 .msrow .ctl { flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
 .msrow .ctl button { min-width: 38px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: #cfc8e6; font: 700 16px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; }
 .msrow .ctl button:hover:not([disabled]) { background: rgba(255,255,255,.07); color: #fff; }
@@ -743,7 +751,9 @@ body.inlobby .vignette { opacity: .6; }
         }).join('');
         var d = f.desc || '';
         if (f.k === 'outsiders' && maxOuts(f) < f.max) d = 'مع ' + S.room.players.length + ' لاعبين تقدر لين ' + maxOuts(f) + '، ودايم أقل من نص اللاعبين';
-        return '<div class="msrow"><div class="mtop"><b>' + (SET_ICON[f.k] ? '<i aria-hidden="true">' + SET_ICON[f.k] + '</i>' : '') + '<span>' + esc(f.n) + '</span></b><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>' +
+        var shown = f.t === 'pick' ? ((f.o.filter(function (o) { return String(o.v) === String(v); })[0] || {}).n || v) : v;
+        return '<div class="msrow"><div class="mvis" aria-hidden="true"><span class="ico">' + (SET_ICON[f.k] || '⚙️') + '</span><span class="val">' + esc(shown) + (f.u ? '<small>' + esc(f.u) + '</small>' : '') + '</span></div>' +
+            '<div class="mtop"><b>' + esc(f.n) + '</b><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>' +
             (d ? '<small class="mdesc">' + esc(d) + '</small>' : '') + '</div>';
     }
     function renderSetDlg() {
@@ -751,7 +761,9 @@ body.inlobby .vignette { opacity: .6; }
         F.forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room && S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
         $('setDlgT').textContent = dlgLive ? '⚙️ تعديل المباراة' : 'إعدادات المباراة';
         $('setDlgK').textContent = dlgLive ? 'الأوقات تبدأ من المرحلة الجاية، والجولات والتلميحات ما تنقص عن اللي صار' : '👥 ' + n + ' لاعبين باللوبي';
+        var sx = $('setRows').scrollLeft;   // البطاقات تتمرر يمين ويسار: نحافظ على مكانها مع كل ضغطة
         $('setRows').innerHTML = F.length ? F.map(setRow).join('') : '<div class="spinner"></div>';
+        $('setRows').scrollLeft = sx;
         $('setGo').disabled = !F.length || (!dlgLive && n < need);
         $('setGo').textContent = dlgLive ? 'حفظ ✓' : n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
     }
