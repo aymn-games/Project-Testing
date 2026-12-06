@@ -98,7 +98,9 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     cs.forEach(function (id) { assert.equal(rv.players.find(function (p) { return p.id === id; }).vote, o); });
     assert.equal(rv.players.find(function (p) { return p.id === o; }).vote, cs[0]);
     assert.ok(rv.players.every(function (p) { return p.out === undefined; }), 'الأدوار ما تنكشف مع الأصوات');
+    assert.equal(rv.outs, null, 'مين برا السالفة ما ينكشف قبل الانكشاف');
     skip(x); assert.equal(x.g.G.stage.k, 'unmask'); assert.equal(x.g.view('host').accusedOut, true);
+    assert.deepEqual(x.g.view('host').outs, [o]);
     skip(x); assert.equal(x.g.G.stage.k, 'guess');
     assert.equal(x.g.view('host').words, null);
     assert.ok(x.g.act(cs[0], 'guess', 'x').err);

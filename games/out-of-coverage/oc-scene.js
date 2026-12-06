@@ -752,8 +752,11 @@ export function createStage(container, getFrame, opts) {
         const batchIds = G && G.batch >= 0 ? players.filter((p) => p.batch === G.batch).map((p) => p.id) : [];
         // التخمين الأخير: كل اللي برا السالفة يختارون، والكاميرا على المكشوف منهم (أو أولهم لو ما انكشف أحد)
         const gIds = (G && G.guessers) || [], guessK = k === 'guess' || k === 'guessed';
-        const accused = G && (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused);
-        const aOut = G && (guessK ? true : G.accusedOut);
+        // الانكشاف: أول BOARD_MS لوحة النتيجة بشاشة البث، وبعدها الكاميرا على اللي برا السالفة (لو المتّهم بريء تروح للي برا السالفة الحقيقي)
+        const BOARD_MS = 2600, outs = (G && G.outs) || [];
+        const realOut = k === 'unmask' && el >= BOARD_MS && G && !G.accusedOut && outs.length ? outs[0] : null;
+        const accused = G && (realOut || (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused));
+        const aOut = G && (guessK || realOut ? true : G.accusedOut);
         const res = G && G.result;
         const winners = res ? players.filter((p) => (res.winner === 'out' ? p.out : res.winner === 'in' ? !p.out : false)).map((p) => p.id) : [];
         const turn = (k === 'write' || k === 'show') && batchIds.length > 0;
@@ -1018,7 +1021,7 @@ export function createStage(container, getFrame, opts) {
         }
         if (k === 'unmask' && af) {
             // لحظة الانكشاف: البطل لحاله تحت عمود النور، الكاميرا قريبة ومنخفضة وتدور حوله ببطء
-            const s = setShot('hero-unmask', { cut: true, subject: accused, close: true, solo: true, rate: 3 });
+            const s = setShot('hero-unmask-' + accused, { cut: true, subject: accused, close: true, solo: true, rate: 3 });
             headPos(af, tmpV);
             const yaw = yawOf(af) + 0.35 + s * 0.16, d = (6.4 - Math.min(s, 3) * 0.3) * Math.min(far, 1.4);
             P.set(tmpV.x + Math.sin(yaw) * d, tmpV.y - 0.6, tmpV.z + Math.cos(yaw) * d); Lk.set(tmpV.x, tmpV.y - 0.45, tmpV.z); return;

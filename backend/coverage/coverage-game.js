@@ -23,7 +23,8 @@ var Words = require('./coverage-words');
 // show (تلميحات الدفعة على الشاشة) بدون وقت: تبقى لين المذيع يضغط «التالي» (endStage)
 var DUR = {
     introLong: 8000, introShort: 4000, deal: 4200,
-    reveal: 6200, unmask: 4200, guessed: 4800
+    // unmask: أول 2.6 ثانية لوحة النتيجة (مين برا السالفة)، وبعدها الكاميرا عليه (game.html وoc-scene.js: BOARD_MS)
+    reveal: 6200, unmask: 6800, guessed: 4800
 };
 var HINT_MAX = 40, GUESS_MAX = 30;
 // المراحل اللي يقدر المذيع ينهيها بدري (بدون ما تخرب حالة المباراة).
@@ -320,6 +321,8 @@ function createGame(roster, settings, opts) {
             // بعد التصويت يبين مين برا السالفة (اللي يختارون) والخيارات الثمانية للكل
             guessers: guessing ? G.guessers.slice() : null, choices: guessing ? G.choices.slice() : null, outcome: guessing ? G.outcome : null,
             guessOk: k === 'guessed' || over ? G.guessOk : null,
+            // مين برا السالفة: ينكشف مع الانكشاف (لوحة النتيجة، والكاميرا تروح له)
+            outs: unmasked ? G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }) : null,
             words: k === 'guessed' || over ? { word: G.word, alt: G.alt } : null,
             result: over ? G.result : null
         };

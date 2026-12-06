@@ -718,7 +718,7 @@ body.inlobby .vignette { opacity: .6; }
         var turnK = k === 'write' || k === 'show';
         var gStage = (k === 'guess' || k === 'guessed') && !!G.choices;
         var voting = k === 'vote' || k === 'runoff';
-        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'intro' || turnK || gStage || ((k === 'reveal' || k === 'unmask') && !!G.tally));   // لوحة «نتيجة التصويت» لها عنوانها
+        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'intro' || turnK || gStage || ((k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && !!G.tally));   // لوحة «نتيجة التصويت» لها عنوانها
         $('dim').classList.toggle('on', turnK);
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
@@ -730,7 +730,7 @@ body.inlobby .vignette { opacity: .6; }
         if (T) {
             var sub = T[1];
             if (k === 'reveal') sub = 'مين برا السالفة؟';
-            if (k === 'unmask') { var a = P(G.accused); sub = a ? a.name : ''; }
+            if (k === 'unmask') { var a = P(G.accused), ro = !G.accusedOut && G.outs && P(G.outs[0]); sub = ro ? '📵 ' + ro.name : a ? a.name : ''; }   // العنوان على اللي برا السالفة
             if (voting) sub = 'صوّت ' + votedN + ' من ' + voters.length + ' · التصويت سري' + (k === 'vote' ? ' · الفئة: ' + G.cat : '');
             $('bTitle').textContent = T[0];
             $('bSub').textContent = sub;
@@ -791,7 +791,8 @@ body.inlobby .vignette { opacity: .6; }
         $('guessp').classList.toggle('hide', !gStage);
         if (gStage) renderGuess(G, k);
         // نتيجة التصويت: مين صوّت على مين (الكشف والانكشاف)
-        var tStage = (k === 'reveal' || k === 'unmask') && !!G.tally;
+        // بالانكشاف تبقى أول BOARD_MS (مين برا السالفة)، وبعدها تختفي والكاميرا تروح له
+        var tStage = (k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && !!G.tally;
         $('tallyp').classList.toggle('hide', !tStage);
         if (tStage) renderTally(G, k, el);
         renderCaption(G, k, now);
@@ -915,22 +916,23 @@ body.inlobby .vignette { opacity: .6; }
     }
 
     // لوحة «نتيجة التصويت»: تنبني مرة لكل مرحلة، والبطاقات تطلع وحدة ورا الثانية مع صوت العدّ
-    var tallyKey = '';
+    var tallyKey = '', BOARD_MS = 2600;   // نفس BOARD_MS بـoc-scene.js
     function renderTally(G, k, el) {
         var counts = G.tally.counts || {}, dur = (G.stage.ends - G.stage.at) || 6200, u = k === 'reveal' ? el / dur : 1;
         var rows = Object.keys(counts).filter(function (id) { return counts[id] > 0 && P(id); })
             .sort(function (a, b) { return counts[b] - counts[a] || P(a).seat - P(b).seat; }).map(P);
-        var box = $('tallyp'), key = JSON.stringify([k, G.mid, innerWidth, rows.map(function (p) { return p.id; })]);
+        var box = $('tallyp'), key = JSON.stringify([k, G.mid, innerWidth, innerHeight, rows.map(function (p) { return p.id; })]);
         if (key !== tallyKey) {
             tallyKey = key;
-            var a = P(G.accused), many = rows.length > 6 || G.players.length > 16, narrow = innerWidth < 760;
+            var a = P(G.accused), many = rows.length > 6 || G.players.length > 16 || innerHeight < 640, narrow = innerWidth < 760;   // الشاشات القصيرة: بطاقات أصغر
             box.style.setProperty('--tc', Math.max(1, Math.min(rows.length, narrow ? 2 : many ? 4 : 3)));
             box.classList.toggle('many', many);
             var head = '<div class="th">🗳️ نتيجة التصويت' + (G.tally1 && G.runoff ? '<small>بعد التصويت الفاصل</small>' : '<small>مين صوّت على مين</small>') + '</div>';
             var grid = rows.length ? '<div class="tg">' + rows.map(function (p) {
                 var voters = G.players.filter(function (q) { return q.vote === p.id; });
-                var isTop = p.id === G.accused, cls = isTop ? (k === 'unmask' ? (G.accusedOut ? ' out' : ' inn') : ' top') : '';
-                var flag = isTop ? (k === 'unmask' ? (G.accusedOut ? '📵 برا السالفة!' : '📶 بريء') : 'صاحب أعلى الأصوات') : '';
+                var isTop = p.id === G.accused, isOut = k === 'unmask' && (G.outs || []).indexOf(p.id) >= 0;
+                var cls = isTop ? (k === 'unmask' ? (G.accusedOut ? ' out' : ' inn') : ' top') : isOut ? ' out' : '';
+                var flag = isTop ? (k === 'unmask' ? (G.accusedOut ? '📵 برا السالفة!' : '📶 بريء') : 'صاحب أعلى الأصوات') : isOut ? '📵 برا السالفة' : '';
                 return '<div class="tc' + cls + '" data-t="' + p.id + '">' + (flag ? '<span class="flag">' + flag + '</span>' : '') +
                     '<div class="tt"><span class="ph">' + av(p, 48) + '</span><b>' + esc(p.name) + '</b><span class="n">' + counts[p.id] + '</span></div>' +
                     '<div class="by"><span class="lbl">صوّت عليه:</span>' + voters.map(function (q) { return '<span><i>' + av(q, 22) + '</i><em>' + esc(q.name) + '</em></span>'; }).join('') + '</div></div>';
@@ -940,7 +942,7 @@ body.inlobby .vignette { opacity: .6; }
             if (k === 'unmask' && a) {
                 foot = G.accusedOut
                     ? '<div class="tf"><span class="av">' + av(a, 40) + '</span>📵 ' + esc(a.name) + ' برا السالفة' + (G.settings.finalGuess ? '<small>🎯 هو اللي بيجاوب: يختار كلمة الأغلبية من ٨ خيارات بجواله</small>' : '') + '</div>'
-                    : '<div class="tf"><span class="av">' + av(a, 40) + '</span>📶 ' + esc(a.name) + ' كان داخل السالفة<small>📵 برا السالفة نجا، وبينكشف الحين' + (G.settings.finalGuess ? ' ويجاوب: يختار كلمة الأغلبية من ٨ خيارات' : '') + '</small></div>';
+                    : '<div class="tf"><span class="av">' + av(a, 40) + '</span>📶 ' + esc(a.name) + ' كان داخل السالفة<small>📵 برا السالفة: ' + (G.outs || []).map(P).filter(Boolean).map(function (q) { return esc(q.name); }).join(' و') + ' — نجا من التصويت' + (G.settings.finalGuess ? '، وهو اللي بيجاوب' : '') + '</small></div>';
             } else if (!G.accused) {
                 foot = '<div class="tf">⚖️ ما أحد انكشف!<small>' + (G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت') + '</small></div>';
             }
@@ -1005,7 +1007,9 @@ body.inlobby .vignette { opacity: .6; }
     function renderCaption(G, k, now) {
         var el = now - G.stage.at, a = P(G.accused);
         if (k === 'deal') return caption({ k: '🤫 تم توزيع المعلومات السرية', s: 'كل لاعب يشوف كلمته بجواله بس' });
-        if ((k === 'reveal' || k === 'unmask') && G.tally) return caption(null);   // الكلام كله بلوحة «نتيجة التصويت»
+        if ((k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && G.tally) return caption(null);   // الكلام كله بلوحة «نتيجة التصويت»
+        // بعد اللوحة: الكاميرا على اللي برا السالفة (لو المتّهم بريء: على اللي برا السالفة الحقيقي)
+        if (k === 'unmask' && a && !G.accusedOut && G.outs && P(G.outs[0])) { var ro = P(G.outs[0]); return caption({ k: '📵 برا السالفة: ' + ro.name, s: a.name + ' كان بريء، و' + ro.name + ' نجا من التصويت', color: '#f87171', tag: G.settings.finalGuess ? 'باقي له فرصة: يختار الكلمة من ٨ خيارات' : '', tagBg: '#7c3aed' }); }
         if (k === 'reveal') {
             if (!G.accused) return caption(el > 3400 ? { k: 'ما أحد انكشف!', s: G.tally && G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت', color: '#fbbf24' } : null);
             return caption(el > 3900 && a ? { k: a.name, s: 'صاحب أعلى الأصوات (' + (G.tally.counts[a.id] || 0) + ')', color: '#fff' } : null);
