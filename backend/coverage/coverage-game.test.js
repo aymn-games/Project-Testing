@@ -1,0 +1,408 @@
+'use strict';
+
+// «برا السالفة»: منطق المباراة والغرف — الدفعات، السرية، التصويت والتعادل، التخمين، الانقطاع، وإعادة اللعب.
+var test = require('node:test');
+var assert = require('node:assert/strict');
+var Game = require('./coverage-game');
+var Settings = require('./coverage-settings');
+var Rooms = require('./coverage-rooms');
+var Words = require('./coverage-words');
+
+function clockAt(t) { var c = { t: t || 1000 }; c.fn = function () { return c.t; }; return c; }
+function roster(n) { var a = []; for (var i = 0; i < n; i++) a.push({ id: 'p' + i, name: 'لاعب ' + i, look: i % 12 }); return a; }
+function mk(n, over, opts) {
+    var clk = clockAt(), s = Settings.validate(Object.assign({}, over || {}));
+    var g = Game.createGame(roster(n), s, Object.assign({ now: clk.fn }, opts || {}));
+    return { g: g, clk: clk, s: s };
+}
+/** يقدّم الوقت لين تنتهي المرحلة الحالية */
+function skip(x) { if (!x.g.G.stage.ends) return x.g.endStage(x.g.G.stage.seq); x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
+function toStage(x, k) { for (var i = 0; i < 60 && x.g.G.stage.k !== k; i++) skip(x); assert.equal(x.g.G.stage.k, k); }
+function outs(x) { return x.g.G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }); }
+function civs(x) { return x.g.G.players.filter(function (p) { return !p.out; }).map(function (p) { return p.id; }); }
+
+test('الدفعات: 3 لاعبين بكل دفعة، بدون تكرار، وآخر دفعة بالباقي', function () {
+    [[4, [3, 1]], [5, [3, 2]], [8, [3, 3, 2]], [10, [3, 3, 3, 1]]].forEach(function (c) {
+        var x = mk(c[0]);
+        assert.deepEqual(x.g.G.batches.map(function (b) { return b.length; }), c[1]);
+        var all = [].concat.apply([], x.g.G.batches);
+        assert.equal(new Set(all).size, c[0]);
+    });
+    var y = mk(7, { batchSize: 2 });
+    assert.deepEqual(y.g.G.batches.map(function (b) { return b.length; }), [2, 2, 2, 1]);
+});
+
+test('السرية: شاشة البث وباقي اللاعبين ما يوصلهم أي كلمة أو دور', function () {
+    var x = mk(6);
+    toStage(x, 'write');
+    var host = JSON.stringify(x.g.view('host'));
+    assert.ok(host.indexOf(x.g.G.word) < 0 && host.indexOf(x.g.G.alt) < 0);
+    assert.ok(!/"out":/.test(host));
+    var o = outs(x)[0], c = civs(x)[0];
+    assert.equal(x.g.view(o).me.word, x.g.G.alt);
+    assert.equal(x.g.view(c).me.word, x.g.G.word);
+    var other = JSON.stringify(x.g.view(c));
+    assert.ok(other.indexOf(x.g.G.alt) < 0, 'كلمة برا السالفة ما توصل للأغلبية');
+    assert.ok(!/"out":true/.test(other.replace(/"me":\{[^}]*\}/, '')));
+});
+
+test('التلميح: متزامن ومخفي لين تخلص الدفعة، وممنوع ذكر الكلمة', function () {
+    var x = mk(5);
+    toStage(x, 'write');
+    var b = x.g.G.batches[0], p0 = x.g.G.players.find(function (p) { return p.id === b[0]; });
+    var word = p0.out ? x.g.G.alt : x.g.G.word;
+    assert.ok(x.g.act(b[0], 'hint', 'هذي ' + word).err);
+    assert.equal(x.g.act(b[0], 'hint', 'شي كبير'), undefined);
+    assert.ok(x.g.act(b[0], 'hint', 'ثاني').err, 'ما يتغيّر بعد الإرسال');
+    var notInBatch = x.g.G.batches[1][0];
+    assert.ok(x.g.act(notInBatch, 'hint', 'قبل دوري').err);
+    var v = x.g.view(b[1]);
+    assert.equal(v.players.find(function (p) { return p.id === b[0]; }).hint, undefined);
+    assert.equal(v.players.find(function (p) { return p.id === b[0]; }).sent, true);
+    // الباقين ما أرسلوا: ينتهي الوقت والمباراة تكمل، واللي ما أرسل يطلع ''
+    skip(x);
+    assert.equal(x.g.G.stage.k, 'show');
+    v = x.g.view('host');
+    assert.equal(v.players.find(function (p) { return p.id === b[0]; }).hint, 'شي كبير');
+    assert.equal(v.players.find(function (p) { return p.id === b[1]; }).hint, '');
+});
+
+test('الدفعة تنتهي بدري لما الكل يرسل', function () {
+    var x = mk(4);
+    toStage(x, 'write');
+    x.g.G.batches[0].forEach(function (id) { x.g.act(id, 'hint', 'تلميح ' + id); });
+    x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show');
+    skip(x); assert.equal(x.g.G.stage.k, 'write'); assert.equal(x.g.G.batch, 1);
+    skip(x); skip(x); assert.equal(x.g.G.stage.k, 'vote', 'بعد آخر دفعة يبدأ التصويت على طول، بدون نقاش');
+});
+
+function playToVote(x) { toStage(x, 'vote'); }
+
+test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر — والمكشوف يخمّن', function () {
+    var x = mk(5);
+    playToVote(x);
+    var o = outs(x)[0], cs = civs(x);
+    assert.ok(x.g.act(cs[0], 'vote', cs[0]).err);
+    cs.forEach(function (id) { x.g.act(id, 'vote', o); });
+    assert.ok(x.g.act(cs[0], 'vote', cs[1]).err, 'التصويت نهائي');
+    var hv = x.g.view('host');
+    assert.equal(hv.tally, null); assert.ok(hv.players.every(function (p) { return p.vote === undefined; }));
+    x.g.act(o, 'vote', cs[0]);
+    x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'reveal');
+    assert.equal(x.g.view('host').accused, o);
+    assert.equal(x.g.view('host').accusedOut, null, 'الدور ما ينكشف قبل لحظة الكشف');
+    skip(x); assert.equal(x.g.G.stage.k, 'unmask'); assert.equal(x.g.view('host').accusedOut, true);
+    skip(x); assert.equal(x.g.G.stage.k, 'guess');
+    assert.equal(x.g.view('host').words, null);
+    assert.ok(x.g.act(cs[0], 'guess', 'x').err);
+    assert.ok(x.g.act(o, 'guess', 'كلمة مو من الخيارات').err);
+    x.g.act(o, 'guess', x.g.G.choices.indexOf(x.g.G.word));
+    x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'guessed'); assert.equal(x.g.G.guessOk, true);
+    skip(x);
+    var r = x.g.G.result;
+    assert.equal(r.winner, 'out'); assert.equal(r.reason, 'guessed');
+    assert.equal(r.points[o], 5);   // فوز +3 واختار الكلمة الصح +2
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا صح
+});
+
+test('بعد التصويت: برا السالفة يختار من ٨ كلمات قريبة، والصح يعطيه نقاط حتى لو فريقه فايز', function () {
+    var x = mk(7, { outsiders: 2 }), G = x.g.G;
+    assert.equal(G.choices.length, 8);
+    assert.equal(new Set(G.choices.map(Words.normalize)).size, 8, 'بدون تكرار');
+    assert.ok(G.choices.indexOf(G.word) >= 0 && G.choices.indexOf(G.alt) >= 0, 'فيها كلمة الأغلبية وكلمة برا السالفة');
+    var cat = Words.CATEGORIES.find(function (c) { return c.n === G.cat; }), inCat = [].concat.apply([], cat.pairs);
+    assert.ok(G.choices.every(function (w) { return inCat.indexOf(w) >= 0; }), 'كلها من نفس الفئة');
+    playToVote(x);
+    assert.equal(x.g.view('host').choices, null, 'الخيارات ما تطلع قبل التخمين');
+    var os = outs(x), cs = civs(x);
+    // الأصوات على بريء ← برا السالفة فايزين، وبعدها يختارون
+    x.g.G.players.forEach(function (p) { x.g.act(p.id, 'vote', p.id === cs[0] ? cs[1] : cs[0]); });
+    skip(x); skip(x); skip(x);
+    assert.equal(G.stage.k, 'guess');
+    var hv = x.g.view('host');
+    assert.deepEqual(hv.guessers.slice().sort(), os.slice().sort()); assert.equal(hv.choices.length, 8);
+    assert.ok(x.g.act(cs[0], 'guess', 0).err, 'داخل السالفة ما يختار');
+    x.g.act(os[0], 'guess', G.word);                                           // صح (بالكلمة)
+    assert.equal(x.g.view('host').players.find(function (p) { return p.id === os[0]; }).picked, true);
+    assert.ok(x.g.act(os[0], 'guess', 1).err, 'الاختيار نهائي');
+    x.g.act(os[1], 'guess', G.choices.findIndex(function (w) { return w !== G.word; })); // غلط
+    x.g.tick(x.clk.t);
+    assert.equal(G.stage.k, 'guessed');
+    var gv = x.g.view('host').players;
+    assert.equal(gv.find(function (p) { return p.id === os[0]; }).guessOk, true);
+    assert.equal(gv.find(function (p) { return p.id === os[1]; }).guessOk, false);
+    skip(x);
+    var r = G.result;
+    assert.equal(r.winner, 'out'); assert.equal(r.reason, 'wrong');
+    assert.equal(r.points[os[0]], 5); assert.equal(r.points[os[1]], 3);
+    assert.equal(r.stats.guesses.length, 2);
+});
+
+test('التخمين الغلط = فوز الأغلبية، ومدة التخمين تنتهي بدون إرسال', function () {
+    var x = mk(6);
+    playToVote(x);
+    var o = outs(x)[0], cs = civs(x);
+    cs.forEach(function (id) { x.g.act(id, 'vote', o); }); x.g.act(o, 'vote', cs[0]);
+    x.g.tick(x.clk.t); toStage(x, 'guess'); skip(x); skip(x);
+    assert.equal(x.g.G.result.winner, 'in');
+    cs.forEach(function (id) { assert.equal(x.g.G.result.points[id], 3); });
+});
+
+test('التعادل: جولة فاصلة بين المتعادلين، وتعادل ثاني = ما أحد ينكشف', function () {
+    var x = mk(6, { finalGuess: false });
+    playToVote(x);
+    var ids = x.g.G.players.map(function (p) { return p.id; });
+    // p0 وp1 كل واحد صوتين، والباقي صوت لكل واحد مو عليهم
+    x.g.act(ids[2], 'vote', ids[0]); x.g.act(ids[3], 'vote', ids[0]);
+    x.g.act(ids[4], 'vote', ids[1]); x.g.act(ids[5], 'vote', ids[1]);
+    skip(x);
+    assert.equal(x.g.G.stage.k, 'runoff');
+    assert.deepEqual(x.g.G.runoff.slice().sort(), [ids[0], ids[1]].sort());
+    assert.ok(x.g.act(ids[2], 'vote', ids[3]).err, 'الفاصلة بين المتعادلين بس');
+    x.g.act(ids[2], 'vote', ids[0]); x.g.act(ids[3], 'vote', ids[1]);
+    skip(x);
+    assert.equal(x.g.G.stage.k, 'reveal'); assert.equal(x.g.G.accused, null);
+    skip(x);
+    assert.equal(x.g.G.result.winner, 'out'); assert.equal(x.g.G.result.reason, 'tie');
+});
+
+test('اتهام بريء = فوز برا السالفة', function () {
+    var x = mk(5);
+    playToVote(x);
+    var cs = civs(x);
+    x.g.G.players.forEach(function (p) { x.g.act(p.id, 'vote', p.id === cs[0] ? cs[1] : cs[0]); });
+    skip(x); toStage(x, 'over');
+    assert.equal(x.g.G.result.winner, 'out'); assert.equal(x.g.G.result.reason, 'wrong');
+});
+
+test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يكمل بدونه', function () {
+    var offline = {};
+    var x = mk(5, {}, { isOnline: function (id) { return !offline[id]; } });
+    toStage(x, 'write');
+    var b = x.g.G.batches[0];
+    offline[b[2]] = true;
+    x.g.act(b[0], 'hint', 'أ'); x.g.act(b[1], 'hint', 'ب'); x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show');
+    // برا السالفة يطلع ← المباراة تنتهي بدون فايز
+    x.g.remove(outs(x)[0]);
+    assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.result.winner, 'none');
+});
+
+test('تلميحات الدفعة تبقى على الشاشة لين المذيع يضغط «التالي»', function () {
+    var x = mk(5);
+    toStage(x, 'write');
+    x.g.G.batches[0].forEach(function (id) { x.g.act(id, 'hint', 'تلميح ' + id); });
+    x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show');
+    assert.equal(x.g.G.stage.ends, 0, 'بدون وقت');
+    x.clk.t += 10 * 60 * 1000; x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show', 'ما تكمل لحالها');
+    assert.equal(x.g.endStage(x.g.G.stage.seq), true);
+    assert.equal(x.g.G.stage.k, 'write'); assert.equal(x.g.G.batch, 1);
+});
+
+test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الضغط المكرر', function () {
+    var x = mk(4);
+    toStage(x, 'write');
+    var seq = x.g.G.stage.seq;
+    assert.equal(x.g.endStage(seq), true);
+    assert.equal(x.g.G.stage.k, 'show');
+    assert.equal(x.g.endStage(seq), false);
+    assert.equal(x.g.G.stage.k, 'show');
+});
+
+test('بدون كلمة: برا السالفة ما توصله كلمة', function () {
+    var x = mk(5, { mode: 'blank' });
+    var o = outs(x)[0];
+    assert.equal(x.g.view(o).me.word, null);
+    assert.equal(x.g.view(o).me.out, true);
+});
+
+test('توحيد الكتابة بالتخمين', function () {
+    assert.ok(Words.matches('المطار', 'مطار'));
+    assert.ok(Words.matches('مَطَار ', 'مطار'));
+    assert.ok(Words.matches('محطه القطار', 'محطة قطار'));
+    assert.ok(!Words.matches('قطار', 'مطار'));
+    assert.ok(Words.containsWord('اسمه المطار الكبير', 'مطار'));
+});
+
+// ---------------------------------------------------------------- الغرف (بدون شبكة)
+function hub(accounts) {
+    var clk = clockAt(), n = 0;
+    var h = Rooms.createHub({ now: clk.fn, accountOf: function (a) { return accounts ? accounts[a] || null : (a ? { uid: 'u-' + a, name: a } : null); }, allocate: function (taken) { var c = String(1700 + (n++)); return taken(c) ? null : c; } });
+    function client() { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.send = function (m) { h.message(c.c, m); }; c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; }; return c; }
+    return { h: h, clk: clk, client: client };
+}
+
+test('الغرفة: رقم من نطاق اللعبة، الدخول بحساب إلزامي، ومنع بدء مباراتين', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var code = host.last('welcome').code;
+    assert.equal(code, '1700');
+    var ps = [];
+    for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, auth: 'لاعب' + i }); assert.ok(p.last('welcome')); ps.push(p); }
+    var noAcc = H.client(); noAcc.send({ t: 'join', code: code, name: 'ضيف' }); assert.equal(noAcc.last('err').step, 'auth', 'الحساب إلزامي');
+    var bad = H.client(); bad.send({ t: 'join', code: '9999', auth: 'س' }); assert.equal(bad.last('err').step, 'code');
+    host.send({ t: 'start' });
+    var mid = H.h.rooms[code].game.G.mid;
+    host.send({ t: 'start' }); host.send({ t: 'again' });
+    assert.equal(H.h.rooms[code].game.G.mid, mid, 'ما تنبدأ مباراة فوق مباراة شغالة');
+    assert.ok(H.h.hasRoom(code));
+    // كل جوال يوصله نسخته، وشاشة البث بدون كلمات
+    H.h.tick();
+    var hs = JSON.stringify(host.last('state'));
+    var G = H.h.rooms[code].game.G;
+    assert.ok(hs.indexOf(G.word) < 0);
+    ps.forEach(function (p) { assert.ok(p.last('state').G.me); });
+});
+
+test('الدخول بحساب الموقع (نفس المافيا): الاسم والإطار والدخولية من الحساب، ونفس الحساب ما يتكرر، وشات الانتظار', function () {
+    var acc = {
+        t1: { uid: 1, name: 'سعد', avatar: '/a.png', tiktok: 'saad', frame: { imageFilename: 'f.png' }, entrance: { templateKey: 'royal' }, look: { hair: 2 } },
+        t2: { uid: 2, name: 'سعد' }, t1b: { uid: 1, name: 'سعد' }
+    };
+    var H = hub(acc), host = H.client();
+    host.send({ t: 'host', settings: { password: 'البحر', maxPlayers: 8 } });
+    var code = host.last('welcome').code;
+    assert.equal(H.h.rooms[code].settings.password, undefined, 'ما فيه كلمة دخول أصلاً');
+    var bad = H.client(); bad.send({ t: 'join', code: code, auth: 'غلط' }); assert.equal(bad.last('err').step, 'auth');
+    var a = H.client(); a.send({ t: 'join', code: code, auth: 't1', look: { hair: 5 } }); assert.ok(a.last('welcome'));
+    var b = H.client(); b.send({ t: 'join', code: code, auth: 't2' });
+    var r = host.last('room').room;
+    assert.deepEqual(r.players.map(function (p) { return p.name; }), ['سعد', 'سعد 2'], 'الاسم المكرر يتميّز برقم');
+    var pa = r.players[0];
+    assert.equal(pa.frame.imageFilename, 'f.png'); assert.equal(pa.entrance.templateKey, 'royal'); assert.equal(pa.avatar, '/a.png');
+    assert.equal(pa.cl.hair, 5, 'الشكل اللي اختاره بالمحرر');
+    var a2 = H.client(); a2.send({ t: 'join', code: code, auth: 't1b' });
+    assert.equal(a2.last('welcome').id, a.last('welcome').id, 'نفس الحساب يكمل بنفس اللاعب');
+    assert.equal(a.last('gone').reason, 'elsewhere');
+    assert.equal(H.h.rooms[code].players.length, 2);
+    b.send({ t: 'lchat', text: 'هلا والله' }); b.send({ t: 'lchat', text: 'سبام' });
+    var chat = host.last('room').room.chat;
+    assert.equal(chat.length, 1); assert.equal(chat[0].text, 'هلا والله');
+    b.send({ t: 'look', look: { hair: 7 } });
+    assert.equal(host.last('room').room.players[1].cl.hair, 7);
+    var Set = require('./coverage-settings'), S = Set.validate({ gfx: 'turbo', outsiders: 9, maxPlayers: 500, rounds: '2' });
+    assert.equal(S.gfx, 'auto'); assert.equal(S.outsiders, 3); assert.equal(S.maxPlayers, 100); assert.equal(S.rounds, 2);
+    assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
+    assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
+    var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
+    assert.deepEqual(shown, ['maxPlayers', 'outsiders', 'rounds', 'gfx']);
+});
+
+test('عدد التلميحات = عدد الجولات: كل لاعب يكتب تلميح بكل جولة، وبعدها التصويت', function () {
+    var x = mk(7, { rounds: 3 }), G = x.g.G, seen = [];
+    toStage(x, 'write');
+    for (var r = 0; r < 3; r++) {
+        assert.equal(G.round, r);
+        var wrote = {};
+        while (G.round === r && (G.stage.k === 'write' || G.stage.k === 'show')) {
+            if (G.stage.k === 'write') G.batches[G.batch].forEach(function (id) { x.g.act(id, 'hint', 'تلميح' + r + id); wrote[id] = 1; });
+            skip(x);
+        }
+        assert.equal(Object.keys(wrote).length, 7, 'الكل كتب بالجولة ' + (r + 1));
+        seen.push(G.batches.map(function (b) { return b.join(','); }).join('|'));
+    }
+    assert.equal(G.stage.k, 'vote');
+    var p = G.players[0];
+    assert.deepEqual(p.hints, ['تلميح0p0', 'تلميح1p0']); assert.equal(p.hint, 'تلميح2p0');
+    var v = x.g.view('host').players.find(function (q) { return q.id === 'p0'; });
+    assert.deepEqual(v.hints, ['تلميح0p0', 'تلميح1p0']); assert.equal(v.hint, 'تلميح2p0');
+    // ما يكرر نفس التلميح بجولة ثانية
+    var y = mk(4, { rounds: 2 }); toStage(y, 'write');
+    var Y = y.g.G;
+    while (Y.round === 0) { if (Y.stage.k === 'write') Y.batches[Y.batch].forEach(function (id) { y.g.act(id, 'hint', 'نفس'); }); skip(y); }
+    while (Y.stage.k !== 'write') skip(y);
+    var id = Y.batches[Y.batch][0];
+    assert.ok(y.g.act(id, 'hint', 'نفس').err);
+    assert.ok(!y.g.act(id, 'hint', 'جديد'));
+});
+
+test('إعادة اللعب نظيفة: نقاط الغرفة تتجمع والكلمات والأصوات تتصفّر', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var code = host.last('welcome').code, ps = [];
+    for (var i = 0; i < 4; i++) { var p = H.client(); p.send({ t: 'join', code: code, auth: 'لاعب' + i }); ps.push(p); }
+    var seen = {};
+    for (var m = 0; m < 3; m++) {
+        host.send({ t: m ? 'again' : 'start' });
+        var room = H.h.rooms[code], G = room.game.G;
+        assert.ok(!seen[G.pairKey], 'زوج كلمات جديد كل مباراة'); seen[G.pairKey] = 1;
+        assert.ok(G.players.every(function (p) { return !p.hint && !p.vote; }));
+        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
+        assert.equal(G.stage.k, 'over');
+        assert.equal(room.matches, m + 1);
+    }
+    assert.ok(Object.keys(H.h.rooms[code].scores).length > 0);
+    host.send({ t: 'lobby' });
+    assert.equal(H.h.rooms[code].started, false);
+    assert.ok(Object.keys(H.h.rooms[code].scores).length > 0, 'الرجوع للوبي العادي يخلي النقاط');
+    host.send({ t: 'start' }); H.h.rooms[code].game.finish('abort');
+    host.send({ t: 'lobby', reset: true });
+    assert.deepEqual(H.h.rooms[code].scores, {}, '«مباراة جديدة» تصفّر نقاط الغرفة');
+    assert.equal(H.h.rooms[code].matches, 0);
+    host.send({ t: 'close' });
+    assert.equal(H.h.hasRoom(code), false);
+});
+
+test('شاشة المذيع السرية: بالتوكن بس، تختار الفئة والكلمة، والكلمة ما توصل لشاشة البث', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var w = host.last('welcome'), code = w.code;
+    var bad = H.client(); bad.send({ t: 'ctrl', code: code, token: 'غلط' }); assert.equal(bad.last('err').step, 'ctrl');
+    var ctl = H.client(); ctl.send({ t: 'ctrl', code: code, token: w.token });
+    assert.equal(ctl.last('welcome').role, 'ctrl'); assert.ok(ctl.last('welcome').cats.length > 5);
+    var ps = [];
+    for (var i = 0; i < 5; i++) { var p = H.client(); p.send({ t: 'join', code: code, auth: 'لاعب' + i }); ps.push(p); }
+    // لاعب ما يقدر يختار
+    ps[0].send({ t: 'pick', cat: 'food', word: 'كبسة' }); assert.equal(H.h.rooms[code].pick.word, null);
+    ctl.send({ t: 'pick', cat: 'places', word: 'كلمة مو بالبنك' }); assert.ok(ctl.last('err'));
+    ctl.send({ t: 'pick', cat: 'places', word: 'مطار' });
+    assert.equal(ctl.last('ctrl').pick.word.alt, 'محطة قطار');
+    host.send({ t: 'start' });
+    var G = H.h.rooms[code].game.G;
+    assert.equal(G.word, 'مطار'); assert.equal(G.alt, 'محطة قطار'); assert.equal(G.cat, 'أماكن');
+    assert.ok(G.choices.indexOf('مطار') >= 0);
+    H.h.tick();
+    assert.ok(JSON.stringify(host.box).indexOf('مطار') < 0, 'شاشة البث ما يوصلها شي من الكلمة');
+    var cur = ctl.last('ctrl').cur;
+    assert.equal(cur.word, 'مطار'); assert.equal(cur.outs.length, 1); assert.equal(cur.fromHost, true);
+    assert.equal(H.h.rooms[code].pick.word, null, 'الكلمة لمباراة وحدة بس');
+    assert.equal(H.h.rooms[code].pick.cat, 'places', 'والفئة تبقى');
+    // كلمة من عنده بدون كلمة لبرا السالفة
+    ctl.send({ t: 'pick', cat: 'all', word: 'كأس العالم', custom: true });
+    var g = H.h.rooms[code].game; g.finish('abort');
+    host.send({ t: 'again' });
+    G = H.h.rooms[code].game.G;
+    assert.equal(G.word, 'كأس العالم'); assert.equal(G.alt, null); assert.equal(G.choices.length, 8);
+    var o = G.players.find(function (p) { return p.out; });
+    assert.equal(H.h.rooms[code].game.view(o.id).me.word, null);
+});
+
+test('«ألعب معهم»: الكلمة عشوائية، وشاشة المذيع ما توصلها الكلمة ولا مين برا السالفة لين تخلص', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var w = host.last('welcome'), code = w.code;
+    var ctl = H.client(); ctl.send({ t: 'ctrl', code: code, token: w.token });
+    for (var i = 0; i < 5; i++) H.client().send({ t: 'join', code: code, auth: 'لاعب' + i });
+    ctl.send({ t: 'pick', cat: 'places', word: 'مطار' });
+    ctl.send({ t: 'pick', cat: 'places', blind: true });
+    assert.equal(H.h.rooms[code].pick.word, null, 'الكلمة اللي شافها تنشال');
+    ctl.send({ t: 'pick', cat: 'places', word: 'مطار' }); assert.ok(ctl.last('err'), 'ما يختار كلمة وهو يلعب');
+    host.send({ t: 'start' });
+    var G = H.h.rooms[code].game.G;
+    assert.equal(G.cat, 'أماكن');
+    ctl.box.length = 0;
+    ctl.send({ t: 'pick', cat: 'places', blind: false });           // يطفّيه بنص المباراة
+    H.h.tick();
+    var seen = JSON.stringify(ctl.box);
+    assert.ok(seen.indexOf(G.word) < 0 && seen.indexOf(G.alt) < 0, 'ما تنكشف الكلمة');
+    assert.ok(!G.players.filter(function (p) { return p.out; }).some(function (p) { return seen.indexOf(p.name) >= 0 && /outs/.test(seen); }));
+    assert.equal(ctl.last('ctrl').cur.blind, true);
+    H.h.rooms[code].game.finish('abort'); H.h.tick();
+    ctl.send({ t: 'pick', cat: 'places', blind: false });
+    assert.equal(ctl.last('ctrl').cur.word, G.word, 'بعد النهاية تنكشف');
+});

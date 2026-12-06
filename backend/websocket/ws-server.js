@@ -312,7 +312,7 @@ var GAME_NAMES = {
   'rock-paper-scissors': 'حجرة ورقة مقص', 'impostor': 'من الأمبوستر؟', 'uno': 'أونو',
   'cowboy-duel': 'بلدة الكاوبوي', 'abyss': 'الهاوية', 'formula-race': 'فورمولا ون',
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
-  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم'
+  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
@@ -832,6 +832,10 @@ module.exports = {
       }
       if (pathname === '/ws/mafia') {
         require('../mafia/mafia-server').handleUpgrade(req, socket);
+        return;
+      }
+      if (pathname === '/ws/coverage') {
+        require('../coverage/coverage-server').handleUpgrade(req, socket);
         return;
       }
       if (pathname === '/ws/remote') {
