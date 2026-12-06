@@ -452,12 +452,16 @@ test('الجولات: كل جولة كلمة جديدة وبرا السالفة 
     assert.equal(sv.last.pts[r1.o], 1); assert.equal(sv.scores[r1.o], 1);
     assert.equal(sv.result, null, 'النتيجة النهائية بعد آخر جولة بس');
     skip(x);   // المذيع يقدر يتخطى نقاط الجولة
-    assert.equal(G.stage.k, 'deal'); assert.equal(G.part, 1);
+    assert.equal(G.stage.k, 'ready', 'الجولة الجديدة تنتظر «ابدأ التوزيع»'); assert.equal(G.part, 1);
+    assert.ok(!G.stage.ends, 'بدون وقت: تنتظر الزر');
+    assert.equal(x.g.view(G.players[0].id).me.word, null, 'الكلمة ما توصل قبل الزر');
+    skip(x);   // «ابدأ التوزيع»
+    assert.equal(G.stage.k, 'deal');
     assert.ok(words.indexOf(G.word) < 0, 'كلمة جديدة');
     assert.ok(seenOut.indexOf(outs(x)[0]) < 0, 'برا السالفة جديد');
     assert.ok(G.players.every(function (p) { return !p.vote && !p.guess && !p.hint && !p.hints.length; }), 'كل شي يتصفّر');
     var r2 = playRound(x, false); words.push(G.word); seenOut.push(r2.o);
-    skip(x);
+    skip(x); skip(x);
     var r3 = playRound(x, false); seenOut.push(r3.o);
     assert.equal(new Set(seenOut).size, 3, 'ما تكرر برا السالفة');
     assert.equal(G.stage.k, 'over');
@@ -579,4 +583,20 @@ test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتاب�
     host.send({ t: 'drop', id: tgt });
     assert.ok(g.G.players.find(function (q) { return q.id === tgt; }).left);
     assert.ok(room.players.some(function (q) { return q.id === tgt; }), 'باقي بالغرفة');
+});
+
+test('«ابدأ التوزيع» بكل جولة: تعديل الإعدادات قبل الزر ينطبق على التوزيع الجديد، واللي يطلع قبله ما يلغي الجولة', function () {
+    var x = mk(8, { parts: 2, rounds: 1 }), G = x.g.G;
+    toStage(x, 'score'); skip(x);
+    assert.equal(G.stage.k, 'ready'); var w1 = G.word;
+    x.g.adjust({ rounds: 3, hintSec: 30 });
+    var leaver = G.players.find(function (p) { return G.wasOut.indexOf(p.id) >= 0; }).id;   // برا السالفة بالجولة اللي فاتت
+    x.g.remove(leaver);
+    assert.equal(G.stage.k, 'ready', 'ما تلغى: التوزيع ما صار للحين');
+    skip(x);
+    assert.equal(G.stage.k, 'deal'); assert.notEqual(G.word, w1);
+    assert.equal(G.rounds, 3, 'عدد التلميحات الجديد');
+    assert.ok([].concat.apply([], G.batches).indexOf(leaver) < 0, 'اللي طلع مو بالدفعات');
+    assert.equal(outs(x).length, 1); assert.ok(outs(x)[0] !== leaver);
+    toStage(x, 'write'); assert.equal(G.stage.ends - x.clk.t, 30000);
 });

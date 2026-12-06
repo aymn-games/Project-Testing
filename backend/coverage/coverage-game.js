@@ -85,6 +85,7 @@ function createGame(roster, settings, opts) {
     G.players.forEach(function (p) { G.scores[p.id] = 0; });
 
     function chunk(a, n) { var out = []; for (var i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; }
+    var needSetup = false;   // true = جولة جديدة بانتظار «ابدأ التوزيع» وما توزّعت للحين
     function P(id) { return G.players.find(function (p) { return p.id === id; }); }
     function active() { return G.players.filter(function (p) { return !p.left; }); }
     function online(id) { return opts.isOnline ? opts.isOnline(id) : true; }
@@ -144,7 +145,12 @@ function createGame(roster, settings, opts) {
     function next() {
         var k = G.stage.k;
         if (k === 'intro') return setStage('ready', null);
-        if (k === 'ready') return setStage('deal', DUR.deal);
+        if (k === 'ready') {
+            // جولة جديدة: التوزيع (كلمة وبرا السالفة ودفعات وعدد تلميحات) يتجهّز هنا بالإعدادات الحالية، عشان أي تعديل
+            // من زر الإعدادات وقت «ابدأ التوزيع» ينطبق عليه
+            if (needSetup) { needSetup = false; setupRound(Words.pick(S.cat, used, rnd)); }
+            return setStage('deal', DUR.deal);
+        }
         if (k === 'deal') return startBatch(0);
         if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
         if (k === 'show') return startBatch(G.batch + 1);
@@ -162,7 +168,10 @@ function createGame(roster, settings, opts) {
         }
         if (k === 'guessed') return endRound(G.outcome);
         if (k === 'score') { if (G.part + 1 >= G.parts) return finish();   // المذيع نقّص الجولات وقت المباراة
-            G.part++; setupRound(Words.pick(S.cat, used, rnd)); return setStage('deal', DUR.deal); }
+            // الجولة الجاية تنتظر «ابدأ التوزيع» مثل أول جولة (التوزيع نفسه بـ ready فوق)
+            G.part++; needSetup = true;
+            G.players.forEach(function (p) { p.out = false; p.hint = null; p.vote = null; p.guess = null; });
+            return setStage('ready', null); }
     }
 
     /**
@@ -331,7 +340,7 @@ function createGame(roster, settings, opts) {
         if (G.stage.k === 'over') return;
         var left = active();
         if (left.length < 3) return endRound('abort');   // ما يكفون: المباراة تخلص بالنقاط اللي معهم (endRound يشيّك العدد)
-        if (!left.some(function (q) { return q.out; }) && ['score', 'guessed'].indexOf(G.stage.k) < 0) return endRound('abort');   // برا السالفة طلع: الجولة تخلص بدون نقاط
+        if (!needSetup && !left.some(function (q) { return q.out; }) && ['score', 'guessed'].indexOf(G.stage.k) < 0) return endRound('abort');   // برا السالفة طلع: الجولة تخلص بدون نقاط
         if (G.stage.k === 'runoff' && G.runoff.length < 2) return closeVote();
     }
 

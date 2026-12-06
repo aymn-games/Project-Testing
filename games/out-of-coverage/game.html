@@ -910,6 +910,7 @@ body.inlobby .vignette { opacity: .6; }
             var sub = T[1];
             if (k === 'reveal') sub = 'مين برا السالفة؟';
             if (k === 'deal' && G.parts > 1) sub = partTxt(G) + ' · ' + T[1];
+            if (k === 'ready' && G.parts > 1 && G.part > 0) sub = partTxt(G) + ' · كلمة جديدة وبرا السالفة جديد';   // جولة جديدة تنتظر «ابدأ التوزيع»
             if (k === 'unmask') { var a = P(G.accused), ro = !G.accusedOut && G.outs && P(G.outs[0]); sub = ro ? '📵 ' + ro.name : a ? a.name : ''; }   // العنوان على اللي برا السالفة
             if (voting) sub = 'صوّت ' + votedN + ' من ' + voters.length + ' · التصويت سري' + (k === 'vote' ? ' · الفئة: ' + G.cat : '');
             $('bTitle').textContent = T[0];
