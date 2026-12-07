@@ -219,7 +219,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
       </div>
       <div style="flex-shrink:0;padding:16px 24px 22px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:6px;font:700 19px/1.5 'Zain';color:#a8a3b5">
         <span>🔤 اكتب حرف أو اسمه بالشات يكشف مكانه</span>
-        <span>✍️ الكلمة كاملة = نقطة · آخر حرف ما ينكتب لحاله</span>
+        <span>✍️ كل حرف = ربع نقطة · الكلمة كاملة = نقطة لكل كلمة · آخر حرف ما ينكتب لحاله</span>
       </div>
     </aside>
   </div>
@@ -421,7 +421,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
 //  الإعدادات: ks-settings (index.html) · اللاعبين: ks-roster/ks-players (lobby.html)
 //  كل جولة: فئة + كلمة مخفية بخانات بعدد حروفها. اللاعب يكتب حرف (أو اسمه)
 //  بالشات فينكشف مكانه، وآخر حرف ما ينكتب لحاله: لازم الكلمة كاملة، وصاحبها
-//  ياخذ النقطة. الأعلى نقاط بنهاية الكلمات يفوز.
+//  ياخذ نقطة لكل كلمة فيها، وكل حرف = ربع نقطة. أول من يوصل نقاط الفوز يفوز.
 //  النقاط: AGPAuth.reportMatchPoints مرة وحدة عند إعلان الفائز.
 // ============================================================
 const SETUP = KS.readJSON(KS.keys.setup, null);
@@ -443,7 +443,9 @@ const TASHKEEL = /[ً-ْٰـ]/g;
 const SEC_OPTS = [30,45,60,90,120];
 // أصحاب الدور: 0 = الكل يلعب كل كلمة · 1..5 = السكرول يختار هالعدد قبل كل كلمة
 const TURN_OPTS = [0,1,2,3,4,5];
-// نقاط الفوز: أول لاعب يوصلها يفوز (كل كلمة يكشفها = نقطة)
+// نقاط الفوز: أول لاعب يوصلها يفوز. الكلمة كاملة = نقطة لكل كلمة فيها، وكل حرف يكشفه اللاعب = ربع نقطة
+// (الحرف المكرر بالكلمة ينكشف كله مرة وحدة، فينحسب ربع نقطة وحدة بس)
+const LETTER_PT=0.25, wordPts=w=>Math.max(1,String(w||'').trim().split(/\s+/).filter(Boolean).length), fmtPts=n=>String(Math.round((n||0)*100)/100);
 const GOAL_OPTS = [8,10,15];
 const shuffle = a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 
@@ -485,7 +487,7 @@ class Component extends DCLogic {
       { names:['اعادة','اعاده','نفس'], desc:'مباراة جديدة بنفس اللاعبين (بعد الفوز)', label:'إعادة بنفس اللاعبين', run:()=>{ if(!S().winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز'}; this.replaySame(); return 'مباراة جديدة بنفس اللاعبين'; } },
       { names:['جديدة','جديده','لوبي'], desc:'مباراة جديدة من اللوبي (بعد الفوز)', label:'مباراة جديدة', tone:'primary', run:()=>{ if(!S().winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز — أو «إنهاء المباراة»'}; setTimeout(()=>this.newMatch(),600); return 'رجوع للوبي'; } },
       { names:['انهاء','إنهاء','انهي'], desc:'ينهي المباراة الحالية ويعلن الفائز', label:'إنهاء المباراة', tone:'danger', confirm:'تنهي المباراة الحالية وتعلن الفائز؟', run:()=>{ if(S().winOpen) return {ok:false,msg:'المباراة منتهية أصلاً'}; this.finish(); return 'تم إنهاء المباراة'; } },
-      { names:['الحالة','الحاله'], desc:'حالة المباراة', phone:false, run:()=>{ const s=S(), top=this.ranked()[0]; return 'الكلمة '+s.round+' · الفوز عند '+s.goal+' · المتصدر '+(top&&s.scores[top]?top+' ('+s.scores[top]+')':'—')+' · الوقت '+s.roundSec+' ث'; } }
+      { names:['الحالة','الحاله'], desc:'حالة المباراة', phone:false, run:()=>{ const s=S(), top=this.ranked()[0]; return 'الكلمة '+s.round+' · الفوز عند '+s.goal+' · المتصدر '+(top&&s.scores[top]?top+' ('+fmtPts(s.scores[top])+')':'—')+' · الوقت '+s.roundSec+' ث'; } }
     ]}); }
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
@@ -506,7 +508,7 @@ class Component extends DCLogic {
   nextRound(){ clearTimeout(this._nt); const s=this.state; if(s.winOpen) return;
     if(this.leadPts()>=s.goal) return this.finish();
     this._lastSolver=s.result&&s.result.type==='solve'?s.result.by:null; this._lastTurn=s.turn||[];
-    this.setState({phase:'await',turn:null,rest:null,cat:null,word:'',tiles:[],wrong:[],feed:[],result:null}); }
+    this.setState({phase:'await',lastAns:s.word?{word:s.word,cat:s.cat&&s.cat.name,by:this._lastSolver}:null,turn:null,rest:null,cat:null,word:'',tiles:[],wrong:[],feed:[],result:null}); }
   goRound(){ clearTimeout(this._nt); clearTimeout(this._it); clearInterval(this._ti); const s=this.state; if(s.winOpen) return;
     if(this.leadPts()>=s.goal) return this.finish(); // أحد وصل نقاط الفوز
     const {cat,word}=this.pickWord();
@@ -567,10 +569,11 @@ class Component extends DCLogic {
     if(hit.length===h.length){ // آخر حرف: ممنوع لحاله
       const now=Date.now(); if(now-(this._lastWarn||0)<1500) return; this._lastWarn=now;
       this.pushFeed({type:'block',user,ch:T[hit[0]].ch}); this.tone(330,.2,'triangle',.08); return; }
-    this.reveal(hit,user,false); this.pushFeed({type:'reveal',user,ch:T[hit[0]].ch,n:hit.length}); this.logEv('reveal',user,T[hit[0]].ch); }
-  solve(user){ this.setState(s=>({scores:{...s.scores,[user]:(s.scores[user]||0)+1},solved:{...s.solved,[user]:Date.now()}})); this.logEv('solve',user,this.state.word); this.endRound('solve',user); }
-  endRound(type,by){ clearInterval(this._ti); clearTimeout(this._nt); const s=this.state; if(s.phase!=='play') return;
-    this.setState(st=>({phase:'result',result:{type,by:by||null},tiles:st.tiles.map(t=>({...t,open:true,end:t.open?null:(type==='solve'?'win':'lose')}))}));
+    this.reveal(hit,user,false); this.addPts(user,LETTER_PT); this.pushFeed({type:'reveal',user,ch:T[hit[0]].ch,n:hit.length}); this.logEv('reveal',user,T[hit[0]].ch); }
+  addPts(user,n){ this.setState(s=>({scores:{...s.scores,[user]:Math.round(((s.scores[user]||0)+n)*100)/100}})); }
+  solve(user){ const n=wordPts(this.state.word); this.addPts(user,n); this.setState(s=>({solved:{...s.solved,[user]:Date.now()}})); this.logEv('solve',user,this.state.word); this.endRound('solve',user,n); }
+  endRound(type,by,pts){ clearInterval(this._ti); clearTimeout(this._nt); const s=this.state; if(s.phase!=='play') return;
+    this.setState(st=>({phase:'result',result:{type,by:by||null,pts:pts||0},tiles:st.tiles.map(t=>({...t,open:true,end:t.open?null:(type==='solve'?'win':'lose')}))}));
     if(type==='solve'){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>this.tone(f,.22,'sine',.14),i*110)); }
     else { this.tone(392,.25,'triangle',.1); setTimeout(()=>this.tone(262,.4,'triangle',.1),200); if(type==='timeout') this.logEv('timeout','',s.word); }
     this._nt=setTimeout(()=>this.nextRound(),type==='solve'?4200:3600); }
@@ -699,7 +702,7 @@ class Component extends DCLogic {
       const ltSty=f.type==='block'?{background:'rgba(251,191,36,.16)',color:'#fde68a'}:f.type==='hint'?{background:'rgba(251,191,36,.16)',color:'#fde68a'}:{background:'#ede9fe',color:'#2e1065'};
       const parts=f.type==='block'?[h('span',{key:'n',className:'nm'},f.user),h('span',{key:'v',style:{color:'#fcd34d'}},'ممنوع آخر حرف لحاله')]
         :f.type==='hint'?[h('span',{key:'v',style:{color:'#fde68a'}},'تلميح: انكشف'),h('span',{key:'l',className:'lt',style:ltSty},f.ch)]
-        :[h('span',{key:'n',className:'nm'},f.user),h('span',{key:'v',style:{color:'#c4b5fd'}},'كشف'),h('span',{key:'l',className:'lt',style:ltSty},f.ch),f.n>1?h('span',{key:'x',style:{color:'#a8a3b5',fontSize:18}},'×'+f.n):null];
+        :[h('span',{key:'n',className:'nm'},f.user),h('span',{key:'v',style:{color:'#c4b5fd'}},'كشف'),h('span',{key:'l',className:'lt',style:ltSty},f.ch),f.n>1?h('span',{key:'x',style:{color:'#a8a3b5',fontSize:18}},'×'+f.n):null,h('span',{key:'pt',dir:'ltr',style:{color:'#86efac',fontSize:20}},'+0.25')];
       return h('div',{key:f.id,className:'ksFeedItem',style:f.type==='block'?{borderColor:'rgba(251,191,36,.45)',background:'rgba(251,191,36,.07)'}:null},[avEl,...parts]); })); }
   resultEl(){ const s=this.state, h=React.createElement, r=s.result; if(!r) return null;
     if(r.type==='solve'){ const a=this.av(r.by);
@@ -710,12 +713,14 @@ class Component extends DCLogic {
         h('div',{key:'t',style:{display:'flex',flexDirection:'column',gap:2,minWidth:0}},[
           h('span',{key:'a',style:{font:"900 52px/1.1 'Zain'",color:'#ecfdf5',paddingTop:6}},'كشفها! 🎉'),
           h('span',{key:'b',style:{font:"700 28px 'IBM Plex Sans Arabic'",color:'#a7f3d0',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',maxWidth:620}},r.by)]),
-        h('span',{key:'p',dir:'ltr',style:{flexShrink:0,height:72,padding:'8px 26px 0',boxSizing:'border-box',borderRadius:999,display:'grid',placeItems:'center',background:'#34d399',font:"900 46px/1 'Zain'",color:'#064e3b',animation:'ksBeat 1s ease-in-out .5s 2'}},'+1')]); }
+        h('span',{key:'p',dir:'ltr',style:{flexShrink:0,height:72,padding:'8px 26px 0',boxSizing:'border-box',borderRadius:999,display:'grid',placeItems:'center',background:'#34d399',font:"900 46px/1 'Zain'",color:'#064e3b',animation:'ksBeat 1s ease-in-out .5s 2'}},'+'+fmtPts(r.pts||1))]); }
     const skip=r.type==='skip';
     return h('div',{key:'res'+s.run,style:{display:'flex',alignItems:'center',gap:20,height:110,padding:'4px 44px 0',boxSizing:'border-box',borderRadius:999,background:'rgba(248,113,113,.1)',border:'1.5px solid rgba(248,113,113,.5)',boxShadow:'0 20px 60px rgba(0,0,0,.45)',animation:'ksPop .6s cubic-bezier(.2,1.25,.35,1) both, ksShake .5s ease .6s'}},[
       h('span',{key:'i',style:{fontSize:54,lineHeight:1}},skip?'⏭️':'⏰'),
       h('span',{key:'a',style:{font:"900 46px 'Zain'",color:'#fecaca'}},skip?'تخطينا الكلمة':'انتهى الوقت!'),
-      h('span',{key:'b',style:{font:"800 32px 'Zain'",color:'#fca5a5'}},'ما أحد كشفها')]); }
+      h('span',{key:'d',style:{width:2,height:46,background:'rgba(248,113,113,.35)',flexShrink:0}}),
+      h('span',{key:'b',style:{font:"800 30px 'Zain'",color:'#fca5a5',whiteSpace:'nowrap'}},'الجواب:'),
+      h('span',{key:'w',style:{font:"900 44px 'Zain'",color:'#fff',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',maxWidth:720}},s.word)]); }
   closeHow(){ if(this.state.howHide){ try{ localStorage.setItem('ks-howto-hide','1'); }catch(e){} } this.shut('howOpen'); }
   howEl(){ const s=this.state, h=React.createElement; if(!s.howOpen) return null;
     const out=s.howOpenOut, F="'IBM Plex Sans Arabic'", Z="'Zain'";
@@ -749,8 +754,8 @@ class Component extends DCLogic {
     const steps=[
       [s.turnN?'أصحاب الدور بس يكتبون':'كل اللاعبين يكتبون', s.turnN?'قبل كل كلمة السكرول يختار أصحاب الدور، وبس كتابتهم بالشات تنحسب.':'كل لاعب بالمباراة يكتب بالشات ويشارك بكل كلمة.'],
       ['اكتب حرف حرف','اكتب حرف واحد وينكشف مكانه — بالحرف أو باسمه: «س» أو «سين»، «ت» أو «تاء» كلها تنقبل.'],
-      ['آخر حرف = الكلمة كاملة','إذا بقى آخر حرف ما ينقبل لحاله — اكتب الكلمة كاملة وخذ النقطة.'],
-      ['الفوز بالنقاط','كل كلمة تكشفها بنقطة، وأول واحد يوصل '+s.goal+' نقاط يفوز.']];
+      ['آخر حرف = الكلمة كاملة','إذا بقى آخر حرف ما ينقبل لحاله — اكتب الكلمة كاملة وخذ نقاطها.'],
+      ['الفوز بالنقاط','كل حرف تكشفه بربع نقطة (المكرر مرة وحدة)، والإجابة كاملة بنقطة لكل كلمة فيها. أول واحد يوصل '+s.goal+' نقاط يفوز.']];
     const narrow=(s.vw||innerWidth)<820;
     return h('div',{key:'how',style:{position:'fixed',inset:0,zIndex:1000,display:'grid',placeItems:'center',padding:16,boxSizing:'border-box',background:'rgba(4,3,8,.78)',backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)',animation:out?'fadeOut .26s ease forwards':'fade .3s ease'}},
       h('div',{dir:'rtl',style:{width:'min(980px, calc(100vw - 32px))',maxHeight:'calc(100dvh - 32px)',overflowY:'auto',scrollbarWidth:'none',boxSizing:'border-box',padding:'18px 24px 18px',borderRadius:28,background:'rgba(12,11,18,.97)',border:'1px solid rgba(255,255,255,.09)',boxShadow:'0 30px 90px rgba(0,0,0,.6), 0 0 90px rgba(124,58,237,.18)',display:'flex',flexDirection:'column',gap:14,fontFamily:F,animation:out?'popOut .26s ease forwards':'popIn .45s cubic-bezier(.2,1.25,.35,1)'}},[
@@ -772,8 +777,12 @@ class Component extends DCLogic {
   }
   ctaEl(){ const s=this.state, h=React.createElement; if(s.phase!=='ready'&&s.phase!=='await') return null;
     const ready=s.phase==='ready', label=ready?'بدء المباراة':s.turnN?'اختيار اللاعبين':'الكلمة التالية';
-    const sub=ready?s.players.length+' لاعب · الفوز عند '+s.goal+' نقاط':'الكلمة '+(s.round+1)+' · المتصدر '+this.leadPts()+' من '+s.goal;
-    return h('div',{key:'cta'+s.phase,style:{position:'absolute',inset:0,zIndex:5,borderRadius:34,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:22,background:'rgba(12,11,18,.92)',animation:'fade .3s ease'}},[
+    const sub=ready?s.players.length+' لاعب · الفوز عند '+s.goal+' نقاط':'الكلمة '+(s.round+1)+' · المتصدر '+fmtPts(this.leadPts())+' من '+s.goal;
+    const la=!ready&&s.lastAns, ans=la?h('div',{key:'ans',style:{display:'flex',flexDirection:'column',alignItems:'center',gap:6,maxWidth:'90%',padding:'18px 46px 14px',boxSizing:'border-box',borderRadius:28,background:'rgba(255,255,255,.04)',border:'1.5px solid rgba(196,186,250,.28)',marginBottom:8}},[
+      h('span',{key:'l',style:{font:"800 26px 'Zain'",color:'#a8a3b5'}},'الجواب كان'+(la.cat?' · '+la.cat:'')),
+      h('span',{key:'w',style:{font:"900 64px/1.15 'Zain'",color:'#f3f0ff',textAlign:'center',overflowWrap:'anywhere'}},la.word),
+      h('span',{key:'b',style:{font:"700 22px 'IBM Plex Sans Arabic'",color:la.by?'#86efac':'#fca5a5'}},la.by?'كشفها '+la.by:'ما أحد كشفها')]):null;
+    return h('div',{key:'cta'+s.phase,style:{position:'absolute',inset:0,zIndex:5,borderRadius:34,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:22,background:'rgba(12,11,18,.92)',animation:'fade .3s ease'}},[ans,
       h('button',{key:'b',onClick:()=>ready?this.startGame():this.pickNow(),style:{height:110,padding:'6px 80px 0',border:'none',borderRadius:999,cursor:'pointer',font:"900 52px 'Zain'",color:'#fff',background:'linear-gradient(180deg,#8f80dc,#7a6bc8)',boxShadow:'0 6px 16px rgba(0,0,0,.28)'}},label),
       h('span',{key:'s',style:{font:"800 30px 'Zain'",color:'#a8a3b5'}},sub)]); }
   countEl(){ const s=this.state, h=React.createElement;
@@ -782,19 +791,19 @@ class Component extends DCLogic {
     if(s.phase==='ready') return {stTxt:'المذيع يبدأ المباراة',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'};
     if(s.phase==='await') return {stTxt:'استعدوا للكلمة الجاية',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'};
     if(s.phase==='intro') return {stTxt:'✨ كلمة جديدة… استعدوا',stBg:'rgba(139,92,246,.12)',stBd:'rgba(167,139,250,.4)',stFg:'#ddd6fe',stAn:'ksPop .5s ease both'};
-    if(s.phase==='play'&&this.isLast()) return {stTxt:'🔥 باقي حرف واحد! اكتب الكلمة كاملة وخذ النقطة',stBg:'rgba(251,191,36,.12)',stBd:'rgba(251,191,36,.6)',stFg:'#fde68a',stAn:'ksBanner 1.4s ease-in-out infinite'};
+    if(s.phase==='play'&&this.isLast()) return {stTxt:'🔥 باقي حرف واحد! اكتب الكلمة كاملة وخذ نقاطها',stBg:'rgba(251,191,36,.12)',stBd:'rgba(251,191,36,.6)',stFg:'#fde68a',stAn:'ksBanner 1.4s ease-in-out infinite'};
     if(s.rest&&s.phase==='play') return {stTxt:s.rest+' كشف اللي فاتت ويرتاح هالكلمة — المجال للباقين',stBg:'rgba(255,255,255,.05)',stBd:'rgba(255,255,255,.2)',stFg:'#fff',stAn:'none'};
     if(s.turn&&s.phase==='play') return {stTxt:'بس أصحاب الدور يلعبون — حرف أو الكلمة كاملة',stBg:'rgba(255,255,255,.05)',stBd:'rgba(255,255,255,.2)',stFg:'#fff',stAn:'none'};
     if(s.phase==='pick') return {stTxt:'السكرول يختار أصحاب الدور…',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'};
-    return {stTxt:'اكتب حرف بالشات يكشف مكانه — أو الكلمة كاملة وخذ النقطة',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'}; }
+    return {stTxt:'كل حرف بربع نقطة — والكلمة كاملة بنقطة لكل كلمة فيها',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'}; }
   timerVals(){ const s=this.state, T=s.total0||s.roundSec, left=['intro','count','ready','await'].includes(s.phase)?s.roundSec:s.left, pct=T?Math.max(0,Math.min(1,left/T)):0;
     const col=s.phase!=='play'?'#a78bfa':left<=5?'#f87171':left<=Math.min(15,T/3)?'#fbbf24':'#34d399';
     return { tNum:String(Math.max(0,left)), tFs:String(Math.max(0,left)).length>2?64:86, tOff:(540.35*(1-pct)).toFixed(1), tCol:col, tBd:s.phase==='play'&&left<=5?'rgba(248,113,113,.55)':'rgba(255,255,255,.09)', tBeat:s.phase==='play'&&left<=5&&left>0?'ksBeat 1s ease-in-out infinite':'none' }; }
   lenText(n){ return n===1?'حرف':n===2?'حرفين':n<=10?'أحرف':'حرف'; }
   boardVals(){ const s=this.state, R=this.ranked(), top=R.slice(0,10), medal=['#fbbf24','#cbd5e1','#d97706'], lead=R[0]&&s.scores[R[0]]?R[0]:null;
     const last=s.result&&s.result.type==='solve'?s.result.by:null, turn=s.turn&&s.phase!=='pick'?s.turn:[];
-    return { board:top.map((n,i)=>{ const a=this.av(n), p=s.scores[n]||0, isLead=n===lead, fresh=n===last&&s.phase==='result';
-      return {name:n,ini:ini(n),av:a.av,op:a.op,pts:p,rank:i+1,rankCol:medal[i]&&p?medal[i]:'#6f6a7c',ring:isLead?'#fbbf24':'rgba(167,139,250,.5)',
+    return { board:top.map((n,i)=>{ const a=this.av(n), p=s.scores[n]||0, pf=fmtPts(p), isLead=n===lead, fresh=n===last&&s.phase==='result';
+      return {name:n,ini:ini(n),av:a.av,op:a.op,pts:pf,rank:i+1,rankCol:medal[i]&&p?medal[i]:'#6f6a7c',ring:isLead?'#fbbf24':'rgba(167,139,250,.5)',
         bg:fresh?'rgba(52,211,153,.14)':turn.includes(n)?'rgba(255,255,255,.08)':isLead?'rgba(251,191,36,.08)':'rgba(255,255,255,.03)',bd:fresh?'rgba(52,211,153,.55)':turn.includes(n)?'rgba(255,255,255,.45)':isLead?'rgba(251,191,36,.35)':'rgba(255,255,255,.06)',
         ptBg:p?(isLead?'rgba(251,191,36,.18)':'rgba(139,92,246,.18)'):'rgba(255,255,255,.04)',ptFg:p?(isLead?'#fde68a':'#ddd6fe'):'#57526a',an:fresh?'ksBeat .6s ease 2':'none'}; }),
       boardMore:R.length>10, boardMoreN:R.length-10, boardEmpty:!R.length, playerCount:s.players.length }; }
@@ -825,7 +834,7 @@ class Component extends DCLogic {
       secOpts:SEC_OPTS.map(n=>opt(s.roundSec===n,String(n),()=>this.setState({roundSec:n}))),
       lenOpts:LEN_OPTS.map(l=>opt(s.len===l,l,()=>this.setState({len:l}))),
       tabSettings:s.setTab===0, tabPlayers:s.setTab===1, noPlayers:!s.players.length,
-      plist:[...s.players].sort((a,b)=>(s.scores[b]||0)-(s.scores[a]||0)).map(n=>({name:n,pts:s.scores[n]||0,ini:ini(n),...(()=>{ const a=this.av(n); return {av:a.av,op:a.op}; })(),kick:()=>this.setState(st=>({players:st.players.filter(x=>x!==n)}))})),
+      plist:[...s.players].sort((a,b)=>(s.scores[b]||0)-(s.scores[a]||0)).map(n=>({name:n,pts:fmtPts(s.scores[n]),ini:ini(n),...(()=>{ const a=this.av(n); return {av:a.av,op:a.op}; })(),kick:()=>this.setState(st=>({players:st.players.filter(x=>x!==n)}))})),
       setTabs:['الإعدادات','اللاعبين'].map((l,i)=>{const on=s.setTab===i;return {label:l,pick:()=>this.setState({setTab:i}),bg:on?'rgba(169,156,240,.22)':'transparent',fg:on?'#f3f0ff':'#9b96a8',sh:on?'inset 0 0 0 1.5px rgba(196,186,250,.55)':'none'};}) }; }
   renderVals(){ const S=this.state, n=S.tiles.filter(t=>t.letter).length, wc=S.word?S.word.split(/\s+/).filter(Boolean).length:0;
     return { lblDisp:S.narrow?'none':'inline', onExit:()=>this.setState({exitOpen:true}), winExit:()=>{ location.href=KS.libraryUrl; }, closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.shut('exitOpen'); location.href=KS.libraryUrl; }, ...this.anims(), exitOpen:S.exitOpen, toast:S.toast,
@@ -835,7 +844,7 @@ class Component extends DCLogic {
       ajBd:S.autoJoin?'rgba(52,211,153,.55)':'rgba(255,255,255,.14)', ajBg:S.autoJoin?'rgba(52,211,153,.12)':'rgba(255,255,255,.03)', ajFg:S.autoJoin?'#a7f3d0':'#c9c4d4', ajTrack:S.autoJoin?'#10b981':'rgba(255,255,255,.18)', ajKwDisp:S.autoJoin&&((SETUP&&SETUP.keyword)||'')?'inline-flex':'none', ajKw:(SETUP&&SETUP.keyword)||'', ajJust:S.autoJoin?'flex-end':'flex-start',
       joinPop:!!S.joinPop, jpName:S.joinPop||'', jpIni:ini(S.joinPop), ...(()=>{ const a=this.av(S.joinPop); return {jpAv:a.av,jpOp:a.op}; })(), jpAn:S.joinPopOut?'slideUp .3s ease forwards':'slideDown .4s cubic-bezier(.2,1.25,.35,1)',
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), scale:S.scale, fx:this.buildFx(), ...(()=>{ const L=this.layout(); return { stW:S.sw.toFixed(1), stH:S.sh.toFixed(1), stCols:S.portrait?'minmax(0,1fr)':'minmax(0,1fr) 440px', stRows:S.portrait?'minmax(0,1fr) '+Math.round(L.boardH)+'px':'minmax(0,1fr)', topCols:L.side+'px minmax(0,1fr) '+L.side+'px', topH:L.topH }; })(),
-      leadNow:this.leadPts(), goal:S.goal, roundPct:Math.min(100,this.leadPts()/S.goal*100).toFixed(1),
+      leadNow:fmtPts(this.leadPts()), goal:S.goal, roundPct:Math.min(100,this.leadPts()/S.goal*100).toFixed(1),
       catEl:this.catEl(), ctaEl:this.ctaEl(), howEl:this.howEl(), tilesEl:this.tilesEl(), turnEl:this.turnEl(), pickEl:this.pickEl(), lenNum:n||'—', lenTxt:n?this.lenText(n):'', wordsMulti:wc>1, wordsTxt:wc===2?'كلمتين':wc+' كلمات',
       wrong:S.wrong.map(ch=>({ch})), noWrong:!S.wrong.length, wrongOp:S.phase==='play'||S.wrong.length?1:.35,
       showStatus:S.phase!=='result', showResult:S.phase==='result', ...this.status(), feedEl:this.feedEl(), resultEl:this.resultEl(),
