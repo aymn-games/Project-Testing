@@ -261,7 +261,7 @@ const SUPPORT_TYPES = TR.gifts().map((g,i)=>({...g,c:'oklch(0.56 0.16 '+((i*47)%
 const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text',   key:'keyword',    label:'الكلمة المفتاحية للدخول', placeholder:'اكتب الكلمة', default:'' },
-    { type:'number', key:'maxPlayers', label:'الحد الأقصى لعدد اللاعبين', min:2, max:200, step:1, default:20 },
+    { type:'number', key:'maxPlayers', label:'الحد الأقصى لعدد اللاعبين', min:2, max:200, step:1, default:100 },
     { type:'choice', key:'who',        label:'مين يقدر يدخل؟', options:['الكل','المتابعون فقط'], default:0 }
   ]},
   { title:'المباراة', rows:[
@@ -339,7 +339,7 @@ class Component extends DCLogic {
       start:()=>{ if(S.connOpen) return; const live=!!TR.getSavedConnection(); if(live!==S.live) this.setState({live});
         if(GAME.requireLive&&!live) return this.toastMsg('ابدأ البث على حساب تيك توك المربوط بحسابك — نتصل تلقائياً'); if(!String(S.values.keyword||'').trim()) return this.toastMsg('اكتب الكلمة المفتاحية للدخول');
         if(S.values.maxPlayers===''||+S.values.maxPlayers<2) return this.toastMsg('الحد الأقصى للاعبين من 2 إلى 200');
-        const values=this.readValues(); values.keyword=String(values.keyword).trim(); values.maxPlayers=Math.max(2,Math.min(200,+values.maxPlayers||20));
+        const values=this.readValues(); values.keyword=String(values.keyword).trim(); values.maxPlayers=Math.max(2,Math.min(200,+values.maxPlayers||100));
         TR.writeJSON(TR.keys.setup,values); try{ localStorage.removeItem(TR.keys.roster); localStorage.removeItem(TR.keys.players); }catch(e){} SHARED.save(this.state.values); this.props.onStart?.(values);
         this.setState({connOpen:true,connStep:0}); this.t1=setTimeout(()=>this.setState({connStep:1}),1600); this.t2=setTimeout(()=>{ location.href=GAME.lobbyUrl; },2400); },
       exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'),

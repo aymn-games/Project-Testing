@@ -161,10 +161,10 @@ if(!SETUP) location.replace('index.html');
 // النمط الفردي: قائمة مشاركين وحدة بكلمة دخول وحدة (بدل فريقين)
 const SOLO = SETUP?.mode==='فردي';
 const TEAMS = SOLO ? [
-  { name:'المشاركين', keyword:SETUP?.keywordS||'', color:'#a78bfa', max:+SETUP?.maxPlayers||20 }
+  { name:'المشاركين', keyword:SETUP?.keywordS||'', color:'#a78bfa', max:+SETUP?.maxPlayers||100 }
 ] : [
-  { name:SETUP?.team1||'الفريق 1', keyword:SETUP?.keyword1||'', color:'#a78bfa', max:+SETUP?.maxPlayers||20 },
-  { name:SETUP?.team2||'الفريق 2', keyword:SETUP?.keyword2||'', color:'#38bdf8', max:+SETUP?.maxPlayers||20 }
+  { name:SETUP?.team1||'الفريق 1', keyword:SETUP?.keyword1||'', color:'#a78bfa', max:+SETUP?.maxPlayers||100 },
+  { name:SETUP?.team2||'الفريق 2', keyword:SETUP?.keyword2||'', color:'#38bdf8', max:+SETUP?.maxPlayers||100 }
 ];
 
 class Component extends DCLogic {

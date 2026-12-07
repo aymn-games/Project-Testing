@@ -594,7 +594,7 @@ class Component extends DCLogic {
     if(this.state.players.length>=this.maxPlayers()) return this.toastMsg('اكتمل العدد');
     this.everIn.add(user); this.participants.add(user); try{ window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(user)); }catch(e){}
     this.setState(st=>({players:[...st.players,user]})); if(this.bag) this.bag.splice(Math.floor(Math.random()*(this.bag.length+1)),0,user); this.logEv('join',user,''); this.showJoinPop(user); }
-  maxPlayers(){ return Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)); }
+  maxPlayers(){ return Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)); }
   setAutoJoin(v){ this.setState({autoJoin:v}); try{ localStorage.setItem(KS.keys.autoJoin,v?'1':'0'); }catch(e){} this.tone(v?880:440,.12,'triangle'); }
   toggleAutoJoin=()=>{ const v=!this.state.autoJoin; this.setAutoJoin(v); this.toastMsg(v?'الدخول التلقائي مفعّل — كلمة الدخول: '+((SETUP&&SETUP.keyword)||''):'الدخول التلقائي متوقف'); }
   showJoinPop(n){ (this._popQ||(this._popQ=[])).push(n); if(!this.state.joinPop) this.nextJoinPop(); }
