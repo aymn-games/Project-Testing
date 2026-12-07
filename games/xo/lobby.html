@@ -170,7 +170,7 @@ let TEAMS = [
 class Component extends DCLogic {
   state = { solo:false, kwSolo:'العب', maxSolo:20, lobbyTab:0, roster:[[],[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   reg = XO.createRegistry();
-  componentDidMount(){ const c=SETUP; if(c){ const max=+c.maxPlayers||20;
+  componentDidMount(){ const c=SETUP; if(c){ const max=+c.maxPlayers||100;
       if(c.mode==='فردي') this.setState({solo:true,roster:[[]],kwSolo:c.keywordSolo||'العب',maxSolo:max});
       else { TEAMS=TEAMS.map((t,i)=>({...t,name:(i?c.team2:c.team1)||t.name,keyword:(i?c.keyword2:c.keyword1)||t.keyword,max})); this.forceUpdate(); } }
     this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);

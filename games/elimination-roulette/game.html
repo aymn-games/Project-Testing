@@ -667,7 +667,7 @@ class Component extends DCLogic {
   showJoinPop(n){ (this._popQ||(this._popQ=[])).push(n); if(!this.state.joinPop) this.nextJoinPop(); }
   nextJoinPop(){ const n=this._popQ.shift(); if(!n) return; this.tone(660,.1,'triangle',.08); clearTimeout(this.tt); this.setState({joinPop:n,joinPopOut:false,toast:null});
     this._jp=setTimeout(()=>{ this.setState({joinPopOut:true}); this._jp=setTimeout(()=>{ this.setState({joinPop:null,joinPopOut:false}); this.nextJoinPop(); },300); },3000); }
-  maxPlayers(){ return Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)); }
+  maxPlayers(){ return Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)); }
   onGift(p){ const s=this.state; if(!s.supOn||!s.supType||s.winOpen) return; if(!ER.giftMatches(s.supType,p.giftName,p.giftValue)) return;
     const n=this.reg.nameFor(p); if(!s.out.includes(n)||(s.supUsed[n]||0)>=s.supCount) return;
     if(this.q.some(j=>j.reviveName===n)) return; const job=()=>{ const t=this.state; if(t.out.includes(n)&&(t.supUsed[n]||0)<t.supCount&&t.supOn) this.revive(n,'support'); }; job.reviveName=n; this.later(job); }

@@ -38,7 +38,7 @@
         steps: [10, 15, 20].indexOf(+pick('steps', 15)) >= 0 ? +pick('steps', 15) : 15,
         answerSec: [10, 15, 20, 30].indexOf(+pick('answerSec', 15)) >= 0 ? +pick('answerSec', 15) : 15,
         joinWord: String(SETUP.keyword || 'دخول').trim() || 'دخول',
-        maxPlayers: Math.max(2, Math.min(200, +SETUP.maxPlayers || 50)),
+        maxPlayers: Math.max(2, Math.min(200, +SETUP.maxPlayers || 100)),
         followersOnly: SETUP.who === 'المتابعين فقط',
         sound: SETUP.sound !== false,
         // طوق النجاة: اللي طاح يرجع للعبة إذا أرسل الهدية المحددة (عدد مرات محدود لكل لاعب)

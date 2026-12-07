@@ -159,7 +159,7 @@ const SETUP = BW.readJSON(BW.keys.setup, null);
 if(!SETUP||!SETUP.keyword1||!SETUP.keyword2) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر BW.frameCard / AGP.playerCard.
 // الدخوليات: js/agp-entrance.js يشغّلها لحاله بصفحة اللوبي أول ما يكتب اللاعب كلمة فريقه.
-const MAX = Math.max(1,Math.min(200,+(SETUP&&SETUP.maxPlayers)||30));
+const MAX = Math.max(1,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100));
 const TEAMS = [
   { name:(SETUP&&SETUP.team1)||'الفريق الأزرق', keyword:(SETUP&&SETUP.keyword1)||'', color:'#38bdf8', max:MAX },
   { name:(SETUP&&SETUP.team2)||'الفريق الأحمر', keyword:(SETUP&&SETUP.keyword2)||'', color:'#fb7185', max:MAX }
