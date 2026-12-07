@@ -173,8 +173,16 @@ function drawName(sp, name, p, ring, dim) {
 }
 const BADGE = {
     typing: { bg: '#7c3aed', t: '✍', fs: 64 }, sent: { bg: '#16a34a', t: '✓', fs: 74 }, none: { bg: '#52525b', t: '✕', fs: 64 },
-    voted: { bg: '#a78bfa', t: '✓', fs: 74 }, out: { bg: '#e2483d', t: '📵', fs: 60 }, in: { bg: '#2f7de1', t: '📶', fs: 60 }
+    voted: { bg: '#a78bfa', t: '✓', fs: 74 }, out: { bg: '#e2483d', t: '📵', fs: 60, img: '1f4f5' }, in: { bg: '#2f7de1', t: '📶', fs: 60, img: '1f4f6' }
 };
+// إيموجي أبل للشارات فوق الراس (نفس مصدر js/agp-apple-emoji.js). لين تتحمّل الصورة يطلع الإيموجي نص، ولو ما تحمّلت يبقى النص
+const APPLE_EMOJI = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/', emojiImgs = {};
+function emojiImg(code, onload) {
+    let im = emojiImgs[code];
+    if (!im) { im = emojiImgs[code] = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = APPLE_EMOJI + code + '.png'; }
+    if (!im.complete) im.addEventListener('load', onload, { once: true });
+    return im;
+}
 function drawBadge(sp, kind, n) {
     const key = kind + '|' + (n == null ? '' : n); if (sp.userData.key === key) return; sp.userData.key = key;
     const { c, tex } = sp.userData, ctx = c.getContext('2d');
@@ -189,6 +197,10 @@ function drawBadge(sp, kind, n) {
     const B = kind === 'count' ? { bg: n ? '#e2483d' : '#3f3f46', t: String(n), fs: 66 } : BADGE[kind];
     ctx.beginPath(); ctx.arc(64, 64, 54, 0, TAU); ctx.fillStyle = B.bg; ctx.fill();
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
+    if (B.img) {
+        const im = emojiImg(B.img, () => { if (sp.userData.key === key) { sp.userData.key = null; drawBadge(sp, kind, n); } });
+        if (im.complete && im.naturalWidth) { ctx.drawImage(im, 28, 28, 72, 72); tex.needsUpdate = true; return; }
+    }
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 ' + B.fs + 'px ' + FONT;
     ctx.fillText(B.t, 64, 68);
     tex.needsUpdate = true;
@@ -726,7 +738,7 @@ export function createStage(container, getFrame, opts) {
     function roster() {
         // cl = شكل البروفايل (شخصية المنصة المشتركة)، avatar = صورة تيك توك من الغرفة للبطاقة فوق الرأس
         const rp = {}; ((F.room && F.room.players) || []).forEach((p) => { rp[p.id] = p; });
-        if (F.G) return F.G.players.map((p) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: (rp[p.id] && rp[p.id].avatar) || null, seat: p.seat, left: p.left }));
+        if (F.G) return F.G.players.map((p) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: (rp[p.id] && rp[p.id].avatar) || null, seat: p.seat, left: p.left, dropped: !!p.dropped }));
         return ((F.room && F.room.players) || []).map((p, i) => ({ id: p.id, name: p.name, look: p.look, cl: p.cl || null, avatar: p.avatar || null, seat: i, left: !p.online }));
     }
     function sync() {
@@ -852,10 +864,11 @@ export function createStage(container, getFrame, opts) {
         ordered.forEach((f) => {
             seatNo++;
             const p = f.p, gp = pById[p.id] || {}, U = f.U, ph = t * 2 + f.ph;
-            const targetScale = p.left ? 0.82 : 1;
+            const targetScale = p.dropped ? 0 : p.left ? 0.82 : 1;   // المنقصى بـ❌ يختفي من المشهد
             f.scale += (targetScale - f.scale) * (1 - Math.exp(-dt * 6));
             const pop = f.scale < 0.98 && !p.left ? Math.sin(f.scale * Math.PI) * 0.15 : 0;
             f.ch.scale.setScalar(Math.max(0.001, f.scale + pop));
+            f.root.visible = !(p.dropped && f.scale < 0.03);
             f.root.position.lerp(f.home, 1 - Math.exp(-dt * 4));
             const inBatch = batchIds.indexOf(p.id) >= 0, upFront = inBatch && turn && !p.left;
             f.walking = walkTo(f, upFront ? frontSlot(batchIds.indexOf(p.id), batchIds.length, tmpW) : null, Math.min(raw, 0.25));
@@ -890,7 +903,7 @@ export function createStage(container, getFrame, opts) {
             f.glow.position.set(f.ch.position.x, f.ch.position.y + 0.02, f.ch.position.z);
             if (badge) { drawBadge(f.badge, badge, badgeN); f.badge.visible = true; const bs = badge === 'count' ? 0.95 : badge === 'typing' ? 0.95 : 0.7; f.badge.scale.set(bs, bs, 1); } else f.badge.visible = false;
             drawName(f.name, p.name, p, inBatch && turn ? '#c9b8ff' : ((p.id === accused || (guessK && gIds.indexOf(p.id) >= 0)) && (k === 'unmask' || guessK)) ? (aOut ? '#ef4444' : '#3b82f6') : null, p.left);
-            f.name.visible = !(k === 'show' && inBatch);
+            f.name.visible = !(k === 'show' && inBatch) && !p.dropped;
             f.name.material.opacity = turn && !inBatch ? 0.3 : 1;
             animate(f, U, anim, dt, t, ph);
             f.name.position.copy(f.ch.position); f.name.position.y += 3.5;

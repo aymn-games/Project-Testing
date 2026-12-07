@@ -85,6 +85,7 @@ function createGame(roster, settings, opts) {
     G.players.forEach(function (p) { G.scores[p.id] = 0; });
 
     function chunk(a, n) { var out = []; for (var i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; }
+    var needSetup = false;   // true = جولة جديدة بانتظار «ابدأ التوزيع» وما توزّعت للحين
     function P(id) { return G.players.find(function (p) { return p.id === id; }); }
     function active() { return G.players.filter(function (p) { return !p.left; }); }
     function online(id) { return opts.isOnline ? opts.isOnline(id) : true; }
@@ -106,6 +107,7 @@ function createGame(roster, settings, opts) {
         // دفعات التلميح: ترتيب عشوائي جديد كل جولة، وكل لاعب بدفعة وحدة بس
         G.batches = chunk(shuffle(here.slice(), rnd), S.batchSize);
         G.batch = -1; G.shown = []; G.round = 0;
+        G.rounds = G.settings.rounds = Math.max(1, Math.min(3, S.rounds || 1));   // ممكن يتغيّر وقت المباراة (adjust)
         G.tally = null; G.tally1 = null; G.runoff = null; G.accused = null; G.accusedOut = null; G.guessOk = null;
         G.choices = Words.choices(pair.cat, pair.word, pair.alt, rnd, 8); G.guessers = []; G.outcome = null;
     }
@@ -143,7 +145,12 @@ function createGame(roster, settings, opts) {
     function next() {
         var k = G.stage.k;
         if (k === 'intro') return setStage('ready', null);
-        if (k === 'ready') return setStage('deal', DUR.deal);
+        if (k === 'ready') {
+            // جولة جديدة: التوزيع (كلمة وبرا السالفة ودفعات وعدد تلميحات) يتجهّز هنا بالإعدادات الحالية، عشان أي تعديل
+            // من زر الإعدادات وقت «ابدأ التوزيع» ينطبق عليه
+            if (needSetup) { needSetup = false; setupRound(Words.pick(S.cat, used, rnd)); }
+            return setStage('deal', DUR.deal);
+        }
         if (k === 'deal') return startBatch(0);
         if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
         if (k === 'show') return startBatch(G.batch + 1);
@@ -160,7 +167,11 @@ function createGame(roster, settings, opts) {
             return setStage('guessed', DUR.guessed);
         }
         if (k === 'guessed') return endRound(G.outcome);
-        if (k === 'score') { G.part++; setupRound(Words.pick(S.cat, used, rnd)); return setStage('deal', DUR.deal); }
+        if (k === 'score') { if (G.part + 1 >= G.parts) return finish();   // المذيع نقّص الجولات وقت المباراة
+            // الجولة الجاية تنتظر «ابدأ التوزيع» مثل أول جولة (التوزيع نفسه بـ ready فوق)
+            G.part++; needSetup = true;
+            G.players.forEach(function (p) { p.out = false; p.hint = null; p.vote = null; p.guess = null; });
+            return setStage('ready', null); }
     }
 
     /**
@@ -227,7 +238,7 @@ function createGame(roster, settings, opts) {
     /** نهاية الجولة: النقاط تنضاف، وبعدها نقاط الجولة (score) أو النتيجة النهائية لو هذي آخر جولة */
     function endRound(reason) {
         var pts = reason === 'abort' ? {} : roundPoints();
-        Object.keys(pts).forEach(function (id) { G.scores[id] = (G.scores[id] || 0) + pts[id]; });
+        Object.keys(pts).forEach(function (id) { var q = P(id); if (q && q.dropped) return; G.scores[id] = (G.scores[id] || 0) + pts[id]; });   // المنقصى ما ياخذ شي
         G.last = {
             part: G.part, reason: reason, pts: pts, word: G.word, alt: G.alt, cat: G.cat,
             outs: G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }),
@@ -329,8 +340,22 @@ function createGame(roster, settings, opts) {
         if (G.stage.k === 'over') return;
         var left = active();
         if (left.length < 3) return endRound('abort');   // ما يكفون: المباراة تخلص بالنقاط اللي معهم (endRound يشيّك العدد)
-        if (!left.some(function (q) { return q.out; }) && ['score', 'guessed'].indexOf(G.stage.k) < 0) return endRound('abort');   // برا السالفة طلع: الجولة تخلص بدون نقاط
+        if (!needSetup && !left.some(function (q) { return q.out; }) && ['score', 'guessed'].indexOf(G.stage.k) < 0) return endRound('abort');   // برا السالفة طلع: الجولة تخلص بدون نقاط
         if (G.stage.k === 'runoff' && G.runoff.length < 2) return closeVote();
+    }
+
+    /**
+     * المذيع يقصي لاعب ما كتب تلميحه وقت دوره (زر ❌ بشاشة البث): يطلع من المباراة كلها (باقي الجولات والتصويت والنتيجة)،
+     * ونقاطه بالمباراة تنمسح فما يطلع بالترتيب ولا ينحسب له شي، ويبقى بالغرفة للمباراة الجاية.
+     * مسموح بس وقت كتابة التلميح، للاعب بالدفعة الحالية اللي ما أرسل. باقي القواعد نفس اللي يطلع (remove).
+     */
+    function drop(id) {
+        var p = P(id);
+        if (!p || p.left) return { err: 'اللاعب مو بالمباراة' };
+        if (G.stage.k !== 'write' || G.batches[G.batch].indexOf(id) < 0) return { err: 'تقدر تقصيه بس وقت دوره بكتابة التلميح' };
+        if (p.hint) return { err: 'أرسل تلميحه' };
+        p.dropped = true; G.scores[id] = 0;
+        remove(id);
     }
 
     /**
@@ -344,7 +369,7 @@ function createGame(roster, settings, opts) {
         var showTally = k === 'reveal' || unmasked;
         var players = G.players.map(function (p) {
             var bi = -1; G.batches.forEach(function (b, i) { if (b.indexOf(p.id) >= 0) bi = i; });
-            var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, batch: bi, tiktok: p.tiktok };
+            var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, dropped: !!p.dropped, batch: bi, tiktok: p.tiktok };
             if (G.shown.indexOf(bi) >= 0) o.hint = p.hint || '';           // '' = ما أرسل تلميح
             if (p.hints.length) o.hints = p.hints.slice();                   // تلميحات الجولات اللي خلصت (كلها مكشوفة)
             if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
@@ -380,17 +405,36 @@ function createGame(roster, settings, opts) {
             v.me = {
                 id: me.id, out: hidden ? null : me.out, word: hidden ? null : (me.out ? G.alt : G.word), mode: G.settings.mode,
                 batch: players.find(function (q) { return q.id === me.id; }).batch,
-                hint: me.hint, hints: me.hints.slice(), vote: me.vote, guess: me.guess, left: me.left
+                hint: me.hint, hints: me.hints.slice(), vote: me.vote, guess: me.guess, left: me.left, dropped: !!me.dropped
             };
         }
         return v;
     }
 
     // أول جولة: كلمة المذيع من شاشته (opts.pick) أو عشوائية من الفئة
+    /**
+     * تغيير الإعدادات وقت المباراة (المذيع من زر «⚙️ الإعدادات» بالهيدر). patch بعد التحقق (coverage-settings.validate).
+     * الأوقات تنطبق من المرحلة الجاية (العداد الشغّال ما يتغيّر). عدد الجولات ما ينزل تحت الجولة الحالية.
+     * عدد التلميحات: وقت التلميحات بالجولة الحالية ما ينزل تحت التلميح الحالي، وبعدها ينطبق من الجولة الجاية.
+     */
+    function adjust(patch) {
+        if (!G.stage || G.stage.k === 'over' || !patch) return false;
+        ['hintSec', 'voteSec', 'guessSec'].forEach(function (k) { if (patch[k] != null) S[k] = G.settings[k] = patch[k]; });
+        if (patch.parts != null) G.parts = G.settings.parts = Math.max(G.part + 1, Math.min(MAX_PARTS, patch.parts | 0 || 1));
+        if (patch.rounds != null) {
+            S.rounds = Math.max(1, Math.min(3, patch.rounds | 0 || 1));
+            var hinting = ['intro', 'ready', 'deal', 'write', 'show'].indexOf(G.stage.k) >= 0;
+            if (hinting) G.rounds = Math.max(G.round + 1, S.rounds);
+            G.settings.rounds = S.rounds;
+        }
+        onChange();
+        return true;
+    }
+
     setupRound(opts.pick || Words.pick(S.cat, used, rnd));
     setStage('intro', opts.intro === 'short' ? DUR.introShort : DUR.introLong);
 
-    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, finish: finish };
+    return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, finish: finish, adjust: adjust, drop: drop };
 }
 
 module.exports = { createGame: createGame, DUR: DUR, HINT_MAX: HINT_MAX, GUESS_MAX: GUESS_MAX, MAX_PARTS: MAX_PARTS };
