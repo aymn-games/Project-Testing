@@ -910,9 +910,13 @@
         if (it.id === selectedId) {
             n.classList.add('ob-sel');
             if (O.isVideoAlert(it) && O.partsOf(it)) n.setAttribute('data-psel', partSel);
-            var h = el('span', 'ob-handle');
-            h.title = 'كبّر / صغّر';
-            n.appendChild(h);
+            // إطار التحديد: أربع زوايا كلها تكبّر وتصغّر (من المنتصف)، ورقم الحجم يطلع وأنت تعدّل
+            ['nw', 'ne', 'sw', 'se'].forEach(function (c) {
+                var h = el('span', 'ob-handle c-' + c);
+                h.title = 'اسحب تكبّر أو تصغّر — أو عجلة الماوس فوق العنصر';
+                n.appendChild(h);
+            });
+            n.appendChild(el('span', 'ob-tfsize'));
         }
         nodes[it.id] = n;
         return n;
@@ -927,10 +931,19 @@
     function partHit(n, x, y) {
         if (!n) return null;
         var keys = Object.keys(PART_CLS);
+        // مقبض الحجم للعنصر المحدد أول (ولو العنصر اللي تحته يغطي زاويته)
+        var sk = n.getAttribute('data-psel'), sq = sk && PART_CLS[sk] && n.querySelector('.' + PART_CLS[sk]);
+        if (sq) {
+            var sr = sq.getBoundingClientRect();
+            if (Math.abs(x - sr.left) <= 14 && Math.abs(y - sr.bottom) <= 14) return { el: sq, key: sk, corner: true };
+        }
         for (var i = keys.length - 1; i >= 0; i--) {
             var q = n.querySelector('.' + PART_CLS[keys[i]]);
             if (!q) continue;
             var r = q.getBoundingClientRect(), pad = 6;
+            // مقبض الحجم: الزاوية اليسار تحت للعنصر المحدد (نفس مكان مقبض العناصر)
+            var sel = n.getAttribute('data-psel') === keys[i];
+            if (sel && Math.abs(x - r.left) <= 14 && Math.abs(y - r.bottom) <= 14) return { el: q, key: keys[i], corner: true };
             if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return { el: q, key: keys[i] };
         }
         return null;
@@ -966,6 +979,45 @@
         body.classList.toggle('closed', !panelOpen);
     }
 
+    /** حجم صورة/اسم/رسالة الداعم من الشاشة نفسها (مقبض الزاوية أو عجلة الماوس) — يتطبّق على طول، والحفظ بعدين. */
+    function partSize(it, key, elx, sv) {
+        var rg = PART_RANGE[key] || [0.4, 3];
+        sv = Math.round(clamp(sv, rg[0], rg[1]) * 100) / 100;
+        if (!it.parts) it.parts = JSON.parse(JSON.stringify(O.partsOf(it)));
+        it.parts[key] = Object.assign({}, O.partsOf(it)[key], { s: sv });
+        if (key === 'avatar') { elx.style.width = sv + 'em'; elx.style.height = sv + 'em'; }
+        else elx.style.fontSize = sv + 'em';
+        return sv;
+    }
+    var wheelT = null, scaleT = null;
+    /** يكبّر/يصغّر العنصر بنسبة (عجلة الماوس أو + و-)، والحفظ بعد ما توقف. */
+    function scaleItem(it, k) {
+        if (it.type === 'shape') { it.w = Math.round(clamp((Number(it.w) || 40) * k, 2, 200)); it.h = Math.round(clamp((Number(it.h) || 20) * k, 1, 200) * 10) / 10; }
+        else it.size = Math.round(clamp((Number(it.size) || 5) * k, 0.8, 40) * 10) / 10;
+        rebuildNode(it);
+        tfBadge(it, 'الحجم ' + (it.type === 'shape' ? Math.round(it.w) : it.size));
+        clearTimeout(scaleT);
+        scaleT = setTimeout(function () { commit(); renderPanel(); tfDone(); }, 450);
+    }
+    frame.addEventListener('wheel', function (e) {
+        var selIt = selectedId && find(selectedId);
+        var hit = selIt && app.classList.contains('focus') && partHit(nodes[selIt.id], e.clientX, e.clientY);
+        if (!hit) {
+            // عجلة الماوس فوق العنصر المحدد = تكبير وتصغير (غير المحدد ما يتأثر، عشان التمرير العادي)
+            var sn = selIt && nodes[selIt.id];
+            if (!sn || !(e.target.closest && e.target.closest('.agp-so-item') === sn)) return;
+            e.preventDefault();
+            scaleItem(selIt, e.deltaY < 0 ? 1.05 : 1 / 1.05);
+            return;
+        }
+        e.preventDefault();
+        nodes[selIt.id].setAttribute('data-psel', hit.key);
+        partSel = hit.key;
+        partSize(selIt, hit.key, hit.el, (Number(O.partsOf(selIt)[hit.key].s) || 1) * (e.deltaY < 0 ? 1.06 : 1 / 1.06));
+        clearTimeout(wheelT);
+        wheelT = setTimeout(function () { commit(); rebuildNode(selIt); renderPanel(); }, 350);
+    }, { passive: false });
+
     var partDrag = null;
     frame.addEventListener('pointerdown', function (e) {
         var selIt = selectedId && find(selectedId);
@@ -973,19 +1025,39 @@
         if (hit) {
             e.preventDefault();
             partDrag = { it: selIt, key: hit.key, el: hit.el, box: hit.el.closest('.agp-so-vbox'), pid: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY };
+            if (hit.corner) {
+                var pr = hit.el.getBoundingClientRect();
+                partDrag.size = true;
+                partDrag.cx = pr.left + pr.width / 2; partDrag.cy = pr.top + pr.height / 2;
+                partDrag.d0 = Math.max(8, Math.hypot(e.clientX - partDrag.cx, e.clientY - partDrag.cy));
+                partDrag.s0 = Number(O.partsOf(selIt)[hit.key].s) || 1;
+            }
             hit.el.classList.add('ob-vdrag');
             nodes[selIt.id].setAttribute('data-psel', hit.key);
             return;
         }
         var handle = e.target.closest && e.target.closest('.ob-handle');
         var n = e.target.closest && e.target.closest('.agp-so-item');
+        /*
+         * الأليرت (خصوصاً «ملء الشاشة») ياخذ مساحة كبيرة وفوق باقي الأدوات: الضغطة تروح للأداة اللي تحته
+         * (توب، وعاء، آخر داعم…). الأليرت نفسه ينفتح من قسم الأليرتات أو الطبقات، أو لو هو المفتوح أصلاً.
+         */
+        var nIt = n && find(n.getAttribute('data-id'));
+        if (nIt && nIt.type === 'alert' && !handle) {
+            var under = document.elementsFromPoint(e.clientX, e.clientY).map(function (x) { return x.closest && x.closest('.agp-so-item'); })
+                .filter(function (m) { var mi = m && m !== n && frame.contains(m) && find(m.getAttribute('data-id')); return mi && mi.type !== 'alert'; })[0];
+            if (under) n = under;
+            else if (nIt.id !== selectedId) n = null;
+        }
         if (!n) { if (selectedId) select(null); return; }
         e.preventDefault();
         var it = find(n.getAttribute('data-id'));
         if (!it) return;
         if (handle) {
             var r0 = n.getBoundingClientRect();
-            resize = { it: it, pid: e.pointerId, sx: e.clientX, sy: e.clientY, half: Math.max(20, r0.width / 2), size: Number(it.size) || 5, w: Number(it.w) || 40, h: Number(it.h) || 20 };
+            var cx0 = r0.left + r0.width / 2, cy0 = r0.top + r0.height / 2;
+            resize = { it: it, pid: e.pointerId, cx: cx0, cy: cy0, d0: Math.max(10, Math.hypot(e.clientX - cx0, e.clientY - cy0)), size: Number(it.size) || 5, w: Number(it.w) || 40, h: Number(it.h) || 20, raf: 0 };
+            n.classList.add('ob-tf-on');
             return;
         }
         if (selectedId !== it.id) { select(it.id); n = nodes[it.id] || n; }
@@ -1000,6 +1072,7 @@
         if (partDrag && e.pointerId === partDrag.pid) {
             if (Math.abs(e.clientX - partDrag.sx) + Math.abs(e.clientY - partDrag.sy) < 3 && !partDrag.moved) return;
             partDrag.moved = true;
+            if (partDrag.size) { partSize(partDrag.it, partDrag.key, partDrag.el, partDrag.s0 * Math.hypot(e.clientX - partDrag.cx, e.clientY - partDrag.cy) / partDrag.d0); return; }
             var r = partDrag.box.getBoundingClientRect();
             var px = clamp((e.clientX - r.left) / r.width * 100, 0, 100), py = clamp((e.clientY - r.top) / r.height * 100, 0, 100);
             px = Math.round(px * 10) / 10; py = Math.round(py * 10) / 10;
@@ -1011,22 +1084,59 @@
             return;
         }
         if (resize && e.pointerId === resize.pid) {
-            // المقبض بالزاوية اليسار تحت: نبعد عنه = يكبر
-            var d = ((resize.sx - e.clientX) + (e.clientY - resize.sy)) / 2;
-            var k = clamp(1 + d / resize.half, 0.15, 6);
+            // أي زاوية: نبعد عن منتصف العنصر = يكبر، نقرّب = يصغر (العنصر يكبر من منتصفه)
+            var k = clamp(Math.hypot(e.clientX - resize.cx, e.clientY - resize.cy) / resize.d0, 0.15, 6);
             var it = resize.it;
             if (it.type === 'shape') { it.w = Math.round(clamp(resize.w * k, 2, 200)); it.h = Math.round(clamp(resize.h * k, 1, 200) * 10) / 10; }
             else it.size = Math.round(clamp(resize.size * k, 0.8, 40) * 10) / 10;
-            rebuildNode(it);
+            // نرسم مرة وحدة كل فريم بس (الوعاء والتوب ثقيلين لو انعاد رسمهم مع كل حركة ماوس)
+            if (!resize.raf) resize.raf = requestAnimationFrame(function () {
+                if (!resize) return;
+                resize.raf = 0;
+                rebuildNode(resize.it);
+                tfBadge(resize.it, 'الحجم ' + (resize.it.type === 'shape' ? Math.round(resize.it.w) : resize.it.size));
+            });
             return;
         }
         if (!drag || e.pointerId !== drag.pid) return;
         var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
         if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
-        drag.it.pos[drag.key] = { x: clamp(drag.px + dx / F.w, 0.01, 0.99), y: clamp(drag.py + dy / F.h, 0.01, 0.99) };
+        var nx = clamp(drag.px + dx / F.w, 0.01, 0.99), ny = clamp(drag.py + dy / F.h, 0.01, 0.99);
         var n = nodes[drag.it.id];
-        if (n) { n._pos = drag.it.pos[drag.key]; O.place(n, n._pos, F); }
+        // مغناطيس: المنتصف وحواف الشاشة يمسكون العنصر لو قرّبت منهم (8 بكسل)، ويطلع خط إرشاد. Alt = بدون مغناطيس
+        var gx = null, gy = null;
+        if (n && !e.altKey) {
+            var hw = n.offsetWidth / 2 / F.w, hh = n.offsetHeight / 2 / F.h, tx = 8 / F.w, ty = 8 / F.h;
+            [[0.5, 0.5], [hw, 0], [1 - hw, 1]].forEach(function (c) { if (gx == null && Math.abs(nx - c[0]) < tx) { nx = c[0]; gx = c[1]; } });
+            [[0.5, 0.5], [hh, 0], [1 - hh, 1]].forEach(function (c) { if (gy == null && Math.abs(ny - c[0]) < ty) { ny = c[0]; gy = c[1]; } });
+        }
+        guides(gx, gy);
+        drag.it.pos[drag.key] = { x: nx, y: ny };
+        if (n) { n._pos = drag.it.pos[drag.key]; O.place(n, n._pos, F); if (drag.moved) tfBadge(drag.it, Math.round(nx * 100) + '٪ · ' + Math.round(ny * 100) + '٪'); }
     });
+
+    /** خطوط الإرشاد وقت السحب (gx/gy = 0 حافة، 0.5 منتصف، 1 حافة — null = بدون). */
+    var guideEls = null;
+    function guides(gx, gy) {
+        if (!guideEls) { guideEls = [el('i', 'ob-guide v'), el('i', 'ob-guide h')]; }
+        [[guideEls[0], gx, 'left'], [guideEls[1], gy, 'top']].forEach(function (g) {
+            if (g[1] == null) { if (g[0].parentNode) g[0].remove(); return; }
+            g[0].style[g[2]] = (g[1] * 100) + '%';
+            if (g[0].parentNode !== frame) frame.appendChild(g[0]);
+        });
+    }
+    /** رقم الحجم أو المكان فوق العنصر المحدد وقت التعديل. */
+    function tfBadge(it, text) {
+        var n = nodes[it.id], b = n && n.querySelector('.ob-tfsize');
+        if (!b) return;
+        b.textContent = text;
+        n.classList.add('ob-tf-on');
+    }
+    function tfDone() {
+        guides(null, null);
+        var n = selectedId && nodes[selectedId];
+        if (n) n.classList.remove('ob-tf-on');
+    }
 
     function endPointer(e) {
         if (partDrag && e.pointerId === partDrag.pid) {
@@ -1038,13 +1148,14 @@
             // ضغطة بدون سحب = يفتح ستايل العنصر بتبويب «النصوص»
             if (!pd.moved) { partOpen = pd.key; tabSel[pd.it.type] = 'النصوص'; }
             if (pd.moved) { commit(); rebuildNode(pd.it); }
-            if (again) renderPanel();
+            if (again || pd.size) renderPanel();
             return;
         }
-        if (resize && e.pointerId === resize.pid) { resize = null; commit(); renderPanel(); return; }
+        if (resize && e.pointerId === resize.pid) { var rz = resize; resize = null; cancelAnimationFrame(rz.raf); rebuildNode(rz.it); commit(); renderPanel(); tfDone(); return; }
         if (!drag || e.pointerId !== drag.pid) return;
         var moved = drag.moved;
         drag = null;
+        tfDone();
         if (moved) commit();
     }
     window.addEventListener('pointerup', endPointer);
@@ -1061,6 +1172,9 @@
             p.y = clamp(p.y + moves[e.key][1], 0.01, 0.99);
             placeNode(it);
             commit();
+        } else if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            scaleItem(it, e.key === '-' || e.key === '_' ? 1 / 1.05 : 1.05);
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
             e.preventDefault();
             removeItem(it);
@@ -1091,14 +1205,19 @@
     function setSim(on) {
         if (!on) {
             if (O.simulating()) O.simulate(false);
+            if (vtl.playing) vtlStop();
+            if (simAlert && O.alertStop) O.alertStop(simAlert);
             simAlert = null;
             renderZoom();
             renderCanvas();
             paintSim();
             return;
         }
-        if (O.simulating() || simAlert) return;
+        if (O.simulating() || simAlert || vtl.playing) return;
         var it = simTarget();
+        // أليرت فيديو: «جرّب» = شريط الوقت نفسه من البداية (نفس الفيديو الواقف، بصوته) — توقف وتكمّل وتقدّم بدون تحميل
+        // وقّفته بنصه: يكمّل من مكانه (vtlStart يبدأ من الأول لو كان بالنهاية أو ما بدأ)
+        if (it && vtlItem() === it) { vtlStart(); return; }
         if (it && it.type === 'alert') {
             simAlert = it.id;
             O.alertDemo(it.id, (it.events || ['gift'])[0]);
@@ -1116,17 +1235,18 @@
     }
     function renderZoom() {
         zoomBar.textContent = '';
-        var simOn = O.simulating() || Boolean(simAlert);
+        var simOn = O.simulating() || Boolean(simAlert) || vtl.playing;
         var tgt = simTarget();
         vtlSync();
         var sb = el('button', 'ob-btn ob-simb' + (simOn ? ' on' : ' primary'));
         sb.type = 'button';
         sb.innerHTML = svg(ic(simOn ? 'pause' : 'play'));
-        sb.appendChild(el('span', null, simOn ? (simAlert ? 'يشتغل…' : 'وقّف التجربة') : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
+        var mid = !simOn && vtlItem() && vtl.t > 0.05 && vtl.t < vtlLen(vtlItem()) - 0.05;
+        sb.appendChild(el('span', null, simOn ? (simAlert || vtl.playing ? 'وقّف الأليرت' : 'وقّف التجربة') : mid ? 'كمّل الأليرت' : tgt && tgt.type === 'alert' ? 'جرّب الأليرت' : tgt ? 'جرّب الأداة' : 'تجربة بث'));
         sb.title = tgt && tgt.type === 'alert' ? 'يشغّل هالأليرت مرة وحدة بالمعاينة بس — ما يوصل لشاشة البث'
             : 'بث وهمي قصير بالمعاينة بس (هدايا وتكبيسات ومتابعات ودونيشن) ويقف لحاله — ما يوصل لشاشة البث';
-        if (simAlert) sb.disabled = true;
-        sb.addEventListener('click', function () { setSim(!O.simulating()); });
+        // الأليرت شغّال: الزر يصير «وقّف» (الفيديو الطويل ما تحتاج تنتظره لين يخلص)
+        sb.addEventListener('click', function () { setSim(!(O.simulating() || simAlert || vtl.playing)); });
         zoomBar.appendChild(sb);
         zoomBar.appendChild(el('i', 'ob-zsep'));
         zoomBar.appendChild(el('span', null, 'خلفية المعاينة'));
@@ -1184,9 +1304,42 @@
     vtlTrack.appendChild(vtlRange);
     vtlTrack.appendChild(vtlMark);
     var vtlTime = el('span', 'ob-vtl-time');
+    /*
+     * صوت التجربة (بالمحرر بس): كتم وشريط مستوى — ما يغيّر صوت الأليرت نفسه بالبث (ذاك بتبويب «الصوت»).
+     * ينحفظ بالمتصفح.
+     */
+    var pv = { vol: 1, mute: false };
+    try { var pv0 = JSON.parse(localStorage.getItem('vy:test-vol') || 'null'); if (pv0) { pv.vol = clamp(Number(pv0.vol), 0, 1); pv.mute = Boolean(pv0.mute); if (!isFinite(pv.vol)) pv.vol = 1; } } catch (e) { /* ignore */ }
+    var vtlMute = el('button', 'ob-btn ghost icon ob-vtl-mute');
+    vtlMute.type = 'button';
+    var vtlVol = slider(0, 1, 0.05, pv.vol, function (x) { pv.vol = x; if (x > 0) pv.mute = false; pvApply(); });
+    vtlVol.classList.add('ob-vtl-vol');
+    vtlVol.setAttribute('aria-label', 'صوت التجربة');
+    vtlMute.addEventListener('click', function () { pv.mute = !pv.mute; pvApply(); });
+    function pvPaint() {
+        var off = pv.mute || pv.vol === 0;
+        vtlMute.innerHTML = svg(off ? '<path d="M3 9h4l5-4v14l-5-4H3zM16.6 8.2L15.2 9.6 17.6 12l-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4-2.4-2.4 2.4-2.4-1.4-1.4-2.4 2.4z"/>' : ic('speaker'));
+        vtlMute.title = off ? 'شغّل صوت التجربة' : 'اكتم صوت التجربة';
+        vtlMute.setAttribute('aria-label', vtlMute.title);
+        vtlMute.classList.toggle('off', off);
+    }
+    /** يطبّق صوت التجربة على الأليرت الشغّال الحين ويحفظه. */
+    function pvApply() {
+        pvPaint();
+        try { localStorage.setItem('vy:test-vol', JSON.stringify(pv)); } catch (e) { /* ignore */ }
+        var it = vtlItem(), v = vtlVideo && vtlVideo();
+        if (it && v && vtl.playing) pvSet(it, v);
+    }
+    function pvSet(it, v) {
+        v.muted = Boolean(it.mute) || pv.mute || pv.vol === 0;
+        v.volume = clamp((it.volume == null ? 0.8 : Number(it.volume)) * pv.vol, 0, 1);
+    }
+    pvPaint();
     vtlBar.appendChild(vtlPlay);
     vtlBar.appendChild(vtlTrack);
     vtlBar.appendChild(vtlTime);
+    vtlBar.appendChild(vtlMute);
+    vtlBar.appendChild(vtlVol);
     stage.appendChild(vtlBar);
     vtlPlay.addEventListener('click', function () { if (vtl.playing) vtlStop(); else vtlStart(); });
     vtlBar.addEventListener('keydown', function (e) {
@@ -1230,7 +1383,8 @@
             vtlMark.style.insetInlineStart = (vd / L * 100) + '%';
             vtlMark.title = 'نهاية الفيديو (' + fmtSec(vd) + ')';
         }
-        vtlApply(it, true);
+        // وهو يشتغل ما نحرّك الفيديو (أي تعديل يعيد رسم الأزرار — كان يقطّع التشغيل)
+        vtlApply(it, !vtl.playing);
     }
 
     /** يحط الفيديو والعناصر على وقت vtl.t. seek = يحرّك الفيديو نفسه (مو وقت التشغيل العادي). */
@@ -1260,41 +1414,53 @@
         if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
     }
 
+    /*
+     * التشغيل: الفيديو نفسه هو الساعة — الشريط يمشي مع وقت الفيديو، ولو الفيديو يحمّل يوقف الشريط ينتظره
+     * (قبل كان الشريط يمشي بساعته ويرجّع الفيديو بالقوة كل ما تأخر، فيعلق ويعيد التحميل).
+     * بعد نهاية الفيديو (لو الأليرت أطول منه ومو «يعيد») يكمّل بالساعة على آخر لقطة. بصوت الفيديو (بالموقع بس).
+     */
+    function vtlVideo() { var box = vtlBox(); return box && box.querySelector('video'); }
     function vtlStart() {
         var it = vtlItem();
         if (!it) return;
         var L = vtlLen(it);
         if (vtl.t == null || vtl.t >= L - 0.05) vtl.t = 0;
         vtl.playing = true;
-        vtl.base = vtl.t;
-        vtl.at = performance.now();
+        vtl.last = performance.now();
+        var v = vtlVideo();
+        var vd = Number(it.video.d) || (v && v.duration) || 0;
+        vtl.loops = vd && it.vend === 'loop' ? Math.floor(vtl.t / vd) : 0;
         vtlApply(it, true);
-        var box = vtlBox(), v = box && box.querySelector('video');
-        if (v) v.play().catch(function () {});
+        if (v) {
+            pvSet(it, v);
+            if (!vd || vtl.t < vd || it.vend === 'loop') v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
+        }
         cancelAnimationFrame(vtl.raf);
         vtl.raf = requestAnimationFrame(vtlTick);
+        renderZoom();
     }
     function vtlTick() {
         if (!vtl.playing) return;
         var it = vtlItem();
         if (!it) { vtlStop(true); return; }
         var L = vtlLen(it);
-        vtl.t = Math.min(L, vtl.base + (performance.now() - vtl.at) / 1000);
-        var box = vtlBox(), v = box && box.querySelector('video');
-        if (v) {
-            var vd = Number(it.video.d) || v.duration || 0;
-            if (vd && vtl.t >= vd && it.vend !== 'loop') { if (!v.paused) v.pause(); }
-            else {
-                var want = vd ? vtl.t % vd : vtl.t;
-                // المعاينة انعاد رسمها أو الفيديو تأخر/خلص: نرجّعه لوقت الشريط
-                if (v.paused || v.ended || Math.abs(v.currentTime - want) > 0.3) {
-                    try { v.currentTime = want; } catch (e) { /* ignore */ }
-                    if (v.paused) v.play().catch(function () {});
-                }
-            }
+        var now = performance.now();
+        var v = vtlVideo();
+        var vd = Number(it.video.d) || (v && v.duration) || 0;
+        var inVid = v && vd && (it.vend === 'loop' || vtl.t < vd - 0.04);
+        if (inVid) {
+            if (v.ended && it.vend === 'loop') { vtl.loops = (vtl.loops || 0) + 1; try { v.currentTime = 0; } catch (e) { /* ignore */ } }
+            // انعاد رسم الأليرت (نقلنا الفيديو) فوقف لحاله: نكمّله من مكانه
+            if (v.paused && !v.ended) v.play().catch(function () {});
+            if (!v.seeking && v.readyState >= 3 && !v.paused) vtl.t = Math.min(L, (vtl.loops || 0) * vd + v.currentTime);
+            // غير كذا الفيديو يحمّل: الشريط ينتظره بمكانه
+        } else {
+            if (v && !v.paused) v.pause();
+            vtl.t = Math.min(L, vtl.t + (now - vtl.last) / 1000);
         }
+        vtl.last = now;
         vtlApply(it, false);
-        if (vtl.t >= L) { vtlStop(); return; }
+        if (vtl.t >= L - 0.02) { vtlStop(); return; }
         vtl.raf = requestAnimationFrame(vtlTick);
     }
     /** quiet = بدون إعادة رسم الزر (من داخل السحب). */
@@ -1302,9 +1468,10 @@
         var was = vtl.playing;
         vtl.playing = false;
         cancelAnimationFrame(vtl.raf);
-        var box = vtlBox(), v = box && box.querySelector('video');
-        if (v && was) v.pause();
+        var v = vtlVideo();
+        if (v && was) { v.pause(); v.muted = true; }
         if (!quiet || was) { var it = vtlItem(); if (it) vtlApply(it, false); }
+        if (was) renderZoom();
     }
 
     /* ---------------- اللوحة ---------------- */
@@ -1681,7 +1848,7 @@
         else if (it.type === 'lastdonation') lastDonationProps(it, box);
         else if (it.type === 'tts') ttsProps(it, box);
         else if (it.type === 'music') musicProps(it, box);
-        box.appendChild(el('div', 'ob-hint', 'اسحبه على شاشة البث لأي مكان، وكبّره من النقطة اللي بزاويته. بالكيبورد: الأسهم للتحريك، Delete للحذف، Ctrl+D للتكرار، Esc للرجوع.'));
+        box.appendChild(el('div', 'ob-hint', 'اسحبه على شاشة البث لأي مكان (يمسك بالمنتصف والحواف لحاله — Alt بدون)، وكبّره من أي زاوية أو بعجلة الماوس. بالكيبورد: الأسهم للتحريك، + و- للحجم، Delete للحذف، Ctrl+D للتكرار، Esc للرجوع.'));
     }
 
     /** أزرار العنصر (ترتيب، تكرار، إخفاء، حذف): ثابتة فوق اللوحة، ما تحتاج تنزل لآخرها. */
@@ -3911,15 +4078,18 @@
     function partsEditor(it, box, parts) {
         var card = el('div', 'ob-card va-parts');
         card.appendChild(el('h3', null, 'الصورة والاسم والرسالة'));
-        card.appendChild(el('div', 'ob-hint', 'اسحب الصورة والاسم والرسالة لمكانها على شاشة البث فوق، أو اضغط أي وحدة وعدّل ستايلها هنا. «جرّب» يشغّل الأليرت بالتوقيت.'));
+        card.appendChild(el('div', 'ob-hint', 'على شاشة البث فوق: اسحب الصورة أو الاسم أو الرسالة لمكانها، وكبّرها أو صغّرها من النقطة اللي بزاويتها أو بعجلة الماوس. واضغط أي وحدة تعدّل ستايلها هنا.'));
         var vw = Number(it.video.w) || 16, vh = Number(it.video.h) || 9;
         var wEm = 18 * Math.min(1, vw / vh);
         var lay = el('div', 'va-lay');
         lay.style.aspectRatio = vw + ' / ' + vh;
         if (vh > vw) lay.style.width = Math.round(220 * vw / vh) + 'px';
+        // وضع التعديل: الترتيب على شاشة البث نفسها والمعاينة الصغيرة مخفية — ما نحمّل فيها الفيديو ولا التفريغ
+        // (كانت تحمّل الفيديو كامل مع كل تعديل وهي مخفية، فالأليرت الطويل يعلق). نقرا بس مدته لو ناقصة
+        var lite = app.classList.contains('focus') || focusOn();
         var v = document.createElement('video');
-        v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
-        v.src = O.videoSrc(it.video.id);
+        v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = lite ? 'metadata' : 'auto';
+        if (!lite || !(Number(it.video.d) > 0)) v.src = O.videoSrc(it.video.id);
         lay.appendChild(v);
         v.addEventListener('loadeddata', function () { if (v.paused && !v.currentTime) { try { v.currentTime = 0.6; } catch (e) { /* ignore */ } } }, { once: true });
         // مدة الفيديو تلقائي: لو الأليرت قديم وما فيه مدة، ناخذها من الفيديو ونحفظها
@@ -3930,7 +4100,7 @@
             }
         }, { once: true });
         var k = O.keyOf(it);
-        if (k.on) {
+        if (k.on && !lite) {
             var kr = O.makeKeyer(v, function () { return O.keyOf(it); });
             if (kr) { lay.appendChild(kr.canvas); lay.className += ' keyed'; kr.onfail = function () { lay.classList.remove('keyed'); }; }
         }
@@ -5434,11 +5604,32 @@
         if (kind === 'login') {
             buildLoginForm(f);
         } else if (kind === 'preview') {
-            f.appendChild(el('h2', null, 'قريباً'));
-            f.appendChild(el('p', null, 'Veyro بمرحلة التجربة الحين ومتاح للإدارة بس. شاشات البث الحالية شغّالة زي ما هي من حسابك.'));
-            var c = el('a', 'ob-btn primary lg', 'شاشات البث الحالية');
+            // يوضّح أي حساب داخل (كثير يجرّب بحساب ثاني أو بنافذة متخفية)، ويعيد التحقق بدون ما يطلع من فيرو
+            var gu = gateUser || me || {};
+            f.appendChild(el('h2', null, 'فيرو بمرحلة التجربة'));
+            f.appendChild(el('p', null, 'متاح الحين للإدارة وللحسابات اللي عندها صلاحية «تجربة Veyro».'));
+            var who = el('div', 'ob-gwho');
+            who.appendChild(el('span', null, 'داخل بحساب:'));
+            who.appendChild(el('b', null, (gu.display_name || gu.username || 'حسابك') + (gu.username ? ' (@' + gu.username + ')' : '')));
+            f.appendChild(who);
+            f.appendChild(el('p', 'ob-gsub', 'لو عطيت هالحساب الصلاحية للحين، اضغط «تحقّق مرة ثانية» وتنفتح على طول. ولو ما انفتحت، تأكد إنك داخل بنفس الحساب اللي عطيته الصلاحية.'));
+            var again = button('', 'ob-btn primary lg', function () {
+                again.disabled = true;
+                again.lastChild.textContent = 'يتحقق…';
+                setTimeout(function () { gate.hidden = true; start(true); }, 300);
+            });
+            again.innerHTML = svg(ic('check'));
+            again.appendChild(el('span', null, 'تحقّق مرة ثانية'));
+            f.appendChild(again);
+            var acts = el('div', 'ob-gacts');
+            acts.appendChild(button('دخول بحساب ثاني', 'ob-btn ghost', function () {
+                var done = function () { me = null; gateUser = null; renderUser(); showGate('login'); };
+                if (window.AGPAuth && window.AGPAuth.logout) window.AGPAuth.logout().then(done, done); else done();
+            }));
+            var c = el('a', 'ob-btn ghost', 'المحرر القديم');
             c.href = '../overlay/index.html';
-            f.appendChild(c);
+            acts.appendChild(c);
+            f.appendChild(acts);
         } else if (kind === 'blocked') {
             var banned = vyInfo && vyInfo.status === 'banned';
             f.appendChild(el('h2', null, banned ? 'حسابك محظور من فيرو' : 'حسابك موقوف مؤقتاً'));
@@ -5659,11 +5850,13 @@
      * مو من الكاش. لفتحه للستريمرز: خلّ PREVIEW_ADMIN_ONLY = false.
      */
     var PREVIEW_ADMIN_ONLY = true;
+    var gateUser = null; // الحساب اللي طلعت له بوابة «مرحلة التجربة» (يبان فيها)
 
-    function start() {
+    /** fresh = «تحقّق مرة ثانية»: سيرفر فيرو يسأل سيرفر الألعاب من جديد بدل النتيجة المحفوظة (5 دقايق). */
+    function start(fresh) {
         renderUser();
         if (!token()) { renderHome(); showGate('login'); return; }
-        api('GET', '/api/auth/me').then(function (m) {
+        api('GET', '/api/auth/me' + (fresh === true ? '?fresh=1' : '')).then(function (m) {
             if (m._status === 401) { renderHome(); showGate('login'); return; }
             if (!m.success || !m.user) { renderHome(); showGate('error'); return; }
             // لوحة تحكم فيرو (veyro/admin.html): حالة الحساب، «للأدمن بس»، الاشتراك الإلزامي، والإعلان
@@ -5674,7 +5867,7 @@
             // الأدمن، أو حساب عنده صلاحية «تجربة Veyro» (من لوحة الأدمن أو لوحة فيرو)
             var special = m.user.role === 'admin' || Boolean(m.user.permissions && m.user.permissions.veyro_tester) || Boolean(vyInfo && vyInfo.isAdmin);
             var previewOnly = vyInfo ? vyInfo.previewAdminOnly : PREVIEW_ADMIN_ONLY;
-            if (previewOnly && !special) { renderHome(); showGate('preview'); return; }
+            if (previewOnly && !special) { gateUser = m.user; renderHome(); showGate('preview'); return; }
             if (vyInfo && vyInfo.requireSub && !special && !(vyInfo.sub && vyInfo.sub.active)) { renderHome(); showGate('subscribe'); return; }
             loadScreens();
         }).catch(function () { renderHome(); showGate('error'); });

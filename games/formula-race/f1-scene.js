@@ -1215,15 +1215,15 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
             const o = cars.get(c.id), cp = trackPoint(D_CAR, CAR_LANE[i]);
             o.group.position.set(cp.x, 0, cp.z); o.group.rotation.y = cp.heading;
             o.flame.visible = o.ring.visible = o.dome.visible = false; o.helmet.visible = false;
-            const kind = c.character === 'boy' ? 'boy' : c.character === 'girl' ? 'girl' : (hashId(c.id) % 2 ? 'boy' : 'girl');
-            const rig = VRM.makeVrmRig(vrmModels[kind], { n: i + 1 });
+            const lk = c.characterLook, kind = lk && (lk.girl === 0 || lk.girl === 1) ? (lk.girl ? 'girl' : 'boy') : c.character === 'boy' ? 'boy' : c.character === 'girl' ? 'girl' : (hashId(c.id) % 2 ? 'boy' : 'girl');
+            const rig = VRM.makeVrmRig(vrmModels[kind], { n: hashId(c.id), look: lk || null });   // شكل اللاعب من البروفايل، وإلا شكل ثابت من id
             dressRacingSuit(rig, vrmModels[kind], c.color);
             const p = trackPoint(D_CHAR, CAR_LANE[i]);
             rig.root.position.set(p.x, 0, p.z); rig.root.rotation.y = p.heading;
             rig.root.traverse(m => { if (m.isMesh) m.castShadow = true; });
             group.add(rig.root);
             rig.play(i === 0 ? 'win' : i === 1 ? 9 : 10); rig.mood('laugh');
-            const tag = makeNameTag({ name: (i + 1) + ' · ' + c.name, color: c.color }); tag.visible = true; tag.scale.set(1.9, 1.9 * 112 / 512, 1); tag.position.y = 2.0; rig.root.add(tag);
+            const tag = makeNameTag({ name: (i + 1) + ' · ' + c.name, color: c.color }); tag.visible = true; tag.scale.set(1.9, 1.9 * 112 / 512, 1); tag.position.y = 2.0 * (VRM.CHAR_SIZE || 1); rig.root.add(tag);
             return { c, rig, i, tag, ry: p.heading, state: 'show', from: null, to: null, walkT: 0, hopT: 0 };
         });
         confetti = confetti || makeConfetti(); group.add(confetti.mesh);

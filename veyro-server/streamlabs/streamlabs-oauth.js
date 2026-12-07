@@ -64,8 +64,9 @@ function createOAuth(opts) {
         return Promise.resolve().then(function () {
             return opts.fetch(API + '/token', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ grant_type: 'authorization_code', client_id: opts.clientId, client_secret: opts.clientSecret, redirect_uri: opts.redirectUri, code: String(code) })
+                // فورم (مو JSON): صيغة OAuth القياسية اللي يقبلها Streamlabs بطلب الرمز
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+                body: new URLSearchParams({ grant_type: 'authorization_code', client_id: opts.clientId, client_secret: opts.clientSecret, redirect_uri: opts.redirectUri, code: String(code) }).toString()
             });
         }).then(function (r) {
             return json(r).then(function (b) {

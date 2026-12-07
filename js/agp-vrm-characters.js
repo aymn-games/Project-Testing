@@ -1,89 +1,44 @@
 /**
- * شخصيات الأنمي المشتركة (VRM) — لأي لعبة على المنصة. الدليل الكامل: docs/CHARACTERS.md
+ * شخصيات اللاعبين المشتركة بالألعاب ثلاثية الأبعاد — شخصيات «المافيا» المبنية بالكود (js/agp-look-char.js)،
+ * كل لاعب بشكله اللي خصّصه بالبروفايل (look). الدليل الكامل: docs/CHARACTERS.md
  *
- * الموديلات: assets/characters/girl.vrm و assets/characters/boy.vrm (صممها صاحب المنصة بـ VRoid Studio،
- * ومخففة بـ tools/vrm-slim.py). أول من استخدمها: «حجرة ورقة مقص» (games/rock-paper-scissors/rps-scene.js).
+ * (اسم الملف و makeVrmRig باقيين من شخصيات الأنمي VRM القديمة عشان الألعاب ما تتغيّر؛ ما عاد فيه ملفات VRM تتحمّل.)
+ * يحتاج بصفحة اللعبة importmap فيه: three (0.160.0) و three/addons/.
  *
- * يحتاج بصفحة اللعبة importmap فيه: three (0.160.0) و three/addons/ و @pixiv/three-vrm (3.3.3).
+ * loadModels() ← Promise<{ girl, boy }>: ما يحمّل شي (الشخصيات مبنية بالكود)، يرجع على طول.
  *
- * loadModels(base?) ← Promise<{ girl, boy } | null>: كل موديل ينحمّل مرة وحدة بالصفحة، وكل لاعب ياخذ نسخة
- *   (SkeletonUtils.clone: نفس الجيومتري والخامات والصور، فالذاكرة ما تتضاعف). base الافتراضي مجلد
- *   assets/characters/ نسبة لهذا الملف. لو فشل التحميل (المكتبة أو الملف) ترجع null، والفشل ما ينحفظ:
- *   نداء ثاني يعيد المحاولة (الألعاب تعيد كل كم ثانية).
- *
- * makeVrmRig(model, { n }) ← شخصية وحدة:
+ * makeVrmRig(model, { n, look, lite }) ← شخصية وحدة:
+ *   look = شكل اللاعب (MafiaLooks — من البروفايل: characterLook بالتعليق). بدونه شكل ثابت من n بجنس model.kind.
+ *   lite = مثلثات أقل (للأعداد الكبيرة).
  *   root (Group تنضاف للمشهد) · bones (عظام بأسماء Mixamo: Hips, Spine, Head, RightArm, RightForeArm, RightHand ...)
  *   play(a): حركات حفلة الميلاد (getClip بـ birthday-party/rig3d.js): 0 وقوف · 1 مشي · 2 سامبا · 3 تلويح
  *     · 4 تصفيق · 5 لفّة · 6 قفز · 7 قلب · 8 تمايل · 9 ديسكو · 10 هيب هوب · 'win' رقصة الفوز (خاصة بالبنت وخاصة بالولد) مع تأثيراتها (قلوب / نجوم)
- *   setSpeed(mps) · update(dt) كل إطار · sync() بعد أي تعديل يدوي على bones (ينقل الوضعية للهيكل الفعلي)
- *   mood('smile'|'laugh'|'scared'|'sad'|'focus'): ملامح الوجه من تعابير الموديل نفسه، ورمشة تلقائية
- *   express(kind, sec): تعبير مؤقت ('laugh' أو 'open') · gesture(side, 'rock'|'paper'|'scissors'|'relax'): الأصابع
- *   hideHand(side, on): يخفي يد الموديل (لو اللعبة تركّب يد خاصة فيها) · skin: لون البشرة · dispose()
- *   الهيكل الموحّد بـ VRM (normalized) بوضع T ودوران راحة صفر، نفس هيكل rig3d، فنفس الحركات تنطبق.
- *   فيزياء الشعر والتنورة (spring bones) طافية عشان الأداء.
+ *   setSpeed(mps) · update(dt) كل إطار · sync() بعد أي تعديل يدوي على bones (للتوافق — الشخصية تتبع العظام مباشرة)
+ *   mood('smile'|'laugh'|'scared'|'sad'|'focus'): ملامح الوجه (العيون والفم)، ورمشة تلقائية
+ *   express(kind, sec): تعبير مؤقت ('laugh' أو 'open') · gesture(side, ...): لف المعصم (اليد كرة بدون أصابع)
+ *   hideHand(side, on): يخفي يد الشخصية (لو اللعبة تركّب يد خاصة فيها) · skin: لون البشرة · dispose()
+ *   العظام بوضع T ودوران راحة صفر (الوجه +Z، اليسار +X)، نفس هيكل rig3d، فنفس الحركات تنطبق.
+ *   قطع الشخصية (الجسم والأطراف والرأس) مركّبة على العظام كقطع صلبة.
  */
 import * as THREE from 'three';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { getClip, getClipsVersion, POSE_KIT } from '../games/birthday-party/rig3d.js';
-
-const MODELS_BASE = new URL('../assets/characters/', import.meta.url).href;
+import { buildChar, swayHair, CHAR_SIZE } from './agp-look-char.js';
+export { CHAR_SIZE };   // الألعاب ترفع لافتات الأسماء فوق الراس بنفس النسبة
 
 const T = THREE, TAU = Math.PI * 2, FADE = .25;
 const RIG_HIPS = .92; // ارتفاع الورك بوحدات حركات الحفلة (HIPS_Y بـ rig3d.js)
-const HEIGHT = { girl: 1.62, boy: 1.7 };
-// لون بشرة الموديلين (لليد الكبيرة بالمواجهة)
-const SKIN = { girl: '#f6e0d4', boy: '#f3dacb' };
-
-// أسماء Mixamo (اللي تستخدمها الحركات و rps-scene.js) ← أسماء عظام VRM
-const MAP = { Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head' };
-for (const [S, s] of [['Left', 'left'], ['Right', 'right']]) Object.assign(MAP, {
-    [S + 'Shoulder']: s + 'Shoulder', [S + 'Arm']: s + 'UpperArm', [S + 'ForeArm']: s + 'LowerArm', [S + 'Hand']: s + 'Hand',
-    [S + 'UpLeg']: s + 'UpperLeg', [S + 'Leg']: s + 'LowerLeg', [S + 'Foot']: s + 'Foot', [S + 'ToeBase']: s + 'Toes',
-});
+const HEIGHT = { girl: 1.62 * CHAR_SIZE, boy: 1.7 * CHAR_SIZE };   // الطول بالمتر (أكبر 15% من الأول)
 const LOOPED = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+const LK = () => window.MafiaLooks;
 
-let VRMMod = null;
-const cache = {};
-export function loadModels(base = MODELS_BASE) {
-    if (cache.p) return cache.p;
-    cache.p = (async () => {
-        const [{ GLTFLoader }, mod] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('@pixiv/three-vrm')]);
-        VRMMod = mod;
-        const loader = new GLTFLoader(); loader.register(p => new mod.VRMLoaderPlugin(p));
-        const one = async (kind) => {
-            const gltf = await loader.loadAsync(base + kind + '.vrm'), vrm = gltf.userData.vrm;
-            mod.VRMUtils.rotateVRM0(vrm);
-            vrm.scene.updateMatrixWorld(true);
-            const box = new T.Box3().setFromObject(vrm.scene), height = box.max.y - box.min.y;
-            const hipsY = vrm.humanoid.getNormalizedBoneNode('hips').getWorldPosition(new T.Vector3()).y;
-            // التعابير: [{morph: [[اسم المجسم، رقم الهدف، الوزن]...]}] من بيانات الملف نفسه
-            const json = gltf.parser.json, ex = json.extensions && json.extensions.VRMC_vrm && json.extensions.VRMC_vrm.expressions || {};
-            const expr = {};
-            for (const g of ['preset', 'custom']) for (const [name, e] of Object.entries(ex[g] || {})) {
-                expr[name] = (e.morphTargetBinds || []).map(b => [json.nodes[b.node].name, b.index, b.weight == null ? 1 : b.weight]);
-            }
-            const rawNames = {}; for (const b of Object.values(MAP).concat(FINGER_BONES)) { const nd = vrm.humanoid.getRawBoneNode(b); if (nd) rawNames[b] = nd.name; }
-            return { kind, vrm, height, hipsY, expr, rawNames, clips: new Map() };
-        };
-        const [girl, boy] = await Promise.all([one('girl'), one('boy')]);
-        return { girl, boy };
-    })().catch(() => { cache.p = null; return null; }); // الفشل ما ينحفظ: المحاولة الجاية تعيد التحميل
-    return cache.p;
-}
+// ما فيه شي يتحمّل: «الموديلين» بس الجنس وكاش الحركات. HIPS = ارتفاع الورك بوحدات الشخصية،
+// CHAR_H = طول الشخصية بوحداتها (من الجزمة لراس الشعر تقريباً)، وK = متر لكل وحدة (حسب الطول المطلوب)
+const HIPS = .85, CHAR_H = 4.15;
+const K = { girl: HEIGHT.girl / CHAR_H, boy: HEIGHT.boy / CHAR_H };
+const MODELS = { girl: { kind: 'girl', hipsY: HIPS * K.girl, clips: new Map() }, boy: { kind: 'boy', hipsY: HIPS * K.boy, clips: new Map() } };
+export function loadModels() { return Promise.resolve(MODELS); }
 
-// الأصابع: [اسم، [عظام السلاميات]]
-const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
-const PARTS = { Thumb: ['Metacarpal', 'Proximal', 'Distal'], Index: ['Proximal', 'Intermediate', 'Distal'], Middle: ['Proximal', 'Intermediate', 'Distal'], Ring: ['Proximal', 'Intermediate', 'Distal'], Little: ['Proximal', 'Intermediate', 'Distal'] };
-const FINGER_BONES = []; for (const s of ['left', 'right']) for (const f of FINGERS) for (const p of PARTS[f]) FINGER_BONES.push(s + f + p);
-// ثني كل إصبع (0 مفرود، 1 مقبوض)
-const GEST = {
-    relax: { Thumb: .25, Index: .2, Middle: .25, Ring: .3, Little: .35 },
-    rock: { Thumb: .85, Index: 1, Middle: 1, Ring: 1, Little: 1 },
-    paper: { Thumb: 0, Index: 0, Middle: 0, Ring: 0, Little: 0 },
-    scissors: { Thumb: .85, Index: 0, Middle: 0, Ring: 1, Little: 1 },
-};
-const SPREAD = { Index: .12, Middle: 0, Ring: -.1, Little: -.2 }; // فتحة الأصابع (المقص أوسع)
-// الإبهام لكل سلامية [x, y, z] لليد اليمين (اليسار مرآة) — يلف على القبضة
+// إعدادات المعصم (كانت للأصابع) — باقية للتوافق
 export const WRIST = { v: Math.PI / 2 };
 export const THUMB = [[-.6, -.4, 0], [-.6, -.4, 0], [-.6, -.4, 0]];
 
@@ -248,7 +203,7 @@ function createWinFx(kind) {
     return { group, update, dispose };
 }
 
-// مسار الحركة بارتفاع ورك الموديل. a رقم (حركات الحفلة) أو 'win' (رقصة الفوز الخاصة بالموديل)
+// مسار الحركة بارتفاع ورك الشخصية. a رقم (حركات الحفلة) أو 'win' (رقصة الفوز الخاصة بالجنس)
 function clipFor(model, a) {
     const ver = getClipsVersion(), key = a + ':' + ver;
     if (model.clips.has(key)) return model.clips.get(key);
@@ -258,38 +213,104 @@ function clipFor(model, a) {
         if (t.name !== 'Hips.position') return t;
         const v = Float32Array.from(t.values, x => x * k); return new T.VectorKeyframeTrack(t.name, t.times, v);
     });
-    const clip = new T.AnimationClip(src.name + '-vrm', src.duration, tracks);
+    const clip = new T.AnimationClip(src.name + '-look', src.duration, tracks);
     model.clips.set(key, clip); return clip;
 }
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-export function makeVrmRig(model, { n = 0 } = {}) {
-    const M = VRMMod;
-    const root = new T.Group(); root.name = 'vrm-rig';
-    const body = SkeletonUtils.clone(model.vrm.scene);
-    // النسخة فيها نسخة من الهيكل الموحّد للأصلي: نشيلها ونبني واحد خاص فيها
-    const nRoot = model.vrm.humanoid.normalizedHumanBonesRoot, idx = model.vrm.scene.children.indexOf(nRoot);
-    if (idx >= 0) body.children[idx].removeFromParent();
-    body.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (o.morphTargetInfluences) o.morphTargetInfluences = o.morphTargetInfluences.slice(); } });
-    root.add(body); root.updateMatrixWorld(true);
+/** شكل ثابت من بذرة (لاعب بدون شكل محفوظ ياخذ نفس الشكل كل مرة) بجنس معيّن */
+export function seededLook(seed, girl) {
+    const L = LK(); let x = hash(String(seed)) || 1;
+    const r = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
+    const o = girl ? L.GENDER.girl : L.GENDER.boy, hair = o.hair[r(o.hair.length)];
+    // اللبس من القائمة الأصلية عشان الأشكال الثابتة ما تتغيّر مع إضافة لبس جديد
+    const look = { girl: girl ? 1 : 0, skin: r(L.SKIN.length), hair, hairC: r(L.HAIR_C.length), shirt: r(L.SHIRT.length), pants: r(L.PANTS.length), outfit: (girl ? [0, 4, 2, 3] : [1, 2, 3])[r(girl ? 4 : 3)], accs: 0, accC: L.ACC_DEF.slice() };
+    if (girl && r(3)) { const a = o.acc.filter(i => i < 8 && i !== 6); look.accs = 1 << a[r(a.length)]; }   // زينة الشعر بس (نفس الأشكال الثابتة القديمة)
+    return L.fitGender(look);
+}
+/** شكل صالح (من البروفايل/التعليق) أو null */
+export function cleanLook(l) {
+    if (!l || typeof l !== 'object') return null;
+    const L = LK(), lim = { skin: L.SKIN.length, hair: L.HAIR_STYLES.length, hairC: L.HAIR_C.length, shirt: L.SHIRT.length, pants: L.PANTS.length, outfit: L.OUTFITS.length, accs: 1 << L.ACCS.length, girl: 2 };
+    const o = {};
+    const hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);   // لون مخصّص (MafiaLooks.CUSTOM_KEYS)
+    const custom = L.CUSTOM_KEYS || ['skin', 'hairC', 'shirt', 'pants', 'shoeC'];
+    for (const k in lim) { if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); o[k] = isFinite(v) && v >= 0 && v < lim[k] ? v : 0; }
+    // قطع اختيارية (السفلية، الحذاء ولونه): لو ناقصة أو غلط يكمّلها fitGender بالافتراضي
+    const opt = { bottom: (L.BOTTOMS || []).length, shoes: (L.SHOES || []).length, shoeC: (L.SHOE_C || []).length, face: 1 << (L.FACES || []).length, lipC: (L.LIP_C || []).length, eyeC: (L.EYE_C || []).length };
+    for (const k in opt) { if (l[k] == null) continue; if (custom.includes(k) && hex(l[k])) { o[k] = l[k].toLowerCase(); continue; } const v = Math.floor(Number(l[k])); if (isFinite(v) && v >= 0 && v < opt[k]) o[k] = v; }
+    o.accC = L.ACC_DEF.map((d, i) => { const r = Array.isArray(l.accC) ? l.accC[i] : NaN; if (hex(r)) return r.toLowerCase(); const v = Math.floor(Number(r)); return isFinite(v) && v >= 0 && v < L.ACC_C.length ? v : d; });
+    return L.fitGender(o);
+}
 
-    // الهيكل الموحّد ينبني والموديل بمقاسه الأصلي، وبعدها نصغّره/نكبّره للطول المطلوب
-    const human = {};
-    for (const [b, name] of Object.entries(model.rawNames)) { const node = body.getObjectByName(name); if (node) human[b] = { node }; }
-    const humanoid = new M.VRMHumanoid(human, { autoUpdateHumanBones: true });
-    body.add(humanoid.normalizedHumanBonesRoot);
-    body.scale.setScalar((HEIGHT[model.kind] || 1.65) / model.height);
-    const bones = {};
-    for (const [mx, vb] of Object.entries(MAP)) { const nd = humanoid.getNormalizedBoneNode(vb); if (nd) { nd.name = mx; bones[mx] = nd; } }
+/**
+ * يركّب قطع شخصية المافيا على هيكل عظام بوضع T (نفس هيكل rig3d): الذراعين يتمدّون جنب (±X)،
+ * والقطع تنتقل للعظمة اللي تخصها بنفس مكانها (attach). مواقع العظام بوحدات الشخصية × k (بالمتر)،
+ * والعظام نفسها بدون تصغير، عشان أي شي تركّبه اللعبة على عظمة (يد، كاس) يطلع بمقاسه الحقيقي.
+ */
+function rigChar(c, k) {
+    const body = c.body, bones = {}, skel = new T.Group(); skel.name = 'look-skel'; c.root.add(skel);
+    body.scale.setScalar(k);
+    const bone = (name, par, x, y, z) => { const b = new T.Bone(); b.name = name; b.position.set(x * k, y * k, z * k); (par ? bones[par] : skel).add(b); bones[name] = b; return b; };
+    // الجذع: نقاط الدوران قريبة من الخصر عشان الصدر والذراعين والرأس يميلون مع بعض كقطعة وحدة
+    bone('Hips', null, 0, HIPS, 0); bone('Spine', 'Hips', 0, .3, 0); bone('Spine1', 'Spine', 0, .05, 0); bone('Spine2', 'Spine1', 0, .05, 0);
+    bone('Neck', 'Spine2', 0, .8, 0); bone('Head', 'Neck', 0, .15, 0);
+    for (const [S, sd] of [['Left', 1], ['Right', -1]]) {
+        bone(S + 'Shoulder', 'Spine2', sd * .25, .72, 0); bone(S + 'Arm', S + 'Shoulder', sd * .25, 0, 0);
+        bone(S + 'ForeArm', S + 'Arm', sd * .5, 0, 0); bone(S + 'Hand', S + 'ForeArm', sd * .42, 0, 0);
+        bone(S + 'UpLeg', 'Hips', sd * .19, -.07, 0); bone(S + 'Leg', S + 'UpLeg', 0, -.31, 0);
+        bone(S + 'Foot', S + 'Leg', 0, -.3, 0); bone(S + 'ToeBase', S + 'Foot', 0, -.08, .2);
+    }
+    c.root.updateMatrixWorld(true);
+    // الذراعين لوضع T: الشخصية وجهها +Z، فيسارها +X
+    const arms = [c.armL, c.armR].map(g => { const sd = g.position.x > 0 ? 1 : -1; g.rotation.set(0, 0, sd * Math.PI / 2); return [g, sd > 0 ? 'Left' : 'Right']; });
+    body.updateMatrixWorld(true);
+    const hand = {};
+    for (const [g, S] of arms) {
+        for (const m of [...g.children]) {
+            const y = m.position.y, isHand = y < -.88;
+            const b = isHand ? S + 'Hand' : y > -.55 ? S + 'Arm' : S + 'ForeArm';
+            bones[b].attach(m); if (isHand) (hand[S] = hand[S] || []).push(m);
+        }
+        g.removeFromParent();
+    }
+    for (const { hip, knee } of c.legs) {
+        const S = hip.position.x > 0 ? 'Left' : 'Right';
+        for (const m of [...knee.children]) bones[m.position.y < -.3 ? S + 'Foot' : S + 'Leg'].attach(m);
+        for (const m of [...hip.children]) if (m !== knee) bones[S + 'UpLeg'].attach(m);
+        hip.removeFromParent();
+    }
+    bones.Head.attach(c.head);
+    for (const o of [...body.children]) {
+        const y = o.position.y;
+        bones[y > 2.12 ? 'Neck' : y > 1.2 ? 'Spine2' : 'Hips'].attach(o);
+    }
+    c.legs = ['Left', 'Right'].map(S => ({ hip: bones[S + 'UpLeg'], knee: bones[S + 'Leg'] }));   // الرجول صارت عظام (swayCloth يقرأ مرجحتها من هنا)
+    return { bones, hand, skel };
+}
+
+export function makeVrmRig(model, { n = 0, look = null, lite } = {}) {
+    model = model && model.kind ? model : MODELS.girl;
+    const L = LK();
+    let lk = cleanLook(look);
+    if (!lk) lk = seededLook('n' + n + model.kind, model.kind === 'girl');
+    const kind = lk.girl ? 'girl' : 'boy', mdl = MODELS[kind];
+    const root = new T.Group(); root.name = 'look-rig';
+    const c = buildChar(lk, { lite: !!lite });
+    c.sit(false);
+    root.add(c.root);
+    // الطول: نفس طول الشخصيات القديمة تقريباً (البنت 1.62 والولد 1.7)
+    const { bones, hand, skel } = rigChar(c, K[kind]);
+    root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
 
     // ---- الحركة (نفس حركات الحفلة)
-    const mixer = new T.AnimationMixer(humanoid.normalizedHumanBonesRoot);
+    const mixer = new T.AnimationMixer(skel);
     let cur = -1, curAction = null, ver = -1, speed = 1;
     const actions = {};
     function action(a) {
         if (ver !== getClipsVersion()) { for (const k in actions) { if (actions[k] !== curAction) mixer.uncacheAction(actions[k].getClip()); delete actions[k]; } ver = getClipsVersion(); }
-        const clip = clipFor(model, a); if (!clip) return null;
+        const clip = clipFor(mdl, a); if (!clip) return null;
         return actions[a] || (actions[a] = mixer.clipAction(clip).setLoop(LOOPED.has(a) || a === 'win' ? T.LoopRepeat : T.LoopOnce, Infinity));
     }
     function play(a) {
@@ -303,64 +324,39 @@ export function makeVrmRig(model, { n = 0 } = {}) {
     }
     function setSpeed(mps) { speed = Math.max(.6, Math.min(1.9, mps / 1.3)); if (cur === 1 && curAction) curAction.setEffectiveTimeScale(speed); }
 
-    // ---- ملامح الوجه (تعابير الموديل)
-    const meshes = {}; body.traverse(o => { if (o.isMesh && o.morphTargetInfluences) (meshes[o.name] = meshes[o.name] || []).push(o); });
-    const groupMeshes = name => { if (meshes[name]) return meshes[name]; const g = body.getObjectByName(name), out = []; if (g) g.traverse(o => { if (o.isMesh && o.morphTargetInfluences) out.push(o); }); return (meshes[name] = out); };
-    const binds = {}; for (const [k, list] of Object.entries(model.expr)) binds[k] = list.map(([nm, i, w]) => [groupMeshes(nm), i, w]);
-    const want = {}, have = {};
-    let moodK = 'smile', exprT = 0, exprK = null, blinkT = 1.5 + (hash(String(n)) % 300) / 100, blinking = 0;
+    // ---- ملامح الوجه: العيون (فتحتها) والفم (حجمه)
     const MOODS = {
-        smile: { happy: .28, relaxed: .2 },
-        laugh: { happy: 1 },
-        scared: { surprised: 1 },
-        sad: { sad: .9 },
-        focus: { angry: .45, relaxed: .25 },
+        smile: { eye: 1, m: [.85, .32] },
+        laugh: { eye: .35, m: [1.15, .7] },
+        scared: { eye: 1.3, m: [.5, .6] },
+        sad: { eye: .8, m: [.6, .18] },
+        focus: { eye: .7, m: [.6, .2] },
     };
+    let moodK = 'smile', exprT = 0, exprK = null, blinkT = 1.5 + (hash(String(n)) % 300) / 100, blinking = 0;
+    let eyeV = 1, faceK = 'smile'; const mv = [.85, .32];
     function mood(k) { moodK = MOODS[k] ? k : 'smile'; }
-    function express(kind, sec = 1.6) { exprK = kind === 'laugh' || kind === 'smile' || kind === 'party' ? 'laugh' : 'scared'; exprT = sec; }
+    function express(kind2, sec = 1.6) { exprK = kind2 === 'laugh' || kind2 === 'smile' || kind2 === 'party' ? 'laugh' : 'scared'; exprT = sec; }
     function face(dt) {
         if (exprT > 0) exprT -= dt;
         blinkT -= dt; if (blinkT < 0) { blinking = .14; blinkT = 2.4 + Math.random() * 2.8; } if (blinking > 0) blinking -= dt;
-        const m = MOODS[exprT > 0 ? exprK : moodK];
-        for (const k in binds) want[k] = m[k] || 0;
-        // الرمشة ما تنضاف فوق العيون المقفلة (الضحكة) أو المفتوحة على وسعها (الخوف)
-        want.blink = blinking > 0 && !m.happy && !m.surprised ? 1 : 0;
-        const kk = 1 - Math.exp(-dt * 14);
-        for (const ms of Object.values(meshes)) for (const o of ms) o.morphTargetInfluences.fill(0);
-        for (const k in binds) {
-            const v = (have[k] || 0) + ((want[k] || 0) - (have[k] || 0)) * (k === 'blink' ? 1 : kk); have[k] = v;
-            if (v < .002) continue;
-            for (const [ms, i, w] of binds[k]) for (const o of ms) o.morphTargetInfluences[i] = Math.min(1, o.morphTargetInfluences[i] + v * w);
-        }
+        const mk = exprT > 0 ? exprK : moodK, m = MOODS[mk], kk = 1 - Math.exp(-dt * 14);
+        if (c.faceMood && mk !== faceK) { faceK = mk; c.faceMood(mk); }   // الحواجب (والفم المقلوب بالحزن)
+        const wantEye = blinking > 0 && m.eye >= .7 ? .08 : m.eye;
+        eyeV = blinking > 0 ? wantEye : eyeV + (wantEye - eyeV) * kk;
+        for (const e of c.eyes) e.scale.y = (e.userData.sy || 1) * eyeV;
+        if (c.mouth) { mv[0] += (m.m[0] - mv[0]) * kk; mv[1] += (m.m[1] - mv[1]) * kk; c.mouth.scale.x = mv[0]; c.mouth.scale.y = mv[1]; }
     }
 
-    // ---- الأصابع
-    const fb = {}; for (const b of FINGER_BONES) fb[b] = humanoid.getNormalizedBoneNode(b);
-    const gest = { left: 'relax', right: 'relax' }, cv = { left: {}, right: {} };
-    function gesture(side, name) { gest[String(side).toLowerCase().startsWith('l') ? 'left' : 'right'] = GEST[name] ? name : 'relax'; }
-    function fingers(dt) {
-        const k = 1 - Math.exp(-dt * 18);
-        for (const sd of ['left', 'right']) {
-            const G = GEST[gest[sd]], sg = sd === 'left' ? -1 : 1, sc = gest[sd] === 'scissors' ? 1.8 : gest[sd] === 'paper' ? 1.2 : .6;
-            for (const f of FINGERS) {
-                const v = cv[sd][f] = (cv[sd][f] || 0) + (G[f] - (cv[sd][f] || 0)) * k;
-                PARTS[f].forEach((p, j) => {
-                    const nd = fb[sd + f + p]; if (!nd) return;
-                    if (f === 'Thumb') { const [tx, ty, tz] = THUMB[j]; nd.rotation.set(sg * tx * v, sg * ty * v, sg * tz * v); }
-                    else { nd.rotation.set(0, j ? 0 : sg * -(SPREAD[f] || 0) * sc * (1 - v), sg * v * (j === 0 ? 1.45 : j === 1 ? 1.6 : 1.1)); }
-                });
-            }
-        }
-    }
-
-    // المعصم: اليد اللي تلعب تلف لين الإبهام فوق، عشان الحجرة/الورقة/المقص تنقرا من الجنب
+    // ---- المعصم: اليد اللي تلعب تلف (مثل قبل) — اليد كرة فما فيه أصابع
+    const gest = { left: 'relax', right: 'relax' };
+    function gesture(side, name) { gest[String(side).toLowerCase().startsWith('l') ? 'left' : 'right'] = name || 'relax'; }
     const roll = { left: 0, right: 0 }, _qw = new T.Quaternion(), XA = new T.Vector3(1, 0, 0);
     function wrist(dt) {
         const k = 1 - Math.exp(-dt * 14);
         for (const sd of ['left', 'right']) {
             roll[sd] += ((gest[sd] === 'relax' ? 0 : 1) - roll[sd]) * k;
-            const h = bones[sd === 'left' ? 'LeftHand' : 'RightHand']; if (!h || roll[sd] < .001) continue;
-            h.quaternion.multiply(_qw.setFromAxisAngle(XA, (sd === 'left' ? 1 : -1) * WRIST.v * roll[sd]));
+            const hb = bones[sd === 'left' ? 'LeftHand' : 'RightHand']; if (!hb || roll[sd] < .001) continue;
+            hb.quaternion.multiply(_qw.setFromAxisAngle(XA, (sd === 'left' ? 1 : -1) * WRIST.v * roll[sd]));
         }
     }
 
@@ -369,29 +365,32 @@ export function makeVrmRig(model, { n = 0 } = {}) {
     function winFx(dt) {
         const on = cur === 'win' && curAction;
         if (!on && !fx) return;
-        if (!fx) { fx = createWinFx(model.kind); root.add(fx.group); }
+        if (!fx) { fx = createWinFx(kind); root.add(fx.group); }
         let beat = false;
         if (on) {
-            const D = DANCES[model.kind], t = curAction.time % D.dur; let i = 0; while (i < D.bounds.length - 1 && t >= D.bounds[i + 1]) i++;
+            const D = DANCES[kind], t = curAction.time % D.dur; let i = 0; while (i < D.bounds.length - 1 && t >= D.bounds[i + 1]) i++;
             if (i !== seg) { beat = true; seg = i; }
         } else seg = -1;
         fx.update(dt, !!on, beat);
     }
+    let TT = 0;
     function update(dt) {
         if (ver !== getClipsVersion() && typeof cur === 'number' && cur >= 0) { const a = cur; cur = -1; play(a); } // وصلت الحركات المسجّلة
         mixer.update(dt);
         winFx(dt);
         wrist(dt);
-        fingers(dt);
         face(dt);
+        TT += dt; swayHair(c, TT, cur === 1 || cur === 'win' || (typeof cur === 'number' && cur >= 2) ? .6 : 0);
     }
-    function sync() { humanoid.update(); }
-    // يد المواجهة الكبيرة (rps-hand.js) تتركّب مكان يد الموديل: نخفي يد الموديل وأصابعها بتصغير عظمتها الفعلية
-    function hideHand(side, on) { const nd = humanoid.getRawBoneNode(String(side).toLowerCase().startsWith('l') ? 'leftHand' : 'rightHand'); if (nd) nd.scale.setScalar(on ? .001 : 1); }
-    function dispose() { if (fx) fx.dispose(); mixer.stopAllAction(); mixer.uncacheRoot(humanoid.normalizedHumanBonesRoot); root.removeFromParent(); }
+    function sync() { }
+    function hideHand(side, on) { const S = String(side).toLowerCase().startsWith('l') ? 'Left' : 'Right'; for (const m of hand[S] || []) m.visible = !on; }
+    function dispose() {
+        if (fx) fx.dispose(); mixer.stopAllAction(); mixer.uncacheRoot(skel); root.removeFromParent();
+        for (const m of c.mats) m.dispose();
+    }
 
     play(0);
     root.userData.rig = true;
-    const look = { g: model.kind === 'boy' ? 1 : 0, s: 0, vrm: true };
-    return { root, bones, play, setSpeed, update, sync, express, mood, gesture, hideHand, skin: SKIN[model.kind] || '#f4dccf', dispose, vrm: true, get anim() { return cur; }, get look() { return look; } };
+    const lookInfo = { g: kind === 'boy' ? 1 : 0, s: 0, vrm: true, look: lk };
+    return { root, bones, play, setSpeed, update, sync, express, mood, gesture, hideHand, skin: L.colors(lk).skin, dispose, vrm: true, get anim() { return cur; }, get look() { return lookInfo; } };
 }

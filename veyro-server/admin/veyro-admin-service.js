@@ -633,7 +633,7 @@ function createService(db, deps) {
                 role: r.role, isStreamer: Boolean(r.is_streamer), coreTester: Boolean(perms.veyro_tester),
                 joined: r.created_at || r.first_seen || r.updated_at, veyroSince: r.first_seen || r.updated_at, lastSeen: Math.max(r.last_seen || 0, pr.last || 0) || r.updated_at,
                 online: Boolean(pr.online), liveSince: pr.since || null, onAir: Boolean(pr.live),
-                status: r.status || 'active', statusReason: r.status_reason || '', tester: r.a_tester == null ? Boolean(perms.veyro_tester) : Boolean(r.a_tester),
+                status: r.status || 'active', statusReason: r.status_reason || '', tester: Boolean(perms.veyro_tester) || Boolean(r.a_tester), panelTester: r.a_tester == null ? null : Boolean(r.a_tester),
                 notes: r.notes || '', limits: { screens: r.limit_screens == null ? null : r.limit_screens, videos: r.limit_videos == null ? null : r.limit_videos },
                 devices: devs[r.id] || 0,
                 sub: s ? { plan: s.plan, start: s.start_at, end: s.end_at, lifetime: Boolean(s.lifetime), frozen: s.frozen_at ? { at: s.frozen_at, remaining: s.frozen_remaining, why: s.frozen_why } : null, renewals: s.renewals, source: s.source } : null,

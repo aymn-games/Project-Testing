@@ -472,6 +472,66 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             nameLeftPct: 29.93, nameTopPct: 39.77, nameWidthPct: 52.95, nameHeightPct: 27.78,
             textColor: '#6b4208'
         },
+        // إطار "الزنبق الأحمر" — منح محدود (مع بطاقتي الإقصاء والفوز بنفس التصميم).
+        // الأصل JPG 2000×667 بخلفية بيضاء (من ChatGPT بطلب صاحب المنصة): فُرّغت
+        // الخلفية والفتحة مع إبقاء الفراشات البيضاء، وقُصّ لوح الاسم ~25% (شريحتين
+        // من الرخام جنب الجوهرة الوسطى)، ثم كُبّر لارتفاع 704 ووُسِّط على 2172×724.
+        // shine/nameShimmer = لمعات الموقع الموجودة. butterflies = فراشة تلف حول
+        // الصورة (js/agp-butterflies.js، أول 6 إطارات باللوبي بس).
+        // إطار "القطة الوردية" — منح محدود (مع بطاقتي الإقصاء والفوز بنفس التصميم).
+        // الأصل JPG 1500×483 بخلفية بيضاء: فُرّغت الخلفية (الأبيض الصافي بس، فأذان
+        // القطة البيضاء تبقى) والفتحة، وانشالت بقع سوداء تحت الأشرطة. الرسمة 78% من
+        // ارتفاع الكانفس (2172×724) = ارتفاع صف اللوبي (78 من 100)، فما تدخل على
+        // الإطارات اللي فوقها وتحتها. لوح الاسم وردي فاتح — نص وردي غامق، ويقبل
+        // الاسم المخصص. sparkles = لمعات خفيفة (أول 6 لاعبين باللوبي بس).
+        'frame-pink-kitty.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 0, contentHeight: 724,
+            avatarLeftPct: 17.43, avatarTopPct: 23.40, avatarWidthPct: 18.43, avatarHeightPct: 55.62,
+            nameLeftPct: 40.95, nameTopPct: 44.15, nameWidthPct: 40.27, nameHeightPct: 27.57,
+            textColor: '#a3245a',
+            sparkles: [[49, 22, 2.6], [19.6, 20.6, 2.4], [81, 43, 2.2], [57.8, 83.6, 2.2]],
+            sparkleRgb: '255,200,220'
+        },
+        // إطار "النمر الملكي" — منح محدود (إطار بس، يُمنح يدوياً أو بكود استرداد).
+        // الأصل JPG 1079×561 بخلفية سوداء (الرسمة 1060×459، نسبة 2.3): فُرّغت الخلفية
+        // والفتحة مع إبقاء لوح الاسم الأسود (نقشة نمر) صلب، وكُبّر لارتفاع 704 ووُسِّط
+        // على 2172×724 (فراغ شفاف على الجانبين). الاسم تحت مخلب النمر (اللي نازل على
+        // اللوح من فوق) وقبل آثار المخالب يمين، بالأبيض الافتراضي.
+        'frame-royal-leopard.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
+            avatarLeftPct: 22.00, avatarTopPct: 28.88, avatarWidthPct: 16.35, avatarHeightPct: 47.84,
+            nameLeftPct: 41.90, nameTopPct: 52.58, nameWidthPct: 28.29, nameHeightPct: 18.96
+        },
+        // إطار "حتحت" — منح محدود (مع بطاقة الفوز بنفس التصميم). الأصل JPG
+        // 1284×1500 بخلفية سوداء والرسمة بالنص (1269×441): أُصلح خط أسود رفيع
+        // كان يقطع حلقة الدائرة من اليمين، وفُرّغت الخلفية والفتحة (مع إبقاء لوح
+        // الاسم الأسود صلب)، وكُبّر لارتفاع 704 ووُسِّط على 2172×724 (الرسمة
+        // كاملة بدون قص — بطلب صاحب المنصة).
+        // "حتحت" مطبوعة فوق اللوح، والاسم داخل اللوح الأسود بالأبيض الافتراضي.
+        'frame-hathat.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
+            avatarLeftPct: 22.70, avatarTopPct: 33.24, avatarWidthPct: 13.26, avatarHeightPct: 39.20,
+            nameLeftPct: 41.28, nameTopPct: 37.89, nameWidthPct: 40.77, nameHeightPct: 23.09
+        },
+        'frame-red-lily.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
+            avatarLeftPct: 18.63, avatarTopPct: 22.05, avatarWidthPct: 16.16, avatarHeightPct: 50.3,
+            nameLeftPct: 38.07, nameTopPct: 42.3, nameWidthPct: 41.47, nameHeightPct: 24.17,
+            shine: true,
+            shineTint: ['255,110,130', '255,228,218'],   // لمعة وردية دافية بدل الأزرق
+            shineBlend: 'screen',
+            nameShimmer: true,
+            butterflies: 'red-lily',
+            // لون الباكج (player.frame.color من backend SKIN_COLORS) — نفس الرسمة
+            // بلون ثاني للزهور والجواهر ورخام اللوح (الذهبي والفراشات ثابتة).
+            colors: {
+                blue:   { image: 'assets/frames/frame-red-lily-blue.webp', shineTint: ['110,160,255', '225,235,255'] },
+                purple: { image: 'assets/frames/frame-red-lily-purple.webp', shineTint: ['170,120,255', '235,225,255'] },
+                pink:   { image: 'assets/frames/frame-red-lily-pink.webp', shineTint: ['255,120,190', '255,225,240'] },
+                green:  { image: 'assets/frames/frame-red-lily-green.webp', shineTint: ['110,230,150', '225,255,235'] },
+                gold:   { image: 'assets/frames/frame-red-lily-gold.webp', shineTint: ['255,200,110', '255,240,215'] }
+            }
+        },
         // [دفعة إطارات المتجر] 7 إطارات 2172×724 — مقاسة بالبكسل: مربع الصورة =
         // حدود الفتحة الشفافة، لوح الاسم = داخل اللوح بعيداً عن الزخارف والشخصيات
         // المتداخلة، نافذة المحتوى = أعلى/أسفل بكسل غير شفاف. ألواح فاتحة = نص
@@ -495,6 +555,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 12.66, avatarTopPct: 16.86, avatarWidthPct: 20.81, avatarHeightPct: 65.13,
             nameLeftPct: 41.67, nameTopPct: 35.16, nameWidthPct: 47.42, nameHeightPct: 33.14,
             shine: true
+        },
+        // [دفعة الجليد — منح محدود] 3 إطارات PNG شفافة 2172×724، مقاسة بالبكسل
+        // على الملف النهائي. الألواح داكنة = اسم أبيض افتراضي.
+        // [القطة الثلجية] hole 187→639 × 136→586 (الكريستالة تغطي أعلى الدائرة،
+        // فالمربع = الدائرة المقدّرة من عرض الفتحة)، name 990→1880 × 290→505،
+        // content 16→706 (فراغ 40px يمين ويسار عشان طرف اللوح ما ينقص).
+        'frame-ice-kitten.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 16, contentHeight: 690,
+            avatarLeftPct: 8.61, avatarTopPct: 17.39, avatarWidthPct: 20.81, avatarHeightPct: 65.22,
+            nameLeftPct: 45.58, nameTopPct: 39.71, nameWidthPct: 40.98, nameHeightPct: 31.16
+        },
+        // [سيدة الجليد] hole 113→536 × 144→554، name 830→1850 × 270→520، content 6→709.
+        'frame-ice-dancer.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 6, contentHeight: 703,
+            avatarLeftPct: 5.20, avatarTopPct: 19.63, avatarWidthPct: 19.48, avatarHeightPct: 58.32,
+            nameLeftPct: 38.21, nameTopPct: 37.55, nameWidthPct: 46.96, nameHeightPct: 35.56
+        },
+        // [الحصان الجليدي] الأصل كان فيه 219px فاضية يسار: قُصّ على حدود المحتوى
+        // وكُبّر بنفس النسبة لارتفاع 704 ووُسِّط. hole 193→553 × 125→470،
+        // name 814→1972 × 289→465، content 10→714.
+        'frame-ice-horse.png': {
+            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
+            avatarLeftPct: 8.87, avatarTopPct: 16.30, avatarWidthPct: 16.56, avatarHeightPct: 49.05,
+            nameLeftPct: 37.48, nameTopPct: 39.65, nameWidthPct: 53.31, nameHeightPct: 24.96
         },
         // [الدبدوب] hole 189→672 × 156→619, name 800→1960 × 355→580, content 4→689
         'frame-cute-bear.png': {
@@ -628,6 +712,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var sc = document.currentScript, src = sc && sc.src;
         return src ? src.replace(/js\/agp-player-card\.js(\?.*)?$/, '') : '';
     }());
+    // الفراشات (tpl.butterflies) من js/agp-butterflies.js — يُحمَّل تلقائياً.
+    (function loadFx() {
+        if (!SITE_BASE || (window.AymanGamesPlatform && window.AymanGamesPlatform.butterflies) || document.getElementById('agp-bf-script')) return;
+        var s = document.createElement('script');
+        s.id = 'agp-bf-script';
+        s.src = SITE_BASE + 'js/agp-butterflies.js';
+        (document.head || document.documentElement).appendChild(s);
+    }());
     var _fontsLoaded = {};
     function loadNameFont(key) {
         var f = NAME_FONTS[key];
@@ -736,13 +828,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // لمعة الإطار (shine:true بالقالب): شريط ضوء يمر فوق رسمة الإطار
             // بس — ممسوك بقناع من صورة الإطار نفسها، فما يلمع على الصورة أو
             // الفراغ الشفاف.
-            '.agp-pcard-tpl-shine{position:absolute;left:0;z-index:2;pointer-events:none;',
-            '-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0;',
-            'background:linear-gradient(110deg,transparent 42%,rgba(190,225,255,.18) 46%,rgba(255,255,255,.6) 50%,rgba(190,225,255,.18) 54%,transparent 58%);',
-            'background-size:300% 100%;background-repeat:no-repeat;',
-            'animation:agp-pcard-shine 4s linear infinite;}',
-            '@keyframes agp-pcard-shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}',
-            '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-shine{animation:none;opacity:0}}',
+            // الشريط عنصر بعرض 300% يتحرك بـtransform (كرت الشاشة) بدل
+            // تحريك background-position اللي يعيد الرسم كل فريم — نفس الشكل.
+            '.agp-pcard-tpl-shine{position:absolute;left:0;z-index:2;pointer-events:none;overflow:hidden;',
+            '-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0;}',
+            '.agp-pcard-tpl-shine::before{content:"";position:absolute;top:0;bottom:0;left:-200%;width:300%;',
+            // shineTint/shineBlend (اختياري بالقالب): لون اللمعة ودمجها — الافتراضي نفس القديم.
+            'background:linear-gradient(110deg,transparent 42%,rgba(var(--agp-sh1,190,225,255),.18) 46%,rgba(var(--agp-sh2,255,255,255),.6) 50%,rgba(var(--agp-sh1,190,225,255),.18) 54%,transparent 58%);',
+            'mix-blend-mode:var(--agp-shb,normal);will-change:transform;animation:agp-pcard-shine 4s linear infinite;}',
+            '@keyframes agp-pcard-shine{0%{transform:translateX(0)}55%,100%{transform:translateX(66.667%)}}',
+            '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-shine{opacity:0}.agp-pcard-tpl-shine::before{animation:none}}',
             // edgeGlow: حدود مضيئة تتبع شكل الإطار (شفافيته) وتتنفس ببطء.
             '.agp-pcard-tpl-frame-img.agp-pcard-edgeglow{',
             'filter:drop-shadow(0 0 1px rgba(var(--agp-eg),.9)) drop-shadow(0 0 3px rgba(var(--agp-eg),.45));',
@@ -753,8 +848,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-pcard-tpl-nameshine{position:absolute;z-index:2;pointer-events:none;overflow:hidden;border-radius:6px;}',
             '.agp-pcard-tpl-nameshine::before{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:22%;',
             'background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.1) 30%,rgba(255,255,255,.55) 50%,rgba(255,255,255,.1) 70%,transparent 100%);',
-            'transform:skewX(-20deg);mix-blend-mode:screen;animation:agp-pcard-nameshine 5s ease-in-out infinite;}',
-            '@keyframes agp-pcard-nameshine{0%{left:-40%}45%,100%{left:120%}}',
+            // يتحرك بـtransform بدل left (بدون إعادة تخطيط كل فريم): 160% من
+            // اللوح = 727% من عرض الشريط (22%).
+            'transform:skewX(-20deg);mix-blend-mode:screen;will-change:transform;animation:agp-pcard-nameshine 5s ease-in-out infinite;}',
+            '@keyframes agp-pcard-nameshine{0%{transform:translateX(0) skewX(-20deg)}45%,100%{transform:translateX(727.27%) skewX(-20deg)}}',
             '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-frame-img.agp-pcard-edgeglow{animation:none}.agp-pcard-tpl-nameshine::before{animation:none;opacity:0}}',
             '.agp-pcard-tpl-name{position:absolute;z-index:3;',
             'display:flex;align-items:center;justify-content:center;overflow:hidden;',
@@ -955,6 +1052,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var frameSrc = /^https?:\/\//i.test(imageFilename) ? imageFilename : basePath + imageFilename;
 
         var tpl = getTemplate(imageFilename);
+        // لون الباكج (tpl.colors): صورة ملونة بنفس المقاسات ولمعة بنفس اللون.
+        var theme = tpl.colors && player.frame.color ? tpl.colors[player.frame.color] : null;
+        if (theme) {
+            frameSrc = basePath + theme.image;
+            if (theme.shineTint) tpl = Object.assign({}, tpl, { shineTint: theme.shineTint });
+        }
         var h = (opts && opts.size) || AVATAR_SIZE_PX;
         // Width matches the frameless card's width; height is fixed at
         // LOBBY_CARD_HEIGHT_PX regardless of h, so every card (framed or
@@ -977,7 +1080,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             (tpl.edgeGlow ? ';--agp-eg:' + tpl.edgeGlow : '');
         var shineMask = 'url(' + escapeHtml(frameSrc) + ')';
         var shineSize = layout.frameImgWidthPx + 'px ' + layout.frameImgHeightPx + 'px';
-        var shineStyle = 'top:' + layout.frameTopOffsetPx + 'px;' +
+        var shineStyle = (tpl.shineTint ? '--agp-sh1:' + tpl.shineTint[0] + ';--agp-sh2:' + tpl.shineTint[1] + ';' : '') +
+            (tpl.shineBlend ? '--agp-shb:' + tpl.shineBlend + ';' : '') +
+            'top:' + layout.frameTopOffsetPx + 'px;' +
             'width:' + layout.frameImgWidthPx + 'px;height:' + layout.frameImgHeightPx + 'px;' +
             '-webkit-mask-image:' + shineMask + ';mask-image:' + shineMask + ';' +
             '-webkit-mask-size:' + shineSize + ';mask-size:' + shineSize + ';';
@@ -1006,8 +1111,32 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             (tpl.nameShimmer ? '<span class="agp-pcard-tpl-nameshine" style="left:' + tpl.nameLeftPct + '%;top:' + layout.nameTopPx +
                 'px;width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;"></span>' : '') +
             (tpl.shine ? '<span class="agp-pcard-tpl-shine" style="' + shineStyle + '"></span>' : '') +
+            butterfliesHtml(tpl, player, layout) +
+            sparklesHtml(tpl, player) +
             nameHtml +
             '</span>';
+    }
+
+    // فراشة تلف حول صورة الإطار (tpl.butterflies) — أول 6 لاعبين باللوبي بس
+    // (AGP.butterflies.frameAllowed) عشان ما يثقل اللوبي لو كثير لابسينه.
+    function butterfliesHtml(tpl, player, layout) {
+        var BF = window.AymanGamesPlatform && window.AymanGamesPlatform.butterflies;
+        var id = player && (player.id || player.name);
+        if (!tpl.butterflies || !BF || !BF.frameAllowed(id)) return '';
+        return BF.html({
+            preset: 'frame', skin: tpl.butterflies, id: id,
+            aspect: layout.cardHeightPx / layout.cardWidthPx,
+            cx: (tpl.avatarLeftPct + tpl.avatarWidthPct / 2) / 100,
+            rx: tpl.avatarWidthPct / 100 * 0.72
+        });
+    }
+
+    // لمعات خفيفة على الإطار (tpl.sparkles) — نفس حد اللوبي (أول 6 لاعبين بمؤثرات).
+    function sparklesHtml(tpl, player) {
+        var BF = window.AymanGamesPlatform && window.AymanGamesPlatform.butterflies;
+        var id = player && (player.id || player.name);
+        if (!tpl.sparkles || !BF || !BF.sparkles || !BF.frameAllowed(id)) return '';
+        return BF.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb, opacity: 0.7 });
     }
 
     /** Plain circular avatar (no name) for inside a trophy card's photo

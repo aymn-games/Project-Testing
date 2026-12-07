@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بنك صور حقيقية ولا ذكاء — ألعاب أيمن</title>
+<!--
+  بنك أسئلة «حقيقية ولا ذكاء؟» المشترك. الدخول بنفس صلاحية «إدارة أسئلة خلية
+  الحروف» (can_manage_letters_cell من admin.html) أو أدمن المنصة — بدون صلاحية جديدة.
+  الخادم: backend/real-or-ai/real-or-ai-bank-service.js. كل حفظ يظهر لباقي الفريق
+  خلال ثواني (الصفحة تسأل عن نسخة البنك كل ٤ ثواني).
+  «تحميل البنك للعبة» ينزّل ZIP فيه الصور + roa-questions.js جاهز لـgames/real-or-ai/.
+-->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09080d;--panel:#121019;--panel2:#191622;--line:#26222f;--ink:#f3f1f8;--muted:#9a95a8;
+  --acc:#8b5cf6;--acc-ink:#c4b5fd;--acc-soft:#1f1730;--a:#8b5cf6;--b:#0ea5e9;--ok:#10b981;--ok-soft:#0f2a21;--bad:#ef4444}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+body.auth-checking main,body.auth-checking .top{display:none}
+body:not(.auth-checking) .checking{display:none}
+.checking{min-height:100vh;display:grid;place-items:center;color:var(--muted)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc-ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{position:sticky;top:0;z-index:20;background:rgba(9,8,13,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:68px;flex-wrap:wrap;padding-block:10px}
+.top h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
+.top h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.sp{flex:1}
+.stat{display:flex;align-items:baseline;gap:6px;padding:6px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--muted);white-space:nowrap}
+.stat b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.live{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;align-self:center}
+.live.on{background:var(--ok);box-shadow:0 0 0 4px rgba(16,185,129,.2)}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;white-space:nowrap;text-decoration:none;color:var(--ink);transition:background .2s,border-color .2s,transform .15s}
+.btn:hover{border-color:rgba(139,92,246,.6)}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.danger{color:var(--bad)}
+.btn.danger.arm{background:var(--bad);border-color:var(--bad);color:#fff}
+.band{padding-block:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,28px)}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:16px;font-weight:700;flex-wrap:wrap}
+.step i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc-ink);font-size:13px}
+.step span{font-weight:500;color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-size:14px;font-weight:500;transition:all .2s}
+.chip:hover{border-color:var(--acc)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.qrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.qrow input{flex:1 1 260px;height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:16px;font-weight:600}
+.seg{display:flex;padding:4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.seg button{height:38px;padding:0 14px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.hr{height:1px;background:var(--line);margin:24px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2.4vw,24px);max-width:760px;margin-inline:auto}
+.slot{display:flex;flex-direction:column;gap:10px}
+.drop{position:relative;aspect-ratio:1;border-radius:18px;border:2px dashed var(--line);background:var(--panel2);display:grid;place-items:center;text-align:center;overflow:hidden;cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--acc-soft)}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.drop .ph{padding:16px;color:var(--muted);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.drop .ph b{font-size:44px;line-height:1;color:var(--ink)}
+.drop .tag{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(10,9,15,.6);backdrop-filter:blur(8px);color:#fff;font-weight:700;font-size:18px}
+.drop .tag::after{content:"";position:absolute;inset:auto 10px 6px;height:2px;border-radius:2px;background:var(--c)}
+.slot[data-k=A]{--c:var(--a)}.slot[data-k=B]{--c:var(--b)}
+.drop .sz{position:absolute;bottom:10px;left:10px;z-index:2;padding:3px 10px;border-radius:999px;background:rgba(10,9,15,.6);color:#fff;font-size:12px;direction:ltr}
+.drop.correct{border:3px solid var(--ok);box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.drop .busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,9,15,.55);color:#fff;font-size:14px;z-index:3}
+.slot input[type=file]{display:none}
+.pick{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:15px}
+.pick[aria-pressed=true]{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.saverow{display:flex;gap:12px;align-items:center;margin-top:22px;flex-wrap:wrap}
+.saverow .btn.pri{height:52px;padding:0 30px;font-size:16px}
+.note{font-size:14px;color:var(--muted)}
+.note.err{color:var(--bad)}.note.ok{color:var(--ok)}
+.listhd{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.listhd h2{margin:0;font-size:20px}
+.listhd input{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);width:min(260px,100%);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;animation:in .4s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.q .imgs{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line)}
+.q .im{position:relative;aspect-ratio:1;background:var(--panel2)}
+.q .im img{width:100%;height:100%;object-fit:cover;display:block}
+.q .im .tag{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(10,9,15,.6);color:#fff;font-size:13px;font-weight:700}
+.q .im.ok{outline:3px solid var(--ok);outline-offset:-3px}
+.q .im.ok::after{content:"✓ الصح";position:absolute;bottom:8px;right:8px;padding:2px 10px;border-radius:999px;background:var(--ok);color:#fff;font-size:12px;font-weight:700}
+.q .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.q .t{font-weight:700;font-size:16px;line-height:1.4}
+.q .meta{font-size:13px;color:var(--muted)}
+.q .acts{display:flex;gap:8px;margin-top:auto}
+.empty{padding:48px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:18px;grid-column:1/-1}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:12px 20px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+@media(max-width:600px){.top h1{font-size:17px}.pair{gap:10px}.drop .ph b{font-size:32px}.top .btn span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="auth-checking">
+<div class="checking">جاري التحقق من الصلاحية…</div>
+<header class="top"><div class="wrap">
+  <h1>بنك صور «حقيقية ولا ذكاء؟»<small>كل سؤال تحفظه يظهر لباقي الفريق خلال ثواني</small></h1>
+  <span class="sp"></span>
+  <span class="stat"><span class="live" id="live" title="متصل"></span><b id="count">0</b> سؤال</span>
+  <a class="btn" href="../../dashboard-core/index.html"><span>رجوع</span></a>
+  <button class="btn pri" id="exportBtn" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>تحميل البنك للعبة</span></button>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap"><div class="card" id="form">
+  <p class="step"><i>1</i>السؤال <span>اختر سؤال جاهز أو اكتب سؤالك</span></p>
+  <div class="chips" id="chips"></div>
+  <div class="qrow">
+    <input id="qText" maxlength="80" placeholder="نص السؤال، مثل: أي صورة حقيقية؟" autocomplete="off">
+    <div class="seg" id="kind" role="group" aria-label="السؤال يسأل عن">
+      <button type="button" data-k="real" aria-pressed="true">يسأل عن الحقيقية</button>
+      <button type="button" data-k="ai" aria-pressed="false">يسأل عن المولّدة</button>
+    </div>
+  </div>
+  <div class="hr"></div>
+  <p class="step"><i>2</i>الصورتين <span>اسحب الصورة أو اضغط أو الصقها. تنقص تلقائياً لمربع 600×600 وتنضغط</span></p>
+  <div class="pair">
+    <div class="slot" data-k="A">
+      <label class="drop" id="dropA"><span class="tag">A</span><span class="ph"><b>A</b>اضغط أو اسحب صورة هنا</span><input type="file" accept="image/*"></label>
+      <button type="button" class="pick" data-k="A" aria-pressed="false">✓ هذي الإجابة الصح</button>
+    </div>
+    <div class="slot" data-k="B">
+      <label class="drop" id="dropB"><span class="tag">B</span><span class="ph"><b>B</b>اضغط أو اسحب صورة هنا</span><input type="file" accept="image/*"></label>
+      <button type="button" class="pick" data-k="B" aria-pressed="false">✓ هذي الإجابة الصح</button>
+    </div>
+  </div>
+  <div class="saverow">
+    <button class="btn pri" id="saveBtn" disabled>حفظ السؤال</button>
+    <button class="btn" id="resetBtn" type="button">تفريغ</button>
+    <span class="note" id="formNote"></span>
+  </div>
+</div></div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="listhd"><h2>الأسئلة المحفوظة</h2><span class="sp"></span><input id="filter" placeholder="بحث في الأسئلة" type="search"></div>
+  <div class="grid" id="grid"></div>
+</div></section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="../../auth/auth-client.js"></script>
+<script>
+{
+const A = window.AGPAuth;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUGGEST = [
+  ['أي صورة حقيقية؟','real'], ['أي صورة مولّدة بالذكاء الاصطناعي؟','ai'], ['وين الصورة المزيّفة؟','ai'],
+  ['أي وجه حقيقي؟','real'], ['أي شخص مو موجود أصلاً؟','ai'], ['أي أكلة حقيقية؟','real'],
+  ['أي مكان موجود فعلاً؟','real'], ['أي حيوان حقيقي؟','real'], ['أي منظر طبيعي حقيقي؟','real'],
+  ['أي سيارة حقيقية؟','real'], ['أي لوحة رسمها إنسان؟','real'], ['أي صورة سوّاها الذكاء؟','ai']
+];
+const ERR = { forbidden:'ما عندك صلاحية على البنك', file_too_large:'الصورة كبيرة', unsupported_type:'الصورة لازم JPG أو PNG أو WebP',
+  storage_unavailable:'التخزين بالسيرفر مو متاح الحين', missing_image:'وحدة من الصور ناقصة. ارفعها مرة ثانية', same_image:'الصورتين نفس الملف',
+  empty_text:'اكتب نص السؤال', bank_full:'البنك امتلأ', not_found:'السؤال انحذف من أحد ثاني', unauthorized:'انتهت الجلسة. سجّل دخول من جديد' };
+const errMsg = r => ERR[r && r.error] || 'صار خطأ. جرّب مرة ثانية';
+
+let rows = [], version = null, saving = false;
+const draft = { text:'', kind:'real', answer:null, A:null, B:null, editId:null };
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,2600); }
+function note(m,cls){ const n=$('#formNote'); n.textContent=m||''; n.className='note'+(cls?' '+cls:''); }
+const kb = n => n>1048576 ? (n/1048576).toFixed(1)+'MB' : Math.round(n/1024)+'KB';
+
+// ---------- السؤال ----------
+$('#chips').innerHTML = SUGGEST.map((s,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="false">${esc(s[0])}</button>`).join('');
+$('#chips').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; const s=SUGGEST[+b.dataset.i]; setQuestion(s[0], s[1]); });
+$('#qText').addEventListener('input', e => { draft.text=e.target.value.trim(); syncChips(); refresh(); });
+$('#kind').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; draft.kind=b.dataset.k; syncKind(); });
+function setQuestion(t,k){ draft.text=t; if(k) draft.kind=k; $('#qText').value=t; syncChips(); syncKind(); refresh(); }
+function syncChips(){ document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', String(SUGGEST[+c.dataset.i][0]===draft.text))); }
+function syncKind(){ document.querySelectorAll('#kind button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k===draft.kind))); }
+
+// ---------- الصور: قص مربع من الوسط 600×600 وضغط JPEG ----------
+async function loadBitmap(file){
+  try { return await createImageBitmap(file); } catch(e) {
+    return await new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{res(im);URL.revokeObjectURL(u);}; im.onerror=()=>rej(new Error('bad')); im.src=u; });
+  }
+}
+async function compress(file){
+  const bm=await loadBitmap(file), w=bm.width, h=bm.height, s=Math.min(w,h);
+  const c=document.createElement('canvas'); c.width=c.height=600;
+  const x=c.getContext('2d'); x.imageSmoothingQuality='high';
+  x.drawImage(bm,(w-s)/2,(h-s)/2,s,s,0,0,600,600);
+  let q=.86, blob;
+  do { blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q)); q-=.08; } while(blob.size>140000 && q>.45);
+  return blob;
+}
+async function setImage(k,file){
+  if(!file || (file.type && !file.type.startsWith('image/'))) { toast('الملف لازم يكون صورة'); return; }
+  const drop=$('#drop'+k); busy(drop,'جاري الضغط…');
+  try {
+    const blob=await compress(file);
+    if(draft[k]?.url?.startsWith('blob:')) URL.revokeObjectURL(draft[k].url);
+    draft[k]={ blob, url:URL.createObjectURL(blob), from:file.size };
+    paintSlot(k);
+  } catch(e) { toast('ما قدرت أقرأ الصورة. جرّب JPG أو PNG'); }
+  busy(drop,null); refresh();
+}
+function busy(el,msg){ el.querySelector('.busy')?.remove(); if(msg){ const d=document.createElement('div'); d.className='busy'; d.textContent=msg; el.appendChild(d);} }
+function paintSlot(k){
+  const drop=$('#drop'+k), d=draft[k];
+  drop.querySelectorAll('img,.sz').forEach(n=>n.remove());
+  drop.querySelector('.ph').hidden=!!d;
+  if(d){ const im=document.createElement('img'); im.alt='صورة '+k; im.src=d.url; drop.appendChild(im);
+    if(d.blob){ const z=document.createElement('span'); z.className='sz'; z.textContent=kb(d.from)+' ← '+kb(d.blob.size); drop.appendChild(z);} }
+  drop.classList.toggle('correct', draft.answer===k);
+}
+for (const k of ['A','B']) {
+  const drop=$('#drop'+k), inp=drop.querySelector('input');
+  inp.addEventListener('change',()=>{ setImage(k,inp.files[0]); inp.value=''; });
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setImage(k,e.dataTransfer.files[0]);});
+}
+document.addEventListener('paste', e => {
+  const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/')); if(!f) return;
+  const k=!draft.A?'A':!draft.B?'B':null; if(k) setImage(k,f); else toast('الخانتين فيها صور. فرّغ وحدة أول');
+});
+document.querySelectorAll('.pick').forEach(b=>b.addEventListener('click',()=>{ draft.answer=b.dataset.k; paintPicks(); refresh(); }));
+function paintPicks(){ document.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===draft.answer))); ['A','B'].forEach(k=>$('#drop'+k).classList.toggle('correct',draft.answer===k)); }
+
+function missing(){ const m=[]; if(!draft.text) m.push('نص السؤال'); if(!draft.A) m.push('صورة A'); if(!draft.B) m.push('صورة B'); if(!draft.answer) m.push('الإجابة الصح'); return m; }
+function refresh(){ if(saving) return; const m=missing(); $('#saveBtn').disabled=m.length>0;
+  $('#saveBtn').textContent=draft.editId?'حفظ التعديل':'حفظ السؤال'; note(m.length?'باقي: '+m.join('، '):'جاهز للحفظ'); }
+function resetForm(){ for(const k of ['A','B']){ if(draft[k]?.url?.startsWith('blob:')) URL.revokeObjectURL(draft[k].url); draft[k]=null; paintSlot(k);} draft.answer=null; draft.editId=null; setQuestion('',draft.kind); paintPicks(); refresh(); }
+$('#resetBtn').onclick=resetForm;
+
+// ---------- الحفظ ----------
+async function uploadOne(k){
+  const d=draft[k]; if(!d.blob) return d.id;   // تعديل بدون تغيير الصورة
+  const r=await A.realOrAiBankUploadImage(d.blob);
+  if(!r.success) throw r;
+  d.id=r.id; delete d.blob; return r.id;      // ما نعيد رفعها لو فشل الحفظ بعدها
+}
+$('#saveBtn').onclick = async () => {
+  if(missing().length || saving) return;
+  saving=true; const btn=$('#saveBtn'); btn.disabled=true;
+  try {
+    note('جاري رفع الصور…');
+    const a=await uploadOne('A'), b=await uploadOne('B');
+    note('جاري الحفظ…');
+    const q={ text:draft.text, kind:draft.kind, answer:draft.answer, a, b };
+    const r = draft.editId ? await A.realOrAiBankUpdate(draft.editId,q) : await A.realOrAiBankCreate(q);
+    if(!r.success) throw r;
+    toast(draft.editId?'تم حفظ التعديل':'انحفظ السؤال، والفريق يشوفه الحين');
+    saving=false; resetForm(); note('انحفظ ✓','ok'); poll(true);
+  } catch(r) { saving=false; note(errMsg(r),'err'); btn.disabled=false; }
+};
+
+// ---------- القائمة ----------
+const imgUrl = id => A.realOrAiImageUrl(id);
+function renderList(){
+  const f=$('#filter').value.trim(), list=rows.filter(r=>!f || String(r.text).includes(f));
+  $('#count').textContent=rows.length; $('#exportBtn').disabled=!rows.length;
+  const grid=$('#grid');
+  if(!rows.length){ grid.innerHTML='<div class="empty">ما فيه أسئلة للحين. أول سؤال تحفظه يظهر هنا وعند الكل.</div>'; return; }
+  grid.innerHTML = list.map(r => {
+    const im = k => `<div class="im${r.answer===k?' ok':''}"><img alt="" loading="lazy" src="${esc(imgUrl(r[k.toLowerCase()]))}"><span class="tag">${k}</span></div>`;
+    const who = r.updatedBy && r.updatedBy!==r.createdBy ? `${esc(r.createdBy||'—')} · عدّله ${esc(r.updatedBy)}` : esc(r.createdBy||'—');
+    return `<article class="q" data-id="${esc(r.id)}"><div class="imgs">${im('A')}${im('B')}</div><div class="body">
+      <div class="t">${esc(r.text)}</div>
+      <div class="meta">${who} · ${r.kind==='ai'?'يسأل عن المولّدة':'يسأل عن الحقيقية'}</div>
+      <div class="acts"><button class="btn sm" data-act="edit">تعديل</button><button class="btn sm danger" data-act="del">حذف</button></div></div></article>`;
+  }).join('') || '<div class="empty">ما فيه نتيجة للبحث</div>';
+}
+$('#filter').addEventListener('input', renderList);
+$('#grid').addEventListener('click', async e => {
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const id=Number(b.closest('.q').dataset.id), r=rows.find(x=>x.id===id); if(!r) return;
+  if(b.dataset.act==='edit'){
+    draft.editId=id; setQuestion(r.text,r.kind); draft.answer=r.answer;
+    for(const k of ['A','B']){ const iid=r[k.toLowerCase()]; draft[k]={ id:iid, url:imgUrl(iid) }; paintSlot(k); }
+    paintPicks(); refresh(); $('#form').scrollIntoView({behavior:'smooth'}); note('تعدّل السؤال. غيّر اللي تبي واضغط «حفظ التعديل»');
+  } else if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent='متأكد؟ اضغط للحذف'; setTimeout(()=>{ b.classList.remove('arm'); b.textContent='حذف'; },3000); }
+  else {
+    const res=await A.realOrAiBankDelete(id);
+    if(res.success){ if(draft.editId===id) resetForm(); toast('انحذف السؤال'); poll(true); } else toast(errMsg(res));
+  }
+});
+
+// ---------- مزامنة مع الفريق: نسأل عن نسخة البنك كل ٤ ثواني ----------
+let polling=false;
+async function poll(force){
+  if(polling) return; polling=true;
+  try {
+    const r=await A.realOrAiBankList(force?null:version);
+    if(r.success){ $('#live').classList.add('on'); version=r.version; if(r.changed){ rows=r.questions||[]; renderList(); } }
+    else { $('#live').classList.remove('on'); if(r.error==='forbidden'||r.error==='unauthorized') location.href='../../dashboard-core/index.html'; }
+  } catch(e) { $('#live').classList.remove('on'); }
+  polling=false;
+}
+setInterval(()=>{ if(!document.hidden) poll(); }, 4000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
+
+// ---------- تحميل البنك للعبة (ZIP: الصور + roa-questions.js) ----------
+function loadZip(){ return window.JSZip ? Promise.resolve() : new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+$('#exportBtn').onclick = async () => {
+  const btn=$('#exportBtn'), lbl=btn.querySelector('span'), old=lbl.textContent; btn.disabled=true;
+  try {
+    await loadZip();
+    const zip=new JSZip(), out=[], list=rows.slice().sort((a,b)=>a.createdAt-b.createdAt||a.id-b.id);
+    for(let i=0;i<list.length;i++){
+      const r=list[i], n=String(i+1).padStart(3,'0'); lbl.textContent=`تجهيز ${i+1} من ${list.length}…`;
+      const q={ text:r.text, a:`images/q${n}-a.jpg`, b:`images/q${n}-b.jpg`, answer:r.answer, labels:{} };
+      for(const k of ['A','B']){
+        const res=await fetch(imgUrl(r[k.toLowerCase()])); if(!res.ok) throw new Error('img');
+        zip.file(q[k.toLowerCase()], await res.blob());
+        q.labels[k] = (k===r.answer)===(r.kind!=='ai') ? 'real' : 'ai';
+      }
+      out.push(q);
+    }
+    zip.file('roa-questions.js', '/**\n * حقيقية ولا ذكاء؟ — بنك الأسئلة (مصدَّر من games/real-or-ai/admin-bank.html)\n * عدد الأسئلة: '+out.length+'\n */\n(function () {\n    \'use strict\';\n    window.ROA_QUESTIONS = '+JSON.stringify(out,null,2).replace(/\n/g,'\n    ')+';\n})();\n');
+    const blob=await zip.generateAsync({type:'blob'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='real-or-ai-bank.zip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast('تم التحميل');
+  } catch(e) { toast('ما قدرت أجهّز الملف. جرّب مرة ثانية'); }
+  finally { lbl.textContent=old; btn.disabled=!rows.length; }
+};
+
+// ---------- الدخول: نفس صلاحية خلية الحروف (أو أدمن) ----------
+A.requireAuth('../../login.html').then(user => {
+  if(!user) return;
+  const allowed = user.role==='admin' || Boolean(user.permissions && user.permissions.can_manage_letters_cell);
+  if(!allowed){ location.href='../../dashboard-core/index.html'; return; }
+  document.body.classList.remove('auth-checking');
+  refresh(); renderList(); poll(true);
+});
+}
+</script>
+</body>
+</html>

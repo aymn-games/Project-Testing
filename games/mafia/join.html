@@ -282,7 +282,8 @@
     $('roleChip').onclick = function () { S.hideRole = !S.hideRole; renderGame(); };
     S.opMode = 'kill'; S.cardSel = null; S.chan = 'city'; S.filter = '';
     function plist(G) { return G.players.slice().sort(function (a, b) { return a.seat - b.seat; }); }
-    function avatar(p, s) { return L.avatarSVG(p.look, s || 40); }
+    // لبس الدور (المحقق/الطبيب): اللاعب يشوف نفسه بلبس دوره، واللي دوره معروف له بلبسه بعد. الشعر والزينة نفسها
+    function avatar(p, s) { var me = S.G && S.G.me, role = me && p.id === me.id ? me.role : p.role; return L.avatarSVG(L.roleLook ? L.roleLook(p.look, role) : p.look, s || 40); }
     function act(a, arg) { net.send({ t: 'act', a: a, arg: arg }); }
     function big(G) { return G.players.length > 25; }
 

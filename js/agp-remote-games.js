@@ -38,6 +38,7 @@
         { id: 'penalty', name: 'ركلات الترجيح', icon: '⚽', url: 'games/penalty/index.html', ready: true },
         { id: 'fastest-answer', name: 'أسرع إجابة', icon: '⚡', url: 'games/fastest-answer/index.html', ready: true },
         { id: 'lamha', name: 'محِك العقول', icon: '🧠', url: 'games/lamha/index.html', ready: true },
+        { id: 'kashfha', name: 'اكشفها', icon: '🔤', url: 'games/kashfha/index.html', ready: true },
         { id: 'letters-cell', name: 'خلية الحروف', icon: '🐝', url: 'games/letters-cell/index.html', ready: true },
         { id: 'word-hive', name: 'كوّن كلمة', icon: '🍯', url: 'games/word-hive/index.html', ready: true },
         { id: 'word-chain', name: 'سلسلة الكلمات', icon: '🔗', url: 'games/word-chain/index.html', ready: true },
@@ -49,6 +50,7 @@
         { id: 'codenames', name: 'كود نيمز', icon: '🕵️', url: 'games/codenames/index.html', ready: true },
         { id: 'mafia', name: 'المافيا', icon: '🔪', url: 'games/mafia/index.html', ready: true },
         { id: 'intruder', name: 'محطة سهيل', icon: '🛰️', url: 'games/intruder/index.html', ready: true },
+        { id: 'out-of-coverage', name: 'برا السالفة', icon: '📵', url: 'games/out-of-coverage/index.html', ready: true },
         { id: 'birthday-party', name: 'حفلة الميلاد', icon: '🎂', url: 'games/birthday-party/index.html', ready: true },
         { id: 'impostor', name: 'من الأمبوستر؟', icon: '🎭', url: 'discord-games/impostor/index.html', ready: true }
     ];

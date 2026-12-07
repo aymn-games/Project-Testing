@@ -312,7 +312,7 @@ var GAME_NAMES = {
   'rock-paper-scissors': 'حجرة ورقة مقص', 'impostor': 'من الأمبوستر؟', 'uno': 'أونو',
   'cowboy-duel': 'بلدة الكاوبوي', 'abyss': 'الهاوية', 'formula-race': 'فورمولا ون',
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
-  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم'
+  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة', 'kashfha': 'اكشفها'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
@@ -599,7 +599,7 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
       // الأوفرلي ما يحتاج التعليقات/الهدايا نفسها — يقرأ الملخص من /api/stream/session-stats.
       // الاستثناء: payload.chat = مكتبة الألعاب والتحكم بالشات مفعّل (js/agp-remote-control.js)
       // → نرسل التعليق مختصر (المعرّف والاسم والنص) عشان أوامر المتحكم توصل.
-      if (!isOverlay) sendEnvelope(socket, builder.buildCommentMessage(platform, data.id, data.name, data.text, data.isFollower, data.avatarUrl, data.frame, data.elimCard, data.winCard, data.character, data.entrance));
+      if (!isOverlay) sendEnvelope(socket, builder.buildCommentMessage(platform, data.id, data.name, data.text, data.isFollower, data.avatarUrl, data.frame, data.elimCard, data.winCard, data.character, data.entrance, data.characterLook));
       else if (payload.chat && data.text) sendEnvelope(socket, builder.buildCommentMessage(platform, data.id, data.name, data.text, false, null, null, null, null));
 
       if (entry.live && entry.activeConnector === connector) entry.live.comments++;
@@ -832,6 +832,10 @@ module.exports = {
       }
       if (pathname === '/ws/mafia') {
         require('../mafia/mafia-server').handleUpgrade(req, socket);
+        return;
+      }
+      if (pathname === '/ws/coverage') {
+        require('../coverage/coverage-server').handleUpgrade(req, socket);
         return;
       }
       if (pathname === '/ws/remote') {

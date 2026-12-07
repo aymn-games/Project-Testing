@@ -792,6 +792,7 @@ function getPublicProfile(customId) {
         elimCards: collectiblesService.getElimCards(user.id),
         winCards: collectiblesService.getWinCards(user.id),
         character: collectiblesService.getCharacter(user.id),
+        characterLook: collectiblesService.getCharacterLook(user.id),   // شكل الشخصية كامل (محرر البروفايل)
         streamerLevel: streamerLevelService.getStreamerLevelInfo(user.id)
     };
 }

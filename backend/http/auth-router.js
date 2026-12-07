@@ -32,6 +32,7 @@ var partnersService = require('../partners/partners-service');
 var liveCardStyles = require('../live-cards/live-card-styles-service');
 var topChampions = require('../live-cards/champions-service');
 var lettersCellQuestionsService = require('../letters-cell/letters-cell-questions-service');
+var realOrAiBank = require('../real-or-ai/real-or-ai-bank-service');
 var platformStatsService = require('../stats/platform-stats-service');
 var lastWeekRankingService = require('../stats/last-week-ranking-service');
 var supportService = require('../support/support-service');
@@ -197,6 +198,7 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/entrances', requireAuth: true, requireAdmin: true, handler: handleAdminUserEntrances },
   { method: 'POST', path: '/api/collectibles/equip', requireAuth: true, handler: handleEquipFrame },
   { method: 'POST', path: '/api/collectibles/frame-name', requireAuth: true, handler: handleSetFrameName },
+  { method: 'POST', path: '/api/collectibles/skin-color', requireAuth: true, handler: handleSetSkinColor },
   { method: 'POST', path: '/api/admin/collectibles/frame-name-reset', requireAuth: true, requireAdmin: true, handler: handleAdminResetFrameName },
   // أكواد استرداد الإطارات — توليد/عرض للأدمن، واسترداد لصاحب الحساب.
   { method: 'POST', path: '/api/admin/frame-codes/generate', requireAuth: true, requireAdmin: true, handler: handleAdminGenerateFrameCodes },
@@ -352,6 +354,8 @@ var ROUTES = [
   { method: 'POST', path: '/api/win-card/toggle', requireAuth: true, handler: handleToggleWinCard },
   // شخصية الأنمي بالألعاب (بنت/ولد، أو null = عشوائي) — من المقتنيات بالبروفايل
   { method: 'POST', path: '/api/character/set', requireAuth: true, handler: handleSetCharacter },
+  { method: 'POST', path: '/api/character/look', requireAuth: true, handler: handleSetCharacterLook },
+  { method: 'GET', path: '/api/character/look', requireAuth: true, handler: handleGetCharacterLook },
   // ---- مستوى الستريمر (SP). القراءة العامة لعتبات المستويات مسموحة
   // بدون تسجيل دخول — لا بيانات حساسة، فقط عتبات ثابتة للعرض.
   { method: 'GET', path: '/api/streamer-levels', requireAuth: false, handler: handleGetStreamerLevels },
@@ -418,6 +422,15 @@ var ROUTES = [
   // ليس requireAdmin بالمعنى العام، بل صلاحية جزئية تُمنح لأي شخص).
   { method: 'GET', path: '/api/letters-cell/questions-draft', requireAuth: true, handler: handleGetLettersCellQuestionsDraft },
   { method: 'POST', path: '/api/letters-cell/questions-draft', requireAuth: true, handler: handleSaveLettersCellQuestionsDraft },
+  // ---- بنك أسئلة «حقيقية ولا ذكاء؟» (real-or-ai/real-or-ai-bank-service.js) — نفس صلاحية
+  // خلية الحروف (canManageLettersCell) بطلب صاحب المنصة. رفع الصورة جسمه الصورة نفسها (rawBody)،
+  // والصورة تنقرأ برابط عام بمعرّف عشوائي طويل (عشان <img> واللعبة).
+  { method: 'GET', path: '/api/real-or-ai/bank', requireAuth: true, handler: handleRealOrAiBankList },
+  { method: 'POST', path: '/api/real-or-ai/bank/image', requireAuth: true, rawBody: true, handler: handleRealOrAiBankImage },
+  { method: 'POST', path: '/api/real-or-ai/bank/create', requireAuth: true, handler: handleRealOrAiBankCreate },
+  { method: 'POST', path: '/api/real-or-ai/bank/update', requireAuth: true, handler: handleRealOrAiBankUpdate },
+  { method: 'POST', path: '/api/real-or-ai/bank/delete', requireAuth: true, handler: handleRealOrAiBankDelete },
+  { method: 'GET', path: '/api/real-or-ai/image', requireAuth: false, handler: handleRealOrAiImageFile },
   // ---- الدعم والاقتراحات (تذاكر) — راجع backend/support/support-service.js.
   // المستخدم يصل لتذاكره فقط (يُفرَض داخل الخدمة بـuser_id الجلسة).
   { method: 'POST', path: '/api/support/upload-signature', requireAuth: true, handler: handleSupportUploadSignature },
@@ -1350,6 +1363,13 @@ function handleSetFrameName(req, res, body, user) {
   sendJson(res, result.success ? 200 : 400, result);
 }
 
+/** صاحب باكج ملوّن يغيّر لونه (الإطار + بطاقتي الإقصاء والفوز). body: {skin, color} */
+function handleSetSkinColor(req, res, body, user) {
+  body = body || {};
+  var result = collectiblesService.setSkinColor(user.id, body.skin, body.color);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
 /** الأدمن يصفّر الاسم المخصص لمستخدم على إطار. body: {userId, frameType, frameRef} */
 function handleAdminResetFrameName(req, res, body) {
   body = body || {};
@@ -1411,6 +1431,17 @@ function handleAdminSetWinCard(req, res, body) {
 function handleSetCharacter(req, res, body, user) {
   var result = collectiblesService.setCharacter(user.id, body && body.kind);
   sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** شكل الشخصية كامل (محرر البروفايل، والمافيا النسخة المعروفة). body: {look} — null يرجّع الشكل العشوائي. */
+function handleSetCharacterLook(req, res, body, user) {
+  var result = collectiblesService.setCharacterLook(user.id, body ? body.look : null);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+/** شكل شخصية صاحب الجلسة (المافيا تبدأ فيه). */
+function handleGetCharacterLook(req, res, body, user) {
+  sendJson(res, 200, { success: true, look: collectiblesService.getCharacterLook(user.id) });
 }
 
 function handleToggleWinCard(req, res, body, user) {
@@ -2542,6 +2573,62 @@ function handleSaveLettersCellQuestionsDraft(req, res, body, user) {
   if (!canManageLettersCell(user)) { sendJson(res, 403, { success: false, error: 'forbidden' }); return; }
   var result = lettersCellQuestionsService.saveDraft(body.questions, user.id);
   sendJson(res, result.success ? 200 : 400, result);
+}
+
+/* -----------------------------------------------------------------------
+ * بنك «حقيقية ولا ذكاء؟» — نفس صلاحية خلية الحروف (canManageLettersCell)
+ * ----------------------------------------------------------------------- */
+
+var REAL_OR_AI_ERROR_STATUS = { forbidden: 403, not_found: 404, file_too_large: 413, storage_unavailable: 500, bank_full: 409 };
+
+function sendRealOrAi(res, r) {
+  if (!res.headersSent) sendJson(res, r.success ? 200 : (REAL_OR_AI_ERROR_STATUS[r.error] || 400), r);
+}
+
+function realOrAiGate(res, user) {
+  if (canManageLettersCell(user)) return true;
+  sendJson(res, 403, { success: false, error: 'forbidden' });
+  return false;
+}
+
+/** GET /api/real-or-ai/bank?v=<نسخة> → { version, changed, questions? } */
+function handleRealOrAiBankList(req, res, body, user) {
+  if (!realOrAiGate(res, user)) return;
+  var v = getQueryParam(req, 'v');
+  sendRealOrAi(res, realOrAiBank.list(v === null || v === '' ? null : v));
+}
+
+/** POST /api/real-or-ai/bank/image — الجسم = الصورة (JPEG/PNG/WebP) → { id } */
+function handleRealOrAiBankImage(req, res, body, user) {
+  if (!realOrAiGate(res, user)) { req.resume(); return; }
+  var declared = Number(req.headers['content-length']) || 0;
+  return realOrAiBank.uploadImage(user.id, req, declared).then(function (r) { sendRealOrAi(res, r); });
+}
+
+/** POST /api/real-or-ai/bank/create { text, kind, answer, a, b } */
+function handleRealOrAiBankCreate(req, res, body, user) {
+  if (!realOrAiGate(res, user)) return;
+  sendRealOrAi(res, realOrAiBank.create(user.id, body));
+}
+
+/** POST /api/real-or-ai/bank/update { id, text, kind, answer, a, b } */
+function handleRealOrAiBankUpdate(req, res, body, user) {
+  if (!realOrAiGate(res, user)) return;
+  sendRealOrAi(res, realOrAiBank.update(user.id, body && body.id, body));
+}
+
+/** POST /api/real-or-ai/bank/delete { id } */
+function handleRealOrAiBankDelete(req, res, body, user) {
+  if (!realOrAiGate(res, user)) return;
+  sendRealOrAi(res, realOrAiBank.remove(body && body.id));
+}
+
+/** GET /api/real-or-ai/image?id= — الصورة نفسها. المعرّف ما يتغيّر محتواه، فالتخزين المؤقت طويل. */
+function handleRealOrAiImageFile(req, res) {
+  var m = realOrAiBank.findImage(getQueryParam(req, 'id'));
+  if (!m) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
+  res.writeHead(200, { 'Content-Type': m.mime, 'Content-Length': m.size, 'Cache-Control': 'public, max-age=31536000, immutable' });
+  fs.createReadStream(m.file).on('error', function () { res.destroy(); }).pipe(res);
 }
 
 /* -----------------------------------------------------------------------
