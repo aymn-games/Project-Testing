@@ -1,0 +1,411 @@
+/**
+ * حقيقية ولا ذكاء؟ — منطق اللعبة.
+ *
+ * كل سؤال: صورتين (A يمين، B يسار). الجمهور يصوّت بالشات بكتابة A أو B
+ * (يُقبل أيضاً: أ/ا/1 للأولى و ب/2 للثانية). أول صوت لكل لاعب بالسؤال هو
+ * المحسوب. عند انتهاء الوقت (أو زر «كشف الإجابة») تنكشف الصورة الصح،
+ * وكل من صوّت صح ياخذ نقاط السؤال. بعد آخر سؤال: شاشة الفوز + نظام نقاط المنصة.
+ *
+ * game.html?demo=1 — أصوات تجريبية بدون بث (لمعاينة الشكل).
+ */
+(function () {
+    'use strict';
+
+    var AGP = window.AymanGamesPlatform || {};
+    var DEMO = /[?&]demo=1/.test(location.search);
+    var $ = function (s, r) { return (r || document).querySelector(s); };
+    var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+    // ---------- الإعدادات ----------
+    var SETTINGS_KEY = 'roa-setup';
+    var cfg = Object.assign({ count: 8, dur: 20, pts: 1 }, readJSON(SETTINGS_KEY, {}));
+
+    function readJSON(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
+    function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+    // ---------- الحالة ----------
+    var S = {
+        phase: 'setup',      // setup | intro | vote | suspense | reveal | end
+        qs: [], idx: -1,
+        votes: {},           // name -> 'A' | 'B'  (السؤال الحالي)
+        order: [],           // ترتيب المصوّتين بالسؤال الحالي
+        players: {},         // name -> {id, avatar, score}
+        timeLeft: 0, endsAt: 0,
+        startedAt: 0, reported: false
+    };
+    var timers = [];
+    function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; clearInterval(S.tick); }
+
+    // ---------- الخلفية (نفس نجوم وتوهجات أسرع إجابة) ----------
+    (function buildFx() {
+        var fx = $('#fx'), rnd = function (a, b) { return a + Math.random() * (b - a); }, html = '';
+        html += '<div class="g" style="top:-20%;right:-10%;width:900px;height:900px;background:radial-gradient(circle,rgba(124,58,237,.22),transparent 65%)"></div>';
+        html += '<div class="g" style="top:30%;left:-15%;width:800px;height:800px;background:radial-gradient(circle,rgba(139,92,246,.12),transparent 65%)"></div>';
+        html += '<div class="g" style="bottom:-30%;left:35%;width:1000px;height:700px;background:radial-gradient(circle,rgba(168,85,247,.1),transparent 65%)"></div>';
+        html += '<div class="ln"></div>';
+        for (var i = 0; i < 90; i++) {
+            var sz = i % 9 ? 1.5 : 3;
+            html += '<span class="s" style="left:' + rnd(0, 100) + '%;top:' + rnd(0, 100) + '%;width:' + sz + 'px;height:' + sz + 'px;--o:' + rnd(.12, .35).toFixed(2) + ';animation-delay:' + rnd(0, 4).toFixed(1) + 's"></span>';
+        }
+        [[88, 14, 14, 1], [73, 82, 18, 0], [16, 66, 10, 1], [42, 8, 12, 0]].forEach(function (q) {
+            html += '<span class="q" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + 'px;height:' + q[2] + 'px;' +
+                (q[3] ? 'background:rgba(139,92,246,.45)' : 'border:1.5px solid rgba(139,92,246,.35)') + '"></span>';
+        });
+        fx.innerHTML = html;
+    })();
+
+    // ---------- تحجيم المسرح ----------
+    // تخطيط مرن يملأ الشاشة: المسرح يأخذ نفس نسبة النافذة بالضبط (بدون فراغ)، والتخطيط
+    // يتغيّر حسب العرض (wide/row/col/stack — roa.css)، وحجم الصورة (--card) يُحسب من المساحة
+    // الفعلية الباقية بعد السؤال والترتيب، فتكبر الصورتين لين تعبّي الشاشة.
+    var LAYOUTS = ['wide', 'row', 'col', 'stack'];
+    function fit() {
+        var st = $('#stage'), w = innerWidth, h = innerHeight, ar = w / h, W, H;
+        if (ar >= 1) { H = 1080; W = Math.round(1080 * ar); } else { W = 860; H = Math.round(860 / ar); }
+        var sc = w / W;
+        var mode = W >= 2150 ? 'wide' : W >= 1250 ? 'row' : H / W > 1.45 ? 'stack' : 'col';
+        st.style.width = W + 'px'; st.style.height = H + 'px';
+        st.style.setProperty('--sc', sc);
+        st.style.paddingTop = Math.round(80 / sc + 26) + 'px'; // تحت الهيدر الثابت (80px حقيقية)
+        LAYOUTS.forEach(function (m) { st.classList.toggle(m, m === mode); });
+        st.style.setProperty('--gap', (mode === 'wide' || mode === 'row' ? 44 : 32) + 'px');
+        sizeCards();
+    }
+    function sizeCards() {
+        var st = $('#stage'), ar = $('#arena'), mode = LAYOUTS.filter(function (m) { return st.classList.contains(m); })[0];
+        var cs = getComputedStyle(ar), gap = parseFloat(st.style.getPropertyValue('--gap')) || 44, PANEL = 74, ROWGAP = 26;
+        var aw = ar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = ar.clientHeight;
+        var midH = $('.mid').offsetHeight, card;
+        if (mode === 'wide' || mode === 'row') card = Math.min((aw - 190 - 2 * gap) / 2, ah - PANEL);
+        else if (mode === 'col') card = Math.min((aw - gap) / 2, ah - midH - ROWGAP - PANEL);
+        else card = Math.min(aw, (ah - midH - 2 * ROWGAP - 2 * PANEL) / 2);
+        card = Math.floor(Math.max(200, Math.min(660, card)));
+        st.style.setProperty('--card', card + 'px');
+    }
+    if (window.ResizeObserver) new ResizeObserver(sizeCards).observe($('#arena'));
+    addEventListener('resize', fit); fit();
+
+    // ---------- أصوات بسيطة (WebAudio — نفس أسلوب أسرع إجابة) ----------
+    var ac;
+    function tone(f, d, type, v, f2, delay) {
+        try {
+            ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+            if (ac.state === 'suspended') ac.resume();
+            var t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+            o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+            if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v || .12, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+            o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+        } catch (e) {}
+    }
+    var SND = {
+        whoosh: function () { tone(220, .45, 'sawtooth', .05, 880); },
+        vote: function () { tone(700, .08, 'sine', .07, 1000); },
+        beep: function () { tone(1000, .12, 'sine', .14); },
+        drum: function () { for (var i = 0; i < 10; i++) tone(120 + i * 8, .07, 'triangle', .12, null, i * .09); },
+        right: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .3, 'triangle', .14, null, i * .08); }); },
+        wrong: function () { tone(160, .35, 'sawtooth', .06, 90, .25); },
+        win: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, .4, 'triangle', .16, null, i * .13); }); }
+    };
+
+    // ---------- أدوات العرض ----------
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var AV_COLORS = ['#7c3aed', '#db2777', '#0891b2', '#059669', '#d97706', '#4f46e5', '#dc2626', '#0d9488'];
+    function avHtml(name) {
+        var p = S.players[name] || {}, h = 0;
+        for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+        var c = AV_COLORS[h % AV_COLORS.length];
+        var initial = (Array.from(name).find(function (ch) { return /[^\s_\d]/.test(ch); }) || '?');
+        return '<span class="vp-av" style="--avbg:linear-gradient(135deg,' + c + ',' + c + '88)">' + esc(initial) +
+            (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" onerror="this.remove()">' : '') + '</span>';
+    }
+    function toast(msg) {
+        var t = $('#toast'); t.textContent = msg; t.hidden = false;
+        t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+        clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2600);
+    }
+    function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+    function side(k) { return $('.side[data-k="' + k + '"]'); }
+
+    // ---------- شاشة الإعدادات ----------
+    function renderSetup() {
+        $$('.counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
+    }
+    $$('.counter').forEach(function (c) {
+        c.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            var step = +(c.dataset.step || 1), k = c.dataset.key;
+            cfg[k] = Math.max(+c.dataset.min, Math.min(+c.dataset.max, cfg[k] + step * +b.dataset.d));
+            writeJSON(SETTINGS_KEY, cfg); renderSetup(); tone(800, .05, 'sine', .05);
+        });
+    });
+    renderSetup();
+    $('#btnSettings').onclick = function () { if (S.phase === 'setup' || S.phase === 'end') $('#setup').hidden = false; else toast('الإعدادات تتعدّل قبل بداية المباراة'); };
+    $('#btnStart').onclick = startMatch;
+    $('#btnExit').onclick = function () { if (confirm('الخروج من المباراة؟')) location.href = '../../games.html'; };
+    $('#btnLib').onclick = function () { location.href = '../../games.html'; };
+    $('#btnAgain').onclick = function () { $('#final').hidden = true; $('#setup').hidden = false; S.phase = 'setup'; };
+    $('#btnEvents').onclick = function () { toast(Object.keys(S.players).length + ' لاعب شارك بالتصويت'); };
+    $('#btnNext').onclick = function () {
+        if (S.phase === 'vote') reveal();
+        else if (S.phase === 'reveal') nextQuestion();
+    };
+
+    // ---------- المباراة ----------
+    function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+    function startMatch() {
+        var bank = window.ROA_QUESTIONS || [];
+        if (!bank.length) { toast('ما فيه أسئلة'); return; }
+        clearTimers();
+        S.qs = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
+        S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
+        $('#setup').hidden = true; $('#final').hidden = true;
+        $('#qTotal').textContent = S.qs.length;
+        renderBoard();
+        connect();
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        clearTimers();
+        S.idx++;
+        if (S.idx >= S.qs.length) { endMatch(); return; }
+        var q = S.qs[S.idx];
+        S.phase = 'intro'; S.votes = {}; S.order = [];
+        $('#strip').className = 'winners-strip';
+        $('#arena').classList.remove('suspense');
+        $('#qNum').textContent = S.idx + 1;
+        restart($('.chip-main'), 'bump');
+        var qt = $('#qText'); qt.textContent = q.text; restart(qt, 'in');
+
+        ['A', 'B'].forEach(function (k) {
+            var el = side(k);
+            el.classList.remove('right', 'wrong', 'live', 'enter');
+            $('.pic', el).src = k === 'A' ? q.a : q.b;
+            $('.stamp-t', el).textContent = '';
+            $('.confetti', el).innerHTML = '';
+            $('.bubbles', el).innerHTML = '';
+            void el.offsetWidth; el.classList.add('enter');
+        });
+        restart($('.mid'), 'enter');
+        renderVotes();
+        S.timeLeft = cfg.dur; renderTimer(cfg.dur, cfg.dur);
+        $('#hint').style.opacity = 1;
+        setNext('كشف الإجابة', false);
+        SND.whoosh();
+
+        // بعد ما تخلص حركة الدخول يبدأ التصويت
+        later(startVoting, 1500);
+    }
+
+    function startVoting() {
+        S.phase = 'vote';
+        ['A', 'B'].forEach(function (k) { var el = side(k); el.classList.remove('enter'); el.classList.add('live'); });
+        S.endsAt = Date.now() + cfg.dur * 1000;
+        S.tick = setInterval(function () {
+            var ms = Math.max(0, S.endsAt - Date.now()), t = Math.ceil(ms / 1000);
+            if (t !== S.timeLeft && t > 0 && t <= 5) SND.beep();
+            S.timeLeft = t; renderTimer(ms / 1000, cfg.dur);
+            if (ms <= 0) { clearInterval(S.tick); reveal(); }
+        }, 100);
+        if (DEMO) demoVotes();
+    }
+
+    function renderTimer(left, total) {
+        var el = $('#timer'), t = Math.ceil(left);
+        var color = t <= 5 ? '#f87171' : t <= 10 ? '#fbbf24' : '#a78bfa';
+        el.style.setProperty('--deg', (360 * left / total) + 'deg');
+        el.style.setProperty('--tc', color);
+        el.classList.toggle('urgent', S.phase === 'vote' && t <= 5 && t > 0);
+        $('#timeLeft').textContent = t;
+    }
+
+    function setNext(label, glow) {
+        $('#nextLbl').textContent = label;
+        $('#btnNext').classList.toggle('glow', !!glow);
+    }
+
+    // ---------- استقبال الأصوات ----------
+    function parseVote(text) {
+        var t = String(text || '').normalize('NFKC').trim().replace(/[\s.!؟?،,]+/g, '').toUpperCase();
+        if (/^(A|أ|ا|إ|آ|1|١)$/.test(t)) return 'A';
+        if (/^(B|ب|2|٢)$/.test(t)) return 'B';
+        return null;
+    }
+
+    function addVote(name, choice, meta) {
+        if (S.phase !== 'vote' || !name || !choice || S.votes[name]) return;
+        var p = S.players[name] || (S.players[name] = { id: null, avatar: null, score: 0 });
+        if (meta) { if (meta.id) p.id = meta.id; if (meta.avatar) p.avatar = meta.avatar; }
+        S.votes[name] = choice; S.order.push(name);
+        SND.vote();
+        bubble(name, choice);
+        renderVotes();
+    }
+
+    function bubble(name, k) {
+        var box = $('.bubbles', side(k)), b = document.createElement('div');
+        b.className = 'bub';
+        b.style.left = (24 + Math.random() * 240) + 'px';
+        b.innerHTML = avHtml(name) + '<span>' + esc(name) + '</span><b>' + k + '</b>';
+        box.appendChild(b);
+        setTimeout(function () { b.remove(); }, 2700);
+        if (box.children.length > 7) box.firstChild.remove();
+    }
+
+    function renderVotes() {
+        var total = S.order.length, n = { A: [], B: [] };
+        S.order.forEach(function (name) { n[S.votes[name]].push(name); });
+        ['A', 'B'].forEach(function (k) {
+            var el = side(k), list = n[k], pct = total ? Math.round(list.length * 100 / total) : 0;
+            $('.vp-pct b', el).textContent = pct;
+            $('.vp-count b', el).textContent = list.length;
+            $('.vp-bar span', el).style.width = pct + '%';
+            var avs = $('.vp-avs', el), shown = list.slice(-7).reverse();
+            // نعيد الرسم فقط لو تغيّر العدد — حتى تشتغل حركة ظهور الصورة الجديدة فقط
+            if (avs.dataset.n !== String(list.length)) {
+                avs.innerHTML = shown.map(avHtml).join('') + (list.length > 7 ? '<span class="vp-more">+' + (list.length - 7) + '</span>' : '');
+                $$('.vp-av', avs).forEach(function (a, i) { if (i > 0) a.style.animation = 'none'; });
+                avs.dataset.n = list.length;
+            }
+        });
+        $('#votersCount').textContent = total;
+        if (total) restart($('#votersChip'), 'bump');
+    }
+
+    // ---------- كشف الإجابة ----------
+    function reveal() {
+        if (S.phase !== 'vote') return;
+        clearTimers();
+        S.phase = 'suspense';
+        renderTimer(0, cfg.dur);
+        $('#hint').style.opacity = .3;
+        setNext('...', false);
+        $('#arena').classList.add('suspense');
+        ['A', 'B'].forEach(function (k) { side(k).classList.remove('live'); });
+        SND.drum();
+        later(showAnswer, 1200);
+    }
+
+    function showAnswer() {
+        var q = S.qs[S.idx], ans = q.answer, labels = q.labels || {};
+        S.phase = 'reveal';
+        $('#arena').classList.remove('suspense');
+        ['A', 'B'].forEach(function (k) {
+            var el = side(k), real = (labels[k] || (k === ans ? 'real' : 'ai')) === 'real';
+            $('.stamp-ico', el).textContent = k === ans ? '✓' : '✕';
+            $('.stamp-t', el).textContent = real ? 'صورة حقيقية' : 'ذكاء اصطناعي';
+            el.classList.add(k === ans ? 'right' : 'wrong');
+        });
+        confetti(side(ans));
+        SND.right(); SND.wrong();
+
+        // النقاط لمن صوّت صح
+        var winners = S.order.filter(function (n) { return S.votes[n] === ans; });
+        var prevRank = rankNames();
+        winners.forEach(function (n) { S.players[n].score += cfg.pts; });
+        later(function () { renderBoard(winners, prevRank); }, 500);
+
+        var strip = $('#strip');
+        if (winners.length) {
+            strip.innerHTML = '<span class="ws-t">صوّتوا صح</span><span class="ws-avs">' + winners.slice(0, 10).map(avHtml).join('') + '</span>' +
+                (winners.length > 10 ? '<span>+' + (winners.length - 10) + '</span>' : '') +
+                '<span>' + winners.length + ' لاعب</span><span class="ws-pts">+' + cfg.pts + '</span>';
+            strip.className = 'winners-strip';
+        } else {
+            strip.innerHTML = '<span class="ws-t">' + (S.order.length ? 'محد صوّت صح هالمرة 😅' : 'ما وصل أي صوت') + '</span>';
+            strip.className = 'winners-strip none';
+        }
+        later(function () { strip.classList.add('show'); }, 700);
+        setNext(S.idx + 1 >= S.qs.length ? 'النتيجة النهائية' : 'السؤال التالي', true);
+    }
+
+    function confetti(el) {
+        var box = $('.confetti', el), cols = ['#34d399', '#a78bfa', '#fbbf24', '#38bdf8', '#f472b6'], h = '';
+        for (var i = 0; i < 28; i++) {
+            var a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 140;
+            h += '<span class="cf" style="background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * d + 'px;--y:' + Math.sin(a) * d + 'px;--r:' + (Math.random() * 720 - 360) + 'deg;animation-delay:' + (Math.random() * .15).toFixed(2) + 's"></span>';
+        }
+        box.innerHTML = h;
+    }
+
+    // ---------- الترتيب ----------
+    function ranking() {
+        return Object.keys(S.players).map(function (n) { return { name: n, score: S.players[n].score }; })
+            .filter(function (r) { return r.score > 0; })
+            .sort(function (a, b) { return b.score - a.score; });
+    }
+    function rankNames() { return ranking().map(function (r) { return r.name; }); }
+    function renderBoard(upNames) {
+        var list = $('#boardList'), r = ranking().slice(0, 8);
+        if (!r.length) { list.innerHTML = '<div class="board-empty">' + (S.idx < 0 ? 'بانتظار أول صوت' : 'محد سجّل نقاط بعد') + '</div>'; return; }
+        list.innerHTML = r.map(function (x, i) {
+            var up = upNames && upNames.indexOf(x.name) >= 0;
+            return '<div class="brow' + (up ? ' up' : '') + '" style="animation-delay:' + (i * .05) + 's"><span class="rk">' + (i + 1) + '</span>' + avHtml(x.name) +
+                '<span class="nm">' + esc(x.name) + '</span><span class="sc">' + x.score + '</span></div>';
+        }).join('');
+    }
+
+    // ---------- نهاية المباراة ----------
+    function endMatch() {
+        clearTimers();
+        S.phase = 'end';
+        var r = ranking(), top = r.length ? r[0].score : 0;
+        var winners = r.filter(function (x) { return x.score === top && top > 0; });
+        $('#finalName').textContent = winners.length ? winners.map(function (w) { return w.name; }).join(' و ') : 'محد فاز';
+        $('#finalSub').textContent = winners.length ? (winners.length > 1 ? 'فازوا بالمباراة' : 'فاز بالمباراة') + ' · ' + top + ' نقطة' : 'ما أحد سجّل نقاط';
+        var podium = r.slice(0, 3), order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
+        $('#podium').innerHTML = order.map(function (x, i) {
+            var place = podium.indexOf(x) + 1;
+            return '<div class="pod p' + place + '" style="animation-delay:' + (.3 + i * .12) + 's">' + avHtml(x.name) +
+                '<span class="nm">' + esc(x.name) + '</span><span class="sc">' + x.score + ' نقطة · المركز ' + place + '</span></div>';
+        }).join('');
+        $('#final').hidden = false;
+        SND.win();
+        reportPoints(winners);
+    }
+
+    // نظام نقاط المنصة — مرة واحدة لكل مباراة
+    function reportPoints(winners) {
+        if (S.reported || DEMO) return; S.reported = true;
+        var players = Object.keys(S.players).map(function (n) { return { id: S.players[n].id, name: n }; }).filter(function (p) { return p.id; });
+        var winnerIds = winners.map(function (w) { return S.players[w.name].id; }).filter(Boolean);
+        if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
+            window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winnerIds, teamGame: false, durationMs: Date.now() - S.startedAt });
+        }
+    }
+
+    // ---------- ربط البث ----------
+    var connected = false;
+    function connect() {
+        if (connected || DEMO) return; connected = true;
+        var saved = readJSON('agp:agp-stream-connection', null);
+        if (saved && saved.username && AGP.streamConnector) {
+            try { AGP.streamConnector.connect(saved.platform === 'phone' ? 'phone' : 'tiktok', { username: saved.username }); } catch (e) {}
+        } else {
+            toast('ما فيه بث متصل — اربط البث من مكتبة الألعاب');
+        }
+        if (AGP.events && typeof AGP.events.on === 'function') {
+            AGP.events.on('stream:commentReceived', function (p) {
+                if (!p || typeof p.text !== 'string') return;
+                var choice = parseVote(p.text); if (!choice) return;
+                addVote(String(p.name || p.id), choice, { id: p.id, avatar: p.avatarUrl });
+            });
+        }
+    }
+
+    // ---------- وضع المعاينة ----------
+    var BOTS = ['أبو فهد', 'نورة', 'سلطان', 'ريما', 'خالد', 'جود', 'مشاري', 'لمى', 'عبدالله', 'هيا', 'فيصل', 'سارة', 'تركي', 'دانة', 'ناصر', 'غلا', 'بندر', 'شهد', 'راكان', 'وعد'];
+    function demoVotes() {
+        var q = S.qs[S.idx], bots = shuffle(BOTS).slice(0, 12 + Math.floor(Math.random() * 8));
+        bots.forEach(function (n, i) {
+            later(function () {
+                var right = Math.random() < .62;
+                addVote(n, right ? q.answer : (q.answer === 'A' ? 'B' : 'A'));
+            }, 400 + i * (cfg.dur * 700 / bots.length));
+        });
+    }
+    if (DEMO) toast('وضع المعاينة — أصوات تجريبية');
+})();
