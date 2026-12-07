@@ -593,7 +593,7 @@ class Component extends DCLogic {
   reg = RR.createRegistry(PLAYERS);
   state = this.fresh();
   fresh(){ const c=SETUP||{}, ch=[3,4,5,6].includes(+c.chambers)?+c.chambers:4;
-    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||30)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
+    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
     const names=Array.isArray(ROSTER)?ROSTER:[];
     const players=names.map((n,i)=>({id:i+1,num:i+1,name:n,hearts:cfg.chambers,alive:true}));
     return {cfg,draft:{...cfg},players,order:players.map(p=>p.id),nextNum:players.length+1,log:[],

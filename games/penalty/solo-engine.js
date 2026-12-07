@@ -6,7 +6,7 @@
  * الأول و2 = الفريق الثاني، كلها من شات بث الستريمر. اللي ينضم لفريق ما
  * يقدر ينضم للثاني. أي تعديل على القواعد هناك لازم ينعكس هنا.
  *
- * المباراة 3 جولات: أول فريق يكسب جولتين يفوز. كل جولة لها وقت، وكل فريق
+ * عدد الجولات يختاره الستريمر (1 أو 3 أو 5، الافتراضي 3): أول فريق ياخذ أغلبها يفوز. كل جولة لها وقت، وكل فريق
  * يسدد بالدور على مرماه: صاحب الدور يكتب رقم الزاوية (1–4) بالشات خلال
  * وقت الركلة، والحارس يرتمي لزاوية عشوائية — زاوية مختلفة = هدف، نفس
  * الزاوية = صدّها، بدون رقم = ضاعت. التعادل بنهاية الجولة = ركلات ترجيح
@@ -18,8 +18,8 @@
     'use strict';
 
     var KEYWORDS = ['1', '2'];
-    var ROUNDS = 3;
-    var ROUNDS_TO_WIN = 2;
+    var ROUND_COUNTS = [1, 3, 5], ROUNDS_DEF = 3;   // نفس backend/challenge/penalty-logic.js
+    function cleanRounds(v) { return ROUND_COUNTS.indexOf(Number(v)) >= 0 ? Number(v) : ROUNDS_DEF; }
     var ROUND_MINUTES = [3, 4, 5];
     var LOBBY_MIN_SEC = 15, LOBBY_MAX_SEC = 300, LOBBY_DEF_SEC = 60;
     var MAX_PLAYERS = 25;                   // حد ثابت لكل فريق
@@ -59,8 +59,8 @@
             followersOnly: [fo, fo],
             roundMinutes: ROUND_MINUTES.indexOf(Number(raw.roundMinutes)) >= 0 ? Number(raw.roundMinutes) : 4,
             lobbySec: clampInt(raw.lobbySec, LOBBY_MIN_SEC, LOBBY_MAX_SEC, LOBBY_DEF_SEC),
-            rounds: ROUNDS,
-            roundsToWin: ROUNDS_TO_WIN,
+            rounds: cleanRounds(raw.rounds),
+            roundsToWin: Math.floor(cleanRounds(raw.rounds) / 2) + 1,
             shotSec: SHOT_SECS.indexOf(Number(raw.shotSec)) >= 0 ? Number(raw.shotSec) : 10,
             maxPlayers: MAX_PLAYERS
         };
@@ -301,7 +301,7 @@
             S.lastRound = { winner: w, goals: S.teams.map(function (t) { return t.score; }), sudden: sudden, round: S.round };
             S.turns.forEach(function (t) { t.endsAt = null; });
             log('win', 'الجولة ' + S.round + ' لـ ' + S.teams[w].name + (sudden ? ' (بالترجيح الحاسم)' : '') + ' · ' + S.roundsWon[0] + '-' + S.roundsWon[1]);
-            if (S.roundsWon[w] >= ROUNDS_TO_WIN || S.round >= ROUNDS) {
+            if (S.roundsWon[w] >= settings.roundsToWin || S.round >= settings.rounds) {
                 S.phase = 'over';
                 S.phaseEndsAt = null;
                 S.winner = S.roundsWon[0] > S.roundsWon[1] ? 0 : 1;

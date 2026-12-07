@@ -462,7 +462,7 @@ class Component extends DCLogic {
   solo = BOARD;
   // النمط الفردي المحلي: أول 3 إجابات صحيحة تُقبل — الأول نقطتين، الثاني نقطة ونص، الثالث نقطة.
   SOLO_PTS = [2,1.5,1];
-  KW = BOARD ? [SETUP?.keywordS||''] : [SETUP?.keyword1||'', SETUP?.keyword2||'']; MAX = +SETUP?.maxPlayers||20; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
+  KW = BOARD ? [SETUP?.keywordS||''] : [SETUP?.keyword1||'', SETUP?.keyword2||'']; MAX = +SETUP?.maxPlayers||100; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
   ALL_CATS = [{id:'cur',name:'عملة الدولة'},{id:'note',name:'صورة العملة'},{id:'flag',name:'علم الدولة'},{id:'country',name:'صاحبة العملة'},{id:'symbol',name:'رمز العملة'},{id:'iso',name:'كود العملة'},{id:'writeiso',name:'اكتب الكود'},{id:'sub',name:'أجزاء العملة'},{id:'choice',name:'اختر الإجابة'},{id:'trivia',name:'معلومات عملات'}];
   CATS = (c=>c.length?c:this.ALL_CATS)(this.ALL_CATS.filter(c=>(SETUP?.cats||[]).includes(c.name)));
   // حجم السؤال من الإعدادات (عادي / كبير / كبير جداً) — يكبّر نص السؤال والصورة والخيارات.

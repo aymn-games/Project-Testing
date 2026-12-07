@@ -2023,7 +2023,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return [
             {
                 key: 'maxPlayers', type: 'counter', label: '👥 كم الحد الأقصى لعدد اللاعبين',
-                min: 2, default: 20
+                min: 2, default: 100
             },
             {
                 key: 'followersOnly', type: 'pill-choice', label: '🔑 السماح بالدخول',

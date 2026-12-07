@@ -279,7 +279,7 @@ const TARGETS=[30,50,100,150], TIMES=[10,15,20,30];
 const num=s=>parseInt(String(s||'').replace(/\D+/g,' ').trim(),10)||0;
 const cfg={ target:TARGETS.includes(num(SETUP&&SETUP.winPoints))?num(SETUP.winPoints):50, time:TIMES.includes(num(SETUP&&SETUP.turnSec))?num(SETUP.turnSec):15,
   per:/^3/.test(String(SETUP&&SETUP.perTurn||''))?3:/^لاعبان/.test(String(SETUP&&SETUP.perTurn||''))?2:1,
-  keyword:String(SETUP&&SETUP.keyword||'').trim(), vol:SETUP&&SETUP.volume!==''&&SETUP.volume!=null&&!isNaN(+SETUP.volume)?Math.max(0,Math.min(100,+SETUP.volume)):40, max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)), followers:SETUP&&SETUP.who==='المتابعون فقط' };
+  keyword:String(SETUP&&SETUP.keyword||'').trim(), vol:SETUP&&SETUP.volume!==''&&SETUP.volume!=null&&!isNaN(+SETUP.volume)?Math.max(0,Math.min(100,+SETUP.volume)):40, max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)), followers:SETUP&&SETUP.who==='المتابعون فقط' };
 // نفس ألوان شخصيات سفينة النجاة (games/survival-ship/game.html → LOOKS)
 const LOOKS=[
  {skin:'#f6cfa6',hair:'#3b2414',girl:0,outfit:'#3b82f6',pants:'#1e3a8a'},

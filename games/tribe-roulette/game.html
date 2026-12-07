@@ -790,7 +790,7 @@ class Component extends DCLogic {
   shuf=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
   // منع التكرار: لو وقفت على نفس الشخص مرتين متتاليتين، الثالثة إجبارياً شخص مختلف
   pickT(P){ const N=P.length; let t=Math.floor(Math.random()*N); if(N>1&&(this._streak||0)>=2&&P[t]===this._last) t=(t+1+Math.floor(Math.random()*(N-1)))%N; return t; }
-  maxPlayers(){ return Math.max(2,Math.min(200,+CFG.maxPlayers||20)); }
+  maxPlayers(){ return Math.max(2,Math.min(200,+CFG.maxPlayers||100)); }
   // رسائل الشات: الانضمام بالكلمة المفتاحية (نافذة لاعبين جدد)، رقم القبيلة/اللاعب من صاحب الدور، «تخطي» بالإنعاش
   onComment(p){ const user=this.reg.nameFor(p), text=p.text, s=this.state;
     // صاحب الدور أولاً: رقمه اختيار حتى لو كانت الكلمة المفتاحية رقم (مثلاً «1»)
