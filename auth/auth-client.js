@@ -1222,6 +1222,45 @@ function saveLettersCellQuestionsDraft(questions) {
     return request('/api/letters-cell/questions-draft', { method: 'POST', body: { questions: questions } });
 }
 
+/* بنك أسئلة «حقيقية ولا ذكاء؟» (backend/real-or-ai/real-or-ai-bank-service.js) —
+ * نفس صلاحية خلية الحروف (can_manage_letters_cell) أو أدمن. الصفحة:
+ * games/real-or-ai/admin-bank.html */
+
+/** @param {number} [version] آخر نسخة عند الصفحة — لو ما تغيّر البنك يرجع changed:false */
+function realOrAiBankList(version) {
+    return request('/api/real-or-ai/bank' + (version != null ? '?v=' + encodeURIComponent(version) : ''));
+}
+
+/** يرفع صورة وحدة (Blob — JPEG/PNG/WebP) → {success, id} */
+function realOrAiBankUploadImage(blob) {
+    var token = getToken();
+    return fetch(API_BASE + '/api/real-or-ai/bank/image', {
+        method: 'POST',
+        headers: token ? { 'Authorization': 'Bearer ' + token, 'Content-Type': blob.type || 'image/jpeg' } : { 'Content-Type': blob.type || 'image/jpeg' },
+        body: blob
+    }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) { data.__httpStatus = res.status; return data; });
+    });
+}
+
+/** q: {text, kind:'real'|'ai', answer:'A'|'B', a:<imageId>, b:<imageId>} */
+function realOrAiBankCreate(q) {
+    return request('/api/real-or-ai/bank/create', { method: 'POST', body: q });
+}
+
+function realOrAiBankUpdate(id, q) {
+    return request('/api/real-or-ai/bank/update', { method: 'POST', body: Object.assign({}, q, { id: id }) });
+}
+
+function realOrAiBankDelete(id) {
+    return request('/api/real-or-ai/bank/delete', { method: 'POST', body: { id: id } });
+}
+
+/** رابط الصورة العام (بمعرّف عشوائي طويل) — يصلح لـ<img> مباشرة. */
+function realOrAiImageUrl(imageId) {
+    return API_BASE + '/api/real-or-ai/image?id=' + encodeURIComponent(imageId);
+}
+
 /* Support tickets — map 1:1 to /api/support/* and /api/admin/support/*
  * (backend/support/support-service.js). The file upload itself goes
  * straight from the browser to Cloudinary; the server only signs it. */
@@ -1513,6 +1552,12 @@ global.AGPAuth = {
     adminClearSiteTheme: adminClearSiteTheme,
     getLettersCellQuestionsDraft: getLettersCellQuestionsDraft,
     saveLettersCellQuestionsDraft: saveLettersCellQuestionsDraft,
+    realOrAiBankList: realOrAiBankList,
+    realOrAiBankUploadImage: realOrAiBankUploadImage,
+    realOrAiBankCreate: realOrAiBankCreate,
+    realOrAiBankUpdate: realOrAiBankUpdate,
+    realOrAiBankDelete: realOrAiBankDelete,
+    realOrAiImageUrl: realOrAiImageUrl,
     getPlatformStats: getPlatformStats,
     supportGetUploadSignature: supportGetUploadSignature,
     supportCreateTicket: supportCreateTicket,

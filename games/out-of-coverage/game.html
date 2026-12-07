@@ -7,10 +7,14 @@
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- خط عريض وسميك لبطاقات «إعدادات المباراة» (نفس خط Zain المستخدم بالموقع) -->
+<link href="https://fonts.googleapis.com/css2?family=Zain:wght@700;800;900&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="../../auth/auth-client.js"></script>
 <!-- بطاقات الإطارات والدخوليات باللوبي (نفس «بلدة الكاوبوي»): agp-player-card + agp-entrance -->
 <script src="../../js/agp-core.js"></script>
+<!-- كل إيموجي بالشاشة يطلع إيموجي أبل (نفس باقي صفحات الموقع) -->
+<script src="../../js/agp-apple-emoji.js"></script>
 <script src="../../js/agp-events.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
@@ -75,6 +79,19 @@ button { font-family: inherit; cursor: pointer; }
 /* أزرار المذيع كلها تحت يسار الشاشة: سميكة وناعمة */
 .dock { position: absolute; left: 18px; bottom: 18px; z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 250px; }
 .dock .row2 { display: flex; gap: 10px; }
+/* الدفعة اللي تكتب الحين، وزر ❌ يقصي اللي ما كتب وقت دوره (ضغطة ثانية للتأكيد) */
+.turnp { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 20px; background: rgba(20,16,32,.88); border: 1px solid rgba(214,202,255,.18); box-shadow: 0 10px 26px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); direction: rtl; }
+.turnp .th { font-size: 12.5px; font-weight: 700; color: #b8b1cc; padding: 0 4px 2px; }
+.turnp .tr { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px 5px 5px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.turnp .tr .av { width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; }
+.turnp .tr .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.turnp .tr .nm b { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turnp .tr .nm small { font-size: 11.5px; color: var(--c2); }
+.turnp .tr.sent .nm small { color: #86efac; }
+.turnp .tr.gone { opacity: .5; } .turnp .tr.gone .nm small { color: #fca5a5; }
+.turnp .dropb { flex: none; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(248,113,113,.45); background: rgba(239,68,68,.14); color: #fca5a5; font: 800 13px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; }
+.turnp .dropb:hover { background: rgba(239,68,68,.28); color: #fff; }
+.turnp .dropb.arm { background: #dc2626; border-color: #fca5a5; color: #fff; }
 .skip, .btn, .cta { height: 58px; padding: 0 26px; border-radius: 20px; border: 1px solid rgba(255,255,255,.16); background: linear-gradient(180deg, #a48bf6 0%, #8063ee 55%, #7254e6 100%); color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -4px 0 rgba(40,20,110,.25), 0 12px 28px rgba(80,55,190,.35); transition: transform .15s, filter .15s, opacity .2s; animation: rise .35s ease both; }
 .skip:hover, .btn:hover, .cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
 .skip:active, .btn:active, .cta:active { transform: translateY(1px); }
@@ -314,21 +331,60 @@ button { font-family: inherit; cursor: pointer; }
 .cdlg .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .cdlg .acts button { height: 50px; border-radius: 16px; font: 800 15px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; border: 2px solid rgba(214,202,255,.26); background: linear-gradient(180deg, rgba(220,210,255,.13), rgba(220,210,255,.06)); color: #e4dcff; }
 /* نافذة «إعدادات المباراة» بزر «ابدأ المباراة» باللوبي (نفس «اختر الأدوار» بقرية المافيا): العنوان يمين والعنصر يسار */
-.msdlg .box { width: min(480px, 100%); text-align: right; }
+.msdlg .box { width: min(480px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; text-align: right; }
+/* الشاشة العريضة: صفوف الإعدادات عمودين (6 خيارات) عشان النافذة ما تطول وتنقص من تحت */
+/* بدون لوحة خلف الخيارات: كل خيار بطاقة 400×600 جنب بعض فوق الخلفية المعتمة. البطاقة تصغر بنفس النسبة لو الشاشة
+   أقصر (--cw)، ولو ما وسعت كلها جنب بعض تتمرر يمين ويسار */
+.msdlg { --cw: min(400px, calc((100vh - 240px) / 1.5), calc(100vw - 48px)); }
+.msdlg .box { width: 100%; max-width: none; padding: 0; background: none; border: 0; box-shadow: none; }
+.msdlg .acts { width: min(480px, 100%); margin-inline: auto; }
+/* خط عريض وسميك بكل النافذة */
+.msdlg, .msdlg h3, .msdlg .k, .msdlg .acts button, .msrow { font-family: 'Zain', 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+.msdlg h3 { font-size: 34px; font-weight: 900; }
+.msdlg .k { font-size: 17px; font-weight: 800; }
+.msdlg .acts button { font-size: 21px; font-weight: 900; }
 .msdlg h3, .msdlg .k { text-align: center; }
 .msdlg .k { margin-bottom: 4px; color: var(--c2); font-size: 13.5px; font-weight: 700; }
-.msdlg .rows { display: grid; gap: 10px; margin: 16px 0 6px; }
-.msrow { direction: rtl; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); }
-.msrow .lbl { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: right; }
-.msrow .lbl b { font-size: 16px; font-weight: 700; }
-.msrow .lbl small { color: #a49dba; font-size: 12.5px; font-weight: 500; line-height: 1.5; }
+.msdlg .rows { display: flex; gap: 18px; margin: 16px 0 8px; padding: 4px 4px 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.msdlg .rows > .msrow:first-child { margin-inline-start: auto; } .msdlg .rows > .msrow:last-child { margin-inline-end: auto; }
+/* بطاقة لكل خيار: سطر فوق فيه العنوان يمين والتحكم يسار (قاعدة الإعدادات الثابتة)، والشرح تحته */
+/* بطاقة سميكة وناعمة: حواف دائرية كبيرة، حدّ عريض فاتح، وحافة سفلية بارزة (سماكة) بظل ناعم */
+.msrow { direction: rtl; flex: none; width: var(--cw); height: calc(var(--cw) * 1.5); box-sizing: border-box; scroll-snap-align: center; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 26px; margin-bottom: 14px; border-radius: 38px;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(124,92,240,.32), transparent 62%), linear-gradient(180deg, #2f2654 0%, #231c40 55%, #1b1532 100%);
+    border: 3px solid rgba(214,202,255,.26);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.12), inset 0 -12px 0 rgba(10,6,30,.42), 0 12px 0 #120d24, 0 14px 0 rgba(214,202,255,.10), 0 34px 60px rgba(0,0,0,.5); }
+.msrow .mvis { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.msrow .mvis .ico { width: 44%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: calc(var(--cw) * .19);
+    background: radial-gradient(circle at 50% 35%, #5b4a9e, #3a2f6a 60%, #2b2350); border: 3px solid rgba(214,202,255,.3);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.16), inset 0 -8px 0 rgba(10,6,30,.4), 0 8px 0 #160f2c, 0 0 46px rgba(139,92,246,.35); }
+.msrow .mvis .ico img { width: calc(var(--cw) * .2); height: calc(var(--cw) * .2); display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); user-select: none; }
+.msrow .mvis .val { font-size: calc(var(--cw) * .17); font-weight: 900; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 4px 22px rgba(139,92,246,.55); }
+.msrow .mvis .val small { font-size: .45em; font-weight: 700; color: var(--c2); margin-inline-start: 4px; }
+.msrow .mtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.msrow .mtop b { min-width: 0; font-size: 23px; font-weight: 900; line-height: 1.2; text-align: right; }
+.msrow .mdesc { min-height: 3em; color: #b9b1d1; font-size: 16.5px; font-weight: 800; line-height: 1.45; text-align: right; }
 .msrow .ctl { flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
-.msrow .ctl button { min-width: 38px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: #cfc8e6; font: 700 16px 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; }
+.msrow .ctl button { min-width: 38px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: #cfc8e6; font: 900 20px 'Zain', 'IBM Plex Sans Arabic', system-ui, sans-serif; cursor: pointer; }
 .msrow .ctl button:hover:not([disabled]) { background: rgba(255,255,255,.07); color: #fff; }
 .msrow .ctl button.on { color: #fff; background: rgba(139,92,246,.24); border-color: var(--c-bd); box-shadow: 0 0 12px rgba(167,139,250,.35); }
 .msrow .ctl button[disabled] { opacity: .3; cursor: not-allowed; }
-.msrow .ctl output { min-width: 34px; text-align: center; font-size: 18px; font-weight: 800; color: var(--c3); font-variant-numeric: tabular-nums; }
+.msrow .ctl output small { font-size: 15px; font-weight: 800; margin-inline-start: 2px; color: #a49dba; }
+.msrow .ctl output { min-width: 34px; text-align: center; font-size: 23px; font-weight: 900; color: var(--c3); font-variant-numeric: tabular-nums; }
 .msdlg .acts { grid-template-columns: 2fr 1fr; }
+/* طلعة النافذة: العنوان ينزل، والبطاقات تنوزّع وحدة ورا الثانية (تقلب وتطلع من تحت)، والأزرار آخر شي */
+.msdlg.deal { animation: fade .3s ease both; }
+.msdlg.deal h3, .msdlg.deal .k { animation: dlgTitle .5s cubic-bezier(.2,1.3,.4,1) both; }
+.msdlg.deal .k { animation-delay: .08s; }
+.msdlg.deal .rows { perspective: 1400px; }
+.msdlg.deal .msrow { animation: cardDeal .7s cubic-bezier(.2,1.25,.4,1) both; animation-delay: .18s; }
+.msdlg.deal .msrow:nth-child(2) { animation-delay: .3s; } .msdlg.deal .msrow:nth-child(3) { animation-delay: .42s; }
+.msdlg.deal .msrow:nth-child(4) { animation-delay: .54s; } .msdlg.deal .msrow:nth-child(5) { animation-delay: .66s; }
+.msdlg.deal .msrow:nth-child(n+6) { animation-delay: .78s; }
+.msdlg.deal .msrow .ico { animation: icoPop .55s cubic-bezier(.2,1.6,.4,1) both; animation-delay: inherit; }
+.msdlg.deal .acts { animation: rise .45s ease both; animation-delay: .7s; }
+@keyframes dlgTitle { from { opacity: 0; transform: translateY(-22px) scale(.9); } }
+@keyframes cardDeal { 0% { opacity: 0; transform: translateY(120px) rotateY(-35deg) rotateZ(6deg) scale(.7); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes icoPop { 0%, 30% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
 .msdlg .acts .go { border: none; background: linear-gradient(90deg, var(--g1), var(--g2)); color: #fff; box-shadow: 0 10px 28px rgba(139,92,246,.4); }
 .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,10,20,.94); border: 1px solid rgba(248,113,113,.4); color: #fca5a5; font-size: 14px; font-weight: 600; animation: rise .3s ease; z-index: 9; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 18px; background: radial-gradient(ellipse at center, #1f1638, #0b0814 70%); }
@@ -369,6 +425,14 @@ button { font-family: inherit; cursor: pointer; }
 #lobby .lcell { position: relative; min-width: 0; height: 100%; display: flex; align-items: center; animation: lrise .4s cubic-bezier(.2,1.3,.4,1) both; transition: opacity .3s; }
 #lobby .lcell.off { opacity: .45; }
 @keyframes lrise { from { opacity: 0; transform: translateY(14px); } }
+/* «ابدأ المباراة»: اللوبي والدخول يتسكّرون بحركة، وبعدها تطلع نافذة «إعدادات المباراة»؛ و«رجوع» يرجّعه بحركة */
+#lobby.closing { animation: lobOut .45s cubic-bezier(.5,0,.75,0) forwards; pointer-events: none; }
+#lobby.shut { opacity: 0; visibility: hidden; pointer-events: none; }
+#lobby.reopen { animation: lobIn .45s cubic-bezier(.2,1.2,.4,1) both; }
+#lobby.closing .lcell { animation: cellOut .35s ease forwards; animation-delay: calc(var(--ci, 0) * 12ms); }
+@keyframes lobOut { to { opacity: 0; transform: scale(.94) translateY(18px); filter: blur(8px); } }
+@keyframes lobIn { from { opacity: 0; transform: scale(.96) translateY(14px); filter: blur(6px); } }
+@keyframes cellOut { to { opacity: 0; transform: translateY(26px) scale(.8); } }
 #lobby .lcell .pl { width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 8px 0 7px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
 #lobby .lcell .pl .av { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 1.5px solid var(--c); background: rgba(185,168,245,.2); }
 #lobby .lcell .pl .av svg { width: 100%; height: 100%; display: block; }
@@ -529,6 +593,7 @@ body.inlobby .vignette { opacity: .6; }
     <button class="bigbtn hide" id="nextBtn" type="button"></button>
     <button class="bigbtn red hide" id="endVoteBtn" type="button">🔒 إنهاء التصويت <small id="evCount"></small></button>
     <div class="dock" id="dock">
+        <div class="turnp hide" id="turnp"></div>
         <button class="skip hide" id="skipBtn" type="button"></button>
     </div>
     <div class="lower" id="lower"><span class="av" id="lowerAv"></span><div><b id="lowerName"></b><small id="lowerSub"></small></div></div>
@@ -567,7 +632,7 @@ body.inlobby .vignette { opacity: .6; }
 
     // ---------------------------------------------------------------- الاتصال
     var net = NET.connect(function (m) {
-        if (m.t === 'schema') { S.lobbyFields = m.lobby || []; if (pick) renderSetDlg(); }
+        if (m.t === 'schema') { S.lobbyFields = m.lobby || []; S.liveKeys = m.live || []; S.schemaFields = [].concat.apply([], (m.schema || []).map(function (g) { return g.f; })); if (pick) renderSetDlg(); }
         else if (m.t === 'welcome') {
             S.code = m.code; NET.hostSession({ code: m.code, token: m.token });
             $('codeChip').textContent = m.code; $('codeChip').classList.remove('hide');
@@ -700,15 +765,32 @@ body.inlobby .vignette { opacity: .6; }
         var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') });
     });
     // «ابدأ المباراة» يفتح نافذة «إعدادات المباراة» (نفس «اختر الأدوار» بقرية المافيا): كم واحد برا السالفة (ينحد بعدد
-    // اللاعبين الحالي) وعدد الجولات وعدد التلميحات. «يلا نبدأ» يحفظها بالغرفة وبالجهاز (للمرة الجاية) ويبدأ
-    var pick = null;
+    // اللاعبين الحالي) وعدد الجولات وعدد التلميحات، وأوقات كتابة التلميح والتصويت واختيار الكلمة. «يلا نبدأ» يحفظها بالغرفة وبالجهاز (للمرة الجاية) ويبدأ
+    var pick = null, dlgLive = false, dealt = false, lobT = 0;
+    // حركة توزيع البطاقات مرة وحدة مع فتح النافذة (أول رسم فيه الخيارات)، مو مع كل ضغطة
+    function dealIn() { var d = $('setDlg'); d.classList.remove('deal'); void d.offsetWidth; d.classList.add('deal'); setTimeout(function () { d.classList.remove('deal'); }, 1700); }
+    function openSetDlg() { dealt = false; $('setDlg').classList.remove('hide'); renderSetDlg(); }
+    function lobbyBack() { var l = $('lobby'); clearTimeout(lobT); l.classList.remove('closing', 'shut'); l.classList.add('reopen'); lobT = setTimeout(function () { l.classList.remove('reopen'); }, 500); }   // dlgLive: النافذة مفتوحة وقت المباراة (تعديل) مو قبل البداية
+    function dlgFields() {
+        if (!dlgLive) return S.lobbyFields || [];
+        if (!S.lobbyFields || !S.schemaFields) return [];
+        var all = S.lobbyFields.concat(S.schemaFields);
+        return (S.liveKeys || []).map(function (k) { return all.filter(function (f) { return f.k === k; })[0]; }).filter(Boolean);
+    }
     function maxOuts(f) { var n = S.room ? S.room.players.length : 0; return Math.max(f.min, Math.min(f.max, Math.floor((n - 2) / 2))); }
+    // أيقونات البطاقات: صور إيموجي أبل (نفس js/agp-apple-emoji.js)، ولو ما تحمّلت يرجع الإيموجي نص
+    var SET_ICON = { outsiders: ['📵', '1f4f5'], parts: ['🔁', '1f501'], rounds: ['✍️', '270d-fe0f'], hintSec: ['⏱️', '23f1-fe0f'], voteSec: ['🗳️', '1f5f3-fe0f'], guessSec: ['🎯', '1f3af'] };
+    var APPLE_EMOJI = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/';
+    function setIcon(k) {
+        var ic = SET_ICON[k] || ['⚙️', '2699-fe0f'];
+        return '<img src="' + APPLE_EMOJI + ic[1] + '.png" alt="' + ic[0] + '" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))">';
+    }
     function setRow(f) {
         var v = pick[f.k], ctl;
         if (f.t === 'num') {
             var top = f.k === 'outsiders' ? maxOuts(f) : f.max;
             if (v > top) v = pick[f.k] = top;
-            ctl = '<button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص"' + (v <= f.min ? ' disabled' : '') + '>−</button><output>' + v + '</output>' +
+            ctl = '<button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص"' + (v <= f.min ? ' disabled' : '') + '>−</button><output>' + v + (f.u ? '<small>' + esc(f.u) + '</small>' : '') + '</output>' +
                 '<button type="button" data-k="' + f.k + '" data-d="1" aria-label="زيادة"' + (v >= top ? ' disabled' : '') + '>+</button>';
         } else ctl = f.o.map(function (o) {
             var on = String(o.v) === String(v);
@@ -716,32 +798,58 @@ body.inlobby .vignette { opacity: .6; }
         }).join('');
         var d = f.desc || '';
         if (f.k === 'outsiders' && maxOuts(f) < f.max) d = 'مع ' + S.room.players.length + ' لاعبين تقدر لين ' + maxOuts(f) + '، ودايم أقل من نص اللاعبين';
-        return '<div class="msrow"><span class="lbl"><b>' + esc(f.n) + '</b>' + (d ? '<small>' + esc(d) + '</small>' : '') + '</span><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>';
+        var shown = f.t === 'pick' ? ((f.o.filter(function (o) { return String(o.v) === String(v); })[0] || {}).n || v) : v;
+        return '<div class="msrow"><div class="mvis" aria-hidden="true"><span class="ico">' + setIcon(f.k) + '</span><span class="val">' + esc(shown) + (f.u ? '<small>' + esc(f.u) + '</small>' : '') + '</span></div>' +
+            '<div class="mtop"><b>' + esc(f.n) + '</b><div class="ctl"' + (f.t === 'pick' ? ' role="radiogroup" aria-label="' + esc(f.n) + '"' : '') + '>' + ctl + '</div></div>' +
+            (d ? '<small class="mdesc">' + esc(d) + '</small>' : '') + '</div>';
     }
     function renderSetDlg() {
-        var F = S.lobbyFields || [], n = S.room ? S.room.players.length : 0, need = S.room ? S.room.minPlayers : 4;
+        var F = dlgFields(), n = S.room ? S.room.players.length : 0, need = S.room ? S.room.minPlayers : 4;
         F.forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room && S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
-        $('setDlgK').textContent = '👥 ' + (S.room ? S.room.players.length : 0) + ' لاعبين باللوبي';
+        $('setDlgT').textContent = dlgLive ? '⚙️ تعديل المباراة' : 'إعدادات المباراة';
+        $('setDlgK').textContent = dlgLive ? 'الأوقات تبدأ من المرحلة الجاية، والجولات والتلميحات ما تنقص عن اللي صار' : '👥 ' + n + ' لاعبين باللوبي';
+        var sx = $('setRows').scrollLeft;   // البطاقات تتمرر يمين ويسار: نحافظ على مكانها مع كل ضغطة
         $('setRows').innerHTML = F.length ? F.map(setRow).join('') : '<div class="spinner"></div>';
-        $('setGo').disabled = !F.length || n < need;
-        $('setGo').textContent = n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
+        $('setRows').scrollLeft = sx;
+        if (F.length && !dealt) { dealt = true; dealIn(); }
+        $('setGo').disabled = !F.length || (!dlgLive && n < need);
+        $('setGo').textContent = dlgLive ? 'حفظ ✓' : n < need ? 'تحتاج ' + need + ' لاعبين (' + n + '/' + need + ')' : 'يلا نبدأ 🚀';
     }
-    function closeSetDlg() { $('setDlg').classList.add('hide'); pick = null; render(); }
+    function closeSetDlg() { var wasLobby = !dlgLive; $('setDlg').classList.add('hide'); pick = null; dlgLive = false; if (wasLobby) lobbyBack(); render(); }
     $('startBtn').onclick = function () {
         if (!S.room) return;
-        pick = {};
+        pick = {}; dlgLive = false;
         if (!S.lobbyFields) net.send({ t: 'schema' });
-        $('setDlg').classList.remove('hide'); renderSetDlg();
+        // اللوبي والدخول يتسكّرون أول بحركة، وبعدها تطلع النافذة
+        var l = $('lobby'); clearTimeout(lobT); l.classList.remove('reopen');
+        Array.prototype.forEach.call(l.querySelectorAll('.lcell'), function (c, i) { c.style.setProperty('--ci', Math.min(i, 30)); });
+        l.classList.add('closing');
+        lobT = setTimeout(function () { l.classList.remove('closing'); l.classList.add('shut'); if (pick && !dlgLive) openSetDlg(); }, 460);
     };
+    // زر «⚙️ الإعدادات» بالهيدر وقت المباراة: نفس النافذة بخيارات التعديل بس (coverage-settings.LIVE)
+    $('setBtn').addEventListener('click', function (e) {
+        if (!S.room || !S.room.started) return;   // باللوبي: الرابط يروح لشاشة الإعدادات
+        e.preventDefault();
+        pick = {}; dlgLive = true;
+        if (!S.lobbyFields || !S.schemaFields) net.send({ t: 'schema' });
+        openSetDlg();
+    });
     $('setRows').addEventListener('click', function (e) {
         var b = e.target.closest('button[data-k]'); if (!b || !pick || b.disabled) return;
-        var k = b.getAttribute('data-k'), f = (S.lobbyFields || []).filter(function (x) { return x.k === k; })[0]; if (!f) return;
+        var k = b.getAttribute('data-k'), f = dlgFields().filter(function (x) { return x.k === k; })[0]; if (!f) return;
         if (f.t === 'num') pick[k] = Math.max(f.min, Math.min(f.k === 'outsiders' ? maxOuts(f) : f.max, (pick[k] || f.d) + f.step * Number(b.getAttribute('data-d'))));
         else { var hit = f.o.filter(function (o) { return String(o.v) === b.getAttribute('data-v'); })[0]; if (hit) pick[k] = hit.v; }
         renderSetDlg();
     });
     $('setGo').onclick = function () {
         if (!pick || !S.room) return;
+        if (dlgLive) {
+            var lv = Object.assign({}, S.room.settings, pick);
+            NET.setup(Object.assign({}, NET.setup() || {}, pick));
+            $('setDlg').classList.add('hide'); pick = null; dlgLive = false;
+            SFX.cue('lock'); net.send({ t: 'settings', settings: lv }); toast('✓ انحفظت إعدادات المباراة');
+            return;
+        }
         (S.lobbyFields || []).forEach(function (f) { if (pick[f.k] == null) pick[f.k] = S.room.settings[f.k] != null ? S.room.settings[f.k] : f.d; });
         var st = Object.assign({}, S.room.settings, pick);
         NET.setup(Object.assign({}, NET.setup() || {}, pick));
@@ -808,7 +916,7 @@ body.inlobby .vignette { opacity: .6; }
         var seenKey = 'oc-reported';
         try { var done = JSON.parse(sessionStorage.getItem(seenKey) || '[]'); if (done.indexOf(G.mid) >= 0) return; done.push(G.mid); sessionStorage.setItem(seenKey, JSON.stringify(done.slice(-20))); } catch (e) { }
         if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return;
-        var verified = G.players.filter(function (p) { return p.tiktok; });
+        var verified = G.players.filter(function (p) { return p.tiktok && !p.dropped; });   // المنقصى بـ❌ مو من المشاركين
         if (!verified.length) return;
         var pid = function (p) { return 'tiktok:' + p.tiktok; };
         var winners = verified.filter(function (p) { return G.result.winners.indexOf(p.id) >= 0; }).map(pid);
@@ -823,18 +931,23 @@ body.inlobby .vignette { opacity: .6; }
         if (!rp || !rp.avatar) return svg;
         return '<span class="avw">' + svg + '<img src="' + esc(absUrl(rp.avatar)) + '" alt="" loading="lazy" onerror="this.remove()"></span>';
     }
+    // نقارن بآخر قيمة كتبناها، مو بمحتوى العنصر: agp-apple-emoji.js يبدّل الإيموجي بصورة فيتغيّر المحتوى
+    function setHTML(el, h) { if (el._h !== h) { el._h = h; el._t = null; el.innerHTML = h; } }
+    function setTxt(el, t) { if (el._t !== t) { el._t = t; el._h = null; el.textContent = t; } }
     function P(id) { return S.G && S.G.players.find(function (p) { return p.id === id; }); }
     function render() {
         var R = S.room, G = S.G, inLobby = !!R && !R.started;
         $('lobby').classList.toggle('hide', !inLobby);
-        $('setBtn').classList.toggle('hide', !inLobby);
+        if (!inLobby) { clearTimeout(lobT); $('lobby').classList.remove('closing', 'shut', 'reopen'); }
+        // باللوبي يفتح شاشة الإعدادات، ووقت المباراة يفتح نافذة تعديل الجولات والتلميحات والأوقات (liveSet)
+        $('setBtn').classList.toggle('hide', !R || (!inLobby && (!G || G.stage.k === 'over')));
         document.body.classList.toggle('inlobby', inLobby);
         if (inLobby) renderLobby();
         if (!R || !G || inLobby) { $('skipBtn').classList.add('hide'); hideMatch(); return; }
         renderMatch();
     }
     function hideMatch() {
-        ['banner', 'mini', 'timer', 'strip', 'over', 'votes', 'guessp', 'tallyp', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
+        ['banner', 'mini', 'timer', 'strip', 'turnp', 'over', 'votes', 'guessp', 'tallyp', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
         $('hintsLayer').innerHTML = ''; $('phrases').innerHTML = ''; caption(null);
         $('letterbox').classList.remove('on'); $('dim').classList.remove('on'); $('spotv').classList.remove('on');
     }
@@ -863,13 +976,14 @@ body.inlobby .vignette { opacity: .6; }
         if (turnK) {
             $('miniTxt').textContent = (G.parts > 1 ? partTxt(G) + ' · ' : '') + (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + 'الدفعة ' + (G.batch + 1) + '/' + G.batches;
             var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
-            if ($('miniDots').innerHTML !== md) $('miniDots').innerHTML = md;
+            setHTML($('miniDots'), md);
         }
         var voters = G.players.filter(function (p) { return !p.left; }), votedN = voters.filter(function (p) { return p.voted; }).length;
         if (T) {
             var sub = T[1];
             if (k === 'reveal') sub = 'مين برا السالفة؟';
             if (k === 'deal' && G.parts > 1) sub = partTxt(G) + ' · ' + T[1];
+            if (k === 'ready' && G.parts > 1 && G.part > 0) sub = partTxt(G) + ' · كلمة جديدة وبرا السالفة جديد';   // جولة جديدة تنتظر «ابدأ التوزيع»
             if (k === 'unmask') { var a = P(G.accused), ro = !G.accusedOut && G.outs && P(G.outs[0]); sub = ro ? '📵 ' + ro.name : a ? a.name : ''; }   // العنوان على اللي برا السالفة
             if (voting) sub = 'صوّت ' + votedN + ' من ' + voters.length + ' · التصويت سري' + (k === 'vote' ? ' · الفئة: ' + G.cat : '');
             $('bTitle').textContent = T[0];
@@ -877,15 +991,15 @@ body.inlobby .vignette { opacity: .6; }
             $('bProg').innerHTML = '';
             $('bNext').textContent = NEXT[k] || '';
         }
-        var skT = SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT && $('skipBtn').textContent !== skT) $('skipBtn').textContent = skT;
+        var skT = SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT) setTxt($('skipBtn'), skT);
         // زر «التالي» تحت التلميحات، و«ابدأ التوزيع» بعد الافتتاحية: المباراة واقفة لين المذيع يضغطه
         var showN = k === 'show' || k === 'ready';
         $('nextBtn').classList.toggle('hide', !showN);
-        if (k === 'ready') { var rh = '🃏 ابدأ التوزيع'; if ($('nextBtn').innerHTML !== rh) $('nextBtn').innerHTML = rh; }
+        if (k === 'ready') { var rh = '🃏 ابدأ التوزيع'; setHTML($('nextBtn'), rh); }
         else if (showN) {
             var nx = G.batch + 1 < G.batches ? 'الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التلميح ' + (G.round + 2) : 'التصويت';
             var nh = 'التالي <small>(' + nx + ')</small> <span class="ar">←</span>';
-            if ($('nextBtn').innerHTML !== nh) $('nextBtn').innerHTML = nh;
+            setHTML($('nextBtn'), nh);
         }
         $('endVoteBtn').classList.toggle('hide', !voting);
         if (voting) $('evCount').textContent = votedN + '/' + voters.length;
@@ -923,6 +1037,7 @@ body.inlobby .vignette { opacity: .6; }
                 return '<div class="pchip ' + cls + '"><span class="av">' + av(p) + '</span><div><b>' + esc(p.name) + '</b><small>' + txt + '</small></div></div>';
             }).join('');
         }
+        renderTurn(G, k, batch);
         // بطاقات التلميح فوق الشخصيات (لحظة انكشاف الدفعة) — تبقى لين «التالي»
         renderHints(k === 'show' ? batch : []);
         // شبكة تبويبات التصويت: كل لاعب بتلميحاته
@@ -1007,6 +1122,30 @@ body.inlobby .vignette { opacity: .6; }
             el.style.visibility = pos.on ? 'visible' : 'hidden';
         });
     })();
+    // لوحة الدفعة اللي تكتب الحين (بالزاوية تحت): زر ❌ يقصي اللي ما كتب وقت دوره من هالمباراة (يبقى بالغرفة).
+    // ضغطة أولى تحوّله «متأكد؟» 3 ثواني، والثانية ترسل drop للخادم
+    var dropArm = { id: null, until: 0 };
+    function renderTurn(G, k, batch) {
+        var on = k === 'write' && batch.length > 0;
+        $('turnp').classList.toggle('hide', !on);
+        if (!on) return;
+        var armed = dropArm.until > Date.now() ? dropArm.id : null;
+        var key = G.stage.seq + '|' + armed + '|' + batch.map(function (p) { return p.id + (p.left ? 'L' : p.sent ? 'S' : ''); }).join(',');
+        if ($('turnp').dataset.key === key) return;
+        $('turnp').dataset.key = key;
+        $('turnp').innerHTML = '<div class="th">✍️ يكتبون الحين</div>' + batch.map(function (p) {
+            var st = p.left ? (p.dropped ? '❌ انقصى' : 'طلع من الغرفة') : p.sent ? '✓ أرسل' : '✍ يكتب…';
+            var btn = p.left || p.sent ? '' : '<button type="button" class="dropb' + (armed === p.id ? ' arm' : '') + '" data-drop="' + esc(p.id) + '" title="إقصاء من المباراة">' + (armed === p.id ? 'متأكد؟' : '✕') + '</button>';
+            return '<div class="tr' + (p.left ? ' gone' : p.sent ? ' sent' : '') + '"><span class="av">' + av(p, 30) + '</span><span class="nm"><b>' + esc(p.name) + '</b><small>' + st + '</small></span>' + btn + '</div>';
+        }).join('');
+    }
+    $('turnp').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-drop]'); if (!b) return;
+        var id = b.getAttribute('data-drop');
+        if (dropArm.id === id && dropArm.until > Date.now()) { dropArm = { id: null, until: 0 }; SFX.cue('lock'); net.send({ t: 'drop', id: id }); }
+        else dropArm = { id: id, until: Date.now() + 3000 };
+        $('turnp').dataset.key = ''; if (S.G) renderMatch();
+    });
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
@@ -1173,7 +1312,7 @@ body.inlobby .vignette { opacity: .6; }
     /** ترتيب اللاعبين بالمجموع (والتعادل بنقاط آخر جولة) */
     function ranked(G, pts) {
         pts = pts || {};
-        return G.players.filter(function (p) { return !p.left || (G.scores[p.id] || 0) > 0; }).map(function (p) { return { p: p, t: G.scores[p.id] || 0, d: pts[p.id] || 0 }; })
+        return G.players.filter(function (p) { return !p.dropped && (!p.left || (G.scores[p.id] || 0) > 0); }).map(function (p) { return { p: p, t: G.scores[p.id] || 0, d: pts[p.id] || 0 }; })
             .sort(function (a, b) { return b.t - a.t || b.d - a.d || a.p.seat - b.p.seat; });
     }
     var scoreKey = '';
@@ -1206,7 +1345,7 @@ body.inlobby .vignette { opacity: .6; }
     }
     function renderWinTitle(G) {
         var t = winHead(G);
-        if ($('wtB').textContent !== t) { $('wtB').textContent = t; $('wtB').style.color = '#ffe3a3'; $('wtS').textContent = 'بأعلى نقاط: ' + fmt(G.result.top) + (G.parts > 1 ? ' بعد ' + G.parts + ' جولات' : ''); }
+        if ($('wtB')._t !== t) { setTxt($('wtB'), t); $('wtB').style.color = '#ffe3a3'; $('wtS').textContent = 'بأعلى نقاط: ' + fmt(G.result.top) + (G.parts > 1 ? ' بعد ' + G.parts + ' جولات' : ''); }
     }
     function renderOver(G) {
         var r = G.result; if (!r) return;

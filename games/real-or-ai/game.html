@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حقيقية ولا ذكاء؟ — ألعاب أيمن</title>
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../js/agp-keyword-manager.js"></script>
+<script src="../../js/agp-queue-manager.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="roa-questions.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="roa.css">
+</head>
+<body>
+<div class="app">
+  <div class="fx" id="fx" aria-hidden="true"></div>
+
+  <!-- الهيدر: نفس هيدر أسرع إجابة -->
+  <header class="hdr">
+    <div class="hdr-side">
+      <button class="hbtn hbtn-exit" id="btnExit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="lbl">خروج من المباراة</span></button>
+      <button class="hbtn" id="btnSettings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span class="lbl">إعدادات المباراة</span></button>
+      <span class="kw"><span class="lbl kw-l">صوّت بالشات</span><b class="kw-a">A</b><b class="kw-b">B</b></span>
+    </div>
+    <div class="logo-slot"><span class="logo-ph">مكان اللوقو · logo.png</span><img src="../../logo.png" alt="" onload="this.classList.add('ok');this.previousElementSibling.style.opacity=0" onerror="this.remove()"></div>
+    <div class="hdr-side hdr-end">
+      <button class="hbtn hbtn-main" id="btnEvents"><span class="dot-live"></span><span class="lbl">أحداث المباراة</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- المسرح 1920×1080 يتصغّر حسب الشاشة -->
+  <main class="stage" id="stage">
+    <div class="top">
+      <div class="chips" id="chips">
+        <span class="chip chip-main"><span class="dot"></span>حقيقية ولا ذكاء؟ · السؤال <b id="qNum">1</b> من <b id="qTotal">10</b></span>
+        <span class="chip" id="votersChip"><b id="votersCount">0</b> صوت</span>
+      </div>
+      <h1 class="qtext" id="qText">أي صورة حقيقية؟</h1>
+    </div>
+
+    <div class="arena" id="arena">
+      <!-- A (يمين) -->
+      <section class="side" data-k="A">
+        <div class="card">
+          <span class="tab-letter">A</span>
+          <div class="img-box">
+            <img alt="" class="pic">
+            <div class="scan"></div>
+            <div class="glitch"></div>
+            <div class="stamp"><span class="stamp-ico"></span><span class="stamp-t"></span></div>
+          </div>
+          <div class="confetti"></div>
+        </div>
+        <div class="vote-panel">
+          <div class="vp-row"><span class="vp-pct"><b>0</b>%</span><span class="vp-avs"></span><span class="vp-count"><b>0</b> صوت</span></div>
+          <div class="vp-bar"><span></span></div>
+        </div>
+        <div class="bubbles"></div>
+      </section>
+
+      <!-- المنتصف: المؤقت + زر السؤال التالي -->
+      <section class="mid">
+        <div class="timer" id="timer"><div class="timer-in"><b id="timeLeft">20</b><small>ثانية</small></div></div>
+        <div class="or">أو</div>
+        <div class="hint" id="hint">اكتب <b class="ka">A</b> أو <b class="kb">B</b><br>بالشات</div>
+        <button class="next" id="btnNext"><span id="nextLbl">كشف الإجابة</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+      </section>
+
+      <!-- B (يسار) -->
+      <section class="side" data-k="B">
+        <div class="card">
+          <span class="tab-letter">B</span>
+          <div class="img-box">
+            <img alt="" class="pic">
+            <div class="scan"></div>
+            <div class="glitch"></div>
+            <div class="stamp"><span class="stamp-ico"></span><span class="stamp-t"></span></div>
+          </div>
+          <div class="confetti"></div>
+        </div>
+        <div class="vote-panel">
+          <div class="vp-row"><span class="vp-pct"><b>0</b>%</span><span class="vp-avs"></span><span class="vp-count"><b>0</b> صوت</span></div>
+          <div class="vp-bar"><span></span></div>
+        </div>
+        <div class="bubbles"></div>
+      </section>
+    </div>
+
+    <!-- الترتيب (يسار الشاشة) -->
+    <aside class="board" id="board">
+      <div class="board-t">الترتيب</div>
+      <div class="board-list" id="boardList"><div class="board-empty">بانتظار أول صوت</div></div>
+    </aside>
+
+    <!-- شريط اللي صوّتوا صح (يطلع بعد الكشف) -->
+    <div class="winners-strip" id="strip"></div>
+
+    <!-- شاشة الفوز -->
+    <div class="final" id="final" hidden>
+      <div class="final-glow"></div>
+      <span class="final-chip">نهاية المباراة</span>
+      <div class="final-name" id="finalName"></div>
+      <div class="final-sub" id="finalSub"></div>
+      <div class="podium" id="podium"></div>
+      <div class="final-btns">
+        <button class="next" id="btnAgain">مباراة جديدة</button>
+        <button class="ghost" id="btnLib">خروج لمكتبة الألعاب</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- إعدادات المباراة (الاسم يمين، العنصر يسار) -->
+  <div class="overlay" id="setup">
+    <div class="setup">
+      <div class="setup-hd">
+        <span class="setup-badge">لعبة جديدة</span>
+        <h2>حقيقية ولا ذكاء؟</h2>
+        <p>صورتين، وحدة منهم حقيقية والثانية مولّدة بالذكاء الاصطناعي. الجمهور يصوّت بالشات بـ A أو B، واللي يصيب ياخذ نقاط.</p>
+      </div>
+      <div class="row"><span class="row-l">عدد الأسئلة<small>كم سؤال بالمباراة</small></span><span class="counter" data-key="count" data-min="3" data-max="30"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
+      <div class="row"><span class="row-l">وقت التصويت<small>بالثواني لكل سؤال</small></span><span class="counter" data-key="dur" data-min="5" data-max="60" data-step="5"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
+      <div class="row"><span class="row-l">نقاط الإجابة الصحيحة<small>لكل لاعب صوّت صح</small></span><span class="counter" data-key="pts" data-min="1" data-max="10"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
+      <button class="next start" id="btnStart">ابدأ المباراة</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+<script src="roa-game.js"></script>
+</body>
+</html>

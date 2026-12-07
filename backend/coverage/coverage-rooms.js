@@ -15,7 +15,7 @@
  *          join {code,auth,look?} ← welcome {id,key}   (auth إلزامي: بدونه err step 'auth')
  *          resume {code,id,key} · leave · look {look} (يغيّر شكل شخصيته باللوبي) · lchat {text} (شات الانتظار)
  *   اللاعب → act {a: hint|vote|guess, arg}
- *   المذيع → settings {settings} · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
+ *   المذيع → drop {id} (إقصاء اللي ما كتب تلميحه وقت دوره) · settings {settings} (وقت المباراة: الجولات والتلميحات والأوقات بس ← game.adjust) · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
  *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · بمرحلة ready = «ابدأ التوزيع» · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
  *   شاشة المذيع السرية (control.html، ما تطلع بالبث):
  *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?, blind?} (word فاضي = عشوائي)
@@ -152,7 +152,7 @@ function createHub(deps) {
     function message(c, msg) {
         var t = msg && msg.t, room = c.code ? rooms[c.code] : null;
         if (t === 'ping') return send(c, { t: 'pong', k: msg.k, now: now() });
-        if (t === 'schema') return send(c, { t: 'schema', schema: Settings.SCHEMA, lobby: Settings.LOBBY });
+        if (t === 'schema') return send(c, { t: 'schema', schema: Settings.SCHEMA, lobby: Settings.LOBBY, live: Settings.LIVE });
 
         if (t === 'host') {
             var r = msg.code && rooms[msg.code];
@@ -264,13 +264,31 @@ function createHub(deps) {
         }
 
         if (!isHost) return;
-        if (t === 'settings') { if (room.started) return; room.settings = Settings.validate(msg.settings); return broadcastRoom(room); }
+        if (t === 'settings') {
+            // وقت المباراة: بس الجولات والتلميحات والأوقات (Settings.LIVE)، وتنحفظ بالغرفة للمباراة الجاية بعد
+            if (room.started) {
+                if (!room.game) return;
+                var live = {}, src = msg.settings || {};
+                Settings.LIVE.forEach(function (k) { live[k] = src[k] != null ? src[k] : room.settings[k]; });
+                var ok = Settings.validate(Object.assign({}, room.settings, live)), patch = {};
+                Settings.LIVE.forEach(function (k) { patch[k] = ok[k]; room.settings[k] = ok[k]; });
+                room.game.adjust(patch);
+                return broadcastRoom(room);
+            }
+            room.settings = Settings.validate(msg.settings); return broadcastRoom(room);
+        }
         if (t === 'kick') {
             var kid = String(msg.id || '');
             room.players = room.players.filter(function (q) { return q.id !== kid; });
             clients.forEach(function (o) { if (o.code === room.code && o.id === kid) { send(o, { t: 'kicked' }); o.code = null; o.id = null; } });
             if (room.game) room.game.remove(kid);
             return broadcastRoom(room);
+        }
+        if (t === 'drop') {   // ❌ إقصاء لاعب ما كتب وقت دوره: من المباراة كلها (ونقاطها)، ويبقى بالغرفة
+            if (!room.game) return;
+            var dr = room.game.drop(String(msg.id || ''));
+            if (dr && dr.err) send(c, { t: 'err', err: dr.err });
+            return;
         }
         if (t === 'endStage') { if (room.game) room.game.endStage(msg.seq); return; }
         if (t === 'start' || t === 'again') {

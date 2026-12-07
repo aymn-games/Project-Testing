@@ -312,7 +312,7 @@ test('الدخول بحساب الموقع (نفس المافيا): الاسم �
     assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
     assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
     var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
-    assert.deepEqual(shown, ['maxPlayers', 'gfx']);
+    assert.deepEqual(shown, ['maxPlayers', 'gfx', 'hintSec', 'voteSec', 'guessSec']);
     assert.deepEqual(Set.LOBBY.map(function (f) { return f.k; }), ['outsiders', 'parts', 'rounds']);   // تنختار من اللوبي
 });
 
@@ -452,12 +452,16 @@ test('الجولات: كل جولة كلمة جديدة وبرا السالفة 
     assert.equal(sv.last.pts[r1.o], 1); assert.equal(sv.scores[r1.o], 1);
     assert.equal(sv.result, null, 'النتيجة النهائية بعد آخر جولة بس');
     skip(x);   // المذيع يقدر يتخطى نقاط الجولة
-    assert.equal(G.stage.k, 'deal'); assert.equal(G.part, 1);
+    assert.equal(G.stage.k, 'ready', 'الجولة الجديدة تنتظر «ابدأ التوزيع»'); assert.equal(G.part, 1);
+    assert.ok(!G.stage.ends, 'بدون وقت: تنتظر الزر');
+    assert.equal(x.g.view(G.players[0].id).me.word, null, 'الكلمة ما توصل قبل الزر');
+    skip(x);   // «ابدأ التوزيع»
+    assert.equal(G.stage.k, 'deal');
     assert.ok(words.indexOf(G.word) < 0, 'كلمة جديدة');
     assert.ok(seenOut.indexOf(outs(x)[0]) < 0, 'برا السالفة جديد');
     assert.ok(G.players.every(function (p) { return !p.vote && !p.guess && !p.hint && !p.hints.length; }), 'كل شي يتصفّر');
     var r2 = playRound(x, false); words.push(G.word); seenOut.push(r2.o);
-    skip(x);
+    skip(x); skip(x);
     var r3 = playRound(x, false); seenOut.push(r3.o);
     assert.equal(new Set(seenOut).size, 3, 'ما تكرر برا السالفة');
     assert.equal(G.stage.k, 'over');
@@ -511,4 +515,95 @@ test('«مباراة جديدة» من بطاقة الفوز: اللوبي بن�
     assert.equal(host2.last('welcome').code, code, 'نفس رقم الغرفة');
     assert.equal(H.h.rooms[code].players.length, 4, 'اللاعبين باقين');
     assert.equal(H.h.rooms[code].settings.parts, 3, 'الإعدادات الجديدة');
+});
+
+test('تغيير الإعدادات وقت المباراة: الأوقات من المرحلة الجاية، والجولات والتلميحات ما تنزل تحت اللي صار', function () {
+    var x = mk(6, { parts: 2, rounds: 1, hintSec: 15, voteSec: 20 });
+    toStage(x, 'write');
+    var ends = x.g.G.stage.ends;
+    assert.ok(x.g.adjust({ hintSec: 45, voteSec: 60, guessSec: 30, rounds: 2, parts: 3 }));
+    assert.equal(x.g.G.stage.ends, ends, 'العداد الشغّال ما يتغيّر');
+    assert.equal(x.g.G.rounds, 2, 'تلميح زيادة بنفس الجولة');
+    assert.equal(x.g.G.parts, 3);
+    assert.deepEqual([x.g.G.settings.hintSec, x.g.G.settings.voteSec, x.g.G.settings.guessSec], [45, 60, 30]);
+    skip(x); toStage(x, 'write');
+    assert.equal(x.g.G.round, 0); assert.equal(x.g.G.stage.ends - x.clk.t, 45000, 'وقت التلميح الجديد');
+    toStage(x, 'vote');
+    assert.equal(x.g.G.stage.ends - x.clk.t, 60000, 'وقت التصويت الجديد');
+    // بعد التلميحات: تقليل التلميحات ينطبق من الجولة الجاية، والجولات ما تنزل تحت الحالية
+    x.g.adjust({ rounds: 1, parts: 1 });
+    assert.equal(x.g.G.parts, 1);
+    toStage(x, 'over');
+    var y = mk(6, { parts: 2, rounds: 2 });
+    toStage(y, 'vote'); y.g.adjust({ rounds: 1 }); toStage(y, 'score'); skip(y); toStage(y, 'write');
+    assert.equal(y.g.G.rounds, 1, 'التلميحات الجديدة بالجولة الثانية');
+});
+
+test('الغرف: «الإعدادات» وقت المباراة تغيّر الجولات والتلميحات والأوقات بس، وتنحفظ للمباراة الجاية', function () {
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var code = host.last('welcome').code;
+    for (var i = 0; i < 4; i++) H.client().send({ t: 'join', code: code, auth: 'لاعب' + i });
+    host.send({ t: 'start' });
+    var room = H.h.rooms[code], maxBefore = room.settings.maxPlayers;
+    host.send({ t: 'settings', settings: { voteSec: 45, rounds: 3, maxPlayers: 4, outsiders: 3 } });
+    assert.equal(room.settings.voteSec, 45); assert.equal(room.settings.rounds, 3);
+    assert.equal(room.settings.maxPlayers, maxBefore, 'باقي الإعدادات ما تتغيّر وقت المباراة');
+    assert.equal(room.game.G.settings.voteSec, 45);
+    assert.equal(room.game.G.rounds, 3);
+});
+
+test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتابة التلميح وللدفعة الحالية، ويطلع من المباراة كلها (ونقاطها) ويبقى بالغرفة', function () {
+    var x = mk(8, { outsiders: 1 });
+    assert.ok(x.g.drop(x.g.G.players[0].id).err, 'قبل التلميح ممنوع');
+    toStage(x, 'write');
+    var b = x.g.G.batches[0], other = x.g.G.batches[1][0];
+    var civ = b.filter(function (id) { return civs(x).indexOf(id) >= 0; });
+    assert.ok(x.g.drop(other).err, 'مو دوره');
+    assert.equal(x.g.act(civ[0], 'hint', 'تلميح'), undefined);
+    assert.ok(x.g.drop(civ[0]).err, 'أرسل تلميحه');
+    var lazy = civ[1] || b.filter(function (id) { return id !== civ[0]; })[0];
+    var wasOut = outs(x).indexOf(lazy) >= 0;
+    assert.equal(x.g.drop(lazy), undefined);
+    var p = x.g.G.players.find(function (q) { return q.id === lazy; });
+    assert.ok(p.left && p.dropped);
+    assert.equal(x.g.view('host').players.find(function (q) { return q.id === lazy; }).dropped, true);
+    if (!wasOut) { assert.equal(x.g.view(lazy).me.dropped, true); assert.notEqual(x.g.G.stage.k, 'over'); }
+    // يطلع من المباراة كلها: ما ياخذ نقاط ولا يطلع بالنتيجة، وما يرجع بالجولات الجاية
+    if (!wasOut) {
+        for (var k = 0; k < 80 && x.g.G.stage.k !== 'over'; k++) skip(x);
+        assert.equal(x.g.G.stage.k, 'over');
+        assert.equal(x.g.G.scores[lazy], 0);
+        assert.ok(!(lazy in x.g.G.result.points) && x.g.G.result.winners.indexOf(lazy) < 0);
+    }
+    // من الغرفة: المذيع بس
+    var H = hub(), host = H.client();
+    host.send({ t: 'host' });
+    var code = host.last('welcome').code, pl = [];
+    for (var i = 0; i < 6; i++) { var c = H.client(); c.send({ t: 'join', code: code, auth: 'لاعب' + i }); pl.push(c); }
+    host.send({ t: 'start' });
+    var room = H.h.rooms[code], g = room.game;
+    for (var j = 0; j < 30 && g.G.stage.k !== 'write'; j++) g.endStage(g.G.stage.seq);
+    var tgt = g.G.batches[g.G.batch][0];
+    pl[0].send({ t: 'drop', id: tgt });
+    assert.ok(!g.G.players.find(function (q) { return q.id === tgt; }).left, 'اللاعب ما يقدر يقصي');
+    host.send({ t: 'drop', id: tgt });
+    assert.ok(g.G.players.find(function (q) { return q.id === tgt; }).left);
+    assert.ok(room.players.some(function (q) { return q.id === tgt; }), 'باقي بالغرفة');
+});
+
+test('«ابدأ التوزيع» بكل جولة: تعديل الإعدادات قبل الزر ينطبق على التوزيع الجديد، واللي يطلع قبله ما يلغي الجولة', function () {
+    var x = mk(8, { parts: 2, rounds: 1 }), G = x.g.G;
+    toStage(x, 'score'); skip(x);
+    assert.equal(G.stage.k, 'ready'); var w1 = G.word;
+    x.g.adjust({ rounds: 3, hintSec: 30 });
+    var leaver = G.players.find(function (p) { return G.wasOut.indexOf(p.id) >= 0; }).id;   // برا السالفة بالجولة اللي فاتت
+    x.g.remove(leaver);
+    assert.equal(G.stage.k, 'ready', 'ما تلغى: التوزيع ما صار للحين');
+    skip(x);
+    assert.equal(G.stage.k, 'deal'); assert.notEqual(G.word, w1);
+    assert.equal(G.rounds, 3, 'عدد التلميحات الجديد');
+    assert.ok([].concat.apply([], G.batches).indexOf(leaver) < 0, 'اللي طلع مو بالدفعات');
+    assert.equal(outs(x).length, 1); assert.ok(outs(x)[0] !== leaver);
+    toStage(x, 'write'); assert.equal(G.stage.ends - x.clk.t, 30000);
 });
