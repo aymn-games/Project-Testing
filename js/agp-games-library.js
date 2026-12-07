@@ -261,6 +261,7 @@
     // يظهر بس على شارة التصنيف.
     card.style.setProperty('--cat-hue', cat.hue);
     card.dataset.cat = info.cat;
+    card.dataset.gameId = g.id;   // للوصول لبطاقة لعبة معيّنة (مثل تبويب «لعبة جديدة» — js/agp-new-game-tab.js)
     card.dataset.search = norm(info.name + ' ' + info.desc + ' ' + cat.label);
     card.innerHTML =
       '<span class="gl-glow"></span>' +
