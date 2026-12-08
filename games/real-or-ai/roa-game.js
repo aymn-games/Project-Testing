@@ -155,24 +155,62 @@
     // ---------- المباراة ----------
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
+    // ---------- تحميل الصور مسبقاً ----------
+    // كل صورة تنحمّل وتنفك (decode) قبل ما يبدأ سؤالها، فتظهر الصورتين مع
+    // حركة الدخول على طول بدل ما تطلع فاضية أو وحدة قبل الثانية.
+    var imgCache = {}, imgKeep = [];
+    function loadImg(url) {
+        if (!imgCache[url]) {
+            imgCache[url] = new Promise(function (done) {
+                var im = new Image();
+                im.decoding = 'async';
+                im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(done, done); };
+                im.onerror = function () { done(); };
+                im.src = url;
+                imgKeep.push(im); // يبقى بالذاكرة عشان المتصفح ما يرميه
+            });
+        }
+        return imgCache[url];
+    }
+    // ينتظر صور الأسئلة، وبحد أقصى ms عشان صورة معلّقة ما توقف اللعبة
+    function preload(qs, ms) {
+        var all = Promise.all(qs.reduce(function (l, q) { return l.concat([loadImg(q.a), loadImg(q.b)]); }, []));
+        return Promise.race([all, new Promise(function (r) { setTimeout(r, ms); })]);
+    }
+
+    var starting = false;
     function startMatch() {
         var bank = window.ROA_QUESTIONS || [];
         if (!bank.length) { toast('ما فيه أسئلة'); return; }
+        if (starting) return;
         clearTimers();
         S.qs = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
-        S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
-        $('#setup').hidden = true; $('#final').hidden = true;
-        $('#qTotal').textContent = S.qs.length;
-        renderBoard();
-        connect();
-        nextQuestion();
+        var btn = $('#btnStart'), lbl = btn.textContent;
+        starting = true; btn.disabled = true; btn.textContent = 'جاري تحميل الصور…';
+        // أول سؤالين لازم يجهزون، والباقي يكمّل تحميله بالخلفية وقت اللعب
+        preload(S.qs.slice(0, 2), 10000).then(function () {
+            preload(S.qs, 60000);
+            starting = false; btn.disabled = false; btn.textContent = lbl;
+            S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
+            $('#setup').hidden = true; $('#final').hidden = true;
+            $('#qTotal').textContent = S.qs.length;
+            renderBoard();
+            connect();
+            nextQuestion();
+        });
     }
 
     function nextQuestion() {
         clearTimers();
         S.idx++;
         if (S.idx >= S.qs.length) { endMatch(); return; }
-        var q = S.qs[S.idx];
+        var q = S.qs[S.idx], idx = S.idx;
+        // لو صور هالسؤال ما جهزت للحين (نت بطيء) ننتظرها شوي قبل الحركة
+        S.phase = 'loading';
+        preload([q], 4000).then(function () { if (S.idx === idx && S.phase === 'loading') showQuestion(q); });
+    }
+
+    function showQuestion(q) {
         S.phase = 'intro'; S.votes = {}; S.order = [];
         $('#strip').className = 'winners-strip';
         $('#arena').classList.remove('suspense');
