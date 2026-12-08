@@ -1301,12 +1301,12 @@ body.inlobby .vignette { opacity: .6; }
         if (done) {
             var okN = gs.filter(function (p) { return p.guessOk; }).length, badN = gs.length - okN;
             head = '<div class="res" style="color:' + (G.guessOk ? '#86efac' : '#fca5a5') + '">' + (G.guessOk ? '🎯 ' + (many ? 'فيه منهم اللي عرفها!' : 'عرفها!') : '❌ ' + (many ? 'ما عرفوها!' : 'ما عرفها!')) +
-                '<small>' + [okN ? (many ? 'اللي عرفها ياخذ +1' : 'ياخذ +1') : '', badN ? 'كل الأغلبية تاخذ +' + badN : ''].filter(Boolean).join(' · ') + '</small></div>';
+                '<small>' + [okN ? (many ? 'اللي عرفها ياخذ +1' : 'ياخذ +1') : '', badN ? 'كل اللي بالسالفة ياخذون +' + badN : ''].filter(Boolean).join(' · ') + '</small></div>';
         } else {
             // شرح المرحلة بالترتيب: مين يختار، وكيف، ووش يصير لو صح ولو غلط
             head = '<div class="gh"><span class="gtag">📵 ' + (caught ? (many ? 'انكشفوا' : 'انكشف') : (many ? 'نجوا من التصويت' : 'نجا من التصويت')) + '</span>' +
                 '<b>🎯 الفرصة الأخيرة ' + (many ? 'لبرا السالفة' : 'لـ' + names[0]) + '</b>' +
-                '<span>' + (many ? 'يختارون' : 'يختار') + ' من الجوال الكلمة اللي كانت عند الأغلبية — اختيار واحد بس</span></div>' +
+                '<span>' + (many ? 'يختارون' : 'يختار') + ' من الجوال كلمة اللي بالسالفة — اختيار واحد بس</span></div>' +
                 '<div class="rules"><span class="ok">✅ لو عرفها ← +1 له</span><span class="bad">❌ لو غلط ← الكل +1 ماعدا هو</span></div>';
         }
         var who = '<div class="who">' + gs.map(function (p) {
@@ -1314,11 +1314,11 @@ body.inlobby .vignette { opacity: .6; }
             return '<div class="gp' + (done ? (p.guessOk ? ' done' : '') : p.picked ? ' done' : '') + '"><span class="av">' + av(p, 38) + '</span><b>' + esc(p.name) + '</b><small>' + st + '</small></div>';
         }).join('') + '</div>';
         var allPicked = !done && gs.length && gs.every(function (p) { return p.picked; });
-        var lbl = done ? '' : '<div class="glbl">' + (allPicked ? '<span class="wait">اختار… ننتظر النتيجة</span>' : 'وحدة من هالكلمات الثمانية هي كلمة الأغلبية') + '</div>';
+        var lbl = done ? '' : '<div class="glbl">' + (allPicked ? '<span class="wait">اختار… ننتظر النتيجة</span>' : 'وحدة من هالكلمات الثمانية هي كلمة اللي بالسالفة') + '</div>';
         var grid = '<div class="grid">' + G.choices.map(function (w, i) {
             var by = done ? gs.filter(function (p) { return p.guess === w; }) : [];
             var cls = !done ? '' : w === word ? ' ok' : by.length ? ' bad' : ' fade';
-            return '<div class="gw' + cls + '" style="animation-delay:' + (done ? 0 : i * 0.06) + 's"><span class="n">' + (i + 1) + '</span>' + (done && w === word ? '<span class="tagw">✅ كلمة الأغلبية</span>' : '') + esc(w) +
+            return '<div class="gw' + cls + '" style="animation-delay:' + (done ? 0 : i * 0.06) + 's"><span class="n">' + (i + 1) + '</span>' + (done && w === word ? '<span class="tagw">✅ كلمة السالفة</span>' : '') + esc(w) +
                 (by.length ? '<span class="by">' + by.map(function (p) { return '<span>' + (w === word ? '' : 'اختيار ') + esc(p.name) + '</span>'; }).join('') + '</span>' : '') + '</div>';
         }).join('') + '</div>';
         $('guessp').innerHTML = head + who + lbl + grid;
@@ -1367,7 +1367,7 @@ body.inlobby .vignette { opacity: .6; }
             box.classList.toggle('sm', sm); box.style.setProperty('--sc', cols);
             var outs = L.outs.map(P).filter(Boolean), top = rows.length ? rows[0].t : 0;
             box.innerHTML = '<div class="sh"><b>📊 نتيجة الجولة ' + (L.part + 1) + ' من ' + G.parts + '</b><span>الفئة: ' + esc(L.cat || '') + '</span></div>' +
-                '<div class="sw"><div>كلمة الأغلبية<b>' + esc(L.word || '') + '</b></div><div class="out">📵 برا السالفة: ' + esc(outs.map(function (q) { return q.name; }).join(' و')) + '<b>' + (L.alt ? esc(L.alt) : 'بدون كلمة') + '</b></div></div>' +
+                '<div class="sw"><div>كلمة السالفة<b>' + esc(L.word || '') + '</b></div><div class="out">📵 برا السالفة: ' + esc(outs.map(function (q) { return q.name; }).join(' و')) + '<b>' + (L.alt ? esc(L.alt) : 'بدون كلمة') + '</b></div></div>' +
                 '<div class="sl">' + rows.slice(0, maxRows).map(function (x, i) {
                     return '<div class="sr' + (x.t && x.t === top ? ' top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="av">' + av(x.p, 36) + '</span><span class="nm">' + esc(x.p.name) + '</span>' +
                         (L.outs.indexOf(x.p.id) >= 0 ? '<span class="tag">📵</span>' : '') +
@@ -1401,7 +1401,7 @@ body.inlobby .vignette { opacity: .6; }
         }).join('') + (win.length > MAX ? '<div class="wmore">+' + (win.length - MAX) + ' فائز</div>' : '');
         // كلمتين آخر جولة
         var L = G.last || {}, w = G.words || {}, outs = (L.outs || []).map(P).filter(Boolean);
-        $('winWords').innerHTML = '<div class="word"><small>كلمة الأغلبية' + (G.parts > 1 ? ' (آخر جولة)' : '') + '</small><b>' + esc(w.word || L.word || '') + '</b></div>' +
+        $('winWords').innerHTML = '<div class="word"><small>كلمة السالفة' + (G.parts > 1 ? ' (آخر جولة)' : '') + '</small><b>' + esc(w.word || L.word || '') + '</b></div>' +
             '<div class="word out"><small>برا السالفة: ' + esc(outs.map(function (p) { return p.name; }).join('، ')) + '</small><b>' + ((w.alt || L.alt) ? esc(w.alt || L.alt) : 'بدون كلمة') + '</b></div>';
         // آخر جولة: اختيار برا السالفة، ونقاطها
         $('winStats').innerHTML = (L.guesses || []).map(function (g) { var q = P(g.id); return q ? '<span class="stat">🎯 ' + esc(q.name) + ': <b>' + (g.guess ? esc(g.guess) : 'ما اختار') + '</b> ' + (g.ok ? '✅' : '❌') + '</span>' : ''; }).join('');
