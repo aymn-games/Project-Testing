@@ -147,8 +147,8 @@ test('بعد التصويت: برا السالفة يختار من ٨ كلمات
     var r = G.result;
     assert.equal(G.last.reason, 'wrong');
     assert.equal(r.points[os[0]], 3.5);   // 5 من الأغلبية ما صوّتوا عليه (2.5) + الكلمة الصح (+1)
-    assert.equal(r.points[os[1]], 2.5);   // 2.5 بس، وغلطه ما يعطي أحد شي
-    cs.forEach(function (id) { assert.equal(r.points[id] || 0, 0); });   // ما أحد منهم صوّت على برا السالفة
+    assert.equal(r.points[os[1]], 2.5);   // 2.5 بس، وغلطه يعطي كل الأغلبية +1
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // ما صوّتوا صح، بس os[1] غلط ← +1
     assert.deepEqual(r.winners, [os[0]]);
     assert.equal(G.last.guesses.length, 2);
 });
@@ -160,7 +160,7 @@ test('التخمين الغلط = فوز الأغلبية، ومدة التخم�
     cs.forEach(function (id) { x.g.act(id, 'vote', o); }); x.g.act(o, 'vote', cs[0]);
     x.g.tick(x.clk.t); toStage(x, 'guess'); skip(x); skip(x);
     var r = x.g.G.result;
-    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّت صح +1، وإنه ما اختار الكلمة ما يزيد شي
+    cs.forEach(function (id) { assert.equal(r.points[id], 2); });   // صوّت صح +1، وما اختار الكلمة ← +1
     assert.equal(r.points[o] || 0, 0);
     assert.deepEqual(r.winners, [cs[0]], 'فائز واحد بس من المتعادلين (أول واحد برقم اللاعب)');
 });
@@ -194,7 +194,7 @@ test('اتهام بريء = فوز برا السالفة', function () {
     var o = outs(x)[0], r = x.g.G.result;
     assert.equal(x.g.G.last.reason, 'wrong');
     assert.equal(r.points[o], 2);   // 4 ما صوّتوا عليه × 0.5، وما اختار الكلمة
-    cs.forEach(function (id) { assert.equal(r.points[id] || 0, 0); });   // صوّتوا غلط، وتخمين برا السالفة الضايع ما يعطيهم شي
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا غلط، بس ما اختار الكلمة ← +1
     assert.deepEqual(r.winners, [o]);
 });
 
