@@ -16,7 +16,7 @@
  *          resume {code,id,key} · leave · look {look} (يغيّر شكل شخصيته باللوبي) · lchat {text} (شات الانتظار)
  *   اللاعب → act {a: hint|vote|guess, arg}
  *   المذيع → drop {id} (إقصاء اللي ما كتب تلميحه وقت دوره) · settings {settings} (وقت المباراة: الجولات والتلميحات والأوقات بس ← game.adjust) · kick {id} · endStage {seq} · start · again · lobby {reset?} · close
- *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · بمرحلة ready = «ابدأ التوزيع» · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
+ *          (endStage بمرحلة show = زر «التالي» تحت التلميحات · unmask = «التالي» بعد مشهد برا السالفة · بمرحلة ready = «ابدأ التوزيع» · lobby reset = «مباراة جديدة» تصفّر نقاط الغرفة)
  *   شاشة المذيع السرية (control.html، ما تطلع بالبث):
  *          ctrl {code,token} ← welcome {role:'ctrl', cats} · pick {cat, word?, alt?, custom?, blind?} (word فاضي = عشوائي)
  *          blind = «ألعب معهم»: الكلمة عشوائية، وأسرار المباراة ما توصل حتى لشاشة المذيع لين تخلص

@@ -181,6 +181,7 @@ test('التعادل: جولة فاصلة بين المتعادلين، وتعا
     assert.equal(x.g.G.stage.k, 'reveal'); assert.equal(x.g.G.accused, null);
     skip(x);
     assert.equal(x.g.G.stage.k, 'unmask', 'مشهد برا السالفة يطلع حتى لو ما أحد انكشف'); assert.equal(x.g.G.accusedOut, false);
+    assert.equal(x.g.G.stage.ends, 0, 'يبقى لين المذيع يضغط «التالي»'); x.clk.t += 60000; x.g.tick(x.clk.t); assert.equal(x.g.G.stage.k, 'unmask');
     skip(x);
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.last.reason, 'tie');
     // النقاط من التصويت الأخير (الفاصل): اللي برا السالفة +0.5 عن كل واحد من الأغلبية ما صوّت عليه
@@ -359,7 +360,7 @@ test('إعادة اللعب نظيفة: النقاط والكلمات والأص
         if (m) assert.deepEqual(room.scores, {}, '«إعادة بنفس اللاعبين» تصفّر النقاط');
         assert.ok(!seen[G.pairKey], 'زوج كلمات جديد كل مباراة'); seen[G.pairKey] = 1;
         assert.ok(G.players.every(function (p) { return !p.hint && !p.vote; }));
-        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show' || G.stage.k === 'ready') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
+        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show' || G.stage.k === 'ready' || G.stage.k === 'unmask') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
         assert.equal(G.stage.k, 'over');
         assert.equal(room.matches, m + 1);
     }

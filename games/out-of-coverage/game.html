@@ -302,6 +302,7 @@ button { font-family: inherit; cursor: pointer; }
    3) برا السالفة وشخصيته واللي صوّتوا عليه (+1)  4) اختار ولا ما اختار  5) وش كانت كلمتنا */
 .rshow { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(16px, 3vh, 34px); padding: 90px 24px 70px; box-sizing: border-box; pointer-events: none;
     background: radial-gradient(ellipse 70% 65% at 50% 52%, rgba(14,10,28,.86), rgba(6,4,14,.96)); font-family: 'Zain', 'IBM Plex Sans Arabic', system-ui, sans-serif; animation: fade .5s ease both; }
+#nextBtn { z-index: 11; }   /* «التالي» فوق مشهد برا السالفة (renderShow) */
 .rshow .rs-h { font-size: clamp(30px, 3.4vw, 50px); font-weight: 900; color: #fff; text-shadow: 0 4px 22px rgba(0,0,0,.7); animation: rsDrop .6s cubic-bezier(.2,1.4,.4,1) both; }
 .rshow .rs-h.red { color: #ff8080; } .rshow .rs-h.gold { color: #ffd98a; }
 .rshow .rs-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 2.4vw, 40px); }
@@ -340,7 +341,8 @@ button { font-family: inherit; cursor: pointer; }
 .rshow .ro > b { font-size: clamp(30px, 3vw, 48px); font-weight: 900; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.7); }
 .rshow .vby { display: grid; grid-template-columns: repeat(var(--vc, 2), minmax(0, 1fr)); gap: 8px 10px; width: min(440px, 40vw); }
 .rshow .vby.one { grid-template-columns: auto; width: auto; justify-content: center; }
-.rshow .vby .vh { grid-column: 1 / -1; text-align: center; font-size: 18px; font-weight: 800; color: #b9b1d1; animation: fade .4s 1.1s both; }
+.rshow .vby .vh b { color: #4ade80; font-weight: 900; }
+.rshow .vby .vh { grid-column: 1 / -1; text-align: center; font-size: 21px; font-weight: 800; color: #d9f7e3; animation: fade .4s 1.1s both; }
 .rshow .vby .v { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.12); animation: rsPop .45s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(1.3s + var(--j) * .18s); }
 .rshow .vby .v .a { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; }
 .rshow .vby .v .a svg, .rshow .vby .v .a .avw { width: 100%; height: 100%; display: block; }
@@ -1022,9 +1024,10 @@ body.inlobby .vignette { opacity: .6; }
         }
         var skT = SKIP[k]; $('skipBtn').classList.toggle('hide', !skT); if (skT) setTxt($('skipBtn'), skT);
         // زر «التالي» تحت التلميحات، و«ابدأ التوزيع» بعد الافتتاحية: المباراة واقفة لين المذيع يضغطه
-        var showN = k === 'show' || k === 'ready';
+        var showN = k === 'show' || k === 'ready' || k === 'unmask';   // مشهد برا السالفة يبقى لين «التالي»
         $('nextBtn').classList.toggle('hide', !showN);
         if (k === 'ready') { var rh = '🃏 ابدأ التوزيع'; setHTML($('nextBtn'), rh); }
+        else if (k === 'unmask') setHTML($('nextBtn'), 'التالي <small>(' + (G.settings.finalGuess ? 'اختيار الكلمة' : 'النقاط') + ')</small> <span class="ar">←</span>');
         else if (showN) {
             var nx = G.batch + 1 < G.batches ? 'الدفعة ' + (G.batch + 2) : G.round + 1 < G.rounds ? 'التلميح ' + (G.round + 2) : 'التصويت';
             var nh = 'التالي <small>(' + nx + ')</small> <span class="ar">←</span>';
@@ -1246,7 +1249,7 @@ body.inlobby .vignette { opacity: .6; }
                 var by = G.players.filter(function (q) { return q.vote === o.id && outs.indexOf(q.id) < 0 && !q.dropped; })
                     .sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });   // مرتبين أبجدياً
                 return '<div class="ro" style="--i:' + i + '"><span class="big">' + LK.avatarSvg(o, 220) + '</span><b>' + esc(o.name) + '</b><div class="vby' + (by.length < 2 ? ' one' : '') + '">' +
-                    (by.length ? '<span class="vh">صوّتوا عليه · ' + by.length + '</span>' + by.map(function (q, j) { return '<span class="v" style="--j:' + j + '"><span class="a">' + av(q, 38) + '</span><em>' + esc(q.name) + '</em><i>+1</i></span>'; }).join('') : '<span class="nob">ما أحد صوّت عليه</span>') +
+                    (by.length ? '<span class="vh">✅ صوّتوا صح · <b>+1 نقطة</b> لكل واحد</span>' + by.map(function (q, j) { return '<span class="v" style="--j:' + j + '"><span class="a">' + av(q, 38) + '</span><em>' + esc(q.name) + '</em><i>+1</i></span>'; }).join('') : '<span class="nob">ما أحد صوّت عليه</span>') +
                     '</div></div>';
             }).join('') + '</div>';
         }
@@ -1433,7 +1436,7 @@ body.inlobby .vignette { opacity: .6; }
         net.send({ t: 'lobby', reset: true }); setTimeout(function () { location.href = 'index.html'; }, 200);
     };
     $('leaveBtn').onclick = function () { leaveGame(false); };
-    $('nextBtn').onclick = function () { if (S.G && (S.G.stage.k === 'show' || S.G.stage.k === 'ready')) { SFX.cue('next'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
+    $('nextBtn').onclick = function () { if (S.G && (S.G.stage.k === 'show' || S.G.stage.k === 'ready' || S.G.stage.k === 'unmask')) { SFX.cue('next'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('endVoteBtn').onclick = function () { if (S.G && (S.G.stage.k === 'vote' || S.G.stage.k === 'runoff')) { SFX.cue('lock'); net.send({ t: 'endStage', seq: S.G.stage.seq }); } };
     $('skipBtn').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
     // شاشة المذيع السرية (تبويب/نافذة ثانية ما تنعرض بالبث): يختار منها الفئة والكلمة
