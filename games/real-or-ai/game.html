@@ -16,8 +16,9 @@
 <script src="../../auth/auth-client.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
+<script src="../../js/agp-win-card.js"></script>
 <script src="roa-questions.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Zain:wght@400;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="roa.css">
 </head>
 <body>
@@ -105,18 +106,6 @@
     <!-- شريط اللي صوّتوا صح (يطلع بعد الكشف) -->
     <div class="winners-strip" id="strip"></div>
 
-    <!-- شاشة الفوز -->
-    <div class="final" id="final" hidden>
-      <div class="final-glow"></div>
-      <span class="final-chip">نهاية المباراة</span>
-      <div class="final-name" id="finalName"></div>
-      <div class="final-sub" id="finalSub"></div>
-      <div class="podium" id="podium"></div>
-      <div class="final-btns">
-        <button class="next" id="btnAgain">مباراة جديدة</button>
-        <button class="ghost" id="btnLib">خروج لمكتبة الألعاب</button>
-      </div>
-    </div>
   </main>
 
   <!-- إعدادات المباراة (الاسم يمين، العنصر يسار) -->
@@ -165,6 +154,21 @@
       </div>
       <div class="su-foot">
         <button class="su-start" id="btnStart">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة الفوز — نفس شاشة فوز روليت الإقصاء: فيديو الفوز (لو عنده)، بطاقة WINNER أو بطاقة الفوز المملوكة، وثلاث أزرار -->
+  <div class="win" id="final" hidden>
+    <div class="win-cf" id="winCf" aria-hidden="true"></div>
+    <div class="win-in">
+      <div class="win-vid" id="winVid" hidden><span>فيديو الفوز</span></div>
+      <h2 class="win-title" id="winTitle"></h2>
+      <div class="win-cards" id="winCards"></div>
+      <div class="win-btns">
+        <button class="wb wb-exit" id="btnLib">الخروج</button>
+        <button class="wb wb-new" id="btnAgain">مباراة جديدة</button>
+        <button class="wb wb-same" id="btnSame">إعادة بنفس اللاعبين</button>
       </div>
     </div>
   </div>

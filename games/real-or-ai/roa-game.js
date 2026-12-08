@@ -193,8 +193,17 @@
     $('#btnLobbyStart').onclick = startMatch;
     $('#btnExit').onclick = function () { if (confirm('الخروج من المباراة؟')) location.href = '../../games.html'; };
     $('#btnLib').onclick = function () { location.href = '../../games.html'; };
+    // إعادة بنفس اللاعبين: كل اللي شاركوا (حتى اللي صوّتوا بدون دخول) يبدأون مباراة جديدة على طول
+    $('#btnSame').onclick = function () {
+        Object.keys(S.players).forEach(function (n) {
+            if (!S.lobbyData[n]) S.lobbyData[n] = { id: S.players[n].id, name: n, avatarUrl: S.players[n].avatar, frame: null, entrance: null, winCard: S.players[n].winCard || null, winVideo: S.players[n].winVideo || null };
+            if (S.lobby.indexOf(n) < 0) S.lobby.push(n);
+        });
+        closeWin(); startMatch();
+    };
     // مباراة جديدة: نرجع للوبي بنفس اللاعبين (المذيع يقدر يطرد أي أحد بـ×)
-    $('#btnAgain').onclick = function () { $('#final').hidden = true; openLobby(); };
+    // مباراة جديدة: لوبي فاضي (زي الروليت)
+    $('#btnAgain').onclick = function () { closeWin(); S.lobby = []; openLobby(); };
     $('#btnAutoJoin').onclick = function () {
         cfg.autoJoin = !cfg.autoJoin; writeJSON(SETTINGS_KEY, cfg); renderSetup();
         tone(cfg.autoJoin ? 880 : 440, .12, 'triangle', .08);
@@ -256,9 +265,9 @@
     function lateJoin(p) {
         var name = String(p.name || p.id || '').trim();
         if (!name || S.kicked[name] || S.players[name]) return; // اللي دخل أو صوّت قبل ما يتكرر
-        S.lobbyData[name] = { id: p.id || null, name: name, avatarUrl: p.avatarUrl || null, frame: p.frame || null, entrance: p.entrance || null };
+        S.lobbyData[name] = playerInfo(p, name);
         if (S.lobby.indexOf(name) < 0) S.lobby.push(name);
-        S.players[name] = { id: p.id || null, avatar: p.avatarUrl || null, score: 0 };
+        S.players[name] = { id: p.id || null, avatar: p.avatarUrl || null, winCard: p.winCard || null, winVideo: winVideoOf(p), score: 0 };
         showJoinPop(name);
         if (!$('#setPanel').hidden) renderPanelPlayers();
     }
@@ -285,6 +294,11 @@
     // ---------- لوبي الدخول ----------
     // المشاهد يكتب كلمة الدخول بالشات فيدخل اللوبي ببطاقته: بإطاره لو عنده إطار
     // مفعّل (AGP.playerCard)، وتطلع دخوليته (AGP.entrance) أول ما يدخل.
+    // كل اللي نحتاجه من بيانات اللاعب بالشات: الإطار والدخولية للوبي، وبطاقة/فيديو الفوز لشاشة الفوز
+    function winVideoOf(p) { var v = p && (p.winVideo || p.winVideoUrl); return typeof v === 'string' && v ? v : null; }
+    function playerInfo(p, name) {
+        return { id: p.id || null, name: name, avatarUrl: p.avatarUrl || null, frame: p.frame || null, entrance: p.entrance || null, winCard: p.winCard || null, winVideo: winVideoOf(p) };
+    }
     function kwNorm(t) {
         return String(t || '').normalize('NFKC').trim().toLowerCase()
             .replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
@@ -334,7 +348,7 @@
     function joinLobby(p) {
         var name = String(p.name || p.id || '').trim();
         if (!name || S.lobby.indexOf(name) >= 0) return;
-        S.lobbyData[name] = { id: p.id || null, name: name, avatarUrl: p.avatarUrl || null, frame: p.frame || null, entrance: p.entrance || null };
+        S.lobbyData[name] = playerInfo(p, name);
         S.lobby.push(name);
         renderLobby(name);
         tone(660, .08, 'sine', .06); tone(990, .12, 'sine', .05, null, .07);
@@ -394,7 +408,7 @@
             starting = false; btn.disabled = false; btn.innerHTML = lbl;
             S.idx = -1; S.players = {}; S.kicked = {}; panelOrder = []; S.reported = false; S.startedAt = Date.now();
             // لاعبين اللوبي مشاركين بالمباراة (لنقاط المنصة) حتى لو ما صوّتوا
-            S.lobby.forEach(function (n) { var d = S.lobbyData[n]; S.players[n] = { id: d.id, avatar: d.avatarUrl, score: 0 }; });
+            S.lobby.forEach(function (n) { var d = S.lobbyData[n]; S.players[n] = { id: d.id, avatar: d.avatarUrl, winCard: d.winCard, winVideo: d.winVideo, score: 0 }; });
             $('#setup').hidden = true; $('#lobby').hidden = true; $('#final').hidden = true;
             $('#qTotal').textContent = S.qs.length;
             renderBoard();
@@ -484,7 +498,7 @@
     function addVote(name, choice, meta) {
         if (S.phase !== 'vote' || !name || !choice || S.votes[name] || S.kicked[name]) return;
         var p = S.players[name] || (S.players[name] = { id: null, avatar: null, score: 0 });
-        if (meta) { if (meta.id) p.id = meta.id; if (meta.avatar) p.avatar = meta.avatar; }
+        if (meta) { if (meta.id) p.id = meta.id; if (meta.avatar) p.avatar = meta.avatar; if (meta.winCard) p.winCard = meta.winCard; if (meta.winVideo) p.winVideo = meta.winVideo; }
         S.votes[name] = choice; S.order.push(name);
         SND.vote();
         bubble(name, choice);
@@ -595,19 +609,59 @@
     }
 
     // ---------- نهاية المباراة ----------
+    // ---------- شاشة الفوز (نفس روليت الإقصاء) ----------
+    var CROWN = '<svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
+    var winPts = {}; // name -> 'pending' | رقم | null (نقاط المنصة اللي انضافت للفائز)
+    function ptsLine(n) { var v = winPts[n]; return v === 'pending' ? 'جارٍ احتساب النقاط' : typeof v === 'number' ? '+' + v + ' نقطة' : 'النقاط للحسابات الموثّقة في الموقع'; }
+    function winCardFor(w, n, total) {
+        var p = S.players[w.name] || {}, pl = { id: p.id, name: w.name, avatarUrl: p.avatar, winCard: p.winCard };
+        // بطاقة الفوز المملوكة (js/agp-win-card.js) تحل محل بطاقة الفائز العادية
+        if (AGP.winCard && AGP.winCard.canShow(pl)) {
+            return '<div class="wcard-own" data-name="' + esc(w.name) + '">' + AGP.winCard.renderHtml(pl, [ptsLine(w.name), (n > 1 ? 'تعادل على المركز الأول' : 'المركز الأول') + ' من ' + total + ' لاعب', 'حقيقية ولا ذكاء؟'], { pop: false }) + '</div>';
+        }
+        var v = winPts[w.name], ini = Array.from(w.name).filter(function (c) { return /[^\s_\d]/.test(c); }).slice(0, 2).join('');
+        var main = v === 'pending' ? '…' : typeof v === 'number' ? '+' + v + ' نقطة' : '—';
+        var sub = v === 'pending' ? 'جارٍ احتساب النقاط' : typeof v === 'number' ? 'تظهر في بروفايلك' : 'النقاط للحسابات الموثّقة في الموقع';
+        return '<div class="wcard" data-name="' + esc(w.name) + '"><div class="wcard-crown">' + CROWN + '</div><div class="wcard-box"><div class="wcard-shine"></div><div class="wcard-in">' +
+            '<span class="wcard-lbl">WINNER</span><span class="wcard-av">' + esc(ini) + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>' +
+            '<span class="wcard-nm">' + esc(w.name) + '</span><span class="wcard-sc">' + w.score + ' نقطة بالمباراة</span>' +
+            '<div class="wcard-pts' + (typeof v === 'number' ? ' num' : '') + '"><span>' + main + '<small>' + sub + '</small></span></div></div></div></div>';
+    }
+    function renderWinCards(winners) {
+        var total = Object.keys(S.players).length;
+        $('#winCards').innerHTML = winners.length ? winners.map(function (w) { return winCardFor(w, winners.length, total); }).join('')
+            : '<div class="win-none">ما أحد جاوب صح بهالمباراة</div>';
+    }
+    function confetti() {
+        var cols = ['#fbbf24', '#a78bfa', '#34d399', '#f472b6', '#60a5fa', '#fde68a'], r = function (a, b) { return a + Math.random() * (b - a); }, h = '';
+        for (var i = 0; i < 70; i++) {
+            h += '<span style="left:' + r(0, 100) + '%;width:' + r(8, 14) + 'px;height:' + r(12, 22) + 'px;border-radius:' + (i % 3 ? '2px' : '50%') + ';background:' + cols[i % cols.length] +
+                ';--r:' + r(-540, 540) + 'deg;--t:' + r(3.5, 6).toFixed(2) + 's;--dl:' + r(0, 2.5).toFixed(2) + 's"></span>';
+        }
+        $('#winCf').innerHTML = h;
+    }
+    function closeWin() { $('#final').hidden = true; $('#winCf').innerHTML = ''; var v = $('#winVid video'); if (v) { v.pause(); v.remove(); } }
     function endMatch() {
         clearTimers();
         S.phase = 'end';
+        closePanel();
         var r = ranking(), top = r.length ? r[0].score : 0;
         var winners = r.filter(function (x) { return x.score === top && top > 0; });
-        $('#finalName').textContent = winners.length ? winners.map(function (w) { return w.name; }).join(' و ') : 'محد فاز';
-        $('#finalSub').textContent = winners.length ? (winners.length > 1 ? 'فازوا بالمباراة' : 'فاز بالمباراة') + ' · ' + top + ' نقطة' : 'ما أحد سجّل نقاط';
-        var podium = r.slice(0, 3), order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
-        $('#podium').innerHTML = order.map(function (x, i) {
-            var place = podium.indexOf(x) + 1;
-            return '<div class="pod p' + place + '" style="animation-delay:' + (.3 + i * .12) + 's">' + avHtml(x.name) +
-                '<span class="nm">' + esc(x.name) + '</span><span class="sc">' + x.score + ' نقطة · المركز ' + place + '</span></div>';
-        }).join('');
+        winPts = {}; winners.forEach(function (w) { winPts[w.name] = DEMO ? null : 'pending'; });
+        $('#winTitle').textContent = winners.length > 1 ? '🏆 الفائزين في لعبة "حقيقية ولا ذكاء؟"' : winners.length ? '🏆 الفائز في لعبة "حقيقية ولا ذكاء؟"' : 'انتهت لعبة "حقيقية ولا ذكاء؟"';
+        // فيديو الفوز (160×160) — لو الفائز الأول عنده فيديو فوز
+        var vid = winners.length && S.players[winners[0].name] && S.players[winners[0].name].winVideo, box = $('#winVid');
+        var old = $('video', box); if (old) old.remove();
+        box.hidden = !vid;
+        if (vid) {
+            var v = document.createElement('video');
+            v.src = vid; v.autoplay = true; v.loop = true; v.playsInline = true; v.muted = false;
+            v.onerror = function () { box.hidden = true; };
+            box.appendChild(v);
+            var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); // لو المتصفح منع الصوت يكمل بدونه
+        }
+        renderWinCards(winners);
+        confetti();
         $('#final').hidden = false;
         SND.win();
         reportPoints(winners);
@@ -619,8 +673,17 @@
         var players = Object.keys(S.players).map(function (n) { return { id: S.players[n].id, name: n }; }).filter(function (p) { return p.id; });
         var winnerIds = winners.map(function (w) { return S.players[w.name].id; }).filter(Boolean);
         if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
-            window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winnerIds, teamGame: false, durationMs: Date.now() - S.startedAt });
-        }
+            var res = window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winnerIds, teamGame: false, durationMs: Date.now() - S.startedAt });
+            Promise.resolve(res).then(function (out) {
+                var aw = out && out.success && Array.isArray(out.awarded) ? out.awarded : [];
+                winners.forEach(function (w) {
+                    var id = String(S.players[w.name] && S.players[w.name].id || ''), u = id.indexOf('tiktok:') === 0 ? id.slice(7) : w.name;
+                    var hit = aw.find(function (a) { return a.tiktokUsername === u; });
+                    winPts[w.name] = hit ? hit.added : null;
+                });
+                if (S.phase === 'end') renderWinCards(winners);
+            }, function () { winners.forEach(function (w) { winPts[w.name] = null; }); if (S.phase === 'end') renderWinCards(winners); });
+        } else { winners.forEach(function (w) { winPts[w.name] = null; }); if (S.phase === 'end') renderWinCards(winners); }
     }
 
     // ---------- ربط البث ----------
@@ -640,7 +703,7 @@
                 if (S.phase === 'lobby') { if (isKw) joinLobby(p); return; }
                 if (isKw) { if (cfg.autoJoin && S.phase !== 'setup' && S.phase !== 'end') lateJoin(p); return; }
                 var choice = parseVote(p.text); if (!choice) return;
-                addVote(String(p.name || p.id), choice, { id: p.id, avatar: p.avatarUrl });
+                addVote(String(p.name || p.id), choice, { id: p.id, avatar: p.avatarUrl, winCard: p.winCard || null, winVideo: winVideoOf(p) });
             });
         }
     }

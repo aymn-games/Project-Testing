@@ -207,20 +207,6 @@ button{font-family:inherit}
 .stage.col .or,.stage.stack .or{display:none}
 
 /* ---------- شاشة الفوز ---------- */
-.final{position:absolute;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;animation:fadeIn .5s ease;overflow:hidden}
-.final[hidden]{display:none}
-.final-glow{position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse,rgba(139,92,246,.35),transparent 62%);filter:blur(30px);pointer-events:none}
-.final-chip{position:relative;padding:10px 26px;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.1);color:#c4b5fd;font:600 24px var(--font);animation:pop .7s cubic-bezier(.2,1.3,.35,1) both}
-.final-name{position:relative;font:700 130px/1.05 var(--font);color:#ddd6fe;text-shadow:0 0 60px rgba(139,92,246,.7);animation:pop .8s .1s cubic-bezier(.2,1.3,.35,1) both}
-.final-sub{position:relative;font:700 44px var(--font);animation:pop .8s .2s cubic-bezier(.2,1.3,.35,1) both}
-.podium{position:relative;display:flex;gap:24px;align-items:flex-end;margin-top:10px}
-.pod{width:200px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 14px 20px;border-radius:26px;background:rgba(18,16,26,.75);border:1px solid rgba(167,139,250,.25);animation:rise .6s cubic-bezier(.2,1.3,.4,1) both}
-.pod .vp-av{width:96px;height:96px;margin:0;font-size:40px;border:3px solid var(--accent);animation:none}
-.pod.p1{transform:translateY(-30px);border-color:rgba(251,191,36,.5)}
-.pod.p1 .vp-av{border-color:#fbbf24;width:116px;height:116px}
-.pod .nm{font:700 22px var(--font);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pod .sc{font:700 18px var(--font);color:#c4b5fd}
-.final-btns{position:relative;display:flex;gap:18px;margin-top:16px}
 
 /* ---------- الإعدادات ---------- */
 .overlay{position:fixed;inset:80px 0 0 0;z-index:40;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);display:grid;place-items:center;animation:fadeIn .3s ease}
@@ -388,3 +374,48 @@ button{font-family:inherit}
   .hdr{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:0 8px}
   .logo-slot{min-width:0;justify-self:center}
 }
+
+/* شاشة الفوز — نفس روليت الإقصاء (games/elimination-roulette/game.html) */
+.win{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px;overflow-y:auto;box-sizing:border-box;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'Zain','IBM Plex Sans Arabic',sans-serif;font-size:18px;direction:rtl;animation:fadeIn .3s ease}
+.win[hidden]{display:none}
+.win-cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.win-cf span{position:absolute;bottom:-30px;animation:floatUp var(--t) linear var(--dl) infinite}
+.win-in{position:relative;margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center}
+.win-vid{position:relative;overflow:hidden;width:160px;height:160px;margin-bottom:18px;border-radius:24px;display:grid;place-items:center;box-sizing:border-box;border:1px dashed rgba(167,139,250,.4);background:rgba(255,255,255,.03);animation:agpPop .45s cubic-bezier(.2,1,.3,1) both}
+.win-vid[hidden]{display:none}
+.win-vid span{font:500 13px var(--font);color:#8a8596}
+.win-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.win-title{margin:0 0 6px;font-size:1.6em;font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance}
+.win-cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:40px 0 34px}
+.wcard{position:relative;width:200px;display:flex;flex-direction:column;align-items:center}
+.wcard-crown{position:absolute;top:4px;left:50%;z-index:3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:agpCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both}
+.wcard-crown svg{display:block;fill:#a78bfa;stroke:#6d28d9;stroke-linejoin:round}
+.wcard-box{position:relative;width:200px;height:300px;margin-top:36px;box-sizing:border-box;border-radius:22px;overflow:hidden;background:linear-gradient(165deg,rgba(30,20,52,.74) 0%,rgba(13,10,24,.84) 100%);border:1.5px solid #a78bfa8c;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04),0 0 40px #a78bfa26;backdrop-filter:blur(2px);animation:agpPop .45s cubic-bezier(.2,1,.3,1) both}
+.wcard-shine{position:absolute;top:0;left:0;width:60%;height:100%;background:linear-gradient(75deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);animation:agpShine 2.6s ease-in-out .6s infinite;pointer-events:none}
+.wcard-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;height:100%;padding:18px 14px 16px;box-sizing:border-box}
+.wcard-lbl{font-size:15px;letter-spacing:3px;font-weight:800;color:#a78bfa;margin-bottom:12px}
+.wcard-av{flex-shrink:0;width:84px;height:84px;border-radius:50%;box-sizing:border-box;border:2.5px solid #a78bfa;box-shadow:0 4px 10px rgba(0,0,0,.4);background:#5b21b6;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.4em;position:relative;overflow:hidden}
+.wcard-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wcard-nm{margin-top:12px;font-size:17px;font-weight:800;color:#FBF6EC;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wcard-sc{margin-top:6px;font-size:14px;font-weight:700;color:#c4b5fd}
+.wcard-pts{margin-top:auto;width:100%;padding-top:10px;border-top:1px solid #a78bfa40;text-align:center}
+.wcard-pts>span{display:block;font-weight:800;letter-spacing:1px;color:#a78bfa;text-shadow:0 2px 6px rgba(0,0,0,.4);line-height:1.1;font-size:1.4em}
+.wcard-pts.num>span{font-size:2em}
+.wcard-pts small{display:block;font-size:.5em;font-weight:500;letter-spacing:0;margin-top:4px;color:rgba(167,139,250,.8);text-wrap:balance}
+.wcard-pts.num small{font-size:.4em}
+.wcard-own{width:240px;max-width:100%;line-height:0;animation:agpWinCardPop .55s cubic-bezier(.2,1.3,.4,1) both}
+.win-none{padding:30px 40px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);color:#a8a3b5;font-size:20px;font-weight:700}
+.win-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto}
+.wb{flex:1;min-width:150px;white-space:nowrap;height:46px;padding:0 20px;border-radius:999px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:filter .2s,transform .15s}
+.wb:active{transform:scale(.97)}
+.wb-exit{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f4f2f8}
+.wb-exit:hover{filter:brightness(1.25)}
+.wb-new{border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.4)}
+.wb-new:hover{filter:brightness(1.1)}
+.wb-same{border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe}
+.wb-same:hover{filter:brightness(1.2)}
+@keyframes floatUp{0%{transform:translateY(0) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-1300px) rotate(var(--r));opacity:0}}
+@keyframes agpPop{0%{opacity:0;transform:scale(.85) translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes agpCrown{0%{opacity:0;transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg)}60%{opacity:1}100%{opacity:1;transform:translateX(calc(-50% - 12px)) translateY(0) rotate(0)}}
+@keyframes agpShine{0%{transform:translateX(-140%) rotate(20deg)}100%{transform:translateX(240%) rotate(20deg)}}
+@keyframes agpWinCardPop{0%{opacity:0;transform:scale(.8) translateY(14px)}100%{opacity:1;transform:none}}
