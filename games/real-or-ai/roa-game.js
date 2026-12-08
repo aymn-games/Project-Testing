@@ -18,7 +18,7 @@
 
     // ---------- الإعدادات ----------
     var SETTINGS_KEY = 'roa-setup';
-    var cfg = Object.assign({ count: 10, dur: 20, pts: 1, sound: true, keyword: 'دخول' }, readJSON(SETTINGS_KEY, {}));
+    var cfg = Object.assign({ count: 10, dur: 20, pts: 1, sound: true, keyword: 'دخول', autoJoin: true }, readJSON(SETTINGS_KEY, {}));
 
     function readJSON(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
     function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -28,6 +28,8 @@
         phase: 'setup',      // setup | lobby | loading | intro | vote | suspense | reveal | end
         lobby: [],           // أسماء اللي دخلوا اللوبي بالترتيب
         lobbyData: {},       // name -> {id, name, avatarUrl, frame, entrance}
+        kicked: {},          // اللي طردهم المذيع من لوحة اللاعبين — أصواتهم ودخولهم ما ينحسب
+        qDur: 20,            // وقت تصويت السؤال الحالي (تغيير الإعدادات يتطبّق من السؤال الجاي)
         qs: [], idx: -1,
         votes: {},           // name -> 'A' | 'B'  (السؤال الحالي)
         order: [],           // ترتيب المصوّتين بالسؤال الحالي
@@ -138,7 +140,7 @@
         $('#suBank').textContent = 'من ' + bankSize + ' سؤال بالبنك، تنختار عشوائي';
     }
     // أزرار الكبسولات تنبني من data-opts، والقيمة المحفوظة تنقرّب لأقرب خيار
-    $$('.su-seg').forEach(function (s) {
+    $$('.su-seg, .sp-seg').forEach(function (s) {
         var opts = s.dataset.opts.split(',').map(Number);
         var k = s.dataset.key;
         if (opts.indexOf(cfg[k]) < 0) cfg[k] = opts.reduce(function (a, b) { return Math.abs(b - cfg[k]) < Math.abs(a - cfg[k]) ? b : a; });
@@ -147,13 +149,19 @@
 
     function renderSetup() {
         $$('.su-counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
-        $$('.su-seg button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === cfg[b.parentNode.dataset.key]); });
+        $$('.su-seg button, .sp-seg button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === cfg[b.parentNode.dataset.key]); });
         $$('.su-toggle').forEach(function (t) { var on = !!cfg[t.dataset.key]; t.classList.toggle('on', on); t.setAttribute('aria-checked', on); });
         // حالة البث: الاتصال المحفوظ من مكتبة الألعاب (اللعبة تتصل فيه أول ما تبدأ المباراة)
         var saved = readJSON('agp:agp-stream-connection', null), has = !!(saved && saved.username);
         $('#suLive').classList.toggle('on', has || DEMO);
         $('#suLiveT').textContent = DEMO ? 'وضع المعاينة' : has ? (saved.platform === 'phone' ? 'غرفة الجوالات ' : 'البث: @') + saved.username : 'غير متصل بالبث';
         $('#suLink').hidden = has || DEMO;
+        // زر «الدخول التلقائي» بالهيدر + شرحه باللوحة
+        var aj = $('#btnAutoJoin');
+        aj.classList.toggle('on', !!cfg.autoJoin); aj.setAttribute('aria-checked', !!cfg.autoJoin);
+        $('#ajKw').textContent = cfg.keyword || '';
+        aj.title = 'أي لاعب جديد يكتب «' + (cfg.keyword || '') + '» يدخل المباراة مباشرة';
+        $('#spAjTip').textContent = aj.title;
     }
     var kwInput = $('#suKeyword');
     kwInput.value = cfg.keyword || '';
@@ -167,7 +175,7 @@
             saveSetup();
         });
     });
-    $$('.su-seg').forEach(function (s) {
+    $$('.su-seg, .sp-seg').forEach(function (s) {
         s.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b) return;
             cfg[s.dataset.key] = +b.dataset.v; saveSetup();
@@ -179,7 +187,7 @@
     renderSetup();
     $('#btnSettings').onclick = function () {
         if (S.phase === 'setup' || S.phase === 'end' || S.phase === 'lobby') { $('#lobby').hidden = true; $('#final').hidden = true; S.phase = 'setup'; renderSetup(); $('#setup').hidden = false; }
-        else toast('الإعدادات تتعدّل قبل بداية المباراة');
+        else openPanel();
     };
     $('#btnStart').onclick = openLobby;
     $('#btnLobbyStart').onclick = startMatch;
@@ -187,6 +195,86 @@
     $('#btnLib').onclick = function () { location.href = '../../games.html'; };
     // مباراة جديدة: نرجع للوبي بنفس اللاعبين (المذيع يقدر يطرد أي أحد بـ×)
     $('#btnAgain').onclick = function () { $('#final').hidden = true; openLobby(); };
+    $('#btnAutoJoin').onclick = function () {
+        cfg.autoJoin = !cfg.autoJoin; writeJSON(SETTINGS_KEY, cfg); renderSetup();
+        tone(cfg.autoJoin ? 880 : 440, .12, 'triangle', .08);
+        toast(cfg.autoJoin ? 'الدخول التلقائي مفعّل — كلمة الدخول: ' + cfg.keyword : 'الدخول التلقائي متوقف');
+    };
+
+    // ---------- لوحة الإعدادات أثناء المباراة (نفس الروليت) ----------
+    var spTab = 0;
+    function openPanel() { renderSetup(); renderPanelPlayers(); $('#setPanel').classList.remove('out'); $('#setPanel').hidden = false; }
+    function closePanel() { var o = $('#setPanel'); if (o.hidden) return; o.classList.add('out'); setTimeout(function () { o.hidden = true; o.classList.remove('out'); }, 260); }
+    $('#spClose').onclick = closePanel;
+    $('#setPanel').addEventListener('click', function (e) { if (e.target === this) closePanel(); });
+    $$('.sp-tabs button').forEach(function (b) {
+        b.onclick = function () {
+            spTab = +b.dataset.tab;
+            $$('.sp-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+            $$('.sp-page').forEach(function (pg) { pg.hidden = +pg.dataset.page !== spTab; });
+            if (spTab === 1) renderPanelPlayers();
+        };
+    });
+    var KICK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>';
+    var BACK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><polyline points="3 3 3 9 9 9"></polyline></svg>';
+    // اللاعبين بترتيب ثابت (أول ما ظهروا)، فالمطرود يبقى بمكانه وعليه «مطرود» زي الروليت
+    var panelOrder = [];
+    function panelNames() {
+        S.lobby.concat(Object.keys(S.players), Object.keys(S.kicked)).forEach(function (n) { if (panelOrder.indexOf(n) < 0) panelOrder.push(n); });
+        return panelOrder.filter(function (n) { return S.players[n] || S.kicked[n]; });
+    }
+    function renderPanelPlayers() {
+        var names = panelNames(), box = $('#spPlayers');
+        $('#spCount').textContent = names.filter(function (n) { return !S.kicked[n]; }).length + ' لاعب';
+        if (!names.length) { box.innerHTML = '<div class="sp-empty">لا يوجد لاعبين</div>'; return; }
+        box.innerHTML = names.map(function (n, i) {
+            var k = !!S.kicked[n], sc = S.players[n] ? S.players[n].score : 0;
+            return '<div class="sp-p' + (k ? ' kicked' : '') + '" data-name="' + esc(n) + '"><span class="sp-num">' + (i + 1) + '</span><span class="sp-nm">' + esc(n) + '</span>' +
+                (k ? '<span class="sp-tag">مطرود</span><button class="sp-btn back" aria-label="إرجاع ' + esc(n) + '" title="إرجاع">' + BACK_SVG + '</button>'
+                   : '<span class="sp-sc">' + sc + '</span><button class="sp-btn" aria-label="طرد ' + esc(n) + '" title="طرد">' + KICK_SVG + '</button>') + '</div>';
+        }).join('');
+        $$('.sp-p', box).forEach(function (row) {
+            var n = row.dataset.name;
+            $('.sp-btn', row).onclick = function () { if (S.kicked[n]) unkickPlayer(n); else kickPlayer(n); };
+        });
+    }
+    // الطرد وسط المباراة: يطلع من الترتيب والمشاركين، وصوته بالسؤال الحالي ينشال
+    function kickPlayer(n) {
+        S.kicked[n] = S.players[n] || { id: (S.lobbyData[n] || {}).id || null, avatar: null, score: 0 };
+        delete S.players[n];
+        S.lobby = S.lobby.filter(function (x) { return x !== n; });
+        if (S.votes[n]) { delete S.votes[n]; S.order = S.order.filter(function (x) { return x !== n; }); renderVotes(); }
+        renderBoard(); renderPanelPlayers(); tone(300, .12, 'triangle', .07);
+    }
+    function unkickPlayer(n) {
+        S.players[n] = S.kicked[n]; delete S.kicked[n];
+        if (S.lobbyData[n] && S.lobby.indexOf(n) < 0) S.lobby.push(n);
+        renderBoard(); renderPanelPlayers(); tone(880, .1, 'sine', .06);
+    }
+
+    // ---------- الدخول وسط المباراة (نفس الدخول التلقائي بالروليت) ----------
+    function lateJoin(p) {
+        var name = String(p.name || p.id || '').trim();
+        if (!name || S.kicked[name] || S.players[name]) return; // اللي دخل أو صوّت قبل ما يتكرر
+        S.lobbyData[name] = { id: p.id || null, name: name, avatarUrl: p.avatarUrl || null, frame: p.frame || null, entrance: p.entrance || null };
+        if (S.lobby.indexOf(name) < 0) S.lobby.push(name);
+        S.players[name] = { id: p.id || null, avatar: p.avatarUrl || null, score: 0 };
+        showJoinPop(name);
+        if (!$('#setPanel').hidden) renderPanelPlayers();
+    }
+    var popQ = [], popBusy = false;
+    function showJoinPop(n) { popQ.push(n); if (!popBusy) nextJoinPop(); }
+    function nextJoinPop() {
+        var n = popQ.shift(), el = $('#joinPop');
+        if (!n) { popBusy = false; return; }
+        popBusy = true; tone(660, .1, 'triangle', .08);
+        var d = S.lobbyData[n] || {}, initial = Array.from(n).find(function (ch) { return /[^\s_\d]/.test(ch); }) || '?';
+        $('#jpAv').innerHTML = esc(initial) + (d.avatarUrl ? '<img src="' + esc(d.avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '');
+        $('#jpName').textContent = n;
+        el.classList.remove('out'); el.hidden = false; void el.offsetWidth;
+        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.hidden = true; el.classList.remove('out'); nextJoinPop(); }, 300); }, 3000);
+    }
+
     $('#btnEvents').onclick = function () { toast(Object.keys(S.players).length + ' لاعب شارك بالتصويت'); };
     $('#btnNext').onclick = function () {
         if (S.phase === 'vote') reveal();
@@ -304,7 +392,7 @@
         preload(S.qs.slice(0, 2), 10000).then(function () {
             preload(S.qs, 60000);
             starting = false; btn.disabled = false; btn.innerHTML = lbl;
-            S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
+            S.idx = -1; S.players = {}; S.kicked = {}; panelOrder = []; S.reported = false; S.startedAt = Date.now();
             // لاعبين اللوبي مشاركين بالمباراة (لنقاط المنصة) حتى لو ما صوّتوا
             S.lobby.forEach(function (n) { var d = S.lobbyData[n]; S.players[n] = { id: d.id, avatar: d.avatarUrl, score: 0 }; });
             $('#setup').hidden = true; $('#lobby').hidden = true; $('#final').hidden = true;
@@ -312,6 +400,9 @@
             renderBoard();
             connect();
             nextQuestion();
+            if (DEMO) [['متأخر', 3500], ['آخر واحد', 9000]].forEach(function (b, i) {
+                setTimeout(function () { if (cfg.autoJoin && S.phase !== 'end') lateJoin({ id: 'demo:late' + i, name: b[0] }); }, b[1]);
+            });
         });
     }
 
@@ -344,7 +435,8 @@
         });
         restart($('.mid'), 'enter');
         renderVotes();
-        S.timeLeft = cfg.dur; renderTimer(cfg.dur, cfg.dur);
+        S.qDur = cfg.dur;
+        S.timeLeft = S.qDur; renderTimer(S.qDur, S.qDur);
         $('#hint').style.opacity = 1;
         setNext('كشف الإجابة', false);
         SND.whoosh();
@@ -356,11 +448,11 @@
     function startVoting() {
         S.phase = 'vote';
         ['A', 'B'].forEach(function (k) { var el = side(k); el.classList.remove('enter'); el.classList.add('live'); });
-        S.endsAt = Date.now() + cfg.dur * 1000;
+        S.endsAt = Date.now() + S.qDur * 1000;
         S.tick = setInterval(function () {
             var ms = Math.max(0, S.endsAt - Date.now()), t = Math.ceil(ms / 1000);
             if (t !== S.timeLeft && t > 0 && t <= 5) SND.beep();
-            S.timeLeft = t; renderTimer(ms / 1000, cfg.dur);
+            S.timeLeft = t; renderTimer(ms / 1000, S.qDur);
             if (ms <= 0) { clearInterval(S.tick); reveal(); }
         }, 100);
         if (DEMO) demoVotes();
@@ -390,7 +482,7 @@
     }
 
     function addVote(name, choice, meta) {
-        if (S.phase !== 'vote' || !name || !choice || S.votes[name]) return;
+        if (S.phase !== 'vote' || !name || !choice || S.votes[name] || S.kicked[name]) return;
         var p = S.players[name] || (S.players[name] = { id: null, avatar: null, score: 0 });
         if (meta) { if (meta.id) p.id = meta.id; if (meta.avatar) p.avatar = meta.avatar; }
         S.votes[name] = choice; S.order.push(name);
@@ -434,7 +526,7 @@
         if (S.phase !== 'vote') return;
         clearTimers();
         S.phase = 'suspense';
-        renderTimer(0, cfg.dur);
+        renderTimer(0, S.qDur);
         $('#hint').style.opacity = .3;
         setNext('...', false);
         $('#arena').classList.add('suspense');
@@ -544,7 +636,9 @@
         if (AGP.events && typeof AGP.events.on === 'function') {
             AGP.events.on('stream:commentReceived', function (p) {
                 if (!p || typeof p.text !== 'string') return;
-                if (S.phase === 'lobby') { if (kwNorm(p.text) === kwNorm(cfg.keyword)) joinLobby(p); return; }
+                var isKw = kwNorm(p.text) === kwNorm(cfg.keyword);
+                if (S.phase === 'lobby') { if (isKw) joinLobby(p); return; }
+                if (isKw) { if (cfg.autoJoin && S.phase !== 'setup' && S.phase !== 'end') lateJoin(p); return; }
                 var choice = parseVote(p.text); if (!choice) return;
                 addVote(String(p.name || p.id), choice, { id: p.id, avatar: p.avatarUrl });
             });
