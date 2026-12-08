@@ -577,7 +577,7 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
             var gIds = G.guessers || [], iGuess = gIds.indexOf(S.me.id) >= 0, gNames = gIds.map(function (id) { var q = P(id); return q ? esc(q.name) : ''; }).filter(Boolean);
             if (iGuess && !me.guess) {
                 var caught = G.outcome === 'caught';
-                html = '<div class="card turn"><h2>🎯 وش كانت كلمة داخل السالفة؟</h2><p>' + (caught ? 'انكشفت! ' : 'نجوت من التصويت 😎 ') + 'اختار الكلمة الصح وخذ <b style="color:#fff">+1</b>، ولو غلطت كل الأغلبية تاخذ +1</p>' +
+                html = '<div class="card turn"><h2>🎯 وش كانت كلمة داخل السالفة؟</h2><p>' + (caught ? 'انكشفت! ' : 'نجوت من التصويت 😎 ') + 'اختار الكلمة الصح وخذ <b style="color:#fff">+1</b></p>' +
                     '<div class="choices">' + G.choices.map(function (w, i) { return '<button type="button" class="ch' + (S.pickGuess === i ? ' sel' : '') + '" data-pick="' + i + '">' + esc(w) + '</button>'; }).join('') + '</div>' +
                     (S.pickGuess != null ? '<div class="stick"><button class="btn" type="button" data-act="guess">تأكيد «' + esc(G.choices[S.pickGuess]) + '»</button><div class="lock">🔒 فرصة وحدة بس، والاختيار نهائي</div></div>' : '<div class="lock">اضغط على الكلمة اللي تتوقعها</div>') + '</div>' +
                     '<div class="card"><h2>التلميحات</h2>' + hintRows() + '</div>';

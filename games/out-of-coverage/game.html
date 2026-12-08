@@ -1262,7 +1262,7 @@ body.inlobby .vignette { opacity: .6; }
         }
         // sc === 'word'
         return '<div class="wlbl">كلمتنا كانت</div><div class="rs-word">' + esc(G.words ? G.words.word : '') + '</div><div class="gres">' + gs.map(function (p, i) {
-            return '<span class="r ' + (p.guessOk ? 'ok' : 'bad') + '" style="--i:' + i + '"><span class="a">' + av(p, 46) + '</span>' + esc(p.name) + ' · ' + (p.guessOk ? '✅ عرفها +1' : '❌ ما عرفها · الأغلبية +1') + '</span>';
+            return '<span class="r ' + (p.guessOk ? 'ok' : 'bad') + '" style="--i:' + i + '"><span class="a">' + av(p, 46) + '</span>' + esc(p.name) + ' · ' + (p.guessOk ? '✅ عرفها +1' : '❌ ما عرفها') + '</span>';
         }).join('') + '</div>';
     }
     function renderShow(G, k, el) {
@@ -1299,15 +1299,15 @@ body.inlobby .vignette { opacity: .6; }
         var many = gs.length > 1, caught = G.outcome === 'caught', word = done && G.words ? G.words.word : null;
         var head;
         if (done) {
-            var okN = gs.filter(function (p) { return p.guessOk; }).length, badN = gs.length - okN;
+            var okN = gs.filter(function (p) { return p.guessOk; }).length;
             head = '<div class="res" style="color:' + (G.guessOk ? '#86efac' : '#fca5a5') + '">' + (G.guessOk ? '🎯 ' + (many ? 'فيه منهم اللي عرفها!' : 'عرفها!') : '❌ ' + (many ? 'ما عرفوها!' : 'ما عرفها!')) +
-                '<small>' + [okN ? (many ? 'اللي عرفها ياخذ +1' : 'ياخذ +1') : '', badN ? 'كل الأغلبية تاخذ +' + badN : ''].filter(Boolean).join(' · ') + '</small></div>';
+                '<small>' + okN ? (many ? 'اللي عرفها ياخذ +1' : 'ياخذ +1') : 'ما ياخذ شي' + '</small></div>';
         } else {
             // شرح المرحلة بالترتيب: مين يختار، وكيف، ووش يصير لو صح ولو غلط
             head = '<div class="gh"><span class="gtag">📵 ' + (caught ? (many ? 'انكشفوا' : 'انكشف') : (many ? 'نجوا من التصويت' : 'نجا من التصويت')) + '</span>' +
                 '<b>🎯 الفرصة الأخيرة ' + (many ? 'لبرا السالفة' : 'لـ' + names[0]) + '</b>' +
                 '<span>' + (many ? 'يختارون' : 'يختار') + ' من الجوال الكلمة اللي كانت عند الأغلبية — اختيار واحد بس</span></div>' +
-                '<div class="rules"><span class="ok">✅ لو عرفها ← +1 له</span><span class="bad">❌ لو غلط ← كل الأغلبية +1</span></div>';
+                '<div class="rules"><span class="ok">✅ لو عرفها ← +1 له</span><span class="bad">❌ لو غلط ← ما ياخذ شي</span></div>';
         }
         var who = '<div class="who">' + gs.map(function (p) {
             var st = done ? (p.guessOk ? '✅ صح' : p.guess ? '❌ غلط' : 'ما اختار') : p.picked ? '✓ اختار' : 'يختار…';
