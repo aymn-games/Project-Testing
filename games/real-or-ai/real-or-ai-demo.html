@@ -746,6 +746,47 @@ button{font-family:inherit}
 .su-start:hover{filter:brightness(1.1)}
 .su-start:active{transform:scale(.97)}
 .su-start:disabled{opacity:.6;cursor:wait}
+.su-input{width:min(190px,48%);height:40px;box-sizing:border-box;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f4f2f8;font:600 14px var(--font);padding:0 16px;text-align:center;flex-shrink:0}
+.su-input:focus{outline:none;border-color:rgba(167,139,250,.5)}
+.su-input::placeholder{color:#6f6a7c}
+
+/* لوبي الدخول — نفس لوبي روليت الإقصاء (games/elimination-roulette/lobby.html) */
+.lb-hd{gap:10px;padding:clamp(6px,1.2vh,12px) 0 clamp(14px,2.6vh,26px)}
+.lb-game{font:600 clamp(14px,1.4vw,18px) var(--font);color:#a8a3b5;letter-spacing:.5px}
+.lb-wrap{flex:1;min-height:0;display:flex;padding-bottom:8px}
+.lb-card{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:26px;background:rgba(18,16,26,.72);backdrop-filter:blur(14px);border:1.5px solid rgba(167,139,250,.45);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 50px rgba(167,139,250,.12);overflow:hidden;position:relative;animation:suRise .45s ease both}
+.lb-halo{position:absolute;top:-100px;left:50%;width:460px;height:200px;margin-left:-230px;border-radius:50%;background:rgba(167,139,250,.12);filter:blur(44px);pointer-events:none}
+.lb-top{position:relative;flex-shrink:0;display:flex;flex-direction:column;gap:14px;padding:clamp(16px,2vw,24px) clamp(18px,2.2vw,28px);border-bottom:1px solid rgba(255,255,255,.06)}
+.lb-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lb-name{display:flex;align-items:center;gap:10px;font:700 clamp(18px,1.7vw,22px) var(--font);color:#a78bfa}
+.lb-name i{width:12px;height:12px;border-radius:50%;background:#a78bfa;box-shadow:0 0 14px #a78bfa}
+.lb-count{display:flex;align-items:baseline;gap:4px;padding:6px 14px;border-radius:999px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35)}
+.lb-count b{font:700 20px var(--font);color:#a78bfa;font-variant-numeric:tabular-nums}
+.lb-count span{font:500 13px var(--font);color:#a8a3b5}
+.lb-count.bump{animation:bump .4s ease}
+.lb-kw{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lb-kw-l{font:500 13px var(--font);color:#8a8596;text-align:right}
+.lb-kw-v{text-align:center;padding:10px 22px;border-radius:999px;background:rgba(167,139,250,.1);border:1.5px dashed #a78bfa;font:700 clamp(24px,3vw,36px)/1.2 var(--font);color:#a78bfa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-list{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:clamp(12px,1.6vw,20px)}
+.lb-list::-webkit-scrollbar{display:none}
+.lb-empty{height:100%;min-height:140px;box-sizing:border-box;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:#8a8596;font:500 14px var(--font);text-align:center;padding:20px}
+.lb-empty[hidden]{display:none}
+.lb-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:54px;align-items:center;gap:10px}
+.lb-grid.framed{grid-auto-rows:100px;gap:6px 10px}
+@media (max-width:760px){.lb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lb-p{min-width:0;height:100%;display:flex;align-items:center;position:relative;animation:lbIn .4s cubic-bezier(.2,1.3,.4,1) both}
+.lb-p.out{animation:lbOut .25s ease forwards}
+.lb-plain{width:100%;min-width:0;display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.lb-av{width:40px;height:40px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:rgba(139,92,246,.25);border:1.5px solid #a78bfa;box-sizing:border-box;font:700 16px var(--font);color:#fff}
+.lb-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lb-nm{flex:1;min-width:0;font:600 14px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.lb-x{width:30px;height:30px;flex-shrink:0;border:none;background:transparent;padding:0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s,transform .2s}
+.lb-x:hover{opacity:1;transform:scale(1.15)}
+.lb-frame{width:100%;min-width:0;height:100px;display:flex;justify-content:center;align-items:center;direction:ltr;overflow:visible}
+.lb-frame-box{position:relative;line-height:0}
+.lb-frame .lb-x{position:absolute;top:-4px;left:-4px;z-index:10;width:24px;height:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
+@keyframes lbIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes lbOut{to{opacity:0;transform:scale(.85)}}
 @keyframes suRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 .toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:90;padding:12px 24px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(167,139,250,.4);color:#ddd6fe;font:600 16px var(--font);box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .35s ease}
@@ -889,13 +930,49 @@ button{font-family:inherit}
               <span class="su-seg" data-key="pts" data-opts="1,2,3,5"></span>
             </div>
             <div class="su-row">
+              <span class="su-l">كلمة الدخول<small>المشاهد يكتبها بالشات عشان يدخل اللوبي</small></span>
+              <input class="su-input" id="suKeyword" maxlength="20" placeholder="اكتب كلمة الدخول" aria-label="كلمة الدخول">
+            </div>
+            <div class="su-row">
               <span class="su-l"><span><span class="su-dot"></span>طريقة التصويت</span><small>المشاهد يكتب بالشات <b dir="ltr">A · a · أ</b> للصورة الأولى، أو <b dir="ltr">B · b · ب</b> للثانية. أول صوت بس ينحسب.</small></span>
             </div>
           </section>
         </div>
       </div>
       <div class="su-foot">
-        <button class="su-start" id="btnStart">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+        <button class="su-start" id="btnStart">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوبي الدخول — نفس تنسيق لوبي روليت الإقصاء، ويعرض إطارات اللاعبين ودخولياتهم -->
+  <div class="overlay su-page" id="lobby" hidden>
+    <div class="su">
+      <div class="su-hd lb-hd">
+        <span class="lb-game">حقيقية ولا ذكاء؟</span>
+        <h2 class="su-title">لوبي الدخول</h2>
+      </div>
+      <div class="lb-wrap">
+        <section class="lb-card">
+          <span class="lb-halo"></span>
+          <div class="lb-top">
+            <div class="lb-row">
+              <span class="lb-name"><i></i>اللاعبين</span>
+              <span class="lb-count"><b id="lbCount">0</b><span>لاعب</span></span>
+            </div>
+            <div class="lb-kw">
+              <span class="lb-kw-l">كلمة الدخول · اكتبها في الشات</span>
+              <span class="lb-kw-v" id="lbKeyword"></span>
+            </div>
+          </div>
+          <div class="lb-list">
+            <div class="lb-empty" id="lbEmpty">بانتظار انضمام اللاعبين…</div>
+            <div class="lb-grid" id="lbGrid"></div>
+          </div>
+        </section>
+      </div>
+      <div class="su-foot">
+        <button class="su-start" id="btnLobbyStart">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
       </div>
     </div>
   </div>
@@ -923,14 +1000,16 @@ button{font-family:inherit}
 
     // ---------- الإعدادات ----------
     var SETTINGS_KEY = 'roa-setup';
-    var cfg = Object.assign({ count: 10, dur: 20, pts: 1, sound: true }, readJSON(SETTINGS_KEY, {}));
+    var cfg = Object.assign({ count: 10, dur: 20, pts: 1, sound: true, keyword: 'دخول' }, readJSON(SETTINGS_KEY, {}));
 
     function readJSON(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
     function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
     // ---------- الحالة ----------
     var S = {
-        phase: 'setup',      // setup | intro | vote | suspense | reveal | end
+        phase: 'setup',      // setup | lobby | loading | intro | vote | suspense | reveal | end
+        lobby: [],           // أسماء اللي دخلوا اللوبي بالترتيب
+        lobbyData: {},       // name -> {id, name, avatarUrl, frame, entrance}
         qs: [], idx: -1,
         votes: {},           // name -> 'A' | 'B'  (السؤال الحالي)
         order: [],           // ترتيب المصوّتين بالسؤال الحالي
@@ -1058,6 +1137,9 @@ button{font-family:inherit}
         $('#suLiveT').textContent = DEMO ? 'وضع المعاينة' : has ? (saved.platform === 'phone' ? 'غرفة الجوالات ' : 'البث: @') + saved.username : 'غير متصل بالبث';
         $('#suLink').hidden = has || DEMO;
     }
+    var kwInput = $('#suKeyword');
+    kwInput.value = cfg.keyword || '';
+    kwInput.addEventListener('input', function () { cfg.keyword = kwInput.value.trim(); writeJSON(SETTINGS_KEY, cfg); });
     function saveSetup() { writeJSON(SETTINGS_KEY, cfg); renderSetup(); tone(800, .05, 'sine', .05); }
     $$('.su-counter').forEach(function (c) {
         c.addEventListener('click', function (e) {
@@ -1077,16 +1159,93 @@ button{font-family:inherit}
         t.addEventListener('click', function () { cfg[t.dataset.key] = !cfg[t.dataset.key]; saveSetup(); });
     });
     renderSetup();
-    $('#btnSettings').onclick = function () { if (S.phase === 'setup' || S.phase === 'end') { renderSetup(); $('#setup').hidden = false; } else toast('الإعدادات تتعدّل قبل بداية المباراة'); };
-    $('#btnStart').onclick = startMatch;
+    $('#btnSettings').onclick = function () {
+        if (S.phase === 'setup' || S.phase === 'end' || S.phase === 'lobby') { $('#lobby').hidden = true; $('#final').hidden = true; S.phase = 'setup'; renderSetup(); $('#setup').hidden = false; }
+        else toast('الإعدادات تتعدّل قبل بداية المباراة');
+    };
+    $('#btnStart').onclick = openLobby;
+    $('#btnLobbyStart').onclick = startMatch;
     $('#btnExit').onclick = function () { if (confirm('الخروج من المباراة؟')) location.href = '../../games.html'; };
     $('#btnLib').onclick = function () { location.href = '../../games.html'; };
-    $('#btnAgain').onclick = function () { $('#final').hidden = true; renderSetup(); $('#setup').hidden = false; S.phase = 'setup'; };
+    // مباراة جديدة: نرجع للوبي بنفس اللاعبين (المذيع يقدر يطرد أي أحد بـ×)
+    $('#btnAgain').onclick = function () { $('#final').hidden = true; openLobby(); };
     $('#btnEvents').onclick = function () { toast(Object.keys(S.players).length + ' لاعب شارك بالتصويت'); };
     $('#btnNext').onclick = function () {
         if (S.phase === 'vote') reveal();
         else if (S.phase === 'reveal') nextQuestion();
     };
+
+
+    // ---------- لوبي الدخول ----------
+    // المشاهد يكتب كلمة الدخول بالشات فيدخل اللوبي ببطاقته: بإطاره لو عنده إطار
+    // مفعّل (AGP.playerCard)، وتطلع دخوليته (AGP.entrance) أول ما يدخل.
+    function kwNorm(t) {
+        return String(t || '').normalize('NFKC').trim().toLowerCase()
+            .replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+            .replace(/[^\p{L}\p{N}]/gu, '');
+    }
+    function openLobby() {
+        if (!kwNorm(cfg.keyword)) { toast('اكتب كلمة الدخول أول'); kwInput.focus(); return; }
+        clearTimers();
+        S.phase = 'lobby';
+        $('#setup').hidden = true; $('#final').hidden = true; $('#lobby').hidden = false;
+        $('#lbKeyword').textContent = cfg.keyword;
+        renderLobby();
+        connect();
+        if (DEMO) demoLobby();
+    }
+    function frameSize(grid) {
+        var cols = innerWidth <= 760 ? 2 : 5, w = grid.clientWidth || 900;
+        return Math.max(20, Math.floor((w - 10 * (cols - 1)) / cols / 4.96)); // نفس نسبة بطاقة الروليت
+    }
+    function lobbyCard(name, isNew) {
+        var d = S.lobbyData[name], el = document.createElement('div');
+        el.className = 'lb-p'; el.dataset.name = name;
+        if (!isNew) el.style.animation = 'none';
+        var x = '<button class="lb-x" aria-label="طرد ' + esc(name) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>';
+        if (d.frame && d.frame.imageFilename && AGP.playerCard) {
+            var html = AGP.playerCard.renderHtml({ id: d.id, name: d.name, avatarUrl: d.avatarUrl, frame: d.frame }, { showFrame: true, basePath: '../../', size: frameSize($('#lbGrid')) });
+            el.innerHTML = '<div class="lb-frame"><div class="lb-frame-box">' + html + x + '</div></div>';
+        } else {
+            var initial = Array.from(name).find(function (ch) { return /[^\s_\d]/.test(ch); }) || '?';
+            el.innerHTML = '<div class="lb-plain"><span class="lb-av">' + esc(initial) +
+                (d.avatarUrl ? '<img src="' + esc(d.avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') +
+                '</span><span class="lb-nm">' + esc(name) + '</span>' + x + '</div>';
+        }
+        $('.lb-x', el).onclick = function () { kickLobby(name); };
+        return el;
+    }
+    function renderLobby(newName) {
+        var grid = $('#lbGrid');
+        grid.classList.toggle('framed', S.lobby.some(function (n) { var f = S.lobbyData[n].frame; return f && f.imageFilename; }));
+        grid.innerHTML = '';
+        S.lobby.forEach(function (n) { grid.appendChild(lobbyCard(n, n === newName)); });
+        if (AGP.playerCard) AGP.playerCard.fitAllNames(grid);
+        $('#lbEmpty').hidden = S.lobby.length > 0;
+        $('#lbCount').textContent = S.lobby.length;
+        if (newName) restart($('.lb-count'), 'bump');
+    }
+    function joinLobby(p) {
+        var name = String(p.name || p.id || '').trim();
+        if (!name || S.lobby.indexOf(name) >= 0) return;
+        S.lobbyData[name] = { id: p.id || null, name: name, avatarUrl: p.avatarUrl || null, frame: p.frame || null, entrance: p.entrance || null };
+        S.lobby.push(name);
+        renderLobby(name);
+        tone(660, .08, 'sine', .06); tone(990, .12, 'sine', .05, null, .07);
+        // الدخولية (لو عنده وحدة مفعّلة) — agp-entrance يمنع تكرارها لنفس اللاعب
+        if (p.entrance && AGP.entrance) {
+            var pl = S.lobbyData[name];
+            if (DEMO) AGP.entrance.preview(pl); else AGP.entrance.play(pl, { rejoin: true });
+        }
+    }
+    function kickLobby(name) {
+        var el = $('.lb-p[data-name="' + (window.CSS && CSS.escape ? CSS.escape(name) : name) + '"]');
+        S.lobby = S.lobby.filter(function (n) { return n !== name; });
+        var done = function () { renderLobby(); };
+        if (el) { el.classList.add('out'); setTimeout(done, 240); } else done();
+    }
+    var lbResize;
+    addEventListener('resize', function () { clearTimeout(lbResize); lbResize = setTimeout(function () { if (S.phase === 'lobby') renderLobby(); }, 200); });
 
     // ---------- المباراة ----------
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -1121,14 +1280,16 @@ button{font-family:inherit}
         if (starting) return;
         clearTimers();
         S.qs = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
-        var btn = $('#btnStart'), lbl = btn.innerHTML;
+        var btn = $('#btnLobbyStart'), lbl = btn.innerHTML;
         starting = true; btn.disabled = true; btn.textContent = 'جاري تحميل الصور…';
         // أول سؤالين لازم يجهزون، والباقي يكمّل تحميله بالخلفية وقت اللعب
         preload(S.qs.slice(0, 2), 10000).then(function () {
             preload(S.qs, 60000);
             starting = false; btn.disabled = false; btn.innerHTML = lbl;
             S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
-            $('#setup').hidden = true; $('#final').hidden = true;
+            // لاعبين اللوبي مشاركين بالمباراة (لنقاط المنصة) حتى لو ما صوّتوا
+            S.lobby.forEach(function (n) { var d = S.lobbyData[n]; S.players[n] = { id: d.id, avatar: d.avatarUrl, score: 0 }; });
+            $('#setup').hidden = true; $('#lobby').hidden = true; $('#final').hidden = true;
             $('#qTotal').textContent = S.qs.length;
             renderBoard();
             connect();
@@ -1365,6 +1526,7 @@ button{font-family:inherit}
         if (AGP.events && typeof AGP.events.on === 'function') {
             AGP.events.on('stream:commentReceived', function (p) {
                 if (!p || typeof p.text !== 'string') return;
+                if (S.phase === 'lobby') { if (kwNorm(p.text) === kwNorm(cfg.keyword)) joinLobby(p); return; }
                 var choice = parseVote(p.text); if (!choice) return;
                 addVote(String(p.name || p.id), choice, { id: p.id, avatar: p.avatarUrl });
             });
@@ -1380,6 +1542,17 @@ button{font-family:inherit}
                 var right = Math.random() < .62;
                 addVote(n, right ? q.answer : (q.answer === 'A' ? 'B' : 'A'));
             }, 400 + i * (cfg.dur * 700 / bots.length));
+        });
+    }
+    // بوتات تدخل اللوبي: وحدة بدخولية، وثنتين بإطار، والباقي بدون
+    function demoLobby() {
+        var looks = [
+            { entrance: { templateKey: 'royal', entranceText: 'وصل الملك 👑', color: 'gold' }, frame: { imageFilename: 'frame-azooz.png' } },
+            { frame: { imageFilename: 'frame-al-ahli.png' } },
+            {}, {}, { frame: { imageFilename: 'frame-blue-kitty.png' } }, {}, {}, {}, {}, {}
+        ];
+        shuffle(BOTS).slice(0, looks.length).forEach(function (n, i) {
+            later(function () { if (S.phase === 'lobby') joinLobby(Object.assign({ id: 'demo:' + i, name: n }, looks[i])); }, i === 0 ? 700 : 4900 + i * 650);
         });
     }
     if (DEMO) toast('وضع المعاينة — أصوات تجريبية');
