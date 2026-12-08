@@ -165,6 +165,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
 
       <div class="ksCard" style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:30px 40px">
         {{ ctaEl }}
+        {{ alertEl }}
         {{ turnEl }}
         <div style="display:flex;align-items:center;gap:14px">
           <span style="display:flex;align-items:center;gap:10px;height:56px;padding:0 26px;border-radius:999px;background:rgba(139,92,246,.14);border:1px solid rgba(167,139,250,.4);font:900 34px 'Zain';color:#ddd6fe;padding-top:4px;box-sizing:border-box"><span style="font:900 40px 'Zain';color:#fff">{{ lenNum }}</span>{{ lenTxt }}</span>
@@ -509,7 +510,7 @@ class Component extends DCLogic {
     if(this.leadPts()>=s.goal) return this.finish();
     this._lastSolver=s.result&&s.result.type==='solve'?s.result.by:null; this._lastTurn=s.turn||[];
     this.setState({phase:'await',lastAns:s.word?{word:s.word,cat:s.cat&&s.cat.name,by:this._lastSolver}:null,turn:null,rest:null,cat:null,word:'',tiles:[],wrong:[],feed:[],result:null}); }
-  goRound(){ clearTimeout(this._nt); clearTimeout(this._it); clearInterval(this._ti); const s=this.state; if(s.winOpen) return;
+  goRound(){ this._miss={}; clearTimeout(this._alt); if(this.state.alert) this.setState({alert:null}); clearTimeout(this._nt); clearTimeout(this._it); clearInterval(this._ti); const s=this.state; if(s.winOpen) return;
     if(this.leadPts()>=s.goal) return this.finish(); // أحد وصل نقاط الفوز
     const {cat,word}=this.pickWord();
     const tiles=Array.from(word).map(ch=>({ch,letter:KS.isLetter(ch),open:!KS.isLetter(ch),by:null,hint:false}));
@@ -567,7 +568,7 @@ class Component extends DCLogic {
     if(!hit.length){ if(T.some(t=>t.letter&&KS.tileHas(t.ch,key))) return; // مكشوف من قبل
       const shown=key; if(s.wrong.includes(shown)) return; this.setState(st=>({wrong:[...st.wrong,shown]})); this.tone(180,.18,'sawtooth',.05); return; }
     if(hit.length===h.length){ // آخر حرف: ممنوع لحاله
-      const now=Date.now(); if(now-(this._lastWarn||0)<1500) return; this._lastWarn=now;
+      this.miss('last'); const now=Date.now(); if(now-(this._lastWarn||0)<1500) return; this._lastWarn=now;
       this.pushFeed({type:'block',user,ch:T[hit[0]].ch}); this.tone(330,.2,'triangle',.08); return; }
     this.reveal(hit,user,false); this.addPts(user,LETTER_PT); this.pushFeed({type:'reveal',user,ch:T[hit[0]].ch,n:hit.length}); this.logEv('reveal',user,T[hit[0]].ch); }
   addPts(user,n){ this.setState(s=>({scores:{...s.scores,[user]:Math.round(((s.scores[user]||0)+n)*100)/100}})); }
@@ -591,8 +592,19 @@ class Component extends DCLogic {
     if(s.phase!=='play'||!s.players.includes(user)) return;
     if(s.turn&&!s.turn.includes(user)) return; // مو دوره
     if(s.rest===user) return; // كشف الكلمة اللي فاتت — يرتاح هالكلمة
-    if(KS.sameWord(text,s.word)) return this.solve(user);
-    const key=KS.parseLetter(text); if(key) this.tryLetter(user,key); }
+    // الكلمة كاملة تنقبل بس إذا بقى آخر حرف — قبلها ترفض حتى لو صحيحة
+    const last=this.isLast(), key=KS.parseLetter(text);
+    if(KS.sameWord(text,s.word)){ if(last) return this.solve(user); return this.miss('early'); }
+    if(key) return this.tryLetter(user,key);
+    if(!last&&this.looksLikeGuess(text)) this.miss('early'); }
+  // رسالة شكلها محاولة للكلمة كاملة: نفس عدد الكلمات وطولها قريب من الجواب
+  looksLikeGuess(text){ const t=KS.norm(text).replace(/\s+/g,' ').trim(), w=KS.norm(this.state.word).replace(/\s+/g,' ').trim();
+    if(!/[ء-ي]/.test(t)) return false; const n=x=>x.replace(/ /g,'').length;
+    return t.split(' ').length===w.split(' ').length&&n(t)>=3&&Math.abs(n(t)-n(w))<=2; }
+  // تنبيه كبير بالشاشة بس لو تكرر الغلط كثير: 3 مرات خلال 12 ثانية، ومو أكثر من مرة كل 7 ثواني
+  miss(kind){ const now=Date.now(), m=this._miss||(this._miss={}); const arr=(m[kind]||[]).filter(t=>now-t<12000); arr.push(now); m[kind]=arr;
+    if(arr.length<3||now-(this._alertAt||0)<7000) return; this._alertAt=now; m[kind]=[];
+    this.setState({alert:{kind,id:now}}); this.tone(kind==='last'?440:300,.22,'triangle',.08); clearTimeout(this._alt); this._alt=setTimeout(()=>this.setState({alert:null}),3800); }
   autoJoinPlayer(user,p){ if(!user||this.everIn.has(user)) return; if(SETUP.who==='المتابعين فقط'&&!p.isFollower) return;
     if(this.state.players.length>=this.maxPlayers()) return this.toastMsg('اكتمل العدد');
     this.everIn.add(user); this.participants.add(user); try{ window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(user)); }catch(e){}
@@ -754,7 +766,7 @@ class Component extends DCLogic {
     const steps=[
       [s.turnN?'أصحاب الدور بس يكتبون':'كل اللاعبين يكتبون', s.turnN?'قبل كل كلمة السكرول يختار أصحاب الدور، وبس كتابتهم بالشات تنحسب.':'كل لاعب بالمباراة يكتب بالشات ويشارك بكل كلمة.'],
       ['اكتب حرف حرف','اكتب حرف واحد وينكشف مكانه — بالحرف أو باسمه: «س» أو «سين»، «ت» أو «تاء» كلها تنقبل.'],
-      ['آخر حرف = الكلمة كاملة','إذا بقى آخر حرف ما ينقبل لحاله — اكتب الكلمة كاملة وخذ نقاطها.'],
+      ['آخر حرف = الكلمة كاملة','الكلمة كاملة ما تنقبل إلا إذا بقى آخر حرف، وآخر حرف ما ينقبل لحاله — وقتها اكتب الكلمة كاملة وخذ نقاطها.'],
       ['الفوز بالنقاط','كل حرف تكشفه بربع نقطة (المكرر مرة وحدة)، والإجابة كاملة بنقطة لكل كلمة فيها. أول واحد يوصل '+s.goal+' نقاط يفوز.']];
     const narrow=(s.vw||innerWidth)<820;
     return h('div',{key:'how',style:{position:'fixed',inset:0,zIndex:1000,display:'grid',placeItems:'center',padding:16,boxSizing:'border-box',background:'rgba(4,3,8,.78)',backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)',animation:out?'fadeOut .26s ease forwards':'fade .3s ease'}},
@@ -775,6 +787,14 @@ class Component extends DCLogic {
             h('span',{key:'l'},'لا تعرض هذا التنبيه مرة ثانية')]),
           h('button',{key:'ok',onClick:()=>this.closeHow(),style:{minWidth:220,height:54,padding:'0 40px',border:'none',borderRadius:999,cursor:'pointer',font:'800 18px '+F,color:'#fff',background:'linear-gradient(180deg,#8f80dc,#7a6bc8)',boxShadow:'0 6px 16px rgba(0,0,0,.28)'}},'فهمت')])]));
   }
+  alertEl(){ const s=this.state, h=React.createElement, a=s.alert; if(!a||s.phase!=='play') return null; const last=a.kind==='last';
+    return h('div',{key:'al'+a.id,style:{position:'absolute',inset:0,zIndex:6,borderRadius:34,display:'grid',placeItems:'center',pointerEvents:'none',background:'rgba(12,11,18,.55)',animation:'fade .25s ease'}},
+      h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',gap:10,maxWidth:'88%',padding:'30px 60px 24px',boxSizing:'border-box',borderRadius:36,textAlign:'center',
+        background:last?'linear-gradient(180deg,rgba(60,48,20,.96),rgba(38,30,14,.96))':'linear-gradient(180deg,rgba(58,34,40,.96),rgba(36,22,28,.96))',border:last?'2px solid rgba(251,211,141,.6)':'2px solid rgba(240,160,160,.55)',
+        boxShadow:'0 24px 70px rgba(0,0,0,.55)',animation:'ksPop .5s cubic-bezier(.2,1.25,.35,1) both'}},[
+        h('span',{key:'i',style:{fontSize:64,lineHeight:1}},last?'🔥':'✋'),
+        h('span',{key:'a',style:{font:"900 60px/1.15 'Zain'",color:last?'#fde9b8':'#fbd5d5'}},last?'اكتبوا الكلمة كاملة الحين!':'اكتبوا حرف حرف!'),
+        h('span',{key:'b',style:{font:"800 30px/1.3 'Zain'",color:last?'#f3d48f':'#eaa9a9'}},last?'باقي حرف واحد — الحرف لحاله ما ينقبل':'الكلمة كاملة ما تنقبل إلا إذا بقى آخر حرف')])); }
   ctaEl(){ const s=this.state, h=React.createElement; if(s.phase!=='ready'&&s.phase!=='await') return null;
     const ready=s.phase==='ready', label=ready?'بدء المباراة':s.turnN?'اختيار اللاعبين':'الكلمة التالية';
     const sub=ready?s.players.length+' لاعب · الفوز عند '+s.goal+' نقاط':'الكلمة '+(s.round+1)+' · المتصدر '+fmtPts(this.leadPts())+' من '+s.goal;
@@ -795,7 +815,7 @@ class Component extends DCLogic {
     if(s.rest&&s.phase==='play') return {stTxt:s.rest+' كشف اللي فاتت ويرتاح هالكلمة — المجال للباقين',stBg:'rgba(255,255,255,.05)',stBd:'rgba(255,255,255,.2)',stFg:'#fff',stAn:'none'};
     if(s.turn&&s.phase==='play') return {stTxt:'بس أصحاب الدور يلعبون — حرف أو الكلمة كاملة',stBg:'rgba(255,255,255,.05)',stBd:'rgba(255,255,255,.2)',stFg:'#fff',stAn:'none'};
     if(s.phase==='pick') return {stTxt:'السكرول يختار أصحاب الدور…',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'};
-    return {stTxt:'كل حرف بربع نقطة — والكلمة كاملة بنقطة لكل كلمة فيها',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'}; }
+    return {stTxt:'اكتبوا حرف حرف — الكلمة كاملة تنقبل بس عند آخر حرف',stBg:'rgba(255,255,255,.04)',stBd:'rgba(255,255,255,.12)',stFg:'#e7e3ef',stAn:'none'}; }
   timerVals(){ const s=this.state, T=s.total0||s.roundSec, left=['intro','count','ready','await'].includes(s.phase)?s.roundSec:s.left, pct=T?Math.max(0,Math.min(1,left/T)):0;
     const col=s.phase!=='play'?'#a78bfa':left<=5?'#f87171':left<=Math.min(15,T/3)?'#fbbf24':'#34d399';
     return { tNum:String(Math.max(0,left)), tFs:String(Math.max(0,left)).length>2?64:86, tOff:(540.35*(1-pct)).toFixed(1), tCol:col, tBd:s.phase==='play'&&left<=5?'rgba(248,113,113,.55)':'rgba(255,255,255,.09)', tBeat:s.phase==='play'&&left<=5&&left>0?'ksBeat 1s ease-in-out infinite':'none' }; }
@@ -845,7 +865,7 @@ class Component extends DCLogic {
       joinPop:!!S.joinPop, jpName:S.joinPop||'', jpIni:ini(S.joinPop), ...(()=>{ const a=this.av(S.joinPop); return {jpAv:a.av,jpOp:a.op}; })(), jpAn:S.joinPopOut?'slideUp .3s ease forwards':'slideDown .4s cubic-bezier(.2,1.25,.35,1)',
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), scale:S.scale, fx:this.buildFx(), ...(()=>{ const L=this.layout(); return { stW:S.sw.toFixed(1), stH:S.sh.toFixed(1), stCols:S.portrait?'minmax(0,1fr)':'minmax(0,1fr) 440px', stRows:S.portrait?'minmax(0,1fr) '+Math.round(L.boardH)+'px':'minmax(0,1fr)', topCols:L.side+'px minmax(0,1fr) '+L.side+'px', topH:L.topH }; })(),
       leadNow:fmtPts(this.leadPts()), goal:S.goal, roundPct:Math.min(100,this.leadPts()/S.goal*100).toFixed(1),
-      catEl:this.catEl(), ctaEl:this.ctaEl(), howEl:this.howEl(), tilesEl:this.tilesEl(), turnEl:this.turnEl(), pickEl:this.pickEl(), lenNum:n||'—', lenTxt:n?this.lenText(n):'', wordsMulti:wc>1, wordsTxt:wc===2?'كلمتين':wc+' كلمات',
+      catEl:this.catEl(), ctaEl:this.ctaEl(), alertEl:this.alertEl(), howEl:this.howEl(), tilesEl:this.tilesEl(), turnEl:this.turnEl(), pickEl:this.pickEl(), lenNum:n||'—', lenTxt:n?this.lenText(n):'', wordsMulti:wc>1, wordsTxt:wc===2?'كلمتين':wc+' كلمات',
       wrong:S.wrong.map(ch=>({ch})), noWrong:!S.wrong.length, wrongOp:S.phase==='play'||S.wrong.length?1:.35,
       showStatus:S.phase!=='result', showResult:S.phase==='result', ...this.status(), feedEl:this.feedEl(), resultEl:this.resultEl(),
       countOpen:S.phase==='count', countEl:this.countEl(),
