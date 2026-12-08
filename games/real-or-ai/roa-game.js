@@ -632,15 +632,7 @@
         $('#winCards').innerHTML = winners.length ? winners.map(function (w) { return winCardFor(w, winners.length, total); }).join('')
             : '<div class="win-none">ما أحد جاوب صح بهالمباراة</div>';
     }
-    function confetti() {
-        var cols = ['#fbbf24', '#a78bfa', '#34d399', '#f472b6', '#60a5fa', '#fde68a'], r = function (a, b) { return a + Math.random() * (b - a); }, h = '';
-        for (var i = 0; i < 70; i++) {
-            h += '<span style="left:' + r(0, 100) + '%;width:' + r(8, 14) + 'px;height:' + r(12, 22) + 'px;border-radius:' + (i % 3 ? '2px' : '50%') + ';background:' + cols[i % cols.length] +
-                ';--r:' + r(-540, 540) + 'deg;--t:' + r(3.5, 6).toFixed(2) + 's;--dl:' + r(0, 2.5).toFixed(2) + 's"></span>';
-        }
-        $('#winCf').innerHTML = h;
-    }
-    function closeWin() { $('#final').hidden = true; $('#winCf').innerHTML = ''; var v = $('#winVid video'); if (v) { v.pause(); v.remove(); } }
+    function closeWin() { $('#final').hidden = true; var v = $('#winVid video'); if (v) { v.pause(); v.remove(); } }
     function endMatch() {
         clearTimers();
         S.phase = 'end';
@@ -661,7 +653,6 @@
             var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); // لو المتصفح منع الصوت يكمل بدونه
         }
         renderWinCards(winners);
-        confetti();
         $('#final').hidden = false;
         SND.win();
         reportPoints(winners);
