@@ -791,7 +791,7 @@ export function createStage(container, getFrame, opts) {
         // التخمين الأخير: كل اللي برا السالفة يختارون، والكاميرا على المكشوف منهم (أو أولهم لو ما انكشف أحد)
         const gIds = (G && G.guessers) || [], guessK = k === 'guess' || k === 'guessed';
         // الانكشاف: أول BOARD_MS لوحة النتيجة بشاشة البث، وبعدها الكاميرا على اللي برا السالفة (لو المتّهم بريء تروح للي برا السالفة الحقيقي)
-        const BOARD_MS = 2600, outs = (G && G.outs) || [];
+        const BOARD_MS = 0, outs = (G && G.outs) || [];   // مشهد برا السالفة بشاشة البث يغطي من أول الانكشاف (game.html ← renderShow)
         const realOut = k === 'unmask' && el >= BOARD_MS && G && !G.accusedOut && outs.length ? outs[0] : null;
         const accused = G && (realOut || (guessK && gIds.length ? (gIds.indexOf(G.accused) >= 0 ? G.accused : gIds[0]) : G.accused));
         const aOut = G && (guessK || realOut ? true : G.accusedOut);

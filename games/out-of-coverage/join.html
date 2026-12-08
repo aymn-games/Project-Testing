@@ -569,8 +569,9 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
         }
         else if (k === 'reveal') html = '<div class="card big"><div class="e">🥁</div><h2>لحظة الكشف…</h2><p>تابع شاشة البث</p></div>';
         else if (k === 'unmask') {
-            var a = P(G.accused), mine = G.accused === S.me.id;
-            html = '<div class="card big"><div class="e">' + (G.accusedOut ? '📵' : '📶') + '</div><h2>' + (mine ? 'الأصوات عليك!' : esc(a ? a.name : '')) + '</h2><p>' + (G.accusedOut ? (mine ? 'انكشفت!' : 'طلع برا السالفة!') : 'طلع بريء!') + '</p></div>';
+            // نفس مشهد شاشة البث: مين كان برا السالفة (حتى لو ما أحد انكشف بالتصويت)
+            var oIds = G.outs || [], iOut = oIds.indexOf(S.me.id) >= 0, oNames = oIds.map(function (id) { var q = P(id); return q ? esc(q.name) : ''; }).filter(Boolean);
+            html = '<div class="card big"><div class="e">📵</div><h2>' + (iOut ? 'كنت برا السالفة!' : oNames.join(' و')) + '</h2><p>' + (iOut ? (G.accusedOut && G.accused === S.me.id ? 'انكشفت!' : 'تابع شاشة البث') : (oNames.length > 1 ? 'كانوا برا السالفة' : 'كان برا السالفة')) + '</p></div>';
         }
         else if (k === 'guess') {
             var gIds = G.guessers || [], iGuess = gIds.indexOf(S.me.id) >= 0, gNames = gIds.map(function (id) { var q = P(id); return q ? esc(q.name) : ''; }).filter(Boolean);

@@ -214,42 +214,6 @@ button { font-family: inherit; cursor: pointer; }
 .gw.fade { opacity: .38; }
 .guessp .res { font-size: 34px; font-weight: 800; text-shadow: 0 3px 14px rgba(0,0,0,.75); }
 
-/* لوحة «نتيجة التصويت» (الكشف): بطاقة لكل لاعب جاته أصوات من الأكثر، وتحتها مين صوّت عليه.
-   صاحب الأعلى يضيء، وبالانكشاف ينكتب عليه برا السالفة أو بريء، وتحت مين اللي بيجاوب */
-.tallyp { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); width: min(1180px, calc(100% - 36px)); max-height: calc(100% - 140px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.tallyp .th { text-align: center; font-size: 30px; font-weight: 800; text-shadow: 0 3px 14px rgba(0,0,0,.8); }
-.tallyp .th small { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; color: #ddd6f3; }
-.tallyp .tg { width: 100%; display: grid; grid-template-columns: repeat(var(--tc, 3), minmax(0, 1fr)); gap: 22px 12px; padding-top: 16px; overflow: hidden; }
-.tallyp .tc { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; min-width: 0; border-radius: 22px; background: linear-gradient(180deg, rgba(59,50,99,.94), rgba(41,34,74,.94)); border: 3px solid rgba(214,202,255,.24); box-shadow: inset 0 -6px 0 rgba(10,6,30,.45), 0 10px 22px rgba(0,0,0,.42); opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .35s, transform .35s, border-color .35s, box-shadow .35s; }
-.tallyp .tc.on { opacity: 1; transform: none; }
-.tallyp .tc.top { border-color: #fff1d6; box-shadow: inset 0 -6px 0 rgba(10,6,30,.45), 0 0 0 4px rgba(255,241,214,.25), 0 14px 30px rgba(0,0,0,.5); }
-.tallyp .tc.out { border-color: #ff6b6b; background: linear-gradient(180deg, rgba(110,40,52,.95), rgba(70,26,38,.95)); }
-.tallyp .tc.inn { border-color: #7fb0ff; background: linear-gradient(180deg, rgba(40,62,110,.95), rgba(28,42,80,.95)); }
-.tallyp .tt { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tallyp .tt .ph { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid rgba(255,255,255,.35); }
-.tallyp .tt b { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tallyp .tt .n { flex: none; min-width: 46px; height: 46px; padding: 0 8px; display: grid; place-items: center; border-radius: 14px; background: #f4f2f8; color: #241c45; font-size: 26px; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(36,28,69,.25); }
-.tallyp .tt .n small { display: none; }
-.tallyp .flag { position: absolute; top: -14px; right: 14px; padding: 2px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #fff1d6; color: #3a2a12; }
-.tallyp .tc.out .flag { background: #ff6b6b; color: #fff; } .tallyp .tc.inn .flag { background: #7fb0ff; color: #0f1d3a; }
-.tallyp .by { display: flex; flex-wrap: wrap; gap: 5px; }
-.tallyp .by > span { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 9px 2px 3px; border-radius: 999px; background: rgba(14,10,30,.55); font-size: 13.5px; font-weight: 700; color: #e4dcff; }
-.tallyp .by > span i { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: none; font-style: normal; }
-.tallyp .by > span em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tallyp .by .lbl { padding: 2px 4px; background: none; color: var(--mute); font-size: 12.5px; }
-.tallyp.many .tt .ph { width: 34px; height: 34px; border-width: 2px; } .tallyp.many .tt b { font-size: 16px; } .tallyp.many .tt .n { min-width: 34px; height: 34px; font-size: 19px; border-radius: 10px; }
-.tallyp.many .tc { padding: 8px 10px; gap: 5px; border-radius: 16px; } .tallyp.many .by > span { font-size: 12px; } .tallyp.many .by > span i { width: 18px; height: 18px; }
-.tallyp .nov { font-size: 15px; font-weight: 700; color: var(--mute); text-align: center; }
-.tallyp .tf { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; text-align: center; font-weight: 800; text-shadow: 0 3px 16px rgba(0,0,0,.9), 0 0 2px #000; animation: rise .4s ease both; }
-.tallyp .tf .l1 { font-size: 32px; line-height: 1.25; }
-.tallyp .tf .l2 { font-size: 25px; line-height: 1.3; }
-.tallyp .tf .l3 { font-size: 17px; font-weight: 800; color: #ece6ff; letter-spacing: .2px; }
-.tallyp .tf mark { padding: 0 .35em; margin: 0 .12em; border-radius: 10px; color: #fff; font-weight: 900; text-shadow: 0 2px 6px rgba(0,0,0,.35); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.tallyp.many .tf .l1 { font-size: 26px; } .tallyp.many .tf .l2 { font-size: 21px; } .tallyp.many .tf .l3 { font-size: 15px; } .tallyp.many .tf { gap: 5px; }
-.tallyp .tf mark.out { background: linear-gradient(180deg, #ff6b6b, #d93a4a); box-shadow: 0 4px 14px rgba(217,58,74,.45); }
-.tallyp .tf mark.inn { background: linear-gradient(180deg, #6ea8ff, #3b6fd8); box-shadow: 0 4px 14px rgba(59,111,216,.45); }
-.tallyp .tf mark.tie { background: linear-gradient(180deg, #fbbf24, #d98c0a); color: #2a1a00; text-shadow: none; box-shadow: 0 4px 14px rgba(217,140,10,.4); }
-
 /* نقاط الجولة (بين الجولات): الكلمتين ومين كان برا السالفة، وترتيب اللاعبين بمجموعهم ونقاط هالجولة */
 .scorep { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -48%); width: min(1060px, calc(100% - 36px)); max-height: calc(100% - 120px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 24px 26px; border-radius: 30px; background: linear-gradient(180deg, rgba(22,18,36,.92), rgba(14,12,24,.94)); border: 2px solid rgba(214,202,255,.16); box-shadow: 0 30px 80px rgba(0,0,0,.55); backdrop-filter: blur(8px); animation: rise .4s ease both; }
 .scorep .sh { text-align: center; }
@@ -333,6 +297,70 @@ button { font-family: inherit; cursor: pointer; }
 /* نافذة «إعدادات المباراة» بزر «ابدأ المباراة» باللوبي (نفس «اختر الأدوار» بقرية المافيا): العنوان يمين والعنصر يسار */
 .msdlg .box { width: min(480px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; text-align: right; }
 /* الشاشة العريضة: صفوف الإعدادات عمودين (6 خيارات) عشان النافذة ما تطول وتنقص من تحت */
+/* ===== مشاهد ما بعد التصويت (renderShow): كل مشهد 5 ثواني، كلام قليل وحركة واضحة =====
+   1) الأكثر تصويت (أعلى 3)  2) الحكم: البطاقات تنقلب (برا السالفة / بريء، أو «كلهم أبرياء»)
+   3) برا السالفة وشخصيته واللي صوّتوا عليه (+1)  4) اختار ولا ما اختار  5) وش كانت كلمتنا */
+.rshow { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(16px, 3vh, 34px); padding: 90px 24px 70px; box-sizing: border-box; pointer-events: none;
+    background: radial-gradient(ellipse 70% 65% at 50% 52%, rgba(14,10,28,.86), rgba(6,4,14,.96)); font-family: 'Zain', 'IBM Plex Sans Arabic', system-ui, sans-serif; animation: fade .5s ease both; }
+.rshow .rs-h { font-size: clamp(30px, 3.4vw, 50px); font-weight: 900; color: #fff; text-shadow: 0 4px 22px rgba(0,0,0,.7); animation: rsDrop .6s cubic-bezier(.2,1.4,.4,1) both; }
+.rshow .rs-h.red { color: #ff8080; } .rshow .rs-h.gold { color: #ffd98a; }
+.rshow .rs-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 2.4vw, 40px); }
+@keyframes rsDrop { from { opacity: 0; transform: translateY(-30px) scale(.85); } }
+@keyframes rsUp { from { opacity: 0; transform: translateY(70px) scale(.75); } }
+@keyframes rsPop { 0% { opacity: 0; transform: scale(.3); } 70% { transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+/* بطاقة الأكثر تصويت: وجهين، تنقلب بمشهد الحكم */
+.rc { position: relative; --w: clamp(170px, 17vw, 250px); width: var(--w); height: calc(var(--w) * 1.36); perspective: 1200px; animation: rsUp .7s cubic-bezier(.2,1.25,.4,1) both; animation-delay: calc(var(--i) * .45s + .3s); }
+.rc.r1 { --w: clamp(200px, 20vw, 290px); order: 2; } .rc.r2 { order: 1; } .rc.r3 { order: 3; }
+.rc .in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3,1.3,.5,1); }
+.rc .f { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 30px; box-sizing: border-box; padding: 16px;
+    background: linear-gradient(180deg, #2f2654, #1b1532); border: 3px solid rgba(214,202,255,.28); box-shadow: inset 0 -10px 0 rgba(10,6,30,.4), 0 10px 0 #120d24, 0 30px 60px rgba(0,0,0,.5); }
+.rc .f .av { width: 58%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.08); border: 4px solid rgba(255,255,255,.18); }
+.rc .f .av svg, .rc .f .av .avw { width: 100%; height: 100%; display: block; }
+.rc .f b { max-width: 100%; font-size: clamp(22px, 2vw, 32px); font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc .f .n { padding: 4px 18px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: clamp(22px, 2vw, 30px); font-weight: 900; color: #e9e3ff; }
+.rc .rs-rk { position: absolute; top: -16px; inset-inline-start: -12px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffd98a, #e0a43a); color: #3a2400; font-size: 24px; font-weight: 900; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+.rc.r2 .rs-rk { background: linear-gradient(180deg, #eef0f6, #aeb4c6); } .rc.r3 .rs-rk { background: linear-gradient(180deg, #f1c39b, #b9773f); }
+.rc .back { transform: rotateY(180deg); }
+.rc .back .lab { font-size: clamp(22px, 2.1vw, 32px); font-weight: 900; }
+.rc .back.out { background: linear-gradient(180deg, #7a1f2a, #3a0d16); border-color: #ff7a7a; box-shadow: inset 0 -10px 0 rgba(0,0,0,.3), 0 10px 0 #2a0710, 0 0 60px rgba(255,90,90,.55); }
+.rc .back.out .lab { color: #ffd0d0; }
+.rc .back.inn { background: linear-gradient(180deg, #23365e, #121d38); border-color: #8fb8ff; }
+.rc .back.inn .lab { color: #cfe0ff; }
+.rshow.verdict .rc .in { transform: rotateY(180deg); transition-delay: calc(1.5s + var(--flip) * .75s); }
+.rshow.verdict .rc { animation: none; }
+.rshow .stamp { font-size: clamp(40px, 5vw, 76px); font-weight: 900; color: #9fe3b0; padding: 6px 40px 12px; border-radius: 26px; border: 5px solid currentColor; transform: rotate(-6deg); text-shadow: 0 4px 20px rgba(0,0,0,.6); background: rgba(10,30,18,.6); opacity: 0; }
+.rshow.verdict .stamp { animation: rsStamp .55s cubic-bezier(.2,1.6,.4,1) both; animation-delay: var(--sd, 3.4s); }
+@keyframes rsStamp { 0% { opacity: 0; transform: rotate(-6deg) scale(2.4); } 100% { opacity: 1; transform: rotate(-6deg) scale(1); } }
+.rshow .none { font-size: clamp(34px, 4vw, 60px); font-weight: 900; color: #e4dcff; animation: rsPop .6s .3s both; }
+/* مشهد برا السالفة: الشخصية كبيرة واسمه، وتحته اللي صوّتوا عليه (+1) */
+.rshow .rs-outs { display: flex; justify-content: center; gap: clamp(20px, 4vw, 70px); }
+.rshow .ro { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: rsPop .7s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(var(--i) * .35s + .35s); }
+.rshow .ro .big { width: clamp(150px, 15vw, 220px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #5b1e2a, #24070e); border: 6px solid #ff7a7a; box-shadow: 0 0 0 8px rgba(255,90,90,.18), 0 0 80px rgba(255,80,80,.55); }
+.rshow .ro .big svg { width: 100%; height: 100%; display: block; }
+.rshow .ro > b { font-size: clamp(30px, 3vw, 48px); font-weight: 900; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.7); }
+.rshow .vby { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: min(520px, 42vw); }
+.rshow .vby .v { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.12); animation: rsPop .45s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(1.3s + var(--j) * .18s); }
+.rshow .vby .v .a { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; }
+.rshow .vby .v .a svg, .rshow .vby .v .a .avw { width: 100%; height: 100%; display: block; }
+.rshow .vby .v em { font-style: normal; font-size: 19px; font-weight: 800; color: #fff; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rshow .vby .v i { font-style: normal; padding: 1px 9px; border-radius: 999px; background: #22c55e; color: #052e14; font-size: 17px; font-weight: 900; }
+.rshow .vby .nob { font-size: 20px; font-weight: 800; color: #b9b1d1; animation: fade .5s 1.3s both; }
+/* اختار ولا ما اختار، ثم كلمتنا */
+.rshow .gp2 { display: flex; flex-direction: column; align-items: center; gap: 12px; animation: rsPop .7s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(var(--i) * .3s + .3s); }
+.rshow .gp2 .big { width: clamp(130px, 13vw, 190px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.08); border: 5px solid rgba(255,255,255,.25); }
+.rshow .gp2 .big svg, .rshow .gp2 .big .avw { width: 100%; height: 100%; display: block; }
+.rshow .gp2 > b { font-size: clamp(26px, 2.6vw, 40px); font-weight: 900; color: #fff; }
+.rshow .gp2 .st { font-size: clamp(30px, 3vw, 46px); font-weight: 900; animation: rsPop .55s cubic-bezier(.2,1.6,.4,1) both; animation-delay: calc(var(--i) * .3s + 1.2s); }
+.rshow .gp2 .st.y { color: #fde68a; } .rshow .gp2 .st.n { color: #a8a3b8; }
+.rshow .gp2 .chip { padding: 8px 26px 12px; border-radius: 18px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); font-size: clamp(26px, 2.6vw, 40px); font-weight: 900; color: #fff; animation: rsPop .5s both; animation-delay: calc(var(--i) * .3s + 1.9s); }
+.rshow .wlbl { font-size: clamp(26px, 2.6vw, 38px); font-weight: 900; color: #d8d0f0; animation: rsDrop .5s .2s both; }
+.rshow .rs-word { padding: 14px 60px 24px; border-radius: 34px; background: linear-gradient(180deg, #ffe7a8, #f3b94a); color: #3a2400; font-size: clamp(56px, 7vw, 110px); font-weight: 900; line-height: 1.1; box-shadow: 0 12px 0 #a8701c, 0 30px 80px rgba(255,190,80,.45); animation: rsPop .8s cubic-bezier(.2,1.5,.4,1) .6s both; }
+.rshow .gres { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.rshow .gres .r { display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 8px; border-radius: 999px; font-size: clamp(22px, 2vw, 30px); font-weight: 900; animation: rsUp .6s cubic-bezier(.2,1.3,.4,1) both; animation-delay: calc(1.8s + var(--i) * .25s); }
+.rshow .gres .r .a { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; flex: none; }
+.rshow .gres .r .a svg, .rshow .gres .r .a .avw { width: 100%; height: 100%; display: block; }
+.rshow .gres .r.ok { background: rgba(34,197,94,.2); border: 2px solid #4ade80; color: #bbf7d0; }
+.rshow .gres .r.bad { background: rgba(239,68,68,.18); border: 2px solid #f87171; color: #fecaca; }
 /* بدون لوحة خلف الخيارات: كل خيار بطاقة 400×600 جنب بعض فوق الخلفية المعتمة. البطاقة تصغر بنفس النسبة لو الشاشة
    أقصر (--cw)، ولو ما وسعت كلها جنب بعض تتمرر يمين ويسار */
 .msdlg { --cw: min(400px, calc((100vh - 240px) / 1.5), calc(100vw - 48px)); }
@@ -573,7 +601,7 @@ body.inlobby .vignette { opacity: .6; }
     <div class="hints-layer" id="hintsLayer"></div>
     <section class="votes hide" id="votes"></section>
     <section class="guessp hide" id="guessp"></section>
-    <section class="tallyp hide" id="tallyp"></section>
+    <section class="rshow hide" id="rshow" aria-live="polite"></section>
     <section class="scorep hide" id="scorep"></section>
     <div class="strip hide" id="strip"></div>
     <div class="caption" id="caption"><div class="k" id="capK"></div><div class="s" id="capS"></div><div id="capT"></div></div>
@@ -673,7 +701,7 @@ body.inlobby .vignette { opacity: .6; }
         var H = innerHeight || 1, top = 0, bot = 1;
         var hd = document.querySelector('header'); if (hd) top = hd.getBoundingClientRect().bottom / H;
         if ($('letterbox').classList.contains('on')) { top = Math.max(top, 0.07); bot = 0.93; }   // الأشرطة السينمائية فوق وتحت
-        ['banner', 'tallyp'].forEach(function (id) { var e = $(id); if (!e.classList.contains('hide')) top = Math.max(top, e.getBoundingClientRect().bottom / H); });
+        ['banner'].forEach(function (id) { var e = $(id); if (!e.classList.contains('hide')) top = Math.max(top, e.getBoundingClientRect().bottom / H); });
         [['caption', 'on'], ['lower', 'on'], ['nextBtn'], ['skipBtn'], ['endVoteBtn']].forEach(function (x) {
             var e = $(x[0]); if (x[1] ? !e.classList.contains(x[1]) : e.classList.contains('hide')) return;
             var r = e.getBoundingClientRect(); if (r.height) bot = Math.min(bot, r.top / H);
@@ -861,7 +889,7 @@ body.inlobby .vignette { opacity: .6; }
     $('setDlg').addEventListener('click', function (e) { if (e.target === this) closeSetDlg(); });
 
     // ---------------------------------------------------------------- الحالة ← المؤثرات
-    var prev = { seq: -1, k: '', sent: 0, voted: 0, mid: '', reported: '', shot: -1, count: 0, phrase: -1, fw: 0, sec: -1 };
+    var prev = { seq: -1, k: '', sent: 0, voted: 0, mid: '', reported: '', shot: -1, count: 0, phrase: -1, fw: 0, sec: -1, rs: 0 };
     function resetMatch() {
         prev.seq = -1; prev.k = ''; prev.sent = 0; prev.voted = 0; prev.mid = '';
         votesKey = ''; guessKey = ''; renderOver.key = ''; phraseKey = '';
@@ -873,7 +901,7 @@ body.inlobby .vignette { opacity: .6; }
         if (G.stage.seq !== prev.seq) {
             var pk = prev.k; prev.seq = G.stage.seq; prev.k = k;
             if (G.mid !== prev.mid) { prev.mid = G.mid; intro = pickPhrases(G); }
-            prev.shot = -1; prev.count = 0; prev.phrase = -1; prev.fw = 0;
+            prev.shot = -1; prev.count = 0; prev.phrase = -1; prev.fw = 0; prev.rs = 0;
             onStage(k, pk, G, was);
         }
         var sent = G.players.filter(function (p) { return p.sent; }).length;
@@ -893,10 +921,9 @@ body.inlobby .vignette { opacity: .6; }
         else if (k === 'show' && was && was.players.some(function (p) { return p.sent === false; })) SFX.cue('timeup');
         else if (k === 'vote') SFX.cue('vote');
         else if (k === 'runoff') SFX.cue('runoff');
-        else if (k === 'reveal') SFX.cue('drum');
-        else if (k === 'unmask') { SFX.cue(G.accusedOut ? 'caught' : 'innocent'); if (G.accusedOut) setTimeout(function () { SFX.cue('static'); }, 350); flash(G.accusedOut ? '#ff5a5a' : '#8fb8ff'); }
+        else if (k === 'unmask') { SFX.cue('static'); setTimeout(function () { SFX.cue('caught'); }, 300); flash('#ff5a5a'); }   // مشهد برا السالفة (الأصوات الباقية بـrenderShow)
         else if (k === 'guess') SFX.cue('guess');
-        else if (k === 'guessed') { SFX.cue(G.guessOk ? 'guessOk' : 'guessFail'); flash(G.guessOk ? '#9ff0bf' : '#ff7a7a'); }
+        else if (k === 'guessed') SFX.cue('picked');   // اختار ولا لا، وبعد 5 ثواني الكلمة بصوتها (showSfx)
         else if (k === 'score') SFX.cue('count');
         else if (k === 'over' && G.result && G.result.winners.length) { SFX.cue('win'); setTimeout(function () { SFX.cue('cheer'); }, 450); confetti(); }
     }
@@ -947,7 +974,7 @@ body.inlobby .vignette { opacity: .6; }
         renderMatch();
     }
     function hideMatch() {
-        ['banner', 'mini', 'timer', 'strip', 'turnp', 'over', 'votes', 'guessp', 'tallyp', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
+        ['banner', 'mini', 'timer', 'strip', 'turnp', 'over', 'votes', 'guessp', 'rshow', 'scorep', 'nextBtn', 'endVoteBtn', 'wintitle'].forEach(function (id) { $(id).classList.add('hide'); });
         $('hintsLayer').innerHTML = ''; $('phrases').innerHTML = ''; caption(null);
         $('letterbox').classList.remove('on'); $('dim').classList.remove('on'); $('spotv').classList.remove('on');
     }
@@ -968,9 +995,9 @@ body.inlobby .vignette { opacity: .6; }
         // اللافتة
         var T = TITLES[k];
         var turnK = k === 'write' || k === 'show';
-        var gStage = (k === 'guess' || k === 'guessed') && !!G.choices;
+        var gStage = k === 'guess' && !!G.choices;   // بعد الاختيار: مشاهد renderShow
         var voting = k === 'vote' || k === 'runoff';
-        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'score' || k === 'intro' || turnK || gStage || ((k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && !!G.tally));   // لوحة «نتيجة التصويت» لها عنوانها
+        $('banner').classList.toggle('hide', !T || k === 'over' || k === 'score' || k === 'intro' || turnK || gStage || k === 'reveal' || k === 'unmask' || k === 'guessed');   // مشاهد ما بعد التصويت لها عناوينها
         $('dim').classList.toggle('on', turnK);
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
@@ -1018,15 +1045,8 @@ body.inlobby .vignette { opacity: .6; }
         renderPhrases(G, k, el);
         // توزيع الكلمات: 3 لقطات عشوائية، كل لقطة صوت ورق
         if (k === 'deal') { var shotN = Math.min(2, Math.floor(el / 1400)); if (shotN !== prev.shot) { prev.shot = shotN; SFX.cue('deal'); } }
-        // الكشف: الكشاف يمسح، وأرقام الأصوات تطلع، ثم ضربة على وجه المتّهم
-        if (k === 'reveal') {
-            var dur = (G.stage.ends - G.stage.at) || 6200, u = el / dur;
-            if (u > 0.2 && prev.count === 0) { prev.count = 1; SFX.cue('sweep'); }
-            var nc = G.tally ? Object.keys(G.tally.counts).length : 0, want = u < 0.2 ? 0 : Math.min(nc, Math.floor((u - 0.2) / 0.4 * nc) + 1);
-            while (prev.count - 1 < want && prev.count - 1 < nc) { prev.count++; SFX.cue('count'); }
-            if (G.accused && u > 0.66 && prev.shot < 0) { prev.shot = 1; SFX.cue('hit'); flash('#fff1d6'); }
-        }
-        $('spotv').classList.toggle('on', (k === 'reveal' && !!G.accused && el > ((G.stage.ends - G.stage.at) || 6200) * 0.66) || k === 'unmask');
+        showSfx(G, k, el);
+        $('spotv').classList.remove('on');
         // شريط الدفعة
         var batch = G.players.filter(function (p) { return p.batch === G.batch; });
         var showStrip = k === 'write' && batch.length;
@@ -1047,10 +1067,7 @@ body.inlobby .vignette { opacity: .6; }
         $('guessp').classList.toggle('hide', !gStage);
         if (gStage) renderGuess(G, k);
         // نتيجة التصويت: مين صوّت على مين (الكشف والانكشاف)
-        // بالانكشاف تبقى أول BOARD_MS (مين برا السالفة)، وبعدها تختفي والكاميرا تروح له
-        var tStage = (k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && !!G.tally;
-        $('tallyp').classList.toggle('hide', !tStage);
-        if (tStage) renderTally(G, k, el);
+        renderShow(G, k, el);
         renderCaption(G, k, now);
         $('letterbox').classList.toggle('on', ['reveal', 'unmask', 'guess', 'guessed', 'intro'].indexOf(k) >= 0);
         // الفوز: لحظة احتفال أول (العنوان فوق والفائزين يرقصون والألعاب النارية)، وبعدها كرت النتيجة بالأزرار
@@ -1149,7 +1166,7 @@ body.inlobby .vignette { opacity: .6; }
     // اسم صاحب اللقطة القريبة أسفل الشاشة (يتغيّر مع قطع الكاميرا)
     function lowerThird(st) {
         var id = st && st.subject && st.subject(), p = id && P(id), el = $('lower');
-        var show = !!(p && S.G && S.room && S.room.started && ['strip', 'votes', 'guessp', 'tallyp', 'scorep', 'over', 'wintitle'].every(function (x) { return $(x).classList.contains('hide'); }) && !$('caption').classList.contains('on'));
+        var show = !!(p && S.G && S.room && S.room.started && ['strip', 'votes', 'guessp', 'rshow', 'scorep', 'over', 'wintitle'].every(function (x) { return $(x).classList.contains('hide'); }) && !$('caption').classList.contains('on'));
         el.classList.toggle('on', show);
         if (!show || el.dataset.id === id) return;
         el.dataset.id = id;
@@ -1198,56 +1215,73 @@ body.inlobby .vignette { opacity: .6; }
         list.forEach(function (p) { var c = el.querySelector('[data-v="' + p.id + '"]'); if (c && c.classList.contains('voted') !== !!p.voted) c.classList.toggle('voted', !!p.voted); });
     }
 
-    // لوحة «نتيجة التصويت»: تنبني مرة لكل مرحلة، والبطاقات تطلع وحدة ورا الثانية مع صوت العدّ
-    var tallyKey = '', BOARD_MS = 2600;   // نفس BOARD_MS بـoc-scene.js
-    function renderTally(G, k, el) {
-        var counts = G.tally.counts || {}, dur = (G.stage.ends - G.stage.at) || 6200, u = k === 'reveal' ? el / dur : 1;
-        var rows = Object.keys(counts).filter(function (id) { return counts[id] > 0 && P(id); })
-            .sort(function (a, b) { return counts[b] - counts[a] || P(a).seat - P(b).seat; }).map(P);
-        var box = $('tallyp'), key = JSON.stringify([k, G.mid, innerWidth, innerHeight, rows.map(function (p) { return p.id; })]);
-        if (key !== tallyKey) {
-            tallyKey = key;
-            var a = P(G.accused), many = rows.length > 6 || G.players.length > 16 || innerHeight < 640, narrow = innerWidth < 760;   // الشاشات القصيرة: بطاقات أصغر
-            box.style.setProperty('--tc', Math.max(1, Math.min(rows.length, narrow ? 2 : innerHeight < 640 ? 5 : many ? 4 : 3)));
-            box.classList.toggle('many', many);
-            var head = '<div class="th">🗳️ نتيجة التصويت' + (G.tally1 && G.runoff ? '<small>بعد التصويت الفاصل</small>' : '<small>مين صوّت على مين</small>') + '</div>';
-            var grid = rows.length ? '<div class="tg">' + rows.map(function (p) {
-                var voters = G.players.filter(function (q) { return q.vote === p.id; });
-                var isTop = p.id === G.accused, isOut = k === 'unmask' && (G.outs || []).indexOf(p.id) >= 0;
-                var cls = isTop ? (k === 'unmask' ? (G.accusedOut ? ' out' : ' inn') : ' top') : isOut ? ' out' : '';
-                var flag = isTop ? (k === 'unmask' ? (G.accusedOut ? '📵 برا السالفة!' : '📶 بريء') : 'صاحب أعلى الأصوات') : isOut ? '📵 برا السالفة' : '';
-                return '<div class="tc' + cls + '" data-t="' + p.id + '">' + (flag ? '<span class="flag">' + flag + '</span>' : '') +
-                    '<div class="tt"><span class="ph">' + av(p, 48) + '</span><b>' + esc(p.name) + '</b><span class="n">' + counts[p.id] + '</span></div>' +
-                    '<div class="by"><span class="lbl">صوّت عليه:</span>' + voters.map(function (q) { return '<span><i>' + av(q, 22) + '</i><em>' + esc(q.name) + '</em></span>'; }).join('') + '</div></div>';
-            }).join('') + '</div>' : '<div class="nov">ما أحد صوّت</div>';
-            // تحت اللوحة: مين برا السالفة ومين اللي بيجاوب (بعد الانكشاف)
-            var foot = '';
-            var mk = function (cls, t) { return '<mark class="' + cls + '">' + t + '</mark>'; };
-            if (k === 'unmask' && a) {
-                var guessTxt = G.settings.finalGuess ? '🎯 هو اللي بيجاوب · يختار كلمة الأغلبية من ٨ خيارات' : '';
-                if (G.accusedOut) {
-                    foot = '<div class="tf"><div class="l1">📵 ' + mk('out', esc(a.name)) + ' برا السالفة!</div>' + (guessTxt ? '<div class="l3">' + guessTxt + '</div>' : '') + '</div>';
-                } else {
-                    var ro = (G.outs || []).map(P).filter(Boolean).map(function (q) { return mk('out', esc(q.name)); }).join(' و');
-                    foot = '<div class="tf"><div class="l1">📶 ' + mk('inn', esc(a.name)) + ' بريء</div>' +
-                        (ro ? '<div class="l2">📵 برا السالفة: ' + ro + '</div>' : '') +
-                        '<div class="l3">نجا من التصويت' + (guessTxt ? ' · ' + guessTxt : '') + '</div></div>';
-                }
-            } else if (!G.accused) {
-                foot = '<div class="tf"><div class="l1">⚖️ ' + mk('tie', 'ما أحد انكشف!') + '</div><div class="l3">' + (G.tally.top ? 'تعادل حتى بعد التصويت الفاصل' : 'ما أحد صوّت') + '</div></div>';
-            }
-            box.innerHTML = head + grid + foot;
+    // ---------------------------------------------------------------- مشاهد ما بعد التصويت (كل مشهد 5 ثواني، الخادم: DUR بـcoverage-game.js)
+    // reveal: الأكثر تصويت ← الحكم (البطاقات تنقلب) · unmask: برا السالفة واللي صوّتوا عليه · guessed: اختار ولا لا ← كلمتنا
+    var SCENE_MS = 5000, showKey = '';
+    function topVoted(G) {
+        var c = (G.tally && G.tally.counts) || {};
+        return Object.keys(c).filter(function (id) { return c[id] > 0 && P(id); })
+            .sort(function (a, b) { return c[b] - c[a] || P(a).seat - P(b).seat; }).slice(0, 3).map(P);
+    }
+    function flipAt(i, n) { return SCENE_MS + 1500 + (n - 1 - i) * 750; }   // نفس توقيت CSS: الأقل أصوات ينقلب أول، والأعلى آخر
+    function showHtml(G, sc) {
+        var outs = G.outs || [], isOut = function (p) { return outs.indexOf(p.id) >= 0; };
+        if (sc === 'top') {
+            var rows = topVoted(G), n = rows.length;
+            if (!n) return '<div class="rs-h">🗳️ الأكثر تصويت</div><div class="none">ما أحد صوّت</div><div class="stamp" style="--sd:1.5s">ما أحد انكشف</div>';
+            var anyOut = rows.some(isOut);
+            return '<div class="rs-h">🗳️ الأكثر تصويت</div><div class="rs-row">' + rows.map(function (p, i) {
+                var o = isOut(p);
+                return '<div class="rc r' + (i + 1) + '" style="--i:' + (n - 1 - i) + ';--flip:' + (n - 1 - i) + '"><span class="rs-rk">' + (i + 1) + '</span><div class="in">' +
+                    '<div class="f"><span class="av">' + av(p, 120) + '</span><b>' + esc(p.name) + '</b><span class="n">🗳️ ' + (G.tally.counts[p.id] || 0) + '</span></div>' +
+                    '<div class="f back ' + (o ? 'out' : 'inn') + '"><span class="av">' + LK.avatarSvg(p, 120) + '</span><b>' + esc(p.name) + '</b><span class="lab">' + (o ? '📵 برا السالفة' : '📶 بريء') + '</span></div>' +
+                    '</div></div>';
+            }).join('') + '</div>' + (anyOut ? '' : '<div class="stamp" style="--sd:' + ((flipAt(0, n) - SCENE_MS) / 1000 + 0.7) + 's">كلهم أبرياء</div>');
         }
-        // البطاقات تطلع بنفس توقيت صوت العدّ، وصاحب الأعلى يضيء مع الضربة
-        var want = u < 0.2 ? 0 : Math.min(rows.length, Math.floor((u - 0.2) / 0.4 * rows.length) + 1);
-        rows.forEach(function (p, i) {
-            var c = box.querySelector('[data-t="' + p.id + '"]'); if (!c) return;
-            var on = k === 'unmask' || i >= rows.length - want;   // من الأقل للأكثر، وصاحب الأعلى آخر وحدة
-            if (c.classList.contains('on') !== on) c.classList.toggle('on', on);
-            var f = c.querySelector('.flag'); if (f && k === 'reveal') f.style.visibility = u > 0.66 ? 'visible' : 'hidden';
-            if (k === 'reveal' && p.id === G.accused) c.classList.toggle('top', u > 0.66);
-        });
-        var tf = box.querySelector('.tf'); if (tf && k === 'reveal') tf.style.visibility = u > 0.55 ? 'visible' : 'hidden';
+        if (sc === 'outs') {
+            var os = outs.map(P).filter(Boolean);
+            return '<div class="rs-h red">📵 برا السالفة</div><div class="rs-outs">' + os.map(function (o, i) {
+                var by = G.players.filter(function (q) { return q.vote === o.id && outs.indexOf(q.id) < 0 && !q.dropped; });
+                return '<div class="ro" style="--i:' + i + '"><span class="big">' + LK.avatarSvg(o, 220) + '</span><b>' + esc(o.name) + '</b><div class="vby">' +
+                    (by.length ? by.map(function (q, j) { return '<span class="v" style="--j:' + j + '"><span class="a">' + av(q, 38) + '</span><em>' + esc(q.name) + '</em><i>+1</i></span>'; }).join('') : '<span class="nob">ما أحد صوّت عليه</span>') +
+                    '</div></div>';
+            }).join('') + '</div>';
+        }
+        var gs = (G.guessers || []).map(P).filter(Boolean);
+        if (sc === 'picked') {
+            return '<div class="rs-h">🎯 ' + (gs.length > 1 ? 'اختاروا؟' : 'اختار؟') + '</div><div class="rs-row">' + gs.map(function (p, i) {
+                return '<div class="gp2" style="--i:' + i + '"><span class="big">' + LK.avatarSvg(p, 190) + '</span><b>' + esc(p.name) + '</b>' +
+                    (p.guess ? '<span class="st y">✋ اختار</span><span class="chip">' + esc(p.guess) + '</span>' : '<span class="st n">⌛ ما اختار</span>') + '</div>';
+            }).join('') + '</div>';
+        }
+        // sc === 'word'
+        return '<div class="wlbl">كلمتنا كانت</div><div class="rs-word">' + esc(G.words ? G.words.word : '') + '</div><div class="gres">' + gs.map(function (p, i) {
+            return '<span class="r ' + (p.guessOk ? 'ok' : 'bad') + '" style="--i:' + i + '"><span class="a">' + av(p, 46) + '</span>' + esc(p.name) + ' · ' + (p.guessOk ? '✅ عرفها +1' : '❌ ما عرفها · الأغلبية +1') + '</span>';
+        }).join('') + '</div>';
+    }
+    function renderShow(G, k, el) {
+        var box = $('rshow'), on = k === 'reveal' || k === 'unmask' || (k === 'guessed' && (G.guessers || []).length > 0);
+        if (!on) { if (showKey) { showKey = ''; box.className = 'rshow hide'; box.innerHTML = ''; } return; }
+        var sc = k === 'reveal' ? (el < SCENE_MS ? 'top' : 'verdict') : k === 'unmask' ? 'outs' : el < SCENE_MS ? 'picked' : 'word';
+        var base = sc === 'verdict' ? 'top' : sc;   // الحكم = نفس بطاقات «الأكثر تصويت» وتنقلب
+        var key = [G.mid, G.stage.seq, base, innerWidth, innerHeight].join('|');
+        if (key !== showKey) { showKey = key; box.className = 'rshow'; box.innerHTML = showHtml(G, base); }
+        if (sc === 'verdict' && !box.classList.contains('verdict')) box.classList.add('verdict');
+    }
+    // أصوات المشاهد بنفس توقيت الحركة
+    function showSfx(G, k, el) {
+        if (k === 'reveal') {
+            var rows = topVoted(G), n = rows.length, outs = G.outs || [];
+            if (prev.rs === 0) { prev.rs = 1; SFX.cue('sweep'); }
+            while (prev.count < n && el > 300 + prev.count * 450 + 450) { prev.count++; SFX.cue('count'); }   // البطاقات تنزل وحدة ورا الثانية
+            if (el > SCENE_MS && prev.shot < 0) { prev.shot = 0; SFX.cue('drum'); }
+            while (prev.shot >= 0 && prev.shot < n && el > flipAt(n - 1 - prev.shot, n) + 350) {
+                var p = rows[n - 1 - prev.shot]; prev.shot++;
+                if (outs.indexOf(p.id) >= 0) { SFX.cue('caught'); flash('#ff5a5a'); } else SFX.cue('lock');
+            }
+            if (prev.rs === 1 && el > SCENE_MS && !rows.some(function (q) { return outs.indexOf(q.id) >= 0; }) && el > (n ? flipAt(0, n) + 700 : SCENE_MS + 1500)) { prev.rs = 2; SFX.cue('innocent'); }
+        }
+        if (k === 'guessed' && el > SCENE_MS && prev.rs === 0) { prev.rs = 1; SFX.cue(G.guessOk ? 'guessOk' : 'guessFail'); flash(G.guessOk ? '#9ff0bf' : '#ff7a7a'); }
     }
 
     var guessKey = '';
@@ -1296,7 +1330,7 @@ body.inlobby .vignette { opacity: .6; }
     function renderCaption(G, k, now) {
         var el = now - G.stage.at, a = P(G.accused);
         if (k === 'deal') return caption({ k: '🤫 تم توزيع المعلومات السرية', s: 'كل لاعب يشوف كلمته بجواله بس' });
-        if ((k === 'reveal' || (k === 'unmask' && el < BOARD_MS)) && G.tally) return caption(null);   // الكلام كله بلوحة «نتيجة التصويت»
+        if (k === 'reveal' || k === 'unmask') return caption(null);   // الكلام كله بمشاهد renderShow
         // بعد اللوحة: الكاميرا على اللي برا السالفة (لو المتّهم بريء: على اللي برا السالفة الحقيقي)
         if (k === 'unmask' && a && !G.accusedOut && G.outs && P(G.outs[0])) { var ro = P(G.outs[0]); return caption({ k: '📵 برا السالفة: ' + ro.name, s: a.name + ' كان بريء، و' + ro.name + ' نجا من التصويت', color: '#f87171', tag: G.settings.finalGuess ? 'باقي له فرصة: يختار الكلمة من ٨ خيارات' : '', tagBg: '#7c3aed' }); }
         if (k === 'reveal') {

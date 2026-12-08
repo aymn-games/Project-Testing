@@ -98,7 +98,8 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     cs.forEach(function (id) { assert.equal(rv.players.find(function (p) { return p.id === id; }).vote, o); });
     assert.equal(rv.players.find(function (p) { return p.id === o; }).vote, cs[0]);
     assert.ok(rv.players.every(function (p) { return p.out === undefined; }), 'الأدوار ما تنكشف مع الأصوات');
-    assert.equal(rv.outs, null, 'مين برا السالفة ما ينكشف قبل الانكشاف');
+    assert.deepEqual(rv.outs, [o], 'شاشة البث تاخذه من بداية الكشف (مشهد «الحكم»)');
+    assert.equal(x.g.view(cs[0]).outs, null, 'الجوالات ما تعرف مين برا السالفة قبل الانكشاف');
     skip(x); assert.equal(x.g.G.stage.k, 'unmask'); assert.equal(x.g.view('host').accusedOut, true);
     assert.deepEqual(x.g.view('host').outs, [o]);
     skip(x); assert.equal(x.g.G.stage.k, 'guess');
@@ -178,6 +179,8 @@ test('التعادل: جولة فاصلة بين المتعادلين، وتعا
     x.g.act(ids[2], 'vote', ids[0]); x.g.act(ids[3], 'vote', ids[1]);
     skip(x);
     assert.equal(x.g.G.stage.k, 'reveal'); assert.equal(x.g.G.accused, null);
+    skip(x);
+    assert.equal(x.g.G.stage.k, 'unmask', 'مشهد برا السالفة يطلع حتى لو ما أحد انكشف'); assert.equal(x.g.G.accusedOut, false);
     skip(x);
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.last.reason, 'tie');
     // النقاط من التصويت الأخير (الفاصل): اللي برا السالفة +0.5 عن كل واحد من الأغلبية ما صوّت عليه

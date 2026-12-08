@@ -32,8 +32,11 @@ var Words = require('./coverage-words');
 // ready (بعد الافتتاحية) بدون وقت: المباراة توقف لين المذيع يضغط «ابدأ التوزيع» (endStage)، وقبلها الكلمات ما توصل للجوالات
 var DUR = {
     introLong: 8000, introShort: 4000, deal: 4200,
-    // unmask: أول 2.6 ثانية لوحة النتيجة (مين برا السالفة)، وبعدها الكاميرا عليه (game.html وoc-scene.js: BOARD_MS)
-    reveal: 6200, unmask: 6800, guessed: 4800,
+    // مشاهد ما بعد التصويت بشاشة البث (game.html ← renderShow)، كل مشهد 5 ثواني عشان المشاهد يلحق:
+    // reveal = «الأكثر تصويت» (أعلى 3) ثم «الحكم» (مين منهم برا السالفة أو كلهم أبرياء)،
+    // unmask = برا السالفة وشخصيته واللي صوّتوا عليه وأخذوا النقاط،
+    // guessed = اختار ولا ما اختار، ثم وش كانت كلمتنا
+    reveal: 10000, unmask: 5000, guessed: 10000,
     score: 10000   // نقاط الجولة بين الجولات
 };
 var HINT_MAX = 40, GUESS_MAX = 30;
@@ -155,12 +158,11 @@ function createGame(roster, settings, opts) {
         if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
         if (k === 'show') return startBatch(G.batch + 1);
         if (k === 'vote' || k === 'runoff') return closeVote();
-        if (k === 'reveal') {
-            if (!G.accused) return afterVote(G.tally && G.tally.top ? 'tie' : 'novote');
-            G.accusedOut = !!P(G.accused).out;
+        if (k === 'reveal') {   // مشهد برا السالفة يطلع دايم، حتى لو ما أحد انكشف
+            G.accusedOut = G.accused ? !!P(G.accused).out : false;
             return setStage('unmask', DUR.unmask);
         }
-        if (k === 'unmask') return afterVote(G.accusedOut ? 'caught' : 'wrong');
+        if (k === 'unmask') return afterVote(G.accused ? (G.accusedOut ? 'caught' : 'wrong') : (G.tally && G.tally.top ? 'tie' : 'novote'));
         if (k === 'guess') {
             G.guessers.forEach(function (id) { var g = P(id); g.guessOk = !!(g.guess && Words.matches(g.guess, G.word)); });
             G.guessOk = G.guessers.some(function (id) { return P(id).guessOk; });
@@ -395,7 +397,8 @@ function createGame(roster, settings, opts) {
             guessers: guessing ? G.guessers.slice() : null, choices: guessing ? G.choices.slice() : null, outcome: guessing ? G.outcome : null,
             guessOk: k === 'guessed' || over ? G.guessOk : null,
             // مين برا السالفة: ينكشف مع الانكشاف (لوحة النتيجة، والكاميرا تروح له)
-            outs: unmasked || k === 'score' ? G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }) : null,
+            // شاشة البث تاخذه من بداية الكشف لمشهد «الحكم» (يطلع بعد 5 ثواني)، والجوالات من الانكشاف
+            outs: unmasked || k === 'score' || (k === 'reveal' && id === 'host') ? G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }) : null,
             words: k === 'guessed' || scored ? { word: G.word, alt: G.alt } : null,
             result: over ? G.result : null
         };
