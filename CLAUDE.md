@@ -201,7 +201,8 @@ if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
 | كود نيمز (رقم السباي ماستر) | `codenames` | 1500–1599 (رقم لكل فريق، `backend/codenames/spy-codes-service.js`) |
 | غرفة الجوالات (اللعب بدون بث) | `phone` | 1600–1699 (`backend/phone-room/`، الدليل تحت) |
 | برا السالفة | `coverage` | 1700–1799 (`backend/coverage/coverage-server.js`؛ استثناء: الحساب إلزامي مثل المافيا) |
-| **اللعبة الجاية** | — | **1800–1899**، وبعدها 1900–1999 ... لين 9999 |
+| أكفش | `akfash` | 1800–1899 (`backend/akfash/akfash-server.js`، الدليل `docs/AKFASH.md`) |
+| **اللعبة الجاية** | — | **1900–1999**، وبعدها 2000–2099 ... لين 9999 |
 
 ## طريقة تفعيل الدخول برقم لأي لعبة جديدة
 

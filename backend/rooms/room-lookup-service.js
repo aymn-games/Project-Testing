@@ -6,6 +6,7 @@
  *   - «حفلة الميلاد»: خادمها داخل هذا الباك اند (party/party-server.js).
  *   - «المافيا»: خادمها داخل هذا الباك اند (mafia/mafia-server.js).
  *   - «برا السالفة»: خادمها داخل هذا الباك اند (coverage/coverage-server.js).
+ *   - «أكفش»: خادمها داخل هذا الباك اند (akfash/akfash-server.js).
  *   - «كود نيمز»: رقم السباي ماستر لكل فريق (codenames/spy-codes-service.js).
  *   - «غرفة الجوالات» (اللعب بدون بث): phone-room/phone-room-service.js.
  *   - «بلياردو ٨»: خادم منفصل بمستودعه ونطاقه الخاص. نسأله عبر
@@ -28,6 +29,7 @@ var station = require('../station/station-server');
 var party = require('../party/party-server');
 var mafia = require('../mafia/mafia-server');
 var coverage = require('../coverage/coverage-server');
+var akfash = require('../akfash/akfash-server');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
 var phoneRooms = require('../phone-room/phone-room-service');
 
@@ -78,6 +80,10 @@ function hasCoverageRoom(code) {
     return Promise.resolve(coverage.hasRoom(code));
 }
 
+function hasAkfashRoom(code) {
+    return Promise.resolve(akfash.hasRoom(code));
+}
+
 function hasCodenamesSpyCode(code) {
     return Promise.resolve(codenamesSpyCodes.hasRoom(code));
 }
@@ -98,6 +104,7 @@ var CHECKS = [
     { game: 'party', check: hasPartyRoom },
     { game: 'mafia', check: hasMafiaRoom },
     { game: 'coverage', check: hasCoverageRoom },
+    { game: 'akfash', check: hasAkfashRoom },
     { game: 'codenames', check: hasCodenamesSpyCode },
     { game: 'phone', check: hasPhoneRoom },
     { game: 'billiards', check: hasBilliardsRoom }

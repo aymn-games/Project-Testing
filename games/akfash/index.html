@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أكفش — إعدادات المباراة</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../../auth/auth-client.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../js/agp-live-presence.js" data-game="akfash"></script>
+<link rel="stylesheet" href="ak.css">
+<script src="ak-net.js"></script>
+<style>
+.top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; }
+.top img { height: 34px; }
+.wrap { position: relative; z-index: 1; width: min(1040px, 100%); margin: 0 auto; padding: 0 16px 120px; }
+.hero { display: flex; align-items: center; gap: 22px; margin: 6px 0 22px; }
+.hero h1 { margin: 0; font-size: clamp(34px, 6vw, 54px); line-height: 1.05; }
+.hero p { margin: 8px 0 0; color: var(--mut); line-height: 1.7; max-width: 560px; }
+.hero .mini { width: 120px; flex: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px; }
+.foot { position: fixed; z-index: 5; inset: auto 0 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, var(--bg0) 60%, transparent); display: flex; justify-content: center; }
+.foot .btn { min-width: min(360px, 100%); font-size: 18px; }
+@media (max-width: 560px) { .hero .mini { width: 84px; } }
+</style>
+</head>
+<body>
+<div class="ak-bg" aria-hidden="true"></div>
+<header class="top">
+    <button class="btn ghost" id="exitBtn" type="button">خروج</button>
+    <img src="../../logo.png" alt="" onerror="this.style.display='none'">
+</header>
+<main class="wrap">
+    <section class="hero">
+        <div class="mini akc" id="heroCard" aria-hidden="true"></div>
+        <div>
+            <h1 class="logo-word">أكفش</h1>
+            <p>كل لاعب معه كرت، وبالنص كرت مشترك. بين أي كرتين رمز واحد مشترك بس — أسرع واحد يلقاه ياخذ النقطة. اللاعبين يدخلون من جوالاتهم بالباركود أو رقم الغرفة.</p>
+        </div>
+    </section>
+    <div class="grid" id="sections"><div class="spinner" aria-label="جاري التحميل"></div></div>
+</main>
+<div class="foot"><button class="btn" id="goBtn" type="button" disabled>افتح الغرفة</button></div>
+
+<div class="ov" id="exitOv"><div class="dlg"><h3>الخروج؟</h3><p>بترجع لمكتبة الألعاب</p><div class="two"><button class="btn ghost" type="button" data-close>إلغاء</button><button class="btn red" type="button" id="exitYes">خروج</button></div></div></div>
+
+<script src="ak-card.js"></script>
+<script>
+(function () {
+    'use strict';
+    var NET = window.AKNet;
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    var schema = null, cur = NET.setup() || {};
+
+    // كرت زخرفي صغير (أول كرت بالمجموعة) — بس للعرض
+    AKCard.setSymbols([0, 26, 42, 30, 10, 21, 52, 46].map(function (id, i) { return { id: id, asset: '/games/akfash/assets/symbols/' + ['apple', 'car', 'rocket', 'phone', 'lion', 'kingdomtower', 'diamond', 'football'][i] + '.svg' }; }));
+    AKCard.render($('heroCard'), [{ id: 0, x: -0.38, y: -0.42, h: 0.34, rot: 340 }, { id: 26, x: 0.4, y: -0.3, h: 0.3, rot: 20 }, { id: 42, x: 0.05, y: 0.05, h: 0.28, rot: 300 }, { id: 30, x: -0.52, y: 0.2, h: 0.22, rot: 15 }, { id: 10, x: 0.5, y: 0.34, h: 0.26, rot: 330 }, { id: 21, x: -0.12, y: 0.55, h: 0.24, rot: 0 }, { id: 52, x: 0.0, y: -0.62, h: 0.2, rot: 25 }, { id: 46, x: 0.2, y: 0.62, h: 0.2, rot: 60 }]);
+
+    var net = NET.connect(function (m) {
+        if (m.t !== 'schema') return;
+        schema = m.schema;
+        schema.forEach(function (g) { g.f.forEach(function (f) { if (cur[f.k] === undefined) cur[f.k] = f.d; }); });
+        render(); $('goBtn').disabled = false;
+    }, function () { net.send({ t: 'schema' }); });
+
+    function field(k) { var r = null; schema.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) r = f; }); }); return r; }
+    function visible(f) { return f.k !== 'duelSize' || cur.mode === 'duel'; }
+
+    function control(f) {
+        if (f.t === 'bool') return '<button type="button" class="toggle' + (cur[f.k] ? ' on' : '') + '" role="switch" aria-checked="' + !!cur[f.k] + '" aria-label="' + esc(f.n) + '" data-k="' + f.k + '"><span></span></button>';
+        if (f.t === 'pick') return '<div class="pills" role="radiogroup" aria-label="' + esc(f.n) + '">' + f.o.map(function (o) {
+            var on = String(cur[f.k]) === String(o.v);
+            return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-k="' + f.k + '" data-v="' + esc(o.v) + '">' + esc(o.n) + '</button>';
+        }).join('') + '</div>';
+        var mid = f.type
+            ? '<input type="text" inputmode="numeric" maxlength="3" value="' + cur[f.k] + '" data-nk="' + f.k + '" aria-label="' + esc(f.n) + '">'
+            : '<output>' + (cur[f.k] === 0 && f.k === 'targetScore' ? 'بدون' : cur[f.k] + (f.u ? ' ' + f.u : '')) + '</output>';
+        return '<div class="stepper"><button type="button" data-k="' + f.k + '" data-d="1" aria-label="زيادة"' + (cur[f.k] >= f.max ? ' disabled' : '') + '>+</button>' + mid +
+            '<button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص"' + (cur[f.k] <= f.min ? ' disabled' : '') + '>−</button></div>';
+    }
+    function render() {
+        $('sections').innerHTML = schema.map(function (g, gi) {
+            return '<section class="set-sec"><h2><i>' + (gi + 1) + '</i>' + esc(g.n) + '</h2>' + g.f.filter(visible).map(function (f) {
+                return '<div class="row"><span class="lbl"><b>' + esc(f.n) + '</b>' + (f.desc ? '<small>' + esc(f.desc) + '</small>' : '') + '</span><span class="ctl">' + control(f) + '</span></div>';
+            }).join('') + '</section>';
+        }).join('');
+    }
+    function clampNum(f, v) { v = Math.round(Number(v)); if (!isFinite(v)) v = cur[f.k]; return Math.max(f.min, Math.min(f.max, v)); }
+    // الكروت لازم تكفي اللاعبين + 5 كروت مركزية على الأقل (نفس تحقق الخادم)
+    function fix() { cur.maxPlayers = Math.min(cur.maxPlayers, Number(cur.deckSize) - 5); }
+
+    $('sections').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-k]'); if (!b || !schema) return;
+        var k = b.getAttribute('data-k'), f = field(k);
+        if (f.t === 'bool') cur[k] = !cur[k];
+        else if (f.t === 'pick') { var hit = f.o.filter(function (o) { return String(o.v) === b.getAttribute('data-v'); })[0]; if (hit) cur[k] = hit.v; }
+        else cur[k] = clampNum(f, cur[k] + f.step * Number(b.getAttribute('data-d')));
+        fix(); NET.setup(cur); render();
+    });
+    $('sections').addEventListener('input', function (e) {
+        var t = e.target, k = t.getAttribute('data-nk'); if (!k) return;
+        t.value = t.value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\D/g, '').slice(0, 3);
+        var f = field(k), v = Number(t.value);
+        if (t.value && v >= f.min && v <= f.max) { cur[k] = v; NET.setup(cur); }
+    });
+    $('sections').addEventListener('change', function (e) {
+        var t = e.target, k = t.getAttribute('data-nk'); if (!k) return;
+        cur[k] = clampNum(field(k), t.value || cur[k]); fix(); NET.setup(cur); render();
+    });
+    $('goBtn').onclick = function () {
+        document.querySelectorAll('[data-nk]').forEach(function (n) { var k = n.getAttribute('data-nk'); cur[k] = clampNum(field(k), n.value || cur[k]); });
+        fix(); NET.setup(cur); location.href = 'game.html';
+    };
+    $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
+    $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
+    $('exitYes').onclick = function () {
+        var h = NET.hostSession();
+        if (h) { net.send({ t: 'host', code: h.code, token: h.token }); net.send({ t: 'close' }); NET.hostSession(null); }
+        setTimeout(function () { location.href = '../../games.html'; }, 200);
+    };
+})();
+</script>
+</body>
+</html>
