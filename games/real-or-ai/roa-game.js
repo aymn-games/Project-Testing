@@ -18,7 +18,7 @@
 
     // ---------- الإعدادات ----------
     var SETTINGS_KEY = 'roa-setup';
-    var cfg = Object.assign({ count: 8, dur: 20, pts: 1, sound: true }, readJSON(SETTINGS_KEY, {}));
+    var cfg = Object.assign({ count: 10, dur: 20, pts: 1, sound: true }, readJSON(SETTINGS_KEY, {}));
 
     function readJSON(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
     function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -130,11 +130,9 @@
     function side(k) { return $('.side[data-k="' + k + '"]'); }
 
     // ---------- شاشة الإعدادات ----------
-    // عدد الأسئلة أقصاه عدد أسئلة البنك
+    // حجم البنك يظهر تحت «عدد الأسئلة»
     var bankSize = (window.ROA_QUESTIONS || []).length;
-    var countEl = $('.su-counter[data-key="count"]');
     if (bankSize) {
-        countEl.dataset.max = Math.max(+countEl.dataset.min, bankSize);
         $('#suBank').textContent = 'من ' + bankSize + ' سؤال بالبنك، تنختار عشوائي';
     }
     // أزرار الكبسولات تنبني من data-opts، والقيمة المحفوظة تنقرّب لأقرب خيار
@@ -144,7 +142,6 @@
         if (opts.indexOf(cfg[k]) < 0) cfg[k] = opts.reduce(function (a, b) { return Math.abs(b - cfg[k]) < Math.abs(a - cfg[k]) ? b : a; });
         s.innerHTML = opts.map(function (v) { return '<button data-v="' + v + '">' + v + '</button>'; }).join('');
     });
-    cfg.count = Math.max(+countEl.dataset.min, Math.min(+countEl.dataset.max, cfg.count));
 
     function renderSetup() {
         $$('.su-counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
@@ -302,8 +299,9 @@
     // ---------- استقبال الأصوات ----------
     function parseVote(text) {
         var t = String(text || '').normalize('NFKC').trim().replace(/[\s.!؟?،,]+/g, '').toUpperCase();
-        if (/^(A|أ|ا|إ|آ|1|١)$/.test(t)) return 'A';
-        if (/^(B|ب|2|٢)$/.test(t)) return 'B';
+        // بس هالحروف: A أو a أو أ للصورة الأولى، وB أو b أو ب للثانية
+        if (/^(A|أ)$/.test(t)) return 'A';
+        if (/^(B|ب)$/.test(t)) return 'B';
         return null;
     }
 
