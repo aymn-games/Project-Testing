@@ -2,7 +2,7 @@
  * «برا السالفة» — منطق المباراة (الخادم يملكه، والشاشات تعرض بس).
  *
  * مباراة = جولات (1–3، الإعداد parts). كل جولة كلمة جديدة وبرا السالفة جديد (ما يتكرر لين
- * ياخذ الكل دوره): توزيع سري ← تلميحات على دفعات ← تصويت (وتصويت فاصل لو تعادل)
+ * ياخذ الكل دوره): توزيع سري ← تلميحات على دفعات ← تصويت (التعادل ما يحتاج تصويت فاصل)
  * ← كشف ← تخمين أخير ← نقاط الجولة (score). بعد آخر جولة النتيجة النهائية (over): الفوز
  * لأكثر واحد نقاط (والمتعادلين بالأعلى يفوزون كلهم). كل مرحلة لها وقت نهاية من ساعة
  * الخادم (stage.ends)، والشاشات تحسب العدّاد منه — ما تعتمد على ساعة الجهاز.
@@ -10,7 +10,7 @@
  * نقاط كل جولة (roundPoints):
  *   لاعب من الأغلبية صوّت على اللي برا السالفة +1
  *   اللي برا السالفة +0.5 عن كل لاعب من الأغلبية ما صوّت عليه
- *   التخمين الأخير: اللي برا السالفة اختار الكلمة الصح +1، ولو غلط (أو ما اختار) كل الأغلبية +1
+ *   التخمين الأخير: اللي برا السالفة اختار الكلمة الصح +1 له بس، ولو غلط (أو ما اختار) كل الأغلبية +1 (هو لا)
  *
  * السرية: view(id) يبني نسخة لكل طرف. الكلمات والأدوار ما تطلع بالنسخة العامة
  * (شاشة البث وباقي الجوالات) إلا بعد الكشف، والتلميح ما يطلع إلا لما تخلص دفعته.
@@ -29,17 +29,21 @@
 var Words = require('./coverage-words');
 
 // show (تلميحات الدفعة على الشاشة) بدون وقت: تبقى لين المذيع يضغط «التالي» (endStage)
+// unmask (برا السالفة واللي صوّتوا عليه صح) بدون وقت بعد: تبقى لين المذيع يضغط «التالي»
 // ready (بعد الافتتاحية) بدون وقت: المباراة توقف لين المذيع يضغط «ابدأ التوزيع» (endStage)، وقبلها الكلمات ما توصل للجوالات
 var DUR = {
     introLong: 8000, introShort: 4000, deal: 4200,
-    // unmask: أول 2.6 ثانية لوحة النتيجة (مين برا السالفة)، وبعدها الكاميرا عليه (game.html وoc-scene.js: BOARD_MS)
-    reveal: 6200, unmask: 6800, guessed: 4800,
+    // مشاهد ما بعد التصويت بشاشة البث (game.html ← renderShow)، كل مشهد 5 ثواني عشان المشاهد يلحق:
+    // reveal = «الأكثر تصويت» (أعلى 3) ثم «الحكم» (مين منهم برا السالفة أو كلهم أبرياء)،
+    // unmask = برا السالفة وشخصيته واللي صوّتوا عليه وأخذوا النقاط (بدون وقت: لين «التالي»)،
+    // guessed = اختار ولا ما اختار، ثم وش كانت كلمتنا
+    reveal: 10000, unmask: null, guessed: 10000,
     score: 10000   // نقاط الجولة بين الجولات
 };
 var HINT_MAX = 40, GUESS_MAX = 30;
 // المراحل اللي يقدر المذيع ينهيها بدري (بدون ما تخرب حالة المباراة).
-// الكشف والتخمين ما ينتخطون: الكشف لقطة قصيرة، والتخمين فرصة اللاعب.
-var SKIPPABLE = { intro: 1, ready: 1, deal: 1, write: 1, show: 1, vote: 1, runoff: 1, score: 1 };
+// الكشف والتخمين ما ينتخطون: الكشف لقطة قصيرة، والتخمين فرصة اللاعب. مشهد برا السالفة (unmask) يخلص بـ«التالي» بس.
+var SKIPPABLE = { intro: 1, ready: 1, deal: 1, write: 1, show: 1, vote: 1, runoff: 1, unmask: 1, score: 1 };
 var MAX_PARTS = 3;
 
 function shuffle(a, rnd) {
@@ -155,12 +159,11 @@ function createGame(roster, settings, opts) {
         if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
         if (k === 'show') return startBatch(G.batch + 1);
         if (k === 'vote' || k === 'runoff') return closeVote();
-        if (k === 'reveal') {
-            if (!G.accused) return afterVote(G.tally && G.tally.top ? 'tie' : 'novote');
-            G.accusedOut = !!P(G.accused).out;
+        if (k === 'reveal') {   // مشهد برا السالفة يطلع دايم، حتى لو ما أحد انكشف
+            G.accusedOut = G.accused ? !!P(G.accused).out : false;
             return setStage('unmask', DUR.unmask);
         }
-        if (k === 'unmask') return afterVote(G.accusedOut ? 'caught' : 'wrong');
+        if (k === 'unmask') return afterVote(G.accused ? (G.accusedOut ? 'caught' : 'wrong') : (G.tally && G.tally.top ? 'tie' : 'novote'));
         if (k === 'guess') {
             G.guessers.forEach(function (id) { var g = P(id); g.guessOk = !!(g.guess && Words.matches(g.guess, G.word)); });
             G.guessOk = G.guessers.some(function (id) { return P(id).guessOk; });
@@ -176,7 +179,7 @@ function createGame(roster, settings, opts) {
 
     /**
      * بعد نتيجة التصويت (أياً كانت): كل لاعب برا السالفة يطلع له ٨ خيارات ويختار كلمة الأغلبية.
-     * الاختيار الصح يعطيه +1، والغلط يعطي كل الأغلبية +1 (roundPoints).
+     * الاختيار الصح يعطيه +1، والغلط (أو ما اختار) يعطي كل الأغلبية +1 (roundPoints).
      */
     function afterVote(outcome) {
         G.outcome = outcome;
@@ -197,8 +200,8 @@ function createGame(roster, settings, opts) {
     }
 
     /**
-     * قفل التصويت. التعادل بالتصويت الأول ← جولة فاصلة قصيرة بين المتعادلين.
-     * التعادل بالتصويت الفاصل (أو ما أحد صوّت) ← ما أحد ينكشف.
+     * قفل التصويت. ما فيه تصويت فاصل: لو تعادلوا (أو ما أحد صوّت) ما فيه متّهم واحد (accused = null)،
+     * ومشاهد الكشف تعرض الأكثر تصويت وتكشف مين برا السالفة، والنقاط لكل اللي صوّتوا عليه صح.
      */
     function closeVote() {
         var isRunoff = G.stage.k === 'runoff';
@@ -206,20 +209,16 @@ function createGame(roster, settings, opts) {
         var t = tallyVotes(cands);
         if (!isRunoff) G.tally1 = t;
         G.tally = t;
-        if (!isRunoff && t.leaders.length > 1) {
-            G.runoff = t.leaders;
-            G.players.forEach(function (p) { p.vote = null; });
-            return setStage('runoff', Math.max(10, Math.round(S.voteSec * 0.75)) * 1000);
-        }
         G.accused = t.leaders.length === 1 ? t.leaders[0] : null;
         setStage('reveal', DUR.reveal);
     }
 
     /**
-     * نقاط الجولة (نقاط الغرفة، مو نقاط المنصة). الأصوات = التصويت الأخير (الفاصل لو صار).
+     * نقاط الجولة (نقاط الغرفة، مو نقاط المنصة).
      *   الأغلبية: صوّت على اللي برا السالفة +1
      *   برا السالفة: +0.5 عن كل لاعب من الأغلبية ما صوّت عليه
-     *   التخمين: برا السالفة اختار الصح +1، ولو غلط أو ما اختار كل الأغلبية +1 (عن كل واحد منهم)
+     *   التخمين: برا السالفة اختار الصح +1 له بس، ولو غلط أو ما اختار كل الأغلبية +1 (عن كل واحد منهم)
+     *   ونقطة التصويت الصح تبقى لأصحابها بكل الحالات
      * اللي طلعوا من الغرفة ما ياخذون ولا يُحسبون.
      */
     function roundPoints() {
@@ -395,7 +394,8 @@ function createGame(roster, settings, opts) {
             guessers: guessing ? G.guessers.slice() : null, choices: guessing ? G.choices.slice() : null, outcome: guessing ? G.outcome : null,
             guessOk: k === 'guessed' || over ? G.guessOk : null,
             // مين برا السالفة: ينكشف مع الانكشاف (لوحة النتيجة، والكاميرا تروح له)
-            outs: unmasked || k === 'score' ? G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }) : null,
+            // شاشة البث تاخذه من بداية الكشف لمشهد «الحكم» (يطلع بعد 5 ثواني)، والجوالات من الانكشاف
+            outs: unmasked || k === 'score' || (k === 'reveal' && id === 'host') ? G.players.filter(function (p) { return p.out; }).map(function (p) { return p.id; }) : null,
             words: k === 'guessed' || scored ? { word: G.word, alt: G.alt } : null,
             result: over ? G.result : null
         };

@@ -98,7 +98,8 @@ test('التصويت: سري، ما يصوّت لنفسه، ما يتغيّر �
     cs.forEach(function (id) { assert.equal(rv.players.find(function (p) { return p.id === id; }).vote, o); });
     assert.equal(rv.players.find(function (p) { return p.id === o; }).vote, cs[0]);
     assert.ok(rv.players.every(function (p) { return p.out === undefined; }), 'الأدوار ما تنكشف مع الأصوات');
-    assert.equal(rv.outs, null, 'مين برا السالفة ما ينكشف قبل الانكشاف');
+    assert.deepEqual(rv.outs, [o], 'شاشة البث تاخذه من بداية الكشف (مشهد «الحكم»)');
+    assert.equal(x.g.view(cs[0]).outs, null, 'الجوالات ما تعرف مين برا السالفة قبل الانكشاف');
     skip(x); assert.equal(x.g.G.stage.k, 'unmask'); assert.equal(x.g.view('host').accusedOut, true);
     assert.deepEqual(x.g.view('host').outs, [o]);
     skip(x); assert.equal(x.g.G.stage.k, 'guess');
@@ -147,7 +148,7 @@ test('بعد التصويت: برا السالفة يختار من ٨ كلمات
     assert.equal(G.last.reason, 'wrong');
     assert.equal(r.points[os[0]], 3.5);   // 5 من الأغلبية ما صوّتوا عليه (2.5) + الكلمة الصح (+1)
     assert.equal(r.points[os[1]], 2.5);   // 2.5 بس، وغلطه يعطي كل الأغلبية +1
-    cs.forEach(function (id) { assert.equal(r.points[id], 1); });
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // ما صوّتوا صح، بس os[1] غلط ← +1
     assert.deepEqual(r.winners, [os[0]]);
     assert.equal(G.last.guesses.length, 2);
 });
@@ -164,25 +165,24 @@ test('التخمين الغلط = فوز الأغلبية، ومدة التخم�
     assert.deepEqual(r.winners, [cs[0]], 'فائز واحد بس من المتعادلين (أول واحد برقم اللاعب)');
 });
 
-test('التعادل: جولة فاصلة بين المتعادلين، وتعادل ثاني = ما أحد ينكشف', function () {
+test('التعادل: ما فيه تصويت فاصل، الكشف على طول وما أحد متّهم', function () {
     var x = mk(6, { finalGuess: false });
     playToVote(x);
     var ids = x.g.G.players.map(function (p) { return p.id; });
-    // p0 وp1 كل واحد صوتين، والباقي صوت لكل واحد مو عليهم
+    // p0 وp1 كل واحد صوتين
     x.g.act(ids[2], 'vote', ids[0]); x.g.act(ids[3], 'vote', ids[0]);
     x.g.act(ids[4], 'vote', ids[1]); x.g.act(ids[5], 'vote', ids[1]);
     skip(x);
-    assert.equal(x.g.G.stage.k, 'runoff');
-    assert.deepEqual(x.g.G.runoff.slice().sort(), [ids[0], ids[1]].sort());
-    assert.ok(x.g.act(ids[2], 'vote', ids[3]).err, 'الفاصلة بين المتعادلين بس');
-    x.g.act(ids[2], 'vote', ids[0]); x.g.act(ids[3], 'vote', ids[1]);
+    assert.equal(x.g.G.stage.k, 'reveal', 'بدون تصويت فاصل'); assert.equal(x.g.G.accused, null); assert.equal(x.g.G.runoff, null);
     skip(x);
-    assert.equal(x.g.G.stage.k, 'reveal'); assert.equal(x.g.G.accused, null);
+    assert.equal(x.g.G.stage.k, 'unmask', 'مشهد برا السالفة يطلع حتى لو ما أحد انكشف'); assert.equal(x.g.G.accusedOut, false);
+    assert.equal(x.g.G.stage.ends, 0, 'يبقى لين المذيع يضغط «التالي»'); x.clk.t += 60000; x.g.tick(x.clk.t); assert.equal(x.g.G.stage.k, 'unmask');
     skip(x);
     assert.equal(x.g.G.stage.k, 'over'); assert.equal(x.g.G.last.reason, 'tie');
-    // النقاط من التصويت الأخير (الفاصل): اللي برا السالفة +0.5 عن كل واحد من الأغلبية ما صوّت عليه
-    var o = outs(x)[0], votes = x.g.G.tally.votes, civN = civs(x).filter(function (id) { return votes[id] !== o; }).length;
+    // اللي صوّتوا على برا السالفة ياخذون +1 حتى بالتعادل، وبرا السالفة +0.5 عن كل واحد من الأغلبية ما صوّت عليه
+    var o = outs(x)[0], votes = x.g.G.tally.votes, cs = civs(x), civN = cs.filter(function (id) { return votes[id] !== o; }).length;
     assert.equal(x.g.G.result.points[o] || 0, civN * 0.5);
+    cs.forEach(function (id) { assert.equal(x.g.G.result.points[id] || 0, votes[id] === o ? 1 : 0); });
 });
 
 test('اتهام بريء = فوز برا السالفة', function () {
@@ -194,7 +194,7 @@ test('اتهام بريء = فوز برا السالفة', function () {
     var o = outs(x)[0], r = x.g.G.result;
     assert.equal(x.g.G.last.reason, 'wrong');
     assert.equal(r.points[o], 2);   // 4 ما صوّتوا عليه × 0.5، وما اختار الكلمة
-    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // تخمين برا السالفة راح ← +1
+    cs.forEach(function (id) { assert.equal(r.points[id], 1); });   // صوّتوا غلط، بس ما اختار الكلمة ← +1
     assert.deepEqual(r.winners, [o]);
 });
 
@@ -356,7 +356,7 @@ test('إعادة اللعب نظيفة: النقاط والكلمات والأص
         if (m) assert.deepEqual(room.scores, {}, '«إعادة بنفس اللاعبين» تصفّر النقاط');
         assert.ok(!seen[G.pairKey], 'زوج كلمات جديد كل مباراة'); seen[G.pairKey] = 1;
         assert.ok(G.players.every(function (p) { return !p.hint && !p.vote; }));
-        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show' || G.stage.k === 'ready') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
+        for (var k = 0; k < 80 && G.stage.k !== 'over'; k++) { if (G.stage.k === 'show' || G.stage.k === 'ready' || G.stage.k === 'unmask') { host.send({ t: 'endStage', seq: G.stage.seq }); continue; } H.clk.t = G.stage.ends || H.clk.t + 1000; H.h.tick(); }
         assert.equal(G.stage.k, 'over');
         assert.equal(room.matches, m + 1);
     }
