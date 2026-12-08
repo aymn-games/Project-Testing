@@ -664,7 +664,7 @@
         var players = Object.keys(S.players).map(function (n) { return { id: S.players[n].id, name: n }; }).filter(function (p) { return p.id; });
         var winnerIds = winners.map(function (w) { return S.players[w.name].id; }).filter(Boolean);
         if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
-            var res = window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winnerIds, teamGame: false, durationMs: Date.now() - S.startedAt });
+            var res = window.AGPAuth.reportMatchPoints({ players: players, winnerIds: winnerIds, teamGame: false, game: 'real-or-ai', durationMs: Date.now() - S.startedAt });
             Promise.resolve(res).then(function (out) {
                 var aw = out && out.success && Array.isArray(out.awarded) ? out.awarded : [];
                 winners.forEach(function (w) {
