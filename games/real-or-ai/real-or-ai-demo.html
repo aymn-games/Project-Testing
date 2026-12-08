@@ -706,19 +706,47 @@ button{font-family:inherit}
 /* ---------- الإعدادات ---------- */
 .overlay{position:fixed;inset:80px 0 0 0;z-index:40;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);display:grid;place-items:center;animation:fadeIn .3s ease}
 .overlay[hidden]{display:none}
-.setup{width:min(560px,calc(100vw - 24px));padding:30px 30px 26px;border-radius:30px;background:rgba(12,11,18,.95);border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 100px rgba(124,58,237,.15);display:flex;flex-direction:column;gap:12px;direction:rtl;animation:pop .6s cubic-bezier(.2,1.2,.35,1)}
-.setup-hd{text-align:right;margin-bottom:6px}
-.setup-badge{display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(139,92,246,.12);border:1px solid rgba(167,139,250,.35);color:#c4b5fd;font:600 14px var(--font)}
-.setup h2{margin:10px 0 6px;font:700 34px var(--font)}
-.setup p{margin:0;font:500 15px/1.7 var(--font);color:var(--muted2)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07)}
-.row-l{display:flex;flex-direction:column;gap:2px;text-align:right;font:600 16px var(--font)}
-.row-l small{font:500 13px var(--font);color:var(--muted)}
-.counter{display:flex;align-items:center;gap:6px;direction:ltr;padding:4px;border-radius:999px;background:rgba(139,92,246,.08);border:1px solid rgba(167,139,250,.3)}
-.counter button{width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.06);color:#ddd6fe;font:700 20px var(--font);cursor:pointer}
-.counter button:hover{background:rgba(139,92,246,.3)}
-.counter b{min-width:40px;text-align:center;font:700 20px var(--font);color:#ddd6fe;font-variant-numeric:tabular-nums}
-.start{margin-top:8px;width:100%}
+/* شاشة الإعدادات بتنسيق روليت الإقصاء (games/elimination-roulette/index.html):
+   صفحة كاملة تحت الهيدر، عنوان متدرّج + حالة البث، كروت مرقّمة، وزر البداية ثابت تحت. */
+.su-page{display:block;background:rgba(7,6,11,.9)}
+.su{width:100%;max-width:1080px;height:100%;margin:0 auto;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column;direction:rtl}
+.su-hd{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:clamp(16px,3.2vh,34px) 0 clamp(14px,2.6vh,26px);text-align:center;animation:fadeIn .4s ease}
+.su-title{margin:0;font:700 clamp(32px,4.2vw,56px)/1.1 var(--font);background:linear-gradient(180deg,#f4f2f8,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.su-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.su-live{--c:#f87171;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.28);font:600 12px var(--font);color:var(--c);transition:all .3s}
+.su-live i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.su-live.on{--c:#34d399;background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.3)}
+.su-link{height:30px;padding:0 14px;display:flex;align-items:center;border-radius:999px;text-decoration:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;font:600 12px var(--font);box-shadow:0 4px 14px rgba(139,92,246,.35)}
+.su-link:hover{filter:brightness(1.1);color:#fff}
+.su-link[hidden]{display:none}
+.su-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:16px}
+.su-scroll::-webkit-scrollbar{display:none}
+.su-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(12px,1.4vw,18px)}
+.su-card{display:flex;flex-direction:column;padding:clamp(16px,1.6vw,22px) clamp(18px,1.8vw,26px);border-radius:24px;background:rgba(18,16,26,.72);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 60px rgba(0,0,0,.3);animation:suRise .45s ease both;animation-delay:var(--d,0s)}
+.su-card-hd{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.06);font:700 clamp(15px,1.2vw,17px) var(--font)}
+.su-num{width:30px;height:30px;border-radius:999px;display:grid;place-items:center;background:rgba(139,92,246,.14);color:#c4b5fd;font:700 13px var(--font)}
+.su-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0}
+.su-row + .su-row{border-top:1px solid rgba(255,255,255,.06)}
+.su-l{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:right;font:600 clamp(14px,1.1vw,16px) var(--font);color:#e7e3ef}
+.su-l small{font:500 13px/1.55 var(--font);color:var(--muted)}
+.su-l small b{color:#c4b5fd;font-weight:700;unicode-bidi:isolate}
+.su-dot{display:inline-block;width:8px;height:8px;margin-inline-end:8px;border-radius:50%;background:#a78bfa;box-shadow:0 0 8px #a78bfa;vertical-align:middle}
+.su-counter,.su-seg{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);direction:ltr;flex-shrink:0}
+.su-counter button{width:34px;height:34px;border-radius:999px;border:none;background:transparent;color:#a8a3b5;font:500 20px/1 var(--font);cursor:pointer}
+.su-counter button:hover{background:rgba(255,255,255,.08);color:#fff}
+.su-counter b{width:52px;text-align:center;font:700 16px var(--font);color:#ddd6fe;font-variant-numeric:tabular-nums}
+.su-seg{gap:3px;direction:rtl}
+.su-seg button{height:34px;padding:0 14px;border:none;border-radius:999px;cursor:pointer;white-space:nowrap;font:600 13px var(--font);background:transparent;color:#a8a3b5;transition:all .25s}
+.su-seg button.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
+.su-toggle{width:52px;height:30px;flex-shrink:0;border-radius:999px;border:none;cursor:pointer;padding:3px;display:flex;justify-content:flex-end;background:rgba(255,255,255,.12);transition:all .25s}
+.su-toggle span{width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.su-toggle.on{justify-content:flex-start;background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.su-foot{flex-shrink:0;display:flex;justify-content:center;padding:clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px)}
+.su-start{width:100%;max-width:400px;height:clamp(52px,6.5vh,62px);border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;font:700 clamp(17px,1.6vw,20px) var(--font);box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .15s,filter .2s}
+.su-start:hover{filter:brightness(1.1)}
+.su-start:active{transform:scale(.97)}
+.su-start:disabled{opacity:.6;cursor:wait}
+@keyframes suRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 .toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:90;padding:12px 24px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(167,139,250,.4);color:#ddd6fe;font:600 16px var(--font);box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .35s ease}
 
@@ -827,17 +855,48 @@ button{font-family:inherit}
   </main>
 
   <!-- إعدادات المباراة (الاسم يمين، العنصر يسار) -->
-  <div class="overlay" id="setup">
-    <div class="setup">
-      <div class="setup-hd">
-        <span class="setup-badge">لعبة جديدة</span>
-        <h2>حقيقية ولا ذكاء؟</h2>
-        <p>صورتين، وحدة منهم حقيقية والثانية مولّدة بالذكاء الاصطناعي. الجمهور يصوّت بالشات بـ A أو B، واللي يصيب ياخذ نقاط.</p>
+  <!-- نفس تنسيق شاشة إعدادات روليت الإقصاء: عنوان، حالة البث، كروت مرقّمة، وزر البداية تحت -->
+  <div class="overlay su-page" id="setup">
+    <div class="su">
+      <div class="su-hd">
+        <h2 class="su-title">حقيقية ولا ذكاء؟</h2>
+        <div class="su-status">
+          <span class="su-live" id="suLive"><i></i><span id="suLiveT">غير متصل بالبث</span></span>
+          <a class="su-link" id="suLink" href="../../games.html">اربط البث من المكتبة</a>
+        </div>
       </div>
-      <div class="row"><span class="row-l">عدد الأسئلة<small>كم سؤال بالمباراة</small></span><span class="counter" data-key="count" data-min="3" data-max="30"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
-      <div class="row"><span class="row-l">وقت التصويت<small>بالثواني لكل سؤال</small></span><span class="counter" data-key="dur" data-min="5" data-max="60" data-step="5"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
-      <div class="row"><span class="row-l">نقاط الإجابة الصحيحة<small>لكل لاعب صوّت صح</small></span><span class="counter" data-key="pts" data-min="1" data-max="10"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
-      <button class="next start" id="btnStart">ابدأ المباراة</button>
+      <div class="su-scroll">
+        <div class="su-grid">
+          <section class="su-card" style="--d:.05s">
+            <div class="su-card-hd"><span class="su-num">1</span><span>المباراة</span></div>
+            <div class="su-row">
+              <span class="su-l">عدد الأسئلة<small id="suBank">كم سؤال بالمباراة</small></span>
+              <span class="su-counter" data-key="count" data-min="3" data-max="30"><button data-d="-1" aria-label="إنقاص">−</button><b></b><button data-d="1" aria-label="زيادة">+</button></span>
+            </div>
+            <div class="su-row">
+              <span class="su-l">وقت التصويت (ثانية)</span>
+              <span class="su-seg" data-key="dur" data-opts="10,15,20,30,45"></span>
+            </div>
+            <div class="su-row">
+              <span class="su-l">الأصوات</span>
+              <button class="su-toggle" data-key="sound" role="switch" aria-label="الأصوات"><span></span></button>
+            </div>
+          </section>
+          <section class="su-card" style="--d:.12s">
+            <div class="su-card-hd"><span class="su-num">2</span><span>التصويت والنقاط</span></div>
+            <div class="su-row">
+              <span class="su-l">نقاط الإجابة الصحيحة<small>لكل لاعب صوّت صح</small></span>
+              <span class="su-seg" data-key="pts" data-opts="1,2,3,5"></span>
+            </div>
+            <div class="su-row">
+              <span class="su-l"><span><span class="su-dot"></span>طريقة التصويت</span><small>المشاهد يكتب بالشات <b dir="ltr">A · أ · 1</b> للصورة الأولى، أو <b dir="ltr">B · ب · 2</b> للثانية. أول صوت بس ينحسب.</small></span>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="su-foot">
+        <button class="su-start" id="btnStart">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      </div>
     </div>
   </div>
 
@@ -864,7 +923,7 @@ button{font-family:inherit}
 
     // ---------- الإعدادات ----------
     var SETTINGS_KEY = 'roa-setup';
-    var cfg = Object.assign({ count: 8, dur: 20, pts: 1 }, readJSON(SETTINGS_KEY, {}));
+    var cfg = Object.assign({ count: 8, dur: 20, pts: 1, sound: true }, readJSON(SETTINGS_KEY, {}));
 
     function readJSON(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
     function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -935,6 +994,7 @@ button{font-family:inherit}
     // ---------- أصوات بسيطة (WebAudio — نفس أسلوب أسرع إجابة) ----------
     var ac;
     function tone(f, d, type, v, f2, delay) {
+        if (cfg.sound === false) return; // مفتاح «الأصوات» بالإعدادات
         try {
             ac = ac || new (window.AudioContext || window.webkitAudioContext)();
             if (ac.state === 'suspended') ac.resume();
@@ -975,23 +1035,56 @@ button{font-family:inherit}
     function side(k) { return $('.side[data-k="' + k + '"]'); }
 
     // ---------- شاشة الإعدادات ----------
-    function renderSetup() {
-        $$('.counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
+    // عدد الأسئلة أقصاه عدد أسئلة البنك
+    var bankSize = (window.ROA_QUESTIONS || []).length;
+    var countEl = $('.su-counter[data-key="count"]');
+    if (bankSize) {
+        countEl.dataset.max = Math.max(+countEl.dataset.min, bankSize);
+        $('#suBank').textContent = 'من ' + bankSize + ' سؤال بالبنك، تنختار عشوائي';
     }
-    $$('.counter').forEach(function (c) {
+    // أزرار الكبسولات تنبني من data-opts، والقيمة المحفوظة تنقرّب لأقرب خيار
+    $$('.su-seg').forEach(function (s) {
+        var opts = s.dataset.opts.split(',').map(Number);
+        var k = s.dataset.key;
+        if (opts.indexOf(cfg[k]) < 0) cfg[k] = opts.reduce(function (a, b) { return Math.abs(b - cfg[k]) < Math.abs(a - cfg[k]) ? b : a; });
+        s.innerHTML = opts.map(function (v) { return '<button data-v="' + v + '">' + v + '</button>'; }).join('');
+    });
+    cfg.count = Math.max(+countEl.dataset.min, Math.min(+countEl.dataset.max, cfg.count));
+
+    function renderSetup() {
+        $$('.su-counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
+        $$('.su-seg button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === cfg[b.parentNode.dataset.key]); });
+        $$('.su-toggle').forEach(function (t) { var on = !!cfg[t.dataset.key]; t.classList.toggle('on', on); t.setAttribute('aria-checked', on); });
+        // حالة البث: الاتصال المحفوظ من مكتبة الألعاب (اللعبة تتصل فيه أول ما تبدأ المباراة)
+        var saved = readJSON('agp:agp-stream-connection', null), has = !!(saved && saved.username);
+        $('#suLive').classList.toggle('on', has || DEMO);
+        $('#suLiveT').textContent = DEMO ? 'وضع المعاينة' : has ? (saved.platform === 'phone' ? 'غرفة الجوالات ' : 'البث: @') + saved.username : 'غير متصل بالبث';
+        $('#suLink').hidden = has || DEMO;
+    }
+    function saveSetup() { writeJSON(SETTINGS_KEY, cfg); renderSetup(); tone(800, .05, 'sine', .05); }
+    $$('.su-counter').forEach(function (c) {
         c.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b) return;
             var step = +(c.dataset.step || 1), k = c.dataset.key;
             cfg[k] = Math.max(+c.dataset.min, Math.min(+c.dataset.max, cfg[k] + step * +b.dataset.d));
-            writeJSON(SETTINGS_KEY, cfg); renderSetup(); tone(800, .05, 'sine', .05);
+            saveSetup();
         });
     });
+    $$('.su-seg').forEach(function (s) {
+        s.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            cfg[s.dataset.key] = +b.dataset.v; saveSetup();
+        });
+    });
+    $$('.su-toggle').forEach(function (t) {
+        t.addEventListener('click', function () { cfg[t.dataset.key] = !cfg[t.dataset.key]; saveSetup(); });
+    });
     renderSetup();
-    $('#btnSettings').onclick = function () { if (S.phase === 'setup' || S.phase === 'end') $('#setup').hidden = false; else toast('الإعدادات تتعدّل قبل بداية المباراة'); };
+    $('#btnSettings').onclick = function () { if (S.phase === 'setup' || S.phase === 'end') { renderSetup(); $('#setup').hidden = false; } else toast('الإعدادات تتعدّل قبل بداية المباراة'); };
     $('#btnStart').onclick = startMatch;
     $('#btnExit').onclick = function () { if (confirm('الخروج من المباراة؟')) location.href = '../../games.html'; };
     $('#btnLib').onclick = function () { location.href = '../../games.html'; };
-    $('#btnAgain').onclick = function () { $('#final').hidden = true; $('#setup').hidden = false; S.phase = 'setup'; };
+    $('#btnAgain').onclick = function () { $('#final').hidden = true; renderSetup(); $('#setup').hidden = false; S.phase = 'setup'; };
     $('#btnEvents').onclick = function () { toast(Object.keys(S.players).length + ' لاعب شارك بالتصويت'); };
     $('#btnNext').onclick = function () {
         if (S.phase === 'vote') reveal();
@@ -1031,12 +1124,12 @@ button{font-family:inherit}
         if (starting) return;
         clearTimers();
         S.qs = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
-        var btn = $('#btnStart'), lbl = btn.textContent;
+        var btn = $('#btnStart'), lbl = btn.innerHTML;
         starting = true; btn.disabled = true; btn.textContent = 'جاري تحميل الصور…';
         // أول سؤالين لازم يجهزون، والباقي يكمّل تحميله بالخلفية وقت اللعب
         preload(S.qs.slice(0, 2), 10000).then(function () {
             preload(S.qs, 60000);
-            starting = false; btn.disabled = false; btn.textContent = lbl;
+            starting = false; btn.disabled = false; btn.innerHTML = lbl;
             S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
             $('#setup').hidden = true; $('#final').hidden = true;
             $('#qTotal').textContent = S.qs.length;

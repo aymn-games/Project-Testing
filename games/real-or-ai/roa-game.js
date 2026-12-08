@@ -18,7 +18,7 @@
 
     // ---------- الإعدادات ----------
     var SETTINGS_KEY = 'roa-setup';
-    var cfg = Object.assign({ count: 8, dur: 20, pts: 1 }, readJSON(SETTINGS_KEY, {}));
+    var cfg = Object.assign({ count: 8, dur: 20, pts: 1, sound: true }, readJSON(SETTINGS_KEY, {}));
 
     function readJSON(k, f) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch (e) { return f; } }
     function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -89,6 +89,7 @@
     // ---------- أصوات بسيطة (WebAudio — نفس أسلوب أسرع إجابة) ----------
     var ac;
     function tone(f, d, type, v, f2, delay) {
+        if (cfg.sound === false) return; // مفتاح «الأصوات» بالإعدادات
         try {
             ac = ac || new (window.AudioContext || window.webkitAudioContext)();
             if (ac.state === 'suspended') ac.resume();
@@ -129,23 +130,56 @@
     function side(k) { return $('.side[data-k="' + k + '"]'); }
 
     // ---------- شاشة الإعدادات ----------
-    function renderSetup() {
-        $$('.counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
+    // عدد الأسئلة أقصاه عدد أسئلة البنك
+    var bankSize = (window.ROA_QUESTIONS || []).length;
+    var countEl = $('.su-counter[data-key="count"]');
+    if (bankSize) {
+        countEl.dataset.max = Math.max(+countEl.dataset.min, bankSize);
+        $('#suBank').textContent = 'من ' + bankSize + ' سؤال بالبنك، تنختار عشوائي';
     }
-    $$('.counter').forEach(function (c) {
+    // أزرار الكبسولات تنبني من data-opts، والقيمة المحفوظة تنقرّب لأقرب خيار
+    $$('.su-seg').forEach(function (s) {
+        var opts = s.dataset.opts.split(',').map(Number);
+        var k = s.dataset.key;
+        if (opts.indexOf(cfg[k]) < 0) cfg[k] = opts.reduce(function (a, b) { return Math.abs(b - cfg[k]) < Math.abs(a - cfg[k]) ? b : a; });
+        s.innerHTML = opts.map(function (v) { return '<button data-v="' + v + '">' + v + '</button>'; }).join('');
+    });
+    cfg.count = Math.max(+countEl.dataset.min, Math.min(+countEl.dataset.max, cfg.count));
+
+    function renderSetup() {
+        $$('.su-counter').forEach(function (c) { $('b', c).textContent = cfg[c.dataset.key]; });
+        $$('.su-seg button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === cfg[b.parentNode.dataset.key]); });
+        $$('.su-toggle').forEach(function (t) { var on = !!cfg[t.dataset.key]; t.classList.toggle('on', on); t.setAttribute('aria-checked', on); });
+        // حالة البث: الاتصال المحفوظ من مكتبة الألعاب (اللعبة تتصل فيه أول ما تبدأ المباراة)
+        var saved = readJSON('agp:agp-stream-connection', null), has = !!(saved && saved.username);
+        $('#suLive').classList.toggle('on', has || DEMO);
+        $('#suLiveT').textContent = DEMO ? 'وضع المعاينة' : has ? (saved.platform === 'phone' ? 'غرفة الجوالات ' : 'البث: @') + saved.username : 'غير متصل بالبث';
+        $('#suLink').hidden = has || DEMO;
+    }
+    function saveSetup() { writeJSON(SETTINGS_KEY, cfg); renderSetup(); tone(800, .05, 'sine', .05); }
+    $$('.su-counter').forEach(function (c) {
         c.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b) return;
             var step = +(c.dataset.step || 1), k = c.dataset.key;
             cfg[k] = Math.max(+c.dataset.min, Math.min(+c.dataset.max, cfg[k] + step * +b.dataset.d));
-            writeJSON(SETTINGS_KEY, cfg); renderSetup(); tone(800, .05, 'sine', .05);
+            saveSetup();
         });
     });
+    $$('.su-seg').forEach(function (s) {
+        s.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            cfg[s.dataset.key] = +b.dataset.v; saveSetup();
+        });
+    });
+    $$('.su-toggle').forEach(function (t) {
+        t.addEventListener('click', function () { cfg[t.dataset.key] = !cfg[t.dataset.key]; saveSetup(); });
+    });
     renderSetup();
-    $('#btnSettings').onclick = function () { if (S.phase === 'setup' || S.phase === 'end') $('#setup').hidden = false; else toast('الإعدادات تتعدّل قبل بداية المباراة'); };
+    $('#btnSettings').onclick = function () { if (S.phase === 'setup' || S.phase === 'end') { renderSetup(); $('#setup').hidden = false; } else toast('الإعدادات تتعدّل قبل بداية المباراة'); };
     $('#btnStart').onclick = startMatch;
     $('#btnExit').onclick = function () { if (confirm('الخروج من المباراة؟')) location.href = '../../games.html'; };
     $('#btnLib').onclick = function () { location.href = '../../games.html'; };
-    $('#btnAgain').onclick = function () { $('#final').hidden = true; $('#setup').hidden = false; S.phase = 'setup'; };
+    $('#btnAgain').onclick = function () { $('#final').hidden = true; renderSetup(); $('#setup').hidden = false; S.phase = 'setup'; };
     $('#btnEvents').onclick = function () { toast(Object.keys(S.players).length + ' لاعب شارك بالتصويت'); };
     $('#btnNext').onclick = function () {
         if (S.phase === 'vote') reveal();
@@ -185,12 +219,12 @@
         if (starting) return;
         clearTimers();
         S.qs = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
-        var btn = $('#btnStart'), lbl = btn.textContent;
+        var btn = $('#btnStart'), lbl = btn.innerHTML;
         starting = true; btn.disabled = true; btn.textContent = 'جاري تحميل الصور…';
         // أول سؤالين لازم يجهزون، والباقي يكمّل تحميله بالخلفية وقت اللعب
         preload(S.qs.slice(0, 2), 10000).then(function () {
             preload(S.qs, 60000);
-            starting = false; btn.disabled = false; btn.textContent = lbl;
+            starting = false; btn.disabled = false; btn.innerHTML = lbl;
             S.idx = -1; S.players = {}; S.reported = false; S.startedAt = Date.now();
             $('#setup').hidden = true; $('#final').hidden = true;
             $('#qTotal').textContent = S.qs.length;

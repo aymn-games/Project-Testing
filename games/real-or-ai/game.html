@@ -117,17 +117,48 @@
   </main>
 
   <!-- إعدادات المباراة (الاسم يمين، العنصر يسار) -->
-  <div class="overlay" id="setup">
-    <div class="setup">
-      <div class="setup-hd">
-        <span class="setup-badge">لعبة جديدة</span>
-        <h2>حقيقية ولا ذكاء؟</h2>
-        <p>صورتين، وحدة منهم حقيقية والثانية مولّدة بالذكاء الاصطناعي. الجمهور يصوّت بالشات بـ A أو B، واللي يصيب ياخذ نقاط.</p>
+  <!-- نفس تنسيق شاشة إعدادات روليت الإقصاء: عنوان، حالة البث، كروت مرقّمة، وزر البداية تحت -->
+  <div class="overlay su-page" id="setup">
+    <div class="su">
+      <div class="su-hd">
+        <h2 class="su-title">حقيقية ولا ذكاء؟</h2>
+        <div class="su-status">
+          <span class="su-live" id="suLive"><i></i><span id="suLiveT">غير متصل بالبث</span></span>
+          <a class="su-link" id="suLink" href="../../games.html">اربط البث من المكتبة</a>
+        </div>
       </div>
-      <div class="row"><span class="row-l">عدد الأسئلة<small>كم سؤال بالمباراة</small></span><span class="counter" data-key="count" data-min="3" data-max="30"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
-      <div class="row"><span class="row-l">وقت التصويت<small>بالثواني لكل سؤال</small></span><span class="counter" data-key="dur" data-min="5" data-max="60" data-step="5"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
-      <div class="row"><span class="row-l">نقاط الإجابة الصحيحة<small>لكل لاعب صوّت صح</small></span><span class="counter" data-key="pts" data-min="1" data-max="10"><button data-d="-1">−</button><b></b><button data-d="1">+</button></span></div>
-      <button class="next start" id="btnStart">ابدأ المباراة</button>
+      <div class="su-scroll">
+        <div class="su-grid">
+          <section class="su-card" style="--d:.05s">
+            <div class="su-card-hd"><span class="su-num">1</span><span>المباراة</span></div>
+            <div class="su-row">
+              <span class="su-l">عدد الأسئلة<small id="suBank">كم سؤال بالمباراة</small></span>
+              <span class="su-counter" data-key="count" data-min="3" data-max="30"><button data-d="-1" aria-label="إنقاص">−</button><b></b><button data-d="1" aria-label="زيادة">+</button></span>
+            </div>
+            <div class="su-row">
+              <span class="su-l">وقت التصويت (ثانية)</span>
+              <span class="su-seg" data-key="dur" data-opts="10,15,20,30,45"></span>
+            </div>
+            <div class="su-row">
+              <span class="su-l">الأصوات</span>
+              <button class="su-toggle" data-key="sound" role="switch" aria-label="الأصوات"><span></span></button>
+            </div>
+          </section>
+          <section class="su-card" style="--d:.12s">
+            <div class="su-card-hd"><span class="su-num">2</span><span>التصويت والنقاط</span></div>
+            <div class="su-row">
+              <span class="su-l">نقاط الإجابة الصحيحة<small>لكل لاعب صوّت صح</small></span>
+              <span class="su-seg" data-key="pts" data-opts="1,2,3,5"></span>
+            </div>
+            <div class="su-row">
+              <span class="su-l"><span><span class="su-dot"></span>طريقة التصويت</span><small>المشاهد يكتب بالشات <b dir="ltr">A · أ · 1</b> للصورة الأولى، أو <b dir="ltr">B · ب · 2</b> للثانية. أول صوت بس ينحسب.</small></span>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="su-foot">
+        <button class="su-start" id="btnStart">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      </div>
     </div>
   </div>
 
