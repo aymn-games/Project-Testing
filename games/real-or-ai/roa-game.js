@@ -394,12 +394,32 @@
     }
 
     var starting = false;
+    /* ما نكرر الأسئلة بين المباريات: كل سؤال ينعرض ينحفظ بهالمتصفح
+     * (roa-seen = مسارات صوره)، والمباراة الجاية تختار من اللي ما انعرض. لما
+     * يبقى أقل من عدد الأسئلة المطلوب، ناخذ الباقي كله ونكمّل من القديم ونبدأ
+     * دورة جديدة — فما يتكرر سؤال لين ينعرض البنك كله. */
+    var SEEN_KEY = 'roa-seen';
+    function qKey(q) { return String(q.a || q.text || ''); }
+    function pickQuestions(bank, n) {
+        var keys = {}; bank.forEach(function (q) { keys[qKey(q)] = 1; });
+        var seen = {}; readJSON(SEEN_KEY, []).forEach(function (k) { if (keys[k]) seen[k] = 1; });
+        var fresh = bank.filter(function (q) { return !seen[qKey(q)]; });
+        if (fresh.length >= n) return shuffle(fresh).slice(0, n);
+        // آخر الدورة: الباقي + تكملة من اللي انعرض، ودورة جديدة تبدأ من هالمباراة
+        writeJSON(SEEN_KEY, []);
+        var old = shuffle(bank.filter(function (q) { return seen[qKey(q)]; })).slice(0, n - fresh.length);
+        return shuffle(fresh.concat(old));
+    }
+    function markSeen(q) {
+        var list = readJSON(SEEN_KEY, []), k = qKey(q);
+        if (list.indexOf(k) < 0) { list.push(k); writeJSON(SEEN_KEY, list); }
+    }
     function startMatch() {
         var bank = window.ROA_QUESTIONS || [];
         if (!bank.length) { toast('ما فيه أسئلة'); return; }
         if (starting) return;
         clearTimers();
-        S.qs = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
+        S.qs = pickQuestions(bank, Math.min(cfg.count, bank.length));
         var btn = $('#btnLobbyStart'), lbl = btn.innerHTML;
         starting = true; btn.disabled = true; btn.textContent = 'جاري تحميل الصور…';
         // أول سؤالين لازم يجهزون، والباقي يكمّل تحميله بالخلفية وقت اللعب
@@ -431,6 +451,7 @@
     }
 
     function showQuestion(q) {
+        if (!DEMO) markSeen(q);
         S.phase = 'intro'; S.votes = {}; S.order = [];
         $('#strip').className = 'winners-strip';
         $('#arena').classList.remove('suspense');
