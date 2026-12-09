@@ -64,14 +64,20 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 .akh-bub b{color:var(--c)}
 .akh-tag{font:700 13px 'IBM Plex Sans Arabic';text-align:center;margin-top:6px}
 .akh-plus{position:absolute;top:-6px;left:-8px;padding:4px 10px;border-radius:999px;font:700 16px 'IBM Plex Sans Arabic';color:#fff;background:var(--c);box-shadow:0 6px 18px rgba(0,0,0,.4);animation:popIn .5s .9s both}
-.akh-rules{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.akh-rules span{padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font:500 15px 'IBM Plex Sans Arabic';color:#c9c4d4}
-.akh-rules b{color:#c4b5fd}
-.akh-btns{display:flex;justify-content:center;gap:14px;margin-top:clamp(16px,2vw,26px);flex-wrap:wrap}
+.akh-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 auto;max-width:760px;padding:12px 18px;border-radius:16px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.28);font:500 16px/1.6 'IBM Plex Sans Arabic';color:#e9e4d6;text-align:center}
+.akh-note b{color:#fbbf24}
+.akh-note em{font-style:normal;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:#fff;font-weight:700}
+.akh-chk{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font:500 16px 'IBM Plex Sans Arabic';color:#c9c4d4;user-select:none}
+.akh-chk input{position:absolute;opacity:0;pointer-events:none}
+.akh-box{width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(255,255,255,.3);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.akh-box svg{width:14px;height:14px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s}
+.akh-chk input:checked+.akh-box{background:#7c3aed;border-color:#a855f7}
+.akh-chk input:checked+.akh-box svg{opacity:1;transform:none}
+.akh-chk input:focus-visible+.akh-box{outline:2px solid #c4b5fd;outline-offset:2px}
+.akh-btns{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:clamp(16px,2vw,26px);flex-wrap:wrap}
 .akh-btn{height:56px;padding:0 40px;border-radius:999px;cursor:pointer;font:700 20px 'IBM Plex Sans Arabic';transition:filter .2s,transform .2s}
 .akh-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .akh-ok{border:none;color:#fff;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:0 10px 30px rgba(139,92,246,.4)}
-.akh-no{background:transparent;color:#c9c4d4;border:1px solid rgba(255,255,255,.16)}
 .akh-again{background:none;border:none;cursor:pointer;font:600 16px 'IBM Plex Sans Arabic';color:#a78bfa;padding:4px 10px}
 .akh-again:hover{color:#c4b5fd}
 @media (max-width:900px){.akh-steps{grid-template-columns:1fr}.akh-art{height:180px}}
@@ -82,7 +88,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 /* ---------------------------------------------------------------- الكرت */
 .akc { position: relative; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 210deg, #ffb020, #ff5d73, #8f6bff, #36d1dc, #2fd27a, #ffb020); padding: 0;
     box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .15) inset; flex: none; }
-.akc::before { content: ''; position: absolute; inset: 2.2%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .06) inset; }
+.akc::before { content: ''; position: absolute; inset: 2.2%; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #f6f4f1 0%, #ebe8e3 55%, #dedad4 100%); box-shadow: 0 0 0 2px rgba(0, 0, 0, .06) inset, inset 0 -10px 24px rgba(60, 50, 90, .10); }
 .akc-face { position: absolute; inset: 3.4%; border-radius: 50%;
     background: radial-gradient(circle at 38% 30%, #ffffff 0%, #fbfbfe 55%, #eef0f8 100%); }
 .aks { position: absolute; aspect-ratio: 1; padding: 0; margin: 0; border: 0; background: none; cursor: default;
@@ -437,7 +443,7 @@ class Component extends DCLogic {
   avItem(n,c){ const av=n?this.avatar(n):null; return {avatar:av||'',imgOp:av?1:0,initial:[...(n||'')].find(ch=>/[^\s_\d]/.test(ch))||'',avBg:`linear-gradient(135deg, ${c}, ${c}66)`}; }
   state = { narrow:innerWidth<820, scale:1, logo:false, settingsOpen:false, eventsOpen:false, exitOpen:false, setTab:0, pending:[], autoJoin:FA.readJSON('ak-auto-join',true)!==false, joinQ:[],
     teams:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])]})),
-    lastTaker:[null,null], howto:FA.readJSON('ak-howto-hide',false)!==true, tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
+    lastTaker:[null,null], howtoNever:false, howto:FA.readJSON('ak-howto-hide',false)!==true, tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
 
   componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
     FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
@@ -448,7 +454,7 @@ class Component extends DCLogic {
     const players=s.teams.flatMap(t=>t.players).map(n=>({id:this.reg.id(n),name:n})).filter(p=>p.id);
     const winnerIds=s.teams[wi].players.map(n=>this.reg.id(n)).filter(Boolean);
     if(window.AGPAuth&&typeof window.AGPAuth.reportMatchPoints==='function')
-      window.AGPAuth.reportMatchPoints({players,winnerIds,teamGame:true,durationMs:this.match.result().durationMs}); }
+      window.AGPAuth.reportMatchPoints({players,winnerIds,teamGame:true,game:'akfash',durationMs:this.match.result().durationMs}); }
   winCardItem(n,j,lines){ const el=FA.winCard(this.reg.player(n),lines,'wc'+j,200); return { wcOn:!!el, wcStd:!el, wcEl:el }; }
 
   ac(){ if(!this._ac) this._ac=new (window.AudioContext||window.webkitAudioContext)(); if(this._ac.state==='suspended') this._ac.resume(); return this._ac; }
@@ -565,7 +571,7 @@ class Component extends DCLogic {
     return h('div',{key,'data-ak':tag,className:'akc back',style:{width:size,height:size,...(ring?{background:ring}:{})}},h('div',{className:'akc-face'}),
       h('div',{className:'akc-back-lbl',style:{fontSize:Math.round(size/13)}},h('div',null,h('b',null,label),sub?h('span',null,sub):null))); }
   // ---------- نافذة «طريقة اللعب» (تطلع بعد الدخول من اللوبي، وقبل زر البدء) ----------
-  closeHowto=(never)=>{ if(never===true) FA.writeJSON('ak-howto-hide',true); this.snd('close'); this.setState({howto:false}); };
+  closeHowto=()=>{ if(this.state.howtoNever) FA.writeJSON('ak-howto-hide',true); this.snd('close'); this.setState({howto:false}); };
   openHowto=()=>{ this.setState({howto:true}); };
   howtoEl(){ const h=React.createElement, L=AKFASH.Layout, S=AKFASH.Symbols.SYMBOLS, c0=this.TC[0], c1=this.TC[1];
     const id=k=>S.findIndex(x=>x.key===k);
@@ -585,23 +591,19 @@ class Component extends DCLogic {
       mini('h-c',lay.c,126,{card:{hits:{[id('car')]:c0,[id('lion')]:c1}},tag:'كرت النص',color:'#c9c4d4'}),
       mini('h-t1',lay.t1,100,{card:{ring:this.teamRing(c1),hits:{[id('lion')]:c1}},tag:name1,color:c1})];
     const art3=h('div',{style:{display:'flex',alignItems:'center',gap:16}},
-      h('div',{style:{display:'flex',flexDirection:'column',gap:10}},bub('b4',c0,'سارة','سياره',.6),bub('b5',c1,'خالد','اسد',1.4)),
+      h('div',{style:{display:'flex',flexDirection:'column',gap:10}},bub('b4',c0,'سارة','سياره',.6),bub('b5',c1,'خالد','سبع',1.4)),
       h('div',{style:{position:'relative','--c':c0}},this.cardEl('h-win',lay.c,150,{ring:this.teamRing(c0)}),h('span',{className:'akh-plus',dir:'ltr'},'+1')));
+    const check=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'#fff',strokeWidth:3.2,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M5 12.5l4.5 4.5L19 7.5'}));
     return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('div',{className:'akh'},
-      h('div',{style:{textAlign:'center'}},
-        h('div',{style:{font:"700 clamp(28px,2.6vw,42px) 'IBM Plex Sans Arabic',sans-serif",color:'#f4f2f8'}},'طريقة لعب صِدها'),
-        h('div',{style:{font:"500 17px 'IBM Plex Sans Arabic',sans-serif",color:'#8a8596',marginTop:6}},'فريقين، كل فريق عنده كرت، وبالنص كرت مشترك. صِد الرمز قبل الفريق الثاني')),
+      h('div',{style:{textAlign:'center',font:"700 clamp(28px,2.6vw,42px) 'IBM Plex Sans Arabic',sans-serif",color:'#f4f2f8'}},'طريقة لعب صِدها'),
       h('div',{className:'akh-steps'},
-        step(1,art1,'ادخل فريقك','اكتب كلمة دخول فريقك بالشات، وتصير لاعب معهم'),
-        step(2,art2,'دوّر الرمز المشترك','بين كرت فريقك وكرت النص رمز واحد بس مشترك. وكل فريق رمزه غير'),
-        step(3,art3,'اكتب اسمه بالشات','أول واحد يكتب اسم الرمز صح، ياخذ فريقه كرت النص ويزيد نقطة. ويطلع كرت جديد بالنص')),
-      h('div',{className:'akh-rules'},
-        this.OPTS.penaltySec>0?h('span',null,'الكتابة الغلط توقفك ',h('b',null,this.OPTS.penaltySec===1?'ثانية':this.OPTS.penaltySec===2?'ثانيتين':this.OPTS.penaltySec+' ثواني')):null,
-        h('span',null,'كل كرت له ',h('b',null,this.OPTS.cardSec+' ثانية'),' ولو خلصت يحترق'),
-        h('span',null,'أول فريق يوصل ',h('b',null,this.OPTS.target+(this.OPTS.target>10?' نقطة':' نقاط')),' يفوز')),
+        step(1,art1,'ادخل فريقك','اكتب كلمة فريقك بالشات'),
+        step(2,art2,'دوّر الرمز المشترك','رمز واحد بين كرتك وكرت النص'),
+        step(3,art3,'اكتب اسمه','الأسرع ياخذ الكرت لفريقه')),
+      h('div',{className:'akh-note'},h('b',null,'تنويه:'),' بعض الأسماء محظورة بتيك توك، فاكتب اسمه البديل. مثل ',h('em',null,'أسد'),' ← ',h('em',null,'سبع'),' أو ',h('em',null,'ليث')),
       h('div',{className:'akh-btns'},
-        h('button',{className:'akh-btn akh-ok',onClick:()=>this.closeHowto(false)},'فهمت'),
-        h('button',{className:'akh-btn akh-no',onClick:()=>this.closeHowto(true)},'لا تظهر مرة أخرى')))); }
+        h('button',{className:'akh-btn akh-ok',onClick:()=>this.closeHowto()},'فهمت'),
+        h('label',{className:'akh-chk'},h('input',{type:'checkbox',checked:!!this.state.howtoNever,onChange:e=>this.setState({howtoNever:e.target.checked})}),h('span',{className:'akh-box'},check),'لا تظهر مرة أخرى')))); }
   teamRing(c){ return `conic-gradient(from 210deg, ${c}, ${c}88, ${c}, ${c}55, ${c})`; }
 
   buildFx(){
