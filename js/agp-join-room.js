@@ -30,7 +30,6 @@
         party: { name: 'حفلة الميلاد', url: 'games/birthday-party/join.html?code=' },
         mafia: { name: 'المافيا', url: 'games/mafia/join.html?room=' },
         coverage: { name: 'برا السالفة', url: 'games/out-of-coverage/join.html?room=' },
-        akfash: { name: 'أكفش', url: 'games/akfash/join.html?room=' },
         codenames: { name: 'كود نيمز (السباي ماستر)', url: 'games/codenames/spymaster.html?code=' },
         billiards: { name: 'بلياردو ٨', url: 'https://billiards.aymngames.online/?room=' },
         impostor: { name: 'من الأمبوستر؟', url: 'discord-games/impostor/?room=' },

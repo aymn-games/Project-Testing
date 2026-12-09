@@ -5,12 +5,12 @@ var test = require('node:test');
 var assert = require('node:assert/strict');
 var fs = require('fs');
 var path = require('path');
-var Symbols = require('./akfash-symbols');
-var Arabic = require('./akfash-arabic');
-var Layout = require('./akfash-layout');
-var Deck = require('./akfash-deck');
+var Symbols = require('../core/ak-symbols');
+var Arabic = require('../core/ak-arabic');
+var Layout = require('../core/ak-layout');
+var Deck = require('../core/ak-deck');
 
-var ROOT = path.join(__dirname, '..', '..');
+var ROOT = path.join(__dirname, '..', '..', '..');
 
 test('السجل: 57 رمز، id = الترتيب، key فريد، وكل الحقول موجودة', function () {
     assert.equal(Symbols.SYMBOLS.length, Deck.SYMBOLS);

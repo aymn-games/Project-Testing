@@ -1,448 +1,548 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>أكفش</title>
-<link rel="icon" href="../../favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../js/agp-dc-raw-guard.js"></script>
+<title>أكفش — ألعاب أيمن</title>
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../js/agp-keyword-manager.js"></script>
+<script src="../../js/agp-queue-manager.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
-<script src="../../auth/game-access-guard.js"></script>
+<!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
+<script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
-<script src="../../js/agp-live-presence.js" data-game="akfash"></script>
-<link rel="stylesheet" href="ak.css">
-<script src="ak-net.js"></script>
-<script src="ak-sfx.js"></script>
-<script src="ak-card.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<style>
-body { height: 100vh; height: 100dvh; overflow: hidden; }
-.hdr { position: relative; z-index: 2; height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 18px; gap: 12px; }
-.hdr .r { display: flex; align-items: center; gap: 12px; }
-.hdr .r .logo-word { font-size: 30px; }
-.hdr .l { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-.hbtn { width: 42px; height: 42px; border-radius: 13px; border: 0; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
-.round-lbl { font-weight: 800; font-size: 20px; text-align: center; }
-.round-lbl small { display: block; font-size: 12.5px; font-weight: 600; color: var(--mut); }
-
-/* ---------- اللوبي */
-#lobby { position: relative; z-index: 1; height: calc(100% - 64px); display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 22px; padding: 6px 22px 22px; }
-.join-card { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .03)); border-radius: 28px; padding: 22px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
-.join-card h2 { margin: 0; font-size: 20px; }
-.qr { width: min(100%, 250px); aspect-ratio: 1; background: #fff; border-radius: 22px; padding: 12px; box-shadow: 0 0 0 4px rgba(255, 176, 32, .55), 0 16px 40px rgba(0, 0, 0, .45); }
-.qr img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
-.code-lbl { color: var(--mut); font-weight: 600; margin-top: 6px; }
-.code { font-size: clamp(54px, 7vw, 84px); font-weight: 800; letter-spacing: 6px; line-height: 1; color: #fff; text-shadow: 0 6px 0 rgba(0, 0, 0, .3); direction: ltr; }
-.join-card .url { font-size: 13px; color: var(--mut); direction: ltr; word-break: break-all; }
-.lobby-main { display: flex; flex-direction: column; min-height: 0; gap: 14px; }
-.lobby-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.lobby-head h1 { margin: 0; font-size: 38px; }
-.lobby-head .sum { display: flex; gap: 8px; flex-wrap: wrap; }
-.players { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; gap: 10px; padding: 2px; }
-.pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; animation: akin .35s cubic-bezier(.2, 1.4, .4, 1) both; cursor: pointer; border: 0; color: inherit; font-size: 15px; text-align: right; }
-.pc .av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; color: #1b1200; }
-.pc .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.pc.off { opacity: .45; }
-.empty { grid-column: 1 / -1; color: var(--mut); text-align: center; padding: 40px 10px; border: 2px dashed var(--line); border-radius: 22px; }
-@keyframes akin { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-.lobby-foot { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.lobby-foot .btn { font-size: 20px; padding: 16px 34px; }
-
-/* ---------- المباراة */
-#match { position: relative; z-index: 1; height: calc(100% - 64px); display: none; grid-template-columns: 300px 1fr 300px; gap: 18px; padding: 4px 18px 18px; }
-.panel { background: linear-gradient(180deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .025)); border-radius: 24px; box-shadow: inset 0 0 0 1px var(--line); padding: 14px; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.panel h3 { margin: 2px 4px; font-size: 15px; color: var(--mut); display: flex; justify-content: space-between; }
-.mini-join { display: flex; align-items: center; gap: 12px; }
-.mini-join .qr { width: 96px; padding: 6px; border-radius: 14px; box-shadow: 0 0 0 3px rgba(255, 176, 32, .5); }
-.mini-join .code { font-size: 40px; letter-spacing: 3px; }
-.mini-join small { color: var(--mut); font-weight: 600; display: block; }
-.feed { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
-.fi { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 14px; background: rgba(47, 210, 122, .12); box-shadow: inset 0 0 0 1px rgba(47, 210, 122, .25); font-weight: 700; animation: akin .3s both; }
-.fi span:last-child { color: var(--ok); font-variant-numeric: tabular-nums; direction: ltr; }
-.board { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
-.lr { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); font-weight: 700; transition: background .3s; }
-.lr .rk { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: rgba(255, 255, 255, .08); font-size: 13px; }
-.lr:nth-child(1) .rk { background: #ffcf4a; color: #3b2700; } .lr:nth-child(2) .rk { background: #d9e0f2; color: #26304f; } .lr:nth-child(3) .rk { background: #e8a06a; color: #3d1d00; }
-.lr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lr .nm small { color: var(--mut); font-weight: 600; margin-inline-start: 6px; font-size: 11.5px; }
-.lr .sc { font-size: 20px; font-variant-numeric: tabular-nums; }
-.lr.duel { background: rgba(255, 176, 32, .16); box-shadow: inset 0 0 0 1px rgba(255, 176, 32, .4); }
-.lr.won { background: rgba(47, 210, 122, .2); }
-.lr .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-inline-end: 6px; vertical-align: middle; }
-.lr .dot.off { background: #59607d; }
-.center { position: relative; display: grid; place-items: center; min-height: 0; }
-.cwrap { position: relative; width: min(100%, calc(100dvh - 210px)); aspect-ratio: 1; }
-.cwrap .akc { position: absolute; inset: 4.5%; width: auto; }
-.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
-.ring circle { fill: none; stroke-width: 2.6; }
-.ring .bgc { stroke: rgba(255, 255, 255, .08); }
-.ring .fgc { stroke: var(--ac); stroke-linecap: round; transition: stroke .3s; }
-.ring.zero .fgc { visibility: hidden; }
-.ring.low .fgc { stroke: var(--bad); }
-.secs:empty { display: none; }
-.secs { position: absolute; top: -6px; left: 0; min-width: 64px; padding: 8px 12px; border-radius: 16px; background: #1a2257; box-shadow: inset 0 0 0 1px var(--line); font-weight: 800; font-size: 26px; text-align: center; font-variant-numeric: tabular-nums; }
-.duel-bar { position: absolute; top: -6px; right: 0; max-width: 46%; padding: 8px 14px; border-radius: 16px; background: rgba(255, 176, 32, .16); box-shadow: inset 0 0 0 1px rgba(255, 176, 32, .4); font-weight: 700; display: none; }
-.banner { position: absolute; bottom: 6px; left: 50%; transform: translate(-50%, 30px); opacity: 0; transition: .35s cubic-bezier(.2, 1.3, .4, 1); padding: 12px 22px; border-radius: 20px; background: #1d2766; box-shadow: 0 16px 40px rgba(0, 0, 0, .45), inset 0 0 0 1px var(--line); font-weight: 800; font-size: 20px; white-space: nowrap; display: flex; align-items: center; gap: 10px; z-index: 5; max-width: 96%; }
-.banner.on { transform: translate(-50%, 0); opacity: 1; }
-.banner.win { background: linear-gradient(90deg, #1a8f55, #2fd27a); color: #04210f; }
-.banner img { width: 38px; height: 38px; }
-.answers { display: none; flex-wrap: wrap; gap: 6px; }
-.answers .ch { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 12px; background: rgba(255, 255, 255, .07); font-size: 13.5px; font-weight: 700; }
-.answers .ch img { width: 26px; height: 26px; }
-.answers .ch.ok { background: rgba(47, 210, 122, .18); }
-.menu { position: absolute; top: 58px; left: 18px; z-index: 30; background: #1b2462; border-radius: 16px; padding: 6px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5), inset 0 0 0 1px var(--line); display: none; min-width: 200px; }
-.menu.on { display: block; }
-.menu button { display: block; width: 100%; text-align: right; padding: 11px 14px; border: 0; border-radius: 11px; background: none; color: var(--ink); font-weight: 700; font-size: 15px; cursor: pointer; }
-.menu button:hover { background: rgba(255, 255, 255, .08); }
-
-/* ---------- النتائج */
-.res { width: min(760px, 100%); max-height: 92vh; overflow: auto; text-align: center; }
-.res h2 { margin: 0; font-size: 34px; }
-.podium { display: flex; align-items: end; justify-content: center; gap: 14px; margin: 22px 0 16px; }
-.pod { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: akin .5s both; }
-.pod .nm { font-weight: 800; font-size: 17px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pod .blk { width: 100%; border-radius: 18px 18px 6px 6px; display: grid; place-items: center; font-weight: 800; font-size: 30px; color: #1b1200; }
-.pod.p1 .blk { height: 130px; background: linear-gradient(180deg, #ffe08a, #ffb020); } .pod.p2 .blk { height: 96px; background: linear-gradient(180deg, #eef2ff, #b8c2e6); } .pod.p3 .blk { height: 72px; background: linear-gradient(180deg, #f4c39a, #d98a4a); }
-.pod.p1 { order: 2; } .pod.p2 { order: 1; } .pod.p3 { order: 3; }
-.fast { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px; border-radius: 18px; background: rgba(54, 209, 220, .12); box-shadow: inset 0 0 0 1px rgba(54, 209, 220, .3); font-weight: 700; margin-bottom: 14px; }
-.fast b { color: var(--ac3); }
-.rtable { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 14.5px; }
-.rtable th { color: var(--mut); font-weight: 600; padding: 6px; }
-.rtable td { padding: 8px 6px; border-top: 1px solid var(--line); font-weight: 700; }
-.rtable td:nth-child(2) { text-align: right; }
-.conf { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
-.conf i { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 3px; animation: fall linear forwards; }
-@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
-.status { position: fixed; bottom: 12px; left: 12px; z-index: 40; display: none; }
-.status.on { display: inline-flex; }
-
-@media (max-width: 1100px) {
-    #match { grid-template-columns: 240px 1fr; }
-    #match .p-join { display: none; }
-}
-@media (max-width: 760px), (orientation: portrait) {
-    body { overflow: auto; height: auto; }
-    #lobby, #match { height: auto; grid-template-columns: 1fr; }
-    #match .p-join { display: flex; order: 3; }
-    .cwrap { width: min(100%, 92vw, 70vh); }
-    .lobby-head h1 { font-size: 30px; }
-}
-</style>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-win-card.js"></script>
+<script src="ak-platform.js"></script>
+<script src="core/ak-symbols.js"></script>
+<script src="core/ak-deck.js"></script>
+<script src="core/ak-layout.js"></script>
+<script src="core/ak-arabic.js"></script>
+<script src="core/ak-match.js"></script>
+<script src="./support.js"></script>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><circle cx="50" cy="50" r="30" fill="#fff"/><circle cx="40" cy="44" r="8" fill="#7c3aed"/><circle cx="60" cy="58" r="6" fill="#38bdf8"/></svg></template>
+    <script src="../../js/agp-apple-emoji.js"></script>
 </head>
 <body>
-<div class="ak-bg" aria-hidden="true"></div>
-<header class="hdr">
-    <div class="r"><span class="logo-word">أكفش</span><span class="pill" id="modePill">—</span></div>
-    <div class="round-lbl" id="roundLbl"></div>
-    <div class="l">
-        <span class="pill" id="codePill" style="display:none">الغرفة <b id="codeSmall"></b></span>
-        <button class="hbtn" id="muteBtn" type="button" aria-label="كتم الصوت">🔊</button>
-        <button class="hbtn" id="menuBtn" type="button" aria-label="القائمة">☰</button>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#07060b;overflow:hidden}
+a{color:#a78bfa}a:hover{color:#c4b5fd}
+input:focus{outline:none}
+input[type=number]::-webkit-inner-spin-button{opacity:.4}
+[data-noscroll]::-webkit-scrollbar{display:none}
+@keyframes slideDown{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes slideOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(60px)}}
+@keyframes slideUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px) scale(.97)}}
+@keyframes popOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9)}}
+@keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.86);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
+@keyframes joinBar{from{width:100%}to{width:0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+/* كروت أكفش: الإطار الملوّن، الوجه الأبيض، الرموز، والكشف (--hc لون فريق صاحب الرمز) */
+/* ---------------------------------------------------------------- الكرت */
+.akc { position: relative; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 210deg, #ffb020, #ff5d73, #8f6bff, #36d1dc, #2fd27a, #ffb020); padding: 0;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .15) inset; flex: none; }
+.akc::before { content: ''; position: absolute; inset: 2.2%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .06) inset; }
+.akc-face { position: absolute; inset: 3.4%; border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, #ffffff 0%, #fbfbfe 55%, #eef0f8 100%); }
+.aks { position: absolute; aspect-ratio: 1; padding: 0; margin: 0; border: 0; background: none; cursor: default;
+    transform: translate(-50%, -50%) rotate(var(--rot)); animation: akpop .38s cubic-bezier(.2, 1.4, .4, 1) var(--d, 0s) both;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; border-radius: 50%; }
+.aks img { display: block; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 1.5px 1.2px rgba(20, 20, 50, .22)); }
+@keyframes akpop { from { transform: translate(-50%, -50%) rotate(calc(var(--rot) - 60deg)) scale(0); opacity: 0; } to { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; } }
+/* بعد نهاية الجولة: الرمز الصحيح يكبر ويضيء، والباقي يبهت */
+.akc.revealed .aks { transition: opacity .35s, filter .35s; }
+.akc.revealed .aks:not(.hit) { opacity: .25; filter: grayscale(.7); }
+.aks.hit { z-index: 3; animation: akhit .9s cubic-bezier(.2, 1.5, .4, 1) both; }
+.aks.hit::before { content: ''; position: absolute; inset: -14%; border-radius: 50%; z-index: -1;
+    background: radial-gradient(circle, var(--hc) 0%, transparent 68%); animation: akglow 1.4s ease-in-out infinite alternate; }
+@keyframes akhit { 0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } 45% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.5); } 100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.3); } }
+@keyframes akglow { from { opacity: .6; transform: scale(.92); } to { opacity: 1; transform: scale(1.08); } }
+.aks.miss { opacity: .35; }
+.aks.miss::after { content: ''; position: absolute; inset: 18%; background:
+    linear-gradient(45deg, transparent 44%, #ff4d5e 44%, #ff4d5e 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #ff4d5e 44%, #ff4d5e 56%, transparent 56%); }
+.aks.shake { animation: akshake .4s; }
+@keyframes akshake { 0%, 100% { transform: translate(-50%, -50%) rotate(var(--rot)); } 25% { transform: translate(-58%, -50%) rotate(var(--rot)); } 75% { transform: translate(-42%, -50%) rotate(var(--rot)); } }
+/* دخول كرت جديد */
+.akc.enter { animation: akenter .55s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes akenter { from { transform: rotate(-120deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+/* ظهر الكرت (وقت الاستعداد) */
+.akc.back .akc-face { background: repeating-conic-gradient(from 0deg, #1c2660 0 15deg, #233077 15deg 30deg); display: grid; place-items: center; }
+.akc.back .akc-face .aks { display: none; }
+.akc-back-lbl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; font-weight: 800; font-family: 'IBM Plex Sans Arabic'; pointer-events: none; }
+.akc-back-lbl b { display: block; font-size: 2.4em; line-height: 1; color: #ffb020; text-shadow: 0 4px 0 rgba(0, 0, 0, .25); }
+.akc-back-lbl span { display: block; font-size: .95em; opacity: .85; margin-top: .3em; }
+
+@keyframes glow{0%,100%{box-shadow:0 10px 30px rgba(139,92,246,.4), 0 0 0 0 rgba(139,92,246,0)}50%{box-shadow:0 10px 30px rgba(139,92,246,.4), 0 0 0 12px rgba(139,92,246,.16)}}
+</style>
+</helmet>
+<div dir="rtl" style="position:fixed;inset:0;overflow:hidden;background:#07060b;font-family:'IBM Plex Sans Arabic',sans-serif;color:#f4f2f8">
+  {{ fx }}
+  <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
+    <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
+      <button onClick="{{ onExit }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج من المباراة</span></button>
+      <button onClick="{{ onSettings }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#e7e3ef" style-hover="background:rgba(255,255,255,.07);border-color:rgba(167,139,250,.4)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.830 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.650 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:{{ lblDisp }}">إعدادات المباراة</span></button>
+      <sc-if value="{{ showAutoJoin }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ toggleAutoJoin }}" role="switch" aria-checked="{{ autoJoinAria }}" title="الدخول التلقائي: عند التفعيل يدخل أي لاعب جديد بكتابة كلمة الدخول بالشات" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(8px,0.7vw,12px) 0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(8px,0.6vw,12px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid {{ autoJoinBd }};background:{{ autoJoinBg }};color:#e7e3ef" style-active="transform:scale(.97)"><span style="display:{{ lblDisp }}">الدخول التلقائي</span><span style="width:40px;height:22px;flex-shrink:0;border-radius:999px;position:relative;background:{{ autoJoinTrack }};transition:background .25s"><span style="position:absolute;top:3px;right:{{ autoJoinKnob }};width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:right .25s cubic-bezier(.2,1,.3,1)"></span></span></button>
+      </sc-if>
+      <sc-if value="{{ showJoinKw }}" hint-placeholder-val="{{ false }}">
+        <span style="display:flex;align-items:center;gap:clamp(8px,0.7vw,14px);white-space:nowrap;padding:0 clamp(4px,0.4vw,8px);animation:fade .3s ease"><span style="display:{{ lblDisp }};font:600 clamp(12px,0.8vw,15px) 'IBM Plex Sans Arabic';color:#a8a3b5">كلمة الدخول</span><sc-for list="{{ joinKws }}" as="k" hint-placeholder-count="1"><span style="font:700 clamp(18px,1.45vw,28px)/1 'IBM Plex Sans Arabic';color:{{ k.color }};text-shadow:0 0 18px {{ k.soft }}">{{ k.label }}</span></sc-for></span>
+      </sc-if>
     </div>
-</header>
-<div class="menu" id="menu">
-    <button type="button" id="mSkip">⏭️ تخطي المرحلة</button>
-    <button type="button" id="mLobby">↩️ رجوع للوبي</button>
-    <button type="button" id="mSettings">⚙️ الإعدادات</button>
-    <button type="button" id="mExit">🚪 إغلاق الغرفة والخروج</button>
+    <div style="height:60px;min-width:clamp(96px,14vw,280px);position:relative;display:grid;place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,{{ phBorder }})">
+      <span style="font:500 clamp(11px,0.75vw,14px) 'IBM Plex Sans Arabic';color:#8a8596;opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
+      <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;opacity:{{ logoOp }};filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
+    </div>
+    <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-end">
+      <button onClick="{{ onEvents }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;border:none;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;box-shadow:0 8px 26px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.2)" style-hover="filter:brightness(1.1);transform:translateY(-1px)" style-active="transform:scale(.97)"><span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399"></span><span style="display:{{ lblDisp }}">أحداث المباراة</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"></path></svg></button>
+    </div>
+  </header>
+
+  <div style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale({{ scale }});padding:108px 40px 36px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+    <div style="display:flex;justify-content:center;align-items:center;gap:14px">
+      <span style="display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);font:600 18px 'IBM Plex Sans Arabic';color:#c4b5fd"><span style="width:7px;height:7px;border-radius:50%;background:#a78bfa"></span>أكفش · الكرت {{ cardNo }}</span>
+      <span style="padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font:500 18px 'IBM Plex Sans Arabic';color:#a8a3b5">الفوز عند {{ target }} نقطة</span>
+      <span style="padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font:500 18px 'IBM Plex Sans Arabic';color:#a8a3b5">وقت الكرت {{ cardSec }} ثانية</span>
+    </div>
+
+    <div style="flex:1;min-height:0;display:grid;grid-template-columns:500px minmax(0,1fr) 500px;gap:28px;align-items:stretch">
+      <sc-for list="{{ teams }}" as="t" hint-placeholder-count="2">
+        <div style="order:{{ t.order }};min-width:0;background:rgba(18,16,26,.7);backdrop-filter:blur(14px);border:1px solid {{ t.panelBd }};border-radius:30px;padding:26px 28px;display:flex;flex-direction:column;align-items:center;gap:18px;position:relative;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35), 0 0 60px {{ t.panelGlow }};transition:border-color .4s, box-shadow .4s">
+          <div style="position:absolute;top:-120px;left:50%;width:420px;height:240px;margin-left:-210px;border-radius:50%;background:{{ t.halo }};filter:blur(40px);pointer-events:none"></div>
+          <div style="align-self:stretch;display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative">
+            <div style="display:flex;align-items:center;gap:14px;min-width:0">
+              <span style="width:14px;height:14px;flex-shrink:0;border-radius:50%;background:{{ t.color }};box-shadow:0 0 16px {{ t.color }}"></span>
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                <span style="font:700 30px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</span>
+                <span style="font:500 16px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.count }} لاعب · كلمة الدخول <span style="color:{{ t.color }};font-weight:700">{{ t.keyword }}</span></span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span data-score="{{ t.order }}" style="font:700 68px/1 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:{{ t.color }}">{{ t.score }}</span>
+              <span style="font:500 18px 'IBM Plex Sans Arabic';color:#8a8596">نقطة</span>
+            </div>
+          </div>
+          <div style="position:relative;flex:1;min-height:0;display:grid;place-items:center">
+            <div style="position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle, {{ t.halo }}, transparent 70%);pointer-events:none"></div>
+            {{ t.cardEl }}
+          </div>
+          <div style="position:relative;min-height:56px;display:flex;align-items:center;justify-content:center">
+            <sc-if value="{{ t.showSym }}" hint-placeholder-val="{{ false }}">
+              <span style="display:flex;align-items:center;gap:12px;padding:6px 22px 6px 8px;border-radius:999px;background:{{ t.soft }};border:1.5px solid {{ t.color }};animation:rise .45s cubic-bezier(.2,1.3,.4,1)"><img src="{{ t.symImg }}" alt="" style="width:42px;height:42px"><span style="font:700 26px 'IBM Plex Sans Arabic';color:#f4f2f8">{{ t.symName }}</span></span>
+            </sc-if>
+            <sc-if value="{{ t.showLast }}" hint-placeholder-val="{{ true }}">
+              <span style="display:flex;align-items:center;gap:10px;font:500 17px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.lastLabel }}
+                <sc-if value="{{ t.lastName }}" hint-placeholder-val="{{ false }}">
+                  <span style="display:flex;align-items:center;gap:8px;padding:4px 16px 4px 4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#e7e3ef;font-weight:600"><span style="width:34px;height:34px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.lastAvBg }};border:1.5px solid {{ t.color }};font:700 15px 'IBM Plex Sans Arabic';color:#fff">{{ t.lastInitial }}<img src="{{ t.lastAvatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ t.lastImgOp }}"></span>{{ t.lastName }}</span>
+                </sc-if>
+              </span>
+            </sc-if>
+          </div>
+          <div style="align-self:stretch;height:6px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden">
+            <div style="height:100%;width:{{ t.pct }}%;background:{{ t.color }};border-radius:999px;box-shadow:0 0 12px {{ t.color }};transition:width .8s cubic-bezier(.2,.9,.3,1)"></div>
+          </div>
+        </div>
+      </sc-for>
+
+      <div style="order:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px">
+        <div style="display:flex;align-items:baseline;gap:14px">
+          <span style="font:700 26px 'IBM Plex Sans Arabic';color:#c4b5fd">{{ statusTitle }}</span>
+          <span style="font:500 19px 'IBM Plex Sans Arabic';color:#8a8596">{{ statusText }}</span>
+        </div>
+        <div style="position:relative;width:620px;height:620px;border-radius:50%;background:conic-gradient({{ timerColor }} {{ timerDeg }}deg, rgba(255,255,255,.07) 0);display:grid;place-items:center;box-shadow:0 0 80px {{ centerGlow }};transition:box-shadow .4s">
+          <div style="position:absolute;inset:12px;border-radius:50%;background:#0c0b12"></div>
+          <div style="position:relative;display:grid;place-items:center">{{ centerEl }}</div>
+          <sc-if value="{{ showTimer }}" hint-placeholder-val="{{ true }}">
+            <div style="position:absolute;bottom:-34px;left:50%;margin-left:-52px;width:104px;height:104px;border-radius:50%;background:conic-gradient({{ timerColor }} {{ timerDeg }}deg, rgba(255,255,255,.07) 0);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5)">
+              <div style="width:86px;height:86px;border-radius:50%;background:#0c0b12;display:grid;place-items:center;font:700 40px 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:{{ timerColor }}">{{ timeLeft }}</div>
+            </div>
+          </sc-if>
+        </div>
+        <div style="min-height:96px;margin-top:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+          <sc-if value="{{ showStart }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ startMatch }}" style="height:88px;min-width:400px;padding:0 60px;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 34px 'IBM Plex Sans Arabic';animation:glow 1.8s infinite;box-shadow:0 10px 30px rgba(139,92,246,.4)" style-hover="filter:brightness(1.08)" style-active="transform:scale(.96)"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>ابدأ المباراة</button>
+          </sc-if>
+          <sc-if value="{{ banner }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:16px;padding:12px 30px 12px 14px;border-radius:999px;background:{{ banner.bg }};border:1.5px solid {{ banner.color }};box-shadow:0 10px 30px rgba(0,0,0,.35), 0 0 30px {{ banner.glow }};animation:rise .5s cubic-bezier(.2,1.3,.4,1)">
+              <sc-if value="{{ banner.user }}" hint-placeholder-val="{{ true }}">
+                <span style="width:64px;height:64px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ banner.avBg }};border:2.5px solid {{ banner.color }};box-sizing:border-box;font:700 28px 'IBM Plex Sans Arabic';color:#fff">{{ banner.initial }}<img src="{{ banner.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ banner.imgOp }}"></span>
+              </sc-if>
+              <span style="font:700 30px 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap">{{ banner.text }}</span>
+              <span style="font:700 30px 'IBM Plex Sans Arabic';color:{{ banner.color }};white-space:nowrap">{{ banner.sub }}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ showHint }}" hint-placeholder-val="{{ false }}">
+            <span style="font:500 20px 'IBM Plex Sans Arabic';color:#a8a3b5;text-align:center">اكتب بالشات اسم الرمز المشترك بين <b style="color:#e7e3ef">كرت فريقك</b> و<b style="color:#e7e3ef">كرت النص</b></span>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    {{ countdownEl }}
+
+    <sc-if value="{{ winner }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:-108px -40px -36px;z-index:30;background:#07060b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px;padding:140px 80px 80px;box-sizing:border-box;overflow:hidden;animation:fade .5s ease">
+        <div style="position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse, {{ winner.ring }}, transparent 62%);filter:blur(30px);pointer-events:none"></div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;animation:pop .8s cubic-bezier(.2,1.3,.35,1)">
+          <span style="display:flex;align-items:center;gap:10px;padding:10px 26px;border-radius:999px;border:1px solid {{ winner.bd }};background:{{ winner.soft }};font:600 26px 'IBM Plex Sans Arabic';color:{{ winner.color }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>{{ winner.score }} نقطة</span>
+          <span style="font:700 150px/1.05 'IBM Plex Sans Arabic';color:{{ winner.color }};text-shadow:0 0 60px {{ winner.ring }}">{{ winner.name }}</span>
+          <span style="font:700 56px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8">فاز بالمباراة</span>
+          <span style="font:500 24px 'IBM Plex Sans Arabic';color:#a8a3b5;text-align:center">{{ winner.stat }}</span>
+        </div>
+        <div style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:24px;max-width:1560px">
+          <sc-for list="{{ winner.players }}" as="p" hint-placeholder-count="6">
+            <!-- بطاقة الفوز المملوكة (js/agp-win-card.js) تحل محل بطاقة اللاعب العادية بنفس المكان -->
+            <sc-if value="{{ p.wcOn }}" hint-placeholder-val="{{ false }}">{{ p.wcEl }}</sc-if>
+            <sc-if value="{{ p.wcStd }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:190px;box-sizing:border-box;padding:26px 16px 22px;border-radius:26px;background:rgba(18,16,26,.75);backdrop-filter:blur(14px);border:1px solid {{ p.cardBd }};box-shadow:0 20px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);position:relative;overflow:hidden;animation:rise .6s cubic-bezier(.2,1.3,.4,1) both;animation-delay:{{ p.delay }}">
+              <span style="position:absolute;top:-60px;left:50%;width:200px;height:120px;margin-left:-100px;border-radius:50%;background:{{ p.glow }};filter:blur(30px);pointer-events:none"></span>
+              <span style="width:110px;height:110px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ p.avBg }};border:3px solid {{ p.color }};box-shadow:0 0 30px {{ p.glow }};font:700 48px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+              <span style="position:relative;max-width:100%;font:600 24px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+              <span style="position:relative;padding:4px 14px;border-radius:999px;background:{{ p.soft }};border:1px solid {{ p.cardBd }};font:600 14px 'IBM Plex Sans Arabic';color:{{ p.color }}">فائز</span>
+            </div>
+            </sc-if>
+          </sc-for>
+        </div>
+        <div style="position:relative;display:flex;gap:18px">
+          <button onClick="{{ newGame }}" style="height:72px;padding:0 56px;border:none;border-radius:999px;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 26px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 26px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>مباراة جديدة</button>
+          <button onClick="{{ goLibrary }}" style="height:72px;padding:0 48px;border-radius:999px;display:flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 24px 'IBM Plex Sans Arabic';cursor:pointer;backdrop-filter:blur(10px)" style-hover="background:rgba(255,255,255,.09)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>خروج لمكتبة الألعاب</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  {{ joinEl }}
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:90;padding:12px 24px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:600 16px 'IBM Plex Sans Arabic';box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .35s ease">{{ toast }}</div>
+  </sc-if>
+
+  <sc-if value="{{ settingsOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeSettings }}" style="position:fixed;inset:80px 0 0 0;z-index:60;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);animation:{{ settOv }}">
+      <aside onClick="{{ stop }}" style="position:absolute;top:clamp(6px,1vw,12px);right:clamp(8px,1vw,16px);width:min(400px, calc(100vw - 16px));height:min(1100px, calc(100dvh - 92px));box-sizing:border-box;background:rgba(12,11,18,.94);border:1px solid rgba(255,255,255,.08);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6), 0 0 80px rgba(124,58,237,.12);display:flex;flex-direction:column;overflow:hidden;animation:{{ settAn }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,3.5vw,22px) clamp(16px,4vw,26px);border-bottom:1px solid rgba(255,255,255,.06)">
+          <span style="font:700 clamp(18px,1.2vw,24px) 'IBM Plex Sans Arabic'">إعدادات المباراة</span>
+          <button onClick="{{ closeSettings }}" aria-label="إغلاق" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center;transition:background .2s" style-hover="background:rgba(255,255,255,.09)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+        </div>
+        <div style="padding:clamp(12px,3vw,18px) clamp(14px,3.5vw,22px) 0">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+            <sc-for list="{{ setTabs }}" as="tb" hint-placeholder-count="2">
+              <button onClick="{{ tb.pick }}" style="height:44px;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font:700 16px 'IBM Plex Sans Arabic';background:{{ tb.bg }};color:{{ tb.fg }};box-shadow:{{ tb.sh }};transition:all .25s">{{ tb.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:clamp(14px,3.5vw,20px) clamp(14px,3.5vw,22px);display:flex;flex-direction:column;gap:10px">
+          <sc-if value="{{ tabSettings }}" hint-placeholder-val="{{ true }}">
+            <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)">
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font:600 16px 'IBM Plex Sans Arabic'">الفوز عند</span>
+                <span style="font:500 13px 'IBM Plex Sans Arabic';color:#8a8596">عدد النقاط لإعلان الفائز</span>
+              </div>
+              <input type="number" value="{{ target }}" onChange="{{ setTarget }}" style="width:84px;height:44px;box-sizing:border-box;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.08);color:#ddd6fe;font:700 20px 'IBM Plex Sans Arabic';text-align:center">
+            </div>
+            <sc-if value="{{ canEnd }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ endMatch }}" style="flex-shrink:0;height:48px;border-radius:999px;border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.08);color:#fca5a5;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="background:rgba(248,113,113,.16)">إنهاء المباراة وإعلان المتقدم</button>
+            </sc-if>
+
+            </sc-if>
+          <sc-if value="{{ tabPlayers }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ teams }}" as="t" hint-placeholder-count="2">
+              <div style="flex-shrink:0;display:flex;flex-direction:column;gap:8px;padding-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 2px">
+                  <span style="display:flex;align-items:center;gap:8px;font:700 15px 'IBM Plex Sans Arabic';color:{{ t.color }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ t.color }}"></span>{{ t.name }}</span>
+                  <span style="font:600 13px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.count }} لاعب</span>
+                </div>
+                <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="4">
+                  <div style="flex-shrink:0;display:flex;align-items:center;gap:12px;height:52px;padding:0 8px 0 14px;border-radius:14px;background:{{ p.bg }};border:1px solid {{ p.bd }};opacity:{{ p.op }};transition:all .25s;animation:fade .3s ease">
+                    <span style="width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(139,92,246,.14);color:#c4b5fd;font:700 13px 'IBM Plex Sans Arabic'">{{ p.num }}</span>
+                    <span style="flex:1;min-width:0;font:600 16px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:{{ p.deco }}">{{ p.name }}</span>
+                    <sc-if value="{{ p.pending }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ p.undo }}" style="height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:rgba(139,92,246,.15);color:#ddd6fe;font:700 13px 'IBM Plex Sans Arabic';cursor:pointer;display:flex;align-items:center;gap:6px;animation:fade .25s ease" style-hover="background:rgba(139,92,246,.28)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>تراجع</button>
+                    </sc-if>
+                    <sc-if value="{{ p.active }}" hint-placeholder-val="{{ true }}">
+                      <button onClick="{{ p.kick }}" aria-label="إقصاء" style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.08);color:#fca5a5;cursor:pointer;display:grid;place-items:center;transition:background .2s" style-hover="background:rgba(248,113,113,.18)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </sc-if>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ eventsOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeEvents }}" style="position:fixed;inset:80px 0 0 0;z-index:60;animation:{{ evOv }}">
+      <aside onClick="{{ stop }}" style="position:absolute;top:clamp(6px,1vw,12px);left:clamp(8px,1.25vw,24px);width:min(300px, calc(100vw - 16px));height:min(1100px, calc(100dvh - 92px));box-sizing:border-box;background:rgba(12,11,18,.94);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.6), 0 0 80px rgba(124,58,237,.12);display:flex;flex-direction:column;overflow:hidden;animation:{{ evAn }};transform-origin:top left">
+        <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.06)">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399"></span>
+            <span style="font:700 17px 'IBM Plex Sans Arabic'">أحداث المباراة</span>
+          </div>
+          <button onClick="{{ closeEvents }}" aria-label="إغلاق" style="width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;cursor:pointer;display:grid;place-items:center" style-hover="background:rgba(255,255,255,.09)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+        </div>
+        <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px 14px 14px;display:flex;flex-direction:column;gap:12px">
+          <sc-if value="{{ noEvents }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:40px 0;text-align:center;color:#8a8596;font:500 14px 'IBM Plex Sans Arabic'">لا توجد أحداث بعد</div>
+          </sc-if>
+          <sc-for list="{{ eventGroups }}" as="g" hint-placeholder-count="2">
+            <div style="flex-shrink:0;display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 4px 8px">
+                <span style="font:700 12px 'IBM Plex Sans Arabic';color:#a78bfa">{{ g.title }}</span>
+                <span style="flex:1;height:1px;background:rgba(255,255,255,.07)"></span>
+              </div>
+              <sc-for list="{{ g.items }}" as="e" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);animation:fade .3s ease">
+                  <span style="width:8px;height:8px;border-radius:50%;background:{{ e.c }}"></span>
+                  <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
+                    <span style="font:600 11px 'IBM Plex Sans Arabic';color:{{ e.c }}">{{ e.label }}</span>
+                    <span style="font:500 13px/1.45 'IBM Plex Sans Arabic';color:#e7e3ef;text-wrap:pretty">{{ e.text }}</span>
+                  </div>
+                  <span style="font:500 11px 'IBM Plex Sans Arabic';color:#8a8596;font-variant-numeric:tabular-nums">{{ e.time }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ exitOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeExit }}" style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);display:grid;place-items:center;animation:{{ exitOv }}">
+      <div onClick="{{ stop }}" style="width:min(420px, calc(100vw - 16px));box-sizing:border-box;padding:clamp(18px,5vw,28px);border-radius:24px;background:rgba(12,11,18,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 90px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:{{ exitAn }}">
+        <span style="width:60px;height:60px;border-radius:999px;display:grid;place-items:center;background:rgba(248,113,113,.1);color:#fca5a5"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span>
+        <span style="font:700 22px 'IBM Plex Sans Arabic'">الخروج من المباراة؟</span>
+        <span style="font:500 15px/1.6 'IBM Plex Sans Arabic';color:#a8a3b5">سيتم إنهاء المباراة الحالية وفقدان تقدم الجولة</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px">
+          <button onClick="{{ closeExit }}" style="height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="background:rgba(255,255,255,.09)">إلغاء</button>
+          <button onClick="{{ confirmExit }}" style="height:48px;border-radius:999px;border:none;background:linear-gradient(90deg, #dc2626, #ef4444);color:#fff;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 22px rgba(239,68,68,.3)" style-hover="filter:brightness(1.1)">خروج</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
 </div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+// ============================================================
+//  أكفش — شاشة المباراة (فريقين، الإجابة بالشات)
+//  الإعدادات (ak-setup) + اللاعبين من اللوبي (ak-roster + ak-players).
+//  منطق الكروت والإجابات كله في core/ak-match.js (مختبر بـ games/akfash/tests):
+//  كل فريق عنده كرت، وبالنص كرت مشترك. أي لاعب يكتب اسم الرمز المشترك بين كرت
+//  فريقه وكرت النص ← فريقه ياخذ كرت النص + نقطة، ويطلع كرت جديد.
+// ============================================================
+const SETUP = FA.readJSON('ak-setup', null);
+if(!SETUP) location.replace('index.html');
+const ROSTER = FA.readJSON('ak-roster', [[],[]]);
+const PLAYERS = FA.readJSON('ak-players', {});
+const Match = AKFASH.Match;
+const REVEAL_MS = 3200;   // مدة كشف الرمز الصحيح بعد ما ينقفل الكرت
+class Component extends DCLogic {
+  TC = ['#a78bfa','#38bdf8'];
+  KW = [SETUP?.keyword1||'', SETUP?.keyword2||'']; MAX = +SETUP?.maxPlayers||100; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
+  OPTS = { target:+SETUP?.target||10, cardSec:+SETUP?.cardSec||30, penaltySec:SETUP?.penalty!=null?+SETUP.penalty:1, deckSize:+SETUP?.deck||55 };
+  reg = FA.createRegistry(PLAYERS);
+  match = this.newMatch();
+  newMatch(){ return Match.createMatch(this.OPTS,{ log:m=>console.warn(m) }); }
+  avatar(name){ return this.reg.avatar(name); }
+  avItem(n,c){ const av=n?this.avatar(n):null; return {avatar:av||'',imgOp:av?1:0,initial:[...(n||'')].find(ch=>/[^\s_\d]/.test(ch))||'',avBg:`linear-gradient(135deg, ${c}, ${c}66)`}; }
+  state = { narrow:innerWidth<820, scale:1, logo:false, settingsOpen:false, eventsOpen:false, exitOpen:false, setTab:0, pending:[], autoJoin:FA.readJSON('ak-auto-join',true)!==false, joinQ:[],
+    teams:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])]})),
+    lastTaker:[null,null], tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
 
-<section id="lobby">
-    <div class="join-card">
-        <h2>ادخل من جوالك</h2>
-        <div class="qr"><img id="qrImg" alt="باركود الدخول للعبة"></div>
-        <div class="code-lbl">أو اكتب رقم الغرفة بالرئيسية</div>
-        <div class="code" id="codeBig">····</div>
-        <div class="url" id="joinUrl"></div>
-    </div>
-    <div class="lobby-main">
-        <div class="lobby-head">
-            <h1>اللاعبين <span id="pCount" class="pill" style="font-size:16px">0</span></h1>
-            <div class="sum" id="sum"></div>
-        </div>
-        <div class="players" id="players"></div>
-        <div class="lobby-foot">
-            <button class="btn ghost" id="setBtn" type="button">⚙️ تعديل الإعدادات</button>
-            <button class="btn" id="startBtn" type="button" disabled>ابدأ المباراة</button>
-        </div>
-    </div>
-</section>
+  componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
+    FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.rt); clearTimeout(this.jt); this.unsub?.(); }
 
-<section id="match">
-    <aside class="panel p-board">
-        <h3><span>الترتيب</span><span id="boardInfo"></span></h3>
-        <div class="board" id="board"></div>
-    </aside>
-    <div class="center">
-        <div class="cwrap" id="cwrap">
-            <svg class="ring" id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="bgc" cx="50" cy="50" r="48"/><circle class="fgc" id="ringFg" cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="100 100"/></svg>
-            <div class="akc" id="centerCard"></div>
-            <div class="secs" id="secs">—</div>
-            <div class="duel-bar" id="duelBar"></div>
-            <div class="banner" id="banner"></div>
-        </div>
-    </div>
-    <aside class="panel p-join">
-        <div class="mini-join"><div class="qr"><img id="qrMini" alt="باركود الدخول"></div><div><small>رقم الغرفة</small><div class="code" id="codeMini"></div></div></div>
-        <h3 id="sideTitle"><span>آخر اللقطات</span></h3>
-        <div class="feed" id="feed"></div>
-        <div class="answers" id="answers"></div>
-    </aside>
-</section>
+  // نظام نقاط المنصة: مرة واحدة لكل مباراة عند إعلان الفائز (لعبة فريقين)
+  reportPoints(wi){ if(this.reported) return; this.reported=true; const s=this.state;
+    const players=s.teams.flatMap(t=>t.players).map(n=>({id:this.reg.id(n),name:n})).filter(p=>p.id);
+    const winnerIds=s.teams[wi].players.map(n=>this.reg.id(n)).filter(Boolean);
+    if(window.AGPAuth&&typeof window.AGPAuth.reportMatchPoints==='function')
+      window.AGPAuth.reportMatchPoints({players,winnerIds,teamGame:true,durationMs:this.match.result().durationMs}); }
+  winCardItem(n,j,lines){ const el=FA.winCard(this.reg.player(n),lines,'wc'+j,200); return { wcOn:!!el, wcStd:!el, wcEl:el }; }
 
-<div class="ov" id="overOv"><div class="dlg res" id="overBox"></div></div>
-<div class="ov" id="msgOv"><div class="dlg"><h3 id="msgT"></h3><p id="msgP"></p><button class="btn" type="button" id="msgBtn">تمام</button></div></div>
-<div class="toast" id="toast"></div>
-<span class="pill status" id="status">⚠️ جاري الاتصال بالخادم...</span>
-<div class="conf" id="conf"></div>
+  ac(){ if(!this._ac) this._ac=new (window.AudioContext||window.webkitAudioContext)(); if(this._ac.state==='suspended') this._ac.resume(); return this._ac; }
+  tone(f,d,type='sine',v=.12,f2,delay=0){ try{const a=this.ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);}catch(e){} }
+  snd(k){ if(this.muted) return; const T=(...a)=>this.tone(...a);
+    ({tick:()=>T(1400,.03,'square',.03), start:()=>T(220,.35,'sawtooth',.06,880),
+      reveal:()=>[523,659,784,1047].forEach((f,i)=>T(f,.25,'triangle',.14,null,i*.08)), open:()=>{T(300,.4,'sine',.12,1200);T(1200,.3,'triangle',.06,null,.25);},
+      close:()=>T(900,.18,'sine',.06,400), beep:()=>T(1000,.12,'sine',.15), correct:()=>{T(880,.12,'sine',.18);T(1320,.25,'sine',.16,null,.09);},
+      wrong:()=>T(150,.18,'sawtooth',.06,110), join:()=>T(700,.1,'sine',.1,1000), timeup:()=>T(400,.6,'sawtooth',.1,120),
+      win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>T(f,.4,'triangle',.16,null,i*.13))
+    })[k]?.(); }
 
-<script>
-(function () {
-    'use strict';
-    var NET = window.AKNet, SFX = window.AKSfx;
-    var $ = function (id) { return document.getElementById(id); };
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-    var MODES = { race: 'التحدي الجماعي', duel: 'المواجهات', timed: 'التحدي الزمني' };
-    var COLORS = ['#ffb020', '#ff5d73', '#8f6bff', '#36d1dc', '#2fd27a', '#ff8a3d', '#5aa9ff', '#f06bd0'];
-    var S = { code: '', room: null, G: null, online: {}, qrFor: '', last: { seq: -1, rid: '', tick: -1 }, names: {} };
+  toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2600); }
+  addLog(k,text){ const d=new Date(), time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), v=this.match.view();
+    this.setState(s=>({log:[{k,text,time,round:v.cardNo,between:v.stage==='ready'&&v.cardNo>0,id:Math.random()},...s.log].slice(0,200)})); }
 
-    function sec(ms) { return (ms / 1000).toFixed(1) + 'ث'; }
-    function color(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
-    function toast(text, kind) { var t = $('toast'); t.textContent = text; t.className = 'toast on ' + (kind || 'info'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = 'toast'; }, 2600); }
-    function nameOf(id) { var p = S.G && S.G.players.filter(function (q) { return q.id === id; })[0]; return p ? p.name : (S.names[id] || ''); }
+  // ---------- مجرى المباراة ----------
+  startMatch=()=>{ const s=this.state; if(s.starting||this.match.view().stage!=='ready'||s.winner) return;
+    if(s.teams.some(t=>!t.players.length)) return this.toastMsg('كل فريق يحتاج لاعب واحد على الأقل');
+    this.ac(); this.snd('start'); this.setState({starting:true});
+    [3,2,1].forEach((k,i)=>setTimeout(()=>{ this.snd('beep'); this.setState({countdown:k}); },300+i*1000));
+    setTimeout(()=>{ this.setState({countdown:null,starting:false}); if(!this.match.start()) return this.toastMsg('تعذّر توزيع الكروت');
+      this.snd('open'); this.addLog('round','بداية المباراة · كل فريق استلم كرت'); this.loop(); },3300); };
+  // مؤقت الكرت من ساعة الشاشة: كل 200ms نحدث العرض، ولما يخلص الوقت يحترق الكرت
+  loop(){ clearInterval(this.ti); let lastSec=null;
+    this.ti=setInterval(()=>{ const m=this.match; if(m.tick()) this.onClosed();
+      const v=m.view(); if(v.stage==='play'){ const sec=Math.ceil(v.msLeft/1000); if(sec!==lastSec&&sec>0&&sec<=5) this.snd('beep'); lastSec=sec; }
+      this.setState(s=>({tick:s.tick+1})); },200); }
+  // الكرت انقفل (أحد أخذه أو احترق): كشف الرمز الصحيح، وبعدها كرت جديد أو الفوز
+  onClosed(){ const v=this.match.view(), L=v.last, T=this.state.teams;
+    if(L.kind==='taken'){ this.snd('correct'); setTimeout(()=>this.snd('reveal'),250);
+      this.addLog('correct',`${L.user} أخذ الكرت لـ ${T[L.team].name} · ${Match.symbolName(L.symbolId)} (${(L.ms/1000).toFixed(1)} ث)`);
+      this.addLog('points',`${T[L.team].name} +1 نقطة`); this.setState(s=>({lastTaker:s.lastTaker.map((x,i)=>i===L.team?L.user:x)})); }
+    else if(L.kind==='burned'){ this.snd('timeup'); this.addLog('wrong',`انتهى الوقت والكرت احترق · ${T.map((t,i)=>t.name+': '+Match.symbolName(L.commons[i])).join(' · ')}`); }
+    clearTimeout(this.rt); this.rt=setTimeout(()=>this.afterReveal(),REVEAL_MS); }
+  afterReveal(){ const m=this.match; m.next(); const v=m.view();
+    if(v.stage==='over'){ clearInterval(this.ti); if(v.winner==null) return; this.declareWinner(v.winner,''); return; }
+    if(v.stage==='play') this.snd('open'); }
+  declareWinner(wi,how){ const s=this.state, v=this.match.view(); this.snd('win'); this.addLog('points',`${how}فوز ${s.teams[wi].name} بـ ${v.scores[wi]} نقطة`);
+    this.setState({winner:{i:wi,name:s.teams[wi].name,score:v.scores[wi],res:this.match.result()}}); this.reportPoints(wi); }
+  newGame=()=>{ clearInterval(this.ti); clearTimeout(this.rt); this.match=this.newMatch(); this.reported=false;
+    this.setState({winner:null,countdown:null,starting:false,log:[],lastTaker:[null,null]}); };
+  endMatch=()=>{ const v=this.match.view(); this.shut('settingsOpen');
+    if(v.stage==='ready') return this.toastMsg('المباراة ما بدأت');
+    if(v.scores[0]===v.scores[1]) return this.toastMsg('تعادل! لا يوجد فائز');
+    clearInterval(this.ti); clearTimeout(this.rt); const w=this.match.finish(); this.declareWinner(w,'إنهاء يدوي · '); };
 
-    // ---------------------------------------------------------------- الاتصال
-    var net = NET.connect(onMsg, function () {
-        var h = NET.hostSession() || {};
-        net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || {} });
-    }, function (on) { $('status').classList.toggle('on', !on); });
+  // الانضمام: نفس قواعد اللوبي عبر FA.join. اللاعب المنضم: رسالته تنفحص كإجابة.
+  onChat(user,text,follower){ const s=this.state;
+    const ti=s.teams.findIndex(t=>t.players.includes(user));
+    if(ti<0){ const r=FA.join(s.teams.map((t,i)=>({name:t.name,keyword:this.KW[i],max:this.MAX,members:t.players})),user,text,{followersOnly:this.followersOnly,isFollower:follower});
+      if(!r||!s.autoJoin) return; if(!r.ok){ if(r.toast) this.toastMsg(r.toast); return; }
+      this.snd('join'); this.setState(st=>({teams:st.teams.map((t,i)=>i===r.k?{...t,players:[...t.players,user]}:t)}));
+      this.addLog('join',`${user} انضم لـ ${s.teams[r.k].name}`); this.joinNote(user,r.k); return; }
+    const res=this.match.answer(user,ti,text);
+    if(res.code==='taken'){ this.onClosed(); this.setState(st=>({tick:st.tick+1})); }
+    else if(res.code==='wrong'){ this.snd('wrong'); this.addLog('wrong',`${user} (${s.teams[ti].name}) كتب «${Match.symbolName(res.symbolId)}» غلط`); }
+  }
+  JOIN_MS = 3000;
+  joinNote(name,team){ const first=!this.state.joinQ.length; this.setState(st=>({joinQ:[...st.joinQ,{id:Math.random(),name,team}]})); if(first) this.joinNext(); }
+  joinNext(){ clearTimeout(this.jt); this.jt=setTimeout(()=>{ const rest=this.state.joinQ.slice(1); this.setState({joinQ:rest}); if(rest.length) this.joinNext(); },this.JOIN_MS); }
+  toggleAutoJoin=()=>{ const on=!this.state.autoJoin; this.snd(on?'open':'close'); try{ localStorage.setItem('ak-auto-join',JSON.stringify(on)); }catch(e){}
+    this.setState({autoJoin:on}); this.toastMsg(on?'الدخول التلقائي مفعّل — اكتب كلمة الدخول بالشات':'الدخول التلقائي مقفول'); }
 
-    function onMsg(m) {
-        if (m.t === 'welcome' && m.role === 'host') {
-            S.code = m.code; NET.hostSession({ code: m.code, token: m.token });
-            AKCard.setSymbols(m.symbols);
-            $('codeBig').textContent = m.code; $('codeMini').textContent = m.code; $('codeSmall').textContent = m.code; $('codePill').style.display = '';
-            $('joinUrl').textContent = joinUrl().replace(/^https?:\/\//, '');
-            makeQr();
-        } else if (m.t === 'room') { S.room = m.room; m.room.players.forEach(function (p) { S.names[p.id] = p.name; }); renderLobby(); if (!m.room.started) showLobby(); }
-        else if (m.t === 'state') { S.G = m.G; S.online = m.online || {}; showMatch(); renderMatch(); }
-        else if (m.t === 'err') toast(m.err, 'bad');
-        else if (m.t === 'gone') msg('الغرفة انفتحت بجهاز ثاني', 'شاشة المضيف صارت بالجهاز الثاني. افتح اللعبة من جديد لو تبي ترجع.', function () { location.href = '../../games.html'; });
-    }
+  // ---------- رسم الكرت ----------
+  // lay: [{id,x,y,h,rot}] من core/ak-layout.js — المواضع ثابتة طول ما الكرت ظاهر.
+  // hits: {رقم الرمز: لون} يضيء الرمز الصحيح بعد ما ينقفل الكرت فقط.
+  cardEl(key,lay,size,o={}){ const h=React.createElement;
+    return h('div',{key,'data-ak':o.tag,className:'akc'+(o.enter?' enter':'')+(o.hits?' revealed':''),style:{width:size,height:size,...(o.ring?{background:o.ring}:{})}},
+      h('div',{className:'akc-face'},(lay||[]).map((it,i)=>{ const hc=o.hits&&o.hits[it.id];
+        return h('span',{key:it.id,'data-id':it.id,className:'aks'+(hc?' hit':''),style:{left:(50+it.x*50).toFixed(3)+'%',top:(50+it.y*50).toFixed(3)+'%',width:(it.h*100).toFixed(3)+'%','--rot':it.rot+'deg','--d':(i*.035).toFixed(3)+'s','--hc':hc||'transparent'}},
+          h('img',{src:Match.assetOf(it.id),alt:'',draggable:false,decoding:'async'})); })));
+  }
+  backEl(key,size,label,sub,ring,tag){ const h=React.createElement;
+    return h('div',{key,'data-ak':tag,className:'akc back',style:{width:size,height:size,...(ring?{background:ring}:{})}},h('div',{className:'akc-face'}),
+      h('div',{className:'akc-back-lbl',style:{fontSize:Math.round(size/13)}},h('div',null,h('b',null,label),sub?h('span',null,sub):null))); }
+  teamRing(c){ return `conic-gradient(from 210deg, ${c}, ${c}88, ${c}, ${c}55, ${c})`; }
 
-    function joinUrl() { return new URL('join.html', location.href).href + '?room=' + S.code; }
-    function makeQr() {
-        if (!S.code) return;
-        if (!window.qrcode) { setTimeout(makeQr, 200); return; }
-        var u = joinUrl(); if (u === S.qrFor) return; S.qrFor = u;
-        var q = qrcode(0, 'L'); q.addData(u); q.make();
-        $('qrImg').src = q.createDataURL(10, 0); $('qrMini').src = q.createDataURL(6, 0);
-    }
-    function msg(t, p, then) { $('msgT').textContent = t; $('msgP').textContent = p; $('msgOv').classList.add('on'); $('msgBtn').onclick = function () { $('msgOv').classList.remove('on'); if (then) then(); }; }
+  buildFx(){
+    if(this._fx) return this._fx;
+    const h=React.createElement, rnd=(a,b)=>a+Math.random()*(b-a);
+    const glow=(k,css)=>h('div',{key:k,style:{position:'absolute',borderRadius:'50%',filter:'blur(40px)',...css}});
+    const glows=[glow('g1',{top:'-20%',right:'-10%',width:900,height:900,background:'radial-gradient(circle, rgba(124,58,237,.22), transparent 65%)'}),
+      glow('g2',{top:'30%',left:'-15%',width:800,height:800,background:'radial-gradient(circle, rgba(139,92,246,.12), transparent 65%)'}),
+      glow('g3',{bottom:'-30%',left:'35%',width:1000,height:700,background:'radial-gradient(circle, rgba(168,85,247,.1), transparent 65%)'})];
+    const stars=Array.from({length:90},(_,i)=>h('span',{key:'s'+i,style:{position:'absolute',left:rnd(0,100)+'%',top:rnd(0,100)+'%',width:i%9?1.5:3,height:i%9?1.5:3,borderRadius:'50%',background:`rgba(255,255,255,${rnd(.12,.35).toFixed(2)})`}}));
+    const sq=[[88,14,14,1],[73,82,18,0],[16,66,10,1],[42,8,12,0]].map(([x,y,s,fill],i)=>h('span',{key:'q'+i,style:{position:'absolute',left:x+'%',top:y+'%',width:s,height:s,background:fill?'rgba(139,92,246,.45)':'transparent',border:fill?'none':'1.5px solid rgba(139,92,246,.35)'}}));
+    return this._fx=h('div',{key:'fx','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}},[...glows,...stars,...sq]);
+  }
+  eventGroups(){
+    const T={join:['انضمام','#a78bfa'],correct:['أخذ الكرت','#34d399'],wrong:['خطأ / احتراق','#f87171'],kick:['إقصاء','#f87171'],points:['نقاط','#fbbf24'],round:['المباراة','#38bdf8']};
+    const groups=[]; let cur=null;
+    for(const e of this.state.log){ const title=e.round===0?'بداية المباراة':'الكرت '+e.round;
+      if(!cur||cur.title!==title){ cur={title,items:[]}; groups.push(cur); }
+      cur.items.push({label:T[e.k][0],c:T[e.k][1],text:e.text,time:e.time}); }
+    return groups;
+  }
+  shut(k){ if(!this.state[k]) return; this.snd('close'); this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }
+  open(k,extra){ this.ac(); this.snd('open'); this.setState({[k]:true,[k+'Out']:false,...extra}); }
+  anims(){ const s=this.state, o=(k,i,out)=>s[k+'Out']?out:i;
+    return { settOv:o('settingsOpen','fade .25s ease','fadeOut .26s ease forwards'), settAn:o('settingsOpen','slideIn .45s cubic-bezier(.2,1,.3,1)','slideOut .26s ease forwards'),
+      evOv:o('eventsOpen','fade .2s ease','fadeOut .26s ease forwards'), evAn:o('eventsOpen','slideDown .4s cubic-bezier(.2,1,.3,1)','slideUp .26s ease forwards'),
+      exitOv:o('exitOpen','fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('exitOpen','popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards') }; }
+  closeSettings=()=>{ this.shut('settingsOpen'); };
+  kick(i,n){ this.snd('wrong'); this.match.forget(n); this.addLog('kick',`تم إقصاء ${n} من ${this.state.teams[i].name}`);
+    this.setState(st=>({teams:st.teams.map((tt,k)=>k===i?{...tt,players:tt.players.filter(p=>p!==n)}:tt)})); }
 
-    // ---------------------------------------------------------------- اللوبي
-    function showLobby() { $('lobby').style.display = ''; $('match').style.display = 'none'; $('overOv').classList.remove('on'); $('roundLbl').innerHTML = ''; S.G = null; }
-    function showMatch() { $('lobby').style.display = 'none'; $('match').style.display = 'grid'; }
-    function renderLobby() {
-        var r = S.room; if (!r) return;
-        var st = r.settings;
-        $('modePill').textContent = MODES[st.mode];
-        $('pCount').textContent = r.players.length + ' / ' + st.maxPlayers;
-        $('sum').innerHTML = [
-            MODES[st.mode] + (st.mode === 'duel' ? ' (' + st.duelSize + ')' : ''),
-            '<b>' + st.rounds + '</b> جولة', st.targetScore ? 'الفوز بـ <b>' + st.targetScore + '</b> نقاط' : '',
-            '<b>' + st.roundSec + '</b>ث للجولة', { tap: 'بالضغط', text: 'بالكتابة', both: 'ضغط وكتابة' }[st.answerMode], '<b>' + st.deckSize + '</b> كرت'
-        ].filter(Boolean).map(function (x) { return '<span class="pill">' + x + '</span>'; }).join('');
-        var html = r.players.map(function (p) {
-            return '<button type="button" class="pc' + (p.online ? '' : ' off') + '" data-kick="' + esc(p.id) + '" title="اضغط لإخراجه"><span class="av" style="background:' + color(p.id) + '">' + esc(p.name.charAt(0)) + '</span><span class="nm">' + esc(p.name) + '</span></button>';
-        }).join('');
-        $('players').innerHTML = html || '<div class="empty">امسحوا الباركود أو اكتبوا رقم الغرفة <b>' + esc(r.code) + '</b> عشان تدخلون</div>';
-        $('startBtn').disabled = r.players.length < r.minPlayers;
-        $('startBtn').textContent = r.players.length < r.minPlayers ? 'تحتاج ' + r.minPlayers + ' لاعبين على الأقل' : 'ابدأ المباراة';
-        if (r.players.length > (S.lastCount || 0)) SFX.cue('join');
-        S.lastCount = r.players.length;
-    }
-    $('players').addEventListener('click', function (e) {
-        var b = e.target.closest('[data-kick]'); if (!b) return;
-        var id = b.getAttribute('data-kick');
-        if (confirm('تخرج ' + (S.names[id] || 'اللاعب') + ' من الغرفة؟')) net.send({ t: 'kick', id: id });
-    });
-    $('startBtn').onclick = function () { net.send({ t: 'start' }); };
-    $('setBtn').onclick = function () { location.href = 'index.html'; };
-
-    // ---------------------------------------------------------------- المباراة
-    function renderMatch() {
-        var G = S.G; if (!G) return;
-        SFX.enabled(G.sound);
-        G.players.forEach(function (p) { S.names[p.id] = p.name; });
-        var st = G.stage, R = G.round || {};
-        $('modePill').textContent = MODES[G.mode];
-        $('roundLbl').innerHTML = st.k === 'over' ? 'انتهت المباراة' : 'الجولة ' + G.n + ' / ' + G.total + (G.target ? '<small>الفوز بـ ' + G.target + ' نقاط</small>' : '<small>' + G.players.length + ' لاعب</small>');
-
-        var newStage = st.seq !== S.last.seq, newRound = R.id !== S.last.rid;
-        S.last.seq = st.seq;
-        var card = $('centerCard');
-        if (newRound) { S.last.rid = R.id; AKCard.clearMarks(card); card.__akSig = ''; }
-
-        if (st.k === 'intro') {
-            card.classList.add('back'); card.classList.remove('enter');
-            if (!card.querySelector('.akc-back-lbl')) card.insertAdjacentHTML('beforeend', '<div class="akc-back-lbl"><div><b id="cd">3</b><span>استعدوا..</span></div></div>');
-        } else if (R.center) {
-            var fresh = card.classList.contains('back') || newRound;
-            card.classList.remove('back');
-            var lbl = card.querySelector('.akc-back-lbl'); if (lbl) lbl.remove();
-            AKCard.render(card, R.center, { key: R.id });
-            if (fresh && st.k === 'play') { card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter'); }
-        }
-        // المواجهة: مين يلعب هالجولة
-        var duel = G.mode === 'duel' && R.eligible && st.k !== 'over';
-        $('duelBar').style.display = duel ? 'block' : 'none';
-        if (duel) $('duelBar').textContent = '⚔️ ' + R.eligible.map(nameOf).join(' ضد ');
-
-        renderBoard(G);
-        renderSide(G);
-        banner(G, newStage);
-        if (newStage) cues(G);
-        if (st.k === 'over') showOver(G); else $('overOv').classList.remove('on');
-    }
-
-    function renderBoard(G) {
-        var R = G.round || {}, open = G.stage.k === 'reveal' || G.stage.k === 'over';
-        var list = G.players.slice().sort(function (a, b) { return b.score - a.score || (a.avgMs || 1e9) - (b.avgMs || 1e9); });
-        $('boardInfo').textContent = G.players.length + ' لاعب';
-        $('board').innerHTML = list.slice(0, 14).map(function (p, i) {
-            var cls = (R.eligible && G.mode === 'duel' && R.eligible.indexOf(p.id) >= 0 ? ' duel' : '') + (open && R.hits && R.hits[p.id] != null ? ' won' : '');
-            return '<div class="lr' + cls + '"><span class="rk">' + (i + 1) + '</span><span class="nm"><span class="dot' + (S.online[p.id] ? '' : ' off') + '"></span>' + esc(p.name) + (p.avgMs ? '<small>' + sec(p.avgMs) + '</small>' : '') + '</span><span class="sc">' + p.score + '</span></div>';
-        }).join('') + (list.length > 14 ? '<div class="pill" style="align-self:center">+' + (list.length - 14) + '</div>' : '');
-    }
-
-    function renderSide(G) {
-        var R = G.round || {}, open = (G.stage.k === 'reveal') && R.answers;
-        $('feed').style.display = open ? 'none' : 'flex';
-        $('answers').style.display = open ? 'flex' : 'none';
-        $('sideTitle').innerHTML = '<span>' + (open ? 'رمز كل لاعب' : 'آخر اللقطات') + '</span>';
-        if (open) {
-            $('answers').innerHTML = G.players.filter(function (p) { return R.answers[p.id] != null; }).slice(0, 24).map(function (p) {
-                var sid = R.answers[p.id];
-                return '<span class="ch' + (R.hits[p.id] != null ? ' ok' : '') + '"><img src="' + AKCard.assetUrl(sid) + '" alt="">' + esc(p.name) + ' · ' + esc(R.names[sid] || '') + '</span>';
-            }).join('');
-        } else {
-            $('feed').innerHTML = (G.feed || []).slice().reverse().slice(0, 9).map(function (f) {
-                return '<div class="fi"><span>⚡ ' + esc(nameOf(f.id)) + ' <small style="color:var(--mut)">ج' + f.r + '</small></span><span>' + sec(f.ms) + '</span></div>';
-            }).join('') || '<div class="empty" style="padding:24px 10px">أول واحد يلقى رمزه يطلع هنا</div>';
-        }
-    }
-
-    function banner(G, newStage) {
-        var R = G.round || {}, st = G.stage, b = $('banner');
-        var card = $('centerCard');
-        if (st.k === 'reveal' && R.answers) {
-            var w = R.winners && R.winners[0];
-            if (w != null) {
-                var sid = R.answers[w];
-                AKCard.mark(card, sid, 'hit');
-                b.className = 'banner on win';
-                b.innerHTML = '<img src="' + AKCard.assetUrl(sid) + '" alt="">' + esc(nameOf(w)) + ' لقى «' + esc(R.names[sid]) + '» بـ ' + sec(R.hits[w]);
-            } else if (G.mode === 'timed' && Object.keys(R.hits || {}).length) {
-                Object.keys(R.hits).forEach(function (pid) { AKCard.mark(card, R.answers[pid], 'hit'); });
-                b.className = 'banner on win';
-                b.textContent = Object.keys(R.hits).length + ' لاعب لقوا رموزهم ✨';
-            } else {
-                // ما أحد لقاه: نضيء رموز كل اللاعبين على الكرت المركزي
-                Object.keys(R.answers).slice(0, 8).forEach(function (pid) { AKCard.mark(card, R.answers[pid], 'hit'); });
-                b.className = 'banner on';
-                b.textContent = R.endedBy === 'time' ? '⏰ خلص الوقت.. ولا أحد لقاه' : 'انقفلت الجولة';
-            }
-        } else if (st.k === 'error') {
-            b.className = 'banner on'; b.textContent = '⚠️ ' + (R.error || 'خطأ بالكروت') + '، نكمل بجولة جديدة';
-        } else if (st.k === 'play' && G.mode === 'timed') {
-            var n = Object.keys(R.hits || {}).length;
-            b.className = n ? 'banner on' : 'banner'; b.textContent = n + ' / ' + (R.eligible || []).length + ' لقوا رموزهم';
-        } else b.className = 'banner';
-    }
-
-    function cues(G) {
-        var k = G.stage.k, R = G.round || {};
-        if (k === 'intro' && G.n === 1) SFX.cue('start');
-        else if (k === 'play') SFX.cue('go');
-        else if (k === 'reveal') SFX.cue(R.winners && R.winners.length || Object.keys(R.hits || {}).length ? 'correct' : 'reveal');
-        else if (k === 'over') { SFX.cue('over'); confetti(); reportPoints(G); }
-    }
-
-    // المؤقت (وقت الخادم) — حلقة حول الكرت ورقم
-    (function loop() {
-        var G = S.G;
-        if (G && G.stage.ends) {
-            var left = Math.max(0, G.stage.ends - NET.now()), total = G.stage.ends - G.stage.at;
-            var s = Math.ceil(left / 1000);
-            $('secs').textContent = G.stage.k === 'play' ? s : G.stage.k === 'intro' ? '…' : '';
-            var frac = G.stage.k === 'play' ? left / total : G.stage.k === 'intro' ? 1 : 0;
-            $('ringFg').setAttribute('stroke-dasharray', (frac * 100).toFixed(2) + ' 100');
-            $('ring').classList.toggle('low', G.stage.k === 'play' && left < 4000);
-            $('ring').classList.toggle('zero', frac <= 0.001);
-            var cd = $('cd'); if (cd && G.stage.k === 'intro') cd.textContent = Math.max(1, s);
-            if (G.stage.k === 'play' && s <= 3 && s > 0 && S.last.tick !== s) { S.last.tick = s; SFX.cue('tick'); }
-            if (G.stage.k === 'intro' && S.last.tick !== -s) { S.last.tick = -s; SFX.cue('tick'); }
-        } else if (G && G.stage.k === 'over') { $('secs').textContent = ''; $('ring').classList.add('zero'); }
-        requestAnimationFrame(loop);
-    })();
-
-    // ---------------------------------------------------------------- النتائج
-    function showOver(G) {
-        var r = G.result; if (!r) return;
-        if ($('overOv').classList.contains('on') && S.overFor === G.mid) return;
-        S.overFor = G.mid;
-        var top = r.ranking.slice(0, 3);
-        var pods = top.map(function (p, i) { return '<div class="pod p' + (i + 1) + '" style="animation-delay:' + (0.15 * (3 - i)) + 's"><div class="nm">' + esc(p.name) + '</div><div class="blk">' + p.score + '</div></div>'; }).join('');
-        var fast = r.fastest ? '<div class="fast">⚡ أسرع لاعب: <b>' + esc(r.fastest.name) + '</b> — متوسط ' + sec(r.fastest.avgMs) + ' · أسرع لقطة ' + sec(r.fastest.best) + '</div>' : '';
-        var rows = r.ranking.map(function (p, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td>' + p.score + '</td><td>' + p.correct + '</td><td>' + p.wrong + '</td><td>' + (p.avgMs ? sec(p.avgMs) : '—') + '</td></tr>'; }).join('');
-        $('overBox').innerHTML = '<h2>' + (r.winners.length ? '🏆 ' + r.winners.map(nameOf).map(esc).join(' و ') : 'انتهت المباراة') + '</h2>' +
-            '<p>' + r.rounds + ' جولة · ' + MODES[G.mode] + '</p>' + (top.length ? '<div class="podium">' + pods + '</div>' : '') + fast +
-            '<table class="rtable"><thead><tr><th>#</th><th>اللاعب</th><th>النقاط</th><th>صح</th><th>غلط</th><th>متوسط الزمن</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-            '<div class="two"><button class="btn ghost" type="button" id="toLobby">رجوع للوبي</button><button class="btn" type="button" id="again">مباراة ثانية</button></div>';
-        $('overOv').classList.add('on');
-        $('again').onclick = function () { net.send({ t: 'again' }); };
-        $('toLobby').onclick = function () { net.send({ t: 'lobby' }); };
-    }
-    function confetti() {
-        var c = $('conf'), html = '';
-        for (var i = 0; i < 90; i++) html += '<i style="left:' + Math.random() * 100 + '%;background:' + COLORS[i % COLORS.length] + ';animation-duration:' + (2 + Math.random() * 2.5).toFixed(2) + 's;animation-delay:' + (Math.random() * .8).toFixed(2) + 's"></i>';
-        c.innerHTML = html; setTimeout(function () { c.innerHTML = ''; }, 5500);
-    }
-
-    // نقاط المنصة (إلزامي): مرة وحدة لكل مباراة، للاعبين الموثّقين بتيك توك بس (الضيوف بدون حساب ما ينحسب لهم شي)
-    function reportPoints(G) {
-        if (!G.result) return;
-        try { var done = JSON.parse(sessionStorage.getItem('ak-reported') || '[]'); if (done.indexOf(G.mid) >= 0) return; done.push(G.mid); sessionStorage.setItem('ak-reported', JSON.stringify(done.slice(-20))); } catch (e) { }
-        if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return;
-        var tk = {}; (S.room && S.room.players || []).forEach(function (p) { if (p.tiktok) tk[p.id] = p.tiktok; });
-        var verified = G.players.filter(function (p) { return tk[p.id]; });
-        if (!verified.length) return;
-        var pid = function (p) { return 'tiktok:' + tk[p.id]; };
-        window.AGPAuth.reportMatchPoints({
-            players: verified.map(function (p) { return { id: pid(p), name: p.name }; }),
-            winnerIds: verified.filter(function (p) { return G.result.winners.indexOf(p.id) >= 0; }).map(pid),
-            teamGame: false,
-            durationMs: Math.max(0, (G.endedAt || NET.now()) - G.startedAt)
-        });
-    }
-
-    // ---------------------------------------------------------------- الأزرار
-    function syncMute() { $('muteBtn').textContent = SFX.muted() ? '🔇' : '🔊'; }
-    syncMute();
-    $('muteBtn').onclick = function () { SFX.toggleMute(); syncMute(); };
-    $('menuBtn').onclick = function (e) { e.stopPropagation(); $('menu').classList.toggle('on'); };
-    document.addEventListener('click', function () { $('menu').classList.remove('on'); });
-    $('mSkip').onclick = function () { if (S.G) net.send({ t: 'endStage', seq: S.G.stage.seq }); };
-    $('mLobby').onclick = function () { if (!S.G || S.G.stage.k === 'over' || confirm('ترجع للوبي وتلغي المباراة الحالية؟')) net.send({ t: 'lobby' }); };
-    $('mSettings').onclick = function () { location.href = 'index.html'; };
-    $('mExit').onclick = function () {
-        if (!confirm('تقفل الغرفة وتطلع؟')) return;
-        net.send({ t: 'close' }); NET.hostSession(null);
-        setTimeout(function () { location.href = '../../games.html'; }, 200);
-    };
-})();
+  renderVals(){ const s=this.state, col=i=>this.TC[i], v=this.match.view(), L=v.last, h=React.createElement;
+    const P=v.stage, reveal=(P==='taken'||P==='burned')&&L, sec=Math.ceil(v.msLeft/1000);
+    const TEAM_SIZE=380, CENTER_SIZE=560;
+    const teams=s.teams.map((t,i)=>{ const c=col(i), won=reveal&&L.kind==='taken'&&L.team===i;
+      let cardEl;
+      if(reveal) cardEl=this.cardEl('r'+i+'-'+L.cardNo,L.handLayouts[i],TEAM_SIZE,{hits:{[L.commons[i]]:c},ring:this.teamRing(c),tag:'team'+i});
+      else if(v.hands[i]) cardEl=this.cardEl('h'+i+'-'+v.hands[i].card,v.hands[i].layout,TEAM_SIZE,{enter:true,ring:this.teamRing(c),tag:'team'+i});
+      else cardEl=this.backEl('b'+i,TEAM_SIZE,t.name,'كرت الفريق',this.teamRing(c),'team'+i);
+      const lt=s.lastTaker[i], av=this.avItem(lt,c);
+      return {order:i===0?0:2,name:t.name,color:c,halo:c+'33',soft:c+'1f',count:t.players.length,keyword:this.KW[i],score:v.scores[i],pct:Math.min(100,v.scores[i]/(v.target||10)*100),
+        panelBd:won?c:'rgba(255,255,255,.08)',panelGlow:won?c+'55':'transparent',cardEl,
+        showSym:!!reveal, symName:reveal?Match.symbolName(L.commons[i]):'', symImg:reveal?Match.assetOf(L.commons[i]):'',
+        showLast:!reveal, lastLabel:lt?'آخر من جاب الكرت':(P==='ready'?'بانتظار البداية':'ما أحد جاب كرت للحين'), lastName:lt||'', lastAvatar:av.avatar, lastImgOp:av.imgOp, lastInitial:av.initial, lastAvBg:av.avBg,
+        players:t.players.map((n,j)=>({name:n,num:j+1,pending:false,active:true,op:1,deco:'none',bg:'rgba(255,255,255,.025)',bd:'rgba(255,255,255,.07)',kick:()=>this.kick(i,n),undo:()=>{}}))}; });
+    // كرت النص
+    let centerEl, banner=null;
+    if(reveal){ const hits={}; [1,0].forEach(i=>{ hits[L.commons[i]]=col(i); }); if(L.kind==='taken') hits[L.commons[L.team]]=col(L.team);
+      centerEl=this.cardEl('rc-'+L.cardNo,L.centerLayout,CENTER_SIZE,{hits,tag:'center'});
+      if(L.kind==='taken'){ const c=col(L.team), av=this.avItem(L.user,c); banner={user:L.user,text:`${L.user} جاب الكرت`,sub:`+1 ${s.teams[L.team].name} · ${(L.ms/1000).toFixed(1)} ث`,color:c,bg:c+'26',glow:c+'40',...av}; }
+      else banner={user:'',text:'انتهى الوقت',sub:'الكرت احترق',color:'#f87171',bg:'rgba(248,113,113,.12)',glow:'rgba(248,113,113,.25)',avatar:'',imgOp:0,initial:'',avBg:''}; }
+    else if(v.center) centerEl=this.cardEl('c-'+v.cardNo,v.center.layout,CENTER_SIZE,{enter:true,tag:'center'});
+    else centerEl=this.backEl('cb',CENTER_SIZE,'أكفش',P==='over'?'انتهت المباراة':'الكرت المشترك',null,'center');
+    const titles={ready:['أكفش','كل فريق ياخذ كرت والنص كرت مشترك'],play:['الكرت '+v.cardNo,'أسرع واحد ياخذه لفريقه'],taken:['الكرت '+(L&&L.cardNo),'الرمز الصحيح'],burned:['الكرت '+(L&&L.cardNo),'الرمز الصحيح'],error:['','كرت جديد…'],over:['انتهت المباراة','']};
+    const tl=P==='play'?v.msLeft/v.cardMs:(reveal?0:1);
+    const eg=this.eventGroups();
+    return { ...this.anims(), teams, centerEl, banner, cardNo:v.cardNo, target:v.target, cardSec:this.OPTS.cardSec,
+      statusTitle:(titles[P]||['',''])[0], statusText:(titles[P]||['',''])[1],
+      showTimer:P==='play', timeLeft:sec, timerDeg:Math.max(0,tl)*360, timerColor:P==='play'&&sec<=5?'#f87171':'#a78bfa', centerGlow:reveal&&L.kind==='taken'?col(L.team)+'40':'rgba(124,58,237,.18)',
+      showStart:P==='ready'&&!s.starting&&!s.winner, startMatch:this.startMatch, showHint:P==='play',
+      showAutoJoin:true, toggleAutoJoin:this.toggleAutoJoin, autoJoinAria:String(s.autoJoin), autoJoinTrack:s.autoJoin?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.14)', autoJoinKnob:s.autoJoin?'21px':'3px', autoJoinBd:s.autoJoin?'rgba(167,139,250,.45)':'rgba(255,255,255,.1)', autoJoinBg:s.autoJoin?'rgba(139,92,246,.12)':'rgba(255,255,255,.03)',
+      joinEl:(()=>{ const n=s.joinQ[0]; if(!n) return null; const c=col(n.team), av=this.avItem(n.name,c);
+        return h('div',{key:n.id,style:{position:'fixed',top:96,left:'50%',marginLeft:-100,width:200,height:100,boxSizing:'border-box',zIndex:91,borderRadius:22,padding:'0 14px',display:'flex',alignItems:'center',gap:12,overflow:'hidden',pointerEvents:'none',
+            background:`linear-gradient(180deg, ${c}47, #0c0b12)`,border:`1px solid ${c}99`,boxShadow:`0 10px 30px rgba(0,0,0,.6), 0 0 24px ${c}59`,animation:'slideDown .4s cubic-bezier(.2,1,.3,1)'}},
+          h('span',{style:{width:64,height:64,flexShrink:0,borderRadius:'50%',position:'relative',overflow:'hidden',display:'grid',placeItems:'center',background:'linear-gradient(135deg, #7c3aed, #4c1d95)',border:'2px solid #c4b5fd',boxSizing:'border-box',font:"700 26px 'IBM Plex Sans Arabic'",color:'#fff'}},
+            av.initial, h('img',{src:av.avatar,alt:'',style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:av.imgOp}})),
+          h('span',{style:{minWidth:0,display:'flex',flexDirection:'column',lineHeight:1.15}},
+            h('span',{style:{font:"700 22px 'IBM Plex Sans Arabic'",color:'#fff',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},n.name),
+            h('span',{style:{font:"500 15px 'IBM Plex Sans Arabic'",color:'#c4b5fd',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},s.teams[n.team].name)),
+          h('span',{style:{position:'absolute',bottom:0,right:0,height:3,background:c,animation:`joinBar ${this.JOIN_MS}ms linear forwards`}})); })(),
+      showJoinKw:s.autoJoin, joinKws:this.KW.map((w,i)=>({label:w,color:col(i),soft:col(i)+'88'})), scale:s.scale,
+      countdownEl:s.countdown?h('div',{key:'cd',style:{position:'absolute',inset:0,zIndex:6,background:'rgba(0,0,0,.55)',backdropFilter:'blur(10px)',display:'grid',placeItems:'center',animation:'fade .3s ease'}},
+        h('div',{key:s.countdown,style:{display:'flex',flexDirection:'column',alignItems:'center',gap:14,animation:'pop .6s cubic-bezier(.2,1.3,.35,1)'}},
+          h('span',{style:{font:"600 28px 'IBM Plex Sans Arabic'",color:'#c4b5fd',padding:'8px 22px',borderRadius:999,border:'1px solid rgba(167,139,250,.35)',background:'rgba(139,92,246,.1)'}},'استعدوا'),
+          h('span',{style:{font:"700 300px/1 'IBM Plex Sans Arabic'",background:'linear-gradient(180deg, #ddd6fe, #8b5cf6)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent',filter:'drop-shadow(0 0 40px rgba(139,92,246,.5))'}},String(s.countdown)))):null,
+      newGame:this.newGame, goLibrary:()=>{ this.snd('close'); location.href=FA.libraryUrl; },
+      winner:s.winner?(()=>{ const w=s.winner, c=col(w.i), R=w.res, f=R.fastest, other=1-w.i;
+        return {name:w.name,score:w.score,color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
+          stat:`${w.score} – ${R.scores[other]} ضد ${s.teams[other].name} · ${R.cards} كرت`+(f?` · أسرع لاعب: ${f.name} (متوسط ${(f.avgMs/1000).toFixed(1)} ث)`:''),
+          players:s.teams[w.i].players.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','أكفش'])}; })}; })():null, toast:s.toast,
+      lblDisp:s.narrow?'none':'inline', stop:e=>e.stopPropagation(),
+      logoOp:s.logo?1:0, phOp:s.logo?0:1, phBorder:s.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), fx:this.buildFx(),
+      onExit:()=>this.open('exitOpen'), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.shut('exitOpen'); this.newGame(); location.href=FA.libraryUrl; }, exitOpen:s.exitOpen,
+      onEvents:()=>s.eventsOpen?this.shut('eventsOpen'):this.open('eventsOpen'), closeEvents:()=>this.shut('eventsOpen'), eventsOpen:s.eventsOpen, eventGroups:eg, noEvents:!eg.length,
+      onSettings:()=>this.open('settingsOpen'), closeSettings:this.closeSettings, settingsOpen:s.settingsOpen, tabSettings:s.setTab===0, tabPlayers:s.setTab===1,
+      setTabs:['الإعدادات','اللاعبين'].map((l,i)=>{const on=s.setTab===i;return {label:l,pick:()=>{this.snd('tick');this.setState({setTab:i});},bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5',sh:on?'0 6px 20px rgba(139,92,246,.4)':'none'};}),
+      setTarget:e=>{ this.match.setTarget(+e.target.value); this.setState(st=>({tick:st.tick+1})); }, endMatch:this.endMatch, canEnd:P!=='ready'&&P!=='over' };
+  }
+}
 </script>
+
 </body>
 </html>

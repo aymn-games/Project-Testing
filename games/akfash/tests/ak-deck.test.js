@@ -3,7 +3,7 @@
 // «أكفش»: صحة المجموعة الرياضية (المستوي الإسقاطي من الرتبة 7) — كل الأزواج، مو عينة.
 var test = require('node:test');
 var assert = require('node:assert/strict');
-var Deck = require('./akfash-deck');
+var Deck = require('../core/ak-deck');
 
 function sharedCount(a, b) { var s = new Set(a); return b.filter(function (x) { return s.has(x); }).length; }
 function allPairs(cards) {
