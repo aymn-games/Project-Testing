@@ -51,15 +51,44 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 @keyframes slideUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px) scale(.97)}}
 @keyframes popOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9)}}
 @keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.86);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
+.akh-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:rgba(5,4,10,.78);backdrop-filter:blur(10px);animation:fade .3s ease}
+.akh{width:min(1100px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:clamp(20px,2.6vw,40px);border-radius:30px;background:rgba(14,12,22,.97);border:2.5px solid rgba(167,139,250,.35);box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 90px rgba(124,58,237,.2);animation:pop .5s cubic-bezier(.2,1.2,.4,1)}
+.akh-title{text-align:center;font:800 clamp(32px,3vw,46px) 'IBM Plex Sans Arabic',sans-serif;color:#fff}
+.akh-scene{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,40px);margin:clamp(14px,2vw,26px) 0}
+.akh-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.akh-mid .akc{box-shadow:0 0 0 4px rgba(255,255,255,.08),0 20px 50px rgba(0,0,0,.5)}
+.akh-name{font:800 22px 'IBM Plex Sans Arabic'}
+.akh-shared{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);font:700 17px 'IBM Plex Sans Arabic';color:#e7e3ef}
+.akh-shared img{width:30px;height:30px}
+.akh-shared b{color:var(--c);font-weight:800}
+.akh-lines{display:flex;flex-direction:column;gap:12px;max-width:720px;margin:0 auto 18px}
+.akh-lines>div{display:flex;align-items:center;gap:14px;font:700 20px/1.5 'IBM Plex Sans Arabic';color:#f4f2f8}
+.akh-n{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 18px 'IBM Plex Sans Arabic';color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7)}
+.akh-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 auto;max-width:760px;padding:14px 20px;border-radius:18px;background:rgba(251,191,36,.09);border:2px solid rgba(251,191,36,.45);font:700 18px/1.6 'IBM Plex Sans Arabic';color:#f1ecdc;text-align:center}
+.akh-note b{color:#fbbf24;font-weight:800}
+.akh-note em{font-style:normal;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:800}
+.akh-btns{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:clamp(18px,2vw,28px)}
+.akh-btn{height:66px;min-width:260px;padding:0 48px;border-radius:999px;cursor:pointer;font:800 26px 'IBM Plex Sans Arabic';transition:filter .2s,transform .2s}
+.akh-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.akh-ok{border:2px solid rgba(255,255,255,.18);color:#fff;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:0 12px 34px rgba(139,92,246,.45)}
+.akh-chk{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font:700 19px 'IBM Plex Sans Arabic';color:#e7e3ef;user-select:none;position:relative}
+.akh-chk input{position:absolute;opacity:0;pointer-events:none}
+.akh-box{width:30px;height:30px;border-radius:9px;border:2.5px solid rgba(255,255,255,.45);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.akh-box svg{width:19px;height:19px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s}
+.akh-chk input:checked+.akh-box{background:#7c3aed;border-color:#c4b5fd}
+.akh-chk input:checked+.akh-box svg{opacity:1;transform:none}
+.akh-chk input:focus-visible+.akh-box{outline:3px solid #c4b5fd;outline-offset:2px}
+@media (max-width:900px){.akh-scene{transform:scale(.62);margin:-60px 0}}
+@media (prefers-reduced-motion:reduce){.akh{animation:none}}
 @keyframes joinBar{from{width:100%}to{width:0}}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
 /* كروت صِدها: الإطار الملوّن، الوجه الأبيض، الرموز، والكشف (--hc لون فريق صاحب الرمز) */
 /* ---------------------------------------------------------------- الكرت */
 .akc { position: relative; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 210deg, #ffb020, #ff5d73, #8f6bff, #36d1dc, #2fd27a, #ffb020); padding: 0;
     box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .15) inset; flex: none; }
-.akc::before { content: ''; position: absolute; inset: 2.2%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .06) inset; }
+.akc::before { content: ''; position: absolute; inset: 2.2%; border-radius: 50%; background: #9f97b0; box-shadow: 0 0 0 2px rgba(0, 0, 0, .08) inset; }
 .akc-face { position: absolute; inset: 3.4%; border-radius: 50%;
-    background: radial-gradient(circle at 38% 30%, #ffffff 0%, #fbfbfe 55%, #eef0f8 100%); }
+    background: radial-gradient(circle at 38% 30%, #d6d0df 0%, #c5bed1 55%, #b1a9c0 100%); box-shadow: inset 0 -14px 30px rgba(40, 30, 70, .18), inset 0 6px 14px rgba(255, 255, 255, .25); }
 .aks { position: absolute; aspect-ratio: 1; padding: 0; margin: 0; border: 0; background: none; cursor: default;
     transform: translate(-50%, -50%) rotate(var(--rot)); animation: akpop .38s cubic-bezier(.2, 1.4, .4, 1) var(--d, 0s) both;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; border-radius: 50%; }
@@ -203,6 +232,9 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
           <sc-if value="{{ showStart }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ startMatch }}" style="height:88px;min-width:400px;padding:0 60px;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 34px 'IBM Plex Sans Arabic';animation:glow 1.8s infinite;box-shadow:0 10px 30px rgba(139,92,246,.4)" style-hover="filter:brightness(1.08)" style-active="transform:scale(.96)"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>ابدأ المباراة</button>
           </sc-if>
+          <sc-if value="{{ showStart }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ openHowto }}" style="background:none;border:none;cursor:pointer;font:600 16px 'IBM Plex Sans Arabic';color:#a78bfa;padding:4px 10px" style-hover="color:#c4b5fd">؟ طريقة اللعب</button>
+          </sc-if>
           <sc-if value="{{ banner }}" hint-placeholder-val="{{ false }}">
             <div style="display:flex;align-items:center;gap:16px;padding:12px 30px 12px 14px;border-radius:999px;background:{{ banner.bg }};border:1.5px solid {{ banner.color }};box-shadow:0 10px 30px rgba(0,0,0,.35), 0 0 30px {{ banner.glow }};animation:rise .5s cubic-bezier(.2,1.3,.4,1)">
               <sc-if value="{{ banner.user }}" hint-placeholder-val="{{ true }}">
@@ -253,6 +285,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
   </div>
 
   {{ joinEl }}
+  {{ howtoEl }}
   <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:90;padding:12px 24px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:600 16px 'IBM Plex Sans Arabic';box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .35s ease">{{ toast }}</div>
   </sc-if>
@@ -408,7 +441,7 @@ class Component extends DCLogic {
   avItem(n,c){ const av=n?this.avatar(n):null; return {avatar:av||'',imgOp:av?1:0,initial:[...(n||'')].find(ch=>/[^\s_\d]/.test(ch))||'',avBg:`linear-gradient(135deg, ${c}, ${c}66)`}; }
   state = { narrow:innerWidth<820, scale:1, logo:false, settingsOpen:false, eventsOpen:false, exitOpen:false, setTab:0, pending:[], autoJoin:FA.readJSON('ak-auto-join',true)!==false, joinQ:[],
     teams:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])]})),
-    lastTaker:[null,null], tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
+    lastTaker:[null,null], howtoNever:false, howto:FA.readJSON('ak-howto-hide',false)!==true, tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
 
   componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
     FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
@@ -419,7 +452,7 @@ class Component extends DCLogic {
     const players=s.teams.flatMap(t=>t.players).map(n=>({id:this.reg.id(n),name:n})).filter(p=>p.id);
     const winnerIds=s.teams[wi].players.map(n=>this.reg.id(n)).filter(Boolean);
     if(window.AGPAuth&&typeof window.AGPAuth.reportMatchPoints==='function')
-      window.AGPAuth.reportMatchPoints({players,winnerIds,teamGame:true,durationMs:this.match.result().durationMs}); }
+      window.AGPAuth.reportMatchPoints({players,winnerIds,teamGame:true,game:'akfash',durationMs:this.match.result().durationMs}); }
   winCardItem(n,j,lines){ const el=FA.winCard(this.reg.player(n),lines,'wc'+j,200); return { wcOn:!!el, wcStd:!el, wcEl:el }; }
 
   ac(){ if(!this._ac) this._ac=new (window.AudioContext||window.webkitAudioContext)(); if(this._ac.state==='suspended') this._ac.resume(); return this._ac; }
@@ -535,6 +568,35 @@ class Component extends DCLogic {
   backEl(key,size,label,sub,ring,tag){ const h=React.createElement;
     return h('div',{key,'data-ak':tag,className:'akc back',style:{width:size,height:size,...(ring?{background:ring}:{})}},h('div',{className:'akc-face'}),
       h('div',{className:'akc-back-lbl',style:{fontSize:Math.round(size/13)}},h('div',null,h('b',null,label),sub?h('span',null,sub):null))); }
+  // ---------- نافذة «طريقة اللعب» (تطلع بعد الدخول من اللوبي، وقبل زر البدء) ----------
+  closeHowto=()=>{ if(this.state.howtoNever) FA.writeJSON('ak-howto-hide',true); this.snd('close'); this.setState({howto:false}); };
+  openHowto=()=>{ this.setState({howto:true}); };
+  howtoEl(){ const h=React.createElement, L=AKFASH.Layout, S=AKFASH.Symbols.SYMBOLS, c0=this.TC[0], c1=this.TC[1];
+    const id=k=>S.findIndex(x=>x.key===k), CAR=id('car'), LION=id('lion');
+    // كروت ثابتة للشرح: الفريق الأول يشترك مع كرت النص بالسيارة، والثاني بالأسد
+    const center=['car','lion','pizza','rocket','star','guitar','bee','umbrella'].map(id),
+      t0=['car','apple','phone','tree','cat','crown','cloud','drum'].map(id),
+      t1=['lion','banana','camera','boat','heart','key','owl','tent'].map(id);
+    const lay=this._howLay||(this._howLay={c:L.layoutCard(center,'hc354'),t0:L.layoutCard(t0,'howto:t150'),t1:L.layoutCard(t1,'h1197')});
+    const T=this.state.teams;
+    const shared=(sid,c)=>h('div',{className:'akh-shared',style:{'--c':c}},h('img',{src:Match.assetOf(sid),alt:''}),h('span',null,'المشترك: ',h('b',null,Match.symbolName(sid))));
+    const team=(k,l,sid,c,name)=>h('div',{key:k,className:'akh-col'},this.cardEl('h-'+k,l,200,{ring:this.teamRing(c),hits:{[sid]:c}}),
+      h('div',{className:'akh-name',style:{color:c}},name),shared(sid,c));
+    const check=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'#fff',strokeWidth:3.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M5 12.5l4.5 4.5L19 7.5'}));
+    return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('div',{className:'akh'},
+      h('div',{className:'akh-title'},'طريقة اللعب'),
+      h('div',{className:'akh-scene'},
+        team('t0',lay.t0,CAR,c0,T[0].name),
+        h('div',{className:'akh-col akh-mid'},this.cardEl('h-c',lay.c,270,{hits:{[CAR]:c0,[LION]:c1}}),h('div',{className:'akh-name',style:{color:'#f4f2f8'}},'الكرت المشترك')),
+        team('t1',lay.t1,LION,c1,T[1].name)),
+      h('div',{className:'akh-lines'},
+        h('div',null,h('span',{className:'akh-n'},'1'),'اكتب كلمة فريقك بالشات عشان تدخل'),
+        h('div',null,h('span',{className:'akh-n'},'2'),'لاقِ الرمز اللي بكرت فريقك وبالكرت المشترك، واكتب اسمه'),
+        h('div',null,h('span',{className:'akh-n'},'3'),'الأسرع ياخذ الكرت لفريقه ويزيد نقطة')),
+      h('div',{className:'akh-note'},h('b',null,'تنويه:'),' لو الاسم محظور بتيك توك اكتب اسمه البديل، مثل ',h('em',null,'أسد'),' ← ',h('em',null,'سبع')),
+      h('div',{className:'akh-btns'},
+        h('button',{className:'akh-btn akh-ok',onClick:()=>this.closeHowto()},'فهمت'),
+        h('label',{className:'akh-chk'},h('input',{type:'checkbox',checked:!!this.state.howtoNever,onChange:e=>this.setState({howtoNever:e.target.checked})}),h('span',{className:'akh-box'},check),'لا تظهر مرة أخرى')))); }
   teamRing(c){ return `conic-gradient(from 210deg, ${c}, ${c}88, ${c}, ${c}55, ${c})`; }
 
   buildFx(){
@@ -612,7 +674,7 @@ class Component extends DCLogic {
     return { ...this.anims(), teams, centerEl, banner, cardNo:v.cardNo, target:v.target, cardSec:this.OPTS.cardSec,
       statusTitle:(titles[P]||['',''])[0], statusText:(titles[P]||['',''])[1],
       showTimer:P==='play', timeLeft:sec, timerDeg:Math.max(0,tl)*360, timerColor:P==='play'&&sec<=5?'#f87171':'#a78bfa', centerGlow:reveal&&L.kind==='taken'?col(L.team)+'40':'rgba(124,58,237,.18)',
-      showStart:P==='ready'&&!s.starting&&!s.winner, startMatch:this.startMatch, showHint:P==='play',
+      showStart:P==='ready'&&!s.starting&&!s.winner&&!s.howto, howtoEl:P==='ready'&&s.howto&&!s.winner&&!s.starting?this.howtoEl():null, openHowto:this.openHowto, startMatch:this.startMatch, showHint:P==='play',
       showAutoJoin:true, toggleAutoJoin:this.toggleAutoJoin, autoJoinAria:String(s.autoJoin), autoJoinTrack:s.autoJoin?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.14)', autoJoinKnob:s.autoJoin?'21px':'3px', autoJoinBd:s.autoJoin?'rgba(167,139,250,.45)':'rgba(255,255,255,.1)', autoJoinBg:s.autoJoin?'rgba(139,92,246,.12)':'rgba(255,255,255,.03)',
       joinEl:(()=>{ const n=s.joinQ[0]; if(!n) return null; const c=col(n.team), av=this.avItem(n.name,c);
         return h('div',{key:n.id,style:{position:'fixed',top:96,left:'50%',marginLeft:-100,width:200,height:100,boxSizing:'border-box',zIndex:91,borderRadius:22,padding:'0 14px',display:'flex',alignItems:'center',gap:12,overflow:'hidden',pointerEvents:'none',

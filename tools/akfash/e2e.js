@@ -144,7 +144,29 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await page.waitForURL(/game\.html/);
 
         // ---------- المباراة
+        // نافذة «طريقة اللعب» تطلع أول، وزر البدء ما يطلع إلا بعد ما تنقفل
+        await page.waitForSelector('[data-howto] .akc .aks', { timeout: 8000 });
+        await wait(1200);
+        await page.screenshot({ path: path.join(OUT, '3a-howto.png') });
+        assert.ok(!(await page.isVisible('button:has-text("ابدأ المباراة")')), 'start button hidden while the how-to is open');
+        assert.equal(await page.locator('[data-howto] .aks.hit').count(), 4, 'how-to highlights each team shared symbol on its card and the shared card');
+        await page.click('button:has-text("فهمت")');
+        await page.waitForSelector('[data-howto]', { state: 'detached' });
+        await page.click('text=طريقة اللعب');
+        await page.waitForSelector('[data-howto]');
+        assert.ok(await page.isVisible('text=سبع'), 'how-to shows the banned-name note');
+        await page.evaluate(function () { document.querySelector('.akh').dataset.probe = '1'; });
+        await page.click('label:has-text("لا تظهر مرة أخرى")');
+        await wait(300);
+        assert.equal(await page.evaluate(function () { var e = document.querySelector('.akh'); return e && e.dataset.probe; }), '1', 'ticking the box keeps the window (no remount)');
+        assert.ok(await page.isChecked('[data-howto] input[type=checkbox]'), 'never-again is a checkbox');
+        await page.screenshot({ path: path.join(OUT, '3b-howto-checked.png') });
+        await page.click('button:has-text("فهمت")');
+        await page.waitForSelector('[data-howto]', { state: 'detached' });
+        assert.equal(await page.evaluate(function () { return localStorage.getItem('ak-howto-hide'); }), 'true', 'never-again is remembered');
+        await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForSelector('text=ابدأ المباراة');
+        assert.ok(!(await page.isVisible('[data-howto]')), 'how-to stays hidden after never-again');
         await page.screenshot({ path: path.join(OUT, '3-ready.png') });
         await page.click('button:has-text("ابدأ المباراة")');
         await page.waitForSelector('[data-ak="center"]:not(.back) .aks', { timeout: 8000 });
