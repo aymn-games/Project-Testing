@@ -4027,6 +4027,11 @@
         { key: 'browser', label: 'صوت المتصفح (مجاني وبدون حد)', browser: true, voices: [
             { id: 'browser:auto', label: 'تلقائي — أفضل صوت عربي بالجهاز', g: 'f' }
         ] },
+        // أصوات فيرو المدمجة (Piper — js/agp-piper-tts.js): تشتغل داخل صفحة القارئ بأي متصفح (Chrome وغيره)، مجانية
+        // وبدون حد. القائمة كاملة من AGPPiperTTS.voices()، وهنا الافتراضي بس. 'piper:<صوت>[#نسبة الطبقة]'
+        { key: 'piper', label: 'أصوات فيرو المدمجة (كل المتصفحات)', browser: true, piper: true, voices: [
+            { id: 'piper:ar_JO-kareem-medium', label: 'كريم', g: 'm' }
+        ] },
         { key: 'google', label: 'أصوات جوجل', voices: [
             { id: 'ar-XA-Standard-A', label: 'سارة', g: 'f' }, { id: 'ar-XA-Standard-D', label: 'نورة', g: 'f' },
             { id: 'ar-XA-Wavenet-A', label: 'ريم (أوضح)', g: 'f' }, { id: 'ar-XA-Wavenet-D', label: 'لمى (أوضح)', g: 'f' },
@@ -4061,6 +4066,7 @@
     /** صوت العنصر الأساسي (القديم 'f'/'m' يتحوّل لسارة/فهد). */
     function ttsMainVoice(it) {
         var t = ttsVoiceType(it), v = it && it.voice;
+        if (t.piper) return v && String(v).indexOf('piper:') === 0 ? String(v) : 'piper:ar_JO-kareem-medium';
         if (t.browser) return v && String(v).indexOf('browser:') === 0 ? String(v) : 'browser:auto';
         if (v === 'm') v = 'ar-XA-Standard-B';
         if (v === 'f' || !v) v = 'ar-XA-Standard-A';
@@ -4281,6 +4287,7 @@
         if (!it) { tts.q = []; return; }
         var job = tts.q.shift();
         if (String(job.voice || '').indexOf('browser:') === 0) { browserSpeak(it, job); return; }
+        if (String(job.voice || '').indexOf('piper:') === 0) { piperSpeak(it, job); return; }
         var a = new Audio();
         tts.busy = true; tts.audio = a; tts.cur = job;
         a.volume = vol(it, 0.9);
@@ -4315,7 +4322,7 @@
      */
     var reader = { started: false, last: '', voiceName: '', speaking: false, noArabic: false, fns: [] };
     function readerEmit() {
-        var st = { started: reader.started, last: reader.last, voice: reader.voiceName, speaking: reader.speaking, queue: tts.q.length, noArabic: reader.noArabic, hasTts: audioItems('tts').length > 0, browserType: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).browser) };
+        var st = { started: reader.started, last: reader.last, voice: reader.voiceName, speaking: reader.speaking, queue: tts.q.length, noArabic: reader.noArabic, hasTts: audioItems('tts').length > 0, browserType: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).browser), piper: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).piper) };
         reader.fns.forEach(function (f) { try { f(st); } catch (e) { /* ignore */ } });
     }
     // أصوات المتصفح تتحمّل متأخر (Chrome خصوصاً): أول ما توصل نحدّث صفحة القارئ
@@ -4363,6 +4370,22 @@
         tts.timer = setTimeout(function () { try { synth.cancel(); } catch (e) { /* ignore */ } done(); }, 40000);
         try { synth.speak(u); } catch (e) { done(); }
     }
+    /** أصوات فيرو المدمجة (Piper): التوليد بجهاز الستريمر نفسه. أول مرة للصوت = تحميل (صفحة القارئ تعرض النسبة). */
+    function piperSpeak(it, job) {
+        var P = window.AGPPiperTTS;
+        if (!P) { ttsDone(); return; }
+        tts.busy = true; tts.cur = job; tts.audio = null;
+        reader.speaking = true; reader.last = job.text; reader.noArabic = false;
+        var pv = P.parse(job.voice);
+        reader.voiceName = (P.voices().filter(function (v) { return v.id === job.voice; })[0] || {}).label || (pv ? pv.key : '');
+        readerEmit();
+        var finished = false;
+        function done() { if (finished) return; finished = true; clearTimeout(tts.timer); reader.speaking = false; ttsDone(); }
+        // أول مرة التحميل ياخذ وقت (30–60 ميقا) — مهلة أطول
+        tts.timer = setTimeout(function () { try { P.stop(); } catch (e) { /* ignore */ } done(); }, 180000);
+        P.speak(job.text, job.voice, { rate: it.rate, volume: vol(it, 0.9) }).then(done, done);
+    }
+
     function ttsDone() {
         tts.busy = false; tts.audio = null; tts.cur = null;
         paintTts();
@@ -5451,6 +5474,8 @@
             reader.started = true;
             audioBlocked = false;
             try { if (window.speechSynthesis) { var w = new window.SpeechSynthesisUtterance(' '); w.volume = 0; window.speechSynthesis.speak(w); } } catch (e) { /* ignore */ }
+            var ti = audioItems('tts')[0];
+            if (ti && ttsVoiceType(ti).piper && window.AGPPiperTTS) window.AGPPiperTTS.preload(ttsMainVoice(ti));
             readerEmit();
             ttsNext();
         },

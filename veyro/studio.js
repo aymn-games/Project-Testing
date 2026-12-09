@@ -2893,6 +2893,18 @@
     /** «اختبار الصوت»: يشغّل الصوت هنا بالمحرر (POST /api/screens/tts-preview). */
     function previewVoice(it, btn) {
         if (ttsUi.playing) return;
+        // أصوات فيرو المدمجة (Piper): تتولّد هنا بجهازك — أول مرة للصوت تحميل (النسبة على الزر)
+        if (O.ttsVoiceType(it).piper) {
+            var P = window.AGPPiperTTS;
+            if (!P) { toast('محرّك الأصوات ما انحمّل — حدّث الصفحة'); return; }
+            var ptxt = O.ttsCompose(it, { user: 'أبو فهد', uid: 'abufahad' }, 'هلا والله، كيف الحال؟ هذا صوتي بالقارئ') || 'هلا والله';
+            ttsUi.playing = true; btn.disabled = true; btn.lastChild.textContent = 'يجهّز…';
+            var off = false;
+            P.onStatus(function (st) { if (!off && ttsUi.playing && st.state === 'loading') btn.lastChild.textContent = st.text; });
+            var pfin = function (ok) { off = true; ttsUi.playing = false; btn.disabled = false; btn.lastChild.textContent = 'اختبار الصوت'; if (ok === false) toast('ما قدرنا نشغّل الصوت — تأكد من الاتصال وجرّب مرة ثانية'); };
+            P.speak(ptxt, O.ttsMainVoice(it), { rate: it.rate, volume: it.volume == null ? 0.9 : Number(it.volume) }).then(function () { pfin(); }, function () { pfin(false); });
+            return;
+        }
         // صوت المتصفح: يتكلم هنا على طول بنفس صوت جهازك (بدون سيرفر)
         if (O.ttsVoiceType(it).browser) {
             var txt = O.ttsCompose(it, { user: 'أبو فهد', uid: 'abufahad' }, 'هلا والله، كيف الحال؟ هذا صوتي بالقارئ') || 'هلا والله';
@@ -2959,7 +2971,10 @@
 
         var main = O.ttsMainVoice(it);
         var vOpts = [];
-        if (type.browser) {
+        if (type.piper) {
+            // كل أصوات Piper: العربي ومشتقاته أول، وبعده باقي اللغات
+            (window.AGPPiperTTS ? window.AGPPiperTTS.voices() : type.voices).forEach(function (v) { vOpts.push({ value: v.id, label: v.label }); });
+        } else if (type.browser) {
             // أصوات المتصفح العربية بجهازك (Edge فيه حامد وزارية الطبيعية). صفحة القارئ تستخدم نفس الاسم لو موجود بجهازها، وإلا أفضل صوت عربي
             vOpts.push({ value: 'browser:auto', label: 'تلقائي — أفضل صوت عربي بالجهاز' });
             (O.arabicVoices ? O.arabicVoices() : []).forEach(function (v) { vOpts.push({ value: 'browser:' + v.name, label: v.name.replace(/^Microsoft\s+/, '') + (v.local ? '' : ' ★') }); });
@@ -2971,7 +2986,7 @@
             }
         }
         [['f', 'أصوات نسائية'], ['m', 'أصوات رجالية']].forEach(function (g) {
-            if (type.browser) return;
+            if (type.browser || type.piper) return;
             type.voices.filter(function (v) { return v.g === g[0]; }).forEach(function (v) { vOpts.push({ value: v.id, label: v.label + ' — ' + (g[0] === 'f' ? 'نسائي' : 'رجالي') }); });
         });
         var f2 = el('div', 'vt-field col');
@@ -2984,7 +2999,8 @@
         test.appendChild(el('span', null, ttsUi.playing ? 'يتكلم…' : 'اختبار الصوت'));
         c.appendChild(test);
 
-        if (type.browser) c.appendChild(el('small', 'vt-hint', '★ = صوت طبيعي أونلاين (أوضح). الأصوات حسب المتصفح: Microsoft Edge فيه أصوات سعودية طبيعية.'));
+        if (type.piper) c.appendChild(el('small', 'vt-hint', 'تشتغل بأي متصفح (Chrome وغيره). أول مرة لكل صوت تحميل 30–60 ميقا وينحفظ بجهازك، وبعدها فوري. «كريم» صوت عربي واحد، والباقي نفسه بطبقات مختلفة.'));
+        else if (type.browser) c.appendChild(el('small', 'vt-hint', '★ = صوت طبيعي أونلاين (أوضح). الأصوات حسب المتصفح: Microsoft Edge فيه أصوات سعودية طبيعية.'));
         // أكثر من صوت: كل مشاهد له صوت ثابت من الأصوات المختارة (مو لصوت المتصفح)
         if (!type.browser) c.appendChild(vtCheck('صوت مختلف لكل مشاهد', !!it.multiVoice, function (v) { tset('multiVoice', v, true); }, '<path d="M7 9a3 3 0 100-6 3 3 0 000 6zm10 0a3 3 0 100-6 3 3 0 000 6zM7 11c-3 0-5 1.5-5 3.5V17h10v-2.5C12 12.5 10 11 7 11zm10 0c-.8 0-1.6.1-2.3.3 1 .9 1.3 2 1.3 3.2V17h6v-2.5c0-2-2-3.5-5-3.5zM4 19h16v2H4z"/>', 'كل واحد بالشات ياخذ صوت من الأصوات اللي تختارها'));
         if (it.multiVoice && !type.browser) {

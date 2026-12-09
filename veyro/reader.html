@@ -71,7 +71,7 @@
   <div class="card">
     <b>طريقة الاستخدام</b>
     <ol>
-      <li>افتح هالصفحة بـ<b>Microsoft Edge</b> (أصواته العربية أوضح)، أو Chrome.</li>
+      <li>افتح هالصفحة بـ<b>Microsoft Edge</b> أو <b>Chrome</b>. بـChrome اختر بالقارئ «أصوات فيرو المدمجة» (أول مرة تحميل صغير وينحفظ).</li>
       <li>اضغط <b>«شغّل القارئ»</b> وخلّ الصفحة مفتوحة طول البث — تقدر تصغّر النافذة.</li>
       <li>الصوت يطلع من جهازك: OBS أو TikTok LIVE Studio يلقطه من <b>صوت الجهاز (Desktop Audio)</b>.</li>
       <li>الإعدادات (مين يتقرى، القالب، الصوت والسرعة) من فيرو ← الصوت ← القارئ الصوتي.</li>
@@ -89,8 +89,14 @@
       return;
     }
     document.getElementById('rd').hidden = false;
+    // أصوات فيرو المدمجة (Piper) قبل الأوفرلي
+    var pp = document.createElement('script');
+    pp.src = '../js/agp-piper-tts.js?t=' + Date.now();
+    pp.async = false; // يتنفّذ قبل الأوفرلي
+    document.body.appendChild(pp);
     var s = document.createElement('script');
     s.src = '../js/agp-stream-overlay.js?t=' + Date.now();
+    s.async = false;
     s.onload = function () {
       var O = window.AGPStreamOverlay;
       if (!O || !O.onReader) return;
@@ -98,12 +104,18 @@
       var start = $('rd-start'), test = $('rd-test');
       start.addEventListener('click', function () { O.readerStart(); });
       test.addEventListener('click', function () { O.readerTest(); });
-      O.onReader(function (st) {
+      // حالة تحميل أصوات فيرو المدمجة (النسبة) تبان بسطر الحالة
+      var pst = null, lastSt = null;
+      if (window.AGPPiperTTS) window.AGPPiperTTS.onStatus(function (x) { pst = x; if (lastSt) paint(lastSt); });
+      O.onReader(paint);
+      function paint(st) {
+        lastSt = st;
         var warn = '';
         if (!window.speechSynthesis) warn = 'هالمتصفح ما يدعم القراءة بالصوت — افتح الصفحة بـMicrosoft Edge أو Chrome.';
         else if (!st.hasTts) warn = 'ما فيه قارئ صوتي بهالشاشة (أو مطفي) — أضفه من فيرو ← الصوت ← القارئ الصوتي.';
         else if (!st.browserType) warn = 'نوع الصوت بالقارئ مو «صوت المتصفح» — هالصفحة ما تقرأ. غيّره من فيرو، أو القارئ يتكلم من رابط الشاشة بـOBS.';
-        else if (st.started && st.noArabic) warn = 'ما لقينا صوت عربي بهالمتصفح — افتح الصفحة بـMicrosoft Edge.';
+        else if (st.started && st.noArabic && !st.piper) warn = 'ما لقينا صوت عربي بهالمتصفح — افتح الصفحة بـMicrosoft Edge، أو اختر «أصوات فيرو المدمجة» بالقارئ (تشتغل بكل المتصفحات).';
+        if (pst && pst.state === 'error' && st.piper) warn = pst.text;
         $('rd-warn').hidden = !warn;
         $('rd-warn').textContent = warn;
         var arab = O.arabicVoices();
@@ -112,10 +124,10 @@
         if (st.last) $('rd-last').textContent = st.last;
         var dot = $('rd-dot');
         dot.className = 'dot' + (!st.started ? '' : st.speaking ? ' talk' : warn ? ' warn' : ' ok');
-        $('rd-state').textContent = !st.started ? 'اضغط «شغّل القارئ» تحت' : st.speaking ? 'يقرأ الحين…' : 'شغّال — ينتظر تعليقات';
+        $('rd-state').textContent = !st.started ? 'اضغط «شغّل القارئ» تحت' : (st.piper && pst && pst.state === 'loading') ? pst.text : st.speaking ? 'يقرأ الحين…' : 'شغّال — ينتظر تعليقات';
         start.hidden = st.started;
         test.disabled = !st.started || !st.hasTts || !st.browserType;
-      });
+      }
     };
     document.body.appendChild(s);
   }());
