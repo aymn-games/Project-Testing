@@ -149,7 +149,7 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await wait(1200);
         await page.screenshot({ path: path.join(OUT, '3a-howto.png') });
         assert.ok(!(await page.isVisible('button:has-text("ابدأ المباراة")')), 'start button hidden while the how-to is open');
-        assert.equal(await page.locator('[data-howto] .aks.hit').count(), 4, 'how-to highlights the shared symbol of each team');
+        assert.equal(await page.locator('[data-howto] .aks.hit').count(), 4, 'how-to highlights each team shared symbol on its card and the shared card');
         await page.click('button:has-text("فهمت")');
         await page.waitForSelector('[data-howto]', { state: 'detached' });
         await page.click('text=طريقة اللعب');
