@@ -244,8 +244,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // بخلفية بيضاء: فُرّغت الخلفية والدائرتين وكل الفراغات البيضاء بين النار
         // (مع تنعيم الحواف ضد الأبيض)، وقُص الفراغ ووُسّع التصميم على كامل البطاقة.
         // الجملة "X أقصى Y" باللوح الأحمر السفلي. بدون صوت.
-        // fx: ظهور ناعم + ومضة وانفجار جمر، نبضة نار على الدائرتين ولمعة على
-        // الإطار، جمر يطلع بهدوء، واختفاء من 2.55 ثانية (outroMs).
+        // fx.fire: ظهور ناعم بلفحة نار، أطراف النار تتراقص (تشويه حراري)، جمر
+        // يطلع، ونار قوية تشتعل على صورة اللي انقصى وتحرقها، واختفاء من 2.55 ثانية.
         'phoenix': {
             image: 'elim-card-phoenix.png',
             width: 1642,
@@ -258,8 +258,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textFilter: 'drop-shadow(0 .12cqw .18cqw rgba(60,0,0,.9))',
             fontScale: 1.15,
             avatarBg: '#1a0703',
-            fx: { totalMs: 3000, outroMs: 2550, accents: [650, 1350, 2050], sweeps: [[250, 850], [1350, 1950]], rgb: '255,140,40', burst: 'ember', floaters: 10 },
-            petal: ['#ffd25a', '#e0400c']
+            fx: { fire: true, totalMs: 3000, outroMs: 2550 },
+            // fire: البطاقة تنرسم من core (بدون أطراف النار) وفوقها flames تتراقص،
+            // واللي انقصى تشتعل صورته (fireFxHtml).
+            fire: { core: 'elim-card-phoenix-core.webp', flames: 'elim-card-phoenix-flames.webp', burn: 'elim-card-phoenix-burn.webp', burnAspect: 470 / 220 }
         },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
@@ -374,11 +376,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'animation:agp-ec-petal var(--t,1.8s) cubic-bezier(.15,.7,.3,1) var(--d,0s) both;}',
             '.agp-ec-float.agp-ec-float-ember{width:.7cqw;height:.7cqw;aspect-ratio:auto;border-radius:50%;',
             'background:radial-gradient(circle,#fff6d8 0%,var(--p1,#ffd25a) 45%,var(--p2,#e0400c) 100%);box-shadow:0 0 .7cqw .2cqw rgba(255,120,30,.8);}',
+            // fx.fire — نار حقيقية بدل المؤثرات العامة (شوف fireFxHtml).
+            '.agp-ec-fire-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background-size:100% 100%;background-repeat:no-repeat;}',
+            '.agp-ec-fire-flames{z-index:2;filter:url(#agp-ec-heat);transform-origin:50% 60%;animation:agp-ec-lick 1.7s ease-in-out infinite;}',
+            '.agp-ec-fire-glow{z-index:2;filter:blur(.35cqw) brightness(1.5) saturate(1.3);mix-blend-mode:screen;animation:agp-ec-flicker 2.3s steps(1,end) infinite;}',
+            '@keyframes agp-ec-lick{0%,100%{transform:scaleY(1)}35%{transform:scaleY(1.02)}60%{transform:scaleY(.992)}80%{transform:scaleY(1.012)}}',
+            '@keyframes agp-ec-flicker{0%{opacity:.45}9%{opacity:.7}17%{opacity:.5}26%{opacity:.82}34%{opacity:.55}45%{opacity:.68}57%{opacity:.42}66%{opacity:.75}78%{opacity:.5}88%{opacity:.66}}',
+            '.agp-ec-flash.agp-ec-flash-fire{background:radial-gradient(ellipse at 50% 60%,rgba(255,240,200,.95) 0%,rgba(255,140,30,.6) 25%,rgba(200,30,0,0) 62%);}',
+            // صورة اللي انقصى تحترق: تسخن وبعدين تتفحّم، ونار تطلع من تحتها فوق الحلقة.
+            '.agp-ec-burning img,.agp-ec-burning .agp-elimcard-avatar-fallback{animation:agp-ec-char 2.1s ease-in .3s both;}',
+            '@keyframes agp-ec-char{0%{filter:none}35%{filter:sepia(.45) saturate(1.8) brightness(1.15) hue-rotate(-12deg)}100%{filter:sepia(.9) saturate(1.3) brightness(.45) contrast(1.3)}}',
+            '.agp-ec-burn-glow{position:absolute;z-index:1;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;',
+            'box-shadow:inset 0 0 4cqw 1.2cqw rgba(255,110,20,.95),inset 0 -3cqw 5cqw 0 rgba(255,60,0,.8);',
+            'animation:agp-ec-burnin .6s ease-out .25s both,agp-ec-flicker 1.1s steps(1,end) .85s infinite;}',
+            '@keyframes agp-ec-burnin{from{opacity:0}to{opacity:.85}}',
+            // ألسنة النار على صورة اللي انقصى: قطعة نار حقيقية من رسم البطاقة (fire.burn)
+            // تطلع من تحت وتكبر، وبعدين تتراقص بنفس التشويه الحراري.
+            '.agp-ec-burn{position:absolute;z-index:4;pointer-events:none;background-size:100% 100%;background-repeat:no-repeat;',
+            'transform-origin:50% 100%;filter:url(#agp-ec-heat);animation:agp-ec-burnup .9s cubic-bezier(.2,.8,.3,1) var(--d,.2s) both,agp-ec-lick var(--l,1.3s) ease-in-out calc(var(--d,.2s) + .9s) infinite;}',
+            '@keyframes agp-ec-burnup{0%{opacity:0;transform:scaleY(.15)}30%{opacity:1}100%{opacity:1;transform:scaleY(1)}}',
             // fx.outroMs — ظهور واختفاء البطاقة نفسها (البطاقة تختفي مع نهاية صوتها).
             '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
             '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
             '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
-            '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal,.agp-ec-heart,.agp-ec-ember,.agp-ec-float{display:none}.agp-ec-io{animation:none}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal,.agp-ec-heart,.agp-ec-ember,.agp-ec-float,.agp-ec-fire-layer,.agp-ec-burn,.agp-ec-burn-glow{display:none}.agp-ec-burning img,.agp-ec-burning .agp-elimcard-avatar-fallback{animation:none}.agp-ec-io{animation:none}}',
             '.agp-elimcard-part{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}',
             '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before,.agp-elimcard-ring-spin{animation:none;opacity:0}}'
         ].join('');
@@ -448,6 +469,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function preload(tpl) {
         var img = new Image();
         img.src = ASSETS_BASE + tpl.image;
+        if (tpl.fire) [tpl.fire.core, tpl.fire.flames].forEach(function (f) { new Image().src = ASSETS_BASE + f; });
         audioFor(tpl);
     }
 
@@ -475,8 +497,68 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function rnd(i) { var x = Math.sin(i * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); }
     var HEART_SVG = '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17.5C4.2 13 1 9.9 1 6.2 1 3.4 3.2 1.2 5.9 1.2c1.7 0 3.2.9 4.1 2.2.9-1.3 2.4-2.2 4.1-2.2 2.7 0 4.9 2.2 4.9 5 0 3.7-3.2 6.8-9 11.3z" fill="currentColor"/></svg>';
 
+    // tpl.fire — مؤثرات النار (بدون prefers-reduced-motion؛ معه تطلع الصورة الكاملة ثابتة).
+    function fireOn(tpl) {
+        if (!tpl.fire) return false;
+        try { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; }
+    }
+
+    // فلتر التشويه الحراري المشترك (#agp-ec-heat) — مرة وحدة بالصفحة.
+    function ensureHeatFilter() {
+        if (document.getElementById('agp-ec-heat-defs')) return;
+        var add = function () {
+            if (document.getElementById('agp-ec-heat-defs') || !document.body) return;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<svg id="agp-ec-heat-defs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0">' +
+                '<filter id="agp-ec-heat" x="-5%" y="-25%" width="110%" height="150%" color-interpolation-filters="sRGB">' +
+                '<feTurbulence type="fractalNoise" baseFrequency="0.04 0.1" numOctaves="2" seed="5" result="n">' +
+                '<animate attributeName="baseFrequency" dur="2.2s" repeatCount="indefinite" values="0.04 0.1;0.046 0.12;0.038 0.09;0.04 0.1"/>' +
+                '<animate attributeName="seed" dur="0.8s" repeatCount="indefinite" values="5;11;2;8;5" calcMode="discrete"/>' +
+                '</feTurbulence>' +
+                '<feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>' +
+                '</filter></svg>';
+            document.body.appendChild(wrap.firstChild);
+        };
+        if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+    }
+
+    function fireFxHtml(tpl) {
+        ensureHeatFilter();
+        var flames = 'background-image:url(' + escapeHtml(ASSETS_BASE + tpl.fire.flames) + ');';
+        var html = '<div class="agp-ec-flash agp-ec-flash-fire"></div>' +
+            '<div class="agp-ec-fire-layer agp-ec-fire-glow" style="' + flames + '"></div>' +
+            '<div class="agp-ec-fire-layer agp-ec-fire-flames" style="' + flames + '"></div>';
+        // نار قوية على صورة اللي انقصى: توهج داخلي + ألسنة نار تطلع من تحت الصورة لفوق الحلقة.
+        var h = tpl.targetHole;
+        html += '<div class="agp-ec-burn-glow" style="' + holeStyle(h, 0, tpl) + '"></div>';
+        var burn = 'background-image:url(' + escapeHtml(ASSETS_BASE + tpl.fire.burn) + ');';
+        // ثلاث طبقات: [عرض/عرض الدائرة، أسفلها من تحت الدائرة، تأخير، مدة التراقص، مقلوبة]
+        [[1.3, 0.12, 0.2, 1.3, false], [1.1, 0, 0.45, 1.1, true], [0.9, -0.05, 0.7, 1.5, false]].forEach(function (L) {
+            var w = h.w * L[0], hh = w / tpl.fire.burnAspect;
+            var x = h.x + (h.w - w) / 2, bottom = h.y + h.h - h.h * L[1];
+            var box = 'left:' + pct(x, tpl.width) + ';top:' + pct(bottom - hh, tpl.height) + ';width:' + pct(w, tpl.width) + ';height:' + pct(hh, tpl.height) + ';';
+            var layer = '<div class="agp-ec-burn" style="' + (L[4] ? 'left:0;top:0;width:100%;height:100%;' : box) + burn +
+                '--d:' + L[2] + 's;--l:' + L[3] + 's;"></div>';
+            // المقلوبة داخل غلاف معكوس (بدل خاصية scale المستقلة — أوسع دعم بالمتصفحات).
+            html += L[4] ? '<div style="position:absolute;z-index:4;pointer-events:none;transform:scaleX(-1);' + box + '">' + layer + '</div>' : layer;
+        });
+        // جمر يطلع من كل البطاقة، وأكثر من جهة اللي انقصى.
+        var stop = (tpl.fx.outroMs || tpl.fx.totalMs) / 1000;
+        var cx = (h.x + h.w / 2) / tpl.width * 100;
+        for (var k = 0; k < 18; k++) {
+            var t = 1.5 + rnd(k + 200) * 0.9, dl = 0.2 + rnd(k + 230) * 0.9;
+            var n = Math.max(1, Math.floor((stop - dl) / t));
+            var left = k < 10 ? cx - 12 + rnd(k + 260) * 24 : 8 + rnd(k + 260) * 84;
+            var top = k < 10 ? 30 + rnd(k + 290) * 35 : 55 + rnd(k + 290) * 35;
+            html += '<i class="agp-ec-float agp-ec-float-ember" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%;' +
+                '--sx:' + ((rnd(k + 320) - 0.5) * 6).toFixed(1) + 'cqw;--r:0deg;--t:' + t.toFixed(2) + 's;--d:' + dl.toFixed(2) + 's;--n:' + n + ';"></i>';
+        }
+        return html;
+    }
+
     function fxHtml(key, tpl) {
         var fx = tpl.fx;
+        if (fx.fire) return fireOn(tpl) ? fireFxHtml(tpl) : '';
         fxKeyframes(key, fx);
         var T = fx.totalMs + 'ms', mask = 'url(' + escapeHtml(ASSETS_BASE + tpl.image) + ')';
         var html = '<div class="agp-ec-flash"></div>';
@@ -579,12 +661,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             }
 
             var io = tpl.fx && tpl.fx.outroMs;
+            // tpl.fire: الصورة الأساسية core، وصورة اللي انقصى تحترق.
+            var burning = fireOn(tpl);
+            var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl);
+            if (burning) burnTarget = burnTarget.replace('class="agp-elimcard-avatar"', 'class="agp-elimcard-avatar agp-ec-burning"');
             return '<div class="agp-elimcard' + (io ? ' agp-ec-io' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
-                (reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl)) +
-                '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
+                burnTarget +
+                '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + (burning ? tpl.fire.core : tpl.image)) + '" alt="">' +
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
