@@ -210,7 +210,7 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-pink-kitty.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-pink-kitty.png', 'frame-spider-hero.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
 var NAME_TEXT_MAX = 16;
@@ -1944,7 +1944,8 @@ function burnCode(rawCode) {
 // الأدمن، فما يطلع بالأكواد الجماعية (أكواده الخاصة والمنح اليدوي عادي).
 var REPO_CUSTOM_FRAMES = [
   ['frame-joker-circus.svg', 'إطار الجوكر'],
-  ['frame-naif.png', 'إطار نايف', true]
+  ['frame-naif.png', 'إطار نايف', true],
+  ['frame-spider-hero.png', 'إطار سبايدر', true]
 ];
 
 (function ensureRepoCustomFrames() {
