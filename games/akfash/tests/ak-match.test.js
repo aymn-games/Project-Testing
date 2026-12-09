@@ -26,7 +26,7 @@ function nameOf(id) { return Symbols.SYMBOLS[id].nameAr; }
 // اسم رمز موجود بكرت الفريق بس (مو بالنص) — يعني إجابة غلط أكيد
 function wrongName(x, team) {
     var M = x.m._debug.M, ok = x.m._debug.commons()[team];
-    var id = Deck.FULL_DECK[M.hands[team]].find(function (s) { return s !== ok; });
+    var id = x.m._debug.cards[M.hands[team]].find(function (s) { return s !== ok; });
     return nameOf(id);
 }
 
@@ -47,8 +47,8 @@ test('الرمز الصحيح لكل فريق = الرمز المشترك الو
         var x = setup({}, s); x.m.start();
         var M = x.m._debug.M, c = x.m._debug.commons();
         [0, 1].forEach(function (t) {
-            assert.equal(c[t], Deck.getCommonSymbol(Deck.FULL_DECK[M.hands[t]], Deck.FULL_DECK[M.center]));
-            var both = Deck.FULL_DECK[M.hands[t]].filter(function (id) { return Deck.FULL_DECK[M.center].indexOf(id) >= 0; });
+            assert.equal(c[t], Deck.getCommonSymbol(x.m._debug.cards[M.hands[t]], x.m._debug.cards[M.center]));
+            var both = x.m._debug.cards[M.hands[t]].filter(function (id) { return x.m._debug.cards[M.center].indexOf(id) >= 0; });
             assert.deepEqual(both, [c[t]]);
         });
     }
@@ -149,7 +149,7 @@ test('إجابات الكرت القديم ترفض: بعد ما ينقفل ما
 test('حد السرعة: سيل أسماء رموز من نفس اللاعب ينقفل', function () {
     var x = setup({ penaltySec: 0 }); x.m.start(); x.adv(1000);
     var M = x.m._debug.M, ok = x.m._debug.commons()[0];
-    var wrong = Deck.FULL_DECK[M.hands[0]].filter(function (s) { return s !== ok; });
+    var wrong = x.m._debug.cards[M.hands[0]].filter(function (s) { return s !== ok; });
     var codes = wrong.slice(0, 5).map(function (id) { x.adv(50); return x.m.answer('bot', 0, nameOf(id)).code; });
     assert.deepEqual(codes, ['wrong', 'wrong', 'wrong', 'wrong', 'rate']);
     assert.equal(x.m.answer('bot', 0, nameOf(ok)).code, 'rate');
@@ -225,7 +225,7 @@ test('مباراة كاملة عشوائية (200 مرة): كل كرت يتاخ�
         var guard = 0;
         while (x.m.view().stage !== 'over' && guard++ < 100) {
             var M = x.m._debug.M, t = s % 2 ? guard % 2 : 0;
-            var hand = Deck.FULL_DECK[M.hands[t]], center = Deck.FULL_DECK[M.center];
+            var hand = x.m._debug.cards[M.hands[t]], center = x.m._debug.cards[M.center];
             var common = hand.filter(function (id) { return center.indexOf(id) >= 0; });
             assert.equal(common.length, 1);
             x.adv(1000);
@@ -252,12 +252,12 @@ test('تغيير نقاط الفوز وسط المباراة: لو صار الم
 function setupN(n, settings, seed) { return setup(Object.assign({ teams: n }, settings || {}), seed); }
 function assertRoundValid(x, where) {
     var M = x.m._debug.M, c = x.m._debug.commons();
-    var r = Match.checkRound(M.hands, M.center);
+    var r = Match.checkRound(M.hands, M.center, x.m._debug.cards);
     assert.ok(r.ok, where + ': ' + r.errors.join('; '));
     assert.deepEqual(c, r.answers, where + ': engine answers = checked answers');
     assert.equal(new Set(c).size, M.hands.length, where + ': correct symbols are unique');
     M.hands.forEach(function (h, i) {
-        var inter = Deck.FULL_DECK[h].filter(function (s) { return Deck.FULL_DECK[M.center].indexOf(s) >= 0; });
+        var inter = x.m._debug.cards[h].filter(function (s) { return x.m._debug.cards[M.center].indexOf(s) >= 0; });
         assert.deepEqual(inter, [c[i]], where + ': team ' + i + ' shares exactly its own symbol');
     });
 }
@@ -293,7 +293,7 @@ test('أول توزيع (الخطوات 1-6): كرت النص، ثم رمز مخ
             var M = x.m._debug.M;
             assert.equal(M.hands.length, n);
             assertRoundValid(x, 'n=' + n + ' s=' + s);
-            x.m._debug.commons().forEach(function (sym) { assert.ok(Deck.FULL_DECK[M.center].indexOf(sym) >= 0); });
+            x.m._debug.commons().forEach(function (sym) { assert.ok(x.m._debug.cards[M.center].indexOf(sym) >= 0); });
         }
     }
 });
@@ -325,16 +325,17 @@ test('كل الجولات بكل المباريات: ما يتكرر الرمز 
 test('ما فيه كرت نص يناسب الفرق ← تنعاد كروت الفرق وتبقى الجولة صحيحة (الخطوة 8)', function () {
     // مع فريقين: لو ما فيه كرت نص يناسب، كل الباقي يمر برمز الفريقين المشترك فما يفيد التوزيع
     // (الحالة اللي بعدها). مع 3 متنافسين: نخلي الكومة بس كروت تمر بنقاط تقاطع كروتهم.
-    var D = Deck.FULL_DECK, redeals = 0;
+    var redeals = 0;
     for (var s = 1; s <= 30; s++) {
         var x = setupN(3, { cardSec: 5, deckSize: 57 }, s); x.m.start();
+        var D = x.m._debug.cards;
         var M = x.m._debug.M;
         x.adv(6000); x.m.tick();
         var pts = [[0, 1], [0, 2], [1, 2]].map(function (p) { return Deck.getCommonSymbol(D[M.hands[p[0]]], D[M.hands[p[1]]]); });
         var rest = M.pile.concat(M.discard);
         var bad = rest.filter(function (i) { return pts.some(function (p) { return D[i].indexOf(p) >= 0; }); });
-        rest.forEach(function (i) { if (bad.indexOf(i) < 0) assert.ok(Match.checkRound(M.hands, i).ok); });
-        bad.forEach(function (i) { assert.equal(Match.checkRound(M.hands, i).ok, false); });
+        rest.forEach(function (i) { if (bad.indexOf(i) < 0) assert.ok(Match.checkRound(M.hands, i, D).ok); });
+        bad.forEach(function (i) { assert.equal(Match.checkRound(M.hands, i, D).ok, false); });
         M.pile = bad; M.discard = [];
         var oldHands = M.hands.slice();
         if (!x.m.next()) { assert.equal(x.m.view().stage, 'error'); continue; }
@@ -365,4 +366,36 @@ test('محتوى الكروت الرياضية ما يتغيّر بعد مبار
     assert.equal(JSON.stringify(Deck.FULL_DECK), before);
     assert.deepEqual(Deck.FULL_DECK, Deck.buildDeck(7));
     assert.ok(Deck.verifyDeck(Deck.FULL_DECK, 8).ok);
+});
+
+// ============================================================
+//  الرموز تتغير كل مباراة، والقاعدة الرياضية ثابتة
+// ============================================================
+test('كل مباراة تختار 57 رمز مختلف من كل الرموز وتوزعها من جديد، وكل كرتين بالمباراة يشتركون برمز واحد', function () {
+    assert.ok(Symbols.SYMBOLS.length > 57, 'pool is bigger than one match');
+    var picks = [], pairs = [];
+    for (var s = 1; s <= 12; s++) {
+        var x = setup({}, s), C = x.m._debug.cards, P = x.m.symbolsInPlay();
+        assert.equal(P.length, 57); assert.equal(new Set(P).size, 57);
+        P.forEach(function (id) { assert.ok(Symbols.SYMBOLS[id]); });
+        var v = Deck.verifyDeck(C, 8);
+        assert.ok(v.ok, v.errors.join('; ')); assert.equal(v.pairs, 1596);
+        picks.push(P.slice().sort().join()); pairs.push(C[0].slice().sort().join());
+    }
+    assert.ok(new Set(picks).size > 10, 'different symbols each match');
+    assert.ok(new Set(pairs).size > 10, 'different cards each match');
+});
+
+test('setOptions: وقت الكرت والعقوبة يتغيرون وسط المباراة من الكرت الجاي', function () {
+    var x = setup({ cardSec: 30, penaltySec: 1 }); x.m.start();
+    assert.equal(x.m.view().cardMs, 30000);
+    var o = x.m.setOptions({ cardSec: 15, penaltySec: 3 });
+    assert.equal(o.cardSec, 15); assert.equal(o.penaltySec, 3);
+    assert.equal(x.m.view().cardMs, 30000, 'current card keeps its time');
+    x.adv(1000);
+    assert.equal(x.m.answer('w', 0, wrongName(x, 0)).code, 'wrong');
+    x.adv(2000); assert.equal(x.m.answer('w', 0, nameOf(x.m._debug.commons()[0])).code, 'locked', '3s penalty');
+    x.adv(30000); x.m.tick(); x.m.next();
+    assert.equal(x.m.view().cardMs, 15000, 'next card uses the new time');
+    assert.equal(x.m.setOptions({ cardSec: 999 }).cardSec, 120);
 });

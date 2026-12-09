@@ -41,19 +41,21 @@
      * Unique Match Per Player — شرط إلزامي قبل أي جولة:
      * كل متنافس (كرت فريق) يشترك مع كرت النص برمز واحد بالضبط، والرموز الصحيحة كلها مختلفة
      * (عددها = عدد المتنافسين)، وما فيه كرت مكرر ولا كرت متنافس هو نفس كرت النص.
-     * @param {number[]} hands أرقام كروت المتنافسين (index في FULL_DECK)
+     * @param {number[]} hands أرقام كروت المتنافسين (index في الكروت)
      * @param {number} center رقم كرت النص
+     * @param {number[][]} [cards] رموز كل كرت (كروت المباراة؛ الافتراضي FULL_DECK)
      * @returns {{ok:boolean, answers:number[], errors:string[]}}
      */
-    function checkRound(hands, center) {
+    function checkRound(hands, center, cards) {
+        cards = cards || Deck.FULL_DECK;
         var errors = [], answers = [];
         if (!Array.isArray(hands) || hands.length < 1 || hands.length > MAX_COMPETITORS) errors.push('competitors must be 1..' + MAX_COMPETITORS);
-        var C = Deck.FULL_DECK[center];
+        var C = cards[center];
         if (!C) { errors.push('no center card'); return { ok: false, answers: answers, errors: errors }; }
         var cset = new Set(C);
         if (new Set(hands).size !== hands.length) errors.push('a card is dealt twice');
         hands.forEach(function (h, i) {
-            var H = Deck.FULL_DECK[h];
+            var H = cards[h];
             if (!H) { errors.push('competitor ' + i + ' has no card'); return; }
             if (h === center) errors.push('competitor ' + i + ' holds the center card');
             var inter = H.filter(function (x) { return cset.has(x); });
@@ -89,11 +91,19 @@
         var log = deps.log || function () {};
         var seedBase = String(deps.seed != null ? deps.seed : now() + ':' + rand(1e9));
 
+        // رموز هذي المباراة: 57 رمز عشوائي من كل الرموز، وكل نقطة بالمستوي الإسقاطي تاخذ واحد منها
+        // بترتيب عشوائي. فالأشياء اللي تطلع، واللي تجي مع بعض بنفس الكرت، تتغير كل مباراة،
+        // والقاعدة الرياضية ثابتة لأن التبديل واحد لواحد (محتوى FULL_DECK نفسه ما يتغير).
+        var POOL = deps.symbolIds || Symbols.SYMBOLS.map(function (x) { return x.id; });
+        if (POOL.length < Deck.SYMBOLS) throw new Error('akfash: need at least ' + Deck.SYMBOLS + ' symbols');
+        var PICK = Deck.shuffle(POOL, rand).slice(0, Deck.SYMBOLS);
+        var CARDS = Deck.FULL_DECK.map(function (card) { return card.map(function (p) { return PICK[p]; }); });
+
         var M = {
             stage: 'ready',        // ready · play · taken · burned · error · over
             cardNo: 0,             // كم كرت طلع بالنص
             scores: [],
-            hands: [],             // رقم كرت كل فريق (index في FULL_DECK)
+            hands: [],             // رقم كرت كل فريق (index في CARDS)
             redealAt: 0,           // آخر كرت انعاد قبله توزيع كروت الفرق (0 = ما صار)
             center: null,
             shownAt: 0, endsAt: 0,
@@ -109,7 +119,7 @@
         var draws = 0;
         var locks = {}, rate = {}, stats = {};
 
-        function layoutOf(ci) { return layouts[ci] || (layouts[ci] = Layout.layoutCard(Deck.FULL_DECK[ci], seedBase + ':' + ci + ':' + draws)); }
+        function layoutOf(ci) { return layouts[ci] || (layouts[ci] = Layout.layoutCard(CARDS[ci], seedBase + ':' + ci + ':' + draws)); }
 
         function fresh(ci) { draws++; delete layouts[ci]; layoutOf(ci); return ci; }
         function takeFromPile(ci) { M.pile.splice(M.pile.indexOf(ci), 1); return fresh(ci); }
@@ -123,18 +133,18 @@
         function dealFresh() {
             var centers = Deck.shuffle(M.pile, rand);
             for (var c = 0; c < centers.length; c++) {
-                var C = centers[c], syms = Deck.shuffle(Deck.FULL_DECK[C], rand), hands = [];
+                var C = centers[c], syms = Deck.shuffle(CARDS[C], rand), hands = [];
                 for (var k = 0; k < syms.length && hands.length < N; k++) {
-                    var opts = M.pile.filter(function (ci) { return ci !== C && hands.indexOf(ci) < 0 && Deck.FULL_DECK[ci].indexOf(syms[k]) >= 0; });
+                    var opts = M.pile.filter(function (ci) { return ci !== C && hands.indexOf(ci) < 0 && CARDS[ci].indexOf(syms[k]) >= 0; });
                     if (opts.length) hands.push(opts[rand(opts.length)]);
                 }
-                if (hands.length === N && checkRound(hands, C).ok) return { center: C, hands: hands };
+                if (hands.length === N && checkRound(hands, C, CARDS).ok) return { center: C, hands: hands };
             }
             return null;
         }
 
         function validCenterIn(list) {
-            for (var i = list.length - 1; i >= 0; i--) if (checkRound(M.hands, list[i]).ok) return list[i];
+            for (var i = list.length - 1; i >= 0; i--) if (checkRound(M.hands, list[i], CARDS).ok) return list[i];
             return null;
         }
 
@@ -162,7 +172,7 @@
 
         /** الخطوة 7: الجولة ما تبدأ إلا لو الشرط كامل متحقق */
         function computeCommons() {
-            var r = checkRound(M.hands, M.center);
+            var r = checkRound(M.hands, M.center, CARDS);
             if (!r.ok) {
                 log('akfash: card ' + M.center + ' stopped — ' + r.errors.join('; '));
                 commons = [];
@@ -176,7 +186,7 @@
             var ci = given != null ? given : pickCenter();
             if (ci == null) { M.stage = 'error'; log('akfash: no center card can give every team a different symbol'); return false; }
             M.center = ci; M.cardNo++;
-            M.shownAt = now(); M.endsAt = M.shownAt + S.cardSec * 1000;
+            M.cardMs = S.cardSec * 1000; M.shownAt = now(); M.endsAt = M.shownAt + M.cardMs;
             if (!computeCommons()) { M.stage = 'error'; M.discard.push(ci); M.center = null; return false; }
             M.stage = 'play';
             return true;
@@ -205,7 +215,7 @@
             /** خلط الكروت وتوزيع كرت لكل فريق وأول كرت بالنص */
             start: function () {
                 if (M.stage !== 'ready') return false;
-                var all = Deck.shuffle(Deck.FULL_DECK.map(function (_, i) { return i; }), rand).slice(0, S.deckSize);
+                var all = Deck.shuffle(CARDS.map(function (_, i) { return i; }), rand).slice(0, S.deckSize);
                 M.pile = all; M.discard = [];
                 var d = dealFresh();
                 if (!d) { M.stage = 'error'; log('akfash: could not deal a valid first round'); return false; }
@@ -284,6 +294,20 @@
             /** تغيير نقاط الفوز وسط المباراة (من إعدادات الشاشة) — يطبّق عند الكرت الجاي */
             setTarget: function (n) { S.target = clampInt(n, 1, 50, S.target); return S.target; },
 
+            /** وقت الكرت وعقوبة الغلط وسط المباراة — يطبّق من الكرت الجاي (الكرت الحالي يكمل وقته) */
+            setOptions: function (o) {
+                o = o || {};
+                if (o.cardSec != null) S.cardSec = clampInt(o.cardSec, 5, 120, S.cardSec);
+                if (o.penaltySec != null) S.penaltySec = clampInt(o.penaltySec, 0, 10, S.penaltySec);
+                if (o.target != null) api.setTarget(o.target);
+                return { target: S.target, cardSec: S.cardSec, penaltySec: S.penaltySec, deckSize: S.deckSize };
+            },
+
+            /** رموز كرت من كروت هذي المباراة (للاختبارات والشاشة) */
+            cardSymbols: function (ci) { return CARDS[ci] ? CARDS[ci].slice() : null; },
+            /** الـ57 رمز اللي انختارت لهذي المباراة */
+            symbolsInPlay: function () { return PICK.slice(); },
+
             /** لاعب طلع من فريقه: نشيل عقوباته */
             forget: function (user) { delete locks[user]; delete rate[user]; },
 
@@ -295,7 +319,7 @@
                     hands: M.hands.map(function (h) { return h == null ? null : { card: h, layout: layoutOf(h) }; }),
                     center: M.center == null ? null : { card: M.center, layout: layoutOf(M.center) },
                     msLeft: M.stage === 'play' ? Math.max(0, M.endsAt - t) : 0,
-                    cardMs: S.cardSec * 1000,
+                    cardMs: M.cardMs || S.cardSec * 1000,
                     pile: M.pile.length, discard: M.discard.length, redealAt: M.redealAt,
                     last: M.last && M.stage !== 'play' ? M.last : (M.last ? { kind: M.last.kind, team: M.last.team, user: M.last.user, cardNo: M.last.cardNo } : null)
                 };
@@ -314,14 +338,14 @@
             },
 
             /** للاختبارات فقط */
-            _debug: { M: M, commons: function () { return commons.slice(); }, layouts: layouts }
+            _debug: { M: M, commons: function () { return commons.slice(); }, layouts: layouts, cards: CARDS }
         };
         return api;
     }
 
     /** اسم الرمز بالعربي (للكشف بعد نهاية الكرت) */
     function symbolName(id) { var s = Symbols.SYMBOLS[id]; return s ? s.nameAr : ''; }
-    function assetOf(id) { var s = Symbols.SYMBOLS[id]; return s ? 'assets/symbols/' + s.key + '.svg' : ''; }
+    function assetOf(id) { var s = Symbols.SYMBOLS[id]; return s ? s.asset.replace(/^\/games\/akfash\//, '') : ''; }
 
     return { createMatch: createMatch, normalizeSettings: normalizeSettings, checkRound: checkRound, MAX_COMPETITORS: MAX_COMPETITORS, symbolName: symbolName, assetOf: assetOf, GRACE_MS: GRACE_MS, RATE: RATE, DECK_SIZES: DECK_SIZES };
 });

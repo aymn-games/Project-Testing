@@ -56,10 +56,10 @@ function watch(page, who) {
     page.on('console', function (m) { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::|WebSocket|wss?:\/\//.test(m.text())) errors.push(who + ': ' + m.text()); });
     page.on('pageerror', function (e) { errors.push(who + ' pageerror: ' + e.message); });
 }
-function chat(page, user, text) {
+function chat(page, user, text, extra) {
     return page.evaluate(function (a) {
-        window.AymanGamesPlatform.events.emit('stream:commentReceived', { id: 'tiktok:' + a.u, name: a.u, text: a.t, avatarUrl: null, isFollower: true });
-    }, { u: user, t: text });
+        window.AymanGamesPlatform.events.emit('stream:commentReceived', Object.assign({ id: 'tiktok:' + a.u, name: a.u, text: a.t, avatarUrl: null, isFollower: true }, a.x || {}));
+    }, { u: user, t: text, x: extra || null });
 }
 /** الرمز المشترك بين كرت الفريق وكرت النص، من الصفحة (للتجربة الآلية بس) + اسم غلط */
 function answers(page, team) {
@@ -129,6 +129,13 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
 
         // ---------- اللوبي: الانضمام بكلمة الفريق من الشات
         await page.waitForSelector('text=لوبي الدخول');
+        // لاعب عنده إطار ودخولية من المنصة: الدخولية تطلع فوق اللوبي، وبطاقته بإطاره
+        await chat(page, 'reem', 'صقر', { frame: { imageFilename: 'assets/frames/frame-red-lily-gold.webp' }, entrance: { templateKey: 'royal', entranceText: 'وصلت!', color: 'gold' } });
+        await page.waitForSelector('.agp-ent .agp-ent-name:has-text("reem")', { timeout: 5000 });
+        await wait(900);
+        await page.screenshot({ path: path.join(OUT, '2a-entrance.png') });
+        await page.waitForSelector('.agp-ent', { state: 'detached', timeout: 12000 });
+        assert.ok(await page.evaluate(function () { return document.body.innerHTML.indexOf('frame-red-lily') >= 0; }), 'framed player card shows the frame in the lobby');
         await chat(page, 'noor', 'صقر'); await chat(page, 'fahad', 'صقر'); await chat(page, 'sara', 'نمر'); await chat(page, 'ali', ' نمر ');
         await chat(page, 'random', 'هلا');
         await page.waitForSelector('text=sara');
@@ -207,13 +214,19 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         var pts = await page.evaluate(function () { return window.__points; });
         assert.equal(pts.length, 1, 'reportMatchPoints called once');
         assert.equal(pts[0].teamGame, true);
-        assert.deepEqual(pts[0].winnerIds.slice().sort(), ['tiktok:fahad', 'tiktok:noor']);
-        assert.equal(pts[0].players.length, 4);
+        assert.deepEqual(pts[0].winnerIds.slice().sort(), ['tiktok:fahad', 'tiktok:noor', 'tiktok:reem']);
+        assert.equal(pts[0].players.length, 5);
+        // شاشة الفوز: بطاقة لكل لاعب بالفريق الفايز (مثل أسرع إجابة)، والزرين تحتها
+        for (var wn of ['noor', 'fahad', 'reem']) assert.ok(await page.isVisible('text="' + wn + '"'), 'winner card for ' + wn);
+        assert.ok(await page.isVisible('button:has-text("مباراة جديدة")'));
+        assert.ok(await page.isVisible('button:has-text("خروج لمكتبة الألعاب")'));
         assert.ok(pts[0].durationMs > 15000);
         assert.ok(await page.isVisible('text=أسرع لاعب'));
 
         // ---------- شاشة أصغر (لابتوب) — المسرح يتصغّر وكل الكروت تبان كاملة
         await page.click('text=مباراة جديدة');
+        assert.ok(!(await page.isVisible('text=فاز بالمباراة')), 'new game closes the winner screen');
+        assert.deepEqual(await scores(page), [0, 0], 'new game resets the scores');
         await page.setViewportSize({ width: 1366, height: 768 });
         await page.click('button:has-text("ابدأ المباراة")');
         await page.waitForSelector('[data-ak="center"]:not(.back) .aks', { timeout: 8000 });
@@ -221,7 +234,30 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         lay = await checkLayout(page); assert.deepEqual(lay, [], lay.join('\n'));
         await page.screenshot({ path: path.join(OUT, '8-laptop.png') });
 
+        // ---------- إعدادات المباراة من داخل الشاشة: كل إعدادات البداية ما عدا كلمات الدخول والمسموح لهم
+        var a3 = await answers(page, 0);
+        await chat(page, 'noor', a3.right);
+        await page.waitForSelector('text=noor جاب الكرت');
+        await page.click('text=إعدادات المباراة');
+        var keys = await page.evaluate(function () { return Array.prototype.map.call(document.querySelectorAll('[data-set]'), function (e) { return e.getAttribute('data-set'); }); });
+        assert.deepEqual(keys, ['team1', 'team2', 'target', 'cardSec', 'penalty', 'deck', 'maxPlayers', 'sound']);
+        assert.ok(!(await page.isVisible('aside >> text=كلمة الدخول')) && !(await page.isVisible('aside >> text=المسموح لهم')));
+        await page.fill('[data-set="team1"] input', 'الصقور الذهبية');
+        await page.locator('[data-set="cardSec"] button', { hasText: '20' }).click();
+        await page.locator('[data-set="penalty"] button', { hasText: '3' }).click();
+        assert.equal(await page.getAttribute('[data-set="cardSec"] button:has-text("20")', 'aria-pressed'), 'true');
+        await page.click('[data-set="sound"] button');
+        assert.equal(await page.getAttribute('[data-set="sound"] button', 'aria-checked'), 'false');
+        var saved = await page.evaluate(function () { return JSON.parse(localStorage.getItem('ak-setup')); });
+        assert.equal(saved.team1, 'الصقور الذهبية'); assert.equal(saved.cardSec, '20'); assert.equal(saved.penalty, '3'); assert.equal(saved.sound, false);
+        assert.equal(saved.keyword1, 'صقر', 'keywords stay as they were');
+        await page.screenshot({ path: path.join(OUT, '9-settings.png') });
+        await page.click('text=إنهاء المباراة وإعلان المتقدم');
+        await page.waitForSelector('text=فاز بالمباراة');
+        assert.ok(await page.isVisible('text=الصقور الذهبية'));
         assert.deepEqual(errors, [], errors.join('\n'));
+        await page.click('text=خروج لمكتبة الألعاب');
+        await page.waitForURL(/games\.html/);
         console.log('akfash e2e: OK — screenshots in ' + OUT);
     } catch (e) {
         if (lastPage) await lastPage.screenshot({ path: path.join(OUT, 'failure.png') }).catch(function () {});

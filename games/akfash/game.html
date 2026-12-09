@@ -273,13 +273,31 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
         </div>
         <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:clamp(14px,3.5vw,20px) clamp(14px,3.5vw,22px);display:flex;flex-direction:column;gap:10px">
           <sc-if value="{{ tabSettings }}" hint-placeholder-val="{{ true }}">
-            <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)">
-              <div style="display:flex;flex-direction:column;gap:2px">
-                <span style="font:600 16px 'IBM Plex Sans Arabic'">الفوز عند</span>
-                <span style="font:500 13px 'IBM Plex Sans Arabic';color:#8a8596">عدد النقاط لإعلان الفائز</span>
+            <!-- كل إعدادات البداية (ما عدا كلمات الدخول والمسموح لهم): العنوان يمين والتحكم يسار -->
+            <sc-for list="{{ setRows }}" as="r" hint-placeholder-count="6">
+            <div data-set="{{ r.key }}" style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)">
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                <span style="font:600 16px 'IBM Plex Sans Arabic';display:flex;align-items:center;gap:8px"><sc-if value="{{ r.dot }}" hint-placeholder-val="{{ false }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ r.dot }}"></span></sc-if>{{ r.label }}</span>
+                <span style="font:500 13px 'IBM Plex Sans Arabic';color:#8a8596">{{ r.desc }}</span>
               </div>
-              <input type="number" value="{{ target }}" onChange="{{ setTarget }}" style="width:84px;height:44px;box-sizing:border-box;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.08);color:#ddd6fe;font:700 20px 'IBM Plex Sans Arabic';text-align:center">
+              <sc-if value="{{ r.isText }}" hint-placeholder-val="{{ false }}">
+                <input type="text" value="{{ r.value }}" onChange="{{ r.change }}" maxlength="20" style="width:150px;height:44px;box-sizing:border-box;padding:0 14px;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.08);color:#ddd6fe;font:700 16px 'IBM Plex Sans Arabic';text-align:center">
+              </sc-if>
+              <sc-if value="{{ r.isNum }}" hint-placeholder-val="{{ true }}">
+                <input type="number" value="{{ r.value }}" onChange="{{ r.change }}" min="{{ r.min }}" max="{{ r.max }}" style="width:84px;height:44px;box-sizing:border-box;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.08);color:#ddd6fe;font:700 20px 'IBM Plex Sans Arabic';text-align:center">
+              </sc-if>
+              <sc-if value="{{ r.isPills }}" hint-placeholder-val="{{ false }}">
+                <div style="flex-shrink:0;display:flex;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
+                  <sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3">
+                    <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-width:32px;height:32px;padding:0 7px;border:none;border-radius:999px;cursor:pointer;font:700 14px 'IBM Plex Sans Arabic';background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};transition:all .2s">{{ o.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ r.isToggle }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ r.change }}" role="switch" aria-checked="{{ r.on }}" style="width:52px;height:30px;flex-shrink:0;border:1px solid rgba(255,255,255,.16);box-sizing:border-box;border-radius:999px;position:relative;cursor:pointer;background:{{ r.track }};transition:background .25s"><span style="position:absolute;top:3px;right:{{ r.knob }};width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:right .25s cubic-bezier(.2,1,.3,1)"></span></button>
+              </sc-if>
             </div>
+            </sc-for>
             <sc-if value="{{ canEnd }}" hint-placeholder-val="{{ false }}">
               <button onClick="{{ endMatch }}" style="flex-shrink:0;height:48px;border-radius:999px;border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.08);color:#fca5a5;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="background:rgba(248,113,113,.16)">إنهاء المباراة وإعلان المتقدم</button>
             </sc-if>
@@ -545,6 +563,24 @@ class Component extends DCLogic {
       evOv:o('eventsOpen','fade .2s ease','fadeOut .26s ease forwards'), evAn:o('eventsOpen','slideDown .4s cubic-bezier(.2,1,.3,1)','slideUp .26s ease forwards'),
       exitOv:o('exitOpen','fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('exitOpen','popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards') }; }
   closeSettings=()=>{ this.shut('settingsOpen'); };
+  // ---------- إعدادات المباراة من داخل الشاشة ----------
+  // نفس إعدادات البداية ما عدا كلمات الدخول والمسموح لهم. التغيير ينحفظ بـ ak-setup:
+  // وقت الكرت والعقوبة من الكرت الجاي، وعدد الكروت فوراً قبل البداية أو من المباراة الجاية.
+  saveSetup(patch){ const cur=FA.readJSON('ak-setup',{})||{}; FA.writeJSON('ak-setup',{...cur,...patch}); }
+  settingRows(v){ const s=this.state, P=v.stage, h=(label,desc,extra)=>({key:extra.key,label,desc,dot:extra.dot||'',isText:false,isNum:false,isPills:false,isToggle:false,...extra});
+    const pills=(key,list,cur,set)=>list.map(x=>{ const on=+x===+cur; return {label:String(x),on,bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5',sh:on?'0 6px 18px rgba(139,92,246,.35)':'none',pick:()=>{ if(on) return; this.snd('tick'); set(+x); }}; });
+    const opts=this.match.settings, started=P!=='ready';
+    const name=i=>h(i?'اسم الفريق الثاني':'اسم الفريق الأول','يظهر بالشاشة وبالفوز',{key:'team'+(i+1),isText:true,dot:this.TC[i],value:s.teams[i].name,
+      change:e=>{ const val=e.target.value.slice(0,20); this.setState(st=>({teams:st.teams.map((t,k)=>k===i?{...t,name:val}:t)})); if(val.trim()) this.saveSetup({['team'+(i+1)]:val.trim()}); }});
+    return [ name(0), name(1),
+      h('الفوز عند','عدد النقاط لإعلان الفائز',{key:'target',isNum:true,min:1,max:50,value:v.target,change:e=>{ const n=this.match.setTarget(+e.target.value); this.OPTS.target=n; this.saveSetup({target:n}); this.setState(st=>({tick:st.tick+1})); }}),
+      h('وقت الكرت (ثانية)',started?'يطبّق من الكرت الجاي':'لو خلص الوقت وما أحد أخذه يحترق',{key:'cardSec',isPills:true,opts:pills('cardSec',[15,20,30,45,60],opts.cardSec,n=>{ this.match.setOptions({cardSec:n}); this.OPTS.cardSec=n; this.saveSetup({cardSec:String(n)}); this.setState(st=>({tick:st.tick+1})); })}),
+      h('عقوبة الغلط (ثانية)','اللي يكتب اسم رمز غلط يتوقف',{key:'penalty',isPills:true,opts:pills('penalty',[0,1,2,3],opts.penaltySec,n=>{ this.match.setOptions({penaltySec:n}); this.OPTS.penaltySec=n; this.saveSetup({penalty:String(n)}); this.setState(st=>({tick:st.tick+1})); })}),
+      h('عدد الكروت',started?'يطبّق من المباراة الجاية':'كروت المستوي الإسقاطي',{key:'deck',isPills:true,opts:pills('deck',[55,57],this.OPTS.deckSize,n=>{ this.OPTS.deckSize=n; this.saveSetup({deck:String(n)});
+        if(!started){ const t=this.match.settings.target; this.match=this.newMatch(); this.match.setTarget(t); } else this.toastMsg('عدد الكروت يتغير من المباراة الجاية'); this.setState(st=>({tick:st.tick+1})); })}),
+      h('عدد اللاعبين لكل فريق','للي يدخلون من الحين',{key:'maxPlayers',isNum:true,min:1,max:200,value:this.MAX,change:e=>{ const n=Math.max(1,Math.min(200,Math.round(+e.target.value)||1)); this.MAX=n; this.saveSetup({maxPlayers:n}); this.setState(st=>({tick:st.tick+1})); }}),
+      h('الأصوات','أصوات الكروت والفوز',{key:'sound',isToggle:true,on:!this.muted,track:this.muted?'rgba(255,255,255,.14)':'linear-gradient(90deg, #7c3aed, #a855f7)',knob:this.muted?'3px':'25px',change:()=>{ this.muted=!this.muted; this.saveSetup({sound:!this.muted}); if(!this.muted) this.snd('tick'); this.setState(st=>({tick:st.tick+1})); }})
+    ]; }
   kick(i,n){ this.snd('wrong'); this.match.forget(n); this.addLog('kick',`تم إقصاء ${n} من ${this.state.teams[i].name}`);
     this.setState(st=>({teams:st.teams.map((tt,k)=>k===i?{...tt,players:tt.players.filter(p=>p!==n)}:tt)})); }
 
@@ -603,7 +639,7 @@ class Component extends DCLogic {
       onEvents:()=>s.eventsOpen?this.shut('eventsOpen'):this.open('eventsOpen'), closeEvents:()=>this.shut('eventsOpen'), eventsOpen:s.eventsOpen, eventGroups:eg, noEvents:!eg.length,
       onSettings:()=>this.open('settingsOpen'), closeSettings:this.closeSettings, settingsOpen:s.settingsOpen, tabSettings:s.setTab===0, tabPlayers:s.setTab===1,
       setTabs:['الإعدادات','اللاعبين'].map((l,i)=>{const on=s.setTab===i;return {label:l,pick:()=>{this.snd('tick');this.setState({setTab:i});},bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5',sh:on?'0 6px 20px rgba(139,92,246,.4)':'none'};}),
-      setTarget:e=>{ this.match.setTarget(+e.target.value); this.setState(st=>({tick:st.tick+1})); }, endMatch:this.endMatch, canEnd:P!=='ready'&&P!=='over' };
+      setRows:this.settingRows(v), endMatch:this.endMatch, canEnd:P!=='ready'&&P!=='over' };
   }
 }
 </script>
