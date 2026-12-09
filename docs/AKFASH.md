@@ -1,6 +1,6 @@
 # «صِدها» — دليل اللعبة
 
-(مخفية من مكتبة الألعاب: تنفتح من رابطها المباشر `games/akfash/index.html` بس. لإظهارها بالمكتبة أضفها لـ`REAL_GAMES` و`CARD_INFO` بـ`js/agp-games-library.js`.)
+(تطلع بمكتبة الألعاب: `REAL_GAMES` و`CARD_INFO` و`GAME_UPDATES` بـ`js/agp-games-library.js`.)
 
 (اسمها القديم «أكفش». المعرّف الداخلي `akfash` ما تغيّر: المجلد `games/akfash/` ومفاتيح التخزين `ak-*`.)
 
