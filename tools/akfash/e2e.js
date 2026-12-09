@@ -165,6 +165,14 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await page.screenshot({ path: path.join(OUT, '5-taken.png') });
         // إجابة الفريق الثاني بعد ما انقفل الكرت ما تنحسب
         await chat(page, 'sara', b.right);
+        // بعد الكشف: كرت النص يطير لكرت الفريق اللي أخذه، وبعدها ينسحب كرت جديد بالنص
+        await page.waitForSelector('body > .akc', { timeout: 6000 });
+        await wait(300);
+        await page.screenshot({ path: path.join(OUT, '5b-flight.png') });
+        await page.waitForSelector('[data-ak="team0"].land', { timeout: 3000 });
+        await wait(350);
+        await page.screenshot({ path: path.join(OUT, '5c-deal.png') });
+        assert.equal(await page.locator('body > .akc').count(), 0, 'flying card is removed after it lands');
         await page.waitForSelector('[data-ak="center"]:not(.revealed) .aks', { timeout: 6000 });
         await wait(1000);
         var a2 = await answers(page, 0);

@@ -79,9 +79,34 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
     linear-gradient(-45deg, transparent 44%, #ff4d5e 44%, #ff4d5e 56%, transparent 56%); }
 .aks.shake { animation: akshake .4s; }
 @keyframes akshake { 0%, 100% { transform: translate(-50%, -50%) rotate(var(--rot)); } 25% { transform: translate(-58%, -50%) rotate(var(--rot)); } 75% { transform: translate(-42%, -50%) rotate(var(--rot)); } }
-/* دخول كرت جديد */
-.akc.enter { animation: akenter .55s cubic-bezier(.2, 1.2, .4, 1) both; }
-@keyframes akenter { from { transform: rotate(-120deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+/* دخول كرت جديد: ينسحب من فوق مقلوب على ظهره، ينقلب لوجهه، وبعدها تطلع الرموز وتمر عليه لمعة */
+.akc.enter { animation: akdeal .8s cubic-bezier(.2, .8, .2, 1) both; }
+.akc.enter::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 4;
+    background: radial-gradient(circle, #2c3a8f 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #1c2660 0 15deg, #233077 15deg 30deg);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, .12) inset; animation: akbackhide .8s steps(1, end) both; }
+.akc.enter .akc-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 5;
+    background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .85) 50%, transparent 62%) no-repeat; background-size: 260% 100%;
+    animation: akshine .9s ease-out .7s both; }
+@keyframes akdeal {
+    0% { transform: perspective(1600px) translateY(-70px) rotateY(180deg) rotateZ(-14deg) scale(.55); opacity: 0; }
+    18% { opacity: 1; }
+    52% { transform: perspective(1600px) translateY(-10px) rotateY(90deg) rotateZ(-4deg) scale(.9); }
+    78% { transform: perspective(1600px) rotateY(-9deg) scale(1.035); }
+    100% { transform: none; opacity: 1; } }
+@keyframes akbackhide { 0% { opacity: 1; } 52% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes akshine { from { background-position: 150% 0; opacity: 1; } to { background-position: -60% 0; opacity: 0; } }
+.akc.enter .aks:not(.hit) { animation-delay: calc(var(--d, 0s) + .42s); }
+/* كرت النص وصل لفريق: يهبط بنبضة بلون الفريق */
+.akc.land { animation: akland .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.akc.land::after { content: ''; position: absolute; inset: -4%; border-radius: 50%; border: 6px solid var(--lc, #fff); pointer-events: none;
+    animation: akripple .9s ease-out both; }
+.akc.land .aks:not(.hit) { animation: none; }
+@keyframes akland { 0% { transform: scale(1.12); filter: brightness(1.35); } 55% { transform: scale(.97); } 100% { transform: none; filter: none; } }
+@keyframes akripple { from { transform: scale(.92); opacity: .95; } to { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .akc.enter, .akc.land { animation: fade .3s both; }
+    .akc.enter::after, .akc.enter .akc-face::after, .akc.land::after { display: none; }
+    .aks, .akc.enter .aks { animation: none !important; } }
 /* ظهر الكرت (وقت الاستعداد) */
 .akc.back .akc-face { background: repeating-conic-gradient(from 0deg, #1c2660 0 15deg, #233077 15deg 30deg); display: grid; place-items: center; }
 .akc.back .akc-face .aks { display: none; }
@@ -412,7 +437,43 @@ class Component extends DCLogic {
       this.addLog('points',`${T[L.team].name} +1 نقطة`); this.setState(s=>({lastTaker:s.lastTaker.map((x,i)=>i===L.team?L.user:x)})); }
     else if(L.kind==='burned'){ this.snd('timeup'); this.addLog('wrong',`انتهى الوقت والكرت احترق · ${T.map((t,i)=>t.name+': '+Match.symbolName(L.commons[i])).join(' · ')}`); }
     clearTimeout(this.rt); this.rt=setTimeout(()=>this.afterReveal(),REVEAL_MS); }
-  afterReveal(){ const m=this.match; m.next(); const v=m.view();
+  // بعد الكشف: كرت النص يطير لكرت الفريق اللي أخذه (أو يحترق)، وبعدها كرت جديد
+  afterReveal(){ const L=this.match.view().last;
+    if(!L||matchMedia('(prefers-reduced-motion: reduce)').matches) return this.nextCard();
+    if(L.kind==='taken') this.flyToTeam(L.team,()=>this.nextCard());
+    else if(L.kind==='burned') this.burnCenter(()=>this.nextCard());
+    else this.nextCard(); }
+  stageEl(tag){ return document.querySelector(`.akc[data-ak="${tag}"]`); }
+  flyToTeam(team,done){ const from=this.stageEl('center'), to=this.stageEl('team'+team);
+    if(!from||!to||!from.animate) return done();
+    const a=from.getBoundingClientRect(), b=to.getBoundingClientRect(), c=this.TC[team];
+    const fly=from.cloneNode(true); this.flyEl=fly;
+    fly.classList.remove('revealed','enter'); fly.removeAttribute('data-ak');
+    fly.querySelectorAll('.aks').forEach(s=>{ s.classList.remove('hit'); s.style.animation='none'; });
+    Object.assign(fly.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',margin:0,zIndex:60,pointerEvents:'none',transformOrigin:'0 0',willChange:'transform'});
+    document.body.appendChild(fly); from.style.visibility='hidden';
+    const s=b.width/a.width, dx=b.left-a.left, dy=b.top-a.top, lift=Math.min(160,a.height*.3), dir=dx<0?-1:1;
+    // الكرت القديم ينسحب لكومة الكروت المستعملة
+    to.animate([{transform:'none',opacity:1},{transform:`translateY(${b.height*.18}px) rotate(${-dir*14}deg) scale(.72)`,opacity:0}],{duration:420,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});
+    fly.animate([
+      {transform:'translate(0,0) scale(1) rotate(0deg)',boxShadow:'0 18px 50px rgba(0,0,0,.45)'},
+      {transform:`translate(${dx*.45}px,${dy*.45-lift}px) scale(${(1+s)/2*1.06}) rotate(${dir*9}deg)`,boxShadow:`0 40px 90px rgba(0,0,0,.5), 0 0 70px ${c}`,offset:.45},
+      {transform:`translate(${dx}px,${dy}px) scale(${s}) rotate(0deg)`,boxShadow:`0 18px 50px rgba(0,0,0,.45), 0 0 50px ${c}`}
+    ],{duration:720,easing:'cubic-bezier(.55,0,.25,1)',fill:'forwards'}).onfinish=()=>{
+      this.landing={team,card:this.match.view().hands[team]?.card}; this.snd('close'); done();
+      // نشيل الكرت الطاير بعد ما ترتسم الكروت الجديدة، فما يبان فراغ بينهم
+      this.setState(st=>({tick:st.tick+1}),()=>requestAnimationFrame(()=>{ fly.remove(); if(this.flyEl===fly) this.flyEl=null; })); };
+    this.snd('join'); }
+  burnCenter(done){ const el=this.stageEl('center'); if(!el||!el.animate) return done();
+    el.animate([{transform:'none',opacity:1,filter:'none'},{transform:'scale(.9) rotate(-6deg)',opacity:.9,filter:'grayscale(1) brightness(.8)',offset:.4},
+      {transform:'translateY(50px) scale(.6) rotate(8deg)',opacity:0,filter:'grayscale(1) blur(8px) brightness(.4)'}],{duration:620,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}).onfinish=()=>{ done(); this.setState(st=>({tick:st.tick+1})); }; }
+  // حركة دخول كرت الفريق تنحدد مرة وحدة لما يتغير الكرت، فالكرت اللي ما تغير ما يعيد حركته كل جولة
+  handAnim(i,card){ const A=this.cardAnim||(this.cardAnim={}), cur=A[i];
+    if(!cur||cur.card!==card){ const land=!!(this.landing&&this.landing.team===i&&this.landing.card===card);
+      A[i]={card,o:land?{land:true}:{enter:true}}; if(land) this.landing=null; }
+    return A[i].o; }
+  clearFly(){ if(this.flyEl){ this.flyEl.remove(); this.flyEl=null; } }
+  nextCard(){ const m=this.match; m.next(); const v=m.view();
     if(v.stage==='over'){ clearInterval(this.ti); if(v.winner==null) return; this.declareWinner(v.winner,''); return; }
     // ما بقى كرت نص يعطي كل فريق رمز مختلف (شبه مستحيل) ← المباراة تنتهي بالمتصدر
     if(v.stage==='error'){ clearInterval(this.ti); const w=m.finish(); this.addLog('round','ما بقى كرت يعطي كل فريق رمز مختلف'); if(w==null) return this.toastMsg('انتهت الكروت · تعادل'); this.declareWinner(w,'انتهت الكروت · '); return; }
@@ -420,12 +481,12 @@ class Component extends DCLogic {
     if(v.stage==='play') this.snd('open'); }
   declareWinner(wi,how){ const s=this.state, v=this.match.view(); this.snd('win'); this.addLog('points',`${how}فوز ${s.teams[wi].name} بـ ${v.scores[wi]} نقطة`);
     this.setState({winner:{i:wi,name:s.teams[wi].name,score:v.scores[wi],res:this.match.result()}}); this.reportPoints(wi); }
-  newGame=()=>{ clearInterval(this.ti); clearTimeout(this.rt); this.match=this.newMatch(); this.reported=false;
+  newGame=()=>{ clearInterval(this.ti); clearTimeout(this.rt); this.clearFly(); this.landing=null; this.cardAnim={}; this.match=this.newMatch(); this.reported=false;
     this.setState({winner:null,countdown:null,starting:false,log:[],lastTaker:[null,null]}); };
   endMatch=()=>{ const v=this.match.view(); this.shut('settingsOpen');
     if(v.stage==='ready') return this.toastMsg('المباراة ما بدأت');
     if(v.scores[0]===v.scores[1]) return this.toastMsg('تعادل! لا يوجد فائز');
-    clearInterval(this.ti); clearTimeout(this.rt); const w=this.match.finish(); this.declareWinner(w,'إنهاء يدوي · '); };
+    clearInterval(this.ti); clearTimeout(this.rt); this.clearFly(); const w=this.match.finish(); this.declareWinner(w,'إنهاء يدوي · '); };
 
   // الانضمام: نفس قواعد اللوبي عبر FA.join. اللاعب المنضم: رسالته تنفحص كإجابة.
   onChat(user,text,follower){ const s=this.state;
@@ -448,7 +509,7 @@ class Component extends DCLogic {
   // lay: [{id,x,y,h,rot}] من core/ak-layout.js — المواضع ثابتة طول ما الكرت ظاهر.
   // hits: {رقم الرمز: لون} يضيء الرمز الصحيح بعد ما ينقفل الكرت فقط.
   cardEl(key,lay,size,o={}){ const h=React.createElement;
-    return h('div',{key,'data-ak':o.tag,className:'akc'+(o.enter?' enter':'')+(o.hits?' revealed':''),style:{width:size,height:size,...(o.ring?{background:o.ring}:{})}},
+    return h('div',{key,'data-ak':o.tag,className:'akc'+(o.land?' land':o.enter?' enter':'')+(o.hits?' revealed':''),style:{width:size,height:size,...(o.ring?{background:o.ring}:{}),...(o.lc?{'--lc':o.lc}:{})}},
       h('div',{className:'akc-face'},(lay||[]).map((it,i)=>{ const hc=o.hits&&o.hits[it.id];
         return h('span',{key:it.id,'data-id':it.id,className:'aks'+(hc?' hit':''),style:{left:(50+it.x*50).toFixed(3)+'%',top:(50+it.y*50).toFixed(3)+'%',width:(it.h*100).toFixed(3)+'%','--rot':it.rot+'deg','--d':(i*.035).toFixed(3)+'s','--hc':hc||'transparent'}},
           h('img',{src:Match.assetOf(it.id),alt:'',draggable:false,decoding:'async'})); })));
@@ -492,8 +553,8 @@ class Component extends DCLogic {
     const TEAM_SIZE=380, CENTER_SIZE=560;
     const teams=s.teams.map((t,i)=>{ const c=col(i), won=reveal&&L.kind==='taken'&&L.team===i;
       let cardEl;
-      if(reveal) cardEl=this.cardEl('r'+i+'-'+L.cardNo,L.handLayouts[i],TEAM_SIZE,{hits:{[L.commons[i]]:c},ring:this.teamRing(c),tag:'team'+i});
-      else if(v.hands[i]) cardEl=this.cardEl('h'+i+'-'+v.hands[i].card,v.hands[i].layout,TEAM_SIZE,{enter:true,ring:this.teamRing(c),tag:'team'+i});
+      if(reveal) cardEl=this.cardEl('h'+i+'-'+L.hands[i],L.handLayouts[i],TEAM_SIZE,{...this.handAnim(i,L.hands[i]),lc:c,hits:{[L.commons[i]]:c},ring:this.teamRing(c),tag:'team'+i});
+      else if(v.hands[i]) cardEl=this.cardEl('h'+i+'-'+v.hands[i].card,v.hands[i].layout,TEAM_SIZE,{...this.handAnim(i,v.hands[i].card),lc:c,ring:this.teamRing(c),tag:'team'+i});
       else cardEl=this.backEl('b'+i,TEAM_SIZE,t.name,'كرت الفريق',this.teamRing(c),'team'+i);
       const lt=s.lastTaker[i], av=this.avItem(lt,c);
       return {order:i===0?0:2,name:t.name,color:c,halo:c+'33',soft:c+'1f',count:t.players.length,keyword:this.KW[i],score:v.scores[i],pct:Math.min(100,v.scores[i]/(v.target||10)*100),
@@ -504,7 +565,7 @@ class Component extends DCLogic {
     // كرت النص
     let centerEl, banner=null;
     if(reveal){ const hits={}; L.commons.forEach((sym,i)=>{ hits[sym]=col(i); });   /* رمز مختلف لكل فريق (core/ak-match.js) */
-      centerEl=this.cardEl('rc-'+L.cardNo,L.centerLayout,CENTER_SIZE,{hits,tag:'center'});
+      centerEl=this.cardEl('c-'+L.cardNo,L.centerLayout,CENTER_SIZE,{hits,tag:'center'});
       if(L.kind==='taken'){ const c=col(L.team), av=this.avItem(L.user,c); banner={user:L.user,text:`${L.user} جاب الكرت`,sub:`+1 ${s.teams[L.team].name} · ${(L.ms/1000).toFixed(1)} ث`,color:c,bg:c+'26',glow:c+'40',...av}; }
       else banner={user:'',text:'انتهى الوقت',sub:'الكرت احترق',color:'#f87171',bg:'rgba(248,113,113,.12)',glow:'rgba(248,113,113,.25)',avatar:'',imgOp:0,initial:'',avBg:''}; }
     else if(v.center) centerEl=this.cardEl('c-'+v.cardNo,v.center.layout,CENTER_SIZE,{enter:true,tag:'center'});
