@@ -283,6 +283,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textColor: 'linear-gradient(180deg,#ffffff 0%,#ffd6d6 45%,#ff6a6a 100%)',
             textFilter: 'drop-shadow(0 .12cqw .2cqw rgba(0,0,0,.95))',
             avatarBg: '#140607',
+            zoom: 1.3, // حولها 70px شفافة (عشان ما ينقص شي) — تتكبر لتطلع بحجم باقي البطاقات
             sound: 'elim-card-black-serpent.mp3',
             replay: true,
             shatter: { hitMs: 1580, crackMs: 1650, breakMs: 1950 }
@@ -795,7 +796,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 : tpl.shatter ? shatterHtml(target, tpl) : avatarHtml(target, tpl.targetHole, tpl);
             var frameSrc = burning ? ASSETS_BASE + tpl.fire.core
                 : tpl.replay ? replaySrc(tpl, playerName(actor) + '|' + playerName(target) + '|' + reason) : ASSETS_BASE + tpl.image;
-            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+            // tpl.zoom (اختياري): بطاقة حولها مساحة شفافة (الثعبان الأسود) تطلع أصغر
+            // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
+            var z = Number(tpl.zoom) || 1;
+            var zoomCss = z > 1 ? 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;' : '';
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +

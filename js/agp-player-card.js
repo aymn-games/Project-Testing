@@ -636,13 +636,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // [الثعبان الأسود] منح محدود — WebP متحرك (652×218، 15 إطار/ثانية، يتكرر)
         // من مقطع Grok بخلفية خضراء: فُرّغ الأخضر والمربعات الرمادية المرسومة،
         // والكريستالات تنبض والثعابين تتحرك. مقاس على النسخة الكبيرة 2172×724
-        // (نفس النسب): content 30→717، الفتحة دائرة مركزها 357,400 ونصف قطرها
-        // 200 تحت الحلقة (157→557 × 200→600)، والاسم داخل اللوح الأسود بعيد عن
-        // لفّة الثعبان ورأسه (760→1870 × 280→460). لوح أسود — اسم أبيض افتراضي.
+        // (نفس النسب): content 30→717. الفتحة مقاسة على WebP نفسه (652×218) من
+        // شفافية كل الإطارات: مركزها 107,113 وقطرها ≈113، والصورة دائرة 118
+        // (48→166 × 54→172) تدخل تحت الحلقة شوي. والاسم داخل اللوح الأسود بعيد
+        // عن لفّة الثعبان ورأسه. لوح أسود — اسم أبيض افتراضي.
         'frame-black-serpent.webp': {
             canvasW: 652, canvasH: 218, contentTop: 9, contentHeight: 207,
-            avatarLeftPct: 7.23, avatarTopPct: 24.71, avatarWidthPct: 18.42, avatarHeightPct: 58.14,
-            nameLeftPct: 34.99, nameTopPct: 36.34, nameWidthPct: 51.10, nameHeightPct: 26.16
+            avatarLeftPct: 7.36, avatarTopPct: 21.74, avatarWidthPct: 18.10, avatarHeightPct: 57.00,
+            nameLeftPct: 34.99, nameTopPct: 34.30, nameWidthPct: 51.10, nameHeightPct: 26.16
         },
         // [الجوكر] إطار متحرك (SVG) على المقاس المعتمد 2172×724 — الرسم 4 طبقات
         // من صاحب المنصة، مصفوفة وشفافة (assets/frame-src/joker-circus/)،
