@@ -206,6 +206,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             nameBox: { x: 318, y: 990, w: 388, h: 135 },
             detailBox: { x: 320, y: 1258, w: 384, h: 150 },
             detailScale: 0.62,
+            zoom: 1.4,                                         // الأجنحة عريضة: يكبر 40% ويطلع برا مكانه
             textColor: 'linear-gradient(180deg,#fff6d0 0%,#ffcf5a 45%,#e8891e 100%)',
             detailColor: 'linear-gradient(180deg,#fff3c4 0%,#ffd27a 50%,#f0a040 100%)',
             fallbackBg: '#3a0a03',
@@ -341,6 +342,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     // Font shrinks for long names so the name always fits the banner
     // (6.4cqw fits ~12 characters across nameBox.w).
+    // zoom (اختياري): كرت أجنحته عريضة ولوحاته بالنص صغيرة ينعرض أكبر من مكانه
+    // (240px بأغلب الألعاب) وهو بالوسط، والأجنحة تطلع برا المكان يمين ويسار.
+    function zoomStyle(tpl) {
+        var z = Number(tpl.zoom);
+        if (!(z > 1)) return '';
+        return 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;';
+    }
+
     function nameFontSize(text) {
         var len = Array.from(text).length;
         return Math.max(2.6, Math.min(6.4, 76 / Math.max(len, 1))).toFixed(2) + 'cqw';
@@ -495,7 +504,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             var pop = !(opts && opts.pop === false);
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
-            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomStyle(tpl) +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(player, tpl) +
                 '<img class="agp-wincard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
