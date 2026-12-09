@@ -144,7 +144,22 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await page.waitForURL(/game\.html/);
 
         // ---------- المباراة
+        // نافذة «طريقة اللعب» تطلع أول، وزر البدء ما يطلع إلا بعد ما تنقفل
+        await page.waitForSelector('[data-howto] .akc .aks', { timeout: 8000 });
+        await wait(1200);
+        await page.screenshot({ path: path.join(OUT, '3a-howto.png') });
+        assert.ok(!(await page.isVisible('button:has-text("ابدأ المباراة")')), 'start button hidden while the how-to is open');
+        assert.equal(await page.locator('[data-howto] .aks.hit').count(), 4, 'how-to highlights the shared symbol of each team');
+        await page.click('button:has-text("فهمت")');
+        await page.waitForSelector('[data-howto]', { state: 'detached' });
+        await page.click('text=طريقة اللعب');
+        await page.waitForSelector('[data-howto]');
+        await page.click('button:has-text("لا تظهر مرة أخرى")');
+        await page.waitForSelector('[data-howto]', { state: 'detached' });
+        assert.equal(await page.evaluate(function () { return localStorage.getItem('ak-howto-hide'); }), 'true', 'never-again is remembered');
+        await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForSelector('text=ابدأ المباراة');
+        assert.ok(!(await page.isVisible('[data-howto]')), 'how-to stays hidden after never-again');
         await page.screenshot({ path: path.join(OUT, '3-ready.png') });
         await page.click('button:has-text("ابدأ المباراة")');
         await page.waitForSelector('[data-ak="center"]:not(.back) .aks', { timeout: 8000 });
