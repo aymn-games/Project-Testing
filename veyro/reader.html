@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-agp-overlay-link data-agp-reader>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Veyro — القارئ الصوتي</title>
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<!--
+  «القارئ بالمتصفح» (veyro/reader.html?k=<رمز الشاشة>): الستريمر يفتحها بـMicrosoft Edge (أو Chrome) على جهازه
+  وقت البث، وتقرأ تعليقات الشات بصوت المتصفح نفسه — مجاني وبدون حد. الصوت يطلع من الجهاز، وOBS أو
+  TikTok LIVE Studio يلقطه مع صوت الجهاز. نفس رابط الشاشة (js/agp-stream-overlay.js بوضع data-agp-reader):
+  بدون رسم ولا أليرتات ولا مشغّل الأغاني — القارئ بس، ولما يكون «نوع الصوت» بالمحرر = صوت المتصفح.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+  :root { --bg: #0e0d13; --card: rgba(169,155,184,.07); --line: rgba(169,155,184,.18); --text: #f1edf6; --muted: #a99bb8; --lav: #c3b4d6; --ok: #74d6a1; --warn: #f3c969; --bad: #ec8f9d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(circle at 50% 0%, #241f2e, var(--bg) 60%); color: var(--text); font: 500 16px/1.8 "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 44px; height: 44px; }
+  h1 { margin: 0; font: 800 24px/1.4 "Noto Kufi Arabic", sans-serif; }
+  .sub { margin: 0; color: var(--muted); font-size: 15px; }
+  .card { padding: 18px 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+  .status { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 12px var(--ok); }
+  .dot.talk { background: var(--lav); box-shadow: 0 0 14px var(--lav); animation: pulse 1s ease-in-out infinite; }
+  .dot.warn { background: var(--warn); }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .meta { margin-top: 8px; color: var(--muted); font-size: 14px; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .last { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 15px; min-height: 46px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { flex: 1; min-width: 160px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(169,155,184,.1); color: var(--text); font: 700 16px "IBM Plex Sans Arabic", sans-serif; cursor: pointer; }
+  button.primary { background: linear-gradient(180deg, #a998c0, #7a6a90); border-color: transparent; color: #fff; font-size: 18px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .warn { padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(243,201,105,.4); background: rgba(243,201,105,.1); color: #ffe3a3; font-size: 15px; }
+  ol { margin: 6px 0 0; padding-right: 20px; color: var(--muted); font-size: 14.5px; }
+  ol b { color: var(--text); }
+  .missing { margin-top: 30vh; text-align: center; font-size: 20px; }
+</style>
+</head>
+<body>
+<main id="rd" hidden>
+  <div class="brand">
+    <img src="brand/veyro-icon.png" alt="" width="44" height="44">
+    <div>
+      <h1>القارئ الصوتي</h1>
+      <p class="sub">يقرأ تعليقات بثك بصوت المتصفح — مجاني وبدون حد</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="status"><i class="dot" id="rd-dot"></i><span id="rd-state">اضغط «شغّل القارئ» تحت</span></div>
+    <div class="meta">الصوت: <b id="rd-voice">—</b> · بالطابور: <b id="rd-q">0</b></div>
+    <div class="last" id="rd-last">آخر تعليق انقرى يطلع هنا</div>
+  </div>
+
+  <div class="warn" id="rd-warn" hidden></div>
+
+  <div class="btns">
+    <button type="button" class="primary" id="rd-start">▶ شغّل القارئ</button>
+    <button type="button" id="rd-test" disabled>جرّب الصوت</button>
+  </div>
+
+  <div class="card">
+    <b>طريقة الاستخدام</b>
+    <ol>
+      <li>افتح هالصفحة بـ<b>Microsoft Edge</b> (أصواته العربية أوضح)، أو Chrome.</li>
+      <li>اضغط <b>«شغّل القارئ»</b> وخلّ الصفحة مفتوحة طول البث — تقدر تصغّر النافذة.</li>
+      <li>الصوت يطلع من جهازك: OBS أو TikTok LIVE Studio يلقطه من <b>صوت الجهاز (Desktop Audio)</b>.</li>
+      <li>الإعدادات (مين يتقرى، القالب، الصوت والسرعة) من فيرو ← الصوت ← القارئ الصوتي.</li>
+    </ol>
+  </div>
+</main>
+<script>
+  (function () {
+    var k = new URLSearchParams(location.search).get('k');
+    if (!k) {
+      var m = document.createElement('div');
+      m.className = 'missing';
+      m.textContent = 'الرابط ناقص — انسخ رابط القارئ من فيرو ← الصوت ← القارئ الصوتي';
+      document.body.appendChild(m);
+      return;
+    }
+    document.getElementById('rd').hidden = false;
+    var s = document.createElement('script');
+    s.src = '../js/agp-stream-overlay.js?t=' + Date.now();
+    s.onload = function () {
+      var O = window.AGPStreamOverlay;
+      if (!O || !O.onReader) return;
+      var $ = function (id) { return document.getElementById(id); };
+      var start = $('rd-start'), test = $('rd-test');
+      start.addEventListener('click', function () { O.readerStart(); });
+      test.addEventListener('click', function () { O.readerTest(); });
+      O.onReader(function (st) {
+        var warn = '';
+        if (!window.speechSynthesis) warn = 'هالمتصفح ما يدعم القراءة بالصوت — افتح الصفحة بـMicrosoft Edge أو Chrome.';
+        else if (!st.hasTts) warn = 'ما فيه قارئ صوتي بهالشاشة (أو مطفي) — أضفه من فيرو ← الصوت ← القارئ الصوتي.';
+        else if (!st.browserType) warn = 'نوع الصوت بالقارئ مو «صوت المتصفح» — هالصفحة ما تقرأ. غيّره من فيرو، أو القارئ يتكلم من رابط الشاشة بـOBS.';
+        else if (st.started && st.noArabic) warn = 'ما لقينا صوت عربي بهالمتصفح — افتح الصفحة بـMicrosoft Edge.';
+        $('rd-warn').hidden = !warn;
+        $('rd-warn').textContent = warn;
+        var arab = O.arabicVoices();
+        $('rd-voice').textContent = st.voice || (arab[0] ? arab[0].name : 'يتحمّل…');
+        $('rd-q').textContent = String(st.queue || 0);
+        if (st.last) $('rd-last').textContent = st.last;
+        var dot = $('rd-dot');
+        dot.className = 'dot' + (!st.started ? '' : st.speaking ? ' talk' : warn ? ' warn' : ' ok');
+        $('rd-state').textContent = !st.started ? 'اضغط «شغّل القارئ» تحت' : st.speaking ? 'يقرأ الحين…' : 'شغّال — ينتظر تعليقات';
+        start.hidden = st.started;
+        test.disabled = !st.started || !st.hasTts || !st.browserType;
+      });
+    };
+    document.body.appendChild(s);
+  }());
+</script>
+</body>
+</html>
