@@ -258,7 +258,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textBox: { x: 360, y: 783, w: 887, h: 93 },      // inside the red bottom plate
             textColor: 'linear-gradient(180deg,#fff6d0 0%,#ffcf5a 45%,#e8891e 100%)',
             textFilter: 'drop-shadow(0 .12cqw .18cqw rgba(60,0,0,.9))',
-            fontScale: 1.15,
+            fontScale: 1.5,
             avatarBg: '#1a0703',
             sound: 'elim-card-phoenix.mp3',
             fx: { fire: true, totalMs: 3000, outroMs: 2600 },
