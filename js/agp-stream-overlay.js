@@ -78,9 +78,11 @@
     var STUDIO = document.documentElement.hasAttribute('data-agp-studio');
     var LINK = document.documentElement.hasAttribute('data-agp-overlay-link');
     var SCREENS = document.documentElement.hasAttribute('data-agp-screens');
+    // صفحة «القارئ بالمتصفح» (veyro/reader.html): نفس رابط الشاشة بس بدون رسم — تقرأ الشات بصوت المتصفح
+    var READER = document.documentElement.hasAttribute('data-agp-reader');
     var EVENTS_POLL_MS = 2000;
     // نسخة رابط الشاشة: المحرر يعرف لو التطبيق فاتح نسخة قديمة (يحتاج تحديث المصدر)
-    var LIVE_VERSION = '12'; // 12: أداة الأغاني «مخفي» (design 'none'): تشتغل بدون ما تبان بالبث — 11: إطارات صورة الداعم المتحركة (neon/comet/electric/metal) بدل القديمة — 10: 10: «دوامة ضوء» حول صورة الداعم بأليرت الفيديو (fr = swirl) + النص تحت أهداف السائل (lbl*) — 9: أهداف بأشكال زجاج ونيون تتعبّى (cat/blob/crescent) — 8: ألوان جاهزة لأليرت الفيديو (vfx.tint) — 7: 7: أليرت الفيديو ملء الشاشة (it.full) — 6: 6: خلفية أليرت الفيديو (vbg) وألوانه (vfx) — 5: أصول مكتبة فيرو (أيقونة، قالب توب، صوت أليرت، إطار صورة) — 4: 4: أليرت لهدية معيّنة (giftIds) — 3: تفريغ «لون الخلفية» (hue) + أشكال الصورة وستايل النص بأليرت الفيديو
+    var LIVE_VERSION = '13'; // 13: القارئ بصوت المتصفح (vtype 'browser') يتكلم من صفحة القارئ veyro/reader.html بس، ورابط الشاشة يسكت له — 12: أداة الأغاني «مخفي» (design 'none'): تشتغل بدون ما تبان بالبث — 11: إطارات صورة الداعم المتحركة (neon/comet/electric/metal) بدل القديمة — 10: 10: «دوامة ضوء» حول صورة الداعم بأليرت الفيديو (fr = swirl) + النص تحت أهداف السائل (lbl*) — 9: أهداف بأشكال زجاج ونيون تتعبّى (cat/blob/crescent) — 8: ألوان جاهزة لأليرت الفيديو (vfx.tint) — 7: 7: أليرت الفيديو ملء الشاشة (it.full) — 6: 6: خلفية أليرت الفيديو (vbg) وألوانه (vfx) — 5: أصول مكتبة فيرو (أيقونة، قالب توب، صوت أليرت، إطار صورة) — 4: 4: أليرت لهدية معيّنة (giftIds) — 3: تفريغ «لون الخلفية» (hue) + أشكال الصورة وستايل النص بأليرت الفيديو
     var LINK_KEY = LINK ? (new URLSearchParams(location.search).get('k') || '') : '';
     var DESIGN_POLL_MS = 5000;
     var FONT = '"IBM Plex Sans Arabic","Noto Kufi Arabic",system-ui,-apple-system,sans-serif';
@@ -3983,7 +3985,7 @@
         if (type === 'icon') return Object.assign(base, opts.img ? { img: { id: opts.img.id, name: opts.img.name || '' } } : opts.emoji ? { emoji: opts.emoji } : { icon: opts.icon || 'star' }, { size: 9, color: opts.color || '#ffd54a', anim: 'none', speed: 1, glow: !opts.img });
         if (type === 'lastdonation') return Object.assign(base, { title: 'آخر دعم', showMessage: false, size: 3, color: '#ffd54a' });
         if (type === 'tts') return Object.assign(base, {
-            enabled: true, vtype: 'google', voice: 'ar-XA-Standard-A', multiVoice: false, voices: [], rate: 1, volume: 0.9,
+            enabled: true, vtype: 'browser', voice: 'browser:auto', multiVoice: false, voices: [], rate: 1, volume: 0.9,
             stab: 0.5, sim: 0.75, style: 0, boost: true,
             mode: 'any', prefix: '', skipEmoji: true, readMentions: false, readNumbers: true, template: '{nickname} يقول {comment}',
             roles: ['all'], teamMin: 1, allow: '', blocked: [],
@@ -4007,7 +4009,8 @@
     var chatState = { init: false, sid: 0, seq: 0 };
     var tts = { q: [], busy: false, audio: null, cur: null, timer: null };
     var music = { queue: [], cur: null, player: null, waiters: [], apiLoading: false, searches: [], searching: false, lastSearchAt: 0, endTimer: null, tick: null };
-    var audioBlocked = false, unlockBtn = null;
+    // صفحة القارئ: الصوت مقفول لين يضغط «شغّل القارئ» (المتصفح يمنع الكلام قبل أول ضغطة)
+    var audioBlocked = READER, unlockBtn = null;
     var WAVE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3.5v17a1 1 0 01-2 0v-17a1 1 0 012 0zm4 4v9a1 1 0 01-2 0v-9a1 1 0 012 0zm-8 2v5a1 1 0 01-2 0v-5a1 1 0 012 0zm12 0v5a1 1 0 01-2 0v-5a1 1 0 012 0zM3 11v2a1 1 0 01-2 0v-2a1 1 0 012 0zm20 0v2a1 1 0 01-2 0v-2a1 1 0 012 0z"/></svg>';
     var NOTE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 3v12.5a3.5 3.5 0 11-2-3.16V7.3l-9 2.25v8.95A3.5 3.5 0 117 15.34V5.78a1 1 0 01.76-.97l11-2.75A1 1 0 0120 3z"/></svg>';
 
@@ -4019,6 +4022,11 @@
      * جوجل = اسم الصوت، ElevenLabs = 'el:<voiceId>'. ElevenLabs بس له ثبات/تشابه/مبالغة/تعزيز.
      */
     var TTS_VOICE_TYPES = [
+        // صوت المتصفح: مجاني وبدون حد — يقرأ من صفحة «القارئ» (veyro/reader.html) بجهاز الستريمر، مو من رابط OBS.
+        // 'browser:auto' = أفضل صوت عربي بالجهاز، و'browser:<اسم الصوت>' = صوت معيّن من أصوات المتصفح
+        { key: 'browser', label: 'صوت المتصفح (مجاني وبدون حد)', browser: true, voices: [
+            { id: 'browser:auto', label: 'تلقائي — أفضل صوت عربي بالجهاز', g: 'f' }
+        ] },
         { key: 'google', label: 'أصوات جوجل', voices: [
             { id: 'ar-XA-Standard-A', label: 'سارة', g: 'f' }, { id: 'ar-XA-Standard-D', label: 'نورة', g: 'f' },
             { id: 'ar-XA-Wavenet-A', label: 'ريم (أوضح)', g: 'f' }, { id: 'ar-XA-Wavenet-D', label: 'لمى (أوضح)', g: 'f' },
@@ -4053,6 +4061,7 @@
     /** صوت العنصر الأساسي (القديم 'f'/'m' يتحوّل لسارة/فهد). */
     function ttsMainVoice(it) {
         var t = ttsVoiceType(it), v = it && it.voice;
+        if (t.browser) return v && String(v).indexOf('browser:') === 0 ? String(v) : 'browser:auto';
         if (v === 'm') v = 'ar-XA-Standard-B';
         if (v === 'f' || !v) v = 'ar-XA-Standard-A';
         return t.voices.some(function (x) { return x.id === v; }) ? v : t.voices[0].id;
@@ -4060,7 +4069,7 @@
     /** «صوت مختلف لكل مشاهد»: نفس المشاهد ياخذ نفس الصوت دائماً من الأصوات المختارة. */
     function ttsVoiceFor(it, uid) {
         var main = ttsMainVoice(it);
-        if (!it || !it.multiVoice) return main;
+        if (!it || !it.multiVoice || ttsVoiceType(it).browser) return main;
         var t = ttsVoiceType(it);
         var list = (Array.isArray(it.voices) ? it.voices : []).filter(function (id) { return t.voices.some(function (x) { return x.id === id; }); });
         if (list.indexOf(main) === -1) list.unshift(main);
@@ -4214,13 +4223,20 @@
         (d.chat || []).forEach(onChat);
     }
 
+    /*
+     * وين يتكلم القارئ: صوت المتصفح = صفحة القارئ بس، وباقي الأصوات (جوجل/ElevenLabs) = رابط الشاشة بـOBS بس.
+     * كذا ما يتكرر الصوت لو الستريمر فاتح الثنين. ومشغّل الأغاني والأليرتات برابط الشاشة دايماً.
+     */
+    function ttsHere(it) { return Boolean(it) && (READER ? Boolean(ttsVoiceType(it).browser) : !ttsVoiceType(it).browser); }
+
     function onChat(m) {
         var ti = audioItems('tts')[0];
+        if (ti && !ttsHere(ti)) ti = null;
         if (ti) {
             var text = ttsFilter(ti, m);
             if (text) ttsEnqueue({ text: text, user: m.user, msg: m.text, voice: ttsVoiceFor(ti, m.uid) });
         }
-        var mi = audioItems('music')[0];
+        var mi = READER ? null : audioItems('music')[0];
         if (mi) {
             var cmd = parseMusicCommand(mi, m);
             if (cmd && cmd.kind === 'play') musicRequest(mi, m.user, m.uid, cmd.q);
@@ -4241,6 +4257,8 @@
         var it = activeItems().filter(function (x) { return x.id === t.itemId && (x.type === 'tts' || x.type === 'music'); })[0];
         if (!it) return false;
         if (!AUDIO_ON) return true;
+        if (it.type === 'tts' && !ttsHere(it)) return true;
+        if (READER && it.type === 'music') return true;
         if (t.type === 'tts' && it.type === 'tts') ttsEnqueue({ text: ttsCompose(it, { user: 'سارة', uid: 'sara' }, 'هلا والله، هذي تجربة للقارئ الصوتي'), user: 'سارة', msg: 'هلا والله، هذي تجربة للقارئ الصوتي', voice: ttsMainVoice(it) });
         else if (t.type === 'music') musicRequest(it, 'تجربة', '__test__', 'محمد عبده الأماكن');
         else if (t.type === 'music-skip') musicSkip();
@@ -4262,6 +4280,7 @@
         var it = audioItems('tts')[0];
         if (!it) { tts.q = []; return; }
         var job = tts.q.shift();
+        if (String(job.voice || '').indexOf('browser:') === 0) { browserSpeak(it, job); return; }
         var a = new Audio();
         tts.busy = true; tts.audio = a; tts.cur = job;
         a.volume = vol(it, 0.9);
@@ -4288,6 +4307,67 @@
                 blockAudio();
             } else done();
         });
+    }
+
+    /*
+     * صوت المتصفح (speechSynthesis): مجاني وبدون حد. Microsoft Edge فيه أصوات عربية طبيعية (حامد، زارية…)،
+     * وChrome فيه «Google العربية». المتصفح يمنع الكلام قبل أول ضغطة، فصفحة القارئ فيها زر «شغّل القارئ».
+     */
+    var reader = { started: false, last: '', voiceName: '', speaking: false, noArabic: false, fns: [] };
+    function readerEmit() {
+        var st = { started: reader.started, last: reader.last, voice: reader.voiceName, speaking: reader.speaking, queue: tts.q.length, noArabic: reader.noArabic, hasTts: audioItems('tts').length > 0, browserType: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).browser) };
+        reader.fns.forEach(function (f) { try { f(st); } catch (e) { /* ignore */ } });
+    }
+    // أصوات المتصفح تتحمّل متأخر (Chrome خصوصاً): أول ما توصل نحدّث صفحة القارئ
+    try { if (window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', function () { readerEmit(); }); } catch (e) { /* ignore */ }
+    function sysVoices() { try { return window.speechSynthesis ? window.speechSynthesis.getVoices() || [] : []; } catch (e) { return []; } }
+    /** أصوات المتصفح العربية، الأحسن أول (الطبيعية/الأونلاين، ثم السعودية). */
+    function arabicVoices() {
+        return sysVoices().filter(function (v) { return /^ar([-_]|$)/i.test(v.lang || ''); }).map(function (v) {
+            var sc = (/natural|online|neural/i.test(v.name) ? 4 : 0) + (/^ar[-_]SA/i.test(v.lang) ? 2 : 0) + (/google/i.test(v.name) ? 1 : 0);
+            return { v: v, sc: sc };
+        }).sort(function (a, b) { return b.sc - a.sc; }).map(function (x) { return x.v; });
+    }
+    function pickVoice(id) {
+        var list = arabicVoices();
+        var name = String(id || '').replace(/^browser:/, '');
+        if (name && name !== 'auto') {
+            var exact = sysVoices().filter(function (v) { return v.name === name; })[0];
+            if (exact) return exact;
+        }
+        return list[0] || null;
+    }
+    function browserSpeak(it, job) {
+        var synth = window.speechSynthesis;
+        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') { ttsDone(); return; }
+        var u = new window.SpeechSynthesisUtterance(job.text);
+        var v = pickVoice(job.voice);
+        reader.noArabic = !v;
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-SA';
+        reader.voiceName = v ? v.name : '';
+        u.rate = clamp(Number(it.rate) || 1, 0.7, 1.2);
+        u.volume = vol(it, 0.9);
+        tts.busy = true; tts.cur = job; tts.audio = null;
+        reader.speaking = true; reader.last = job.text;
+        readerEmit();
+        var finished = false;
+        function done() {
+            if (finished) return;
+            finished = true;
+            clearTimeout(tts.timer);
+            reader.speaking = false;
+            ttsDone();
+        }
+        u.onend = done;
+        u.onerror = done;
+        tts.timer = setTimeout(function () { try { synth.cancel(); } catch (e) { /* ignore */ } done(); }, 40000);
+        try { synth.speak(u); } catch (e) { done(); }
+    }
+    function ttsDone() {
+        tts.busy = false; tts.audio = null; tts.cur = null;
+        paintTts();
+        readerEmit();
+        setTimeout(ttsNext, 300);
     }
 
     /** القارئ ما له شكل على الشاشة (طلب صاحب المنصة): عنصر مخفي بس عشان السيرفر يعرف إن بالشاشة قارئ. */
@@ -4532,7 +4612,7 @@
         stage.style.top = F.y + 'px';
         stage.style.width = F.w + 'px';
         stage.style.height = F.h + 'px';
-        if (state.enabled) {
+        if (state.enabled && !READER) {
             activeItems().forEach(function (it) {
                 var n = buildItem(it, F);
                 stage.appendChild(n);
@@ -4542,10 +4622,10 @@
                 place(n, n._pos, F);
             });
         }
-        syncPolling();
-        syncJarPolling();
+        if (!READER) { syncPolling(); syncJarPolling(); }
         syncEventsPolling();
         syncLink();
+        if (READER) readerEmit();
     }
 
     /** بيانات جديدة: نعيد رسم أدوات البيانات بس (النصوص وحركتها ما تنلمس). */
@@ -5366,6 +5446,33 @@
         },
         jarClearDemo: function () { jarDemo = []; paintJars(null); },
         /** «تجربة بث» بمحرر فيرو: on = يبدأ بث وهمي بالمعاينة، false = يوقفه ويرجّع البيانات الحقيقية. */
+        /** صفحة القارئ: أول ضغطة تفتح الصوت (المتصفح يمنعه قبلها)، وبعدها يقرأ الطابور. */
+        readerStart: function () {
+            reader.started = true;
+            audioBlocked = false;
+            try { if (window.speechSynthesis) { var w = new window.SpeechSynthesisUtterance(' '); w.volume = 0; window.speechSynthesis.speak(w); } } catch (e) { /* ignore */ }
+            readerEmit();
+            ttsNext();
+        },
+        readerTest: function () {
+            var it = audioItems('tts')[0];
+            if (!it) return false;
+            ttsEnqueue({ text: ttsCompose(it, { user: 'سارة', uid: 'sara' }, 'هلا والله، هذي تجربة للقارئ الصوتي'), user: 'سارة', msg: 'تجربة', voice: ttsMainVoice(it) });
+            return true;
+        },
+        onReader: function (fn) { reader.fns.push(fn); readerEmit(); },
+        arabicVoices: function () { return arabicVoices().map(function (v) { return { name: v.name, lang: v.lang, local: v.localService }; }); },
+        speakPreview: function (it, text) {
+            if (!window.speechSynthesis) return false;
+            try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+            var u = new window.SpeechSynthesisUtterance(text);
+            var v = pickVoice(ttsMainVoice(it));
+            if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-SA';
+            u.rate = clamp(Number(it.rate) || 1, 0.7, 1.2);
+            u.volume = vol(it, 0.9);
+            window.speechSynthesis.speak(u);
+            return u;
+        },
         simulate: function (on, opts) { if (on) simStart(opts); else simStop(); },
         /** الأليرت شغّال أو منتظر دوره (لزر «تجربة» بالمحرر). */
         alertBusy: function (id) { var q = alertQ[id]; return Boolean(q && (q.busy || q.list.length)); },
