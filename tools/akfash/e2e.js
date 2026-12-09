@@ -150,6 +150,7 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         assert.equal(a.common.length, 1, 'team card and center share exactly one symbol');
         var b = await answers(page, 1);
         assert.equal(b.common.length, 1);
+        assert.notEqual(a.common[0], b.common[0], 'Unique Match Per Player: each team has a different correct symbol');
         await chat(page, 'noor', 'هههه وش ذا');
         await chat(page, 'fahad', a.wrong);
         await page.click('text=أحداث المباراة'); await page.waitForSelector('text=كتب «' + a.wrong + '» غلط'); await page.click('text=أحداث المباراة');

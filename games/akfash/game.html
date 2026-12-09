@@ -414,6 +414,9 @@ class Component extends DCLogic {
     clearTimeout(this.rt); this.rt=setTimeout(()=>this.afterReveal(),REVEAL_MS); }
   afterReveal(){ const m=this.match; m.next(); const v=m.view();
     if(v.stage==='over'){ clearInterval(this.ti); if(v.winner==null) return; this.declareWinner(v.winner,''); return; }
+    // ما بقى كرت نص يعطي كل فريق رمز مختلف (شبه مستحيل) ← المباراة تنتهي بالمتصدر
+    if(v.stage==='error'){ clearInterval(this.ti); const w=m.finish(); this.addLog('round','ما بقى كرت يعطي كل فريق رمز مختلف'); if(w==null) return this.toastMsg('انتهت الكروت · تعادل'); this.declareWinner(w,'انتهت الكروت · '); return; }
+    if(v.redealAt===v.cardNo){ this.addLog('round','تبدلت كروت الفرق عشان كل فريق ياخذ رمز مختلف'); this.toastMsg('تبدلت كروت الفرق'); }
     if(v.stage==='play') this.snd('open'); }
   declareWinner(wi,how){ const s=this.state, v=this.match.view(); this.snd('win'); this.addLog('points',`${how}فوز ${s.teams[wi].name} بـ ${v.scores[wi]} نقطة`);
     this.setState({winner:{i:wi,name:s.teams[wi].name,score:v.scores[wi],res:this.match.result()}}); this.reportPoints(wi); }
@@ -500,7 +503,7 @@ class Component extends DCLogic {
         players:t.players.map((n,j)=>({name:n,num:j+1,pending:false,active:true,op:1,deco:'none',bg:'rgba(255,255,255,.025)',bd:'rgba(255,255,255,.07)',kick:()=>this.kick(i,n),undo:()=>{}}))}; });
     // كرت النص
     let centerEl, banner=null;
-    if(reveal){ const hits={}; [1,0].forEach(i=>{ hits[L.commons[i]]=col(i); }); if(L.kind==='taken') hits[L.commons[L.team]]=col(L.team);
+    if(reveal){ const hits={}; L.commons.forEach((sym,i)=>{ hits[sym]=col(i); });   /* رمز مختلف لكل فريق (core/ak-match.js) */
       centerEl=this.cardEl('rc-'+L.cardNo,L.centerLayout,CENTER_SIZE,{hits,tag:'center'});
       if(L.kind==='taken'){ const c=col(L.team), av=this.avItem(L.user,c); banner={user:L.user,text:`${L.user} جاب الكرت`,sub:`+1 ${s.teams[L.team].name} · ${(L.ms/1000).toFixed(1)} ث`,color:c,bg:c+'26',glow:c+'40',...av}; }
       else banner={user:'',text:'انتهى الوقت',sub:'الكرت احترق',color:'#f87171',bg:'rgba(248,113,113,.12)',glow:'rgba(248,113,113,.25)',avatar:'',imgOp:0,initial:'',avBg:''}; }

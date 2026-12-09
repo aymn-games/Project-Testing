@@ -245,3 +245,124 @@ test('تغيير نقاط الفوز وسط المباراة: لو صار الم
     assert.equal(x.m.view().stage, 'over'); assert.equal(x.m.view().winner, 0);
     assert.equal(x.m.setTarget(999), 50);
 });
+
+// ============================================================
+//  Unique Match Per Player — شرط إلزامي: كل فريق له رمز صحيح مختلف بكل جولة
+// ============================================================
+function setupN(n, settings, seed) { return setup(Object.assign({ teams: n }, settings || {}), seed); }
+function assertRoundValid(x, where) {
+    var M = x.m._debug.M, c = x.m._debug.commons();
+    var r = Match.checkRound(M.hands, M.center);
+    assert.ok(r.ok, where + ': ' + r.errors.join('; '));
+    assert.deepEqual(c, r.answers, where + ': engine answers = checked answers');
+    assert.equal(new Set(c).size, M.hands.length, where + ': correct symbols are unique');
+    M.hands.forEach(function (h, i) {
+        var inter = Deck.FULL_DECK[h].filter(function (s) { return Deck.FULL_DECK[M.center].indexOf(s) >= 0; });
+        assert.deepEqual(inter, [c[i]], where + ': team ' + i + ' shares exactly its own symbol');
+    });
+}
+
+test('checkRound يرفض: رمز صحيح مكرر بين فريقين، كرت النص بيد فريق، كرت مكرر، وأكثر من 8', function () {
+    var D = Deck.FULL_DECK;
+    // كرتين يمرون بنفس رمز النص ← نفس الإجابة
+    var center = 0, s = D[0][0];
+    var same = D.map(function (_, i) { return i; }).filter(function (i) { return i !== center && D[i].indexOf(s) >= 0; }).slice(0, 2);
+    var r = Match.checkRound(same, center);
+    assert.equal(r.ok, false); assert.ok(r.errors.some(function (e) { return /same correct symbol/.test(e); }));
+    assert.equal(Match.checkRound([center, 5], center).ok, false);
+    assert.equal(Match.checkRound([5, 5], center).ok, false);
+    var nine = D.map(function (_, i) { return i; }).filter(function (i) { return i !== center; }).slice(0, 9);
+    assert.ok(Match.checkRound(nine, center).errors.some(function (e) { return /competitors/.test(e); }));
+    // كرت لكل رمز من رموز النص ← 8 إجابات مختلفة = صحيح
+    var eight = D[center].map(function (sym) { return D.findIndex(function (cd, i) { return i !== center && cd.indexOf(sym) >= 0; }); });
+    var ok = Match.checkRound(eight, center);
+    assert.ok(ok.ok, ok.errors.join('; ')); assert.deepEqual(ok.answers.slice().sort(), D[center].slice().sort());
+});
+
+test('أقصى عدد متنافسين 8، والأقل 2', function () {
+    assert.equal(Match.MAX_COMPETITORS, 8);
+    assert.equal(Match.normalizeSettings({ teams: 12 }).teams, 8);
+    assert.equal(Match.normalizeSettings({ teams: 1 }).teams, 2);
+});
+
+test('أول توزيع (الخطوات 1-6): كرت النص، ثم رمز مختلف من رموزه لكل متنافس — لكل عدد من 2 إلى 8', function () {
+    for (var n = 2; n <= 8; n++) {
+        for (var s = 1; s <= 40; s++) {
+            var x = setupN(n, { deckSize: [57, 55][s % 2] }, s * 10 + n);
+            assert.equal(x.m.start(), true, 'n=' + n + ' seed=' + s);
+            var M = x.m._debug.M;
+            assert.equal(M.hands.length, n);
+            assertRoundValid(x, 'n=' + n + ' s=' + s);
+            x.m._debug.commons().forEach(function (sym) { assert.ok(Deck.FULL_DECK[M.center].indexOf(sym) >= 0); });
+        }
+    }
+});
+
+test('كل الجولات بكل المباريات: ما يتكرر الرمز الصحيح بين الفرق أبداً (أخذ، احتراق، إعادة خلط، أحجام كروت مختلفة)', function () {
+    var rounds = 0;
+    for (var s = 1; s <= 120; s++) {
+        var n = 2 + (s % 3 === 0 ? s % 7 : 0);        // أغلبها فريقين، وبعضها لين 8
+        var x = setupN(n, { target: 15, cardSec: 5, deckSize: [57, 55, 45, 31][s % 4] }, s);
+        if (!x.m.start()) { assert.ok(n > 2, 'start failed with 2 teams, seed ' + s); continue; }
+        for (var g = 0; g < 80 && x.m.view().stage !== 'over'; g++) {
+            assert.equal(x.m.view().stage, 'play', 'seed ' + s + ' round ' + g + ' stage ' + x.m.view().stage);
+            assertRoundValid(x, 'seed ' + s + ' round ' + g); rounds++;
+            var c = x.m._debug.commons(), t = (s + g) % (n + 1);
+            x.adv(1000);
+            if (t === n) { x.adv(5000); x.m.tick(); }
+            else {
+                // إجابة فريق t تصلح له بس: نفس الاسم من أي فريق ثاني = غلط
+                var other = (t + 1) % n;
+                assert.equal(x.m.answer('o' + other + '_' + g, other, nameOf(c[t])).code, 'wrong');
+                assert.equal(x.m.answer('p' + t, t, nameOf(c[t])).code, 'taken');
+            }
+            x.m.next();
+        }
+    }
+    assert.ok(rounds > 3000, 'rounds checked: ' + rounds);
+});
+
+test('ما فيه كرت نص يناسب الفرق ← تنعاد كروت الفرق وتبقى الجولة صحيحة (الخطوة 8)', function () {
+    // مع فريقين: لو ما فيه كرت نص يناسب، كل الباقي يمر برمز الفريقين المشترك فما يفيد التوزيع
+    // (الحالة اللي بعدها). مع 3 متنافسين: نخلي الكومة بس كروت تمر بنقاط تقاطع كروتهم.
+    var D = Deck.FULL_DECK, redeals = 0;
+    for (var s = 1; s <= 30; s++) {
+        var x = setupN(3, { cardSec: 5, deckSize: 57 }, s); x.m.start();
+        var M = x.m._debug.M;
+        x.adv(6000); x.m.tick();
+        var pts = [[0, 1], [0, 2], [1, 2]].map(function (p) { return Deck.getCommonSymbol(D[M.hands[p[0]]], D[M.hands[p[1]]]); });
+        var rest = M.pile.concat(M.discard);
+        var bad = rest.filter(function (i) { return pts.some(function (p) { return D[i].indexOf(p) >= 0; }); });
+        rest.forEach(function (i) { if (bad.indexOf(i) < 0) assert.ok(Match.checkRound(M.hands, i).ok); });
+        bad.forEach(function (i) { assert.equal(Match.checkRound(M.hands, i).ok, false); });
+        M.pile = bad; M.discard = [];
+        var oldHands = M.hands.slice();
+        if (!x.m.next()) { assert.equal(x.m.view().stage, 'error'); continue; }
+        redeals++;
+        assert.equal(x.m.view().redealAt, x.m.view().cardNo);
+        assert.notDeepEqual(M.hands, oldHands);
+        assertRoundValid(x, 'after redeal seed ' + s);
+        var all = M.hands.concat([M.center], M.pile, M.discard);
+        assert.equal(new Set(all).size, all.length, 'no card in two places');
+    }
+    assert.ok(redeals > 20, 'redeals: ' + redeals);
+});
+
+test('ولا كرت يقدر يحقق الشرط ← الجولة ما تبدأ (stage error) وما ينكشف رمز', function () {
+    var x = setup({ cardSec: 5 }, 4); x.m.start();
+    var M = x.m._debug.M;
+    x.adv(6000); x.m.tick();
+    M.pile = []; M.discard = [];           // ما بقى إلا كروت الفريقين
+    assert.equal(x.m.next(), false);
+    assert.equal(x.m.view().stage, 'error');
+    assert.equal(x.m.view().center, null);
+    assert.equal(x.m.answer('a', 0, 'تفاحة').code, 'not-active');
+});
+
+test('محتوى الكروت الرياضية ما يتغيّر بعد مباريات كثيرة', function () {
+    var before = JSON.stringify(Deck.FULL_DECK);
+    for (var s = 1; s <= 20; s++) { var x = setup({ deckSize: 31, target: 50, cardSec: 5 }, s); x.m.start(); for (var g = 0; g < 60; g++) { x.adv(6000); x.m.tick(); x.m.next(); } }
+    assert.equal(JSON.stringify(Deck.FULL_DECK), before);
+    assert.deepEqual(Deck.FULL_DECK, Deck.buildDeck(7));
+    assert.ok(Deck.verifyDeck(Deck.FULL_DECK, 8).ok);
+});
