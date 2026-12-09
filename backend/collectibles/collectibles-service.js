@@ -607,7 +607,8 @@ var ELIM_CARD_CATALOG = [
   { key: 'winged-crown', displayNameAr: 'بطاقة الإقصاء — التاج المجنّح (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-winged-crown.png', limited: true },
   { key: 'operation', displayNameAr: 'بطاقة الإقصاء — عملية إقصاء (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-operation.png', limited: true },
   { key: 'red-lily', displayNameAr: 'بطاقة الإقصاء — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-red-lily.png', limited: true },
-  { key: 'pink-kitty', displayNameAr: 'بطاقة الإقصاء — القطة الوردية (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-pink-kitty.png', limited: true }
+  { key: 'pink-kitty', displayNameAr: 'بطاقة الإقصاء — القطة الوردية (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-pink-kitty.png', limited: true },
+  { key: 'phoenix', displayNameAr: 'بطاقة الإقصاء — الفينيق الناري', imageFilename: 'assets/elim-cards/elim-card-phoenix.png' }
 ];
 
 function getElimCardCatalog() {
