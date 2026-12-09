@@ -621,6 +621,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 9.02, avatarTopPct: 19.42, avatarWidthPct: 20.40, avatarHeightPct: 63.17,
             nameLeftPct: 44.20, nameTopPct: 38.85, nameWidthPct: 46.04, nameHeightPct: 38.85
         },
+        // [الفينيق الناري] ريش ونار ولوح اسم فحمي طويل. الأصل JPG بمربعات
+        // شفافية مرسومة: فُرّغت الخلفية والدائرة، ومُدّ وسط اللوح (شرائح مكررة)
+        // وضُغط الارتفاع 11% فصارت الفتحة دائرة كاملة. hole 194→577 × 148→531،
+        // name 733→2173 × 242→469، content 18→665.
+        // fire: نار متحركة باللوبي (fireHtml) — الصورة الأساسية تنبدل بـcore
+        // (الإطار بدون أطراف النار) وفوقها flames (أطراف النار بس) تتراقص.
+        'frame-phoenix-fire.png': {
+            canvasW: 2360, canvasH: 684, contentTop: 18, contentHeight: 648,
+            avatarLeftPct: 8.22, avatarTopPct: 20.06, avatarWidthPct: 16.23, avatarHeightPct: 59.10,
+            nameLeftPct: 31.06, nameTopPct: 34.57, nameWidthPct: 61.02, nameHeightPct: 35.03,
+            fire: { core: 'assets/frames/frame-phoenix-fire-core.webp', flames: 'assets/frames/frame-phoenix-fire-flames.webp' }
+        },
         // [الجوكر] إطار متحرك (SVG) على المقاس المعتمد 2172×724 — الرسم 4 طبقات
         // من صاحب المنصة، مصفوفة وشفافة (assets/frame-src/joker-circus/)،
         // والحركة نفس مقطعه: الحلقة تطلع → اللوح ينسحب من خلفها → الجواهر →
@@ -837,6 +849,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'background:linear-gradient(110deg,transparent 42%,rgba(var(--agp-sh1,190,225,255),.18) 46%,rgba(var(--agp-sh2,255,255,255),.6) 50%,rgba(var(--agp-sh1,190,225,255),.18) 54%,transparent 58%);',
             'mix-blend-mode:var(--agp-shb,normal);will-change:transform;animation:agp-pcard-shine 4s linear infinite;}',
             '@keyframes agp-pcard-shine{0%{transform:translateX(0)}55%,100%{transform:translateX(66.667%)}}',
+            /* نار الإطار المتحركة (tpl.fire) — شوف fireHtml */
+            '.agp-pcard-fire{position:absolute;inset:0;pointer-events:none;}',
+            '.agp-pcard-fire-glow,.agp-pcard-fire-flames{position:absolute;left:0;background-repeat:no-repeat;pointer-events:none;}',
+            '.agp-pcard-fire-flames{filter:url(#agp-pcard-fire-heat);transform-origin:50% 60%;animation:agp-pcard-fire-lick 1.7s ease-in-out infinite;}',
+            '.agp-pcard-fire-glow{filter:blur(3px) brightness(1.5) saturate(1.3);mix-blend-mode:screen;animation:agp-pcard-fire-flicker 2.3s steps(1,end) infinite;}',
+            '@keyframes agp-pcard-fire-lick{0%,100%{transform:scaleY(1)}35%{transform:scaleY(1.035)}60%{transform:scaleY(.985)}80%{transform:scaleY(1.02)}}',
+            '@keyframes agp-pcard-fire-flicker{0%{opacity:.45}9%{opacity:.7}17%{opacity:.5}26%{opacity:.82}34%{opacity:.55}45%{opacity:.68}57%{opacity:.42}66%{opacity:.75}78%{opacity:.5}88%{opacity:.66}}',
+            '.agp-pcard-fire-ember{position:absolute;width:2.4px;height:2.4px;border-radius:50%;background:#ffd27a;box-shadow:0 0 4px 1.5px rgba(255,140,40,.9);opacity:0;animation:agp-pcard-fire-rise var(--d) linear var(--dl) infinite;}',
+            '@keyframes agp-pcard-fire-rise{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-22px) scale(.4)}}',
             '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-shine{opacity:0}.agp-pcard-tpl-shine::before{animation:none}}',
             // edgeGlow: حدود مضيئة تتبع شكل الإطار (شفافيته) وتتنفس ببطء.
             '.agp-pcard-tpl-frame-img.agp-pcard-edgeglow{',
@@ -1058,6 +1079,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             frameSrc = basePath + theme.image;
             if (theme.shineTint) tpl = Object.assign({}, tpl, { shineTint: theme.shineTint });
         }
+        // نار متحركة (tpl.fire): الصورة الأساسية تصير core والنار طبقة فوقها.
+        var fireOn = fireAllowed(tpl, player);
+        if (fireOn) frameSrc = basePath + tpl.fire.core;
         var h = (opts && opts.size) || AVATAR_SIZE_PX;
         // Width matches the frameless card's width; height is fixed at
         // LOBBY_CARD_HEIGHT_PX regardless of h, so every card (framed or
@@ -1111,10 +1135,69 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             (tpl.nameShimmer ? '<span class="agp-pcard-tpl-nameshine" style="left:' + tpl.nameLeftPct + '%;top:' + layout.nameTopPx +
                 'px;width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;"></span>' : '') +
             (tpl.shine ? '<span class="agp-pcard-tpl-shine" style="' + shineStyle + '"></span>' : '') +
+            (fireOn ? fireHtml(tpl, player, layout, basePath) : '') +
             butterfliesHtml(tpl, player, layout) +
             sparklesHtml(tpl, player) +
             nameHtml +
             '</span>';
+    }
+
+    // نار متحركة على الإطار (tpl.fire) — نفس حد اللوبي (أول 6 لاعبين بمؤثرات،
+    // AGP.butterflies.frameAllowed)، وتنطفي مع prefers-reduced-motion فيرجع
+    // الإطار صورته الكاملة الثابتة. ثلاث طبقات بنفس مقاس صورة الإطار:
+    // توهج يرمش، أطراف النار بتشويه حراري (فلتر SVG مشترك #agp-pcard-fire-heat)،
+    // وشرارات تطلع. كل لاعب يبدأ من نقطة مختلفة فما تتطابق البطاقات.
+    function fireAllowed(tpl, player) {
+        if (!tpl.fire) return false;
+        try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { /* ignore */ }
+        var BF = window.AymanGamesPlatform && window.AymanGamesPlatform.butterflies;
+        var id = player && (player.id || player.name);
+        return !BF || !BF.frameAllowed || BF.frameAllowed(id);
+    }
+
+    function ensureFireDefs() {
+        if (el('agp-pcard-fire-defs')) return;
+        var add = function () {
+            if (el('agp-pcard-fire-defs') || !document.body) return;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<svg id="agp-pcard-fire-defs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0">' +
+                '<filter id="agp-pcard-fire-heat" x="-5%" y="-25%" width="110%" height="150%" color-interpolation-filters="sRGB">' +
+                '<feTurbulence type="fractalNoise" baseFrequency="0.045 0.11" numOctaves="2" seed="7" result="n">' +
+                '<animate attributeName="baseFrequency" dur="2.4s" repeatCount="indefinite" values="0.045 0.11;0.05 0.13;0.042 0.10;0.045 0.11"/>' +
+                '<animate attributeName="seed" dur="0.9s" repeatCount="indefinite" values="7;12;3;9;7" calcMode="discrete"/>' +
+                '</feTurbulence>' +
+                '<feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>' +
+                '</filter></svg>';
+            document.body.appendChild(wrap.firstChild);
+        };
+        if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+    }
+
+    function fireHtml(tpl, player, layout, basePath) {
+        ensureFireDefs();
+        var id = String((player && (player.id || player.name)) || '');
+        var seed = 0;
+        for (var c = 0; c < id.length; c++) seed = (seed * 31 + id.charCodeAt(c)) % 9973;
+        var rnd = function (k) { var x = Math.sin((seed + 1) * 97.1 + k * 13.7) * 43758.5453; return x - Math.floor(x); };
+        var flames = 'url(' + escapeHtml(basePath + tpl.fire.flames) + ')';
+        var geo = 'top:' + layout.frameTopOffsetPx + 'px;width:' + layout.frameImgWidthPx + 'px;height:' + layout.frameImgHeightPx + 'px;' +
+            'background-image:' + flames + ';background-size:' + layout.frameImgWidthPx + 'px ' + layout.frameImgHeightPx + 'px;';
+        var html = '<span class="agp-pcard-fire" data-bf-id="' + escapeHtml(id) + '">' +
+            '<span class="agp-pcard-fire-glow" style="' + geo + 'animation-delay:-' + (rnd(1) * 2.3).toFixed(2) + 's"></span>' +
+            '<span class="agp-pcard-fire-flames" style="' + geo + 'animation-delay:-' + (rnd(2) * 1.7).toFixed(2) + 's"></span>';
+        // شرارات: 3 فوق الدائرة و6 فوق لوح الاسم، تبدأ من نص طبقة النار العلوية.
+        var scale = layout.cardWidthPx / tpl.canvasW;
+        var contentTopPx = layout.frameTopOffsetPx + tpl.contentTop * scale;
+        var contentH = tpl.contentHeight * scale;
+        for (var i = 0; i < 9; i++) {
+            var onRing = i < 3;
+            var x = onRing ? 4 + rnd(10 + i) * 22 : 28 + rnd(10 + i) * 66;
+            var y = contentTopPx + contentH * (onRing ? 0.06 + rnd(20 + i) * 0.14 : 0.08 + rnd(20 + i) * 0.1);
+            html += '<i class="agp-pcard-fire-ember" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + 'px;' +
+                '--d:' + (1.4 + rnd(30 + i) * 1.4).toFixed(2) + 's;--dl:-' + (rnd(40 + i) * 2.8).toFixed(2) + 's;' +
+                '--dx:' + ((rnd(50 + i) - 0.5) * 12).toFixed(1) + 'px"></i>';
+        }
+        return html + '</span>';
     }
 
     // فراشة تلف حول صورة الإطار (tpl.butterflies) — أول 6 لاعبين باللوبي بس

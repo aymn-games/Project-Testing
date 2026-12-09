@@ -240,6 +240,31 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             sparkles: [[50.6, 8, 2.4], [56, 33, 2], [10.7, 10, 2.4], [89, 10, 2.4], [18.7, 72, 2], [81.8, 74, 2], [49.8, 91, 2.2], [97.8, 41.5, 1.8]],
             sparkleRgb: '255,200,220'
         },
+        // الفينيق الناري (فينيق بين حلقتين نار ولوح أحمر) — 1642×958. الأصل JPG
+        // بخلفية بيضاء: فُرّغت الخلفية والدائرتين وكل الفراغات البيضاء بين النار
+        // (مع تنعيم الحواف ضد الأبيض)، وقُص الفراغ ووُسّع التصميم على كامل البطاقة.
+        // الجملة "X أقصى Y" باللوح الأحمر السفلي. الصوت أول 3 ثواني من مقطع صاحب
+        // المشروع (طقطقة نار)، -16 LUFS مع دخول وخفوت ناعمين.
+        // fx.fire: البطاقة تنكشف من تحت لفوق كأن النار تطلع وتكوّنها، وبعدها حركة
+        // خفيفة: أطراف النار تتموّج بهدوء، توهج دافي، جمر قليل، ودفء على صورة اللي
+        // انقصى. تختفي بهدوء من 2.6 ثانية.
+        'phoenix': {
+            image: 'elim-card-phoenix.png',
+            width: 1642,
+            height: 958,
+            actorHole: { x: 1101, y: 265, w: 360, h: 360 },  // right circle
+            targetHole: { x: 128, y: 265, w: 364, h: 365 },  // left circle
+            holeBleed: 8,
+            textBox: { x: 360, y: 783, w: 887, h: 93 },      // inside the red bottom plate
+            textColor: 'linear-gradient(180deg,#fff6d0 0%,#ffcf5a 45%,#e8891e 100%)',
+            textFilter: 'drop-shadow(0 .12cqw .18cqw rgba(60,0,0,.9))',
+            fontScale: 1.15,
+            avatarBg: '#1a0703',
+            sound: 'elim-card-phoenix.mp3',
+            fx: { fire: true, totalMs: 3000, outroMs: 2600 },
+            // fire: البطاقة تنرسم من core (بدون أطراف النار) وفوقها flames تتموّج (fireFxHtml).
+            fire: { core: 'elim-card-phoenix-core.webp', flames: 'elim-card-phoenix-flames.webp' }
+        },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
         // 1642×958. «عملية إقصاء» مطبوعة باللوح الأوسط فبدون جملة. التاج على
@@ -347,11 +372,35 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'animation:agp-ec-float var(--t,2.2s) ease-out var(--d,0s) var(--n,1) both;}',
             '@keyframes agp-ec-float{0%{opacity:0;transform:translate(0,0) scale(.5) rotate(0deg)}18%{opacity:.9}',
             '60%{transform:translate(var(--sx),-9cqw) scale(1) rotate(var(--r))}100%{opacity:0;transform:translate(calc(var(--sx) * -.5),-16cqw) scale(.8) rotate(0deg)}}',
+            // fx.burst:'ember' — جمر مضيء بدل البتلات (نفس حركة الانفجار)، والـfloaters جمر يطلع.
+            '.agp-ec-ember{position:absolute;left:50%;top:50%;width:.9cqw;height:.9cqw;margin:-.45cqw 0 0 -.45cqw;z-index:5;pointer-events:none;opacity:0;border-radius:50%;',
+            'background:radial-gradient(circle,#fff6d8 0%,var(--p1,#ffd25a) 40%,var(--p2,#e0400c) 100%);box-shadow:0 0 .8cqw .25cqw rgba(255,120,30,.85);',
+            'animation:agp-ec-petal var(--t,1.8s) cubic-bezier(.15,.7,.3,1) var(--d,0s) both;}',
+            '.agp-ec-float.agp-ec-float-ember{width:.7cqw;height:.7cqw;aspect-ratio:auto;border-radius:50%;',
+            'background:radial-gradient(circle,#fff6d8 0%,var(--p1,#ffd25a) 45%,var(--p2,#e0400c) 100%);box-shadow:0 0 .7cqw .2cqw rgba(255,120,30,.8);}',
+            // fx.fire — نار ناعمة وخفيفة (شوف fireFxHtml).
+            '.agp-ec-fire-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background-size:100% 100%;background-repeat:no-repeat;}',
+            '.agp-ec-fire-flames{z-index:2;filter:url(#agp-ec-heat);transform-origin:50% 60%;animation:agp-ec-lick 2.6s ease-in-out infinite;}',
+            '.agp-ec-fire-glow{z-index:2;filter:blur(.4cqw) brightness(1.4);mix-blend-mode:screen;opacity:.2;animation:agp-ec-warm 2.2s ease-in-out infinite;}',
+            '@keyframes agp-ec-lick{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.008)}}',
+            '@keyframes agp-ec-warm{0%,100%{opacity:.16}50%{opacity:.34}}',
+            // دفء خفيف على صورة اللي انقصى (توهج داخلي يتنفّس).
+            '.agp-ec-warmth{position:absolute;z-index:1;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;',
+            'box-shadow:inset 0 0 3cqw .6cqw rgba(255,120,30,.7),inset 0 -2cqw 3cqw 0 rgba(255,80,10,.45);',
+            'animation:agp-ec-warmin .8s ease-out .5s forwards,agp-ec-breathe-w 2.2s ease-in-out 1.3s infinite;}',
+            '@keyframes agp-ec-warmin{to{opacity:.6}}',
+            '@keyframes agp-ec-breathe-w{0%,100%{opacity:.6}50%{opacity:.85}}',
+            // الظهور: البطاقة تنكشف من تحت لفوق بحافة ناعمة (النار تطلع وتكوّنها) مع دفء خفيف.
+            '.agp-ec-rise{-webkit-mask-image:linear-gradient(to top,#000 44%,transparent 56%);mask-image:linear-gradient(to top,#000 44%,transparent 56%);',
+            '-webkit-mask-size:100% 240%;mask-size:100% 240%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;',
+            'animation:agp-ec-reveal 1s cubic-bezier(.3,.7,.3,1) both,agp-ec-ignite 1.2s ease-out both,agp-ec-out .5s cubic-bezier(.45,0,.55,1) var(--out,2600ms) forwards;}',
+            '@keyframes agp-ec-reveal{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:0 100%;mask-position:0 100%}}',
+            '@keyframes agp-ec-ignite{0%{opacity:0;transform:translateY(1.5%);filter:brightness(1.5) saturate(1.2)}35%{opacity:1}100%{opacity:1;transform:none;filter:none}}',
             // fx.outroMs — ظهور واختفاء البطاقة نفسها (البطاقة تختفي مع نهاية صوتها).
             '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
             '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
             '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
-            '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal,.agp-ec-heart,.agp-ec-float{display:none}.agp-ec-io{animation:none}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal,.agp-ec-heart,.agp-ec-ember,.agp-ec-float,.agp-ec-fire-layer,.agp-ec-warmth{display:none}.agp-ec-io,.agp-ec-rise{animation:none;-webkit-mask-image:none;mask-image:none}}',
             '.agp-elimcard-part{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}',
             '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before,.agp-elimcard-ring-spin{animation:none;opacity:0}}'
         ].join('');
@@ -421,6 +470,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function preload(tpl) {
         var img = new Image();
         img.src = ASSETS_BASE + tpl.image;
+        if (tpl.fire) [tpl.fire.core, tpl.fire.flames].forEach(function (f) { new Image().src = ASSETS_BASE + f; });
         audioFor(tpl);
     }
 
@@ -448,8 +498,54 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function rnd(i) { var x = Math.sin(i * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); }
     var HEART_SVG = '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17.5C4.2 13 1 9.9 1 6.2 1 3.4 3.2 1.2 5.9 1.2c1.7 0 3.2.9 4.1 2.2.9-1.3 2.4-2.2 4.1-2.2 2.7 0 4.9 2.2 4.9 5 0 3.7-3.2 6.8-9 11.3z" fill="currentColor"/></svg>';
 
+    // tpl.fire — مؤثرات النار (بدون prefers-reduced-motion؛ معه تطلع الصورة الكاملة ثابتة).
+    function fireOn(tpl) {
+        if (!tpl.fire) return false;
+        try { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; }
+    }
+
+    // فلتر التشويه الحراري المشترك (#agp-ec-heat) — مرة وحدة بالصفحة.
+    function ensureHeatFilter() {
+        if (document.getElementById('agp-ec-heat-defs')) return;
+        var add = function () {
+            if (document.getElementById('agp-ec-heat-defs') || !document.body) return;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<svg id="agp-ec-heat-defs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0">' +
+                '<filter id="agp-ec-heat" x="-5%" y="-25%" width="110%" height="150%" color-interpolation-filters="sRGB">' +
+                '<feTurbulence type="fractalNoise" baseFrequency="0.04 0.1" numOctaves="2" seed="5" result="n">' +
+                '<animate attributeName="baseFrequency" dur="3.2s" repeatCount="indefinite" values="0.04 0.1;0.044 0.11;0.038 0.095;0.04 0.1"/>' +
+                '</feTurbulence>' +
+                '<feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>' +
+                '</filter></svg>';
+            document.body.appendChild(wrap.firstChild);
+        };
+        if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+    }
+
+    function fireFxHtml(tpl) {
+        ensureHeatFilter();
+        var flames = 'background-image:url(' + escapeHtml(ASSETS_BASE + tpl.fire.flames) + ');';
+        var h = tpl.targetHole;
+        var html = '<div class="agp-ec-fire-layer agp-ec-fire-glow" style="' + flames + '"></div>' +
+            '<div class="agp-ec-fire-layer agp-ec-fire-flames" style="' + flames + '"></div>' +
+            '<div class="agp-ec-warmth" style="' + holeStyle(h, 0, tpl) + '"></div>';
+        // جمر قليل يطلع ببطء بعد ما تكتمل البطاقة (نصه من جهة اللي انقصى).
+        var stop = (tpl.fx.outroMs || tpl.fx.totalMs) / 1000;
+        var cx = (h.x + h.w / 2) / tpl.width * 100;
+        for (var k = 0; k < 8; k++) {
+            var t = 2 + rnd(k + 200) * 0.8, dl = 0.8 + rnd(k + 230) * 0.9;
+            var n = Math.max(1, Math.floor((stop - dl) / t));
+            var left = k < 4 ? cx - 10 + rnd(k + 260) * 20 : 15 + rnd(k + 260) * 70;
+            var top = k < 4 ? 45 + rnd(k + 290) * 25 : 55 + rnd(k + 290) * 30;
+            html += '<i class="agp-ec-float agp-ec-float-ember" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%;opacity:.8;' +
+                '--sx:' + ((rnd(k + 320) - 0.5) * 4).toFixed(1) + 'cqw;--r:0deg;--t:' + t.toFixed(2) + 's;--d:' + dl.toFixed(2) + 's;--n:' + n + ';"></i>';
+        }
+        return html;
+    }
+
     function fxHtml(key, tpl) {
         var fx = tpl.fx;
+        if (fx.fire) return fireOn(tpl) ? fireFxHtml(tpl) : '';
         fxKeyframes(key, fx);
         var T = fx.totalMs + 'ms', mask = 'url(' + escapeHtml(ASSETS_BASE + tpl.image) + ')';
         var html = '<div class="agp-ec-flash"></div>';
@@ -460,10 +556,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         });
         html += '<div class="agp-ec-sweep" style="-webkit-mask-image:' + mask + ';mask-image:' + mask + ';">' +
             '<div class="agp-ec-band" style="animation:agp-ec-band-' + key + ' ' + T + ' linear both;"></div></div>';
-        var heart = fx.burst === 'heart';
-        for (var i = 0; i < 14; i++) {
+        var heart = fx.burst === 'heart', ember = fx.burst === 'ember';
+        for (var i = 0; i < (ember ? 22 : 14); i++) {
             var a = rnd(i) * 6.283, d = 18 + rnd(i + 30) * 30;
-            html += '<i class="' + (heart ? 'agp-ec-heart' : 'agp-ec-petal') + '" style="--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d * 0.6 + 6).toFixed(1) +
+            html += '<i class="' + (heart ? 'agp-ec-heart' : ember ? 'agp-ec-ember' : 'agp-ec-petal') + '" style="--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d * 0.6 + 6).toFixed(1) +
                 'cqw;--r:' + Math.round((rnd(i + 60) - 0.5) * 720) + 'deg;--s:' + (0.7 + rnd(i + 90) * 0.8).toFixed(2) +
                 ';--t:' + (1.5 + rnd(i + 120) * 0.8).toFixed(2) + 's;--d:' + (0.06 + rnd(i + 150) * 0.12).toFixed(2) + 's;">' + (heart ? HEART_SVG : '') + '</i>';
         }
@@ -473,9 +569,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             for (var k = 0; k < fx.floaters; k++) {
                 var t = 1.9 + rnd(k + 200) * 0.9, dl = 0.35 + rnd(k + 230) * 1.1;
                 var n = Math.max(1, Math.floor((stop - dl) / t));
-                html += '<i class="agp-ec-float" style="left:' + (14 + rnd(k + 260) * 72).toFixed(1) + '%;top:' + (62 + rnd(k + 290) * 26).toFixed(1) + '%;' +
+                html += '<i class="agp-ec-float' + (ember ? ' agp-ec-float-ember' : '') + '" style="left:' + (14 + rnd(k + 260) * 72).toFixed(1) + '%;top:' + (62 + rnd(k + 290) * 26).toFixed(1) + '%;' +
                     '--sx:' + ((rnd(k + 320) - 0.5) * 6).toFixed(1) + 'cqw;--r:' + Math.round((rnd(k + 350) - 0.5) * 40) + 'deg;' +
-                    '--t:' + t.toFixed(2) + 's;--d:' + dl.toFixed(2) + 's;--n:' + n + ';' + (k % 3 === 0 ? 'color:var(--p2,#e0457f);' : '') + '">' + HEART_SVG + '</i>';
+                    '--t:' + t.toFixed(2) + 's;--d:' + dl.toFixed(2) + 's;--n:' + n + ';' + (k % 3 === 0 ? 'color:var(--p2,#e0457f);' : '') + '">' + (ember ? '' : HEART_SVG) + '</i>';
             }
         }
         if (AGP.butterflies && fx.skin) {
@@ -552,12 +648,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             }
 
             var io = tpl.fx && tpl.fx.outroMs;
-            return '<div class="agp-elimcard' + (io ? ' agp-ec-io' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+            // tpl.fire: الصورة الأساسية core، والظهور انكشاف من تحت لفوق (agp-ec-rise).
+            var burning = fireOn(tpl);
+            var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl);
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
-                (reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl)) +
-                '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
+                burnTarget +
+                '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + (burning ? tpl.fire.core : tpl.image)) + '" alt="">' +
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
