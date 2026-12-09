@@ -212,6 +212,25 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#3a0a03',
             fallbackColor: '#ffcf5a'
         },
+        // الثعبان الأسود — منح محدود. WebP متحرك (480×716، 15 إطار/ثانية، 6 ثواني
+        // تتكرر بسلاسة) من مقطع Grok بخلفية خضراء: فُرّغ الأخضر، وانشالت إضاءة
+        // برتقالية وشرارات كانت على الخلفية وداخل الدائرة. الثعبان يلتف حول البطاقة
+        // ورأسه يتحرك طول الوقت. بدون صوت (بطلب صاحب المشروع). مقاس على الأصل
+        // 784×1168 وصُغّر بنفس النسبة: الدائرة مركزها 391,443 ونصف قطرها 200،
+        // الاسم باللوح الأول (190→595 × 710→765)، والتفاصيل باللوح الكبير (170→615 × 820→1000).
+        'black-serpent': {
+            image: 'win-card-black-serpent.webp',
+            width: 480,
+            height: 716,
+            photoHole: { x: 117, y: 149, w: 245, h: 245 },
+            holeBleed: 5,
+            nameBox: { x: 116, y: 435, w: 248, h: 34 },
+            detailBox: { x: 104, y: 503, w: 272, h: 110 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#ffd6d6 45%,#ff6a6a 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#ffc9c9 50%,#ff5a5a 100%)',
+            fallbackBg: '#1a0506',
+            fallbackColor: '#ff8a7a'
+        },
         // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
         // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
         // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
@@ -344,8 +363,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // (6.4cqw fits ~12 characters across nameBox.w).
     // zoom (اختياري): كرت أجنحته عريضة ولوحاته بالنص صغيرة ينعرض أكبر من مكانه
     // (240px بأغلب الألعاب) وهو بالوسط، والأجنحة تطلع برا المكان يمين ويسار.
+    // WIN_CARD_SCALE: كل بطاقات الفوز بكل الألعاب تنعرض أكبر بهالنسبة من مكانها
+    // (240px → 360px، وروليت الإقصاء 284 → 426) بطلب صاحب المشروع، بدون تعديل
+    // أي لعبة. كرت فيه zoom أكبر (الفينيق) ياخذ الأكبر منهم، ما يتضاعف.
+    var WIN_CARD_SCALE = 1.5;
     function zoomStyle(tpl) {
-        var z = Number(tpl.zoom);
+        var z = Math.max(WIN_CARD_SCALE, Number(tpl.zoom) || 1);
         if (!(z > 1)) return '';
         return 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;';
     }
