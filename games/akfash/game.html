@@ -270,11 +270,11 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
         <div style="position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse, {{ winner.ring }}, transparent 62%);filter:blur(30px);pointer-events:none"></div>
         <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;animation:pop .8s cubic-bezier(.2,1.3,.35,1)">
           <span style="display:flex;align-items:center;gap:10px;padding:10px 26px;border-radius:999px;border:1px solid {{ winner.bd }};background:{{ winner.soft }};font:600 26px 'IBM Plex Sans Arabic';color:{{ winner.color }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>{{ winner.score }} نقطة</span>
-          <span style="font:700 150px/1.05 'IBM Plex Sans Arabic';color:{{ winner.color }};text-shadow:0 0 60px {{ winner.ring }}">{{ winner.name }}</span>
-          <span style="font:700 56px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8">فاز بالمباراة</span>
+          <span style="font:700 {{ winner.nameFs }}px/1.05 'IBM Plex Sans Arabic';color:{{ winner.color }};text-shadow:0 0 60px {{ winner.ring }}">{{ winner.name }}</span>
+          <span style="font:700 {{ winner.titleFs }}px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8">فاز بالمباراة</span>
           <span style="font:500 24px 'IBM Plex Sans Arabic';color:#a8a3b5;text-align:center">{{ winner.stat }}</span>
         </div>
-        <div style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:24px;max-width:1560px">
+        <div data-win-cards style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:24px;max-width:{{ winner.maxW }}px;zoom:{{ winner.zoom }};flex-shrink:0">
           <sc-for list="{{ winner.players }}" as="p" hint-placeholder-count="6">
             <!-- بطاقة الفوز المملوكة (js/agp-win-card.js) تحل محل بطاقة اللاعب العادية بنفس المكان -->
             <sc-if value="{{ p.wcOn }}" hint-placeholder-val="{{ false }}">{{ p.wcEl }}</sc-if>
@@ -287,8 +287,11 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
             </div>
             </sc-if>
           </sc-for>
+          <sc-if value="{{ winner.more }}" hint-placeholder-val="{{ false }}">
+            <div style="align-self:center;padding:18px 30px;border-radius:22px;background:rgba(18,16,26,.75);border:1px solid {{ winner.bd }};font:700 30px 'IBM Plex Sans Arabic';color:{{ winner.color }}">{{ winner.more }}</div>
+          </sc-if>
         </div>
-        <div style="position:relative;display:flex;gap:18px">
+        <div data-win-btns style="position:relative;display:flex;gap:18px;flex-shrink:0">
           <button onClick="{{ newGame }}" style="height:72px;padding:0 56px;border:none;border-radius:999px;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 26px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 26px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>مباراة جديدة</button>
           <button onClick="{{ goLibrary }}" style="height:72px;padding:0 48px;border-radius:999px;display:flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 24px 'IBM Plex Sans Arabic';cursor:pointer;backdrop-filter:blur(10px)" style-hover="background:rgba(255,255,255,.09)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>خروج لمكتبة الألعاب</button>
         </div>
@@ -689,7 +692,7 @@ class Component extends DCLogic {
       showTimer:P==='play', timeLeft:sec, timerDeg:Math.max(0,tl)*360, timerColor:P==='play'&&sec<=5?'#f87171':'#a78bfa', centerGlow:reveal&&L.kind==='taken'?col(L.team)+'40':'rgba(124,58,237,.18)',
       showStart:P==='ready'&&!s.starting&&!s.winner&&!s.howto, howtoEl:P==='ready'&&s.howto&&!s.winner&&!s.starting?this.howtoEl():null, openHowto:this.openHowto, startMatch:this.startMatch, showHint:P==='play',
       showAutoJoin:true, toggleAutoJoin:this.toggleAutoJoin, autoJoinAria:String(s.autoJoin), autoJoinTrack:s.autoJoin?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.14)', autoJoinKnob:s.autoJoin?'21px':'3px', autoJoinBd:s.autoJoin?'rgba(167,139,250,.45)':'rgba(255,255,255,.1)', autoJoinBg:s.autoJoin?'rgba(139,92,246,.12)':'rgba(255,255,255,.03)',
-      joinEl:(()=>{ const n=s.joinQ[0]; if(!n) return null; const c=col(n.team), av=this.avItem(n.name,c);
+      joinEl:(()=>{ const n=s.joinQ[0]; if(!n||s.winner) return null; const c=col(n.team), av=this.avItem(n.name,c);
         return h('div',{key:n.id,style:{position:'fixed',top:96,left:'50%',marginLeft:-100,width:200,height:100,boxSizing:'border-box',zIndex:91,borderRadius:22,padding:'0 14px',display:'flex',alignItems:'center',gap:12,overflow:'hidden',pointerEvents:'none',
             background:`linear-gradient(180deg, ${c}47, #0c0b12)`,border:`1px solid ${c}99`,boxShadow:`0 10px 30px rgba(0,0,0,.6), 0 0 24px ${c}59`,animation:'slideDown .4s cubic-bezier(.2,1,.3,1)'}},
           h('span',{style:{width:64,height:64,flexShrink:0,borderRadius:'50%',position:'relative',overflow:'hidden',display:'grid',placeItems:'center',background:'linear-gradient(135deg, #7c3aed, #4c1d95)',border:'2px solid #c4b5fd',boxSizing:'border-box',font:"700 26px 'IBM Plex Sans Arabic'",color:'#fff'}},
@@ -705,9 +708,14 @@ class Component extends DCLogic {
           h('span',{style:{font:"700 300px/1 'IBM Plex Sans Arabic'",background:'linear-gradient(180deg, #ddd6fe, #8b5cf6)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent',filter:'drop-shadow(0 0 40px rgba(139,92,246,.5))'}},String(s.countdown)))):null,
       newGame:this.newGame, goLibrary:()=>{ this.snd('close'); location.href=FA.libraryUrl; },
       winner:s.winner?(()=>{ const w=s.winner, c=col(w.i), R=w.res, f=R.fastest, other=1-w.i;
-        return {name:w.name,score:w.score,color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
+        // شاشة الفوز لازم تبان كاملة: البطاقات تصغر حسب عددها (zoom) عشان الأزرار تحت تبقى ظاهرة
+        const all=s.teams[w.i].players, SHOW=40, shown=all.slice(0,SHOW), n=Math.max(1,shown.length), compact=n>7;
+        const avail=compact?540:480; let zoom=1;
+        for(;zoom>0.3;zoom-=0.02){ const per=Math.max(1,Math.floor(1584/(234*zoom))), rows=Math.ceil(n/per); if((rows*314-24)*zoom<=avail) break; }
+        zoom=+Math.max(0.3,zoom).toFixed(2);
+        return {name:w.name,nameFs:compact?100:150,titleFs:compact?44:56,zoom,maxW:Math.round(1560/zoom),more:all.length>SHOW?'و'+(all.length-SHOW)+' لاعب ثاني':'',score:w.score,color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
           stat:`${w.score} – ${R.scores[other]} ضد ${s.teams[other].name} · ${R.cards} كرت`+(f?` · أسرع لاعب: ${f.name} (متوسط ${(f.avgMs/1000).toFixed(1)} ث)`:''),
-          players:s.teams[w.i].players.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','صِدها'])}; })}; })():null, toast:s.toast,
+          players:shown.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','صِدها'])}; })}; })():null, toast:s.toast,
       lblDisp:s.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:s.logo?1:0, phOp:s.logo?0:1, phBorder:s.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), fx:this.buildFx(),
       onExit:()=>this.open('exitOpen'), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.shut('exitOpen'); this.newGame(); location.href=FA.libraryUrl; }, exitOpen:s.exitOpen,

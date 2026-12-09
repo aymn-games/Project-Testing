@@ -260,6 +260,9 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         var a3 = await answers(page, 0);
         await chat(page, 'noor', a3.right);
         await page.waitForSelector('text=noor جاب الكرت');
+        // فريق كبير: شاشة الفوز لازم تبان كاملة بالبطاقات والأزرار
+        for (var bi = 0; bi < 45; bi++) await chat(page, 'fan' + bi, 'صقر');
+        await wait(600);
         await page.click('text=إعدادات المباراة');
         var keys = await page.evaluate(function () { return Array.prototype.map.call(document.querySelectorAll('[data-set]'), function (e) { return e.getAttribute('data-set'); }); });
         assert.deepEqual(keys, ['team1', 'team2', 'target', 'cardSec', 'penalty', 'deck', 'maxPlayers', 'sound']);
@@ -277,6 +280,15 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await page.click('text=إنهاء المباراة وإعلان المتقدم');
         await page.waitForSelector('text=فاز بالمباراة');
         assert.ok(await page.isVisible('text=الصقور الذهبية'));
+        await wait(4500);
+        await page.screenshot({ path: path.join(OUT, '10-win-big-team.png') });
+        var fit = await page.evaluate(function () {
+            var H = innerHeight, W = innerWidth, out = [];
+            document.querySelectorAll('[data-win-btns] button, [data-win-cards] > *').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > H + 1 || r.top < 0 || r.left < 0 || r.right > W + 1) out.push(e.textContent.slice(0, 20) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom)); });
+            return { off: out, cards: document.querySelectorAll('[data-win-cards] > *').length };
+        });
+        assert.deepEqual(fit.off, [], 'winner screen fits the window: ' + fit.off.join(' | '));
+        assert.ok(fit.cards >= 40, 'big team shows its cards (' + fit.cards + ')');
         assert.deepEqual(errors, [], errors.join('\n'));
         await page.click('text=خروج لمكتبة الألعاب');
         await page.waitForURL(/games\.html/);
