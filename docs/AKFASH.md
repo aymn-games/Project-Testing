@@ -1,5 +1,7 @@
 # «صِدها» — دليل اللعبة
 
+(مخفية من مكتبة الألعاب: تنفتح من رابطها المباشر `games/akfash/index.html` بس. لإظهارها بالمكتبة أضفها لـ`REAL_GAMES` و`CARD_INFO` بـ`js/agp-games-library.js`.)
+
 (اسمها القديم «أكفش». المعرّف الداخلي `akfash` ما تغيّر: المجلد `games/akfash/` ومفاتيح التخزين `ak-*`.)
 
 تحدي **فريقين من شات البث**، بنفس قالب وترتيب «أسرع إجابة» (`games/fastest-answer`):
@@ -30,7 +32,7 @@
 | `tools/akfash/e2e.js` | اختبار متصفح للمسار كامل بتعليقات شات محاكاة |
 
 ملفات `core/` تشتغل بالمتصفح (`window.AKFASH.*`) وبـ Node (للاختبارات) بدون أي تغيير.
-وفي المنصة: `js/agp-games-library.js` (المكتبة)، و`GAME_NAMES` بـ`backend/websocket/ws-server.js` (اسمها بإحصائيات البث).
+وفي المنصة: `GAME_NAMES` بـ`backend/websocket/ws-server.js` (اسمها بإحصائيات البث).
 
 ## القاعدة الرياضية
 
