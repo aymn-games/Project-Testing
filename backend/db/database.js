@@ -1002,7 +1002,9 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-cowboy.png', display_name_ar: 'إطار الكاوبوي' },
     { image_filename: 'frame-fire-water.png', display_name_ar: 'إطار النار والماء' },
     // نار متحركة باللوبي (fire بقالبه بـjs/agp-player-card.js).
-    { image_filename: 'frame-phoenix-fire.png', display_name_ar: 'الفينيق الناري' }
+    { image_filename: 'frame-phoenix-fire.png', display_name_ar: 'الفينيق الناري' },
+    // إطار متحرك (WebP) — منح محدود، ضمن باكج «الثعبان الأسود».
+    { image_filename: 'frame-black-serpent.webp', display_name_ar: 'الثعبان الأسود (منح محدود)' }
 ].forEach(function (frame) {
     var exists = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(frame.image_filename);
     if (!exists) {
@@ -1025,7 +1027,9 @@ migrateSingleCardTable('user_win_cards');
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
     { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true },
     // إطار الاسم + بطاقة الإقصاء + بطاقة الفوز «الفينيق الناري».
-    { name: 'الفينيق الناري', frameImage: 'frame-phoenix-fire.png', cardKey: 'phoenix' }
+    { name: 'الفينيق الناري', frameImage: 'frame-phoenix-fire.png', cardKey: 'phoenix' },
+    // الثلاث قطع متحركة: إطار + بطاقة إقصاء (بصوت) + بطاقة فوز (بدون صوت).
+    { name: 'الثعبان الأسود (منح محدود)', frameImage: 'frame-black-serpent.webp', cardKey: 'black-serpent' }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);

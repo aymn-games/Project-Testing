@@ -608,7 +608,8 @@ var ELIM_CARD_CATALOG = [
   { key: 'operation', displayNameAr: 'بطاقة الإقصاء — عملية إقصاء (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-operation.png', limited: true },
   { key: 'red-lily', displayNameAr: 'بطاقة الإقصاء — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-red-lily.png', limited: true },
   { key: 'pink-kitty', displayNameAr: 'بطاقة الإقصاء — القطة الوردية (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-pink-kitty.png', limited: true },
-  { key: 'phoenix', displayNameAr: 'بطاقة الإقصاء — الفينيق الناري', imageFilename: 'assets/elim-cards/elim-card-phoenix.png' }
+  { key: 'phoenix', displayNameAr: 'بطاقة الإقصاء — الفينيق الناري', imageFilename: 'assets/elim-cards/elim-card-phoenix.png' },
+  { key: 'black-serpent', displayNameAr: 'بطاقة الإقصاء — الثعبان الأسود (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-black-serpent.webp', limited: true }
 ];
 
 function getElimCardCatalog() {
@@ -737,7 +738,8 @@ var WIN_CARD_CATALOG = [
   { key: 'red-lily', displayNameAr: 'بطاقة الفوز — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/win-cards/win-card-red-lily.png', limited: true },
   { key: 'hathat', displayNameAr: 'بطاقة الفوز — حتحت (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat.png', limited: true },
   { key: 'pink-kitty', displayNameAr: 'بطاقة الفوز — القطة الوردية (منح محدود)', imageFilename: 'assets/win-cards/win-card-pink-kitty.png', limited: true },
-  { key: 'phoenix', displayNameAr: 'بطاقة الفوز — الفينيق الناري', imageFilename: 'assets/win-cards/win-card-phoenix.png' }
+  { key: 'phoenix', displayNameAr: 'بطاقة الفوز — الفينيق الناري', imageFilename: 'assets/win-cards/win-card-phoenix.png' },
+  { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true }
 ];
 
 function getWinCardCatalog() {

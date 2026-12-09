@@ -265,6 +265,28 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // fire: البطاقة تنرسم من core (بدون أطراف النار) وفوقها flames تتموّج (fireFxHtml).
             fire: { core: 'elim-card-phoenix-core.webp', flames: 'elim-card-phoenix-flames.webp' }
         },
+        // الثعبان الأسود — منح محدود. WebP متحرك (876×524، 24 إطار/ثانية، 4 ثواني
+        // ويوقف على آخر إطار) من مقطع Grok بخلفية خضراء: فُرّغ الأخضر، وأُضيف
+        // فراغ شفاف 70px حوله، وتلاشت حواف القطع (جسم الثعبان من فوق والكريستالات
+        // من اليسار) بدل الخط المستقيم. الثعبان ينزل ويعض الدائرة اليسار (اللي
+        // انقصى) ~1.58 ثانية، وتنفجر الكريستالات حولها. الصوت صوت المقطع نفسه.
+        // replay: كل ظهور جديد يبدأ المقطع من أوله (شوف replaySrc).
+        // shatter: صورة اللي انقصى تومض وتتشقق مع العضة، وتتكسر قطع تطيح وتختفي.
+        'black-serpent': {
+            image: 'elim-card-black-serpent.webp',
+            width: 876,
+            height: 524,
+            actorHole: { x: 523, y: 168, w: 176, h: 176 },   // right circle
+            targetHole: { x: 175, y: 168, w: 176, h: 176 },  // left circle (the snake strikes it)
+            holeBleed: 8,
+            textBox: { x: 262, y: 377, w: 352, h: 34 },      // the dark band inside the bottom plate
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#ffd6d6 45%,#ff6a6a 100%)',
+            textFilter: 'drop-shadow(0 .12cqw .2cqw rgba(0,0,0,.95))',
+            avatarBg: '#140607',
+            sound: 'elim-card-black-serpent.mp3',
+            replay: true,
+            shatter: { hitMs: 1580, crackMs: 1650, breakMs: 1950 }
+        },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
         // 1642×958. «عملية إقصاء» مطبوعة باللوح الأوسط فبدون جملة. التاج على
@@ -400,6 +422,36 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
             '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
             '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
+            // tpl.shatter — صورة اللي انقصى: ومضة حمرا ورجفة مع العضة (--hit)، تبهت
+            // وتتشقق (--crack)، وبعدين تتكسر قطع تطيح وتختفي (--brk) ويبقى توهج غامق.
+            // القطع داخل الدائرة نفسها (تحت الإطار)، وكلها transform/opacity.
+            '.agp-ec-sh{position:absolute;inset:0;}',
+            '.agp-ec-sh-whole{position:absolute;inset:0;',
+            'animation:agp-ec-sh-hit .4s ease-out var(--hit) both,agp-ec-sh-fade .35s ease-out var(--crack) forwards,agp-ec-sh-gone 0s linear var(--brk) forwards;}',
+            '@keyframes agp-ec-sh-hit{0%{transform:none}20%{transform:translate(-3%,1%)}40%{transform:translate(3%,-2%)}60%{transform:translate(-2%,2%)}80%{transform:translate(2%,0)}100%{transform:none}}',
+            '@keyframes agp-ec-sh-fade{to{filter:grayscale(1) brightness(.72)}}',
+            '@keyframes agp-ec-sh-gone{to{opacity:0}}',
+            '.agp-ec-sh-flash{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;',
+            'background:radial-gradient(circle at 15% 50%,rgba(255,235,225,.9),rgba(255,40,40,.75) 45%,rgba(160,0,0,.5));',
+            'animation:agp-ec-sh-flash .45s ease-out var(--hit) both;}',
+            '@keyframes agp-ec-sh-flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}',
+            '.agp-ec-sh-cracks{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible;',
+            'animation:agp-ec-sh-gone 0s linear var(--brk) forwards;}',
+            '.agp-ec-sh-cracks path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;',
+            'animation:agp-ec-sh-draw .3s ease-out var(--crack) forwards;}',
+            '@keyframes agp-ec-sh-draw{to{stroke-dashoffset:0}}',
+            '.agp-ec-sh-shards{position:absolute;inset:0;opacity:0;animation:agp-ec-sh-on 0s linear var(--brk) forwards;}',
+            '@keyframes agp-ec-sh-on{to{opacity:1}}',
+            '.agp-ec-shard{position:absolute;inset:0;filter:grayscale(1) brightness(.72);',
+            'animation:agp-ec-shard var(--t) cubic-bezier(.35,.05,.75,.9) calc(var(--brk) + var(--d)) both;}',
+            '@keyframes agp-ec-shard{0%{opacity:1;transform:none}60%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.45)}}',
+            '.agp-ec-shard>*{position:absolute;inset:0;width:100%;height:100%;}',
+            '.agp-ec-shard img{object-fit:cover;display:block;}',
+            '.agp-ec-sh-ember{position:absolute;inset:0;z-index:0;opacity:0;pointer-events:none;',
+            'background:radial-gradient(circle,rgba(120,0,10,.55) 0%,rgba(60,0,6,.85) 60%,rgba(20,0,2,.95) 100%);',
+            'animation:agp-ec-sh-on .5s ease-out var(--brk) forwards,agp-ec-sh-ember 2.2s ease-in-out calc(var(--brk) + .5s) infinite;}',
+            '@keyframes agp-ec-sh-ember{0%,100%{filter:brightness(1)}50%{filter:brightness(1.6)}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-sh-flash,.agp-ec-sh-cracks,.agp-ec-sh-shards{display:none}.agp-ec-sh-whole{animation:agp-ec-sh-gone .4s ease-out var(--brk) forwards}}',
             '@media (prefers-reduced-motion:reduce){.agp-ec-flash,.agp-ec-pulse,.agp-ec-sweep,.agp-ec-petal,.agp-ec-heart,.agp-ec-ember,.agp-ec-float,.agp-ec-fire-layer,.agp-ec-warmth{display:none}.agp-ec-io,.agp-ec-rise{animation:none;-webkit-mask-image:none;mask-image:none}}',
             '.agp-elimcard-part{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}',
             '@media (prefers-reduced-motion:reduce){.agp-elimcard-glow{animation:none}.agp-elimcard-glow-sweep::before,.agp-elimcard-ring-spin{animation:none;opacity:0}}'
@@ -468,8 +520,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     function preload(tpl) {
-        var img = new Image();
-        img.src = ASSETS_BASE + tpl.image;
+        // replay: نحمّلها Blob بس (لو انفتحت بـImage تبدأ حركتها قبل الظهور).
+        if (tpl.replay) loadBlob(tpl);
+        else new Image().src = ASSETS_BASE + tpl.image;
         if (tpl.fire) [tpl.fire.core, tpl.fire.flames].forEach(function (f) { new Image().src = ASSETS_BASE + f; });
         audioFor(tpl);
     }
@@ -541,6 +594,94 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 '--sx:' + ((rnd(k + 320) - 0.5) * 4).toFixed(1) + 'cqw;--r:0deg;--t:' + t.toFixed(2) + 's;--d:' + dl.toFixed(2) + 's;--n:' + n + ';"></i>';
         }
         return html;
+    }
+
+    // tpl.shatter — قطع مثلثات (شبكة 4×4 مهزوزة شوي) تطير بعيد عن مكان العضة
+    // (يسار الدائرة) وتطيح لتحت. ثابتة (rnd) فنفس الكسر بكل مرة.
+    var SHARDS = (function () {
+        var G = 4, pts = [], out = [];
+        for (var r = 0; r <= G; r++) {
+            pts.push([]);
+            for (var c = 0; c <= G; c++) {
+                var j = function (v, i) { return (v === 0 || v === G) ? v / G * 100 : (v / G + (rnd(i) - 0.5) * 0.12) * 100; };
+                pts[r].push([j(c, r * 7 + c + 400), j(r, r * 11 + c + 500)]);
+            }
+        }
+        var imp = [12, 50];
+        for (r = 0; r < G; r++) {
+            for (c = 0; c < G; c++) {
+                var a = pts[r][c], b = pts[r][c + 1], d = pts[r + 1][c + 1], e = pts[r + 1][c];
+                [[a, b, d], [a, d, e]].forEach(function (t, k) {
+                    var cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+                    var dx = cx - imp[0], dy = cy - imp[1], dist = Math.sqrt(dx * dx + dy * dy) || 1, i = out.length;
+                    var sp = 30 + rnd(i + 600) * 35;
+                    out.push({
+                        poly: t.map(function (p) { return p[0].toFixed(1) + '% ' + p[1].toFixed(1) + '%'; }).join(','),
+                        dx: (dx / dist * sp).toFixed(1) + '%',
+                        dy: (dy / dist * sp * 0.6 + 45 + rnd(i + 650) * 35).toFixed(1) + '%',   // تطيح لتحت
+                        r: Math.round((rnd(i + 700) - 0.5) * 300) + 'deg',
+                        d: (dist / 100 * 0.18).toFixed(3) + 's',                             // القريبة من العضة أول
+                        t: (0.55 + rnd(i + 750) * 0.35).toFixed(2) + 's'
+                    });
+                });
+            }
+        }
+        return out;
+    }());
+    var CRACKS = ['M12 50 L30 44 L41 30 L55 24 L70 12', 'M12 50 L33 52 L50 47 L66 55 L88 50',
+        'M12 50 L27 63 L40 70 L47 86', 'M30 44 L34 30 L31 14', 'M50 47 L57 63 L72 74 L80 88', 'M41 30 L52 36 L60 33'];
+
+    function shatterHtml(player, tpl) {
+        var name = playerName(player);
+        var initials = escapeHtml(name.trim().slice(0, 2).toUpperCase() || '؟');
+        var fallback = '<div class="agp-elimcard-avatar-fallback">' + initials + '</div>';
+        var inner = player && player.avatarUrl
+            ? '<img src="' + escapeHtml(player.avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.parentNode.getAttribute(\'data-fallback\');">'
+            : fallback;
+        var s = tpl.shatter, fb = ' data-fallback="' + escapeHtml(fallback) + '"';
+        var paths = CRACKS.map(function (d) { return '<path d="' + d + '" pathLength="1"/>'; }).join('');
+        var shards = SHARDS.map(function (p) {
+            return '<div class="agp-ec-shard"' + fb + ' style="clip-path:polygon(' + p.poly + ');--dx:' + p.dx + ';--dy:' + p.dy +
+                ';--r:' + p.r + ';--d:' + p.d + ';--t:' + p.t + ';">' + inner + '</div>';
+        }).join('');
+        return '<div class="agp-elimcard-avatar" style="' + holeStyle(tpl.targetHole, tpl.holeBleed, tpl) +
+            (tpl.avatarBg ? 'background:' + tpl.avatarBg + ';' : '') + '">' +
+            '<div class="agp-ec-sh" style="--hit:' + s.hitMs + 'ms;--crack:' + s.crackMs + 'ms;--brk:' + s.breakMs + 'ms;">' +
+            '<div class="agp-ec-sh-ember"></div>' +
+            '<div class="agp-ec-sh-whole"' + fb + '>' + inner + '</div>' +
+            '<div class="agp-ec-sh-flash"></div>' +
+            '<svg class="agp-ec-sh-cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+            '<g stroke="rgba(255,40,30,.85)" stroke-width="2.6">' + paths + '</g><g stroke="#ffe6dc" stroke-width="1">' + paths + '</g></svg>' +
+            '<div class="agp-ec-sh-shards">' + shards + '</div>' +
+            '</div></div>';
+    }
+
+    // tpl.replay — صورة متحركة تمشي مرة وحدة (WebP بدون تكرار): المتصفح ما يعيد
+    // تشغيلها لو انعرضت من جديد بنفس الرابط (تكمل من مكانها أو توقف على آخر
+    // إطار). فنحمّل الملف مرة وحدة كـBlob، وكل ظهور جديد ياخذ رابط blob جديد
+    // فيبدأ من أوله بدون تحميل ثاني. إعادة رسم نفس الظهور (React) ترجع نفس
+    // الرابط، والظهور الجديد = لاعبين ثانيين أو ما انرسمت من REPLAY_GAP_MS.
+    var REPLAY_GAP_MS = 2500;
+    var _blobs = {}, _blobLoading = {}, _replay = {};
+    function loadBlob(tpl) {
+        var src = ASSETS_BASE + tpl.image;
+        if (_blobs[src] || _blobLoading[src] || typeof fetch !== 'function' || !window.URL || !URL.createObjectURL) return;
+        _blobLoading[src] = true;
+        fetch(src).then(function (r) { return r.ok ? r.blob() : null; })
+            .then(function (b) { if (b) _blobs[src] = b; _blobLoading[src] = false; })
+            .catch(function () { _blobLoading[src] = false; });
+    }
+    function replaySrc(tpl, key) {
+        var src = ASSETS_BASE + tpl.image, now = Date.now(), cur = _replay[src];
+        if (cur && cur.key === key && now - cur.last < REPLAY_GAP_MS) { cur.last = now; return cur.url; }
+        var url = _blobs[src] ? URL.createObjectURL(_blobs[src]) : src + (src.indexOf('?') < 0 ? '?' : '&') + 'r=' + now;
+        if (cur && /^blob:/.test(cur.url)) {
+            var old = cur.url;
+            setTimeout(function () { try { URL.revokeObjectURL(old); } catch (e) { /* ignore */ } }, 30000);
+        }
+        _replay[src] = { key: key, url: url, last: now };
+        loadBlob(tpl);
+        return url;
     }
 
     function fxHtml(key, tpl) {
@@ -650,13 +791,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var io = tpl.fx && tpl.fx.outroMs;
             // tpl.fire: الصورة الأساسية core، والظهور انكشاف من تحت لفوق (agp-ec-rise).
             var burning = fireOn(tpl);
-            var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl) : avatarHtml(target, tpl.targetHole, tpl);
+            var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl)
+                : tpl.shatter ? shatterHtml(target, tpl) : avatarHtml(target, tpl.targetHole, tpl);
+            var frameSrc = burning ? ASSETS_BASE + tpl.fire.core
+                : tpl.replay ? replaySrc(tpl, playerName(actor) + '|' + playerName(target) + '|' + reason) : ASSETS_BASE + tpl.image;
             return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
                 burnTarget +
-                '<img class="agp-elimcard-frame" src="' + escapeHtml(ASSETS_BASE + (burning ? tpl.fire.core : tpl.image)) + '" alt="">' +
+                '<img class="agp-elimcard-frame" src="' + escapeHtml(frameSrc) + '" alt="">' +
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
