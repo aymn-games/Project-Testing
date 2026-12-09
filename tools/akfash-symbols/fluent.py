@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-«أكفش» — تجهيز صور الرموز من Microsoft Fluent Emoji (نمط 3D، رخصة MIT).
+«صِدها» — تجهيز صور الرموز من Microsoft Fluent Emoji (نمط 3D، رخصة MIT).
 
 ينزّل صورة 3D لكل رمز من مستودع microsoft/fluentui-emoji، ويوسّط الرسمة داخل دائرة
 نصف قطرها 44.5% من الصورة (نفس قاعدة رسومات SVG بـ fit.js) فتتدوّر بأي زاوية بدون

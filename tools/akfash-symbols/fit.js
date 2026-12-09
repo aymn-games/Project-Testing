@@ -1,5 +1,5 @@
 /**
- * يقيس كل رسمة «أكفش» بالمتصفح (Playwright) ويكتب fit.json: مركز الرسمة الفعلي ومعامل
+ * يقيس كل رسمة «صِدها» بالمتصفح (Playwright) ويكتب fit.json: مركز الرسمة الفعلي ومعامل
  * التكبير اللي يخليها تملأ دائرة نصف قطرها 44.5 من 100.
  * التشغيل (بعد تعديل art.js):
  *   AKFASH_NOFIT=1 node tools/akfash-symbols/build.js && node tools/akfash-symbols/fit.js && node tools/akfash-symbols/build.js

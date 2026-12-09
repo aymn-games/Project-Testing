@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../../js/agp-dc-raw-guard.js"></script>
-<title>أكفش — ألعاب أيمن</title>
+<title>صِدها — ألعاب أيمن</title>
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-events.js"></script>
 <script src="../../js/agp-timer-manager.js"></script>
@@ -53,7 +53,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 @keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.86);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
 @keyframes joinBar{from{width:100%}to{width:0}}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
-/* كروت أكفش: الإطار الملوّن، الوجه الأبيض، الرموز، والكشف (--hc لون فريق صاحب الرمز) */
+/* كروت صِدها: الإطار الملوّن، الوجه الأبيض، الرموز، والكشف (--hc لون فريق صاحب الرمز) */
 /* ---------------------------------------------------------------- الكرت */
 .akc { position: relative; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 210deg, #ffb020, #ff5d73, #8f6bff, #36d1dc, #2fd27a, #ffb020); padding: 0;
     box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .15) inset; flex: none; }
@@ -141,7 +141,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 
   <div style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale({{ scale }});padding:108px 40px 36px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
     <div style="display:flex;justify-content:center;align-items:center;gap:14px">
-      <span style="display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);font:600 18px 'IBM Plex Sans Arabic';color:#c4b5fd"><span style="width:7px;height:7px;border-radius:50%;background:#a78bfa"></span>أكفش · الكرت {{ cardNo }}</span>
+      <span style="display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);font:600 18px 'IBM Plex Sans Arabic';color:#c4b5fd"><span style="width:7px;height:7px;border-radius:50%;background:#a78bfa"></span>صِدها · الكرت {{ cardNo }}</span>
       <span style="padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font:500 18px 'IBM Plex Sans Arabic';color:#a8a3b5">الفوز عند {{ target }} نقطة</span>
       <span style="padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font:500 18px 'IBM Plex Sans Arabic';color:#a8a3b5">وقت الكرت {{ cardSec }} ثانية</span>
     </div>
@@ -385,7 +385,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 // ============================================================
-//  أكفش — شاشة المباراة (فريقين، الإجابة بالشات)
+//  صِدها — شاشة المباراة (فريقين، الإجابة بالشات)
 //  الإعدادات (ak-setup) + اللاعبين من اللوبي (ak-roster + ak-players).
 //  منطق الكروت والإجابات كله في core/ak-match.js (مختبر بـ games/akfash/tests):
 //  كل فريق عنده كرت، وبالنص كرت مشترك. أي لاعب يكتب اسم الرمز المشترك بين كرت
@@ -605,8 +605,8 @@ class Component extends DCLogic {
       if(L.kind==='taken'){ const c=col(L.team), av=this.avItem(L.user,c); banner={user:L.user,text:`${L.user} جاب الكرت`,sub:`+1 ${s.teams[L.team].name} · ${(L.ms/1000).toFixed(1)} ث`,color:c,bg:c+'26',glow:c+'40',...av}; }
       else banner={user:'',text:'انتهى الوقت',sub:'الكرت احترق',color:'#f87171',bg:'rgba(248,113,113,.12)',glow:'rgba(248,113,113,.25)',avatar:'',imgOp:0,initial:'',avBg:''}; }
     else if(v.center) centerEl=this.cardEl('c-'+v.cardNo,v.center.layout,CENTER_SIZE,{enter:true,tag:'center'});
-    else centerEl=this.backEl('cb',CENTER_SIZE,'أكفش',P==='over'?'انتهت المباراة':'الكرت المشترك',null,'center');
-    const titles={ready:['أكفش','كل فريق ياخذ كرت والنص كرت مشترك'],play:['الكرت '+v.cardNo,'أسرع واحد ياخذه لفريقه'],taken:['الكرت '+(L&&L.cardNo),'الرمز الصحيح'],burned:['الكرت '+(L&&L.cardNo),'الرمز الصحيح'],error:['','كرت جديد…'],over:['انتهت المباراة','']};
+    else centerEl=this.backEl('cb',CENTER_SIZE,'صِدها',P==='over'?'انتهت المباراة':'الكرت المشترك',null,'center');
+    const titles={ready:['صِدها','كل فريق ياخذ كرت والنص كرت مشترك'],play:['الكرت '+v.cardNo,'أسرع واحد ياخذه لفريقه'],taken:['الكرت '+(L&&L.cardNo),'الرمز الصحيح'],burned:['الكرت '+(L&&L.cardNo),'الرمز الصحيح'],error:['','كرت جديد…'],over:['انتهت المباراة','']};
     const tl=P==='play'?v.msLeft/v.cardMs:(reveal?0:1);
     const eg=this.eventGroups();
     return { ...this.anims(), teams, centerEl, banner, cardNo:v.cardNo, target:v.target, cardSec:this.OPTS.cardSec,
@@ -632,7 +632,7 @@ class Component extends DCLogic {
       winner:s.winner?(()=>{ const w=s.winner, c=col(w.i), R=w.res, f=R.fastest, other=1-w.i;
         return {name:w.name,score:w.score,color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
           stat:`${w.score} – ${R.scores[other]} ضد ${s.teams[other].name} · ${R.cards} كرت`+(f?` · أسرع لاعب: ${f.name} (متوسط ${(f.avgMs/1000).toFixed(1)} ث)`:''),
-          players:s.teams[w.i].players.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','أكفش'])}; })}; })():null, toast:s.toast,
+          players:s.teams[w.i].players.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','صِدها'])}; })}; })():null, toast:s.toast,
       lblDisp:s.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:s.logo?1:0, phOp:s.logo?0:1, phBorder:s.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), fx:this.buildFx(),
       onExit:()=>this.open('exitOpen'), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.shut('exitOpen'); this.newGame(); location.href=FA.libraryUrl; }, exitOpen:s.exitOpen,

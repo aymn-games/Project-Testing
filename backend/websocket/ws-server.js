@@ -313,7 +313,7 @@ var GAME_NAMES = {
   'cowboy-duel': 'بلدة الكاوبوي', 'abyss': 'الهاوية', 'formula-race': 'فورمولا ون',
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
   'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة', 'kashfha': 'اكشفها',
-  'real-or-ai': 'حقيقية ولا ذكاء؟', 'akfash': 'أكفش'
+  'real-or-ai': 'حقيقية ولا ذكاء؟', 'akfash': 'صِدها'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/

@@ -1,6 +1,6 @@
 'use strict';
 
-// «أكفش»: صحة المجموعة الرياضية (المستوي الإسقاطي من الرتبة 7) — كل الأزواج، مو عينة.
+// «صِدها»: صحة المجموعة الرياضية (المستوي الإسقاطي من الرتبة 7) — كل الأزواج، مو عينة.
 var test = require('node:test');
 var assert = require('node:assert/strict');
 var Deck = require('../core/ak-deck');

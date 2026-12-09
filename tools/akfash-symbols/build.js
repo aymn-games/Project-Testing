@@ -1,5 +1,5 @@
 /**
- * يكتب رسومات «أكفش» كملفات SVG مستقلة: games/akfash/assets/symbols/<key>.svg
+ * يكتب رسومات «صِدها» كملفات SVG مستقلة: games/akfash/assets/symbols/<key>.svg
  * المصدر: tools/akfash-symbols/art.js. التشغيل: node tools/akfash-symbols/build.js
  */
 'use strict';

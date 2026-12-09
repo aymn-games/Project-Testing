@@ -1,4 +1,4 @@
-# مصادر صور رموز «أكفش»
+# مصادر صور رموز «صِدها»
 
 - ملفات `*.webp` بهذا المجلد: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) بنمط 3D، معدّلة (توسيط وتصغير وتحويل WebP) بـ`tools/akfash-symbols/fluent.py`. رخصتها MIT، ونصها تحت.
 - `dallah.svg` و`kingdomtower.svg` و`cone.svg` (والملفات `.svg` الباقية): رسومات أصلية للمشروع من `tools/akfash-symbols/art.js`.

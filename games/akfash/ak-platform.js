@@ -1,5 +1,5 @@
 /**
- * أكفش — ربط شاشات اللعبة بالمنصة (نسخة من games/fastest-answer/fa-platform.js،
+ * صِدها — ربط شاشات اللعبة بالمنصة (نسخة من games/fastest-answer/fa-platform.js،
  * ومفاتيح التخزين خاصة باللعبة: ak-setup / ak-roster / ak-players / ak-auto-join).
  *
  * الشاشات الثلاث (index.html الإعدادات، lobby.html اللوبي، game.html
