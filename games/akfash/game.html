@@ -51,48 +51,47 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 @keyframes slideUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px) scale(.97)}}
 @keyframes popOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9)}}
 @keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.86);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
-.akh-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 40%,rgba(76,29,149,.35),rgba(4,3,9,.88) 70%);backdrop-filter:blur(12px);animation:fade .3s ease}
-.akh{width:min(1120px,100%);max-height:calc(100dvh - 32px);box-sizing:border-box;padding:3px;border-radius:34px;background:linear-gradient(140deg,#c4b5fd,#7c3aed 30%,#1e1533 55%,#38bdf8 85%,#a5f3fc);box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 120px rgba(124,58,237,.28);animation:pop .55s cubic-bezier(.2,1.2,.4,1);display:flex}
-.akh-in{flex:1;overflow:auto;border-radius:31px;padding:clamp(20px,2.4vw,36px) clamp(20px,3vw,44px);background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.30),transparent 55%),linear-gradient(180deg,#151027,#0b0914 60%,#0d0a18);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-.akh-head{display:flex;flex-direction:column;align-items:center;gap:8px}
-.akh-eyebrow{padding:6px 16px;border-radius:999px;font:800 14px 'IBM Plex Sans Arabic';letter-spacing:.5px;color:#ddd6fe;background:rgba(124,58,237,.22);border:1.5px solid rgba(167,139,250,.5)}
-.akh-title{font:800 clamp(30px,3vw,46px) 'IBM Plex Sans Arabic',sans-serif;color:#fff;text-shadow:0 4px 30px rgba(124,58,237,.5)}
-.akh-title em{font-style:normal;background:linear-gradient(90deg,#c4b5fd,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
-.akh-stage{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:clamp(14px,3vw,48px);margin:clamp(14px,1.8vw,24px) 0;padding:26px 18px 20px;border-radius:26px;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.07),transparent 65%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:2px solid rgba(255,255,255,.08)}
-.akh-team,.akh-center{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
-.akh-team{margin-top:34px}
-.akh-halo{position:absolute;top:-8%;left:50%;width:120%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c,#a78bfa) 38%,transparent),transparent 62%);filter:blur(8px);pointer-events:none}
-.akh-team .akc,.akh-center .akc{position:relative;box-shadow:0 18px 40px rgba(0,0,0,.55)}
-.akh-plate{position:relative;display:flex;align-items:center;gap:10px;padding:8px 20px;border-radius:14px;font:800 21px 'IBM Plex Sans Arabic';color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#120e1f),color-mix(in srgb,var(--c) 18%,#0b0914));border:2px solid var(--c);box-shadow:0 8px 24px color-mix(in srgb,var(--c) 30%,transparent)}
-.akh-plate-c{--c:#a78bfa;background:linear-gradient(180deg,#2a2045,#15102a);border-color:rgba(255,255,255,.22)}
-.akh-dot{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
-.akh-shared{position:relative;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border-radius:999px;background:rgba(10,8,18,.85);border:2px dashed var(--c);font:700 16px 'IBM Plex Sans Arabic';color:#cbc5d8}
-.akh-shared img{width:32px;height:32px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
-.akh-shared b{font-weight:800;font-size:19px;color:var(--c)}
-.akh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.akh-tile{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,#120e1f),#0f0c1a);border:2px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);opacity:0;animation:rise .5s cubic-bezier(.2,1.2,.4,1) forwards}
-.akh-ic{flex-shrink:0;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#0b0914;background:linear-gradient(135deg,#fff,var(--c));box-shadow:0 8px 20px color-mix(in srgb,var(--c) 40%,transparent)}
-.akh-ic svg{width:28px;height:28px}
-.akh-tt{display:flex;align-items:center;gap:8px;font:800 21px 'IBM Plex Sans Arabic';color:#fff}
-.akh-tt span{font-size:15px;color:var(--c)}
-.akh-tx{font:600 16px/1.5 'IBM Plex Sans Arabic';color:#c9c4d6;margin-top:2px}
-.akh-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:13px 18px;border-radius:18px;background:linear-gradient(90deg,rgba(251,191,36,.14),rgba(251,191,36,.05));border:2px solid rgba(251,191,36,.5);font:700 18px 'IBM Plex Sans Arabic';color:#fdf3d7}
-.akh-note-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#1a1204;background:#fbbf24}
-.akh-note-ic svg{width:20px;height:20px}
-.akh-note em{font-style:normal;padding:3px 14px;border-radius:10px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);color:#fff;font-weight:800}
-.akh-arr{color:#fbbf24;font-weight:800}
-.akh-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;flex-wrap:wrap}
-.akh-ok{height:66px;min-width:280px;padding:0 50px;border-radius:20px;cursor:pointer;border:2px solid rgba(255,255,255,.25);color:#fff;font:800 26px 'IBM Plex Sans Arabic';background:linear-gradient(135deg,#8b5cf6,#6d28d9 60%,#5b21b6);box-shadow:0 14px 36px rgba(124,58,237,.5),inset 0 1px 0 rgba(255,255,255,.3);transition:filter .2s,transform .2s}
-.akh-ok:hover{filter:brightness(1.12);transform:translateY(-2px)}
-.akh-chk{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font:700 19px 'IBM Plex Sans Arabic';color:#e7e3ef;user-select:none;position:relative;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.1)}
+.akh-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:rgba(3,2,8,.82);backdrop-filter:blur(14px) saturate(1.2);animation:fade .3s ease}
+.akh{position:relative;width:min(1040px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:clamp(24px,3vw,44px) clamp(22px,3.4vw,52px) clamp(20px,2.4vw,32px);border-radius:32px;isolation:isolate;
+  background:radial-gradient(120% 60% at 50% 0%,#2a1a52 0%,rgba(42,26,82,0) 60%),radial-gradient(60% 50% at 100% 100%,rgba(56,189,248,.10),transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(167,139,250,.12),transparent 70%),#0e0b18;
+  border:2px solid rgba(196,181,253,.22);box-shadow:0 0 0 6px rgba(124,58,237,.08),0 50px 120px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.10);animation:pop .55s cubic-bezier(.2,1.2,.4,1)}
+.akh::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:22px 22px;-webkit-mask:linear-gradient(180deg,#000 0%,transparent 70%);mask:linear-gradient(180deg,#000 0%,transparent 70%);pointer-events:none}
+.akh-head{text-align:center}
+.akh-head h2{margin:0;font:800 clamp(32px,3.2vw,48px)/1.15 'IBM Plex Sans Arabic',sans-serif;color:#fff;letter-spacing:-.5px}
+.akh-head p{margin:8px 0 0;font:600 18px 'IBM Plex Sans Arabic';color:#a9a2bb}
+.akh-scene{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:clamp(18px,3.6vw,56px);margin:clamp(18px,2.4vw,30px) 0 clamp(20px,2.4vw,30px);padding-bottom:6px}
+.akh-scene::before{content:'';position:absolute;left:6%;right:6%;bottom:58px;height:120px;border-radius:50%;background:radial-gradient(closest-side,rgba(167,139,250,.22),transparent);filter:blur(6px);z-index:-1}
+.akh-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.akh-fig .akc{box-shadow:0 22px 40px rgba(0,0,0,.55)}
+.akh-side .akc{box-shadow:0 22px 40px rgba(0,0,0,.55),0 0 50px color-mix(in srgb,var(--c) 35%,transparent)}
+.akh-fig figcaption{display:flex;flex-direction:column;align-items:center;gap:8px}
+.akh-fig strong{font:800 22px 'IBM Plex Sans Arabic';color:var(--c,#fff)}
+.akh-mid strong{color:#fff;padding:6px 18px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14)}
+.akh-sym{display:flex;align-items:center;gap:8px;padding:5px 16px 5px 6px;border-radius:999px;font:800 18px 'IBM Plex Sans Arabic';color:#fff;background:color-mix(in srgb,var(--c) 22%,#0e0b18);border:2px solid var(--c)}
+.akh-sym img{width:32px;height:32px;padding:2px;border-radius:50%;background:#d6d0df}
+.akh-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;border-top:2px solid rgba(255,255,255,.07);border-bottom:2px solid rgba(255,255,255,.07)}
+.akh-steps li{display:flex;align-items:center;gap:16px;padding:18px 8px}
+.akh-steps li+li{border-right:2px solid rgba(255,255,255,.07);padding-right:28px}
+.akh-steps b{flex-shrink:0;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font:800 24px 'IBM Plex Sans Arabic';color:#fff;background:linear-gradient(145deg,#a78bfa,#6d28d9);box-shadow:0 10px 24px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.akh-steps strong{display:block;font:800 21px 'IBM Plex Sans Arabic';color:#fff}
+.akh-steps span{display:block;margin-top:3px;font:600 16.5px 'IBM Plex Sans Arabic';color:#a9a2bb}
+.akh-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0 0;font:700 18px 'IBM Plex Sans Arabic';color:#f5e9c8}
+.akh-note i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#1a1204;background:#fbbf24;box-shadow:0 6px 18px rgba(251,191,36,.35)}
+.akh-note i svg{width:19px;height:19px}
+.akh-note em{font-style:normal;padding:3px 14px;border-radius:10px;color:#fff;font-weight:800;background:rgba(251,191,36,.14);border:2px solid rgba(251,191,36,.45)}
+.akh-note span{color:#fbbf24;font-weight:800}
+.akh-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
+.akh-ok{height:64px;min-width:250px;padding:0 48px;border-radius:18px;cursor:pointer;border:none;color:#fff;font:800 25px 'IBM Plex Sans Arabic';background:linear-gradient(135deg,#9b6cfb,#6d28d9);box-shadow:0 14px 34px rgba(124,58,237,.5),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.2);transition:filter .2s,transform .2s}
+.akh-ok:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.akh-chk{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font:700 19px 'IBM Plex Sans Arabic';color:#ddd8e8;user-select:none;position:relative}
 .akh-chk input{position:absolute;opacity:0;pointer-events:none}
-.akh-box{width:30px;height:30px;border-radius:9px;border:2.5px solid rgba(255,255,255,.5);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.akh-box{width:30px;height:30px;border-radius:9px;border:2.5px solid rgba(255,255,255,.45);display:grid;place-items:center;transition:background .2s,border-color .2s}
 .akh-box svg{width:19px;height:19px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s}
 .akh-chk input:checked+.akh-box{background:#7c3aed;border-color:#c4b5fd}
 .akh-chk input:checked+.akh-box svg{opacity:1;transform:none}
 .akh-chk input:focus-visible+.akh-box{outline:3px solid #c4b5fd;outline-offset:2px}
-@media (max-width:900px){.akh-stage{zoom:.6}.akh-tiles{grid-template-columns:1fr}.akh-foot{justify-content:center}}
-@media (prefers-reduced-motion:reduce){.akh,.akh-tile{animation:none;opacity:1}}
+@media (max-width:900px){.akh-scene{zoom:.6}.akh-steps{grid-template-columns:1fr}.akh-steps li+li{border-right:none;border-top:2px solid rgba(255,255,255,.07);padding-right:8px}.akh-foot{justify-content:center}}
+@media (prefers-reduced-motion:reduce){.akh{animation:none}}
 @keyframes joinBar{from{width:100%}to{width:0}}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
 /* كروت صِدها: الإطار الملوّن، الوجه الأبيض، الرموز، والكشف (--hc لون فريق صاحب الرمز) */
@@ -592,30 +591,24 @@ class Component extends DCLogic {
       t1=['lion','banana','camera','boat','heart','key','owl','tent'].map(id);
     const lay=this._howLay||(this._howLay={c:L.layoutCard(center,'hc354'),t0:L.layoutCard(t0,'howto:t150'),t1:L.layoutCard(t1,'h1197')});
     const T=this.state.teams;
-    const svg=(d,o={})=>h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2.4,strokeLinecap:'round',strokeLinejoin:'round',...o},...[].concat(d).map((x,i)=>h('path',{key:i,d:x})));
-    const team=(k,l,sid,c,name)=>h('div',{key:k,className:'akh-team',style:{'--c':c}},
-      h('div',{className:'akh-halo'}),
-      this.cardEl('h-'+k,l,196,{ring:this.teamRing(c),hits:{[sid]:c}}),
-      h('div',{className:'akh-plate'},h('span',{className:'akh-dot'}),name),
-      h('div',{className:'akh-shared'},h('img',{src:Match.assetOf(sid),alt:''}),h('span',null,'المشترك'),h('b',null,Match.symbolName(sid))));
-    const tile=(n,c,icon,title,text)=>h('div',{className:'akh-tile',style:{'--c':c,animationDelay:(.15+n*.1)+'s'}},
-      h('div',{className:'akh-ic'},icon),h('div',null,h('div',{className:'akh-tt'},h('span',null,n),title),h('div',{className:'akh-tx'},text)));
-    const check=svg('M5 12.5l4.5 4.5L19 7.5',{stroke:'#fff',strokeWidth:3.4});
-    return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('div',{className:'akh'},h('div',{className:'akh-in'},
-      h('div',{className:'akh-head'},h('span',{className:'akh-eyebrow'},'قبل ما تبدأ'),h('div',{className:'akh-title'},'طريقة لعب ',h('em',null,'صِدها'))),
-      h('div',{className:'akh-stage'},
+    const team=(k,l,sid,c,name)=>h('figure',{key:k,className:'akh-fig akh-side',style:{'--c':c}},
+      this.cardEl('h-'+k,l,190,{ring:this.teamRing(c),hits:{[sid]:c}}),
+      h('figcaption',null,h('strong',null,name),h('span',{className:'akh-sym'},h('img',{src:Match.assetOf(sid),alt:''}),Match.symbolName(sid))));
+    const check=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'#fff',strokeWidth:3.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M5 12.5l4.5 4.5L19 7.5'}));
+    const warn=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M12 3l10 18H2z'}),h('path',{d:'M12 10v5'}),h('path',{d:'M12 18h.01'}));
+    return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('section',{className:'akh'},
+      h('header',{className:'akh-head'},h('h2',null,'طريقة اللعب'),h('p',null,'رمز واحد يجمع كرت فريقك بالكرت اللي بالنص')),
+      h('div',{className:'akh-scene'},
         team('t0',lay.t0,CAR,c0,T[0].name),
-        h('div',{className:'akh-center'},h('div',{className:'akh-halo'}),this.cardEl('h-c',lay.c,262,{hits:{[CAR]:c0,[LION]:c1}}),h('div',{className:'akh-plate akh-plate-c'},'الكرت المشترك'))
-        ,team('t1',lay.t1,LION,c1,T[1].name)),
-      h('div',{className:'akh-tiles'},
-        tile(1,'#a78bfa',svg(['M4 5h16v11H9l-5 4z','M8 10h8']),'ادخل فريقك','اكتب كلمة فريقك بالشات'),
-        tile(2,'#38bdf8',svg(['M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z','M21 21l-5.2-5.2']),'لاقِ الرمز','اللي بكرتك وبالكرت المشترك'),
-        tile(3,'#fbbf24',svg(['M8 21h8','M12 17v4','M7 4h10v5a5 5 0 0 1-10 0z','M17 5h3v2a3 3 0 0 1-3 3','M7 5H4v2a3 3 0 0 0 3 3']),'اكتب اسمه','الأسرع ياخذ الكرت ويزيد نقطة')),
-      h('div',{className:'akh-note'},h('span',{className:'akh-note-ic'},svg(['M12 3l10 18H2z','M12 10v5','M12 18h.01'])),
-        h('span',null,'لو الاسم محظور بتيك توك اكتب اسمه البديل:'),h('em',null,'أسد'),h('span',{className:'akh-arr'},'←'),h('em',null,'سبع')),
-      h('div',{className:'akh-foot'},
+        h('figure',{className:'akh-fig akh-mid'},this.cardEl('h-c',lay.c,250,{hits:{[CAR]:c0,[LION]:c1}}),h('figcaption',null,h('strong',null,'الكرت المشترك'))),
+        team('t1',lay.t1,LION,c1,T[1].name)),
+      h('ol',{className:'akh-steps'},
+        h('li',null,h('b',null,'1'),h('div',null,h('strong',null,'لاقِ الرمز المشترك'),h('span',null,'بين كرت فريقك والكرت اللي بالنص'))),
+        h('li',null,h('b',null,'2'),h('div',null,h('strong',null,'اكتب اسمه بالشات'),h('span',null,'الأسرع ياخذ الكرت لفريقه ويزيد نقطة')))),
+      h('p',{className:'akh-note'},h('i',null,warn),'لو الاسم محظور بتيك توك اكتب اسمه البديل',h('em',null,'أسد'),h('span',null,'←'),h('em',null,'سبع')),
+      h('footer',{className:'akh-foot'},
         h('label',{className:'akh-chk'},h('input',{type:'checkbox',checked:!!this.state.howtoNever,onChange:e=>this.setState({howtoNever:e.target.checked})}),h('span',{className:'akh-box'},check),'لا تظهر مرة أخرى'),
-        h('button',{className:'akh-ok',onClick:()=>this.closeHowto()},'فهمت')))));
+        h('button',{className:'akh-ok',onClick:()=>this.closeHowto()},'فهمت'))));
   }
   teamRing(c){ return `conic-gradient(from 210deg, ${c}, ${c}88, ${c}, ${c}55, ${c})`; }
 
