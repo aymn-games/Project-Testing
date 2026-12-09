@@ -1023,7 +1023,9 @@ migrateSingleCardTable('user_win_cards');
     { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat', noElimCard: true },
     { name: 'القطة الوردية (منح محدود)', frameImage: 'frame-pink-kitty.png', cardKey: 'pink-kitty' },
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
-    { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true }
+    { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true },
+    // إطار الاسم + بطاقة الإقصاء + بطاقة الفوز «الفينيق الناري».
+    { name: 'الفينيق الناري', frameImage: 'frame-phoenix-fire.png', cardKey: 'phoenix' }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);
