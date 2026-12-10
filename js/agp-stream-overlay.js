@@ -352,7 +352,9 @@
     /** يحط العنصر بموقعه داخل الإطار F، ويزحزحه بصرياً بس لو طلع جزء منه برّاه. */
     function place(n, p, F) {
         var W = F.w, H = F.h;
-        var hw = n.offsetWidth / 2 + 4, hh = n.offsetHeight / 2 + 4;
+        // هامش الحافة بنسبة الإطار (مو بكسل ثابت)، عشان العنصر يطلع بنفس المكان بالمعاينة الصغيرة وبشاشة البث
+        var m = 4 * Math.max(W, H) / 1920;
+        var hw = n.offsetWidth / 2 + m, hh = n.offsetHeight / 2 + m;
         n.style.left = (hw * 2 >= W ? W / 2 : clamp(p.x * W, hw, W - hw)) + 'px';
         n.style.top = (hh * 2 >= H ? H / 2 : clamp(p.y * H, hh, H - hh)) + 'px';
     }
@@ -3578,7 +3580,9 @@
     function diagAlert(result) { var d = diagBase(); d.last = result; d.lastAt = Date.now(); }
     function diagParam() {
         var d = diagBase();
-        return '&dg=' + encodeURIComponent([d.mp4, d.webm, d.gl, d.last, d.lastAt ? Math.round((Date.now() - d.lastAt) / 1000) : ''].join('|'));
+        // آخر خانة: مقاس الصفحة الفعلي بتطبيق البث (العرض×الطول) — المحرر يقارنه بالقالب وينبّه لو مو مطابق
+        return '&dg=' + encodeURIComponent([d.mp4, d.webm, d.gl, d.last, d.lastAt ? Math.round((Date.now() - d.lastAt) / 1000) : '',
+            Math.round(viewW()) + 'x' + Math.round(viewH())].join('|'));
     }
 
     function runTests() {
