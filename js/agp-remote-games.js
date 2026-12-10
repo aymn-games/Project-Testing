@@ -43,6 +43,7 @@
         { id: 'fastest-answer', name: 'أسرع إجابة', icon: '⚡', url: 'games/fastest-answer/index.html', ready: true },
         { id: 'lamha', name: 'محِك العقول', icon: '🧠', url: 'games/lamha/index.html', ready: true },
         { id: 'kashfha', name: 'اكشفها', icon: '🔤', url: 'games/kashfha/index.html', ready: true },
+        { id: 'akfash', name: 'صِدها', icon: '👀', url: 'games/akfash/index.html', ready: true },
         { id: 'letters-cell', name: 'خلية الحروف', icon: '🐝', url: 'games/letters-cell/index.html', ready: true },
         { id: 'word-hive', name: 'كوّن كلمة', icon: '🍯', url: 'games/word-hive/index.html', ready: true },
         { id: 'word-chain', name: 'سلسلة الكلمات', icon: '🔗', url: 'games/word-chain/index.html', ready: true },
