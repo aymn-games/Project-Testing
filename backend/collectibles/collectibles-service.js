@@ -740,7 +740,8 @@ var WIN_CARD_CATALOG = [
   { key: 'hathat', displayNameAr: 'بطاقة الفوز — حتحت (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat.png', limited: true },
   { key: 'pink-kitty', displayNameAr: 'بطاقة الفوز — القطة الوردية (منح محدود)', imageFilename: 'assets/win-cards/win-card-pink-kitty.png', limited: true },
   { key: 'phoenix', displayNameAr: 'بطاقة الفوز — الفينيق الناري', imageFilename: 'assets/win-cards/win-card-phoenix.png' },
-  { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true }
+  { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true },
+  { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.png', limited: true }
 ];
 
 function getWinCardCatalog() {
@@ -1945,8 +1946,7 @@ function burnCode(rawCode) {
 // الأدمن، فما يطلع بالأكواد الجماعية (أكواده الخاصة والمنح اليدوي عادي).
 var REPO_CUSTOM_FRAMES = [
   ['frame-joker-circus.svg', 'إطار الجوكر'],
-  ['frame-naif.png', 'إطار نايف', true],
-  ['frame-spider-hero.png', 'إطار سبايدر', true]
+  ['frame-naif.png', 'إطار نايف', true]
 ];
 
 (function ensureRepoCustomFrames() {
