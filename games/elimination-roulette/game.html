@@ -538,6 +538,7 @@ class Component extends DCLogic {
       commands:[
       { names:['لف','دور','ابدأ','ابدا'], desc:'يلف العجلة (جولة جديدة)', label:'لف العجلة 🎡', tone:'primary', when:()=>!S().winOpen&&!this.busy(), run:()=>{ const s=this.state; if(s.winOpen) return {ok:false,msg:'المباراة انتهت — !اعادة أو !جديدة'};
         if(this.busy()) return {ok:false,msg:'انتظر لين يخلص الدور الحالي'}; const err=RC.captureToast(this,()=>this.spin()); return err?{ok:false,msg:err}:'العجلة تلف 🎡'; } },
+      { names:['ترتيب','خلط','عشوائي'], desc:'يخلط ترتيب اللاعبين على العجلة', label:'ترتيب عشوائي', icon:'🔀', when:()=>!S().winOpen&&!this.busy(), run:()=>{ if(S().players.length<2) return {ok:false,msg:'تحتاج لاعبين اثنين على الأقل'}; this.shuffle(); return 'تم خلط ترتيب اللاعبين'; } },
       { names:['تلقائي','اوتو'], args:'[تشغيل / ايقاف]', desc:'اللف التلقائي بعد كل دور', section:'المباراة', ui:{type:'toggle',get:()=>!!S().auto}, run:arg=>{ const s=this.state, v=onOff(arg,s.auto); if(v==null) return {ok:false,msg:'تلقائي: تشغيل أو ايقاف'};
         if(s.winOpen) return {ok:false,msg:'المباراة انتهت'}; if(v!==!!s.auto) this.toggleAuto(); return 'اللف التلقائي: '+(v?'تشغيل':'ايقاف'); } },
       { names:['اقصاء','اقص','طرد'], args:'<رقم أو اسم>', desc:'إقصاء لاعب يدوياً (بدون اسم: يقصي صاحب الدور)', label:'إقصاء لاعب', tone:'danger', pick:()=>S().players.slice(), when:()=>!S().winOpen, run:arg=>{ const s=this.state; if(s.winOpen) return {ok:false,msg:'المباراة انتهت'};

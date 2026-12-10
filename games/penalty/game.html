@@ -1048,6 +1048,11 @@
                   when: function () { return M && M.state && !M.ended && M.state.phase !== 'over' && mineNames().length > 0; }, pick: function () { return mineNames().map(function (x) { return x.n; }); },
                   run: function (arg) { var q = RC.norm(arg), l = mineNames(), p = l.filter(function (x) { return RC.norm(x.n) === q; })[0] || l.filter(function (x) { return RC.norm(x.n).indexOf(q) === 0; })[0];
                     if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; action('kick', { name: p.n, side: p.side }); return 'انقصى ' + p.n; } },
+                { names: ['الصوت', 'الاصوات'], args: '[تشغيل / ايقاف]', desc: 'صوت المباراة (والمقدمة)', section: 'الصوت', ui: { type: 'toggle', get: function () { return !!snd; } },
+                  run: function (arg) { var v = String(arg || '').trim() ? RC.parseBool(arg) : !snd; if (v == null) return { ok: false, msg: 'الصوت: تشغيل أو ايقاف' }; setSound(v); return 'الصوت: ' + (v ? 'تشغيل' : 'ايقاف'); } },
+                { names: ['مستوى الصوت', 'قوة الصوت'], args: '<0 - 100>', desc: 'قوة الصوت', section: 'الصوت', ui: { type: 'number', min: 0, max: 100, step: 10, get: function () { return vol; } },
+                  run: function (arg) { var n = RC.toInt(arg); if (n == null || isNaN(n)) return { ok: false, msg: 'قوة الصوت: رقم من 0 لـ 100' }; n = Math.max(0, Math.min(100, n));
+                    var el = $('vol'); el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); return 'قوة الصوت: ' + n + '%'; } },
                 { names: ['خروج', 'انسحاب'], label: 'خروج من المباراة', tone: 'danger', get confirm() { return SOLO ? 'تنهي المباراة وتطلع؟' : 'تنسحب من المباراة؟ المباراة بتنتهي للطرفين.'; },
                   when: function () { return !!M; }, run: function () { setTimeout(function () { closeAndGo(M && M.state && M.state.phase === 'over' ? LIBRARY : HUB); }, 500); return 'خروج'; } }
             ] });
