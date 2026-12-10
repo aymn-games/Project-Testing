@@ -383,7 +383,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function cardHtml(player) {
         if (AGP.playerCard && typeof AGP.playerCard.renderHtml === 'function') {
             try {
-                var html = AGP.playerCard.renderHtml({ id: player.id, name: player.name, avatarUrl: player.avatarUrl, frame: player.frame }, { showFrame: true, basePath: ROOT });
+                var html = AGP.playerCard.renderHtml({ id: player.id, name: player.name, avatarUrl: player.avatarUrl, frame: player.frame }, { showFrame: true, fullFrame: true, basePath: ROOT });
                 if (html) return html;
             } catch (e) { /* fall back to the simple card */ }
         }
