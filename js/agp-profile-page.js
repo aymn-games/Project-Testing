@@ -1204,6 +1204,18 @@
         });
         return b;
       }));
+      // لون حر: أي لون يختاره اللاعب (#rrggbb) — المؤثرات والتوهّج تتلوّن عليه (resolveColor بـagp-entrance.js).
+      var isHex = /^#[0-9a-f]{6}$/i.test(e.color || '');
+      var picker = h('input', { type: 'color', value: isHex ? e.color : ((ENT_COLORS[e.color || cat.colors[0]] || [])[1] || '#ff6fb4'), 'aria-label': 'لون حر للدخولية',
+        style: 'width:26px;height:22px;padding:0;border:0;background:none;cursor:pointer' });
+      var custom = h('label', { class: 'pf-chip', title: 'اختر أي لون', style: 'cursor:pointer;gap:7px;' + (isHex ? 'outline:2px solid ' + e.color + ';outline-offset:1px' : '') }, [picker, 'لون حر']);
+      picker.addEventListener('change', function () {
+        var c = String(picker.value || '').toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(c)) return;
+        picker.disabled = true;
+        window.AGPAuth.updateEntranceSettings({ color: c }).then(function (r) { if (r && r.success) window.location.reload(); else { picker.disabled = false; showToast('تعذّر تغيير اللون.', true); } });
+      });
+      chips.appendChild(custom);
       var enabled = !entOff;
       // الصوت (للدخوليات اللي لها صوت بس): شريط 0–100، ينحفظ لما تفلت الشريط، و0 = بدون صوت.
       var vol = e.volume === undefined || e.volume === null ? 100 : e.volume;

@@ -491,7 +491,7 @@ const PLAYERS = XO.readJSON('xo-players', {});
 class Component extends DCLogic {
   IT = 84; DUR = 20; TC = ['#a78bfa','#38bdf8'];
   LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  MAX = +SETUP?.maxPlayers||20; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
+  MAX = +SETUP?.maxPlayers||100; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
   reg = XO.createRegistry(PLAYERS);
   avatar(name){ return this.reg.avatar(name); }
   blankReel(){ return {items:[],offset:0,trans:'none',stopped:false,chosen:null,ci:-1}; }

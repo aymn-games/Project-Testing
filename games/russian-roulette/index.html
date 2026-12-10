@@ -261,7 +261,7 @@ const SUPPORT_TYPES = RR.gifts();
 const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text',   key:'keyword',    label:'الكلمة المفتاحية للدخول', placeholder:'اكتب الكلمة المفتاحية', default:'' },
-    { type:'number', key:'maxPlayers', label:'الحد الأقصى لعدد اللاعبين', hint:'لما يكتمل العدد يتقفل الدخول تلقائياً', min:1, max:200, step:1, default:30 },
+    { type:'number', key:'maxPlayers', label:'الحد الأقصى لعدد اللاعبين', hint:'لما يكتمل العدد يتقفل الدخول تلقائياً', min:1, max:200, step:1, default:100 },
     { type:'choice', key:'who',        label:'من المسموح له بالدخول؟', options:['الجميع','المتابعين فقط'], default:0 }
   ]},
   { title:'المسدس', rows:[
@@ -309,7 +309,7 @@ class Component extends DCLogic {
     if(t==='support'){ const st=SUPPORT_TYPES.find(x=>x.id===v); Object.assign(row,{chosen:!!st,notChosen:!st,boxImg:st?st.img:'',boxBg:st?'rgba(139,92,246,.16)':'rgba(255,255,255,.03)',boxBd:st?'transparent':'rgba(167,139,250,.55)',boxName:st?st.name:'اختيار',title:st?st.name:'اختر نوع الدعم',sub:st?'اضغط على المربع للتغيير':'اضغط على المربع لاختيار الدعم',open:()=>this.setState({supPick:true}),count:this.state.supCount,dec:()=>this.setState(s=>({supCount:Math.max(1,s.supCount-1)})),inc:()=>this.setState(s=>({supCount:Math.min(10,s.supCount+1)}))}); }
     return row; }
 
-  rrValues(v){ return { keyword:String(v.keyword||'').trim(), maxPlayers:Math.max(1,Math.min(200,+v.maxPlayers||30)), who:v.who, chambers:parseInt(v.chambers)||4, bullets:parseInt(v.bullets)||1, chooseSec:parseInt(v.chooseSec)||30, onTimeout:v.onTimeout==='يُغلق الاختيار فقط'?'close':'eliminate', supOn:!!(v.supOn&&v.supType), supType:v.supType||null, supCount:Math.max(1,Math.min(10,+v.supCount||1)) }; }
+  rrValues(v){ return { keyword:String(v.keyword||'').trim(), maxPlayers:Math.max(1,Math.min(200,+v.maxPlayers||100)), who:v.who, chambers:parseInt(v.chambers)||4, bullets:parseInt(v.bullets)||1, chooseSec:parseInt(v.chooseSec)||30, onTimeout:v.onTimeout==='يُغلق الاختيار فقط'?'close':'eliminate', supOn:!!(v.supOn&&v.supType), supType:v.supType||null, supCount:Math.max(1,Math.min(10,+v.supCount||1)) }; }
   readValues(){ const out={}; for(const r of SETTINGS.flatMap(s=>s.rows)){ const v=this.state.values[r.key];
     out[r.key]=r.type==='choice'?r.options[v]:r.type==='multi'?v.map(k=>r.options[k]):r.type==='support'?((g=>g?{id:g.id,name:g.name}:null)(SUPPORT_TYPES.find(x=>x.id===v))):v; } out.supCount=this.state.supCount; return out; }
 

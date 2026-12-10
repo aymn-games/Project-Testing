@@ -198,7 +198,7 @@ const SETUP = WC.readJSON(WC.keys.setup, null);
 if(!SETUP||!WC.norm(SETUP.keyword)) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر WC.frameCard / AGP.playerCard.
 const TEAMS = [
-  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,+(SETUP&&SETUP.maxPlayers)||30) }
+  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,+(SETUP&&SETUP.maxPlayers)||100) }
 ];
 
 class Component extends DCLogic {

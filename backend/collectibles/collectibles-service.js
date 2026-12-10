@@ -210,12 +210,12 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-pink-kitty.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-pink-kitty.png', 'frame-spider-hero.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
 var NAME_TEXT_MAX = 16;
 var NAME_SIZE_MIN = 80;
-var NAME_SIZE_MAX = 140;
+var NAME_SIZE_MAX = 220;
 
 /* ------------------------------------------------------------------
  * لون الباكج — صاحب باكج ملوّن (مثل الزنبق الأحمر) يختار لون واحد يطبق على
@@ -428,7 +428,7 @@ function getEquippedEntranceForVerifiedTikTok(tiktokUsername) {
 /* ----------------------------------------------------------------------
  * الدخوليات — 5 نماذج (مؤثرات حقيقية + اسم + نص، 4 ثواني، js/agp-entrance.js).
  * تُمنح يدوياً من الأدمن مثل الإطارات (اللاعب يقدر يملك أكثر من وحدة ويفعّل
- * وحدة)، ومستقلة عن الإطار. اللاعب يعدّل نصها ولونها (من ألوانها الجاهزة)
+ * وحدة)، ومستقلة عن الإطار. اللاعب يعدّل نصها ولونها (ألوانها الجاهزة أو أي لون حر #rrggbb)
  * من بروفايله. المفاتيح القديمة (gold/neon/fire/ice) تتحوّل للجديدة.
  * ---------------------------------------------------------------------- */
 var ENTRANCE_CATALOG = [
@@ -448,9 +448,16 @@ function normalizeEntranceKey(key) {
   key = String(key || '');
   return ENTRANCE_BY_KEY[key] ? key : null;
 }
+// لون الدخولية: واحد من ألوانها الجاهزة، أو أي لون حر يختاره اللاعب (#rrggbb).
+var ENTRANCE_HEX_RE = /^#[0-9a-f]{6}$/;
+function isEntranceColor(key, color) {
+  var e = ENTRANCE_BY_KEY[key];
+  color = String(color || '').toLowerCase();
+  return Boolean(e && (e.colors.indexOf(color) >= 0 || ENTRANCE_HEX_RE.test(color)));
+}
 function validColor(key, color) {
   var e = ENTRANCE_BY_KEY[key];
-  return e && e.colors.indexOf(color) >= 0 ? color : (e ? e.colors[0] : '');
+  return isEntranceColor(key, color) ? String(color).toLowerCase() : (e ? e.colors[0] : '');
 }
 /** مستوى الصوت 0–100 (الافتراضي 100). */
 function cleanVolume(v) {
@@ -561,7 +568,7 @@ function equipEntrance(userId, key) {
   return { success: true, entrance: getEntrance(userId) };
 }
 
-/** اللاعب يعدّل نص دخوليته ولونها (من ألوانها الجاهزة) ومستوى صوتها (0–100). */
+/** اللاعب يعدّل نص دخوليته ولونها (جاهز أو حر #rrggbb) ومستوى صوتها (0–100). */
 function updateEntranceSettings(userId, input) {
   input = input || {};
   var cur = db.prepare('SELECT template_key, entrance_text, color, volume FROM user_entrances WHERE user_id = ?').get(userId);
@@ -569,8 +576,8 @@ function updateEntranceSettings(userId, input) {
   var text = input.text !== undefined ? cleanEntranceText(input.text) : cur.entrance_text;
   var color = cur.color;
   if (input.color !== undefined) {
-    if (ENTRANCE_BY_KEY[cur.template_key].colors.indexOf(String(input.color)) < 0) return { success: false, error: 'invalid_color' };
-    color = String(input.color);
+    if (!isEntranceColor(cur.template_key, input.color)) return { success: false, error: 'invalid_color' };
+    color = String(input.color).toLowerCase();
   }
   var volume = input.volume !== undefined ? cleanVolume(input.volume) : cleanVolume(cur.volume);
   db.prepare('UPDATE user_entrances SET entrance_text = ?, color = ?, volume = ?, updated_at = ? WHERE user_id = ?').run(text, color, volume, now(), userId);
@@ -607,7 +614,10 @@ var ELIM_CARD_CATALOG = [
   { key: 'winged-crown', displayNameAr: 'بطاقة الإقصاء — التاج المجنّح (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-winged-crown.png', limited: true },
   { key: 'operation', displayNameAr: 'بطاقة الإقصاء — عملية إقصاء (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-operation.png', limited: true },
   { key: 'red-lily', displayNameAr: 'بطاقة الإقصاء — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-red-lily.png', limited: true },
-  { key: 'pink-kitty', displayNameAr: 'بطاقة الإقصاء — القطة الوردية (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-pink-kitty.png', limited: true }
+  { key: 'pink-kitty', displayNameAr: 'بطاقة الإقصاء — القطة الوردية (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-pink-kitty.png', limited: true },
+  { key: 'phoenix', displayNameAr: 'بطاقة الإقصاء — الفينيق الناري', imageFilename: 'assets/elim-cards/elim-card-phoenix.png' },
+  { key: 'black-serpent', displayNameAr: 'بطاقة الإقصاء — الثعبان الأسود (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-black-serpent.webp', limited: true },
+  { key: 'spider', displayNameAr: 'بطاقة الإقصاء — سبايدر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-spider.webp', limited: true }
 ];
 
 function getElimCardCatalog() {
@@ -735,7 +745,10 @@ var WIN_CARD_CATALOG = [
   { key: 'operation', displayNameAr: 'بطاقة الفوز — عملية إقصاء (منح محدود)', imageFilename: 'assets/win-cards/win-card-operation.png', limited: true },
   { key: 'red-lily', displayNameAr: 'بطاقة الفوز — الزنبق الأحمر (منح محدود)', imageFilename: 'assets/win-cards/win-card-red-lily.png', limited: true },
   { key: 'hathat', displayNameAr: 'بطاقة الفوز — حتحت (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat.png', limited: true },
-  { key: 'pink-kitty', displayNameAr: 'بطاقة الفوز — القطة الوردية (منح محدود)', imageFilename: 'assets/win-cards/win-card-pink-kitty.png', limited: true }
+  { key: 'pink-kitty', displayNameAr: 'بطاقة الفوز — القطة الوردية (منح محدود)', imageFilename: 'assets/win-cards/win-card-pink-kitty.png', limited: true },
+  { key: 'phoenix', displayNameAr: 'بطاقة الفوز — الفينيق الناري', imageFilename: 'assets/win-cards/win-card-phoenix.png' },
+  { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true },
+  { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.webp', limited: true }
 ];
 
 function getWinCardCatalog() {

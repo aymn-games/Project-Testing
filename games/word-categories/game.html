@@ -581,7 +581,7 @@ class Component extends DCLogic {
   introSeen(){ try{ return localStorage.getItem(WC.keys.howto)==='1'; }catch(e){ return false; } }
   roster(){ return (Array.isArray(ROSTER)?ROSTER:[]).filter(n=>typeof n==='string'&&n); }
   cfg(){ const c=SETUP||{};
-    const t=parseInt(c.answerTime); return { keyword:String(c.keyword||'').trim()||'يلا', maxP:Math.max(2,+c.maxPlayers||30), followers:c.who==='المتابعون فقط', time:TIMES.includes(t)?t:45, winMode:c.winMode==='عدد جولات محدد'?1:0, target:Math.max(5,+c.target||20), rounds:Math.max(1,+c.rounds||5) }; }
+    const t=parseInt(c.answerTime); return { keyword:String(c.keyword||'').trim()||'يلا', maxP:Math.max(2,+c.maxPlayers||100), followers:c.who==='المتابعون فقط', time:TIMES.includes(t)?t:45, winMode:c.winMode==='عدد جولات محدد'?1:0, target:Math.max(5,+c.target||20), rounds:Math.max(1,+c.rounds||5) }; }
   componentDidMount(){
     this.fit=()=>this.setState({narrow:innerWidth<820,scale:Math.min(innerWidth/1920,(innerHeight-80)/1000)}); this.fit(); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب (adapters/agp-tiktok-adapter.js)

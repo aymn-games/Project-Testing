@@ -374,7 +374,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
      * ==================================================================== */
     function buildSettingsFields() {
         return [
-            { key: 'maxPlayers', type: 'counter', label: 'الحد الأقصى للاعبين', min: 3, default: 24 },
+            { key: 'maxPlayers', type: 'counter', label: 'الحد الأقصى للاعبين', min: 3, default: 100 },
             {
                 key: 'followersOnly', type: 'pill-choice', label: 'المسموح لهم',
                 options: [{ label: 'الجميع', value: false }, { label: 'المتابعين فقط', value: true }],

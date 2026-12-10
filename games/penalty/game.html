@@ -563,8 +563,26 @@
         }
         if (name === 'save') { tone(t, .12, { f0: 220, f1: 80, peak: .7 }); noise(t, .1, { type: 'lowpass', freq: 900, peak: .6, white: true }); noise(t + .15, 1.6, { freq: 500, freqTo: 220, q: .8, peak: .55, attack: .2 }); swellCrowd(.22, 1.8); }
     }
+    /* موسيقى المقدمة (sounds/intro.mp3 — 30 ثانية، الصوت مخفّض لـ40% بالملف نفسه).
+       تمر على master فتتبع زر الصوت وشريط مستواه، وتطفى فوراً لما ينتهي المشهد أو ينضغط «تخطي» (stopIntro). */
+    var introMusic = null;
+    function playIntroMusic() {
+        if (!snd || !ac || !M || M.state.phase !== 'intro') return;
+        if (!introMusic) {
+            introMusic = new Audio('sounds/intro.mp3'); introMusic.preload = 'auto';
+            try { ac.createMediaElementSource(introMusic).connect(master); } catch (e) {}
+        }
+        if (!introMusic.paused) return;
+        // اللي يفتح الشاشة والمقدمة شغّالة يسمعها من نفس اللحظة
+        var at = Math.max(0, 30 - left(M.state.phaseEndsAt) / 1000);
+        try { introMusic.currentTime = at; } catch (e) {}
+        var p = introMusic.play(); if (p && p.catch) p.catch(function () {});
+    }
+    function stopIntroMusic() {
+        if (introMusic && !introMusic.paused) { introMusic.pause(); try { introMusic.currentTime = 0; } catch (e) {} }
+    }
     function setSound(on) {
-        if (on) { initAudio(); if (!ac) return; ac.resume(); master.gain.setTargetAtTime(vol / 100, ac.currentTime, .05); }
+        if (on) { initAudio(); if (!ac) return; ac.resume(); master.gain.setTargetAtTime(vol / 100, ac.currentTime, .05); snd = on; playIntroMusic(); }
         else if (master) master.gain.setTargetAtTime(0, ac.currentTime, .05);
         snd = on;
         $('snd').classList.toggle('on', on);
@@ -680,7 +698,7 @@
     function renderLobby() {
         var st = M.state, ready = st.teams.every(function (t) { return t.players.length > 0; });
         $('lobby').innerHTML = '<div class="lb-wrap">' +
-            '<div class="lb-game">بلنتي · ' + (SOLO ? 'في بثك: جمهورك فريقين' : 'مباراة بين بثين') + ' · ' + st.settings.rounds + ' جولات (الفائز بجولتين) · الجولة ' + st.settings.roundMinutes + ' دقائق · الركلة ' + st.settings.shotSec + ' ثانية</div>' +
+            '<div class="lb-game">بلنتي · ' + (SOLO ? 'في بثك: جمهورك فريقين' : 'مباراة بين بثين') + ' · ' + (st.settings.rounds === 1 ? 'جولة وحدة' : st.settings.rounds + ' جولات (الفائز بـ' + st.settings.roundsToWin + ')') + ' · الجولة ' + st.settings.roundMinutes + ' دقائق · الركلة ' + st.settings.shotSec + ' ثانية</div>' +
             '<h2 class="lb-title gold">لوبي الدخول</h2>' + lobbyTimerHtml() +
             '<div class="lb-teams">' + (SOLO ? lobbyTeamHtml(0) + lobbyTeamHtml(1) : lobbyTeamHtml(M.you) + lobbyTeamHtml(1 - M.you)) + '</div>' +
             '<div class="lb-foot">' + (isHost()
@@ -700,7 +718,7 @@
         $('skip').disabled = !isHost();
         $('skip').style.cursor = isHost() ? 'pointer' : 'default';
         $('skip').firstChild.nodeValue = isHost() ? 'تخطي ' : '';
-        sfx('introCrowd');
+        playIntroMusic();
         import('./intro3d.js').then(function (mod) {
             introLoading = false;
             if (!M || M.state.phase !== 'intro') return;
@@ -715,6 +733,7 @@
         }).catch(function (e) { introLoading = false; console.error(e); });
     }
     function stopIntro() {
+        stopIntroMusic();
         if (intro) { try { intro.stop(); } catch (e) {} intro = null; }
         $('intro-cv').innerHTML = '';
     }

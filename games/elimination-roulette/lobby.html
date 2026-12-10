@@ -159,7 +159,7 @@ const SETUP = ER.readJSON(ER.keys.setup, null);
 if(!SETUP||!SETUP.keyword) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر ER.frameCard / AGP.playerCard.
 const TEAMS = [
-  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)) }
+  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)) }
 ];
 
 class Component extends DCLogic {

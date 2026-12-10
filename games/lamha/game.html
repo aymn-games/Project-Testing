@@ -453,7 +453,7 @@ const qualifyCount = n => n>15 ? 9 : n>=10 ? 6 : 3;
 const CUP = SETUP?.mode==='بطولة';
 
 class Component extends DCLogic {
-  KW = SETUP?.keywordS||''; MAX = +SETUP?.maxPlayers||30; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
+  KW = SETUP?.keywordS||''; MAX = +SETUP?.maxPlayers||100; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
   reg = LM.createRegistry(PLAYERS);
   state = { narrow:innerWidth<820, scale:1, logo:false, settingsOpen:false, eventsOpen:false, exitOpen:false, setTab:0,
     autoJoin:LM.readJSON('lm-auto-join',true)!==false, joinQ:[], toast:null, log:[], countdown:null,

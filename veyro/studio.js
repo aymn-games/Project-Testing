@@ -2893,6 +2893,17 @@
     /** «اختبار الصوت»: يشغّل الصوت هنا بالمحرر (POST /api/screens/tts-preview). */
     function previewVoice(it, btn) {
         if (ttsUi.playing) return;
+        // صوت المتصفح: يتكلم هنا على طول بنفس صوت جهازك (بدون سيرفر)
+        if (O.ttsVoiceType(it).browser) {
+            var txt = O.ttsCompose(it, { user: 'أبو فهد', uid: 'abufahad' }, 'هلا والله، كيف الحال؟ هذا صوتي بالقارئ') || 'هلا والله';
+            var u = O.speakPreview && O.speakPreview(it, txt);
+            if (!u) { toast('متصفحك ما يدعم القراءة بالصوت — افتح فيرو بـMicrosoft Edge أو Chrome'); return; }
+            ttsUi.playing = true; btn.disabled = true; btn.lastChild.textContent = 'يتكلم…';
+            var fin = function () { ttsUi.playing = false; btn.disabled = false; btn.lastChild.textContent = 'اختبار الصوت'; };
+            u.onend = u.onerror = fin;
+            setTimeout(fin, 20000);
+            return;
+        }
         var p = O.ttsParams(it, O.ttsMainVoice(it));
         p.t = O.ttsCompose(it, { user: 'أبو فهد', uid: 'abufahad' }, 'هلا والله، كيف الحال؟ هذا صوتي بالقارئ') || 'هلا والله';
         ttsUi.playing = true;
@@ -2943,11 +2954,24 @@
         }, 'نوع الصوت'));
         c.appendChild(f1);
         if (type.key === 'el' && ttsUi.voices && !av.eleven) c.appendChild(el('div', 'ob-warn', 'أصوات ElevenLabs تحتاج مفتاح — حط مفتاحك تحت، وإلا القارئ ما بيتكلم بهالنوع.'));
-        if (type.key !== 'el' && ttsUi.voices && !av.google) c.appendChild(el('div', 'ob-warn', 'أصوات جوجل مو مفعّلة بالسيرفر حالياً.'));
+        if ((type.key === 'google' || type.key === 'hd') && ttsUi.voices && !av.google) c.appendChild(el('div', 'ob-warn', 'أصوات جوجل مو مفعّلة بالسيرفر حالياً — اختر «صوت المتصفح» (مجاني وبدون حد).'));
+        if (type.browser) c.appendChild(readerCard());
 
         var main = O.ttsMainVoice(it);
         var vOpts = [];
+        if (type.browser) {
+            // أصوات المتصفح العربية بجهازك (Edge فيه حامد وزارية الطبيعية). صفحة القارئ تستخدم نفس الاسم لو موجود بجهازها، وإلا أفضل صوت عربي
+            vOpts.push({ value: 'browser:auto', label: 'تلقائي — أفضل صوت عربي بالجهاز' });
+            (O.arabicVoices ? O.arabicVoices() : []).forEach(function (v) { vOpts.push({ value: 'browser:' + v.name, label: v.name.replace(/^Microsoft\s+/, '') + (v.local ? '' : ' ★') }); });
+            if (main !== 'browser:auto' && !vOpts.some(function (o) { return o.value === main; })) vOpts.push({ value: main, label: main.replace(/^browser:/, '') + ' (من جهاز ثاني)' });
+            if (vOpts.length < 2 && window.speechSynthesis && !ttsUi.voiceWait) {
+                // الأصوات تتحمّل متأخر: نعيد الرسم أول ما توصل
+                ttsUi.voiceWait = true;
+                window.speechSynthesis.addEventListener('voiceschanged', function () { ttsUi.voiceWait = false; if (ttsUi.root && !ttsUi.root.hidden) renderTts(); }, { once: true });
+            }
+        }
         [['f', 'أصوات نسائية'], ['m', 'أصوات رجالية']].forEach(function (g) {
+            if (type.browser) return;
             type.voices.filter(function (v) { return v.g === g[0]; }).forEach(function (v) { vOpts.push({ value: v.id, label: v.label + ' — ' + (g[0] === 'f' ? 'نسائي' : 'رجالي') }); });
         });
         var f2 = el('div', 'vt-field col');
@@ -2960,9 +2984,10 @@
         test.appendChild(el('span', null, ttsUi.playing ? 'يتكلم…' : 'اختبار الصوت'));
         c.appendChild(test);
 
-        // أكثر من صوت: كل مشاهد له صوت ثابت من الأصوات المختارة
-        c.appendChild(vtCheck('صوت مختلف لكل مشاهد', !!it.multiVoice, function (v) { tset('multiVoice', v, true); }, '<path d="M7 9a3 3 0 100-6 3 3 0 000 6zm10 0a3 3 0 100-6 3 3 0 000 6zM7 11c-3 0-5 1.5-5 3.5V17h10v-2.5C12 12.5 10 11 7 11zm10 0c-.8 0-1.6.1-2.3.3 1 .9 1.3 2 1.3 3.2V17h6v-2.5c0-2-2-3.5-5-3.5zM4 19h16v2H4z"/>', 'كل واحد بالشات ياخذ صوت من الأصوات اللي تختارها'));
-        if (it.multiVoice) {
+        if (type.browser) c.appendChild(el('small', 'vt-hint', '★ = صوت طبيعي أونلاين (أوضح). الأصوات حسب المتصفح: Microsoft Edge فيه أصوات سعودية طبيعية.'));
+        // أكثر من صوت: كل مشاهد له صوت ثابت من الأصوات المختارة (مو لصوت المتصفح)
+        if (!type.browser) c.appendChild(vtCheck('صوت مختلف لكل مشاهد', !!it.multiVoice, function (v) { tset('multiVoice', v, true); }, '<path d="M7 9a3 3 0 100-6 3 3 0 000 6zm10 0a3 3 0 100-6 3 3 0 000 6zM7 11c-3 0-5 1.5-5 3.5V17h10v-2.5C12 12.5 10 11 7 11zm10 0c-.8 0-1.6.1-2.3.3 1 .9 1.3 2 1.3 3.2V17h6v-2.5c0-2-2-3.5-5-3.5zM4 19h16v2H4z"/>', 'كل واحد بالشات ياخذ صوت من الأصوات اللي تختارها'));
+        if (it.multiVoice && !type.browser) {
             var chosen = (Array.isArray(it.voices) ? it.voices : []).slice();
             if (chosen.indexOf(main) === -1) chosen.unshift(main);
             var vg = el('div', 'vt-vlist');
@@ -2991,8 +3016,32 @@
         c.appendChild(vtSlider('مستوى الصوت', 0, 100, 1, Math.round((it.volume == null ? 0.9 : Number(it.volume)) * 100), '', function (v) { return v + '%'; }, function (v) { tset('volume', v / 100); }));
 
         if (type.key === 'el') c.appendChild(elevenKeyCard(av));
-        c.appendChild(el('small', 'vt-hint', 'الصوت يطلع من رابط الشاشة بـOBS أو TikTok LIVE Studio. «اختبار الصوت» يشغّله هنا بس.'));
+        c.appendChild(el('small', 'vt-hint', type.browser ? 'الصوت يطلع من صفحة القارئ بجهازك (رابطها فوق)، مو من رابط الشاشة. «اختبار الصوت» يشغّله هنا بس.' : 'الصوت يطلع من رابط الشاشة بـOBS أو TikTok LIVE Studio. «اختبار الصوت» يشغّله هنا بس.'));
         return c;
+    }
+
+    /** رابط صفحة القارئ بالمتصفح (veyro/reader.html) لصوت المتصفح: نفس رمز الشاشة. */
+    function readerUrl(scr) { return scr ? new URL('reader.html?k=' + scr.key, location.href).href : ''; }
+    function readerCard() {
+        var kc = el('div', 'ob-card vt-key');
+        kc.appendChild(el('h3', null, 'صفحة القارئ — مجاني وبدون حد'));
+        kc.appendChild(el('div', 'ob-hint', 'صوت المتصفح يتكلم من صفحة تفتحها بجهازك وقت البث (Microsoft Edge أفضل)، والصوت يطلع من الجهاز وOBS أو TikTok LIVE Studio يلقطه من صوت الجهاز.'));
+        var url = el('input', 'ob-url');
+        url.readOnly = true;
+        url.dir = 'ltr';
+        url.value = readerUrl(cur);
+        url.addEventListener('focus', function () { url.select(); });
+        kc.appendChild(url);
+        var a = el('div', 'ob-actions');
+        a.appendChild(button('افتح صفحة القارئ', 'ob-btn primary', function () { window.open(readerUrl(cur), '_blank', 'noopener'); }));
+        a.appendChild(button('نسخ الرابط', 'ob-btn ghost', function () {
+            var u = readerUrl(cur);
+            var ok = function () { toast('انسخ رابط القارئ ✓ — افتحه بـMicrosoft Edge وقت البث'); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, function () { window.prompt('انسخ الرابط:', u); });
+            else window.prompt('انسخ الرابط:', u);
+        }));
+        kc.appendChild(a);
+        return kc;
     }
 
     function elevenKeyCard(av) {

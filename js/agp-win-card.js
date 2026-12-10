@@ -194,6 +194,67 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             sparkles: [[44, 4, 4.5], [7.5, 35, 4], [93.8, 30, 4], [35, 54, 3.5], [67.5, 37.5, 3.5], [24.7, 67, 3.5], [76.5, 94, 3.5], [84.8, 52, 3.5]],
             sparkleRgb: '255,200,220'
         },
+        // الفينيق الناري — 1024×1536، نفس تصميم إطار الاسم وبطاقة الإقصاء. الأصل
+        // بخلفية بيضاء: فُرّغت الخلفية والدائرة، وداخل اللوحين صار جمري غامق
+        // عشان يبين النص الذهبي. اللوحين أضيق من باقي الكروت فخط التفاصيل أصغر.
+        'phoenix': {
+            image: 'win-card-phoenix.png',
+            width: 1024,
+            height: 1536,
+            photoHole: { x: 338, y: 549, w: 346, h: 357 },
+            holeBleed: 8,
+            nameBox: { x: 318, y: 990, w: 388, h: 135 },
+            detailBox: { x: 320, y: 1258, w: 384, h: 150 },
+            detailScale: 0.62,
+            zoom: 1.4,                                         // الأجنحة عريضة: يكبر 40% ويطلع برا مكانه
+            textColor: 'linear-gradient(180deg,#fff6d0 0%,#ffcf5a 45%,#e8891e 100%)',
+            detailColor: 'linear-gradient(180deg,#fff3c4 0%,#ffd27a 50%,#f0a040 100%)',
+            fallbackBg: '#3a0a03',
+            fallbackColor: '#ffcf5a'
+        },
+        // سبايدر — منح محدود. WebP متحرك (627×801، 15 إطار/ثانية، 6 ثواني يتكرر
+        // بسلاسة — آخر لقطة نفس الأولى) من مقطع Grok بخلفية سوداء: سبايدر مان ينط
+        // من فوق الحلقة، يركض على يمينها (ويمر ثانية وحدة قدام الصورة ~2.2→3.2ث،
+        // معتمد من صاحب المشروع)، وينط يرجع يجلس. فُرّغ الأسود والتوهج الأحمر
+        // صار شفاف ناعم، والصوت انشال. التصميم الثابت (الأصل 1024×1536)
+        // مصغّر 0.8 بنص المقطع، والمقاسات محوّلة منه وطابقت الفتحة بالمقطع
+        // (161→464 × 272→588). المساحة حول البطاقة للركض والنطة — zoom يكبّرها
+        // لتطلع الحلقة بحجم باقي البطاقات.
+        'spider': {
+            image: 'win-card-spider.webp',
+            width: 627,
+            height: 801,
+            photoHole: { x: 157, y: 275, w: 310, h: 320 },
+            holeBleed: 5,
+            nameBox: { x: 183, y: 662, w: 261, h: 45 },
+            detailBox: { x: 195, y: 712, w: 236, h: 50 },
+            detailScale: 0.46,                                // الكانفس أعرض من البطاقة (مساحة الركض) فالخط النسبي يكبر — يصغر هنا
+            maxLines: 2,
+            zoom: 2,
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#ffe0e0 50%,#ffb3b3 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#ffd0d0 50%,#ff9a9a 100%)',
+            fallbackBg: '#1a0408',
+            fallbackColor: '#ffb3b3'
+        },
+        // الثعبان الأسود — منح محدود. WebP متحرك (480×716، 15 إطار/ثانية، 6 ثواني
+        // تتكرر بسلاسة) من مقطع Grok بخلفية خضراء: فُرّغ الأخضر، وانشالت إضاءة
+        // برتقالية وشرارات كانت على الخلفية وداخل الدائرة. الثعبان يلتف حول البطاقة
+        // ورأسه يتحرك طول الوقت. بدون صوت (بطلب صاحب المشروع). مقاس على الأصل
+        // 784×1168 وصُغّر بنفس النسبة: الدائرة مركزها 391,443 ونصف قطرها 200،
+        // الاسم باللوح الأول (190→595 × 710→765)، والتفاصيل باللوح الكبير (170→615 × 820→1000).
+        'black-serpent': {
+            image: 'win-card-black-serpent.webp',
+            width: 480,
+            height: 716,
+            photoHole: { x: 117, y: 149, w: 245, h: 245 },
+            holeBleed: 5,
+            nameBox: { x: 116, y: 435, w: 248, h: 34 },
+            detailBox: { x: 104, y: 503, w: 272, h: 110 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#ffd6d6 45%,#ff6a6a 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#ffc9c9 50%,#ff5a5a 100%)',
+            fallbackBg: '#1a0506',
+            fallbackColor: '#ff8a7a'
+        },
         // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
         // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
         // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
@@ -324,6 +385,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     // Font shrinks for long names so the name always fits the banner
     // (6.4cqw fits ~12 characters across nameBox.w).
+    // zoom (اختياري): كرت أجنحته عريضة ولوحاته بالنص صغيرة ينعرض أكبر من مكانه
+    // (240px بأغلب الألعاب) وهو بالوسط، والأجنحة تطلع برا المكان يمين ويسار.
+    // WIN_CARD_SCALE: كل بطاقات الفوز بكل الألعاب تنعرض أكبر بهالنسبة من مكانها
+    // (240px → 360px، وروليت الإقصاء 284 → 426) بطلب صاحب المشروع، بدون تعديل
+    // أي لعبة. كرت فيه zoom أكبر (الفينيق) ياخذ الأكبر منهم، ما يتضاعف.
+    var WIN_CARD_SCALE = 1.5;
+    function zoomStyle(tpl) {
+        var z = Math.max(WIN_CARD_SCALE, Number(tpl.zoom) || 1);
+        if (!(z > 1)) return '';
+        return 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;';
+    }
+
     function nameFontSize(text) {
         var len = Array.from(text).length;
         return Math.max(2.6, Math.min(6.4, 76 / Math.max(len, 1))).toFixed(2) + 'cqw';
@@ -478,7 +551,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             var pop = !(opts && opts.pop === false);
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
-            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+            return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomStyle(tpl) +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(player, tpl) +
                 '<img class="agp-wincard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +

@@ -201,6 +201,8 @@
     var POLL_MS = 3000;
     var LIVE_MS = 30000;
     var MINUTES = [3, 4, 5];
+    var ROUND_COUNTS = [1, 3, 5];   // عدد الجولات (الفائز اللي ياخذ أغلبها) — نفس backend/challenge/penalty-logic.js
+    function roundsText(n) { return n === 1 ? 'جولة وحدة' : n + ' جولات'; }
     var SHOT_SECS = [10, 15, 20];
     var LOBBY_MIN = 15, LOBBY_MAX = 300, LOBBY_STEP = 15;
     var API = String((A && A.API_BASE) || '');
@@ -225,7 +227,7 @@
     var MODE_TEXT = { choose: 'اختر وين تلعب', solo: 'في بثك: جمهورك ينقسم فريقين', versus: 'مباراة بين بثين: جمهورك فريق وجمهور خصمك فريق' };
 
     function loadSolo() {
-        var d = { team1: '', team2: '', followersOnly: false, roundMinutes: 4, shotSec: 10, lobbySec: 60 }, raw = null;
+        var d = { team1: '', team2: '', followersOnly: false, roundMinutes: 4, rounds: 3, shotSec: 10, lobbySec: 60 }, raw = null;
         try { raw = JSON.parse(localStorage.getItem(SOLO_KEY) || 'null'); } catch (e) {}
         if (raw && typeof raw === 'object') for (var k in d) if (raw[k] !== undefined) d[k] = raw[k];
         // أسماء الفريقين المحفوظة من آخر لعبة فريقين (js/agp-shared-prefs.js)
@@ -240,7 +242,7 @@
         // choose = شاشة الخيارين، solo = في بثي، versus = ضد بث آخر
         view: { solo: 'solo', versus: 'versus' }[new URLSearchParams(location.search).get('mode')] || 'choose',
         solo: loadSolo(),
-        settings: { team1: '', followersOnly: false, roundMinutes: 4, shotSec: 10, lobbySec: 60 },
+        settings: { team1: '', followersOnly: false, roundMinutes: 4, rounds: 3, shotSec: 10, lobbySec: 60 },
         guest: { team2: '', followersOnly: false },
         tab: 'live',
         live: [],
@@ -322,7 +324,7 @@
                 '<a class="btn ghost" href="' + otherPage(inv.game) + '">افتح الدعوة</a></div>';
         }
         return '<div class="person">' + av(state.avatars[inv.id], inv.other.name) +
-            '<div class="pi"><b>' + esc(inv.other.name) + ' يتحداك ببلنتي!</b><span><bdi>@' + esc(inv.other.tiktok) + '</bdi> · فريقه «' + esc(s.team1 || inv.other.name) + '» · الجولة ' + (s.roundMinutes || 4) + ' دقائق · تنتهي خلال <bdi data-exp="' + inv.id + '">' + secs(inv.expiresIn) + '</bdi> ث</span></div>' +
+            '<div class="pi"><b>' + esc(inv.other.name) + ' يتحداك ببلنتي!</b><span><bdi>@' + esc(inv.other.tiktok) + '</bdi> · فريقه «' + esc(s.team1 || inv.other.name) + '» · ' + roundsText(s.rounds || 3) + ' · الجولة ' + (s.roundMinutes || 4) + ' دقائق · تنتهي خلال <bdi data-exp="' + inv.id + '">' + secs(inv.expiresIn) + '</bdi> ث</span></div>' +
             '<div class="btns"><button class="btn ok" data-act="accept" data-id="' + inv.id + '">قبول</button><button class="btn ghost" data-act="decline" data-id="' + inv.id + '">رفض</button></div></div>';
     }
 
@@ -352,7 +354,7 @@
         var team = row('اسم فريقك', '<input class="txt" data-k="team1" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(s.team1) + '">', { hint: 'فاضي = اسم حسابك' }) +
             row('المسموح لهم بالدخول', followersSeg('data-fo', s.followersOnly), { divider: true });
         var match = row('وقت الجولة', seg('data-min', MINUTES.map(function (m) { return [m, m + ' دقائق']; }), s.roundMinutes)) +
-            row('عدد الجولات', fixed('3 · الفائز بجولتين'), { divider: true }) +
+            row('عدد الجولات', seg('data-rounds', ROUND_COUNTS.map(function (n) { return [n, roundsText(n)]; }), s.rounds), { divider: true, hint: 'الفائز اللي ياخذ أغلب الجولات' }) +
             row('وقت انتظار اللوبي', '<div class="step"><button type="button" data-step="-1" aria-label="إنقاص">−</button><input type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي" style="width:68px"><button type="button" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'تقدر تبدأ المباراة قبل ما يخلص' }) +
             row('وقت الركلة', seg('data-shot', SHOT_SECS.map(function (n) { return [n, n + ' ثانية']; }), s.shotSec), { divider: true });
         var note = locked ? '<div class="lock-note">الإعدادات انرسلت مع الدعوة — ألغِ الدعوة لو تبي تعدّلها.</div>' : '';
@@ -404,7 +406,7 @@
         var host = row('فريق ' + esc(inv.other.name), fixed(esc(s.team1 || inv.other.name))) +
             row('وقت الجولة', fixed((s.roundMinutes || 4) + ' دقائق'), { divider: true }) +
             row('وقت الركلة', fixed((s.shotSec || 10) + ' ثانية'), { divider: true }) +
-            row('عدد الجولات', fixed('3 · الفائز بجولتين'), { divider: true }) +
+            row('عدد الجولات', fixed(roundsText(s.rounds || 3)), { divider: true }) +
             row('وقت انتظار اللوبي', fixed(lobbyText(s.lobbySec || 60)), { divider: true }) +
             row('المسموح لهم بفريقه', fixed(s.followers1 ? 'المتابعين فقط' : 'الجميع'), { divider: true });
         var mine = row('اسم فريقك', '<input class="txt" data-g="team2" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(g.team2) + '"' + (ready ? ' disabled' : '') + '>', { hint: 'فاضي = اسم حسابك' }) +
@@ -435,7 +437,7 @@
             row('المسموح لهم بالدخول', followersSeg('data-fo', s.followersOnly), { divider: true }) +
             row('الحد الأقصى لكل فريق', fixed('25 لاعب'), { divider: true });
         var match = row('وقت الجولة', seg('data-min', MINUTES.map(function (m) { return [m, m + ' دقائق']; }), s.roundMinutes)) +
-            row('عدد الجولات', fixed('3 · الفائز بجولتين'), { divider: true }) +
+            row('عدد الجولات', seg('data-rounds', ROUND_COUNTS.map(function (n) { return [n, roundsText(n)]; }), s.rounds), { divider: true, hint: 'الفائز اللي ياخذ أغلب الجولات' }) +
             row('وقت انتظار اللوبي', '<div class="step"><button type="button" data-step="-1" aria-label="إنقاص">−</button><input type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي" style="width:68px"><button type="button" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'تقدر تبدأ المباراة قبل ما يخلص' }) +
             row('وقت الركلة', seg('data-shot', SHOT_SECS.map(function (n) { return [n, n + ' ثانية']; }), s.shotSec), { divider: true });
         var stream = conn
@@ -555,6 +557,8 @@
         if (sh) { cur().shotSec = Number(sh.getAttribute('data-shot')); redraw(); return; }
         var mn = e.target.closest('[data-min]');
         if (mn) { cur().roundMinutes = Number(mn.getAttribute('data-min')); redraw(); return; }
+        var rd = e.target.closest('[data-rounds]');
+        if (rd) { cur().rounds = Number(rd.getAttribute('data-rounds')); redraw(); return; }
         var st = e.target.closest('[data-step]');
         if (st) { cur().lobbySec = Math.min(LOBBY_MAX, Math.max(LOBBY_MIN, cur().lobbySec + Number(st.getAttribute('data-step')) * LOBBY_STEP)); redraw(); return; }
         var gfo = e.target.closest('[data-gfo]');
@@ -579,7 +583,7 @@
     function sendInvite(customId) {
         state.busy = true; redrawList();
         var s = state.settings;
-        A.challengeInvite(customId, GAME, { team1: s.team1, followersOnly: s.followersOnly, roundMinutes: s.roundMinutes, shotSec: s.shotSec, lobbySec: s.lobbySec }).then(function (r) {
+        A.challengeInvite(customId, GAME, { team1: s.team1, followersOnly: s.followersOnly, roundMinutes: s.roundMinutes, rounds: s.rounds, shotSec: s.shotSec, lobbySec: s.lobbySec }).then(function (r) {
             state.busy = false;
             if (r && r.success) { setMsg('تم إرسال الدعوة ✓', 'good'); msgLocked = false; poll(true); return; }
             setMsg(ERRORS[r && r.error] || 'تعذّر إرسال الدعوة، حاول مرة ثانية.', 'bad');

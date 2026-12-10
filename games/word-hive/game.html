@@ -703,7 +703,7 @@ class Component extends DCLogic {
   pinfo=Object.fromEntries((Array.isArray(ROSTER)?ROSTER:[]).map(n=>{ const d=PLAYERS[n]||{}; return [E.playerKey(d.id,n),{winCard:d.winCard||null,winVideo:d.winVideo||null}]; }));
   isJoined(id,name){ return this.joined.has(E.playerKey(id,name)); }
   roster=Array.isArray(ROSTER)?[...ROSTER]:[];
-  maxPlayers(){ return Math.max(1,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)); }
+  maxPlayers(){ return Math.max(1,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)); }
   saveRoster(){ const all=this.reg.all(); WH.writeJSON(WH.keys.roster,this.roster); WH.writeJSON(WH.keys.players,Object.fromEntries(this.roster.map(n=>[n,all[n]]))); }
   // نافذة «إدخال لاعبين جدد»: كلمة الدخول بالشات (المتابعين فقط لو مفعّل) → ينضافون للمباراة عند الإغلاق
   joinChat(raw){ const S=this.state; if(!S.joinOpen||S.joinOpenOut||!SETUP||WH.norm(raw.text)!==WH.norm(SETUP.keyword)) return false;

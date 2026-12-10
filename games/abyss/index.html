@@ -261,7 +261,7 @@ const SUPPORT_TYPES = AB.gifts();
 const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text',   key:'keyword',    label:'كلمة الدخول', placeholder:'اكتب كلمة الدخول', default:'' },
-    { type:'number', key:'maxPlayers', label:'الحد الأقصى للاعبين', min:2, max:200, step:1, default:50 },
+    { type:'number', key:'maxPlayers', label:'الحد الأقصى للاعبين', min:2, max:200, step:1, default:100 },
     { type:'choice', key:'who',        label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 }
   ]},
   { title:'المباراة', rows:[
@@ -347,7 +347,7 @@ class Component extends DCLogic {
         if(GAME.requireLive&&!live) return this.toastMsg('ابدأ البث على حساب تيك توك المربوط بحسابك — نتصل تلقائياً'); if(!String(S.values.keyword||'').trim()) return this.toastMsg('اكتب كلمة الدخول');
         if(S.values.maxPlayers===''||+S.values.maxPlayers<2) return this.toastMsg('الحد الأقصى للاعبين من 2 إلى 200');
         if(S.values.supOn&&!S.values.supType) return this.toastMsg('اختر هدية طوق النجاة أو أوقف الرجوع');
-        const values=this.readValues(); values.keyword=String(values.keyword).trim(); values.maxPlayers=Math.max(2,Math.min(200,+values.maxPlayers||50));
+        const values=this.readValues(); values.keyword=String(values.keyword).trim(); values.maxPlayers=Math.max(2,Math.min(200,+values.maxPlayers||100));
         AB.writeJSON(AB.keys.setup,values); try{ localStorage.removeItem(AB.keys.roster); localStorage.removeItem(AB.keys.players); }catch(e){} SHARED.save(this.state.values); this.props.onStart?.(values);
         this.setState({connOpen:true,connStep:0}); this.t1=setTimeout(()=>this.setState({connStep:1}),1600); this.t2=setTimeout(()=>{ location.href=GAME.lobbyUrl; },2400); },
       exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'),
