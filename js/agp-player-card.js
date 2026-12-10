@@ -658,6 +658,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 14.92, avatarTopPct: 24.17, avatarWidthPct: 17.77, avatarHeightPct: 53.31,
             nameLeftPct: 45.99, nameTopPct: 43.78, nameWidthPct: 33.06, nameHeightPct: 14.23
         },
+        // [سبايدر] حلقة حمراء عليها سبايدر مان + لوح مخمل أحمر بشباك عنكبوت —
+        // 1792×576، الأصل JPG بخلفية سوداء: فُرّغت الخلفية ووسط الدائرة
+        // (حواف ناعمة). الفتحة مقاسة من الشفافية: 197→539 × 199→533 (مركز
+        // 368,366)، والصورة دائرة 350 (193→543 × 191→541) تدخل تحت الحلقة
+        // شوي فتملى الفتحة كاملة بدون فراغ، ورجول سبايدر مان فوقها. الاسم
+        // بوسط المخمل بين الشباك 760→1520 × 290→430، content 2→576.
+        // الصورة مقصوصة على عرض الرسمة (1603) عشان تطلع بحجم الإطارات الثانية؛
+        // alignBottom + overflowTop: الحلقة واللوح يملون البطاقة وسبايدر مان يطلع فوقها شوي.
+        'frame-spider-hero.png': {
+            canvasW: 1603, canvasH: 576, contentTop: 2, contentHeight: 574,
+            avatarLeftPct: 6.11, avatarTopPct: 32.93, avatarWidthPct: 21.83, avatarHeightPct: 60.98,
+            nameLeftPct: 41.48, nameTopPct: 50.17, nameWidthPct: 47.41, nameHeightPct: 24.39,
+            alignBottom: true, overflowTop: true,
+            edgeGlow: '255,70,90',                            // حدود حمراء مشعّة خفيفة تبيّن الإطار على خلفية اللوبي الغامقة
+            fitFont: true
+        },
         'frame-girls-bunny-blue.png': {
             canvasW: 2158, canvasH: 729, contentTop: 29, contentHeight: 511,
             avatarLeftPct: 12.23, avatarTopPct: 29.55, avatarWidthPct: 17.15, avatarHeightPct: 68.88,
@@ -729,7 +745,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         'sky': { label: 'سماوي', color: '#5ec2ff' },
         'green': { label: 'أخضر', color: '#2fd47a' }
     };
-    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 140;
+    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 220;
 
     // مجلد الموقع من رابط هذا الملف نفسه، عشان الخط المحلي يتحمّل من أي عمق.
     var SITE_BASE = (function () {
@@ -783,7 +799,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var len = Array.from(cn.text).length;
         if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * 0.58));
         px = Math.max(9, Math.round(px));
-        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;';
+        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:1;white-space:nowrap;';
         if (c.gradient) {
             css += 'background-image:' + c.gradient + ';-webkit-background-clip:text;background-clip:text;' +
                 '-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;' +
@@ -1008,6 +1024,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // إطار أقصر من ارتفاع البطاقة: يتوسّط عمودياً بدل ما يلتصق بأعلاها،
         // فيصطف مع البطاقات اللي جنبه في نفس الصف.
         if (naturalContentHeightPx < targetHeightPx) cropTop = (naturalContentHeightPx - targetHeightPx) / 2;
+        // alignBottom: أسفل الحلقة/اللوح على أسفل البطاقة، والزيادة فوق (شخصية فوق الحلقة) تطلع برا مع overflowTop
+        else if (tpl.alignBottom) cropTop = Math.max(0, contentMaxY - targetHeightPx);
 
         var frameTopOffsetPx = Math.round((-(tpl.contentTop * scale) - cropTop) * 100) / 100;
 
@@ -1100,9 +1118,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // not, any frame) ends up the same size — see computeLayout().
         var targetWidthPx = basicCardTotalWidth(h);
         var targetHeightPx = LOBBY_CARD_HEIGHT_PX;
+        // fullFrame (الدخوليات): الإطار كامل بدون قص — البطاقة بطول صورة الإطار الطبيعي
+        // بدل الارتفاع الثابت حق اللوبي، فما ينقص تاج أو أذن أو زخرفة من فوق أو تحت.
+        if (opts && opts.fullFrame) targetHeightPx = Math.round(tpl.contentHeight * targetWidthPx / tpl.canvasW * 100) / 100;
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
-        var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px';
+        var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +
+            (tpl.overflowTop || (opts && opts.fullFrame) ? ';overflow:visible' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
@@ -1126,7 +1148,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;' +
             (tpl.textColor ? 'color:' + tpl.textColor + ';' : '') +
             // fitFont: لوح اسم ضيّق (النصر/الاتحاد) — حجم الخط يتبع ارتفاع اللوح بدل الموروث
-            (tpl.fitFont ? 'font-size:' + Math.max(9, Math.round(layout.nameHeightPx * 0.65)) + 'px;' : '');
+            (tpl.fitFont ? 'font-size:' + Math.max(9, Math.round(layout.nameHeightPx * 0.65)) + 'px;' : '') +
+            // الاسم المخصص الكبير (لين 220%) يطلع فوق حدود صندوق الاسم بدل ما ينقص من فوق وتحت
+            (customName ? 'overflow:visible;' : '');
 
         var avatarHtml = avatarUrl
             ? '<img class="agp-pcard-tpl-avatar" style="' + avatarStyle + '" src="' + escapeHtml(avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=&quot;agp-pcard-tpl-avatar agp-pcard-tpl-avatar--fallback&quot; style=&quot;' + avatarStyle + '&quot;>' + escapeHtml(initials(name)) + '</div>\';">'
@@ -1293,6 +1317,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
          * @param {number}  [opts.size] - avatar diameter in px (basic card only; framed cards ignore it)
          * @param {number}  [opts.width] - total capsule width in px, overrides the size-based ratio (basic card only)
          * @param {number}  [opts.height] - total capsule height in px, overrides showFrame's fixed lobby height (basic card only)
+         * @param {boolean} [opts.fullFrame=false] - framed card only: show the whole frame image uncropped (entrances)
          * @param {string}  [opts.outClass]
          * @returns {string} HTML for one card
          */
