@@ -16,8 +16,8 @@
  *
  * متى تشتغل:
  *  - ألعاب الشِل المشترك (agp-game-shell): مع حدث player:joined.
- *  - صفحات اللوبي (games/<id>/lobby.html): أول ما يظهر اللاعب بالشات وصفحة
- *    اللوبي مفتوحة (مثل دخوليات تيك توك) — بدون تعديل كود انضمام كل لعبة.
+ *  - صفحات اللوبي (games/<id>/lobby.html): بس لما يكتب اللاعب كلمة الدخول وينضاف
+ *    للوبي (اسمه يطلع باللوبي بعد تعليقه) — الدردشة العادية ما تشغّلها.
  *  مرة وحدة لكل لاعب (ما تتكرر لو انفتحت الصفحة من جديد خلال 20 دقيقة)،
  *  وأكثر من دخولية بنفس الوقت تنعرض ورا بعض.
  *
@@ -485,8 +485,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     // ---------------------------------------------------------------- queue + triggers
     // متى تتكرر: الدخولية تطلع مرة لكل «دخول» حقيقي، مو مع كل تعليق:
-    //  - أول مرة يظهر اللاعب، أو لو غيّر دخوليته/لونها/نصها (توقيع مختلف).
-    //  - لو انطرد/طلع ورجع: اسمه ما كان باللوبي قبل التعليق وصار موجود بعده.
+    //  - صفحات اللوبي: بس لما التعليق يدخّل اللاعب اللوبي (كلمة الدخول).
+    //    لو انطرد/طلع ورجع بكلمة الدخول تطلع له من جديد.
     //  - ألعاب الشِل: كل player:joined حقيقي.
     // ودردشة لاعب موجود باللوبي ما تكررها.
     var _queue = [], _busy = false, _seen = {};
@@ -540,8 +540,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var ON_LOBBY = /\/lobby(\.html)?\/?$/i.test(location.pathname) || document.documentElement.hasAttribute('data-agp-entrance-on-comment');
     AGP.events.on('stream:commentReceived', function (payload) {
         if (!ON_LOBBY || !payload || !valid(payload)) return;
-        if (play(payload)) return;
-        // already seen with the same entrance: play again only if this comment (re)joined them to the lobby
+        // تشتغل بس لو هذا التعليق دخّل اللاعب اللوبي فعلاً (كتب كلمة الدخول): اسمه ما كان
+        // باللوبي قبل التعليق وصار موجود بعده. الدردشة العادية ما تشغّلها أبداً.
         var before = nameShown(payload.name);
         if (before) return;
         setTimeout(function () { if (nameShown(payload.name)) play(payload, { rejoin: true }); }, 700);
