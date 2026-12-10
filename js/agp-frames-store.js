@@ -1,6 +1,7 @@
 /**
  * متجر الإطارات (frames.html): معرض صور المنتج + عدّاد عرض الخصم.
- * الشراء نفسه من ودجت سلة (salla-mini-checkout-widget) بالصفحة.
+ * الشراء: زر «اشتري الآن» يفتح صفحة الدفع بمتجر سلة (aymn.store) مباشرة.
+ * (ودجت الدفع السريع salla-mini-checkout-widget انشال: نافذته تعلق على سفاري.)
  * السعر الفعلي يتحدد بسلة: لما ينتهي العرض (data-sale-end) يختفي العدّاد
  * والخصم ويرجع السعر المعروض للسعر الأصلي، فلازم سعر سلة يرجع بنفس الوقت.
  */
@@ -19,13 +20,6 @@
         setTimeout(function () { img.src = th.getAttribute('data-src'); img.style.opacity = '1'; }, 150);
       });
     });
-
-    // لو ودجت سلة ما تحمّل (حاجب إعلانات أو شبكة) يطلع زر شراء عادي يفتح صفحة الدفع بسلة
-    var fb = pd.querySelector('.pd-fallback');
-    if (fb) setTimeout(function () {
-      var w = pd.querySelector('salla-mini-checkout-widget');
-      if (!customElements.get('salla-mini-checkout-widget') || !w || !w.offsetHeight) { fb.hidden = false; if (w) w.style.display = 'none'; }
-    }, 6000);
 
     var end = Date.parse(pd.getAttribute('data-sale-end') || '');
     var timer = pd.querySelector('#pd-timer');
