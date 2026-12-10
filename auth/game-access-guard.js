@@ -15,6 +15,9 @@
  *
  * لا يُحمَّل في صفحات اللاعبين على جوالاتهم (مثل codenames/spymaster.html)
  * ولا صفحات الإدارة (admin-*.html).
+ * وصفحة لعبة تخدم الستريمر واللاعب معاً تعرض نسخة اللاعب بـ?view=player
+ * (مثل محطة سهيل: join.html ← index.html?view=player) — هذي ما يطبَّق عليها الحارس،
+ * وإلا ينطرد اللاعب لمكتبة الألعاب برسالة «لحسابات الستريمر فقط».
  *
  * الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js): حساب
  * بدون اشتراك ينبض للخادم كل 30 ثانية وهو بصفحة اللعبة (الخادم هو اللي يحسب الوقت).
@@ -24,6 +27,8 @@
     'use strict';
 
     var auth = window.AGPAuth;
+    // نسخة اللاعب من صفحة اللعبة (من جواله عبر الباركود/رقم الغرفة) — مو للستريمر
+    if (/[?&]view=player(&|$)/.test(window.location.search)) return;
     var script = document.currentScript;
     // جذر الموقع من مسار هذا الملف نفسه (…/auth/game-access-guard.js)
     var root = script && script.src ? script.src.replace(/auth\/game-access-guard\.js(\?.*)?$/, '') : '../../';
