@@ -63,39 +63,39 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             tag: 'دخول نيترو', sound: 'sound.mp3', dim: 'radial-gradient(ellipse at 50% 45%, rgba(2,8,22,.55), rgba(0,2,8,.95) 72%)',
             layers: [
                 { n: 'particles', z: 'back', t0: 0, t1: 1.05, fi: .25, fo: .3, op: .95, hue: 210, s: function (t) { return 1.1 + .35 * t; } },
-                { n: 'flame', z: 'front', t0: .36, t1: 1.15, fi: .06, fo: .35, op: .9, hue: 30, sat: 1.25, s: function () { return 1.25; } },
+                { n: 'flame', lite: 1, z: 'front', t0: .36, t1: 1.15, fi: .06, fo: .35, op: .9, hue: 30, sat: 1.25, s: function () { return 1.25; } },
                 { n: 'blast', z: 'back', t0: .8, t1: 1.9, fi: .05, fo: .7, op: .6, hue: 30, sat: 1.25, s: function () { return 1.25; } },
-                { n: 'embers', z: 'back', t0: 1.0, t1: 3.7, fi: .5, fo: .4, op: .6, hue: 18, sat: 1.25 },
+                { n: 'embers', lite: 1, z: 'back', t0: 1.0, t1: 3.7, fi: .5, fo: .4, op: .6, hue: 18, sat: 1.25 },
                 { n: 'smoke', z: 'back', t0: 1.0, t1: 3.7, fi: .6, fo: .4, op: .12, hue: null },
-                { n: 'flame2', z: 'front', t0: 2.92, t1: 3.75, fi: .08, fo: .4, op: .85, hue: 30, sat: 1.25, s: function () { return 1.2; } }
+                { n: 'flame2', lite: 1, z: 'front', t0: 2.92, t1: 3.75, fi: .08, fo: .4, op: .85, hue: 30, sat: 1.25, s: function () { return 1.2; } }
             ]
         },
         royal: {
             tag: 'دخول ملكي', dim: 'radial-gradient(ellipse at 50% 45%, rgba(20,12,2,.5), rgba(4,2,0,.95) 72%)',
             layers: [
-                { n: 'beam', z: 'back', t0: .05, t1: 3.85, fi: .7, fo: .45, op: .8, hue: 45, s: function (t) { return 1.05 + .03 * t; } },
+                { n: 'beam', lite: 1, z: 'back', t0: .05, t1: 3.85, fi: .7, fo: .45, op: .8, hue: 45, s: function (t) { return 1.05 + .03 * t; } },
                 { n: 'glitter', z: 'back', t0: .9, t1: 3.85, fi: .6, fo: .45, op: .45, hue: 40, sat: .8 },
                 { n: 'flare', z: 'front', t0: .45, t1: 2.3, fi: .2, fo: .6, op: .9, hue: 120, sat: 1.6, br: 1.4 },
                 { n: 'rain', z: 'back', t0: 1.0, t1: 3.85, fi: .6, fo: .45, op: .28, hue: 45 },
-                { n: 'sparkles', z: 'front', t0: 1.3, t1: 3.85, fi: .5, fo: .4, op: .7, hue: 30, sat: .8, br: 1.2 }
+                { n: 'sparkles', lite: 1, z: 'front', t0: 1.3, t1: 3.85, fi: .5, fo: .4, op: .7, hue: 30, sat: .8, br: 1.2 }
             ]
         },
         princess: {
             tag: 'دخول الأميرة', butterflies: true, dim: 'radial-gradient(ellipse at 50% 45%, rgba(26,6,20,.5), rgba(8,2,6,.95) 72%)',
             layers: [
-                { n: 'bokeh', z: 'back', t0: .05, t1: 3.85, fi: .7, fo: .45, op: .9, hue: 325, s: function (t) { return 1.05 + .04 * t; } },
+                { n: 'bokeh', lite: 1, z: 'back', t0: .05, t1: 3.85, fi: .7, fo: .45, op: .9, hue: 325, s: function (t) { return 1.05 + .04 * t; } },
                 { n: 'smoke', z: 'back', t0: .3, t1: 3.8, fi: .8, fo: .5, op: .35, hue: null, tint: true },
                 { n: 'light', z: 'front', t0: .45, t1: 1.6, fi: .25, fo: .5, op: .55, hue: null, tint: true },
-                { n: 'sparkles', z: 'front', t0: .9, t1: 3.85, fi: .5, fo: .45, op: .85, hue: 25, br: 1.25 }
+                { n: 'sparkles', lite: 1, z: 'front', t0: .9, t1: 3.85, fi: .5, fo: .45, op: .85, hue: 25, br: 1.25 }
             ]
         },
         storm: {
             tag: 'دخول العاصفة', sound: 'sound.mp3', dim: 'radial-gradient(ellipse at 50% 40%, rgba(6,8,14,.65), rgba(0,0,3,.97) 72%)',
             layers: [
-                { n: 'clouds', z: 'back', t0: 0, t1: 3.9, fi: .4, fo: .4, op: .45, hue: null, tint: true, base: 'brightness(.8) contrast(1.2)', s: function (t) { return 1.1 + .03 * t; } },
-                { n: 'strike1', z: 'back', t0: 0, t1: 1.5, fi: .05, fo: .4, op: 1, hue: null, tint: true, base: 'saturate(.6) brightness(1.1)' },
-                { n: 'strike2', z: 'back', t0: 1.2, t1: 2.7, fi: .2, fo: .4, op: .95, hue: null, tint: true, base: 'saturate(.6)' },
-                { n: 'strike1', z: 'back', t0: 2.8, t1: 3.95, fi: .05, fo: .3, op: 1, hue: null, tint: true, base: 'saturate(.6) brightness(1.1)' },
+                { n: 'clouds', lite: 1, z: 'back', t0: 0, t1: 3.9, fi: .4, fo: .4, op: .45, hue: null, tint: true, base: 'brightness(.8) contrast(1.2)', s: function (t) { return 1.1 + .03 * t; } },
+                { n: 'strike1', lite: 1, z: 'back', t0: 0, t1: 1.5, fi: .05, fo: .4, op: 1, hue: null, tint: true, base: 'saturate(.6) brightness(1.1)' },
+                { n: 'strike2', lite: 1, z: 'back', t0: 1.2, t1: 2.7, fi: .2, fo: .4, op: .95, hue: null, tint: true, base: 'saturate(.6)' },
+                { n: 'strike1', lite: 1, z: 'back', t0: 2.8, t1: 3.95, fi: .05, fo: .3, op: 1, hue: null, tint: true, base: 'saturate(.6) brightness(1.1)' },
                 { n: 'smoke', z: 'front', t0: .5, t1: 3.85, fi: .5, fo: .4, op: .35, hue: null, tint: true }
             ]
         },
@@ -104,6 +104,36 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             layers: []
         }
     };
+
+    // ---------------------------------------------------------------- quality (حسب الجهاز)
+    // ثلاث مستويات، والمشهد نفسه (الإطار، النص، اللون، المدة 4 ثواني) ثابت بكلها:
+    //  full — كامل: كل طبقات الفيديو والفلاتر (الأجهزة القوية).
+    //  lite — خفيف: طبقات الفيديو المهمة بس (lite:1 بالكتالوج، ما يشتغل منها أكثر من 2–3 بنفس الوقت)،
+    //         بدون تنعيم/ظل على الإطار، نوتات أقل، فراشات بدون ذيل، ودقة رسم عادية.
+    //  min  — بسيط جداً: بدون فيديو أبداً — توهّج بلون الدخولية ولمعات خفيفة مرسومة بالكود.
+    // البداية: من مواصفات الجهاز (detectTier). وهي شغّالة: تقيس السلاسة، ولو الجهاز يعلّق
+    // تنزل مستوى بنفس اللحظة (degrade)، والدخوليات الجاية بنفس الجلسة تبدأ من المستوى الأخف.
+    // للتجربة: ?entrance-quality=full|lite|min بالرابط يثبّت المستوى.
+    var TIERS = ['full', 'lite', 'min'];
+    var TIER_KEY = 'agp-entrance-tier';
+    var NOTES_COUNT = { full: 700, lite: 280, min: 120 };
+    var SLOW_FRAME_MS = 34;   // متوسط أبطأ من ~30 إطار بالثانية = يعلّق
+    var CHECKS = [[.15, .9], [1.0, 1.8]];   // نوافذ القياس (بالثواني من بداية الدخولية)
+    function forcedTier() {
+        try { var m = /[?&]entrance-quality=(full|lite|min)\b/.exec(location.search); return m ? m[1] : null; } catch (e) { return null; }
+    }
+    function detectTier() {
+        try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'min'; } catch (e) { /* ignore */ }
+        var nav = window.navigator || {}, cores = nav.hardwareConcurrency || 0, mem = nav.deviceMemory || 0;
+        var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent || '') || (nav.maxTouchPoints > 1 && /Macintosh/i.test(nav.userAgent || ''));
+        if ((mem && mem <= 2) || (cores && cores <= 2)) return 'min';
+        if (mobile || (mem && mem <= 4) || (cores && cores <= 4)) return 'lite';
+        return 'full';
+    }
+    function worse(a, b) { return TIERS[Math.max(TIERS.indexOf(a), TIERS.indexOf(b))]; }
+    function sessionTier() { try { var v = sessionStorage.getItem(TIER_KEY); return TIERS.indexOf(v) >= 0 ? v : 'full'; } catch (e) { return 'full'; } }
+    function currentTier() { return forcedTier() || worse(detectTier(), sessionTier()); }
+    function rememberTier(tier) { try { sessionStorage.setItem(TIER_KEY, worse(tier, sessionTier())); } catch (e) { /* storage blocked */ } }
 
     // ---------------------------------------------------------------- helpers
     function clamp(v, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, v)); }
@@ -191,6 +221,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-flash{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;}',
             '.agp-ent-trail{position:absolute;inset:0;}',
             '.agp-ent-notecv{position:absolute;left:0;top:0;width:1280px;height:720px;}',
+            '.agp-ent-glow{position:absolute;inset:-10%;opacity:0;}',
+            '.agp-ent-spark{position:absolute;left:0;top:0;width:1280px;height:720px;mix-blend-mode:screen;}',
             '.agp-ent-bfs{position:absolute;inset:0;}',
             '.agp-ent-bf{position:absolute;left:0;top:0;width:0;height:0;perspective:520px;}',
             '.agp-ent-bf .w{position:absolute;top:-70px;width:100px;height:140px;filter:drop-shadow(0 0 6px rgba(255,170,220,.9)) drop-shadow(0 0 16px rgba(255,120,200,.55));}',
@@ -236,7 +268,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (hueShift) box.style.filter = 'hue-rotate(' + hueShift + 'deg)';
         return els;
     }
-    function drawButterflies(els, g, t) {
+    function drawButterflies(els, g, t, noTrail) {
         g.clearRect(0, 0, 1280, 720);
         g.globalCompositeOperation = 'lighter';
         for (var i = 0; i < els.length; i++) {
@@ -248,7 +280,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             el.style.transform = 'translate(' + p[0] + 'px,' + p[1] + 'px) rotateZ(' + (head * .35) + 'deg) scale(' + (.78 * b[3]) + ')';
             el.children[1].style.transform = 'rotateX(18deg) rotateY(' + (-flap) + 'deg)';
             el.children[0].style.transform = 'rotateX(18deg) rotateY(' + flap + 'deg)';
-            for (var k = 1; k < 14; k++) {
+            for (var k = 1; k < 14 && !noTrail; k++) {
                 var tt = t - k * .035; if (tt < b[5]) break;
                 var q = bfPos(i, tt), a = Math.pow(1 - k / 14, 1.5) * .7 * (1 - seg(t, 3.5, 3.85));
                 var jx = (hash(i * 97 + Math.floor(tt * 60)) - .5) * 10, jy = (hash(i * 31 + Math.floor(tt * 60)) - .5) * 10 + k * 1.2;
@@ -289,11 +321,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return out;
     }
     function buildNotes(o) {
-        var cv = o.root.querySelector('.agp-ent-notecv'), dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cv = o.root.querySelector('.agp-ent-notecv'), dpr = o.tier === 'full' ? Math.min(2, window.devicePixelRatio || 1) : 1;
         cv.width = 1280 * dpr; cv.height = 720 * dpr;
         var g = cv.getContext('2d'); g.scale(dpr, dpr);
         var parts = [];
-        for (var i = 0; i < 700; i++) {
+        for (var i = 0; i < NOTES_COUNT[o.tier]; i++) {
             var r = function (k) { return hash(i * 13.7 + k * 101.3); };
             parts.push({ born: Math.pow(r(1), .9) * NOTE_HEAD_END, life: 1.1 + r(2) * .9, off: (r(3) + r(4) + r(5) - 1.5) * .14,
                 dx: (r(6) - .3) * .05, dy: -(.02 + r(7) * .06), k: r(8) < .12 ? 3 : Math.floor(r(9) * 3), sc: .45 + r(10) * .7,
@@ -337,7 +369,63 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         o.tag.style.opacity = seg(t, tIn + .15, tIn + .6);
         o.msg.style.opacity = seg(t, tIn + .35, tIn + .8);
     }
-    function card(o, x, y, sc, filter, op) { o.card.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sc + ')'; o.card.style.filter = filter; o.card.style.opacity = op; }
+    function card(o, x, y, sc, filter, op) {
+        // خفيف/بسيط: بدون blur وdrop-shadow على الإطار المكبّر (أغلى فلاتر بالمشهد) — يبقى السطوع بس
+        if (o.tier !== 'full') filter = filter.replace(/(blur|drop-shadow)\((?:[^()]|\([^()]*\))*\)/g, '').trim() || 'none';
+        o.card.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sc + ')'; o.card.style.filter = filter; o.card.style.opacity = op;
+    }
+
+    // ---------------------------------------------------------------- min tier: glow + light sparkles (no video)
+    function buildMinFx(o) {
+        if (o.minfx) return;
+        var back = o.root.querySelector('.agp-ent-back');
+        var glow = document.createElement('div');
+        glow.className = 'agp-ent-glow';
+        glow.style.background = 'radial-gradient(ellipse at 50% 42%, rgba(' + o.glow + ',.55), rgba(' + o.glow + ',.18) 38%, transparent 68%)';
+        var cv = document.createElement('canvas');
+        cv.className = 'agp-ent-spark'; cv.width = 640; cv.height = 360;   // نص الدقة وتتكبّر بالـCSS — رخيصة
+        back.appendChild(glow); back.appendChild(cv);
+        var dots = [];
+        for (var i = 0; i < 40; i++) dots.push({ x: hash(i * 3.1) * 640, y: 360 + hash(i * 7.7) * 60, v: 40 + hash(i * 1.3) * 70, r: 1 + hash(i * 5.9) * 2.2, d: hash(i * 2.2) * 1.5 });
+        o.minfx = { glow: glow, g: cv.getContext('2d'), dots: dots };
+    }
+    function drawMinFx(o, t) {
+        var m = o.minfx, a = seg(t, .1, .6) * (1 - seg(t, 3.4, 3.9)), g = m.g;
+        m.glow.style.opacity = a * (.75 + .25 * Math.sin(t * 3));
+        g.clearRect(0, 0, 640, 360);
+        g.fillStyle = 'rgb(' + o.glow + ')';
+        for (var i = 0; i < m.dots.length; i++) {
+            var p = m.dots[i], tt = t - p.d; if (tt < 0) continue;
+            var y = p.y - p.v * tt, x = p.x + 8 * Math.sin(tt * 2 + i);
+            g.globalAlpha = a * clamp(.9 - tt / 4) * (.5 + .5 * Math.sin(tt * 6 + i));
+            g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
+        }
+        g.globalAlpha = 1;
+    }
+
+    /** ينزّل الدخولية الشغّالة لمستوى أخف بنفس اللحظة (والجاية بنفس الجلسة تبدأ منه). */
+    function applyTier(o, tier) {
+        o.tier = tier;
+        o.root.setAttribute('data-tier', tier);
+        o.vids = o.vids.filter(function (x) {
+            if (tier === 'lite' && x.L.lite) return true;
+            try { x.v.pause(); x.v.removeAttribute('src'); x.v.innerHTML = ''; } catch (e) { /* ignore */ }
+            if (x.v.parentNode) x.v.parentNode.removeChild(x.v);
+            return false;
+        });
+        if (o.notes) o.notes.parts = o.notes.parts.slice(0, NOTES_COUNT[tier]);
+        if (tier === 'min') {
+            if (o.bfs) { o.bfs.forEach(function (el) { el.style.display = 'none'; }); o.trail.clearRect(0, 0, 1280, 720); o.bfs = null; }
+            if (!o.notes) buildMinFx(o);
+        }
+    }
+    function degrade(o) {
+        var next = TIERS[TIERS.indexOf(o.tier) + 1];
+        if (!next) return;
+        applyTier(o, next);
+        rememberTier(next);
+        AGP.log('AGP Entrance: slow device — switched to ' + next);
+    }
     function shake(o, t, amp) { o.world.style.transform = amp > .3 ? 'translate(' + ((hash(t * 997) - .5) * amp * 2) + 'px,' + ((hash(t * 991 + 7) - .5) * amp * 2) + 'px)' : 'none'; }
     function flash(o, op, rgb) { o.flash.style.opacity = op; o.flash.style.background = 'radial-gradient(circle at 50% 42%, rgba(255,255,255,1), rgba(' + rgb + ',.5) 35%, transparent 70%)'; }
 
@@ -370,7 +458,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             shake(o, t, 0);
             flash(o, .3 * bump(t, .95, .25), o.glow);
             title(o, t, 1.35, 3.0, 14);
-            if (o.bfs) drawButterflies(o.bfs, o.trail, t);
+            if (o.bfs) drawButterflies(o.bfs, o.trail, t, o.tier !== 'full');
         },
         storm: function (o, t) {
             o.dim.style.opacity = seg(t, 0, .25) * (1 - seg(t, 3.6, 4));
@@ -415,7 +503,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return '<div class="agp-ent-basic">' + av + '<b>' + esc(player.name || '') + '</b></div>';
     }
 
-    function build(player, key, col) {
+    function build(player, key, col, tier) {
         injectStyles();
         var M = MODELS[key], glow = col.glow;
         var root = document.createElement('div');
@@ -433,8 +521,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             (M.butterflies ? '<canvas class="agp-ent-trail" width="1280" height="720"></canvas><div class="agp-ent-bfs"></div>' : '') +
             '<div class="agp-ent-flash"></div></div></div>';
         var q = function (c) { return root.querySelector('.agp-ent-' + c); };
-        var o = { root: root, key: key, glow: glow, dim: q('dim'), stage: q('stage'), world: q('world'), card: q('card'), title: q('title'), tag: q('tag'), name: q('name'), msg: q('msg'), flash: q('flash'), vids: [] };
+        var o = { root: root, key: key, glow: glow, dim: q('dim'), stage: q('stage'), world: q('world'), card: q('card'), title: q('title'), tag: q('tag'), name: q('name'), msg: q('msg'), flash: q('flash'), vids: [], tier: tier };
+        root.setAttribute('data-tier', tier);
         M.layers.forEach(function (L) {
+            if (tier === 'min' || (tier === 'lite' && !L.lite)) return;   // الطبقات حسب مستوى الجهاز
             var v = document.createElement('video');
             v.className = 'agp-ent-fx'; v.muted = true; v.playsInline = true; v.preload = 'auto';
             v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
@@ -443,13 +533,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             q(L.z).appendChild(v);
             o.vids.push({ L: L, v: v, started: false });
         });
-        if (M.butterflies) {
+        if (M.butterflies && tier !== 'min') {
             var shift = typeof col.target === 'number' ? col.target - 328 : 0;
             o.bfs = buildButterflies(q('bfs'), shift);
             o.trail = q('trail').getContext('2d');
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
         }
         if (M.notes) buildNotes(o);
+        if (tier === 'min' && !M.notes) buildMinFx(o);   // النوتات مرسومة بالكود أصلاً، ما تحتاج بديل
         // مستوى الصوت من إعدادات صاحب الدخولية (entrance.volume 0–100، الافتراضي 100) — 0 = بدون صوت.
         var vol = player.entrance && player.entrance.volume !== undefined && player.entrance.volume !== null ? Number(player.entrance.volume) : 100;
         if (isNaN(vol)) vol = 100;
@@ -475,7 +566,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function run(player, done) {
         var e = player.entrance || {}, key = e.templateKey;
-        var o = build(player, key, resolveColor(key, e.color));
+        var o = build(player, key, resolveColor(key, e.color), currentTier());
         document.body.appendChild(o.root);
         fit(o);
         // long names shrink to fit the stage instead of being cut
@@ -484,10 +575,21 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var onResize = function () { fit(o); };
         window.addEventListener('resize', onResize);
         whenReady(o, function () {
-            var t0 = performance.now();
+            var t0 = performance.now(), lastNow = t0, slow = { sum: 0, n: 0, check: 0 }, locked = !!forcedTier();
             if (o.audio) { try { var p = o.audio.play(); if (p && p.catch) p.catch(function () {}); } catch (err) { /* autoplay blocked */ } }
             (function frame() {
-                var t = (performance.now() - t0) / 1000;
+                var now = performance.now(), t = (now - t0) / 1000, dt = now - lastNow;
+                lastNow = now;
+                // قياس السلاسة: متوسط زمن الإطار بنافذة القياس؛ لو يعلّق تنزل مستوى (والتبويب المخفي ما ينحسب)
+                var win = CHECKS[slow.check];
+                if (win && !locked && !document.hidden) {
+                    if (t >= win[0] && t < win[1]) { slow.sum += dt; slow.n++; }
+                    else if (t >= win[1]) {
+                        if (slow.n >= 6 && slow.sum / slow.n > SLOW_FRAME_MS) degrade(o);
+                        slow = { sum: 0, n: 0, check: slow.check + 1 };
+                    }
+                }
+                if (o.minfx) drawMinFx(o, t);
                 o.vids.forEach(function (x) {
                     var L = x.L, on = t >= L.t0 && t <= L.t1;
                     if (on && !x.started) { x.started = true; try { x.v.currentTime = 0; var pp = x.v.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (err) { /* ignore */ } }
@@ -574,6 +676,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         play: play,
         /** Plays right away for previews (profile page): no once-per-player rule. */
         preview: function (player) { if (!valid(player)) return false; _queue.push(player); next(); return true; },
+        /** مستوى الأداء اللي تبدأ فيه الدخولية الجاية: 'full' | 'lite' | 'min'. */
+        quality: currentTier,
         models: function () { return Object.keys(MODELS).map(function (k) { return { key: k, colors: Object.keys(COLORS[k]) }; }); }
     };
     // Kept for js/agp-game-shell.js (the old small badges are gone; the full-screen entrance replaces them).
