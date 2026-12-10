@@ -1118,10 +1118,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // not, any frame) ends up the same size — see computeLayout().
         var targetWidthPx = basicCardTotalWidth(h);
         var targetHeightPx = LOBBY_CARD_HEIGHT_PX;
+        // fullFrame (الدخوليات): الإطار كامل بدون قص — البطاقة بطول صورة الإطار الطبيعي
+        // بدل الارتفاع الثابت حق اللوبي، فما ينقص تاج أو أذن أو زخرفة من فوق أو تحت.
+        if (opts && opts.fullFrame) targetHeightPx = Math.round(tpl.contentHeight * targetWidthPx / tpl.canvasW * 100) / 100;
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
         var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +
-            (tpl.overflowTop ? ';overflow:visible' : '');
+            (tpl.overflowTop || (opts && opts.fullFrame) ? ';overflow:visible' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
@@ -1314,6 +1317,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
          * @param {number}  [opts.size] - avatar diameter in px (basic card only; framed cards ignore it)
          * @param {number}  [opts.width] - total capsule width in px, overrides the size-based ratio (basic card only)
          * @param {number}  [opts.height] - total capsule height in px, overrides showFrame's fixed lobby height (basic card only)
+         * @param {boolean} [opts.fullFrame=false] - framed card only: show the whole frame image uncropped (entrances)
          * @param {string}  [opts.outClass]
          * @returns {string} HTML for one card
          */
