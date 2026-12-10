@@ -3138,8 +3138,8 @@
         var whoOpts = [{ label: 'الكل', value: 'all' }, { label: 'المشرفين', value: 'mods' }, { label: 'أشخاص معيّنين', value: 'list' }, { label: 'المشرفين + المعيّنين', value: 'mods_list' }];
         box = group(root, 'الصلاحيات');
         box.appendChild(row('مين يطلب أغاني', pills(whoOpts, it.who || 'all', function (v) { update(it, 'who', v, true); }), true));
-        box.appendChild(row('مين يتخطى ويغيّر الصوت', pills([{ label: 'أنا بس', value: 'owner' }].concat(whoOpts), it.ctrlWho || 'owner', function (v) { update(it, 'ctrlWho', v, true); }), true, 'أنت (صاحب البث) تقدر دائماً'));
-        var who = it.who || 'all', ctrl = it.ctrlWho || 'owner';
+        box.appendChild(row('مين يتخطى ويغيّر الصوت', pills([{ label: 'أنا بس', value: 'owner' }].concat(whoOpts), it.ctrlWho || 'mods', function (v) { update(it, 'ctrlWho', v, true); }), true, 'أنت (صاحب البث) تقدر دائماً، من حسابك اللي تبث فيه'));
+        var who = it.who || 'all', ctrl = it.ctrlWho || 'mods';
         if (/list/.test(who) || /list/.test(ctrl)) {
             var al = textInput(it.allow || '', 600, function (v) { update(it, 'allow', v); }, true);
             al.dir = 'ltr';

@@ -3991,7 +3991,7 @@
             roles: ['all'], teamMin: 1, allow: '', blocked: [],
             minLen: 2, maxLen: 200, skipCommands: true, skipLinks: true, banned: [], size: 3, color: '#cfc3dc'
         });
-        if (type === 'music') return Object.assign(base, { enabled: true, playCmd: '!تشغيل', skipCmd: '!تخطي', volCmd: '!صوت', who: 'all', ctrlWho: 'owner', allow: '', volume: 0.6, maxDurSec: 360, maxQueue: 10, design: 'card', size: 3, color: '#cfc3dc' });
+        if (type === 'music') return Object.assign(base, { enabled: true, playCmd: '!تشغيل', skipCmd: '!تخطي', volCmd: '!صوت', who: 'all', ctrlWho: 'mods', allow: '', volume: 0.6, maxDurSec: 360, maxQueue: 10, design: 'card', size: 3, color: '#cfc3dc' });
         if (type === 'shape') return Object.assign(base, { shape: opts.shape || 'round', w: opts.w || 46, h: opts.h || 18, fill: opts.fill || 'glass', color: opts.color || '#7a3fd4', opacity: 0.9, size: 1 });
         return base;
     }
@@ -4187,12 +4187,28 @@
         return false;
     }
 
+    /**
+     * نص الأمر بشكل موحّد: بدون علامات الاتجاه المخفية (كيبورد الجوال العربي يحطها)، و«！» العريضة = «!»،
+     * والمسافات مختصرة، والحروف الإنجليزية صغيرة (عشان «!Skip» = «!skip»).
+     */
+    function cmdNorm(t) {
+        return String(t || '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\uff01/g, '!')
+            .replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
     /** يطابق «!أمر» أو «!أمر نص» ويرجّع النص بعده، أو null. */
     function cmdRest(t, cmd) {
-        cmd = String(cmd || '').trim();
+        cmd = cmdNorm(cmd);
         if (!cmd) return null;
         if (t === cmd) return '';
         return t.indexOf(cmd + ' ') === 0 ? t.slice(cmd.length).trim() : null;
+    }
+
+    /** أمر بدون نص بعده (التخطي): يقبل «!تخطي» و«!تخطي 🙏» و«!تخطي!!» — بس مو «!تخطيها يا شباب». */
+    function cmdBare(t, cmd) {
+        cmd = cmdNorm(cmd);
+        if (!cmd || t.indexOf(cmd) !== 0) return false;
+        return !/[\p{L}\p{N}]/u.test(t.slice(cmd.length));
     }
 
     /**
@@ -4201,19 +4217,25 @@
      */
     function parseMusicCommand(it, m) {
         if (!m || !m.text) return null;
-        var t = String(m.text).replace(/\s+/g, ' ').trim();
+        var t = cmdNorm(m.text);
         var q = cmdRest(t, it.playCmd || '!تشغيل');
         if (q !== null) {
-            q = q.slice(0, 100);
+            q = q.slice(0, 100); // البحث بيوتيوب ما يفرّق بين الحروف الكبيرة والصغيرة
             return q && musicAllowed(it, it.who, m) ? { kind: 'play', q: q } : null;
         }
-        if (cmdRest(t, it.skipCmd || '!تخطي') !== null) return musicAllowed(it, it.ctrlWho || 'owner', m) ? { kind: 'skip' } : null;
-        var vc = String(it.volCmd || '!صوت').trim();
+        var ctrl = musicCtrlWho(it);
+        if (cmdBare(t, it.skipCmd || '!تخطي')) return musicAllowed(it, ctrl, m) ? { kind: 'skip' } : null;
+        var vc = cmdNorm(it.volCmd || '!صوت');
         if (vc && t.indexOf(vc) === 0) {
-            var num = t.slice(vc.length).trim().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-                .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[%٪]$/, '');
-            if (!/^\d{1,3}$/.test(num)) return null;
-            return musicAllowed(it, it.ctrlWho || 'owner', m) ? { kind: 'vol', v: Math.min(100, Number(num)) } : null;
+            // «!صوت30» «!صوت 30» «!صوت ٣٠٪» «!صوت 30 🔥» — و«!صوت +10» / «!صوت -10» يعلّي أو يوطّي من الحالي
+            var rest = t.slice(vc.length).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+                .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+            var mm = /^\s*([+-]?)\s*(\d{1,3})(?!\d)/.exec(rest);
+            if (!mm || /^[\p{L}]/u.test(rest.slice(mm[0].length).trim())) return null;
+            if (!musicAllowed(it, ctrl, m)) return null;
+            var n = Number(mm[2]);
+            if (mm[1]) n = musicVolNow(it) + (mm[1] === '-' ? -n : n);
+            return { kind: 'vol', v: clamp(n, 0, 100) };
         }
         return null;
     }
@@ -4248,6 +4270,25 @@
             if (cmd && cmd.kind === 'play') musicRequest(mi, m.user, m.uid, cmd.q);
             else if (cmd && cmd.kind === 'skip') musicSkip();
             else if (cmd && cmd.kind === 'vol') musicSetVolume(mi, cmd.v);
+        }
+    }
+
+    /** مين يتخطى ويغيّر الصوت. الافتراضي: صاحب البث والمشرفين. */
+    function musicCtrlWho(it) { return it.ctrlWho || 'mods'; }
+
+    /** الصوت الحالي للمشغّل 0..100 (أمر الشات لو فيه، وإلا صوت المحرر). */
+    function musicVolNow(it) { return music.liveVol != null && music.volBase === it.volume ? music.liveVol : Math.round(vol(it, 0.6) * 100); }
+
+    /**
+     * مع كل رسم للشاشة (تحديث التصميم من المحرر): لو المشغّل انشال أو انطفى أو انخفى → يوقف،
+     * ولو تغيّر صوته من المحرر → يتطبّق على الأغنية الشغّالة على طول (مو من الأغنية الجاية).
+     */
+    function musicSync() {
+        var it = audioItems('music')[0];
+        if (!it) { if (music.cur || music.queue.length || music.searches.length) musicStop(); return; }
+        if (music.volBase !== it.volume) {
+            music.volBase = it.volume; music.liveVol = null;
+            if (music.player && music.player.setVolume) { try { music.player.setVolume(Math.round(vol(it, 0.6) * 100)); } catch (e) { /* ignore */ } }
         }
     }
 
@@ -4462,7 +4503,7 @@
         clearTimeout(music.endTimer);
         music.endTimer = setTimeout(function () { if (music.cur === cur) musicEnd(); }, (cur.dur + 20) * 1000);
         if (music.volBase !== it.volume) { music.volBase = it.volume; music.liveVol = null; } // تغيّر من المحرر → يرجع له
-        var v = music.liveVol != null ? music.liveVol : Math.round(vol(it, 0.6) * 100);
+        var v = musicVolNow(it);
         ytReady(function () {
             if (music.cur !== cur) return;
             if (!music.player) {
@@ -4635,6 +4676,7 @@
         stage.style.top = F.y + 'px';
         stage.style.width = F.w + 'px';
         stage.style.height = F.h + 'px';
+        if (LINK && !READER) musicSync();
         if (state.enabled && !READER) {
             activeItems().forEach(function (it) {
                 var n = buildItem(it, F);
