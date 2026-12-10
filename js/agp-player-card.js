@@ -741,7 +741,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         'sky': { label: 'سماوي', color: '#5ec2ff' },
         'green': { label: 'أخضر', color: '#2fd47a' }
     };
-    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 140;
+    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 220;
 
     // مجلد الموقع من رابط هذا الملف نفسه، عشان الخط المحلي يتحمّل من أي عمق.
     var SITE_BASE = (function () {
@@ -795,7 +795,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var len = Array.from(cn.text).length;
         if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * 0.58));
         px = Math.max(9, Math.round(px));
-        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;';
+        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:1;white-space:nowrap;';
         if (c.gradient) {
             css += 'background-image:' + c.gradient + ';-webkit-background-clip:text;background-clip:text;' +
                 '-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;' +
@@ -1138,7 +1138,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;' +
             (tpl.textColor ? 'color:' + tpl.textColor + ';' : '') +
             // fitFont: لوح اسم ضيّق (النصر/الاتحاد) — حجم الخط يتبع ارتفاع اللوح بدل الموروث
-            (tpl.fitFont ? 'font-size:' + Math.max(9, Math.round(layout.nameHeightPx * 0.65)) + 'px;' : '');
+            (tpl.fitFont ? 'font-size:' + Math.max(9, Math.round(layout.nameHeightPx * 0.65)) + 'px;' : '') +
+            // الاسم المخصص الكبير (لين 220%) يطلع فوق حدود صندوق الاسم بدل ما ينقص من فوق وتحت
+            (customName ? 'overflow:visible;' : '');
 
         var avatarHtml = avatarUrl
             ? '<img class="agp-pcard-tpl-avatar" style="' + avatarStyle + '" src="' + escapeHtml(avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=&quot;agp-pcard-tpl-avatar agp-pcard-tpl-avatar--fallback&quot; style=&quot;' + avatarStyle + '&quot;>' + escapeHtml(initials(name)) + '</div>\';">'
