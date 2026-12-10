@@ -215,7 +215,7 @@ var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany']
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
 var NAME_TEXT_MAX = 16;
 var NAME_SIZE_MIN = 80;
-var NAME_SIZE_MAX = 140;
+var NAME_SIZE_MAX = 220;
 
 /* ------------------------------------------------------------------
  * لون الباكج — صاحب باكج ملوّن (مثل الزنبق الأحمر) يختار لون واحد يطبق على
