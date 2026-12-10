@@ -671,6 +671,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 6.11, avatarTopPct: 32.93, avatarWidthPct: 21.83, avatarHeightPct: 60.98,
             nameLeftPct: 41.48, nameTopPct: 50.17, nameWidthPct: 47.41, nameHeightPct: 24.39,
             alignBottom: true, overflowTop: true,
+            edgeGlow: '255,70,90',                            // حدود حمراء مشعّة خفيفة تبيّن الإطار على خلفية اللوبي الغامقة
             fitFont: true
         },
         'frame-girls-bunny-blue.png': {
