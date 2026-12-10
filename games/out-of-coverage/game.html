@@ -1484,6 +1484,110 @@ body.inlobby .vignette { opacity: .6; }
     $('volDown').onclick = function () { SFX.volume(SFX.volume() - 0.1); paintVol(); };
     paintVol();
 
+
+    // ---------------------------------------------------------------- التحكم عن بعد (js/agp-remote-control.js)
+    // شاشة المباراة بالجوال: المرحلة والمؤقت والنقاط واللي يكتبون والتصويت (بس اللي ظاهر بالبث — برا السالفة ما ينكشف
+    // بالجوال قبل الانكشاف)، وكل أزرار المذيع: ابدأ المباراة ونافذة «إعدادات المباراة» (نفس بطاقاتها)، التوزيع والتالي،
+    // إنهاء التصويت والتخطي، إقصاء اللي يكتب، الطرد باللوبي، الإعادة ومباراة جديدة، الصوت، والخروج.
+    (function attachRemote() {
+        var RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl; if (!RC || !RC.attach) return;
+        var G = function () { return S.G; }, R = function () { return S.room; };
+        var inLobby = function () { return !!R() && !R().started; }, inMatch = function () { return !!R() && R().started && !!G(); };
+        var stg = function () { return G() && G().stage ? G().stage.k : ''; };
+        var dlgOpen = function () { return !!pick && !$('setDlg').classList.contains('hide'); };
+        var nameOf = function (id) { var p = (G() ? G().players : (R() ? R().players : [])).filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
+        var avOf = function (id) { var p = R() ? R().players.filter(function (x) { return x.id === id; })[0] : null; return (p && p.avatar) || ''; };
+        var curBatch = function () { var g = G(); if (!g || g.batch < 0) return []; return g.players.filter(function (p) { return p.batch === g.batch; }); };
+        var STAGE = { intro: 'البداية', ready: 'جاهزين؟', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', score: 'نتيجة الجولة', over: 'انتهت' };
+        function board() {
+            var r = R(), g = G();
+            if (!r) return { kind: 'oc', phaseName: 'جاري الاتصال', cover: { icon: '📵', title: 'برا السالفة', sub: 'جاري فتح الغرفة…' } };
+            if (!r.started || !g) {
+                return { kind: 'oc', phaseName: 'اللوبي', cover: { icon: '📵', title: 'رقم الغرفة ' + (S.code || '—'), sub: r.players.length + ' من ' + r.settings.maxPlayers + ' لاعب · يدخلون من جوالاتهم بالباركود أو الرقم' + (r.players.length < r.minPlayers ? ' · تحتاج ' + r.minPlayers : '') },
+                    players: r.players.map(function (p) { return { n: p.name, img: p.avatar || '', out: !p.online }; }), exit: 'خروج',
+                    main: dlgOpen() ? { cmd: 'يلا نبدأ', label: 'يلا نبدأ 🚀' } : r.players.length >= r.minPlayers ? { cmd: 'ابدأ', label: r.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة' } : null };
+            }
+            var k = g.stage.k, sc = g.scores || {};
+            var voting = k === 'vote' || k === 'runoff', voters = g.players.filter(function (p) { return !p.left; });
+            var ranked = g.players.slice().sort(function (a, b) { return (sc[b.id] || 0) - (sc[a.id] || 0); });
+            var batch = curBatch().map(function (p) { return p.id; });
+            var cover;
+            if (k === 'over') { var res = g.result || {}, w = (res.winners || []).map(nameOf).join('، ');
+                cover = { icon: '🏆', title: w ? 'الفائز: ' + w : 'انتهت المباراة', sub: g.words ? 'الكلمة: ' + g.words.word + ' · كلمة برا السالفة: ' + (g.words.alt || '—') : '', big: true }; }
+            else if (k === 'write' || k === 'show') cover = { icon: '✍️', title: (g.rounds > 1 ? 'التلميح ' + (g.round + 1) + '/' + g.rounds + ' · ' : '') + 'الدفعة ' + (g.batch + 1) + '/' + g.batches,
+                sub: curBatch().map(function (p) { return p.name + ' ' + (p.left ? (p.dropped ? '❌' : '🚪') : k === 'show' ? '«' + (p.hint || '—') + '»' : p.sent ? '✓' : '✍'); }).join(' · ') };
+            else if (voting) cover = { icon: '🗳️', title: STAGE[k], sub: 'صوّت ' + voters.filter(function (p) { return p.voted; }).length + ' من ' + voters.length + ' · التصويت سري · الفئة: ' + g.cat };
+            else if (k === 'reveal') cover = { icon: '🔍', title: 'لحظة الكشف', sub: g.accused ? 'الأكثر تصويت: ' + nameOf(g.accused) : 'مين برا السالفة؟' };
+            else if (k === 'unmask') cover = { icon: g.accusedOut ? '🎯' : '😈', title: g.accusedOut ? 'انكشف برا السالفة!' : 'برا السالفة نجا!', sub: '📵 ' + (g.outs || []).map(nameOf).join('، ') };
+            else if (k === 'guess' || k === 'guessed') cover = { icon: '🎯', title: 'التخمين الأخير', sub: k === 'guessed' ? (g.guessOk ? 'خمّن الكلمة صح' : 'خمّن غلط') + (g.words ? ' · الكلمة: ' + g.words.word : '') : (g.guessers || []).map(nameOf).join('، ') + ' يختار الكلمة من 8 كلمات' };
+            else if (k === 'score') cover = { icon: '📊', title: 'نتيجة الجولة', sub: g.words ? 'الكلمة: ' + g.words.word + ' · برا السالفة: ' + (g.outs || []).map(nameOf).join('، ') : '' };
+            else { var T = TITLES[k] || ['', '']; cover = { icon: '📵', title: T[0], sub: (g.parts > 1 ? partTxt(g) + ' · ' : '') + T[1] }; }
+            var ends = g.stage.ends, timed = ends && ['write', 'vote', 'runoff', 'guess'].indexOf(k) >= 0;
+            var mainCmd = (k === 'show' || k === 'ready' || k === 'unmask') ? { cmd: 'التالي', label: k === 'ready' ? '🃏 ابدأ التوزيع' : 'التالي' } : voting ? { cmd: 'انهاء التصويت', label: '🔒 إنهاء التصويت', tone: 'stop' } : SKIP[k] ? { cmd: 'تخطي', label: SKIP[k] } : k === 'over' ? { cmd: 'اعادة', label: '🔁 إعادة بنفس اللاعبين' } : null;
+            return { kind: 'oc', phaseName: (g.parts > 1 && k !== 'over' ? 'ج' + (g.part + 1) + ' · ' : '') + (STAGE[k] || k), chip: timed ? 'live' : '',
+                timer: timed ? { left: Math.max(0, ends - NET.now()), total: Math.max(1, ends - g.stage.at) } : null,
+                players: ranked.map(function (p) { return { n: p.name, img: avOf(p.id), badge: sc[p.id] || 0, on: batch.indexOf(p.id) >= 0 && (k === 'write' || k === 'show'), out: !!p.left }; }),
+                cover: cover, exit: 'خروج', main: mainCmd };
+        }
+        var base = [
+            // اللوبي
+            { names: ['ابدأ', 'ابدا'], get label() { return R() && R().matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة'; }, tone: 'primary', icon: '▶', when: function () { return inLobby() && !dlgOpen(); },
+              run: function () { var r = R(); if (r.players.length < r.minPlayers) return { ok: false, msg: 'تحتاج ' + r.minPlayers + ' لاعبين (' + r.players.length + '/' + r.minPlayers + ')' }; $('startBtn').click(); return 'نافذة «إعدادات المباراة» — اختر وبعدها «يلا نبدأ»'; } },
+            { names: ['يلا نبدأ', 'حفظ'], get label() { return dlgLive ? 'حفظ ✓' : 'يلا نبدأ 🚀'; }, tone: 'primary', icon: '🚀', when: dlgOpen,
+              run: function () { if ($('setGo').disabled) return { ok: false, msg: $('setGo').textContent }; var live = dlgLive; $('setGo').click(); return live ? 'انحفظت إعدادات المباراة' : 'بدأت المباراة'; } },
+            { names: ['الغاء', 'إلغاء'], label: 'إغلاق النافذة', icon: '✕', when: dlgOpen, run: function () { closeSetDlg(); return 'تم'; } },
+            { names: ['طرد', 'اطرد'], args: '<اسم اللاعب>', label: 'طرد لاعب', tone: 'danger', icon: '✕', when: function () { return inLobby() && R().players.length > 0; },
+              pick: function () { return R().players.map(function (p) { return p.name; }); },
+              run: function (a) { var q = RC.norm(a), L = R().players, p = L.filter(function (x) { return RC.norm(x.name) === q; })[0] || L.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
+                  if (!p) return { ok: false, msg: 'ما لقيت لاعب بهذا الاسم' }; net.send({ t: 'kick', id: p.id }); return 'تم طرد ' + p.name; } },
+            { names: ['شاشة الاعدادات', 'الإعدادات'], label: 'شاشة الإعدادات', icon: '⚙️', when: function () { return inLobby() && !dlgOpen(); }, run: function () { setTimeout(function () { location.href = 'index.html'; }, 400); return 'شاشة الإعدادات'; } },
+            // المباراة
+            { names: ['التالي', 'توزيع'], get label() { return stg() === 'ready' ? '🃏 ابدأ التوزيع' : 'التالي'; }, tone: 'primary', when: function () { var k = stg(); return inMatch() && (k === 'show' || k === 'ready' || k === 'unmask'); },
+              run: function () { $('nextBtn').click(); return stg() === 'ready' ? 'بدأ التوزيع' : 'التالي'; } },
+            { names: ['انهاء التصويت', 'إنهاء التصويت'], label: '🔒 إنهاء التصويت', tone: 'danger', when: function () { var k = stg(); return inMatch() && (k === 'vote' || k === 'runoff'); },
+              run: function () { $('endVoteBtn').click(); return 'انقفل التصويت'; } },
+            { names: ['تخطي', 'تخطى'], get label() { return SKIP[stg()] || 'تخطي'; }, when: function () { return inMatch() && !!SKIP[stg()]; }, run: function () { $('skipBtn').click(); return 'تم'; } },
+            { names: ['اقصاء', 'إقصاء'], args: '<اسم اللاعب>', label: 'إقصاء من المباراة', desc: 'من اللي يكتبون الحين', tone: 'danger', icon: '❌', confirm: 'تقصيه من المباراة كلها؟',
+              when: function () { return inMatch() && stg() === 'write' && curBatch().some(function (p) { return !p.left && !p.sent; }); },
+              pick: function () { return curBatch().filter(function (p) { return !p.left && !p.sent; }).map(function (p) { return p.name; }); },
+              run: function (a) { var q = RC.norm(a), L = curBatch().filter(function (p) { return !p.left && !p.sent; }), p = L.filter(function (x) { return RC.norm(x.name) === q; })[0] || L.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
+                  if (!p) return { ok: false, msg: 'ما لقيت هاللاعب بين اللي يكتبون' }; SFX.cue('lock'); net.send({ t: 'drop', id: p.id }); return 'انقصى ' + p.name; } },
+            { names: ['تعديل المباراة', 'اعدادات المباراة'], label: '⚙️ تعديل المباراة', when: function () { return inMatch() && stg() !== 'over' && !dlgOpen(); }, run: function () { $('setBtn').click(); return 'نافذة تعديل المباراة على الشاشة'; } },
+            { names: ['اعادة', 'إعادة'], label: '🔁 إعادة بنفس اللاعبين', tone: 'primary', when: function () { return inMatch() && stg() === 'over'; }, run: function () { $('againBtn').click(); return 'مباراة جديدة بنفس اللاعبين'; } },
+            { names: ['جديدة', 'جديده'], label: '✨ مباراة جديدة', when: function () { return inMatch() && stg() === 'over'; }, run: function () { $('newBtn').click(); return 'رجوع للوبي وشاشة الإعدادات'; } },
+            // دايم
+            { names: ['الصوت', 'الاصوات'], args: '[تشغيل / ايقاف]', label: 'الصوت', section: 'الصوت', ui: { type: 'toggle', get: function () { return !SFX.muted(); } },
+              run: function (a) { var v = String(a || '').trim() ? RC.parseBool(a) : SFX.muted(); if (v == null) return { ok: false, msg: 'الصوت: تشغيل أو ايقاف' }; if (v === SFX.muted()) SFX.toggleMute(); paintVol(); return 'الصوت: ' + (v ? 'تشغيل' : 'ايقاف'); } },
+            { names: ['مستوى الصوت'], args: '<0 - 100>', label: 'مستوى الصوت', section: 'الصوت', ui: { type: 'number', min: 0, max: 100, step: 10, get: function () { return Math.round(SFX.volume() * 100); } },
+              run: function (a) { var n = RC.toInt(a); if (n == null || n < 0 || n > 100) return { ok: false, msg: 'مستوى الصوت من 0 إلى 100' }; SFX.volume(n / 100); paintVol(); return 'مستوى الصوت: ' + n; } },
+            { names: ['خروج'], label: 'خروج', tone: 'danger', confirm: 'تقفل الغرفة وترجع لمكتبة الألعاب؟', run: function () { leaveGame(false); return 'خروج — انقفلت الغرفة'; } }
+        ];
+        // بطاقات نافذة «إعدادات المباراة» (اللوبي: coverage-settings.LOBBY، ووقت المباراة: LIVE) — تتغيّر على الشاشة نفسها قبل «يلا نبدأ / حفظ»
+        function dlgCmd(f) {
+            var opts = f.t === 'pick' ? f.o.map(function (o) { return String(o.n) + (f.u ? ' ' + f.u : ''); }) : null;
+            return { names: ['بطاقة ' + f.k, f.n], label: f.n, desc: f.desc || '', section: 'إعدادات المباراة',
+                when: function () { return dlgOpen() && dlgFields().some(function (x) { return x.k === f.k; }); },
+                ui: f.t === 'num' ? { type: 'number', min: f.min, max: f.max, step: f.step || 1, get: function () { return pick ? pick[f.k] : null; } }
+                    : { type: 'choice', options: opts, get: function () { if (!pick) return null; var i = f.o.map(function (o) { return String(o.v); }).indexOf(String(pick[f.k])); return i < 0 ? null : opts[i]; } },
+                run: function (a) {
+                    if (!pick) return { ok: false, msg: 'افتح النافذة أول' };
+                    if (f.t === 'num') { var n = RC.toInt(a), top = f.k === 'outsiders' ? maxOuts(f) : f.max; if (n == null || n < f.min || n > top) return { ok: false, msg: f.n + ' من ' + f.min + ' إلى ' + top }; pick[f.k] = n; }
+                    else { var i = RC.matchOption(opts, a); if (i < 0) return { ok: false, msg: f.n + ': ' + opts.join(' / ') }; pick[f.k] = f.o[i].v; }
+                    renderSetDlg(); return f.n + ': ' + (f.t === 'num' ? pick[f.k] : opts[RC.matchOption(opts, a)]);
+                } };
+        }
+        var rc = RC.attach({ game: 'out-of-coverage', page: 'برا السالفة', board: board,
+            status: function () { var r = R(); if (!r) return 'جاري الاتصال'; return 'غرفة ' + (S.code || '—') + ' · ' + r.players.length + ' لاعب' + (r.started && G() ? ' · ' + (STAGE[stg()] || '') : ' · اللوبي'); },
+            commands: base });
+        var seenF = '';
+        setInterval(function () {
+            var F = (S.lobbyFields || []).concat(S.schemaFields || []).filter(function (f) { return f.t === 'num' || f.t === 'pick'; });
+            var key = F.map(function (f) { return f.k; }).join(',');
+            if (key === seenF || !rc.setCommands) return; seenF = key;
+            var uniq = {}; F = F.filter(function (f) { if (uniq[f.k]) return false; uniq[f.k] = 1; return true; });
+            rc.setCommands(base.concat(F.map(dlgCmd)));
+        }, 700);
+    })();
     var tt;
     function toast(text) { var t = $('toast'); t.textContent = text; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(function () { t.classList.add('hide'); }, 3500); }
 })();

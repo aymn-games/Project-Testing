@@ -142,6 +142,37 @@
     };
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
     $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
+    // التحكم عن بعد (js/agp-remote-control.js): نفس صفوف الشاشة (مخطط الخادم) تتغيّر من الجوال وتنحفظ فوراً، و«الدخول للوبي» والخروج
+    (function attachRemote() {
+        var RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl; if (!RC || !RC.attach) return;
+        var base = [
+            { names: ['اللوبي', 'ابدأ', 'ابدا'], label: 'الدخول للوبي', tone: 'primary', icon: '▶', run: function () { if ($('goBtn').disabled) return { ok: false, msg: 'لحظة — الإعدادات تتحمّل' }; $('goBtn').click(); return 'جارٍ فتح اللوبي'; } },
+            { names: ['خروج'], label: 'خروج', tone: 'danger', confirm: 'تطلع لمكتبة الألعاب؟', run: function () { $('exitYes').click(); return 'خروج'; } }
+        ];
+        var rc = RC.attach({ game: 'out-of-coverage', page: 'الإعدادات', status: function () { return schema ? 'الحد الأقصى ' + cur.maxPlayers + ' لاعب · الدخول بالباركود أو رقم الغرفة' : 'جاري تحميل الإعدادات…'; }, commands: base });
+        var built = false;
+        setInterval(function () {
+            if (built || !schema || !rc.setCommands) return; built = true;
+            var rows = [];
+            schema.forEach(function (g) { g.f.forEach(function (f) {
+                var r = { key: f.k, label: f.n, section: g.n, hint: f.k === 'gfx' ? '' : (f.desc || '') };
+                if (f.t === 'text') { r.type = 'text'; r.placeholder = f.ph || ''; }
+                else if (f.t === 'bool') r.type = 'toggle';
+                else if (f.t === 'pick') { r.type = 'choice'; r.options = f.o.map(function (o) { return String(o.n); }); }
+                else { r.type = 'number'; r.min = f.min; r.max = f.max; r.step = f.step; }
+                rows.push(r);
+            }); });
+            rc.setCommands(base.concat(RC.matchSettings(rows, {
+                get: function (k) { var f = field(k); if (f.t === 'pick') { for (var i = 0; i < f.o.length; i++) if (String(f.o[i].v) === String(cur[k])) return i; return null; } return cur[k]; },
+                set: function (k, v) { var f = field(k);
+                    if (f.t === 'text') cur[k] = String(v).slice(0, f.max || 16);
+                    else if (f.t === 'pick') cur[k] = f.o[v].v;
+                    else if (f.t === 'bool') cur[k] = !!v;
+                    else cur[k] = clampNum(f, v);
+                    fixRoom(); NET.setup(cur); render(); }
+            })));
+        }, 500);
+    })();
     $('exitYes').onclick = function () {
         var h = NET.hostSession();
         if (h) { net.send({ t: 'host', code: h.code, token: h.token }); net.send({ t: 'close' }); NET.hostSession(null); }
