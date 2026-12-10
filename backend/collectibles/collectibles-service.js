@@ -428,7 +428,7 @@ function getEquippedEntranceForVerifiedTikTok(tiktokUsername) {
 /* ----------------------------------------------------------------------
  * الدخوليات — 5 نماذج (مؤثرات حقيقية + اسم + نص، 4 ثواني، js/agp-entrance.js).
  * تُمنح يدوياً من الأدمن مثل الإطارات (اللاعب يقدر يملك أكثر من وحدة ويفعّل
- * وحدة)، ومستقلة عن الإطار. اللاعب يعدّل نصها ولونها (من ألوانها الجاهزة)
+ * وحدة)، ومستقلة عن الإطار. اللاعب يعدّل نصها ولونها (ألوانها الجاهزة أو أي لون حر #rrggbb)
  * من بروفايله. المفاتيح القديمة (gold/neon/fire/ice) تتحوّل للجديدة.
  * ---------------------------------------------------------------------- */
 var ENTRANCE_CATALOG = [
@@ -448,9 +448,16 @@ function normalizeEntranceKey(key) {
   key = String(key || '');
   return ENTRANCE_BY_KEY[key] ? key : null;
 }
+// لون الدخولية: واحد من ألوانها الجاهزة، أو أي لون حر يختاره اللاعب (#rrggbb).
+var ENTRANCE_HEX_RE = /^#[0-9a-f]{6}$/;
+function isEntranceColor(key, color) {
+  var e = ENTRANCE_BY_KEY[key];
+  color = String(color || '').toLowerCase();
+  return Boolean(e && (e.colors.indexOf(color) >= 0 || ENTRANCE_HEX_RE.test(color)));
+}
 function validColor(key, color) {
   var e = ENTRANCE_BY_KEY[key];
-  return e && e.colors.indexOf(color) >= 0 ? color : (e ? e.colors[0] : '');
+  return isEntranceColor(key, color) ? String(color).toLowerCase() : (e ? e.colors[0] : '');
 }
 /** مستوى الصوت 0–100 (الافتراضي 100). */
 function cleanVolume(v) {
@@ -561,7 +568,7 @@ function equipEntrance(userId, key) {
   return { success: true, entrance: getEntrance(userId) };
 }
 
-/** اللاعب يعدّل نص دخوليته ولونها (من ألوانها الجاهزة) ومستوى صوتها (0–100). */
+/** اللاعب يعدّل نص دخوليته ولونها (جاهز أو حر #rrggbb) ومستوى صوتها (0–100). */
 function updateEntranceSettings(userId, input) {
   input = input || {};
   var cur = db.prepare('SELECT template_key, entrance_text, color, volume FROM user_entrances WHERE user_id = ?').get(userId);
@@ -569,8 +576,8 @@ function updateEntranceSettings(userId, input) {
   var text = input.text !== undefined ? cleanEntranceText(input.text) : cur.entrance_text;
   var color = cur.color;
   if (input.color !== undefined) {
-    if (ENTRANCE_BY_KEY[cur.template_key].colors.indexOf(String(input.color)) < 0) return { success: false, error: 'invalid_color' };
-    color = String(input.color);
+    if (!isEntranceColor(cur.template_key, input.color)) return { success: false, error: 'invalid_color' };
+    color = String(input.color).toLowerCase();
   }
   var volume = input.volume !== undefined ? cleanVolume(input.volume) : cleanVolume(cur.volume);
   db.prepare('UPDATE user_entrances SET entrance_text = ?, color = ?, volume = ?, updated_at = ? WHERE user_id = ?').run(text, color, volume, now(), userId);

@@ -12,7 +12,7 @@
  *              ملفات فيديو) مع خطوط المدرج، والإطار يركب الموجة ويستقر بالنص. بدون صوت.
  * المشهد يعرض إطار اللاعب نفسه كامل بدون قص (AGP.playerCard بـfullFrame، أي إطار —
  * مو مربوط بإطار معيّن) واسمه على لوح الإطار (مرة وحدة)، وتحته نص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
- * (entrance.color من ألوان النموذج الجاهزة).
+ * (entrance.color: من ألوان النموذج الجاهزة، أو أي لون حر #rrggbb — resolveColor).
  *
  * متى تشتغل:
  *  - ألعاب الشِل المشترك (agp-game-shell): مع حدث player:joined.
@@ -115,9 +115,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
     function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
 
-    /** CSS filter that recolours a clip to the chosen preset. */
-    function layerFilter(key, L, color) {
-        var target = COLORS[key][color];
+    /**
+     * لون الدخولية: مفتاح جاهز (COLORS[key]) أو أي لون حر #rrggbb يختاره اللاعب.
+     * يرجع {target: درجة hue (أو 'silver' أو null = بدون تلوين), glow: 'r,g,b', cls}.
+     * اللون الحر: درجته هي target، والرمادي/الأبيض/الأسود (تشبّع قليل) يصير فضي
+     * (والعاصفة: أبيض بدون تلوين). الغامق جداً يتفتّح للتوهّج عشان يبان.
+     */
+    function resolveColor(key, color) {
+        var set = COLORS[key], c = String(color || '').toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(set, c)) return { target: set[c], glow: GLOW[c] || '255,255,255', cls: c };
+        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(c);
+        if (!m) { var first = Object.keys(set)[0]; return { target: set[first], glow: GLOW[first] || '255,255,255', cls: first }; }
+        var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+        var sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), hue = 0;
+        if (d) hue = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+        if (hue < 0) hue += 360;
+        var lift = l < .45 ? (.45 - l) / (1 - l) : 0;   // يفتّح الغامق باتجاه الأبيض للتوهّج
+        var glow = [r, g, b].map(function (v) { return Math.round((v + (1 - v) * lift) * 255); }).join(',');
+        var target = sat < .18 ? (key === 'storm' ? null : 'silver') : Math.round(hue);
+        return { target: target, glow: glow, cls: 'custom' };
+    }
+
+    /** CSS filter that recolours a clip to the chosen colour (target from resolveColor). */
+    function layerFilter(L, target) {
         var parts = [];
         if (L.base) parts.push(L.base);
         if (target === 'silver') { parts.push('grayscale(1) brightness(1.15)'); return parts.join(' '); }
@@ -394,11 +415,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return '<div class="agp-ent-basic">' + av + '<b>' + esc(player.name || '') + '</b></div>';
     }
 
-    function build(player, key, color) {
+    function build(player, key, col) {
         injectStyles();
-        var M = MODELS[key], glow = GLOW[color] || '255,255,255';
+        var M = MODELS[key], glow = col.glow;
         var root = document.createElement('div');
-        root.className = 'agp-ent agp-ent-' + key + ' agp-ent-c-' + color;
+        root.className = 'agp-ent agp-ent-' + key + ' agp-ent-c-' + col.cls;
         root.innerHTML =
             '<div class="agp-ent-dim" style="background:' + M.dim + '"></div>' +
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
@@ -418,12 +439,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             v.className = 'agp-ent-fx'; v.muted = true; v.playsInline = true; v.preload = 'auto';
             v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
             v.innerHTML = '<source src="' + ASSETS + key + '/' + L.n + '.mp4" type="video/mp4"><source src="' + ASSETS + key + '/' + L.n + '.webm" type="video/webm">';
-            v.style.filter = layerFilter(key, L, color);
+            v.style.filter = layerFilter(L, col.target);
             q(L.z).appendChild(v);
             o.vids.push({ L: L, v: v, started: false });
         });
         if (M.butterflies) {
-            var shift = (COLORS.princess[color] || 328) - 328;
+            var shift = typeof col.target === 'number' ? col.target - 328 : 0;
             o.bfs = buildButterflies(q('bfs'), shift);
             o.trail = q('trail').getContext('2d');
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
@@ -454,8 +475,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function run(player, done) {
         var e = player.entrance || {}, key = e.templateKey;
-        var color = COLORS[key] && Object.prototype.hasOwnProperty.call(COLORS[key], e.color) ? e.color : Object.keys(COLORS[key])[0];
-        var o = build(player, key, color);
+        var o = build(player, key, resolveColor(key, e.color));
         document.body.appendChild(o.root);
         fit(o);
         // long names shrink to fit the stage instead of being cut
