@@ -410,7 +410,7 @@ function pushChat(s, data) {
     user: String(data.name || data.id || '').slice(0, 60),
     uid: String(data.id || '').replace(/^tiktok:/, '').replace(/^@/, '').toLowerCase().slice(0, 60),
     text: text,
-    owner: normalize(data.id) === s.username || normalize(String(data.id || '').replace(/^tiktok:/, '')) === s.username,
+    owner: Boolean(data && data.isOwner) || normalize(data.id) === s.username || normalize(String(data.id || '').replace(/^tiktok:/, '')) === s.username,
     // مشرف ببث الستريمر (تيك توك) — لأدوات الشاشة: مشغّل الأغاني «المشرفين بس»
     mod: Boolean(data && data.isModerator),
     // أدوار القارئ الصوتي: متابع، سوبر فان، مستوى الفريق، أفضل 3 بالبث، توب 3 بقائمة تيك توك
