@@ -664,10 +664,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // 368,366)، والصورة دائرة 350 (193→543 × 191→541) تدخل تحت الحلقة
         // شوي فتملى الفتحة كاملة بدون فراغ، ورجول سبايدر مان فوقها. الاسم
         // بوسط المخمل بين الشباك 760→1520 × 290→430، content 2→576.
+        // الصورة مقصوصة على عرض الرسمة (1603) عشان تطلع بحجم الإطارات الثانية؛
+        // alignBottom + overflowTop: الحلقة واللوح يملون البطاقة وسبايدر مان يطلع فوقها شوي.
         'frame-spider-hero.png': {
-            canvasW: 1792, canvasH: 576, contentTop: 2, contentHeight: 574,
-            avatarLeftPct: 10.77, avatarTopPct: 32.93, avatarWidthPct: 19.53, avatarHeightPct: 60.98,
-            nameLeftPct: 42.41, nameTopPct: 50.17, nameWidthPct: 42.41, nameHeightPct: 24.39,
+            canvasW: 1603, canvasH: 576, contentTop: 2, contentHeight: 574,
+            avatarLeftPct: 6.11, avatarTopPct: 32.93, avatarWidthPct: 21.83, avatarHeightPct: 60.98,
+            nameLeftPct: 41.48, nameTopPct: 50.17, nameWidthPct: 47.41, nameHeightPct: 24.39,
+            alignBottom: true, overflowTop: true,
             fitFont: true
         },
         'frame-girls-bunny-blue.png': {
@@ -1020,6 +1023,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // إطار أقصر من ارتفاع البطاقة: يتوسّط عمودياً بدل ما يلتصق بأعلاها،
         // فيصطف مع البطاقات اللي جنبه في نفس الصف.
         if (naturalContentHeightPx < targetHeightPx) cropTop = (naturalContentHeightPx - targetHeightPx) / 2;
+        // alignBottom: أسفل الحلقة/اللوح على أسفل البطاقة، والزيادة فوق (شخصية فوق الحلقة) تطلع برا مع overflowTop
+        else if (tpl.alignBottom) cropTop = Math.max(0, contentMaxY - targetHeightPx);
 
         var frameTopOffsetPx = Math.round((-(tpl.contentTop * scale) - cropTop) * 100) / 100;
 
@@ -1114,7 +1119,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var targetHeightPx = LOBBY_CARD_HEIGHT_PX;
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
-        var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px';
+        var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +
+            (tpl.overflowTop ? ';overflow:visible' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
