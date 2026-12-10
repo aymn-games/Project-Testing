@@ -10,8 +10,8 @@
  *   storm    — العاصفة: غيوم وصواعق حقيقية، الإطار يطلع مع الصاعقة. بصوت (مخفّف).
  *   notes    — النوتات: موجة نوتات موسيقية مضيئة (مرسومة بالكود على canvas، بدون
  *              ملفات فيديو) مع خطوط المدرج، والإطار يركب الموجة ويستقر بالنص. بدون صوت.
- * المشهد يعرض إطار اللاعب نفسه (AGP.playerCard، أي إطار — مو مربوط بإطار
- * معيّن)، واسمه كبير، ونص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
+ * المشهد يعرض إطار اللاعب نفسه كامل بدون قص (AGP.playerCard بـfullFrame، أي إطار —
+ * مو مربوط بإطار معيّن) واسمه على لوح الإطار (مرة وحدة)، وتحته نص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
  * (entrance.color من ألوان النموذج الجاهزة).
  *
  * متى تشتغل:
@@ -148,17 +148,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-world{position:absolute;inset:0;}',
             '.agp-ent-fx{position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:cover;mix-blend-mode:screen;opacity:0;}',
             '.agp-ent-card{position:absolute;left:0;right:0;top:0;height:576px;display:flex;align-items:center;justify-content:center;opacity:0;}',
-            '.agp-ent-card-in{transform:scale(2.6);transform-origin:50% 50%;line-height:0;}',
+            '.agp-ent-card-in{transform:scale(3.0);transform-origin:50% 50%;line-height:0;}',
+            // البطاقة بدون إطار: line-height:0 فوق يخفي الاسم (لوحه overflow:hidden) — نرجّعه.
+            '.agp-ent-card-in .agp-pcard{line-height:1.2;}',
             '.agp-ent-basic{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border-radius:999px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.8);line-height:1.2;}',
             '.agp-ent-basic img,.agp-ent-basic i{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#3b2a6b;display:block;}',
             '.agp-ent-basic b{color:#fff;font-size:15px;font-weight:800;white-space:nowrap;}',
-            '.agp-ent-title{position:absolute;left:0;right:0;top:65%;text-align:center;opacity:0;}',
+            '.agp-ent-title{position:absolute;left:0;right:0;top:79%;text-align:center;opacity:0;}',
             '.agp-ent-title::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:260px;margin:-130px 0 0 -450px;z-index:-1;background:radial-gradient(ellipse,rgba(0,0,0,.72),rgba(0,0,0,.4) 45%,transparent 70%);}',
             '.agp-ent-tag{font-size:18px;font-weight:700;letter-spacing:6px;color:rgba(255,255,255,.85);}',
             '.agp-ent-tag::before,.agp-ent-tag::after{content:"";display:inline-block;vertical-align:middle;width:70px;height:1px;margin:0 16px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8));}',
             '.agp-ent-tag::after{background:linear-gradient(270deg,transparent,rgba(255,255,255,.8));}',
-            '.agp-ent-name{display:inline-block;white-space:nowrap;vertical-align:top;font-size:86px;font-weight:900;line-height:1.2;color:#fff;}',
-            '.agp-ent-msg{font-size:22px;font-weight:700;color:rgba(255,255,255,.92);margin-top:2px;text-shadow:0 2px 8px rgba(0,0,0,.8);}',
+            // اسم اللاعب يطلع مرة وحدة بس: على لوح الإطار نفسه (البطاقة)، فالاسم الكبير تحت مخفي.
+            '.agp-ent-name{display:none!important;white-space:nowrap;vertical-align:top;font-size:86px;font-weight:900;line-height:1.2;color:#fff;}',
+            '.agp-ent-msg{font-size:32px;font-weight:800;color:#fff;margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.8);}',
             '.agp-ent-royal .agp-ent-name{font-family:"Aref Ruqaa",serif;font-weight:700;font-size:100px;line-height:1.35;-webkit-background-clip:text;background-clip:text;color:transparent;',
             'background-image:linear-gradient(180deg,#fff8dc 0%,#f3d27a 35%,#c8952f 60%,#fff0bf 75%,#9c6b1c 100%);filter:drop-shadow(0 2px 0 rgba(50,25,0,.9)) drop-shadow(0 0 18px rgba(255,200,90,.45));text-shadow:none!important;}',
             '.agp-ent-royal.agp-ent-c-silver .agp-ent-name{background-image:linear-gradient(180deg,#ffffff 0%,#e6ebf2 35%,#9aa6b6 60%,#f4f7fb 75%,#6c7787 100%);}',
