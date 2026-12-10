@@ -3584,64 +3584,112 @@
         return drop;
     }
 
-    /** بطاقة فيديو بالمكتبة: معاينة (مفرّغة لو فيه تفريغ — تشتغل لما يمر عليها الماوس). */
-    /** صورة ثابتة مفرّغة لبطاقة المكتبة: بالدور (WebGL محدود)، وبعد ما يكون الفريم جاهز فعلاً. */
-    var stillQ = Promise.resolve();
-    function keyedStill(v, m, th) {
-        return new Promise(function (done) {
-            if (!th.isConnected) { done(); return; }
-            var tmp = O.makeKeyer(v, function () { return Object.assign({}, O.KEY_DEFAULT, m.key); });
-            if (!tmp) { done(); return; }
-            var finished = false;
-            function grab() {
-                if (finished) return;
-                finished = true;
-                try {
-                    if (tmp.draw) tmp.draw();
-                    var c2 = document.createElement('canvas');
-                    c2.width = tmp.canvas.width; c2.height = tmp.canvas.height;
-                    if (c2.width && c2.height) {
-                        c2.getContext('2d').drawImage(tmp.canvas, 0, 0);
-                        c2.className = 'still';
-                        th.insertBefore(c2, v.nextSibling);
-                        th.classList.add('stilled');
-                    }
-                } catch (e) { /* يبقى الفيديو نفسه */ }
-                tmp.destroy();
-                done();
-            }
-            // الفريم ينعرض فعلاً (requestVideoFrameCallback) أو بعد شوي كاحتياط
-            if (typeof v.requestVideoFrameCallback === 'function' && v.readyState < 2) v.requestVideoFrameCallback(function () { requestAnimationFrame(grab); });
-            else setTimeout(function () { requestAnimationFrame(grab); }, 120);
-            setTimeout(grab, 1500);
+    /*
+     * صور البطاقات الثابتة: كل فيديو يتصوّر مرة وحدة (فريم 0.4 ث، مفرّغ لو عليه تفريغ) وينحفظ بالذاكرة
+     * وبالمتصفح، فقائمة الأليرتات والمكتبة ما تنزّل الفيديوهات من جديد مع كل فتح أو تعديل. الفيديو نفسه
+     * يتحمّل بس لما يمر الماوس على البطاقة (المعاينة المتحركة).
+     */
+    var posters = {}, posterQ = Promise.resolve();
+    function posterSig(m) { return m.id + '|' + (m.key && m.key.on ? JSON.stringify(m.key) : ''); }
+    function posterGet(m) {
+        var sig = posterSig(m);
+        if (posters[sig]) return posters[sig];
+        try { var s = localStorage.getItem('vy_poster:' + sig); if (s) return (posters[sig] = s); } catch (e) { /* ignore */ }
+        return null;
+    }
+    function posterPut(m, url) {
+        var sig = posterSig(m);
+        posters[sig] = url;
+        try {
+            localStorage.setItem('vy_poster:' + sig, url);
+        } catch (e) {
+            // المساحة امتلت → نمسح صور فيرو القديمة ونحاول مرة
+            try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('vy_poster:') === 0) localStorage.removeItem(k); }); localStorage.setItem('vy_poster:' + sig, url); } catch (e2) { /* بالذاكرة بس */ }
+        }
+    }
+    /** نسخة مصغّرة (أقصى 320 بكسل) من فيديو أو كانفس → data URL. */
+    function snapshot(src, w, h, png) {
+        if (!w || !h) return null;
+        var sc = Math.min(1, 320 / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+        c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+        return c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.8);
+    }
+    /** يصوّر الفيديو مرة وحدة (واحد ورا الثاني، عشان ما تنزل كل الفيديوهات مع بعض) ويحط الصورة بالبطاقة. */
+    function makePoster(m, th) {
+        posterQ = posterQ.then(function () {
+            if (posterGet(m)) { showPoster(th, posterGet(m)); return; }
+            if (!th.isConnected) return;
+            return new Promise(function (done) {
+                var v = document.createElement('video');
+                v.muted = true; v.preload = 'metadata'; v.playsInline = true; v.crossOrigin = 'anonymous';
+                var finished = false;
+                function end(url) {
+                    if (finished) return;
+                    finished = true;
+                    if (url) { posterPut(m, url); showPoster(th, url); }
+                    v.removeAttribute('src'); try { v.load(); } catch (e) { /* ignore */ }
+                    done();
+                }
+                function grab() {
+                    var url = null;
+                    try {
+                        if (m.key && m.key.on) {
+                            var tmp = O.makeKeyer(v, function () { return Object.assign({}, O.KEY_DEFAULT, m.key); });
+                            if (tmp) { if (tmp.draw) tmp.draw(); url = snapshot(tmp.canvas, tmp.canvas.width, tmp.canvas.height, true); tmp.destroy(); }
+                        } else url = snapshot(v, v.videoWidth, v.videoHeight, false);
+                    } catch (e) { url = null; }
+                    end(url);
+                }
+                v.addEventListener('seeked', function () { requestAnimationFrame(function () { requestAnimationFrame(grab); }); }, { once: true });
+                v.addEventListener('loadedmetadata', function () { try { v.currentTime = Math.min(0.4, (v.duration || 1) / 2); } catch (e) { grab(); } }, { once: true });
+                v.addEventListener('error', function () { end(null); }, { once: true });
+                setTimeout(function () { end(null); }, 15000);
+                // رابط السيرفر مباشرة (يجيب أول الفيديو بس) — مو نسخة الذاكرة، عشان ما تنزل المكتبة كلها كاملة
+                v.src = O.videoFileUrl(m.id);
+            });
         });
     }
+    function showPoster(th, url) {
+        if (th._poster) return;
+        var im = document.createElement('img');
+        im.className = 'poster'; im.alt = ''; im.decoding = 'async'; im.src = url;
+        th._poster = im;
+        th.insertBefore(im, th.firstChild);
+        th.classList.add('stilled');
+    }
 
+    /** بطاقة فيديو بالمكتبة: صورة ثابتة، والمعاينة المتحركة (مفرّغة لو فيه تفريغ) لما يمر الماوس. */
     function libThumb(m) {
         var th = el('div', 'th');
-        var v = document.createElement('video');
-        v.muted = true; v.preload = 'metadata'; v.playsInline = true; v.loop = true; v.crossOrigin = 'anonymous';
-        v.src = O.videoFileUrl(m.id) + '#t=0.4';
-        th.appendChild(v);
-        // الأليرت المفرّغ: صورة ثابتة مفرّغة من أول فريم عشان تبين خلفية البطاقة (شعار فيرو) —
-        // نفرّغ مرة وحدة وننسخ النتيجة لكانفس عادي ونفك WebGL (البطاقات كثيرة)
-        if (m.key && m.key.on) {
-            v.addEventListener('loadeddata', function once() {
-                v.removeEventListener('loadeddata', once);
-                stillQ = stillQ.then(function () { return keyedStill(v, m, th); });
-            });
-        }
-        var kr = null;
+        var cached = posterGet(m);
+        if (cached) showPoster(th, cached);
+        else makePoster(m, th);
+        var v = null, kr = null, hoverT = 0;
         th.addEventListener('pointerenter', function () {
+            // المعاينة المتحركة بعد وقفة قصيرة (مو مع كل مرور أو ضغطة سريعة): الفيديو يتحمّل هنا بس
+            clearTimeout(hoverT);
+            hoverT = setTimeout(startPreview, 350);
+        });
+        function startPreview() {
+            if (!th.isConnected) return;
+            if (!v) {
+                v = document.createElement('video');
+                v.muted = true; v.preload = 'auto'; v.playsInline = true; v.loop = true; v.crossOrigin = 'anonymous';
+                v.src = O.videoSrcNow(m.id);
+                th.insertBefore(v, th._poster ? th._poster.nextSibling : th.firstChild);
+            }
             if (m.key && m.key.on && !kr) {
-                v.src = O.videoSrc(m.id);
                 kr = O.makeKeyer(v, function () { return Object.assign({}, O.KEY_DEFAULT, m.key); });
                 if (kr) { th.appendChild(kr.canvas); th.classList.add('keyed'); }
-            }
+            } else if (!(m.key && m.key.on)) th.classList.add('moving');
             v.play().catch(function () {});
-        });
+        }
         th.addEventListener('pointerleave', function () {
-            v.pause();
+            clearTimeout(hoverT);
+            if (v) v.pause();
+            th.classList.remove('moving');
             if (kr) { kr.destroy(); kr.canvas.remove(); kr = null; th.classList.remove('keyed'); }
         });
         th.appendChild(el('span', 'dur', fmtDur(m.d)));

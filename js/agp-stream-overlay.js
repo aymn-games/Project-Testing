@@ -3076,18 +3076,31 @@
     var vidBlobs = {}, vidOrder = [];
     function prefetchVideo(id) {
         if (!id || vidBlobs[id] || typeof fetch !== 'function' || !window.URL || !URL.createObjectURL) return;
-        var c = vidBlobs[id] = { url: null };
+        var c = vidBlobs[id] = { url: null, waits: [] };
         vidOrder.push(id);
         while (vidOrder.length > 8) {
             var old = vidOrder.shift();
             if (vidBlobs[old] && vidBlobs[old].url) URL.revokeObjectURL(vidBlobs[old].url);
+            if (vidBlobs[old]) blobReady(vidBlobs[old], null);
             delete vidBlobs[old];
         }
         fetch(videoFileUrl(id))
             .then(function (r) { return r.ok ? r.blob() : null; })
-            .then(function (b) { if (b && b.size && vidBlobs[id] === c) c.url = URL.createObjectURL(b); else if (!b) delete vidBlobs[id]; })
-            .catch(function () { if (vidBlobs[id] === c) delete vidBlobs[id]; });
+            .then(function (b) {
+                if (b && b.size && vidBlobs[id] === c) c.url = URL.createObjectURL(b);
+                else if (vidBlobs[id] === c) delete vidBlobs[id];
+                blobReady(c, c.url);
+            })
+            .catch(function () { if (vidBlobs[id] === c) delete vidBlobs[id]; blobReady(c, null); });
     }
+    /** يبلّغ اللي ينتظرون نسخة الذاكرة (url، أو null = استخدم رابط السيرفر). */
+    function blobReady(c, url) {
+        var w = c.waits || [];
+        c.waits = [];
+        w.forEach(function (f) { try { f(url); } catch (e) { /* ignore */ } });
+    }
+    /** نسخة الذاكرة لو جاهزة، وإلا رابط السيرفر — بدون ما يبدأ تحميل كامل (معاينة المكتبة لما يمر الماوس). */
+    function videoSrcNow(id) { var c = vidBlobs[id]; return c && c.url ? c.url : videoFileUrl(id); }
     function videoSrc(id) {
         var c = vidBlobs[id];
         if (c && c.url) return c.url;
@@ -3095,14 +3108,36 @@
         return videoFileUrl(id);
     }
 
-    function makeVideo(it) {
+    function makeVideo(it, lazy) {
         var v = document.createElement('video');
         v.crossOrigin = 'anonymous'; // لازم عشان التفريغ يقرأ البكسلات
         v.playsInline = true;
         v.setAttribute('playsinline', '');
         v.preload = 'auto';
-        v.src = videoSrc(it.video.id);
         v.volume = clamp(it.volume == null ? 0.8 : Number(it.volume), 0, 1);
+        var id = it.video.id;
+        var c = vidBlobs[id];
+        if (!(c && c.url)) { prefetchVideo(id); c = vidBlobs[id]; }
+        /*
+         * المحرر (lazy = الأليرت الواقف بالمعاينة): لو الفيديو للحين يتحمّل للذاكرة، ننتظره بدل ما نحمّله
+         * مرتين (مرة للذاكرة ومرة للفيديو نفسه — الأليرت الطويل كان ينزل مرتين أو ثلاث مع كل إضافة).
+         * «جرّب» قبل ما يجهز: يشتغل أول ما يجهز.
+         */
+        if (lazy && c && !c.url && c.waits) {
+            v._pend = true;
+            v.play = function () {
+                if (v._pend) { v._wantPlay = true; return Promise.resolve(); }
+                return HTMLMediaElement.prototype.play.call(v);
+            };
+            c.waits.push(function (url) {
+                if (!v._pend) return;
+                v._pend = false;
+                v.src = url || videoFileUrl(id);
+                if (v._wantPlay) { v._wantPlay = false; HTMLMediaElement.prototype.play.call(v).catch(function () { /* ignore */ }); }
+            });
+            return v;
+        }
+        v.src = c && c.url ? c.url : videoFileUrl(id);
         return v;
     }
 
@@ -3179,7 +3214,7 @@
             if (k) k.canvas.style.filter = '';
             // الفيديو صار محفوظ بالذاكرة (blob): ننقله له عشان التقديم والتأخير يصير فوري بدون تحميل من السيرفر
             var bc = vidBlobs[it.video.id];
-            if (bc && bc.url && v.src !== bc.url && v.paused) {
+            if (bc && bc.url && !v._pend && v.src !== bc.url && v.paused) {
                 var keepT = v.currentTime;
                 v.src = bc.url;
                 v.addEventListener('loadedmetadata', function () { try { v.currentTime = keepT || Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }, { once: true });
@@ -3187,7 +3222,7 @@
             // واقف على أول لقطة (بعد ما خلص «جرّب» مثلاً): نرجّعه لنفس لقطة المعاينة
             if (!v.currentTime && v.readyState >= 1) { try { v.currentTime = Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }
         } else {
-            v = makeVideo(it);
+            v = makeVideo(it, STUDIO && pose);
             // getKey يقرأ الأليرت الحالي (poseMedia.item) عشان تعديلات التفريغ تطبّق على نفس السياق
             var holder = { item: it };
             k = key.on ? makeKeyer(v, function () { return keyOf(holder.item); }) : null;
@@ -5486,7 +5521,7 @@
         SHAPES: SHAPES, SHAPE_FILLS: SHAPE_FILLS,
         /** أليرت الفيديو والتفريغ (Veyro). */
         AVATAR_SHAPES: AVATAR_SHAPES, AVATAR_FRAMES: AVATAR_FRAMES, SWIRL_MOTIONS: SWIRL_MOTIONS, FX_MOTIONS: FX_MOTIONS, FX_DEFAULT_COLORS: FX_DEFAULT_COLORS, avatarFrame: avatarFrame, avatarFx: avatarFx, avatarSwirl: avatarSwirl, hueDist: hueDist, calibrateHue: calibrateHue,
-        KEY_DEFAULT: KEY_DEFAULT, LIVE_VERSION: LIVE_VERSION, PARTS_DEFAULT: PARTS_DEFAULT, PART_ANIMS: PART_ANIMS, PART_LOOPS: PART_LOOPS, loopOf: loopOf, partsSample: partsSample, fillMsg: fillMsg, DECOS: DECOS, veyroBase: veyroBase, vbgOf: vbgOf, vfxFilter: vfxFilter, ALERT_TINTS: ALERT_TINTS, tintFilter: tintFilter, assetUrl: assetUrl, playAssetSound: playAssetSound, videoAlertLen: videoAlertLen, prefetchVideo: prefetchVideo, videoSrc: videoSrc, PART_MSGS: PART_MSGS, partsOf: partsOf, keyOf: keyOf, isVideoAlert: isVideoAlert, videoFileUrl: videoFileUrl, makeKeyer: makeKeyer,
+        KEY_DEFAULT: KEY_DEFAULT, LIVE_VERSION: LIVE_VERSION, PARTS_DEFAULT: PARTS_DEFAULT, PART_ANIMS: PART_ANIMS, PART_LOOPS: PART_LOOPS, loopOf: loopOf, partsSample: partsSample, fillMsg: fillMsg, DECOS: DECOS, veyroBase: veyroBase, vbgOf: vbgOf, vfxFilter: vfxFilter, ALERT_TINTS: ALERT_TINTS, tintFilter: tintFilter, assetUrl: assetUrl, playAssetSound: playAssetSound, videoAlertLen: videoAlertLen, prefetchVideo: prefetchVideo, videoSrc: videoSrc, videoSrcNow: videoSrcNow, PART_MSGS: PART_MSGS, partsOf: partsOf, keyOf: keyOf, isVideoAlert: isVideoAlert, videoFileUrl: videoFileUrl, makeKeyer: makeKeyer,
         /** المحرر: تنبيه تجريبي بأداة الأليرتات (type = gift/follow/share/join). */
         /** opts.mute = المعاينة بدون صوت (لما «جرّب» يوصل لشاشة البث، الصوت يطلع من تطبيق البث بس). */
         alertDemo: function (itemId, type, opts) {
