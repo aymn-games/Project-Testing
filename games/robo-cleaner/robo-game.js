@@ -201,6 +201,14 @@ function sabotage(name, giftName, n, tier) {
   setTimeout(() => t.classList.add('out'), 4200); setTimeout(() => t.remove(), 4700);
   while ($('alerts').children.length > 4) $('alerts').lastChild.remove();
 }
+// تنبيه صغير يختفي، بس لما المذيع يغيّر الجرافيك يدوياً (التلقائي صامت)
+let qnoteT = 0, qnoteReady = false;
+function qualityNote(tier, manual) {
+  if (!qnoteReady) return;
+  const el = $('qnote'), names = ['منخفض', 'متوسط', 'عالي', 'فائق'];
+  el.textContent = 'الجرافيك: ' + (manual ? names[tier] : 'تلقائي (' + names[tier] + ')');
+  el.classList.add('on'); clearTimeout(qnoteT); qnoteT = setTimeout(() => el.classList.remove('on'), 1800);
+}
 function win() {
   won = true;
   const s = Math.round((Date.now() - startedAt) / 1000);
@@ -215,6 +223,7 @@ addEventListener('keydown', (e) => {
   // اختبار بدون بث (مخفي عن الشاشة): 1 هدية صغيرة، 2 متوسطة، 3 كبيرة — R جولة جديدة
   if (e.code === 'Digit1') gift('small'); if (e.code === 'Digit2') gift('medium'); if (e.code === 'Digit3') gift('big');
   if (e.code === 'KeyR') start();
+  if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/منخفض/متوسط/عالي/فائق
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -231,8 +240,9 @@ $('again').onclick = start;
 })();
 
 try {
-  store = mountStore($('stage'), { accent: getComputedStyle(document.body).getPropertyValue('--agp-accent').trim(), onTick: tick });
+  store = mountStore($('stage'), { accent: getComputedStyle(document.body).getPropertyValue('--agp-accent').trim(), onTick: tick, onQuality: qualityNote });
   M = store.mask;
+  qnoteReady = true;
   buildGrid();
   start();
   window.__robo = { S, gift, start, get dirtLeft() { return dirtLeft; }, cleanAt, store };

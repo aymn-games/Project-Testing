@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const FONT = '"IBM Plex Sans Arabic", "Cairo", sans-serif';
 export const HX = 48, HZ = 32;               // المحل: x من -48 لـ48، z من -32 لـ32 (96×64 متر)
 export const START = { x: 26, z: 26 };       // الروبوت يبدأ عند المدخل
+const START_YAW = Math.PI;
 const WH = 3.2;                              // ارتفاع الجدران (منخفض عشان الكاميرا العلوية تشوف فوقه)
 
 function rng(seed) {
@@ -164,7 +165,6 @@ export function mountStore(el, opts = {}) {
   const L = buildLayout();
   const W = () => el.clientWidth || innerWidth, H = () => el.clientHeight || innerHeight;
   const r = new THREE.WebGLRenderer({ antialias: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   r.setSize(W(), H(), false);
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -172,11 +172,11 @@ export function mountStore(el, opts = {}) {
   el.appendChild(r.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1c2027);
-  scene.fog = new THREE.Fog(0x1c2027, 45, 130);
+  scene.background = new THREE.Color(0xc9ccd1);
+  scene.fog = new THREE.Fog(0xc9ccd1, 45, 130);
   const pmrem = new THREE.PMREMGenerator(r);
   const envRT = pmrem.fromScene(new RoomEnvironment(r), 0.04); scene.environment = envRT.texture; pmrem.dispose();
-  const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.04, 300);
+  const cam = new THREE.PerspectiveCamera(62, W() / H(), 0.05, 300);
 
   scene.add(new THREE.HemisphereLight(0xfff8ee, 0x8a8478, 0.55));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -419,14 +419,22 @@ export function mountStore(el, opts = {}) {
 
   // ---------------------------------------------------------------- الكاميرا (من فوق، تتبع الروبوت)
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const CAM_BACK = 1.75, CAM_UP = 1.05;
+  let camYaw = START_YAW, camDist = CAM_BACK;
+  const blockedAt = (x, z) => {
+    if (x < -HX + 0.2 || x > HX - 0.2 || z < -HZ + 0.2 || z > HZ - 0.2) return true;
+    for (const c of L.colliders) if (x > c.x0 - 0.15 && x < c.x1 + 0.15 && z > c.z0 - 0.15 && z < c.z1 + 0.15) return true;
+    return false;
+  };
   let shake = 0, maskDirty = false;
-  const pose = { x: START.x, z: START.z, yaw: Math.PI, speed: 0 };
+  const pose = { x: START.x, z: START.z, yaw: START_YAW, speed: 0 };
 
   const clock = new THREE.Clock();
   let raf = 0, t = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+    const raw = clock.getDelta(), dt = Math.min(raw, 0.05); t += dt;
+    autoQuality(raw);
     if (opts.onTick) opts.onTick(dt);
     if (maskDirty) { mask.needsUpdate = true; maskDirty = false; }
 
@@ -457,11 +465,16 @@ export function mountStore(el, opts = {}) {
       if (d.t > 3.5) { scene.remove(d.m); d.m.material.dispose(); scene.remove(d.sp); d.sp.material.map.dispose(); d.sp.material.dispose(); fx.splice(i, 1); }
     }
 
-    // منظور أول: الكاميرا فوق المكنسة نفسها تشوف قدّامها (حافة الروبوت تبان تحت الشاشة)
-    const fX = Math.sin(pose.yaw), fZ = Math.cos(pose.yaw);
-    const bob = Math.sin(t * 22) * 0.004 * pose.speed;
-    camPos.set(pose.x + fX * 0.02, 0.4 + bob, pose.z + fZ * 0.02);
-    camLook.set(pose.x + fX * 3.2, 0.0, pose.z + fZ * 3.2);
+    // كاميرا قريبة ورا المكنسة (المكنسة تبان كاملة)، تلحق لفّتها بنعومة
+    let dy = pose.yaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    camYaw += dy * (1 - Math.exp(-dt * 6));
+    const fX = Math.sin(camYaw), fZ = Math.cos(camYaw);
+    // لو ورا المكنسة رف أو جدار، تقرب الكاميرا بدل ما تدخل فيه
+    let back = CAM_BACK;
+    while (back > 0.35 && blockedAt(pose.x - fX * back, pose.z - fZ * back)) back -= 0.1;
+    camDist += (back - camDist) * (back < camDist ? 1 : 1 - Math.exp(-dt * 3));
+    camPos.set(pose.x - fX * camDist, CAM_UP * (0.55 + 0.45 * camDist / CAM_BACK), pose.z - fZ * camDist);
+    camLook.set(pose.x + fX * 2.4, 0.12, pose.z + fZ * 2.4);
     cam.position.copy(camPos);
     if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 0.4; cam.position.y += (Math.random() - .5) * shake * 0.3; shake = Math.max(0, shake - dt * 0.8); }
     cam.lookAt(camLook);
@@ -470,7 +483,58 @@ export function mountStore(el, opts = {}) {
   }
   const ro = new ResizeObserver(() => { r.setSize(W(), H(), false); cam.aspect = W() / H(); cam.updateProjectionMatrix(); });
   ro.observe(el);
-  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { clock.getDelta(); raf = requestAnimationFrame(frame); } };
+  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { clock.getDelta(); perf.n = perf.sum = 0; raf = requestAnimationFrame(frame); } };
+
+  // ---------------------------------------------------------------- الجرافيك حسب قوة الجهاز
+  // 0 منخفض، 1 متوسط، 2 عالي، 3 فائق. نخمّن البداية من نوع الجهاز وكرت الشاشة،
+  // وبعدها نراقب الفريمات: لو نزلت نخفّض، ولو الجهاز مرتاح نرفع (بدون ما يتأرجح).
+  const QUALITY = [
+    { pr: 0.7, shadow: 0, far: 70 },
+    { pr: 1, shadow: 1024, far: 130 },
+    { pr: 1.5, shadow: 2048, far: 200, soft: true },
+    { pr: 2, shadow: 4096, far: 300, soft: true },
+  ];
+  function detectTier() {
+    let gpu = '';
+    try { const gl = r.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) {}
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
+    let tier = 2;
+    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) tier = 0;
+    else if (mobile) tier = /Apple GPU|Adreno \(TM\) (7[3-9]|[89])|Mali-G7[1-9]|Immortalis/i.test(gpu) ? 2 : 1;
+    else if (/RTX|GTX 1[06-9]|Radeon RX|Radeon Pro|Apple M[1-9]|Arc /i.test(gpu)) tier = 3;
+    else if (/Intel/i.test(gpu) && !/Iris|Xe/i.test(gpu)) tier = 1;
+    if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) tier = Math.min(tier, 1);
+    return { tier, gpu };
+  }
+  const detected = detectTier();
+  let tier = -1, ceiling = 3, manual = false;
+  try { const saved = localStorage.getItem('robo-cleaner-quality'); if (saved !== null && saved !== 'auto') { manual = true; detected.tier = +saved; } } catch (e) {}
+  function setQuality(n) {
+    n = Math.max(0, Math.min(3, n)); if (n === tier) return; const Q = QUALITY[n];
+    const wasShadow = tier >= 0 && QUALITY[tier].shadow > 0, wasSoft = tier >= 0 && !!QUALITY[tier].soft;
+    tier = n;
+    r.setPixelRatio(Q.pr < 1 ? Q.pr : Math.min(devicePixelRatio || 1, Q.pr));
+    r.setSize(W(), H(), false);
+    r.shadowMap.enabled = Q.shadow > 0; r.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    sun.castShadow = Q.shadow > 0;
+    if (Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (wasShadow !== Q.shadow > 0 || wasSoft !== !!Q.soft) scene.traverse(o => [].concat(o.material || []).forEach(m => { m.needsUpdate = true; }));
+    cam.far = Q.far; cam.updateProjectionMatrix(); scene.fog.far = Q.far * 0.95; scene.fog.near = Q.far * 0.35;
+    if (opts.onQuality) opts.onQuality(n, manual);
+  }
+  const perf = { n: 0, sum: 0, good: 0, wait: 0 };
+  function autoQuality(raw) {
+    if (manual || raw > 0.5) return;                          // تبويب رجع من الخلفية: نتجاهل
+    perf.sum += raw; perf.n++;
+    if (perf.sum < 2) return;
+    const fps = perf.n / perf.sum; perf.n = perf.sum = 0;
+    if (perf.wait > 0) { perf.wait--; return; }               // نعطي وقت بعد كل تغيير
+    if (fps < 45 && tier > 0) { ceiling = tier - 1; setQuality(tier - 1); perf.good = 0; perf.wait = 1; }
+    else if (fps > 57) { if (++perf.good >= 3 && tier < ceiling) { setQuality(tier + 1); perf.good = 0; perf.wait = 1; } }
+    else perf.good = 0;
+  }
+  ceiling = manual ? 3 : Math.min(3, detected.tier + 1);
+  setQuality(detected.tier);
   document.addEventListener('visibilitychange', onVis);
   raf = requestAnimationFrame(frame); // بعد ما يرجع mountStore عشان اللعبة تملك store
 
@@ -478,7 +542,15 @@ export function mountStore(el, opts = {}) {
     layout: L, pose, puff, drop,
     mask: { data: maskData, W: GW, H: GH, RES, touch() { maskDirty = true; } },
     bump(a = 0.12) { shake = Math.max(shake, a); },
-    snapCamera() {},
+    snapCamera() { camYaw = pose.yaw; camDist = CAM_BACK; },
+    quality: { get tier() { return tier; }, get manual() { return manual; }, gpu: detected.gpu,
+      // يدوي (زر G): يدور بين تلقائي ← منخفض ← متوسط ← عالي ← فائق
+      cycle() {
+        const order = ['auto', 0, 1, 2, 3], cur = manual ? tier + 1 : 0, next = order[(cur + 1) % order.length];
+        try { localStorage.setItem('robo-cleaner-quality', String(next)); } catch (e) {}
+        if (next === 'auto') { manual = false; ceiling = Math.min(3, detectTier().tier + 1); perf.good = perf.n = perf.sum = 0; const d = detectTier().tier; tier = -1; setQuality(d); }
+        else { manual = true; setQuality(next); }
+      } },
     stop() {
       cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); }); });
