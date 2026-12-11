@@ -266,15 +266,16 @@ function suckAround(b, budget) {
   b.rs = first >= 0 ? Math.sqrt(OFFS.d2[first]) : OFF_R;
   let exhausted = false;
   if (got < budget && j >= OFFS.n) {   // خلصت الوساخة القريبة: نروح لأقرب وساخة بالمحل (للأسد والكميات الكبيرة)
-    const step = 2; let best = -1, bd = Infinity;
-    for (let r = 0; r < H; r += step) for (let c = 0; c < W; c += step) { if (grid[r * W + c] >= 2) { const d = (r - cz) ** 2 + (c - cx) ** 2; if (d < bd) { bd = d; best = r * W + c; } } }
-    if (best < 0) exhausted = dirtLeft <= 0 || !anyDirt();
+    let best = -1, bd = Infinity;
+    // نمر كل خليتين أول (أسرع)، ولو ما لقينا نمر على كل الخلايا: خلية وسخة وحدة بمكان فردي كانت تعلّق المكنسة والعدّاد
+    for (let step = 2; step >= 1 && best < 0; step--)
+      for (let r = 0; r < H; r += step) for (let c = 0; c < W; c += step) { if (grid[r * W + c] >= 2) { const d = (r - cz) ** 2 + (c - cx) ** 2; if (d < bd) { bd = d; best = r * W + c; } } }
+    if (best < 0) { exhausted = true; if (dirtLeft > 0) dirtLeft = 0; }   // مسحنا كل الخلايا وما فيه وساخة: العدّاد صفر
     else { const br = (best / W) | 0, bc = best - br * W; for (let k = 0; k < OFFS.n && got < budget; k++) take(br + OFFS.o[k * 2], bc + OFFS.o[k * 2 + 1]); }
   }
   if (got) { dirtLeft -= got; M.touch(minC, minR, maxC, maxRr); }
   return { got, exhausted };
 }
-function anyDirt() { for (let i = 0; i < grid.length; i++) if (grid[i] >= 2) return true; return false; }
 function stepBots(dt) {
   for (let i = bots.length - 1; i >= 0; i--) {
     const b = bots[i]; b.t += dt;
