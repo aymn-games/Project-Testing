@@ -160,11 +160,30 @@ function labelCanvas(text, bg, fg = '#fff', w = 512, h = 128, size = 62) {
 }
 
 // ---------------------------------------------------------------- التركيب
+function detectTier() {
+  let gpu = '';
+  try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) {}
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
+  let tier = 3;                                                      // 0 ضعيف جداً … 4 فائق
+  if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) tier = 0;
+  else if (mobile) tier = /Apple GPU|Adreno \(TM\) (7[3-9]|[89])|Mali-G7[1-9]|Immortalis/i.test(gpu) ? 2 : 1;
+  else if (/RTX|GTX 1[06-9]|Radeon RX|Radeon Pro|Apple M[1-9]|Arc /i.test(gpu)) tier = 4;
+  else if (/Intel/i.test(gpu) && !/Iris|Xe/i.test(gpu)) tier = 1;
+  if ((navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2) tier = Math.min(tier, 0);
+  else if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) tier = Math.min(tier, 1);
+  return { tier, gpu };
+}
+
 export function mountStore(el, opts = {}) {
   const accent = new THREE.Color(opts.accent || '#2ee6c5');
   const L = buildLayout();
   const W = () => el.clientWidth || innerWidth, H = () => el.clientHeight || innerHeight;
-  const r = new THREE.WebGLRenderer({ antialias: true });
+  // نكشف قوة الجهاز قبل إنشاء الرسّام: التنعيم (antialias) ما ينطفي بعدين، فنشغله بس للأجهزة القوية
+  const detected = detectTier();
+  try { const saved = localStorage.getItem('robo-cleaner-quality'); if (saved !== null && saved !== 'auto') detected.manual = +saved; } catch (e) {}
+  const startTier = detected.manual !== undefined ? detected.manual : detected.tier;
+  const r = new THREE.WebGLRenderer({ antialias: startTier >= 3, powerPreference: 'high-performance' });
   r.setSize(W(), H(), false);
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -227,7 +246,7 @@ export function mountStore(el, opts = {}) {
   const boxes = [], bottles = [], cans = [];
   const SHELF_Y = [0.14, 0.62, 1.1, 1.58];
   // صف منتجات مرتب: كل منتج يتكرر 3-7 مرات جنب بعض (facings) مثل السوبر ماركت الحقيقي
-  const fillSide = (sx, z0, z1, face, catIdx) => {
+  const fillSide = (sx, z0, z1, face, catIdx, g) => {
     const cat = CATS[catIdx];
     for (const y of SHELF_Y) {
       for (let z = z0 + 0.12; z < z1 - 0.3;) {
@@ -237,13 +256,13 @@ export function mountStore(el, opts = {}) {
         if (kind === 'box') {
           const w = 0.2 + R() * 0.14, h = 0.24 + R() * 0.18, d = 0.28;
           for (let k = 0; k < n && z + w < z1 - 0.1; k++) {
-            for (const row of [0, 1]) boxes.push({ x: sx + face * (0.6 - d / 2 - row * (d + 0.01)), y: y + h / 2, z: z + w / 2, sx: d, sy: h, sz: w, atlas });
+            boxes.push({ g, x: sx + face * (0.6 - d / 2), y: y + h / 2, z: z + w / 2, sx: d, sy: h, sz: w, atlas }); // صف أمامي بس: اللي وراه ما يبان
             z += w + 0.012;
           }
         } else {
           const can = kind === 'can', rr = can ? 0.055 : 0.06 + R() * 0.02, hh = can ? 0.16 : 0.26 + R() * 0.14;
           for (let k = 0; k < n + 2 && z + rr * 2 < z1 - 0.1; k++) {
-            for (const row of [0, 1, 2]) (can ? cans : bottles).push({ x: sx + face * (0.6 - rr - row * (rr * 2 + 0.01)), y, z: z + rr, r: rr, h: hh, atlas, ry: R() * 7 });
+            (can ? cans : bottles).push({ g, x: sx + face * (0.6 - rr), y, z: z + rr, r: rr, h: hh, atlas, ry: R() * 7 });
             z += rr * 2 + 0.01;
           }
         }
@@ -261,14 +280,14 @@ export function mountStore(el, opts = {}) {
     for (const zz of [s.z0, s.z1]) F(s.x, 1.25, zz, 1.36, 2.5, 0.07, '#8e959e');
     F(s.x, 0.75, s.z1 + 0.06, 1.1, 1.4, 0.06, s.cat[1]);
     for (const y of SHELF_Y) for (const f of [-1, 1]) strips.push({ x: s.x + f * 0.66, y: y - 0.02, z: cz, len });
-    fillSide(s.x, s.z0, s.z1, 1, i % CATS.length); fillSide(s.x, s.z0, s.z1, -1, i % CATS.length);
+    fillSide(s.x, s.z0, s.z1, 1, i % CATS.length, i); fillSide(s.x, s.z0, s.z1, -1, i % CATS.length, i);
   });
   { const s = L.wallShelf, len = s.z1 - s.z0, cz = (s.z0 + s.z1) / 2;
     F(s.x + 0.4, 0.07, cz, 1.1, 0.14, len, '#2b2f36'); F(s.x + 1.0, 1.25, cz, 0.06, 2.5, len, '#e4e6e9');
     for (const y of SHELF_Y.slice(1)) F(s.x + 0.4, y - 0.02, cz, 1.1, 0.04, len, '#cfd3d8');
     F(s.x + 0.4, 2.55, cz, 1.14, 0.22, len, '#c98a3c');
     for (const y of SHELF_Y) strips.push({ x: s.x - 0.16, y: y - 0.02, z: cz, len });
-    fillSide(s.x + 0.45, s.z0, s.z1, -1, 2); }
+    fillSide(s.x + 0.45, s.z0, s.z1, -1, 2, 16); }
   // الثلاجات
   const FR = L.fridges, fridgeN = 22, fw = (FR.x1 - FR.x0) / fridgeN, fridgeGlass = [];
   for (let i = 0; i < fridgeN; i++) {
@@ -311,14 +330,27 @@ export function mountStore(el, opts = {}) {
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   { const uv = boxGeo.attributes.uv; for (let i = 8; i < 24; i++) uv.setXY(i, 0.02, 0.5); } // الوجه الأمامي/الخلفي (±x) فقط يحمل التصميم
   const lathe = (pts, seg) => { const g = new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), seg); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, p.getY(i)); return g; };
-  const bottleGeo = lathe([[0, 0], [0.9, 0], [1, 0.04], [1, 0.62], [0.88, 0.72], [0.45, 0.82], [0.4, 0.88], [0.46, 0.89], [0.46, 1], [0, 1]], 14);
-  const canGeo = lathe([[0, 0], [0.86, 0], [1, 0.05], [1, 0.93], [0.86, 1], [0, 1]], 16);
-  const instAtlas = (geo, matl, list, place) => {
-    const im = new THREE.InstancedMesh(geo, matl, list.length);
-    const at = new Float32Array(list.length * 2);
-    list.forEach((p, i) => { place(p); im.setMatrixAt(i, m4); at[i * 2] = p.atlas[0]; at[i * 2 + 1] = p.atlas[1]; });
-    geo.setAttribute('aAtlas', new THREE.InstancedBufferAttribute(at, 2));
-    im.receiveShadow = true; scene.add(im); return im;
+  // نسختين لكل شكل: مفصّلة للأجهزة القوية، ومبسّطة (مثلث أقل بـ3 مرات) للضعيفة — تتبدل مع الجودة
+  const LOD = {
+    bottle: [lathe([[1, 0], [1, 0.62], [0.42, 0.84], [0.42, 1], [0, 1]], 6), lathe([[1, 0], [1, 0.62], [0.88, 0.72], [0.45, 0.82], [0.4, 0.88], [0.46, 0.89], [0.46, 1], [0, 1]], 10)],
+    can: [lathe([[1, 0], [1, 1], [0, 1]], 6), lathe([[0.86, 0], [1, 0.05], [1, 0.93], [0.86, 1], [0, 1]], 10)],
+    fruit: [new THREE.IcosahedronGeometry(0.11, 0), new THREE.IcosahedronGeometry(0.11, 1)],
+  };
+  const lodMeshes = [];                     // [mesh, kind]
+  const bottleGeo = LOD.bottle[0], canGeo = LOD.can[0];
+  // كل رف بمجموعة لحاله عشان كرت الشاشة يتخطى الرفوف اللي برا الكاميرا (frustum culling)
+  const instAtlas = (geo0, matl, all, place) => {
+    const groups = new Map(); all.forEach(p => { if (!groups.has(p.g)) groups.set(p.g, []); groups.get(p.g).push(p); });
+    const kind = geo0 === bottleGeo ? 'bottle' : geo0 === canGeo ? 'can' : null;
+    for (const list of groups.values()) {
+      const geo = geo0.clone(), im = new THREE.InstancedMesh(geo, matl, list.length);
+      const at = new Float32Array(list.length * 2);
+      list.forEach((p, i) => { place(p); im.setMatrixAt(i, m4); at[i * 2] = p.atlas[0]; at[i * 2 + 1] = p.atlas[1]; });
+      geo.setAttribute('aAtlas', new THREE.InstancedBufferAttribute(at, 2));
+      im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im);
+      if (kind) lodMeshes.push([im, kind]);
+    }
+    if (!kind) geo0.dispose();
   };
   instAtlas(boxGeo, atlasMat(boxAtlas), boxes, (p) => m4.compose(v.set(p.x, p.y, p.z), q.identity(), sc.set(p.sx, p.sy, p.sz)));
   instAtlas(bottleGeo, atlasMat(botAtlas, { roughness: 0.2 }), bottles, (p) => m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.ry, 0)), sc.set(p.r, p.h, p.r)));
@@ -328,9 +360,9 @@ export function mountStore(el, opts = {}) {
     [[boxAtlas, 'box'], [botAtlas, 'bottle']].forEach(([t, k]) => { t.image = drawAtlas(k); t.needsUpdate = true; });
   });
 
-  const fruitMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 1), new THREE.MeshStandardMaterial({ roughness: 0.35 }), fruits.length);
+  const fruitMesh = new THREE.InstancedMesh(LOD.fruit[0].clone(), new THREE.MeshStandardMaterial({ roughness: 0.35 }), fruits.length);
   fruits.forEach((p, i) => { m4.compose(v.set(p.x, p.y, p.z), q.identity(), sc.set(1, 1, 1)); fruitMesh.setMatrixAt(i, m4); fruitMesh.setColorAt(i, p.col); });
-  scene.add(fruitMesh);
+  scene.add(fruitMesh); lodMeshes.push([fruitMesh, 'fruit']);
   const glassMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tex(fridgeTex()), emissive: 0x334455, roughness: 0.08, metalness: 0.2 }), fridgeGlass.length);
   fridgeGlass.forEach((g, i) => { m4.compose(v.set(g.x, g.y, g.z), q.identity(), sc.set(g.w, 2.2, 1)); glassMesh.setMatrixAt(i, m4); });
   scene.add(glassMesh);
@@ -427,16 +459,34 @@ export function mountStore(el, opts = {}) {
     return false;
   };
   let shake = 0, maskDirty = false;
+  // نرفع لكرت الشاشة الجزء اللي تغيّر من قناع الوساخة بس (بدل 1.2 ميغا كل فريم)
+  const dirtyRect = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
+  let maskFull = true;
+  function uploadMask() {
+    maskDirty = false;
+    const gl = r.getContext(), tp = r.properties.get(mask);
+    if (maskFull || !tp.__webglTexture || typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) { mask.needsUpdate = true; maskFull = false; }
+    else {
+      const { x0, y0, x1, y1 } = dirtyRect;
+      r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D, tp.__webglTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, GW); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1, gl.RG, gl.UNSIGNED_BYTE, maskData);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    }
+    dirtyRect.x0 = dirtyRect.y0 = 1e9; dirtyRect.x1 = dirtyRect.y1 = -1;
+  }
   const pose = { x: START.x, z: START.z, yaw: START_YAW, speed: 0 };
 
   const clock = new THREE.Clock();
   let raf = 0, t = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
+    if (cap) { const now = performance.now(); if (now - lastDraw < 1000 / cap - 3) return; lastDraw = now; }
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05); t += dt;
     autoQuality(raw);
     if (opts.onTick) opts.onTick(dt);
-    if (maskDirty) { mask.needsUpdate = true; maskDirty = false; }
+    if (maskDirty) uploadMask();
 
     robotRoot.position.set(pose.x, 0, pose.z); robotRoot.rotation.y = pose.yaw;
     brushes.forEach(b => b.rotation.y += b.userData.dir * dt * (10 + 25 * pose.speed));
@@ -486,31 +536,18 @@ export function mountStore(el, opts = {}) {
   const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { clock.getDelta(); perf.n = perf.sum = 0; raf = requestAnimationFrame(frame); } };
 
   // ---------------------------------------------------------------- الجرافيك حسب قوة الجهاز
-  // 0 منخفض، 1 متوسط، 2 عالي، 3 فائق. نخمّن البداية من نوع الجهاز وكرت الشاشة،
+  // 0 ضعيف جداً، 1 منخفض، 2 متوسط، 3 عالي، 4 فائق. نخمّن البداية من نوع الجهاز وكرت الشاشة،
   // وبعدها نراقب الفريمات: لو نزلت نخفّض، ولو الجهاز مرتاح نرفع (بدون ما يتأرجح).
   const QUALITY = [
-    { pr: 0.7, shadow: 0, far: 70 },
-    { pr: 1, shadow: 1024, far: 130 },
+    { pr: 0.5, shadow: 0, far: 40, cap: 30 },              // ضعيف جداً: دقة نص، بدون ظلال، 30 فريم ثابتة
+    { pr: 0.75, shadow: 0, far: 60 },
+    { pr: 1, shadow: 1024, far: 110 },
     { pr: 1.5, shadow: 2048, far: 200, soft: true },
     { pr: 2, shadow: 4096, far: 300, soft: true },
   ];
-  function detectTier() {
-    let gpu = '';
-    try { const gl = r.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) {}
-    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
-    let tier = 2;
-    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) tier = 0;
-    else if (mobile) tier = /Apple GPU|Adreno \(TM\) (7[3-9]|[89])|Mali-G7[1-9]|Immortalis/i.test(gpu) ? 2 : 1;
-    else if (/RTX|GTX 1[06-9]|Radeon RX|Radeon Pro|Apple M[1-9]|Arc /i.test(gpu)) tier = 3;
-    else if (/Intel/i.test(gpu) && !/Iris|Xe/i.test(gpu)) tier = 1;
-    if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) tier = Math.min(tier, 1);
-    return { tier, gpu };
-  }
-  const detected = detectTier();
-  let tier = -1, ceiling = 3, manual = false;
-  try { const saved = localStorage.getItem('robo-cleaner-quality'); if (saved !== null && saved !== 'auto') { manual = true; detected.tier = +saved; } } catch (e) {}
+  let tier = -1, ceiling = 3, manual = detected.manual !== undefined, cap = 0, lastDraw = 0;
   function setQuality(n) {
-    n = Math.max(0, Math.min(3, n)); if (n === tier) return; const Q = QUALITY[n];
+    n = Math.max(0, Math.min(4, n)); if (n === tier) return; const Q = QUALITY[n];
     const wasShadow = tier >= 0 && QUALITY[tier].shadow > 0, wasSoft = tier >= 0 && !!QUALITY[tier].soft;
     tier = n;
     r.setPixelRatio(Q.pr < 1 ? Q.pr : Math.min(devicePixelRatio || 1, Q.pr));
@@ -519,6 +556,14 @@ export function mountStore(el, opts = {}) {
     sun.castShadow = Q.shadow > 0;
     if (Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (wasShadow !== Q.shadow > 0 || wasSoft !== !!Q.soft) scene.traverse(o => [].concat(o.material || []).forEach(m => { m.needsUpdate = true; }));
+    cap = Q.cap || 0;
+    const lod = n >= 3 ? 1 : 0;
+    for (const [im, kind] of lodMeshes) {
+      if (im.userData.lod === lod) continue; im.userData.lod = lod;
+      const old = im.geometry, g = LOD[kind][lod].clone();
+      if (old.getAttribute('aAtlas')) g.setAttribute('aAtlas', old.getAttribute('aAtlas'));
+      im.geometry = g; old.dispose(); im.computeBoundingSphere();
+    }
     cam.far = Q.far; cam.updateProjectionMatrix(); scene.fog.far = Q.far * 0.95; scene.fog.near = Q.far * 0.35;
     if (opts.onQuality) opts.onQuality(n, manual);
   }
@@ -529,32 +574,42 @@ export function mountStore(el, opts = {}) {
     if (perf.sum < 2) return;
     const fps = perf.n / perf.sum; perf.n = perf.sum = 0;
     if (perf.wait > 0) { perf.wait--; return; }               // نعطي وقت بعد كل تغيير
-    if (fps < 45 && tier > 0) { ceiling = tier - 1; setQuality(tier - 1); perf.good = 0; perf.wait = 1; }
-    else if (fps > 57) { if (++perf.good >= 3 && tier < ceiling) { setQuality(tier + 1); perf.good = 0; perf.wait = 1; } }
+    const target = cap ? cap - 2 : 45;
+    if (fps < target && tier > 0) { const down = fps < 25 && tier > 1 ? 2 : 1; ceiling = tier - down; setQuality(tier - down); perf.good = 0; perf.wait = 1; }
+    else if (!cap && fps > 57) { if (++perf.good >= 3 && tier < ceiling) { setQuality(tier + 1); perf.good = 0; perf.wait = 1; } }
     else perf.good = 0;
   }
-  ceiling = manual ? 3 : Math.min(3, detected.tier + 1);
-  setQuality(detected.tier);
+  ceiling = manual ? 4 : Math.min(4, detected.tier + 1);
+  setQuality(startTier);
   document.addEventListener('visibilitychange', onVis);
   raf = requestAnimationFrame(frame); // بعد ما يرجع mountStore عشان اللعبة تملك store
 
   return {
     layout: L, pose, puff, drop,
-    mask: { data: maskData, W: GW, H: GH, RES, touch() { maskDirty = true; } },
+    mask: { data: maskData, W: GW, H: GH, RES,
+      // c/r بإحداثيات الشبكة (صف 0 = z سالب)؛ بدون أرقام = القناع كامل
+      touch(c0, r0, c1, r1) {
+        maskDirty = true;
+        if (c0 === undefined) { maskFull = true; return; }
+        const y0 = GH - 1 - r1, y1 = GH - 1 - r0;
+        dirtyRect.x0 = Math.min(dirtyRect.x0, Math.max(0, c0)); dirtyRect.x1 = Math.max(dirtyRect.x1, Math.min(GW - 1, c1));
+        dirtyRect.y0 = Math.min(dirtyRect.y0, Math.max(0, y0)); dirtyRect.y1 = Math.max(dirtyRect.y1, Math.min(GH - 1, y1));
+      } },
+    stats() { return { calls: r.info.render.calls, triangles: r.info.render.triangles, tier, cap }; },
     bump(a = 0.12) { shake = Math.max(shake, a); },
     snapCamera() { camYaw = pose.yaw; camDist = CAM_BACK; },
     quality: { get tier() { return tier; }, get manual() { return manual; }, gpu: detected.gpu,
       // يدوي (زر G): يدور بين تلقائي ← منخفض ← متوسط ← عالي ← فائق
       cycle() {
-        const order = ['auto', 0, 1, 2, 3], cur = manual ? tier + 1 : 0, next = order[(cur + 1) % order.length];
+        const order = ['auto', 0, 1, 2, 3, 4], cur = manual ? tier + 1 : 0, next = order[(cur + 1) % order.length];
         try { localStorage.setItem('robo-cleaner-quality', String(next)); } catch (e) {}
-        if (next === 'auto') { manual = false; ceiling = Math.min(3, detectTier().tier + 1); perf.good = perf.n = perf.sum = 0; const d = detectTier().tier; tier = -1; setQuality(d); }
+        if (next === 'auto') { manual = false; ceiling = Math.min(4, detectTier().tier + 1); perf.good = perf.n = perf.sum = 0; const d = detectTier().tier; tier = -1; setQuality(d); }
         else { manual = true; setQuality(next); }
       } },
     stop() {
       cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); }); });
-      envRT.dispose(); r.dispose(); r.domElement.remove();
+      Object.values(LOD).flat().forEach(g => g.dispose()); envRT.dispose(); r.dispose(); r.domElement.remove();
     },
   };
 }

@@ -83,7 +83,7 @@ function cleanAt(x, z, rad) {
         const t = texIdx(r, c), cov = Math.round(255 * Math.min(1, 0.5 + (Math.sqrt(d2) - rad) * RES));
         if (cov < M.data[t]) { M.data[t] = cov; touched = true; } } } }
   if (n) dirtLeft -= n;
-  if (n || touched) M.touch();
+  if (n || touched) M.touch(c0, r0, c1, r1);
   return n;
 }
 // بقعة طين غير منتظمة: يرجع عدد الخلايا اللي توسّخت من جديد
@@ -96,7 +96,7 @@ function splat(x, z, rad) {
     for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!grid[i] || grid[i] > MAX_LAYER) continue; const dx = -HX + (c + .5) / RES - x;
       const a = Math.atan2(dz, dx), edge = rad * (1 + 0.18 * Math.sin(3 * a + p1) + 0.12 * Math.sin(5 * a + p2) + 0.08 * Math.sin(9 * a + p3));
       if (dx * dx + dz * dz <= edge * edge) { grid[i]++; paint(i, r, c); n++; } } }
-  if (n) { dirtLeft += n; M.touch(); }
+  if (n) { dirtLeft += n; M.touch(c0, r0, c1, r1); }
   return n;
 }
 function splatter(x, z, rad) {
@@ -205,7 +205,7 @@ function sabotage(name, giftName, n, tier) {
 let qnoteT = 0, qnoteReady = false;
 function qualityNote(tier, manual) {
   if (!qnoteReady) return;
-  const el = $('qnote'), names = ['منخفض', 'متوسط', 'عالي', 'فائق'];
+  const el = $('qnote'), names = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
   el.textContent = 'الجرافيك: ' + (manual ? names[tier] : 'تلقائي (' + names[tier] + ')');
   el.classList.add('on'); clearTimeout(qnoteT); qnoteT = setTimeout(() => el.classList.remove('on'), 1800);
 }
@@ -223,7 +223,7 @@ addEventListener('keydown', (e) => {
   // اختبار بدون بث (مخفي عن الشاشة): 1 هدية صغيرة، 2 متوسطة، 3 كبيرة — R جولة جديدة
   if (e.code === 'Digit1') gift('small'); if (e.code === 'Digit2') gift('medium'); if (e.code === 'Digit3') gift('big');
   if (e.code === 'KeyR') start();
-  if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/منخفض/متوسط/عالي/فائق
+  if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/ضعيف جداً/منخفض/متوسط/عالي/فائق
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
