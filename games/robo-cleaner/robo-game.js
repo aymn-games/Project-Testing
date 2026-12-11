@@ -15,6 +15,10 @@ const GIFTS = { small: ['وردة 🌹', 1], medium: ['قبعة 🎩', 99], big:
 
 const LAYOUT = buildLayout();
 let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 0;
+// العدّاد يبدأ من مليون بالضبط: كل خلية وسخة = (مليون ÷ عدد خلايا الأرضية) نقطة
+const START_COUNT = 1000000;
+let unit = 1;
+const shownCount = (cells) => Math.round(cells * unit);
 const S = { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 };
 const keys = new Set();
 const joy = { x: 0, y: 0 };
@@ -67,6 +71,7 @@ function dirtyAll() {
     if (grid[i]) { grid[i] = 2; dirtLeft++; }
     paint(i, r, c);
   }
+  unit = START_COUNT / dirtLeft;
   M.touch();
 }
 // يمسح دائرة: يرجع عدد الخلايا اللي انشفطت
@@ -141,7 +146,7 @@ window.roboGift = ({ name, giftName, coins = 1 } = {}) => gift(coins >= 1000 ? '
 function start() {
   won = false; $('win').hidden = true;
   Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
-  dirtyAll(); hud(true);
+  dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
   startedAt = Date.now();
 }
@@ -186,17 +191,18 @@ function tick(dt) {
 let shown = -1, hudT = 0;
 function hud(force) {
   const now = performance.now(); if (!force && now - hudT < 60) return; hudT = now;
-  if (dirtLeft === shown) return;
+  const val = shownCount(dirtLeft);
+  if (val === shown) return;
   const el = $('count');
-  if (shown >= 0 && dirtLeft > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-  shown = dirtLeft; el.textContent = dirtLeft.toLocaleString('en-US');
+  if (shown >= 0 && val > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+  shown = val; el.textContent = val.toLocaleString('en-US');
 }
 function sabotage(name, giftName, n, tier) {
   const t = document.createElement('div'); t.className = 'alert ' + tier;
   t.innerHTML = '<b></b><span></span><em></em>';
   t.querySelector('b').textContent = name;
   t.querySelector('span').textContent = 'أرسل ' + giftName + ' ووسّخ المحل!';
-  t.querySelector('em').textContent = '+' + n.toLocaleString('en-US');
+  t.querySelector('em').textContent = '+' + shownCount(n).toLocaleString('en-US');
   $('alerts').prepend(t);
   setTimeout(() => t.classList.add('out'), 4200); setTimeout(() => t.remove(), 4700);
   while ($('alerts').children.length > 4) $('alerts').lastChild.remove();
@@ -245,7 +251,7 @@ try {
   qnoteReady = true;
   buildGrid();
   start();
-  window.__robo = { S, gift, start, get dirtLeft() { return dirtLeft; }, cleanAt, store };
+  window.__robo = { S, gift, start, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, cleanAt, store };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;
