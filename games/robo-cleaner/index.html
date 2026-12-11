@@ -2,148 +2,57 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>روبوت التنظيف — ألعاب أيمن</title>
-<meta name="claude:search" content="لعبة ثلاثية الأبعاد: تقود مكنسة روبوت داخل سوبر ماركت كبير فيه أرفف وثلاجات وكاشيرات، وتنظف بقع الطين والعصير والفتات من الأرضية قبل نهاية الوقت. فيها بطارية وخزان أوساخ وقاعدة شحن وخريطة صغيرة وأزرار تحاكي تفاعل مشاهدي البث. robot vacuum cleaning game, supermarket 3D.">
+<meta name="claude:search" content="لعبة ثلاثية الأبعاد بكاميرا علوية: تقود مكنسة روبوت داخل سوبر ماركت كبير أرضيته كلها مغطاة بوساخة بنية، وكل مكان تمر عليه ينظف فوراً. عدّاد DIRT LEFT أعلى الشاشة ينقص مع التنظيف، وهدايا المشاهدين ترمي سطول طين تزيد الوساخة. robot vacuum cleaning game, supermarket 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Rubik:wght@800;900&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <style>
-  :root { --agp-accent: #2ee6c5; }
+  /* الشاشة فاضية: العدّاد فوق + تنبيهات التخريب بس */
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #15181d; color: #fff; font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif; direction: rtl; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c2027; color: #fff; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; direction: rtl; }
   body { --agp-accent: #2ee6c5; }
   #stage { position: fixed; inset: 0; }
   [hidden] { display: none !important; }
-  .glass { background: linear-gradient(160deg, rgba(30,34,42,.82), rgba(18,20,26,.78)); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 
-  /* الشاشة الرئيسية */
-  #menu, #end { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,12,16,.25), rgba(10,12,16,.75)); z-index: 20; padding: 16px; }
-  .panel { width: min(460px, 100%); padding: 22px; }
-  .logo { font-size: 44px; text-align: center; margin: 0; }
-  h1 { margin: 4px 0 2px; text-align: center; font-size: 28px; }
-  .sub { text-align: center; color: #b9c0cb; margin: 0 0 16px; font-size: 14px; line-height: 1.7; }
-  .agp-shell-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 10px; border-radius: 14px; border: 1px solid rgba(255,255,255,.09); background: linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
-  .agp-shell-row-label { order: -1; text-align: right; font-weight: 600; }
-  .agp-field-desc { display: block; font-size: 12px; color: #9aa3b0; font-weight: 400; }
-  .agp-pill-group { display: flex; gap: 6px; }
-  .agp-pill-btn, .agp-pill-group button { font: inherit; font-size: 13px; color: #dfe4ea; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); cursor: pointer; }
-  .agp-pill-group button.on { background: var(--agp-accent); color: #062a24; border-color: transparent; font-weight: 700; }
-  .big { width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 13px; border: 0; border-radius: 14px; background: var(--agp-accent); color: #062a24; cursor: pointer; margin-top: 6px; box-shadow: 0 6px 20px rgba(46,230,197,.35); }
-  .big.alt { background: rgba(255,255,255,.1); color: #fff; box-shadow: none; }
-  .howto { font-size: 13px; color: #c9d0da; line-height: 1.9; margin: 12px 0 0; padding: 0 18px; }
+  #counter { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 5; }
+  #count { font-family: "Rubik", "IBM Plex Sans Arabic", sans-serif; font-weight: 900; font-size: clamp(44px, 7vw, 84px); line-height: 1; color: #fff; direction: ltr; letter-spacing: 1px;
+    -webkit-text-stroke: 3px #3b2412; paint-order: stroke fill; text-shadow: 0 5px 0 #3b2412, 0 10px 24px rgba(0,0,0,.55); display: inline-block; }
+  #count.up { animation: up .6s ease-out; }
+  @keyframes up { 0% { transform: scale(1.35); color: #ff6b3d; } 100% { transform: scale(1); color: #fff; } }
+  #counter small { display: block; margin-top: 6px; font-family: "Rubik", sans-serif; font-weight: 800; font-size: clamp(14px, 1.8vw, 20px); letter-spacing: 4px; color: #f2d3a8; direction: ltr; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
 
-  /* HUD */
-  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-  .top { position: absolute; top: 10px; right: 10px; left: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-  .stat { padding: 6px 14px; text-align: center; min-width: 84px; }
-  .stat b { display: block; font-size: 22px; line-height: 1.2; }
-  .stat small { color: #aab2bd; font-size: 11px; }
-  #hTime.warn { color: #ff5c5c; }
-  .meters { position: absolute; top: 76px; right: 10px; width: 210px; padding: 10px 12px; }
-  .meter { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; margin: 4px 0; }
-  .meter .bar { flex: 1; height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; order: 2; }
-  .meter .bar i { display: block; height: 100%; width: 50%; transition: width .2s; }
-  .meter span:first-child { order: 1; width: 48px; } .meter span:last-child { order: 3; width: 34px; text-align: left; }
-  #status { position: absolute; top: 150px; right: 10px; font-weight: 700; color: #ffd54f; text-shadow: 0 2px 6px #000; }
-  #minimap { position: absolute; top: 76px; left: 10px; width: 216px; height: 144px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 6px 20px rgba(0,0,0,.4); }
-  .cams { position: absolute; top: 228px; left: 10px; display: flex; gap: 5px; pointer-events: auto; }
-  .cams button, .sim button { font: inherit; font-size: 12px; color: #fff; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(20,22,28,.75); cursor: pointer; }
-  .cams button.on { background: var(--agp-accent); color: #062a24; font-weight: 700; }
-  .sim { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px 10px; pointer-events: auto; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 20px); }
-  .sim .lbl { font-size: 12px; color: #aab2bd; margin-inline-end: 4px; }
-  #toasts { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: min(520px, 60vw); }
-  .toast { background: rgba(14,16,20,.86); border: 1px solid rgba(255,255,255,.14); padding: 7px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; animation: tin .25s ease-out; transition: opacity .4s, transform .4s; text-align: center; }
-  .toast.out { opacity: 0; transform: translateY(-8px); }
-  @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
-  #pops { position: absolute; left: 50%; top: 52%; transform: translateX(-50%); }
-  .pop { position: absolute; font-size: 24px; font-weight: 800; color: #3ee07a; text-shadow: 0 2px 6px #000; animation: up .9s ease-out forwards; white-space: nowrap; }
-  @keyframes up { to { transform: translateY(-70px); opacity: 0; } }
-  #joy { position: absolute; bottom: 80px; right: 24px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); pointer-events: auto; touch-action: none; display: none; }
+  #alerts { position: fixed; top: clamp(120px, 17vw, 170px); right: 16px; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; z-index: 5; }
+  .alert { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 10px 14px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(110,58,24,.95), rgba(66,34,14,.95)); border: 2px solid rgba(255,200,140,.35); box-shadow: 0 8px 24px rgba(0,0,0,.45); animation: in .35s cubic-bezier(.2,1.4,.4,1); transition: opacity .45s, transform .45s; }
+  .alert.big { background: linear-gradient(135deg, rgba(180,40,20,.96), rgba(90,20,10,.96)); border-color: #ffb347; }
+  .alert b { font-size: 18px; }
+  .alert span { grid-row: 2; font-size: 14px; color: #ffe2c2; }
+  .alert em { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-family: "Rubik", sans-serif; font-weight: 900; font-size: 26px; color: #ffb347; direction: ltr; }
+  .alert.out { opacity: 0; transform: translateX(30px); }
+  @keyframes in { from { opacity: 0; transform: translateX(60px) scale(.9); } }
+
+  #win { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
+  #win div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
+  #win h1 { margin: 0 0 6px; font-size: 34px; } #win p { margin: 0 0 16px; color: #c9d0da; }
+  #win button { font: inherit; font-weight: 700; font-size: 18px; padding: 10px 28px; border: 0; border-radius: 12px; background: var(--agp-accent); color: #062a24; cursor: pointer; }
+
+  #joy { position: fixed; bottom: 28px; right: 28px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); touch-action: none; display: none; z-index: 6; }
   #knob { position: absolute; inset: 35px; border-radius: 50%; background: var(--agp-accent); opacity: .85; }
   @media (pointer: coarse) { #joy { display: block; } }
-  @media (max-width: 640px) {
-    .meters { top: auto; bottom: 230px; width: 170px; }
-    #minimap { width: 150px; height: 100px; }
-    .cams { top: 182px; }
-    #status { top: auto; bottom: 300px; }
-    #toasts { width: 92vw; top: 130px; }
-  }
-  .end-stars { font-size: 44px; text-align: center; color: #ffd54f; letter-spacing: 4px; }
-  .end-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
-  .end-grid div { text-align: center; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.06); }
-  .end-grid b { display: block; font-size: 24px; } .end-grid small { color: #aab2bd; }
   #fail { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #15181d; padding: 20px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { #count.up, .alert { animation: none; } }
 </style>
 </head>
 <body>
 <div id="stage"></div>
-
-<div id="menu">
-  <div class="panel glass">
-    <p class="logo">🤖🧹</p>
-    <h1>روبوت التنظيف</h1>
-    <p class="sub">سوبر ماركت ضخم وأرضيته وسخة… قُد المكنسة الروبوت ونظّف كل البقع قبل ما يخلص الوقت.<br>المشاهدين يوسّخون المحل بتعليقاتهم ويعطونك تيربو بهداياهم!</p>
-    <div class="agp-shell-row">
-      <div class="agp-pill-group" data-key="duration"><button data-v="180">3 د</button><button data-v="300" class="on">5 د</button><button data-v="480">8 د</button></div>
-      <span class="agp-shell-row-label">مدة الجولة<small class="agp-field-desc">وقت التنظيف</small></span>
-    </div>
-    <div class="agp-shell-row">
-      <div class="agp-pill-group" data-key="amount"><button data-v="low">خفيف</button><button data-v="mid" class="on">وسط</button><button data-v="high">كارثة</button></div>
-      <span class="agp-shell-row-label">كمية الوساخة<small class="agp-field-desc">عدد البقع ببداية الجولة</small></span>
-    </div>
-    <button class="big" id="startBtn">ابدأ التنظيف</button>
-    <ul class="howto">
-      <li>⬆️⬇️ تقدم/رجوع — ⬅️➡️ لف (أو WASD، وعصا لمس بالجوال)</li>
-      <li>🔋 البطارية تخلص و🗑️ الخزان يمتلئ: ارجع لقاعدة ⚡ الشحن جنب المدخل</li>
-      <li>🎥 C يغيّر الكاميرا — محاكاة البث: 1 تعليق، 2 لايكات، 3 هدية، 4 هدية كبيرة</li>
-    </ul>
-  </div>
-</div>
-
-<div id="hud" hidden>
-  <div class="top">
-    <div class="stat glass"><b id="hTime">5:00</b><small>الوقت</small></div>
-    <div class="stat glass"><b id="hScore">0</b><small>النقاط</small></div>
-    <div class="stat glass"><b id="hClean">0%</b><small>نظافة المحل</small></div>
-    <div class="stat glass"><b id="hLeft">0</b><small>بقع باقية</small></div>
-  </div>
-  <div class="meters glass">
-    <div class="meter"><span>🔋 بطارية</span><span class="bar"><i id="batFill"></i></span><span id="batTxt">100%</span></div>
-    <div class="meter"><span>🗑️ الخزان</span><span class="bar"><i id="binFill"></i></span><span id="binTxt">0%</span></div>
-  </div>
-  <div id="status"></div>
-  <canvas id="minimap" width="288" height="192"></canvas>
-  <div class="cams"><button data-cam="chase" class="on">خلف الروبوت</button><button data-cam="top">من فوق</button><button data-cam="overview">المحل كامل</button></div>
-  <div id="toasts"></div>
-  <div id="pops"></div>
-  <div class="sim glass">
-    <span class="lbl">محاكاة البث:</span>
-    <button data-act="comment">💬 تعليق (يوسّخ)</button>
-    <button data-act="like">❤️ لايكات (فتات)</button>
-    <button data-act="gift">🎁 هدية (تيربو)</button>
-    <button data-act="bigGift">🦁 هدية كبيرة (شفط عملاق)</button>
-  </div>
-  <div id="joy"><div id="knob"></div></div>
-</div>
-
-<div id="end" hidden>
-  <div class="panel glass">
-    <h1 id="endTitle">خلص الوقت</h1>
-    <div class="end-stars" id="endStars">☆☆☆</div>
-    <div class="end-grid">
-      <div><b id="endScore">0</b><small>النقاط</small></div>
-      <div><b id="endClean">0%</b><small>نظافة المحل</small></div>
-      <div><b id="endCount">0</b><small>بقع نظّفتها</small></div>
-    </div>
-    <button class="big" id="againBtn">جولة ثانية</button>
-    <button class="big alt" id="menuBtn">الإعدادات</button>
-  </div>
-</div>
-
+<div id="counter"><span id="count">0</span><small>DIRT LEFT</small></div>
+<div id="alerts"></div>
+<div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
+<div id="joy"><div id="knob"></div></div>
 <div id="fail" hidden><div><h2>المتصفح ما يدعم الثري دي (WebGL)</h2><p>جرّب كروم أو حدّث المتصفح.</p></div></div>
-
 <script type="module">
   import('./robo-game.js').catch(err => { console.error(err); document.getElementById('fail').hidden = false; });
 </script>
