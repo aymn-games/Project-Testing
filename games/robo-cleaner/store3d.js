@@ -888,6 +888,8 @@ export function mountStore(el, opts = {}) {
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camFol = new THREE.Vector3(START.x, 0, START.z);
   const CAM_BACK = 1.75, CAM_UP = 1.05;
   let camYaw = START_YAW, camDist = CAM_BACK;
+  let view = 0;   // المنظور: 0 خلف الروبوت، 1 واسع، 2 أوسع (الكاميرا أبعد وأعلى)
+  const VIEW_K = [{ b: 1, u: 1, a: 2.4 }, { b: 1.9, u: 1.8, a: 3.2 }, { b: 3, u: 2.7, a: 4.2 }];
   const blockedAt = (x, z) => {
     if (x < -HX + 0.2 || x > HX - 0.2 || z < -HZ + 0.2 || z > HZ - 0.2) return true;
     for (const c of L.colliders) if (x > c.x0 - 0.15 && x < c.x1 + 0.15 && z > c.z0 - 0.15 && z < c.z1 + 0.15) return true;
@@ -925,7 +927,7 @@ export function mountStore(el, opts = {}) {
     if (opts.onTick) opts.onTick(dt);
     if (maskDirty) uploadMask();
 
-    robotRoot.position.set(pose.x, 0, pose.z); robotRoot.rotation.y = pose.yaw;
+    robotRoot.position.set(pose.x, 0, pose.z); robotRoot.rotation.y = pose.yaw; robotRoot.visible = true;
     brushes.forEach(b => b.rotation.y += b.userData.dir * dt * (10 + 25 * pose.speed));
     lidar.rotation.y += dt * 7;
 
@@ -985,11 +987,13 @@ export function mountStore(el, opts = {}) {
     { const kf = 1 - Math.exp(-dt * 9); camFol.x += (pose.x - camFol.x) * kf; camFol.z += (pose.z - camFol.z) * kf; }
     const fX = Math.sin(camYaw), fZ = Math.cos(camYaw);
     // لو ورا المكنسة رف أو جدار، تقرب الكاميرا بدل ما تدخل فيه
-    let back = CAM_BACK;
+    { const VK = VIEW_K[view], B = CAM_BACK * VK.b;
+    let back = B;
     while (back > 0.35 && blockedAt(camFol.x - fX * back, camFol.z - fZ * back)) back -= 0.1;
     camDist += (back - camDist) * (back < camDist ? 1 : 1 - Math.exp(-dt * 3));
-    camPos.set(camFol.x - fX * camDist, CAM_UP * (0.55 + 0.45 * camDist / CAM_BACK), camFol.z - fZ * camDist);
-    camLook.set(pose.x + fX * 2.4, 0.12, pose.z + fZ * 2.4);
+    camPos.set(camFol.x - fX * camDist, CAM_UP * VK.u * (0.55 + 0.45 * camDist / B), camFol.z - fZ * camDist);
+    camLook.set(pose.x + fX * VK.a, 0.12, pose.z + fZ * VK.a);
+    }
     cam.position.copy(camPos);
     if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 0.4; cam.position.y += (Math.random() - .5) * shake * 0.3; shake = Math.max(0, shake - dt * 0.8); }
     cam.lookAt(camLook);
@@ -1063,6 +1067,8 @@ export function mountStore(el, opts = {}) {
     stats() { return { calls: r.info.render.calls, triangles: r.info.render.triangles, tier, cap }; },
     bump(a = 0.12) { shake = Math.max(shake, a); },
     setPaused(p) { paused = !!p; },
+    get view() { return view; },
+    setView(n) { view = ((Math.round(n) || 0) % 3 + 3) % 3; },
     snapCamera() { camYaw = pose.yaw; camDist = CAM_BACK; camFol.set(START.x, 0, START.z); },
     quality: { get tier() { return tier; }, get manual() { return manual; }, gpu: detected.gpu,
       // يدوي (زر G): يدور بين تلقائي ← منخفض ← متوسط ← عالي ← فائق

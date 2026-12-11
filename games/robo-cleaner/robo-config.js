@@ -30,7 +30,7 @@ export const DEF_HELP = [
 export const CFG_KEY = 'robo-cleaner-settings';
 const giftCfg = (g, kind) => ({ gid: g.ids[0], label: g.label, amount: g.amount, kind, img: g.img, names: g.names, shape: g.shape });
 export function defaultCfg() {
-  return { v: 1, map: 'supermarket', startCount: 1000000, coverage: 100,
+  return { v: 1, map: 'supermarket', startCount: 1000000, coverage: 100, winWait: 45,
     gifts: [...DEF_SABOTAGE.map(g => giftCfg(g, 'bad')), ...DEF_HELP.map(g => giftCfg(g, 'good'))],
     follow: { on: true, kind: 'bad', amount: 1000 },
     likes: { on: true, kind: 'good', per: 100, amount: 1000 },
@@ -44,7 +44,7 @@ export function loadCfg() {
   const pos = (v, def) => (Number.isFinite(+v) && +v > 0 ? +v : def);
   const kind = (k, def) => (k === 'bad' || k === 'good' ? k : def);
   const inter = (o, def) => Object.assign({}, def, o && { on: !!o.on, kind: kind(o.kind, def.kind), amount: pos(o.amount, def.amount) }, o && def.per ? { per: pos(o.per, def.per) } : null);
-  d.startCount = pos(s.startCount, d.startCount); d.coverage = Math.max(10, Math.min(100, pos(s.coverage, 100)));
+  d.startCount = pos(s.startCount, d.startCount); d.coverage = Math.max(10, Math.min(100, pos(s.coverage, 100))); d.winWait = Math.max(5, Math.min(600, Math.round(pos(s.winWait, 45))));
   if (Array.isArray(s.gifts)) d.gifts = s.gifts.filter(g => g && Number(g.gid) && g.label).map(g => ({ gid: Number(g.gid), label: String(g.label),
     amount: g.amount === 'all' && g.kind === 'good' ? 'all' : pos(g.amount, 1000), kind: kind(g.kind, 'good'), img: g.img ? String(g.img) : '', url: g.url ? String(g.url) : '',
     coins: Number(g.coins) || 0, names: Array.isArray(g.names) ? g.names.map(String) : [String(g.label)], shape: g.shape ? String(g.shape) : '' }));

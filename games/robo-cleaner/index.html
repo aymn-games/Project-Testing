@@ -69,6 +69,7 @@
   import { mountSettings } from './robo-settings.js';
   import { loadCfg, defaultCfg, saveCfg, giftImg, MAPS } from './robo-config.js';
   import { play, sound } from './robo-sound.js';
+  import { runTour } from './robo-tour.js';
   // جولة محفوظة من قبل (تحديث أو انقطاع): «ابدأ اللعب» يبدأ جولة جديدة، وزر «كمّل» يرجعها
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('robo-cleaner-save-meta') || 'null'); } catch (e) {}
@@ -98,6 +99,19 @@
     quality: { mode: qMode, set: (m) => { try { localStorage.setItem('robo-cleaner-quality', String(m)); } catch (e) {} gfxChip(); } },
   });
   document.getElementById('exit').onclick = () => { location.href = '../../games.html'; };
+  // شرح أول مرة لكل خيار بالإعدادات
+  const sec = (n) => () => document.querySelectorAll('#page .rs-sec')[n];
+  setTimeout(() => runTour('robo-tour-settings', [
+    { el: '#live', title: 'حالة البث', text: 'هنا يبان إذا حسابك مربوط ببث تيك توك. بدون بث تقدر تجرّب اللعبة بالكيبورد.' },
+    { el: '#resume', title: 'جولة محفوظة', text: 'عندك جولة ما خلصت، هذا الزر يكمّلها من حيث وقفت.' },
+    { el: sec(0), title: 'اختيار الماب', text: 'اختر المكان اللي بتنظّفه. الحين السوبر ماركت، والخرائط الثانية جاية قريباً.' },
+    { el: sec(1), title: 'الوساخة', text: 'حدّد الرقم اللي يبدأ منه العدّاد، وكم من أرضية المحل تكون وسخة بالبداية، وكم ثانية ينتظر بعد التنظيف قبل الفوز.' },
+    { el: sec(2), title: 'تفاعلات البث', text: 'المتابعة والتكبيس والمشاركة وباقي الهدايا: فعّلها واختر هل تساعد بالتنظيف أو توسّخ، وبكم.' },
+    { el: sec(3), title: 'المخرّبين', text: 'الهدايا اللي تزيد الوساخة. عدّل كميتها، انقلها للمساعدين بزر ⇄، أو أضف هدية جديدة.' },
+    { el: sec(4), title: 'المساعدين', text: 'الهدايا اللي تطلّع مكانس صغيرة تنظّف معك. زر «الكل» يخلي الهدية تنظّف المحل كامل.' },
+    { el: sec(5), title: 'الرسومات والصوت', text: 'خلّ الرسومات على تلقائي لو مو متأكد، وتحكّم بالمؤثرات الصوتية من هنا.' },
+    { el: '#rsGo', title: 'ابدأ اللعب', text: 'إذا خلصت اضغط هنا. كل تعديل ينحفظ للمرة الجاية.' },
+  ]), 700);
 </script>
 </body>
 </html>

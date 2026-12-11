@@ -6,6 +6,7 @@ import { mountStore, buildLayout, HX, HZ, START } from './store3d.js';
 import { mountSettings } from './robo-settings.js';
 import { giftImg, defaultCfg, loadCfg, saveCfg as storeCfg } from './robo-config.js';
 import { play, vacuum, sound } from './robo-sound.js';
+import { runTour } from './robo-tour.js';
 
 const $ = (id) => document.getElementById(id);
 const RADIUS = 0.5;        // نصف قطر جسم الروبوت (للتصادم)
@@ -226,11 +227,11 @@ function helpClean(amount, who, label, img = '', shape = 'bot') {
   // كثرت المكانس؟ نضيف الكمية لأقلها شغل بدل مكنسة جديدة
   if (bots.length >= MAX_BOTS && !all) {
     const b = bots.reduce((m, x) => (x.left < m.left ? x : m), bots[0]);
-    b.left += units; b.rate = Math.max(b.rate, b.left / 6);
+    b.left += units; b.rate = Math.max(b.rate, b.left / 10);
     tagFollow({ get x() { return b.x; }, get z() { return b.z; }, get y() { return b.h.tagY || 0.35; }, until: () => b.done }, who, 'good', img, amt); return;
   }
   const used = new Set(bots.map(b => b.slot)); let slot = 0; while (used.has(slot) && slot < SLOTS.length - 1) slot++;
-  const dur = all ? 7 : Math.min(12, Math.max(3, 2.2 + Math.sqrt(units) / 40));
+  const dur = all ? 12 : Math.min(20, Math.max(5, 3.5 + Math.sqrt(units) / 25));
   const [ox, oz] = SLOTS[slot], sn = Math.sin(S.yaw), cs = Math.cos(S.yaw);
   let sx = S.x - cs * ox + sn * oz, sz = S.z + sn * ox + cs * oz;   // تطلع قدّام المكنسة مباشرة
   if (hitsCollider(sx, sz, 0.3)) { sx = S.x - cs * ox; sz = S.z + sn * ox; }
@@ -278,7 +279,7 @@ function stepBots(dt) {
   for (let i = bots.length - 1; i >= 0; i--) {
     const b = bots[i]; b.t += dt;
     // مكانها: جنب المكنسة مع تمايل بسيط يمين ويسار كأنها تمسح
-    const [ox, oz] = SLOTS[b.slot], wig = Math.sin(b.t * 2.3 + b.slot) * 0.45;
+    const [ox, oz] = SLOTS[b.slot], wig = Math.sin(b.t * 1.3 + b.slot) * 0.35;
     const sn = Math.sin(S.yaw), cs = Math.cos(S.yaw);
     let tx = S.x - cs * (ox + wig) + sn * oz, tz = S.z + sn * (ox + wig) + cs * oz;
     if (hitsCollider(tx, tz, 0.3)) { tx = S.x - sn * 1.1; tz = S.z - cs * 1.1; }   // جنبها رف؟ تمشي وراها
@@ -523,6 +524,13 @@ function los(x0, z0, x1, z1) {
     const c = Math.floor((x0 + (x1 - x0) * t + HX) * NR), r = Math.floor((z0 + (z1 - z0) * t + HZ) * NR);
     if (c < 0 || r < 0 || c >= NW || r >= NH || !navOk[r * NW + c]) return false; }
   return true;
+}
+// المنظور: خلف الروبوت (الأساسي)، واسع، أوسع — زر تحت أو حرف V، وينحفظ للمرة الجاية
+const VIEWS = ['خلف الروبوت', 'واسع', 'أوسع'];
+function setView(n) {
+  if (!store || !store.setView) return;
+  store.setView(n);
+  $('camBtn').textContent = 'المنظور: ' + VIEWS[store.view];
 }
 function setAuto(on) { auto = on; const b = $('autoBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); path = []; planT = 0; }
 
@@ -793,11 +801,11 @@ function qualityNote(tier, manual) {
   el.classList.add('on'); clearTimeout(qnoteT); qnoteT = setTimeout(() => el.classList.remove('on'), 1800);
 }
 // بعد ما يخلص التنظيف: عد تنازلي 45 ثانية، وأي تخريب يلغيه
-const WIN_WAIT = 45; let cd = -1, cdShown = -1;
+const winWait = () => Math.max(5, Math.min(600, Number(cfg.winWait) || 45)); let cd = -1, cdShown = -1;
 function stepCountdown(dt) {
   const clean = dirtLeft <= 0 && pendingDrops === 0 && !waves.length;
   if (!clean) { if (cd >= 0) { cd = -1; $('cd').hidden = true; play('cancel', { gap: 400, vol: 0.7 }); } return; }
-  if (cd < 0) { cd = WIN_WAIT; cdShown = -1; $('cd').hidden = false; }
+  if (cd < 0) { cd = winWait(); cdShown = -1; $('cd').hidden = false; }
   cd -= dt;
   const s = Math.max(0, Math.ceil(cd));
   if (s !== cdShown) { cdShown = s; $('cdNum').textContent = s; if (s > 0 && s <= 10) play('tick', { gap: 300, vol: s <= 3 ? 1 : 0.7, rate: s <= 3 ? 1.15 : 1 }); }
@@ -832,6 +840,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') start();
   if (e.code === 'KeyP') setPause(!paused);
   if (e.code === 'KeyT') setAuto(!auto);
+  if (e.code === 'KeyV' && store) setView(store.view + 1);
   if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/ضعيف جداً/منخفض/متوسط/عالي/فائق
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -853,6 +862,7 @@ $('exitNo').onclick = () => askExit(false);
 exitAsk.addEventListener('pointerdown', (e) => { if (e.target === exitAsk) askExit(false); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('sndPop').hidden) { $('sndPop').hidden = true; $('sndBtn').setAttribute('aria-expanded', 'false'); return; } if (e.code === 'Escape' && !(settings && settings.isOpen)) askExit(exitAsk.hidden); });
 $('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
+$('camBtn').onclick = (e) => { setView(store ? store.view + 1 : 0); e.currentTarget.blur(); };
 // صوت نقرة لأزرار الواجهة (الإيقاف والإعدادات لها أصواتها)
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, .rs-pill, .rs-toggle, .rs-chip'); if (b && !b.closest('#pauseBtn, #setBtn')) play('click', { gap: 60, vol: 0.6 }); }, true);
 // زر تجربة التخريب (للآيباد والجوال بدون كيبورد): كل ضغطة هدية أكبر من اللي قبلها
@@ -932,6 +942,7 @@ sndSync();
 try {
   store = mountStore($('stage'), { accent: getComputedStyle(document.body).getPropertyValue('--agp-accent').trim(), onTick: tick, onQuality: qualityNote });
   M = store.mask;
+  setView(0);   // كل جولة تبدأ بالمنظور الأساسي: خلف الروبوت
   qnoteReady = true;
   // شعار الزاوية بدون خلفية: نفس معالجة شعار الجدار
   { const im = document.querySelector('#topbar img');
@@ -943,6 +954,21 @@ try {
   await restoreRound();
   setInterval(() => saveNow(), 2000);
   gfxFooter(store.quality.tier, store.quality.manual);
+  // شرح أول مرة لشاشة اللعب: اللعبة توقف لين يخلص أو يغلقه، والهدايا اللي توصل وقتها تنطبق بعده
+  { const pc = matchMedia('(pointer: coarse)').matches, k = (t) => (pc ? '' : ' أو حرف ' + t + '.');
+    let mine = false;
+    setTimeout(() => runTour('robo-tour-game', [
+      { el: '#counter', title: 'عدّاد الوساخة', text: () => 'هذا الباقي من الوساخة. نظّف لين يوصل صفر، وتفوز بعد ' + winWait() + ' ثانية لو ما خرّب أحد.' },
+      { el: pc ? '#joy' : '#kb', title: 'الحركة', text: pc ? 'العصا تحت: اسحبها لقدّام وورا. واسحب بالجهة اليسار من الشاشة عشان تلف.' : 'الأسهم أو W A S D: فوق قدّام، تحت ورا، يمين ويسار تلف. أي مكان تمر عليه ينظف.' },
+      { el: '#helpers', title: 'المساعدين', text: 'هدايا وتفاعلات تطلّع مكانس صغيرة تنظّف معك، والرقم كم تشيل من الوساخة.' },
+      { el: '#saboteurs', title: 'المخرّبين', text: 'هدايا تطلّع حمّام يرش طين قدّامك، والرقم كم تزيد الوساخة.' },
+      { el: '#pauseBtn', title: 'الإيقاف المؤقت', text: 'يوقف اللعبة كلها، والهدايا اللي توصل وقتها تنطبق مع الاستئناف.' + k('P') },
+      { el: '#setBtn', title: 'الإعدادات', text: 'عدّل الهدايا والكميات وأنت تلعب، والتعديل يتطبق على طول.' },
+      { el: '#sndBtn', title: 'الصوت', text: 'يفتح شريط مستوى الصوت وزر الكتم.' },
+      { el: '#autoBtn', title: 'لعب تلقائي', text: 'الروبوت ينظّف لحاله ويروح لأقرب وساخة.' + k('T') },
+      { el: '#camBtn', title: 'المنظور', text: 'يبدّل الكاميرا بين خلف الروبوت وواسع وأوسع.' + k('V') },
+      { el: '#exitBtn', title: 'خروج', text: 'يرجعك لشاشة الإعدادات، والجولة الحالية تنتهي.' },
+    ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
   try { if (!localStorage.getItem('robo-sabotage-demo-2')) { localStorage.setItem('robo-sabotage-demo-2', '1'); setTimeout(() => onGift({ id: 'test', name: 'تجربة', giftName: 'Money Gun' }), 1500); } } catch (e) {}

@@ -129,3 +129,16 @@ button.rs-map:hover { transform: translateY(-2px); border-color: rgba(46,230,197
 .rs-page .rs-row:not(.rs-gift) .rs-label small { margin: 0; }
 .rs-page .rs-pills { border-radius: 18px; justify-content: flex-start; }
 .rs-page .rs-chip.on { background: #35f08a; color: #06301a; border-color: transparent; }
+/* الشرح التعليمي لأول مرة (الإعدادات واللعبة) */
+.rt { position: fixed; inset: 0; z-index: 100; direction: rtl; }
+.rt-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(6,8,12,.66); outline: 2px solid var(--agp-accent); transition: left .25s, top .25s, width .25s, height .25s; pointer-events: none; }
+.rt-card { position: fixed; width: min(320px, calc(100vw - 16px)); padding: 14px 16px 12px; border-radius: 18px; background: rgba(20,24,30,.97); border: 1px solid rgba(255,255,255,.15); box-shadow: 0 18px 50px rgba(0,0,0,.55); color: #fff; text-align: right; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; transition: left .25s, top .25s; }
+.rt-n { display: block; font: 800 12px "Rubik", sans-serif; color: var(--agp-accent); }
+.rt-t { display: block; margin: 4px 0; font-size: 17px; font-weight: 700; }
+.rt-p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: #c9d0da; }
+.rt-skip { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #c9d0da; cursor: pointer; }
+.rt-skip input { width: 16px; height: 16px; margin: 0; accent-color: var(--agp-accent); }
+.rt-acts { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.rt-acts button { font: inherit; font-size: 14px; font-weight: 700; padding: 8px 18px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; }
+.rt-acts .rt-next { background: var(--agp-accent); color: #062a24; border-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .rt-hole, .rt-card { transition: none; } }

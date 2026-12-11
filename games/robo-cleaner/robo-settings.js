@@ -75,6 +75,8 @@ export function mountSettings(opts) {
     rg.oninput = () => { cfg.coverage = +rg.value; cv.textContent = rg.value + '%'; opts.save('coverage'); };
     cov.appendChild(cv); cov.appendChild(rg);
     s1.appendChild(row('حجم الوساخة', mode === 'live' ? 'كم من أرضية المحل وسخة. يتطبق مع الجولة الجديدة' : 'كم من أرضية المحل تكون وسخة بالبداية', cov));
+    const ww = h('div', 'rs-slider'); ww.appendChild(amountInput(cfg.winWait || 45, (v) => { cfg.winWait = Math.min(600, v); opts.save('winWait'); }, 5)); ww.appendChild(h('span', null, 'ثانية'));
+    s1.appendChild(row('وقت الفوز بعد التنظيف', 'كم ثانية ينتظر بعد ما يوصل العدّاد صفر قبل الفوز، وأي تخريب يلغيه. التلقائي 45', ww));
     if (mode === 'live') { const nb = h('button', 'rs-btn ghost', 'جولة جديدة بهذي الإعدادات'); nb.type = 'button'; nb.onclick = () => { opts.onNewRound(); close(); }; s1.appendChild(row('', null, nb)); }
 
     // تفاعلات البث
