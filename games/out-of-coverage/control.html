@@ -111,7 +111,7 @@ label.f small { color: var(--mute); font-weight: 600; }
             <h2>المباراة الحالية <small id="curStage"></small></h2>
             <div class="big" id="curWords">
                 <div class="wcard"><small>كلمة داخل السالفة · <span id="curCat"></span></small><b id="curWord"></b></div>
-                <div class="wcard out"><small>كلمة برا السالفة</small><b id="curAlt"></b></div>
+                <div class="wcard out"><small>برا السالفة</small><b id="curAlt">📵 بدون كلمة</b></div>
             </div>
             <div class="blindNote hide" id="curBlind">🙈 مخفية لأنك تلعب معهم. تنكشف هنا لما تخلص المباراة.</div>
             <button class="btn alt reveal" type="button" id="revealBtn">👁️ اضغط تشوف مين برا السالفة</button>
@@ -132,15 +132,13 @@ label.f small { color: var(--mute); font-weight: 600; }
             <div class="tabs" role="tablist"><button type="button" class="on" data-tab="bank">من بنك الكلمات</button><button type="button" data-tab="own">كلمة من عندك</button></div>
 
             <div id="tabBank">
-                <p style="margin-top:10px">اضغط الكلمة اللي تبيها للاعبين، وبرا السالفة توصله الكلمة اللي جنبها.</p>
+                <p style="margin-top:10px">اضغط الكلمة اللي تبيها للاعبين. برا السالفة ما توصله أي كلمة.</p>
                 <button class="btn alt" type="button" id="randBtn">🎲 اختار لي كلمة من الفئة</button>
                 <div class="pairs" id="pairs"></div>
             </div>
             <div id="tabOwn" class="hide">
                 <label class="f" for="ownWord">كلمة داخل السالفة <small>(توصل للاعبين)</small></label>
                 <input class="in" id="ownWord" maxlength="24" autocomplete="off" placeholder="مثلاً: كأس العالم">
-                <label class="f" for="ownAlt">كلمة برا السالفة <small>(اختياري، قريبة منها)</small></label>
-                <input class="in" id="ownAlt" maxlength="24" autocomplete="off" placeholder="لو تركتها فاضية ما توصله كلمة">
                 <button class="btn" type="button" id="ownBtn">اعتمد الكلمة</button>
             </div>
             </div>
@@ -205,7 +203,7 @@ label.f small { color: var(--mute); font-weight: 600; }
         if ($('catSel').value !== p.cat && document.activeElement !== $('catSel')) $('catSel').value = p.cat || 'all';
         var cn = p.cat === 'all' ? 'كل الفئات' : (cat(p.cat) || {}).n;
         $('nextBox').innerHTML = w
-            ? '<div class="wcard"><small>داخل السالفة' + (w.custom ? ' · من عندك' : '') + '</small><b>' + esc(w.word) + '</b></div><div class="wcard out"><small>برا السالفة</small><b>' + (w.alt ? esc(w.alt) : 'بدون كلمة') + '</b></div>'
+            ? '<div class="wcard"><small>داخل السالفة' + (w.custom ? ' · من عندك' : '') + '</small><b>' + esc(w.word) + '</b></div><div class="wcard out"><small>برا السالفة</small><b>📵 بدون كلمة</b></div>'
             : '<div class="wcard rand"><small>الفئة: ' + esc(cn) + '</small><b>🎲 كلمة عشوائية</b></div>';
         var blind = !!p.blind;
         $('blindChk').checked = blind; $('playRow').classList.toggle('on', blind);
@@ -221,7 +219,7 @@ label.f small { color: var(--mute); font-weight: 600; }
             $('curStage').textContent = (STAGE[c.stage] || '') + (c.fromHost ? ' · كلمتك' : c.blind ? ' · تلعب معهم' : '');
             $('curWords').classList.toggle('hide', !!c.blind); $('curBlind').classList.toggle('hide', !c.blind); $('revealBtn').classList.toggle('hide', !!c.blind);
             if (c.blind) { $('outs').classList.add('hide'); return; }
-            $('curCat').textContent = c.cat; $('curWord').textContent = c.word; $('curAlt').textContent = c.alt || 'بدون كلمة';
+            $('curCat').textContent = c.cat; $('curWord').textContent = c.word; 
             $('outs').textContent = '📵 ' + (c.outs.length ? c.outs.join('، ') : '—');
             $('outs').classList.toggle('hide', !S.reveal);
             $('revealBtn').textContent = S.reveal ? '🙈 اخفِ الأسماء' : '👁️ اضغط تشوف مين برا السالفة';
@@ -255,9 +253,9 @@ label.f small { color: var(--mute); font-weight: 600; }
     $('clearBtn').onclick = function () { sendPick(null); };
     $('blindChk').onchange = function () { sendPick(null); toast(this.checked ? 'الكلمة الجاية عشوائية ومخفية عنك 🎮' : 'رجعت تقدر تختار الكلمة'); };
     $('ownBtn').onclick = function () {
-        var w = $('ownWord').value.trim(), a = $('ownAlt').value.trim();
+        var w = $('ownWord').value.trim();
         if (w.length < 2) return toast('اكتب كلمة من حرفين أو أكثر');
-        sendPick(w, { alt: a }); toast('انحفظت للمباراة الجاية ✓');
+        sendPick(w, { alt: '' }); toast('انحفظت للمباراة الجاية ✓');
     };
     [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
         b.onclick = function () {
