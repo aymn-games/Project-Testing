@@ -3,20 +3,21 @@
 // وأي مكان يمر عليه ينشفط فوراً. العدّاد DIRT LEFT = كمية الوساخة الباقية.
 // كل هدية من المشاهدين = تخريب: سطل طين يطيح ويوسّخ جزء من المحل ويزيد العدّاد.
 import { mountStore, buildLayout, HX, HZ, START } from './store3d.js';
+import { mountSettings } from './robo-settings.js';
 
 const $ = (id) => document.getElementById(id);
 const RADIUS = 0.5;        // نصف قطر جسم الروبوت (للتصادم)
-const CLEAN_R = 0.78;      // مدى الشفط (الجسم + الفرش الجانبية)
+const CLEAN_R = 1.3;       // مدى الشفط (الجسم + الفرش الجانبية)
 const MAX_LAYER = 4;       // أقصى سماكة طين (كل هدية تزيد طبقة)
 const MAX_V = 8.0;         // السرعة (متر/ث)
 const TURN = 3.6;          // سرعة اللف (راديان/ث)
 const NAMES = ['أبو فهد', 'نوره', 'سلطان', 'ريم', 'خالد', 'جود', 'تركي', 'لمى', 'عبدالله', 'سارة', 'ماجد', 'هيا'];
 
 const LAYOUT = buildLayout();
+let round = 0;   // رقم الجولة: صور المخرّبين تختفي مع جولة جديدة
 let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 0;
 // العدّاد يبدأ من مليون بالضبط: كل خلية وسخة = (مليون ÷ عدد خلايا الأرضية) نقطة
-const START_COUNT = 1000000;
-let unit = 1;
+let unit = 1, baseCells = 1;   // baseCells: خلايا الوساخة ببداية الجولة (رقم العدّاد الإجمالي ÷ عليها = قيمة الخلية)
 const shownCount = (cells) => Math.round(cells * unit);
 const S = { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 };
 const keys = new Set();
@@ -63,14 +64,29 @@ function paint(i, r, c) {
   if (lv <= 0) { M.data[t] = 0; M.data[t + 1] = 0; return; }
   M.data[t] = 255; M.data[t + 1] = Math.round(255 * (lv - 1) / (MAX_LAYER - 1));
 }
+// حجم الوساخة (من الإعدادات): نسبة الأرضية الوسخة ببداية الجولة، ببقع طبيعية من ضجيج ناعم
 function dirtyAll() {
   dirtLeft = 0;
-  for (let r = 0; r < M.H; r++) for (let c = 0; c < M.W; c++) {
-    const i = r * M.W + c;
-    if (grid[i]) { grid[i] = 2; dirtLeft++; }
+  const cov = Math.max(5, Math.min(100, cfg.coverage)) / 100, { W, H, RES } = M;
+  let nz = null, thr = Infinity;
+  if (cov < 1) {
+    const p = [0, 0, 0, 0, 0, 0].map(() => Math.random() * 7);
+    nz = new Float32Array(W * H); const vals = [];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const i = r * W + c; if (!grid[i]) continue;
+      const x = c / RES, z = r / RES;
+      const n = Math.sin(x * 0.31 + p[0]) * Math.sin(z * 0.27 + p[1]) + 0.6 * Math.sin(x * 0.13 + z * 0.17 + p[2])
+        + 0.45 * Math.sin(x * 0.73 - z * 0.61 + p[3]) * Math.sin(z * 0.52 + p[4]) + 0.25 * Math.sin(x * 1.9 + p[5]) * Math.sin(z * 2.1 + p[0]);
+      nz[i] = n; vals.push(n);
+    }
+    const sorted = Float32Array.from(vals).sort(); thr = sorted[Math.max(0, Math.floor(cov * sorted.length) - 1)];
+  }
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const i = r * W + c;
+    if (grid[i]) { if (!nz || nz[i] <= thr) { grid[i] = 2; dirtLeft++; } else grid[i] = 1; }
     paint(i, r, c);
   }
-  unit = START_COUNT / dirtLeft;
+  baseCells = Math.max(1, dirtLeft); unit = cfg.startCount / baseCells;
   M.touch();
 }
 // يمسح دائرة: يرجع عدد الخلايا اللي انشفطت
@@ -93,7 +109,11 @@ function cleanAt(x, z, rad) {
 // بقعة طين غير منتظمة: يرجع عدد الخلايا اللي توسّخت من جديد
 // -------------------------------------------------------------- مكان سطل التخريب
 function freeSpotNear(minD, maxD) {
-  for (let i = 0; i < 80; i++) { // قدّام المكنسة (داخل مجال الرؤية) عشان المذيع يشوف التخريب
+  // قدّام المكنسة (داخل مجال الرؤية) وبدون رف بينهم عشان المذيع يشوف التخريب؛ لو ما فيه مكان نقرّب شوي
+  for (const k of [1, 0.75, 0.5]) for (let i = 0; i < 60; i++) {
+    const a = S.yaw + (Math.random() - .5) * 1.0, d = (minD + Math.random() * (maxD - minD)) * k, x = S.x + Math.sin(a) * d, z = S.z + Math.cos(a) * d;
+    if (!hitsCollider(x, z, 0.8) && (!navOk || los(S.x, S.z, x, z))) return { x, z }; }
+  for (let i = 0; i < 80; i++) {
     const a = S.yaw + (Math.random() - .5) * 1.0, d = minD + Math.random() * (maxD - minD), x = S.x + Math.sin(a) * d, z = S.z + Math.cos(a) * d; if (!hitsCollider(x, z, 0.8)) return { x, z }; }
   return { x: S.x, z: S.z };
 }
@@ -103,26 +123,26 @@ function freeSpotNear(minD, maxD) {
 // ليش الرقم؟ تيك توك يسمّي «قلبي بين يديك» (5660) و«قلب وأيادي» (5924) بنفس الاسم الإنجليزي «Hand Heart».
 // الأرقام والصور من قائمة هدايا تيك توك العامة (نفس مصدر كتالوج فيرو veyro-server/platforms/tiktok/gift-catalog.js).
 // img: صورة الهدية الرسمية (gifts/*.webp).
-const SABOTAGE = [
+const DEF_SABOTAGE = [
   { id: 'tiktok', ids: [5269], label: 'تيك توك', amount: 1000, img: 'tiktok', names: ['TikTok', 'تيك توك'] },
   { id: 'hand-hearts', ids: [5924], label: 'قلب وأيادي', amount: 20000, img: 'hand-hearts', names: ['قلب وأيادي', 'قلب وايادي', 'Hand Hearts'] },
   { id: 'money-gun', ids: [7168], label: 'بندقية المال', amount: 50000, img: 'money-gun', names: ['Money Gun', 'بندقية المال', 'بندق المال'] },
   { id: 'jellyfish', ids: [8972], label: 'قنديل البحر', amount: 100000, img: 'glowing-jellyfish', names: ['Glowing Jellyfish', 'قنديل البحر المتألق', 'Jellyfish', 'قنديل البحر', 'بنديل البحر'] },
   { id: 'future-encounter', ids: [10668], label: 'لقاء المستقبل', amount: 150000, img: 'future-encounter', names: ['Future Encounter', 'لقاء المستقبل'] },
 ];
-const giftImg = (g) => g && g.img ? new URL('./gifts/' + g.img + '.webp', import.meta.url).href : '';
+const giftImg = (g) => !g ? '' : g.img ? new URL('./gifts/' + g.img + '.webp', import.meta.url).href : g.url ? 'https://p16-webcast.tiktokcdn.com/img/' + g.url : '';
 let pendingDrops = 0;
-const FOLLOW_AMOUNT = 1000;   // كل متابعة جديدة تزيد 1,000
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
 function dirtAdd(amount, who, label, img = '') {
   if (won || !grid) return;
   if (ban) ban.fill(0);
   const { W, H, RES } = M, target = Math.max(1, Math.round(amount / unit));
   const Rt = Math.sqrt(target / Math.PI);                    // نصف قطر البقعة (بالخلايا)
-  const size = Math.min(2.4, 1.1 + 0.45 * Math.log10(Math.max(1, amount / 1000)));
+  const size = Math.min(1.5, 0.55 + 0.4 * Math.log10(Math.max(1, amount / 1000)));   // أصغر، ويكبر مع قيمة الهدية
   const reachM = Math.max(1.3, Math.min(14, Rt * 1.25 / RES));
-  const p = freeSpotNear(2.4 + size * 0.8, 3.4 + size * 1.3);
-  announce('bad', who, 'أرسل ' + label + ' ووسّخ المحل!', '+' + Math.round(amount).toLocaleString('en-US'), img);
+  const p = freeSpotNear(3.2 + size * 0.8, 4.2 + size * 1.2);   // قدّام المكنسة بمسافة
+  // صورة المخرّب تبقى لين تنشفط كل الوساخة اللي أضافها
+  let mine = null, mineW = null, ptr = 0; const rnd = round;
   pendingDrops++;
   const fxd = store.toilet(p.x, p.z, size, reachM, () => {
     pendingDrops--;
@@ -154,22 +174,74 @@ function dirtAdd(amount, who, label, img = '') {
       }
       R *= 2;
     }
-    if (cells.length) waves.push({ cells, pos: 0, left: cells.length, rate: cells.length / 0.8, add: true });
+    mine = cells;
+    if (cells.length) { mineW = { cells, pos: 0, left: cells.length, rate: cells.length / 0.8, add: true }; waves.push(mineW); }
   });
-  tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: 0, below: true, until: () => fxd.t > 1.7 }, who, 'bad', img);
+  tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: size * 1.0 + 0.15, until: () => { const end = (() => {
+    if (won || rnd !== round) return true;
+    if (!fxd.sprayed || !mine || (mineW && waves.includes(mineW))) return false;
+    // نفحص كل ربع ثانية: لو انشفط تقريباً كل طينه (يسمح بحبيبات قليلة جداً) يختفي
+    const now = performance.now(); if (now - ptr < 250) return false; ptr = now;
+    let left = 0; for (let j = 0; j < mine.length; j++) if (grid[mine[j]] >= 2) left++;
+    return left <= Math.max(3, Math.floor(mine.length * 0.04)); })();
+    if (end) fxd.hold = false;   // الحمّام يختفي مع صورة المخرّب
+    return end;
+  } }, who, 'bad', img, '+' + Math.round(amount).toLocaleString('en-US'));
 }
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
 // الكمية بنفس وحدات العدّاد (من مليون). الأسد ينظف المحل كامل.
-const HELP = [
-  { id: 'rose', ids: [5655], label: 'وردة', amount: 1000, img: 'rose', names: ['Rose', 'وردة'] },
-  { id: 'heart-in-your-hands', ids: [5660], label: 'قلبي بين يديك', amount: 30000, img: 'heart-in-your-hands', names: ['قلبي بين يديك', 'Heart In Your Hands', 'heart-in-your-hands-a', 'heart-in-your-hands-b'] },
-  { id: 'giraffe', ids: [11491], label: 'زرافة', amount: 100000, img: 'giraffe', names: ['Giraffe', 'زرافة'] },
-  { id: 'galaxy', ids: [11046], label: 'مجرة', amount: 100000, img: 'galaxy', names: ['Galaxy', 'مجرة'] },
-  { id: 'diving-with-whales', ids: [6820], label: 'الغوص مع الحيتان', amount: 210000, img: 'whale-diving', names: ['Whale Diving', 'Diving with Whales', 'الغوص مع الحيتان'] },
-  { id: 'lion', ids: [6369], label: 'أسد', amount: 'all', img: 'lion', names: ['Lion', 'أسد'] },
+const DEF_HELP = [
+  { id: 'rose', ids: [5655], label: 'وردة', amount: 1000, img: 'rose', shape: 'bot', names: ['Rose', 'وردة'] },
+  { id: 'heart-in-your-hands', ids: [5660], label: 'قلبي بين يديك', amount: 30000, img: 'heart-in-your-hands', shape: 'mop', names: ['قلبي بين يديك', 'Heart In Your Hands', 'heart-in-your-hands-a', 'heart-in-your-hands-b'] },
+  { id: 'giraffe', ids: [11491], label: 'زرافة', amount: 100000, img: 'giraffe', shape: 'scrubber', names: ['Giraffe', 'زرافة'] },
+  { id: 'galaxy', ids: [11046], label: 'مجرة', amount: 100000, img: 'galaxy', shape: 'purple', names: ['Galaxy', 'مجرة'] },
+  { id: 'diving-with-whales', ids: [6820], label: 'الغوص مع الحيتان', amount: 210000, img: 'whale-diving', shape: 'blue', names: ['Whale Diving', 'Diving with Whales', 'الغوص مع الحيتان'] },
+  { id: 'lion', ids: [6369], label: 'أسد', amount: 'all', img: 'lion', shape: 'gold', names: ['Lion', 'أسد'] },
 ];
-const LIKES_PER_HELP = 100, LIKE_HELP_AMOUNT = 1000;   // كل 100 تكبيسة = تشيل 1,000
+const OTHER_MIN = 1000;   // أي هدية مو بالقائمتين تساعد: كل عملة تشيل (من الإعدادات، 100 افتراضياً) وأقل شي 1,000
+
+// -------------------------------------------------------------- الإعدادات (شاشة الإعدادات robo-settings.js)
+// كل شي قابل للتعديل: رقم الوساخة، حجمها، هدايا التخريب والمساعدة وكمياتها، المتابعة واللايكات والمشاركة.
+// تنحفظ بالمتصفح وتتطبق على طول. القوائم الافتراضية فوق (DEF_SABOTAGE / DEF_HELP).
+const CFG_KEY = 'robo-cleaner-settings';
+const giftCfg = (g, kind) => ({ gid: g.ids[0], label: g.label, amount: g.amount, kind, img: g.img, names: g.names, shape: g.shape });
+function defaultCfg() {
+  return { v: 1, startCount: 1000000, coverage: 100,
+    gifts: [...DEF_SABOTAGE.map(g => giftCfg(g, 'bad')), ...DEF_HELP.map(g => giftCfg(g, 'good'))],
+    follow: { on: true, kind: 'bad', amount: 1000 },
+    likes: { on: true, kind: 'good', per: 100, amount: 1000 },
+    share: { on: false, kind: 'good', amount: 1000 },
+    other: { on: true, perCoin: 100 } };
+}
+function loadCfg() {
+  const d = defaultCfg(); let s = null;
+  try { s = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) {}
+  if (!s || s.v !== 1) return d;
+  const pos = (v, def) => (Number.isFinite(+v) && +v > 0 ? +v : def);
+  const kind = (k, def) => (k === 'bad' || k === 'good' ? k : def);
+  const inter = (o, def) => Object.assign({}, def, o && { on: !!o.on, kind: kind(o.kind, def.kind), amount: pos(o.amount, def.amount) }, o && def.per ? { per: pos(o.per, def.per) } : null);
+  d.startCount = pos(s.startCount, d.startCount); d.coverage = Math.max(10, Math.min(100, pos(s.coverage, 100)));
+  if (Array.isArray(s.gifts)) d.gifts = s.gifts.filter(g => g && Number(g.gid) && g.label).map(g => ({ gid: Number(g.gid), label: String(g.label),
+    amount: g.amount === 'all' && g.kind === 'good' ? 'all' : pos(g.amount, 1000), kind: kind(g.kind, 'good'), img: g.img ? String(g.img) : '', url: g.url ? String(g.url) : '',
+    coins: Number(g.coins) || 0, names: Array.isArray(g.names) ? g.names.map(String) : [String(g.label)], shape: g.shape ? String(g.shape) : '' }));
+  d.follow = inter(s.follow, d.follow); d.likes = inter(s.likes, d.likes); d.share = inter(s.share, d.share);
+  d.other = { on: !(s.other && s.other.on === false), perCoin: pos(s.other && s.other.perCoin, 100) };
+  return d;
+}
+let cfg = loadCfg();
+let SABOTAGE = [], HELP = [];
+const SHAPES = ['bot', 'mop', 'scrubber', 'purple', 'blue', 'gold'];
+function applyCfg() {
+  const entry = (g) => ({ id: 'g' + g.gid, ids: [g.gid], label: g.label, amount: g.kind === 'bad' && g.amount === 'all' ? 100000 : g.amount,
+    img: g.img, url: g.url, names: g.names && g.names.length ? g.names : [g.label],
+    shape: g.shape || (g.amount === 'all' ? 'gold' : SHAPES[Math.min(4, Math.floor(Math.log10(Math.max(1, g.amount / 1000)) * 1.6))]) });
+  SABOTAGE = cfg.gifts.filter(g => g.kind === 'bad').map(entry);
+  HELP = cfg.gifts.filter(g => g.kind === 'good').map(entry);
+  if (grid) { unit = cfg.startCount / baseCells; shown = -1; hud(true); }
+  buildLegend();
+}
+function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} applyCfg(); }
 // تطبيع اسم الهدية: إنجليزي/عربي، بدون مسافات ورموز، أ/إ/آ ← ا، ة ← ه
 const giftKey = (x) => String(x == null ? '' : x).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]/gu, '');
 // يرجع { g, kind } للهدية: kind = 'bad' مخرّب، 'good' مساعد. الرقم أولاً، وبعدها الاسم.
@@ -185,23 +257,26 @@ function matchGift(p) {
 // المساعد: مكنسة صغيرة تطلع جنب المكنسة وتمشي معها، وتشفط أقرب وساخة لين تشيل كميتها وتختفي
 const waves = [];
 const bots = [], MAX_BOTS = 6;
-const SLOTS = [[1.2, 1.6], [-1.2, 1.6], [2.3, 2.8], [-2.3, 2.8], [0, 3.6], [1.1, 4.4]];   // [يمين/يسار، قدّام] نسبة للمكنسة — قدّامها عشان تبان
-function helpClean(amount, who, label, img = '') {
+const SLOTS = [[1.1, 2.8], [-1.1, 2.8], [2.1, 3.5], [-2.1, 3.5], [0, 4.4], [1.2, 5.2]];   // [يمين/يسار، قدّام] نسبة للمكنسة — قدّامها بمسافة عشان تبان صورة المساعد
+function helpClean(amount, who, label, img = '', shape = 'bot') {
   if (won || !grid) return;
   const all = amount === 'all';
-  announce('good', who, all ? 'أرسل ' + label + ' ونظّف المحل كامل!' : 'أرسل ' + label + ' وساعد بالتنظيف!', all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US'), img);
+  const amt = all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US');
   const units = all ? Infinity : Math.max(1, Math.round(amount / unit));
   // كثرت المكانس؟ نضيف الكمية لأقلها شغل بدل مكنسة جديدة
   if (bots.length >= MAX_BOTS && !all) {
     const b = bots.reduce((m, x) => (x.left < m.left ? x : m), bots[0]);
-    b.left += units; b.rate = Math.max(b.rate, b.left / 6); return;
+    b.left += units; b.rate = Math.max(b.rate, b.left / 6);
+    tagFollow({ get x() { return b.x; }, get z() { return b.z; }, get y() { return b.h.tagY || 0.35; }, until: () => b.done }, who, 'good', img, amt); return;
   }
   const used = new Set(bots.map(b => b.slot)); let slot = 0; while (used.has(slot) && slot < SLOTS.length - 1) slot++;
   const dur = all ? 7 : Math.min(12, Math.max(3, 2.2 + Math.sqrt(units) / 40));
-  const sx = S.x + Math.cos(S.yaw) * SLOTS[slot][0] * -1, sz = S.z - Math.sin(S.yaw) * SLOTS[slot][0] * -1;
+  const [ox, oz] = SLOTS[slot], sn = Math.sin(S.yaw), cs = Math.cos(S.yaw);
+  let sx = S.x - cs * ox + sn * oz, sz = S.z + sn * ox + cs * oz;   // تطلع قدّام المكنسة مباشرة
+  if (hitsCollider(sx, sz, 0.3)) { sx = S.x - cs * ox; sz = S.z + sn * ox; }
   const b = { slot, left: units, all, rate: all ? Math.max(1, dirtLeft) / dur : units / dur, x: sx, z: sz, yaw: S.yaw, rs: 0, t: 0,
-    h: store.miniBot(sx, sz) };
-  b.tag = tagFollow({ get x() { return b.x; }, get z() { return b.z; }, y: 0.35, until: () => b.done }, who, 'good', img);
+    h: store.miniBot(sx, sz, shape) };
+  b.tag = tagFollow({ get x() { return b.x; }, get z() { return b.z; }, get y() { return b.h.tagY || 0.35; }, until: () => b.done }, who, 'good', img, amt);
   bots.push(b);
 }
 // إزاحات الخلايا مرتبة بالبعد الحقيقي (دائرة مو مربع) لين نصف قطر 220 خلية (22م)
@@ -283,31 +358,108 @@ function stepWaves(dt) {
   }
   if (removed || maxR >= 0) { dirtLeft -= removed; M.touch(minC, minR, maxC, maxR); hud(); }
 }
+// الدعم ما يضيع أبداً: لو وصل قبل ما يجهز المحل أو أثناء شاشة الفوز ينحفظ ويتطبق أول الجولة الجديدة،
+// وأي خطأ في هدية وحدة ما يوقف اللي بعدها
+const pendingEv = [];
+function safeRun(fn) {
+  if (!grid || !store || won || paused) { pendingEv.push(fn); if (pendingEv.length > 500) pendingEv.shift(); return; }
+  try { fn(); } catch (e) { console.error(e); }
+}
+function flushEv() { if (!grid || !store || won || paused) return; const l = pendingEv.splice(0); for (const fn of l) { try { fn(); } catch (e) { console.error(e); } } }
 let likeBank = 0, likeName = null;
+// المتابعة واللايكات والمشاركة: كل وحدة مساعد أو مخرّب حسب الإعدادات
+const interact = (kind, amount, v, label, img) => (kind === 'bad' ? dirtAdd(amount, v, label, img) : helpClean(amount, v, label, img));
 function onLikes(count, p) {
+  if (dupe(p, 'l' + count)) return;
+  const L = cfg.likes; if (!L.on) { likeBank = 0; return; }
   likeBank += Math.max(0, Number(count) || 0); if (p) likeName = p;
-  const k = Math.floor(likeBank / LIKES_PER_HELP);
-  if (k > 0) { likeBank -= k * LIKES_PER_HELP; helpClean(k * LIKE_HELP_AMOUNT, viewer(likeName, 'المشاهدين'), (k * LIKES_PER_HELP) + ' تكبيسة ❤️'); }
+  const k = Math.floor(likeBank / L.per);
+  if (k > 0) { likeBank -= k * L.per; const v = viewer(likeName, 'المشاهدين'), kind = L.kind, amt = k * L.amount; safeRun(() => interact(kind, amt, v, (k * L.per) + ' تكبيسة ❤️')); }
 }
-function onFollow(p) { dirtAdd(FOLLOW_AMOUNT, viewer(p, 'متابع جديد'), 'متابعة ➕'); }
-const viewer = (p, def) => ({ name: (p && p.name) || def || 'مشاهد', avatar: (p && (p.avatarUrl || p.profilePictureUrl)) || '' });
+function onFollow(p) { if (dupe(p, 'f')) return; const F = cfg.follow; if (!F.on) return; const v = viewer(p, 'متابع جديد'), kind = F.kind, amt = F.amount; safeRun(() => interact(kind, amt, v, 'متابعة ➕')); }
+function onShare(p) { if (dupe(p, 's')) return; const S2 = cfg.share; if (!S2.on) return; const v = viewer(p, 'مشارك'), kind = S2.kind, amt = S2.amount; safeRun(() => interact(kind, amt, v, 'مشاركة البث 🔁')); }
+const viewer = (p, def) => ({ name: (p && (p.name || p.nickname || p.uniqueId)) || def || 'مشاهد', avatar: (p && (p.avatarUrl || p.profilePictureUrl)) || '' });
+// هدايا الكومبو بتيك توك (الوردة ×10…) توصل كذا مرة بعدد تراكمي: نطبّق الفرق بس عشان ما تنحسب مرتين ولا تضيع
+// نفس الحدث وصل مرتين من البث (نفس msgId ونفس العدد)؟ ينحسب مرة وحدة
+const seenEv = new Set();
+function dupe(p, extra) {
+  const id = p && (p.msgId ?? p.msg_id ?? p.eventId);
+  if (id == null || id === '') return false;
+  const k = id + '|' + (extra ?? '');
+  if (seenEv.has(k)) return true;
+  seenEv.add(k); if (seenEv.size > 3000) seenEv.delete(seenEv.values().next().value);
+  return false;
+}
+const combos = new Map();
+function giftTimes(p) {
+  const n = Math.max(1, Math.min(999, Number(p.repeatCount ?? p.repeat_count ?? p.giftCount) || 1));
+  const end = !!(p.repeatEnd ?? p.repeat_end), now = performance.now();
+  if (combos.size > 2000) combos.clear();
+  const key = [p.userId ?? p.uniqueId ?? p.name, p.giftId ?? giftKey(p.giftName), p.groupId ?? ''].join('|'), last = combos.get(key), prev = last && now - last.t < 10000 ? last.n : 0;
+  // العدد كبر = نطبّق الزيادة بس؛ نفس العدد مع نهاية الكومبو = تأكيد؛ غير كذا = إرسال جديد
+  const d = n > prev ? n - prev : n === prev && end ? 0 : n;
+  if (end) combos.delete(key); else combos.set(key, { n, t: now });
+  return d;
+}
 function onGift(p) {
-  const m = matchGift(p); if (!m) return;
-  const times = Math.max(1, Math.min(999, Number(p.repeatCount) || 1)), lbl = m.g.label + (times > 1 ? ' ×' + times : ''), img = giftImg(m.g);
-  if (m.kind === 'bad') dirtAdd(m.g.amount * times, viewer(p), lbl, img);
-  else helpClean(m.g.amount === 'all' ? 'all' : m.g.amount * times, viewer(p), lbl, img);
+  if (!p) return;
+  const q = Object.assign({}, p, { giftId: p.giftId ?? p.gift_id ?? (p.gift && p.gift.id), giftName: p.giftName ?? p.gift_name ?? (p.gift && p.gift.name) });
+  if (dupe(q, 'g' + (q.repeatCount ?? q.repeat_count ?? ''))) return;
+  let m = matchGift(q);
+  if (!m) {   // هدية مو بالقائمتين: تساعد حسب قيمتها بالعملات (لو مفعّلة بالإعدادات)
+    if (!cfg.other.on) return;
+    const coins = Number(q.diamondCount ?? q.diamond_count ?? (q.gift && (q.gift.diamondCount ?? q.gift.diamond_count)) ?? q.coins) || 0;
+    const pic = [q.giftPictureUrl, q.giftImageUrl, q.giftImage, q.gift && q.gift.image].find(u => typeof u === 'string' && /^https?:/.test(u)) || '';
+    m = { kind: 'good', g: { label: String(q.giftName || 'هدية'), amount: Math.max(OTHER_MIN, coins * cfg.other.perCoin), shape: 'bot', pic } };
+  }
+  const times = giftTimes(q); if (!times) return;
+  const lbl = m.g.label + (times > 1 ? ' ×' + times : ''), img = giftImg(m.g) || m.g.pic || '', v = viewer(q);
+  safeRun(() => {
+    if (m.kind === 'bad') dirtAdd(m.g.amount * times, v, lbl, img);
+    else helpClean(m.g.amount === 'all' ? 'all' : m.g.amount * times, v, lbl, img, m.g.shape);
+  });
 }
+// تبويب الهدايا بجهتين: يُبنى من نفس الإعدادات عشان يبقى مطابق للعبة، ويتحدث مع أي تعديل
+const IC_FOLLOW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M19 8v6M16 11h6"/></svg>';
+const IC_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6v1"/></svg>';
+const IC_GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3-5-1s3 1 5 1zM12 8c1.5-3 5-3 5-1s-3 1-5 1z"/></svg>';
+function buildLegend() {
+  const row = (img, ic, label, amt) => {
+    const li = document.createElement('li');
+    if (img) { const im = new Image(); im.className = 'gi'; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onerror = () => im.remove(); im.src = img; li.appendChild(im); }
+    else { const s = document.createElement('span'); s.className = 'ic'; if (ic.startsWith('<svg')) s.innerHTML = ic; else s.textContent = ic; li.appendChild(s); }
+    const b = document.createElement('b'); b.textContent = label; li.appendChild(b);
+    const em = document.createElement('em'); em.textContent = amt; li.appendChild(em);
+    return li;
+  };
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const good = document.querySelector('#helpers ul'), bad = document.querySelector('#saboteurs ul');
+  if (!good || !bad) return;
+  good.textContent = ''; bad.textContent = '';
+  const ul = (k) => (k === 'bad' ? bad : good), sg = (k) => (k === 'bad' ? '+' : '-');
+  if (cfg.likes.on) ul(cfg.likes.kind).appendChild(row('', '♥', cfg.likes.per + ' تكبيسة', sg(cfg.likes.kind) + fmt(cfg.likes.amount)));
+  if (cfg.follow.on) ul(cfg.follow.kind).appendChild(row('', IC_FOLLOW, 'متابعة', sg(cfg.follow.kind) + fmt(cfg.follow.amount)));
+  if (cfg.share.on) ul(cfg.share.kind).appendChild(row('', IC_SHARE, 'مشاركة البث', sg(cfg.share.kind) + fmt(cfg.share.amount)));
+  HELP.forEach(g => { const all = g.amount === 'all', li = row(giftImg(g), '', g.label, all ? 'ينظّف الكل' : '-' + fmt(g.amount)); if (all) li.classList.add('all'); good.appendChild(li); });
+  if (cfg.other.on) { const li = row('', IC_GIFT, 'أي هدية ثانية', '-' + fmt(cfg.other.perCoin) + '/عملة'); li.classList.add('other'); good.appendChild(li); }
+  SABOTAGE.forEach(g => bad.appendChild(row(giftImg(g), '', g.label, '+' + fmt(g.amount))));
+}
+applyCfg();
 window.roboGift = onGift;      // للتجربة: roboGift({ name, giftName: 'Rose', repeatCount: 5 })
 window.roboLikes = onLikes;
 window.roboFollow = onFollow;
+window.roboShare = onShare;   // للتجربة: roboShare({ name })
 
 // ربط البث: نفس اتصال مكتبة الألعاب المحفوظ (games.html)، مثل شد الحبل
 (function connectStream() {
   const AGP = window.AymanGamesPlatform;
   if (!AGP || !AGP.events || typeof AGP.events.on !== 'function') return;   // الصفحة مفتوحة بدون المنصة (تجربة)
-  AGP.events.on('stream:giftReceived', (p) => { if (p && p.id) onGift(p); });
-  AGP.events.on('stream:followReceived', (p) => { if (p && p.id) onFollow(p); });
-  AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) onLikes(p.count, p); });
+  const guard = (fn) => (p) => { if (!p) return; try { fn(p); } catch (e) { console.error(e); } };
+  AGP.events.on('stream:giftReceived', guard(onGift));
+  AGP.events.on('stream:followReceived', guard(onFollow));
+  AGP.events.on('stream:likeReceived', guard((p) => onLikes(p.count ?? p.likeCount ?? 1, p)));
+  // مشاركة البث: تحتاج الخادم يمرّرها للعبة (stream:shareReceived)
+  AGP.events.on('stream:shareReceived', guard(onShare));
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); } catch (e) {}
   if (saved && saved.username && AGP.streamConnector && typeof AGP.streamConnector.connect === 'function') AGP.streamConnector.connect('tiktok', { username: saved.username });
@@ -381,15 +533,32 @@ function los(x0, z0, x1, z1) {
 function setAuto(on) { auto = on; const b = $('autoBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); path = []; planT = 0; }
 
 // -------------------------------------------------------------- البداية
+// زر الإيقاف المؤقت (يسار فوق): يوقف كل شي ويتحول لاستئناف
+const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+let paused = false, pausedAt = 0;
+function setPause(on) {
+  if (on === paused) return;
+  paused = on; if (store) store.setPaused(on); keys.clear();
+  if (on) pausedAt = Date.now(); else startedAt += Date.now() - pausedAt;
+  const b = $('pauseBtn'); b.innerHTML = (on ? PLAY_IC : PAUSE_IC) + (on ? 'استئناف' : 'إيقاف'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  $('pz').hidden = !on;
+  if (!on) flushEv();   // الدعم اللي وصل وقت الإيقاف ينطبق مع الاستئناف
+}
+$('pauseBtn').innerHTML = PAUSE_IC + 'إيقاف';
+$('pauseBtn').onclick = (e) => { setPause(!paused); e.currentTarget.blur(); };
+
 function start() {
+  if (paused) setPause(false);
   won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
   Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
-  waves.length = 0; likeBank = 0;
+  waves.length = 0; round++;
   if (ban) ban.fill(0); path = []; planT = 0;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
   dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
   startedAt = Date.now();
+  flushEv();
 }
 
 // -------------------------------------------------------------- كل إطار
@@ -481,11 +650,12 @@ function nextAnn() {
 }
 // صورة واسم المشاهد فوق الحمّام أو المكنسة الصغيرة
 const tags = [];
-function tagFollow(target, v, kind, img = '') {
+function tagFollow(target, v, kind, img = '', amount = '') {
   const el = document.createElement('div'); el.className = 'tag ' + kind;
   const row = document.createElement('div'); row.className = 'row'; row.appendChild(avatarEl(v, kind));
-  if (img) { const gi = new Image(); gi.className = 'gi'; gi.alt = ''; gi.src = img; row.appendChild(gi); }
+  if (img) { const gi = new Image(); gi.className = 'gi'; gi.alt = ''; gi.referrerPolicy = 'no-referrer'; gi.onerror = () => gi.remove(); gi.src = img; row.appendChild(gi); }
   el.appendChild(row); const n = document.createElement('b'); n.textContent = v.name; el.appendChild(n);
+  if (amount) { const em = document.createElement('em'); em.textContent = amount; el.appendChild(em); }
   $('tags').appendChild(el);
   const t = { el, target }; tags.push(t); return t;
 }
@@ -500,7 +670,15 @@ function stepTags() {
 }
 // تنبيه صغير يختفي، بس لما المذيع يغيّر الجرافيك يدوياً (التلقائي صامت)
 let qnoteT = 0, qnoteReady = false;
+// أسفل الشاشة: الرسومات حسب قوة الجهاز + مستواها الحالي
+function gfxFooter(tier, manual) {
+  const el = $('gfx'); if (!el) return;
+  const names = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
+  el.textContent = ''; el.append(manual ? 'الرسومات مضبوطة يدوياً · المستوى: ' : 'الرسومات حسب قوة جهازك · المستوى: ');
+  const b = document.createElement('b'); b.textContent = names[tier] || '…'; b.dataset.tier = tier; el.appendChild(b);
+}
 function qualityNote(tier, manual) {
+  gfxFooter(tier, manual);
   if (!qnoteReady) return;
   const el = $('qnote'), names = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
   el.textContent = 'الجرافيك: ' + (manual ? names[tier] : 'تلقائي (' + names[tier] + ')');
@@ -526,6 +704,7 @@ function win() {
 
 // -------------------------------------------------------------- الأحداث
 addEventListener('keydown', (e) => {
+  if (settings && settings.isOpen) return;   // شاشة الإعدادات مفتوحة: الكيبورد للكتابة بس
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   // تجربة بدون بث: 1 وردة، 2 قلبي بين يديك، 3 زرافة، 4 مجرة، 5 الغوص مع الحيتان، 6 أسد، 7 = 100 تكبيسة
@@ -538,21 +717,31 @@ addEventListener('keydown', (e) => {
   const bad = { Digit9: 'TikTok', Digit0: 'Hand Hearts', Minus: 'Money Gun', Equal: 'Jellyfish', Backspace: 'Future Encounter' }[e.code];
   if (bad) onGift({ id: 'test', name: who(), giftName: bad });
   if (e.code === 'KeyR') start();
+  if (e.code === 'KeyP') setPause(!paused);
   if (e.code === 'KeyT') setAuto(!auto);
   if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/ضعيف جداً/منخفض/متوسط/عالي/فائق
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 $('again').onclick = start;
+// زر الخروج: يرجع للصفحة اللي قبل (مكتبة الألعاب)، ولو ما فيه صفحة قبل يفتح المكتبة
+// يسأل قبل الخروج عشان ضغطة بالغلط أثناء البث ما تضيّع الجولة
+const exitAsk = $('exitAsk');
+const leave = () => { if (history.length > 1) history.back(); else location.href = '../../games.html'; };
+function askExit(on) { exitAsk.hidden = !on; if (on) $('exitNo').focus(); else $('exitBtn').blur(); }
+$('exitBtn').onclick = () => askExit(true);
+$('exitYes').onclick = leave;
+$('exitNo').onclick = () => askExit(false);
+exitAsk.addEventListener('pointerdown', (e) => { if (e.target === exitAsk) askExit(false); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && !(settings && settings.isOpen)) askExit(exitAsk.hidden); });
 $('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
 // زر تجربة التخريب (للآيباد والجوال بدون كيبورد): كل ضغطة هدية أكبر من اللي قبلها
 let sabI = 0;
-$('sabBtn').onclick = (e) => { const g = SABOTAGE[sabI++ % SABOTAGE.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
+$('sabBtn').onclick = (e) => { if (!SABOTAGE.length) { onFollow({ name: NAMES[0] }); return; } const g = SABOTAGE[sabI++ % SABOTAGE.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
 
 // زر تجربة المساعدة: كل ضغطة هدية مساعدة أكبر (بدون الأسد عشان ما تنتهي الجولة)
 let helpI = 0;
-const HELP_TEST = HELP.filter(h => h.amount !== 'all');
-$('helpBtn').onclick = (e) => { const g = HELP_TEST[helpI++ % HELP_TEST.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
+$('helpBtn').onclick = (e) => { const HELP_TEST = HELP.filter(h => h.amount !== 'all'); if (!HELP_TEST.length) return; const g = HELP_TEST[helpI++ % HELP_TEST.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
 
 // عصا اللمس (اتجاهات الشاشة مباشرة)
 (() => {
@@ -572,13 +761,40 @@ $('helpBtn').onclick = (e) => { const g = HELP_TEST[helpI++ % HELP_TEST.length];
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
 })();
 
+// -------------------------------------------------------------- شاشة الإعدادات + زرها جنب زر الإيقاف
+let pausedBySettings = false;
+const settings = mountSettings({
+  cfg: () => cfg,
+  save: () => saveCfg(),
+  reset: () => { cfg = defaultCfg(); saveCfg(); },
+  giftImg,
+  onStart: () => start(),
+  onNewRound: () => start(),
+  quality: { mode: () => (store && store.quality.manual ? store.quality.tier : 'auto'), set: (m) => store && store.quality.set(m) },
+  onOpen: (on) => {
+    document.body.classList.toggle('settings-open', on);
+    if (on) { pausedBySettings = !paused; setPause(true); }
+    else { if (pausedBySettings) setPause(false); pausedBySettings = false; $('setBtn').focus({ preventScroll: true }); $('setBtn').blur(); }
+  },
+});
+$('setBtn').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات';
+$('setBtn').onclick = () => settings.open('live');
+
 try {
   store = mountStore($('stage'), { accent: getComputedStyle(document.body).getPropertyValue('--agp-accent').trim(), onTick: tick, onQuality: qualityNote });
   M = store.mask;
   qnoteReady = true;
+  // شعار الزاوية بدون خلفية: نفس معالجة شعار الجدار
+  { const im = document.querySelector('#topbar img');
+    const fix = () => { if (!im || !im.naturalWidth || im.dataset.cut) return; im.dataset.cut = '1';
+      try { const s = store.logoCut(im), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(s.c, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h); im.src = c.toDataURL('image/png'); } catch (e) {} };
+    if (im) { if (im.complete) fix(); else im.addEventListener('load', fix, { once: true }); } }
   buildGrid();
   buildNav();
   start();
+  gfxFooter(store.quality.tier, store.quality.manual);
+  // شاشة الإعدادات الأساسية قبل البداية: اللعبة واقفة لين يضغط «ابدأ اللعب»
+  settings.open('start');
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
   try { if (!localStorage.getItem('robo-sabotage-demo-2')) { localStorage.setItem('robo-sabotage-demo-2', '1'); setTimeout(() => onGift({ id: 'test', name: 'تجربة', giftName: 'Money Gun' }), 1500); } } catch (e) {}
   window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };

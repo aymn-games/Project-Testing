@@ -253,7 +253,15 @@ export function mountStore(el, opts = {}) {
 
   // الجدران
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.9 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.6, emissive: accent, emissiveIntensity: 0.15 });
+  // خط الجدار: تدرّج ناعم من ألوان هوية ألعاب أيمن (تنقرى من صورة الشعار، ولين تتحمّل ألوان ناعمة مؤقتة)
+  let brand = ['#a8e6dc', '#c7bdf3', '#f6c1d6'];
+  const gradCanvas = (cols) => cvs(512, 4, (g, w, h) => { const seq = cols.concat(cols.slice(0, -1).reverse()), gr = g.createLinearGradient(0, 0, w, 0); seq.forEach((c, i) => gr.addColorStop(i / (seq.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const stripeTex = tex(gradCanvas(brand)); stripeTex.wrapS = THREE.RepeatWrapping;
+  const stripeMat = new THREE.MeshStandardMaterial({ map: stripeTex, roughness: 0.6 });
+  stripeMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+    #ifdef USE_MAP
+    { vec4 wpS = modelMatrix * vec4( position, 1.0 ); vMapUv = vec2( ( wpS.x + wpS.z ) / 30.0, 0.5 ); }
+    #endif`); };
   const addWall = (cx, cz, sx, sz) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(sx, WH, sz), wallMat); m.position.set(cx, WH / 2, cz); m.receiveShadow = true; scene.add(m);
     const s = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.02, 0.3, sz + 0.02), stripeMat); s.position.set(cx, 1.0, cz); scene.add(s);
@@ -402,7 +410,7 @@ export function mountStore(el, opts = {}) {
   }
 
   // السقف + ألواح إضاءة (ضروري بالمنظور الأول). ما يلقي ظل، فالشمس توصل للأرض عادي
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2 + 1, HZ * 2 + 1), new THREE.MeshStandardMaterial({ color: 0xd9dbde, roughness: 0.95 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2 + 1, HZ * 2 + 1), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.95 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = WH; scene.add(ceil);
   { const pts = []; for (let x = -33; x <= 33; x += 6) for (let z = -22; z <= 22; z += 4) pts.push([x, z]);
     const lp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.04, 2.4), new THREE.MeshBasicMaterial({ color: 0xfffdf3 }), pts.length);
@@ -578,7 +586,7 @@ export function mountStore(el, opts = {}) {
     if (img) { const s = logoCut(img), pad = 10, k = Math.min((w - pad * 2) / s.w, (h - pad * 2) / s.h), iw = s.w * k, ih = s.h * k; g.drawImage(s.c, s.x, s.y, s.w, s.h, (w - iw) / 2, (h - ih) / 2, iw, ih); }
   });
   const logoTex = tex(logoCanvas(null));
-  { const im = new Image(); im.onload = () => { logoTex.image = logoCanvas(im); logoTex.needsUpdate = true; }; im.src = new URL('./ayman-logo.png', import.meta.url).href; }
+  { const im = new Image(); im.onload = () => { logoTex.image = logoCanvas(im); logoTex.needsUpdate = true; const b = brandFrom(im); if (b) { brand = b; repaintBrand(); } }; im.src = new URL('./ayman-logo.png', import.meta.url).href; }
   const logo = new THREE.Mesh(new THREE.PlaneGeometry(LOGO_W, LOGO_H), new THREE.MeshStandardMaterial({ map: logoTex, emissive: 0xffffff, emissiveMap: logoTex, emissiveIntensity: 0.12, roughness: 0.6, transparent: true, alphaTest: 0.02, depthWrite: false }));
   logo.position.set(0, WH - 0.08 - LOGO_H / 2, FR.z + 0.84); scene.add(logo);
   // نفس الشعار بنفس الحجم في 4 أماكن ثانية، على ارتفاع يبان من كاميرا المكنسة
@@ -592,6 +600,54 @@ export function mountStore(el, opts = {}) {
   { const k = (WH - 2.52) / LOGO_H; logo.scale.setScalar(k); logo.position.y = (2.5 + WH) / 2; }
   { const cableMat = new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.6, roughness: 0.4 });
     const top = 2.0 + LOGO_H / 2; for (const cx of [-1.5, 1.5]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, WH - top, 6), cableMat); c.position.set(cx, (WH + top) / 2, -6.81); scene.add(c); } }
+  // ألوان الهوية من الشعار: أكثر 3 درجات ملوّنة فيه، مخففة بالأبيض عشان تكون ناعمة
+  function brandFrom(img) {
+    let d; try { const s = logoCut(img), c = cvs(64, 64, (g) => g.drawImage(s.c, s.x, s.y, s.w, s.h, 0, 0, 64, 64)); d = c.getContext('2d').getImageData(0, 0, 64, 64).data; } catch (e) { return null; }
+    const bins = Array.from({ length: 12 }, (_, k) => ({ k, n: 0, r: 0, g: 0, b: 0 }));
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, c = mx - mn;
+      if (c < 0.25 || l < 0.15 || l > 0.9) continue;
+      let h = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4; h = (h + 6) % 6;
+      const B = bins[Math.floor(h * 2) % 12]; B.n++; B.r += d[i]; B.g += d[i + 1]; B.b += d[i + 2];
+    }
+    const topB = bins.filter(b => b.n > 15).sort((a, b) => b.n - a.n).slice(0, 3).sort((a, b) => a.k - b.k);
+    if (!topB.length) return null;
+    const soft = (b, w) => '#' + [b.r, b.g, b.b].map(v => Math.round(v / b.n + (255 - v / b.n) * w).toString(16).padStart(2, '0')).join('');
+    const out = topB.map(b => soft(b, 0.42)); if (out.length < 2) out.push(soft(topB[0], 0.7));
+    return out;
+  }
+  // 15 لوحة عروض وتخفيضات متفرقة بالمحل: على الجدران ومعلّقة فوق الممرات
+  const PROMOS = ['تخفيضات حتى 50٪', 'اشترِ واحد والثاني مجاناً', 'عروض نهاية الأسبوع', 'وفّر أكثر كل يوم', 'خصم 25٪ على المنظفات', 'الأسعار نزلت!', 'تسوّق بذكاء ووفّر', 'عرض اليوم فقط', 'منتجات طازجة كل يوم', 'خصومات الشتاء بدأت', 'الثاني بنص السعر', 'أقوى العروض عندنا', 'لا تفوّت عروضنا', 'هدية مع كل سلة', 'تسوّق سعيد!'];
+  const PROMO_AT = [
+    [HX - 0.02, 1.75, -20.5, -Math.PI / 2], [11.5, 1.75, HZ - 0.02, Math.PI], [31.5, 1.75, HZ - 0.02, Math.PI],
+    [-HX + 0.02, 1.75, -4.25, Math.PI / 2], [-HX + 0.02, 1.75, 13.3, Math.PI / 2], [-HX + 0.02, 1.75, 21.5, Math.PI / 2],
+    [-21.7, 2.0, -5, 0, 1], [-12.5, 2.0, -5, 0, 1], [12.5, 2.0, -5, 0, 1], [21.7, 2.0, -5, 0, 1],
+    [-8, 2.0, 7, 0, 1], [12, 2.0, 7, 0, 1], [20, 2.0, 15, 0, 1], [-10, 2.0, -19, 0, 1], [10, 2.0, -19, 0, 1],
+  ];
+  const promoCanvas = (text, cols) => cvs(1024, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c));
+    g.fillStyle = gr; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 48); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 8; g.stroke();
+    g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2b2f3a';
+    g.font = `700 96px ${FONT}`; g.fillText(text, w / 2, h / 2 + 6, w - 90);
+  });
+  const promoTex = [], SIGN_W = 2.2, SIGN_H = 0.55;
+  const signCable = new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.6, roughness: 0.4 });
+  PROMO_AT.forEach(([x, y, z, ry, hang], i) => {
+    const t = tex(promoCanvas(PROMOS[i], brand)); promoTex.push([t, PROMOS[i]]);
+    const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, transparent: true, alphaTest: 0.02, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.1 });
+    for (const side of hang ? [0, 1] : [0]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), mat), r2 = ry + side * Math.PI;
+      m.position.set(x + Math.sin(r2) * 0.01, y, z + Math.cos(r2) * 0.01); m.rotation.y = r2; scene.add(m);
+    }
+    if (hang) for (const cx of [-0.9, 0.9]) { const top = y + SIGN_H / 2, c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, WH - top, 6), signCable); c.position.set(x + cx, (WH + top) / 2, z); scene.add(c); }
+  });
+  function repaintBrand() {
+    stripeTex.image = gradCanvas(brand); stripeTex.needsUpdate = true;
+    for (const [t, text] of promoTex) { t.image = promoCanvas(text, brand); t.needsUpdate = true; }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(repaintBrand);
   for (const s of L.shelves) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(s.cat[0], s.cat[1])), depthWrite: false }));
     sp.scale.set(2.6, 0.65, 1); sp.position.set(s.x, 2.85, (s.z0 + s.z1) / 2); scene.add(sp);
@@ -639,11 +695,11 @@ export function mountStore(el, opts = {}) {
   const brushes = [];
   const bristleMat = new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.8 });
   for (const sx of [-1, 1]) {
-    const b = new THREE.Group(); b.position.set(sx * 0.3, 0.018, 0.29);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16), new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4 })); b.add(hub);
+    const b = new THREE.Group(); b.position.set(sx * 0.38, 0.022, 0.32);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.018, 16), new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4 })); b.add(hub);
     for (let k = 0; k < 4; k++) {
       const arm = new THREE.Group(); arm.rotation.y = k * Math.PI / 2; b.add(arm);
-      for (let j = -2; j <= 2; j++) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.003, 0.004), bristleMat); br.position.x = 0.09; br.rotation.y = j * 0.07; arm.add(br); }
+      for (let j = -2; j <= 2; j++) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.009, 0.011), bristleMat); br.position.x = 0.23; br.rotation.y = j * 0.06; arm.add(br); }
     }
     b.userData.dir = sx; robot.add(b); brushes.push(b);
   }
@@ -708,27 +764,111 @@ export function mountStore(el, opts = {}) {
     add(TG.tank, porcelain, 0, 0.66, -0.38);
     add(TG.tankLid, porcelain, 0, 0.89, -0.38);
     add(TG.btn, chrome, 0, 0.915, -0.38);
-    g.userData.lid = lid;
+    g.userData.lid = lid; g.userData.top = 0.55;
     return g;
   }
+  // أشكال تخريب ثانية: سطل طين، صندوق زبالة، برميل — كلها ترش طين بنفس الطريقة
+  const bucketMat = new THREE.MeshStandardMaterial({ color: 0x1f6fd1, roughness: 0.45, side: THREE.DoubleSide });
+  const binMat = new THREE.MeshStandardMaterial({ color: 0x2e7d4f, roughness: 0.55 });
+  const barrelMat = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4, metalness: 0.3 });
+  const SG = {
+    bucket: new THREE.CylinderGeometry(0.27, 0.21, 0.42, 28, 1, true),
+    bucketBase: new THREE.CircleGeometry(0.21, 28),
+    handle: new THREE.TorusGeometry(0.27, 0.014, 6, 24, Math.PI),
+    mud: new THREE.CircleGeometry(1, 28),
+    bin: new THREE.CylinderGeometry(0.27, 0.23, 0.72, 24),
+    binLid: new THREE.CylinderGeometry(0.29, 0.29, 0.04, 24),
+    barrel: new THREE.CylinderGeometry(0.3, 0.3, 0.8, 28),
+    barrelLid: new THREE.CylinderGeometry(0.31, 0.31, 0.03, 28),
+    hoop: new THREE.TorusGeometry(0.305, 0.018, 6, 32),
+  };
+  const part = (g, geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; g.add(m); return m; };
+  const hinged = (g, geo, mat, y, r) => { const h = new THREE.Group(); h.position.set(0, y, -r); g.add(h); part(h, geo, mat, 0, 0, r); return h; };
+  const mudTop = (g, y, r) => part(g, SG.mud, muck, 0, y, 0, -Math.PI / 2).scale.setScalar(r);
+  function makeBucket() {
+    const g = new THREE.Group();
+    part(g, SG.bucket, bucketMat, 0, 0.21, 0); part(g, SG.bucketBase, bucketMat, 0, 0.005, 0, -Math.PI / 2);
+    mudTop(g, 0.37, 0.25);
+    g.userData.lid = part(g, SG.handle, chrome, 0, 0.42, 0); g.userData.top = 0.45;
+    return g;
+  }
+  function makeBin() {
+    const g = new THREE.Group();
+    part(g, SG.bin, binMat, 0, 0.36, 0); mudTop(g, 0.71, 0.25);
+    g.userData.lid = hinged(g, SG.binLid, binMat, 0.74, 0.28); g.userData.top = 0.75;
+    return g;
+  }
+  function makeBarrel() {
+    const g = new THREE.Group();
+    part(g, SG.barrel, barrelMat, 0, 0.4, 0);
+    for (const y of [0.14, 0.66]) part(g, SG.hoop, chrome, 0, y, 0, Math.PI / 2);
+    mudTop(g, 0.79, 0.28);
+    g.userData.lid = hinged(g, SG.barrelLid, chrome, 0.815, 0.3); g.userData.top = 0.8;
+    return g;
+  }
+  // شكل عشوائي كل مرة، بدون ما يتكرر نفس الشكل مرتين ورا بعض
+  const SHAPES = [makeToilet, makeBucket, makeBin, makeBarrel]; let lastShape = -1;
+  function pickShape() { let i; do i = Math.floor(Math.random() * SHAPES.length); while (i === lastShape); lastShape = i; return SHAPES[i](); }
   // size: حجم الحمّام، reach: لين وين يوصل الرش (متر). onSpray يبدأ مع أول رشة.
   function toilet(x, z, size, reach, onSpray) {
-    const g = makeToilet(); g.position.set(x, 0, z); g.scale.setScalar(0.001);
+    const g = pickShape(); g.position.set(x, 0, z); g.scale.setScalar(0.001);
     g.rotation.y = Math.atan2(pose.x - x, pose.z - z);   // وجهه للمكنسة
     scene.add(g);
     puff(x, z, 24, 0.8 * size, 2.5); shock(x, z, 1.6 * size, 0x6b4421, 0.5);
-    const d = { toilet: g, t: 0, size, reach, onSpray, sprayed: false, x, z, emit: 0 };
+    const d = { toilet: g, t: 0, size, reach, onSpray, sprayed: false, x, z, emit: 0, hold: true };
     fx.push(d);
     return d;
   }
 
   // ---------------------------------------------------------------- المساعد: مكنسة صغيرة تمشي مع المكنسة
   const minis = [];
-  function miniBot(x, z) {
-    const m = robot.clone(true); m.scale.setScalar(0.001);
+  // أشكال المساعدين حسب الهدية: مكنسة روبوت (بألوان وأحجام)، ممسحة دوّارة، وماكينة تنظيف أرضيات
+  const tintBot = (hex, extra = {}) => () => { const m = robot.clone(true), mat = pearl.clone(); mat.color.set(hex); Object.assign(mat, extra); m.traverse(o => { if (o.material === pearl) o.material = mat; }); return m; };
+  const mopMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.9 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4, metalness: 0.3 });
+  const yellowMat = new THREE.MeshPhysicalMaterial({ color: 0xf4c430, roughness: 0.35, clearcoat: 0.8 });
+  const tankMat = new THREE.MeshPhysicalMaterial({ color: 0x4aa8ff, roughness: 0.2, transparent: true, opacity: 0.85, clearcoat: 1 });
+  const HG = {
+    pad: new THREE.CylinderGeometry(0.26, 0.28, 0.06, 24), strand: new THREE.BoxGeometry(0.06, 0.02, 0.16),
+    pole: new THREE.CylinderGeometry(0.022, 0.022, 1.2, 10), grip: new THREE.SphereGeometry(0.045, 12, 8),
+    body: new THREE.BoxGeometry(0.62, 0.42, 0.78), top: new THREE.BoxGeometry(0.5, 0.06, 0.5), tank: new THREE.CylinderGeometry(0.16, 0.16, 0.3, 20),
+    post: new THREE.BoxGeometry(0.04, 0.5, 0.04), bar: new THREE.CylinderGeometry(0.025, 0.025, 0.5, 10),
+    disk: new THREE.CylinderGeometry(0.26, 0.26, 0.04, 24), wheel: new THREE.CylinderGeometry(0.08, 0.08, 0.06, 16),
+  };
+  const put = (p, geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.rotation.z = rz; m.castShadow = true; p.add(m); return m; };
+  function makeMop() {
+    const g = new THREE.Group(), head = new THREE.Group(); head.userData.dir = 1; g.add(head);
+    put(head, HG.pad, mopMat, 0, 0.03, 0);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, s = put(head, HG.strand, mopMat, Math.cos(a) * 0.3, 0.012, Math.sin(a) * 0.3); s.rotation.y = Math.PI / 2 - a; }
+    const th = -0.3, dy = Math.cos(th), dz = Math.sin(th);
+    put(g, HG.pole, poleMat, 0, 0.06 + 0.6 * dy, 0.6 * dz, th);
+    put(g, HG.grip, poleMat, 0, 0.06 + 1.2 * dy, 1.2 * dz);
+    return g;
+  }
+  function makeScrubber() {
+    const g = new THREE.Group();
+    put(g, HG.body, yellowMat, 0, 0.27, 0); put(g, HG.top, graphite, 0, 0.51, -0.05); put(g, HG.tank, tankMat, 0, 0.69, -0.1);
+    for (const sx of [-0.22, 0.22]) put(g, HG.post, graphite, sx, 0.72, -0.42);
+    put(g, HG.bar, graphite, 0, 0.97, -0.42, 0, Math.PI / 2);
+    for (const sx of [-0.33, 0.33]) put(g, HG.wheel, graphite, sx, 0.08, -0.28, 0, Math.PI / 2);
+    const br = new THREE.Group(); br.position.set(0, 0.03, 0.38); br.userData.dir = 1; g.add(br);
+    put(br, HG.disk, bristleMat, 0, 0, 0);
+    for (let k = 0; k < 4; k++) { const s = put(br, HG.strand, poleMat, 0, 0.025, 0); s.rotation.y = k * Math.PI / 4; s.scale.set(0.6, 1, 3); }
+    return g;
+  }
+  const HELPER = {
+    bot: { make: () => robot.clone(true), size: 0.42, tagY: 0.35 },
+    mop: { make: makeMop, size: 0.8, tagY: 1.05 },
+    scrubber: { make: makeScrubber, size: 0.75, tagY: 0.85 },
+    purple: { make: tintBot(0xb9a3ff), size: 0.5, tagY: 0.4 },
+    blue: { make: tintBot(0x7fd3ff), size: 0.6, tagY: 0.45 },
+    gold: { make: tintBot(0xffc93a, { metalness: 0.6, roughness: 0.25 }), size: 0.75, tagY: 0.5 },
+  };
+  function miniBot(x, z, shape = 'bot') {
+    const sp = HELPER[shape] || HELPER.bot, m = sp.make(); m.scale.setScalar(0.001);
     const root = new THREE.Group(); root.add(m); root.position.set(x, 0, z); scene.add(root);
     const brs = []; m.traverse(o => { if (o.userData.dir) brs.push(o); });
-    const h = { root, body: m, brs, t: 0, out: -1, size: 0.42,
+    const h = { root, body: m, brs, t: 0, out: -1, size: sp.size, tagY: sp.tagY,
       set(px, pz, yaw, speed) { root.position.set(px, 0, pz); root.rotation.y = yaw; h.speed = speed; },
       remove() { if (h.out < 0) { h.out = 0; puff(root.position.x, root.position.z, 14, 0.4, 2); shock(root.position.x, root.position.z, 1.4, accent.getHex(), 0.5); } } };
     minis.push(h);
@@ -742,7 +882,7 @@ export function mountStore(el, opts = {}) {
   }
 
   // ---------------------------------------------------------------- الكاميرا (من فوق، تتبع الروبوت)
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camFol = new THREE.Vector3(START.x, 0, START.z);
   const CAM_BACK = 1.75, CAM_UP = 1.05;
   let camYaw = START_YAW, camDist = CAM_BACK;
   const blockedAt = (x, z) => {
@@ -771,11 +911,13 @@ export function mountStore(el, opts = {}) {
   const pose = { x: START.x, z: START.z, yaw: START_YAW, speed: 0 };
 
   const clock = new THREE.Clock();
-  let raf = 0, t = 0;
+  let raf = 0, t = 0, paused = false;
   function frame() {
     raf = requestAnimationFrame(frame);
     if (cap) { const now = performance.now(); if (now - lastDraw < 1000 / cap - 3) return; lastDraw = now; }
-    const raw = clock.getDelta(), dt = Math.min(raw, 0.05); t += dt;
+    const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
+    if (paused) { r.render(scene, cam); return; }
+    t += dt;
     autoQuality(raw);
     if (opts.onTick) opts.onTick(dt);
     if (maskDirty) uploadMask();
@@ -808,7 +950,9 @@ export function mountStore(el, opts = {}) {
           if (!d.sprayed) { d.sprayed = true; d.onSpray && d.onSpray(); shake = Math.max(shake, Math.min(0.35, 0.08 + k * 0.05)); }
           // رش طين من الكرسي بكل الاتجاهات (أكثر قدّام)
           d.emit += dt * (110 + 70 * k);
-          while (d.emit >= 1) { d.emit--; const a = Math.random() * Math.PI * 2; splash(d.x, 0.55 * k, d.z, a, (0.3 + Math.pow(Math.random(), 0.6) * 0.95) * d.reach, Math.min(1.1, 0.55 + k * 0.2)); }
+          while (d.emit >= 1) { d.emit--; const a = Math.random() * Math.PI * 2; splash(d.x, (g.userData.top || 0.55) * k, d.z, a, (0.3 + Math.pow(Math.random(), 0.6) * 0.95) * d.reach, Math.min(1.1, 0.55 + k * 0.2)); }
+        } else if (d.hold) {   // يبقى واقف لين تنشفط الوساخة اللي رشها
+          g.scale.setScalar(k); g.position.y = 0; g.rotation.z = 0; g.userData.lid.rotation.x = -0.25; d.t = 1.5;
         } else {
           const u = Math.min(1, (d.t - 1.5) / 0.25); g.scale.setScalar(k * (1 - u)); g.position.y = -0.3 * k * u; g.rotation.z = 0;
           if (u >= 1) { scene.remove(g); fx.splice(i, 1); }
@@ -834,13 +978,15 @@ export function mountStore(el, opts = {}) {
 
     // كاميرا قريبة ورا المكنسة (المكنسة تبان كاملة)، تلحق لفّتها بنعومة
     let dy = pose.yaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    camYaw += dy * (1 - Math.exp(-dt * 6));
+    camYaw += dy * (1 - Math.exp(-dt * 4.5));
+    // الكاميرا تلحق مكان المكنسة بنعومة (مرنة) بدل ما تكون ملصوقة فيها
+    { const kf = 1 - Math.exp(-dt * 9); camFol.x += (pose.x - camFol.x) * kf; camFol.z += (pose.z - camFol.z) * kf; }
     const fX = Math.sin(camYaw), fZ = Math.cos(camYaw);
     // لو ورا المكنسة رف أو جدار، تقرب الكاميرا بدل ما تدخل فيه
     let back = CAM_BACK;
-    while (back > 0.35 && blockedAt(pose.x - fX * back, pose.z - fZ * back)) back -= 0.1;
+    while (back > 0.35 && blockedAt(camFol.x - fX * back, camFol.z - fZ * back)) back -= 0.1;
     camDist += (back - camDist) * (back < camDist ? 1 : 1 - Math.exp(-dt * 3));
-    camPos.set(pose.x - fX * camDist, CAM_UP * (0.55 + 0.45 * camDist / CAM_BACK), pose.z - fZ * camDist);
+    camPos.set(camFol.x - fX * camDist, CAM_UP * (0.55 + 0.45 * camDist / CAM_BACK), camFol.z - fZ * camDist);
     camLook.set(pose.x + fX * 2.4, 0.12, pose.z + fZ * 2.4);
     cam.position.copy(camPos);
     if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 0.4; cam.position.y += (Math.random() - .5) * shake * 0.3; shake = Math.max(0, shake - dt * 0.8); }
@@ -902,7 +1048,7 @@ export function mountStore(el, opts = {}) {
   raf = requestAnimationFrame(frame); // بعد ما يرجع mountStore عشان اللعبة تملك store
 
   return {
-    layout: L, pose, puff, toilet, miniBot, toScreen, shock,
+    layout: L, pose, puff, toilet, miniBot, toScreen, shock, logoCut,
     mask: { data: maskData, W: GW, H: GH, RES,
       // c/r بإحداثيات الشبكة (صف 0 = z سالب)؛ بدون أرقام = القناع كامل
       touch(c0, r0, c1, r1) {
@@ -914,7 +1060,8 @@ export function mountStore(el, opts = {}) {
       } },
     stats() { return { calls: r.info.render.calls, triangles: r.info.render.triangles, tier, cap }; },
     bump(a = 0.12) { shake = Math.max(shake, a); },
-    snapCamera() { camYaw = pose.yaw; camDist = CAM_BACK; },
+    setPaused(p) { paused = !!p; },
+    snapCamera() { camYaw = pose.yaw; camDist = CAM_BACK; camFol.set(START.x, 0, START.z); },
     quality: { get tier() { return tier; }, get manual() { return manual; }, gpu: detected.gpu,
       // يدوي (زر G): يدور بين تلقائي ← منخفض ← متوسط ← عالي ← فائق
       cycle() {
@@ -922,6 +1069,12 @@ export function mountStore(el, opts = {}) {
         try { localStorage.setItem('robo-cleaner-quality', String(next)); } catch (e) {}
         if (next === 'auto') { manual = false; ceiling = Math.min(4, detectTier().tier + 1); perf.good = perf.n = perf.sum = 0; const d = detectTier().tier; tier = -1; setQuality(d); }
         else { manual = true; setQuality(next); }
+      },
+      // من شاشة الإعدادات: 'auto' أو رقم المستوى 0..4
+      set(mode) {
+        try { localStorage.setItem('robo-cleaner-quality', String(mode)); } catch (e) {}
+        if (mode === 'auto') { manual = false; ceiling = Math.min(4, detectTier().tier + 1); perf.good = perf.n = perf.sum = 0; tier = -1; setQuality(detectTier().tier); }
+        else { manual = true; ceiling = 4; const n = Math.max(0, Math.min(4, +mode)); if (n === tier && opts.onQuality) opts.onQuality(n, true); setQuality(n); }
       } },
     stop() {
       cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);

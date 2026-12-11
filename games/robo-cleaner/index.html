@@ -42,19 +42,21 @@
   /* صورة واسم المشاهد فوق الحمّام/المكنسة الصغيرة */
   #tags { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
   .tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; will-change: transform; }
-  .tag .av { width: 44px; height: 44px; border-width: 3px; font-size: 18px; }
-  .tag b { font-size: 14px; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
+  .tag .av { width: 52px; height: 52px; border-width: 3px; font-size: 22px; }
+  .tag b { font-size: 13px; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
   .tag.bad b { color: #ffb0a8; } .tag.good b { color: #b8ffd5; }
+  .tag em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 900; font-size: 20px; line-height: 1; direction: ltr; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; }
+  .tag.bad em { color: #ff4a3d; } .tag.good em { color: #35f08a; }
   /* صورة الهدية الرسمية */
   .ann .gi { width: clamp(64px, 8vw, 104px); height: clamp(64px, 8vw, 104px); object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); animation: giftPop .5s cubic-bezier(.2,1.6,.4,1); }
   @keyframes giftPop { from { transform: scale(.2) rotate(-25deg); } }
-  .tag .row { display: flex; align-items: center; gap: 4px; }
-  .tag .gi { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  .tag .row { position: relative; display: flex; align-items: center; }
+  .tag .gi { position: absolute; bottom: -6px; left: -16px; width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 
-  #win { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
-  #win div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
-  #win h1 { margin: 0 0 6px; font-size: 34px; } #win p { margin: 0 0 16px; color: #c9d0da; }
-  #win button { font: inherit; font-weight: 700; font-size: 18px; padding: 10px 28px; border: 0; border-radius: 12px; background: var(--agp-accent); color: #062a24; cursor: pointer; }
+  #win, #exitAsk { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
+  #win > div, #exitAsk > div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
+  #win h1, #exitAsk h1 { margin: 0 0 6px; font-size: 34px; } #win p, #exitAsk p { margin: 0 0 16px; color: #c9d0da; }
+  #win button, #exitAsk button { font: inherit; font-weight: 700; font-size: 18px; padding: 10px 28px; border: 0; border-radius: 12px; background: var(--agp-accent); color: #062a24; cursor: pointer; }
 
   #joyZone { position: fixed; top: 0; right: 0; bottom: 0; width: 50%; touch-action: none; display: none; z-index: 6; }
   #joy { position: fixed; pointer-events: none; bottom: 28px; right: 28px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); touch-action: none; display: none; z-index: 6; }
@@ -69,18 +71,132 @@
   #cd { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   #cd span { font-weight: 700; font-size: clamp(16px, 2.2vw, 24px); color: #35f08a; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
   #cd b { font-family: "Rubik", sans-serif; font-weight: 900; font-size: clamp(40px, 6vw, 72px); line-height: 1; color: #35f08a; direction: ltr; -webkit-text-stroke: 3px #0b3a22; paint-order: stroke fill; text-shadow: 0 5px 0 #0b3a22, 0 10px 24px rgba(0,0,0,.55); }
+  /* تبويب الهدايا: المساعدين يمين، المخرّبين يسار */
+  .side { position: fixed; top: 90px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 4; pointer-events: none; width: clamp(150px, 17vw, 210px); padding: 10px; border-radius: 16px; background: rgba(14,16,20,.6); border: 1px solid rgba(255,255,255,.12); }
+  #helpers { right: 12px; } #saboteurs { left: 12px; }
+  .side h2 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 15px; font-weight: 700; text-align: center; }
+  .side.good h2 { color: #35f08a; } .side.bad h2 { color: #ff4a3d; }
+  .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .side li { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 6px; border-radius: 10px; background: rgba(255,255,255,.05); }
+  .side li .gi, .side li .ic { flex: none; width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+  .side li .ic { display: inline-grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); font-weight: 700; font-size: 15px; filter: none; }
+  .side li b { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side li em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 800; direction: ltr; white-space: nowrap; }
+  .side li.all { background: rgba(53,240,138,.16); box-shadow: inset 0 0 0 1px rgba(53,240,138,.55); }
+  .side li.all em, .side li.other em { font-family: inherit; font-weight: 700; }
+  .side li .ic svg { width: 62%; height: 62%; display: block; }
+  .side.good em, .side.good .ic { color: #35f08a; } .side.bad em, .side.bad .ic { color: #ff4a3d; }
+  @media (max-width: 640px) { .side { width: 118px; padding: 6px; top: 100px; } .side h2 { font-size: 12px; } .side li { font-size: 10px; gap: 4px; padding: 2px 4px; } .side li .gi, .side li .ic { width: 20px; height: 20px; font-size: 11px; } }
+  /* أعلى اليمين: شعار ألعاب أيمن + زر الخروج */
+  #topbar { position: fixed; top: 14px; right: 12px; z-index: 8; display: flex; align-items: center; gap: 10px; pointer-events: none; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(14,16,20,.6); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #topbar img { display: block; height: 34px; width: auto; max-width: 110px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+  #leftbar { position: fixed; top: 18px; left: 12px; z-index: 8; }
+  #pauseBtn:hover { border-color: var(--agp-accent); color: var(--agp-accent); }
+  #pauseBtn.on { background: var(--agp-accent); color: #062a24; border-color: transparent; }
+  #pz { margin-top: 10px; font-weight: 700; font-size: clamp(18px, 2.4vw, 26px); color: #fff; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+  #exitBtn, #pauseBtn { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #exitBtn:hover { border-color: #ff4a3d; color: #ffb0a8; }
+  #exitBtn svg, #pauseBtn svg { width: 16px; height: 16px; }
+  @media (max-width: 640px) { #topbar { top: 10px; right: 8px; gap: 6px; } #topbar { flex-direction: column; align-items: flex-start; gap: 4px; top: 8px; } #topbar img { height: 22px; max-width: 64px; } #topbar { padding: 5px; border-radius: 14px; align-items: center; } #exitBtn, #pauseBtn { font-size: 12px; padding: 5px 10px; gap: 4px; } #leftbar { top: 10px; left: 8px; } }
+  /* نافذة تأكيد الخروج */
+  #exitAsk > div { max-width: min(92vw, 420px); }
+  #exitAsk h1 { font-size: 28px; }
+  #exitAsk .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #exitAsk #exitYes { background: #ff4a3d; color: #fff; }
   #fail { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #15181d; padding: 20px; text-align: center; }
   @media (prefers-reduced-motion: reduce) { #count.up, .ann { animation: none; } }
+
+  /* زر الإعدادات جنب الإيقاف */
+  #leftbar { display: flex; gap: 8px; }
+  #setBtn { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #setBtn svg { width: 16px; height: 16px; }
+  #setBtn:hover { border-color: var(--agp-accent); color: var(--agp-accent); }
+  @media (max-width: 640px) { #setBtn { font-size: 12px; padding: 5px 10px; gap: 4px; } #leftbar { gap: 6px; } }
+  /* أسفل الشاشة: مستوى الرسومات */
+  #gfx { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: rgba(14,16,20,.55); color: rgba(255,255,255,.78); font-size: 12px; white-space: nowrap; }
+  #gfx b { color: var(--agp-accent); font-weight: 700; }
+  @media (max-width: 640px) { #gfx { bottom: 4px; font-size: 10px; } }
+  body.settings-open #pz { display: none; }
+  /* شاشة الإعدادات */
+  .rs { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(6,8,12,.62); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); direction: rtl; }
+  .rs[hidden] { display: none; }
+  .rs-card { position: relative; width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; padding: 20px 20px 0; border-radius: 20px; background: linear-gradient(180deg, rgba(26,30,38,.97), rgba(16,18,24,.97)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px rgba(0,0,0,.55); color: #fff; }
+  .rs-head { position: relative; padding-left: 40px; margin-bottom: 6px; }
+  .rs-head h2 { margin: 0; font-size: 22px; }
+  .rs-head p { margin: 4px 0 0; color: rgba(255,255,255,.6); font-size: 13px; }
+  .rs-x { position: absolute; top: 0; left: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+  .rs-sec { margin-top: 16px; }
+  .rs-sec h3 { margin: 0 0 8px; font-size: 15px; color: var(--agp-accent); }
+  .rs-sec.bad h3 { color: #ff4a3d; } .rs-sec.good h3 { color: #35f08a; }
+  .rs-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 6px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.08); }
+  .rs-label { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: right; }
+  .rs-label > b, .rs-label div b { display: block; font-size: 14px; font-weight: 700; }
+  .rs-label small { display: block; color: rgba(255,255,255,.55); font-size: 12px; margin-top: 2px; }
+  .rs-label:empty { display: none; }
+  .rs-row:has(.rs-label:empty) { justify-content: flex-end; }
+  .rs-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; direction: ltr; }
+  .rs-sub { margin: -2px 18px 8px 0; padding-right: 10px; border-right: 2px solid rgba(255,255,255,.1); }
+  .rs-num { width: 112px; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.35); color: #fff; font: 700 15px "Rubik", system-ui, sans-serif; text-align: center; }
+  .rs-num:focus, .rs-search:focus { outline: 2px solid var(--agp-accent); outline-offset: 1px; }
+  .rs-sign { font: 800 16px "Rubik", sans-serif; } .rs-sign.bad { color: #ff4a3d; } .rs-sign.good { color: #35f08a; }
+  .rs-all { font-weight: 700; color: #35f08a; padding: 0 6px; direction: rtl; }
+  .rs-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); direction: rtl; }
+  .rs-pill, .rs-chip { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 0; background: transparent; color: rgba(255,255,255,.75); cursor: pointer; }
+  .rs-pill.on { background: var(--agp-accent); color: #062a24; }
+  .rs-pill.good.on { background: #35f08a; color: #06301a; } .rs-pill.bad.on { background: #ff4a3d; color: #fff; }
+  .rs-chip { border: 1px solid rgba(255,255,255,.18); padding: 5px 10px; }
+  .rs-chip.on { background: #35f08a; color: #06301a; border-color: transparent; }
+  .rs-icon { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+  .rs-icon:hover, .rs-chip:hover, .rs-x:hover { border-color: var(--agp-accent); }
+  .rs-icon.del:hover { border-color: #ff4a3d; color: #ff4a3d; }
+  .rs-gi { width: 38px; height: 38px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+  .rs-gi.ph { display: inline-grid; place-items: center; font-size: 22px; filter: none; }
+  .rs-toggle { position: relative; display: inline-block; width: 46px; height: 26px; flex: none; cursor: pointer; }
+  .rs-toggle input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .rs-toggle span { position: absolute; inset: 0; border-radius: 999px; background: rgba(255,255,255,.18); transition: background .2s; pointer-events: none; }
+  .rs-toggle span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .rs-toggle input:checked + span { background: var(--agp-accent); }
+  .rs-toggle input:checked + span::after { transform: translateX(20px); }
+  .rs-toggle input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+  .rs-slider { display: flex; align-items: center; gap: 8px; }
+  .rs-slider input { width: 150px; accent-color: var(--agp-accent); }
+  .rs-slider output { min-width: 42px; font: 700 14px "Rubik", sans-serif; text-align: center; }
+  .rs-empty { margin: 6px 0; color: rgba(255,255,255,.5); font-size: 13px; text-align: center; }
+  .rs-btn { font: inherit; font-weight: 700; font-size: 14px; padding: 9px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
+  .rs-btn.add { width: 100%; border-style: dashed; margin-top: 2px; }
+  .rs-btn.add.bad:hover { border-color: #ff4a3d; color: #ff4a3d; } .rs-btn.add.good:hover { border-color: #35f08a; color: #35f08a; }
+  .rs-btn.main { background: var(--agp-accent); color: #062a24; border-color: transparent; padding: 11px 28px; font-size: 16px; }
+  .rs-btn.ghost:hover { border-color: var(--agp-accent); }
+  .rs-foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 18px -20px 0; padding: 12px 20px; background: rgba(16,18,24,.96); border-top: 1px solid rgba(255,255,255,.1); }
+  .rs-pick { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.55); }
+  .rs-pick-box { width: min(620px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: #161a22; border: 1px solid rgba(255,255,255,.14); }
+  .rs-pick-head { position: relative; display: flex; justify-content: space-between; align-items: center; min-height: 34px; }
+  .rs-pick-head .rs-x { position: static; }
+  .rs-search { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.35); color: #fff; font: inherit; font-size: 14px; }
+  .rs-pick-grid { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .rs-pick-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; font: inherit; cursor: pointer; }
+  .rs-pick-item:hover { border-color: var(--agp-accent); }
+  .rs-pick-item.have { opacity: .55; }
+  .rs-pick-item img, .rs-pick-item .rs-gi { width: 48px; height: 48px; object-fit: contain; }
+  .rs-pick-item b { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.3; }
+  .rs-pick-item small { font-size: 11px; color: rgba(255,255,255,.55); }
+  @media (max-width: 640px) { .rs { padding: 8px; } .rs-card { padding: 14px 12px 0; } .rs-row { flex-wrap: wrap; padding: 8px 10px; } .rs-ctl { flex: 1 1 auto; } .rs-num { width: 108px; font-size: 14px; padding: 7px 6px; } .rs-foot { margin: 14px -12px 0; padding: 10px 12px; } .rs-slider input { width: 120px; } }
 </style>
 </head>
 <body>
 <div id="stage"></div>
-<div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div></div>
+<div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div><div id="pz" hidden>اللعبة متوقفة مؤقتاً</div></div>
+<div id="leftbar"><button id="pauseBtn" type="button" aria-pressed="false"></button><button id="setBtn" type="button"></button></div>
 <div id="tags"></div>
+<div id="topbar"><img src="ayman-logo.png" alt="ألعاب أيمن" onerror="this.hidden=true"><button id="exitBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button></div>
+<aside id="helpers" class="side good" aria-label="المساعدين"><h2>المساعدين</h2><ul></ul></aside>
+<aside id="saboteurs" class="side bad" aria-label="المخرّبين"><h2>المخرّبين</h2><ul></ul></aside>
 <div id="ann"></div>
 <div id="qnote"></div>
+<div id="gfx" aria-live="polite"></div>
 <div id="tools"><button id="autoBtn" type="button" aria-pressed="false">لعب تلقائي</button><button id="sabBtn" type="button">تجربة تخريب</button><button id="helpBtn" type="button">تجربة مساعدة</button></div>
 <div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
+<div id="exitAsk" hidden role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div><h1 id="exitTitle">تطلع من اللعبة؟</h1><p>الجولة الحالية بتنتهي ويضيع التقدّم.</p><div class="acts"><button id="exitNo" type="button">كمّل اللعب</button><button id="exitYes" type="button">خروج</button></div></div></div>
 <div id="joyZone"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="fail" hidden><div><h2>المتصفح ما يدعم الثري دي (WebGL)</h2><p>جرّب كروم أو حدّث المتصفح.</p></div></div>
