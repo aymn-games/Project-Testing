@@ -8,8 +8,8 @@ const $ = (id) => document.getElementById(id);
 const RADIUS = 0.5;        // نصف قطر جسم الروبوت (للتصادم)
 const CLEAN_R = 0.78;      // مدى الشفط (الجسم + الفرش الجانبية)
 const MAX_LAYER = 4;       // أقصى سماكة طين (كل هدية تزيد طبقة)
-const MAX_V = 4.2;         // السرعة (متر/ث)
-const TURN = 2.4;          // سرعة اللف (راديان/ث)
+const MAX_V = 8.0;         // السرعة (متر/ث)
+const TURN = 3.6;          // سرعة اللف (راديان/ث)
 const NAMES = ['أبو فهد', 'نوره', 'سلطان', 'ريم', 'خالد', 'جود', 'تركي', 'لمى', 'عبدالله', 'سارة', 'ماجد', 'هيا'];
 
 const LAYOUT = buildLayout();
@@ -111,6 +111,7 @@ const FOLLOW_AMOUNT = 1000;   // كل متابعة جديدة تزيد 1,000
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
 function dirtAdd(amount, who, label) {
   if (won || !grid) return;
+  if (ban) ban.fill(0);
   const { W, H, RES } = M, target = Math.max(1, Math.round(amount / unit));
   const Rt = Math.sqrt(target / Math.PI);                    // نصف قطر البقعة (بالخلايا)
   const size = Math.min(2.4, 1.1 + 0.45 * Math.log10(Math.max(1, amount / 1000)));
@@ -148,9 +149,9 @@ function dirtAdd(amount, who, label) {
       }
       R *= 2;
     }
-    if (cells.length) waves.push({ cells, pos: 0, left: cells.length, rate: cells.length / 1.9, add: true });
+    if (cells.length) waves.push({ cells, pos: 0, left: cells.length, rate: cells.length / 0.8, add: true });
   });
-  tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: 0, below: true, until: () => fxd.t > 2.9 }, who, 'bad');
+  tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: 0, below: true, until: () => fxd.t > 1.7 }, who, 'bad');
 }
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
@@ -310,11 +311,79 @@ window.roboFollow = onFollow;
   if (saved && saved.username && AGP.streamConnector && typeof AGP.streamConnector.connect === 'function') AGP.streamConnector.connect('tiktok', { username: saved.username });
 })();
 
+// -------------------------------------------------------------- اللعب التلقائي: يروح لأقرب وساخة بمسار يتفادى الرفوف
+const NR = 2, NW = HX * 2 * NR, NH = HZ * 2 * NR;
+let dist = null, auto = false, navOk = null, dirtyC = null, rawC = null, ban = null, prev = null, queue = null;
+let path = [], pathI = 0, planT = 0, stuckT = 0, stuckX = 0, stuckZ = 0;
+const ncx = (c) => -HX + (c + 0.5) / NR, ncz = (r) => -HZ + (r + 0.5) / NR;
+function buildNav() {
+  const N = NW * NH; dist = new Int32Array(N); navOk = new Uint8Array(N); dirtyC = new Uint8Array(N); rawC = new Uint8Array(N); ban = new Uint8Array(N); prev = new Int32Array(N); queue = new Int32Array(N);
+  for (let r = 0; r < NH; r++) for (let c = 0; c < NW; c++) navOk[r * NW + c] = hitsCollider(ncx(c), ncz(r), RADIUS + 0.08) ? 0 : 1;
+}
+function plan() {
+  path = []; pathI = 0; planT = 0.8;
+  const { W, H, RES } = M, F = RES / NR;
+  rawC.fill(0);
+  for (let r = 0; r < H; r++) { const ro = ((r / F) | 0) * NW, rw = r * W; for (let c = 0; c < W; c++) if (grid[rw + c] >= 2) rawC[ro + ((c / F) | 0)] = 1; }
+  dirtyC.fill(0);
+  for (let r = 0; r < NH; r++) for (let c = 0; c < NW; c++) { if (!rawC[r * NW + c]) continue;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < NH && cc >= 0 && cc < NW) dirtyC[rr * NW + cc] = 1; } }
+  const c0 = Math.max(0, Math.min(NW - 1, Math.floor((S.x + HX) * NR))), r0 = Math.max(0, Math.min(NH - 1, Math.floor((S.z + HZ) * NR)));
+  let s = r0 * NW + c0;
+  if (!navOk[s]) { let best = -1, bd = 1e9;
+    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r0 + dr, cc = c0 + dc; if (rr < 0 || rr >= NH || cc < 0 || cc >= NW || !navOk[rr * NW + cc]) continue; const d = dr * dr + dc * dc; if (d < bd) { bd = d; best = rr * NW + cc; } }
+    if (best < 0) return; s = best; }
+  const hx = Math.sin(S.yaw), hz = Math.cos(S.yaw);
+  for (let pass = 0; pass < 2; pass++) {
+    prev.fill(-1); prev[s] = s; dist[s] = 0; let h = 0, t = 0, found = -1, best = Infinity, limit = Infinity; queue[t++] = s;
+    while (h < t) { const i = queue[h++];
+      if (dist[i] > limit) break;
+      if (dirtyC[i] && !ban[i]) { if (i === s) ban[i] = 1; else {
+        // نفضّل الوساخة اللي قدّامه عشان يكمل بخط مستقيم بدل ما يلف ويرجع
+        if (limit === Infinity) limit = dist[i] + 10;
+        const ic = i % NW, dx = ncx(ic) - S.x, dz = ncz((i - ic) / NW) - S.z, L = Math.hypot(dx, dz) || 1;
+        const sc = dist[i] + (1 - (dx * hx + dz * hz) / L) * 6;
+        if (sc < best) { best = sc; found = i; } } }
+      const c = i % NW, r = (i - c) / NW;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue;
+        const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= NH || cc < 0 || cc >= NW) continue;
+        const j = rr * NW + cc; if (prev[j] >= 0 || !navOk[j]) continue;
+        if (dr && dc && (!navOk[r * NW + cc] || !navOk[rr * NW + c])) continue;
+        prev[j] = i; dist[j] = dist[i] + 1; queue[t++] = j; } }
+    if (found >= 0) { for (let i = found; i !== s; i = prev[i]) path.push(i); path.reverse(); return; }
+    ban.fill(0);
+  }
+}
+function autoDrive(dt) {
+  planT -= dt; stuckT += dt;
+  if (stuckT > 1.2) { if (path.length && Math.hypot(S.x - stuckX, S.z - stuckZ) < 0.15) { ban[path[path.length - 1]] = 1; planT = 0; } stuckT = 0; stuckX = S.x; stuckZ = S.z; }
+  while (pathI < path.length && Math.hypot(ncx(path[pathI] % NW) - S.x, ncz((path[pathI] / NW) | 0) - S.z) < 0.4) pathI++;
+  if (path.length && pathI >= path.length) { ban[path[path.length - 1]] = 1; path = []; planT = 0; }
+  if (planT <= 0) plan();
+  if (pathI >= path.length) return { thr: 0.5, turn: 0.8 };   // ما لقى مسار: يكمل يلف بدل ما يوقف
+  // يقصد أبعد نقطة بالمسار يشوفها بخط مستقيم بدون رف بالنص
+  let tgt = pathI;
+  for (let k = Math.min(path.length - 1, pathI + 24); k > pathI; k--) { const q = path[k]; if (los(S.x, S.z, ncx(q % NW), ncz((q / NW) | 0))) { tgt = k; break; } }
+  const wp = path[tgt], tx = ncx(wp % NW), tz = ncz((wp / NW) | 0);
+  let err = Math.atan2(tx - S.x, tz - S.z) - S.yaw; err = Math.atan2(Math.sin(err), Math.cos(err));
+  const a = Math.abs(err);
+  return { thr: a < 0.35 ? 1 : a < 0.9 ? 0.7 : 0.4, turn: Math.max(-1, Math.min(1, err * 2.5)) };   // ما يوقف أبداً: يخفف ويلف
+}
+function los(x0, z0, x1, z1) {
+  const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d * NR * 3));
+  for (let k = 1; k <= n; k++) { const t = k / n; if (t * d < 0.35) continue;
+    const c = Math.floor((x0 + (x1 - x0) * t + HX) * NR), r = Math.floor((z0 + (z1 - z0) * t + HZ) * NR);
+    if (c < 0 || r < 0 || c >= NW || r >= NH || !navOk[r * NW + c]) return false; }
+  return true;
+}
+function setAuto(on) { auto = on; const b = $('autoBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); path = []; planT = 0; }
+
 // -------------------------------------------------------------- البداية
 function start() {
-  won = false; $('win').hidden = true;
+  won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
   Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
   waves.length = 0; likeBank = 0;
+  if (ban) ban.fill(0); path = []; planT = 0;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
   dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
@@ -329,7 +398,16 @@ function tick(dt) {
   if (keys.has('ArrowDown') || keys.has('KeyS')) thr -= 0.6;
   if (keys.has('ArrowLeft') || keys.has('KeyA')) turn += 1;
   if (keys.has('ArrowRight') || keys.has('KeyD')) turn -= 1;
-  if (Math.abs(joy.y) > 0.12) thr = -joy.y; if (Math.abs(joy.x) > 0.12) turn = -joy.x;
+  // عصا اللمس: منطقة ميتة، تثبيت على الخط المستقيم، ولف ناعم عند الميلان الخفيف
+  if (Math.hypot(joy.x, joy.y) > 0.15) {
+    let jx = joy.x, jy = joy.y;
+    if (Math.abs(jx) < Math.abs(jy) * 0.36) jx = 0;          // قريب من العمودي = قدّام/ورا مستقيم بدون لف
+    if (Math.abs(jy) < Math.abs(jx) * 0.36) jy = 0;          // قريب من الأفقي = لف بمكانه
+    const ax = Math.max(0, (Math.abs(jx) - 0.08) / 0.92), ay = Math.max(0, (Math.abs(jy) - 0.08) / 0.92);
+    thr = -Math.sign(jy) * ay * (jy > 0 ? 0.6 : 1);
+    turn = -Math.sign(jx) * Math.pow(ax, 1.8) * (1 - 0.3 * Math.abs(thr));   // ميلان خفيف = تعديل بسيط بالاتجاه
+  }
+  if (auto && navOk && !won && !thr && !turn) ({ thr, turn } = autoDrive(dt));
   S.v += (thr * MAX_V - S.v) * (1 - Math.exp(-dt * 6));
   S.w += (turn * TURN - S.w) * (1 - Math.exp(-dt * 12));
   S.yaw += S.w * dt;
@@ -350,12 +428,12 @@ function tick(dt) {
     S.x = nx; S.z = nz;
     if (!won) cleaned += cleanAt(S.x, S.z, CLEAN_R);
   }
-  if (hit && sp > 2.5) { store.bump(0.06); S.v *= 0.5; }
+  if (hit && sp > 2.5 && !auto) { store.bump(0.06); S.v *= 0.5; }
   if (cleaned) { store.puff(S.x + Math.sin(S.yaw) * 0.3, S.z + Math.cos(S.yaw) * 0.3, Math.min(5, 1 + cleaned / 15), 0.55); hud(); }
   stepWaves(dt);
   stepBots(dt);
   stepTags();
-  if (!won && dirtLeft <= 0) win();
+  if (!won) stepCountdown(dt);
 
   store.pose.x = S.x; store.pose.z = S.z; store.pose.yaw = S.yaw; store.pose.speed = Math.min(1, sp / MAX_V);
 }
@@ -423,8 +501,19 @@ function qualityNote(tier, manual) {
   el.textContent = 'الجرافيك: ' + (manual ? names[tier] : 'تلقائي (' + names[tier] + ')');
   el.classList.add('on'); clearTimeout(qnoteT); qnoteT = setTimeout(() => el.classList.remove('on'), 1800);
 }
+// بعد ما يخلص التنظيف: عد تنازلي 45 ثانية، وأي تخريب يلغيه
+const WIN_WAIT = 45; let cd = -1, cdShown = -1;
+function stepCountdown(dt) {
+  const clean = dirtLeft <= 0 && pendingDrops === 0 && !waves.length;
+  if (!clean) { if (cd >= 0) { cd = -1; $('cd').hidden = true; } return; }
+  if (cd < 0) { cd = WIN_WAIT; cdShown = -1; $('cd').hidden = false; }
+  cd -= dt;
+  const s = Math.max(0, Math.ceil(cd));
+  if (s !== cdShown) { cdShown = s; $('cdNum').textContent = s; }
+  if (cd <= 0) win();
+}
 function win() {
-  won = true;
+  won = true; cd = -1; $('cd').hidden = true;
   const s = Math.round((Date.now() - startedAt) / 1000);
   $('winTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   $('win').hidden = false;
@@ -444,19 +533,37 @@ addEventListener('keydown', (e) => {
   const bad = { Digit9: 'TikTok', Digit0: 'Hand Hearts', Minus: 'Money Gun', Equal: 'Jellyfish', Backspace: 'Future Encounter' }[e.code];
   if (bad) onGift({ id: 'test', name: who(), giftName: bad });
   if (e.code === 'KeyR') start();
+  if (e.code === 'KeyT') setAuto(!auto);
   if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/ضعيف جداً/منخفض/متوسط/عالي/فائق
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 $('again').onclick = start;
+$('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
+// زر تجربة التخريب (للآيباد والجوال بدون كيبورد): كل ضغطة هدية أكبر من اللي قبلها
+let sabI = 0;
+$('sabBtn').onclick = (e) => { const g = SABOTAGE[sabI++ % SABOTAGE.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0] }); e.currentTarget.blur(); };
+
+// زر تجربة المساعدة: كل ضغطة هدية مساعدة أكبر (بدون الأسد عشان ما تنتهي الجولة)
+let helpI = 0;
+const HELP_TEST = HELP.filter(h => h.amount !== 'all');
+$('helpBtn').onclick = (e) => { const g = HELP_TEST[helpI++ % HELP_TEST.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0] }); e.currentTarget.blur(); };
 
 // عصا اللمس (اتجاهات الشاشة مباشرة)
 (() => {
-  const pad = $('joy'), knob = $('knob'); let id = null, cx = 0, cy = 0; const R = 50;
-  pad.addEventListener('pointerdown', (e) => { id = e.pointerId; pad.setPointerCapture(id); const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); });
-  pad.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  // الجهة كلها تشتغل: أي لمسة فيها تنقل العصا تحت الإصبع وتبدأ الحركة من هناك
+  const zone = $('joyZone'), pad = $('joy'), knob = $('knob'); let id = null, cx = 0, cy = 0; const R = 58;
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return; id = e.pointerId; zone.setPointerCapture(id);
+    // العصا تبقى بمكانها وحجمها: لمسة عليها = من مركزها، ولمسة فوقها = تبدأ من مكان الإصبع
+    const r = pad.getBoundingClientRect();
+    const onPad = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    cx = onPad ? r.left + r.width / 2 : e.clientX; cy = onPad ? r.top + r.height / 2 : e.clientY;
+    move(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   const end = (e) => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
 })();
 
@@ -465,7 +572,10 @@ try {
   M = store.mask;
   qnoteReady = true;
   buildGrid();
+  buildNav();
   start();
+  // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
+  try { if (!localStorage.getItem('robo-sabotage-demo-2')) { localStorage.setItem('robo-sabotage-demo-2', '1'); setTimeout(() => onGift({ id: 'test', name: 'تجربة', giftName: 'Money Gun' }), 1500); } } catch (e) {}
   window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
 } catch (err) {
   console.error(err);

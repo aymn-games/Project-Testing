@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>روبوت التنظيف — ألعاب أيمن</title>
+<title>روبوت التنظيف — نموذج مبدئي</title>
 <meta name="claude:search" content="لعبة ثلاثية الأبعاد بمنظور أول من فوق المكنسة: تقود مكنسة روبوت داخل سوبر ماركت كبير أرضيته كلها مغطاة بوساخة بنية، وكل مكان تمر عليه ينظف فوراً. عدّاد DIRT LEFT أعلى الشاشة ينقص مع التنظيف، والمخرّبين من المشاهدين يطلّعون حمّام يرش طين، والمساعدين يطلّعون مكانس صغيرة تنظف مع المكنسة. robot vacuum cleaning game, supermarket 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,22 +51,32 @@
   #win h1 { margin: 0 0 6px; font-size: 34px; } #win p { margin: 0 0 16px; color: #c9d0da; }
   #win button { font: inherit; font-weight: 700; font-size: 18px; padding: 10px 28px; border: 0; border-radius: 12px; background: var(--agp-accent); color: #062a24; cursor: pointer; }
 
-  #joy { position: fixed; bottom: 28px; right: 28px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); touch-action: none; display: none; z-index: 6; }
-  #knob { position: absolute; inset: 35px; border-radius: 50%; background: var(--agp-accent); opacity: .85; }
-  @media (pointer: coarse) { #joy { display: block; } }
-  #qnote { position: fixed; bottom: 16px; left: 16px; padding: 6px 12px; border-radius: 10px; background: rgba(14,16,20,.75); font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
+  #joyZone { position: fixed; top: 0; right: 0; bottom: 0; width: 50%; touch-action: none; display: none; z-index: 6; }
+  #joy { position: fixed; pointer-events: none; bottom: 28px; right: 28px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); touch-action: none; display: none; z-index: 6; }
+  #knob { position: absolute; inset: 40px; border-radius: 50%; background: var(--agp-accent); opacity: .85; }
+  @media (pointer: coarse) { #joy, #joyZone { display: block; } }
+  @media (pointer: coarse) and (min-width: 700px) { #joy { bottom: 90px; } }
+  #tools { position: fixed; bottom: 16px; left: 16px; z-index: 7; display: flex; gap: 8px; direction: ltr; }
+  #tools button { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; }
+  #autoBtn.on { background: var(--agp-accent); color: #062a24; border-color: transparent; }
+  #qnote { position: fixed; bottom: 56px; left: 16px; padding: 6px 12px; border-radius: 10px; background: rgba(14,16,20,.75); font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #qnote.on { opacity: 1; }
+  #cd { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  #cd span { font-weight: 700; font-size: clamp(16px, 2.2vw, 24px); color: #35f08a; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+  #cd b { font-family: "Rubik", sans-serif; font-weight: 900; font-size: clamp(40px, 6vw, 72px); line-height: 1; color: #35f08a; direction: ltr; -webkit-text-stroke: 3px #0b3a22; paint-order: stroke fill; text-shadow: 0 5px 0 #0b3a22, 0 10px 24px rgba(0,0,0,.55); }
   #fail { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #15181d; padding: 20px; text-align: center; }
   @media (prefers-reduced-motion: reduce) { #count.up, .ann { animation: none; } }
 </style>
 </head>
 <body>
 <div id="stage"></div>
-<div id="counter"><span id="count">0</span><small>DIRT LEFT</small></div>
+<div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div></div>
 <div id="tags"></div>
 <div id="ann"></div>
 <div id="qnote"></div>
+<div id="tools"><button id="autoBtn" type="button" aria-pressed="false">لعب تلقائي</button><button id="sabBtn" type="button">تجربة تخريب</button><button id="helpBtn" type="button">تجربة مساعدة</button></div>
 <div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
+<div id="joyZone"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="fail" hidden><div><h2>المتصفح ما يدعم الثري دي (WebGL)</h2><p>جرّب كروم أو حدّث المتصفح.</p></div></div>
 <!-- نواة المنصة + ربط بث تيك توك (هدايا ولايكات المساعدين) -->

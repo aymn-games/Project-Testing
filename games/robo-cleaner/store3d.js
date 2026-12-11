@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const FONT = '"IBM Plex Sans Arabic", "Cairo", sans-serif';
-export const HX = 48, HZ = 32;               // المحل: x من -48 لـ48، z من -32 لـ32 (96×64 متر)
-export const START = { x: 26, z: 26 };       // الروبوت يبدأ عند المدخل
+export const HX = 36, HZ = 24;               // المحل: x من -36 لـ36، z من -24 لـ24 (72×48 متر)
+export const START = { x: 20, z: 20 };       // الروبوت يبدأ عند المدخل
 const START_YAW = Math.PI;
 const WH = 3.2;                              // ارتفاع الجدران (منخفض عشان الكاميرا العلوية تشوف فوقه)
 
@@ -31,19 +31,19 @@ export function buildLayout() {
   const colliders = []; // {x0,x1,z0,z1}
   const box = (cx, cz, hx, hz) => colliders.push({ x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz });
   const shelves = [];
-  for (let i = 0; i < 8; i++) shelves.push({ x: -40 + i * 4.6 });
-  for (let i = 0; i < 8; i++) shelves.push({ x: 7.8 + i * 4.6 });
-  shelves.forEach((s, i) => { s.z0 = -20; s.z1 = 6; s.cat = CATS[i % CATS.length]; box(s.x, -7, 0.65, 13); });
-  const wallShelf = { x: 46.6, z0: -22, z1: 8 }; colliders.push({ x0: 46, x1: HX, z0: -22, z1: 8 });
-  const fridges = { z: -31.2, x0: -44, x1: 44 }; box(0, -31.2, 44, 0.8);
-  const counters = []; for (let i = 0; i < 7; i++) { const c = { x: -36 + i * 7, z: 19 }; counters.push(c); box(c.x, c.z, 0.55, 2.1); }
-  const bins = []; for (let i = 0; i < 5; i++) { const b = { x: -44.6, z: -17 + i * 5 }; bins.push(b); box(b.x, b.z, 1.25, 1.25); }
-  const pillars = [[0, -14], [0, -2], [-24, 13], [0, 13], [24, 13], [-24, -25], [24, -25], [-24, 26], [0, 26]];
+  for (let i = 0; i < 6; i++) shelves.push({ x: -28.6 + i * 4.6 });
+  for (let i = 0; i < 6; i++) shelves.push({ x: 5.6 + i * 4.6 });
+  shelves.forEach((s, i) => { s.z0 = -14.5; s.z1 = 4.5; s.cat = CATS[i % CATS.length]; box(s.x, -5, 0.65, 9.5); });
+  const wallShelf = { x: HX - 1.4, z0: -17, z1: 5.5 }; colliders.push({ x0: HX - 2, x1: HX, z0: -17, z1: 5.5 });
+  const fridges = { z: -HZ + 0.8, x0: -HX + 4, x1: HX - 4 }; box(0, -HZ + 0.8, HX - 4, 0.8);
+  const counters = []; for (let i = 0; i < 7; i++) { const c = { x: -27 + i * 5.4, z: 14 }; counters.push(c); box(c.x, c.z, 0.55, 2.1); }
+  const bins = []; for (let i = 0; i < 5; i++) { const b = { x: -HX + 3.4, z: -13 + i * 4.6 }; bins.push(b); box(b.x, b.z, 1.25, 1.25); }
+  const pillars = [[0, -11.8], [0, -1.7], [-20.4, 9], [0, 9], [20.4, 9], [-20.4, -18.5], [20.4, -18.5], [-20.4, 19.5], [0, 19.5]];
   pillars.forEach(([x, z]) => box(x, z, 0.4, 0.4));
-  const carts = [[10, 29.2, 0], [10.45, 29.2, 0], [10.9, 29.2, 0], [11.35, 29.2, 0], [-18.2, -2, 0.3], [21.5, 1, -0.4], [-30, 10, 1.2], [33, -24, 2]];
-  colliders.push({ x0: 9.6, x1: 11.75, z0: 28.6, z1: 29.8 });
+  const carts = [[8.5, 21.4, 0], [8.95, 21.4, 0], [9.4, 21.4, 0], [9.85, 21.4, 0], [-17.1, -2, 0.3], [21.7, 0.8, -0.4], [-25.5, 8.2, 1.2], [28, -18.3, 2]];
+  colliders.push({ x0: 8.1, x1: 10.25, z0: 20.8, z1: 22.0 });
   carts.slice(4).forEach(([x, z, r]) => { const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)); box(x, z, 0.35 * c + 0.55 * s, 0.55 * c + 0.35 * s); });
-  const signs = [[-4, 10], [4, -24.5], [30, 14], [-12, 22]];
+  const signs = [[-3.4, 8], [3.4, -18.5], [25.5, 10], [-10.2, 18.8]];
   signs.forEach(([x, z]) => box(x, z, 0.3, 0.3));
   return { colliders, shelves, wallShelf, fridges, counters, bins, pillars, carts, signs };
 }
@@ -227,14 +227,14 @@ export function mountStore(el, opts = {}) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.02, 0.3, sz + 0.02), stripeMat); s.position.set(cx, 1.0, cz); scene.add(s);
   };
   addWall(0, -HZ - 0.2, HX * 2 + 0.8, 0.4); addWall(-HX - 0.2, 0, 0.4, HZ * 2); addWall(HX + 0.2, 0, 0.4, HZ * 2);
-  addWall(-15, HZ + 0.2, 66.4, 0.4); addWall(41.5, HZ + 0.2, 13.4, 0.4);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(16, WH, 0.1), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, roughness: 0.05 }));
-  glass.position.set(26.9, WH / 2, HZ + 0.2); scene.add(glass);
+  addWall(-11.7, HZ + 0.2, 49.4, 0.4); addWall(31.7, HZ + 0.2, 9.4, 0.4);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(14, WH, 0.1), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, roughness: 0.05 }));
+  glass.position.set(20, WH / 2, HZ + 0.2); scene.add(glass);
 
   // السقف + ألواح إضاءة (ضروري بالمنظور الأول). ما يلقي ظل، فالشمس توصل للأرض عادي
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2 + 1, HZ * 2 + 1), new THREE.MeshStandardMaterial({ color: 0xd9dbde, roughness: 0.95 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = WH; scene.add(ceil);
-  { const pts = []; for (let x = -42; x <= 42; x += 6) for (let z = -28; z <= 28; z += 4) pts.push([x, z]);
+  { const pts = []; for (let x = -33; x <= 33; x += 6) for (let z = -22; z <= 22; z += 4) pts.push([x, z]);
     const lp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.04, 2.4), new THREE.MeshBasicMaterial({ color: 0xfffdf3 }), pts.length);
     const mm = new THREE.Matrix4(); pts.forEach(([x, z], i) => { mm.makeTranslation(x, WH - 0.03, z); lp.setMatrixAt(i, mm); }); scene.add(lp); }
 
@@ -289,7 +289,7 @@ export function mountStore(el, opts = {}) {
     for (const y of SHELF_Y) strips.push({ x: s.x - 0.16, y: y - 0.02, z: cz, len });
     fillSide(s.x + 0.45, s.z0, s.z1, -1, 2, 16); }
   // الثلاجات
-  const FR = L.fridges, fridgeN = 22, fw = (FR.x1 - FR.x0) / fridgeN, fridgeGlass = [];
+  const FR = L.fridges, fridgeN = 16, fw = (FR.x1 - FR.x0) / fridgeN, fridgeGlass = [];
   for (let i = 0; i < fridgeN; i++) {
     const x = FR.x0 + fw * (i + .5);
     F(x, 1.25, FR.z - 0.1, fw - 0.05, 2.5, 1.4, '#eef1f4');
@@ -369,6 +369,26 @@ export function mountStore(el, opts = {}) {
   const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(0.28, 0.7, 4), new THREE.MeshStandardMaterial({ color: 0xffd400, roughness: 0.5 }), L.signs.length);
   L.signs.forEach(([x, z], i) => { m4.compose(v.set(x, 0.35, z), q.setFromEuler(e.set(0, i, 0)), sc.set(1, 1, 1)); cone.setMatrixAt(i, m4); });
   cone.castShadow = true; scene.add(cone);
+  // شعار ألعاب أيمن (صورة الشعار الرسمية ayman-logo.png) على لوحة بيضاء، فوق الثلاجات
+  const LOGO_W = 3.6, LOGO_H = 1.17;   // نسبة لوحة الشعار ≈ 3:1 مثل الصورة
+  const logoCanvas = (img) => cvs(1024, 333, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 34); g.fill();
+    g.strokeStyle = '#' + accent.getHexString(); g.lineWidth = 8; g.stroke();
+    if (img) { const pad = 34, k = Math.min((w - pad * 2) / img.width, (h - pad * 2) / img.height), iw = img.width * k, ih = img.height * k; g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); }
+  });
+  const logoTex = tex(logoCanvas(null));
+  { const im = new Image(); im.onload = () => { logoTex.image = logoCanvas(im); logoTex.needsUpdate = true; }; im.src = new URL('./ayman-logo.png', import.meta.url).href; }
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(LOGO_W, LOGO_H), new THREE.MeshStandardMaterial({ map: logoTex, emissive: 0xffffff, emissiveMap: logoTex, emissiveIntensity: 0.12, roughness: 0.6, transparent: true }));
+  logo.position.set(0, WH - 0.08 - LOGO_H / 2, FR.z + 0.84); scene.add(logo);
+  // نفس الشعار بنفس الحجم في 4 أماكن ثانية، على ارتفاع يبان من كاميرا المكنسة
+  const addLogo = (x, y, z, ry) => { const m = logo.clone(); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
+  addLogo(-12, 1.75, HZ - 0.02, Math.PI);            // الجدار الأمامي جنب المدخل
+  addLogo(-HX + 0.02, 1.75, 17, Math.PI / 2);        // الجدار اليسار
+  addLogo(HX - 0.02, 1.75, 14, -Math.PI / 2);        // الجدار اليمين
+  // لوحة معلّقة فوق الممر الأوسط، بوجهين
+  addLogo(0, 2.0, -6.8, 0); addLogo(0, 2.0, -6.82, Math.PI);
+  { const cableMat = new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.6, roughness: 0.4 });
+    const top = 2.0 + LOGO_H / 2; for (const cx of [-1.5, 1.5]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, WH - top, 6), cableMat); c.position.set(cx, (WH + top) / 2, -6.81); scene.add(c); } }
   for (const s of L.shelves) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(s.cat[0], s.cat[1])), depthWrite: false }));
     sp.scale.set(2.6, 0.65, 1); sp.position.set(s.x, 2.85, (s.z0 + s.z1) / 2); scene.add(sp);
@@ -381,8 +401,14 @@ export function mountStore(el, opts = {}) {
   const graphite = new THREE.MeshPhysicalMaterial({ color: 0x23262d, roughness: 0.35, metalness: 0.4, clearcoat: 0.6 });
   const topGlass = new THREE.MeshPhysicalMaterial({ map: tex(cvs(256, 256, (g) => {
     const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, '#1d2633'); gr.addColorStop(1, '#0b0f15'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; for (let rr = 40; rr < 128; rr += 22) { g.beginPath(); g.arc(128, 128, rr, 0, 7); g.stroke(); }
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('AYMAN ROBO', 128, 200);
+    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2; for (let rr = 40; rr < 128; rr += 22) { g.beginPath(); g.arc(128, 128, rr, 0, 7); g.stroke(); }
+    // وجه الروبوت: عيون مضيئة بلون المحل
+    const acc = '#' + accent.getHexString();
+    g.shadowColor = acc; g.shadowBlur = 18; g.fillStyle = acc;
+    for (const ex of [92, 164]) { g.beginPath(); g.roundRect(ex - 18, 128, 36, 44, 16); g.fill(); }
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.85)';
+    for (const ex of [98, 170]) { g.beginPath(); g.arc(ex, 140, 6, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '700 18px Arial'; g.textAlign = 'center'; g.fillText('AYMAN ROBO', 128, 212);
   })), roughness: 0.06, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
   const ledMat = new THREE.MeshBasicMaterial({ color: accent });
   // الجسم: مقطع مستدير الحواف
@@ -390,6 +416,8 @@ export function mountStore(el, opts = {}) {
   body.castShadow = true; robot.add(body);
   const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.452, 0.452, 0.052, 64, 1, true, -Math.PI * 0.55, Math.PI * 1.1), new THREE.MeshPhysicalMaterial({ color: 0x2e323a, roughness: 0.5, side: THREE.DoubleSide }));
   bumper.position.y = 0.055; robot.add(bumper);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.447, 0.447, 0.018, 64, 1, true), new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.35, roughness: 0.4 }));
+  band.position.y = 0.088; robot.add(band);
   const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.454, 0.454, 0.012, 48, 1, true, -0.5, 1.0), ledMat);
   sensor.position.y = 0.062; robot.add(sensor);
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.006, 64), topGlass); top.position.y = 0.112; top.rotation.y = Math.PI; robot.add(top);
@@ -409,7 +437,7 @@ export function mountStore(el, opts = {}) {
   const bristleMat = new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.8 });
   for (const sx of [-1, 1]) {
     const b = new THREE.Group(); b.position.set(sx * 0.3, 0.018, 0.29);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16), new THREE.MeshStandardMaterial({ color: 0xe23b3b, roughness: 0.4 })); b.add(hub);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16), new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4 })); b.add(hub);
     for (let k = 0; k < 4; k++) {
       const arm = new THREE.Group(); arm.rotation.y = k * Math.PI / 2; b.add(arm);
       for (let j = -2; j <= 2; j++) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.003, 0.004), bristleMat); br.position.x = 0.09; br.rotation.y = j * 0.07; arm.add(br); }
@@ -448,7 +476,7 @@ export function mountStore(el, opts = {}) {
   let si = 0;
   // قطرة تطلع من (x,y,z) وتطيح على بعد dist بزاوية a
   function splash(x, y, z, a, dist, size = 1) {
-    const p = sprays[si = (si + 1) % SN], T = 0.5 + Math.random() * 0.35, vy = 1.2 + Math.random() * 1.6;
+    const p = sprays[si = (si + 1) % SN], T = 0.35 + Math.random() * 0.25, vy = 1.2 + Math.random() * 1.6;
     const g = 2 * (y + vy * T) / (T * T);   // جاذبية تخلّي القطرة تنزل بالضبط بعد T
     Object.assign(p, { life: T, x, y, z, vx: Math.cos(a) * dist / T, vz: Math.sin(a) * dist / T, vy, g, s: size * (0.7 + Math.random() * 0.9) });
   }
@@ -570,16 +598,16 @@ export function mountStore(el, opts = {}) {
       }
       if (d.toilet) {
         const g = d.toilet, k = d.size;
-        if (d.t < 0.45) { const u = d.t / 0.45; g.scale.setScalar(k * (u < 0.7 ? u / 0.7 * 1.15 : 1.15 - 0.15 * (u - 0.7) / 0.3)); g.position.y = -0.3 * k * (1 - u); }
-        else if (d.t < 2.6) {
+        if (d.t < 0.3) { const u = d.t / 0.3; g.scale.setScalar(k * (u < 0.7 ? u / 0.7 * 1.15 : 1.15 - 0.15 * (u - 0.7) / 0.3)); g.position.y = -0.3 * k * (1 - u); }
+        else if (d.t < 1.5) {
           g.scale.setScalar(k); g.position.y = 0;
           g.rotation.z = Math.sin(d.t * 38) * 0.05; g.userData.lid.rotation.x = -0.25 - Math.abs(Math.sin(d.t * 19)) * 0.35;
           if (!d.sprayed) { d.sprayed = true; d.onSpray && d.onSpray(); shake = Math.max(shake, Math.min(0.35, 0.08 + k * 0.05)); }
           // رش طين من الكرسي بكل الاتجاهات (أكثر قدّام)
-          d.emit += dt * (60 + 40 * k);
+          d.emit += dt * (110 + 70 * k);
           while (d.emit >= 1) { d.emit--; const a = Math.random() * Math.PI * 2; splash(d.x, 0.55 * k, d.z, a, (0.3 + Math.pow(Math.random(), 0.6) * 0.95) * d.reach, Math.min(1.1, 0.55 + k * 0.2)); }
         } else {
-          const u = Math.min(1, (d.t - 2.6) / 0.4); g.scale.setScalar(k * (1 - u)); g.position.y = -0.3 * k * u; g.rotation.z = 0;
+          const u = Math.min(1, (d.t - 1.5) / 0.25); g.scale.setScalar(k * (1 - u)); g.position.y = -0.3 * k * u; g.rotation.z = 0;
           if (u >= 1) { scene.remove(g); fx.splice(i, 1); }
         }
         continue;
