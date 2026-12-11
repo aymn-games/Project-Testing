@@ -11,7 +11,6 @@ const MAX_LAYER = 4;       // أقصى سماكة طين (كل هدية تزيد
 const MAX_V = 4.2;         // السرعة (متر/ث)
 const TURN = 2.4;          // سرعة اللف (راديان/ث)
 const NAMES = ['أبو فهد', 'نوره', 'سلطان', 'ريم', 'خالد', 'جود', 'تركي', 'لمى', 'عبدالله', 'سارة', 'ماجد', 'هيا'];
-const GIFTS = { small: ['وردة 🌹', 1], medium: ['قبعة 🎩', 99], big: ['أسد 🦁', 29999] };
 
 const LAYOUT = buildLayout();
 let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 0;
@@ -92,54 +91,59 @@ function cleanAt(x, z, rad) {
   return n;
 }
 // بقعة طين غير منتظمة: يرجع عدد الخلايا اللي توسّخت من جديد
-function splat(x, z, rad) {
-  const { W, H, RES } = M; let n = 0;
-  const p1 = Math.random() * 7, p2 = Math.random() * 7, p3 = Math.random() * 7, R = rad * 1.35;
-  const c0 = Math.max(0, Math.floor((x - R + HX) * RES)), c1 = Math.min(W - 1, Math.floor((x + R + HX) * RES));
-  const r0 = Math.max(0, Math.floor((z - R + HZ) * RES)), r1 = Math.min(H - 1, Math.floor((z + R + HZ) * RES));
-  for (let r = r0; r <= r1; r++) { const dz = -HZ + (r + .5) / RES - z;
-    for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!grid[i] || grid[i] > MAX_LAYER) continue; const dx = -HX + (c + .5) / RES - x;
-      const a = Math.atan2(dz, dx), edge = rad * (1 + 0.18 * Math.sin(3 * a + p1) + 0.12 * Math.sin(5 * a + p2) + 0.08 * Math.sin(9 * a + p3));
-      if (dx * dx + dz * dz <= edge * edge) { grid[i]++; paint(i, r, c); n++; } } }
-  if (n) { dirtLeft += n; M.touch(c0, r0, c1, r1); }
-  return n;
-}
-function splatter(x, z, rad) {
-  let n = splat(x, z, rad);
-  const k = 6 + Math.floor(rad * 4);
-  for (let i = 0; i < k; i++) { const a = Math.random() * 7, d = rad * (1.1 + Math.random() * 0.8); n += splat(x + Math.cos(a) * d, z + Math.sin(a) * d, rad * (0.1 + Math.random() * 0.22)); }
-  return n;
-}
-function trail(x, z, len) {
-  let n = 0; const a = Math.random() * 7, dx = Math.cos(a), dz = Math.sin(a);
-  for (let s = 0, side = 1; s < len; s += 0.55, side = -side) {
-    const px = x + dx * s - dz * 0.22 * side, pz = z + dz * s + dx * 0.22 * side;
-    if (!hitsCollider(px, pz, 0.1)) n += splat(px, pz, 0.24);
-  }
-  return n;
-}
-
-// -------------------------------------------------------------- الهدايا = تخريب
+// -------------------------------------------------------------- مكان سطل التخريب
 function freeSpotNear(minD, maxD) {
   for (let i = 0; i < 80; i++) { // قدّام المكنسة (داخل مجال الرؤية) عشان المذيع يشوف التخريب
     const a = S.yaw + (Math.random() - .5) * 1.0, d = minD + Math.random() * (maxD - minD), x = S.x + Math.sin(a) * d, z = S.z + Math.cos(a) * d; if (!hitsCollider(x, z, 0.8)) return { x, z }; }
   return { x: S.x, z: S.z };
 }
-function gift(tier, name, giftName) {
-  if (won) return;
-  name = name || NAMES[Math.floor(Math.random() * NAMES.length)];
-  giftName = giftName || GIFTS[tier][0];
-  const big = tier === 'big', p = freeSpotNear(big ? 5 : 3, big ? 8 : 6.5);
-  store.drop(p.x, p.z, name + ' — ' + giftName, big, () => {
-    let n = 0;
-    if (tier === 'small') n = splatter(p.x, p.z, 1.3 + Math.random() * 0.5);
-    else if (tier === 'medium') n = splatter(p.x, p.z, 2.2) + trail(p.x, p.z, 9 + Math.random() * 5);
-    else { n = splatter(p.x, p.z, 6); for (let i = 0; i < 3; i++) n += trail(p.x, p.z, 14); }
-    sabotage(name, giftName, n, tier);
-    hud(true);
+// -------------------------------------------------------------- المخرّبين: فولو وهدايا توسّخ بكمية محددة
+// الكمية بنفس وحدات العدّاد (من مليون). الهدية تطيح سطل طين قدّام المكنسة ويتمدد منه الطين.
+const SABOTAGE = [
+  { id: 'tiktok', label: 'تيك توك 🎵', amount: 1000, names: ['TikTok', 'تيك توك'] },
+  { id: 'hand-hearts', label: 'قلب وأيادي 🫰', amount: 20000, names: ['Hand Hearts', 'Hand Heart', 'قلب وايادي', 'قلب وأيادي', 'قلب بالايادي', 'قلب باليدين'] },
+  { id: 'money-gun', label: 'بندقية المال 💸', amount: 50000, names: ['Money Gun', 'بندقية المال', 'بندق المال'] },
+  { id: 'jellyfish', label: 'قنديل البحر 🪼', amount: 100000, names: ['Jellyfish', 'Jelly Fish', 'قنديل البحر', 'بنديل البحر'] },
+  { id: 'future-encounter', label: 'لقاء المستقبل 🚀', amount: 150000, names: ['Future Encounter', 'Meet the Future', 'لقاء المستقبل'] },
+];
+let pendingDrops = 0;
+const FOLLOW_AMOUNT = 1000;   // كل متابعة جديدة تزيد 1,000
+function dirtAdd(amount, name, label) {
+  if (won || !grid) return;
+  const big = amount >= 50000, p = freeSpotNear(big ? 5 : 3, big ? 8 : 6.5);
+  pendingDrops++;
+  store.drop(p.x, p.z, name + ' — ' + label, big, () => {
+    pendingDrops--;
+    if (won) return;
+    const { W, H, RES } = M, target = Math.max(1, Math.round(amount / unit));
+    const c0x = Math.floor((p.x + HX) * RES), c0z = Math.floor((p.z + HZ) * RES);
+    const p1 = Math.random() * 7, p2 = Math.random() * 7, p3 = Math.random() * 7;
+    let R = Math.ceil(Math.sqrt(target / Math.PI) * 1.5) + 6, cells = null, units = 0;
+    for (;;) {               // نوسّع لين نلقى أرض تتحمّل طبقة زيادة كافية
+      const list = [];
+      const r0 = Math.max(0, c0z - R), r1 = Math.min(H - 1, c0z + R), q0 = Math.max(0, c0x - R), q1 = Math.min(W - 1, c0x + R);
+      for (let r = r0; r <= r1; r++) for (let c = q0; c <= q1; c++) {
+        const i = r * W + c; if (!grid[i] || grid[i] > MAX_LAYER) continue;
+        const dr = r - c0z, dc = c - c0x, a = Math.atan2(dr, dc);
+        const k = 1 + 0.22 * Math.sin(3 * a + p1) + 0.14 * Math.sin(5 * a + p2) + 0.08 * Math.sin(11 * a + p3);   // حواف متعرجة
+        list.push(i, (dr * dr + dc * dc) / (k * k));
+      }
+      const whole = r0 === 0 && q0 === 0 && r1 === H - 1 && q1 === W - 1;
+      if (list.length / 2 >= target || whole) {
+        const n = list.length / 2, idx = new Uint32Array(n), d = new Float64Array(n);
+        for (let j = 0; j < n; j++) { idx[j] = j; d[j] = list[j * 2 + 1]; }
+        idx.sort((a, b) => d[a] - d[b]);
+        cells = new Int32Array(Math.min(n, target)); for (let j = 0; j < cells.length; j++) cells[j] = list[idx[j] * 2];
+        units = cells.length; break;
+      }
+      R *= 2;
+    }
+    if (!units) return;
+    const dur = Math.min(2.4, 0.4 + Math.sqrt(units) / 240);
+    waves.push({ cells, pos: 0, left: units, rate: units / dur, add: true });
+    showAlert(name, 'أرسل ' + label + ' ووسّخ المحل!', '+' + shownCount(units).toLocaleString('en-US'), big ? 'big' : 'medium');
   });
 }
-// التخريب (يزيد الوساخة) جاهز لهدايا «المخرّبين» لاحقاً — حالياً مو مربوط بأي هدية من البث.
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
 // الكمية بنفس وحدات العدّاد (من مليون). الأسد ينظف المحل كامل.
@@ -200,14 +204,22 @@ function stepWaves(dt) {
   for (let w = waves.length - 1; w >= 0; w--) {
     const wv = waves[w]; let budget = Math.max(1, wv.rate * dt);
     while (budget > 0 && wv.left > 0 && wv.pos < wv.cells.length) {
-      const i = wv.cells[wv.pos++]; if (grid[i] < 2) continue;
+      const i = wv.cells[wv.pos++];
+      if (wv.add) {           // موجة تخريب: طبقة طين زيادة
+        if (!grid[i] || grid[i] > MAX_LAYER) continue;
+        const r = (i / W) | 0, c = i - r * W;
+        grid[i]++; paint(i, r, c); budget -= 1; wv.left -= 1; removed -= 1;
+        if (r < minR) minR = r; if (r > maxR) maxR = r; if (c < minC) minC = c; if (c > maxC) maxC = c;
+        continue;
+      }
+      if (grid[i] < 2) continue;
       const lv = grid[i] - 1, r = (i / W) | 0, c = i - r * W;
       grid[i] = 1; paint(i, r, c); budget -= lv; wv.left -= lv; removed += lv;
       if (r < minR) minR = r; if (r > maxR) maxR = r; if (c < minC) minC = c; if (c > maxC) maxC = c;
     }
     if (wv.left <= 0 || wv.pos >= wv.cells.length) waves.splice(w, 1);
   }
-  if (removed) { dirtLeft -= removed; M.touch(minC, minR, maxC, maxR); hud(); }
+  if (removed || maxR >= 0) { dirtLeft -= removed; M.touch(minC, minR, maxC, maxR); hud(); }
 }
 let likeBank = 0, likeName = '';
 function onLikes(count, name) {
@@ -215,19 +227,28 @@ function onLikes(count, name) {
   const k = Math.floor(likeBank / LIKES_PER_HELP);
   if (k > 0) { likeBank -= k * LIKES_PER_HELP; helpClean(k * LIKE_HELP_AMOUNT, likeName || 'المشاهدين', (k * LIKES_PER_HELP) + ' تكبيسة ❤️'); }
 }
+function findSabotage(giftName) {
+  const k = giftKey(giftName); if (!k) return null;
+  return SABOTAGE.find(h => giftKey(h.id) === k || h.names.some(n => giftKey(n) === k)) || null;
+}
+function onFollow(name) { dirtAdd(FOLLOW_AMOUNT, name || 'متابع جديد', 'متابعة ➕'); }
 function onGift(p) {
+  const sb = findSabotage(p.giftName);
+  if (sb) { const times = Math.max(1, Math.min(999, Number(p.repeatCount) || 1)); dirtAdd(sb.amount * times, p.name || 'مشاهد', sb.label + (times > 1 ? ' ×' + times : '')); return; }
   const h = findHelp(p.giftName, p.giftValue); if (!h) return;
   const times = Math.max(1, Math.min(999, Number(p.repeatCount) || 1));
   helpClean(h.amount === 'all' ? 'all' : h.amount * times, p.name || 'مشاهد', h.label + (times > 1 ? ' ×' + times : ''));
 }
 window.roboGift = onGift;      // للتجربة: roboGift({ name, giftName: 'Rose', repeatCount: 5 })
 window.roboLikes = onLikes;
+window.roboFollow = onFollow;
 
 // ربط البث: نفس اتصال مكتبة الألعاب المحفوظ (games.html)، مثل شد الحبل
 (function connectStream() {
   const AGP = window.AymanGamesPlatform;
   if (!AGP || !AGP.events || typeof AGP.events.on !== 'function') return;   // الصفحة مفتوحة بدون المنصة (تجربة)
   AGP.events.on('stream:giftReceived', (p) => { if (p && p.id) onGift(p); });
+  AGP.events.on('stream:followReceived', (p) => { if (p && p.id) onFollow(p.name); });
   AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) onLikes(p.count, p.name); });
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); } catch (e) {}
@@ -291,9 +312,6 @@ function hud(force) {
   if (shown >= 0 && val > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
   shown = val; el.textContent = val.toLocaleString('en-US');
 }
-function sabotage(name, giftName, n, tier) {
-  showAlert(name, 'أرسل ' + giftName + ' ووسّخ المحل!', '+' + shownCount(n).toLocaleString('en-US'), tier);
-}
 function showAlert(name, text, amount, cls) {
   const t = document.createElement('div'); t.className = 'alert ' + cls;
   t.innerHTML = '<b></b><span></span><em></em>';
@@ -325,11 +343,14 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   // اختبار بدون بث (مخفي عن الشاشة): 1 هدية صغيرة، 2 متوسطة، 3 كبيرة — R جولة جديدة
   // تجربة بدون بث: 1 وردة، 2 قلبي بين يديك، 3 زرافة، 4 مجرة، 5 الغوص مع الحيتان، 6 أسد، 7 = 100 تكبيسة
-  // (8/9/0 تخريب صغير/متوسط/كبير — محفوظ لهدايا المخرّبين لاحقاً)
+  // المخرّبين: 8 فولو، 9 تيك توك، 0 قلب وأيادي، - بندقية المال، = قنديل البحر، Backspace لقاء المستقبل
   const test = { Digit1: 'Rose', Digit2: 'Heart In Your Hands', Digit3: 'Giraffe', Digit4: 'Galaxy', Digit5: 'Diving with Whales', Digit6: 'Lion' }[e.code];
   if (test) onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: test });
   if (e.code === 'Digit7') onLikes(100, NAMES[Math.floor(Math.random() * NAMES.length)]);
-  if (e.code === 'Digit8') gift('small'); if (e.code === 'Digit9') gift('medium'); if (e.code === 'Digit0') gift('big');
+  const who = () => NAMES[Math.floor(Math.random() * NAMES.length)];
+  if (e.code === 'Digit8') onFollow(who());
+  const bad = { Digit9: 'TikTok', Digit0: 'Hand Hearts', Minus: 'Money Gun', Equal: 'Jellyfish', Backspace: 'Future Encounter' }[e.code];
+  if (bad) onGift({ id: 'test', name: who(), giftName: bad });
   if (e.code === 'KeyR') start();
   if (e.code === 'KeyG') store.quality.cycle(); // الجرافيك: تلقائي/ضعيف جداً/منخفض/متوسط/عالي/فائق
 });
@@ -353,7 +374,7 @@ try {
   qnoteReady = true;
   buildGrid();
   start();
-  window.__robo = { S, gift, start, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, cleanAt, store };
+  window.__robo = { S, start, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0; }, cleanAt, store };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;
