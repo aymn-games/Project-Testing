@@ -8,7 +8,7 @@ const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) 
 const CDN = 'https://p16-webcast.tiktokcdn.com/img/';
 const QNAMES = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
 
-// opts: { cfg(), save(what), reset(), giftImg(g), onStart(), onNewRound(), quality: { mode(), set(m) }, onOpen(on) }
+// opts: { cfg(), save(what), reset(), giftImg(g), onStart(), onNewRound(), quality: { mode(), set(m) }, sound: { on, vol, set(o), test() }, onOpen(on) }
 // opts.page: عنصر الصفحة (شاشة الإعدادات الأساسية index.html) بدل النافذة المنبثقة — أقسام مرقّمة بكروت + اختيار الماب
 //   opts.foot: مكان زر «ابدأ اللعب» أسفل الصفحة، opts.maps: قائمة الخرائط، opts.comingSoon: عدد الخرائط المخفية
 export function mountSettings(opts) {
@@ -102,6 +102,17 @@ export function mountSettings(opts) {
     const s5 = section('الرسومات', page);
     const qm = opts.quality.mode();
     s5.appendChild(row('جودة الرسومات', page ? 'تلقائي = اللعبة تختار حسب قوة جهازك، وتنزّلها لو صار تقطيع' : 'تلقائي = حسب قوة جهازك', pills([['auto', 'تلقائي'], ...QNAMES.map((n, k) => [k, n])], qm, (v) => { opts.quality.set(v); })));
+    // الصوت: تشغيل/إيقاف + مستوى (المؤثرات بس، ما فيه موسيقى خلفية)
+    if (opts.sound) {
+      const snd = opts.sound;
+      const sl = h('div', 'rs-slider'); const vr = h('input'); vr.type = 'range'; vr.min = 0; vr.max = 100; vr.step = 5; vr.value = Math.round(snd.vol * 100); vr.dir = 'ltr'; vr.setAttribute('aria-label', 'مستوى الصوت');
+      const vo = h('output', null, vr.value + '%');
+      vr.oninput = () => { vo.textContent = vr.value + '%'; snd.set({ vol: vr.value / 100 }); };
+      vr.onchange = () => snd.test && snd.test();
+      sl.appendChild(vo); sl.appendChild(vr);
+      s5.appendChild(row('المؤثرات الصوتية', 'أصوات الشفط والهدايا والفوز', toggle(snd.on, (v) => { snd.set({ on: v }); if (v && snd.test) snd.test(); render(); }, 'المؤثرات الصوتية')));
+      if (snd.on) s5.appendChild(row('مستوى الصوت', null, sl));
+    }
 
     // الأزرار
     const foot = h('div', 'rs-foot'); if (page) { opts.foot.textContent = ''; foot.className = 'rs-pagefoot'; }

@@ -5,6 +5,7 @@
 import { mountStore, buildLayout, HX, HZ, START } from './store3d.js';
 import { mountSettings } from './robo-settings.js';
 import { giftImg, defaultCfg, loadCfg, saveCfg as storeCfg } from './robo-config.js';
+import { play, vacuum, sound } from './robo-sound.js';
 
 const $ = (id) => document.getElementById(id);
 const RADIUS = 0.5;        // نصف قطر جسم الروبوت (للتصادم)
@@ -121,6 +122,7 @@ function freeSpotNear(minD, maxD) {
 // -------------------------------------------------------------- المخرّبين: فولو وهدايا توسّخ بكمية محددة
 // الكمية بنفس وحدات العدّاد (من مليون). الهدية تطيح سطل طين قدّام المكنسة ويتمدد منه الطين.
 let pendingDrops = 0;
+const pendingAdds = [], recentAdds = [];
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
 function dirtAdd(amount, who, label, img = '') {
   if (won || !grid) return;
@@ -133,9 +135,13 @@ function dirtAdd(amount, who, label, img = '') {
   // صورة المخرّب تبقى لين تنشفط كل الوساخة اللي أضافها
   let mine = null, mineW = null, ptr = 0; const rnd = round;
   pendingDrops++;
+  const pend = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount, who, label, img }; pendingAdds.push(pend);   // للحفظ: لو انقطعت الصفحة قبل الرش يرجع يطلع
+  play('announce-bad', { gap: 250, vol: 0.75 }); play('toilet-up', { gap: 150, vol: 0.9, jitter: 0.1 });
   const fxd = store.toilet(p.x, p.z, size, reachM, () => {
-    pendingDrops--;
+    pendingDrops--; const pi = pendingAdds.indexOf(pend); if (pi >= 0) pendingAdds.splice(pi, 1);
+    pend.at = Date.now(); recentAdds.push(pend);   // لين تنحفظ الأرضية بعد الرش
     if (won) return;
+    play('splat', { gap: 120, vol: 1, jitter: 0.12 }); play('flush', { gap: 400, vol: 0.55 });
     const c0x = Math.floor((p.x + HX) * RES), c0z = Math.floor((p.z + HZ) * RES);
     const ph = [0, 0, 0, 0].map(() => Math.random() * 7);
     // قطرات حول البقعة: كل وحدة دائرة صغيرة على مسافة 1.2–2.3 من نصف القطر
@@ -214,6 +220,7 @@ const SLOTS = [[1.1, 2.8], [-1.1, 2.8], [2.1, 3.5], [-2.1, 3.5], [0, 4.4], [1.2,
 function helpClean(amount, who, label, img = '', shape = 'bot') {
   if (won || !grid) return;
   const all = amount === 'all';
+  if (all) play('lion', { gap: 500 }); else { play('bot-spawn', { gap: 150, vol: 0.8, jitter: 0.1 }); play('announce-good', { gap: 250, vol: 0.7 }); }
   const amt = all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US');
   const units = all ? Infinity : Math.max(1, Math.round(amount / unit));
   // كثرت المكانس؟ نضيف الكمية لأقلها شغل بدل مكنسة جديدة
@@ -227,7 +234,7 @@ function helpClean(amount, who, label, img = '', shape = 'bot') {
   const [ox, oz] = SLOTS[slot], sn = Math.sin(S.yaw), cs = Math.cos(S.yaw);
   let sx = S.x - cs * ox + sn * oz, sz = S.z + sn * ox + cs * oz;   // تطلع قدّام المكنسة مباشرة
   if (hitsCollider(sx, sz, 0.3)) { sx = S.x - cs * ox; sz = S.z + sn * ox; }
-  const b = { slot, left: units, all, rate: all ? Math.max(1, dirtLeft) / dur : units / dur, x: sx, z: sz, yaw: S.yaw, rs: 0, t: 0,
+  const b = { meta: { who, label, img, shape }, slot, left: units, all, rate: all ? Math.max(1, dirtLeft) / dur : units / dur, x: sx, z: sz, yaw: S.yaw, rs: 0, t: 0,
     h: store.miniBot(sx, sz, shape) };
   b.tag = tagFollow({ get x() { return b.x; }, get z() { return b.z; }, get y() { return b.h.tagY || 0.35; }, until: () => b.done }, who, 'good', img, amt);
   bots.push(b);
@@ -285,7 +292,7 @@ function stepBots(dt) {
     const r = suckAround(b, budget);
     if (r.got) { hud(); if (Math.random() < 0.5) store.puff(b.x, b.z, 2, 0.4, 0.4); }
     if (!b.all) b.left -= r.got;
-    if ((!b.all && b.left <= 0) || r.exhausted || dirtLeft <= 0) { b.done = true; b.h.remove(); bots.splice(i, 1); }
+    if ((!b.all && b.left <= 0) || r.exhausted || dirtLeft <= 0) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
   }
 }
 function stepWaves(dt) {
@@ -328,7 +335,7 @@ function onLikes(count, p) {
   notePlayer(p, L.kind);
   likeBank += Math.max(0, Number(count) || 0); if (p) likeName = p;
   const k = Math.floor(likeBank / L.per);
-  if (k > 0) { likeBank -= k * L.per; const v = viewer(likeName, 'المشاهدين'), kind = L.kind, amt = k * L.amount; safeRun(() => interact(kind, amt, v, (k * L.per) + ' تكبيسة ❤️')); }
+  if (k > 0) { likeBank -= k * L.per; play('likes', { gap: 200, vol: 0.8 }); const v = viewer(likeName, 'المشاهدين'), kind = L.kind, amt = k * L.amount; safeRun(() => interact(kind, amt, v, (k * L.per) + ' تكبيسة ❤️')); }
 }
 function onFollow(p) { if (dupe(p, 'f')) return; const F = cfg.follow; if (!F.on) return; notePlayer(p, F.kind); const v = viewer(p, 'متابع جديد'), kind = F.kind, amt = F.amount; safeRun(() => interact(kind, amt, v, 'متابعة ➕')); }
 function onShare(p) { if (dupe(p, 's')) return; const S2 = cfg.share; if (!S2.on) return; notePlayer(p, S2.kind); const v = viewer(p, 'مشارك'), kind = S2.kind, amt = S2.amount; safeRun(() => interact(kind, amt, v, 'مشاركة البث 🔁')); }
@@ -350,9 +357,12 @@ function reportMatch(isWin) {
   const dur = Date.now() - startedAt - (paused ? Date.now() - pausedAt : 0);
   if (!isWin && dur < MIN_REPORT_MS) return Promise.resolve(null);
   match.reported = true;
+  return sendReport([...match.players.values()], isWin, dur);
+}
+function sendReport(list, isWin, dur) {
   const A = window.AGPAuth; if (!A) return Promise.resolve(null);
-  const players = [...match.players.values()].map(e => ({ id: e.id, name: e.name }));
-  const winnerIds = isWin ? [...match.players.values()].filter(e => e.helped).map(e => e.id) : [];
+  const players = list.map(e => ({ id: e.id, name: e.name }));
+  const winnerIds = isWin ? list.filter(e => e.helped).map(e => e.id) : [];
   try {
     if (players.length && typeof A.reportMatchPoints === 'function') return A.reportMatchPoints({ players, winnerIds, teamGame: false, durationMs: dur });
     // بدون مشاركين: نرسل الجولة فاضية عشان وقتها ينحسب بساعات الستريمر (reportMatchPoints ما ترسل شي بدون لاعبين)
@@ -516,6 +526,98 @@ function los(x0, z0, x1, z1) {
 }
 function setAuto(on) { auto = on; const b = $('autoBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); path = []; planT = 0; }
 
+
+// -------------------------------------------------------------- حفظ الجولة (تحديث الصفحة / انقطاع النت / إغلاق بالغلط)
+// كل ثانيتين + لما الصفحة تختفي: الأرضية والعدّاد ومكان المكنسة والمشاركين والمساعدين والتخريب اللي بالطريق.
+// IndexedDB لأن الأرضية ~600KB. انقطاع اتصال البث نفسه ما يمسح شي: المحوّل يرجع يتصل لحاله والجولة شغالة.
+const SAVE_DB = 'robo-cleaner', SAVE_ST = 'round', SAVE_META = 'robo-cleaner-save-meta', STALE_MS = 3 * 3600e3;
+let dbRef = null, dbP = null;
+function openDb() {
+  if (!dbP) dbP = new Promise((ok) => {
+    try { const r = indexedDB.open(SAVE_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(SAVE_ST); r.onsuccess = () => { dbRef = r.result; ok(dbRef); }; r.onerror = () => ok(null); }
+    catch (e) { ok(null); }
+  });
+  return dbP;
+}
+function dbDo(mode, fn) {
+  const run = (d) => new Promise((ok) => { if (!d) return ok(null); try { const t = d.transaction(SAVE_ST, mode), q = fn(t.objectStore(SAVE_ST)); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } });
+  return dbRef ? run(dbRef) : openDb().then(run);   // بعد ما تنفتح: المعاملة تبدأ على طول (مهم وقت إغلاق الصفحة)
+}
+// الأرضية (كبيرة) بـIndexedDB كل ثانيتين، والباقي (صغير) بـlocalStorage — يكتب فوراً حتى وقت إغلاق الصفحة،
+// لأن كتابة IndexedDB وقت التحديث ممكن ما تكمل. عند الرجوع: العدّاد ينحسب من الأرضية نفسها عشان يطابقها.
+let roundId = '';
+function snapshot() {
+  if (!grid || !startedAt || won) return null;
+  const now = Date.now();
+  return {
+    v: 1, id: roundId, t: now, map: cfg.map, W: M.W, H: M.H, grid, dirtLeft, baseCells, round,
+    elapsed: now - startedAt - (paused ? now - pausedAt : 0),
+    S: { x: S.x, z: S.z, yaw: S.yaw },
+    players: [...match.players.values()], likeBank, likeName,
+    bots: bots.filter(b => !b.done).map(b => ({ meta: b.meta, left: b.all ? 'all' : b.left })),
+    waves: waves.map(w => ({ cells: w.cells.slice(w.pos), left: w.left, add: !!w.add, rate: w.rate })),
+    adds: pendingAdds.map(a => ({ ...a })),
+    recent: recentAdds.map(a => ({ ...a })),   // رُشّت بعد آخر حفظ للأرضية: لو رجعت الصفحة يعاد رشها
+  };
+}
+let saveT = 0;
+function saveMeta(sv) {
+  const { grid: _g, waves: _w, ...meta } = sv;
+  try { localStorage.setItem(SAVE_META, JSON.stringify({ ...meta, shown: shownCount(dirtLeft) })); } catch (e) {}
+}
+function saveNow(metaOnly) {
+  const sv = snapshot(); if (!sv) return;
+  saveMeta(sv);
+  if (!metaOnly) { const t = sv.t; dbDo('readwrite', (st) => st.put(sv, 'cur')).then(() => { for (let i = recentAdds.length - 1; i >= 0; i--) if (recentAdds[i].at <= t) recentAdds.splice(i, 1); }); }
+}
+function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
+function clearSave() { clearTimeout(saveT); dbDo('readwrite', (st) => st.delete('cur')); try { localStorage.removeItem(SAVE_META); } catch (e) {} }
+async function restoreRound() {
+  const qs = new URLSearchParams(location.search), fresh = qs.has('new');
+  if (fresh) history.replaceState(null, '', location.pathname);
+  await openDb();
+  const sv = await dbDo('readonly', (st) => st.get('cur'));
+  let lm = null; try { lm = JSON.parse(localStorage.getItem(SAVE_META) || 'null'); } catch (e) {}
+  // الأحدث من localStorage (نفس الجولة): مكان المكنسة والمشاركين والمساعدين والتخريب اللي بالطريق
+  if (sv && lm && lm.id && lm.id === sv.id && lm.t > sv.t) {
+    const { grid: g, waves: w, baseCells: bc } = sv, seen = new Set(), adds = [];
+    // التخريب: اللي ما وصل الأرض بأي نسخة، أو انرش بعد حفظ الأرضية = يعاد
+    for (const a of [...(sv.adds || []), ...(lm.adds || []), ...(lm.recent || []).filter(a => a.at > sv.t)]) if (a && !seen.has(a.k)) { seen.add(a.k); adds.push(a); }
+    Object.assign(sv, lm, { grid: g, waves: w, baseCells: bc, adds });
+  }
+  const valid = !!(sv && sv.v === 1 && sv.W === M.W && sv.H === M.H && sv.grid && sv.grid.length === grid.length && sv.map === cfg.map);
+  const stale = valid && Date.now() - sv.t > STALE_MS;
+  if (!valid || fresh || stale) {
+    // جولة قديمة ما كمّلها أحد: تنرسل الحين عشان وقتها ينحسب بساعات الستريمر
+    if (valid && sv.elapsed >= MIN_REPORT_MS) sendReport(sv.players || [], false, sv.elapsed);
+    start(); return false;
+  }
+  try {
+    const { W, H } = M;
+    grid.set(sv.grid);
+    for (let r = 0, i = 0; r < H; r++) for (let c = 0; c < W; c++, i++) paint(i, r, c);
+    M.touch();
+    baseCells = sv.baseCells || 1; unit = cfg.startCount / baseCells;
+    dirtLeft = 0; for (let i = 0; i < grid.length; i++) if (grid[i] >= 2) dirtLeft += grid[i] - 1;
+    roundId = sv.id || roundId;
+    round = (sv.round || 0) + 1; won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
+    Object.assign(S, { x: sv.S.x, z: sv.S.z, yaw: sv.S.yaw, v: 0, w: 0, vx: 0, vz: 0 });
+    match.players.clear(); (sv.players || []).forEach(e => match.players.set(e.id, e)); match.reported = false;
+    likeBank = sv.likeBank || 0; likeName = sv.likeName || null;
+    startedAt = Date.now() - (sv.elapsed || 0);
+    for (const w of sv.waves || []) if (w.cells && w.cells.length) waves.push({ cells: w.cells, pos: 0, left: w.left, rate: w.rate, add: w.add });
+    store.snapCamera();
+    shown = -1; hud(true);
+    // المساعدين اللي ما خلصوا، والتخريب اللي ما وصل الأرض: يرجعون يكمّلون
+    for (const b of sv.bots || []) { const m = b.meta || {}; helpClean(b.left === 'all' ? 'all' : b.left * unit, m.who || { name: 'مساعد' }, m.label || '', m.img || '', m.shape || 'bot'); }
+    for (const a of sv.adds || []) dirtAdd(a.amount, a.who || { name: 'مخرّب' }, a.label || '', a.img || '');
+    const el = $('qnote'); if (el) { el.textContent = 'رجعت الجولة المحفوظة ✓'; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); }
+    flushEv();
+    return true;
+  } catch (e) { console.error(e); start(); return false; }
+}
+window.__roboSave = { saveNow, clearSave, snapshot };
+
 // -------------------------------------------------------------- البداية
 // زر الإيقاف المؤقت (يسار فوق): يوقف كل شي ويتحول لاستئناف
 const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
@@ -527,6 +629,8 @@ function setPause(on) {
   if (on) pausedAt = Date.now(); else startedAt += Date.now() - pausedAt;
   const b = $('pauseBtn'); b.innerHTML = (on ? PLAY_IC : PAUSE_IC) + (on ? 'استئناف' : 'إيقاف'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   $('pz').hidden = !on;
+  if (!pausedBySettings || !on) play(on ? 'pause' : 'resume', { gap: 150, vol: 0.7 });
+  if (on) vacuum(0, false, false);
   if (!on) flushEv();   // الدعم اللي وصل وقت الإيقاف ينطبق مع الاستئناف
 }
 $('pauseBtn').innerHTML = PAUSE_IC + 'إيقاف';
@@ -543,7 +647,10 @@ function start() {
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
   dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
-  startedAt = Date.now();
+  startedAt = Date.now(); roundId = startedAt.toString(36) + Math.random().toString(36).slice(2, 6);
+  mileMark = -1;
+  play('round-start', { gap: 500, vol: 0.8 });
+  saveSoon(true);
   flushEv();
 }
 
@@ -586,7 +693,8 @@ function tick(dt) {
     S.x = nx; S.z = nz;
     if (!won) cleaned += cleanAt(S.x, S.z, CLEAN_R);
   }
-  if (hit && sp > 2.5 && !auto) { store.bump(0.06); S.v *= 0.5; }
+  if (hit && sp > 2.5 && !auto) { store.bump(0.06); S.v *= 0.5; play('bump', { gap: 350, vol: 0.55, jitter: 0.2 }); }
+  vacuum(Math.min(1, sp / MAX_V), cleaned > 0, !won && !paused);
   if (cleaned) { store.puff(S.x + Math.sin(S.yaw) * 0.3, S.z + Math.cos(S.yaw) * 0.3, Math.min(5, 1 + cleaned / 15), 0.55); hud(); }
   stepWaves(dt);
   stepBots(dt);
@@ -613,7 +721,12 @@ function hud(force) {
   const el = $('count');
   if (shown >= 0 && val > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
   shown = val; el.textContent = val.toLocaleString('en-US');
+  // كل 50,000 تنقص من العدّاد: صوت عملات
+  const m = Math.floor(val / 50000);
+  if (mileMark >= 0 && m < mileMark && !won) play('milestone', { gap: 400, vol: 0.7 });
+  mileMark = m;
 }
+let mileMark = -1;
 // إعلان بنص الشاشة (بدون كرت): أحمر للمخرّب وأخضر للمساعد، واحد ورا الثاني
 const annQ = []; let annBusy = false;
 function avatarEl(v, cls) {
@@ -683,11 +796,11 @@ function qualityNote(tier, manual) {
 const WIN_WAIT = 45; let cd = -1, cdShown = -1;
 function stepCountdown(dt) {
   const clean = dirtLeft <= 0 && pendingDrops === 0 && !waves.length;
-  if (!clean) { if (cd >= 0) { cd = -1; $('cd').hidden = true; } return; }
+  if (!clean) { if (cd >= 0) { cd = -1; $('cd').hidden = true; play('cancel', { gap: 400, vol: 0.7 }); } return; }
   if (cd < 0) { cd = WIN_WAIT; cdShown = -1; $('cd').hidden = false; }
   cd -= dt;
   const s = Math.max(0, Math.ceil(cd));
-  if (s !== cdShown) { cdShown = s; $('cdNum').textContent = s; }
+  if (s !== cdShown) { cdShown = s; $('cdNum').textContent = s; if (s > 0 && s <= 10) play('tick', { gap: 300, vol: s <= 3 ? 1 : 0.7, rate: s <= 3 ? 1.15 : 1 }); }
   if (cd <= 0) win();
 }
 function win() {
@@ -695,7 +808,10 @@ function win() {
   const s = Math.round((Date.now() - startedAt) / 1000);
   $('winTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   $('win').hidden = false;
+  vacuum(0, false, false);
+  play('win', { gap: 1000 }); setTimeout(() => play('cheer', { gap: 1000, vol: 0.6 }), 450);
   reportMatch(true);
+  clearSave();
 }
 
 // -------------------------------------------------------------- الأحداث
@@ -723,8 +839,12 @@ $('again').onclick = start;
 // زر الخروج: يرجع للصفحة اللي قبل (مكتبة الألعاب)، ولو ما فيه صفحة قبل يفتح المكتبة
 // يسأل قبل الخروج عشان ضغطة بالغلط أثناء البث ما تضيّع الجولة
 const exitAsk = $('exitAsk');
-const leave = () => { const go = () => { location.href = 'index.html'; }; Promise.race([reportMatch(false), new Promise(r => setTimeout(r, 1500))]).then(go, go); };
-addEventListener('pagehide', () => { if (!won) reportMatch(false); });   // يرجع لشاشة الإعدادات (ومنها للمكتبة)
+const leave = () => { leaving = true; clearSave(); const go = () => { location.href = 'index.html'; }; Promise.race([reportMatch(false), new Promise(r => setTimeout(r, 1500))]).then(go, go); };
+// تحديث الصفحة أو انقطاعها: الجولة تنحفظ وترجع زي ما هي (ما تنرسل كمنتهية). تنرسل بالخروج أو جولة جديدة،
+// أو لو رجع المذيع بعد وقت طويل (انظر restoreRound)
+let leaving = false;
+addEventListener('pagehide', () => { if (!leaving) saveNow(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !leaving) saveNow(); });
 function askExit(on) { exitAsk.hidden = !on; if (on) $('exitNo').focus(); else $('exitBtn').blur(); }
 $('exitBtn').onclick = () => askExit(true);
 $('exitYes').onclick = leave;
@@ -732,6 +852,8 @@ $('exitNo').onclick = () => askExit(false);
 exitAsk.addEventListener('pointerdown', (e) => { if (e.target === exitAsk) askExit(false); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !(settings && settings.isOpen)) askExit(exitAsk.hidden); });
 $('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
+// صوت نقرة لأزرار الواجهة (الإيقاف والإعدادات لها أصواتها)
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, .rs-pill, .rs-toggle, .rs-chip'); if (b && !b.closest('#pauseBtn, #setBtn')) play('click', { gap: 60, vol: 0.6 }); }, true);
 // زر تجربة التخريب (للآيباد والجوال بدون كيبورد): كل ضغطة هدية أكبر من اللي قبلها
 
 
@@ -779,8 +901,10 @@ const settings = mountSettings({
   onStart: () => start(),
   onNewRound: () => start(),
   quality: { mode: () => (store && store.quality.manual ? store.quality.tier : 'auto'), set: (m) => store && store.quality.set(m) },
+  sound: { get on() { return sound.on; }, get vol() { return sound.vol; }, set: (o) => sound.set(o), test: () => play('click', { gap: 0 }) },
   onOpen: (on) => {
     document.body.classList.toggle('settings-open', on);
+    if (on) play('settings', { gap: 200, vol: 0.8 });
     if (on) { pausedBySettings = !paused; setPause(true); }
     else { if (pausedBySettings) setPause(false); pausedBySettings = false; $('setBtn').focus({ preventScroll: true }); $('setBtn').blur(); }
   },
@@ -799,7 +923,8 @@ try {
     if (im) { if (im.complete) fix(); else im.addEventListener('load', fix, { once: true }); } }
   buildGrid();
   buildNav();
-  start();
+  await restoreRound();
+  setInterval(() => saveNow(), 2000);
   gfxFooter(store.quality.tier, store.quality.manual);
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز

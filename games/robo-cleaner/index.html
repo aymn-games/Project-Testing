@@ -37,6 +37,10 @@
   #page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 16px; }
   #page::-webkit-scrollbar { display: none; }
   #foot { flex-shrink: 0; padding: clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px); }
+  /* جولة محفوظة (تحديث الصفحة/انقطاع): زر يكمّلها */
+  #resume { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer; font: 700 14px "IBM Plex Sans Arabic"; color: #07060b; border: 0; background: linear-gradient(135deg, var(--agp-accent), var(--acc2)); box-shadow: 0 6px 22px rgba(46,230,197,.3); }
+  #resume b { font: 800 14px Rubik, sans-serif; direction: ltr; }
+  #resume:hover { filter: brightness(1.08); }
   @media (max-width: 640px) { header { height: 64px; } main { top: 64px; } header img { height: 38px; max-width: 140px; } #exit span { display: none; } }
 </style>
 </head>
@@ -52,6 +56,7 @@
     <div class="hero">
       <h1>روبوت التنظيف</h1>
       <div class="chips"><span class="chip" id="live"><i></i><span>بدون بث — جرّب بالكيبورد</span></span><span class="chip" id="gfxChip"></span></div>
+      <button id="resume" type="button" hidden>كمّل الجولة المحفوظة · الباقي <b></b></button>
     </div>
     <div id="page" class="rs-page"></div>
     <div id="foot"></div>
@@ -63,6 +68,15 @@
 <script type="module">
   import { mountSettings } from './robo-settings.js';
   import { loadCfg, defaultCfg, saveCfg, giftImg, MAPS } from './robo-config.js';
+  import { play, sound } from './robo-sound.js';
+  // جولة محفوظة من قبل (تحديث أو انقطاع): «ابدأ اللعب» يبدأ جولة جديدة، وزر «كمّل» يرجعها
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('robo-cleaner-save-meta') || 'null'); } catch (e) {}
+  if (saved && Date.now() - saved.t < 3 * 3600e3) {
+    const r = document.getElementById('resume'); r.hidden = false; r.querySelector('b').textContent = Number(saved.shown || 0).toLocaleString('en-US');
+    r.onclick = () => { play('click', { gap: 0 }); location.href = 'game.html'; };
+  } else saved = null;
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, .rs-pill, .rs-toggle, .rs-chip, .rs-map'); if (b && b.id !== 'resume') play('click', { gap: 60, vol: 0.6 }); }, true);
   let cfg = loadCfg();
   const QNAMES = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
   const qMode = () => { try { const v = localStorage.getItem('robo-cleaner-quality'); return v === null || v === 'auto' ? 'auto' : +v; } catch (e) { return 'auto'; } };
@@ -79,7 +93,8 @@
     save: () => saveCfg(cfg),
     reset: () => { cfg = defaultCfg(); saveCfg(cfg); },
     giftImg,
-    onStart: () => { saveCfg(cfg); location.href = 'game.html'; },
+    onStart: () => { saveCfg(cfg); location.href = saved ? 'game.html?new=1' : 'game.html'; },
+    sound: { get on() { return sound.on; }, get vol() { return sound.vol; }, set: (o) => sound.set(o), test: () => play('click', { gap: 0 }) },
     quality: { mode: qMode, set: (m) => { try { localStorage.setItem('robo-cleaner-quality', String(m)); } catch (e) {} gfxChip(); } },
   });
   document.getElementById('exit').onclick = () => { location.href = '../../games.html'; };
