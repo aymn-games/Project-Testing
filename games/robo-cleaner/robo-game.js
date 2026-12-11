@@ -909,43 +909,90 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
 })();
 
-// حجم قائمتي المساعدين والمخرّبين: ضغطة على القائمة = وضع التعديل (اسحب الزاوية)، و✕ يثبّت الحجم وينحفظ
+// قائمتي المساعدين والمخرّبين مرنة: ضغطة عليها = تعديل، تتمدد بالعرض والارتفاع (الحافة الجانبية، الحافة تحت، أو الزاوية)،
+// والصفوف والخط والصور تتناسب مع الحجم فما يختفي ولا صف. ✕ (أو Esc) يثبّتها، والحجم ينحفظ بالمتصفح.
 (() => {
-  const KEY = 'robo-side-size', MIN = 0.6, MAX = 2.2;
+  const KEY = 'robo-side-size', ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
   for (const id of ['helpers', 'saboteurs']) {
     const el = $(id); if (!el) continue;
-    const right = id === 'helpers';   // المساعدين يمين (يكبر لليسار)، والمخرّبين يسار (يكبر لليمين)
-    let sz = Math.min(MAX, Math.max(MIN, Number(saved[id]) || 1));
-    // ما تتعدى نص الشاشة عرضاً، عشان القائمتين ما يغطون بعض
-    const cap = () => Math.max(MIN, Math.min(MAX, (innerWidth * 0.46) / Math.max(1, el.offsetWidth)));
-    const set = (v) => { sz = Math.min(cap(), Math.max(MIN, v)); el.style.setProperty('--sz', sz.toFixed(3)); };
-    addEventListener('resize', () => { const want = Number(saved[id]) || 1; set(want); });
-    set(sz);
+    const right = id === 'helpers';   // المساعدين لاصقين يمين (يتمددون لليسار)، والمخرّبين يسار (لليمين)
+    const st = saved[id] = Object.assign({ w: 0, h: 0, locked: false }, typeof saved[id] === 'object' ? saved[id] : {});
+    const h2 = el.querySelector('h2'), ul = el.querySelector('ul');
+    const hint = document.createElement('span'); hint.className = 'sz-hint'; hint.innerHTML = ICON; hint.title = 'تقدر تكبّرها وتصغّرها';
+    h2.appendChild(hint);
     const x = document.createElement('button'); x.type = 'button'; x.className = 'sz-x'; x.textContent = '✕'; x.title = 'تثبيت الحجم'; x.setAttribute('aria-label', 'تثبيت الحجم');
-    const grip = document.createElement('span'); grip.className = 'sz-grip'; grip.title = 'اسحب لتغيير الحجم';
-    const tip = document.createElement('small'); tip.className = 'sz-tip'; tip.textContent = 'اسحب الزاوية لتغيير الحجم، و✕ للتثبيت';
-    el.append(x, grip, tip);
-    el.title = 'اضغط لتعديل الحجم';
-    const close = () => { el.classList.remove('editing'); el.title = 'اضغط لتعديل الحجم'; saved[id] = +sz.toFixed(3); save(); };
-    el.addEventListener('click', (e) => { if (e.target === x) return; if (!el.classList.contains('editing')) { el.classList.add('editing'); el.title = ''; } });
-    x.addEventListener('click', (e) => { e.stopPropagation(); close(); x.blur(); });
-    let pid = null, x0 = 0, y0 = 0, s0 = 1, w0 = 1, h0 = 1;
-    grip.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation(); pid = e.pointerId; grip.setPointerCapture(pid);
-      x0 = e.clientX; y0 = e.clientY; s0 = sz; w0 = el.offsetWidth; h0 = el.offsetHeight;
-    });
-    grip.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== pid) return;
-      const dx = (e.clientX - x0) * (right ? -1 : 1), dy = e.clientY - y0;
-      // الأكبر من السحب الأفقي والعمودي، بنسبة حجم القائمة
-      const k = Math.abs(dx / w0) > Math.abs(dy / h0) ? dx / w0 : dy / h0;
-      set(s0 * (1 + k));
-    });
-    const up = (e) => { if (e.pointerId !== pid) return; pid = null; saved[id] = +sz.toFixed(3); save(); };
-    grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
-    grip.addEventListener('click', (e) => e.stopPropagation());
+    const hc = document.createElement('span'); hc.className = 'sz-h c'; hc.innerHTML = ICON; hc.title = 'اسحب للعرض والارتفاع';
+    const he = document.createElement('span'); he.className = 'sz-h e'; he.title = 'اسحب للعرض';
+    const hs = document.createElement('span'); hs.className = 'sz-h s'; hs.title = 'اسحب للارتفاع';
+    const tip = document.createElement('small'); tip.className = 'sz-tip'; tip.textContent = 'اسحب الحواف أو الزاوية، و✕ للتثبيت';
+    el.append(x, hc, he, hs, tip);
+    el.classList.toggle('locked', !!st.locked);
+    const rows = () => Math.max(1, ul.children.length);
+    // أصغر وأكبر حجم: كل صف ياخذ 13 بكسل على الأقل، والعرض لين نص الشاشة، والارتفاع لين آخر الشاشة
+    const lim = () => {
+      const top = el.getBoundingClientRect().top;
+      // ما تنزل تحت أزرار أسفل الشاشة (المنظور، لعب تلقائي، شرح الرسومات)
+      let bottom = innerHeight - 12;
+      for (const q of document.querySelectorAll('#tools, #gfx')) { const r = q.getBoundingClientRect(); if (r.height && r.top > top + 80) bottom = Math.min(bottom, r.top - 10); }
+      return { wMin: 110, wMax: Math.max(96, innerWidth * 0.48), hMin: 34 + rows() * 18, hMax: Math.max(60, bottom - top) };
+    };
+    function fit() {
+      if (!el.classList.contains('sized')) {
+        // الحجم الأصلي: لو كلمة طويلة ما وسعت، نصغّر خط هالصف بس
+        for (const li of ul.children) {
+          li.style.fontSize = ''; let f = parseFloat(getComputedStyle(li).fontSize) || 12;
+          const t = li.querySelector('b');
+          for (let i = 0; i < 20 && f > 7 && t && t.scrollWidth > t.clientWidth; i++) { f -= 0.5; li.style.fontSize = f + 'px'; }
+        }
+        return;
+      }
+      for (const li of ul.children) li.style.fontSize = '';
+      const n = rows(), W = el.clientWidth, H = el.clientHeight;
+      const head = 30, gap = Math.max(1, Math.min(5, H / n * 0.06));
+      const rowH = Math.max(10, (H - head - 16 - gap * (n - 1)) / n);
+      let fs = Math.max(7, Math.min(rowH * 0.46, W * 0.085, 30));
+      const apply = () => {
+        el.style.setProperty('--fs', fs.toFixed(1) + 'px');
+        el.style.setProperty('--hs', Math.max(9, Math.min(fs * 1.15, rowH * 0.7, 34)).toFixed(1) + 'px');
+        el.style.setProperty('--ic', Math.max(10, Math.min(rowH * 0.82, fs * 2.4)).toFixed(1) + 'px');
+        el.style.setProperty('--gap', gap.toFixed(1) + 'px');
+      };
+      apply();
+      // لو الاسم أو الرقم ما وسع بالعرض: نصغّر الخط لين يوسع
+      const over = () => [...ul.querySelectorAll('li b, li em')].some((t) => t.scrollWidth > t.clientWidth + 1) || [...ul.children].some((li) => li.scrollHeight > li.clientHeight) || ul.scrollHeight > ul.clientHeight + 1;
+      for (let i = 0; i < 40 && fs > 7 && over(); i++) { fs -= 0.5; apply(); }
+    }
+    let refit = 0;
+    function setSize(w, h) {
+      const L = lim();
+      st.w = Math.round(Math.min(L.wMax, Math.max(L.wMin, w))); st.h = Math.round(Math.min(L.hMax, Math.max(L.hMin, h)));
+      el.classList.add('sized'); el.style.setProperty('--w', st.w + 'px'); el.style.setProperty('--h', st.h + 'px');
+      fit(); cancelAnimationFrame(refit); refit = requestAnimationFrame(fit);   // مرة ثانية بعد ما يستقر التخطيط
+    }
+    const refresh = () => { if (st.w && st.h) setSize(st.w, st.h); else fit(); };
+    requestAnimationFrame(refresh);
+    new MutationObserver(refresh).observe(ul, { childList: true });   // القائمة تتغير من الإعدادات
+    addEventListener('resize', refresh);
+    const lock = () => { el.classList.remove('editing'); st.locked = true; el.classList.add('locked'); save(); };
+    el.addEventListener('click', (e) => { if (e.target.closest('.sz-x, .sz-h')) return; if (!el.classList.contains('editing')) { el.classList.add('editing'); el.classList.remove('locked'); st.locked = false; save(); } });
+    x.addEventListener('click', (e) => { e.stopPropagation(); lock(); x.blur(); });
+    for (const [h, ax] of [[hc, 'wh'], [he, 'w'], [hs, 'h']]) {
+      let pid = null, x0 = 0, y0 = 0, w0 = 0, h0 = 0;
+      h.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); pid = e.pointerId; h.setPointerCapture(pid);
+        const r = el.getBoundingClientRect(); x0 = e.clientX; y0 = e.clientY; w0 = r.width; h0 = r.height;
+      });
+      h.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = (e.clientX - x0) * (right ? -1 : 1), dy = e.clientY - y0;
+        setSize(ax.includes('w') ? w0 + dx : w0, ax.includes('h') ? h0 + dy : h0);
+      });
+      const up = (e) => { if (e.pointerId !== pid) return; pid = null; save(); };
+      h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+      h.addEventListener('click', (e) => e.stopPropagation());
+    }
   }
   // Esc يثبّت القوائم المفتوحة قبل أي شي ثاني
   addEventListener('keydown', (e) => {
