@@ -909,6 +909,52 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
 })();
 
+// حجم قائمتي المساعدين والمخرّبين: ضغطة على القائمة = وضع التعديل (اسحب الزاوية)، و✕ يثبّت الحجم وينحفظ
+(() => {
+  const KEY = 'robo-side-size', MIN = 0.6, MAX = 2.2;
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  for (const id of ['helpers', 'saboteurs']) {
+    const el = $(id); if (!el) continue;
+    const right = id === 'helpers';   // المساعدين يمين (يكبر لليسار)، والمخرّبين يسار (يكبر لليمين)
+    let sz = Math.min(MAX, Math.max(MIN, Number(saved[id]) || 1));
+    // ما تتعدى نص الشاشة عرضاً، عشان القائمتين ما يغطون بعض
+    const cap = () => Math.max(MIN, Math.min(MAX, (innerWidth * 0.46) / Math.max(1, el.offsetWidth)));
+    const set = (v) => { sz = Math.min(cap(), Math.max(MIN, v)); el.style.setProperty('--sz', sz.toFixed(3)); };
+    addEventListener('resize', () => { const want = Number(saved[id]) || 1; set(want); });
+    set(sz);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'sz-x'; x.textContent = '✕'; x.title = 'تثبيت الحجم'; x.setAttribute('aria-label', 'تثبيت الحجم');
+    const grip = document.createElement('span'); grip.className = 'sz-grip'; grip.title = 'اسحب لتغيير الحجم';
+    const tip = document.createElement('small'); tip.className = 'sz-tip'; tip.textContent = 'اسحب الزاوية لتغيير الحجم، و✕ للتثبيت';
+    el.append(x, grip, tip);
+    el.title = 'اضغط لتعديل الحجم';
+    const close = () => { el.classList.remove('editing'); el.title = 'اضغط لتعديل الحجم'; saved[id] = +sz.toFixed(3); save(); };
+    el.addEventListener('click', (e) => { if (e.target === x) return; if (!el.classList.contains('editing')) { el.classList.add('editing'); el.title = ''; } });
+    x.addEventListener('click', (e) => { e.stopPropagation(); close(); x.blur(); });
+    let pid = null, x0 = 0, y0 = 0, s0 = 1, w0 = 1, h0 = 1;
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation(); pid = e.pointerId; grip.setPointerCapture(pid);
+      x0 = e.clientX; y0 = e.clientY; s0 = sz; w0 = el.offsetWidth; h0 = el.offsetHeight;
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pid) return;
+      const dx = (e.clientX - x0) * (right ? -1 : 1), dy = e.clientY - y0;
+      // الأكبر من السحب الأفقي والعمودي، بنسبة حجم القائمة
+      const k = Math.abs(dx / w0) > Math.abs(dy / h0) ? dx / w0 : dy / h0;
+      set(s0 * (1 + k));
+    });
+    const up = (e) => { if (e.pointerId !== pid) return; pid = null; saved[id] = +sz.toFixed(3); save(); };
+    grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+    grip.addEventListener('click', (e) => e.stopPropagation());
+  }
+  // Esc يثبّت القوائم المفتوحة قبل أي شي ثاني
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape') return;
+    const open = document.querySelectorAll('.side.editing'); if (!open.length) return;
+    open.forEach((el) => el.querySelector('.sz-x').click()); e.stopImmediatePropagation();
+  }, true);
+})();
+
 // يد التحكم (إكس بوكس / بلايستيشن / أي يد بالترتيب القياسي للمتصفح)
 // القيادة: العصا اليسار (فوق/تحت قدّام وورا، يمين/يسار لف)، أو RT قدّام و LT ورا، والعصا اليمين تلف بعد، والأسهم (D-pad) مثل الكيبورد.
 // الأزرار: Start إيقاف، Y المنظور، X لعب تلقائي، Back/Select خروج. نافذة الخروج: A تأكيد و B إلغاء. بعد الفوز: A جولة جديدة.

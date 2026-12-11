@@ -76,6 +76,18 @@
   /* تبويب الهدايا: المساعدين يمين، المخرّبين يسار */
   .side { position: fixed; top: 90px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 4; pointer-events: none; width: clamp(150px, 17vw, 210px); padding: 10px; border-radius: 16px; background: rgba(14,16,20,.6); border: 1px solid rgba(255,255,255,.12); }
   #helpers { right: 12px; } #saboteurs { left: 12px; }
+  /* حجم قائمتي الهدايا: يتعدّل بسحب الزاوية، وزر ✕ يثبّته (ينحفظ بالمتصفح) */
+  .side { --sz: 1; transform: scale(var(--sz)); pointer-events: auto; cursor: pointer; z-index: 7; }  /* فوق مناطق اللمس عشان تنضغط بالجوال */
+  #helpers { transform-origin: top right; } #saboteurs { transform-origin: top left; }
+  .side .sz-x, .side .sz-grip, .side .sz-tip { display: none; }
+  .side.editing { cursor: default; outline: 2px dashed rgba(255,255,255,.55); outline-offset: 3px; overflow: visible; }
+  .side.editing .sz-x { display: grid; place-items: center; position: absolute; top: -12px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: #e8eef2; color: #111; font: 700 15px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  #helpers .sz-x { left: -12px; } #saboteurs .sz-x { right: -12px; }
+  .side.editing .sz-grip { display: block; position: absolute; bottom: -10px; width: 26px; height: 26px; border-radius: 8px; background: #e8eef2; box-shadow: 0 2px 8px rgba(0,0,0,.4); touch-action: none; }
+  #helpers .sz-grip { left: -10px; cursor: nesw-resize; } #saboteurs .sz-grip { right: -10px; cursor: nwse-resize; }
+  .side .sz-grip::after { content: ""; position: absolute; inset: 7px; border-bottom: 2px solid #333; }
+  #helpers .sz-grip::after { border-left: 2px solid #333; } #saboteurs .sz-grip::after { border-right: 2px solid #333; }
+  .side.editing .sz-tip { display: block; margin-top: 6px; font-size: 11px; color: rgba(255,255,255,.75); text-align: center; }
   .side h2 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 15px; font-weight: 700; text-align: center; }
   .side.good h2 { color: #35f08a; } .side.bad h2 { color: #ff4a3d; }
   .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -140,7 +152,7 @@
   #kb small { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
   @media (pointer: coarse) { #kb { display: none; } }
   /* الآيباد والشاشات القصيرة: تبويب الهدايا أصغر عشان ما يغطي عصا التحكم أو أسفل الشاشة */
-  .side { max-height: calc(100dvh - 110px); overflow: hidden; }
+  .side { max-height: calc((100dvh - 110px) / var(--sz)); overflow: hidden; }
   @media (pointer: coarse) and (min-width: 641px), (max-height: 760px) and (min-width: 641px) {
     .side { width: clamp(150px, 16vw, 190px); padding: 8px; }
     .side h2 { font-size: 14px; margin-bottom: 6px; padding-bottom: 4px; }
@@ -148,7 +160,7 @@
     .side li { font-size: 12px; padding: 2px 6px; }
     .side li .gi, .side li .ic { width: 24px; height: 24px; font-size: 13px; }
   }
-  @media (pointer: coarse) and (min-width: 641px) and (max-height: 820px) { .side { max-height: calc(100dvh - 330px); } #joy { bottom: 60px; } }
+  @media (pointer: coarse) and (min-width: 641px) and (max-height: 820px) { .side { max-height: calc((100dvh - 330px) / var(--sz)); } #joy { bottom: 60px; } }
 </style>
 </head>
 <body>
