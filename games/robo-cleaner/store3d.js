@@ -463,7 +463,9 @@ export function mountStore(el, opts = {}) {
   for (let i = 0; i < fridgeN; i++) {
     const x = FR.x0 + fw * (i + .5);
     F(x, 1.25, FR.z - 0.1, fw - 0.05, 2.5, 1.4, '#eef1f4');
-    F(x, 2.62, FR.z + 0.2, fw - 0.05, 0.26, 1.2, i % 2 ? '#1e88e5' : '#1565c0');
+    // الثلاجتين اللي بالنص: واجهة بلون الجدار فوقها عشان شعار ألعاب أيمن يجي على الجدار مباشرة
+    if (Math.abs(x) < fw) F(x, (2.49 + WH) / 2, FR.z + 0.2, fw - 0.05 + 0.06, WH - 2.49, 1.2, '#f1ede4');
+    else F(x, 2.62, FR.z + 0.2, fw - 0.05, 0.26, 1.2, i % 2 ? '#1e88e5' : '#1565c0');
     fridgeGlass.push({ x, y: 1.25, z: FR.z + 0.62, w: fw - 0.25 });
   }
   // الكاشيرات
@@ -540,15 +542,44 @@ export function mountStore(el, opts = {}) {
   L.signs.forEach(([x, z], i) => { m4.compose(v.set(x, 0.35, z), q.setFromEuler(e.set(0, i, 0)), sc.set(1, 1, 1)); cone.setMatrixAt(i, m4); });
   cone.castShadow = true; scene.add(cone);
   // شعار ألعاب أيمن (صورة الشعار الرسمية ayman-logo.png) على لوحة بيضاء، فوق الثلاجات
+  // يشيل خلفية صورة الشعار لو كانت مصمتة (لون الزوايا) بتعبئة من الحواف، ويقصّها على حدود الشعار نفسه
+  function logoCut(img) {
+    const sc = Math.min(1, 1400 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+    const c = cvs(w, h, (g) => g.drawImage(img, 0, 0, w, h)), g2 = c.getContext('2d');
+    let d; try { d = g2.getImageData(0, 0, w, h); } catch (e) { return { c, x: 0, y: 0, w, h }; }
+    const p = d.data, corners = [0, w - 1, (h - 1) * w, h * w - 1];
+    let ca = 0, cr = 0, cg = 0, cb = 0; for (const i of corners) { ca += p[i * 4 + 3]; cr += p[i * 4]; cg += p[i * 4 + 1]; cb += p[i * 4 + 2]; }
+    if (ca / 4 > 200) {   // الصورة لها خلفية مصمتة: نخليها شفافة (اللون نفسه داخل الشعار ما ينمسح لأنه مو متصل بالحواف)
+      const bg = [cr / 4, cg / 4, cb / 4], HARD = 38, SOFT = 80, seen = new Uint8Array(w * h), st = [];
+      const diff = (i) => Math.max(Math.abs(p[i * 4] - bg[0]), Math.abs(p[i * 4 + 1] - bg[1]), Math.abs(p[i * 4 + 2] - bg[2]));
+      const push = (i) => { if (!seen[i]) { seen[i] = 1; st.push(i); } };
+      for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+      while (st.length) {
+        const i = st.pop(), df = diff(i);
+        if (df >= SOFT) continue;
+        if (df > HARD) {   // حافة الشعار: شفافية جزئية ونشيل أثر لون الخلفية منها عشان ما يطلع إطار فاتح
+          const a = (df - HARD) / (SOFT - HARD);
+          for (let ch = 0; ch < 3; ch++) p[i * 4 + ch] = Math.max(0, Math.min(255, (p[i * 4 + ch] - bg[ch] * (1 - a)) / a));
+          p[i * 4 + 3] = Math.round(p[i * 4 + 3] * a); continue;
+        }
+        p[i * 4 + 3] = 0;
+        const x = i % w; if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < w * (h - 1)) push(i + w);
+      }
+      g2.putImageData(d, 0, 0);
+    }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? { c, x: 0, y: 0, w, h } : { c, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
   const LOGO_W = 3.6, LOGO_H = 1.17;   // نسبة لوحة الشعار ≈ 3:1 مثل الصورة
   const logoCanvas = (img) => cvs(1024, 333, (g, w, h) => {
-    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 34); g.fill();
-    g.strokeStyle = '#' + accent.getHexString(); g.lineWidth = 8; g.stroke();
-    if (img) { const pad = 34, k = Math.min((w - pad * 2) / img.width, (h - pad * 2) / img.height), iw = img.width * k, ih = img.height * k; g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); }
+    g.clearRect(0, 0, w, h);
+    if (img) { const s = logoCut(img), pad = 10, k = Math.min((w - pad * 2) / s.w, (h - pad * 2) / s.h), iw = s.w * k, ih = s.h * k; g.drawImage(s.c, s.x, s.y, s.w, s.h, (w - iw) / 2, (h - ih) / 2, iw, ih); }
   });
   const logoTex = tex(logoCanvas(null));
   { const im = new Image(); im.onload = () => { logoTex.image = logoCanvas(im); logoTex.needsUpdate = true; }; im.src = new URL('./ayman-logo.png', import.meta.url).href; }
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(LOGO_W, LOGO_H), new THREE.MeshStandardMaterial({ map: logoTex, emissive: 0xffffff, emissiveMap: logoTex, emissiveIntensity: 0.12, roughness: 0.6, transparent: true }));
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(LOGO_W, LOGO_H), new THREE.MeshStandardMaterial({ map: logoTex, emissive: 0xffffff, emissiveMap: logoTex, emissiveIntensity: 0.12, roughness: 0.6, transparent: true, alphaTest: 0.02, depthWrite: false }));
   logo.position.set(0, WH - 0.08 - LOGO_H / 2, FR.z + 0.84); scene.add(logo);
   // نفس الشعار بنفس الحجم في 4 أماكن ثانية، على ارتفاع يبان من كاميرا المكنسة
   const addLogo = (x, y, z, ry) => { const m = logo.clone(); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
@@ -557,6 +588,8 @@ export function mountStore(el, opts = {}) {
   addLogo(HX - 0.02, 1.75, 14, -Math.PI / 2);        // الجدار اليمين
   // لوحة معلّقة فوق الممر الأوسط، بوجهين
   addLogo(0, 2.0, -6.8, 0); addLogo(0, 2.0, -6.82, Math.PI);
+  // اللي فوق الثلاجات: أصغر عشان يجي كامل على واجهة الجدار بين الثلاجات والسقف (بدون ما يغطي الزجاج)
+  { const k = (WH - 2.52) / LOGO_H; logo.scale.setScalar(k); logo.position.y = (2.5 + WH) / 2; }
   { const cableMat = new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.6, roughness: 0.4 });
     const top = 2.0 + LOGO_H / 2; for (const cx of [-1.5, 1.5]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, WH - top, 6), cableMat); c.position.set(cx, (WH + top) / 2, -6.81); scene.add(c); } }
   for (const s of L.shelves) {

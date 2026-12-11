@@ -99,17 +99,22 @@ function freeSpotNear(minD, maxD) {
 }
 // -------------------------------------------------------------- المخرّبين: فولو وهدايا توسّخ بكمية محددة
 // الكمية بنفس وحدات العدّاد (من مليون). الهدية تطيح سطل طين قدّام المكنسة ويتمدد منه الطين.
+// ربط الهدايا: أولاً برقم الهدية بتيك توك (giftId — ما يتكرر)، وبعدها بالاسم العربي/الإنجليزي.
+// ليش الرقم؟ تيك توك يسمّي «قلبي بين يديك» (5660) و«قلب وأيادي» (5924) بنفس الاسم الإنجليزي «Hand Heart».
+// الأرقام والصور من قائمة هدايا تيك توك العامة (نفس مصدر كتالوج فيرو veyro-server/platforms/tiktok/gift-catalog.js).
+// img: صورة الهدية الرسمية (gifts/*.webp).
 const SABOTAGE = [
-  { id: 'tiktok', label: 'تيك توك 🎵', amount: 1000, names: ['TikTok', 'تيك توك'] },
-  { id: 'hand-hearts', label: 'قلب وأيادي 🫰', amount: 20000, names: ['Hand Hearts', 'Hand Heart', 'قلب وايادي', 'قلب وأيادي', 'قلب بالايادي', 'قلب باليدين'] },
-  { id: 'money-gun', label: 'بندقية المال 💸', amount: 50000, names: ['Money Gun', 'بندقية المال', 'بندق المال'] },
-  { id: 'jellyfish', label: 'قنديل البحر 🪼', amount: 100000, names: ['Jellyfish', 'Jelly Fish', 'قنديل البحر', 'بنديل البحر'] },
-  { id: 'future-encounter', label: 'لقاء المستقبل 🚀', amount: 150000, names: ['Future Encounter', 'Meet the Future', 'لقاء المستقبل'] },
+  { id: 'tiktok', ids: [5269], label: 'تيك توك', amount: 1000, img: 'tiktok', names: ['TikTok', 'تيك توك'] },
+  { id: 'hand-hearts', ids: [5924], label: 'قلب وأيادي', amount: 20000, img: 'hand-hearts', names: ['قلب وأيادي', 'قلب وايادي', 'Hand Hearts'] },
+  { id: 'money-gun', ids: [7168], label: 'بندقية المال', amount: 50000, img: 'money-gun', names: ['Money Gun', 'بندقية المال', 'بندق المال'] },
+  { id: 'jellyfish', ids: [8972], label: 'قنديل البحر', amount: 100000, img: 'glowing-jellyfish', names: ['Glowing Jellyfish', 'قنديل البحر المتألق', 'Jellyfish', 'قنديل البحر', 'بنديل البحر'] },
+  { id: 'future-encounter', ids: [10668], label: 'لقاء المستقبل', amount: 150000, img: 'future-encounter', names: ['Future Encounter', 'لقاء المستقبل'] },
 ];
+const giftImg = (g) => g && g.img ? new URL('./gifts/' + g.img + '.webp', import.meta.url).href : '';
 let pendingDrops = 0;
 const FOLLOW_AMOUNT = 1000;   // كل متابعة جديدة تزيد 1,000
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
-function dirtAdd(amount, who, label) {
+function dirtAdd(amount, who, label, img = '') {
   if (won || !grid) return;
   if (ban) ban.fill(0);
   const { W, H, RES } = M, target = Math.max(1, Math.round(amount / unit));
@@ -117,7 +122,7 @@ function dirtAdd(amount, who, label) {
   const size = Math.min(2.4, 1.1 + 0.45 * Math.log10(Math.max(1, amount / 1000)));
   const reachM = Math.max(1.3, Math.min(14, Rt * 1.25 / RES));
   const p = freeSpotNear(2.4 + size * 0.8, 3.4 + size * 1.3);
-  announce('bad', who, 'أرسل ' + label + ' ووسّخ المحل!', '+' + Math.round(amount).toLocaleString('en-US'));
+  announce('bad', who, 'أرسل ' + label + ' ووسّخ المحل!', '+' + Math.round(amount).toLocaleString('en-US'), img);
   pendingDrops++;
   const fxd = store.toilet(p.x, p.z, size, reachM, () => {
     pendingDrops--;
@@ -151,38 +156,40 @@ function dirtAdd(amount, who, label) {
     }
     if (cells.length) waves.push({ cells, pos: 0, left: cells.length, rate: cells.length / 0.8, add: true });
   });
-  tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: 0, below: true, until: () => fxd.t > 1.7 }, who, 'bad');
+  tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: 0, below: true, until: () => fxd.t > 1.7 }, who, 'bad', img);
 }
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
 // الكمية بنفس وحدات العدّاد (من مليون). الأسد ينظف المحل كامل.
 const HELP = [
-  { id: 'rose', label: 'وردة 🌹', amount: 1000, names: ['Rose', 'وردة'] },
-  { id: 'heart-in-your-hands', label: 'قلبي بين يديك 🫶', amount: 30000, names: ['Heart In Your Hands', 'Heart in Your Hand', 'قلبي بين يديك'] },
-  { id: 'giraffe', label: 'زرافة 🦒', amount: 100000, names: ['Giraffe', 'زرافة'] },
-  { id: 'galaxy', label: 'مجرة 🌌', amount: 100000, names: ['Galaxy', 'مجرة'] },
-  { id: 'diving-with-whales', label: 'الغوص مع الحيتان 🐋', amount: 210000, names: ['Diving with Whales', 'Whale Diving', 'الغوص مع الحيتان'], coins: 2150 },
-  { id: 'lion', label: 'أسد 🦁', amount: 'all', names: ['Lion', 'أسد'], coins: 29999 },
+  { id: 'rose', ids: [5655], label: 'وردة', amount: 1000, img: 'rose', names: ['Rose', 'وردة'] },
+  { id: 'heart-in-your-hands', ids: [5660], label: 'قلبي بين يديك', amount: 30000, img: 'heart-in-your-hands', names: ['قلبي بين يديك', 'Heart In Your Hands', 'heart-in-your-hands-a', 'heart-in-your-hands-b'] },
+  { id: 'giraffe', ids: [11491], label: 'زرافة', amount: 100000, img: 'giraffe', names: ['Giraffe', 'زرافة'] },
+  { id: 'galaxy', ids: [11046], label: 'مجرة', amount: 100000, img: 'galaxy', names: ['Galaxy', 'مجرة'] },
+  { id: 'diving-with-whales', ids: [6820], label: 'الغوص مع الحيتان', amount: 210000, img: 'whale-diving', names: ['Whale Diving', 'Diving with Whales', 'الغوص مع الحيتان'] },
+  { id: 'lion', ids: [6369], label: 'أسد', amount: 'all', img: 'lion', names: ['Lion', 'أسد'] },
 ];
 const LIKES_PER_HELP = 100, LIKE_HELP_AMOUNT = 1000;   // كل 100 تكبيسة = تشيل 1,000
 // تطبيع اسم الهدية: إنجليزي/عربي، بدون مسافات ورموز، أ/إ/آ ← ا، ة ← ه
 const giftKey = (x) => String(x == null ? '' : x).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]/gu, '');
-function findHelp(giftName, giftValue) {
-  const k = giftKey(giftName);
-  if (k) for (const h of HELP) if (giftKey(h.id) === k || h.names.some(n => giftKey(n) === k)) return h;
-  // احتياط بالسعر للهدايا اللي سعرها ما يتكرر (أسماء تيك توك أحياناً تختلف)
-  const v = Number(giftValue);
-  return HELP.find(h => h.coins && h.coins === v) || null;
+// يرجع { g, kind } للهدية: kind = 'bad' مخرّب، 'good' مساعد. الرقم أولاً، وبعدها الاسم.
+function matchGift(p) {
+  const id = Number(p && p.giftId);
+  if (id) for (const [list, kind] of [[SABOTAGE, 'bad'], [HELP, 'good']]) { const g = list.find(x => x.ids.includes(id)); if (g) return { g, kind }; }
+  const k = giftKey(p && p.giftName);
+  if (!k || (id && k === 'handheart')) return null;   // «Hand Heart» بدون رقم صحيح = ما نعرف أي وحدة
+  for (const [list, kind] of [[SABOTAGE, 'bad'], [HELP, 'good']]) { const g = list.find(x => giftKey(x.id) === k || x.names.some(n => giftKey(n) === k)); if (g) return { g, kind }; }
+  return null;
 }
 
 // المساعد: مكنسة صغيرة تطلع جنب المكنسة وتمشي معها، وتشفط أقرب وساخة لين تشيل كميتها وتختفي
 const waves = [];
 const bots = [], MAX_BOTS = 6;
 const SLOTS = [[1.2, 1.6], [-1.2, 1.6], [2.3, 2.8], [-2.3, 2.8], [0, 3.6], [1.1, 4.4]];   // [يمين/يسار، قدّام] نسبة للمكنسة — قدّامها عشان تبان
-function helpClean(amount, who, label) {
+function helpClean(amount, who, label, img = '') {
   if (won || !grid) return;
   const all = amount === 'all';
-  announce('good', who, all ? 'أرسل ' + label + ' ونظّف المحل كامل!' : 'أرسل ' + label + ' وساعد بالتنظيف!', all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US'));
+  announce('good', who, all ? 'أرسل ' + label + ' ونظّف المحل كامل!' : 'أرسل ' + label + ' وساعد بالتنظيف!', all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US'), img);
   const units = all ? Infinity : Math.max(1, Math.round(amount / unit));
   // كثرت المكانس؟ نضيف الكمية لأقلها شغل بدل مكنسة جديدة
   if (bots.length >= MAX_BOTS && !all) {
@@ -194,7 +201,7 @@ function helpClean(amount, who, label) {
   const sx = S.x + Math.cos(S.yaw) * SLOTS[slot][0] * -1, sz = S.z - Math.sin(S.yaw) * SLOTS[slot][0] * -1;
   const b = { slot, left: units, all, rate: all ? Math.max(1, dirtLeft) / dur : units / dur, x: sx, z: sz, yaw: S.yaw, rs: 0, t: 0,
     h: store.miniBot(sx, sz) };
-  b.tag = tagFollow({ get x() { return b.x; }, get z() { return b.z; }, y: 0.35, until: () => b.done }, who, 'good');
+  b.tag = tagFollow({ get x() { return b.x; }, get z() { return b.z; }, y: 0.35, until: () => b.done }, who, 'good', img);
   bots.push(b);
 }
 // إزاحات الخلايا مرتبة بالبعد الحقيقي (دائرة مو مربع) لين نصف قطر 220 خلية (22م)
@@ -282,18 +289,13 @@ function onLikes(count, p) {
   const k = Math.floor(likeBank / LIKES_PER_HELP);
   if (k > 0) { likeBank -= k * LIKES_PER_HELP; helpClean(k * LIKE_HELP_AMOUNT, viewer(likeName, 'المشاهدين'), (k * LIKES_PER_HELP) + ' تكبيسة ❤️'); }
 }
-function findSabotage(giftName) {
-  const k = giftKey(giftName); if (!k) return null;
-  return SABOTAGE.find(h => giftKey(h.id) === k || h.names.some(n => giftKey(n) === k)) || null;
-}
 function onFollow(p) { dirtAdd(FOLLOW_AMOUNT, viewer(p, 'متابع جديد'), 'متابعة ➕'); }
 const viewer = (p, def) => ({ name: (p && p.name) || def || 'مشاهد', avatar: (p && (p.avatarUrl || p.profilePictureUrl)) || '' });
 function onGift(p) {
-  const sb = findSabotage(p.giftName);
-  if (sb) { const times = Math.max(1, Math.min(999, Number(p.repeatCount) || 1)); dirtAdd(sb.amount * times, viewer(p), sb.label + (times > 1 ? ' ×' + times : '')); return; }
-  const h = findHelp(p.giftName, p.giftValue); if (!h) return;
-  const times = Math.max(1, Math.min(999, Number(p.repeatCount) || 1));
-  helpClean(h.amount === 'all' ? 'all' : h.amount * times, viewer(p), h.label + (times > 1 ? ' ×' + times : ''));
+  const m = matchGift(p); if (!m) return;
+  const times = Math.max(1, Math.min(999, Number(p.repeatCount) || 1)), lbl = m.g.label + (times > 1 ? ' ×' + times : ''), img = giftImg(m.g);
+  if (m.kind === 'bad') dirtAdd(m.g.amount * times, viewer(p), lbl, img);
+  else helpClean(m.g.amount === 'all' ? 'all' : m.g.amount * times, viewer(p), lbl, img);
 }
 window.roboGift = onGift;      // للتجربة: roboGift({ name, giftName: 'Rose', repeatCount: 5 })
 window.roboLikes = onLikes;
@@ -456,8 +458,8 @@ function avatarEl(v, cls) {
   if (v.avatar) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.alt = ''; im.onload = () => { d.textContent = ''; d.appendChild(im); }; im.src = v.avatar; }
   return d;
 }
-function announce(kind, v, text, amount) {
-  annQ.push({ kind, v, text, amount });
+function announce(kind, v, text, amount, img = '') {
+  annQ.push({ kind, v, text, amount, img });
   if (annQ.length > 12) annQ.splice(0, annQ.length - 12);   // زحمة؟ نتخطى القديم
   if (!annBusy) nextAnn();
 }
@@ -470,6 +472,7 @@ function nextAnn() {
   tx.innerHTML = '<b></b><span></span>';
   tx.querySelector('b').textContent = it.v.name; tx.querySelector('span').textContent = it.text;
   el.appendChild(tx);
+  if (it.img) { const gi = new Image(); gi.className = 'gi'; gi.alt = ''; gi.src = it.img; el.appendChild(gi); }
   const em = document.createElement('em'); em.textContent = it.amount; el.appendChild(em);
   $('ann').appendChild(el);
   const hold = annQ.length > 3 ? 1100 : 2200;   // لو الطابور طويل نسرّع
@@ -478,9 +481,11 @@ function nextAnn() {
 }
 // صورة واسم المشاهد فوق الحمّام أو المكنسة الصغيرة
 const tags = [];
-function tagFollow(target, v, kind) {
+function tagFollow(target, v, kind, img = '') {
   const el = document.createElement('div'); el.className = 'tag ' + kind;
-  el.appendChild(avatarEl(v, kind)); const n = document.createElement('b'); n.textContent = v.name; el.appendChild(n);
+  const row = document.createElement('div'); row.className = 'row'; row.appendChild(avatarEl(v, kind));
+  if (img) { const gi = new Image(); gi.className = 'gi'; gi.alt = ''; gi.src = img; row.appendChild(gi); }
+  el.appendChild(row); const n = document.createElement('b'); n.textContent = v.name; el.appendChild(n);
   $('tags').appendChild(el);
   const t = { el, target }; tags.push(t); return t;
 }
@@ -542,12 +547,12 @@ $('again').onclick = start;
 $('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
 // زر تجربة التخريب (للآيباد والجوال بدون كيبورد): كل ضغطة هدية أكبر من اللي قبلها
 let sabI = 0;
-$('sabBtn').onclick = (e) => { const g = SABOTAGE[sabI++ % SABOTAGE.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0] }); e.currentTarget.blur(); };
+$('sabBtn').onclick = (e) => { const g = SABOTAGE[sabI++ % SABOTAGE.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
 
 // زر تجربة المساعدة: كل ضغطة هدية مساعدة أكبر (بدون الأسد عشان ما تنتهي الجولة)
 let helpI = 0;
 const HELP_TEST = HELP.filter(h => h.amount !== 'all');
-$('helpBtn').onclick = (e) => { const g = HELP_TEST[helpI++ % HELP_TEST.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0] }); e.currentTarget.blur(); };
+$('helpBtn').onclick = (e) => { const g = HELP_TEST[helpI++ % HELP_TEST.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
 
 // عصا اللمس (اتجاهات الشاشة مباشرة)
 (() => {

@@ -45,6 +45,11 @@
   .tag .av { width: 44px; height: 44px; border-width: 3px; font-size: 18px; }
   .tag b { font-size: 14px; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
   .tag.bad b { color: #ffb0a8; } .tag.good b { color: #b8ffd5; }
+  /* صورة الهدية الرسمية */
+  .ann .gi { width: clamp(64px, 8vw, 104px); height: clamp(64px, 8vw, 104px); object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); animation: giftPop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes giftPop { from { transform: scale(.2) rotate(-25deg); } }
+  .tag .row { display: flex; align-items: center; gap: 4px; }
+  .tag .gi { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
 
   #win { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
   #win div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
