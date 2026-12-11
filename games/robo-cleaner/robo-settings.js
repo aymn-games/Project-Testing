@@ -55,6 +55,7 @@ export function mountSettings(opts) {
   // ------------------------------------------------------------- البناء
   function render() {
     const cfg = opts.cfg();
+    if (card.childElementCount) card.classList.add('rs-still');   // بعد أول عرض: بدون حركة دخول عند كل تعديل
     const top = card.scrollTop, ptop = page ? root.scrollTop : 0; card.textContent = ''; secN = 0;
     if (page) mapSection(cfg);
     const head = h('div', 'rs-head'); if (page) head.hidden = true;
@@ -76,9 +77,6 @@ export function mountSettings(opts) {
     s1.appendChild(row('حجم الوساخة', mode === 'live' ? 'كم من أرضية المحل وسخة. يتطبق مع الجولة الجديدة' : 'كم من أرضية المحل تكون وسخة بالبداية', cov));
     if (mode === 'live') { const nb = h('button', 'rs-btn ghost', 'جولة جديدة بهذي الإعدادات'); nb.type = 'button'; nb.onclick = () => { opts.onNewRound(); close(); }; s1.appendChild(row('', null, nb)); }
 
-    giftSection('المخرّبين', 'bad', 'تزيد الوساخة');
-    giftSection('المساعدين', 'good', 'تشيل الوساخة');
-
     // تفاعلات البث
     const s4 = section('تفاعلات البث');
     const inter = (key, label, desc, extra) => {
@@ -97,8 +95,11 @@ export function mountSettings(opts) {
     s4.appendChild(row('أي هدية ثانية', 'هدية مو بالقائمتين: تساعد حسب سعرها', toggle(cfg.other.on, (v) => { cfg.other.on = v; opts.save('other'); render(); }, 'أي هدية ثانية')));
     if (cfg.other.on) { const sub = h('div', 'rs-sub'); sub.appendChild(row('تشيل لكل عملة', null, amountInput(cfg.other.perCoin, (v) => { cfg.other.perCoin = v; opts.save('other'); }))); s4.appendChild(sub); }
 
+    giftSection('المخرّبين', 'bad', 'تزيد الوساخة');
+    giftSection('المساعدين', 'good', 'تشيل الوساخة');
+
     // الرسومات
-    const s5 = section('الرسومات');
+    const s5 = section('الرسومات', page);
     const qm = opts.quality.mode();
     s5.appendChild(row('جودة الرسومات', page ? 'تلقائي = اللعبة تختار حسب قوة جهازك، وتنزّلها لو صار تقطيع' : 'تلقائي = حسب قوة جهازك', pills([['auto', 'تلقائي'], ...QNAMES.map((n, k) => [k, n])], qm, (v) => { opts.quality.set(v); })));
 

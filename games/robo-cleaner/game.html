@@ -118,7 +118,25 @@
   #gfx { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: rgba(14,16,20,.55); color: rgba(255,255,255,.78); font-size: 12px; white-space: nowrap; }
   #gfx b { color: var(--agp-accent); font-weight: 700; }
   @media (max-width: 640px) { #gfx { bottom: 4px; font-size: 10px; } }
-  body.settings-open #pz { display: none; }
+      body.settings-open #pz { display: none; }
+  /* الكمبيوتر: مكان عصا التحكم يظهر شرح أزرار الحركة، يختفي مع الحركة ويرجع شفاف لما يوقف */
+  #kb { position: fixed; bottom: 28px; right: 28px; z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .35s; }
+  #kb.idle { opacity: .45; } #kb.moving { opacity: 0; }
+  #kb .keys { display: grid; grid-template-columns: repeat(3, 40px); grid-auto-rows: 40px; gap: 5px; direction: ltr; }
+  #kb .keys span { display: grid; place-items: center; border-radius: 10px; background: rgba(14,16,20,.7); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 3px 0 rgba(0,0,0,.45); color: #fff; font-family: "Rubik", sans-serif; font-weight: 800; font-size: 18px; }
+  #kb .keys span:first-child { grid-column: 2; }
+  #kb small { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
+  @media (pointer: coarse) { #kb { display: none; } }
+  /* الآيباد والشاشات القصيرة: تبويب الهدايا أصغر عشان ما يغطي عصا التحكم أو أسفل الشاشة */
+  .side { max-height: calc(100dvh - 110px); overflow: hidden; }
+  @media (pointer: coarse) and (min-width: 641px), (max-height: 760px) and (min-width: 641px) {
+    .side { width: clamp(150px, 16vw, 190px); padding: 8px; }
+    .side h2 { font-size: 14px; margin-bottom: 6px; padding-bottom: 4px; }
+    .side ul { gap: 3px; }
+    .side li { font-size: 12px; padding: 2px 6px; }
+    .side li .gi, .side li .ic { width: 24px; height: 24px; font-size: 13px; }
+  }
+  @media (pointer: coarse) and (min-width: 641px) and (max-height: 820px) { .side { max-height: calc(100dvh - 330px); } #joy { bottom: 60px; } }
 </style>
 </head>
 <body>
@@ -132,12 +150,13 @@
 <div id="ann"></div>
 <div id="qnote"></div>
 <div id="gfx" aria-live="polite"></div>
-<div id="tools"><button id="autoBtn" type="button" aria-pressed="false">لعب تلقائي</button><button id="sabBtn" type="button">تجربة تخريب</button><button id="helpBtn" type="button">تجربة مساعدة</button></div>
+<div id="tools"><button id="autoBtn" type="button" aria-pressed="false">لعب تلقائي</button></div>
 <div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
 <div id="exitAsk" hidden role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div><h1 id="exitTitle">تطلع من اللعبة؟</h1><p>ترجع لشاشة الإعدادات، والجولة الحالية بتنتهي ويضيع التقدّم.</p><div class="acts"><button id="exitNo" type="button">كمّل اللعب</button><button id="exitYes" type="button">خروج</button></div></div></div>
 <div id="joyZone"></div>
 <div id="lookZone"></div>
 <div id="joy"><div id="knob"></div></div>
+<div id="kb" aria-hidden="true"><div class="keys"><span>↑</span><span>←</span><span>↓</span><span>→</span></div><small>تحرّك بالأسهم أو W A S D</small></div>
 <div id="fail" hidden><div><h2>المتصفح ما يدعم الثري دي (WebGL)</h2><p>جرّب كروم أو حدّث المتصفح.</p></div></div>
 <!-- نواة المنصة + ربط بث تيك توك (هدايا ولايكات المساعدين) -->
 <script src="../../js/agp-core.js"></script>
@@ -148,6 +167,7 @@
 <script src="../../js/agp-stream-connector.js"></script>
 <script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
 <script type="module">
   import('./robo-game.js').catch(err => { console.error(err); document.getElementById('fail').hidden = false; });
 </script>

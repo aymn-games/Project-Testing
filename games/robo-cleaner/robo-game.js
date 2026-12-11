@@ -325,12 +325,42 @@ const interact = (kind, amount, v, label, img) => (kind === 'bad' ? dirtAdd(amou
 function onLikes(count, p) {
   if (dupe(p, 'l' + count)) return;
   const L = cfg.likes; if (!L.on) { likeBank = 0; return; }
+  notePlayer(p, L.kind);
   likeBank += Math.max(0, Number(count) || 0); if (p) likeName = p;
   const k = Math.floor(likeBank / L.per);
   if (k > 0) { likeBank -= k * L.per; const v = viewer(likeName, 'المشاهدين'), kind = L.kind, amt = k * L.amount; safeRun(() => interact(kind, amt, v, (k * L.per) + ' تكبيسة ❤️')); }
 }
-function onFollow(p) { if (dupe(p, 'f')) return; const F = cfg.follow; if (!F.on) return; const v = viewer(p, 'متابع جديد'), kind = F.kind, amt = F.amount; safeRun(() => interact(kind, amt, v, 'متابعة ➕')); }
-function onShare(p) { if (dupe(p, 's')) return; const S2 = cfg.share; if (!S2.on) return; const v = viewer(p, 'مشارك'), kind = S2.kind, amt = S2.amount; safeRun(() => interact(kind, amt, v, 'مشاركة البث 🔁')); }
+function onFollow(p) { if (dupe(p, 'f')) return; const F = cfg.follow; if (!F.on) return; notePlayer(p, F.kind); const v = viewer(p, 'متابع جديد'), kind = F.kind, amt = F.amount; safeRun(() => interact(kind, amt, v, 'متابعة ➕')); }
+function onShare(p) { if (dupe(p, 's')) return; const S2 = cfg.share; if (!S2.on) return; notePlayer(p, S2.kind); const v = viewer(p, 'مشارك'), kind = S2.kind, amt = S2.amount; safeRun(() => interact(kind, amt, v, 'مشاركة البث 🔁')); }
+// -------------------------------------------------------------- المشاركين ونهاية المباراة (نقاط المنصة وساعات الستريمر)
+// كل مشاهد يتفاعل (هدية، متابعة، تكبيس، مشاركة) ينحسب مشارك. id من محوّل البث: «tiktok:<يوزر>».
+// الفايزين لما ينظف المحل: اللي ساعدوا بالتنظيف. التقرير عبر AGPAuth.reportMatchPoints (CLAUDE.md)،
+// والخادم يسجّل من نفس الطلب وقت المباراة بساعات الستريمر (backend/points/streamer-hours.js).
+const match = { players: new Map(), reported: false };
+function notePlayer(p, kind) {
+  const id = p && p.id != null ? String(p.id) : '';
+  if (!id || id === 'test') return;
+  const e = match.players.get(id) || { id, name: (p.name || p.nickname || p.uniqueId || id), helped: false };
+  if (kind === 'good') e.helped = true;
+  match.players.set(id, e);
+}
+const MIN_REPORT_MS = 60000;   // جولة أقل من دقيقة وانقطعت (إعادة/خروج) ما تنرسل
+function reportMatch(isWin) {
+  if (match.reported || !startedAt) return Promise.resolve(null);
+  const dur = Date.now() - startedAt - (paused ? Date.now() - pausedAt : 0);
+  if (!isWin && dur < MIN_REPORT_MS) return Promise.resolve(null);
+  match.reported = true;
+  const A = window.AGPAuth; if (!A) return Promise.resolve(null);
+  const players = [...match.players.values()].map(e => ({ id: e.id, name: e.name }));
+  const winnerIds = isWin ? [...match.players.values()].filter(e => e.helped).map(e => e.id) : [];
+  try {
+    if (players.length && typeof A.reportMatchPoints === 'function') return A.reportMatchPoints({ players, winnerIds, teamGame: false, durationMs: dur });
+    // بدون مشاركين: نرسل الجولة فاضية عشان وقتها ينحسب بساعات الستريمر (reportMatchPoints ما ترسل شي بدون لاعبين)
+    if (typeof A.reportRoundCompletion === 'function') return Promise.resolve(A.reportRoundCompletion([], dur)).catch(() => null);
+  } catch (e) {}
+  return Promise.resolve(null);
+}
+window.__roboMatch = match;
 const viewer = (p, def) => ({ name: (p && (p.name || p.nickname || p.uniqueId)) || def || 'مشاهد', avatar: (p && (p.avatarUrl || p.profilePictureUrl)) || '' });
 // هدايا الكومبو بتيك توك (الوردة ×10…) توصل كذا مرة بعدد تراكمي: نطبّق الفرق بس عشان ما تنحسب مرتين ولا تضيع
 // نفس الحدث وصل مرتين من البث (نفس msgId ونفس العدد)؟ ينحسب مرة وحدة
@@ -366,6 +396,7 @@ function onGift(p) {
     m = { kind: 'good', g: { label: String(q.giftName || 'هدية'), amount: Math.max(OTHER_MIN, coins * cfg.other.perCoin), shape: 'bot', pic } };
   }
   const times = giftTimes(q); if (!times) return;
+  notePlayer(q, m.kind);
   const lbl = m.g.label + (times > 1 ? ' ×' + times : ''), img = giftImg(m.g) || m.g.pic || '', v = viewer(q);
   safeRun(() => {
     if (m.kind === 'bad') dirtAdd(m.g.amount * times, v, lbl, img);
@@ -502,6 +533,8 @@ $('pauseBtn').innerHTML = PAUSE_IC + 'إيقاف';
 $('pauseBtn').onclick = (e) => { setPause(!paused); e.currentTarget.blur(); };
 
 function start() {
+  if (startedAt && !won) reportMatch(false);   // جولة انقطعت بإعادة: وقتها ينحسب
+  match.players.clear(); match.reported = false;
   if (paused) setPause(false);
   won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
   Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
@@ -522,6 +555,7 @@ function tick(dt) {
   if (keys.has('ArrowDown') || keys.has('KeyS')) thr -= 0.6;
   if (keys.has('ArrowLeft') || keys.has('KeyA')) turn += 1;
   if (keys.has('ArrowRight') || keys.has('KeyD')) turn -= 1;
+  kbHint(!!(thr || turn));
   // عصا اللمس: منطقة ميتة، تثبيت على الخط المستقيم، ولف ناعم عند الميلان الخفيف
   // العصا: قدّام/ورا بس — اللف من سحب الجهة اليسار
   if (Math.hypot(joy.x, joy.y) > 0.15) {
@@ -560,6 +594,14 @@ function tick(dt) {
   if (!won) stepCountdown(dt);
 
   store.pose.x = S.x; store.pose.z = S.z; store.pose.yaw = S.yaw; store.pose.speed = Math.min(1, sp / MAX_V);
+}
+
+// شرح أزرار الكيبورد مكان العصا: يختفي مع الحركة ويرجع شفاف لما يوقف
+let kbMoving = false;
+function kbHint(mv) {
+  if (mv === kbMoving) return; kbMoving = mv;
+  const el = $('kb'); if (!el) return;
+  el.classList.toggle('moving', mv); if (mv) el.classList.add('idle');
 }
 
 // -------------------------------------------------------------- الواجهة: عدّاد + تنبيهات التخريب فقط
@@ -653,6 +695,7 @@ function win() {
   const s = Math.round((Date.now() - startedAt) / 1000);
   $('winTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   $('win').hidden = false;
+  reportMatch(true);
 }
 
 // -------------------------------------------------------------- الأحداث
@@ -680,7 +723,8 @@ $('again').onclick = start;
 // زر الخروج: يرجع للصفحة اللي قبل (مكتبة الألعاب)، ولو ما فيه صفحة قبل يفتح المكتبة
 // يسأل قبل الخروج عشان ضغطة بالغلط أثناء البث ما تضيّع الجولة
 const exitAsk = $('exitAsk');
-const leave = () => { location.href = 'index.html'; };   // يرجع لشاشة الإعدادات (ومنها للمكتبة)
+const leave = () => { const go = () => { location.href = 'index.html'; }; Promise.race([reportMatch(false), new Promise(r => setTimeout(r, 1500))]).then(go, go); };
+addEventListener('pagehide', () => { if (!won) reportMatch(false); });   // يرجع لشاشة الإعدادات (ومنها للمكتبة)
 function askExit(on) { exitAsk.hidden = !on; if (on) $('exitNo').focus(); else $('exitBtn').blur(); }
 $('exitBtn').onclick = () => askExit(true);
 $('exitYes').onclick = leave;
@@ -689,12 +733,10 @@ exitAsk.addEventListener('pointerdown', (e) => { if (e.target === exitAsk) askEx
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !(settings && settings.isOpen)) askExit(exitAsk.hidden); });
 $('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
 // زر تجربة التخريب (للآيباد والجوال بدون كيبورد): كل ضغطة هدية أكبر من اللي قبلها
-let sabI = 0;
-$('sabBtn').onclick = (e) => { if (!SABOTAGE.length) { onFollow({ name: NAMES[0] }); return; } const g = SABOTAGE[sabI++ % SABOTAGE.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
+
 
 // زر تجربة المساعدة: كل ضغطة هدية مساعدة أكبر (بدون الأسد عشان ما تنتهي الجولة)
-let helpI = 0;
-$('helpBtn').onclick = (e) => { const HELP_TEST = HELP.filter(h => h.amount !== 'all'); if (!HELP_TEST.length) return; const g = HELP_TEST[helpI++ % HELP_TEST.length]; onGift({ id: 'test', name: NAMES[Math.floor(Math.random() * NAMES.length)], giftName: g.names[0], giftId: g.ids[0] }); e.currentTarget.blur(); };
+
 
 // عصا اللمس (اتجاهات الشاشة مباشرة)
 (() => {

@@ -57,6 +57,9 @@
     <div id="foot"></div>
   </div>
 </main>
+<!-- المنصة: حساب الموقع + اتصال تلقائي ببث الحساب المربوط (مثل صفحات إعدادات باقي الألعاب) -->
+<script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-auto-connect.js"></script>
 <script type="module">
   import { mountSettings } from './robo-settings.js';
   import { loadCfg, defaultCfg, saveCfg, giftImg, MAPS } from './robo-config.js';
@@ -66,7 +69,8 @@
   const gfxChip = () => { const m = qMode(); document.getElementById('gfxChip').textContent = m === 'auto' ? 'الرسومات: حسب قوة جهازك' : 'الرسومات: ' + QNAMES[m]; };
   gfxChip();
   // حالة البث: نفس اتصال مكتبة الألعاب المحفوظ
-  try { const s = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); if (s && s.username) { const c = document.getElementById('live'); c.classList.add('on'); c.lastChild.textContent = 'البث: @' + s.username; } } catch (e) {}
+  const liveChip = () => { try { const s = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); const c = document.getElementById('live'); c.classList.toggle('on', !!(s && s.username)); c.lastChild.textContent = s && s.username ? 'البث: @' + s.username : 'بدون بث — جرّب بالكيبورد'; } catch (e) {} };
+  liveChip(); addEventListener('storage', (e) => { if (e.key === 'agp:agp-stream-connection') liveChip(); }); addEventListener('agp:stream-connected', liveChip);
   if (!cfg.map || !MAPS.some(m => m.id === cfg.map)) cfg.map = MAPS[0].id;
   mountSettings({
     page: document.getElementById('page'), foot: document.getElementById('foot'),
