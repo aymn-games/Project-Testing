@@ -707,6 +707,7 @@ function tick(dt) {
   stepWaves(dt);
   stepBots(dt);
   stepTags();
+  hud();   // كل فريم: آخر تنظيف ما يضيع بسبب حد التحديث (60ms) ويعلق العدّاد فوق الصفر
   if (!won) stepCountdown(dt);
 
   store.pose.x = S.x; store.pose.z = S.z; store.pose.yaw = S.yaw; store.pose.speed = Math.min(1, sp / MAX_V);
