@@ -656,47 +656,50 @@ export function mountStore(el, opts = {}) {
   // ---------------------------------------------------------------- الروبوت
   const robotRoot = new THREE.Group(); scene.add(robotRoot);
   const robot = new THREE.Group(); robot.scale.setScalar(1.15); robotRoot.add(robot);
-  const pearl = new THREE.MeshPhysicalMaterial({ color: 0xf7f8fa, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const graphite = new THREE.MeshPhysicalMaterial({ color: 0x23262d, roughness: 0.35, metalness: 0.4, clearcoat: 0.6 });
-  const topGlass = new THREE.MeshPhysicalMaterial({ map: tex(cvs(256, 256, (g) => {
-    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, '#1d2633'); gr.addColorStop(1, '#0b0f15'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2; for (let rr = 40; rr < 128; rr += 22) { g.beginPath(); g.arc(128, 128, rr, 0, 7); g.stroke(); }
-    // وجه الروبوت: عيون مضيئة بلون المحل
-    const acc = '#' + accent.getHexString();
-    g.shadowColor = acc; g.shadowBlur = 18; g.fillStyle = acc;
-    for (const ex of [92, 164]) { g.beginPath(); g.roundRect(ex - 18, 128, 36, 44, 16); g.fill(); }
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.85)';
-    for (const ex of [98, 170]) { g.beginPath(); g.arc(ex, 140, 6, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '700 18px Arial'; g.textAlign = 'center'; g.fillText('AYMAN ROBO', 128, 212);
-  })), roughness: 0.06, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const ledMat = new THREE.MeshBasicMaterial({ color: accent });
+  // ألوان مصمتة وواضحة: بدون لمعة قوية تبهّت اللون، وبدون توهج ولا وميض
+  const pearl = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0 });
+  const graphite = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.55, metalness: 0.15 });
+  const accSolid = accent.clone().offsetHSL(0, 0.1, -0.12);   // لون المحل أغمق شوي عشان يبان سميك
+  // الغطاء العلوي: لون غامق مصمت
+  const topGlass = new THREE.MeshStandardMaterial({ color: 0x10141b, roughness: 0.4, metalness: 0.1 });
+  // شعار ألعاب أيمن صغير فوق الروبوت، يتقرا صح من الكاميرا اللي ورا
+  const badgeTex = tex(cvs(4, 4, () => {}));
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.12), new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, depthWrite: false }));
+  badge.visible = false;
+  { const im = new Image(); im.onload = () => { try {
+      const c = logoCut(im), W2 = 512, H2 = Math.round(512 * 0.12 / 0.34), k = Math.min(W2 / c.w, H2 / c.h), iw = c.w * k, ih = c.h * k;
+      badgeTex.image = cvs(W2, H2, (g) => g.drawImage(c.c, c.x, c.y, c.w, c.h, (W2 - iw) / 2, (H2 - ih) / 2, iw, ih));
+      badgeTex.needsUpdate = true; badge.visible = true; } catch (e) {} };
+    im.src = new URL('./ayman-logo.png', import.meta.url).href; }
+  const ledMat = new THREE.MeshBasicMaterial({ color: accSolid });
   // الجسم: مقطع مستدير الحواف
   const body = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.02], [0.425, 0.02], [0.44, 0.035], [0.445, 0.08], [0.435, 0.1], [0.415, 0.11], [0, 0.11]].map(([a, b]) => new THREE.Vector2(a, b)), 64), pearl);
   body.castShadow = true; robot.add(body);
-  const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.452, 0.452, 0.052, 64, 1, true, -Math.PI * 0.55, Math.PI * 1.1), new THREE.MeshPhysicalMaterial({ color: 0x2e323a, roughness: 0.5, side: THREE.DoubleSide }));
+  const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.452, 0.452, 0.052, 64, 1, true, -Math.PI * 0.55, Math.PI * 1.1), new THREE.MeshStandardMaterial({ color: 0x1c1f25, roughness: 0.6, side: THREE.DoubleSide }));
   bumper.position.y = 0.055; robot.add(bumper);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.447, 0.447, 0.018, 64, 1, true), new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.35, roughness: 0.4 }));
-  band.position.y = 0.088; robot.add(band);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.448, 0.448, 0.036, 64, 1, true), new THREE.MeshStandardMaterial({ color: accSolid, roughness: 0.5 }));
+  band.position.y = 0.086; robot.add(band);
   const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.454, 0.454, 0.012, 48, 1, true, -0.5, 1.0), ledMat);
   sensor.position.y = 0.062; robot.add(sensor);
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.006, 64), topGlass); top.position.y = 0.112; top.rotation.y = Math.PI; robot.add(top);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.008, 8, 72), ledMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.112; robot.add(ring);
-  const lidarG = new THREE.Group(); lidarG.position.set(0, 0.115, -0.15); robot.add(lidarG);
+  badge.rotation.set(-Math.PI / 2, 0, Math.PI); badge.position.set(0, 0.1165, -0.07); badge.renderOrder = 4; robot.add(badge);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.312, 0.018, 10, 72), ledMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.112; robot.add(ring);
+  const lidarG = new THREE.Group(); lidarG.position.set(0, 0.115, 0.15); robot.add(lidarG);
   const lidarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.105, 0.03, 32), graphite); lidarBase.position.y = 0.015; lidarG.add(lidarBase);
   const lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.045, 32), pearl); lidar.position.y = 0.05; lidar.castShadow = true; lidarG.add(lidar);
   const lidarWin = new THREE.Mesh(new THREE.CylinderGeometry(0.091, 0.091, 0.014, 32, 1, true), graphite); lidarWin.position.y = 0.05; lidarG.add(lidarWin);
   const lidarDot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), ledMat); lidarDot.position.set(0, 0.025, 0.06); lidar.add(lidarDot);
   for (const bx of [-0.06, 0.06]) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.008, 24), new THREE.MeshPhysicalMaterial({ color: 0x9aa0a8, roughness: 0.3, clearcoat: 1 }));
-    b.position.set(bx, 0.117, 0.16); robot.add(b);
+    b.position.set(bx, 0.117, -0.235); robot.add(b);
   }
-  const statusLed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.004, 0.012), ledMat); statusLed.position.set(0, 0.118, 0.21); robot.add(statusLed);
+  const statusLed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.004, 0.012), ledMat); statusLed.position.set(0, 0.118, 0.265); statusLed.scale.x = 0.8; robot.add(statusLed);
   // الفرش الجانبية
   const brushes = [];
   const bristleMat = new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.8 });
   for (const sx of [-1, 1]) {
     const b = new THREE.Group(); b.position.set(sx * 0.38, 0.022, 0.32);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.018, 16), new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4 })); b.add(hub);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.018, 16), new THREE.MeshStandardMaterial({ color: accSolid, roughness: 0.5 })); b.add(hub);
     for (let k = 0; k < 4; k++) {
       const arm = new THREE.Group(); arm.rotation.y = k * Math.PI / 2; b.add(arm);
       for (let j = -2; j <= 2; j++) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.009, 0.011), bristleMat); br.position.x = 0.23; br.rotation.y = j * 0.06; arm.add(br); }
@@ -860,9 +863,9 @@ export function mountStore(el, opts = {}) {
     bot: { make: () => robot.clone(true), size: 0.42, tagY: 0.35 },
     mop: { make: makeMop, size: 0.8, tagY: 1.05 },
     scrubber: { make: makeScrubber, size: 0.75, tagY: 0.85 },
-    purple: { make: tintBot(0xb9a3ff), size: 0.5, tagY: 0.4 },
-    blue: { make: tintBot(0x7fd3ff), size: 0.6, tagY: 0.45 },
-    gold: { make: tintBot(0xffc93a, { metalness: 0.6, roughness: 0.25 }), size: 0.75, tagY: 0.5 },
+    purple: { make: tintBot(0x7c4dff), size: 0.5, tagY: 0.4 },
+    blue: { make: tintBot(0x1e90ff), size: 0.6, tagY: 0.45 },
+    gold: { make: tintBot(0xffb300, { metalness: 0.35, roughness: 0.35 }), size: 0.75, tagY: 0.5 },
   };
   function miniBot(x, z, shape = 'bot') {
     const sp = HELPER[shape] || HELPER.bot, m = sp.make(); m.scale.setScalar(0.001);
@@ -925,7 +928,6 @@ export function mountStore(el, opts = {}) {
     robotRoot.position.set(pose.x, 0, pose.z); robotRoot.rotation.y = pose.yaw;
     brushes.forEach(b => b.rotation.y += b.userData.dir * dt * (10 + 25 * pose.speed));
     lidar.rotation.y += dt * 7;
-    ledMat.color.copy(accent).multiplyScalar(0.75 + 0.25 * Math.sin(t * 3));
 
     for (let i = 0; i < PN; i++) {
       const p = parts[i]; if (p.life <= 0) continue;

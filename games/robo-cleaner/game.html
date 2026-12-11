@@ -114,6 +114,18 @@
   #setBtn svg { width: 16px; height: 16px; }
   #setBtn:hover { border-color: var(--agp-accent); color: var(--agp-accent); }
   @media (max-width: 640px) { #setBtn { font-size: 12px; padding: 5px 10px; gap: 4px; } #leftbar { gap: 6px; } }
+  /* زر الصوت: يفتح شريط مستوى الصوت تحته */
+  #sndBtn { pointer-events: auto; display: inline-grid; place-items: center; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #sndBtn svg { width: 16px; height: 16px; display: block; }
+  #sndBtn:hover, #sndBtn[aria-expanded="true"] { border-color: var(--agp-accent); color: var(--agp-accent); }
+  #sndBtn.muted { color: #ffb0a8; }
+  #sndPop { position: absolute; top: calc(100% + 8px); left: 0; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(14,16,20,.88); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 8px 24px rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); direction: ltr; pointer-events: auto; }
+  #sndMute { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
+  #sndMute svg { width: 16px; height: 16px; }
+  #sndMute.muted { color: #ffb0a8; border-color: rgba(255,74,61,.5); }
+  #sndRange { width: 150px; accent-color: var(--agp-accent); }
+  #sndOut { min-width: 40px; text-align: center; font-family: "Rubik", sans-serif; font-weight: 800; font-size: 13px; }
+  @media (max-width: 640px) { #sndBtn { padding: 5px 8px; } #sndRange { width: 110px; } #sndPop { top: calc(100% + 6px); } }
   /* أسفل الشاشة: مستوى الرسومات */
   #gfx { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: rgba(14,16,20,.55); color: rgba(255,255,255,.78); font-size: 12px; white-space: nowrap; }
   #gfx b { color: var(--agp-accent); font-weight: 700; }
@@ -142,7 +154,7 @@
 <body>
 <div id="stage"></div>
 <div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div><div id="pz" hidden>اللعبة متوقفة مؤقتاً</div></div>
-<div id="leftbar"><button id="pauseBtn" type="button" aria-pressed="false"></button><button id="setBtn" type="button"></button></div>
+<div id="leftbar"><button id="pauseBtn" type="button" aria-pressed="false"></button><button id="setBtn" type="button"></button><button id="sndBtn" type="button" aria-label="الصوت" aria-expanded="false" aria-controls="sndPop"></button><div id="sndPop" hidden><button id="sndMute" type="button"></button><input id="sndRange" type="range" min="0" max="100" step="5" dir="ltr" aria-label="مستوى الصوت"><output id="sndOut"></output></div></div>
 <div id="tags"></div>
 <div id="topbar"><img src="ayman-logo.png" alt="ألعاب أيمن" onerror="this.hidden=true"><button id="exitBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button></div>
 <aside id="helpers" class="side good" aria-label="المساعدين"><h2>المساعدين</h2><ul></ul></aside>

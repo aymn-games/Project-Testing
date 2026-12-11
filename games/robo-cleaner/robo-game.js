@@ -693,7 +693,7 @@ function tick(dt) {
     S.x = nx; S.z = nz;
     if (!won) cleaned += cleanAt(S.x, S.z, CLEAN_R);
   }
-  if (hit && sp > 2.5 && !auto) { store.bump(0.06); S.v *= 0.5; play('bump', { gap: 350, vol: 0.55, jitter: 0.2 }); }
+  if (hit && sp > 2.5 && !auto) { store.bump(0.06); S.v *= 0.5; }
   vacuum(Math.min(1, sp / MAX_V), cleaned > 0, !won && !paused);
   if (cleaned) { store.puff(S.x + Math.sin(S.yaw) * 0.3, S.z + Math.cos(S.yaw) * 0.3, Math.min(5, 1 + cleaned / 15), 0.55); hud(); }
   stepWaves(dt);
@@ -817,6 +817,7 @@ function win() {
 // -------------------------------------------------------------- الأحداث
 addEventListener('keydown', (e) => {
   if (settings && settings.isOpen) return;   // شاشة الإعدادات مفتوحة: الكيبورد للكتابة بس
+  if (e.target && e.target.closest && e.target.closest('#sndPop')) return;   // شريط الصوت: الأسهم تغيّر المستوى
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   // تجربة بدون بث: 1 وردة، 2 قلبي بين يديك، 3 زرافة، 4 مجرة، 5 الغوص مع الحيتان، 6 أسد، 7 = 100 تكبيسة
@@ -850,7 +851,7 @@ $('exitBtn').onclick = () => askExit(true);
 $('exitYes').onclick = leave;
 $('exitNo').onclick = () => askExit(false);
 exitAsk.addEventListener('pointerdown', (e) => { if (e.target === exitAsk) askExit(false); });
-addEventListener('keydown', (e) => { if (e.code === 'Escape' && !(settings && settings.isOpen)) askExit(exitAsk.hidden); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('sndPop').hidden) { $('sndPop').hidden = true; $('sndBtn').setAttribute('aria-expanded', 'false'); return; } if (e.code === 'Escape' && !(settings && settings.isOpen)) askExit(exitAsk.hidden); });
 $('autoBtn').onclick = (e) => { setAuto(!auto); e.currentTarget.blur(); };
 // صوت نقرة لأزرار الواجهة (الإيقاف والإعدادات لها أصواتها)
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, .rs-pill, .rs-toggle, .rs-chip'); if (b && !b.closest('#pauseBtn, #setBtn')) play('click', { gap: 60, vol: 0.6 }); }, true);
@@ -906,11 +907,27 @@ const settings = mountSettings({
     document.body.classList.toggle('settings-open', on);
     if (on) play('settings', { gap: 200, vol: 0.8 });
     if (on) { pausedBySettings = !paused; setPause(true); }
-    else { if (pausedBySettings) setPause(false); pausedBySettings = false; $('setBtn').focus({ preventScroll: true }); $('setBtn').blur(); }
+    else { sndSync(); if (pausedBySettings) setPause(false); pausedBySettings = false; $('setBtn').focus({ preventScroll: true }); $('setBtn').blur(); }
   },
 });
 $('setBtn').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات';
-$('setBtn').onclick = () => settings.open('live');
+$('setBtn').onclick = () => { $('sndPop').hidden = true; $('sndBtn').setAttribute('aria-expanded', 'false'); settings.open('live'); };
+// زر الصوت فوق: يفتح شريط المستوى + زر كتم
+const SND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+function sndSync() {
+  const on = sound.on && sound.vol > 0, ic = on ? SND_ON : SND_OFF;
+  $('sndBtn').innerHTML = ic; $('sndBtn').classList.toggle('muted', !on);
+  $('sndMute').innerHTML = ic; $('sndMute').classList.toggle('muted', !on); $('sndMute').setAttribute('aria-label', on ? 'كتم الصوت' : 'تشغيل الصوت');
+  $('sndRange').value = Math.round(sound.vol * 100); $('sndOut').textContent = (on ? $('sndRange').value : 0) + '%';
+}
+$('sndBtn').onclick = (e) => { sndSync(); const p = $('sndPop'); p.hidden = !p.hidden; $('sndBtn').setAttribute('aria-expanded', String(!p.hidden)); e.currentTarget.blur(); };
+$('sndRange').oninput = () => { const v = $('sndRange').value / 100; sound.set({ vol: v, on: v > 0 }); sndSync(); };
+$('sndRange').onchange = () => play('click', { gap: 0 });
+$('sndRange').addEventListener('pointerup', () => $('sndRange').blur());
+$('sndMute').onclick = () => { const on = sound.on && sound.vol > 0; sound.set(on ? { on: false } : { on: true, vol: sound.vol > 0 ? sound.vol : 0.8 }); sndSync(); if (!on) play('click', { gap: 0 }); };
+document.addEventListener('pointerdown', (e) => { const p = $('sndPop'); if (!p.hidden && !(e.target.closest && e.target.closest('#sndPop, #sndBtn'))) { p.hidden = true; $('sndBtn').setAttribute('aria-expanded', 'false'); } });
+sndSync();
 
 try {
   store = mountStore($('stage'), { accent: getComputedStyle(document.body).getPropertyValue('--agp-accent').trim(), onTick: tick, onQuality: qualityNote });
