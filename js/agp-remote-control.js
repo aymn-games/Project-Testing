@@ -207,10 +207,15 @@
         var c = findCommand(cmdWord);
         if (!c) return { ok: false, msg: 'أمر غير معروف — اكتب !اوامر' };
         var res;
+        // نوافذ المتصفح (confirm/alert) تطلع على جهاز البث وتوقف الأمر لين الستريمر نفسه يضغط «حسناً».
+        // المتحكم عن بعد بعيد عن الجهاز وأكّد من جواله أصلاً، فأثناء تنفيذ أمره: التأكيد = نعم، والتنبيه ما يطلع.
+        var oc = window.confirm, oa = window.alert;
+        window.confirm = function () { return true; };
+        window.alert = function (m) { AGP.log('Remote control: alert skipped', m); };
         try { res = c.run(arg, { user: user, payload: payload || null }); } catch (e) {
             AGP.log('Remote control: command failed', e);
             res = { ok: false, msg: 'تعذّر تنفيذ الأمر' };
-        }
+        } finally { window.confirm = oc; window.alert = oa; }
         schedulePush(200);
         if (res == null) return null;
         return typeof res === 'string' ? { ok: true, msg: res } : res;

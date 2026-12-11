@@ -779,9 +779,24 @@
         var incoming = function () { return state.incoming.filter(function (inv) { return inv.game === GAME; }); };
         var invLabel = function (inv) { return inv.other.name + ' @' + inv.other.tiktok; };
         var clickTop = function (sel) { var el = $('top-grid').querySelector(sel); if (!el || el.disabled) return false; el.click(); return true; };
+        // قبول/رفض من الجوال: نفس زر الدعوة بالضبط، بس الخطأ (لو الخادم رفض) يطلع بالجوال بدل نافذة alert
+        // على جهاز البث — نافذة تنتظر الستريمر نفسه يضغط «حسناً» وهو بعيد عن الجهاز.
+        var rcErr = null;
+        var respondRemote = function (inv, accept) {
+            var el = $('top-grid').querySelector('[data-act="' + (accept ? 'accept' : 'decline') + '"][data-id="' + inv.id + '"]');
+            if (!el || el.disabled) return false;
+            el.disabled = true; rcErr = null;
+            A.challengeRespond(inv.id, accept).then(function (r) {
+                if (!(r && r.success)) rcErr = { msg: ERRORS[r && r.error] || 'تعذّر الرد على الدعوة.', until: Date.now() + 15000 };
+                if (accept && r && r.success) { state.guest = { team2: '', followersOnly: false }; msgLocked = false; }
+                poll(true);
+            });
+            return true;
+        };
         RC.attach({ game: 'penalty', page: 'بلنتي — الإعدادات',
             status: function () {
                 if (state.gate) return 'سجّل دخولك أول';
+                if (rcErr && Date.now() < rcErr.until) return '⚠️ ' + rcErr.msg;
                 var o = openOut(), j = guestMode(), t = MODE_TEXT[state.view] || '';
                 if (j) return 'تحدي ' + j.other.name + ' · ' + (j.status === 'ready' ? 'جاهز ✓ بانتظار المنشئ' : 'جهّز فريقك');
                 if (o) return 'دعوتك لـ ' + o.other.name + ' · ' + ({ pending: 'بانتظار الرد', setup: 'يجهّز إعداداته', ready: 'جاهز ✓ — ادخل اللوبي' }[o.status] || o.status);
@@ -801,12 +816,12 @@
                   when: function () { return !state.gate && !guestMode() && incoming().length > 0; }, pick: function () { return incoming().map(invLabel); },
                   run: function (arg) { var list = incoming(), inv = list.length === 1 && !String(arg || '').trim() ? list[0] : findBy(list, arg, invLabel);
                       if (!inv) return { ok: false, msg: 'ما لقيت دعوة من هذا الستريمر' };
-                      return clickTop('[data-act="accept"][data-id="' + inv.id + '"]') ? 'قبلت دعوة ' + inv.other.name : { ok: false, msg: 'الدعوة ما عادت متاحة' }; } },
+                      return respondRemote(inv, true) ? 'قبلت دعوة ' + inv.other.name : { ok: false, msg: 'الدعوة ما عادت متاحة' }; } },
                 { names: ['رفض', 'ارفض'], args: '<اسم الستريمر>', label: 'رفض دعوة', icon: '✖', tone: 'danger', section: 'دعوات وصلتك',
                   when: function () { return !state.gate && !guestMode() && incoming().length > 0; }, pick: function () { return incoming().map(invLabel); },
                   run: function (arg) { var list = incoming(), inv = list.length === 1 && !String(arg || '').trim() ? list[0] : findBy(list, arg, invLabel);
                       if (!inv) return { ok: false, msg: 'ما لقيت دعوة من هذا الستريمر' };
-                      return clickTop('[data-act="decline"][data-id="' + inv.id + '"]') ? 'رفضت دعوة ' + inv.other.name : { ok: false, msg: 'الدعوة ما عادت متاحة' }; } },
+                      return respondRemote(inv, false) ? 'رفضت دعوة ' + inv.other.name : { ok: false, msg: 'الدعوة ما عادت متاحة' }; } },
                 // دعوتك
                 { names: ['الغاء الدعوة', 'إلغاء الدعوة'], label: 'إلغاء الدعوة', icon: '✖', tone: 'danger', confirm: 'تلغي الدعوة؟', section: 'دعوتك',
                   when: function () { return !guestMode() && !!openOut(); }, run: function () { var o = openOut(); return clickTop('[data-cancel]') ? 'ألغيت دعوة ' + o.other.name : { ok: false, msg: 'ما فيه دعوة مفتوحة' }; } },
