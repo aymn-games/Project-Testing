@@ -22,6 +22,10 @@ let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 
 // العدّاد يبدأ من مليون بالضبط: كل خلية وسخة = (مليون ÷ عدد خلايا الأرضية) نقطة
 let unit = 1, baseCells = 1;   // baseCells: خلايا الوساخة ببداية الجولة (رقم العدّاد الإجمالي ÷ عليها = قيمة الخلية)
 const shownCount = (cells) => Math.round(cells * unit);
+// رصيد المساعدين: لو المساعد أكبر من الوساخة الباقية، الزيادة تنحفظ والعدّاد ينزل تحت الصفر (بالسالب).
+// أي تخريب بعدها ياكل من الرصيد أول، وما ينرش طين إلا اللي زاد عليه. (بالخلايا مثل dirtLeft)
+let credit = 0;
+const leftCells = () => dirtLeft - credit;   // الرقم اللي يطلع بالعدّاد
 const S = { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 };
 const keys = new Set();
 const joy = { x: 0, y: 0 };
@@ -130,23 +134,28 @@ function freeSpotNear(minD, maxD) {
 let pendingDrops = 0;
 const pendingAdds = [], recentAdds = [];
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
-function dirtAdd(amount, who, label, img = '') {
+function dirtAdd(amount, who, label, img = '', opt = {}) {
   if (won || !grid) return;
   if (ban) ban.fill(0);
-  const { W, H, RES } = M, target = Math.max(1, Math.round(amount / unit));
+  const { W, H, RES } = M;
+  let target = Math.max(1, Math.round(amount / unit));
+  // فيه رصيد بالسالب؟ التخريب ياكل منه أول (إلا لو هذا تخريب راجع من الحفظ وانخصم من قبل)
+  if (!opt.replay && credit > 0) { const a = Math.min(credit, target); credit -= a; target -= a; shown = -1; hud(true); saveSoon(); }
+  const net = target * unit, showAmt = opt.show != null ? opt.show : amount;
   const Rt = Math.sqrt(target / Math.PI);                    // نصف قطر البقعة (بالخلايا)
   const size = Math.min(1.5, 0.55 + 0.4 * Math.log10(Math.max(1, amount / 1000)));   // أصغر، ويكبر مع قيمة الهدية
   const reachM = Math.max(1.3, Math.min(14, Rt * 1.25 / RES));
   const p = freeSpotNear(3.2 + size * 0.8, 4.2 + size * 1.2);   // قدّام المكنسة بمسافة
   // صورة المخرّب تبقى لين تنشفط كل الوساخة اللي أضافها
   let mine = null, mineW = null, ptr = 0; const rnd = round;
-  pendingDrops++;
-  const pend = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount, who, label, img }; pendingAdds.push(pend);   // للحفظ: لو انقطعت الصفحة قبل الرش يرجع يطلع
+  const real = target > 0;   // انخصم كله من الرصيد؟ الحمّام يطلع بس ما يرش طين ولا يلغي العد التنازلي
+  if (real) pendingDrops++;
+  const pend = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount: showAmt, net, who, label, img }; if (real) pendingAdds.push(pend);   // للحفظ: لو انقطعت الصفحة قبل الرش يرجع يطلع
   play('announce-bad', { gap: 250, vol: 0.75 }); play('toilet-up', { gap: 150, vol: 0.9, jitter: 0.1 });
   const fxd = store.toilet(p.x, p.z, size, reachM, () => {
-    pendingDrops--; const pi = pendingAdds.indexOf(pend); if (pi >= 0) pendingAdds.splice(pi, 1);
-    pend.at = Date.now(); recentAdds.push(pend);   // لين تنحفظ الأرضية بعد الرش
+    if (real) { pendingDrops--; const pi = pendingAdds.indexOf(pend); if (pi >= 0) pendingAdds.splice(pi, 1); pend.at = Date.now(); recentAdds.push(pend); }   // لين تنحفظ الأرضية بعد الرش
     if (won) return;
+    if (!real) { mine = new Int32Array(0); play('splat', { gap: 120, vol: 0.5, jitter: 0.12 }); return; }
     play('splat', { gap: 120, vol: 1, jitter: 0.12 }); play('flush', { gap: 400, vol: 0.55 });
     const c0x = Math.floor((p.x + HX) * RES), c0z = Math.floor((p.z + HZ) * RES);
     const ph = [0, 0, 0, 0].map(() => Math.random() * 7);
@@ -187,7 +196,7 @@ function dirtAdd(amount, who, label, img = '') {
     return left <= Math.max(3, Math.floor(mine.length * 0.04)); })();
     if (end) fxd.hold = false;   // الحمّام يختفي مع صورة المخرّب
     return end;
-  } }, who, 'bad', img, '+' + Math.round(amount).toLocaleString('en-US'));
+  } }, who, 'bad', img, '+' + Math.round(showAmt).toLocaleString('en-US'));
 }
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
@@ -223,12 +232,21 @@ function matchGift(p) {
 const waves = [];
 const bots = [], MAX_BOTS = 6;
 const SLOTS = [[1.1, 2.8], [-1.1, 2.8], [2.1, 3.5], [-2.1, 3.5], [0, 4.4], [1.2, 5.2]];   // [يمين/يسار، قدّام] نسبة للمكنسة — قدّامها بمسافة عشان تبان صورة المساعد
-function helpClean(amount, who, label, img = '', shape = 'bot') {
+function helpClean(amount, who, label, img = '', shape = 'bot', opt = {}) {
   if (won || !grid) return;
   const all = amount === 'all';
   if (all) play('lion', { gap: 500 }); else { play('bot-spawn', { gap: 150, vol: 0.8, jitter: 0.1 }); play('announce-good', { gap: 250, vol: 0.7 }); }
   const amt = all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US');
-  const units = all ? Infinity : Math.max(1, Math.round(amount / unit));
+  let units = all ? Infinity : Math.max(1, Math.round(amount / unit));
+  if (!all && !opt.replay) {
+    // أكبر من الوساخة الباقية (بعد اللي حاجزينه المساعدين الثانيين)؟ الزيادة رصيد بالسالب
+    if (bots.some(b => b.all)) { credit += units; units = 0; }
+    else {
+      const avail = Math.max(0, dirtLeft - bots.reduce((t, b) => t + Math.max(0, b.left), 0));
+      if (units > avail) { credit += units - avail; units = avail; }
+    }
+    shown = -1; hud(true); saveSoon();
+  }
   // كثرت المكانس؟ نضيف الكمية لأقلها شغل بدل مكنسة جديدة
   if (bots.length >= MAX_BOTS && !all) {
     const b = bots.reduce((m, x) => (x.left < m.left ? x : m), bots[0]);
@@ -296,12 +314,13 @@ function stepBots(dt) {
     b.h.set(b.x, b.z, b.yaw, mv / Math.max(dt, 1e-3));
     if (won || b.done) continue;
     const budget = b.all ? Math.max(1, b.rate * dt, dirtLeft * dt / 2.5) : Math.min(b.left, Math.max(1, b.rate * dt));   // الكل: يلحق على أي تخريب نزل بعده
-    const r = suckAround(b, budget);
+    const r = budget > 0 ? suckAround(b, budget) : { got: 0, exhausted: dirtLeft <= 0 };
     if (r.got) { hud(); if (Math.random() < 0.5) store.puff(b.x, b.z, 2, 0.4, 0.4); }
     if (!b.all) b.left -= r.got;
     // مكنسة «الكل» (الأسد) ما تمشي وفيه تخريب بالطريق (سطل نازل أو طين ينتشر): تنتظره وتنظفه بعد
     const incoming = pendingDrops > 0 || waves.length > 0;
-    if ((!b.all && b.left <= 0) || (b.all ? (r.exhausted || dirtLeft <= 0) && !incoming : r.exhausted || dirtLeft <= 0)) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
+    if (!b.all && b.left > 0 && (r.exhausted || dirtLeft <= 0)) { credit += b.left; b.left = 0; shown = -1; hud(true); }   // ما لقى وساخة كفاية: الباقي رصيد
+    if ((!b.all && b.left <= 0 && b.t > 1.2) || (b.all ? (r.exhausted || dirtLeft <= 0) && !incoming : r.exhausted || dirtLeft <= 0) && (b.all || b.t > 1.2)) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
   }
 }
 function stepWaves(dt) {
@@ -569,7 +588,7 @@ function snapshot() {
   if (!grid || !startedAt || won) return null;
   const now = Date.now();
   return {
-    v: 1, id: roundId, t: now, map: cfg.map, W: M.W, H: M.H, grid, dirtLeft, baseCells, round,
+    v: 1, id: roundId, t: now, map: cfg.map, W: M.W, H: M.H, grid, dirtLeft, credit, baseCells, round,
     elapsed: now - startedAt - (paused ? now - pausedAt : 0),
     S: { x: S.x, z: S.z, yaw: S.yaw },
     players: [...match.players.values()], likeBank, likeName,
@@ -582,7 +601,7 @@ function snapshot() {
 let saveT = 0;
 function saveMeta(sv) {
   const { grid: _g, waves: _w, ...meta } = sv;
-  try { localStorage.setItem(SAVE_META, JSON.stringify({ ...meta, shown: shownCount(dirtLeft) })); } catch (e) {}
+  try { localStorage.setItem(SAVE_META, JSON.stringify({ ...meta, shown: shownCount(leftCells()) })); } catch (e) {}
 }
 function saveNow(metaOnly) {
   const sv = snapshot(); if (!sv) return;
@@ -618,6 +637,7 @@ async function restoreRound() {
     M.touch();
     baseCells = sv.baseCells || 1; unit = cfg.startCount / baseCells;
     dirtLeft = 0; for (let i = 0; i < grid.length; i++) if (grid[i] >= 2) dirtLeft += grid[i] - 1;
+    credit = Math.max(0, Number(sv.credit) || 0);
     roundId = sv.id || roundId;
     round = (sv.round || 0) + 1; won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
     Object.assign(S, { x: sv.S.x, z: sv.S.z, yaw: sv.S.yaw, v: 0, w: 0, vx: 0, vz: 0 });
@@ -628,8 +648,8 @@ async function restoreRound() {
     store.snapCamera();
     shown = -1; hud(true);
     // المساعدين اللي ما خلصوا، والتخريب اللي ما وصل الأرض: يرجعون يكمّلون
-    for (const b of sv.bots || []) { const m = b.meta || {}; helpClean(b.left === 'all' ? 'all' : b.left * unit, m.who || { name: 'مساعد' }, m.label || '', m.img || '', m.shape || 'bot'); }
-    for (const a of sv.adds || []) dirtAdd(a.amount, a.who || { name: 'مخرّب' }, a.label || '', a.img || '');
+    for (const b of sv.bots || []) { const m = b.meta || {}; helpClean(b.left === 'all' ? 'all' : b.left * unit, m.who || { name: 'مساعد' }, m.label || '', m.img || '', m.shape || 'bot', { replay: true }); }
+    for (const a of sv.adds || []) dirtAdd(a.net != null ? a.net : a.amount, a.who || { name: 'مخرّب' }, a.label || '', a.img || '', { replay: a.net != null, show: a.amount });
     const el = $('qnote'); if (el) { el.textContent = 'رجعت الجولة المحفوظة ✓'; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); }
     flushEv();
     return true;
@@ -664,7 +684,7 @@ function start() {
   waves.length = 0; round++;
   if (ban) ban.fill(0); path = []; planT = 0;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
-  dirtyAll(); shown = -1; hud(true);
+  credit = 0; dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
   startedAt = Date.now(); roundId = startedAt.toString(36) + Math.random().toString(36).slice(2, 6);
   mileMark = -1;
@@ -737,13 +757,13 @@ function kbHint(mv) {
 let shown = -1, hudT = 0;
 function hud(force) {
   const now = performance.now(); if (!force && now - hudT < 60) return; hudT = now;
-  const val = shownCount(dirtLeft);
+  const val = shownCount(leftCells());
   if (val === shown) return;
   const el = $('count');
   if (shown >= 0 && val > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
   shown = val; el.textContent = val.toLocaleString('en-US');
   // كل 50,000 تنقص من العدّاد: صوت عملات
-  const m = Math.floor(val / 50000);
+  const m = Math.floor(Math.max(0, val) / 50000);
   if (mileMark >= 0 && m < mileMark && !won) play('milestone', { gap: 400, vol: 0.7 });
   mileMark = m;
 }
@@ -1137,7 +1157,7 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
+  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;
