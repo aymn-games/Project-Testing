@@ -55,4 +55,4 @@ export function loadCfg() {
 }
 export function saveCfg(cfg) { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
 // الخرائط: الحين ماب وحد (السوبر ماركت)، والباقي «قريباً» بشاشة الإعدادات
-export const MAPS = [{ id: 'supermarket', name: 'السوبر ماركت', sub: 'محل كبير 96×64 م، 16 رف وثلاجات وكاشيرات', img: 'maps/supermarket.jpg' }];
+export const MAPS = [{ id: 'supermarket', name: 'السوبر ماركت', sub: 'محل كبير 72×48 م، 12 رف وثلاجات وكاشيرات', img: 'maps/supermarket.jpg' }];

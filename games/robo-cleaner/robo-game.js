@@ -89,6 +89,11 @@ function dirtyAll() {
     if (grid[i]) { if (!nz || nz[i] <= thr) { grid[i] = 2; dirtLeft++; } else grid[i] = 1; }
     paint(i, r, c);
   }
+  // مكان الروبوت بالبداية نظيف من الأول: عشان العدّاد يبدأ من الرقم بالضبط (مليون) وما ينقص قبل ما يتحرك
+  { const r0 = Math.ceil(CLEAN_R * RES) + 1, c0 = Math.floor((S.x + HX) * RES), q0 = Math.floor((S.z + HZ) * RES);
+    for (let r = q0 - r0; r <= q0 + r0; r++) for (let c = c0 - r0; c <= c0 + r0; c++) {
+      if (r < 0 || r >= H || c < 0 || c >= W || (r - q0) ** 2 + (c - c0) ** 2 > r0 * r0) continue;
+      const i = r * W + c; if (grid[i] >= 2) { dirtLeft -= grid[i] - 1; grid[i] = 1; paint(i, r, c); } } }
   baseCells = Math.max(1, dirtLeft); unit = cfg.startCount / baseCells;
   M.touch();
 }
@@ -290,11 +295,13 @@ function stepBots(dt) {
     if (mv > 0.004) { let dy = Math.atan2(b.x - px, b.z - pz) - b.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); b.yaw += dy * Math.min(1, dt * 10); }
     b.h.set(b.x, b.z, b.yaw, mv / Math.max(dt, 1e-3));
     if (won || b.done) continue;
-    const budget = b.all ? Math.max(1, b.rate * dt) : Math.min(b.left, Math.max(1, b.rate * dt));
+    const budget = b.all ? Math.max(1, b.rate * dt, dirtLeft * dt / 2.5) : Math.min(b.left, Math.max(1, b.rate * dt));   // الكل: يلحق على أي تخريب نزل بعده
     const r = suckAround(b, budget);
     if (r.got) { hud(); if (Math.random() < 0.5) store.puff(b.x, b.z, 2, 0.4, 0.4); }
     if (!b.all) b.left -= r.got;
-    if ((!b.all && b.left <= 0) || r.exhausted || dirtLeft <= 0) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
+    // مكنسة «الكل» (الأسد) ما تمشي وفيه تخريب بالطريق (سطل نازل أو طين ينتشر): تنتظره وتنظفه بعد
+    const incoming = pendingDrops > 0 || waves.length > 0;
+    if ((!b.all && b.left <= 0) || (b.all ? (r.exhausted || dirtLeft <= 0) && !incoming : r.exhausted || dirtLeft <= 0)) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
   }
 }
 function stepWaves(dt) {
@@ -388,6 +395,9 @@ function dupe(p, extra) {
 const combos = new Map();
 function giftTimes(p) {
   const n = Math.max(1, Math.min(999, Number(p.repeatCount ?? p.repeat_count ?? p.giftCount) || 1));
+  // خادم المنصة يرسل حدث واحد نهائي لكل كومبو بعدده الكامل (بدون repeatEnd): نطبّق العدد كامل.
+  // التجميع بالفرق للأحداث الخام اللي توصل بالتسلسل (فيها repeatEnd) بس، وإلا كومبو ثاني خلال 10 ثواني كان ينحسب ناقص
+  if (p.repeatEnd === undefined && p.repeat_end === undefined) return n;
   const end = !!(p.repeatEnd ?? p.repeat_end), now = performance.now();
   if (combos.size > 2000) combos.clear();
   const key = [p.userId ?? p.uniqueId ?? p.name, p.giftId ?? giftKey(p.giftName), p.groupId ?? ''].join('|'), last = combos.get(key), prev = last && now - last.t < 10000 ? last.n : 0;
@@ -403,7 +413,7 @@ function onGift(p) {
   let m = matchGift(q);
   if (!m) {   // هدية مو بالقائمتين: تساعد حسب قيمتها بالعملات (لو مفعّلة بالإعدادات)
     if (!cfg.other.on) return;
-    const coins = Number(q.diamondCount ?? q.diamond_count ?? (q.gift && (q.gift.diamondCount ?? q.gift.diamond_count)) ?? q.coins) || 0;
+    const coins = Number(q.giftValue ?? q.diamondCount ?? q.diamond_count ?? (q.gift && (q.gift.diamondCount ?? q.gift.diamond_count)) ?? q.coins) || 0;   // giftValue = سعر الهدية الواحدة من خادم المنصة
     const pic = [q.giftPictureUrl, q.giftImageUrl, q.giftImage, q.gift && q.gift.image].find(u => typeof u === 'string' && /^https?:/.test(u)) || '';
     m = { kind: 'good', g: { label: String(q.giftName || 'هدية'), amount: Math.max(OTHER_MIN, coins * cfg.other.perCoin), shape: 'bot', pic } };
   }
@@ -825,11 +835,18 @@ function win() {
 }
 
 // -------------------------------------------------------------- الأحداث
+function testKeys() {
+  if (/[?&]test\b/.test(location.search)) return true;
+  try { const c = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); return !(c && c.username); } catch (e) { return true; }
+}
 addEventListener('keydown', (e) => {
   if (settings && settings.isOpen) return;   // شاشة الإعدادات مفتوحة: الكيبورد للكتابة بس
   if (e.target && e.target.closest && e.target.closest('#sndPop')) return;   // شريط الصوت: الأسهم تغيّر المستوى
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
+  // أزرار التجربة (هدايا وهمية وR جولة جديدة) تشتغل بس بدون بث مربوط (أو ?test بالرابط)، وبدون تكرار ضغطة مطوّلة:
+  // ضغطة بالغلط أثناء البث كانت تطلّع أسد وهمي أو تصفّر الجولة
+  if (e.repeat || !testKeys()) { if (e.code === 'KeyP' && !e.repeat) setPause(!paused); if (e.code === 'KeyT' && !e.repeat) setAuto(!auto); if (e.code === 'KeyV' && !e.repeat && store) setView(store.view + 1); if (e.code === 'KeyG' && !e.repeat) store.quality.cycle(); return; }
   // تجربة بدون بث: 1 وردة، 2 قلبي بين يديك، 3 زرافة، 4 مجرة، 5 الغوص مع الحيتان، 6 أسد، 7 = 100 تكبيسة
   // المخرّبين: 8 فولو، 9 تيك توك، 0 قلب وأيادي، - بندقية المال، = قنديل البحر، Backspace لقاء المستقبل
   const test = { Digit1: 'Rose', Digit2: 'Heart In Your Hands', Digit3: 'Giraffe', Digit4: 'Galaxy', Digit5: 'Diving with Whales', Digit6: 'Lion' }[e.code];
@@ -973,7 +990,6 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  try { if (!localStorage.getItem('robo-sabotage-demo-2')) { localStorage.setItem('robo-sabotage-demo-2', '1'); setTimeout(() => onGift({ id: 'test', name: 'تجربة', giftName: 'Money Gun' }), 1500); } } catch (e) {}
   window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
 } catch (err) {
   console.error(err);
