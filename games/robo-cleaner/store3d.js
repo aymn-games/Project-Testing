@@ -102,7 +102,7 @@ function fridgeTex() {
   });
 }
 // أطلس تغليف المنتجات: 8×8 تصاميم (4 لكل قسم). نوعين: علب كرتون، وملصقات قوارير/علب معدن.
-const AT = 8, CELL = 160;
+const AT = 8, CELL = 192;
 function drawAtlas(kind) {
   return cvs(AT * CELL, AT * CELL, (g) => {
     for (let i = 0; i < AT * AT; i++) {
@@ -113,30 +113,59 @@ function drawAtlas(kind) {
       const brand = BRANDS[Math.floor(R() * BRANDS.length)], acc = ['#ffffff', '#ffd60a', '#111111', '#e63946'][Math.floor(R() * 4)];
       g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip();
       g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const noise = (a) => { for (let k = 0; k < 140; k++) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},${a * R()})`; g.fillRect(x + R() * S, y + R() * S, 1 + R() * 2, 1 + R() * 2); } };
+      const lines = (lx, ly, lw, n, col) => { g.fillStyle = col; for (let k = 0; k < n; k++) g.fillRect(lx, ly + k * S * .028, lw * (0.55 + R() * 0.45), S * .012); };
+      const barcode = (bx, by, bw, bh) => { g.fillStyle = '#fff'; g.fillRect(bx, by, bw, bh); g.fillStyle = '#111'; for (let k = 2; k < bw - 2;) { const t = 1 + Math.floor(R() * 2.5); g.fillRect(bx + k, by + 2, t, bh - 4); k += t + 1 + Math.floor(R() * 2); } };
+      const photo = (cx, cy, r) => {   // صورة منتج: صحن/فاكهة بتظليل كروي
+        const t = (i + Math.floor(R() * 3)) % 4;
+        if (t === 0) { const pg = g.createRadialGradient(cx - r * .2, cy - r * .3, r * .1, cx, cy, r); pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#d9d4c8'); g.fillStyle = pg; g.beginPath(); g.ellipse(cx, cy, r, r * .62, 0, 0, 7); g.fill();
+          for (let k = 0; k < 14; k++) { const fx = cx + (R() - .5) * r * 1.2, fy = cy + (R() - .5) * r * .6; const fg = g.createRadialGradient(fx - 2, fy - 2, 1, fx, fy, r * .16); fg.addColorStop(0, '#ffe6a8'); fg.addColorStop(1, '#c98a2e'); g.fillStyle = fg; g.beginPath(); g.arc(fx, fy, r * .14, 0, 7); g.fill(); } }
+        else { const fc = [['#ff8a7a', '#b3261e'], ['#ffd36e', '#e07b00'], ['#c9f07a', '#4c8b1a'], ['#f7a8d0', '#9c2766']][t];
+          for (let k = 0; k < 3; k++) { const fx = cx + (k - 1) * r * .55, fy = cy + (k === 1 ? -r * .12 : r * .08), fr = r * (k === 1 ? .48 : .4); const fg = g.createRadialGradient(fx - fr * .35, fy - fr * .4, fr * .08, fx, fy, fr); fg.addColorStop(0, fc[0]); fg.addColorStop(1, fc[1]); g.fillStyle = fg; g.beginPath(); g.arc(fx, fy, fr, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(fx - fr * .35, fy - fr * .4, fr * .18, fr * .1, -.6, 0, 7); g.fill(); }
+          g.fillStyle = '#3f7d2a'; g.beginPath(); g.ellipse(cx + r * .1, cy - r * .62, r * .22, r * .09, -.5, 0, 7); g.fill(); }
+      };
       if (kind === 'box') {
-        const gr = g.createLinearGradient(x, y, x + S, y + S); gr.addColorStop(0, light); gr.addColorStop(.55, baseS); gr.addColorStop(1, dark);
+        // علبة كرتون: خلفية متدرجة + شريط الماركة + صورة المنتج + معلومات وباركود
+        const gr = g.createLinearGradient(x, y, x, y + S); gr.addColorStop(0, light); gr.addColorStop(.6, baseS); gr.addColorStop(1, dark);
         g.fillStyle = gr; g.fillRect(x, y, S, S);
-        g.fillStyle = baseS; g.fillRect(x, y, 8, S);                                     // حافة بلون العلبة (للجوانب)
-        g.fillStyle = acc === '#ffffff' ? 'rgba(255,255,255,.92)' : acc; g.fillRect(x, y + S * .07, S, S * .24);
-        g.fillStyle = acc === '#ffffff' || acc === '#ffd60a' ? dark : '#fff'; g.font = `800 ${S * .17}px ${FONT}`; g.fillText(brand, x + S / 2, y + S * .19, S * .9);
-        const t = Math.floor(R() * 3);                                                   // صورة المنتج
-        if (t === 0) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(x + S / 2, y + S * .58, S * .3, S * .2, 0, 0, 7); g.fill(); g.fillStyle = ['#e76f51', '#f4a261', '#8d5524', '#2a9d8f'][i % 4]; g.beginPath(); g.arc(x + S / 2, y + S * .58, S * .13, 0, 7); g.fill(); }
-        else if (t === 1) { for (let k = 0; k < 3; k++) { g.fillStyle = ['#ffe8a3', '#ffb703', '#fb8500'][k]; g.beginPath(); g.arc(x + S * (.32 + k * .18), y + S * .58, S * .12, 0, 7); g.fill(); } }
-        else { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(x + S * .2, y + S * .75); g.quadraticCurveTo(x + S / 2, y + S * .3, x + S * .8, y + S * .75); g.fill(); }
-        g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect(x + S * .1, y + S * .82, S * .8, S * .12, S * .05); g.fill();
-        g.fillStyle = '#333'; g.font = `600 ${S * .08}px ${FONT}`; g.fillText(cat[0], x + S / 2, y + S * .885, S * .75);
-        g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + S * .82, y, S * .06, S);                     // لمعة
+        const sw = g.createRadialGradient(x + S * .5, y + S * .55, S * .05, x + S * .5, y + S * .55, S * .7); sw.addColorStop(0, 'rgba(255,255,255,.28)'); sw.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sw; g.fillRect(x, y, S, S);
+        g.fillStyle = dark; g.fillRect(x, y, 8, S);
+        // شريط الماركة المائل
+        g.save(); g.translate(x + S / 2, y + S * .2); g.rotate(-0.06);
+        g.fillStyle = acc === '#ffffff' ? '#fdfbf6' : acc; g.beginPath(); g.roundRect(-S * .46, -S * .11, S * .92, S * .22, S * .05); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = acc === '#ffffff' || acc === '#ffd60a' ? dark : '#fff'; g.font = `900 ${S * .15}px ${FONT}`; g.fillText(brand, 0, S * .01, S * .82);
+        g.restore();
+        photo(x + S * .5, y + S * .56, S * .26);
+        g.fillStyle = '#e63946'; g.beginPath(); g.arc(x + S * .83, y + S * .42, S * .085, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.font = `800 ${S * .055}px ${FONT}`; g.fillText('جديد', x + S * .83, y + S * .425, S * .14);
+        g.fillStyle = 'rgba(255,255,255,.94)'; g.beginPath(); g.roundRect(x + S * .08, y + S * .8, S * .58, S * .13, S * .04); g.fill();
+        g.fillStyle = '#2b2b2b'; g.font = `700 ${S * .075}px ${FONT}`; g.fillText(cat[0], x + S * .37, y + S * .868, S * .52);
+        barcode(x + S * .7, y + S * .8, S * .22, S * .13);
+        noise(0.06);
+        const sh = g.createLinearGradient(x, y, x + S, y); sh.addColorStop(0, 'rgba(0,0,0,.12)'); sh.addColorStop(.12, 'rgba(0,0,0,0)'); sh.addColorStop(.85, 'rgba(255,255,255,0)'); sh.addColorStop(.92, 'rgba(255,255,255,.16)'); sh.addColorStop(1, 'rgba(0,0,0,.1)');
+        g.fillStyle = sh; g.fillRect(x, y, S, S);
       } else {
-        // u حول القارورة، v من تحت لفوق (أعلى القماشة = فوق)
-        const liquid = ['#f1faee', '#ffd166', '#06d6a0', '#ef476f', '#118ab2', '#8ac926'][Math.floor(R() * 6)];
-        g.fillStyle = baseS; g.fillRect(x, y, S, S);
-        g.fillStyle = liquid; g.fillRect(x, y + S * .3, S, S * .7);
-        g.fillStyle = dark; g.fillRect(x, y, S, S * .1);                                 // الغطاء
-        g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(x, y + S * .48, S, S * .34);    // الملصق
-        g.fillStyle = baseS; g.fillRect(x, y + S * .48, S, S * .06); g.fillRect(x, y + S * .76, S, S * .06);
-        g.fillStyle = dark; g.font = `800 ${S * .14}px ${FONT}`;
-        g.fillText(brand, x + S * .25, y + S * .65, S * .45); g.fillText(brand, x + S * .75, y + S * .65, S * .45);
-        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + S * .1, y + S * .12, S * .04, S * .8); g.fillRect(x + S * .6, y + S * .12, S * .04, S * .8);
+        // u حول القارورة، v من تحت لفوق (أعلى القماشة = فوق): غطاء محزّز، سائل، ملصق ملفوف
+        const liq = [['#eaf6ff', '#b8d8ee'], ['#ffd27a', '#e08a12'], ['#fdfcf7', '#e7e1d2'], ['#5a2a14', '#2a1208'], ['#9be27a', '#3f9a2a'], ['#ff8fa8', '#c2264a']][Math.floor(R() * 6)];
+        const lg = g.createLinearGradient(x, y + S * .1, x, y + S); lg.addColorStop(0, liq[0]); lg.addColorStop(1, liq[1]);
+        g.fillStyle = lg; g.fillRect(x, y, S, S);
+        const cg = g.createLinearGradient(x, y, x, y + S * .12); cg.addColorStop(0, dark); cg.addColorStop(1, baseS); g.fillStyle = cg; g.fillRect(x, y, S, S * .12);
+        g.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 0; k < S; k += 5) g.fillRect(x + k, y, 2, S * .1);
+        // الملصق
+        const L0 = y + S * .42, LH = S * .42;
+        const lb = g.createLinearGradient(x, L0, x, L0 + LH); lb.addColorStop(0, light); lb.addColorStop(1, baseS); g.fillStyle = lb; g.fillRect(x, L0, S, LH);
+        g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(x, L0 + LH * .22, S, LH * .5);
+        g.fillStyle = dark; g.fillRect(x, L0, S, LH * .06); g.fillRect(x, L0 + LH * .94, S, LH * .06);
+        g.fillStyle = dark; g.font = `900 ${S * .12}px ${FONT}`;
+        g.fillText(brand, x + S * .25, L0 + LH * .47, S * .44); g.fillText(brand, x + S * .75, L0 + LH * .47, S * .44);
+        g.save(); g.beginPath(); g.rect(x, L0, S, LH); g.clip(); photo(x + S * .5, L0 + LH * .5, LH * .22); g.restore();
+        lines(x + S * .06, L0 + LH * .74, S * .3, 3, 'rgba(0,0,0,.35)'); lines(x + S * .56, L0 + LH * .74, S * .3, 3, 'rgba(0,0,0,.35)');
+        barcode(x + S * .42, L0 + LH * .74, S * .14, LH * .18);
+        // لمعة البلاستيك/الزجاج
+        const hl = g.createLinearGradient(x, y, x + S, y);
+        for (const [o, a] of [[0, 0], [.08, .0], [.12, .35], [.16, 0], [.6, 0], [.63, .18], [.66, 0], [1, 0]]) hl.addColorStop(o, `rgba(255,255,255,${a})`);
+        g.fillStyle = hl; g.fillRect(x, y + S * .12, S, S * .88);
       }
       g.restore();
     }
@@ -165,11 +194,14 @@ function detectTier() {
   try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'), ext = gl.getExtension('WEBGL_debug_renderer_info');
     gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) {}
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
+  const ipad = /iPad/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   let tier = 3;                                                      // 0 ضعيف جداً … 4 فائق
   if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) tier = 0;
+  else if (ipad) tier = 3;                                           // الآيباد قوي: جودة عالية مع تنعيم وظلال ناعمة
   else if (mobile) tier = /Apple GPU|Adreno \(TM\) (7[3-9]|[89])|Mali-G7[1-9]|Immortalis/i.test(gpu) ? 2 : 1;
   else if (/RTX|GTX 1[06-9]|Radeon RX|Radeon Pro|Apple M[1-9]|Arc /i.test(gpu)) tier = 4;
   else if (/Intel/i.test(gpu) && !/Iris|Xe/i.test(gpu)) tier = 1;
+  if (ipad) return { tier, gpu };
   if ((navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2) tier = Math.min(tier, 0);
   else if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) tier = Math.min(tier, 1);
   return { tier, gpu };
@@ -198,7 +230,7 @@ export function mountStore(el, opts = {}) {
   const cam = new THREE.PerspectiveCamera(62, W() / H(), 0.05, 300);
 
   scene.add(new THREE.HemisphereLight(0xfff8ee, 0x8a8478, 0.55));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.6);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
   scene.add(sun, sun.target);
@@ -226,10 +258,148 @@ export function mountStore(el, opts = {}) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(sx, WH, sz), wallMat); m.position.set(cx, WH / 2, cz); m.receiveShadow = true; scene.add(m);
     const s = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.02, 0.3, sz + 0.02), stripeMat); s.position.set(cx, 1.0, cz); scene.add(s);
   };
-  addWall(0, -HZ - 0.2, HX * 2 + 0.8, 0.4); addWall(-HX - 0.2, 0, 0.4, HZ * 2); addWall(HX + 0.2, 0, 0.4, HZ * 2);
-  addWall(-11.7, HZ + 0.2, 49.4, 0.4); addWall(31.7, HZ + 0.2, 9.4, 0.4);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(14, WH, 0.1), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, roughness: 0.05 }));
-  glass.position.set(20, WH / 2, HZ + 0.2); scene.add(glass);
+  // نعلات (وزرة) داكنة أسفل الجدران
+  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x4a4f57, roughness: 0.5 });
+  // جدار فيه نوافذ زجاجية: wins = [[من، لين]] على طول الجدار. along = 'x' (الجدار الأمامي/الخلفي) أو 'z' (اليمين/اليسار)
+  // inward: اتجاه داخل المحل (+1/-1) على المحور الثاني
+  const SILL = 0.75, HEAD = 2.65, panes = [], mull = [];
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.35, metalness: 0.7 });
+  const winGlass = new THREE.MeshPhysicalMaterial({ color: 0xd8ecff, transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
+  const wallRun = (along, c, inward, a0, a1, wins) => {
+    const box = (p0, p1, y0, y1, mat, thick = 0.4, off = 0) => {
+      const len = p1 - p0, mid = (p0 + p1) / 2, h = y1 - y0;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(along === 'x' ? len : thick, h, along === 'x' ? thick : len), mat);
+      m.position.set(along === 'x' ? mid : c + off, y0 + h / 2, along === 'x' ? c + off : mid); m.receiveShadow = true; scene.add(m); return m;
+    };
+    const solid = (p0, p1) => { if (p1 - p0 < 0.01) return; box(p0, p1, 0, WH, wallMat); box(p0, p1, 0.85, 1.15, stripeMat, 0.42); box(p0, p1, 0, 0.12, skirtMat, 0.44); };
+    let cur = a0;
+    for (const [w0, w1] of wins) {
+      solid(cur, w0);
+      box(w0, w1, 0, SILL, wallMat); box(w0, w1, 0, 0.12, skirtMat, 0.44); box(w0, w1, HEAD, WH, wallMat);
+      box(w0, w1, SILL - 0.03, SILL + 0.02, new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.4 }), 0.52, inward * 0.05);
+      const g = box(w0, w1, SILL, HEAD, winGlass, 0.03); g.receiveShadow = false; g.renderOrder = 5;
+      const n = Math.max(1, Math.round((w1 - w0) / 1.8));
+      for (let k = 0; k <= n; k++) mull.push({ along, c, p: w0 + (w1 - w0) * k / n, v: true });
+      mull.push({ along, c, p0: w0, p1: w1, y: SILL }, { along, c, p0: w0, p1: w1, y: HEAD }, { along, c, p0: w0, p1: w1, y: 1.85 });
+      panes.push({ along, c: c - inward * 0.2 + inward * 0.2, face: c + inward * 0.2, inward, w0, w1, n });
+      cur = w1;
+    }
+    solid(cur, a1);
+  };
+  addWall(0, -HZ - 0.2, HX * 2 + 0.8, 0.4);                                                           // الخلفي (الثلاجات)
+  wallRun('z', -HX - 0.2, 1, -HZ, HZ, [[-22, -15], [-12.5, -5.5], [-3, 3.5], [6, 11.5]]);              // اليسار: نوافذ (الشعار عند z=17)
+  wallRun('z', HX + 0.2, -1, -HZ, HZ, [[7, 12], [16.2, 22.5]]);                                          // اليمين: بعد رف الجدار
+  wallRun('x', HZ + 0.2, -1, -HX - 0.4, 13, [[-34, -15], [-9, 10]]);                                    // الأمامي: الشعار عند x=-12
+  addWall(31.7, HZ + 0.2, 9.4, 0.4);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(14, WH, 0.1), winGlass);
+  glass.position.set(20, WH / 2, HZ + 0.2); glass.renderOrder = 5; scene.add(glass);
+  for (let k = 0; k <= 4; k++) mull.push({ along: 'x', c: HZ + 0.2, p: 13 + k * 3.5, v: true, y0: 0, y1: WH });
+  mull.push({ along: 'x', c: HZ + 0.2, p0: 13, p1: 27, y: 2.55 });
+  { const mm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), frameMat, mull.length), M4 = new THREE.Matrix4(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
+    mull.forEach((f, i) => {
+      if (f.v) { const y0 = f.y0 ?? SILL, y1 = f.y1 ?? HEAD; V.set(f.along === 'x' ? f.p : f.c, (y0 + y1) / 2, f.along === 'x' ? f.c : f.p); S3.set(f.along === 'x' ? 0.08 : 0.14, y1 - y0, f.along === 'x' ? 0.14 : 0.08); }
+      else { V.set(f.along === 'x' ? (f.p0 + f.p1) / 2 : f.c, f.y, f.along === 'x' ? f.c : (f.p0 + f.p1) / 2); S3.set(f.along === 'x' ? f.p1 - f.p0 : 0.14, 0.07, f.along === 'x' ? 0.14 : f.p1 - f.p0); }
+      M4.compose(V, Q0, S3); mm.setMatrixAt(i, M4);
+    });
+    mm.castShadow = true; scene.add(mm); }
+  // عتبة المدخل
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 0.44), skirtMat); m.position.set(20, 0.06, HZ + 0.2); scene.add(m); }
+
+  // ---------------------------------------------------------------- الخارج: سماء، شوارع، مباني، شجر، سيارات
+  // اتجاه أشعة الشمس (من فوق يسار-قدّام المحل لداخله): تدخل من النوافذ اليسار والأمامية
+  const SUN_D = new THREE.Vector3(0.62, -0.58, -0.53).normalize();
+  scene.background = (() => {
+    const t = new THREE.CanvasTexture(cvs(1024, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3f7fd0'); gr.addColorStop(0.32, '#7fb0e6'); gr.addColorStop(0.49, '#e3edf5'); gr.addColorStop(0.5, '#d9e0e6'); gr.addColorStop(1, '#9aa3ab');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const sd = SUN_D.clone().negate(), u = Math.atan2(sd.z, sd.x) / (2 * Math.PI) + 0.5, vv = Math.asin(sd.y) / Math.PI + 0.5;
+      const sx = u * w, sy = (1 - vv) * h, glow = g.createRadialGradient(sx, sy, 0, sx, sy, 160);
+      glow.addColorStop(0, 'rgba(255,255,240,1)'); glow.addColorStop(0.06, 'rgba(255,250,220,.95)'); glow.addColorStop(0.25, 'rgba(255,236,190,.35)'); glow.addColorStop(1, 'rgba(255,230,180,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, w, h);
+      const R = rng(5); for (let i = 0; i < 26; i++) { const cx = R() * w, cy = h * (0.12 + R() * 0.3), rw = 60 + R() * 140; for (let k = 0; k < 6; k++) { const c = g.createRadialGradient(cx + k * rw * 0.2, cy + (R() - .5) * 14, 0, cx + k * rw * 0.2, cy, rw * 0.35); c.addColorStop(0, 'rgba(255,255,255,.55)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(cx - rw, cy - rw, rw * 3, rw * 2); } }
+    }));
+    t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  scene.fog.color.set(0xd6dde4);
+  const outside = new THREE.Group(); scene.add(outside);
+  { // أرض الخارج: رصيف حول المحل + إسفلت (حلقة حول المحل عشان ما تتداخل مع الأرضية)
+    const asphalt = new THREE.MeshStandardMaterial({ map: tex(cvs(256, 256, (g, w, h) => { const Rr = rng(9); g.fillStyle = '#4b4f55'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Rr() < .5 ? '30,32,36' : '120,124,130'},${0.25 * Rr()})`; g.fillRect(Rr() * w, Rr() * h, 2, 2); } g.fillStyle = 'rgba(240,240,230,.85)'; for (let x = 0; x < w; x += 64) g.fillRect(x + 4, h / 2 - 3, 36, 6); }), [60, 60]), roughness: 0.9 });
+    const walk = new THREE.MeshStandardMaterial({ map: tex(cvs(128, 128, (g, w, h) => { g.fillStyle = '#c9c4ba'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3ad a2'.replace(' ', ''); g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); }), [40, 30]), roughness: 0.85 });
+    // حلقة مستطيلة بين مستطيل داخلي ix×iz ومستطيل خارجي ox×oz (أنصاف أطوال)
+    const ring = (mat, ix, iz, ox, oz, y) => { const pr = [[0, (iz + oz) / 2, ox * 2, oz - iz], [0, -(iz + oz) / 2, ox * 2, oz - iz], [(ix + ox) / 2, 0, ox - ix, iz * 2], [-(ix + ox) / 2, 0, ox - ix, iz * 2]];
+      for (const [x, z, w, d] of pr) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; outside.add(m); } };
+    ring(walk, HX, HZ, HX + 8, HZ + 8, -0.01);
+    ring(asphalt, HX + 8, HZ + 8, HX + 260, HZ + 260, -0.01);
+    // مباني: InstancedMesh واحد، الواجهة (نوافذ) تتكرر حسب مقاس كل مبنى (UV من موقع العالم)
+    const facade = tex(cvs(256, 256, (g, w, h) => {
+      const Rr = rng(21); g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, w, h);
+      for (let fy = 0; fy < 2; fy++) for (let fx = 0; fx < 2; fx++) { const x = fx * 128 + 14, y = fy * 128 + 22, lit = Rr() < 0.25;
+        const gr = g.createLinearGradient(x, y, x + 100, y + 84); gr.addColorStop(0, lit ? '#ffe9b8' : '#5d7d9c'); gr.addColorStop(1, lit ? '#f3c97a' : '#23384d');
+        g.fillStyle = gr; g.fillRect(x, y, 100, 84); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, 100, 10); g.fillStyle = '#3d434b'; g.fillRect(x + 48, y, 4, 84); g.fillRect(x - 3, y + 84, 106, 5); }
+    }));
+    facade.wrapS = facade.wrapT = THREE.RepeatWrapping;
+    const bMat = new THREE.MeshStandardMaterial({ map: facade, roughness: 0.6, metalness: 0.15, envMapIntensity: 0.8 });
+    bMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      #ifdef USE_MAP
+      { vec4 wpB = modelMatrix * instanceMatrix * vec4( position, 1.0 ); vMapUv = vec2( ( abs( normal.x ) > 0.5 ? wpB.z : wpB.x ) / 8.0, wpB.y / 7.0 ); }
+      #endif`); };
+    const Rb = rng(77), blds = [];
+    const tryB = (x, z) => { const w = 10 + Rb() * 14, d = 10 + Rb() * 14, h = 8 + Math.pow(Rb(), 1.6) * 55; blds.push({ x, z, w, d, h, c: new THREE.Color().setHSL(0.06 + Rb() * 0.08, 0.12 + Rb() * 0.2, 0.62 + Rb() * 0.22) }); };
+    for (let x = -HX - 110; x <= HX + 110; x += 28) for (let z = -HZ - 110; z <= HZ + 110; z += 28) {
+      const nx = Math.max(Math.abs(x) - HX, 0), nz = Math.max(Math.abs(z) - HZ, 0);
+      if (Math.max(nx, nz) < 30) continue;          // شارع + مواقف حول المحل
+      if (Rb() < 0.15) continue; tryB(x + (Rb() - .5) * 6, z + (Rb() - .5) * 6);
+    }
+    const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bMat, blds.length), M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
+    blds.forEach((b, i) => { M4.compose(V.set(b.x, b.h / 2, b.z), Q0, S3.set(b.w, b.h, b.d)); bm.setMatrixAt(i, M4); bm.setColorAt(i, b.c); });
+    outside.add(bm);
+    // شجر على الرصيف + سيارات بالمواقف
+    const trees = []; for (let x = -HX - 4; x <= HX + 4; x += 7) trees.push([x, HZ + 6.5], [x, -HZ - 6.5]); for (let z = -HZ; z <= HZ; z += 7) trees.push([-HX - 6.5, z], [HX + 6.5, z]);
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 2.6, 7), new THREE.MeshStandardMaterial({ color: 0x6b4f36, roughness: 0.9 }), trees.length);
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.7, 1), new THREE.MeshStandardMaterial({ color: 0x4f8a3c, roughness: 0.85, flatShading: true }), trees.length);
+    trees.forEach(([x, z], i) => { M4.compose(V.set(x, 1.3, z), Q0, S3.set(1, 1, 1)); trunk.setMatrixAt(i, M4); M4.compose(V.set(x, 3.6, z), Q0, S3.set(1, 0.85 + (i % 3) * 0.1, 1)); crown.setMatrixAt(i, M4); crown.setColorAt(i, new THREE.Color(0x4f8a3c).offsetHSL((i % 5 - 2) * 0.01, 0, (i % 4 - 1.5) * 0.04)); });
+    trunk.castShadow = crown.castShadow = true; outside.add(trunk, crown);
+    const cars = [], carCols = [0xffffff, 0x1d1f24, 0xb8bec6, 0xa11c1c, 0x1f4e8c, 0xe8e1d0];
+    for (let x = -HX + 2; x <= HX - 2; x += 3.1) { if (Rb() < 0.45) cars.push([x, HZ + 14, 0]); if (Rb() < 0.45) cars.push([x, HZ + 21, Math.PI]); }
+    for (let z = -HZ + 3; z <= HZ - 3; z += 3.1) { if (Rb() < 0.4) cars.push([-HX - 14, z, Math.PI / 2]); if (Rb() < 0.4) cars.push([HX + 14, z, -Math.PI / 2]); }
+    const carBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.75, 4.3), new THREE.MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }), cars.length);
+    const carTop = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 0.6, 2.3), new THREE.MeshStandardMaterial({ color: 0x1b2530, roughness: 0.1, metalness: 0.6 }), cars.length);
+    cars.forEach(([x, z, ry], i) => { Q0.setFromEuler(new THREE.Euler(0, ry, 0)); M4.compose(V.set(x, 0.62, z), Q0, S3.set(1, 1, 1)); carBody.setMatrixAt(i, M4); carBody.setColorAt(i, new THREE.Color(carCols[i % carCols.length])); M4.compose(V.set(x, 1.28, z), Q0, S3.set(1, 1, 1)); carTop.setMatrixAt(i, M4); });
+    carBody.castShadow = true; outside.add(carBody, carTop);
+    outside.traverse(o => { if (o.material) o.material.fog = false; });
+  }
+
+  // ---------------------------------------------------------------- دخول الشمس: بقع ضوء على الأرض بشكل النوافذ + أشعة خفيفة بالهواء
+  { const patchTex = tex(cvs(512, 128, (g, w, h) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.85)');
+      g.fillStyle = gr; g.filter = 'blur(3px)'; g.fillRect(6, 6, w - 12, h - 12);
+    }));
+    const rayTex = tex(cvs(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
+    const patchMat = new THREE.MeshBasicMaterial({ map: patchTex, color: 0xffdca0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    const rayMat = new THREE.MeshBasicMaterial({ map: rayTex, color: 0xfff0c8, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const toFloor = (P, y = 0.025) => P.clone().addScaledVector(SUN_D, (P.y - y) / -SUN_D.y);
+    const quad = (A, B, C, D, mat, uv) => {   // A,B فوق؛ D,C تحت
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([A, B, C, D].flatMap(p => [p.x, p.y, p.z]), 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv || [0, 1, 1, 1, 1, 0, 0, 0], 2)); g.setIndex([0, 3, 1, 1, 3, 2]); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.renderOrder = 2; scene.add(m); return m;
+    };
+    for (const p of panes) {
+      const lit = (p.along === 'z' && p.inward * SUN_D.x > 0) || (p.along === 'x' && p.inward * SUN_D.z > 0);
+      if (!lit) continue;
+      for (let k = 0; k < p.n; k++) {   // بقعة لكل لوح زجاج (بينها خطوط إطار النافذة)
+        const q0 = p.w0 + (p.w1 - p.w0) * k / p.n + 0.06, q1 = p.w0 + (p.w1 - p.w0) * (k + 1) / p.n - 0.06;
+        const pt = (q, y) => p.along === 'x' ? new THREE.Vector3(q, y, p.face) : new THREE.Vector3(p.face, y, q);
+        for (const [y0, y1] of [[SILL + 0.04, 1.81], [1.89, HEAD - 0.04]]) {
+          const A = toFloor(pt(q0, y1)), B = toFloor(pt(q1, y1)), C = toFloor(pt(q1, y0)), D = toFloor(pt(q0, y0));
+          quad(A, B, C, D, patchMat).position.y = 0;
+        }
+        // شعاع: لوحين من حافة النافذة لبقعتها
+        quad(pt(q0, HEAD), pt(q1, HEAD), toFloor(pt(q1, HEAD)), toFloor(pt(q0, HEAD)), rayMat, [0, 0, 1, 0, 1, 1, 0, 1]);
+        quad(pt(q0, SILL), pt(q1, SILL), toFloor(pt(q1, SILL)), toFloor(pt(q0, SILL)), rayMat, [0, 0, 1, 0, 1, 1, 0, 1]);
+      }
+    }
+  }
 
   // السقف + ألواح إضاءة (ضروري بالمنظور الأول). ما يلقي ظل، فالشمس توصل للأرض عادي
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2 + 1, HZ * 2 + 1), new THREE.MeshStandardMaterial({ color: 0xd9dbde, roughness: 0.95 }));
@@ -256,7 +426,7 @@ export function mountStore(el, opts = {}) {
         if (kind === 'box') {
           const w = 0.2 + R() * 0.14, h = 0.24 + R() * 0.18, d = 0.28;
           for (let k = 0; k < n && z + w < z1 - 0.1; k++) {
-            boxes.push({ g, x: sx + face * (0.6 - d / 2), y: y + h / 2, z: z + w / 2, sx: d, sy: h, sz: w, atlas }); // صف أمامي بس: اللي وراه ما يبان
+            boxes.push({ g, x: sx + face * (0.6 - d / 2 - R() * 0.025), y: y + h / 2, z: z + w / 2, sx: d, sy: h, sz: w, atlas, ry: (R() - .5) * 0.07 }); // ميلان بسيط مثل الواقع // صف أمامي بس: اللي وراه ما يبان
             z += w + 0.012;
           }
         } else {
@@ -352,8 +522,8 @@ export function mountStore(el, opts = {}) {
     }
     if (!kind) geo0.dispose();
   };
-  instAtlas(boxGeo, atlasMat(boxAtlas), boxes, (p) => m4.compose(v.set(p.x, p.y, p.z), q.identity(), sc.set(p.sx, p.sy, p.sz)));
-  instAtlas(bottleGeo, atlasMat(botAtlas, { roughness: 0.2 }), bottles, (p) => m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.ry, 0)), sc.set(p.r, p.h, p.r)));
+  instAtlas(boxGeo, atlasMat(boxAtlas, { roughness: 0.55 }), boxes, (p) => m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.ry || 0, 0)), sc.set(p.sx, p.sy, p.sz)));
+  instAtlas(bottleGeo, atlasMat(botAtlas, { roughness: 0.12, envMapIntensity: 1.3 }), bottles, (p) => m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.ry, 0)), sc.set(p.r, p.h, p.r)));
   instAtlas(canGeo, atlasMat(botAtlas, { roughness: 0.25, metalness: 0.5 }), cans, (p) => m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.ry, 0)), sc.set(p.r, p.h, p.r)));
   // الخطوط تتحمّل متأخر: نعيد رسم الأطلس بعد ما تجهز
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
@@ -642,7 +812,7 @@ export function mountStore(el, opts = {}) {
     cam.position.copy(camPos);
     if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 0.4; cam.position.y += (Math.random() - .5) * shake * 0.3; shake = Math.max(0, shake - dt * 0.8); }
     cam.lookAt(camLook);
-    sun.position.set(pose.x + 8, 22, pose.z + 6); sun.target.position.set(pose.x, 0, pose.z);
+    sun.position.set(pose.x - SUN_D.x * 30, -SUN_D.y * 30, pose.z - SUN_D.z * 30); sun.target.position.set(pose.x, 0, pose.z);
     r.render(scene, cam);
   }
   const ro = new ResizeObserver(() => { r.setSize(W(), H(), false); cam.aspect = W() / H(); cam.updateProjectionMatrix(); });
