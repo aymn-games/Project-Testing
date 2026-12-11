@@ -27,6 +27,10 @@
   #alerts { position: fixed; top: clamp(120px, 17vw, 170px); right: 16px; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; z-index: 5; }
   .alert { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 10px 14px; border-radius: 16px;
     background: linear-gradient(135deg, rgba(110,58,24,.95), rgba(66,34,14,.95)); border: 2px solid rgba(255,200,140,.35); box-shadow: 0 8px 24px rgba(0,0,0,.45); animation: in .35s cubic-bezier(.2,1.4,.4,1); transition: opacity .45s, transform .45s; }
+  .alert.help { background: linear-gradient(135deg, rgba(22,130,80,.96), rgba(10,70,45,.96)); border-color: rgba(140,255,190,.5); }
+  .alert.help span { color: #d4ffe6; }
+  .alert.help em { color: #8dffbf; }
+  .alert.help.big { background: linear-gradient(135deg, rgba(240,180,30,.97), rgba(30,140,80,.97)); border-color: #fff3a0; }
   .alert.big { background: linear-gradient(135deg, rgba(180,40,20,.96), rgba(90,20,10,.96)); border-color: #ffb347; }
   .alert b { font-size: 18px; }
   .alert span { grid-row: 2; font-size: 14px; color: #ffe2c2; }
@@ -56,6 +60,15 @@
 <div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="fail" hidden><div><h2>المتصفح ما يدعم الثري دي (WebGL)</h2><p>جرّب كروم أو حدّث المتصفح.</p></div></div>
+<!-- نواة المنصة + ربط بث تيك توك (هدايا ولايكات المساعدين) -->
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
 <script type="module">
   import('./robo-game.js').catch(err => { console.error(err); document.getElementById('fail').hidden = false; });
 </script>

@@ -443,10 +443,19 @@ export function mountStore(el, opts = {}) {
     fx.push({ m, sp, vy: 0, t: 0, onLand, landed: false, big, x, z });
   }
   const ringGeo = new THREE.RingGeometry(0.85, 1, 48);
-  function shock(x, z, rad) {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x8b5a2b, transparent: true, depthWrite: false }));
+  function shock(x, z, rad, color = 0x8b5a2b, dur = 0.7) {
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); m.renderOrder = 4; scene.add(m);
-    fx.push({ ring: m, t: 0, rad });
+    fx.push({ ring: m, t: 0, rad, dur });
+  }
+  // مساعد من المشاهدين: اسمه وهديته فوق المكنسة + موجة تنظيف خضرا تنتشر
+  // lx/lz: مكان اللافتة (أبعد عن الكاميرا من مركز الموجة عشان ما تغطي العدّاد)
+  function helper(x, z, label, rad, dur, lx = x, lz = z) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(label, 'rgba(12,120,96,.94)', '#fff', 768, 128, 54)), depthWrite: false, depthTest: false }));
+    sp.scale.set(2.6, 0.43, 1); sp.position.set(lx, 0.5, lz); sp.renderOrder = 10; scene.add(sp);
+    fx.push({ tag: sp, t: 0 });
+    shock(x, z, Math.min(rad, 40), accent.getHex(), dur);
+    if (rad > 3) shock(x, z, Math.min(rad, 40) * 0.6, 0xffffff, dur * 0.8);
   }
 
   // ---------------------------------------------------------------- الكاميرا (من فوق، تتبع الروبوت)
@@ -503,8 +512,13 @@ export function mountStore(el, opts = {}) {
     for (let i = fx.length - 1; i >= 0; i--) {
       const d = fx[i]; d.t += dt;
       if (d.ring) {
-        const k = d.t / 0.7; d.ring.scale.setScalar(0.3 + k * d.rad); d.ring.material.opacity = Math.max(0, 1 - k);
+        const k = d.t / (d.dur || 0.7); d.ring.scale.setScalar(0.3 + k * d.rad); d.ring.material.opacity = Math.max(0, 1 - k);
         if (k >= 1) { scene.remove(d.ring); d.ring.material.dispose(); fx.splice(i, 1); }
+        continue;
+      }
+      if (d.tag) {
+        d.tag.position.y += dt * 0.08; d.tag.material.opacity = Math.min(1, 3 - d.t);
+        if (d.t > 3) { scene.remove(d.tag); d.tag.material.map.dispose(); d.tag.material.dispose(); fx.splice(i, 1); }
         continue;
       }
       if (!d.landed) {
@@ -585,7 +599,7 @@ export function mountStore(el, opts = {}) {
   raf = requestAnimationFrame(frame); // بعد ما يرجع mountStore عشان اللعبة تملك store
 
   return {
-    layout: L, pose, puff, drop,
+    layout: L, pose, puff, drop, helper,
     mask: { data: maskData, W: GW, H: GH, RES,
       // c/r بإحداثيات الشبكة (صف 0 = z سالب)؛ بدون أرقام = القناع كامل
       touch(c0, r0, c1, r1) {
