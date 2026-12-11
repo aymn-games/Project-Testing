@@ -432,30 +432,82 @@ export function mountStore(el, opts = {}) {
       Object.assign(p, { life: 0.35 + Math.random() * 0.3, x: x + Math.cos(a) * d, y: 0.03, z: z + Math.sin(a) * d, vx: Math.cos(a) * sp, vy: up * (0.5 + Math.random() * 1.5), vz: Math.sin(a) * sp, pull: up <= 1 });
     }
   }
-  // التخريب: سطل طين يطيح من فوق + اسم المشاهد + موجة
   const fx = [];
-  const bucketGeo = new THREE.CylinderGeometry(0.28, 0.22, 0.4, 20);
-  function drop(x, z, label, big, onLand) {
-    const m = new THREE.Mesh(bucketGeo, new THREE.MeshStandardMaterial({ color: big ? 0x8b5a2b : 0x6b4a2c, roughness: 0.6 }));
-    m.scale.setScalar(big ? 2.2 : 1); m.position.set(x, 9, z); m.castShadow = true; scene.add(m);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(label, 'rgba(120,40,20,.92)', '#fff', 768, 128, 54)), depthWrite: false, depthTest: false }));
-    sp.scale.set(3.0, 0.5, 1); sp.position.set(x, 0.75, z); sp.renderOrder = 10; scene.add(sp);
-    fx.push({ m, sp, vy: 0, t: 0, onLand, landed: false, big, x, z });
-  }
   const ringGeo = new THREE.RingGeometry(0.85, 1, 48);
   function shock(x, z, rad, color = 0x8b5a2b, dur = 0.7) {
     const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); m.renderOrder = 4; scene.add(m);
     fx.push({ ring: m, t: 0, rad, dur });
   }
-  // مساعد من المشاهدين: اسمه وهديته فوق المكنسة + موجة تنظيف خضرا تنتشر
-  // lx/lz: مكان اللافتة (أبعد عن الكاميرا من مركز الموجة عشان ما تغطي العدّاد)
-  function helper(x, z, label, rad, dur, lx = x, lz = z) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(label, 'rgba(12,120,96,.94)', '#fff', 768, 128, 54)), depthWrite: false, depthTest: false }));
-    sp.scale.set(2.6, 0.43, 1); sp.position.set(lx, 0.5, lz); sp.renderOrder = 10; scene.add(sp);
-    fx.push({ tag: sp, t: 0 });
-    shock(x, z, Math.min(rad, 40), accent.getHex(), dur);
-    if (rad > 3) shock(x, z, Math.min(rad, 40) * 0.6, 0xffffff, dur * 0.8);
+
+  // ---------------------------------------------------------------- رذاذ الطين (تناثر من المخرّب)
+  const SN = 360, sprays = [];
+  const sprayMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: 0x4a2c14, roughness: 0.35 }), SN);
+  sprayMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sprayMesh.frustumCulled = false; scene.add(sprayMesh);
+  for (let i = 0; i < SN; i++) { sprays.push({ life: 0 }); sprayMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); }
+  let si = 0;
+  // قطرة تطلع من (x,y,z) وتطيح على بعد dist بزاوية a
+  function splash(x, y, z, a, dist, size = 1) {
+    const p = sprays[si = (si + 1) % SN], T = 0.5 + Math.random() * 0.35, vy = 1.2 + Math.random() * 1.6;
+    const g = 2 * (y + vy * T) / (T * T);   // جاذبية تخلّي القطرة تنزل بالضبط بعد T
+    Object.assign(p, { life: T, x, y, z, vx: Math.cos(a) * dist / T, vz: Math.sin(a) * dist / T, vy, g, s: size * (0.7 + Math.random() * 0.9) });
+  }
+
+  // ---------------------------------------------------------------- المخرّب: حمّام إفرنجي يطلع من الأرض ويرش طين
+  const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xfbfbf8, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 1, roughness: 0.15 });
+  const muck = new THREE.MeshStandardMaterial({ color: 0x4a2c14, roughness: 0.25 });
+  const TG = {
+    base: new THREE.CylinderGeometry(0.15, 0.2, 0.3, 28),
+    bowl: new THREE.LatheGeometry([[0.0, 0.3], [0.17, 0.3], [0.25, 0.36], [0.28, 0.44], [0.27, 0.48], [0.22, 0.47], [0.16, 0.38], [0, 0.37]].map(([a, b]) => new THREE.Vector2(a, b)), 36),
+    seat: new THREE.TorusGeometry(0.225, 0.035, 10, 36),
+    lid: new THREE.CylinderGeometry(0.25, 0.25, 0.025, 32),
+    tank: new THREE.BoxGeometry(0.5, 0.42, 0.2),
+    tankLid: new THREE.BoxGeometry(0.54, 0.04, 0.24),
+    btn: new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16),
+    water: new THREE.CircleGeometry(0.2, 24),
+  };
+  function makeToilet() {
+    const g = new THREE.Group(), add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; g.add(m); return m; };
+    add(TG.base, porcelain, 0, 0.15, -0.02);
+    add(TG.bowl, porcelain, 0, 0, 0).scale.set(1, 1, 1.22);
+    add(TG.seat, porcelain, 0, 0.49, 0, Math.PI / 2).scale.set(1, 1.22, 1);
+    add(TG.water, muck, 0, 0.44, 0, -Math.PI / 2).scale.set(1, 1.22, 1);
+    const lid = add(TG.lid, porcelain, 0, 0.74, -0.27, -0.25); lid.scale.z = 1.22;
+    add(TG.tank, porcelain, 0, 0.66, -0.38);
+    add(TG.tankLid, porcelain, 0, 0.89, -0.38);
+    add(TG.btn, chrome, 0, 0.915, -0.38);
+    g.userData.lid = lid;
+    return g;
+  }
+  // size: حجم الحمّام، reach: لين وين يوصل الرش (متر). onSpray يبدأ مع أول رشة.
+  function toilet(x, z, size, reach, onSpray) {
+    const g = makeToilet(); g.position.set(x, 0, z); g.scale.setScalar(0.001);
+    g.rotation.y = Math.atan2(pose.x - x, pose.z - z);   // وجهه للمكنسة
+    scene.add(g);
+    puff(x, z, 24, 0.8 * size, 2.5); shock(x, z, 1.6 * size, 0x6b4421, 0.5);
+    const d = { toilet: g, t: 0, size, reach, onSpray, sprayed: false, x, z, emit: 0 };
+    fx.push(d);
+    return d;
+  }
+
+  // ---------------------------------------------------------------- المساعد: مكنسة صغيرة تمشي مع المكنسة
+  const minis = [];
+  function miniBot(x, z) {
+    const m = robot.clone(true); m.scale.setScalar(0.001);
+    const root = new THREE.Group(); root.add(m); root.position.set(x, 0, z); scene.add(root);
+    const brs = []; m.traverse(o => { if (o.userData.dir) brs.push(o); });
+    const h = { root, body: m, brs, t: 0, out: -1, size: 0.42,
+      set(px, pz, yaw, speed) { root.position.set(px, 0, pz); root.rotation.y = yaw; h.speed = speed; },
+      remove() { if (h.out < 0) { h.out = 0; puff(root.position.x, root.position.z, 14, 0.4, 2); shock(root.position.x, root.position.z, 1.4, accent.getHex(), 0.5); } } };
+    minis.push(h);
+    shock(x, z, 2, accent.getHex(), 0.6); puff(x, z, 16, 0.4, 2);
+    return h;
+  }
+  const projV = new THREE.Vector3();
+  function toScreen(x, y, z) {
+    projV.set(x, y, z).project(cam);
+    return { x: (projV.x + 1) / 2 * W(), y: (1 - projV.y) / 2 * H(), on: projV.z < 1 && projV.z > -1 };
   }
 
   // ---------------------------------------------------------------- الكاميرا (من فوق، تتبع الروبوت)
@@ -516,17 +568,37 @@ export function mountStore(el, opts = {}) {
         if (k >= 1) { scene.remove(d.ring); d.ring.material.dispose(); fx.splice(i, 1); }
         continue;
       }
-      if (d.tag) {
-        d.tag.position.y += dt * 0.08; d.tag.material.opacity = Math.min(1, 3 - d.t);
-        if (d.t > 3) { scene.remove(d.tag); d.tag.material.map.dispose(); d.tag.material.dispose(); fx.splice(i, 1); }
+      if (d.toilet) {
+        const g = d.toilet, k = d.size;
+        if (d.t < 0.45) { const u = d.t / 0.45; g.scale.setScalar(k * (u < 0.7 ? u / 0.7 * 1.15 : 1.15 - 0.15 * (u - 0.7) / 0.3)); g.position.y = -0.3 * k * (1 - u); }
+        else if (d.t < 2.6) {
+          g.scale.setScalar(k); g.position.y = 0;
+          g.rotation.z = Math.sin(d.t * 38) * 0.05; g.userData.lid.rotation.x = -0.25 - Math.abs(Math.sin(d.t * 19)) * 0.35;
+          if (!d.sprayed) { d.sprayed = true; d.onSpray && d.onSpray(); shake = Math.max(shake, Math.min(0.35, 0.08 + k * 0.05)); }
+          // رش طين من الكرسي بكل الاتجاهات (أكثر قدّام)
+          d.emit += dt * (60 + 40 * k);
+          while (d.emit >= 1) { d.emit--; const a = Math.random() * Math.PI * 2; splash(d.x, 0.55 * k, d.z, a, (0.3 + Math.pow(Math.random(), 0.6) * 0.95) * d.reach, Math.min(1.1, 0.55 + k * 0.2)); }
+        } else {
+          const u = Math.min(1, (d.t - 2.6) / 0.4); g.scale.setScalar(k * (1 - u)); g.position.y = -0.3 * k * u; g.rotation.z = 0;
+          if (u >= 1) { scene.remove(g); fx.splice(i, 1); }
+        }
         continue;
       }
-      if (!d.landed) {
-        d.vy -= 20 * dt; d.m.position.y += d.vy * dt; d.m.rotation.x += dt * 5; d.m.rotation.z += dt * 3;
-        if (d.m.position.y <= 0.25) { d.landed = true; d.m.visible = false; d.onLand && d.onLand(); shake = Math.max(shake, d.big ? 0.35 : 0.12); shock(d.x, d.z, d.big ? 7 : 2.5); puff(d.x, d.z, d.big ? 40 : 18, d.big ? 3 : 1, 2); }
-      }
-      d.sp.material.opacity = Math.min(1, 3.5 - d.t);
-      if (d.t > 3.5) { scene.remove(d.m); d.m.material.dispose(); scene.remove(d.sp); d.sp.material.map.dispose(); d.sp.material.dispose(); fx.splice(i, 1); }
+    }
+    // قطرات الطين
+    for (let i = 0; i < SN; i++) {
+      const p = sprays[i]; if (p.life <= 0) continue;
+      p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.life <= 0 || p.y <= 0.02) { p.life = 0; sprayMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); continue; }
+      sprayMesh.setMatrixAt(i, m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(t * 7, t * 5, 0)), sc.set(p.s, p.s * (1 + Math.abs(p.vy) * 0.15), p.s)));
+    }
+    sprayMesh.instanceMatrix.needsUpdate = true;
+    // المكانس الصغيرة
+    for (let i = minis.length - 1; i >= 0; i--) {
+      const h = minis[i]; h.t += dt;
+      h.brs.forEach(b => b.rotation.y += b.userData.dir * dt * 30);
+      if (h.out >= 0) { h.out += dt; const u = Math.min(1, h.out / 0.35); h.body.scale.setScalar(h.size * (1 - u)); h.root.position.y = u * 0.3; if (u >= 1) { scene.remove(h.root); minis.splice(i, 1); } }
+      else h.body.scale.setScalar(h.size * Math.min(1, h.t / 0.3) * (1 + 0.15 * Math.max(0, 1 - h.t / 0.5)));
     }
 
     // كاميرا قريبة ورا المكنسة (المكنسة تبان كاملة)، تلحق لفّتها بنعومة
@@ -599,7 +671,7 @@ export function mountStore(el, opts = {}) {
   raf = requestAnimationFrame(frame); // بعد ما يرجع mountStore عشان اللعبة تملك store
 
   return {
-    layout: L, pose, puff, drop, helper,
+    layout: L, pose, puff, toilet, miniBot, toScreen, shock,
     mask: { data: maskData, W: GW, H: GH, RES,
       // c/r بإحداثيات الشبكة (صف 0 = z سالب)؛ بدون أرقام = القناع كامل
       touch(c0, r0, c1, r1) {

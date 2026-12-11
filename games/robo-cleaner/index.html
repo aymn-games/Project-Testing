@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>روبوت التنظيف — ألعاب أيمن</title>
-<meta name="claude:search" content="لعبة ثلاثية الأبعاد بمنظور أول من فوق المكنسة: تقود مكنسة روبوت داخل سوبر ماركت كبير أرضيته كلها مغطاة بوساخة بنية، وكل مكان تمر عليه ينظف فوراً. عدّاد DIRT LEFT أعلى الشاشة ينقص مع التنظيف، وهدايا المشاهدين ترمي سطول طين تزيد الوساخة. robot vacuum cleaning game, supermarket 3D.">
+<meta name="claude:search" content="لعبة ثلاثية الأبعاد بمنظور أول من فوق المكنسة: تقود مكنسة روبوت داخل سوبر ماركت كبير أرضيته كلها مغطاة بوساخة بنية، وكل مكان تمر عليه ينظف فوراً. عدّاد DIRT LEFT أعلى الشاشة ينقص مع التنظيف، والمخرّبين من المشاهدين يطلّعون حمّام يرش طين، والمساعدين يطلّعون مكانس صغيرة تنظف مع المكنسة. robot vacuum cleaning game, supermarket 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Rubik:wght@800;900&display=swap" rel="stylesheet">
@@ -24,19 +24,27 @@
   @keyframes up { 0% { transform: scale(1.35); color: #ff6b3d; } 100% { transform: scale(1); color: #fff; } }
   #counter small { display: block; margin-top: 6px; font-family: "Rubik", sans-serif; font-weight: 800; font-size: clamp(14px, 1.8vw, 20px); letter-spacing: 4px; color: #fff; direction: ltr; -webkit-text-stroke: 4px #3b2412; paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
 
-  #alerts { position: fixed; top: clamp(120px, 17vw, 170px); right: 16px; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; z-index: 5; }
-  .alert { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 10px 14px; border-radius: 16px;
-    background: linear-gradient(135deg, rgba(110,58,24,.95), rgba(66,34,14,.95)); border: 2px solid rgba(255,200,140,.35); box-shadow: 0 8px 24px rgba(0,0,0,.45); animation: in .35s cubic-bezier(.2,1.4,.4,1); transition: opacity .45s, transform .45s; }
-  .alert.help { background: linear-gradient(135deg, rgba(22,130,80,.96), rgba(10,70,45,.96)); border-color: rgba(140,255,190,.5); }
-  .alert.help span { color: #d4ffe6; }
-  .alert.help em { color: #8dffbf; }
-  .alert.help.big { background: linear-gradient(135deg, rgba(240,180,30,.97), rgba(30,140,80,.97)); border-color: #fff3a0; }
-  .alert.big { background: linear-gradient(135deg, rgba(180,40,20,.96), rgba(90,20,10,.96)); border-color: #ffb347; }
-  .alert b { font-size: 18px; }
-  .alert span { grid-row: 2; font-size: 14px; color: #ffe2c2; }
-  .alert em { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-family: "Rubik", sans-serif; font-weight: 900; font-size: 26px; color: #ffb347; direction: ltr; }
-  .alert.out { opacity: 0; transform: translateX(30px); }
-  @keyframes in { from { opacity: 0; transform: translateX(60px) scale(.9); } }
+  /* إعلان بنص الشاشة: نص فقط بدون كرت — أحمر مخرّب، أخضر مساعد */
+  #ann { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; width: min(92vw, 900px); display: grid; place-items: center; }
+  .ann { display: flex; align-items: center; gap: clamp(10px, 1.6vw, 18px); animation: annIn .35s cubic-bezier(.2,1.5,.4,1); transition: opacity .3s, transform .3s; }
+  .ann.out { opacity: 0; transform: translateY(-24px) scale(.92); }
+  @keyframes annIn { from { opacity: 0; transform: scale(.6); } }
+  .ann .tx { display: flex; flex-direction: column; text-align: right; line-height: 1.15; }
+  .ann b, .ann span, .ann em { paint-order: stroke fill; text-shadow: 0 4px 14px rgba(0,0,0,.55); }
+  .ann b { font-size: clamp(26px, 4vw, 46px); font-weight: 700; color: #fff; -webkit-text-stroke: 5px rgba(0,0,0,.55); }
+  .ann span { font-size: clamp(16px, 2.2vw, 26px); font-weight: 700; -webkit-text-stroke: 4px rgba(0,0,0,.6); }
+  .ann em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 900; font-size: clamp(34px, 5.4vw, 64px); direction: ltr; -webkit-text-stroke: 6px rgba(0,0,0,.6); }
+  .ann.bad span, .ann.bad em { color: #ff4a3d; }
+  .ann.good span, .ann.good em { color: #35f08a; }
+  .av { flex: none; display: inline-grid; place-items: center; width: clamp(58px, 7vw, 86px); height: clamp(58px, 7vw, 86px); border-radius: 50%; overflow: hidden; border: 4px solid; background: #2a2f38; color: #fff; font-weight: 700; font-size: clamp(24px, 3vw, 36px); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .av.bad { border-color: #ff4a3d; } .av.good { border-color: #35f08a; }
+  /* صورة واسم المشاهد فوق الحمّام/المكنسة الصغيرة */
+  #tags { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+  .tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; will-change: transform; }
+  .tag .av { width: 44px; height: 44px; border-width: 3px; font-size: 18px; }
+  .tag b { font-size: 14px; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
+  .tag.bad b { color: #ffb0a8; } .tag.good b { color: #b8ffd5; }
 
   #win { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
   #win div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
@@ -49,13 +57,14 @@
   #qnote { position: fixed; bottom: 16px; left: 16px; padding: 6px 12px; border-radius: 10px; background: rgba(14,16,20,.75); font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #qnote.on { opacity: 1; }
   #fail { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #15181d; padding: 20px; text-align: center; }
-  @media (prefers-reduced-motion: reduce) { #count.up, .alert { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #count.up, .ann { animation: none; } }
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="counter"><span id="count">0</span><small>DIRT LEFT</small></div>
-<div id="alerts"></div>
+<div id="tags"></div>
+<div id="ann"></div>
 <div id="qnote"></div>
 <div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
 <div id="joy"><div id="knob"></div></div>
