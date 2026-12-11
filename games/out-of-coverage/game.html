@@ -1576,6 +1576,73 @@ body.inlobby .vignette { opacity: .6; }
                     renderSetDlg(); return f.n + ': ' + (f.t === 'num' ? pick[f.k] : opts[RC.matchOption(opts, a)]);
                 } };
         }
+        /*
+         * «شاشة المذيع» السرية بالجوال: نفس control.html بس بدون الرابط والتوكن.
+         * الصفحة تفتح اتصال ctrl ثاني بتوكن الغرفة (عندها أصلاً)، وتعرض بالجوال: الفئة، كلمة المباراة الجاية
+         * (من البنك أو من عندك)، «ألعب معهم»، وأسرار المباراة الحالية. الأسرار ما تنرسل للجوال إلا لما يضغط «اكشف».
+         */
+        var CT = { cats: [], pick: null, cur: null, reveal: false, mid: null, net: null, code: null };
+        function ctrlLink() {
+            var h = NET.hostSession(); if (!h || !h.code || !h.token) return;
+            if (CT.net && CT.code === h.code) return;
+            if (CT.net) CT.net.close();
+            CT.code = h.code; CT.pick = null; CT.cur = null;
+            CT.net = NET.connect(function (m) {
+                if (m.t === 'welcome' && m.role === 'ctrl') CT.cats = m.cats || [];
+                else if (m.t === 'ctrl') { CT.pick = m.pick; CT.cur = m.cur; if (m.cur && m.cur.mid !== CT.mid) { CT.mid = m.cur.mid; CT.reveal = false; } }
+                else if (m.t === 'err' && m.step === 'ctrl') { CT.net.close(); CT.net = null; CT.code = null; CT.cats = []; }
+            }, function () { CT.net.send({ t: 'ctrl', code: h.code, token: h.token }); });
+        }
+        setInterval(ctrlLink, 1500);
+        var ctOn = function () { return !!CT.net && CT.cats.length > 0; };
+        var ctBlind = function () { return !!(CT.pick && CT.pick.blind); };
+        var ctCat = function () { return (CT.pick && CT.pick.cat) || 'all'; };
+        var ctCats = function () { return ctCat() === 'all' ? CT.cats : CT.cats.filter(function (c) { return c.id === ctCat(); }); };
+        var ctWords = function () { var L = []; ctCats().forEach(function (c) { c.pairs.forEach(function (p) { L.push({ c: c.id, w: p[0], a: p[1] }, { c: c.id, w: p[1], a: p[0] }); }); }); return L; };
+        var W_RAND = '🎲 عشوائية وقت البدء', W_NOW = '🎲 اختار لي كلمة الحين';
+        // الكلمة تنفحص هنا قبل الإرسال (البنك محلي)، والخادم يحفظها ويرجع الاختيار الجديد
+        function ctSend(m) { CT.net.send(Object.assign({ t: 'pick', cat: ctCat(), blind: ctBlind() }, m)); }
+        var SEC = 'شاشة المذيع 🔒';
+        var ctrlCmds = [
+            { names: ['العب معهم', 'ألعب معهم'], label: '🎮 ألعب معهم', section: SEC, when: ctOn,
+              ui: { type: 'toggle', get: ctBlind, get desc() { return (CT.cur && CT.cur.blind ? 'المباراة الحالية مخفية عنك لين تخلص · ' : '') + 'الكلمة الجاية عشوائية، ومخفية عنك هي ومين برا السالفة'; } },
+              run: function (a) { var v = String(a || '').trim() ? RC.parseBool(a) : !ctBlind(); if (v == null) return { ok: false, msg: 'ألعب معهم: تشغيل أو ايقاف' };
+                  ctSend({ blind: v, word: null }); return (v ? 'الكلمة الجاية عشوائية ومخفية عنك 🎮' : 'رجعت تقدر تختار الكلمة'); } },
+            { names: ['فئة الكلمة', 'الفئة'], label: 'الفئة', section: SEC, when: function () { return ctOn() && !ctBlind(); },
+              ui: { type: 'choice', desc: 'الكلمة العشوائية والخيارات الثمانية منها', get options() { return ['كل الفئات'].concat(CT.cats.map(function (c) { return c.n; })); },
+                    get: function () { var c = CT.cats.filter(function (x) { return x.id === ctCat(); })[0]; return c ? c.n : 'كل الفئات'; } },
+              run: function (a) { var opts = ['كل الفئات'].concat(CT.cats.map(function (c) { return c.n; })), i = RC.matchOption(opts, a);
+                  if (i < 0) return { ok: false, msg: 'الفئة: ' + opts.join(' / ') }; var id = i === 0 ? 'all' : CT.cats[i - 1].id;
+                  ctSend({ cat: id }); return 'الفئة: ' + opts[i]; } },
+            { names: ['كلمة المباراة الجاية', 'الكلمة الجاية'], label: 'كلمة المباراة الجاية', section: SEC, when: function () { return ctOn() && !ctBlind(); },
+              ui: { type: 'choice', get options() { return [W_RAND, W_NOW].concat(ctWords().map(function (x) { return x.w; })); },
+                    get desc() { var w = CT.pick && CT.pick.word; return w ? 'برا السالفة: ' + (w.alt || 'بدون كلمة') + (w.custom ? ' · من عندك' : '') : 'اختر الكلمة اللي توصل للاعبين، وبرا السالفة توصله اللي جنبها'; },
+                    get: function () { var w = CT.pick && CT.pick.word; return w ? (w.custom ? w.word + ' ✍' : w.word) : W_RAND; } },
+              run: function (a) {
+                  var q = String(a || '').trim(), L = ctWords(), hit;
+                  if (!q || RC.norm(q) === RC.norm(W_RAND)) { ctSend({ word: null }); return 'الكلمة الجاية: عشوائية'; }
+                  if (RC.norm(q) === RC.norm(W_NOW)) { hit = L[Math.floor(Math.random() * L.length)]; if (!hit) return { ok: false, msg: 'ما فيه كلمات' }; }
+                  else hit = L.filter(function (x) { return RC.norm(x.w) === RC.norm(q); })[0];
+                  if (!hit) return { ok: false, msg: 'الكلمة مو موجودة بالفئة — اكتبها بـ«كلمة من عندك»' };
+                  ctSend({ cat: hit.c, word: hit.w }); return 'انحفظت كلمة المباراة الجاية ✓';
+              } },
+            { names: ['كلمة من عندك'], args: '<الكلمة / كلمة برا السالفة>', label: 'كلمة من عندك', section: SEC, when: function () { return ctOn() && !ctBlind(); },
+              ui: { type: 'text', placeholder: 'الكلمة / كلمة برا السالفة (اختياري)', desc: 'اكتب الكلمة، وبعدها «/» وكلمة قريبة لبرا السالفة لو تبي', get: function () { var w = CT.pick && CT.pick.word; return w && w.custom ? w.word + (w.alt ? ' / ' + w.alt : '') : ''; } },
+              run: function (a) {
+                  var parts = String(a || '').split(/[\/،,]/), w = (parts[0] || '').trim(), alt = (parts[1] || '').trim();
+                  if (w.length < 2) return { ok: false, msg: 'اكتب كلمة من حرفين أو أكثر' };
+                  ctSend({ word: w, alt: alt, custom: true }); return 'انحفظت كلمتك للمباراة الجاية ✓';
+              } },
+            { names: ['اسرار المباراة', 'أسرار المباراة'], label: '👁️ اكشف أسرار المباراة الحالية', section: SEC, when: function () { return ctOn() && !!CT.cur && !CT.cur.blind; },
+              ui: { type: 'toggle', get: function () { return CT.reveal; },
+                    get desc() { var c = CT.cur; if (!c || c.blind) return ''; if (!CT.reveal) return 'الكلمة ومين برا السالفة — لا تعرض جوالك بالبث';
+                        return 'الكلمة: ' + c.word + ' (' + c.cat + ') · برا السالفة: ' + (c.alt || 'بدون كلمة') + ' · 📵 ' + (c.outs && c.outs.length ? c.outs.join('، ') : '—'); } },
+              run: function (a) { var v = String(a || '').trim() ? RC.parseBool(a) : !CT.reveal; if (v == null) return { ok: false, msg: 'تشغيل أو ايقاف' }; CT.reveal = v; return v ? 'انكشفت الأسرار بجوالك' : 'انخفت الأسرار'; } }
+        ];
+        // الرسائل ترجع كإشعار على شاشة البث نفسها، فما فيها ولا كلمة. والأوامر هذي من الجوال بس:
+        // اللي ينكتب بشات البث مكشوف للكل، فنرفضه بدل ما نحفظ كلمة الكل شافها
+        ctrlCmds.forEach(function (c) { var run = c.run; c.run = function (a, ctx) { if (ctx && ctx.payload) return { ok: false, msg: 'شاشة المذيع من الجوال بس، مو من الشات' }; return run(a, ctx); }; });
+        base = base.concat(ctrlCmds);
         var rc = RC.attach({ game: 'out-of-coverage', page: 'برا السالفة', board: board,
             status: function () { var r = R(); if (!r) return 'جاري الاتصال'; return 'غرفة ' + (S.code || '—') + ' · ' + r.players.length + ' لاعب' + (r.started && G() ? ' · ' + (STAGE[stg()] || '') : ' · اللوبي'); },
             commands: base });
