@@ -8,13 +8,14 @@ const $ = (id) => document.getElementById(id);
 const RADIUS = 0.5;        // نصف قطر جسم الروبوت (للتصادم)
 const CLEAN_R = 0.78;      // مدى الشفط (الجسم + الفرش الجانبية)
 const MAX_LAYER = 4;       // أقصى سماكة طين (كل هدية تزيد طبقة)
-const MAX_V = 5.2;         // السرعة (متر/ث)
+const MAX_V = 4.2;         // السرعة (متر/ث)
+const TURN = 2.4;          // سرعة اللف (راديان/ث)
 const NAMES = ['أبو فهد', 'نوره', 'سلطان', 'ريم', 'خالد', 'جود', 'تركي', 'لمى', 'عبدالله', 'سارة', 'ماجد', 'هيا'];
 const GIFTS = { small: ['وردة 🌹', 1], medium: ['قبعة 🎩', 99], big: ['أسد 🦁', 29999] };
 
 const LAYOUT = buildLayout();
 let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 0;
-const S = { x: START.x, z: START.z, yaw: Math.PI, vx: 0, vz: 0 };
+const S = { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 };
 const keys = new Set();
 const joy = { x: 0, y: 0 };
 
@@ -115,15 +116,15 @@ function trail(x, z, len) {
 
 // -------------------------------------------------------------- الهدايا = تخريب
 function freeSpotNear(minD, maxD) {
-  for (let i = 0; i < 80; i++) { // نص الشاشة السفلي والجوانب (عشان اسم المشاهد ما يغطي العدّاد فوق)
-    const a = 0.15 + Math.random() * (Math.PI - 0.3), d = minD + Math.random() * (maxD - minD), x = S.x + Math.cos(a) * d, z = S.z + Math.sin(a) * d * 0.55; if (!hitsCollider(x, z, 0.8)) return { x, z }; }
+  for (let i = 0; i < 80; i++) { // قدّام المكنسة (داخل مجال الرؤية) عشان المذيع يشوف التخريب
+    const a = S.yaw + (Math.random() - .5) * 1.0, d = minD + Math.random() * (maxD - minD), x = S.x + Math.sin(a) * d, z = S.z + Math.cos(a) * d; if (!hitsCollider(x, z, 0.8)) return { x, z }; }
   return { x: S.x, z: S.z };
 }
 function gift(tier, name, giftName) {
   if (won) return;
   name = name || NAMES[Math.floor(Math.random() * NAMES.length)];
   giftName = giftName || GIFTS[tier][0];
-  const big = tier === 'big', p = freeSpotNear(big ? 3 : 2.5, big ? 5 : 6.5);
+  const big = tier === 'big', p = freeSpotNear(big ? 5 : 3, big ? 8 : 6.5);
   store.drop(p.x, p.z, name + ' — ' + giftName, big, () => {
     let n = 0;
     if (tier === 'small') n = splatter(p.x, p.z, 1.3 + Math.random() * 0.5);
@@ -139,7 +140,7 @@ window.roboGift = ({ name, giftName, coins = 1 } = {}) => gift(coins >= 1000 ? '
 // -------------------------------------------------------------- البداية
 function start() {
   won = false; $('win').hidden = true;
-  Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, vx: 0, vz: 0 });
+  Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
   dirtyAll(); hud(true);
   store.snapCamera();
   startedAt = Date.now();
@@ -147,17 +148,18 @@ function start() {
 
 // -------------------------------------------------------------- كل إطار
 function tick(dt) {
-  let ix = 0, iz = 0;
-  if (keys.has('ArrowUp') || keys.has('KeyW')) iz -= 1;
-  if (keys.has('ArrowDown') || keys.has('KeyS')) iz += 1;
-  if (keys.has('ArrowLeft') || keys.has('KeyA')) ix -= 1;
-  if (keys.has('ArrowRight') || keys.has('KeyD')) ix += 1;
-  if (Math.hypot(joy.x, joy.y) > 0.12) { ix = joy.x; iz = joy.y; }
-  const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
-  const k = 1 - Math.exp(-dt * 9);
-  S.vx += (ix * MAX_V - S.vx) * k; S.vz += (iz * MAX_V - S.vz) * k;
-  const sp = Math.hypot(S.vx, S.vz);
-  if (sp > 0.25) { let d = Math.atan2(S.vx, S.vz) - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.yaw += d * Math.min(1, dt * 12); }
+  // تحكم منظور أول: فوق/تحت = قدّام/ورا، يمين/يسار = لف
+  let thr = 0, turn = 0;
+  if (keys.has('ArrowUp') || keys.has('KeyW')) thr += 1;
+  if (keys.has('ArrowDown') || keys.has('KeyS')) thr -= 0.6;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) turn += 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) turn -= 1;
+  if (Math.abs(joy.y) > 0.12) thr = -joy.y; if (Math.abs(joy.x) > 0.12) turn = -joy.x;
+  S.v += (thr * MAX_V - S.v) * (1 - Math.exp(-dt * 6));
+  S.w += (turn * TURN - S.w) * (1 - Math.exp(-dt * 12));
+  S.yaw += S.w * dt;
+  S.vx = Math.sin(S.yaw) * S.v; S.vz = Math.cos(S.yaw) * S.v;
+  const sp = Math.abs(S.v);
 
   // حركة على خطوات صغيرة عشان الشفط ما يترك فراغات + تصادم دائرة/مستطيل
   const steps = Math.max(1, Math.ceil(sp * dt / 0.15));
@@ -173,7 +175,7 @@ function tick(dt) {
     S.x = nx; S.z = nz;
     if (!won) cleaned += cleanAt(S.x, S.z, CLEAN_R);
   }
-  if (hit && sp > 3.5) store.bump(0.04);
+  if (hit && sp > 2.5) { store.bump(0.06); S.v *= 0.5; }
   if (cleaned) { store.puff(S.x + Math.sin(S.yaw) * 0.3, S.z + Math.cos(S.yaw) * 0.3, Math.min(5, 1 + cleaned / 15), 0.55); hud(); }
   if (!won && dirtLeft <= 0) win();
 
@@ -213,12 +215,9 @@ addEventListener('keydown', (e) => {
   // اختبار بدون بث (مخفي عن الشاشة): 1 هدية صغيرة، 2 متوسطة، 3 كبيرة — R جولة جديدة
   if (e.code === 'Digit1') gift('small'); if (e.code === 'Digit2') gift('medium'); if (e.code === 'Digit3') gift('big');
   if (e.code === 'KeyR') start();
-  if (e.code === 'Equal' || e.code === 'NumpadAdd') store.setZoom(store.getZoom() * 0.85);
-  if (e.code === 'Minus' || e.code === 'NumpadSubtract') store.setZoom(store.getZoom() / 0.85);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-addEventListener('wheel', (e) => store && store.setZoom(store.getZoom() * (e.deltaY > 0 ? 1.1 : 0.9)), { passive: true });
 $('again').onclick = start;
 
 // عصا اللمس (اتجاهات الشاشة مباشرة)

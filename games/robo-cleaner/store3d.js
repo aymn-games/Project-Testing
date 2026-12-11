@@ -176,7 +176,7 @@ export function mountStore(el, opts = {}) {
   scene.fog = new THREE.Fog(0x1c2027, 45, 130);
   const pmrem = new THREE.PMREMGenerator(r);
   const envRT = pmrem.fromScene(new RoomEnvironment(r), 0.04); scene.environment = envRT.texture; pmrem.dispose();
-  const cam = new THREE.PerspectiveCamera(48, W() / H(), 0.1, 300);
+  const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.04, 300);
 
   scene.add(new THREE.HemisphereLight(0xfff8ee, 0x8a8478, 0.55));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -211,6 +211,13 @@ export function mountStore(el, opts = {}) {
   addWall(-15, HZ + 0.2, 66.4, 0.4); addWall(41.5, HZ + 0.2, 13.4, 0.4);
   const glass = new THREE.Mesh(new THREE.BoxGeometry(16, WH, 0.1), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, roughness: 0.05 }));
   glass.position.set(26.9, WH / 2, HZ + 0.2); scene.add(glass);
+
+  // السقف + ألواح إضاءة (ضروري بالمنظور الأول). ما يلقي ظل، فالشمس توصل للأرض عادي
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2 + 1, HZ * 2 + 1), new THREE.MeshStandardMaterial({ color: 0xd9dbde, roughness: 0.95 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = WH; scene.add(ceil);
+  { const pts = []; for (let x = -42; x <= 42; x += 6) for (let z = -28; z <= 28; z += 4) pts.push([x, z]);
+    const lp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.04, 2.4), new THREE.MeshBasicMaterial({ color: 0xfffdf3 }), pts.length);
+    const mm = new THREE.Matrix4(); pts.forEach(([x, z], i) => { mm.makeTranslation(x, WH - 0.03, z); lp.setMatrixAt(i, mm); }); scene.add(lp); }
 
   // كل الأثاث الصلب = InstancedMesh واحد
   const furn = [];
@@ -332,7 +339,7 @@ export function mountStore(el, opts = {}) {
   cone.castShadow = true; scene.add(cone);
   for (const s of L.shelves) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(s.cat[0], s.cat[1])), depthWrite: false }));
-    sp.scale.set(3.2, 0.8, 1); sp.position.set(s.x, 3.1, (s.z0 + s.z1) / 2); scene.add(sp);
+    sp.scale.set(2.6, 0.65, 1); sp.position.set(s.x, 2.85, (s.z0 + s.z1) / 2); scene.add(sp);
   }
 
   // ---------------------------------------------------------------- الروبوت
@@ -400,7 +407,7 @@ export function mountStore(el, opts = {}) {
     const m = new THREE.Mesh(bucketGeo, new THREE.MeshStandardMaterial({ color: big ? 0x8b5a2b : 0x6b4a2c, roughness: 0.6 }));
     m.scale.setScalar(big ? 2.2 : 1); m.position.set(x, 9, z); m.castShadow = true; scene.add(m);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(labelCanvas(label, 'rgba(120,40,20,.92)', '#fff', 768, 128, 54)), depthWrite: false, depthTest: false }));
-    sp.scale.set(4.2, 0.7, 1); sp.position.set(x, 1.6, z); sp.renderOrder = 10; scene.add(sp);
+    sp.scale.set(3.0, 0.5, 1); sp.position.set(x, 0.75, z); sp.renderOrder = 10; scene.add(sp);
     fx.push({ m, sp, vy: 0, t: 0, onLand, landed: false, big, x, z });
   }
   const ringGeo = new THREE.RingGeometry(0.85, 1, 48);
@@ -411,8 +418,8 @@ export function mountStore(el, opts = {}) {
   }
 
   // ---------------------------------------------------------------- الكاميرا (من فوق، تتبع الروبوت)
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tgtPos = new THREE.Vector3(), tgtLook = new THREE.Vector3();
-  let shake = 0, snapCam = true, zoom = 1, maskDirty = false;
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  let shake = 0, maskDirty = false;
   const pose = { x: START.x, z: START.z, yaw: Math.PI, speed: 0 };
 
   const clock = new THREE.Clock();
@@ -450,11 +457,13 @@ export function mountStore(el, opts = {}) {
       if (d.t > 3.5) { scene.remove(d.m); d.m.material.dispose(); scene.remove(d.sp); d.sp.material.map.dispose(); d.sp.material.dispose(); fx.splice(i, 1); }
     }
 
-    tgtPos.set(pose.x, 8.5 * zoom, pose.z + 4.4 * zoom); tgtLook.set(pose.x, 0, pose.z - 0.4);
-    const k = snapCam ? 1 : 1 - Math.exp(-dt * 5);
-    camPos.lerp(tgtPos, k); camLook.lerp(tgtLook, k); snapCam = false;
+    // منظور أول: الكاميرا فوق المكنسة نفسها تشوف قدّامها (حافة الروبوت تبان تحت الشاشة)
+    const fX = Math.sin(pose.yaw), fZ = Math.cos(pose.yaw);
+    const bob = Math.sin(t * 22) * 0.004 * pose.speed;
+    camPos.set(pose.x + fX * 0.02, 0.4 + bob, pose.z + fZ * 0.02);
+    camLook.set(pose.x + fX * 3.2, 0.0, pose.z + fZ * 3.2);
     cam.position.copy(camPos);
-    if (shake > 0) { cam.position.x += (Math.random() - .5) * shake; cam.position.z += (Math.random() - .5) * shake; shake = Math.max(0, shake - dt * 0.8); }
+    if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 0.4; cam.position.y += (Math.random() - .5) * shake * 0.3; shake = Math.max(0, shake - dt * 0.8); }
     cam.lookAt(camLook);
     sun.position.set(pose.x + 8, 22, pose.z + 6); sun.target.position.set(pose.x, 0, pose.z);
     r.render(scene, cam);
@@ -469,8 +478,7 @@ export function mountStore(el, opts = {}) {
     layout: L, pose, puff, drop,
     mask: { data: maskData, W: GW, H: GH, RES, touch() { maskDirty = true; } },
     bump(a = 0.12) { shake = Math.max(shake, a); },
-    setZoom(z) { zoom = Math.max(0.6, Math.min(2.4, z)); }, getZoom() { return zoom; },
-    snapCamera() { snapCam = true; },
+    snapCamera() {},
     stop() {
       cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); }); });
