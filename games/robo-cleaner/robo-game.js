@@ -22,6 +22,10 @@ let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 
 // العدّاد يبدأ من مليون بالضبط: كل خلية وسخة = (مليون ÷ عدد خلايا الأرضية) نقطة
 let unit = 1, baseCells = 1;   // baseCells: خلايا الوساخة ببداية الجولة (رقم العدّاد الإجمالي ÷ عليها = قيمة الخلية)
 const shownCount = (cells) => Math.round(cells * unit);
+// رصيد المساعدين: لو المساعد أكبر من الوساخة الباقية، الزيادة تنحفظ والعدّاد ينزل تحت الصفر (بالسالب).
+// أي تخريب بعدها ياكل من الرصيد أول، وما ينرش طين إلا اللي زاد عليه. (بالخلايا مثل dirtLeft)
+let credit = 0;
+const leftCells = () => dirtLeft - credit;   // الرقم اللي يطلع بالعدّاد
 const S = { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 };
 const keys = new Set();
 const joy = { x: 0, y: 0 };
@@ -130,23 +134,28 @@ function freeSpotNear(minD, maxD) {
 let pendingDrops = 0;
 const pendingAdds = [], recentAdds = [];
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
-function dirtAdd(amount, who, label, img = '') {
+function dirtAdd(amount, who, label, img = '', opt = {}) {
   if (won || !grid) return;
   if (ban) ban.fill(0);
-  const { W, H, RES } = M, target = Math.max(1, Math.round(amount / unit));
+  const { W, H, RES } = M;
+  let target = Math.max(1, Math.round(amount / unit));
+  // فيه رصيد بالسالب؟ التخريب ياكل منه أول (إلا لو هذا تخريب راجع من الحفظ وانخصم من قبل)
+  if (!opt.replay && credit > 0) { const a = Math.min(credit, target); credit -= a; target -= a; shown = -1; hud(true); saveSoon(); }
+  const net = target * unit, showAmt = opt.show != null ? opt.show : amount;
   const Rt = Math.sqrt(target / Math.PI);                    // نصف قطر البقعة (بالخلايا)
   const size = Math.min(1.5, 0.55 + 0.4 * Math.log10(Math.max(1, amount / 1000)));   // أصغر، ويكبر مع قيمة الهدية
   const reachM = Math.max(1.3, Math.min(14, Rt * 1.25 / RES));
   const p = freeSpotNear(3.2 + size * 0.8, 4.2 + size * 1.2);   // قدّام المكنسة بمسافة
   // صورة المخرّب تبقى لين تنشفط كل الوساخة اللي أضافها
   let mine = null, mineW = null, ptr = 0; const rnd = round;
-  pendingDrops++;
-  const pend = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount, who, label, img }; pendingAdds.push(pend);   // للحفظ: لو انقطعت الصفحة قبل الرش يرجع يطلع
+  const real = target > 0;   // انخصم كله من الرصيد؟ الحمّام يطلع بس ما يرش طين ولا يلغي العد التنازلي
+  if (real) pendingDrops++;
+  const pend = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount: showAmt, net, who, label, img }; if (real) pendingAdds.push(pend);   // للحفظ: لو انقطعت الصفحة قبل الرش يرجع يطلع
   play('announce-bad', { gap: 250, vol: 0.75 }); play('toilet-up', { gap: 150, vol: 0.9, jitter: 0.1 });
   const fxd = store.toilet(p.x, p.z, size, reachM, () => {
-    pendingDrops--; const pi = pendingAdds.indexOf(pend); if (pi >= 0) pendingAdds.splice(pi, 1);
-    pend.at = Date.now(); recentAdds.push(pend);   // لين تنحفظ الأرضية بعد الرش
+    if (real) { pendingDrops--; const pi = pendingAdds.indexOf(pend); if (pi >= 0) pendingAdds.splice(pi, 1); pend.at = Date.now(); recentAdds.push(pend); }   // لين تنحفظ الأرضية بعد الرش
     if (won) return;
+    if (!real) { mine = new Int32Array(0); play('splat', { gap: 120, vol: 0.5, jitter: 0.12 }); return; }
     play('splat', { gap: 120, vol: 1, jitter: 0.12 }); play('flush', { gap: 400, vol: 0.55 });
     const c0x = Math.floor((p.x + HX) * RES), c0z = Math.floor((p.z + HZ) * RES);
     const ph = [0, 0, 0, 0].map(() => Math.random() * 7);
@@ -187,7 +196,7 @@ function dirtAdd(amount, who, label, img = '') {
     return left <= Math.max(3, Math.floor(mine.length * 0.04)); })();
     if (end) fxd.hold = false;   // الحمّام يختفي مع صورة المخرّب
     return end;
-  } }, who, 'bad', img, '+' + Math.round(amount).toLocaleString('en-US'));
+  } }, who, 'bad', img, '+' + Math.round(showAmt).toLocaleString('en-US'));
 }
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
@@ -223,12 +232,21 @@ function matchGift(p) {
 const waves = [];
 const bots = [], MAX_BOTS = 6;
 const SLOTS = [[1.1, 2.8], [-1.1, 2.8], [2.1, 3.5], [-2.1, 3.5], [0, 4.4], [1.2, 5.2]];   // [يمين/يسار، قدّام] نسبة للمكنسة — قدّامها بمسافة عشان تبان صورة المساعد
-function helpClean(amount, who, label, img = '', shape = 'bot') {
+function helpClean(amount, who, label, img = '', shape = 'bot', opt = {}) {
   if (won || !grid) return;
   const all = amount === 'all';
   if (all) play('lion', { gap: 500 }); else { play('bot-spawn', { gap: 150, vol: 0.8, jitter: 0.1 }); play('announce-good', { gap: 250, vol: 0.7 }); }
   const amt = all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US');
-  const units = all ? Infinity : Math.max(1, Math.round(amount / unit));
+  let units = all ? Infinity : Math.max(1, Math.round(amount / unit));
+  if (!all && !opt.replay) {
+    // أكبر من الوساخة الباقية (بعد اللي حاجزينه المساعدين الثانيين)؟ الزيادة رصيد بالسالب
+    if (bots.some(b => b.all)) { credit += units; units = 0; }
+    else {
+      const avail = Math.max(0, dirtLeft - bots.reduce((t, b) => t + Math.max(0, b.left), 0));
+      if (units > avail) { credit += units - avail; units = avail; }
+    }
+    shown = -1; hud(true); saveSoon();
+  }
   // كثرت المكانس؟ نضيف الكمية لأقلها شغل بدل مكنسة جديدة
   if (bots.length >= MAX_BOTS && !all) {
     const b = bots.reduce((m, x) => (x.left < m.left ? x : m), bots[0]);
@@ -296,12 +314,13 @@ function stepBots(dt) {
     b.h.set(b.x, b.z, b.yaw, mv / Math.max(dt, 1e-3));
     if (won || b.done) continue;
     const budget = b.all ? Math.max(1, b.rate * dt, dirtLeft * dt / 2.5) : Math.min(b.left, Math.max(1, b.rate * dt));   // الكل: يلحق على أي تخريب نزل بعده
-    const r = suckAround(b, budget);
+    const r = budget > 0 ? suckAround(b, budget) : { got: 0, exhausted: dirtLeft <= 0 };
     if (r.got) { hud(); if (Math.random() < 0.5) store.puff(b.x, b.z, 2, 0.4, 0.4); }
     if (!b.all) b.left -= r.got;
     // مكنسة «الكل» (الأسد) ما تمشي وفيه تخريب بالطريق (سطل نازل أو طين ينتشر): تنتظره وتنظفه بعد
     const incoming = pendingDrops > 0 || waves.length > 0;
-    if ((!b.all && b.left <= 0) || (b.all ? (r.exhausted || dirtLeft <= 0) && !incoming : r.exhausted || dirtLeft <= 0)) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
+    if (!b.all && b.left > 0 && (r.exhausted || dirtLeft <= 0)) { credit += b.left; b.left = 0; shown = -1; hud(true); }   // ما لقى وساخة كفاية: الباقي رصيد
+    if ((!b.all && b.left <= 0 && b.t > 1.2) || (b.all ? (r.exhausted || dirtLeft <= 0) && !incoming : r.exhausted || dirtLeft <= 0) && (b.all || b.t > 1.2)) { b.done = true; b.h.remove(); bots.splice(i, 1); play('bot-done', { gap: 200, vol: 0.6 }); }
   }
 }
 function stepWaves(dt) {
@@ -569,7 +588,7 @@ function snapshot() {
   if (!grid || !startedAt || won) return null;
   const now = Date.now();
   return {
-    v: 1, id: roundId, t: now, map: cfg.map, W: M.W, H: M.H, grid, dirtLeft, baseCells, round,
+    v: 1, id: roundId, t: now, map: cfg.map, W: M.W, H: M.H, grid, dirtLeft, credit, baseCells, round,
     elapsed: now - startedAt - (paused ? now - pausedAt : 0),
     S: { x: S.x, z: S.z, yaw: S.yaw },
     players: [...match.players.values()], likeBank, likeName,
@@ -582,7 +601,7 @@ function snapshot() {
 let saveT = 0;
 function saveMeta(sv) {
   const { grid: _g, waves: _w, ...meta } = sv;
-  try { localStorage.setItem(SAVE_META, JSON.stringify({ ...meta, shown: shownCount(dirtLeft) })); } catch (e) {}
+  try { localStorage.setItem(SAVE_META, JSON.stringify({ ...meta, shown: shownCount(leftCells()) })); } catch (e) {}
 }
 function saveNow(metaOnly) {
   const sv = snapshot(); if (!sv) return;
@@ -618,6 +637,7 @@ async function restoreRound() {
     M.touch();
     baseCells = sv.baseCells || 1; unit = cfg.startCount / baseCells;
     dirtLeft = 0; for (let i = 0; i < grid.length; i++) if (grid[i] >= 2) dirtLeft += grid[i] - 1;
+    credit = Math.max(0, Number(sv.credit) || 0);
     roundId = sv.id || roundId;
     round = (sv.round || 0) + 1; won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
     Object.assign(S, { x: sv.S.x, z: sv.S.z, yaw: sv.S.yaw, v: 0, w: 0, vx: 0, vz: 0 });
@@ -628,8 +648,8 @@ async function restoreRound() {
     store.snapCamera();
     shown = -1; hud(true);
     // المساعدين اللي ما خلصوا، والتخريب اللي ما وصل الأرض: يرجعون يكمّلون
-    for (const b of sv.bots || []) { const m = b.meta || {}; helpClean(b.left === 'all' ? 'all' : b.left * unit, m.who || { name: 'مساعد' }, m.label || '', m.img || '', m.shape || 'bot'); }
-    for (const a of sv.adds || []) dirtAdd(a.amount, a.who || { name: 'مخرّب' }, a.label || '', a.img || '');
+    for (const b of sv.bots || []) { const m = b.meta || {}; helpClean(b.left === 'all' ? 'all' : b.left * unit, m.who || { name: 'مساعد' }, m.label || '', m.img || '', m.shape || 'bot', { replay: true }); }
+    for (const a of sv.adds || []) dirtAdd(a.net != null ? a.net : a.amount, a.who || { name: 'مخرّب' }, a.label || '', a.img || '', { replay: a.net != null, show: a.amount });
     const el = $('qnote'); if (el) { el.textContent = 'رجعت الجولة المحفوظة ✓'; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); }
     flushEv();
     return true;
@@ -664,7 +684,7 @@ function start() {
   waves.length = 0; round++;
   if (ban) ban.fill(0); path = []; planT = 0;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
-  dirtyAll(); shown = -1; hud(true);
+  credit = 0; dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
   startedAt = Date.now(); roundId = startedAt.toString(36) + Math.random().toString(36).slice(2, 6);
   mileMark = -1;
@@ -737,13 +757,13 @@ function kbHint(mv) {
 let shown = -1, hudT = 0;
 function hud(force) {
   const now = performance.now(); if (!force && now - hudT < 60) return; hudT = now;
-  const val = shownCount(dirtLeft);
+  const val = shownCount(leftCells());
   if (val === shown) return;
   const el = $('count');
   if (shown >= 0 && val > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
   shown = val; el.textContent = val.toLocaleString('en-US');
   // كل 50,000 تنقص من العدّاد: صوت عملات
-  const m = Math.floor(val / 50000);
+  const m = Math.floor(Math.max(0, val) / 50000);
   if (mileMark >= 0 && m < mileMark && !won) play('milestone', { gap: 400, vol: 0.7 });
   mileMark = m;
 }
@@ -909,6 +929,99 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
 })();
 
+// قائمتي المساعدين والمخرّبين مرنة: ضغطة عليها = تعديل، تتمدد بالعرض والارتفاع (الحافة الجانبية، الحافة تحت، أو الزاوية)،
+// والصفوف والخط والصور تتناسب مع الحجم فما يختفي ولا صف. ✕ (أو Esc) يثبّتها، والحجم ينحفظ بالمتصفح.
+(() => {
+  const KEY = 'robo-side-size', ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  for (const id of ['helpers', 'saboteurs']) {
+    const el = $(id); if (!el) continue;
+    const right = id === 'helpers';   // المساعدين لاصقين يمين (يتمددون لليسار)، والمخرّبين يسار (لليمين)
+    const st = saved[id] = Object.assign({ w: 0, h: 0, locked: false }, typeof saved[id] === 'object' ? saved[id] : {});
+    const h2 = el.querySelector('h2'), ul = el.querySelector('ul');
+    const hint = document.createElement('span'); hint.className = 'sz-hint'; hint.innerHTML = ICON; hint.title = 'تقدر تكبّرها وتصغّرها';
+    h2.appendChild(hint);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'sz-x'; x.textContent = '✕'; x.title = 'تثبيت الحجم'; x.setAttribute('aria-label', 'تثبيت الحجم');
+    const hc = document.createElement('span'); hc.className = 'sz-h c'; hc.innerHTML = ICON; hc.title = 'اسحب للعرض والارتفاع';
+    const he = document.createElement('span'); he.className = 'sz-h e'; he.title = 'اسحب للعرض';
+    const hs = document.createElement('span'); hs.className = 'sz-h s'; hs.title = 'اسحب للارتفاع';
+    const tip = document.createElement('small'); tip.className = 'sz-tip'; tip.textContent = 'اسحب الحواف أو الزاوية، و✕ للتثبيت';
+    el.append(x, hc, he, hs, tip);
+    el.classList.toggle('locked', !!st.locked);
+    const rows = () => Math.max(1, ul.children.length);
+    // أصغر وأكبر حجم: كل صف ياخذ 13 بكسل على الأقل، والعرض لين نص الشاشة، والارتفاع لين آخر الشاشة
+    const lim = () => {
+      const top = el.getBoundingClientRect().top;
+      // ما تنزل تحت أزرار أسفل الشاشة (المنظور، لعب تلقائي، شرح الرسومات)
+      let bottom = innerHeight - 12;
+      for (const q of document.querySelectorAll('#tools, #gfx')) { const r = q.getBoundingClientRect(); if (r.height && r.top > top + 80) bottom = Math.min(bottom, r.top - 10); }
+      return { wMin: 110, wMax: Math.max(96, innerWidth * 0.48), hMin: 34 + rows() * 18, hMax: Math.max(60, bottom - top) };
+    };
+    function fit() {
+      if (!el.classList.contains('sized')) {
+        // الحجم الأصلي: لو كلمة طويلة ما وسعت، نصغّر خط هالصف بس
+        for (const li of ul.children) {
+          li.style.fontSize = ''; let f = parseFloat(getComputedStyle(li).fontSize) || 12;
+          const t = li.querySelector('b');
+          for (let i = 0; i < 20 && f > 7 && t && t.scrollWidth > t.clientWidth; i++) { f -= 0.5; li.style.fontSize = f + 'px'; }
+        }
+        return;
+      }
+      for (const li of ul.children) li.style.fontSize = '';
+      const n = rows(), W = el.clientWidth, H = el.clientHeight;
+      const head = 30, gap = Math.max(1, Math.min(5, H / n * 0.06));
+      const rowH = Math.max(10, (H - head - 16 - gap * (n - 1)) / n);
+      let fs = Math.max(7, Math.min(rowH * 0.46, W * 0.085, 30));
+      const apply = () => {
+        el.style.setProperty('--fs', fs.toFixed(1) + 'px');
+        el.style.setProperty('--hs', Math.max(9, Math.min(fs * 1.15, rowH * 0.7, 34)).toFixed(1) + 'px');
+        el.style.setProperty('--ic', Math.max(10, Math.min(rowH * 0.82, fs * 2.4)).toFixed(1) + 'px');
+        el.style.setProperty('--gap', gap.toFixed(1) + 'px');
+      };
+      apply();
+      // لو الاسم أو الرقم ما وسع بالعرض: نصغّر الخط لين يوسع
+      const over = () => [...ul.querySelectorAll('li b, li em')].some((t) => t.scrollWidth > t.clientWidth + 1) || [...ul.children].some((li) => li.scrollHeight > li.clientHeight) || ul.scrollHeight > ul.clientHeight + 1;
+      for (let i = 0; i < 40 && fs > 7 && over(); i++) { fs -= 0.5; apply(); }
+    }
+    let refit = 0;
+    function setSize(w, h) {
+      const L = lim();
+      st.w = Math.round(Math.min(L.wMax, Math.max(L.wMin, w))); st.h = Math.round(Math.min(L.hMax, Math.max(L.hMin, h)));
+      el.classList.add('sized'); el.style.setProperty('--w', st.w + 'px'); el.style.setProperty('--h', st.h + 'px');
+      fit(); cancelAnimationFrame(refit); refit = requestAnimationFrame(fit);   // مرة ثانية بعد ما يستقر التخطيط
+    }
+    const refresh = () => { if (st.w && st.h) setSize(st.w, st.h); else fit(); };
+    requestAnimationFrame(refresh);
+    new MutationObserver(refresh).observe(ul, { childList: true });   // القائمة تتغير من الإعدادات
+    addEventListener('resize', refresh);
+    const lock = () => { el.classList.remove('editing'); st.locked = true; el.classList.add('locked'); save(); };
+    el.addEventListener('click', (e) => { if (e.target.closest('.sz-x, .sz-h')) return; if (!el.classList.contains('editing')) { el.classList.add('editing'); el.classList.remove('locked'); st.locked = false; save(); } });
+    x.addEventListener('click', (e) => { e.stopPropagation(); lock(); x.blur(); });
+    for (const [h, ax] of [[hc, 'wh'], [he, 'w'], [hs, 'h']]) {
+      let pid = null, x0 = 0, y0 = 0, w0 = 0, h0 = 0;
+      h.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); pid = e.pointerId; h.setPointerCapture(pid);
+        const r = el.getBoundingClientRect(); x0 = e.clientX; y0 = e.clientY; w0 = r.width; h0 = r.height;
+      });
+      h.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = (e.clientX - x0) * (right ? -1 : 1), dy = e.clientY - y0;
+        setSize(ax.includes('w') ? w0 + dx : w0, ax.includes('h') ? h0 + dy : h0);
+      });
+      const up = (e) => { if (e.pointerId !== pid) return; pid = null; save(); };
+      h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+      h.addEventListener('click', (e) => e.stopPropagation());
+    }
+  }
+  // Esc يثبّت القوائم المفتوحة قبل أي شي ثاني
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape') return;
+    const open = document.querySelectorAll('.side.editing'); if (!open.length) return;
+    open.forEach((el) => el.querySelector('.sz-x').click()); e.stopImmediatePropagation();
+  }, true);
+})();
+
 // يد التحكم (إكس بوكس / بلايستيشن / أي يد بالترتيب القياسي للمتصفح)
 // القيادة: العصا اليسار (فوق/تحت قدّام وورا، يمين/يسار لف)، أو RT قدّام و LT ورا، والعصا اليمين تلف بعد، والأسهم (D-pad) مثل الكيبورد.
 // الأزرار: Start إيقاف، Y المنظور، X لعب تلقائي، Back/Select خروج. نافذة الخروج: A تأكيد و B إلغاء. بعد الفوز: A جولة جديدة.
@@ -1044,7 +1157,7 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
+  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;

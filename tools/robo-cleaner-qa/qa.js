@@ -345,6 +345,23 @@ function clean(c, what = '') { const e = [...c.errors, ...c.bad]; assert(!e.leng
     return 'وقت الفوز 5ث';
   });
 
+  await test('credit: المساعد الأكبر من الباقي ينزّل العدّاد بالسالب، والتخريب ياكل من الرصيد أول', async (keep) => {
+    const c = keep(await page());
+    const g = (name, n = 1) => c.p.evaluate(([name, n]) => roboGift({ id: 'tiktok:cr', name: 'cr', giftName: name, repeatCount: n }), [name, n]);
+    const cdOn = () => c.p.evaluate(() => !document.getElementById('cd').hidden);
+    await g('Lion'); await idle(c.p, 120000); await sleep(400);
+    await g('TikTok'); await idle(c.p); await sleep(400);          // الباقي تقريباً 1,000
+    const a = await shown(c.p); assert(a > 0 && a < 2000, 'المفروض الباقي ~1,000: ' + a);
+    await g('Giraffe'); await idle(c.p); await sleep(400);         // -100,000 => تقريباً -99,000
+    const b = await shown(c.p); assert(b < -97000 && b > -100500, 'الزرافة المفروض تنزّله لـ-99,000 تقريباً: ' + b);
+    assert(await cdOn(), 'العد التنازلي المفروض شغال والعدّاد بالسالب');
+    await g('Money Gun'); await idle(c.p); await sleep(400);        // +50,000 ياكل من الرصيد => تقريباً -49,000
+    const d = await shown(c.p); assert(near(d, b + 50000, 600), 'بندقية المال المفروض +50,000 من الرصيد: ' + b + ' => ' + d);
+    assert(await cdOn(), 'تخريب انخصم كله من الرصيد ما المفروض يلغي العد التنازلي');
+    clean(c);
+    return a.toLocaleString('en-US') + ' => ' + b.toLocaleString('en-US') + ' => ' + d.toLocaleString('en-US');
+  });
+
   await test('save: تحديث الصفحة يرجّع نفس الجولة، و?new=1 يبدأ جديدة', async (keep) => {
     const c = keep(await page());
     await c.p.keyboard.down('ArrowUp'); await sleep(2000); await c.p.keyboard.up('ArrowUp');

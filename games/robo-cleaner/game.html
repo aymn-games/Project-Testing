@@ -76,13 +76,40 @@
   /* تبويب الهدايا: المساعدين يمين، المخرّبين يسار */
   .side { position: fixed; top: 90px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 4; pointer-events: none; width: clamp(150px, 17vw, 210px); padding: 10px; border-radius: 16px; background: rgba(14,16,20,.6); border: 1px solid rgba(255,255,255,.12); }
   #helpers { right: 12px; } #saboteurs { left: 12px; }
+  /* قائمتي الهدايا مرنة: تتمدد بالعرض والارتفاع من الحواف والزاوية، والمحتوى يتناسب معها (ما يختفي شي)، و✕ يثبّتها */
+  .side { pointer-events: auto; cursor: pointer; z-index: 7; }  /* فوق مناطق اللمس عشان تنضغط بالجوال */
+  .side h2 { position: relative; }
+  .side .sz-hint { position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; opacity: .55; color: #fff; }
+  #helpers .sz-hint { left: 0; } #saboteurs .sz-hint { right: 0; }
+  .side.locked .sz-hint, .side.editing .sz-hint { display: none; }
+  .side .sz-x, .side .sz-h, .side .sz-tip { display: none; }
+  .side.editing { cursor: default; outline: 2px dashed rgba(255,255,255,.6); outline-offset: 3px; overflow: visible; }
+  .side.editing .sz-x { display: grid; place-items: center; position: absolute; top: -13px; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: #e8eef2; color: #111; font: 700 15px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.4); z-index: 2; }
+  #helpers .sz-x { right: -13px; } #saboteurs .sz-x { left: -13px; }
+  /* المقابض: الزاوية (عرض + ارتفاع)، الحافة الداخلية (عرض)، والحافة تحت (ارتفاع) */
+  .side.editing .sz-h { display: grid; place-items: center; position: absolute; touch-action: none; z-index: 2; }
+  .side .sz-h.c { bottom: -15px; width: 32px; height: 32px; border-radius: 50%; background: #35d0c0; color: #062a27; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+  .side .sz-h.c svg { width: 20px; height: 20px; }
+  #helpers .sz-h.c { left: -15px; cursor: nesw-resize; } #saboteurs .sz-h.c { right: -15px; cursor: nwse-resize; }
+  .side .sz-h.e { top: 20%; bottom: 20%; width: 14px; cursor: ew-resize; }
+  #helpers .sz-h.e { left: -9px; } #saboteurs .sz-h.e { right: -9px; }
+  .side .sz-h.s { left: 20%; right: 20%; bottom: -9px; height: 14px; cursor: ns-resize; }
+  .side .sz-h.e::after, .side .sz-h.s::after { content: ""; border-radius: 4px; background: #e8eef2; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
+  .side .sz-h.e::after { width: 6px; height: 44px; } .side .sz-h.s::after { width: 44px; height: 6px; }
+  .side.editing .sz-tip { display: block; position: absolute; top: calc(100% + 20px); left: 0; right: 0; font-size: 11px; color: #fff; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  /* بعد ما يتعدّل الحجم: الصفوف تتوزع على الارتفاع، والخط والصور تكبر وتصغر معها */
+  .side.sized { width: var(--w); height: var(--h); max-height: none; display: flex; flex-direction: column; box-sizing: border-box; }
+  .side.sized h2 { flex: none; font-size: var(--hs); margin-bottom: calc(var(--fs) * .45); padding-bottom: calc(var(--fs) * .35); }
+  .side.sized ul { flex: 1; min-height: 0; gap: var(--gap); }
+  .side.sized li { flex: 1 1 0; min-height: 0; font-size: var(--fs); padding: 0 calc(var(--fs) * .45); gap: calc(var(--fs) * .45); }
+  .side.sized li .gi, .side.sized li .ic { width: var(--ic); height: var(--ic); font-size: calc(var(--ic) * .5); }
   .side h2 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 15px; font-weight: 700; text-align: center; }
   .side.good h2 { color: #35f08a; } .side.bad h2 { color: #ff4a3d; }
   .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .side li { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 6px; border-radius: 10px; background: rgba(255,255,255,.05); }
   .side li .gi, .side li .ic { flex: none; width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
   .side li .ic { display: inline-grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); font-weight: 700; font-size: 15px; filter: none; }
-  .side li b { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side li b { flex: 1; min-width: 0; font-weight: 700; white-space: normal; line-height: 1.15; overflow-wrap: normal; word-break: normal; }  /* الاسم الطويل ينزل سطر ثاني بدل ما ينقص */
   .side li em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 800; direction: ltr; white-space: nowrap; }
   .side li.all { background: rgba(53,240,138,.16); box-shadow: inset 0 0 0 1px rgba(53,240,138,.55); }
   .side li.all em, .side li.other em { font-family: inherit; font-weight: 700; }
