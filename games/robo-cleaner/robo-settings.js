@@ -9,11 +9,15 @@ const CDN = 'https://p16-webcast.tiktokcdn.com/img/';
 const QNAMES = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
 
 // opts: { cfg(), save(what), reset(), giftImg(g), onStart(), onNewRound(), quality: { mode(), set(m) }, onOpen(on) }
+// opts.page: عنصر الصفحة (شاشة الإعدادات الأساسية index.html) بدل النافذة المنبثقة — أقسام مرقّمة بكروت + اختيار الماب
+//   opts.foot: مكان زر «ابدأ اللعب» أسفل الصفحة، opts.maps: قائمة الخرائط، opts.comingSoon: عدد الخرائط المخفية
 export function mountSettings(opts) {
-  const root = h('div', 'rs'); root.id = 'settings'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الإعدادات');
-  const card = h('div', 'rs-card'); root.appendChild(card);
-  document.body.appendChild(root);
-  let mode = 'start', catalog = null, catalogP = null;
+  const page = !!opts.page;
+  const root = page ? opts.page : h('div', 'rs');
+  if (!page) { root.id = 'settings'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الإعدادات'); }
+  const card = h('div', page ? 'rs-grid' : 'rs-card'); root.appendChild(card);
+  if (!page) document.body.appendChild(root);
+  let mode = page ? 'page' : 'start', catalog = null, catalogP = null, secN = 0;
 
   // ------------------------------------------------------------- عناصر التحكم
   function amountInput(value, onSet, min = 1) {
@@ -51,8 +55,9 @@ export function mountSettings(opts) {
   // ------------------------------------------------------------- البناء
   function render() {
     const cfg = opts.cfg();
-    const top = card.scrollTop; card.textContent = '';
-    const head = h('div', 'rs-head');
+    const top = card.scrollTop, ptop = page ? root.scrollTop : 0; card.textContent = ''; secN = 0;
+    if (page) mapSection(cfg);
+    const head = h('div', 'rs-head'); if (page) head.hidden = true;
     head.appendChild(h('h2', null, mode === 'start' ? 'إعدادات روبوت التنظيف' : 'الإعدادات'));
     head.appendChild(h('p', null, mode === 'start' ? 'جهّز الجولة قبل ما تبدأ. أي تعديل ينحفظ للمرة الجاية.' : 'التعديلات تتطبق على طول على اللعبة.'));
     if (mode === 'live') { const x = h('button', 'rs-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = close; head.appendChild(x); }
@@ -62,7 +67,7 @@ export function mountSettings(opts) {
     const s1 = section('الوساخة');
     s1.appendChild(row('رقم الوساخة الإجمالي', 'الرقم اللي يبدأ منه عدّاد DIRT LEFT',
       amountInput(cfg.startCount, (v) => { cfg.startCount = v; opts.save('count'); }, 1000)));
-    s1.appendChild(row('', null, pills([[100000, '100 ألف'], [500000, '500 ألف'], [1000000, 'مليون'], [5000000, '5 ملايين']], cfg.startCount,
+    s1.appendChild(row(page ? 'اختيار سريع' : '', null, pills([[100000, '100 ألف'], [500000, '500 ألف'], [1000000, 'مليون'], [5000000, '5 ملايين']], cfg.startCount,
       (v) => { cfg.startCount = v; opts.save('count'); render(); })));
     const cov = h('div', 'rs-slider'); const rg = h('input'); rg.type = 'range'; rg.min = 10; rg.max = 100; rg.step = 5; rg.value = cfg.coverage; rg.dir = 'ltr'; rg.setAttribute('aria-label', 'حجم الوساخة');
     const cv = h('output', null, cfg.coverage + '%');
@@ -95,18 +100,44 @@ export function mountSettings(opts) {
     // الرسومات
     const s5 = section('الرسومات');
     const qm = opts.quality.mode();
-    s5.appendChild(row('جودة الرسومات', 'تلقائي = حسب قوة جهازك', pills([['auto', 'تلقائي'], ...QNAMES.map((n, k) => [k, n])], qm, (v) => { opts.quality.set(v); })));
+    s5.appendChild(row('جودة الرسومات', page ? 'تلقائي = اللعبة تختار حسب قوة جهازك، وتنزّلها لو صار تقطيع' : 'تلقائي = حسب قوة جهازك', pills([['auto', 'تلقائي'], ...QNAMES.map((n, k) => [k, n])], qm, (v) => { opts.quality.set(v); })));
 
     // الأزرار
-    const foot = h('div', 'rs-foot');
+    const foot = h('div', 'rs-foot'); if (page) { opts.foot.textContent = ''; foot.className = 'rs-pagefoot'; }
     const reset = h('button', 'rs-btn ghost', 'رجّع الافتراضي'); reset.type = 'button';
     reset.onclick = () => { if (reset.dataset.sure) { opts.reset(); render(); return; } reset.dataset.sure = '1'; reset.textContent = 'متأكد؟ اضغط مرة ثانية'; setTimeout(() => { delete reset.dataset.sure; reset.textContent = 'رجّع الافتراضي'; }, 3000); };
-    const go = h('button', 'rs-btn main', mode === 'start' ? 'ابدأ اللعب' : 'تم'); go.type = 'button'; go.id = 'rsGo';
-    go.onclick = () => { if (mode === 'start') opts.onStart(); close(); };
-    foot.appendChild(reset); foot.appendChild(go); card.appendChild(foot);
-    card.scrollTop = top;
+    const go = h('button', 'rs-btn main', mode === 'live' ? 'تم' : 'ابدأ اللعب'); go.type = 'button'; go.id = 'rsGo';
+    if (page) go.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>');
+    go.onclick = () => { if (mode !== 'live') opts.onStart(); if (!page) close(); };
+    if (page) { foot.appendChild(go); foot.appendChild(reset); opts.foot.appendChild(foot); }
+    else { foot.appendChild(reset); foot.appendChild(go); card.appendChild(foot); }
+    card.scrollTop = top; if (page) root.scrollTop = ptop;
 
-    function section(title) { const s = h('section', 'rs-sec'); s.appendChild(h('h3', null, title)); card.appendChild(s); return s; }
+    function section(title, full) {
+      const s = h('section', 'rs-sec' + (full ? ' full' : ''));
+      const t = h('h3'); if (page) t.appendChild(h('span', 'rs-n', String(++secN))); t.appendChild(h('span', null, title)); s.appendChild(t);
+      card.appendChild(s); return s;
+    }
+    // اختيار الماب: أول كرت الماب المتاح بصورته واسمه، والباقي مخفي «قريباً»
+    function mapSection(cfg) {
+      const s = section('اختيار الماب', true), list = h('div', 'rs-maps'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', 'اختيار الماب');
+      (opts.maps || []).forEach(m => {
+        const on = cfg.map === m.id, b = h('button', 'rs-map' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on));
+        const fig = h('span', 'rs-map-img'); const im = new Image(); im.alt = ''; im.src = new URL(m.img, opts.base || location.href).href; fig.appendChild(im);
+        if (on) fig.appendChild(h('span', 'rs-map-check', '✓'));
+        b.appendChild(fig); const tx = h('span', 'rs-map-tx'); tx.appendChild(h('b', null, m.name)); tx.appendChild(h('small', null, m.sub)); b.appendChild(tx);
+        b.onclick = () => { cfg.map = m.id; opts.save('map'); render(); };
+        list.appendChild(b);
+      });
+      for (let k = 0; k < (opts.comingSoon || 0); k++) {
+        const b = h('div', 'rs-map soon soon' + k); b.setAttribute('aria-label', 'ماب قريباً');
+        const fig = h('span', 'rs-map-img'); fig.appendChild(h('span', 'rs-map-q', '?'));
+        fig.insertAdjacentHTML('beforeend', '<span class="rs-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>');
+        b.appendChild(fig); const tx = h('span', 'rs-map-tx'); tx.appendChild(h('b', null, 'ماب قريباً')); tx.appendChild(h('small', null, 'يفتح بالتحديثات الجاية')); b.appendChild(tx);
+        list.appendChild(b);
+      }
+      s.appendChild(list);
+    }
     function giftSection(title, kind, desc) {
       const s = section(title); s.classList.add(kind);
       const list = cfg.gifts.filter(g => g.kind === kind);
@@ -180,6 +211,7 @@ export function mountSettings(opts) {
   }
 
   // ------------------------------------------------------------- فتح وإغلاق
+  if (page) render();
   function open(m) { mode = m || 'live'; render(); root.hidden = false; opts.onOpen && opts.onOpen(true, mode); setTimeout(() => { const b = card.querySelector('#rsGo'); if (b && mode === 'start') b.focus(); }, 0); }
   function close() { if (root.hidden) return; root.hidden = true; root.querySelectorAll('.rs-pick').forEach(x => x.remove()); opts.onOpen && opts.onOpen(false, mode); }
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const p = root.querySelector('.rs-pick'); if (p) p.remove(); else if (mode === 'live') close(); } e.stopPropagation(); });

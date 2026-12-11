@@ -4,10 +4,11 @@
 // كل هدية من المشاهدين = تخريب: سطل طين يطيح ويوسّخ جزء من المحل ويزيد العدّاد.
 import { mountStore, buildLayout, HX, HZ, START } from './store3d.js';
 import { mountSettings } from './robo-settings.js';
+import { giftImg, defaultCfg, loadCfg, saveCfg as storeCfg } from './robo-config.js';
 
 const $ = (id) => document.getElementById(id);
 const RADIUS = 0.5;        // نصف قطر جسم الروبوت (للتصادم)
-const CLEAN_R = 1.3;       // مدى الشفط (الجسم + الفرش الجانبية)
+const CLEAN_R = 1.1;       // مدى الشفط (الجسم + الفرش الجانبية)
 const MAX_LAYER = 4;       // أقصى سماكة طين (كل هدية تزيد طبقة)
 const MAX_V = 8.0;         // السرعة (متر/ث)
 const TURN = 3.6;          // سرعة اللف (راديان/ث)
@@ -119,18 +120,6 @@ function freeSpotNear(minD, maxD) {
 }
 // -------------------------------------------------------------- المخرّبين: فولو وهدايا توسّخ بكمية محددة
 // الكمية بنفس وحدات العدّاد (من مليون). الهدية تطيح سطل طين قدّام المكنسة ويتمدد منه الطين.
-// ربط الهدايا: أولاً برقم الهدية بتيك توك (giftId — ما يتكرر)، وبعدها بالاسم العربي/الإنجليزي.
-// ليش الرقم؟ تيك توك يسمّي «قلبي بين يديك» (5660) و«قلب وأيادي» (5924) بنفس الاسم الإنجليزي «Hand Heart».
-// الأرقام والصور من قائمة هدايا تيك توك العامة (نفس مصدر كتالوج فيرو veyro-server/platforms/tiktok/gift-catalog.js).
-// img: صورة الهدية الرسمية (gifts/*.webp).
-const DEF_SABOTAGE = [
-  { id: 'tiktok', ids: [5269], label: 'تيك توك', amount: 1000, img: 'tiktok', names: ['TikTok', 'تيك توك'] },
-  { id: 'hand-hearts', ids: [5924], label: 'قلب وأيادي', amount: 20000, img: 'hand-hearts', names: ['قلب وأيادي', 'قلب وايادي', 'Hand Hearts'] },
-  { id: 'money-gun', ids: [7168], label: 'بندقية المال', amount: 50000, img: 'money-gun', names: ['Money Gun', 'بندقية المال', 'بندق المال'] },
-  { id: 'jellyfish', ids: [8972], label: 'قنديل البحر', amount: 100000, img: 'glowing-jellyfish', names: ['Glowing Jellyfish', 'قنديل البحر المتألق', 'Jellyfish', 'قنديل البحر', 'بنديل البحر'] },
-  { id: 'future-encounter', ids: [10668], label: 'لقاء المستقبل', amount: 150000, img: 'future-encounter', names: ['Future Encounter', 'لقاء المستقبل'] },
-];
-const giftImg = (g) => !g ? '' : g.img ? new URL('./gifts/' + g.img + '.webp', import.meta.url).href : g.url ? 'https://p16-webcast.tiktokcdn.com/img/' + g.url : '';
 let pendingDrops = 0;
 // حمّام إفرنجي يطلع قدّام المكنسة ويرش طين: بقعة رئيسية بأشعة متعرجة + قطرات متناثرة حولها
 function dirtAdd(amount, who, label, img = '') {
@@ -191,44 +180,8 @@ function dirtAdd(amount, who, label, img = '') {
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
 // الكمية بنفس وحدات العدّاد (من مليون). الأسد ينظف المحل كامل.
-const DEF_HELP = [
-  { id: 'rose', ids: [5655], label: 'وردة', amount: 1000, img: 'rose', shape: 'bot', names: ['Rose', 'وردة'] },
-  { id: 'heart-in-your-hands', ids: [5660], label: 'قلبي بين يديك', amount: 30000, img: 'heart-in-your-hands', shape: 'mop', names: ['قلبي بين يديك', 'Heart In Your Hands', 'heart-in-your-hands-a', 'heart-in-your-hands-b'] },
-  { id: 'giraffe', ids: [11491], label: 'زرافة', amount: 100000, img: 'giraffe', shape: 'scrubber', names: ['Giraffe', 'زرافة'] },
-  { id: 'galaxy', ids: [11046], label: 'مجرة', amount: 100000, img: 'galaxy', shape: 'purple', names: ['Galaxy', 'مجرة'] },
-  { id: 'diving-with-whales', ids: [6820], label: 'الغوص مع الحيتان', amount: 210000, img: 'whale-diving', shape: 'blue', names: ['Whale Diving', 'Diving with Whales', 'الغوص مع الحيتان'] },
-  { id: 'lion', ids: [6369], label: 'أسد', amount: 'all', img: 'lion', shape: 'gold', names: ['Lion', 'أسد'] },
-];
 const OTHER_MIN = 1000;   // أي هدية مو بالقائمتين تساعد: كل عملة تشيل (من الإعدادات، 100 افتراضياً) وأقل شي 1,000
 
-// -------------------------------------------------------------- الإعدادات (شاشة الإعدادات robo-settings.js)
-// كل شي قابل للتعديل: رقم الوساخة، حجمها، هدايا التخريب والمساعدة وكمياتها، المتابعة واللايكات والمشاركة.
-// تنحفظ بالمتصفح وتتطبق على طول. القوائم الافتراضية فوق (DEF_SABOTAGE / DEF_HELP).
-const CFG_KEY = 'robo-cleaner-settings';
-const giftCfg = (g, kind) => ({ gid: g.ids[0], label: g.label, amount: g.amount, kind, img: g.img, names: g.names, shape: g.shape });
-function defaultCfg() {
-  return { v: 1, startCount: 1000000, coverage: 100,
-    gifts: [...DEF_SABOTAGE.map(g => giftCfg(g, 'bad')), ...DEF_HELP.map(g => giftCfg(g, 'good'))],
-    follow: { on: true, kind: 'bad', amount: 1000 },
-    likes: { on: true, kind: 'good', per: 100, amount: 1000 },
-    share: { on: false, kind: 'good', amount: 1000 },
-    other: { on: true, perCoin: 100 } };
-}
-function loadCfg() {
-  const d = defaultCfg(); let s = null;
-  try { s = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) {}
-  if (!s || s.v !== 1) return d;
-  const pos = (v, def) => (Number.isFinite(+v) && +v > 0 ? +v : def);
-  const kind = (k, def) => (k === 'bad' || k === 'good' ? k : def);
-  const inter = (o, def) => Object.assign({}, def, o && { on: !!o.on, kind: kind(o.kind, def.kind), amount: pos(o.amount, def.amount) }, o && def.per ? { per: pos(o.per, def.per) } : null);
-  d.startCount = pos(s.startCount, d.startCount); d.coverage = Math.max(10, Math.min(100, pos(s.coverage, 100)));
-  if (Array.isArray(s.gifts)) d.gifts = s.gifts.filter(g => g && Number(g.gid) && g.label).map(g => ({ gid: Number(g.gid), label: String(g.label),
-    amount: g.amount === 'all' && g.kind === 'good' ? 'all' : pos(g.amount, 1000), kind: kind(g.kind, 'good'), img: g.img ? String(g.img) : '', url: g.url ? String(g.url) : '',
-    coins: Number(g.coins) || 0, names: Array.isArray(g.names) ? g.names.map(String) : [String(g.label)], shape: g.shape ? String(g.shape) : '' }));
-  d.follow = inter(s.follow, d.follow); d.likes = inter(s.likes, d.likes); d.share = inter(s.share, d.share);
-  d.other = { on: !(s.other && s.other.on === false), perCoin: pos(s.other && s.other.perCoin, 100) };
-  return d;
-}
 let cfg = loadCfg();
 let SABOTAGE = [], HELP = [];
 const SHAPES = ['bot', 'mop', 'scrubber', 'purple', 'blue', 'gold'];
@@ -241,7 +194,7 @@ function applyCfg() {
   if (grid) { unit = cfg.startCount / baseCells; shown = -1; hud(true); }
   buildLegend();
 }
-function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} applyCfg(); }
+function saveCfg() { storeCfg(cfg); applyCfg(); }
 // تطبيع اسم الهدية: إنجليزي/عربي، بدون مسافات ورموز، أ/إ/آ ← ا، ة ← ه
 const giftKey = (x) => String(x == null ? '' : x).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]/gu, '');
 // يرجع { g, kind } للهدية: kind = 'bad' مخرّب، 'good' مساعد. الرقم أولاً، وبعدها الاسم.
@@ -570,13 +523,13 @@ function tick(dt) {
   if (keys.has('ArrowLeft') || keys.has('KeyA')) turn += 1;
   if (keys.has('ArrowRight') || keys.has('KeyD')) turn -= 1;
   // عصا اللمس: منطقة ميتة، تثبيت على الخط المستقيم، ولف ناعم عند الميلان الخفيف
+  // العصا: قدّام/ورا بس — اللف من سحب الجهة اليسار
   if (Math.hypot(joy.x, joy.y) > 0.15) {
-    let jx = joy.x, jy = joy.y;
-    if (Math.abs(jx) < Math.abs(jy) * 0.36) jx = 0;          // قريب من العمودي = قدّام/ورا مستقيم بدون لف
-    if (Math.abs(jy) < Math.abs(jx) * 0.36) jy = 0;          // قريب من الأفقي = لف بمكانه
-    const ax = Math.max(0, (Math.abs(jx) - 0.08) / 0.92), ay = Math.max(0, (Math.abs(jy) - 0.08) / 0.92);
+    let jx = joy.x; if (Math.abs(jx) < Math.abs(joy.y) * 0.36) jx = 0;   // قريب من العمودي = مستقيم بدون لف
+    const ax = Math.max(0, (Math.abs(jx) - 0.08) / 0.92);
+    const jy = joy.y, ay = Math.max(0, (Math.abs(jy) - 0.08) / 0.92);
     thr = -Math.sign(jy) * ay * (jy > 0 ? 0.6 : 1);
-    turn = -Math.sign(jx) * Math.pow(ax, 1.8) * (1 - 0.3 * Math.abs(thr));   // ميلان خفيف = تعديل بسيط بالاتجاه
+    turn = -Math.sign(jx) * Math.pow(ax, 1.8) * 0.3;   // لف خفيف جداً من العصا
   }
   if (auto && navOk && !won && !thr && !turn) ({ thr, turn } = autoDrive(dt));
   S.v += (thr * MAX_V - S.v) * (1 - Math.exp(-dt * 6));
@@ -727,7 +680,7 @@ $('again').onclick = start;
 // زر الخروج: يرجع للصفحة اللي قبل (مكتبة الألعاب)، ولو ما فيه صفحة قبل يفتح المكتبة
 // يسأل قبل الخروج عشان ضغطة بالغلط أثناء البث ما تضيّع الجولة
 const exitAsk = $('exitAsk');
-const leave = () => { if (history.length > 1) history.back(); else location.href = '../../games.html'; };
+const leave = () => { location.href = 'index.html'; };   // يرجع لشاشة الإعدادات (ومنها للمكتبة)
 function askExit(on) { exitAsk.hidden = !on; if (on) $('exitNo').focus(); else $('exitBtn').blur(); }
 $('exitBtn').onclick = () => askExit(true);
 $('exitYes').onclick = leave;
@@ -759,6 +712,19 @@ $('helpBtn').onclick = (e) => { const HELP_TEST = HELP.filter(h => h.amount !== 
   const end = (e) => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
+})();
+
+// الجهة اليسار باللمس: سحب يمين/يسار يلف الروبوت والشاشة معه
+(() => {
+  const zone = $('lookZone'); if (!zone) return; let id = null, lx = 0;
+  zone.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; lx = e.clientX; zone.setPointerCapture(id); });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return; const dx = e.clientX - lx; lx = e.clientX;
+    if (paused || won || (settings && settings.isOpen)) return;
+    S.yaw -= dx * 0.007;
+  });
+  const end = (e) => { if (e.pointerId === id) id = null; };
+  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
 })();
 
 // -------------------------------------------------------------- شاشة الإعدادات + زرها جنب زر الإيقاف
@@ -793,8 +759,7 @@ try {
   buildNav();
   start();
   gfxFooter(store.quality.tier, store.quality.manual);
-  // شاشة الإعدادات الأساسية قبل البداية: اللعبة واقفة لين يضغط «ابدأ اللعب»
-  settings.open('start');
+  // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
   try { if (!localStorage.getItem('robo-sabotage-demo-2')) { localStorage.setItem('robo-sabotage-demo-2', '1'); setTimeout(() => onGift({ id: 'test', name: 'تجربة', giftName: 'Money Gun' }), 1500); } } catch (e) {}
   window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(dirtLeft); }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
