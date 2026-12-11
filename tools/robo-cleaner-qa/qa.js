@@ -391,6 +391,32 @@ function clean(c, what = '') { const e = [...c.errors, ...c.bad]; assert(!e.leng
     clean(c);
   });
 
+  await test('gamepad: يد التحكم تقود وتلف، وStart يوقف، وY المنظور، وBack/B نافذة الخروج', async (keep) => {
+    const c = keep(await page());
+    await c.p.evaluate(() => {
+      const pad = { id: 'QA pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      window.__qaPad = pad; navigator.getGamepads = () => [window.__qaPad, null, null, null];
+      dispatchEvent(new Event('gamepadconnected'));
+    });
+    const get = () => c.p.evaluate(() => { const q = (s) => document.querySelector(s); return { x: window.__robo.S.x, z: window.__robo.S.z, yaw: window.__robo.S.yaw, paused: q('#pauseBtn').getAttribute('aria-pressed') === 'true', view: window.__robo.store.view, exit: !q('#exitAsk').hidden }; });
+    const tap = async (i) => { await c.p.evaluate((i) => { window.__qaPad.buttons[i] = { pressed: true, value: 1 }; }, i); await sleep(200); await c.p.evaluate((i) => { window.__qaPad.buttons[i] = { pressed: false, value: 0 }; }, i); await sleep(300); };
+    const s0 = await get();
+    await c.p.evaluate(() => { window.__qaPad.axes[1] = -1; }); await sleep(1500); await c.p.evaluate(() => { window.__qaPad.axes[1] = 0; }); await sleep(400);
+    const s1 = await get(); const moved = Math.hypot(s1.x - s0.x, s1.z - s0.z);
+    assert(moved > 2, 'العصا اليسار ما حرّكت الروبوت (' + moved.toFixed(2) + ' م)');
+    await c.p.evaluate(() => { window.__qaPad.axes[2] = 1; }); await sleep(700); await c.p.evaluate(() => { window.__qaPad.axes[2] = 0; }); await sleep(300);
+    const s2 = await get(); assert(Math.abs(s2.yaw - s1.yaw) > 0.5, 'العصا اليمين ما لفّت');
+    await tap(9); const s3 = await get(); assert(s3.paused, 'Start ما أوقف');
+    await c.p.evaluate(() => { window.__qaPad.axes[1] = -1; }); await sleep(700); await c.p.evaluate(() => { window.__qaPad.axes[1] = 0; });
+    const s4 = await get(); assert(Math.hypot(s4.x - s3.x, s4.z - s3.z) < 0.01, 'الروبوت تحرك وهو موقف');
+    await tap(9); assert(!(await get()).paused, 'Start ما استأنف');
+    await tap(3); assert((await get()).view !== s0.view, 'Y ما غيّر المنظور');
+    await tap(8); assert((await get()).exit, 'Back ما فتح نافذة الخروج');
+    await tap(1); assert(!(await get()).exit, 'B ما سكّر نافذة الخروج');
+    clean(c);
+    return 'مشى ' + moved.toFixed(1) + ' م';
+  });
+
   await test('keys: أزرار التجربة تشتغل بدون بث، وتنقفل لما البث مربوط', async (keep) => {
     const c = keep(await page());
     await idle(c.p); let a = await shown(c.p);

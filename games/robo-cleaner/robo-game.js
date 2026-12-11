@@ -681,6 +681,7 @@ function tick(dt) {
   if (keys.has('ArrowDown') || keys.has('KeyS')) thr -= 0.6;
   if (keys.has('ArrowLeft') || keys.has('KeyA')) turn += 1;
   if (keys.has('ArrowRight') || keys.has('KeyD')) turn -= 1;
+  if (pad.thr || pad.turn) { thr = pad.thr; turn = pad.turn; }   // يد التحكم
   kbHint(!!(thr || turn));
   // عصا اللمس: منطقة ميتة، تثبيت على الخط المستقيم، ولف ناعم عند الميلان الخفيف
   // العصا: قدّام/ورا بس — اللف من سحب الجهة اليسار
@@ -906,6 +907,59 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
   const end = (e) => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   function move(e) { let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
+})();
+
+// يد التحكم (إكس بوكس / بلايستيشن / أي يد بالترتيب القياسي للمتصفح)
+// القيادة: العصا اليسار (فوق/تحت قدّام وورا، يمين/يسار لف)، أو RT قدّام و LT ورا، والعصا اليمين تلف بعد، والأسهم (D-pad) مثل الكيبورد.
+// الأزرار: Start إيقاف، Y المنظور، X لعب تلقائي، Back/Select خروج. نافذة الخروج: A تأكيد و B إلغاء. بعد الفوز: A جولة جديدة.
+const pad = { thr: 0, turn: 0 };
+(() => {
+  if (!navigator.getGamepads) return;
+  const DZ = 0.18, prev = {};
+  const dz = (v) => Math.abs(v) < DZ ? 0 : Math.sign(v) * (Math.abs(v) - DZ) / (1 - DZ);
+  const val = (b) => !b ? 0 : (typeof b === 'object' ? (b.value || (b.pressed ? 1 : 0)) : b);
+  let any = false;
+  const setOpen = () => { try { return !!(settings && settings.isOpen); } catch (e) { return true; } };   // قبل ما تجهز شاشة الإعدادات
+  function note(t) { const el = $('qnote'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(qnoteT); qnoteT = setTimeout(() => el.classList.remove('on'), 2200); }
+  addEventListener('gamepadconnected', () => {
+    note('🎮 يد التحكم متصلة');
+    const k = document.querySelector('#kb small'); if (k) k.textContent = 'تحرّك بالأسهم أو W A S D أو يد التحكم';
+  });
+  addEventListener('gamepaddisconnected', () => { pad.thr = pad.turn = 0; if (![...navigator.getGamepads()].some(Boolean)) note('انفصلت يد التحكم'); });
+  function press(i) {   // ضغطة جديدة (مو ضغط مستمر)
+    if (setOpen()) return;
+    if (!exitAsk.hidden) { if (i === 0) leave(); else if (i === 1 || i === 8) askExit(false); return; }
+    if (won) { if (i === 0 || i === 9) start(); return; }
+    if (i === 9) setPause(!paused);
+    else if (i === 3 && store) setView(store.view + 1);
+    else if (i === 2) setAuto(!auto);
+    else if (i === 8) askExit(true);
+  }
+  function poll() {
+    requestAnimationFrame(poll);
+    let thr = 0, turn = 0, seen = false;
+    for (const g of navigator.getGamepads()) {
+      if (!g || !g.connected) continue; seen = true;
+      const b = g.buttons, a = g.axes;
+      const fwd = Math.max(dz(-(a[1] || 0)), val(b[7]) > 0.05 ? val(b[7]) : 0, val(b[12]) ? 1 : 0);
+      const back = Math.max(dz(a[1] || 0), val(b[6]) > 0.05 ? val(b[6]) : 0, val(b[13]) ? 1 : 0);
+      const sx = dz(a[0] || 0), rx = dz(a[2] || 0);
+      const st = Math.abs(rx) > Math.abs(sx) ? rx : sx;
+      let t = -Math.sign(st) * Math.pow(Math.abs(st), 1.6);   // لف ناعم بالميلان الخفيف
+      if (val(b[14])) t = 1; if (val(b[15])) t = -1;
+      if (Math.abs(fwd - back * 0.6) > Math.abs(thr)) thr = fwd - back * 0.6;
+      if (Math.abs(t) > Math.abs(turn)) turn = t;
+      const key = g.index;
+      const was = prev[key] || [];
+      b.forEach((x, i) => { const on = !!(x && (x.pressed || x.value > 0.5)); if (on && !was[i] && i !== 6 && i !== 7 && (i < 12 || i > 15)) press(i); was[i] = on; });
+      prev[key] = was;
+    }
+    if (!seen && !any) return;
+    any = seen;
+    const block = setOpen() || !exitAsk.hidden;
+    pad.thr = block ? 0 : thr; pad.turn = block ? 0 : turn;
+  }
+  requestAnimationFrame(poll);
 })();
 
 // الجهة اليسار باللمس: سحب يمين/يسار يلف الروبوت والشاشة معه
