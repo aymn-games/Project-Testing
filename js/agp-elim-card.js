@@ -337,6 +337,25 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 green:  { image: 'elim-card-red-lily-green.webp', rgb: '60,220,120', petal: ['#3ddc7a', '#0a6b30'] },
                 gold:   { image: 'elim-card-red-lily-gold.webp', rgb: '255,190,60', petal: ['#ffc23d', '#8a5a07'] }
             }
+        },
+        // البرق الأزرق (فضة كروم وبرق أزرق وتاجين) — منح محدود. الأصل من Grok
+        // JPG 1792×1008 بخلفية سوداء: فُرّغت الخلفية والدائرتين (التوهج الأزرق
+        // صار شفاف ناعم)، وانقص الفراغ فوق وتحت. «عملية إقصاء» مطبوعة باللوح
+        // الأوسط، والجملة "X أقصى Y" داخل اللوح الأسود السفلي. الصوت مقطع صاحب
+        // المشروع (4.9 ثانية) بمستوى متوسط (-16 LUFS) مع خفوت بالنهاية.
+        'blue-thunder': {
+            image: 'elim-card-blue-thunder.png',
+            width: 1792,
+            height: 850,
+            actorHole: { x: 1220, y: 193, w: 384, h: 394 },  // right circle
+            targetHole: { x: 189, y: 194, w: 388, h: 391 },  // left circle
+            holeBleed: 4,
+            textBox: { x: 540, y: 633, w: 716, h: 92 },      // inside the black bottom plate
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#cfe4ff 45%,#5aa2ff 100%)',
+            textFilter: 'drop-shadow(0 0 .35cqw rgba(60,140,255,.8))',
+            fontScale: 1.25,
+            avatarBg: '#05070f',
+            sound: 'elim-card-blue-thunder.mp3'
         }
     };
 
