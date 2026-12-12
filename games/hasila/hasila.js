@@ -859,7 +859,101 @@
         fx.innerHTML = html;
     }
 
+    // ---------- التحكم عن بعد (js/agp-remote-control.js): كل شاشة بأزرارها، واللوحة والسؤال بالجوال، والإعدادات الحية ----------
+    function attachRemote() {
+        var RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var on = function (scr) { return function () { return S.screen === scr; }; };
+        var TC = ['#38bdf8', '#f472b6'];
+        var ready = CATS.filter(function (c) { return c.ready; });
+        var afterSet = function () { saveSettings(); if (S.screen === 'settings' || S.screen === 'cats') render(); else { renderHeader(); if (inMatch()) renderTeamsBar(); } };
+        var teamRows = [0, 1].map(function (k) {
+            return [
+                { key: 'name' + k, type: 'text', label: 'اسم الفريق ' + (k + 1), section: 'الفريق ' + (k + 1), rc: ['اسم الفريق ' + (k + 1)] },
+                { key: 'kw' + k, type: 'text', label: 'كلمة الانضمام ' + (k + 1), section: 'الفريق ' + (k + 1), rc: ['كلمة الفريق ' + (k + 1)], hint: 'يكتبها اللاعب بالشات ويدخل' }
+            ];
+        });
+        var rows = teamRows[0].concat(teamRows[1]).concat([
+            { key: 'who', type: 'choice', label: 'مين مسموح له ينضم؟', options: ['الجميع', 'المتابعون فقط'], section: 'المباراة' },
+            { key: 'answerTime', type: 'choice', label: 'وقت الإجابة', options: ['20 ث', '30 ث', '45 ث', '60 ث'], section: 'المباراة', hint: 'وبعده ' + OPEN_SECS + ' ث مفتوح للفريقين', note: 'من السؤال الجاي' },
+            { key: 'autoJoin', type: 'toggle', label: 'الدخول التلقائي أثناء المباراة', section: 'المباراة' }
+        ]);
+        var TIMES = [20, 30, 45, 60];
+        var settings = RC.matchSettings(rows, {
+            get: function (k) {
+                if (/^(name|kw)[01]$/.test(k)) return S.settings.teams[+k.slice(-1)][k.slice(0, -1)];
+                if (k === 'who') return S.settings.who === 'followers' ? 1 : 0;
+                if (k === 'answerTime') return TIMES.indexOf(S.settings.answerTime);
+                return S.settings[k];
+            },
+            set: function (k, v) {
+                if (/^(name|kw)[01]$/.test(k)) { v = String(v).trim().slice(0, 20); if (!v) return 'اكتب النص'; S.settings.teams[+k.slice(-1)][k.slice(0, -1)] = v; var pr = kwProblem(); if (pr && k.indexOf('kw') === 0) toast('<span>' + esc(pr) + '</span>'); }
+                else if (k === 'who') S.settings.who = v ? 'followers' : 'all';
+                else if (k === 'answerTime') S.settings.answerTime = TIMES[v];
+                else S.settings[k] = v;
+                afterSet();
+            }
+        });
+        var catCmd = { names: ['الفئات'], args: '<أسماء الفئات>', label: 'الفئات', desc: 'من ' + MIN_CATS + ' إلى ' + MAX_CATS + ' فئات', section: 'الفئات', when: on('cats'),
+            ui: { type: 'multi', options: ready.map(function (c) { return c.t; }), desc: 'من ' + MIN_CATS + ' إلى ' + MAX_CATS + ' فئات', get: function () { return S.settings.cats.map(function (k) { return catOf(k).t; }); } },
+            run: function (arg) {
+                var list = Array.isArray(arg) ? arg : String(arg || '').split(/[،,\/]+/);
+                var ks = []; list.forEach(function (x) { var i = RC.matchOption(ready.map(function (c) { return c.t; }), x); if (i >= 0 && ks.indexOf(ready[i].k) < 0) ks.push(ready[i].k); });
+                if (ks.length < MIN_CATS || ks.length > MAX_CATS) return { ok: false, msg: 'اختر من ' + MIN_CATS + ' إلى ' + MAX_CATS + ' فئات' };
+                S.settings.cats = ks; saveSettings(); render(); return 'الفئات: ' + ks.length;
+            } };
+        var tilePos = function (arg) {
+            var m = String(arg || '').match(/(\d+)\D+(\d+)/); if (!m) return null;
+            var c = +m[1] - 1, r = +m[2], col = S.board[c]; if (!col) return null;
+            if (r > col.tiles.length) { r = -1; col.tiles.some(function (t, i) { if (!t.used && t.p === +m[2]) { r = i; return true; } return false; }); } else r -= 1;
+            return r >= 0 ? { c: c, r: r } : null;
+        };
+        function board() {
+            if (!inMatch() && S.screen !== 'win') return null;
+            var c = S.cur, w = winnerTeam();
+            var teams = [0, 1].map(function (k) { return { name: teamName(k), color: TC[k], score: S.teams[k].score, sub: S.turn === k && S.screen !== 'win' ? 'دورهم' : '',
+                players: membersOf(k).filter(function (p) { return !p.kicked; }).map(function (p) { return { n: p.name, img: p.avatar || '', badge: p.correct ? '✓' + p.correct : '' }; }) }; });
+            var q = null;
+            if (S.screen === 'question' && c) {
+                var cat = catOf(S.board[c.col].k), pl = c.winner ? S.players[c.winner] : null;
+                q = { cat: cat.t, p: c.q.p, text: c.q.img ? (c.q.q || '') : c.q.q, img: c.q.img ? new URL(c.q.img, location.href).href : '', answer: c.phase === 'done' ? c.q.a : '',
+                    who: c.phase === 'done' ? (pl ? '✅ ' + pl.name + ' جاوب صح للفريق ' + teamName(pl.team) + ' (+' + c.q.p + ')' : 'ما أحد جاوب صح') : c.phase === 'turn' ? 'الفريق ' + teamName(S.turn) + ' يجاوب بالشات' : 'السؤال مفتوح للفريقين',
+                    whoC: c.phase === 'turn' ? TC[S.turn] : '#fbbf24' };
+            }
+            var evs = S.log.slice().reverse().slice(0, 30).map(function (l) { var p = l.player && S.players[l.player]; return { k: l.team >= 0 ? 'win' : 'info', t: catOf(l.k).t + ' ' + l.p + ': ' + (p ? p.name + ' (' + teamName(l.team) + ')' : 'ما أحد جاوب'), at: '' }; });
+            return {
+                kind: 'jeopardy', phaseName: S.screen === 'win' ? 'النتيجة' : S.screen === 'question' ? (c && c.phase === 'done' ? 'الجواب' : c && c.phase === 'open' ? 'مفتوح للفريقين' : 'دور ' + teamName(S.turn)) : 'اللوحة · دور ' + teamName(S.turn),
+                chip: S.screen === 'win' ? 'over' : 'live', teams: teams, events: evs,
+                timer: S.screen === 'question' && c && c.phase !== 'done' ? { left: Math.max(0, c.endsAt - Date.now()), total: c.total * 1000 } : null,
+                cover: S.screen === 'win' ? { icon: '🏆', title: w >= 0 ? 'الفريق ' + teamName(w) : 'تعادل!', sub: fmtNum(S.teams[0].score) + ' – ' + fmtNum(S.teams[1].score) } : null,
+                main: S.screen === 'win' ? { cmd: 'اعادة', label: 'إعادة المباراة', icon: 'play' } : S.screen === 'question' && c && c.phase === 'done' ? { cmd: 'رجوع للوحة', label: 'رجوع للوحة', icon: 'play' } : null,
+                exit: S.screen === 'win' ? 'خروج' : 'انهاء',
+                data: S.screen === 'win' ? {} : q ? { q: q } : { cmd: 'سؤال', canPick: S.screen === 'board' && !S.cur, note: 'اضغط الخانة اللي يختارها فريق ' + teamName(S.turn) + ' · باقي ' + tilesLeft() + ' سؤال',
+                    cols: S.board.map(function (col) { return { t: catOf(col.k).t, tiles: col.tiles.map(function (t) { return { p: t.p, used: t.used, by: t.by }; }) }; }) }
+            };
+        }
+        RC.attach({ game: 'hasila', page: 'حصيلة', connect: connectStream, board: board,
+            status: function () { return S.screen === 'lobby' ? teamName(0) + ': ' + membersOf(0).length + ' · ' + teamName(1) + ': ' + membersOf(1).length : ''; },
+            commands: [
+                { names: ['التالي', 'الفئات التالي'], label: 'التالي: اختيار الفئات', tone: 'primary', icon: '▶', when: on('settings'), run: function () { var pr = kwProblem(); if (pr) return { ok: false, msg: pr }; go('cats'); return 'اختيار الفئات'; } },
+                catCmd,
+                { names: ['اللوبي'], label: 'التالي: اللوبي', tone: 'primary', icon: '▶', when: on('cats'), run: function () { if (S.settings.cats.length < MIN_CATS) return { ok: false, msg: 'اختر ' + MIN_CATS + ' فئات على الأقل' }; go('lobby'); return 'فتح اللوبي'; } },
+                { names: ['رجوع'], label: 'رجوع للإعدادات', when: function () { return S.screen === 'cats' || S.screen === 'lobby'; }, run: function () { go(S.screen === 'lobby' ? 'cats' : 'settings'); return 'رجوع'; } },
+                { names: ['ابدأ', 'ابدا'], label: 'ابدأ المباراة', tone: 'primary', icon: '▶', when: on('lobby'), run: function () { if (!lobbyReady()) return { ok: false, msg: 'كل فريق يحتاج لاعب واحد على الأقل' }; resetMatch(); return 'بدأت المباراة'; } },
+                { names: ['طرد', 'اطرد'], args: '<اسم>', label: 'طرد لاعب', tone: 'danger', when: function () { return S.screen === 'lobby' || inMatch(); }, pick: function () { return activePlayers().map(function (p) { return p.name; }); },
+                  run: function (arg) { var q = RC.norm(arg), list = activePlayers(), p = list.filter(function (x) { return RC.norm(x.name) === q; })[0] || list.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
+                    if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; kick(p.id); if (S.screen === 'lobby') renderLobbyLists(); renderHeader(); if (inMatch()) renderTeamsBar(); return 'انطرد ' + p.name; } },
+                { names: ['سؤال', 'خانة'], args: '<رقم الفئة> <النقاط>', label: 'فتح خانة', phone: false, when: on('board'), run: function (arg) { var t = tilePos(arg); if (!t || S.board[t.c].tiles[t.r].used) return { ok: false, msg: 'الخانة مو متاحة' }; openTile(t.c, t.r); return 'انفتح السؤال'; } },
+                { names: ['تبديل السؤال', 'تبديل'], label: 'تبديل السؤال', when: function () { return S.screen === 'question' && S.cur && S.cur.phase !== 'done'; }, run: function () { if (!S.cur || S.cur.phase === 'done') return { ok: false, msg: 'ما فيه سؤال' }; swapQuestion(); return 'تبدّل السؤال'; } },
+                { names: ['كشف الجواب', 'كشف'], label: 'كشف الجواب', when: function () { return S.screen === 'question' && S.cur && S.cur.phase !== 'done'; }, run: function () { if (!S.cur || S.cur.phase === 'done') return { ok: false, msg: 'ما فيه سؤال' }; reveal(null); return 'انكشف الجواب'; } },
+                { names: ['رجوع للوحة'], label: 'رجوع للوحة', tone: 'primary', when: function () { return S.screen === 'question' && S.cur && S.cur.phase === 'done'; }, run: function () { backToBoard(); return 'رجعنا للوحة'; } },
+                { names: ['انهاء', 'إنهاء'], label: 'إنهاء المباراة وعرض النتيجة', tone: 'danger', confirm: 'تنهي المباراة وتعرض النتيجة؟', when: inMatch, run: function () { if (!inMatch()) return { ok: false, msg: 'ما فيه مباراة' }; closeModal(); finish(); return 'انتهت المباراة'; } },
+                { names: ['اعادة', 'إعادة'], label: 'إعادة المباراة', tone: 'primary', when: on('win'), run: function () { resetMatch(); return 'مباراة جديدة بنفس اللاعبين'; } },
+                { names: ['خروج'], label: 'الخروج لمكتبة الألعاب', when: on('win'), run: function () { setTimeout(function () { ACT.exit(); }, 600); return 'خروج'; } }
+            ].concat(settings) });
+    }
+
     buildFx();
     render();
     connectStream();
+    attachRemote();
 }());

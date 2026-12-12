@@ -167,7 +167,8 @@ const TEAMS = [
 class Component extends DCLogic {
   state = { lobbyTab:0, roster:TEAMS.map(()=>[]), values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   reg = FA.createRegistry();
-  componentDidMount(){ window.lobbyChat=(u,t)=>this.onChat(u,t); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) this.rc=_rc.templateLobby(this,TEAMS,{game:'akfash',commands:[{ names:['خروج'], label:'خروج', desc:'لمكتبة الألعاب', tone:'danger', confirm:'تطلع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=GAME.libraryUrl; },500); return 'خروج'; } }]});
+    window.lobbyChat=(u,t)=>this.onChat(u,t); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); }
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.

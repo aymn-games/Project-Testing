@@ -218,10 +218,10 @@ const SHARED = AGPSharedPrefs.bind({team1Name:'team1',team1Keyword:'keyword1',te
 
 class Component extends DCLogic {
   state = { liveOpen:false, plat:0, handle:'', values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!FA.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null, step:'settings' };
-  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'akfash'});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) this.rc=_rc.templateSettings(this,SETTINGS,{game:'akfash',commands:[{ names:['خروج'], label:'خروج', desc:'لمكتبة الألعاب', tone:'danger', confirm:'تطلع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=GAME.libraryUrl; },500); return 'خروج'; } }]});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // البث انتهى (js/agp-live-watch.js) → حالة الاتصال تتحدث فوراً
     this.onLiveChange=()=>this.setState({live:!!FA.getSavedConnection()}); addEventListener('agp:stream-ended',this.onLiveChange); addEventListener('agp:stream-connected',this.onLiveChange); }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); this.rc?.detach(); }
   set(k,v){ this.setState(s=>({values:{...s.values,[k]:v}})); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>روبوت التنظيف — نموذج مبدئي</title>
+<meta name="claude:search" content="لعبة ثلاثية الأبعاد بمنظور أول من فوق المكنسة: تقود مكنسة روبوت داخل سوبر ماركت كبير أرضيته كلها مغطاة بوساخة بنية، وكل مكان تمر عليه ينظف فوراً. عدّاد DIRT LEFT أعلى الشاشة ينقص مع التنظيف، والمخرّبين من المشاهدين يطلّعون حمّام يرش طين، والمساعدين يطلّعون مكانس صغيرة تنظف مع المكنسة. robot vacuum cleaning game, supermarket 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Rubik:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="robo-settings.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>
+  /* الشاشة فاضية: العدّاد فوق + تنبيهات التخريب بس */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c2027; color: #fff; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; direction: rtl; }
+  body { --agp-accent: #2ee6c5; }
+  #stage { position: fixed; inset: 0; }
+  [hidden] { display: none !important; }
+
+  #counter { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 5; }
+  #count { font-family: "Rubik", "IBM Plex Sans Arabic", sans-serif; font-weight: 900; font-size: clamp(44px, 7vw, 84px); line-height: 1; color: #fff; direction: ltr; letter-spacing: 1px;
+    -webkit-text-stroke: 3px #3b2412; paint-order: stroke fill; text-shadow: 0 5px 0 #3b2412, 0 10px 24px rgba(0,0,0,.55); display: inline-block; }
+  #count.up { animation: up .6s ease-out; }
+  @keyframes up { 0% { transform: scale(1.35); color: #ff6b3d; } 100% { transform: scale(1); color: #fff; } }
+  #counter small { display: block; margin-top: 6px; font-family: "Rubik", sans-serif; font-weight: 800; font-size: clamp(14px, 1.8vw, 20px); letter-spacing: 4px; color: #fff; direction: ltr; -webkit-text-stroke: 4px #3b2412; paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+
+  /* إعلان بنص الشاشة: نص فقط بدون كرت — أحمر مخرّب، أخضر مساعد */
+  #ann { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; width: min(92vw, 900px); display: grid; place-items: center; }
+  .ann { display: flex; align-items: center; gap: clamp(10px, 1.6vw, 18px); animation: annIn .35s cubic-bezier(.2,1.5,.4,1); transition: opacity .3s, transform .3s; }
+  .ann.out { opacity: 0; transform: translateY(-24px) scale(.92); }
+  @keyframes annIn { from { opacity: 0; transform: scale(.6); } }
+  .ann .tx { display: flex; flex-direction: column; text-align: right; line-height: 1.15; }
+  .ann b, .ann span, .ann em { paint-order: stroke fill; text-shadow: 0 4px 14px rgba(0,0,0,.55); }
+  .ann b { font-size: clamp(26px, 4vw, 46px); font-weight: 700; color: #fff; -webkit-text-stroke: 5px rgba(0,0,0,.55); }
+  .ann span { font-size: clamp(16px, 2.2vw, 26px); font-weight: 700; -webkit-text-stroke: 4px rgba(0,0,0,.6); }
+  .ann em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 900; font-size: clamp(34px, 5.4vw, 64px); direction: ltr; -webkit-text-stroke: 6px rgba(0,0,0,.6); }
+  .ann.bad span, .ann.bad em { color: #ff4a3d; }
+  .ann.good span, .ann.good em { color: #35f08a; }
+  .av { flex: none; display: inline-grid; place-items: center; width: clamp(58px, 7vw, 86px); height: clamp(58px, 7vw, 86px); border-radius: 50%; overflow: hidden; border: 4px solid; background: #2a2f38; color: #fff; font-weight: 700; font-size: clamp(24px, 3vw, 36px); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .av.bad { border-color: #ff4a3d; } .av.good { border-color: #35f08a; }
+  /* صورة واسم المشاهد فوق الحمّام/المكنسة الصغيرة */
+  #tags { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+  .tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; will-change: transform; }
+  .tag .av { width: 52px; height: 52px; border-width: 3px; font-size: 22px; }
+  .tag b { font-size: 13px; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
+  .tag.bad b { color: #ffb0a8; } .tag.good b { color: #b8ffd5; }
+  .tag em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 900; font-size: 20px; line-height: 1; direction: ltr; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; }
+  .tag.bad em { color: #ff4a3d; } .tag.good em { color: #35f08a; }
+  /* صورة الهدية الرسمية */
+  .ann .gi { width: clamp(64px, 8vw, 104px); height: clamp(64px, 8vw, 104px); object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); animation: giftPop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes giftPop { from { transform: scale(.2) rotate(-25deg); } }
+  .tag .row { position: relative; display: flex; align-items: center; }
+  .tag .gi { position: absolute; bottom: -6px; left: -16px; width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+
+  #win, #exitAsk { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
+  #win > div, #exitAsk > div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
+  #win h1, #exitAsk h1 { margin: 0 0 6px; font-size: 34px; } #win p, #exitAsk p { margin: 0 0 16px; color: #c9d0da; }
+  #win button, #exitAsk button { font: inherit; font-weight: 700; font-size: 18px; padding: 10px 28px; border: 0; border-radius: 12px; background: var(--agp-accent); color: #062a24; cursor: pointer; }
+
+  #joyZone { position: fixed; top: 0; right: 0; bottom: 0; width: 50%; touch-action: none; display: none; z-index: 6; }
+  #joy { position: fixed; pointer-events: none; bottom: 28px; right: 28px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); touch-action: none; display: none; z-index: 6; }
+  #knob { position: absolute; inset: 40px; border-radius: 50%; background: var(--agp-accent); opacity: .85; }
+  #lookZone { position: fixed; top: 0; left: 0; bottom: 0; width: 50%; touch-action: none; display: none; z-index: 6; }
+  @media (pointer: coarse) { #joy, #joyZone, #lookZone { display: block; } }
+  @media (pointer: coarse) and (min-width: 700px) { #joy { bottom: 90px; } }
+  #tools { position: fixed; bottom: 16px; left: 16px; z-index: 7; display: flex; gap: 8px; direction: ltr; }
+  #tools button { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; }
+  #autoBtn.on { background: var(--agp-accent); color: #062a24; border-color: transparent; }
+  #qnote { position: fixed; bottom: 56px; left: 16px; padding: 6px 12px; border-radius: 10px; background: rgba(14,16,20,.75); font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
+  #qnote.on { opacity: 1; }
+  #cd { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  #cd span { font-weight: 700; font-size: clamp(16px, 2.2vw, 24px); color: #35f08a; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+  #cd b { font-family: "Rubik", sans-serif; font-weight: 900; font-size: clamp(40px, 6vw, 72px); line-height: 1; color: #35f08a; direction: ltr; -webkit-text-stroke: 3px #0b3a22; paint-order: stroke fill; text-shadow: 0 5px 0 #0b3a22, 0 10px 24px rgba(0,0,0,.55); }
+  /* تبويب الهدايا: المساعدين يمين، المخرّبين يسار */
+  .side { position: fixed; top: 90px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 4; pointer-events: none; width: clamp(150px, 17vw, 210px); padding: 10px; border-radius: 16px; background: rgba(14,16,20,.6); border: 1px solid rgba(255,255,255,.12); }
+  #helpers { right: 12px; } #saboteurs { left: 12px; }
+  /* قائمتي الهدايا مرنة: تتمدد بالعرض والارتفاع من الحواف والزاوية، والمحتوى يتناسب معها (ما يختفي شي)، و✕ يثبّتها */
+  .side { pointer-events: auto; cursor: pointer; z-index: 7; }  /* فوق مناطق اللمس عشان تنضغط بالجوال */
+  .side h2 { position: relative; }
+  .side .sz-hint { position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; opacity: .55; color: #fff; }
+  #helpers .sz-hint { left: 0; } #saboteurs .sz-hint { right: 0; }
+  .side.locked .sz-hint, .side.editing .sz-hint { display: none; }
+  .side .sz-x, .side .sz-h, .side .sz-tip { display: none; }
+  .side.editing { cursor: default; outline: 2px dashed rgba(255,255,255,.6); outline-offset: 3px; overflow: visible; }
+  .side.editing .sz-x { display: grid; place-items: center; position: absolute; top: -13px; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: #e8eef2; color: #111; font: 700 15px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.4); z-index: 2; }
+  #helpers .sz-x { right: -13px; } #saboteurs .sz-x { left: -13px; }
+  /* المقابض: الزاوية (عرض + ارتفاع)، الحافة الداخلية (عرض)، والحافة تحت (ارتفاع) */
+  .side.editing .sz-h { display: grid; place-items: center; position: absolute; touch-action: none; z-index: 2; }
+  .side .sz-h.c { bottom: -15px; width: 32px; height: 32px; border-radius: 50%; background: #35d0c0; color: #062a27; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+  .side .sz-h.c svg { width: 20px; height: 20px; }
+  #helpers .sz-h.c { left: -15px; cursor: nesw-resize; } #saboteurs .sz-h.c { right: -15px; cursor: nwse-resize; }
+  .side .sz-h.e { top: 20%; bottom: 20%; width: 14px; cursor: ew-resize; }
+  #helpers .sz-h.e { left: -9px; } #saboteurs .sz-h.e { right: -9px; }
+  .side .sz-h.s { left: 20%; right: 20%; bottom: -9px; height: 14px; cursor: ns-resize; }
+  .side .sz-h.e::after, .side .sz-h.s::after { content: ""; border-radius: 4px; background: #e8eef2; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
+  .side .sz-h.e::after { width: 6px; height: 44px; } .side .sz-h.s::after { width: 44px; height: 6px; }
+  .side.editing .sz-tip { display: block; position: absolute; top: calc(100% + 20px); left: 0; right: 0; font-size: 11px; color: #fff; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  /* بعد ما يتعدّل الحجم: الصفوف تتوزع على الارتفاع، والخط والصور تكبر وتصغر معها */
+  .side.sized { width: var(--w); height: var(--h); max-height: none; display: flex; flex-direction: column; box-sizing: border-box; }
+  .side.sized h2 { flex: none; font-size: var(--hs); margin-bottom: calc(var(--fs) * .45); padding-bottom: calc(var(--fs) * .35); }
+  .side.sized ul { flex: 1; min-height: 0; gap: var(--gap); }
+  .side.sized li { flex: 1 1 0; min-height: 0; font-size: var(--fs); padding: 0 calc(var(--fs) * .45); gap: calc(var(--fs) * .45); }
+  .side.sized li .gi, .side.sized li .ic { width: var(--ic); height: var(--ic); font-size: calc(var(--ic) * .5); }
+  .side h2 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 15px; font-weight: 700; text-align: center; }
+  .side.good h2 { color: #35f08a; } .side.bad h2 { color: #ff4a3d; }
+  .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .side li { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 6px; border-radius: 10px; background: rgba(255,255,255,.05); }
+  .side li .gi, .side li .ic { flex: none; width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+  .side li .ic { display: inline-grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); font-weight: 700; font-size: 15px; filter: none; }
+  .side li b { flex: 1; min-width: 0; font-weight: 700; white-space: normal; line-height: 1.15; overflow-wrap: normal; word-break: normal; }  /* الاسم الطويل ينزل سطر ثاني بدل ما ينقص */
+  .side li em { font-style: normal; font-family: "Rubik", sans-serif; font-weight: 800; direction: ltr; white-space: nowrap; }
+  .side li.all { background: rgba(53,240,138,.16); box-shadow: inset 0 0 0 1px rgba(53,240,138,.55); }
+  .side li.all em, .side li.other em { font-family: inherit; font-weight: 700; }
+  .side li .ic svg { width: 62%; height: 62%; display: block; }
+  .side.good em, .side.good .ic { color: #35f08a; } .side.bad em, .side.bad .ic { color: #ff4a3d; }
+  @media (max-width: 640px) { .side { width: 118px; padding: 6px; top: 100px; } .side h2 { font-size: 12px; } .side li { font-size: 10px; gap: 4px; padding: 2px 4px; } .side li .gi, .side li .ic { width: 20px; height: 20px; font-size: 11px; } }
+  /* أعلى اليمين: شعار ألعاب أيمن + زر الخروج */
+  #topbar { position: fixed; top: 14px; right: 12px; z-index: 8; display: flex; align-items: center; gap: 10px; pointer-events: none; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(14,16,20,.6); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #topbar img { display: block; height: 34px; width: auto; max-width: 110px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+  #leftbar { position: fixed; top: 18px; left: 12px; z-index: 8; }
+  #pauseBtn:hover { border-color: var(--agp-accent); color: var(--agp-accent); }
+  #pauseBtn.on { background: var(--agp-accent); color: #062a24; border-color: transparent; }
+  #pz { margin-top: 10px; font-weight: 700; font-size: clamp(18px, 2.4vw, 26px); color: #fff; -webkit-text-stroke: 4px rgba(0,0,0,.6); paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+  #exitBtn, #pauseBtn { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #exitBtn:hover { border-color: #ff4a3d; color: #ffb0a8; }
+  #exitBtn svg, #pauseBtn svg { width: 16px; height: 16px; }
+  @media (max-width: 640px) { #topbar { top: 10px; right: 8px; gap: 6px; } #topbar { flex-direction: column; align-items: flex-start; gap: 4px; top: 8px; } #topbar img { height: 22px; max-width: 64px; } #topbar { padding: 5px; border-radius: 14px; align-items: center; } #exitBtn, #pauseBtn { font-size: 12px; padding: 5px 10px; gap: 4px; } #leftbar { top: 10px; left: 8px; } }
+  /* نافذة تأكيد الخروج */
+  #exitAsk > div { max-width: min(92vw, 420px); }
+  #exitAsk h1 { font-size: 28px; }
+  #exitAsk .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #exitAsk #exitYes { background: #ff4a3d; color: #fff; }
+  #fail { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #15181d; padding: 20px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { #count.up, .ann { animation: none; } }
+
+  /* زر الإعدادات جنب الإيقاف */
+  #leftbar { display: flex; gap: 8px; }
+  #setBtn { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #setBtn svg { width: 16px; height: 16px; }
+  #setBtn:hover { border-color: var(--agp-accent); color: var(--agp-accent); }
+  @media (max-width: 640px) { #setBtn { font-size: 12px; padding: 5px 10px; gap: 4px; } #leftbar { gap: 6px; } }
+  /* زر الصوت: يفتح شريط مستوى الصوت تحته */
+  #sndBtn { pointer-events: auto; display: inline-grid; place-items: center; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(14,16,20,.7); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #sndBtn svg { width: 16px; height: 16px; display: block; }
+  #sndBtn:hover, #sndBtn[aria-expanded="true"] { border-color: var(--agp-accent); color: var(--agp-accent); }
+  #sndBtn.muted { color: #ffb0a8; }
+  #sndPop { position: absolute; top: calc(100% + 8px); left: 0; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(14,16,20,.88); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 8px 24px rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); direction: ltr; pointer-events: auto; }
+  #sndMute { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
+  #sndMute svg { width: 16px; height: 16px; }
+  #sndMute.muted { color: #ffb0a8; border-color: rgba(255,74,61,.5); }
+  #sndRange { width: 150px; accent-color: var(--agp-accent); }
+  #sndOut { min-width: 40px; text-align: center; font-family: "Rubik", sans-serif; font-weight: 800; font-size: 13px; }
+  @media (max-width: 640px) { #sndBtn { padding: 5px 8px; } #sndRange { width: 110px; } #sndPop { top: calc(100% + 6px); } }
+  /* أسفل الشاشة: مستوى الرسومات */
+  #gfx { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: rgba(14,16,20,.55); color: rgba(255,255,255,.78); font-size: 12px; white-space: nowrap; }
+  #gfx b { color: var(--agp-accent); font-weight: 700; }
+  @media (max-width: 640px) { #gfx { bottom: 4px; font-size: 10px; } }
+      body.settings-open #pz { display: none; }
+  /* الكمبيوتر: مكان عصا التحكم يظهر شرح أزرار الحركة، يختفي مع الحركة ويرجع شفاف لما يوقف */
+  #kb { position: fixed; bottom: 28px; right: 28px; z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .35s; }
+  #kb.idle { opacity: .45; } #kb.moving { opacity: 0; }
+  #kb .keys { display: grid; grid-template-columns: repeat(3, 40px); grid-auto-rows: 40px; gap: 5px; direction: ltr; }
+  #kb .keys span { display: grid; place-items: center; border-radius: 10px; background: rgba(14,16,20,.7); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 3px 0 rgba(0,0,0,.45); color: #fff; font-family: "Rubik", sans-serif; font-weight: 800; font-size: 18px; }
+  #kb .keys span:first-child { grid-column: 2; }
+  #kb small { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; -webkit-text-stroke: 3px rgba(0,0,0,.6); paint-order: stroke fill; }
+  @media (pointer: coarse) { #kb { display: none; } }
+  /* الآيباد والشاشات القصيرة: تبويب الهدايا أصغر عشان ما يغطي عصا التحكم أو أسفل الشاشة */
+  .side { max-height: calc(100dvh - 110px); overflow: hidden; }
+  @media (pointer: coarse) and (min-width: 641px), (max-height: 760px) and (min-width: 641px) {
+    .side { width: clamp(150px, 16vw, 190px); padding: 8px; }
+    .side h2 { font-size: 14px; margin-bottom: 6px; padding-bottom: 4px; }
+    .side ul { gap: 3px; }
+    .side li { font-size: 12px; padding: 2px 6px; }
+    .side li .gi, .side li .ic { width: 24px; height: 24px; font-size: 13px; }
+  }
+  @media (pointer: coarse) and (min-width: 641px) and (max-height: 820px) { .side { max-height: calc(100dvh - 330px); } #joy { bottom: 60px; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div><div id="pz" hidden>اللعبة متوقفة مؤقتاً</div></div>
+<div id="leftbar"><button id="pauseBtn" type="button" aria-pressed="false"></button><button id="setBtn" type="button"></button><button id="sndBtn" type="button" aria-label="الصوت" aria-expanded="false" aria-controls="sndPop"></button><div id="sndPop" hidden><button id="sndMute" type="button"></button><input id="sndRange" type="range" min="0" max="100" step="5" dir="ltr" aria-label="مستوى الصوت"><output id="sndOut"></output></div></div>
+<div id="tags"></div>
+<div id="topbar"><img src="ayman-logo.png" alt="ألعاب أيمن" onerror="this.hidden=true"><button id="exitBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button></div>
+<aside id="helpers" class="side good" aria-label="المساعدين"><h2>المساعدين</h2><ul></ul></aside>
+<aside id="saboteurs" class="side bad" aria-label="المخرّبين"><h2>المخرّبين</h2><ul></ul></aside>
+<div id="ann"></div>
+<div id="qnote"></div>
+<div id="gfx" aria-live="polite"></div>
+<div id="tools"><button id="autoBtn" type="button" aria-pressed="false">لعب تلقائي</button><button id="camBtn" type="button">المنظور: خلف الروبوت</button></div>
+<div id="win" hidden><div><h1>✨ المحل يلمع!</h1><p>نظّفت السوبر ماركت كامل في <b id="winTime">0:00</b></p><button id="again">جولة جديدة</button></div></div>
+<div id="exitAsk" hidden role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div><h1 id="exitTitle">تطلع من اللعبة؟</h1><p>ترجع لشاشة الإعدادات، والجولة الحالية بتنتهي ويضيع التقدّم.</p><div class="acts"><button id="exitNo" type="button">كمّل اللعب</button><button id="exitYes" type="button">خروج</button></div></div></div>
+<div id="joyZone"></div>
+<div id="lookZone"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="kb" aria-hidden="true"><div class="keys"><span>↑</span><span>←</span><span>↓</span><span>→</span></div><small>تحرّك بالأسهم أو W A S D</small></div>
+<div id="fail" hidden><div><h2>المتصفح ما يدعم الثري دي (WebGL)</h2><p>جرّب كروم أو حدّث المتصفح.</p></div></div>
+<!-- نواة المنصة + ربط بث تيك توك (هدايا ولايكات المساعدين) -->
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<script type="module">
+  import('./robo-game.js').catch(err => { console.error(err); document.getElementById('fail').hidden = false; });
+</script>
+</body>
+</html>

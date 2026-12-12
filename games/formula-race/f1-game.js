@@ -1315,8 +1315,32 @@
             if (key === 'maxDrivers' && v < S.cars.length) return { ok: false, msg: 'فيه ' + S.cars.length + ' لاعب داخلين — ما يصير الحد أقل' };
             settings[key] = v; saveSettings(); syncSettingsUI(); renderLobby(); return null;
         };
+        // شاشة السباق بالجوال: الترتيب الحي (اللفة والتقدّم)، والضغط على متسابق يثبّت الكاميرا عليه
+        var evs = [], lastLeader = null, seenFin = {};
+        var hhmm = function () { var t = new Date(); return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
+        var board = function () {
+            if (S.phase === 'lobby') { evs = []; lastLeader = null; seenFin = {}; return null; }
+            var st = standings(), total = settings.laps * TRACK.length;
+            if (S.phase === 'race' && st[0] && st[0] !== lastLeader) { if (lastLeader) evs.unshift({ k: 'info', t: st[0].name + ' تصدّر السباق', at: hhmm() }); lastLeader = st[0]; }
+            st.forEach(function (c, i) { if (c.finished && !seenFin[c.id]) { seenFin[c.id] = 1; evs.unshift({ k: i === 0 ? 'win' : 'info', t: c.name + ' وصل خط النهاية · المركز ' + (i + 1), at: hhmm() }); } });
+            if (evs.length > 30) evs.length = 30;
+            var focus = S.cam && S.cam.focus;
+            return {
+                kind: 'rank', phaseName: S.phase === 'countdown' ? 'العد التنازلي' : S.phase === 'race' ? 'السباق' : 'النتيجة', chip: S.phase === 'finish' ? 'over' : 'live', strip: false,
+                players: st.map(function (c, i) { return { n: c.name, img: c.avatar || '', badge: c.finished ? '🏁 ' + (i + 1) : '#' + (i + 1) }; }),
+                events: evs.slice(),
+                cover: S.phase === 'finish' && (S.winner || st[0]) ? { icon: '🏆', title: (S.winner || st[0]).name, sub: S.winner ? 'فائز السباق' : 'المتصدر لما انتهى السباق' } : null,
+                main: S.phase === 'finish' ? { cmd: 'جديد', label: 'سباق جديد', icon: 'play' } : null,
+                exit: S.phase === 'finish' ? null : 'انهاء',
+                data: { cmd: 'تابع', note: S.phase === 'race' ? 'اضغط على متسابق تثبّت الكاميرا عليه' : '',
+                    rows: st.map(function (c, i) {
+                        return { pos: i + 1, n: c.name, c: c.color, arg: c.number, on: focus === c.id, done: c.finished, tag: '#' + c.number,
+                            sub: c.finished ? 'خلّص السباق' : 'اللفة ' + lapOf(c) + ' / ' + settings.laps, pct: c.finished ? 100 : Math.max(0, c.dist) / total * 100 };
+                    }) }
+            };
+        };
         RC.attach({
-            game: 'formula-race', page: 'فورمولا ون', connect: connect,
+            game: 'formula-race', page: 'فورمولا ون', connect: connect, board: board,
             status: function () {
                 if (S.phase === 'lobby') return 'الشبكة: ' + S.cars.length + ' / ' + settings.maxDrivers + ' · كلمة الدخول «' + settings.keyword + '»';
                 if (S.phase === 'countdown') return '🚦 العد التنازلي';
@@ -1324,19 +1348,19 @@
                 return '🏆 السباق انتهى' + (S.winner ? ' · الفائز ' + S.winner.name : '');
             },
             commands: [
-                { names: ['ابدأ', 'ابدا', 'انطلاق'], desc: 'يبدأ السباق (العد التنازلي)', label: 'ابدأ السباق 🚦', tone: 'primary', run: function () {
+                { names: ['ابدأ', 'ابدا', 'انطلاق'], desc: 'يبدأ السباق (العد التنازلي)', label: 'ابدأ السباق 🚦', tone: 'primary', when: function () { return S.phase === 'lobby'; }, run: function () {
                     if (S.phase !== 'lobby') return { ok: false, msg: 'السباق مو باللوبي' };
                     if (!S.cars.length) return { ok: false, msg: 'ما فيه لاعبين بالشبكة' };
                     openSettings(false); startCountdown(); return 'انطلق العد التنازلي 🚦'; } },
-                { names: ['انهاء', 'إنهاء', 'وقف'], desc: 'ينهي السباق الحين ويعرض الترتيب', label: 'إنهاء اللعبة', tone: 'danger', confirm: 'إنهاء السباق الحين؟', run: function () {
+                { names: ['انهاء', 'إنهاء', 'وقف'], desc: 'ينهي السباق الحين ويعرض الترتيب', label: 'إنهاء السباق', tone: 'danger', confirm: 'إنهاء السباق الحين؟', when: function () { return S.phase === 'race' || S.phase === 'countdown'; }, run: function () {
                     return endNow(true) ? 'انتهى السباق' : { ok: false, msg: 'ما فيه سباق شغّال' }; } },
-                { names: ['جديد', 'سباق جديد', 'اعادة'], desc: 'سباق جديد بنفس اللاعبين', label: 'سباق جديد 🔁', run: function () {
+                { names: ['جديد', 'سباق جديد', 'اعادة'], desc: 'سباق جديد بنفس اللاعبين', label: 'سباق جديد 🔁', tone: 'primary', when: function () { return S.phase === 'finish'; }, run: function () {
                     if (S.phase !== 'finish') return { ok: false, msg: 'السباق ما خلص' };
                     resetRace(); stopTest(); return 'رجعنا للشبكة'; } },
-                { names: ['تجربة'], desc: 'تجربة اللعبة بلاعبين وهميين (بدون نقاط)', label: 'تجربة ▷', run: function () {
+                { names: ['تجربة'], desc: 'تجربة اللعبة بلاعبين وهميين (بدون نقاط)', label: 'تجربة ▷', when: function () { return S.phase === 'lobby'; }, run: function () {
                     if (S.phase !== 'lobby') return { ok: false, msg: 'التجربة من اللوبي بس' };
                     startTest(true); return 'بدأت التجربة'; } },
-                { names: ['شيل', 'اطرد', 'ازالة'], args: '<رقم أو اسم>', desc: 'يشيل لاعب من الشبكة (قبل الانطلاق)', section: 'الشبكة',
+                { names: ['شيل', 'اطرد', 'ازالة'], args: '<رقم أو اسم>', desc: 'يشيل لاعب من الشبكة (قبل الانطلاق)', label: 'شيل لاعب', tone: 'danger', section: 'الشبكة', when: function () { return S.phase === 'lobby' && S.cars.length > 0; },
                     pick: function () { return S.cars.map(function (c) { return c.number + ' ' + c.name; }); }, run: function (arg) {
                     if (S.phase !== 'lobby') return { ok: false, msg: 'تقدر تشيل لاعب قبل الانطلاق بس' };
                     var c = pickCar(arg); if (!c) return { ok: false, msg: 'ما لقيت هاللاعب' };
@@ -1347,7 +1371,7 @@
                     if (idx < 0) { var q = RC.norm(arg); for (var i = 0; i < CAM_MODES.length; i++) if (RC.norm(CAM_MODES[i].name) === q || RC.norm(CAM_MODES[i].name).indexOf(q) === 0) { idx = i; break; } }
                     if (idx < 0) return { ok: false, msg: 'اللقطات: ' + CAM_NAMES.join(' / ') };
                     setCamMode(CAM_MODES[idx].id); return 'الكاميرا: ' + CAM_MODES[idx].name; } },
-                { names: ['تابع', 'ثبت'], args: '<رقم أو اسم>', desc: 'تثبيت الكاميرا على لاعب', section: 'الكاميرا',
+                { names: ['تابع', 'ثبت'], args: '<رقم أو اسم>', desc: 'تثبيت الكاميرا على لاعب', label: 'تابع لاعب بالكاميرا', section: 'الكاميرا', when: function () { return S.cars.length > 0; },
                     pick: function () { return standings().map(function (c) { return c.number + ' ' + c.name; }); }, run: function (arg) {
                     var c = pickCar(arg); if (!c) return { ok: false, msg: 'ما لقيت هاللاعب' };
                     setFocus(c.id, true); return 'الكاميرا على ' + c.name; } },
@@ -1356,10 +1380,10 @@
                     var k = RC.toInt(arg), i = k != null && /^\d+$/.test(String(arg).trim()) ? k : Q_NAMES.map(RC.norm).indexOf(RC.norm(arg));
                     if (i < 0 || i > 2) return { ok: false, msg: 'خفيف / متوازن / سينمائي' };
                     setQuality(Q_IDS[i]); return 'الرسوم: ' + Q_NAMES[i]; } },
-                { names: ['لفات', 'اللفات'], args: '<1–20>', desc: 'عدد اللفات', section: SEC, ui: { type: 'number', min: 1, max: 20, step: 1, get: function () { return settings.laps; } }, run: function (arg) {
+                { names: ['لفات', 'اللفات'], args: '<1–20>', desc: 'عدد اللفات', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 20, step: 1, get: function () { return settings.laps; } }, run: function (arg) {
                     if (S.phase !== 'lobby') return { ok: false, msg: 'تتغير قبل الانطلاق' };
                     return setNum('laps', 1, 20, arg) || 'اللفات: ' + settings.laps; } },
-                { names: ['الحد', 'عدد السيارات'], args: '<1–30>', desc: 'الحد الأقصى للمتسابقين', section: SEC, ui: { type: 'number', min: 1, max: 30, step: 1, get: function () { return settings.maxDrivers; } }, run: function (arg) {
+                { names: ['الحد', 'عدد السيارات'], args: '<1–30>', desc: 'الحد الأقصى للمتسابقين', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 30, step: 1, get: function () { return settings.maxDrivers; } }, run: function (arg) {
                     return setNum('maxDrivers', 1, 30, arg) || 'الحد: ' + settings.maxDrivers; } },
                 { names: ['كلمة', 'كلمة الدخول'], args: '<الكلمة>', desc: 'كلمة الدخول بالشات', section: SEC, ui: { type: 'text', get: function () { return settings.keyword; } }, run: function (arg) {
                     var v = String(arg || '').trim().slice(0, 20); if (!v) return { ok: false, msg: 'اكتب الكلمة' };

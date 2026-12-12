@@ -591,6 +591,68 @@
         try { await navigator.clipboard.writeText(url); b.textContent = 'تم النسخ'; } catch (e) { if (b.dataset.copy === 'girl') b.textContent = 'ما قدرنا ننسخ'; else prompt('انسخ الرابط:', url); }
         setTimeout(() => { b.textContent = 'نسخ الرابط'; }, 1500);
     }));
+    // ---- التحكم عن بعد (js/agp-remote-control.js): نموذج الحفلة + أزرار العرض نفسها (نفس اللوحة ⚙️) ----
+    (function attachRemote() {
+        const RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        const vis = id => !$(id).classList.contains('hidden');
+        const segOpts = id => [...$(id).querySelectorAll('button')].map(b => ({ v: b.dataset.v, t: b.textContent.trim() }));
+        const inCreate = () => vis('create'), inRoom = () => vis('room') && !!state;
+        // ضغطتين (الزر نفسه يطلب تأكيد بضغطة ثانية خلال 4 ثواني) — التأكيد صار بالجوال
+        const twice = id => { $(id).click(); if (!$(id).disabled) $(id).click(); };
+        const guests = () => [...$('list').querySelectorAll('li')].filter(li => li.querySelector('.kick')).map(li => ({ n: li.querySelector('bdi').textContent, li }));
+        const wishes = () => [...$('wishList').querySelectorAll('li')].filter(li => li.querySelector('.wbtns button')).map(li => ({ n: li.querySelector('bdi').textContent + ': ' + li.querySelector('p').textContent.slice(0, 30), li }));
+        const seg = (id, key, label, section) => ({ key, label, section, type: 'choice', get options() { return segOpts(id).map(o => o.t); }, when: () => id === 'rChars' ? inRoom() : inCreate() });
+        const rows = [
+            { key: 'girlName', type: 'text', label: 'اسم صاحبة الحفلة', section: 'الحفلة', placeholder: 'مثلاً: سارة', when: inCreate },
+            seg('cChars', 'cChars', 'الشخصيات', 'الحفلة'),
+            seg('cTheme', 'cTheme', 'ألوان القاعة', 'الألوان'),
+            seg('cCurtain', 'cCurtain', 'لون الستارة', 'الألوان'),
+            { key: 'cardDate', type: 'text', label: 'التاريخ بالرسالة', section: 'رسالة النهاية', hint: 'مثل 2026-12-05', when: inCreate },
+            seg('rChars', 'rChars', 'شخصيات الحفلة', 'الحفلة')
+        ];
+        let tk = '', tTotal = 1;
+        function board() {
+            if (!inRoom() || !phase) return null;
+            const now = serverNow(), sc = phase.sched, p = phase.p;
+            const to = p === 'closed' && sc ? sc.openAt : p === 'lobby' && sc && now < sc.startAt ? sc.startAt : phase.until;
+            const left = to ? Math.max(0, to - now) : 0; if (tk !== p + ':' + to) { tk = p + ':' + to; tTotal = Math.max(1, left); }
+            const g = guests();
+            return { kind: 'party', phaseName: $('phaseName').textContent, chip: p === 'ended' ? 'over' : 'live', timer: to ? { left, total: tTotal } : null,
+                players: [...$('list').querySelectorAll('li:not(.empty)')].map(li => ({ n: li.querySelector('bdi').textContent, out: !li.classList.contains('on'), badge: li.querySelector('.tag.girl') ? '👑' : '' })),
+                cover: { icon: p === 'ended' ? '🎉' : '🎂', title: PH[p] || p, sub: 'روم ' + state.code + ' · ' + $('count').textContent + ' ضيف' + (vis('wishesCard') ? ' · التهاني ' + $('wishCount').textContent : '') },
+                main: vis('startBtn') ? { cmd: 'ابدأ', label: $('startBtn').textContent, icon: 'play' } : vis('nextBtn') ? { cmd: 'التالي', label: 'التهنئة التالية', icon: 'play' } : vis('skipBtn') && p === 'cake' ? { cmd: 'تخطي', label: $('skipBtn').textContent, icon: 'play' } : null,
+                exit: 'اغلاق', strip: g.length > 0 };
+        }
+        RC.attach({ game: 'birthday-party', page: 'حفلة الميلاد', board,
+            status: () => vis('login') ? 'سجّل دخولك أول' : inCreate() ? 'حفلة جديدة' : state ? 'روم ' + state.code : '',
+            commands: [
+                { names: ['انشئ', 'أنشئ الحفلة'], label: 'أنشئ الحفلة', tone: 'primary', icon: '🎂', when: inCreate,
+                  run: () => { if (!$('girlName').value.trim()) return { ok: false, msg: 'اكتب اسم صاحبة الحفلة' }; $('createBtn').click(); return 'جارٍ إنشاء الحفلة'; } },
+                { names: ['تهنئة عربي'], args: '<نص>', label: 'التهنئة بالعربي', section: 'رسالة النهاية', when: inCreate, ui: { type: 'text', get: () => $('cardAr').value, placeholder: 'كل سطر بسطر' },
+                  run: a => { $('cardAr').value = String(a || '').slice(0, 200); return 'تحدّثت التهنئة بالعربي'; } },
+                { names: ['تهنئة انجليزي'], args: '<نص>', label: 'التهنئة بالإنجليزي', section: 'رسالة النهاية', when: inCreate, ui: { type: 'text', get: () => $('cardEn').value, placeholder: 'اتركها فاضية للنموذج' },
+                  run: a => { $('cardEn').value = String(a || '').slice(0, 240); return 'تحدّثت التهنئة بالإنجليزي'; } },
+                { names: ['رجوع للنموذج'], label: 'رجوع لنص التهنئة الأصلي', section: 'رسالة النهاية', icon: '⟲', when: inCreate, run: () => { $('cardReset').click(); return 'رجع النموذج المعتمد'; } },
+                { names: ['ابدأ', 'ابدا'], get label() { return vis('startBtn') ? $('startBtn').textContent.replace('متأكد؟ اضغط مرة ثانية', 'بدء الحفل الحين') : 'بدء الحفل'; }, tone: 'primary', icon: '▶', confirm: 'تبدأ الحفلة الحين؟ (ما ترجع)', when: () => inRoom() && vis('startBtn'),
+                  run: () => { twice('startBtn'); return 'بدأ الحفل'; } },
+                { names: ['تخطي'], get label() { return $('skipBtn').textContent || 'تخطي'; }, icon: '⏭', when: () => inRoom() && vis('skipBtn'), run: () => { const l = $('skipBtn').textContent; $('skipBtn').click(); return l; } },
+                { names: ['التالي'], label: 'التهنئة التالية', tone: 'primary', icon: '⏭', when: () => inRoom() && vis('nextBtn'), run: () => { $('nextBtn').click(); return 'التالية'; } },
+                { names: ['السابق'], label: 'التهنئة السابقة', icon: '⏮', when: () => inRoom() && vis('prevBtn'), run: () => { $('prevBtn').click(); return 'السابقة'; } },
+                { names: ['اخفاء تهنئة', 'إخفاء'], args: '<تهنئة>', label: 'إخفاء/إظهار تهنئة', when: () => inRoom() && wishes().length > 0, pick: () => wishes().map(w => w.n),
+                  run: a => { const w = wishes().find(x => x.n === a) || wishes().find(x => x.n.indexOf(String(a || '')) >= 0); if (!w) return { ok: false, msg: 'ما لقيت التهنئة' }; const b = w.li.querySelector('.wbtns button'), l = b.textContent; b.click(); return l === 'إخفاء' ? 'انخفت' : 'ظهرت'; } },
+                { names: ['الباركود'], get label() { return $('qrBtn').textContent; }, icon: '▦', when: inRoom, run: () => { $('qrBtn').click(); return $('qrBtn').textContent; } },
+                { names: ['طرد', 'اطرد'], args: '<اسم>', label: 'طرد ضيف', tone: 'danger', confirm: 'تأكيد طرد الضيف؟', when: () => inRoom() && guests().length > 0, pick: () => guests().map(g => g.n),
+                  run: a => { const q = RC.norm(a), g = guests().find(x => RC.norm(x.n) === q) || guests().find(x => RC.norm(x.n).indexOf(q) === 0); if (!g) return { ok: false, msg: 'ما لقيت الضيف' }; const k = g.li.querySelector('.kick'); k.click(); k.click(); return 'انطرد ' + g.n; } },
+                { names: ['انهاء', 'إنهاء الحفلة'], label: 'إنهاء الحفلة (مشهد النهاية)', tone: 'danger', get confirm() { return phase && phase.p === 'free' ? 'مشهد النهاية يبدأ الحين؟' : 'النقاط ما تنحسب قبل الصورة الجماعية — تنهي الحين؟'; }, when: () => inRoom() && vis('endBtn'),
+                  run: () => { twice('endBtn'); return 'بدأ مشهد النهاية'; } },
+                { names: ['اغلاق', 'حفلة جديدة'], get label() { return phase && phase.p === 'ended' ? 'حفلة جديدة' : 'إغلاق الحفلة نهائياً'; }, tone: 'danger', get confirm() { return phase && phase.p === 'ended' ? '' : 'الحفلة تنتهي عند الكل الحين؟'; }, when: inRoom,
+                  run: () => { if (phase && phase.p === 'ended') { $('closeBtn').click(); return 'حفلة جديدة'; } twice('closeBtn'); return 'انقفلت الحفلة'; } }
+            ].concat(RC.matchSettings(rows, {
+                get: k => { if (k === 'girlName' || k === 'cardDate') return $(k).value; const o = segOpts(k), on = $(k).querySelector('button.on'); return Math.max(0, o.findIndex(x => on && x.v === on.dataset.v)); },
+                set: (k, v) => { if (k === 'girlName') { $(k).value = String(v).slice(0, 16); return; } if (k === 'cardDate') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'اكتب التاريخ بالشكل 2026-12-05'; $(k).value = v; return; }
+                    const b = $(k).querySelectorAll('button')[v]; if (b) b.click(); }
+            })) });
+    })();
     // بدون حفلة محفوظة ولا مفتاح ولا حساب: صفحة تسجيل الدخول على طول — غير كذا ننتظر رد السيرفر
     if (!readJSON('party-host') && !hostKey() && !authTok()) showLogin();
 </script>

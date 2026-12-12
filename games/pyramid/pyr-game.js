@@ -193,7 +193,10 @@ function clearTimers() { G.timers.forEach(clearTimeout); G.timers = []; }
 const later = (ms, fn) => G.timers.push(setTimeout(fn, ms));
 const byId = id => G.alive.find(p => String(p.id) === String(id));
 
+// سجل أحداث المباراة (يطلع بالجوال ← «الأحداث»)
+function evt(k, t) { const d = new Date(); (G.ev = G.ev || []).unshift({ k, t, at: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); if (G.ev.length > 40) G.ev.length = 40; }
 async function startMatch() {
+    G.ev = [];
     $('#rules').classList.remove('in'); showLobby(false); SFX.unlock();
     G.alive = G.players.slice(); G.round = 0; G.startedAt = Date.now(); G.phase = 'intro';
     document.body.classList.add('match'); updateCount();
@@ -204,7 +207,7 @@ async function startMatch() {
     playRound();
 }
 async function playRound() {
-    G.round++; G.picks = new Map(); G.taken = new Map(); const n = G.alive.length;
+    G.round++; G.picks = new Map(); G.taken = new Map(); const n = G.alive.length; G.roundN = n;
     pill('اختيار الأرقام'); SFX.stage();
     await banner('المرحلة ' + G.round, `${n} دائرة · اكتب رقمك بالشات`, '', 1500);
     banner('ابدأوا', 'اختاروا أرقامكم · اكتب رقم دائرة فاضية بالشات', '', 1700);
@@ -240,7 +243,7 @@ async function playRound() {
         pill('إقصاء من لم يختر'); fx('danger', 2500);
         await G.scene.eliminate(idle.map(p => p.id), 'idle');
         clearBubbles('o:');
-        G.alive = chosen; pill();
+        G.alive = chosen; pill(); evt('out', 'خرج لأنه ما اختار: ' + idle.map(p => p.name).join('، '));
     }
     if (G.alive.length === 1) return crown(G.alive[0]);
     // 3) إقصاء عشوائي (القرار هنا قبل الأنيميشن — المشهد يعرضه بس)
@@ -257,7 +260,7 @@ async function playRound() {
     const nums = victims.map(v => G.picks.get(String(v.id))).sort((a, b) => a - b);
     if (k === 1) banner(`الرقم ${nums[0]}`, `كانت الحيّة تحته · لدغت ${victim.name}`, 'red', 2200);
     else banner('الأرقام ' + nums.join(' · '), `${k} حيّات · لدغت ${victims.map(v => v.name).join(' و')}`, 'red', 2600);
-    G.alive = G.alive.filter(p => !victims.includes(p)); pill();
+    G.alive = G.alive.filter(p => !victims.includes(p)); pill(); evt('out', '🐍 لدغت ' + victims.map(v => v.name + ' (' + G.picks.get(String(v.id)) + ')').join('، '));
     if (G.alive.length === 1) return crown(G.alive[0]);
     // 4) الناجين + بناء الصف الجديد
     SFX.survive(); banner(`نجا ${G.alive.length}`, 'لاعب · يصعدون درجة · الهرم يضيق', 'gold', 1900); fx('gold', 1600);
@@ -404,4 +407,52 @@ function hookStream() {
     hookStream();
     if (window.PYPlatform && PYPlatform.onStatus) PYPlatform.onStatus(st => $('#live').classList.toggle('on', st === 'connected'));
     if (!scene.vrm) notice('الشخصيات المبسّطة مفعّلة (تعذّر تحميل الشخصيات)');
+    attachRemote();
 })();
+
+// ---------- التحكم عن بعد (js/agp-remote-control.js): شاشة المرحلة بالجوال + أزرار كل مرحلة + الإعدادات الحية
+function attachRemote() {
+    const A = window.AymanGamesPlatform, RC = A && A.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+    const findP = (list, arg) => { const q = RC.norm(arg); return list.find(p => RC.norm(p.name) === q) || list.find(p => RC.norm(p.name).indexOf(q) === 0); };
+    const PH = { intro: 'تقديم الساحة', pick: 'اختيار الأرقام', lock: 'الإقصاء', champ: 'البطل' };
+    function board() {
+        if (G.phase === 'lobby' || G.phase === 'loading') return null;
+        const champ = G.phase === 'champ' && G.champ, n = G.alive.length, ms = G.settings.pickTime * 1000;
+        const owner = num => { const id = G.taken.get(num); const p = id && G.players.find(x => String(x.id) === id); return p ? p.name : ''; };
+        const bit = G.lastVictims || [];
+        return { kind: 'picks', phaseName: (G.round ? 'المرحلة ' + G.round + ' · ' : '') + (PH[G.phase] || ''), chip: champ ? 'over' : 'live', strip: false,
+            timer: G.phase === 'pick' ? { left: Math.max(0, G.endAt - performance.now()), total: ms } : null,
+            players: G.players.map(p => ({ n: p.name, img: p.avatar || '', out: !G.alive.includes(p), badge: !G.alive.includes(p) ? 'خرج' : G.picks.has(String(p.id)) ? '#' + G.picks.get(String(p.id)) : '' })),
+            events: (G.ev || []).slice(0, 30),
+            cover: champ ? { icon: '🏆', title: G.champ.name, sub: 'وصل قمة الهرم' } : G.phase === 'intro' ? { icon: '🔺', title: n + ' لاعب', sub: 'على أرض الهرم · واحد بس يوصل القمة' } : null,
+            main: champ ? { cmd: 'اعادة', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null, exit: champ ? null : 'انهاء',
+            data: { note: G.phase === 'pick' ? 'اختار ' + G.picks.size + ' من ' + n + ' · كل لاعب يكتب رقم دائرة فاضية بالشات' : G.phase === 'lock' ? 'باقي ' + n + ' لاعب' : '',
+                cells: champ || G.phase === 'intro' ? [] : Array.from({ length: G.phase === 'pick' || G.phase === 'lock' ? (G.roundN || n) : 0 }, (_, i) => ({ num: i + 1, n: owner(i + 1), bad: G.phase === 'lock' && bit.some(v => G.picks.get(String(v.id)) === i + 1 && !G.alive.includes(v)) })) } };
+    }
+    RC.attach({ game: 'pyramid', page: 'الهرم', connect: window.PYPlatform && PYPlatform.connect, board,
+        status: () => G.phase === 'lobby' ? 'باللوبي ' + G.players.length + ' من ' + G.settings.maxPlayers + ' · كلمة الدخول «' + G.settings.keyword + '»' : '',
+        commands: [
+            { names: ['ابدأ', 'ابدا'], label: 'ابدأ المباراة', desc: 'بلاعبين اللوبي', tone: 'primary', icon: '▶', when: () => G.phase === 'lobby',
+              run() { if (G.phase !== 'lobby') return { ok: false, msg: 'المباراة شغّالة' }; if (G.players.length < 2) return { ok: false, msg: 'يبي لاعبين على الأقل' }; startMatch(); return 'بدأت المباراة'; } },
+            { names: ['طرد', 'اطرد', 'شيل'], args: '<اسم>', label: 'طرد لاعب', desc: 'يشيله من اللوبي', tone: 'danger', when: () => G.phase === 'lobby' && G.players.length > 0, pick: () => G.players.map(p => p.name),
+              run(arg) { const p = findP(G.players, arg); if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; kickPlayer(p.id); return 'انطرد ' + p.name; } },
+            { names: ['بوت', 'لاعب تجريبي'], label: 'إضافة لاعب تجريبي', desc: 'وضع التجربة', when: () => G.phase === 'lobby' && G.bots, run() { addBot(); return 'انضاف لاعب تجريبي'; } },
+            { names: ['انهاء الوقت', 'وقف الاختيار'], label: 'إنهاء وقت الاختيار', desc: 'يقفل الاختيار الحين', when: () => G.phase === 'pick', run() { if (G.phase !== 'pick') return { ok: false, msg: 'مو وقت الاختيار' }; G.endAt = performance.now(); return 'انتهى وقت الاختيار'; } },
+            { names: ['اعادة', 'إعادة'], label: 'إعادة بنفس اللاعبين', desc: 'نفس اللاعبين من جديد', tone: 'primary', when: () => G.phase === 'champ', run() { if (G.phase !== 'champ') return { ok: false, msg: 'المباراة ما خلصت' }; replay(); return 'إعادة بنفس اللاعبين'; } },
+            { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة', desc: 'لوبي فاضي من جديد', when: () => G.phase === 'champ', run() { if (G.phase !== 'champ') return { ok: false, msg: 'المباراة ما خلصت' }; newMatch(); return 'مباراة جديدة'; } },
+            { names: ['انهاء', 'خروج'], label: 'إنهاء المباراة', desc: 'يطلع لمكتبة الألعاب', tone: 'danger', confirm: 'تنهي المباراة وتطلع؟', when: () => G.phase !== 'lobby' && G.phase !== 'champ',
+              run() { setTimeout(() => { location.href = window.PYPlatform ? PYPlatform.libraryUrl : '../../games.html'; }, 600); return 'خروج من المباراة'; } }
+        ].concat(RC.fieldSettings(PYSettings, {
+            note: { pickTime: 'من المرحلة الجاية', snakes: 'من المرحلة الجاية', intro: 'من المباراة الجاية' },
+            when: k => (k === 'keyword' || k === 'maxPlayers' || k === 'who') ? G.phase === 'lobby' : true,
+            get: k => G.settings[k],
+            set(k, v) {
+                if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
+                if (k === 'maxPlayers' && v < G.players.length) return 'فيه ' + G.players.length + ' لاعب باللوبي — ما يصير الحد أقل';
+                G.settings[k] = v; Object.assign(G.settings, PYSettings.save(G.settings));
+                if (k === 'keyword') $('#kwWord').textContent = G.settings.keyword;
+                if (k === 'sound') $('#hVol').hidden = !v;
+                if (k === 'quality' && G.scene) { G.scene.setQuality(v); paintQuality(G.scene.qualityInfo()); }
+                if (G.phase === 'lobby') renderLobby();
+            } })) });
+}

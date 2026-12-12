@@ -283,9 +283,34 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             textColor: 'linear-gradient(180deg,#ffffff 0%,#ffd6d6 45%,#ff6a6a 100%)',
             textFilter: 'drop-shadow(0 .12cqw .2cqw rgba(0,0,0,.95))',
             avatarBg: '#140607',
+            zoom: 1.3, // حولها 70px شفافة (عشان ما ينقص شي) — تتكبر لتطلع بحجم باقي البطاقات
             sound: 'elim-card-black-serpent.mp3',
             replay: true,
             shatter: { hitMs: 1580, crackMs: 1650, breakMs: 1950 }
+        },
+        // سبايدر — WebP متحرك (863×521، 24 إطار/ثانية، 4 ثواني ويوقف على آخر
+        // إطار) من مقطع Grok بخلفية سوداء: فُرّغ الأسود (والفراغات بين خيوط الشبكة)،
+        // وأُضيف فراغ شفاف حوله (60px فوق و50 بالباقي على المقطع الأصلي) عشان ما
+        // ينقص شي، وانبنت قمة رأس سبايدر مان اللي كانت مقصوصة بحافة المقطع.
+        // سبايدر مان (يمين = اللي أقصى) يرمي الشبكة على الدائرة اليسار (اللي انقصى)
+        // وتهتز ~2.1→2.9 ثانية — follow يخلي الصورة تهتز معها. الصوت أول 4.1
+        // ثانية من مقطع صاحب المشروع، أخفض 3 dB، وخفوت بالنهاية. مقاس على المقطع نفسه: اليمين
+        // 880→1143 × 214→477، اليسار 114→383 × 207→477، اللوح 367→973 × 528→596.
+        'spider': {
+            image: 'elim-card-spider.webp',
+            width: 863,
+            height: 521,
+            actorHole: { x: 595, y: 175, w: 169, h: 169 },   // right circle (Spider-Man)
+            targetHole: { x: 105, y: 171, w: 173, h: 173 },  // left circle (caught in the web)
+            holeBleed: 8,
+            textBox: { x: 267, y: 376, w: 388, h: 44 },      // inside the red bottom plate
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#ffe0e0 50%,#ffb3b3 100%)',
+            textFilter: 'drop-shadow(0 .12cqw .2cqw rgba(40,0,0,.95))',
+            avatarBg: '#14040a',
+            zoom: 1.1, // الفراغ الشفاف حولها — تتكبر لتطلع بحجم باقي البطاقات
+            sound: 'elim-card-spider.mp3',
+            replay: true,
+            follow: { ms: 4032, frames: [[0, 0, 0], [33.33, 0, 0], [34.38, -0.17, 0], [36.46, -0.17, 0], [37.5, -0.34, 0], [48.96, -0.34, 0], [50, -0.51, -0.34], [51.04, -1.02, -0.68], [52.08, -1.86, -1.19], [53.12, -2.37, -2.2], [54.17, -2.54, -3.22], [55.21, -2.37, -4.41], [56.25, -2.03, -5.25], [57.29, -1.69, -5.76], [58.33, -1.69, -6.1], [59.38, -1.69, -6.61], [60.42, -1.86, -6.78], [61.46, -2.03, -6.95], [62.5, -2.37, -6.78], [63.54, -2.2, -5.93], [64.58, -1.53, -4.92], [65.62, -2.88, -3.9], [66.67, -4.07, -2.37], [67.71, -1.36, -0.68], [68.75, 1.69, 0.34], [69.79, -0.34, -0.34], [70.83, -1.69, -1.02], [71.88, -0.34, -0.17], [72.92, 0.68, -0.17], [73.96, -0.68, -0.51], [75, -0.68, -0.34], [76.04, 0.51, 0], [77.08, 0.34, 0], [78.12, 0, -0.17], [79.17, 0.34, 0], [80.21, 0, 0], [81.25, -0.17, 0], [100, -0.17, 0]] }
         },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
@@ -465,8 +490,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     // دائرة بدل صورة (مثلاً ⏱ لما يطلع اللاعب بانتهاء الوقت).
-    function glyphHtml(glyph, hole, tpl) {
-        return '<div class="agp-elimcard-avatar" style="' + holeStyle(hole, tpl.holeBleed, tpl) +
+    function glyphHtml(glyph, hole, tpl, extra) {
+        return '<div class="agp-elimcard-avatar" style="' + holeStyle(hole, tpl.holeBleed, tpl) + (extra || '') +
             (tpl.avatarBg ? 'background:' + tpl.avatarBg + ';' : '') + '"><div class="agp-elimcard-avatar-fallback" style="font-size:11cqw">' + glyph + '</div></div>';
     }
 
@@ -477,7 +502,26 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return playerName(a) === playerName(b);
     }
 
-    function avatarHtml(player, hole, tpl) {
+    // tpl.follow (اختياري): الدائرة نفسها تتحرك بالمقطع (سبايدر: تهتز لما تمسكها
+    // الشبكة) — صورة اللي انقصى تمشي معها بنفس التوقيت عشان ما يبان فراغ.
+    // frames = [[نسبة الوقت %, إزاحة x, إزاحة y]] والإزاحة % من حجم خانة الصورة،
+    // مقاسة لقطة لقطة من المقطع. تبدأ مع ظهور البطاقة (نفس لحظة بداية المقطع).
+    function followStyle(key, tpl) {
+        var f = tpl.follow;
+        if (!f || typeof document === 'undefined') return '';
+        var name = 'agp-ec-follow-' + key, id = name + '-kf';
+        if (!document.getElementById(id) && document.head) {
+            var st = document.createElement('style');
+            st.id = id;
+            st.textContent = '@keyframes ' + name + '{' + f.frames.map(function (k) {
+                return k[0] + '%{transform:translate(' + k[1] + '%,' + k[2] + '%)}';
+            }).join('') + '}';
+            document.head.appendChild(st);
+        }
+        return 'animation:' + name + ' ' + f.ms + 'ms linear both;';
+    }
+
+    function avatarHtml(player, hole, tpl, extra) {
         var name = playerName(player);
         var initials = escapeHtml(name.trim().slice(0, 2).toUpperCase() || '؟');
         var fallback = '<div class="agp-elimcard-avatar-fallback">' + initials + '</div>';
@@ -485,7 +529,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             ? '<img src="' + escapeHtml(player.avatarUrl) + '" alt="" referrerpolicy="no-referrer" ' +
               'onerror="this.parentNode.innerHTML=this.parentNode.getAttribute(\'data-fallback\');">'
             : fallback;
-        return '<div class="agp-elimcard-avatar" style="' + holeStyle(hole, tpl.holeBleed, tpl) +
+        return '<div class="agp-elimcard-avatar" style="' + holeStyle(hole, tpl.holeBleed, tpl) + (extra || '') +
             (tpl.avatarBg ? 'background:' + tpl.avatarBg + ';' : '') + '" data-fallback="' + escapeHtml(fallback) + '">' + inner + '</div>';
     }
 
@@ -791,11 +835,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var io = tpl.fx && tpl.fx.outroMs;
             // tpl.fire: الصورة الأساسية core، والظهور انكشاف من تحت لفوق (agp-ec-rise).
             var burning = fireOn(tpl);
-            var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl)
-                : tpl.shatter ? shatterHtml(target, tpl) : avatarHtml(target, tpl.targetHole, tpl);
+            var follow = followStyle(actor.elimCard.cardKey, tpl);
+            var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl, follow)
+                : tpl.shatter ? shatterHtml(target, tpl) : avatarHtml(target, tpl.targetHole, tpl, follow);
             var frameSrc = burning ? ASSETS_BASE + tpl.fire.core
                 : tpl.replay ? replaySrc(tpl, playerName(actor) + '|' + playerName(target) + '|' + reason) : ASSETS_BASE + tpl.image;
-            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' +
+            // tpl.zoom (اختياري): بطاقة حولها مساحة شفافة (الثعبان الأسود) تطلع أصغر
+            // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
+            var z = Number(tpl.zoom) || 1;
+            var zoomCss = z > 1 ? 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;' : '';
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +

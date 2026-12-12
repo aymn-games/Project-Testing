@@ -409,7 +409,7 @@ const ROSTER = WCH.readJSON(WCH.keys.roster, null);
 if(!SETUP||!Array.isArray(ROSTER)||ROSTER.length<2) location.replace(SETUP?'lobby.html':'index.html');
 const PLAYERS = WCH.readJSON(WCH.keys.players, {});
 const CATS = (()=>{ const ids=SETUP&&SETUP.categoryIds, l=W.categories.filter(c=>!ids||ids.includes(c.id)); return l.length?l:W.categories; })();
-const WIN_PTS = Math.max(10,Math.min(200,+(SETUP&&SETUP.winPoints)||30));
+let WIN_PTS = Math.max(10,Math.min(200,+(SETUP&&SETUP.winPoints)||30)); // let: يتغيّر وقت المباراة من جوال المتحكم
 const ANSWER_PTS = 2, LOCK_BONUS = 2;
 const SEC_OPTS = [20,30,45];
 // الحرف المطلوب ممكن يكون أكثر من حرف (التاء المربوطة = ت أو ه) — يُعرض «ت أو ه»
@@ -433,8 +433,62 @@ class Component extends DCLogic {
     this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820,vw:innerWidth}); this.fit(); addEventListener('resize',this.fit);
     this.everIn=new Set(this.state.players); this.participants=new Set(this.state.players);
     this.state.players.forEach(n=>{ try{ window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(n)); }catch(e){} });
-    WCH.connect(); this.unsub=WCH.onComment(p=>this.onChat(p)); }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._ti); clearTimeout(this._it); clearTimeout(this._lk); clearTimeout(this.tt); this.unsub?.(); }
+    WCH.connect(); this.unsub=WCH.onComment(p=>this.onChat(p)); this.attachRemote(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._ti); clearTimeout(this._it); clearTimeout(this._lk); clearTimeout(this.tt); this.unsub?.(); this.rc?.detach(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['المتابعين فقط','الجميع'], SEC=['20','30','45'], ORD=['بالترتيب','عشوائي'];
+    const save=(k,v)=>{ try{ const c=WCH.readJSON(WCH.keys.setup,{})||{}; c[k]=v; WCH.writeJSON(WCH.keys.setup,c); if(SETUP) SETUP[k]=v; }catch(e){} };
+    const rows=[
+      {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'كلمة الدخول'},
+      {section:'الدخول',key:'who',rc:['المسموح'],type:'choice',label:'المسموح لهم',options:WHO},
+      {section:'المباراة',key:'winPoints',rc:['نقاط الفوز'],type:'number',label:'نقاط الفوز',min:10,max:200,step:5,hint:'أول لاعب يوصل لهذا العدد يفوز بالمباراة'},
+      {section:'المباراة',key:'answerSec',rc:['وقت الإجابة'],type:'choice',label:'وقت الإجابة (ثانية)',options:SEC,note:'من الكلمة الجاية'},
+      {section:'المباراة',key:'order',rc:['ترتيب الفئات'],type:'choice',label:'ترتيب الفئات',options:ORD,note:'من المباراة الجاية'},
+      {section:'قواعد اللعب',key:'hints',rc:['التلميحات'],type:'toggle',label:'التلميحات',hint:'بنص وقت الإجابة يطلع أول حرف من كلمة متاحة'},
+      {section:'قواعد اللعب',key:'noRepeat',rc:['منع التكرار'],type:'toggle',label:'منع الإجابة مرتين ورا بعض'},
+      {section:'قواعد اللعب',key:'sound',rc:['الأصوات'],type:'toggle',label:'الأصوات'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; switch(k){ case 'keyword': return (SETUP&&SETUP.keyword)||''; case 'who': return SETUP&&SETUP.who==='المتابعين فقط'?0:1; case 'winPoints': return WIN_PTS;
+        case 'answerSec': return Math.max(0,SEC.indexOf(String(S.answerSec))); case 'order': return SETUP&&SETUP.order==='بالترتيب'?0:1; case 'hints': return !!S.hints; case 'noRepeat': return !!S.noRepeat; case 'sound': return !!S.sound; } },
+      set:(k,v)=>{
+        if(k==='keyword') save(k,v); else if(k==='who') save(k,WHO[v]);
+        else if(k==='winPoints'){ WIN_PTS=v; save(k,v); this.forceUpdate&&this.forceUpdate(); const top=Object.entries(this.sc).sort((a,b)=>b[1]-a[1])[0]; if(top&&top[1]>=WIN_PTS&&this.g.phase!=='ready') this.showWin(top[0]); }
+        else if(k==='answerSec'){ this.setState({answerSec:+SEC[v]}); save(k,SEC[v]); } else if(k==='order') save(k,ORD[v]);
+        else if(k==='hints'){ this.setState({hints:!!v}); save(k,!!v); } else if(k==='noRepeat'){ this.setState({noRepeat:!!v}); save('noRepeatPlayer',!!v); } else if(k==='sound'){ this.setState({sound:!!v}); save(k,!!v); } }
+    });
+    const pl=()=>this.state.players.slice();
+    this.rc=RC.attach({ game:'word-chain', page:'شاشة اللعب', connect:WCH.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state; return S.winOpen?'🏆 فاز '+(S.winner||''):S.phase==='ready'?'بانتظار «ابدأ»':(S.cat?S.cat.name+' · ':'')+'الحرف «'+S.letter+'»'; },
+      commands:[
+        { names:['ابدأ','ابدا'], label:'ابدأ المباراة', tone:'primary', when:()=>this.g.phase==='ready'&&!this.state.winOpen, run:()=>{ const err=RC.captureToast(this,()=>this.startGame()); return err?{ok:false,msg:err}:'بدأت المباراة'; } },
+        { names:['قفل'], label:'🔒 قفل الفئة الحين', desc:'آخر من جاوب ياخذ نقاط القفل', confirm:'تقفل الفئة الحين؟', when:()=>this.g.phase==='playing', run:()=>{ this.lock('manual'); return 'انقفلت الفئة'; } },
+        { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'استبعاد لاعب', tone:'danger', confirm:'تستبعد اللاعب؟', pick:pl, when:()=>!this.state.winOpen,
+          run:arg=>{ const q=WCH.norm(arg), n=pl().find(x=>WCH.norm(x)===q)||pl().find(x=>WCH.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت اللاعب'}; this.setState(s=>({pending:[...s.pending,n]}),()=>this.applyPending()); return 'انستبعد '+n; } },
+        { names:['ارجاع'], args:'<اسم اللاعب>', label:'إرجاع لاعب مستبعد', pick:()=>this.state.out.slice(), when:()=>!this.state.winOpen&&this.state.out.length>0,
+          run:arg=>{ const q=WCH.norm(arg), n=this.state.out.find(x=>WCH.norm(x)===q); if(!n) return {ok:false,msg:'ما لقيت اللاعب'}; this.logEv('back','المذيع',n); this.setState(s=>({players:[...s.players,n],out:s.out.filter(x=>x!==n)})); return 'رجع '+n; } },
+        { names:['دخول لاعبين'], label:'➕ دخول لاعبين جدد', when:()=>!this.state.joinOpen&&!this.state.winOpen, run:()=>{ this.setState({joinOpen:true,joined:[]}); return 'نافذة الدخول مفتوحة'; } },
+        { names:['اغلاق الدخول'], get label(){ return 'إدخال اللاعبين ('+self.state.joined.length+')'; }, tone:'primary', when:()=>!!this.state.joinOpen, run:()=>{ const n=this.state.joined.length; this.closeJoin(); return n?'دخل '+n+' لاعب':'انقفلت نافذة الدخول'; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>!!this.state.winOpen, run:()=>{ this.replaySame(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (اللوبي)', confirm:'ترجع للوبي؟', when:()=>!!this.state.winOpen, run:()=>{ setTimeout(()=>this.newMatch(),600); return 'رجوع للوبي'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=WCH.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['word-chain'])
+  boardState(){ const S=this.state, P=S.phase;
+    let cover=null, main=null;
+    if(S.winOpen){ cover={icon:'🏆',title:'فاز '+(S.winner||''),sub:(this.sc[S.winner]||0)+' نقطة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(S.joinOpen){ cover={icon:'➕',title:'نافذة دخول لاعبين جدد',sub:'اكتب «'+((SETUP&&SETUP.keyword)||'')+'» · جاهزين '+S.joined.length}; main={cmd:'اغلاق الدخول',label:'إدخال اللاعبين ('+S.joined.length+')',icon:'play'}; }
+    else if(P==='ready'){ cover={title:'جاهزين للسلسلة',sub:S.players.length+' لاعب · الفوز عند '+WIN_PTS+' نقطة'}; main={cmd:'ابدأ',label:'ابدأ المباراة',icon:'play'}; }
+    else if(P==='intro') cover={icon:'🔗',title:S.cat?S.cat.name:'',sub:'الفئة '+S.catNo};
+    else if(P==='lock') cover={icon:'🔒',title:S.lockBy?S.lockBy+' قفلها':'انتهى الوقت',sub:S.lockWord?'بـ«'+S.lockWord+'»':''};
+    return { kind:'word-chain', phaseName:S.winOpen?'انتهت':P==='ready'?'جاهزين':(S.cat?S.cat.name:'')+' · الفئة '+S.catNo, chip:P==='playing'?'live':S.winOpen?'over':'',
+      timer:P==='playing'?{left:S.left*1000,total:S.answerSec*1000}:null,
+      players:S.players.map(n=>({n,badge:this.sc[n]||''})).sort((a,b)=>(+b.badge||0)-(+a.badge||0)).concat(S.out.map(n=>({n,out:true,note:'مستبعد'}))),
+      events:(S.log||[]).slice(0,25).map(e=>({k:e.type==='answer'||e.type==='lock'||e.type==='back'?'ok':e.type==='remove'||e.type==='time'?'fail':'info',t:[e.actor,(this.evTypes[e.type]||[])[2],e.target].filter(Boolean).join(' '),at:e.time})),
+      cover, main, exit:'خروج',
+      data:{ letter:S.letter, cat:S.cat?S.cat.name:'', chain:(S.chain||[]).slice(-8).map(c=>({w:c.word,by:c.by||''})), hint:S.hint?S.hint.mask+' · باقي '+S.hint.count+' كلمة':'', win:WIN_PTS } }; }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
   tone(fr,d,type='sine',v=.15){ if(!this.state.sound) return; try{ const A=this._ac||(this._ac=new (window.AudioContext||window.webkitAudioContext)()); const o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.value=fr; g.gain.setValueAtTime(v,A.currentTime); g.gain.exponentialRampToValueAtTime(.001,A.currentTime+d); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime+d); }catch(e){} }
   av(n){ const a=n?this.reg.avatar(n):null; return {av:a||'',op:a?1:0}; }

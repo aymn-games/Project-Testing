@@ -10,14 +10,14 @@
  *   storm    — العاصفة: غيوم وصواعق حقيقية، الإطار يطلع مع الصاعقة. بصوت (مخفّف).
  *   notes    — النوتات: موجة نوتات موسيقية مضيئة (مرسومة بالكود على canvas، بدون
  *              ملفات فيديو) مع خطوط المدرج، والإطار يركب الموجة ويستقر بالنص. بدون صوت.
- * المشهد يعرض إطار اللاعب نفسه (AGP.playerCard، أي إطار — مو مربوط بإطار
- * معيّن)، واسمه كبير، ونص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
- * (entrance.color من ألوان النموذج الجاهزة).
+ * المشهد يعرض إطار اللاعب نفسه كامل بدون قص (AGP.playerCard بـfullFrame، أي إطار —
+ * مو مربوط بإطار معيّن) واسمه على لوح الإطار (مرة وحدة)، وتحته نص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
+ * (entrance.color: من ألوان النموذج الجاهزة، أو أي لون حر #rrggbb — resolveColor).
  *
  * متى تشتغل:
  *  - ألعاب الشِل المشترك (agp-game-shell): مع حدث player:joined.
- *  - صفحات اللوبي (games/<id>/lobby.html): أول ما يظهر اللاعب بالشات وصفحة
- *    اللوبي مفتوحة (مثل دخوليات تيك توك) — بدون تعديل كود انضمام كل لعبة.
+ *  - صفحات اللوبي (games/<id>/lobby.html): بس لما يكتب اللاعب كلمة الدخول وينضاف
+ *    للوبي (اسمه يطلع باللوبي بعد تعليقه) — الدردشة العادية ما تشغّلها.
  *  مرة وحدة لكل لاعب (ما تتكرر لو انفتحت الصفحة من جديد خلال 20 دقيقة)،
  *  وأكثر من دخولية بنفس الوقت تنعرض ورا بعض.
  *
@@ -115,9 +115,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
     function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
 
-    /** CSS filter that recolours a clip to the chosen preset. */
-    function layerFilter(key, L, color) {
-        var target = COLORS[key][color];
+    /**
+     * لون الدخولية: مفتاح جاهز (COLORS[key]) أو أي لون حر #rrggbb يختاره اللاعب.
+     * يرجع {target: درجة hue (أو 'silver' أو null = بدون تلوين), glow: 'r,g,b', cls}.
+     * اللون الحر: درجته هي target، والرمادي/الأبيض/الأسود (تشبّع قليل) يصير فضي
+     * (والعاصفة: أبيض بدون تلوين). الغامق جداً يتفتّح للتوهّج عشان يبان.
+     */
+    function resolveColor(key, color) {
+        var set = COLORS[key], c = String(color || '').toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(set, c)) return { target: set[c], glow: GLOW[c] || '255,255,255', cls: c };
+        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(c);
+        if (!m) { var first = Object.keys(set)[0]; return { target: set[first], glow: GLOW[first] || '255,255,255', cls: first }; }
+        var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+        var sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), hue = 0;
+        if (d) hue = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+        if (hue < 0) hue += 360;
+        var lift = l < .45 ? (.45 - l) / (1 - l) : 0;   // يفتّح الغامق باتجاه الأبيض للتوهّج
+        var glow = [r, g, b].map(function (v) { return Math.round((v + (1 - v) * lift) * 255); }).join(',');
+        var target = sat < .18 ? (key === 'storm' ? null : 'silver') : Math.round(hue);
+        return { target: target, glow: glow, cls: 'custom' };
+    }
+
+    /** CSS filter that recolours a clip to the chosen colour (target from resolveColor). */
+    function layerFilter(L, target) {
         var parts = [];
         if (L.base) parts.push(L.base);
         if (target === 'silver') { parts.push('grayscale(1) brightness(1.15)'); return parts.join(' '); }
@@ -148,17 +169,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-world{position:absolute;inset:0;}',
             '.agp-ent-fx{position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:cover;mix-blend-mode:screen;opacity:0;}',
             '.agp-ent-card{position:absolute;left:0;right:0;top:0;height:576px;display:flex;align-items:center;justify-content:center;opacity:0;}',
-            '.agp-ent-card-in{transform:scale(2.6);transform-origin:50% 50%;line-height:0;}',
+            '.agp-ent-card-in{transform:scale(3.0);transform-origin:50% 50%;line-height:0;}',
+            // البطاقة بدون إطار: line-height:0 فوق يخفي الاسم (لوحه overflow:hidden) — نرجّعه.
+            '.agp-ent-card-in .agp-pcard{line-height:1.2;}',
             '.agp-ent-basic{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border-radius:999px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.8);line-height:1.2;}',
             '.agp-ent-basic img,.agp-ent-basic i{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#3b2a6b;display:block;}',
             '.agp-ent-basic b{color:#fff;font-size:15px;font-weight:800;white-space:nowrap;}',
-            '.agp-ent-title{position:absolute;left:0;right:0;top:65%;text-align:center;opacity:0;}',
+            '.agp-ent-title{position:absolute;left:0;right:0;top:79%;text-align:center;opacity:0;}',
             '.agp-ent-title::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:260px;margin:-130px 0 0 -450px;z-index:-1;background:radial-gradient(ellipse,rgba(0,0,0,.72),rgba(0,0,0,.4) 45%,transparent 70%);}',
             '.agp-ent-tag{font-size:18px;font-weight:700;letter-spacing:6px;color:rgba(255,255,255,.85);}',
             '.agp-ent-tag::before,.agp-ent-tag::after{content:"";display:inline-block;vertical-align:middle;width:70px;height:1px;margin:0 16px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8));}',
             '.agp-ent-tag::after{background:linear-gradient(270deg,transparent,rgba(255,255,255,.8));}',
-            '.agp-ent-name{display:inline-block;white-space:nowrap;vertical-align:top;font-size:86px;font-weight:900;line-height:1.2;color:#fff;}',
-            '.agp-ent-msg{font-size:22px;font-weight:700;color:rgba(255,255,255,.92);margin-top:2px;text-shadow:0 2px 8px rgba(0,0,0,.8);}',
+            // اسم اللاعب يطلع مرة وحدة بس: على لوح الإطار نفسه (البطاقة)، فالاسم الكبير تحت مخفي.
+            '.agp-ent-name{display:none!important;white-space:nowrap;vertical-align:top;font-size:86px;font-weight:900;line-height:1.2;color:#fff;}',
+            '.agp-ent-msg{font-size:32px;font-weight:800;color:#fff;margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.8);}',
             '.agp-ent-royal .agp-ent-name{font-family:"Aref Ruqaa",serif;font-weight:700;font-size:100px;line-height:1.35;-webkit-background-clip:text;background-clip:text;color:transparent;',
             'background-image:linear-gradient(180deg,#fff8dc 0%,#f3d27a 35%,#c8952f 60%,#fff0bf 75%,#9c6b1c 100%);filter:drop-shadow(0 2px 0 rgba(50,25,0,.9)) drop-shadow(0 0 18px rgba(255,200,90,.45));text-shadow:none!important;}',
             '.agp-ent-royal.agp-ent-c-silver .agp-ent-name{background-image:linear-gradient(180deg,#ffffff 0%,#e6ebf2 35%,#9aa6b6 60%,#f4f7fb 75%,#6c7787 100%);}',
@@ -383,7 +407,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function cardHtml(player) {
         if (AGP.playerCard && typeof AGP.playerCard.renderHtml === 'function') {
             try {
-                var html = AGP.playerCard.renderHtml({ id: player.id, name: player.name, avatarUrl: player.avatarUrl, frame: player.frame }, { showFrame: true, basePath: ROOT });
+                var html = AGP.playerCard.renderHtml({ id: player.id, name: player.name, avatarUrl: player.avatarUrl, frame: player.frame }, { showFrame: true, fullFrame: true, basePath: ROOT });
                 if (html) return html;
             } catch (e) { /* fall back to the simple card */ }
         }
@@ -391,11 +415,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return '<div class="agp-ent-basic">' + av + '<b>' + esc(player.name || '') + '</b></div>';
     }
 
-    function build(player, key, color) {
+    function build(player, key, col) {
         injectStyles();
-        var M = MODELS[key], glow = GLOW[color] || '255,255,255';
+        var M = MODELS[key], glow = col.glow;
         var root = document.createElement('div');
-        root.className = 'agp-ent agp-ent-' + key + ' agp-ent-c-' + color;
+        root.className = 'agp-ent agp-ent-' + key + ' agp-ent-c-' + col.cls;
         root.innerHTML =
             '<div class="agp-ent-dim" style="background:' + M.dim + '"></div>' +
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
@@ -415,12 +439,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             v.className = 'agp-ent-fx'; v.muted = true; v.playsInline = true; v.preload = 'auto';
             v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
             v.innerHTML = '<source src="' + ASSETS + key + '/' + L.n + '.mp4" type="video/mp4"><source src="' + ASSETS + key + '/' + L.n + '.webm" type="video/webm">';
-            v.style.filter = layerFilter(key, L, color);
+            v.style.filter = layerFilter(L, col.target);
             q(L.z).appendChild(v);
             o.vids.push({ L: L, v: v, started: false });
         });
         if (M.butterflies) {
-            var shift = (COLORS.princess[color] || 328) - 328;
+            var shift = typeof col.target === 'number' ? col.target - 328 : 0;
             o.bfs = buildButterflies(q('bfs'), shift);
             o.trail = q('trail').getContext('2d');
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
@@ -451,8 +475,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function run(player, done) {
         var e = player.entrance || {}, key = e.templateKey;
-        var color = COLORS[key] && Object.prototype.hasOwnProperty.call(COLORS[key], e.color) ? e.color : Object.keys(COLORS[key])[0];
-        var o = build(player, key, color);
+        var o = build(player, key, resolveColor(key, e.color));
         document.body.appendChild(o.root);
         fit(o);
         // long names shrink to fit the stage instead of being cut
@@ -485,8 +508,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     // ---------------------------------------------------------------- queue + triggers
     // متى تتكرر: الدخولية تطلع مرة لكل «دخول» حقيقي، مو مع كل تعليق:
-    //  - أول مرة يظهر اللاعب، أو لو غيّر دخوليته/لونها/نصها (توقيع مختلف).
-    //  - لو انطرد/طلع ورجع: اسمه ما كان باللوبي قبل التعليق وصار موجود بعده.
+    //  - صفحات اللوبي: بس لما التعليق يدخّل اللاعب اللوبي (كلمة الدخول).
+    //    لو انطرد/طلع ورجع بكلمة الدخول تطلع له من جديد.
     //  - ألعاب الشِل: كل player:joined حقيقي.
     // ودردشة لاعب موجود باللوبي ما تكررها.
     var _queue = [], _busy = false, _seen = {};
@@ -540,8 +563,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var ON_LOBBY = /\/lobby(\.html)?\/?$/i.test(location.pathname) || document.documentElement.hasAttribute('data-agp-entrance-on-comment');
     AGP.events.on('stream:commentReceived', function (payload) {
         if (!ON_LOBBY || !payload || !valid(payload)) return;
-        if (play(payload)) return;
-        // already seen with the same entrance: play again only if this comment (re)joined them to the lobby
+        // تشتغل بس لو هذا التعليق دخّل اللاعب اللوبي فعلاً (كتب كلمة الدخول): اسمه ما كان
+        // باللوبي قبل التعليق وصار موجود بعده. الدردشة العادية ما تشغّلها أبداً.
         var before = nameShown(payload.name);
         if (before) return;
         setTimeout(function () { if (nameShown(payload.name)) play(payload, { rejoin: true }); }, 700);

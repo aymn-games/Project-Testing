@@ -781,6 +781,52 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
     }
 
     requestAnimationFrame(tickUI);
+
+    /* ---- التحكم عن بعد (js/agp-remote-control.js): المرحلة والوقت والأحياء والأصوات بالجوال + أزرار المذيع نفسها ---- */
+    (function attachRemote() {
+        var RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var PH = { reveal: 'توزيع الأدوار', night: 'الليل', dawn: 'الصباح', day: 'النقاش', vote: 'التصويت', verdict: 'نتيجة التصويت', over: 'النهاية' };
+        var G = function () { return S.G; };
+        var players = function () { return G() ? G().players : (S.room ? S.room.players : []); };
+        function board() {
+            var g = G(); if (!g || !S.room || !S.room.started) return null;
+            var now = NET.now(), night = g.phase === 'night' || g.phase === 'dawn' || g.phase === 'reveal', over = g.phase === 'over';
+            var tally = {}; Object.keys(g.votes || {}).forEach(function (k) { var t = g.votes[k]; tally[t] = (tally[t] || 0) + 1; });
+            var online = {}; (S.room.players || []).forEach(function (p) { online[p.id] = p.online; });
+            var alive = g.players.filter(function (p) { return p.alive; }).length;
+            var ev = g.chat.filter(function (c) { return c.sys && /بدأت المباراة|استهدفت|ليلة هادية|جنّدت|طلع بالتصويت|عدم نشاطه|ما نجا/.test(c.text); }).slice(-30).reverse()
+                .map(function (c) { return { k: /ما نجا|طلع بالتصويت|جنّدت/.test(c.text) && !/ما أحد/.test(c.text) ? 'out' : 'in', t: c.text.replace(/^بدأت المباراة([^—]*)—.*$/, 'بدأت المباراة$1') }; });
+            var ban = !$('banner').classList.contains('hide'), cap = $('caption').classList.contains('on');
+            var title = ban ? $('bTitle').textContent : cap ? $('capK').textContent : '', sub = ban ? $('bSub').textContent : cap ? $('capS').textContent : '';
+            return {
+                kind: 'mafia', phaseName: (night ? 'الليلة ' : 'اليوم ') + Math.max(1, g.round) + ' · ' + (PH[g.phase] || '') + ' · ' + alive + ' أحياء', chip: over ? 'over' : 'live',
+                timer: g.endsAt && g.phase !== 'dawn' && g.phase !== 'verdict' ? { left: Math.max(0, g.endsAt - now), total: Math.max(1, g.endsAt - g.phaseAt) } : null,
+                players: g.players.map(function (p) { return { n: p.name, img: PHOTOS[p.id] || '', out: !p.alive,
+                    badge: !p.alive ? (p.role && ROLE[p.role] ? ROLE[p.role].icon : '☠') : g.phase === 'vote' && tally[p.id] ? '🗳️' + tally[p.id] : online[p.id] === false ? 'غير متصل' : '' }; }),
+                events: ev,
+                cover: over ? { icon: g.winner === 'mafia' ? '🔪' : '🏠', title: g.winner === 'mafia' ? 'فازت المافيا!' : 'فاز المواطنين!', sub: $('winSub').textContent }
+                    : title ? { icon: night ? '🌙' : g.phase === 'vote' ? '🗳️' : '☀️', title: title, sub: sub + (g.phase === 'vote' ? ' · ' + Object.keys(g.votes || {}).length + '/' + alive + ' صوّتوا' : '') } : null,
+                main: g.phase === 'day' ? { cmd: 'التصويت', label: 'إنهاء النقاش وابدأ التصويت', icon: 'play' } : over ? { cmd: 'جولة جديدة', label: 'جولة جديدة بنفس اللاعبين', icon: 'play' } : null,
+                exit: 'انهاء'
+            };
+        }
+        RC.attach({ game: 'mafia', page: 'المافيا', board: board,
+            status: function () { return S.code ? 'روم ' + S.code : ''; },
+            commands: [
+                { names: ['التصويت', 'انهاء النقاش'], label: 'إنهاء النقاش وابدأ التصويت', tone: 'primary', icon: '🗳️', when: function () { return !!G() && G().phase === 'day'; },
+                  run: function () { $('skipTalk').click(); return 'بدأ التصويت'; } },
+                { names: ['تخطي', 'تخطي المرحلة'], label: 'تخطي المرحلة', icon: '⏭', when: function () { return !!G() && G().phase !== 'over'; }, run: function () { net.send({ t: 'endStage' }); return 'تخطينا المرحلة'; } },
+                { names: ['طرد', 'اطرد'], args: '<اسم>', label: 'طرد لاعب', tone: 'danger', confirm: 'متأكد تبي تطرد هذا اللاعب؟', when: function () { return players().length > 0; },
+                  pick: function () { return players().map(function (p) { return p.name; }); },
+                  run: function (arg) { var q = RC.norm(arg), l = players(), p = l.filter(function (x) { return RC.norm(x.name) === q; })[0] || l.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
+                    if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; net.send({ t: 'kick', id: p.id }); return 'انطرد ' + p.name; } },
+                { names: ['جولة جديدة', 'اعادة'], label: 'جولة جديدة بنفس اللاعبين', tone: 'primary', icon: '↺', when: function () { return !!G() && G().phase === 'over'; }, run: function () { net.send({ t: 'again' }); return 'جولة جديدة'; } },
+                { names: ['اللوبي', 'رجوع للوبي'], label: 'رجوع للوبي', icon: '↩', get confirm() { return G() && G().phase === 'over' ? '' : 'ترجع للوبي وتنهي المباراة الحالية؟'; }, when: function () { return !!G(); }, run: function () { net.send({ t: 'lobby' }); return 'رجعنا للوبي'; } },
+                { names: ['الصوت'], get label() { return 'الصوت ' + $('sndBtn').textContent.trim(); }, icon: '🔊', run: function () { $('sndBtn').click(); return $('sndBtn').textContent.trim(); } },
+                { names: ['انهاء', 'خروج'], label: 'إنهاء اللعبة وقفل الروم', tone: 'danger', confirm: 'إنهاء اللعبة وقفل الروم؟',
+                  run: function () { net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 400); return 'انقفل الروم'; } }
+            ] });
+    })();
 })();
 </script>
 <script type="module">

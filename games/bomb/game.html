@@ -364,8 +364,61 @@ class Component extends DCLogic {
     this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,2600); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw)}); }; this.fit(); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب (adapters/agp-tiktok-adapter.js)
     BM.connect(); this.unsub=BM.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
+    this.attachRemote();
   }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.unsub?.(); this.stopVid(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.unsub?.(); this.rc?.detach(); this.stopVid(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['الجميع','المتابعون فقط'], SEC=['20 ث','25 ث','30 ث','35 ث'], MODE=['ظاهر','مخفي'];
+    const save=(k,v)=>{ try{ const c=JSON.parse(localStorage.getItem('bomb-settings')||'{}')||{}; c[k]=v; localStorage.setItem('bomb-settings',JSON.stringify(c)); this._cfg=null; }catch(e){} };
+    const rows=[
+      {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'الكلمة المفتاحية للانضمام كلاعب',placeholder:'مثال: يلا'},
+      {section:'الدخول',key:'who',rc:['مين ينضم'],type:'choice',label:'مين مسموح له ينضم؟',options:WHO},
+      {section:'المباراة',key:'bombSec',rc:['وقت القنبلة'],type:'choice',label:'💣 وقت القنبلة',options:SEC,note:'من الجولة الجاية'},
+      {section:'المباراة',key:'timerMode',rc:['عرض الوقت'],type:'choice',label:'👁️ عرض الوقت',options:MODE,hint:'مخفي = إثارة أكثر'},
+      {section:'المباراة',key:'shuffleNums',rc:['تغيير الأرقام'],type:'toggle',label:'🔀 تغيير أرقام اللاعبين كل جولة بشكل عشوائي'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; switch(k){ case 'keyword': return S.keyword; case 'who': return this.followersOnly?1:0; case 'bombSec': return Math.max(0,SEC.indexOf(S.minS+' ث'));
+        case 'timerMode': return S.tMode==='مخفي'?1:0; case 'shuffleNums': return !!this.cfg().shuffle; } },
+      set:(k,v)=>{
+        if(k==='keyword'){ this.setState({keyword:v}); save('keyword',v); }
+        else if(k==='who'){ this.followersOnly=v===1; save('who',WHO[v]); }
+        else if(k==='bombSec'){ const n=parseInt(SEC[v]); this.setState({minS:n,maxS:n}); save('bombSec',SEC[v]); }
+        else if(k==='timerMode'){ this.setState({tMode:MODE[v]}); save('timerMode',MODE[v]); }
+        else if(k==='shuffleNums'){ save('shuffleNums',!!v); } }
+    });
+    const alive=()=>this.alive().map(p=>p.name);
+    this.rc=RC.attach({ game:'bomb', page:'شاشة اللعب', connect:BM.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state, h=S.players.find(p=>p.id===S.holder); return ({idle:'الجولة '+S.round+' — بانتظار «ابدأ»',live:'💣 القنبلة مع '+(h?h.name:''),boom:'💥 انفجرت',over:'🏆 انتهت'}[S.phase]||'')+' · باقي '+this.alive().length+' لاعب'; },
+      commands:[
+        { names:['ابدأ','ابدا','جولة'], label:'ابدأ الجولة', tone:'primary', when:()=>this.state.phase==='idle',
+          run:()=>{ if(this.state.phase!=='idle') return {ok:false,msg:'الجولة شغالة'}; if(this.alive().length<2) return {ok:false,msg:'لازم لاعبين على الأقل'}; this.startRound(); return 'بدأت الجولة'; } },
+        { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب من المباراة؟', pick:alive, when:()=>this.state.phase!=='over',
+          run:arg=>{ const S=this.state, q=this.norm(arg), p=S.players.find(x=>!x.out&&this.norm(x.name)===q)||S.players.find(x=>!x.out&&this.norm(x.name).indexOf(q)===0); if(!p) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'};
+            if(this.alive().length<=2) return {ok:false,msg:'لازم يبقى لاعبين على الأقل'}; if(S.phase==='live'&&S.holder===p.id) return {ok:false,msg:'معه القنبلة الحين — انتظر لين يرميها'};
+            this.setState(st=>({players:st.players.map(x=>x.id===p.id?{...x,out:true}:x)})); return 'انقصى '+p.name; } },
+        { names:['دخول لاعبين'], label:'➕ دخول لاعبين جدد', desc:'اللي يكتب كلمة الدخول يدخل', when:()=>!this.state.joinOpen&&this.state.phase!=='over', run:()=>{ this.setState({joinOpen:true,joiners:[]}); return 'نافذة الدخول مفتوحة'; } },
+        { names:['اغلاق الدخول'], get label(){ return 'إغلاق نافذة الدخول ('+self.state.joiners.length+' دخلوا)'; }, tone:'primary', when:()=>!!this.state.joinOpen, run:()=>{ this.shut('joinOpen'); return 'انقفلت نافذة الدخول'; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>this.state.phase==='over', run:()=>{ this.replay(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (الإعدادات)', confirm:'ترجع لشاشة الإعدادات؟', when:()=>this.state.phase==='over', run:()=>{ setTimeout(()=>{ location.href='index.html'; },600); return 'رجوع للإعدادات'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ cancelAnimationFrame(this.raf); this.stopVid(); setTimeout(()=>this.go(LIBRARY_URL),600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['bomb'])
+  boardState(){ const S=this.state, ph=S.phase, live=ph==='live', left=live?Math.max(0,S.endAt-performance.now()):0, hidden=S.tMode==='مخفي';
+    const W=S.players.find(p=>p.id===S.winner), V=S.players.find(p=>p.id===S.victim);
+    let cover=null, main=null;
+    if(ph==='over'){ cover={icon:'🏆',title:W?'فاز '+W.name:'انتهت',sub:'آخر لاعب باقي',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(ph==='idle'){ cover={title:'الجولة '+S.round,sub:'اضغط «ابدأ الجولة» — القنبلة تبدأ مع لاعب عشوائي'}; main={cmd:'ابدأ',label:'ابدأ الجولة',icon:'play'}; }
+    else if(ph==='boom') cover={icon:'💥',title:'انفجرت مع '+(V?V.name:''),sub:S.killer?'آخر من رماها: '+S.killer.name:''};
+    if(S.joinOpen&&ph!=='over'){ cover={icon:'➕',title:'نافذة دخول لاعبين جدد',sub:'اكتب «'+S.keyword+'» بالشات · دخلوا '+S.joiners.length}; main={cmd:'اغلاق الدخول',label:'إغلاق نافذة الدخول',icon:'play'}; }
+    return { kind:'bomb', phaseName:{idle:'الجولة '+S.round,live:'💣 الجولة '+S.round,boom:'💥 انفجار',over:'انتهت'}[ph], chip:live?'live':ph==='over'?'over':'',
+      timer:live&&!hidden?{left,total:S.total}:null,
+      players:S.players.map(p=>({n:p.name,img:/^https?:/.test(p.img||'')&&p.img.length<400?p.img:'',badge:p.out?'':'#'+p.id,out:p.out,busy:live&&S.holder===p.id?1:null,note:p.out?'انقصى':live&&S.holder===p.id?'💣 معه القنبلة':'رقمه '+p.id})),
+      events:(S.log||[]).map(l=>({k:'info',t:l.from+' رمى القنبلة على '+l.to,at:hidden?'':l.t+' ث'})),
+      cover, main, exit:'خروج', strip:false,
+      data:{ hidden, holder:live?S.holder:null, players:S.players.map(p=>({id:p.id,n:p.name,out:p.out})) } }; }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }
   tone(f,d=.15,type='sine',v=.08){ try{ const a=this.ac||(this.ac=new (window.AudioContext||window.webkitAudioContext)()); const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,a.currentTime); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+d); }catch(e){} }
   boomSound(){ [[660,0,.18],[523.25,140,.18],[392,280,.32]].forEach(([f,t,d])=>setTimeout(()=>this.tone(f,d,'sine',.1),t)); }
