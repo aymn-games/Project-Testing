@@ -105,6 +105,8 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
     transform: translate(-50%, -50%) rotate(var(--rot)); animation: akpop .38s cubic-bezier(.2, 1.4, .4, 1) var(--d, 0s) both;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; border-radius: 50%; }
 .aks img { display: block; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 1.5px 1.2px rgba(20, 20, 50, .22)); }
+/* إيموجي أبل يعبّي المربع أكثر من رسومات 3D، فنصغّره شوي عشان يبقى داخل دائرته لما يتدوّر */
+.aks img.ae { transform: scale(.82); }
 @keyframes akpop { from { transform: translate(-50%, -50%) rotate(calc(var(--rot) - 60deg)) scale(0); opacity: 0; } to { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; } }
 /* بعد نهاية الجولة: الرمز الصحيح يكبر ويضيء، والباقي يبهت */
 .akc.revealed .aks { transition: opacity .35s, filter .35s; }
@@ -210,7 +212,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
           </div>
           <div style="position:relative;min-height:56px;display:flex;align-items:center;justify-content:center">
             <sc-if value="{{ t.showSym }}" hint-placeholder-val="{{ false }}">
-              <span style="display:flex;align-items:center;gap:12px;padding:6px 22px 6px 8px;border-radius:999px;background:{{ t.soft }};border:1.5px solid {{ t.color }};animation:rise .45s cubic-bezier(.2,1.3,.4,1)"><img src="{{ t.symImg }}" alt="" style="width:42px;height:42px"><span style="font:700 26px 'IBM Plex Sans Arabic';color:#f4f2f8">{{ t.symName }}</span></span>
+              <span style="display:flex;align-items:center;gap:12px;padding:6px 22px 6px 8px;border-radius:999px;background:{{ t.soft }};border:1.5px solid {{ t.color }};animation:rise .45s cubic-bezier(.2,1.3,.4,1)"><img src="{{ t.symImg }}" onError="{{ t.symErr }}" alt="" style="width:42px;height:42px"><span style="font:700 26px 'IBM Plex Sans Arabic';color:#f4f2f8">{{ t.symName }}</span></span>
             </sc-if>
             <sc-if value="{{ t.showLast }}" hint-placeholder-val="{{ true }}">
               <span style="display:flex;align-items:center;gap:10px;font:500 17px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.lastLabel }}
@@ -458,7 +460,8 @@ class Component extends DCLogic {
     teams:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])]})),
     lastTaker:[null,null], howtoNever:false, howto:FA.readJSON('ak-howto-hide',false)!==true, tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
 
-  componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
+  componentDidMount(){ AKFASH.Symbols.SYMBOLS.forEach(x=>{ if(x.appleAsset) new Image().src=x.appleAsset; });   // تحميل مسبق لإيموجي أبل
+    this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
     FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.rt); clearTimeout(this.jt); this.unsub?.(); }
 
@@ -578,7 +581,7 @@ class Component extends DCLogic {
     return h('div',{key,'data-ak':o.tag,className:'akc'+(o.land?' land':o.enter?' enter':'')+(o.hits?' revealed':''),style:{width:size,height:size,...(o.ring?{background:o.ring}:{}),...(o.lc?{'--lc':o.lc}:{})}},
       h('div',{className:'akc-face'},(lay||[]).map((it,i)=>{ const hc=o.hits&&o.hits[it.id];
         return h('span',{key:it.id,'data-id':it.id,className:'aks'+(hc?' hit':''),style:{left:(50+it.x*50).toFixed(3)+'%',top:(50+it.y*50).toFixed(3)+'%',width:(it.h*100).toFixed(3)+'%','--rot':it.rot+'deg','--d':(i*.035).toFixed(3)+'s','--hc':hc||'transparent'}},
-          h('img',{src:Match.assetOf(it.id),alt:'',draggable:false,decoding:'async'})); })));
+          h('img',this.symImg(it.id,{draggable:false,decoding:'async'}))); })));
   }
   backEl(key,size,label,sub,ring,tag){ const h=React.createElement;
     return h('div',{key,'data-ak':tag,className:'akc back',style:{width:size,height:size,...(ring?{background:ring}:{})}},h('div',{className:'akc-face'}),
@@ -596,7 +599,7 @@ class Component extends DCLogic {
     const T=this.state.teams;
     const team=(k,l,sid,c,name)=>h('figure',{key:k,className:'akh-fig akh-side',style:{'--c':c}},
       this.cardEl('h-'+k,l,190,{ring:this.teamRing(c),hits:{[sid]:c}}),
-      h('figcaption',null,h('strong',null,name),h('span',{className:'akh-sym'},h('img',{src:Match.assetOf(sid),alt:''}),Match.symbolName(sid))));
+      h('figcaption',null,h('strong',null,name),h('span',{className:'akh-sym'},h('img',this.symImg(sid)),Match.symbolName(sid))));
     const check=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'#fff',strokeWidth:3.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M5 12.5l4.5 4.5L19 7.5'}));
     const warn=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M12 3l10 18H2z'}),h('path',{d:'M12 10v5'}),h('path',{d:'M12 18h.01'}));
     return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('section',{className:'akh'},
@@ -613,6 +616,9 @@ class Component extends DCLogic {
         h('label',{className:'akh-chk'},h('input',{type:'checkbox',checked:!!this.state.howtoNever,onChange:e=>this.setState({howtoNever:e.target.checked})}),h('span',{className:'akh-box'},check),'لا تظهر مرة أخرى'),
         h('button',{className:'akh-ok',onClick:()=>this.closeHowto()},'فهمت'))));
   }
+  // صورة الرمز: إيموجي أبل (نفس مصدر المنصة)، ولو ما انحمّلت ترجع لصورة 3D المحلية
+  symErr(id){ return e=>{ const el=e.currentTarget; if(id<0||el.dataset.fb) return; el.dataset.fb='1'; el.classList.remove('ae'); el.src=Match.assetOf(id); }; }
+  symImg(id,extra={}){ const a=Match.appleOf(id); return {src:a||Match.assetOf(id),className:a?'ae':undefined,alt:'',onError:this.symErr(id),...extra}; }
   teamRing(c){ return `conic-gradient(from 210deg, ${c}, ${c}88, ${c}, ${c}55, ${c})`; }
 
   buildFx(){
@@ -673,7 +679,7 @@ class Component extends DCLogic {
       const lt=s.lastTaker[i], av=this.avItem(lt,c);
       return {order:i===0?0:2,name:t.name,color:c,halo:c+'33',soft:c+'1f',count:t.players.length,keyword:this.KW[i],score:v.scores[i],pct:Math.min(100,v.scores[i]/(v.target||10)*100),
         panelBd:won?c:'rgba(255,255,255,.08)',panelGlow:won?c+'55':'transparent',cardEl,
-        showSym:!!reveal, symName:reveal?Match.symbolName(L.commons[i]):'', symImg:reveal?Match.assetOf(L.commons[i]):'',
+        showSym:!!reveal, symName:reveal?Match.symbolName(L.commons[i]):'', symImg:reveal?(Match.appleOf(L.commons[i])||Match.assetOf(L.commons[i])):'', symErr:this.symErr(reveal?L.commons[i]:-1),
         showLast:!reveal, lastLabel:lt?'آخر من جاب الكرت':(P==='ready'?'بانتظار البداية':'ما أحد جاب كرت للحين'), lastName:lt||'', lastAvatar:av.avatar, lastImgOp:av.imgOp, lastInitial:av.initial, lastAvBg:av.avBg,
         players:t.players.map((n,j)=>({name:n,num:j+1,pending:false,active:true,op:1,deco:'none',bg:'rgba(255,255,255,.025)',bd:'rgba(255,255,255,.07)',kick:()=>this.kick(i,n),undo:()=>{}}))}; });
     // كرت النص
