@@ -443,7 +443,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 var fullH = bandBottom - bandTop;
                 var cardW = parseFloat(card.style.width) || 298;
                 card.style.height = fullH + 'px';
-                card.style.zoom = String(Math.min(250 / cardW, 90 / fullH));
+                card.style.zoom = String(Math.min(250 / cardW, 110 / fullH));
                 card.setAttribute('data-pc-fit', '1');
             });
         });
