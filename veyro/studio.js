@@ -302,7 +302,9 @@
     /** تشخيص رابط الشاشة: "mp4|webm|gl|آخر نتيجة|قبل كم ثانية". */
     function diagOf(x) {
         var a = String((x && x.diag) || '').split('|');
-        return { mp4: a[0] || '', webm: a[1] || '', gl: a[2] === '1', last: a[3] || '', lastAgo: a[4] === '' || a[4] == null ? null : Number(a[4]) };
+        var sz = /^(\d+)x(\d+)$/.exec(a[5] || '');
+        return { mp4: a[0] || '', webm: a[1] || '', gl: a[2] === '1', last: a[3] || '', lastAgo: a[4] === '' || a[4] == null ? null : Number(a[4]),
+            size: sz ? { w: Number(sz[1]), h: Number(sz[2]) } : null };
     }
     function testResult(sent) {
         var mine = cur && liveState.list.filter(function (x) { return String(x.id) === String(cur.id); })[0];
@@ -341,7 +343,41 @@
         if (os) return { state: 'off', label: 'التطبيق فاتح شاشة ثانية', tip: 'تطبيق البث فاتح شاشة «' + os.name + '» مو هذي — يا تعدّل «' + os.name + '»، أو انسخ رابط هالشاشة وحطه بالمصدر بدال القديم.' };
         return { state: 'off', label: 'مو مفتوحة بتطبيق البث', tip: 'رابط هالشاشة مو مفتوح بأي تطبيق بث الحين. انسخ الرابط («نسخ رابط الشاشة») وحطه بـOBS أو TikTok LIVE Studio كمصدر «رابط»، وخلّ التطبيق مفتوح.' };
     }
+    /*
+     * مقاس الشاشة بتطبيق البث: الرابط المفتوح بـOBS / TikTok LIVE Studio يرسل مقاسه الفعلي.
+     * لو نسبته مو نفس القالب (مثلاً OBS على 800×600 الافتراضي)، الأماكن ما تطابق المعاينة.
+     */
+    function appSize() {
+        var mine = cur && liveState.list.filter(function (x) { return String(x.id) === String(cur.id); })[0];
+        if (!mine || mine.diagAgoMs == null || mine.diagAgoMs > 15000) return null;
+        return diagOf(mine).size;
+    }
+    function sizeCheck() {
+        var s = appSize();
+        if (!s || s.w < 50 || s.h < 50) return null;
+        var o = orientNow(), want = o === 'l' ? '1920×1080' : '1080×1920';
+        var appO = s.w >= s.h ? 'l' : 'p';
+        var txt = s.w + '×' + s.h;
+        if (appO !== o) return { ok: false, label: 'بتطبيق البث: ' + txt,
+            tip: 'تطبيق البث فاتح الشاشة ' + (appO === 'p' ? 'عمودي' : 'أفقي') + ' (' + txt + ')، وأنت تعدّل ' + (o === 'l' ? 'الأفقي' : 'العمودي') + '. غيّر الاتجاه من «الرابط والإعدادات» عشان تعدّل نفس اللي يطلع بالبث، أو غيّر مقاس المصدر لـ' + want + '.' };
+        var r = s.w / s.h, rw = o === 'l' ? 1920 / 1080 : 1080 / 1920;
+        if (Math.abs(r / rw - 1) > 0.02) return { ok: false, label: 'بتطبيق البث: ' + txt,
+            tip: 'مقاس المصدر بتطبيق البث ' + txt + '، مو بنسبة ' + want + '، فالأماكن ما تطابق المعاينة. من خصائص المصدر خلّ العرض والطول ' + want.replace('×', ' × ') + '.' };
+        return { ok: true, label: 'بتطبيق البث: ' + txt + ' ✓', tip: 'مقاس المصدر بتطبيق البث مطابق للمعاينة — أي شي تحطه هنا يطلع بنفس مكانه بالضبط بالبث.' };
+    }
+    function paintSizeTag() {
+        var tag = frame.querySelector('.ob-ftag');
+        if (!tag) return;
+        var old = tag.querySelector('.ob-fapp');
+        if (old) old.remove();
+        var c = sizeCheck();
+        tag.classList.toggle('bad', Boolean(c && !c.ok));
+        tag.title = c ? c.tip : 'المعاينة بنفس نسبة شاشة البث — حط المصدر بتطبيق البث على هالمقاس';
+        if (!c) return;
+        tag.appendChild(el('em', 'ob-fapp' + (c.ok ? ' ok' : ''), c.label));
+    }
     function paintLive() {
+        paintSizeTag();
         var m = liveMsg();
         liveChip.className = 'ob-live ' + m.state;
         liveChip.textContent = '';
@@ -763,6 +799,29 @@
 
     /* ---------------- إضافة وتعديل العناصر ---------------- */
 
+    /** اسم الأليرت: اللي سمّاه الستريمر (it.nick)، وإلا اسم الفيديو. يبان بالمحرر بس، مو بالبث. */
+    function alertName(it) {
+        var nick = String(it.nick || '').trim();
+        if (nick) return nick;
+        return O.isVideoAlert(it) ? (it.video.name || 'أليرت فيديو') : 'أليرت بطاقة';
+    }
+    function renameAlert(it, v) {
+        it.nick = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (!it.nick) delete it.nick;
+        commit();
+        renderRail();
+        renderFocusList();
+        // عنوان اللوحة المفتوحة يتحدّث مع الكتابة (بدون إعادة رسم اللوحة عشان ما تطير الخانة)
+        if (selectedId === it.id) { var hp = panel.querySelector('.ob-phead p'); if (hp) hp.textContent = itemName(it); }
+    }
+    /** خانة تسمية الأليرت (تنحفظ مع الكتابة). */
+    function nickInput(it) {
+        var inp = textInput(it.nick || '', 60, function (v) { renameAlert(it, v); });
+        inp.placeholder = O.isVideoAlert(it) ? (it.video.name || 'اسم الأليرت') : 'اسم الأليرت';
+        inp.classList.add('ob-nick');
+        return inp;
+    }
+
     function itemName(it) {
         if (it.type === 'text') return (it.text || '').replace(/\s+/g, ' ').trim().slice(0, 28) || 'نص فاضي';
         if (it.type === 'top') return it.title || (O.SECTIONS[it.section] || O.SECTIONS.likers).title;
@@ -771,6 +830,7 @@
         if (it.type === 'lastdonation') return it.title || 'آخر دعم';
         if (it.type === 'tts') return 'القارئ الصوتي' + (it.enabled === false ? ' (موقف)' : '');
         if (it.type === 'music') return 'مشغّل الأغاني' + (it.enabled === false ? ' (موقف)' : '');
+        if (it.type === 'alert' && String(it.nick || '').trim()) return alertName(it);
         if (O.isVideoAlert(it)) return 'أليرت فيديو: ' + (it.video.name || '');
         if (it.type === 'alert') return 'أليرت: ' + (it.events || []).map(function (k) { return (O.ALERT_EVENTS_ALL[k] || {}).label; }).filter(Boolean).join('، ');
         if (it.type === 'icon' && it.img) return 'أيقونة ' + (it.img.name || 'من فيرو');
@@ -882,7 +942,9 @@
         var tag = el('div', 'ob-ftag');
         tag.appendChild(el('b', null, o === 'l' ? '1920×1080' : '1080×1920'));
         tag.appendChild(el('span', null, Math.round(box.w / (o === 'l' ? 1920 : 1080) * 100) + '%'));
+        tag.addEventListener('click', function () { toast(tag.title); });
         frame.appendChild(tag);
+        paintSizeTag();
         if (O.simulating()) {
             var sv = el('div', 'ob-simtag');
             sv.appendChild(el('i'));
@@ -1576,7 +1638,7 @@
             icn.innerHTML = svg(ic(TYPE_ICONS[x.type] || 'star'));
             b.appendChild(icn);
             var t = el('span', 'ob-fl-t');
-            t.appendChild(el('b', null, x.type === 'alert' && O.isVideoAlert(x) ? (x.video.name || 'أليرت فيديو') : itemName(x)));
+            t.appendChild(el('b', null, x.type === 'alert' ? alertName(x) : itemName(x)));
             var sub = x.type === 'alert' ? trigSummary(x) : '';
             if (x.hidden) sub = 'مخفي' + (sub ? ' · ' + sub : '');
             if (sub) t.appendChild(el('small', null, sub));
@@ -2893,6 +2955,18 @@
     /** «اختبار الصوت»: يشغّل الصوت هنا بالمحرر (POST /api/screens/tts-preview). */
     function previewVoice(it, btn) {
         if (ttsUi.playing) return;
+        // أصوات فيرو المدمجة (Piper): تتولّد هنا بجهازك — أول مرة للصوت تحميل (النسبة على الزر)
+        if (O.ttsVoiceType(it).piper) {
+            var P = window.AGPPiperTTS;
+            if (!P) { toast('محرّك الأصوات ما انحمّل — حدّث الصفحة'); return; }
+            var ptxt = O.ttsCompose(it, { user: 'أبو فهد', uid: 'abufahad' }, 'هلا والله، كيف الحال؟ هذا صوتي بالقارئ') || 'هلا والله';
+            ttsUi.playing = true; btn.disabled = true; btn.lastChild.textContent = 'يجهّز…';
+            var off = false;
+            P.onStatus(function (st) { if (!off && ttsUi.playing && st.state === 'loading') btn.lastChild.textContent = st.text; });
+            var pfin = function (ok) { off = true; ttsUi.playing = false; btn.disabled = false; btn.lastChild.textContent = 'اختبار الصوت'; if (ok === false) toast('ما قدرنا نشغّل الصوت — تأكد من الاتصال وجرّب مرة ثانية'); };
+            P.speak(ptxt, O.ttsMainVoice(it), { rate: it.rate, volume: it.volume == null ? 0.9 : Number(it.volume) }).then(function () { pfin(); }, function () { pfin(false); });
+            return;
+        }
         // صوت المتصفح: يتكلم هنا على طول بنفس صوت جهازك (بدون سيرفر)
         if (O.ttsVoiceType(it).browser) {
             var txt = O.ttsCompose(it, { user: 'أبو فهد', uid: 'abufahad' }, 'هلا والله، كيف الحال؟ هذا صوتي بالقارئ') || 'هلا والله';
@@ -2959,7 +3033,10 @@
 
         var main = O.ttsMainVoice(it);
         var vOpts = [];
-        if (type.browser) {
+        if (type.piper) {
+            // كل أصوات Piper: العربي ومشتقاته أول، وبعده باقي اللغات
+            (window.AGPPiperTTS ? window.AGPPiperTTS.voices() : type.voices).forEach(function (v) { vOpts.push({ value: v.id, label: v.label }); });
+        } else if (type.browser) {
             // أصوات المتصفح العربية بجهازك (Edge فيه حامد وزارية الطبيعية). صفحة القارئ تستخدم نفس الاسم لو موجود بجهازها، وإلا أفضل صوت عربي
             vOpts.push({ value: 'browser:auto', label: 'تلقائي — أفضل صوت عربي بالجهاز' });
             (O.arabicVoices ? O.arabicVoices() : []).forEach(function (v) { vOpts.push({ value: 'browser:' + v.name, label: v.name.replace(/^Microsoft\s+/, '') + (v.local ? '' : ' ★') }); });
@@ -2971,7 +3048,7 @@
             }
         }
         [['f', 'أصوات نسائية'], ['m', 'أصوات رجالية']].forEach(function (g) {
-            if (type.browser) return;
+            if (type.browser || type.piper) return;
             type.voices.filter(function (v) { return v.g === g[0]; }).forEach(function (v) { vOpts.push({ value: v.id, label: v.label + ' — ' + (g[0] === 'f' ? 'نسائي' : 'رجالي') }); });
         });
         var f2 = el('div', 'vt-field col');
@@ -2984,7 +3061,8 @@
         test.appendChild(el('span', null, ttsUi.playing ? 'يتكلم…' : 'اختبار الصوت'));
         c.appendChild(test);
 
-        if (type.browser) c.appendChild(el('small', 'vt-hint', '★ = صوت طبيعي أونلاين (أوضح). الأصوات حسب المتصفح: Microsoft Edge فيه أصوات سعودية طبيعية.'));
+        if (type.piper) c.appendChild(el('small', 'vt-hint', 'تشتغل بأي متصفح (Chrome وغيره). أول مرة لكل صوت تحميل 30–60 ميقا وينحفظ بجهازك، وبعدها فوري. «كريم» صوت عربي واحد، والباقي نفسه بطبقات مختلفة.'));
+        else if (type.browser) c.appendChild(el('small', 'vt-hint', '★ = صوت طبيعي أونلاين (أوضح). الأصوات حسب المتصفح: Microsoft Edge فيه أصوات سعودية طبيعية.'));
         // أكثر من صوت: كل مشاهد له صوت ثابت من الأصوات المختارة (مو لصوت المتصفح)
         if (!type.browser) c.appendChild(vtCheck('صوت مختلف لكل مشاهد', !!it.multiVoice, function (v) { tset('multiVoice', v, true); }, '<path d="M7 9a3 3 0 100-6 3 3 0 000 6zm10 0a3 3 0 100-6 3 3 0 000 6zM7 11c-3 0-5 1.5-5 3.5V17h10v-2.5C12 12.5 10 11 7 11zm10 0c-.8 0-1.6.1-2.3.3 1 .9 1.3 2 1.3 3.2V17h6v-2.5c0-2-2-3.5-5-3.5zM4 19h16v2H4z"/>', 'كل واحد بالشات ياخذ صوت من الأصوات اللي تختارها'));
         if (it.multiVoice && !type.browser) {
@@ -3122,8 +3200,8 @@
         var whoOpts = [{ label: 'الكل', value: 'all' }, { label: 'المشرفين', value: 'mods' }, { label: 'أشخاص معيّنين', value: 'list' }, { label: 'المشرفين + المعيّنين', value: 'mods_list' }];
         box = group(root, 'الصلاحيات');
         box.appendChild(row('مين يطلب أغاني', pills(whoOpts, it.who || 'all', function (v) { update(it, 'who', v, true); }), true));
-        box.appendChild(row('مين يتخطى ويغيّر الصوت', pills([{ label: 'أنا بس', value: 'owner' }].concat(whoOpts), it.ctrlWho || 'owner', function (v) { update(it, 'ctrlWho', v, true); }), true, 'أنت (صاحب البث) تقدر دائماً'));
-        var who = it.who || 'all', ctrl = it.ctrlWho || 'owner';
+        box.appendChild(row('مين يتخطى ويغيّر الصوت', pills([{ label: 'أنا بس', value: 'owner' }].concat(whoOpts), it.ctrlWho || 'mods', function (v) { update(it, 'ctrlWho', v, true); }), true, 'أنت (صاحب البث) تقدر دائماً، من حسابك اللي تبث فيه'));
+        var who = it.who || 'all', ctrl = it.ctrlWho || 'mods';
         if (/list/.test(who) || /list/.test(ctrl)) {
             var al = textInput(it.allow || '', 600, function (v) { update(it, 'allow', v); }, true);
             al.dir = 'ltr';
@@ -3568,64 +3646,112 @@
         return drop;
     }
 
-    /** بطاقة فيديو بالمكتبة: معاينة (مفرّغة لو فيه تفريغ — تشتغل لما يمر عليها الماوس). */
-    /** صورة ثابتة مفرّغة لبطاقة المكتبة: بالدور (WebGL محدود)، وبعد ما يكون الفريم جاهز فعلاً. */
-    var stillQ = Promise.resolve();
-    function keyedStill(v, m, th) {
-        return new Promise(function (done) {
-            if (!th.isConnected) { done(); return; }
-            var tmp = O.makeKeyer(v, function () { return Object.assign({}, O.KEY_DEFAULT, m.key); });
-            if (!tmp) { done(); return; }
-            var finished = false;
-            function grab() {
-                if (finished) return;
-                finished = true;
-                try {
-                    if (tmp.draw) tmp.draw();
-                    var c2 = document.createElement('canvas');
-                    c2.width = tmp.canvas.width; c2.height = tmp.canvas.height;
-                    if (c2.width && c2.height) {
-                        c2.getContext('2d').drawImage(tmp.canvas, 0, 0);
-                        c2.className = 'still';
-                        th.insertBefore(c2, v.nextSibling);
-                        th.classList.add('stilled');
-                    }
-                } catch (e) { /* يبقى الفيديو نفسه */ }
-                tmp.destroy();
-                done();
-            }
-            // الفريم ينعرض فعلاً (requestVideoFrameCallback) أو بعد شوي كاحتياط
-            if (typeof v.requestVideoFrameCallback === 'function' && v.readyState < 2) v.requestVideoFrameCallback(function () { requestAnimationFrame(grab); });
-            else setTimeout(function () { requestAnimationFrame(grab); }, 120);
-            setTimeout(grab, 1500);
+    /*
+     * صور البطاقات الثابتة: كل فيديو يتصوّر مرة وحدة (فريم 0.4 ث، مفرّغ لو عليه تفريغ) وينحفظ بالذاكرة
+     * وبالمتصفح، فقائمة الأليرتات والمكتبة ما تنزّل الفيديوهات من جديد مع كل فتح أو تعديل. الفيديو نفسه
+     * يتحمّل بس لما يمر الماوس على البطاقة (المعاينة المتحركة).
+     */
+    var posters = {}, posterQ = Promise.resolve();
+    function posterSig(m) { return m.id + '|' + (m.key && m.key.on ? JSON.stringify(m.key) : ''); }
+    function posterGet(m) {
+        var sig = posterSig(m);
+        if (posters[sig]) return posters[sig];
+        try { var s = localStorage.getItem('vy_poster:' + sig); if (s) return (posters[sig] = s); } catch (e) { /* ignore */ }
+        return null;
+    }
+    function posterPut(m, url) {
+        var sig = posterSig(m);
+        posters[sig] = url;
+        try {
+            localStorage.setItem('vy_poster:' + sig, url);
+        } catch (e) {
+            // المساحة امتلت → نمسح صور فيرو القديمة ونحاول مرة
+            try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('vy_poster:') === 0) localStorage.removeItem(k); }); localStorage.setItem('vy_poster:' + sig, url); } catch (e2) { /* بالذاكرة بس */ }
+        }
+    }
+    /** نسخة مصغّرة (أقصى 320 بكسل) من فيديو أو كانفس → data URL. */
+    function snapshot(src, w, h, png) {
+        if (!w || !h) return null;
+        var sc = Math.min(1, 320 / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+        c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+        return c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.8);
+    }
+    /** يصوّر الفيديو مرة وحدة (واحد ورا الثاني، عشان ما تنزل كل الفيديوهات مع بعض) ويحط الصورة بالبطاقة. */
+    function makePoster(m, th) {
+        posterQ = posterQ.then(function () {
+            if (posterGet(m)) { showPoster(th, posterGet(m)); return; }
+            if (!th.isConnected) return;
+            return new Promise(function (done) {
+                var v = document.createElement('video');
+                v.muted = true; v.preload = 'metadata'; v.playsInline = true; v.crossOrigin = 'anonymous';
+                var finished = false;
+                function end(url) {
+                    if (finished) return;
+                    finished = true;
+                    if (url) { posterPut(m, url); showPoster(th, url); }
+                    v.removeAttribute('src'); try { v.load(); } catch (e) { /* ignore */ }
+                    done();
+                }
+                function grab() {
+                    var url = null;
+                    try {
+                        if (m.key && m.key.on) {
+                            var tmp = O.makeKeyer(v, function () { return Object.assign({}, O.KEY_DEFAULT, m.key); });
+                            if (tmp) { if (tmp.draw) tmp.draw(); url = snapshot(tmp.canvas, tmp.canvas.width, tmp.canvas.height, true); tmp.destroy(); }
+                        } else url = snapshot(v, v.videoWidth, v.videoHeight, false);
+                    } catch (e) { url = null; }
+                    end(url);
+                }
+                v.addEventListener('seeked', function () { requestAnimationFrame(function () { requestAnimationFrame(grab); }); }, { once: true });
+                v.addEventListener('loadedmetadata', function () { try { v.currentTime = Math.min(0.4, (v.duration || 1) / 2); } catch (e) { grab(); } }, { once: true });
+                v.addEventListener('error', function () { end(null); }, { once: true });
+                setTimeout(function () { end(null); }, 15000);
+                // رابط السيرفر مباشرة (يجيب أول الفيديو بس) — مو نسخة الذاكرة، عشان ما تنزل المكتبة كلها كاملة
+                v.src = O.videoFileUrl(m.id);
+            });
         });
     }
+    function showPoster(th, url) {
+        if (th._poster) return;
+        var im = document.createElement('img');
+        im.className = 'poster'; im.alt = ''; im.decoding = 'async'; im.src = url;
+        th._poster = im;
+        th.insertBefore(im, th.firstChild);
+        th.classList.add('stilled');
+    }
 
+    /** بطاقة فيديو بالمكتبة: صورة ثابتة، والمعاينة المتحركة (مفرّغة لو فيه تفريغ) لما يمر الماوس. */
     function libThumb(m) {
         var th = el('div', 'th');
-        var v = document.createElement('video');
-        v.muted = true; v.preload = 'metadata'; v.playsInline = true; v.loop = true; v.crossOrigin = 'anonymous';
-        v.src = O.videoFileUrl(m.id) + '#t=0.4';
-        th.appendChild(v);
-        // الأليرت المفرّغ: صورة ثابتة مفرّغة من أول فريم عشان تبين خلفية البطاقة (شعار فيرو) —
-        // نفرّغ مرة وحدة وننسخ النتيجة لكانفس عادي ونفك WebGL (البطاقات كثيرة)
-        if (m.key && m.key.on) {
-            v.addEventListener('loadeddata', function once() {
-                v.removeEventListener('loadeddata', once);
-                stillQ = stillQ.then(function () { return keyedStill(v, m, th); });
-            });
-        }
-        var kr = null;
+        var cached = posterGet(m);
+        if (cached) showPoster(th, cached);
+        else makePoster(m, th);
+        var v = null, kr = null, hoverT = 0;
         th.addEventListener('pointerenter', function () {
+            // المعاينة المتحركة بعد وقفة قصيرة (مو مع كل مرور أو ضغطة سريعة): الفيديو يتحمّل هنا بس
+            clearTimeout(hoverT);
+            hoverT = setTimeout(startPreview, 350);
+        });
+        function startPreview() {
+            if (!th.isConnected) return;
+            if (!v) {
+                v = document.createElement('video');
+                v.muted = true; v.preload = 'auto'; v.playsInline = true; v.loop = true; v.crossOrigin = 'anonymous';
+                v.src = O.videoSrcNow(m.id);
+                th.insertBefore(v, th._poster ? th._poster.nextSibling : th.firstChild);
+            }
             if (m.key && m.key.on && !kr) {
-                v.src = O.videoSrc(m.id);
                 kr = O.makeKeyer(v, function () { return Object.assign({}, O.KEY_DEFAULT, m.key); });
                 if (kr) { th.appendChild(kr.canvas); th.classList.add('keyed'); }
-            }
+            } else if (!(m.key && m.key.on)) th.classList.add('moving');
             v.play().catch(function () {});
-        });
+        }
         th.addEventListener('pointerleave', function () {
-            v.pause();
+            clearTimeout(hoverT);
+            if (v) v.pause();
+            th.classList.remove('moving');
             if (kr) { kr.destroy(); kr.canvas.remove(); kr = null; th.classList.remove('keyed'); }
         });
         th.appendChild(el('span', 'dur', fmtDur(m.d)));
@@ -3940,19 +4066,47 @@
         var lw = el('div', 'va-rules');
         mine.forEach(function (it) {
             var r = el('div', 'va-rule' + (it.hidden ? ' off' : ''));
+            // السطر الأول: الأيقونة + الاسم كامل + تشغيل/إيقاف. الثاني: متى يشتغل + الأزرار
+            var top = el('div', 'va-top');
             var li = el('span', 'ob-lic');
             li.innerHTML = svg(ic(O.isVideoAlert(it) ? 'video' : 'bell'));
-            r.appendChild(li);
-            var t = el('div', 'tx');
-            t.appendChild(el('b', null, O.isVideoAlert(it) ? (it.video.name || 'فيديو') : 'أليرت بطاقة'));
-            t.appendChild(el('small', null, trigSummary(it)));
-            r.appendChild(t);
+            top.appendChild(li);
+            var nm = el('b', 'va-name', alertName(it));
+            top.appendChild(nm);
             var tg = toggle(!it.hidden, function (v) { it.hidden = !v; commit(); rebuildNode(it); renderRail(); r.classList.toggle('off', !v); });
             tg.title = 'تشغيل / إيقاف';
             tg.addEventListener('click', function (e) { e.stopPropagation(); });
-            r.appendChild(tg);
-            r.appendChild(button('جرّب', 'ob-pill', function (e) { e.stopPropagation(); tryAlert(it, don ? 'donation' : (it.events || ['gift'])[0]); }));
-            r.appendChild(button('إعدادات', 'ob-pill', function (e) { e.stopPropagation(); select(it.id); }));
+            top.appendChild(tg);
+            r.appendChild(top);
+            var bot = el('div', 'va-bot');
+            bot.appendChild(el('small', null, trigSummary(it)));
+            // تسمية الأليرت بمكانه: الاسم يصير خانة، Enter أو الضغط برا يحفظ، Esc يلغي
+            var editName = function (e) {
+                if (e) e.stopPropagation();
+                if (top.querySelector('.va-nick')) return;
+                var inp = el('input', 'ob-input va-nick');
+                inp.type = 'text'; inp.maxLength = 60; inp.value = it.nick || '';
+                inp.placeholder = O.isVideoAlert(it) ? (it.video.name || 'اسم الأليرت') : 'اسم الأليرت';
+                var done = false;
+                var finish = function (save) {
+                    if (done) return;
+                    done = true;
+                    if (save) renameAlert(it, inp.value);
+                    nm.textContent = alertName(it);
+                    inp.replaceWith(nm);
+                };
+                inp.addEventListener('click', function (ev) { ev.stopPropagation(); });
+                inp.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); });
+                inp.addEventListener('blur', function () { finish(true); });
+                nm.replaceWith(inp);
+                inp.focus(); inp.select();
+            };
+            var acts = el('div', 'va-acts');
+            acts.appendChild(button('✎ تسمية', 'ob-pill', editName));
+            acts.appendChild(button('جرّب', 'ob-pill', function (e) { e.stopPropagation(); tryAlert(it, don ? 'donation' : (it.events || ['gift'])[0]); }));
+            acts.appendChild(button('إعدادات', 'ob-pill', function (e) { e.stopPropagation(); select(it.id); }));
+            bot.appendChild(acts);
+            r.appendChild(bot);
             r.addEventListener('click', function () { select(it.id); });
             lw.appendChild(r);
         });
@@ -4018,7 +4172,9 @@
         kc.setAttribute('data-tab', 'الشكل');
 
         var root = box;
-        triggerRows(it, group(root, 'متى يشتغل'));
+        var tgBox = group(root, 'متى يشتغل');
+        tgBox.appendChild(row('اسم الأليرت', nickInput(it), true, 'لك بس عشان تفرّق بين أليرتاتك — ما يطلع بالبث'));
+        triggerRows(it, tgBox);
         box = group(root, 'الصوت والمدة');
         box.appendChild(row('الصوت', slider(0, 1, 0.05, it.volume == null ? 0.8 : it.volume, function (v) { it.volume = v; commit(); }), false, 'صوت الفيديو نفسه'));
         // صوت إضافي من مكتبة فيرو يشتغل مع الفيديو
@@ -4842,7 +4998,9 @@
         });
         box.appendChild(demo);
         var root = box;
-        triggerRows(it, group(root, 'متى يشتغل'));
+        var tgBox = group(root, 'متى يشتغل');
+        tgBox.appendChild(row('اسم الأليرت', nickInput(it), true, 'لك بس عشان تفرّق بين أليرتاتك — ما يطلع بالبث'));
+        triggerRows(it, tgBox);
         box = group(root, 'الشكل والحركة');
         box.appendChild(row('التصميم', pills(opts(O.ALERT_DESIGNS), it.design || 'card', function (v) { update(it, 'design', v, true); }), true));
         box.appendChild(row('الدخول', pills(opts(O.ALERT_ANIMS), it.anim || 'pop', function (v) { update(it, 'anim', v, true); O.alertDemo(it.id, evs[0]); }), true));

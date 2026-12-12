@@ -352,7 +352,9 @@
     /** يحط العنصر بموقعه داخل الإطار F، ويزحزحه بصرياً بس لو طلع جزء منه برّاه. */
     function place(n, p, F) {
         var W = F.w, H = F.h;
-        var hw = n.offsetWidth / 2 + 4, hh = n.offsetHeight / 2 + 4;
+        // هامش الحافة بنسبة الإطار (مو بكسل ثابت)، عشان العنصر يطلع بنفس المكان بالمعاينة الصغيرة وبشاشة البث
+        var m = 4 * Math.max(W, H) / 1920;
+        var hw = n.offsetWidth / 2 + m, hh = n.offsetHeight / 2 + m;
         n.style.left = (hw * 2 >= W ? W / 2 : clamp(p.x * W, hw, W - hw)) + 'px';
         n.style.top = (hh * 2 >= H ? H / 2 : clamp(p.y * H, hh, H - hh)) + 'px';
     }
@@ -3076,18 +3078,31 @@
     var vidBlobs = {}, vidOrder = [];
     function prefetchVideo(id) {
         if (!id || vidBlobs[id] || typeof fetch !== 'function' || !window.URL || !URL.createObjectURL) return;
-        var c = vidBlobs[id] = { url: null };
+        var c = vidBlobs[id] = { url: null, waits: [] };
         vidOrder.push(id);
         while (vidOrder.length > 8) {
             var old = vidOrder.shift();
             if (vidBlobs[old] && vidBlobs[old].url) URL.revokeObjectURL(vidBlobs[old].url);
+            if (vidBlobs[old]) blobReady(vidBlobs[old], null);
             delete vidBlobs[old];
         }
         fetch(videoFileUrl(id))
             .then(function (r) { return r.ok ? r.blob() : null; })
-            .then(function (b) { if (b && b.size && vidBlobs[id] === c) c.url = URL.createObjectURL(b); else if (!b) delete vidBlobs[id]; })
-            .catch(function () { if (vidBlobs[id] === c) delete vidBlobs[id]; });
+            .then(function (b) {
+                if (b && b.size && vidBlobs[id] === c) c.url = URL.createObjectURL(b);
+                else if (vidBlobs[id] === c) delete vidBlobs[id];
+                blobReady(c, c.url);
+            })
+            .catch(function () { if (vidBlobs[id] === c) delete vidBlobs[id]; blobReady(c, null); });
     }
+    /** يبلّغ اللي ينتظرون نسخة الذاكرة (url، أو null = استخدم رابط السيرفر). */
+    function blobReady(c, url) {
+        var w = c.waits || [];
+        c.waits = [];
+        w.forEach(function (f) { try { f(url); } catch (e) { /* ignore */ } });
+    }
+    /** نسخة الذاكرة لو جاهزة، وإلا رابط السيرفر — بدون ما يبدأ تحميل كامل (معاينة المكتبة لما يمر الماوس). */
+    function videoSrcNow(id) { var c = vidBlobs[id]; return c && c.url ? c.url : videoFileUrl(id); }
     function videoSrc(id) {
         var c = vidBlobs[id];
         if (c && c.url) return c.url;
@@ -3095,14 +3110,36 @@
         return videoFileUrl(id);
     }
 
-    function makeVideo(it) {
+    function makeVideo(it, lazy) {
         var v = document.createElement('video');
         v.crossOrigin = 'anonymous'; // لازم عشان التفريغ يقرأ البكسلات
         v.playsInline = true;
         v.setAttribute('playsinline', '');
         v.preload = 'auto';
-        v.src = videoSrc(it.video.id);
         v.volume = clamp(it.volume == null ? 0.8 : Number(it.volume), 0, 1);
+        var id = it.video.id;
+        var c = vidBlobs[id];
+        if (!(c && c.url)) { prefetchVideo(id); c = vidBlobs[id]; }
+        /*
+         * المحرر (lazy = الأليرت الواقف بالمعاينة): لو الفيديو للحين يتحمّل للذاكرة، ننتظره بدل ما نحمّله
+         * مرتين (مرة للذاكرة ومرة للفيديو نفسه — الأليرت الطويل كان ينزل مرتين أو ثلاث مع كل إضافة).
+         * «جرّب» قبل ما يجهز: يشتغل أول ما يجهز.
+         */
+        if (lazy && c && !c.url && c.waits) {
+            v._pend = true;
+            v.play = function () {
+                if (v._pend) { v._wantPlay = true; return Promise.resolve(); }
+                return HTMLMediaElement.prototype.play.call(v);
+            };
+            c.waits.push(function (url) {
+                if (!v._pend) return;
+                v._pend = false;
+                v.src = url || videoFileUrl(id);
+                if (v._wantPlay) { v._wantPlay = false; HTMLMediaElement.prototype.play.call(v).catch(function () { /* ignore */ }); }
+            });
+            return v;
+        }
+        v.src = c && c.url ? c.url : videoFileUrl(id);
         return v;
     }
 
@@ -3179,7 +3216,7 @@
             if (k) k.canvas.style.filter = '';
             // الفيديو صار محفوظ بالذاكرة (blob): ننقله له عشان التقديم والتأخير يصير فوري بدون تحميل من السيرفر
             var bc = vidBlobs[it.video.id];
-            if (bc && bc.url && v.src !== bc.url && v.paused) {
+            if (bc && bc.url && !v._pend && v.src !== bc.url && v.paused) {
                 var keepT = v.currentTime;
                 v.src = bc.url;
                 v.addEventListener('loadedmetadata', function () { try { v.currentTime = keepT || Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }, { once: true });
@@ -3187,7 +3224,7 @@
             // واقف على أول لقطة (بعد ما خلص «جرّب» مثلاً): نرجّعه لنفس لقطة المعاينة
             if (!v.currentTime && v.readyState >= 1) { try { v.currentTime = Math.min(0.6, (v.duration || 1) / 2); } catch (er) { /* ignore */ } }
         } else {
-            v = makeVideo(it);
+            v = makeVideo(it, STUDIO && pose);
             // getKey يقرأ الأليرت الحالي (poseMedia.item) عشان تعديلات التفريغ تطبّق على نفس السياق
             var holder = { item: it };
             k = key.on ? makeKeyer(v, function () { return keyOf(holder.item); }) : null;
@@ -3543,7 +3580,9 @@
     function diagAlert(result) { var d = diagBase(); d.last = result; d.lastAt = Date.now(); }
     function diagParam() {
         var d = diagBase();
-        return '&dg=' + encodeURIComponent([d.mp4, d.webm, d.gl, d.last, d.lastAt ? Math.round((Date.now() - d.lastAt) / 1000) : ''].join('|'));
+        // آخر خانة: مقاس الصفحة الفعلي بتطبيق البث (العرض×الطول) — المحرر يقارنه بالقالب وينبّه لو مو مطابق
+        return '&dg=' + encodeURIComponent([d.mp4, d.webm, d.gl, d.last, d.lastAt ? Math.round((Date.now() - d.lastAt) / 1000) : '',
+            Math.round(viewW()) + 'x' + Math.round(viewH())].join('|'));
     }
 
     function runTests() {
@@ -3991,7 +4030,7 @@
             roles: ['all'], teamMin: 1, allow: '', blocked: [],
             minLen: 2, maxLen: 200, skipCommands: true, skipLinks: true, banned: [], size: 3, color: '#cfc3dc'
         });
-        if (type === 'music') return Object.assign(base, { enabled: true, playCmd: '!تشغيل', skipCmd: '!تخطي', volCmd: '!صوت', who: 'all', ctrlWho: 'owner', allow: '', volume: 0.6, maxDurSec: 360, maxQueue: 10, design: 'card', size: 3, color: '#cfc3dc' });
+        if (type === 'music') return Object.assign(base, { enabled: true, playCmd: '!تشغيل', skipCmd: '!تخطي', volCmd: '!صوت', who: 'all', ctrlWho: 'mods', allow: '', volume: 0.6, maxDurSec: 360, maxQueue: 10, design: 'card', size: 3, color: '#cfc3dc' });
         if (type === 'shape') return Object.assign(base, { shape: opts.shape || 'round', w: opts.w || 46, h: opts.h || 18, fill: opts.fill || 'glass', color: opts.color || '#7a3fd4', opacity: 0.9, size: 1 });
         return base;
     }
@@ -4027,6 +4066,11 @@
         { key: 'browser', label: 'صوت المتصفح (مجاني وبدون حد)', browser: true, voices: [
             { id: 'browser:auto', label: 'تلقائي — أفضل صوت عربي بالجهاز', g: 'f' }
         ] },
+        // أصوات فيرو المدمجة (Piper — js/agp-piper-tts.js): تشتغل داخل صفحة القارئ بأي متصفح (Chrome وغيره)، مجانية
+        // وبدون حد. القائمة كاملة من AGPPiperTTS.voices()، وهنا الافتراضي بس. 'piper:<صوت>[#نسبة الطبقة]'
+        { key: 'piper', label: 'أصوات فيرو المدمجة (كل المتصفحات)', browser: true, piper: true, voices: [
+            { id: 'piper:ar_JO-kareem-medium', label: 'كريم', g: 'm' }
+        ] },
         { key: 'google', label: 'أصوات جوجل', voices: [
             { id: 'ar-XA-Standard-A', label: 'سارة', g: 'f' }, { id: 'ar-XA-Standard-D', label: 'نورة', g: 'f' },
             { id: 'ar-XA-Wavenet-A', label: 'ريم (أوضح)', g: 'f' }, { id: 'ar-XA-Wavenet-D', label: 'لمى (أوضح)', g: 'f' },
@@ -4061,6 +4105,7 @@
     /** صوت العنصر الأساسي (القديم 'f'/'m' يتحوّل لسارة/فهد). */
     function ttsMainVoice(it) {
         var t = ttsVoiceType(it), v = it && it.voice;
+        if (t.piper) return v && String(v).indexOf('piper:') === 0 ? String(v) : 'piper:ar_JO-kareem-medium';
         if (t.browser) return v && String(v).indexOf('browser:') === 0 ? String(v) : 'browser:auto';
         if (v === 'm') v = 'ar-XA-Standard-B';
         if (v === 'f' || !v) v = 'ar-XA-Standard-A';
@@ -4181,12 +4226,28 @@
         return false;
     }
 
+    /**
+     * نص الأمر بشكل موحّد: بدون علامات الاتجاه المخفية (كيبورد الجوال العربي يحطها)، و«！» العريضة = «!»،
+     * والمسافات مختصرة، والحروف الإنجليزية صغيرة (عشان «!Skip» = «!skip»).
+     */
+    function cmdNorm(t) {
+        return String(t || '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\uff01/g, '!')
+            .replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
     /** يطابق «!أمر» أو «!أمر نص» ويرجّع النص بعده، أو null. */
     function cmdRest(t, cmd) {
-        cmd = String(cmd || '').trim();
+        cmd = cmdNorm(cmd);
         if (!cmd) return null;
         if (t === cmd) return '';
         return t.indexOf(cmd + ' ') === 0 ? t.slice(cmd.length).trim() : null;
+    }
+
+    /** أمر بدون نص بعده (التخطي): يقبل «!تخطي» و«!تخطي 🙏» و«!تخطي!!» — بس مو «!تخطيها يا شباب». */
+    function cmdBare(t, cmd) {
+        cmd = cmdNorm(cmd);
+        if (!cmd || t.indexOf(cmd) !== 0) return false;
+        return !/[\p{L}\p{N}]/u.test(t.slice(cmd.length));
     }
 
     /**
@@ -4195,19 +4256,25 @@
      */
     function parseMusicCommand(it, m) {
         if (!m || !m.text) return null;
-        var t = String(m.text).replace(/\s+/g, ' ').trim();
+        var t = cmdNorm(m.text);
         var q = cmdRest(t, it.playCmd || '!تشغيل');
         if (q !== null) {
-            q = q.slice(0, 100);
+            q = q.slice(0, 100); // البحث بيوتيوب ما يفرّق بين الحروف الكبيرة والصغيرة
             return q && musicAllowed(it, it.who, m) ? { kind: 'play', q: q } : null;
         }
-        if (cmdRest(t, it.skipCmd || '!تخطي') !== null) return musicAllowed(it, it.ctrlWho || 'owner', m) ? { kind: 'skip' } : null;
-        var vc = String(it.volCmd || '!صوت').trim();
+        var ctrl = musicCtrlWho(it);
+        if (cmdBare(t, it.skipCmd || '!تخطي')) return musicAllowed(it, ctrl, m) ? { kind: 'skip' } : null;
+        var vc = cmdNorm(it.volCmd || '!صوت');
         if (vc && t.indexOf(vc) === 0) {
-            var num = t.slice(vc.length).trim().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-                .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[%٪]$/, '');
-            if (!/^\d{1,3}$/.test(num)) return null;
-            return musicAllowed(it, it.ctrlWho || 'owner', m) ? { kind: 'vol', v: Math.min(100, Number(num)) } : null;
+            // «!صوت30» «!صوت 30» «!صوت ٣٠٪» «!صوت 30 🔥» — و«!صوت +10» / «!صوت -10» يعلّي أو يوطّي من الحالي
+            var rest = t.slice(vc.length).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+                .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+            var mm = /^\s*([+-]?)\s*(\d{1,3})(?!\d)/.exec(rest);
+            if (!mm || /^[\p{L}]/u.test(rest.slice(mm[0].length).trim())) return null;
+            if (!musicAllowed(it, ctrl, m)) return null;
+            var n = Number(mm[2]);
+            if (mm[1]) n = musicVolNow(it) + (mm[1] === '-' ? -n : n);
+            return { kind: 'vol', v: clamp(n, 0, 100) };
         }
         return null;
     }
@@ -4242,6 +4309,25 @@
             if (cmd && cmd.kind === 'play') musicRequest(mi, m.user, m.uid, cmd.q);
             else if (cmd && cmd.kind === 'skip') musicSkip();
             else if (cmd && cmd.kind === 'vol') musicSetVolume(mi, cmd.v);
+        }
+    }
+
+    /** مين يتخطى ويغيّر الصوت. الافتراضي: صاحب البث والمشرفين. */
+    function musicCtrlWho(it) { return it.ctrlWho || 'mods'; }
+
+    /** الصوت الحالي للمشغّل 0..100 (أمر الشات لو فيه، وإلا صوت المحرر). */
+    function musicVolNow(it) { return music.liveVol != null && music.volBase === it.volume ? music.liveVol : Math.round(vol(it, 0.6) * 100); }
+
+    /**
+     * مع كل رسم للشاشة (تحديث التصميم من المحرر): لو المشغّل انشال أو انطفى أو انخفى → يوقف،
+     * ولو تغيّر صوته من المحرر → يتطبّق على الأغنية الشغّالة على طول (مو من الأغنية الجاية).
+     */
+    function musicSync() {
+        var it = audioItems('music')[0];
+        if (!it) { if (music.cur || music.queue.length || music.searches.length) musicStop(); return; }
+        if (music.volBase !== it.volume) {
+            music.volBase = it.volume; music.liveVol = null;
+            if (music.player && music.player.setVolume) { try { music.player.setVolume(Math.round(vol(it, 0.6) * 100)); } catch (e) { /* ignore */ } }
         }
     }
 
@@ -4281,6 +4367,7 @@
         if (!it) { tts.q = []; return; }
         var job = tts.q.shift();
         if (String(job.voice || '').indexOf('browser:') === 0) { browserSpeak(it, job); return; }
+        if (String(job.voice || '').indexOf('piper:') === 0) { piperSpeak(it, job); return; }
         var a = new Audio();
         tts.busy = true; tts.audio = a; tts.cur = job;
         a.volume = vol(it, 0.9);
@@ -4315,7 +4402,7 @@
      */
     var reader = { started: false, last: '', voiceName: '', speaking: false, noArabic: false, fns: [] };
     function readerEmit() {
-        var st = { started: reader.started, last: reader.last, voice: reader.voiceName, speaking: reader.speaking, queue: tts.q.length, noArabic: reader.noArabic, hasTts: audioItems('tts').length > 0, browserType: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).browser) };
+        var st = { started: reader.started, last: reader.last, voice: reader.voiceName, speaking: reader.speaking, queue: tts.q.length, noArabic: reader.noArabic, hasTts: audioItems('tts').length > 0, browserType: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).browser), piper: Boolean(audioItems('tts')[0] && ttsVoiceType(audioItems('tts')[0]).piper) };
         reader.fns.forEach(function (f) { try { f(st); } catch (e) { /* ignore */ } });
     }
     // أصوات المتصفح تتحمّل متأخر (Chrome خصوصاً): أول ما توصل نحدّث صفحة القارئ
@@ -4363,6 +4450,22 @@
         tts.timer = setTimeout(function () { try { synth.cancel(); } catch (e) { /* ignore */ } done(); }, 40000);
         try { synth.speak(u); } catch (e) { done(); }
     }
+    /** أصوات فيرو المدمجة (Piper): التوليد بجهاز الستريمر نفسه. أول مرة للصوت = تحميل (صفحة القارئ تعرض النسبة). */
+    function piperSpeak(it, job) {
+        var P = window.AGPPiperTTS;
+        if (!P) { ttsDone(); return; }
+        tts.busy = true; tts.cur = job; tts.audio = null;
+        reader.speaking = true; reader.last = job.text; reader.noArabic = false;
+        var pv = P.parse(job.voice);
+        reader.voiceName = (P.voices().filter(function (v) { return v.id === job.voice; })[0] || {}).label || (pv ? pv.key : '');
+        readerEmit();
+        var finished = false;
+        function done() { if (finished) return; finished = true; clearTimeout(tts.timer); reader.speaking = false; ttsDone(); }
+        // أول مرة التحميل ياخذ وقت (30–60 ميقا) — مهلة أطول
+        tts.timer = setTimeout(function () { try { P.stop(); } catch (e) { /* ignore */ } done(); }, 180000);
+        P.speak(job.text, job.voice, { rate: it.rate, volume: vol(it, 0.9) }).then(done, done);
+    }
+
     function ttsDone() {
         tts.busy = false; tts.audio = null; tts.cur = null;
         paintTts();
@@ -4439,7 +4542,7 @@
         clearTimeout(music.endTimer);
         music.endTimer = setTimeout(function () { if (music.cur === cur) musicEnd(); }, (cur.dur + 20) * 1000);
         if (music.volBase !== it.volume) { music.volBase = it.volume; music.liveVol = null; } // تغيّر من المحرر → يرجع له
-        var v = music.liveVol != null ? music.liveVol : Math.round(vol(it, 0.6) * 100);
+        var v = musicVolNow(it);
         ytReady(function () {
             if (music.cur !== cur) return;
             if (!music.player) {
@@ -4612,6 +4715,7 @@
         stage.style.top = F.y + 'px';
         stage.style.width = F.w + 'px';
         stage.style.height = F.h + 'px';
+        if (LINK && !READER) musicSync();
         if (state.enabled && !READER) {
             activeItems().forEach(function (it) {
                 var n = buildItem(it, F);
@@ -5421,7 +5525,7 @@
         SHAPES: SHAPES, SHAPE_FILLS: SHAPE_FILLS,
         /** أليرت الفيديو والتفريغ (Veyro). */
         AVATAR_SHAPES: AVATAR_SHAPES, AVATAR_FRAMES: AVATAR_FRAMES, SWIRL_MOTIONS: SWIRL_MOTIONS, FX_MOTIONS: FX_MOTIONS, FX_DEFAULT_COLORS: FX_DEFAULT_COLORS, avatarFrame: avatarFrame, avatarFx: avatarFx, avatarSwirl: avatarSwirl, hueDist: hueDist, calibrateHue: calibrateHue,
-        KEY_DEFAULT: KEY_DEFAULT, LIVE_VERSION: LIVE_VERSION, PARTS_DEFAULT: PARTS_DEFAULT, PART_ANIMS: PART_ANIMS, PART_LOOPS: PART_LOOPS, loopOf: loopOf, partsSample: partsSample, fillMsg: fillMsg, DECOS: DECOS, veyroBase: veyroBase, vbgOf: vbgOf, vfxFilter: vfxFilter, ALERT_TINTS: ALERT_TINTS, tintFilter: tintFilter, assetUrl: assetUrl, playAssetSound: playAssetSound, videoAlertLen: videoAlertLen, prefetchVideo: prefetchVideo, videoSrc: videoSrc, PART_MSGS: PART_MSGS, partsOf: partsOf, keyOf: keyOf, isVideoAlert: isVideoAlert, videoFileUrl: videoFileUrl, makeKeyer: makeKeyer,
+        KEY_DEFAULT: KEY_DEFAULT, LIVE_VERSION: LIVE_VERSION, PARTS_DEFAULT: PARTS_DEFAULT, PART_ANIMS: PART_ANIMS, PART_LOOPS: PART_LOOPS, loopOf: loopOf, partsSample: partsSample, fillMsg: fillMsg, DECOS: DECOS, veyroBase: veyroBase, vbgOf: vbgOf, vfxFilter: vfxFilter, ALERT_TINTS: ALERT_TINTS, tintFilter: tintFilter, assetUrl: assetUrl, playAssetSound: playAssetSound, videoAlertLen: videoAlertLen, prefetchVideo: prefetchVideo, videoSrc: videoSrc, videoSrcNow: videoSrcNow, PART_MSGS: PART_MSGS, partsOf: partsOf, keyOf: keyOf, isVideoAlert: isVideoAlert, videoFileUrl: videoFileUrl, makeKeyer: makeKeyer,
         /** المحرر: تنبيه تجريبي بأداة الأليرتات (type = gift/follow/share/join). */
         /** opts.mute = المعاينة بدون صوت (لما «جرّب» يوصل لشاشة البث، الصوت يطلع من تطبيق البث بس). */
         alertDemo: function (itemId, type, opts) {
@@ -5451,6 +5555,8 @@
             reader.started = true;
             audioBlocked = false;
             try { if (window.speechSynthesis) { var w = new window.SpeechSynthesisUtterance(' '); w.volume = 0; window.speechSynthesis.speak(w); } } catch (e) { /* ignore */ }
+            var ti = audioItems('tts')[0];
+            if (ti && ttsVoiceType(ti).piper && window.AGPPiperTTS) window.AGPPiperTTS.preload(ttsMainVoice(ti));
             readerEmit();
             ttsNext();
         },
