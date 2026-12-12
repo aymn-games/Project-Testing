@@ -333,6 +333,8 @@
                 '</span><span class="lb-nm">' + esc(name) + '</span>' + x + '</div>';
         }
         $('.lb-x', el).onclick = function () { kickLobby(name); };
+        // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+        if (AGP.playerCard && AGP.playerCard.mountKick) AGP.playerCard.mountKick(el, $('.lb-x', el));
         return el;
     }
     function renderLobby(newName) {

@@ -780,7 +780,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // px into the row gap). zoom:0.7282 (217/298) is only the
             // default until that measurement finishes. The kick button
             // moves to the same left-edge spot as on unframed cards.
-            '#agp-shell-box.agp-lobby-box li:has(> .agp-pcard-tpl){width:217px !important;height:57px !important;',
+            '#agp-shell-box.agp-lobby-box li:has(> .agp-pcard-tpl){width:235px !important;height:72px !important;',
             'overflow:visible !important;display:flex !important;',
             'flex-direction:row !important;align-items:center !important;justify-content:center !important;}',
             '#agp-shell-box.agp-lobby-box .agp-pcard-tpl{zoom:0.7282;flex-shrink:0 !important;}',
@@ -1253,7 +1253,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'font-size:20px !important;font-family:"Noto Kufi Arabic",sans-serif !important;',
             'font-weight:700 !important;color:#fff !important;background:none !important;border:none !important;}',
             '#agp-shell-box.mc-mini-lobby-active .agp-pcard-avatar-basic--fallback{font-size:15px !important;color:#3a2f4a !important;}',
-            '#agp-shell-box.mc-mini-lobby-active li:has(> .agp-pcard-tpl){width:217px !important;height:57px !important;',
+            '#agp-shell-box.mc-mini-lobby-active li:has(> .agp-pcard-tpl){width:235px !important;height:72px !important;',
             'overflow:visible !important;flex-direction:row !important;}',
             '#agp-shell-box.mc-mini-lobby-active .agp-pcard-tpl{zoom:0.7282;flex-shrink:0 !important;}',
             '#agp-shell-box.mc-mini-lobby-active #agp-mini-lobby-done-btn{flex:none !important;',
@@ -2311,8 +2311,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // positioned child by the same amount, so their alignment is
     // unchanged), then zooms it to fit the 217px-wide grid slot and at
     // most 75px tall. DOM/style-only — js/agp-player-card.js untouched.
-    var FRAMED_SLOT_W = 217;
-    var FRAMED_SLOT_MAX_H = 75;
+    var FRAMED_SLOT_W = 235;
+    var FRAMED_SLOT_MAX_H = 90;
     var _mcFrameBoundsCache = {};
 
     function getFrameOpaqueRows(src) {

@@ -517,6 +517,8 @@
             el.innerHTML = '<div class="lb-frin">' + AGP.playerCard.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame },
                 { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / 4.96)) }) +
                 '<button class="lb-x lb-xf" data-act="kick" data-id="' + esc(p.id) + '" aria-label="إقصاء ' + esc(p.name) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button></div>';
+            // × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+            if (AGP.playerCard.mountKick) AGP.playerCard.mountKick(el, el.querySelector('.lb-xf'));
             AGP.playerCard.fitAllNames(el);
         });
     }

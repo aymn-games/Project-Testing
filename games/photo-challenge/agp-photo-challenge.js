@@ -371,6 +371,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function wireLobbyRemoveButtons(container) {
         if (!container) return;
         container.querySelectorAll('.pc-lobby-remove-x').forEach(function (btn) {
+            // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+            if (AGP.playerCard && AGP.playerCard.mountKick) AGP.playerCard.mountKick(btn.parentNode, btn);
             btn.addEventListener('click', function () {
                 AGP.player.removePlayer(btn.getAttribute('data-id'));
                 renderLobbyPlayerGrids();
@@ -441,7 +443,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 var fullH = bandBottom - bandTop;
                 var cardW = parseFloat(card.style.width) || 298;
                 card.style.height = fullH + 'px';
-                card.style.zoom = String(Math.min(217 / cardW, 75 / fullH));
+                card.style.zoom = String(Math.min(250 / cardW, 90 / fullH));
                 card.setAttribute('data-pc-fit', '1');
             });
         });

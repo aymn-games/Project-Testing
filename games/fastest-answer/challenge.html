@@ -321,6 +321,8 @@
                 : '<span class="lb-wait">بانتظار ' + esc(M.sides[M.host].name) + ' يبدأ المباراة — أو تبدأ تلقائياً لما يخلص الوقت</span>') + '</div>';
         var PC = window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
         if (PC && PC.fitAllNames) PC.fitAllNames($('lobby'));
+        // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+        if (PC && PC.mountKicks) PC.mountKicks($('lobby'), '.lb-card > .lb-kick');
     }
 
     function render() {

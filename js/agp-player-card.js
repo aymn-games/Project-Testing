@@ -906,6 +906,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'display:flex;align-items:center;justify-content:center;overflow:hidden;',
             'font-weight:800;color:#fff;text-align:center;line-height:1.1;',
             'text-shadow:0 1px 2px rgba(0,0,0,.6);box-sizing:border-box;}',
+            // زر × داخل لوح الاسم (AGP.playerCard.mountKick): الأيقونة تتبع حجم الزر.
+            '.agp-pcard-tpl-name--printed{text-shadow:none;}',
+            '.agp-pcard-kick{cursor:pointer;text-shadow:none;}',
+            '.agp-pcard-kick svg,.agp-pcard-kick img{width:80% !important;height:80% !important;}',
 
             /* Shared "winner/trophy" card — see AGP.playerCard.renderTrophyCard
              * below. Design: design_handoff_winner_card (Winner Card.dc.html,
@@ -1157,7 +1161,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             : '<div class="agp-pcard-tpl-avatar agp-pcard-tpl-avatar--fallback" style="' + avatarStyle + '">' + escapeHtml(initials(name)) + '</div>';
 
         // printedName: الاسم مطبوع بصورة الإطار نفسها — لا نكتب اسم اللاعب فوقه.
-        var nameHtml = tpl.printedName ? '' :
+        // اللوح يبقى عنصر فاضي بنفس المكان، عشان زر × (mountKick) يلقى طرفه.
+        var nameHtml = tpl.printedName ? '<span class="agp-pcard-tpl-name agp-pcard-tpl-name--printed" style="' + nameStyle + '"></span>' :
             '<span class="agp-pcard-tpl-name" data-agp-pcard-name="1" style="' + nameStyle + '">' +
             '<span class="agp-pcard-name-inner"' +
             (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx)) + '"' : '') + '>' +
@@ -1308,6 +1313,51 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
         /** يحمّل خط الاسم مسبقاً (للمعاينة بالبروفايل). */
         loadNameFont: loadNameFont,
+
+        /**
+         * زر الحذف/الإقصاء (×) داخل الإطار نفسه، على طرف لوح الاسم البعيد عن
+         * الصورة — نفس مكانه بروليت الإقصاء وأخواتها (er-platform.js frameCard).
+         * ينقل الزر لداخل لوح الاسم بالبطاقة المؤطّرة ويحجز له مساحة من اللوح
+         * حتى ما يغطي الاسم، فيتحرك مع اللوح لو اللعبة كبّرت البطاقة أو قصّتها
+         * بعدين (fitFramedCards بالألعاب). مكانه بستايل مباشر !important فيغلب
+         * تنسيق × الخاص بكل لعبة. لو البطاقة مو مؤطّرة ما يسوي شي ويرجع false.
+         * @param {HTMLElement} container - البطاقة (.agp-pcard-tpl) أو عنصر يحتويها
+         * @param {HTMLElement} btn - زر × نفسه (مستمعات الضغط حقته تبقى)
+         * @returns {boolean} true لو انحط الزر داخل الإطار
+         */
+        mountKick: function (container, btn) {
+            if (!container || !btn) return false;
+            var card = container.classList && container.classList.contains('agp-pcard-tpl') ? container : container.querySelector('.agp-pcard-tpl');
+            var plate = card && card.querySelector('.agp-pcard-tpl-name');
+            if (!plate) return false;
+            var plateH = parseFloat(plate.style.height) || plate.clientHeight || 24;
+            var size = Math.max(14, Math.min(30, Math.round(plateH * 0.95)));
+            // اسم مطبوع بالصورة (printedName): × على أقصى طرف اللوح حتى يغطي أقل جزء من الكتابة.
+            var inset = plate.classList.contains('agp-pcard-tpl-name--printed') ? '1%' : '6%';
+            plate.style.setProperty('padding-right', 'calc(' + inset + ' + ' + (size + 2) + 'px)', 'important');
+            plate.classList.add('agp-pcard-tpl-name--kick');
+            btn.classList.add('agp-pcard-kick');
+            var s = { position: 'absolute', top: '0', bottom: '0', right: inset, left: 'auto', margin: 'auto 0', transform: 'none',
+                width: size + 'px', height: size + 'px', 'min-width': '0', 'min-height': '0', padding: '0', 'z-index': '4',
+                display: 'grid', 'place-items': 'center', 'line-height': '1' };
+            Object.keys(s).forEach(function (k) { btn.style.setProperty(k, s[k], 'important'); });
+            if (btn.parentNode !== plate) plate.appendChild(btn);
+            return true;
+        },
+
+        /**
+         * mountKick لكل زر × داخل root يطابق btnSelector وجنبه بطاقة مؤطّرة
+         * (الزر والبطاقة بنفس العنصر الأب). الأزرار اللي جنب بطاقة بدون إطار ما تتغير.
+         * @param {HTMLElement} root
+         * @param {string} btnSelector - مثل '.lb-kick'
+         */
+        mountKicks: function (root, btnSelector) {
+            if (!root || !btnSelector) return;
+            var self = this;
+            Array.prototype.forEach.call(root.querySelectorAll(btnSelector), function (btn) {
+                if (btn.parentNode && !btn.classList.contains('agp-pcard-kick')) self.mountKick(btn.parentNode, btn);
+            });
+        },
 
         /**
          * @param {Object} player - { id, name, avatarUrl?, frame? }

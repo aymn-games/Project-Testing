@@ -650,6 +650,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function wireRemovePlayerButtons(container) {
         if (!container) return;
         container.querySelectorAll('[data-remove-player-id]').forEach(function (btn) {
+            // لاعب بإطار: × داخل الإطار على طرف لوح الاسم، مو برا الإطار.
+            if (AGP.playerCard && AGP.playerCard.mountKick && btn.parentNode) AGP.playerCard.mountKick(btn.parentNode, btn);
             btn.onclick = function () {
                 var id = btn.getAttribute('data-remove-player-id');
                 if (AGP.player && typeof AGP.player.removePlayer === 'function') {

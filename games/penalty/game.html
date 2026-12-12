@@ -705,6 +705,8 @@
                 ? '<button type="button" class="lb-start" data-a="start"' + (ready ? '' : ' disabled') + '>⚽ ابدأ المباراة الآن</button>' + (ready ? '' : '<span class="lb-wait">كل فريق يحتاج لاعب واحد على الأقل</span>')
                 : '<span class="lb-wait">بانتظار ' + esc(M.sides[M.host].name) + ' يبدأ المباراة — أو تبدأ تلقائياً لما يخلص الوقت</span>') + '</div></div>';
         if (PC && PC.fitAllNames) PC.fitAllNames($('lobby'));
+        // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+        if (PC && PC.mountKicks) PC.mountKicks($('lobby'), '.lb-card > .lb-kick');
     }
 
     /* ---- المقدمة ثلاثية الأبعاد ---- */

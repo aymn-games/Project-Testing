@@ -252,7 +252,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '#sl-join-list li:has(> .agp-pcard) .agp-player-remove-btn{',
             'top:50% !important;left:7px !important;right:auto !important;transform:translateY(-50%);',
             'width:16px !important;height:16px !important;font-size:9px !important;z-index:5;}',
-            '#sl-join-list li:has(> .agp-pcard-tpl){width:217px !important;height:57px !important;',
+            '#sl-join-list li:has(> .agp-pcard-tpl){width:235px !important;height:72px !important;',
             'overflow:visible !important;display:flex !important;',
             'flex-direction:row !important;align-items:center !important;justify-content:center !important;}',
             '#sl-join-list .agp-pcard-tpl{zoom:0.7282;flex-shrink:0 !important;}',
@@ -624,7 +624,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '#agp-shell-box.agp-lobby-box li:has(> .agp-pcard) .agp-player-remove-btn{',
             'top:50% !important;left:7px !important;right:auto !important;transform:translateY(-50%);',
             'width:16px !important;height:16px !important;font-size:9px !important;z-index:5;}',
-            '#agp-shell-box.agp-lobby-box li:has(> .agp-pcard-tpl){width:217px !important;height:57px !important;',
+            '#agp-shell-box.agp-lobby-box li:has(> .agp-pcard-tpl){width:235px !important;height:72px !important;',
             'overflow:visible !important;display:flex !important;',
             'flex-direction:row !important;align-items:center !important;justify-content:center !important;}',
             '#agp-shell-box.agp-lobby-box .agp-pcard-tpl{zoom:0.7282;flex-shrink:0 !important;}',
@@ -924,7 +924,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'font-size:20px !important;font-family:"Noto Kufi Arabic",sans-serif !important;',
             'font-weight:700 !important;color:#fff !important;background:none !important;border:none !important;}',
             '#agp-shell-box.sl-mini-lobby-active .agp-pcard-avatar-basic--fallback{font-size:15px !important;color:#3a2f4a !important;}',
-            '#agp-shell-box.sl-mini-lobby-active li:has(> .agp-pcard-tpl){width:217px !important;height:57px !important;',
+            '#agp-shell-box.sl-mini-lobby-active li:has(> .agp-pcard-tpl){width:235px !important;height:72px !important;',
             'overflow:visible !important;flex-direction:row !important;}',
             '#agp-shell-box.sl-mini-lobby-active .agp-pcard-tpl{zoom:0.7282;flex-shrink:0 !important;}',
             '#agp-shell-box.sl-mini-lobby-active #agp-mini-lobby-done-btn{flex:none !important;',
@@ -1710,6 +1710,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             return '<li><button type="button" class="agp-player-remove-btn" data-q-id="' + escapeHtml(q.id) + '" title="حذف">🗑️</button>' + card + '</li>';
         }).join('');
         Array.prototype.forEach.call(list.querySelectorAll('[data-q-id]'), function (btn) {
+            // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+            if (AGP.playerCard && AGP.playerCard.mountKick) AGP.playerCard.mountKick(btn.parentNode, btn);
             btn.onclick = function () {
                 var id = btn.getAttribute('data-q-id');
                 _queued = _queued.filter(function (q) { return q.id !== id; });
@@ -2100,8 +2102,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
     }
 
-    var FRAMED_SLOT_W = 217;
-    var FRAMED_SLOT_MAX_H = 75;
+    var FRAMED_SLOT_W = 235;
+    var FRAMED_SLOT_MAX_H = 90;
     var _slFrameBoundsCache = {};
 
     function getFrameOpaqueRows(src) {

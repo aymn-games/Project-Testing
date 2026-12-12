@@ -839,9 +839,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return '<div class="lc-pgrid">' + players.map(function (p) { return playerCardHtml(p, color); }).join('') + '</div>';
     }
 
+    // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+    function mountFramedKick(btn) {
+        var wrap = btn.parentNode;
+        if (wrap && wrap.classList.contains('lc-pframe') && AGP.playerCard && AGP.playerCard.mountKick) AGP.playerCard.mountKick(wrap, btn);
+    }
+
     function wireLobbyCardRemoveButtons(container) {
         if (!container) return;
         container.querySelectorAll('.lc-lobby-remove-x').forEach(function (btn) {
+            mountFramedKick(btn);
             btn.addEventListener('click', function () {
                 AGP.player.removePlayer(btn.getAttribute('data-id'));
             });
@@ -1825,6 +1832,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             el('lc-invite-overlay').addEventListener('click', function (e) { if (e.target.id === 'lc-invite-overlay') closeInviteModal(); });
             var joinList = el('lc-join-list');
             Array.prototype.forEach.call(joinList.querySelectorAll('.lc-lobby-remove-x'), function (btn) {
+                mountFramedKick(btn);
                 btn.addEventListener('click', function () {
                     var id = btn.getAttribute('data-id');
                     _joinPending = _joinPending.filter(function (j) { return j.id !== id; });

@@ -779,6 +779,8 @@
         }).join('');
         elShown = seen;
         if (framed && PC.fitAllNames) PC.fitAllNames(list);
+        // × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+        if (framed && PC.mountKicks) PC.mountKicks(list, '.el-p > .el-x.on-frame');
     }
     function openSettings(on) { document.body.classList.toggle('settings-open', on); }
 

@@ -752,7 +752,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'height:auto !important;margin:0 !important;padding:0 !important;justify-content:flex-start !important;',
             'font-size:16px !important;font-family:"IBM Plex Sans Arabic",sans-serif !important;font-weight:700 !important;',
             'color:var(--mc-text) !important;background:none !important;border:none !important;box-shadow:none !important;}',
-            '.mc-er-players li:has(> .agp-pcard-tpl){height:75px;overflow:visible;justify-content:center;}',
+            '.mc-er-players li:has(> .agp-pcard-tpl){height:92px;overflow:visible;justify-content:center;}',
             '.mc-er-players .agp-pcard-tpl{zoom:0.7282;flex-shrink:0 !important;}',
             '.mc-er-players .agp-player-remove-btn{position:absolute !important;top:50% !important;left:10px !important;right:auto !important;',
             'transform:translateY(-50%);width:24px !important;height:24px !important;padding:0 !important;margin:0 !important;',
@@ -1465,6 +1465,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             return '<li><button type="button" class="agp-player-remove-btn" data-remove-id="' + escapeHtml(p.id) + '" title="حذف">✕</button>' + card + '</li>';
         }).join('');
         Array.prototype.forEach.call(list.querySelectorAll('[data-remove-id]'), function (btn) {
+            // لاعب بإطار: × داخل الإطار على طرف لوح الاسم (js/agp-player-card.js).
+            if (AGP.playerCard && AGP.playerCard.mountKick) AGP.playerCard.mountKick(btn.parentNode, btn);
             btn.onclick = function () {
                 if (AGP.player && typeof AGP.player.removePlayer === 'function') AGP.player.removePlayer(btn.getAttribute('data-remove-id'));
             };
@@ -2503,8 +2505,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // rows once per image, re-expands the card to cover the full artwork
     // plus the avatar/name, then zooms it to fit the 217px-wide slot, at
     // most 75px tall. DOM/style-only — js/agp-player-card.js untouched.
-    var FRAMED_SLOT_W = 217;
-    var FRAMED_SLOT_MAX_H = 75;
+    var FRAMED_SLOT_W = 235;
+    var FRAMED_SLOT_MAX_H = 92;
     var _mcFrameBoundsCache = {};
 
     function getFrameOpaqueRows(src) {
