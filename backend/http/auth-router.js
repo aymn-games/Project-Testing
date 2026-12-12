@@ -52,6 +52,7 @@ var mergeDonations = require('../streamlabs/donations-stats').mergeDonations;
 var fs = require('fs');
 var roomLookupService = require('../rooms/room-lookup-service');
 var gamePrefsService = require('../game-prefs/game-prefs-service');
+var favoritesService = require('../favorites/favorites-service');
 var remoteControlService = require('../remote-control/remote-control-service');
 var phoneRoomService = require('../phone-room/phone-room-service');
 var seenNotices = require('../notices/seen-notices');
@@ -120,6 +121,8 @@ var ROUTES = [
   // كلمة الدخول وأسماء/كلمات الفريقين المشتركة بين كل الألعاب — js/agp-shared-prefs.js
   { method: 'GET', path: '/api/game-prefs', requireAuth: true, handler: handleGetGamePrefs },
   { method: 'POST', path: '/api/game-prefs', requireAuth: true, handler: handleSaveGamePrefs },
+  { method: 'GET', path: '/api/favorites', requireAuth: true, handler: handleGetFavorites },
+  { method: 'POST', path: '/api/favorites', requireAuth: true, handler: handleSetFavorite },
   // «التحكم عن بعد» — الستريمر يدير المتحكمين، والمتحكم يشوف مين أعطاه صلاحية (remote-control/)
   // «غرفة الجوالات» (اللعب بدون بث) — صاحب صلاحية 'phone_rooms' يفتح غرفة واللاعبين يدخلون بجوالاتهم (phone-room/)
   { method: 'GET', path: '/api/phone-room/mine', requireAuth: true, handler: handlePhoneRoomMine },
@@ -1580,6 +1583,17 @@ function handleGetGamePrefs(req, res, body, user) {
 /** POST /api/game-prefs { keyword?, team1Name?, team1Keyword?, team2Name?, team2Keyword? } → { success, prefs } */
 function handleSaveGamePrefs(req, res, body, user) {
   var r = gamePrefsService.save(user.id, body);
+  sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
+}
+
+/** GET /api/favorites → { success, favorites: [gameId, ...] } (الأحدث أول) */
+function handleGetFavorites(req, res, body, user) {
+  sendJson(res, 200, { success: true, favorites: favoritesService.get(user.id) });
+}
+
+/** POST /api/favorites { gameId, favorite: bool } → { success, favorites } */
+function handleSetFavorite(req, res, body, user) {
+  var r = favoritesService.set(user.id, body && body.gameId, Boolean(body && body.favorite));
   sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
 }
 

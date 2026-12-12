@@ -66,6 +66,7 @@
     'fastest-answer':       { name: 'أسرع إجابة', cat: 'q', icon: 'bolt', badge: 'الأكثر انتشاراً', desc: 'لاعب من كل فريق وسؤال سريع، وأول إجابة صحيحة بالشات تكسب فريقها النقاط.' },
     'abyss':                { name: 'الهاوية', cat: 'q', icon: 'landscape', badge: 'جديد', desc: 'جسر زجاج فوق الهاوية: جاوب بالشات وشخصيتك تنط على المربع.. والجواب الغلط يكسر الزجاجة ويطيحك.' }
   };
+  var HEART_SVG = '<svg class="gl-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.6-4.6-9.4-9.3C1.4 8.1 3.4 4.6 6.9 4.4c2-.1 3.7 1 5.1 2.8 1.4-1.8 3.1-2.9 5.1-2.8 3.5.2 5.5 3.7 4.3 6.9-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>';
   var CARD_CATS = {
     r: { label: 'روليت', hue: 25 },
     c: { label: 'تحديات', hue: 150 },
@@ -238,7 +239,7 @@
   // انعاد بناؤها، ويمنع فتح اللعبة قبل أي مستمع آخر.
   document.addEventListener('click', function(e){
     var card = e.target && e.target.closest ? e.target.closest('.gl-card') : null;
-    if (!card) return;
+    if (!card || e.target.closest('.gl-fav')) return;   // قلب المفضلة يشتغل حتى على اللعبة المقفلة
     var block = card.classList.contains('gl-soon') ? 'soon' : card.classList.contains('gl-redesign') ? 'redesign' : card.classList.contains('gl-fixing') ? 'fixing' : card.classList.contains('gl-maint') ? 'maintenance' : (card.classList.contains('gl-admin') && !canTest(card.dataset.testPerm)) ? 'testing' : getGameAccessBlock();
     if (!block) return;
     e.preventDefault();
@@ -282,7 +283,8 @@
       '<span class="gl-glow"></span>' +
       '<span class="gl-bgicon gl-ms">' + info.icon + '</span>' +
       '<div class="gl-top"><span class="gl-tile"><span class="gl-ms">' + info.icon + '</span></span>' +
-      '<span class="gl-num" dir="ltr">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span></div>' +
+      '<span class="gl-top-end"><button class="gl-fav" type="button" data-fav="' + g.id + '" aria-pressed="false" aria-label="أضف ' + info.name + ' للمفضلة">' + HEART_SVG + '</button>' +
+      '<span class="gl-num" dir="ltr">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span></span></div>' +
       '<div class="gl-meta"><span class="gl-cat">' + cat.label + '</span>' +
       (badge ? '<span class="gl-badge' + (badge === 'تم التحديث' ? ' gl-badge-upd' : '') + '">' + badge + '</span>' : '') + '</div>' +
       '<h3 class="gl-title"></h3><p class="gl-desc"></p>' +
@@ -312,38 +314,105 @@
     if (info.fixing) card.querySelector('.gl-play').firstChild.textContent = 'إصلاح';
     applyGameLock(card);
     card.addEventListener('click', function(e){
-      if (e.target.closest('a') || card.classList.contains('gl-maint') || (card.classList.contains('gl-admin') && !canTest(card.dataset.testPerm)) || getGameAccessBlock()) return;
+      if (e.target.closest('a, .gl-fav') || card.classList.contains('gl-maint') || (card.classList.contains('gl-admin') && !canTest(card.dataset.testPerm)) || getGameAccessBlock()) return;
       window.location.href = g.href;
     });
     return card;
   }
 
 
+  /* ---------- المفضلة: قلب على كل بطاقة + تصنيف «المفضلة» ----------
+   * تنحفظ بحساب اللاعب بالسيرفر (GET/POST /api/favorites —
+   * backend/favorites/favorites-service.js)، فتطلع له من أي جهاز. نسخة
+   * بالمتصفح لكل حساب عشان تظهر فوراً قبل ما يرد السيرفر. بدون حساب: القلب
+   * يفتح نافذة تسجيل الدخول. */
+  var FAV_KEY = 'agp:favorites:';
+  var favs = [], favOwner = null;   // favOwner: مفتاح الحساب اللي انجابت مفضلته
+  function favUserKey(){
+    var a = window.AGPAuth;
+    if (!a || !a.getToken || !a.getToken()) return null;
+    var u = a.getCachedUser ? a.getCachedUser() : null;
+    return u && u.id != null ? FAV_KEY + u.id : null;
+  }
+  function loadCachedFavs(){
+    var k = favUserKey();
+    if (!k) return [];
+    try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function storeFavs(list){
+    favs = list.slice();
+    var k = favUserKey();
+    if (k) try { localStorage.setItem(k, JSON.stringify(favs)); } catch (e) {}
+    paintFavs();
+  }
+  function paintFavs(){
+    Array.prototype.forEach.call(document.querySelectorAll('.gl-fav'), function(b){
+      var on = favs.indexOf(b.dataset.fav) !== -1;
+      b.setAttribute('aria-pressed', String(on));
+      var name = (CARD_INFO[b.dataset.fav] || {}).name || '';
+      b.setAttribute('aria-label', (on ? 'شيل ' : 'أضف ') + name + (on ? ' من المفضلة' : ' للمفضلة'));
+      var card = b.closest('.gl-card');
+      if (card) card.dataset.fav = on ? '1' : '';
+    });
+    renderCats();
+    if (grid) filter();
+  }
+  function syncFavs(){
+    var a = window.AGPAuth, owner = favUserKey();
+    favOwner = owner;
+    favs = loadCachedFavs();
+    paintFavs();
+    if (!owner || !a.request) return Promise.resolve();
+    return a.request('/api/favorites').then(function(r){
+      if (favOwner === owner && r && r.success && Array.isArray(r.favorites)) storeFavs(r.favorites);
+    }).catch(function(){});
+  }
+  function toggleFav(btn){
+    var a = window.AGPAuth, id = btn.dataset.fav;
+    if (!favUserKey()) {
+      if (window.AGPSite) { window.AGPSite.toast('سجّل دخولك عشان تحفظ ألعابك المفضلة'); window.AGPSite.openAuth(); }
+      return;
+    }
+    // سجّل دخول من النافذة بنفس الصفحة: نجيب مفضلة الحساب أول
+    if (favOwner !== favUserKey()) { syncFavs().then(function(){ toggleFav(btn); }); return; }
+    var before = favs.slice(), on = favs.indexOf(id) === -1;
+    storeFavs(on ? [id].concat(favs) : favs.filter(function(x){ return x !== id; }));
+    if (on) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    if (window.AGPSite) window.AGPSite.toast(on ? 'انضافت للمفضلة' : 'انشالت من المفضلة');
+    a.request('/api/favorites', { method: 'POST', body: { gameId: id, favorite: on } }).then(function(r){
+      if (r && r.success && Array.isArray(r.favorites)) storeFavs(r.favorites);
+      else { storeFavs(before); if (window.AGPSite) window.AGPSite.toast('ما قدرنا نحفظ المفضلة، جرّب مرة ثانية'); }
+    }).catch(function(){ storeFavs(before); if (window.AGPSite) window.AGPSite.toast('ما قدرنا نحفظ المفضلة، تأكد من الاتصال'); });
+  }
+
   /* ---------- الشبكة والتصنيفات والبحث ---------- */
   var grid = $('#lib-grid');
-  var CATS = [['all', 'كل الألعاب'], ['r', CARD_CATS.r.label], ['q', CARD_CATS.q.label], ['c', CARD_CATS.c.label]];
+  var CATS = [['all', 'كل الألعاب'], ['fav', 'المفضلة'], ['r', CARD_CATS.r.label], ['q', CARD_CATS.q.label], ['c', CARD_CATS.c.label]];
   var cat = 'all', query = '';
   function counts(){
-    var n = { all: REAL_GAMES.length, r: 0, q: 0, c: 0 };
-    REAL_GAMES.forEach(function(g){ var i = CARD_INFO[g.id]; n[i ? i.cat : 'c']++; });
+    var n = { all: REAL_GAMES.length, fav: 0, r: 0, q: 0, c: 0 };
+    REAL_GAMES.forEach(function(g){ var i = CARD_INFO[g.id]; n[i ? i.cat : 'c']++; if (favs.indexOf(g.id) !== -1) n.fav++; });
     return n;
   }
   function renderCats(){
     var n = counts(), box = $('#lib-cats');
     if (!box) return;
     box.innerHTML = CATS.map(function(c){
-      return '<button class="lib-cat" role="tab" type="button" data-cat="' + c[0] + '" aria-selected="' + (c[0] === cat) + '">' + c[1] + '<small class="num">' + n[c[0]] + '</small></button>';
+      return '<button class="lib-cat' + (c[0] === 'fav' ? ' lib-cat-fav' : '') + '" role="tab" type="button" data-cat="' + c[0] + '" aria-selected="' + (c[0] === cat) + '">' + (c[0] === 'fav' ? HEART_SVG : '') + c[1] + '<small class="num">' + n[c[0]] + '</small></button>';
     }).join('');
   }
   function filter(){
     var q = norm(query.trim()), shown = 0;
     Array.prototype.forEach.call(grid.querySelectorAll('.gl-card'), function(card){
-      var on = (cat === 'all' || card.dataset.cat === cat) && (!q || card.dataset.search.indexOf(q) > -1);
+      var on = (cat === 'all' || (cat === 'fav' ? card.dataset.fav === '1' : card.dataset.cat === cat)) && (!q || card.dataset.search.indexOf(q) > -1);
       card.hidden = !on;
       if (on) { card.style.setProperty('--i', Math.min(shown, 16)); shown++; }
     });
     $('#gl-n').textContent = shown;
-    $('#lib-empty').hidden = shown > 0;
+    var empty = $('#lib-empty'), favEmpty = cat === 'fav' && !q;
+    empty.hidden = shown > 0;
+    empty.querySelector('b').textContent = favEmpty ? 'ما عندك ألعاب مفضلة للحين' : 'ما لقينا لعبة بهالاسم';
+    empty.querySelector('span').textContent = favEmpty ? 'اضغط القلب على أي لعبة وتنحفظ هنا بحسابك' : 'جرّب اسم ثاني أو اختر كل الألعاب';
   }
   function render(){
     grid.innerHTML = '';
@@ -362,6 +431,19 @@
       filter();
     });
     $('#gl-q').addEventListener('input', function(){ query = this.value; filter(); });
+    grid.addEventListener('click', function(e){
+      var b = e.target.closest('.gl-fav');
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFav(b);
+    });
+    syncFavs();
+    // تسجيل دخول/خروج (هنا أو من تبويب ثاني) — نجيب مفضلة الحساب الجديد
+    window.addEventListener('storage', function(e){ if (e.key === 'agp_auth_token' || e.key === 'agp_auth_user') syncFavs(); });
+    // نافذة الدخول بنفس الصفحة (js/agp-site.js) ما تعيد تحميل الصفحة
+    document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('#au-finish') && favOwner !== favUserKey()) syncFavs(); });
+    if (window.AGPAuth && window.AGPAuth.refreshUser) window.AGPAuth.refreshUser().then(syncFavs, function(){});
     grid.addEventListener('pointermove', function(e){
       var c = e.target.closest('.gl-card');
       if (!c) return;
