@@ -200,7 +200,7 @@ if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
 | المافيا | `mafia` | 1400–1499 (استثناء: الحساب إلزامي بطلب صاحب المنصة) |
 | كود نيمز (رقم السباي ماستر) | `codenames` | 1500–1599 (رقم لكل فريق، `backend/codenames/spy-codes-service.js`) |
 | غرفة الجوالات (اللعب بدون بث) | `phone` | 1600–1699 (`backend/phone-room/`، الدليل تحت) |
-| برا السالفة | `coverage` | 1700–1799 (`backend/coverage/coverage-server.js`) |
+| برا السالفة | `coverage` | 1700–1799 (`backend/coverage/coverage-server.js`؛ استثناء: الحساب إلزامي مثل المافيا) |
 | **اللعبة الجاية** | — | **1800–1899**، وبعدها 1900–1999 ... لين 9999 |
 
 ## طريقة تفعيل الدخول برقم لأي لعبة جديدة

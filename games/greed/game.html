@@ -279,7 +279,7 @@ const TARGETS=[30,50,100,150], TIMES=[10,15,20,30];
 const num=s=>parseInt(String(s||'').replace(/\D+/g,' ').trim(),10)||0;
 const cfg={ target:TARGETS.includes(num(SETUP&&SETUP.winPoints))?num(SETUP.winPoints):50, time:TIMES.includes(num(SETUP&&SETUP.turnSec))?num(SETUP.turnSec):15,
   per:/^3/.test(String(SETUP&&SETUP.perTurn||''))?3:/^لاعبان/.test(String(SETUP&&SETUP.perTurn||''))?2:1,
-  keyword:String(SETUP&&SETUP.keyword||'').trim(), vol:SETUP&&SETUP.volume!==''&&SETUP.volume!=null&&!isNaN(+SETUP.volume)?Math.max(0,Math.min(100,+SETUP.volume)):40, max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)), followers:SETUP&&SETUP.who==='المتابعون فقط' };
+  keyword:String(SETUP&&SETUP.keyword||'').trim(), vol:SETUP&&SETUP.volume!==''&&SETUP.volume!=null&&!isNaN(+SETUP.volume)?Math.max(0,Math.min(100,+SETUP.volume)):40, max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)), followers:SETUP&&SETUP.who==='المتابعون فقط' };
 // نفس ألوان شخصيات سفينة النجاة (games/survival-ship/game.html → LOOKS)
 const LOOKS=[
  {skin:'#f6cfa6',hair:'#3b2414',girl:0,outfit:'#3b82f6',pants:'#1e3a8a'},
@@ -645,6 +645,64 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
     el.style.setProperty('--bc',C[0]); el.style.setProperty('--bg',C[1]); el.style.setProperty('--sc',C[2]); el.classList.toggle('low',r<=.25&&!s.busy&&!s.rolling);
     el.querySelector('.bar i').style.width=(r*100)+'%'; el.querySelector('.sec').textContent=Math.ceil(s.left)+' ث'; });
 }
+// ---------- التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة ويسوي كل اللي يسويه الستريمر،
+// والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + درج «إعدادات المباراة») ----------
+(function attachRemote(){ const AGP=window.AymanGamesPlatform, RC=AGP&&AGP.remoteControl; if(!RC||typeof RC.attach!=='function') return;
+  const WP=['30 · سريعة','50','100','150 · طويلة'], TS=['10 ثوانٍ','15 ثانية','20 ثانية','30 ثانية'], PER=['لاعب واحد','لاعبان معًا · أسرع','3 لاعبين معًا · الأسرع'], WHO=['الجميع','المتابعون فقط'];
+  const save=(k,v)=>{ try{ GR.writeJSON(GR.keys.setup,{...GR.readJSON(GR.keys.setup,{}),[k]:v}); }catch(e){} };
+  const rows=[
+    {section:'المباراة',key:'winPoints',rc:['نقاط الفوز'],type:'choice',label:'نقاط الفوز',options:WP,hint:'أول لاعب يصل هذا الرصيد يفوز'},
+    {section:'المباراة',key:'turnSec',rc:['المهلة'],type:'choice',label:'مهلة صاحب الدور',options:TS,note:'من اللفّة الجاية'},
+    {section:'المباراة',key:'perTurn',rc:['لاعبين بالدور'],type:'choice',label:'عدد اللاعبين في الدور الواحد',options:PER,note:'قبل «العب»، وبعدها من المباراة الجاية'},
+    {section:'المباراة',key:'volume',rc:['الصوت'],type:'number',label:'مستوى الصوت',min:0,max:100,step:10,hint:'0 يعني بدون صوت'},
+    {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'كلمة الدخول',hint:'اللاعب يكتبها في الشات لينضم للعبة'},
+    {section:'الدخول',key:'maxPlayers',rc:['الحد الأقصى'],type:'number',label:'الحد الأقصى للاعبين',min:2,max:200,step:1},
+    {section:'الدخول',key:'who',rc:['من ينضم'],type:'choice',label:'من يمكنه الانضمام؟',options:WHO},
+    {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'مفعّل: أي لاعب جديد يكتب كلمة الدخول ينضم مباشرة'}
+  ];
+  const live=RC.matchSettings(rows,{
+    get:k=>{ switch(k){ case 'winPoints': return Math.max(0,TARGETS.indexOf(cfg.target)); case 'turnSec': return Math.max(0,TIMES.indexOf(cfg.time)); case 'perTurn': return cfg.per-1;
+      case 'volume': return cfg.vol; case 'keyword': return cfg.keyword; case 'maxPlayers': return cfg.max; case 'who': return cfg.followers?1:0; case 'autoJoin': return !!S.autoJoin; } },
+    set:(k,v)=>{
+      if(k==='winPoints'){ cfg.target=TARGETS[v]; save(k,WP[v]); renderUI(); const w=S.players.find(p=>p.total>=cfg.target); if(w&&S.phase==='play') win(w,-1); }
+      else if(k==='turnSec'){ cfg.time=TIMES[v]; save(k,TS[v]); }
+      else if(k==='perTurn'){ cfg.per=v+1; save(k,PER[v]); renderUI(); }
+      else if(k==='volume'){ setVol(v); }
+      else if(k==='keyword'){ cfg.keyword=v; save(k,v); renderAutoJoin(); }
+      else if(k==='maxPlayers'){ cfg.max=v; save(k,v); }
+      else if(k==='who'){ cfg.followers=v===1; save(k,WHO[v]); }
+      else if(k==='autoJoin'){ if(v&&!cfg.keyword) return 'ما فيه كلمة دخول بالإعدادات'; S.autoJoin=!!v; renderAutoJoin(); } }
+  });
+  const names=()=>S.players.map(p=>p.name);
+  const kick=n=>{ if(S.players.length<=2) return {ok:false,msg:'لازم يبقى لاعبين اثنين على الأقل'};
+    const i=S.slots.findIndex(s=>s.p&&s.p.name===n); if(i>=0){ const s=S.slots[i]; if(s.busy||s.rolling>0) return {ok:false,msg:'انتظر يخلص اللفّة'}; kickActive(i); return 'انقصى '+n; }
+    removePlayer(n); layoutWaiting(); renderUI(); return 'انقصى '+n; };
+  RC.attach({ game:'greed', page:'شاشة اللعب', connect:GR.connect,
+    status:()=>({ready:'بانتظار «ابدأ»',order:'ترتيب الأدوار',play:S.paused?'متوقفة':'اللعب شغال',over:'🏆 فاز '+(S.winner?S.winner.name:'')}[S.phase]||'')+' · الهدف '+cfg.target,
+    board:()=>{ const ph=S.phase, rk=S.players.slice().sort((a,b)=>b.total-a.total), act=activeNames();
+      let cover=null, main=null;
+      if(ph==='ready'){ cover={title:'جاهزين للطمع',sub:S.players.length+' لاعب · الهدف '+cfg.target+' نقطة'}; main={cmd:'ابدأ',label:'ابدأ (ترتيب الأدوار)',icon:'play'}; }
+      else if(ph==='order'){ cover={icon:'🎲',title:'ترتيب الأدوار جاهز',sub:'اضغط «العب»'}; main={cmd:'العب',label:'العب',icon:'play'}; }
+      else if(ph==='over'){ cover={icon:'🏆',title:'فاز '+(S.winner?S.winner.name:''),sub:(S.winner?S.winner.total:0)+' نقطة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+      else if(S.paused){ cover={icon:'⏸️',title:'المباراة متوقفة مؤقتاً'}; main={cmd:'ايقاف',label:'استئناف',icon:'play'}; }
+      else main={cmd:'ايقاف',label:'إيقاف مؤقت',icon:'stop',tone:'stop'};
+      return { kind:'greed', phaseName:{ready:'جاهزين',order:'ترتيب الأدوار',play:'🎰 الجولة '+(round()||1),over:'انتهت'}[ph]||'', chip:ph==='play'&&!S.paused?'live':ph==='over'?'over':'',
+        players:rk.map((p,i)=>({n:p.name,badge:p.total,busy:act.includes(p.name)?1:null,note:act.includes(p.name)?'صاحب الدور':'المركز '+(i+1)})), strip:false,
+        cover, main, exit:'خروج',
+        data:{ target:cfg.target, slots:S.slots.filter(s=>s.p).map(s=>({n:s.p.name,total:s.p.total,turn:s.turnPts||0,left:Math.ceil(s.left||0),res:s.res||null,busy:!!(s.busy||s.rolling>0)})),
+          top:rk.slice(0,8).map(p=>({n:p.name,t:p.total})) } }; },
+    commands:[
+      { names:['ابدأ','ابدا'], label:'ابدأ (ترتيب الأدوار)', tone:'primary', when:()=>S.phase==='ready', run:()=>{ if(S.phase!=='ready') return {ok:false,msg:'المباراة بدأت'}; $('startBtn').click(); return 'انرتّبت الأدوار'; } },
+      { names:['العب'], label:'العب', tone:'primary', when:()=>S.phase==='order', run:()=>{ if(S.phase!=='order') return {ok:false,msg:'رتّب الأدوار أول'}; $('playBtn').click(); return 'بدأ اللعب'; } },
+      { names:['ايقاف','استئناف'], get label(){ return S.paused?'استئناف':'إيقاف مؤقت'; }, when:()=>S.phase==='play', run:()=>{ const was=S.paused; $(was?'resumeBtn':'pauseBtn').click(); return was?'رجعت المباراة':'توقفت مؤقتاً'; } },
+      { names:['تخطي'], label:'⏭️ تخطّي الأدوار الحالية', desc:'اللي لفّوا تنحسب نقاط دورهم', confirm:'تنهي أدوار اللاعبين الحاليين؟', when:()=>S.phase==='play'&&!S.paused, run:()=>{ $('skipBtn').click(); return 'انتقل الدور'; } },
+      { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب من المباراة؟', pick:names, when:()=>S.phase!=='over',
+        run:arg=>{ const q=GR.norm(arg), n=names().find(x=>GR.norm(x)===q)||names().find(x=>GR.norm(x).indexOf(q)===0); return n?kick(n):{ok:false,msg:'ما لقيت لاعب بهذا الاسم'}; } },
+      { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>S.phase==='over', run:()=>{ $('againBtn').click(); return 'مباراة جديدة'; } },
+      { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (لاعبين جدد)', confirm:'ترجع للوبي بلاعبين جدد؟', when:()=>S.phase==='over', run:()=>{ setTimeout(()=>$('newBtn').click(),600); return 'رجوع للوبي'; } },
+      { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=GR.libraryUrl; },600); return 'خروج'; } }
+    ].concat(live) });
+})();
 layoutWaiting(true); renderUI(); tick();
 </script>
 </body>

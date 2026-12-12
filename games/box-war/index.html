@@ -266,7 +266,7 @@ const SETTINGS = [
     { type:'text', key:'keyword2', rc:['كلمة2','كلمة الاحمر'], label:'كلمة الدخول', placeholder:'مثلاً: احمر',  default:'', dot:'#fb7185' }
   ]},
   { title:'الدخول', rows:[
-    { type:'number', key:'maxPlayers', rc:['الحد','العدد'], label:'الحد الأقصى لكل فريق', min:1, max:200, step:1, default:30 },
+    { type:'number', key:'maxPlayers', rc:['الحد','العدد'], label:'الحد الأقصى لكل فريق', min:1, max:200, step:1, default:100 },
     { type:'choice', key:'who',        rc:['المسموح'], label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 }
   ]},
   { title:'المباراة', rows:[
@@ -359,7 +359,7 @@ class Component extends DCLogic {
           if(/^\d+$/.test(BW.norm(k))) return this.toastMsg('كلمة الدخول لازم تكون كلمة مو أرقام');
           if([...k].length<3) return this.toastMsg('كلمة الدخول لازم تكون 3 أحرف على الأقل'); }
         if(V.maxPlayers===''||+V.maxPlayers<1) return this.toastMsg('الحد الأقصى لكل فريق من 1 إلى 200');
-        const values=this.readValues(); ['team1','team2','keyword1','keyword2'].forEach(k=>{ values[k]=String(values[k]||'').trim(); }); values.maxPlayers=Math.max(1,Math.min(200,+values.maxPlayers||30));
+        const values=this.readValues(); ['team1','team2','keyword1','keyword2'].forEach(k=>{ values[k]=String(values[k]||'').trim(); }); values.maxPlayers=Math.max(1,Math.min(200,+values.maxPlayers||100));
         BW.writeJSON(BW.keys.setup,values); try{ localStorage.removeItem(BW.keys.roster); localStorage.removeItem(BW.keys.players); }catch(e){} SHARED.save(this.state.values); this.props.onStart?.(values);
         this.setState({connOpen:true,connStep:0}); this.t1=setTimeout(()=>this.setState({connStep:1}),1600); this.t2=setTimeout(()=>{ location.href=GAME.lobbyUrl; },2400); },
       exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'),

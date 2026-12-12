@@ -16,11 +16,10 @@
 <link rel="stylesheet" href="oc-host.css">
 <script src="oc-net.js"></script>
 <script src="oc-gfx.js"></script>
-<link rel="stylesheet" href="oc-soft.css">
 </head>
 <body>
 <div class="fx" aria-hidden="true"></div>
-<!-- نفس تسلسل المافيا: 1) الإعدادات ← 2) lobby.html (الباركود ورقم الغرفة) ← 3) game.html (المباراة) -->
+<!-- التسلسل: 1) الإعدادات ← 2) game.html (اللوبي لوحة فوق المشهد بالباركود ورقم الغرفة، ثم المباراة) -->
 <header class="hdr">
     <div class="side"><button class="hbtn exit" id="exitBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="lbl-txt">خروج</span></button></div>
     <div class="logo"><img src="../../logo.png" alt="" onerror="this.style.display='none'"></div>
@@ -33,7 +32,7 @@
             <span class="title">برا السالفة</span>
             <span class="pill"><span class="dot"></span>اللاعبين يدخلون من جوالاتهم بالباركود أو رقم الغرفة</span>
         </div>
-        <div class="scroll noscroll fit">
+        <div class="scroll noscroll">
             <div class="grid" id="sections"><div class="spinner" aria-label="جاري التحميل"></div></div>
         </div>
         <div class="footer">
@@ -75,8 +74,8 @@
     }, function () { net.send({ t: 'schema' }); });
 
     function field(k) { var r = null; schema.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) r = f; }); }); return r; }
-    // نفس منطق الخادم (coverage-settings.minPlayers)
-    function minPlayers(s) { return Math.max(4, (s.outsiders || 1) * 2 + 2); }
+    // أقل حجم للغرفة 4 (عدد برا السالفة والجولات والتلميحات تنختار من اللوبي بعد ما يدخل اللاعبين)
+    function minPlayers() { return 4; }
 
     function control(f) {
         if (f.t === 'text') return '<input class="tin" type="text" maxlength="' + (f.max || 16) + '" placeholder="' + esc(f.ph || '') + '" value="' + esc(cur[f.k] || '') + '" data-tk="' + f.k + '" aria-label="' + esc(f.n) + '" autocomplete="off" spellcheck="false">';
@@ -104,7 +103,7 @@
     function render() {
         var html = '', anim = firstRender ? ' anim' : ''; firstRender = false;
         schema.forEach(function (g, gi) {
-            html += '<section class="sec' + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span></div>' + g.f.map(row).join('') + '</section>';
+            html += '<section class="sec' + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span></div>' + g.f.map(function (f, i) { return (i ? '<span class="rdiv"></span>' : '') + row(f); }).join('') + '</section>';
         });
         $('sections').innerHTML = html;
     }
@@ -139,10 +138,41 @@
     $('goBtn').onclick = function () {
         var t = document.querySelector('[data-tk]'); if (t) cur[t.getAttribute('data-tk')] = t.value.trim();
         var n = document.querySelector('[data-nk]'); if (n) { cur[n.getAttribute('data-nk')] = clampNum(field(n.getAttribute('data-nk')), n.value || cur.maxPlayers); fixRoom(); }
-        NET.setup(cur); location.href = 'lobby.html';
+        NET.setup(cur); location.href = 'game.html';
     };
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
     $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
+    // التحكم عن بعد (js/agp-remote-control.js): نفس صفوف الشاشة (مخطط الخادم) تتغيّر من الجوال وتنحفظ فوراً، و«الدخول للوبي» والخروج
+    (function attachRemote() {
+        var RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl; if (!RC || !RC.attach) return;
+        var base = [
+            { names: ['اللوبي', 'ابدأ', 'ابدا'], label: 'الدخول للوبي', tone: 'primary', icon: '▶', run: function () { if ($('goBtn').disabled) return { ok: false, msg: 'لحظة — الإعدادات تتحمّل' }; $('goBtn').click(); return 'جارٍ فتح اللوبي'; } },
+            { names: ['خروج'], label: 'خروج', tone: 'danger', confirm: 'تطلع لمكتبة الألعاب؟', run: function () { $('exitYes').click(); return 'خروج'; } }
+        ];
+        var rc = RC.attach({ game: 'out-of-coverage', page: 'الإعدادات', status: function () { return schema ? 'الحد الأقصى ' + cur.maxPlayers + ' لاعب · الدخول بالباركود أو رقم الغرفة' : 'جاري تحميل الإعدادات…'; }, commands: base });
+        var built = false;
+        setInterval(function () {
+            if (built || !schema || !rc.setCommands) return; built = true;
+            var rows = [];
+            schema.forEach(function (g) { g.f.forEach(function (f) {
+                var r = { key: f.k, label: f.n, section: g.n, hint: f.k === 'gfx' ? '' : (f.desc || '') };
+                if (f.t === 'text') { r.type = 'text'; r.placeholder = f.ph || ''; }
+                else if (f.t === 'bool') r.type = 'toggle';
+                else if (f.t === 'pick') { r.type = 'choice'; r.options = f.o.map(function (o) { return String(o.n); }); }
+                else { r.type = 'number'; r.min = f.min; r.max = f.max; r.step = f.step; }
+                rows.push(r);
+            }); });
+            rc.setCommands(base.concat(RC.matchSettings(rows, {
+                get: function (k) { var f = field(k); if (f.t === 'pick') { for (var i = 0; i < f.o.length; i++) if (String(f.o[i].v) === String(cur[k])) return i; return null; } return cur[k]; },
+                set: function (k, v) { var f = field(k);
+                    if (f.t === 'text') cur[k] = String(v).slice(0, f.max || 16);
+                    else if (f.t === 'pick') cur[k] = f.o[v].v;
+                    else if (f.t === 'bool') cur[k] = !!v;
+                    else cur[k] = clampNum(f, v);
+                    fixRoom(); NET.setup(cur); render(); }
+            })));
+        }, 500);
+    })();
     $('exitYes').onclick = function () {
         var h = NET.hostSession();
         if (h) { net.send({ t: 'host', code: h.code, token: h.token }); net.send({ t: 'close' }); NET.hostSession(null); }

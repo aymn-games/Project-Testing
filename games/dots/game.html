@@ -354,8 +354,60 @@ class Component extends DCLogic {
     { const im=new Image(); im.onload=()=>this.setState({logo:true}); im.onerror=()=>this.setState({logo:false}); im.src='../../logo.png'; } addEventListener('resize',this.fit);
     this.onFs=()=>this.setState({fs:!!document.fullscreenElement}); document.addEventListener('fullscreenchange',this.onFs);
     const boot=()=>{ if(!window.DotsEngine){ this._bt=setTimeout(boot,60); return; } this.init(); }; boot();
+    this.attachRemote();
   }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); document.removeEventListener('fullscreenchange',this.onFs); clearTimeout(this._bt); clearTimeout(this._ct); clearTimeout(this._tt); clearTimeout(this._at); clearTimeout(this._gt); clearInterval(this._ti); this.ro&&this.ro.disconnect(); this.unsub?.(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); document.removeEventListener('fullscreenchange',this.onFs); clearTimeout(this._bt); clearTimeout(this._ct); clearTimeout(this._tt); clearTimeout(this._at); clearTimeout(this._gt); clearInterval(this._ti); this.ro&&this.ro.disconnect(); this.unsub?.(); this.rc?.detach(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // وإعدادات المباراة نفس نافذة «الإعدادات» بشاشة اللعب (setCfg) — تتطبّق على طول
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const MODE=[['turns','بالتناوب'],['free','تنافسي حر']], TS=[[0,'بدون'],[10,'10 ث'],[15,'15 ث'],[20,'20 ث'],[30,'30 ث']], DUR=[[0,'بدون'],[3,'3 د'],[5,'5 د'],[10,'10 د']];
+    const ix=(L,v)=>Math.max(0,L.findIndex(x=>x[0]===v));
+    const rows=[
+      {section:'اللوحة',key:'rows',rc:['الصفوف'],type:'number',label:'الصفوف',min:2,max:10,step:1,note:'التغيير يبدأ جولة جديدة'},
+      {section:'اللوحة',key:'cols',rc:['الأعمدة'],type:'number',label:'الأعمدة',min:2,max:10,step:1,note:'التغيير يبدأ جولة جديدة'},
+      {section:'المباراة',key:'mode',rc:['نظام اللعب'],type:'choice',label:'نظام اللعب',options:MODE.map(x=>x[1])},
+      {section:'المباراة',key:'turnSec',rc:['وقت الدور'],type:'choice',label:'وقت كل دور',options:TS.map(x=>x[1])},
+      {section:'المباراة',key:'dur',rc:['مدة الجولة'],type:'choice',label:'مدة الجولة',options:DUR.map(x=>x[1]),hint:'لما يخلص الوقت يفوز الفريق اللي عنده مربعات أكثر'},
+      {section:'المباراة',key:'chain3',rc:['حد 3 مربعات'],type:'toggle',label:'حد 3 مربعات ورا بعض',hint:'بعد 3 مربعات متتالية ينتقل الدور'},
+      {section:'المباراة',key:'nums',rc:['أرقام النقاط'],type:'toggle',label:'أرقام النقاط'},
+      {section:'المباراة',key:'sound',rc:['الأصوات'],type:'toggle',label:'الأصوات'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const c=this.state.cfg; if(k==='mode') return ix(MODE,c.mode); if(k==='turnSec') return ix(TS,c.turnSec||0); if(k==='dur') return ix(DUR,c.dur||0); if(k==='rows'||k==='cols') return c[k]; return !!c[k]; },
+      set:(k,v)=>{ if(!this.E) return 'اللعبة تجهز…';
+        if(k==='rows'||k==='cols') this.setCfg({[k]:v},{reset:true});
+        else if(k==='mode') this.setCfg({mode:MODE[v][0]}); else if(k==='turnSec') this.setCfg({turnSec:TS[v][0]}); else if(k==='dur') this.setCfg({dur:DUR[v][0]});
+        else this.setCfg({[k]:!!v}); }
+    });
+    const players=()=>this.router?[...this.router.teams.keys()]:[];
+    const live2=()=>!!(this.g&&!this.g.over);
+    this.rc=RC.attach({ game:'dots', page:'شاشة اللعب', connect:DT.connect, board:()=>this.boardState(),
+      status:()=>{ const g=this.g; if(!g) return ''; const P=this.pal(); return (g.over?'انتهت':!this.isStarted()?'بانتظار «ابدأ»':this.state.paused?'متوقفة':g.mode==='turns'?'دور '+(this.curPlayer()||P[g.turn].name):'تنافسي حر')+' — '+P.blue.name+' '+g.scores.blue+' : '+g.scores.pink+' '+P.pink.name; },
+      commands:[
+        { names:['ابدأ','ابدا'], label:'ابدأ', tone:'primary', when:()=>!!this.E&&!this.isStarted(), run:()=>{ if(this.isStarted()) return {ok:false,msg:'المباراة شغالة'}; this.startMatch(); return 'بدأت المباراة'; } },
+        { names:['ايقاف','استئناف'], get label(){ return self.state.paused?'استئناف':'إيقاف مؤقت'; }, when:()=>this.isStarted()&&live2(),
+          run:()=>{ const was=this.state.paused; this.setState({paused:!was}); return was?'رجعت المباراة':'توقفت مؤقتاً'; } },
+        { names:['تخطي','تخطي الدور'], label:'تخطّي الدور', desc:'الدور ينتقل للفريق الثاني', when:()=>this.isStarted()&&live2()&&this.g.mode==='turns', run:()=>{ this.skipTurn(); return 'انتقل الدور'; } },
+        { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب من فريقه؟', pick:players, when:()=>players().length>0,
+          run:arg=>{ const q=RC.norm(arg), u=players().find(x=>RC.norm(x)===q)||players().find(x=>RC.norm(x).indexOf(q)===0); if(!u) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'}; this.kick(u); return 'انقصى '+u; } },
+        { names:['جولة جديدة','جديدة'], label:'جولة جديدة', confirm:'تبدأ جولة جديدة بلوحة فاضية؟', tone:'primary', when:()=>!!this.E, run:()=>{ this.setState({winOpen:false}); this.newRound(); return 'جولة جديدة'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>DT.go(DT.libraryUrl),600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['dots'])
+  boardState(){ const g=this.g, S=this.state; if(!g||!this.E) return null; const P=this.pal(), started=this.isStarted(), cur=this.curPlayer();
+    const team=t=>({name:P[t].name,color:P[t].line,score:g.scores[t],sub:'للانضمام اكتب «'+P[t].words[0]+'»',
+      players:this.names(t).map(n=>{ const a=this.reg.avatar(n)||''; return {n,img:/^https?:/.test(a)&&a.length<400?a:'',busy:n===cur?1:null,note:n===cur?'صاحب الدور':''}; })});
+    let cover=null, main=null;
+    if(g.over){ const w=g.winner; cover={icon:'🏆',title:w&&w!=='draw'?'فاز '+P[w].name:'تعادل',sub:g.scores.blue+' : '+g.scores.pink,big:true}; main={cmd:'جولة جديدة',label:'جولة جديدة',icon:'again'}; }
+    else if(!started){ cover={title:'جاهزين للمباراة',sub:'اضغط «ابدأ» تحت'}; main={cmd:'ابدأ',label:'ابدأ',icon:'play'}; }
+    else if(S.paused){ cover={icon:'⏸️',title:'المباراة متوقفة مؤقتاً'}; main={cmd:'ايقاف',label:'استئناف',icon:'play'}; }
+    else main={cmd:'ايقاف',label:'إيقاف مؤقت',icon:'stop',tone:'stop'};
+    const dur=(S.cfg.dur||0)*60000;
+    return { kind:'dots', phaseName:g.over?'انتهت':!started?'جاهزين':S.paused?'متوقفة':g.mode==='turns'?'دور '+(cur||P[g.turn].name):'تنافسي حر', chip:g.over?'over':started&&!S.paused?'live':'',
+      timer:started&&!g.over&&dur&&this.left!=null?{left:this.left,total:dur}:started&&!g.over&&S.turnLeft!=null?{left:S.turnLeft*1000,total:(S.cfg.turnSec||1)*1000}:null,
+      teams:[team('blue'),team('pink')], cover, main, exit:'خروج',
+      events:(S.log||[]).slice(0,25).map(e=>({k:e.ok?'ok':'fail',t:(e.user||'')+(e.cmd?' · '+e.cmd:'')+(e.msg?' · '+e.msg:''),at:''})),
+      data:{ rows:g.rows, cols:g.cols, h:g.h, v:g.v, boxes:g.boxes, nums:S.cfg.nums!==false, col:{blue:P.blue.line,pink:P.pink.line}, box:{blue:P.blue.box,pink:P.pink.box}, turn:g.mode==='turns'?g.turn:null } }; }
   init(){
     const E=this.E=window.DotsEngine; let cfg={...DEF}, g=null, teams=null;
     try{ cfg={...DEF,...JSON.parse(localStorage.getItem('dots-settings')||'{}')}; }catch(e){}

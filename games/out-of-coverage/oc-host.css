@@ -142,3 +142,15 @@ a { color: var(--c); } a:hover { color: var(--c2); }
 .scroll.fit .row { min-height: clamp(76px,10vh,96px); }
 .scroll.fit .row + .row { border-top: 1px solid var(--line2); }
 .stepper button:disabled { opacity: .3; cursor: not-allowed; background: transparent; }
+
+/* ===== نفس شاشة إعدادات «روليت الإقصاء» (games/elimination-roulette/index.html) بالضبط:
+   كروت أقسام زجاجية، خط رفيع بين الخيارات، عدّاد شفاف، والخيار المختار بتدرّج بنفسجي ===== */
+.rdiv { display: block; height: 1px; background: rgba(255,255,255,.06); }
+.row { min-height: 52px; padding: 6px 0; }
+.row .lbl b { font: 600 clamp(14px,1.1vw,16px) 'IBM Plex Sans Arabic', sans-serif; color: #e7e3ef; }
+.row .lbl small { font: 500 13px/1.55 'IBM Plex Sans Arabic', sans-serif; color: #8a8596; text-wrap: pretty; }
+.pills { gap: 3px; padding: 3px; }
+.pills button { height: 34px; padding: 0 14px; border: none; color: #a8a3b5; transition: all .25s; }
+.pills button.on { color: #fff; background: linear-gradient(90deg, #7c3aed, #a855f7); border: none; box-shadow: 0 6px 20px rgba(139,92,246,.4); }
+.stepper .num { width: 52px; font-size: 16px; color: #ddd6fe; }
+.stepper button { color: #a8a3b5; }

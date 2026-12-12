@@ -593,7 +593,7 @@ class Component extends DCLogic {
   reg = RR.createRegistry(PLAYERS);
   state = this.fresh();
   fresh(){ const c=SETUP||{}, ch=[3,4,5,6].includes(+c.chambers)?+c.chambers:4;
-    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||30)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
+    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
     const names=Array.isArray(ROSTER)?ROSTER:[];
     const players=names.map((n,i)=>({id:i+1,num:i+1,name:n,hearts:cfg.chambers,alive:true}));
     return {cfg,draft:{...cfg},players,order:players.map(p=>p.id),nextNum:players.length+1,log:[],
@@ -608,8 +608,80 @@ class Component extends DCLogic {
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(p=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(p.name)); }catch(e){} });
     this._iv=setInterval(()=>this.tick(),1000); this._av=setInterval(()=>{ if(this.canAuto()) this.spin(); },250);
-    RR.connect(); this.unsub=RR.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=RR.onGift(p=>this.onGift(p)); }
-  componentWillUnmount(){ this._gridRO?.disconnect(); removeEventListener('resize',this.fit); clearInterval(this._iv); clearTimeout(this._rvt); clearInterval(this._av); clearTimeout(this._jp); this.clearT(); cancelAnimationFrame(this._raf); this.unsub?.(); this.unsubGift?.(); }
+    RR.connect(); this.unsub=RR.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=RR.onGift(p=>this.onGift(p)); this.attachRemote(); }
+  componentWillUnmount(){ this._gridRO?.disconnect(); removeEventListener('resize',this.fit); clearInterval(this._iv); clearTimeout(this._rvt); clearInterval(this._av); clearTimeout(this._jp); this.clearT(); cancelAnimationFrame(this._raf); this.unsub?.(); this.unsubGift?.(); this.rc?.detach(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['الجميع','المتابعين فقط'], CH=['3','4','5','6'], BU=['1','2','3','4'], CS=['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], OT=['يُقصى صاحب الدور','يُغلق الاختيار فقط'], MODE=['عجلة','سكرول'], GN=GIFTS.map(g=>g.name);
+    const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,
+      supOn:this.state.supOn,supType:GIFTS.find(g=>g.id===this.state.supType)||null,supCount:this.state.supCount}); RR.writeJSON(RR.keys.setup,c); }catch(e){} };
+    const setCfg=p=>{ this.setState(s=>({cfg:{...s.cfg,...p},draft:{...s.cfg,...p}}),save); };
+    const rows=[
+      {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'الكلمة المفتاحية للدخول'},
+      {section:'الدخول',key:'maxPlayers',rc:['الحد الأقصى'],type:'number',label:'الحد الأقصى لعدد اللاعبين',min:1,max:200,step:1},
+      {section:'الدخول',key:'who',rc:['المسموح'],type:'choice',label:'من المسموح له بالدخول؟',options:WHO},
+      {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'أي لاعب جديد يكتب كلمة الدخول يدخل مباشرة'},
+      {section:'المسدس',key:'chambers',rc:['الساقية'],type:'choice',label:'حجم ساقية الطلقات',options:CH,hint:'عدد غرف المسدس = عدد قلوب كل لاعب',note:'التخفيض يقصي اللي قلوبهم خلصت'},
+      {section:'المسدس',key:'bullets',rc:['الطلقات'],type:'choice',label:'عدد الطلقات المعبّأة',options:BU,hint:'نسبة الإصابة = الطلقات ÷ الغرف'},
+      {section:'مرحلة الاختيار',key:'chooseSec',rc:['مدة الاختيار'],type:'choice',label:'مدة مرحلة الاختيار',options:CS,note:'من الدور الجاي'},
+      {section:'مرحلة الاختيار',key:'onTimeout',rc:['عند انتهاء الوقت'],type:'choice',label:'عند انتهاء وقت الاختيار',options:OT},
+      {section:'العجلة',key:'mode',rc:['شكل العجلة'],type:'choice',label:'شكل العجلة',options:MODE,note:'بين الأدوار'},
+      {section:'العجلة',key:'auto',rc:['اللف التلقائي'],type:'toggle',label:'اللف التلقائي',hint:'العجلة تلف لحالها بعد كل دور'},
+      {section:'الرجوع للعبة',key:'supOn',rc:['الرجوع بالدعم'],type:'toggle',label:'الرجوع عن طريق الدعم',hint:'المُقصى يرجع بقلوب كاملة إذا أرسل الدعم المحدد'},
+      {section:'الرجوع للعبة',key:'supType',rc:['هدية الرجوع'],type:'choice',label:'هدية الرجوع',options:GN,when:()=>this.state.supOn},
+      {section:'الرجوع للعبة',key:'supCount',rc:['عدد مرات الرجوع'],type:'number',label:'كم مرة يقدر يرجع',min:1,max:10,step:1,when:()=>this.state.supOn}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state, f=S.cfg; switch(k){ case 'keyword': return f.keyword; case 'maxPlayers': return f.maxPlayers; case 'who': return f.who==='المتابعين فقط'?1:0; case 'autoJoin': return !!S.autoJoin;
+        case 'chambers': return CH.indexOf(String(f.chambers)); case 'bullets': return BU.indexOf(String(f.bullets)); case 'chooseSec': return Math.max(0,CS.findIndex(x=>parseInt(x)===f.chooseSec)); case 'onTimeout': return f.onTimeout==='close'?1:0;
+        case 'mode': return S.mode==='reel'?1:0; case 'auto': return !!S.auto; case 'supOn': return !!S.supOn; case 'supType': { const i=GIFTS.findIndex(g=>g.id===S.supType); return i<0?null:i; } case 'supCount': return S.supCount; } },
+      set:(k,v)=>{ const S=this.state, f=S.cfg;
+        if(k==='keyword') setCfg({keyword:v}); else if(k==='maxPlayers') setCfg({maxPlayers:v}); else if(k==='who') setCfg({who:WHO[v]});
+        else if(k==='autoJoin') this.setAutoJoin(!!v);
+        else if(k==='chambers'||k==='bullets'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; const d={...f,[k]:+(k==='chambers'?CH:BU)[v]}; if(d.bullets>d.chambers) return 'عدد الطلقات لازم ما يزيد عن حجم الساقية';
+          this.setState({draft:d},()=>{ this.applySettings(); save(); }); }
+        else if(k==='chooseSec') setCfg({chooseSec:parseInt(CS[v])}); else if(k==='onTimeout') setCfg({onTimeout:v?'close':'eliminate'});
+        else if(k==='mode'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; this.setState({mode:v?'reel':'wheel'}); }
+        else if(k==='auto') this.setState({auto:!!v,idleAt:Date.now()});
+        else if(k==='supOn'){ if(v&&!S.supType) return 'اختار هدية الرجوع أول'; this.setState({supOn:!!v},save); }
+        else if(k==='supType') this.setState({supType:GIFTS[v].id},save); else if(k==='supCount') this.setState({supCount:v},save); }
+    });
+    const find=(arg,list)=>{ const a=String(arg||'').trim(), n=RC.toInt(a), q=RR.norm(a); return list.find(p=>/^\d+$/.test(a)&&p.num===n)||list.find(p=>RR.norm(p.name)===q)||list.find(p=>RR.norm(p.name).indexOf(q)===0); };
+    this.rc=RC.attach({ game:'russian-roulette', page:'شاشة اللعب', connect:RR.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state, ch=this.P(S.chooser); return S.phase==='win'?'🏆 فاز '+(S.winner&&S.winner.name||''):S.phase==='choose'?'🔫 '+(ch?ch.name:'')+' يختار':S.spinning?'العجلة تلف':'باقي '+this.alive().length+' لاعب'; },
+      commands:[
+        { names:['لف','ابدأ','ابدا'], label:'لف العجلة', tone:'primary', when:()=>!this.busy()&&this.state.phase!=='win',
+          run:()=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const err=RC.captureToast(this,()=>this.spin()); return err?{ok:false,msg:err}:'العجلة تلف'; } },
+        { names:['استهداف'], args:'<رقم اللاعب>', label:'استهداف لاعب (بدل صاحب الدور)', phone:false,
+          run:arg=>{ const S=this.state; if(S.phase!=='choose') return {ok:false,msg:'مو وقت الاختيار'}; const t=find(arg,this.alive().filter(p=>p.id!==S.chooser)); if(!t) return {ok:false,msg:'ما لقيت اللاعب'}; this.pickTarget(t.id); return 'استهدف '+t.name; } },
+        { names:['اقصاء صاحب الدور'], label:'إقصاء صاحب الدور', tone:'danger', confirm:'تقصي صاحب الدور؟', when:()=>this.state.phase==='choose',
+          run:()=>{ const ch=this.P(this.state.chooser); if(!ch) return {ok:false,msg:'ما فيه صاحب دور'}; this.eliminate(ch.id,{by:'المذيع',type:'manual',host:true,tag:'إقصاء يدوي'}); return 'انقصى '+ch.name; } },
+        { names:['اغلاق الاختيار'], label:'إغلاق الاختيار بدون إقصاء', when:()=>this.state.phase==='choose', run:()=>{ this.endTurn(); return 'انقفل الاختيار'; } },
+        { names:['خلط'], label:'🔀 خلط ترتيب العجلة', when:()=>!this.busy()&&this.state.phase!=='win', run:()=>{ this.renderVals().shuffle(); return 'انخلط الترتيب'; } },
+        { names:['اقصاء','طرد'], args:'<رقم أو اسم>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب؟', pick:()=>this.alive().map(p=>p.name), when:()=>this.state.phase!=='win',
+          run:arg=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const t=find(arg,this.alive()); if(!t) return {ok:false,msg:'ما لقيت اللاعب'}; this.manualKick(t.id); return 'انقصى '+t.name; } },
+        { names:['ارجاع'], args:'<رقم أو اسم>', label:'إرجاع لاعب مُقصى', pick:()=>this.state.players.filter(p=>!p.alive).map(p=>p.name), when:()=>this.state.phase!=='win'&&this.state.players.some(p=>!p.alive),
+          run:arg=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const t=find(arg,this.state.players.filter(p=>!p.alive)); if(!t) return {ok:false,msg:'ما لقيت اللاعب'}; this.revive(t.id); return 'رجع '+t.name; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>this.state.phase==='win', run:()=>{ this.replaySame(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (لاعبين جدد)', confirm:'ترجع للوبي؟', when:()=>this.state.phase==='win', run:()=>{ setTimeout(()=>this.renderVals().newMatch(),600); return 'رجوع للوبي'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ this.stopVid(); setTimeout(()=>{ location.href=RR.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['roulette'])
+  boardState(){ const S=this.state, ch=this.P(S.chooser), tg=this.P(S.target), win=S.phase==='win';
+    let cover=null, main=null, extra='';
+    if(win){ cover={icon:'🏆',title:'فاز '+(S.winner&&S.winner.name||''),sub:'آخر لاعب باقي',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(S.phase==='choose'&&ch) extra='🔫 '+ch.name+' يختار رقم لاعب يطلق عليه'+(tg?' — استهدف '+tg.name:'');
+    else if(!this.busy()) main={cmd:'لف',label:'لف العجلة',icon:'play'};
+    else if(S.spinning) main={cmd:'لف',label:'العجلة تلف…',disabled:true};
+    const H=p=>'❤'.repeat(Math.max(0,p.hearts))+'·'.repeat(Math.max(0,S.cfg.chambers-p.hearts));
+    return { kind:'roulette', phaseName:win?'انتهت':S.phase==='choose'?'🔫 الاختيار':S.spinning?'🎡 العجلة تلف':'باقي '+this.alive().length, chip:S.phase==='choose'||S.spinning?'live':win?'over':'',
+      timer:S.phase==='choose'?{left:S.left*1000,total:S.cfg.chooseSec*1000}:null,
+      players:S.players.map(p=>({n:p.name,badge:p.alive?H(p):'',out:!p.alive,busy:p.id===S.chooser||p.id===S.landedId?1:null,note:p.alive?'رقمه '+p.num+' · '+p.hearts+' قلوب':'مُقصى'})), strip:false,
+      events:(S.log||[]).slice(0,25).map(e=>({k:e.type==='revive'||e.type==='support'||e.type==='join'?'ok':e.type==='miss'?'info':'fail',t:[e.a,e.v,e.b,e.tail].filter(Boolean).join(' '),at:e.time})),
+      cover, main, exit:'خروج',
+      data:{ extra, landed:ch?ch.name:(this.P(S.landedId)||{}).name, pick:S.phase==='choose'?'استهداف':'', chooser:S.chooser,
+        live:this.alive().map(p=>({n:p.name,num:p.num,id:p.id,h:p.hearts})), out:S.players.filter(p=>!p.alive).map(p=>({n:p.name,num:p.num})), auto:!!S.auto } }; }
   // بداية المباراة الفعلية (للنقاط) + كل من شارك فيها
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players.map(p=>p.name)); }
   // اللعب التلقائي: ينتظر ثانيتين بعد انتهاء الدور واختفاء كل النوافذ

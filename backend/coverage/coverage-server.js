@@ -6,8 +6,9 @@
  * الرقم. كل منطق الغرف والمباراة بـ coverage-rooms.js (بدون شبكة)، وهنا بس
  * فك وتغليف إطارات WebSocket.
  *
- * الدخول للعب بدون حساب (الاسم بس). لو اللاعب مسجّل: شخصيته تطلع بشكلها المحفوظ
- * بالبروفايل، ولو موثّق بتيك توك يوصل يوزره لشاشة البث عشان نقاط المنصة (reportMatchPoints).
+ * الدخول بحساب الموقع إلزامي (نفس المافيا، بطلب صاحب المنصة): الاسم والصورة والإطار والدخولية
+ * من الحساب، وشكل الشخصية من محرر الجوال (ينحفظ ببروفايله) أو المحفوظ بالبروفايل. لو موثّق بتيك
+ * توك يوصل يوزره لشاشة البث عشان نقاط المنصة (reportMatchPoints).
  */
 'use strict';
 
@@ -20,18 +21,31 @@ var Rooms = require('./coverage-rooms');
 
 var TICK_MS = 100, MAX_MSG = 8 * 1024, SILENT_MS = 75 * 1000;
 
-// حساب الموقع (اختياري): يوزر تيك توك الموثّق للنقاط، وشكل الشخصية المحفوظ بالبروفايل (characterLook)
+// الاسم الظاهر بحساب الموقع (display_name) — validateSession ما يرجعه
+function siteName(uid) {
+    try { var row = require('../db/database').prepare('SELECT display_name FROM users WHERE id = ?').get(uid); return (row && String(row.display_name || '').trim()) || null; } catch (e) { return null; }
+}
+// حساب الموقع ← {uid, name, avatar, tiktok, frame, entrance, look}. الإطار والدخولية والنقاط للحسابات الموثّقة بتيك توك بس
 var _accountOf = function (token) {
     var u = require('../auth/auth-service').validateSession(String(token || ''));
     if (!u) return null;
-    var look = null;
-    try { look = require('../collectibles/collectibles-service').getCharacterLook(u.id); } catch (e) { look = null; }
-    return { tiktok: u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null, look: look };
+    var C = require('../collectibles/collectibles-service');
+    var tk = u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null;
+    var look = null, fr = null, ent = null;
+    try { look = C.getCharacterLook(u.id); } catch (e) { look = null; }
+    if (tk) {
+        try { fr = C.getEquippedFrameForVerifiedTikTok(tk) || null; } catch (e) { logger.error('Coverage: frame lookup failed:', e); }
+        try { ent = C.getEquippedEntranceForVerifiedTikTok(tk) || null; } catch (e) { logger.error('Coverage: entrance lookup failed:', e); }
+    }
+    // نفس ترتيب المافيا: الاسم الظاهر بالموقع، ثم الاسم الظاهر بتيك توك، ثم اليوزر
+    var name = [siteName(u.id), tk ? u.tiktok_display_name : null, tk, u.username].map(function (x) { return String(x || '').trim(); }).filter(Boolean)[0] || '';
+    return { uid: String(u.id), name: name, avatar: tk ? '/api/public/streamer-avatar?u=' + encodeURIComponent(tk) : null, tiktok: tk, frame: fr, entrance: ent, look: look };
 };
 
 var hub = Rooms.createHub({
     allocate: function (isTaken) { return CodeRanges.allocate('coverage', isTaken); },
     accountOf: function (t) { return _accountOf(t); },
+    cleanLook: function (l) { try { return l && typeof l === 'object' ? require('../collectibles/collectibles-service').sanitizeLook(l) : null; } catch (e) { return null; } },
     log: function (m) { logger.log(m); }
 });
 

@@ -621,6 +621,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 9.02, avatarTopPct: 19.42, avatarWidthPct: 20.40, avatarHeightPct: 63.17,
             nameLeftPct: 44.20, nameTopPct: 38.85, nameWidthPct: 46.04, nameHeightPct: 38.85
         },
+        // [الفينيق الناري] ريش ونار ولوح اسم فحمي طويل. الأصل JPG بمربعات
+        // شفافية مرسومة: فُرّغت الخلفية والدائرة، ومُدّ وسط اللوح (شرائح مكررة)
+        // وضُغط الارتفاع 11% فصارت الفتحة دائرة كاملة. hole 194→577 × 148→531،
+        // name 733→2173 × 242→469، content 18→665.
+        // fire: نار متحركة باللوبي (fireHtml) — الصورة الأساسية تنبدل بـcore
+        // (الإطار بدون أطراف النار) وفوقها flames (أطراف النار بس) تتراقص.
+        'frame-phoenix-fire.png': {
+            canvasW: 2360, canvasH: 684, contentTop: 18, contentHeight: 648,
+            avatarLeftPct: 8.22, avatarTopPct: 20.06, avatarWidthPct: 16.23, avatarHeightPct: 59.10,
+            nameLeftPct: 31.06, nameTopPct: 34.57, nameWidthPct: 61.02, nameHeightPct: 35.03,
+            fire: { core: 'assets/frames/frame-phoenix-fire-core.webp', flames: 'assets/frames/frame-phoenix-fire-flames.webp' }
+        },
+        // [الثعبان الأسود] منح محدود — WebP متحرك (652×218، 15 إطار/ثانية، يتكرر)
+        // من مقطع Grok بخلفية خضراء: فُرّغ الأخضر والمربعات الرمادية المرسومة،
+        // والكريستالات تنبض والثعابين تتحرك. مقاس على النسخة الكبيرة 2172×724
+        // (نفس النسب): content 30→717. الفتحة مقاسة على WebP نفسه (652×218) من
+        // شفافية كل الإطارات: مركزها 107,113 وقطرها ≈113، والصورة دائرة 118
+        // (48→166 × 54→172) تدخل تحت الحلقة شوي. والاسم داخل اللوح الأسود بعيد
+        // عن لفّة الثعبان ورأسه. لوح أسود — اسم أبيض افتراضي.
+        'frame-black-serpent.webp': {
+            canvasW: 652, canvasH: 218, contentTop: 9, contentHeight: 207,
+            avatarLeftPct: 7.36, avatarTopPct: 21.74, avatarWidthPct: 18.10, avatarHeightPct: 57.00,
+            nameLeftPct: 34.99, nameTopPct: 34.30, nameWidthPct: 51.10, nameHeightPct: 26.16
+        },
         // [الجوكر] إطار متحرك (SVG) على المقاس المعتمد 2172×724 — الرسم 4 طبقات
         // من صاحب المنصة، مصفوفة وشفافة (assets/frame-src/joker-circus/)،
         // والحركة نفس مقطعه: الحلقة تطلع → اللوح ينسحب من خلفها → الجواهر →
@@ -633,6 +657,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             canvasW: 2172, canvasH: 724, contentTop: 0, contentHeight: 724,
             avatarLeftPct: 14.92, avatarTopPct: 24.17, avatarWidthPct: 17.77, avatarHeightPct: 53.31,
             nameLeftPct: 45.99, nameTopPct: 43.78, nameWidthPct: 33.06, nameHeightPct: 14.23
+        },
+        // [سبايدر] حلقة حمراء عليها سبايدر مان + لوح مخمل أحمر بشباك عنكبوت —
+        // 1792×576، الأصل JPG بخلفية سوداء: فُرّغت الخلفية ووسط الدائرة
+        // (حواف ناعمة). الفتحة مقاسة من الشفافية: 197→539 × 199→533 (مركز
+        // 368,366)، والصورة دائرة 350 (193→543 × 191→541) تدخل تحت الحلقة
+        // شوي فتملى الفتحة كاملة بدون فراغ، ورجول سبايدر مان فوقها. الاسم
+        // بوسط المخمل بين الشباك 760→1520 × 290→430، content 2→576.
+        // الصورة مقصوصة على عرض الرسمة (1603) عشان تطلع بحجم الإطارات الثانية؛
+        // alignBottom + overflowTop: الحلقة واللوح يملون البطاقة وسبايدر مان يطلع فوقها شوي.
+        'frame-spider-hero.png': {
+            canvasW: 1603, canvasH: 576, contentTop: 2, contentHeight: 574,
+            avatarLeftPct: 6.11, avatarTopPct: 32.93, avatarWidthPct: 21.83, avatarHeightPct: 60.98,
+            nameLeftPct: 41.48, nameTopPct: 50.17, nameWidthPct: 47.41, nameHeightPct: 24.39,
+            alignBottom: true, overflowTop: true,
+            edgeGlow: '255,70,90',                            // حدود حمراء مشعّة خفيفة تبيّن الإطار على خلفية اللوبي الغامقة
+            fitFont: true
         },
         'frame-girls-bunny-blue.png': {
             canvasW: 2158, canvasH: 729, contentTop: 29, contentHeight: 511,
@@ -705,7 +745,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         'sky': { label: 'سماوي', color: '#5ec2ff' },
         'green': { label: 'أخضر', color: '#2fd47a' }
     };
-    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 140;
+    var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 220;
 
     // مجلد الموقع من رابط هذا الملف نفسه، عشان الخط المحلي يتحمّل من أي عمق.
     var SITE_BASE = (function () {
@@ -759,7 +799,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var len = Array.from(cn.text).length;
         if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * 0.58));
         px = Math.max(9, Math.round(px));
-        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;';
+        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:1;white-space:nowrap;';
         if (c.gradient) {
             css += 'background-image:' + c.gradient + ';-webkit-background-clip:text;background-clip:text;' +
                 '-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;' +
@@ -837,6 +877,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'background:linear-gradient(110deg,transparent 42%,rgba(var(--agp-sh1,190,225,255),.18) 46%,rgba(var(--agp-sh2,255,255,255),.6) 50%,rgba(var(--agp-sh1,190,225,255),.18) 54%,transparent 58%);',
             'mix-blend-mode:var(--agp-shb,normal);will-change:transform;animation:agp-pcard-shine 4s linear infinite;}',
             '@keyframes agp-pcard-shine{0%{transform:translateX(0)}55%,100%{transform:translateX(66.667%)}}',
+            /* نار الإطار المتحركة (tpl.fire) — شوف fireHtml */
+            '.agp-pcard-fire{position:absolute;inset:0;pointer-events:none;}',
+            '.agp-pcard-fire-glow,.agp-pcard-fire-flames{position:absolute;left:0;background-repeat:no-repeat;pointer-events:none;}',
+            '.agp-pcard-fire-flames{filter:url(#agp-pcard-fire-heat);transform-origin:50% 60%;animation:agp-pcard-fire-lick 1.7s ease-in-out infinite;}',
+            '.agp-pcard-fire-glow{filter:blur(3px) brightness(1.5) saturate(1.3);mix-blend-mode:screen;animation:agp-pcard-fire-flicker 2.3s steps(1,end) infinite;}',
+            '@keyframes agp-pcard-fire-lick{0%,100%{transform:scaleY(1)}35%{transform:scaleY(1.035)}60%{transform:scaleY(.985)}80%{transform:scaleY(1.02)}}',
+            '@keyframes agp-pcard-fire-flicker{0%{opacity:.45}9%{opacity:.7}17%{opacity:.5}26%{opacity:.82}34%{opacity:.55}45%{opacity:.68}57%{opacity:.42}66%{opacity:.75}78%{opacity:.5}88%{opacity:.66}}',
+            '.agp-pcard-fire-ember{position:absolute;width:2.4px;height:2.4px;border-radius:50%;background:#ffd27a;box-shadow:0 0 4px 1.5px rgba(255,140,40,.9);opacity:0;animation:agp-pcard-fire-rise var(--d) linear var(--dl) infinite;}',
+            '@keyframes agp-pcard-fire-rise{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-22px) scale(.4)}}',
             '@media (prefers-reduced-motion:reduce){.agp-pcard-tpl-shine{opacity:0}.agp-pcard-tpl-shine::before{animation:none}}',
             // edgeGlow: حدود مضيئة تتبع شكل الإطار (شفافيته) وتتنفس ببطء.
             '.agp-pcard-tpl-frame-img.agp-pcard-edgeglow{',
@@ -975,6 +1024,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // إطار أقصر من ارتفاع البطاقة: يتوسّط عمودياً بدل ما يلتصق بأعلاها،
         // فيصطف مع البطاقات اللي جنبه في نفس الصف.
         if (naturalContentHeightPx < targetHeightPx) cropTop = (naturalContentHeightPx - targetHeightPx) / 2;
+        // alignBottom: أسفل الحلقة/اللوح على أسفل البطاقة، والزيادة فوق (شخصية فوق الحلقة) تطلع برا مع overflowTop
+        else if (tpl.alignBottom) cropTop = Math.max(0, contentMaxY - targetHeightPx);
 
         var frameTopOffsetPx = Math.round((-(tpl.contentTop * scale) - cropTop) * 100) / 100;
 
@@ -1058,15 +1109,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             frameSrc = basePath + theme.image;
             if (theme.shineTint) tpl = Object.assign({}, tpl, { shineTint: theme.shineTint });
         }
+        // نار متحركة (tpl.fire): الصورة الأساسية تصير core والنار طبقة فوقها.
+        var fireOn = fireAllowed(tpl, player);
+        if (fireOn) frameSrc = basePath + tpl.fire.core;
         var h = (opts && opts.size) || AVATAR_SIZE_PX;
         // Width matches the frameless card's width; height is fixed at
         // LOBBY_CARD_HEIGHT_PX regardless of h, so every card (framed or
         // not, any frame) ends up the same size — see computeLayout().
         var targetWidthPx = basicCardTotalWidth(h);
         var targetHeightPx = LOBBY_CARD_HEIGHT_PX;
+        // fullFrame (الدخوليات): الإطار كامل بدون قص — البطاقة بطول صورة الإطار الطبيعي
+        // بدل الارتفاع الثابت حق اللوبي، فما ينقص تاج أو أذن أو زخرفة من فوق أو تحت.
+        if (opts && opts.fullFrame) targetHeightPx = Math.round(tpl.contentHeight * targetWidthPx / tpl.canvasW * 100) / 100;
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
-        var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px';
+        var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +
+            (tpl.overflowTop || (opts && opts.fullFrame) ? ';overflow:visible' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
@@ -1090,7 +1148,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;' +
             (tpl.textColor ? 'color:' + tpl.textColor + ';' : '') +
             // fitFont: لوح اسم ضيّق (النصر/الاتحاد) — حجم الخط يتبع ارتفاع اللوح بدل الموروث
-            (tpl.fitFont ? 'font-size:' + Math.max(9, Math.round(layout.nameHeightPx * 0.65)) + 'px;' : '');
+            (tpl.fitFont ? 'font-size:' + Math.max(9, Math.round(layout.nameHeightPx * 0.65)) + 'px;' : '') +
+            // الاسم المخصص الكبير (لين 220%) يطلع فوق حدود صندوق الاسم بدل ما ينقص من فوق وتحت
+            (customName ? 'overflow:visible;' : '');
 
         var avatarHtml = avatarUrl
             ? '<img class="agp-pcard-tpl-avatar" style="' + avatarStyle + '" src="' + escapeHtml(avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=&quot;agp-pcard-tpl-avatar agp-pcard-tpl-avatar--fallback&quot; style=&quot;' + avatarStyle + '&quot;>' + escapeHtml(initials(name)) + '</div>\';">'
@@ -1111,10 +1171,69 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             (tpl.nameShimmer ? '<span class="agp-pcard-tpl-nameshine" style="left:' + tpl.nameLeftPct + '%;top:' + layout.nameTopPx +
                 'px;width:' + tpl.nameWidthPct + '%;height:' + layout.nameHeightPx + 'px;"></span>' : '') +
             (tpl.shine ? '<span class="agp-pcard-tpl-shine" style="' + shineStyle + '"></span>' : '') +
+            (fireOn ? fireHtml(tpl, player, layout, basePath) : '') +
             butterfliesHtml(tpl, player, layout) +
             sparklesHtml(tpl, player) +
             nameHtml +
             '</span>';
+    }
+
+    // نار متحركة على الإطار (tpl.fire) — نفس حد اللوبي (أول 6 لاعبين بمؤثرات،
+    // AGP.butterflies.frameAllowed)، وتنطفي مع prefers-reduced-motion فيرجع
+    // الإطار صورته الكاملة الثابتة. ثلاث طبقات بنفس مقاس صورة الإطار:
+    // توهج يرمش، أطراف النار بتشويه حراري (فلتر SVG مشترك #agp-pcard-fire-heat)،
+    // وشرارات تطلع. كل لاعب يبدأ من نقطة مختلفة فما تتطابق البطاقات.
+    function fireAllowed(tpl, player) {
+        if (!tpl.fire) return false;
+        try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { /* ignore */ }
+        var BF = window.AymanGamesPlatform && window.AymanGamesPlatform.butterflies;
+        var id = player && (player.id || player.name);
+        return !BF || !BF.frameAllowed || BF.frameAllowed(id);
+    }
+
+    function ensureFireDefs() {
+        if (el('agp-pcard-fire-defs')) return;
+        var add = function () {
+            if (el('agp-pcard-fire-defs') || !document.body) return;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<svg id="agp-pcard-fire-defs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0">' +
+                '<filter id="agp-pcard-fire-heat" x="-5%" y="-25%" width="110%" height="150%" color-interpolation-filters="sRGB">' +
+                '<feTurbulence type="fractalNoise" baseFrequency="0.045 0.11" numOctaves="2" seed="7" result="n">' +
+                '<animate attributeName="baseFrequency" dur="2.4s" repeatCount="indefinite" values="0.045 0.11;0.05 0.13;0.042 0.10;0.045 0.11"/>' +
+                '<animate attributeName="seed" dur="0.9s" repeatCount="indefinite" values="7;12;3;9;7" calcMode="discrete"/>' +
+                '</feTurbulence>' +
+                '<feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>' +
+                '</filter></svg>';
+            document.body.appendChild(wrap.firstChild);
+        };
+        if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+    }
+
+    function fireHtml(tpl, player, layout, basePath) {
+        ensureFireDefs();
+        var id = String((player && (player.id || player.name)) || '');
+        var seed = 0;
+        for (var c = 0; c < id.length; c++) seed = (seed * 31 + id.charCodeAt(c)) % 9973;
+        var rnd = function (k) { var x = Math.sin((seed + 1) * 97.1 + k * 13.7) * 43758.5453; return x - Math.floor(x); };
+        var flames = 'url(' + escapeHtml(basePath + tpl.fire.flames) + ')';
+        var geo = 'top:' + layout.frameTopOffsetPx + 'px;width:' + layout.frameImgWidthPx + 'px;height:' + layout.frameImgHeightPx + 'px;' +
+            'background-image:' + flames + ';background-size:' + layout.frameImgWidthPx + 'px ' + layout.frameImgHeightPx + 'px;';
+        var html = '<span class="agp-pcard-fire" data-bf-id="' + escapeHtml(id) + '">' +
+            '<span class="agp-pcard-fire-glow" style="' + geo + 'animation-delay:-' + (rnd(1) * 2.3).toFixed(2) + 's"></span>' +
+            '<span class="agp-pcard-fire-flames" style="' + geo + 'animation-delay:-' + (rnd(2) * 1.7).toFixed(2) + 's"></span>';
+        // شرارات: 3 فوق الدائرة و6 فوق لوح الاسم، تبدأ من نص طبقة النار العلوية.
+        var scale = layout.cardWidthPx / tpl.canvasW;
+        var contentTopPx = layout.frameTopOffsetPx + tpl.contentTop * scale;
+        var contentH = tpl.contentHeight * scale;
+        for (var i = 0; i < 9; i++) {
+            var onRing = i < 3;
+            var x = onRing ? 4 + rnd(10 + i) * 22 : 28 + rnd(10 + i) * 66;
+            var y = contentTopPx + contentH * (onRing ? 0.06 + rnd(20 + i) * 0.14 : 0.08 + rnd(20 + i) * 0.1);
+            html += '<i class="agp-pcard-fire-ember" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + 'px;' +
+                '--d:' + (1.4 + rnd(30 + i) * 1.4).toFixed(2) + 's;--dl:-' + (rnd(40 + i) * 2.8).toFixed(2) + 's;' +
+                '--dx:' + ((rnd(50 + i) - 0.5) * 12).toFixed(1) + 'px"></i>';
+        }
+        return html + '</span>';
     }
 
     // فراشة تلف حول صورة الإطار (tpl.butterflies) — أول 6 لاعبين باللوبي بس
@@ -1198,6 +1317,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
          * @param {number}  [opts.size] - avatar diameter in px (basic card only; framed cards ignore it)
          * @param {number}  [opts.width] - total capsule width in px, overrides the size-based ratio (basic card only)
          * @param {number}  [opts.height] - total capsule height in px, overrides showFrame's fixed lobby height (basic card only)
+         * @param {boolean} [opts.fullFrame=false] - framed card only: show the whole frame image uncropped (entrances)
          * @param {string}  [opts.outClass]
          * @returns {string} HTML for one card
          */

@@ -21,7 +21,7 @@
     // الدخول (شاشة الإعدادات الأساسية واللوبي): كلمة الدخول بالشات، الحد الأقصى، والمسموح لهم
     var JOIN = { title: 'الدخول', join: true, rows: [
         { type: 'text', key: 'keyword', label: 'كلمة الدخول', placeholder: 'اكتب كلمة الدخول', default: '' },
-        { type: 'number', key: 'maxPlayers', label: 'الحد الأقصى للاعبين', min: 1, max: 200, step: 1, default: 50 },
+        { type: 'number', key: 'maxPlayers', label: 'الحد الأقصى للاعبين', min: 1, max: 200, step: 1, default: 100 },
         { type: 'choice', key: 'who', label: 'المسموح لهم', options: ['المتابعين فقط', 'الجميع'], values: ['followers', 'all'], default: 'all' }
     ]};
 

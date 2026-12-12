@@ -49,7 +49,7 @@ select option { background: #1a1528; }
 .wb.sel { border-color: #b9a8ff; background: var(--fill); box-shadow: var(--edge); }
 .pair { padding: 8px; border-radius: 18px; background: rgba(255,255,255,.025); border: 2px solid rgba(214,202,255,.08); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .pair.sel { border-color: rgba(185,168,255,.5); }
-.pairs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 52vh; overflow: auto; padding-left: 2px; }
+.pairs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 52vh; overflow: auto; padding-left: 8px; }
 .cat-h { margin: 6px 4px 0; font-size: 13px; font-weight: 800; color: var(--mute); }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 18px; background: rgba(214,202,255,.06); border: 2px solid rgba(214,202,255,.1); margin-top: 12px; }
 .tabs button { height: 44px; border-radius: 13px; border: 0; background: transparent; color: var(--mute); font-size: 15px; font-weight: 800; cursor: pointer; }
@@ -88,7 +88,20 @@ label.f small { color: var(--mute); font-weight: 600; }
 .share .qr { width: 120px; flex: none; padding: 8px; border-radius: 16px; background: #fff; }
 .share .qr img { display: block; width: 100%; image-rendering: pixelated; }
 .center { text-align: center; padding: 40px 16px; }
+/* تنبيه لما تنفتح على كمبيوتر (غالباً نفس جهاز البث): لا تعرضها بالبث، والأفضل الجوال */
+.pcwarn { position: sticky; top: 0; z-index: 8; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 20px; background: rgba(60,36,14,.96); border: 2px solid rgba(240,170,90,.55); box-shadow: 0 12px 30px rgba(0,0,0,.45); color: #fbe3c4; }
+.pcwarn b { font-size: 16px; font-weight: 800; color: #fff3e2; }
+.pcwarn span { font-size: 13.5px; font-weight: 600; line-height: 1.65; }
+.pcwarn .two button { height: 44px; margin: 0; border-radius: 14px; border: 2px solid rgba(255,220,180,.3); background: rgba(255,220,180,.1); color: #fff3e2; font-weight: 800; font-size: 14.5px; cursor: pointer; }
+.pcwarn .two button.go { background: linear-gradient(180deg, #8a7bd0, #6253ad); border-color: rgba(255,255,255,.16); color: #fff; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: rgba(14,12,24,.96); border: 2px solid rgba(214,202,255,.25); font-weight: 700; font-size: 14px; z-index: 9; max-width: 90%; }
+/* ===== السكرول: رفيع وناعم بلون اللعبة، بدون أسهم ولا مسار أبيض ===== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 999px; border: 2px solid transparent; background: linear-gradient(180deg, rgba(205,191,251,.5), rgba(138,123,208,.5)) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(220,210,255,.75), rgba(150,134,216,.75)) padding-box; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+@supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: rgba(185,168,245,.45) transparent; } }
 </style>
 </head>
 <body>
@@ -104,6 +117,11 @@ label.f small { color: var(--mute); font-weight: 600; }
     </section>
 
     <div id="main" class="hide" style="display:flex;flex-direction:column;gap:12px">
+        <div class="pcwarn hide" id="pcWarn" role="alert">
+            <b>⚠️ انتبه: هالنافذة لا تطلع بالبث</b>
+            <span>فاتحها على كمبيوتر، وغالباً هو نفس جهاز البث. لا تلتقطها ببرنامج البث (OBS)، فيها الكلمة ومين برا السالفة. الأفضل تفتحها بجوالك.</span>
+            <div class="two"><button type="button" class="go" id="pcPhone">📱 افتحها بجوالك</button><button type="button" id="pcOk">فهمت</button></div>
+        </div>
         <div class="secret">🔒 هالشاشة لك بس: لا تعرضها بالبث. فيها الكلمة ومين برا السالفة.</div>
 
         <!-- المباراة الحالية -->
@@ -164,7 +182,7 @@ label.f small { color: var(--mute); font-weight: 600; }
     'use strict';
     var NET = window.OCNet, $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-    var STAGE = { intro: 'البداية', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت', runoff: 'تصويت فاصل', reveal: 'الكشف', unmask: 'الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'انتهت' };
+    var STAGE = { intro: 'البداية', ready: 'بانتظار «ابدأ التوزيع»', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت', runoff: 'تصويت فاصل', reveal: 'الكشف', unmask: 'الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', over: 'انتهت' };
 
     // الدخول: الرقم والتوكن من الرابط (#t=)، أو من جلسة شاشة البث بنفس المتصفح
     var qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.slice(1));
@@ -266,6 +284,12 @@ label.f small { color: var(--mute); font-weight: 600; }
     });
     $('revealBtn').onclick = function () { S.reveal = !S.reveal; render(); };
 
+    // التنبيه يطلع بالكمبيوتر بس (ماوس، مو لمس)، ومرة وحدة بالجلسة لين يضغط «فهمت»
+    var onPc = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var warned = false; try { warned = sessionStorage.getItem('oc-pcwarn') === '1'; } catch (e) { }
+    if (onPc && !warned) $('pcWarn').classList.remove('hide');
+    $('pcOk').onclick = function () { $('pcWarn').classList.add('hide'); try { sessionStorage.setItem('oc-pcwarn', '1'); } catch (e) { } };
+    $('pcPhone').onclick = function () { $('qrImg').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     function link() { return location.origin + location.pathname + '?code=' + auth.code + '#t=' + auth.token; }
     function makeQr() {
         if (!window.qrcode) { setTimeout(makeQr, 200); return; }

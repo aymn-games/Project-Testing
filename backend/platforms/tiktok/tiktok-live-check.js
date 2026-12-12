@@ -53,6 +53,27 @@ function viewersOf(liveRoom) {
 }
 
 /**
+ * صفحة البث (HTML) أحياناً ترجع status 4 «منتهي» والبث شغّال — صار مع
+ * 7n0__ (2026-12-06): السيرفر رفض الاتصال و«API» تيك توك يقول status 2
+ * ورقم الغرفة موجود. فقبل ما نقول «مو في بث» نتأكد من مصدر API (طلب HTTP
+ * واحد، بدون توقيع EulerStream). لو API ما رد، النتيجة null (تعذّر التأكد)
+ * فمكتبة الألعاب تكمل بالاتصال الكامل اللي يفحص البث برقم الغرفة نفسه.
+ */
+function confirmOffline(conn, u) {
+    if (typeof TikTokLib.fetchRoomInfoFromApiLiveRoute !== 'function') return { live: false, viewers: null };
+    return withTimeout(TikTokLib.fetchRoomInfoFromApiLiveRoute({ webClient: conn.webClient, uniqueId: u })).then(function (info) {
+        var room = info && info.data && info.data.liveRoom, status = room && room.status;
+        if (status === undefined || status === null) throw new Error('no status in API response');
+        if (status === 4) return { live: false, viewers: null };
+        logger.info('TikTok Live Check: live page said ended but API says live for "' + u + '" (status ' + status + ')');
+        return { live: true, viewers: viewersOf(room) };
+    }).catch(function (err) {
+        logger.error('TikTok Live Check: offline confirmation failed for "' + u + '":', (err && err.message) || err);
+        return { live: null, viewers: null };
+    });
+}
+
+/**
  * الفحص الفعلي: أول شي صفحة البث (نفس أول مصدر بـfetchIsLive) لأنها فيها الحالة وعدد المشاهدين مع بعض،
  * ولو فشلت نرجع لـfetchIsLive (مصادره الثانية) بدون عدد مشاهدين.
  * يرجع Promise بـ{ live: true|false|null, viewers: رقم|null }.
@@ -77,6 +98,8 @@ function check(username) {
             : Promise.reject(new Error('html route unavailable'));
         return fromHtml.catch(function () {
             return withTimeout(conn.fetchIsLive()).then(function (live) { return { live: live, viewers: null }; });
+        }).then(function (r) {
+            return r.live === false ? confirmOffline(conn, u) : r;
         });
     }).then(function (r) {
         var result = { live: r.live === true ? true : r.live === false ? false : null, viewers: r.live === true ? r.viewers : null };

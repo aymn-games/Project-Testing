@@ -312,7 +312,8 @@ var GAME_NAMES = {
   'rock-paper-scissors': 'حجرة ورقة مقص', 'impostor': 'من الأمبوستر؟', 'uno': 'أونو',
   'cowboy-duel': 'بلدة الكاوبوي', 'abyss': 'الهاوية', 'formula-race': 'فورمولا ون',
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
-  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة'
+  'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة', 'kashfha': 'اكشفها',
+  'real-or-ai': 'حقيقية ولا ذكاء؟', 'akfash': 'صِدها', 'robo-cleaner': 'روبوت التنظيف'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
