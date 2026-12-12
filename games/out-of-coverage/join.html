@@ -491,14 +491,17 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
     }
     function P(id) { return S.G.players.find(function (p) { return p.id === id; }); }
     function wordCard(full) {
+        // برا السالفة ما توصله أي كلمة: بطاقته تقول بس إنه برا السالفة
         var me = S.G.me, blank = me.out && !me.word;
-        var w = blank ? 'بدون كلمة' : me.word;
-        if (!full) return '<div class="mini-word"><span>' + (me.out ? '📵 أنت برا السالفة · ' : 'كلمتك: ') + '<b>' + (S.reveal ? esc(w) : '••••') + '</b></span><button type="button" data-act="peek">' + (S.reveal ? 'إخفاء' : 'إظهار') + '</button></div>';
+        var w = blank ? '📵 برا السالفة' : me.word;
+        // الشريط الصغير: نفس الشكل للكل وهو مخفي، فاللي يلمح الشاشة ما يعرف دورك
+        if (!full) return '<div class="mini-word"><span>' + (S.reveal && me.out ? 'أنت ' : 'كلمتك: ') + '<b>' + (S.reveal ? esc(w) : '••••') + '</b></span><button type="button" data-act="peek">' + (S.reveal ? 'إخفاء' : 'إظهار') + '</button></div>';
         var ins = me.out
-            ? (blank ? 'ما عندك كلمة! الفئة: <b>' + esc(S.G.cat) + '</b>. اسمع تلميحات الباقين واكتب تلميح عام يمشي معهم، وحاول تعرف كلمتهم.' : 'كلمتك تختلف عن كلمة الباقين. اكتب تلميح عام يمشي مع الكلمتين، وحاول تكتشف كلمتهم.')
+            ? (blank ? 'ما عندك كلمة، والباقين كلهم عندهم نفس الكلمة. الفئة: <b>' + esc(S.G.cat) + '</b>. اسمع تلميحاتهم واكتب تلميح عام يمشي معهم، وحاول تعرف كلمتهم.' : 'كلمتك تختلف عن كلمة الباقين. اكتب تلميح عام يمشي مع الكلمتين، وحاول تكتشف كلمتهم.')
             : 'اكتب تلميح قصير يوصف الكلمة بدون ما تذكرها، ودوّر على اللي تلميحه ما يركب.';
         return '<div class="secret' + (me.out ? ' out' : '') + '"><small>' + (me.out ? 'دورك' : 'كلمتك السرية') + ' · الفئة: ' + esc(S.G.cat) + '</small>' +
-            '<div class="w">' + esc(w) + '</div><span class="role">' + (me.out ? '📵 أنت برا السالفة' : '📶 أنت داخل السالفة') + '</span>' +
+            (blank ? '<div class="w">أنت برا السالفة</div><span class="role">📵 ما عندك كلمة</span>'
+                : '<div class="w">' + esc(w) + '</div><span class="role">' + (me.out ? '📵 أنت برا السالفة' : '📶 أنت داخل السالفة') + '</span>') +
             '<div class="ins">' + ins + '</div><div class="warn">🤫 لا تخلّي أحد يشوف شاشتك</div></div>';
     }
     /** تلميحات اللاعب كلها: الجولات اللي خلصت، وتلميح الجولة الحالية لو انكشف (onlyNow = الحالي بس) */
