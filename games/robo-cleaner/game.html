@@ -22,6 +22,19 @@
   #count { font-family: "Rubik", "IBM Plex Sans Arabic", sans-serif; font-weight: 900; font-size: clamp(44px, 7vw, 84px); line-height: 1; color: #fff; direction: ltr; letter-spacing: 1px;
     -webkit-text-stroke: 3px #3b2412; paint-order: stroke fill; text-shadow: 0 5px 0 #3b2412, 0 10px 24px rgba(0,0,0,.55); display: inline-block; }
   #count.up { animation: up .6s ease-out; }
+  #count, #counter small { position: relative; z-index: 2; }
+  /* رقم الزيادة/النقص: يطلع تحت العدّاد ويصعد لفوق ويختفي ورا الرقم الأساسي (أحمر تخريب، أخضر مساعد) */
+  #dlts { position: relative; z-index: 1; height: 0; }
+  .dlt { position: absolute; top: 4px; left: 50%; white-space: nowrap; font-family: "Rubik", "IBM Plex Sans Arabic", sans-serif; font-weight: 900; font-size: clamp(22px, 3.2vw, 38px); line-height: 1; direction: ltr;
+    -webkit-text-stroke: 3px #1b1006; paint-order: stroke fill; text-shadow: 0 3px 10px rgba(0,0,0,.6); opacity: 0; transform: translate(-50%, 0) scale(.7);
+    animation: dlt-rise var(--dur, 2.4s) cubic-bezier(.25,.7,.3,1) forwards; }
+  .dlt.bad { color: #ff4a3d; } .dlt.good { color: #35f08a; }
+  @keyframes dlt-rise {
+    0% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), 0) scale(.7); }
+    14% { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 6px) scale(1.12); }
+    40% { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 0) scale(1); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(var(--rise, 90px) * -1)) scale(.82); }
+  }
   @keyframes up { 0% { transform: scale(1.35); color: #ff6b3d; } 100% { transform: scale(1); color: #fff; } }
   #counter small { display: block; margin-top: 6px; font-family: "Rubik", sans-serif; font-weight: 800; font-size: clamp(14px, 1.8vw, 20px); letter-spacing: 4px; color: #fff; direction: ltr; -webkit-text-stroke: 4px #3b2412; paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
 
@@ -133,7 +146,7 @@
   #exitAsk .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   #exitAsk #exitYes { background: #ff4a3d; color: #fff; }
   #fail { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #15181d; padding: 20px; text-align: center; }
-  @media (prefers-reduced-motion: reduce) { #count.up, .ann { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #count.up, .ann { animation: none; } .dlt { animation-duration: .01s; } }
 
   /* زر الإعدادات جنب الإيقاف */
   #leftbar { display: flex; gap: 8px; }
@@ -180,7 +193,7 @@
 </head>
 <body>
 <div id="stage"></div>
-<div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div><div id="pz" hidden>اللعبة متوقفة مؤقتاً</div></div>
+<div id="counter"><span id="count">0</span><small>DIRT LEFT</small><div id="dlts" aria-hidden="true"></div><div id="cd" hidden><span>المحل نظيف! الفوز بعد</span><b id="cdNum">45</b></div><div id="pz" hidden>اللعبة متوقفة مؤقتاً</div></div>
 <div id="leftbar"><button id="pauseBtn" type="button" aria-pressed="false"></button><button id="setBtn" type="button"></button><button id="sndBtn" type="button" aria-label="الصوت" aria-expanded="false" aria-controls="sndPop"></button><div id="sndPop" hidden><button id="sndMute" type="button"></button><input id="sndRange" type="range" min="0" max="100" step="5" dir="ltr" aria-label="مستوى الصوت"><output id="sndOut"></output></div></div>
 <div id="tags"></div>
 <div id="topbar"><img src="ayman-logo.png" alt="ألعاب أيمن" onerror="this.hidden=true"><button id="exitBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button></div>

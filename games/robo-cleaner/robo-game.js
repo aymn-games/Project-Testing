@@ -129,6 +129,20 @@ function freeSpotNear(minD, maxD) {
     const a = S.yaw + (Math.random() - .5) * 1.0, d = minD + Math.random() * (maxD - minD), x = S.x + Math.sin(a) * d, z = S.z + Math.cos(a) * d; if (!hitsCollider(x, z, 0.8)) return { x, z }; }
   return { x: S.x, z: S.z };
 }
+// -------------------------------------------------------------- رقم الزيادة/النقص تحت العدّاد
+// يطلع تحت DIRT LEFT ويصعد لين يختفي ورا الرقم الأساسي. كثرت مع بعض؟ تتوزع يمين ويسار شوي وما تتكدس فوق بعض
+let dltN = 0;
+function floatDelta(text, kind) {
+  const box = $('dlts'), cnt = $('count'); if (!box || !cnt) return;
+  while (box.children.length > 7) box.firstChild.remove();
+  const el = document.createElement('span'); el.className = 'dlt ' + kind; el.textContent = text;
+  const b = box.getBoundingClientRect(), c = cnt.getBoundingClientRect();
+  el.style.setProperty('--rise', Math.round(b.top - (c.top + c.height * 0.45)) + 'px');   // لين نص الرقم الأساسي
+  const k = dltN++ % 5; el.style.setProperty('--dx', [0, -130, 130, -65, 65][k] + 'px');
+  el.addEventListener('animationend', () => el.remove());
+  box.appendChild(el);
+}
+
 // -------------------------------------------------------------- المخرّبين: فولو وهدايا توسّخ بكمية محددة
 // الكمية بنفس وحدات العدّاد (من مليون). الهدية تطيح سطل طين قدّام المكنسة ويتمدد منه الطين.
 let pendingDrops = 0;
@@ -151,6 +165,7 @@ function dirtAdd(amount, who, label, img = '', opt = {}) {
   const real = target > 0;   // انخصم كله من الرصيد؟ الحمّام يطلع بس ما يرش طين ولا يلغي العد التنازلي
   if (real) pendingDrops++;
   const pend = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount: showAmt, net, who, label, img }; if (real) pendingAdds.push(pend);   // للحفظ: لو انقطعت الصفحة قبل الرش يرجع يطلع
+  if (!opt.replay) floatDelta('+' + Math.round(showAmt).toLocaleString('en-US'), 'bad');
   play('announce-bad', { gap: 250, vol: 0.75 }); play('toilet-up', { gap: 150, vol: 0.9, jitter: 0.1 });
   const fxd = store.toilet(p.x, p.z, size, reachM, () => {
     if (real) { pendingDrops--; const pi = pendingAdds.indexOf(pend); if (pi >= 0) pendingAdds.splice(pi, 1); pend.at = Date.now(); recentAdds.push(pend); }   // لين تنحفظ الأرضية بعد الرش
@@ -237,6 +252,7 @@ function helpClean(amount, who, label, img = '', shape = 'bot', opt = {}) {
   const all = amount === 'all';
   if (all) play('lion', { gap: 500 }); else { play('bot-spawn', { gap: 150, vol: 0.8, jitter: 0.1 }); play('announce-good', { gap: 250, vol: 0.7 }); }
   const amt = all ? 'الكل' : '-' + Math.round(amount).toLocaleString('en-US');
+  if (!opt.replay) floatDelta(all ? 'تنظيف الكل' : amt, 'good');
   let units = all ? Infinity : Math.max(1, Math.round(amount / unit));
   if (!all && !opt.replay) {
     // أكبر من الوساخة الباقية (بعد اللي حاجزينه المساعدين الثانيين)؟ الزيادة رصيد بالسالب
