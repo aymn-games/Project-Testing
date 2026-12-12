@@ -99,7 +99,7 @@
                         var ph = plates[i].clientHeight;
                         if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه حتى الاسم وحركته ما يدخلون تحت ×
-                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
+                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + (parseFloat(pl.dataset.w) * 0.94) + '% - ' + X_SIZE + 'px)'; }
                     }
                     AGP.playerCard.fitAllNames(ref.current);
                     if (props.onKick && plates[0] && boxRef.current) {
@@ -126,7 +126,7 @@
                     h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }))) : null;
                 return h('div', {
                     ref: ref,
-                    style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
+                    style: { width: '100%', minWidth: 0, minHeight: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
                 }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0 } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick

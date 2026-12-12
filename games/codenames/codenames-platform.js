@@ -110,7 +110,7 @@
                         var ph = plates[i].clientHeight;
                         if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(13, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه (مو padding) حتى الاسم وحركته ما يدخلون تحت ×
-                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
+                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + (parseFloat(pl.dataset.w) * 0.94) + '% - ' + X_SIZE + 'px)'; }
                     }
                     AGP.playerCard.fitAllNames(ref.current);
                     // × على الطرف الداخلي (يمين، داخل صندوق LTR) للوح الاسم، بمنتصفه عمودياً
@@ -137,7 +137,7 @@
                     h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }))) : null;
                 return h('div', {
                     ref: ref,
-                    style: { flex: 1, minWidth: 0, height: FRAME_CARD_HEIGHT, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr' }
+                    style: { flex: 1, minWidth: 0, minHeight: FRAME_CARD_HEIGHT, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr' }
                 }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0 } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick

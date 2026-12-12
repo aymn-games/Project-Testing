@@ -727,7 +727,7 @@ function renderLobby(){const n=G.lobby.length;$('elCount').textContent=n;$('star
       fc.appendChild(box);w.appendChild(fc);
       const pl=box.querySelector('[data-agp-pcard-name="1"]');
       if(pl){const ph=pl.clientHeight;if(ph){pl.style.fontSize=Math.max(9,Math.min(14,Math.round(ph*.65)))+'px';pl.style.lineHeight='1.2';}
-        pl.style.width='calc('+pl.style.width+' - 24px)';
+        pl.style.width='calc('+(parseFloat(pl.style.width)*0.94)+'% - 24px)';
         const b=box.getBoundingClientRect(),r=pl.getBoundingClientRect();x.classList.add('on-frame');x.style.left=Math.round(r.right-b.left)+'px';x.style.top=Math.round(r.top-b.top+r.height/2-12)+'px';box.appendChild(x);}
       return;}
     chip.append(av,nm,x);w.appendChild(chip);list.appendChild(w);});

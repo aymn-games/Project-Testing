@@ -856,8 +856,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             /* Framed card: height is fixed (matches the frameless card's
              * height), width varies per frame's design — see
              * computeLayout/renderFramedHtml below. */
+            // بدون قص: أي زخرفة أطول من ارتفاع البطاقة (تاج، نار، أذن) تطلع كاملة
+            // فوقها وتحتها بدل ما تنقص. حجم البطاقة نفسه ما يتغير فالترتيب يبقى.
             '.agp-pcard-tpl{display:inline-block;position:relative;',
-            'overflow:hidden;flex-shrink:0;vertical-align:middle;}',
+            'overflow:visible;flex-shrink:0;vertical-align:middle;}',
             '.agp-pcard-tpl-avatar{position:absolute;border-radius:50%;',
             'object-fit:cover;background:#5a2585;z-index:1;}',
             '.agp-pcard-tpl-avatar--fallback{display:flex;align-items:center;justify-content:center;',
@@ -1124,7 +1126,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var targetHeightPx = LOBBY_CARD_HEIGHT_PX;
         // fullFrame (الدخوليات): الإطار كامل بدون قص — البطاقة بطول صورة الإطار الطبيعي
         // بدل الارتفاع الثابت حق اللوبي، فما ينقص تاج أو أذن أو زخرفة من فوق أو تحت.
-        if (opts && opts.fullFrame) targetHeightPx = Math.round(tpl.contentHeight * targetWidthPx / tpl.canvasW * 100) / 100;
+        var naturalHeightPx = Math.round(tpl.contentHeight * targetWidthPx / tpl.canvasW * 100) / 100;
+        if (opts && opts.fullFrame) targetHeightPx = naturalHeightPx;
+        // باللوبي بعد: الإطار الأطول من ارتفاع البطاقة ما ينقص — البطاقة تطول على
+        // قد رسمته كاملة. (alignBottom له ترتيبه الخاص: الزيادة تطلع فوق بـoverflowTop.)
+        else if (!tpl.alignBottom && naturalHeightPx > targetHeightPx) targetHeightPx = naturalHeightPx;
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
         var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +

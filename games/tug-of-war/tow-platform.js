@@ -179,7 +179,7 @@
                 ) : '';
                 return React.createElement('div', {
                     ref: ref,
-                    style: { flex: 1, minWidth: 0, height: FRAME_CARD_HEIGHT, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr' }
+                    style: { flex: 1, minWidth: 0, minHeight: FRAME_CARD_HEIGHT, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr' }
                 }, React.createElement('div', { style: { lineHeight: 0 }, dangerouslySetInnerHTML: { __html: html } }));
             };
         }

@@ -128,7 +128,7 @@
                         var ph = plates[i].clientHeight;
                         if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه حتى الاسم ما يدخل تحت ×
-                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
+                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + (parseFloat(pl.dataset.w) * 0.94) + '% - ' + X_SIZE + 'px)'; }
                     }
                     AGP.playerCard.fitAllNames(root);
                     if (props.onKick && plates[0]) {

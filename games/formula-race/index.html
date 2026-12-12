@@ -400,7 +400,7 @@ body[data-phase="lobby"] .tower,body[data-phase="lobby"] .perks,body[data-phase=
 .el-kw-v{align-self:stretch;text-align:center;box-sizing:border-box;padding:10px 22px;border-radius:999px;background:#a78bfa14;border:1.5px dashed #a78bfa;font-size:clamp(24px,3vw,36px);font-weight:700;line-height:1.2;color:#a78bfa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .el-list{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:clamp(12px,1.6vw,20px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:54px;align-items:center;align-content:start;gap:10px}
 .el-list::-webkit-scrollbar{display:none}
-.el-list.framed{grid-auto-rows:100px;gap:6px 10px}
+.el-list.framed{grid-auto-rows:minmax(100px,auto);gap:6px 10px}
 .el-empty{grid-column:1/-1;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:#8a8596;font-size:14px;font-weight:500;text-align:center;padding:20px}
 .el-p{min-width:0;height:100%;display:flex;align-items:center;position:relative}
 .el-p.new{animation:elRise .4s cubic-bezier(.2,1.3,.4,1) both}
@@ -410,7 +410,7 @@ body[data-phase="lobby"] .tower,body[data-phase="lobby"] .perks,body[data-phase=
 .el-nm{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .el-x{width:30px;height:30px;flex-shrink:0;border:none;background:transparent;padding:0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s,transform .2s}
 .el-x:hover{opacity:1;transform:scale(1.15)}
-.el-frame{width:100%;height:100px;display:flex;justify-content:center;align-items:center;direction:ltr;overflow:visible;line-height:0}
+.el-frame{width:100%;min-height:100px;display:flex;justify-content:center;align-items:center;direction:ltr;overflow:visible;line-height:0}
 .el-p .el-x.on-frame{position:absolute;top:2px;left:2px;z-index:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
 .el-actions{flex-shrink:0;display:flex;justify-content:center;align-items:center;gap:10px;padding:clamp(10px,2vh,18px) 0 6px}
 .el-go{flex:1;max-width:400px;height:clamp(52px,6.5vh,62px);border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;font:700 clamp(17px,1.6vw,20px) 'IBM Plex Sans Arabic',sans-serif;box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:filter .2s,transform .15s}

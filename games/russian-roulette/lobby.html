@@ -214,7 +214,7 @@ class Component extends DCLogic {
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
       gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,isFull:pl.length>=t.max,empty:!pl.length,
-        cols:S.narrow?'repeat(2,minmax(0,1fr))':'repeat(5,minmax(0,1fr))', rowH:anyFramed?'78px':'54px', gap:anyFramed?'6px 10px':'10px',
+        cols:S.narrow?'repeat(2,minmax(0,1fr))':'repeat(5,minmax(0,1fr))', rowH:anyFramed?'minmax(78px,auto)':'54px', gap:anyFramed?'6px 10px':'10px',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
