@@ -35,7 +35,10 @@
     40% { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 0) scale(1); }
     100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(var(--rise, 90px) * -1)) scale(.82); }
   }
-  @keyframes up { 0% { transform: scale(1.35); color: #ff6b3d; } 100% { transform: scale(1); color: #fff; } }
+  @keyframes up { 0% { transform: scale(1.35); color: #ff6b3d; } 100% { transform: scale(1); } }
+  /* العدّاد بالسالب = رصيد لصالح المذيع: أخضر */
+  #count { transition: color .4s; }
+  #count.neg { color: #35f08a; -webkit-text-stroke-color: #0b3a22; text-shadow: 0 5px 0 #0b3a22, 0 0 26px rgba(53,240,138,.55), 0 10px 24px rgba(0,0,0,.55); }
   #counter small { display: block; margin-top: 6px; font-family: "Rubik", sans-serif; font-weight: 800; font-size: clamp(14px, 1.8vw, 20px); letter-spacing: 4px; color: #fff; direction: ltr; -webkit-text-stroke: 4px #3b2412; paint-order: stroke fill; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
 
   /* إعلان بنص الشاشة: نص فقط بدون كرت — أحمر مخرّب، أخضر مساعد */

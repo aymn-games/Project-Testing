@@ -778,6 +778,7 @@ function hud(force) {
   const el = $('count');
   if (shown >= 0 && val > shown) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
   shown = val; el.textContent = val.toLocaleString('en-US');
+  el.classList.toggle('neg', val < 0);   // بالسالب = لصالحه
   // كل 50,000 تنقص من العدّاد: صوت عملات
   const m = Math.floor(Math.max(0, val) / 50000);
   if (mileMark >= 0 && m < mileMark && !won) play('milestone', { gap: 400, vol: 0.7 });
