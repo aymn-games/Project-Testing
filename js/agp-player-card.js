@@ -1168,7 +1168,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
         // printedName: الاسم مطبوع بصورة الإطار نفسها — لا نكتب اسم اللاعب فوقه.
         // اللوح يبقى عنصر فاضي بنفس المكان، عشان زر × (mountKick) يلقى طرفه.
-        var nameHtml = tpl.printedName ? '<span class="agp-pcard-tpl-name agp-pcard-tpl-name--printed" style="' + nameStyle + '"></span>' :
+        var nameHtml = tpl.printedName ? '<span class="agp-pcard-tpl-name agp-pcard-tpl-name--printed" data-agp-pcard-name="1" style="' + nameStyle + '"></span>' :
             '<span class="agp-pcard-tpl-name" data-agp-pcard-name="1" style="' + nameStyle + '">' +
             '<span class="agp-pcard-name-inner"' +
             (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx)) + '"' : '') + '>' +
