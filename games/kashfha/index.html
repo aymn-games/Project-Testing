@@ -294,11 +294,14 @@ class Component extends DCLogic {
     this.attachRemote(); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); removeEventListener('storage',this.onStore); removeEventListener('focus',this.onFocus); removeEventListener('agp:stream-ended',this.onFocus); clearTimeout(this.tt); clearTimeout(this.t1); clearTimeout(this.t2); this.rc?.detach(); }
   // التحكم عن بعد (js/agp-remote-control.js): متحكم يحدده المذيع يغيّر الإعدادات ويبدأ المباراة — من جواله أو بأوامر الشات
-  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC) return;
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC) return; const self=this;
     const rows=SETTINGS.flatMap(s=>s.rows).filter(r=>r.type!=='multi');
     this.rc=RC.attach({ game:'kashfha', page:'الإعدادات', connect:KS.connect,
       status:()=>(this.state.live?'🟢 متصل بالبث':'🔴 غير متصل بالبث')+' · الفئات: '+this.state.values.cats.length+' من '+CATS.length, commands:[
-      ...RC.settingsCommands(SETTINGS,{get:k=>this.state.values[k],set:(k,v)=>this.set(k,v)}),
+      // كل صفوف الشاشة (ومنها الفئات) بنفس أقسامها
+      ...RC.matchSettings(SETTINGS.flatMap(sec=>sec.rows.map(r=>({...r,section:sec.title,label:r.type==='multi'?'الفئات':r.label,hint:r.type==='multi'?r.label:r.hint}))),{get:k=>this.state.values[k],set:(k,v)=>this.set(k,v)}),
+      { names:['كل الفئات','الكل'], get label(){ return self.state.values.cats.length===CATS.length?'✓ كل الفئات (رجّعها لفئة وحدة)':'تحديد كل الفئات'; }, section:'الفئات', icon:'☑',
+        run:()=>{ const v=this.state.values.cats, all=v.length===CATS.length; this.set('cats',all?[v[0]]:CATS.map((_,k)=>k)); return all?'رجعت لفئة وحدة':'تم تحديد كل الفئات ('+CATS.length+')'; } },
       { names:['الاعدادات','الإعدادات'], desc:'يعرض الإعدادات الحالية', phone:false, run:()=>{ const V=this.state.values;
         return rows.filter(r=>r.rc).map(r=>r.label+': '+RC.describe(r,V[r.key])).join(' · ')+' · الفئات: '+V.cats.length; } },
       { names:['ابدأ','ابدا','بدء','لوبي'], desc:'يحفظ الإعدادات ويفتح اللوبي', label:'ابدأ — افتح اللوبي', tone:'primary', run:()=>{

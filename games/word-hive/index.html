@@ -225,13 +225,26 @@ const SHARED = AGPSharedPrefs.bind({keyword:'keyword'});
 
 class Component extends DCLogic {
   state = { values:SHARED.fill(WHSettings.sanitize(WH.readJSON(WH.keys.setup, null))), live:!!WH.getSavedConnection(), narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
-  componentDidMount(){ SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ this.attachRemote(); SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // حالة الاتصال من مكتبة الألعاب — تتحدث فوراً لو اتصل/قطع من تبويب المكتبة
     this.onStore=e=>{ if(!e.key||e.key==='agp:agp-stream-connection') this.setState({live:!!WH.getSavedConnection()}); }; addEventListener('storage',this.onStore);
     this.onFocus=()=>this.setState({live:!!WH.getSavedConnection()}); addEventListener('focus',this.onFocus);
     addEventListener('agp:stream-ended',this.onFocus); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); removeEventListener('storage',this.onStore); removeEventListener('focus',this.onFocus); removeEventListener('agp:stream-ended',this.onFocus); clearTimeout(this.tt); clearTimeout(this.t1); clearTimeout(this.t2); }
   set(k,v){ this.setState(s=>({values:{...s.values,[k]:v}})); }
+  // التحكم عن بعد (js/agp-remote-control.js): صفوف الإعدادات الأساسية نفسها (wh-settings) + «الدخول للوبي»
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC) return;
+    const rows=[WHSettings.JOIN,{title:'المباراة',rows:WHSettings.SECTIONS[0].rows}].flatMap(sec=>sec.rows.map(r=>({...r,section:sec.title})));
+    const byKey=Object.fromEntries(rows.map(r=>[r.key,r]));
+    RC.attach({ game:'word-hive', page:'الإعدادات',
+      status:()=>this.state.live?'🟢 متصل بالبث':'🔴 غير متصل بالبث',
+      commands:[{ names:['ابدأ','ابدا','اللوبي'], label:'الدخول للوبي', desc:'يحفظ الإعدادات ويفتح اللوبي', tone:'primary', icon:'▶', run:()=>{
+        if(this.state.connOpen) return null; let err=null; const tm=this.toastMsg; this.toastMsg=t=>{ err=t; tm.call(this,t); };
+        try{ this.renderVals().start(); } finally{ this.toastMsg=tm; } return err?{ok:false,msg:err}:'تم — جارٍ فتح اللوبي'; } }]
+      .concat(RC.matchSettings(rows,{
+        get:k=>{ const r=byKey[k], v=this.state.values[k]; return r.type==='choice'?Math.max(0,r.values.indexOf(v)):v; },
+        set:(k,v)=>{ const r=byKey[k]; this.set(k,r.type==='choice'?r.values[v]:v); }
+      })) }); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2600); }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }
 
