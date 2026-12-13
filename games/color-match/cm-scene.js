@@ -689,12 +689,7 @@ export function createStage(container, getFrame, opts) {
             const id = any(busy.length ? busy : ids);
             return R < 0.65 ? { type: 'close', id, dur: 4.4 } : { type: 'canvas', id, dur: 4.6 };
         }
-        if (stage === 'reveal') {
-            const top = list.filter(p => p.last != null).sort((a, b) => b.last - a.last).slice(0, 3).map(p => p.id);
-            if (R < 0.2) return { type: 'wide', dur: 4.5 };
-            const id = any(Math.random() < 0.55 && top.length ? top : ids);
-            return R < 0.6 ? { type: 'canvas', id, dur: 4.6 } : { type: 'close', id, dur: 4 };
-        }
+        if (stage === 'reveal') return { type: 'far', dur: 999 };   // وقت بطاقات النتيجة: لقطة من بعيد ثابتة (الصفحة تغبّشها)
         if (stage === 'final') {
             const win = (G && G.result ? G.result.winners : []).filter(id => actors.has(id));
             if (R < 0.3) return { type: 'wide', dur: 4.5 };
@@ -706,11 +701,12 @@ export function createStage(container, getFrame, opts) {
     const _n = new THREE.Vector3(), _c = new THREE.Vector3();
     function aimShot(dt) {
         const a = shot.id && actors.get(shot.id), k = Math.min(1, shot.t / shot.dur);
-        if (shot.type === 'wide' || !a) {
-            const orbit = Math.sin(T0 * 0.05) * 0.16, d = wide.pos.clone().sub(wide.look);
+        if (shot.type === 'wide' || shot.type === 'far' || !a) {
+            const far = shot.type === 'far', orbit = Math.sin(T0 * 0.05) * 0.16, d = wide.pos.clone().sub(wide.look);
             d.applyAxisAngle(_v1.set(0, 1, 0), orbit);
-            wantPos.copy(wide.look).add(d.multiplyScalar(1 - 0.04 * Math.sin(T0 * 0.11)));
-            wantLook.copy(wide.look); return 34;
+            wantPos.copy(wide.look).add(d.multiplyScalar((far ? 1.55 : 1) * (1 - 0.04 * Math.sin(T0 * 0.11))));
+            if (far) wantPos.y += 1.5;
+            wantLook.copy(wide.look); return far ? 40 : 34;
         }
         // اتجاه الكاميرا: من اللاعب ناحية اللقطة العامة، مع زاوية جانبية ثابتة للقطة
         _n.set(wide.pos.x - a.G.position.x, 0, wide.pos.z - a.G.position.z).normalize().applyAxisAngle(_v1.set(0, 1, 0), shot.side);
@@ -822,7 +818,7 @@ export function createStage(container, getFrame, opts) {
             }
             a.rig.bones.Head.getWorldPosition(a.head);
             // حجم اللافتة على قد بعدها عن الكاميرا (حجم ثابت تقريباً بالشاشة)، وباللقطات القريبة بس اسم اللي بالكادر
-            const near = shot.type !== 'wide', tk = Math.max(0.3, Math.min(a.tagK || 1.45, camPos.distanceTo(a.head) * 0.14));
+            const near = shot.type !== 'wide' && shot.type !== 'far', tk = Math.max(0.3, Math.min(a.tagK || 1.45, camPos.distanceTo(a.head) * 0.14));
             a.tag.visible = a.badge.visible = a.stage !== 'reveal' && (!near || shot.id === a.id);   // بالكشف: بطاقات النتيجة تعرض الاسم والصورة
             a.tag.scale.set(tk, tk * 112 / 512, 1);
             // الدائرة فوق الاسم بشوي (الاسم فوق الكاب)

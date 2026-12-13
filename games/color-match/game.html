@@ -146,7 +146,8 @@ body.has3d .rk { grid-template-columns: 34px minmax(0,1fr) 92px; }
 body.has3d .rk .bar { display: none; }
 
 /* بطاقات نتيجة الجولة: فوق الشعار الأصلي، وتحته بطاقة لكل لاعب (صورته، الشعار بألوانه، نسبة التطابق)
-   مرتّبة من الأعلى تقييم للأقل (من اليمين وفوق) وتطلع بنفس الترتيب، والأول بإطار ذهبي */
+   مرتّبة من الأعلى تقييم للأقل (من اليمين وفوق) وتطلع بنفس الترتيب، والأول بإطار ذهبي.
+   وقتها المرسم ورا لقطة من بعيد مغبّشة */
 .rv { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(10px,1.8vh,18px); }
 .rv-ref { flex: none; display: flex; align-items: center; gap: clamp(14px,1.6vw,22px); padding: 12px 22px 12px 14px; border-radius: 24px; background: rgba(18,12,26,.78); border: 1.5px solid rgba(253,230,138,.45); box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 40px rgba(251,191,36,.12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: popIn .5s ease both; }
 .rv-refimg { width: clamp(96px, 17vh, 180px); aspect-ratio: 1; padding: 10px; box-sizing: border-box; border-radius: 18px; background: #fbfaf6; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
@@ -159,25 +160,29 @@ body.has3d .rk .bar { display: none; }
 .rv.many .rv-ref { padding: 8px 16px 8px 10px; border-radius: 18px; }
 .rv.many .rv-refimg { width: clamp(64px, 11vh, 110px); padding: 6px; border-radius: 12px; }
 .rv.many .rv-reft b { font-size: clamp(18px,1.8vw,26px); }
-/* بطاقة لاعب بالطول، صلبة بلون ناعم: صورته، اسمه، تقييمه، والشعار اللي لوّنه — كلها بعمود واحد */
-.rc { --w: 180px; position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--w) * .045); padding: calc(var(--w) * .08) calc(var(--w) * .07) calc(var(--w) * .08); box-sizing: border-box; border-radius: calc(var(--w) * .1); background: linear-gradient(180deg, #fbf9ff 0%, #ece6f8 100%); border: max(1.5px, calc(var(--w) * .012)) solid #ffffff; box-shadow: 0 0 0 1px rgba(120,100,170,.25), 0 calc(var(--w) * .06) calc(var(--w) * .14) rgba(10,6,20,.45), inset 0 -3px 0 rgba(120,100,170,.12); color: #2a2140; animation: rcIn .6s cubic-bezier(.2,1.3,.4,1) both; animation-delay: var(--d, 0s); }
-@keyframes rcIn { from { opacity: 0; transform: translateY(26px) scale(.85) rotateX(30deg); } }
-.rc-top { position: relative; width: calc(var(--w) * .5); aspect-ratio: 1; flex: none; }
-.rc-av { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #d9d0ee; box-shadow: 0 0 0 max(2px, calc(var(--w) * .025)) #fff, 0 0 0 max(3px, calc(var(--w) * .04)) var(--sc, #b9a8f5), 0 4px 12px rgba(60,40,100,.3); font: 800 calc(var(--w) * .22) 'IBM Plex Sans Arabic', sans-serif; color: #4b3a78; }
+/* بطاقة لاعب بالعرض، صلبة بلون ناعم: صورته يمين، اسمه وتقييمه بالنص، والشعار اللي لوّنه يسار */
+.rc { --w: 300px; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--w) * .045); padding: calc(var(--w) * .045) calc(var(--w) * .05); box-sizing: border-box; border-radius: calc(var(--w) * .06); background: linear-gradient(180deg, #fbf9ff 0%, #ece6f8 100%); border: max(1.5px, calc(var(--w) * .007)) solid #ffffff; box-shadow: 0 0 0 1px rgba(120,100,170,.25), 0 calc(var(--w) * .03) calc(var(--w) * .07) rgba(10,6,20,.45), inset 0 -3px 0 rgba(120,100,170,.12); color: #2a2140; animation: rcIn .6s cubic-bezier(.2,1.3,.4,1) both; animation-delay: var(--d, 0s); }
+@keyframes rcIn { from { opacity: 0; transform: translateY(20px) scale(.9); } }
+.rc-top { position: relative; width: calc(var(--w) * .26); aspect-ratio: 1; flex: none; }
+.rc-av { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #d9d0ee; box-shadow: 0 0 0 max(2px, calc(var(--w) * .012)) #fff, 0 0 0 max(3px, calc(var(--w) * .022)) var(--sc, #b9a8f5), 0 4px 12px rgba(60,40,100,.3); font: 800 calc(var(--w) * .11) 'IBM Plex Sans Arabic', sans-serif; color: #4b3a78; }
 .rc-av img, .rc-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rc-pos { position: absolute; bottom: -6%; inset-inline-end: -12%; min-width: calc(var(--w) * .18); height: calc(var(--w) * .18); padding: 0 3px; box-sizing: border-box; border-radius: 99px; display: grid; place-items: center; background: #4b3a78; border: max(1.5px, calc(var(--w) * .014)) solid #fff; font: 800 max(10px, calc(var(--w) * .095))/1 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
-.rc-nm { width: 100%; margin-top: calc(var(--w) * .02); text-align: center; font: 800 max(11px, calc(var(--w) * .12))/1.25 'IBM Plex Sans Arabic', sans-serif; color: #2a2140; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc-pct { display: flex; align-items: baseline; justify-content: center; gap: 1px; direction: ltr; padding: calc(var(--w) * .02) calc(var(--w) * .09); border-radius: 99px; background: var(--sc, #b9a8f5); font: 800 max(12px, calc(var(--w) * .13))/1.15 'IBM Plex Sans Arabic', sans-serif; color: #1f1630; font-variant-numeric: tabular-nums; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); }
+.rc-pos { position: absolute; bottom: -6%; inset-inline-end: -10%; min-width: calc(var(--w) * .09); height: calc(var(--w) * .09); padding: 0 3px; box-sizing: border-box; border-radius: 99px; display: grid; place-items: center; background: #4b3a78; border: max(1.5px, calc(var(--w) * .007)) solid #fff; font: 800 max(10px, calc(var(--w) * .048))/1 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
+.rc-info { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--w) * .02); }
+.rc-nm { max-width: 100%; font: 800 max(11px, calc(var(--w) * .068))/1.25 'IBM Plex Sans Arabic', sans-serif; color: #2a2140; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-pct { display: flex; align-items: baseline; gap: 1px; direction: ltr; padding: calc(var(--w) * .008) calc(var(--w) * .04); border-radius: 99px; background: var(--sc, #b9a8f5); font: 800 max(12px, calc(var(--w) * .072))/1.15 'IBM Plex Sans Arabic', sans-serif; color: #1f1630; font-variant-numeric: tabular-nums; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); }
 .rc-pct small { font-size: .6em; font-weight: 700; opacity: .8; }
-.rc-logo { width: 84%; flex: none; aspect-ratio: 1; margin-top: calc(var(--w) * .01); padding: calc(var(--w) * .05); box-sizing: border-box; border-radius: calc(var(--w) * .07); background: #fff; box-shadow: 0 0 0 1px rgba(120,100,170,.18), 0 2px 6px rgba(60,40,100,.12); }
-.rc.g1 { background: linear-gradient(180deg, #fffaf0 0%, #fbe7b4 100%); box-shadow: 0 0 0 1px rgba(214,158,46,.55), 0 0 30px rgba(251,191,36,.45), 0 calc(var(--w) * .06) calc(var(--w) * .14) rgba(10,6,20,.45); }
-.rc.g1 .rc-av { box-shadow: 0 0 0 max(2px, calc(var(--w) * .025)) #fff, 0 0 0 max(3px, calc(var(--w) * .045)) #f5c542, 0 4px 14px rgba(180,120,20,.35); }
+.rc-logo { width: calc(var(--w) * .3); flex: none; aspect-ratio: 1; padding: calc(var(--w) * .022); box-sizing: border-box; border-radius: calc(var(--w) * .035); background: #fff; box-shadow: 0 0 0 1px rgba(120,100,170,.18), 0 2px 6px rgba(60,40,100,.12); }
+.rc.g1 { background: linear-gradient(180deg, #fffaf0 0%, #fbe7b4 100%); box-shadow: 0 0 0 1px rgba(214,158,46,.55), 0 0 30px rgba(251,191,36,.45), 0 calc(var(--w) * .03) calc(var(--w) * .07) rgba(10,6,20,.45); }
+.rc.g1 .rc-av { box-shadow: 0 0 0 max(2px, calc(var(--w) * .012)) #fff, 0 0 0 max(3px, calc(var(--w) * .024)) #f5c542, 0 4px 14px rgba(180,120,20,.35); }
 .rc.g1 .rc-pos { background: linear-gradient(180deg, #fde68a, #f59e0b); animation: popIn .5s ease both; animation-delay: var(--d2, 0s); }   /* التاج مكان المركز */
-.rv-grid.tiny .rc { gap: 3px; padding: 6px 4px 5px; border-radius: 10px; }
-.rv-grid.tiny .rc-logo { border-radius: 5px; padding: 3px; }
+.rv-grid.tiny .rc { gap: 4px; padding: 4px 5px; border-radius: 9px; }
+.rv-grid.tiny .rc-logo { border-radius: 5px; padding: 2px; }
 body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #play .stagebox.revealing > * { position: relative; z-index: 1; }
 #play .stagebox.revealing { max-width: none; }
+/* لحظة النتيجة: المرسم لقطة من بعيد ومغبّش ورا البطاقات */
+#stage canvas { transition: filter .9s ease, transform .9s ease; }
+body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); transform: scale(1.04); }
 #play:has(.stagebox.revealing) .top { display: none; }   /* رقم الجولة صار ببطاقة الشعار الأصلي */
 </style>
 <link rel="stylesheet" href="cm-soft.css">
@@ -352,7 +357,7 @@ body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: n
             if ($('againBtn')) $('againBtn').onclick = function () { net.send({ t: 'again' }); };
         }
         if (k === 'paint') renderProgress(G);
-        box.classList.toggle('revealing', k === 'reveal');
+        box.classList.toggle('revealing', k === 'reveal'); document.body.classList.toggle('revealing', k === 'reveal');
         if (k === 'reveal') renderReveal(G);
         if (k === 'final') { renderFinal(G); reportPoints(G); }
         tickClock();
@@ -412,14 +417,14 @@ body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: n
         var gap = n > 30 ? 6 : n > 16 ? 8 : 12; g.style.setProperty('--gap', gap + 'px');
         var W = g.clientWidth, H = g.clientHeight, best = { w: 0, c: 1 };
         function apply(w, c) {
-            g.classList.toggle('tiny', w < 100);
+            g.classList.toggle('tiny', w < 170);
             g.style.gridTemplateColumns = 'repeat(' + c + ', ' + w + 'px)';
             Array.prototype.forEach.call(g.children, function (el) { el.style.setProperty('--w', w + 'px'); });
             var rows = Math.ceil(n / c), h = g.firstChild.offsetHeight;
             return { h: h, fits: rows * h + gap * (rows - 1) <= H && c * w + gap * (c - 1) <= W };
         }
         // عدد الأعمدة: من القليل للكثير، وأول عدد يتسع فيه الكل (بالقياس الفعلي) هو الأكبر مقاساً
-        var wOf = function (c) { return Math.max(30, Math.floor(Math.min((W - gap * (c - 1)) / c, 250))); };
+        var wOf = function (c) { return Math.max(60, Math.floor(Math.min((W - gap * (c - 1)) / c, 420))); };
         for (var c = 1; c <= n; c++) {
             best = { w: wOf(c), c: c };
             if (apply(best.w, c).fits) break;
@@ -427,7 +432,7 @@ body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: n
         // صفوف متوازنة: نفس عدد الصفوف بأقل أعمدة (14 = صفين × 7 بدل 11 + 3)، والمقاس يكبر لو فيه مجال
         var rows = Math.ceil(n / best.c), bc = Math.ceil(n / rows);
         if (bc < best.c) { var bw = wOf(bc); while (bw > best.w && !apply(bw, bc).fits) bw -= 2; best = { w: Math.max(bw, best.w), c: bc }; }
-        for (var k = 0; k < 60 && best.w > 30 && !apply(best.w, best.c).fits; k++) best.w -= 2;   // ضمان أخير
+        for (var k = 0; k < 60 && best.w > 60 && !apply(best.w, best.c).fits; k++) best.w -= 2;   // ضمان أخير
     }
     addEventListener('resize', fitCards);
     function countUp(el, to, ms) {
@@ -454,8 +459,8 @@ body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: n
             var d = 0.4 + i * step, top = pos === 1 && p.last > 0;   // تطلع بنفس الترتيب: الأعلى تقييم أول
             return '<div class="rc' + (top ? ' g1' : '') + '" data-id="' + esc(p.id) + '" data-s="' + p.last + '" data-d="' + d + '" style="--d:' + d + 's;--d2:' + (d + 0.5) + 's;--sc:' + scoreColor(p.last) + '' + '">' +
                 '<div class="rc-top"><span class="rc-av">' + avatarHtml(p) + '</span><span class="rc-pos">' + (top ? '👑' : pos) + '</span></div>' +
-                '<div class="rc-nm" title="' + esc(p.name) + '">' + esc(p.name) + '</div>' +
-                '<div class="rc-pct"><b>0</b><small>%</small></div>' +
+                '<div class="rc-info"><div class="rc-nm" title="' + esc(p.name) + '">' + esc(p.name) + '</div>' +
+                '<div class="rc-pct"><b>0</b><small>%</small></div></div>' +
                 '<div class="rc-logo">' + logoSvg(lg.svg, p.paint) + '</div></div>';
         }).join('');
         $('rvGrid').querySelectorAll('.rc-av img').forEach(function (im) { im.onerror = function () { this.parentNode.innerHTML = this.getAttribute('data-fb'); }; });
