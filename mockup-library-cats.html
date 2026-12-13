@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نموذج — تصنيفات مكتبة الألعاب</title>
+<style>
+:root{--bg:#050508;--line:rgba(190,168,240,.14);--line-2:rgba(190,168,240,.26);--text:#f2eff9;--text-2:#b4abca;--text-3:#837b98;--f:'Tajawal',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c1430,transparent),var(--bg);color:var(--text);font:400 15px/1.7 var(--f);direction:rtl;padding:32px 20px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:1.7rem}
+.sub{color:var(--text-2);margin:4px 0 22px}
+.note{font-size:.8rem;color:#ffd48a;border:1px dashed rgba(255,212,138,.4);border-radius:10px;padding:6px 12px;display:inline-block;margin-bottom:18px}
+
+/* التصنيفات العامة */
+.kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.kind{position:relative;text-align:right;border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;background:linear-gradient(160deg,hsla(var(--h),70%,60%,.12),rgba(255,255,255,.02));color:var(--text);font:inherit;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.kind:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.kind[aria-selected="true"]{border-color:hsla(var(--h),80%,70%,.7);box-shadow:0 10px 30px -14px hsla(var(--h),80%,55%,.9);background:linear-gradient(160deg,hsla(var(--h),70%,60%,.28),hsla(var(--h),70%,40%,.08))}
+.kind-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.kind-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:hsla(var(--h),70%,60%,.18);border:1px solid hsla(var(--h),70%,70%,.3)}
+.kind-n{font:700 1.5rem 'Cairo',var(--f);color:hsl(var(--h),85%,78%)}
+.kind-n small{font-size:.75rem;color:var(--text-3);font-weight:500;margin-right:3px}
+.kind b{display:block;font-size:1.05rem}
+.kind p{margin:3px 0 0;font-size:.82rem;color:var(--text-2);line-height:1.6}
+
+/* التصنيفات الحالية (تبقى تحت) */
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search{flex:0 0 240px;border:1px solid var(--line);border-radius:12px;padding:9px 14px;color:var(--text-3);background:rgba(255,255,255,.02)}
+.cat{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--text-2);font:500 .88rem var(--f)}
+.cat.on{color:#fff;background:linear-gradient(180deg,rgba(167,130,236,.35),rgba(116,72,200,.3));border-color:rgba(178,140,245,.55)}
+.cat small{font:600 .72rem 'Cairo';padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.08)}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.025);min-height:120px}
+.card .tag{font-size:.7rem;padding:2px 8px;border-radius:999px;background:hsla(var(--h),70%,60%,.18);color:hsl(var(--h),85%,80%)}
+.card b{display:block;margin:8px 0 2px}
+.card span.d{font-size:.78rem;color:var(--text-3)}
+
+@media(max-width:820px){.kinds{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="note">نموذج للمعاينة فقط — مو مربوط بالموقع</span>
+  <h1>مكتبة الألعاب</h1>
+  <p class="sub">ألعاب يلعبها جمهورك بالتعليقات والهدايا اختر لعبتك وابدأ</p>
+
+  <div class="kinds" role="tablist" aria-label="نوع اللعب" id="kinds">
+    <button class="kind" style="--h:270" role="tab" aria-selected="true" data-k="all">
+      <div class="kind-top"><span class="kind-ico">🎮</span><span class="kind-n">42<small>لعبة</small></span></div>
+      <b>كل الألعاب</b>
+      <p>كل ألعاب المنصة بمكان واحد، اختر اللي يناسب بثك.</p>
+    </button>
+    <button class="kind" style="--h:200" role="tab" aria-selected="false" data-k="chat">
+      <div class="kind-top"><span class="kind-ico">💬</span><span class="kind-n">37<small>لعبة</small></span></div>
+      <b>ألعاب الشات</b>
+      <p>جمهورك يلعب بالتعليقات والهدايا واللايكات، بدون ما يطلع من البث.</p>
+    </button>
+    <button class="kind" style="--h:145" role="tab" aria-selected="false" data-k="phone">
+      <div class="kind-top"><span class="kind-ico">📱</span><span class="kind-n">3<small>ألعاب</small></span></div>
+      <b>ألعاب الجوال</b>
+      <p>اللاعبين يدخلون من جوالاتهم بباركود أو رقم غرفة، وكل واحد يشوف دوره بالسر.</p>
+    </button>
+    <button class="kind" style="--h:30" role="tab" aria-selected="false" data-k="streamer">
+      <div class="kind-top"><span class="kind-ico">🎙️</span><span class="kind-n">2<small>لعبة</small></span></div>
+      <b>ألعاب الستريمر</b>
+      <p>أنت اللي تلعب وتتحكم، والجمهور يساعدك أو يخرّب عليك بالهدايا.</p>
+    </button>
+  </div>
+
+  <div class="tools">
+    <span class="search">🔍 ابحث عن لعبة</span>
+    <span class="cat on">كل الألعاب<small>42</small></span>
+    <span class="cat">♥ المفضلة<small>0</small></span>
+    <span class="cat">روليت<small>4</small></span>
+    <span class="cat">أسئلة وكلمات<small>15</small></span>
+    <span class="cat">تحديات<small>23</small></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+var G=[
+ ['ريبوت التنظيف','streamer'],['شخبليطة','streamer'],
+ ['المافيا','phone'],['برا السالفة','phone'],['محطة سهيل','phone'],
+ ['سفينة النجاة','chat'],['كوّن كلمة','chat'],['بلنتي','chat'],['الحلبة','chat'],['روليت الإقصاء','chat'],['شد الحبل','chat'],['كود نيمز','chat']
+];
+var L={chat:['ألعاب الشات',200],phone:['ألعاب الجوال',145],streamer:['ألعاب الستريمر',30]};
+function draw(k){document.getElementById('grid').innerHTML=G.filter(function(g){return k==='all'||g[1]===k}).map(function(g){var l=L[g[1]];return '<div class="card" style="--h:'+l[1]+'"><span class="tag">'+l[0]+'</span><b>'+g[0]+'</b><span class="d">وصف اللعبة…</span></div>'}).join('')}
+document.getElementById('kinds').addEventListener('click',function(e){var b=e.target.closest('.kind');if(!b)return;[].forEach.call(this.children,function(x){x.setAttribute('aria-selected',x===b)});draw(b.dataset.k)});
+draw('all');
+</script>
+</body>
+</html>
