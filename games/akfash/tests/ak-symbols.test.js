@@ -176,3 +176,19 @@ test('غلطة حرف وحدة بأي اسم طويل: إما ترجع لرمز�
     });
     assert.ok(checked > 1000, 'typos checked: ' + checked);
 });
+
+test('كل رمز له إيموجي (غير الثلاثة المرسومة) يطلع بصورة أبل من نفس مصدر المنصة، وما يتكرر', function () {
+    var Symbols = require('../core/ak-symbols');
+    var seen = {};
+    Symbols.SYMBOLS.forEach(function (s) {
+        if (s.assetType === 'svg') { assert.equal(s.appleAsset, null, s.key); return; }
+        assert.ok(s.emoji, 'emoji for ' + s.key);
+        assert.ok(s.appleAsset.indexOf(Symbols.APPLE_CDN) === 0 && /\/[0-9a-f-]+\.png$/.test(s.appleAsset), s.key + ' ' + s.appleAsset);
+        assert.ok(!seen[s.emoji], 'emoji repeated: ' + s.key + ' / ' + seen[s.emoji]);
+        seen[s.emoji] = s.key;
+    });
+    // نفس قاعدة اسم الملف بـjs/agp-apple-emoji.js
+    assert.ok(Symbols.BY_KEY.car.appleAsset.endsWith('/1f697.png'));
+    assert.ok(Symbols.BY_KEY.airplane.appleAsset.endsWith('/2708-fe0f.png'));
+    assert.ok(Symbols.BY_KEY.heart.appleAsset.endsWith('/2764-fe0f.png'));
+});
