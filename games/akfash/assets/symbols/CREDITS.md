@@ -2,7 +2,7 @@
 
 - ملفات `*.webp` بهذا المجلد: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) بنمط 3D، معدّلة (توسيط وتصغير وتحويل WebP) بـ`tools/akfash-symbols/fluent.py`. رخصتها MIT، ونصها تحت.
 - `dallah.svg` و`kingdomtower.svg` و`cone.svg` (والملفات `.svg` الباقية): رسومات أصلية للمشروع من `tools/akfash-symbols/art.js`.
-- الصور مو صور أبل، ولا تنعرض على إنها منها.
+- الملفات بهذا المجلد مو صور أبل. اللعبة تعرض إيموجي أبل من نفس مصدر الموقع (`emoji-datasource-apple` عبر jsDelivr، مثل `js/agp-apple-emoji.js`) بدون ما تنحفظ هنا، وملفات `*.webp` هي البديل لو ما انحمّلت.
 
 ## MIT License — Microsoft Fluent Emoji
 

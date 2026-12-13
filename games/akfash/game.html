@@ -51,34 +51,46 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 @keyframes slideUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px) scale(.97)}}
 @keyframes popOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9)}}
 @keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.86);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
-.akh-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:rgba(5,4,10,.78);backdrop-filter:blur(10px);animation:fade .3s ease}
-.akh{width:min(1100px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:clamp(20px,2.6vw,40px);border-radius:30px;background:rgba(14,12,22,.97);border:2.5px solid rgba(167,139,250,.35);box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 90px rgba(124,58,237,.2);animation:pop .5s cubic-bezier(.2,1.2,.4,1)}
-.akh-title{text-align:center;font:800 clamp(32px,3vw,46px) 'IBM Plex Sans Arabic',sans-serif;color:#fff}
-.akh-scene{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,40px);margin:clamp(14px,2vw,26px) 0}
-.akh-col{display:flex;flex-direction:column;align-items:center;gap:10px}
-.akh-mid .akc{box-shadow:0 0 0 4px rgba(255,255,255,.08),0 20px 50px rgba(0,0,0,.5)}
-.akh-name{font:800 22px 'IBM Plex Sans Arabic'}
-.akh-shared{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);font:700 17px 'IBM Plex Sans Arabic';color:#e7e3ef}
-.akh-shared img{width:30px;height:30px}
-.akh-shared b{color:var(--c);font-weight:800}
-.akh-lines{display:flex;flex-direction:column;gap:12px;max-width:720px;margin:0 auto 18px}
-.akh-lines>div{display:flex;align-items:center;gap:14px;font:700 20px/1.5 'IBM Plex Sans Arabic';color:#f4f2f8}
-.akh-n{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 18px 'IBM Plex Sans Arabic';color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7)}
-.akh-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 auto;max-width:760px;padding:14px 20px;border-radius:18px;background:rgba(251,191,36,.09);border:2px solid rgba(251,191,36,.45);font:700 18px/1.6 'IBM Plex Sans Arabic';color:#f1ecdc;text-align:center}
-.akh-note b{color:#fbbf24;font-weight:800}
-.akh-note em{font-style:normal;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:800}
-.akh-btns{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:clamp(18px,2vw,28px)}
-.akh-btn{height:66px;min-width:260px;padding:0 48px;border-radius:999px;cursor:pointer;font:800 26px 'IBM Plex Sans Arabic';transition:filter .2s,transform .2s}
-.akh-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.akh-ok{border:2px solid rgba(255,255,255,.18);color:#fff;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:0 12px 34px rgba(139,92,246,.45)}
-.akh-chk{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font:700 19px 'IBM Plex Sans Arabic';color:#e7e3ef;user-select:none;position:relative}
+.akh-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:rgba(3,2,8,.82);backdrop-filter:blur(14px) saturate(1.2);animation:fade .3s ease}
+.akh{position:relative;width:min(1040px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:clamp(24px,3vw,44px) clamp(22px,3.4vw,52px) clamp(20px,2.4vw,32px);border-radius:32px;isolation:isolate;
+  background:radial-gradient(120% 60% at 50% 0%,#2a1a52 0%,rgba(42,26,82,0) 60%),radial-gradient(60% 50% at 100% 100%,rgba(56,189,248,.10),transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(167,139,250,.12),transparent 70%),#0e0b18;
+  border:2px solid rgba(196,181,253,.22);box-shadow:0 0 0 6px rgba(124,58,237,.08),0 50px 120px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.10);animation:pop .55s cubic-bezier(.2,1.2,.4,1)}
+.akh::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:22px 22px;-webkit-mask:linear-gradient(180deg,#000 0%,transparent 70%);mask:linear-gradient(180deg,#000 0%,transparent 70%);pointer-events:none}
+.akh-head{text-align:center}
+.akh-head h2{margin:0;font:800 clamp(32px,3.2vw,48px)/1.15 'IBM Plex Sans Arabic',sans-serif;color:#fff;letter-spacing:-.5px}
+.akh-head p{margin:8px 0 0;font:600 18px 'IBM Plex Sans Arabic';color:#a9a2bb}
+.akh-scene{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:clamp(18px,3.6vw,56px);margin:clamp(18px,2.4vw,30px) 0 clamp(20px,2.4vw,30px);padding-bottom:6px}
+.akh-scene::before{content:'';position:absolute;left:6%;right:6%;bottom:58px;height:120px;border-radius:50%;background:radial-gradient(closest-side,rgba(167,139,250,.22),transparent);filter:blur(6px);z-index:-1}
+.akh-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.akh-fig .akc{box-shadow:0 22px 40px rgba(0,0,0,.55)}
+.akh-side .akc{box-shadow:0 22px 40px rgba(0,0,0,.55),0 0 50px color-mix(in srgb,var(--c) 35%,transparent)}
+.akh-fig figcaption{display:flex;flex-direction:column;align-items:center;gap:8px}
+.akh-fig strong{font:800 22px 'IBM Plex Sans Arabic';color:var(--c,#fff)}
+.akh-mid strong{color:#fff;padding:6px 18px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14)}
+.akh-sym{display:flex;align-items:center;gap:8px;padding:5px 16px 5px 6px;border-radius:999px;font:800 18px 'IBM Plex Sans Arabic';color:#fff;background:color-mix(in srgb,var(--c) 22%,#0e0b18);border:2px solid var(--c)}
+.akh-sym img{width:32px;height:32px;padding:2px;border-radius:50%;background:#d6d0df}
+.akh-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;border-top:2px solid rgba(255,255,255,.07);border-bottom:2px solid rgba(255,255,255,.07)}
+.akh-steps li{display:flex;align-items:center;gap:16px;padding:18px 8px}
+.akh-steps li+li{border-right:2px solid rgba(255,255,255,.07);padding-right:28px}
+.akh-steps b{flex-shrink:0;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font:800 24px 'IBM Plex Sans Arabic';color:#fff;background:linear-gradient(145deg,#a78bfa,#6d28d9);box-shadow:0 10px 24px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.akh-steps strong{display:block;font:800 21px 'IBM Plex Sans Arabic';color:#fff}
+.akh-steps span{display:block;margin-top:3px;font:600 16.5px 'IBM Plex Sans Arabic';color:#a9a2bb}
+.akh-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0 0;font:700 18px 'IBM Plex Sans Arabic';color:#f5e9c8}
+.akh-note i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#1a1204;background:#fbbf24;box-shadow:0 6px 18px rgba(251,191,36,.35)}
+.akh-note i svg{width:19px;height:19px}
+.akh-note em{font-style:normal;padding:3px 14px;border-radius:10px;color:#fff;font-weight:800;background:rgba(251,191,36,.14);border:2px solid rgba(251,191,36,.45)}
+.akh-note span{color:#fbbf24;font-weight:800}
+.akh-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
+.akh-ok{height:64px;min-width:250px;padding:0 48px;border-radius:18px;cursor:pointer;border:none;color:#fff;font:800 25px 'IBM Plex Sans Arabic';background:linear-gradient(135deg,#9b6cfb,#6d28d9);box-shadow:0 14px 34px rgba(124,58,237,.5),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.2);transition:filter .2s,transform .2s}
+.akh-ok:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.akh-chk{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font:700 19px 'IBM Plex Sans Arabic';color:#ddd8e8;user-select:none;position:relative}
 .akh-chk input{position:absolute;opacity:0;pointer-events:none}
 .akh-box{width:30px;height:30px;border-radius:9px;border:2.5px solid rgba(255,255,255,.45);display:grid;place-items:center;transition:background .2s,border-color .2s}
 .akh-box svg{width:19px;height:19px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s}
 .akh-chk input:checked+.akh-box{background:#7c3aed;border-color:#c4b5fd}
 .akh-chk input:checked+.akh-box svg{opacity:1;transform:none}
 .akh-chk input:focus-visible+.akh-box{outline:3px solid #c4b5fd;outline-offset:2px}
-@media (max-width:900px){.akh-scene{transform:scale(.62);margin:-60px 0}}
+@media (max-width:900px){.akh-scene{zoom:.6}.akh-steps{grid-template-columns:1fr}.akh-steps li+li{border-right:none;border-top:2px solid rgba(255,255,255,.07);padding-right:8px}.akh-foot{justify-content:center}}
 @media (prefers-reduced-motion:reduce){.akh{animation:none}}
 @keyframes joinBar{from{width:100%}to{width:0}}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
@@ -93,6 +105,8 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
     transform: translate(-50%, -50%) rotate(var(--rot)); animation: akpop .38s cubic-bezier(.2, 1.4, .4, 1) var(--d, 0s) both;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; border-radius: 50%; }
 .aks img { display: block; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 1.5px 1.2px rgba(20, 20, 50, .22)); }
+/* إيموجي أبل يعبّي المربع أكثر من رسومات 3D، فنصغّره شوي عشان يبقى داخل دائرته لما يتدوّر */
+.aks img.ae { transform: scale(.82); }
 @keyframes akpop { from { transform: translate(-50%, -50%) rotate(calc(var(--rot) - 60deg)) scale(0); opacity: 0; } to { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; } }
 /* بعد نهاية الجولة: الرمز الصحيح يكبر ويضيء، والباقي يبهت */
 .akc.revealed .aks { transition: opacity .35s, filter .35s; }
@@ -198,7 +212,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
           </div>
           <div style="position:relative;min-height:56px;display:flex;align-items:center;justify-content:center">
             <sc-if value="{{ t.showSym }}" hint-placeholder-val="{{ false }}">
-              <span style="display:flex;align-items:center;gap:12px;padding:6px 22px 6px 8px;border-radius:999px;background:{{ t.soft }};border:1.5px solid {{ t.color }};animation:rise .45s cubic-bezier(.2,1.3,.4,1)"><img src="{{ t.symImg }}" alt="" style="width:42px;height:42px"><span style="font:700 26px 'IBM Plex Sans Arabic';color:#f4f2f8">{{ t.symName }}</span></span>
+              <span style="display:flex;align-items:center;gap:12px;padding:6px 22px 6px 8px;border-radius:999px;background:{{ t.soft }};border:1.5px solid {{ t.color }};animation:rise .45s cubic-bezier(.2,1.3,.4,1)"><img src="{{ t.symImg }}" onError="{{ t.symErr }}" alt="" style="width:42px;height:42px"><span style="font:700 26px 'IBM Plex Sans Arabic';color:#f4f2f8">{{ t.symName }}</span></span>
             </sc-if>
             <sc-if value="{{ t.showLast }}" hint-placeholder-val="{{ true }}">
               <span style="display:flex;align-items:center;gap:10px;font:500 17px 'IBM Plex Sans Arabic';color:#8a8596">{{ t.lastLabel }}
@@ -258,11 +272,11 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
         <div style="position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse, {{ winner.ring }}, transparent 62%);filter:blur(30px);pointer-events:none"></div>
         <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;animation:pop .8s cubic-bezier(.2,1.3,.35,1)">
           <span style="display:flex;align-items:center;gap:10px;padding:10px 26px;border-radius:999px;border:1px solid {{ winner.bd }};background:{{ winner.soft }};font:600 26px 'IBM Plex Sans Arabic';color:{{ winner.color }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>{{ winner.score }} نقطة</span>
-          <span style="font:700 150px/1.05 'IBM Plex Sans Arabic';color:{{ winner.color }};text-shadow:0 0 60px {{ winner.ring }}">{{ winner.name }}</span>
-          <span style="font:700 56px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8">فاز بالمباراة</span>
+          <span style="font:700 {{ winner.nameFs }}px/1.05 'IBM Plex Sans Arabic';color:{{ winner.color }};text-shadow:0 0 60px {{ winner.ring }}">{{ winner.name }}</span>
+          <span style="font:700 {{ winner.titleFs }}px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8">فاز بالمباراة</span>
           <span style="font:500 24px 'IBM Plex Sans Arabic';color:#a8a3b5;text-align:center">{{ winner.stat }}</span>
         </div>
-        <div style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:24px;max-width:1560px">
+        <div data-win-cards style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:24px;max-width:{{ winner.maxW }}px;zoom:{{ winner.zoom }};flex-shrink:0">
           <sc-for list="{{ winner.players }}" as="p" hint-placeholder-count="6">
             <!-- بطاقة الفوز المملوكة (js/agp-win-card.js) تحل محل بطاقة اللاعب العادية بنفس المكان -->
             <sc-if value="{{ p.wcOn }}" hint-placeholder-val="{{ false }}">{{ p.wcEl }}</sc-if>
@@ -275,8 +289,11 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
             </div>
             </sc-if>
           </sc-for>
+          <sc-if value="{{ winner.more }}" hint-placeholder-val="{{ false }}">
+            <div style="align-self:center;padding:18px 30px;border-radius:22px;background:rgba(18,16,26,.75);border:1px solid {{ winner.bd }};font:700 30px 'IBM Plex Sans Arabic';color:{{ winner.color }}">{{ winner.more }}</div>
+          </sc-if>
         </div>
-        <div style="position:relative;display:flex;gap:18px">
+        <div data-win-btns style="position:relative;display:flex;gap:18px;flex-shrink:0">
           <button onClick="{{ newGame }}" style="height:72px;padding:0 56px;border:none;border-radius:999px;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 26px 'IBM Plex Sans Arabic';cursor:pointer;box-shadow:0 8px 26px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>مباراة جديدة</button>
           <button onClick="{{ goLibrary }}" style="height:72px;padding:0 48px;border-radius:999px;display:flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 24px 'IBM Plex Sans Arabic';cursor:pointer;backdrop-filter:blur(10px)" style-hover="background:rgba(255,255,255,.09)" style-active="transform:scale(.97)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>خروج لمكتبة الألعاب</button>
         </div>
@@ -443,7 +460,8 @@ class Component extends DCLogic {
     teams:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])]})),
     lastTaker:[null,null], howtoNever:false, howto:FA.readJSON('ak-howto-hide',false)!==true, tick:0, winner:null, toast:null, countdown:null, starting:false, log:[] };
 
-  componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
+  componentDidMount(){ AKFASH.Symbols.SYMBOLS.forEach(x=>{ if(x.appleAsset) new Image().src=x.appleAsset; });   // تحميل مسبق لإيموجي أبل
+    this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); this.fit(); addEventListener('resize',this.fit);
     FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.attachRemote(); }
   componentWillUnmount(){ this.rc?.detach(); removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.rt); clearTimeout(this.jt); this.unsub?.(); }
 
@@ -609,7 +627,7 @@ class Component extends DCLogic {
     return h('div',{key,'data-ak':o.tag,className:'akc'+(o.land?' land':o.enter?' enter':'')+(o.hits?' revealed':''),style:{width:size,height:size,...(o.ring?{background:o.ring}:{}),...(o.lc?{'--lc':o.lc}:{})}},
       h('div',{className:'akc-face'},(lay||[]).map((it,i)=>{ const hc=o.hits&&o.hits[it.id];
         return h('span',{key:it.id,'data-id':it.id,className:'aks'+(hc?' hit':''),style:{left:(50+it.x*50).toFixed(3)+'%',top:(50+it.y*50).toFixed(3)+'%',width:(it.h*100).toFixed(3)+'%','--rot':it.rot+'deg','--d':(i*.035).toFixed(3)+'s','--hc':hc||'transparent'}},
-          h('img',{src:Match.assetOf(it.id),alt:'',draggable:false,decoding:'async'})); })));
+          h('img',this.symImg(it.id,{draggable:false,decoding:'async'}))); })));
   }
   backEl(key,size,label,sub,ring,tag){ const h=React.createElement;
     return h('div',{key,'data-ak':tag,className:'akc back',style:{width:size,height:size,...(ring?{background:ring}:{})}},h('div',{className:'akc-face'}),
@@ -619,30 +637,34 @@ class Component extends DCLogic {
   openHowto=()=>{ this.setState({howto:true}); };
   howtoEl(){ const h=React.createElement, L=AKFASH.Layout, S=AKFASH.Symbols.SYMBOLS, c0=this.TC[0], c1=this.TC[1];
     const id=k=>S.findIndex(x=>x.key===k), CAR=id('car'), LION=id('lion');
-    // كروت ثابتة للشرح: الفريق الأول يشترك مع كرت النص بالسيارة، والثاني بالأسد
+    // كروت ثابتة للشرح: الفريق الأول يشترك مع الكرت المشترك بالسيارة، والثاني بالأسد
     const center=['car','lion','pizza','rocket','star','guitar','bee','umbrella'].map(id),
       t0=['car','apple','phone','tree','cat','crown','cloud','drum'].map(id),
       t1=['lion','banana','camera','boat','heart','key','owl','tent'].map(id);
     const lay=this._howLay||(this._howLay={c:L.layoutCard(center,'hc354'),t0:L.layoutCard(t0,'howto:t150'),t1:L.layoutCard(t1,'h1197')});
     const T=this.state.teams;
-    const shared=(sid,c)=>h('div',{className:'akh-shared',style:{'--c':c}},h('img',{src:Match.assetOf(sid),alt:''}),h('span',null,'المشترك: ',h('b',null,Match.symbolName(sid))));
-    const team=(k,l,sid,c,name)=>h('div',{key:k,className:'akh-col'},this.cardEl('h-'+k,l,200,{ring:this.teamRing(c),hits:{[sid]:c}}),
-      h('div',{className:'akh-name',style:{color:c}},name),shared(sid,c));
+    const team=(k,l,sid,c,name)=>h('figure',{key:k,className:'akh-fig akh-side',style:{'--c':c}},
+      this.cardEl('h-'+k,l,190,{ring:this.teamRing(c),hits:{[sid]:c}}),
+      h('figcaption',null,h('strong',null,name),h('span',{className:'akh-sym'},h('img',this.symImg(sid)),Match.symbolName(sid))));
     const check=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'#fff',strokeWidth:3.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M5 12.5l4.5 4.5L19 7.5'}));
-    return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('div',{className:'akh'},
-      h('div',{className:'akh-title'},'طريقة اللعب'),
+    const warn=h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2.4,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M12 3l10 18H2z'}),h('path',{d:'M12 10v5'}),h('path',{d:'M12 18h.01'}));
+    return h('div',{className:'akh-ov','data-howto':'1',dir:'rtl'},h('section',{className:'akh'},
+      h('header',{className:'akh-head'},h('h2',null,'طريقة اللعب'),h('p',null,'رمز واحد يجمع كرت فريقك بالكرت اللي بالنص')),
       h('div',{className:'akh-scene'},
         team('t0',lay.t0,CAR,c0,T[0].name),
-        h('div',{className:'akh-col akh-mid'},this.cardEl('h-c',lay.c,270,{hits:{[CAR]:c0,[LION]:c1}}),h('div',{className:'akh-name',style:{color:'#f4f2f8'}},'الكرت المشترك')),
+        h('figure',{className:'akh-fig akh-mid'},this.cardEl('h-c',lay.c,250,{hits:{[CAR]:c0,[LION]:c1}}),h('figcaption',null,h('strong',null,'الكرت المشترك'))),
         team('t1',lay.t1,LION,c1,T[1].name)),
-      h('div',{className:'akh-lines'},
-        h('div',null,h('span',{className:'akh-n'},'1'),'اكتب كلمة فريقك بالشات عشان تدخل'),
-        h('div',null,h('span',{className:'akh-n'},'2'),'لاقِ الرمز اللي بكرت فريقك وبالكرت المشترك، واكتب اسمه'),
-        h('div',null,h('span',{className:'akh-n'},'3'),'الأسرع ياخذ الكرت لفريقه ويزيد نقطة')),
-      h('div',{className:'akh-note'},h('b',null,'تنويه:'),' لو الاسم محظور بتيك توك اكتب اسمه البديل، مثل ',h('em',null,'أسد'),' ← ',h('em',null,'سبع')),
-      h('div',{className:'akh-btns'},
-        h('button',{className:'akh-btn akh-ok',onClick:()=>this.closeHowto()},'فهمت'),
-        h('label',{className:'akh-chk'},h('input',{type:'checkbox',checked:!!this.state.howtoNever,onChange:e=>this.setState({howtoNever:e.target.checked})}),h('span',{className:'akh-box'},check),'لا تظهر مرة أخرى')))); }
+      h('ol',{className:'akh-steps'},
+        h('li',null,h('b',null,'1'),h('div',null,h('strong',null,'لاقِ الرمز المشترك'),h('span',null,'بين كرت فريقك والكرت اللي بالنص'))),
+        h('li',null,h('b',null,'2'),h('div',null,h('strong',null,'اكتب اسمه بالشات'),h('span',null,'الأسرع ياخذ الكرت لفريقه ويزيد نقطة')))),
+      h('p',{className:'akh-note'},h('i',null,warn),'لو الاسم محظور بتيك توك اكتب اسمه البديل',h('em',null,'أسد'),h('span',null,'←'),h('em',null,'سبع')),
+      h('footer',{className:'akh-foot'},
+        h('label',{className:'akh-chk'},h('input',{type:'checkbox',checked:!!this.state.howtoNever,onChange:e=>this.setState({howtoNever:e.target.checked})}),h('span',{className:'akh-box'},check),'لا تظهر مرة أخرى'),
+        h('button',{className:'akh-ok',onClick:()=>this.closeHowto()},'فهمت'))));
+  }
+  // صورة الرمز: إيموجي أبل (نفس مصدر المنصة)، ولو ما انحمّلت ترجع لصورة 3D المحلية
+  symErr(id){ return e=>{ const el=e.currentTarget; if(id<0||el.dataset.fb) return; el.dataset.fb='1'; el.classList.remove('ae'); el.src=Match.assetOf(id); }; }
+  symImg(id,extra={}){ const a=Match.appleOf(id); return {src:a||Match.assetOf(id),className:a?'ae':undefined,alt:'',onError:this.symErr(id),...extra}; }
   teamRing(c){ return `conic-gradient(from 210deg, ${c}, ${c}88, ${c}, ${c}55, ${c})`; }
 
   buildFx(){
@@ -703,7 +725,7 @@ class Component extends DCLogic {
       const lt=s.lastTaker[i], av=this.avItem(lt,c);
       return {order:i===0?0:2,name:t.name,color:c,halo:c+'33',soft:c+'1f',count:t.players.length,keyword:this.KW[i],score:v.scores[i],pct:Math.min(100,v.scores[i]/(v.target||10)*100),
         panelBd:won?c:'rgba(255,255,255,.08)',panelGlow:won?c+'55':'transparent',cardEl,
-        showSym:!!reveal, symName:reveal?Match.symbolName(L.commons[i]):'', symImg:reveal?Match.assetOf(L.commons[i]):'',
+        showSym:!!reveal, symName:reveal?Match.symbolName(L.commons[i]):'', symImg:reveal?(Match.appleOf(L.commons[i])||Match.assetOf(L.commons[i])):'', symErr:this.symErr(reveal?L.commons[i]:-1),
         showLast:!reveal, lastLabel:lt?'آخر من جاب الكرت':(P==='ready'?'بانتظار البداية':'ما أحد جاب كرت للحين'), lastName:lt||'', lastAvatar:av.avatar, lastImgOp:av.imgOp, lastInitial:av.initial, lastAvBg:av.avBg,
         players:t.players.map((n,j)=>({name:n,num:j+1,pending:false,active:true,op:1,deco:'none',bg:'rgba(255,255,255,.025)',bd:'rgba(255,255,255,.07)',kick:()=>this.kick(i,n),undo:()=>{}}))}; });
     // كرت النص
@@ -722,7 +744,7 @@ class Component extends DCLogic {
       showTimer:P==='play', timeLeft:sec, timerDeg:Math.max(0,tl)*360, timerColor:P==='play'&&sec<=5?'#f87171':'#a78bfa', centerGlow:reveal&&L.kind==='taken'?col(L.team)+'40':'rgba(124,58,237,.18)',
       showStart:P==='ready'&&!s.starting&&!s.winner&&!s.howto, howtoEl:P==='ready'&&s.howto&&!s.winner&&!s.starting?this.howtoEl():null, openHowto:this.openHowto, startMatch:this.startMatch, showHint:P==='play',
       showAutoJoin:true, toggleAutoJoin:this.toggleAutoJoin, autoJoinAria:String(s.autoJoin), autoJoinTrack:s.autoJoin?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.14)', autoJoinKnob:s.autoJoin?'21px':'3px', autoJoinBd:s.autoJoin?'rgba(167,139,250,.45)':'rgba(255,255,255,.1)', autoJoinBg:s.autoJoin?'rgba(139,92,246,.12)':'rgba(255,255,255,.03)',
-      joinEl:(()=>{ const n=s.joinQ[0]; if(!n) return null; const c=col(n.team), av=this.avItem(n.name,c);
+      joinEl:(()=>{ const n=s.joinQ[0]; if(!n||s.winner) return null; const c=col(n.team), av=this.avItem(n.name,c);
         return h('div',{key:n.id,style:{position:'fixed',top:96,left:'50%',marginLeft:-100,width:200,height:100,boxSizing:'border-box',zIndex:91,borderRadius:22,padding:'0 14px',display:'flex',alignItems:'center',gap:12,overflow:'hidden',pointerEvents:'none',
             background:`linear-gradient(180deg, ${c}47, #0c0b12)`,border:`1px solid ${c}99`,boxShadow:`0 10px 30px rgba(0,0,0,.6), 0 0 24px ${c}59`,animation:'slideDown .4s cubic-bezier(.2,1,.3,1)'}},
           h('span',{style:{width:64,height:64,flexShrink:0,borderRadius:'50%',position:'relative',overflow:'hidden',display:'grid',placeItems:'center',background:'linear-gradient(135deg, #7c3aed, #4c1d95)',border:'2px solid #c4b5fd',boxSizing:'border-box',font:"700 26px 'IBM Plex Sans Arabic'",color:'#fff'}},
@@ -738,9 +760,14 @@ class Component extends DCLogic {
           h('span',{style:{font:"700 300px/1 'IBM Plex Sans Arabic'",background:'linear-gradient(180deg, #ddd6fe, #8b5cf6)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent',filter:'drop-shadow(0 0 40px rgba(139,92,246,.5))'}},String(s.countdown)))):null,
       newGame:this.newGame, goLibrary:()=>{ this.snd('close'); location.href=FA.libraryUrl; },
       winner:s.winner?(()=>{ const w=s.winner, c=col(w.i), R=w.res, f=R.fastest, other=1-w.i;
-        return {name:w.name,score:w.score,color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
+        // شاشة الفوز لازم تبان كاملة: البطاقات تصغر حسب عددها (zoom) عشان الأزرار تحت تبقى ظاهرة
+        const all=s.teams[w.i].players, SHOW=40, shown=all.slice(0,SHOW), n=Math.max(1,shown.length), compact=n>7;
+        const avail=compact?540:480; let zoom=1;
+        for(;zoom>0.3;zoom-=0.02){ const per=Math.max(1,Math.floor(1584/(234*zoom))), rows=Math.ceil(n/per); if((rows*314-24)*zoom<=avail) break; }
+        zoom=+Math.max(0.3,zoom).toFixed(2);
+        return {name:w.name,nameFs:compact?100:150,titleFs:compact?44:56,zoom,maxW:Math.round(1560/zoom),more:all.length>SHOW?'و'+(all.length-SHOW)+' لاعب ثاني':'',score:w.score,color:c,ring:c+'40',bd:c+'66',soft:c+'1a',
           stat:`${w.score} – ${R.scores[other]} ضد ${s.teams[other].name} · ${R.cards} كرت`+(f?` · أسرع لاعب: ${f.name} (متوسط ${(f.avgMs/1000).toFixed(1)} ث)`:''),
-          players:s.teams[w.i].players.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','صِدها'])}; })}; })():null, toast:s.toast,
+          players:shown.map((n,j)=>{ const av=this.avatar(n); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,color:c,glow:c+'55',cardBd:c+'55',soft:c+'1a',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(0.5+j*0.08).toFixed(2)+'s',...this.winCardItem(n,j,['فوز '+w.name,w.score+' نقطة','صِدها'])}; })}; })():null, toast:s.toast,
       lblDisp:s.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:s.logo?1:0, phOp:s.logo?0:1, phBorder:s.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}), fx:this.buildFx(),
       onExit:()=>this.open('exitOpen'), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.shut('exitOpen'); this.newGame(); location.href=FA.libraryUrl; }, exitOpen:s.exitOpen,
