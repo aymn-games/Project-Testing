@@ -42,13 +42,24 @@ function createHub(deps) {
         return out;
     }
 
-    function publicRoom(room) {
+    /** الغرفة للعرض. forHost: معها صورة حساب كل لاعب (av) لشاشة البث بس، عشان رسائل الجوالات تبقى خفيفة */
+    function publicRoom(room, forHost) {
         return {
             code: room.code, started: room.started, settings: room.settings, hostOnline: !!room.hostConn, matches: room.matches,
-            players: room.players.map(function (p) { return { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) }; })
+            players: room.players.map(function (p) {
+                var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) };
+                if (forHost) o.av = p.av || null;
+                return o;
+            })
         };
     }
-    function broadcastRoom(room) { var msg = { t: 'room', room: publicRoom(room) }; roomClients(room).forEach(function (c) { send(c, msg); }); }
+    function broadcastRoom(room) {
+        var msg = { t: 'room', room: publicRoom(room) }, hostMsg = null;
+        roomClients(room).forEach(function (c) {
+            if (c.role === 'host') send(c, hostMsg || (hostMsg = { t: 'room', room: publicRoom(room, true) }));
+            else send(c, msg);
+        });
+    }
 
     function sendStates(room) {
         if (!room.game) return;
@@ -118,7 +129,8 @@ function createHub(deps) {
         if (!name) return send(c, { t: 'err', err: 'name', step: 'name' });
         if (room.players.length >= room.settings.maxPlayers) return send(c, { t: 'err', err: 'roomfull', step: 'code' });
         var p = { id: rid(6), key: rid(12), name: uniqueName(room, name), tiktok: acc && acc.tiktok ? String(acc.tiktok) : null,
-            cl: acc && acc.look && typeof acc.look === 'object' ? acc.look : null };   // شكل شخصية البروفايل (null = شكل ثابت من الاسم)
+            cl: acc && acc.look && typeof acc.look === 'object' ? acc.look : null,   // شكل شخصية البروفايل (null = شكل ثابت من الاسم)
+            av: acc && acc.avatar ? String(acc.avatar) : null };                     // صورة الحساب (لشاشة البث بس)
         room.players.push(p);
         c.code = room.code; c.role = 'player'; c.id = p.id;
         if (room.game && !room.game.G.result) room.game.addPlayer(p);

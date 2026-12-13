@@ -136,9 +136,15 @@ function glowTex() {
 
 // ---------------------------------------------------------------- الشكل: البروفايل + لبس الرسّام الموحّد
 const Looks = () => window.MafiaLooks;
-function lookOf(p) {
+/** شكل البروفايل كما هو (لصورة الدائرة)، أو شكل ثابت من الاسم */
+function profileLook(p) {
     const L = Looks(), seed = p.name || p.id || 'x';
-    let lk = p.cl ? JSON.parse(JSON.stringify(p.cl)) : seededLook('cm:' + seed, hash(seed) % 2 === 1);
+    if (!p.cl) return seededLook('cm:' + seed, hash(seed) % 2 === 1);
+    const lk = JSON.parse(JSON.stringify(p.cl)); return L && L.fitGender ? L.fitGender(lk) : lk;
+}
+function lookOf(p) {
+    const L = Looks();
+    let lk = profileLook(p);
     Object.assign(lk, UNIFORM);
     // الكاب الموحّد فوق الراس: الكاب والشماغ والغترة تصير «تدريج» تحته (نفس قاعدة الكاوبوي)
     if (L && L.isCapped && L.isCapped(lk.hair)) lk.hair = 7;
@@ -345,6 +351,44 @@ function nameTag() {
     sp.renderOrder = 10; sp.userData = { c, tex, key: '' };
     return sp;
 }
+// ---------------------------------------------------------------- دائرة صورة اللاعب فوق راسه
+// صورة حسابه (المرفوعة أو تيك توك، p.av من الخادم)، وإلا صورة وجه شخصيته (MafiaLooks.avatarSVG)
+function avatarBadge() {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }));
+    sp.renderOrder = 11; sp.userData = { c, tex, key: '' };
+    return sp;
+}
+function drawBadge(sp, im, ring) {
+    const g = sp.userData.c.getContext('2d'), w = 256, r = 112;
+    g.clearRect(0, 0, w, w);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.fillStyle = ring; g.beginPath(); g.arc(w / 2, w / 2, r + 10, 0, TAU); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.arc(w / 2, w / 2, r, 0, TAU); g.clip();
+    g.fillStyle = '#2a2236'; g.fillRect(0, 0, w, w);
+    if (im) { const k = Math.max(2 * r / im.width, 2 * r / im.height); g.drawImage(im, w / 2 - im.width * k / 2, w / 2 - im.height * k / 2, im.width * k, im.height * k); }
+    g.restore();
+    sp.userData.tex.needsUpdate = true;
+}
+function setBadge(sp, p, ring) {
+    const u = sp.userData, key = (p.av ? p.av.length + ':' + hash(p.av) : '') + '|' + JSON.stringify(p.cl || null) + p.name + ring;
+    if (u.key === key) return; u.key = key;
+    drawBadge(sp, null, ring);
+    const look = () => {
+        const L = Looks(); if (!L || !L.avatarSVG) return;
+        let svg = L.avatarSVG(profileLook(p), 256); if (svg.indexOf('xmlns=') < 0) svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), im = new Image();
+        im.onload = () => { URL.revokeObjectURL(url); if (u.key === key) drawBadge(sp, im, ring); };
+        im.onerror = () => URL.revokeObjectURL(url);
+        im.src = url;
+    };
+    if (!p.av) return look();
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { if (u.key === key) drawBadge(sp, im, ring); };
+    im.onerror = look;   // الرابط انتهى أو ممنوع: صورة الشخصية
+    im.src = p.av;
+}
+
 function drawTag(sp, name, state) {
     const u = sp.userData, key = name + '|' + state; if (u.key === key) return; u.key = key;
     const g = u.c.getContext('2d'), w = u.c.width, h = u.c.height; g.clearRect(0, 0, w, h);
@@ -503,8 +547,9 @@ export function createStage(container, getFrame, opts) {
         const props = dressPainter(rig, p.id);
         const easel = makeEasel(); scene.add(easel);
         const tag = nameTag(); G.add(tag);
+        const badge = avatarBadge(); G.add(badge);
         scene.add(G);
-        const a = { id: p.id, G, rig, easel, tag, props, yaw: 0, look: JSON.stringify(p.cl || null) + p.name, phase: Math.random() * TAU, clip: -1, mood: '', head: new THREE.Vector3() };
+        const a = { id: p.id, G, rig, easel, tag, badge, props, yaw: 0, look: JSON.stringify(p.cl || null) + p.name, phase: Math.random() * TAU, clip: -1, mood: '', head: new THREE.Vector3() };
         actors.set(p.id, a); return a;
     }
     function disposeTree(o) {
@@ -517,7 +562,7 @@ export function createStage(container, getFrame, opts) {
     function removeActor(a) {
         scene.remove(a.G); scene.remove(a.easel);
         try { a.rig.dispose(); } catch (e) { }
-        disposeTree(a.G); disposeTree(a.easel); a.easel.userData.tex.dispose(); a.tag.userData.tex.dispose();
+        disposeTree(a.G); disposeTree(a.easel); a.easel.userData.tex.dispose(); a.tag.userData.tex.dispose(); a.badge.userData.tex.dispose();
         actors.delete(a.id);
     }
 
@@ -571,21 +616,25 @@ export function createStage(container, getFrame, opts) {
         }
         // اتجاه الكاميرا: من اللاعب ناحية اللقطة العامة، مع زاوية جانبية ثابتة للقطة
         _n.set(wide.pos.x - a.G.position.x, 0, wide.pos.z - a.G.position.z).normalize().applyAxisAngle(_v1.set(0, 1, 0), shot.side);
+        // اللقطات القريبة: اللاعب كامل من راسه (ودائرته) لرجوله مع لوحته، بزاوية ثلاث أرباع ومن فوق شوي،
+        // ودولي خفيف. ما يملي الشاشة: ياخذ تقريباً نص طولها
+        const base = a.G.position, rowUp = a.home ? a.home.row * 0.5 : 0;
+        const bp = a.easel.userData.board.getWorldPosition(_v2);
         if (shot.type === 'close') {
-            const dist = 3.3 - 0.55 * ease(k);   // دولي: تقرّب شوي شوي
-            _c.copy(a.head); _c.y -= 0.32;
-            const bp = a.easel.userData.board.getWorldPosition(_v2);
-            wantLook.copy(_c).lerp(bp, 0.28);
-            wantPos.copy(a.head).addScaledVector(_n, dist); wantPos.y += 0.35 + (a.home ? a.home.row * 0.15 : 0);
-            return 25;
+            const dist = 8.6 - 0.9 * ease(k);
+            _c.set(base.x, base.y + 1.6, base.z).lerp(bp, 0.3); _c.y = base.y + 1.6;
+            wantLook.copy(_c);
+            wantPos.copy(_c).addScaledVector(_n, dist); wantPos.y += 1.6 + rowUp;
+            return 28;
         }
-        // لقطة اللوحة: قدام وجه اللوحة، مايلة شوي ناحية الرسّام (يبان كتفه)
-        const board = a.easel.userData.board; board.getWorldPosition(_c);
-        _v2.set(0, 0, 1).applyQuaternion(board.getWorldQuaternion(_qa));
-        const dist = 2.5 - 0.45 * ease(k);
-        wantPos.copy(_c).addScaledVector(_v2, dist).addScaledVector(_n, 0.6); wantPos.y += 0.3;
-        wantLook.copy(_c); wantLook.y -= 0.05;
-        return 30;
+        // لقطة اللوحة: من قدام وجه اللوحة ومايلة ناحية الرسّام، اللوحة والرسّام كاملين
+        const board = a.easel.userData.board;
+        _v1.set(0, 0, 1).applyQuaternion(board.getWorldQuaternion(_qa)); _v1.y = 0; _v1.normalize();
+        const dist = 6.6 - 0.8 * ease(k);
+        _c.set((bp.x + base.x) / 2, base.y + 1.55, (bp.z + base.z) / 2);
+        wantLook.copy(_c);
+        wantPos.copy(_c).addScaledVector(_v1, dist * 0.8).addScaledVector(_n, dist * 0.45); wantPos.y += 1.4 + rowUp;
+        return 28;
     }
 
     // ---- الحالة كل فريم
@@ -614,7 +663,7 @@ export function createStage(container, getFrame, opts) {
             // كل رسّام يطلع جانبي من زاوية الكاميرا (وجهه ويد الفرشاة يبانون)، والحامل قدامه ولوحته مايلة للكاميرا
             list.forEach(p => {
                 const a = actors.get(p.id), s = a && a.home; if (!s) return;
-                a.tagK = 1.45 * tk; a.tag.position.y = 2.75;
+                a.tagK = 1.45 * tk;
                 let vx = s.x - wide.pos.x, vz = s.z - wide.pos.z; const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl;
                 let fx = -vz * 0.92 - vx * 0.4, fz = vx * 0.92 - vz * 0.4; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
                 a.paintSpot = new THREE.Vector3(s.x - fx * 0.52, s.y, s.z - fz * 0.52);
@@ -650,12 +699,13 @@ export function createStage(container, getFrame, opts) {
             if (clip !== a.clip) { a.clip = clip; a.rig.play(clip); }
             if (mood !== a.mood) { a.mood = mood; try { a.rig.mood(mood); } catch (e) { } }
             drawTag(a.tag, p.name || '', stage === 'paint' && p.done ? 'done' : '');
+            setBadge(a.badge, p, win && stage === 'final' ? '#f5c542' : stage === 'paint' && p.done ? '#4ade80' : '#cdbffb');
             a.props.brush.visible = a.props.palette.visible = a.mode !== 'face' || stage === 'lobby';
         });
         return F;
     }
 
-    function animate(dt) {
+    function animate(dt, rt) {
         T0 += dt;
         actors.forEach(a => {
             if (!a.home) return;
@@ -674,12 +724,16 @@ export function createStage(container, getFrame, opts) {
             }
             a.rig.bones.Head.getWorldPosition(a.head);
             // حجم اللافتة على قد بعدها عن الكاميرا (حجم ثابت تقريباً بالشاشة)، وباللقطات القريبة بس اسم اللي بالكادر
-            const near = shot.type !== 'wide', tk = Math.max(0.3, Math.min(a.tagK || 1.45, camPos.distanceTo(a.head) * 0.11));
-            a.tag.visible = !near || shot.id === a.id;
+            const near = shot.type !== 'wide', tk = Math.max(0.3, Math.min(a.tagK || 1.45, camPos.distanceTo(a.head) * 0.14));
+            a.tag.visible = a.badge.visible = !near || shot.id === a.id;
             a.tag.scale.set(tk, tk * 112 / 512, 1);
+            // الدائرة فوق الاسم بشوي (الاسم فوق الكاب)
+            // الاسم فوق الكاب على قد طول الراس الفعلي، والدائرة فوقه بشوي
+            a.tag.position.y = a.head.y - a.G.position.y + (near ? 1.32 : 1.38);
+            const bs = tk * 0.36; a.badge.scale.set(bs, bs, 1); a.badge.position.y = a.tag.position.y + tk * 112 / 512 / 2 + bs * 0.55;
         });
         const fov = aimShot(dt);
-        const k = 1 - Math.exp(-dt * (shot.t < 1.4 ? 2.6 : 4));
+        const k = 1 - Math.exp(-rt * (shot.t < 1.4 ? 2.6 : 4));   // الكاميرا بالوقت الحقيقي مثل المخرج
         camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
         camFov += (fov - camFov) * k;
         cam.position.copy(camPos); cam.position.y += Math.sin(T0 * 0.7) * 0.02;   // تنفّس خفيف للكاميرا (محمولة)
@@ -731,7 +785,7 @@ export function createStage(container, getFrame, opts) {
         perf(raw);
         shot.t += Math.min(raw, 1);   // المخرج بالوقت الحقيقي (حتى لو الإطارات قليلة تتبدّل اللقطات بوقتها)
         let F = {};
-        try { F = sync() || {}; animate(dt); } catch (e) { console.error(e); }
+        try { F = sync() || {}; animate(dt, Math.min(raw, 0.25)); } catch (e) { console.error(e); }
         // المساحة فوق (العنوان) وجنب (لوحة الترتيب): الصورة تنزل وتتزحزح شوي
         const side = F.side || 0; offX += (side - offX) * (1 - Math.exp(-dt * 4));
         cam.setViewOffset(lastW, lastH, lastW * offX / 2, -lastH * 0.05, lastW, lastH);

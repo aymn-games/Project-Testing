@@ -26,7 +26,10 @@ var _accountOf = function (token) {
     var tk = u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null;
     var look = null;
     try { look = require('../collectibles/collectibles-service').getCharacterLook(u.id) || null; } catch (e) { look = null; }
-    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look };
+    // صورة الحساب (المرفوعة أو صورة تيك توك) للدائرة جنب راس اللاعب بشاشة البث
+    var av = tk ? (u.avatar_image_base64 || u.tiktok_avatar_url || null) : null;
+    if (av && (typeof av !== 'string' || av.length > 300000 || !/^(data:image\/|https:\/\/)/.test(av))) av = null;
+    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look, avatar: av };
 };
 
 var hub = Rooms.createHub({
