@@ -255,21 +255,25 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#1a0506',
             fallbackColor: '#ff8a7a'
         },
-        // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
-        // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
-        // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
+        // حتحت — منح محدود. تصميم تحت البحر (فارس + «حتحت» فوق الحلقة)، الأصل
+        // JPG 832×1175: فُرّغت الفتحة الداكنة داخل الحلقة (189→651 × 346→696)
+        // وبقي الفارس والكتابة والأخطبوط فوقها. الفتحة مو دائرة كاملة، فالصورة
+        // مستطيل (photoShape: 'rect') يغطي الفتحة كلها والإطار يقصّها — الفارس
+        // و«حتحت» يغطون طرفها الفوقي. الاسم باللوح الأول والنقاط/الترتيب بالثاني.
         'hathat': {
             image: 'win-card-hathat.png',
-            width: 1024,
-            height: 1536,
-            photoHole: { x: 204, y: 322, w: 615, h: 599 },
-            holeBleed: 8,
-            nameBox: { x: 225, y: 978, w: 574, h: 88 },
-            detailBox: { x: 215, y: 1132, w: 594, h: 136 },
-            textColor: 'linear-gradient(180deg,#ffffff 0%,#e3ebf7 45%,#a9b8cf 100%)',
-            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cfe0ff 50%,#8fb2f0 100%)',
-            fallbackBg: '#0b1a3d',
-            fallbackColor: '#cfe0ff',
+            width: 832,
+            height: 1175,
+            photoHole: { x: 189, y: 346, w: 462, h: 350 },
+            photoShape: 'rect',
+            holeBleed: 14,
+            nameBox: { x: 228, y: 774, w: 384, h: 84 },
+            detailBox: { x: 285, y: 936, w: 265, h: 100 },
+            detailScale: 0.62,
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#dff6ff 45%,#9fd6ea 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cdf0ff 50%,#86cde6 100%)',
+            fallbackBg: '#071927',
+            fallbackColor: '#9fd6ea',
             maxLines: 2
         },
         // الزنبق الأحمر — منح محدود. الأصل JPG 1079×1122 بخلفية كحلية: فُرّغت
@@ -379,7 +383,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             : fallback;
         var b = tpl.holeBleed;
         var hole = { x: tpl.photoHole.x - b, y: tpl.photoHole.y - b, w: tpl.photoHole.w + b * 2, h: tpl.photoHole.h + b * 2 };
-        return '<div class="agp-wincard-avatar" style="' + boxStyle(hole, tpl) + 'background:' + tpl.fallbackBg +
+        // photoShape 'rect': فتحة مو دائرية — الصورة تغطي المستطيل كله والإطار يقصّها.
+        var shape = tpl.photoShape === 'rect' ? 'border-radius:0;' : '';
+        return '<div class="agp-wincard-avatar" style="' + boxStyle(hole, tpl) + shape + 'background:' + tpl.fallbackBg +
             ';" data-fallback="' + escapeHtml(fallback) + '">' + inner + '</div>';
     }
 
