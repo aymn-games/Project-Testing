@@ -19,6 +19,8 @@ var LOGOS = require('./cm-logos');
 
 // الكشف بدون مؤقت: الانتقال للشعار التالي يدوي من المذيع (زر «الجولة الجاية»)
 var COUNT_MS = 3000, REVEAL_MS = 0;
+// بعد نهاية الوقت: لون كان بالطريق (آخر سحبة بالجوال) ينقبل خلال هالمدة ويتعدّل حساب صاحبه، فنتيجة كل لاعب هي آخر شي وصله
+var LATE_MS = 2000;
 
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function logoById(id) { for (var i = 0; i < LOGOS.length; i++) if (LOGOS[i].id === id) return LOGOS[i]; return null; }
@@ -68,17 +70,16 @@ function createGame(roster, settings, deps) {
         G.round++; G.paint = {}; G.done = {}; G.last = {};
         setStage('count', COUNT_MS);
     }
-    function scoreRound() {
-        var lg = logo();
-        G.players.forEach(function (p) {
-            var mine = G.paint[p.id] || {};
-            var r = Color.logoScore(lg.regions, mine, Color.LEVELS[G.level]);
-            if (!Object.keys(mine).length) r.score = 0;
-            G.last[p.id] = r;
-            p.scores[G.round - 1] = r.score;
-            p.total = Math.round((p.total + r.score) * 10) / 10;
-        });
+    // نتيجة الجولة لكل لاعب من آخر ألوان وصلت منه، ضغط «خلصت» أو لا
+    function scoreOne(p) {
+        var lg = logo(), mine = G.paint[p.id] || {}, old = G.last[p.id];
+        var r = Color.logoScore(lg.regions, mine, Color.LEVELS[G.level]);
+        if (!Object.keys(mine).length) r.score = 0;
+        G.last[p.id] = r;
+        p.scores[G.round - 1] = r.score;
+        p.total = Math.round((p.total - (old ? old.score : 0) + r.score) * 10) / 10;
     }
+    function scoreRound() { G.players.forEach(scoreOne); }
     function finish() {
         G.endedAt = now();
         var top = Math.max.apply(null, G.players.map(function (p) { return p.total; }).concat([0]));
@@ -108,12 +109,15 @@ function createGame(roster, settings, deps) {
 
     /** لون منطقة وحدة. يرجع false لو مو وقته أو قيمة غلط. */
     function paint(pid, round, r, c) {
-        if (!G.stage || G.stage.k !== 'paint' || round !== G.round || G.done[pid]) return false;
-        if (!G.players.some(function (p) { return p.id === pid; })) return false;
+        var late = !!G.stage && G.stage.k === 'reveal' && now() - G.stage.at <= LATE_MS;
+        if (!G.stage || !(G.stage.k === 'paint' || late) || round !== G.round || G.done[pid]) return false;
+        var pl = G.players.filter(function (p) { return p.id === pid; })[0];
+        if (!pl) return false;
         var lg = logo(); r = Number(r);
         if (!(r >= 0 && r < lg.regions.length && Math.floor(r) === r)) return false;
         var hex = Color.normHex(c); if (!hex) return false;
         (G.paint[pid] = G.paint[pid] || {})[r] = hex;
+        if (late) { scoreOne(pl); onChange(); }
         return true;
     }
     function markDone(pid, round) {
@@ -178,4 +182,4 @@ function createGame(roster, settings, deps) {
     return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, unmarkDone: unmarkDone, checkAllDone: checkAllDone, addPlayer: addPlayer, view: view };
 }
 
-module.exports = { createGame: createGame, pickLogos: pickLogos, logoById: logoById, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LOGOS: LOGOS };
+module.exports = { createGame: createGame, pickLogos: pickLogos, logoById: logoById, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LATE_MS: LATE_MS, LOGOS: LOGOS };

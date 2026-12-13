@@ -301,7 +301,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
             if (m.step === 'name') { $('nameErr').textContent = ERRS[m.err] || 'صار خطأ'; return; }
             show('scCode'); $('codeErr').textContent = ERRS[m.err] || 'صار خطأ';
         } else if (m.t === 'room') { S.room = m.room; if (!m.room.started) S.G = null; render(); }
-        else if (m.t === 'state') { S.G = m.G; render(); }
+        else if (m.t === 'state') { if (S.G && S.G.stage.k === 'paint' && m.G.stage.k !== 'paint') flush(); S.G = m.G; render(); }   // خلص الوقت: آخر لون بالطريق يوصل (الخادم يقبله لثانيتين)
         else if (m.t === 'kicked') { NET.me(null); S.me = null; end('🚪', 'المذيع طلّعك من الغرفة', ''); }
         else if (m.t === 'closed') { NET.me(null); S.me = null; end('👋', 'انقفلت الغرفة', 'المذيع قفل اللعبة'); }
     }

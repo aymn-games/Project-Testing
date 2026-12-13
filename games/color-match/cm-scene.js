@@ -895,6 +895,8 @@ export function createStage(container, getFrame, opts) {
     frame();
 
     return {
+        /** صورة وجه شخصية اللاعب (SVG) لبطاقات النتيجة، لمن ما عنده صورة حساب */
+        avatarSVG(p) { const L = Looks(); try { return L && L.avatarSVG ? L.avatarSVG(profileLook(p), 128) : null; } catch (e) { return null; } },
         dispose() {
             alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis);
             [...actors.values()].forEach(removeActor);

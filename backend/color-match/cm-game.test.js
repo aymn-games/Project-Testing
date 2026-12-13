@@ -260,3 +260,19 @@ test('بعد «خلصت» يقدر يرجع يعدّل ما دام وقت الت
     assert.equal(x.g.G.stage.k, 'reveal');                          // الكل خلص
     assert.equal(x.g.unmarkDone('p0', 1), false);
 });
+
+test('نهاية الوقت: كل لاعب ينحسب بآخر ألوانه ضغط «خلصت» أو لا، واللون المتأخر شوي ينقبل', function () {
+    var x = mk(2, { rounds: 2, ref: 'show' }); toStage(x, 'paint');
+    var g = x.g, c = Game.logoById(g.G.logos[0]).regions[0].c;
+    assert.ok(g.paint('p0', 1, 0, c)); assert.ok(g.markDone('p0', 1));
+    assert.ok(g.paint('p1', 1, 0, '#808080'));   // ما ضغط «خلصت»
+    skip(x); assert.equal(g.G.stage.k, 'reveal');
+    assert.ok(g.G.last.p1.score >= 0 && g.G.players[1].total === g.G.last.p1.score);
+    var before = g.G.last.p1.score;
+    x.clk.t += Game.LATE_MS - 100;
+    assert.ok(g.paint('p1', 1, 0, c));   // آخر سحبة كانت بالطريق
+    assert.ok(g.G.last.p1.score > before);
+    assert.equal(g.G.players[1].total, g.G.last.p1.score);   // ما ينحسب مرتين
+    x.clk.t += 200;
+    assert.equal(g.paint('p1', 1, 0, '#000000'), false);     // بعد المهلة ما ينقبل
+});
