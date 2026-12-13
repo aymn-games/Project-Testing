@@ -823,7 +823,7 @@ export function createStage(container, getFrame, opts) {
             a.rig.bones.Head.getWorldPosition(a.head);
             // حجم اللافتة على قد بعدها عن الكاميرا (حجم ثابت تقريباً بالشاشة)، وباللقطات القريبة بس اسم اللي بالكادر
             const near = shot.type !== 'wide', tk = Math.max(0.3, Math.min(a.tagK || 1.45, camPos.distanceTo(a.head) * 0.14));
-            a.tag.visible = a.badge.visible = !near || shot.id === a.id;
+            a.tag.visible = a.badge.visible = a.stage !== 'reveal' && (!near || shot.id === a.id);   // بالكشف: بطاقات النتيجة تعرض الاسم والصورة
             a.tag.scale.set(tk, tk * 112 / 512, 1);
             // الدائرة فوق الاسم بشوي (الاسم فوق الكاب)
             // الاسم فوق الكاب على قد طول الراس الفعلي، والدائرة فوقه بشوي
