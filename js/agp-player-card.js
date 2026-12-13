@@ -514,7 +514,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             canvasW: 1410, canvasH: 562, contentTop: 7, contentHeight: 547,
             avatarLeftPct: 17.94, avatarTopPct: 28.65, avatarWidthPct: 17.02, avatarHeightPct: 41.10,
             nameLeftPct: 45.39, nameTopPct: 44.48, nameWidthPct: 30.50, nameHeightPct: 14.23,
-            anim: 'frame-hathat.webp'
+            anim: 'frame-hathat.webp',
+            edgeGlow: '90,225,255'                            // توهج أزرق خفيف على أطراف الإطار (معتمد)
         },
         'frame-red-lily.png': {
             canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
