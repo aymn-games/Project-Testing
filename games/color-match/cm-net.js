@@ -88,6 +88,8 @@
         hostSession: function (v) { if (arguments.length) writeJSON('cm-host', v); else return readJSON('cm-host'); },
         me: function (v) { if (arguments.length) writeJSON('cm-me', v); else return readJSON('cm-me'); },
         setup: function (v) { if (arguments.length) writeJSON('cm-setup', v); else return readJSON('cm-setup'); },
+        // معرّف ثابت لجهاز المذيع: سجل الصور اللي طلعت له يتحفظ عليه بالخادم لو ما هو داخل بحساب
+        deviceId: function () { var d = readJSON('cm-dev'); if (typeof d !== 'string' || !/^[A-Za-z0-9]{16,40}$/.test(d)) { d = ''; for (var i = 0; i < 24; i++) d += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); writeJSON('cm-dev', d); } return d; },
         authToken: function () { try { return window.AGPAuth && window.AGPAuth.getToken ? window.AGPAuth.getToken() : null; } catch (e) { return null; } }
     };
 })();

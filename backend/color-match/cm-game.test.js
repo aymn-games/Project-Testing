@@ -64,12 +64,27 @@ test('مراحل الجولة: عد ← حفظ ← تلوين ← كشف، وب�
     assert.ok(x.g.G.result);
 });
 
-test('الشعارات ما تتكرر بالمباراة، وتبعد عن آخر الشعارات اللي طلعت', function () {
+test('الصور ما تتكرر بالمباراة، ولا تطلع للمذيع صورة شافها لين يخلص المكتبة كلها', function () {
     var x = mk(1, { rounds: 10 });
     assert.equal(new Set(x.g.G.logos).size, 10);
-    var recent = Game.LOGOS.slice(0, 15).map(function (l) { return l.id; });
-    var picked = Game.pickLogos(5, recent);
-    picked.forEach(function (id) { assert.ok(recent.indexOf(id) < 0); });
+    assert.ok(Game.LOGOS.length >= 500);
+    var seen = [], all = Game.LOGOS.length, shown = {};
+    // مباريات ورا بعض لين تخلص المكتبة: ولا صورة تتكرر
+    while (Object.keys(shown).length < all) {
+        var left = all - Object.keys(shown).length;
+        Game.pickLogos(5, seen).forEach(function (id, i) {
+            // آخر مباراة بالدورة: الباقي من المكتبة أول، وبعده تبدأ الدورة الجديدة
+            if (i < left) { assert.ok(!shown[id], 'تكررت قبل ما تخلص المكتبة: ' + id); shown[id] = 1; }
+            seen = Game.markSeen(seen, id);
+        });
+    }
+    // بعدها دورة جديدة، وآخر الصور اللي طلعت ما ترجع ببدايتها
+    assert.ok(seen.length <= Game.SEEN_KEEP + 5);
+    var next = Game.pickLogos(10, seen);
+    assert.equal(next.length, 10);
+    next.forEach(function (id) { assert.ok(seen.indexOf(id) < 0); });
+    // سجل فيه صور انشالت من المكتبة ما يخرب شي
+    assert.equal(Game.pickLogos(3, ['ما-موجود']).length, 3);
 });
 
 test('الألوان الصحيحة ما توصل وقت التلوين، وشاشة البث تاخذ الشعار وألوان كل لاعب بدون الصحيحة', function () {
@@ -275,4 +290,35 @@ test('نهاية الوقت: كل لاعب ينحسب بآخر ألوانه ضغ
     assert.equal(g.G.players[1].total, g.G.last.p1.score);   // ما ينحسب مرتين
     x.clk.t += 200;
     assert.equal(g.paint('p1', 1, 0, '#000000'), false);     // بعد المهلة ما ينقبل
+});
+
+test('الغرف: سجل الصور يتحفظ للمذيع (حسابه أو جهازه) ويتحمّل بغرفته الجاية', function () {
+    var clk = clockAt(), n = 1800, db = {};
+    var store = { get: function (o) { return (db[o] || []).slice(); }, set: function (o, ids) { db[o] = ids.slice(); } };
+    function mkHub() {
+        return Rooms.createHub({ now: clk.fn, allocate: function (taken) { while (taken(String(n))) n++; return String(n); }, seen: store,
+            ownerOf: function (auth, dev) { return auth === 'good' ? 'u:7' : dev ? 'd:' + dev : null; } });
+    }
+    function play(h, hostMsg, rounds) {
+        var host = cli(h); h.message(host.c, Object.assign({ t: 'host', settings: { rounds: rounds } }, hostMsg));
+        var code = host.last('welcome').code;
+        var a = cli(h); h.message(a.c, { t: 'join', code: code, name: 'علي' });
+        h.message(host.c, { t: 'start' });
+        var G = h.rooms[code].game.G;
+        for (var i = 0; i < 40 && !G.result; i++) { if (G.stage.ends) { clk.t = G.stage.ends; h.tick(); } else h.message(host.c, { t: 'next', seq: G.stage.seq }); }
+        h.message(host.c, { t: 'close' });
+        return G.logos;
+    }
+    var first = play(mkHub(), { auth: 'good' }, 3);
+    assert.deepEqual(db['u:7'], first);                          // انحفظت بحسابه
+    var second = play(mkHub(), { auth: 'good' }, 3);              // «بعد يومين»: خادم/غرفة جديدة
+    second.forEach(function (id) { assert.ok(first.indexOf(id) < 0); });
+    assert.equal(db['u:7'].length, 6);
+    play(mkHub(), { dev: 'abc' }, 2);                             // بدون حساب: سجل الجهاز
+    assert.equal(db['d:abc'].length, 2);
+    // مذيع قفل بنص المباراة: الصور اللي ما بدت جولتها ما تنحسب
+    var h = mkHub(), host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 5 }, dev: 'zzz' });
+    var code = host.last('welcome').code, a = cli(h); h.message(a.c, { t: 'join', code: code, name: 'علي' });
+    h.message(host.c, { t: 'start' });
+    assert.deepEqual(db['d:zzz'], [h.rooms[code].game.G.logos[0]]);
 });

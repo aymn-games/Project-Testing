@@ -32,9 +32,17 @@ var _accountOf = function (token) {
     return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look, avatar: av };
 };
 
+// صاحب سجل الصور (ما تتكرر عليه صورة): حساب المذيع لو داخل، وإلا معرّف جهازه
+var _ownerOf = function (token, dev) {
+    if (token) { var u = null; try { u = require('../auth/auth-service').validateSession(String(token)); } catch (e) { u = null; } if (u && u.id) return 'u:' + u.id; }
+    return typeof dev === 'string' && /^[A-Za-z0-9]{16,40}$/.test(dev) ? 'd:' + dev : null;
+};
+
 var hub = Rooms.createHub({
     allocate: function (isTaken) { return CodeRanges.allocate('colormatch', isTaken); },
     accountOf: function (t) { return _accountOf(t); },
+    ownerOf: function (t, d) { return _ownerOf(t, d); },
+    seen: require('./cm-seen'),
     log: function (m) { logger.log(m); }
 });
 

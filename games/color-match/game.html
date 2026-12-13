@@ -310,7 +310,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
     // الاتصال: نرجع لنفس الغرفة لو عندنا توكن، وإلا ننشئ غرفة جديدة بإعدادات الصفحة السابقة
     var net = NET.connect(onMsg, function () {
         var h = NET.hostSession() || {};
-        net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || {} });
+        net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || {}, auth: NET.authToken() || undefined, dev: NET.deviceId() });
     });
 
     function onMsg(m) {

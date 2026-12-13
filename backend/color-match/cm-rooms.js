@@ -2,14 +2,16 @@
  * «طابق اللون» — الغرف واللاعبين وتوجيه الرسائل، بدون أي شي خاص بالشبكة.
  * cm-server.js يلفّه على WebSocket ('/ws/color-match').
  *
- * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(token)→{tiktok, name}|null, log, now}
+ * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(token)→{tiktok, name}|null, log, now,
+ *                           ownerOf(auth, dev)→'u:..'|'d:..'|null, seen: {get(owner)→ids, set(owner, ids)}}
  *   → { open(sendFn) → client, message(client, msg), close(client), tick(), hasRoom(code), rooms }
  *
  * الدخول باسم بس (الحساب اختياري): لو اللاعب داخل بحساب الموقع وموثّق بتيك توك
  * يوصل يوزره لشاشة المذيع عشان نقاط المنصة (reportMatchPoints).
  *
  * بروتوكول (JSON، كل رسالة فيها t):
- *   عميل → schema · host {code?,token?,settings?} · peek {code} · ping {k}
+ *   عميل → schema · host {code?,token?,settings?,auth?,dev?} · peek {code} · ping {k}
+ *          (auth/dev: حساب المذيع أو معرّف جهازه، عشان صور المباريات ما تتكرر عليه — cm-seen.js)
  *          join {code,name,auth?} ← welcome {role:'player',id,key,name} · resume {code,id,key} · leave
  *   اللاعب → paint {round,r,c} (لون منطقة r بصيغة #rrggbb) · done {round} («خلصت»)
  *   المذيع → settings {settings} (باللوبي بس) · start · next {seq} (يختصر المرحلة) · kick {id} · again (يرجع للوبي) · close
@@ -23,7 +25,6 @@ var Game = require('./cm-game');
 
 var HOST_GRACE_MS = 30 * 60 * 1000;  // غرفة بدون مذيع متصل أكثر من كذا ← تنقفل
 var LIVE_SEND_MS = 250;
-var RECENT_LOGOS = 18;
 
 function rid(n) { return crypto.randomBytes(n || 12).toString('hex'); }
 function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); }
@@ -31,6 +32,8 @@ function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001
 function createHub(deps) {
     var now = deps.now || Date.now, log = deps.log || function () { };
     var accountOf = deps.accountOf || function () { return null; };
+    var ownerOf = deps.ownerOf || function () { return null; };
+    var seenStore = deps.seen || { get: function () { return []; }, set: function () { } };
     var rooms = {}, clients = [];
 
     function send(c, obj) { if (c && !c.closed) { try { c.send(obj); } catch (e) { } } }
@@ -71,10 +74,10 @@ function createHub(deps) {
         room.lastSend = t; room.dirty = false;
     }
 
-    function createRoom(settings) {
+    function createRoom(settings, owner) {
         var code = deps.allocate(function (c) { return !!rooms[c]; });
         if (!code) return null;
-        var room = { code: code, token: rid(16), settings: Settings.validate(settings), players: [], started: false, game: null, hostConn: null, hostGoneAt: 0, dirty: false, lastSend: 0, matches: 0, recent: [] };
+        var room = { code: code, token: rid(16), settings: Settings.validate(settings), players: [], started: false, game: null, hostConn: null, hostGoneAt: 0, dirty: false, lastSend: 0, matches: 0, owner: owner || null, seen: null };
         rooms[code] = room;
         log('ColorMatch: room ' + code + ' created');
         return room;
@@ -88,16 +91,31 @@ function createHub(deps) {
     function startGame(room) {
         var roster = room.players.map(function (p) { return { id: p.id, name: p.name, tiktok: p.tiktok }; });
         room.game = Game.createGame(roster, room.settings, {
-            now: now, recent: room.recent,
+            now: now, seen: seenOf(room),
             isOnline: function (id) { return isOnline(room, id); },
             onChange: function () { room.dirty = true; onGameChange(room); }
         });
-        room.game.G.logos.forEach(function (id) { room.recent = room.recent.filter(function (x) { return x !== id; }); room.recent.push(id); });
-        if (room.recent.length > RECENT_LOGOS) room.recent = room.recent.slice(-RECENT_LOGOS);
+        markRound(room);
         room.started = true; room.dirty = true; room.counted = false;
         broadcastRoom(room); sendStates(room);
     }
+    // سجل الصور اللي طلعت للمذيع (بالخادم، بحسابه أو جهازه) يتحمّل مرة وحدة للغرفة
+    function seenOf(room) {
+        if (!room.seen) { var ids = null; try { ids = room.owner ? seenStore.get(room.owner) : null; } catch (e) { ids = null; } room.seen = Array.isArray(ids) ? ids : []; }
+        return room.seen;
+    }
+    // الصورة تنحسب «طلعت» أول ما تبدأ جولتها (لو المذيع قفل بنص المباراة، الباقية ما تنحسب)
+    function markRound(room) {
+        var G = room.game && room.game.G;
+        if (!G || !G.round) return;
+        var key = G.mid + ':' + G.round;
+        if (room.markedRound === key) return;
+        room.markedRound = key;
+        room.seen = Game.markSeen(seenOf(room), G.logos[G.round - 1]);
+        if (room.owner) { try { seenStore.set(room.owner, room.seen); } catch (e) { } }
+    }
     function onGameChange(room) {
+        markRound(room);
         var G = room.game && room.game.G;
         if (!G || room.counted || !G.result) return;
         room.counted = true; room.matches++;
@@ -110,7 +128,9 @@ function createHub(deps) {
         if (room && m.token && m.token === room.token) {
             if (room.hostConn && room.hostConn !== c) { room.hostConn.code = null; room.hostConn.role = null; }
         } else {
-            room = createRoom(m.settings);
+            var owner = null;
+            try { owner = ownerOf(m.auth, m.dev); } catch (e) { owner = null; }
+            room = createRoom(m.settings, owner);
             if (!room) return send(c, { t: 'err', err: 'full' });
         }
         c.code = room.code; c.role = 'host'; c.id = null; room.hostConn = c; room.hostGoneAt = 0;

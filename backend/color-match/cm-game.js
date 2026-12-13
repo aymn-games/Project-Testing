@@ -15,35 +15,53 @@
 
 var crypto = require('crypto');
 var Color = require('./cm-color');
-var LOGOS = require('./cm-logos');
+var LOGOS = require('./cm-images');
 
 // الكشف بدون مؤقت: الانتقال للشعار التالي يدوي من المذيع (زر «الجولة الجاية»)
 var COUNT_MS = 3000, REVEAL_MS = 0;
 // بعد نهاية الوقت: لون كان بالطريق (آخر سحبة بالجوال) ينقبل خلال هالمدة ويتعدّل حساب صاحبه، فنتيجة كل لاعب هي آخر شي وصله
 var LATE_MS = 2000;
+// بعد ما تخلص المكتبة: آخر هالعدد من الصور ما ترجع ببداية الدورة الجديدة
+var SEEN_KEEP = 30;
 
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function logoById(id) { for (var i = 0; i < LOGOS.length; i++) if (LOGOS[i].id === id) return LOGOS[i]; return null; }
+var BY_ID = {}; LOGOS.forEach(function (l) { BY_ID[l.id] = l; });
+function logoById(id) { return Object.prototype.hasOwnProperty.call(BY_ID, id) ? BY_ID[id] : null; }
 
-/** يختار شعارات المباراة بدون تكرار، ويبعد عن آخر الشعارات اللي طلعت بالغرفة قدر الإمكان. */
-function pickLogos(n, recent) {
-    recent = recent || [];
-    var fresh = shuffle(LOGOS.filter(function (l) { return recent.indexOf(l.id) < 0; }).map(function (l) { return l.id; }));
-    var old = recent.filter(function (id) { return !!logoById(id); });   // الأقدم أول
-    return fresh.concat(old).slice(0, n);
+/**
+ * يختار صور المباراة: اللي ما طلعت للمذيع قبل (seen = اللي طلعت له، الأقدم أول) عشوائياً.
+ * لو خلصت المكتبة يكمّل من اللي طلعت، ويبعد عن آخرها طلوعاً قدر الإمكان.
+ */
+function pickLogos(n, seen) {
+    seen = (seen || []).filter(function (id) { return !!logoById(id); });
+    var fresh = shuffle(LOGOS.filter(function (l) { return seen.indexOf(l.id) < 0; }).map(function (l) { return l.id; }));
+    if (fresh.length >= n) return fresh.slice(0, n);
+    var keep = Math.max(0, seen.length - SEEN_KEEP);
+    return fresh.concat(shuffle(seen.slice(0, keep)), seen.slice(keep)).slice(0, n);
+}
+
+/**
+ * يضيف صورة لسجل المذيع. لو طلعت له كل صور المكتبة تبدأ دورة جديدة،
+ * ونخلي آخر SEEN_KEEP منها بالسجل عشان ما ترجع على طول ببداية الدورة.
+ */
+function markSeen(seen, id) {
+    var ids = (seen || []).filter(function (x) { return x !== id && !!logoById(x); });
+    ids.push(id);
+    if (ids.length >= LOGOS.length) ids = ids.slice(-SEEN_KEEP);
+    return ids;
 }
 
 /**
  * @param {{id,name,tiktok?}[]} roster
  * @param {object} settings من cm-settings.validate
- * @param {{now, recent?, logos?, isOnline?, onChange?}} deps
+ * @param {{now, seen?, logos?, isOnline?, onChange?}} deps
  */
 function createGame(roster, settings, deps) {
     deps = deps || {};
     var now = deps.now || Date.now, onChange = deps.onChange || function () { };
     var isOnline = deps.isOnline || function () { return true; };
     var rounds = Math.max(1, Math.min(10, settings.rounds || 5));
-    var logos = deps.logos || pickLogos(Math.min(rounds, LOGOS.length), deps.recent);
+    var logos = deps.logos || pickLogos(Math.min(rounds, LOGOS.length), deps.seen);
     rounds = logos.length;
 
     var G = {
@@ -182,4 +200,4 @@ function createGame(roster, settings, deps) {
     return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, unmarkDone: unmarkDone, checkAllDone: checkAllDone, addPlayer: addPlayer, view: view };
 }
 
-module.exports = { createGame: createGame, pickLogos: pickLogos, logoById: logoById, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LATE_MS: LATE_MS, LOGOS: LOGOS };
+module.exports = { createGame: createGame, pickLogos: pickLogos, markSeen: markSeen, logoById: logoById, SEEN_KEEP: SEEN_KEEP, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LATE_MS: LATE_MS, LOGOS: LOGOS };
