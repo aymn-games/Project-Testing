@@ -18,12 +18,15 @@ var Rooms = require('./cm-rooms');
 
 var TICK_MS = 100, MAX_MSG = 4 * 1024, SILENT_MS = 75 * 1000;
 
-// حساب الموقع ← {tiktok, name}: اليوزر للحسابات الموثّقة بتيك توك بس
+// حساب الموقع ← {tiktok, name, look}: اليوزر للحسابات الموثّقة بتيك توك بس، والشكل شخصية البروفايل
+// المحفوظة (docs/CHARACTERS.md) عشان تطلع بشاشة البث الثري دي (نفس «برا السالفة»)
 var _accountOf = function (token) {
     var u = require('../auth/auth-service').validateSession(String(token || ''));
     if (!u) return null;
     var tk = u.tiktok_verified && u.tiktok_username ? String(u.tiktok_username) : null;
-    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim() };
+    var look = null;
+    try { look = require('../collectibles/collectibles-service').getCharacterLook(u.id) || null; } catch (e) { look = null; }
+    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look };
 };
 
 var hub = Rooms.createHub({

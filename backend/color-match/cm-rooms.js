@@ -45,7 +45,7 @@ function createHub(deps) {
     function publicRoom(room) {
         return {
             code: room.code, started: room.started, settings: room.settings, hostOnline: !!room.hostConn, matches: room.matches,
-            players: room.players.map(function (p) { return { id: p.id, name: p.name, tiktok: p.tiktok || null, online: isOnline(room, p.id) }; })
+            players: room.players.map(function (p) { return { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) }; })
         };
     }
     function broadcastRoom(room) { var msg = { t: 'room', room: publicRoom(room) }; roomClients(room).forEach(function (c) { send(c, msg); }); }
@@ -117,7 +117,8 @@ function createHub(deps) {
         if (!name && acc && acc.name) name = cleanName(acc.name);
         if (!name) return send(c, { t: 'err', err: 'name', step: 'name' });
         if (room.players.length >= room.settings.maxPlayers) return send(c, { t: 'err', err: 'roomfull', step: 'code' });
-        var p = { id: rid(6), key: rid(12), name: uniqueName(room, name), tiktok: acc && acc.tiktok ? String(acc.tiktok) : null };
+        var p = { id: rid(6), key: rid(12), name: uniqueName(room, name), tiktok: acc && acc.tiktok ? String(acc.tiktok) : null,
+            cl: acc && acc.look && typeof acc.look === 'object' ? acc.look : null };   // شكل شخصية البروفايل (null = شكل ثابت من الاسم)
         room.players.push(p);
         c.code = room.code; c.role = 'player'; c.id = p.id;
         if (room.game && !room.game.G.result) room.game.addPlayer(p);
