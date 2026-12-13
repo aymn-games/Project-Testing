@@ -923,7 +923,7 @@ export function createStage(container, getFrame, opts) {
         // المساحة فوق (العنوان) وجنب (لوحة الترتيب): الصورة تنزل وتتزحزح شوي
         const side = F.side || 0; offX += (side - offX) * (1 - Math.exp(-dt * 4));
         cam.setViewOffset(lastW, lastH, lastW * offX / 2, -lastH * 0.05, lastW, lastH);
-        if (composer) composer.render(); else r.render(scene, cam); window.__cm = { calls: r.info.render.calls, tris: r.info.render.triangles };
+        if (composer) composer.render(); else r.render(scene, cam);
     }
     function vis() { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && alive) { clock.getDelta(); frame(); } }
     document.addEventListener('visibilitychange', vis);
@@ -943,4 +943,3 @@ export function createStage(container, getFrame, opts) {
         }
     };
 }
-export { dressPainter, lookOf, makeEasel };
