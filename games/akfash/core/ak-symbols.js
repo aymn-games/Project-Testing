@@ -5,7 +5,7 @@
  * هوية الرمز هي id (رقمه بهذا السجل) — مو الصورة ولا اسم الملف ولا أي إيموجي.
  * التفاحة تبقى id 0 بكل الكروت مهما تغيّر حجمها أو زاويتها.
  *
- * كل رمز: { id, key, nameAr, nameEn, aliases, category, asset, assetType, style, license }
+ * كل رمز: { id, key, nameAr, nameEn, aliases, category, asset, assetType, style, license, emoji, appleAsset }
  *   aliases: أسماء عربية (وإنجليزية) بديلة مقبولة بالإجابة الكتابية. المطابقة بعد التطبيع
  *   (ak-arabic.js)، و«ال» التعريف تنشال تلقائياً فما يحتاج نكتب «التفاحة» و«تفاحة».
  *   ممنوع اسم بديل يشير لرمزين (اختبار tests/ak-symbols.test.js يتأكد).
@@ -133,9 +133,26 @@
         ['tennis', 'تنس', 'Tennis', 'sport', '3d', ['مضرب', 'مضرب تنس', 'كرة تنس', 'كوره تنس', 'كورة تنس', 'تنس ارضي']]
     ];
 
-    // الرسومات: Microsoft Fluent Emoji بنمط 3D (رخصة MIT) — أقرب نمط مرخّص لإيموجي أبل.
-    // صور أبل نفسها ما ينفع ننشرها (حقوقها لأبل)، فما نستخدمها ولا نقول إنها منها.
+    // الرسومات: إيموجي أبل من نفس مصدر المنصة (js/agp-apple-emoji.js: emoji-datasource-apple عبر jsDelivr)
+    // عشان الرموز تطابق إيموجي الموقع. الصور تنحمّل من الـCDN وما تنحفظ بالمشروع (appleAsset).
+    // لو فشل تحميلها ترجع الشاشة لصورة 3D المحلية (asset: Microsoft Fluent Emoji، رخصة MIT).
     // الرموز اللي ما لها إيموجي (برج المملكة، الدلة، قمع المرور) رسوماتها أصلية SVG.
+    // الهوية بـ id دايماً، والإيموجي هنا للصورة بس.
+    var APPLE_CDN = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/';
+    var EMOJI = { apple: '🍎', banana: '🍌', watermelon: '🍉', grapes: '🍇', strawberry: '🍓', pizza: '🍕', icecream: '🍦', carrot: '🥕', burger: '🍔', donut: '🍩', lion: '🦁', cat: '🐱', fish: '🐠', turtle: '🐢', butterfly: '🦋', penguin: '🐧', bee: '🐝', octopus: '🐙', camel: '🐫', palm: '🌴', tent: '⛺', cactus: '🌵', rose: '🌹', mushroom: '🍄', car: '🚗', bicycle: '🚲', airplane: '✈️', boat: '⛵', phone: '📱', laptop: '💻', headphones: '🎧', camera: '📷', bulb: '💡', hammer: '🔨', scissors: '✂️', key: '🔑', magnet: '🧲', umbrella: '☂️', glasses: '👓', clock: '⏰', rocket: '🚀', planet: '🪐', satellite: '🛰️', sun: '☀️', football: '⚽', basketball: '🏀', trophy: '🏆', heart: '❤️', star: '⭐', lightning: '⚡', diamond: '💎', trafficlight: '🚦', warning: '⚠️', noentry: '⛔', lemon: '🍋', pineapple: '🍍', cherries: '🍒', popcorn: '🍿', cake: '🎂', egg: '🥚', elephant: '🐘', giraffe: '🦒', monkey: '🐵', rabbit: '🐰', dolphin: '🐬', horse: '🐴', owl: '🦉', dinosaur: '🦖', crown: '👑', gift: '🎁', balloon: '🎈', bell: '🔔', lock: '🔒', guitar: '🎸', drum: '🥁', book: '📕', pencil: '✏️', train: '🚂', helicopter: '🚁', bus: '🚌', rainbow: '🌈', cloud: '☁️', snowman: '☃️', fire: '🔥', tree: '🌳', tennis: '🎾' };
+    // اسم الملف بنفس قاعدة emoji-datasource (مثل fileName بـjs/agp-apple-emoji.js): fe0f بعد الرمز اللي عرضه الافتراضي نص
+    var TEXT_DEFAULT = { 0x2708: 1, 0x2702: 1, 0x2602: 1, 0x2600: 1, 0x2764: 1, 0x26A0: 1, 0x270F: 1, 0x2601: 1, 0x2603: 1, 0x1F6F0: 1 };
+    function appleFile(ch) {
+        var out = [];
+        for (var i = 0; i < ch.length; i++) {
+            var cp = ch.codePointAt(i);
+            if (cp > 0xFFFF) i++;
+            if (cp === 0xFE0F) continue;
+            out.push(cp.toString(16));
+            if (TEXT_DEFAULT[cp]) out.push('fe0f');
+        }
+        return out.map(function (h) { return h.length < 4 ? ('0000' + h).slice(-4) : h; }).join('-') + '.png';
+    }
     var FLUENT_LICENSE = 'MIT — Microsoft Fluent Emoji 3D (github.com/microsoft/fluentui-emoji), © Microsoft Corporation';
     var ORIGINAL_SVG = { dallah: 1, kingdomtower: 1, cone: 1 };
 
@@ -146,7 +163,9 @@
             asset: ASSET_DIR + r[0] + (ORIGINAL_SVG[r[0]] ? '.svg' : '.webp'),
             assetType: ORIGINAL_SVG[r[0]] ? 'svg' : 'raster-3d',
             style: ORIGINAL_SVG[r[0]] ? r[4] : '3d',
-            license: ORIGINAL_SVG[r[0]] ? LICENSE : FLUENT_LICENSE
+            license: ORIGINAL_SVG[r[0]] ? LICENSE : FLUENT_LICENSE,
+            emoji: EMOJI[r[0]] || null,
+            appleAsset: EMOJI[r[0]] ? APPLE_CDN + appleFile(EMOJI[r[0]]) : null
         });
     });
     Object.freeze(SYMBOLS);
@@ -157,5 +176,5 @@
     /** id والصورة بس (بدون الأسماء) */
     function publicTable() { return SYMBOLS.map(function (s) { return { id: s.id, key: s.key, asset: s.asset }; }); }
 
-    return { SYMBOLS: SYMBOLS, BY_KEY: BY_KEY, CATEGORIES: CATEGORIES, LICENSE: LICENSE, publicTable: publicTable };
+    return { SYMBOLS: SYMBOLS, BY_KEY: BY_KEY, CATEGORIES: CATEGORIES, LICENSE: LICENSE, APPLE_CDN: APPLE_CDN, publicTable: publicTable };
 });

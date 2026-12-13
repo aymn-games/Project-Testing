@@ -346,6 +346,8 @@
     /** اسم الرمز بالعربي (للكشف بعد نهاية الكرت) */
     function symbolName(id) { var s = Symbols.SYMBOLS[id]; return s ? s.nameAr : ''; }
     function assetOf(id) { var s = Symbols.SYMBOLS[id]; return s ? s.asset.replace(/^\/games\/akfash\//, '') : ''; }
+    /** صورة إيموجي أبل للرمز (نفس مصدر إيموجي المنصة)، أو '' للرموز اللي رسمتها أصلية. */
+    function appleOf(id) { var s = Symbols.SYMBOLS[id]; return s && s.appleAsset ? s.appleAsset : ''; }
 
-    return { createMatch: createMatch, normalizeSettings: normalizeSettings, checkRound: checkRound, MAX_COMPETITORS: MAX_COMPETITORS, symbolName: symbolName, assetOf: assetOf, GRACE_MS: GRACE_MS, RATE: RATE, DECK_SIZES: DECK_SIZES };
+    return { createMatch: createMatch, normalizeSettings: normalizeSettings, checkRound: checkRound, MAX_COMPETITORS: MAX_COMPETITORS, symbolName: symbolName, assetOf: assetOf, appleOf: appleOf, GRACE_MS: GRACE_MS, RATE: RATE, DECK_SIZES: DECK_SIZES };
 });
