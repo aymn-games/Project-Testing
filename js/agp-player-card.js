@@ -645,6 +645,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 7.36, avatarTopPct: 21.74, avatarWidthPct: 18.10, avatarHeightPct: 57.00,
             nameLeftPct: 34.99, nameTopPct: 34.30, nameWidthPct: 51.10, nameHeightPct: 26.16
         },
+        // [كيربيروس] منح محدود — WebP متحرك (600×289، 15 إطار/ثانية، يتكرر، بدون صوت)
+        // من مقطع صاحب المنصة (736×384) بخلفية سوداء: فُرّغ الأسود، واللوح يبقى
+        // صخر لافا مليان، والفتحة قطع ناقص ثابت على الحلقة (مركزه 161.6,202.6
+        // ونصفا قطره 88×83.5 بمقاس المقطع) والرؤوس وسيلانها فوق الصورة. آخر 14
+        // إطار تتداخل مع أولها فما يبان القطع وقت التكرار. والاسم بنص اللوح فوق
+        // الجمجمة وتحت السلسلة المتدلية. لوح غامق — اسم أبيض افتراضي.
+        'frame-cerberus.webp': {
+            canvasW: 600, canvasH: 289, contentTop: 0, contentHeight: 289,
+            avatarLeftPct: 9.52, avatarTopPct: 32.61, avatarWidthPct: 24.87, avatarHeightPct: 48.92,
+            nameLeftPct: 40.76, nameTopPct: 50.14, nameWidthPct: 46.20, nameHeightPct: 15.77,
+            fitFont: true
+        },
         // [الجوكر] إطار متحرك (SVG) على المقاس المعتمد 2172×724 — الرسم 4 طبقات
         // من صاحب المنصة، مصفوفة وشفافة (assets/frame-src/joker-circus/)،
         // والحركة نفس مقطعه: الحلقة تطلع → اللوح ينسحب من خلفها → الجواهر →

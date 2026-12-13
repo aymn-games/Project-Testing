@@ -1005,6 +1005,8 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-phoenix-fire.png', display_name_ar: 'الفينيق الناري' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «الثعبان الأسود».
     { image_filename: 'frame-black-serpent.webp', display_name_ar: 'الثعبان الأسود (منح محدود)' },
+    // إطار متحرك (WebP) — منح محدود. كيربيروس (كلب الجحيم بثلاث رؤوس)، بدون صوت.
+    { image_filename: 'frame-cerberus.webp', display_name_ar: 'كيربيروس (منح محدود)' },
     // إطار «سبايدر» (فيه تخصيص الاسم) — منح محدود، ضمن باكج «سبايدر».
     { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' }
 ].forEach(function (frame) {
