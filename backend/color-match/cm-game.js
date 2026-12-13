@@ -1,0 +1,160 @@
+/**
+ * «طابق اللون» — منطق المباراة (بدون شبكة، الوقت من deps.now عشان الاختبارات).
+ *
+ * كل جولة شعار:
+ *   count (3 ث عد تنازلي) ← memo (الشعار بألوانه الصحيحة بالجوالات، memoSec)
+ *   ← paint (الشعار بدون ألوان، كل لاعب يضبط لون كل منطقة، paintSec؛ ينتهي بدري لو كل
+ *     المتصلين ضغطوا «خلصت») ← reveal (نسبة كل لاعب والألوان الصحيحة) ← الجولة الجاية
+ *   وبعد آخر جولة: final (الترتيب والفائز، ما لها وقت).
+ * المذيع يقدر يختصر أي مرحلة بـ endStage(seq) (زر «التالي» / «إنهاء التلوين»).
+ *
+ * سرية الألوان: الألوان الصحيحة ما تطلع بـ view() إلا بمرحلة memo و reveal و final،
+ * وشاشة المذيع (البث) ما يوصلها الشعار نفسه أبداً — بس اسمه بعد الكشف.
+ */
+'use strict';
+
+var crypto = require('crypto');
+var Color = require('./cm-color');
+var LOGOS = require('./cm-logos');
+
+var COUNT_MS = 3000, REVEAL_MS = 9000;
+
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function logoById(id) { for (var i = 0; i < LOGOS.length; i++) if (LOGOS[i].id === id) return LOGOS[i]; return null; }
+
+/** يختار شعارات المباراة بدون تكرار، ويبعد عن آخر الشعارات اللي طلعت بالغرفة قدر الإمكان. */
+function pickLogos(n, recent) {
+    recent = recent || [];
+    var fresh = shuffle(LOGOS.filter(function (l) { return recent.indexOf(l.id) < 0; }).map(function (l) { return l.id; }));
+    var old = recent.filter(function (id) { return !!logoById(id); });   // الأقدم أول
+    return fresh.concat(old).slice(0, n);
+}
+
+/**
+ * @param {{id,name,tiktok?}[]} roster
+ * @param {object} settings من cm-settings.validate
+ * @param {{now, recent?, logos?, isOnline?, onChange?}} deps
+ */
+function createGame(roster, settings, deps) {
+    deps = deps || {};
+    var now = deps.now || Date.now, onChange = deps.onChange || function () { };
+    var isOnline = deps.isOnline || function () { return true; };
+    var rounds = Math.max(1, Math.min(10, settings.rounds || 5));
+    var logos = deps.logos || pickLogos(Math.min(rounds, LOGOS.length), deps.recent);
+    rounds = logos.length;
+
+    var G = {
+        mid: crypto.randomBytes(6).toString('hex'), startedAt: now(), endedAt: 0,
+        rounds: rounds, round: 0, hint: settings.hint === 'outline' ? 'outline' : 'gray',
+        memoMs: settings.memoSec * 1000, paintMs: settings.paintSec * 1000,
+        logos: logos, players: [], stage: null, paint: {}, done: {}, last: {}, result: null
+    };
+    roster.forEach(addPlayer);
+
+    function addPlayer(p) {
+        if (G.players.some(function (q) { return q.id === p.id; })) return;
+        G.players.push({ id: p.id, name: p.name, tiktok: p.tiktok || null, total: 0, scores: [] });
+    }
+    function setStage(k, ms) {
+        var t = now();
+        G.stage = { k: k, seq: (G.stage ? G.stage.seq : 0) + 1, at: t, ends: ms ? t + ms : 0 };
+        onChange();
+    }
+    function logo() { return logoById(G.logos[G.round - 1]); }
+
+    function startRound() {
+        G.round++; G.paint = {}; G.done = {}; G.last = {};
+        setStage('count', COUNT_MS);
+    }
+    function scoreRound() {
+        var lg = logo();
+        G.players.forEach(function (p) {
+            var mine = G.paint[p.id] || {};
+            var r = Color.logoScore(lg.regions, mine);
+            if (!Object.keys(mine).length) r.score = 0;
+            G.last[p.id] = r;
+            p.scores[G.round - 1] = r.score;
+            p.total = Math.round((p.total + r.score) * 10) / 10;
+        });
+    }
+    function finish() {
+        G.endedAt = now();
+        var top = Math.max.apply(null, G.players.map(function (p) { return p.total; }).concat([0]));
+        G.result = {
+            winners: top > 0 ? G.players.filter(function (p) { return p.total === top; }).map(function (p) { return p.id; }) : [],
+            ranking: G.players.slice().sort(function (a, b) { return b.total - a.total; }).map(function (p) { return p.id; })
+        };
+        setStage('final', 0);
+    }
+    function advance() {
+        var k = G.stage.k;
+        if (k === 'count') setStage('memo', G.memoMs);
+        else if (k === 'memo') setStage('paint', G.paintMs);
+        else if (k === 'paint') { scoreRound(); setStage('reveal', REVEAL_MS); }
+        else if (k === 'reveal') { if (G.round >= G.rounds) finish(); else startRound(); }
+    }
+
+    function tick(t) {
+        t = t || now();
+        if (G.stage && G.stage.ends && t >= G.stage.ends) advance();
+    }
+    /** المذيع يختصر المرحلة الحالية (seq يمنع ضغطتين تتخطى مرحلتين). */
+    function endStage(seq) {
+        if (!G.stage || G.stage.k === 'final' || (seq != null && seq !== G.stage.seq)) return false;
+        advance(); return true;
+    }
+
+    /** لون منطقة وحدة. يرجع false لو مو وقته أو قيمة غلط. */
+    function paint(pid, round, r, c) {
+        if (!G.stage || G.stage.k !== 'paint' || round !== G.round || G.done[pid]) return false;
+        if (!G.players.some(function (p) { return p.id === pid; })) return false;
+        var lg = logo(); r = Number(r);
+        if (!(r >= 0 && r < lg.regions.length && Math.floor(r) === r)) return false;
+        var hex = Color.normHex(c); if (!hex) return false;
+        (G.paint[pid] = G.paint[pid] || {})[r] = hex;
+        return true;
+    }
+    function markDone(pid, round) {
+        if (!G.stage || G.stage.k !== 'paint' || round !== G.round || G.done[pid]) return false;
+        if (!G.players.some(function (p) { return p.id === pid; })) return false;
+        G.done[pid] = true;
+        checkAllDone();
+        return true;
+    }
+    function checkAllDone() {
+        if (!G.stage || G.stage.k !== 'paint') return;
+        var online = G.players.filter(function (p) { return isOnline(p.id); });
+        if (online.length && online.every(function (p) { return G.done[p.id]; })) advance();
+    }
+
+    function view(key) {
+        var k = G.stage ? G.stage.k : null, lg = logo(), host = key === 'host';
+        var showScores = k === 'reveal' || k === 'final';
+        var v = {
+            mid: G.mid, round: G.round, rounds: G.rounds, hint: G.hint, stage: G.stage, startedAt: G.startedAt, endedAt: G.endedAt,
+            players: G.players.map(function (p) {
+                var mine = G.paint[p.id];
+                return { id: p.id, name: p.name, tiktok: p.tiktok, total: p.total, done: !!G.done[p.id], painted: mine ? Object.keys(mine).length : 0,
+                    last: showScores && G.last[p.id] ? G.last[p.id].score : null };
+            }),
+            result: G.result
+        };
+        if (lg) {
+            var n = lg.regions.length;
+            if (host) v.logo = { n: n, name: showScores ? lg.name : null };
+            else if (k === 'count') v.logo = { n: n };
+            else if (k === 'paint') v.logo = { n: n, svg: lg.svg, hints: G.hint === 'gray' ? lg.regions.map(function (r) { return Color.grayOf(r.c); }) : null };
+            else v.logo = { n: n, name: lg.name, svg: lg.svg, colors: lg.regions.map(function (r) { return r.c; }) };
+        }
+        if (!host) {
+            var me = G.players.filter(function (p) { return p.id === key; })[0];
+            v.me = me ? { inGame: true, paint: G.paint[key] || {}, done: !!G.done[key], last: showScores ? G.last[key] || null : null, total: me.total } : { inGame: false };
+        }
+        return v;
+    }
+
+    startRound();
+    return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, checkAllDone: checkAllDone, addPlayer: addPlayer, view: view };
+}
+
+module.exports = { createGame: createGame, pickLogos: pickLogos, logoById: logoById, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LOGOS: LOGOS };

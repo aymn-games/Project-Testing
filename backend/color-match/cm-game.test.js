@@ -1,0 +1,211 @@
+'use strict';
+
+// «طابق اللون»: حساب التطابق، مراحل الجولة، سرية الألوان، والغرف.
+var test = require('node:test');
+var assert = require('node:assert/strict');
+var Color = require('./cm-color');
+var Game = require('./cm-game');
+var Settings = require('./cm-settings');
+var Rooms = require('./cm-rooms');
+
+function clockAt(t) { var c = { t: t || 1000 }; c.fn = function () { return c.t; }; return c; }
+function mk(n, over, opts) {
+    var clk = clockAt(), s = Settings.validate(over || {}), ros = [];
+    for (var i = 0; i < n; i++) ros.push({ id: 'p' + i, name: 'لاعب ' + i });
+    var g = Game.createGame(ros, s, Object.assign({ now: clk.fn }, opts || {}));
+    return { g: g, clk: clk };
+}
+function skip(x) { x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
+function toStage(x, k) { for (var i = 0; i < 50 && x.g.G.stage.k !== k; i++) skip(x); assert.equal(x.g.G.stage.k, k); }
+
+test('CIEDE2000 يطابق قيم Sharma المرجعية', function () {
+    assert.equal(Color.deltaE([50, 2.6772, -79.7751], [50, 0, -82.7485]).toFixed(4), '2.0425');
+    assert.equal(Color.deltaE([50, 2.5, 0], [73, 25, -18]).toFixed(4), '27.1492');
+});
+
+test('نسبة اللون: نفس اللون 100، والقريب أعلى من البعيد', function () {
+    assert.equal(Color.colorScore('#da291c', '#DA291C'), 100);
+    var near = Color.colorScore('#da291c', '#c8201a'), far = Color.colorScore('#da291c', '#ff8800');
+    assert.ok(near > 90 && far < 40 && near > far);
+    assert.equal(Color.colorScore('#da291c', 'red'), 0);
+});
+
+test('نسبة الشعار موزونة بالمساحة، والمنطقة اللي ما تلوّنت صفر', function () {
+    var regs = [{ c: '#ff0000', a: 0.9 }, { c: '#0000ff', a: 0.1 }];
+    assert.equal(Color.logoScore(regs, { 0: '#ff0000', 1: '#0000ff' }).score, 100);
+    var big = Color.logoScore(regs, { 0: '#ff0000' }).score, small = Color.logoScore(regs, { 1: '#0000ff' }).score;
+    assert.ok(big > small && big < 100 && small > 0);
+    assert.equal(Color.logoScore(regs, {}).score, 0);
+});
+
+test('كل الشعارات سليمة: مناطق بألوان صالحة، وكل منطقة مرسومة بالـSVG', function () {
+    assert.ok(Game.LOGOS.length >= 20);
+    var ids = {};
+    Game.LOGOS.forEach(function (l) {
+        assert.ok(!ids[l.id]); ids[l.id] = 1;
+        assert.ok(l.name && l.regions.length >= 1);
+        l.regions.forEach(function (r, i) {
+            assert.ok(Color.parseHex(r.c), l.id);
+            assert.ok(l.svg.indexOf('data-r="' + i + '"') >= 0, l.id + ' region ' + i);
+        });
+        assert.ok(!/fill="#/.test(l.svg), l.id + ' ما يكون فيه ألوان بالـSVG');
+    });
+});
+
+test('مراحل الجولة: عد ← حفظ ← تلوين ← كشف، وبعد آخر جولة النتيجة', function () {
+    var x = mk(2, { rounds: 2, memoSec: 5, paintSec: 30 });
+    assert.equal(x.g.G.stage.k, 'count');
+    skip(x); assert.equal(x.g.G.stage.k, 'memo'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 5000);
+    skip(x); assert.equal(x.g.G.stage.k, 'paint'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 30000);
+    skip(x); assert.equal(x.g.G.stage.k, 'reveal');
+    skip(x); assert.equal(x.g.G.round, 2); assert.equal(x.g.G.stage.k, 'count');
+    toStage(x, 'final');
+    assert.ok(x.g.G.result);
+});
+
+test('الشعارات ما تتكرر بالمباراة، وتبعد عن آخر الشعارات اللي طلعت', function () {
+    var x = mk(1, { rounds: 10 });
+    assert.equal(new Set(x.g.G.logos).size, 10);
+    var recent = Game.LOGOS.slice(0, 15).map(function (l) { return l.id; });
+    var picked = Game.pickLogos(5, recent);
+    picked.forEach(function (id) { assert.ok(recent.indexOf(id) < 0); });
+});
+
+test('الألوان الصحيحة ما توصل وقت التلوين، وشاشة البث ما يوصلها الشعار أبداً', function () {
+    var x = mk(1, { hint: 'gray' });
+    toStage(x, 'memo');
+    assert.ok(x.g.view('p0').logo.colors);
+    assert.equal(x.g.view('host').logo.svg, undefined);
+    skip(x);
+    var v = x.g.view('p0');
+    assert.equal(v.logo.colors, undefined);
+    assert.ok(v.logo.svg && v.logo.hints.length === v.logo.n);
+    assert.equal(x.g.view('host').logo.colors, undefined);
+    var o = mk(1, { hint: 'outline' }); toStage(o, 'paint');
+    assert.equal(o.g.view('p0').logo.hints, null);
+});
+
+test('التلوين: بس وقت التلوين وبالجولة الحالية، والنسبة تنحسب بالكشف', function () {
+    var x = mk(2, { rounds: 1 });
+    var lg = Game.logoById(x.g.G.logos[0]);
+    assert.equal(x.g.paint('p0', 1, 0, lg.regions[0].c), false);   // مو وقته
+    toStage(x, 'paint');
+    assert.equal(x.g.paint('p0', 2, 0, '#000000'), false);          // جولة غلط
+    assert.equal(x.g.paint('p0', 1, 99, '#000000'), false);         // منطقة غلط
+    assert.equal(x.g.paint('p0', 1, 0, 'blue'), false);             // لون غلط
+    lg.regions.forEach(function (r, i) { assert.equal(x.g.paint('p0', 1, i, r.c), true); });
+    skip(x);
+    assert.equal(x.g.G.stage.k, 'reveal');
+    assert.equal(x.g.view('p0').me.last.score, 100);
+    assert.equal(x.g.view('p1').me.last.score, 0);
+    skip(x);
+    assert.deepEqual(x.g.G.result.winners, ['p0']);
+});
+
+test('«خلصت»: لما كل المتصلين يخلصون التلوين ينتهي بدري، وبعدها ما يقدر يغيّر', function () {
+    var online = { p0: true, p1: true, p2: false };
+    var x = mk(3, {}, { isOnline: function (id) { return online[id]; } });
+    toStage(x, 'paint');
+    x.g.paint('p0', 1, 0, '#123456');
+    assert.ok(x.g.markDone('p0', 1));
+    assert.equal(x.g.paint('p0', 1, 0, '#654321'), false);
+    assert.equal(x.g.G.stage.k, 'paint');
+    x.g.markDone('p1', 1);
+    assert.equal(x.g.G.stage.k, 'reveal');
+});
+
+test('المذيع يختصر المرحلة مرة وحدة بنفس seq', function () {
+    var x = mk(1);
+    var seq = x.g.G.stage.seq;
+    assert.ok(x.g.endStage(seq));
+    assert.equal(x.g.endStage(seq), false);
+    assert.equal(x.g.G.stage.k, 'memo');
+});
+
+test('التعادل: الفايزين كلهم، ولو كل النسب صفر ما فيه فايز', function () {
+    var x = mk(2, { rounds: 1 });
+    toStage(x, 'final');
+    assert.deepEqual(x.g.G.result.winners, []);
+    var y = mk(2, { rounds: 1 });
+    toStage(y, 'paint');
+    y.g.paint('p0', 1, 0, '#808080'); y.g.paint('p1', 1, 0, '#808080');
+    toStage(y, 'final');
+    assert.deepEqual(y.g.G.result.winners.sort(), ['p0', 'p1']);
+});
+
+test('الإعدادات: الجولات من 1 لين 10، والشكل رمادي أو حدود', function () {
+    assert.equal(Settings.validate({ rounds: 0 }).rounds, 1);
+    assert.equal(Settings.validate({ rounds: 15 }).rounds, 10);
+    assert.equal(Settings.validate({}).rounds, 5);
+    assert.equal(Settings.validate({ hint: 'outline' }).hint, 'outline');
+    assert.equal(Settings.validate({ hint: 'x' }).hint, 'gray');
+});
+
+// ---------------------------------------------------------------- الغرف
+function hub(clk) {
+    var n = 1800;
+    return Rooms.createHub({ now: clk.fn, allocate: function (taken) { while (taken(String(n))) n++; return String(n); },
+        accountOf: function (t) { return t === 'good' ? { tiktok: 'tkuser', name: 'حساب' } : null; } });
+}
+function cli(h) { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; return null; }; return c; }
+
+test('الغرف: إنشاء برقم، دخول باسم بس، حساب اختياري، ورقم غلط', function () {
+    var clk = clockAt(), h = hub(clk);
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 3 } });
+    var code = host.last('welcome').code;
+    assert.equal(code, '1800'); assert.ok(h.hasRoom('1800')); assert.equal(h.hasRoom('1801'), false);
+    var a = cli(h); h.message(a.c, { t: 'join', code: '9999', name: 'سارة' });
+    assert.equal(a.last('err').err, 'noroom');
+    h.message(a.c, { t: 'join', code: code, name: '' });
+    assert.equal(a.last('err').err, 'name');
+    h.message(a.c, { t: 'join', code: code, name: 'سارة' });
+    assert.ok(a.last('welcome').id);
+    var b = cli(h); h.message(b.c, { t: 'join', code: code, name: 'سارة', auth: 'good' });
+    var room = host.last('room').room;
+    assert.equal(room.players.length, 2);
+    assert.equal(room.players[1].name, 'سارة 2');
+    assert.equal(room.players[1].tiktok, 'tkuser');
+    assert.equal(room.players[0].tiktok, null);
+});
+
+test('الغرف: بدء المباراة، الرجوع بعد الانقطاع، والتلوين يوصل للعبة', function () {
+    var clk = clockAt(), h = hub(clk);
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 1 } });
+    var code = host.last('welcome').code;
+    var a = cli(h); h.message(a.c, { t: 'join', code: code, name: 'علي' });
+    var me = a.last('welcome');
+    h.message(a.c, { t: 'start' });                       // اللاعب ما يقدر يبدأ
+    assert.equal(h.rooms[code].game, null);
+    h.message(host.c, { t: 'start' });
+    var G = h.rooms[code].game.G;
+    assert.equal(G.stage.k, 'count');
+    clk.t = G.stage.ends; h.tick(); clk.t = G.stage.ends; h.tick();
+    assert.equal(G.stage.k, 'paint');
+    h.close(a.c);
+    var a2 = cli(h); h.message(a2.c, { t: 'resume', code: code, id: me.id, key: me.key });
+    assert.equal(a2.last('welcome').id, me.id);
+    h.message(a2.c, { t: 'paint', round: 1, r: 0, c: '#abcdef' });
+    assert.equal(G.paint[me.id][0], '#abcdef');
+    h.message(a2.c, { t: 'done', round: 1 });
+    assert.equal(G.stage.k, 'reveal');
+    h.message(host.c, { t: 'next', seq: G.stage.seq });
+    assert.equal(G.stage.k, 'final');
+    h.message(host.c, { t: 'again' });
+    assert.equal(h.rooms[code].game, null);
+    h.message(host.c, { t: 'close' });
+    assert.equal(h.hasRoom(code), false);
+    assert.equal(a2.last('closed').reason, 'host');
+});
+
+test('الغرف: المذيع يرجع بالتوكن لنفس الغرفة، والطرد', function () {
+    var clk = clockAt(), h = hub(clk);
+    var host = cli(h); h.message(host.c, { t: 'host' });
+    var w = host.last('welcome');
+    var a = cli(h); h.message(a.c, { t: 'join', code: w.code, name: 'نورة' });
+    h.close(host.c);
+    var host2 = cli(h); h.message(host2.c, { t: 'host', code: w.code, token: w.token });
+    assert.equal(host2.last('welcome').code, w.code);
+    h.message(host2.c, { t: 'kick', id: a.last('welcome').id });
+    assert.ok(a.last('kicked'));
+    assert.equal(host2.last('room').room.players.length, 0);
+});
