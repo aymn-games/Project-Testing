@@ -214,11 +214,11 @@ function buildCap(T, rimY) {
     // الشعار المطرّز قدّام (يلتف مع القبة)
     G.add(new THREE.Mesh(grid(10, 6, (u, v) => pt(-0.42 + u * 0.84, 0.46 + v * 0.36, 0.014), (u, v) => [1 - u, 1 - v]), new THREE.MeshStandardMaterial({ map: patchTex(), roughness: 0.85, transparent: false })));
     // المظلّة: تطلع من الحافة قدّام، مايلة لتحت شوي ومقوّسة على الجنبين، ولها سماكة
-    const PM = 0.98, LEN = 0.64, TH = 0.045;
+    const PM = 0.8, LEN = 0.64, TH = 0.045;
     const bill = (s, t, dy) => {
         const phi = s * PM, p0 = pt(phi, 1, 0.01, false), L = LEN * Math.pow(Math.max(0, 1 - s * s), 0.55);
         const n = new THREE.Vector3(Math.sin(phi), 0, Math.cos(phi) * 2.2).normalize();
-        const p = p0.addScaledVector(n, L * t); p.y += -0.13 * L * t - 0.14 * s * s * t + dy; return p;
+        const p = p0.addScaledVector(n, L * t); p.y += -0.07 * L * t - 0.3 * s * s * Math.pow(t, 0.8) + dy; return p;
     };
     const topG = grid(28, 8, (u, v) => bill(u * 2 - 1, v, 0), (u, v) => [u * 1.4, v * 0.5]);
     const botG = grid(28, 8, (u, v) => bill(1 - u * 2, v, -TH), (u, v) => [u, v]);
