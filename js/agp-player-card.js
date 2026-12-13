@@ -645,17 +645,17 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 7.36, avatarTopPct: 21.74, avatarWidthPct: 18.10, avatarHeightPct: 57.00,
             nameLeftPct: 34.99, nameTopPct: 34.30, nameWidthPct: 51.10, nameHeightPct: 26.16
         },
-        // [الأسد الصاعق] منح محدود — WebP متحرك بدون صوت (853×304، 12 إطار/ثانية،
-        // 6 ثواني، يتكرر) من مقطع Grok 752×416 بخلفية فوشي: الدائرة كانت بيضاوية
-        // (147×168) فتمدّد العرض ×1.143، وفُرّغ الفوشي (مع إزالة أثره عن الحواف)
-        // والفتحة الدائرية. مقاس على WebP نفسه: content 6→287، الفتحة مركزها
-        // 129.5,161.5 وقطرها ≈170، والصورة دائرة 176 (41.5→217.5 × 73.5→249.5)
-        // تدخل تحت الحلقة شوي. الاسم داخل اللوح الأسود بعيد عن مخلب الأسد وفكّه
-        // (248→580 × 135→195). لوح أسود — اسم أبيض افتراضي.
+        // [الأسد الصاعق] منح محدود — WebP متحرك بدون صوت (748×304، 12 إطار/ثانية،
+        // 6 ثواني، يتكرر) من مقطع Grok 752×416 بخلفية فوشي: قُصّ على حدود الإطار
+        // بدون تمديد (الفتحة دائرة بالأصل 150×153)، وفُرّغ الفوشي (مع إزالة أثره
+        // عن الحواف) والفتحة الدائرية. مقاس على WebP نفسه: content 6→287،
+        // الفتحة مركزها 115,169.5 وقطرها ≈152، والصورة دائرة 158 (36→194 ×
+        // 90.5→248.5) تدخل تحت الحلقة شوي. الاسم داخل اللوح الأسود بعيد عن مخلب
+        // الأسد وفكّه (218→510 × 135→195). لوح أسود — اسم أبيض افتراضي.
         'frame-lion-storm.webp': {
-            canvasW: 853, canvasH: 304, contentTop: 6, contentHeight: 282,
-            avatarLeftPct: 4.87, avatarTopPct: 23.94, avatarWidthPct: 20.63, avatarHeightPct: 62.41,
-            nameLeftPct: 29.07, nameTopPct: 45.74, nameWidthPct: 38.92, nameHeightPct: 21.28
+            canvasW: 748, canvasH: 304, contentTop: 6, contentHeight: 282,
+            avatarLeftPct: 4.81, avatarTopPct: 29.96, avatarWidthPct: 21.12, avatarHeightPct: 56.03,
+            nameLeftPct: 29.14, nameTopPct: 45.74, nameWidthPct: 39.04, nameHeightPct: 21.28
         },
         // [الجوكر] إطار متحرك (SVG) على المقاس المعتمد 2172×724 — الرسم 4 طبقات
         // من صاحب المنصة، مصفوفة وشفافة (assets/frame-src/joker-circus/)،
