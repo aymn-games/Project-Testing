@@ -25,6 +25,7 @@ var Game = require('./cm-game');
 
 var HOST_GRACE_MS = 30 * 60 * 1000;  // غرفة بدون مذيع متصل أكثر من كذا ← تنقفل
 var LIVE_SEND_MS = 250;
+var PHONE_REFRESH_MS = 10000;   // حالة ما تغيّرت توصل الجوال مرة كل كذا بس (احتياط)
 
 function rid(n) { return crypto.randomBytes(n || 12).toString('hex'); }
 function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); }
@@ -46,20 +47,25 @@ function createHub(deps) {
     }
 
     /** الغرفة للعرض. forHost: معها صورة حساب كل لاعب (av) لشاشة البث بس، عشان رسائل الجوالات تبقى خفيفة */
-    function publicRoom(room, forHost) {
-        return {
-            code: room.code, started: room.started, settings: room.settings, hostOnline: !!room.hostConn, matches: room.matches,
-            players: room.players.map(function (p) {
-                var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) };
-                if (forHost) o.av = p.av || null;
-                return o;
-            })
-        };
+    /**
+     * الغرفة للعرض. host = اتصال شاشة البث: معها قائمة اللاعبين (أشكال شخصياتهم وصورهم)، والجوالات العدد بس.
+     * صورة الحساب (ممكن 300KB) توصل الشاشة مرة وحدة لكل لاعب (host.avSent)، وبعدها av ما ينرسل والشاشة تتذكرها
+     */
+    function publicRoom(room, host) {
+        var out = { code: room.code, started: room.started, settings: room.settings, hostOnline: !!room.hostConn, matches: room.matches, count: room.players.length };
+        if (host) host.avSent = host.avSent || {};
+        out.players = !host ? [] : room.players.map(function (p) {
+            var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) };
+            var av = p.av || null;
+            if (host.avSent[p.id] !== av) { o.av = av; host.avSent[p.id] = av; }
+            return o;
+        });
+        return out;
     }
     function broadcastRoom(room) {
-        var msg = { t: 'room', room: publicRoom(room) }, hostMsg = null;
+        var msg = { t: 'room', room: publicRoom(room) };
         roomClients(room).forEach(function (c) {
-            if (c.role === 'host') send(c, hostMsg || (hostMsg = { t: 'room', room: publicRoom(room, true) }));
+            if (c.role === 'host') send(c, { t: 'room', room: publicRoom(room, c) });
             else send(c, msg);
         });
     }
@@ -69,7 +75,13 @@ function createHub(deps) {
         var t = now();
         roomClients(room).forEach(function (c) {
             if (c.role === 'host') send(c, { t: 'state', now: t, G: room.game.view('host') });
-            else if (c.id) send(c, { t: 'state', now: t, G: room.game.view(c.id) });
+            else if (c.id) {
+                // الجوال ياخذ الحالة بس لو تغيّر فيها شي يخصه (تلوين الباقين ما يغيّر شاشته)
+                var G = room.game.view(c.id), sig = JSON.stringify(G);
+                if (sig === c.lastState && t - (c.lastStateAt || 0) < PHONE_REFRESH_MS) return;
+                c.lastState = sig; c.lastStateAt = t;
+                send(c, { t: 'state', now: t, G: G });
+            }
         });
         room.lastSend = t; room.dirty = false;
     }

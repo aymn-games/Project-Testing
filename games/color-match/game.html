@@ -15,6 +15,7 @@
 <script src="../../js/agp-live-presence.js" data-game="color-match"></script>
 <link rel="stylesheet" href="cm-host.css">
 <script src="cm-net.js"></script>
+<script src="cm-sfx.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 /* «طابق اللون» — شاشة البث: الباركود ورقم الغرفة، المرحلة والوقت، والمرسم ثلاثي الأبعاد
@@ -32,6 +33,12 @@
 .top-actions { display: flex; gap: 8px; }
 .tbtn { height: 44px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.2), rgba(124,92,240,.1)); color: var(--c3); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.25); transition: transform .15s, background .2s, border-color .2s; text-decoration: none; }
 .tbtn.exit { border-color: rgba(248,113,113,.28); background: rgba(255,255,255,.03); color: #fca5a5; }
+.vol { display: flex; align-items: center; gap: 8px; padding-inline-end: 10px; height: 44px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(124,92,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 6px 18px rgba(0,0,0,.25); }
+.vol .tbtn { border: 0; background: transparent; height: 42px; box-shadow: none; }
+.vol .vb { width: 32px; height: 32px; border-radius: 11px; border: 1px solid rgba(167,139,250,.4); background: rgba(139,92,246,.12); color: #fff; font-size: 17px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.vol .vbar { width: 64px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; direction: ltr; }
+.vol .vbar i { display: block; height: 100%; width: 70%; background: linear-gradient(90deg, #a78bfa, #f0abfc); border-radius: 6px; }
+@media (max-width: 720px) { .vol .vb, .vol .vbar { display: none; } .vol { padding-inline-end: 0; } }
 @media (max-width: 720px) { .tbtn .lbl, .topbar .logo { display: none; } .tbtn { padding: 0 12px; } }
 
 /* لوبي الدخول — نفس #lobby بـ«برا السالفة»: عنوان، وكرت فيه رقم الغرفة والباركود، وتحته بطاقات اللاعبين، وزر البداية */
@@ -177,6 +184,14 @@ body.has3d .rk .bar { display: none; }
 .rc.g1 .rc-pos { background: linear-gradient(180deg, #fde68a, #f59e0b);}   /* التاج مكان المركز */
 .rv-grid.tiny .rc { gap: 4px; padding: 4px 5px; border-radius: 9px; }
 .rv-grid.tiny .rc-logo { border-radius: 5px; padding: 2px; }
+/* غرف كبيرة جداً (بطاقة أضيق من 140px): الصورة والشعار فوق، والاسم والتقييم تحتهم بعرض البطاقة كله عشان ما ينقص الرقم */
+.rv-grid.mini .rc { grid-template-columns: 1fr 1fr; grid-template-areas: "av lg" "in in"; justify-items: center; row-gap: 3px; }
+.rv-grid.mini .rc-top { grid-area: av; width: calc(var(--w) * .34); }
+.rv-grid.mini .rc-logo { grid-area: lg; width: calc(var(--w) * .34); }
+.rv-grid.mini .rc-info { grid-area: in; width: 100%; align-items: center; gap: 2px; }
+.rv-grid.mini .rc-nm { font-size: max(9px, calc(var(--w) * .1)); }
+.rv-grid.mini .rc-pct { font-size: max(10px, calc(var(--w) * .115)); padding: 0 calc(var(--w) * .05); }
+.rv-grid.mini .rc-pos { min-width: 14px; height: 14px; font-size: 9px; }
 /* ---- الظهور: البطاقة تنفتح مثل باب من اليمين، وبعدها الصورة تنط، والاسم ينزلق، والشعار يلف شوي،
    والتقييم ينكتب حرف حرف بمؤشر، ويمر لمعان على البطاقة. الأول: تاج ينط وقصاصات ألوان */
 .rv-grid { perspective: 1400px; }
@@ -233,6 +248,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
     <div class="brand"><span class="brand-dot">🎨</span>طابق اللون <span class="code-chip hide" id="codeChip"></span></div>
     <div class="logo"><img src="../../logo.png" alt="ألعاب أيمن" onerror="this.style.display='none'"></div>
     <div class="top-actions">
+        <div class="vol" id="volBox"><button class="tbtn" id="sndBtn" type="button" aria-label="كتم الصوت">🔊<span class="lbl"> الصوت</span></button><button type="button" class="vb" id="volDown" aria-label="خفض الصوت">−</button><span class="vbar"><i id="volFill"></i></span><button type="button" class="vb" id="volUp" aria-label="رفع الصوت">+</button></div>
         <a class="tbtn" id="setBtn" href="index.html">⚙️<span class="lbl"> الإعدادات</span></a>
         <button class="tbtn exit" id="exitBtn" type="button">⏻<span class="lbl"> خروج</span></button>
     </div>
@@ -278,6 +294,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
 (function () {
     'use strict';
     var NET = window.CMNet;
+    var SFX = window.CMSfx || { cue: function () { }, volume: function () { return 0; }, muted: function () { return true; }, toggleMute: function () { } };
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
     var X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>';
@@ -322,7 +339,12 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
             makeQr();
             // رجعنا لغرفة قديمة: نطبّق إعدادات الصفحة السابقة لو المباراة مو شغّالة
             if (prev && prev.code === m.code) net.send({ t: 'settings', settings: NET.setup() || {} });
-        } else if (m.t === 'room') { S.room = m.room; if (!m.room.started) S.G = null; render(); }
+        } else if (m.t === 'room') {
+            // صورة حساب كل لاعب توصل مرة وحدة: نتذكرها للرسائل الجاية (اللي ما فيها av)
+            S.avs = S.avs || {};
+            m.room.players.forEach(function (p) { if ('av' in p) S.avs[p.id] = p.av; else p.av = S.avs[p.id] || null; });
+            S.room = m.room; if (!m.room.started) S.G = null; render();
+        }
         else if (m.t === 'state') { S.G = m.G; render(); }
         else if (m.t === 'err') toast(ERRS[m.err] || 'صار خطأ');
     }
@@ -368,12 +390,19 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         });
         Object.keys(cells).forEach(function (id) { if (!seen[id]) { cells[id].remove(); delete cells[id]; } });
         $('cnt').textContent = list.length; $('cntMax').textContent = R.settings.maxPlayers;
+        if (S.lobbyN != null && list.length !== S.lobbyN) SFX.cue(list.length > S.lobbyN ? 'join' : 'leave'); S.lobbyN = list.length;
         var ok = list.length >= 1;
         $('startBtn').disabled = !ok;
         $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'بانتظار اللاعبين';
     }
     $('roster').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') }); });
-    $('startBtn').onclick = function () { net.send({ t: 'start' }); };
+    $('startBtn').onclick = function () { SFX.cue('start'); net.send({ t: 'start' }); };
+    // الصوت: كتم ومستوى (يتحفظ بالجهاز)
+    function paintVol() { $('volFill').style.width = (SFX.muted() ? 0 : Math.round(SFX.volume() * 100)) + '%'; $('sndBtn').firstChild.textContent = SFX.muted() ? '🔇' : '🔊'; }
+    $('sndBtn').onclick = function () { SFX.toggleMute(); paintVol(); };
+    $('volUp').onclick = function () { SFX.volume(SFX.volume() + 0.1); paintVol(); };
+    $('volDown').onclick = function () { SFX.volume(SFX.volume() - 0.1); paintVol(); };
+    paintVol();
 
     // ---------------------------------------------------------------- المباراة
     var TITLES = { count: 'جهّزوا جوالاتكم', memo: 'احفظوا الألوان!', paint: 'لوّنوا!', reveal: 'نتيجة الجولة', final: 'النتيجة النهائية' };
@@ -385,14 +414,15 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         var key = G.mid + ':' + G.stage.seq;
         var box = $('stageBox');
         if (key !== S.drawn) {
-            S.drawn = key;
+            var wasK = S.drawnK; S.drawn = key; S.drawnK = k;
+            if (S.drawnOnce) stageSfx(k, wasK, G); S.drawnOnce = true;   // أول رسم بعد فتح الصفحة بدون صوت
             if (box.classList.contains('revealing') && k !== 'reveal') leaveReveal(box);
             if (k === 'count') box.innerHTML = '<div class="center"><div><div class="big-n" id="bigN"></div><div class="stage-t">' + TITLES.count + '</div><div class="stage-s">الشعار بيطلع بجوالاتكم بعد شوي</div></div></div>';
             else if (k === 'memo') box.innerHTML = '<div class="center"><div><div class="eye" style="text-align:center">👀</div><div class="stage-t">' + TITLES.memo + '</div><div class="stage-s">الشعار ظاهر بجوالاتكم بألوانه الصحيحة، ركّزوا على كل درجة</div></div></div>';
             else if (k === 'paint') box.innerHTML = '<div><div class="stage-t">🎨 ' + TITLES.paint + '</div><div class="stage-s">اضغط على كل جزء من الشعار واضبط لونه، وبعدها «خلصت»</div></div><div class="donecount" id="doneCount"></div><div class="progress" id="prog"></div><div class="actions"><button class="cta sm ghost" type="button" id="endPaint">إنهاء التلوين</button></div>';
             else if (k === 'reveal') box.innerHTML = '<div class="rv"><div class="rv-ref" id="rvRef"></div><div class="rv-grid" id="rvGrid"></div></div><div class="actions"><button class="cta sm" type="button" id="nextBtn">' + (G.round >= G.rounds ? 'النتيجة النهائية' : 'الجولة الجاية') + '</button></div>';
             else if (k === 'final') box.innerHTML = '<div class="winbox" id="winBox"></div><div class="ranks" id="ranks"></div><div class="actions"><button class="cta sm" type="button" id="againBtn">مباراة جديدة</button></div>';
-            var nb = $('nextBtn') || $('endPaint'); if (nb) nb.onclick = function () { net.send({ t: 'next', seq: S.G.stage.seq }); };
+            var nb = $('nextBtn') || $('endPaint'); if (nb) nb.onclick = function () { SFX.cue('next'); net.send({ t: 'next', seq: S.G.stage.seq }); };
             if ($('againBtn')) $('againBtn').onclick = function () { net.send({ t: 'again' }); };
         }
         if (k === 'paint') renderProgress(G);
@@ -402,6 +432,16 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         tickClock();
     }
 
+    // صوت كل مرحلة: الحفظ، التلوين، نهاية الوقت والكشف، والفوز
+    function stageSfx(k, was, G) {
+        if (k === 'memo') SFX.cue('go');
+        else if (k === 'paint') SFX.cue('paint');
+        else if (k === 'reveal') {
+            var allDone = G.players.length && G.players.every(function (p) { return p.done; });
+            if (was === 'paint' && !allDone) { SFX.cue('timeup'); setTimeout(function () { SFX.cue('reveal'); }, 420); } else SFX.cue('reveal');
+        }
+        else if (k === 'final' && G.result && G.result.winners.length) { SFX.cue('win'); setTimeout(function () { SFX.cue('cheer'); }, 450); }
+    }
     function renderProgress(G) {
         var n = G.logo ? G.logo.n : 0, done = 0, total = 0;
         $('prog').innerHTML = G.players.map(function (p) {
@@ -411,6 +451,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
             return '<div class="pp' + (p.done ? ' done' : '') + '"><span class="nm">' + esc(p.name) + '</span>' + (p.done ? '<span class="ok">✓</span>' : '<span class="dots">' + dots + '</span>') + '</div>';
         }).join('');
         $('doneCount').innerHTML = 'خلصوا <b>' + done + '</b> من ' + total;
+        var dk = G.mid + ':' + G.round; if (S.doneKey === dk && done > S.doneN) SFX.cue('done'); S.doneKey = dk; S.doneN = done;
     }
 
     function rankRows(list, valOf, sub) {
@@ -466,6 +507,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         var W = g.clientWidth, H = g.clientHeight, best = { w: 0, c: 1 };
         function apply(w, c) {
             g.classList.toggle('tiny', w < 170);
+            g.classList.toggle('mini', w < 140);
             g.style.gridTemplateColumns = 'repeat(' + c + ', ' + w + 'px)';
             Array.prototype.forEach.call(g.children, function (el) { el.style.setProperty('--w', w + 'px'); });
             var rows = Math.ceil(n / c), h = g.firstChild.offsetHeight;
@@ -494,7 +536,8 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
             var caret = el.querySelector('.caret'), ch = chars[i++];
             var sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = ch;
             if (ch === '%') sp.style.cssText = 'font-size:.6em;font-weight:700;opacity:.8';
-            el.insertBefore(sp, caret);
+            el.insertBefore(sp, caret); SFX.cue('type');
+            if (i >= chars.length && v >= 80) SFX.cue('great');
             if (i < chars.length) el._typeT = setTimeout(next, 95);
             else el._typeT = setTimeout(function () { if (caret) caret.remove(); }, 650);
         })();
@@ -539,8 +582,9 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         fitCards();
         $('rvGrid').querySelectorAll('.rc').forEach(function (c) {
             var d = +c.getAttribute('data-d');
+            RV.timers.push(setTimeout(function () { SFX.cue('card'); }, d * 1000));
             RV.timers.push(setTimeout(function () { typeScore(c.querySelector('.rc-pct b'), +c.getAttribute('data-s')); }, (d + 0.62) * 1000));
-            if (c.classList.contains('g1')) RV.timers.push(setTimeout(function () { confetti(c); }, (d + 1.05) * 1000));
+            if (c.classList.contains('g1')) RV.timers.push(setTimeout(function () { SFX.cue('crown'); confetti(c); }, (d + 1.05) * 1000));
         });
     }
     function renderFinal(G) {
@@ -576,7 +620,10 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         var G = S.G; if (!G || !G.stage) return;
         var st = G.stage, ms = st.ends ? Math.max(0, st.ends - NET.now()) : 0, len = st.ends ? st.ends - st.at : 0;
         var sec = Math.ceil(ms / 1000);
-        if (st.k === 'count') { var b = $('bigN'); if (b && b.textContent !== String(Math.max(1, sec))) b.textContent = Math.max(1, sec); }
+        if (st.k === 'count') { var b = $('bigN'); if (b && b.textContent !== String(Math.max(1, sec))) { b.textContent = Math.max(1, sec); SFX.cue('count'); } }
+        // آخر 5 ثواني من التلوين: تكتكة كل ثانية
+        var sk = G.mid + st.seq + ':' + sec;
+        if (st.k === 'paint' && st.ends && sec > 0 && sec <= 5 && S.tickKey !== sk) { S.tickKey = sk; SFX.cue('tick'); }
         var show = st.ends && st.k !== 'count';
         $('clock').classList.toggle('off', !show);
         if (!show) return;

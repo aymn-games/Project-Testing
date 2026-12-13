@@ -31,6 +31,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeVrmRig, seededLook } from '../../js/agp-vrm-characters.js';
 import { loadClips } from '../birthday-party/rig3d.js';
 try { Promise.resolve(loadClips(new URL('../birthday-party/anims/', import.meta.url).href)).catch(() => {}); } catch (e) { }
@@ -160,7 +161,31 @@ function lookOf(p) {
 function worldBox(objs) { const b = new THREE.Box3(); objs.forEach(o => b.expandByObject(o)); return b; }
 function directMeshes(bone) { return bone ? bone.children.filter(o => o.isMesh || (o.isGroup && !o.isBone)) : []; }
 /** يركّب قطعة على عظمة بمكانها بالعالم (attach يحافظ على المكان) */
-function attachAt(bone, obj, pos, rot) { obj.position.copy(pos); if (rot) obj.rotation.copy(rot); obj.updateMatrixWorld(true); bone.attach(obj); return obj; }
+function attachAt(bone, obj, pos, rot) { obj.position.copy(pos); if (rot) obj.rotation.copy(rot); obj.updateMatrixWorld(true); bone.attach(obj); obj.userData.cmOut = true; return obj; }
+/**
+ * دمج القطع الثابتة تحت نفس الأب (نفس الخامة) بمجسم واحد: كل مجسم = أمر رسم، والغرف الكبيرة
+ * (100 رسّام) كانت توصل 11 ألف أمر رسم بالإطار. ما يلمس قطع الشخصية المشتركة (بس اللي filter يقبلها).
+ */
+function mergeStatic(parent, filter) {
+    const groups = new Map();
+    parent.children.slice().forEach(m => {
+        if (!m.isMesh || m.isSkinnedMesh || Array.isArray(m.material) || !m.visible || !filter(m) || m.children.length) return;
+        const g = m.geometry, sig = m.material.uuid + '|' + Object.keys(g.attributes).sort().join(',') + '|' + (g.index ? 1 : 0);
+        if (!groups.has(sig)) groups.set(sig, []);
+        groups.get(sig).push(m);
+    });
+    groups.forEach(list => {
+        if (list.length < 2) return;
+        const geos = list.map(m => { m.updateMatrix(); const g = m.geometry.clone(); g.morphAttributes = {}; g.applyMatrix4(m.matrix); return g; });
+        let merged = null; try { merged = mergeGeometries(geos, false); } catch (e) { merged = null; }
+        geos.forEach(g => g.dispose());
+        if (!merged) return;
+        const mm = new THREE.Mesh(merged, list[0].material);
+        mm.castShadow = list.some(m => m.castShadow); mm.receiveShadow = list.some(m => m.receiveShadow); mm.userData.cmOut = true;
+        list.forEach(m => parent.remove(m));
+        parent.add(mm);
+    });
+}
 function blob(color, s) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), M(color, { roughness: 0.3 })); d.scale.set(s, s * 0.45, s); return d; }
 
 // ---- كاب الرسّام: كاب قماش بست قطع (6 panels) بخياطاتها وفتحات التهوية، حافة سفلية مايلة على الراس،
@@ -272,6 +297,7 @@ function dressPainter(rig, seed) {
         const capG = buildCap(T, rimY);
         capG.traverse(o => { if (o.isMesh) o.castShadow = true; });
         headG.add(capG);
+        mergeStatic(capG, () => true);
     }
     // بقعة لون على الخد
     const cheek = blob(PAINTS[Math.floor(R() * PAINTS.length)], hs.x * 0.06);
@@ -291,7 +317,7 @@ function dressPainter(rig, seed) {
     const strapM = M('#a38c63', { roughness: 0.85 });
     const strap = (a, b) => {
         const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, len), strapM);
-        m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); m.updateMatrixWorld(true); B.Spine2.attach(m); return m;
+        m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); m.updateMatrixWorld(true); B.Spine2.attach(m); m.userData.cmOut = true; return m;
     };
     for (const sd of [-1, 1]) {
         const front = new THREE.Vector3(cx + sd * tw * 0.3, bibTop, torso.max.z + 0.016);
@@ -327,6 +353,13 @@ function dressPainter(rig, seed) {
     for (let i = 0; i < 6; i++) { const a = 0.4 + i * 0.72, d = blob(PAINTS[(i * 2 + Math.floor(R() * 3)) % PAINTS.length], 0.022); d.position.set(Math.cos(a) * 0.11 + 0.02, 0.016, Math.sin(a) * 0.07); palette.add(d); }
     const lh = new THREE.Vector3(); B.LeftHand.getWorldPosition(lh);
     attachAt(B.LeftHand, palette, lh.clone().add(new THREE.Vector3(0.1, -0.03, 0.02)));
+    // دمج القطع الثابتة لكل عظمة (اللبس والكاب والبقع، وقطع الجسم والأطراف): نفس الشكل بأوامر رسم أقل.
+    // الراس (الوجه يتحرك والشعر يتمايل) واليدين (تنخفي بالإشارات) ما ننلمسها
+    const skip = new Set();
+    if (B.Head) B.Head.traverse(o => skip.add(o));
+    Object.keys(B).forEach(k => { if (/Hand|Thumb|Index|Middle|Ring|Little/.test(k) && B[k]) B[k].traverse(o => skip.add(o)); });
+    rig.root.updateMatrixWorld(true);
+    rig.root.traverse(o => { if (!skip.has(o) && !o.isMesh && o.children.length > 1) mergeStatic(o, m => !skip.has(m)); });
     return { brush, palette };
 }
 
@@ -363,6 +396,8 @@ function drawFit(g, im, x, y, w, h) {
 }
 
 // ---------------------------------------------------------------- حامل الرسم ولوحته
+// أكثر عدد رسّامين بالاستوديو الثري دي (الباقين يطلعون ببطاقات النتيجة والقوائم)
+const MAX3D = 36;
 const BOARD = { w: 1.12, h: 1.12, y: 1.5 };
 function makeEasel() {
     const G = new THREE.Group(), wood = M('#7c4f2c', { roughness: 0.55 });
@@ -380,6 +415,7 @@ function makeEasel() {
     const side = M('#ede6d6', { roughness: 0.9 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w, BOARD.h, 0.045), [side, side, side, side, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82 }), M('#cbbf9f')]);
     board.position.set(0, BOARD.y, 0.135); board.rotation.x = -0.07; board.castShadow = true; board.receiveShadow = true; G.add(board);
+    mergeStatic(G, m => m !== board);
     G.userData = { c, tex, key: '', board };
     return G;
 }
@@ -469,7 +505,7 @@ function drawBadge(sp, im, ring) {
     sp.userData.tex.needsUpdate = true;
 }
 function setBadge(sp, p, ring) {
-    const u = sp.userData, key = (p.av ? p.av.length + ':' + hash(p.av) : '') + '|' + JSON.stringify(p.cl || null) + p.name + ring;
+    const u = sp.userData, key = (p.av ? p.av.length + ':' + p.av.slice(-48) : '')   /* بدون hash للصورة كاملة كل إطار */ + '|' + JSON.stringify(p.cl || null) + p.name + ring;
     if (u.key === key) return; u.key = key;
     drawBadge(sp, null, ring);
     const look = () => {
@@ -641,9 +677,11 @@ export function createStage(container, getFrame, opts) {
         const lk = lookOf(p);
         const rig = makeVrmRig(null, { n: hash(p.id), look: lk, lite: liteRig });
         const G = new THREE.Group(); G.add(rig.root);
-        rig.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !liteRig; } });
         const props = dressPainter(rig, p.id);
+        // غرفة كبيرة: بدون ظلال للشخصيات والحوامل (الظل يعيد رسم كل قطعة مرة ثانية)
+        rig.root.traverse(o => { if (o.isMesh) { o.castShadow = !liteRig; o.receiveShadow = !liteRig; } });
         const easel = makeEasel(); scene.add(easel);
+        if (liteRig) easel.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
         const tag = nameTag(); G.add(tag);
         const badge = avatarBadge(); G.add(badge);
         scene.add(G);
@@ -738,6 +776,8 @@ export function createStage(container, getFrame, opts) {
         const roomById = {}; (room ? room.players : []).forEach(p => { roomById[p.id] = p; });
         let list = G ? G.players.map(p => Object.assign({}, roomById[p.id] || {}, p)) : (room ? room.players : []);
         if (G) list = list.filter(p => roomById[p.id] || p.total > 0 || p.painted);   // اللي طلع قبل ما يلعب ينشال
+        // غرفة كبيرة جداً: الاستوديو يعرض أول MAX3D رسّام بس (كل شخصية ~80 أمر رسم)، والباقين بالبطاقات والقوائم
+        if (list.length > MAX3D) list = list.slice(0, MAX3D);
         const n = list.length;
         const key = n + ':' + list.map(p => p.id).join(',');
         if (key !== layoutKey) {
@@ -883,7 +923,7 @@ export function createStage(container, getFrame, opts) {
         // المساحة فوق (العنوان) وجنب (لوحة الترتيب): الصورة تنزل وتتزحزح شوي
         const side = F.side || 0; offX += (side - offX) * (1 - Math.exp(-dt * 4));
         cam.setViewOffset(lastW, lastH, lastW * offX / 2, -lastH * 0.05, lastW, lastH);
-        if (composer) composer.render(); else r.render(scene, cam);
+        if (composer) composer.render(); else r.render(scene, cam); window.__cm = { calls: r.info.render.calls, tris: r.info.render.triangles };
     }
     function vis() { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && alive) { clock.getDelta(); frame(); } }
     document.addEventListener('visibilitychange', vis);
@@ -903,3 +943,4 @@ export function createStage(container, getFrame, opts) {
         }
     };
 }
+export { dressPainter, lookOf, makeEasel };

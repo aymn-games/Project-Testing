@@ -190,6 +190,10 @@ function createGame(roster, settings, deps) {
             else v.logo = { n: n, name: lg.name, svg: lg.svg, colors: lg.regions.map(function (r) { return r.c; }) };
         }
         if (!host) {
+            // الجوال: بيانات كل اللاعبين ما يحتاجها إلا بالنهاية (أول 10 وهو)، فالرسالة تبقى خفيفة مع الغرف الكبيرة
+            v.count = v.players.length;
+            v.players = k === 'final' && G.result ? v.players.filter(function (p) { return p.id === key || G.result.ranking.indexOf(p.id) < 10; }) : [];
+            if (G.result) v.result = { winners: G.result.winners, ranking: G.result.ranking.slice(0, 10) };
             var me = G.players.filter(function (p) { return p.id === key; })[0];
             v.me = me ? { inGame: true, paint: G.paint[key] || {}, done: !!G.done[key], last: showScores ? G.last[key] || null : null, total: me.total } : { inGame: false };
         }

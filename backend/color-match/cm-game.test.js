@@ -192,7 +192,12 @@ test('الغرف: إنشاء برقم، دخول باسم بس، حساب اخت
     assert.deepEqual(room.players[1].cl, { girl: 1, hair: 2 });   // شكل شخصية البروفايل يوصل للمذيع
     assert.equal(room.players[0].cl, null);                        // بدون حساب: شكل ثابت من الاسم بالشاشة
     assert.equal(room.players[1].av, 'data:image/png;base64,AAA');   // صورة الحساب للمذيع
-    assert.equal(b.last('room').room.players[1].av, undefined);        // والجوالات ما توصلها
+    var c3 = cli(h); h.message(c3.c, { t: 'join', code: code, name: 'ريم' });
+    assert.equal('av' in host.last('room').room.players[1], false);   // الصورة وصلت قبل: ما تنرسل مرة ثانية لنفس الشاشة
+    var host2 = cli(h); h.message(host2.c, { t: 'host', code: code, token: host.last('welcome').token });
+    assert.equal(host2.last('room').room.players[1].av, 'data:image/png;base64,AAA');   // شاشة جديدة (ريفرش) تاخذها
+    assert.deepEqual(b.last('room').room.players, []);                // الجوالات ما توصلها القائمة (خفيفة مع الغرف الكبيرة)
+    assert.equal(b.last('room').room.count, 3);
 });
 
 test('الغرف: بدء المباراة، الرجوع بعد الانقطاع، والتلوين يوصل للعبة', function () {
@@ -321,4 +326,29 @@ test('الغرف: سجل الصور يتحفظ للمذيع (حسابه أو ج�
     var code = host.last('welcome').code, a = cli(h); h.message(a.c, { t: 'join', code: code, name: 'علي' });
     h.message(host.c, { t: 'start' });
     assert.deepEqual(db['d:zzz'], [h.rooms[code].game.G.logos[0]]);
+});
+
+test('الغرف الكبيرة: تلوين الباقين ما يوصل للجوالات، والجوال ياخذ قائمة اللاعبين بالنهاية بس', function () {
+    var clk = clockAt(), h = hub(clk);
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 1, maxPlayers: 100 } });
+    var code = host.last('welcome').code, ps = [];
+    for (var i = 0; i < 30; i++) { var c = cli(h); h.message(c.c, { t: 'join', code: code, name: 'p' + i }); ps.push(c); }
+    h.message(host.c, { t: 'start' });
+    var G = h.rooms[code].game.G;
+    while (G.stage.k !== 'paint') { clk.t = G.stage.ends; h.tick(); }
+    clk.t += 300; h.tick();
+    var before = ps[0].box.length;
+    for (var s = 1; s < ps.length; s++) { h.message(ps[s].c, { t: 'paint', round: 1, r: 0, c: '#123456' }); clk.t += 300; h.tick(); }
+    assert.equal(ps[0].box.length, before);                       // ما وصله شي من تلوين الباقين
+    assert.ok(host.box.length > 5);                               // وشاشة البث تتحدّث
+    h.message(ps[0].c, { t: 'paint', round: 1, r: 0, c: '#654321' }); clk.t += 300; h.tick();
+    assert.equal(ps[0].last('state').G.me.paint[0], '#654321');   // تلوينه هو يوصله
+    assert.deepEqual(ps[0].last('state').G.players, []);
+    assert.equal(ps[0].last('state').G.count, 30);
+    while (!G.result) { if (G.stage.ends) { clk.t = G.stage.ends; h.tick(); } else h.message(host.c, { t: 'next', seq: G.stage.seq }); }
+    clk.t += 300; h.tick();
+    var fin = ps[29].last('state').G;
+    assert.equal(fin.stage.k, 'final');
+    assert.ok(fin.players.length <= 11 && fin.players.some(function (p) { return p.id === ps[29].last('welcome').id; }));
+    assert.equal(fin.result.ranking.length, 10);
 });

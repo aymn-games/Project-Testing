@@ -325,7 +325,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         if (!S.me) return;
         if (!S.G || !(S.room && S.room.started)) {
             show('scWait');
-            var n = S.room ? S.room.players.length : 0;
+            var n = S.room ? (S.room.count != null ? S.room.count : S.room.players.length) : 0;
             $('waitT').textContent = 'أهلاً ' + S.me.name + '!';
             $('waitS').textContent = 'انتظر المذيع يبدأ المباراة · ' + n + ' لاعب بالغرفة';
             return;
