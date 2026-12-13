@@ -15,7 +15,7 @@ function mk(n, over, opts) {
     var g = Game.createGame(ros, s, Object.assign({ now: clk.fn }, opts || {}));
     return { g: g, clk: clk };
 }
-function skip(x) { x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
+function skip(x) { if (!x.g.G.stage.ends) return x.g.endStage(); x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
 function toStage(x, k) { for (var i = 0; i < 50 && x.g.G.stage.k !== k; i++) skip(x); assert.equal(x.g.G.stage.k, k); }
 
 test('CIEDE2000 يطابق قيم Sharma المرجعية', function () {
@@ -57,7 +57,8 @@ test('مراحل الجولة: عد ← حفظ ← تلوين ← كشف، وب�
     assert.equal(x.g.G.stage.k, 'count');
     skip(x); assert.equal(x.g.G.stage.k, 'memo'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 5000);
     skip(x); assert.equal(x.g.G.stage.k, 'paint'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 30000);
-    skip(x); assert.equal(x.g.G.stage.k, 'reveal');
+    skip(x); assert.equal(x.g.G.stage.k, 'reveal'); assert.equal(x.g.G.stage.ends, 0);
+    x.clk.t += 600000; x.g.tick(x.clk.t); assert.equal(x.g.G.stage.k, 'reveal');   // ما ينتقل لحاله
     skip(x); assert.equal(x.g.G.round, 2); assert.equal(x.g.G.stage.k, 'count');
     toStage(x, 'final');
     assert.ok(x.g.G.result);

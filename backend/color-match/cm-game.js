@@ -17,7 +17,8 @@ var crypto = require('crypto');
 var Color = require('./cm-color');
 var LOGOS = require('./cm-logos');
 
-var COUNT_MS = 3000, REVEAL_MS = 9000;
+// الكشف بدون مؤقت: الانتقال للشعار التالي يدوي من المذيع (زر «الجولة الجاية»)
+var COUNT_MS = 3000, REVEAL_MS = 0;
 
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function logoById(id) { for (var i = 0; i < LOGOS.length; i++) if (LOGOS[i].id === id) return LOGOS[i]; return null; }
