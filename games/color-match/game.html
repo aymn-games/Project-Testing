@@ -94,6 +94,7 @@
 .clock .bg { stroke: rgba(255,255,255,.08); }
 .clock .fg { stroke: url(#cmGrad); stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
 .clock b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(26px,2.6vw,36px) 'IBM Plex Sans Arabic', sans-serif; font-variant-numeric: tabular-nums; }
+.clock.long b { font-size: clamp(20px,2vw,28px); direction: ltr; }
 .clock.low b { color: #fca5a5; }
 .clock.off { visibility: hidden; }
 .big-n { font: 700 clamp(120px,18vw,220px)/1 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fff, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; animation: popIn .5s ease; }
@@ -615,6 +616,8 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         });
     }
 
+    // الوقت: ثواني، ومن دقيقة وفوق دقايق:ثواني (وقت التلوين يوصل لـ10 دقايق)
+    function clockTxt(sec) { return sec >= 60 ? Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) : String(sec); }
     // الوقت: من وقت الخادم عشان يتزامن مع الجوالات
     function tickClock() {
         var G = S.G; if (!G || !G.stage) return;
@@ -627,7 +630,8 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         var show = st.ends && st.k !== 'count';
         $('clock').classList.toggle('off', !show);
         if (!show) return;
-        $('clockN').textContent = sec;
+        $('clockN').textContent = clockTxt(sec);
+        $('clock').classList.toggle('long', sec >= 60);
         $('clock').classList.toggle('low', sec <= 5 && st.k === 'paint');
         $('clockArc').setAttribute('stroke-dashoffset', (276.5 * (1 - (len ? ms / len : 0))).toFixed(1));
     }

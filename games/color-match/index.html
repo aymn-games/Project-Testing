@@ -98,7 +98,7 @@
         });
         $('sections').innerHTML = html;
     }
-    function clampNum(f, v) { v = Math.round(Number(v)); if (!isFinite(v)) v = cur[f.k]; return Math.max(f.min, Math.min(f.max, v)); }
+    function clampNum(f, v) { v = Number(v); if (!isFinite(v)) v = cur[f.k]; v = Math.round(v / (f.step || 1)) * (f.step || 1); return Math.max(f.min, Math.min(f.max, v)); }
     function fixRoom() { cur.maxPlayers = Math.max(cur.maxPlayers, minPlayers(cur)); }
 
     $('sections').addEventListener('click', function (e) {
@@ -128,7 +128,7 @@
 
     $('goBtn').onclick = function () {
         var t = document.querySelector('[data-tk]'); if (t) cur[t.getAttribute('data-tk')] = t.value.trim();
-        var n = document.querySelector('[data-nk]'); if (n) { cur[n.getAttribute('data-nk')] = clampNum(field(n.getAttribute('data-nk')), n.value || cur.maxPlayers); fixRoom(); }
+        document.querySelectorAll('[data-nk]').forEach(function (n) { var k = n.getAttribute('data-nk'); cur[k] = clampNum(field(k), n.value || cur[k]); }); fixRoom();
         NET.setup(cur); location.href = 'game.html';
     };
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };

@@ -345,10 +345,25 @@ test('الغرف الكبيرة: تلوين الباقين ما يوصل للج�
     assert.equal(ps[0].last('state').G.me.paint[0], '#654321');   // تلوينه هو يوصله
     assert.deepEqual(ps[0].last('state').G.players, []);
     assert.equal(ps[0].last('state').G.count, 30);
+    while (G.stage.k !== 'reveal') { clk.t = G.stage.ends; h.tick(); }
+    clk.t += 300; h.tick();
+    var rv = ps[5].last('state').G;
+    assert.equal(rv.board.length, 30);                            // بعد التلوين: نتيجة الكل توصل لكل جوال
+    assert.ok(rv.board.every(function (p, i) { return !i || rv.board[i - 1].last >= p.last; }));
+    assert.equal('paint' in rv.board[0], false);                  // بدون تلوين الباقين
     while (!G.result) { if (G.stage.ends) { clk.t = G.stage.ends; h.tick(); } else h.message(host.c, { t: 'next', seq: G.stage.seq }); }
     clk.t += 300; h.tick();
     var fin = ps[29].last('state').G;
     assert.equal(fin.stage.k, 'final');
     assert.ok(fin.players.length <= 11 && fin.players.some(function (p) { return p.id === ps[29].last('welcome').id; }));
     assert.equal(fin.result.ranking.length, 10);
+    assert.equal(fin.board, undefined);
+});
+
+test('وقت التلوين: يوصل لين 10 دقايق', function () {
+    var S = require('./cm-settings');
+    assert.equal(S.validate({ paintSec: 600 }).paintSec, 600);
+    assert.equal(S.validate({ paintSec: 900 }).paintSec, 600);
+    assert.equal(S.validate({ paintSec: 123 }).paintSec, 125);
+    assert.equal(S.validate({ paintSec: 2 }).paintSec, 10);
 });

@@ -194,6 +194,10 @@ function createGame(roster, settings, deps) {
             v.count = v.players.length;
             v.players = k === 'final' && G.result ? v.players.filter(function (p) { return p.id === key || G.result.ranking.indexOf(p.id) < 10; }) : [];
             if (G.result) v.result = { winners: G.result.winners, ranking: G.result.ranking.slice(0, 10) };
+            // بعد التلوين: نتيجة الجولة لكل اللاعبين (الاسم ونسبة الجولة والمجموع بس، بدون التلوين) مرتبة من الأعلى
+            if (k === 'reveal') v.board = G.players.filter(function (p) { return G.last[p.id]; })
+                .map(function (p) { return { id: p.id, name: p.name, last: G.last[p.id].score, total: p.total }; })
+                .sort(function (a, b) { return b.last - a.last || b.total - a.total; });
             var me = G.players.filter(function (p) { return p.id === key; })[0];
             v.me = me ? { inGame: true, paint: G.paint[key] || {}, done: !!G.done[key], last: showScores ? G.last[key] || null : null, total: me.total } : { inGame: false };
         }
