@@ -36,13 +36,15 @@ test('السرية: شاشة البث وباقي اللاعبين ما يوصل�
     var x = mk(6);
     toStage(x, 'write');
     var host = JSON.stringify(x.g.view('host'));
-    assert.ok(host.indexOf(x.g.G.word) < 0 && host.indexOf(x.g.G.alt) < 0);
+    assert.ok(host.indexOf(x.g.G.word) < 0);
     assert.ok(!/"out":/.test(host));
     var o = outs(x)[0], c = civs(x)[0];
-    assert.equal(x.g.view(o).me.word, x.g.G.alt);
+    assert.equal(x.g.G.alt, null);
+    assert.equal(x.g.view(o).me.word, null, 'برا السالفة ما توصله أي كلمة');
+    assert.equal(x.g.view(o).me.out, true, 'يوصله بس إنه برا السالفة');
+    assert.ok(JSON.stringify(x.g.view(o)).indexOf(x.g.G.word) < 0, 'ولا كلمة الأغلبية');
     assert.equal(x.g.view(c).me.word, x.g.G.word);
     var other = JSON.stringify(x.g.view(c));
-    assert.ok(other.indexOf(x.g.G.alt) < 0, 'كلمة برا السالفة ما توصل للأغلبية');
     assert.ok(!/"out":true/.test(other.replace(/"me":\{[^}]*\}/, '')));
 });
 
@@ -50,8 +52,9 @@ test('التلميح: متزامن ومخفي لين تخلص الدفعة، و�
     var x = mk(5);
     toStage(x, 'write');
     var b = x.g.G.batches[0], p0 = x.g.G.players.find(function (p) { return p.id === b[0]; });
-    var word = p0.out ? x.g.G.alt : x.g.G.word;
-    assert.ok(x.g.act(b[0], 'hint', 'هذي ' + word).err);
+    // داخل السالفة ممنوع يكتب كلمته (برا السالفة ما عنده كلمة أصلاً). أول دفعة فيها دايم واحد داخل السالفة على الأقل
+    var inB = b.find(function (id) { return !x.g.G.players.find(function (p) { return p.id === id; }).out; });
+    assert.ok(x.g.act(inB, 'hint', 'هذي ' + x.g.G.word).err);
     assert.equal(x.g.act(b[0], 'hint', 'شي كبير'), undefined);
     assert.ok(x.g.act(b[0], 'hint', 'ثاني').err, 'ما يتغيّر بعد الإرسال');
     var notInBatch = x.g.G.batches[1][0];
@@ -121,7 +124,9 @@ test('بعد التصويت: برا السالفة يختار من ٨ كلمات
     var x = mk(7, { outsiders: 2 }), G = x.g.G;
     assert.equal(G.choices.length, 8);
     assert.equal(new Set(G.choices.map(Words.normalize)).size, 8, 'بدون تكرار');
-    assert.ok(G.choices.indexOf(G.word) >= 0 && G.choices.indexOf(G.alt) >= 0, 'فيها كلمة الأغلبية وكلمة برا السالفة');
+    var pk = G.pairKey.split(':'), pair = Words.CATEGORIES.find(function (c) { return c.id === pk[0]; }).pairs[+pk[1]];
+    var partner = pair[0] === G.word ? pair[1] : pair[0];
+    assert.ok(G.choices.indexOf(G.word) >= 0 && G.choices.indexOf(partner) >= 0, 'فيها كلمة الأغلبية وأقرب كلمة لها');
     var cat = Words.CATEGORIES.find(function (c) { return c.n === G.cat; }), inCat = [].concat.apply([], cat.pairs);
     assert.ok(G.choices.every(function (w) { return inCat.indexOf(w) >= 0; }), 'كلها من نفس الفئة');
     playToVote(x);
@@ -236,7 +241,7 @@ test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الض
 });
 
 test('بدون كلمة: برا السالفة ما توصله كلمة', function () {
-    var x = mk(5, { mode: 'blank' });
+    var x = mk(5);
     var o = outs(x)[0];
     toStage(x, 'deal');   // الكلمة توصل من «ابدأ التوزيع»
     assert.equal(x.g.view(o).me.word, null);
@@ -310,7 +315,8 @@ test('الدخول بحساب الموقع (نفس المافيا): الاسم �
     var Set = require('./coverage-settings'), S = Set.validate({ gfx: 'turbo', outsiders: 9, maxPlayers: 500, rounds: '2' });
     assert.equal(S.gfx, 'auto'); assert.equal(S.outsiders, 3); assert.equal(S.maxPlayers, 100); assert.equal(S.rounds, 2);
     assert.equal(Set.validate({ rounds: 7 }).rounds, 1);
-    assert.equal(S.batchSize, 3); assert.equal(S.mode, 'different');
+    assert.equal(S.batchSize, 3); assert.equal(S.mode, 'blank');
+    assert.equal(Set.validate({ mode: 'different' }).mode, 'blank', 'إعداد قديم محفوظ ما يرجّع الكلمة المختلفة');
     var shown = []; Set.SCHEMA.forEach(function (g) { g.f.forEach(function (f) { shown.push(f.k); }); });
     assert.deepEqual(shown, ['maxPlayers', 'gfx', 'hintSec', 'voteSec', 'guessSec']);
     assert.deepEqual(Set.LOBBY.map(function (f) { return f.k; }), ['outsiders', 'parts', 'rounds']);   // تنختار من اللوبي
@@ -388,7 +394,7 @@ test('شاشة المذيع السرية: بالتوكن بس، تختار ال�
     assert.equal(ctl.last('ctrl').pick.word.alt, 'محطة قطار');
     host.send({ t: 'start' });
     var G = H.h.rooms[code].game.G;
-    assert.equal(G.word, 'مطار'); assert.equal(G.alt, 'محطة قطار'); assert.equal(G.cat, 'أماكن');
+    assert.equal(G.word, 'مطار'); assert.equal(G.alt, null); assert.equal(G.cat, 'أماكن');
     assert.ok(G.choices.indexOf('مطار') >= 0);
     H.h.tick();
     assert.ok(JSON.stringify(host.box).indexOf('مطار') < 0, 'شاشة البث ما يوصلها شي من الكلمة');
@@ -423,7 +429,7 @@ test('«ألعب معهم»: الكلمة عشوائية، وشاشة المذي
     ctl.send({ t: 'pick', cat: 'places', blind: false });           // يطفّيه بنص المباراة
     H.h.tick();
     var seen = JSON.stringify(ctl.box);
-    assert.ok(seen.indexOf(G.word) < 0 && seen.indexOf(G.alt) < 0, 'ما تنكشف الكلمة');
+    assert.ok(seen.indexOf(G.word) < 0, 'ما تنكشف الكلمة');
     assert.ok(!G.players.filter(function (p) { return p.out; }).some(function (p) { return seen.indexOf(p.name) >= 0 && /outs/.test(seen); }));
     assert.equal(ctl.last('ctrl').cur.blind, true);
     H.h.rooms[code].game.finish('abort'); H.h.tick();
