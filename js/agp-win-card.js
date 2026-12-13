@@ -255,6 +255,26 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#1a0506',
             fallbackColor: '#ff8a7a'
         },
+        // ذئاب الجحيم (رؤوس الذئاب الثلاثة) — منح محدود. WebP متحرك (448×672،
+        // 15 إطار/ثانية، 6 ثواني يتكرر) من مقطع Grok بخلفية سوداء بدون صوته:
+        // فُرّغ الأسود والفتحة، والدخان والتوهج حول البطاقة شفاف ناعم. الفتحة
+        // بيضاوية (118→331 × 167→414)، الاسم باللوح الأول والنقاط/الترتيب بالكبير.
+        // backGlow: توهج ناري يتنفس ورا الرؤوس + حدود مضيئة، عشان الرؤوس
+        // السوداء تبين على خلفيات الألعاب الغامقة.
+        'cerberus': {
+            image: 'win-card-cerberus.webp',
+            width: 448,
+            height: 672,
+            photoHole: { x: 118, y: 167, w: 213, h: 247 },
+            holeBleed: 4,
+            nameBox: { x: 112, y: 432, w: 225, h: 46 },
+            detailBox: { x: 85, y: 494, w: 280, h: 94 },
+            textColor: 'linear-gradient(180deg,#fff3c4 0%,#f3c43a 50%,#b8863b 100%)',
+            detailColor: 'linear-gradient(180deg,#fff3c4 0%,#f3c43a 50%,#b8863b 100%)',
+            fallbackBg: '#111216',
+            fallbackColor: '#f3c43a',
+            backGlow: '255,90,20'
+        },
         // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
         // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
         // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
@@ -328,6 +348,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         style.textContent = [
             '.agp-wincard{position:relative;width:100%;container-type:inline-size;direction:rtl;}',
             '.agp-wincard-frame{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block;}',
+            // tpl.backGlow (اختياري، "r,g,b"): توهج يتنفس ورا أعلى البطاقة + حدود مضيئة حول الإطار.
+            '.agp-wc-backglow{position:absolute;left:-12%;right:-12%;top:-14%;height:42%;z-index:0;pointer-events:none;',
+            'background:radial-gradient(ellipse 50% 50% at 50% 55%,rgba(255,230,170,.9) 0%,rgba(var(--g),.95) 22%,rgba(var(--g),.55) 45%,rgba(var(--g),0) 72%);',
+            'filter:blur(2cqw);mix-blend-mode:screen;animation:agp-wc-backglow 2.4s ease-in-out infinite;}',
+            '@keyframes agp-wc-backglow{0%,100%{opacity:.8;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}',
+            '.agp-wincard-glowframe{filter:drop-shadow(0 0 1.2cqw rgba(var(--g),.9)) drop-shadow(0 0 3cqw rgba(var(--g),.55));}',
             '.agp-wincard-avatar{position:absolute;z-index:1;border-radius:50%;overflow:hidden;}',
             '.agp-wincard-avatar img{width:100%;height:100%;object-fit:cover;display:block;}',
             '.agp-wincard-avatar-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;',
@@ -552,9 +578,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var pop = !(opts && opts.pop === false);
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
             return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomStyle(tpl) +
-                (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
+                (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') +
+                (tpl.backGlow ? '--g:' + tpl.backGlow + ';' : '') + '">' +
                 avatarHtml(player, tpl) +
-                '<img class="agp-wincard-frame" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
+                (tpl.backGlow ? '<div class="agp-wc-backglow"></div>' : '') +
+                '<img class="agp-wincard-frame' + (tpl.backGlow ? ' agp-wincard-glowframe' : '') + '" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
                 '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +
                 (detailHtml ? '<div class="agp-wincard-detail" style="' + boxStyle(tpl.detailBox, tpl) + '">' + detailHtml + '</div>' : '') +
                 (tpl.fx ? fxHtml(player, tpl, name + '|' + list.join('|')) : '') +
