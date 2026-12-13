@@ -159,6 +159,10 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
     background: linear-gradient(180deg, #282039, #1e182d); box-shadow: 0 18px 26px -18px rgba(0,0,0,.95); isolation: isolate; }
 .paintc .logo-box { padding: 10px; }
 .paintc .logo-box svg { max-height: 16vh; animation: none; }
+.pin-vs { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.pin-vs .t { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--mute); margin-bottom: 6px; }
+.pin-vs .logo-box svg { max-height: 14vh; }
+.logo-box.ref [data-r] { cursor: default; }
 .pin .sw { width: 48px; height: 48px; border-radius: 16px; }
 #scPlay.painting .stage-pill { display: none; }
 .paintc .done-wrap { position: sticky; bottom: 0; z-index: 3; margin: 0 -14px -14px; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); border-radius: 0 0 var(--r-xl) var(--r-xl); background: linear-gradient(180deg, rgba(24,19,37,0), rgba(24,19,37,.97) 34%); }
@@ -347,7 +351,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         var k = G.stage.k, body = $('stageBody'), lg = G.logo || {};
         body.className = '';
         if (k === 'count') {
-            body.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><h2>جهّز عيونك</h2><p>بيطلع لك شعار بألوانه الصحيحة، احفظ درجة كل لون</p></div>';
+            body.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><h2>جهّز عيونك</h2><p>' + (G.ref === 'show' ? 'الشعار الأصلي بيكون قدامك وقت التلوين، طابق ألوانه' : 'بيطلع لك شعار بألوانه الصحيحة، احفظ درجة كل لون') + '</p></div>';
         } else if (k === 'memo') {
             body.innerHTML = '<div class="card"><div class="logo-box" id="lbox"></div><div class="logo-name">' + esc(lg.name || '') + '</div></div>';
             $('lbox').appendChild(logoSvg(lg.svg, lg.colors));
@@ -356,7 +360,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
             var sp = (G.me && G.me.paint) || {};
             Object.keys(sp).forEach(function (r) { if (!S.mine[r]) S.mine[r] = sp[r]; });
             body.innerHTML = '<div class="card paintc" id="paintCard">' +
-                '<div class="pin"><div class="logo-box" id="lbox"></div>' +
+                '<div class="pin">' + (lg.colors ? '<div class="pin-vs"><div><div class="t">الأصلي</div><div class="logo-box ref" id="lref"></div></div><div><div class="t">حقك</div><div class="logo-box" id="lbox"></div></div></div>' : '<div class="logo-box" id="lbox"></div>') +
                 '<div class="swatches" id="sws"></div></div>' +
                 '<div class="tools"><span class="cur" id="curC"></span><span class="info"><b id="curT"></b><code id="curHex"></code></span><button type="button" class="ibtn" id="undoBtn" aria-label="تراجع">↶ تراجع</button></div>' +
                 '<div class="seg" role="tablist"><button type="button" role="tab" data-tab="box">المربع</button><button type="button" role="tab" data-tab="bars">ضبط دقيق</button></div>' +
@@ -369,6 +373,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
                         '<button type="button" class="ibtn" data-step="' + b.k + '" data-d="1" aria-label="زيادة ' + b.n + '">+</button></div></div>';
                 }).join('') + '</div>' +
                 '<div class="done-wrap"><button class="btn go" id="doneBtn" type="button">خلصت ✓</button></div></div>';
+            if (lg.colors) $('lref').appendChild(logoSvg(lg.svg, lg.colors));
             paintLogo(G); bindPicker(); setTab(S.tab); selectRegion(S.sel);
             $('doneBtn').onclick = function () { flush(); net.send({ t: 'done', round: S.G.round }); };
             syncPaint(G);

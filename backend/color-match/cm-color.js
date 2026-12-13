@@ -61,12 +61,15 @@ function deltaE(lab1, lab2) {
 }
 
 /** نسبة تطابق لونين (0–100). لون غير صالح = 0. */
-function colorScore(target, guess) {
+function colorScore(target, guess, soft) {
     var t = parseHex(target), g = parseHex(guess);
     if (!t || !g) return 0;
     var d = deltaE(toLab(t), toLab(g));
-    return 100 * Math.exp(-Math.pow(d / SOFT, POW));
+    return 100 * Math.exp(-Math.pow(d / (soft || SOFT), POW));
 }
+
+/** سماحية الحساب لكل مستوى صعوبة: كل ما صغرت لازم اللون يكون أقرب عشان ياخذ نسبة عالية. */
+var LEVELS = { easy: 36, normal: SOFT, hard: 16 };
 
 /** وزن كل منطقة (مجموعها 1). */
 function weights(regions) {
@@ -79,13 +82,14 @@ function weights(regions) {
  * نسبة تطابق الشعار كامل.
  * @param {{c:string,a:number}[]} regions الألوان الصحيحة ومساحاتها
  * @param {Object<number,string>} painted لون اللاعب لكل منطقة (اللي ما تلوّنت ما تكون موجودة)
+ * @param {number} [soft] سماحية الفرق (من LEVELS)، الافتراضي SOFT
  * @returns {{score:number, parts:number[]}} النسبة الكلية (منزلة عشرية وحدة) ونسبة كل منطقة
  */
-function logoScore(regions, painted) {
+function logoScore(regions, painted, soft) {
     var w = weights(regions), total = 0, parts = [];
     regions.forEach(function (r, i) {
         var g = painted && painted[i];
-        var s = g ? colorScore(r.c, g) : 0;
+        var s = g ? colorScore(r.c, g, soft) : 0;
         parts.push(Math.round(s));
         total += s * w[i];
     });
@@ -100,4 +104,4 @@ function grayOf(hex) {
     return '#' + h + h + h;
 }
 
-module.exports = { parseHex: parseHex, normHex: normHex, toLab: toLab, deltaE: deltaE, colorScore: colorScore, weights: weights, logoScore: logoScore, grayOf: grayOf };
+module.exports = { LEVELS: LEVELS, parseHex: parseHex, normHex: normHex, toLab: toLab, deltaE: deltaE, colorScore: colorScore, weights: weights, logoScore: logoScore, grayOf: grayOf };

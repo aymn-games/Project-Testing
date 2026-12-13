@@ -209,7 +209,7 @@
     function renderLobby() {
         var r = S.room; if (!r) return;
         $('pCount').textContent = r.players.length;
-        $('sumTxt').textContent = r.settings.rounds + ' جولات · ' + (r.settings.hint === 'outline' ? 'حدود بس' : 'رمادي بدرجات') + ' · حفظ ' + r.settings.memoSec + 'ث · تلوين ' + r.settings.paintSec + 'ث';
+        $('sumTxt').textContent = r.settings.rounds + ' جولات · ' + ({ easy: 'سهل', hard: 'صعب' }[r.settings.level] || 'متوسط') + ' · ' + (r.settings.hint === 'outline' ? 'حدود بس' : 'رمادي بدرجات') + ' · ' + (r.settings.ref === 'show' ? 'الشعار ظاهر' : 'حفظ ' + r.settings.memoSec + 'ث') + ' · تلوين ' + r.settings.paintSec + 'ث';
         $('pGrid').innerHTML = r.players.length ? r.players.map(function (p, i) {
             return '<div class="pc' + (p.online ? '' : ' off') + '"><span class="dot" style="background:' + DOTS[i % DOTS.length] + '"></span><span class="nm">' + esc(p.name) + '</span><button class="x" type="button" data-kick="' + esc(p.id) + '" aria-label="طرد ' + esc(p.name) + '">' + X_SVG + '</button></div>';
         }).join('') : '<div class="empty" style="grid-column:1/-1">بانتظار اللاعبين…<br>امسحوا الباركود أو اكتبوا رقم الغرفة</div>';

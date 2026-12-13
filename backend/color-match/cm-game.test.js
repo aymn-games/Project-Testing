@@ -209,3 +209,30 @@ test('الغرف: المذيع يرجع بالتوكن لنفس الغرفة، �
     assert.ok(a.last('kicked'));
     assert.equal(host2.last('room').room.players.length, 0);
 });
+
+test('الشعار ظاهر فوق: ما فيه وقت حفظ، والألوان توصل وقت التلوين للاعب بس', function () {
+    var x = mk(1, { ref: 'show' });
+    assert.equal(x.g.G.stage.k, 'count');
+    skip(x); assert.equal(x.g.G.stage.k, 'paint');
+    var v = x.g.view('p0');
+    assert.ok(v.logo.colors && v.logo.colors.length === v.logo.n);
+    assert.equal(x.g.view('host').logo.colors, undefined);
+    assert.equal(x.g.view('host').logo.svg, undefined);
+    assert.equal(mk(1, {}).g.G.ref, 'memory');
+});
+
+test('الصعوبة: نفس اللون ياخذ نسبة أعلى بالسهل وأقل بالصعب', function () {
+    assert.deepEqual(Settings.validate({}).level, 'normal');
+    assert.equal(Settings.validate({ level: 'x' }).level, 'normal');
+    var lvl = {};
+    function shift(hex) { return '#' + Color.parseHex(hex).map(function (v) { v = v > 127 ? v - 28 : v + 28; return ('0' + v.toString(16)).slice(-2); }).join(''); }
+    ['easy', 'normal', 'hard'].forEach(function (L) {
+        var x = mk(1, { rounds: 1, level: L, ref: 'show' }, { logos: ['mcdonalds'] });
+        var lg = Game.logoById(x.g.G.logos[0]);
+        toStage(x, 'paint');
+        lg.regions.forEach(function (r, i) { x.g.paint('p0', 1, i, shift(r.c)); });
+        skip(x); lvl[L] = x.g.G.players[0].total;
+    });
+    assert.ok(lvl.easy > lvl.normal && lvl.normal > lvl.hard, JSON.stringify(lvl));
+    assert.equal(Color.colorScore('#DA291C', '#DA291C', Color.LEVELS.hard), 100);
+});

@@ -46,6 +46,7 @@ function createGame(roster, settings, deps) {
     var G = {
         mid: crypto.randomBytes(6).toString('hex'), startedAt: now(), endedAt: 0,
         rounds: rounds, round: 0, hint: settings.hint === 'outline' ? 'outline' : 'gray',
+        level: Color.LEVELS[settings.level] ? settings.level : 'normal', ref: settings.ref === 'show' ? 'show' : 'memory',
         memoMs: settings.memoSec * 1000, paintMs: settings.paintSec * 1000,
         logos: logos, players: [], stage: null, paint: {}, done: {}, last: {}, result: null
     };
@@ -70,7 +71,7 @@ function createGame(roster, settings, deps) {
         var lg = logo();
         G.players.forEach(function (p) {
             var mine = G.paint[p.id] || {};
-            var r = Color.logoScore(lg.regions, mine);
+            var r = Color.logoScore(lg.regions, mine, Color.LEVELS[G.level]);
             if (!Object.keys(mine).length) r.score = 0;
             G.last[p.id] = r;
             p.scores[G.round - 1] = r.score;
@@ -88,7 +89,7 @@ function createGame(roster, settings, deps) {
     }
     function advance() {
         var k = G.stage.k;
-        if (k === 'count') setStage('memo', G.memoMs);
+        if (k === 'count') { if (G.ref === 'show') setStage('paint', G.paintMs); else setStage('memo', G.memoMs); }
         else if (k === 'memo') setStage('paint', G.paintMs);
         else if (k === 'paint') { scoreRound(); setStage('reveal', REVEAL_MS); }
         else if (k === 'reveal') { if (G.round >= G.rounds) finish(); else startRound(); }
@@ -131,7 +132,7 @@ function createGame(roster, settings, deps) {
         var k = G.stage ? G.stage.k : null, lg = logo(), host = key === 'host';
         var showScores = k === 'reveal' || k === 'final';
         var v = {
-            mid: G.mid, round: G.round, rounds: G.rounds, hint: G.hint, stage: G.stage, startedAt: G.startedAt, endedAt: G.endedAt,
+            mid: G.mid, round: G.round, rounds: G.rounds, hint: G.hint, level: G.level, ref: G.ref, stage: G.stage, startedAt: G.startedAt, endedAt: G.endedAt,
             players: G.players.map(function (p) {
                 var mine = G.paint[p.id];
                 return { id: p.id, name: p.name, tiktok: p.tiktok, total: p.total, done: !!G.done[p.id], painted: mine ? Object.keys(mine).length : 0,
@@ -143,7 +144,10 @@ function createGame(roster, settings, deps) {
             var n = lg.regions.length;
             if (host) v.logo = { n: n, name: showScores ? lg.name : null };
             else if (k === 'count') v.logo = { n: n };
-            else if (k === 'paint') v.logo = { n: n, svg: lg.svg, hints: G.hint === 'gray' ? lg.regions.map(function (r) { return Color.grayOf(r.c); }) : null };
+            else if (k === 'paint') {
+                v.logo = { n: n, svg: lg.svg, hints: G.hint === 'gray' ? lg.regions.map(function (r) { return Color.grayOf(r.c); }) : null };
+                if (G.ref === 'show') { v.logo.name = lg.name; v.logo.colors = lg.regions.map(function (r) { return r.c; }); }   // الشعار الأصلي ظاهر فوق
+            }
             else v.logo = { n: n, name: lg.name, svg: lg.svg, colors: lg.regions.map(function (r) { return r.c; }) };
         }
         if (!host) {
