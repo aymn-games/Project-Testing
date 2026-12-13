@@ -168,7 +168,8 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 .logo-box.ref [data-r] { cursor: default; }
 .pin .sw { width: 48px; height: 48px; border-radius: 16px; }
 #scPlay.painting .stage-pill { display: none; }
-.paintc .done-wrap { position: sticky; bottom: 0; z-index: 3; margin: 0 -14px -14px; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); border-radius: 0 0 var(--r-xl) var(--r-xl); background: linear-gradient(180deg, rgba(24,19,37,0), rgba(24,19,37,.97) 34%); }
+/* زر «خلصت» بمكانه تحت أدوات اللون (مو لازق فوقها) عشان ما ينضغط بالغلط وقت ضبط الدرجات */
+.paintc .done-wrap { margin: 22px 0 max(4px, env(safe-area-inset-bottom)); padding-top: 18px; border-top: 1px solid rgba(255,255,255,.08); }
 .paintc .done-wrap .btn { margin-top: 0; }
 
 /* الكشف والنتيجة */
