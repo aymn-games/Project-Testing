@@ -130,7 +130,7 @@
         var tries = 0;
         (function check() {
             if (window.__agpNoticesDismissed) return;
-            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-sr-bg, .agp-cn-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
+            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-sr-bg, .agp-cn-bg, .agp-pa-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
             fn();
         }());
     }

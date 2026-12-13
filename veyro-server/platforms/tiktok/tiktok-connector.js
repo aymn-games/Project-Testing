@@ -325,6 +325,9 @@ function extractChatRoles(data, user, streamUsername) {
     var fc = u.fansClub && u.fansClub.data;
     return {
         uniqueId: user && user.uniqueId,
+        // صاحب البث نفسه (لأوامره بمشغّل الأغاني مثل «!تخطي»): يوزره = يوزر البث بأي من الحقلين، أو تيك توك معلّمه مضيف
+        isOwner: isStreamOwner(user, streamUsername) || isStreamOwner({ uniqueId: u.uniqueId }, streamUsername) ||
+            isStreamOwner({ uniqueId: u.displayId }, streamUsername) || Boolean(id.isAnchor),
         isFollower: isStreamOwner(user, streamUsername) || Boolean(id.isFollowerOfAnchor || id.isMutualFollowingWithAnchor) || extractIsFollower(data),
         isSubscriber: Boolean(id.isSubscriberOfAnchor),
         teamLevel: Number(fc && fc.level) || 0

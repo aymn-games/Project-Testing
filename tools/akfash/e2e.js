@@ -131,7 +131,8 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await page.waitForSelector('text=لوبي الدخول');
         // لاعب عنده إطار ودخولية من المنصة: الدخولية تطلع فوق اللوبي، وبطاقته بإطاره
         await chat(page, 'reem', 'صقر', { frame: { imageFilename: 'assets/frames/frame-red-lily-gold.webp' }, entrance: { templateKey: 'royal', entranceText: 'وصلت!', color: 'gold' } });
-        await page.waitForSelector('.agp-ent .agp-ent-name:has-text("reem")', { timeout: 5000 });
+        // الدخولية: الاسم صار مرة وحدة على لوح الإطار (#579)، فننتظر الدخولية نفسها
+        await page.waitForSelector('.agp-ent:has(.agp-ent-name:has-text("reem"))', { state: 'visible', timeout: 5000 });
         await wait(900);
         await page.screenshot({ path: path.join(OUT, '2a-entrance.png') });
         await page.waitForSelector('.agp-ent', { state: 'detached', timeout: 12000 });

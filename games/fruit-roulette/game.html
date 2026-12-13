@@ -569,26 +569,26 @@ class Component extends DCLogic {
   // التحكم عن بعد (js/agp-remote-control.js): لف العجلة وفتح الصندوق والإقصاء وإعدادات المباراة — من جوال المتحكم أو بأوامر الشات
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC) return;
     const onOff=(arg,cur)=>String(arg||'').trim()?RC.parseBool(arg):!cur;
-    const S=()=>this.state, SEC='إعدادات المباراة';
-    this.rc=RC.attach({ game:'fruit-roulette', page:'شاشة اللعب', connect:FR.connect,
+    const S=()=>this.state, SEC='إعدادات المباراة', self=this;
+    this.rc=RC.attach({ game:'fruit-roulette', page:'شاشة اللعب', connect:FR.connect, board:()=>this.boardState(),
       status:()=>{ const s=S(); return s.winOpen?'🏆 المباراة انتهت — مباراة جديدة أو إعادة بنفس اللاعبين':'باقي '+s.players.length+' · مُقصى '+s.out.length+' · الصناديق المخفية '+Math.min(s.level,CRATE_COUNT-1)+(s.resOpen?' · الدور على '+(s.landed||''):''); },
       commands:[
-      { names:['لف','دور','ابدأ','ابدا'], desc:'يلف العجلة (جولة جديدة)', label:'لف العجلة 🎡', tone:'primary', run:()=>{ const s=this.state; if(s.winOpen) return {ok:false,msg:'المباراة انتهت — !اعادة أو !جديدة'};
+      { names:['لف','دور','ابدأ','ابدا'], desc:'يلف العجلة (جولة جديدة)', label:'لف العجلة 🎡', tone:'primary', when:()=>!this.state.winOpen&&!this.busy(), run:()=>{ const s=this.state; if(s.winOpen) return {ok:false,msg:'المباراة انتهت — !اعادة أو !جديدة'};
         if(this.busy()) return {ok:false,msg:'انتظر لين يخلص الدور الحالي'}; const err=RC.captureToast(this,()=>this.spin()); return err?{ok:false,msg:err}:'العجلة تلف 🎡'; } },
-      { names:['صندوق','افتح'], args:'<1-4>', desc:'يفتح صندوق لصاحب الدور', label:'افتح صندوق', pick:()=>['1','2','3','4'], run:arg=>{ const s=this.state, k=RC.toInt(arg);
+      { names:['صندوق','افتح'], args:'<1-4>', desc:'يفتح صندوق لصاحب الدور', label:'افتح صندوق', when:()=>this.state.resOpen&&!this.state.resolved, pick:()=>['1','2','3','4'], run:arg=>{ const s=this.state, k=RC.toInt(arg);
         if(!s.resOpen||s.resolved) return {ok:false,msg:'ما فيه صناديق مفتوحة الحين'}; if(!(k>=1&&k<=CRATE_COUNT)) return {ok:false,msg:'رقم الصندوق من 1 إلى 4'}; this.pickCrate(k-1); return 'فتح الصندوق '+k; } },
-      { names:['اقصاء','اقص'], desc:'يقصي صاحب الدور مباشرة', label:'إقصاء صاحب الدور', tone:'danger', run:()=>{ const s=this.state; if(!s.resOpen||s.resolved) return {ok:false,msg:'ما فيه دور مفتوح'}; const n=s.landed; this.manualKick(); return 'تم إقصاء '+n; } },
-      { names:['اغلاق','متابعة','كمل'], desc:'يقفل الصناديق بدون إقصاء (أو يتابع بعد صندوق آمن)', label:'إغلاق / متابعة', run:()=>{ const s=this.state; if(!s.resOpen) return {ok:false,msg:'ما فيه صناديق مفتوحة'};
+      { names:['اقصاء','اقص'], desc:'يقصي صاحب الدور مباشرة', label:'إقصاء صاحب الدور', tone:'danger', when:()=>this.state.resOpen&&!this.state.resolved, run:()=>{ const s=this.state; if(!s.resOpen||s.resolved) return {ok:false,msg:'ما فيه دور مفتوح'}; const n=s.landed; this.manualKick(); return 'تم إقصاء '+n; } },
+      { names:['اغلاق','متابعة','كمل'], desc:'يقفل الصناديق بدون إقصاء (أو يتابع بعد صندوق آمن)', get label(){ return self.state.resolved?'متابعة':'إغلاق بدون إقصاء'; }, when:()=>this.state.resOpen&&(!this.state.resolved||this.state.result==='safe'), run:()=>{ const s=this.state; if(!s.resOpen) return {ok:false,msg:'ما فيه صناديق مفتوحة'};
         if(!s.resolved){ this.closeRes(); return 'تم الإغلاق بدون إقصاء'; } if(s.result==='safe'){ this.closeRes(); return 'متابعة اللعب'; } return {ok:false,msg:'انتظر لين يخلص الإقصاء'}; } },
-      { names:['خلط'], desc:'يخلط ترتيب اللاعبين بالعجلة', label:'خلط اللاعبين 🔀', run:()=>{ if(this.busy()) return {ok:false,msg:'انتظر لين يخلص الدور'}; this.shuffle(); return 'تم خلط اللاعبين'; } },
+      { names:['خلط'], desc:'يخلط ترتيب اللاعبين بالعجلة', label:'خلط اللاعبين 🔀', when:()=>!this.busy(), run:()=>{ if(this.busy()) return {ok:false,msg:'انتظر لين يخلص الدور'}; this.shuffle(); return 'تم خلط اللاعبين'; } },
       { names:['تلقائي','اوتو'], args:'[تشغيل / ايقاف]', desc:'اللف التلقائي بعد كل دور', section:'المباراة', ui:{type:'toggle',get:()=>!!S().auto}, run:arg=>{ const s=this.state, v=onOff(arg,s.auto); if(v==null) return {ok:false,msg:'تلقائي: تشغيل أو ايقاف'};
         if(s.winOpen) return {ok:false,msg:'المباراة انتهت'}; if(v!==!!s.auto) this.toggleAuto(); return 'اللعب التلقائي: '+(v?'تشغيل':'ايقاف'); } },
       { names:['دخول','ادخال'], args:'[تشغيل / ايقاف]', desc:'الدخول التلقائي للاعبين الجدد بكلمة الدخول', section:'المباراة', ui:{type:'toggle',get:()=>!!S().autoJoin}, run:arg=>{ const v=onOff(arg,this.state.autoJoin); if(v==null) return {ok:false,msg:'دخول: تشغيل أو ايقاف'};
         this.setState({autoJoin:v}); return v?'الدخول التلقائي مفعّل — كلمة الدخول: '+((SETUP&&SETUP.keyword)||''):'الدخول التلقائي مقفل'; } },
       { names:['ايقاف','وقف','اكمال','كمل اللعب'], args:'[ايقاف / اكمال]', desc:'يوقف اللعب كامل أو يكمله', section:'المباراة', ui:{type:'toggle',get:()=>!!S().paused}, run:arg=>{ const s=this.state, a=String(arg||'').trim(); let v=a?RC.parseBool(a):!s.paused; if(/^(ايقاف|وقف)$/.test(a)) v=true; if(/^(اكمال|كمل)$/.test(a)) v=false;
         if(v==null) return {ok:false,msg:'ايقاف أو اكمال'}; if(s.winOpen) return {ok:false,msg:'المباراة انتهت'}; if(v!==!!s.paused) this.togglePause(); return v?'اللعبة متوقفة':'رجع اللعب'; } },
-      { names:['اعادة','اعاده','نفس'], desc:'مباراة جديدة بنفس اللاعبين (بعد الفوز)', label:'إعادة بنفس اللاعبين', run:()=>{ if(!this.state.winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز'}; this.replaySame(); return 'مباراة جديدة بنفس اللاعبين'; } },
-      { names:['جديدة','جديده','لوبي'], desc:'مباراة جديدة من اللوبي (بعد الفوز)', label:'مباراة جديدة', tone:'primary', run:()=>{ if(!this.state.winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز — أو «إنهاء المباراة»'}; setTimeout(()=>this.newMatch(),600); return 'رجوع للوبي'; } },
+      { names:['اعادة','اعاده','نفس'], desc:'مباراة جديدة بنفس اللاعبين (بعد الفوز)', label:'إعادة بنفس اللاعبين', when:()=>!!this.state.winOpen, run:()=>{ if(!this.state.winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز'}; this.replaySame(); return 'مباراة جديدة بنفس اللاعبين'; } },
+      { names:['جديدة','جديده','لوبي'], desc:'مباراة جديدة من اللوبي (بعد الفوز)', label:'مباراة جديدة', tone:'primary', when:()=>!!this.state.winOpen, run:()=>{ if(!this.state.winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز — أو «إنهاء المباراة»'}; setTimeout(()=>this.newMatch(),600); return 'رجوع للوبي'; } },
       { names:['انهاء','إنهاء','انهي'], desc:'ينهي المباراة الحالية ويرجع للوبي لمباراة جديدة', label:'إنهاء المباراة', tone:'danger', confirm:'تنهي المباراة الحالية وترجع للوبي؟', run:()=>{ const done=!!this.state.winOpen; setTimeout(()=>this.newMatch(),600); return done?'رجوع للوبي':'تم إنهاء المباراة — رجوع للوبي'; } },
       { names:['الشكل','العجلة'], args:'<روليت / سكرول>', desc:'شكل العجلة', section:SEC, ui:{type:'choice',options:['روليت','سكرول'],get:()=>S().mode==='scroll'?1:0}, run:arg=>{ const k=RC.matchOption(['روليت','سكرول'],arg); if(k<0) return {ok:false,msg:'الشكل: روليت أو سكرول'};
         if(this.busy()) return {ok:false,msg:'غيّرها بعد انتهاء الدور'}; this.setState({mode:k?'scroll':'roulette'}); return 'شكل العجلة: '+(k?'سكرول':'روليت'); } },
@@ -603,6 +603,24 @@ class Component extends DCLogic {
         this.setState(st=>({supOn:true,supType:GIFTS[k].id,supCount:cnt||st.supCount})); return 'الإنعاش بالدعم: '+GIFTS[k].name+' × '+(cnt||this.state.supCount); } },
       { names:['الحالة','الحاله'], desc:'حالة المباراة', phone:false, run:()=>{ const s=this.state; return 'باقي '+s.players.length+' · مُقصى '+s.out.length+' · الجولات '+s.rounds+' · الصناديق المخفية '+Math.min(s.level,CRATE_COUNT-1)+' · الوقت '+mmss(s.timeLeft); } }
     ]}); }
+
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['roulette'] مع الصناديق)
+  boardState(){ const s=this.state, url=n=>{ const a=n?this.reg.avatar(n):''; return /^https?:/.test(a||'')&&a.length<400?a:''; };
+    const live=s.players.map((n,i)=>({num:i+1,n,img:url(n)})), out=s.out.map((n,i)=>({num:'✕',n}));
+    let cover=null, main=null, extra='', crates=[];
+    if(s.winOpen){ cover={icon:'🏆',title:'فاز '+(s.winner||''),sub:'آخر لاعب باقي بالعجلة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(s.resOpen){ const c=s.picked!=null?s.crates[s.picked]:null;
+      extra=!s.resolved?'🎯 الدور على '+(s.landed||'')+' — يختار صندوق (يكتب رقمه بالشات أو اضغط عليه)':s.result==='safe'?'✅ '+s.landed+' نجا بـ'+(c?c.content.name:''):'💀 '+s.landed+' طلعت له الشخصية الخفية';
+      crates=s.crates.map((c,i)=>{ const open=s.picked===i; return { num:i+1, can:!s.resolved, dim:s.resolved&&!open, bad:open&&c.hidden, icon:open?c.content.emoji:'📦', name:open?c.content.name:'صندوق '+(i+1) }; }); }
+    else if(s.paused) cover={icon:'⏸',title:'اللعبة متوقفة',sub:'«كمل اللعب» من الإجراءات'};
+    else if(s.spinning||this._landing) extra='🎡 العجلة تلف...';
+    else if(s.players.length>=2) main={cmd:'لف',label:'لف العجلة',icon:'play'};
+    return { kind:'roulette', phaseName:s.winOpen?'انتهت':s.paused?'متوقفة':'الجولة '+(s.rounds||0), chip:s.winOpen?'over':s.paused?'':'live',
+      timer:!s.winOpen?{left:s.timeLeft*1000,total:s.roundDur*1000}:null,
+      players:s.players.map(n=>({n,img:url(n)})), strip:false,
+      events:(s.log||[]).slice(0,30).map(e=>{ const v=this.evTypes[e.type]||['','','']; return {k:e.type==='kick'?'fail':e.type==='safe'?'ok':'info',t:e.actor+' '+v[2]+(e.target?' '+e.target:''),at:e.time}; }),
+      cover, main, exit:'انهاء',
+      data:{ live, out, landed:s.spinning?null:s.landed, auto:!!s.auto, extra:extra||(s.level>1?'📦 الصناديق المخفية: '+Math.min(s.level,CRATE_COUNT-1)+' من '+CRATE_COUNT:''), crates, crateCmd:'صندوق' } }; }
 
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players); this.resetTimer(); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }

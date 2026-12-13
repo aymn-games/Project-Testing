@@ -593,8 +593,74 @@ class Component extends DCLogic {
     this.iv=setInterval(()=>this.tick(),1000);
     // الشات من البث المتصل بمكتبة الألعاب (adapters/agp-tiktok-adapter.js)
     VC.connect(); this.unsub=VC.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
+    this.attachRemote();
   }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.iv); clearTimeout(this.nt); this.clearTimers(); this.unsub?.(); this.stopVid(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.iv); clearTimeout(this.nt); this.clearTimers(); this.unsub?.(); this.rc?.detach(); this.stopVid(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['الجميع','المتابعون فقط'], TT=['3 د','5 د','7 د','10 د'], TS={'3 د':180,'5 د':300,'7 د':420,'10 د':600}, LET=['5','10','15','20','25'], STR=['2','3','4','5'];
+    const save=(k,v)=>{ try{ const c=VC.readJSON(VC.keys.setup,{})||{}; c[k]=v; localStorage.setItem(VC.keys.setup,JSON.stringify(c)); if(SETUP) SETUP[k]=v; this._cfg=null; }catch(e){} };
+    const rows=[
+      {section:'الدخول',key:'keyword1',rc:['كلمة الأزرق'],type:'text',label:'كلمة دخول الفريق الأزرق'},
+      {section:'الدخول',key:'keyword2',rc:['كلمة الأحمر'],type:'text',label:'كلمة دخول الفريق الأحمر'},
+      {section:'الدخول',key:'who',rc:['مين ينضم'],type:'choice',label:'مين مسموح له ينضم؟',options:WHO},
+      {section:'المباراة',key:'teamTime',rc:['وقت الفريق'],type:'choice',label:'⏳ وقت كل فريق',options:TT,note:'يرجّع وقت الفريقين للمدة الجديدة'},
+      {section:'المباراة',key:'letters',rc:['حروف الفريق'],type:'choice',label:'🔤 حروف كل فريق',options:LET,note:'من المباراة الجاية'},
+      {section:'المباراة',key:'strikes',rc:['أخطاء العقوبة'],type:'choice',label:'🚨 أخطاء العقوبة',options:STR,hint:'كم خطأ = حرف زيادة'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; switch(k){ case 'keyword1': return S.keyword[0]; case 'keyword2': return S.keyword[1]; case 'who': return this.followersOnly?1:0;
+        case 'teamTime': return Math.max(0,TT.findIndex(x=>TS[x]===S.teamT)); case 'letters': return Math.max(0,LET.indexOf(String(this.cfg().letters||15))); case 'strikes': return Math.max(0,STR.indexOf(String(S.maxS))); } },
+      set:(k,v)=>{ const S=this.state;
+        if(k==='keyword1'||k==='keyword2'){ const i=k==='keyword1'?0:1; if(VC.norm(v)===VC.norm(S.keyword[1-i])) return 'كلمة الدخول لازم تختلف بين الفريقين'; this.setState(st=>({keyword:st.keyword.map((x,j)=>j===i?v:x)})); save(k,v); }
+        else if(k==='who'){ this.followersOnly=v===1; save('who',WHO[v]); }
+        else if(k==='teamTime'){ const t=TS[TT[v]]; this.setState(st=>({teamT:t,teams:st.teams.map(x=>({...x,time:t}))})); save('teamTime',TT[v]); }
+        else if(k==='letters'){ save('letters',LET[v]); }
+        else if(k==='strikes'){ const m=+STR[v]; this.setState(st=>({maxS:m,teams:st.teams.map(t=>t.strikes>=m?{...t,strikes:m-1}:t)})); save('strikes',STR[v]); } }
+    });
+    const live2=()=>['switch','turn','pending','hold'].includes(this.ph);
+    const allP=()=>this.state.teams.flatMap(t=>t.players);
+    this.rc=RC.attach({ game:'vocab', page:'شاشة اللعب', connect:VC.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state, t=S.teams[S.turn]; return (this.ph==='over'?'🏆 فاز '+S.teams[S.winner].name:this.ph==='ready'?'بانتظار «ابدأ»':this.ph==='pending'?'إجابة تنتظر القبول':'دور '+t.name)+' — '+S.teams.map(x=>x.name+' '+x.letters.length+' حرف').join(' · '); },
+      commands:[
+        { names:['ابدأ','ابدا'], label:'ابدأ', tone:'primary', when:()=>this.ph==='ready', run:()=>{ if(this.ph!=='ready') return {ok:false,msg:'المباراة شغالة'}; this.setState({helpOpen:false}); this.beginTurn(); return 'بدأت المباراة'; } },
+        { names:['قبول'], label:'✅ قبول', tone:'primary', when:()=>this.ph==='pending', run:()=>{ if(this.ph!=='pending') return {ok:false,msg:'ما فيه إجابة'}; const w=this.state.pending.word; this.accept(); return 'انقبلت «'+w+'»'; } },
+        { names:['رفض'], label:'❌ رفض', tone:'danger', when:()=>this.ph==='pending', run:()=>{ if(this.ph!=='pending') return {ok:false,msg:'ما فيه إجابة'}; this.miss('❌ مرفوضة'); return 'انرفضت'; } },
+        { names:['محاولة ثانية'], label:'↩ محاولة ثانية', desc:'يرجع نفس اللاعب لدوره بدون خطأ', when:()=>this.ph==='pending', run:()=>{ this.renderVals().retry(); return 'نفس اللاعب يحاول مرة ثانية'; } },
+        { names:['تخطي'], label:'⏭️ تخطي الدور', desc:'ينحسب خطأ على الفريق', confirm:'تتخطى دور اللاعب؟', when:()=>this.ph==='turn', run:()=>{ this.miss('⏭️ تخطي'); return 'انتقل الدور'; } },
+        { names:['ايقاف','استئناف'], get label(){ return self.state.paused?'استئناف':'إيقاف مؤقت'; }, when:live2, run:()=>{ const was=this.state.paused; this.setState({paused:!was}); return was?'رجعت المباراة':'توقفت مؤقتاً'; } },
+        { names:['تغيير الكلمة'], args:'<الكلمة الجديدة>', label:'🔄 تغيير الكلمة', desc:'اكتب كلمة أو اختر عشوائية', pick:()=>[3,4,5].map(n=>pickWord(n)), when:()=>this.ph!=='over',
+          run:arg=>{ const w=String(arg||'').trim(); if(!w) return {ok:false,msg:'اكتب الكلمة'}; this.changeWord(w); return 'كلمة جديدة: '+w; } },
+        { names:['زيادة وقت'], args:'<+30 ث / +1 د / +2 د>', label:'⏱ زيادة وقت للفريق الحالي', pick:()=>['+30 ث','+1 د','+2 د'], when:live2,
+          run:arg=>{ const add={'+30 ث':30,'+1 د':60,'+2 د':120}[String(arg).trim()]||RC.toInt(arg); if(!add) return {ok:false,msg:'+30 ث أو +1 د أو +2 د'}; const i=this.state.turn; this.setTeam(i,t=>({time:t.time+add})); return '+'+add+' ثانية لـ'+this.state.teams[i].name; } },
+        { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب من فريقه؟', pick:allP, when:()=>this.ph!=='over',
+          run:arg=>{ const q=VC.norm(arg), n=allP().find(x=>VC.norm(x)===q)||allP().find(x=>VC.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'};
+            const t=this.state.teams.find(x=>x.players.includes(n)); if(t.players.length<=1) return {ok:false,msg:'لازم يبقى لاعب واحد على الأقل بالفريق'};
+            this.setState(st=>this.applyKick({...st,kick:[n]})); return 'انقصى '+n; } },
+        { names:['دخول لاعبين'], label:'➕ دخول لاعبين جدد', desc:'تنفتح نافذة الدخول عند الستريمر', when:()=>!this.state.joinOpen&&this.ph!=='over', run:()=>{ this.setState({joinOpen:true,joiners:[]}); return 'نافذة الدخول مفتوحة — اللي يكتب كلمة فريقه يدخل'; } },
+        { names:['اغلاق الدخول'], get label(){ return 'إغلاق نافذة الدخول ('+self.state.joiners.length+' دخلوا)'; }, tone:'primary', when:()=>!!this.state.joinOpen, run:()=>{ this.shut('joinOpen'); return 'انقفلت نافذة الدخول'; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>this.ph==='over', run:()=>{ this.renderVals().restart(); return 'مباراة جديدة'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ this.stopVid(); setTimeout(()=>{ location.href=LIBRARY_URL; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['vocab'])
+  boardState(){ const S=this.state, ph=this.ph, C=['#38bdf8','#ef4444'];
+    const team=i=>{ const t=S.teams[i]; return {name:t.name,color:C[i],score:t.letters.length,sub:'⏳ '+Math.floor(t.time/60)+':'+String(t.time%60).padStart(2,'0')+' · أخطاء '+t.strikes+'/'+S.maxS,
+      players:t.players.map((n,j)=>{ const a=this.reg.avatar(n)||''; const on=S.turn===i&&j===t.idx&&ph!=='ready'&&ph!=='over'; return {n,img:/^https?:/.test(a)&&a.length<400?a:'',busy:on?1:null,note:on?'صاحب الدور':''}; })}; };
+    let cover=null, main=null;
+    if(ph==='over'){ cover={icon:'🏆',title:'فاز '+S.teams[S.winner].name,sub:S.reason==='time'?'خلص وقت الفريق الثاني':'خلّص حروفه',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(ph==='ready'){ cover={title:'جاهزين للمباراة',sub:'اضغط «ابدأ» تحت'}; main={cmd:'ابدأ',label:'ابدأ',icon:'play'}; }
+    else if(ph==='pending') main={cmd:'قبول',label:'✅ قبول «'+S.pending.word+'»',icon:'play'};
+    else if(S.paused){ cover={icon:'⏸️',title:'المباراة متوقفة مؤقتاً'}; main={cmd:'ايقاف',label:'استئناف',icon:'play'}; }
+    else main={cmd:'ايقاف',label:'إيقاف مؤقت',icon:'stop',tone:'stop'};
+    if(S.joinOpen&&ph!=='over'){ cover={icon:'➕',title:'نافذة دخول لاعبين جدد',sub:'دخلوا: '+(S.joiners.map(j=>j.name).join('، ')||'ما فيه للحين')}; main={cmd:'اغلاق الدخول',label:'إغلاق نافذة الدخول',icon:'play'}; }
+    const cur=S.teams[S.turn];
+    return { kind:'vocab', phaseName:ph==='over'?'انتهت':ph==='ready'?'جاهزين':ph==='pending'?'⏳ تنتظر القبول':'دور '+cur.name, chip:ph==='over'?'over':ph==='turn'&&!S.paused?'live':'',
+      timer:ph==='turn'||ph==='pending'||ph==='hold'?{left:cur.time*1000,total:Math.max(cur.time,S.teamT)*1000}:null,
+      teams:[team(1),team(0)], cover, main, exit:'خروج', // نفس ترتيب الستريمر: الأزرق يمين والأحمر يسار
+      data:{ word:S.word, changed:S.changed, pending:S.pending?{word:S.pending.word,pos:S.pending.pos,dup:!!S.pending.dup,by:cur.players[cur.idx]}:null,
+        turnName:ph==='turn'||ph==='pending'?cur.players[cur.idx]:'', turnC:C[S.turn], chain:S.chain.slice(-8),
+        letters:[0,1].map(i=>({c:C[i],name:S.teams[i].name,l:S.teams[i].letters})) } }; }
   // مؤقتات المباراة (تبديل الدور، الانتقال بعد القبول/الخطأ، إعلان الفوز) — تنلغى كلها عند إعادة المباراة
   later(fn,ms){ const id=setTimeout(()=>{ this.timers.delete(id); fn(); },ms); this.timers.add(id); return id; }
   clearTimers(){ this.timers.forEach(clearTimeout); this.timers.clear(); }

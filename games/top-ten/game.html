@@ -365,8 +365,56 @@ class Component extends DCLogic {
     TT.connect(); this.unsub=TT.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     TT.loadBank().then(bank=>{ this.BANK=bank; if(!bank.length) return this.setState({bankErr:true}); this.matchStartedAt=Date.now(); this.setState({...this.newQ(),ready:true}); });
     this._ti=setInterval(()=>this.tick(),1000);
+    this.attachRemote();
   }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._ti); clearTimeout(this._sumT); this.unsub?.(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._ti); clearTimeout(this._sumT); this.unsub?.(); this.rc?.detach(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html). الإجابات المقفلة ما تطلع للجوال (نفس شاشة الستريمر).
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['الجميع','المتابعون فقط'], GT=this.TIMES.map(x=>x[1]), RD=['3','5','7','10'];
+    const save=(k,v)=>{ try{ const c=TT.readJSON(TT.keys.setup,{})||{}; c[k]=v; TT.writeJSON(TT.keys.setup,c); }catch(e){} };
+    const rows=[
+      {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'الكلمة المفتاحية للانضمام كمتسابق'},
+      {section:'الدخول',key:'who',rc:['مين ينضم'],type:'choice',label:'مين مسموح له ينضم؟',options:WHO},
+      {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'اللي يكتب الكلمة ينضم كمتسابق'},
+      {section:'المباراة',key:'guessTime',rc:['وقت التخمين'],type:'choice',label:'⏱️ وقت التخمين لكل سؤال',options:GT,note:'من السؤال الجاي'},
+      {section:'المباراة',key:'rounds',rc:['عدد الجولات'],type:'choice',label:'عدد الجولات',options:RD,hint:'تخطي أي سؤال ما يُحتسب من هذا العدد'},
+      {section:'المباراة',key:'vol',rc:['الصوت'],type:'number',label:'مستوى الصوت',min:0,max:10,step:1}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; switch(k){ case 'keyword': return S.keyword; case 'who': return this.followersOnly?1:0; case 'autoJoin': return !!S.autoJoin;
+        case 'guessTime': return Math.max(0,this.TIMES.findIndex(x=>x[0]===S.pendingSec)); case 'rounds': return Math.max(0,RD.indexOf(String(S.rounds))); case 'vol': return S.vol??7; } },
+      set:(k,v)=>{ const S=this.state;
+        if(k==='keyword'){ this.setState({keyword:v}); save(k,v); } else if(k==='who'){ this.followersOnly=v===1; save(k,WHO[v]); }
+        else if(k==='autoJoin') this.setState({autoJoin:!!v});
+        else if(k==='guessTime'){ this.setState({pendingSec:this.TIMES[v][0]}); save(k,GT[v]); }
+        else if(k==='rounds'){ const n=+RD[v]; if(n<S.round) return 'الجولة الحالية '+S.round+' — اختار عدد أكبر'; this.setState({rounds:n}); save(k,RD[v]); }
+        else if(k==='vol') this.setState({vol:v}); }
+    });
+    const pl=()=>this.state.players.slice();
+    const PL=()=>{ const S=this.state; return !S.revealed?'كشف الإجابات':S.round>=S.rounds?'النتيجة النهائية':'السؤال التالي'; };
+    this.rc=RC.attach({ game:'top-ten', page:'شاشة اللعب', connect:TT.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state; return S.winOpen?'🏆 انتهت المباراة':'الجولة '+S.round+' من '+S.rounds+' · انفتح '+Object.keys(S.opened).length+' من 10'; },
+      commands:[
+        { names:['التالي','كشف'], get label(){ return PL(); }, tone:'primary', when:()=>this.state.ready&&!this.state.winOpen,
+          run:()=>{ const l=PL(); this.setState({sumOpen:false}); this.primary(); return l; } },
+        { names:['تخطي'], label:'⏭️ تخطي السؤال', desc:'سؤال جديد بدون ما تنحسب جولة', when:()=>this.state.ready&&!this.state.revealed&&!this.state.winOpen, run:()=>{ this.skip(); return 'سؤال جديد'; } },
+        { names:['اقصاء','طرد'], args:'<اسم المتسابق>', label:'إقصاء متسابق', tone:'danger', confirm:'تقصي المتسابق؟ نقاطه تنحذف', pick:pl, when:()=>!this.state.winOpen,
+          run:arg=>{ const q=this.norm(arg), n=pl().find(x=>this.norm(x)===q)||pl().find(x=>this.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت المتسابق'};
+            this.setState(x=>{ const sc={...x.scores}; delete sc[n]; return {players:x.players.filter(p=>p!==n),scores:sc}; }); return 'انقصى '+n; } },
+        { names:['اعادة','إعادة'], label:'إعادة (مباراة جديدة)', tone:'primary', when:()=>!!this.state.winOpen, run:()=>{ this.renderVals().replay(); return 'مباراة جديدة'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=TT.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['top-ten'])
+  boardState(){ const S=this.state, Q=this.q(), L=this.sorted();
+    let cover=null, main=null;
+    if(S.winOpen){ cover={icon:'🏆',title:L[0]?'فاز '+L[0][0]:'انتهت',sub:L[0]?L[0][1]+' نقطة':'',big:true}; main={cmd:'اعادة',label:'مباراة جديدة',icon:'again'}; }
+    else if(S.ready) main={cmd:'التالي',label:!S.revealed?'كشف الإجابات':S.round>=S.rounds?'النتيجة النهائية':'السؤال التالي',icon:'play',tone:!S.revealed?'stop':'go'};
+    return { kind:'top-ten', phaseName:S.winOpen?'انتهت':'الجولة '+S.round+' من '+S.rounds, chip:S.ready&&!S.revealed&&!S.winOpen?'live':S.winOpen?'over':'',
+      timer:S.ready&&!S.revealed&&!S.winOpen?{left:S.left*1000,total:S.guessSec*1000}:null,
+      players:S.players.map(n=>({n,badge:S.scores[n]||''})).sort((a,b)=>(+b.badge||0)-(+a.badge||0)),
+      cover, main, exit:'خروج',
+      data:{ q:Q.q, boxes:Q.a.map((al,i)=>{ const o=S.opened[i], show=!!o||S.revealed; return {rank:i+1,pts:10-i,answer:show?al[0]:'',by:o?o.by:'',missed:!o&&S.revealed}; }) } }; }
   tone(fr,d,type='sine',v=.12){ if(!this.state.vol) return; v*=this.state.vol/7; try{ const A=this._ac||(this._ac=new (window.AudioContext||window.webkitAudioContext)()); const o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.value=fr; g.gain.setValueAtTime(v,A.currentTime); g.gain.exponentialRampToValueAtTime(.001,A.currentTime+d); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime+d); }catch(e){} }
   norm(s){ return TT.norm(s); }
   q(){ return this.BANK[this.state.qi]||{q:this.state.bankErr?'تعذّر تحميل بنك الأسئلة':'جارِ تحميل الأسئلة...',a:Array.from({length:10},()=>[''])}; }

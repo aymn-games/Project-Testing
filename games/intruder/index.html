@@ -294,6 +294,7 @@ class Component extends DCLogic {
     else this.net=NET().connect(m=>this.onHostMsg(m),()=>{ const hs=NET().hostSession()||{}; this.net.send({t:'host',code:this.state.code||hs.code,token:this.state.token||hs.token,auth:NET().authToken()}); });
     this.actors={}; this.t0=performance.now(); const loop=t=>{ this.raf=requestAnimationFrame(loop); try{ this.room(t); }catch(e){} }; this.raf=requestAnimationFrame(loop);
     this.qrTry=setInterval(()=>{ if(window.qrcode){ clearInterval(this.qrTry); this.makeQr(); } },200);
+    this.attachRemote();
   }
   componentWillUnmount(){ if(this.rot) removeEventListener('resize',this.rot); cancelAnimationFrame(this.raf); clearInterval(this.stT); clearInterval(this.cdT); removeEventListener('resize',this.fit); clearInterval(this.qrTry); clearTimeout(this.tt); this.net&&this.net.close(); }
   onHostMsg(m){
@@ -381,6 +382,41 @@ class Component extends DCLogic {
     const sq=[[88,14,14,1],[73,82,18,0],[16,66,10,1],[42,8,12,0]].map(([x,y,s,fill],i)=>h('span',{key:'q'+i,style:{position:'absolute',left:x+'%',top:y+'%',width:s,height:s,background:fill?'rgba(139,92,246,.45)':'transparent',border:fill?'none':'1.5px solid rgba(139,92,246,.35)'}}));
     return this._fx=h('div',{key:'fx','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}},[...glows,...stars,...sq]);
   }
+  // التحكم عن بعد (js/agp-remote-control.js): نفس أقسام إعدادات المحطة (station-settings) تنطبق على طول + البدء والطرد
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||this.pv) return;
+    if(!ST()){ setTimeout(()=>this.attachRemote(),120); return; }
+    const T=ST(), total=()=>this.state.players.length+1, C=()=>this.cfg();
+    const apply=v=>{ const settings=T.validate(v,total()); this.setState({settings}); this.save({settings}); };
+    const dep=k=>{ const D=C(); return ({timeoutWinner:D.roundMin>0,reactorSec:D.reactorSab,impWinReactor:D.reactorSab,emergencyCd:D.emergencies>0})[k]!==false; };
+    const fmtNum=(f,v)=>f.zero&&v===0?f.zero:(Number.isInteger(v)?v:v.toFixed(2).replace(/0$/,''))+(f.u?' '+f.u:'');
+    const rows=[]; T.SECTIONS.forEach(sec=>sec.f.forEach(f=>{
+      const r={key:f.k,label:f.n,section:sec.icon+' '+sec.n,when:()=>!this.state.code?true:dep(f.k)};
+      if(f.t==='bool') r.type='toggle';
+      else if(f.t==='opt'){ r.type='choice'; r.options=f.o.slice(); }
+      else { r.type='choice'; r.vals=[]; for(let x=f.min;x<=f.max+1e-9;x+=f.step) r.vals.push(+x.toFixed(2)); r.options=r.vals.map(x=>fmtNum(f,x)); }
+      rows.push(r); }));
+    const byKey=Object.fromEntries(rows.map(r=>[r.key,r]));
+    const sel=()=>this.state.players;
+    const ok=()=>{ const c=C(); return c.startRule==='الروم ممتلئ'?total()>=c.maxPlayers:total()>=c.minPlayers; };
+    RC.attach({ game:'intruder', page:'محطة سهيل — الروم',
+      status:()=>this.state.code?'روم '+this.state.code+' · '+total()+' / '+C().maxPlayers+' (مع المذيع)':'جاري فتح الروم…',
+      commands:[
+        { names:['ابدأ','ابدا'], label:'ابدأ اللعبة', desc:'ملخص الإعدادات ثم الانطلاق', tone:'primary', icon:'▶', when:()=>!!this.state.code&&!this.state.sumOpen&&this.state.cd==null,
+          run:()=>{ if(!ok()){ const c=C(); return {ok:false,msg:c.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ قبل البدء':'لازم '+c.minPlayers+' لاعبين على الأقل (مع المذيع)'}; } this.setState({sumOpen:true}); return 'ملخص الإعدادات على الشاشة'; } },
+        { names:['انطلاق','انطلق'], label:'انطلاق 🚀', tone:'primary', icon:'🚀', when:()=>!!this.state.sumOpen, run:()=>{ this.launch(); return 'انطلقت اللعبة'; } },
+        { names:['رجوع'], label:'رجوع للروم', icon:'↩', when:()=>!!this.state.sumOpen, run:()=>{ this.setState({sumOpen:false}); return 'رجعنا للروم'; } },
+        { names:['الغاء','إلغاء'], label:'إلغاء العد التنازلي', tone:'danger', when:()=>this.state.cd!=null, run:()=>{ clearInterval(this.cdT); this.setState({cd:null}); return 'انلغى العد'; } },
+        { names:['طرد','اطرد'], args:'<اسم>', label:'طرد لاعب', tone:'danger', when:()=>sel().length>0, pick:()=>sel().map(p=>p.name),
+          run:arg=>{ const q=RC.norm(arg), l=sel(), p=l.find(x=>RC.norm(x.name)===q)||l.find(x=>RC.norm(x.name).indexOf(q)===0); if(!p) return {ok:false,msg:'ما لقيت هاللاعب'};
+            this.setPlayers(l.filter(x=>x.id!==p.id)); return 'تم طرد '+p.name; } },
+        { names:['اعدادات جاهزة','نمط'], args:'<'+Object.keys(T.PRESETS).join(' / ')+'>', label:'إعدادات جاهزة', section:'⚙️ جاهزة', ui:{type:'choice',options:Object.keys(T.PRESETS),get:()=>-1},
+          run:arg=>{ const names=Object.keys(T.PRESETS), i=RC.matchOption(names,arg); if(i<0) return {ok:false,msg:names.join(' / ')}; apply({...T.DEFAULTS,...T.PRESETS[names[i]]}); return 'انطبق «'+names[i]+'»'; } },
+        { names:['روم جديد'], label:'روم جديد', icon:'＋', confirm:'تقفل الروم الحالي ويطلع كل اللاعبين؟', when:()=>!!this.state.code, run:()=>{ this.newRoom(); return 'روم جديد'; } },
+        { names:['خروج'], label:'خروج', tone:'danger', confirm:'تقفل الروم وتطلع لمكتبة الألعاب؟', run:()=>{ this.renderVals().confirmExit(); return 'خروج'; } }
+      ].concat(RC.matchSettings(rows,{
+        get:k=>{ const r=byKey[k], v=C()[k]; if(r.type==='toggle') return !!v; if(r.vals){ let b=0; r.vals.forEach((x,i)=>{ if(Math.abs(x-v)<Math.abs(r.vals[b]-v)) b=i; }); return b; } return Math.max(0,r.options.indexOf(v)); },
+        set:(k,v)=>{ const r=byKey[k]; apply({...C(),[k]:r.type==='toggle'?!!v:r.vals?r.vals[v]:r.options[v]}); }
+      })) }); }
   go(){ this.launching=true; this.net.send({t:'start'}); }
   launch(){ const C=this.cfg(); this.setState({sumOpen:false}); let n=C.startDelay; if(!n){ this.go(); return; }
     this.setState({cd:n}); clearInterval(this.cdT); this.cdT=setInterval(()=>{ n--; if(n<=0){ clearInterval(this.cdT); this.setState({cd:null}); this.go(); } else this.setState({cd:n}); },1000); }

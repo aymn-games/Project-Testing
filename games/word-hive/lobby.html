@@ -180,7 +180,7 @@ const TEAMS = [
 class Component extends DCLogic {
   state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:!!WH.getSavedConnection(), connecting:false, simOpen:false, simName:'', narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   reg = WH.createRegistry();
-  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateLobby(this,TEAMS,{game:'word-hive'}); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     WH.connect(); this.unsub=WH.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); clearTimeout(this.tt); }

@@ -473,11 +473,29 @@ class Component extends DCLogic {
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC) return;
     const onOff=(arg,cur)=>String(arg||'').trim()?RC.parseBool(arg):!cur;
     const S=()=>this.state, SEC='إعدادات المباراة';
-    this.rc=RC.attach({ game:'kashfha', page:'شاشة اللعب', connect:KS.connect,
+    // شاشة المباراة بالجوال: نفس خانات الكلمة (المكشوف بس) والفئة والترتيب والمؤقت، والزر الأساسي حسب المرحلة
+    const board=()=>{ const s=S(), ranked=[...s.players].sort((a,b)=>(s.scores[b]||0)-(s.scores[a]||0)), turn=s.turn||[];
+      const PH={ready:'جاهز',count:'العد',pick:'السكرول',intro:'الكلمة',play:'الكلمة '+s.round,result:'انكشفت',await:'بانتظار «اختيار»',done:'انتهت'};
+      const mask=s.tiles.map(t=>!t.letter?(t.ch===' '?'  ':t.ch):t.open?t.ch:'_').join(' ');
+      let cover=null;
+      if(s.winOpen) cover={icon:'🏆',title:s.winner?s.winner+' فاز':'انتهت المباراة',sub:s.winner?fmtPts(s.scores[s.winner]||0)+' نقطة':'ما أحد وصل للنقاط',big:true};
+      else if(s.phase==='ready') cover={icon:'🔤',title:'جاهزين',sub:s.players.length+' لاعب · الفوز عند '+s.goal+' نقاط'};
+      else if(s.phase==='count') cover={icon:'⏱',title:String(s.count||'يلا'),big:true};
+      else if(s.phase==='pick') cover={icon:'🎰',title:'السكرول يختار أصحاب الدور',sub:turn.slice(0,s.pickFill||0).join(' · ')};
+      else if(s.phase==='await') cover={icon:'👆',title:s.lastAns?'الكلمة كانت: '+s.lastAns.word:'الكلمة الجاية',sub:(s.lastAns&&s.lastAns.by?'كشفها '+s.lastAns.by+' · ':'')+'اضغط «اختيار»'};
+      else if(s.word) cover={icon:s.cat?s.cat.icon:'🔤',title:mask,sub:(s.cat?s.cat.name:'')+' · '+s.tiles.filter(t=>t.letter).length+' حرف'+(s.wrong&&s.wrong.length?' · ❌ '+s.wrong.join(' '):'')+(turn.length?' · الدور: '+turn.join('، '):'')+(s.rest?' · يرتاح '+s.rest:'')+(s.result?(s.result.type==='solve'?' · كشفها '+s.result.by:' · ما أحد كشفها'):'')};
+      return { kind:'rank', phaseName:PH[s.winOpen?'done':s.phase]||'', chip:s.phase==='play'?'live':'',
+        timer:s.phase==='play'?{left:s.left*1000,total:(s.total0||s.roundSec)*1000}:null,
+        players:ranked.map(n=>({n,img:this.av(n).av||'',badge:fmtPts(s.scores[n]||0),on:turn.includes(n)})), strip:false,
+        data:{ note:'الفوز عند '+s.goal+' نقاط', rows:ranked.map((n,i)=>({pos:i+1,n,tag:fmtPts(s.scores[n]||0),on:turn.includes(n),sub:s.rest===n?'يرتاح':turn.includes(n)?'صاحب دور':''})) },
+        events:(s.log||[]).slice(0,30).map(e=>({k:e.id,t:(this.evTypes[e.type]||['حدث'])[0]+(e.actor?' · '+e.actor:'')+(e.target?' · '+e.target:''),at:e.time})),
+        cover, exit:'خروج',
+        main:s.winOpen?{cmd:'جديدة',label:'مباراة جديدة'}:s.phase==='ready'?{cmd:'ابدأ',label:'بدء المباراة'}:s.phase==='await'?{cmd:'اختيار',label:'اختيار'}:null }; };
+    this.rc=RC.attach({ game:'kashfha', page:'شاشة اللعب', connect:KS.connect, board,
       status:()=>{ const s=S(); return s.winOpen?'🏆 المباراة انتهت — مباراة جديدة أو إعادة بنفس اللاعبين':'الكلمة '+s.round+' · الفوز عند '+s.goal+' نقاط'+(s.cat?' · '+s.cat.name:'')+' · '+s.players.length+' لاعب'; },
       commands:[
-      { names:['ابدأ','ابدا','بدء'], desc:'يبدأ المباراة', label:'بدء المباراة', tone:'primary', run:()=>{ if(S().phase!=='ready') return {ok:false,msg:'المباراة بادية أصلاً'}; this.startGame(); return 'بدأت المباراة'; } },
-      { names:['اختيار','اختار','اختر'], desc:'يختار اللاعبين ويبدأ الكلمة الجاية', label:'اختيار', tone:'primary', run:()=>{ if(S().phase!=='await') return {ok:false,msg:'مو وقت الاختيار الحين'}; this.pickNow(); return 'بدأت الكلمة'; } },
+      { names:['ابدأ','ابدا','بدء'], desc:'يبدأ المباراة', label:'بدء المباراة', tone:'primary', when:()=>S().phase==='ready'&&!S().winOpen, run:()=>{ if(S().phase!=='ready') return {ok:false,msg:'المباراة بادية أصلاً'}; this.startGame(); return 'بدأت المباراة'; } },
+      { names:['اختيار','اختار','اختر'], desc:'يختار اللاعبين ويبدأ الكلمة الجاية', label:'اختيار', tone:'primary', when:()=>S().phase==='await'&&!S().winOpen, run:()=>{ if(S().phase!=='await') return {ok:false,msg:'مو وقت الاختيار الحين'}; this.pickNow(); return 'بدأت الكلمة'; } },
       { names:['الهدف','نقاط'], args:'<8 / 10 / 15>', desc:'نقاط الفوز: أول لاعب يوصلها يفوز', section:SEC, ui:{type:'choice',options:GOAL_OPTS.map(String),get:()=>String(S().goal)}, run:arg=>{ const n=RC.toInt(arg); if(!GOAL_OPTS.includes(n)) return {ok:false,msg:'نقاط الفوز: 8 أو 10 أو 15'}; this.setState({goal:n}); return 'الفوز عند '+n+' نقاط'; } },
       { names:['الراحة','راحة'], args:'[تشغيل / ايقاف]', desc:'اللي يكشف الكلمة يرتاح الكلمة اللي بعدها', section:SEC, ui:{type:'toggle',get:()=>!!S().restOn}, run:arg=>{ const v=onOff(arg,S().restOn); if(v==null) return {ok:false,msg:'الراحة: تشغيل أو ايقاف'}; this.setState({restOn:v}); return 'راحة بعد الكشف: '+(v?'تشغيل':'ايقاف'); } },
       { names:['الوقت'], args:'<30 / 45 / 60 / 90 / 120>', desc:'وقت الكلمة (من الكلمة الجاية)', section:SEC, ui:{type:'choice',options:SEC_OPTS.map(String),get:()=>String(S().roundSec)}, run:arg=>{ const n=RC.toInt(arg); if(!SEC_OPTS.includes(n)) return {ok:false,msg:'الوقت: 30 أو 45 أو 60 أو 90 أو 120'}; this.setState({roundSec:n}); return 'وقت الكلمة: '+n+' ثانية'; } },
@@ -485,9 +503,12 @@ class Component extends DCLogic {
       { names:['الاصوات','الصوت'], args:'[تشغيل / ايقاف]', desc:'الأصوات', section:SEC, ui:{type:'toggle',get:()=>!!S().sound}, run:arg=>{ const v=onOff(arg,S().sound); if(v==null) return {ok:false,msg:'الأصوات: تشغيل أو ايقاف'}; this.setState({sound:v}); return 'الأصوات: '+(v?'تشغيل':'ايقاف'); } },
       { names:['دخول','ادخال'], args:'[تشغيل / ايقاف]', desc:'الدخول التلقائي: أي لاعب جديد يكتب كلمة الدخول يدخل المباراة مباشرة', label:'الدخول التلقائي', section:'المباراة', ui:{type:'toggle',get:()=>!!S().autoJoin}, run:arg=>{ const on=!!S().autoJoin, v=onOff(arg,on); if(v==null) return {ok:false,msg:'دخول: تشغيل أو ايقاف'};
         if(v===on) return v?'الدخول التلقائي مفعّل أصلاً':'الدخول التلقائي متوقف أصلاً'; this.setAutoJoin(v); return v?'الدخول التلقائي مفعّل — كلمة الدخول: '+((SETUP&&SETUP.keyword)||''):'الدخول التلقائي متوقف'; } },
-      { names:['اعادة','اعاده','نفس'], desc:'مباراة جديدة بنفس اللاعبين (بعد الفوز)', label:'إعادة بنفس اللاعبين', run:()=>{ if(!S().winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز'}; this.replaySame(); return 'مباراة جديدة بنفس اللاعبين'; } },
-      { names:['جديدة','جديده','لوبي'], desc:'مباراة جديدة من اللوبي (بعد الفوز)', label:'مباراة جديدة', tone:'primary', run:()=>{ if(!S().winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز — أو «إنهاء المباراة»'}; setTimeout(()=>this.newMatch(),600); return 'رجوع للوبي'; } },
-      { names:['انهاء','إنهاء','انهي'], desc:'ينهي المباراة الحالية ويعلن الفائز', label:'إنهاء المباراة', tone:'danger', confirm:'تنهي المباراة الحالية وتعلن الفائز؟', run:()=>{ if(S().winOpen) return {ok:false,msg:'المباراة منتهية أصلاً'}; this.finish(); return 'تم إنهاء المباراة'; } },
+      { names:['اعادة','اعاده','نفس'], desc:'مباراة جديدة بنفس اللاعبين (بعد الفوز)', label:'إعادة بنفس اللاعبين', when:()=>!!S().winOpen, run:()=>{ if(!S().winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز'}; this.replaySame(); return 'مباراة جديدة بنفس اللاعبين'; } },
+      { names:['جديدة','جديده','لوبي'], desc:'مباراة جديدة من اللوبي (بعد الفوز)', label:'مباراة جديدة', tone:'primary', when:()=>!!S().winOpen, run:()=>{ if(!S().winOpen) return {ok:false,msg:'متاح بعد إعلان الفائز — أو «إنهاء المباراة»'}; setTimeout(()=>this.newMatch(),600); return 'رجوع للوبي'; } },
+      { names:['انهاء','إنهاء','انهي'], desc:'ينهي المباراة الحالية ويعلن الفائز', label:'إنهاء المباراة', tone:'danger', when:()=>!S().winOpen&&S().phase!=='ready', confirm:'تنهي المباراة الحالية وتعلن الفائز؟', run:()=>{ if(S().winOpen) return {ok:false,msg:'المباراة منتهية أصلاً'}; this.finish(); return 'تم إنهاء المباراة'; } },
+      { names:['طرد','اطرد','اقصاء'], args:'<اسم اللاعب>', desc:'يشيل لاعب من المباراة', label:'طرد لاعب', tone:'danger', when:()=>!S().winOpen&&S().players.length>0, pick:()=>S().players.slice(), run:arg=>{ const q=RC.norm(arg), L=S().players;
+        const n=L.find(x=>RC.norm(x)===q)||L.find(x=>RC.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'}; this.setState(st=>({players:st.players.filter(x=>x!==n)})); return 'تم طرد '+n; } },
+      { names:['خروج'], desc:'يطلع لمكتبة الألعاب', label:'خروج', tone:'danger', get confirm(){ return S().winOpen?null:'تطلع من المباراة؟'; }, run:()=>{ setTimeout(()=>{ location.href=KS.libraryUrl; },500); return 'خروج'; } },
       { names:['الحالة','الحاله'], desc:'حالة المباراة', phone:false, run:()=>{ const s=S(), top=this.ranked()[0]; return 'الكلمة '+s.round+' · الفوز عند '+s.goal+' · المتصدر '+(top&&s.scores[top]?top+' ('+fmtPts(s.scores[top])+')':'—')+' · الوقت '+s.roundSec+' ث'; } }
     ]}); }
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players); }

@@ -180,7 +180,8 @@ class Component extends DCLogic {
       { names:['طرد','اطرد','شيل'], args:'<اسم اللاعب>', desc:'يشيل لاعب من اللوبي', label:'طرد لاعب', tone:'danger', pick:()=>list().slice(), run:arg=>{ const q=RC.norm(arg); if(!q) return {ok:false,msg:'اكتب اسم اللاعب'};
         const n=list().find(x=>RC.norm(x)===q)||list().find(x=>RC.norm(x).indexOf(q)===0)||list().find(x=>{ const id=this.reg.id(x); return id&&id.toLowerCase()==='tiktok:'+String(arg).trim().replace(/^@/,'').toLowerCase(); });
         if(!n) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'}; this.setState(st=>({roster:st.roster.map((l,k)=>k===0?l.filter(x=>x!==n):l)})); return 'تم طرد '+n; } },
-      { names:['رجوع','الاعدادات','الإعدادات'], desc:'يرجع لشاشة الإعدادات', label:'رجوع للإعدادات', run:()=>{ setTimeout(()=>{ location.href='index.html'; },700); return 'رجوع للإعدادات'; } }
+      { names:['رجوع','الاعدادات','الإعدادات'], desc:'يرجع لشاشة الإعدادات', label:'رجوع للإعدادات', run:()=>{ setTimeout(()=>{ location.href='index.html'; },700); return 'رجوع للإعدادات'; } },
+      { names:['خروج'], desc:'يطلع لمكتبة الألعاب', label:'خروج', tone:'danger', confirm:'تطلع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=GAME.libraryUrl; },500); return 'خروج'; } }
     ]}); }
   // Called for every chat message. Writing the keyword joins (followers only when set); full lobby → toast.
   onChat(user,text,follower){ const k=TEAMS.findIndex(t=>t.keyword&&KS.norm(t.keyword)===KS.norm(text)); if(k<0) return;

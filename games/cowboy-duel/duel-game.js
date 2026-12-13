@@ -411,6 +411,7 @@ function winnerCard(duels) { return new Promise(res => {
     setTimeout(() => { el.classList.remove('in'); res(); }, 2500);
 }); }
 function feed(p, losers, secs) { const box = $('#feed'), row = document.createElement('div'); row.className = 'frow';
+    { const t = new Date(); (G.ev = G.ev || []).unshift({ k: 'out', t: p.name + ' أسقط ' + losers.map(x => x.name).join(' و') + ' · ' + secs + ' ث', at: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') }); if (G.ev.length > 40) G.ev.length = 40; }
     row.innerHTML = avatarHtml(p, 'sm') + '<span class="fx">☆</span><b class="w"></b><em>أسقط</em><b class="l"></b><span class="ft"></span>';
     row.querySelector('.w').textContent = p.name; row.querySelector('.l').textContent = losers.map(x => x.name).join(' و'); row.querySelector('.ft').textContent = secs;
     box.appendChild(row); while (box.children.length > 8) box.firstChild.remove(); box.classList.add('in'); SFX.stamp(); }
@@ -528,4 +529,63 @@ function hookStream() {
     if (window.CDPlatform && CDPlatform.onStatus) CDPlatform.onStatus(st => $('#live').classList.toggle('on', st === 'connected'));
     document.documentElement.style.setProperty('--ans', ANSWER_MS / 1000 + 's');
     window.__duel = G; // للاختبار
+    attachRemote();
 })();
+
+// ---------- التحكم عن بعد (js/agp-remote-control.js): شاشة المبارزة بالجوال + أزرار كل مرحلة + الإعدادات الحية
+function attachRemote() {
+    const A = window.AymanGamesPlatform, RC = A && A.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+    const shown = sel => { const el = $(sel); return !!el && el.classList.contains('in'); };
+    const waitingNext = () => !!$('#nextBtn').onclick && shown('#winTab');
+    const inMatch = () => G.phase !== 'lobby' && G.phase !== 'champ' && G.phase !== 'loading';
+    const findP = (list, arg) => { const q = RC.norm(arg); return list.find(p => RC.norm(p.name) === q) || list.find(p => RC.norm(p.name).indexOf(q) === 0); };
+    const PH = { draw: 'القرعة', intro: 'مشهد الدخول', standoff: 'استعداد', decoy: 'خدعة!', armed: 'ارسم!', resolve: 'النتيجة', between: 'النتيجة', champ: 'البطل' };
+    const isOut = p => !G.alive.includes(p) || (G.active || []).some(d => d.done && d.losers.includes(p));
+    function board() {
+        if (G.phase === 'lobby' || G.phase === 'loading') return null;
+        const champ = G.phase === 'champ' && G.champ, now = performance.now();
+        const duels = champ ? [] : (G.active || []).map(d => ({ sides: d.ps.map(p => ({ n: p.name, c: d.wasted[p.id] ? '#64748b' : '#f59e0b', out: d.done && d.losers.includes(p), sub: d.wasted[p.id] ? 'ضيّع طلقته' : d.done && d.winner === p ? 'أطلق بـ ' + d.secs + ' ث' : '' })),
+            done: d.done, w: d.winner ? d.ps.indexOf(d.winner) : null }));
+        const main = shown('#draw') ? { cmd: 'ابدأ الآن', label: 'ابدأ الآن', icon: 'play' } : waitingNext() ? { cmd: 'التالي', label: 'التالي', icon: 'play' }
+            : champ ? { cmd: 'اعادة', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null;
+        return { kind: 'duels', phaseName: (G.round ? 'الجولة ' + G.round + ' · ' : '') + (PH[G.phase] || ''), chip: champ ? 'over' : 'live', strip: false,
+            timer: G.phase === 'armed' ? { left: Math.max(0, ANSWER_MS - (now - G.revealAt)), total: ANSWER_MS } : null,
+            players: G.players.map(p => ({ n: p.name, img: p.avatar || '', out: isOut(p), badge: isOut(p) ? 'خرج' : '' })),
+            events: (G.ev || []).slice(0, 30),
+            cover: champ ? { icon: '🏆', title: G.champ.name, sub: 'بطل بلدة الكاوبوي' }
+                : G.phase === 'armed' && G.ch ? { icon: '🔔', title: G.ch.value, sub: G.ch.type === 'word' ? 'أول من يكتب الكلمة يُسقط خصمه' : 'أول من يكتب الرقم يُسقط خصمه', big: true }
+                : G.phase === 'decoy' && G.decoy ? { icon: '🟥', title: G.decoy.value, sub: 'خدعة! اللي يكتبها يضيّع طلقته' }
+                : shown('#draw') ? { icon: '🎲', title: $('#drawTitle').textContent, sub: 'القرعة جاهزة — اضغط «ابدأ الآن»' } : null,
+            main, exit: champ ? null : 'انهاء',
+            data: { duels, note: G.phase === 'draw' ? 'القرعة' : 'بانتظار المبارزة', queue: G.phase === 'champ' ? [] : (G.alive || []).filter(p => !(G.active || []).some(d => d.ps.includes(p))).map(p => p.name) } };
+    }
+    RC.attach({ game: 'cowboy-duel', page: 'بلدة الكاوبوي', connect: window.CDPlatform && CDPlatform.connect, board,
+        status: () => G.phase === 'lobby' ? 'باللوبي ' + G.players.length + ' من ' + G.settings.maxPlayers + ' · كلمة الدخول «' + G.settings.keyword + '»' : '',
+        commands: [
+            { names: ['ابدأ', 'ابدا', 'ابدأ المبارزات'], label: 'ابدأ المبارزات', desc: 'تبدأ القرعة بلاعبين اللوبي', tone: 'primary', icon: '▶', when: () => G.phase === 'lobby',
+              run() { if (G.phase !== 'lobby') return { ok: false, msg: 'المباراة شغّالة' }; if (G.players.length < 2) return { ok: false, msg: 'يبي لاعبين على الأقل' }; startMatch(); return 'بدأت القرعة'; } },
+            { names: ['طرد', 'اطرد', 'شيل'], args: '<اسم>', label: 'طرد لاعب', desc: 'يشيله من اللوبي', tone: 'danger', when: () => G.phase === 'lobby' && G.players.length > 0, pick: () => G.players.map(p => p.name),
+              run(arg) { const p = findP(G.players, arg); if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; kickPlayer(p.id); return 'انطرد ' + p.name; } },
+            { names: ['بوت', 'لاعب تجريبي'], label: 'إضافة لاعب تجريبي', desc: 'وضع التجربة', when: () => G.phase === 'lobby' && G.bots, run() { addBot(); return 'انضاف لاعب تجريبي'; } },
+            { names: ['ابدأ الآن'], label: 'ابدأ الآن', desc: 'يقفل القرعة ويبدأ المبارزات', tone: 'primary', when: () => shown('#draw'), run() { if (!shown('#draw')) return { ok: false, msg: 'ما فيه قرعة' }; $('#drawGo').click(); return 'بدأت المبارزات'; } },
+            { names: ['تخطي', 'تخطى'], label: 'تخطّ المشهد ⏭', desc: 'يتخطى مشهد الدخول', when: () => shown('#skipBtn'), run() { if (!shown('#skipBtn')) return { ok: false, msg: 'ما فيه مشهد' }; $('#skipBtn').click(); return 'تخطّينا المشهد'; } },
+            { names: ['التالي'], label: 'التالي', desc: 'المبارزة الجاية', tone: 'primary', when: waitingNext, run() { if (!waitingNext()) return { ok: false, msg: 'مو وقته' }; $('#nextBtn').onclick(); return 'التالي'; } },
+            { names: ['اعادة', 'إعادة'], label: 'إعادة بنفس اللاعبين', desc: 'نفس اللاعبين من جديد', tone: 'primary', when: () => G.phase === 'champ', run() { if (G.phase !== 'champ') return { ok: false, msg: 'المباراة ما خلصت' }; replay(); return 'إعادة بنفس اللاعبين'; } },
+            { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة', desc: 'لوبي فاضي من جديد', when: () => G.phase === 'champ', run() { if (G.phase !== 'champ') return { ok: false, msg: 'المباراة ما خلصت' }; newMatch(); return 'مباراة جديدة'; } },
+            { names: ['انهاء', 'خروج'], label: 'إنهاء المباراة', desc: 'يطلع لمكتبة الألعاب', tone: 'danger', confirm: 'تنهي المباراة وتطلع؟', when: inMatch,
+              run() { setTimeout(() => { location.href = window.CDPlatform ? CDPlatform.libraryUrl : '../../games.html'; }, 600); return 'خروج من المباراة'; } }
+        ].concat(RC.fieldSettings(CDSettings, {
+            skip: ['quality'],   // الجودة تتطبّق بفتح اللعبة من جديد (من شاشة الإعدادات)
+            note: { mode: 'من الجولة الجاية', intro: 'من المبارزة الجاية' },
+            when: k => (k === 'keyword' || k === 'maxPlayers' || k === 'who') ? G.phase === 'lobby' : true,
+            get: k => G.settings[k],
+            set(k, v) {
+                if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
+                if (k === 'maxPlayers' && v < G.players.length) return 'فيه ' + G.players.length + ' لاعب باللوبي — ما يصير الحد أقل';
+                G.settings[k] = v; G.settings = Object.assign(G.settings, CDSettings.save(G.settings));
+                if (k === 'keyword') $('#kwWord').textContent = G.settings.keyword;
+                if (k === 'sound') $('#hVol').hidden = !v;
+                if (k === 'trick' && $('#rules').classList.contains('in')) renderRules();
+                renderLobby();
+            } })) });
+}
