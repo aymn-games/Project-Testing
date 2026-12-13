@@ -265,6 +265,27 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // fire: البطاقة تنرسم من core (بدون أطراف النار) وفوقها flames تتموّج (fireFxHtml).
             fire: { core: 'elim-card-phoenix-core.webp', flames: 'elim-card-phoenix-flames.webp' }
         },
+        // ذئاب الجحيم — منح محدود. WebP متحرك (884×504، 12 إطار/ثانية، 6 ثواني
+        // يتكرر) من مقطع Grok بخلفية سوداء: فُرّغ الأسود والدائرتين، وانشالت أول
+        // لقطة (بيضاء)، وانضاف فراغ شفاف حوله، وآذان الرؤوس المقصوصة بحافة المقطع
+        // تتلاشى بنعومة. «عملية إقصاء» مطبوعة باللوح الأوسط. الدائرتين مقاستين
+        // من كل اللقطات (نصف قطر ≈99 هنا)، والصور تملاها كاملة تحت الحلقة.
+        // الصوت من مقطع صاحب المشروع (Cerberus sounds) كامل 5.9 ثانية، -16 LUFS.
+        'cerberus': {
+            image: 'elim-card-cerberus.webp',
+            width: 884,
+            height: 504,
+            actorHole: { x: 604, y: 164, w: 197, h: 197 },   // right circle
+            targetHole: { x: 81, y: 163, w: 198, h: 198 },   // left circle
+            holeBleed: 8,
+            textBox: { x: 274, y: 386, w: 336, h: 41 },      // inside the glowing bottom plate
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#ffd9c2 45%,#ff8a4a 100%)',
+            textFilter: 'drop-shadow(0 .12cqw .2cqw rgba(0,0,0,.95))',
+            avatarBg: '#140607',
+            zoom: 1.05,
+            sound: 'elim-card-cerberus.mp3',
+            replay: true
+        },
         // الثعبان الأسود — منح محدود. WebP متحرك (876×524، 24 إطار/ثانية، 4 ثواني
         // ويوقف على آخر إطار) من مقطع Grok بخلفية خضراء: فُرّغ الأخضر، وأُضيف
         // فراغ شفاف 70px حوله، وتلاشت حواف القطع (جسم الثعبان من فوق والكريستالات
