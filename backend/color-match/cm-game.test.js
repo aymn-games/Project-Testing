@@ -72,7 +72,7 @@ test('الشعارات ما تتكرر بالمباراة، وتبعد عن آخ
     picked.forEach(function (id) { assert.ok(recent.indexOf(id) < 0); });
 });
 
-test('الألوان الصحيحة ما توصل وقت التلوين، وشاشة البث ما يوصلها الشعار أبداً', function () {
+test('الألوان الصحيحة ما توصل وقت التلوين، وشاشة البث تاخذ الشعار وألوان كل لاعب بدون الصحيحة', function () {
     var x = mk(1, { hint: 'gray' });
     toStage(x, 'memo');
     assert.ok(x.g.view('p0').logo.colors);
@@ -81,7 +81,14 @@ test('الألوان الصحيحة ما توصل وقت التلوين، وشا
     var v = x.g.view('p0');
     assert.equal(v.logo.colors, undefined);
     assert.ok(v.logo.svg && v.logo.hints.length === v.logo.n);
-    assert.equal(x.g.view('host').logo.colors, undefined);
+    var hv = x.g.view('host');
+    assert.equal(hv.logo.colors, undefined);
+    assert.ok(hv.logo.svg && hv.logo.hints.length === hv.logo.n);
+    x.g.paint(x.g.G.players[0].id, x.g.G.round, 0, '#123456');
+    hv = x.g.view('host');
+    assert.equal(hv.players[0].paint[0], '#123456');
+    skip(x); hv = x.g.view('host');
+    assert.ok(hv.logo.colors && hv.logo.colors.length === hv.logo.n);
     var o = mk(1, { hint: 'outline' }); toStage(o, 'paint');
     assert.equal(o.g.view('p0').logo.hints, null);
 });
@@ -220,7 +227,6 @@ test('الشعار ظاهر فوق: ما فيه وقت حفظ، والألوان
     var v = x.g.view('p0');
     assert.ok(v.logo.colors && v.logo.colors.length === v.logo.n);
     assert.equal(x.g.view('host').logo.colors, undefined);
-    assert.equal(x.g.view('host').logo.svg, undefined);
     assert.equal(mk(1, {}).g.G.ref, 'memory');
 });
 

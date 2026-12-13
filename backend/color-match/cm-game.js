@@ -149,7 +149,17 @@ function createGame(roster, settings, deps) {
         };
         if (lg) {
             var n = lg.regions.length;
-            if (host) v.logo = { n: n, name: showScores ? lg.name : null };
+            if (host) {
+                // شاشة البث: لوحة كل لاعب عليها الشعار بألوانه هو وقت التلوين (بدون الألوان الصحيحة)،
+                // والألوان الصحيحة بس بالكشف والنهاية. وقت الحفظ ما يطلع الشعار بالبث
+                v.logo = { n: n, name: showScores ? lg.name : null };
+                if (k === 'paint' || showScores) {
+                    v.logo.svg = lg.svg;
+                    v.logo.hints = G.hint === 'gray' ? lg.regions.map(function (r) { return Color.grayOf(r.c); }) : null;
+                    if (showScores) v.logo.colors = lg.regions.map(function (r) { return r.c; });
+                    v.players.forEach(function (p) { p.paint = G.paint[p.id] || {}; });
+                }
+            }
             else if (k === 'count') v.logo = { n: n };
             else if (k === 'paint') {
                 v.logo = { n: n, svg: lg.svg, hints: G.hint === 'gray' ? lg.regions.map(function (r) { return Color.grayOf(r.c); }) : null };
