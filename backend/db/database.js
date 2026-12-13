@@ -778,6 +778,9 @@ ensureColumn('streamer_subscriptions', 'is_trial', 'INTEGER NOT NULL DEFAULT 0')
 // التجربة المجانية (يوم): سجل دائم بحسابات تيك توك اللي جرّبت — المفتاح
 // 'u:<يوزر>' و'o:<open_id>'. ما فيه ربط بجدول users عشان يبقى حتى لو
 // انحذف الحساب، فنفس التيك توك ما ياخذ تجربة ثانية بحساب جديد.
+// «طابق اللون»: الصور اللي طلعت لكل مذيع (owner = 'u:<حساب>' أو 'd:<جهاز>'، ids = JSON مرتب الأقدم أول)
+// عشان ما تتكرر عليه صورة لين يخلص المكتبة كلها — راجع backend/color-match/cm-seen.js
+db.exec('CREATE TABLE IF NOT EXISTS color_match_seen (owner TEXT PRIMARY KEY, ids TEXT NOT NULL, updated_at INTEGER NOT NULL)');
 db.exec('CREATE TABLE IF NOT EXISTS subscription_trials (tiktok_key TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL)');
 // الباقات الأساسية (لو الجدول فاضي): شهر = تعليق، شهرين = تعليقين.
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());

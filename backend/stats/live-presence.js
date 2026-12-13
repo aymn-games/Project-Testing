@@ -26,7 +26,8 @@ var GAMES = {
   'intruder': 'محطة سهيل',
   'birthday-party': 'حفلة الميلاد',
   'impostor': 'من الأمبوستر؟',
-  'out-of-coverage': 'برا السالفة'
+  'out-of-coverage': 'برا السالفة',
+  'color-match': 'طابق اللون'
 };
 
 var TTL_MS = 2 * 60 * 1000; // النبضة كل 45 ثانية بالواجهة؛ نتحمّل نبضة أو نبضتين ضايعة

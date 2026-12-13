@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>طابق اللون</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- نقاط المنصة (reportMatchPoints) بنهاية المباراة -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../js/agp-live-presence.js" data-game="color-match"></script>
+<link rel="stylesheet" href="cm-host.css">
+<script src="cm-net.js"></script>
+<script src="cm-sfx.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+/* «طابق اللون» — شاشة البث: الباركود ورقم الغرفة، المرحلة والوقت، والمرسم ثلاثي الأبعاد
+   (cm-scene.js) — لوحة كل لاعب عليها الشعار بألوانه هو، والألوان الصحيحة ما تطلع إلا بالكشف. */
+.rainbow { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc); }
+.view { position: fixed; top: 70px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: clamp(12px,2.4vh,28px) clamp(12px,2.5vw,32px); gap: clamp(12px,2vh,20px); overflow: hidden; }
+
+/* الشريط العلوي — نفس .topbar بـ«برا السالفة» */
+.topbar { position: fixed; top: 0; inset-inline: 0; z-index: 5; height: 70px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; background: rgba(10, 9, 15, .35); border-bottom: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; white-space: nowrap; }
+.brand-dot { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 0 18px rgba(139,92,246,.45); font-size: 17px; }
+.brand .code-chip { font-size: 13px; font-weight: 700; color: var(--c3); background: rgba(139,92,246,.12); border: 1px solid var(--c-bd); padding: 3px 10px; border-radius: 999px; direction: ltr; letter-spacing: 2px; }
+.topbar .logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 54px; pointer-events: none; }
+.topbar .logo img { height: 54px; max-width: 220px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(139,92,246,.45)); }
+.top-actions { display: flex; gap: 8px; }
+.tbtn { height: 44px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.2), rgba(124,92,240,.1)); color: var(--c3); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.25); transition: transform .15s, background .2s, border-color .2s; text-decoration: none; }
+.tbtn.exit { border-color: rgba(248,113,113,.28); background: rgba(255,255,255,.03); color: #fca5a5; }
+.vol { display: flex; align-items: center; gap: 8px; padding-inline-end: 10px; height: 44px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(124,92,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 6px 18px rgba(0,0,0,.25); }
+.vol .tbtn { border: 0; background: transparent; height: 42px; box-shadow: none; }
+.vol .vb { width: 32px; height: 32px; border-radius: 11px; border: 1px solid rgba(167,139,250,.4); background: rgba(139,92,246,.12); color: #fff; font-size: 17px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.vol .vbar { width: 64px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; direction: ltr; }
+.vol .vbar i { display: block; height: 100%; width: 70%; background: linear-gradient(90deg, #a78bfa, #f0abfc); border-radius: 6px; }
+@media (max-width: 720px) { .vol .vb, .vol .vbar { display: none; } .vol { padding-inline-end: 0; } }
+@media (max-width: 720px) { .tbtn .lbl, .topbar .logo { display: none; } .tbtn { padding: 0 12px; } }
+
+/* لوبي الدخول — نفس #lobby بـ«برا السالفة»: عنوان، وكرت فيه رقم الغرفة والباركود، وتحته بطاقات اللاعبين، وزر البداية */
+#lobby { position: fixed; top: 70px; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; color: #f4f2f8; }
+#lobby .lwrap { width: 100%; max-width: 1080px; height: 100%; box-sizing: border-box; padding: 0 clamp(12px,2.5vw,32px); display: flex; flex-direction: column; }
+#lobby .ltitle { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: clamp(6px,1.2vh,12px) 0 clamp(14px,2.6vh,26px); text-align: center; }
+#lobby .lg { font-size: clamp(14px,1.4vw,18px); font-weight: 600; color: #d6cfee; letter-spacing: .5px; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+#lobby .lh { padding: 0 .1em .14em; font-size: clamp(32px,4.2vw,56px); font-weight: 700; line-height: 1.25; background: linear-gradient(180deg, #f6f3ff, #cdbffb); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+#lobby .lsec { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 26px; background: rgba(18,15,30,.8); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(197,184,250,.45); box-shadow: 0 20px 60px rgba(0,0,0,.35), 0 0 50px rgba(185,168,245,.14); overflow: hidden; position: relative; }
+#lobby .lsec::before { content: ""; position: absolute; top: -100px; left: 50%; width: 460px; height: 200px; margin-left: -230px; border-radius: 50%; background: rgba(185,168,245,.16); filter: blur(44px); pointer-events: none; }
+#lobby .lsh { position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; padding: clamp(16px,2vw,24px) clamp(18px,2.2vw,28px); border-bottom: 1px solid rgba(255,255,255,.06); }
+#lobby .lrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#lobby .lname { display: flex; align-items: center; gap: 10px; font-size: clamp(18px,1.7vw,22px); font-weight: 700; color: var(--c); }
+#lobby .lname i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px var(--c); }
+#lobby .lcnt { display: flex; align-items: baseline; gap: 4px; padding: 6px 14px; border-radius: 999px; background: rgba(197,184,250,.1); border: 1px solid rgba(197,184,250,.3); }
+#lobby .lcnt b { font-size: 20px; font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; }
+#lobby .lcnt > span { font-size: 13px; font-weight: 500; color: #bdb6cc; }
+#lobby .lkw { display: flex; align-items: center; gap: clamp(12px,1.6vw,20px); }
+#lobby .lkwi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#lobby .lkwi > span { font-size: 13px; font-weight: 500; color: #a39db4; }
+#lobby .lsite { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; font-size: clamp(14px,1.25vw,17px); font-weight: 600; color: #ddd6f3; text-align: center; }
+#lobby .lsite strong { color: #fff; font-weight: 800; }
+#lobby .lsite em { font-style: normal; direction: ltr; padding: 3px 12px; border-radius: 999px; background: rgba(197,184,250,.14); border: 1.5px solid rgba(197,184,250,.35); color: var(--c3, #e4dcff); font-weight: 800; letter-spacing: .3px; }
+#lobby .lkwi b { text-align: center; padding: 10px 22px; border-radius: 999px; background: rgba(197,184,250,.1); border: 1.5px dashed var(--c); font-size: clamp(30px,3.4vw,44px); font-weight: 700; line-height: 1.2; color: var(--c); letter-spacing: 12px; direction: ltr; font-variant-numeric: tabular-nums; }
+#lobby .qr { flex: none; width: clamp(160px, min(17vw, 27vh), 230px); aspect-ratio: 1; padding: 12px; box-sizing: border-box; border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px rgba(197,184,250,.65), 0 12px 34px rgba(0,0,0,.45); }
+#lobby .qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#lobby .lbody { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: clamp(12px,1.6vw,20px); }
+#lobby .lbody::-webkit-scrollbar { display: none; }
+#roster { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); grid-auto-rows: 54px; align-items: center; gap: 10px; }
+#lobby .lempty { grid-column: 1/-1; min-height: 140px; display: grid; place-items: center; border-radius: 18px; border: 1.5px dashed rgba(255,255,255,.1); color: #a39db4; font-size: 14px; text-align: center; padding: 20px; }
+#lobby .lcell { position: relative; min-width: 0; height: 100%; display: flex; align-items: center; animation: lrise .4s cubic-bezier(.2,1.3,.4,1) both; transition: opacity .3s; }
+#lobby .lcell.off { opacity: .45; }
+@keyframes lrise { from { opacity: 0; transform: translateY(14px); } }
+#lobby .lcell .pl { width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 8px 0 7px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
+#lobby .lcell .pl .av { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--c); background: rgba(185,168,245,.2); font-size: 17px; font-weight: 800; color: #fff; }
+#lobby .lcell .ln { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #f4f2f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lobby .kick { flex: none; width: 30px; height: 30px; border: 0; background: transparent; padding: 0; color: #fca5a5; cursor: pointer; display: grid; place-items: center; opacity: .75; transition: opacity .2s, transform .2s; }
+#lobby .kick:hover { opacity: 1; transform: scale(1.15); }
+#lobby .kick svg { width: 14px; height: 14px; }
+#lobby .lfoot { flex-shrink: 0; display: flex; justify-content: center; align-items: center; gap: 12px; padding: clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px); }
+#lobby .cta { width: 100%; max-width: 400px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+@media (max-width: 720px) { #roster { grid-template-columns: repeat(2,minmax(0,1fr)); } #lobby .lkw { flex-direction: column-reverse; } }
+
+/* المباراة */
+#play .top { width: 100%; max-width: 1180px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#play .rnd { font: 700 clamp(16px,1.5vw,20px) 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); }
+#play .rnd b { color: #fff; }
+.stage-t { text-align: center; font: 700 clamp(30px,3.6vw,50px)/1.2 'IBM Plex Sans Arabic', sans-serif; }
+.stage-s { text-align: center; font: 500 clamp(15px,1.3vw,19px)/1.6 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); margin-top: 6px; }
+.clock { position: relative; width: clamp(84px,8vw,112px); aspect-ratio: 1; flex: none; }
+.clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.clock circle { fill: none; stroke-width: 9; }
+.clock .bg { stroke: rgba(255,255,255,.08); }
+.clock .fg { stroke: url(#cmGrad); stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.clock b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(26px,2.6vw,36px) 'IBM Plex Sans Arabic', sans-serif; font-variant-numeric: tabular-nums; }
+.clock.low b { color: #fca5a5; }
+.clock.off { visibility: hidden; }
+.big-n { font: 700 clamp(120px,18vw,220px)/1 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fff, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; animation: popIn .5s ease; }
+.stagebox { width: 100%; max-width: 1180px; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(12px,2vh,20px); }
+.center { flex: 1; display: grid; place-items: center; }
+.eye { font-size: clamp(64px,8vw,110px); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.08) } }
+.progress { width: 100%; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; align-content: start; }
+.pp { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; transition: all .3s; }
+.pp .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp .dots { display: flex; gap: 3px; direction: ltr; }
+.pp .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); }
+.pp .dots i.on { background: linear-gradient(135deg, #fbbf24, #f472b6); }
+.pp.done { border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.1); }
+.pp .ok { color: #86efac; font-size: 18px; }
+.donecount { font: 600 15px 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); }
+.donecount b { color: #86efac; }
+.ranks { width: 100%; max-width: 900px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.rk { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 34%) 88px; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); animation: rise .4s ease both; }
+.rk .pos { font: 700 18px 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); text-align: center; }
+.rk .nm { font: 700 17px 'IBM Plex Sans Arabic', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk .bar { height: 12px; border-radius: 12px; background: rgba(255,255,255,.08); overflow: hidden; direction: ltr; }
+.rk .bar i { display: block; height: 100%; border-radius: 12px; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+.rk .pct { font: 700 20px 'IBM Plex Sans Arabic', sans-serif; text-align: left; font-variant-numeric: tabular-nums; direction: ltr; }
+.rk .tot { display: block; font: 600 12px 'IBM Plex Sans Arabic', sans-serif; color: var(--sub); direction: rtl; text-align: left; }
+.rk.g1 { border-color: rgba(251,191,36,.6); background: linear-gradient(90deg, rgba(251,191,36,.16), rgba(255,255,255,.04)); }
+.rk.g1 .pos { color: #fcd34d; }
+.rk.g2 .pos { color: #e5e7eb; }
+.rk.g3 .pos { color: #fdba74; }
+.winbox { text-align: center; }
+.winbox .crown { font-size: clamp(56px,6vw,84px); animation: popIn .6s ease; }
+.winbox .wn { font: 700 clamp(32px,4vw,56px)/1.2 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fde68a, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.cta.sm { width: auto; min-width: 220px; padding: 0 28px; }
+.cta.ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
+@media (max-width: 820px) { .rk { grid-template-columns: 34px minmax(0,1fr) 80px; } .rk .bar { display: none; } }
+
+/* المرسم ثلاثي الأبعاد (cm-scene.js) ورا الواجهة: لو اشتغل نخفي الخلفية والشبكة، والترتيب يصير لوحة جانبية */
+#stage { position: fixed; inset: 0; z-index: 0; }
+#stage canvas { width: 100%; height: 100%; display: block; }
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(8,4,6,.55) 100%); }   /* إطار سينمائي غامق على الأطراف */
+body.has3d .fx { display: none; }
+body.has3d #play { padding-top: 10px; }
+body.has3d #play .top { position: absolute; top: 10px; inset-inline: clamp(12px,2.5vw,32px); width: auto; max-width: none; pointer-events: none; }
+body.has3d .stagebox > div:first-child:not(.center) { max-width: min(640px, calc(100% - 340px)); }
+body.has3d .stagebox { max-width: none; }
+body.has3d .stagebox > div:first-child:not(.center):not(.winbox), body.has3d .center > div, body.has3d .winbox { padding: 10px 26px 12px; border-radius: 22px; background: rgba(18,12,26,.62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.has3d .stage-t { font-size: clamp(24px,2.6vw,38px); }
+body.has3d .center { flex: none; margin-top: 2vh; }
+body.has3d .big-n { font-size: clamp(90px,12vw,160px); }
+body.has3d .progress { display: none; }
+body.has3d .donecount { padding: 6px 18px; border-radius: 999px; background: rgba(18,12,26,.62); }
+body.has3d .actions { margin-top: auto; }
+body.has3d .ranks { position: fixed; top: 210px; right: clamp(10px,1.5vw,24px); bottom: 100px; width: min(340px, 30vw); flex: none; padding: 10px; border-radius: 20px; background: rgba(18,12,26,.55); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.has3d .ranks:empty { display: none; }
+body.has3d .rk { grid-template-columns: 34px minmax(0,1fr) 92px; }
+body.has3d .rk .bar { display: none; }
+
+/* بطاقات نتيجة الجولة: فوق الشعار الأصلي، وتحته بطاقة لكل لاعب (صورته، الشعار بألوانه، نسبة التطابق)
+   مرتّبة من الأعلى تقييم للأقل (من اليمين وفوق) وتطلع بنفس الترتيب، والأول بإطار ذهبي.
+   وقتها المرسم ورا لقطة من بعيد مغبّشة */
+.rv { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(10px,1.8vh,18px); }
+.rv-ref { flex: none; display: flex; align-items: center; gap: clamp(14px,1.6vw,22px); padding: 12px 22px 12px 14px; border-radius: 24px; background: rgba(18,12,26,.78); border: 1.5px solid rgba(253,230,138,.45); box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 40px rgba(251,191,36,.12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: popIn .5s ease both; }
+.rv-refimg { width: clamp(96px, 17vh, 180px); aspect-ratio: 1; padding: 10px; box-sizing: border-box; border-radius: 18px; background: #fbfaf6; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.rv-refimg svg, .rc-logo svg { width: 100%; height: 100%; display: block; }
+.rv-reft { display: flex; flex-direction: column; gap: 4px; }
+.rv-reft span { font: 600 clamp(13px,1.1vw,15px) 'IBM Plex Sans Arabic', sans-serif; color: #fcd34d; }
+.rv-reft b { font: 700 clamp(24px,2.6vw,38px)/1.2 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
+.rv-reft em { font: 500 clamp(13px,1.1vw,15px) 'IBM Plex Sans Arabic', sans-serif; font-style: normal; color: var(--sub2); }
+.rv-grid { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; display: grid; gap: var(--gap, 12px); justify-content: center; align-content: center; overflow: hidden; }
+.rv.many .rv-ref { padding: 8px 16px 8px 10px; border-radius: 18px; }
+.rv.many .rv-refimg { width: clamp(64px, 11vh, 110px); padding: 6px; border-radius: 12px; }
+.rv.many .rv-reft b { font-size: clamp(18px,1.8vw,26px); }
+/* بطاقة لاعب بالعرض، صلبة بلون ناعم: صورته يمين، اسمه وتقييمه بالنص، والشعار اللي لوّنه يسار */
+.rc { --w: 300px; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--w) * .045); padding: calc(var(--w) * .045) calc(var(--w) * .05); box-sizing: border-box; border-radius: calc(var(--w) * .06); background: linear-gradient(180deg, #fbf9ff 0%, #ece6f8 100%); border: max(1.5px, calc(var(--w) * .007)) solid #ffffff; box-shadow: 0 0 0 1px rgba(120,100,170,.25), 0 calc(var(--w) * .03) calc(var(--w) * .07) rgba(10,6,20,.45), inset 0 -3px 0 rgba(120,100,170,.12); color: #2a2140; animation: rcIn .6s cubic-bezier(.2,1.3,.4,1) both; animation-delay: var(--d, 0s); }
+
+.rc-top { position: relative; width: calc(var(--w) * .26); aspect-ratio: 1; flex: none; }
+.rc-av { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #d9d0ee; box-shadow: 0 0 0 max(2px, calc(var(--w) * .012)) #fff, 0 0 0 max(3px, calc(var(--w) * .022)) var(--sc, #b9a8f5), 0 4px 12px rgba(60,40,100,.3); font: 800 calc(var(--w) * .11) 'IBM Plex Sans Arabic', sans-serif; color: #4b3a78; }
+.rc-av img, .rc-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-pos { position: absolute; bottom: -6%; inset-inline-end: -10%; min-width: calc(var(--w) * .09); height: calc(var(--w) * .09); padding: 0 3px; box-sizing: border-box; border-radius: 99px; display: grid; place-items: center; background: #4b3a78; border: max(1.5px, calc(var(--w) * .007)) solid #fff; font: 800 max(10px, calc(var(--w) * .048))/1 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
+.rc-info { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--w) * .02); }
+.rc-nm { max-width: 100%; font: 800 max(11px, calc(var(--w) * .068))/1.25 'IBM Plex Sans Arabic', sans-serif; color: #2a2140; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-pct { display: flex; align-items: baseline; gap: 1px; direction: ltr; padding: calc(var(--w) * .008) calc(var(--w) * .04); border-radius: 99px; background: var(--sc, #b9a8f5); font: 800 max(12px, calc(var(--w) * .072))/1.15 'IBM Plex Sans Arabic', sans-serif; color: #1f1630; font-variant-numeric: tabular-nums; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); }
+.rc-pct small { font-size: .6em; font-weight: 700; opacity: .8; }
+.rc-logo { width: calc(var(--w) * .3); flex: none; aspect-ratio: 1; padding: calc(var(--w) * .022); box-sizing: border-box; border-radius: calc(var(--w) * .035); background: #fff; box-shadow: 0 0 0 1px rgba(120,100,170,.18), 0 2px 6px rgba(60,40,100,.12); }
+.rc.g1 { background: linear-gradient(180deg, #fffaf0 0%, #fbe7b4 100%); box-shadow: 0 0 0 1px rgba(214,158,46,.55), 0 0 30px rgba(251,191,36,.45), 0 calc(var(--w) * .03) calc(var(--w) * .07) rgba(10,6,20,.45); }
+.rc.g1 .rc-av { box-shadow: 0 0 0 max(2px, calc(var(--w) * .012)) #fff, 0 0 0 max(3px, calc(var(--w) * .024)) #f5c542, 0 4px 14px rgba(180,120,20,.35); }
+.rc.g1 .rc-pos { background: linear-gradient(180deg, #fde68a, #f59e0b);}   /* التاج مكان المركز */
+.rv-grid.tiny .rc { gap: 4px; padding: 4px 5px; border-radius: 9px; }
+.rv-grid.tiny .rc-logo { border-radius: 5px; padding: 2px; }
+/* غرف كبيرة جداً (بطاقة أضيق من 140px): الصورة والشعار فوق، والاسم والتقييم تحتهم بعرض البطاقة كله عشان ما ينقص الرقم */
+.rv-grid.mini .rc { grid-template-columns: 1fr 1fr; grid-template-areas: "av lg" "in in"; justify-items: center; row-gap: 3px; }
+.rv-grid.mini .rc-top { grid-area: av; width: calc(var(--w) * .34); }
+.rv-grid.mini .rc-logo { grid-area: lg; width: calc(var(--w) * .34); }
+.rv-grid.mini .rc-info { grid-area: in; width: 100%; align-items: center; gap: 2px; }
+.rv-grid.mini .rc-nm { font-size: max(9px, calc(var(--w) * .1)); }
+.rv-grid.mini .rc-pct { font-size: max(10px, calc(var(--w) * .115)); padding: 0 calc(var(--w) * .05); }
+.rv-grid.mini .rc-pos { min-width: 14px; height: 14px; font-size: 9px; }
+/* ---- الظهور: البطاقة تنفتح مثل باب من اليمين، وبعدها الصورة تنط، والاسم ينزلق، والشعار يلف شوي،
+   والتقييم ينكتب حرف حرف بمؤشر، ويمر لمعان على البطاقة. الأول: تاج ينط وقصاصات ألوان */
+.rv-grid { perspective: 1400px; }
+.rc { animation: rcIn .75s cubic-bezier(.22,1.2,.36,1) both; animation-delay: var(--d, 0s); transform-origin: 100% 50%; }
+@keyframes rcIn { 0% { opacity: 0; transform: rotateY(-78deg) translateX(24px) scale(.92); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.rc-av { animation: avIn .6s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(var(--d, 0s) + .28s); }
+@keyframes avIn { 0% { transform: scale(0) rotate(-25deg); } 100% { transform: none; } }
+.rc-pos { animation: popIn .4s ease both; animation-delay: calc(var(--d, 0s) + .55s); }
+.rc-nm { animation: nmIn .5s ease both; animation-delay: calc(var(--d, 0s) + .36s); }
+@keyframes nmIn { 0% { opacity: 0; transform: translateX(14px); clip-path: inset(0 0 0 100%); } 100% { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+.rc-pct { min-height: 1.15em; transform-origin: 100% 50%; animation: pillIn .45s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--d, 0s) + .45s); }
+@keyframes pillIn { 0% { transform: scaleX(0); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.rc-pct b { display: inline-flex; align-items: baseline; white-space: nowrap; font-weight: 800; }
+.rc-pct .ch { display: inline-block; animation: chIn .28s cubic-bezier(.3,1.8,.5,1) both; }
+@keyframes chIn { 0% { opacity: 0; transform: translateY(.45em) scale(.4); } 100% { opacity: 1; transform: none; } }
+.rc-pct .caret { display: inline-block; width: 2px; height: .9em; margin-inline-start: 2px; align-self: center; background: #1f1630; animation: blink .5s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.rc-logo { animation: lgIn .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--d, 0s) + .4s); }
+@keyframes lgIn { 0% { opacity: 0; transform: rotate(-14deg) scale(.55); } 100% { opacity: 1; transform: none; } }
+.rc::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.8) 50%, transparent 60%) no-repeat; background-size: 300% 100%; background-position: 150% 0; animation: shine 1s ease both; animation-delay: calc(var(--d, 0s) + .9s); }
+@keyframes shine { 0% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+.rc.g1 { animation: rcIn .75s cubic-bezier(.22,1.2,.36,1) both, goldGlow 2.4s ease-in-out infinite; animation-delay: var(--d, 0s), calc(var(--d, 0s) + 1.2s); }
+@keyframes goldGlow { 50% { box-shadow: 0 0 0 1px rgba(214,158,46,.7), 0 0 46px rgba(251,191,36,.7), 0 10px 24px rgba(10,6,20,.45); } }
+.rc.g1 .rc-pos { animation: crownIn .7s cubic-bezier(.3,1.8,.5,1) both; animation-delay: calc(var(--d, 0s) + .7s); }
+@keyframes crownIn { 0% { opacity: 0; transform: translateY(-120%) scale(.3) rotate(-40deg); } 100% { opacity: 1; transform: none; } }
+.rv-confetti { position: fixed; z-index: 30; pointer-events: none; width: 0; height: 0; }
+.rv-confetti i { position: absolute; width: 7px; height: 11px; border-radius: 2px; animation: conf 1.3s cubic-bezier(.2,.7,.4,1) both; }
+@keyframes conf { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+.rv-ref { animation: refIn .7s cubic-bezier(.22,1.3,.36,1) both; position: relative; }
+@keyframes refIn { 0% { opacity: 0; transform: translateY(-30px) scale(.9); } 100% { opacity: 1; transform: none; } }
+.rv-ref::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255,240,200,.35) 50%, transparent 60%) no-repeat; background-size: 300% 100%; background-position: 150% 0; animation: shine 1.2s ease .5s both; }
+/* الخروج للجولة الجاية: نسخة من البطاقات تختفي بنعومة فوق الشاشة الجديدة */
+.rv-ghost { position: fixed; z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: clamp(10px,1.8vh,18px); }
+.rv-ghost .rc, .rv-ghost .rc *, .rv-ghost .rc::after { animation: none !important; }
+.rv-ghost .rc { animation: rcOut .5s cubic-bezier(.5,0,.75,0) both !important; animation-delay: calc(var(--i, 0) * .015s) !important; }
+.rv-ghost .rv-ref { animation: rcOut .45s ease both !important; }
+@keyframes rcOut { to { opacity: 0; transform: translateY(24px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .rc, .rc *, .rc::after, .rv-ref, .rv-ref::after { animation-duration: .01s !important; animation-delay: 0s !important; } }
+body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#play .stagebox.revealing > * { position: relative; z-index: 1; }
+#play .stagebox.revealing { max-width: none; }
+/* لحظة النتيجة: المرسم لقطة من بعيد ومغبّش ورا البطاقات */
+#stage canvas { transition: filter .9s ease, transform .9s ease; }
+body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); transform: scale(1.04); }
+#play:has(.stagebox.revealing) .top { display: none; }   /* رقم الجولة صار ببطاقة الشعار الأصلي */
+</style>
+<link rel="stylesheet" href="cm-soft.css">
+</head>
+<body>
+<div class="fx" aria-hidden="true"></div>
+<div id="stage" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cmGrad" x1="0" x2="1"><stop offset="0" stop-color="#f87171"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#4ade80"/></linearGradient></defs></svg>
+<header class="topbar">
+    <div class="brand"><span class="brand-dot">🎨</span>طابق اللون <span class="code-chip hide" id="codeChip"></span></div>
+    <div class="logo"><img src="../../logo.png" alt="ألعاب أيمن" onerror="this.style.display='none'"></div>
+    <div class="top-actions">
+        <div class="vol" id="volBox"><button class="tbtn" id="sndBtn" type="button" aria-label="كتم الصوت">🔊<span class="lbl"> الصوت</span></button><button type="button" class="vb" id="volDown" aria-label="خفض الصوت">−</button><span class="vbar"><i id="volFill"></i></span><button type="button" class="vb" id="volUp" aria-label="رفع الصوت">+</button></div>
+        <a class="tbtn" id="setBtn" href="index.html">⚙️<span class="lbl"> الإعدادات</span></a>
+        <button class="tbtn exit" id="exitBtn" type="button">⏻<span class="lbl"> خروج</span></button>
+    </div>
+</header>
+
+<!-- لوبي الدخول (نفس تنسيق «برا السالفة»): رقم الغرفة والباركود، وبطاقات اللاعبين اللي دخلوا، وزر البداية -->
+<section id="lobby">
+    <div class="lwrap">
+        <div class="ltitle"><span class="lg">طابق اللون</span><span class="lh">لوبي الدخول</span></div>
+        <section class="lsec">
+            <div class="lsh">
+                <div class="lrow"><span class="lname"><i></i><span>اللاعبين</span></span><span class="lcnt"><b id="cnt">0</b><span>/ <span id="cntMax">50</span> لاعب</span></span></div>
+                <div class="lkw">
+                    <div class="lkwi"><span>رقم الغرفة · امسح الباركود أو اكتب الرقم</span><b id="lcode">----</b><div class="lsite">يُكتب الرقم بموقع <strong>ألعاب أيمن</strong> <em>aymngames.online</em> من زر «دخول غرفة»</div></div>
+                    <div class="qr"><img id="qrImg" alt="باركود الدخول للعبة"></div>
+                </div>
+            </div>
+            <div class="lbody"><div id="roster"></div></div>
+        </section>
+        <div class="lfoot"><button class="cta" id="startBtn" type="button" disabled><span id="startTxt">ابدأ المباراة</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
+    </div>
+</section>
+
+<!-- المباراة -->
+<section class="view hide" id="play">
+    <div class="top">
+        <span class="rnd" id="rndTxt"></span>
+        <div class="clock off" id="clock"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"></circle><circle class="fg" id="clockArc" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"></circle></svg><b id="clockN"></b></div>
+    </div>
+    <div class="stagebox" id="stageBox"></div>
+</section>
+
+<div class="ov" id="exitOv">
+    <div class="dlg">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span>
+        <b>الخروج؟</b>
+        <p>الغرفة بتنقفل واللاعبين يطلعون</p>
+        <div class="two"><button class="btn-ghost" type="button" data-close>إلغاء</button><button class="btn-red" type="button" id="exitYes">خروج</button></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var NET = window.CMNet;
+    var SFX = window.CMSfx || { cue: function () { }, volume: function () { return 0; }, muted: function () { return true; }, toggleMute: function () { } };
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    var X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>';
+    var S = { code: '', room: null, G: null, qrFor: '', drawn: '', reported: null };
+
+    // الخلفية: توهجات ونجوم (نفس شاشة الإعدادات)
+    (function () {
+        var html = '<div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>';
+        for (var i = 0; i < 90; i++) { var s = i % 9 ? 1.5 : 3; html += '<span class="st" style="left:' + (Math.random() * 100).toFixed(2) + '%;top:' + (Math.random() * 100).toFixed(2) + '%;width:' + s + 'px;height:' + s + 'px;background:rgba(255,255,255,' + (0.12 + Math.random() * 0.23).toFixed(2) + ')"></span>'; }
+        document.querySelector('.fx').innerHTML = html;
+    })();
+
+    // ---------------------------------------------------------------- المرسم ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة العادية)
+    try {
+        import('./cm-scene.js').then(function (mod) {
+            try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, side: sidePanel() }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
+            catch (e) { no3d(e); }
+        }).catch(no3d);
+    } catch (e) { no3d(e); }
+    // لوحة الترتيب الجانبية (الكشف والنهاية): المشهد يتزحزح يسار عشان ما تغطي الشخصيات
+    function sidePanel() { var r = $('ranks'); if (!r || !r.firstChild || !document.body.classList.contains('has3d')) return 0; return Math.min(0.4, (r.offsetWidth + 24) / (innerWidth || 1)); }
+    function no3d(e) { try { console.warn('3D unavailable', e); } catch (x) { } document.body.classList.remove('has3d'); $('stage').innerHTML = ''; }
+
+    function toast(t) {
+        var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+        setTimeout(function () { d.remove(); }, 3200);
+    }
+    var ERRS = { full: 'كل أرقام الغرف مستخدمة الحين، جرّب بعد شوي', noplayers: 'ما فيه لاعبين بالغرفة' };
+
+    // الاتصال: نرجع لنفس الغرفة لو عندنا توكن، وإلا ننشئ غرفة جديدة بإعدادات الصفحة السابقة
+    var net = NET.connect(onMsg, function () {
+        var h = NET.hostSession() || {};
+        net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || {}, auth: NET.authToken() || undefined, dev: NET.deviceId() });
+    });
+
+    function onMsg(m) {
+        if (m.t === 'welcome' && m.role === 'host') {
+            var prev = NET.hostSession();
+            NET.hostSession({ code: m.code, token: m.token });
+            S.code = m.code;
+            $('lcode').textContent = m.code; $('codeChip').textContent = m.code; $('codeChip').classList.remove('hide');
+            makeQr();
+            // رجعنا لغرفة قديمة: نطبّق إعدادات الصفحة السابقة لو المباراة مو شغّالة
+            if (prev && prev.code === m.code) net.send({ t: 'settings', settings: NET.setup() || {} });
+        } else if (m.t === 'room') {
+            // صورة حساب كل لاعب توصل مرة وحدة: نتذكرها للرسائل الجاية (اللي ما فيها av)
+            S.avs = S.avs || {};
+            m.room.players.forEach(function (p) { if ('av' in p) S.avs[p.id] = p.av; else p.av = S.avs[p.id] || null; });
+            S.room = m.room; if (!m.room.started) S.G = null; render();
+        }
+        else if (m.t === 'state') { S.G = m.G; render(); }
+        else if (m.t === 'err') toast(ERRS[m.err] || 'صار خطأ');
+    }
+
+    function joinUrl() { return new URL('join.html', location.href).href + '?room=' + S.code; }
+    function makeQr() {
+        if (!S.code) return;
+        if (!window.qrcode) { setTimeout(makeQr, 200); return; }
+        var u = joinUrl(); if (u === S.qrFor) return; S.qrFor = u;
+        // تصحيح أخطاء L: مربعات أقل وأكبر، فينمسح أسهل من شاشة البث
+        var q = qrcode(0, 'L'); q.addData(u); q.make();
+        $('qrImg').src = q.createDataURL(10, 0);
+    }
+
+    function render() {
+        var inGame = !!(S.room && S.room.started && S.G);
+        $('lobby').classList.toggle('hide', inGame);
+        $('play').classList.toggle('hide', !inGame);
+        $('setBtn').classList.toggle('hide', inGame);   // الإعدادات من اللوبي بس (مثل «برا السالفة»)
+        if (inGame) renderPlay(); else renderLobby();
+    }
+
+    // ---------------------------------------------------------------- اللوبي
+    // بطاقة اللاعب: دائرة فيها أول حرف من اسمه، والاسم، وزر الإخراج (نفس بطاقة «برا السالفة» بدون الشخصيات)
+    var cells = {};
+    function lobbyCard(p) {
+        var ch = Array.from(String(p.name || '?').trim())[0] || '?';
+        return '<div class="pl"><span class="av">' + esc(ch.toUpperCase()) + '</span><span class="ln" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
+            '<button class="kick" type="button" data-kick="' + esc(p.id) + '" aria-label="إخراج ' + esc(p.name) + '">' + X_SVG + '</button></div>';
+    }
+    function renderLobby() {
+        var R = S.room; if (!R) return;
+        var list = R.players, box = $('roster'), seen = {};
+        var empty = box.querySelector('.lempty');
+        if (!list.length && !empty) box.insertAdjacentHTML('afterbegin', '<div class="lempty">بانتظار انضمام اللاعبين…</div>');
+        if (list.length && empty) empty.remove();
+        list.forEach(function (p) {
+            seen[p.id] = true;
+            var c = cells[p.id];
+            if (!c) { c = cells[p.id] = document.createElement('div'); c.className = 'lcell'; box.appendChild(c); }
+            if (c.dataset.key !== p.name) { c.dataset.key = p.name; c.innerHTML = lobbyCard(p); }
+            c.classList.toggle('off', !p.online);
+        });
+        Object.keys(cells).forEach(function (id) { if (!seen[id]) { cells[id].remove(); delete cells[id]; } });
+        $('cnt').textContent = list.length; $('cntMax').textContent = R.settings.maxPlayers;
+        if (S.lobbyN != null && list.length !== S.lobbyN) SFX.cue(list.length > S.lobbyN ? 'join' : 'leave'); S.lobbyN = list.length;
+        var ok = list.length >= 1;
+        $('startBtn').disabled = !ok;
+        $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'بانتظار اللاعبين';
+    }
+    $('roster').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') }); });
+    $('startBtn').onclick = function () { SFX.cue('start'); net.send({ t: 'start' }); };
+    // الصوت: كتم ومستوى (يتحفظ بالجهاز)
+    function paintVol() { $('volFill').style.width = (SFX.muted() ? 0 : Math.round(SFX.volume() * 100)) + '%'; $('sndBtn').firstChild.textContent = SFX.muted() ? '🔇' : '🔊'; }
+    $('sndBtn').onclick = function () { SFX.toggleMute(); paintVol(); };
+    $('volUp').onclick = function () { SFX.volume(SFX.volume() + 0.1); paintVol(); };
+    $('volDown').onclick = function () { SFX.volume(SFX.volume() - 0.1); paintVol(); };
+    paintVol();
+
+    // ---------------------------------------------------------------- المباراة
+    var TITLES = { count: 'جهّزوا جوالاتكم', memo: 'احفظوا الألوان!', paint: 'لوّنوا!', reveal: 'نتيجة الجولة', final: 'النتيجة النهائية' };
+    function online(id) { var p = S.room && S.room.players.filter(function (q) { return q.id === id; })[0]; return !!(p && p.online); }
+
+    function renderPlay() {
+        var G = S.G, k = G.stage.k;
+        $('rndTxt').innerHTML = k === 'final' ? 'خلصت المباراة' : 'الجولة <b>' + G.round + '</b> من ' + G.rounds;
+        var key = G.mid + ':' + G.stage.seq;
+        var box = $('stageBox');
+        if (key !== S.drawn) {
+            var wasK = S.drawnK; S.drawn = key; S.drawnK = k;
+            if (S.drawnOnce) stageSfx(k, wasK, G); S.drawnOnce = true;   // أول رسم بعد فتح الصفحة بدون صوت
+            if (box.classList.contains('revealing') && k !== 'reveal') leaveReveal(box);
+            if (k === 'count') box.innerHTML = '<div class="center"><div><div class="big-n" id="bigN"></div><div class="stage-t">' + TITLES.count + '</div><div class="stage-s">الشعار بيطلع بجوالاتكم بعد شوي</div></div></div>';
+            else if (k === 'memo') box.innerHTML = '<div class="center"><div><div class="eye" style="text-align:center">👀</div><div class="stage-t">' + TITLES.memo + '</div><div class="stage-s">الشعار ظاهر بجوالاتكم بألوانه الصحيحة، ركّزوا على كل درجة</div></div></div>';
+            else if (k === 'paint') box.innerHTML = '<div><div class="stage-t">🎨 ' + TITLES.paint + '</div><div class="stage-s">اضغط على كل جزء من الشعار واضبط لونه، وبعدها «خلصت»</div></div><div class="donecount" id="doneCount"></div><div class="progress" id="prog"></div><div class="actions"><button class="cta sm ghost" type="button" id="endPaint">إنهاء التلوين</button></div>';
+            else if (k === 'reveal') box.innerHTML = '<div class="rv"><div class="rv-ref" id="rvRef"></div><div class="rv-grid" id="rvGrid"></div></div><div class="actions"><button class="cta sm" type="button" id="nextBtn">' + (G.round >= G.rounds ? 'النتيجة النهائية' : 'الجولة الجاية') + '</button></div>';
+            else if (k === 'final') box.innerHTML = '<div class="winbox" id="winBox"></div><div class="ranks" id="ranks"></div><div class="actions"><button class="cta sm" type="button" id="againBtn">مباراة جديدة</button></div>';
+            var nb = $('nextBtn') || $('endPaint'); if (nb) nb.onclick = function () { SFX.cue('next'); net.send({ t: 'next', seq: S.G.stage.seq }); };
+            if ($('againBtn')) $('againBtn').onclick = function () { net.send({ t: 'again' }); };
+        }
+        if (k === 'paint') renderProgress(G);
+        box.classList.toggle('revealing', k === 'reveal'); document.body.classList.toggle('revealing', k === 'reveal');
+        if (k === 'reveal') renderReveal(G);
+        if (k === 'final') { renderFinal(G); reportPoints(G); }
+        tickClock();
+    }
+
+    // صوت كل مرحلة: الحفظ، التلوين، نهاية الوقت والكشف، والفوز
+    function stageSfx(k, was, G) {
+        if (k === 'memo') SFX.cue('go');
+        else if (k === 'paint') SFX.cue('paint');
+        else if (k === 'reveal') {
+            var allDone = G.players.length && G.players.every(function (p) { return p.done; });
+            if (was === 'paint' && !allDone) { SFX.cue('timeup'); setTimeout(function () { SFX.cue('reveal'); }, 420); } else SFX.cue('reveal');
+        }
+        else if (k === 'final' && G.result && G.result.winners.length) { SFX.cue('win'); setTimeout(function () { SFX.cue('cheer'); }, 450); }
+    }
+    function renderProgress(G) {
+        var n = G.logo ? G.logo.n : 0, done = 0, total = 0;
+        $('prog').innerHTML = G.players.map(function (p) {
+            if (!online(p.id) && !p.painted && !p.done) return '';
+            total++; if (p.done) done++;
+            var dots = ''; for (var i = 0; i < n; i++) dots += '<i class="' + (i < p.painted ? 'on' : '') + '"></i>';
+            return '<div class="pp' + (p.done ? ' done' : '') + '"><span class="nm">' + esc(p.name) + '</span>' + (p.done ? '<span class="ok">✓</span>' : '<span class="dots">' + dots + '</span>') + '</div>';
+        }).join('');
+        $('doneCount').innerHTML = 'خلصوا <b>' + done + '</b> من ' + total;
+        var dk = G.mid + ':' + G.round; if (S.doneKey === dk && done > S.doneN) SFX.cue('done'); S.doneKey = dk; S.doneN = done;
+    }
+
+    function rankRows(list, valOf, sub) {
+        var pos = 0, prev = null;
+        return list.map(function (p, i) {
+            var v = valOf(p); if (v !== prev) { pos = i + 1; prev = v; }
+            var cls = pos <= 3 ? ' g' + pos : '';
+            return '<div class="rk' + cls + '" style="animation-delay:' + Math.min(i, 12) * 0.05 + 's"><span class="pos">' + (pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos) + '</span><span class="nm">' + esc(p.name) + '</span><span class="bar"><i data-w="' + sub(p).w + '" style="width:0"></i></span><span class="pct">' + sub(p).t + '</span></div>';
+        }).join('');
+    }
+    function growBars() { requestAnimationFrame(function () { requestAnimationFrame(function () { document.querySelectorAll('.rk .bar i[data-w]').forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; }); }); }); }
+    function fmt(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
+
+    // الانتقال من النتيجة للجولة الجاية: نسخة من البطاقات مكانها تختفي بنعومة
+    function leaveReveal(box) {
+        var rv = box.querySelector('.rv'); if (!rv) return;
+        var r = rv.getBoundingClientRect(), g = rv.cloneNode(true);
+        g.className = 'rv rv-ghost'; g.querySelectorAll('[id]').forEach(function (e) { e.removeAttribute('id'); });
+        g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+        document.body.appendChild(g); RV.key = '';
+        setTimeout(function () { g.remove(); }, 1400);
+    }
+    // ---------------------------------------------------------------- بطاقات نتيجة الجولة
+    // SVG الشعار وكل منطقة (data-r) بلونها؛ اللي ما تلوّن يبقى أبيض بحدود (نفس الجوال)
+    function logoSvg(svg, fills) {
+        var d = document.createElement('div'); d.innerHTML = svg || '';
+        var el = d.querySelector('svg'); if (!el) return '';
+        el.querySelectorAll('[data-r]').forEach(function (e) {
+            var f = fills && fills[e.getAttribute('data-r')];
+            if (f) e.style.fill = f;
+            else { e.style.fill = '#efeff3'; e.style.stroke = '#26222f'; e.style.strokeWidth = '1.5px'; e.style.vectorEffect = 'non-scaling-stroke'; }
+        });
+        el.removeAttribute('width'); el.removeAttribute('height');
+        return el.outerHTML;
+    }
+    function scoreColor(v) { return 'hsl(' + Math.round(Math.max(0, Math.min(100, v)) * 1.25) + ',85%,62%)'; }
+    // صورة اللاعب: صورة حسابه، وإلا وجه شخصيته، وإلا أول حرف من اسمه
+    function avatarHtml(p) {
+        var rp = (S.room && S.room.players.filter(function (q) { return q.id === p.id; })[0]) || {};
+        var face = S.stage3d && S.stage3d.avatarSVG ? S.stage3d.avatarSVG({ id: p.id, name: rp.name || p.name, cl: rp.cl }) : null;
+        var ch = esc((Array.from(String(p.name || '?').trim())[0] || '?').toUpperCase());
+        var fb = face || ch;
+        if (rp.av) return '<img src="' + esc(rp.av) + '" alt="" referrerpolicy="no-referrer" data-fb="' + esc(fb) + '">';
+        return fb;
+    }
+    // مقاس البطاقات مرن: نجرّب كل عدد أعمدة ونختار أكبر مقاس يتسع فيه الكل بدون تمرير ولا تراكب،
+    // وبعد الرسم نقيس طول البطاقة الفعلي (الخطوط لها حد أدنى) ونعيد الحساب لين يثبت
+    function fitCards() {
+        var g = $('rvGrid'); if (!g) return;
+        var n = g.children.length; if (!n) return;
+        var rv = g.parentNode; rv.classList.toggle('many', n > 16);
+        var gap = n > 30 ? 6 : n > 16 ? 8 : 12; g.style.setProperty('--gap', gap + 'px');
+        var W = g.clientWidth, H = g.clientHeight, best = { w: 0, c: 1 };
+        function apply(w, c) {
+            g.classList.toggle('tiny', w < 170);
+            g.classList.toggle('mini', w < 140);
+            g.style.gridTemplateColumns = 'repeat(' + c + ', ' + w + 'px)';
+            Array.prototype.forEach.call(g.children, function (el) { el.style.setProperty('--w', w + 'px'); });
+            var rows = Math.ceil(n / c), h = g.firstChild.offsetHeight;
+            return { h: h, fits: rows * h + gap * (rows - 1) <= H && c * w + gap * (c - 1) <= W };
+        }
+        // عدد الأعمدة: من القليل للكثير، وأول عدد يتسع فيه الكل (بالقياس الفعلي) هو الأكبر مقاساً
+        var wOf = function (c) { return Math.max(60, Math.floor(Math.min((W - gap * (c - 1)) / c, 420))); };
+        for (var c = 1; c <= n; c++) {
+            best = { w: wOf(c), c: c };
+            if (apply(best.w, c).fits) break;
+        }
+        // صفوف متوازنة: نفس عدد الصفوف بأقل أعمدة (14 = صفين × 7 بدل 11 + 3)، والمقاس يكبر لو فيه مجال
+        var rows = Math.ceil(n / best.c), bc = Math.ceil(n / rows);
+        if (bc < best.c) { var bw = wOf(bc); while (bw > best.w && !apply(bw, bc).fits) bw -= 2; best = { w: Math.max(bw, best.w), c: bc }; }
+        for (var k = 0; k < 60 && best.w > 60 && !apply(best.w, best.c).fits; k++) best.w -= 2;   // ضمان أخير
+    }
+    addEventListener('resize', fitCards);
+    // التقييم ينكتب حرف حرف (كل حرف ينط مكانه) ومؤشر يومض، وبالنهاية علامة %
+    function typeScore(el, v) {
+        if (!el) return;
+        if (el._typeT) clearTimeout(el._typeT);
+        var chars = Array.from(fmt(v)).concat(['%']), i = 0;
+        el.innerHTML = '<span class="caret"></span>';
+        (function next() {
+            if (!el.isConnected) return;
+            var caret = el.querySelector('.caret'), ch = chars[i++];
+            var sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = ch;
+            if (ch === '%') sp.style.cssText = 'font-size:.6em;font-weight:700;opacity:.8';
+            el.insertBefore(sp, caret); SFX.cue('type');
+            if (i >= chars.length && v >= 80) SFX.cue('great');
+            if (i < chars.length) el._typeT = setTimeout(next, 95);
+            else el._typeT = setTimeout(function () { if (caret) caret.remove(); }, 650);
+        })();
+    }
+    // قصاصات ألوان تطلع من بطاقة الأول
+    function confetti(card) {
+        if (!card.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var r = card.getBoundingClientRect(), box = document.createElement('div'), cols = ['#f87171', '#fbbf24', '#4ade80', '#60a5fa', '#c084fc', '#f472b6'], html = '';
+        box.className = 'rv-confetti'; box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
+        for (var i = 0; i < 34; i++) {
+            var a = Math.random() * Math.PI * 2, dist = 80 + Math.random() * Math.max(120, r.width * 0.7);
+            html += '<i style="background:' + cols[i % cols.length] + ';--x:' + Math.round(Math.cos(a) * dist) + 'px;--y:' + Math.round(Math.sin(a) * dist * 0.7 - 40) + 'px;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;animation-delay:' + (Math.random() * 0.15).toFixed(2) + 's"></i>';
+        }
+        box.innerHTML = html; document.body.appendChild(box);
+        setTimeout(function () { box.remove(); }, 1700);
+    }
+    var RV = { key: '', timers: [] };
+    function renderReveal(G) {
+        var lg = G.logo || {}, key = 'v' + G.mid + G.round;
+        var list = G.players.filter(function (p) { return p.last != null; }).sort(function (a, b) { return b.last - a.last; });
+        if (RV.key === key) {   // وصل لون متأخر بعد نهاية الوقت: نحدّث بطاقة صاحبه بس
+            list.forEach(function (p) {
+                var c = document.querySelector('.rc[data-id="' + CSS.escape(p.id) + '"]'); if (!c || c.getAttribute('data-s') === String(p.last)) return;
+                c.setAttribute('data-s', p.last); c.style.setProperty('--sc', scoreColor(p.last));
+                c.querySelector('.rc-logo').innerHTML = logoSvg(lg.svg, p.paint); typeScore(c.querySelector('.rc-pct b'), p.last);
+            });
+            return;
+        }
+        RV.key = key; RV.timers.forEach(clearTimeout); RV.timers = [];
+        $('rvRef').innerHTML = '<div class="rv-refimg">' + logoSvg(lg.svg, lg.colors) + '</div><div class="rv-reft"><span>الشعار الأصلي</span><b>' + esc(lg.name || '') + '</b><em>نتيجة الجولة ' + G.round + ' من ' + G.rounds + '</em></div>';
+        var n = list.length, step = n > 1 ? Math.min(0.35, 5 / n) : 0, pos = 0, prev = null;
+        $('rvGrid').innerHTML = list.map(function (p, i) {
+            if (p.last !== prev) { pos = i + 1; prev = p.last; }
+            var d = 0.4 + i * step, top = pos === 1 && p.last > 0;   // تطلع بنفس الترتيب: الأعلى تقييم أول
+            return '<div class="rc' + (top ? ' g1' : '') + '" data-id="' + esc(p.id) + '" data-s="' + p.last + '" data-d="' + d + '" style="--i:' + i + ';--d:' + d + 's;--sc:' + scoreColor(p.last) + '">' +
+                '<div class="rc-top"><span class="rc-av">' + avatarHtml(p) + '</span><span class="rc-pos">' + (top ? '👑' : pos) + '</span></div>' +
+                '<div class="rc-info"><div class="rc-nm" title="' + esc(p.name) + '">' + esc(p.name) + '</div>' +
+                '<div class="rc-pct"><b></b></div></div>' +
+                '<div class="rc-logo">' + logoSvg(lg.svg, p.paint) + '</div></div>';
+        }).join('');
+        $('rvGrid').querySelectorAll('.rc-av img').forEach(function (im) { im.onerror = function () { this.parentNode.innerHTML = this.getAttribute('data-fb'); }; });
+        fitCards();
+        $('rvGrid').querySelectorAll('.rc').forEach(function (c) {
+            var d = +c.getAttribute('data-d');
+            RV.timers.push(setTimeout(function () { SFX.cue('card'); }, d * 1000));
+            RV.timers.push(setTimeout(function () { typeScore(c.querySelector('.rc-pct b'), +c.getAttribute('data-s')); }, (d + 0.62) * 1000));
+            if (c.classList.contains('g1')) RV.timers.push(setTimeout(function () { SFX.cue('crown'); confetti(c); }, (d + 1.05) * 1000));
+        });
+    }
+    function renderFinal(G) {
+        var key = 'f' + G.mid; if ($('ranks').getAttribute('data-k') === key) return;
+        $('ranks').setAttribute('data-k', key);
+        var byId = {}; G.players.forEach(function (p) { byId[p.id] = p; });
+        var w = G.result.winners.map(function (id) { return byId[id] && byId[id].name; }).filter(Boolean);
+        $('winBox').innerHTML = w.length ? '<div class="crown">👑</div><div class="wn">' + esc(w.join(' و ')) + '</div><div class="stage-s">' + (w.length > 1 ? 'تعادل بالمركز الأول' : 'أدق عين بالألوان') + ' · متوسط ' + fmt(byId[G.result.winners[0]].total / G.rounds) + '%</div>' : '<div class="stage-t">ما أحد لوّن 🎨</div>';
+        var list = G.result.ranking.map(function (id) { return byId[id]; }).filter(Boolean);
+        $('ranks').innerHTML = rankRows(list, function (p) { return p.total; }, function (p) { return { w: p.total / G.rounds, t: fmt(p.total) + '<span class="tot">متوسط ' + fmt(p.total / G.rounds) + '%</span>' }; });
+        growBars();
+    }
+
+    // نقاط المنصة (إلزامي): مرة وحدة لكل مباراة، للاعبين الموثّقين بتيك توك بس (الأسماء هنا يكتبها اللاعب بنفسه)
+    function reportPoints(G) {
+        if (S.reported === G.mid || !G.result) return;
+        S.reported = G.mid;
+        try { var done = JSON.parse(sessionStorage.getItem('cm-reported') || '[]'); if (done.indexOf(G.mid) >= 0) return; done.push(G.mid); sessionStorage.setItem('cm-reported', JSON.stringify(done.slice(-20))); } catch (e) { }
+        if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return;
+        var verified = G.players.filter(function (p) { return p.tiktok; });
+        if (!verified.length) return;
+        var pid = function (p) { return 'tiktok:' + p.tiktok; };
+        window.AGPAuth.reportMatchPoints({
+            players: verified.map(function (p) { return { id: pid(p), name: p.name }; }),
+            winnerIds: verified.filter(function (p) { return G.result.winners.indexOf(p.id) >= 0; }).map(pid),
+            teamGame: false,
+            durationMs: Math.max(0, (G.endedAt || NET.now()) - G.startedAt)
+        });
+    }
+
+    // الوقت: من وقت الخادم عشان يتزامن مع الجوالات
+    function tickClock() {
+        var G = S.G; if (!G || !G.stage) return;
+        var st = G.stage, ms = st.ends ? Math.max(0, st.ends - NET.now()) : 0, len = st.ends ? st.ends - st.at : 0;
+        var sec = Math.ceil(ms / 1000);
+        if (st.k === 'count') { var b = $('bigN'); if (b && b.textContent !== String(Math.max(1, sec))) { b.textContent = Math.max(1, sec); SFX.cue('count'); } }
+        // آخر 5 ثواني من التلوين: تكتكة كل ثانية
+        var sk = G.mid + st.seq + ':' + sec;
+        if (st.k === 'paint' && st.ends && sec > 0 && sec <= 5 && S.tickKey !== sk) { S.tickKey = sk; SFX.cue('tick'); }
+        var show = st.ends && st.k !== 'count';
+        $('clock').classList.toggle('off', !show);
+        if (!show) return;
+        $('clockN').textContent = sec;
+        $('clock').classList.toggle('low', sec <= 5 && st.k === 'paint');
+        $('clockArc').setAttribute('stroke-dashoffset', (276.5 * (1 - (len ? ms / len : 0))).toFixed(1));
+    }
+    setInterval(tickClock, 200);
+
+    $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
+    $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
+    $('exitYes').onclick = function () {
+        net.send({ t: 'close' }); NET.hostSession(null);
+        setTimeout(function () { location.href = '../../games.html'; }, 250);
+    };
+})();
+</script>
+</body>
+</html>
