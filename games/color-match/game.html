@@ -146,7 +146,7 @@ body.has3d .rk { grid-template-columns: 34px minmax(0,1fr) 92px; }
 body.has3d .rk .bar { display: none; }
 
 /* بطاقات نتيجة الجولة: فوق الشعار الأصلي، وتحته بطاقة لكل لاعب (صورته، الشعار بألوانه، نسبة التطابق)
-   تطلع وحدة وحدة من الأقل للأعلى، والأول يطلع آخر شي بإطار ذهبي */
+   مرتّبة من الأعلى تقييم للأقل (من اليمين وفوق) وتطلع بنفس الترتيب، والأول بإطار ذهبي */
 .rv { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(10px,1.8vh,18px); }
 .rv-ref { flex: none; display: flex; align-items: center; gap: clamp(14px,1.6vw,22px); padding: 12px 22px 12px 14px; border-radius: 24px; background: rgba(18,12,26,.78); border: 1.5px solid rgba(253,230,138,.45); box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 40px rgba(251,191,36,.12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: popIn .5s ease both; }
 .rv-refimg { width: clamp(96px, 17vh, 180px); aspect-ratio: 1; padding: 10px; box-sizing: border-box; border-radius: 18px; background: #fbfaf6; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
@@ -159,26 +159,25 @@ body.has3d .rk .bar { display: none; }
 .rv.many .rv-ref { padding: 8px 16px 8px 10px; border-radius: 18px; }
 .rv.many .rv-refimg { width: clamp(64px, 11vh, 110px); padding: 6px; border-radius: 12px; }
 .rv.many .rv-reft b { font-size: clamp(18px,1.8vw,26px); }
-.rc { --w: 180px; position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--w) * .04); padding: calc(var(--w) * .07) calc(var(--w) * .06) calc(var(--w) * .06); box-sizing: border-box; border-radius: calc(var(--w) * .12); background: linear-gradient(180deg, rgba(36,26,52,.8), rgba(14,10,22,.82)); border: 1.5px solid rgba(255,255,255,.16); box-shadow: 0 14px 34px rgba(0,0,0,.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: rcIn .6s cubic-bezier(.2,1.3,.4,1) both; animation-delay: var(--d, 0s); }
+/* بطاقة لاعب بالطول، صلبة بلون ناعم: صورته، اسمه، تقييمه، والشعار اللي لوّنه — كلها بعمود واحد */
+.rc { --w: 180px; position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--w) * .045); padding: calc(var(--w) * .08) calc(var(--w) * .07) calc(var(--w) * .08); box-sizing: border-box; border-radius: calc(var(--w) * .1); background: linear-gradient(180deg, #fbf9ff 0%, #ece6f8 100%); border: max(1.5px, calc(var(--w) * .012)) solid #ffffff; box-shadow: 0 0 0 1px rgba(120,100,170,.25), 0 calc(var(--w) * .06) calc(var(--w) * .14) rgba(10,6,20,.45), inset 0 -3px 0 rgba(120,100,170,.12); color: #2a2140; animation: rcIn .6s cubic-bezier(.2,1.3,.4,1) both; animation-delay: var(--d, 0s); }
 @keyframes rcIn { from { opacity: 0; transform: translateY(26px) scale(.85) rotateX(30deg); } }
-/* صورة اللاعب كبيرة بالنص، وحولها حلقة بلون نسبته، وشارة المركز على طرفها */
 .rc-top { position: relative; width: calc(var(--w) * .5); aspect-ratio: 1; flex: none; }
-.rc-av { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2a2236; box-shadow: 0 0 0 max(2px, calc(var(--w) * .022)) var(--sc, #cdbffb), 0 6px 16px rgba(0,0,0,.5); font: 800 calc(var(--w) * .22) 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
+.rc-av { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #d9d0ee; box-shadow: 0 0 0 max(2px, calc(var(--w) * .025)) #fff, 0 0 0 max(3px, calc(var(--w) * .04)) var(--sc, #b9a8f5), 0 4px 12px rgba(60,40,100,.3); font: 800 calc(var(--w) * .22) 'IBM Plex Sans Arabic', sans-serif; color: #4b3a78; }
 .rc-av img, .rc-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rc-pos { position: absolute; bottom: -4%; inset-inline-end: -10%; min-width: calc(var(--w) * .17); height: calc(var(--w) * .17); padding: 0 3px; box-sizing: border-box; border-radius: 99px; display: grid; place-items: center; background: #1c1528; border: max(1.5px, calc(var(--w) * .012)) solid rgba(255,255,255,.35); font: 800 max(10px, calc(var(--w) * .09))/1 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
-.rc-nm { width: 100%; text-align: center; font: 800 max(11px, calc(var(--w) * .115))/1.3 'IBM Plex Sans Arabic', sans-serif; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* تحت: الشعار بألوانه ونسبة التطابق جنبه */
-.rc-row { width: 100%; display: flex; align-items: center; gap: calc(var(--w) * .05); }
-.rc-logo { width: 50%; flex: none; aspect-ratio: 1; padding: calc(var(--w) * .035); box-sizing: border-box; border-radius: calc(var(--w) * .07); background: #fbfaf6; }
-.rc-pct { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 1px; direction: ltr; font: 800 max(12px, calc(var(--w) * .15))/1 'IBM Plex Sans Arabic', sans-serif; color: var(--sc, #fff); font-variant-numeric: tabular-nums; }
-.rc-pct small { font-size: .55em; font-weight: 700; opacity: .85; }
-.rc.g1 { border-color: rgba(253,224,71,.9); background: linear-gradient(180deg, rgba(92,66,16,.82), rgba(22,14,10,.85)); box-shadow: 0 0 0 2px rgba(253,224,71,.35), 0 0 36px rgba(251,191,36,.45), 0 14px 34px rgba(0,0,0,.45); }
-.rc.g1 .rc-av { box-shadow: 0 0 0 max(2px, calc(var(--w) * .025)) #fcd34d, 0 0 22px rgba(251,191,36,.6); }
-.rc.g1 .rc-pos { background: linear-gradient(180deg, #fde68a, #f59e0b); border-color: #fff7d6; animation: popIn .5s ease both; animation-delay: var(--d2, 0s); }   /* التاج مكان المركز */
-.rv-grid.tiny .rc { gap: 3px; padding: 5px 4px 4px; border-radius: 10px; }
-.rv-grid.tiny .rc-logo { border-radius: 5px; padding: 2px; }
+.rc-pos { position: absolute; bottom: -6%; inset-inline-end: -12%; min-width: calc(var(--w) * .18); height: calc(var(--w) * .18); padding: 0 3px; box-sizing: border-box; border-radius: 99px; display: grid; place-items: center; background: #4b3a78; border: max(1.5px, calc(var(--w) * .014)) solid #fff; font: 800 max(10px, calc(var(--w) * .095))/1 'IBM Plex Sans Arabic', sans-serif; color: #fff; }
+.rc-nm { width: 100%; margin-top: calc(var(--w) * .02); text-align: center; font: 800 max(11px, calc(var(--w) * .12))/1.25 'IBM Plex Sans Arabic', sans-serif; color: #2a2140; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-pct { display: flex; align-items: baseline; justify-content: center; gap: 1px; direction: ltr; padding: calc(var(--w) * .02) calc(var(--w) * .09); border-radius: 99px; background: var(--sc, #b9a8f5); font: 800 max(12px, calc(var(--w) * .13))/1.15 'IBM Plex Sans Arabic', sans-serif; color: #1f1630; font-variant-numeric: tabular-nums; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); }
+.rc-pct small { font-size: .6em; font-weight: 700; opacity: .8; }
+.rc-logo { width: 84%; flex: none; aspect-ratio: 1; margin-top: calc(var(--w) * .01); padding: calc(var(--w) * .05); box-sizing: border-box; border-radius: calc(var(--w) * .07); background: #fff; box-shadow: 0 0 0 1px rgba(120,100,170,.18), 0 2px 6px rgba(60,40,100,.12); }
+.rc.g1 { background: linear-gradient(180deg, #fffaf0 0%, #fbe7b4 100%); box-shadow: 0 0 0 1px rgba(214,158,46,.55), 0 0 30px rgba(251,191,36,.45), 0 calc(var(--w) * .06) calc(var(--w) * .14) rgba(10,6,20,.45); }
+.rc.g1 .rc-av { box-shadow: 0 0 0 max(2px, calc(var(--w) * .025)) #fff, 0 0 0 max(3px, calc(var(--w) * .045)) #f5c542, 0 4px 14px rgba(180,120,20,.35); }
+.rc.g1 .rc-pos { background: linear-gradient(180deg, #fde68a, #f59e0b); animation: popIn .5s ease both; animation-delay: var(--d2, 0s); }   /* التاج مكان المركز */
+.rv-grid.tiny .rc { gap: 3px; padding: 6px 4px 5px; border-radius: 10px; }
+.rv-grid.tiny .rc-logo { border-radius: 5px; padding: 3px; }
 body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #play .stagebox.revealing > * { position: relative; z-index: 1; }
+#play .stagebox.revealing { max-width: none; }
 #play:has(.stagebox.revealing) .top { display: none; }   /* رقم الجولة صار ببطاقة الشعار الأصلي */
 </style>
 <link rel="stylesheet" href="cm-soft.css">
@@ -420,11 +419,14 @@ body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: n
             return { h: h, fits: rows * h + gap * (rows - 1) <= H && c * w + gap * (c - 1) <= W };
         }
         // عدد الأعمدة: من القليل للكثير، وأول عدد يتسع فيه الكل (بالقياس الفعلي) هو الأكبر مقاساً
+        var wOf = function (c) { return Math.max(30, Math.floor(Math.min((W - gap * (c - 1)) / c, 250))); };
         for (var c = 1; c <= n; c++) {
-            var w = Math.max(30, Math.floor(Math.min((W - gap * (c - 1)) / c, 250)));
-            best = { w: w, c: c };
-            if (apply(w, c).fits) return;
+            best = { w: wOf(c), c: c };
+            if (apply(best.w, c).fits) break;
         }
+        // صفوف متوازنة: نفس عدد الصفوف بأقل أعمدة (14 = صفين × 7 بدل 11 + 3)، والمقاس يكبر لو فيه مجال
+        var rows = Math.ceil(n / best.c), bc = Math.ceil(n / rows);
+        if (bc < best.c) { var bw = wOf(bc); while (bw > best.w && !apply(bw, bc).fits) bw -= 2; best = { w: Math.max(bw, best.w), c: bc }; }
         for (var k = 0; k < 60 && best.w > 30 && !apply(best.w, best.c).fits; k++) best.w -= 2;   // ضمان أخير
     }
     addEventListener('resize', fitCards);
@@ -446,14 +448,15 @@ body.has3d #play .stagebox > div.rv { max-width: none; padding: 0; background: n
         }
         RV.key = key; RV.timers.forEach(clearTimeout); RV.timers = [];
         $('rvRef').innerHTML = '<div class="rv-refimg">' + logoSvg(lg.svg, lg.colors) + '</div><div class="rv-reft"><span>الشعار الأصلي</span><b>' + esc(lg.name || '') + '</b><em>نتيجة الجولة ' + G.round + ' من ' + G.rounds + '</em></div>';
-        var n = list.length, step = n > 1 ? Math.min(0.55, 7 / n) : 0, pos = 0, prev = null;
+        var n = list.length, step = n > 1 ? Math.min(0.35, 5 / n) : 0, pos = 0, prev = null;
         $('rvGrid').innerHTML = list.map(function (p, i) {
             if (p.last !== prev) { pos = i + 1; prev = p.last; }
-            var d = 0.5 + (n - 1 - i) * step, top = pos === 1 && p.last > 0;
+            var d = 0.4 + i * step, top = pos === 1 && p.last > 0;   // تطلع بنفس الترتيب: الأعلى تقييم أول
             return '<div class="rc' + (top ? ' g1' : '') + '" data-id="' + esc(p.id) + '" data-s="' + p.last + '" data-d="' + d + '" style="--d:' + d + 's;--d2:' + (d + 0.5) + 's;--sc:' + scoreColor(p.last) + '' + '">' +
                 '<div class="rc-top"><span class="rc-av">' + avatarHtml(p) + '</span><span class="rc-pos">' + (top ? '👑' : pos) + '</span></div>' +
                 '<div class="rc-nm" title="' + esc(p.name) + '">' + esc(p.name) + '</div>' +
-                '<div class="rc-row"><div class="rc-logo">' + logoSvg(lg.svg, p.paint) + '</div><div class="rc-pct"><b>0</b><small>%</small></div></div></div>';
+                '<div class="rc-pct"><b>0</b><small>%</small></div>' +
+                '<div class="rc-logo">' + logoSvg(lg.svg, p.paint) + '</div></div>';
         }).join('');
         $('rvGrid').querySelectorAll('.rc-av img').forEach(function (im) { im.onerror = function () { this.parentNode.innerHTML = this.getAttribute('data-fb'); }; });
         fitCards();
