@@ -1008,6 +1008,8 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-phoenix-fire.png', display_name_ar: 'الفينيق الناري' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «الثعبان الأسود».
     { image_filename: 'frame-black-serpent.webp', display_name_ar: 'الثعبان الأسود (منح محدود)' },
+    // إطار متحرك (WebP، بدون صوت) — منح محدود من لوحة الأدمن.
+    { image_filename: 'frame-lion-storm.webp', display_name_ar: 'الأسد الصاعق (منح محدود)' },
     // إطار «سبايدر» (فيه تخصيص الاسم) — منح محدود، ضمن باكج «سبايدر».
     { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' }
 ].forEach(function (frame) {
