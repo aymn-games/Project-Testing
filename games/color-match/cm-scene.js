@@ -160,7 +160,7 @@ function dressPainter(rig, seed) {
     // ---- الكاب الموحّد: قبة بيضاء ملطّخة ألوان، ومظلّة لقدّام، وزر فوق
     const capM = new THREE.MeshStandardMaterial({ map: T.cap, roughness: 0.85 });
     const cap = new THREE.Group();
-    const rx = hs.x * 0.41, rz = hs.z * 0.43, ry = rx * 0.62;
+    const rx = hs.x * 0.38, rz = hs.z * 0.4, ry = rx * 0.62;
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, TAU, 0, Math.PI / 2), capM); dome.scale.set(rx, ry, rz); cap.add(dome);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 28, 1, true), capM); band.scale.set(rx, ry * 0.2, rz); band.position.y = -ry * 0.08; cap.add(band);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.025, 24, 1, false, -Math.PI / 2, Math.PI), M('#f1ede3', { roughness: 0.8 }));
@@ -614,7 +614,7 @@ export function createStage(container, getFrame, opts) {
             // كل رسّام يطلع جانبي من زاوية الكاميرا (وجهه ويد الفرشاة يبانون)، والحامل قدامه ولوحته مايلة للكاميرا
             list.forEach(p => {
                 const a = actors.get(p.id), s = a && a.home; if (!s) return;
-                a.tag.scale.set(1.45 * tk, 1.45 * tk * 112 / 512, 1); a.tag.position.y = 2.75;
+                a.tagK = 1.45 * tk; a.tag.position.y = 2.75;
                 let vx = s.x - wide.pos.x, vz = s.z - wide.pos.z; const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl;
                 let fx = -vz * 0.92 - vx * 0.4, fz = vx * 0.92 - vz * 0.4; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
                 a.paintSpot = new THREE.Vector3(s.x - fx * 0.52, s.y, s.z - fz * 0.52);
@@ -673,8 +673,11 @@ export function createStage(container, getFrame, opts) {
                 a.rig.sync();
             }
             a.rig.bones.Head.getWorldPosition(a.head);
+            // حجم اللافتة على قد بعدها عن الكاميرا (حجم ثابت تقريباً بالشاشة)، وباللقطات القريبة بس اسم اللي بالكادر
+            const near = shot.type !== 'wide', tk = Math.max(0.3, Math.min(a.tagK || 1.45, camPos.distanceTo(a.head) * 0.11));
+            a.tag.visible = !near || shot.id === a.id;
+            a.tag.scale.set(tk, tk * 112 / 512, 1);
         });
-        shot.t += dt;
         const fov = aimShot(dt);
         const k = 1 - Math.exp(-dt * (shot.t < 1.4 ? 2.6 : 4));
         camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
@@ -726,6 +729,7 @@ export function createStage(container, getFrame, opts) {
         raf = requestAnimationFrame(frame);
         const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
         perf(raw);
+        shot.t += Math.min(raw, 1);   // المخرج بالوقت الحقيقي (حتى لو الإطارات قليلة تتبدّل اللقطات بوقتها)
         let F = {};
         try { F = sync() || {}; animate(dt); } catch (e) { console.error(e); }
         // المساحة فوق (العنوان) وجنب (لوحة الترتيب): الصورة تنزل وتتزحزح شوي
