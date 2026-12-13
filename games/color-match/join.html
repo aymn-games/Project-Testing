@@ -107,8 +107,11 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 .logo-box svg { display: block; width: 100%; max-width: 300px; max-height: 34vh; height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); animation: pop .55s var(--spring) both; }
 .logo-box.sm svg { max-height: 22vh; }
 .logo-box [data-r] { transition: fill .14s var(--ease); cursor: pointer; }
-.logo-box .sel { stroke: #fff; stroke-width: 3px; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; animation: march .7s linear infinite; }
-@keyframes march { to { stroke-dashoffset: -12; } }
+/* الجزء المختار: الباقي يخفت شوي، والمختار يبقى بشكله الطبيعي مع توهج خفيف (ما نرسم خط فوقه عشان الأشكال الرفيعة ما تتشوّه) */
+#lbox.has-sel [data-r] { transition: fill .14s var(--ease), opacity .2s var(--ease); }
+#lbox.has-sel [data-r]:not(.sel) { opacity: .45; }
+#lbox .sel { animation: selGlow 1.4s ease-in-out infinite; }
+@keyframes selGlow { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
 .logo-name { text-align: center; font-size: 24px; font-weight: 700; margin-top: 14px; letter-spacing: -.3px; }
 
 /* أجزاء الشعار: أزرار سميكة بلمعة */
@@ -375,7 +378,10 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
                 '<div class="done-wrap"><button class="btn go" id="doneBtn" type="button">خلصت ✓</button></div></div>';
             if (lg.colors) $('lref').appendChild(logoSvg(lg.svg, lg.colors));
             paintLogo(G); bindPicker(); setTab(S.tab); selectRegion(S.sel);
-            $('doneBtn').onclick = function () { flush(); net.send({ t: 'done', round: S.G.round }); };
+            $('doneBtn').onclick = function () {
+                if (S.G.me && S.G.me.done) { net.send({ t: 'undone', round: S.G.round }); S.G.me.done = false; syncPaint(S.G); }   // يرجع يعدّل ما دام الوقت باقي
+                else { flush(); net.send({ t: 'done', round: S.G.round }); }
+            };
             syncPaint(G);
         } else if (k === 'reveal') {
             var me = G.me || {}, last = me.last;
@@ -413,7 +419,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         el.addEventListener('click', function (e) { var t = e.target.closest('[data-r]'); if (t) selectRegion(+t.getAttribute('data-r')); });
         markSel();
     }
-    function markSel() { document.querySelectorAll('#lbox [data-r]').forEach(function (e) { e.classList.toggle('sel', +e.getAttribute('data-r') === S.sel); }); }
+    function markSel() { var b = $('lbox'); if (b) b.classList.toggle('has-sel', canPaint()); document.querySelectorAll('#lbox [data-r]').forEach(function (e) { e.classList.toggle('sel', +e.getAttribute('data-r') === S.sel); }); }
     function renderSwatches() {
         var G = S.G, lg = G.logo, h = '';
         for (var r = 0; r < lg.n; r++) {
@@ -529,8 +535,9 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
     function syncPaint(G) {
         var done = !!(G.me && G.me.done), card = $('paintCard'); if (!card) return;
         card.classList.toggle('locked', done);
-        $('doneBtn').disabled = done;
-        $('doneBtn').textContent = done ? 'تم! انتظر الباقين…' : 'خلصت ✓';
+        $('doneBtn').classList.toggle('go', !done); $('doneBtn').classList.toggle('alt', done);
+        $('doneBtn').textContent = done ? 'تم ✓ · اضغط لو تبي تعدّل' : 'خلصت ✓';
+        markSel();
     }
 
     // الوقت من وقت الخادم

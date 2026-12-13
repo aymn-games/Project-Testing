@@ -122,6 +122,12 @@ function createGame(roster, settings, deps) {
         checkAllDone();
         return true;
     }
+    /** اللاعب يرجع يعدّل بعد «خلصت» ما دام وقت التلوين باقي. */
+    function unmarkDone(pid, round) {
+        if (!G.stage || G.stage.k !== 'paint' || round !== G.round || !G.done[pid]) return false;
+        delete G.done[pid];
+        return true;
+    }
     function checkAllDone() {
         if (!G.stage || G.stage.k !== 'paint') return;
         var online = G.players.filter(function (p) { return isOnline(p.id); });
@@ -158,7 +164,7 @@ function createGame(roster, settings, deps) {
     }
 
     startRound();
-    return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, checkAllDone: checkAllDone, addPlayer: addPlayer, view: view };
+    return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, unmarkDone: unmarkDone, checkAllDone: checkAllDone, addPlayer: addPlayer, view: view };
 }
 
 module.exports = { createGame: createGame, pickLogos: pickLogos, logoById: logoById, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LOGOS: LOGOS };

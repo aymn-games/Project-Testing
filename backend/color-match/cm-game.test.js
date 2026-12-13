@@ -236,3 +236,16 @@ test('الصعوبة: نفس اللون ياخذ نسبة أعلى بالسهل 
     assert.ok(lvl.easy > lvl.normal && lvl.normal > lvl.hard, JSON.stringify(lvl));
     assert.equal(Color.colorScore('#DA291C', '#DA291C', Color.LEVELS.hard), 100);
 });
+
+test('بعد «خلصت» يقدر يرجع يعدّل ما دام وقت التلوين باقي', function () {
+    var x = mk(2, { rounds: 1 });
+    toStage(x, 'paint');
+    assert.equal(x.g.unmarkDone('p0', 1), false);                  // ما ضغط خلصت
+    assert.ok(x.g.markDone('p0', 1));
+    assert.equal(x.g.paint('p0', 1, 0, '#112233'), false);         // مقفول
+    assert.ok(x.g.unmarkDone('p0', 1));
+    assert.ok(x.g.paint('p0', 1, 0, '#112233'));
+    assert.ok(x.g.markDone('p0', 1)); assert.ok(x.g.markDone('p1', 1));
+    assert.equal(x.g.G.stage.k, 'reveal');                          // الكل خلص
+    assert.equal(x.g.unmarkDone('p0', 1), false);
+});

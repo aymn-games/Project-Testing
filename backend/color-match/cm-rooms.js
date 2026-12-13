@@ -166,6 +166,10 @@ function createHub(deps) {
                 room = c.code && rooms[c.code];
                 if (room && room.game && c.role === 'player' && room.game.markDone(c.id, Number(m.round))) room.dirty = true;
                 return;
+            case 'undone':
+                room = c.code && rooms[c.code];
+                if (room && room.game && c.role === 'player' && room.game.unmarkDone(c.id, Number(m.round))) room.dirty = true;
+                return;
         }
         // أوامر المذيع
         room = hostOf(c); if (!room) return;
