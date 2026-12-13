@@ -583,6 +583,8 @@ const ROSTER = RR.readJSON(RR.keys.roster, null);
 const GIFTS = RR.gifts();
 if(!SETUP||!SETUP.keyword) location.replace('index.html'); else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 const PLAYERS = RR.readJSON(RR.keys.players, {});
+// فيديو الفوز الافتراضي: يشتغل تلقائياً مع شاشة الفوز لكل فائز (فيديو الفائز الخاص، لو عنده، يتقدّم عليه)
+const RR_WIN_VIDEO = '../../assets/win-videos/dance.mp4';
 const EV={miss:['استهداف فاشل','#fbbf24'],kill:['إقصاء','#f87171'],timeout:['انتهاء الوقت','#fb923c'],manual:['إقصاء يدوي','#f87171'],reduce:['تخفيض القلوب','#fb923c'],join:['انضمام','#60a5fa'],revive:['إرجاع','#34d399'],support:['رجوع بالدعم','#34d399']};
 const SEG=['#6d28d9','#312e81','#8b5cf6','#1e1b4b'];
 const ini=n=>[...(n||'')].find(c=>/[^\s_\d]/.test(c))||'';
@@ -848,7 +850,7 @@ class Component extends DCLogic {
     const seg=(k,opts)=>opts.map(([v,l])=>({label:l,pick:()=>setD(k,v),bg:d[k]===v?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:d[k]===v?'#fff':'#a8a3b5'}));
     const row=(o)=>({hint:null,isText:false,isNum:false,isSeg:false,isToggle:false,...o});
     const q=norm(s.q), list=s.players.filter(p=>(s.filter==='all'||(s.filter==='alive'?p.alive:!p.alive))&&(!q||norm(p.name).includes(q))).sort((x,y)=>x.num-y.num);
-    const h=React.createElement, vid=s.phase==='win'&&win?this.reg.winVideo(win.name):null;
+    const h=React.createElement, vid=s.phase==='win'&&win?(this.reg.winVideo(win.name)||RR_WIN_VIDEO):null;
     // فيديو الفوز: يحاول التشغيل بالصوت، ولو منعه المتصفح يكمل بدون صوت · يتوقف عند الضغط على أي زر
     const winVideoEl=vid?h('video',{key:'wv'+(s.winRun||0),src:vid,autoPlay:true,loop:true,playsInline:true,
       ref:el=>{ this._wv=el; if(!el||el._armed) return; el._armed=true; el.muted=false; const pl=el.play(); if(pl&&pl.catch) pl.catch(()=>{ el.muted=true; el.play().catch(()=>{}); }); },
