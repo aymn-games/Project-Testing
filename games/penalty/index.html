@@ -719,6 +719,137 @@
         $('fx').innerHTML = html;
     })();
 
+    /* ---- التحكم عن بعد (js/agp-remote-control.js): كل خيارات الشاشة — الوضعين، إعدادات «في بثي»،
+       وبـ«ضد بث آخر»: إعدادات الدعوة، إرسال دعوة (من القائمة أو بالبحث)، دخول مباشر، قبول/رفض، إلغاء، فريق الخصم والانسحاب ---- */
+    (function attachRemote() {
+        var AGP = window.AymanGamesPlatform || {}, RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var soloView = function () { return !state.gate && state.view === 'solo' && !guestMode(); };
+        var hostView = function () { return !state.gate && state.view === 'versus' && !guestMode(); };
+        var hostEdit = function () { return hostView() && !openOut(); };
+        var guestEdit = function () { var j = guestMode(); return !state.gate && !!j && j.status !== 'ready'; };
+        var save = function () { if (SHARED) SHARED.save(state.solo); try { localStorage.setItem(SOLO_KEY, JSON.stringify(state.solo)); } catch (e) {} renderSolo(); };
+        var lobbyOpts = []; for (var sec = LOBBY_MIN; sec <= LOBBY_MAX; sec += LOBBY_STEP) lobbyOpts.push(sec);
+        var matchRows = function (when) { return [
+            { key: 'roundMinutes', type: 'choice', label: 'وقت الجولة', options: MINUTES.map(function (m) { return m + ' دقائق'; }), section: 'المباراة' },
+            { key: 'rounds', type: 'choice', label: 'عدد الجولات', options: ROUND_COUNTS.map(roundsText), section: 'المباراة', hint: 'الفائز اللي ياخذ أغلب الجولات' },
+            { key: 'lobbySec', type: 'choice', label: 'وقت انتظار اللوبي', options: lobbyOpts.map(lobbyText), section: 'المباراة', hint: 'تقدر تبدأ المباراة قبل ما يخلص' },
+            { key: 'shotSec', type: 'choice', label: 'وقت الركلة', options: SHOT_SECS.map(function (n) { return n + ' ثانية'; }), section: 'المباراة' }
+        ].map(function (r) { r.when = when; return r; }); };
+        var soloRows = [
+            { key: 'team1', type: 'text', label: 'اسم الفريق الأول', rc: ['الفريق1'], section: 'الفريقين', hint: 'كلمة الدخول 1', placeholder: 'الفريق 1' },
+            { key: 'team2', type: 'text', label: 'اسم الفريق الثاني', rc: ['الفريق2'], section: 'الفريقين', hint: 'كلمة الدخول 2', placeholder: 'الفريق 2' },
+            { key: 'followersOnly', type: 'choice', label: 'المسموح لهم بالدخول', options: ['المتابعين فقط', 'الجميع'], section: 'الفريقين' }
+        ].map(function (r) { r.when = soloView; return r; }).concat(matchRows(soloView));
+        // نفس صفوف «ضد بث آخر» (state.settings) — تنقفل بعد إرسال الدعوة مثل الشاشة
+        var hostRows = [
+            { key: 'team1', type: 'text', label: 'اسم فريقك', rc: ['فريقي'], section: 'فريقك', hint: 'فاضي = اسم حسابك', placeholder: 'اسم حسابك', when: hostEdit },
+            { key: 'followersOnly', type: 'choice', label: 'المسموح لهم بالدخول', rc: ['دخول فريقي'], options: ['المتابعين فقط', 'الجميع'], section: 'فريقك', when: hostEdit }
+        ].concat(matchRows(hostEdit).map(function (r) { r.rc = [r.label + ' (التحدي)']; return r; }));
+        var guestRows = [
+            { key: 'team2', type: 'text', label: 'اسم فريقك', rc: ['فريقي بالتحدي'], section: 'فريقك', hint: 'فاضي = اسم حسابك', placeholder: 'اسم حسابك', when: guestEdit },
+            { key: 'followersOnly', type: 'choice', label: 'المسموح لهم بالدخول', rc: ['دخول فريقي بالتحدي'], options: ['المتابعين فقط', 'الجميع'], section: 'فريقك', when: guestEdit }
+        ];
+        var getter = function (obj) { return function (k) { var v = obj()[k];
+            if (k === 'followersOnly') return v ? 0 : 1;
+            if (k === 'roundMinutes') return Math.max(0, MINUTES.indexOf(v));
+            if (k === 'rounds') return Math.max(0, ROUND_COUNTS.indexOf(v));
+            if (k === 'shotSec') return Math.max(0, SHOT_SECS.indexOf(v));
+            if (k === 'lobbySec') return Math.max(0, lobbyOpts.indexOf(v));
+            return v || ''; }; };
+        var setter = function (obj, after) { return function (k, v) { var o = obj();
+            if (k === 'team1' || k === 'team2') o[k] = String(v || '').slice(0, 24);
+            else if (k === 'followersOnly') o.followersOnly = v === 0;
+            else if (k === 'roundMinutes') o.roundMinutes = MINUTES[v];
+            else if (k === 'rounds') o.rounds = ROUND_COUNTS[v];
+            else if (k === 'shotSec') o.shotSec = SHOT_SECS[v];
+            else if (k === 'lobbySec') o.lobbySec = lobbyOpts[v];
+            after(); }; };
+        // المرشّحين للدعوة: نفس قائمة الشاشة (ينتظرون خصم + فاضين + يلعبون الحين) + نتائج البحث
+        var cands = function () {
+            var out = [], seen = {};
+            var add = function (u, kind) { if (!u || !u.customId || seen[u.customId] || u.busy) return; seen[u.customId] = 1; out.push({ u: u, kind: kind, label: (u.name || u.tiktok) + ' @' + (u.tiktok || u.customId) + (kind === 'join' ? ' · ينتظر خصم' : '') }); };
+            (state.lobby.waiting || []).forEach(function (u) { add(u, 'join'); });
+            (state.lobby.idle || []).forEach(function (u) { add(u, 'invite'); });
+            liveList().forEach(function (u) { add(u, 'invite'); });
+            (state.results || []).forEach(function (u) { add(u, 'invite'); });
+            return out;
+        };
+        var findBy = function (list, arg, lab) { var q = RC.norm(arg); if (!q) return null;
+            return list.find(function (x) { return RC.norm(lab(x)) === q; }) || list.find(function (x) { return RC.norm(lab(x)).indexOf(q) === 0; }) || list.find(function (x) { return RC.norm(lab(x)).indexOf(q) >= 0; }); };
+        var incoming = function () { return state.incoming.filter(function (inv) { return inv.game === GAME; }); };
+        var invLabel = function (inv) { return inv.other.name + ' @' + inv.other.tiktok; };
+        var clickTop = function (sel) { var el = $('top-grid').querySelector(sel); if (!el || el.disabled) return false; el.click(); return true; };
+        // قبول/رفض من الجوال: نفس زر الدعوة بالضبط، بس الخطأ (لو الخادم رفض) يطلع بالجوال بدل نافذة alert
+        // على جهاز البث — نافذة تنتظر الستريمر نفسه يضغط «حسناً» وهو بعيد عن الجهاز.
+        var rcErr = null;
+        var respondRemote = function (inv, accept) {
+            var el = $('top-grid').querySelector('[data-act="' + (accept ? 'accept' : 'decline') + '"][data-id="' + inv.id + '"]');
+            if (!el || el.disabled) return false;
+            el.disabled = true; rcErr = null;
+            A.challengeRespond(inv.id, accept).then(function (r) {
+                if (!(r && r.success)) rcErr = { msg: ERRORS[r && r.error] || 'تعذّر الرد على الدعوة.', until: Date.now() + 15000 };
+                if (accept && r && r.success) { state.guest = { team2: '', followersOnly: false }; msgLocked = false; }
+                poll(true);
+            });
+            return true;
+        };
+        RC.attach({ game: 'penalty', page: 'بلنتي — الإعدادات',
+            status: function () {
+                if (state.gate) return 'سجّل دخولك أول';
+                if (rcErr && Date.now() < rcErr.until) return '⚠️ ' + rcErr.msg;
+                var o = openOut(), j = guestMode(), t = MODE_TEXT[state.view] || '';
+                if (j) return 'تحدي ' + j.other.name + ' · ' + (j.status === 'ready' ? 'جاهز ✓ بانتظار المنشئ' : 'جهّز فريقك');
+                if (o) return 'دعوتك لـ ' + o.other.name + ' · ' + ({ pending: 'بانتظار الرد', setup: 'يجهّز إعداداته', ready: 'جاهز ✓ — ادخل اللوبي' }[o.status] || o.status);
+                return t + (incoming().length ? ' · ✉ عندك ' + incoming().length + ' دعوة' : '');
+            },
+            commands: [
+                { names: ['في بثي', 'بثي'], label: 'في بثك', desc: 'جمهورك ينقسم فريقين', icon: '📺', when: function () { return !state.gate && state.view === 'choose'; }, run: function () { setView('solo'); return 'في بثك'; } },
+                { names: ['ضد بث', 'تحدي'], label: 'مباراة بين بثين', desc: 'تدعو ستريمر ثاني', icon: '⚔️', when: function () { return !state.gate && state.view === 'choose'; }, run: function () { setView('versus'); return 'مباراة بين بثين'; } },
+                { names: ['رجوع'], label: 'رجوع للخيارين', icon: '↩', when: function () { return !$('back').classList.contains('hidden'); }, run: function () { $('back').click(); return 'رجوع'; } },
+                { names: ['اللوبي', 'ابدأ', 'ابدا'], get label() { return $('cta').textContent || 'الدخول للوبي'; }, tone: 'primary', icon: '▶',
+                  when: function () { return !$('cta-wrap').classList.contains('hidden'); },
+                  run: function () { if ($('cta').disabled) return { ok: false, msg: $('cta-msg').textContent || 'الزر مقفول الحين' }; $('cta').click(); return $('cta').textContent; } },
+                { names: ['ادخل المباراة', 'المباراة الجارية'], label: 'ادخل المباراة الجارية', tone: 'primary', icon: '●', when: function () { return !!state.activeMatch; },
+                  run: function () { var a = $('top-grid').querySelector('a.btn.ok'); if (!a) return { ok: false, msg: 'ما فيه مباراة جارية' }; setTimeout(function () { location.href = a.getAttribute('href'); }, 400); return 'جارٍ فتح المباراة'; } },
+                // الدعوات الواردة
+                { names: ['قبول', 'اقبل'], args: '<اسم الستريمر>', label: 'قبول دعوة', icon: '✅', tone: 'primary', section: 'دعوات وصلتك',
+                  when: function () { return !state.gate && !guestMode() && incoming().length > 0; }, pick: function () { return incoming().map(invLabel); },
+                  run: function (arg) { var list = incoming(), inv = list.length === 1 && !String(arg || '').trim() ? list[0] : findBy(list, arg, invLabel);
+                      if (!inv) return { ok: false, msg: 'ما لقيت دعوة من هذا الستريمر' };
+                      return respondRemote(inv, true) ? 'قبلت دعوة ' + inv.other.name : { ok: false, msg: 'الدعوة ما عادت متاحة' }; } },
+                { names: ['رفض', 'ارفض'], args: '<اسم الستريمر>', label: 'رفض دعوة', icon: '✖', tone: 'danger', section: 'دعوات وصلتك',
+                  when: function () { return !state.gate && !guestMode() && incoming().length > 0; }, pick: function () { return incoming().map(invLabel); },
+                  run: function (arg) { var list = incoming(), inv = list.length === 1 && !String(arg || '').trim() ? list[0] : findBy(list, arg, invLabel);
+                      if (!inv) return { ok: false, msg: 'ما لقيت دعوة من هذا الستريمر' };
+                      return respondRemote(inv, false) ? 'رفضت دعوة ' + inv.other.name : { ok: false, msg: 'الدعوة ما عادت متاحة' }; } },
+                // دعوتك
+                { names: ['الغاء الدعوة', 'إلغاء الدعوة'], label: 'إلغاء الدعوة', icon: '✖', tone: 'danger', confirm: 'تلغي الدعوة؟', section: 'دعوتك',
+                  when: function () { return !guestMode() && !!openOut(); }, run: function () { var o = openOut(); return clickTop('[data-cancel]') ? 'ألغيت دعوة ' + o.other.name : { ok: false, msg: 'ما فيه دعوة مفتوحة' }; } },
+                { names: ['اخفاء', 'إخفاء'], label: 'إخفاء الدعوة', icon: '🙈', section: 'دعوتك',
+                  when: function () { return !!$('top-grid').querySelector('[data-dismiss]'); }, run: function () { return clickTop('[data-dismiss]') ? 'تم' : { ok: false, msg: 'ما فيه شي يتخفى' }; } },
+                // ادعُ خصمك
+                { names: ['بحث', 'ابحث'], label: 'بحث بالـID أو اليوزر', section: 'ادعُ خصمك', ui: { type: 'text', placeholder: 'يوزر تيك توك أو ID', get: function () { return state.query || ''; } },
+                  when: hostEdit,
+                  run: function (arg) { var q = String(arg || '').trim(); state.tab = 'search'; renderHost(); search(q);
+                      return q.length < 2 ? 'اكتب حرفين على الأقل' : 'جاري البحث عن «' + q + '» — بعدها «إرسال دعوة»'; } },
+                { names: ['دعوة', 'ادع', 'ارسل دعوة'], args: '<اسم الستريمر>', label: 'إرسال دعوة / دخول مباشر', icon: '✉', tone: 'primary', section: 'ادعُ خصمك',
+                  when: function () { return hostView() && !state.busy; }, pick: function () { return cands().map(function (c) { return c.label; }); },
+                  run: function (arg) {
+                      var c = findBy(cands(), arg, function (x) { return x.label; });
+                      if (!c) return { ok: false, msg: 'ما لقيت هذا الستريمر — ابحث عنه أول' };
+                      if (c.kind === 'join') { joinDirect(c.u.customId, c.u.game); return 'دخول مباشر لمباراة ' + c.u.name; }
+                      if (openOut()) return { ok: false, msg: 'عندك دعوة مفتوحة — ألغها أول' };
+                      sendInvite(c.u.customId); return 'جاري إرسال الدعوة لـ ' + (c.u.name || c.u.tiktok); } },
+                { names: ['تحديث'], label: 'تحديث القائمة', icon: '🔄', section: 'ادعُ خصمك', when: hostView, run: function () { loadLive(); return 'تم تحديث البثوث'; } },
+                // الخصم بعد القبول
+                { names: ['انسحاب', 'انسحب'], label: 'انسحاب من المباراة', icon: '🏳', tone: 'danger', confirm: 'تنسحب من المباراة؟', section: 'فريقك',
+                  when: function () { return !!guestMode(); },
+                  run: function () { var j = guestMode(); A.challengeRespond(j.id, false).then(function () { state.joined = null; poll(true); }); return 'انسحبت من مباراة ' + j.other.name; } }
+            ].concat(RC.matchSettings(soloRows, { get: getter(function () { return state.solo; }), set: setter(function () { return state.solo; }, save) }))
+             .concat(RC.matchSettings(hostRows, { get: getter(function () { return state.settings; }), set: setter(function () { return state.settings; }, renderHost) }))
+             .concat(RC.matchSettings(guestRows, { get: getter(function () { return state.guest; }), set: setter(function () { return state.guest; }, renderMain) })) });
+    })();
+
     if (!A || !A.getToken || !A.getToken()) { setGate('login'); return; }
     try {
         var cu = A.getCachedUser ? A.getCachedUser() : null;

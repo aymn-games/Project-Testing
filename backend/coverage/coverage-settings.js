@@ -50,7 +50,8 @@ var LIVE = ['parts', 'rounds', 'hintSec', 'voteSec', 'guessSec'];
 
 // خيارات اللعب الثابتة: ما تطلع بالشاشة، وتاخذ قيمها الافتراضية (الخادم يقبلها بس للاختبارات)
 var HIDDEN = [
-    { k: 'mode', t: 'pick', d: 'different', o: [{ v: 'different' }, { v: 'blank' }] },
+    // برا السالفة ما توصله أي كلمة: يعرف بس إنه برا السالفة (النمط الوحيد — أي قيمة قديمة محفوظة ترجع له)
+    { k: 'mode', t: 'pick', d: 'blank', o: [{ v: 'blank' }] },
     { k: 'cat', t: 'pick', d: 'all', o: Words.CATEGORY_OPTIONS },
     { k: 'finalGuess', t: 'bool', d: true },
     { k: 'batchSize', t: 'num', min: 1, max: 5, step: 1, d: 3 }

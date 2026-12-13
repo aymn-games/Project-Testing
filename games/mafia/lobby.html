@@ -245,6 +245,26 @@
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
     $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
     $('exitYes').onclick = function () { net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 200); };
+
+    /* ---- التحكم عن بعد (js/agp-remote-control.js): رقم الروم والعدد + البدء والإقصاء والخروج ---- */
+    var RC = AGP && AGP.remoteControl;
+    if (RC && typeof RC.attach === 'function') {
+        var players = function () { return S.room ? S.room.players : []; };
+        var vrp = function () { return document.querySelector('.vrp-go'); };
+        RC.attach({ game: 'mafia', page: 'المافيا — اللوبي',
+            status: function () { return S.code ? 'روم ' + S.code + ' · ' + players().length + (S.room && S.room.settings.maxPlayers ? ' / ' + S.room.settings.maxPlayers : '') + ' لاعب' : 'جاري فتح الروم…'; },
+            commands: [
+                { names: ['ابدأ', 'ابدا'], get label() { return $('startTxt').textContent || 'ابدأ المباراة'; }, tone: 'primary', icon: '▶', when: function () { return !!S.room && !vrp(); },
+                  run: function () { if ($('startBtn').disabled) return { ok: false, msg: $('startTxt').textContent }; $('startBtn').click(); return isVillage() ? 'اختر الأدوار من الشاشة' : 'بدأت المباراة'; } },
+                { names: ['وزع', 'وزّع الأدوار'], label: 'وزّع الأدوار', tone: 'primary', icon: '🌙', when: function () { return !!vrp(); },
+                  run: function () { var b = vrp(); if (b.disabled) { var e = document.querySelector('.vrp-err'); return { ok: false, msg: e ? e.textContent : 'الأدوار ما تكفي' }; } b.click(); return 'توزّعت الأدوار'; } },
+                { names: ['اقصاء', 'إقصاء', 'طرد'], args: '<اسم>', label: 'إقصاء لاعب', desc: 'يطلع من الروم', tone: 'danger', when: function () { return players().length > 0; },
+                  pick: function () { return players().map(function (p) { return p.name; }); },
+                  run: function (arg) { var q = RC.norm(arg), l = players(), p = l.filter(function (x) { return RC.norm(x.name) === q; })[0] || l.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
+                    if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; net.send({ t: 'kick', id: p.id }); return 'انقصى ' + p.name; } },
+                { names: ['خروج', 'اغلاق'], label: 'إغلاق الروم والخروج', tone: 'danger', confirm: 'تقفل الروم ويطلع كل اللاعبين؟', run: function () { $('exitYes').click(); return 'انقفل الروم'; } }
+            ] });
+    }
 })();
 </script>
 </body>

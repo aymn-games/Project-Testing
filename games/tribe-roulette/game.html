@@ -568,8 +568,75 @@ class Component extends DCLogic {
     this.q=[]; this.everIn=new Set(this.state.players); this.startMatch();
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(n=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(n)); }catch(e){} });
-    TR.connect(); this.unsub=TR.onComment(p=>this.onComment(p)); this.unsubGift=TR.onGift(p=>this.onGift(p)); }
-  componentWillUnmount(){ this._gridRO?.disconnect(); removeEventListener('resize',this.fit); cancelAnimationFrame(this._raf); cancelAnimationFrame(this._fr); clearTimeout(this._jp); clearTimeout(this._at); clearInterval(this._ti); clearTimeout(this._kt); clearTimeout(this._rt); clearTimeout(this._lt); clearTimeout(this._tt); this.unsub?.(); this.unsubGift?.(); }
+    TR.connect(); this.unsub=TR.onComment(p=>this.onComment(p)); this.unsubGift=TR.onGift(p=>this.onGift(p)); this.attachRemote(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['الكل','المتابعون فقط'], DK=['قبائل','أعلام دول','أكلات شعبية'], MODE=['روليت','سكرول'], ES=['20','25','30','40'], OT=['يُقصى صاحب الدور','يتخطى دوره فقط'], GN=GIFTS.map(g=>g.name);
+    const save=()=>{ try{ const S=this.state; Object.assign(CFG,{mode:S.mode==='scroll'?'سكرول':'روليت',elimSec:String(S.elimSec),onTimeout:S.onTimeout==='skip'?'يتخطى دوره فقط':'يُقصى صاحب الدور',friendOn:!!S.friendOn,supOn:!!S.supOn,supId:S.supType,supCount:S.supCount});
+      TR.writeJSON(TR.keys.setup,CFG); }catch(e){} };
+    const set=(p)=>this.setState(p,save);
+    const rows=[
+      {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'الكلمة المفتاحية للدخول'},
+      {section:'الدخول',key:'maxPlayers',rc:['الحد الأقصى'],type:'number',label:'الحد الأقصى لعدد اللاعبين',min:2,max:200,step:1},
+      {section:'الدخول',key:'who',rc:['مين يدخل'],type:'choice',label:'مين يقدر يدخل؟',options:WHO},
+      {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'أي لاعب جديد يكتب الكلمة يدخل المباراة مباشرة'},
+      {section:'المباراة',key:'deck',rc:['نوع البطاقات'],type:'choice',label:'نوع البطاقات',options:DK,note:'من المباراة الجاية'},
+      {section:'المباراة',key:'mode',rc:['شكل الاختيار'],type:'choice',label:'شكل الاختيار',options:MODE,note:'بين الأدوار'},
+      {section:'المباراة',key:'elimSec',rc:['موقت الإقصاء'],type:'choice',label:'موقّت الإقصاء (ثانية)',options:ES,note:'من الدور الجاي'},
+      {section:'المباراة',key:'onTimeout',rc:['عند انتهاء الوقت'],type:'choice',label:'عند انتهاء الوقت',options:OT},
+      {section:'المباراة',key:'auto',rc:['اللف التلقائي'],type:'toggle',label:'اللف التلقائي'},
+      {section:'المباراة',key:'vol',rc:['الصوت'],type:'number',label:'مستوى الصوت',min:0,max:10,step:1},
+      {section:'الرجوع للعبة',key:'friendOn',rc:['إنعاش صديق'],type:'toggle',label:'إنعاش صديق',hint:'لو توقفت العجلة على نفس الاسم مرتين متتاليتين، يرجّع أحد المُقصين'},
+      {section:'الرجوع للعبة',key:'supOn',rc:['الإنعاش بالدعم'],type:'toggle',label:'الإنعاش عن طريق الدعم',hint:'المُقصى يرجع إذا أرسل الهدية المختارة'},
+      {section:'الرجوع للعبة',key:'supType',rc:['هدية الإنعاش'],type:'choice',label:'هدية الإنعاش',options:GN,when:()=>this.state.supOn},
+      {section:'الرجوع للعبة',key:'supCount',rc:['عدد مرات الإنعاش'],type:'number',label:'كم مرة يقدر يرجع',min:1,max:10,step:1,when:()=>this.state.supOn}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; switch(k){ case 'keyword': return CFG.keyword||''; case 'maxPlayers': return this.maxPlayers(); case 'who': return CFG.who==='المتابعون فقط'?1:0; case 'autoJoin': return !!S.autoJoin;
+        case 'deck': return Math.max(0,DK.indexOf(CFG.deck)); case 'mode': return S.mode==='scroll'?1:0; case 'elimSec': return Math.max(0,ES.indexOf(String(S.elimSec))); case 'onTimeout': return S.onTimeout==='skip'?1:0;
+        case 'auto': return !!S.auto; case 'vol': return S.vol??7; case 'friendOn': return !!S.friendOn; case 'supOn': return !!S.supOn; case 'supType': { const i=GIFTS.findIndex(g=>g.id===S.supType); return i<0?null:i; } case 'supCount': return S.supCount; } },
+      set:(k,v)=>{ const S=this.state;
+        if(k==='keyword'){ CFG.keyword=v; save(); } else if(k==='maxPlayers'){ CFG.maxPlayers=v; save(); } else if(k==='who'){ CFG.who=WHO[v]; save(); }
+        else if(k==='autoJoin') this.setAutoJoin(!!v);
+        else if(k==='deck'){ CFG.deck=DK[v]; save(); }
+        else if(k==='mode'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور'; set({mode:v?'scroll':'roulette',sIdx:null,sLanded:false,landedIdx:null}); }
+        else if(k==='elimSec') set({elimSec:+ES[v]}); else if(k==='onTimeout') set({onTimeout:v?'skip':'kick'});
+        else if(k==='auto'){ if(!!S.auto!==!!v) this.toggleAuto(); }
+        else if(k==='vol') this.setState({vol:v});
+        else if(k==='friendOn') set({friendOn:!!v,prevLanded:null}); else if(k==='supOn') set({supOn:!!v}); else if(k==='supType') set({supType:GIFTS[v].id}); else if(k==='supCount') set({supCount:v}); }
+    });
+    const find=(arg,list)=>{ const q=TR.norm(arg); return list.find(n=>TR.norm(n)===q)||list.find(n=>TR.norm(n).indexOf(q)===0); };
+    const resOn=()=>this.state.resOpen&&!this.state.resOpenOut;
+    this.rc=RC.attach({ game:'tribe-roulette', page:'شاشة اللعب', connect:TR.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state; return S.winOpen?'🏆 فاز '+(S.winner||''):resOn()?'🎯 '+S.landed+(S.revive?' يرجّع لاعب':' يختار بطاقة'):S.spinning?'العجلة تلف':'باقي '+S.players.length+' · مُقصى '+S.out.length; },
+      commands:[
+        { names:['لف','ابدأ','ابدا'], label:'لف العجلة', tone:'primary', when:()=>!this.busy(), run:()=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const err=RC.captureToast(this,()=>this.spin()); return err?{ok:false,msg:err}:'العجلة تلف'; } },
+        { names:['بطاقة'], args:'<رقم البطاقة>', label:'اختيار بطاقة (بدل صاحب الدور)', phone:false,
+          run:arg=>{ if(!resOn()) return {ok:false,msg:'مو وقت الاختيار'}; const i=RC.toInt(arg)-1, L=this.state.revive?this.revCands():(this.state.tribes||[]); if(!(i>=0&&i<L.length)) return {ok:false,msg:'رقم البطاقة غلط'}; this.pick(i); return 'انفتحت البطاقة '+(i+1); } },
+        { names:['تخطي'], label:'⏭️ تخطّي الدور', desc:'يقفل الاختيار بدون إقصاء', when:resOn, run:()=>{ this.endRes(); return 'انقفل الاختيار'; } },
+        { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب؟', pick:()=>this.state.players.slice(), when:()=>!this.state.winOpen,
+          run:arg=>{ const n=find(arg,this.state.players); if(!n) return {ok:false,msg:'ما لقيت اللاعب'}; this.setState(x=>({pending:[...x.pending.filter(y=>y!==n),n]}),()=>this.applyPending()); return this.busy()?'يُقصى '+n+' بعد انتهاء الدور':'انقصى '+n; } },
+        { names:['ارجاع'], args:'<اسم اللاعب>', label:'إرجاع لاعب مُقصى', pick:()=>this.state.out.slice(), when:()=>!this.state.winOpen&&this.state.out.length>0,
+          run:arg=>{ const n=find(arg,this.state.out); if(!n) return {ok:false,msg:'ما لقيت اللاعب'}; this.later(()=>{ if(this.state.out.includes(n)) this.revive(n,'manual'); }); return 'رجوع '+n; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>!!this.state.winOpen, run:()=>{ this.replaySame(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة', confirm:'ترجع لشاشة الإعدادات؟', when:()=>!!this.state.winOpen, run:()=>{ setTimeout(()=>this.newMatch(),600); return 'رجوع للإعدادات'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=TR.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['tribe-roulette'])
+  boardState(){ const S=this.state, rs=S.resOpen&&!S.resOpenOut;
+    let cover=null, main=null;
+    if(S.winOpen){ cover={icon:'🏆',title:'فاز '+(S.winner||''),sub:S.kills[S.winner]?'أقصى '+S.kills[S.winner]+' لاعب':'',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(S.spinning) main={cmd:'لف',label:'العجلة تلف…',disabled:true};
+    else if(!this.busy()) main={cmd:'لف',label:'لف العجلة',icon:'play'};
+    const cards=rs?(S.revive?this.revCands().map((n,i)=>({num:i+1,name:'لاعب مُقصى'})):(S.tribes||[]).map((t,i)=>({num:i+1,name:t.item.name,icon:t.item.icon||''}))):[];
+    return { kind:'tribe-roulette', phaseName:S.winOpen?'انتهت':rs?(S.revive?'💚 الإنعاش':'🎯 الاختيار'):S.spinning?'🎡 العجلة تلف':'باقي '+S.players.length, chip:rs||S.spinning?'live':S.winOpen?'over':'',
+      timer:rs?{left:(S.left||0)*1000,total:this.chooseSec()*1000}:null,
+      players:S.players.map(n=>({n,busy:n===S.landed&&(rs||S.spinning)?1:null,note:S.kills[n]?'أقصى '+S.kills[n]:''})).concat(S.out.map(n=>({n,out:true,note:'مُقصى'}))),
+      events:(S.log||[]).slice(0,25).map(e=>({k:e.type==='back'||e.type==='gift'||e.type==='join'?'ok':e.type==='kick'?'fail':'info',t:this.evText(e),at:e.time||''})),
+      cover, main, exit:'خروج',
+      data:{ chooser:rs?S.landed:'', revive:!!S.revive, deck:DECK.one, cards, landed:S.landed } }; }
+  componentWillUnmount(){ this.rc?.detach(); this._gridRO?.disconnect(); removeEventListener('resize',this.fit); cancelAnimationFrame(this._raf); cancelAnimationFrame(this._fr); clearTimeout(this._jp); clearTimeout(this._at); clearInterval(this._ti); clearTimeout(this._kt); clearTimeout(this._rt); clearTimeout(this._lt); clearTimeout(this._tt); this.unsub?.(); this.unsubGift?.(); }
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players); }
   tone(fr,d,type='sine',v=.15){ const vol=this.state.vol??7; if(this.props.sound===false||!vol) return; v*=vol/7; try{ const A=this._ac||(this._ac=new (window.AudioContext||window.webkitAudioContext)()); const o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.value=fr; g.gain.setValueAtTime(v,A.currentTime); g.gain.exponentialRampToValueAtTime(.001,A.currentTime+d); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime+d); }catch(e){} }
   av(n){ const a=n?this.reg.avatar(n):null; return {av:a||'',op:a?1:0}; }

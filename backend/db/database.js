@@ -890,6 +890,9 @@ ensureColumn('users', 'username_changed_at', 'INTEGER');
 // إعدادات الألعاب المشتركة للستريمر (كلمة الدخول + أسماء/كلمات الفريقين) —
 // JSON، راجع game-prefs/game-prefs-service.js. NULL = ما كتب شي بعد.
 ensureColumn('users', 'game_prefs', 'TEXT');
+// الألعاب المفضّلة (قلب بطاقة اللعبة بمكتبة الألعاب) — JSON مصفوفة معرّفات،
+// راجع favorites/favorites-service.js. NULL = ما فضّل شي.
+ensureColumn('users', 'favorite_games', 'TEXT');
 
 // تأكيد الإيميل (auth-service: sendSignupCode / sendEmailVerification /
 // verifyEmail). email_verified = 1 لما يأكّد صاحب الحساب الإيميل برمز.

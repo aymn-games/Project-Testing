@@ -2242,3 +2242,80 @@ function initSpaceBackground(){
 }
 
 initSpaceBackground();
+
+/* ---------------------------------------------------------------------
+   التحكم عن بعد (js/agp-remote-control.js): أوامر المضيف بس + المعلومات العامة
+   (الدور، التلميحات، الأصوات، النقاط). كلمة المضيف ومين الأمبوستر ما تطلع
+   بالجوال إلا بعد الكشف — زي ما تطلع للكل على الشاشة.
+--------------------------------------------------------------------- */
+(function attachRemote(){
+  const RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl;
+  if(!RC || typeof RC.attach !== "function") return;
+  const room = () => state.roomData, host = () => !!room() && state.isHost && !state.isSpectator;
+  const inGame = () => host() && (room().status === "game" || room().status === "final");
+  const inLobby = () => host() && !inGame();
+  const modalOn = () => !settingsModal.classList.contains("hidden");
+  const others = () => host() ? sortedPlayerIds(room()).filter(id => id !== state.playerId) : [];
+  const OPTS = { hintRounds: [[2, "مرتين"], [3, "3 مرات"]], hintTime: [[15, "15 ثانية"], [20, "20 ثانية"], [25, "25 ثانية"]], gameRounds: [[3, "3 جولات"], [5, "5 جولات"], [7, "7 جولات"]] };
+  const LBL = { hintRounds: "عدد التلميحات لكل لاعب", hintTime: "وقت التلميح", gameRounds: "عدد الجولات" };
+  // الإعدادات: بنافذة «غرفة جديدة» تتعدّل بالنافذة، وبغرفة الانتظار تنحفظ على الغرفة على طول
+  const rows = Object.keys(OPTS).map(k => ({ key: k, type: "choice", label: LBL[k], options: OPTS[k].map(o => o[1]), section: "إعدادات الغرفة",
+    when: () => (modalOn() && roomSettingsUI.mode === "create") || inLobby() }));
+  const curSettings = () => modalOn() ? roomSettingsUI.values : inLobby() ? getRoomSettings(room()) : DEFAULT_SETTINGS;
+  const evs = [];
+  function board(){
+    const r = room(); if(!inGame()) return null;
+    const g = r.g, t = now(), S = getRoomSettings(r), match = r.match || { round: 1, totals: {} }, totals = match.totals || {};
+    const name = id => playerName(r, id);
+    if(r.status === "final"){
+      const top = sortedPlayerIds(r).sort((a, b) => (totals[b] || 0) - (totals[a] || 0));
+      return { kind: "impostor", phaseName: "النتيجة النهائية", chip: "over", players: top.map(id => ({ n: name(id), badge: fmtPts(totals[id] || 0) })),
+        cover: { icon: "🏆", title: top.length ? name(top[0]) : "—", sub: top.length ? fmtPts(totals[top[0]] || 0) + " نقطة" : "" }, main: { cmd: "مباراة جديدة", label: "مباراة جديدة", icon: "play" }, exit: "غرفة الانتظار" };
+    }
+    if(!g) return null;
+    const revealed = g.phase === "reveal" && t >= g.revealAt;
+    const voted = Object.keys(g.votes || {}), counts = voteCounts(g.votes || {});
+    const hints = (g.hints || []).slice().reverse().map(h => ({ k: h.skipped ? "out" : "in", t: name(h.pid) + (h.skipped ? " — ما لمّح" : ": " + h.text) }));
+    const ph = g.voided ? "انتهت الجولة" : g.phase === "pre" ? "بطاقة الدور" : g.phase === "hints" ? "التلميح " + Math.min(g.hintRound, S.hintRounds) + " من " + S.hintRounds : g.phase === "voting" ? "التصويت" : revealed ? "كشف الأمبوستر" : "التصويت";
+    const cur = g.phase === "hints" ? g.order[g.turn] : null;
+    return { kind: "impostor", phaseName: "الجولة " + (match.round || 1) + " من " + S.gameRounds + " · " + ph, chip: "live",
+      timer: g.phase === "hints" && !g.turnSent && g.turnEndsAt ? { left: Math.max(0, g.turnEndsAt - t), total: S.hintTime * 1000 } : null,
+      players: g.order.filter(id => isPresent(r, id)).map(id => ({ n: name(id), on: id === cur,
+        badge: revealed && id === g.impId ? "🕵️ الأمبوستر" : g.phase === "voting" ? (g.votes[id] ? "✓ صوّت" : "") : revealed && counts[id] ? "🗳️" + counts[id] : id === cur ? "يلمّح" : "" })),
+      events: hints,
+      cover: revealed ? { icon: isCaught(g) ? "🎯" : "🕵️", title: "الأمبوستر: " + name(g.impId), sub: (isCaught(g) ? "انكشف" : "هرب") + (g.words ? " · كلمة المواطنين «" + g.words.c + "»" : "") + (g.guess ? " · خمّن «" + g.guess.text + "»" : "") }
+        : g.phase === "voting" ? { icon: "🗳️", title: "التصويت: مين الأمبوستر؟", sub: voted.length + " / " + eligibleVoters(r).length + " صوّتوا" }
+        : cur ? { icon: "💬", title: "دور " + name(cur), sub: "يكتب تلميح من جواله" } : { icon: "🃏", title: "كل لاعب يشوف دوره", sub: "بطاقة الدور على الجوال" },
+      main: g.points ? { cmd: "التالي", label: (match.round || 1) >= S.gameRounds ? "عرض الفائز" : "الجولة التالية", icon: "play" } : null,
+      exit: "خروج" };
+  }
+  RC.attach({ game: "impostor", page: "من الأمبوستر؟", board,
+    status: () => state.roomCode ? "غرفة " + state.roomCode + (room() ? " · " + sortedPlayerIds(room()).length + " لاعب" : "") + (host() ? "" : " · المضيف بس يتحكم") : "الرئيسية",
+    commands: [
+      { names: ["اسمك"], args: "<اسم>", label: "اسمك باللعبة", section: "الدخول", ui: { type: "text", get: () => $("#home-name").value, placeholder: "اكتب اسمك" }, when: () => !state.roomCode && !modalOn(),
+        run: a => { $("#home-name").value = String(a || "").trim().slice(0, 16); return "اسمك: " + $("#home-name").value; } },
+      { names: ["انشاء غرفة", "إنشاء غرفة"], label: "إنشاء غرفة", tone: "primary", icon: "＋", when: () => !state.roomCode && !modalOn(),
+        run: () => { if(!$("#home-name").value.trim()) return { ok: false, msg: "اكتب اسمك أول" }; $("#btn-create-room").click(); return "اختر إعدادات الغرفة"; } },
+      { names: ["تأكيد", "انشاء الغرفة"], get label(){ return $("#rs-confirm").textContent; }, tone: "primary", icon: "✓", when: () => modalOn(), run: () => { const l = $("#rs-confirm").textContent; $("#rs-confirm").click(); return l; } },
+      { names: ["الغاء"], label: "إلغاء", when: () => modalOn(), run: () => { Modal.close(settingsModal); return "انلغى"; } },
+      { names: ["ابدأ", "ابدا"], label: "ابدأ المباراة", tone: "primary", icon: "▶", when: () => inLobby() && !modalOn(),
+        run: () => { if(sortedPlayerIds(room()).length < 3) return { ok: false, msg: "تحتاج 3 لاعبين على الأقل للبدء" }; startMatch(); return "بدأت المباراة"; } },
+      { names: ["حذف", "طرد"], args: "<اسم>", label: "حذف لاعب", tone: "danger", confirm: "تحذف هذا اللاعب من الغرفة؟", when: () => host() && others().length > 0, pick: () => others().map(id => playerName(room(), id)),
+        run: a => { const q = RC.norm(a), ids = others(), id = ids.find(x => RC.norm(playerName(room(), x)) === q) || ids.find(x => RC.norm(playerName(room(), x)).indexOf(q) === 0);
+          if(!id) return { ok: false, msg: "ما لقيت هاللاعب" }; const n = playerName(room(), id); kickPlayer(id); Sound.sfx("skip"); return "انحذف " + n; } },
+      { names: ["تغيير الكلمة"], label: "تغيير الكلمة", icon: "🔄", when: () => inGame() && !$("#btn-reroll").classList.contains("hidden"), run: () => { $("#btn-reroll").click(); return "تغيّرت الكلمة"; } },
+      { names: ["التالي"], get label(){ const r = room(); return r && ((r.match || {}).round || 1) >= getRoomSettings(r).gameRounds ? "عرض الفائز" : "الجولة التالية"; }, tone: "primary", icon: "⏭",
+        when: () => inGame() && room().status === "game" && !!(room().g && room().g.points),
+        run: () => { const r = room(); if(((r.match || {}).round || 1) >= getRoomSettings(r).gameRounds){ showFinal(); return "الفائز"; } nextRound(); return "الجولة التالية"; } },
+      { names: ["انهاء المباراة", "اعرض الفائز"], label: "إنهاء المباراة وعرض الفائز", confirm: "تنهي المباراة الحين؟", when: () => inGame() && room().status === "game", run: () => { showFinal(); return "انتهت المباراة"; } },
+      { names: ["مباراة جديدة"], label: "مباراة جديدة", tone: "primary", icon: "↺", when: () => inGame() && room().status === "final", run: () => { startMatch(); return "مباراة جديدة"; } },
+      { names: ["غرفة الانتظار"], label: "رجوع لغرفة الانتظار", icon: "↩", get confirm(){ return room() && room().status === "final" ? "" : "ترجع الكل لغرفة الانتظار؟"; }, when: inGame, run: () => { backToRoom(); return "غرفة الانتظار"; } },
+      { names: ["الصوت"], get label(){ return Sound.muted ? "تشغيل الصوت" : "كتم الصوت"; }, icon: "🔊", when: inGame, run: () => { $("#btn-mute").click(); return Sound.muted ? "الصوت مكتوم" : "الصوت شغال"; } },
+      { names: ["خروج"], label: "مغادرة الغرفة", tone: "danger", confirm: "تطلع من الغرفة؟", when: () => !!state.roomCode && !state.isSpectator, run: () => { leaveMatch(); return "طلعت من الغرفة"; } }
+    ].concat(RC.matchSettings(rows, {
+      get: k => Math.max(0, OPTS[k].findIndex(o => o[0] === curSettings()[k])),
+      set: (k, v) => { const val = OPTS[k][v][0];
+        if(modalOn()){ roomSettingsUI.values[k] = val; renderRoomSettingsUI(); return; }
+        if(inLobby()) Backend.updateRoom(state.roomCode, { settings: { ...getRoomSettings(room()), [k]: val } }); }
+    })) });
+})();

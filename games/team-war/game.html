@@ -356,8 +356,84 @@ class Component extends DCLogic {
     return cards.map((c,i)=>({...c,n:i+1,icon:TW.emojiUrl(icons[i]),open:false,emo:c.kind==='pos'?POS_E[i%POS_E.length]:c.kind==='neg'?NEG_E[i%NEG_E.length]:SPECIAL[c.kind].emo})); }
 
   componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,scale:Math.min(innerWidth/1920,(innerHeight-80)/1000)}); addEventListener('resize',this.fit);
-    this._iv=setInterval(()=>this.tick(),1000); this.resetMatch(); TW.connect(); this.unsub=TW.onComment(p=>this.onComment(p)); }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._iv); this.unsub?.(); [this._rt,this._pt,this._jt,this._tt].forEach(clearTimeout); }
+    this._iv=setInterval(()=>this.tick(),1000); this.resetMatch(); TW.connect(); this.unsub=TW.onComment(p=>this.onComment(p)); this.attachRemote(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._iv); this.unsub?.(); this.rc?.detach(); [this._rt,this._pt,this._jt,this._tt].forEach(clearTimeout); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return;
+    const SIZE=['2 ضد 2','4 ضد 4','8 ضد 8','16 ضد 16','30 ضد 30'], START=['150','200','250','450','650'], TILES=['70','100'], TIMER=['20 ث','25 ث','30 ث','بدون مؤقت'];
+    const save=()=>{ try{ TW.writeJSON(TW.keys.setup,SETUP); }catch(e){} };
+    const idx=(opts,v)=>Math.max(0,opts.findIndex(o=>parseInt(o)===+v));
+    const teamSet=(k,f,v)=>this.setState(st=>({teams:{...st.teams,[k]:{...st.teams[k],[f]:v}}}));
+    const kwErr=(k,v)=>!v?'اكتب الكلمة':TW.norm(v)===TW.norm(this.state.teams[OTHER[k]].kw)?'الكلمة لازم تختلف بين الفريقين':'';
+    const rows=[
+      {section:'الفريق الأحمر',key:'redName',rc:['اسم الأحمر'],type:'text',label:'اسم الفريق',placeholder:'الفريق الأحمر'},
+      {section:'الفريق الأحمر',key:'redKw',rc:['كلمة الأحمر'],type:'text',label:'الكلمة المفتاحية للانضمام',placeholder:'مثلاً: أحمر'},
+      {section:'الفريق الأزرق',key:'blueName',rc:['اسم الأزرق'],type:'text',label:'اسم الفريق',placeholder:'الفريق الأزرق'},
+      {section:'الفريق الأزرق',key:'blueKw',rc:['كلمة الأزرق'],type:'text',label:'الكلمة المفتاحية للانضمام',placeholder:'مثلاً: أزرق'},
+      {section:'المباراة',key:'size',rc:['حجم الفريق'],type:'choice',label:'حجم الفريق',options:SIZE,note:'الحد لإدخال لاعبين جدد'},
+      {section:'المباراة',key:'start',rc:['نقاط البداية'],type:'choice',label:'نقاط البداية لكل فريق',options:START,note:'نقاط الفريقين تتعدّل بالفرق على طول'},
+      {section:'المباراة',key:'tiles',rc:['عدد المربعات'],type:'choice',label:'عدد المربعات',options:TILES,get note(){ return 'قبل «ابدأ» تتغيّر اللوحة، وبعدها من المباراة الجاية'; }},
+      {section:'المباراة',key:'timer',rc:['المؤقت'],type:'choice',label:'مؤقت اختيار المربع',options:TIMER,hint:'إذا خلص الوقت ينتقل الدور تلقائياً للي بعده',note:'من الدور الحالي'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const s=this.state; if(k==='redName'||k==='blueName') return s.teams[k.slice(0,-4)].name; if(k==='redKw'||k==='blueKw') return s.teams[k.slice(0,-2)].kw;
+        if(k==='size') return idx(SIZE,s.size); if(k==='start') return idx(START,s.start); if(k==='tiles') return idx(TILES,SETUP.tiles||s.count); if(k==='timer') return s.timer?idx(TIMER,s.timer):3; },
+      set:(k,v)=>{ const s=this.state;
+        if(k==='redName'||k==='blueName'){ teamSet(k.slice(0,-4),'name',v); SETUP[k]=v; }
+        else if(k==='redKw'||k==='blueKw'){ const t=k.slice(0,-2), e=kwErr(t,v); if(e) return e; teamSet(t,'kw',v); SETUP[k]=v; }
+        else if(k==='size'){ const n=parseInt(SIZE[v]); this.setState({size:n}); SETUP.size=n; }
+        else if(k==='start'){ const n=+START[v], d=n-s.start; this.setState(st=>({start:n,teams:{red:{...st.teams.red,pts:st.teams.red.pts+d},blue:{...st.teams.blue,pts:st.teams.blue.pts+d}}})); SETUP.start=n; }
+        else if(k==='tiles'){ const n=+TILES[v]; SETUP.tiles=n; if(!s.started) this.setState({count:n,tiles:this.makeTiles(n),last:null}); }
+        else if(k==='timer'){ const n=v===3?0:parseInt(TIMER[v]); this.setState(st=>({timer:n,left:n?Math.min(st.left||n,n):0})); SETUP.timer=n; }
+        save(); }
+    });
+    const all=()=>[...this.state.teams.red.players,...this.state.teams.blue.players];
+    const teamOf=n=>this.state.teams.red.players.includes(n)?'red':'blue';
+    const self=this;
+    this.rc=RC.attach({ game:'team-war', page:'شاشة اللعب', connect:TW.connect, board:()=>this.boardState(),
+      status:()=>{ const s=this.state; return (s.winner?'🏆 فاز '+s.teams[s.winner].name:!s.started?'جاهزين — بانتظار «ابدأ»':s.running?'دور '+(this.cur()||'')+' ('+s.teams[s.turn].name+')':'متوقفة مؤقتاً')+' — '+s.teams.red.name+' '+Math.max(0,s.teams.red.pts)+' : '+Math.max(0,s.teams.blue.pts)+' '+s.teams.blue.name; },
+      commands:[
+        { names:['ابدأ','ابدا','استئناف','ايقاف'], get label(){ const st=self.state; return !st.started?'ابدأ':st.running?'إيقاف مؤقت':'استئناف'; }, desc:'', tone:'primary', when:()=>!this.state.winner,
+          run:()=>{ const s=this.state; if(s.winner) return {ok:false,msg:'المباراة انتهت'}; this.toggleRun(); return !s.started?'بدأت المباراة':s.running?'توقفت مؤقتاً':'رجعت المباراة'; } },
+        { names:['مربع','افتح'], args:'<رقم المربع>', label:'فتح مربع', desc:'يفتح المربع باسم صاحب الدور (نفس ضغطة الستريمر)', phone:false,
+          run:arg=>{ const s=this.state, n=RC.toInt(arg); if(!s.running) return {ok:false,msg:s.started?'المباراة متوقفة':'اضغط ابدأ أول'}; if(s.reveal) return {ok:false,msg:'فيه بطاقة مفتوحة الحين'};
+            const t=s.tiles[n-1]; if(!t) return {ok:false,msg:'رقم المربع غلط'}; if(t.open) return {ok:false,msg:'المربع مفتوح'}; this.openTile(n); return 'انفتح المربع '+n; } },
+        { names:['طرد','اطرد','شيل'], args:'<اسم اللاعب>', label:'طرد لاعب', tone:'danger', confirm:'تطرد اللاعب من المباراة؟', pick:all, when:()=>!this.state.winner,
+          run:arg=>{ const q=TW.norm(arg), n=all().find(x=>TW.norm(x)===q)||all().find(x=>TW.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'};
+            const k=teamOf(n); if(this.state.teams[k].players.length<=1) return {ok:false,msg:'لازم يبقى لاعب واحد على الأقل بالفريق'}; this.kick(k,n); return 'انطرد '+n; } },
+        { names:['ادخال احمر'], label:'+ لاعب للأحمر', desc:'أول من يكتب كلمة الفريق بالشات', when:()=>!this.state.winner&&!this.state.join,
+          run:()=>{ if(this.state.teams.red.players.length>=this.state.size) return {ok:false,msg:'الفريق مكتمل'}; this.openJoin('red'); return 'بانتظار أول من يكتب «'+this.state.teams.red.kw+'»'; } },
+        { names:['ادخال ازرق'], label:'+ لاعب للأزرق', desc:'أول من يكتب كلمة الفريق بالشات', when:()=>!this.state.winner&&!this.state.join,
+          run:()=>{ if(this.state.teams.blue.players.length>=this.state.size) return {ok:false,msg:'الفريق مكتمل'}; this.openJoin('blue'); return 'بانتظار أول من يكتب «'+this.state.teams.blue.kw+'»'; } },
+        { names:['تأكيد الادخال'], label:'إدخال اللاعب', tone:'primary', when:()=>!!(this.state.join&&this.state.join.cand),
+          run:()=>{ const j=this.state.join; if(!j||!j.cand) return {ok:false,msg:'ما فيه لاعب للحين'}; const n=j.cand; this.confirmJoin(); return 'انضم '+n; } },
+        { names:['الغاء الادخال'], label:'إلغاء الإدخال', when:()=>!!this.state.join,
+          run:()=>{ clearTimeout(this._jt); this.shut('join',null); return 'انلغى الإدخال'; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>!!this.state.winner,
+          run:()=>{ this.renderVals().replaySame(); return 'مباراة جديدة بنفس اللاعبين'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (لاعبين جدد)', confirm:'ترجع لشاشة الإعدادات؟', when:()=>!!this.state.winner,
+          run:()=>{ setTimeout(()=>{ location.href='index.html'; },600); return 'رجوع للإعدادات'; } },
+        { names:['خروج'], label:'خروج', confirm:'تنهي المباراة وترجع للمنصة؟', run:()=>{ setTimeout(()=>{ location.href=TW.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← matchView / BOARDS['team-war'])
+  boardState(){ const s=this.state, cur=this.cur(), L=this.cardInfo(s.reveal||s.last), j=s.join;
+    const team=k=>({name:s.teams[k].name,color:k==='red'?T.red.c:T.blue.c,score:Math.max(0,s.teams[k].pts),sub:'الكلمة «'+s.teams[k].kw+'»',
+      players:s.teams[k].players.map(n=>{ const on=s.turn===k&&n===cur&&!s.winner; const a=this.reg.avatar(n)||''; return {n,img:/^https?:/.test(a)&&a.length<400?a:'',busy:on?1:null,note:on?'صاحب الدور':''}; })});
+    let cover=null, main=null;
+    if(s.winner) { cover={icon:'🏆',title:'فاز '+s.teams[s.winner].name,sub:Math.max(0,s.teams.red.pts)+' : '+Math.max(0,s.teams.blue.pts),big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(j) cover=j.cand?{icon:'👤',title:j.cand,sub:'كتب «'+s.teams[j.team].kw+'» — اضغط «إدخال اللاعب»'}:{icon:'⏳',title:'إدخال لاعب لـ'+s.teams[j.team].name,sub:'بانتظار أول من يكتب «'+s.teams[j.team].kw+'» بالشات'};
+    else if(!s.started) { cover={title:'جاهزين للمباراة',sub:'اضغط «ابدأ» تحت عشان يبدأ الدور والوقت'}; main={cmd:'ابدأ',label:'ابدأ',icon:'play'}; }
+    else if(s.running) main={cmd:'ابدأ',label:'إيقاف مؤقت',icon:'stop',tone:'stop'};
+    else { cover={icon:'⏸️',title:'المباراة متوقفة مؤقتاً',sub:'اضغط «استئناف»'}; main={cmd:'ابدأ',label:'استئناف',icon:'play'}; }
+    if(j&&j.cand) main={cmd:'تأكيد الادخال',label:'إدخال '+j.cand,icon:'play'};
+    return { kind:'team-war', phaseName:s.winner?'انتهت':!s.started?'جاهزين':s.running?'دور '+s.teams[s.turn].name:'متوقفة', chip:s.winner?'over':s.running?'live':'',
+      timer:s.started&&s.running&&s.timer&&!s.winner?{left:s.left*1000,total:s.timer*1000}:null,
+      teams:[team('blue'),team('red')], cover, main, exit:'خروج', // نفس ترتيب شاشة الستريمر: الأحمر يمين والأزرق يسار
+      data:{ cols:s.count===100?10:10, canPick:s.running&&!s.reveal&&!s.winner,
+        turn:cur&&!s.winner?{name:cur,team:s.teams[s.turn].name,color:T[s.turn].c}:null,
+        card:(s.reveal||s.last)?{label:L.label,val:L.val,text:L.text,cap:L.cap,c:L.c,now:!!s.reveal}:null,
+        tiles:s.tiles.map(t=>t.open?0:1) } }; }
   // نظام نقاط المنصة (CLAUDE.md): المشاركين = كل من لعب بأي فريق من بداية المباراة، والإرسال مرة واحدة عند الفوز
   resetMatch(){ this.matchStartedAt=null; this.reported=false; this.participants=new Set([...this.state.teams.red.players,...this.state.teams.blue.players]); }
   reportPoints(k){ if(this.reported) return; this.reported=true; const A=window.AGPAuth; if(!A||typeof A.reportMatchPoints!=='function') return;

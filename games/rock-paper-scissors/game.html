@@ -905,6 +905,58 @@
     }
     lobbyTags();
 
+    // ---------------------------------------------------------------- التحكم عن بعد (js/agp-remote-control.js)
+    // المواجهات بالجوال (النتيجة واللي اختار — والاختيار نفسه يطلع بعد الكشف)، أزرار كل مرحلة، ونفس الإعدادات
+    (function attachRemote() {
+        var RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var PH = { join: 'اللوبي', arrange: 'الترتيب', round: 'دور جديد', select: 'اختيار المواجهة', walk: 'المواجهة', count: 'استعداد', pick: 'اكتبوا اختياركم', shake: 'حجرة.. ورقة.. مقص!', reveal: 'الكشف', result: 'النتيجة', champion: 'البطل' };
+        var live = function () { return G.players.filter(function (p) { return !p.out; }); };
+        var evs = [], seenDone = {};
+        function side(d, id) {
+            var p = G.player(id) || {}, act = cur >= 0 && G.duels[cur] === d, shown = revealInfo[id];
+            var sub = (d.wins[id] || 0) + ' فوز' + (act && phase === 'pick' ? (d.picks[id] ? ' · ✓ اختار' : ' · ينتظر') : '') + (act && shown ? ' · ' + PICK[shown].e + ' ' + PICK[shown].n : '');
+            return { n: p.name || '؟', c: act ? '#9a6cf0' : '#5b5470', sub: sub, out: d.result === 'done' && d.loser === id };
+        }
+        function board() {
+            if (phase === 'join') { evs = []; seenDone = {}; return null; }
+            G.duels.forEach(function (d) { var k = d.a + '|' + d.b + '|' + G.round; if (d.result === 'done' && !seenDone[k]) { seenDone[k] = 1; var w = G.player(d.winner), l = G.player(d.loser);
+                evs.unshift({ k: 'out', t: (w ? w.name : '؟') + ' فاز على ' + (l ? l.name : '؟') + (d.how === 'kick' ? ' (إقصاء يدوي)' : ''), at: new Date().toTimeString().slice(0, 5) }); } });
+            if (evs.length > 30) evs.length = 30;
+            var champ = phase === 'champion' && G.player(G.champion);
+            var duels = G.duels.map(function (d) { return { a: side(d, d.a), b: side(d, d.b), done: d.result === 'done', w: d.result === 'done' ? (d.winner === d.a ? 0 : 1) : null, mid: cur >= 0 && G.duels[cur] === d ? 'الحين' : 'ضد' }; });
+            return { kind: 'duels', phaseName: (G.round ? G.stageName() + ' · ' : '') + (PH[phase] || ''), chip: champ ? 'over' : 'live', strip: false,
+                timer: phase === 'pick' && phaseEnds ? { left: Math.max(0, phaseEnds - Date.now()), total: S.pickSec * 1000 } : null,
+                players: G.players.map(function (p) { return { n: p.name, img: p.avatarUrl || '', out: p.out || !!gone[p.id], badge: p.out || gone[p.id] ? 'خرج' : G.bye === p.id ? 'متأهل' : '' }; }),
+                events: evs.slice(),
+                cover: champ ? { icon: '🏆', title: champ.name, sub: 'بطل حجرة ورقة مقص' } : null,
+                main: champ ? { cmd: 'جديدة', label: 'مباراة جديدة', icon: 'play' } : null, exit: champ ? null : 'انهاء',
+                data: { duels: champ ? [] : duels, note: 'بانتظار المواجهات', queue: G.bye && G.player(G.bye) ? [G.player(G.bye).name + ' (متأهل مباشرة)'] : [] } };
+        }
+        var findLive = function (arg) { var q = RC.norm(arg), l = live(); return l.filter(function (p) { return RC.norm(p.name) === q; })[0] || l.filter(function (p) { return RC.norm(p.name).indexOf(q) === 0; })[0]; };
+        RC.attach({ game: 'rock-paper-scissors', page: 'حجرة ورقة مقص', board: board,
+            status: function () { return phase === 'join' ? 'باللوبي ' + G.players.length + ' من ' + S.maxPlayers + ' · كلمة الدخول «' + S.keyword + '»' : ''; },
+            commands: [
+                { names: ['ابدأ', 'ابدا'], label: 'ابدأ البطولة', tone: 'primary', icon: '▶', when: function () { return phase === 'join'; },
+                  run: function () { if (phase !== 'join') return { ok: false, msg: 'البطولة شغّالة' }; if (G.players.length < 2) return { ok: false, msg: 'تحتاج لاعبين اثنين على الأقل' }; startTournament(); return 'بدأت البطولة'; } },
+                { names: ['اقصاء', 'إقصاء', 'طرد'], args: '<اسم>', get label() { return phase === 'join' ? 'طرد لاعب' : 'إقصاء لاعب'; }, desc: 'يطلع من البطولة فوراً', tone: 'danger', when: function () { return phase !== 'champion' && live().length > 0; },
+                  pick: function () { return live().map(function (p) { return p.name; }); }, run: function (arg) { var p = findLive(arg); if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; kickPlayer(p.id); return (G.round ? 'انقصى ' : 'انشال ') + p.name; } },
+                { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة', tone: 'primary', when: function () { return phase === 'champion'; }, run: function () { reset(); return 'رجعنا للوبي'; } },
+                { names: ['انهاء', 'خروج'], label: 'الخروج للمكتبة', tone: 'danger', confirm: 'تطلع من البطولة لمكتبة الألعاب؟', when: function () { return phase !== 'join' && phase !== 'champion'; },
+                  run: function () { setTimeout(function () { go('../../games.html'); }, 600); return 'خروج'; } }
+            ].concat(RC.matchSettings([
+                { key: 'pickSec', type: 'choice', label: 'وقت الاختيار', options: PICK_OPTS.map(function (v) { return v + ' ث'; }), section: 'الإعدادات', note: 'من المحاولة الجاية' },
+                { key: 'late', type: 'toggle', label: 'إتاحة الدخول', section: 'الإعدادات', hint: 'اللي يكتب كلمة الدخول وقت البطولة يدخل الدور الجاي' }
+            ], {
+                get: function (k) { return k === 'late' ? LATE : PICK_OPTS.indexOf(S.pickSec); },
+                set: function (k, v) {
+                    if (k === 'late') { setLate(v); return; }
+                    S.pickSec = PICK_OPTS[v];
+                    try { var c0 = readJSON(SETTINGS_KEY, {}) || {}; c0.pickSec = S.pickSec; localStorage.setItem(SETTINGS_KEY, JSON.stringify(c0)); } catch (e) {}
+                    renderSettings();
+                }
+            })) });
+    })();
+
     reset();
     window.__rps = { get G() { return G; }, get phase() { return phase; }, start: startTournament, reset: reset };
 }());

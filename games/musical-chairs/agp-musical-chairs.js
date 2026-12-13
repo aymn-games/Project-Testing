@@ -2069,6 +2069,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         _customDeficitCurrent = settingsValues.customDeficitStart || 5;
         _startedAt = Date.now();
         _matchActive = true;
+        _everStarted = true;
 
         ensureScaffolding();
         runNextRound();
@@ -2244,6 +2245,76 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     /* ======================================================================
      *  13) تسجيل اللعبة بالمنصة
      * ==================================================================== */
+    /* ======================================================================
+     *  13-ب) التحكم عن بعد (js/agp-remote-control.js): شاشة المباراة بجوال
+     *       المتحكم (مرآة الدائرة والكراسي) + الأزرار + الإعدادات وقت المباراة.
+     * ==================================================================== */
+    var _rc = null, _everStarted = false;
+    function attachRemote() {
+        var RC = AGP.remoteControl;
+        if (!RC || !RC.shellAttach || _rc) return;
+        var SEC = 'التحكم باللعبة';
+        var genres = GENRES.map(function (g) { return g.label; }), speeds = SPIN_SPEEDS.map(function (x) { return x.label; });
+        var imgOf = function (p) { var a = p && (p.avatarUrl || p.avatar) || ''; return /^https?:/.test(a) && a.length < 400 ? a : ''; };
+        var bad = function (m) { return { ok: false, msg: m }; };
+        _rc = RC.shellAttach({
+            game: GAME_ID,
+            board: function () {
+                if (!_everStarted) return null;
+                var ph = _phase, seated = {}, losers = {};
+                _chairs.forEach(function (c) { if (c.occupantId) seated[c.occupantId] = true; });
+                _roundLosers.forEach(function (p) { losers[p.id] = true; });
+                var nameOf = function (id) { var p = _alive.filter(function (x) { return x.id === id; })[0]; return p ? playerLabel(p) : ''; };
+                var cover = null, main = null;
+                if (ph === 'idle') main = { cmd: 'تدوير', label: 'تدوير الموسيقى', icon: 'play' };
+                else if (ph === 'playing') main = { cmd: 'ايقاف', label: 'إيقاف الموسيقى (تظهر الأرقام)', icon: 'stop', tone: 'stop' };
+                else if (ph === 'out') { main = { cmd: 'التالية', label: 'الدورة التالية', icon: 'play' };
+                    cover = { icon: '🪑', title: 'خرج ' + _roundLosers.length + ' لاعب', sub: _roundLosers.map(playerLabel).join('، ') }; }
+                else if (ph === 'champion') { var w = _alive[0]; cover = { icon: '🏆', title: w ? 'فاز ' + playerLabel(w) : 'انتهت المباراة', sub: 'آخر لاعب لقى كرسي', big: true };
+                    main = { cmd: 'جديدة', label: 'لعبة جديدة بنفس اللاعبين', icon: 'again' }; }
+                else if (ph === 'ended') { cover = { icon: '⏹', title: 'انتهت المباراة', sub: 'بدون فائز' }; main = { cmd: 'جديدة', label: 'مباراة جديدة', icon: 'again' }; }
+                var events = _eliminated.slice().reverse().slice(0, 30).map(function (e) { return { k: 'fail', t: playerLabel(e.player) + ' خرج', at: 'الدورة ' + e.round }; });
+                return {
+                    kind: 'chairs',
+                    phaseName: ph === 'champion' || ph === 'ended' ? 'انتهت' : ph === 'playing' ? '🎵 الموسيقى شغالة' : ph === 'claiming' ? '🪑 الجلوس' : 'الدورة ' + Math.max(1, _roundNumber),
+                    chip: ph === 'playing' || ph === 'claiming' ? 'live' : ph === 'champion' || ph === 'ended' ? 'over' : '',
+                    timer: ph === 'claiming' ? { left: (el('mc-seat-timer-val') ? Number(el('mc-seat-timer-val').textContent) || 0 : 0) * 1000, total: seatTime() * 1000 } : null,
+                    players: _alive.map(function (p) { return { n: playerLabel(p), img: imgOf(p), busy: seated[p.id] ? 1 : null, out: !!losers[p.id], badge: seated[p.id] ? '🪑' : '' }; }),
+                    events: events, cover: cover, main: main, exit: _matchActive ? 'انهاء' : null,
+                    data: { phase: ph, round: _roundNumber, chairs: _chairs.map(function (c, i) { return { num: c.number, n: c.occupantId ? nameOf(c.occupantId) : '' }; }),
+                        alive: _alive.length, out: _eliminated.length }
+                };
+            },
+            commands: [
+                { names: ['تدوير', 'دور'], label: 'تدوير الموسيقى', tone: 'primary', when: function () { return _matchActive && _phase === 'idle'; },
+                    run: function () { if (!_matchActive || _phase !== 'idle') return bad('التدوير متاح بين الدورات'); startSpinPhase(); return 'الموسيقى شغالة 🎵'; } },
+                { names: ['ايقاف', 'وقف'], label: 'إيقاف الموسيقى', when: function () { return _phase === 'playing'; },
+                    run: function () { if (_phase !== 'playing') return bad('الموسيقى مو شغالة'); stopSpinAndReveal(); return 'وقفت الموسيقى — الأرقام ظهرت'; } },
+                { names: ['التالية', 'كمل'], label: 'الدورة التالية', when: function () { return _phase === 'out'; },
+                    run: function () { if (_phase !== 'out') return bad('ما فيه دورة منتهية'); closeOutModal(); return _matchActive ? 'الدورة ' + _roundNumber : 'انتهت المباراة'; } },
+                { names: ['جديدة', 'اعادة'], label: 'لعبة جديدة بنفس اللاعبين', when: function () { return _phase === 'champion' || _phase === 'ended'; },
+                    run: function () { if (_phase !== 'champion' && _phase !== 'ended') return bad('متاح بعد نهاية المباراة'); restartMatch(); return 'مباراة جديدة 🎵'; } },
+                { names: ['اقصاء', 'طرد'], args: '<اسم اللاعب>', label: 'إقصاء لاعب', tone: 'danger', when: function () { return _matchActive && _alive.length > 0; },
+                    pick: function () { return _alive.map(playerLabel); },
+                    run: function (arg) { var k = RC.matchOption(_alive.map(playerLabel), arg); if (k < 0) return bad('ما لقيت لاعب بهذا الاسم');
+                        var p = _alive[k]; if (AGP.player && AGP.player.removePlayer) AGP.player.removePlayer(p.id); else handlePlayerRemoved(p); return 'تم إقصاء ' + playerLabel(p); } },
+                { names: ['دخول', 'اضافة'], get label() { return el('mc-add-modal') && el('mc-add-modal').classList.contains('mc-show') ? 'إغلاق دخول اللاعبين' : '➕ دخول لاعبين جدد'; },
+                    when: function () { return _matchActive; },
+                    run: function () { var open = el('mc-add-modal') && el('mc-add-modal').classList.contains('mc-show'); if (open) { closeJoin(); return 'تم إغلاق الدخول'; }
+                        openJoin(); return 'الدخول مفتوح — كلمة الدخول: ' + ((AGP.keywordManager && AGP.keywordManager.getKeyword && AGP.keywordManager.getKeyword()) || liveSettings().keyword || ''); } },
+                { names: ['انهاء', 'إنهاء'], label: 'إنهاء المباراة', tone: 'danger', confirm: 'تنهي المباراة بدون فائز؟', when: function () { return _matchActive; },
+                    run: function () { if (!_matchActive) return bad('ما فيه مباراة شغالة'); endMatchEarly(); return 'تم إنهاء المباراة'; } },
+                { names: ['النوع', 'الموسيقى'], args: '<' + genres.join(' / ') + '>', desc: 'نوع الموسيقى', section: SEC, ui: { type: 'choice', options: genres, get: function () { return Math.max(0, GENRES.findIndex(function (g) { return g.mode === _musicMode; })); } },
+                    run: function (arg) { var k = RC.matchOption(genres, arg); if (k < 0) return bad('النوع: ' + genres.join(' / ')); _musicMode = GENRES[k].mode; if (el('mc-genres')) renderGenres(); return 'نوع الموسيقى: ' + genres[k]; } },
+                { names: ['السرعة'], args: '<' + speeds.join(' / ') + '>', desc: 'سرعة دوران اللاعبين', section: SEC, ui: { type: 'choice', options: speeds, get: function () { return _spinSpeedIdx; } },
+                    run: function (arg) { var k = RC.matchOption(speeds, arg); if (k < 0) return bad('السرعة: ' + speeds.join(' / ')); _spinSpeedIdx = k; if (el('mc-spin-speeds')) renderSpinSpeeds(); return 'سرعة الدوران: ' + speeds[k]; } },
+                { names: ['الصوت'], args: '<0–100>', desc: 'مستوى الصوت', section: SEC, ui: { type: 'number', min: 0, max: 100, step: 10, get: function () { return Math.round(_musicVolume * 100); } },
+                    run: function (arg) { var n = RC.toInt(arg); if (n == null || n < 0 || n > 100) return bad('الصوت من 0 إلى 100'); _musicVolume = n / 100; _musicMuted = n === 0;
+                        var v = el('mc-volume-slider'); if (v) { v.value = n; el('mc-vol-val').textContent = n + '%'; } var mb = el('mc-mute-btn'); if (mb) mb.textContent = _musicMuted ? '🔇' : '🔊'; applyMusicVolumeLive(); return 'الصوت: ' + n + '%'; } }
+            ]
+        });
+    }
+
     function registerGame() {
         // ⚠️ إصلاح باگ حقيقي لقطته بالاختبار: كانت أنماط اللوبي (الشبكة،
         // أزرار الحذف، صف الأزرار...) ما تنحقن بالصفحة إلا بعد "بدء
@@ -2289,6 +2360,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             settingsFields: buildSettingsFields(),
             onStartRound: handleStartRound
         });
+        attachRemote();
 
         startShellOverlayWatcher();
     }

@@ -1092,7 +1092,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     var n = 3;
     (function step() {
       if (S.match !== match) return;
-      if (n > 0) { banner(String(n), ''); snd('tick'); n--; setTimeout(step, 900); }
+      if (n > 0) { S.cd = n; banner(String(n), ''); snd('tick'); n--; setTimeout(step, 900); }
       else { S.matchStart = Date.now(); startPhase('attack'); }
     })();
   }
@@ -1118,6 +1118,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     var match = S.match;
     closeAllOpen();
     S.phase = 'over';
+    S.reason = reason || '';
     renderAll();
     var b = total('blue'), r = total('red');
     var winner = b > r ? 'blue' : r > b ? 'red' : null;
@@ -1318,20 +1319,103 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   $('redKw').textContent = CFG.keyword.red;
 
   if (AGP.remoteControl && typeof AGP.remoteControl.attach === 'function') {
-    AGP.remoteControl.attach({
-      game: 'box-war', page: 'شاشة اللعب', connect: P.connect,
+    var RC = AGP.remoteControl;
+    /* الإعدادات وقت المباراة — نفس أقسام وعناوين شاشة الإعدادات (index.html)، وتتطبّق على طول */
+    function saveSetup() { if (!DEMO) { try { P.writeJSON('bw-setup', SETUP); } catch (e) { /* تجاهل */ } } }
+    function kwError(v, other) {
+      if (!v) return 'اكتب كلمة الدخول';
+      if (v.length < 3) return 'كلمة الدخول لازم تكون 3 أحرف على الأقل';
+      if (/^\d+$/.test(v)) return 'كلمة الدخول لازم تكون كلمة مو أرقام';
+      if (RC.norm(v) === RC.norm(other)) return 'كلمة الدخول لازم تختلف بين الفريقين';
+      return '';
+    }
+    function teamName(t, n) {
+      return { names: ['الفريق' + n], args: '<الاسم>', label: 'اسم الفريق', section: n === 1 ? 'الفريق الأزرق' : 'الفريق الأحمر',
+        ui: { type: 'text', placeholder: n === 1 ? 'مثلاً: الأزرق' : 'مثلاً: الأحمر', get: function () { return CFG.name[t]; } },
+        run: function (arg) { var v = String(arg || '').trim().slice(0, 24); if (!v) return { ok: false, msg: 'اكتب اسم الفريق' };
+          CFG.name[t] = v; SETUP['team' + n] = v; saveSetup(); $(t + 'Name').textContent = v; renderAll(); return 'اسم الفريق: ' + v; } };
+    }
+    function teamKw(t, n) {
+      return { names: ['كلمة' + n], args: '<الكلمة>', label: 'كلمة الدخول', section: n === 1 ? 'الفريق الأزرق' : 'الفريق الأحمر',
+        ui: { type: 'text', placeholder: n === 1 ? 'مثلاً: ازرق' : 'مثلاً: احمر', get: function () { return CFG.keyword[t]; } },
+        run: function (arg) { var v = String(arg || '').trim().slice(0, 20), err = kwError(v, CFG.keyword[t === 'blue' ? 'red' : 'blue']); if (err) return { ok: false, msg: err };
+          CFG.keyword[t] = v; SETUP['keyword' + n] = v; saveSetup(); $(t + 'Kw').textContent = v; return 'كلمة الدخول: ' + v; } };
+    }
+    var PHN = { ready: 'بانتظار «ابدأ»', countdown: 'استعداد', attack: '⚔ الهجوم', recover: '🛡 الاسترداد', over: 'انتهت' };
+    function hhmm(t) { var d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    /* شاشة المباراة بجوال المتحكم: نفس اللوحة والفريقين والوقت والأحداث (js/agp-control-app.js ← matchView) */
+    function boardState() {
+      var now = Date.now(), ph = S.phase;
+      function team(t) {
+        return { name: CFG.name[t], color: t, score: total(t), sub: 'للانضمام اكتب «' + CFG.keyword[t] + '»',
+          players: teamPlayers(t).map(function (p) {
+            var bx = p.box !== null ? S.boxes[p.box] : null;
+            return { n: p.name, img: /^https?:/.test(p.img || '') && p.img.length < 400 ? p.img : '', busy: bx ? bx.num : null,
+              badge: (p.caps + p.rec) || '', note: bx ? 'يجاوب على الصندوق ' + bx.num : 'أخذ ' + p.caps + ' · رجّع ' + p.rec };
+          }) };
+      }
+      var cover = null, main = null;
+      if (ph === 'ready' || ph === 'idle') { cover = { title: 'شاشة الشرح معروضة عند الستريمر', sub: 'اضغط «العب» تحت وتبدأ المباراة' }; main = { cmd: 'ابدأ', label: 'العب', icon: 'play' }; }
+      else if (ph === 'countdown') { cover = { title: String(S.cd || ''), big: true }; main = { cmd: 'ابدأ', label: 'استعداد…', disabled: true }; }
+      else if (playing()) main = { cmd: 'انهاء', label: 'إنهاء المباراة', icon: 'stop', tone: 'stop' };
+      else if (ph === 'over') {
+        var tb = total('blue'), tr = total('red'), w = tb > tr ? 'blue' : tr > tb ? 'red' : null;
+        cover = { icon: '🏆', title: w ? 'فاز ' + CFG.name[w] : 'تعادل', sub: tb + ' : ' + tr + (S.reason ? ' · ' + S.reason : ''), big: true };
+        main = { cmd: 'جديدة', label: 'مباراة جديدة', icon: 'again' };
+      }
+      return {
+        kind: 'box-war', phaseName: PHN[ph] || '', chip: ph === 'attack' ? 'attack' : ph === 'recover' ? 'recover' : ph === 'over' ? 'over' : '',
+        timer: playing() ? { left: S.phaseEnd - now, total: S.phaseEnd - S.phaseStart } : null, cd: ph === 'countdown' ? S.cd : 0,
+        teams: [team('blue'), team('red')],
+        events: S.events.slice(0, 25).map(function (e) { return { k: e.kind === 'ok' || e.kind === 'luck' ? 'ok' : e.kind === 'bad' ? 'fail' : 'info', t: e.text, at: hhmm(e.t) }; }),
+        cover: cover, main: main, exit: 'خروج',
+        data: { boxes: S.boxes.map(function (b) {
+          var o = b.state !== 'closed' && b.opener ? { by: b.opener.name, team: b.opener.team, left: b.state === 'open' ? Math.max(0, Math.ceil((b.deadline - now) / 1000)) : null } : null;
+          return { num: b.num, owner: b.owner, open: o, cool: cooling(b, now), target: ph === 'recover' && b.owner !== b.origin };
+        }) }
+      };
+    }
+    RC.attach({
+      game: 'box-war', page: 'شاشة اللعب', connect: P.connect, board: boardState,
       status: function () {
         var ph = { ready: 'بانتظار «ابدأ»', countdown: 'استعداد', attack: 'الهجوم', recover: 'الاسترداد', over: 'انتهت' }[S.phase] || '';
         return ph + (playing() ? ' · باقي ' + mmss(S.phaseEnd - Date.now()) : '') + ' — ' + CFG.name.blue + ' ' + total('blue') + ' : ' + total('red') + ' ' + CFG.name.red;
       },
       commands: [
         { names: ['ابدأ', 'ابدا', 'بدء'], label: 'ابدأ المباراة', desc: 'من شاشة الشرح', tone: 'primary', icon: '▶',
+          when: function () { return S.phase === 'ready' || S.phase === 'countdown' || S.phase === 'idle'; },
           run: function () { return beginFromIntro() ? 'بدأت المباراة' : { ok: false, msg: S.phase === 'over' ? 'اضغط «مباراة جديدة»' : 'المباراة شغالة' }; } },
         { names: ['انهاء', 'إنهاء المباراة'], label: 'إنهاء المباراة', desc: 'يعلن الفائز الحين', tone: 'danger', confirm: 'تنهي المباراة الحين؟', icon: '■',
+          when: playing,
           run: function () { if (!playing()) return { ok: false, msg: 'المباراة مو شغالة' }; endMatch('انتهت المباراة'); return 'انتهت المباراة'; } },
         { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة', desc: 'بنفس اللاعبين', tone: 'primary', icon: '↻',
+          when: function () { return S.phase === 'over'; },
           run: function () { startMatch(); return 'بدأت مباراة جديدة'; } },
-        { names: ['خروج'], label: 'خروج لمكتبة الألعاب', icon: '↩', confirm: 'تطلع من المباراة؟', run: function () { setTimeout(goLibrary, 600); return 'خروج'; } }
+        { names: ['خروج'], label: 'خروج لمكتبة الألعاب', icon: '↩', confirm: 'تطلع من المباراة؟', run: function () { setTimeout(goLibrary, 600); return 'خروج'; } },
+        teamName('blue', 1), teamKw('blue', 1), teamName('red', 2), teamKw('red', 2),
+        { names: ['الحد', 'العدد'], args: '<1–200>', label: 'الحد الأقصى لكل فريق', section: 'الدخول',
+          ui: { type: 'number', min: 1, max: 200, step: 1, get: function () { return CFG.max; } },
+          run: function (arg) { var v = RC.toInt(arg); if (v == null || v < 1 || v > 200) return { ok: false, msg: 'الحد الأقصى لكل فريق من 1 إلى 200' };
+            CFG.max = v; SETUP.maxPlayers = v; saveSetup(); return 'الحد الأقصى: ' + v; } },
+        { names: ['المسموح'], args: '<المتابعين فقط / الجميع>', label: 'المسموح لهم', section: 'الدخول',
+          ui: { type: 'choice', options: ['المتابعين فقط', 'الجميع'], get: function () { return CFG.followersOnly ? 0 : 1; } },
+          run: function (arg) { var q = RC.norm(arg), f = /متابع/.test(q) ? true : q === RC.norm('الجميع') ? false : null; if (f == null) return { ok: false, msg: 'المتابعين فقط أو الجميع' };
+            CFG.followersOnly = f; SETUP.who = f ? 'المتابعين فقط' : 'الجميع'; saveSetup(); return 'المسموح لهم: ' + SETUP.who; } },
+        { names: ['الهجوم', 'وقت الهجوم'], args: '<2 / 3 / 4 / 5>', label: 'وقت الهجوم (دقيقة)', section: 'المباراة',
+          ui: { type: 'choice', options: ['2', '3', '4', '5'], desc: 'بعده مرحلة الاسترداد بنص الوقت · يتغيّر الحين', get: function () { return String(Math.round(CFG.attackMs / 60000)); } },
+          run: function (arg) { var v = RC.toInt(arg); if ([2, 3, 4, 5].indexOf(v) < 0) return { ok: false, msg: '2 أو 3 أو 4 أو 5' };
+            CFG.attackMs = v * 60000; SETUP.attackMin = String(v); saveSetup();
+            /* المرحلة الشغالة الحين تاخذ الوقت الجديد (الاسترداد بنصه) */
+            if (playing()) { var dur = S.phase === 'recover' ? Math.round(CFG.attackMs / 2) : CFG.attackMs; S.phaseEnd = Math.max(Date.now() + 3000, S.phaseStart + dur); }
+            renderAll(); return 'وقت الهجوم: ' + v + ' دقيقة'; } },
+        { names: ['السؤال', 'وقت السؤال'], args: '<15 / 20 / 25 / 30>', label: 'وقت السؤال (ثانية)', section: 'المباراة',
+          ui: { type: 'choice', options: ['15', '20', '25', '30'], desc: 'المهلة اللي يجاوب فيها اللاعب على سؤال صندوقه · من الصندوق الجاي', get: function () { return String(Math.round(CFG.qMs / 1000)); } },
+          run: function (arg) { var v = RC.toInt(arg); if ([15, 20, 25, 30].indexOf(v) < 0) return { ok: false, msg: '15 أو 20 أو 25 أو 30' };
+            CFG.qMs = v * 1000; SETUP.qTime = String(v); saveSetup(); return 'وقت السؤال: ' + v + ' ثانية'; } },
+        { names: ['الأصوات', 'الصوت'], args: '[تشغيل / ايقاف]', label: 'الأصوات', section: 'المباراة',
+          ui: { type: 'toggle', get: function () { return !!CFG.sound; } },
+          run: function (arg) { var v = String(arg || '').trim() ? RC.parseBool(arg) : !CFG.sound; if (v == null) return { ok: false, msg: 'تشغيل أو ايقاف' };
+            CFG.sound = v; SETUP.sound = v; saveSetup(); return 'الأصوات: ' + (v ? 'تشغيل' : 'ايقاف'); } }
       ]
     });
   }

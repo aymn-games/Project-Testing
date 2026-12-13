@@ -1301,6 +1301,80 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         AGP.events.on('player:removed', function () { if (_screen === 'lobby') renderLobbyPlayerGrids(); });
     }
 
+    // ---------- التحكم عن بعد (js/agp-remote-control.js): شاشة المباراة بجوال
+    // المتحكم (الصورة والفريقين والنتيجة) + الأزرار + إعدادات المباراة.
+    // بالإعدادات واللوبي تبقى «أزرار الشاشة» نفس قبل (mirror). ----------
+    var _rc = null;
+    function attachRemote() {
+        var RC = AGP.remoteControl;
+        if (!RC || _rc) return;
+        var bad = function (m) { return { ok: false, msg: m }; };
+        var vis = function (id) { var e = el(id); return !!(e && e.style.display && e.style.display !== 'none'); };
+        var phase = function () {
+            if (_screen !== 'match') return null;
+            if (_winnerDeclared) return 'winner';
+            if (_pendingWinnerTeam) return 'pending';
+            if (vis('pc-timeout-popup')) return 'timeout';
+            if (vis('pc-countdown-overlay')) return 'countdown';
+            if (_answerInterval != null) return 'live';
+            if (vis('pc-result-panel')) return 'result';
+            return 'ready';
+        };
+        var imgUrl = function (f) { try { return f ? new URL('challenge-images/' + encodeURIComponent(f), location.href).href : ''; } catch (e) { return ''; } };
+        var imgOf = function (p) { var a = p && p.avatarUrl || ''; return /^https?:/.test(a) && a.length < 400 ? a : ''; };
+        var durLabels = DURATION_OPTIONS.map(function (o) { return o.label; }), ptsLabels = WIN_POINTS_OPTIONS.map(String);
+        var canNext = function () { var ph = phase(); return ph === 'ready' || ph === 'result' || ph === 'timeout'; };
+        _rc = RC.attach({
+            game: GAME_ID, page: 'اللعبة', mirror: true,
+            board: function () {
+                var ph = phase(); if (!ph) return null;
+                var ch = _currentChallenge, cover = null, main = null, hint = '', showImg = ph !== 'ready' && ph !== 'countdown';
+                var s1 = AGP.scoreManager.getScore(SCORE_KEY_TEAM1), s2 = AGP.scoreManager.getScore(SCORE_KEY_TEAM2);
+                if (ph === 'winner') { var w = s1 >= s2 ? TEAM1 : TEAM2; cover = { icon: '🏆', title: 'فاز ' + (w === TEAM1 ? _settings.team1Name : _settings.team2Name), sub: s1 + ' - ' + s2, big: true };
+                    main = { cmd: 'نفس اللاعبين', label: 'إعادة المباراة بنفس اللاعبين', icon: 'again' }; }
+                else if (ph === 'pending') { hint = '🏆 وصلوا للهدف — اعرض الفائز'; main = { cmd: 'الفائز', label: 'إغلاق الإجابة وعرض الفائز', icon: 'play' }; }
+                else if (ph === 'countdown') cover = { icon: '⏳', title: 'الصورة بتطلع...' };
+                else if (ph === 'live') hint = (ch && ch.hint ? '💡 ' + ch.hint + ' · ' : '') + 'الفرق تكتب الجواب بالشات';
+                else if (ph === 'timeout') { hint = '⏰ انتهى الوقت — الإجابة مخفية عشان ما ينحرق السؤال'; main = { cmd: 'صورة', label: 'الجولة التالية', icon: 'play' }; }
+                else if (ph === 'result') { var r = el('pc-result-panel'), nm = r && r.querySelector('.pc-result-player-name'), pts = r && r.querySelector('.pc-result-points');
+                    hint = '✅ ' + (nm ? nm.textContent : '') + ' جاوب صح: ' + (ch ? ch.answers[0] : '') + (pts ? ' · ' + pts.textContent : ''); main = { cmd: 'صورة', label: 'الجولة التالية', icon: 'play' }; }
+                else main = { cmd: 'صورة', label: 'إظهار الصورة وبدء الجولة', icon: 'play' };
+                var team = function (t, nm, sc, col) { return { name: nm, color: col, score: sc, sub: 'الهدف ' + _settings.winPoints,
+                    players: getTeamPlayers(t).map(function (p) { return { n: p.name || p.id, img: imgOf(p) }; }) }; };
+                return {
+                    kind: 'photo', phaseName: ph === 'winner' ? 'انتهت' : ph === 'live' ? '🖼️ الجولة شغالة' : 'تحدي الصور', chip: ph === 'live' ? 'live' : ph === 'winner' ? 'over' : '',
+                    timer: ph === 'live' ? { left: _answerRemaining * 1000, total: Math.max(_answerRemaining, _settings.answerDurationSeconds) * 1000 } : null,
+                    teams: [team(TEAM1, _settings.team1Name, s1, '#80d4ff'), team(TEAM2, _settings.team2Name, s2, '#ff4dff')],
+                    cover: cover, main: main, exit: null,
+                    data: { hint: hint, img: showImg && ch ? imgUrl(ph === 'result' && ch.type === 'reveal' && ch.revealImageFile ? ch.revealImageFile : ch.imageFile) : '', empty: showImg && !ch }
+                };
+            },
+            commands: [
+                { names: ['صورة', 'ابدأ', 'التالية'], get label() { return phase() === 'ready' ? 'إظهار الصورة وبدء الجولة' : 'الجولة التالية'; }, tone: 'primary', when: canNext,
+                    run: function () { if (!canNext()) return bad(phase() === 'live' ? 'الجولة شغالة — أنهها أول' : 'انتظر'); if (phase() === 'timeout') hideTimeoutPopup(); closeAnswerTab(); handleShowImageAndStart(); return 'الصورة بتطلع بعد 3..2..1'; } },
+                { names: ['وقت', 'زيادة'], args: '<10 / 20 / 30>', label: '⏱️ زيادة الوقت', when: function () { return phase() === 'live'; }, pick: function () { return ['10', '20', '30']; },
+                    run: function (arg) { var n = RC.toInt(arg); if ([10, 20, 30].indexOf(n) < 0) return bad('زيادة الوقت: 10 أو 20 أو 30'); if (phase() !== 'live') return bad('ما فيه جولة شغالة'); addAnswerTime(n); return 'زاد الوقت ' + n + ' ث'; } },
+                { names: ['انهاء الجولة'], label: 'إنهاء الجولة دون احتساب نقاط', tone: 'danger', confirm: 'تنهي الجولة بدون نقاط وتطلع الصورة الجاية؟', when: function () { return phase() === 'live'; },
+                    run: function () { if (phase() !== 'live') return bad('ما فيه جولة شغالة'); stopAnswerTimer(); handleShowImageAndStart(); return 'الجولة انتهت — الصورة الجاية'; } },
+                { names: ['الفائز'], label: 'إغلاق الإجابة وعرض الفائز', when: function () { return phase() === 'pending'; },
+                    run: function () { var b = el('pc-show-winner-btn'); if (!b) return bad('ما فيه فائز'); b.click(); return 'عرض الفائز 🏆'; } },
+                { names: ['نفس اللاعبين'], label: 'إعادة المباراة بنفس اللاعبين', when: function () { return phase() === 'winner'; },
+                    run: function () { var b = el('pc-winner-replay-btn'); if (!b) return bad('متاح بعد إعلان الفائز'); b.click(); return 'مباراة جديدة بنفس اللاعبين'; } },
+                { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة', confirm: 'ترجع للإعدادات من جديد؟', when: function () { return phase() === 'winner'; },
+                    run: function () { setTimeout(function () { window.location.reload(); }, 600); return 'رجوع للإعدادات'; } },
+                { names: ['مدة الاجابة'], args: '<' + durLabels.join(' / ') + '>', desc: 'وقت الإجابة (من الجولة الجاية)', section: 'إعدادات المباراة',
+                    ui: { type: 'choice', options: durLabels, get: function () { return Math.max(0, DURATION_OPTIONS.findIndex(function (o) { return o.value === _settings.answerDurationSeconds; })); } },
+                    run: function (arg) { var k = RC.matchOption(durLabels, arg); if (k < 0) return bad('وقت الإجابة: ' + durLabels.join(' / ')); _settings.answerDurationSeconds = DURATION_OPTIONS[k].value; return 'وقت الإجابة: ' + durLabels[k]; } },
+                { names: ['نقاط الفوز'], args: '<' + ptsLabels.join(' / ') + '>', desc: 'نقاط الفوز', section: 'إعدادات المباراة',
+                    ui: { type: 'choice', options: ptsLabels, get: function () { return Math.max(0, WIN_POINTS_OPTIONS.indexOf(_settings.winPoints)); } },
+                    run: function (arg) { var k = RC.matchOption(ptsLabels, arg); if (k < 0) return bad('نقاط الفوز: ' + ptsLabels.join(' / '));
+                        var v = WIN_POINTS_OPTIONS[k], top = Math.max(AGP.scoreManager.getScore(SCORE_KEY_TEAM1), AGP.scoreManager.getScore(SCORE_KEY_TEAM2));
+                        if (_screen === 'match' && !_winnerDeclared && top >= v) return bad('فيه فريق عنده ' + top + ' — اختر هدف أعلى');
+                        _settings.winPoints = v; return 'نقاط الفوز: ' + v; } }
+            ]
+        });
+    }
+
     function registerGame() {
         var registered = AGP.gameManager.registerGame({
             id: GAME_ID,
@@ -1330,6 +1404,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             });
         }
         renderSettingsScreen();
+        attachRemote();
     }
 
     AGP.events.on('platform:ready', function () { registerGame(); });

@@ -592,7 +592,39 @@ class Component extends DCLogic {
     this.last=performance.now(); this.lastSend=0; this.lastUi=0; this.lastB=0; this.t0=Date.now();
     this.loop=t=>{ this.raf=requestAnimationFrame(this.loop); try{ this.frame(t); }catch(err){ console.error(err); } };
     this.raf=requestAnimationFrame(this.loop);
+    this.attachRemote();
   }
+  // التحكم عن بعد (js/agp-remote-control.js): المرحلة والوقت والمهام والأحياء بالجوال + أزرار المذيع (الاجتماع، الطرد، النهاية)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||!this.isHost) return; const self=this;
+    const PH={reveal:'كشف الأدوار',play:'اللعب',meeting:'اجتماع',eject:'الطرد',over:'النهاية'}, evs=[], dead={}, meets={}, at=()=>new Date().toTimeString().slice(0,5);
+    const plist=()=>((this.G&&this.G.players)||[]).filter(p=>p.id!=='host');
+    const board=()=>{ const G=this.G; if(!G) return null; const now=Date.now(), C=this.cfg(), tt=this.taskTotals(G), m=G.meeting, over=G.phase==='over';
+      G.players.forEach(p=>{ if(!p.alive&&!dead[p.id]&&G.phase!=='reveal'){ dead[p.id]=1; evs.unshift({k:'out',t:'☠️ '+p.name+(G.phase==='eject'?' انطرد':' مات'),at:at()}); } });
+      if(m&&!meets[m.t0||m.end]){ meets[m.t0||m.end]=1; const by=this.P(m.by)||{}, bd=m.body?this.P(m.body):null; evs.unshift({k:'in',t:bd?'🚨 '+(by.name||'لاعب')+' لقى '+bd.name:'📢 اجتماع طارئ من '+(by.name||'لاعب'),at:at()}); }
+      if(evs.length>40) evs.length=40;
+      const alive=G.players.filter(p=>p.alive).length, vote=m&&m.stage==='vote';
+      const e=G.eject; let cover=null;
+      if(over) cover={icon:G.winner==='crew'?'🧑‍🚀':'🔪',title:G.winner==='crew'?'فاز المواطنين':'فاز الامبوسترز',sub:G.reason||''};
+      else if(G.phase==='meeting'&&m){ const by=this.P(m.by)||{}, bd=m.body?this.P(m.body):null; cover={icon:bd?'🚨':'📢',title:(vote?'🗳️ التصويت':'💬 النقاش')+' · '+(bd?'تم العثور على جثة':'اجتماع طارئ'),sub:(bd?(by.name||'لاعب')+' لقى '+bd.name:'دعا له '+(by.name||'لاعب'))+(vote?' · '+Object.keys(m.votes||{}).length+'/'+alive+' صوّتوا':'')}; }
+      else if(G.phase==='eject'&&e) cover={icon:'🚀',title:e.id?e.name+' انطرد من المحطة':(e.tie?'تعادل… ما أحد انطرد':'ما أحد انطرد'),sub:e.id&&e.show!==false?(e.wasImp?'كان الامبوستر':'ما كان الامبوستر'):''};
+      else if(G.phase==='reveal') cover={icon:'🎭',title:'كشف الأدوار',sub:(G.impN||1)+' امبوستر بيننا'};
+      return { kind:'intruder', phaseName:(PH[G.phase]||'')+' · '+alive+' أحياء · المهام '+tt.dn+'/'+tt.tot, chip:over?'over':'live',
+        timer:G.phase==='meeting'&&m?{left:Math.max(0,m.end-now),total:(vote?C.voteSec:C.talkSec)*1000}:G.endAt&&(G.phase==='play'||G.phase==='reveal')?{left:Math.max(0,G.endAt-now),total:Math.max(1,C.roundMin*60000)}:null,
+        players:G.players.map(p=>({n:p.name+(p.id==='host'?' 👑':''),c:p.c,out:!p.alive,badge:!p.alive?'☠️':vote&&m.votes&&m.votes[p.id]?'✓ صوّت':''})),
+        events:evs.slice(), cover,
+        main:G.phase==='meeting'?{cmd:'انهاء المرحلة',label:vote?'أنهِ التصويت':'أنهِ النقاش',icon:'play'}:over?{cmd:'جولة جديدة',label:'جولة جديدة',icon:'play'}:null,
+        exit:'خروج' }; };
+    RC.attach({ game:'intruder', page:'محطة سهيل', board,
+      status:()=>this.room?'روم '+this.room:'',
+      commands:[
+        { names:['انهاء المرحلة','انهاء'], get label(){ return self.G&&self.G.meeting&&self.G.meeting.stage==='vote'?'أنهِ التصويت':'أنهِ النقاش'; }, tone:'primary', icon:'⏭', when:()=>!!this.G&&this.G.phase==='meeting', run:()=>{ const m=this.G.meeting; if(m&&Date.now()-(m.t0||0)<2600) return {ok:false,msg:'لحظة — شاشة الاجتماع تفتح'}; this.send({t:'endStage'}); return m&&m.stage==='vote'?'انتهى التصويت':'بدأ التصويت'; } },
+        { names:['المنظور','الخريطة'], get label(){ return self.overview()?'منظوري':'الخريطة كاملة'; }, icon:'🗺️', when:()=>!!this.G&&this.G.phase!=='over', run:()=>{ this.setState({overview:!this.overview()}); return this.overview()?'الخريطة كاملة':'منظور المذيع'; } },
+        { names:['طرد','اطرد'], args:'<اسم>', label:'طرد لاعب', tone:'danger', confirm:'تأكيد طرد اللاعب؟', when:()=>plist().length>0, pick:()=>plist().map(p=>p.name),
+          run:arg=>{ const q=RC.norm(arg), l=plist(), p=l.find(x=>RC.norm(x.name)===q)||l.find(x=>RC.norm(x.name).indexOf(q)===0); if(!p) return {ok:false,msg:'ما لقيت هاللاعب'}; this.send({t:'kick',id:p.id}); return 'انطرد '+p.name; } },
+        { names:['جولة جديدة','اعادة'], label:'جولة جديدة', tone:'primary', icon:'↺', when:()=>!!this.G&&this.G.phase==='over', run:()=>{ this.send({t:'again'}); return 'جولة جديدة'; } },
+        { names:['اللوبي','الروم'], label:'رجوع للروم', icon:'↩', when:()=>!!this.G&&this.G.phase==='over', run:()=>{ this.send({t:'lobby'}); setTimeout(()=>{ location.href='index.html'; },150); return 'رجعنا للروم'; } },
+        { names:['خروج'], label:'إنهاء وقفل الروم', tone:'danger', confirm:'تقفل الروم ويطلع الكل؟', run:()=>{ this.send({t:'close'}); window.StationNet.hostSession(null); setTimeout(()=>{ location.href=new URL('../../games.html',location.href).href; },300); return 'انقفل الروم'; } }
+      ] }); }
   componentWillUnmount(){ clearInterval(this.ambBeep); removeEventListener('pointerdown',this.unlock); removeEventListener('keydown',this.unlock); try{ this.amb&&this.amb.out.disconnect(); }catch(e){} this.stopMic&&this.micStream&&this.micStream.getTracks().forEach(t=>t.stop()); cancelAnimationFrame(this.raf); removeEventListener('keydown',this.kd); removeEventListener('keyup',this.ku); removeEventListener('resize',this.rs); this.rtcStopAll(); if(this.net) this.net.close(); }
   send(m){ if(this.net) this.net.send(m); }
   onMsg(d){
