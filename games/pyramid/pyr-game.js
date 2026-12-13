@@ -290,6 +290,8 @@ function answer(id, text) {
     G.picks.set(key, num); G.taken.set(num, key);
     G.scene.pick(p.id, num, prev); SFX.pick(num); bubble('p:' + key, { p, num, ms: 2200 }); // الاسم يطلع فوق الدائرة نفسها (pyr3d.js)
     $('#hPicked').textContent = G.picks.size;
+    // الكل اختار رقم ← ينتهي الوقت مباشرة (مهلة قصيرة عشان يبان آخر اختيار)
+    if (G.picks.size >= G.alive.length) G.endAt = Math.min(G.endAt, performance.now() + 900);
 }
 
 // ---------- البطل + نقاط المنصة (قاعدة إلزامية)
