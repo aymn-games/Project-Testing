@@ -37,6 +37,8 @@ try { Promise.resolve(loadClips(new URL('../birthday-party/anims/', import.meta.
 
 const TAU = Math.PI * 2;
 const FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif';
+// أنصاف أقطار الراس بمجسّم الشخصيات المشتركة (HEAD_W/H/D بـ js/agp-look-char.js)
+const HR = { x: 1.86 / 2, y: 1.88 / 2, z: 1.5 / 2 };
 const PAINTS = ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#14b8a6'];
 // لبس الرسّام الموحّد (قميص أبيض وبنطلون شغل بيج، فوق شكل البروفايل)
 const UNIFORM = { outfit: 7, shirt: '#e8e4da', pants: '#a8916a', bottom: 2 };
@@ -148,7 +150,9 @@ function lookOf(p) {
     Object.assign(lk, UNIFORM);
     // الكاب الموحّد فوق الراس: الكاب والشماغ والغترة تصير «تدريج» تحته (نفس قاعدة الكاوبوي)
     if (L && L.isCapped && L.isCapped(lk.hair)) lk.hair = 7;
-    if ((lk.hair | 0) === 3) lk.hair = 0;   // الكعكتين فوق الراس تطلع من الكاب: قصير بدالها
+    // التسريحات المنفوخة فوق الراس تطلع من الكاب: الكعكتين والكيرلي ← قصير، والسبايكي ← تدريج
+    const h = lk.hair | 0; if (h === 3 || h === 4) lk.hair = 0; else if (h === 9) lk.hair = 7;
+    lk.accs = (lk.accs | 0) & ~0xBF;   // زينة الشعر (فيونكات وطوق...) تخترق الكاب، تنشال، والنظارة تبقى
     return L && L.fitGender ? L.fitGender(lk) : lk;
 }
 
@@ -163,18 +167,48 @@ function dressPainter(rig, seed) {
     const R = rng('dress:' + seed), B = rig.bones, T = shared();
     rig.root.updateMatrixWorld(true);
     const head = worldBox(directMeshes(B.Head)), hc = head.getCenter(new THREE.Vector3()), hs = head.getSize(new THREE.Vector3());
-    // ---- الكاب الموحّد: قبة بيضاء ملطّخة ألوان، ومظلّة لقدّام، وزر فوق
-    const capM = new THREE.MeshStandardMaterial({ map: T.cap, roughness: 0.85 });
-    const cap = new THREE.Group();
-    const rx = hs.x * 0.38, rz = hs.z * 0.4, ry = rx * 0.62;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, TAU, 0, Math.PI / 2), capM); dome.scale.set(rx, ry, rz); cap.add(dome);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 28, 1, true), capM); band.scale.set(rx, ry * 0.2, rz); band.position.y = -ry * 0.08; cap.add(band);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.025, 24, 1, false, -Math.PI / 2, Math.PI), M('#f1ede3', { roughness: 0.8 }));
-    brim.scale.set(rx * 0.95, 1, rz * 1.65); brim.position.set(0, -ry * 0.16, rz * 0.1); brim.rotation.x = 0.16; cap.add(brim);
-    const btn = new THREE.Mesh(new THREE.SphereGeometry(rx * 0.09, 10, 6), M('#e9e3d6')); btn.position.y = ry * 0.98; cap.add(btn);
-    const capBlob = blob(PAINTS[Math.floor(R() * PAINTS.length)], rx * 0.14); capBlob.position.set(rx * 0.55, ry * 0.62, rz * 0.45); cap.add(capBlob);
-    cap.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    attachAt(B.Head, cap, new THREE.Vector3(hc.x, head.max.y - ry * 0.5, hc.z - hs.z * 0.04), new THREE.Euler(-0.1, 0, 0));
+    // ---- الكاب الموحّد: نفس مقاسات طاقية الشخصيات المشتركة (تسريحة «كاب» بـ agp-look-char.js) على مجسّم
+    // الراس نفسه (hc داخل c.head: مركزه أصل المجموعة وأنصاف أقطاره HR)، فيركب تماماً على كل راس وبنفس ميلانه
+    const headWrap = B.Head.children.find(o => o.isGroup && !o.isBone);   // c.head (يدور من الذقن)
+    const headG = headWrap && headWrap.children.find(o => o.isGroup && o.children.length > 2);   // hc = مركز الراس (الشعر والوجه فيه)
+    if (headG) {
+        const capM = new THREE.MeshStandardMaterial({ map: T.cap, roughness: 0.78 }), brimM = M('#e6e0d2', { roughness: 0.7 });
+        const top = 1.2, CW = 0.14, CH = 0.09, cy = (HR.y + CH) * Math.cos(top);
+        // خصل التاج والقطع اللي فوق الراس بالكامل (فوق حافة الطاقية) تطلع من القبة، فتنشال؛ الشعر النازل يبقى يطلع من تحتها
+        headG.updateMatrixWorld(true);
+        const inv = new THREE.Matrix4().copy(headG.matrixWorld).invert(), lb = new THREE.Box3();
+        headG.children.slice().forEach(o => {
+            lb.makeEmpty();
+            o.traverse(m => { if (m.isMesh && m.geometry) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); lb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
+            if (!lb.isEmpty() && lb.applyMatrix4(inv).min.y > cy - 0.06) { o.visible = false; return; }
+            // الباقي (غرة، شعر نازل، قشرة الشعر): أي جزء منه يطلع برا القبة ينضغط تحتها، مثل شعر حقيقي تحت طاقية
+            const ax = HR.x + CW - 0.06, ay = HR.y + CH - 0.04, az = HR.z + CW - 0.06, v = new THREE.Vector3();
+            o.traverse(m => {
+                if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return;
+                const toH = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), back = toH.clone().invert();
+                let g = null;
+                m.geometry.computeBoundingBox(); const mb = m.geometry.boundingBox.clone().applyMatrix4(toH);
+                if (Math.max(-mb.min.x, mb.max.x) > ax + 0.35 || -mb.min.z > az + 0.45) return;   // ذيل/ضفيرة طالعة برا: تبقى زي ما هي
+                const pa = m.geometry.attributes.position;
+                for (let i = 0; i < pa.count; i++) {
+                    v.fromBufferAttribute(pa, i).applyMatrix4(toH);
+                    if (v.y < cy - 0.2) continue;
+                    const e = Math.hypot(v.x / ax, v.y / ay, v.z / az);
+                    if (e <= 1) continue;
+                    if (!g) { g = m.geometry.clone(); m.geometry = g; }   // الهندسة ممكن تكون مشتركة بين الشخصيات
+                    v.multiplyScalar(1 / e).applyMatrix4(back); g.attributes.position.setXYZ(i, v.x, v.y, v.z);
+                }
+                if (g) { g.attributes.position.needsUpdate = true; g.computeBoundingSphere(); }
+            });
+        });
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 20, 0, TAU, 0, top), capM); crown.scale.set(HR.x + CW, HR.y + CH, HR.z + CW);
+        const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 48), M('#cfc6b3', { roughness: 0.75 }));   // حافة الطاقية
+        band.rotation.x = Math.PI / 2; band.scale.set((HR.x + CW) * Math.sin(top), (HR.z + CW) * Math.sin(top), 1); band.position.y = cy;
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.09, 40, 1, false, -Math.PI / 2, Math.PI), brimM);
+        brim.scale.set(HR.x * 0.86, 1, (HR.z + CW) * 1.45); brim.position.set(0, cy + 0.03, 0.05); brim.rotation.x = 0.22;
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), M('#ddd5c4', { roughness: 0.7 })); btn.scale.y = 0.55; btn.position.y = HR.y + CH + 0.01;
+        [crown, band, brim, btn].forEach(o => { o.castShadow = true; headG.add(o); });
+    }
     // بقعة لون على الخد
     const cheek = blob(PAINTS[Math.floor(R() * PAINTS.length)], hs.x * 0.06);
     attachAt(B.Head, cheek, new THREE.Vector3(hc.x - hs.x * 0.26, head.min.y + hs.y * 0.3, head.max.z - hs.z * 0.12), new THREE.Euler(Math.PI / 2, 0, 0));
