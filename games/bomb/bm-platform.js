@@ -139,6 +139,17 @@
         // الحركة على الغلاف (مرة وحدة عند الظهور) — المحتوى يتحدّث بدونها لما توصل النقاط.
         return React.createElement('div', { key: key || 'wc', style: { width: width || 240, maxWidth: '100%', lineHeight: 0, animation: 'agpWinCardPop .55s cubic-bezier(.2,1.3,.4,1) both' }, dangerouslySetInnerHTML: { __html: AGP.winCard.renderHtml(player, lines, { pop: false }) } });
     }
+    /**
+     * بطاقة الإقصاء المملوكة (js/agp-elim-card.js) كعنصر React — تحل محل نافذة
+     * الانفجار العادية فقط لو المُقصي يملك بطاقة مفعّلة (نفس روليت روسي rr-platform.js).
+     * actor/target: {name, avatarUrl, elimCard}. reason (اختياري): 'timeout' = انفجرت بيده
+     * بدون ما أحد يرميها عليه. ترجع null لو ما يملك بطاقة.
+     */
+    function elimCard(actor, target, key, reason) {
+        var React = window.React;
+        if (!React || !AGP.elimCard || !actor || !AGP.elimCard.canShow(actor)) return null;
+        return React.createElement('div', { key: key || 'ec', style: { width: '100%', lineHeight: 0 }, dangerouslySetInnerHTML: { __html: AGP.elimCard.renderHtml(actor, target, reason ? { reason: reason } : null) } });
+    }
     function hasWinCard(player) {
         return !!(player && AGP.winCard && AGP.winCard.canShow(player));
     }
@@ -236,6 +247,7 @@
         frameCard: frameCard,
         winCard: winCard,
         hasWinCard: hasWinCard,
+        elimCard: elimCard,
         connect: connect,
         onComment: onComment,
         streamerAvatar: streamerAvatar,
