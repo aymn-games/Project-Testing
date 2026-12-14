@@ -76,14 +76,11 @@ input:focus{outline:none}
   <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
     <div style="position:relative;display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ toggleMenu }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ menuBd }};background:{{ menuBg }};color:#ddd6fe" style-hover="background:rgba(139,92,246,.16)" style-active="transform:scale(.97)"><span aria-hidden="true">⚙</span><span style="display:{{ lblDisp }}">الإعدادات</span></button>
-      <button onClick="{{ openIntro }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fde68a" style-hover="background:rgba(251,191,36,.16)" style-active="transform:scale(.97)"><span aria-hidden="true">💡</span><span style="display:{{ lblDisp }}">قبل ما تبدأ</span></button>
+      <button onClick="{{ toggleZoom }}" aria-pressed="{{ zoomPressed }}" title="يصغّر لوحات الفرق ويكبّر صناديق الكلمات" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ zoomBd }};background:{{ zoomBg }};color:{{ zoomC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span aria-hidden="true">🔍</span><span style="display:{{ lblDisp }}">تكبير</span></button>
       <button onClick="{{ toggleAutoJoin }}" title="{{ autoTip }}" aria-pressed="{{ autoJoin }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ autoBd }};background:{{ autoBg }};color:{{ autoC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span style="display:{{ lblDisp }}">دخول تلقائي</span><span aria-hidden="true" style="position:relative;width:34px;height:20px;flex-shrink:0;border-radius:999px;background:{{ autoTrack }};transition:background .2s"><span style="position:absolute;top:2px;{{ autoKnobSide }}:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:all .2s"></span></span></button>
       <sc-for list="{{ joinKws }}" as="k" hint-placeholder-count="0">
         <span style="height:clamp(34px,2.4vw,44px);padding:0 4px 0 clamp(10px,0.8vw,14px);box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid {{ k.bd }};background:{{ k.bg }};animation:popIn .25s cubic-bezier(.2,1.25,.35,1)"><span style="display:{{ lblDisp }};font:700 clamp(13px,0.85vw,16px) 'Zain';color:{{ k.c }}">{{ k.team }}</span><span style="height:calc(100% - 8px);padding:0 12px;display:flex;align-items:center;border-radius:999px;background:{{ k.kwBg }};font:900 clamp(14px,0.95vw,18px) 'Zain';color:#fff">{{ k.kw }}</span></span>
       </sc-for>
-      <sc-if value="{{ pauseShow }}" hint-placeholder-val="{{ false }}">
-        <button onClick="{{ togglePause }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ pauseBd }};background:{{ pauseBg }};color:{{ pauseC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span aria-hidden="true">{{ pauseIcon }}</span><span style="display:{{ lblDisp }}">{{ pauseLbl }}</span></button>
-      </sc-if>
       <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute;top:calc(100% + 10px);right:0;z-index:5;width:340px;padding:12px;border-radius:22px;background:rgba(14,12,20,.98);border:1px solid rgba(167,139,250,.35);box-shadow:0 24px 70px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:6px;animation:popIn .25s cubic-bezier(.2,1.25,.35,1)">
           <span style="padding:4px 8px 6px;font:800 13px 'Zain';color:#8a8596;letter-spacing:.02em">أدوات الجلسة</span>
@@ -103,6 +100,9 @@ input:focus{outline:none}
       <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;opacity:{{ logoOp }};filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
     </div>
     <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px">
+      <sc-if value="{{ pauseShow }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ togglePause }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ pauseBd }};background:{{ pauseBg }};color:{{ pauseC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span aria-hidden="true">{{ pauseIcon }}</span><span style="display:{{ lblDisp }}">{{ pauseLbl }}</span></button>
+      </sc-if>
       <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.45);font:800 13px 'Zain';color:#fca5a5"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:pulse 1.4s ease-in-out infinite"></span>LIVE</span>
       <span style="font:800 clamp(16px,1.15vw,22px) 'Zain';color:#ddd6fe;white-space:nowrap">🕵️ كود نيمز</span>
     </div>
@@ -110,22 +110,41 @@ input:focus{outline:none}
 
   <main data-screen-label="Game" style="position:fixed;top:80px;left:0;right:0;bottom:0;display:grid;place-items:center;overflow:hidden">
     <div style="position:relative;width:{{ stageW }}px;height:{{ stageH }}px">
-      <div style="position:absolute;top:0;left:0;width:1920px;height:1000px;transform:scale({{ scale }});transform-origin:top left;box-sizing:border-box;padding:18px 24px 20px;display:grid;grid-template-columns:200px minmax(0,1fr) 200px;gap:16px">
+      <div style="position:absolute;top:0;left:0;width:1920px;height:1000px;transform:scale({{ scale }});transform-origin:top left;box-sizing:border-box;padding:18px 24px 20px;display:grid;grid-template-columns:{{ gridCols }};gap:16px">
 
         <sc-for list="{{ panels }}" as="P" hint-placeholder-count="2">
           <aside style="grid-column:{{ P.col }};grid-row:1;min-height:0;display:flex;flex-direction:column;gap:12px">
-            <div style="position:relative;overflow:hidden;flex-shrink:0;height:80px;padding:0 14px;box-sizing:border-box;border-radius:22px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:{{ P.headBg }};border:2px solid {{ P.headBd }};box-shadow:{{ P.headSh }};transition:all .4s">
+            <div style="position:relative;overflow:hidden;flex-shrink:0;height:{{ headH }};padding:0 {{ headPad }};box-sizing:border-box;border-radius:24px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:{{ P.headBg }};border:2px solid {{ P.headBd }};box-shadow:{{ P.headSh }};transition:all .4s">
               <span aria-hidden="true" style="position:absolute;inset:0;background:repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 14px, transparent 14px 28px);pointer-events:none"></span>
               <div style="position:relative;display:flex;flex-direction:column;gap:4px;min-width:0">
-                <span style="font:900 19px/1.15 'Zain';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ P.name }}</span>
+                <span style="font:900 {{ headNameFs }}/1.15 'Zain';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ P.name }}</span>
                 <span style="font:700 14px 'Zain';color:rgba(255,255,255,.8)">{{ P.sub }}</span>
               </div>
               <div style="position:relative;display:flex;flex-direction:column;align-items:center">
-                <span style="font:900 48px/1 'Zain';color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25), 0 0 24px rgba(255,255,255,.25);font-variant-numeric:tabular-nums">{{ P.left }}</span>
+                <span style="font:900 {{ headNumFs }}/1 'Zain';color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25), 0 0 24px rgba(255,255,255,.25);font-variant-numeric:tabular-nums">{{ P.left }}</span>
                 <span style="font:700 12px 'Zain';color:rgba(255,255,255,.8)">متبقي</span>
               </div>
             </div>
 
+
+            <sc-if value="{{ noZoom }}" hint-placeholder-val="{{ true }}">
+            <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
+                <div style="position:relative;min-width:0;height:86px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }};box-shadow:{{ rc.sh }}">
+                  <span style="font:800 14px 'Zain';color:{{ rc.lc }}">{{ rc.icon }} {{ rc.label }}</span>
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
+                      <span style="position:relative;overflow:hidden;width:30px;height:30px;flex-shrink:0;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;font:800 13px 'Zain';color:#fff;background:{{ rc.av }}">{{ rc.ini }}<sc-if value="{{ rc.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ rc.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
+                    </sc-if>
+                    <span style="flex:1;min-width:0;font:900 19px/1.2 'Zain';color:{{ rc.nc }};text-shadow:{{ rc.ts }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.who }}</span>
+                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ rc.clear }}" aria-label="إلغاء الدور" style="width:26px;height:26px;flex-shrink:0;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 13px/1 'Zain'" style-hover="background:rgba(239,68,68,.6)">✕</button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            </sc-if>
 
             <div style="flex:1;min-height:0;padding:12px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box">
               <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px">
@@ -148,6 +167,7 @@ input:focus{outline:none}
               </div>
             </div>
 
+            <sc-if value="{{ zoom }}" hint-placeholder-val="{{ false }}">
             <div style="flex-shrink:0;display:flex;flex-direction:column;gap:8px">
               <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
                 <div style="position:relative;min-width:0;height:86px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }};box-shadow:{{ rc.sh }}">
@@ -164,8 +184,9 @@ input:focus{outline:none}
                 </div>
               </sc-for>
             </div>
+            </sc-if>
 
-            <div style="flex-shrink:0;height:200px;padding:12px 14px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden">
+            <div style="flex-shrink:0;height:{{ logH }};padding:12px 14px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden">
               <span style="font:800 15px 'Zain';color:#c9c4d6">📜 الأحداث الخاصة بالفريق</span>
               <sc-if value="{{ P.noLog }}" hint-placeholder-val="{{ true }}">
                 <span style="margin:auto;font:400 15px 'Zain';color:#6f6a7c">لا أحداث بعد</span>
@@ -707,7 +728,7 @@ const avOf = n => ({av:`linear-gradient(135deg, ${hashC(n)}, ${hashC(n)}88)`, in
 // فما تنقص ولا ينقطع منها شي مهما كان طولها أو حجم الشاشة. السطر 1.5 عشان النقاط والحروف النازلة تبان كاملة.
 // مدة اهتزاز الصندوق قبل ما ينفتح — الصوت والنتيجة تنتظر نفس المدة
 const REVEAL_MS = 600;
-const WORD_FS = w => { const n=Math.max(2,[...String(w||'')].length); return `min(56px, ${(92/(n*.62)).toFixed(1)}cqi)`; };
+const WORD_FS = (w,big) => { const n=Math.max(2,[...String(w||'')].length); return `min(${big?56:44}px, ${(92/(n*.62)).toFixed(1)}cqi)`; };
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 // صورة البطاقة بعد الكشف: صورتين لكل فريق (img 1|2)، وصورة للمحايد وللأسود
 // أوامر الشات: أي أرقام (عربية ٠-٩ / فارسية ۰-۹ / إنجليزية)، الرقم لازق بالكلمة أو مفصول، وفواصل (، , - و) بين الأرقام.
@@ -742,7 +763,7 @@ class Component extends DCLogic {
     this.state={ teams:{1:{name:c.name1,kw:c.kw1},2:{name:c.name2,kw:c.kw2}}, followers:c.followers, hintT:c.hintT, guessT:c.guessT,
       players:{1:r.t1,2:r.t2}, roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}, logs:{1:[],2:[]},
       ...this.newBoard(this.nextStarter()), phase:'ready', hint:null, hintGiven:false, left:0, banner:null, win:null,
-      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, paused:false, joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
+      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, paused:false, zoom:(()=>{ try{ return localStorage.getItem('codenames-zoom')==='1'; }catch(e){ return false; } })(), joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
       plat:null, scale:1, narrow:innerWidth<820, logo:false };
   }
   cfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; }catch(e){}
@@ -1149,7 +1170,7 @@ class Component extends DCLogic {
         log:S.logs[team].slice(0,6).map(e=>({t:e.t,c:e.kind==='good'?'#6ee7b7':e.kind==='bad'?'#fca5a5':'#e7e3ef',bg:e.kind==='good'?'rgba(16,185,129,.08)':e.kind==='bad'?'rgba(239,68,68,.08)':'rgba(255,255,255,.04)'}))}; });
     const SPARKS=Array.from({length:10},(_,k)=>{ const a=k/10*Math.PI*2, r=110+(k%3)*25; return {dx:Math.round(Math.cos(a)*r)+'px',dy:Math.round(Math.sin(a)*r*.7)+'px'}; });
     const bumpAn=i=>S.bump&&S.bump.i===i?(S.bump.k?'bounceA':'bounceB')+' .5s cubic-bezier(.3,1.4,.5,1)':null;
-    const tiles=S.board.map((b,i)=>{ const rev=b.open||b.auto, bump=bumpAn(i), base={n:i+1,w:b.w,fs:WORD_FS(b.w),votes:b.votes.slice(0,5).map(v=>({name:v,...avOf(v),photo:this.reg.avatar(v)||null})),icon:null,pat:null,op:1,an:bump||'none',z:bump||b.fresh?3:1,burst:false,sparks:[],burstC:'#fff',tap:()=>this.setState(s=>{ const can=s.phase==='guess'&&!b.open&&!b.auto, p=s.picks||[]; return {bump:{i,k:!(s.bump&&s.bump.k)},...(can?{picks:p.includes(i)?p.filter(x=>x!==i):[...p,i]}:{})}; }),picked:(S.picks||[]).includes(i),pickN:(S.picks||[]).indexOf(i)+1};
+    const tiles=S.board.map((b,i)=>{ const rev=b.open||b.auto, bump=bumpAn(i), base={n:i+1,w:b.w,fs:WORD_FS(b.w,S.zoom),votes:b.votes.slice(0,5).map(v=>({name:v,...avOf(v),photo:this.reg.avatar(v)||null})),icon:null,pat:null,op:1,an:bump||'none',z:bump||b.fresh?3:1,burst:false,sparks:[],burstC:'#fff',tap:()=>this.setState(s=>{ const can=s.phase==='guess'&&!b.open&&!b.auto, p=s.picks||[]; return {bump:{i,k:!(s.bump&&s.bump.k)},...(can?{picks:p.includes(i)?p.filter(x=>x!==i):[...p,i]}:{})}; }),picked:(S.picks||[]).includes(i),pickN:(S.picks||[]).indexOf(i)+1};
       if(!rev) return {...base,bg:'linear-gradient(165deg, #fdecdb, #f2d4b6)',sh:'0 5px 0 #d8ae89, 0 12px 24px rgba(0,0,0,.28)',frame:'rgba(255,255,255,.65)',stripBg:'linear-gradient(180deg, #fffdf9, #fbf1e6)',stripSh:'inset 0 -2px 0 rgba(120,80,40,.08), 0 2px 6px rgba(120,80,40,.08)',wordC:'#3a2414',numBg:'#3a2414',numBd:'rgba(255,255,255,.9)',numC:'#fff'};
       // البطاقة بعد الفتح: شخصية «ستيكر كوميك» لكل نوع (codenames-chars.js) — الأحمر والأزرق شخصيتين لكل فريق (b.img)
       const col=window.CN_CHARS.tile(b.t,b.img);
@@ -1168,6 +1189,12 @@ class Component extends DCLogic {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round(1920*S.scale), stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
+      zoom:!!S.zoom, noZoom:!S.zoom, zoomPressed:S.zoom?'true':'false',
+      // زر «تكبير» بالهيدر: لوحات الفرق أضيق (السباي ماستر والمؤكّد فوق بعض تحت اللاعبين) وصناديق الكلمات أكبر
+      toggleZoom:()=>{ const z=!S.zoom; try{ localStorage.setItem('codenames-zoom',z?'1':'0'); }catch(e){} this.setState({zoom:z}); },
+      zoomBg:S.zoom?'rgba(139,92,246,.22)':'rgba(255,255,255,.03)', zoomBd:S.zoom?'#a78bfa':'rgba(255,255,255,.14)', zoomC:S.zoom?'#ede9fe':'#b8b3c4',
+      gridCols:S.zoom?'200px minmax(0,1fr) 200px':'270px minmax(0,1fr) 270px', headH:S.zoom?'80px':'96px', headPad:S.zoom?'14px':'16px',
+      headNameFs:S.zoom?'19px':'22px', headNumFs:S.zoom?'48px':'60px', logH:S.zoom?'200px':'270px',
       paused:!!S.paused, pauseShow:!!S.paused||S.phase==='hint'||S.phase==='guess', togglePause:()=>this.togglePause(),
       pauseIcon:S.paused?'▶':'⏸', pauseLbl:S.paused?'استئناف':'إيقاف مؤقت', pauseBg:S.paused?'rgba(16,185,129,.18)':'rgba(251,191,36,.08)', pauseBd:S.paused?'rgba(52,211,153,.6)':'rgba(251,191,36,.35)', pauseC:S.paused?'#a7f3d0':'#fde68a',
       autoJoin:S.autoJoin?'true':'false', joinKws:S.autoJoin?[1,2].map(t=>({team:S.teams[t].name,kw:S.teams[t].kw,c:TC[t].c2,bg:TC[t].soft,bd:TC[t].c+'73',kwBg:TC[t].c})):[], toggleAutoJoin:()=>this.setAutoJoin(!S.autoJoin),
