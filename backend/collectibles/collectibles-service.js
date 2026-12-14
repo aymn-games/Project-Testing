@@ -618,6 +618,7 @@ var ELIM_CARD_CATALOG = [
   { key: 'phoenix', displayNameAr: 'بطاقة الإقصاء — الفينيق الناري', imageFilename: 'assets/elim-cards/elim-card-phoenix.png' },
   { key: 'black-serpent', displayNameAr: 'بطاقة الإقصاء — الثعبان الأسود (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-black-serpent.webp', limited: true },
   { key: 'spider', displayNameAr: 'بطاقة الإقصاء — سبايدر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-spider.webp', limited: true },
+  { key: 'cerberus', displayNameAr: 'بطاقة الإقصاء — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-cerberus.webp', limited: true },
   { key: 'hathat', displayNameAr: 'بطاقة الإقصاء — حتحت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-hathat.webp', limited: true }
 ];
 
@@ -749,7 +750,8 @@ var WIN_CARD_CATALOG = [
   { key: 'pink-kitty', displayNameAr: 'بطاقة الفوز — القطة الوردية (منح محدود)', imageFilename: 'assets/win-cards/win-card-pink-kitty.png', limited: true },
   { key: 'phoenix', displayNameAr: 'بطاقة الفوز — الفينيق الناري', imageFilename: 'assets/win-cards/win-card-phoenix.png' },
   { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true },
-  { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.webp', limited: true }
+  { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.webp', limited: true },
+  { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true }
 ];
 
 function getWinCardCatalog() {

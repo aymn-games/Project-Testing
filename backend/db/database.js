@@ -778,6 +778,9 @@ ensureColumn('streamer_subscriptions', 'is_trial', 'INTEGER NOT NULL DEFAULT 0')
 // التجربة المجانية (يوم): سجل دائم بحسابات تيك توك اللي جرّبت — المفتاح
 // 'u:<يوزر>' و'o:<open_id>'. ما فيه ربط بجدول users عشان يبقى حتى لو
 // انحذف الحساب، فنفس التيك توك ما ياخذ تجربة ثانية بحساب جديد.
+// «طابق اللون»: الصور اللي طلعت لكل مذيع (owner = 'u:<حساب>' أو 'd:<جهاز>'، ids = JSON مرتب الأقدم أول)
+// عشان ما تتكرر عليه صورة لين يخلص المكتبة كلها — راجع backend/color-match/cm-seen.js
+db.exec('CREATE TABLE IF NOT EXISTS color_match_seen (owner TEXT PRIMARY KEY, ids TEXT NOT NULL, updated_at INTEGER NOT NULL)');
 db.exec('CREATE TABLE IF NOT EXISTS subscription_trials (tiktok_key TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL)');
 // الباقات الأساسية (لو الجدول فاضي): شهر = تعليق، شهرين = تعليقين.
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());
@@ -1009,7 +1012,9 @@ migrateSingleCardTable('user_win_cards');
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «الثعبان الأسود».
     { image_filename: 'frame-black-serpent.webp', display_name_ar: 'الثعبان الأسود (منح محدود)' },
     // إطار «سبايدر» (فيه تخصيص الاسم) — منح محدود، ضمن باكج «سبايدر».
-    { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' }
+    { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' },
+    // إطار متحرك (WebP) — منح محدود، ضمن باكج «ذئاب الجحيم».
+    { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' }
 ].forEach(function (frame) {
     var exists = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(frame.image_filename);
     if (!exists) {
@@ -1036,7 +1041,9 @@ migrateSingleCardTable('user_win_cards');
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (بصوت) + بطاقة فوز (بدون صوت).
     { name: 'الثعبان الأسود (منح محدود)', frameImage: 'frame-black-serpent.webp', cardKey: 'black-serpent' },
     // إطار (بتخصيص الاسم) + بطاقة إقصاء متحركة بصوت + بطاقة فوز.
-    { name: 'سبايدر (منح محدود)', frameImage: 'frame-spider-hero.png', cardKey: 'spider' }
+    { name: 'سبايدر (منح محدود)', frameImage: 'frame-spider-hero.png', cardKey: 'spider' },
+    // الثلاث قطع متحركة: إطار + بطاقة إقصاء (بصوت) + بطاقة فوز (بتوهج ورا الرؤوس).
+    { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);

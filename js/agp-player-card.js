@@ -678,6 +678,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             edgeGlow: '255,70,90',                            // حدود حمراء مشعّة خفيفة تبيّن الإطار على خلفية اللوبي الغامقة
             fitFont: true
         },
+        // [ذئاب الجحيم] منح محدود — WebP متحرك (848×384، 15 إطار/ثانية، 6 ثواني
+        // يتكرر) من مقطع Grok بخلفية سوداء: ثلاث رؤوس ذئاب فوق حلقة شوك + لوح
+        // حمم. فُرّغ الأسود ووسط الحلقة، والنار شفافة ناعمة، وطرف النار المقصوص
+        // بحافة المقطع اليسار يتلاشى. الأصل 736 عرض وانضاف له 56px شفاف يمين
+        // ويسار عشان يطلع بحجم الإطارات الثانية باللوبي. الحلقة مقاسة من كل
+        // اللقطات: مركز 218,203 (بعد الإضافة) ونصف قطر ≈85، والصورة دائرة 176
+        // (130→306 × 115→291) تدخل تحت الحافة شوي. الاسم بوسط لوح الحمم
+        // (356→686 × 165→240) بعيد عن الجمجمة. content 20→350 يشمل الرؤوس.
+        'frame-cerberus.webp': {
+            canvasW: 848, canvasH: 384, contentTop: 20, contentHeight: 330,
+            avatarLeftPct: 15.33, avatarTopPct: 28.79, avatarWidthPct: 20.75, avatarHeightPct: 53.33,
+            nameLeftPct: 41.98, nameTopPct: 43.94, nameWidthPct: 38.92, nameHeightPct: 22.73,
+            overflowTop: true,
+            edgeGlow: '255,90,20',                            // حدود نارية تتنفس تبيّن الإطار على خلفية اللوبي الغامقة
+            fitFont: true
+        },
         'frame-girls-bunny-blue.png': {
             canvasW: 2158, canvasH: 729, contentTop: 29, contentHeight: 511,
             avatarLeftPct: 12.23, avatarTopPct: 29.55, avatarWidthPct: 17.15, avatarHeightPct: 68.88,
