@@ -336,6 +336,10 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
     .card { padding: 14px; } .app > .card.center .hero-ic { display: none; }
     input.in { height: 52px; } .btn { margin-top: 10px; }
 }
+.leave-ask { margin-top: 14px; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--edge-hi); }
+.leave-ask p { margin: 0 0 4px; font-weight: 700; color: var(--ink); }
+.leave-btns { display: flex; gap: 10px; } .leave-btns .btn { flex: 1; margin-top: 10px; }
+.btn.danger { background: #e5484d; border-color: #ff7b7f; color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -370,6 +374,10 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         <h2 id="waitT">أنت داخل!</h2>
         <p id="waitS">انتظر المذيع يبدأ المباراة</p>
         <button class="btn alt" id="leaveBtn" type="button">طلوع من الغرفة</button>
+        <div class="leave-ask hide" id="leaveAsk" role="alertdialog" aria-labelledby="leaveQ">
+            <p id="leaveQ">متأكد تبي تطلع من الغرفة؟</p>
+            <div class="leave-btns"><button class="btn alt" id="leaveNo" type="button">لا، خلني</button><button class="btn danger" id="leaveYes" type="button">إيه، اطلع</button></div>
+        </div>
     </div>
 
     <!-- المباراة -->
@@ -423,7 +431,18 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         else show('scCode');
     }
     function account() { try { return window.AGPAuth && AGPAuth.getToken() ? AGPAuth.getCachedUser() : null; } catch (e) { return null; } }
+    // داخل بحساب موثّق بتيك توك: يدخل باسم تيك توك على طول بدون ما يكتب اسم (الخادم ياخذ الاسم من الحساب)
     function goName() {
+        var u0 = account(), tk0 = null;
+        try { tk0 = u0 && u0.tiktok_verified && AGPAuth.getToken ? AGPAuth.getToken() : null; } catch (e) { tk0 = null; }
+        if (tk0 && !S.autoTried) {
+            S.autoTried = true;
+            show('scWait'); $('leaveBtn').classList.add('hide');
+            $('roomChip').textContent = 'غرفة ' + S.code; $('roomChip').classList.remove('hide');
+            $('waitT').textContent = 'جاري الدخول بحسابك…'; $('waitS').textContent = '@' + (u0.tiktok_username || '');
+            net.send({ t: 'join', code: S.code, auth: tk0 });
+            return;
+        }
         show('scName');
         $('roomChip').textContent = 'غرفة ' + S.code; $('roomChip').classList.remove('hide');
         var u = account(), saved = (NET.me() || {}).name;
@@ -443,7 +462,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
             render();
         } else if (m.t === 'err') {
             if (m.err === 'gone') { NET.me(null); S.me = null; S.code = ''; return startEntry(); }
-            if (m.step === 'name') { $('nameErr').textContent = ERRS[m.err] || 'صار خطأ'; return; }
+            if (m.step === 'name') { if ($('scName').classList.contains('hide')) goName(); $('nameErr').textContent = S.autoTried && !$('nameIn').value ? '' : (ERRS[m.err] || 'صار خطأ'); return; }
             show('scCode'); $('codeErr').textContent = ERRS[m.err] || 'صار خطأ';
         } else if (m.t === 'room') { S.room = m.room; if (!m.room.started) S.G = null; render(); }
         else if (m.t === 'state') { if (S.G && S.G.stage.k === 'paint' && m.G.stage.k !== 'paint') flush(); S.G = m.G; render(); }   // خلص الوقت: آخر لون بالطريق يوصل (الخادم يقبله لثانيتين)
@@ -463,13 +482,17 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         NET.me({ name: n });
     };
     $('nameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
-    $('leaveBtn').onclick = function () { net.send({ t: 'leave' }); NET.me(null); S.me = null; end('👋', 'طلعت من الغرفة', ''); };
+    // الطلوع من الغرفة بتأكيد، عشان ما يطلع بالغلط
+    function leaveAsk(on) { $('leaveAsk').classList.toggle('hide', !on); $('leaveBtn').classList.toggle('hide', on); }
+    $('leaveBtn').onclick = function () { leaveAsk(true); };
+    $('leaveNo').onclick = function () { leaveAsk(false); };
+    $('leaveYes').onclick = function () { leaveAsk(false); net.send({ t: 'leave' }); NET.me(null); S.me = null; end('👋', 'طلعت من الغرفة', ''); };
 
     // ---------------------------------------------------------------- الشاشات
     function render() {
         if (!S.me) return;
         if (!S.G || !(S.room && S.room.started)) {
-            show('scWait');
+            show('scWait'); if ($('leaveAsk').classList.contains('hide')) $('leaveBtn').classList.remove('hide');
             var n = S.room ? (S.room.count != null ? S.room.count : S.room.players.length) : 0;
             $('waitT').textContent = 'أهلاً ' + S.me.name + '!';
             $('waitS').textContent = 'انتظر المذيع يبدأ المباراة · ' + n + ' لاعب بالغرفة';

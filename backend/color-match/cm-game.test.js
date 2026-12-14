@@ -186,7 +186,7 @@ test('الغرف: إنشاء برقم، دخول باسم بس، حساب اخت
     var b = cli(h); h.message(b.c, { t: 'join', code: code, name: 'سارة', auth: 'good' });
     var room = host.last('room').room;
     assert.equal(room.players.length, 2);
-    assert.equal(room.players[1].name, 'سارة 2');
+    assert.equal(room.players[1].name, 'حساب');   // الحساب الموثّق: اسم تيك توك بدل المكتوب
     assert.equal(room.players[1].tiktok, 'tkuser');
     assert.equal(room.players[0].tiktok, null);
     assert.deepEqual(room.players[1].cl, { girl: 1, hair: 2 });   // شكل شخصية البروفايل يوصل للمذيع
@@ -393,4 +393,30 @@ test('الطرد وسط المباراة يطلّع اللاعب من الترت
     assert.equal(x.g.G.result.ranking.indexOf('p2'), -1);
     assert.equal(x.g.G.result.winners.indexOf('p2'), -1);
     assert.equal(x.g.removePlayer('p0'), false, 'بعد النهاية ما تتغير النتيجة');
+});
+
+test('الحساب الموثّق: يدخل باسم تيك توك بدون كتابة، ولو دخل بنفس الحساب من متصفح ثاني يرجع لمكانه ونقاطه', function () {
+    var clk = clockAt(), h = hub(clk);
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { maxPlayers: 2, rounds: 2 } });
+    var code = host.last('welcome').code;
+    var a = cli(h); h.message(a.c, { t: 'join', code: code, auth: 'good' });
+    var wa = a.last('welcome');
+    assert.equal(wa.name, 'حساب', 'بدون اسم: ياخذ اسم الحساب');
+    var b = cli(h); h.message(b.c, { t: 'join', code: code, name: 'نورة' });
+    var room = h.rooms[code];
+    h.message(host.c, { t: 'start' });
+    room.game.G.players[0].total = 42;
+    // نفس الحساب من متصفح ثاني (الغرفة ممتلئة 2 من 2، ويكتب اسم ثاني)
+    var a2 = cli(h); h.message(a2.c, { t: 'join', code: code, name: 'اسم ثاني', auth: 'good' });
+    var w2 = a2.last('welcome');
+    assert.ok(w2, 'يرجع حتى لو الغرفة ممتلئة');
+    assert.equal(w2.id, wa.id); assert.equal(w2.key, wa.key); assert.equal(w2.name, 'حساب');
+    assert.equal(room.players.length, 2);
+    assert.equal(room.game.G.players.length, 2);
+    assert.equal(room.game.G.players.filter(function (p) { return p.id === wa.id; })[0].total, 42);
+    // المتصفح القديم انفك عن اللاعب
+    assert.equal(a.c.id, null);
+    // اللي بدون حساب بنفس الاسم ما ياخذ مكان أحد
+    var c3 = cli(h); h.message(c3.c, { t: 'join', code: code, name: 'حساب' });
+    assert.equal(c3.last('err').err, 'roomfull');
 });
