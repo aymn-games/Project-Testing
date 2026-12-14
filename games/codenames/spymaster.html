@@ -356,7 +356,7 @@ class Component extends DCLogic {
   onMsg(m){ if(!m||m.room!==this.state.room) return;
     if(m.type==='room_info'){ clearTimeout(this.expT); if(this.state.expired) this.setState({expired:false}); this.setTeams(m.teams); }
     if(m.type==='hint_ack'&&((this.slot&&m.slot===this.slot)||(this.id&&m.id===this.id))){
-      const R={not_turn:'مو وقت التلميح الحين',one_word:'كلمة وحدة بس بالتلميح',empty:'اكتب التلميح أول',count:'اختر عدد الكلمات'};
+      const R={not_turn:'مو وقت التلميح الحين',paused:'اللعبة موقوفة مؤقتاً · انتظر الاستئناف',one_word:'كلمة وحدة بس بالتلميح',empty:'اكتب التلميح أول',count:'اختر عدد الكلمات'};
       this.setState(m.ok?{hintSending:false,hintW:'',hintN:0,hintOld:0,hintErr:null}:{hintSending:false,hintErr:R[m.reason]||'ما وصل التلميح، جرّب مرة ثانية'}); return; }
     // الخانة الخاصة: لوحة مشفّرة بمفتاح الخانة، أو المذيع غيّر السباي ماستر (الخانة بطلت)
     if(this.slot&&m.slot===this.slot){

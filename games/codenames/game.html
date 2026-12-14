@@ -81,6 +81,9 @@ input:focus{outline:none}
       <sc-for list="{{ joinKws }}" as="k" hint-placeholder-count="0">
         <span style="height:clamp(34px,2.4vw,44px);padding:0 4px 0 clamp(10px,0.8vw,14px);box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid {{ k.bd }};background:{{ k.bg }};animation:popIn .25s cubic-bezier(.2,1.25,.35,1)"><span style="display:{{ lblDisp }};font:700 clamp(13px,0.85vw,16px) 'Zain';color:{{ k.c }}">{{ k.team }}</span><span style="height:calc(100% - 8px);padding:0 12px;display:flex;align-items:center;border-radius:999px;background:{{ k.kwBg }};font:900 clamp(14px,0.95vw,18px) 'Zain';color:#fff">{{ k.kw }}</span></span>
       </sc-for>
+      <sc-if value="{{ pauseShow }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ togglePause }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ pauseBd }};background:{{ pauseBg }};color:{{ pauseC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span aria-hidden="true">{{ pauseIcon }}</span><span style="display:{{ lblDisp }}">{{ pauseLbl }}</span></button>
+      </sc-if>
       <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute;top:calc(100% + 10px);right:0;z-index:5;width:340px;padding:12px;border-radius:22px;background:rgba(14,12,20,.98);border:1px solid rgba(167,139,250,.35);box-shadow:0 24px 70px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:6px;animation:popIn .25s cubic-bezier(.2,1.25,.35,1)">
           <span style="padding:4px 8px 6px;font:800 13px 'Zain';color:#8a8596;letter-spacing:.02em">أدوات الجلسة</span>
@@ -307,6 +310,14 @@ input:focus{outline:none}
         </section>
       </div>
     </div>
+    <sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}">
+      <div style="position:fixed;top:80px;left:0;right:0;bottom:0;z-index:40;display:grid;place-items:center;background:rgba(5,4,10,.62);backdrop-filter:blur(6px);animation:popIn .25s ease-out">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 44px;border-radius:28px;background:rgba(18,16,26,.9);border:1px solid rgba(251,191,36,.45);box-shadow:0 24px 70px rgba(0,0,0,.6)">
+          <span style="font:900 54px/1.1 'Zain';color:#fde68a">⏸ إيقاف مؤقت</span>
+          <span style="font:600 18px 'Zain';color:#b8b3c4">الوقت واقف · اضغط «استئناف» بالهيدر عشان تكمّل</span>
+        </div>
+      </div>
+    </sc-if>
   </main>
 
   <sc-if value="{{ reconnecting }}" hint-placeholder-val="{{ false }}">
@@ -730,7 +741,7 @@ class Component extends DCLogic {
     this.state={ teams:{1:{name:c.name1,kw:c.kw1},2:{name:c.name2,kw:c.kw2}}, followers:c.followers, hintT:c.hintT, guessT:c.guessT,
       players:{1:r.t1,2:r.t2}, roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}, logs:{1:[],2:[]},
       ...this.newBoard(this.nextStarter()), phase:'ready', hint:null, hintGiven:false, left:0, banner:null, win:null,
-      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
+      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, paused:false, joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
       plat:null, scale:1, narrow:innerWidth<820, logo:false };
   }
   cfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; }catch(e){}
@@ -926,6 +937,7 @@ class Component extends DCLogic {
     else { const a=this.approved[m.id]; if(!a||!a.pub) return; team=a.team; name=a.name; to={id:m.id}; if(!a.key) a.key=this.gk.then(k=>k?CN.secure.shared(k.priv,a.pub):null); keyP=a.key; }
     const ack=(ok,reason)=>this.send({type:'hint_ack',...to,ok,reason:reason||null});
     keyP.then(k=>k?CN.secure.decrypt(k,m.iv,m.ct):null).then(d=>{ if(!d) return; const S=this.state;
+      if(S.paused) return ack(false,'paused');
       if(S.phase!=='hint'||S.turn!==team||+d.turnId!==(this.turnId||0)) return ack(false,'not_turn');
       const w=String(d.w||'').trim().replace(/\s+/g,' '), n=Math.round(+d.n), old=Math.max(0,Math.min(n,Math.round(+d.old||0)));
       if(!w||w.length>30) return ack(false,'empty'); if(/\s/.test(w)) return ack(false,'one_word'); if(!(n>=1&&n<=7)) return ack(false,'count');
@@ -961,7 +973,7 @@ class Component extends DCLogic {
   teamOf(name){ const P=this.state.players; return P[1].includes(name)?1:P[2].includes(name)?2:0; }
   remaining(board,team){ return board.filter(b=>b.t===team&&!b.open).length; }
 
-  runTimer(sec){ clearInterval(this.iv); this.setState({left:sec}); this.iv=setInterval(()=>{ const l=this.state.left-1;
+  runTimer(sec){ clearInterval(this.iv); this.setState({left:sec}); this.iv=setInterval(()=>{ if(this.state.paused) return; const l=this.state.left-1;
     if(l>0){ this.setState({left:l}); if(l<=10) this.sfx('tick',{left:l}); return; }
     clearInterval(this.iv); this.setState({left:0}); this.sfx('timeup'); const ph=this.state.phase, tm=this.state.turn;
     if(ph==='hint'){ this.log(tm,'ما أرسل السباي ماستر التلميح بالوقت المحدد -- انتقل الدور','bad'); this.endTurn(); }
@@ -970,12 +982,12 @@ class Component extends DCLogic {
   beginTurn(team){ this.opened=0; this.sfx('turn'); this.turnId=(this.turnId||0)+1; this.setState(s=>({turn:team,phase:'hint',hint:null,picks:[],board:s.board.map(b=>b.votes.length?{...b,votes:[]}:b)})); this.banner(`الآن دور ${this.state.teams[team].name}`,2000,'turn'); this.after(10,()=>this.runTimer(this.state.hintT)); }
   endTurn(){ if(this.state.phase==='pending'||this.state.phase==='over') return; this.beginTurn(this.state.turn===1?2:1); }
   // التلميح: n عدد الكلمات، old كم منها كلمات قديمة (من تلميحات سابقة)
-  giveHint(n,w,old=0){ const tm=this.state.turn; this.setState({hint:{n,w,old},hintGiven:true,phase:'guess'}); this.sfx('hint');
+  giveHint(n,w,old=0){ if(this.state.paused) return; const tm=this.state.turn; this.setState({hint:{n,w,old},hintGiven:true,phase:'guess'}); this.sfx('hint');
     this.log(tm,`أعطى التلميح «${w} ${n}»${old?` (فيه ${old} كلمة قديمة)`:''}`,'info');
     this.banner(w,old?3200:2800,'hint',null,{n,old,spy:this.state.roles[tm].spy||''}); this.runTimer(this.state.guessT); }
-  vote(name,i,add){ this.setState(s=>({board:s.board.map((b,k)=>{ if(k!==i||b.open) return b; const has=b.votes.includes(name);
+  vote(name,i,add){ if(this.state.paused) return; this.setState(s=>({board:s.board.map((b,k)=>{ if(k!==i||b.open) return b; const has=b.votes.includes(name);
     if(add&&!has) return {...b,votes:[...b.votes,name]}; if(!add&&has) return {...b,votes:b.votes.filter(x=>x!==name)}; return b; })})); }
-  confirm(nums){ const go=(j)=>{ if(j>=nums.length) return; const S=this.state; if(S.phase!=='guess') return; const i=nums[j]-1, b=S.board[i]; if(!b||b.open) return go(j+1);
+  confirm(nums){ if(this.state.paused) return; const go=(j)=>{ if(j>=nums.length) return; const S=this.state; if(S.paused) return; if(S.phase!=='guess') return; const i=nums[j]-1, b=S.board[i]; if(!b||b.open) return go(j+1);
       const tm=S.turn, opp=tm===1?2:1, board=S.board.map((x,k)=>k===i?{...x,open:true,fresh:true,votes:[]}:x); this.setState({board}); this.sfx('shake',{ms:REVEAL_MS}); this.after(REVEAL_MS+1100,()=>this.setState(s=>({board:s.board.map((x,k)=>k===i?{...x,fresh:false}:x)})));
       // الصوت والنتيجة لحظة الانبثاق (بعد الاهتزاز)
       this.after(REVEAL_MS,()=>{ const P=this.state.phase; if(P==='pending'||P==='over') return;
@@ -1009,7 +1021,11 @@ class Component extends DCLogic {
     return {pts:'+'+a.added+' نقطة',total:'المجموع: '+a.totalPoints}; }
   // «إعادة المباراة» و«مباراة جديدة»: لوحة جديدة ويرجع لتحديد الأدوار من البداية (الإعادة تبقي اختيارات الأدوار السابقة محددة)
   resetBoard(keepRoles){ if(!keepRoles) this.revokeApproved(); clearInterval(this.iv); clearTimeout(this.bt); clearTimeout(this._autoT); this._autoT=null; (this.ts||[]).forEach(clearTimeout); this.ts=[]; const st=this.state.starter===1?2:1; try{ localStorage.setItem('codenames-last-starter',st); }catch(e){}
-    this.setState({...this.newBoard(st),phase:'ready',hint:null,hintGiven:false,win:null,banner:null,plat:null,picks:[],bump:null,flow:'roles',rolesStep:1,modal:null,menuOpen:false,guideOpen:false,left:0,logs:{1:[],2:[]},...(keepRoles?{}:{roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}})}); }
+    this.setState({...this.newBoard(st),phase:'ready',paused:false,hint:null,hintGiven:false,win:null,banner:null,plat:null,picks:[],bump:null,flow:'roles',rolesStep:1,modal:null,menuOpen:false,guideOpen:false,left:0,logs:{1:[],2:[]},...(keepRoles?{}:{roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}})}); }
+
+  // زر «إيقاف مؤقت / استئناف» بالهيدر: يوقف العدّاد وأوامر اللعب (تلميح، تصويت، تأكيد) لين يضغط استئناف
+  togglePause(){ const S=this.state; if(!S.paused&&S.phase!=='hint'&&S.phase!=='guess') return; const on=!S.paused;
+    this.setState({paused:on,picks:[]}); this.banner(on?'⏸ اللعبة موقوفة مؤقتاً':'▶ استأنفنا اللعب',1800,'warn'); }
 
   // زر «دخول تلقائي» بالهيدر: يتشغّل ويطفى يدوياً بس، ويتذكّر آخر اختيار. التشغيل يدخّل الطلبات المعلّقة كلها.
   setAutoJoin(on){ try{ localStorage.setItem('codenames-auto-join',on?'1':'0'); }catch(e){}
@@ -1027,6 +1043,7 @@ class Component extends DCLogic {
       else this.setState(s=>({joinReqs:[...s.joinReqs.filter(j=>j.name!==user),{name:user,team:jr.k+1}]}));
       return; }
     // أمر تأكيد/تخطي جا بوقت غلط أو من غير المؤكّد: ما ينفّذ — بس ينكتب سببه بأحداث الفريق (مرة وحدة لكل شخص بالدور)
+    if(S.paused) return; // إيقاف مؤقت: أوامر اللعب ما تنفّذ (الدخول للفرق فوق يشتغل عادي)
     const isConfirmCmd=/^تاكيد( \d{1,2})+$/.test(t)||t==='تخطي';
     const why=reason=>{ const k=(this.turnId||0)+'|'+user+'|'+reason; if((this._why||(this._why=new Set())).has(k)) return; this._why.add(k); this.log(tm,reason,'bad'); };
     if((S.phase!=='hint'&&S.phase!=='guess')||tm!==S.turn){ if(isConfirmCmd&&tm&&(S.phase==='hint'||S.phase==='guess')&&S.roles[tm].conf===user) why(`⏳ ${user} حاول يأكد وهو مو دور فريقه`); return; }
@@ -1150,6 +1167,8 @@ class Component extends DCLogic {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round(1920*S.scale), stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
+      paused:!!S.paused, pauseShow:!!S.paused||S.phase==='hint'||S.phase==='guess', togglePause:()=>this.togglePause(),
+      pauseIcon:S.paused?'▶':'⏸', pauseLbl:S.paused?'استئناف':'إيقاف مؤقت', pauseBg:S.paused?'rgba(16,185,129,.18)':'rgba(251,191,36,.08)', pauseBd:S.paused?'rgba(52,211,153,.6)':'rgba(251,191,36,.35)', pauseC:S.paused?'#a7f3d0':'#fde68a',
       autoJoin:S.autoJoin?'true':'false', joinKws:S.autoJoin?[1,2].map(t=>({team:S.teams[t].name,kw:S.teams[t].kw,c:TC[t].c2,bg:TC[t].soft,bd:TC[t].c+'73',kwBg:TC[t].c})):[], toggleAutoJoin:()=>this.setAutoJoin(!S.autoJoin),
       autoBg:S.autoJoin?'rgba(16,185,129,.16)':'rgba(255,255,255,.03)', autoBd:S.autoJoin?'rgba(52,211,153,.6)':'rgba(255,255,255,.14)', autoC:S.autoJoin?'#a7f3d0':'#b8b3c4',
       autoTrack:S.autoJoin?'#10b981':'rgba(255,255,255,.18)', autoKnobSide:S.autoJoin?'left':'right',
