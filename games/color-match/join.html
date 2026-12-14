@@ -549,6 +549,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
             var list = R.ranking.map(function (id) { return byId[id]; }).filter(Boolean);
             var pos = 0, prev = null, myPos = 0;
             list.forEach(function (p, i) { if (p.total !== prev) { pos = i + 1; prev = p.total; } p._pos = pos; if (S.me && p.id === S.me.id) myPos = pos; });
+            if (!myPos && G.me && G.me.pos) myPos = G.me.pos;   // برا أول 10: مركزه من الخادم
             var won = S.me && R.winners.indexOf(S.me.id) >= 0;
             body.innerHTML = '<div class="card center fnc"><div class="fn-a"><div class="hero-ic">' + (won ? '👑' : '🎨') + '</div><div class="rank">' + (myPos ? (won ? 'فزت!' : 'المركز ' + myPos) : '') + '</div>' +
                 '<p>' + (byId[S.me && S.me.id] ? 'مجموعك ' + fmt(byId[S.me.id].total) + ' · متوسط <bdi dir="ltr">' + fmt(byId[S.me.id].total / G.rounds) + '%</bdi>' : '') + '</p></div>' +

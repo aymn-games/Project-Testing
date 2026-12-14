@@ -369,3 +369,28 @@ test('وقت التلوين: يوصل لين 10 دقايق', function () {
     assert.equal(S.validate({ paintSec: 123 }).paintSec, 125);
     assert.equal(S.validate({ paintSec: 2 }).paintSec, 10);
 });
+
+test('النهاية: الجوال برا أول 10 ياخذ مركزه (والمتعادلين بنفس المركز)', function () {
+    var x = mk(14, { rounds: 1 });
+    toStage(x, 'final');
+    x.g.G.players.forEach(function (p, i) { p.total = 100 - i * 5; });
+    x.g.G.players[13].total = x.g.G.players[12].total;   // تعادل بالمركز 13
+    assert.equal(x.g.view('p13').me.pos, 13);
+    assert.equal(x.g.view('p12').me.pos, 13);
+    assert.equal(x.g.view('p0').me.pos, 1);
+    assert.equal(x.g.view('p13').result.ranking.indexOf('p13'), -1);
+});
+
+test('الطرد وسط المباراة يطلّع اللاعب من الترتيب والفوز، والطالع بنفسه يبقى بمجموعه', function () {
+    var x = mk(3, { rounds: 1, ref: 'show' });
+    toStage(x, 'paint');
+    var regs = Game.logoById(x.g.G.logos[0]).regions;
+    regs.forEach(function (r, i) { x.g.paint('p2', 1, i, r.c); });
+    assert.equal(x.g.removePlayer('p2'), true);
+    assert.equal(x.g.paint('p2', 1, 0, regs[0].c), false);
+    assert.ok(!x.g.G.players.some(function (p) { return p.id === 'p2'; }));
+    toStage(x, 'final');
+    assert.equal(x.g.G.result.ranking.indexOf('p2'), -1);
+    assert.equal(x.g.G.result.winners.indexOf('p2'), -1);
+    assert.equal(x.g.removePlayer('p0'), false, 'بعد النهاية ما تتغير النتيجة');
+});

@@ -243,7 +243,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
 <link rel="stylesheet" href="cm-soft.css">
 <style>
 /* ---------------------------------------------------------------- شاشة الفوز (نفس روليت الإقصاء)
- * فوق كل شي بخلفية مغبّشة: «🏆 الفائز في لعبة»، وبطاقة WINNER بتاج (الصورة والاسم ونقاط المنصة)،
+ * فوق كل شي بخلفية مغبّشة (بدون قصاصات تطير): «🏆 الفائز في لعبة»، وبطاقة WINNER بتاج (الصورة والاسم ونقاط المنصة)،
  * أو بطاقة الفوز المملوكة لو الفائز عنده (js/agp-win-card.js)، والأزرار، وتحتها ترتيب أول 10.
  */
 .wo { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; align-items: center; padding: 16px; overflow-y: auto; box-sizing: border-box;
@@ -284,8 +284,6 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
 .wo-rk h3 { margin: 0 4px 4px; font: 700 15px 'IBM Plex Sans Arabic', sans-serif; color: rgba(244,242,248,.75); }
 .wo-rk .rk { grid-template-columns: 34px minmax(0,1fr) 96px; min-height: 46px; animation: woRow .45s ease both; }
 .wo-rk .rk .bar { display: none; }
-.wo-cf { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-.wo-cf span { position: absolute; bottom: -30px; animation: woUp linear infinite; }
 #exitOv { z-index: 95; }
 /* شاشة قصيرة (لابتوب 768): مسافات أقل عشان الترتيب يبان أكثر */
 @media (max-height: 860px) { .wo-cards { margin: 22px 0 20px; } .wo-wc { width: 200px; } .wo-face { height: 270px; margin-top: 30px; } .wo-rk { margin-top: 18px; } .wo h2 { font-size: 1.4em; } }
@@ -294,9 +292,8 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
 @keyframes woCardPop { 0% { opacity: 0; transform: scale(.5) rotate(-6deg); } 100% { opacity: 1; transform: none; } }
 @keyframes woCrown { 0% { opacity: 0; transform: translate(-50%, -40px) scale(.4) rotate(-30deg); } 100% { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes woShine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
-@keyframes woUp { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(-112vh) rotate(var(--r)); opacity: .9; } }
 @keyframes woRow { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .wo-cf { display: none; } .wo *, .wo { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .wo *, .wo { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -686,14 +683,12 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         }
         var o = $('winOv'); if (o) o.remove();
         o = document.createElement('div'); o.className = 'wo'; o.id = 'winOv';
-        var cols = ['#fbbf24', '#a78bfa', '#34d399', '#f472b6', '#60a5fa', '#fde68a'], cf = '', R = function (a, b) { return a + Math.random() * (b - a); };
-        for (var i = 0; i < 70; i++) cf += '<span style="left:' + R(0, 100).toFixed(1) + '%;width:' + R(8, 14).toFixed(0) + 'px;height:' + R(12, 22).toFixed(0) + 'px;border-radius:' + (i % 3 ? '2px' : '50%') + ';background:' + cols[i % cols.length] + ';--r:' + R(-540, 540).toFixed(0) + 'deg;animation-duration:' + R(3.5, 6).toFixed(2) + 's;animation-delay:' + R(0, 2.5).toFixed(2) + 's"></span>';
         var list = G.result.ranking.map(function (id) { return byId[id]; }).filter(Boolean).slice(0, 10), pos = 0, prev = null;
         var rows = list.map(function (p, i) {
             if (p.total !== prev) { pos = i + 1; prev = p.total; }
             return '<div class="rk' + (G.result.winners.indexOf(p.id) >= 0 ? ' g1' : '') + '" style="animation-delay:' + (0.6 + i * 0.05).toFixed(2) + 's"><span class="pos">' + pos + '</span><span class="nm">' + esc(p.name) + '</span><span class="bar"></span><span class="pct">' + fmt(p.total) + '<span class="tot">متوسط <bdi dir="ltr">' + fmt(p.total / G.rounds) + '%</bdi></span></span></div>';
         }).join('');
-        o.innerHTML = (cf ? '<div class="wo-cf" aria-hidden="true">' + cf + '</div>' : '') + '<div class="wo-in">' +
+        o.innerHTML = '<div class="wo-in">' +
             (ws.length ? '<h2>🏆 ' + (ws.length > 1 ? 'الفائزين' : 'الفائز') + ' في لعبة "طابق اللون"</h2>' + (ws.length > 1 ? '<div class="wo-sub">تعادل بالمركز الأول</div>' : '') +
                 '<div class="wo-cards">' + ws.map(function (p) { return winCardHtml(p, G); }).join('') + '</div>'
                 : '<h2>🎨 ما أحد لوّن</h2><div class="wo-cards"></div>') +

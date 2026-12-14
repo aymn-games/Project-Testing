@@ -236,7 +236,7 @@ function createHub(deps) {
                 room.players = room.players.filter(function (p) { return p !== kicked; });
                 roomClients(room).forEach(function (o) { if (o.id === kicked.id) { send(o, { t: 'kicked' }); o.code = null; o.id = null; o.role = null; } });
                 broadcastRoom(room);
-                if (room.game) { room.game.checkAllDone(); room.dirty = true; }
+                if (room.game) { room.game.removePlayer(kicked.id); room.game.checkAllDone(); room.dirty = true; }
                 return;
             case 'again':
                 room.game = null; room.started = false;
