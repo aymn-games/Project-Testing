@@ -780,6 +780,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         s.src = SITE_BASE + 'js/agp-butterflies.js';
         (document.head || document.documentElement).appendChild(s);
     }());
+    // الإطارات المرفوعة من صفحة التصاميم (js/agp-uploaded-designs.js) — يُحمَّل تلقائياً.
+    (function loadUploaded() {
+        if (!SITE_BASE || (window.AymanGamesPlatform && window.AymanGamesPlatform.uploadedDesigns) || document.getElementById('agp-ud-script')) return;
+        var s = document.createElement('script');
+        s.id = 'agp-ud-script';
+        s.src = SITE_BASE + 'js/agp-uploaded-designs.js';
+        (document.head || document.documentElement).appendChild(s);
+    }());
     var _fontsLoaded = {};
     function loadNameFont(key) {
         var f = NAME_FONTS[key];
@@ -830,8 +838,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return css;
     }
 
-    function getTemplate(imageFilename) {
-        return FRAME_TEMPLATES[imageFilename] || FRAME_TEMPLATES[DEFAULT_TEMPLATE_KEY];
+    // frame (اختياري) = player.frame: إطار مرفوع من صفحة التصاميم قالبه يوصل
+    // معه (frame.tpl) أو من قائمة التصاميم المرفوعة بنفس رابط الصورة.
+    function getTemplate(imageFilename, frame) {
+        if (FRAME_TEMPLATES[imageFilename]) return FRAME_TEMPLATES[imageFilename];
+        var UD = window.AymanGamesPlatform && window.AymanGamesPlatform.uploadedDesigns;
+        var up = UD && /^(https?:\/\/|blob:)/i.test(String(imageFilename)) ? UD.frame(imageFilename, frame && frame.tpl) : null;
+        return up || FRAME_TEMPLATES[DEFAULT_TEMPLATE_KEY];
     }
 
     function el(id) { return document.getElementById(id); }
@@ -1122,7 +1135,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // رابط مطلق (صورة إطار مرفوعة من لوحة المتجر) ما يحتاج basePath.
         var frameSrc = /^https?:\/\//i.test(imageFilename) ? imageFilename : basePath + imageFilename;
 
-        var tpl = getTemplate(imageFilename);
+        var tpl = getTemplate(imageFilename, player.frame);
         // لون الباكج (tpl.colors): صورة ملونة بنفس المقاسات ولمعة بنفس اللون.
         var theme = tpl.colors && player.frame.color ? tpl.colors[player.frame.color] : null;
         if (theme) {
