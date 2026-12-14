@@ -55,6 +55,12 @@ input::placeholder{color:#6f6a7c}
 @keyframes evIn{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes evOut{from{transform:none}to{transform:translateX(-100%)}}
 @keyframes warnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes rgIn{0%{opacity:0;transform:translateX(-70px) rotate(calc(var(--aim,0deg) - 28deg))}100%{opacity:1;transform:rotate(var(--aim,0deg))}}
+@keyframes rgSway{0%,100%{transform:rotate(var(--aim,0deg))}50%{transform:rotate(calc(var(--aim,0deg) + 1.6deg)) translateY(-3px)}}
+@keyframes rgRecoil{0%{transform:rotate(var(--aim,0deg))}10%{transform:translateX(34px) rotate(calc(var(--aim,0deg) + 16deg))}45%{transform:translateX(10px) rotate(calc(var(--aim,0deg) + 4deg))}100%{transform:rotate(var(--aim,0deg))}}
+@keyframes rgTwitch{0%,100%{transform:rotate(var(--aim,0deg))}30%{transform:translateX(7px) rotate(calc(var(--aim,0deg) + 1.5deg))}}
+@keyframes rgFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@keyframes rgSmoke{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:.55}100%{opacity:0;transform:translate(-90%,-160%) scale(2.2)}}
 @keyframes cylSpin{0%{transform:rotate(0)}100%{transform:rotate(1080deg)}}
 @keyframes hitFlash{0%{filter:none;opacity:1;transform:none}15%{filter:brightness(2) sepia(1) saturate(6) hue-rotate(-30deg);transform:scale(1.08)}40%{filter:brightness(1.4) sepia(1) saturate(5) hue-rotate(-30deg);opacity:1}100%{filter:grayscale(1) blur(4px);opacity:0;transform:scale(.7)}}
 @keyframes missFlash{0%{filter:none}20%{filter:brightness(2.6);transform:scale(1.05)}100%{filter:none;transform:none}}
@@ -269,19 +275,20 @@ input::placeholder{color:#6f6a7c}
       <div style="position:absolute;inset:0;z-index:45;padding-top:80px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 55%, {{ clashGlow }}, rgba(5,4,10,.92) 60%);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;animation:fade .2s ease">
         <span style="padding:8px 24px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font:700 22px 'IBM Plex Sans Arabic';color:#e7e3ef">مرحلة الاشتباك</span>
         <span style="font:800 72px/1.1 'IBM Plex Sans Arabic';color:{{ clashTitleC }};text-shadow:0 0 40px {{ clashTitleG }}">{{ clashTitle }}</span>
-        <div style="display:grid;grid-template-columns:420px 260px 420px;align-items:center;gap:30px">
+        <div style="display:grid;grid-template-columns:420px {{ midW }} 420px;align-items:center;gap:30px">
           <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
             <span style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #a78bfa;box-shadow:0 0 0 10px rgba(167,139,250,.12), 0 0 60px rgba(139,92,246,.45);font:700 84px 'IBM Plex Sans Arabic';color:#fff">{{ shIni }}<img src="{{ shAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ shOp }}"></span>
             <span style="max-width:100%;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ shName }}</span>
             <span style="padding:4px 16px;border-radius:999px;background:rgba(167,139,250,.14);font:700 18px 'IBM Plex Sans Arabic';color:#ddd6fe">المُطلِق</span>
           </div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:20px">
+            {{ gunEl }}
             {{ cylEl }}
             <sc-if value="{{ clashHit }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="font-size:72px;line-height:1;animation:markPop .45s cubic-bezier(.2,1.4,.4,1) both">💥</span></sc-if>
             <sc-if value="{{ clashMiss }}" hint-placeholder-val="{{ false }}"><span style="padding:8px 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);font:800 28px 'IBM Plex Sans Arabic';color:#fff;animation:markPop .45s cubic-bezier(.2,1.4,.4,1) both">كليك…</span></sc-if>
           </div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
-            <span style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #f87171;box-shadow:0 0 0 10px rgba(248,113,113,.12), 0 0 60px rgba(239,68,68,.4);font:700 84px 'IBM Plex Sans Arabic';color:#fff;animation:{{ tgtAn }}">{{ tgIni }}<img src="{{ tgAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ tgOp }}"></span>
+            <span data-rr-target="1" style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #f87171;box-shadow:0 0 0 10px rgba(248,113,113,.12), 0 0 60px rgba(239,68,68,.4);font:700 84px 'IBM Plex Sans Arabic';color:#fff;animation:{{ tgtAn }}">{{ tgIni }}<img src="{{ tgAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ tgOp }}"></span>
             <span style="max-width:100%;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ tgName }}</span>
             <span style="display:flex;gap:6px">
               <sc-for list="{{ tgHearts }}" as="h" hint-placeholder-count="4">
@@ -584,6 +591,8 @@ const GIFTS = RR.gifts();
 if(!SETUP||!SETUP.keyword) location.replace('index.html'); else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 const PLAYERS = RR.readJSON(RR.keys.players, {});
 // فيديو الفوز الافتراضي: يشتغل تلقائياً مع شاشة الفوز لكل فائز (فيديو الفائز الخاص، لو عنده، يتقدّم عليه)
+// نمط «المسدس الحقيقي بالمواجهة» (cfg.realGun): رسم المسدس، الفوهة يسار والمقبض يمين. الفوهة على ارتفاع 33.75% من الرسم
+const RR_GUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 240" width="100%" height="100%" style="display:block;transform:scaleX(-1);overflow:visible"> <defs> <linearGradient id="rgSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3ad"/><stop offset=".18" stop-color="#eef2f5"/><stop offset=".42" stop-color="#6b737c"/><stop offset=".7" stop-color="#2b3036"/><stop offset="1" stop-color="#4a5159"/></linearGradient> <linearGradient id="rgSteelD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d656e"/><stop offset=".3" stop-color="#b9c1c9"/><stop offset=".6" stop-color="#2a2f35"/><stop offset="1" stop-color="#15181c"/></linearGradient> <linearGradient id="rgCyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4047"/><stop offset=".2" stop-color="#c9d0d6"/><stop offset=".45" stop-color="#7d858e"/><stop offset=".75" stop-color="#262a2f"/><stop offset="1" stop-color="#3b4148"/></linearGradient> <linearGradient id="rgWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a3d1c"/><stop offset=".35" stop-color="#a65a2a"/><stop offset=".6" stop-color="#5c2a12"/><stop offset="1" stop-color="#3a190a"/></linearGradient> <pattern id="rgCheck" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0H7M0 0V7" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></pattern> <radialGradient id="rgFlash" cx=".2" cy=".5" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffb02e"/><stop offset="1" stop-color="rgba(255,80,0,0)"/></radialGradient> </defs> <path d="M118 112 C104 140 92 178 86 214 C85 224 92 230 102 230 L138 230 C146 230 151 225 152 217 C156 186 166 152 182 126 Z" fill="url(#rgWood)" stroke="#2a1207" stroke-width="2"/> <path d="M120 124 C108 150 100 182 96 212 L140 214 C144 186 152 156 166 132 Z" fill="url(#rgCheck)" opacity=".9"/> <path d="M126 118 C114 146 104 178 99 206" stroke="rgba(255,210,160,.25)" stroke-width="3" fill="none"/> <circle cx="134" cy="170" r="5" fill="url(#rgSteel)" stroke="#1d2024"/> <path d="M100 74 L262 74 L270 82 L270 124 L190 124 C176 124 166 128 160 136 L150 150 L118 112 L104 92 Z" fill="url(#rgSteelD)" stroke="#121417" stroke-width="2"/> <path d="M104 80 L96 58 C93 50 82 44 72 46 L74 54 C82 54 88 58 90 64 L98 88 Z" fill="url(#rgSteel)" stroke="#121417" stroke-width="2"/> <path d="M76 48 l4 7 M81 47 l4 7 M86 49 l3 7" stroke="rgba(0,0,0,.5)" stroke-width="1.5"/> <path d="M184 124 C176 160 192 178 218 178 C240 178 250 160 250 124" fill="none" stroke="url(#rgSteelD)" stroke-width="8" stroke-linecap="round"/> <path d="M184 124 C176 160 192 178 218 178 C240 178 250 160 250 124" fill="none" stroke="#121417" stroke-width="1.5" opacity=".7"/> <path d="M210 124 C206 142 208 156 218 164 C214 150 216 136 224 124 Z" fill="url(#rgSteel)" stroke="#121417" stroke-width="1.5"/> <rect x="170" y="62" width="92" height="66" rx="12" fill="url(#rgCyl)" stroke="#0f1114" stroke-width="2"/> <rect x="182" y="70" width="68" height="9" rx="4.5" fill="#1a1d21" opacity=".85"/> <rect x="182" y="90" width="68" height="10" rx="5" fill="#1a1d21" opacity=".85"/> <rect x="182" y="111" width="68" height="9" rx="4.5" fill="#1a1d21" opacity=".85"/> <path d="M176 66 H256" stroke="rgba(255,255,255,.55)" stroke-width="2"/> <path d="M150 62 L262 62 L270 70 L150 70 Z" fill="url(#rgSteel)" stroke="#121417" stroke-width="1.5"/> <rect x="262" y="66" width="158" height="30" rx="4" fill="url(#rgSteel)" stroke="#121417" stroke-width="2"/> <rect x="262" y="58" width="158" height="10" rx="3" fill="url(#rgSteelD)" stroke="#121417" stroke-width="1.5"/> <path d="M266 72 H416" stroke="rgba(255,255,255,.7)" stroke-width="2.5"/> <path d="M262 96 L392 96 C400 96 404 101 404 106 C404 111 400 116 392 116 L262 116 Z" fill="url(#rgSteelD)" stroke="#121417" stroke-width="2"/> <path d="M266 100 H392" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/> <path d="M396 58 L404 44 L414 44 L416 58 Z" fill="url(#rgSteelD)" stroke="#121417" stroke-width="1.5"/> <rect x="150" y="56" width="16" height="7" rx="2" fill="#15181c"/> <circle cx="120" cy="88" r="3.5" fill="#cfd5db" stroke="#1d2024"/><circle cx="256" cy="118" r="3.5" fill="#cfd5db" stroke="#1d2024"/> <rect x="418" y="64" width="8" height="34" rx="2" fill="url(#rgSteelD)" stroke="#121417" stroke-width="1.5"/> <ellipse cx="426" cy="81" rx="2.5" ry="7" fill="#050607"/> <path d="M280 86 H380" stroke="rgba(0,0,0,.25)" stroke-width="1"/> </svg>';
 const RR_WIN_VIDEO = '../../assets/win-videos/dance.mp4';
 const EV={miss:['استهداف فاشل','#fbbf24'],kill:['إقصاء','#f87171'],timeout:['انتهاء الوقت','#fb923c'],manual:['إقصاء يدوي','#f87171'],reduce:['تخفيض القلوب','#fb923c'],join:['انضمام','#60a5fa'],revive:['إرجاع','#34d399'],support:['رجوع بالدعم','#34d399']};
 const SEG=['#6d28d9','#312e81','#8b5cf6','#1e1b4b'];
@@ -595,7 +604,7 @@ class Component extends DCLogic {
   reg = RR.createRegistry(PLAYERS);
   state = this.fresh();
   fresh(){ const c=SETUP||{}, ch=[3,4,5,6].includes(+c.chambers)?+c.chambers:4;
-    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
+    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,realGun:!!c.realGun,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
     const names=Array.isArray(ROSTER)?ROSTER:[];
     const players=names.map((n,i)=>({id:i+1,num:i+1,name:n,hearts:cfg.chambers,alive:true}));
     return {cfg,draft:{...cfg},players,order:players.map(p=>p.id),nextNum:players.length+1,log:[],
@@ -616,7 +625,7 @@ class Component extends DCLogic {
   // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
     const WHO=['الجميع','المتابعين فقط'], CH=['3','4','5','6'], BU=['1','2','3','4'], CS=['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], OT=['يُقصى صاحب الدور','يُغلق الاختيار فقط'], MODE=['عجلة','سكرول'], GN=GIFTS.map(g=>g.name);
-    const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,
+    const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,realGun:!!f.realGun,
       supOn:this.state.supOn,supType:GIFTS.find(g=>g.id===this.state.supType)||null,supCount:this.state.supCount}); RR.writeJSON(RR.keys.setup,c); }catch(e){} };
     const setCfg=p=>{ this.setState(s=>({cfg:{...s.cfg,...p},draft:{...s.cfg,...p}}),save); };
     const rows=[
@@ -626,6 +635,7 @@ class Component extends DCLogic {
       {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'أي لاعب جديد يكتب كلمة الدخول يدخل مباشرة'},
       {section:'المسدس',key:'chambers',rc:['الساقية'],type:'choice',label:'حجم ساقية الطلقات',options:CH,hint:'عدد غرف المسدس = عدد قلوب كل لاعب',note:'التخفيض يقصي اللي قلوبهم خلصت'},
       {section:'المسدس',key:'bullets',rc:['الطلقات'],type:'choice',label:'عدد الطلقات المعبّأة',options:BU,hint:'نسبة الإصابة = الطلقات ÷ الغرف'},
+      {section:'المسدس',key:'realGun',rc:['المسدس الحقيقي'],type:'toggle',label:'المسدس الحقيقي بالمواجهة',hint:'مسدس موجّه على صورة الهدف بمرحلة الاشتباك'},
       {section:'مرحلة الاختيار',key:'chooseSec',rc:['مدة الاختيار'],type:'choice',label:'مدة مرحلة الاختيار',options:CS,note:'من الدور الجاي'},
       {section:'مرحلة الاختيار',key:'onTimeout',rc:['عند انتهاء الوقت'],type:'choice',label:'عند انتهاء وقت الاختيار',options:OT},
       {section:'العجلة',key:'mode',rc:['شكل العجلة'],type:'choice',label:'شكل العجلة',options:MODE,note:'بين الأدوار'},
@@ -636,14 +646,14 @@ class Component extends DCLogic {
     ];
     const live=RC.matchSettings(rows,{
       get:k=>{ const S=this.state, f=S.cfg; switch(k){ case 'keyword': return f.keyword; case 'maxPlayers': return f.maxPlayers; case 'who': return f.who==='المتابعين فقط'?1:0; case 'autoJoin': return !!S.autoJoin;
-        case 'chambers': return CH.indexOf(String(f.chambers)); case 'bullets': return BU.indexOf(String(f.bullets)); case 'chooseSec': return Math.max(0,CS.findIndex(x=>parseInt(x)===f.chooseSec)); case 'onTimeout': return f.onTimeout==='close'?1:0;
+        case 'chambers': return CH.indexOf(String(f.chambers)); case 'bullets': return BU.indexOf(String(f.bullets)); case 'chooseSec': return Math.max(0,CS.findIndex(x=>parseInt(x)===f.chooseSec)); case 'onTimeout': return f.onTimeout==='close'?1:0; case 'realGun': return !!f.realGun;
         case 'mode': return S.mode==='reel'?1:0; case 'auto': return !!S.auto; case 'supOn': return !!S.supOn; case 'supType': { const i=GIFTS.findIndex(g=>g.id===S.supType); return i<0?null:i; } case 'supCount': return S.supCount; } },
       set:(k,v)=>{ const S=this.state, f=S.cfg;
         if(k==='keyword') setCfg({keyword:v}); else if(k==='maxPlayers') setCfg({maxPlayers:v}); else if(k==='who') setCfg({who:WHO[v]});
         else if(k==='autoJoin') this.setAutoJoin(!!v);
         else if(k==='chambers'||k==='bullets'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; const d={...f,[k]:+(k==='chambers'?CH:BU)[v]}; if(d.bullets>d.chambers) return 'عدد الطلقات لازم ما يزيد عن حجم الساقية';
           this.setState({draft:d},()=>{ this.applySettings(); save(); }); }
-        else if(k==='chooseSec') setCfg({chooseSec:parseInt(CS[v])}); else if(k==='onTimeout') setCfg({onTimeout:v?'close':'eliminate'});
+        else if(k==='chooseSec') setCfg({chooseSec:parseInt(CS[v])}); else if(k==='onTimeout') setCfg({onTimeout:v?'close':'eliminate'}); else if(k==='realGun') setCfg({realGun:!!v});
         else if(k==='mode'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; this.setState({mode:v?'reel':'wheel'}); }
         else if(k==='auto') this.setState({auto:!!v,idleAt:Date.now()});
         else if(k==='supOn'){ if(v&&!S.supType) return 'اختار هدية الرجوع أول'; this.setState({supOn:!!v},save); }
@@ -836,6 +846,17 @@ class Component extends DCLogic {
     const stars=Array.from({length:90},(_,i)=>h('span',{key:'s'+i,style:{position:'absolute',left:rnd(0,100)+'%',top:rnd(0,100)+'%',width:i%9?1.5:3,height:i%9?1.5:3,borderRadius:'50%',background:`rgba(255,255,255,${rnd(.12,.35).toFixed(2)})`}}));
     const sq=[[88,14,14,1],[73,82,18,0],[16,66,10,1],[42,8,12,0]].map(([x,y,s,fill],i)=>h('span',{key:'q'+i,style:{position:'absolute',left:x+'%',top:y+'%',width:s,height:s,background:fill?'rgba(139,92,246,.45)':'transparent',border:fill?'none':'1.5px solid rgba(139,92,246,.35)'}}));
     return this._fx=h('div',{key:'fx','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}},[...glows,...stars,...sq]); }
+  // المسدس الحقيقي بالمواجهة: يلف حول محور الماسورة لين تصير الفوهة على مركز صورة الهدف ([data-rr-target])
+  aimGun(el){ if(!el) return; requestAnimationFrame(()=>{ const t=document.querySelector('[data-rr-target]'); if(!t||!el.isConnected) return;
+    const g=el.getBoundingClientRect(), r=t.getBoundingClientRect(), px=g.left+g.width*.8, py=g.top+g.height*.3375, tx=r.left+r.width/2, ty=r.top+r.height/2;
+    let a=Math.atan2(ty-py,tx-px)*180/Math.PI-180; if(a<-180) a+=360; el.style.setProperty('--aim',Math.max(-35,Math.min(35,a)).toFixed(2)+'deg'); }); }
+  realGun(cl){ const h=React.createElement, st=cl.stage, k='rg'+cl.run+st;
+    const an=st==='hit'?'rgRecoil .9s cubic-bezier(.2,.9,.3,1) both':st==='miss'?'rgTwitch .35s ease both':'rgIn .45s cubic-bezier(.2,1,.3,1) both, rgSway 1.6s ease-in-out .45s infinite';
+    const at={position:'absolute',left:0,top:'33.75%',pointerEvents:'none',borderRadius:'50%'};
+    return h('div',{key:'rgw'+cl.run,ref:el=>this.aimGun(el),'aria-hidden':true,style:{position:'relative',width:420,height:229,transformOrigin:'80% 33.75%',animation:an,filter:'drop-shadow(0 18px 22px rgba(0,0,0,.55))'}},
+      h('div',{key:'svg',style:{width:'100%',height:'100%'},dangerouslySetInnerHTML:{__html:RR_GUN_SVG}}),
+      st==='hit'?h('span',{key:k+'f',style:{...at,width:230,height:160,background:'radial-gradient(circle at 60% 50%, #fff 0%, #fff3b0 16%, #ffb02e 38%, rgba(255,80,0,0) 70%)',animation:'rgFlash .45s ease-out both',mixBlendMode:'screen'}}):null,
+      st==='hit'?h('span',{key:k+'s',style:{...at,width:90,height:90,background:'radial-gradient(circle, rgba(220,220,230,.55), rgba(160,160,170,0) 70%)',animation:'rgSmoke 1.4s ease-out .15s both'}}):null); }
   cylinder(size,run,spinning){ const h=React.createElement, s=this.state, N=s.cfg.chambers, B=s.cfg.bullets, r=size*.3, c=size*.24;
     return h('div',{key:'cy'+run,'aria-hidden':true,style:{position:'relative',width:size,height:size,borderRadius:'50%',background:'conic-gradient(from 200deg,#9ca3af,#374151 20%,#111827 40%,#6b7280 55%,#e5e7eb 62%,#374151 75%,#111827 90%,#9ca3af)',boxShadow:'0 20px 50px rgba(0,0,0,.6), inset 0 0 0 6px rgba(0,0,0,.35)',animation:spinning?'cylSpin 1.3s cubic-bezier(.2,.7,.3,1) both':'none'}},
       [...Array.from({length:N},(_,i)=>{ const ang=(i/N)*Math.PI*2-Math.PI/2; return h('span',{key:i,style:{position:'absolute',left:size/2+r*Math.cos(ang)-c/2,top:size/2+r*Math.sin(ang)-c/2,width:c,height:c,borderRadius:'50%',boxSizing:'border-box',border:'3px solid #0b0b10',background:i<B?'radial-gradient(circle at 35% 30%,#fde68a,#b45309 70%)':'radial-gradient(circle,#000 40%,#1f2937)'}}); }),
@@ -897,7 +918,8 @@ class Component extends DCLogic {
       clashTitle:!s.clash?'':s.clash.stage==='hit'?'إصابة!':s.clash.stage==='miss'?'لم ينجح الاستهداف':'…',
       clashTitleC:!s.clash||s.clash.stage==='aim'?'#f4f2f8':s.clash.stage==='hit'?'#f87171':'#e5e7eb', clashTitleG:s.clash&&s.clash.stage==='hit'?'rgba(239,68,68,.6)':'rgba(255,255,255,.2)',
       clashGlow:s.clash&&s.clash.stage==='hit'?'rgba(127,29,29,.55)':s.clash&&s.clash.stage==='miss'?'rgba(255,255,255,.08)':'rgba(76,29,149,.35)',
-      cylEl:this.cylinder(170,s.clash?s.clash.run:0,!!(s.clash&&s.clash.stage==='aim')),
+      cylEl:this.cylinder(c.realGun?110:170,s.clash?s.clash.run:0,!!(s.clash&&s.clash.stage==='aim')),
+      midW:c.realGun?'420px':'260px', gunEl:c.realGun&&s.clash?this.realGun(s.clash):null,
       tgtAn:s.clash&&s.clash.stage==='hit'?'hitFlash 1s ease forwards':s.clash&&s.clash.stage==='miss'?'missFlash .6s ease':'none',
       tgHearts:tg?this.hearts(tg.hearts,c.chambers,s.clash&&s.clash.stage==='miss'?s.clash.lost:-1):[],
       clashSub:!s.clash?'':s.clash.sure?'باقي له قلب واحد — الطلقة مضمونة':s.clash.stage==='miss'?`${tg?tg.name:''} خسر قلب واحد ونجا`:`نسبة الإصابة ${Math.round(c.bullets/c.chambers*100)}%`,
@@ -920,7 +942,8 @@ class Component extends DCLogic {
         row({label:'شكل الاختيار',isSeg:true,hint:'يتغيّر فوراً · ما يشتغل أثناء الدوران أو دور مفتوح',opts:[['wheel','روليت'],['reel','سكرول']].map(([id,l])=>({label:l,pick:()=>{ if(this.busy()) return this.toastMsg('انتظر انتهاء الدور الحالي'); this.setState({mode:id,landedId:null}); },bg:s.mode===id?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:s.mode===id?'#fff':'#a8a3b5'}))}),
         row({label:'حجم ساقية الطلقات',isSeg:true,hint:'عدد الغرف = عدد قلوب كل لاعب · يُطبّق بزر الحفظ',opts:seg('chambers',[[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
         row({label:'عدد الطلقات المعبّأة',isSeg:true,hint:`نسبة الإصابة = ${d.bullets} من ${d.chambers} = ${Math.round(d.bullets/d.chambers*100)}%`,opts:seg('bullets',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])}),
-        row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'})],
+        row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'}),
+        row({label:'المسدس الحقيقي بالمواجهة',isToggle:true,hint:'مسدس موجّه على صورة الهدف بمرحلة الاشتباك · يُطبّق بزر الحفظ',on:!!d.realGun,toggle:()=>setD('realGun',!d.realGun),just:d.realGun?'flex-start':'flex-end',tbg:d.realGun?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.12)'})],
 
       q:s.q, onQ:e=>this.setState({q:e.target.value}),
       filters:[['all','الكل'],['alive','الأحياء'],['out','المُقصين']].map(([k,l])=>({label:l,pick:()=>this.setState({filter:k}),bg:s.filter===k?'rgba(139,92,246,.2)':'transparent',bd:s.filter===k?'rgba(167,139,250,.55)':'rgba(255,255,255,.1)',fg:s.filter===k?'#ddd6fe':'#a8a3b5'})),
