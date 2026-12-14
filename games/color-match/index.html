@@ -54,6 +54,8 @@
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
     var schema = null, cur = NET.setup() || {}, firstRender = true;
+    // الافتراضيات تغيّرت (التلوين دقيقتين، الشعار ظاهر، الحفظ 30 ث): الإعدادات المحفوظة قبلها تاخذ الجديدة مرة وحدة
+    if (cur.sv !== 2) { delete cur.paintSec; delete cur.ref; delete cur.memoSec; cur.sv = 2; }
 
     // الخلفية: توهجات ونجوم (نفس buildFx بالمافيا وروليت الإقصاء)
     (function () {
@@ -86,19 +88,24 @@
         // عند الحد الزر ينطفي عشان يبان إنه الحد الأعلى
         return '<div class="stepper"><button type="button" data-k="' + f.k + '" data-d="-1" aria-label="إنقاص"' + (cur[f.k] <= f.min ? ' disabled' : '') + '>−</button>' + mid + '<button type="button" data-k="' + f.k + '" data-d="1" aria-label="زيادة"' + (cur[f.k] >= f.max ? ' disabled title="الحد الأعلى ' + f.max + '"' : '') + '>+</button></div>';
     }
-    function desc(f) { return f.desc ? esc(f.desc) : ''; }
+    // الوصف: وصف الخيار المختار (pick)، وإلا وصف الحقل
+    function desc(f) {
+        if (f.t === 'pick') { var o = f.o.filter(function (x) { return String(x.v) === String(cur[f.k]); })[0]; if (o && o.d) return esc(o.d); }
+        return f.desc ? esc(f.desc) : '';
+    }
+    function visible(f) { return !f.show || String(cur[f.show.k]) === String(f.show.v); }
     function row(f) {
         var d = desc(f);
-        return '<div class="row"><span class="lbl"><b>' + esc(f.n) + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + control(f) + '</div>';
+        return '<div class="row' + (f.show ? ' sub' : '') + '"><span class="lbl"><b>' + esc(f.n) + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + control(f) + '</div>';
     }
     function render() {
         var html = '', anim = firstRender ? ' anim' : ''; firstRender = false;
         schema.forEach(function (g, gi) {
-            html += '<section class="sec' + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span></div>' + g.f.map(function (f, i) { return (i ? '<span class="rdiv"></span>' : '') + row(f); }).join('') + '</section>';
+            html += '<section class="sec' + anim + '" style="animation-delay:' + gi * 0.06 + 's"><div class="sec-h"><span class="sec-n">' + (gi + 1) + '</span><span class="sec-t">' + esc(g.n) + '</span></div>' + g.f.filter(visible).map(function (f, i) { return (i ? '<span class="rdiv"></span>' : '') + row(f); }).join('') + '</section>';
         });
         $('sections').innerHTML = html;
     }
-    function clampNum(f, v) { v = Math.round(Number(v)); if (!isFinite(v)) v = cur[f.k]; return Math.max(f.min, Math.min(f.max, v)); }
+    function clampNum(f, v) { v = Number(v); if (!isFinite(v)) v = cur[f.k]; v = Math.round(v / (f.step || 1)) * (f.step || 1); return Math.max(f.min, Math.min(f.max, v)); }
     function fixRoom() { cur.maxPlayers = Math.max(cur.maxPlayers, minPlayers(cur)); }
 
     $('sections').addEventListener('click', function (e) {
@@ -128,7 +135,7 @@
 
     $('goBtn').onclick = function () {
         var t = document.querySelector('[data-tk]'); if (t) cur[t.getAttribute('data-tk')] = t.value.trim();
-        var n = document.querySelector('[data-nk]'); if (n) { cur[n.getAttribute('data-nk')] = clampNum(field(n.getAttribute('data-nk')), n.value || cur.maxPlayers); fixRoom(); }
+        document.querySelectorAll('[data-nk]').forEach(function (n) { var k = n.getAttribute('data-nk'); cur[k] = clampNum(field(k), n.value || cur[k]); }); fixRoom();
         NET.setup(cur); location.href = 'game.html';
     };
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };

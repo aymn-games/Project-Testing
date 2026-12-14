@@ -29,7 +29,10 @@ var _accountOf = function (token) {
     // صورة الحساب (المرفوعة أو صورة تيك توك) للدائرة جنب راس اللاعب بشاشة البث
     var av = tk ? (u.avatar_image_base64 || u.tiktok_avatar_url || null) : null;
     if (av && (typeof av !== 'string' || av.length > 300000 || !/^(data:image\/|https:\/\/)/.test(av))) av = null;
-    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look, avatar: av };
+    // بطاقة الفوز المملوكة المفعّلة (js/agp-win-card.js) — للموثّقين بتيك توك بس، نفس اللي يوصل مع تعليقات البث
+    var wc = null;
+    if (tk) { try { wc = require('../collectibles/collectibles-service').getWinCardForVerifiedTikTok(tk) || null; } catch (e) { wc = null; } }
+    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look, avatar: av, winCard: wc };
 };
 
 // صاحب سجل الصور (ما تتكرر عليه صورة): حساب المذيع لو داخل، وإلا معرّف جهازه
