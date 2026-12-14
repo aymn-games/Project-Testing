@@ -55,7 +55,7 @@ function createHub(deps) {
         var out = { code: room.code, started: room.started, settings: room.settings, hostOnline: !!room.hostConn, matches: room.matches, count: room.players.length };
         if (host) host.avSent = host.avSent || {};
         out.players = !host ? [] : room.players.map(function (p) {
-            var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) };
+            var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, wc: p.wc || null, online: isOnline(room, p.id) };
             var av = p.av || null;
             if (host.avSent[p.id] !== av) { o.av = av; host.avSent[p.id] = av; }
             return o;
@@ -162,7 +162,8 @@ function createHub(deps) {
         if (room.players.length >= room.settings.maxPlayers) return send(c, { t: 'err', err: 'roomfull', step: 'code' });
         var p = { id: rid(6), key: rid(12), name: uniqueName(room, name), tiktok: acc && acc.tiktok ? String(acc.tiktok) : null,
             cl: acc && acc.look && typeof acc.look === 'object' ? acc.look : null,   // شكل شخصية البروفايل (null = شكل ثابت من الاسم)
-            av: acc && acc.avatar ? String(acc.avatar) : null };                     // صورة الحساب (لشاشة البث بس)
+            av: acc && acc.avatar ? String(acc.avatar) : null,                       // صورة الحساب (لشاشة البث بس)
+            wc: acc && acc.winCard && typeof acc.winCard === 'object' ? acc.winCard : null };   // بطاقة الفوز المملوكة (لشاشة الفوز)
         room.players.push(p);
         c.code = room.code; c.role = 'player'; c.id = p.id;
         if (room.game && !room.game.G.result) room.game.addPlayer(p);

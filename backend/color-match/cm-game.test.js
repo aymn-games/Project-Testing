@@ -168,7 +168,7 @@ test('الإعدادات: الجولات من 1 لين 10، والشكل رما�
 function hub(clk) {
     var n = 1800;
     return Rooms.createHub({ now: clk.fn, allocate: function (taken) { while (taken(String(n))) n++; return String(n); },
-        accountOf: function (t) { return t === 'good' ? { tiktok: 'tkuser', name: 'حساب', look: { girl: 1, hair: 2 }, avatar: 'data:image/png;base64,AAA' } : null; } });
+        accountOf: function (t) { return t === 'good' ? { tiktok: 'tkuser', name: 'حساب', look: { girl: 1, hair: 2 }, avatar: 'data:image/png;base64,AAA', winCard: { cardKey: 'rais-blue' } } : null; } });
 }
 function cli(h) { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; return null; }; return c; }
 
@@ -192,6 +192,8 @@ test('الغرف: إنشاء برقم، دخول باسم بس، حساب اخت
     assert.deepEqual(room.players[1].cl, { girl: 1, hair: 2 });   // شكل شخصية البروفايل يوصل للمذيع
     assert.equal(room.players[0].cl, null);                        // بدون حساب: شكل ثابت من الاسم بالشاشة
     assert.equal(room.players[1].av, 'data:image/png;base64,AAA');   // صورة الحساب للمذيع
+    assert.deepEqual(room.players[1].wc, { cardKey: 'rais-blue' });  // بطاقة الفوز المملوكة لشاشة الفوز
+    assert.equal(room.players[0].wc, null);
     var c3 = cli(h); h.message(c3.c, { t: 'join', code: code, name: 'ريم' });
     assert.equal('av' in host.last('room').room.players[1], false);   // الصورة وصلت قبل: ما تنرسل مرة ثانية لنفس الشاشة
     var host2 = cli(h); h.message(host2.c, { t: 'host', code: code, token: host.last('welcome').token });
