@@ -272,7 +272,7 @@ function checkStreamConnectAllowed(payload) {
     return { code: 'not_streamer', message: 'تشغيل الألعاب لحسابات الستريمر فقط — حسابك حساب لاعب، تواصل مع الإدارة لتحويله لحساب ستريمر.' };
   }
   // أي ستريمر يقدر يتصل بأي بث (حسابه المربوط أو «اتصال بحساب آخر» بمكتبة الألعاب).
-  // ساعات البث تنحسب لصاحب الحساب بس لما يكون هو اللي متصل (handleConnectMessage).
+  // ساعات البث تنحسب للحساب المتصل الآن، حتى لو يبث من حساب تيك توك ثاني (handleConnectMessage).
   return checkSubscription(user, payload, 'tiktok');
 }
 
@@ -380,6 +380,7 @@ function listLiveConnections() {
       gifts: l.gifts,
       viewers: l.viewers,
       tracked: Boolean(entry.broadcastTracking),
+      trackedUserId: entry.broadcastTracking ? entry.broadcastTracking.userId : null,
       lastSeenAt: entry.lastSeenAt || null
     });
   });
@@ -534,15 +535,23 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   if (platform === 'tiktok' && payload.username && payload.source !== 'library') {
     try {
       var matchedUser = authService.findVerifiedUserByTikTok(payload.username);
-      if (matchedUser) {
-        entry.statsUsername = payload.username;
-        // ساعات البث لصاحب الحساب بس لما يكون هو المتصل (أو أدمن/تشغيل كامل مثل قبل)،
-        // عشان اتصال ستريمر ثاني ببثه ما يزوّد ساعاته بالتصنيف.
-        var connectingUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
-        var mayTrack = Boolean(connectingUser && (connectingUser.id === matchedUser.id || connectingUser.role === 'admin' ||
-          (connectingUser.permissions && connectingUser.permissions.full_game_access)));
-        if (!isOverlay && mayTrack) entry.broadcastTracking = { userId: matchedUser.id, username: payload.username };
+      var connectingUser = payload.authToken ? authService.validateSession(String(payload.authToken)) : null;
+      if (matchedUser) entry.statsUsername = payload.username;
+      var isStreamerConn = Boolean(connectingUser && connectingUser.role !== 'admin' &&
+        (connectingUser.is_streamer || (connectingUser.permissions && (connectingUser.permissions.can_run_games || connectingUser.permissions.full_game_access))));
+      var trackUserId = null;
+      if (matchedUser && connectingUser && connectingUser.id === matchedUser.id) {
+        trackUserId = matchedUser.id; // متصل ببثه المربوط
+      } else if (isStreamerConn) {
+        // «اتصال بحساب آخر»: الساعات للحساب المتصل الآن، حتى لو حساب تيك توك
+        // اللي يبث منه مربوط بحساب ثاني بالمنصة (نفس الشخص بحسابين مثلاً).
+        // يظهر بالبثوث النشطة باسم الحساب المتصل (handlePublicLiveStreams ← trackedUserId).
+        trackUserId = connectingUser.id;
+      } else if (matchedUser && connectingUser && connectingUser.role === 'admin') {
+        // الأدمن يتصل ببثوث غيره للتجربة: الساعات لصاحب البث المربوط مثل قبل.
+        trackUserId = matchedUser.id;
       }
+      if (!isOverlay && trackUserId) entry.broadcastTracking = { userId: trackUserId, username: payload.username };
     } catch (err) {
       logger.error('WS Server: failed to resolve broadcast owner:', err);
     }

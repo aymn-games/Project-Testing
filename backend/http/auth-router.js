@@ -2447,7 +2447,8 @@ function handleAdminSetLiveCardStyle(req, res, body) {
  * لكل يوزر تيك توك (لو فاتح أكثر من تبويب ناخذ أعلى عدد مشاهدين).
  * البث يظهر فقط لو حساب تيك توك الموثَّق الحالي لصاحب الجلسة هو نفسه
  * البث المتصل — الأدمن/«تشغيل كامل» يقدرون يتصلون ببث غيرهم، وبدون هذا
- * الشرط تطلع بطاقة باسمهم وصورتهم على بث شخص ثاني. الاسم هو اسم حساب
+ * الشرط تطلع بطاقة باسمهم وصورتهم على بث شخص ثاني. استثناء: ستريمر متصل
+ * بحساب تيك توك ثاني (ساعاته محسوبة له — trackedUserId) يظهر باسمه. الاسم هو اسم حساب
  * تيك توك (tiktok_display_name المحفوظ عند التوثيق)، ولو ما انحفظ نعرض يوزر
  * تيك توك نفسه — مو اسم العرض بالموقع. */
 function handlePublicLiveStreams(req, res) {
@@ -2466,7 +2467,12 @@ function handlePublicLiveStreams(req, res) {
     try { u = authService.adminLookupUser(c.user.customId, 'profile'); } catch (err) { logger.error('Public live streams: user lookup failed:', err); }
     if (!u || !u.tiktok_username) return;
     var tiktok = String(u.tiktok_username).trim().replace(/^@+/, '').toLowerCase();
-    if (tiktok !== c.username) return;
+    // «اتصال بحساب آخر»: بث من حساب تيك توك ثاني محسوب لصاحب الجلسة نفسه
+    // (ws-server.js ← broadcastTracking) — يظهر باسمه، والرابط على البث الفعلي.
+    if (tiktok !== c.username) {
+      if (c.trackedUserId !== u.id) return;
+      tiktok = c.username;
+    }
     var prev = byUser[tiktok];
     if (prev && (prev.viewers || 0) >= (c.viewers || 0)) return;
     byUser[tiktok] = {
