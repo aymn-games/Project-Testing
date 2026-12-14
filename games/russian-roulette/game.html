@@ -55,6 +55,31 @@ input::placeholder{color:#6f6a7c}
 @keyframes evIn{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes evOut{from{transform:none}to{transform:translateX(-100%)}}
 @keyframes warnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes rgIn{0%{opacity:0;transform:translateX(-70px) rotate(calc(var(--aim,0deg) - 28deg))}100%{opacity:1;transform:rotate(var(--aim,0deg))}}
+@keyframes rgSway{0%,100%{transform:rotate(var(--aim,0deg))}50%{transform:rotate(calc(var(--aim,0deg) + 1.6deg)) translateY(-3px)}}
+@keyframes rgRecoil{0%{transform:rotate(var(--aim,0deg))}10%{transform:translateX(34px) rotate(calc(var(--aim,0deg) + 16deg))}45%{transform:translateX(10px) rotate(calc(var(--aim,0deg) + 4deg))}100%{transform:rotate(var(--aim,0deg))}}
+@keyframes rgTwitch{0%,100%{transform:rotate(var(--aim,0deg))}30%{transform:translateX(7px) rotate(calc(var(--aim,0deg) + 1.5deg))}}
+@keyframes rgFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@keyframes rgSmoke{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:.55}100%{opacity:0;transform:translate(-90%,-160%) scale(2.2)}}
+@keyframes rgLock{0%,100%{border-color:#f87171;box-shadow:0 0 34px rgba(239,68,68,.28);outline-color:rgba(255,255,255,.10)}50%{border-color:#fecaca;box-shadow:0 0 70px rgba(239,68,68,.55);outline-color:rgba(248,113,113,.45)}}
+@keyframes rgHitRing{0%{border-color:#f87171;box-shadow:0 0 34px rgba(239,68,68,.3);outline-color:rgba(248,113,113,.4);transform:none}8%{border-color:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.75), 0 0 170px 55px rgba(255,120,60,.9);outline-color:rgba(255,255,255,.9);transform:scale(1.15);filter:brightness(1.9)}18%{transform:translateX(-12px) scale(1.08)}28%{transform:translateX(10px) scale(1.05)}38%{border-color:#ef4444;box-shadow:0 0 0 22px rgba(239,68,68,.45), 0 0 230px 85px rgba(185,28,28,.85);outline-color:rgba(239,68,68,.7);transform:translateX(-6px);filter:saturate(1.5)}50%{transform:translateX(3px)}100%{border-color:#7f1d1d;box-shadow:0 0 0 34px rgba(239,68,68,0), 0 0 140px 30px rgba(127,29,29,.6);outline-color:rgba(127,29,29,.35);transform:none;filter:grayscale(.85) brightness(.55)}}
+@keyframes rgMissRing{0%{border-color:#f87171;box-shadow:0 0 34px rgba(239,68,68,.3);outline-color:rgba(248,113,113,.4);transform:none}15%{border-color:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.55), 0 0 130px 35px rgba(255,255,255,.5);outline-color:rgba(255,255,255,.8);transform:scale(1.16)}45%{border-color:#6ee7b7;box-shadow:0 0 0 18px rgba(52,211,153,.4), 0 0 190px 65px rgba(16,185,129,.7);outline-color:rgba(110,231,183,.7);transform:scale(.97)}70%{transform:scale(1.03)}100%{border-color:#34d399;box-shadow:0 0 0 8px rgba(52,211,153,.25), 0 0 90px 22px rgba(16,185,129,.45);outline-color:rgba(110,231,183,.35);transform:none}}
+@keyframes rgOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes rgOverlayOut{from{opacity:1}to{opacity:0}}
+@keyframes rgShake{0%,100%{transform:none}8%{transform:translate(-16px,7px)}18%{transform:translate(14px,-9px)}28%{transform:translate(-11px,5px)}40%{transform:translate(8px,-4px)}55%{transform:translate(-5px,2px)}70%{transform:translate(3px,-1px)}}
+@keyframes rgScr{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+@keyframes rgWave{0%{opacity:.95;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+@keyframes rgReticleIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(-120deg)}to{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+@keyframes rgReticleOut{to{opacity:0;transform:translate(-50%,-50%) scale(.6)}}
+@keyframes rgSpinSlow{to{transform:rotate(360deg)}}
+@keyframes rgTgIn{0%{opacity:0;transform:scale(.55);filter:blur(8px)}60%{opacity:1;transform:scale(1.06);filter:none}100%{opacity:1;transform:none}}
+@keyframes rgTgOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.7);filter:blur(6px)}}
+@keyframes rgGunOut{from{opacity:1;transform:rotate(var(--aim,0deg))}to{opacity:0;transform:translateX(140px) rotate(calc(var(--aim,0deg) + 10deg))}}
+@keyframes rgHeadIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes rgSubIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rgTracer{0%{opacity:0;transform:translateY(-50%) scaleX(0)}25%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:0;transform:translateY(-50%) scaleX(1)}}
+@keyframes rgCyl{from{transform:translateY(0)}to{transform:translateY(21px)}}
+.rg-spin .rg-flutes{animation:rgCyl .12s linear infinite}
 @keyframes cylSpin{0%{transform:rotate(0)}100%{transform:rotate(1080deg)}}
 @keyframes hitFlash{0%{filter:none;opacity:1;transform:none}15%{filter:brightness(2) sepia(1) saturate(6) hue-rotate(-30deg);transform:scale(1.08)}40%{filter:brightness(1.4) sepia(1) saturate(5) hue-rotate(-30deg);opacity:1}100%{filter:grayscale(1) blur(4px);opacity:0;transform:scale(.7)}}
 @keyframes missFlash{0%{filter:none}20%{filter:brightness(2.6);transform:scale(1.05)}100%{filter:none;transform:none}}
@@ -266,32 +291,49 @@ input::placeholder{color:#6f6a7c}
     </sc-if>
 
     <sc-if value="{{ clashOpen }}" hint-placeholder-val="{{ false }}">
-      <div style="position:absolute;inset:0;z-index:45;padding-top:80px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 55%, {{ clashGlow }}, rgba(5,4,10,.92) 60%);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;animation:fade .2s ease">
+      <div style="position:absolute;inset:0;z-index:45;padding-top:80px;box-sizing:border-box;background:{{ clashBg }};backdrop-filter:blur({{ clashBlur }});display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;animation:{{ clashAn }}">
+        {{ scrFx }}
+        <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
         <span style="padding:8px 24px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font:700 22px 'IBM Plex Sans Arabic';color:#e7e3ef">مرحلة الاشتباك</span>
+        </sc-if>
+        <sc-if value="{{ gunMode }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:18px;animation:rgHeadIn .5s ease .1s both"><span style="width:90px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28))"></span><span style="font:500 18px 'IBM Plex Sans Arabic';color:rgba(236,232,244,.62)">مرحلة الاشتباك</span><span style="width:90px;height:1px;background:linear-gradient(270deg,transparent,rgba(255,255,255,.28))"></span></div>
+        </sc-if>
+        <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
         <span style="font:800 72px/1.1 'IBM Plex Sans Arabic';color:{{ clashTitleC }};text-shadow:0 0 40px {{ clashTitleG }}">{{ clashTitle }}</span>
-        <div style="display:grid;grid-template-columns:420px 260px 420px;align-items:center;gap:30px">
+        </sc-if>
+        <div style="display:grid;grid-template-columns:{{ clashCols }};align-items:center;gap:30px">
+          <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
             <span style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #a78bfa;box-shadow:0 0 0 10px rgba(167,139,250,.12), 0 0 60px rgba(139,92,246,.45);font:700 84px 'IBM Plex Sans Arabic';color:#fff">{{ shIni }}<img src="{{ shAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ shOp }}"></span>
             <span style="max-width:100%;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ shName }}</span>
             <span style="padding:4px 16px;border-radius:999px;background:rgba(167,139,250,.14);font:700 18px 'IBM Plex Sans Arabic';color:#ddd6fe">المُطلِق</span>
           </div>
+          </sc-if>
           <div style="display:flex;flex-direction:column;align-items:center;gap:20px">
+            {{ gunEl }}
             {{ cylEl }}
+            <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
             <sc-if value="{{ clashHit }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="font-size:72px;line-height:1;animation:markPop .45s cubic-bezier(.2,1.4,.4,1) both">💥</span></sc-if>
             <sc-if value="{{ clashMiss }}" hint-placeholder-val="{{ false }}"><span style="padding:8px 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);font:800 28px 'IBM Plex Sans Arabic';color:#fff;animation:markPop .45s cubic-bezier(.2,1.4,.4,1) both">كليك…</span></sc-if>
+            </sc-if>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
-            <span style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #f87171;box-shadow:0 0 0 10px rgba(248,113,113,.12), 0 0 60px rgba(239,68,68,.4);font:700 84px 'IBM Plex Sans Arabic';color:#fff;animation:{{ tgtAn }}">{{ tgIni }}<img src="{{ tgAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ tgOp }}"></span>
-            <span style="max-width:100%;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ tgName }}</span>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:14px;transform:translateY({{ tgUp }})">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;animation:{{ tgWrapAn }}">
+            <div style="position:relative;display:grid;place-items:center">{{ tgFx }}<span data-rr-target="1" style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:{{ tgBd }};box-shadow:{{ tgSh }};outline:{{ tgOl }};outline-offset:12px;font:700 84px 'IBM Plex Sans Arabic';color:#fff;animation:{{ tgtAn }}">{{ tgIni }}<img src="{{ tgAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ tgOp }}"></span></div>
+            <span style="max-width:100%;margin-top:{{ tgNameMt }};font:{{ tgNameF }};letter-spacing:{{ tgNameLs }};color:#f5f3fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ tgName }}</span>
+            <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
             <span style="display:flex;gap:6px">
               <sc-for list="{{ tgHearts }}" as="h" hint-placeholder-count="4">
                 <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="animation:{{ h.an }}"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z" fill="{{ h.fill }}" stroke="{{ h.stroke }}" stroke-width="2"></path></svg>
               </sc-for>
             </span>
             <span style="padding:4px 16px;border-radius:999px;background:rgba(248,113,113,.12);font:700 18px 'IBM Plex Sans Arabic';color:#fca5a5">الهدف</span>
+            </sc-if>
+            </div>
           </div>
         </div>
-        <span style="font:600 22px 'IBM Plex Sans Arabic';color:#a8a3b5">{{ clashSub }}</span>
+        <span style="font:{{ subF }};letter-spacing:{{ subLs }};color:{{ subC }};animation:{{ subAn }}">{{ clashSub }}</span>
       </div>
     </sc-if>
 
@@ -583,6 +625,10 @@ const ROSTER = RR.readJSON(RR.keys.roster, null);
 const GIFTS = RR.gifts();
 if(!SETUP||!SETUP.keyword) location.replace('index.html'); else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 const PLAYERS = RR.readJSON(RR.keys.players, {});
+// فيديو الفوز الافتراضي: يشتغل تلقائياً مع شاشة الفوز لكل فائز (فيديو الفائز الخاص، لو عنده، يتقدّم عليه)
+// نمط «المسدس الحقيقي بالمواجهة» (cfg.realGun): رسم المسدس، الفوهة يسار والمقبض يمين. الفوهة على ارتفاع 33.75% من الرسم
+const RR_GUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 240" width="100%" height="100%" style="display:block;transform:scaleX(-1);overflow:visible"> <defs> <linearGradient id="rgSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b525b"/><stop offset=".16" stop-color="#c3cad2"/><stop offset=".3" stop-color="#5d656e"/><stop offset=".65" stop-color="#1b1f24"/><stop offset="1" stop-color="#2c3238"/></linearGradient> <linearGradient id="rgSteelD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4048"/><stop offset=".25" stop-color="#8a939c"/><stop offset=".55" stop-color="#1f2328"/><stop offset="1" stop-color="#0d0f12"/></linearGradient> <linearGradient id="rgCyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23282e"/><stop offset=".22" stop-color="#a9b1b9"/><stop offset=".42" stop-color="#4f575f"/><stop offset=".78" stop-color="#15181c"/><stop offset="1" stop-color="#262b31"/></linearGradient> <linearGradient id="rgWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2210"/><stop offset=".35" stop-color="#6e3519"/><stop offset=".65" stop-color="#3a1909"/><stop offset="1" stop-color="#1f0c04"/></linearGradient> <pattern id="rgCheck" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0H7M0 0V7" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></pattern> <radialGradient id="rgFlash" cx=".2" cy=".5" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffb02e"/><stop offset="1" stop-color="rgba(255,80,0,0)"/></radialGradient> </defs> <path d="M118 112 C104 140 92 178 86 214 C85 224 92 230 102 230 L138 230 C146 230 151 225 152 217 C156 186 166 152 182 126 Z" fill="url(#rgWood)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M120 124 C108 150 100 182 96 212 L140 214 C144 186 152 156 166 132 Z" fill="url(#rgCheck)" opacity=".9"/> <path d="M126 118 C114 146 104 178 99 206" stroke="rgba(255,200,150,.14)" stroke-width="2" fill="none"/> <circle cx="134" cy="170" r="5" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)"/> <path d="M100 74 L262 74 L270 82 L270 124 L190 124 C176 124 166 128 160 136 L150 150 L118 112 L104 92 Z" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M104 80 L96 58 C93 50 82 44 72 46 L74 54 C82 54 88 58 90 64 L98 88 Z" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M76 48 l4 7 M81 47 l4 7 M86 49 l3 7" stroke="rgba(0,0,0,.5)" stroke-width="1.5"/> <path d="M184 124 C176 160 192 178 218 178 C240 178 250 160 250 124" fill="none" stroke="url(#rgSteelD)" stroke-width="8" stroke-linecap="round"/> <path d="M184 124 C176 160 192 178 218 178 C240 178 250 160 250 124" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="1" opacity=".7"/> <path d="M210 124 C206 142 208 156 218 164 C214 150 216 136 224 124 Z" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="170" y="62" width="92" height="66" rx="12" fill="url(#rgCyl)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <clipPath id="rgCylClip"><rect x="172" y="64" width="88" height="62" rx="10"/></clipPath><g clip-path="url(#rgCylClip)"><g class="rg-flutes"><rect x="182" y="28" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="49" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="70" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="91" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="112" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/></g></g> <path d="M176 66 H256" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/> <path d="M150 62 L262 62 L270 70 L150 70 Z" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="262" y="66" width="158" height="30" rx="4" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="262" y="58" width="158" height="10" rx="3" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M266 72 H416" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/> <path d="M262 96 L392 96 C400 96 404 101 404 106 C404 111 400 116 392 116 L262 116 Z" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M266 100 H392" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/> <path d="M396 58 L404 44 L414 44 L416 58 Z" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="150" y="56" width="16" height="7" rx="2" fill="#15181c"/> <circle cx="120" cy="88" r="3.5" fill="#6b737c" stroke="rgba(0,0,0,.6)"/><circle cx="256" cy="118" r="3.5" fill="#6b737c" stroke="rgba(0,0,0,.6)"/> <rect x="418" y="64" width="8" height="34" rx="2" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <ellipse cx="426" cy="81" rx="2.5" ry="7" fill="#050607"/> <path d="M280 86 H380" stroke="rgba(0,0,0,.25)" stroke-width="1"/> </svg>';
+const RR_WIN_VIDEO = '../../assets/win-videos/dance.mp4';
 const EV={miss:['استهداف فاشل','#fbbf24'],kill:['إقصاء','#f87171'],timeout:['انتهاء الوقت','#fb923c'],manual:['إقصاء يدوي','#f87171'],reduce:['تخفيض القلوب','#fb923c'],join:['انضمام','#60a5fa'],revive:['إرجاع','#34d399'],support:['رجوع بالدعم','#34d399']};
 const SEG=['#6d28d9','#312e81','#8b5cf6','#1e1b4b'];
 const ini=n=>[...(n||'')].find(c=>/[^\s_\d]/.test(c))||'';
@@ -593,7 +639,7 @@ class Component extends DCLogic {
   reg = RR.createRegistry(PLAYERS);
   state = this.fresh();
   fresh(){ const c=SETUP||{}, ch=[3,4,5,6].includes(+c.chambers)?+c.chambers:4;
-    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
+    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,realGun:!!c.realGun,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
     const names=Array.isArray(ROSTER)?ROSTER:[];
     const players=names.map((n,i)=>({id:i+1,num:i+1,name:n,hearts:cfg.chambers,alive:true}));
     return {cfg,draft:{...cfg},players,order:players.map(p=>p.id),nextNum:players.length+1,log:[],
@@ -614,7 +660,7 @@ class Component extends DCLogic {
   // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
     const WHO=['الجميع','المتابعين فقط'], CH=['3','4','5','6'], BU=['1','2','3','4'], CS=['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], OT=['يُقصى صاحب الدور','يُغلق الاختيار فقط'], MODE=['عجلة','سكرول'], GN=GIFTS.map(g=>g.name);
-    const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,
+    const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,realGun:!!f.realGun,
       supOn:this.state.supOn,supType:GIFTS.find(g=>g.id===this.state.supType)||null,supCount:this.state.supCount}); RR.writeJSON(RR.keys.setup,c); }catch(e){} };
     const setCfg=p=>{ this.setState(s=>({cfg:{...s.cfg,...p},draft:{...s.cfg,...p}}),save); };
     const rows=[
@@ -624,6 +670,7 @@ class Component extends DCLogic {
       {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'أي لاعب جديد يكتب كلمة الدخول يدخل مباشرة'},
       {section:'المسدس',key:'chambers',rc:['الساقية'],type:'choice',label:'حجم ساقية الطلقات',options:CH,hint:'عدد غرف المسدس = عدد قلوب كل لاعب',note:'التخفيض يقصي اللي قلوبهم خلصت'},
       {section:'المسدس',key:'bullets',rc:['الطلقات'],type:'choice',label:'عدد الطلقات المعبّأة',options:BU,hint:'نسبة الإصابة = الطلقات ÷ الغرف'},
+      {section:'المسدس',key:'realGun',rc:['المسدس الحقيقي'],type:'toggle',label:'المسدس الحقيقي بالمواجهة',hint:'مسدس موجّه على صورة الهدف بمرحلة الاشتباك'},
       {section:'مرحلة الاختيار',key:'chooseSec',rc:['مدة الاختيار'],type:'choice',label:'مدة مرحلة الاختيار',options:CS,note:'من الدور الجاي'},
       {section:'مرحلة الاختيار',key:'onTimeout',rc:['عند انتهاء الوقت'],type:'choice',label:'عند انتهاء وقت الاختيار',options:OT},
       {section:'العجلة',key:'mode',rc:['شكل العجلة'],type:'choice',label:'شكل العجلة',options:MODE,note:'بين الأدوار'},
@@ -634,14 +681,14 @@ class Component extends DCLogic {
     ];
     const live=RC.matchSettings(rows,{
       get:k=>{ const S=this.state, f=S.cfg; switch(k){ case 'keyword': return f.keyword; case 'maxPlayers': return f.maxPlayers; case 'who': return f.who==='المتابعين فقط'?1:0; case 'autoJoin': return !!S.autoJoin;
-        case 'chambers': return CH.indexOf(String(f.chambers)); case 'bullets': return BU.indexOf(String(f.bullets)); case 'chooseSec': return Math.max(0,CS.findIndex(x=>parseInt(x)===f.chooseSec)); case 'onTimeout': return f.onTimeout==='close'?1:0;
+        case 'chambers': return CH.indexOf(String(f.chambers)); case 'bullets': return BU.indexOf(String(f.bullets)); case 'chooseSec': return Math.max(0,CS.findIndex(x=>parseInt(x)===f.chooseSec)); case 'onTimeout': return f.onTimeout==='close'?1:0; case 'realGun': return !!f.realGun;
         case 'mode': return S.mode==='reel'?1:0; case 'auto': return !!S.auto; case 'supOn': return !!S.supOn; case 'supType': { const i=GIFTS.findIndex(g=>g.id===S.supType); return i<0?null:i; } case 'supCount': return S.supCount; } },
       set:(k,v)=>{ const S=this.state, f=S.cfg;
         if(k==='keyword') setCfg({keyword:v}); else if(k==='maxPlayers') setCfg({maxPlayers:v}); else if(k==='who') setCfg({who:WHO[v]});
         else if(k==='autoJoin') this.setAutoJoin(!!v);
         else if(k==='chambers'||k==='bullets'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; const d={...f,[k]:+(k==='chambers'?CH:BU)[v]}; if(d.bullets>d.chambers) return 'عدد الطلقات لازم ما يزيد عن حجم الساقية';
           this.setState({draft:d},()=>{ this.applySettings(); save(); }); }
-        else if(k==='chooseSec') setCfg({chooseSec:parseInt(CS[v])}); else if(k==='onTimeout') setCfg({onTimeout:v?'close':'eliminate'});
+        else if(k==='chooseSec') setCfg({chooseSec:parseInt(CS[v])}); else if(k==='onTimeout') setCfg({onTimeout:v?'close':'eliminate'}); else if(k==='realGun') setCfg({realGun:!!v});
         else if(k==='mode'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; this.setState({mode:v?'reel':'wheel'}); }
         else if(k==='auto') this.setState({auto:!!v,idleAt:Date.now()});
         else if(k==='supOn'){ if(v&&!S.supType) return 'اختار هدية الرجوع أول'; this.setState({supOn:!!v},save); }
@@ -752,10 +799,11 @@ class Component extends DCLogic {
     [0,260,520,780,1040].forEach((d,i)=>this.later(()=>this.tone(1200-i*80,.04,'square',.06),d));
     if(s.hold) return; this.later(()=>this.resolve(),1300); }
   resolve(){ const s=this.state, t=this.P(s.target), sh=this.P(s.chooser); if(!t) return; const hit=s.clash.sure||Math.random()<s.cfg.bullets/s.cfg.chambers;
-    if(hit){ this.boom(); this.setState({clash:{...s.clash,stage:'hit'}}); this.later(()=>this.eliminate(t.id,{by:sh?sh.name:'',type:'kill'}),1000); }
+    const gm=!!s.cfg.realGun, outFx=()=>this.setState(st=>st.clash?{clash:{...st.clash,out:true}}:null);
+    if(hit){ this.boom(); this.setState({clash:{...s.clash,stage:'hit'}}); if(gm){ this.later(outFx,1400); this.later(()=>this.eliminate(t.id,{by:sh?sh.name:'',type:'kill'}),2000); } else this.later(()=>this.eliminate(t.id,{by:sh?sh.name:'',type:'kill'}),1000); }
     else { this.tone(2400,.03,'square',.15); setTimeout(()=>this.tone(1800,.04,'square',.1),60);
       this.setState(st=>({clash:{...st.clash,stage:'miss',lost:t.hearts-1},players:st.players.map(p=>p.id===t.id?{...p,hearts:p.hearts-1}:p)}));
-      this.addLog({type:'miss',a:sh?sh.name:'',v:'استهدف',b:t.name,tail:'— لم ينجح'}); if(!s.hold) this.later(()=>this.endTurn(),1400); } }
+      this.addLog({type:'miss',a:sh?sh.name:'',v:'استهدف',b:t.name,tail:'— لم ينجح'}); if(!s.hold){ if(gm){ this.later(outFx,1450); this.later(()=>this.endTurn(),2050); } else this.later(()=>this.endTurn(),1400); } } }
   eliminate(id,{by,type,host,tag}){ const t=this.P(id); if(!t) return;
     // سبب الطلعة لبطاقة الإقصاء: kill (أقصى أحد) · self (أصاب نفسه) · timeout (انتهى وقته) — الإقصاء اليدوي بدون بطاقة
     const reason=type==='timeout'?'timeout':type==='kill'&&!host&&by?(by===t.name?'self':'kill'):null;
@@ -834,6 +882,31 @@ class Component extends DCLogic {
     const stars=Array.from({length:90},(_,i)=>h('span',{key:'s'+i,style:{position:'absolute',left:rnd(0,100)+'%',top:rnd(0,100)+'%',width:i%9?1.5:3,height:i%9?1.5:3,borderRadius:'50%',background:`rgba(255,255,255,${rnd(.12,.35).toFixed(2)})`}}));
     const sq=[[88,14,14,1],[73,82,18,0],[16,66,10,1],[42,8,12,0]].map(([x,y,s,fill],i)=>h('span',{key:'q'+i,style:{position:'absolute',left:x+'%',top:y+'%',width:s,height:s,background:fill?'rgba(139,92,246,.45)':'transparent',border:fill?'none':'1.5px solid rgba(139,92,246,.35)'}}));
     return this._fx=h('div',{key:'fx','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}},[...glows,...stars,...sq]); }
+  // المسدس الحقيقي بالمواجهة: يلف حول محور الماسورة لين تصير الفوهة على مركز صورة الهدف ([data-rr-target])
+  // تأثيرات نمط المسدس الحقيقي: دخول/خروج كل العناصر، اهتزاز الشاشة ووميضها، وموجات حول صورة الهدف
+  gunFxView(s){ const c=s.cfg, cl=s.clash; if(!c.realGun||!cl) return {clashAn:'fade .2s ease', scrFx:null, tgFx:null, tgWrapAn:'none', subAn:'none'};
+    const h=React.createElement, st=cl.stage, out=!!cl.out, k='gx'+cl.run+st, ring=(i,col,w,d)=>h('span',{key:k+'w'+i,style:{position:'absolute',left:'50%',top:'50%',width:200,height:200,borderRadius:'50%',boxSizing:'border-box',border:w+'px solid '+col,boxShadow:'0 0 30px '+col,animation:`rgWave ${d}s cubic-bezier(.15,.7,.3,1) ${i*.14}s both`,pointerEvents:'none'}});
+    const scr=st==='hit'?'radial-gradient(ellipse at 24% 38%, rgba(255,235,200,.35), rgba(239,68,68,.35) 30%, rgba(127,29,29,.55) 75%)':st==='miss'?'radial-gradient(ellipse at 24% 38%, rgba(209,250,229,.22), rgba(16,185,129,.22) 35%, rgba(6,78,59,.3) 80%)':null;
+    const reticle=h('span',{key:'ret'+cl.run,style:{position:'absolute',left:'50%',top:'50%',width:262,height:262,pointerEvents:'none',animation:st==='aim'&&!out?'rgReticleIn .55s cubic-bezier(.2,1,.3,1) both':'rgReticleOut .35s ease forwards'}},
+      h('span',{style:{position:'absolute',inset:0,borderRadius:'50%',border:'2px dashed rgba(248,113,113,.7)',animation:'rgSpinSlow 5s linear infinite'}}),
+      ...[0,90,180,270].map(r=>h('span',{key:r,style:{position:'absolute',left:'50%',top:-10,width:3,height:22,marginLeft:-1.5,borderRadius:2,background:'#fca5a5',boxShadow:'0 0 10px rgba(248,113,113,.9)',transformOrigin:'50% 141px',transform:`rotate(${r}deg)`}})));
+    return {
+      clashAn:out?'rgOverlayOut .55s ease .05s both':st==='hit'?'rgShake .6s cubic-bezier(.36,.07,.19,.97) both':'rgOverlayIn .35s ease both',
+      scrFx:scr?h('div',{key:k+'scr',style:{position:'absolute',inset:0,pointerEvents:'none',background:scr,animation:`rgScr ${st==='hit'?1:1.3}s ease-out both`}}):null,
+      tgFx:[reticle, ...(st==='hit'?[ring(0,'rgba(255,214,170,.95)',6,.8),ring(1,'rgba(239,68,68,.9)',5,.9),ring(2,'rgba(185,28,28,.8)',4,1)]:st==='miss'?[ring(0,'rgba(236,253,245,.85)',5,.9),ring(1,'rgba(52,211,153,.85)',4,1.05)]:[])],
+      tgWrapAn:out?'rgTgOut .5s cubic-bezier(.5,0,.75,0) forwards':'rgTgIn .6s cubic-bezier(.2,1.3,.4,1) .1s both',
+      subAn:'rgSubIn .5s ease .3s both' }; }
+  aimGun(el){ if(!el||el._aimed) return; el._aimed=true; requestAnimationFrame(()=>{ const t=document.querySelector('[data-rr-target]'); if(!t||!el.isConnected){ el._aimed=false; return; }
+    const an=el.style.animation; el.style.animation='none'; const g=el.getBoundingClientRect(); el.style.animation=an; const r=t.getBoundingClientRect(), px=g.left+g.width*.8, py=g.top+g.height*.3375, tx=r.left+r.width/2, ty=r.top+r.height/2;
+    let a=Math.atan2(ty-py,tx-px)*180/Math.PI-180; if(a<-180) a+=360; el.style.setProperty('--aim',Math.max(-35,Math.min(35,a)).toFixed(2)+'deg'); }); }
+  realGun(cl){ const h=React.createElement, st=cl.stage, k='rg'+cl.run+st;
+    const an=cl.out?'rgGunOut .5s cubic-bezier(.5,0,.75,0) forwards':st==='hit'?'rgRecoil .9s cubic-bezier(.2,.9,.3,1) both':st==='miss'?'rgTwitch .35s ease both':'rgIn .45s cubic-bezier(.2,1,.3,1) both, rgSway 1.6s ease-in-out .45s infinite';
+    const at={position:'absolute',left:0,top:'33.75%',pointerEvents:'none',borderRadius:'50%'};
+    return h('div',{key:'rgw'+cl.run,ref:el=>this.aimGun(el),'aria-hidden':true,className:st==='aim'?'rg-spin':'',style:{position:'relative',width:900,height:491,transformOrigin:'80% 33.75%',animation:an,filter:'drop-shadow(0 34px 38px rgba(0,0,0,.75)) drop-shadow(0 0 1px rgba(255,255,255,.18))'}},
+      h('div',{key:'svg',style:{width:'100%',height:'100%'},dangerouslySetInnerHTML:{__html:RR_GUN_SVG}}),
+      st==='hit'?h('span',{key:k+'f',style:{...at,width:380,height:260,background:'radial-gradient(circle at 60% 50%, #fff 0%, #fff3b0 16%, #ffb02e 38%, rgba(255,80,0,0) 70%)',animation:'rgFlash .45s ease-out both',mixBlendMode:'screen'}}):null,
+      st==='hit'?h('span',{key:k+'t',style:{position:'absolute',right:'100%',top:'33.75%',width:200,height:6,borderRadius:3,transformOrigin:'100% 50%',background:'linear-gradient(270deg,#fff,#ffd27a 30%,rgba(255,120,40,0))',boxShadow:'0 0 18px rgba(255,170,80,.9)',animation:'rgTracer .35s ease-out both',pointerEvents:'none'}}):null,
+      st==='hit'?h('span',{key:k+'s',style:{...at,width:90,height:90,background:'radial-gradient(circle, rgba(220,220,230,.55), rgba(160,160,170,0) 70%)',animation:'rgSmoke 1.4s ease-out .15s both'}}):null); }
   cylinder(size,run,spinning){ const h=React.createElement, s=this.state, N=s.cfg.chambers, B=s.cfg.bullets, r=size*.3, c=size*.24;
     return h('div',{key:'cy'+run,'aria-hidden':true,style:{position:'relative',width:size,height:size,borderRadius:'50%',background:'conic-gradient(from 200deg,#9ca3af,#374151 20%,#111827 40%,#6b7280 55%,#e5e7eb 62%,#374151 75%,#111827 90%,#9ca3af)',boxShadow:'0 20px 50px rgba(0,0,0,.6), inset 0 0 0 6px rgba(0,0,0,.35)',animation:spinning?'cylSpin 1.3s cubic-bezier(.2,.7,.3,1) both':'none'}},
       [...Array.from({length:N},(_,i)=>{ const ang=(i/N)*Math.PI*2-Math.PI/2; return h('span',{key:i,style:{position:'absolute',left:size/2+r*Math.cos(ang)-c/2,top:size/2+r*Math.sin(ang)-c/2,width:c,height:c,borderRadius:'50%',boxSizing:'border-box',border:'3px solid #0b0b10',background:i<B?'radial-gradient(circle at 35% 30%,#fde68a,#b45309 70%)':'radial-gradient(circle,#000 40%,#1f2937)'}}); }),
@@ -848,7 +921,7 @@ class Component extends DCLogic {
     const seg=(k,opts)=>opts.map(([v,l])=>({label:l,pick:()=>setD(k,v),bg:d[k]===v?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:d[k]===v?'#fff':'#a8a3b5'}));
     const row=(o)=>({hint:null,isText:false,isNum:false,isSeg:false,isToggle:false,...o});
     const q=norm(s.q), list=s.players.filter(p=>(s.filter==='all'||(s.filter==='alive'?p.alive:!p.alive))&&(!q||norm(p.name).includes(q))).sort((x,y)=>x.num-y.num);
-    const h=React.createElement, vid=s.phase==='win'&&win?this.reg.winVideo(win.name):null;
+    const h=React.createElement, vid=s.phase==='win'&&win?(this.reg.winVideo(win.name)||RR_WIN_VIDEO):null;
     // فيديو الفوز: يحاول التشغيل بالصوت، ولو منعه المتصفح يكمل بدون صوت · يتوقف عند الضغط على أي زر
     const winVideoEl=vid?h('video',{key:'wv'+(s.winRun||0),src:vid,autoPlay:true,loop:true,playsInline:true,
       ref:el=>{ this._wv=el; if(!el||el._armed) return; el._armed=true; el.muted=false; const pl=el.play(); if(pl&&pl.catch) pl.catch(()=>{ el.muted=true; el.play().catch(()=>{}); }); },
@@ -895,8 +968,14 @@ class Component extends DCLogic {
       clashTitle:!s.clash?'':s.clash.stage==='hit'?'إصابة!':s.clash.stage==='miss'?'لم ينجح الاستهداف':'…',
       clashTitleC:!s.clash||s.clash.stage==='aim'?'#f4f2f8':s.clash.stage==='hit'?'#f87171':'#e5e7eb', clashTitleG:s.clash&&s.clash.stage==='hit'?'rgba(239,68,68,.6)':'rgba(255,255,255,.2)',
       clashGlow:s.clash&&s.clash.stage==='hit'?'rgba(127,29,29,.55)':s.clash&&s.clash.stage==='miss'?'rgba(255,255,255,.08)':'rgba(76,29,149,.35)',
-      cylEl:this.cylinder(170,s.clash?s.clash.run:0,!!(s.clash&&s.clash.stage==='aim')),
-      tgtAn:s.clash&&s.clash.stage==='hit'?'hitFlash 1s ease forwards':s.clash&&s.clash.stage==='miss'?'missFlash .6s ease':'none',
+      cylEl:c.realGun?null:this.cylinder(170,s.clash?s.clash.run:0,!!(s.clash&&s.clash.stage==='aim')),
+      clashCols:c.realGun?'900px 420px':'420px 260px 420px', showShooter:!c.realGun, gunEl:c.realGun&&s.clash?this.realGun(s.clash):null,
+      tgUp:c.realGun?'-90px':'0px', gunMode:!!c.realGun, ...this.gunFxView(s),
+      clashBg:c.realGun?(()=>{ const st=s.clash&&s.clash.stage, tint=st==='hit'?'rgba(220,38,38,.16)':st==='miss'?'rgba(16,185,129,.10)':'rgba(239,68,68,.07)'; return `radial-gradient(ellipse 34% 46% at 24% 40%, ${tint}, transparent 70%), radial-gradient(ellipse 60% 55% at 62% 52%, rgba(120,120,140,.07), transparent 70%), radial-gradient(ellipse at 50% 50%, rgba(14,11,20,.95), rgba(3,2,5,.99) 75%)`; })():`radial-gradient(ellipse at 50% 55%, ${s.clash&&s.clash.stage==='hit'?'rgba(127,29,29,.55)':s.clash&&s.clash.stage==='miss'?'rgba(255,255,255,.08)':'rgba(76,29,149,.35)'}, rgba(5,4,10,.92) 60%)`,
+      clashBlur:c.realGun?'22px':'12px',
+      tgBd:c.realGun?'3px solid #f87171':'6px solid #f87171', tgSh:c.realGun?'0 0 40px rgba(239,68,68,.3)':'0 0 0 10px rgba(248,113,113,.12), 0 0 60px rgba(239,68,68,.4)', tgOl:c.realGun?'1px solid rgba(255,255,255,.12)':'none',
+      tgNameF:c.realGun?"600 34px 'IBM Plex Sans Arabic'":"700 40px 'IBM Plex Sans Arabic'", tgNameLs:'normal', tgNameMt:c.realGun?'14px':'0px',
+      subF:c.realGun?"500 17px 'IBM Plex Sans Arabic'":"600 22px 'IBM Plex Sans Arabic'", subLs:'normal', subC:c.realGun?'rgba(200,196,212,.55)':'#a8a3b5', tgtAn:c.realGun&&s.clash?(s.clash.stage==='hit'?'rgHitRing 1s ease forwards':s.clash.stage==='miss'?'rgMissRing 1.1s ease forwards':'rgLock 1s ease-in-out infinite'):s.clash&&s.clash.stage==='hit'?'hitFlash 1s ease forwards':s.clash&&s.clash.stage==='miss'?'missFlash .6s ease':'none',
       tgHearts:tg?this.hearts(tg.hearts,c.chambers,s.clash&&s.clash.stage==='miss'?s.clash.lost:-1):[],
       clashSub:!s.clash?'':s.clash.sure?'باقي له قلب واحد — الطلقة مضمونة':s.clash.stage==='miss'?`${tg?tg.name:''} خسر قلب واحد ونجا`:`نسبة الإصابة ${Math.round(c.bullets/c.chambers*100)}%`,
       elimOpen:s.phase==='elim'&&!!s.elim, ...this.elimCardView(s.elim), elTitle:s.elim?`${s.elim.byName} أقصى ${s.elim.tgName}!`:'', elByName:s.elim?s.elim.byName:'', elByIni:s.elim&&!s.elim.host?ini(s.elim.byName):'', elByHost:!!(s.elim&&s.elim.host), elByTag:s.elim?s.elim.tag:'', elTgName:s.elim?s.elim.tgName:'', elTgIni:ini(s.elim&&s.elim.tgName), elByAv:s.elim&&!s.elim.host?A(s.elim.byName).av:'', elByOp:s.elim&&!s.elim.host?A(s.elim.byName).op:0, elTgAv:A(s.elim&&s.elim.tgName).av, elTgOp:A(s.elim&&s.elim.tgName).op,
@@ -918,7 +997,8 @@ class Component extends DCLogic {
         row({label:'شكل الاختيار',isSeg:true,hint:'يتغيّر فوراً · ما يشتغل أثناء الدوران أو دور مفتوح',opts:[['wheel','روليت'],['reel','سكرول']].map(([id,l])=>({label:l,pick:()=>{ if(this.busy()) return this.toastMsg('انتظر انتهاء الدور الحالي'); this.setState({mode:id,landedId:null}); },bg:s.mode===id?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:s.mode===id?'#fff':'#a8a3b5'}))}),
         row({label:'حجم ساقية الطلقات',isSeg:true,hint:'عدد الغرف = عدد قلوب كل لاعب · يُطبّق بزر الحفظ',opts:seg('chambers',[[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
         row({label:'عدد الطلقات المعبّأة',isSeg:true,hint:`نسبة الإصابة = ${d.bullets} من ${d.chambers} = ${Math.round(d.bullets/d.chambers*100)}%`,opts:seg('bullets',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])}),
-        row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'})],
+        row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'}),
+        row({label:'المسدس الحقيقي بالمواجهة',isToggle:true,hint:'مسدس موجّه على صورة الهدف بمرحلة الاشتباك · يُطبّق بزر الحفظ',on:!!d.realGun,toggle:()=>setD('realGun',!d.realGun),just:d.realGun?'flex-start':'flex-end',tbg:d.realGun?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.12)'})],
 
       q:s.q, onQ:e=>this.setState({q:e.target.value}),
       filters:[['all','الكل'],['alive','الأحياء'],['out','المُقصين']].map(([k,l])=>({label:l,pick:()=>this.setState({filter:k}),bg:s.filter===k?'rgba(139,92,246,.2)':'transparent',bd:s.filter===k?'rgba(167,139,250,.55)':'rgba(255,255,255,.1)',fg:s.filter===k?'#ddd6fe':'#a8a3b5'})),
