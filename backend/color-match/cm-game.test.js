@@ -53,7 +53,7 @@ test('كل الشعارات سليمة: مناطق بألوان صالحة، و�
 });
 
 test('مراحل الجولة: عد ← حفظ ← تلوين ← كشف، وبعد آخر جولة النتيجة', function () {
-    var x = mk(2, { rounds: 2, memoSec: 5, paintSec: 30 });
+    var x = mk(2, { rounds: 2, memoSec: 5, paintSec: 30, ref: 'memory' });
     assert.equal(x.g.G.stage.k, 'count');
     skip(x); assert.equal(x.g.G.stage.k, 'memo'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 5000);
     skip(x); assert.equal(x.g.G.stage.k, 'paint'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 30000);
@@ -88,7 +88,7 @@ test('الصور ما تتكرر بالمباراة، ولا تطلع للمذي
 });
 
 test('الألوان الصحيحة ما توصل وقت التلوين، وشاشة البث تاخذ الشعار وألوان كل لاعب بدون الصحيحة', function () {
-    var x = mk(1, { hint: 'gray' });
+    var x = mk(1, { hint: 'gray', ref: 'memory' });
     toStage(x, 'memo');
     assert.ok(x.g.view('p0').logo.colors);
     assert.equal(x.g.view('host').logo.svg, undefined);
@@ -138,7 +138,7 @@ test('«خلصت»: لما كل المتصلين يخلصون التلوين ي�
 });
 
 test('المذيع يختصر المرحلة مرة وحدة بنفس seq', function () {
-    var x = mk(1);
+    var x = mk(1, { ref: 'memory' });
     var seq = x.g.G.stage.seq;
     assert.ok(x.g.endStage(seq));
     assert.equal(x.g.endStage(seq), false);
@@ -204,7 +204,7 @@ test('الغرف: إنشاء برقم، دخول باسم بس، حساب اخت
 
 test('الغرف: بدء المباراة، الرجوع بعد الانقطاع، والتلوين يوصل للعبة', function () {
     var clk = clockAt(), h = hub(clk);
-    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 1 } });
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 1, ref: 'memory' } });
     var code = host.last('welcome').code;
     var a = cli(h); h.message(a.c, { t: 'join', code: code, name: 'علي' });
     var me = a.last('welcome');
@@ -251,7 +251,7 @@ test('الشعار ظاهر فوق: ما فيه وقت حفظ، والألوان
     var v = x.g.view('p0');
     assert.ok(v.logo.colors && v.logo.colors.length === v.logo.n);
     assert.equal(x.g.view('host').logo.colors, undefined);
-    assert.equal(mk(1, {}).g.G.ref, 'memory');
+    assert.equal(mk(1, {}).g.G.ref, 'show');   // الافتراضي: الشعار ظاهر وقت التلوين
 });
 
 test('الصعوبة: نفس اللون ياخذ نسبة أعلى بالسهل وأقل بالصعب', function () {
@@ -419,4 +419,15 @@ test('الحساب الموثّق: يدخل باسم تيك توك بدون كت
     // اللي بدون حساب بنفس الاسم ما ياخذ مكان أحد
     var c3 = cli(h); h.message(c3.c, { t: 'join', code: code, name: 'حساب' });
     assert.equal(c3.last('err').err, 'roomfull');
+});
+
+test('الإعدادات الافتراضية: الشعار ظاهر، التلوين دقيقتين، والحفظ 30 ثانية ويطلع بس مع «من الذاكرة»', function () {
+    var S = require('./cm-settings');
+    assert.equal(S.DEFAULTS.ref, 'show'); assert.equal(S.DEFAULTS.paintSec, 120); assert.equal(S.DEFAULTS.memoSec, 30);
+    var ref = S.SCHEMA[1].f.map(function (f) { return f.k; });
+    assert.deepEqual(ref, ['ref', 'memoSec', 'hint'], 'وقت الحفظ تحت خيار الشعار مباشرة');
+    assert.equal(S.SCHEMA[1].f[0].o[0].v, 'show', 'ظاهر وقت التلوين أول خيار');
+    assert.deepEqual(S.SCHEMA[1].f[1].show, { k: 'ref', v: 'memory' });
+    [].concat.apply([], S.SCHEMA.map(function (g) { return g.f; })).forEach(function (f) { if (f.t === 'pick') f.o.forEach(function (o) { assert.ok(o.d, f.k + ':' + o.v + ' له وصف'); }); });
+    assert.equal(S.validate({ memoSec: 45 }).memoSec, 45); assert.equal(S.validate({ memoSec: 90 }).memoSec, 60);
 });
