@@ -48,36 +48,47 @@ test('السرية: شاشة البث وباقي اللاعبين ما يوصل�
     assert.ok(!/"out":true/.test(other.replace(/"me":\{[^}]*\}/, '')));
 });
 
-test('التلميح: متزامن ومخفي لين تخلص الدفعة، وممنوع ذكر الكلمة', function () {
+test('التلميح: الكل يكتب بنفس الوقت، ومخفي لين تنكشف دفعته، وممنوع ذكر الكلمة', function () {
     var x = mk(5);
     toStage(x, 'write');
-    var b = x.g.G.batches[0], p0 = x.g.G.players.find(function (p) { return p.id === b[0]; });
+    assert.equal(x.g.G.batch, -1, 'الكتابة مو لدفعة وحدة');
+    var b = x.g.G.batches[0];
     // داخل السالفة ممنوع يكتب كلمته (برا السالفة ما عنده كلمة أصلاً). أول دفعة فيها دايم واحد داخل السالفة على الأقل
     var inB = b.find(function (id) { return !x.g.G.players.find(function (p) { return p.id === id; }).out; });
     assert.ok(x.g.act(inB, 'hint', 'هذي ' + x.g.G.word).err);
     assert.equal(x.g.act(b[0], 'hint', 'شي كبير'), undefined);
     assert.ok(x.g.act(b[0], 'hint', 'ثاني').err, 'ما يتغيّر بعد الإرسال');
-    var notInBatch = x.g.G.batches[1][0];
-    assert.ok(x.g.act(notInBatch, 'hint', 'قبل دوري').err);
+    var later = x.g.G.batches[1][0];
+    assert.equal(x.g.act(later, 'hint', 'من الدفعة الثانية'), undefined, 'الدفعة الثانية تكتب بنفس الوقت');
     var v = x.g.view(b[1]);
     assert.equal(v.players.find(function (p) { return p.id === b[0]; }).hint, undefined);
     assert.equal(v.players.find(function (p) { return p.id === b[0]; }).sent, true);
-    // الباقين ما أرسلوا: ينتهي الوقت والمباراة تكمل، واللي ما أرسل يطلع ''
+    assert.equal(v.players.find(function (p) { return p.id === later; }).sent, true);
+    assert.equal(v.players.find(function (p) { return p.id === b[1]; }).sent, false);
+    // الباقين ما أرسلوا: ينتهي الوقت ويبدأ الكشف بأول دفعة، واللي ما أرسل يطلع ''
     skip(x);
-    assert.equal(x.g.G.stage.k, 'show');
+    assert.equal(x.g.G.stage.k, 'show'); assert.equal(x.g.G.batch, 0);
+    assert.ok(x.g.act(b[1], 'hint', 'متأخر').err, 'الكتابة انقفلت');
     v = x.g.view('host');
     assert.equal(v.players.find(function (p) { return p.id === b[0]; }).hint, 'شي كبير');
     assert.equal(v.players.find(function (p) { return p.id === b[1]; }).hint, '');
+    assert.equal(v.players.find(function (p) { return p.id === later; }).hint, undefined, 'الدفعة الثانية ما انكشفت');
+    skip(x);
+    assert.equal(x.g.G.stage.k, 'show'); assert.equal(x.g.G.batch, 1);
+    assert.equal(x.g.view('host').players.find(function (p) { return p.id === later; }).hint, 'من الدفعة الثانية');
 });
 
-test('الدفعة تنتهي بدري لما الكل يرسل', function () {
+test('الكتابة تنتهي بدري لما الكل يرسل، وبعدها الكشف دفعة دفعة', function () {
     var x = mk(4);
     toStage(x, 'write');
     x.g.G.batches[0].forEach(function (id) { x.g.act(id, 'hint', 'تلميح ' + id); });
     x.g.tick(x.clk.t);
-    assert.equal(x.g.G.stage.k, 'show');
-    skip(x); assert.equal(x.g.G.stage.k, 'write'); assert.equal(x.g.G.batch, 1);
-    skip(x); skip(x); assert.equal(x.g.G.stage.k, 'vote', 'بعد آخر دفعة يبدأ التصويت على طول، بدون نقاش');
+    assert.equal(x.g.G.stage.k, 'write', 'باقي الدفعة الثانية ما كتبت');
+    x.g.G.batches[1].forEach(function (id) { x.g.act(id, 'hint', 'تلميح ' + id); });
+    x.g.tick(x.clk.t);
+    assert.equal(x.g.G.stage.k, 'show'); assert.equal(x.g.G.batch, 0);
+    skip(x); assert.equal(x.g.G.stage.k, 'show'); assert.equal(x.g.G.batch, 1);
+    skip(x); assert.equal(x.g.G.stage.k, 'vote', 'بعد آخر دفعة يبدأ التصويت على طول، بدون نقاش');
 });
 
 function playToVote(x) { toStage(x, 'vote'); }
@@ -207,9 +218,10 @@ test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يك�
     var offline = {};
     var x = mk(5, {}, { isOnline: function (id) { return !offline[id]; } });
     toStage(x, 'write');
-    var b = x.g.G.batches[0];
-    offline[b[2]] = true;
-    x.g.act(b[0], 'hint', 'أ'); x.g.act(b[1], 'hint', 'ب'); x.g.tick(x.clk.t);
+    var all = x.g.G.players.map(function (p) { return p.id; });
+    offline[all[2]] = true;
+    all.forEach(function (id, i) { if (i !== 2) x.g.act(id, 'hint', 'تلميح' + i); });
+    x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'show');
     // برا السالفة يطلع ← الجولة تخلص بدون نقاط (وهذي آخر جولة) ← بدون فايز
     x.g.remove(outs(x)[0]);
@@ -220,14 +232,14 @@ test('لاعب منقطع ما يوقف الدفعة، ولاعب يطلع يك�
 test('تلميحات الدفعة تبقى على الشاشة لين المذيع يضغط «التالي»', function () {
     var x = mk(5);
     toStage(x, 'write');
-    x.g.G.batches[0].forEach(function (id) { x.g.act(id, 'hint', 'تلميح ' + id); });
+    x.g.G.players.forEach(function (p) { x.g.act(p.id, 'hint', 'تلميح ' + p.id); });
     x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'show');
     assert.equal(x.g.G.stage.ends, 0, 'بدون وقت');
     x.clk.t += 10 * 60 * 1000; x.g.tick(x.clk.t);
     assert.equal(x.g.G.stage.k, 'show', 'ما تكمل لحالها');
     assert.equal(x.g.endStage(x.g.G.stage.seq), true);
-    assert.equal(x.g.G.stage.k, 'write'); assert.equal(x.g.G.batch, 1);
+    assert.equal(x.g.G.stage.k, 'show'); assert.equal(x.g.G.batch, 1);
 });
 
 test('المذيع ينهي الدفعة مرة وحدة بس حتى مع الضغط المكرر', function () {
@@ -329,7 +341,7 @@ test('عدد التلميحات = عدد الجولات: كل لاعب يكتب 
         assert.equal(G.round, r);
         var wrote = {};
         while (G.round === r && (G.stage.k === 'write' || G.stage.k === 'show')) {
-            if (G.stage.k === 'write') G.batches[G.batch].forEach(function (id) { x.g.act(id, 'hint', 'تلميح' + r + id); wrote[id] = 1; });
+            if (G.stage.k === 'write') G.players.forEach(function (p) { if (!x.g.act(p.id, 'hint', 'تلميح' + r + p.id)) wrote[p.id] = 1; });
             skip(x);
         }
         assert.equal(Object.keys(wrote).length, 7, 'الكل كتب بالجولة ' + (r + 1));
@@ -343,9 +355,9 @@ test('عدد التلميحات = عدد الجولات: كل لاعب يكتب 
     // ما يكرر نفس التلميح بجولة ثانية
     var y = mk(4, { rounds: 2 }); toStage(y, 'write');
     var Y = y.g.G;
-    while (Y.round === 0) { if (Y.stage.k === 'write') Y.batches[Y.batch].forEach(function (id) { y.g.act(id, 'hint', 'نفس'); }); skip(y); }
+    while (Y.round === 0) { if (Y.stage.k === 'write') Y.players.forEach(function (p) { y.g.act(p.id, 'hint', 'نفس'); }); skip(y); }
     while (Y.stage.k !== 'write') skip(y);
-    var id = Y.batches[Y.batch][0];
+    var id = Y.players[0].id;
     assert.ok(y.g.act(id, 'hint', 'نفس').err);
     assert.ok(!y.g.act(id, 'hint', 'جديد'));
 });
@@ -533,7 +545,7 @@ test('تغيير الإعدادات وقت المباراة: الأوقات من
     assert.equal(x.g.G.parts, 3);
     assert.deepEqual([x.g.G.settings.hintSec, x.g.G.settings.voteSec, x.g.G.settings.guessSec], [45, 60, 30]);
     skip(x); toStage(x, 'write');
-    assert.equal(x.g.G.round, 0); assert.equal(x.g.G.stage.ends - x.clk.t, 45000, 'وقت التلميح الجديد');
+    assert.equal(x.g.G.round, 1, 'التلميح الثاني'); assert.equal(x.g.G.stage.ends - x.clk.t, 45000, 'وقت التلميح الجديد');
     toStage(x, 'vote');
     assert.equal(x.g.G.stage.ends - x.clk.t, 60000, 'وقت التصويت الجديد');
     // بعد التلميحات: تقليل التلميحات ينطبق من الجولة الجاية، والجولات ما تنزل تحت الحالية
@@ -559,16 +571,14 @@ test('الغرف: «الإعدادات» وقت المباراة تغيّر ال
     assert.equal(room.game.G.rounds, 3);
 });
 
-test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتابة التلميح وللدفعة الحالية، ويطلع من المباراة كلها (ونقاطها) ويبقى بالغرفة', function () {
+test('❌ إقصاء اللي ما كتب: بس وقت كتابة التلميح (أي لاعب ما أرسل)، ويطلع من المباراة كلها (ونقاطها) ويبقى بالغرفة', function () {
     var x = mk(8, { outsiders: 1 });
     assert.ok(x.g.drop(x.g.G.players[0].id).err, 'قبل التلميح ممنوع');
     toStage(x, 'write');
-    var b = x.g.G.batches[0], other = x.g.G.batches[1][0];
-    var civ = b.filter(function (id) { return civs(x).indexOf(id) >= 0; });
-    assert.ok(x.g.drop(other).err, 'مو دوره');
+    var civ = civs(x);
     assert.equal(x.g.act(civ[0], 'hint', 'تلميح'), undefined);
     assert.ok(x.g.drop(civ[0]).err, 'أرسل تلميحه');
-    var lazy = civ[1] || b.filter(function (id) { return id !== civ[0]; })[0];
+    var lazy = civ[1];
     var wasOut = outs(x).indexOf(lazy) >= 0;
     assert.equal(x.g.drop(lazy), undefined);
     var p = x.g.G.players.find(function (q) { return q.id === lazy; });
@@ -590,7 +600,7 @@ test('❌ إقصاء اللي ما كتب وقت دوره: بس وقت كتاب�
     host.send({ t: 'start' });
     var room = H.h.rooms[code], g = room.game;
     for (var j = 0; j < 30 && g.G.stage.k !== 'write'; j++) g.endStage(g.G.stage.seq);
-    var tgt = g.G.batches[g.G.batch][0];
+    var tgt = g.G.batches[1][0];
     pl[0].send({ t: 'drop', id: tgt });
     assert.ok(!g.G.players.find(function (q) { return q.id === tgt; }).left, 'اللاعب ما يقدر يقصي');
     host.send({ t: 'drop', id: tgt });

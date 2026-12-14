@@ -2,7 +2,7 @@
  * «برا السالفة» — منطق المباراة (الخادم يملكه، والشاشات تعرض بس).
  *
  * مباراة = جولات (1–3، الإعداد parts). كل جولة كلمة جديدة وبرا السالفة جديد (ما يتكرر لين
- * ياخذ الكل دوره): توزيع سري ← تلميحات على دفعات ← تصويت (التعادل ما يحتاج تصويت فاصل)
+ * ياخذ الكل دوره): توزيع سري ← الكل يكتب تلميحه بنفس الوقت ← كشف التلميحات دفعة دفعة ← تصويت (التعادل ما يحتاج تصويت فاصل)
  * ← كشف ← تخمين أخير ← نقاط الجولة (score). بعد آخر جولة النتيجة النهائية (over): الفوز
  * لأكثر واحد نقاط (والمتعادلين بالأعلى يفوزون كلهم). كل مرحلة لها وقت نهاية من ساعة
  * الخادم (stage.ends)، والشاشات تحسب العدّاد منه — ما تعتمد على ساعة الجهاز.
@@ -13,7 +13,7 @@
  *   التخمين الأخير: اللي برا السالفة اختار الكلمة الصح +1 له بس، ولو غلط (أو ما اختار) كل الأغلبية +1 (هو لا)
  *
  * السرية: view(id) يبني نسخة لكل طرف. الكلمات والأدوار ما تطلع بالنسخة العامة
- * (شاشة البث وباقي الجوالات) إلا بعد الكشف، والتلميح ما يطلع إلا لما تخلص دفعته.
+ * (شاشة البث وباقي الجوالات) إلا بعد الكشف، والتلميح ما يطلع إلا لما تنكشف دفعته.
  *
  * createGame(players, settings, opts)
  *   players: [{id, name, look, tiktok}]   opts: {onChange, now, rnd, recent, pick, onPair(key), intro:'long'|'short'}
@@ -124,19 +124,25 @@ function createGame(roster, settings, opts) {
     }
 
     // ---------------------------------------------------------------- تسلسل المراحل
+    // الكتابة: كل اللاعبين يكتبون تلميحهم بنفس الوقت (G.batch = -1)
+    function startWrite() {
+        G.batch = -1;
+        setStage('write', S.hintSec * 1000);
+    }
+    // الكشف: بعد الكتابة تنكشف التلميحات دفعة دفعة (كل دفعة batchSize لاعبين)
     function startBatch(i) {
         // دفعة كل لاعبينها طلعوا من الغرفة ← نتخطاها
         while (i < G.batches.length && !G.batches[i].some(function (id) { var p = P(id); return p && !p.left; })) i++;
         if (i >= G.batches.length) return G.round + 1 < G.rounds ? nextRound() : startVote();
-        G.batch = i;
-        setStage('write', S.hintSec * 1000);
+        G.batch = i; G.shown.push(i);
+        setStage('show', null);
     }
     /** جولة تلميح جديدة: تلميحات الجولة اللي خلصت تنحفظ، وترتيب الدفعات يتغيّر */
     function nextRound() {
         G.players.forEach(function (p) { p.hints.push(p.hint || ''); p.hint = null; p.hintAt = 0; });
         G.round++; G.shown = [];
         G.batches = chunk(shuffle(G.batches.reduce(function (a, b) { return a.concat(b); }, []), rnd), S.batchSize);
-        startBatch(0);
+        startWrite();
     }
     function startVote() {
         G.batch = -1;
@@ -155,8 +161,8 @@ function createGame(roster, settings, opts) {
             if (needSetup) { needSetup = false; setupRound(Words.pick(S.cat, used, rnd)); }
             return setStage('deal', DUR.deal);
         }
-        if (k === 'deal') return startBatch(0);
-        if (k === 'write') { G.shown.push(G.batch); return setStage('show', null); }
+        if (k === 'deal') return startWrite();
+        if (k === 'write') return startBatch(0);
         if (k === 'show') return startBatch(G.batch + 1);
         if (k === 'vote' || k === 'runoff') return closeVote();
         if (k === 'reveal') {   // مشهد برا السالفة يطلع دايم، حتى لو ما أحد انكشف
@@ -273,7 +279,7 @@ function createGame(roster, settings, opts) {
         // نهاية مبكرة: كل اللي باقي عليهم الدور خلّصوا (والطالعين/المنقطعين ما نستناهم)
         var k = G.stage.k;
         if (k === 'write') {
-            var batch = G.batches[G.batch].map(P).filter(function (p) { return p && !p.left; });
+            var batch = active();
             if (!batch.length || (batch.every(function (p) { return p.hint || !online(p.id); }) && batch.some(function (p) { return p.hint; }))) return next();
         }
         if (k === 'vote' || k === 'runoff') {
@@ -290,7 +296,7 @@ function createGame(roster, settings, opts) {
         var p = P(id); if (!p || p.left || !G.stage) return;
         var k = G.stage.k;
         if (a === 'hint') {
-            if (k !== 'write' || G.batches[G.batch].indexOf(id) < 0) return { err: 'مو دورك الحين' };
+            if (k !== 'write') return { err: 'مو وقت كتابة التلميح' };
             if (p.hint) return { err: 'أرسلت تلميحك' };
             var h = clean(arg, HINT_MAX);
             if (!h) return { err: 'اكتب تلميح' };
@@ -351,7 +357,7 @@ function createGame(roster, settings, opts) {
     function drop(id) {
         var p = P(id);
         if (!p || p.left) return { err: 'اللاعب مو بالمباراة' };
-        if (G.stage.k !== 'write' || G.batches[G.batch].indexOf(id) < 0) return { err: 'تقدر تقصيه بس وقت دوره بكتابة التلميح' };
+        if (G.stage.k !== 'write') return { err: 'تقدر تقصيه بس وقت كتابة التلميحات' };
         if (p.hint) return { err: 'أرسل تلميحه' };
         p.dropped = true; G.scores[id] = 0;
         remove(id);
@@ -362,7 +368,6 @@ function createGame(roster, settings, opts) {
      */
     function view(id) {
         var k = G.stage ? G.stage.k : 'intro', over = k === 'over', scored = k === 'score' || over;
-        var curBatch = G.batch >= 0 ? G.batches[G.batch] : [];
         var unmasked = k === 'unmask' || k === 'guess' || k === 'guessed' || over;
         var guessing = k === 'guess' || k === 'guessed' || over;
         var showTally = k === 'reveal' || unmasked;
@@ -371,7 +376,7 @@ function createGame(roster, settings, opts) {
             var o = { id: p.id, name: p.name, look: p.look, cl: p.cl, seat: p.seat, left: p.left, dropped: !!p.dropped, batch: bi, tiktok: p.tiktok };
             if (G.shown.indexOf(bi) >= 0) o.hint = p.hint || '';           // '' = ما أرسل تلميح
             if (p.hints.length) o.hints = p.hints.slice();                   // تلميحات الجولات اللي خلصت (كلها مكشوفة)
-            if (k === 'write' && curBatch.indexOf(p.id) >= 0) o.sent = !!p.hint;
+            if (k === 'write') o.sent = !!p.hint;   // الكل يكتب بنفس الوقت
             if (k === 'vote' || k === 'runoff') o.voted = !!p.vote;
             // مين صوّت على مين: يبان بعد قفل التصويت (لوحة «نتيجة التصويت» بشاشة البث)، مو قبل
             if (showTally) o.vote = (G.tally && G.tally.votes[p.id]) || null;
