@@ -32,6 +32,9 @@ html,body{margin:0;height:100%;background:#050308;overflow:hidden;font-family:'I
 @keyframes rgHeadIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
 @keyframes rgSubIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes rgTracer{0%{opacity:0;transform:translateY(-50%) scaleX(0)}25%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:0;transform:translateY(-50%) scaleX(1)}}
+@keyframes rgVanish{0%{opacity:1;transform:scale(1);filter:grayscale(.85) brightness(.55)}18%{opacity:1;transform:scale(1.07) rotate(-3deg);filter:grayscale(.9) brightness(.9) blur(0)}55%{opacity:.75;transform:scale(.6) rotate(6deg);filter:grayscale(1) brightness(.6) blur(3px)}100%{opacity:0;transform:scale(.05) rotate(16deg);filter:grayscale(1) brightness(.3) blur(10px)}}
+@keyframes rgShard{0%{opacity:0;transform:translate(-50%,-50%) scale(1) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.25) rotate(var(--rot))}}
+@keyframes rgNameOut{to{opacity:0;transform:translateY(8px);filter:blur(4px)}}
 @keyframes rgCyl{from{transform:translateY(0)}to{transform:translateY(21px)}}
 .rg-spin .rg-flutes{animation:rgCyl .12s linear infinite}
 #stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;transition:background .5s ease}
@@ -110,10 +113,14 @@ html,body{margin:0;height:100%;background:#050308;overflow:hidden;font-family:'I
   function fx(){ scene.querySelectorAll('.fx,.wave,.scr,.tracer').forEach(function(e){ e.remove(); }); }
   function el(cls,css,parent){ var e=document.createElement('span'); e.className=cls; if(css) e.setAttribute('style',css); (parent||scene).appendChild(e); return e; }
   function waves(cols){ cols.forEach(function(c,i){ el('wave','border:'+c[1]+'px solid '+c[0]+';box-shadow:0 0 30px '+c[0]+';animation:rgWave '+c[2]+'s cubic-bezier(.15,.7,.3,1) '+(i*.14)+'s both',avbox); }); }
+  // نفس shards() بـgame.html: قطع الصورة تطير لبرا وتختفي
+  function shards(){ var cols=['#a78bfa','#7c3aed','#f87171','#fecaca','#4c1d95','#d4d4d8'], R=function(){ return Math.random(); };
+    for(var i=0;i<28;i++){ var a=R()*Math.PI*2, r0=R()*85, d=180+R()*200, sz=10+R()*18;
+      el('fx','position:absolute;left:calc(50% + '+(Math.cos(a)*r0).toFixed(1)+'px);top:calc(50% + '+(Math.sin(a)*r0).toFixed(1)+'px);width:'+sz.toFixed(0)+'px;height:'+(sz*(.6+R()*.8)).toFixed(0)+'px;background:'+cols[i%6]+';border-radius:'+(R()>.5?'2px':'50% 10% 50% 10%')+';box-shadow:0 0 10px rgba(248,113,113,.55);pointer-events:none;z-index:2;--dx:'+(Math.cos(a)*d).toFixed(1)+'px;--dy:'+(Math.sin(a)*d-40).toFixed(1)+'px;--rot:'+Math.round(R()*540-270)+'deg;animation:rgShard '+(.7+R()*.3).toFixed(2)+'s cubic-bezier(.15,.6,.35,1) '+(.8+R()*.12).toFixed(2)+'s both',avbox); } }
   function restart(e,an){ e.style.animation='none'; void e.offsetWidth; e.style.animation=an; }
   function odds(){ var p=$('odds').value.split('/'); return +p[0]/+p[1]; }
   function setBusy(b){ busy=b; ['go','hit','miss'].forEach(function(id){ $(id).disabled=b; }); }
-  // نفس التوقيت في game.html: تصويب 1.3ث ← النتيجة 1.4ث ← خروج 0.6ث
+  // نفس التوقيت في game.html: تصويب 1.3ث ← النتيجة (1.75ث للإصابة مع التفتّت، 1.4ث للنجاة) ← خروج 0.6ث
   function run(force){ if(busy) return; setBusy(true); timers.forEach(clearTimeout); timers=[]; fx();
     var o=odds(); bg('aim'); sub.textContent='نسبة الإصابة '+Math.round(o*100)+'%'; $('idle').style.opacity=0;
     gun.style.opacity=0; aim(); gun.style.opacity=1; gun.classList.add('rg-spin');
@@ -122,15 +129,15 @@ html,body{margin:0;height:100%;background:#050308;overflow:hidden;font-family:'I
     restart(gun,'rgIn .45s cubic-bezier(.2,1,.3,1) both, rgSway 1.6s ease-in-out .45s infinite');
     [0,260,520,780,1040].forEach(function(d,i){ later(function(){ tone(1200-i*80,.04,'square',.06); },d); });
     later(function(){ var hit=force==='hit'?true:force==='miss'?false:Math.random()<o; gun.classList.remove('rg-spin'); restart(ret,'rgReticleOut .35s ease forwards');
-      if(hit){ boom(); bg('hit'); restart(scene,'rgOverlayIn 0s both, rgShake .6s cubic-bezier(.36,.07,.19,.97) both'); restart(gun,'rgRecoil .9s cubic-bezier(.2,.9,.3,1) both'); restart(av,'rgHitRing 1s ease forwards');
+      if(hit){ boom(); bg('hit'); restart(scene,'rgOverlayIn 0s both, rgShake .6s cubic-bezier(.36,.07,.19,.97) both'); restart(gun,'rgRecoil .9s cubic-bezier(.2,.9,.3,1) both'); restart(av,'rgHitRing 1s ease forwards, rgVanish .75s cubic-bezier(.45,0,.55,1) .75s forwards'); restart($('nm'),'rgNameOut .5s ease .95s forwards'); shards();
         el('scr','background:radial-gradient(ellipse at 24% 38%, rgba(255,235,200,.35), rgba(239,68,68,.35) 30%, rgba(127,29,29,.55) 75%);animation:rgScr 1s ease-out both');
         waves([['rgba(255,214,170,.95)',6,.8],['rgba(239,68,68,.9)',5,.9],['rgba(185,28,28,.8)',4,1]]);
         el('tracer','',gun); el('fx flash','',gun); el('fx smoke','',gun); sub.textContent='أُصيب '+$('nm').textContent; }
       else { tone(2400,.03,'square',.15); setTimeout(function(){ tone(1800,.04,'square',.1); },60); bg('miss'); restart(gun,'rgTwitch .35s ease both'); restart(av,'rgMissRing 1.1s ease forwards');
         el('scr','background:radial-gradient(ellipse at 24% 38%, rgba(209,250,229,.22), rgba(16,185,129,.22) 35%, rgba(6,78,59,.3) 80%);animation:rgScr 1.3s ease-out both');
         waves([['rgba(236,253,245,.85)',5,.9],['rgba(52,211,153,.85)',4,1.05]]); sub.textContent=$('nm').textContent+' خسر قلب واحد ونجا'; }
-      later(function(){ restart(scene,'rgOverlayOut .55s ease .05s both'); restart(tgw,'rgTgOut .5s cubic-bezier(.5,0,.75,0) forwards'); restart(gun,'rgGunOut .5s cubic-bezier(.5,0,.75,0) forwards'); },1400);
-      later(function(){ fx(); bg('aim'); $('idle').style.opacity=1; setBusy(false); },2050); },1300); }
+      var tOut=hit?1750:1400; later(function(){ restart(scene,'rgOverlayOut .55s ease .05s both'); restart(tgw,'rgTgOut .5s cubic-bezier(.5,0,.75,0) forwards'); restart(gun,'rgGunOut .5s cubic-bezier(.5,0,.75,0) forwards'); },tOut);
+      later(function(){ fx(); bg('aim'); $('idle').style.opacity=1; $('nm').style.animation='none'; setBusy(false); },tOut+650); },1300); }
   $('go').onclick=function(){ run(); }; $('hit').onclick=function(){ run('hit'); }; $('miss').onclick=function(){ run('miss'); };
   $('name').oninput=function(e){ var v=e.target.value.trim()||'سارة'; $('nm').textContent=v; $('ini').textContent=v.charAt(0); };
   $('pic').onchange=function(e){ var f=e.target.files&&e.target.files[0]; if(!f) return; var u=URL.createObjectURL(f), im=av.querySelector('img')||document.createElement('img'); im.src=u; im.alt=''; av.appendChild(im); };
