@@ -440,7 +440,7 @@ input::placeholder{color:#6f6a7c}
                 <sc-if value="{{ r.isSeg }}" hint-placeholder-val="{{ true }}">
                   <div style="display:flex;gap:3px;padding:3px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)">
                     <sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3">
-                      <button onClick="{{ o.pick }}" style="min-width:44px;height:36px;padding:0 12px;border:none;border-radius:999px;cursor:pointer;font:600 14px 'IBM Plex Sans Arabic';background:{{ o.bg }};color:{{ o.fg }};white-space:nowrap">{{ o.label }}</button>
+                      <button onClick="{{ o.pick }}" style="min-width:{{ o.mw }};height:36px;padding:0 {{ o.px }};border:none;border-radius:999px;cursor:pointer;font:600 14px 'IBM Plex Sans Arabic';background:{{ o.bg }};color:{{ o.fg }};white-space:nowrap">{{ o.label }}</button>
                     </sc-for>
                   </div>
                 </sc-if>
@@ -650,7 +650,7 @@ const HP='M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6
 class Component extends DCLogic {
   reg = RR.createRegistry(PLAYERS);
   state = this.fresh();
-  fresh(){ const c=SETUP||{}, ch=[3,4,5,6].includes(+c.chambers)?+c.chambers:4;
+  fresh(){ const c=SETUP||{}, ch=[1,2,3,4,5,6].includes(+c.chambers)?+c.chambers:4;
     const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,realGun:!!c.realGun,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
     const names=Array.isArray(ROSTER)?ROSTER:[];
     const players=names.map((n,i)=>({id:i+1,num:i+1,name:n,hearts:cfg.chambers,alive:true}));
@@ -671,7 +671,7 @@ class Component extends DCLogic {
   // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
   // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
-    const WHO=['الجميع','المتابعين فقط'], CH=['3','4','5','6'], BU=['1','2','3','4'], CS=['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], OT=['يُقصى صاحب الدور','يُغلق الاختيار فقط'], LOOK=['الكلاسيكي','المسدس'], MODE=['عجلة','سكرول'], GN=GIFTS.map(g=>g.name);
+    const WHO=['الجميع','المتابعين فقط'], CH=['1','2','3','4','5','6'], BU=['1','2','3','4','5','6'], CS=['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], OT=['يُقصى صاحب الدور','يُغلق الاختيار فقط'], LOOK=['الكلاسيكي','المسدس'], MODE=['عجلة','سكرول'], GN=GIFTS.map(g=>g.name);
     const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,realGun:!!f.realGun,
       supOn:this.state.supOn,supType:GIFTS.find(g=>g.id===this.state.supType)||null,supCount:this.state.supCount}); RR.writeJSON(RR.keys.setup,c); }catch(e){} };
     const setCfg=p=>{ this.setState(s=>({cfg:{...s.cfg,...p},draft:{...s.cfg,...p}}),save); };
@@ -930,7 +930,7 @@ class Component extends DCLogic {
     const evRow=e=>{ const [label,col]=EV[e.type]||EV.kill; return {...e,label,c:col,bg:col+'0d',bd:col+'26',a:e.a||'',v:e.v||'',b:e.b||'',tail:e.tail||''}; };
     const tabBtn=(on,label,pick)=>({label,pick,bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5'});
     const d=s.draft, setD=(k,v)=>this.setState(st=>({draft:{...st.draft,[k]:v}}));
-    const seg=(k,opts)=>opts.map(([v,l])=>({label:l,pick:()=>setD(k,v),bg:d[k]===v?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:d[k]===v?'#fff':'#a8a3b5'}));
+    const seg=(k,opts)=>opts.map(([v,l])=>({label:l,mw:opts.length>4?'30px':'44px',px:opts.length>4?'4px':'12px',pick:()=>setD(k,v),bg:d[k]===v?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:d[k]===v?'#fff':'#a8a3b5'}));
     const row=(o)=>({hint:null,isText:false,isNum:false,isSeg:false,isToggle:false,isLook:false,...o});
     const q=norm(s.q), list=s.players.filter(p=>(s.filter==='all'||(s.filter==='alive'?p.alive:!p.alive))&&(!q||norm(p.name).includes(q))).sort((x,y)=>x.num-y.num);
     const h=React.createElement, vid=s.phase==='win'&&win?(this.reg.winVideo(win.name)||RR_WIN_VIDEO):null;
@@ -1006,9 +1006,9 @@ class Component extends DCLogic {
       revHearts:React.createElement('div',{key:'hf'+(s.revRun||0),'aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none'}},[[18,.6,'-12deg',14],[72,.9,'10deg',18],[40,1.2,'-6deg',12],[85,1.4,'14deg',14],[8,1.1,'8deg',16],[58,.75,'-14deg',12]].map(([x,d,r,fs],i)=>React.createElement('span',{key:i,style:{position:'absolute',left:x+'%',bottom:20,fontSize:fs,'--r':r,animation:`heartFloat 1.6s ease-out ${d}s both`}},'💚'))),
       tabSettings:s.tab==='settings', tabPlayers:s.tab==='players', saveSettings:this.saveSettings, saveOp:JSON.stringify(d)===JSON.stringify(c)?.5:1,
       setRows:[
-        row({label:'شكل الاختيار',isSeg:true,hint:'يتغيّر فوراً · ما يشتغل أثناء الدوران أو دور مفتوح',opts:[['wheel','روليت'],['reel','سكرول']].map(([id,l])=>({label:l,pick:()=>{ if(this.busy()) return this.toastMsg('انتظر انتهاء الدور الحالي'); this.setState({mode:id,landedId:null}); },bg:s.mode===id?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:s.mode===id?'#fff':'#a8a3b5'}))}),
-        row({label:'حجم ساقية الطلقات',isSeg:true,hint:'عدد الغرف = عدد قلوب كل لاعب · يُطبّق بزر الحفظ',opts:seg('chambers',[[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
-        row({label:'عدد الطلقات المعبّأة',isSeg:true,hint:`نسبة الإصابة = ${d.bullets} من ${d.chambers} = ${Math.round(d.bullets/d.chambers*100)}%`,opts:seg('bullets',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])}),
+        row({label:'شكل الاختيار',isSeg:true,hint:'يتغيّر فوراً · ما يشتغل أثناء الدوران أو دور مفتوح',opts:[['wheel','روليت'],['reel','سكرول']].map(([id,l])=>({label:l,mw:'44px',px:'12px',pick:()=>{ if(this.busy()) return this.toastMsg('انتظر انتهاء الدور الحالي'); this.setState({mode:id,landedId:null}); },bg:s.mode===id?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:s.mode===id?'#fff':'#a8a3b5'}))}),
+        row({label:'حجم ساقية الطلقات',isSeg:true,hint:'عدد الغرف = عدد قلوب كل لاعب · يُطبّق بزر الحفظ',opts:seg('chambers',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
+        row({label:'عدد الطلقات المعبّأة',isSeg:true,hint:`نسبة الإصابة = ${d.bullets} من ${d.chambers} = ${Math.round(d.bullets/d.chambers*100)}%`,opts:seg('bullets',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
         row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'}),
         row({label:'شكل المواجهة',isLook:true,hint:'الأسطوانة الكلاسيكية، أو مسدس حقيقي موجّه على صورة الهدف · يُطبّق بزر الحفظ',looks:[[false,'classic','الكلاسيكي'],[true,'gun','المسدس']].map(([val,id,name])=>{ const on=!!d.realGun===val; return {name,on,pick:()=>setD('realGun',val),
           icon:React.createElement('span',{key:id,'aria-hidden':true,style:{width:id==='gun'?76:40,height:id==='gun'?42:40,display:'block'},dangerouslySetInnerHTML:{__html:RR.lookIcon(id)}}),
