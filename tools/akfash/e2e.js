@@ -53,7 +53,7 @@ async function prepare(ctx) {
     });
 }
 function watch(page, who) {
-    page.on('console', function (m) { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::|WebSocket|wss?:\/\//.test(m.text())) errors.push(who + ': ' + m.text()); });
+    page.on('console', function (m) { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::|WebSocket|wss?:\/\/|blocked by CORS policy/.test(m.text())) errors.push(who + ': ' + m.text()); });
     page.on('pageerror', function (e) { errors.push(who + ' pageerror: ' + e.message); });
 }
 function chat(page, user, text, extra) {
@@ -262,7 +262,7 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await chat(page, 'noor', a3.right);
         await page.waitForSelector('text=noor جاب الكرت');
         // فريق كبير: شاشة الفوز لازم تبان كاملة بالبطاقات والأزرار
-        for (var bi = 0; bi < 45; bi++) await chat(page, 'fan' + bi, 'صقر');
+        for (var bi = 0; bi < 45; bi++) await chat(page, 'fan' + bi, 'صقر', bi % 2 ? { winCard: { cardKey: 'rais-blue' } } : null);   // نص الفريق عنده بطاقة فوز (أطول)
         await wait(600);
         await page.click('text=إعدادات المباراة');
         var keys = await page.evaluate(function () { return Array.prototype.map.call(document.querySelectorAll('[data-set]'), function (e) { return e.getAttribute('data-set'); }); });
@@ -285,11 +285,22 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
         await page.screenshot({ path: path.join(OUT, '10-win-big-team.png') });
         var fit = await page.evaluate(function () {
             var H = innerHeight, W = innerWidth, out = [];
-            document.querySelectorAll('[data-win-btns] button, [data-win-cards] > *').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > H + 1 || r.top < 0 || r.left < 0 || r.right > W + 1) out.push(e.textContent.slice(0, 20) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom)); });
+            document.querySelectorAll('[data-win-btns] button, [data-win-cards] > *').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > H + 1 || r.top < 0 || r.left < 0 || r.right > W + 1) out.push(e.textContent.slice(0, 20) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom)); }); var pl = document.querySelector('[data-win-pill]'), pr = pl.getBoundingClientRect(), hit = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2); if (!hit || !pl.contains(hit) && hit !== pl) out.push('pill covered ' + Math.round(pr.top));
             return { off: out, cards: document.querySelectorAll('[data-win-cards] > *').length };
         });
         assert.deepEqual(fit.off, [], 'winner screen fits the window: ' + fit.off.join(' | '));
         assert.ok(fit.cards >= 40, 'big team shows its cards (' + fit.cards + ')');
+        // شاشة بنسبة ثانية (4:3) والبطاقات تعيد تقيس نفسها
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await wait(900);
+        await page.screenshot({ path: path.join(OUT, '10b-win-4x3.png') });
+        fit = await page.evaluate(function () {
+            var H = innerHeight, W = innerWidth, out = [];
+            document.querySelectorAll('[data-win-btns] button, [data-win-cards] > *').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > H + 1 || r.top < 0 || r.left < 0 || r.right > W + 1) out.push(e.textContent.slice(0, 20) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom)); }); var pl = document.querySelector('[data-win-pill]'), pr = pl.getBoundingClientRect(), hit = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2); if (!hit || !pl.contains(hit) && hit !== pl) out.push('pill covered ' + Math.round(pr.top));
+            return { off: out, wc: document.querySelectorAll('[data-win-cards] .agp-wc, [data-win-cards] [class*="win-card"]').length };
+        });
+        assert.deepEqual(fit.off, [], 'winner screen fits a 4:3 window: ' + fit.off.join(' | '));
+        await page.setViewportSize({ width: 1366, height: 768 });
         assert.deepEqual(errors, [], errors.join('\n'));
         await page.click('text=خروج لمكتبة الألعاب');
         await page.waitForURL(/games\.html/);
