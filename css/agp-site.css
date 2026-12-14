@@ -1565,3 +1565,16 @@ a.pl-btn{text-decoration:none}
   .gl-featured .gl-top { margin-top: -46px; position: relative; z-index: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .gl-featured .gl-fring { animation: none; } }
+
+/* ===== لعبة جديدة بمكتبة الألعاب (CARD_INFO.fresh بـjs/agp-games-library.js) =====
+   نفس البطاقة العادية، وحولها إطار ألوان يدور وتوهّج ينبض يشير إنها جديدة */
+@property --gl-nwa { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.gl-card.gl-fresh { border-color: transparent; animation: gc-in .45s cubic-bezier(.2,.8,.2,1) backwards, gl-fresh-glow 2.6s ease-in-out infinite; animation-delay: calc(var(--i,0) * 35ms), 0s; }
+.gl-fresh .gl-fresh-ring { position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; z-index: 2; pointer-events: none; background: conic-gradient(from var(--gl-nwa), #f472b6, #facc15, #4ade80, #38bdf8, #a78bfa, #f472b6); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: gl-fresh-spin 4s linear infinite; }
+.gl-fresh .gl-fresh-ring::after { content: ""; position: absolute; inset: -2.5px; border-radius: inherit; background: conic-gradient(from var(--gl-nwa), transparent 0 80%, rgba(255,255,255,.95) 88%, transparent 96%); filter: blur(1px); animation: gl-fresh-spin 2.2s linear infinite reverse; }
+.gl-fresh .gl-badge { background: linear-gradient(90deg, rgba(244,114,182,.22), rgba(167,139,250,.22)); color: #fde7f3; border-color: rgba(244,114,182,.6); animation: gl-fresh-badge 2.6s ease-in-out infinite; }
+@keyframes gl-fresh-spin { to { --gl-nwa: 360deg; } }
+@keyframes gl-fresh-glow { 0%,100% { box-shadow: 0 8px 0 oklch(0.15 0.05 var(--hue)), 0 26px 44px -22px rgba(0,0,0,.85), 0 0 26px -10px rgba(244,114,182,.45), 0 0 46px -18px rgba(56,189,248,.4); } 50% { box-shadow: 0 8px 0 oklch(0.15 0.05 var(--hue)), 0 26px 44px -22px rgba(0,0,0,.85), 0 0 42px -6px rgba(244,114,182,.7), 0 0 70px -14px rgba(56,189,248,.65); } }
+@keyframes gl-fresh-badge { 50% { box-shadow: 0 0 14px -2px rgba(244,114,182,.75); } }
+@media (prefers-reduced-motion: reduce) { .gl-fresh .gl-fresh-ring, .gl-fresh .gl-fresh-ring::after, .gl-card.gl-fresh, .gl-fresh .gl-badge { animation: none; } }
+.gl-card.gl-fresh:hover { border-color: transparent; }
