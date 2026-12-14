@@ -502,16 +502,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 22.00, avatarTopPct: 28.88, avatarWidthPct: 16.35, avatarHeightPct: 47.84,
             nameLeftPct: 41.90, nameTopPct: 52.58, nameWidthPct: 28.29, nameHeightPct: 18.96
         },
-        // إطار "حتحت" — منح محدود (مع بطاقة الفوز بنفس التصميم). الأصل JPG
-        // 1284×1500 بخلفية سوداء والرسمة بالنص (1269×441): أُصلح خط أسود رفيع
-        // كان يقطع حلقة الدائرة من اليمين، وفُرّغت الخلفية والفتحة (مع إبقاء لوح
-        // الاسم الأسود صلب)، وكُبّر لارتفاع 704 ووُسِّط على 2172×724 (الرسمة
-        // كاملة بدون قص — بطلب صاحب المنصة).
-        // "حتحت" مطبوعة فوق اللوح، والاسم داخل اللوح الأسود بالأبيض الافتراضي.
+        // إطار "حتحت" — منح محدود (مع بطاقة الفوز بنفس التصميم تحت البحر).
+        // متحرك: WebP (652×260، 15 إطار/ثانية، 5.2 ثانية يتكرر بسلاسة — آخر
+        // 0.8 ثانية تندمج بالبداية) من مقطع بخلفية سوداء 1440×608: فُرّغ الأسود
+        // (التوهج شفاف ناعم، وشعر الفارس ودروعه الداكنة محمية) وانقص على الرسمة
+        // (30→1440 × 30→592 = 1410×562). الموج والقناديل والدفة تتحرك، والفتحة
+        // ثابتة بكل الإطارات (259→487 × 167→386 على 1410×562)، والصورة تدخل تحت
+        // الدفة شوي. بدون صوت. frame-hathat.png = لقطة ثابتة بنفس المقاسات
+        // (للمعاينات اللي تعرض الصورة مباشرة). الاسم بوسط اللوح المضيء.
         'frame-hathat.png': {
-            canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
-            avatarLeftPct: 22.70, avatarTopPct: 33.24, avatarWidthPct: 13.26, avatarHeightPct: 39.20,
-            nameLeftPct: 41.28, nameTopPct: 37.89, nameWidthPct: 40.77, nameHeightPct: 23.09
+            canvasW: 1410, canvasH: 562, contentTop: 7, contentHeight: 547,
+            avatarLeftPct: 17.94, avatarTopPct: 28.65, avatarWidthPct: 17.02, avatarHeightPct: 41.10,
+            nameLeftPct: 45.39, nameTopPct: 44.48, nameWidthPct: 30.50, nameHeightPct: 14.23,
+            anim: 'frame-hathat.webp',
+            edgeGlow: '90,225,255'                            // توهج أزرق خفيف على أطراف الإطار (معتمد)
         },
         'frame-red-lily.png': {
             canvasW: 2172, canvasH: 724, contentTop: 10, contentHeight: 704,
@@ -1125,6 +1129,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             frameSrc = basePath + theme.image;
             if (theme.shineTint) tpl = Object.assign({}, tpl, { shineTint: theme.shineTint });
         }
+        // نسخة متحركة (tpl.anim): نفس المقاسات، والملف الثابت يبقى للمعاينات.
+        if (tpl.anim && !theme) frameSrc = basePath + tpl.anim;
         // نار متحركة (tpl.fire): الصورة الأساسية تصير core والنار طبقة فوقها.
         var fireOn = fireAllowed(tpl, player);
         if (fireOn) frameSrc = basePath + tpl.fire.core;

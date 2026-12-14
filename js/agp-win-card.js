@@ -275,21 +275,25 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackColor: '#f3c43a',
             backGlow: '255,90,20'
         },
-        // حتحت — منح محدود. الأصل JPG 1024×1536 بخلفية بيضاء: فُرّغت الخلفية
-        // والدائرة (204→819 × 322→921) مع إبقاء لمعات المعدن البيضاء. "حتحت"
-        // مطبوعة فوق، الاسم باللوح الكحلي الأول والنقاط/الترتيب بالثاني.
+        // حتحت — منح محدود. تصميم تحت البحر (فارس + «حتحت» فوق الحلقة، الحلقة
+        // ظاهرة كاملة)، الأصل JPG 1184×1680: فُرّغت الفتحة الداكنة داخل الحلقة
+        // (256→929 × 366→998) وبقيت أذرع الأخطبوط والموج فوقها. الصورة مستطيل
+        // (photoShape: 'rect') يغطي الفتحة كلها والإطار يقصّها، فتملاها بدون
+        // فراغات. الاسم باللوح الأول والنقاط/الترتيب بالثاني.
         'hathat': {
             image: 'win-card-hathat.png',
-            width: 1024,
-            height: 1536,
-            photoHole: { x: 204, y: 322, w: 615, h: 599 },
-            holeBleed: 8,
-            nameBox: { x: 225, y: 978, w: 574, h: 88 },
-            detailBox: { x: 215, y: 1132, w: 594, h: 136 },
-            textColor: 'linear-gradient(180deg,#ffffff 0%,#e3ebf7 45%,#a9b8cf 100%)',
-            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cfe0ff 50%,#8fb2f0 100%)',
-            fallbackBg: '#0b1a3d',
-            fallbackColor: '#cfe0ff',
+            width: 1184,
+            height: 1680,
+            photoHole: { x: 256, y: 366, w: 673, h: 632 },
+            photoShape: 'rect',
+            holeBleed: 18,
+            nameBox: { x: 324, y: 1107, w: 546, h: 120 },
+            detailBox: { x: 405, y: 1339, w: 377, h: 143 },
+            detailScale: 0.62,
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#dff6ff 45%,#9fd6ea 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#cdf0ff 50%,#86cde6 100%)',
+            fallbackBg: '#071927',
+            fallbackColor: '#9fd6ea',
             maxLines: 2
         },
         // الزنبق الأحمر — منح محدود. الأصل JPG 1079×1122 بخلفية كحلية: فُرّغت
@@ -405,7 +409,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             : fallback;
         var b = tpl.holeBleed;
         var hole = { x: tpl.photoHole.x - b, y: tpl.photoHole.y - b, w: tpl.photoHole.w + b * 2, h: tpl.photoHole.h + b * 2 };
-        return '<div class="agp-wincard-avatar" style="' + boxStyle(hole, tpl) + 'background:' + tpl.fallbackBg +
+        // photoShape 'rect': فتحة مو دائرية — الصورة تغطي المستطيل كله والإطار يقصّها.
+        var shape = tpl.photoShape === 'rect' ? 'border-radius:0;' : '';
+        return '<div class="agp-wincard-avatar" style="' + boxStyle(hole, tpl) + shape + 'background:' + tpl.fallbackBg +
             ';" data-fallback="' + escapeHtml(fallback) + '">' + inner + '</div>';
     }
 
