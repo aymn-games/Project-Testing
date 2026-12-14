@@ -132,8 +132,8 @@ module.exports = {
     // شرط المباراة المحسوبة (points/points-service.js matchQualifies): نقاط الخبرة وعملات أيمن
     // والفوز تنحسب بس لمباراة فيها MATCH_MIN_PLAYERS لاعب على الأقل وتطول MATCH_MIN_MINUTES دقيقة —
     // يمنع تجميع الفوز بمباريات صغيرة وسريعة (2–3 لاعبين).
-    matchMinPlayers: Math.max(1, parseInt(process.env.MATCH_MIN_PLAYERS || '7', 10) || 7),
-    matchMinMinutes: Math.max(0, Number(process.env.MATCH_MIN_MINUTES || '5') || 0),
+    matchMinPlayers: Math.max(1, parseInt(process.env.MATCH_MIN_PLAYERS || '4', 10) || 4),
+    matchMinMinutes: Math.max(0, Number(process.env.MATCH_MIN_MINUTES || '3') || 0),
     freeDailyMinutes: Math.max(0, parseInt(process.env.FREE_DAILY_MINUTES || '30', 10) || 0),
     // رابط هذا السيرفر نفسه (لإشعارات بوابة الدفع).
     publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://project-testing-akds.onrender.com',
