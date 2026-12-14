@@ -293,13 +293,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // ظاهرة كاملة)، الأصل JPG 1184×1680: فُرّغت الفتحة الداكنة داخل الحلقة
         // (256→929 × 366→998) وبقيت أذرع الأخطبوط والموج فوقها. الصورة مستطيل
         // (photoShape: 'rect') يغطي الفتحة كلها والإطار يقصّها، فتملاها بدون
-        // فراغات. الاسم باللوح الأول والنقاط/الترتيب بالثاني.
+        // فراغات. الاسم باللوح الأول والنقاط/الترتيب بالثاني. الخلفية الكحلية
+        // فُرّغت (اللي متصل بالحواف والفراغات الداكنة بين الموج والحلقة) بحواف ناعمة.
         'hathat': {
             image: 'win-card-hathat.png',
             width: 1184,
             height: 1680,
             photoHole: { x: 256, y: 366, w: 673, h: 632 },
             photoShape: 'rect',
+            photoMask: 'win-card-hathat-photo-mask.png',      // الخلفية شفافة: الصورة بشكل الفتحة بس
             holeBleed: 18,
             nameBox: { x: 324, y: 1107, w: 546, h: 120 },
             detailBox: { x: 405, y: 1339, w: 377, h: 143 },
@@ -435,6 +437,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var hole = { x: tpl.photoHole.x - b, y: tpl.photoHole.y - b, w: tpl.photoHole.w + b * 2, h: tpl.photoHole.h + b * 2 };
         // photoShape 'rect': فتحة مو دائرية — الصورة تغطي المستطيل كله والإطار يقصّها.
         var shape = tpl.photoShape === 'rect' ? 'border-radius:0;' : '';
+        // photoMask (اختياري): قناع بشكل الفتحة بالضبط (مكبّر شوي تحت الحلقة) بنفس
+        // مقاس مربع الصورة — لبطاقة خلفيتها شفافة، فأطراف المستطيل ما تطلع برا الإطار.
+        if (tpl.photoMask) {
+            var mk = 'url(' + ASSETS_BASE + tpl.photoMask + ')';
+            shape += '-webkit-mask-image:' + mk + ';mask-image:' + mk + ';-webkit-mask-size:100% 100%;mask-size:100% 100%;';
+        }
         return '<div class="agp-wincard-avatar" style="' + boxStyle(hole, tpl) + shape + 'background:' + tpl.fallbackBg +
             ';" data-fallback="' + escapeHtml(fallback) + '">' + inner + '</div>';
     }
