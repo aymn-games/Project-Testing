@@ -197,6 +197,145 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 .list.bd .row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-s { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.25; }
 .bd-s small { font-size: 11px; font-weight: 600; opacity: .7; }
+/* ---------------------------------------------------------------- مرونة الشاشات
+ * الصفحة تملأ الشاشة كاملة بكل الأجهزة:
+ * - الجوال بالطول: عمود واحد بعرض الشاشة (التصميم الأساسي فوق).
+ * - الآيباد بالطول: عمود واحد بعرض الشاشة كامل، والأزرار والشعار أكبر.
+ * - بالعرض (جوال مقلوب، آيباد بالعرض، كمبيوتر): عمودين يملون الطول والعرض بدون تمرير الصفحة،
+ *   التلوين: الشعار وأجزاؤه وزر «خلصت» يمين، وأدوات اللون يسار. الكشف: نتيجتك يمين ونتيجة الكل يسار.
+ */
+.app { max-width: none; width: 100%; }
+#scPlay { flex: 1; min-height: 0; }
+#stageBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#stageBody > .card { flex: 1; }
+.app > .card.center { width: 100%; max-width: 560px; align-self: center; }
+.memoc, .cntc { display: flex; flex-direction: column; justify-content: center; }
+/* الحفظ: الشعار يملأ الكرت بكل الأجهزة */
+.memoc .logo-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.memoc .logo-box svg { width: 100%; height: 100%; max-width: none; max-height: none; min-height: 30vh; }
+.paintc .picker { flex: 1; }
+.paintc .sv { flex: 1; min-height: clamp(110px, 18vh, 170px); }
+.rv-b:empty { display: none; }
+
+/* الآيباد بالطول (والجوال الكبير): كل شي أكبر */
+@media (orientation: portrait) and (min-width: 600px) {
+    .app { padding: 0 clamp(18px, 3vw, 32px) max(18px, env(safe-area-inset-bottom)); gap: 16px; }
+    .top { margin: 0 calc(-1 * clamp(18px, 3vw, 32px)); padding-inline: clamp(18px, 3vw, 32px); min-height: 60px; }
+    .brand { font-size: 21px; } .brand i { width: 44px; height: 44px; font-size: 21px; }
+    .room-chip, .clock { height: 40px; font-size: 16px; padding: 0 16px; } .clock { font-size: 20px; min-width: 70px; }
+    .card { padding: 28px; }
+    .logo-box svg { max-width: 460px; max-height: 38vh; }
+    .paintc { padding: 20px; gap: 16px; }
+    .pin { margin: -20px -20px 0; padding: 20px 20px 16px; }
+    .paintc .logo-box svg { max-height: 22vh; }
+    .pin .sw, .sw { width: 64px; height: 64px; font-size: 17px; border-radius: 20px; }
+    .btn { height: 70px; font-size: 21px; }
+    .seg button { height: 52px; font-size: 17px; }
+    .tools .cur { width: 60px; height: 60px; } .tools .info b { font-size: 16px; }
+    .ibtn { width: 54px; height: 54px; }
+    .track { height: 52px; border-radius: 26px; }
+    .thumb { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+    .bar-h { font-size: 16px; }
+    .logo-box.sm svg { max-height: 26vh; }
+    .score b { font-size: 84px; }
+    .cmp .it { font-size: 15px; } .cmp .it i { width: 30px; height: 30px; }
+    .row { padding: 15px 20px; font-size: 17px; } .bd-t { font-size: 18px; } .bd-s small { font-size: 13px; }
+    h1 { font-size: 32px; } h2 { font-size: 26px; } p { font-size: 17px; }
+    input.in { height: 72px; font-size: 22px; }
+}
+
+/* بالعرض: عمودين يملون الشاشة */
+@media (orientation: landscape) and (min-width: 560px) {
+    html, body { height: 100%; }
+    .app { height: 100dvh; min-height: 0; padding: 0 clamp(12px, 2vw, 28px) max(12px, env(safe-area-inset-bottom)); gap: clamp(8px, 1.6vh, 16px);
+        padding-left: max(clamp(12px, 2vw, 28px), env(safe-area-inset-left)); padding-right: max(clamp(12px, 2vw, 28px), env(safe-area-inset-right)); }
+    .top { margin: 0 calc(-1 * clamp(12px, 2vw, 28px)); padding-inline: max(clamp(12px, 2vw, 28px), env(safe-area-inset-right)) max(clamp(12px, 2vw, 28px), env(safe-area-inset-left)); }
+    .app > .card.center { margin: auto 0; max-width: 620px; }
+    #scPlay { overflow: hidden; }
+    .app { overflow-y: auto; }   /* شاشات الدخول بالجوال المقلوب تنزل لو ما كفى الطول */
+    #stageBody > .card { min-height: 0; padding: clamp(12px, 2vh, 24px); }
+    .stage-pill { height: clamp(30px, 4.4vh, 42px); font-size: clamp(13px, 1.9vh, 17px); }
+    .top { min-height: clamp(44px, 7vh, 68px); }
+    .brand { font-size: clamp(15px, 2.4vh, 22px); } .brand i { width: clamp(30px, 4.8vh, 46px); height: clamp(30px, 4.8vh, 46px); font-size: clamp(15px, 2.4vh, 22px); }
+    .room-chip, .clock { height: clamp(28px, 4.6vh, 42px); font-size: clamp(12.5px, 1.9vh, 17px); padding: 0 clamp(10px, 1.6vh, 18px); }
+    .clock { font-size: clamp(15px, 2.4vh, 22px); min-width: clamp(52px, 8vh, 80px); }
+    .tools .info b { font-size: clamp(13px, 2vh, 18px); } .tools .info code { font-size: clamp(12px, 1.7vh, 15px); }
+    .tools .ibtn { font-size: clamp(13px, 1.9vh, 17px); }
+    .bar-h { font-size: clamp(13px, 1.9vh, 17px); }
+    .row { font-size: clamp(14px, 2vh, 18px); } .bd-t { font-size: clamp(14px, 2vh, 19px); } .bd-s small { font-size: clamp(11px, 1.5vh, 14px); }
+    .cmp .it { font-size: clamp(12px, 1.8vh, 16px); } .cmp .it i { width: clamp(18px, 3vh, 30px); height: clamp(18px, 3vh, 30px); }
+    .score span, .wait-next { font-size: clamp(13px, 1.9vh, 17px); }
+
+    /* الحفظ: الشعار يملأ الكرت */
+    .memoc .logo-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .memoc .logo-box svg { min-height: 0; }
+    .memoc .logo-name { margin-top: 10px; }
+
+    /* التلوين */
+    .paintc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "pin tools" "pin seg" "pin pick" "done pick"; gap: clamp(8px, 1.6vh, 14px) clamp(12px, 2vw, 24px); }
+    .paintc .pin { grid-area: pin; position: static; margin: 0; padding: clamp(8px, 1.4vh, 14px); border-radius: var(--r-lg); min-height: 0; }
+    .paintc .pin > .logo-box, .paintc .pin-vs { flex: 1; min-height: 0; }
+    .paintc .pin-vs { grid-template-rows: minmax(0, 1fr); }
+    .paintc .pin-vs > div { display: flex; flex-direction: column; min-height: 0; }
+    .paintc .pin-vs .logo-box { flex: 1; }
+    .paintc .logo-box { display: flex; align-items: center; justify-content: center; min-height: 0; }
+    .paintc .logo-box svg, .paintc .pin-vs .logo-box svg { width: 100%; height: 100%; max-width: none; max-height: none; }
+    .paintc .tools { grid-area: tools; }
+    .paintc .seg { grid-area: seg; }
+    .paintc .picker, .paintc .bars { grid-area: pick; min-height: 0; }
+    .paintc .bars { justify-content: center; }
+    .paintc .sv { min-height: 80px; }
+    .paintc .done-wrap { grid-area: done; margin: 0; padding-top: 0; border-top: 0; }
+    .pin .sw { width: clamp(40px, 6.2vh, 64px); height: clamp(40px, 6.2vh, 64px); border-radius: clamp(12px, 1.8vh, 20px); font-size: clamp(13px, 1.8vh, 17px); }
+    .swatches { gap: clamp(6px, 1.2vh, 12px); }
+    .btn { height: clamp(50px, 8vh, 72px); font-size: clamp(16px, 2.4vh, 21px); }
+    .seg button { height: clamp(36px, 5.6vh, 52px); font-size: clamp(13px, 2vh, 17px); }
+    .tools { padding: clamp(6px, 1.2vh, 12px); }
+    .tools .cur { width: clamp(38px, 6vh, 60px); height: clamp(38px, 6vh, 60px); }
+    .ibtn { width: clamp(38px, 6vh, 54px); height: clamp(38px, 6vh, 54px); }
+    .tools .ibtn { width: auto; }
+    .track { height: clamp(34px, 5.4vh, 52px); border-radius: 26px; }
+
+    /* الكشف: نتيجتك يمين، ونتيجة الكل يسار وتنزل لحالها */
+    .rvc, .fnc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "a b" "w b"; gap: 10px clamp(14px, 2.4vw, 32px); }
+    .rv-a, .fn-a { grid-area: a; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; }
+    .rv-b, .fn-b { grid-area: b; min-height: 0; display: flex; flex-direction: column; }
+    .rv-b .list, .fn-b .list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; padding: 2px 4px 2px 2px; overscroll-behavior: contain; }
+    .rvc > .wait-next, .fnc > .wait-next { grid-area: w; margin: 0; }
+    .rv-b .bd-t { margin-top: 0; }
+    .rvc .score { padding: 0; } .rvc .score b { font-size: clamp(40px, 9vh, 84px); }
+    .rvc .vs .logo-box svg { max-height: 30vh; }
+    .rvc .cmp { margin-top: 10px; }
+    .rvc .logo-name { font-size: clamp(18px, 3vh, 26px); margin-top: 8px; }
+    .rv-b:empty { display: none; }
+    .rvc:has(.rv-b:empty) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "a" "w"; }
+    .fnc .rank { font-size: clamp(32px, 7vh, 56px); }
+    .fn-b .list { margin-top: 0; }
+}
+
+/* جوال مقلوب (الطول قصير): نصغّر الهيدر والمسافات عشان كل شي يبان بدون تمرير */
+@media (orientation: landscape) and (max-height: 520px) {
+    .top { min-height: 40px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
+    .brand { font-size: 15px; } .brand i { width: 30px; height: 30px; font-size: 15px; border-radius: 10px; }
+    .room-chip, .clock { height: 28px; }
+    .stage-pill { display: none; }
+    .app { gap: 8px; }
+    .paintc .sv { min-height: 60px; }
+    /* الضبط الدقيق: كل شريط بسطر واحد (الاسم والقيمة جنبه) عشان الثلاثة يبانون بالطول القصير */
+    .bars { gap: 8px; } .bar-row { flex-direction: row; align-items: center; gap: 8px; }
+    .bar-h { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; width: 62px; flex: none; font-size: 12px; text-align: center; }
+    .bar-h span:last-child { min-width: 0; padding: 1px 4px; font-size: 11.5px; }
+    .bar-c { flex: 1; gap: 6px; }
+    .rvc .vs .t { margin-bottom: 4px; font-size: 12px; } .rvc .meter { display: none; } .rvc .score span { font-size: 12px; } .rvc .logo-name { margin-top: 4px; }
+    .rvc .cmp .it { padding: 3px 7px 3px 3px; font-size: 12px; } .rvc .cmp .it i { width: 18px; height: 18px; }
+    .rvc .vs .logo-box { padding: 6px; } .rvc .vs .logo-box svg { max-height: 26vh; }
+    .list.bd .row, .fn-b .row { padding: 7px 12px; font-size: 14px; }
+    .hero-ic { width: 56px; height: 56px; font-size: 28px; margin-bottom: 6px; }
+    .big-n { font-size: 84px; }
+    .card { padding: 14px; } .app > .card.center .hero-ic { display: none; }
+    input.in { height: 52px; } .btn { margin-top: 10px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -363,9 +502,9 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         var k = G.stage.k, body = $('stageBody'), lg = G.logo || {};
         body.className = '';
         if (k === 'count') {
-            body.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><h2>جهّز عيونك</h2><p>' + (G.ref === 'show' ? 'الشعار الأصلي بيكون قدامك وقت التلوين، طابق ألوانه' : 'بيطلع لك شعار بألوانه الصحيحة، احفظ درجة كل لون') + '</p></div>';
+            body.innerHTML = '<div class="card center cntc"><div class="big-n" id="bigN"></div><h2>جهّز عيونك</h2><p>' + (G.ref === 'show' ? 'الشعار الأصلي بيكون قدامك وقت التلوين، طابق ألوانه' : 'بيطلع لك شعار بألوانه الصحيحة، احفظ درجة كل لون') + '</p></div>';
         } else if (k === 'memo') {
-            body.innerHTML = '<div class="card"><div class="logo-box" id="lbox"></div><div class="logo-name">' + esc(lg.name || '') + '</div></div>';
+            body.innerHTML = '<div class="card memoc"><div class="logo-box" id="lbox"></div><div class="logo-name">' + esc(lg.name || '') + '</div></div>';
             $('lbox').appendChild(logoSvg(lg.svg, lg.colors));
         } else if (k === 'paint') {
             if (S.mineRound !== G.round) { S.mineRound = G.round; S.mine = {}; S.hist = {}; S.sel = 0; }
@@ -396,11 +535,11 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
             var me = G.me || {}, last = me.last;
             if (!me.inGame || !last) { body.innerHTML = '<div class="card center"><h2>' + esc(lg.name || '') + '</h2><p>تلعب من الجولة الجاية</p></div>'; return; }
             var mine = (me.paint && Object.keys(me.paint).length ? me.paint : S.mine) || {};
-            body.innerHTML = '<div class="card"><div class="score"><b>' + fmt(last.score) + '%</b><span>نسبة التطابق · المجموع ' + fmt(me.total) + '</span></div><div class="meter"><i id="meterI"></i></div>' +
+            body.innerHTML = '<div class="card rvc"><div class="rv-a"><div class="score"><b>' + fmt(last.score) + '%</b><span>نسبة التطابق · المجموع ' + fmt(me.total) + '</span></div><div class="meter"><i id="meterI"></i></div>' +
                 '<div class="vs" style="margin-top:12px"><div><div class="t">الأصلي</div><div class="logo-box sm" id="lA"></div></div><div><div class="t">حقك</div><div class="logo-box sm" id="lB"></div></div></div>' +
                 '<div class="logo-name">' + esc(lg.name || '') + '</div>' +
-                '<div class="cmp">' + lg.colors.map(function (c, i) { return '<span class="it"><i style="background:' + c + '"></i><i style="background:' + (mine[i] || 'transparent') + '"></i>' + last.parts[i] + '%</span>'; }).join('') + '</div>' +
-                boardHtml(G.board) +
+                '<div class="cmp">' + lg.colors.map(function (c, i) { return '<span class="it"><i style="background:' + c + '"></i><i style="background:' + (mine[i] || 'transparent') + '"></i>' + last.parts[i] + '%</span>'; }).join('') + '</div></div>' +
+                '<div class="rv-b">' + boardHtml(G.board) + '</div>' +
                 '<p class="wait-next">' + (G.round >= G.rounds ? 'انتظر المذيع يعلن النتيجة النهائية' : 'انتظر المذيع ينقلكم للشعار الجاي') + '</p></div>';
             $('lA').appendChild(logoSvg(lg.svg, lg.colors));
             $('lB').appendChild(logoSvg(lg.svg, mine, G.hint === 'outline'));
@@ -411,10 +550,10 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
             var pos = 0, prev = null, myPos = 0;
             list.forEach(function (p, i) { if (p.total !== prev) { pos = i + 1; prev = p.total; } p._pos = pos; if (S.me && p.id === S.me.id) myPos = pos; });
             var won = S.me && R.winners.indexOf(S.me.id) >= 0;
-            body.innerHTML = '<div class="card center"><div class="hero-ic">' + (won ? '👑' : '🎨') + '</div><div class="rank">' + (myPos ? (won ? 'فزت!' : 'المركز ' + myPos) : '') + '</div>' +
-                '<p>' + (byId[S.me && S.me.id] ? 'مجموعك ' + fmt(byId[S.me.id].total) + ' · متوسط ' + fmt(byId[S.me.id].total / G.rounds) + '%' : '') + '</p>' +
-                '<div class="list">' + list.slice(0, 10).map(function (p, i) { return '<div style="animation-delay:' + i * 0.05 + 's" class="row' + (S.me && p.id === S.me.id ? ' me' : '') + '"><span>' + p._pos + '. ' + esc(p.name) + '</span><b>' + fmt(p.total) + '</b></div>'; }).join('') + '</div>' +
-                '<p style="margin-top:12px">انتظر المذيع يبدأ مباراة جديدة</p></div>';
+            body.innerHTML = '<div class="card center fnc"><div class="fn-a"><div class="hero-ic">' + (won ? '👑' : '🎨') + '</div><div class="rank">' + (myPos ? (won ? 'فزت!' : 'المركز ' + myPos) : '') + '</div>' +
+                '<p>' + (byId[S.me && S.me.id] ? 'مجموعك ' + fmt(byId[S.me.id].total) + ' · متوسط <bdi dir="ltr">' + fmt(byId[S.me.id].total / G.rounds) + '%</bdi>' : '') + '</p></div>' +
+                '<div class="fn-b"><div class="list">' + list.slice(0, 10).map(function (p, i) { return '<div style="animation-delay:' + i * 0.05 + 's" class="row' + (S.me && p.id === S.me.id ? ' me' : '') + '"><span>' + p._pos + '. ' + esc(p.name) + '</span><b>' + fmt(p.total) + '</b></div>'; }).join('') + '</div></div>' +
+                '<p class="wait-next">انتظر المذيع يبدأ مباراة جديدة</p></div>';
         }
     }
     // نتيجة الجولة لكل اللاعبين بعد التلوين (مرتبة من الخادم): المركز والاسم ونسبة الجولة والمجموع
