@@ -127,6 +127,24 @@ input:focus{outline:none}
             </div>
 
 
+            <sc-if value="{{ zoom }}" hint-placeholder-val="{{ false }}">
+            <div style="flex-shrink:0;display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
+                <div style="position:relative;min-width:0;height:86px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }};box-shadow:{{ rc.sh }}">
+                  <span style="font:800 14px 'Zain';color:{{ rc.lc }}">{{ rc.icon }} {{ rc.label }}</span>
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
+                      <span style="position:relative;overflow:hidden;width:30px;height:30px;flex-shrink:0;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;font:800 13px 'Zain';color:#fff;background:{{ rc.av }}">{{ rc.ini }}<sc-if value="{{ rc.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ rc.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
+                    </sc-if>
+                    <span style="flex:1;min-width:0;font:900 19px/1.2 'Zain';color:{{ rc.nc }};text-shadow:{{ rc.ts }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.who }}</span>
+                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ rc.clear }}" aria-label="إلغاء الدور" style="width:26px;height:26px;flex-shrink:0;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 13px/1 'Zain'" style-hover="background:rgba(239,68,68,.6)">✕</button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            </sc-if>
             <sc-if value="{{ noZoom }}" hint-placeholder-val="{{ true }}">
             <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:8px">
               <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
@@ -167,24 +185,6 @@ input:focus{outline:none}
               </div>
             </div>
 
-            <sc-if value="{{ zoom }}" hint-placeholder-val="{{ false }}">
-            <div style="flex-shrink:0;display:flex;flex-direction:column;gap:8px">
-              <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
-                <div style="position:relative;min-width:0;height:86px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }};box-shadow:{{ rc.sh }}">
-                  <span style="font:800 14px 'Zain';color:{{ rc.lc }}">{{ rc.icon }} {{ rc.label }}</span>
-                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
-                      <span style="position:relative;overflow:hidden;width:30px;height:30px;flex-shrink:0;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;font:800 13px 'Zain';color:#fff;background:{{ rc.av }}">{{ rc.ini }}<sc-if value="{{ rc.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ rc.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
-                    </sc-if>
-                    <span style="flex:1;min-width:0;font:900 19px/1.2 'Zain';color:{{ rc.nc }};text-shadow:{{ rc.ts }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.who }}</span>
-                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
-                      <button onClick="{{ rc.clear }}" aria-label="إلغاء الدور" style="width:26px;height:26px;flex-shrink:0;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 13px/1 'Zain'" style-hover="background:rgba(239,68,68,.6)">✕</button>
-                    </sc-if>
-                  </div>
-                </div>
-              </sc-for>
-            </div>
-            </sc-if>
 
             <div style="flex-shrink:0;height:{{ logH }};padding:12px 14px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden">
               <span style="font:800 15px 'Zain';color:#c9c4d6">📜 الأحداث الخاصة بالفريق</span>
