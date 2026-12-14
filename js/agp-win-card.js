@@ -46,6 +46,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         (document.head || document.documentElement).appendChild(s);
     }());
 
+    // البطاقات المرفوعة من صفحة التصاميم (js/agp-uploaded-designs.js) — يُحمَّل تلقائياً.
+    (function loadUploaded() {
+        if (AGP.uploadedDesigns || document.getElementById('agp-ud-script')) return;
+        var s = document.createElement('script');
+        s.id = 'agp-ud-script';
+        s.src = ASSETS_BASE.replace(/assets\/win-cards\/$/, 'js/agp-uploaded-designs.js');
+        (document.head || document.documentElement).appendChild(s);
+    }());
+
+    // ملف البطاقة: اسم ملف بـassets/win-cards/، أو رابط كامل (بطاقة مرفوعة على Cloudinary).
+    function asset(file) {
+        return /^(https?:|blob:|data:)/i.test(String(file)) ? file : ASSETS_BASE + file;
+    }
+
     // Keys must match WIN_CARD_CATALOG in backend/collectibles/collectibles-service.js.
     // Boxes are in the image's own pixels: {x, y, w, h}.
     var CARD_TEMPLATES = {
@@ -353,6 +367,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'background:radial-gradient(ellipse 50% 50% at 50% 55%,rgba(255,230,170,.9) 0%,rgba(var(--g),.95) 22%,rgba(var(--g),.55) 45%,rgba(var(--g),0) 72%);',
             'filter:blur(2cqw);mix-blend-mode:screen;animation:agp-wc-backglow 2.4s ease-in-out infinite;}',
             '@keyframes agp-wc-backglow{0%,100%{opacity:.8;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}',
+            // البطاقات المرفوعة (tpl.up): توهج حول شكل البطاقة يتنفس، ولمعة تمر عليها.
+            '.agp-wincard-frame.agp-wc-upglow{animation:agp-wc-upglow 2.4s ease-in-out infinite;}',
+            '@keyframes agp-wc-upglow{0%,100%{filter:drop-shadow(0 0 .8cqw rgba(var(--agp-wc-ug),.75)) drop-shadow(0 0 2.2cqw rgba(var(--agp-wc-ug),.35))}',
+            '50%{filter:drop-shadow(0 0 1.5cqw rgba(var(--agp-wc-ug),.95)) drop-shadow(0 0 4cqw rgba(var(--agp-wc-ug),.55))}}',
+            '.agp-wc-upshine{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;}',
+            '.agp-wc-upshine::before{content:"";position:absolute;top:-20%;left:-60%;width:35%;height:140%;',
+            'background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);',
+            'animation:agp-wc-upshine 3.2s ease-in-out .3s infinite;}',
+            '@keyframes agp-wc-upshine{0%{left:-60%}55%,100%{left:130%}}',
+            '@media (prefers-reduced-motion:reduce){.agp-wincard-frame.agp-wc-upglow{animation:none;filter:drop-shadow(0 0 1.2cqw rgba(var(--agp-wc-ug),.8))}.agp-wc-upshine::before{animation:none;opacity:0}}',
             '.agp-wincard-glowframe{filter:drop-shadow(0 0 1.2cqw rgba(var(--g),.9)) drop-shadow(0 0 3cqw rgba(var(--g),.55));}',
             '.agp-wincard-avatar{position:absolute;z-index:1;border-radius:50%;overflow:hidden;}',
             '.agp-wincard-avatar img{width:100%;height:100%;object-fit:cover;display:block;}',
@@ -440,6 +464,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function templateFor(player) {
         var key = player && player.winCard && player.winCard.cardKey;
         var tpl = (key && CARD_TEMPLATES[key]) || null;
+        // بطاقة مرفوعة (مفتاحها 'up-<id>'): قالبها جاي مع اللاعب أو من قائمة التصاميم.
+        if (!tpl && key && AGP.uploadedDesigns) return AGP.uploadedDesigns.card('win', key, player.winCard.tpl);
         // لون الباكج: نفس القالب بصورة ولون مؤثرات ثانية (المقاسات نفسها).
         var theme = tpl && tpl.colors && tpl.colors[player.winCard.color];
         if (!theme) return tpl;
@@ -450,7 +476,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function preload(tpl) {
         var img = new Image();
-        img.src = ASSETS_BASE + tpl.image;
+        img.src = asset(tpl.image);
         audioFor(tpl);
     }
 
@@ -468,7 +494,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function audioFor(tpl) {
         if (!tpl.sound || typeof Audio === 'undefined') return null;
         if (!_audio[tpl.sound]) {
-            _audio[tpl.sound] = new Audio(ASSETS_BASE + tpl.sound);
+            _audio[tpl.sound] = new Audio(asset(tpl.sound));
             _audio[tpl.sound].preload = 'auto';
         }
         return _audio[tpl.sound];
@@ -521,7 +547,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var cacheKey = key + '|' + sig + '|' + Boolean(AGP.butterflies);
         if (_fxHtml[cacheKey]) return _fxHtml[cacheKey];
         var fx = tpl.fx, el = (now - first) / 1000, elv = '--el:' + (-el).toFixed(2) + 's;';
-        var b = 70, h = tpl.photoHole, mask = 'url(' + escapeHtml(ASSETS_BASE + tpl.image) + ')';
+        var b = 70, h = tpl.photoHole, mask = 'url(' + escapeHtml(asset(tpl.image)) + ')';
         var html = '<div class="agp-wc-flash" style="' + elv + '"></div>' +
             '<div class="agp-wc-halo" style="--g:' + fx.rgb + ';' + elv + boxStyle({ x: h.x - b, y: h.y - b, w: h.w + b * 2, h: h.h + b * 2 }, tpl) + '"></div>' +
             '<div class="agp-wc-sweep" style="-webkit-mask-image:' + mask + ';mask-image:' + mask + ';"><div class="agp-wc-band" style="' + elv + '"></div></div>';
@@ -537,6 +563,24 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         _fxHtml[cacheKey] = html;
         return html;
     }
+
+    // مؤثرات البطاقة المرفوعة (tpl.up من صفحة التصاميم): التوهج على صورة
+    // البطاقة نفسها (agp-wc-upglow)، ولمعة تمر عليها، وفراشات.
+    function upFxHtml(player, tpl) {
+        var u = tpl.up, html = '';
+        if (u.shine) {
+            var mask = 'url(' + escapeHtml(asset(tpl.image)) + ')';
+            html += '<div class="agp-wc-upshine" style="-webkit-mask-image:' + mask + ';mask-image:' + mask + ';"></div>';
+        }
+        if (u.butterflies && AGP.butterflies) {
+            // نفس وقت الظهور الأول (مثل fxHtml) — إعادة الرسم ما تعيد الفراشات من أولها.
+            var key = ((player && player.id) || playerName(player)) + '|' + tpl.image, now = Date.now();
+            if (!_upShown[key] || now - _upShown[key] > FX_SAME_MS) _upShown[key] = now;
+            html += AGP.butterflies.html({ preset: 'win', skin: u.butterflies, aspect: tpl.height / tpl.width, elapsedMs: now - _upShown[key] });
+        }
+        return html;
+    }
+    var _upShown = {};
 
     AGP.winCard = {
         pointsLineFromHtml: pointsLineFromHtml,
@@ -568,7 +612,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             var list = normalizeLines(lines);
             // maxLines (اختياري): يقص الأسطر الأخيرة — آخر سطر من 3 هو اسم اللعبة بكل الألعاب.
-            if (tpl.maxLines) list = list.slice(0, tpl.maxLines);
+            // (بطاقة مرفوعة بدون كرت سفلي: maxLines = 0 → بدون أسطر.)
+            if (typeof tpl.maxLines === 'number') list = list.slice(0, tpl.maxLines);
             // detailScale (اختياري): يصغّر خط أسطر الكرت السفلي لشريط قصير.
             var detailHtml = list.map(function (line, i) {
                 return '<div class="agp-wincard-line" style="font-size:' + (tpl.detailScale ? (parseFloat(lineFontSize(line, i, list.length)) * tpl.detailScale).toFixed(2) + 'cqw' : lineFontSize(line, i, list.length)) +
@@ -582,10 +627,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 (tpl.backGlow ? '--g:' + tpl.backGlow + ';' : '') + '">' +
                 avatarHtml(player, tpl) +
                 (tpl.backGlow ? '<div class="agp-wc-backglow"></div>' : '') +
-                '<img class="agp-wincard-frame' + (tpl.backGlow ? ' agp-wincard-glowframe' : '') + '" src="' + escapeHtml(ASSETS_BASE + tpl.image) + '" alt="">' +
+                '<img class="agp-wincard-frame' + (tpl.backGlow ? ' agp-wincard-glowframe' : '') + (tpl.up && tpl.up.glow ? ' agp-wc-upglow' : '') + '" src="' + escapeHtml(asset(tpl.image)) + '" alt=""' +
+                (tpl.up && tpl.up.glow ? ' style="--agp-wc-ug:' + tpl.up.glow + ';"' : '') + '>' +
                 '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +
                 (detailHtml ? '<div class="agp-wincard-detail" style="' + boxStyle(tpl.detailBox, tpl) + '">' + detailHtml + '</div>' : '') +
                 (tpl.fx ? fxHtml(player, tpl, name + '|' + list.join('|')) : '') +
+                (tpl.up ? upFxHtml(player, tpl) : '') +
                 (tpl.sparkles && AGP.butterflies && AGP.butterflies.sparkles ? AGP.butterflies.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb }) : '') +
                 '</div>';
         },

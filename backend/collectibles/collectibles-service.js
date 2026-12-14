@@ -24,6 +24,8 @@
 var crypto = require('crypto');
 var db = require('../db/database');
 var logger = require('../utils/logger');
+// التصاميم المرفوعة من صفحة admin-designs.html (إطارات وبطاقات) — راجع backend/designs/.
+var designs = require('../designs/designs-service');
 
 function now() { return Date.now(); }
 
@@ -196,7 +198,9 @@ function getUserFrames(userId) {
       skin: skin,
       skinColors: skin ? SKIN_COLORS[skin].colors.slice() : null,
       color: skin ? getSkinColor(userId, skin) : null,
-      previewImage: skin ? skinPreview(skin, getSkinColor(userId, skin), 'frame') : null
+      previewImage: skin ? skinPreview(skin, getSkinColor(userId, skin), 'frame') : null,
+      // إطار مرفوع من صفحة التصاميم — قالبه لمعاينة البروفايل.
+      tpl: row.frame_type === 'custom' ? designs.frameTemplateByCustomId(row.frame_ref) : null
     };
   });
 }
@@ -387,6 +391,9 @@ function getEquippedFrameForVerifiedTikTok(tiktokUsername) {
   if (!imageFilename) return null;
 
   var out = { frameType: row.frame_type, frameRef: row.frame_ref, imageFilename: imageFilename };
+  // إطار مرفوع من صفحة التصاميم: قالبه (أماكن الصورة والاسم والمؤثرات) يوصل مع التعليق — js/agp-player-card.js.
+  var uploadedTpl = row.frame_type === 'custom' ? designs.frameTemplateByCustomId(row.frame_ref) : null;
+  if (uploadedTpl) out.tpl = uploadedTpl;
   // الاسم المخصص (لو الإطار يسمح وكتب اسم) — اللوبي يكتبه بدل اسم تيك توك.
   var customName = isNameStyleFrame(imageFilename) ? rowCustomName(row) : null;
   if (customName) out.customName = customName;
@@ -621,12 +628,13 @@ var ELIM_CARD_CATALOG = [
   { key: 'cerberus', displayNameAr: 'بطاقة الإقصاء — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-cerberus.webp', limited: true }
 ];
 
+// الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).
 function getElimCardCatalog() {
-  return ELIM_CARD_CATALOG.slice();
+  return ELIM_CARD_CATALOG.concat(designs.catalogEntries('elim'));
 }
 
 function isValidElimCardKey(cardKey) {
-  return ELIM_CARD_CATALOG.some(function (c) { return c.key === cardKey; });
+  return getElimCardCatalog().some(function (c) { return c.key === cardKey; });
 }
 
 /**
@@ -670,7 +678,7 @@ function getElimCards(userId) {
   var rows = db.prepare('SELECT card_key, enabled, granted_at FROM user_elim_cards WHERE user_id = ? ORDER BY granted_at DESC').all(userId);
 
   return rows.map(function (row) {
-    var entry = ELIM_CARD_CATALOG.filter(function (c) { return c.key === row.card_key; })[0];
+    var entry = getElimCardCatalog().filter(function (c) { return c.key === row.card_key; })[0];
 
     return {
       cardKey: row.card_key,
@@ -679,7 +687,9 @@ function getElimCards(userId) {
       enabled: Boolean(row.enabled),
       grantedAt: row.granted_at,
       color: skinOfCard(row.card_key) ? getSkinColor(userId, skinOfCard(row.card_key)) : null,
-      previewImage: skinOfCard(row.card_key) ? skinPreview(skinOfCard(row.card_key), getSkinColor(userId, skinOfCard(row.card_key)), 'elim') : null
+      previewImage: skinOfCard(row.card_key) ? skinPreview(skinOfCard(row.card_key), getSkinColor(userId, skinOfCard(row.card_key)), 'elim') : null,
+      // بطاقة مرفوعة من صفحة التصاميم — قالبها لمعاينة البروفايل.
+      tpl: designs.cardTemplate('elim', row.card_key)
     };
   });
 }
@@ -725,6 +735,9 @@ function getElimCardForVerifiedTikTok(tiktokUsername) {
   var row = db.prepare('SELECT card_key FROM user_elim_cards WHERE user_id = ? AND enabled = 1').get(user.id);
   if (!row || !isValidElimCardKey(row.card_key)) return null;
 
+  // بطاقة مرفوعة: قالبها (الصورة والأماكن والصوت) يوصل مع التعليق — js/agp-elim-card.js.
+  var uploaded = designs.cardTemplate('elim', row.card_key);
+  if (uploaded) return { cardKey: row.card_key, tpl: uploaded };
   return withSkinColor({ cardKey: row.card_key }, user.id, skinOfCard(row.card_key));
 }
 
@@ -753,12 +766,13 @@ var WIN_CARD_CATALOG = [
   { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true }
 ];
 
+// الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).
 function getWinCardCatalog() {
-  return WIN_CARD_CATALOG.slice();
+  return WIN_CARD_CATALOG.concat(designs.catalogEntries('win'));
 }
 
 function isValidWinCardKey(cardKey) {
-  return WIN_CARD_CATALOG.some(function (c) { return c.key === cardKey; });
+  return getWinCardCatalog().some(function (c) { return c.key === cardKey; });
 }
 
 /**
@@ -802,7 +816,7 @@ function getWinCards(userId) {
   var rows = db.prepare('SELECT card_key, enabled, granted_at FROM user_win_cards WHERE user_id = ? ORDER BY granted_at DESC').all(userId);
 
   return rows.map(function (row) {
-    var entry = WIN_CARD_CATALOG.filter(function (c) { return c.key === row.card_key; })[0];
+    var entry = getWinCardCatalog().filter(function (c) { return c.key === row.card_key; })[0];
 
     return {
       cardKey: row.card_key,
@@ -811,7 +825,9 @@ function getWinCards(userId) {
       enabled: Boolean(row.enabled),
       grantedAt: row.granted_at,
       color: skinOfCard(row.card_key) ? getSkinColor(userId, skinOfCard(row.card_key)) : null,
-      previewImage: skinOfCard(row.card_key) ? skinPreview(skinOfCard(row.card_key), getSkinColor(userId, skinOfCard(row.card_key)), 'win') : null
+      previewImage: skinOfCard(row.card_key) ? skinPreview(skinOfCard(row.card_key), getSkinColor(userId, skinOfCard(row.card_key)), 'win') : null,
+      // بطاقة مرفوعة من صفحة التصاميم — قالبها لمعاينة البروفايل.
+      tpl: designs.cardTemplate('win', row.card_key)
     };
   });
 }
@@ -857,6 +873,9 @@ function getWinCardForVerifiedTikTok(tiktokUsername) {
   var row = db.prepare('SELECT card_key FROM user_win_cards WHERE user_id = ? AND enabled = 1').get(user.id);
   if (!row || !isValidWinCardKey(row.card_key)) return null;
 
+  // بطاقة مرفوعة: قالبها يوصل مع التعليق — js/agp-win-card.js.
+  var uploaded = designs.cardTemplate('win', row.card_key);
+  if (uploaded) return { cardKey: row.card_key, tpl: uploaded };
   return withSkinColor({ cardKey: row.card_key }, user.id, skinOfCard(row.card_key));
 }
 
@@ -1081,8 +1100,8 @@ function generateFrameCodes(frameType, frameRef, count, note) {
  * ونفس خانة الاسترداد بالبروفايل (redeemFrameCode يبحث بالجدولين).
  * ---------------------------------------------------------------------- */
 var CARD_KINDS = {
-  elim: { table: 'user_elim_cards', catalog: function () { return ELIM_CARD_CATALOG; }, grant: function (u, k, by) { return grantElimCard(u, k, by); } },
-  win: { table: 'user_win_cards', catalog: function () { return WIN_CARD_CATALOG; }, grant: function (u, k, by) { return grantWinCard(u, k, by); } }
+  elim: { table: 'user_elim_cards', catalog: getElimCardCatalog, grant: function (u, k, by) { return grantElimCard(u, k, by); } },
+  win: { table: 'user_win_cards', catalog: getWinCardCatalog, grant: function (u, k, by) { return grantWinCard(u, k, by); } }
 };
 
 function cardCatalogEntry(kind, cardKey) {

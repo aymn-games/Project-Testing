@@ -820,7 +820,7 @@
     function paint() {
       var html = PC.renderHtml({
         id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null }
+        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null, tpl: f.tpl || null }
       }, { showFrame: true });
       var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
       stage.innerHTML = '';
@@ -939,7 +939,7 @@
       if (PC) {
         var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
         stage.appendChild(h('div', { style: 'zoom:' + z.toFixed(2), html: PC.renderHtml({ id: 'preview', name: me.name, avatarUrl: me.avatarUrl,
-          frame: { imageFilename: f.imageFilename, customName: f.customName || null, color: st.color } }, { showFrame: true }) }));
+          frame: { imageFilename: f.imageFilename, customName: f.customName || null, color: st.color, tpl: f.tpl || null } }, { showFrame: true }) }));
       }
       var elimMe = Object.assign({}, me, { elimCard: { cardKey: f.skin, color: st.color } });
       if (EC && EC.canShow(elimMe)) {
@@ -1093,7 +1093,7 @@
   function previewPlayer(kind, c) {
     var p = S.p || {};
     var pl = { name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null };
-    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey, color: c.color || null };
+    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey, color: c.color || null, tpl: c.tpl || null };
     return pl;
   }
   function cardApi(kind) { var A = window.AymanGamesPlatform || {}; return kind === 'elim' ? A.elimCard : A.winCard; }
@@ -1153,7 +1153,7 @@
     var fr = (p.frames || []).filter(function (f) { return f.equipped; })[0];
     window.AymanGamesPlatform.entrance.preview({
       id: 'preview', name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-      frame: fr ? { imageFilename: fr.imageFilename } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume }
+      frame: fr ? { imageFilename: fr.imageFilename, tpl: fr.tpl || null } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume }
     });
   }
   function renderEntrance(body, p) {

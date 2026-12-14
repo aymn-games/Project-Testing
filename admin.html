@@ -81,6 +81,12 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           <iframe src="admin-coins.html?embed=1" title="عملات أيمن" style="display:block;width:calc(100% + 2 * clamp(20px,2.4vw,40px));margin:-28px calc(-1 * clamp(20px,2.4vw,40px)) -64px;height:calc(100vh - 60px);border:none;background:#0b0d12"></iframe>
         </sc-if>
 
+        <!-- ============ DESIGNS ============ -->
+        <!-- رفع التصاميم: إطارات وبطاقات إقصاء وفوز ترفعها وتطلع بالموقع على طول — admin-designs.html. -->
+        <sc-if value="{{ is.designs }}" hint-placeholder-val="{{ false }}">
+          <iframe src="admin-designs.html?embed=1" title="رفع التصاميم" style="display:block;width:calc(100% + 2 * clamp(20px,2.4vw,40px));margin:-28px calc(-1 * clamp(20px,2.4vw,40px)) -64px;height:calc(100vh - 60px);border:none;background:#0b0d12"></iframe>
+        </sc-if>
+
         <!-- ============ USERS ============ -->
         <sc-if value="{{ is.users }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
@@ -1404,7 +1410,7 @@ input::placeholder,textarea::placeholder{color:#5b6274}
 //  التنقل بالـ hash: #users · #support · #support/41 · #grant ... إلخ.
 // ============================================================
 const A = window.AGPAuth;
-const PAGES = ['users','support','grant','codes','entrances','elim','win','perms','catalog','exclusive','owners','announce','supporters','partners','livecards','theme','levels','stats','live','store','coins'];
+const PAGES = ['users','support','grant','codes','entrances','elim','win','perms','catalog','exclusive','owners','announce','supporters','partners','livecards','theme','levels','stats','live','store','coins','designs'];
 const TEMPLATE_LABELS = { nitro:'نيترو', royal:'ملكي', princess:'الأميرة', storm:'العاصفة', notes:'النوتات' };
 const THEME_PRESETS = { 'national-day': { accent:'#006c35', accentPink:'#c9a24b', accent2:'#ffffff' }, 'founding-day': { accent:'#2c3e2d', accentPink:'#a85c32', accent2:'#d8c79d' } };
 const CATEGORY_LABELS = { idea:'أصحاب الأفكار', dev:'فريق التطوير' };
@@ -1601,7 +1607,7 @@ class Component extends DCLogic {
     const navDef=[
       ['الحسابات',[['users','المستخدمون']]],
       ['الدعم',[['support','تذاكر الدعم']]],
-      ['المقتنيات',[['grant','منح الإطارات'],['codes','أكواد الاسترداد'],['entrances','الدخوليات'],['elim','بطاقات الإقصاء'],['win','بطاقات الفوز'],['perms','منح الصلاحيات'],['catalog','كتالوج الإطارات'],['exclusive','إطارات حصرية'],['owners','مين عنده الإطار؟']]],
+      ['المقتنيات',[['designs','رفع التصاميم'],['grant','منح الإطارات'],['codes','أكواد الاسترداد'],['entrances','الدخوليات'],['elim','بطاقات الإقصاء'],['win','بطاقات الفوز'],['perms','منح الصلاحيات'],['catalog','كتالوج الإطارات'],['exclusive','إطارات حصرية'],['owners','مين عنده الإطار؟']]],
       ['واجهة الموقع',[['announce','الإعلان'],['supporters','الداعمون'],['partners','شركاء الإبداع'],['livecards','بطاقات البث المميزة'],['theme','ثيم المناسبات']]],
       ['المستويات والتقارير',[['levels','مستويات الستريمر (SP)'],['stats','الإحصائيات'],['live','البثوث الشغّالة الآن']]],
       ['المتجر',[['store','إدارة المتجر'],['coins','عملات أيمن']]]
