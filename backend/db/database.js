@@ -326,7 +326,7 @@ db.exec(`
         sort_order INTEGER NOT NULL
     );
 
-    -- نقاط اللاعب الإجمالية (تحدد المستوى) + تتبّع سقف يومي (100 نقطة/يوم
+    -- نقاط اللاعب الإجمالية (تحدد المستوى) + تتبّع سقف يومي (300 نقطة/يوم
     -- كحد أقصى — today_date/today_earned يُصفَّران تلقائياً عند تغيّر اليوم).
     CREATE TABLE IF NOT EXISTS user_points (
         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

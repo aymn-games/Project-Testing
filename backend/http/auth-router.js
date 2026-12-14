@@ -2169,7 +2169,7 @@ function handleRoundComplete(req, res, body, user) {
   // حد أعلى ٥٠٠ للمباراة الوحدة: العدد يجي من متصفح الاستريمر، فالحد يمنع
   // قائمة مزيفة ضخمة تقفز بالتصنيف من مباراة وحدة.
   try { authService.recordStreamerParticipations(user && user.id, Math.min(MAX_PARTICIPATIONS_PER_MATCH, Object.keys(seen).length)); } catch (err) { logger.error('Round complete: participations record failed:', err); }
-  // شرط المباراة: 7 لاعبين و5 دقائق على الأقل (points-service.js matchQualifies) — غير كذا
+  // شرط المباراة: 4 لاعبين و3 دقائق على الأقل (points-service.js matchQualifies) — غير كذا
   // ما فيه نقاط خبرة ولا عملات ولا فوز لأحد (ساعات البث فوق تنحسب عادي).
   var qualify = pointsService.matchQualifies(Object.keys(seen).length, durationMs);
   if (!qualify.ok) {
