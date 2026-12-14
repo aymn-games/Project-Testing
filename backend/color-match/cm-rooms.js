@@ -55,7 +55,7 @@ function createHub(deps) {
         var out = { code: room.code, started: room.started, settings: room.settings, hostOnline: !!room.hostConn, matches: room.matches, count: room.players.length };
         if (host) host.avSent = host.avSent || {};
         out.players = !host ? [] : room.players.map(function (p) {
-            var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, online: isOnline(room, p.id) };
+            var o = { id: p.id, name: p.name, tiktok: p.tiktok || null, cl: p.cl || null, wc: p.wc || null, online: isOnline(room, p.id) };
             var av = p.av || null;
             if (host.avSent[p.id] !== av) { o.av = av; host.avSent[p.id] = av; }
             return o;
@@ -157,12 +157,24 @@ function createHub(deps) {
         var name = cleanName(m.name);
         var acc = null;
         if (m.auth) { try { acc = accountOf(m.auth); } catch (e) { acc = null; } }
+        // داخل بحساب موثّق بتيك توك: اسمه اسم تيك توك على طول (ما يكتب اسم)
+        if (acc && acc.tiktok && acc.name) name = cleanName(acc.name) || name;
         if (!name && acc && acc.name) name = cleanName(acc.name);
         if (!name) return send(c, { t: 'err', err: 'name', step: 'name' });
+        // نفس الحساب دخل من جديد (متصفح ثاني، أو مسح بيانات المتصفح): يرجع لمكانه ونقاطه بدل لاعب جديد
+        var tk = acc && acc.tiktok ? String(acc.tiktok).toLowerCase() : null;
+        var same = tk && room.players.filter(function (q) { return q.tiktok && String(q.tiktok).toLowerCase() === tk; })[0];
+        if (same) {
+            same.cl = acc.look && typeof acc.look === 'object' ? acc.look : same.cl;
+            same.av = acc.avatar ? String(acc.avatar) : same.av;
+            same.wc = acc.winCard && typeof acc.winCard === 'object' ? acc.winCard : same.wc;
+            return bindPlayer(c, room, same);
+        }
         if (room.players.length >= room.settings.maxPlayers) return send(c, { t: 'err', err: 'roomfull', step: 'code' });
         var p = { id: rid(6), key: rid(12), name: uniqueName(room, name), tiktok: acc && acc.tiktok ? String(acc.tiktok) : null,
             cl: acc && acc.look && typeof acc.look === 'object' ? acc.look : null,   // شكل شخصية البروفايل (null = شكل ثابت من الاسم)
-            av: acc && acc.avatar ? String(acc.avatar) : null };                     // صورة الحساب (لشاشة البث بس)
+            av: acc && acc.avatar ? String(acc.avatar) : null,                       // صورة الحساب (لشاشة البث بس)
+            wc: acc && acc.winCard && typeof acc.winCard === 'object' ? acc.winCard : null };   // بطاقة الفوز المملوكة (لشاشة الفوز)
         room.players.push(p);
         c.code = room.code; c.role = 'player'; c.id = p.id;
         if (room.game && !room.game.G.result) room.game.addPlayer(p);
@@ -174,11 +186,16 @@ function createHub(deps) {
         var room = rooms[String(m.code || '')];
         var p = room && room.players.filter(function (q) { return q.id === m.id && q.key === m.key; })[0];
         if (!p) return send(c, { t: 'err', err: 'gone', step: 'code' });
+        bindPlayer(c, room, p);
+    }
+    /** يربط الاتصال باللاعب (رجوع أو نفس الحساب من جهاز/متصفح ثاني): الاتصال القديم ينفك عنه */
+    function bindPlayer(c, room, p) {
         clients.forEach(function (o) { if (o !== c && o.code === room.code && o.id === p.id) { o.code = null; o.id = null; } });
         c.code = room.code; c.role = 'player'; c.id = p.id;
+        if (room.game && !room.game.G.result) room.game.addPlayer(p);   // ما ينضاف مرتين (addPlayer يتجاهل الموجود)
         send(c, { t: 'welcome', role: 'player', id: p.id, key: p.key, name: p.name, code: room.code });
         broadcastRoom(room);
-        if (room.game) sendStates(room);
+        if (room.game) { room.dirty = true; sendStates(room); }
     }
     function onLeave(c) {
         var room = c.code && rooms[c.code];
@@ -235,7 +252,7 @@ function createHub(deps) {
                 room.players = room.players.filter(function (p) { return p !== kicked; });
                 roomClients(room).forEach(function (o) { if (o.id === kicked.id) { send(o, { t: 'kicked' }); o.code = null; o.id = null; o.role = null; } });
                 broadcastRoom(room);
-                if (room.game) { room.game.checkAllDone(); room.dirty = true; }
+                if (room.game) { room.game.removePlayer(kicked.id); room.game.checkAllDone(); room.dirty = true; }
                 return;
             case 'again':
                 room.game = null; room.started = false;

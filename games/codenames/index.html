@@ -234,6 +234,7 @@ const SETTINGS = [
     { type:'choice', key:'who',      label:'🔑 مين يقدر يدخل؟', options:['الجميع','المتابعون فقط'], default:0 },
     { type:'choice', key:'hintTime', label:'⏳ وقت إرسال التلميح من السباي ماستر', options:['2:00','2:30','3:00'], default:1 },
     { type:'choice', key:'guessTime',label:'⏳ وقت اختيار اللاعبين وتأكيد الإجابة', options:['1:30','2:00','2:30'], default:1 },
+    { type:'choice', key:'confirmMode', label:'✓ طريقة تأكيد الإجابة', hint:'بالرقم مباشرة: المؤكّد يكتب رقم الصندوق (مثل 12) وينفتح على طول بدون كلمة «تأكيد»', options:['بكتابة تأكيد','بالرقم مباشرة'], default:(()=>{ try{ return (JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}).confirmMode==='بالرقم مباشرة'?1:0; }catch(e){ return 0; } })() }, // يتذكّر آخر اختيار (يتغيّر كمان من نافذة «قبل ما تبدأ» باللعبة)
     { type:'choice', key:'wordMode', label:'🧩 نمط الكلمات', hint:'السهل: كلمات كل فريق من مواضيع قريبة (مثل حيوانات وفواكه)', options:['المعروف','السهل'], default:0 }
   ]}
 ];

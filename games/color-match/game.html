@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="cm-host.css">
 <script src="cm-net.js"></script>
 <script src="cm-sfx.js"></script>
+<script src="../../js/agp-win-card.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 /* «طابق اللون» — شاشة البث: الباركود ورقم الغرفة، المرحلة والوقت، والمرسم ثلاثي الأبعاد
@@ -94,6 +95,7 @@
 .clock .bg { stroke: rgba(255,255,255,.08); }
 .clock .fg { stroke: url(#cmGrad); stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
 .clock b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(26px,2.6vw,36px) 'IBM Plex Sans Arabic', sans-serif; font-variant-numeric: tabular-nums; }
+.clock.long b { font-size: clamp(20px,2vw,28px); direction: ltr; }
 .clock.low b { color: #fca5a5; }
 .clock.off { visibility: hidden; }
 .big-n { font: 700 clamp(120px,18vw,220px)/1 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fff, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; animation: popIn .5s ease; }
@@ -239,6 +241,60 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
 #play:has(.stagebox.revealing) .top { display: none; }   /* رقم الجولة صار ببطاقة الشعار الأصلي */
 </style>
 <link rel="stylesheet" href="cm-soft.css">
+<style>
+/* ---------------------------------------------------------------- شاشة الفوز (نفس روليت الإقصاء)
+ * فوق كل شي بخلفية مغبّشة (بدون قصاصات تطير): «🏆 الفائز في لعبة»، وبطاقة WINNER بتاج (الصورة والاسم ونقاط المنصة)،
+ * أو بطاقة الفوز المملوكة لو الفائز عنده (js/agp-win-card.js)، والأزرار، وتحتها ترتيب أول 10.
+ */
+.wo { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; align-items: center; padding: 16px; overflow-y: auto; box-sizing: border-box;
+    background: rgba(8,4,16,.38); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-family: 'Zain', 'IBM Plex Sans Arabic', sans-serif; font-size: 18px; animation: woFade .3s ease; }
+.wo-in { position: relative; z-index: 1; margin: auto 0; text-align: center; max-width: 100%; display: flex; flex-direction: column; align-items: center; }
+.wo h2 { margin: 0 0 6px; font-size: 1.6em; font-weight: 800; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.65); text-wrap: balance; }
+.wo-sub { color: rgba(244,242,248,.72); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; }
+.wo-cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin: 40px 0 34px; }
+.wo-wc { width: 240px; max-width: 100%; line-height: 0; animation: woCardPop .55s cubic-bezier(.2,1.3,.4,1) both; }
+.wo-card { position: relative; width: 200px; display: flex; flex-direction: column; align-items: center; }
+.wo-crown { position: absolute; top: 4px; left: 50%; z-index: 3; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); animation: woCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both; }
+.wo-crown svg { display: block; fill: #a78bfa; stroke: #6d28d9; stroke-linejoin: round; }
+.wo-face { position: relative; width: 200px; height: 300px; margin-top: 36px; box-sizing: border-box; border-radius: 22px; overflow: hidden;
+    background: linear-gradient(165deg, rgba(30,20,52,.74) 0%, rgba(13,10,24,.84) 100%); border: 1.5px solid #a78bfa8c;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04), 0 0 40px #a78bfa26; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: woPop .45s cubic-bezier(.2,1,.3,1) both; }
+.wo-shine { position: absolute; top: 0; left: 0; width: 60%; height: 100%; background: linear-gradient(75deg, transparent 40%, rgba(255,255,255,.12) 50%, transparent 60%); animation: woShine 2.6s ease-in-out .6s infinite; pointer-events: none; }
+.wo-body { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 18px 14px 16px; box-sizing: border-box; }
+.wo-tag { font-size: 15px; letter-spacing: 3px; font-weight: 800; color: #a78bfa; margin-bottom: 12px; }
+.wo-av { flex-shrink: 0; width: 84px; height: 84px; border-radius: 50%; box-sizing: border-box; border: 2.5px solid #a78bfa; box-shadow: 0 4px 10px rgba(0,0,0,.4); background: #5b21b6;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.4em; position: relative; overflow: hidden; }
+.wo-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wo-nm { margin-top: 12px; font-size: 17px; font-weight: 800; color: #FBF6EC; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wo-sc { margin-top: 6px; font: 700 14px 'IBM Plex Sans Arabic', sans-serif; color: rgba(251,246,236,.7); }
+.wo-sc b { color: #fde68a; direction: ltr; unicode-bidi: isolate; }
+.wo-pts { margin-top: auto; width: 100%; padding-top: 10px; border-top: 1px solid #a78bfa40; text-align: center; }
+.wo-pts > span { display: block; font-weight: 800; letter-spacing: 1px; color: #a78bfa; text-shadow: 0 2px 6px rgba(0,0,0,.4); line-height: 1.1; font-size: 1.4em; }
+.wo-pts.num > span { font-size: 2em; }
+.wo-pts small { display: block; font-size: .5em; font-weight: 500; letter-spacing: 0; margin-top: 4px; color: rgba(167,139,250,.8); text-wrap: balance; }
+.wo-pts.num small { font-size: .4em; }
+.wo-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 520px; max-width: 100%; margin: 0 auto; }
+.wo-btns button { flex: 1; min-width: 150px; height: 46px; padding: 0 20px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 15px; cursor: pointer; transition: filter .2s, transform .15s;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #f4f2f8; }
+.wo-btns button:hover { filter: brightness(1.25); } .wo-btns button:active { transform: scale(.97); }
+.wo-btns .pri { border: none; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; box-shadow: 0 8px 22px rgba(124,58,237,.4); }
+.wo-btns .pri:hover { filter: brightness(1.1); }
+.wo-btns .alt { border: 1px solid rgba(167,139,250,.55); background: rgba(139,92,246,.16); color: #ddd6fe; }
+.wo-rk { width: 560px; max-width: 100%; margin-top: 28px; padding: 12px; border-radius: 20px; background: rgba(18,12,26,.55); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 6px; text-align: right; }
+.wo-rk h3 { margin: 0 4px 4px; font: 700 15px 'IBM Plex Sans Arabic', sans-serif; color: rgba(244,242,248,.75); }
+.wo-rk .rk { grid-template-columns: 34px minmax(0,1fr) 96px; min-height: 46px; animation: woRow .45s ease both; }
+.wo-rk .rk .bar { display: none; }
+#exitOv { z-index: 95; }
+/* شاشة قصيرة (لابتوب 768): مسافات أقل عشان الترتيب يبان أكثر */
+@media (max-height: 860px) { .wo-cards { margin: 22px 0 20px; } .wo-wc { width: 200px; } .wo-face { height: 270px; margin-top: 30px; } .wo-rk { margin-top: 18px; } .wo h2 { font-size: 1.4em; } }
+@keyframes woFade { from { opacity: 0; } }
+@keyframes woPop { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes woCardPop { 0% { opacity: 0; transform: scale(.5) rotate(-6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes woCrown { 0% { opacity: 0; transform: translate(-50%, -40px) scale(.4) rotate(-30deg); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes woShine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
+@keyframes woRow { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .wo *, .wo { animation: none !important; } }
+</style>
 </head>
 <body>
 <div class="fx" aria-hidden="true"></div>
@@ -364,7 +420,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         $('lobby').classList.toggle('hide', inGame);
         $('play').classList.toggle('hide', !inGame);
         $('setBtn').classList.toggle('hide', inGame);   // الإعدادات من اللوبي بس (مثل «برا السالفة»)
-        if (inGame) renderPlay(); else renderLobby();
+        if (inGame) renderPlay(); else { hideWin(); renderLobby(); }
     }
 
     // ---------------------------------------------------------------- اللوبي
@@ -421,14 +477,13 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
             else if (k === 'memo') box.innerHTML = '<div class="center"><div><div class="eye" style="text-align:center">👀</div><div class="stage-t">' + TITLES.memo + '</div><div class="stage-s">الشعار ظاهر بجوالاتكم بألوانه الصحيحة، ركّزوا على كل درجة</div></div></div>';
             else if (k === 'paint') box.innerHTML = '<div><div class="stage-t">🎨 ' + TITLES.paint + '</div><div class="stage-s">اضغط على كل جزء من الشعار واضبط لونه، وبعدها «خلصت»</div></div><div class="donecount" id="doneCount"></div><div class="progress" id="prog"></div><div class="actions"><button class="cta sm ghost" type="button" id="endPaint">إنهاء التلوين</button></div>';
             else if (k === 'reveal') box.innerHTML = '<div class="rv"><div class="rv-ref" id="rvRef"></div><div class="rv-grid" id="rvGrid"></div></div><div class="actions"><button class="cta sm" type="button" id="nextBtn">' + (G.round >= G.rounds ? 'النتيجة النهائية' : 'الجولة الجاية') + '</button></div>';
-            else if (k === 'final') box.innerHTML = '<div class="winbox" id="winBox"></div><div class="ranks" id="ranks"></div><div class="actions"><button class="cta sm" type="button" id="againBtn">مباراة جديدة</button></div>';
+            else if (k === 'final') box.innerHTML = '';
             var nb = $('nextBtn') || $('endPaint'); if (nb) nb.onclick = function () { SFX.cue('next'); net.send({ t: 'next', seq: S.G.stage.seq }); };
-            if ($('againBtn')) $('againBtn').onclick = function () { net.send({ t: 'again' }); };
         }
         if (k === 'paint') renderProgress(G);
         box.classList.toggle('revealing', k === 'reveal'); document.body.classList.toggle('revealing', k === 'reveal');
         if (k === 'reveal') renderReveal(G);
-        if (k === 'final') { renderFinal(G); reportPoints(G); }
+        if (k === 'final') { reportPoints(G); renderWin(G); } else hideWin();
         tickClock();
     }
 
@@ -587,34 +642,93 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
             if (c.classList.contains('g1')) RV.timers.push(setTimeout(function () { SFX.cue('crown'); confetti(c); }, (d + 1.05) * 1000));
         });
     }
-    function renderFinal(G) {
-        var key = 'f' + G.mid; if ($('ranks').getAttribute('data-k') === key) return;
-        $('ranks').setAttribute('data-k', key);
+    // ---------------------------------------------------------------- شاشة الفوز (نفس روليت الإقصاء)
+    function hideWin() { var o = $('winOv'); if (o) o.remove(); S.winKey = null; }
+    function initials(n) { return Array.from(String(n || '')).filter(function (c) { return /[^\s_\d]/.test(c); }).slice(0, 2).join(''); }
+    // نقاط المنصة للفائز: … لين توصل النتيجة، والرقم لو انضافت، وإلا للحسابات الموثّقة بس
+    function ptsOf(id) { var v = S.pts && S.pts[id]; return v === 'pending' ? { m: '…', s: 'جارٍ احتساب النقاط', n: false } : typeof v === 'number' ? { m: '+' + v + ' نقطة', s: 'تظهر في بروفايلك', n: true } : { m: '—', s: 'النقاط للحسابات الموثّقة في الموقع', n: false }; }
+    function winCardHtml(p, G) {
+        var rp = (S.room && S.room.players || []).filter(function (q) { return q.id === p.id; })[0] || {};
+        var av = rp.av || (S.avs && S.avs[p.id]) || null, pt = ptsOf(p.id), avg = fmt(p.total / G.rounds) + '%';
+        var player = { id: p.id, name: p.name, avatarUrl: av, winCard: rp.wc || null };
+        // بطاقة الفوز المملوكة تحل محل البطاقة العادية بنفس المكان
+        if (window.AymanGamesPlatform && AymanGamesPlatform.winCard && AymanGamesPlatform.winCard.canShow(player)) {
+            var n = G.players.filter(function (q) { return q.done || q.total > 0; }).length || G.players.length;
+            return '<div class="wo-wc" data-wc="' + esc(p.id) + '">' + AymanGamesPlatform.winCard.renderHtml(player, [pt.n ? pt.m : 'متوسط ' + avg, 'المركز الأول من ' + n + ' لاعب', 'طابق اللون']) + '</div>';
+        }
+        return '<div class="wo-card"><div class="wo-crown"><svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="2" stroke-width="1.5"></rect></svg></div>' +
+            '<div class="wo-face"><div class="wo-shine"></div><div class="wo-body"><span class="wo-tag">WINNER</span>' +
+            '<span class="wo-av">' + esc(initials(p.name)) + (av ? '<img src="' + esc(av) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>' +
+            '<span class="wo-nm">' + esc(p.name) + '</span><span class="wo-sc">متوسط <b>' + avg + '</b></span>' +
+            '<div class="wo-pts' + (pt.n ? ' num' : '') + '" data-pts="' + esc(p.id) + '"><span>' + esc(pt.m) + '<small>' + esc(pt.s) + '</small></span></div></div></div></div>';
+    }
+    function renderWin(G) {
+        if (!G.result) return;
+        var key = 'w' + G.mid + ':' + JSON.stringify(S.pts || {});
+        if (S.winKey === key && $('winOv')) return;
+        var first = !$('winOv') || String(S.winKey || '').indexOf('w' + G.mid + ':') !== 0;
+        S.winKey = key;
         var byId = {}; G.players.forEach(function (p) { byId[p.id] = p; });
-        var w = G.result.winners.map(function (id) { return byId[id] && byId[id].name; }).filter(Boolean);
-        $('winBox').innerHTML = w.length ? '<div class="crown">👑</div><div class="wn">' + esc(w.join(' و ')) + '</div><div class="stage-s">' + (w.length > 1 ? 'تعادل بالمركز الأول' : 'أدق عين بالألوان') + ' · متوسط ' + fmt(byId[G.result.winners[0]].total / G.rounds) + '%</div>' : '<div class="stage-t">ما أحد لوّن 🎨</div>';
-        var list = G.result.ranking.map(function (id) { return byId[id]; }).filter(Boolean);
-        $('ranks').innerHTML = rankRows(list, function (p) { return p.total; }, function (p) { return { w: p.total / G.rounds, t: fmt(p.total) + '<span class="tot">متوسط ' + fmt(p.total / G.rounds) + '%</span>' }; });
-        growBars();
+        var ws = G.result.winners.map(function (id) { return byId[id]; }).filter(Boolean);
+        if (!first) {   // وصلت النقاط: نحدّث سطر النقاط بس بدون ما تعيد الحركات
+            ws.forEach(function (p) {
+                var el = document.querySelector('[data-pts="' + p.id + '"]'), pt = ptsOf(p.id);
+                if (el) { el.classList.toggle('num', pt.n); el.innerHTML = '<span>' + esc(pt.m) + '<small>' + esc(pt.s) + '</small></span>'; }
+                var wc = document.querySelector('[data-wc="' + p.id + '"]');
+                if (wc && pt.n) { var rp = (S.room && S.room.players || []).filter(function (q) { return q.id === p.id; })[0] || {};
+                    var n = G.players.filter(function (q) { return q.done || q.total > 0; }).length || G.players.length;
+                    wc.innerHTML = AymanGamesPlatform.winCard.renderHtml({ id: p.id, name: p.name, avatarUrl: rp.av || (S.avs && S.avs[p.id]) || null, winCard: rp.wc || null }, [pt.m, 'المركز الأول من ' + n + ' لاعب', 'طابق اللون'], { pop: false, silent: true }); }
+            });
+            return;
+        }
+        var o = $('winOv'); if (o) o.remove();
+        o = document.createElement('div'); o.className = 'wo'; o.id = 'winOv';
+        var list = G.result.ranking.map(function (id) { return byId[id]; }).filter(Boolean).slice(0, 10), pos = 0, prev = null;
+        var rows = list.map(function (p, i) {
+            if (p.total !== prev) { pos = i + 1; prev = p.total; }
+            return '<div class="rk' + (G.result.winners.indexOf(p.id) >= 0 ? ' g1' : '') + '" style="animation-delay:' + (0.6 + i * 0.05).toFixed(2) + 's"><span class="pos">' + pos + '</span><span class="nm">' + esc(p.name) + '</span><span class="bar"></span><span class="pct">' + fmt(p.total) + '<span class="tot">متوسط <bdi dir="ltr">' + fmt(p.total / G.rounds) + '%</bdi></span></span></div>';
+        }).join('');
+        o.innerHTML = '<div class="wo-in">' +
+            (ws.length ? '<h2>🏆 ' + (ws.length > 1 ? 'الفائزين' : 'الفائز') + ' في لعبة "طابق اللون"</h2>' + (ws.length > 1 ? '<div class="wo-sub">تعادل بالمركز الأول</div>' : '') +
+                '<div class="wo-cards">' + ws.map(function (p) { return winCardHtml(p, G); }).join('') + '</div>'
+                : '<h2>🎨 ما أحد لوّن</h2><div class="wo-cards"></div>') +
+            '<div class="wo-btns"><button type="button" id="woExit">الخروج</button><button type="button" class="pri" id="woNew">مباراة جديدة</button><button type="button" class="alt" id="woSame">إعادة بنفس اللاعبين</button></div>' +
+            (rows ? '<div class="wo-rk"><h3>الترتيب النهائي</h3>' + rows + '</div>' : '') + '</div>';
+        document.body.appendChild(o);
+        $('woExit').onclick = function () { $('exitOv').classList.add('on'); };
+        $('woNew').onclick = function () { net.send({ t: 'again' }); };                         // اللوبي بنفس الغرفة (يدخل لاعبين جدد)
+        $('woSame').onclick = function () { SFX.cue('start'); net.send({ t: 'start' }); };      // مباراة جديدة على طول بنفس اللاعبين
     }
 
     // نقاط المنصة (إلزامي): مرة وحدة لكل مباراة، للاعبين الموثّقين بتيك توك بس (الأسماء هنا يكتبها اللاعب بنفسه)
     function reportPoints(G) {
         if (S.reported === G.mid || !G.result) return;
-        S.reported = G.mid;
-        try { var done = JSON.parse(sessionStorage.getItem('cm-reported') || '[]'); if (done.indexOf(G.mid) >= 0) return; done.push(G.mid); sessionStorage.setItem('cm-reported', JSON.stringify(done.slice(-20))); } catch (e) { }
-        if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return;
+        S.reported = G.mid; S.pts = {};
+        G.result.winners.forEach(function (id) { var p = G.players.filter(function (q) { return q.id === id; })[0]; S.pts[id] = p && p.tiktok ? 'pending' : null; });
+        var settle = function (res) {
+            if (S.reported !== G.mid) return;
+            G.result.winners.forEach(function (id) {
+                var p = G.players.filter(function (q) { return q.id === id; })[0];
+                var aw = p && p.tiktok && res && res.success && Array.isArray(res.awarded) ? res.awarded.filter(function (a) { return String(a.tiktokUsername || '').toLowerCase() === String(p.tiktok).toLowerCase(); })[0] : null;
+                S.pts[id] = aw && typeof aw.added === 'number' ? aw.added : null;
+            });
+            if (S.G && S.G.mid === G.mid && S.G.stage.k === 'final') renderWin(S.G);
+        };
+        try { var done = JSON.parse(sessionStorage.getItem('cm-reported') || '[]'); if (done.indexOf(G.mid) >= 0) return settle(null); done.push(G.mid); sessionStorage.setItem('cm-reported', JSON.stringify(done.slice(-20))); } catch (e) { }
+        if (!(window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function')) return settle(null);
         var verified = G.players.filter(function (p) { return p.tiktok; });
-        if (!verified.length) return;
+        if (!verified.length) return settle(null);
         var pid = function (p) { return 'tiktok:' + p.tiktok; };
-        window.AGPAuth.reportMatchPoints({
+        Promise.resolve(window.AGPAuth.reportMatchPoints({
             players: verified.map(function (p) { return { id: pid(p), name: p.name }; }),
             winnerIds: verified.filter(function (p) { return G.result.winners.indexOf(p.id) >= 0; }).map(pid),
             teamGame: false,
             durationMs: Math.max(0, (G.endedAt || NET.now()) - G.startedAt)
-        });
+        })).then(settle, function () { settle(null); });
     }
 
+    // الوقت: ثواني، ومن دقيقة وفوق دقايق:ثواني (وقت التلوين يوصل لـ10 دقايق)
+    function clockTxt(sec) { return sec >= 60 ? Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) : String(sec); }
     // الوقت: من وقت الخادم عشان يتزامن مع الجوالات
     function tickClock() {
         var G = S.G; if (!G || !G.stage) return;
@@ -627,7 +741,8 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         var show = st.ends && st.k !== 'count';
         $('clock').classList.toggle('off', !show);
         if (!show) return;
-        $('clockN').textContent = sec;
+        $('clockN').textContent = clockTxt(sec);
+        $('clock').classList.toggle('long', sec >= 60);
         $('clock').classList.toggle('low', sec <= 5 && st.k === 'paint');
         $('clockArc').setAttribute('stroke-dashoffset', (276.5 * (1 - (len ? ms / len : 0))).toFixed(1));
     }
