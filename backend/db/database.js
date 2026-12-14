@@ -326,7 +326,7 @@ db.exec(`
         sort_order INTEGER NOT NULL
     );
 
-    -- نقاط اللاعب الإجمالية (تحدد المستوى) + تتبّع سقف يومي (100 نقطة/يوم
+    -- نقاط اللاعب الإجمالية (تحدد المستوى) + تتبّع سقف يومي (300 نقطة/يوم
     -- كحد أقصى — today_date/today_earned يُصفَّران تلقائياً عند تغيّر اليوم).
     CREATE TABLE IF NOT EXISTS user_points (
         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -1031,8 +1031,8 @@ migrateSingleCardTable('user_win_cards');
     { name: 'القطة الزرقاء (منح محدود)', frameImage: 'frame-blue-kitty.png', cardKey: 'blue-kitty' },
     { name: 'الخفاش الذهبي (منح محدود)', frameImage: 'frame-gold-bat.png', cardKey: 'gold-bat' },
     { name: 'الزنبق الأحمر (منح محدود)', frameImage: 'frame-red-lily.png', cardKey: 'red-lily' },
-    // إطار + بطاقة فوز بس (ما لها بطاقة إقصاء للحين).
-    { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat', noElimCard: true },
+    // إطار + بطاقة إقصاء + بطاقة فوز (بطاقة الإقصاء انضافت بعدين — شوف تحت).
+    { name: 'حتحت (منح محدود)', frameImage: 'frame-hathat.png', cardKey: 'hathat' },
     { name: 'القطة الوردية (منح محدود)', frameImage: 'frame-pink-kitty.png', cardKey: 'pink-kitty' },
     // إطار + بطاقة إقصاء بس (ما لها بطاقة فوز للحين).
     { name: 'الفرس المجنّح الأسود (منح محدود)', frameImage: 'frame-black-pegasus.png', cardKey: 'black-pegasus', noWinCard: true },
@@ -1054,6 +1054,21 @@ migrateSingleCardTable('user_win_cards');
     db.prepare('INSERT INTO bundles (name, items, created_at) VALUES (?, ?, ?)')
         .run(bundle.name, JSON.stringify(items), Date.now());
 });
+
+// باكج حتحت انحفظ أول مرة بدون بطاقة إقصاء (ما كانت جاهزة): تنضاف لصفه
+// مرة وحدة، فكل استرداد بعدها (حتى الأكواد اللي انولّدت قبل) يمنحها مع الباقي.
+// اللي استردوا الباكج قبل ما يوصلهم شي تلقائياً.
+(function addHathatElimCard() {
+    var row = db.prepare('SELECT id, items FROM bundles WHERE name = ?').get('حتحت (منح محدود)');
+    if (!row) return;
+    var items;
+    try { items = JSON.parse(row.items) || []; } catch (e) { return; }
+    if (!Array.isArray(items) || items.some(function (it) { return it && it.kind === 'elim'; })) return;
+    var at = items.findIndex(function (it) { return it && it.kind === 'win'; });
+    var elim = { kind: 'elim', cardKey: 'hathat' };
+    if (at < 0) items.push(elim); else items.splice(at, 0, elim);
+    db.prepare('UPDATE bundles SET items = ? WHERE id = ?').run(JSON.stringify(items), row.id);
+}());
 
 /**
  * تهيئة أولية لكتالوج الإطارات الثابت (4 خاصة + 7 مستويات) — INSERT OR

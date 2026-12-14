@@ -36,12 +36,12 @@ test('رصيد افتتاحي مرة وحدة بس: 150 للاعب و200 للس�
     db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(st);
     assert.equal(coins.getBalance(st), 200);
     assert.equal(coins.STREAMER.dailyCap, 200);
-    assert.equal(coins.PLAYER.dailyCap, 150);
+    assert.equal(coins.PLAYER.dailyCap, 200);
     var rows = db.prepare("SELECT COUNT(*) AS n FROM coin_ledger WHERE user_id = ? AND reason = 'opening'").get(id).n;
     assert.equal(rows, 1);
 });
 
-test('كسب اللاعب: مباراة + فوز + أول مباراة + المهام، والحد اليومي 150', function () {
+test('كسب اللاعب: مباراة + فوز + أول مباراة + المهام، والحد اليومي 200', function () {
     var player = makeUser('p1');
     var r = coins.recordMatch({ streamerId: null, recordedMs: 0, teamGame: false, game: 'roulette', participants: [{ userId: player, won: true }] });
     // 2 مباراة + 5 فوز + 5 أول مباراة + 5 مهمة الفوز
@@ -57,10 +57,10 @@ test('كسب اللاعب: مباراة + فوز + أول مباراة + الم�
         r = coins.recordMatch({ teamGame: false, game: 'fruits', participants: [{ userId: player, won: true }] });
         total += r.players[player] || 0;
     }
-    assert.equal(total, 150);
+    assert.equal(total, 200);
     var w = coins.getWallet(player);
-    assert.equal(w.today.earned, 150);
-    assert.equal(w.balance, 300); // 150 افتتاحي للاعب + 150
+    assert.equal(w.today.earned, 200);
+    assert.equal(w.balance, 350); // 150 افتتاحي للاعب + 200
     assert.ok(w.today.missions.every(function (m) { return m.done; }));
 });
 

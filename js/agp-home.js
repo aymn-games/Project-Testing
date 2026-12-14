@@ -1,6 +1,6 @@
 /**
  * ألعاب أيمن — الصفحة الرئيسية (التصميم الجديد): خانة رقم الغرفة، صناع النجاح،
- * المنصة بالأرقام، شركاء الإبداع، إعلان الأدمن، وبطاقة متابعة تيك توك.
+ * المنصة بالأرقام، شركاء الإبداع، وبطاقة متابعة تيك توك.
  * كل البيانات حقيقية من الخادم عبر auth/auth-client.js (window.AGPAuth)،
  * والدخول بالغرف عبر js/agp-join-room.js (window.AGPJoinRoom).
  * يعتمد على js/agp-site.js قبله.
@@ -150,14 +150,8 @@
   if(A&&A.getPartners)A.getPartners().then(function(r){var p=r&&r.success&&r.partners;if(!p)return;
     if(p.idea&&p.idea.length)fillGroup('.pg-idea',p.idea,'مبدعين',38);if(p.dev&&p.dev.length)fillGroup('.pg-dev',p.dev,'مطورين',40)}).catch(function(){});
 
-  /* ---------- إعلان الأدمن (لوحة الأدمن ← الإعلان) فوق خانة رقم الغرفة ---------- */
-  if(A&&A.getAnnouncement)A.getAnnouncement().then(function(r){var a=r&&r.success&&r.announcement;if(!a||!a.text)return;
-    var room=$('#room');if(!room||document.getElementById('agp-announcement-notice'))return;
-    var box=document.createElement('div');box.id='agp-announcement-notice';box.className='ann';
-    var row=document.createElement('div');row.className='ann-row';var dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
-    var t=document.createElement('span');t.textContent=a.text;row.appendChild(dot);row.appendChild(t);box.appendChild(row);
-    if(a.imageFilename){var img=document.createElement('img');img.src=a.imageFilename;img.alt='إعلان';img.loading='lazy';box.appendChild(img)}
-    room.parentNode.insertBefore(box,room)}).catch(function(){});
+  /* إعلان الأدمن فوق خانة رقم الغرفة: موقوف نهائياً بطلب صاحب المنصة (ديسمبر 2026)،
+     فما ينعرض حتى لو انتشر إعلان من لوحة الأدمن. */
 
   /* ---------- بطاقة متابعة حساب المنصة على تيك توك تحت «انضم إلى المجتمع» ---------- */
   var join=$('.join');if(join&&window.AGPTikTokFollow){var card=window.AGPTikTokFollow.insertAfter(join);if(card)card.style.marginTop='24px'}

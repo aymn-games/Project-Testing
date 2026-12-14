@@ -81,6 +81,16 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           <iframe src="admin-coins.html?embed=1" title="عملات أيمن" style="display:block;width:calc(100% + 2 * clamp(20px,2.4vw,40px));margin:-28px calc(-1 * clamp(20px,2.4vw,40px)) -64px;height:calc(100vh - 60px);border:none;background:#0b0d12"></iframe>
         </sc-if>
 
+        <!-- ============ DESIGNS ============ -->
+        <!-- رفع التصاميم: إطارات وبطاقات إقصاء وفوز ترفعها وتطلع بالموقع على طول — admin-designs.html.
+             «بانتظار الموافقة» = نفس الصفحة مفتوحة على اللي رفعه المصمّمين (صلاحية upload_designs). -->
+        <sc-if value="{{ is.designs }}" hint-placeholder-val="{{ false }}">
+          <iframe src="admin-designs.html?embed=1" title="رفع التصاميم" style="display:block;width:calc(100% + 2 * clamp(20px,2.4vw,40px));margin:-28px calc(-1 * clamp(20px,2.4vw,40px)) -64px;height:calc(100vh - 60px);border:none;background:#0b0d12"></iframe>
+        </sc-if>
+        <sc-if value="{{ is.designsPending }}" hint-placeholder-val="{{ false }}">
+          <iframe src="admin-designs.html?embed=1&view=pending" title="تصاميم بانتظار الموافقة" style="display:block;width:calc(100% + 2 * clamp(20px,2.4vw,40px));margin:-28px calc(-1 * clamp(20px,2.4vw,40px)) -64px;height:calc(100vh - 60px);border:none;background:#0b0d12"></iframe>
+        </sc-if>
+
         <!-- ============ USERS ============ -->
         <sc-if value="{{ is.users }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
@@ -429,6 +439,40 @@ input::placeholder,textarea::placeholder{color:#5b6274}
               <span style="font-size:12px;color:#9199ab">{{ phoneHoldersCount }}</span>
             </div>
             <sc-for list="{{ phoneHolders }}" as="h" hint-placeholder-count="0">
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid #1a1d26">
+                <span style="width:30px;height:30px;flex-shrink:0;border-radius:50%;background:#2a2f40;display:flex;align-items:center;justify-content:center;font-size:12px;color:#c4b5fd">{{ h.initial }}</span>
+                <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0">
+                  <span style="font-size:13px;color:#e7e9ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ h.name }}</span>
+                  <span style="font-size:12px;color:#9199ab;font-family:'IBM Plex Mono',monospace">{{ h.ids }}</span>
+                </div>
+                <button onClick="{{ h.revoke }}" style="height:30px;padding:0 12px;border-radius:8px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:12px;cursor:pointer" style-hover="background:#2a1416">سحب</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- أصحاب صلاحية رفع التصاميم (permissions.upload_designs) — يطلع لهم «الصلاحيات» بالبروفايل -->
+        <sc-if value="{{ is.designers }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;border:2px solid #7c3aed;background:rgba(124,58,237,.12)">
+                <span style="width:44px;height:44px;flex-shrink:0;border-radius:12px;background:#1d1830;display:flex;align-items:center;justify-content:center;font-size:22px">🎨</span>
+                <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+                  <span style="font-size:14px;font-weight:600;color:#e7e9ee">رفع التصاميم</span>
+                  <span style="font-size:12.5px;color:#9199ab;line-height:1.7">يرفع إطارات وبطاقات إقصاء وفوز من بروفايله ← «الصلاحيات». اللي يرفعه أو يعدّله ما يطلع بالموقع إلا بعد موافقتك («بانتظار الموافقة»)، ويقدر يولّد أكواد استرداد لتصاميمه هو بس.</span>
+                </div>
+              </div>
+              <span style="font-size:13px;color:{{ designerStatusColor }}">{{ designerStatus }}</span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;padding:14px 18px;border-top:1px solid #1f222c">
+              <button onClick="{{ revokeDesigner }}" style="height:36px;padding:0 14px;border-radius:8px;background:transparent;color:#f87171;border:1px solid #4a2427;font-size:13px;cursor:pointer" style-hover="background:#2a1416">سحب الصلاحية</button>
+              <button onClick="{{ grantDesigner }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">منح الصلاحية</button>
+            </div>
+            <div style="padding:12px 18px;border-top:1px solid #1f222c;display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <span style="font-size:13px;font-weight:600">عندهم الصلاحية</span>
+              <span style="font-size:12px;color:#9199ab">{{ designerHoldersCount }}</span>
+            </div>
+            <sc-for list="{{ designerHolders }}" as="h" hint-placeholder-count="0">
               <div style="display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid #1a1d26">
                 <span style="width:30px;height:30px;flex-shrink:0;border-radius:50%;background:#2a2f40;display:flex;align-items:center;justify-content:center;font-size:12px;color:#c4b5fd">{{ h.initial }}</span>
                 <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0">
@@ -1404,7 +1448,7 @@ input::placeholder,textarea::placeholder{color:#5b6274}
 //  التنقل بالـ hash: #users · #support · #support/41 · #grant ... إلخ.
 // ============================================================
 const A = window.AGPAuth;
-const PAGES = ['users','support','grant','codes','entrances','elim','win','perms','catalog','exclusive','owners','announce','supporters','partners','livecards','theme','levels','stats','live','store','coins'];
+const PAGES = ['users','support','grant','codes','entrances','elim','win','perms','catalog','exclusive','owners','announce','supporters','partners','livecards','theme','levels','stats','live','store','coins','designs','designsPending','designers'];
 const TEMPLATE_LABELS = { nitro:'نيترو', royal:'ملكي', princess:'الأميرة', storm:'العاصفة', notes:'النوتات' };
 const THEME_PRESETS = { 'national-day': { accent:'#006c35', accentPink:'#c9a24b', accent2:'#ffffff' }, 'founding-day': { accent:'#2c3e2d', accentPink:'#a85c32', accent2:'#d8c79d' } };
 const CATEGORY_LABELS = { idea:'أصحاب الأفكار', dev:'فريق التطوير' };
@@ -1474,7 +1518,7 @@ class Component extends DCLogic {
   tog = (on) => ({ bg: on?'#7c3aed':'#2f3342', knob: on?'21px':'3px' });
 
   loadPage(page){
-    if((page==='users'||page==='perms') && !this.state.users) this.loadUsers();
+    if((page==='users'||page==='perms'||page==='designers') && !this.state.users) this.loadUsers();
     if(['grant','codes','elim','win','catalog','exclusive','owners'].includes(page) && !this.state.catalog) this.loadCatalog();
     if(page==='codes' && !this.state.codes) this.loadCodes();
     if(page==='announce') this.loadAnnouncement();
@@ -1601,6 +1645,7 @@ class Component extends DCLogic {
     const navDef=[
       ['الحسابات',[['users','المستخدمون']]],
       ['الدعم',[['support','تذاكر الدعم']]],
+      ['التصاميم',[['designs','رفع التصاميم'],['designsPending','بانتظار الموافقة'],['designers','أصحاب الصلاحية']]],
       ['المقتنيات',[['grant','منح الإطارات'],['codes','أكواد الاسترداد'],['entrances','الدخوليات'],['elim','بطاقات الإقصاء'],['win','بطاقات الفوز'],['perms','منح الصلاحيات'],['catalog','كتالوج الإطارات'],['exclusive','إطارات حصرية'],['owners','مين عنده الإطار؟']]],
       ['واجهة الموقع',[['announce','الإعلان'],['supporters','الداعمون'],['partners','شركاء الإبداع'],['livecards','بطاقات البث المميزة'],['theme','ثيم المناسبات']]],
       ['المستويات والتقارير',[['levels','مستويات الستريمر (SP)'],['stats','الإحصائيات'],['live','البثوث الشغّالة الآن']]],
@@ -1609,9 +1654,10 @@ class Component extends DCLogic {
     let crumbGroup='', crumbPage='';
     const nav=navDef.map(([group,items])=>({ group, items:items.map(([key,label])=>{ const a=s.page===key; if(a){ crumbGroup=group; crumbPage=label; }
       return { label, go:()=>this.go(key), bg:a?'#1d1830':'transparent', color:a?'#e7e9ee':'#9199ab', weight:a?600:400, dot:a?'#a855f7':'#2f3342', badge:key==='support'&&s.newCount?s.newCount:null }; }) }));
-    const is={}; PAGES.forEach(k=>is[k]=s.page===k); is.needsPicker=is.grant||is.entrances||is.elim||is.win||is.perms;
+    const is={}; PAGES.forEach(k=>is[k]=s.page===k); is.needsPicker=is.grant||is.entrances||is.elim||is.win||is.perms||is.designers;
     const pageDesc=is.grant?'يمنح أي إطار — حتى المقفول بمستوى — لأي مستخدم فوراً. منح أحد الإطارات الأربعة "الخاصة" يمنح تلقائياً دخولية + توهج معه.'
       :is.entrances?'إعطاء دخولية لأي مستخدم بشكل منفصل تماماً عن الإطارات.'
+      :is.designers?'اكتب آيدي المستخدم وامنحه صلاحية رفع التصاميم. يطلع له قسم «الصلاحيات» ببروفايله وفيه رابط الصفحة.'
       :is.perms?'صلاحية «تشغيل كامل»: الحساب يشغّل كل الألعاب على أي بث تيك توك، بدون ما يكون حساب ستريمر أو يربط تيك توك، وبدون قيد الأجهزة.':'منح أو سحب بطاقة إقصاء لمستخدم.';
 
     // ---- users
@@ -1891,6 +1937,21 @@ class Component extends DCLogic {
           revokePhone:()=>this.needUser(u=>{ if(s.users&&!has(pk)) return this.flash('الحساب ما عنده الصلاحية.','err'); revokeAsk(u); }),
           phoneHolders:holders.map(u=>({ name:u.username, initial:(u.username||'?').charAt(0).toUpperCase(), ids:'#'+(u.custom_id||'—')+' · '+(u.email||''), revoke:()=>revokeAsk(u) })),
           phoneHoldersCount:s.users?holders.length+' حساب':'…'
+        }; })(),
+      // designers — صلاحية رفع التصاميم (permissions.upload_designs)
+      ...(()=>{ const users=s.users||[], has=u=>!!(u&&u.permissions&&u.permissions.upload_designs);
+        const pk=s.pickUser&&users.find(x=>x.id===s.pickUser.id);
+        const setDesigner=(u,v)=>this.busy('designeracc',()=>A.adminSetPermission(u.id,'upload_designs',v)).then(r=>{ if(!r) return;
+          this.flash(r.success?(v?'تم منح صلاحية رفع التصاميم.':'تم سحب صلاحية رفع التصاميم.'):'تعذّر التحديث: '+(r.error||'unknown'),r.success?'ok':'err'); if(r.success) this.loadUsers(); });
+        const revokeAsk=u=>this.ask('سحب الصلاحية؟',`ستُسحب صلاحية رفع التصاميم من ${this.pickName(u)}. تصاميمه المرفوعة تبقى زي ما هي.`,'سحب الصلاحية',()=>setDesigner(u,false));
+        const holders=users.filter(has);
+        return {
+          designerStatus:!s.pickUser?'اكتب آيدي المستخدم فوق عشان تشوف حالته.':!s.users?'جارٍ تحميل الحالة…':has(pk)?'✅ هذا الحساب عنده الصلاحية.':'هذا الحساب ما عنده الصلاحية.',
+          designerStatusColor:has(pk)?'#6ee7b7':'#9199ab',
+          grantDesigner:()=>this.needUser(u=>{ if(has(pk)) return this.flash('الحساب عنده الصلاحية أصلاً.','err'); setDesigner(u,true); }),
+          revokeDesigner:()=>this.needUser(u=>{ if(s.users&&!has(pk)) return this.flash('الحساب ما عنده الصلاحية.','err'); revokeAsk(u); }),
+          designerHolders:holders.map(u=>({ name:u.username, initial:(u.username||'?').charAt(0).toUpperCase(), ids:'#'+(u.custom_id||'—')+' · '+(u.email||''), revoke:()=>revokeAsk(u) })),
+          designerHoldersCount:s.users?holders.length+' حساب':'…'
         }; })(),
       // codes
       allFrames:frames, codesFrame:s.codesFrame, onCodesFrame:e=>this.setState({ codesFrame:e.target.value }),

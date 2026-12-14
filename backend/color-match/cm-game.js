@@ -151,6 +151,14 @@ function createGame(roster, settings, deps) {
         delete G.done[pid];
         return true;
     }
+    /** المذيع طرد لاعب: يطلع من الترتيب والنتيجة كلها (الطالع بنفسه يبقى بمجموعه). بعد النهاية ما يتغير شي. */
+    function removePlayer(pid) {
+        if (G.result || !G.players.some(function (p) { return p.id === pid; })) return false;
+        G.players = G.players.filter(function (p) { return p.id !== pid; });
+        delete G.paint[pid]; delete G.done[pid]; delete G.last[pid];
+        checkAllDone();
+        return true;
+    }
     function checkAllDone() {
         if (!G.stage || G.stage.k !== 'paint') return;
         var online = G.players.filter(function (p) { return isOnline(p.id); });
@@ -194,14 +202,20 @@ function createGame(roster, settings, deps) {
             v.count = v.players.length;
             v.players = k === 'final' && G.result ? v.players.filter(function (p) { return p.id === key || G.result.ranking.indexOf(p.id) < 10; }) : [];
             if (G.result) v.result = { winners: G.result.winners, ranking: G.result.ranking.slice(0, 10) };
+            // بعد التلوين: نتيجة الجولة لكل اللاعبين (الاسم ونسبة الجولة والمجموع بس، بدون التلوين) مرتبة من الأعلى
+            if (k === 'reveal') v.board = G.players.filter(function (p) { return G.last[p.id]; })
+                .map(function (p) { return { id: p.id, name: p.name, last: G.last[p.id].score, total: p.total }; })
+                .sort(function (a, b) { return b.last - a.last || b.total - a.total; });
             var me = G.players.filter(function (p) { return p.id === key; })[0];
             v.me = me ? { inGame: true, paint: G.paint[key] || {}, done: !!G.done[key], last: showScores ? G.last[key] || null : null, total: me.total } : { inGame: false };
+            // مركزه بالنهاية حتى لو برا أول 10 (المتعادلين بنفس المركز)
+            if (me && G.result) v.me.pos = 1 + G.players.filter(function (q) { return q.total > me.total; }).length;
         }
         return v;
     }
 
     startRound();
-    return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, unmarkDone: unmarkDone, checkAllDone: checkAllDone, addPlayer: addPlayer, view: view };
+    return { G: G, tick: tick, endStage: endStage, paint: paint, markDone: markDone, unmarkDone: unmarkDone, checkAllDone: checkAllDone, removePlayer: removePlayer, addPlayer: addPlayer, view: view };
 }
 
 module.exports = { createGame: createGame, pickLogos: pickLogos, markSeen: markSeen, logoById: logoById, SEEN_KEEP: SEEN_KEEP, COUNT_MS: COUNT_MS, REVEAL_MS: REVEAL_MS, LATE_MS: LATE_MS, LOGOS: LOGOS };

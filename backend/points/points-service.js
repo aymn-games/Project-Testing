@@ -4,7 +4,7 @@
  * المستويات نفسها قابلة للتعديل، راجع collectibles-service.js):
  *   +4  نقاط لكل جولة مكتملة، +10 إضافية لو فاز (+5 فقط لكل لاعب بالفريق
  *   الفائز في ألعاب الفريقين)، +4 لكل ساعة لعب فعلي.
- *   سقف يومي: 100 نقطة — الزائد لا يُحتسب، ويُعاد العداد عند تغيّر اليوم (UTC).
+ *   سقف يومي: 300 نقطة — الزائد لا يُحتسب، ويُعاد العداد عند تغيّر اليوم (UTC).
  * شرط المباراة (matchQualifies): نقاط الخبرة وعملات أيمن والفوز تنحسب بس لمباراة فيها
  *   config.matchMinPlayers لاعب (7) على الأقل وتطول config.matchMinMinutes دقيقة (5).
  *   المباراة الأصغر أو الأقصر ما تعطي شي (ساعات البث للستريمر تنحسب عادي). يُفحص بـ
@@ -22,7 +22,7 @@ var POINTS_PER_COMPLETED_ROUND = 4;
 var WIN_BONUS_POINTS = 10;
 var TEAM_WIN_BONUS_POINTS = 5;
 var POINTS_PER_HOUR_PLAYED = 4;
-var DAILY_CAP = 100;
+var DAILY_CAP = 300;
 
 function now() { return Date.now(); }
 

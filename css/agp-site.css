@@ -1538,30 +1538,37 @@ a.pl-btn{text-decoration:none}
 .pz-msg.err{color:#fca5a5}
 
 /* ===== البطاقة المميزة بمكتبة الألعاب (CARD_INFO.featured بـjs/agp-games-library.js) =====
-   أعرض (عمودين)، بصورة اللعبة يسار، وإطار متدرّج يدور، وشريط «لعبة مميزة». لونها من هوية اللعبة (فيروزي). */
+   بنفس حجم باقي البطاقات، بصورة اللعبة خلفية بأعلاها تتلاشى لتحت، وإطار متدرّج يدور، وشريط «لعبة مميزة». لونها من هوية اللعبة (فيروزي). */
 @property --gl-fa { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.gl-card.gl-featured { --hue: 185; grid-column: span 2; min-height: 340px; border-color: transparent; background: radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.13 185 / 0.35), transparent 60%), linear-gradient(180deg, oklch(0.25 0.05 200), oklch(0.17 0.035 220)); box-shadow: 0 8px 0 oklch(0.14 0.05 200), 0 26px 50px -20px rgba(0,0,0,.9), 0 0 70px -18px oklch(0.75 0.15 185 / 0.75); }
+.gl-card.gl-featured { --hue: 185; gap: 10px; border-color: transparent; background: radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.13 185 / 0.35), transparent 60%), linear-gradient(180deg, oklch(0.25 0.05 200), oklch(0.17 0.035 220)); box-shadow: 0 8px 0 oklch(0.14 0.05 200), 0 26px 50px -20px rgba(0,0,0,.9), 0 0 70px -18px oklch(0.75 0.15 185 / 0.75); }
 .gl-card.gl-featured:hover { border-color: transparent; box-shadow: 0 12px 0 oklch(0.14 0.05 200), 0 34px 60px -24px rgba(0,0,0,.95), 0 0 90px -14px oklch(0.8 0.16 185 / 0.9); }
 .gl-featured .gl-fring { position: absolute; inset: 0; border-radius: inherit; padding: 2px; z-index: 1; pointer-events: none; background: conic-gradient(from var(--gl-fa), #2dd4bf, #a855f7, #facc15, #2dd4bf); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: gl-fspin 5s linear infinite; }
 @keyframes gl-fspin { to { --gl-fa: 360deg; } }
-.gl-featured .gl-cover { position: absolute; inset: 0 auto 0 0; width: 52%; z-index: -1; background: #0b1a1f center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, #000 55%, transparent); mask-image: linear-gradient(to right, #000 55%, transparent); transform: scale(calc(1 + var(--h,0) * 0.04)); transform-origin: left center; transition: transform .5s; }
-.gl-featured .gl-top, .gl-featured .gl-meta, .gl-featured .gl-title, .gl-featured .gl-desc, .gl-featured .gl-tags, .gl-featured .gl-play { width: 54%; }
+.gl-featured .gl-cover { position: absolute; inset: 0 0 auto 0; height: 62%; z-index: -1; background: #0b1a1f center / cover no-repeat; opacity: .55; -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent); transform: scale(calc(1 + var(--h,0) * 0.04)); transform-origin: center top; transition: transform .5s; }
 .gl-featured .gl-bgicon { display: none; }
 .gl-featured .gl-tile { background: linear-gradient(#ccfbf1, #5eead4); box-shadow: #0f766e 0 4px 0, rgba(45,212,191,.6) 0 0 26px -6px, rgba(255,255,255,.6) 0 1px 0 inset; }
 .gl-featured .gl-tile .gl-ms { color: #0f5f58; }
-.gl-featured .gl-title { font-size: 26px; background: linear-gradient(90deg, #ecfeff, #5eead4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gl-featured .gl-title { background: linear-gradient(90deg, #ecfeff, #5eead4); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gl-featured .gl-badge { background: rgba(250,204,21,.16); color: #fde68a; border-color: rgba(250,204,21,.5); }
-.gl-featured .gl-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.gl-featured .gl-tags span { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; color: #ccfbf1; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.38); }
+.gl-featured .gl-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.gl-featured .gl-tags { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: auto; overflow: hidden; -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
+.gl-featured .gl-tags span { flex: none; }
+.gl-featured .gl-tags span { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: #ccfbf1; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.38); }
 .gl-featured .gl-play { background: linear-gradient(#2dd4bf, #0d9488); color: #042f2e; box-shadow: #115e59 0 4px 0, rgba(45,212,191,.7) 0 12px 26px -10px, rgba(255,255,255,.4) 0 1px 0 inset; }
 .gl-featured .gl-play:active { box-shadow: #115e59 0 1px 0, rgba(255,255,255,.4) 0 1px 0 inset; }
 .gl-featured .gl-ribbon { position: absolute; top: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #3b2300; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 6px 18px -6px rgba(245,158,11,.9), inset 0 1px 0 rgba(255,255,255,.6); }
 .gl-featured .gl-ribbon .gl-ms { font-size: 17px; font-variation-settings: "FILL" 1; }
-.lib-grid .gl-card.gl-featured { min-height: 320px; }
-@media (max-width: 599px) {
-  .gl-card.gl-featured { grid-column: auto; }
-  .gl-featured .gl-cover { position: relative; inset: auto; width: auto; height: 170px; margin: -18px -16px 0; border-radius: 22px 22px 0 0; flex: none; z-index: 0; order: -1; -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); transform: none; }
-  .gl-featured .gl-top, .gl-featured .gl-meta, .gl-featured .gl-title, .gl-featured .gl-desc, .gl-featured .gl-tags, .gl-featured .gl-play { width: auto; }
-  .gl-featured .gl-top { margin-top: -46px; position: relative; z-index: 1; }
-}
 @media (prefers-reduced-motion: reduce) { .gl-featured .gl-fring { animation: none; } }
+
+/* ===== لعبة جديدة بمكتبة الألعاب (CARD_INFO.fresh بـjs/agp-games-library.js) =====
+   نفس البطاقة العادية، وحولها إطار ألوان يدور وتوهّج ينبض يشير إنها جديدة */
+@property --gl-nwa { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.gl-card.gl-fresh { border-color: transparent; animation: gc-in .45s cubic-bezier(.2,.8,.2,1) backwards, gl-fresh-glow 2.6s ease-in-out infinite; animation-delay: calc(var(--i,0) * 35ms), 0s; }
+.gl-fresh .gl-fresh-ring { position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; z-index: 2; pointer-events: none; background: conic-gradient(from var(--gl-nwa), #f472b6, #facc15, #4ade80, #38bdf8, #a78bfa, #f472b6); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: gl-fresh-spin 4s linear infinite; }
+.gl-fresh .gl-fresh-ring::after { content: ""; position: absolute; inset: -2.5px; border-radius: inherit; background: conic-gradient(from var(--gl-nwa), transparent 0 80%, rgba(255,255,255,.95) 88%, transparent 96%); filter: blur(1px); animation: gl-fresh-spin 2.2s linear infinite reverse; }
+.gl-fresh .gl-badge { background: linear-gradient(90deg, rgba(244,114,182,.22), rgba(167,139,250,.22)); color: #fde7f3; border-color: rgba(244,114,182,.6); animation: gl-fresh-badge 2.6s ease-in-out infinite; }
+@keyframes gl-fresh-spin { to { --gl-nwa: 360deg; } }
+@keyframes gl-fresh-glow { 0%,100% { box-shadow: 0 8px 0 oklch(0.15 0.05 var(--hue)), 0 26px 44px -22px rgba(0,0,0,.85), 0 0 26px -10px rgba(244,114,182,.45), 0 0 46px -18px rgba(56,189,248,.4); } 50% { box-shadow: 0 8px 0 oklch(0.15 0.05 var(--hue)), 0 26px 44px -22px rgba(0,0,0,.85), 0 0 42px -6px rgba(244,114,182,.7), 0 0 70px -14px rgba(56,189,248,.65); } }
+@keyframes gl-fresh-badge { 50% { box-shadow: 0 0 14px -2px rgba(244,114,182,.75); } }
+@media (prefers-reduced-motion: reduce) { .gl-fresh .gl-fresh-ring, .gl-fresh .gl-fresh-ring::after, .gl-card.gl-fresh, .gl-fresh .gl-badge { animation: none; } }
+.gl-card.gl-fresh:hover { border-color: transparent; }
