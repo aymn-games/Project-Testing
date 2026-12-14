@@ -805,6 +805,7 @@ export function createStage(container, getFrame, opts) {
         else if (k === 'intro') drawLed('برا السالفة', 'استعدوا… بدأت المباراة', '');
         else if (k === 'ready') drawLed('جاهزين؟', 'الكلمات بتوصل لجوالاتكم', '');
         else if (k === 'deal') drawLed(G.parts > 1 ? 'الجولة ' + (G.part + 1) + ' من ' + G.parts : 'المعلومات السرية', 'شوف كلمتك بجوالك', '');
+        else if (k === 'write') drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الكل يكتب تلميحه · الفئة: ' + G.cat, '');   // الكتابة للكل بنفس الوقت
         else if (turn) drawLed(G.rounds > 1 ? 'التلميح ' + (G.round + 1) + ' من ' + G.rounds : 'التلميحات', 'الدفعة ' + (G.batch + 1) + ' من ' + G.batches + ' · الفئة: ' + G.cat, '');
         else if (k === 'vote') drawLed('التصويت السري', 'صوّت من جوالك', 'red');
         else if (k === 'runoff') drawLed('تصويت فاصل', 'تعادل! صوّتوا بين المتعادلين', 'red');
@@ -876,7 +877,7 @@ export function createStage(container, getFrame, opts) {
             let glowC = NIGHT.signal, glowO = 0, badge = null, badgeN = null, anim = 'idle';
             if (p.left) anim = 'still';
             else if (k === 'deal') anim = 'read';
-            else if (k === 'write' && inBatch) { badge = gp.sent ? 'sent' : 'typing'; badgeN = gp.sent ? null : Math.floor(t * 3.2); anim = gp.sent ? 'idle' : 'type'; }
+            else if (k === 'write') { badge = gp.sent ? 'sent' : 'typing'; badgeN = gp.sent ? null : Math.floor(t * 3.2); anim = gp.sent ? 'idle' : 'type'; }
             else if (k === 'show' && inBatch) { badge = gp.hint ? null : 'none'; }
             else if (k === 'vote' || k === 'runoff') { const cand = !G.runoff || G.runoff.indexOf(p.id) >= 0; badge = gp.voted ? 'voted' : null; anim = gp.voted ? 'still' : 'read'; if (G.runoff && cand) { glowC = '#ff8a8a'; glowO = 0.5; } }
             else if (k === 'reveal' && G.tally) {
@@ -893,7 +894,7 @@ export function createStage(container, getFrame, opts) {
                 anim = win ? 'cheer' : !winners.length ? 'idle' : 'sad'; f.solo = winners.length <= 3;   // رقصة الفوز للفائزين القليلين، والباقين يقفزون
             }
             else if (k === 'intro' && el > 2600) anim = 'wave';
-            const sentNow = k === 'write' && inBatch && !!gp.sent;
+            const sentNow = k === 'write' && !!gp.sent;
             if (sentNow && !f.lastSent) { f.hop = 0; f.flash = 1; }
             f.lastSent = sentNow;
             if (f.walking) anim = 'walk';
@@ -1069,6 +1070,11 @@ export function createStage(container, getFrame, opts) {
             const s = setShot('turn-' + (G.round || 0) + '-' + G.batch, { cut: true, occl: true, rate: 2.2 });
             const d = (10.5 + spread * 1.75) * far, sway = Math.sin(s * 0.12) * 0.07;
             P.set(C.x + Math.sin(sway) * d, C.y + 3.4, C.z + Math.cos(sway) * d); Lk.set(C.x, C.y + 0.55, C.z); return;
+        }
+        if (k === 'write') {
+            // الكل يكتب بنفس الوقت: درون فوق السطح يبيّن الكل بفقاعات الكتابة
+            const s = setShot('write-top', { cut: true, rate: 1.6 }), a = s * 0.035;
+            P.set(Math.sin(a) * 10, 22 * Math.min(far, 1.3) * SF, ROOF.cz + 24 * far * SF + Math.cos(a) * 4); Lk.set(0, 0, ROOF.cz - 2.5); return;
         }
         if (k === 'vote' || k === 'runoff') {
             if (k === 'runoff' && G.runoff && G.runoff.length) {

@@ -79,11 +79,7 @@ input.code { text-align: center; letter-spacing: 12px; font-size: 30px; directio
 .mini-word b { font-size: 18px; }
 .mini-word button { border: 1px solid rgba(196,181,253,.25); background: linear-gradient(180deg, rgba(167,139,250,.25), rgba(124,92,240,.12)); color: var(--c2); font-weight: 700; padding: 0 16px; height: 38px; border-radius: 13px; font-size: 14px; }
 
-.still .card:not(.turn):not(.nextc) { animation: none; }
-.nextc { border-color: rgba(252,211,77,.55); background: linear-gradient(160deg, rgba(252,211,77,.14), rgba(22,18,34,.92)); animation: rise .35s ease both, nxpulse 1.6s ease-in-out infinite; }
-.nextc h2 { color: #fde68a; }
-.nextc .nx { margin-top: 6px; font-size: 13.5px; }
-@keyframes nxpulse { 50% { box-shadow: 0 0 0 6px rgba(252,211,77,.16) } }
+.still .card:not(.turn) { animation: none; }
 .turn { border-color: rgba(167,139,250,.6); animation: rise .35s ease both, pulse 1.8s ease-in-out infinite; }
 .count { font-size: 12px; color: var(--mute); text-align: left; margin-top: 4px; }
 .ok { display: flex; align-items: center; gap: 10px; color: #86efac; font-weight: 700; font-size: 18px; }
@@ -437,18 +433,9 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
         if (G.mid + ':' + G.part !== prevMid) { S.reveal = false; S.draft = ''; S.pickGuess = null; S.pickVote = null; lastKey = ''; }
         if (G.stage.k !== prevK) {
             S.pickVote = null; S.pickGuess = null; window.scrollTo(0, 0);
-            if (navigator.vibrate && G.me && (G.stage.k === 'vote' || G.stage.k === 'runoff' || (G.stage.k === 'write' && G.me.batch === G.batch) || (G.stage.k === 'guess' && (G.guessers || []).indexOf(S.me.id) >= 0))) try { navigator.vibrate(120); } catch (e) { }
+            if (navigator.vibrate && G.me && (G.stage.k === 'vote' || G.stage.k === 'runoff' || (G.stage.k === 'write' && !G.me.left) || (G.stage.k === 'guess' && (G.guessers || []).indexOf(S.me.id) >= 0))) try { navigator.vibrate(120); } catch (e) { }
         }
-        var nk = G.me && !G.me.left && (G.stage.k === 'write' || G.stage.k === 'show') && G.me.batch === G.batch + 1 ? G.mid + ':' + G.part + ':' + G.round + ':' + G.batch : '';
-        if (nk && nk !== S.nextBuzz) { S.nextBuzz = nk; if (navigator.vibrate) try { navigator.vibrate([60, 80, 60]); } catch (e) { } }
         render();
-    }
-    // تنبيه أصحاب الدور الجاي بكتابة التلميح: يطلع وقت كتابة الدفعة اللي قبلهم ووقت كشف تلميحاتها، عشان يفكرون بتلميحهم من بدري
-    function nextCard() {
-        var G = S.G, now = G.players.filter(function (p) { return p.batch === G.batch && !p.left; }).map(function (p) { return p.name; });
-        return '<div class="card nextc"><h2>🔔 استعد! دورك الجاي تكتب ' + (G.rounds > 1 ? 'تلميحك رقم ' + (G.round + 1) : 'التلميح') + '</h2>' +
-            '<p>فكّر بتلميحك من الحين: كلمة أو كلمتين تلمّح للكلمة بدون ما تفضحها.</p>' +
-            (G.stage.k === 'write' && now.length ? '<p class="nx">الحين يكتبون: ' + esc(now.join('، ')) + '</p>' : '') + '</div>';
     }
     function myPlayer() { return S.room && S.me && S.room.players.find(function (p) { return p.id === S.me.id; }); }
 
@@ -521,9 +508,9 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
     var lastKey = '';
     function renderGame() {
         var G = S.G, k = G.stage.k, me = G.me, body = $('gBody');
-        $('stageT').textContent = (G.parts > 1 && k !== 'over' ? 'الجولة ' + (G.part + 1) + '/' + G.parts + ' · ' : '') + (STAGE_T[k] || '') + (k === 'write' || k === 'show' ? (G.rounds > 1 ? ' · التلميح ' + (G.round + 1) + ' من ' + G.rounds : '') + ' · الدفعة ' + (G.batch + 1) + ' من ' + G.batches : '');
+        $('stageT').textContent = (G.parts > 1 && k !== 'over' ? 'الجولة ' + (G.part + 1) + '/' + G.parts + ' · ' : '') + (STAGE_T[k] || '') + (k === 'write' || k === 'show' ? (G.rounds > 1 ? ' · التلميح ' + (G.round + 1) + ' من ' + G.rounds : '') + (k === 'show' ? ' · الدفعة ' + (G.batch + 1) + ' من ' + G.batches : '') : '');
         tickClock();
-        var inBatch = me.batch === G.batch;
+        var inBatch = k === 'write' || me.batch === G.batch;   // الكتابة للكل بنفس الوقت
         // نعيد رسم المحتوى بس لو تغيّر شي يخصه (عشان ما ينمسح اللي يكتبه اللاعب)
         // نعيد رسم المحتوى بس لو تغيّر شي يخصه — ووقت الكتابة والتصويت ما نعيد الرسم لما يرسل غيره
         // (عشان ما يقفل الكيبورد وينمسح اللي يكتبه أو يرجع السكرول فوق)
@@ -533,27 +520,22 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
             G.accused, G.accusedOut, G.guessOk, !!G.result, S.room && JSON.stringify(S.room.scores)].join('|');
         if (key === lastKey) return; lastKey = key;
         var html = '';
-        if (me.left) html = me.dropped ? '<div class="card big"><div class="e">❌</div><h2>المذيع أقصاك من المباراة</h2><p>ما كتبت تلميحك وقت دورك. تقدر تلعب معهم بالمباراة الجاية 👀</p></div>'
+        if (me.left) html = me.dropped ? '<div class="card big"><div class="e">❌</div><h2>المذيع أقصاك من المباراة</h2><p>ما كتبت تلميحك بالوقت. تقدر تلعب معهم بالمباراة الجاية 👀</p></div>'
             : '<div class="card big"><div class="e">🚪</div><h2>طلعت من المباراة</h2></div>';
         else if (k === 'intro' || k === 'ready') html = '<div class="card big"><div class="e">🃏</div><h2>استعدوا…</h2><p>كلمتك السرية توصلك هنا أول ما يبدأ المذيع التوزيع</p></div>';   // الكلمة توصل من «ابدأ التوزيع»
         else if (k === 'deal') html = wordCard(true);
         else if (k === 'write') {
             html += wordCard(false);
             if (inBatch && !me.hint) {
-                html += '<div class="card turn"><h2>✍️ دورك تكتب ' + (G.rounds > 1 ? 'تلميحك رقم ' + (G.round + 1) : 'تلميح') + '</h2><p>تلميح قصير (كلمة أو كلمتين) بدون ما تذكر الكلمة. تلميحات دفعتك تنكشف مع بعض.</p>' +
+                html += '<div class="card turn"><h2>✍️ اكتب ' + (G.rounds > 1 ? 'تلميحك رقم ' + (G.round + 1) : 'تلميحك') + '</h2><p>تلميح قصير (كلمة أو كلمتين) بدون ما تذكر الكلمة. الكل يكتب الحين، وبعدها التلميحات تنكشف على الشاشة كل ' + (G.settings && G.settings.batchSize || 3) + ' مع بعض.</p>' +
                     '<input class="in" id="hintIn" maxlength="40" autocomplete="off" placeholder="تلميحك…" value="' + esc(S.draft) + '"><div class="count" id="hintCount">' + S.draft.length + '/40</div>' +
                     '<button class="btn" type="button" data-act="hint">إرسال التلميح</button></div>';
-            } else if (inBatch) {
-                html += '<div class="card"><div class="ok">✓ تم الإرسال</div><p style="margin-top:6px">تلميحك: <b style="color:#fff">' + esc(me.hint) + '</b></p><p>ينكشف مع تلميحات دفعتك لما يخلص الوقت.</p></div>';
-            } else if (me.batch === G.batch + 1) {
-                html += nextCard();
             } else {
-                var wait = me.batch > G.batch ? 'دفعتك رقم ' + (me.batch + 1) + ' — بعد ' + (me.batch - G.batch) + (me.batch - G.batch === 1 ? ' دفعة' : ' دفعات') : (G.round + 1 < G.rounds ? 'خلّصت تلميحك، والتلميح الجاي بالجولة ' + (G.round + 2) + ' 👌' : 'خلّصت تلميحك 👌');
-                html += '<div class="card"><h2>⏳ ' + wait + '</h2><p>الحين يكتبون: ' + esc(G.players.filter(function (p) { return p.batch === G.batch; }).map(function (p) { return p.name; }).join('، ')) + '</p></div>';
+                html += '<div class="card"><div class="ok">✓ تم الإرسال</div><p style="margin-top:6px">تلميحك: <b style="color:#fff">' + esc(me.hint) + '</b></p><p>ينكشف مع دفعتك (رقم ' + (me.batch + 1) + ' من ' + G.batches + ') بعد ما يخلص وقت الكتابة.</p></div>';
             }
             var shown = hintRows(); if (shown) html += '<div class="card"><h2>التلميحات اللي انكشفت</h2>' + shown + '</div>';
         }
-        else if (k === 'show') html = wordCard(false) + (!me.left && me.batch === G.batch + 1 ? nextCard() : '') + '<div class="card"><h2>تلميحات الدفعة ' + (G.batch + 1) + '</h2>' + hintRows(G.batch) + '</div>';
+        else if (k === 'show') html = wordCard(false) + '<div class="card"><h2>تلميحات الدفعة ' + (G.batch + 1) + '</h2>' + hintRows(G.batch) + '</div>';
         else if (k === 'vote' || k === 'runoff') {
             html += wordCard(false);
             if (me.vote) {

@@ -79,8 +79,13 @@ button { font-family: inherit; cursor: pointer; }
 /* أزرار المذيع كلها تحت يسار الشاشة: سميكة وناعمة */
 .dock { position: absolute; left: 18px; bottom: 18px; z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 250px; }
 .dock .row2 { display: flex; gap: 10px; }
-/* الدفعة اللي تكتب الحين، وزر ❌ يقصي اللي ما كتب وقت دوره (ضغطة ثانية للتأكيد) */
+/* اللاعبين وقت الكتابة (الكل مع بعض)، وزر ❌ يقصي اللي ما كتب (ضغطة ثانية للتأكيد) */
 .turnp { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 20px; background: rgba(20,16,32,.88); border: 1px solid rgba(214,202,255,.18); box-shadow: 0 10px 26px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); direction: rtl; }
+.turnp.many { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 62vh; overflow-y: auto; min-width: 400px; }
+.turnp.many .th { grid-column: 1 / -1; }
+.turnp.many .tr .av { width: 24px; height: 24px; }
+.turnp.many .tr .nm b { font-size: 13px; } .turnp.many .tr .nm small { font-size: 10.5px; }
+.turnp.many .dropb { height: 24px; min-width: 24px; padding: 0 6px; font-size: 12px; }
 .turnp .th { font-size: 12.5px; font-weight: 700; color: #b8b1cc; padding: 0 4px 2px; }
 .turnp .tr { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px 5px 5px; border-radius: 14px; background: rgba(255,255,255,.04); }
 .turnp .tr .av { width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; }
@@ -988,9 +993,9 @@ body.inlobby .vignette { opacity: .6; }
         write: ['التلميحات', ''], show: ['التلميحات', ''], vote: ['التصويت السري', 'صوّتوا من جوالاتكم'],
         runoff: ['تعادل!', 'تصويت فاصل بين المتعادلين'], reveal: ['لحظة الكشف', ''], unmask: ['لحظة الكشف', ''], guess: ['التخمين الأخير', ''], guessed: ['التخمين الأخير', ''], score: ['نتيجة الجولة', '']
     };
-    var NEXT = { deal: 'التالي: التلميحات على دفعات', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النقاط' };
+    var NEXT = { deal: 'التالي: الكل يكتب تلميحه', vote: 'التالي: الكشف', runoff: 'التالي: الكشف', guess: 'التالي: النقاط' };
     // زر الركن للمراحل الثانية (التلميحات لها «التالي» بالنص، والتصويت «إنهاء التصويت»)
-    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الدفعة ⏭', score: 'الجولة الجاية ⏭' };
+    var SKIP = { intro: 'تخطي الافتتاحية ⏭', write: 'إنهاء الكتابة ⏭', score: 'الجولة الجاية ⏭' };
     /** «الجولة 2 من 3» (لو المباراة أكثر من جولة) */
     function partTxt(G) { return G.parts > 1 ? 'الجولة ' + (G.part + 1) + ' من ' + G.parts : ''; }
 
@@ -1005,8 +1010,9 @@ body.inlobby .vignette { opacity: .6; }
         $('dim').classList.toggle('on', turnK);
         $('mini').classList.toggle('hide', !turnK);
         if (turnK) {
-            $('miniTxt').textContent = (G.parts > 1 ? partTxt(G) + ' · ' : '') + (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + 'الدفعة ' + (G.batch + 1) + '/' + G.batches;
-            var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (mi < G.batch || (mi === G.batch && k === 'show') ? 'done' : mi === G.batch ? 'on' : '') + '"></i>';
+            $('miniTxt').textContent = (G.parts > 1 ? partTxt(G) + ' · ' : '') + (G.rounds > 1 ? 'التلميح ' + (G.round + 1) + '/' + G.rounds + ' · ' : 'التلميحات ') + (k === 'write' ? 'الكل يكتب' : 'الدفعة ' + (G.batch + 1) + '/' + G.batches);
+            // الكتابة للكل مع بعض، وبعدها النقاط = دفعات الكشف
+            var md = ''; for (var mi = 0; mi < (G.batches > 10 ? 0 : G.batches); mi++) md += '<i class="' + (k === 'show' && mi < G.batch ? 'done' : k === 'show' && mi === G.batch ? 'on' : '') + '"></i>';
             setHTML($('miniDots'), md);
         }
         var voters = G.players.filter(function (p) { return !p.left; }), votedN = voters.filter(function (p) { return p.voted; }).length;
@@ -1053,7 +1059,8 @@ body.inlobby .vignette { opacity: .6; }
         showSfx(G, k, el);
         $('spotv').classList.remove('on');
         // شريط الدفعة
-        var batch = G.players.filter(function (p) { return p.batch === G.batch; });
+        // وقت الكتابة الكل يكتب بنفس الوقت، ووقت الكشف دفعة دفعة
+        var batch = k === 'write' ? G.players.slice() : G.players.filter(function (p) { return p.batch === G.batch; });
         var showStrip = k === 'write' && batch.length;
         $('strip').classList.toggle('hide', !showStrip);
         if (showStrip) {
@@ -1144,7 +1151,7 @@ body.inlobby .vignette { opacity: .6; }
             el.style.visibility = pos.on ? 'visible' : 'hidden';
         });
     })();
-    // لوحة الدفعة اللي تكتب الحين (بالزاوية تحت): زر ❌ يقصي اللي ما كتب وقت دوره من هالمباراة (يبقى بالغرفة).
+    // لوحة الكتابة (بالزاوية تحت): الكل يكتب بنفس الوقت، وزر ❌ يقصي اللي ما كتب من هالمباراة (يبقى بالغرفة).
     // ضغطة أولى تحوّله «متأكد؟» 3 ثواني، والثانية ترسل drop للخادم
     var dropArm = { id: null, until: 0 };
     function renderTurn(G, k, batch) {
@@ -1155,7 +1162,9 @@ body.inlobby .vignette { opacity: .6; }
         var key = G.stage.seq + '|' + armed + '|' + batch.map(function (p) { return p.id + (p.left ? 'L' : p.sent ? 'S' : ''); }).join(',');
         if ($('turnp').dataset.key === key) return;
         $('turnp').dataset.key = key;
-        $('turnp').innerHTML = '<div class="th">✍️ يكتبون الحين</div>' + batch.map(function (p) {
+        var live = batch.filter(function (p) { return !p.left; });
+        $('turnp').classList.toggle('many', batch.length > 6);
+        $('turnp').innerHTML = '<div class="th">✍️ الكل يكتب تلميحه · أرسل ' + live.filter(function (p) { return p.sent; }).length + ' من ' + live.length + '</div>' + batch.map(function (p) {
             var st = p.left ? (p.dropped ? '❌ انقصى' : 'طلع من الغرفة') : p.sent ? '✓ أرسل' : '✍ يكتب…';
             var btn = p.left || p.sent ? '' : '<button type="button" class="dropb' + (armed === p.id ? ' arm' : '') + '" data-drop="' + esc(p.id) + '" title="إقصاء من المباراة">' + (armed === p.id ? 'متأكد؟' : '✕') + '</button>';
             return '<div class="tr' + (p.left ? ' gone' : p.sent ? ' sent' : '') + '"><span class="av">' + av(p, 30) + '</span><span class="nm"><b>' + esc(p.name) + '</b><small>' + st + '</small></span>' + btn + '</div>';
@@ -1497,7 +1506,8 @@ body.inlobby .vignette { opacity: .6; }
         var dlgOpen = function () { return !!pick && !$('setDlg').classList.contains('hide'); };
         var nameOf = function (id) { var p = (G() ? G().players : (R() ? R().players : [])).filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; };
         var avOf = function (id) { var p = R() ? R().players.filter(function (x) { return x.id === id; })[0] : null; return (p && p.avatar) || ''; };
-        var curBatch = function () { var g = G(); if (!g || g.batch < 0) return []; return g.players.filter(function (p) { return p.batch === g.batch; }); };
+        // وقت الكتابة: الكل يكتب بنفس الوقت. وقت الكشف: الدفعة اللي تنكشف
+        var curBatch = function () { var g = G(); if (!g) return []; if (g.stage.k === 'write') return g.players.slice(); if (g.batch < 0) return []; return g.players.filter(function (p) { return p.batch === g.batch; }); };
         var STAGE = { intro: 'البداية', ready: 'جاهزين؟', deal: 'توزيع الكلمات', write: 'التلميحات', show: 'التلميحات', vote: 'التصويت السري', runoff: 'تصويت فاصل', reveal: 'لحظة الكشف', unmask: 'لحظة الكشف', guess: 'التخمين الأخير', guessed: 'التخمين الأخير', score: 'نتيجة الجولة', over: 'انتهت' };
         function board() {
             var r = R(), g = G();
@@ -1514,7 +1524,10 @@ body.inlobby .vignette { opacity: .6; }
             var cover;
             if (k === 'over') { var res = g.result || {}, w = (res.winners || []).map(nameOf).join('، ');
                 cover = { icon: '🏆', title: w ? 'الفائز: ' + w : 'انتهت المباراة', sub: g.words ? 'الكلمة: ' + g.words.word + ' · كلمة برا السالفة: ' + (g.words.alt || '—') : '', big: true }; }
-            else if (k === 'write' || k === 'show') cover = { icon: '✍️', title: (g.rounds > 1 ? 'التلميح ' + (g.round + 1) + '/' + g.rounds + ' · ' : '') + 'الدفعة ' + (g.batch + 1) + '/' + g.batches,
+            else if (k === 'write') { var wl = curBatch().filter(function (p) { return !p.left; });
+                cover = { icon: '✍️', title: (g.rounds > 1 ? 'التلميح ' + (g.round + 1) + '/' + g.rounds + ' · ' : '') + 'الكل يكتب · أرسل ' + wl.filter(function (p) { return p.sent; }).length + ' من ' + wl.length,
+                sub: 'باقي: ' + (wl.filter(function (p) { return !p.sent; }).map(function (p) { return p.name; }).join('، ') || '—') }; }
+            else if (k === 'show') cover = { icon: '✍️', title: (g.rounds > 1 ? 'التلميح ' + (g.round + 1) + '/' + g.rounds + ' · ' : '') + 'الدفعة ' + (g.batch + 1) + '/' + g.batches,
                 sub: curBatch().map(function (p) { return p.name + ' ' + (p.left ? (p.dropped ? '❌' : '🚪') : k === 'show' ? '«' + (p.hint || '—') + '»' : p.sent ? '✓' : '✍'); }).join(' · ') };
             else if (voting) cover = { icon: '🗳️', title: STAGE[k], sub: 'صوّت ' + voters.filter(function (p) { return p.voted; }).length + ' من ' + voters.length + ' · التصويت سري · الفئة: ' + g.cat };
             else if (k === 'reveal') cover = { icon: '🔍', title: 'لحظة الكشف', sub: g.accused ? 'الأكثر تصويت: ' + nameOf(g.accused) : 'مين برا السالفة؟' };
@@ -1547,7 +1560,7 @@ body.inlobby .vignette { opacity: .6; }
             { names: ['انهاء التصويت', 'إنهاء التصويت'], label: '🔒 إنهاء التصويت', tone: 'danger', when: function () { var k = stg(); return inMatch() && (k === 'vote' || k === 'runoff'); },
               run: function () { $('endVoteBtn').click(); return 'انقفل التصويت'; } },
             { names: ['تخطي', 'تخطى'], get label() { return SKIP[stg()] || 'تخطي'; }, when: function () { return inMatch() && !!SKIP[stg()]; }, run: function () { $('skipBtn').click(); return 'تم'; } },
-            { names: ['اقصاء', 'إقصاء'], args: '<اسم اللاعب>', label: 'إقصاء من المباراة', desc: 'من اللي يكتبون الحين', tone: 'danger', icon: '❌', confirm: 'تقصيه من المباراة كلها؟',
+            { names: ['اقصاء', 'إقصاء'], args: '<اسم اللاعب>', label: 'إقصاء من المباراة', desc: 'من اللي ما أرسلوا تلميحهم', tone: 'danger', icon: '❌', confirm: 'تقصيه من المباراة كلها؟',
               when: function () { return inMatch() && stg() === 'write' && curBatch().some(function (p) { return !p.left && !p.sent; }); },
               pick: function () { return curBatch().filter(function (p) { return !p.left && !p.sent; }).map(function (p) { return p.name; }); },
               run: function (a) { var q = RC.norm(a), L = curBatch().filter(function (p) { return !p.left && !p.sent; }), p = L.filter(function (x) { return RC.norm(x.name) === q; })[0] || L.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
