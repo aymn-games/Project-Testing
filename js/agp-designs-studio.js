@@ -1,5 +1,10 @@
 /**
- * AGP DESIGNS STUDIO — منطق صفحة admin-designs.html (رفع التصاميم، أدمن فقط).
+ * AGP DESIGNS STUDIO — منطق صفحة admin-designs.html (رفع التصاميم).
+ *
+ * تفتحها: الأدمن (لوحة الأدمن ← «التصاميم»)، أو صاحب صلاحية 'upload_designs'
+ * (المصمّم — من بروفايله ← «الصلاحيات»). المصمّم: اللي يرفعه أو يعدّله يروح
+ * «بانتظار الموافقة» لين يوافق الأدمن، ويولّد أكواد لتصاميمه المنشورة بس.
+ * القواعد نفسها بالسيرفر (backend/designs/designs-service.js)، وهنا العرض بس.
  *
  * الخطوات: النوع والاسم ← الصورة (فحص المقاسات) ← تفريغ الخلفية ← الأماكن
  * (محرّر سحب) ← الصوت (ملف أو من فيديو) ← المؤثرات ← معاينة حقيقية ← حفظ.
@@ -45,7 +50,10 @@
     };
     var MAX_SOUND_SEC = 12;
     var ERR = {
-        forbidden: 'هذي الصفحة للأدمن بس.',
+        forbidden: 'هذي الصفحة للأدمن أو لأصحاب صلاحية «رفع التصاميم».',
+        not_approved: 'التصميم لازم ينشر (يوافق عليه الأدمن) قبل الأكواد.',
+        nothing_pending: 'ما فيه شي ينتظر الموافقة بهالتصميم.',
+        invalid_count: 'العدد لازم يكون من 1 إلى 500.',
         uploads_not_configured: 'رفع الملفات مو مفعّل بالسيرفر (إعدادات Cloudinary ناقصة على Render).',
         file_type_not_allowed: 'نوع الملف مو مسموح.',
         file_too_large: 'الملف أكبر من الحد المسموح.',
@@ -63,8 +71,10 @@
      * الحالة
      * ------------------------------------------------------------------ */
     var S = {
-        view: 'new',
+        view: 'new',        // new | list | pending
         designs: [],
+        isAdmin: false,
+        codes: null,        // لوحة أكواد تصميم واحد {id, list, out, busy}
         configured: true,
         kind: 'elim',
         name: '',
@@ -754,8 +764,10 @@
             S.img.file = null; S.img.remoteUrl = r.design.imageUrl;
             if (S.sound) { S.sound.blob = null; S.sound.remoteUrl = r.design.soundUrl; }
             S.editingId = r.design.id;
-            toast((body_isNew() ? 'انرفع التصميم وصار بالموقع ✓' : 'انحفظ التعديل ✓'));
-            loadList().then(function () { S.view = 'list'; S.highlight = r.design.id; render(); });
+            toast(r.pending
+                ? (body_isNew() ? 'انرسل للأدمن ✓ — يطلع بالموقع بعد الموافقة' : 'انحفظ وانرسل للأدمن ✓ — يطلع بعد الموافقة')
+                : (body_isNew() ? 'انرفع التصميم وصار بالموقع ✓' : 'انحفظ التعديل ✓'));
+            loadList().then(function () { S.view = r.pending ? 'pending' : 'list'; S.highlight = r.design.id; render(); });
         }).catch(function (e) {
             S.busy = false; S.status = '';
             toast((e && e.message) || 'تعذّر الحفظ.', true);
@@ -775,6 +787,10 @@
     }
 
     function editDesign(d) {
+        // فيه تعديل ينتظر الموافقة؟ نكمل عليه هو (المصمّم يكمل تعديله، والأدمن
+        // يراجعه — وحفظ الأدمن ينشره على طول).
+        if (d.pending) d = Object.assign({}, d.pending, { id: d.id });
+        S.codes = null;
         resetNew(d.kind);
         S.editingId = d.id; S.name = d.nameAr;
         var L = d.layout || {};
@@ -797,6 +813,7 @@
 
     function removeDesign(d) {
         if (!window.confirm('تحذف «' + d.nameAr + '» نهائياً؟')) return;
+        if (S.codes && S.codes.id === d.id) S.codes = null;
         api('/api/admin/designs/delete', { id: d.id }).then(function (r) {
             if (!r || !r.success) { toast(err(r), true); return; }
             toast('انحذف ✓');
@@ -805,10 +822,54 @@
         });
     }
 
+    function isPending(d) { return d.status !== 'approved' || Boolean(d.pending); }
+
+    function review(d, ok) {
+        var note = '';
+        if (!ok) {
+            note = window.prompt('سبب الرفض (يطلع للمصمّم — اختياري):', '');
+            if (note === null) return;
+        }
+        api('/api/admin/designs/' + (ok ? 'approve' : 'reject'), { id: d.id, note: note }).then(function (r) {
+            if (!r || !r.success) { toast(err(r), true); return; }
+            toast(ok ? 'انتشر ✓ — صار بالموقع' : 'انرفض ✓');
+            loadList().then(render);
+        });
+    }
+
+    function openCodes(d) {
+        if (S.codes && S.codes.id === d.id) { S.codes = null; render(); return; }
+        S.codes = { id: d.id, list: null, out: [], busy: false };
+        render();
+        loadCodes();
+    }
+    function loadCodes() {
+        var c = S.codes;
+        if (!c) return;
+        api('/api/admin/designs/codes?id=' + encodeURIComponent(c.id)).then(function (r) {
+            if (S.codes !== c) return;
+            if (!r || !r.success) { toast(err(r), true); c.list = []; } else c.list = r.codes || [];
+            render();
+        });
+    }
+    function generateCodes(count, note) {
+        var c = S.codes;
+        if (!c || c.busy) return;
+        c.busy = true; render();
+        api('/api/admin/designs/codes', { id: c.id, count: count, note: note }).then(function (r) {
+            c.busy = false;
+            if (!r || !r.success) { toast(err(r), true); render(); return; }
+            c.out = r.codes || [];
+            toast('انولّد ' + c.out.length + ' كود ✓');
+            loadCodes();
+        });
+    }
+
     function loadList() {
         return api('/api/admin/designs').then(function (r) {
             if (!r || !r.success) return r;
             S.designs = r.designs || [];
+            S.isAdmin = Boolean(r.isAdmin);
             S.configured = r.uploadsConfigured !== false;
             return r;
         });
@@ -866,15 +927,20 @@
         app.innerHTML = '';
         refs = {};
         app.appendChild(h('div', null, [
+            S.standalone ? h('a', { class: 'btn sm', href: 'profile.html', text: '→ رجوع للبروفايل', style: 'margin-bottom:12px' }) : null,
             h('h1', { text: 'رفع التصاميم' }),
-            h('p', { class: 'lead', text: 'ارفع إطار أو بطاقة إقصاء أو بطاقة فوز، وجهّزها هنا (تفريغ، مقاسات، أماكن، صوت، مؤثرات). «نشر» يخليها بالموقع على طول، وبعدها تمنحها أو تولّد لها أكواد استرداد من الأدمن.' })
+            h('p', { class: 'lead', text: S.isAdmin
+                ? 'ارفع إطار أو بطاقة إقصاء أو بطاقة فوز، وجهّزها هنا (تفريغ، مقاسات، أماكن، صوت، مؤثرات). «نشر» يخليها بالموقع على طول، وبعدها تمنحها أو تولّد لها أكواد استرداد من الأدمن. اللي يرفعه أصحاب الصلاحية يوصلك بـ«بانتظار الموافقة».'
+                : 'ارفع إطار أو بطاقة إقصاء أو بطاقة فوز، وجهّزها هنا (تفريغ، مقاسات، أماكن، صوت، مؤثرات). اللي ترفعه أو تعدّله يوصل للأدمن، ويطلع بالموقع بعد موافقته. بعد النشر تقدر تولّد أكواد استرداد لتصاميمك من «أكواد».' })
         ]));
+        var pendingCount = S.designs.filter(isPending).length;
         app.appendChild(h('div', { class: 'tabs', role: 'tablist' }, [
             h('button', { type: 'button', class: S.view === 'new' ? 'on' : '', text: S.editingId ? 'تعديل تصميم' : 'تصميم جديد', onclick: function () { S.view = 'new'; render(); } }),
-            h('button', { type: 'button', class: S.view === 'list' ? 'on' : '', text: 'التصاميم المرفوعة (' + S.designs.length + ')', onclick: function () { S.view = 'list'; render(); } })
+            h('button', { type: 'button', class: S.view === 'list' ? 'on' : '', text: 'التصاميم المرفوعة (' + S.designs.length + ')', onclick: function () { S.view = 'list'; render(); } }),
+            h('button', { type: 'button', class: S.view === 'pending' ? 'on' : '', text: 'بانتظار الموافقة (' + pendingCount + ')', onclick: function () { S.view = 'pending'; render(); } })
         ]));
         if (!S.configured) app.appendChild(h('div', { class: 'chk warn' }, [h('span', { class: 'i', text: '⚠' }), h('span', { class: 't', text: ERR.uploads_not_configured })]));
-        if (S.view === 'list') { app.appendChild(listView()); return; }
+        if (S.view === 'list' || S.view === 'pending') { app.appendChild(listView(S.view === 'pending')); return; }
 
         var left = h('div', { class: 'stack' }, [kindCard(), promptsCard(), imageCard()]);
         if (S.img) {
@@ -1205,7 +1271,7 @@
 
     function saveBar() {
         refs.status = h('div', { class: 'st' });
-        refs.save = h('button', { type: 'button', class: 'btn primary', text: S.editingId ? 'حفظ التعديل' : 'نشر التصميم', onclick: save });
+        refs.save = h('button', { type: 'button', class: 'btn primary', text: S.isAdmin ? (S.editingId ? 'حفظ التعديل' : 'نشر التصميم') : (S.editingId ? 'إرسال التعديل للموافقة' : 'إرسال للموافقة'), onclick: save });
         var bar = h('div', { class: 'savebar' }, [h('div', { class: 'in' }, [
             refs.status,
             h('div', { class: 'btns' }, [
@@ -1217,26 +1283,92 @@
         return bar;
     }
     function renderStatus() {
-        if (refs.status) refs.status.textContent = S.status || (S.img ? (S.editingId ? 'تعديل «' + S.name + '»' : 'جاهز للنشر — راجع المعاينة') : 'ابدأ باختيار النوع ورفع الصورة');
+        if (refs.status) refs.status.textContent = S.status || (S.img ? (S.editingId ? 'تعديل «' + S.name + '»' : (S.isAdmin ? 'جاهز للنشر — راجع المعاينة' : 'جاهز — راجع المعاينة وأرسله للأدمن')) : 'ابدأ باختيار النوع ورفع الصورة');
         if (refs.save) refs.save.disabled = S.busy || !S.img;
     }
 
-    function listView() {
-        if (!S.designs.length) return h('div', { class: 'empty', text: 'ما فيه تصاميم مرفوعة لين الحين.' });
-        return h('div', { class: 'items' }, S.designs.map(function (d) {
-            var u = d.usage || {};
-            var meta = [KINDS[d.kind] ? KINDS[d.kind].label : d.kind, d.width + '×' + d.height, d.soundUrl ? 'فيه صوت' : null,
-                (d.effects && (d.effects.glow || d.effects.shine || d.effects.butterflies)) ? 'مؤثرات' : null].filter(Boolean).join(' · ');
-            var use = 'يملكه ' + (u.owners || 0) + ' · أكواد ' + (u.codes || 0) + (u.bundles ? ' · باكجات ' + u.bundles : '');
-            return h('div', { class: 'item', style: S.highlight === d.id ? 'border-color:var(--accent-2)' : null }, [
-                h('div', { class: 'art checker' }, h('img', { src: d.imageUrl, alt: '', loading: 'lazy' })),
-                h('div', null, [h('div', { class: 'name', text: d.nameAr }), h('div', { class: 'meta', text: meta }), h('div', { class: 'meta', text: use })]),
-                h('div', { class: 'btns' }, [
-                    h('button', { type: 'button', class: 'btn sm', text: 'تعديل', onclick: function () { editDesign(d); } }),
-                    h('a', { class: 'btn sm', href: 'admin.html#codes', target: '_top', text: 'أكواد' }),
-                    h('a', { class: 'btn sm', href: 'admin.html#' + (d.kind === 'frame' ? 'grant' : d.kind), target: '_top', text: 'منح' }),
-                    (u.owners || u.codes || u.bundles) ? null : h('button', { type: 'button', class: 'btn sm danger', text: 'حذف', onclick: function () { removeDesign(d); } })
+    var STATUS = {
+        approved: { t: 'منشور', c: '#7ee0a6', bg: '#16221b' },
+        pending: { t: 'بانتظار الموافقة', c: '#f5c26b', bg: '#2a2214' },
+        rejected: { t: 'مرفوض', c: '#f08aa0', bg: '#2a141a' }
+    };
+    function statusPill(d) {
+        var st = STATUS[d.status] || STATUS.approved;
+        var out = [h('span', { class: 'pill', style: 'color:' + st.c + ';background:' + st.bg, text: st.t })];
+        if (d.pending) out.push(h('span', { class: 'pill', style: 'color:#f5c26b;background:#2a2214', text: 'تعديل بانتظار الموافقة' }));
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' }, out);
+    }
+
+    function codesPanel(d) {
+        var c = S.codes;
+        var count = h('input', { type: 'number', min: '1', max: '500', value: '10', style: 'width:90px' });
+        var note = h('input', { type: 'text', maxlength: '120', placeholder: 'ملاحظة (اختياري)', style: 'flex:1;min-width:140px' });
+        var kids = [
+            h('div', { class: 'row' }, [
+                h('span', { class: 'lbl', text: 'توليد أكواد' }),
+                h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end' }, [
+                    note, count,
+                    h('button', { type: 'button', class: 'btn sm primary', disabled: c.busy ? 'disabled' : null, text: c.busy ? '…' : 'ولّد', onclick: function () { generateCodes(Number(count.value), note.value); } })
                 ])
+            ])
+        ];
+        if (c.out.length) {
+            kids.push(h('div', { class: 'row' }, [
+                h('span', { class: 'lbl', text: 'الأكواد الجديدة (' + c.out.length + ')' }),
+                h('button', { type: 'button', class: 'btn sm', text: 'نسخ الكل', onclick: function () { copyText(c.out.join('\n')); } })
+            ]));
+            kids.push(h('textarea', { readonly: 'readonly', rows: String(Math.min(8, c.out.length)), style: 'width:100%;direction:ltr;font-family:monospace', text: c.out.join('\n') }));
+        }
+        if (!c.list) kids.push(h('div', { class: 'meta', text: 'أحمّل الأكواد…' }));
+        else {
+            var free = c.list.filter(function (x) { return !x.redeemedAt && !x.burnedAt; });
+            kids.push(h('div', { class: 'row' }, [
+                h('span', { class: 'lbl', text: 'كل الأكواد: ' + c.list.length + ' · استُخدم ' + c.list.filter(function (x) { return x.redeemedAt; }).length + ' · متاح ' + free.length }),
+                free.length ? h('button', { type: 'button', class: 'btn sm', text: 'نسخ المتاح', onclick: function () { copyText(free.map(function (x) { return x.code; }).join('\n')); } }) : null
+            ]));
+        }
+        return h('div', { style: 'grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)' }, kids);
+    }
+
+    function listView(onlyPending) {
+        var rows = onlyPending ? S.designs.filter(isPending) : S.designs;
+        if (!rows.length) return h('div', { class: 'empty', text: onlyPending ? 'ما فيه شي ينتظر الموافقة.' : 'ما فيه تصاميم مرفوعة لين الحين.' });
+        return h('div', { class: 'items' }, rows.map(function (d) {
+            var u = d.usage || {};
+            var shown = d.pending || d;
+            var meta = [KINDS[d.kind] ? KINDS[d.kind].label : d.kind, shown.width + '×' + shown.height, shown.soundUrl ? 'فيه صوت' : null,
+                (shown.effects && (shown.effects.glow || shown.effects.shine || shown.effects.butterflies)) ? 'مؤثرات' : null].filter(Boolean).join(' · ');
+            var use = 'يملكه ' + (u.owners || 0) + ' · أكواد ' + (u.codes || 0) + (u.bundles ? ' · باكجات ' + u.bundles : '');
+            var who = [d.createdByName ? 'رفعه ' + d.createdByName + (d.mine ? ' (أنت)' : '') : null,
+                d.pending && d.patchByName ? 'التعديل من ' + d.patchByName : null].filter(Boolean).join(' · ');
+            var approved = d.status === 'approved';
+            var canDelete = S.isAdmin ? !(u.owners || u.codes || u.bundles) : !approved;
+            var btns = [
+                h('button', { type: 'button', class: 'btn sm', text: d.pending ? (S.isAdmin ? 'مراجعة التعديل' : 'تعديل') : 'تعديل', onclick: function () { editDesign(d); } })
+            ];
+            if (S.isAdmin && isPending(d)) {
+                btns.push(h('button', { type: 'button', class: 'btn sm primary', text: d.pending ? 'موافقة على التعديل' : 'موافقة ونشر', onclick: function () { review(d, true); } }));
+                btns.push(h('button', { type: 'button', class: 'btn sm danger', text: 'رفض', onclick: function () { review(d, false); } }));
+            }
+            if (approved && S.isAdmin) {
+                btns.push(h('a', { class: 'btn sm', href: 'admin.html#codes', target: '_top', text: 'أكواد' }));
+                btns.push(h('a', { class: 'btn sm', href: 'admin.html#' + (d.kind === 'frame' ? 'grant' : d.kind), target: '_top', text: 'منح' }));
+            } else if (approved && d.mine) {
+                btns.push(h('button', { type: 'button', class: 'btn sm', text: 'أكواد', onclick: function () { openCodes(d); } }));
+            }
+            if (canDelete) btns.push(h('button', { type: 'button', class: 'btn sm danger', text: 'حذف', onclick: function () { removeDesign(d); } }));
+            return h('div', { class: 'item', style: S.highlight === d.id ? 'border-color:var(--accent-2)' : null }, [
+                h('div', { class: 'art checker' }, h('img', { src: shown.imageUrl, alt: '', loading: 'lazy' })),
+                h('div', null, [
+                    h('div', { class: 'name', text: shown.nameAr + (d.pending && d.pending.nameAr !== d.nameAr ? ' (كان: ' + d.nameAr + ')' : '') }),
+                    h('div', { class: 'meta', text: meta }),
+                    approved ? h('div', { class: 'meta', text: use }) : null,
+                    who ? h('div', { class: 'meta', text: who }) : null,
+                    statusPill(d),
+                    d.reviewNote ? h('div', { class: 'meta', style: 'color:var(--bad)', text: 'ملاحظة الأدمن: ' + d.reviewNote }) : null
+                ]),
+                h('div', { class: 'btns' }, btns),
+                S.codes && S.codes.id === d.id ? codesPanel(d) : null
             ]);
         }));
     }
@@ -1245,10 +1377,14 @@
      * البداية
      * ------------------------------------------------------------------ */
     function gate(text) { app.innerHTML = ''; app.appendChild(h('div', { class: 'gate', text: text })); }
-    if (!A || !A.getToken()) { gate('سجّل دخول بحساب أدمن أول.'); return; }
+    if (!A || !A.getToken()) { gate('سجّل دخول أول.'); return; }
+    var params = new URLSearchParams(location.search);
     loadList().then(function (r) {
-        if (!r || !r.success) { gate(r && r.__httpStatus === 403 ? ERR.forbidden : 'تعذّر التحميل — تأكد إنك داخل بحساب أدمن.'); return; }
+        if (!r || !r.success) { gate(r && r.__httpStatus === 403 ? ERR.forbidden : 'تعذّر التحميل — تأكد إنك داخل بحسابك.'); return; }
         resetNew('elim');
+        if (params.get('view') === 'pending') S.view = 'pending';
+        // المصمّم يفتحها من بروفايله (برا لوحة الأدمن): رابط يرجعه.
+        S.standalone = !params.get('embed');
         render();
     }, function () { gate('تعذّر الاتصال بالسيرفر.'); });
 }());

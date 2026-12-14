@@ -10,6 +10,15 @@
  * - البطاقة المرفوعة مفتاحها 'up-<id>'، وتنضاف لكتالوج بطاقات الإقصاء/الفوز
  *   بـcollectibles-service.js كـ«منح محدود» (ما تطلع بالمتجر).
  *
+ * المصمّمين (صلاحية 'upload_designs' يمنحها الأدمن يدوياً من «منح الصلاحيات»):
+ * - يشوفون كل التصاميم ويعدّلونها، بس أي شي يرفعونه أو يعدّلونه ما يطلع
+ *   بالموقع إلا بعد موافقة الأدمن:
+ *   · تصميم جديد ينحفظ status='pending' (ما يطلع بالكتالوج ولا بالقوالب).
+ *   · تعديل تصميم منشور ينحفظ بـpending_patch، والنسخة المنشورة تبقى لين يوافق.
+ * - يحذفون بس التصاميم اللي ما انتشرت (بانتظار الموافقة/مرفوضة).
+ * - يولّدون أكواد استرداد للتصاميم المنشورة اللي رفعوها هم بس.
+ * الأدمن: كل شي يرفعه أو يعدّله ينشر على طول (مثل قبل).
+ *
  * toTemplate() يحوّل التصميم لنفس صيغة القوالب المكتوبة بالكود في
  * js/agp-player-card.js (FRAME_TEMPLATES) وjs/agp-elim-card.js وjs/agp-win-card.js
  * (CARD_TEMPLATES)، فالعرض بالألعاب يستخدم نفس الكود الموجود.
@@ -52,6 +61,16 @@ db.exec(
   ' created_at INTEGER NOT NULL,' +
   ' updated_at INTEGER NOT NULL)'
 );
+// أعمدة الموافقة (تنضاف للجدول القديم). التصاميم القديمة كلها منشورة.
+(function migrate() {
+  var cols = db.prepare('PRAGMA table_info(uploaded_designs)').all().map(function (c) { return c.name; });
+  if (cols.indexOf('status') === -1) db.exec("ALTER TABLE uploaded_designs ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'");
+  if (cols.indexOf('pending_patch') === -1) db.exec('ALTER TABLE uploaded_designs ADD COLUMN pending_patch TEXT');
+  if (cols.indexOf('review_note') === -1) db.exec('ALTER TABLE uploaded_designs ADD COLUMN review_note TEXT');
+  if (cols.indexOf('patch_by') === -1) db.exec('ALTER TABLE uploaded_designs ADD COLUMN patch_by INTEGER');
+}());
+
+var PERMISSION = 'upload_designs';
 
 function now() { return Date.now(); }
 
@@ -68,9 +87,10 @@ function all() {
 function invalidate() { _cache = null; }
 
 function parseRow(row) {
-  var layout = {}, effects = {};
+  var layout = {}, effects = {}, patch = null;
   try { layout = JSON.parse(row.layout) || {}; } catch (e) { layout = {}; }
   try { effects = JSON.parse(row.effects) || {}; } catch (e) { effects = {}; }
+  try { patch = row.pending_patch ? JSON.parse(row.pending_patch) : null; } catch (e) { patch = null; }
   return {
     id: row.id,
     kind: row.kind,
@@ -82,6 +102,11 @@ function parseRow(row) {
     layout: layout,
     effects: effects,
     customFrameId: row.custom_frame_id || null,
+    status: row.status || 'approved',
+    pendingPatch: patch,
+    patchBy: row.patch_by || null,
+    reviewNote: row.review_note || null,
+    createdBy: row.created_by || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -258,18 +283,21 @@ function toTemplate(d) {
  * القراءة — للكتالوج والألعاب
  * ---------------------------------------------------------------------- */
 
+// اللي يطلع بالموقع: المنشور بس (بنسخته المنشورة، مو التعديل اللي ينتظر).
+function live() { return all().filter(function (d) { return d.status === 'approved'; }); }
+
 function list() { return all().map(function (d) { return Object.assign({ template: toTemplate(d), cardKey: d.kind === 'frame' ? null : cardKey(d) }, d); }); }
 
 function byCardKey(kind, key) {
   var m = /^up-(\d+)$/.exec(String(key || ''));
   if (!m) return null;
   var id = Number(m[1]);
-  return all().filter(function (d) { return d.id === id && d.kind === kind; })[0] || null;
+  return live().filter(function (d) { return d.id === id && d.kind === kind; })[0] || null;
 }
 
 /** بطاقات مرفوعة بصيغة كتالوج collectibles (key/displayNameAr/imageFilename/limited). */
 function catalogEntries(kind) {
-  return all().filter(function (d) { return d.kind === kind; }).map(function (d) {
+  return live().filter(function (d) { return d.kind === kind; }).map(function (d) {
     return { key: cardKey(d), displayNameAr: d.nameAr, imageFilename: d.imageUrl, limited: true, uploaded: true };
   });
 }
@@ -283,7 +311,7 @@ function cardTemplate(kind, key) {
 /** قالب إطار مرفوع بمعرّف صفه في custom_frames — أو null. */
 function frameTemplateByCustomId(customFrameId) {
   var id = Number(customFrameId);
-  var d = all().filter(function (x) { return x.kind === 'frame' && x.customFrameId === id; })[0];
+  var d = live().filter(function (x) { return x.kind === 'frame' && x.customFrameId === id; })[0];
   return d ? toTemplate(d) : null;
 }
 
@@ -293,7 +321,7 @@ function frameTemplateByCustomId(customFrameId) {
  */
 function publicTemplates() {
   var out = { frames: {}, elim: {}, win: {} };
-  all().forEach(function (d) {
+  live().forEach(function (d) {
     if (d.kind === 'frame') out.frames[d.imageUrl] = toTemplate(d);
     else out[d.kind][cardKey(d)] = toTemplate(d);
   });
@@ -301,8 +329,35 @@ function publicTemplates() {
 }
 
 /* ----------------------------------------------------------------------
- * الإدارة (الأدمن فقط)
+ * الإدارة — الأدمن، أو صاحب صلاحية 'upload_designs' (المصمّم)
  * ---------------------------------------------------------------------- */
+
+/** المستخدم يقدر يدخل صفحة رفع التصاميم؟ (أدمن أو عنده الصلاحية) */
+function canDesign(user) {
+  return Boolean(user) && (user.role === 'admin' || Boolean(user.permissions && user.permissions[PERMISSION]));
+}
+
+// actor = المستخدم كامل {id, role}، أو رقم (= أدمن، للاستدعاءات القديمة والاختبارات).
+function actorOf(user) {
+  if (typeof user === 'number' || typeof user === 'string' || user === undefined || user === null) return { id: Number(user) || null, admin: true };
+  return { id: user.id || null, admin: user.role === 'admin' };
+}
+
+function withTemplate(d) {
+  return Object.assign({ template: toTemplate(d), cardKey: d.kind === 'frame' ? null : cardKey(d) }, d);
+}
+
+function insertCustomFrame(d) {
+  var id = Number(db.prepare('INSERT INTO custom_frames (image_filename, display_name_ar, created_at) VALUES (?, ?, ?)').run(d.imageUrl, d.nameAr, now()).lastInsertRowid);
+  db.prepare('UPDATE uploaded_designs SET custom_frame_id = ? WHERE id = ?').run(id, d.id);
+  return id;
+}
+
+// الإطار المرفوع حصري من البداية (نفس الإطار الحصري اليدوي): ما يطلع
+// بالأكواد الجماعية لين الأدمن يرجّعه بنفسه. require متأخر = بدون اعتماد دائري.
+function excludeFrame(customFrameId) {
+  if (customFrameId) require('../collectibles/collectibles-service').excludeFromChoiceCodes('custom', customFrameId);
+}
 
 function uploadSignature(input) {
   if (!(config.cloudinaryCloudName && config.cloudinaryApiKey && config.cloudinaryApiSecret)) return { success: false, error: 'uploads_not_configured' };
@@ -335,47 +390,128 @@ function getById(id) {
   return all().filter(function (d) { return d.id === id; })[0] || null;
 }
 
-function create(input, adminId) {
+/**
+ * رفع تصميم جديد. الأدمن: ينشر على طول. المصمّم: ينحفظ «بانتظار الموافقة».
+ * صف custom_frames للإطار ينضاف بس لما ينشر (فالإطار المعلّق ما يطلع بأي قائمة).
+ */
+function create(input, user) {
+  var who = actorOf(user);
   var v = validate(input, null);
   if (v.error) return { success: false, error: v.error };
   var t = now();
   var id = db.transaction(function () {
-    var customId = null;
-    if (v.kind === 'frame') {
-      customId = Number(db.prepare('INSERT INTO custom_frames (image_filename, display_name_ar, created_at) VALUES (?, ?, ?)').run(v.imageUrl, v.name, t).lastInsertRowid);
-    }
-    return Number(db.prepare(
-      'INSERT INTO uploaded_designs (kind, name_ar, image_url, sound_url, width, height, layout, effects, custom_frame_id, created_by, created_at, updated_at) ' +
+    var newId = Number(db.prepare(
+      'INSERT INTO uploaded_designs (kind, name_ar, image_url, sound_url, width, height, layout, effects, created_by, status, created_at, updated_at) ' +
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(v.kind, v.name, v.imageUrl, v.soundUrl, v.W, v.H, JSON.stringify(v.layout), JSON.stringify(v.effects), customId, adminId || null, t, t).lastInsertRowid);
+    ).run(v.kind, v.name, v.imageUrl, v.soundUrl, v.W, v.H, JSON.stringify(v.layout), JSON.stringify(v.effects), who.id, who.admin ? 'approved' : 'pending', t, t).lastInsertRowid);
+    if (who.admin && v.kind === 'frame') insertCustomFrame({ id: newId, imageUrl: v.imageUrl, nameAr: v.name });
+    return newId;
   })();
   invalidate();
-  var created = getById(id);
-  // الإطار المرفوع حصري من البداية (نفس الإطار الحصري اليدوي): ما يطلع
-  // بالأكواد الجماعية لين الأدمن يرجّعه بنفسه. require متأخر = بدون اعتماد دائري.
-  if (created.customFrameId) require('../collectibles/collectibles-service').excludeFromChoiceCodes('custom', created.customFrameId);
-  logger.log('Designs: admin ' + adminId + ' uploaded ' + v.kind + ' design #' + id);
   var d = getById(id);
-  return { success: true, design: Object.assign({ template: toTemplate(d), cardKey: d.kind === 'frame' ? null : cardKey(d) }, d) };
+  excludeFrame(d.customFrameId);
+  logger.log('Designs: ' + (who.admin ? 'admin ' : 'designer ') + who.id + ' uploaded ' + v.kind + ' design #' + id + (who.admin ? '' : ' (pending)'));
+  return { success: true, pending: !who.admin, design: withTemplate(d) };
 }
 
-function update(input, adminId) {
+function writeValues(id, v, customFrameId) {
+  db.prepare('UPDATE uploaded_designs SET name_ar = ?, image_url = ?, sound_url = ?, width = ?, height = ?, layout = ?, effects = ?, updated_at = ? WHERE id = ?')
+    .run(v.name, v.imageUrl, v.soundUrl, v.W, v.H, JSON.stringify(v.layout), JSON.stringify(v.effects), now(), id);
+  if (customFrameId) {
+    db.prepare('UPDATE custom_frames SET image_filename = ?, display_name_ar = ? WHERE id = ?').run(v.imageUrl, v.name, customFrameId);
+  }
+}
+
+/**
+ * تعديل تصميم.
+ * - الأدمن: يتطبّق على طول (ويلغي أي تعديل معلّق للمصمّم على نفس التصميم).
+ * - المصمّم على تصميم منشور: ينحفظ كتعديل معلّق، والمنشور يبقى زي ما هو.
+ * - المصمّم على تصميم ما انتشر: يتطبّق ويرجع «بانتظار الموافقة».
+ */
+function update(input, user) {
+  var who = actorOf(user);
   input = input || {};
   var existing = getById(input.id);
   if (!existing) return { success: false, error: 'not_found' };
-  var v = validate(input, existing);
+  // المصمّم يكمل على تعديله المعلّق نفسه (مو على النسخة المنشورة).
+  var base = (!who.admin && existing.pendingPatch) ? Object.assign({}, existing, patchAsDesign(existing.pendingPatch)) : existing;
+  var v = validate(input, base);
   if (v.error) return { success: false, error: v.error };
+  var pending = false;
   db.transaction(function () {
-    db.prepare('UPDATE uploaded_designs SET name_ar = ?, image_url = ?, sound_url = ?, width = ?, height = ?, layout = ?, effects = ?, updated_at = ? WHERE id = ?')
-      .run(v.name, v.imageUrl, v.soundUrl, v.W, v.H, JSON.stringify(v.layout), JSON.stringify(v.effects), now(), existing.id);
-    if (existing.customFrameId) {
-      db.prepare('UPDATE custom_frames SET image_filename = ?, display_name_ar = ? WHERE id = ?').run(v.imageUrl, v.name, existing.customFrameId);
+    if (who.admin) {
+      writeValues(existing.id, v, existing.customFrameId);
+      db.prepare('UPDATE uploaded_designs SET pending_patch = NULL, patch_by = NULL WHERE id = ?').run(existing.id);
+    } else if (existing.status === 'approved') {
+      pending = true;
+      db.prepare('UPDATE uploaded_designs SET pending_patch = ?, patch_by = ?, review_note = NULL WHERE id = ?').run(JSON.stringify(v), who.id, existing.id);
+    } else {
+      pending = true;
+      writeValues(existing.id, v, null);
+      db.prepare("UPDATE uploaded_designs SET status = 'pending', review_note = NULL WHERE id = ?").run(existing.id);
     }
   })();
   invalidate();
-  logger.log('Designs: admin ' + adminId + ' updated design #' + existing.id);
-  var d = getById(existing.id);
-  return { success: true, design: Object.assign({ template: toTemplate(d), cardKey: d.kind === 'frame' ? null : cardKey(d) }, d) };
+  logger.log('Designs: ' + (who.admin ? 'admin ' : 'designer ') + who.id + ' updated design #' + existing.id + (pending ? ' (pending)' : ''));
+  return { success: true, pending: pending, design: withTemplate(getById(existing.id)) };
+}
+
+// التعديل المعلّق محفوظ بصيغة validate() — يتحوّل لحقول التصميم.
+function patchAsDesign(p) {
+  return { nameAr: p.name, imageUrl: p.imageUrl, soundUrl: p.soundUrl, width: p.W, height: p.H, layout: p.layout, effects: p.effects };
+}
+
+/**
+ * موافقة الأدمن: تنشر تصميم جديد، و/أو تطبّق التعديل المعلّق على المنشور.
+ */
+function approve(input, user) {
+  var who = actorOf(user);
+  if (!who.admin) return { success: false, error: 'forbidden' };
+  var d = getById(input && input.id);
+  if (!d) return { success: false, error: 'not_found' };
+  if (d.status === 'approved' && !d.pendingPatch) return { success: false, error: 'nothing_pending' };
+  var v = null;
+  if (d.pendingPatch) {
+    // نعيد التحقق وقت الموافقة (القيم انحفظت متحققة، بس الاحتياط ما يضر).
+    v = validate(patchAsDesign(d.pendingPatch), d);
+    if (v.error) return { success: false, error: v.error };
+  }
+  db.transaction(function () {
+    if (v) writeValues(d.id, v, d.customFrameId);
+    db.prepare("UPDATE uploaded_designs SET status = 'approved', pending_patch = NULL, patch_by = NULL, review_note = NULL WHERE id = ?").run(d.id);
+  })();
+  invalidate();
+  var after = getById(d.id);
+  if (after.kind === 'frame' && !after.customFrameId) {
+    insertCustomFrame(after);
+    invalidate();
+    after = getById(d.id);
+    excludeFrame(after.customFrameId);
+  }
+  logger.log('Designs: admin ' + who.id + ' approved design #' + d.id);
+  return { success: true, design: withTemplate(after) };
+}
+
+/**
+ * رفض الأدمن مع ملاحظة اختيارية للمصمّم. التصميم الجديد يصير «مرفوض» (المصمّم
+ * يعدّله ويرجع يرسله)، والتعديل المعلّق ينشال والمنشور يبقى زي ما هو.
+ */
+function reject(input, user) {
+  var who = actorOf(user);
+  if (!who.admin) return { success: false, error: 'forbidden' };
+  var d = getById(input && input.id);
+  if (!d) return { success: false, error: 'not_found' };
+  var note = String((input && input.note) || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 300) || null;
+  if (d.pendingPatch) {
+    db.prepare('UPDATE uploaded_designs SET pending_patch = NULL, patch_by = NULL, review_note = ? WHERE id = ?').run(note, d.id);
+  } else if (d.status === 'pending') {
+    db.prepare("UPDATE uploaded_designs SET status = 'rejected', review_note = ? WHERE id = ?").run(note, d.id);
+  } else {
+    return { success: false, error: 'nothing_pending' };
+  }
+  invalidate();
+  logger.log('Designs: admin ' + who.id + ' rejected design #' + d.id);
+  return { success: true, design: withTemplate(getById(d.id)) };
 }
 
 /** عدد اللي يملكون التصميم — الحذف مسموح بس لو ما أحد يملكه. */
@@ -406,9 +542,12 @@ function usage(d) {
  * الحذف مسموح بس لتصميم ما انستخدم: ما أحد يملكه، وما له أكواد ولا باكج.
  * غير كذا يرجع design_in_use مع الأعداد (والتعديل يبقى متاح دائماً).
  */
-function remove(input, adminId) {
+function remove(input, user) {
+  var who = actorOf(user);
   var d = getById(input && input.id);
   if (!d) return { success: false, error: 'not_found' };
+  // المصمّم يحذف بس اللي ما انتشر.
+  if (!who.admin && d.status === 'approved') return { success: false, error: 'forbidden' };
   var u = usage(d);
   if (u.owners || u.codes || u.bundles) return { success: false, error: 'design_in_use', usage: u };
   db.transaction(function () {
@@ -416,16 +555,82 @@ function remove(input, adminId) {
     if (d.customFrameId) db.prepare('DELETE FROM custom_frames WHERE id = ?').run(d.customFrameId);
   })();
   invalidate();
-  logger.log('Designs: admin ' + adminId + ' deleted design #' + d.id);
+  logger.log('Designs: ' + (who.admin ? 'admin ' : 'designer ') + who.id + ' deleted design #' + d.id);
   return { success: true };
 }
 
-function adminList() {
-  return { success: true, designs: list().map(function (d) { d.usage = usage(d); return d; }), uploadsConfigured: Boolean(config.cloudinaryCloudName && config.cloudinaryApiKey && config.cloudinaryApiSecret) };
+function usernames(ids) {
+  var out = {};
+  ids.filter(Boolean).forEach(function (id) {
+    if (out[id] !== undefined) return;
+    var u = db.prepare('SELECT username, display_name FROM users WHERE id = ?').get(id);
+    out[id] = u ? (u.display_name || u.username) : null;
+  });
+  return out;
+}
+
+function adminList(user) {
+  var who = actorOf(user);
+  var rows = list();
+  var names = usernames(rows.map(function (d) { return d.createdBy; }).concat(rows.map(function (d) { return d.patchBy; })));
+  return {
+    success: true,
+    isAdmin: who.admin,
+    designs: rows.map(function (d) {
+      d.usage = usage(d);
+      d.mine = Boolean(who.id) && d.createdBy === who.id;
+      d.createdByName = d.createdBy ? names[d.createdBy] : null;
+      d.patchByName = d.patchBy ? names[d.patchBy] : null;
+      // التعديل المعلّق بصيغة التصميم (عشان المعاينة والتعديل بالصفحة).
+      d.pending = d.pendingPatch ? withTemplate(Object.assign({}, d, patchAsDesign(d.pendingPatch))) : null;
+      delete d.pendingPatch;
+      return d;
+    }),
+    uploadsConfigured: Boolean(config.cloudinaryCloudName && config.cloudinaryApiKey && config.cloudinaryApiSecret)
+  };
+}
+
+/* ----------------------------------------------------------------------
+ * أكواد الاسترداد — الأدمن لأي تصميم منشور، والمصمّم لتصاميمه هو بس.
+ * نفس جداول أكواد الإطارات/البطاقات وخانة الاسترداد بالبروفايل.
+ * ---------------------------------------------------------------------- */
+
+function codeTarget(input, user) {
+  var who = actorOf(user);
+  var d = getById(input && input.id);
+  if (!d) return { error: 'not_found' };
+  if (!who.admin && d.createdBy !== who.id) return { error: 'forbidden' };
+  if (d.status !== 'approved') return { error: 'not_approved' };
+  return { d: d, who: who };
+}
+
+function generateCodes(input, user) {
+  var t = codeTarget(input, user);
+  if (t.error) return { success: false, error: t.error };
+  var c = require('../collectibles/collectibles-service');
+  var note = String((input && input.note) || '').slice(0, 120);
+  if (!t.who.admin) note = ('مصمّم #' + t.who.id + (note ? ' — ' + note : '')).slice(0, 200);
+  var r = t.d.kind === 'frame'
+    ? c.generateFrameCodes('custom', String(t.d.customFrameId), input.count, note)
+    : c.generateCardCodes(t.d.kind, cardKey(t.d), input.count, note);
+  if (r.success) logger.log('Designs: ' + (t.who.admin ? 'admin ' : 'designer ') + t.who.id + ' generated ' + r.codes.length + ' codes for design #' + t.d.id);
+  return r;
+}
+
+/** أكواد تصميم واحد (الأحدث أولاً) مع حالة الاسترداد. */
+function listCodes(input, user) {
+  var t = codeTarget(input, user);
+  if (t.error) return { success: false, error: t.error };
+  var rows = t.d.kind === 'frame'
+    ? db.prepare("SELECT code, note, created_at, redeemed_at, burned_at FROM frame_codes WHERE frame_type = 'custom' AND frame_ref = ? ORDER BY created_at DESC, code ASC LIMIT 1000").all(String(t.d.customFrameId))
+    : db.prepare('SELECT code, note, created_at, redeemed_at, burned_at FROM card_codes WHERE card_kind = ? AND card_key = ? ORDER BY created_at DESC, code ASC LIMIT 1000').all(t.d.kind, cardKey(t.d));
+  return { success: true, codes: rows.map(function (r) { return { code: r.code, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null }; }) };
 }
 
 module.exports = {
   KINDS: KINDS,
+  PERMISSION: PERMISSION,
+  canDesign: canDesign,
   catalogEntries: catalogEntries,
   cardTemplate: cardTemplate,
   frameTemplateByCustomId: frameTemplateByCustomId,
@@ -435,6 +640,10 @@ module.exports = {
   create: create,
   update: update,
   remove: remove,
+  approve: approve,
+  reject: reject,
+  generateCodes: generateCodes,
+  listCodes: listCodes,
   // للاختبارات
   _toTemplate: toTemplate,
   _invalidate: invalidate

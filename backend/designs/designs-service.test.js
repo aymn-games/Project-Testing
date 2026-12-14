@@ -131,3 +131,76 @@ test('قوالب عامة: الإطارات برابط الصورة والبطا
     assert.equal(w.up.glow, '255,0,0');
   } finally { cleanup(ids, []); }
 });
+
+test('المصمّم (صلاحية upload_designs): يرفع بانتظار الموافقة، وتعديله على المنشور ما يطلع إلا بموافقة الأدمن', function () {
+  var ids = [], users = [];
+  try {
+    var u = makeUser('designer'); users.push(u);
+    var other = makeUser('designer2'); users.push(other);
+    var me = { id: u, role: 'user', permissions: { upload_designs: true } };
+    assert.equal(designs.canDesign(me), true);
+    assert.equal(designs.canDesign({ id: other, role: 'user', permissions: {} }), false);
+    assert.equal(designs.canDesign({ id: 1, role: 'admin', permissions: {} }), true);
+
+    var r = designs.create(ELIM, me);
+    assert.equal(r.success, true, JSON.stringify(r));
+    assert.equal(r.pending, true);
+    ids.push(r.design.id);
+    var key = 'up-' + r.design.id;
+    assert.ok(!collectibles.getElimCardCatalog().some(function (c) { return c.key === key; }), 'المعلّق ما يطلع بالكتالوج');
+    assert.ok(!designs.publicTemplates().elim[key], 'ولا بالقوالب العامة');
+    assert.equal(designs.generateCodes({ id: r.design.id, count: 1 }, me).error, 'not_approved');
+    assert.equal(designs.approve({ id: r.design.id }, me).error, 'forbidden');
+
+    // رفض ثم تعديل = يرجع بانتظار الموافقة
+    assert.equal(designs.reject({ id: r.design.id, note: 'كبّر الدوائر' }, 1).design.status, 'rejected');
+    var again = designs.update({ id: r.design.id, nameAr: 'بعد التعديل' }, me);
+    assert.equal(again.design.status, 'pending');
+    assert.equal(again.design.reviewNote, null);
+
+    assert.equal(designs.approve({ id: r.design.id }, 1).success, true);
+    assert.ok(collectibles.getElimCardCatalog().some(function (c) { return c.key === key; }), 'بعد الموافقة يطلع');
+
+    // تعديل المصمّم على المنشور: معلّق، والمنشور ما يتغيّر
+    var up = designs.update({ id: r.design.id, nameAr: 'اسم جديد', effects: { glow: null, shine: false, butterflies: true } }, me);
+    assert.equal(up.pending, true);
+    assert.equal(designs.cardTemplate('elim', key).up.butterflies, null, 'المنشور ما تغيّر');
+    var listed = designs.adminList(me).designs.filter(function (d) { return d.id === r.design.id; })[0];
+    assert.equal(listed.pending.nameAr, 'اسم جديد');
+    assert.equal(listed.mine, true);
+    assert.equal(designs.remove({ id: r.design.id }, me).error, 'forbidden', 'المنشور ما يحذفه المصمّم');
+    assert.equal(designs.approve({ id: r.design.id }, 1).success, true);
+    assert.ok(designs.cardTemplate('elim', key).up.butterflies, 'بعد الموافقة تطبّق التعديل');
+    assert.equal(collectibles.getElimCardCatalog().filter(function (c) { return c.key === key; })[0].displayNameAr, 'اسم جديد');
+
+    // الأكواد: صاحب التصميم بس
+    var codes = designs.generateCodes({ id: r.design.id, count: 2 }, me);
+    assert.equal(codes.success, true, JSON.stringify(codes));
+    assert.equal(codes.codes.length, 2);
+    assert.equal(designs.listCodes({ id: r.design.id }, me).codes.length, 2);
+    assert.equal(designs.generateCodes({ id: r.design.id, count: 1 }, { id: other, role: 'user', permissions: { upload_designs: true } }).error, 'forbidden');
+    db.prepare('DELETE FROM card_codes WHERE card_key = ?').run(key);
+  } finally {
+    cleanup(ids, users);
+  }
+});
+
+test('إطار المصمّم: صف custom_frames ينضاف بس بعد الموافقة', function () {
+  var ids = [], users = [];
+  try {
+    var u = makeUser('fdesigner'); users.push(u);
+    var me = { id: u, role: 'user', permissions: { upload_designs: true } };
+    var r = designs.create({
+      kind: 'frame', nameAr: 'إطار مصمّم', imageUrl: CLOUD + 'image/upload/v1/agp-designs/f.png', width: 1536, height: 1024,
+      layout: { avatar: { x: 100, y: 300, w: 400, h: 400 }, name: { x: 600, y: 450, w: 800, h: 120 } }
+    }, me);
+    assert.equal(r.success, true, JSON.stringify(r));
+    ids.push(r.design.id);
+    assert.equal(r.design.customFrameId, null);
+    var a = designs.approve({ id: r.design.id }, 1);
+    assert.ok(a.design.customFrameId, 'انضاف بعد الموافقة');
+    assert.ok(designs.frameTemplateByCustomId(a.design.customFrameId));
+  } finally {
+    cleanup(ids, users);
+  }
+});
