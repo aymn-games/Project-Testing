@@ -61,6 +61,11 @@
     var u = S.owner ? cachedUser() : null;
     return !!(u && u.permissions && u.permissions.phone_rooms);
   }
+  /** صاحب البروفايل عنده صلاحية «رفع التصاميم» (يمنحها الأدمن يدوياً) — يطلع له قسم «الصلاحيات». */
+  function hasDesignUploads() {
+    var u = S.owner ? cachedUser() : null;
+    return !!(u && u.permissions && u.permissions.upload_designs);
+  }
   /** قسم مقفول لغير الستريمر؟ «الاشتراك» مفتوح كمان لصلاحيتي «تشغيل كامل» و«غرفة الجوالات». */
   function sectionLocked(sec) {
     if (!sec.streamerOnly || isStreamerAccount(S.p)) return false;
@@ -115,6 +120,7 @@
     ticket: '<path d="M4 7.5h16v3a1.8 1.8 0 0 0 0 3.6v2.4H4v-2.4a1.8 1.8 0 0 0 0-3.6z"/><path d="M14 7.5v9" stroke-dasharray="1.6 1.8"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>',
     check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/>',
     users: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17 14.6c2 .5 3.2 2.1 3.6 4.9"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
     crown: '<path d="M4 8.5 8 12l4-6 4 6 4-3.5-1.6 9.5H5.6z"/><path d="M6 20.5h12"/>',
@@ -218,6 +224,8 @@
     { id: 'platforms', group: 'account', mode: 'both', owner: true, icon: 'link', label: 'ربط المنصات', render: renderPlatforms },
     { id: 'level', group: 'account', mode: 'both', icon: 'star', label: 'المستوى', show: function (p) { return !!p.points; }, render: renderLevel },
     { id: 'wallet', group: 'account', mode: 'both', owner: true, icon: 'coin', label: 'عملات أيمن', render: renderWallet },
+    // «الصلاحيات»: أدوات يفتحها الأدمن لحساب معيّن (admin.html ← التصاميم ← أصحاب الصلاحية)
+    { id: 'permissions', group: 'account', mode: 'both', owner: true, icon: 'key', label: 'الصلاحيات', show: function () { return hasDesignUploads(); }, render: renderPermissions },
 
     { id: 'frames', group: 'items', mode: 'both', icon: 'frame', label: 'الإطارات', show: function (p) { return !!p.frames; }, render: renderFrames },
     { id: 'win-cards', group: 'items', mode: 'both', icon: 'trophy', label: 'بطاقات الفوز', show: function (p) { return !!p.winCards; }, render: renderWinCards },
@@ -820,7 +828,7 @@
     function paint() {
       var html = PC.renderHtml({
         id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null }
+        frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null, tpl: f.tpl || null }
       }, { showFrame: true });
       var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
       stage.innerHTML = '';
@@ -939,7 +947,7 @@
       if (PC) {
         var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
         stage.appendChild(h('div', { style: 'zoom:' + z.toFixed(2), html: PC.renderHtml({ id: 'preview', name: me.name, avatarUrl: me.avatarUrl,
-          frame: { imageFilename: f.imageFilename, customName: f.customName || null, color: st.color } }, { showFrame: true }) }));
+          frame: { imageFilename: f.imageFilename, customName: f.customName || null, color: st.color, tpl: f.tpl || null } }, { showFrame: true }) }));
       }
       var elimMe = Object.assign({}, me, { elimCard: { cardKey: f.skin, color: st.color } });
       if (EC && EC.canShow(elimMe)) {
@@ -1093,7 +1101,7 @@
   function previewPlayer(kind, c) {
     var p = S.p || {};
     var pl = { name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null };
-    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey, color: c.color || null };
+    pl[kind === 'elim' ? 'elimCard' : 'winCard'] = { cardKey: c.cardKey, color: c.color || null, tpl: c.tpl || null };
     return pl;
   }
   function cardApi(kind) { var A = window.AymanGamesPlatform || {}; return kind === 'elim' ? A.elimCard : A.winCard; }
@@ -1153,7 +1161,7 @@
     var fr = (p.frames || []).filter(function (f) { return f.equipped; })[0];
     window.AymanGamesPlatform.entrance.preview({
       id: 'preview', name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-      frame: fr ? { imageFilename: fr.imageFilename } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume }
+      frame: fr ? { imageFilename: fr.imageFilename, tpl: fr.tpl || null } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume }
     });
   }
   function renderEntrance(body, p) {
@@ -2898,6 +2906,16 @@
     }))]));
   }
 
+  function renderPermissions(body) {
+    body.appendChild(panel(null, null, [h('div', { class: 'pf-lrow pf-lrow-plain' }, [
+      h('div', { class: 'pf-lrow-txt' }, [
+        h('div', { class: 'pf-lrow-t', text: 'رفع التصاميم' }),
+        h('div', { class: 'pf-lrow-s', text: 'ارفع إطارات وبطاقات إقصاء وفوز. تطلع بالموقع بعد موافقة الأدمن، وبعدها تولّد لها أكواد استرداد.' })
+      ]),
+      h('a', { href: 'admin-designs.html', class: 'pf-btn pf-btn-primary pf-btn-sm' }, 'فتح')
+    ])]));
+  }
+
   function renderSupport(body) {
     body.appendChild(panel(null, null, [h('div', { class: 'pf-lrow pf-lrow-plain' }, [
       h('div', { class: 'pf-lrow-txt' }, [
@@ -3333,7 +3351,14 @@
     handleTikTokReturn();
     handlePlatformReturn();
     // الحالة الحقيقية من الخادم — النسخة المحفوظة بالمتصفح ممكن تكون قديمة.
+    var hadDesign = hasDesignUploads();
     if (window.AGPAuth.refreshUser) window.AGPAuth.refreshUser().then(function (u) {
+      // صلاحية انمنحت/انسحبت بعد آخر دخول: «الصلاحيات» تطلع/تختفي على طول.
+      if (hasDesignUploads() !== hadDesign) {
+        if (hash === 'permissions' && hasDesignUploads()) go('permissions');
+        else if (S.section === 'permissions') go('overview', { noHash: true });
+        else renderSideNav();
+      }
       if (u && u.email_verified === false) { S.emailUnverified = { email: u.email }; go(S.section, { noHash: true }); }
     }).catch(function () {});
     if (typeof window.AGPAuth.supportUnreadCount === 'function') window.AGPAuth.supportUnreadCount().then(function (r) {

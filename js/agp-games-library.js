@@ -20,12 +20,13 @@
   // تتبع الماوس. لون كل بطاقة حسب تصنيفها (hue بنظام oklch).
   // الترتيب نفسه ترتيب REAL_GAMES الحالي بالمنصة.
   var CARD_INFO = {
+    // fresh: لعبة جديدة نزلت توها — نفس البطاقة العادية، مع إطار ألوان يدور حولها وتوهّج ينبض (.gl-fresh بـcss/agp-site.css)
     // featured: بطاقة مميزة (بنفس حجم الباقي، بصورة اللعبة وإطار متحرك) — وحدة بس بأول القائمة
     'robo-cleaner':         { name: 'ريبوت التنظيف', cat: 'c', icon: 'cleaning_services', badge: 'جديد', featured: true, cover: 'games/robo-cleaner/maps/supermarket.jpg',
                               tags: ['ثلاثي الأبعاد', 'بدون كلمة دخول', 'الهدايا تساعد وتخرّب'],
                               desc: 'نظّف سوبر ماركت كامل بمكنسة روبوت لين يوصل العدّاد صفر.. وجمهورك بالهدايا واللايكات يطلّع لك مكانس تساعدك، أو حمّام يرش طين ويخرّب عليك.' },
     // طابق اللون مخفية من المكتبة والتحديثات لين تخلص التجربة (تنفتح برابطها أو برقم الغرفة). للإظهار: رجّعها لـREAL_GAMES وGAME_UPDATES.
-    'color-match':          { name: 'طابق اللون', cat: 'c', icon: 'palette', badge: 'جديد', desc: 'العب من جوالك: احفظ ألوان الشعار بثواني، وبعدها لوّنه من ذاكرتك بنفس الدرجات.. والنظام يحسب نسبة التطابق.' },
+    'color-match':          { name: 'طابق اللون', cat: 'c', icon: 'palette', badge: 'جديد', fresh: true, desc: 'العب من جوالك: احفظ ألوان الشعار بثواني، وبعدها لوّنه من ذاكرتك بنفس الدرجات.. والنظام يحسب نسبة التطابق.' },
     'akfash':               { name: 'صِدها', cat: 'c', icon: 'visibility', badge: 'جديد', desc: 'فريقين من الشات: لاقِ الرمز المشترك بين كرت فريقك والكرت اللي بالنص واكتب اسمه قبل الفريق الثاني.. وخذ الكرت لفريقك.' },
     'kashfha':              { name: 'اكشفها', cat: 'q', icon: 'abc', badge: 'جديد', desc: 'لو الدور عليك اكتب حرف بالشات وينكشف مكانه بالكلمة.. كل حرف بربع نقطة، والإجابة كاملة بنقطة لكل كلمة فيها.' },
     'box-war':              { name: 'استحواذ', cat: 'q', icon: 'inventory_2', badge: 'جديد', desc: 'افتح صناديق الخصم برقمها بالشات وجاوب سؤالك قبل ما يخلص وقتك.. الجواب الصح يقلب الصندوق للون فريقك، وبعدها مرحلة استرداد.' },
@@ -272,7 +273,7 @@
     var badge = info.badge;
     if (UPDATED_IDS.indexOf(g.id) !== -1 && (!badge || ['جديد', 'رائج', 'الأكثر انتشاراً'].indexOf(badge) !== -1)) badge = 'تم التحديث';
     var card = document.createElement('article');
-    card.className = 'gl-card' + (info.featured ? ' gl-featured' : '') + (info.maintenance || info.redesign || info.soon || info.fixing ? ' gl-maint' : '') + (info.redesign ? ' gl-redesign' : '') + (info.fixing ? ' gl-fixing' : '') + (info.soon ? ' gl-soon' : '') + (info.adminOnly ? ' gl-admin' : '');
+    card.className = 'gl-card' + (info.featured ? ' gl-featured' : '') + (info.fresh && !info.featured ? ' gl-fresh' : '') + (info.maintenance || info.redesign || info.soon || info.fixing ? ' gl-maint' : '') + (info.redesign ? ' gl-redesign' : '') + (info.fixing ? ' gl-fixing' : '') + (info.soon ? ' gl-soon' : '') + (info.adminOnly ? ' gl-admin' : '');
     if (info.testPerm) card.dataset.testPerm = info.testPerm;
     if (info.lockLabel) card.dataset.lockLabel = info.lockLabel;   // نص زر المقفلة بدل «مرحلة اختبار» (مثل «تحت التجربة»)
     // لون البطاقة من هوية ألعاب أيمن (بنفسجي ثابت بالـCSS)، ولون التصنيف
@@ -291,6 +292,7 @@
       (badge ? '<span class="gl-badge' + (badge === 'تم التحديث' ? ' gl-badge-upd' : '') + '">' + badge + '</span>' : '') + '</div>' +
       '<h3 class="gl-title"></h3><p class="gl-desc"></p>' +
       '<a class="gl-play" href="' + g.href + '">العب الآن<span class="gl-ms">arrow_back</span></a>';
+    if (info.fresh && !info.featured) { var fr = document.createElement('span'); fr.className = 'gl-fresh-ring'; fr.setAttribute('aria-hidden', 'true'); card.insertBefore(fr, card.firstChild); }
     card.querySelector('.gl-title').textContent = info.name;
     card.querySelector('.gl-desc').textContent = info.desc;
     // البطاقة المميزة: صورة اللعبة، وشريط «لعبة مميزة»، ومميزاتها كشارات صغيرة
