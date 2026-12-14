@@ -53,7 +53,7 @@ test('كل الشعارات سليمة: مناطق بألوان صالحة، و�
 });
 
 test('مراحل الجولة: عد ← حفظ ← تلوين ← كشف، وبعد آخر جولة النتيجة', function () {
-    var x = mk(2, { rounds: 2, memoSec: 5, paintSec: 30 });
+    var x = mk(2, { rounds: 2, memoSec: 5, paintSec: 30, ref: 'memory' });
     assert.equal(x.g.G.stage.k, 'count');
     skip(x); assert.equal(x.g.G.stage.k, 'memo'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 5000);
     skip(x); assert.equal(x.g.G.stage.k, 'paint'); assert.equal(x.g.G.stage.ends - x.g.G.stage.at, 30000);
@@ -88,7 +88,7 @@ test('الصور ما تتكرر بالمباراة، ولا تطلع للمذي
 });
 
 test('الألوان الصحيحة ما توصل وقت التلوين، وشاشة البث تاخذ الشعار وألوان كل لاعب بدون الصحيحة', function () {
-    var x = mk(1, { hint: 'gray' });
+    var x = mk(1, { hint: 'gray', ref: 'memory' });
     toStage(x, 'memo');
     assert.ok(x.g.view('p0').logo.colors);
     assert.equal(x.g.view('host').logo.svg, undefined);
@@ -138,7 +138,7 @@ test('«خلصت»: لما كل المتصلين يخلصون التلوين ي�
 });
 
 test('المذيع يختصر المرحلة مرة وحدة بنفس seq', function () {
-    var x = mk(1);
+    var x = mk(1, { ref: 'memory' });
     var seq = x.g.G.stage.seq;
     assert.ok(x.g.endStage(seq));
     assert.equal(x.g.endStage(seq), false);
@@ -168,7 +168,7 @@ test('الإعدادات: الجولات من 1 لين 10، والشكل رما�
 function hub(clk) {
     var n = 1800;
     return Rooms.createHub({ now: clk.fn, allocate: function (taken) { while (taken(String(n))) n++; return String(n); },
-        accountOf: function (t) { return t === 'good' ? { tiktok: 'tkuser', name: 'حساب', look: { girl: 1, hair: 2 }, avatar: 'data:image/png;base64,AAA' } : null; } });
+        accountOf: function (t) { return t === 'good' ? { tiktok: 'tkuser', name: 'حساب', look: { girl: 1, hair: 2 }, avatar: 'data:image/png;base64,AAA', winCard: { cardKey: 'rais-blue' } } : null; } });
 }
 function cli(h) { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; return null; }; return c; }
 
@@ -186,12 +186,14 @@ test('الغرف: إنشاء برقم، دخول باسم بس، حساب اخت
     var b = cli(h); h.message(b.c, { t: 'join', code: code, name: 'سارة', auth: 'good' });
     var room = host.last('room').room;
     assert.equal(room.players.length, 2);
-    assert.equal(room.players[1].name, 'سارة 2');
+    assert.equal(room.players[1].name, 'حساب');   // الحساب الموثّق: اسم تيك توك بدل المكتوب
     assert.equal(room.players[1].tiktok, 'tkuser');
     assert.equal(room.players[0].tiktok, null);
     assert.deepEqual(room.players[1].cl, { girl: 1, hair: 2 });   // شكل شخصية البروفايل يوصل للمذيع
     assert.equal(room.players[0].cl, null);                        // بدون حساب: شكل ثابت من الاسم بالشاشة
     assert.equal(room.players[1].av, 'data:image/png;base64,AAA');   // صورة الحساب للمذيع
+    assert.deepEqual(room.players[1].wc, { cardKey: 'rais-blue' });  // بطاقة الفوز المملوكة لشاشة الفوز
+    assert.equal(room.players[0].wc, null);
     var c3 = cli(h); h.message(c3.c, { t: 'join', code: code, name: 'ريم' });
     assert.equal('av' in host.last('room').room.players[1], false);   // الصورة وصلت قبل: ما تنرسل مرة ثانية لنفس الشاشة
     var host2 = cli(h); h.message(host2.c, { t: 'host', code: code, token: host.last('welcome').token });
@@ -202,7 +204,7 @@ test('الغرف: إنشاء برقم، دخول باسم بس، حساب اخت
 
 test('الغرف: بدء المباراة، الرجوع بعد الانقطاع، والتلوين يوصل للعبة', function () {
     var clk = clockAt(), h = hub(clk);
-    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 1 } });
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { rounds: 1, ref: 'memory' } });
     var code = host.last('welcome').code;
     var a = cli(h); h.message(a.c, { t: 'join', code: code, name: 'علي' });
     var me = a.last('welcome');
@@ -249,7 +251,7 @@ test('الشعار ظاهر فوق: ما فيه وقت حفظ، والألوان
     var v = x.g.view('p0');
     assert.ok(v.logo.colors && v.logo.colors.length === v.logo.n);
     assert.equal(x.g.view('host').logo.colors, undefined);
-    assert.equal(mk(1, {}).g.G.ref, 'memory');
+    assert.equal(mk(1, {}).g.G.ref, 'show');   // الافتراضي: الشعار ظاهر وقت التلوين
 });
 
 test('الصعوبة: نفس اللون ياخذ نسبة أعلى بالسهل وأقل بالصعب', function () {
@@ -345,10 +347,87 @@ test('الغرف الكبيرة: تلوين الباقين ما يوصل للج�
     assert.equal(ps[0].last('state').G.me.paint[0], '#654321');   // تلوينه هو يوصله
     assert.deepEqual(ps[0].last('state').G.players, []);
     assert.equal(ps[0].last('state').G.count, 30);
+    while (G.stage.k !== 'reveal') { clk.t = G.stage.ends; h.tick(); }
+    clk.t += 300; h.tick();
+    var rv = ps[5].last('state').G;
+    assert.equal(rv.board.length, 30);                            // بعد التلوين: نتيجة الكل توصل لكل جوال
+    assert.ok(rv.board.every(function (p, i) { return !i || rv.board[i - 1].last >= p.last; }));
+    assert.equal('paint' in rv.board[0], false);                  // بدون تلوين الباقين
     while (!G.result) { if (G.stage.ends) { clk.t = G.stage.ends; h.tick(); } else h.message(host.c, { t: 'next', seq: G.stage.seq }); }
     clk.t += 300; h.tick();
     var fin = ps[29].last('state').G;
     assert.equal(fin.stage.k, 'final');
     assert.ok(fin.players.length <= 11 && fin.players.some(function (p) { return p.id === ps[29].last('welcome').id; }));
     assert.equal(fin.result.ranking.length, 10);
+    assert.equal(fin.board, undefined);
+});
+
+test('وقت التلوين: يوصل لين 10 دقايق', function () {
+    var S = require('./cm-settings');
+    assert.equal(S.validate({ paintSec: 600 }).paintSec, 600);
+    assert.equal(S.validate({ paintSec: 900 }).paintSec, 600);
+    assert.equal(S.validate({ paintSec: 123 }).paintSec, 125);
+    assert.equal(S.validate({ paintSec: 2 }).paintSec, 10);
+});
+
+test('النهاية: الجوال برا أول 10 ياخذ مركزه (والمتعادلين بنفس المركز)', function () {
+    var x = mk(14, { rounds: 1 });
+    toStage(x, 'final');
+    x.g.G.players.forEach(function (p, i) { p.total = 100 - i * 5; });
+    x.g.G.players[13].total = x.g.G.players[12].total;   // تعادل بالمركز 13
+    assert.equal(x.g.view('p13').me.pos, 13);
+    assert.equal(x.g.view('p12').me.pos, 13);
+    assert.equal(x.g.view('p0').me.pos, 1);
+    assert.equal(x.g.view('p13').result.ranking.indexOf('p13'), -1);
+});
+
+test('الطرد وسط المباراة يطلّع اللاعب من الترتيب والفوز، والطالع بنفسه يبقى بمجموعه', function () {
+    var x = mk(3, { rounds: 1, ref: 'show' });
+    toStage(x, 'paint');
+    var regs = Game.logoById(x.g.G.logos[0]).regions;
+    regs.forEach(function (r, i) { x.g.paint('p2', 1, i, r.c); });
+    assert.equal(x.g.removePlayer('p2'), true);
+    assert.equal(x.g.paint('p2', 1, 0, regs[0].c), false);
+    assert.ok(!x.g.G.players.some(function (p) { return p.id === 'p2'; }));
+    toStage(x, 'final');
+    assert.equal(x.g.G.result.ranking.indexOf('p2'), -1);
+    assert.equal(x.g.G.result.winners.indexOf('p2'), -1);
+    assert.equal(x.g.removePlayer('p0'), false, 'بعد النهاية ما تتغير النتيجة');
+});
+
+test('الحساب الموثّق: يدخل باسم تيك توك بدون كتابة، ولو دخل بنفس الحساب من متصفح ثاني يرجع لمكانه ونقاطه', function () {
+    var clk = clockAt(), h = hub(clk);
+    var host = cli(h); h.message(host.c, { t: 'host', settings: { maxPlayers: 2, rounds: 2 } });
+    var code = host.last('welcome').code;
+    var a = cli(h); h.message(a.c, { t: 'join', code: code, auth: 'good' });
+    var wa = a.last('welcome');
+    assert.equal(wa.name, 'حساب', 'بدون اسم: ياخذ اسم الحساب');
+    var b = cli(h); h.message(b.c, { t: 'join', code: code, name: 'نورة' });
+    var room = h.rooms[code];
+    h.message(host.c, { t: 'start' });
+    room.game.G.players[0].total = 42;
+    // نفس الحساب من متصفح ثاني (الغرفة ممتلئة 2 من 2، ويكتب اسم ثاني)
+    var a2 = cli(h); h.message(a2.c, { t: 'join', code: code, name: 'اسم ثاني', auth: 'good' });
+    var w2 = a2.last('welcome');
+    assert.ok(w2, 'يرجع حتى لو الغرفة ممتلئة');
+    assert.equal(w2.id, wa.id); assert.equal(w2.key, wa.key); assert.equal(w2.name, 'حساب');
+    assert.equal(room.players.length, 2);
+    assert.equal(room.game.G.players.length, 2);
+    assert.equal(room.game.G.players.filter(function (p) { return p.id === wa.id; })[0].total, 42);
+    // المتصفح القديم انفك عن اللاعب
+    assert.equal(a.c.id, null);
+    // اللي بدون حساب بنفس الاسم ما ياخذ مكان أحد
+    var c3 = cli(h); h.message(c3.c, { t: 'join', code: code, name: 'حساب' });
+    assert.equal(c3.last('err').err, 'roomfull');
+});
+
+test('الإعدادات الافتراضية: الشعار ظاهر، التلوين دقيقتين، والحفظ 30 ثانية ويطلع بس مع «من الذاكرة»', function () {
+    var S = require('./cm-settings');
+    assert.equal(S.DEFAULTS.ref, 'show'); assert.equal(S.DEFAULTS.paintSec, 120); assert.equal(S.DEFAULTS.memoSec, 30);
+    var ref = S.SCHEMA[1].f.map(function (f) { return f.k; });
+    assert.deepEqual(ref, ['ref', 'memoSec', 'hint'], 'وقت الحفظ تحت خيار الشعار مباشرة');
+    assert.equal(S.SCHEMA[1].f[0].o[0].v, 'show', 'ظاهر وقت التلوين أول خيار');
+    assert.deepEqual(S.SCHEMA[1].f[1].show, { k: 'ref', v: 'memory' });
+    [].concat.apply([], S.SCHEMA.map(function (g) { return g.f; })).forEach(function (f) { if (f.t === 'pick') f.o.forEach(function (o) { assert.ok(o.d, f.k + ':' + o.v + ' له وصف'); }); });
+    assert.equal(S.validate({ memoSec: 45 }).memoSec, 45); assert.equal(S.validate({ memoSec: 90 }).memoSec, 60);
 });

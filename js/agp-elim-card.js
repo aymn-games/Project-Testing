@@ -46,6 +46,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         (document.head || document.documentElement).appendChild(s);
     }());
 
+    // البطاقات المرفوعة من صفحة التصاميم (js/agp-uploaded-designs.js) — يُحمَّل تلقائياً.
+    (function loadUploaded() {
+        if (AGP.uploadedDesigns || document.getElementById('agp-ud-script')) return;
+        var s = document.createElement('script');
+        s.id = 'agp-ud-script';
+        s.src = ASSETS_BASE.replace(/assets\/elim-cards\/$/, 'js/agp-uploaded-designs.js');
+        (document.head || document.documentElement).appendChild(s);
+    }());
+
+    // ملف البطاقة: اسم ملف بـassets/elim-cards/، أو رابط كامل (بطاقة مرفوعة على Cloudinary).
+    function asset(file) {
+        return /^(https?:|blob:|data:)/i.test(String(file)) ? file : ASSETS_BASE + file;
+    }
+
     // Keys must match ELIM_CARD_CATALOG in backend/collectibles/collectibles-service.js.
     // Boxes are in the image's own pixels: {x, y, w, h}.
     var CARD_TEMPLATES = {
@@ -309,6 +323,29 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             replay: true,
             shatter: { hitMs: 1580, crackMs: 1650, breakMs: 1950 }
         },
+        // حتحت — منح محدود. WebP متحرك (780×440، 15 إطار/ثانية، 6 ثواني ويوقف على
+        // آخر إطار) من مقطع بخلفية بيضاء 1248×704: فُرّغ الأبيض (التوهج الأزرق شفاف
+        // ناعم)، وتلاشت الحواف لأن ضوء الانفجار يوصل حافة المقطع. الفارس بالنص يطعن
+        // الدائرة اليسار (اللي انقصى) بالرمح ~2.4 ثانية وتنفجر بضوء أزرق؛ لب الانفجار
+        // أبيض مثل الخلفية، فداخل الدائرة يبقى صلب من الضربة ويغطي الصورة، والهالة
+        // حولها تختفي مع الانفجار. الدائرتين ثابتتين بكل المقطع (اليسار 100→394 ×
+        // 205→499 واليمين 850→1150 × 202→502 على 1248×704). ما فيه لوح للنص،
+        // فـ«X أقصى Y» تحت البطاقة. الصوت صوت المقطع نفسه بمستوى وسط (~-19.5 LUFS).
+        'hathat': {
+            image: 'elim-card-hathat.webp',
+            width: 780,
+            height: 440,
+            actorHole: { x: 531, y: 126, w: 188, h: 188 },   // right circle
+            targetHole: { x: 62, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
+            holeBleed: 6,
+            textBox: { x: 206, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#dff6ff 45%,#8fd3f0 100%)',
+            textFilter: 'drop-shadow(0 .12cqw .25cqw rgba(0,10,30,.95))',
+            avatarBg: '#071927',
+            zoom: 1.1,
+            sound: 'elim-card-hathat.mp3',
+            replay: true
+        },
         // سبايدر — WebP متحرك (863×521، 24 إطار/ثانية، 4 ثواني ويوقف على آخر
         // إطار) من مقطع Grok بخلفية سوداء: فُرّغ الأسود (والفراغات بين خيوط الشبكة)،
         // وأُضيف فراغ شفاف حوله (60px فوق و50 بالباقي على المقطع الأصلي) عشان ما
@@ -382,6 +419,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         style.textContent = [
             '.agp-elimcard{position:relative;width:100%;container-type:inline-size;direction:rtl;}',
             '.agp-elimcard-frame{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block;}',
+            // البطاقات المرفوعة (tpl.up): توهج حول شكل البطاقة يتنفس، ولمعة تمر عليها.
+            '.agp-elimcard-frame.agp-ec-upglow{animation:agp-ec-upglow 2.4s ease-in-out infinite;}',
+            '@keyframes agp-ec-upglow{0%,100%{filter:drop-shadow(0 0 .5cqw rgba(var(--agp-ec-ug),.75)) drop-shadow(0 0 1.4cqw rgba(var(--agp-ec-ug),.35))}',
+            '50%{filter:drop-shadow(0 0 1cqw rgba(var(--agp-ec-ug),.95)) drop-shadow(0 0 2.6cqw rgba(var(--agp-ec-ug),.55))}}',
+            '.agp-ec-upshine{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;}',
+            '.agp-ec-upshine::before{content:"";position:absolute;top:-20%;left:-40%;width:22%;height:140%;',
+            'background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);',
+            'animation:agp-ec-upshine 3.2s ease-in-out .3s infinite;}',
+            '@keyframes agp-ec-upshine{0%{left:-40%}55%,100%{left:120%}}',
+            '@media (prefers-reduced-motion:reduce){.agp-elimcard-frame.agp-ec-upglow{animation:none;filter:drop-shadow(0 0 .8cqw rgba(var(--agp-ec-ug),.8))}.agp-ec-upshine::before{animation:none;opacity:0}}',
             '.agp-elimcard-avatar{position:absolute;z-index:1;border-radius:50%;overflow:hidden;background:#0d3b2c;}',
             '.agp-elimcard-avatar img{width:100%;height:100%;object-fit:cover;display:block;}',
             '.agp-elimcard-avatar-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;',
@@ -565,6 +612,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function templateFor(player) {
         var key = player && player.elimCard && player.elimCard.cardKey;
         var tpl = (key && CARD_TEMPLATES[key]) || null;
+        // بطاقة مرفوعة (مفتاحها 'up-<id>'): قالبها جاي مع اللاعب أو من قائمة التصاميم.
+        if (!tpl && key && AGP.uploadedDesigns) return AGP.uploadedDesigns.card('elim', key, player.elimCard.tpl);
         // لون الباكج: نفس القالب بصورة ولون مؤثرات ثانية (المقاسات نفسها).
         var theme = tpl && tpl.colors && tpl.colors[player.elimCard.color];
         if (!theme) return tpl;
@@ -578,7 +627,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function audioFor(tpl) {
         if (!tpl.sound || typeof Audio === 'undefined') return null;
         if (!_audio[tpl.sound]) {
-            _audio[tpl.sound] = new Audio(ASSETS_BASE + tpl.sound);
+            _audio[tpl.sound] = new Audio(asset(tpl.sound));
             _audio[tpl.sound].preload = 'auto';
         }
         return _audio[tpl.sound];
@@ -587,7 +636,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function preload(tpl) {
         // replay: نحمّلها Blob بس (لو انفتحت بـImage تبدأ حركتها قبل الظهور).
         if (tpl.replay) loadBlob(tpl);
-        else new Image().src = ASSETS_BASE + tpl.image;
+        else new Image().src = asset(tpl.image);
         if (tpl.fire) [tpl.fire.core, tpl.fire.flames].forEach(function (f) { new Image().src = ASSETS_BASE + f; });
         audioFor(tpl);
     }
@@ -753,7 +802,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var fx = tpl.fx;
         if (fx.fire) return fireOn(tpl) ? fireFxHtml(tpl) : '';
         fxKeyframes(key, fx);
-        var T = fx.totalMs + 'ms', mask = 'url(' + escapeHtml(ASSETS_BASE + tpl.image) + ')';
+        var T = fx.totalMs + 'ms', mask = 'url(' + escapeHtml(asset(tpl.image)) + ')';
         var html = '<div class="agp-ec-flash"></div>';
         [tpl.actorHole, tpl.targetHole].forEach(function (h) {
             var pad = Math.round(h.w * 0.22);
@@ -782,6 +831,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
         if (AGP.butterflies && fx.skin) {
             html += AGP.butterflies.html({ preset: 'elim', skin: fx.skin, aspect: tpl.height / tpl.width, totalMs: fx.totalMs, leaveMs: fx.leaveMs });
+        }
+        return html;
+    }
+
+    // مؤثرات البطاقة المرفوعة (tpl.up من صفحة التصاميم): التوهج على صورة
+    // البطاقة نفسها (agp-ec-upglow)، ولمعة تمر عليها، وفراشات.
+    function upFxHtml(tpl) {
+        var u = tpl.up, html = '';
+        if (u.shine) {
+            var mask = 'url(' + escapeHtml(asset(tpl.image)) + ')';
+            html += '<div class="agp-ec-upshine" style="-webkit-mask-image:' + mask + ';mask-image:' + mask + ';"></div>';
+        }
+        if (u.butterflies && AGP.butterflies) {
+            html += AGP.butterflies.html({ preset: 'elim', skin: u.butterflies, aspect: tpl.height / tpl.width, totalMs: 4000, leaveMs: 3300 });
         }
         return html;
     }
@@ -860,7 +923,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var burnTarget = reason === 'timeout' ? glyphHtml('⏱', tpl.targetHole, tpl, follow)
                 : tpl.shatter ? shatterHtml(target, tpl) : avatarHtml(target, tpl.targetHole, tpl, follow);
             var frameSrc = burning ? ASSETS_BASE + tpl.fire.core
-                : tpl.replay ? replaySrc(tpl, playerName(actor) + '|' + playerName(target) + '|' + reason) : ASSETS_BASE + tpl.image;
+                : tpl.replay ? replaySrc(tpl, playerName(actor) + '|' + playerName(target) + '|' + reason) : asset(tpl.image);
             // tpl.zoom (اختياري): بطاقة حولها مساحة شفافة (الثعبان الأسود) تطلع أصغر
             // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
             var z = Number(tpl.zoom) || 1;
@@ -870,10 +933,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 avatarHtml(actor, tpl.actorHole, tpl) +
                 burnTarget +
-                '<img class="agp-elimcard-frame" src="' + escapeHtml(frameSrc) + '" alt="">' +
+                '<img class="agp-elimcard-frame' + (tpl.up && tpl.up.glow ? ' agp-ec-upglow' : '') + '" src="' + escapeHtml(frameSrc) + '" alt=""' +
+                (tpl.up && tpl.up.glow ? ' style="--agp-ec-ug:' + tpl.up.glow + ';"' : '') + '>' +
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
+                (tpl.up ? upFxHtml(tpl) : '') +
                 (tpl.sparkles && AGP.butterflies && AGP.butterflies.sparkles ? AGP.butterflies.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb }) : '') +
                 '</div>';
         },
