@@ -17,7 +17,7 @@
 
     var NOTICE_KEY = 'update-5min-2026-12';
     // بداية النافذة بتوقيت السعودية (+03:00). null = موقّفة (تطلع بالمعاينة بس).
-    var WINDOW_START = null;
+    var WINDOW_START = new Date('2026-12-15T00:47:00+03:00').getTime(); // 12:47 ص بتوقيت السعودية
     var WINDOW_MINUTES = 20;
     var IMG = 'assets/notices/shy-update.jpg';
 
