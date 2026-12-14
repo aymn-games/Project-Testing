@@ -238,7 +238,7 @@ input:focus{outline:none}
                   </sc-if>
                 </div>
                 <div style="display:flex;align-items:center;gap:12px;height:68px;padding:0 8px 0 18px;box-sizing:border-box;border-radius:999px;background:{{ tBg }};border:1.5px solid {{ tBd }};box-shadow:{{ tSh }};transition:all .3s;animation:{{ tAn }}">
-                    <span style="display:flex;flex-direction:column;align-items:flex-start;gap:0"><span style="font:800 14px/1.2 'Zain';color:{{ tLbl }}">وقت الاختيار</span><span style="font:600 12px 'Zain';color:#8a8596">صوّتوا · المؤكّد يكتب تأكيد + الرقم</span></span>
+                    <span style="display:flex;flex-direction:column;align-items:flex-start;gap:0"><span style="font:800 14px/1.2 'Zain';color:{{ tLbl }}">وقت الاختيار</span><span style="font:600 12px 'Zain';color:#8a8596">{{ guessSub }}</span></span>
                     <span style="font:900 34px/1 'Zain';color:{{ tC }};font-variant-numeric:tabular-nums;min-width:78px;text-align:center">{{ timeTxt }}</span>
                     <span style="position:relative;width:52px;height:52px;flex-shrink:0;display:grid;place-items:center">
                       <svg width="52" height="52" viewBox="0 0 52 52" style="position:absolute;inset:0;transform:rotate(-90deg)" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="5"></circle><circle cx="26" cy="26" r="22" fill="none" stroke="{{ tRing }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="{{ tOff }}" style="transition:stroke-dashoffset 1s linear, stroke .3s"></circle></svg>
@@ -666,6 +666,16 @@ input:focus{outline:none}
               </div>
             </div>
           </sc-for>
+          <button onClick="{{ toggleDirect }}" aria-pressed="{{ directPressed }}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border-radius:18px;cursor:pointer;text-align:right;background:{{ directBg }};border:1px solid {{ directBd }};color:#f4f2f8;transition:all .2s">
+            <span style="display:flex;align-items:flex-start;gap:14px;min-width:0">
+              <span style="width:44px;height:44px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;font:900 22px/1 'Zain';background:rgba(16,185,129,.2);color:#a7f3d0">✓</span>
+              <span style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                <span style="font:800 18px/1.3 'Zain'">تأكيد الإجابة بالرقم مباشرة</span>
+                <span style="font:500 15px/1.55 'Zain';color:#a8a3b5;text-wrap:pretty">تقدر تخلّي المؤكّد يكتب رقم الصندوق بس (مثل 12) وينفتح على طول، بدون ما يكتب «تأكيد 12»</span>
+              </span>
+            </span>
+            <span aria-hidden="true" style="position:relative;width:46px;height:26px;flex-shrink:0;border-radius:999px;background:{{ directTrack }};transition:background .2s"><span style="position:absolute;top:3px;{{ directKnob }}:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:all .2s"></span></span>
+          </button>
         </div>
         <div style="padding:14px 28px 22px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font:600 15px 'Zain';color:#a8a3b5;user-select:none">
@@ -744,7 +754,7 @@ const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const HOW = [
   ['🎯 اكشفوا صناديق فريقكم قبل الخصم · ابعدوا عن 💀','h'],
   ['الأدوار','h'],['• 🕵 السباي ماستر: يشوف الألوان بجواله ويلمّح','p'],['• ✓ المؤكّد: يفتح الصناديق','p'],['• 👥 الباقي: يصوّتون بالرقم','p'],
-  ['أوامر الشات · الكلمة أول ثم الرقم','h'],['• التلميح: من جوال السباي ماستر (الكلمة + العدد) · أو بالشات: مدن 3','p'],['• تصويت: 12 · تراجع: سحب 12','p'],['• فتح: تأكيد 12 · إنهاء الدور: تخطي','p'],
+  ['أوامر الشات · الكلمة أول ثم الرقم','h'],['• التلميح: من جوال السباي ماستر (الكلمة + العدد) · أو بالشات: مدن 3','p'],['• تصويت: 12 · تراجع: سحب 12','p'],['• فتح: تأكيد 12 · إنهاء الدور: تخطي','p'],['• لو مفعّل «تأكيد بالرقم مباشرة»: المؤكّد يكتب 12 بس وينفتح','p'],
   ['جوال السباي ماستر','h'],['• ⚙ الإعدادات ← باركود السباي ماستر','p'],['• مسجّل بحسابه ← تنفتح مباشرة · غيره ← طلب تقبله','p'],
   ['▶ تبدأ تلقائياً أول ما يدخل السباي ماستر للفريقين · الريست قبل أول تلميح بس','w']
 ];
@@ -763,13 +773,13 @@ class Component extends DCLogic {
     this.state={ teams:{1:{name:c.name1,kw:c.kw1},2:{name:c.name2,kw:c.kw2}}, followers:c.followers, hintT:c.hintT, guessT:c.guessT,
       players:{1:r.t1,2:r.t2}, roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}, logs:{1:[],2:[]},
       ...this.newBoard(this.nextStarter()), phase:'ready', hint:null, hintGiven:false, left:0, banner:null, win:null,
-      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, paused:false, zoom:(()=>{ try{ return localStorage.getItem('codenames-zoom')==='1'; }catch(e){ return false; } })(), joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
+      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, paused:false, directConfirm:!!c.directConfirm, zoom:(()=>{ try{ return localStorage.getItem('codenames-zoom')==='1'; }catch(e){ return false; } })(), joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
       plat:null, scale:1, narrow:innerWidth<820, logo:false };
   }
   cfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; }catch(e){}
     const tH={'2:00':120,'2:30':150,'3:00':180}, tG={'1:30':90,'2:00':120,'2:30':150};
     return { name1:String(c.name1||'').trim()||'الفريق الأحمر', name2:String(c.name2||'').trim()||'الفريق الأزرق', kw1:String(c.kw1||'').trim()||'أحمر', kw2:String(c.kw2||'').trim()||'أزرق',
-      followers:c.who==='المتابعون فقط', hintT:tH[c.hintTime]||150, guessT:tG[c.guessTime]||120, easy:c.wordMode==='السهل' }; }
+      followers:c.who==='المتابعون فقط', hintT:tH[c.hintTime]||150, guessT:tG[c.guessTime]||120, easy:c.wordMode==='السهل', directConfirm:c.confirmMode==='بالرقم مباشرة' }; }
   // الفرق من اللوبي (codenames-roster) — بدونها نرجع لشاشة الإعدادات
   roster(){ const r=CN.readJSON('codenames-roster',null); if(r&&Array.isArray(r.t1)&&Array.isArray(r.t2)&&(r.t1.length||r.t2.length)) return r; location.replace('index.html'); return {t1:[],t2:[]}; }
   nextStarter(){ let last=null; try{ last=+localStorage.getItem('codenames-last-starter')||null; }catch(e){} const s=last?(last===1?2:1):(Math.random()<.5?1:2); try{ localStorage.setItem('codenames-last-starter',s); }catch(e){} return s; }
@@ -1077,6 +1087,8 @@ class Component extends DCLogic {
       w=w.trim(); if(/\s/.test(w)) return this.banner('تسولف؟ 😅 اكتب كلمة وحدة بس بالتلميح!',3000,'warn');
       return this.giveHint(n,w,old); }
     let m;
+    // «تأكيد بالرقم مباشرة»: المؤكّد يكتب رقم الصندوق (أو أكثر من رقم) وينفتح بدون كلمة «تأكيد»
+    if(S.directConfirm&&user===R.conf&&/^\d{1,2}( \d{1,2})*$/.test(t)){ const nums=[...new Set(t.split(' ').map(Number))].filter(n=>n>=1&&n<=25); if(nums.length) this.confirm(nums); return; }
     if((m=t.match(/^(\d{1,2})$/))){ const n=+m[1]; if(n>=1&&n<=25) this.vote(user,n-1,true); return; }
     if((m=t.match(/^سحب (\d{1,2})$/))){ const n=+m[1]; if(n>=1&&n<=25) this.vote(user,n-1,false); return; }
     if(user!==R.conf){ if(isConfirmCmd) why(`${user} كتب تأكيد وهو مو المؤكّد (المؤكّد: ${R.conf||'— غير معيّن —'})`); return; }
@@ -1189,6 +1201,11 @@ class Component extends DCLogic {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round(1920*S.scale), stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
+      directPressed:S.directConfirm?'true':'false', directBg:S.directConfirm?'rgba(16,185,129,.1)':'rgba(255,255,255,.04)', directBd:S.directConfirm?'rgba(52,211,153,.5)':'rgba(255,255,255,.08)',
+      directTrack:S.directConfirm?'#10b981':'rgba(255,255,255,.18)', directKnob:S.directConfirm?'left':'right',
+      // نفس خيار «طريقة تأكيد الإجابة» بصفحة الإعدادات (codenames-settings.confirmMode)
+      toggleDirect:()=>{ const on=!S.directConfirm; try{ const c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; c.confirmMode=on?'بالرقم مباشرة':'بكتابة تأكيد'; localStorage.setItem('codenames-settings',JSON.stringify(c)); }catch(e){} this.setState({directConfirm:on}); },
+      guessSub:S.directConfirm?'صوّتوا · المؤكّد يكتب الرقم بس':'صوّتوا · المؤكّد يكتب تأكيد + الرقم',
       zoom:!!S.zoom, noZoom:!S.zoom, zoomPressed:S.zoom?'true':'false',
       // زر «تكبير» بالهيدر: لوحات الفرق أضيق (السباي ماستر والمؤكّد فوق بعض تحت اللاعبين) وصناديق الكلمات أكبر
       toggleZoom:()=>{ const z=!S.zoom; try{ localStorage.setItem('codenames-zoom',z?'1':'0'); }catch(e){} this.setState({zoom:z}); },
