@@ -77,6 +77,7 @@ input:focus{outline:none}
     <div style="position:relative;display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ toggleMenu }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ menuBd }};background:{{ menuBg }};color:#ddd6fe" style-hover="background:rgba(139,92,246,.16)" style-active="transform:scale(.97)"><span aria-hidden="true">⚙</span><span style="display:{{ lblDisp }}">الإعدادات</span></button>
       <button onClick="{{ openIntro }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fde68a" style-hover="background:rgba(251,191,36,.16)" style-active="transform:scale(.97)"><span aria-hidden="true">💡</span><span style="display:{{ lblDisp }}">قبل ما تبدأ</span></button>
+      <button onClick="{{ toggleAutoJoin }}" title="{{ autoTip }}" aria-pressed="{{ autoJoin }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ autoBd }};background:{{ autoBg }};color:{{ autoC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span style="display:{{ lblDisp }}">دخول تلقائي</span><span aria-hidden="true" style="position:relative;width:34px;height:20px;flex-shrink:0;border-radius:999px;background:{{ autoTrack }};transition:background .2s"><span style="position:absolute;top:2px;{{ autoKnobSide }}:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:all .2s"></span></span></button>
       <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute;top:calc(100% + 10px);right:0;z-index:5;width:340px;padding:12px;border-radius:22px;background:rgba(14,12,20,.98);border:1px solid rgba(167,139,250,.35);box-shadow:0 24px 70px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:6px;animation:popIn .25s cubic-bezier(.2,1.25,.35,1)">
           <span style="padding:4px 8px 6px;font:800 13px 'Zain';color:#8a8596;letter-spacing:.02em">أدوات الجلسة</span>
@@ -726,7 +727,7 @@ class Component extends DCLogic {
     this.state={ teams:{1:{name:c.name1,kw:c.kw1},2:{name:c.name2,kw:c.kw2}}, followers:c.followers, hintT:c.hintT, guessT:c.guessT,
       players:{1:r.t1,2:r.t2}, roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}, logs:{1:[],2:[]},
       ...this.newBoard(this.nextStarter()), phase:'ready', hint:null, hintGiven:false, left:0, banner:null, win:null,
-      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, joinReqs:[], spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
+      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
       plat:null, scale:1, narrow:innerWidth<820, logo:false };
   }
   cfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; }catch(e){}
@@ -1007,11 +1008,21 @@ class Component extends DCLogic {
   resetBoard(keepRoles){ if(!keepRoles) this.revokeApproved(); clearInterval(this.iv); clearTimeout(this.bt); clearTimeout(this._autoT); this._autoT=null; (this.ts||[]).forEach(clearTimeout); this.ts=[]; const st=this.state.starter===1?2:1; try{ localStorage.setItem('codenames-last-starter',st); }catch(e){}
     this.setState({...this.newBoard(st),phase:'ready',hint:null,hintGiven:false,win:null,banner:null,plat:null,picks:[],bump:null,flow:'roles',rolesStep:1,modal:null,menuOpen:false,guideOpen:false,left:0,logs:{1:[],2:[]},...(keepRoles?{}:{roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}})}); }
 
+  // زر «دخول تلقائي» بالهيدر: يتشغّل ويطفى يدوياً بس، ويتذكّر آخر اختيار. التشغيل يدخّل الطلبات المعلّقة كلها.
+  setAutoJoin(on){ try{ localStorage.setItem('codenames-auto-join',on?'1':'0'); }catch(e){}
+    const n=on?this.state.joinReqs.length:0;
+    this.setState(s=>{ if(!on) return {autoJoin:false}; const P={1:s.players[1].slice(),2:s.players[2].slice()}; s.joinReqs.forEach(j=>{ if(!P[1].includes(j.name)&&!P[2].includes(j.name)) P[j.team].push(j.name); }); return {autoJoin:true,players:P,joinReqs:[]}; });
+    this.banner(on?'✅ الدخول التلقائي شغّال'+(n?' · دخل '+n+' لاعب':''):'⏸ الدخول التلقائي طافي · الدخول بطلب',2200,'warn'); }
+
   onChat(user,text,isFollower=true){
     const S=this.state; if(!user) return; const t=CMD(text), tm=this.teamOf(user);
     // كلمة فريق من شخص مو بالمباراة → طلب دخول (القواعد المشتركة CN.join — JOIN-RULES.md)
     const jr=!tm&&CN.join([1,2].map(k=>({keyword:S.teams[k].kw,members:S.joinReqs.filter(j=>j.team===k).map(j=>j.name)})),user,text,{followersOnly:S.followers,isFollower});
-    if(jr){ if(jr.ok) this.setState(s=>({joinReqs:[...s.joinReqs.filter(j=>j.name!==user),{name:user,team:jr.k+1}]})); return; }
+    if(jr){ if(!jr.ok) return;
+      // الدخول التلقائي (زر الهيدر): يدخل الفريق على طول بدون طلب
+      if(S.autoJoin) this.setState(s=>{ const P={1:s.players[1].slice(),2:s.players[2].slice()}; if(!P[1].includes(user)&&!P[2].includes(user)) P[jr.k+1].push(user); return {players:P,joinReqs:s.joinReqs.filter(j=>j.name!==user)}; });
+      else this.setState(s=>({joinReqs:[...s.joinReqs.filter(j=>j.name!==user),{name:user,team:jr.k+1}]}));
+      return; }
     // أمر تأكيد/تخطي جا بوقت غلط أو من غير المؤكّد: ما ينفّذ — بس ينكتب سببه بأحداث الفريق (مرة وحدة لكل شخص بالدور)
     const isConfirmCmd=/^تاكيد( \d{1,2})+$/.test(t)||t==='تخطي';
     const why=reason=>{ const k=(this.turnId||0)+'|'+user+'|'+reason; if((this._why||(this._why=new Set())).has(k)) return; this._why.add(k); this.log(tm,reason,'bad'); };
@@ -1136,6 +1147,10 @@ class Component extends DCLogic {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round(1920*S.scale), stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
+      autoJoin:S.autoJoin?'true':'false', toggleAutoJoin:()=>this.setAutoJoin(!S.autoJoin),
+      autoBg:S.autoJoin?'rgba(16,185,129,.16)':'rgba(255,255,255,.03)', autoBd:S.autoJoin?'rgba(52,211,153,.6)':'rgba(255,255,255,.14)', autoC:S.autoJoin?'#a7f3d0':'#b8b3c4',
+      autoTrack:S.autoJoin?'#10b981':'rgba(255,255,255,.18)', autoKnobSide:S.autoJoin?'left':'right',
+      autoTip:S.autoJoin?'الدخول التلقائي شغّال: اللي يكتب كلمة الفريق يدخل على طول':'الدخول التلقائي طافي: اللي يكتب كلمة الفريق يرسل طلب تقبله أنت',
       menuOpen:S.menuOpen, toggleMenu:()=>this.setState({menuOpen:!S.menuOpen}), menuBg:S.menuOpen?'rgba(139,92,246,.2)':'rgba(139,92,246,.08)', menuBd:S.menuOpen?'#a78bfa':'rgba(167,139,250,.3)',
       menuItems:[['➕','إدخال لاعب جديد','طلبات الدخول وسط المباراة','join','rgba(139,92,246,.18)',S.joinReqs.length],['📱','باركود السباي ماستر','يمسحه السباي بجواله','qr','rgba(59,130,246,.18)'],['✉️','طلبات السباي ماستر','قبول أو رفض الطلبات','reqs','rgba(16,185,129,.16)',S.spyReqs.length],['⏳','تعديل الوقت','وقت التلميح ووقت الاختيار','time','rgba(251,191,36,.16)'],['📖','طريقة اللعب','الأدوار وأوامر الشات','how','rgba(255,255,255,.08)'],
         ...(!S.hintGiven&&ph==='ready'?[['🔄','ريست الكلمات','لوحة جديدة · قبل أول تلميح بس','reset','rgba(236,72,153,.16)']]:[]),['⏻','خروج','الرجوع لمنصة ألعاب أيمن','exit','rgba(239,68,68,.16)',0,true]]
