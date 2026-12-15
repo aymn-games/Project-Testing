@@ -2034,6 +2034,7 @@ module.exports = {
   getCharacterLookForVerifiedTikTok: getCharacterLookForVerifiedTikTok,
   sanitizeLook: sanitizeLook,
   generateFrameCodes: generateFrameCodes,
+  listAllFramesForChoice: listAllFramesForChoice,
   generateCardCodes: generateCardCodes,
   createBundle: createBundle,
   listBundles: listBundles,
