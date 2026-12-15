@@ -219,16 +219,8 @@ function clipFor(model, a) {
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-/** شكل ثابت من بذرة (لاعب بدون شكل محفوظ ياخذ نفس الشكل كل مرة) بجنس معيّن */
-export function seededLook(seed, girl) {
-    const L = LK(); let x = hash(String(seed)) || 1;
-    const r = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
-    const o = girl ? L.GENDER.girl : L.GENDER.boy, hair = o.hair[r(o.hair.length)];
-    // اللبس من القائمة الأصلية عشان الأشكال الثابتة ما تتغيّر مع إضافة لبس جديد
-    const look = { girl: girl ? 1 : 0, skin: r(L.SKIN.length), hair, hairC: r(L.HAIR_C.length), shirt: r(L.SHIRT.length), pants: r(L.PANTS.length), outfit: (girl ? [0, 4, 2, 3] : [1, 2, 3])[r(girl ? 4 : 3)], accs: 0, accC: L.ACC_DEF.slice() };
-    if (girl && r(3)) { const a = o.acc.filter(i => i < 8 && i !== 6); look.accs = 1 << a[r(a.length)]; }   // زينة الشعر بس (نفس الأشكال الثابتة القديمة)
-    return L.fitGender(look);
-}
+/** شكل ثابت من بذرة (لاعب بدون شكل محفوظ ياخذ نفس الشكل كل مرة) بجنس معيّن: وحدة من الشخصيات الجاهزة (MafiaLooks.defaultLook) */
+export function seededLook(seed, girl) { return LK().defaultLook(seed, girl); }
 /** شكل صالح (من البروفايل/التعليق) أو null */
 export function cleanLook(l) {
     if (!l || typeof l !== 'object') return null;
