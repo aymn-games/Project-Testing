@@ -4,7 +4,7 @@
  * mountRace(el, { track, trackPoint }) → {
  *   setCars(list)              // مزامنة السيارات حسب id (إنشاء/حذف/تحديث)
  *   update(states)             // كل فريم: [{id, x, z, heading, speed, throttle, fx}]
- *   setCamera(mode, focusId)   // orbit | tv | onboard | heli | trackside
+ *   setCamera(mode, focusId)   // orbit | tv | onboard | heli | trackside | chase | front | side | low
  *   setLights(n)               // أضواء البداية على الجسر (0..5)
  *   setPhase(phase)            // lobby | finish
  *   burst(id, kind)            // مؤثر هدية/تكبيس
@@ -725,6 +725,66 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
     let focusId = null, camMode = 'orbit', phase = 'lobby';
     const camPos = new T.Vector3(0, 60, 120), camLook = new T.Vector3();
     let camFov = 55, orbitT = 0, lastMode = '', lastFocus = null;
+    // اللقطة الحالية: وقتها من أول القطع، وجهتها، ونقطة الكاميرا الأرضية الثابتة (لقطة low)
+    let shotT = 0, shotSide = 1, lowAnchor = null, qName = quality;
+
+    // ---- طبقة السرعة السينمائية (فوق الثري دي، تحت الدبابيس): خطوط سرعة، تعتيم الأطراف، وغمضة القطع ----
+    const fxCv = document.createElement('canvas');
+    fxCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 58%,rgba(0,0,0,.38) 100%)';
+    el.insertBefore(fxCv, pinLayer);
+    const fxCtx = fxCv.getContext('2d');
+    const lines = Array.from({ length: 80 }, () => ({ a: Math.random() * Math.PI * 2, r: 0.3 + Math.random() * 0.4, v: 0.7 + Math.random() * 0.9, len: 0.06 + Math.random() * 0.16, w: 0.6 + Math.random() * 1.4 }));
+    let cutA = 0;
+    /** «إحساس السرعة» 0..1 — حتى السرعة العادية تطلع سريعة، والتكبيس والنيترو يزيدونها. */
+    function feelOf(o) {
+        if (!o) return 0;
+        const u = o.group.userData, fx = u.fx || {};
+        if (fx.stop > 0) return 0;
+        return Math.min(1, Math.max(0, ((u.speed || 0) - 6) / 50) * 0.72 + (fx.nitro > 0 ? 0.25 : 0) + (fx.shuttle > 0 ? 0.4 : 0));
+    }
+    function drawFx(dt) {
+        const w = el.clientWidth || 1, h = el.clientHeight || 1;
+        if (fxCv.width !== w || fxCv.height !== h) { fxCv.width = w; fxCv.height = h; }
+        fxCtx.clearRect(0, 0, w, h);
+        fxCv.style.opacity = camMode === 'track' || cer ? '0' : '1';
+        const o = cars.get(focusId);
+        const racing = !cer && (phase === 'race' || phase === 'finish') && o;
+        const linesOn = racing && (camMode === 'chase' || camMode === 'onboard' || camMode === 'tv');
+        if (linesOn) {
+            const I = feelOf(o), diag = Math.hypot(w, h) / 2;
+            const cx = w / 2, cy = h * (camMode === 'onboard' ? 0.5 : 0.44);
+            const n = Math.round(lines.length * I * (qName === 'light' ? 0.5 : 1));
+            fxCtx.lineCap = 'round';
+            for (let i = 0; i < lines.length; i++) {
+                const L = lines[i];
+                L.r += L.v * (0.5 + I * 1.6) * dt;
+                if (L.r > 1.15) { L.r = 0.3 + Math.random() * 0.15; L.a = Math.random() * Math.PI * 2; }
+                if (i >= n) continue;
+                const r0 = L.r * diag, r1 = (L.r + L.len * (0.6 + I)) * diag, ca = Math.cos(L.a), sa = Math.sin(L.a);
+                fxCtx.strokeStyle = 'rgba(255,255,255,' + ((0.07 + I * 0.22) * Math.min(1, (L.r - 0.3) * 6)).toFixed(3) + ')';
+                fxCtx.lineWidth = L.w * (0.8 + I);
+                fxCtx.beginPath(); fxCtx.moveTo(cx + ca * r0, cy + sa * r0 * 0.8); fxCtx.lineTo(cx + ca * r1, cy + sa * r1 * 0.8); fxCtx.stroke();
+            }
+        }
+        if (cutA > 0) { fxCtx.fillStyle = 'rgba(4,3,10,' + (cutA * 0.55).toFixed(3) + ')'; fxCtx.fillRect(0, 0, w, h); cutA = Math.max(0, cutA - dt * 5); }
+    }
+    /** شرار تحت أرضية السيارة بالسرعات العالية (مثل الفورمولا الحقيقية) — للسيارات القريبة من الكاميرا بس. */
+    const _sf = new T.Vector3();
+    function sparks(dt) {
+        if (qName === 'light' || cer || phase !== 'race') return;
+        for (const [, o] of cars) {
+            const g = o.group, spd = g.userData.speed || 0;
+            if (spd < 30 || (g.userData.fx && g.userData.fx.stop > 0) || g.position.distanceToSquared(camera.position) > 3600) continue;
+            if (Math.random() > dt * (4 + feelOf(o) * 16)) continue;
+            const p = parts[partIdx++ % parts.length];
+            _sf.set(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y));
+            p.s.visible = true; p.s.material.color.set(Math.random() < 0.5 ? 0xffc46b : 0xff8a1f);
+            p.s.position.copy(g.position).addScaledVector(_sf, -1.9).add(tmp.set((Math.random() - 0.5) * 0.9, 0.12, (Math.random() - 0.5) * 0.9));
+            p.v.copy(_sf).multiplyScalar(spd * (0.45 + Math.random() * 0.25)).add(tmp.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3));
+            p.life = 0; p.max = 0.18 + Math.random() * 0.22;
+            p.s.scale.setScalar(0.22 + Math.random() * 0.2);
+        }
+    }
 
     function setCars(list) {
         const ids = new Set(list.map(c => c.id));
@@ -769,7 +829,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
             o.helmet.visible = !inside;
             // الدبوس يكبر مع بعد الكاميرا عشان يبان باللقطات البعيدة
             o.ui.inside = inside; if (s.pos) o.ui.pos = s.pos;
-            g.userData.speed = s.speed; g.userData.d = s.d; g.userData.lane = s.lane || 0;
+            g.userData.speed = s.speed; g.userData.d = s.d; g.userData.lane = s.lane || 0; g.userData.fx = fx;
         }
     }
 
@@ -803,10 +863,13 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
     // ---- الكاميرا ----
     function camera_(dt) {
         const o = cars.get(focusId) || cars.values().next().value;
-        const k = 1 - Math.exp(-dt * (camMode === 'onboard' ? 30 : 4.5));
+        const tight = camMode === 'chase' || camMode === 'front' || camMode === 'side' || camMode === 'heli';
+        const k = 1 - Math.exp(-dt * (camMode === 'onboard' ? 30 : tight ? 9 : 4.5));
         // تغيير اللقطة أو اللاعب = قطع مباشر (مثل النقل التلفزيوني) بدل ما تنزلق الكاميرا عبر الخريطة
         const jump = lastMode !== camMode || (focusId !== lastFocus && camMode !== 'track' && camMode !== 'orbit');
         lastMode = camMode; lastFocus = focusId;
+        if (jump) { shotT = 0; lowAnchor = null; shotSide = Math.random() < 0.5 ? 1 : -1; if (phase === 'race' && camMode !== 'track' && camMode !== 'orbit') cutA = 1; }
+        shotT += dt;
         let targetPos, targetLook, fov = 55;
         if (camMode === 'track') {
             // المضمار كامل: من فوق بزاوية، كل الحلبة والسيارات
@@ -826,12 +889,39 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         } else {
             const g = o.group, fwd = new T.Vector3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y));
             const spd = g.userData.speed || 0;
-            if (camMode === 'tv') {
+            const d0 = g.userData.d, ln = g.userData.lane || 0, feel = feelOf(o);
+            if (d0 != null && camMode === 'chase') {
+                // مطاردة منخفضة قريبة: الأسفلت يركض تحت الكاميرا، والعدسة تتسع مع السرعة
+                const push = Math.max(0, 1 - shotT / 1.2);
+                const b = trackPoint(d0 - 6.2 - feel * 1.2 - push * 2.5, ln * 0.85), f = trackPoint(d0 + 22, ln * 0.5);
+                targetPos = new T.Vector3(b.x, 1.75 + push * 0.5, b.z); targetLook = new T.Vector3(f.x, 0.8, f.z);
+                fov = 56 + feel * 14;
+            } else if (d0 != null && camMode === 'front') {
+                // قدّام السيارة تلتفت عليها، والسيارة تقرّب من العدسة شوي شوي
+                const a = trackPoint(d0 + Math.max(7.5, 12.5 - shotT * 1.1), ln + shotSide * 1.2);
+                targetPos = new T.Vector3(a.x, 1.05, a.z); targetLook = g.position.clone().setY(0.75);
+                fov = 44;
+            } else if (d0 != null && camMode === 'side') {
+                // موازية بعدسة مقرّبة (تيلي): الخلفية تطير خلف السيارة، والكاميرا تنزلق من ورا لقدّام
+                const a = trackPoint(d0 - 4 + shotT * 1.8, ln + shotSide * 10);
+                targetPos = new T.Vector3(a.x, 1.35, a.z); targetLook = g.position.clone().setY(0.8);
+                fov = 30;
+            } else if (d0 != null && camMode === 'low') {
+                // كاميرا أرضية ثابتة على طرف المضمار قدّام السيارة: تلتفت معها وهي تمر جنبها
+                if (!lowAnchor) { const a = trackPoint(d0 + 10 + Math.max(20, Math.min(42, (g.userData.speed || 30) * 1.3)), shotSide * (half + 2.5)); lowAnchor = new T.Vector3(a.x, 0.55, a.z); }
+                targetPos = lowAnchor.clone(); targetLook = g.position.clone().setY(0.7);
+                fov = Math.max(26, Math.min(58, 900 / Math.max(14, lowAnchor.distanceTo(g.position))));
+            } else if (camMode === 'heli') {
+                // جوية منخفضة تدور حول السيارة
+                const ang = shotSide * shotT * 0.32 + (shotSide > 0 ? 2.3 : 3.9) + g.rotation.y;
+                targetPos = g.position.clone().add(new T.Vector3(Math.sin(ang) * 24, 11 - Math.min(4, shotT * 0.7), Math.cos(ang) * 24));
+                targetLook = g.position.clone().addScaledVector(fwd, 6).setY(0.6);
+                fov = 50;
+            } else if (camMode === 'tv') {
                 // خلف السيارة على مسار المضمار نفسه (ما تطلع الكاميرا برا الحواجز بالمنعطفات)
-                const d0 = g.userData.d, ln = g.userData.lane * 0.5;
                 if (d0 != null) {
-                    const b = trackPoint(d0 - 15 - spd * 0.05, ln), f = trackPoint(d0 + 14, ln);
-                    targetPos = new T.Vector3(b.x, 6.2, b.z); targetLook = new T.Vector3(f.x, 1, f.z);
+                    const b = trackPoint(d0 - 12 - spd * 0.04, ln * 0.5), f = trackPoint(d0 + 16, ln * 0.5);
+                    targetPos = new T.Vector3(b.x, 4.4, b.z); targetLook = new T.Vector3(f.x, 1, f.z);
                 } else {
                     targetPos = g.position.clone().addScaledVector(fwd, -14).setY(6);
                     targetLook = g.position.clone().addScaledVector(fwd, 12).setY(1);
@@ -853,7 +943,9 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
                 fov = Math.max(12, Math.min(55, 1400 / Math.max(bd, 10)));
             }
         }
-        if (jump || camMode === 'trackside') { if (jump) camPos.copy(targetPos); else camPos.lerp(targetPos, 1 - Math.exp(-dt * 20)); camLook.copy(targetLook); }
+        // اللقطات السينمائية محسوبة من مسار السيارة نفسه (ناعم أصلاً)، فتلتصق فيها بدون تأخير — ما تتخلّف الكاميرا عن السيارة السريعة
+        if (tight) { camPos.copy(targetPos); camLook.copy(targetLook); }
+        else if (jump || camMode === 'trackside' || camMode === 'low') { if (jump) camPos.copy(targetPos); else camPos.lerp(targetPos, 1 - Math.exp(-dt * 20)); camLook.copy(targetLook); }
         else { camPos.lerp(targetPos, k); camLook.lerp(targetLook, camMode === 'onboard' ? k : 1 - Math.exp(-dt * 8)); }
         camFov += (fov - camFov) * (jump ? 1 : 1 - Math.exp(-dt * 3));
         // لقطة المضمار كامل بعيدة: نشيل الضباب عشان الحلبة كلها تبان
@@ -862,6 +954,12 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         if (camera.near !== nearWant) { camera.near = nearWant; camera.updateProjectionMatrix(); }
         camera.position.copy(camPos);
         if (camMode === 'onboard' && o) camera.position.y += Math.sin(performance.now() / 30) * 0.008 * Math.min(1, (o.group.userData.speed || 0) / 40);
+        // اهتزاز خفيف مع السرعة (المطاردة والأرضية لما تمر السيارة جنبها)
+        if (o && phase === 'race' && (camMode === 'chase' || camMode === 'low' || camMode === 'onboard')) {
+            const t = performance.now() / 1000, near = camMode === 'low' ? Math.max(0, 1 - camPos.distanceTo(o.group.position) / 25) : 1;
+            const a = feelOf(o) * near * (camMode === 'onboard' ? 0.012 : 0.05);
+            camera.position.x += (Math.sin(t * 37) + Math.sin(t * 23.3)) * a; camera.position.y += (Math.sin(t * 41.7) + Math.sin(t * 29)) * a;
+        }
         camera.lookAt(camLook);
         if (Math.abs(camera.fov - camFov) > 0.01) { camera.fov = camFov; camera.updateProjectionMatrix(); }
         // الظل يتبع ما تشوفه الكاميرا
@@ -878,6 +976,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
             cinematic: { pr: 2, shadow: true, map: 2048, decor: true, fogFar: 2000 }
         }[q] || null;
         if (!Q) return;
+        qName = q;
         // السينمائي على الشاشات العادية (1x) يرسم بدقة 1.5x (تنعيم أوضح للحواف)، وعلى شاشات 2x بدقتها الكاملة
         const dpr = window.devicePixelRatio || 1;
         r.setPixelRatio(q === 'cinematic' ? Math.min(2, Math.max(dpr, 1.5)) : Math.min(dpr, Q.pr));
@@ -1379,9 +1478,10 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         raf = requestAnimationFrame(loop);
         const dt = Math.min(clock.getDelta(), 0.05);
         if (cer) { tickCeremony(dt); tickParts(dt); ceremonyCamera(dt); }
-        else { applyStates(dt); tickParts(dt); camera_(dt); }
+        else { applyStates(dt); sparks(dt); tickParts(dt); camera_(dt); }
         updatePins();
         r.render(scene, camera);
+        drawFx(dt);
     }
     loop();
     const ro = new ResizeObserver(() => { r.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix(); });
@@ -1398,7 +1498,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         setPhase(p) { phase = p; if (p === 'race') preloadCharacters(); },
         stop() {
             stopCeremony();
-            pinLayer.remove();
+            pinLayer.remove(); fxCv.remove();
             running = false; cancelAnimationFrame(raf); ro.disconnect();
             document.removeEventListener('visibilitychange', onVis);
             scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); }); });

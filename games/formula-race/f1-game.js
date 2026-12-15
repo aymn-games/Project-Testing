@@ -199,7 +199,7 @@
         winner: null,
         run: 0, pts: null, winOpen: false,
         reported: false,
-        cam: { mode: settings.autoCam ? 'auto' : 'tv', focus: null, locked: false, autoT: 0, autoMode: 'tv' },
+        cam: { mode: settings.autoCam ? 'auto' : 'tv', focus: null, locked: false, autoT: 0, autoMode: 'chase', shotLen: 6 },
         finishTimer: 0,
         countToken: 0
     };
@@ -382,7 +382,10 @@
         var extra = applyEffect(c, id);
         toast(ef.icon + ' <b>' + esc(c.name) + '</b> ← ' + ef.name + extra, ef.color);
         // المخرج التلقائي يقطع لصاحب الدعم بس لو اللقطة الحالية أخذت وقتها (ما نقفز مع كل هدية)
-        if (!S.cam.locked && S.cam.mode === 'auto' && S.cam.autoT >= GIFT_CUT_AFTER) { S.cam.focus = c.id; S.cam.autoT = 0; }
+        if (!S.cam.locked && S.cam.mode === 'auto' && S.cam.autoT >= GIFT_CUT_AFTER && !(c.fx.stop > 0) && S.cam.focus !== c.id) {
+            var st = standings(); S.cam.focus = c.id; S.cam.autoT = 0;
+            S.cam.autoMode = pickShot(c, st, S.cam.autoMode); var d = SHOTS[S.cam.autoMode]; S.cam.shotLen = d[0] + Math.random() * (d[1] - d[0]);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -427,6 +430,11 @@
             }
         });
     }
+    /** السرعة اللي تنعرض بالعدّاد: نفس ترتيب السرعات الحقيقي، بس بأرقام فورمولا (السرعة العادية ~٢٤٠ والكاملة ~٣٤٠ كم/س). */
+    function shownKmh(speed) {
+        var k = speed * 3.6, base = BASE_SPEED * 3.6;
+        return Math.round(k <= base ? k / base * 240 : 240 + (k - base) * 0.48);
+    }
     function lapOf(c) { return Math.min(settings.laps, Math.max(1, Math.floor(c.dist / TRACK.length) + 1)); }
     function finishedCount() { return S.cars.filter(function (c) { return c.finished; }).length; }
 
@@ -449,8 +457,45 @@
         { id: 'trackside', name: 'جانب المضمار', key: '5' },
         { id: 'track', name: 'المضمار كامل', key: '6' }
     ];
-    var SHOT_SECS = 14;        // مدة كل لقطة بالمخرج التلقائي (ثواني)
-    var GIFT_CUT_AFTER = 8;    // أقل مدة للقطة قبل ما يقطع لصاحب دعم
+    var GIFT_CUT_AFTER = 3;    // أقل مدة للقطة قبل ما يقطع لصاحب دعم
+    // لقطات المخرج التلقائي (f1-scene.js يرسمها): كل لقطة لها مدة قصيرة وحركة كاميرا خاصة فيها
+    //  chase: مطاردة منخفضة خلف السيارة · front: قدامها تلتفت عليها · side: موازية بعدسة مقرّبة
+    //  low: كاميرا أرضية على طرف المضمار والسيارة تمر جنبها · heli: جوية تدور حولها · onboard: داخل السيارة
+    var SHOTS = { chase: [5, 7.5], front: [4, 5.5], side: [4, 5.5], low: [3.6, 4.4], heli: [4.5, 6], onboard: [4.5, 6.5] };
+    /** أعلى سرعة بين السيارات اللي تتسابق الحين. */
+    function topSpeed() { var t = 1; S.cars.forEach(function (c) { if (!c.finished && c.speed > t) t = c.speed; }); return t; }
+    /** يستاهل المخرج يصوّره؟ السرعة أولاً، وبعدها الصدارة والمعارك والتأثيرات. الواقف والمنتهي ما ينصوّرون. */
+    function carScore(c, i, st, top) {
+        if (c.fx.stop > 0 || c.finished) return -99;
+        var sc = (c.speed / top) * 4;
+        if (i < 3) sc += (3 - i) * 0.9;
+        if (c.fx.nitro > 0 || c.fx.shuttle > 0) sc += 2.5;
+        var ahead = st[i - 1], behind = st[i + 1];
+        if ((ahead && !ahead.finished && ahead.dist - c.dist < 22) || (behind && c.dist - behind.dist < 22)) sc += 1.4;
+        return sc + Math.random() * 0.6;
+    }
+    function pickFocus(st) {
+        var top = topSpeed(), best = null, bs = -Infinity;
+        st.forEach(function (c, i) { var v = carScore(c, i, st, top); if (v > bs) { bs = v; best = c; } });
+        return best || st[0];
+    }
+    /** اللقطة المناسبة: فيه أحد لاصق ورا = لقطة أمامية، فيه أحد قدامه قريب = من داخل السيارة، والباقي بالتناوب. */
+    function pickShot(c, st, prev) {
+        var i = st.indexOf(c), ahead = st[i - 1], behind = st[i + 1], opts = [];
+        if (behind && !behind.finished && c.dist - behind.dist < 25) opts.push('front', 'front');
+        if (ahead && !ahead.finished && ahead.dist - c.dist < 35) opts.push('onboard', 'chase');
+        if (c.fx.nitro > 0 || c.fx.shuttle > 0) opts.push('chase', 'low');
+        opts.push('chase', 'chase', 'side', 'low', 'heli', 'front');
+        opts = opts.filter(function (m) { return m !== prev; });
+        return opts[Math.floor(Math.random() * opts.length)];
+    }
+    function cutTo(st) {
+        S.cam.autoT = 0;
+        if (!S.cam.locked) S.cam.focus = pickFocus(st).id;
+        var c = S.byId[S.cam.focus] || st[0];
+        S.cam.autoMode = pickShot(c, st, S.cam.autoMode);
+        var d = SHOTS[S.cam.autoMode]; S.cam.shotLen = d[0] + Math.random() * (d[1] - d[0]);
+    }
     function setCamMode(id) {
         S.cam.mode = id; S.cam.autoT = 99;
         renderCamBar();
@@ -475,26 +520,18 @@
         var effective = S.cam.mode;
         if (S.cam.mode === 'auto') {
             S.cam.autoT += dt;
-            if (S.cam.autoT > SHOT_SECS) {
-                S.cam.autoT = 0;
-                var seq = ['tv', 'tv', 'trackside', 'tv', 'heli', 'tv', 'onboard', 'trackside'];
-                S.cam.autoMode = seq[(seq.indexOf(S.cam.autoMode) + 1 + Math.floor(Math.random() * 2)) % seq.length];
-                if (!S.cam.locked) {
-                    // نختار أقرب معركة على المراكز، وإلا المتصدر
-                    var best = st[0], bestGap = Infinity;
-                    for (var i = 1; i < st.length; i++) {
-                        if (st[i].finished || st[i - 1].finished) continue;
-                        var g = st[i - 1].dist - st[i].dist;
-                        if (g < bestGap) { bestGap = g; best = st[i]; }
-                    }
-                    S.cam.focus = (bestGap < 25 && Math.random() < 0.7) ? best.id : st[Math.floor(Math.random() * Math.min(3, st.length))].id;
-                }
+            // اللقطة تنقطع بدري لو السيارة المصوّرة وقفت (صاروخ/صاعقة)، أو هدت وغيرها أسرع منها بوضوح، أو خلّصت والباقي يتسابقون
+            var fc = S.byId[S.cam.focus], dull = false;
+            if (fc && !S.cam.locked && S.phase === 'race') {
+                dull = fc.fx.stop > 0 || fc.speed < topSpeed() * 0.72 ||
+                    (fc.finished && S.raceClock - fc.finishAt > 2.5 && S.cars.some(function (c) { return !c.finished; }));
             }
+            if (S.cam.autoT > (S.cam.shotLen || 6) || (dull && S.cam.autoT > 1.6)) cutTo(st);
             effective = S.phase === 'lobby' ? 'orbit' : S.cam.autoMode;
         }
         // أول ما تنفتح شاشة السباق (العد التنازلي): لقطة من فوق على الشبكة كاملة، السيارات مصفوفة
         if (S.phase === 'lobby' || S.phase === 'countdown') effective = 'orbit';
-        if (scene) scene.setCamera(effective, S.cam.focus);
+        if (scene) scene.setCamera(effective, S.cam.focus, S.cam.mode === 'auto' ? S.cam.autoT : null);
         $('camNow').textContent = S.cam.mode === 'auto' && S.phase !== 'lobby' ? 'تلقائي' : camLabel(effective);
     }
     function camLabel(id) {
@@ -847,7 +884,7 @@
             $('fName').textContent = f.name;
             $('fPos').textContent = 'P' + (st.indexOf(f) + 1);
             $('fAv').innerHTML = avatarHtml(f);
-            $('fSpeed').textContent = Math.round(f.speed * 3.6);
+            $('fSpeed').textContent = shownKmh(f.speed);
             // الشريط = نسبة التكبيس للنيترو الجاي؛ لما يكتمل يتحول لشريط النيترو ويفضى طول مدته
             var nitroOn = f.fx.nitro > 0;
             var gauge = $('fNitroBar');
