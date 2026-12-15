@@ -498,12 +498,13 @@ function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const
   if(A.amb){if(O.state==='dodge'||DOWN.includes(O.state)||OUT.includes(O.state)||gap>A.reach+.35){sfx('whoosh');return;}
     const kick=a==='lowkick'||a==='jumpkick',pt=kick?F.B.toeR.getWorldPosition(V(0,0,0)):fist(F,F.punchSide?'R':'L');
     const big=a==='jumpkick'||a==='leap';
-    if(a==='leap'){shock(V(O.x,.01,O.z),0xffffff,.7,.45,true);smoke.emit(V(F.x,.05,F.z),18,{speed:.7,up:.25,colors:[0xd9ccb0,0xbfb39a],life:.7,gravity:-.1,box:.15});}
+    if(a==='leap'){sfx('blow');shock(V(O.x,.01,O.z),0xffffff,.7,.45,true);smoke.emit(V(F.x,.05,F.z),18,{speed:.7,up:.25,colors:[0xd9ccb0,0xbfb39a],life:.7,gravity:-.1,box:.15});}
     if(O.blockE>.5){sparks.emit(pt,big?18:10,{speed:1.2,colors:[0x9fd8ff,0xffffff],life:.25,gravity:.5});star(pt,big?.3:.2,0x9fd8ff,.12);shock(pt,0x9fd8ff,big?.32:.2,.25);
       O.x-=O.sign*(big?.1:.04);sfx('block');O.ambT=Math.min(O.ambT,rnd(.08,.3));}
-    else if(a==='jab'||a==='hook'||a==='upper'){punchFx(F,O,F.punchSide?'R':'L',a==='jab'?.8:1.2);sfx(a==='jab'?'jab':'punch');if(a!=='jab')slowmo(.45,.05);}
+    else if(a==='jab'||a==='hook'||a==='upper'){punchFx(F,O,F.punchSide?'R':'L',a==='jab'?.8:1.2);const nowS=performance.now();
+      if(a==='jab'&&F.ambChain>=1&&!(F.comboUntil>nowS)){F.comboUntil=nowS+1300;sfx('combo');}else if(!(F.comboUntil>nowS))sfx(a==='jab'?'jab':'hook');if(a!=='jab')slowmo(.45,.05);}
     else{star(pt,big?.4:.24,0xffe9a8,.14);shock(chest(O),0xffd08a,big?.38:.22,.28);sparks.emit(chest(O),big?26:12,{speed:1.4,colors:[0xffe08a,0xffffff,0xffb347],life:.3,gravity:1});
-      O.flinch=.24;O.x-=O.sign*(big?.16:.06);sfx(big?'kick':'jab');}
+      O.flinch=.24;O.x-=O.sign*(big?.16:.06);if(a!=='leap')sfx('kick');}
     G.shake=Math.max(G.shake,big?.022:.008);
     const M=F.match;if(M&&M.real&&!M.done){const mult=1+(performance.now()-M.realAt)/20000,dmg=AMB_DMG[a]*mult*(O.blockE>.5?.3:1);
       pop(chest(O).add(V(rnd(-.06,.06),.14,0)),'-'+(Math.round(dmg*10)/10),'#ff8a8a',26);deal(F,O,dmg);}
@@ -511,7 +512,8 @@ function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const
   if(a!=='donut'&&DOWN.includes(O.state)){if(a==='punch')F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   if(a==='punch'&&gap>A.reach+.4){F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   const hp=chest(O),armor=O.state==='attack'&&O.atk==='donut';
-  if(a==='punch'){const d=F.punchDmg;punchFx(F,O,F.punchSide?'R':'L',d>1?1.6:1.25);sfx('punch');
+  if(a==='punch'){const d=F.punchDmg,nowS=performance.now();punchFx(F,O,F.punchSide?'R':'L',d>1?1.6:1.25);
+    if(d>1&&!(F.comboUntil>nowS)){F.comboUntil=nowS+1400;sfx('combo');}else if(!(F.comboUntil>nowS))sfx('punch');
     pop(hp.clone().add(V(rnd(-.08,.08),.12+rnd(0,.08),0)),'-'+(Math.round(d*10)/10),'#ffe08a',30);deal(F,O,d);}
   else if(a==='kick'){const tp=F.B.toeR.getWorldPosition(V(0,0,0));star(tp,.45,0xffb347,.3);shock(hp,0xff8a1f,.55);
     sparks.emit(hp,45,{speed:2.4,colors:[0xff8a1f,0xffd23d,0xffffff],life:.5,gravity:2});G.shake=.045;sfx('kick');flash('rgba(255,170,60,.9)',.08);
@@ -678,7 +680,35 @@ function initAudio(){if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume()
    const len=Math.floor(A.sampleRate*2),ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
    SND.rev=A.createConvolver();SND.rev.buffer=ir;const rg=A.createGain();rg.gain.value=.25;SND.rev.connect(rg);rg.connect(SND.sfxG);
    const nb=A.createBuffer(1,A.sampleRate*2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;SND.noise=nb;
+   loadSamples();
   }catch(e){SND.ctx=null;}}
+/* ===== أصوات حقيقية (assets/sfx — من Mixkit بالرخصة المجانية، استخدامها بالألعاب مجاني بدون ذكر المصدر) =====
+   الجمهور بالخلفية واطي (20%)، والضربات بصوت متوسط أعلى منه بكثير. لو ملف ما وصل يشتغل الصوت المصنوع بالكود بداله. */
+const SAMPLE_FILES={crowd:'crowd.mp3',punchLight:'punch-light.mp3',punchStrong:'punch-strong.mp3',punchCombo:'punch-combo.mp3',punchGlove:'punch-glove.mp3',
+  punchHard:'punch-hard.mp3',donutImpact:'donut-impact.mp3',kick:'kick.mp3',blow:'blow.mp3',whoosh:'whoosh.mp3',block:'block.mp3',fall:'fall.mp3',
+  bell:'bell.mp3',crowdKo:'crowd-ko.mp3',crowdWin:'crowd-win.mp3'};
+const CROWD_VOL=.2;
+function fetchSample(file){return fetch(new URL('assets/sfx/'+file,import.meta.url).href).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();});}
+function loadSamples(){SND.buf={};for(const [k,f] of Object.entries(SAMPLE_FILES))
+  fetchSample(f).then(b=>new Promise((ok,no)=>SND.ctx.decodeAudioData(b,ok,no))).then(buf=>{SND.buf[k]=buf;}).catch(()=>{});}
+function smp(k,gain=.7,rate=1,at=0){const A=SND.ctx,b=SND.buf&&SND.buf[k];if(!A||!b)return false;
+  const s=A.createBufferSource(),g=A.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain;s.connect(g);g.connect(SND.sfxG);
+  const w=A.createGain();w.gain.value=.08;g.connect(w);w.connect(SND.rev);s.start(A.currentTime+at);return true;}
+// جمهور الحلبة: يدور بالخلفية وقت اللعب بس، ويعلى شوي مع الضربة القاضية
+function crowdTick(){const A=SND.ctx;if(!A)return;const want=SET.sfx&&UI.phase==='game'&&SND.buf&&SND.buf.crowd;
+  if(want&&!SND.crowd){const s=A.createBufferSource(),g=A.createGain();s.buffer=SND.buf.crowd;s.loop=true;g.gain.setValueAtTime(0,A.currentTime);g.gain.linearRampToValueAtTime(CROWD_VOL,A.currentTime+2);
+    s.connect(g);g.connect(SND.sfxG);s.start();SND.crowd={s,g};}
+  else if(!want&&SND.crowd){const {s,g}=SND.crowd;g.gain.cancelScheduledValues(A.currentTime);g.gain.setValueAtTime(g.gain.value,A.currentTime);g.gain.linearRampToValueAtTime(0,A.currentTime+.6);s.stop(A.currentTime+.7);SND.crowd=null;}}
+function crowdSwell(){const A=SND.ctx,c=SND.crowd;if(!A||!c)return;const t=A.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(c.g.gain.value,t);
+  c.g.gain.linearRampToValueAtTime(CROWD_VOL*2,t+.4);c.g.gain.linearRampToValueAtTime(CROWD_VOL,t+3.5);}
+const SAMPLE_FX={
+ punch:()=>smp('punchLight',.75,rnd(.93,1.08)), jab:()=>smp('punchLight',.45,rnd(.95,1.15)), hook:()=>smp('punchGlove',.6,rnd(.95,1.05)),
+ combo:()=>smp('punchCombo',.6), kick:()=>smp('kick',.7,rnd(.95,1.05)), blow:()=>smp('blow',.75),
+ rose:()=>smp('punchHard',.75)&&(SFX.roseSparkle(),true), gift:()=>smp('punchStrong',.85)&&(crowdSwell(),true),
+ donut:()=>smp('donutImpact',.85)&&(smp('bell',.5,1,.7),crowdSwell(),true),
+ block:()=>smp('block',.45,rnd(.95,1.1)), whoosh:()=>smp('whoosh',.35,rnd(.9,1.1)), swing:()=>smp('whoosh',.3),
+ land:()=>smp('fall',.6), bell:()=>smp('bell',.6), ko:()=>smp('bell',.6)&&(smp('crowdKo',.5,1,.15),crowdSwell(),true),
+ fanfare:()=>smp('crowdWin',.65)&&(smp('bell',.5),true)};
 function updateMusicGain(){}   // ما فيه موسيقى خلفية (بطلب صاحب المنصة)
 const out=(wet=.3)=>{const A=SND.ctx,g=A.createGain();g.connect(SND.sfxG);if(wet>0){const s=A.createGain();s.gain.value=wet;g.connect(s);s.connect(SND.rev);}return g;};
 function tone({f=200,f2=null,dur=.2,type='sine',gain=.4,at=0,attack=.005,wet=.2,lp=null}){const A=SND.ctx,t=A.currentTime+at,o=A.createOscillator(),g=A.createGain();o.type=type;
@@ -699,6 +729,10 @@ const SFX={
  swing(){noise({dur:.18,f:500,f2:2400,q:1.5,gain:.18,attack:.08,wet:.1});},
  kick(){tone({f:110,f2:38,dur:.28,gain:.8,wet:.2});noise({dur:.16,type:'lowpass',f:2500,f2:400,gain:.55,wet:.25});noise({dur:.03,type:'highpass',f:3000,gain:.3,wet:0});cheer(.5);},
  roseCharge(){[880,1109,1319,1760].forEach((f,i)=>tone({f,dur:.5,gain:.12,at:i*.07,wet:.5}));},
+ roseSparkle(){for(let i=0;i<6;i++)tone({f:rnd(2200,4800),dur:.35,gain:.04,at:.03*i,wet:.6});},
+ hook(){SFX.punch();},
+ combo(){SFX.punch();SFX.punch();},
+ blow(){SFX.kick();},
  rose(){tone({f:95,f2:35,dur:.4,gain:.9,wet:.3});noise({dur:.22,type:'lowpass',f:3000,f2:300,gain:.6,wet:.3});for(let i=0;i<6;i++)tone({f:rnd(2200,4800),dur:.35,gain:.05,at:.03*i,wet:.6});cheer(.8);},
  giftCharge(){tone({f:110,f2:900,dur:.55,type:'sawtooth',gain:.14,attack:.4,lp:[400,4000],wet:.3});noise({dur:.55,f:300,f2:5000,q:2,gain:.16,attack:.45,wet:.3});},
  gift(){tone({f:70,f2:28,dur:.7,gain:1,wet:.35});noise({dur:.5,type:'lowpass',f:4000,f2:200,gain:.75,wet:.4});noise({dur:.6,f:2500,f2:400,q:1.5,gain:.25,at:.1,attack:.05,wet:.3});cheer(1.1);},
@@ -716,7 +750,8 @@ const SFX={
  tick(){tone({f:880,dur:.16,type:'triangle',gain:.22,wet:.3});tone({f:440,dur:.2,gain:.12,wet:.2});},
  fanfare(){[[523,0],[659,.15],[784,.3],[1047,.48],[784,.72],[1047,.86]].forEach(([f,a])=>{tone({f,dur:.32,type:'square',gain:.08,at:a,lp:[2200],wet:.35});tone({f:f/2,dur:.32,type:'sawtooth',gain:.05,at:a,lp:[1200],wet:.35});});cheer(1.4);},
 };
-function sfx(name){if(!SET.sfx||!SND.ctx)return;try{SFX[name]();}catch(e){}}
+function sfx(name){if(!SET.sfx||!SND.ctx)return;try{if(SAMPLE_FX[name]&&SAMPLE_FX[name]())return;SFX[name]();}catch(e){}}
+addEventListener('pointerdown',()=>{if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume();},{passive:true});
 addEventListener('pointerdown',initAudio,{capture:true});addEventListener('keydown',initAudio,{capture:true});
 
 /* ===== الجودة: تطبيق المستوى + المراقبة التلقائية للتقطيع ===== */
@@ -1025,7 +1060,7 @@ function resize(){const r=stage.getBoundingClientRect();R.setSize(r.width,r.heig
 addEventListener('resize',resize);
 const camPos=cam.position.clone(),camTgt=V(0,.32,0);
 let last=performance.now(),T=0,autoT=0;
-function frame(now){requestAnimationFrame(frame);const rdt=Math.min(.05,(now-last)/1000);last=now;
+function frame(now){requestAnimationFrame(frame);crowdTick();const rdt=Math.min(.05,(now-last)/1000);last=now;
   // الإعدادات الأولى واللوبي يغطّون الشاشة كاملة: نوقف الرسم توفيراً للجهاز
   if(UI.phase==='settings'||UI.phase==='lobby'){PERF.t0=0;PERF.frames=0;return;}
   if(now>G.slowUntil)G.slow+=(1-G.slow)*Math.min(1,rdt*6);const dt=rdt*G.slow;T+=dt;G.st+=dt;
@@ -1063,17 +1098,30 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(.05,(now-las
   // وتقريب وقت الدونات والضربة القاضية والتتويج يبقى فوقهم
   const asp=cam.aspect;let pos,tgt,fov;
   const f=G.focus&&now<G.focus.until&&G.focus.F&&!G.focus.F.gone?G.focus.F:null;
-  if(f){const fx=f.char.position.x,fz=f.z;pos=V(fx*.8,.85,fz+1.45);tgt=V(fx,G.focus.ty||.5,fz);fov=asp<1?72:48;}
+  // مشهد البداية السينمائي: رافعة من فوق تنزل وتقرّب على المتواجهين (وقت بطاقة الدخول)، ثم لقطة قريبة واطية وقت العد 3-2-1
+  const E0=G.entries&&G.entries[0],cm=E0&&now>=E0.start&&!E0.go?E0.batch.find(M=>!M.done&&!M.a.gone&&!M.b.gone):null;
+  document.body.classList.toggle('cine',!!cm||!!f||G.phase==='champion');
+  if(cm&&!f){if(E0.side==null)E0.side=Math.random()<.5?-1:1;const sd=E0.side,mx=(cm.a.x+cm.b.x)/2,fz=asp<1?1.5:1;let az,dist,h,ty;
+    if(now<cm.readyAt){const e=ss(0,1,(now-E0.start)/ANN_MS);az=sd*(1.25-.85*e);dist=(5.2-3.75*e)*fz;h=2.6-1.72*e;ty=.5;}   // تنزل من فوق الحبال لداخل الحلبة
+    else{const v=Math.min(1,(now-cm.readyAt)/COUNT_MS);az=sd*(.4-.22*v);dist=(1.45-.2*v)*fz;h=.88-.1*v;ty=.52;}   // داخل الحلبة: قريبة وتدفّ ببطء
+    tgt=V(mx,ty,cm.cz);pos=V(mx+Math.sin(az)*dist,h,cm.cz+Math.cos(az)*dist);fov=asp<1?72:54;}
+  else if(f){const fx=f.char.position.x,fz=f.z;pos=V(fx*.8,.85,fz+1.45);tgt=V(fx,G.focus.ty||.5,fz);fov=asp<1?72:48;}
   else{const alive=FS.filter(F=>!F.gone);const cx=alive.length?alive.reduce((s,F)=>s+F.x,0)/alive.length*.35:0;
-    G.camT=(G.camT||0)-rdt;if(G.camT<=0){G.camShot=G.camShot===1?0:1;if(G.camShot===1)G.camSide=-(G.camSide||-1);G.camT=rnd(8,11);}
+    G.camT=(G.camT||0)-rdt;const fights=G.matches.filter(M=>!M.done&&!M.pending&&!M.a.gone&&!M.b.gone);
+    if(G.camT<=0||(G.camShot===2&&!fights.includes(G.camM))){const opts=[0,1].concat(fights.length&&fights.length<=2?[2]:[]).filter(x=>x!==G.camShot);
+      G.camShot=opts[Math.floor(Math.random()*opts.length)];G.camSide=-(G.camSide||-1);G.camM=fights[Math.floor(Math.random()*fights.length)]||null;
+      G.camT=G.camShot===2?rnd(5,6.5):G.camShot===1?rnd(7,9):rnd(8,10);}
     const corner=G.camShot===1&&G.phase!=='champion';
     const hw=corner?2.05:2.45;let dist=corner?3.7:4.2,vf=2*Math.atan(Math.tan(Math.atan(hw/dist))/asp)*180/Math.PI;
     if(vf>62){vf=62;dist=Math.min(6.5,hw/(Math.tan(vf*Math.PI/360)*asp));}
     let az,h;
     if(corner){az=G.camSide*(.5+.1*Math.sin(T*.11));h=.5+dist*.36;dist*=1+.04*Math.sin(T*.17);}   // جنب الزاوية مو عليها (عمود الزاوية ما يغطي المقاتلين)
     else{az=.2*Math.sin(T*.085);h=.55+dist*.42+.12*Math.sin(T*.07);dist*=1+.05*Math.sin(T*.13+1);}
-    tgt=V(cx,corner?.32:.25,0);pos=V(tgt.x+Math.sin(az)*dist,h,Math.cos(az)*dist);fov=vf;}
-  const k=Math.min(1,rdt*(f?4:2.2));camPos.lerp(pos,k);camTgt.lerp(tgt,k);cam.fov+=(fov-cam.fov)*k;cam.updateProjectionMatrix();
+    tgt=V(cx,corner?.32:.25,0);pos=V(tgt.x+Math.sin(az)*dist,h,Math.cos(az)*dist);fov=vf;
+    const cM=G.camShot===2&&G.phase!=='champion'&&G.camM&&fights.includes(G.camM)?G.camM:null;
+    if(cM){const mx=(cM.a.x+cM.b.x)/2,a2=G.camSide*.18+.22*Math.sin(T*.12),d2=(2.5+.15*Math.sin(T*.2))*(asp<1?1.5:1);   // جنب الحلبة، قريبة وتمشي ببطء
+      tgt=V(mx,.48,cM.cz);pos=V(mx+Math.sin(a2)*d2,1.05,cM.cz+Math.cos(a2)*d2);fov=asp<1?62:42;}}   // فوق الحبل العلوي عشان ما يغطي
+  const k=Math.min(1,rdt*(f?4:cm?3:2.2));camPos.lerp(pos,k);camTgt.lerp(tgt,k);cam.fov+=(fov-cam.fov)*k;cam.updateProjectionMatrix();
   G.shake*=Math.exp(-rdt*7);cam.position.copy(camPos).add(V(rnd(-1,1),rnd(-1,1),0).multiplyScalar(G.shake));cam.lookAt(camTgt);
   camFill.position.copy(cam.position).add(V(0,.25,0));
   if(FS.length!==G._rosterCount){G._rosterCount=FS.length;renderRoster();}
