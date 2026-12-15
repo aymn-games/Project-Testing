@@ -204,3 +204,28 @@ test('إطار المصمّم: صف custom_frames ينضاف بس بعد الم�
     cleanup(ids, users);
   }
 });
+
+test('اسم تحت كل دائرة (الإقصاء) واختيار أسطر الفوز وترتيبها يوصلون للقالب', function () {
+  var ids = [];
+  try {
+    var e = designs.create(Object.assign({}, ELIM, { layout: Object.assign({}, ELIM.layout, {
+      actorName: { x: 1080, y: 620, w: 340, h: 60 }, targetName: { x: 180, y: 620, w: 340, h: 60 } }) }), 1);
+    assert.equal(e.success, true, JSON.stringify(e));
+    ids.push(e.design.id);
+    var et = designs.cardTemplate('elim', 'up-' + e.design.id);
+    assert.deepEqual(et.actorNameBox, { x: 1080, y: 620, w: 340, h: 60 });
+    assert.deepEqual(et.targetNameBox, { x: 180, y: 620, w: 340, h: 60 });
+
+    var base = { kind: 'win', nameAr: 'فوز', imageUrl: CLOUD + 'image/upload/v1/agp-designs/w.png', width: 1024, height: 1536 };
+    var lay = { photo: { x: 280, y: 360, w: 460, h: 460 }, name: { x: 200, y: 930, w: 620, h: 90 }, detail: { x: 180, y: 1150, w: 660, h: 200 } };
+    var w = designs.create(Object.assign({}, base, { layout: Object.assign({ lines: [1, 0, 1, 7] }, lay) }), 1);
+    assert.equal(w.success, true, JSON.stringify(w));
+    ids.push(w.design.id);
+    assert.deepEqual(designs.cardTemplate('win', 'up-' + w.design.id).lineOrder, [1, 0], 'بدون تكرار ولا أرقام غلط');
+    var w2 = designs.create(Object.assign({}, base, { layout: lay }), 1);
+    ids.push(w2.design.id);
+    assert.equal(designs.cardTemplate('win', 'up-' + w2.design.id).lineOrder, undefined, 'الترتيب الافتراضي ما ينحفظ');
+  } finally {
+    cleanup(ids, []);
+  }
+});

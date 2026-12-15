@@ -35,7 +35,9 @@
         elim: [
             { k: 'actor', label: 'اللي أقصى', circle: true, c: '#f43f5e' },
             { k: 'target', label: 'اللي انقصى', circle: true, c: '#38bdf8' },
-            { k: 'text', label: 'الجملة', c: '#f59e0b', optional: 'نكتب «فلان أقصى فلان» على البطاقة' }
+            { k: 'text', label: 'الجملة', c: '#f59e0b', optional: 'نكتب «فلان أقصى فلان» على البطاقة' },
+            { k: 'actorName', label: 'اسم اللي أقصى', c: '#fb7185', opt: 'names', optional: 'اسم كل لاعب تحت دائرته (بمكان تحدده)' },
+            { k: 'targetName', label: 'اسم اللي انقصى', c: '#7dd3fc', opt: 'names' }
         ],
         win: [
             { k: 'photo', label: 'صورة الفائز', circle: true, c: '#38bdf8' },
@@ -48,6 +50,11 @@
             { k: 'name', label: 'الاسم', c: '#f59e0b' }
         ]
     };
+    // مفتاح الخيار اللي يطلّع المربع (مربعين ممكن يشتركون بخيار واحد مثل الأسماء).
+    function optKey(def) { return def.opt || def.k; }
+    function boxOn(def) { return !def.optional && !def.opt ? true : Boolean(S.opt[optKey(def)]); }
+    // أسطر كرت النقاط ببطاقة الفوز — مواقعها بالألعاب (renderHtml lines).
+    var WIN_LINES = ['النقاط', 'الترتيب', 'اسم اللعبة'];
     var MAX_SOUND_SEC = 12;
     var ERR = {
         forbidden: 'هذي الصفحة للأدمن أو لأصحاب صلاحية «رفع التصاميم».',
@@ -82,12 +89,17 @@
         img: null,          // {src, file, remoteUrl, w, h, bytes, type, animated, fileName}
         original: null,     // نسخة الصورة قبل أي معالجة (canvas) للرجوع
         layout: null,
-        opt: { text: true, detail: true },
+        opt: { text: true, detail: true, names: false },
+        lines: [{ i: 0, on: true }, { i: 1, on: true }, { i: 2, on: true }],
+        sel: null,          // المربع المختار للتحريك بالأرقام والأسهم
+        lockRound: true,    // الدوائر تبقى دائرة (غير كذا بيضاوي حر)
+        history: [],        // نسخ الصورة قبل كل معالجة — «تراجع»
+        brush: null,        // محرر التفريغ اليدوي المفتوح
         colors: { textColor: '#ffe8a8', detailColor: '#ffffff', avatarBg: '#111216' },
         effects: { glow: false, glowColor: '#ffd166', shine: false, butterflies: false },
         sound: null,        // {blob, src, remoteUrl, seconds}
         audio: null,        // {buffer, start, end, fade, normalize, name}
-        bg: { color: '#00ff00', tol: 60, mode: 'edges', soft: true, picking: false },
+        bg: { color: '#00ff00', tol: 60, mode: 'smart', soft: true, specks: true, picking: false },
         previewMode: 'phone',
         busy: false,
         status: ''
@@ -183,9 +195,11 @@
         var L = S.layout, out = {};
         if (S.kind === 'elim') {
             out.actor = round(L.actor); out.target = round(L.target); out.text = S.opt.text ? round(L.text) : null;
+            out.actorName = S.opt.names ? round(L.actorName) : null; out.targetName = S.opt.names ? round(L.targetName) : null;
             out.textColor = S.colors.textColor; out.avatarBg = S.colors.avatarBg;
         } else if (S.kind === 'win') {
             out.photo = round(L.photo); out.name = round(L.name); out.detail = S.opt.detail ? round(L.detail) : null;
+            out.lines = S.lines.filter(function (l) { return l.on; }).map(function (l) { return l.i; });
             out.textColor = S.colors.textColor; out.detailColor = S.colors.detailColor; out.avatarBg = S.colors.avatarBg;
         } else {
             out.avatar = round(L.avatar); out.name = round(L.name); out.content = round(L.content);
@@ -217,6 +231,8 @@
             var e = { image: imageUrl, width: W, height: H, actorHole: L.actor, targetHole: L.target,
                 holeBleed: Math.max(4, Math.round(Math.min(L.actor.w, L.target.w) * 0.025)), textColor: gradient(L.textColor), avatarBg: L.avatarBg, up: up };
             if (L.text) e.textBox = L.text;
+            if (L.actorName) e.actorNameBox = L.actorName;
+            if (L.targetName) e.targetNameBox = L.targetName;
             if (soundUrl) e.sound = soundUrl;
             return e;
         }
@@ -224,6 +240,7 @@
             nameBox: L.name, detailBox: L.detail || null, textColor: gradient(L.textColor), detailColor: gradient(L.detailColor),
             fallbackBg: L.avatarBg, fallbackColor: mix(L.textColor, '#ffffff', 0.4), up: up };
         if (!L.detail) w.maxLines = 0;
+        else if (L.lines.join() !== '0,1,2') w.lineOrder = L.lines;
         if (soundUrl) w.sound = soundUrl;
         return w;
     }
@@ -237,7 +254,9 @@
             return {
                 actor: { x: Math.round(W * 0.84 - d), y: Math.round(H * 0.42 - d / 2), w: d, h: d },
                 target: { x: Math.round(W * 0.16), y: Math.round(H * 0.42 - d / 2), w: d, h: d },
-                text: { x: Math.round(W * 0.3), y: Math.round(H * 0.73), w: Math.round(W * 0.4), h: Math.round(H * 0.1) }
+                text: { x: Math.round(W * 0.3), y: Math.round(H * 0.73), w: Math.round(W * 0.4), h: Math.round(H * 0.1) },
+                actorName: { x: Math.round(W * 0.84 - d * 1.1), y: Math.round(H * 0.42 + d * 0.56), w: Math.round(d * 1.2), h: Math.round(d * 0.2) },
+                targetName: { x: Math.round(W * 0.16 - d * 0.1), y: Math.round(H * 0.42 + d * 0.56), w: Math.round(d * 1.2), h: Math.round(d * 0.2) }
             };
         }
         if (kind === 'win') {
@@ -255,6 +274,18 @@
             avatar: { x: Math.round(W * 0.08), y: Math.round(top + (bandH - a) / 2), w: a, h: a },
             name: { x: Math.round(W * 0.08 + a + W * 0.04), y: Math.round(top + bandH * 0.36), w: Math.round(W * 0.56), h: Math.round(bandH * 0.3) }
         };
+    }
+
+    // مربعات الأسماء تحت دوائر الإقصاء (أول ما ينفعّل الخيار أو تنكتشف الدوائر).
+    function namesUnderHoles() {
+        var L = S.layout;
+        if (!L || S.kind !== 'elim' || !S.img) return;
+        [['actor', 'actorName'], ['target', 'targetName']].forEach(function (p) {
+            var c = L[p[0]];
+            if (!c) return;
+            var w = Math.round(c.w * 1.25), hh = Math.round(Math.max(24, c.h * 0.2));
+            L[p[1]] = { x: Math.round(c.x + c.w / 2 - w / 2), y: Math.round(Math.min(S.img.h - hh, c.y + c.h + c.h * 0.04)), w: w, h: hh };
+        });
     }
 
     // صورة مصغّرة → مناطق شفافة مقفولة (ما تلمس الحافة) = فتحات الصور.
@@ -306,6 +337,7 @@
             var two = holes.slice(0, 2).sort(function (a, b) { return b.x - a.x; });
             L.actor = two[0];
             if (two[1]) L.target = two[1];
+            if (!S.opt.names) namesUnderHoles();
         } else if (S.kind === 'win') L.photo = holes[0];
         else L.avatar = holes[0];
         if (!silent) toast('حطّيت الدوائر على الفتحات الشفافة ✓');
@@ -347,7 +379,7 @@
                 S.img = { src: src, file: file, remoteUrl: null, w: im.naturalWidth, h: im.naturalHeight, bytes: file.size, type: file.type, animated: animated, fileName: file.name, el: im };
                 S.original = null;
                 S.layout = defaultLayout(S.kind, S.img.w, S.img.h);
-                if (!animated) { S.bg.color = guessBg(); S.bg.mode = isChroma(S.bg.color) ? 'all' : 'edges'; }
+                if (!animated) { S.bg.color = guessBg(); S.bg.mode = isChroma(S.bg.color) ? 'all' : 'smart'; }
                 autoDetect(true);
                 render();
             };
@@ -444,13 +476,15 @@
     }
     // يحفظ الـcanvas كصورة جديدة (WebP لو المتصفح يدعمه، وإلا PNG).
     function commitCanvas(cv, msg, detect) {
+        // نسخة قبل التعديل لـ«تراجع» (الملف مضغوط، فالذاكرة خفيفة). آخر 20 خطوة.
+        S.history.push({ img: S.img, layout: JSON.parse(JSON.stringify(S.layout)) });
+        if (S.history.length > 20) S.history.shift();
         var finish = function (blob) {
             if (!blob) { toast('ما قدرت أحفظ الصورة.', true); return; }
             var ext = blob.type === 'image/webp' ? 'webp' : 'png';
             var file = new File([blob], 'design.' + ext, { type: blob.type });
             var src = URL.createObjectURL(file), im = new Image();
             im.onload = function () {
-                if (S.img.src && /^blob:/.test(S.img.src) && (!S.original || S.img.file !== S.original.file)) URL.revokeObjectURL(S.img.src);
                 var sx = cv.width / S.img.w, sy = cv.height / S.img.h;
                 if (sx !== 1 || sy !== 1) scaleLayout(sx, sy);
                 S.img = { src: src, file: file, remoteUrl: null, w: cv.width, h: cv.height, bytes: blob.size, type: blob.type, animated: false, fileName: file.name, el: im };
@@ -485,6 +519,7 @@
     function restoreOriginal() {
         var o = S.original;
         if (!o) return;
+        S.history.push({ img: S.img, layout: JSON.parse(JSON.stringify(S.layout)) });
         S.original = null;
         S.layout = o.layout;
         var src = URL.createObjectURL(o.file), im = new Image();
@@ -515,27 +550,75 @@
     // فالدوائر المعبّاة بنفس اللون تتفرّغ معها. غير كذا: من الأطراف بس.
     function isChroma(hex) {
         var c = hexToRgb(hex), mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]);
-        return mx - mn > 150 && (c[1] === mx || (c[0] === mx && c[2] > 150));
+        return Boolean(chromaKey(c)) && mx - mn > 150;
+    }
+
+    /* ---- التفريغ الدقيق ----
+     * 1) الفرق بين كل بكسل ولون الخلفية يتحسب بنظام ألوان Lab (أقرب لعين الإنسان
+     *    من RGB) — فالدرجات القريبة من الخلفية تنفرز بدقة.
+     * 2) القلب: «ذكي» = اللي يتصل بالأطراف + أي بكسل بأي مكان قريب جداً من اللون
+     *    (الفراغات الصغيرة بين الحروف والزخارف)؛ «من الأطراف» = المتصل بس؛ «كل اللون».
+     * 3) حزام الحواف (عدة بكسلات حول المفرّغ): شفافية متدرجة حسب القرب من اللون،
+     *    ولخلفية «كروما» (أخضر/وردي/أزرق صافي) نحسب نسبة اللون المخلوط بالبكسل
+     *    ونشيل أثره (despill) — فالأطراف الناعمة والتفاصيل الدقيقة تطلع نظيفة.
+     * 4) «شيل النقاط الصغيرة»: جزر معتمة صغيرة جداً باقية لحالها بالخلفية.
+     */
+    var _lab = null;
+    function labTables() {
+        if (_lab) return _lab;
+        var lin = new Float32Array(256);
+        for (var i = 0; i < 256; i++) { var c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        _lab = { lin: lin };
+        return _lab;
+    }
+    function toLab(r, g, b, out) {
+        var lin = labTables().lin, R = lin[r], G = lin[g], B = lin[b];
+        var x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047, y = R * 0.2126 + G * 0.7152 + B * 0.0722, z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+        var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+        var fx = f(x), fy = f(y), fz = f(z);
+        out[0] = 116 * fy - 16; out[1] = 500 * (fx - fy); out[2] = 200 * (fy - fz);
+        return out;
+    }
+    // قنوات الخلفية «الكروما»: القوية (فوق 160) مقابل الضعيفة (تحت 100).
+    function chromaKey(bg) {
+        var hi = [], lo = [];
+        [0, 1, 2].forEach(function (c) { if (bg[c] >= 160) hi.push(c); else if (bg[c] <= 100) lo.push(c); });
+        if (!hi.length || !lo.length || hi.length + lo.length !== 3) return null;
+        var strength = Math.min.apply(null, hi.map(function (c) { return bg[c]; })) - Math.max.apply(null, lo.map(function (c) { return bg[c]; }));
+        return strength > 120 ? { hi: hi, lo: lo, strength: strength } : null;
+    }
+    // قد إيش البكسل «فيه» من لون الكروما (0 ما فيه، 1 خلفية صافية).
+    function keyAmount(d, o, K) {
+        var mh = 255, ml = 0, i;
+        for (i = 0; i < K.hi.length; i++) mh = Math.min(mh, d[o + K.hi[i]]);
+        for (i = 0; i < K.lo.length; i++) ml = Math.max(ml, d[o + K.lo[i]]);
+        return clamp((mh - ml) / K.strength, 0, 1);
     }
 
     function removeBackground() {
         if (!S.img || S.img.animated) return;
         keepOriginal();
-        var cv = imageCanvas(), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+        var cv = imageCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height;
         var im;
         try { im = ctx.getImageData(0, 0, W, H); } catch (e) { toast('المتصفح منع قراءة الصورة — ارفعها من جهازك.', true); return; }
-        var d = im.data, N = W * H, bg = hexToRgb(S.bg.color), tol = S.bg.tol;
-        var dist = new Uint16Array(N);
-        for (var i = 0; i < N; i++) {
-            var o = i * 4, dr = d[o] - bg[0], dg = d[o + 1] - bg[1], db = d[o + 2] - bg[2];
-            dist[i] = d[o + 3] < 10 ? 0 : Math.min(65535, Math.round(Math.sqrt(dr * dr + dg * dg + db * db)));
+        var d = im.data, N = W * H, bg = hexToRgb(S.bg.color), tol = S.bg.tol, i;
+        // الحساسية (5–160) ← مسافة Lab (تقريباً 2–60).
+        var T = tol * 0.38, band = T * 0.9 + 6;
+        var bl = toLab(bg[0], bg[1], bg[2], [0, 0, 0]), L = [0, 0, 0];
+        var dist = new Float32Array(N);
+        for (i = 0; i < N; i++) {
+            var o = i * 4;
+            if (d[o + 3] < 10) { dist[i] = 0; continue; }
+            toLab(d[o], d[o + 1], d[o + 2], L);
+            var a = L[0] - bl[0], b2 = L[1] - bl[1], c2 = L[2] - bl[2];
+            dist[i] = Math.sqrt(a * a + b2 * b2 + c2 * c2);
         }
-        var rm = new Uint8Array(N);
-        if (S.bg.mode === 'all') {
-            for (i = 0; i < N; i++) if (dist[i] <= tol) rm[i] = 1;
+        var rm = new Uint8Array(N), mode = S.bg.mode;
+        if (mode === 'all') {
+            for (i = 0; i < N; i++) if (dist[i] <= T) rm[i] = 1;
         } else {
             var st = [];
-            var seed = function (p) { if (!rm[p] && dist[p] <= tol) { rm[p] = 1; st.push(p); } };
+            var seed = function (p) { if (!rm[p] && dist[p] <= T) { rm[p] = 1; st.push(p); } };
             for (var x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
             for (var y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
             while (st.length) {
@@ -545,30 +628,258 @@
                 if (p >= W) seed(p - W);
                 if (p < N - W) seed(p + W);
             }
+            // «ذكي»: الفراغات المقفولة اللي لونها نفس الخلفية بالضبط تقريباً.
+            if (mode === 'smart') for (i = 0; i < N; i++) if (dist[i] <= T * 0.55) rm[i] = 1;
         }
         var removed = 0;
-        for (i = 0; i < N; i++) if (rm[i]) { d[i * 4 + 3] = 0; removed++; }
-        // نعومة الحواف: البكسل اللي جنب المفرّغ وقريب من لون الخلفية يصير شبه شفاف، ونشيل أثر اللون عنه.
-        if (S.bg.soft) {
-            var soft = tol * 0.9 + 12, dom = bg.indexOf(Math.max(bg[0], bg[1], bg[2]));
-            var strong = Math.max(bg[0], bg[1], bg[2]) - Math.min(bg[0], bg[1], bg[2]) > 120;
-            for (i = 0; i < N; i++) {
-                if (rm[i]) continue;
-                var px2 = i % W;
-                var edge = (px2 > 0 && rm[i - 1]) || (px2 < W - 1 && rm[i + 1]) || (i >= W && rm[i - W]) || (i < N - W && rm[i + W]);
-                if (!edge) continue;
-                var o2 = i * 4, f = clamp((dist[i] - tol) / soft, 0, 1);
-                d[o2 + 3] = Math.round(d[o2 + 3] * (0.35 + 0.65 * f));
-                if (strong) {
-                    var others = [0, 1, 2].filter(function (c) { return c !== dom; });
-                    var cap = Math.max(d[o2 + others[0]], d[o2 + others[1]]);
-                    if (d[o2 + dom] > cap) d[o2 + dom] = cap;
+        for (i = 0; i < N; i++) if (rm[i]) removed++;
+        if (!removed) { toast('ما لقيت بكسلات بهاللون — جرّب لون ثاني أو زوّد الحساسية.', true); return; }
+
+        // حزام الحواف: المسافة (بالبكسل) من أقرب بكسل مفرّغ، لين R.
+        var R = S.bg.soft ? Math.max(2, Math.round(Math.max(W, H) / 700)) : 0;
+        var K = chromaKey(bg);
+        var near = new Uint8Array(N);
+        if (R) {
+            // لخلفية كروما يكمل الحزام على أي بكسل متصل «فيه» من اللون (توهج/دخان
+            // مخلوط بالأخضر) لين SP بكسل — والأخضر اللي داخل التصميم ما يوصله.
+            var SP = K ? Math.max(R, Math.round(Math.max(W, H) / 40)) : R;
+            var q = [];
+            for (i = 0; i < N; i++) if (rm[i]) { near[i] = 1; q.push(i); }
+            for (var step = 1; step <= SP && q.length; step++) {
+                var nq = [];
+                for (var j = 0; j < q.length; j++) {
+                    var pp = q[j], ppx = pp % W, nb = [ppx > 0 ? pp - 1 : -1, ppx < W - 1 ? pp + 1 : -1, pp - W, pp + W];
+                    for (var k = 0; k < 4; k++) {
+                        var nn = nb[k];
+                        if (nn < 0 || nn >= N || near[nn]) continue;
+                        if (step <= R || keyAmount(d, nn * 4, K) > 0.08) { near[nn] = step + 1; nq.push(nn); }
+                    }
                 }
+                q = nq;
             }
         }
-        if (!removed) { toast('ما لقيت بكسلات بهاللون — جرّب لون ثاني أو زوّد الحساسية.', true); return; }
+        for (i = 0; i < N; i++) {
+            var o2 = i * 4;
+            if (rm[i]) { d[o2 + 3] = 0; continue; }
+            if (!near[i]) continue;
+            // شفافية حسب القرب من لون الخلفية (منحنى ناعم)…
+            var t = clamp((dist[i] - T) / band, 0, 1), alpha = t * t * (3 - 2 * t);
+            if (K) {
+                // …ولخلفية كروما: كمية اللون المخلوطة بالبكسل نفسه، وننظّف أثرها.
+                var amt = keyAmount(d, o2, K);
+                alpha = Math.min(alpha, 1 - amt * 0.92);
+                var cap = 0, c;
+                for (c = 0; c < K.lo.length; c++) cap = Math.max(cap, d[o2 + K.lo[c]]);
+                for (c = 0; c < K.hi.length; c++) if (d[o2 + K.hi[c]] > cap) d[o2 + K.hi[c]] = cap;
+            }
+            d[o2 + 3] = Math.round(d[o2 + 3] * alpha);
+        }
+        var specks = S.bg.specks ? removeSpecks(d, W, H) : 0;
         ctx.putImageData(im, 0, 0);
-        commitCanvas(cv, 'تفرّغت الخلفية (' + Math.round(removed / N * 100) + '%) ✓', true);
+        commitCanvas(cv, 'تفرّغت الخلفية (' + Math.round(removed / N * 100) + '%)' + (specks ? ' وانشالت ' + specks + ' نقطة صغيرة' : '') + ' ✓', true);
+    }
+
+    // جزر معتمة صغيرة جداً (بقايا خلفية) محاطة بشفاف — تنشال. الحد صغير عشان
+    // ما تروح لمعات التصميم الصغيرة المقصودة.
+    function removeSpecks(d, W, H) {
+        var N = W * H, seen = new Uint8Array(N), limit = Math.max(6, Math.round(N * 0.00002)), count = 0, st = [], comp = [];
+        for (var i = 0; i < N; i++) {
+            if (seen[i] || d[i * 4 + 3] < 24) continue;
+            st.length = 0; comp.length = 0; st.push(i); seen[i] = 1;
+            var big = false;
+            while (st.length) {
+                var p = st.pop(), px = p % W;
+                if (!big) comp.push(p);
+                if (comp.length > limit) big = true;
+                var nb = [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W];
+                for (var k = 0; k < 4; k++) { var n2 = nb[k]; if (n2 >= 0 && n2 < N && !seen[n2] && d[n2 * 4 + 3] >= 24) { seen[n2] = 1; st.push(n2); } }
+            }
+            if (!big) { comp.forEach(function (c) { d[c * 4 + 3] = 0; }); count++; }
+        }
+        return count;
+    }
+
+    function undo() {
+        var snap = S.history.pop();
+        if (!snap) return;
+        S.img = snap.img;
+        S.layout = snap.layout;
+        toast('رجعت خطوة ↩');
+        render();
+    }
+    /* ---- التفريغ اليدوي: فرشاة مسح + استرجاع ----
+     * شاشة كاملة فوق الصفحة: الصورة مكبّرة على خلفية تختارها (مربعات/أسود/أبيض)
+     * عشان تبان البقايا الصغيرة. باللمس الفرشاة تشتغل عند «الدبوس» فوق إصبعك
+     * (عشان ما يغطي المكان). «استرجاع» يرجّع البكسلات من الصورة قبل أي تفريغ.
+     * كل ضربة تنحفظ لـ«تراجع» (Ctrl+Z)، و«تم» يحفظ الكل كخطوة وحدة.
+     */
+    var PIN_OFFSET = 64;
+    function openBrush() {
+        if (!S.img || S.img.animated) return;
+        keepOriginal();
+        var W = S.img.w, H = S.img.h;
+        var work = document.createElement('canvas'); work.width = W; work.height = H;
+        var wctx = work.getContext('2d', { willReadFrequently: true });
+        wctx.drawImage(S.img.el, 0, 0, W, H);
+        // مصدر الاسترجاع: الصورة قبل أي تفريغ (بنفس المقاس الحالي).
+        var src = document.createElement('canvas'); src.width = W; src.height = H;
+        src.getContext('2d').drawImage(S.original && S.original.canvas ? S.original.canvas : work, 0, 0, W, H);
+        var backup = document.createElement('canvas'); backup.width = W; backup.height = H;
+        var B = S.brush = { tool: 'erase', size: Math.max(6, Math.round(Math.max(W, H) / 60)), soft: false, zoom: 1, bgv: 'checker', undo: [], work: work, src: src, backup: backup, changed: false };
+
+        var ov = h('div', { class: 'brush-ov', role: 'dialog', 'aria-label': 'التفريغ اليدوي' });
+        var view = h('div', { class: 'brush-view checker' });
+        var holder = h('div', { class: 'brush-holder' });
+        work.className = 'brush-canvas';
+        var ring = h('div', { class: 'brush-ring' }), pin = h('div', { class: 'brush-pin' });
+        holder.appendChild(work); holder.appendChild(ring); holder.appendChild(pin);
+        view.appendChild(holder);
+        var bar = h('div', { class: 'brush-bar' });
+        ov.appendChild(bar); ov.appendChild(view);
+        document.body.appendChild(ov);
+        document.body.style.overflow = 'hidden';
+
+        function fit() {
+            var base = Math.min(view.clientWidth - 16, (view.clientHeight - 16) * W / H);
+            holder.style.width = Math.max(80, base * B.zoom) + 'px';
+        }
+        function setBg(v) {
+            B.bgv = v;
+            view.className = 'brush-view' + (v === 'checker' ? ' checker' : '');
+            view.style.background = v === 'black' ? '#000' : v === 'white' ? '#fff' : v === 'green' ? '#00ff00' : '';
+        }
+        function drawBar() {
+            bar.innerHTML = '';
+            var sizeOut = h('b', { text: String(B.size), style: 'min-width:30px;text-align:center' });
+            var size = h('input', { type: 'range', min: '2', max: String(Math.max(40, Math.round(Math.max(W, H) / 8))), value: String(B.size) });
+            size.addEventListener('input', function () { B.size = Number(size.value); sizeOut.textContent = size.value; });
+            bar.appendChild(h('div', { class: 'brush-row' }, [
+                pills([['erase', '🧽 مسح'], ['restore', '🖌️ استرجاع'], ['pan', '✋ تحريك']], B.tool, function (v) { B.tool = v; view.classList.toggle('panning', v === 'pan'); drawBar(); }),
+                h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'الحجم' }), size, sizeOut]),
+                h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'حافة ناعمة' }), toggle(B.soft, function (v) { B.soft = v; })])
+            ]));
+            bar.appendChild(h('div', { class: 'brush-row' }, [
+                h('span', { class: 'ctl' }, [
+                    h('button', { type: 'button', class: 'btn sm', text: '−', 'aria-label': 'تصغير', onclick: function () { B.zoom = Math.max(1, B.zoom / 1.5); fit(); drawBar(); } }),
+                    h('b', { text: Math.round(B.zoom * 100) + '%', style: 'min-width:48px;text-align:center' }),
+                    h('button', { type: 'button', class: 'btn sm', text: '+', 'aria-label': 'تكبير', onclick: function () { B.zoom = Math.min(12, B.zoom * 1.5); fit(); drawBar(); } })
+                ]),
+                pills([['checker', 'مربعات'], ['black', 'أسود'], ['white', 'أبيض'], ['green', 'أخضر']], B.bgv, function (v) { setBg(v); drawBar(); }),
+                h('span', { class: 'ctl' }, [
+                    h('button', { type: 'button', class: 'btn sm', text: '↩ تراجع (' + B.undo.length + ')', disabled: B.undo.length ? null : 'disabled', onclick: undoStroke }),
+                    h('button', { type: 'button', class: 'btn sm', text: 'إلغاء', onclick: function () { close(false); } }),
+                    h('button', { type: 'button', class: 'btn sm primary', text: 'تم ✓', onclick: function () { close(true); } })
+                ])
+            ]));
+            bar.appendChild(h('p', { class: 'hint', text: 'كبّر الصورة وامسح البقايا. باللمس: الفرشاة عند الدبوس فوق إصبعك، و«تحريك» عشان تتنقل بالصورة. غيّر الخلفية (أسود/أبيض) عشان تبان النقاط الصغيرة.' }));
+        }
+
+        var _mask = {};
+        function maskFor(r) {
+            var key = r + (B.soft ? 's' : 'h');
+            if (_mask[key]) return _mask[key];
+            var m = document.createElement('canvas'), sz = Math.ceil(r * 2) + 2;
+            m.width = m.height = sz;
+            var c = m.getContext('2d'), g = c.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, r);
+            g.addColorStop(0, 'rgba(0,0,0,1)');
+            g.addColorStop(B.soft ? 0.45 : 0.92, 'rgba(0,0,0,1)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.fillRect(0, 0, sz, sz);
+            _mask = {}; _mask[key] = m;
+            return m;
+        }
+        var tmp = document.createElement('canvas');
+        function stamp(x, y) {
+            var r = B.size / 2, m = maskFor(r), sz = m.width, x0 = Math.round(x - sz / 2), y0 = Math.round(y - sz / 2);
+            wctx.save();
+            wctx.globalCompositeOperation = 'destination-out';
+            wctx.drawImage(m, x0, y0);
+            if (B.tool === 'restore') {
+                // الناتج = الحالي×(1−القناع) + الأصل×القناع
+                tmp.width = tmp.height = sz;
+                var t = tmp.getContext('2d');
+                t.clearRect(0, 0, sz, sz);
+                t.drawImage(B.src, x0, y0, sz, sz, 0, 0, sz, sz);
+                t.globalCompositeOperation = 'destination-in';
+                t.drawImage(m, 0, 0);
+                t.globalCompositeOperation = 'source-over';
+                wctx.globalCompositeOperation = 'lighter';
+                wctx.drawImage(tmp, x0, y0);
+            }
+            wctx.restore();
+            dirty = dirty ? { x0: Math.min(dirty.x0, x0), y0: Math.min(dirty.y0, y0), x1: Math.max(dirty.x1, x0 + sz), y1: Math.max(dirty.y1, y0 + sz) } : { x0: x0, y0: y0, x1: x0 + sz, y1: y0 + sz };
+        }
+        var drawing = false, last = null, dirty = null, touch = false;
+        function toImg(ev) {
+            var r = work.getBoundingClientRect(), off = touch ? PIN_OFFSET : 0;
+            return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - off - r.top) / r.height * H, cx: ev.clientX - r.left, cy: ev.clientY - off - r.top, scale: r.width / W };
+        }
+        function showCursor(pt) {
+            var d = B.size * pt.scale;
+            ring.style.cssText = 'display:block;width:' + d + 'px;height:' + d + 'px;left:' + (pt.cx - d / 2) + 'px;top:' + (pt.cy - d / 2) + 'px;border-color:' + (B.tool === 'restore' ? '#7ee0a6' : '#f08aa0');
+            pin.style.cssText = touch ? 'display:block;left:' + pt.cx + 'px;top:' + pt.cy + 'px' : 'display:none';
+        }
+        work.addEventListener('pointerdown', function (ev) {
+            if (B.tool === 'pan') return;
+            ev.preventDefault();
+            touch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
+            try { work.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+            var bc = backup.getContext('2d');
+            bc.clearRect(0, 0, W, H); bc.drawImage(work, 0, 0);
+            drawing = true; dirty = null;
+            last = toImg(ev);
+            showCursor(last);
+            stamp(last.x, last.y);
+        });
+        work.addEventListener('pointermove', function (ev) {
+            if (B.tool === 'pan') return;
+            if (!drawing) touch = ev.pointerType === 'touch';
+            var pt = toImg(ev);
+            showCursor(pt);
+            if (!drawing) return;
+            var dx = pt.x - last.x, dy = pt.y - last.y, dist = Math.sqrt(dx * dx + dy * dy), stepPx = Math.max(1, B.size / 5);
+            for (var t = stepPx; t <= dist; t += stepPx) stamp(last.x + dx * t / dist, last.y + dy * t / dist);
+            if (dist >= stepPx) last = pt;
+        });
+        function endStroke() {
+            if (!drawing) return;
+            drawing = false;
+            if (dirty) {
+                var x0 = clamp(dirty.x0, 0, W), y0 = clamp(dirty.y0, 0, H), x1 = clamp(dirty.x1, 0, W), y1 = clamp(dirty.y1, 0, H);
+                if (x1 > x0 && y1 > y0) {
+                    B.undo.push({ x: x0, y: y0, data: backup.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
+                    if (B.undo.length > 60) B.undo.shift();
+                    B.changed = true;
+                }
+            }
+            drawBar();
+        }
+        work.addEventListener('pointerup', endStroke);
+        work.addEventListener('pointercancel', endStroke);
+        work.addEventListener('pointerleave', function () { if (!drawing) { ring.style.display = 'none'; pin.style.display = 'none'; } });
+        function undoStroke() {
+            var u = B.undo.pop();
+            if (!u) return;
+            wctx.putImageData(u.data, u.x, u.y);
+            drawBar();
+        }
+        function onKey(ev) {
+            if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); undoStroke(); }
+            else if (ev.key === 'Escape') close(false);
+        }
+        document.addEventListener('keydown', onKey);
+        window.addEventListener('resize', fit);
+        function close(save) {
+            document.removeEventListener('keydown', onKey);
+            window.removeEventListener('resize', fit);
+            ov.remove();
+            document.body.style.overflow = '';
+            S.brush = null;
+            if (save && B.changed) commitCanvas(work, 'انحفظ التفريغ اليدوي ✓');
+        }
+        drawBar();
+        setBg('checker');
+        fit();
     }
 
     function clearHoles() {
@@ -780,7 +1091,9 @@
     function resetNew(kind) {
         if (S.img && S.img.src && /^blob:/.test(S.img.src)) URL.revokeObjectURL(S.img.src);
         S.kind = kind || S.kind; S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null;
-        S.opt = { text: true, detail: true };
+        S.opt = { text: true, detail: true, names: false };
+        S.lines = [{ i: 0, on: true }, { i: 1, on: true }, { i: 2, on: true }];
+        S.sel = null; S.history = [];
         S.colors = { textColor: S.kind === 'elim' ? '#ffe8a8' : '#ffffff', detailColor: '#ffffff', avatarBg: '#111216' };
         S.effects = { glow: false, glowColor: '#ffd166', shine: false, butterflies: false };
         S.sound = null; S.audio = null; S.highlight = null;
@@ -804,8 +1117,13 @@
             var def = defaultLayout(d.kind, d.width, d.height);
             S.layout = {};
             BOXES[d.kind].forEach(function (b) { S.layout[b.k] = L[b.k] || def[b.k]; });
-            if (d.kind === 'elim') S.opt.text = Boolean(L.text);
-            if (d.kind === 'win') S.opt.detail = Boolean(L.detail);
+            if (d.kind === 'elim') { S.opt.text = Boolean(L.text); S.opt.names = Boolean(L.actorName || L.targetName); if (!S.opt.names) namesUnderHoles(); }
+            if (d.kind === 'win') {
+                S.opt.detail = Boolean(L.detail);
+                var order = Array.isArray(L.lines) ? L.lines : [0, 1, 2];
+                S.lines = order.map(function (i) { return { i: i, on: true }; })
+                    .concat([0, 1, 2].filter(function (i) { return order.indexOf(i) === -1; }).map(function (i) { return { i: i, on: false }; }));
+            }
             S.status = '';
             render();
         });
@@ -905,8 +1223,19 @@
                 'Sharp clean edges, high detail. Fill the inside of the circle with the same flat pure green #00FF00 so it can be cut out.\n' + BG_LINE,
                 'الصق البرومت بـGrok. الصورة بتطلع بخلفية خضراء — ارفعها هنا واضغط «فرّغ الخلفية»، وبعدها ظبّط «حدود الإطار».']);
         }
-        list.push(['تفريغ: خلّ Grok يحط خلفية خضراء لتصميم جاهز', 'Keep this design exactly the same — same shapes, colors, details, text and size. Only replace the background' + (kind === 'frame' ? ' and the inside of the photo circle' : kind === 'elim' ? ' and the inside of both photo circles' : ' and the inside of the photo circle') + ' with a perfectly flat solid pure green #00FF00. No shadows or glow on the green area. Do not change anything else.',
-            'لصورة عندك أصلاً بخلفية مزحومة: ارفعها لـGrok (تعديل صورة) مع البرومت، وبعدها فرّغها هنا بضغطة.']);
+        var holesTxt = kind === 'elim' ? ' and the inside of BOTH photo circles' : ' and the inside of the photo circle';
+        var KEEP = 'Keep this design EXACTLY the same — same shapes, colors, details, text, proportions and size. ';
+        var CRISP = 'Every edge of the design must be crisp and clean against the background: no drop shadow, no outer glow, no smoke, sparkles or particles floating on the background, no blur, no gradient, no texture, no vignette on the background area.';
+        list.push(['تحويل تصميم جاهز لخلفية خضراء (للتفريغ)', KEEP + 'Only replace the background' + holesTxt + ' with a perfectly flat solid pure green #00FF00 (RGB 0,255,0). ' + CRISP + ' Do not use green anywhere inside the design. Do not change anything else.',
+            'لتصميم عندك بخلفية مزحومة أو بيضاء أو مربعات: ارفعه لـGrok (تعديل صورة) مع البرومت، وبعدها «فرّغ الخلفية» هنا — أدق نتيجة.']);
+        list.push(['نفس الشي بخلفية وردية (لو التصميم فيه أخضر)', KEEP + 'Only replace the background' + holesTxt + ' with a perfectly flat solid pure magenta #FF00FF (RGB 255,0,255). ' + CRISP + ' Do not use pink, magenta or purple anywhere inside the design. Do not change anything else.',
+            'لو التصميم أخضر أو فيه زمرد — الأخضر بيتفرّغ معه. الوردي يتفرّغ بنفس الدقة.']);
+        list.push(['تفريغ الفتحات بس (الدوائر)', KEEP + 'Fill ONLY the empty inside of ' + (kind === 'elim' ? 'both circular photo frames' : 'the circular photo frame') + ' with flat solid pure green #00FF00, right up to the inner edge of the rim, with no shadow or gradient inside. Keep the background exactly as it is.',
+            'لو الخلفية مفرّغة أصلاً بس الدائرة معبّاة (صورة أو لون): بعدها «فرّغ داخل الدوائر» أو «فرّغ الخلفية» بطريقة «كل اللون».']);
+        list.push(['تنظيف الحواف (ظل/توهج/دخان على الخلفية)', KEEP + 'Remove every shadow, glow, smoke, light rays, sparkles and particles that spread outside the design onto the background, so the outline of the design is sharp and solid. Put the design on a perfectly flat solid pure green #00FF00 background. Keep all effects that are INSIDE the design.',
+            'لما يطلع حول التصميم هالة أو ظل يخرّب التفريغ ويخلي أثر أخضر/أسود.']);
+        list.push(['تصميم بأطراف ناعمة (ريش/شعر/نار/أجنحة)', KEEP + 'Make the thin parts (feathers, hair, flames, wings, filigree) solid and opaque with clean defined outlines — no semi-transparent wisps fading into the background, no motion blur. Put the design on a perfectly flat solid pure green #00FF00 background with no green spill on the design edges.',
+            'الأجزاء الشفافة الناعمة ما تتفرّغ بدقة — البرومت يخليها حادة وواضحة.']);
         list.push(['تصحيح المقاس والقص', 'Keep this design exactly the same, but recompose it on a ' + r.w + 'x' + r.h + ' px canvas: centered, every part fully visible (nothing cut off), at least 40 px empty margin on all sides, same flat pure green #00FF00 background.',
             'لو طلع التصميم مقصوص أو بمقاس غلط.']);
         list.push(['نسخة متحركة (فيديو Grok)', 'Animate this ' + (kind === 'frame' ? 'frame' : 'card') + ' subtly for 4 seconds: the rims glow and pulse, small sparkles and light shimmer pass over the metal, gentle particles. Camera completely fixed — no zoom, no pan, no rotation. The circles, banners and their positions must not move or change size. Keep the background flat pure green #00FF00 the whole time.' + (kind !== 'frame' ? ' Add a short punchy sound effect that matches the moment (' + (kind === 'elim' ? 'a dramatic knockout hit' : 'a victory fanfare') + ').' : ''),
@@ -942,7 +1271,7 @@
         if (!S.configured) app.appendChild(h('div', { class: 'chk warn' }, [h('span', { class: 'i', text: '⚠' }), h('span', { class: 't', text: ERR.uploads_not_configured })]));
         if (S.view === 'list' || S.view === 'pending') { app.appendChild(listView(S.view === 'pending')); return; }
 
-        var left = h('div', { class: 'stack' }, [kindCard(), promptsCard(), imageCard()]);
+        var left = h('div', { class: 'stack' }, [kindCard(), sizesCard(), promptsCard(), imageCard()]);
         if (S.img) {
             if (!S.img.animated) left.appendChild(bgCard());
             if (S.layout) left.appendChild(layoutCard());
@@ -978,24 +1307,54 @@
         ]);
     }
 
-    function promptsCard() {
+    // المقاسات بقسم مطوي لحاله.
+    function sizesCard() {
         var r = KINDS[S.kind].rec;
         var sizes = S.kind === 'elim' ? [['الصورة', r.w + '×' + r.h, 'أفقية. أغلب البطاقات الحالية 1642×958.'], ['الدائرتين', '≈ 330×330', 'نفس الحجم، يمين = اللي أقصى'], ['شريط الجملة', '≈ 680×110', 'تحت بالنص']]
             : S.kind === 'win' ? [['الصورة', r.w + '×' + r.h, 'طولية 2:3 مثل البطاقات الحالية.'], ['الدائرة', '≈ 460×460', 'فوق بالنص'], ['شريط الاسم', '≈ 600×95', ''], ['كرت النقاط', '≈ 650×200', 'اختياري']]
             : [['اللوحة', r.w + '×' + r.h, 'الإطار نفسه شريط بالنص'], ['شريط الإطار', '≈ 1450×480', 'نسبة 3:1 تقريباً — مثل بطاقة اللوبي'], ['الدائرة', '≈ 330×330', 'يسار الشريط'], ['لوح الاسم', '≈ 880×160', 'يمين الدائرة']];
         return h('details', { class: 'card', open: S.img ? null : true }, [
-            h('summary', null, [h('span', null, ['📐 المقاسات المناسبة وبرومتات Grok'])]),
-            h('div', { class: 'sizes' }, sizes.map(function (s) { return h('div', null, [h('small', { text: s[0] }), h('b', { text: s[1] }), s[2] ? h('small', { text: s[2] }) : null]); })),
-            h('p', { class: 'hint', text: 'الصيغ: PNG أو WebP (ثابتة أو متحركة) أو GIF أو JPG، لين 15MB. الأفضل WebP مفرّغ تحت 3MB عشان يطلع بسرعة على الجوالات وبالبث. الخلفية الخضراء الصافية تتفرّغ هنا بضغطة.' })
-        ].concat(prompts(S.kind).map(function (p) {
-            return h('div', { class: 'prompt' }, [
-                h('div', { class: 'hdr' }, [h('b', { text: p[0] }), h('button', { type: 'button', class: 'btn sm', text: 'نسخ', onclick: function () { copyText(p[1]); } })]),
-                h('pre', { text: p[1] }),
-                h('small', { text: p[2] })
+            h('summary', null, [h('span', null, ['📐 المقاسات المناسبة'])]),
+            h('div', { class: 'sizes' }, sizes.map(function (x) { return h('div', null, [h('small', { text: x[0] }), h('b', { text: x[1] }), x[2] ? h('small', { text: x[2] }) : null]); })),
+            h('p', { class: 'hint', text: 'الصيغ: PNG أو WebP (ثابتة أو متحركة) أو GIF أو JPG، لين 15MB. الأفضل WebP مفرّغ تحت 3MB عشان يطلع بسرعة على الجوالات وبالبث.' })
+        ]);
+    }
+
+    // وش الخلفيات اللي تتفرّغ هنا بدقة عالية — يطلع بقسم البرومتات وقسم التفريغ.
+    var BG_GUIDE = [
+        ['ok', 'أخضر صافي #00FF00', 'الأفضل والأدق. حتى الحواف الناعمة والفراغات الصغيرة بين الحروف تتفرّغ نظيفة.'],
+        ['ok', 'وردي (ماجنتا) صافي #FF00FF', 'نفس الدقة. استخدمه لو التصميم فيه أخضر.'],
+        ['ok', 'أزرق صافي #0000FF', 'دقيق، لو التصميم ما فيه أزرق.'],
+        ['warn', 'أبيض أو أسود سادة', 'يتفرّغ من الأطراف بس، ويخرب لو التصميم فيه نفس اللون عند الحواف (ذهب فاتح، ظلال سودا). حوّله أخضر بالبرومت أفضل.'],
+        ['bad', 'تدرّج، أو ظل/توهج على الخلفية، أو نقشة، أو صورة', 'ما يتفرّغ بدقة. استخدم برومت «تحويل لخلفية خضراء» أول.'],
+        ['bad', 'مربعات «شفافية» مرسومة', 'Grok أحياناً يرسم مربعات رمادية بدل الشفافية — هذي جزء من الصورة ومو شفافة. اطلب خلفية خضراء بدالها.']
+    ];
+    function bgGuide(open) {
+        return h('details', { class: 'pr', open: open ? true : null }, [
+            h('summary', null, [h('b', { text: '🎯 وش الخلفيات اللي تتفرّغ بدقة عالية؟' })]),
+            h('div', { class: 'checks' }, BG_GUIDE.map(function (g) {
+                return h('div', { class: 'chk ' + g[0] }, [h('span', { class: 'i', text: { ok: '✓', warn: '!', bad: '✕' }[g[0]] }), h('span', { class: 't' }, [g[1], h('small', { text: g[2] })])]);
+            }))
+        ]);
+    }
+
+    // البرومتات بقسم لحاله: كل عنوان مطوي، تضغطه يفتح البرومت تحته.
+    function promptsCard() {
+        var list = prompts(S.kind);
+        return h('details', { class: 'card', open: S.img ? null : true }, [
+            h('summary', null, [h('span', null, ['📝 برومتات Grok (' + list.length + ')'])]),
+            h('p', { class: 'hint', text: 'اضغط العنوان يفتح البرومت. «نسخ» وألصقه بـGrok، وبعدين ارفع الناتج هنا.' }),
+            bgGuide(false)
+        ].concat(list.map(function (p) {
+            return h('details', { class: 'pr' }, [
+                h('summary', null, [h('b', { text: p[0] })]),
+                h('div', { class: 'prompt' }, [
+                    h('div', { class: 'hdr' }, [h('small', { text: p[2] }), h('button', { type: 'button', class: 'btn sm primary', text: 'نسخ', onclick: function () { copyText(p[1]); } })]),
+                    h('pre', { text: p[1] })
+                ])
             ]);
         })));
     }
-
     function imageCard() {
         var input = h('input', { type: 'file', accept: 'image/png,image/webp,image/gif,image/jpeg', style: 'display:none' });
         input.addEventListener('change', function () { loadImageFile(input.files[0]); input.value = ''; });
@@ -1023,9 +1382,11 @@
     }
 
     function bgCard() {
+        var modeHint = { smart: 'المتصل بالأطراف + الفراغات الصغيرة اللي لونها نفس الخلفية بالضبط (بين الحروف والزخارف)', edges: 'المتصل بالأطراف بس: ما يلمس نفس اللون داخل التصميم', all: 'كل مكان فيه هاللون (يفرّغ الدوائر الخضراء بعد)' };
         return h('section', { class: 'card' }, [
             h('h2', null, [h('span', { class: 'n', text: '3' }), 'تفريغ الخلفية']),
-            h('p', { class: 'hint', text: 'لون الخلفية ينقرأ تلقائياً من أطراف الصورة. تقدر تختار لون ثاني، أو تضغط «التقط من الصورة» وبعدها تلمس الخلفية بالمعاينة تحت.' }),
+            h('p', { class: 'hint', text: 'لون الخلفية ينقرأ تلقائياً من أطراف الصورة. تقدر تختار لون ثاني، أو تضغط «التقط من الصورة» وبعدها تلمس الخلفية بالمعاينة تحت. بعد التفريغ نظّف أي بقايا صغيرة بـ«تفريغ يدوي».' }),
+            bgGuide(false),
             row('لون الخلفية', S.bg.color, [
                 h('span', { class: 'swatch', style: 'background:' + S.bg.color }),
                 colorInput(S.bg.color, function (v) { S.bg.color = v; }),
@@ -1037,58 +1398,168 @@
                 r.addEventListener('input', function () { S.bg.tol = Number(r.value); out.textContent = r.value; });
                 return h('span', { class: 'ctl' }, [r, out]);
             }())]),
-            row('طريقة التفريغ', S.bg.mode === 'edges' ? 'من الأطراف: ما يلمس نفس اللون داخل التصميم' : 'كل مكان فيه هاللون (يفرّغ الدوائر الخضراء بعد)', [
-                pills([['edges', 'من الأطراف'], ['all', 'كل اللون']], S.bg.mode, function (v) { S.bg.mode = v; render(); })
+            row('طريقة التفريغ', modeHint[S.bg.mode], [
+                pills([['smart', 'ذكي'], ['edges', 'من الأطراف'], ['all', 'كل اللون']], S.bg.mode, function (v) { S.bg.mode = v; render(); })
             ]),
-            row('نعومة الحواف', 'يشيل الأثر الأخضر حول التصميم', [toggle(S.bg.soft, function (v) { S.bg.soft = v; })]),
+            row('نعومة الحواف', 'حواف ناعمة ويشيل الأثر الأخضر حول التصميم', [toggle(S.bg.soft, function (v) { S.bg.soft = v; })]),
+            row('شيل النقاط الصغيرة', 'بقايا خلفية صغيرة باقية لحالها', [toggle(S.bg.specks, function (v) { S.bg.specks = v; })]),
             h('div', { class: 'btns' }, [
                 h('button', { type: 'button', class: 'btn primary', text: 'فرّغ الخلفية', onclick: removeBackground }),
+                h('button', { type: 'button', class: 'btn', text: '🖌️ تفريغ يدوي (فرشاة)', onclick: openBrush }),
                 S.layout ? h('button', { type: 'button', class: 'btn', text: 'فرّغ داخل الدوائر', onclick: clearHoles }) : null,
+                S.history.length ? h('button', { type: 'button', class: 'btn', text: '↩ تراجع (' + S.history.length + ')', onclick: undo }) : null,
                 S.original ? h('button', { type: 'button', class: 'btn danger', text: 'رجوع للأصل', onclick: restoreOriginal }) : null
             ])
         ]);
     }
-
     function layoutCard() {
-        var stage = h('div', { class: 'stage checker' + (S.bg.picking ? ' pick' : '') });
+        var stage = h('div', { class: 'stage checker' + (S.bg.picking ? ' pick' : ''), tabindex: '0' });
         var img = h('img', { src: S.img.src, alt: '' });
         stage.appendChild(img);
         if (S.bg.picking) img.addEventListener('click', function (e) { pickColorAt(e, img); });
         refs.boxes = {};
+        var shown = BOXES[S.kind].filter(boxOn);
+        if (S.sel && !shown.some(function (b) { return b.k === S.sel; })) S.sel = null;
         if (!S.bg.picking) {
-            BOXES[S.kind].forEach(function (def) {
-                if (def.optional && !S.opt[def.k]) return;
-                var el = h('div', { class: 'bx' + (def.circle ? ' circle' : '') + (def.band ? ' band' : ''), style: '--c:' + def.c });
+            shown.forEach(function (def) {
+                var el = h('div', { class: 'bx' + (def.circle ? ' circle' : '') + (def.band ? ' band' : '') + (S.sel === def.k ? ' sel' : ''), style: '--c:' + def.c });
                 el.appendChild(h('span', { class: 'tag', text: def.label }));
-                (def.band ? ['n', 's'] : ['nw', 'ne', 'sw', 'se']).forEach(function (hd) {
+                (def.band ? ['n', 's'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']).forEach(function (hd) {
                     var handle = h('i', { class: 'hd ' + hd });
-                    handle.addEventListener('pointerdown', function (e) { startDrag(e, def, hd, stage); });
+                    handle.addEventListener('pointerdown', function (e) { selectBox(def.k); startDrag(e, def, hd, stage); });
                     el.appendChild(handle);
                 });
-                el.addEventListener('pointerdown', function (e) { if (e.target === el) startDrag(e, def, 'move', stage); });
+                el.addEventListener('pointerdown', function (e) { if (e.target === el) { selectBox(def.k); startDrag(e, def, 'move', stage); } });
                 stage.appendChild(el);
                 refs.boxes[def.k] = el;
                 placeBox(def.k);
             });
         }
-        var opts = BOXES[S.kind].filter(function (b) { return b.optional; }).map(function (b) {
-            return row(b.label, b.optional, [toggle(S.opt[b.k], function (v) { S.opt[b.k] = v; render(); })]);
+        // الأسهم: تحريك المربع المختار بكسل بكسل (Shift = 10).
+        stage.addEventListener('keydown', function (e) {
+            var dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+            if (!dir || !S.sel) return;
+            e.preventDefault();
+            nudge(dir[0] * (e.shiftKey ? 10 : 1), dir[1] * (e.shiftKey ? 10 : 1));
+        });
+        var optRows = [], seenOpt = {};
+        BOXES[S.kind].forEach(function (b) {
+            if (!b.optional || seenOpt[optKey(b)]) return;
+            seenOpt[optKey(b)] = true;
+            optRows.push(row(b.opt === 'names' ? 'اسم تحت كل دائرة' : b.label, b.optional, [toggle(S.opt[optKey(b)], function (v) {
+                S.opt[optKey(b)] = v;
+                if (v && b.opt === 'names') namesUnderHoles();
+                render();
+            })]));
         });
         var colorRows = [row(S.kind === 'frame' ? 'لون الاسم' : 'لون النص', null, [colorInput(S.colors.textColor, function (v) { S.colors.textColor = v; schedulePreview(); })])];
         if (S.kind === 'win' && S.opt.detail) colorRows.push(row('لون النقاط', null, [colorInput(S.colors.detailColor, function (v) { S.colors.detailColor = v; schedulePreview(); })]));
         if (S.kind !== 'frame') colorRows.push(row('خلفية الصورة', 'تطلع لو اللاعب بدون صورة', [colorInput(S.colors.avatarBg, function (v) { S.colors.avatarBg = v; schedulePreview(); })]));
         return h('section', { class: 'card' }, [
             h('h2', null, [h('span', { class: 'n', text: S.img.animated ? '3' : '4' }), 'أماكن الصور والاسم']),
-            h('p', { class: 'hint', text: 'اسحب كل مربع لمكانه، وكبّره أو صغّره من النقاط البيضاء. الدوائر: صورة اللاعب تنحط ورا التصميم بالضبط داخلها.' + (S.kind === 'frame' ? ' «حدود الإطار» = الشريط اللي يبان باللوبي (فوق وتحت).' : '') }),
-            h('div', { class: 'legend' }, BOXES[S.kind].filter(function (b) { return !b.optional || S.opt[b.k]; }).map(function (b) { return h('span', null, [h('i', { style: 'background:' + b.c }), b.label]); })),
+            h('p', { class: 'hint', text: 'اسحب كل مربع لمكانه، وكبّره أو صغّره من النقاط البيضاء (الزوايا والأطراف). اضغط على مربع عشان تظبطه بالأرقام أو بالأسهم. الدوائر: صورة اللاعب تنحط ورا التصميم بالضبط داخلها.' + (S.kind === 'frame' ? ' «حدود الإطار» = الشريط اللي يبان باللوبي (فوق وتحت).' : '') }),
+            h('div', { class: 'legend' }, shown.map(function (b) {
+                return h('button', { type: 'button', class: 'lg' + (S.sel === b.k ? ' on' : ''), onclick: function () { selectBox(b.k); } }, [h('i', { style: 'background:' + b.c }), b.label]);
+            })),
             stage,
+            numbersPanel(),
+            row('الدوائر تبقى دائرة', S.lockRound ? 'السحب يحافظ على دائرة كاملة' : 'حر: تقدر تخليها بيضاوية', [toggle(S.lockRound, function (v) { S.lockRound = v; })]),
             h('div', { class: 'btns' }, [
                 h('button', { type: 'button', class: 'btn sm', text: '🎯 اكتشف الدوائر تلقائياً', onclick: function () { if (autoDetect(false)) render(); } }),
                 h('button', { type: 'button', class: 'btn sm', text: 'رجّع الأماكن الافتراضية', onclick: function () { S.layout = defaultLayout(S.kind, S.img.w, S.img.h); render(); } })
             ])
-        ].concat(opts, colorRows));
+        ].concat(optRows, S.kind === 'win' && S.opt.detail ? [linesPanel()] : [], colorRows));
     }
 
+    function selectBox(k) {
+        if (S.sel === k) return;
+        S.sel = k;
+        Object.keys(refs.boxes || {}).forEach(function (key) { refs.boxes[key].classList.toggle('sel', key === k); });
+        document.querySelectorAll('.legend .lg').forEach(function (b, i) { b.classList.toggle('on', BOXES[S.kind].filter(boxOn)[i].k === k); });
+        if (refs.nums) refs.nums.replaceWith(numbersPanel());
+    }
+    function defOf(k) { return BOXES[S.kind].filter(function (b) { return b.k === k; })[0]; }
+    function setBox(k, b) {
+        var def = defOf(k), W = S.img.w, H = S.img.h;
+        b = { x: b.x, y: b.y, w: Math.max(4, b.w), h: Math.max(4, b.h) };
+        if (def.band) { b.x = 0; b.w = W; }
+        b.x = clamp(b.x, -b.w * 0.1, W - b.w * 0.9);
+        b.y = clamp(b.y, -b.h * 0.1, H - b.h * 0.9);
+        S.layout[k] = b;
+        placeBox(k);
+        syncNumbers();
+        schedulePreview();
+    }
+    function nudge(dx, dy) {
+        var b = S.layout[S.sel];
+        if (b) setBox(S.sel, { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h });
+    }
+    function resizeBy(d) {
+        var b = S.layout[S.sel], def = defOf(S.sel);
+        if (!b) return;
+        var dw = def.band ? 0 : d, dh = d * (def.circle && S.lockRound ? 1 : b.h / b.w);
+        setBox(S.sel, { x: b.x - dw / 2, y: b.y - dh / 2, w: b.w + dw, h: b.h + dh });
+    }
+    // خانات X/Y/العرض/الطول + أسهم للمربع المختار.
+    function numbersPanel() {
+        var k = S.sel, b = k && S.layout[k], def = k && defOf(k);
+        if (!b) return (refs.nums = h('div', { class: 'nums hint', text: 'اضغط على أي مربع (أو اسمه فوق) عشان تحرّكه بالأسهم أو تكتب مكانه بالأرقام.' }));
+        var inputs = {};
+        var field = function (key, label) {
+            var i = h('input', { type: 'number', step: '1', value: String(Math.round(b[key])), 'aria-label': label });
+            i.addEventListener('change', function () {
+                var v = Number(i.value);
+                if (!isFinite(v)) return;
+                var nb = Object.assign({}, S.layout[k]);
+                nb[key] = v;
+                if (def.circle && S.lockRound && (key === 'w' || key === 'h')) { nb.w = v; nb.h = v; }
+                setBox(k, nb);
+            });
+            inputs[key] = i;
+            return h('label', { class: 'num' }, [h('span', { text: label }), i]);
+        };
+        var step = function (dx, dy, t) { return h('button', { type: 'button', class: 'btn sm', text: t, onclick: function () { nudge(dx, dy); } }); };
+        var panel = h('div', { class: 'nums', style: '--c:' + def.c }, [
+            h('div', { class: 'nums-h' }, [h('b', { text: def.label }), h('span', { class: 'hint', text: 'الأسهم: بكسل · Shift: 10' })]),
+            h('div', { class: 'nums-row' }, [field('x', 'X'), field('y', 'Y'), def.band ? null : field('w', 'العرض'), field('h', 'الطول')]),
+            h('div', { class: 'nums-row' }, [
+                h('span', { class: 'pad' }, [step(0, -1, '↑'), step(1, 0, '→'), step(-1, 0, '←'), step(0, 1, '↓')]),
+                h('span', { class: 'pad' }, [
+                    h('button', { type: 'button', class: 'btn sm', text: 'كبّر', onclick: function () { resizeBy(Math.max(2, Math.round(S.img.w / 200))); } }),
+                    h('button', { type: 'button', class: 'btn sm', text: 'صغّر', onclick: function () { resizeBy(-Math.max(2, Math.round(S.img.w / 200))); } })
+                ])
+            ])
+        ]);
+        refs.numInputs = inputs;
+        return (refs.nums = panel);
+    }
+    function syncNumbers() {
+        var b = S.sel && S.layout[S.sel], inp = refs.numInputs;
+        if (!b || !inp) return;
+        Object.keys(inp).forEach(function (key) { if (document.activeElement !== inp[key]) inp[key].value = String(Math.round(b[key])); });
+    }
+
+    // بطاقة الفوز: أي أسطر تطلع بكرت النقاط وبأي ترتيب.
+    function linesPanel() {
+        var move = function (idx, d) {
+            var j = idx + d;
+            if (j < 0 || j >= S.lines.length) return;
+            var t = S.lines[idx]; S.lines[idx] = S.lines[j]; S.lines[j] = t;
+            render();
+        };
+        return h('div', { class: 'lines' }, [
+            h('div', { class: 'nums-h' }, [h('b', { text: 'أسطر كرت النقاط' }), h('span', { class: 'hint', text: 'شيل أي سطر، ورتّبها بالأسهم. أول سطر يطلع أكبر.' })])
+        ].concat(S.lines.map(function (l, idx) {
+            return h('div', { class: 'row' }, [
+                h('span', { class: 'lbl' }, [h('b', { text: (idx + 1) + '. ' + WIN_LINES[l.i], style: l.on ? null : 'opacity:.45;text-decoration:line-through' })]),
+                h('span', { class: 'ctl' }, [
+                    h('button', { type: 'button', class: 'btn sm', text: '↑', 'aria-label': 'فوق', disabled: idx ? null : 'disabled', onclick: function () { move(idx, -1); } }),
+                    h('button', { type: 'button', class: 'btn sm', text: '↓', 'aria-label': 'تحت', disabled: idx < S.lines.length - 1 ? null : 'disabled', onclick: function () { move(idx, 1); } }),
+                    toggle(l.on, function (v) { l.on = v; schedulePreview(); })
+                ])
+            ]);
+        })).concat([h('p', { class: 'hint', text: 'ملاحظة: بعض الألعاب ما ترسل سطر «اسم اللعبة»، واللاعب بدون حساب يطلع له «الترتيب» أول بدل النقاط.' })]));
+    }
     function placeBox(k) {
         var el = refs.boxes && refs.boxes[k], b = S.layout[k];
         if (!el || !b) return;
@@ -1096,10 +1567,19 @@
         el.style.top = (b.y / S.img.h * 100) + '%';
         el.style.width = (b.w / S.img.w * 100) + '%';
         el.style.height = (b.h / S.img.h * 100) + '%';
+        // مربع صغير بالشاشة: نخفي مقابض الأطراف عشان ما تتزاحم (الزوايا تكفي).
+        var fitHandles = function () {
+            var r = el.getBoundingClientRect();
+            if (!r.width) return;
+            el.classList.toggle('short', r.height < 60);
+            el.classList.toggle('narrow', r.width < 60);
+        };
+        if (el.isConnected) fitHandles(); else requestAnimationFrame(fitHandles);
     }
 
     function startDrag(e, def, mode, stage) {
         e.preventDefault(); e.stopPropagation();
+        try { stage.focus({ preventScroll: true }); } catch (er) { /* ignore */ }
         var rect = stage.getBoundingClientRect(), sc = S.img.w / rect.width, sy = S.img.h / rect.height;
         var x0 = e.clientX, y0 = e.clientY, b0 = Object.assign({}, S.layout[def.k]), W = S.img.w, H = S.img.h;
         var target = e.currentTarget;
@@ -1113,16 +1593,24 @@
                 if (mode === 'n') { b.y = clamp(b0.y + dy, 0, b0.y + b0.h - min); b.h = b0.y + b0.h - b.y; }
                 else { b.h = clamp(b0.h + dy, min, H - b0.y); }
             } else {
-                var west = mode.indexOf('w') >= 0, north = mode.indexOf('n') >= 0;
-                var nw = clamp(b0.w + (west ? -dx : dx), min, W * 1.1), nh = clamp(b0.h + (north ? -dy : dy), min, H * 1.1);
-                if (def.circle) { var s = Math.max(nw, nh * (b0.w / b0.h)); nw = s; nh = s * (b0.h / b0.w); }
+                // 8 مقابض: الزوايا تكبّر بالاتجاهين، والأطراف باتجاه واحد.
+                var west = mode.indexOf('w') >= 0, east = mode.indexOf('e') >= 0, north = mode.indexOf('n') >= 0, south = mode.indexOf('s') >= 0;
+                var nw = b0.w, nh = b0.h;
+                if (west) nw = b0.w - dx; else if (east) nw = b0.w + dx;
+                if (north) nh = b0.h - dy; else if (south) nh = b0.h + dy;
+                nw = clamp(nw, min, W * 1.1); nh = clamp(nh, min, H * 1.1);
+                if (def.circle && S.lockRound) {
+                    var sz = (west || east) && (north || south) ? Math.max(nw, nh) : (west || east) ? nw : nh;
+                    nw = nh = sz;
+                }
                 b.w = nw; b.h = nh;
-                b.x = west ? b0.x + b0.w - nw : b0.x;
-                b.y = north ? b0.y + b0.h - nh : b0.y;
+                b.x = west ? b0.x + b0.w - nw : (east ? b0.x : b0.x + (b0.w - nw) / 2);
+                b.y = north ? b0.y + b0.h - nh : (south ? b0.y : b0.y + (b0.h - nh) / 2);
             }
             if (def.band) { b.x = 0; b.w = W; }
             S.layout[def.k] = b;
             placeBox(def.k);
+            syncNumbers();
             schedulePreview();
         }
         function up() {
@@ -1134,7 +1622,6 @@
         target.addEventListener('pointerup', up);
         target.addEventListener('pointercancel', up);
     }
-
     function soundCard() {
         var kids = [h('h2', null, [h('span', { class: 'n', text: '★' }), 'الصوت']),
             h('p', { class: 'hint', text: 'يشتغل مرة وحدة لما تطلع البطاقة. ارفع ملف صوت، أو فيديو (مثلاً من Grok) ونطلع صوته مباشرة. الأفضل 2–5 ثواني.' })];
@@ -1237,7 +1724,7 @@
             note = phone ? 'بالجوال البطاقة تاخذ عرض الشاشة تقريباً.' : 'بشاشة البث تطلع بالنص فوق اللعبة.';
         } else if (S.kind === 'win') {
             var winner = { id: 'pv-w', name: 'أيمن', avatarUrl: AV1, winCard: { cardKey: 'up-preview', tpl: tpl } };
-            html = AGP.winCard && AGP.winCard.canShow(winner) ? AGP.winCard.renderHtml(winner, ['المركز الأول', '+14 نقطة', 'روليت الإقصاء'], { silent: true }) : '';
+            html = AGP.winCard && AGP.winCard.canShow(winner) ? AGP.winCard.renderHtml(winner, ['+14 نقطة', 'المركز الأول', 'روليت الإقصاء'], { silent: true }) : '';
             box.appendChild(frameFor(html, phone ? 170 : 240, phone, true));
             note = 'بطاقات الفوز تنعرض أكبر بـ1.5 من مكانها بكل الألعاب (نفس الحاصل هنا).';
         } else {

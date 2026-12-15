@@ -88,6 +88,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             o.actorHole = box(t.actorHole); o.targetHole = box(t.targetHole);
             if (!o.actorHole || !o.targetHole) return null;
             if (box(t.textBox)) o.textBox = box(t.textBox);
+            if (box(t.actorNameBox)) o.actorNameBox = box(t.actorNameBox);
+            if (box(t.targetNameBox)) o.targetNameBox = box(t.targetNameBox);
             o.avatarBg = hex(t.avatarBg, '#111216');
             return o;
         }
@@ -95,6 +97,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (!o.photoHole || !o.nameBox) return null;
         o.detailBox = box(t.detailBox) || { x: 0, y: 0, w: 1, h: 1 };
         if (!box(t.detailBox)) o.maxLines = 0;
+        // ترتيب الأسطر: أرقام 0–2 بدون تكرار.
+        if (Array.isArray(t.lineOrder)) {
+            o.lineOrder = t.lineOrder.filter(function (v, i, a) { return v === 0 || v === 1 || v === 2 ? a.indexOf(v) === i : false; }).slice(0, 3);
+        }
         o.detailColor = grad(t.detailColor, o.textColor);
         o.fallbackBg = hex(t.fallbackBg, '#111216');
         o.fallbackColor = hex(t.fallbackColor, '#ffffff');

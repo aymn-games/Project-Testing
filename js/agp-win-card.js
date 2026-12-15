@@ -643,6 +643,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 ';background-image:' + tpl.textColor + ';';
 
             var list = normalizeLines(lines);
+            // lineOrder (اختياري، البطاقات المرفوعة): أي الأسطر تطلع وبأي ترتيب —
+            // أرقام مواقعها [0 النقاط، 1 الترتيب، 2 اسم اللعبة] بأغلب الألعاب.
+            if (Array.isArray(tpl.lineOrder)) list = tpl.lineOrder.map(function (i) { return list[i]; }).filter(Boolean);
             // maxLines (اختياري): يقص الأسطر الأخيرة — آخر سطر من 3 هو اسم اللعبة بكل الألعاب.
             // (بطاقة مرفوعة بدون كرت سفلي: maxLines = 0 → بدون أسطر.)
             if (typeof tpl.maxLines === 'number') list = list.slice(0, tpl.maxLines);

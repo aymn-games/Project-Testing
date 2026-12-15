@@ -616,6 +616,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return (Math.max(1.2, Math.min(3.4, 64 / Math.max(len, 1))) * k).toFixed(2) + 'cqw';
     }
 
+    // خط اسم بمربع لحاله (actorNameBox/targetNameBox بالبطاقات المرفوعة): أكبر
+    // خط يدخل المربع بالعرض والطول، بنسبة لعرض البطاقة (cqw).
+    function boxFontSize(text, b, tpl) {
+        var len = Math.max(Array.from(text).length, 1);
+        var px = Math.min(b.h * 0.62, b.w / (len * 0.56));
+        return Math.max(0.8, px / tpl.width * 100).toFixed(2) + 'cqw';
+    }
+
     function templateFor(player) {
         var key = player && player.elimCard && player.elimCard.cardKey;
         var tpl = (key && CARD_TEMPLATES[key]) || null;
@@ -903,6 +911,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 }
                 textHtml = '<div class="agp-elimcard-text" style="' + textStyle + '">' + inner + '</div>';
             }
+
+            // اسم تحت كل دائرة (اختياري، البطاقات المرفوعة): actorNameBox/targetNameBox.
+            var nameBoxHtml = function (b, str, grad) {
+                if (!b) return '';
+                return '<div class="agp-elimcard-text agp-elimcard-name" style="left:' + pct(b.x, tpl.width) + ';top:' + pct(b.y, tpl.height) +
+                    ';width:' + pct(b.w, tpl.width) + ';height:' + pct(b.h, tpl.height) + ';font-size:' + boxFontSize(str, b, tpl) +
+                    ';background-image:' + (grad || tpl.textColor) + ';">' + escapeHtml(str) + '</div>';
+            };
+            textHtml += nameBoxHtml(tpl.actorNameBox, playerName(actor), tpl.actorColor) +
+                nameBoxHtml(tpl.targetNameBox, reason === 'timeout' ? 'انتهى الوقت' : playerName(target), tpl.targetColor);
 
             // نور يشع على الشريط مع الصوت (اختياري: tpl.glow) — يبدأ لحظة ما
             // تنرسم البطاقة، ونفس لحظة playSound بالألعاب.

@@ -157,6 +157,9 @@ function cleanLayout(kind, l, W, H) {
     out.target = cleanBox(l.target, W, H);
     if (!out.actor || !out.target) return null;
     out.text = l.text ? cleanBox(l.text, W, H) : null;
+    // اسم تحت كل دائرة (اختياري)
+    out.actorName = l.actorName ? cleanBox(l.actorName, W, H) : null;
+    out.targetName = l.targetName ? cleanBox(l.targetName, W, H) : null;
     out.textColor = cleanColor(l.textColor, '#ffe8a8');
     out.avatarBg = cleanColor(l.avatarBg, '#111216');
     return out;
@@ -166,9 +169,18 @@ function cleanLayout(kind, l, W, H) {
   out.name = cleanBox(l.name, W, H);
   if (!out.photo || !out.name) return null;
   out.detail = l.detail ? cleanBox(l.detail, W, H) : null;
+  // الأسطر اللي تطلع بالكرت السفلي وترتيبها: مواقعها [0 النقاط، 1 الترتيب، 2 اسم اللعبة].
+  out.lines = cleanLines(l.lines);
   out.textColor = cleanColor(l.textColor, '#ffffff');
   out.detailColor = cleanColor(l.detailColor, out.textColor);
   out.avatarBg = cleanColor(l.avatarBg, '#111216');
+  return out;
+}
+
+function cleanLines(v) {
+  if (!Array.isArray(v)) return [0, 1, 2];
+  var out = [];
+  v.forEach(function (x) { x = Number(x); if ((x === 0 || x === 1 || x === 2) && out.indexOf(x) === -1) out.push(x); });
   return out;
 }
 
@@ -262,6 +274,8 @@ function toTemplate(d) {
       textColor: gradient(L.textColor), avatarBg: L.avatarBg
     };
     if (L.text) e.textBox = L.text;
+    if (L.actorName) e.actorNameBox = L.actorName;
+    if (L.targetName) e.targetNameBox = L.targetName;
     if (d.soundUrl) e.sound = d.soundUrl;
     e.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };
     return e;
@@ -274,6 +288,7 @@ function toTemplate(d) {
     fallbackBg: L.avatarBg, fallbackColor: mix(L.textColor, '#ffffff', 0.4)
   };
   if (!L.detail) w.maxLines = 0;
+  else if (L.lines && L.lines.join() !== '0,1,2') w.lineOrder = L.lines;
   if (d.soundUrl) w.sound = d.soundUrl;
   w.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };
   return w;
