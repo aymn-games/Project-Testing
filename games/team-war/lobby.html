@@ -184,6 +184,7 @@ class Component extends DCLogic {
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.
   onChat(user,text){ const k=TEAMS.findIndex(t=>t.keyword&&this.norm(t.keyword)===this.norm(text)); if(k<0) return;
     const S=this.state, cur=S.roster.findIndex(l=>l.includes(user)); if(cur===k) return;
+    if(cur>=0&&TWS&&TWS.lockTeams) return; // «منع التنقل بين الفرق» من الإعدادات: يثبت بأول فريق دخله
     if((S.roster[k]||[]).length>=TEAMS[k].max) return this.toastMsg(`${TEAMS[k].name} ممتلئ`);
     this.setState(st=>({roster:st.roster.map((l,i)=>i===k?[...l,user]:l.filter(x=>x!==user))}));
     if(cur>=0) this.toastMsg(`${user} انتقل إلى ${TEAMS[k].name}`); }

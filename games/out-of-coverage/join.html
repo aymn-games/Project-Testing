@@ -261,7 +261,7 @@ html.wcols .wbtns { grid-template-columns: 1fr 1fr; }
         if (!Array.isArray(l.accC)) l.accC = L.ACC_DEF.slice();
         return L.fitGender(l);
     }
-    var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, room: null, G: null, reveal: false, pickVote: null, pickGuess: null, draft: '', view: '', look: fixLook(readLook()) || L.randomLook(), editing: false };
+    var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, room: null, G: null, reveal: false, pickVote: null, pickGuess: null, draft: '', view: '', look: fixLook(readLook()) || L.defaultLook(), editing: false };
     var saved = NET.me();
     if (saved && (!S.code || saved.room === S.code)) { S.code = saved.room; S.me = saved; }
 
