@@ -493,7 +493,9 @@ function burst(i,bad){ const f=S.slots[i]&&S.slots[i].p&&figs.get(S.slots[i].p.n
   b.innerHTML=Array.from({length:18},(_,k)=>{ const a=r(0,Math.PI*2), d=r(70,170); return `<i style="width:${r(6,11)}px;height:${r(9,15)}px;background:${cols[k%cols.length]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d*.8+40}px;--r:${r(-360,360)}deg;animation-delay:${r(0,.08).toFixed(2)}s"></i>`; }).join('');
   document.body.appendChild(b); setTimeout(()=>b.remove(),1300); }
 const react=(p,type,dur)=>{ const f=figs.get(p.name); if(f) f.react={type,t:0,dur}; };
-function landRoll(i){ const s=S.slots[i], r=1+Math.floor(Math.random()*6); s.res=r;
+// احتمالية الرقم 1 = 30%، والأرقام 2–6 كل واحد 14%
+function rollDie(){ const x=Math.random(); return x<.30?1:2+Math.min(4,Math.floor((x-.30)/.14)); }
+function landRoll(i){ const s=S.slots[i], r=rollDie(); s.res=r;
   if(r===1){ SND.bad(); drawDisp(pods[i],'1','#f87171'); fx(i,s.turnPts>0?`رقم 1 · ضاعت ${s.turnPts}`:'رقم 1 · ضاع الدور','#fca5a5'); s.turnPts=0; s.ring='bad'; burst(i,true); react(s.p,'sad',2.2); setTimeout(()=>endTurn(i,false),1700); return; }
   drawDisp(pods[i],String(r),'#4ade80'); s.turnPts+=r; s.ring='good'; fx(i,`+${r}`,'#86efac'); react(s.p,'cheer',1.2); SND.good(); burst(i);
   if(s.p.total+s.turnPts>=cfg.target){ s.p.total+=s.turnPts; s.turnPts=0; return setTimeout(()=>win(s.p,i),700); }
