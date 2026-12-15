@@ -32,7 +32,13 @@ var _accountOf = function (token) {
     // بطاقة الفوز المملوكة المفعّلة (js/agp-win-card.js) — للموثّقين بتيك توك بس، نفس اللي يوصل مع تعليقات البث
     var wc = null;
     if (tk) { try { wc = require('../collectibles/collectibles-service').getWinCardForVerifiedTikTok(tk) || null; } catch (e) { wc = null; } }
-    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look, avatar: av, winCard: wc };
+    // الإطار والدخولية المفعّلين (لوبي الدخول بشاشة البث — js/agp-player-card.js وjs/agp-entrance.js) — للموثّقين بس، نفس «برا السالفة»
+    var fr = null, ent = null;
+    if (tk) {
+        try { fr = require('../collectibles/collectibles-service').getEquippedFrameForVerifiedTikTok(tk) || null; } catch (e) { fr = null; }
+        try { ent = require('../collectibles/collectibles-service').getEquippedEntranceForVerifiedTikTok(tk) || null; } catch (e) { ent = null; }
+    }
+    return { tiktok: tk, name: String((tk && u.tiktok_display_name) || tk || u.username || '').trim(), look: look, avatar: av, winCard: wc, frame: fr, entrance: ent };
 };
 
 // صاحب سجل الصور (ما تتكرر عليه صورة): حساب المذيع لو داخل، وإلا معرّف جهازه

@@ -267,7 +267,8 @@ const SETTINGS = [
   ]},
   { title:'الدخول', rows:[
     { type:'number', key:'maxPlayers', rc:['الحد','العدد'], label:'الحد الأقصى لكل فريق', min:1, max:200, step:1, default:100 },
-    { type:'choice', key:'who',        rc:['المسموح'], label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 }
+    { type:'choice', key:'who',        rc:['المسموح'], label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 },
+    { type:'toggle', key:'lockTeams',  label:'منع التنقل بين الفرق', default:false }
   ]},
   { title:'المباراة', rows:[
     { type:'choice', key:'attackMin', rc:['الهجوم','وقت الهجوم'], label:'وقت الهجوم (دقيقة)', hint:'بعده مرحلة الاسترداد بنص الوقت', options:['2','3','4','5'], default:1 },

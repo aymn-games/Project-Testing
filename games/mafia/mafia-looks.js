@@ -137,6 +137,41 @@
         { n: 'كاجوال', girl: 0, v: { outfit: 7, bottom: 2, shirt: 1, pants: 0, shoes: 0, shoeC: 1 } },
         { n: 'شتوي', girl: 0, v: { outfit: 6, bottom: 2, shirt: 5, pants: 1, shoes: 1, shoeC: 4 } }
     ];
+    /**
+     * الشخصيات الافتراضية: اللي ما عنده حساب أو ما خصّص شخصيته بالبروفايل ياخذ وحدة منها (كلها بنات بطلب صاحب المنصة).
+     * الأساس شخصية البنت المعتمدة (إعلان «تخصيص الشخصيات»: assets/notices/characters-girl.webp): البشرة ولون الشعر والحلق الذهبي.
+     * ومن البذرة يتنوّع كل شي ثاني، قطعة قطعة (مو أطقم جاهزة):
+     *   القصة (من القصات المعتمدة DEFAULT_HAIRS: قصير، ضفاير، طويل، كعكتين)،
+     *   القطعة العلوية (DEFAULT_OUTFITS: كل لبس البنات إلا لبس المهن والكاوبوي) ولونها،
+     *   القطعة السفلية ولونها (لو اللبس مو كامل)، الحذاء ولونه، وزينة فوق الراس والشعر (DEFAULT_HEAD_ACCS) بلونها.
+     * defaultLook(seed): نفس البذرة = نفس الشكل كل مرة. بدون بذرة: شكل عشوائي (أول دخول من الجوال).
+     * (المعامل الثاني girl ينقبل بس ما يغيّر شي: الكل بنات.)
+     */
+    var DEFAULT_BASE = { girl: 1, skin: 0, hairC: 1 };
+    var DEFAULT_HAIRS = [0, 1, 2, 3];
+    var DEFAULT_OUTFITS = [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12];   // OUTFITS: بلوزة، هودي، جاكيت، فستان قصير، تيشيرت، كنزة، قميص، عباية، فستان طويل، فنيلة كورة، بدلة رياضية
+    var DEFAULT_HEAD_ACCS = [0, 1, 2, 3, 4, 7];   // ACCS: طوق، فيونكة، وردة، تاج، بنسات، تاج ورد
+    var DEFAULT_EARRINGS = 8;                     // ACCS: حلق
+    function seedHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+    function defaultLook(seed) {
+        var x = seed == null ? (Math.floor(Math.random() * 4294967295) >>> 0) || 1 : seedHash(seed) || 1;
+        var r = function (n) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
+        var pick = function (a) { return a[r(a.length)]; };
+        r(7); r(7); r(7);   // تسخين: البذور المتقاربة (أسماء/أرقام متتالية) تطلع أشكال متقاربة بدونه
+        var lk = { accC: ACC_DEF.slice() };
+        for (var k in DEFAULT_BASE) lk[k] = DEFAULT_BASE[k];
+        lk.hair = pick(DEFAULT_HAIRS);
+        lk.outfit = pick(DEFAULT_OUTFITS);
+        lk.shirt = r(SHIRT.length);
+        lk.pants = r(PANTS.length);
+        lk.bottom = hasBottom(lk) ? pick(bottomsFor(lk)) : defaultBottom(lk);
+        lk.shoes = pick(GENDER.girl.shoes);
+        lk.shoeC = r(SHOE_C.length);
+        var a = pick(DEFAULT_HEAD_ACCS);
+        lk.accs = (1 << a) | (1 << DEFAULT_EARRINGS);
+        lk.accC[a] = r(ACC_C.length);
+        return fitGender(lk);
+    }
     function outfitSets(look) { var g = isGirl(look) ? 1 : 0; return OUTFIT_SETS.filter(function (s) { return s.girl === g; }); }
     /** يلبّس الطقم (يعدّل look ويرجعه) */
     function applyOutfitSet(look, set) { for (var k in set.v) look[k] = set.v[k]; if (!hasBottom(look)) look.bottom = defaultBottom(look); return fitGender(look); }
@@ -264,5 +299,5 @@
     }
 
     window.MafiaLooks = { SKIN: SKIN, HAIR_STYLES: HAIR_STYLES, HAIR_C: HAIR_C, SHIRT: SHIRT, PANTS: PANTS, OUTFITS: OUTFITS, ACCS: ACCS, GENDER: GENDER, isGirl: isGirl, optsFor: optsFor, fitGender: fitGender, ACC_C: ACC_C, ACC_DEF: ACC_DEF, accList: accList, ROLE: ROLE, randomLook: randomLook, fitOutfit: fitOutfit, fitAcc: fitAcc, colors: colors, avatarSVG: avatarSVG, isHex: isHex, colorOf: colorOf, CUSTOM_KEYS: CUSTOM_KEYS,
-        isFull: isFull, isPro: isPro, PRO_OUTFITS: PRO_OUTFITS, ROLE_OUTFIT: ROLE_OUTFIT, roleLook: roleLook, isCapped: isCapped, FULL_TOPS: FULL_TOPS, bottomsFor: bottomsFor, ACC_ANY: ACC_ANY, FACES: FACES, LIP_C: LIP_C, EYE_C: EYE_C, BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf };
+        isFull: isFull, isPro: isPro, PRO_OUTFITS: PRO_OUTFITS, ROLE_OUTFIT: ROLE_OUTFIT, roleLook: roleLook, isCapped: isCapped, FULL_TOPS: FULL_TOPS, bottomsFor: bottomsFor, ACC_ANY: ACC_ANY, FACES: FACES, LIP_C: LIP_C, EYE_C: EYE_C, BOTTOMS: BOTTOMS, SHOES: SHOES, SHOE_C: SHOE_C, hasBottom: hasBottom, defaultBottom: defaultBottom, OUTFIT_SETS: OUTFIT_SETS, outfitSets: outfitSets, applyOutfitSet: applyOutfitSet, outfitSetOf: outfitSetOf, DEFAULT_HAIRS: DEFAULT_HAIRS, DEFAULT_OUTFITS: DEFAULT_OUTFITS, DEFAULT_HEAD_ACCS: DEFAULT_HEAD_ACCS, defaultLook: defaultLook };
 })();

@@ -26,6 +26,7 @@ var pointsService = require('../points/points-service');
 var coinsService = require('../coins/coins-service');
 var streamerLevelService = require('../points/streamer-level-service');
 var streamerHours = require('../points/streamer-hours');
+var hourlyFrameReward = require('../collectibles/hourly-frame-reward');
 var supportersService = require('../supporters/supporters-service');
 var siteThemeService = require('../theme/site-theme-service');
 var partnersService = require('../partners/partners-service');
@@ -245,6 +246,11 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/win-reward', requireAuth: true, requireAdmin: true, handler: handleAdminGetWinReward },
   { method: 'POST', path: '/api/admin/win-reward', requireAuth: true, requireAdmin: true, handler: handleAdminSetWinReward },
   { method: 'GET', path: '/api/collectibles/win-codes', requireAuth: true, handler: handleWinRewardCodes },
+  // كود إطار كل ساعة بث للستريمر المشترك (backend/collectibles/hourly-frame-reward.js)
+  { method: 'GET', path: '/api/admin/hourly-frame-reward', requireAuth: true, requireAdmin: true, handler: handleAdminGetHourlyReward },
+  { method: 'POST', path: '/api/admin/hourly-frame-reward', requireAuth: true, requireAdmin: true, handler: handleAdminSetHourlyReward },
+  { method: 'GET', path: '/api/collectibles/hourly-codes', requireAuth: true, handler: handleHourlyCodes },
+  { method: 'POST', path: '/api/collectibles/hourly-codes/grant', requireAuth: true, handler: handleHourlyCodeGrant },
   { method: 'POST', path: '/api/collectibles/redeem-choice', requireAuth: true, handler: handleRedeemChoiceCode },
   // ---- «فريقك» + منح أكواد جوائز الفوز لأعضاء الفريق (backend/teams/team-service.js)
   { method: 'GET', path: '/api/teams/search', requireAuth: true, handler: handleTeamSearch },
@@ -1165,6 +1171,24 @@ function handleAdminGetWinReward(req, res) {
 
 function handleAdminSetWinReward(req, res, body) {
   var result = collectiblesService.setWinRewardConfig(body);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleAdminGetHourlyReward(req, res) {
+  sendJson(res, 200, { success: true, config: hourlyFrameReward.getConfig() });
+}
+
+function handleAdminSetHourlyReward(req, res, body) {
+  var result = hourlyFrameReward.setConfig(body);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleHourlyCodes(req, res, body, user) {
+  sendJson(res, 200, Object.assign({ success: true }, hourlyFrameReward.listForUser(user.id)));
+}
+
+function handleHourlyCodeGrant(req, res, body, user) {
+  var result = hourlyFrameReward.grantToMember(user.id, body.code, body.memberCustomId);
   sendJson(res, result.success ? 200 : 400, result);
 }
 
@@ -2160,6 +2184,9 @@ function handleRoundComplete(req, res, body, user) {
   // ساعات البث للاستريمر = وقت المباريات المكتملة فقط (لا وقت فتح الصفحة).
   var recordedMs = 0;
   try { recordedMs = streamerHours.recordMatchTime(user && user.id, durationMs); } catch (err) { logger.error('Round complete: match time record failed:', err); }
+  // كود إطار كل ساعة بث (للمشترك) — والأكواد اللي ما انعرض لها إشعار ترجع بالرد فيطلع إشعار بصفحة اللعبة.
+  var hourlyFrameCodes = [];
+  try { hourlyFrameReward.onMatchTime(user && user.id, recordedMs); hourlyFrameCodes = hourlyFrameReward.takeUnnotified(user && user.id); } catch (err) { logger.error('Round complete: hourly frame reward failed:', err); }
   // عدد المشاركين بالمباراة (بدون تكرار) — لتصنيف "الأكثر مشاركات" للاستريمر.
   var seen = {};
   participants.forEach(function (p) {
@@ -2173,7 +2200,7 @@ function handleRoundComplete(req, res, body, user) {
   // ما فيه نقاط خبرة ولا عملات ولا فوز لأحد (ساعات البث فوق تنحسب عادي).
   var qualify = pointsService.matchQualifies(Object.keys(seen).length, durationMs);
   if (!qualify.ok) {
-    sendJson(res, 200, { success: true, qualified: false, reason: qualify.reason, minPlayers: qualify.minPlayers, minMinutes: qualify.minMinutes, awarded: [], streamerCoins: 0 });
+    sendJson(res, 200, { success: true, qualified: false, reason: qualify.reason, minPlayers: qualify.minPlayers, minMinutes: qualify.minMinutes, awarded: [], streamerCoins: 0, hourlyFrameCodes: hourlyFrameCodes });
     return;
   }
   var teamGame = Boolean(body.teamGame);
@@ -2196,7 +2223,7 @@ function handleRoundComplete(req, res, body, user) {
     })
   });
   results.forEach(function (r) { r.coins = coinResult.players[r.userId] || 0; });
-  sendJson(res, 200, { success: true, qualified: true, awarded: results, streamerCoins: coinResult.streamer });
+  sendJson(res, 200, { success: true, qualified: true, awarded: results, streamerCoins: coinResult.streamer, hourlyFrameCodes: hourlyFrameCodes });
 }
 
 /* -----------------------------------------------------------------------

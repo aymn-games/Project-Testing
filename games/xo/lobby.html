@@ -178,10 +178,10 @@ class Component extends DCLogic {
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); }
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.
   // القواعد نفسها في XO.join (xo-platform.js) المشتركة مع نافذة الدخول داخل المباراة.
-  onChat(user,text,follower){ const S=this.state, followersOnly=SETUP?.who==='المتابعين فقط';
+  onChat(user,text,follower){ const S=this.state, followersOnly=SETUP?.who==='المتابعين فقط', lockTeams=!!SETUP?.lockTeams;
     if(S.solo){ const r=XO.join([{name:'اللاعبون',keyword:S.kwSolo,max:S.maxSolo,members:S.roster[0]}],user,text,{followersOnly,isFollower:follower}); if(!r) return;
       if(!r.ok){ if(r.toast) this.toastMsg('اكتمل العدد'); return; } this.setState(st=>({roster:[[...st.roster[0],user]]})); return; }
-    const r=XO.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly,isFollower:follower}); if(!r) return;
+    const r=XO.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly,lockTeams,isFollower:follower}); if(!r) return;
     if(r.toast) this.toastMsg(r.toast); if(!r.ok) return;
     this.setState(st=>({roster:st.roster.map((l,i)=>i===r.k?[...l,user]:l.filter(x=>x!==user))})); }
   set(k,v){ this.setState(s=>({values:{...s.values,[k]:v}})); }
