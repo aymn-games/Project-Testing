@@ -159,7 +159,7 @@ class Component extends DCLogic {
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); clearTimeout(this.tt); }
   // كلمة الفريق تدخل اللاعب، وكلمة الفريق الثاني تنقله (لو فيه مكان)
   onChat(user,text,follower){ const S=this.state;
-    const r=TOW.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly:!!SETUP?.followersOnly,isFollower:follower}); if(!r) return;
+    const r=TOW.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly:!!SETUP?.followersOnly,lockTeams:!!SETUP?.lockTeams,isFollower:follower}); if(!r) return;
     if(r.toast) this.toastMsg(r.toast); if(!r.ok) return;
     this.setState(st=>({roster:st.roster.map((l,i)=>i===r.k?[...l,user]:l.filter(x=>x!==user))})); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }

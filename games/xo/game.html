@@ -754,7 +754,7 @@ class Component extends DCLogic {
   // الانضمام وتبديل الفريق: نفس قواعد اللوبي عبر XO.join (xo-platform.js · JOIN-RULES.md).
   // داخل نافذة "دخول لاعبين جدد" يبقى الجديد معلّقاً حتى تُغلق، والتبديل يحدّث فريقه المعلّق.
   // اللاعب المُقصى ما يرجع بكلمة الدخول — يرجع فقط بالدعم (onGift).
-  onChat(user,text,follower){ const s=this.state, patch={}, opts={followersOnly:this.followersOnly,isFollower:follower};
+  onChat(user,text,follower){ const s=this.state, patch={}, opts={followersOnly:this.followersOnly,lockTeams:!!SETUP?.lockTeams,isFollower:follower};
     // رقم المربع من اللاعبَين المختارَين بالجولة يُفحص أولاً — قبل كلمات الدخول، حتى لو كلمة الدخول
     // نفسها رقم (مثل 1 و 2 للفريقين) ما تنحسب انضمام/تبديل فريق بدل الحركة.
     // وقت عرض نتيجة القرعة (drawDone) اللاعب اللي يبدأ يقدر يكتب رقمه مباشرة — ما ننتظر نهاية العرض.

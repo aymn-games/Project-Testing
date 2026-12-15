@@ -1068,7 +1068,7 @@ class Component extends DCLogic {
   onChat(user,text,isFollower=true){
     const S=this.state; if(!user) return; const t=CMD(text), tm=this.teamOf(user);
     // كلمة فريق من شخص مو بالمباراة → طلب دخول (القواعد المشتركة CN.join — JOIN-RULES.md)
-    const jr=!tm&&CN.join([1,2].map(k=>({keyword:S.teams[k].kw,members:S.joinReqs.filter(j=>j.team===k).map(j=>j.name)})),user,text,{followersOnly:S.followers,isFollower});
+    const jr=!tm&&CN.join([1,2].map(k=>({keyword:S.teams[k].kw,members:S.joinReqs.filter(j=>j.team===k).map(j=>j.name)})),user,text,{followersOnly:S.followers,lockTeams:!!(CN.readJSON('codenames-settings',{})||{}).lockTeams,isFollower});
     if(jr){ if(!jr.ok) return;
       // الدخول التلقائي (زر الهيدر): يدخل الفريق على طول بدون طلب
       if(S.autoJoin) this.setState(s=>{ const P={1:s.players[1].slice(),2:s.players[2].slice()}; if(!P[1].includes(user)&&!P[2].includes(user)) P[jr.k+1].push(user); return {players:P,joinReqs:s.joinReqs.filter(j=>j.name!==user)}; });
