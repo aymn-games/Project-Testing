@@ -3,50 +3,90 @@
 // Local coords face right (+x); origin at body center-bottom area; feet ≈ y 28, head top ≈ y -31.
 // draw(ctx,{color,face,t,state:'idle'|'walk'|'run',alpha, behind(ctx,A), front(ctx,A)})
 (function(){
-  const OL='rgba(8,10,18,.55)', LW=2;
-  function shade(h,k){ h=String(h||'#ef4444').replace('#',''); if(h.length===3) h=h.split('').map(x=>x+x).join('');
-    let r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); const T=k>0?255:0,a=Math.abs(k);
+  // جسم «متين»: حدود سميكة بلون داكن من لون الشخصية، إضاءة من فوق قدّام (تدرّج دائري + لمعة + ضوء حافة + ظل سفلي)،
+  // خوذة بإطار سميك وزجاج فيه انعكاس، أحذية وقفازات. والحركة مرنة: ضغط ومط مع كل خطوة، تمايل، تنفّس، وأرجحة أوسع للأيدي.
+  // نقاط التثبيت (A) نفسها، فكل الإكسسوارات والملابس تركب بنفس أماكنها.
+  const LW=3.2;
+  function rgb(h){ h=String(h||'#ef4444').replace('#',''); if(h.length===3) h=h.split('').map(x=>x+x).join(''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+  function shade(h,k){ if(/^rgb/.test(h)){ const m=h.match(/\d+/g).map(Number); h='#'+m.slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join(''); }
+    let [r,g,b]=rgb(h); const T=k>0?255:0,a=Math.abs(k);
     r=Math.round(r+(T-r)*a); g=Math.round(g+(T-g)*a); b=Math.round(b+(T-b)*a); return 'rgb('+r+','+g+','+b+')'; }
+  function rgba(h,a){ if(/^rgb\(/.test(h)) return h.replace('rgb(','rgba(').replace(')',','+a+')'); const [r,g,b]=rgb(h); return 'rgba('+r+','+g+','+b+','+a+')'; }
+  // لون الحدود: أغمق كثير من لون الشخصية (يعطي سماكة وفخامة بدل الأسود الشفاف)
+  function ink(c){ return shade(c,-.74); }
   function rr(ctx,x,y,w,h,r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else { ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); } }
-  const A={ body:{cx:0,cy:-15,rx:22,ry:38}, headTop:-53, visor:{x:-7,y:-44,w:32,h:21,cx:9,cy:-34}, chestY:-6, hipY:14, feetY:40, backX:-22, frontX:20 };
+  const A={ body:{cx:0,cy:-15,rx:23.5,ry:38.5}, headTop:-53, visor:{x:-7,y:-44,w:32,h:21,cx:9,cy:-34}, chestY:-6, hipY:14, feetY:40, backX:-23, frontX:21 };
   function pose(t,state){
-    const mv=state==='walk'||state==='run', ph=state==='run'?t/85:state==='walk'?t/130:0;
-    return { mv, ph, bob:mv?-Math.abs(Math.sin(ph))*(state==='run'?3:2.2):Math.sin(t/650)*.8, lean:state==='run'?.08:0,
-      leg:s=>mv?{dx:Math.sin(ph+(s<0?0:Math.PI))*(state==='run'?6:4.5),lift:Math.max(0,Math.cos(ph+(s<0?0:Math.PI)))*(state==='run'?4.5:3)}:{dx:0,lift:0},
-      arm:s=>mv?Math.sin(ph+(s<0?Math.PI:0))*(state==='run'?.7:.45):Math.sin(t/650+s)*.05 };
+    const mv=state==='walk'||state==='run', run=state==='run', ph=run?t/85:state==='walk'?t/130:0;
+    return { mv, ph, bob:mv?-Math.abs(Math.sin(ph))*(run?3.6:2.6):Math.sin(t/650)*.8, lean:run?.1:mv?.035:0,
+      // ضغط ومط: الجسم ينضغط لحظة نزول القدم ويتمدد بالقفزة · وبالوقوف تنفّس خفيف
+      sq:mv?1-Math.cos(ph*2)*(run?.06:.045):1+Math.sin(t/650)*.018,
+      sway:mv?Math.sin(ph)*(run?.05:.035):Math.sin(t/900)*.012,
+      leg:s=>mv?{dx:Math.sin(ph+(s<0?0:Math.PI))*(run?7:5.2),lift:Math.max(0,Math.cos(ph+(s<0?0:Math.PI)))*(run?5.5:3.6)}:{dx:0,lift:0},
+      arm:s=>mv?Math.sin(ph+(s<0?Math.PI:0))*(run?.9:.6):Math.sin(t/650+s)*.07 };
   }
   function bodyPath(ctx,B,inset){ const i=inset||0, l=B.cx-B.rx+i, r=B.cx+B.rx-i, t=B.cy-B.ry+i, bt=B.cy+B.ry-i, w=r-l, tr=w/2, br=Math.min(19,w/2), bg=4, sy=t+tr, ey=bt-br, my=(sy+ey)/2;
     ctx.beginPath(); ctx.moveTo(l,sy); ctx.arc(l+tr,sy,tr,Math.PI,0); ctx.bezierCurveTo(r+bg,my-12,r+bg,my+12,r,ey); ctx.quadraticCurveTo(r,bt,r-br,bt); ctx.lineTo(l+br,bt); ctx.quadraticCurveTo(l,bt,l,ey); ctx.bezierCurveTo(l-bg,my+12,l-bg,my-12,l,sy); ctx.closePath(); }
-  function limb(ctx,x,y,w,h,rot,c1,c2,rad){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); const g=ctx.createLinearGradient(-w/2,0,w/2,0); g.addColorStop(0,c1); g.addColorStop(1,c2); rr(ctx,-w/2,0,w,h,rad||w/2); ctx.fillStyle=g; ctx.fill(); ctx.lineWidth=LW; ctx.strokeStyle=OL; ctx.stroke(); ctx.restore(); }
+  // طرف (رجل/يد) سميك: تدرّج بالعرض + لمعة طولية + حدود داكنة
+  function limb(ctx,x,y,w,h,rot,c1,c2,rad,ol){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); const g=ctx.createLinearGradient(-w/2,0,w/2,0); g.addColorStop(0,c2); g.addColorStop(.45,c1); g.addColorStop(1,c2); rr(ctx,-w/2,0,w,h,rad||w/2); ctx.fillStyle=g; ctx.fill();
+    ctx.lineWidth=LW; ctx.strokeStyle=ol||'rgba(8,10,18,.8)'; ctx.stroke(); rr(ctx,-w/2+w*.28,2,w*.16,Math.max(2,h-6),w*.08); ctx.fillStyle='rgba(255,255,255,.14)'; ctx.fill(); ctx.restore(); }
   function draw(ctx,o){
-    const c=o.color||'#ef4444', face=o.face<0?-1:1, P=pose(o.t||0,o.state||'idle'), B=A.body;
+    const c=o.color||'#ef4444', face=o.face<0?-1:1, P=pose(o.t||0,o.state||'idle'), B=A.body, OL=ink(c);
     ctx.save(); ctx.globalAlpha*=o.alpha==null?1:o.alpha; ctx.lineJoin='round'; ctx.lineCap='round';
-    ctx.beginPath(); ctx.ellipse(0,A.feetY+2,19+P.bob*.6,5,0,0,7); ctx.fillStyle='rgba(0,0,0,.32)'; ctx.fill();
+    // ظل أرضي ناعم
+    const sg=ctx.createRadialGradient(0,A.feetY+2,2,0,A.feetY+2,26); sg.addColorStop(0,'rgba(0,0,0,.42)'); sg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.save(); ctx.translate(0,A.feetY+2); ctx.scale(1,.24); ctx.beginPath(); ctx.arc(0,0,25+P.bob*.8,0,7); ctx.restore(); ctx.fillStyle=sg; ctx.fill();
     ctx.scale(face,1);
-    // legs (back first)
-    [-1,1].forEach(s=>{ const L=P.leg(s), X=s*9.5+L.dx, Y=8+P.bob*.4, H=A.feetY-8-L.lift; limb(ctx,X,Y,15,H,0,shade(c,s<0?-.3:-.08),shade(c,s<0?-.45:-.3),5);
-      if(o.legColor){ const lc=o.legColor; limb(ctx,X,Y,15,H*(o.legCover||1),0,shade(lc,s<0?-.3:-.08),shade(lc,s<0?-.45:-.3),5); } });
+    // الرجلين (الخلفية أول) + حذاء
+    [-1,1].forEach(s=>{ const L=P.leg(s), X=s*10+L.dx, Y=8+P.bob*.4, H=A.feetY-8-L.lift, back=s<0;
+      limb(ctx,X,Y,17,H,0,shade(c,back?-.22:0),shade(c,back?-.5:-.36),6,OL);
+      if(o.legColor){ const lc=o.legColor; limb(ctx,X,Y,17,H*(o.legCover||1),0,shade(lc,back?-.22:0),shade(lc,back?-.5:-.36),6,ink(lc)); }
+      const by=Y+H-7; rr(ctx,X-9.5,by,19+(back?0:2),8,4); const bg=ctx.createLinearGradient(0,by,0,by+8); bg.addColorStop(0,back?'#3a3f4b':'#4b5262'); bg.addColorStop(1,'#14161c'); ctx.fillStyle=bg; ctx.fill(); ctx.lineWidth=LW*.8; ctx.strokeStyle='rgba(8,10,18,.85)'; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillRect(X-6,by+1.6,10,1.4); });
     const ac=o.armColor||c;
-    ctx.translate(0,P.bob); ctx.rotate(P.lean);
+    ctx.translate(0,P.bob); ctx.rotate(P.lean+P.sway);
+    // ضغط ومط حول الورك (حجم الجسم ثابت تقريباً)
+    ctx.translate(0,A.hipY); ctx.scale(1+(1-P.sq)*.9,P.sq); ctx.translate(0,-A.hipY);
     if(o.behind) o.behind(ctx,A,P);
-    limb(ctx,A.backX+1,-10,9,17,.25+P.arm(-1),shade(ac,-.38),shade(ac,-.55));
-    // body
+    limb(ctx,A.backX+1,-11,11,18,.25+P.arm(-1),shade(ac,-.35),shade(ac,-.6),null,ink(ac));
+    // الجسم
     bodyPath(ctx,B);
-    const g=ctx.createLinearGradient(B.cx-B.rx,0,B.cx+B.rx,0); g.addColorStop(0,shade(c,-.12)); g.addColorStop(.28,shade(c,.1)); g.addColorStop(.6,c); g.addColorStop(1,shade(c,-.32)); ctx.fillStyle=g; ctx.fill();
-    ctx.save(); ctx.clip(); const tg=ctx.createRadialGradient(-6,B.cy-B.ry+10,1,-6,B.cy-B.ry+10,22); tg.addColorStop(0,'rgba(255,255,255,.16)'); tg.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=tg; ctx.fillRect(B.cx-B.rx,B.cy-B.ry,B.rx*2,40); ctx.beginPath(); ctx.ellipse(2,B.cy+B.ry+4,27,12,0,0,7); ctx.fillStyle='rgba(0,0,0,.2)'; ctx.fill(); ctx.restore();
-    ctx.beginPath(); ctx.moveTo(B.cx-B.rx+3,B.cy+6); ctx.lineTo(B.cx-B.rx+3,B.cy-B.ry+B.rx); ctx.arc(B.cx,B.cy-B.ry+B.rx,B.rx-3,Math.PI,Math.PI*1.32); ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2.4; ctx.stroke();
-    bodyPath(ctx,B); ctx.lineWidth=LW; ctx.strokeStyle=OL; ctx.stroke();
+    const lx=-6, ly=B.cy-B.ry*.42, g=ctx.createRadialGradient(lx,ly,2,lx+4,ly+8,B.ry*1.55);
+    g.addColorStop(0,shade(c,.42)); g.addColorStop(.28,shade(c,.14)); g.addColorStop(.62,c); g.addColorStop(1,shade(c,-.42)); ctx.fillStyle=g; ctx.fill();
+    ctx.save(); ctx.clip();
+      const bk=ctx.createLinearGradient(B.cx-B.rx,0,B.cx+B.rx,0); bk.addColorStop(0,'rgba(0,0,0,.30)'); bk.addColorStop(.35,'rgba(0,0,0,0)'); bk.addColorStop(.85,'rgba(0,0,0,0)'); bk.addColorStop(1,'rgba(0,0,0,.18)'); ctx.fillStyle=bk; ctx.fillRect(B.cx-B.rx-2,B.cy-B.ry-2,B.rx*2+4,B.ry*2+4);
+      ctx.beginPath(); ctx.ellipse(1,B.cy+B.ry+3,30,13,0,0,7); ctx.fillStyle='rgba(0,0,0,.26)'; ctx.fill();
+      // ضوء حافة خلفي (يبيّن السماكة) + انعكاس خفيف تحت
+      ctx.beginPath(); ctx.moveTo(B.cx-B.rx+2.5,B.cy+10); ctx.lineTo(B.cx-B.rx+2.5,B.cy-B.ry+B.rx); ctx.arc(B.cx,B.cy-B.ry+B.rx,B.rx-2.5,Math.PI,Math.PI*1.38); ctx.strokeStyle=rgba(shade(c,.55),.42); ctx.lineWidth=3; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0,B.cy+B.ry-2,18,3.5,0,0,7); ctx.fillStyle=rgba(shade(c,.3),.18); ctx.fill();
+      // درزة الحزام
+      ctx.beginPath(); ctx.moveTo(B.cx-B.rx,A.hipY-5); ctx.quadraticCurveTo(0,A.hipY-1.5,B.cx+B.rx,A.hipY-5); ctx.strokeStyle=rgba(shade(c,-.55),.55); ctx.lineWidth=1.8; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(B.cx-B.rx,A.hipY-3.2); ctx.quadraticCurveTo(0,A.hipY+.3,B.cx+B.rx,A.hipY-3.2); ctx.strokeStyle='rgba(255,255,255,.10)'; ctx.lineWidth=1; ctx.stroke();
+      // لمعة فوق
+      ctx.beginPath(); ctx.ellipse(-3,B.cy-B.ry+10,10,5.5,-.35,0,7); ctx.fillStyle='rgba(255,255,255,.22)'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-6,B.cy-B.ry+8,3.6,2,-.35,0,7); ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fill();
+    ctx.restore();
+    bodyPath(ctx,B); ctx.lineWidth=LW+.4; ctx.strokeStyle=OL; ctx.stroke();
     if(o.onBody) o.onBody(ctx,A,P);
-    // visor
-    const V=A.visor; rr(ctx,V.x,V.y,V.w,V.h,V.h/2);
-    const vg=ctx.createLinearGradient(0,V.y,0,V.y+V.h); vg.addColorStop(0,'#3b4352'); vg.addColorStop(.35,'#1c222c'); vg.addColorStop(1,'#07090d'); ctx.fillStyle=vg; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.beginPath(); ctx.ellipse(V.cx-2,V.y+V.h+2,20,7,0,0,7); ctx.fillStyle='rgba(30,64,120,.35)'; ctx.fill(); ctx.restore();
-    rr(ctx,V.x,V.y,V.w,V.h,V.h/2); ctx.lineWidth=LW; ctx.strokeStyle=OL; ctx.stroke();
-    rr(ctx,V.x+6,V.y+3.5,14,3.5,1.8); ctx.fillStyle='rgba(255,255,255,.22)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(V.x+V.w-6,V.y+4.5,1.8,0,7); ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(V.x+6,V.y+V.h-4); ctx.quadraticCurveTo(V.cx,V.y+V.h-1.5,V.x+V.w-5,V.y+V.h-5); ctx.strokeStyle='rgba(120,170,255,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+    // الخوذة: إطار سميك + زجاج فيه انعكاس
+    const V=A.visor;
+    rr(ctx,V.x-3,V.y-3,V.w+6,V.h+6,(V.h+6)/2); const fg=ctx.createLinearGradient(0,V.y-3,0,V.y+V.h+3); fg.addColorStop(0,shade(c,.18)); fg.addColorStop(1,shade(c,-.45)); ctx.fillStyle=fg; ctx.fill(); ctx.lineWidth=LW; ctx.strokeStyle=OL; ctx.stroke();
+    rr(ctx,V.x,V.y,V.w,V.h,V.h/2);
+    const vg=ctx.createLinearGradient(0,V.y,0,V.y+V.h); vg.addColorStop(0,'#6d8fb8'); vg.addColorStop(.32,'#24395c'); vg.addColorStop(.7,'#0c1424'); vg.addColorStop(1,'#04070d'); ctx.fillStyle=vg; ctx.fill();
+    ctx.save(); ctx.clip();
+      ctx.beginPath(); ctx.ellipse(V.cx-1,V.y+V.h+3,22,8,0,0,7); ctx.fillStyle='rgba(56,189,248,.32)'; ctx.fill();
+      const hz=ctx.createLinearGradient(0,V.y+V.h*.5,0,V.y+V.h*.62); hz.addColorStop(0,'rgba(186,230,253,0)'); hz.addColorStop(.5,'rgba(186,230,253,.22)'); hz.addColorStop(1,'rgba(186,230,253,0)'); ctx.fillStyle=hz; ctx.fillRect(V.x,V.y,V.w,V.h);
+      ctx.beginPath(); ctx.ellipse(V.x+V.w*.62,V.y-6,V.w*.62,10,0,0,7); ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fill();
+    ctx.restore();
+    rr(ctx,V.x+1,V.y+1,V.w-2,V.h-2,(V.h-2)/2); ctx.lineWidth=1.3; ctx.strokeStyle='rgba(147,197,253,.38)'; ctx.stroke();
+    rr(ctx,V.x,V.y,V.w,V.h,V.h/2); ctx.lineWidth=LW*.75; ctx.strokeStyle='rgba(4,6,12,.95)'; ctx.stroke();
+    rr(ctx,V.x+5,V.y+3.2,15,4,2); ctx.fillStyle='rgba(255,255,255,.62)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(V.x+V.w-6.5,V.y+5,2,0,7); ctx.fillStyle='rgba(255,255,255,.5)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(V.x+6,V.y+V.h-4); ctx.quadraticCurveTo(V.cx,V.y+V.h-1.2,V.x+V.w-5,V.y+V.h-5); ctx.strokeStyle='rgba(125,211,252,.45)'; ctx.lineWidth=1.6; ctx.stroke();
     if(o.front) o.front(ctx,A,P);
-    limb(ctx,A.frontX-1,-9,9,16,-.2+P.arm(1),shade(ac,-.05),shade(ac,-.32));
+    // اليد الأمامية + قفاز
+    ctx.save(); ctx.translate(A.frontX-1,-10); ctx.rotate(-.2+P.arm(1)); limb(ctx,0,0,11,15,0,shade(ac,.05),shade(ac,-.35),null,ink(ac));
+      ctx.beginPath(); ctx.arc(0,16,6.2,0,7); const hg=ctx.createRadialGradient(-2,14,1,0,16,7); hg.addColorStop(0,'#f8fafc'); hg.addColorStop(1,'#94a3b8'); ctx.fillStyle=hg; ctx.fill(); ctx.lineWidth=LW*.8; ctx.strokeStyle='rgba(8,10,18,.85)'; ctx.stroke(); ctx.restore();
     if(o.top) o.top(ctx,A,P);
     ctx.restore();
   }
