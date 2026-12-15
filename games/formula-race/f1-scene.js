@@ -666,11 +666,29 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
         return A + (B - A) * u + (C - A) * v + (A - B - C + D) * u * v;
     }
     const riverD = (x, z) => Math.abs(z - riverZ(x));
+    // ---- معالم سعودية (مستوحاة، مو نسخ دقيقة): مواقعها، والأرض تنبسط تحتها ----
+    //  برج المملكة شرق المستقيم الرئيسي (يطلع قدام السيارات باللقطات على المستقيم) مع أبراج حوله،
+    //  جرف طويق بالأفق الشمالي (مكان الجبال الثلجية بهالجهة)، صخور العلا (جبل الفيل) غرب الحلبة،
+    //  ومحطة مترو المركز المالي (KAFD) جنوب المدرجات مع قطار على جسر.
+    const LM = { kingdom: [1180, -40], alula: [-780, -330], kafd: [-40, 390] }, VIA_Z = 390;
+    const ZONES = [[1180, -40, 330, 260], [-780, -330, 190, 160], [-40, 390, 150, 140]];   // x, z, نصف القطر، عرض الانحدار
+    function flatF(x, z) {
+        let f = 0;
+        for (const [zx, zz, R, E] of ZONES) f = Math.max(f, 1 - sm(clamp01((Math.hypot(x - zx, z - zz) - R) / E)));
+        // ممر جسر المترو، وأطرافه تنحدر بهدوء (بدون قص بالجبال)
+        f = Math.max(f, (1 - sm(clamp01((Math.abs(z - VIA_Z) - 45) / 90))) * (1 - sm(clamp01((-900 - x) / 260))) * (1 - sm(clamp01((x - 760) / 260))));
+        return f;
+    }
+    // جرف طويق: خط الحافة بالشمال، والجبال العادية تختفي بهالقطاع
+    const cliffZ = x => TC - 1250 + Math.sin(x / 500) * 90 + Math.sin(x / 170) * 25;
+    const northF = (x, z) => { const rr = Math.hypot(x, z - TC) || 1; return sm(clamp01((-(z - TC) / rr - 0.45) / 0.25)); };
     function terrainH(x, z) {
         const rr = Math.hypot(x, z - TC);
         let h = (fbm(x / 380, z / 380) - 0.3) * 75 + (fbm(x / 120 + 7, z / 120 - 3, 3) - 0.5) * 14;
         h = Math.max(h, 0) * sm(clamp01((trackDist(x, z) - 55) / 240)) * sm(clamp01((riverD(x, z) - 32) / 110));
-        h += sm(clamp01((rr - 950) / 900)) * (90 + ridge(x / 520, z / 520) * 520);
+        // الجبال البعيدة — والنهر يشق بينها وادي منحدر (بدل جرف قائم على ضفته)
+        h += sm(clamp01((rr - 950) / 900)) * (90 + ridge(x / 520, z / 520) * 520) * (1 - northF(x, z)) * sm(clamp01((riverD(x, z) - 30) / 220));
+        h *= 1 - flatF(x, z);
         if (riverD(x, z) < 26) h = -1.4;
         return h;
     }
@@ -680,7 +698,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
         const H = new Float32Array(cnt * cnt);
         for (let i = 0; i < cnt; i++) for (let j = 0; j < cnt; j++) H[i * cnt + j] = terrainH(-SZ / 2 + i * step, TC - SZ / 2 + j * step);
         const mown = new T.Color(0x5fbf45), grass = new T.Color(0x6cae45), dry = new T.Color(0xa3b25a), forest = new T.Color(0x3d7a36),
-            rock = new T.Color(0x857d73), rockD = new T.Color(0x5f5a55), snow = new T.Color(0xf4f8fb), sand = new T.Color(0xd9c99b), haze = new T.Color(0xb7cde0), c = new T.Color();
+            rock = new T.Color(0x857d73), rockD = new T.Color(0x5f5a55), snow = new T.Color(0xf4f8fb), sand = new T.Color(0xd9c99b), desert = new T.Color(0xdba872), paved = new T.Color(0xc4bcae), haze = new T.Color(0xb7cde0), c = new T.Color();
         for (let i = 0; i < cnt; i++) for (let j = 0; j < cnt; j++) {
             const n = i * cnt + j, x = -SZ / 2 + i * step, z = TC - SZ / 2 + j * step, h = H[n];
             pos[n * 3] = x; pos[n * 3 + 1] = h - 0.06; pos[n * 3 + 2] = z;
@@ -693,6 +711,9 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
             c.lerp(Math.random() < 0.5 ? rock : rockD, sm(clamp01((slope - 0.45) / 0.35)) + sm(clamp01((h - 230) / 120)) * 0.7);
             c.lerp(snow, sm(clamp01((h - 330 + fbm(x / 90, z / 90, 3) * 60) / 50)) * (1 - sm(clamp01((slope - 1.1) / 0.5)) * 0.5));
             c.lerp(sand, 1 - sm(clamp01((rd - 26) / 16)));
+            c.lerp(desert, 1 - sm(clamp01((Math.hypot(x - LM.alula[0], z - LM.alula[1]) - 150) / 140)));   // رمل العلا
+            c.lerp(paved, (1 - sm(clamp01((Math.hypot(x - LM.kingdom[0], z - LM.kingdom[1]) - 240) / 80))) * 0.9);   // أرض المدينة
+            c.lerp(paved, (1 - sm(clamp01((Math.hypot(x - LM.kafd[0], z - LM.kafd[1]) - 95) / 40))) * 0.85);
             c.lerp(haze, sm(clamp01((Math.hypot(x, z - TC) - 1000) / 1600)) * 0.3);   // ضباب جوي على البعيد
             col[n * 3] = c.r; col[n * 3 + 1] = c.g; col[n * 3 + 2] = c.b;
             if (i && j) { const a = (i - 1) * cnt + (j - 1), b = i * cnt + (j - 1), d = (i - 1) * cnt + j; idx.push(a, d, b, b, d, n); }
@@ -729,7 +750,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     });
     const sunSprite = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
-    sunSprite.scale.setScalar(1300); sunSprite.renderOrder = -9; scene.add(sunSprite);
+    sunSprite.scale.setScalar(650); sunSprite.renderOrder = -9; scene.add(sunSprite);
     const cloudTex = canvasTex(256, 128, (ctx, w, h) => {
         for (let i = 0; i < 26; i++) {
             const x = w * (0.18 + Math.random() * 0.64), y = h * (0.45 + Math.random() * 0.25), r = 16 + Math.random() * 30;
@@ -751,6 +772,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
     }
     function tickSky(dt) {
         if (qName !== 'light') tickFlags(performance.now() / 1000);
+        tickMetro(dt);
         skyDome.position.copy(camera.position);
         sunSprite.position.copy(camera.position).addScaledVector(sunDir, 3800);
         for (const c of clouds) { c.position.x += dt * 2.2; if (c.position.x > 2300) c.position.x -= 4600; }
@@ -762,7 +784,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
         // أكثر وأكثف على التلال (غابات)، وقليلة بالسهل قرب المضمار
         for (let tries = 0; pts.length < 1100 && tries < 16000; tries++) {
             const x = -1300 + rnd() * 2600, z = TC - 1050 + rnd() * 1900;
-            if (Math.abs(z - riverZ(x)) < 40) continue;
+            if (Math.abs(z - riverZ(x)) < 40 || flatF(x, z) > 0.05) continue;
             const near = trackDist(x, z);
             if (near < 140 && rnd() < 0.45) continue;
             if (near > 48 && !(Math.abs(z) < 70 && x > -320 && x < 360)) { const y = terrainH(x, z); if (y >= 0 && y < 120) pts.push([x, z, 0.7 + rnd() * 0.7, rnd(), y]); }
@@ -852,6 +874,153 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
             lampParts.push([new T.BoxGeometry(7, 3.2, 0.6), M(p.x, 34.5, p.z, 0, p.heading, 0)]);
         });
         scene.add(new T.Mesh(merge(towerParts), frameMat), new T.Mesh(merge(lampParts), new T.MeshStandardMaterial({ color: 0xfff7e0, emissive: 0xfff2c8, emissiveIntensity: 1.4 })));
+    }
+
+    // =====================================================================
+    // المعالم السعودية
+    // =====================================================================
+    const strata = (y, x, z, base) => {   // طبقات الحجر الرملي: ألوان متناوبة مع الارتفاع
+        const P = [0xd9b48a, 0xc98f5a, 0xe4c399, 0xb27748, 0xd2a46f], c = new T.Color();
+        const t = y / 7 + (vnoise(x / 40, z / 40) - 0.5) * 2.2, i = Math.floor(t);
+        return c.setHex(P[((i % P.length) + P.length) % P.length]).lerp(new T.Color(P[((i + 1) % P.length + P.length) % P.length]), sm(t - i)).multiplyScalar(base);
+    };
+    // ---- جرف طويق: حافة صخرية طويلة مستوية من فوق، بطبقات ألوان، وقاع من ركام ----
+    {
+        const prof = [[-260, -6], [-110, 8], [-45, 30], [-22, 58], [-12, 70], [-6, 128], [0, 150], [4, 196], [9, 224], [30, 232], [380, 238], [1100, 238]];
+        const NX = 340, X0 = -3400, X1 = 3400, NP = prof.length, pos = [], col = [], idx = [];
+        for (let i = 0; i <= NX; i++) {
+            const x = X0 + (X1 - X0) * i / NX, zc = cliffZ(x), jag = (vnoise(x / 60, 3.3) - 0.5) * 26;
+            for (let j = 0; j < NP; j++) {
+                // الطرفين ينزلون تدريجياً لين يختفون بالجبال (ما يبان قص الجرف)
+                const endF = sm(clamp01((X1 - Math.abs(x)) / 900));
+                const [dn, y0] = prof[j], y = (y0 + (j > 3 && j < 9 ? (vnoise(x / 35, j) - 0.5) * 14 : 0)) * endF, z = zc - dn - (j > 2 && j < 9 ? jag : 0);
+                pos.push(x, y, z);
+                const c = j >= 9 ? new T.Color(0xc9a173).multiplyScalar(0.9 + vnoise(x / 90, 7) * 0.2) : j < 3 ? new T.Color(0xc8a57a) : strata(y, x, z, 1);
+                col.push(c.r, c.g, c.b);
+                if (i && j) { const a = (i - 1) * NP + j - 1, b = i * NP + j - 1, cc = (i - 1) * NP + j, d = i * NP + j; idx.push(a, b, cc, b, d, cc); }
+            }
+        }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals();
+        scene.add(new T.Mesh(ng, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })));
+    }
+    // ---- صخور العلا: جبل الفيل (رأس وجسم وخرطوم ينزل للأرض بينهم فتحة) + صخور رملية حوله ----
+    function rockBlob(cx, cy, cz, rx, ry, rz, seed, detail = 4) {
+        const g = new T.IcosahedronGeometry(1, detail), p = g.attributes.position, v = new T.Vector3(), col = [];
+        for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i);
+            // حجر رملي منحوت: أخاديد عمودية من التعرية، جوانب شبه قائمة، وقمة مسطحة
+            const ang = Math.atan2(v.z, v.x), hy = v.y;
+            const n = 1 + (vnoise(ang * 2.6 + seed, hy * 1.2) - 0.5) * 0.34 + (vnoise(ang * 9 + seed, hy * 0.8 + seed) - 0.5) * 0.16 + (vnoise(v.x * 3 + seed, v.y * 3 + v.z * 2) - 0.5) * 0.12;
+            const side = Math.pow(Math.max(0, 1 - Math.abs(hy) ** 3), 0.5) * 0.35 + 0.65;   // جوانب أقوم من الكرة
+            v.set(cx + v.x * rx * n / side * 0.85, cy + Math.max(-1, Math.min(0.72, hy)) * ry, cz + v.z * rz * n / side * 0.85);
+            if (v.y < 0) v.y *= 0.2;   // القاعدة على الأرض
+            p.setXYZ(i, v.x, v.y, v.z);
+            const c = strata(v.y, v.x, v.z, 0.8 + vnoise(ang * 7 + seed, hy) * 0.3).lerp(new T.Color(0xc0683a), 0.35); col.push(c.r, c.g, c.b);
+        }
+        g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+        return g;
+    }
+    {
+        const [ax, az] = LM.alula, base = terrainH(ax, az), parts = [];
+        const add = (g, x, z, ry) => { g.rotateY(ry); g.translate(x, base, z); parts.push(g); };
+        // جبل الفيل: الجسم يسار، الرأس فوق الفتحة، والخرطوم عمود ينزل للأرض
+        // ضعف الحجم الطبيعي تقريباً عشان يبان من المضمار
+        const eg = [rockBlob(-22, 28, 0, 30, 30, 24, 1), rockBlob(10, 50, 0, 28, 20, 21, 2), rockBlob(31, 26, 1, 8, 28, 9, 3, 3), rockBlob(-48, 16, 2, 18, 17, 17, 4, 3)];
+        eg.forEach(g => add(g, ax, az, Math.PI / 2 - 0.3));   // الجنب (مع الفتحة) مواجه للمضمار
+        // صخور رملية حوله (أعمدة، وصخرة فطر: ساق نحيف وغطا عريض)
+        [[90, -60, 0.9, 1.6], [-80, 70, 1.3, 1.0], [40, 120, 0.7, 2.2], [-120, -90, 1.1, 1.3], [150, 60, 0.8, 1.0]].forEach(([dx, dz, k, tall], i) =>
+            add(rockBlob(0, 14 * tall * k, 0, 16 * k, 15 * tall * k, 13 * k, 10 + i, 3), ax + dx, az + dz, i));
+        add(rockBlob(0, 8, 0, 4.5, 9, 4.5, 20, 3), ax - 40, az + 150, 0); add(rockBlob(0, 19, 0, 12, 5, 11, 21, 3), ax - 40, az + 150, 0);
+        const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+        parts.forEach(g => { const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+    }
+    // ---- برج المملكة: فتحة على شكل قوس مقلوب فوق، وجسر سماوي بين الطرفين، وأبراج المدينة حوله ----
+    const glassTex = (tint, line) => canvasTex(128, 128, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, tint[0]); g.addColorStop(1, tint[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = line; for (let y = 0; y < h; y += 16) ctx.fillRect(0, y, w, 3); for (let x = 0; x < w; x += 32) ctx.fillRect(x, 0, 2, h);
+        for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; ctx.fillRect(Math.floor(Math.random() * 4) * 32 + 2, Math.floor(Math.random() * 8) * 16 + 3, 30, 13); }
+    }, true);
+    {
+        const [kx, kz] = LM.kingdom, base = terrainH(kx, kz);
+        const sh = new T.Shape();
+        sh.moveTo(-36, 0); sh.lineTo(36, 0); sh.lineTo(37, 175);
+        for (let i = 1; i <= 12; i++) { const t = i / 12; sh.lineTo(37 - 9 * t * t, 175 + 127 * t); }
+        sh.lineTo(22, 302);
+        for (let i = 1; i <= 16; i++) { const t = i / 16, x = 22 * (1 - t); sh.lineTo(x, 302 - 102 * Math.sqrt(1 - (x / 22) ** 2) * 0.999); }
+        for (let i = 1; i <= 16; i++) { const t = i / 16, x = -22 * t; sh.lineTo(x, 302 - 102 * Math.sqrt(Math.max(0, 1 - (x / 22) ** 2))); }
+        sh.lineTo(-28, 302);
+        for (let i = 1; i <= 12; i++) { const t = 1 - i / 12; sh.lineTo(-37 + 9 * t * t, 175 + 127 * t); }
+        sh.lineTo(-36, 0);
+        const tex = glassTex(['#d3e0ea', '#97adbf'], 'rgba(40,55,75,.45)'); tex.repeat.set(1 / 16, 1 / 6);
+        const geo = new T.ExtrudeGeometry(sh, { depth: 34, bevelEnabled: true, bevelThickness: 6, bevelSize: 3, bevelSegments: 3, curveSegments: 4 });
+        geo.translate(0, 0, -17);
+        const tower = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, metalness: 0.08, roughness: 0.45, color: 0xf2f6f9, emissive: 0x2a3a4a, emissiveIntensity: 0.35 }));
+        tower.position.set(kx, base, kz); tower.rotation.y = -Math.PI / 2 + 0.25; tower.castShadow = true;
+        // الجسر السماوي قرب القمة
+        const bridge = new T.Mesh(new T.BoxGeometry(30, 5, 12), new T.MeshStandardMaterial({ color: 0x2c3440, metalness: 0.7, roughness: 0.3, emissive: 0x1d4f8a, emissiveIntensity: 0.25 }));
+        bridge.position.set(0, 280, 0); tower.add(bridge);
+        // قاعدة المول
+        const mall = new T.Mesh(new T.BoxGeometry(170, 24, 95), new T.MeshStandardMaterial({ map: (() => { const t = glassTex(['#c9c2b4', '#a79f90'], 'rgba(60,60,70,.45)'); t.repeat.set(3, 1); return t; })(), roughness: 0.6 }));
+        mall.position.set(kx, base + 12, kz); mall.rotation.y = 0.25;
+        scene.add(tower, mall);
+        // أبراج المدينة حوله
+        let seed = 61; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const tints = [['#8fa7bb', '#4b6075'], ['#b9c7cf', '#7d8f9a'], ['#9b8f7c', '#6a604f'], ['#7f9db5', '#3e566d']];
+        for (let i = 0; i < 14; i++) {
+            const a = rnd() * Math.PI * 2, R = 110 + rnd() * 190, x = kx + Math.cos(a) * R, z = kz + Math.sin(a) * R, hh = 45 + rnd() * 120, w = 22 + rnd() * 20;
+            const t = glassTex(tints[i % tints.length], 'rgba(25,30,40,.5)'); t.repeat.set(w / 32, hh / 24);
+            const b = new T.Mesh(i % 3 ? new T.BoxGeometry(w, hh, w * (0.7 + rnd() * 0.5)) : new T.CylinderGeometry(w / 2, w / 2, hh, 14), new T.MeshStandardMaterial({ map: t, metalness: 0.45, roughness: 0.35 }));
+            b.position.set(x, terrainH(x, z) + hh / 2, z); b.rotation.y = rnd() * Math.PI; scene.add(b); decor.push(b);
+        }
+    }
+    // ---- محطة مترو المركز المالي (KAFD): واجهة بيضاء بخطوط متموّجة، وجسر المترو يعبر من وسطها، وقطار رايح جاي ----
+    const metro = { train: null, t: 0 };
+    {
+        const [mx, mz] = LM.kafd, base = terrainH(mx, mz), DECK = 16;
+        const waveTex = canvasTex(1024, 256, (ctx, w, h) => {
+            // زجاج فاتح بين زعانف بيضاء عريضة متموّجة (يطلع المبنى أبيض من بعيد)
+            ctx.fillStyle = '#7f97aa'; ctx.fillRect(0, 0, w, h);
+            for (let k = 0; k < 16; k++) {
+                ctx.strokeStyle = '#fbfaf6'; ctx.lineWidth = 11 + (k % 3) * 2; ctx.beginPath();
+                for (let x = 0; x <= w; x += 8) { const y = h * (k + 0.5) / 16 + Math.sin(x / w * Math.PI * 4 + k * 0.45) * 14 + Math.sin(x / w * Math.PI * 2 + k) * 8; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+                ctx.stroke();
+            }
+        }, true);
+        const pl = new T.Shape(), W = 72, D = 30, R = 16;
+        pl.moveTo(-W + R, -D); pl.lineTo(W - R, -D); pl.quadraticCurveTo(W, -D, W, -D + R); pl.lineTo(W, D - R); pl.quadraticCurveTo(W, D, W - R, D);
+        pl.lineTo(-W + R, D); pl.quadraticCurveTo(-W, D, -W, D - R); pl.lineTo(-W, -D + R); pl.quadraticCurveTo(-W, -D, -W + R, -D);
+        const sg = new T.ExtrudeGeometry(pl, { depth: 38, bevelEnabled: true, bevelThickness: 5, bevelSize: 5, bevelSegments: 6, curveSegments: 10 });
+        sg.rotateX(-Math.PI / 2);
+        waveTex.repeat.set(1 / 72, 1 / 38);
+        const white = new T.MeshStandardMaterial({ color: 0xf6f5f1, roughness: 0.45 });
+        const station = new T.Mesh(sg, [white, new T.MeshStandardMaterial({ map: waveTex, roughness: 0.4, metalness: 0.2 })]);
+        station.position.set(mx, base, mz); station.castShadow = true; station.receiveShadow = true; scene.add(station);
+        // الجسر: سطح خرساني على أعمدة، يعبر المحطة على ارتفاع DECK
+        const via = [], X0 = -900, X1 = 760;
+        via.push([new T.BoxGeometry(X1 - X0, 1.6, 9), M((X0 + X1) / 2, base + DECK, VIA_Z)]);
+        for (let x = X0 + 20; x < X1; x += 42) if (Math.abs(x - mx) > W + 6) via.push([new T.CylinderGeometry(1.3, 1.6, DECK, 10), M(x, base + DECK / 2, VIA_Z)]);
+        scene.add(new T.Mesh(merge(via), new T.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.8 })));
+        // القطار: أربع عربات بيضاء بشريط ملوّن ونوافذ
+        const carTex = canvasTex(256, 64, (ctx, w, h) => {
+            ctx.fillStyle = '#f4f5f6'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#1f2937'; for (let x = 10; x < w - 10; x += 34) ctx.fillRect(x, 12, 26, 20);
+            ctx.fillStyle = '#7c3aed'; ctx.fillRect(0, 40, w, 8); ctx.fillStyle = '#16a34a'; ctx.fillRect(0, 50, w, 4);
+        });
+        const train = new T.Group(), cm = new T.MeshStandardMaterial({ map: carTex, roughness: 0.4, metalness: 0.2 });
+        for (let i = 0; i < 4; i++) { const c = new T.Mesh(new T.BoxGeometry(17, 3.6, 3.2), cm); c.position.set(i * 17.6 - 26, 2.6, 0); c.castShadow = true; train.add(c); }
+        train.position.set(mx, base + DECK, VIA_Z); scene.add(train);
+        metro.train = train; metro.x0 = X0 + 40; metro.x1 = X1 - 40; metro.mx = mx;
+    }
+    /** القطار يمشي بين طرفي الجسر ويوقف بالمحطة شوي. */
+    function tickMetro(dt) {
+        const m = metro; if (!m.train) return;
+        const L1 = m.mx - m.x0, L2 = m.x1 - m.mx, V = 22, cycle = (L1 + L2) / V * 2 + 16;
+        m.t = (m.t + dt) % cycle;
+        let t = m.t, x;
+        const seg = [[L2 / V, a => m.mx + a * V], [6, () => m.x1], [L2 / V, a => m.x1 - a * V], [4, () => m.mx], [L1 / V, a => m.mx - a * V], [6, () => m.x0], [L1 / V, a => m.x0 + a * V]];
+        for (const [d, f] of seg) { if (t <= d) { x = f(t); break; } t -= d; }
+        if (x == null) x = m.mx;
+        m.train.position.x = x;
     }
 
     // ---- لقطة «المضمار كامل» ----
