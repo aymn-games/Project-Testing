@@ -699,6 +699,7 @@ class Component extends DCLogic {
     // فائز الجولة يملك بطاقة إقصاء لها صوت خاص → صوت البطاقة بدل صوت الإقصاء العادي
     const actor=this.reg.player(win), EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(!this.muted&&XO.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.snd('wrong'); this.setState({phase:'elim',elim:{w,win,lose}});
+    // نافذة الإقصاء 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
     this.cel=setTimeout(()=>{ const st=this.state;
       const fromTeam=st.teams.findIndex(t=>t.players.includes(lose));
       const teams=st.teams.map(t=>({...t,players:t.players.filter(p=>p!==lose)}));
@@ -708,7 +709,7 @@ class Component extends DCLogic {
       if(st.mode==='teams'){ const out=teams.findIndex(t=>!t.players.length); if(out>=0){ const wi=1-out; lead={...teams[wi],i:wi}; } }
       else { const left=[...new Set(teams.flatMap(t=>t.players))]; if(left.length<=1) lead={name:left[0]||win,score:st.solo[left[0]||win]||0,i:w,solo:true}; }
       this.setState({teams,out,elim:null,phase:'ready',result:null,board:Array(9).fill(null),winLine:null,syms:[null,null],lastCell:null});
-      if(lead){ this.snd('win'); this.setState({winner:lead}); this.reportPoints(lead); } },3000); }
+      if(lead){ this.snd('win'); this.setState({winner:lead}); this.reportPoints(lead); } },(actor&&XO.hasElimCard(actor)&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
   winFx(){ const s=this.state; if(s.phase!=='celebrate'||!s.winLine||!s.result||s.result.w==null) return null;
     const h=React.createElement, c=this.TC[s.result.w], ctr=k=>[636-(26+(k%3)*200+92), 26+Math.floor(k/3)*200+92]; // board is RTL: cell 1 is top-right
     let [x1,y1]=ctr(s.winLine[0]), [x2,y2]=ctr(s.winLine[2]); const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), ex=dx/L*60, ey=dy/L*60; x1-=ex; y1-=ey; x2+=ex; y2+=ey; const len=L+120;

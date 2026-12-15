@@ -665,7 +665,8 @@ class Component extends DCLogic {
     const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(n):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(this.state.sound&&actor&&ER.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.tone(220,.45,'sawtooth',.07); this.shut('resOpen');
     this.setState(s=>({out:[...s.out.filter(x=>x!==n),n],players:s.players.filter(x=>x!==n),landedIdx:null,sIdx:null,sLanded:false,kicked:n,kickBy:n===s.landed?'الاستريمر':s.landed,kickByStreamer:n===s.landed,kickReason:reason,kickOpen:true,kickRun:(s.kickRun||0)+1}));
-    this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },3000); }
+    // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
+    this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },(actor&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
   // الإقصاء/الرجوع برقم اللاعب من صاحب الاختيار — نفس ترتيب البطاقات المعروضة
   resList(){ const s=this.state; return (s.revive?s.out.filter(n=>!s.revived.includes(n)):s.players.filter(n=>n!==s.landed)).sort((a,b)=>this.numOf(a)-this.numOf(b)); }
   pick(n){ const s=this.state; if(!s.resOpen||s.resOpenOut) return; if(s.revive) this.revive(n,'friend'); else this.eliminate(n,s.landed); }

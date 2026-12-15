@@ -824,7 +824,8 @@ class Component extends DCLogic {
     // صاحب البطاقة (المُقصي، أو اللي طلع بنفسه/بالوقت) يملك صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
     const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(t.name):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(this.props.sound!==false&&actor&&RR.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.tone(196,.5,'sawtooth',.08); if(this.state.hold) return;
-    this.later(()=>{ if(this.alive().length<=1) this.win(); else this.endTurn(); },3000); }
+    // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
+    this.later(()=>{ if(this.alive().length<=1) this.win(); else this.endTurn(); },(actor&&RR.hasElimCard(actor)&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
   endTurn(){ this.setState({awaiting:false,phase:null,chooser:null,target:null,clash:null,elim:null,landedId:null,idleAt:Date.now()}); }
   timeout(){ const s=this.state, ch=this.P(s.chooser); if(!ch) return this.endTurn();
     if(s.cfg.onTimeout==='eliminate') this.eliminate(ch.id,{by:'المذيع',type:'timeout',host:true,tag:'انتهى الوقت'});
