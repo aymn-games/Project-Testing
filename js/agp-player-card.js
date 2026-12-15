@@ -515,6 +515,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 17.94, avatarTopPct: 28.65, avatarWidthPct: 17.02, avatarHeightPct: 41.10,
             nameLeftPct: 45.39, nameTopPct: 44.48, nameWidthPct: 30.50, nameHeightPct: 14.23,
             anim: 'frame-hathat.webp',
+            kickPos: [93, 12],                                // × باللوبي بنهاية الإطار فوق يمين راس الشخصية، مو على لوح الاسم
             edgeGlow: '90,225,255'                            // توهج أزرق خفيف على أطراف الإطار (معتمد)
         },
         // إطار "حتحت1" — منح محدود (باكج حتحت1 مع بطاقة الفوز بنفس التصميم): التصميم
@@ -1084,7 +1085,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarTopPx: Math.round((avatarTopPx - cropTop) * 100) / 100,
             avatarHeightPx: Math.round((tpl.avatarHeightPct / 100 * naturalContentHeightPx) * 100) / 100,
             nameTopPx: Math.round((nameTopPx - cropTop) * 100) / 100,
-            nameHeightPx: Math.round((tpl.nameHeightPct / 100 * naturalContentHeightPx) * 100) / 100
+            nameHeightPx: Math.round((tpl.nameHeightPct / 100 * naturalContentHeightPx) * 100) / 100,
+            kickTopPx: tpl.kickPos ? Math.round((tpl.kickPos[1] / 100 * naturalContentHeightPx - cropTop) * 100) / 100 : null
         };
     }
 
@@ -1170,7 +1172,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
         var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +
-            (tpl.overflowTop || (opts && opts.fullFrame) ? ';overflow:visible' : '');
+            (tpl.overflowTop || (opts && opts.fullFrame) ||
+                // توهج الأطراف (edgeGlow) يطلع برا حدود البطاقة بدل ما ينقص بخط مستقيم،
+                // لما الإطار كامل داخل ارتفاع البطاقة (ما فيه شي من الصورة يطلع برا).
+                (tpl.edgeGlow && layout.frameTopOffsetPx >= 0 && layout.frameTopOffsetPx + layout.frameImgHeightPx <= layout.cardHeightPx)
+                ? ';overflow:visible' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
@@ -1210,6 +1216,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             escapeHtml(customName ? customName.text : name) + '</span>' +
             '</span>';
 
+        // kickPos [x%, y%] (من الإطار نفسه): مكان زر الإقصاء × باللوبي بدل طرف لوح الاسم
+        // (er-platform.js يقرأ العلامة هذي) — للوح اسم ضيّق ما يتحمل × داخله.
+        var kickHtml = tpl.kickPos ? '<span data-agp-pcard-kick="1" style="position:absolute;width:0;height:0;left:' +
+            tpl.kickPos[0] + '%;top:' + layout.kickTopPx + 'px"></span>' : '';
         return '<span class="agp-pcard-tpl' + (opts && opts.outClass ? ' ' + opts.outClass : '') + '" style="' + wrapStyle + '"' +
             (tpl.printedName ? ' title="' + escapeHtml(name) + '"' : '') + '>' +
             avatarHtml +
@@ -1221,6 +1231,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             butterfliesHtml(tpl, player, layout) +
             sparklesHtml(tpl, player) +
             nameHtml +
+            kickHtml +
             '</span>';
     }
 

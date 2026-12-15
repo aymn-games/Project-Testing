@@ -726,11 +726,13 @@ class Component extends DCLogic {
     if(actor&&FR.hasElimCard(actor)&&this.state.sound&&!(EC&&EC.playSound(actor,.9))) this.boom();
     this.setState(s=>({players:s.players.filter(x=>x!==n),out:[...s.out.filter(x=>x!==n),n],landedIdx:null,sIdx:null,sLanded:false,
       kicked:n,kickSelf:kind==='self',kickByStreamer:kind==='streamer',kickOpen:true,kickRun:(s.kickRun||0)+1}),()=>this.checkGameOver());
-    this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },3000); }
+    // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
+    this._holdMs=(actor&&FR.hasElimCard(actor)&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000);
+    this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },this._holdMs); }
   checkGameOver(){ clearTimeout(this._gt); if(this.state.players.length!==1||this.state.winOpen) return;
     // آخر إقصاء: ننتظر مهلة قصيرة لهدية إنعاش بالطريق قبل إعلان الفائز
     this._gt=setTimeout(()=>{ const t=this.state; if(t.players.length!==1) return; if(t.paused){ this._winPending=true; return; }
-      if(t.resOpen) return this.checkGameOver(); this.showWin(t.players[0]); },FINAL_ELIMINATION_GIFT_GRACE_MS); }
+      if(t.resOpen) return this.checkGameOver(); this.showWin(t.players[0]); },Math.max(FINAL_ELIMINATION_GIFT_GRACE_MS,this._holdMs||0)); }
 
   // ===== الإنعاش عن طريق الدعم =====
   onGift(p){ const s=this.state; if(!s.supOn||!s.supType) return; if(!FR.giftMatches(s.supType,p.giftName,p.giftValue)) return;

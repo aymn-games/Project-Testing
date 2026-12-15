@@ -100,16 +100,19 @@
                 React.useEffect(function () {
                     if (!w || !ref.current) return;
                     var plates = ref.current.querySelectorAll('[data-agp-pcard-name="1"]');
+                    // إطار يحدد مكان × بنفسه (kickPos بقالب الإطار): اللوح ياخذ عرضه كامل.
+                    var mark = ref.current.querySelector('[data-agp-pcard-kick="1"]');
                     for (var i = 0; i < plates.length; i++) {
                         var ph = plates[i].clientHeight;
                         if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه حتى الاسم وحركته ما يدخلون تحت ×
-                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
+                        if (props.onKick && !mark) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
                     }
                     AGP.playerCard.fitAllNames(ref.current);
                     if (props.onKick && plates[0] && boxRef.current) {
                         var b = boxRef.current.getBoundingClientRect(), r = plates[0].getBoundingClientRect();
                         var next = { left: Math.round(r.right - b.left), top: Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) };
+                        if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round(m.left - b.left - X_SIZE / 2), top: Math.round(m.top - b.top - X_SIZE / 2) }; }
                         if (!xPos || xPos.left !== next.left || xPos.top !== next.top) setXPos(next);
                     }
                 });

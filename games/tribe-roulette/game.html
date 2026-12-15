@@ -731,7 +731,8 @@ class Component extends DCLogic {
     const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(n):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard, vol=this.state.vol??7;
     if(!(this.props.sound!==false&&vol&&actor&&TR.hasElimCard(actor)&&EC&&EC.playSound(actor,Math.min(1,.9*vol/7)))) this.tone(220,.45,'sawtooth',.07); if(s.resOpen) this.shut('resOpen');
     this.setState(x=>({out:[...x.out.filter(y=>y!==n),n],players:x.players.filter(y=>y!==n),landedIdx:null,sIdx:null,sLanded:false,kicked:n,kickBy:sys?'المذيع':by,kickByStreamer:sys,kickTimeout:by==='الوقت',kickSelf:self,kickReason:reason,kickOpen:true,kickOpenOut:false,kickRun:(x.kickRun||0)+1}));
-    this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },3000); }
+    // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
+    this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },(actor&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
   resLayout(){ const w=this.state.vw||innerWidth, stack=w<820; return { resScroll:stack?'auto':'hidden', listMinH:stack?'360px':'0' }; }
   // مساحة شبكة اللاعبين (تتحدث مع تغيّر الحجم) — منها يُحسب مقاس البطاقة
   gridRef=el=>{ if(el===this._grid) return; this._gridRO?.disconnect(); this._grid=el; if(!el) return;

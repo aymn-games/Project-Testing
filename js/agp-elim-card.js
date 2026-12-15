@@ -286,6 +286,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // من كل اللقطات (نصف قطر ≈99 هنا)، والصور تملاها كاملة تحت الحلقة.
         // الصوت من مقطع صاحب المشروع (Cerberus sounds) كامل 5.9 ثانية، -16 LUFS.
         'cerberus': {
+            durationMs: 6000, // مدة حركة البطاقة — الألعاب تخلي نافذة الإقصاء لين تخلص (holdMs)
             image: 'elim-card-cerberus.webp',
             width: 884,
             height: 504,
@@ -308,6 +309,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // replay: كل ظهور جديد يبدأ المقطع من أوله (شوف replaySrc).
         // shatter: صورة اللي انقصى تومض وتتشقق مع العضة، وتتكسر قطع تطيح وتختفي.
         'black-serpent': {
+            durationMs: 4050, // مدة حركة البطاقة — الألعاب تخلي نافذة الإقصاء لين تخلص (holdMs)
             image: 'elim-card-black-serpent.webp',
             width: 876,
             height: 524,
@@ -333,17 +335,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // 205→499 واليمين 850→1150 × 202→502 على 1248×704). ما فيه لوح للنص،
         // فـ«X أقصى Y» تحت البطاقة. الصوت صوت المقطع نفسه بمستوى وسط (~-19.5 LUFS).
         'hathat': {
+            durationMs: 6100, // مدة حركة البطاقة — الألعاب تخلي نافذة الإقصاء لين تخلص (holdMs)
             image: 'elim-card-hathat.webp',
-            width: 868,
+            width: 918,
             height: 440,
-            actorHole: { x: 575, y: 126, w: 188, h: 188 },   // right circle
-            targetHole: { x: 106, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
+            actorHole: { x: 600, y: 126, w: 188, h: 188 },   // right circle
+            targetHole: { x: 131, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
             holeBleed: 6,
-            textBox: { x: 250, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
+            textBox: { x: 275, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
             textColor: 'linear-gradient(180deg,#ffffff 0%,#dff6ff 45%,#8fd3f0 100%)',
             textFilter: 'drop-shadow(0 .12cqw .25cqw rgba(0,10,30,.95))',
             avatarBg: '#071927',
-            zoom: 1.15, // حولها فراغ شفاف (70px على المقطع) — تتكبر لحجم باقي البطاقات وتبقى داخل مكانها
+            // حولها فراغ شفاف (110px على المقطع، يسار فيه تكملة أشعة الانفجار اللي المقطع
+            // الأصلي قاصها، والانفجار ينتهي بدائرة تتلاشى) — تتكبر لحجم باقي البطاقات
+            zoom: 1.216,
             sound: 'elim-card-hathat.mp3',
             replay: true
         },
@@ -356,6 +361,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // ثانية من مقطع صاحب المشروع، أخفض 3 dB، وخفوت بالنهاية. مقاس على المقطع نفسه: اليمين
         // 880→1143 × 214→477، اليسار 114→383 × 207→477، اللوح 367→973 × 528→596.
         'spider': {
+            durationMs: 4080, // مدة حركة البطاقة — الألعاب تخلي نافذة الإقصاء لين تخلص (holdMs)
             image: 'elim-card-spider.webp',
             width: 863,
             height: 521,
@@ -942,6 +948,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 (tpl.up ? upFxHtml(tpl) : '') +
                 (tpl.sparkles && AGP.butterflies && AGP.butterflies.sparkles ? AGP.butterflies.sparkles(tpl.sparkles, { rgb: tpl.sparkleRgb }) : '') +
                 '</div>';
+        },
+
+        /**
+         * كم تظل نافذة الإقصاء مفتوحة: baseMs (مدة اللعبة العادية)، أو مدة حركة
+         * البطاقة (tpl.durationMs) + هامش صغير لو أطول، فالبطاقة المتحركة تكمل
+         * حركتها قبل ما تنقفل. اللي بدون بطاقة يرجع baseMs.
+         */
+        holdMs: function (actor, baseMs) {
+            var tpl = templateFor(actor);
+            var base = Number(baseMs) || 0;
+            var d = tpl && Number(tpl.durationMs);
+            return d > 0 ? Math.max(base, d + 400) : base;
         },
 
         /** True when the eliminating player's card has its own sound. */
