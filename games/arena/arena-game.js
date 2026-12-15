@@ -1103,9 +1103,9 @@ function frame(now){requestAnimationFrame(frame);crowdTick();const rdt=Math.min(
   document.body.classList.toggle('cine',!!cm||!!f||G.phase==='champion');
   if(cm&&!f){if(E0.side==null)E0.side=Math.random()<.5?-1:1;const sd=E0.side,mx=(cm.a.x+cm.b.x)/2,fz=asp<1?1.5:1;let az,dist,h,ty;
     if(now<cm.readyAt){const e=ss(0,1,(now-E0.start)/ANN_MS);az=sd*(1.25-.85*e);dist=(5.2-3.75*e)*fz;h=2.6-1.72*e;ty=.5;}   // تنزل من فوق الحبال لداخل الحلبة
-    else{const v=Math.min(1,(now-cm.readyAt)/COUNT_MS);az=sd*(.4-.22*v);dist=(1.45-.2*v)*fz;h=.88-.1*v;ty=.52;}   // داخل الحلبة: قريبة وتدفّ ببطء
+    else{const v=Math.min(1,(now-cm.readyAt)/COUNT_MS);az=sd*(.4-.22*v);dist=(1.45-.2*v)*fz;h=1-.08*v;ty=.62;}   // داخل الحلبة: قريبة وتدفّ ببطء
     tgt=V(mx,ty,cm.cz);pos=V(mx+Math.sin(az)*dist,h,cm.cz+Math.cos(az)*dist);fov=asp<1?72:54;}
-  else if(f){const fx=f.char.position.x,fz=f.z;pos=V(fx*.8,.85,fz+1.45);tgt=V(fx,G.focus.ty||.5,fz);fov=asp<1?72:48;}
+  else if(f){const fx=f.char.position.x,fz=f.z;pos=V(fx*.8,1,fz+1.45);tgt=V(fx,(G.focus.ty||.5)+.08,fz);fov=asp<1?72:48;}
   else{const alive=FS.filter(F=>!F.gone);const cx=alive.length?alive.reduce((s,F)=>s+F.x,0)/alive.length*.35:0;
     G.camT=(G.camT||0)-rdt;const fights=G.matches.filter(M=>!M.done&&!M.pending&&!M.a.gone&&!M.b.gone);
     if(G.camT<=0||(G.camShot===2&&!fights.includes(G.camM))){const opts=[0,1].concat(fights.length&&fights.length<=2?[2]:[]).filter(x=>x!==G.camShot);
@@ -1115,12 +1115,13 @@ function frame(now){requestAnimationFrame(frame);crowdTick();const rdt=Math.min(
     const hw=corner?2.05:2.45;let dist=corner?3.7:4.2,vf=2*Math.atan(Math.tan(Math.atan(hw/dist))/asp)*180/Math.PI;
     if(vf>62){vf=62;dist=Math.min(6.5,hw/(Math.tan(vf*Math.PI/360)*asp));}
     let az,h;
-    if(corner){az=G.camSide*(.5+.1*Math.sin(T*.11));h=.5+dist*.36;dist*=1+.04*Math.sin(T*.17);}   // جنب الزاوية مو عليها (عمود الزاوية ما يغطي المقاتلين)
-    else{az=.2*Math.sin(T*.085);h=.55+dist*.42+.12*Math.sin(T*.07);dist*=1+.05*Math.sin(T*.13+1);}
-    tgt=V(cx,corner?.32:.25,0);pos=V(tgt.x+Math.sin(az)*dist,h,Math.cos(az)*dist);fov=vf;
+    if(corner){az=G.camSide*(.5+.1*Math.sin(T*.11));h=.8+dist*.4;dist*=1+.04*Math.sin(T*.17);}   // جنب الزاوية مو عليها (عمود الزاوية ما يغطي المقاتلين)
+    else{az=.2*Math.sin(T*.085);h=.75+dist*.45+.1*Math.sin(T*.07);dist*=1+.05*Math.sin(T*.13+1);}
+    tgt=V(cx,corner?.52:.42,0);   // نركّز على أجسامهم مو على الأرض (والأسماء ما تختفي ورا بطاقات فوق)
+    pos=V(tgt.x+Math.sin(az)*dist,h,Math.cos(az)*dist);fov=vf;
     const cM=G.camShot===2&&G.phase!=='champion'&&G.camM&&fights.includes(G.camM)?G.camM:null;
     if(cM){const mx=(cM.a.x+cM.b.x)/2,a2=G.camSide*.18+.22*Math.sin(T*.12),d2=(2.5+.15*Math.sin(T*.2))*(asp<1?1.5:1);   // جنب الحلبة، قريبة وتمشي ببطء
-      tgt=V(mx,.48,cM.cz);pos=V(mx+Math.sin(a2)*d2,1.05,cM.cz+Math.cos(a2)*d2);fov=asp<1?62:42;}}   // فوق الحبل العلوي عشان ما يغطي
+      tgt=V(mx,.6,cM.cz);pos=V(mx+Math.sin(a2)*d2,1.3,cM.cz+Math.cos(a2)*d2);fov=asp<1?62:42;}}   // فوق الحبل العلوي عشان ما يغطي
   const k=Math.min(1,rdt*(f?4:cm?3:2.2));camPos.lerp(pos,k);camTgt.lerp(tgt,k);cam.fov+=(fov-cam.fov)*k;cam.updateProjectionMatrix();
   G.shake*=Math.exp(-rdt*7);cam.position.copy(camPos).add(V(rnd(-1,1),rnd(-1,1),0).multiplyScalar(G.shake));cam.lookAt(camTgt);
   camFill.position.copy(cam.position).add(V(0,.25,0));
