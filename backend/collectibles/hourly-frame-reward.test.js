@@ -1,6 +1,6 @@
 'use strict';
 
-// كود إطار كل ساعة بث: يطلع للمشترك بس، كل 90 دقيقة مباريات، لين الحد اليومي،
+// كود إطار كل ساعة بث: يطلع للمشترك بس، كل 90 دقيقة مباريات، بدون حد،
 // والإشعار يرجع مرة وحدة. يستخدم قاعدة البيانات المحلية ويحذف اللي أضافه.
 
 var test = require('node:test');
@@ -21,16 +21,15 @@ function subscribe(userId, trial) {
         .run(userId, t, t + 30 * 24 * 60 * MIN, t, trial ? 1 : 0);
 }
 
-test('كود كل ساعة للمشترك، بحد يومي، والإشعار مرة وحدة', function () {
+test('كود كل ساعة للمشترك، بدون حد، والإشعار مرة وحدة', function () {
     var before = db.prepare("SELECT value FROM app_settings WHERE key = 'hourly_frame_reward'").get();
     var frame = collectibles.listAllFramesForChoice()[0];
     var key = frame.frameType + ':' + frame.frameRef;
     var sub = makeUser('s'), free = makeUser('f'), trial = makeUser('t'), member = makeUser('m');
     subscribe(sub); subscribe(trial, true);
     try {
-        assert.equal(reward.setConfig({ enabled: true, frame: '', dailyCap: 2 }).error, 'no_frame');
-        assert.equal(reward.setConfig({ enabled: true, frame: key, dailyCap: 0 }).error, 'invalid_daily_cap');
-        assert.ok(reward.setConfig({ enabled: true, frame: key, dailyCap: 2 }).success);
+        assert.equal(reward.setConfig({ enabled: true, frame: '' }).error, 'no_frame');
+        assert.ok(reward.setConfig({ enabled: true, frame: key }).success);
 
         // غير مشترك / يوم تجربة: ولا كود
         assert.deepEqual(reward.onMatchTime(free, 120 * MIN), []);
@@ -40,17 +39,24 @@ test('كود كل ساعة للمشترك، بحد يومي، والإشعار �
         assert.equal(reward.onMatchTime(sub, 60 * MIN).length, 0);
         assert.equal(reward.onMatchTime(sub, 40 * MIN).length, 1);
         assert.equal(reward.listForUser(sub).today.carryMs, 10 * MIN);
-        // ثلاث ساعات زيادة: كود واحد بس (الحد 2)، والزايد ما ينحفظ
-        assert.equal(reward.onMatchTime(sub, 180 * MIN).length, 1);
-        assert.equal(reward.onMatchTime(sub, 180 * MIN).length, 0);
+        // ثلاث ساعات زيادة: كودين (بدون حد)، ويبقى 10 دقايق
+        assert.equal(reward.onMatchTime(sub, 180 * MIN).length, 2);
         var info = reward.listForUser(sub);
-        assert.equal(info.codes.length, 2);
-        assert.equal(info.today.issued, 2);
-        assert.equal(info.today.carryMs, 0);
+        assert.equal(info.codes.length, 3);
+        assert.equal(info.today.issued, 3);
+        assert.equal(info.today.carryMs, 10 * MIN);
 
-        // الإشعار: الكودين مرة وحدة بس
-        assert.equal(reward.takeUnnotified(sub).length, 2);
+        // الإشعار: الثلاثة مرة وحدة بس
+        assert.equal(reward.takeUnnotified(sub).length, 3);
         assert.equal(reward.takeUnnotified(sub).length, 0);
+
+        // يوم جديد: الـ10 دقايق تنتقل له، و80 دقيقة تكمّل كود
+        var tomorrow = Date.now() + 24 * 60 * MIN;
+        reward._setClock(function () { return tomorrow; });
+        assert.equal(reward.listForUser(sub).today.carryMs, 10 * MIN);
+        assert.equal(reward.onMatchTime(sub, 80 * MIN).length, 1);
+        assert.equal(reward.listForUser(sub).today.issued, 1);
+        reward._setClock(null);
 
         // الكود كود إطار عادي: أي أحد يسترده
         var code = info.codes[0].code;

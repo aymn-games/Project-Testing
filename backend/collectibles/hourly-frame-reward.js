@@ -4,11 +4,11 @@
  * كود إطار مجاني كل ساعة ونص بث — للستريمر المشترك.
  *
  * - الساعة = وقت المباريات المكتملة (نفس ساعات البث الرسمية، streamer-hours.js
- *   recordMatchTime). كل ما يتجمّع للستريمر 90 دقيقة (INTERVAL_MS) باليوم ينطلع له كود إطار.
+ *   recordMatchTime). كل ما يتجمّع للستريمر 90 دقيقة (INTERVAL_MS) ينطلع له كود إطار.
  * - المشترك = اشتراك حقيقي فعّال (أو مفتوح/معلّق) — يوم التجربة المجاني ما ينحسب.
  * - الإطار: واحد يختاره الأدمن (لوحة الإدارة ← الأكواد ← «كود كل ساعة بث»).
- * - الحد اليومي: الأدمن يحدده، ويتصفّر 12 بالليل بتوقيت السعودية. الوقت الزايد
- *   بعد الحد ما ينحفظ لليوم الجاي.
+ * - بدون حد: كود لكل 90 دقيقة مهما كثرت. الدقايق الباقية تنتقل لليوم الجاي
+ *   (صف hourly_frame_progress لكل يوم بتوقيت السعودية، للعرض بالبروفايل بس).
  * - الكود كود إطار عادي (frame_codes) — الستريمر يسترده لحسابه، أو ينسخه ويعطيه
  *   أي أحد يسترده من خانة الأكواد، أو يمنحه مباشرة لعضو بفريقه.
  * - الإشعار: notified_at = NULL يعني الستريمر ما شافه؛ يرجع مع رد نهاية المباراة
@@ -23,8 +23,6 @@ var collectibles = require('./collectibles-service');
 var INTERVAL_MS = 90 * 60 * 1000;
 var KSA_OFFSET_MS = 3 * 60 * 60 * 1000;
 var SETTINGS_KEY = 'hourly_frame_reward';
-var DEFAULT_DAILY_CAP = 5;
-var MAX_DAILY_CAP = 24;
 
 db.exec(
     'CREATE TABLE IF NOT EXISTS hourly_frame_progress (user_id INTEGER NOT NULL, day TEXT NOT NULL, carry_ms INTEGER NOT NULL DEFAULT 0, issued INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day));' +
@@ -42,11 +40,9 @@ function getConfig() {
     var row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(SETTINGS_KEY);
     var cfg = {};
     try { cfg = row ? JSON.parse(row.value) || {} : {}; } catch (e) { cfg = {}; }
-    var cap = Math.floor(Number(cfg.dailyCap));
     return {
         enabled: Boolean(cfg.enabled),
-        frame: typeof cfg.frame === 'string' ? cfg.frame : '',
-        dailyCap: cap >= 1 && cap <= MAX_DAILY_CAP ? cap : DEFAULT_DAILY_CAP
+        frame: typeof cfg.frame === 'string' ? cfg.frame : ''
     };
 }
 
@@ -64,13 +60,11 @@ function frameKnown(key) {
 /** @returns {{success: boolean, config?: Object, error?: string}} */
 function setConfig(input) {
     input = input || {};
-    var cap = Math.floor(Number(input.dailyCap));
-    if (!(cap >= 1 && cap <= MAX_DAILY_CAP)) return { success: false, error: 'invalid_daily_cap' };
     var frame = String(input.frame || '');
     if (frame && !frameKnown(frame)) return { success: false, error: 'unknown_frame' };
     var enabled = Boolean(input.enabled);
     if (enabled && !frame) return { success: false, error: 'no_frame' };
-    var cfg = { enabled: enabled, frame: frame, dailyCap: cap };
+    var cfg = { enabled: enabled, frame: frame };
     db.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(SETTINGS_KEY, JSON.stringify(cfg));
     return { success: true, config: cfg };
 }
@@ -84,7 +78,7 @@ function isSubscriber(userId) {
 
 /**
  * تُستدعى بعد تسجيل وقت مباراة للستريمر. تضيف الوقت لرصيد اليوم وتطلع كود
- * لكل ساعة كاملة (لين الحد اليومي).
+ * لكل 90 دقيقة كاملة، بدون حد.
  * @returns {string[]} الأكواد الجديدة
  */
 function onMatchTime(userId, recordedMs) {
@@ -96,18 +90,18 @@ function onMatchTime(userId, recordedMs) {
     if (!f || !isSubscriber(userId)) return [];
     var t = _now(), day = ksaDay(t), codes = [];
     db.transaction(function () {
-        db.prepare('INSERT OR IGNORE INTO hourly_frame_progress (user_id, day) VALUES (?, ?)').run(userId, day);
+        // يوم جديد: الدقايق الباقية من آخر يوم تنتقل له
+        var prev = db.prepare('SELECT carry_ms FROM hourly_frame_progress WHERE user_id = ? AND day < ? ORDER BY day DESC LIMIT 1').get(userId, day);
+        db.prepare('INSERT OR IGNORE INTO hourly_frame_progress (user_id, day, carry_ms) VALUES (?, ?, ?)').run(userId, day, prev ? prev.carry_ms : 0);
         var p = db.prepare('SELECT carry_ms, issued FROM hourly_frame_progress WHERE user_id = ? AND day = ?').get(userId, day);
-        if (p.issued >= cfg.dailyCap) return;
         var carry = p.carry_ms + ms, issued = p.issued;
-        while (carry >= INTERVAL_MS && issued < cfg.dailyCap) {
+        while (carry >= INTERVAL_MS) {
             var r = collectibles.generateFrameCodes(f.frameType, f.frameRef, 1, 'كود ساعة بث — ستريمر #' + userId);
             if (!r.success) { logger.error('Hourly frame reward: code generation failed: ' + r.error); break; }
             db.prepare('INSERT INTO hourly_frame_codes (code, user_id, day, created_at) VALUES (?, ?, ?, ?)').run(r.codes[0], userId, day, t);
             codes.push(r.codes[0]);
             carry -= INTERVAL_MS; issued++;
         }
-        if (issued >= cfg.dailyCap) carry = 0; // الزايد بعد الحد ما ينحفظ
         db.prepare('UPDATE hourly_frame_progress SET carry_ms = ?, issued = ? WHERE user_id = ? AND day = ?').run(carry, issued, userId, day);
     })();
     if (codes.length) logger.log('Hourly frame reward: ' + codes.length + ' code(s) for user ' + userId);
@@ -138,11 +132,12 @@ var LIST_SQL =
 /** أكواد الستريمر (بروفايله) + تقدّم اليوم. */
 function listForUser(userId) {
     var cfg = getConfig();
-    var p = db.prepare('SELECT carry_ms, issued FROM hourly_frame_progress WHERE user_id = ? AND day = ?').get(userId, ksaDay(_now())) || { carry_ms: 0, issued: 0 };
+    var p = db.prepare('SELECT carry_ms, issued FROM hourly_frame_progress WHERE user_id = ? AND day = ?').get(userId, ksaDay(_now()))
+        || { carry_ms: (db.prepare('SELECT carry_ms FROM hourly_frame_progress WHERE user_id = ? ORDER BY day DESC LIMIT 1').get(userId) || {}).carry_ms || 0, issued: 0 };
     var f = parseFrame(cfg.frame);
     return {
         codes: db.prepare(LIST_SQL + 'WHERE h.user_id = ? ORDER BY h.created_at DESC LIMIT 200').all(userId).map(rowToCode),
-        today: { carryMs: p.carry_ms, issued: p.issued, dailyCap: cfg.dailyCap, intervalMs: INTERVAL_MS },
+        today: { carryMs: p.carry_ms, issued: p.issued, intervalMs: INTERVAL_MS },
         enabled: cfg.enabled && Boolean(f),
         subscriber: isSubscriber(userId),
         frame: f ? Object.assign(f, frameInfo(f.frameType, f.frameRef)) : null

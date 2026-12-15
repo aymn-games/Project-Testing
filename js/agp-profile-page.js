@@ -2178,7 +2178,7 @@
         '«استرداد»: الإطار ينضاف لمقتنياتك.',
         '«منح»: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة.',
         'أو انسخ الكود وأعطه أي أحد، يسترده من «أكوادي».',
-        'كل كود يستخدم مرة وحدة، وفيه حد يومي يتصفّر 12 بالليل.'
+        'كل كود يستخدم مرة وحدة، وبدون حد لعدد الأكواد.'
       ].map(function (t) { return h('li', { text: t }); }))
     ]));
 
@@ -2188,8 +2188,7 @@
       var mins = Math.floor((t.carryMs || 0) / 60000);
       var note = !r.enabled ? 'المكافأة موقوفة حالياً.'
         : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة ونص بث.'
-        : t.issued >= t.dailyCap ? 'وصلت حد اليوم (' + t.dailyCap + ' أكواد). يتجدد 12 بالليل.'
-        : 'باقي ' + (Math.round((t.intervalMs || 5400000) / 60000) - mins) + ' دقيقة على الكود الجاي · اليوم ' + t.issued + ' من ' + t.dailyCap;
+        : 'باقي ' + (Math.round((t.intervalMs || 5400000) / 60000) - mins) + ' دقيقة على الكود الجاي · أكواد اليوم: ' + t.issued;
       head.appendChild(panel(null, null, [h('div', { class: 'pf-lrow' }, [
         r.frame && r.frame.imageFilename ? h('img', { src: r.frame.imageFilename, alt: '', class: 'pf-av', style: 'object-fit:contain;background:transparent' }) : null,
         h('div', { class: 'pf-lrow-txt' }, [
