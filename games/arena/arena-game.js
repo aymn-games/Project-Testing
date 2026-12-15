@@ -286,7 +286,9 @@ function guardP(F,t){const p=base(),b=Math.abs(Math.sin(t*Math.PI*2*1.4+F.seed))
   Object.assign(p,{uaL:V(.55,-.6,.5),faL:V(-.35,.8,.45),uaR:V(-.55,-.6,.5),faR:V(.35,.8,.45),
     thL:V(.18,-1,.28),shL:V(.06,-1,-.28),thR:V(-.18,-1,.12),shR:V(-.06,-1,-.38),spine:[.14,0,0],head:[-.08,0,0]});
   p.lift=.012*b*(1-F.mv);
-  const bob=F.fightBob||0;if(bob>.01){p.air=.032*bob*b*(1-.5*F.mv);p.spine=[.14,0,.06*bob*Math.sin(t*4.4+F.seed)];p.head=[-.08,.1*bob*Math.sin(t*2.2+F.seed),0];}
+  const bob=F.fightBob||0;if(bob>.01){const w=Math.sin(t*2.2+F.seed),k=bob*(1-F.mv);
+    p.air=.028*bob*b*(1-.5*F.mv);p.spine=[.14,.05*k*w,.05*k*Math.sin(t*4.4+F.seed)];p.head=[-.08,.08*k*w,0];p.hips=[0,-.08*k*w,.04*k*w];
+    p.thL=L(p.thL,V(.18,-1,.28+.12*w),k);p.thR=L(p.thR,V(-.18,-1,.12-.12*w),k);}   // تبديل وزن وخطوات صغيرة
   if(F.mv>.01){const s=Math.sin(F.ph),c=Math.cos(F.ph),a=Math.min(1,F.mv);
     p.thL=L(p.thL,V(.12,-1,.12+.45*s),a);p.shL=L(p.shL,V(.05,-1,.12+.45*s-.55*Math.max(0,-c)),a);
     p.thR=L(p.thR,V(-.12,-1,.12-.45*s),a);p.shR=L(p.shR,V(-.05,-1,.12-.45*s-.55*Math.max(0,c)),a);p.lift+=.015*Math.abs(s)*a;}
@@ -325,15 +327,22 @@ Object.assign(ATK,{
  lowkick:{amb:true,dur:.55,impact:.24,reach:.5,pose(F,u,t){const p=guardP(F,t),ch=env(u,0,.12,.14,.22),ex=env(u,.12,.08,.1,.2);
    p.thR=L(p.thR,V(-.05,-.55,.85),ch);p.shR=L(L(p.shR,V(0,-1,-.1),ch),V(0,-.45,1),ex);p.ftR=L(p.ftR,V(0,-.2,1),ex);
    p.uaL=L(p.uaL,V(.75,-.3,.4),ch);p.spine=[.14-.25*ch,.2*ch,0];p.fwd=.05*ch;return p;}},
- jumpkick:{amb:true,dur:.95,impact:.46,reach:.55,move:[.08,.6,1.1],land:.78,pose(F,u,t){const p=guardP(F,t),j=Math.min(1,Math.max(0,(u-.08)/.7));
+ jumpkick:{amb:true,dur:.95,impact:.46,reach:.55,move:[.08,.6,1.1],land:.78,takeoff:.1,pose(F,u,t){const p=guardP(F,t),j=Math.min(1,Math.max(0,(u-.08)/.7));
    const cr=env(u,0,.08,0,.1)+env(u,.76,.05,.04,.12),tk=env(u,.1,.12,.12,.12),ex=env(u,.36,.07,.14,.25);
    p.thL=L(p.thL,V(.18,-1,.5),cr);p.shL=L(p.shL,V(.06,-1,-.55),cr);p.thR=L(p.thR,V(-.18,-1,.5),cr);p.shR=L(p.shR,V(-.06,-1,-.55),cr);
    p.thL=L(p.thL,V(.12,-.25,1),tk);p.shL=L(p.shL,V(.05,-1,-.4),tk);
    p.thR=L(L(p.thR,V(-.12,-.3,1),tk),V(-.04,.15,1),ex);p.shR=L(L(p.shR,V(-.05,-1,-.5),tk),V(0,.25,1),ex);p.ftR=L(p.ftR,V(0,.4,1),ex);
    p.uaL=L(p.uaL,V(.9,.2,.1),ex);p.uaR=L(p.uaR,V(-.9,.2,-.1),ex);
    p.spine=[.14+.2*cr+.15*tk-.35*ex,.2*ex,0];p.head=[.1*ex,0,0];p.air=.36*Math.sin(Math.PI*j);p.fwd=.05*ex;return p;}},
+ leap:{amb:true,dur:1.05,impact:.56,reach:.5,move:[.12,.52,1.25],land:.55,takeoff:.12,pose(F,u,t){const p=guardP(F,t),j=Math.min(1,Math.max(0,(u-.12)/.44));
+   const cr=env(u,0,.1,.02,.06)+env(u,.54,.05,.12,.3),up=env(u,.12,.14,.16,.12),sm=env(u,.44,.08,.12,.3);
+   for(const s of ['L','R']){const sg=s==='L'?1:-1;
+     p['th'+s]=L(p['th'+s],V(.2*sg,-1,.55),cr);p['sh'+s]=L(p['sh'+s],V(.08*sg,-1,-.6),cr);
+     p['th'+s]=L(p['th'+s],V(.1*sg,-.45,1),up*.7);p['sh'+s]=L(p['sh'+s],V(.04*sg,-1,-.3),up*.7);
+     p['ua'+s]=L(L(p['ua'+s],V(.25*sg,1,-.15),up),V(.12*sg,-.35,1),sm);p['fa'+s]=L(L(p['fa'+s],V(-.1*sg,1,-.1),up),V(.02*sg,-.5,1),sm);}
+   p.spine=[.14+.25*cr-.3*up+.55*sm,0,0];p.head=[-.25*up+.1*sm,0,0];p.air=.42*Math.sin(Math.PI*j);p.fwd=.08*sm;return p;}},
 });
-const AMB_PICK=[['jab',.36],['hook',.18],['upper',.14],['lowkick',.17],['jumpkick',.15]];
+const AMB_PICK=[['jab',.3],['hook',.14],['upper',.11],['lowkick',.13],['jumpkick',.16],['leap',.16]];
 function pickAmb(F){if(F.ambChain>0){F.ambChain--;return Math.random()<.7?'jab':'hook';}
   let r=Math.random();for(const [k,w] of AMB_PICK){if((r-=w)<0){if(k==='jab')F.ambChain=Math.floor(rnd(1,3.99));return k;}}return 'jab';}
 // عنده ضربة حقيقية (تكبيس أو هدية) جاهزة؟ — لها الأولوية على أي حركة تلقائية
@@ -453,7 +462,7 @@ function speedLines(dur=600){const s=$('speed');s.style.transition='none';s.styl
 function banner(text,sub,color){const b=$('banner');b.innerHTML='';const d=document.createElement('div');d.className='bn';d.style.color=color||'';d.textContent=text;if(sub){const s=document.createElement('small');s.textContent=sub;d.appendChild(s);}b.appendChild(d);}
 const tmpP=V(0,0,0);
 function toScreen(p){tmpP.copy(p).project(cam);const r=stage.getBoundingClientRect();return [(tmpP.x+1)/2*r.width,(1-tmpP.y)/2*r.height];}
-function pop(pos,text,color,size=28){const [x,y]=toScreen(pos);const d=document.createElement('div');d.className='pop';d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';d.style.color=color;d.style.fontSize=size+'px';$('pops').appendChild(d);setTimeout(()=>d.remove(),1000);}
+function pop(pos,text,color,size=28){const [x,y]=toScreen(pos);const d=document.createElement('div');d.className='pop';d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';d.style.color=color;d.style.fontSize=Math.round(11+size*.2)+'px';$('pops').appendChild(d);setTimeout(()=>d.remove(),1000);}
 function feed(F,text){const ev=G.ev||(G.ev=[]),t=new Date();ev.unshift({k:/بطل/.test(text)?'win':/خرج|انهزم|ضربة قاضية|KO/i.test(text)?'out':'info',t:text,at:String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')});if(ev.length>40)ev.length=40;
   const d=document.createElement('div');if(F)d.style.borderColor=F.col;d.textContent=text;const f=$('feed');f.prepend(d);while(f.children.length>4)f.lastChild.remove();}
 const chest=F=>F.B.spine.getWorldPosition(V(0,0,0)).add(V(0,.06,0));
@@ -473,10 +482,13 @@ function knockout(F,O,byDonut){const M=F.match;M.done=true;M.winner=F;M.doneAt=p
 function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const gap=Math.abs(F.x-O.x);
   if(A.amb){if(O.state==='dodge'||DOWN.includes(O.state)||OUT.includes(O.state)||gap>A.reach+.35){sfx('whoosh');return;}
     const kick=a==='lowkick'||a==='jumpkick',pt=kick?F.B.toeR.getWorldPosition(V(0,0,0)):fist(F,F.punchSide?'R':'L');
-    if(O.blockE>.5){sparks.emit(pt,10,{speed:1.2,colors:[0x9fd8ff,0xffffff],life:.25,gravity:.5});star(pt,.2,0x9fd8ff,.12);O.x-=O.sign*.04;sfx('block');O.ambT=Math.min(O.ambT,rnd(.08,.3));}
-    else{star(pt,a==='jumpkick'?.4:.24,0xffe9a8,.14);sparks.emit(chest(O),a==='jumpkick'?24:10,{speed:1.4,colors:[0xffe08a,0xffffff],life:.28,gravity:1});
-      O.flinch=.22;O.x-=O.sign*(a==='jumpkick'?.14:.06);sfx('jab');}
-    G.shake=Math.max(G.shake,a==='jumpkick'?.03:.012);return;}
+    const big=a==='jumpkick'||a==='leap';
+    if(a==='leap'){shock(V(O.x,.01,O.z),0xffffff,.7,.45,true);smoke.emit(V(F.x,.05,F.z),18,{speed:.7,up:.25,colors:[0xd9ccb0,0xbfb39a],life:.7,gravity:-.1,box:.15});}
+    if(O.blockE>.5){sparks.emit(pt,big?18:10,{speed:1.2,colors:[0x9fd8ff,0xffffff],life:.25,gravity:.5});star(pt,big?.3:.2,0x9fd8ff,.12);shock(pt,0x9fd8ff,big?.32:.2,.25);
+      O.x-=O.sign*(big?.1:.04);sfx('block');O.ambT=Math.min(O.ambT,rnd(.08,.3));}
+    else{star(pt,big?.4:.24,0xffe9a8,.14);shock(chest(O),0xffd08a,big?.38:.22,.28);sparks.emit(chest(O),big?26:12,{speed:1.4,colors:[0xffe08a,0xffffff,0xffb347],life:.3,gravity:1});
+      O.flinch=.24;O.x-=O.sign*(big?.16:.06);sfx(big?'kick':'jab');}
+    G.shake=Math.max(G.shake,big?.022:.008);return;}
   if(a!=='donut'&&DOWN.includes(O.state)){if(a==='punch')F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   if(a==='punch'&&gap>A.reach+.4){F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   const hp=chest(O),armor=O.state==='attack'&&O.atk==='donut';
@@ -511,10 +523,10 @@ function heal(F){if(F.gone||OUT.includes(F.state))return;const before=F.hp;F.hp=
   pop(p.clone().add(V(0,.25,0)),'+'+Math.round(F.hp-before),'#2fcb78',40);}
 
 function startAttack(F,a){F.atk=a;F.hitDone=false;setState(F,'attack');
-  if(ATK[a].amb){const A=ATK[a],O=F.opp;F.punchSide^=1;F.landed=false;if(a!=='jab')sfx('whoosh');
+  if(ATK[a].amb){const A=ATK[a],O=F.opp;F.punchSide^=1;F.landed=false;F.tookOff=false;if(a!=='jab')sfx('whoosh');
     // الخصم: يصد أو يتفادى بنطة لورا أو يستقبلها (بدون ضرر)
     if(O&&O.state==='move'&&!hasReal(O)&&active(O)){const r=Math.random();
-      if(r<.45)O.blockT=A.impact+.22;else if(r<.7){O.dodgeDelay=Math.max(0,A.impact-.16);setState(O,'dodge');}}
+      if(r<.45)O.blockT=A.impact+.22;else if(r<.7){O.dodgeDelay=Math.max(0,A.impact-.16);O.landed=false;setState(O,'dodge');}}
     return;}
   if(a==='punch'){F.punchSide^=1;F.punchDmg=Math.min(F.pendingTap,F.pendingTap>3?2:1);F.pendingTap-=F.punchDmg;F.punchCd=CONFIG.punchEvery;}
   if(a==='kick')sfx('swing');
@@ -551,7 +563,9 @@ function updateFighter(F,dt,t){const O=F.opp,M=F.match;F.st+=dt;F.blendU+=dt;F.f
    case 'attack':{const A=ATK[F.atk];
     if(A.amb){if(hasReal(F)||!canSpar(F)&&!(M&&M.done)){F.ambChain=0;setState(F,'move');break;}
       if(A.move&&F.st>A.move[0]&&F.st<A.move[1]&&O&&Math.abs(F.x-O.x)>.38)F.x+=F.sign*A.move[2]*dt;
-      if(A.land&&!F.landed&&F.st>=A.land){F.landed=true;sparks.emit(V(F.x,.03,F.z),18,{speed:1,up:.3,colors:[0xd9ccb0,0xffffff],life:.45,gravity:2});sfx('land');}}
+      if(A.takeoff&&!F.tookOff&&F.st>=A.takeoff){F.tookOff=true;smoke.emit(V(F.x,.04,F.z),10,{speed:.5,up:.2,colors:[0xd9ccb0,0xbfb39a],life:.55,gravity:-.1,box:.08});}
+      if(A.land&&!F.landed&&F.st>=A.land){F.landed=true;smoke.emit(V(F.x,.04,F.z),14,{speed:.6,up:.2,colors:[0xd9ccb0,0xbfb39a],life:.6,gravity:-.1,box:.1});
+        sparks.emit(V(F.x,.03,F.z),12,{speed:1,up:.3,colors:[0xd9ccb0,0xffffff],life:.4,gravity:2});shock(V(F.x,.01,F.z),0xffffff,.35,.35,true);sfx('land');}}
     if(F.atk==='donut'&&!F.hitDone&&F.donut){const hp=F.B.headEnd.getWorldPosition(V(0,0,0));const k=Math.min(1,F.st/.35),D=F.donut;
       if(F.st<1.2){D.position.copy(hp).add(V(0,.25+.03*Math.sin(F.st*8),0));D.scale.setScalar(1.6*k);}
       else{const tt=ss(1.2,A.impact,F.st);D.position.lerpVectors(hp.clone().add(V(0,.25,0)),chest(O),tt);}
@@ -562,7 +576,8 @@ function updateFighter(F,dt,t){const O=F.opp,M=F.match;F.st+=dt;F.blendU+=dt;F.f
       if(A.amb)F.ambT=F.ambChain>0?.02:rnd(.3,.9);
       setState(F,M.done&&M.winner===F?'victory':'move');}
     break;}
-   case 'dodge':{if(hasReal(F)||!canSpar(F)){setState(F,'move');break;}const k=F.st-F.dodgeDelay;if(k>0&&k<.3)F.x-=F.sign*1.3*dt;
+   case 'dodge':{if(hasReal(F)||!canSpar(F)){setState(F,'move');break;}const k=F.st-F.dodgeDelay;if(k>0&&k<.32)F.x-=F.sign*2*Math.sin(Math.PI*k/.32)*dt;
+    if(k>.32&&!F.landed){F.landed=true;smoke.emit(V(F.x,.04,F.z),8,{speed:.4,up:.15,colors:[0xd9ccb0,0xbfb39a],life:.5,gravity:-.1,box:.06});}
     if(k>.5){F.ambT=Math.min(F.ambT,rnd(.05,.35));setState(F,'move');}break;}
    case 'hit':{F.x+=F.vx*dt;F.vx*=Math.exp(-5*dt);if(F.st>.65)setState(F,'move');break;}
    case 'fly':case 'ko':{F.vy-=9*dt;F.fy+=F.vy*dt;F.x+=F.vx*dt;
@@ -589,6 +604,12 @@ function updateFighter(F,dt,t){const O=F.opp,M=F.match;F.st+=dt;F.blendU+=dt;F.f
   F.x=Math.max(-1.42,Math.min(1.42,F.x));}
 
 let ropeHit=0,ropeSide=0;
+// تنعيم نابضي: كل مفصل يلحق وضعيته الجديدة بسلاسة بدل ما ينط لها (أسرع وقت الضرب عشان تبقى الضربة حادة)
+function smoothPose(F,p,t){const dt=Math.min(.05,Math.max(0,t-(F.spT??t)));F.spT=t;
+  if(!F.sp||F.state==='exit'){F.sp=mixP(p,p,0);return p;}
+  const k=1-Math.exp(-dt*(F.state==='attack'?30:F.state==='hit'||F.state==='fly'||F.state==='ko'?24:14)),S=F.sp;
+  for(const key in p){const B=p[key];if(B&&B.isVector3)S[key].lerp(B,k);else if(Array.isArray(B)){for(let i=0;i<B.length;i++)S[key][i]+=(B[i]-S[key][i])*k;}else S[key]+=(B-S[key])*k;}
+  return mixP(S,S,0);}
 function poseFighter(F,t){let p;const u=F.st;
   switch(F.state){case 'attack':p=ATK[F.atk].pose(F,u,t);break;case 'hit':p=hitP(F,u,t);break;
    case 'fly':case 'ko':p=flyP(F,u);break;case 'down':p=lyingP(t,1);break;case 'koDown':case 'exit':p=lyingP(t,0);break;
@@ -597,8 +618,8 @@ function poseFighter(F,t){let p;const u=F.st;
     p.uaL=L(p.uaL,V(.25,-.1,.9),e);p.faL=L(p.faL,V(-.15,.95,.2),e);p.uaR=L(p.uaR,V(-.25,-.1,.9),e);p.faR=L(p.faR,V(.15,.95,.2),e);
     p.spine=[p.spine[0]+.08*e,p.spine[1],p.spine[2]];p.head=[p.head[0]+.15*e,p.head[1],p.head[2]];}
   if(F.flinch>0){const e=Math.sin(F.flinch/.25*Math.PI);p.head=[p.head[0]-.4*e,p.head[1]+.15*e,p.head[2]];p.spine=[p.spine[0]-.15*e,p.spine[1],p.spine[2]];}
-  if(F.fromPose&&F.blendU<.18)p=mixP(F.fromPose,p,ss(0,.18,F.blendU));
-  F.lastPose=p;applyPose(F,p);
+  if(F.fromPose&&F.blendU<.26)p=mixP(F.fromPose,p,ss(0,.26,F.blendU));
+  p=smoothPose(F,p,t);F.lastPose=p;applyPose(F,p);
   F.ring.position.set(F.char.position.x,.006,F.z);F.ring.material.opacity=DOWN.includes(F.state)?.25:.9;
   F.glow.position.set(F.char.position.x-F.sign*.35,.9,F.z-.25);F.glow.color.copy(F.aura>.05?F.auraCol:F.c3);F.glow.intensity=1+F.aura*3;
   F.mat.emissive.copy(F.auraCol).multiplyScalar(F.aura*.1*(.75+.25*Math.sin(t*30)));if(F.smat)F.smat.emissive.copy(F.mat.emissive);
