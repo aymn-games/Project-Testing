@@ -276,15 +276,17 @@ function applyPose(F,p){for(const b of F.list)b.quaternion.copy(F.REST[b.name]);
   if(p.ground>0){F.char.updateMatrixWorld(true);const B=F.B;
     const g=Math.min(B.ftL.getWorldPosition(v1).y-.055,B.ftR.getWorldPosition(v1).y-.055,B.toeL.getWorldPosition(v1).y-.012,B.toeR.getWorldPosition(v1).y-.012);
     F.char.position.y-=g*p.ground;}
+  if(p.air)F.char.position.y+=p.air;   // القفز: ارتفاع فوق الأرض بعد تثبيت القدمين
   F.char.updateMatrixWorld(true);}
 const base=()=>({uaL:V(.32,-1,.05),faL:V(.12,-1,.32),uaR:V(-.32,-1,.05),faR:V(-.12,-1,.32),
   thL:V(.05,-1,0),shL:V(.02,-1,-.03),ftL:V(0,-.45,1),thR:V(-.05,-1,0),shR:V(-.02,-1,-.03),ftR:V(0,-.45,1),
-  spine:[0,0,0],head:[0,0,0],hips:[0,0,0],lift:0,pitch:0,roll:0,fwd:0,ground:1});
+  spine:[0,0,0],head:[0,0,0],hips:[0,0,0],lift:0,pitch:0,roll:0,fwd:0,ground:1,air:0});
 const mixP=(a,b,w)=>{const o={};for(const k in a){const A=a[k],Bv=b[k];o[k]=A.isVector3?A.clone().lerp(Bv,w):Array.isArray(A)?A.map((x,i)=>x+(Bv[i]-x)*w):A+(Bv-A)*w;}return o;};
 function guardP(F,t){const p=base(),b=Math.abs(Math.sin(t*Math.PI*2*1.4+F.seed));
   Object.assign(p,{uaL:V(.55,-.6,.5),faL:V(-.35,.8,.45),uaR:V(-.55,-.6,.5),faR:V(.35,.8,.45),
     thL:V(.18,-1,.28),shL:V(.06,-1,-.28),thR:V(-.18,-1,.12),shR:V(-.06,-1,-.38),spine:[.14,0,0],head:[-.08,0,0]});
   p.lift=.012*b*(1-F.mv);
+  const bob=F.fightBob||0;if(bob>.01){p.air=.032*bob*b*(1-.5*F.mv);p.spine=[.14,0,.06*bob*Math.sin(t*4.4+F.seed)];p.head=[-.08,.1*bob*Math.sin(t*2.2+F.seed),0];}
   if(F.mv>.01){const s=Math.sin(F.ph),c=Math.cos(F.ph),a=Math.min(1,F.mv);
     p.thL=L(p.thL,V(.12,-1,.12+.45*s),a);p.shL=L(p.shL,V(.05,-1,.12+.45*s-.55*Math.max(0,-c)),a);
     p.thR=L(p.thR,V(-.12,-1,.12-.45*s),a);p.shR=L(p.shR,V(-.05,-1,.12-.45*s-.55*Math.max(0,c)),a);p.lift+=.015*Math.abs(s)*a;}
@@ -308,6 +310,38 @@ const ATK={
    p.lift=(.06+.025*Math.sin(u*9))*c+.16*up;p.spine=[-.15*c-.4*up,0,0];p.head=[-.25*c-.2*up,0,0];p.fwd=.3*up;
    p.thL=L(p.thL,V(.05,-1,.1),c);p.thR=L(p.thR,V(-.05,-1,.1),c);p.shL=L(p.shL,V(.02,-1,-.3),c);p.shR=L(p.shR,V(-.02,-1,-.3),c);return p;}},
 };
+/* القتال المستمر: حركات تلقائية طول المبارزة (شكل فقط — ما تنقص الصحة).
+   أي تكبيس أو هدية يقطعها على طول وتنضرب الضربة الحقيقية بدون انتظار. */
+Object.assign(ATK,{
+ jab:{amb:true,dur:.3,impact:.09,reach:.46,pose(F,u,t){const p=guardP(F,t),e=env(u,0,.07,.04,.14),s=F.punchSide?'R':'L',sg=s==='L'?1:-1;
+   p['ua'+s]=L(p['ua'+s],V(.12*sg,.03,1),e);p['fa'+s]=L(p['fa'+s],V(.03*sg,.06,1),e);p.spine=[.14,-.32*sg*e,0];p.hips=[0,-.12*sg*e,0];p.fwd=.06*e;return p;}},
+ hook:{amb:true,dur:.45,impact:.2,reach:.44,pose(F,u,t){const p=guardP(F,t),w=env(u,0,.1,.04,.08),e=env(u,.12,.09,.06,.18),s=F.punchSide?'R':'L',sg=s==='L'?1:-1;
+   p['ua'+s]=L(L(p['ua'+s],V(.85*sg,-.15,-.1),w),V(.2*sg,.1,1),e);p['fa'+s]=L(L(p['fa'+s],V(.2*sg,.6,.5),w),V(-.75*sg,.15,.6),e);
+   p.spine=[.16,(.3*w-.6*e)*sg,0];p.hips=[0,(.15*w-.3*e)*sg,0];p.fwd=.07*e;return p;}},
+ upper:{amb:true,dur:.45,impact:.2,reach:.42,pose(F,u,t){const p=guardP(F,t),w=env(u,0,.1,.05,.08),e=env(u,.13,.08,.07,.2),s=F.punchSide?'R':'L',sg=s==='L'?1:-1;
+   p['ua'+s]=L(L(p['ua'+s],V(.3*sg,-.95,.25),w),V(.1*sg,.55,.8),e);p['fa'+s]=L(L(p['fa'+s],V(.05*sg,.1,1),w),V(0,1,.15),e);
+   p.thL=L(p.thL,V(.18,-1,.5),w);p.shL=L(p.shL,V(.06,-1,-.5),w);p.thR=L(p.thR,V(-.18,-1,.5),w);p.shR=L(p.shR,V(-.06,-1,-.5),w);
+   p.spine=[.14+.25*w-.2*e,-.3*sg*e,0];p.air=.05*e;p.fwd=.05*e;return p;}},
+ lowkick:{amb:true,dur:.55,impact:.24,reach:.5,pose(F,u,t){const p=guardP(F,t),ch=env(u,0,.12,.14,.22),ex=env(u,.12,.08,.1,.2);
+   p.thR=L(p.thR,V(-.05,-.55,.85),ch);p.shR=L(L(p.shR,V(0,-1,-.1),ch),V(0,-.45,1),ex);p.ftR=L(p.ftR,V(0,-.2,1),ex);
+   p.uaL=L(p.uaL,V(.75,-.3,.4),ch);p.spine=[.14-.25*ch,.2*ch,0];p.fwd=.05*ch;return p;}},
+ jumpkick:{amb:true,dur:.95,impact:.46,reach:.55,move:[.08,.6,1.1],land:.78,pose(F,u,t){const p=guardP(F,t),j=Math.min(1,Math.max(0,(u-.08)/.7));
+   const cr=env(u,0,.08,0,.1)+env(u,.76,.05,.04,.12),tk=env(u,.1,.12,.12,.12),ex=env(u,.36,.07,.14,.25);
+   p.thL=L(p.thL,V(.18,-1,.5),cr);p.shL=L(p.shL,V(.06,-1,-.55),cr);p.thR=L(p.thR,V(-.18,-1,.5),cr);p.shR=L(p.shR,V(-.06,-1,-.55),cr);
+   p.thL=L(p.thL,V(.12,-.25,1),tk);p.shL=L(p.shL,V(.05,-1,-.4),tk);
+   p.thR=L(L(p.thR,V(-.12,-.3,1),tk),V(-.04,.15,1),ex);p.shR=L(L(p.shR,V(-.05,-1,-.5),tk),V(0,.25,1),ex);p.ftR=L(p.ftR,V(0,.4,1),ex);
+   p.uaL=L(p.uaL,V(.9,.2,.1),ex);p.uaR=L(p.uaR,V(-.9,.2,-.1),ex);
+   p.spine=[.14+.2*cr+.15*tk-.35*ex,.2*ex,0];p.head=[.1*ex,0,0];p.air=.36*Math.sin(Math.PI*j);p.fwd=.05*ex;return p;}},
+});
+const AMB_PICK=[['jab',.36],['hook',.18],['upper',.14],['lowkick',.17],['jumpkick',.15]];
+function pickAmb(F){if(F.ambChain>0){F.ambChain--;return Math.random()<.7?'jab':'hook';}
+  let r=Math.random();for(const [k,w] of AMB_PICK){if((r-=w)<0){if(k==='jab')F.ambChain=Math.floor(rnd(1,3.99));return k;}}return 'jab';}
+// عنده ضربة حقيقية (تكبيس أو هدية) جاهزة؟ — لها الأولوية على أي حركة تلقائية
+const hasReal=F=>F.queue.length>0||F.pendingTap>=CONFIG.tapDamage-1e-6;
+function canSpar(F){const O=F.opp,M=F.match;return G.phase==='fight'&&M&&!M.pending&&!M.done&&O&&!O.gone&&!DOWN.includes(O.state)&&!OUT.includes(O.state);}
+function dodgeP(F,u,t){const p=guardP(F,t),k=u-F.dodgeDelay,e=env(k,0,.08,.18,.22);
+  p.spine=[.14-.45*e,0,.1*e];p.head=[-.2*e,0,0];p.air=.12*Math.sin(Math.PI*Math.min(1,Math.max(0,k/.32)));
+  p.thL=L(p.thL,V(.15,-1,.35),e);p.shL=L(p.shL,V(.05,-1,-.45),e);return p;}
 function hitP(F,u,t){const p=guardP(F,t),h=env(u,0,.06,.18,.4);
   p.head=[-.55*h,.25*h,.15*h];p.spine=[.14-.5*h,.2*h,-.1*h];
   p.uaL=L(p.uaL,V(.85,.15,-.35),h);p.faL=L(p.faL,V(.6,.6,-.2),h);p.uaR=L(p.uaR,V(-.85,.1,-.3),h);p.faR=L(p.faR,V(-.6,.5,-.2),h);
@@ -400,7 +434,7 @@ function makeFighter(name,outfit,col,avatar,pid,boy){
   const F={id:++FID,name,col,avatar:avatar||null,pid:pid||name,boy:!!boy,smat,c3,B,list,REST:Object.fromEntries(list.map(b=>[b.name,b.quaternion.clone()])),char,mat,ring,glow,tag,
     x:0,z:0,laneZ:0,vx:0,fy:0,vy:0,sign:1,yaw:Math.PI/2,hp:CONFIG.hp,ghost:CONFIG.hp,state:'move',st:0,match:null,opp:null,
     queue:[],pendingTap:0,combo:0,lastTap:-99,punchCd:0,punchSide:0,flinch:0,mv:0,ph:0,seed:Math.random()*6,sink:0,headPos:V(0,1,0),
-    fromPose:null,blendU:9,lastPose:null,aura:0,auraCol:new THREE.Color(0xffffff),atk:null,hitDone:false,spin:0,donut:null,gone:false};
+    fromPose:null,blendU:9,ambT:rnd(.2,.8),ambChain:0,ambNext:null,ambWait:0,blockT:0,blockE:0,fightBob:0,dodgeDelay:0,landed:false,lastPose:null,aura:0,auraCol:new THREE.Color(0xffffff),atk:null,hitDone:false,spin:0,donut:null,gone:false};
   FS.push(F);return F;}
 function removeFighter(F){F.gone=true;scene.remove(F.char,F.ring,F.glow);F.tag.remove();F.mat.dispose();if(F.smat)F.smat.dispose();F.ring.geometry.dispose();if(F.donut){scene.remove(F.donut);F.donut=null;}
   const i=FS.indexOf(F);if(i>=0)FS.splice(i,1);if(G.sel===F.id)G.sel=null;renderChips();}
@@ -408,7 +442,7 @@ function exitFighter(F){setState(F,'exit');F.mat.transparent=true;F.mat.needsUpd
   smoke.emit(V(F.x,.15,F.z),60,{speed:.6,up:.5,colors:[0x9aa0b8,0xc8ccd8,0x6b7088],life:1.2,gravity:-.2,box:.2});}
 function setState(F,s){
   // ضربة مدفوعة انقطعت قبل ما توصل (اللاعب انضرب وهو يشحن) ترجع للطابور عشان الداعم ما يخسر هديته
-  if(F.state==='attack'&&!F.hitDone&&F.atk&&F.atk!=='punch'&&['hit','fly','ko','down'].includes(s)&&!OUT.includes(s)){F.queue.unshift(F.atk);if(F.atk==='donut'&&F.match)F.match.donutActive=false;}
+  if(F.state==='attack'&&!F.hitDone&&F.atk&&F.atk!=='punch'&&!ATK[F.atk].amb&&['hit','fly','ko','down'].includes(s)&&!OUT.includes(s)){F.queue.unshift(F.atk);if(F.atk==='donut'&&F.match)F.match.donutActive=false;}
   if(F.state==='attack'&&F.donut&&s!=='attack'&&!F.hitDone){scene.remove(F.donut);F.donut=null;}
   F.fromPose=F.lastPose;F.blendU=0;F.state=s;F.st=0;}
 function makeMatch(a,b,cx,cz,final){const M={a,b,cx,cz,final,done:false,winner:null,gap:.62,gapT:1.2,donutActive:false,doneAt:0};
@@ -437,6 +471,12 @@ function knockout(F,O,byDonut){const M=F.match;M.done=true;M.winner=F;M.doneAt=p
   sfx('ko');feed(F,O.name+' أُقصي');renderChips();}
 
 function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const gap=Math.abs(F.x-O.x);
+  if(A.amb){if(O.state==='dodge'||DOWN.includes(O.state)||OUT.includes(O.state)||gap>A.reach+.35){sfx('whoosh');return;}
+    const kick=a==='lowkick'||a==='jumpkick',pt=kick?F.B.toeR.getWorldPosition(V(0,0,0)):fist(F,F.punchSide?'R':'L');
+    if(O.blockE>.5){sparks.emit(pt,10,{speed:1.2,colors:[0x9fd8ff,0xffffff],life:.25,gravity:.5});star(pt,.2,0x9fd8ff,.12);O.x-=O.sign*.04;sfx('block');O.ambT=Math.min(O.ambT,rnd(.08,.3));}
+    else{star(pt,a==='jumpkick'?.4:.24,0xffe9a8,.14);sparks.emit(chest(O),a==='jumpkick'?24:10,{speed:1.4,colors:[0xffe08a,0xffffff],life:.28,gravity:1});
+      O.flinch=.22;O.x-=O.sign*(a==='jumpkick'?.14:.06);sfx('jab');}
+    G.shake=Math.max(G.shake,a==='jumpkick'?.03:.012);return;}
   if(a!=='donut'&&DOWN.includes(O.state)){if(a==='punch')F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   if(a==='punch'&&gap>A.reach+.4){F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   const hp=chest(O),armor=O.state==='attack'&&O.atk==='donut';
@@ -471,6 +511,11 @@ function heal(F){if(F.gone||OUT.includes(F.state))return;const before=F.hp;F.hp=
   pop(p.clone().add(V(0,.25,0)),'+'+Math.round(F.hp-before),'#2fcb78',40);}
 
 function startAttack(F,a){F.atk=a;F.hitDone=false;setState(F,'attack');
+  if(ATK[a].amb){const A=ATK[a],O=F.opp;F.punchSide^=1;F.landed=false;if(a!=='jab')sfx('whoosh');
+    // الخصم: يصد أو يتفادى بنطة لورا أو يستقبلها (بدون ضرر)
+    if(O&&O.state==='move'&&!hasReal(O)&&active(O)){const r=Math.random();
+      if(r<.45)O.blockT=A.impact+.22;else if(r<.7){O.dodgeDelay=Math.max(0,A.impact-.16);setState(O,'dodge');}}
+    return;}
   if(a==='punch'){F.punchSide^=1;F.punchDmg=Math.min(F.pendingTap,F.pendingTap>3?2:1);F.pendingTap-=F.punchDmg;F.punchCd=CONFIG.punchEvery;}
   if(a==='kick')sfx('swing');
   if(a==='rose'){F.aura=1;F.auraCol.set(0xff2d95);showIcon(F,roseTex,ATK.rose.impact);sfx('roseCharge');}
@@ -492,13 +537,21 @@ function updateFighter(F,dt,t){const O=F.opp,M=F.match;F.st+=dt;F.blendU+=dt;F.f
       else if(F.pendingTap>=CONFIG.tapDamage-1e-6&&F.punchCd<=0)next='punch';
       if(next&&next!=='donut'&&DOWN.includes(O.state))next=null;}
     if(next){const A=ATK[next],gap=Math.abs(F.x-O.x);
-      if(gap>A.reach+.06){desired=O.x-F.sign*A.reach;speed=next==='donut'?2.6:1.9;if(F.state==='wait')setState(F,'move');}
+      if(gap>A.reach+.06){desired=O.x-F.sign*A.reach;speed=next==='donut'?2.6:2.8;if(F.state==='wait')setState(F,'move');}
       else{if(next!=='punch')F.queue.shift();if(next==='donut')M.donutActive=true;startAttack(F,next);break;}}
     else if(O&&(O.state==='attack'||O.pendingTap>=CONFIG.tapDamage-1e-6||O.queue.length)){desired=F.x;}
+    else if(canSpar(F)){F.ambT-=dt;desired=M.cx-F.sign*M.gap/2;
+      if(F.ambT<=0&&O.state!=='dodge'){if(!F.ambNext)F.ambNext=pickAmb(F);
+        const a=F.ambNext,A=ATK[a],gap=Math.abs(F.x-O.x);
+        if(gap>A.reach+.08){desired=O.x-F.sign*A.reach;speed=2.4;F.ambWait+=dt;if(F.ambWait>1.2){F.ambNext=null;F.ambWait=0;F.ambChain=0;F.ambT=rnd(.3,.6);}}
+        else{F.ambNext=null;F.ambWait=0;startAttack(F,a);break;}}}
     else desired=M.cx-F.sign*M.gap/2;
     if(F.state==='wait')setState(F,'move');
     break;}
    case 'attack':{const A=ATK[F.atk];
+    if(A.amb){if(hasReal(F)||!canSpar(F)&&!(M&&M.done)){F.ambChain=0;setState(F,'move');break;}
+      if(A.move&&F.st>A.move[0]&&F.st<A.move[1]&&O&&Math.abs(F.x-O.x)>.38)F.x+=F.sign*A.move[2]*dt;
+      if(A.land&&!F.landed&&F.st>=A.land){F.landed=true;sparks.emit(V(F.x,.03,F.z),18,{speed:1,up:.3,colors:[0xd9ccb0,0xffffff],life:.45,gravity:2});sfx('land');}}
     if(F.atk==='donut'&&!F.hitDone&&F.donut){const hp=F.B.headEnd.getWorldPosition(V(0,0,0));const k=Math.min(1,F.st/.35),D=F.donut;
       if(F.st<1.2){D.position.copy(hp).add(V(0,.25+.03*Math.sin(F.st*8),0));D.scale.setScalar(1.6*k);}
       else{const tt=ss(1.2,A.impact,F.st);D.position.lerpVectors(hp.clone().add(V(0,.25,0)),chest(O),tt);}
@@ -506,8 +559,11 @@ function updateFighter(F,dt,t){const O=F.opp,M=F.match;F.st+=dt;F.blendU+=dt;F.f
       if(Math.random()<.6)sparks.emit(D.position,2,{speed:.6,colors:[0xff6fb1,0xffffff,0xffc23d],life:.6,gravity:-.5});}
     if(!F.hitDone&&F.st>=A.impact){F.hitDone=true;F.aura=Math.min(F.aura,.6);resolveHit(F);}
     if(F.st>=A.dur){if(F.atk==='donut'){M.donutActive=false;if(F.donut){scene.remove(F.donut);F.donut=null;}if(!G.matches.some(m=>m.donutActive))$('dark').style.opacity=0;}
+      if(A.amb)F.ambT=F.ambChain>0?.02:rnd(.3,.9);
       setState(F,M.done&&M.winner===F?'victory':'move');}
     break;}
+   case 'dodge':{if(hasReal(F)||!canSpar(F)){setState(F,'move');break;}const k=F.st-F.dodgeDelay;if(k>0&&k<.3)F.x-=F.sign*1.3*dt;
+    if(k>.5){F.ambT=Math.min(F.ambT,rnd(.05,.35));setState(F,'move');}break;}
    case 'hit':{F.x+=F.vx*dt;F.vx*=Math.exp(-5*dt);if(F.st>.65)setState(F,'move');break;}
    case 'fly':case 'ko':{F.vy-=9*dt;F.fy+=F.vy*dt;F.x+=F.vx*dt;
     if(Math.abs(F.x)>1.42){F.x=Math.sign(F.x)*1.42;F.vx*=-.35;G.shake=Math.max(G.shake,.05);ropeHit=1;ropeSide=Math.sign(F.x);sfx('rope');sparks.emit(V(F.x,.5,F.z),25,{speed:1.5,colors:[0xffffff,0x22e5ff],life:.4});}
@@ -523,8 +579,12 @@ function updateFighter(F,dt,t){const O=F.opp,M=F.match;F.st+=dt;F.blendU+=dt;F.f
   }
   if(F.state==='move'){const v=Math.max(-speed,Math.min(speed,(desired-F.x)*3.2));F.x+=v*dt;F.ph+=v*F.sign*dt*13;F.mv+=((Math.abs(v)>.06?1:0)-F.mv)*Math.min(1,dt*8);}
   else F.mv+=(0-F.mv)*Math.min(1,dt*8);
-  F.z+=(F.laneZ-F.z)*Math.min(1,dt*2.5);
-  const face=F.sign>0?Math.PI/2:-Math.PI/2;
+  // الصد ووقفة الملاكم والدوران حول الخصم وقت القتال
+  F.blockT=Math.max(0,F.blockT-dt);if(hasReal(F))F.blockT=0;F.blockE+=((F.blockT>0?1:0)-F.blockE)*Math.min(1,dt*14);
+  const fighting=active(F)&&!DOWN.includes(F.state);F.fightBob+=((fighting?1:0)-F.fightBob)*Math.min(1,dt*3);
+  const circ=fighting&&O?F.sign*.09*Math.sin(t*.6+M.cz*3+M.cx):0;
+  F.z+=(F.laneZ+circ-F.z)*Math.min(1,dt*2.5);
+  const face=fighting&&O&&!O.gone?Math.atan2(O.x-F.x,O.z-F.z):F.sign>0?Math.PI/2:-Math.PI/2;
   if(F.state==='victory'||(!M&&F.state==='move'&&Math.abs(F.x-(F.homeX??F.x))<.05)){F.yaw+=(0-F.yaw)*Math.min(1,dt*3);}else if(!['fly','ko','down','koDown','getup','exit'].includes(F.state))F.yaw+=(face-F.yaw)*Math.min(1,dt*10);
   F.x=Math.max(-1.42,Math.min(1.42,F.x));}
 
@@ -532,7 +592,10 @@ let ropeHit=0,ropeSide=0;
 function poseFighter(F,t){let p;const u=F.st;
   switch(F.state){case 'attack':p=ATK[F.atk].pose(F,u,t);break;case 'hit':p=hitP(F,u,t);break;
    case 'fly':case 'ko':p=flyP(F,u);break;case 'down':p=lyingP(t,1);break;case 'koDown':case 'exit':p=lyingP(t,0);break;
-   case 'getup':p=getupP(F,u,t);break;case 'victory':p=victoryP(F,t);break;case 'wait':p=waitP(F,t);break;default:p=guardP(F,t);}
+   case 'getup':p=getupP(F,u,t);break;case 'dodge':p=dodgeP(F,u,t);break;case 'victory':p=victoryP(F,t);break;case 'wait':p=waitP(F,t);break;default:p=guardP(F,t);}
+  if(F.blockE>.01&&(F.state==='move'||F.state==='wait')){const e=F.blockE;   // صد عالي: الذراعين قدّام الوجه
+    p.uaL=L(p.uaL,V(.25,-.1,.9),e);p.faL=L(p.faL,V(-.15,.95,.2),e);p.uaR=L(p.uaR,V(-.25,-.1,.9),e);p.faR=L(p.faR,V(.15,.95,.2),e);
+    p.spine=[p.spine[0]+.08*e,p.spine[1],p.spine[2]];p.head=[p.head[0]+.15*e,p.head[1],p.head[2]];}
   if(F.flinch>0){const e=Math.sin(F.flinch/.25*Math.PI);p.head=[p.head[0]-.4*e,p.head[1]+.15*e,p.head[2]];p.spine=[p.spine[0]-.15*e,p.spine[1],p.spine[2]];}
   if(F.fromPose&&F.blendU<.18)p=mixP(F.fromPose,p,ss(0,.18,F.blendU));
   F.lastPose=p;applyPose(F,p);
@@ -590,6 +653,9 @@ function bell(at=0){for(const t0 of [0,.22])for(const [m,g] of [[1,.22],[2.76,.1
 function cheer(k){[784,1047,1319].forEach((f,i)=>tone({f,dur:.25+.1*k,type:'triangle',gain:.06*Math.min(1.5,k),at:i*.06,wet:.4}));}
 const SFX={
  punch(){const p=rnd(.85,1.15);tone({f:150*p,f2:50,dur:.13,gain:.55,wet:.1});noise({dur:.07,f:1600*p,q:.8,gain:.45,wet:.1});noise({dur:.015,type:'highpass',f:3500,gain:.25,wet:0});},
+ jab(){const p=rnd(.9,1.2);tone({f:170*p,f2:70,dur:.09,gain:.26,wet:.1});noise({dur:.05,f:1800*p,q:.8,gain:.2,wet:.1});},
+ block(){tone({f:320,f2:180,dur:.08,type:'triangle',gain:.15,wet:.15});noise({dur:.04,f:900,q:1,gain:.15,wet:.1});},
+ whoosh(){noise({dur:.16,f:700,f2:2600,q:1.4,gain:.1,attack:.06,wet:.1});},
  swing(){noise({dur:.18,f:500,f2:2400,q:1.5,gain:.18,attack:.08,wet:.1});},
  kick(){tone({f:110,f2:38,dur:.28,gain:.8,wet:.2});noise({dur:.16,type:'lowpass',f:2500,f2:400,gain:.55,wet:.25});noise({dur:.03,type:'highpass',f:3000,gain:.3,wet:0});cheer(.5);},
  roseCharge(){[880,1109,1319,1760].forEach((f,i)=>tone({f,dur:.5,gain:.12,at:i*.07,wet:.5}));},
@@ -926,7 +992,7 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(.05,(now-las
   if(G.phase==='intro'||G.phase==='fight')refill(now);
   for(const [F,i] of rosterHp)i.style.width=Math.max(0,F.hp)/CONFIG.hp*100+'%';
   entryTick(now);
-  for(const M of G.matches){if(M.done)continue;if(M.pending){M.gap=1.05;continue;}M.gapT-=dt;if(M.gapT<=0){const close=Math.random()<.6;const far=G.matches.length>1?rnd(.8,.95):rnd(1,1.3);
+  for(const M of G.matches){if(M.done)continue;if(M.pending){M.gap=1.05;continue;}M.gapT-=dt;if(M.gapT<=0){const close=Math.random()<.7;const far=G.matches.length>1?rnd(.75,.9):rnd(.85,1.05);
     M.gap=close?rnd(.6,.7):far;M.gapT=close?rnd(2.2,3.8):rnd(1.4,2.4);}}
   // التجربة: محاكاة تكبيس المشاهدين وهداياهم (بالبث الحقيقي تجي من تيك توك)
   if(G.demo&&G.phase==='fight'){autoT-=rdt;if(autoT<=0){autoT=.15;for(const F of FS)if(active(F)&&F.pid.startsWith('demo:'))onLike(F.pid,Math.floor(rnd(0,4)));}
