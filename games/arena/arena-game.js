@@ -23,6 +23,7 @@ const CONFIG={
   giftDamage:25,     // هدية 5 عملات (ضربة طائرة)
   healAmount:30,     // هدية تيك توك: شفاء
   punchEvery:.1,
+  idleRealSec:30,    // مبارزة بدون أي تكبيس أو دعم من الاثنين هالمدة: الضرب التلقائي يصير حقيقي لين ينقصى واحد
   championTime:6     // ثواني احتفال البطل قبل دخول الدفعة الجاية
 };
 const SAMPLE_NAMES=['نورة','فهد','سارة','عبدالله','ريم','سلمان','لولو','تركي','غلا','بندر','جود','ماجد','شهد','خالد','دانة','يزيد'];
@@ -342,6 +343,7 @@ Object.assign(ATK,{
      p['ua'+s]=L(L(p['ua'+s],V(.25*sg,1,-.15),up),V(.12*sg,-.35,1),sm);p['fa'+s]=L(L(p['fa'+s],V(-.1*sg,1,-.1),up),V(.02*sg,-.5,1),sm);}
    p.spine=[.14+.25*cr-.3*up+.55*sm,0,0];p.head=[-.25*up+.1*sm,0,0];p.air=.42*Math.sin(Math.PI*j);p.fwd=.08*sm;return p;}},
 });
+const AMB_DMG={jab:2,hook:3,upper:3,lowkick:3,jumpkick:5,leap:5};   // ضرر الحركات التلقائية لما يصير الضرب حقيقي
 const AMB_PICK=[['jab',.3],['hook',.14],['upper',.11],['lowkick',.13],['jumpkick',.16],['leap',.16]];
 function pickAmb(F){if(F.ambChain>0){F.ambChain--;return Math.random()<.7?'jab':'hook';}
   let r=Math.random();for(const [k,w] of AMB_PICK){if((r-=w)<0){if(k==='jab')F.ambChain=Math.floor(rnd(1,3.99));return k;}}return 'jab';}
@@ -502,7 +504,10 @@ function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const
     else if(a==='jab'||a==='hook'||a==='upper'){punchFx(F,O,F.punchSide?'R':'L',a==='jab'?.8:1.2);sfx(a==='jab'?'jab':'punch');if(a!=='jab')slowmo(.45,.05);}
     else{star(pt,big?.4:.24,0xffe9a8,.14);shock(chest(O),0xffd08a,big?.38:.22,.28);sparks.emit(chest(O),big?26:12,{speed:1.4,colors:[0xffe08a,0xffffff,0xffb347],life:.3,gravity:1});
       O.flinch=.24;O.x-=O.sign*(big?.16:.06);sfx(big?'kick':'jab');}
-    G.shake=Math.max(G.shake,big?.022:.008);return;}
+    G.shake=Math.max(G.shake,big?.022:.008);
+    const M=F.match;if(M&&M.real&&!M.done){const mult=1+(performance.now()-M.realAt)/20000,dmg=AMB_DMG[a]*mult*(O.blockE>.5?.3:1);
+      pop(chest(O).add(V(rnd(-.06,.06),.14,0)),'-'+(Math.round(dmg*10)/10),'#ff8a8a',26);deal(F,O,dmg);}
+    return;}
   if(a!=='donut'&&DOWN.includes(O.state)){if(a==='punch')F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   if(a==='punch'&&gap>A.reach+.4){F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   const hp=chest(O),armor=O.state==='attack'&&O.atk==='donut';
@@ -937,11 +942,12 @@ $('wSame').onclick=()=>{const keep=G.participants.slice();G.waiting=G.waiting.fi
 // ---- الدعم (من البث أو لوحة التجربة) ----
 const findF=key=>FS.find(F=>!F.gone&&(F.id===key||F.pid===key||F.name===key));
 const eliminated=F=>F.match&&F.match.done&&F.match.winner!==F;
-function tap(key,n=1){const F=findF(key);if(!F||!F.match||OUT.includes(F.state)||eliminated(F)||G.phase==='champion')return;const now=performance.now()/1000;
+function markActive(M){if(!M||M.done)return;M.idleFrom=performance.now();if(M.real){M.real=false;feed(null,'رجع الدعم · الضرب التلقائي رجع شكل بس');}}
+function tap(key,n=1){const F=findF(key);if(!F||!F.match||OUT.includes(F.state)||eliminated(F)||G.phase==='champion')return;markActive(F.match);const now=performance.now()/1000;
   if(now-F.lastTap>CONFIG.comboWindow)F.combo=0;F.lastTap=now;F.combo+=n;F.pendingTap=Math.min(F.pendingTap+n*CONFIG.tapDamage,10);
   while(F.combo>=CONFIG.comboTaps){F.combo-=CONFIG.comboTaps;F.queue.push('kick');feed(F,F.name+' كمّل 50 تكبيسة ← ركلة');}}
 function power(key,kind,giftLabel){const F=findF(key);if(!F||OUT.includes(F.state)||eliminated(F)||G.phase==='champion')return;
-  const p=POWERS.find(x=>x.id===kind);if(!p)return;const g=giftById(SET.gifts[kind]);
+  const p=POWERS.find(x=>x.id===kind);if(!p)return;const g=giftById(SET.gifts[kind]);markActive(F.match);
   feed(F,F.name+': '+(giftLabel||(g?g.label:''))+' ← '+p.name);
   if(kind==='tiktok'){heal(F);return;}
   if(!F.match)return;
@@ -1027,6 +1033,9 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(.05,(now-las
   if(G.phase==='intro'||G.phase==='fight')refill(now);
   for(const [F,i] of rosterHp)i.style.width=Math.max(0,F.hp)/CONFIG.hp*100+'%';
   entryTick(now);
+  for(const M of G.matches){if(M.done||M.pending||G.phase!=='fight')continue;if(M.idleFrom==null)M.idleFrom=now;
+    if(!M.real&&now-M.idleFrom>CONFIG.idleRealSec*1000){M.real=true;M.realAt=now;sfx('bell');
+      banner('الضرب صار حقيقي!',CONFIG.idleRealSec+' ثانية بدون دعم · '+M.a.name+' ضد '+M.b.name,'#ff7a7a');feed(null,M.a.name+' ضد '+M.b.name+': الضرب صار حقيقي (بدون دعم)');}}
   for(const M of G.matches){if(M.done)continue;if(M.pending){M.gap=1.05;continue;}M.gapT-=dt;if(M.gapT<=0){const close=Math.random()<.7;const far=G.matches.length>1?rnd(.75,.9):rnd(.85,1.05);
     M.gap=close?rnd(.6,.7):far;M.gapT=close?rnd(2.2,3.8):rnd(1.4,2.4);}}
   // التجربة: محاكاة تكبيس المشاهدين وهداياهم (بالبث الحقيقي تجي من تيك توك)
@@ -1068,7 +1077,7 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(.05,(now-las
   G.shake*=Math.exp(-rdt*7);cam.position.copy(camPos).add(V(rnd(-1,1),rnd(-1,1),0).multiplyScalar(G.shake));cam.lookAt(camTgt);
   camFill.position.copy(cam.position).add(V(0,.25,0));
   if(FS.length!==G._rosterCount){G._rosterCount=FS.length;renderRoster();}
-  for(const {M,c,sides} of cardEls){c.classList.toggle('done',M.done);for(const [F,el] of sides){F.ghost+=(F.hp-F.ghost)*Math.min(1,rdt*2.5);
+  for(const {M,c,sides} of cardEls){c.classList.toggle('done',M.done);c.classList.toggle('real',!!M.real&&!M.done);for(const [F,el] of sides){F.ghost+=(F.hp-F.ghost)*Math.min(1,rdt*2.5);
     el.querySelector('.hp').style.width=F.hp/CONFIG.hp*100+'%';el.querySelector('.gh').style.width=F.ghost/CONFIG.hp*100+'%';el.querySelector('.v').textContent=(F.gone||eliminated(F))?'أُقصي':Math.ceil(F.hp);
     if(now/1000-F.lastTap>CONFIG.comboWindow&&F.combo>0)F.combo=0;el.querySelector('.cb i').style.width=F.combo/CONFIG.comboTaps*100+'%';}}
   if(Q.bloom)comp.render();else R.render(scene,cam);
