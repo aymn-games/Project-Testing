@@ -323,9 +323,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             replay: true,
             shatter: { hitMs: 1580, crackMs: 1650, breakMs: 1950 }
         },
-        // حتحت — منح محدود. WebP متحرك (780×440، 15 إطار/ثانية، 6 ثواني ويوقف على
+        // حتحت — منح محدود. WebP متحرك (868×440، 15 إطار/ثانية، 6 ثواني ويوقف على
         // آخر إطار) من مقطع بخلفية بيضاء 1248×704: فُرّغ الأبيض (التوهج الأزرق شفاف
-        // ناعم)، وتلاشت الحواف لأن ضوء الانفجار يوصل حافة المقطع. الفارس بالنص يطعن
+        // ناعم)، وأُضيف فراغ شفاف 70px يمين ويسار عشان ما تنقص جواهر الحلقة، وتلاشي
+        // 16px بس على حافة المقطع (ضوء الانفجار يوصلها). الفارس بالنص يطعن
         // الدائرة اليسار (اللي انقصى) بالرمح ~2.4 ثانية وتنفجر بضوء أزرق؛ لب الانفجار
         // أبيض مثل الخلفية، فداخل الدائرة يبقى صلب من الضربة ويغطي الصورة، والهالة
         // حولها تختفي مع الانفجار. الدائرتين ثابتتين بكل المقطع (اليسار 100→394 ×
@@ -333,16 +334,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // فـ«X أقصى Y» تحت البطاقة. الصوت صوت المقطع نفسه بمستوى وسط (~-19.5 LUFS).
         'hathat': {
             image: 'elim-card-hathat.webp',
-            width: 780,
+            width: 868,
             height: 440,
-            actorHole: { x: 531, y: 126, w: 188, h: 188 },   // right circle
-            targetHole: { x: 62, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
+            actorHole: { x: 575, y: 126, w: 188, h: 188 },   // right circle
+            targetHole: { x: 106, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
             holeBleed: 6,
-            textBox: { x: 206, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
+            textBox: { x: 250, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
             textColor: 'linear-gradient(180deg,#ffffff 0%,#dff6ff 45%,#8fd3f0 100%)',
             textFilter: 'drop-shadow(0 .12cqw .25cqw rgba(0,10,30,.95))',
             avatarBg: '#071927',
-            zoom: 1.1,
+            zoom: 1.15, // حولها فراغ شفاف (70px على المقطع) — تتكبر لحجم باقي البطاقات وتبقى داخل مكانها
             sound: 'elim-card-hathat.mp3',
             replay: true
         },
