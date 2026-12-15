@@ -77,7 +77,7 @@ function createGame(roster, settings, hooks, old) {
         var G = g.G, p = P(id), now = Date.now(), C = G && G.cfg; if (!G || !p) return;
         if (a === 'kill') {
             if (G.phase !== 'play' || !p.imp || !p.alive || p.kcd > now) return; var t = P(arg); if (!t || !t.alive || t.imp || dist(p, t) > 140) return;
-            t.alive = false; G.bodies.push({ id: t.id, x: t.x, y: t.y, c: t.c, by: p.id }); sfx('kill', [p.id, 'host']); p.x = t.x; p.y = t.y; p.tp++; p.kcd = now + C.kill * 1000; checkWin();
+            t.alive = false; G.bodies.push({ id: t.id, x: t.x, y: t.y, c: t.c, by: p.id }); sfx('kill', [p.id]) /* بدون المذيع: صوت القتل بالبث يكشف وقت القتل */; p.x = t.x; p.y = t.y; p.tp++; p.kcd = now + C.kill * 1000; checkWin();
         }
         else if (a === 'report') { if (G.phase !== 'play' || !p.alive) return; var b = G.bodies.find(function (b) { return dist(p, b) < 170; }); if (b) meeting(p, b); }
         else if (a === 'emerg') { if (G.phase !== 'play' || !p.alive || p.btn < 1 || G.reactor || G.o2 || now < (G.emCd || 0) || dist(p, BTN) > 150) return; p.btn--; meeting(p, null); }

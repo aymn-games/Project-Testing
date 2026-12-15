@@ -89,7 +89,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
     <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ onExit }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج</span></button>
       <button onClick="{{ openSet }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:12px;display:flex;align-items:center;gap:8px;font:800 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;border:3px solid #06080d;background:#2a3446;color:#e2e8f0;box-shadow:0 3px 0 #06080d" style-active="transform:translateY(2px);box-shadow:0 1px 0 #06080d">⚙️<span style="display:{{ lblDisp }}">إعدادات الجولة</span></button>
-      <button onClick="{{ openWard }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:12px;display:flex;align-items:center;gap:8px;font:800 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;border:3px solid #06080d;background:#14b8a6;color:#06080d;box-shadow:0 3px 0 #06080d" style-active="transform:translateY(2px);box-shadow:0 1px 0 #06080d">👕<span style="display:{{ lblDisp }}">خزانتي</span></button>
+      <!-- خزانة المذيع انشالت: المذيع ما يلعب، شاشته هي البث -->
     </div>
     <div style="height:60px;min-width:clamp(96px,14vw,280px);position:relative;display:grid;place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,{{ phBorder }})">
       <span style="font:400 clamp(11px,0.75vw,14px) 'Zain';color:#8a8596;opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
@@ -300,7 +300,7 @@ class Component extends DCLogic {
   onHostMsg(m){
     if(m.t==='welcome'){ const fresh=m.code!==this.state.code; NET().hostSession({code:m.code,token:m.token}); this.setState({code:m.code,token:m.token},()=>this.makeQr());
       if(fresh){ let s0=null; try{ s0=JSON.parse(localStorage.getItem(SET_KEY)); }catch(e){} if(s0) this.net.send({t:'settings',settings:s0}); } this.net.send({t:'skin',skin:this.state.hostSkin||{}}); return; }
-    if(m.t==='room'){ const r=m.room; if(r.code!==this.state.code) return; this.setState({players:r.players||[],settings:ST()?ST().validate(r.settings,(r.players||[]).length+1):r.settings});
+    if(m.t==='room'){ const r=m.room; if(r.code!==this.state.code) return; this.setState({players:r.players||[],settings:ST()?ST().validate(r.settings,(r.players||[]).length):r.settings});
       if(r.started&&this.launching){ this.launching=false; location.href='play.html'; } return; }
     if(m.t==='err'&&m.code==='admin_only'){ this.net.close(); location.replace('../../games.html?locked=testing'); return; }
     if(m.t==='err') return this.say(m.err);
@@ -347,7 +347,7 @@ class Component extends DCLogic {
     const beam=.5+.5*Math.sin(t/300); ctx.beginPath(); ctx.ellipse(pad.x,pad.y,70,20,0,0,7); ctx.fillStyle='#0f141d'; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle='rgba(45,212,191,'+(.4+.4*beam)+')'; ctx.stroke(); ctx.beginPath(); ctx.ellipse(pad.x,pad.y,46,12,0,0,7); ctx.strokeStyle='rgba(45,212,191,.3)'; ctx.lineWidth=2; ctx.stroke();
     const hs=(this.pv?this.state.pvHostSkin:this.state.hostSkin)||{};
     const S=this.state, used=S.players.map(p=>p.c), hostC=COLORS.find(x=>!used.includes(x))||'#f4f2f8';
-    const list=[{id:'host',name:'المذيع',c:hostC,...hs},...S.players], ids=new Set(list.map(p=>String(p.id))), A=this.actors, sc=Math.max(.7,Math.min(1.25,H/560)), quiet=t-this.t0<700;
+    const list=[...S.players], ids=new Set(list.map(p=>String(p.id))), A=this.actors, sc=Math.max(.7,Math.min(1.25,H/560)), quiet=t-this.t0<700;
     const rnd=()=>({x:W*.08+Math.random()*W*.84,y:top+70+Math.random()*(H-top-110)});
     list.forEach((p,i)=>{ const id=String(p.id); let a=A[id]; if(!a){ a=A[id]={x:pad.x,y:pad.y,born:quiet?t-2000:t+(quiet?i*120:0),f:1,tgt:quiet?rnd():null,wait:quiet?0:1100}; if(quiet){ const q=rnd(); a.x=q.x; a.y=q.y; } else this.joinSfx(); } a.p=p; a.gone=0; });
     Object.keys(A).forEach(id=>{ if(!ids.has(id)&&!A[id].gone) A[id].gone=t; if(A[id].gone&&t-A[id].gone>500) delete A[id]; });
@@ -385,7 +385,7 @@ class Component extends DCLogic {
   // التحكم عن بعد (js/agp-remote-control.js): نفس أقسام إعدادات المحطة (station-settings) تنطبق على طول + البدء والطرد
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||this.pv) return;
     if(!ST()){ setTimeout(()=>this.attachRemote(),120); return; }
-    const T=ST(), total=()=>this.state.players.length+1, C=()=>this.cfg();
+    const T=ST(), total=()=>this.state.players.length, C=()=>this.cfg();
     const apply=v=>{ const settings=T.validate(v,total()); this.setState({settings}); this.save({settings}); };
     const dep=k=>{ const D=C(); return ({timeoutWinner:D.roundMin>0,reactorSec:D.reactorSab,impWinReactor:D.reactorSab,emergencyCd:D.emergencies>0})[k]!==false; };
     const fmtNum=(f,v)=>f.zero&&v===0?f.zero:(Number.isInteger(v)?v:v.toFixed(2).replace(/0$/,''))+(f.u?' '+f.u:'');
@@ -399,10 +399,10 @@ class Component extends DCLogic {
     const sel=()=>this.state.players;
     const ok=()=>{ const c=C(); return c.startRule==='الروم ممتلئ'?total()>=c.maxPlayers:total()>=c.minPlayers; };
     RC.attach({ game:'intruder', page:'محطة سهيل — الروم',
-      status:()=>this.state.code?'روم '+this.state.code+' · '+total()+' / '+C().maxPlayers+' (مع المذيع)':'جاري فتح الروم…',
+      status:()=>this.state.code?'روم '+this.state.code+' · '+total()+' / '+C().maxPlayers:'جاري فتح الروم…',
       commands:[
         { names:['ابدأ','ابدا'], label:'ابدأ اللعبة', desc:'ملخص الإعدادات ثم الانطلاق', tone:'primary', icon:'▶', when:()=>!!this.state.code&&!this.state.sumOpen&&this.state.cd==null,
-          run:()=>{ if(!ok()){ const c=C(); return {ok:false,msg:c.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ قبل البدء':'لازم '+c.minPlayers+' لاعبين على الأقل (مع المذيع)'}; } this.setState({sumOpen:true}); return 'ملخص الإعدادات على الشاشة'; } },
+          run:()=>{ if(!ok()){ const c=C(); return {ok:false,msg:c.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ قبل البدء':'لازم '+c.minPlayers+' لاعبين على الأقل'}; } this.setState({sumOpen:true}); return 'ملخص الإعدادات على الشاشة'; } },
         { names:['انطلاق','انطلق'], label:'انطلاق 🚀', tone:'primary', icon:'🚀', when:()=>!!this.state.sumOpen, run:()=>{ this.launch(); return 'انطلقت اللعبة'; } },
         { names:['رجوع'], label:'رجوع للروم', icon:'↩', when:()=>!!this.state.sumOpen, run:()=>{ this.setState({sumOpen:false}); return 'رجعنا للروم'; } },
         { names:['الغاء','إلغاء'], label:'إلغاء العد التنازلي', tone:'danger', when:()=>this.state.cd!=null, run:()=>{ clearInterval(this.cdT); this.setState({cd:null}); return 'انلغى العد'; } },
@@ -422,22 +422,22 @@ class Component extends DCLogic {
     this.setState({cd:n}); clearInterval(this.cdT); this.cdT=setInterval(()=>{ n--; if(n<=0){ clearInterval(this.cdT); this.setState({cd:null}); this.go(); } else this.setState({cd:n}); },1000); }
   setVals(C){
     const S=this.state, T=ST(); if(!T) return {setOpen:false,sumOpen:false,cdOn:false,presets:[],setTabs:[],setFields:[],summary:[],openSet:()=>{}};
-    const D=S.draft||C, sec=T.SECTIONS.find(s=>s.id===S.tab)||T.SECTIONS[0], upd=(k,v)=>this.setState({draft:T.validate({...(this.state.draft||C),[k]:v},this.state.players.length+1)});
+    const D=S.draft||C, sec=T.SECTIONS.find(s=>s.id===S.tab)||T.SECTIONS[0], upd=(k,v)=>this.setState({draft:T.validate({...(this.state.draft||C),[k]:v},this.state.players.length)});
     const dirty=S.draft&&JSON.stringify(S.draft)!==JSON.stringify(C);
     const dep={timeoutWinner:D.roundMin>0,reactorSec:D.reactorSab,impWinReactor:D.reactorSab,emergencyCd:D.emergencies>0};
     const notes={impostors:'امبوسترين من 7 لاعبين، و3 من 13 لاعب',taskSpots:'عشوائية = المهام تتوزع على غرف مختلفة كل جولة',ghostTasks:'إذا مقفل، مهام الميت تنشال من المجموع',anonVotes:'إذا مقفل، تطلع ألوان المصوّتين جنب كل لاعب بعد التصويت',map:'الخريطة المتوفرة حالياً'};
     return {
       openSet:()=>this.setState({setOpen:true,draft:{...C}}), closeSet:()=>this.setState({setOpen:false,draft:null}),
-      saveSet:()=>{ const settings=T.validate(this.state.draft||C,this.state.players.length+1); this.setState({settings,setOpen:false,draft:null}); this.save({settings}); this.say('✓ انحفظت الإعدادات'); },
+      saveSet:()=>{ const settings=T.validate(this.state.draft||C,this.state.players.length); this.setState({settings,setOpen:false,draft:null}); this.save({settings}); this.say('✓ انحفظت الإعدادات'); },
       resetSet:()=>this.setState({draft:T.validate({})}), dirtyTxt:dirty?'● فيه تغييرات ما انحفظت':'', dirtyC:'#fbbf24',
-      presets:Object.keys(T.PRESETS).map(n=>({n,press:()=>this.setState({draft:T.validate({...T.DEFAULTS,...T.PRESETS[n]},this.state.players.length+1)})})),
+      presets:Object.keys(T.PRESETS).map(n=>({n,press:()=>this.setState({draft:T.validate({...T.DEFAULTS,...T.PRESETS[n]},this.state.players.length)})})),
       setTabs:T.SECTIONS.map(s=>({icon:s.icon,n:s.n,bg:s.id===sec.id?'#14b8a6':'#2a3446',c:s.id===sec.id?'#06080d':'#e2e8f0',press:()=>this.setState({tab:s.id})})),
       setFields:sec.f.map(f=>{ const v=D[f.k], off=dep[f.k]===false;
         return {n:f.n,op:off?.45:1,hasNote:!!notes[f.k],note:notes[f.k]||'',isNum:f.t==='num',isOpt:f.t==='opt',isBool:f.t==='bool',val:T.fmt(f,v),
           dec:()=>upd(f.k,v-f.step), inc:()=>upd(f.k,v+f.step), toggle:()=>upd(f.k,!v), boolBg:v?'#16a34a':'#475569', mark:v?'✓':'',
           opts:(f.o||[]).map(o=>({n:o,bg:o===v?'#14b8a6':'#2a3446',c:o===v?'#06080d':'#e2e8f0',press:()=>upd(f.k,o)}))}; }),
       sumOpen:S.sumOpen, closeSum:()=>this.setState({sumOpen:false}), sumEdit:()=>this.setState({sumOpen:false,setOpen:true,draft:{...C}}), sumGo:()=>this.launch(),
-      summary:[['👥','اللاعبين',(S.players.length+1)+' / '+C.maxPlayers],['🔪','الامبوسترز',String(Math.min(C.impostors,T.impCap(S.players.length+1)))],['🏃','السرعة',T.fmt(T.FIELDS.speed,C.speed)],
+      summary:[['👥','اللاعبين',S.players.length+' / '+C.maxPlayers],['🔪','الامبوسترز',String(Math.min(C.impostors,T.impCap(S.players.length)))],['🏃','السرعة',T.fmt(T.FIELDS.speed,C.speed)],
         ['🛠️','المهام',C.shortTasks+' قصيرة · '+C.longTasks+' طويلة'],['📈','الصعوبة',C.difficulty],['⏱️','مدة الجولة',T.fmt(T.FIELDS.roundMin,C.roundMin)],
         ['💬','النقاش / التصويت',C.talkSec+' / '+C.voteSec+' ث'],['🚨','الطوارئ',C.emergencies+' لكل لاعب'],['🗡️','انتظار القتل',C.killCd+' ث'],
         ['👁️','الرؤية','مواطن '+C.crewVision+'× · امبوستر '+C.impVision+'×'],['💥','التخريب',[C.reactorSab&&'مفاعل',C.doorSab&&'أبواب',C.vents&&'فتحات'].filter(Boolean).join('، ')||'مقفل'],
@@ -445,8 +445,8 @@ class Component extends DCLogic {
       cdOn:S.cd!=null, cdNum:S.cd, cdCancel:()=>{ clearInterval(this.cdT); this.setState({cd:null}); }, setOpen:S.setOpen };
   }
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i, n=S.players.length; const roomRef=this.roomRef, roomTap=e=>this.roomTap(e);
-    const C=this.cfg(), MAX=C.maxPlayers, MIN=C.minPlayers, total=n+1, maxImp=Math.min(ST()?ST().impCap(total):1,3), imp=Math.min(C.impostors,maxImp);
-    const slots=Array.from({length:MAX-1},(_,i)=>{ const p=S.players[i];
+    const C=this.cfg(), MAX=C.maxPlayers, MIN=C.minPlayers, total=n, maxImp=Math.min(ST()?ST().impCap(total):1,3), imp=Math.min(C.impostors,maxImp);
+    const slots=Array.from({length:MAX},(_,i)=>{ const p=S.players[i];
       return p?{on:true,off:false,name:p.name,c:p.c,img:window.StationSkins?window.StationSkins.thumb(p.c,p,72):'',delay:(i%5*.3)+'s',bg:'rgba(255,255,255,.04)',bs:'solid',bd:p.c+'66',kick:()=>this.setPlayers(S.players.filter(x=>x.id!==p.id))}
         :{on:false,off:true,bg:'rgba(255,255,255,.015)',bs:'dashed',bd:'rgba(255,255,255,.08)'}; });
     const ok=C.startRule==='الروم ممتلئ'?total>=MAX:total>=MIN;
@@ -463,8 +463,8 @@ class Component extends DCLogic {
       pvLeave:()=>{ this.net&&this.net.send({t:'leave'}); NET().me(null); setTimeout(()=>{ location.href='join.html'; },150); },
       newRoom:()=>this.newRoom(), count:total, max:MAX, ...this.setVals(C), slots, toast:S.toast,
       impOpts:[1,2,3].map(k=>{ const on=k===imp, dis=k>maxImp; return {n:k,bd:on?'rgba(167,139,250,.7)':'rgba(255,255,255,.1)',bg:on?'rgba(139,92,246,.25)':'transparent',c:dis?'#4b4757':on?'#ede9fe':'#a8a3b5',pick:()=>{ if(dis) return this.say('تحتاج '+(k===2?7:13)+' لاعبين على الأقل لـ '+k+' امبوسترز'); const settings={...C,impostors:k}; this.setState({settings}); this.save({settings}); }}; }),
-      hint:ok?'جاهزين للانطلاق · المذيع يلعب معكم':C.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ ('+total+' / '+MAX+')':'تحتاج '+(MIN-total)+' لاعبين بعد للبدء', hintC:ok?'#6ee7b7':'#8a8596', startOp:ok?1:.45,
-      start:()=>{ if(!ok) return this.say(C.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ قبل البدء':'لازم '+MIN+' لاعبين على الأقل (مع المذيع)'); this.setState({sumOpen:true}); },
+      hint:ok?'جاهزين للانطلاق · شاشتك تعرض المحطة للبث':C.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ ('+total+' / '+MAX+')':'تحتاج '+(MIN-total)+' لاعبين بعد للبدء', hintC:ok?'#6ee7b7':'#8a8596', startOp:ok?1:.45,
+      start:()=>{ if(!ok) return this.say(C.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ قبل البدء':'لازم '+MIN+' لاعبين على الأقل'); this.setState({sumOpen:true}); },
       roomRef, roomTap, exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.net&&this.net.send({t:'close'}); NET().hostSession(null); try{ if(window.top!==window){ window.top.location.href=LIBRARY_URL; return; } }catch(e){} location.href=LIBRARY_URL; },
       exitOv:o('fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards')
     };
