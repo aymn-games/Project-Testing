@@ -337,16 +337,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         'hathat': {
             durationMs: 6100, // مدة حركة البطاقة — الألعاب تخلي نافذة الإقصاء لين تخلص (holdMs)
             image: 'elim-card-hathat.webp',
-            width: 868,
+            width: 918,
             height: 440,
-            actorHole: { x: 575, y: 126, w: 188, h: 188 },   // right circle
-            targetHole: { x: 106, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
+            actorHole: { x: 600, y: 126, w: 188, h: 188 },   // right circle
+            targetHole: { x: 131, y: 128, w: 184, h: 184 },   // left circle (the trident strikes it)
             holeBleed: 6,
-            textBox: { x: 250, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
+            textBox: { x: 275, y: 368, w: 368, h: 38 },      // under the card (no banner in the design)
             textColor: 'linear-gradient(180deg,#ffffff 0%,#dff6ff 45%,#8fd3f0 100%)',
             textFilter: 'drop-shadow(0 .12cqw .25cqw rgba(0,10,30,.95))',
             avatarBg: '#071927',
-            zoom: 1.15, // حولها فراغ شفاف (70px على المقطع) — تتكبر لحجم باقي البطاقات وتبقى داخل مكانها
+            // حولها فراغ شفاف (110px على المقطع، يسار فيه تكملة أشعة الانفجار اللي المقطع
+            // الأصلي قاصها، والانفجار ينتهي بدائرة تتلاشى) — تتكبر لحجم باقي البطاقات
+            zoom: 1.216,
             sound: 'elim-card-hathat.mp3',
             replay: true
         },
