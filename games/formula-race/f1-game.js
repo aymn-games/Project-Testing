@@ -71,6 +71,9 @@
         [-430, -180], [-465, -100], [-425, -30], [-350, 0]   // المنعطف الأخير
     ];
     var STEP = 2;
+    // القفزة الكبيرة على المستقيم بعد خط البداية (متر من خط البداية): الطلعة تبدأ من up وترتفع h متر لين
+    // حافتها lip، والسيارة تطير بعدها وتنزل عند land. شكلي بس: المسافة والسرعة بالسباق ما تتغيّر (f1-scene.js يرسمها).
+    var JUMP = { up: 70, lip: 125, land: 180, h: 7 };
     var START_AT = [130, 0];   // موقع خط البداية/النهاية
     var ROAD_WIDTH = 14;
 
@@ -489,6 +492,22 @@
         opts = opts.filter(function (m) { return m !== prev; });
         return opts[Math.floor(Math.random() * opts.length)];
     }
+    /** لقطة القفزة: أول ما تقرّب سيارة سريعة من الطلعة، المخرج يقطع لكاميرا جنب منطقة الهبوط ويصوّرها وهي تطير. */
+    function jumpCut() {
+        if (S.phase !== 'race' || S.cam.autoT < 1.2 || S.raceClock < (S.cam.jumpCool || 0)) return;
+        var L = TRACK.length, best = null, bs = -Infinity, st = standings(), top = topSpeed();
+        st.forEach(function (c, i) {
+            var dd = ((c.dist % L) + L) % L, toLip = JUMP.lip - dd;
+            if (c.finished || c.fx.stop > 0 || toLip < 25 || toLip > 25 + c.speed * 1.6) return;
+            if (S.cam.locked && c.id !== S.cam.focus) return;
+            var v = carScore(c, i, st, top); if (v > bs) { bs = v; best = c; }
+        });
+        if (!best || bs < 2.2) return;
+        var dd = ((best.dist % L) + L) % L;
+        S.cam.focus = best.id; S.cam.autoMode = 'jump'; S.cam.autoT = 0;
+        S.cam.shotLen = Math.min(7, (JUMP.land + 30 - dd) / Math.max(best.speed, 20));
+        S.cam.jumpCool = S.raceClock + 14;
+    }
     function cutTo(st) {
         S.cam.autoT = 0;
         if (!S.cam.locked) S.cam.focus = pickFocus(st).id;
@@ -527,6 +546,7 @@
                     (fc.finished && S.raceClock - fc.finishAt > 2.5 && S.cars.some(function (c) { return !c.finished; }));
             }
             if (S.cam.autoT > (S.cam.shotLen || 6) || (dull && S.cam.autoT > 1.6)) cutTo(st);
+            else if (S.cam.autoMode !== 'jump') jumpCut();
             effective = S.phase === 'lobby' ? 'orbit' : S.cam.autoMode;
         }
         // أول ما تنفتح شاشة السباق (العد التنازلي): لقطة من فوق على الشبكة كاملة، السيارات مصفوفة
@@ -1309,7 +1329,7 @@
     function mount3D() {
         var host = $('stage');
         import('./f1-scene.js').then(function (mod) {
-            scene = mod.mountRace(host, { track: TRACK, trackPoint: trackPoint, quality: settings.quality });
+            scene = mod.mountRace(host, { track: TRACK, trackPoint: trackPoint, quality: settings.quality, jump: JUMP });
             scene.setCars(S.cars);
             scene.setPhase(S.phase === 'finish' ? 'finish' : 'lobby');
         }).catch(function (e) {

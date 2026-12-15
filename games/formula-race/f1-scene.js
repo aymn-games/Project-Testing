@@ -47,7 +47,7 @@ const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) 
     new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
 
 /** شريط على طول المضمار بين إزاحتين جانبيتين (a,b) — للأسفلت، الكيربات، المناطق الآمنة. */
-function ribbon(track, a, b, y, { vScale = 10, filter = null, colorFn = null } = {}) {
+function ribbon(track, a, b, y, { vScale = 10, filter = null, colorFn = null, hf = null } = {}) {
     const N = track.count, pos = [], uv = [], col = [], idx = [];
     let vi = 0, prev = false;
     for (let i = 0; i <= N; i++) {
@@ -56,7 +56,8 @@ function ribbon(track, a, b, y, { vScale = 10, filter = null, colorFn = null } =
         if (!on) { prev = false; continue; }
         const h = track.heading[k], lx = Math.cos(h), lz = -Math.sin(h);
         const x = track.x[k], z = track.z[k];
-        pos.push(x + lx * a, y, z + lz * a, x + lx * b, y, z + lz * b);
+        const yy = y + (hf ? hf(k) : 0);
+        pos.push(x + lx * a, yy, z + lz * a, x + lx * b, yy, z + lz * b);
         const v = i * track.step / vScale;
         uv.push(0, v, 1, v);
         if (colorFn) { const c = colorFn(k); col.push(c.r, c.g, c.b, c.r, c.g, c.b); }
@@ -75,13 +76,14 @@ function ribbon(track, a, b, y, { vScale = 10, filter = null, colorFn = null } =
 }
 
 /** جدار عمودي على إزاحة جانبية ثابتة (حواجز). */
-function wall(track, off, h, every = 1, tile = 4, flipU = false) {
+function wall(track, off, h, every = 1, tile = 4, flipU = false, hf = null) {
     const N = track.count, pos = [], uv = [], idx = [];
     let vi = 0;
     for (let i = 0; i <= N; i += every) {
         const k = i % N, hd = track.heading[k], lx = Math.cos(hd), lz = -Math.sin(hd);
         const x = track.x[k] + lx * off, z = track.z[k] + lz * off;
-        pos.push(x, 0, z, x, h, z);
+        const y0 = hf ? hf(k) : 0;
+        pos.push(x, y0, z, x, y0 + h, z);
         // flipU: الجهة الثانية من المضمار تنقرا كتابتها صح من داخل المضمار (بدل ما تطلع معكوسة)
         const v = (flipU ? -1 : 1) * i * track.step / tile; uv.push(v, 0, v, 1);
         if (i) { const p = vi - 2; idx.push(p, vi, p + 1, p + 1, vi, vi + 1); }
@@ -371,7 +373,7 @@ function disposeCar(o) {
 }
 
 // ---------- المشهد ----------
-export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
+export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J = null }) {
     const W = () => el.clientWidth || 1, H = () => el.clientHeight || 1;
     const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -384,13 +386,9 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
 
     const scene = new T.Scene();
     const SKY = 0xcfe7f7;
-    scene.background = canvasTex(4, 256, (ctx, w, h) => {
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#3f9bff'); g.addColorStop(0.5, '#9fd3ff'); g.addColorStop(1, '#eaf6ff');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    });
-    scene.fog = new T.Fog(SKY, 400, 1500);
-    const camera = new T.PerspectiveCamera(55, W() / H(), 0.1, 3200);
+    scene.background = new T.Color(SKY);
+    scene.fog = new T.Fog(SKY, 500, 3400);
+    const camera = new T.PerspectiveCamera(55, W() / H(), 0.1, 4600);
     camera.position.set(0, 60, 120);
 
     scene.add(new T.HemisphereLight(0xeaf6ff, 0x5c8a3a, 1.15));
@@ -404,18 +402,33 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
     const decor = [];   // أشياء تنخفي بوضع الرسوم الخفيف
     // ---- الأرض (عشب مقصوص بخطوط) ----
     const grassTex = canvasTex(256, 256, (ctx, w, h) => {
-        for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#5fbf45' : '#68c94d'; ctx.fillRect(0, i * h / 8, w, h / 8); }
-        for (let i = 0; i < 1400; i++) { ctx.fillStyle = `rgba(${40 + Math.random() * 40},${120 + Math.random() * 60},40,.22)`; ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+        // تفاصيل رمادية (خطوط القص والحبيبات) — اللون نفسه من ألوان التضاريس (vertex colors)
+        for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#f2f2f2' : '#ffffff'; ctx.fillRect(0, i * h / 8, w, h / 8); }
+        for (let i = 0; i < 1600; i++) { const v = 170 + Math.random() * 70; ctx.fillStyle = `rgba(${v},${v},${v},.35)`; ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     }, true);
-    grassTex.repeat.set(90, 90);
-    // الأرض تحت المضمار بمسافة كافية + polygonOffset عشان ما يطلع العشب فوق الأسفلت من بعيد
-    const ground = new T.Mesh(new T.PlaneGeometry(4400, 4400), new T.MeshStandardMaterial({ map: grassTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.06, -150); ground.receiveShadow = true;
-    scene.add(ground);
+
 
     const half = track.width / 2;
+    // ---- القفزة (f1-game.js ← JUMP): ارتفاع الطريق، ومسار طيران السيارة بعد الحافة ----
+    // كل شي هنا دالة بالمسافة: كل السيارات تطير بنفس القوس (الأسرع يقطعه أسرع)، والسباق نفسه ما يتأثر.
+    const LEN = track.length, sm = t => t * t * (3 - 2 * t), clamp01 = t => Math.max(0, Math.min(1, t));
+    const JD = 25, JL = J ? J.land - J.lip : 0, JK = J ? 1.6 * J.h / (J.lip - J.up) : 0, JC = J ? (J.h + JK * JL) / (JL * JL) : 0;
+    const wrapD = d => ((d % LEN) + LEN) % LEN;
+    function roadH(d) {
+        if (!J) return 0;
+        const dd = wrapD(d);
+        if (dd >= J.up && dd <= J.lip) return J.h * Math.pow((dd - J.up) / (J.lip - J.up), 1.6);
+        if (dd > J.lip && dd < J.lip + JD) return J.h * (1 - sm((dd - J.lip) / JD));
+        return 0;
+    }
+    function carH(d) {
+        const rh = roadH(d); if (!J) return rh;
+        const sj = wrapD(d) - J.lip;
+        return sj > 0 && sj < JL ? Math.max(rh, J.h + JK * sj - JC * sj * sj) : rh;
+    }
+    const hK = k => roadH(k * track.step);
     // ---- منطقة آمنة (حصى/أسفلت فاتح) ----
-    const runoff = new T.Mesh(ribbon(track, -half - 9, half + 9, -0.02), new T.MeshStandardMaterial({ color: 0xb9ad93, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }));
+    const runoff = new T.Mesh(ribbon(track, -half - 9, half + 9, -0.02, { hf: hK }), new T.MeshStandardMaterial({ color: 0xb9ad93, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }));
     runoff.receiveShadow = true; scene.add(runoff);
     // ---- الأسفلت (خطوط بيضاء على الأطراف) ----
     const asphaltTex = canvasTex(256, 256, (ctx, w, h) => {
@@ -425,15 +438,15 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         ctx.fillStyle = '#f2f2f2'; ctx.fillRect(4, 0, 5, h); ctx.fillRect(w - 9, 0, 5, h);
         ctx.fillStyle = 'rgba(245,245,245,.9)'; ctx.fillRect(w / 2 - 3, h * 0.05, 6, h * 0.4); // الخط المتقطع بالنص
     }, true);
-    const asphalt = new T.Mesh(ribbon(track, -half, half, 0.02, { vScale: 14 }), new T.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85 }));
+    const asphalt = new T.Mesh(ribbon(track, -half, half, 0.02, { vScale: 14, hf: hK }), new T.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85 }));
     asphalt.receiveShadow = true; scene.add(asphalt);
     // ---- الكيربات (أحمر/أبيض بالمنعطفات) ----
     const RED = new T.Color(0x7c3aed), WHITE = new T.Color(0xf4f4f4);   // كيربات بهوية ألعاب أيمن (بنفسجي/أبيض)
     const isCorner = k => Math.abs(track.curvature[k]) > 0.006 || Math.abs(track.curvature[(k + 8) % track.count]) > 0.006 || Math.abs(track.curvature[(k - 8 + track.count) % track.count]) > 0.006;
     const kerbCol = k => (Math.floor(k * track.step / 3) % 2 ? RED : WHITE);
     const kerbMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
-    const kerbL = new T.Mesh(ribbon(track, half - 0.2, half + 1.6, 0.05, { filter: isCorner, colorFn: kerbCol }), kerbMat);
-    const kerbR = new T.Mesh(ribbon(track, -half - 1.6, -half + 0.2, 0.05, { filter: isCorner, colorFn: kerbCol }), kerbMat);
+    const kerbL = new T.Mesh(ribbon(track, half - 0.2, half + 1.6, 0.05, { filter: isCorner, colorFn: kerbCol, hf: hK }), kerbMat);
+    const kerbR = new T.Mesh(ribbon(track, -half - 1.6, -half + 0.2, 0.05, { filter: isCorner, colorFn: kerbCol, hf: hK }), kerbMat);
     kerbL.receiveShadow = kerbR.receiveShadow = true; scene.add(kerbL, kerbR);
     // ---- الحواجز (تيك برو أزرق/أبيض + إعلانات) ----
     // لوحات الحواجز (كل 12م ثلاث لوحات): أخضر سعودي بالشعار · أبيض «ألعاب أيمن» · أحمر «AYMN GAMES»
@@ -457,15 +470,69 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(P - 2, 0, 4, h); ctx.fillRect(P * 2 - 2, 0, 4, h); ctx.fillRect(w - 4, 0, 4, h);
     }, true);
     const barrierMat = new T.MeshStandardMaterial({ map: barrierTex, roughness: 0.6, side: T.DoubleSide });
-    scene.add(new T.Mesh(wall(track, half + 9, 1.25, 2, 12, false), barrierMat), new T.Mesh(wall(track, -half - 9, 1.25, 2, 12, true), barrierMat));
+    scene.add(new T.Mesh(wall(track, half + 9, 1.25, 2, 12, false, hK), barrierMat), new T.Mesh(wall(track, -half - 9, 1.25, 2, 12, true, hK), barrierMat));
     // سياج فوق الحاجز
     const fenceTex = canvasTex(64, 64, (ctx, w, h) => {
         ctx.clearRect(0, 0, w, h); ctx.strokeStyle = 'rgba(200,205,210,.75)'; ctx.lineWidth = 2;
         for (let i = -w; i < w * 2; i += 12) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + h, h); ctx.moveTo(i + h, 0); ctx.lineTo(i, h); ctx.stroke(); }
     }, true);
     const fenceMat = new T.MeshBasicMaterial({ map: fenceTex, transparent: true, side: T.DoubleSide, depthWrite: false, alphaTest: 0.05 });
-    const fence = new T.Mesh(wall(track, half + 9.3, 4, 2), fenceMat); fence.position.y = 1.25; fence.geometry.scale(1, 0.7, 1);
+    const fence = new T.Mesh(wall(track, half + 9.3, 2.8, 2, 4, false, hK), fenceMat); fence.position.y = 1.25;
     scene.add(fence); decor.push(fence);
+
+    // ---- منصة القفزة: جدران خرسانية على الجنبين بشريط مضيء، وقوس «القفزة الكبرى» فوق الحافة، وأسهم تحذير ----
+    if (J) {
+        const k0 = Math.floor(J.up / track.step), k1 = Math.ceil((J.lip + JD) / track.step);
+        const skirtTex = canvasTex(256, 64, (ctx, w, h) => {
+            ctx.fillStyle = '#9a9aa2'; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 900; i++) { const v = 130 + Math.random() * 40; ctx.fillStyle = `rgba(${v},${v},${v + 6},.5)`; ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+            ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 0; x < w; x += 64) ctx.fillRect(x, 0, 2, h);
+        }, true);
+        const skirt = side => {
+            const pos = [], uv = [], idx = []; let vi = 0;
+            for (let k = k0; k <= k1; k++) {
+                const kk = k % track.count, hd = track.heading[kk], lx = Math.cos(hd), lz = -Math.sin(hd), o = side * (half + 9);
+                const x = track.x[kk] + lx * o, z = track.z[kk] + lz * o, y = hK(kk);
+                pos.push(x, -0.1, z, x, y, z); uv.push(k * track.step / 8, 0, k * track.step / 8, Math.max(0.05, y / 2));
+                if (vi) { const p = vi - 2; idx.push(p, vi, p + 1, p + 1, vi, vi + 1); }
+                vi += 2;
+            }
+            const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+            return g;
+        };
+        const skirtMat = new T.MeshStandardMaterial({ map: skirtTex, roughness: 0.95, side: T.DoubleSide });
+        [1, -1].forEach(sd => { const m = new T.Mesh(skirt(sd), skirtMat); m.castShadow = m.receiveShadow = true; scene.add(m); });
+        // شريط بنفسجي مضيء على طرف المنصة
+        const glow = new T.MeshBasicMaterial({ color: 0xa855f7 });
+        [1, -1].forEach(sd => scene.add(new T.Mesh(ribbon(track, sd * (half + 8.6), sd * (half + 9), 0.03, { filter: k => k >= k0 && k <= k1 && hK(k) > 0.15, hf: hK }), glow)));
+        // القوس فوق الحافة
+        const lp = trackPoint(J.lip - 2, 0), arch = new T.Group();
+        const archMat = new T.MeshStandardMaterial({ color: 0x1b1530, roughness: 0.4, metalness: 0.7 });
+        const top = J.h + 9.5;
+        arch.add(new T.Mesh(merge([
+            [new T.BoxGeometry(1.2, top, 1.2), M(half + 10.5, top / 2, 0)],
+            [new T.BoxGeometry(1.2, top, 1.2), M(-half - 10.5, top / 2, 0)],
+            [new T.BoxGeometry(track.width + 22, 2.4, 1.2), M(0, top - 1.2, 0)]
+        ]), archMat));
+        const archTex = canvasTex(1024, 112, (ctx, w, h) => {
+            const bg = ctx.createLinearGradient(0, 0, w, 0); bg.addColorStop(0, '#2e1065'); bg.addColorStop(0.5, '#7c3aed'); bg.addColorStop(1, '#2e1065');
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#facc15'; for (let x = -40; x < w; x += 56) { ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + 28, h); ctx.lineTo(x + 52, h - 14); ctx.lineTo(x + 24, h - 14); ctx.fill(); }
+            ctx.fillStyle = '#fff'; ctx.font = `800 64px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+            ctx.fillText('القفزة الكبرى', w / 2, h * 0.42);
+        });
+        [0.62, -0.62].forEach((zz, i) => { const b = new T.Mesh(new T.PlaneGeometry(track.width + 22, 2.4), new T.MeshBasicMaterial({ map: archTex })); b.position.set(0, top - 1.2, zz); if (i) b.rotation.y = Math.PI; arch.add(b); });
+        // الأعمدة واقفة على الأرض جنب المنصة، والعارضة فوق الحافة
+        arch.position.set(lp.x, 0, lp.z); arch.rotation.y = lp.heading + Math.PI;
+        scene.add(arch);
+        // أسهم صفراء على الطلعة
+        const chev = canvasTex(128, 128, (ctx, w, h) => { ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#facc15'; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(18 + i * 50, 20); ctx.lineTo(52 + i * 50, 64); ctx.lineTo(18 + i * 50, 108); ctx.lineTo(36 + i * 50, 108); ctx.lineTo(70 + i * 50, 64); ctx.lineTo(36 + i * 50, 20); ctx.fill(); } });
+        const chevMat = new T.MeshBasicMaterial({ map: chev, side: T.DoubleSide });
+        for (let d = J.up - 40; d < J.up + 30; d += 14) [1, -1].forEach(sd => {
+            const p = trackPoint(d, sd * (half + 8.2)), m = new T.Mesh(new T.PlaneGeometry(1.6, 1.6), chevMat);
+            m.position.set(p.x, roadH(d) + 1.4, p.z); m.rotation.y = p.heading + sd * Math.PI / 2; scene.add(m);
+        });
+    }
 
     // ---- خط البداية (رقعة شطرنج) + علامات الشبكة ----
     const p0 = trackPoint(0, 0);
@@ -574,61 +641,217 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         const water = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x3aa8e8, roughness: 0.25, metalness: 0.1, emissive: 0x0b4a7a, emissiveIntensity: 0.35, side: T.DoubleSide }));
         scene.add(water);
     }
-    // ---- الجبال البعيدة (بدون ضباب عشان تبان) ----
-    {
-        const green = [], snow = [];
-        let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 22; i++) {
-            const a = i / 22 * Math.PI * 2 + rnd() * 0.15, R0 = 1350 + rnd() * 350;
-            const r = 170 + rnd() * 160, h = 200 + rnd() * 260;
-            const x = Math.cos(a) * R0, z = -260 + Math.sin(a) * R0;
-            // قمة ثلجية بنفس ميلان الجبل (نفس الدوران ونفس النسبة)
-            const ry = rnd() * 3, f = 0.3 + rnd() * 0.12;
-            green.push([new T.ConeGeometry(r, h, 7), M(x, h / 2 - 5, z, 0, ry, 0)]);
-            snow.push([new T.ConeGeometry(r * f * 1.03, h * f, 7), M(x, h - 5 - h * f / 2 + 0.5, z, 0, ry, 0)]);
-        }
-        scene.add(new T.Mesh(merge(green), new T.MeshLambertMaterial({ color: 0x8fa8bf, flatShading: true, fog: false })));
-        if (snow.length) scene.add(new T.Mesh(merge(snow), new T.MeshLambertMaterial({ color: 0xf4f8fb, flatShading: true, fog: false })));
+    // ---- التضاريس: أرض بارتفاعات (مسطحة جنب المضمار، تلال ووديان أبعد، وسلاسل جبال بقمم ثلجية بالأفق) ----
+    // الألوان من الارتفاع والميلان: عشب مقصوص قرب المضمار، عشب ومراعي، غابات، صخر، ثلج، ورمل على ضفاف النهر.
+    const hash2 = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const vnoise = (x, y) => {
+        const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+        const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+    const fbm = (x, y, o = 5) => { let t = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { t += a * vnoise(x * f, y * f); f *= 2.03; a *= 0.5; } return t; };
+    const ridge = (x, y) => { let t = 0, a = 0.5, f = 1; for (let i = 0; i < 5; i++) { t += a * (1 - Math.abs(vnoise(x * f, y * f) * 2 - 1)) ** 2; f *= 2.1; a *= 0.5; } return t; };
+    const TC = -260;   // مركز الحلبة تقريباً (z)
+    // مسافة كل نقطة عن المضمار (شبكة خشنة كل 25 متر، تُقرأ بالاستيفاء)
+    const DG = 25, DX0 = -1600, DZ0 = TC - 1600, DN = Math.ceil(3200 / DG) + 1, distGrid = new Float32Array(DN * DN);
+    for (let gi = 0; gi < DN; gi++) for (let gj = 0; gj < DN; gj++) {
+        const x = DX0 + gi * DG, z = DZ0 + gj * DG; let best = Infinity;
+        for (let k = 0; k < track.count; k += 4) { const dx = track.x[k] - x, dz = track.z[k] - z, q = dx * dx + dz * dz; if (q < best) best = q; }
+        distGrid[gi * DN + gj] = Math.sqrt(best);
     }
-    // ---- تلال خضراء قريبة (بين المضمار والجبال) ----
+    function trackDist(x, z) {
+        const fx = (x - DX0) / DG, fz = (z - DZ0) / DG;
+        if (fx < 0 || fz < 0 || fx >= DN - 1 || fz >= DN - 1) return 2000;
+        const i0 = Math.floor(fx), j0 = Math.floor(fz), u = fx - i0, v = fz - j0, A = distGrid[i0 * DN + j0], B = distGrid[(i0 + 1) * DN + j0], C = distGrid[i0 * DN + j0 + 1], D = distGrid[(i0 + 1) * DN + j0 + 1];
+        return A + (B - A) * u + (C - A) * v + (A - B - C + D) * u * v;
+    }
+    const riverD = (x, z) => Math.abs(z - riverZ(x));
+    function terrainH(x, z) {
+        const rr = Math.hypot(x, z - TC);
+        let h = (fbm(x / 380, z / 380) - 0.3) * 75 + (fbm(x / 120 + 7, z / 120 - 3, 3) - 0.5) * 14;
+        h = Math.max(h, 0) * sm(clamp01((trackDist(x, z) - 55) / 240)) * sm(clamp01((riverD(x, z) - 32) / 110));
+        h += sm(clamp01((rr - 950) / 900)) * (90 + ridge(x / 520, z / 520) * 520);
+        if (riverD(x, z) < 26) h = -1.4;
+        return h;
+    }
     {
-        const hills = [];
-        let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 16; i++) {
-            const a = i / 16 * Math.PI * 2 + rnd() * 0.2, R0 = 880 + rnd() * 220, r = 140 + rnd() * 120;
-            hills.push([new T.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(Math.cos(a) * R0, -4, -260 + Math.sin(a) * R0, 0, 0, 0, 1, 0.35 + rnd() * 0.25, 1)]);
+        const SZ = 5600, SEG = 224, step = SZ / SEG, cnt = SEG + 1;
+        const pos = new Float32Array(cnt * cnt * 3), col = new Float32Array(cnt * cnt * 3), uv = new Float32Array(cnt * cnt * 2), idx = [];
+        const H = new Float32Array(cnt * cnt);
+        for (let i = 0; i < cnt; i++) for (let j = 0; j < cnt; j++) H[i * cnt + j] = terrainH(-SZ / 2 + i * step, TC - SZ / 2 + j * step);
+        const mown = new T.Color(0x5fbf45), grass = new T.Color(0x6cae45), dry = new T.Color(0xa3b25a), forest = new T.Color(0x3d7a36),
+            rock = new T.Color(0x857d73), rockD = new T.Color(0x5f5a55), snow = new T.Color(0xf4f8fb), sand = new T.Color(0xd9c99b), haze = new T.Color(0xb7cde0), c = new T.Color();
+        for (let i = 0; i < cnt; i++) for (let j = 0; j < cnt; j++) {
+            const n = i * cnt + j, x = -SZ / 2 + i * step, z = TC - SZ / 2 + j * step, h = H[n];
+            pos[n * 3] = x; pos[n * 3 + 1] = h - 0.06; pos[n * 3 + 2] = z;
+            uv[n * 2] = x / 48; uv[n * 2 + 1] = z / 48;
+            const sx = (H[Math.min(cnt - 1, i + 1) * cnt + j] - H[Math.max(0, i - 1) * cnt + j]) / (2 * step), sz = (H[i * cnt + Math.min(cnt - 1, j + 1)] - H[i * cnt + Math.max(0, j - 1)]) / (2 * step);
+            const slope = Math.hypot(sx, sz), td = trackDist(x, z), rd = riverD(x, z);
+            c.copy(grass).lerp(dry, sm(clamp01((fbm(x / 160, z / 160, 3) - 0.45) * 4)));
+            c.lerp(mown, 1 - sm(clamp01((td - 40) / 60)));
+            c.lerp(forest, sm(clamp01((h - 25) / 60)) * 0.85);
+            c.lerp(Math.random() < 0.5 ? rock : rockD, sm(clamp01((slope - 0.45) / 0.35)) + sm(clamp01((h - 230) / 120)) * 0.7);
+            c.lerp(snow, sm(clamp01((h - 330 + fbm(x / 90, z / 90, 3) * 60) / 50)) * (1 - sm(clamp01((slope - 1.1) / 0.5)) * 0.5));
+            c.lerp(sand, 1 - sm(clamp01((rd - 26) / 16)));
+            c.lerp(haze, sm(clamp01((Math.hypot(x, z - TC) - 1000) / 1600)) * 0.3);   // ضباب جوي على البعيد
+            col[n * 3] = c.r; col[n * 3 + 1] = c.g; col[n * 3 + 2] = c.b;
+            if (i && j) { const a = (i - 1) * cnt + (j - 1), b = i * cnt + (j - 1), d = (i - 1) * cnt + j; idx.push(a, d, b, b, d, n); }
         }
-        const hm = new T.Mesh(merge(hills), new T.MeshLambertMaterial({ color: 0x6cbf55, flatShading: true }));
-        scene.add(hm);
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals();
+        const n0 = g.attributes.normal; let up = 0; for (let q = 0; q < n0.count; q += 97) up += n0.getY(q);
+        if (up < 0) { const ix = g.index.array; for (let q = 0; q < ix.length; q += 3) { const t = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = t; } g.computeVertexNormals(); }
+        const terrain = new T.Mesh(g, new T.MeshStandardMaterial({ map: grassTex, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }));
+        terrain.receiveShadow = true; scene.add(terrain);
+    }
+    // ---- السماء: قبة متدرّجة (أزرق غامق فوق، فاتح دافي عند الأفق وجهة الشمس) + هالة الشمس + غيوم ----
+    const sunDir = new T.Vector3(80, 140, 60).normalize();
+    let tickFlags = () => {};
+    const skyDome = (() => {
+        const g = new T.SphereGeometry(4200, 48, 24), p = g.attributes.position, col = [], c = new T.Color(), v = new T.Vector3();
+        const zen = new T.Color(0x2a6fd6), mid = new T.Color(0x7fbcf2), hor = new T.Color(0xd9ecfa), warm = new T.Color(0xfff1d6);
+        for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).normalize();
+            const e = Math.max(0, v.y);
+            c.copy(hor).lerp(mid, sm(clamp01(e / 0.25))).lerp(zen, sm(clamp01((e - 0.2) / 0.7)));
+            c.lerp(warm, Math.pow(Math.max(0, v.dot(sunDir)), 6) * 0.7);
+            if (v.y < 0) c.copy(hor);
+            col.push(c.r, c.g, c.b);
+        }
+        g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+        const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+        m.renderOrder = -10; scene.add(m); return m;
+    })();
+    const glowTex = canvasTex(128, 128, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+        g.addColorStop(0, 'rgba(255,255,245,1)'); g.addColorStop(0.12, 'rgba(255,248,220,.95)'); g.addColorStop(0.35, 'rgba(255,236,190,.28)'); g.addColorStop(1, 'rgba(255,236,190,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+    const sunSprite = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
+    sunSprite.scale.setScalar(1300); sunSprite.renderOrder = -9; scene.add(sunSprite);
+    const cloudTex = canvasTex(256, 128, (ctx, w, h) => {
+        for (let i = 0; i < 26; i++) {
+            const x = w * (0.18 + Math.random() * 0.64), y = h * (0.45 + Math.random() * 0.25), r = 16 + Math.random() * 30;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        const sh = ctx.createLinearGradient(0, 0, 0, h); sh.addColorStop(0.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(120,140,170,.35)');
+        ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = sh; ctx.fillRect(0, 0, w, h);
+    });
+    const clouds = [];
+    {
+        let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 26; i++) {
+            const sp = new T.Sprite(new T.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.75 + rnd() * 0.25 }));
+            const a = rnd() * Math.PI * 2, R0 = 700 + rnd() * 1500, w = 320 + rnd() * 420;
+            sp.position.set(Math.cos(a) * R0, 280 + rnd() * 320, TC + Math.sin(a) * R0); sp.scale.set(w, w * 0.42, 1);
+            sp.renderOrder = -8; scene.add(sp); clouds.push(sp); decor.push(sp);
+        }
+    }
+    function tickSky(dt) {
+        if (qName !== 'light') tickFlags(performance.now() / 1000);
+        skyDome.position.copy(camera.position);
+        sunSprite.position.copy(camera.position).addScaledVector(sunDir, 3800);
+        for (const c of clouds) { c.position.x += dt * 2.2; if (c.position.x > 2300) c.position.x -= 4600; }
     }
     // ---- الأشجار (Instanced): صنوبر + أشجار مزهرة ملوّنة ----
     {
         const pts = [];
         let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        for (let tries = 0; pts.length < 420 && tries < 9000; tries++) {
-            const x = -900 + rnd() * 1800, z = -850 + rnd() * 1250;
+        // أكثر وأكثف على التلال (غابات)، وقليلة بالسهل قرب المضمار
+        for (let tries = 0; pts.length < 1100 && tries < 16000; tries++) {
+            const x = -1300 + rnd() * 2600, z = TC - 1050 + rnd() * 1900;
             if (Math.abs(z - riverZ(x)) < 40) continue;
-            let near = Infinity;
-            for (let k = 0; k < track.count; k += 6) near = Math.min(near, Math.hypot(track.x[k] - x, track.z[k] - z));
-            if (near > 48 && !(Math.abs(z) < 70 && x > -320 && x < 360)) pts.push([x, z, 0.7 + rnd() * 0.7, rnd()]);
+            const near = trackDist(x, z);
+            if (near < 140 && rnd() < 0.45) continue;
+            if (near > 48 && !(Math.abs(z) < 70 && x > -320 && x < 360)) { const y = terrainH(x, z); if (y >= 0 && y < 120) pts.push([x, z, 0.7 + rnd() * 0.7, rnd(), y]); }
         }
         const pines = pts.filter(p => p[3] < 0.4), round = pts.filter(p => p[3] >= 0.4);
         const trunks = new T.InstancedMesh(new T.CylinderGeometry(0.4, 0.55, 3, 5), new T.MeshStandardMaterial({ color: 0x6b4426 }), pts.length);
         const tops = new T.InstancedMesh(new T.ConeGeometry(3.4, 9, 7), new T.MeshStandardMaterial({ color: 0x2f8a3a, flatShading: true }), Math.max(1, pines.length));
         // ثلج على رؤوس الصنوبر
-        const snowTips = new T.InstancedMesh(new T.ConeGeometry(1.45, 3.0, 7), new T.MeshStandardMaterial({ color: 0xf7fbff, flatShading: true }), Math.max(1, pines.length));
+        const snowy = pines.filter(p => p[4] > 70);   // الثلج على رؤوس الصنوبر العالية بس
+        const snowTips = new T.InstancedMesh(new T.ConeGeometry(1.45, 3.0, 7), new T.MeshStandardMaterial({ color: 0xf7fbff, flatShading: true }), Math.max(1, snowy.length));
         const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(3.6, 0), new T.MeshStandardMaterial({ color: 0xffffff, flatShading: true }), Math.max(1, round.length));
         const CROWN = [0xf9a8d4, 0xf472b6, 0xfbcfe8, 0x4ade80, 0x22c55e, 0xf9a8d4, 0xfb923c];
         const col = new T.Color();
-        pts.forEach(([x, z, s], i) => trunks.setMatrixAt(i, M(x, 1.5 * s, z, 0, 0, 0, s, s, s)));
-        pines.forEach(([x, z, s], i) => { tops.setMatrixAt(i, M(x, 7.5 * s, z, 0, i, 0, s, s, s)); snowTips.setMatrixAt(i, M(x, 10.6 * s, z, 0, i, 0, s, s, s)); });
-        round.forEach(([x, z, s, r], i) => {
-            crowns.setMatrixAt(i, M(x, 5.6 * s, z, 0, i, 0, s, s * 0.9, s));
+        pts.forEach(([x, z, s, , y], i) => trunks.setMatrixAt(i, M(x, y + 1.5 * s, z, 0, 0, 0, s, s, s)));
+        pines.forEach(([x, z, s, , y], i) => tops.setMatrixAt(i, M(x, y + 7.5 * s, z, 0, i, 0, s, s, s)));
+        snowy.forEach(([x, z, s, , y], i) => snowTips.setMatrixAt(i, M(x, y + 10.6 * s, z, 0, i, 0, s, s, s)));
+        round.forEach(([x, z, s, r, y], i) => {
+            crowns.setMatrixAt(i, M(x, y + 5.6 * s, z, 0, i, 0, s, s * 0.9, s));
             crowns.setColorAt(i, col.setHex(CROWN[Math.floor(r * 1000) % CROWN.length]));
         });
-        tops.count = snowTips.count = pines.length; crowns.count = round.length;
+        tops.count = pines.length; snowTips.count = snowy.length; crowns.count = round.length;
         scene.add(trunks, tops, snowTips, crowns);
         decor.push(trunks, tops, snowTips, crowns);
+    }
+
+    // ---- تفاصيل جنب المضمار: إطارات بالمنعطفات، أعلام، لوحات إعلانية كبيرة، وأبراج إضاءة ----
+    {
+        // جدار إطارات ملوّنة قدام الحاجز بالمنعطفات
+        const tp = [];
+        for (let k = 0; k < track.count; k += 2) {
+            if (!isCorner(k)) continue;
+            const sd = track.curvature[k] > 0 ? -1 : 1, hd = track.heading[k], lx = Math.cos(hd), lz = -Math.sin(hd), o = sd * (half + 8.3);
+            tp.push([track.x[k] + lx * o, track.z[k] + lz * o, hK(k), k]);
+        }
+        const tyres = new T.InstancedMesh(new T.CylinderGeometry(0.45, 0.45, 1.05, 10), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), Math.max(1, tp.length));
+        const tc = [new T.Color(0x1c1c22), new T.Color(0x7c3aed), new T.Color(0x1c1c22), new T.Color(0xf2f2f2)];
+        tp.forEach(([x, z, y, k], i) => { tyres.setMatrixAt(i, M(x, y + 0.52, z)); tyres.setColorAt(i, tc[Math.floor(k / 2) % tc.length]); });
+        tyres.count = tp.length; tyres.castShadow = true; scene.add(tyres);
+        // أعلام على سواري خلف الحاجز (السعودية · بنفسجي أيمن · أبيض)
+        const flagTex = [
+            canvasTex(96, 64, (ctx, w, h) => { ctx.fillStyle = '#006c35'; ctx.fillRect(0, 0, w, h); drawSaudiEmblem(ctx, w / 2, h * 0.52, 0.32, '#fff'); }),
+            canvasTex(96, 64, (ctx, w, h) => { const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#6d28d9'); g.addColorStop(1, '#a855f7'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }),
+            canvasTex(96, 64, (ctx, w, h) => { ctx.fillStyle = '#f7f7f5'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#7c3aed'; ctx.fillRect(0, h - 10, w, 10); })
+        ];
+        const poleParts = [], flags = [];
+        for (let d = 0, n = 0; d < LEN; d += 38, n++) {
+            const sd = n % 2 ? 1 : -1, p = trackPoint(d, sd * (half + 12));
+            if (Math.abs(p.z) < 80 && p.x > -330 && p.x < 380) continue;   // المستقيم الرئيسي فيه المدرجات والصيانة
+            poleParts.push([new T.CylinderGeometry(0.08, 0.1, 9, 6), M(p.x, 4.5, p.z)]);
+            const f = new T.Mesh(new T.PlaneGeometry(3, 2, 6, 1), new T.MeshStandardMaterial({ map: flagTex[n % 3], side: T.DoubleSide, roughness: 0.8 }));
+            f.geometry.translate(1.5, 0, 0); f.position.set(p.x, 7.9, p.z); f.rotation.y = p.heading + Math.PI / 2; f.userData.ph = n;
+            scene.add(f); flags.push(f); decor.push(f);
+        }
+        const poles = new T.Mesh(merge(poleParts), new T.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.6, roughness: 0.4 }));
+        scene.add(poles); decor.push(poles);
+        // ترفرف: موجة على طول العلم
+        const fpos = flags.map(f => f.geometry.attributes.position.array.slice());
+        tickFlags = t => flags.forEach((f, i) => {
+            const a = f.geometry.attributes.position, b = fpos[i];
+            for (let v = 0; v < a.count; v++) { const x = b[v * 3]; a.array[v * 3 + 2] = Math.sin(t * 5 + x * 1.6 + f.userData.ph) * 0.18 * (x / 3); }
+            a.needsUpdate = true;
+        });
+        // لوحات إعلانية كبيرة على أعمدة بخارج المنعطفات
+        const boardTex = canvasTex(1024, 320, (ctx, w, h) => {
+            const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#1a0b3d'); g.addColorStop(1, '#6d28d9'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
+            ctx.fillStyle = '#fff'; ctx.font = `800 120px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+            ctx.fillText('ألعاب أيمن', w / 2, h * 0.42);
+            ctx.fillStyle = '#facc15'; ctx.font = `700 54px ${FONT}`; ctx.fillText('AYMN GAMES', w / 2, h * 0.8);
+        });
+        const frameMat = new T.MeshStandardMaterial({ color: 0x2a2a33, metalness: 0.6, roughness: 0.45 });
+        const boardMat = new T.MeshBasicMaterial({ map: boardTex, side: T.DoubleSide });
+        const frames = [];
+        for (let i = 0; i < 14; i += 2) {
+            const k0 = Math.floor(i * track.count / 14), sd = track.curvature[k0] > 0 ? -1 : 1, d = k0 * track.step + 25;
+            const p = trackPoint(d, sd * (half + 22)), c0 = trackPoint(d, 0), fx = Math.sin(p.heading), fz = Math.cos(p.heading);
+            frames.push([new T.BoxGeometry(0.5, 9, 0.5), M(p.x + fx * 5, 4.5, p.z + fz * 5)], [new T.BoxGeometry(0.5, 9, 0.5), M(p.x - fx * 5, 4.5, p.z - fz * 5)]);
+            const bd = new T.Mesh(new T.PlaneGeometry(14, 4.4), boardMat); bd.position.set(p.x, 8.2, p.z); bd.lookAt(c0.x, 8.2, c0.z);
+            scene.add(bd); decor.push(bd);
+        }
+        if (frames.length) { const fm = new T.Mesh(merge(frames), frameMat); scene.add(fm); decor.push(fm); }
+        // أبراج إضاءة خلف المدرجات
+        const towerParts = [], lampParts = [];
+        [-180, -20, 140].forEach(d => {
+            const p = trackPoint(d, -half - 52);
+            towerParts.push([new T.CylinderGeometry(0.5, 0.8, 34, 8), M(p.x, 17, p.z)]);
+            lampParts.push([new T.BoxGeometry(7, 3.2, 0.6), M(p.x, 34.5, p.z, 0, p.heading, 0)]);
+        });
+        scene.add(new T.Mesh(merge(towerParts), frameMat), new T.Mesh(merge(lampParts), new T.MeshStandardMaterial({ color: 0xfff7e0, emissive: 0xfff2c8, emissiveIntensity: 1.4 })));
     }
 
     // ---- لقطة «المضمار كامل» ----
@@ -661,7 +884,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         s.visible = false; scene.add(s); parts.push({ s, v: new T.Vector3(), life: 0, max: 1 });
     }
     let partIdx = 0;
-    const BURST = { tap: [0xff3b6b, 8], nitro: [0x22d3ee, 16], shield: [0x38bdf8, 22], portal: [0xa855f7, 34], shuttle: [0xf97316, 26], rocket: [0xef4444, 14], lightning: [0xeab308, 14], hit: [0xef4444, 22], win: [0xffd400, 60] };
+    const BURST = { tap: [0xff3b6b, 8], nitro: [0x22d3ee, 16], shield: [0x38bdf8, 22], portal: [0xa855f7, 34], shuttle: [0xf97316, 26], rocket: [0xef4444, 14], lightning: [0xeab308, 14], hit: [0xef4444, 22], win: [0xffd400, 60], land: [0xffc46b, 18] };
 
     // ---- دبابيس اللاعبين (HTML فوق المشهد) ----
     // صور حسابات تيك توك ما تنرسم داخل WebGL (سيرفر الصور ما يسمح — CORS)، فالدبوس <img> عادي
@@ -726,7 +949,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
     const camPos = new T.Vector3(0, 60, 120), camLook = new T.Vector3();
     let camFov = 55, orbitT = 0, lastMode = '', lastFocus = null;
     // اللقطة الحالية: وقتها من أول القطع، وجهتها، ونقطة الكاميرا الأرضية الثابتة (لقطة low)
-    let shotT = 0, shotSide = 1, lowAnchor = null, qName = quality;
+    let shotT = 0, shotSide = 1, lowAnchor = null, qName = quality, landKick = 0;
 
     // ---- طبقة السرعة السينمائية (فوق الثري دي، تحت الدبابيس): خطوط سرعة، تعتيم الأطراف، وغمضة القطع ----
     const fxCv = document.createElement('canvas');
@@ -792,7 +1015,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         list.forEach(c => {
             let o = cars.get(c.id);
             if (o && (o.data.number !== c.number || o.data.color !== c.color)) { scene.remove(o.group); disposeCar(o); if (o.pinEl) o.pinEl.d.remove(); cars.delete(c.id); o = null; }
-            if (!o) { o = buildCar({ ...c }); cars.set(c.id, o); scene.add(o.group); }
+            if (!o) { o = buildCar({ ...c }); o.group.rotation.order = 'YXZ'; cars.set(c.id, o); scene.add(o.group); }
             if (!o.pinEl || o.data.avatar !== c.avatar || o.data.name !== c.name) { if (o.pinEl) o.pinEl.d.remove(); o.data.avatar = c.avatar; o.data.name = c.name; o.pinEl = makePinEl(o.data); }
         });
     }
@@ -805,7 +1028,13 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         for (const s of states) {
             const o = cars.get(s.id); if (!o) continue;
             const g = o.group;
-            g.position.set(s.x, 0, s.z);
+            // الارتفاع وميلان المقدمة على الطلعة وبالطيران، وشرار وهزّة لحظة الهبوط
+            const y = carH(s.d), air = y - roadH(s.d) > 0.05;
+            g.position.set(s.x, y, s.z);
+            const pitch = -Math.atan((carH(s.d + 1.5) - carH(s.d - 1.5)) / 3);
+            g.rotation.x += (pitch - g.rotation.x) * (1 - Math.exp(-dt * (air ? 4 : 14)));
+            if (o.air && !air) { burst(s.id, 'land'); if (s.id === focusId) landKick = 1; }
+            o.air = air;
             // دوران سلس حول الاتجاه
             let dh = s.heading - g.rotation.y; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
             g.rotation.y += dh * (1 - Math.exp(-dt * 12));
@@ -894,42 +1123,48 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
                 // مطاردة منخفضة قريبة: الأسفلت يركض تحت الكاميرا، والعدسة تتسع مع السرعة
                 const push = Math.max(0, 1 - shotT / 1.2);
                 const b = trackPoint(d0 - 6.2 - feel * 1.2 - push * 2.5, ln * 0.85), f = trackPoint(d0 + 22, ln * 0.5);
-                targetPos = new T.Vector3(b.x, 1.75 + push * 0.5, b.z); targetLook = new T.Vector3(f.x, 0.8, f.z);
+                const cy = g.position.y;
+                targetPos = new T.Vector3(b.x, cy + 1.75 + push * 0.5, b.z); targetLook = new T.Vector3(f.x, cy + 0.8, f.z);
                 fov = 56 + feel * 14;
             } else if (d0 != null && camMode === 'front') {
                 // قدّام السيارة تلتفت عليها، والسيارة تقرّب من العدسة شوي شوي
-                const a = trackPoint(d0 + Math.max(7.5, 12.5 - shotT * 1.1), ln + shotSide * 1.2);
-                targetPos = new T.Vector3(a.x, 1.05, a.z); targetLook = g.position.clone().setY(0.75);
+                const da = d0 + Math.max(7.5, 12.5 - shotT * 1.1), a = trackPoint(da, ln + shotSide * 1.2);
+                targetPos = new T.Vector3(a.x, carH(da) + 1.05, a.z); targetLook = g.position.clone().setY(g.position.y + 0.75);
                 fov = 44;
             } else if (d0 != null && camMode === 'side') {
                 // موازية بعدسة مقرّبة (تيلي): الخلفية تطير خلف السيارة، والكاميرا تنزلق من ورا لقدّام
-                const a = trackPoint(d0 - 4 + shotT * 1.8, ln + shotSide * 10);
-                targetPos = new T.Vector3(a.x, 1.35, a.z); targetLook = g.position.clone().setY(0.8);
+                const da = d0 - 4 + shotT * 1.8, a = trackPoint(da, ln + shotSide * 10);
+                targetPos = new T.Vector3(a.x, carH(da) + 1.35, a.z); targetLook = g.position.clone().setY(g.position.y + 0.8);
                 fov = 30;
             } else if (d0 != null && camMode === 'low') {
                 // كاميرا أرضية ثابتة على طرف المضمار قدّام السيارة: تلتفت معها وهي تمر جنبها
-                if (!lowAnchor) { const a = trackPoint(d0 + 10 + Math.max(20, Math.min(42, (g.userData.speed || 30) * 1.3)), shotSide * (half + 2.5)); lowAnchor = new T.Vector3(a.x, 0.55, a.z); }
-                targetPos = lowAnchor.clone(); targetLook = g.position.clone().setY(0.7);
+                if (!lowAnchor) { const da = d0 + 10 + Math.max(20, Math.min(42, (g.userData.speed || 30) * 1.3)), a = trackPoint(da, shotSide * (half + 2.5)); lowAnchor = new T.Vector3(a.x, roadH(da) + 0.55, a.z); }
+                targetPos = lowAnchor.clone(); targetLook = g.position.clone().setY(g.position.y + 0.7);
                 fov = Math.max(26, Math.min(58, 900 / Math.max(14, lowAnchor.distanceTo(g.position))));
+            } else if (d0 != null && camMode === 'jump' && J) {
+                // لقطة القفزة: كاميرا ثابتة على طرف المنصة بعد الحافة (أعلى من الطلعة — المدرجات والصيانة على الجنبين)، تلتفت مع السيارة من الطلعة لين تنزل
+                if (!lowAnchor) { const a = trackPoint(J.lip + 10, shotSide * (half + 6.5)); lowAnchor = new T.Vector3(a.x, roadH(J.lip + 10) + 5.5, a.z); }
+                targetPos = lowAnchor.clone(); targetLook = g.position.clone().setY(g.position.y + 1);
+                fov = Math.max(24, Math.min(60, 1100 / Math.max(14, lowAnchor.distanceTo(g.position))));
             } else if (camMode === 'heli') {
                 // جوية منخفضة تدور حول السيارة
                 const ang = shotSide * shotT * 0.32 + (shotSide > 0 ? 2.3 : 3.9) + g.rotation.y;
                 targetPos = g.position.clone().add(new T.Vector3(Math.sin(ang) * 24, 11 - Math.min(4, shotT * 0.7), Math.cos(ang) * 24));
-                targetLook = g.position.clone().addScaledVector(fwd, 6).setY(0.6);
+                targetLook = g.position.clone().addScaledVector(fwd, 6).setY(g.position.y + 0.6);
                 fov = 50;
             } else if (camMode === 'tv') {
                 // خلف السيارة على مسار المضمار نفسه (ما تطلع الكاميرا برا الحواجز بالمنعطفات)
                 if (d0 != null) {
                     const b = trackPoint(d0 - 12 - spd * 0.04, ln * 0.5), f = trackPoint(d0 + 16, ln * 0.5);
-                    targetPos = new T.Vector3(b.x, 4.4, b.z); targetLook = new T.Vector3(f.x, 1, f.z);
+                    targetPos = new T.Vector3(b.x, carH(d0 - 12 - spd * 0.04) + 4.4, b.z); targetLook = new T.Vector3(f.x, g.position.y + 1, f.z);
                 } else {
                     targetPos = g.position.clone().addScaledVector(fwd, -14).setY(6);
                     targetLook = g.position.clone().addScaledVector(fwd, 12).setY(1);
                 }
                 fov = 56 + Math.min(12, spd * 0.12);
             } else if (camMode === 'onboard') {
-                targetPos = g.position.clone().addScaledVector(fwd, 0.15).setY(1.22);
-                targetLook = g.position.clone().addScaledVector(fwd, 20).setY(1.0);
+                targetPos = g.position.clone().addScaledVector(fwd, 0.15).setY(g.position.y + 1.22);
+                targetLook = g.position.clone().addScaledVector(fwd, 20).setY((d0 != null ? carH(d0 + 20) : 0) + 1.0);
                 fov = 72 + Math.min(10, spd * 0.12);
             } else if (camMode === 'heli') {
                 targetPos = g.position.clone().addScaledVector(fwd, -45).setY(55);
@@ -939,25 +1174,26 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
                 let best = trackCams[0], bd = Infinity;
                 for (const c of trackCams) { const d = c.pos.distanceTo(g.position); if (d < bd) { bd = d; best = c; } }
                 targetPos = best.pos.clone();
-                targetLook = g.position.clone().setY(0.9);
+                targetLook = g.position.clone().setY(g.position.y + 0.9);
                 fov = Math.max(12, Math.min(55, 1400 / Math.max(bd, 10)));
             }
         }
         // اللقطات السينمائية محسوبة من مسار السيارة نفسه (ناعم أصلاً)، فتلتصق فيها بدون تأخير — ما تتخلّف الكاميرا عن السيارة السريعة
         if (tight) { camPos.copy(targetPos); camLook.copy(targetLook); }
-        else if (jump || camMode === 'trackside' || camMode === 'low') { if (jump) camPos.copy(targetPos); else camPos.lerp(targetPos, 1 - Math.exp(-dt * 20)); camLook.copy(targetLook); }
+        else if (jump || camMode === 'trackside' || camMode === 'low' || camMode === 'jump') { if (jump) camPos.copy(targetPos); else camPos.lerp(targetPos, 1 - Math.exp(-dt * 20)); camLook.copy(targetLook); }
         else { camPos.lerp(targetPos, k); camLook.lerp(targetLook, camMode === 'onboard' ? k : 1 - Math.exp(-dt * 8)); }
         camFov += (fov - camFov) * (jump ? 1 : 1 - Math.exp(-dt * 3));
         // لقطة المضمار كامل بعيدة: نشيل الضباب عشان الحلبة كلها تبان
-        scene.fog.near = camMode === 'track' ? 3000 : 400; scene.fog.far = camMode === 'track' ? 6000 : fogFar;
+        scene.fog.near = camMode === 'track' ? 3000 : 500; scene.fog.far = camMode === 'track' ? 6000 : fogFar;
         const nearWant = camMode === 'onboard' ? 0.1 : 0.5;
         if (camera.near !== nearWant) { camera.near = nearWant; camera.updateProjectionMatrix(); }
         camera.position.copy(camPos);
         if (camMode === 'onboard' && o) camera.position.y += Math.sin(performance.now() / 30) * 0.008 * Math.min(1, (o.group.userData.speed || 0) / 40);
         // اهتزاز خفيف مع السرعة (المطاردة والأرضية لما تمر السيارة جنبها)
-        if (o && phase === 'race' && (camMode === 'chase' || camMode === 'low' || camMode === 'onboard')) {
-            const t = performance.now() / 1000, near = camMode === 'low' ? Math.max(0, 1 - camPos.distanceTo(o.group.position) / 25) : 1;
-            const a = feelOf(o) * near * (camMode === 'onboard' ? 0.012 : 0.05);
+        landKick = Math.max(0, landKick - dt * 2.5);
+        if (o && phase === 'race' && (camMode === 'chase' || camMode === 'low' || camMode === 'onboard' || landKick > 0)) {
+            const t = performance.now() / 1000, near = camMode === 'low' || camMode === 'jump' ? Math.max(0, 1 - camPos.distanceTo(o.group.position) / 25) : 1;
+            const a = feelOf(o) * near * (camMode === 'onboard' ? 0.012 : 0.05) + landKick * 0.12;
             camera.position.x += (Math.sin(t * 37) + Math.sin(t * 23.3)) * a; camera.position.y += (Math.sin(t * 41.7) + Math.sin(t * 29)) * a;
         }
         camera.lookAt(camLook);
@@ -967,13 +1203,13 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         sun.target.position.copy(focusP); sun.position.copy(focusP).add(new T.Vector3(60, 120, 40));
     }
 
-    let fogFar = 1500;
+    let fogFar = 3400;
     // ---- وضع الرسوم (خفيف / متوازن / سينمائي) — يتغير وقت السباق بدون إعادة تحميل ----
     function setQuality(q) {
         const Q = {
-            light: { pr: 0.75, shadow: false, map: 512, decor: false, fogFar: 1100 },
-            balanced: { pr: 1, shadow: true, map: 1024, decor: true, fogFar: 1500 },
-            cinematic: { pr: 2, shadow: true, map: 2048, decor: true, fogFar: 2000 }
+            light: { pr: 0.75, shadow: false, map: 512, decor: false, fogFar: 2800 },
+            balanced: { pr: 1, shadow: true, map: 1024, decor: true, fogFar: 3400 },
+            cinematic: { pr: 2, shadow: true, map: 2048, decor: true, fogFar: 3800 }
         }[q] || null;
         if (!Q) return;
         qName = q;
@@ -1312,7 +1548,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         for (const [id, o] of cars) o.group.visible = ids.has(id);
         const chars = top.map((c, i) => {
             const o = cars.get(c.id), cp = trackPoint(D_CAR, CAR_LANE[i]);
-            o.group.position.set(cp.x, 0, cp.z); o.group.rotation.y = cp.heading;
+            o.group.position.set(cp.x, 0, cp.z); o.group.rotation.y = cp.heading; o.group.rotation.x = 0;
             o.flame.visible = o.ring.visible = o.dome.visible = false; o.helmet.visible = false;
             const lk = c.characterLook, kind = lk && (lk.girl === 0 || lk.girl === 1) ? (lk.girl ? 'girl' : 'boy') : c.character === 'boy' ? 'boy' : c.character === 'girl' ? 'girl' : (hashId(c.id) % 2 ? 'boy' : 'girl');
             const rig = VRM.makeVrmRig(vrmModels[kind], { n: hashId(c.id), look: lk || null });   // شكل اللاعب من البروفايل، وإلا شكل ثابت من id
@@ -1479,6 +1715,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced' }) {
         const dt = Math.min(clock.getDelta(), 0.05);
         if (cer) { tickCeremony(dt); tickParts(dt); ceremonyCamera(dt); }
         else { applyStates(dt); sparks(dt); tickParts(dt); camera_(dt); }
+        tickSky(dt);
         updatePins();
         r.render(scene, camera);
         drawFx(dt);
