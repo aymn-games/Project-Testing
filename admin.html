@@ -754,6 +754,33 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           </div>
           </div>
           </sc-if>
+          <sc-if value="{{ ct.hourly }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
+            <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
+              <span style="font-weight:600">كود إطار كل ساعة بث</span>
+              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل ساعة بث كاملة (وقت المباريات المكتملة، نفس ساعات البث الرسمية) يطلع للستريمر المشترك كود إطار مجاني — يوم التجربة ما ينحسب. يطلع له إشعار بصفحة اللعبة، ويلقاه ببروفايله (الإطارات والجوائز ← أكواد ساعات البث) يسترده لحسابه أو يمنحه لأحد. الحد اليومي يتصفّر 12 بالليل بتوقيت السعودية.</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap">
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">الحد اليومي (عدد الأكواد لكل ستريمر)</span><input type="number" min="1" max="24" value="{{ hrCap }}" onChange="{{ onHrCap }}" style="width:160px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"></label>
+              <button onClick="{{ hrToggle }}" style="height:36px;padding:0 16px;border-radius:8px;border:1px solid {{ hrToggleBd }};background:{{ hrToggleBg }};color:{{ hrToggleFg }};font-size:13px;font-weight:500;cursor:pointer">{{ hrToggleText }}</button>
+              <button onClick="{{ hrSave }}" style="height:36px;padding:0 16px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#6d28d9">حفظ الإعدادات</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-top:1px solid #1f222c;flex-wrap:wrap">
+              <span style="font-size:12.5px;color:{{ hrSummaryColor }}">{{ hrSummary }}</span>
+            </div>
+            <div style="padding:4px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:520px;overflow-y:auto">
+              <sc-for list="{{ hrFrames }}" as="f" hint-placeholder-count="8">
+                <button onClick="{{ f.pick }}" title="{{ f.hint }}" style="display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;cursor:pointer;text-align:right;color:#e7e9ee;border:1px solid {{ f.border }};background:#11131a" style-hover="border-color:#7c3aed">
+                  <div style="height:70px;border-radius:6px;background:#0b0d12;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:{{ f.opacity }}"><img src="{{ f.file }}" alt="" loading="lazy" style="max-width:100%;max-height:70px;object-fit:contain"></div>
+                  <span style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}</span>
+                  <span style="font-size:11px;color:{{ f.statusColor }}">{{ f.status }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+          </div>
+          </sc-if>
           <sc-if value="{{ ct.bundles }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
@@ -1479,7 +1506,7 @@ class Component extends DCLogic {
     users:null, catalog:null, customFrames:[], elimCardList:[], winCardList:[], codes:null,
     pickType:'internal', pickId:'', pickUser:null, pickState:'empty',
     frameKey:null, libTab:'club', libQ:'', grantTpl:'', grantText:'', entranceModel:'nitro', entranceText:'', entOwned:null, entOwnedFor:null, cardKey:null,
-    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, bundles:null, bundleName:'', bundlePick:[], bundleFilter:'all', codesShared:false, burnInput:'',
+    codesFrame:'', codesCount:10, codesNote:'', codesOut:'', choiceMax:10, choiceNote:'', choicePool:[], choiceCodes:null, choicePerm:[], choiceMode:'pool', choiceOut:'', subMonths:1, subVeyro:false, subCount:5, subNote:'', subOut:'', subCodes:null, subPlans:null, subscribers:null, subAdjDays:7, subEnf:null, subGType:'internal', subGId:'', subGUser:null, subGState:'empty', subGDays:30, compDays:1, compNote:'', planMonths:'', planName:'', planPauses:'', winReward:{ enabled:false, maxUses:10, frames:[] }, hourlyReward:{ enabled:false, frame:'', dailyCap:5 }, bundles:null, bundleName:'', bundlePick:[], bundleFilter:'all', codesShared:false, burnInput:'',
     catEdits:{}, exFile:'', exName:'', ownKey:null, ownQ:'', owners:null, ownersFor:null,
     annText:'', annImage:'', annActive:false,
     supporters:null, supName:'', supMsg:'', supAmount:'',
@@ -1583,7 +1610,7 @@ class Component extends DCLogic {
   // دخوليات المستخدم المختار (صفحة الدخوليات) — force يعيد التحميل بعد منح/سحب
   loadEntOwned(userId, force){ if(!userId||(!force&&this._entLoading===userId)) return; this._entLoading=userId;
     A.adminGetUserEntrances(userId).then(r=>{ this._entLoading=null; this.setState({ entOwned:(r&&r.success?(r.owned||[]).map(e=>e.key):[]), entOwnedFor:userId }); }); }
-  loadCodes(){ A.adminGetWinReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ winReward:r.config }); }); A.adminListBundles().then(r=>this.setState({ bundles:(r&&r.bundles)||[] })); A.adminListChoiceCodes().then(r=>this.setState({ choiceCodes:(r&&r.codes)||[] })); A.adminGetChoiceExcluded().then(r=>{ if(r&&r.success) this.setState({ choicePerm:r.frames||[] }); }); A.adminGetChoicePool().then(r=>{ if(r&&r.success) this.setState({ choicePool:r.frames||[] }); }); if(A.adminListSubscriptionCodes) A.adminListSubscriptionCodes().then(r=>this.setState({ subCodes:(r&&r.codes)||[] })); this.loadSubscribers(); return A.adminListFrameCodes().then(r=>this.setState({ codes:(r&&r.codes)||[] })); }
+  loadCodes(){ A.adminGetWinReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ winReward:r.config }); }); if(A.adminGetHourlyFrameReward) A.adminGetHourlyFrameReward().then(r=>{ if(r&&r.success&&r.config) this.setState({ hourlyReward:r.config }); }); A.adminListBundles().then(r=>this.setState({ bundles:(r&&r.bundles)||[] })); A.adminListChoiceCodes().then(r=>this.setState({ choiceCodes:(r&&r.codes)||[] })); A.adminGetChoiceExcluded().then(r=>{ if(r&&r.success) this.setState({ choicePerm:r.frames||[] }); }); A.adminGetChoicePool().then(r=>{ if(r&&r.success) this.setState({ choicePool:r.frames||[] }); }); if(A.adminListSubscriptionCodes) A.adminListSubscriptionCodes().then(r=>this.setState({ subCodes:(r&&r.codes)||[] })); this.loadSubscribers(); return A.adminListFrameCodes().then(r=>this.setState({ codes:(r&&r.codes)||[] })); }
   // مين عنده الإطار؟ — يحمّل ملّاك الإطار المختار (force بعد السحب)
   loadOwners(key){ const f=this.allFrames().find(x=>x.key===key); if(!f) return; this.setState({ ownKey:key, owners:null, ownersFor:key });
     A.adminGetFrameOwners(f.type,f.ref).then(r=>{ if(this.state.ownersFor!==key) return; if(!r||!r.success){ this.setState({ owners:[] }); return this.flash('تعذّر تحميل ملّاك الإطار.','err'); } this.setState({ owners:r.owners||[] }); }); }
@@ -2046,10 +2073,10 @@ class Component extends DCLogic {
         const subs=s.subscribers||[];
         return {
           // تبويبات شاشة الأكواد (codesTab) — كل قسم لحاله، والتبويب الأخير ينحفظ بالمتصفح
-          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['all','كل الأكواد']].map(([k,label])=>({ label,
+          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['hourly','كود كل ساعة بث'],['all','كل الأكواد']].map(([k,label])=>({ label,
             bg:s.codesTab===k?'#7c3aed':'transparent', color:s.codesTab===k?'#fff':'#9199ab',
             go:()=>{ try{ localStorage.setItem('agp:admin-codes-tab',k); }catch(e){} this.setState({ codesTab:k }); } })),
-          ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', all:s.codesTab==='all' },
+          ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', hourly:s.codesTab==='hourly', all:s.codesTab==='all' },
           // الاشتراكات: كل باقة فعّالة بتبويب (توليد أكوادها + أكوادها بس)، وتبويب «المشتركين والباقات»
           subTabs:plans.filter(p=>p.active).map(p=>{ const on=s.subView==='codes'&&s.subMonths===p.months; return { label:'باقة '+p.name, bg:on?'#7c3aed':'transparent', color:on?'#fff':'#9199ab', go:()=>this.setState({ subView:'codes', subMonths:p.months, subOut:'' }) }; })
             .concat([['accounts','الحسابات المشتركة'],['people','المشتركين والباقات']].map(([k,label])=>({ label, bg:s.subView===k?'#7c3aed':'transparent', color:s.subView===k?'#fff':'#9199ab', go:()=>this.setState({ subView:k }) }))),
@@ -2158,6 +2185,23 @@ class Component extends DCLogic {
               const E={ invalid_max_uses:'عدد مرات الاستخدام غير صحيح.', no_frames:'اختر إطار واحد على الأقل قبل تشغيل الجائزة.' };
               if(!r.success) return this.flash(E[r.error]||('تعذّر الحفظ: '+(r.error||'unknown')),'err');
               this.setState({ winReward:r.config }); this.flash(r.config.enabled?`تم الحفظ — كل فوز بمباراة بثين يعطي كود لـ ${r.config.maxUses} شخص.`:'تم الحفظ — الجائزة موقوفة.'); }); } }; })(),
+      // كود إطار كل ساعة بث للمشترك (إطار واحد + حد يومي + تشغيل/إيقاف)
+      ...(()=>{ const frames=this.allFrames(), hr=s.hourlyReward, sel=frames.find(f=>f.key===hr.frame)||null;
+        const upd=patch=>this.setState(st=>({ hourlyReward:{ ...st.hourlyReward, ...patch } }));
+        return {
+          hrCap:hr.dailyCap, onHrCap:e=>upd({ dailyCap:e.target.value }),
+          hrToggleText:hr.enabled?'المكافأة شغّالة — اضغط للإيقاف':'المكافأة موقوفة — اضغط للتشغيل',
+          hrToggleBd:hr.enabled?'#166534':'#2f3342', hrToggleBg:hr.enabled?'rgba(34,197,94,.12)':'#1b1e27', hrToggleFg:hr.enabled?'#86efac':'#c3c8d4',
+          hrToggle:()=>upd({ enabled:!hr.enabled }),
+          hrSummary:(hr.enabled?'شغّالة':'موقوفة')+' · الإطار: '+(sel?sel.name:'ما اخترت إطار')+` · حد ${hr.dailyCap} كود باليوم لكل ستريمر`, hrSummaryColor:hr.enabled?'#4ade80':'#9199ab',
+          hrFrames:frames.map(f=>{ const on=f.key===hr.frame; return { file:f.file, name:f.name, status:on?'الإطار المختار':'اضغط لاختياره', statusColor:on?'#4ade80':'#9199ab',
+            border:on?'#7c3aed':'#262a37', opacity:on?1:0.45, hint:on?'هذا الإطار اللي تعطيه الأكواد':'اختر هذا الإطار للأكواد', pick:()=>upd({ frame:f.key }) }; }),
+          hrSave:()=>{ const n=Math.floor(Number(hr.dailyCap)); if(!(n>=1&&n<=24)) return this.flash('الحد اليومي لازم يكون من 1 إلى 24.','err');
+            if(hr.enabled&&!sel) return this.flash('اختر الإطار قبل تشغيل المكافأة.','err');
+            this.busy('hourlyReward',()=>A.adminSetHourlyFrameReward({ enabled:hr.enabled, frame:hr.frame, dailyCap:n })).then(r=>{ if(!r) return;
+              const E={ invalid_daily_cap:'الحد اليومي غير صحيح.', no_frame:'اختر الإطار قبل تشغيل المكافأة.', unknown_frame:'الإطار المختار غير موجود.' };
+              if(!r.success) return this.flash(E[r.error]||('تعذّر الحفظ: '+(r.error||'unknown')),'err');
+              this.setState({ hourlyReward:r.config }); this.flash(r.config.enabled?`تم الحفظ — كل ساعة بث تعطي المشترك كود إطار (حد ${r.config.dailyCap} باليوم).`:'تم الحفظ — المكافأة موقوفة.'); }); } }; })(),
       codeRows:(s.codes||[]).map(c=>({ code:c.code, frame:(c.displayNameAr||c.cardKey||c.frameRef)+(c.maxUses>1?' (كود مشترك)':''), note:c.note||'—',
         canBurn:!c.redeemedAt&&!c.burnedAt, burn:()=>this.burnCode(c.code),
         status:c.maxUses>1?(c.burnedAt?`محروق · مستخدم ${c.uses}/${c.maxUses}`:`مستخدم ${c.uses} من ${c.maxUses}`+(c.uses>=c.maxUses?' — اكتمل':'')):c.burnedAt?`محروق · \u2068${fmtDate(c.burnedAt)}\u2069`:c.redeemedAt?`مستخدم — \u2068${c.redeemedUsername||('#'+c.redeemedBy)}\u2069${c.redeemedCustomId?' (\u2066'+c.redeemedCustomId+'\u2069)':''} · \u2068${fmtDate(c.redeemedAt)}\u2069`:'غير مستخدم', color:c.burnedAt?'#f87171':c.maxUses>1?(c.uses>=c.maxUses?'#4ade80':'#fcd34d'):c.redeemedAt?'#4ade80':'#fcd34d' })),

@@ -1923,6 +1923,7 @@
   function renderRewards(body, p) {
     var tabs = [
       { id: 'codes', label: 'أكواد الفوز', render: function () { var w = h('div'); renderWinCodes(w, p); return w; } },
+      { id: 'hourly', label: 'أكواد ساعات البث', render: function () { var w = h('div'); renderHourlyCodes(w); return w; } },
       { id: 'daily', label: 'أكواد يومية', render: renderDailyCodes }
     ];
     body.appendChild(segTabs(tabs, 'rewards'));
@@ -2151,6 +2152,135 @@
       list.innerHTML = '';
       list.appendChild(h('div', { class: 'pf-empty' }, ['تعذّر تحميل الأكواد. ', h('button', { type: 'button', class: 'pf-textbtn', onclick: function () { go('win-codes', { noHash: true }); } }, 'إعادة المحاولة')]));
     });
+  }
+
+  /* ---------- أكواد ساعات البث: كود إطار مجاني لكل ساعة بث (للمشترك)
+   * backend/collectibles/hourly-frame-reward.js — كل كود يستخدم مرة وحدة:
+   * «استرداد» لحسابك، «منح» لعضو بفريقك، أو تنسخه وتعطيه أي أحد. */
+  var HOURLY_GRANT_ERRORS = {
+    not_team_member: 'هذا الشخص مو بفريقك.',
+    already_owned: 'هذا الشخص عنده الإطار من قبل.',
+    code_used: 'الكود مستخدم من قبل.',
+    code_burned: 'الكود موقوف.',
+    not_your_code: 'هذا الكود مو لك.',
+    rate_limited: 'محاولات كثيرة، حاول بعد شوي.'
+  };
+  function renderHourlyCodes(body) {
+    var head = h('div');
+    var list = h('div', { class: 'pf-list' }, [h('div', { class: 'pf-skel-row' })]);
+    body.appendChild(head);
+    body.appendChild(panel('أكواد ساعات البث', null, [list]));
+    body.appendChild(h('details', { class: 'pf-more' }, [
+      h('summary', { text: 'كيف تشتغل؟' }),
+      h('ul', { class: 'pf-steps' }, [
+        'كل ساعة بث كاملة (وقت المباريات المكتملة) يطلع لك كود إطار مجاني — للمشتركين.',
+        'يطلع لك إشعار بصفحة اللعبة أول ما يطلع الكود.',
+        '«استرداد»: الإطار ينضاف لمقتنياتك.',
+        '«منح»: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة.',
+        'أو انسخ الكود وأعطه أي أحد، يسترده من «أكوادي».',
+        'كل كود يستخدم مرة وحدة، وفيه حد يومي يتصفّر 12 بالليل.'
+      ].map(function (t) { return h('li', { text: t }); }))
+    ]));
+
+    function paintHead(r) {
+      head.innerHTML = '';
+      var t = r.today || {};
+      var mins = Math.floor((t.carryMs || 0) / 60000);
+      var note = !r.enabled ? 'المكافأة موقوفة حالياً.'
+        : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة بث.'
+        : t.issued >= t.dailyCap ? 'وصلت حد اليوم (' + t.dailyCap + ' أكواد). يتجدد 12 بالليل.'
+        : 'باقي ' + (60 - mins) + ' دقيقة على الكود الجاي · اليوم ' + t.issued + ' من ' + t.dailyCap;
+      head.appendChild(panel(null, null, [h('div', { class: 'pf-lrow' }, [
+        r.frame && r.frame.imageFilename ? h('img', { src: r.frame.imageFilename, alt: '', class: 'pf-av', style: 'object-fit:contain;background:transparent' }) : null,
+        h('div', { class: 'pf-lrow-txt' }, [
+          h('div', { class: 'pf-lrow-t', text: r.frame && r.frame.displayNameAr ? 'إطار ' + r.frame.displayNameAr : 'كود إطار كل ساعة بث' }),
+          h('div', { class: 'pf-lrow-s', text: note })
+        ])
+      ])]));
+    }
+
+    function paint(codes) {
+      list.innerHTML = '';
+      if (!codes.length) { list.appendChild(emptyNote('ما عندك أكواد للحين. تطلع هنا مع كل ساعة بث كاملة.')); return; }
+      codes.forEach(function (c) {
+        var done = c.redeemed || c.burned;
+        var actions = h('div', { class: 'pf-lrow-act' });
+        if (!done) {
+          var rb = h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', text: 'استرداد' });
+          rb.addEventListener('click', function () {
+            rb.disabled = true; rb.textContent = 'جارٍ...';
+            redeemCode(c.code, function (t, ok) { rb.disabled = false; rb.textContent = 'استرداد'; showToast(t, !ok); });
+          });
+          actions.appendChild(rb);
+          actions.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', text: 'منح', onclick: function () { openHourlyGrantModal(c); } }));
+          var copy = h('button', { type: 'button', class: 'pf-iconbtn', title: 'نسخ الكود', 'aria-label': 'نسخ الكود' }, icon('copy'));
+          copy.addEventListener('click', function () { copyText(c.code, function () { showToast('انسخ الكود'); }); });
+          actions.appendChild(copy);
+        } else {
+          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : 'مستخدم', c.burned ? '' : 'ok'));
+        }
+        var status = c.burned ? null : c.redeemedBy ? 'استخدمه ' + (c.redeemedBy.name || ('#' + c.redeemedBy.customId)) : null;
+        list.appendChild(h('div', { class: 'pf-lrow pf-code-row' + (done ? ' dim' : '') }, [
+          h('div', { class: 'pf-lrow-txt' }, [
+            h('div', { class: 'pf-code-v', text: c.code }),
+            metaLine([(c.frame && c.frame.displayNameAr) || '', new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
+          ]),
+          actions
+        ]));
+      });
+    }
+
+    if (typeof window.AGPAuth.getHourlyFrameCodes !== 'function') { list.innerHTML = ''; list.appendChild(emptyNote('غير متاح حالياً.')); return; }
+    window.AGPAuth.getHourlyFrameCodes().then(function (r) {
+      if (!(r && r.success)) throw new Error('load');
+      paintHead(r);
+      paint(r.codes || []);
+    }).catch(function () {
+      list.innerHTML = '';
+      list.appendChild(h('div', { class: 'pf-empty' }, ['تعذّر تحميل الأكواد. ', h('button', { type: 'button', class: 'pf-textbtn', onclick: function () { go('win-codes', { noHash: true }); } }, 'إعادة المحاولة')]));
+    });
+  }
+
+  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة
+  function openHourlyGrantModal(c) {
+    var sheet = openSheet('منح الكود', 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
+    var filter = h('input', { type: 'search', class: 'pf-input pf-input-sm', placeholder: 'ابحث بالاسم أو اليوزر', 'aria-label': 'ابحث بفريقك' });
+    var list = h('div', { class: 'pf-list pf-list-scroll' }, [h('div', { class: 'pf-skel-row' })]);
+    sheet.body.appendChild(filter);
+    sheet.body.appendChild(list);
+    var granted = false;
+    loadTeam().then(function () {
+      var members = (S.team && S.team.members) || [];
+      function paint() {
+        var q = filter.value.trim().replace(/^@/, '').toLowerCase();
+        list.innerHTML = '';
+        if (!members.length) {
+          list.appendChild(h('div', { class: 'pf-empty' }, ['فريقك فاضي — تقدر تنسخ الكود وتعطيه أي أحد. ', h('a', { href: '#team', class: 'pf-link', 'data-sec': 'team', onclick: function () { sheet.close(); } }, 'فريقك')]));
+          return;
+        }
+        var shown = members.filter(function (m) { return !q || (m.name || '').toLowerCase().indexOf(q) > -1 || (m.tiktok || '').toLowerCase().indexOf(q) > -1 || String(m.customId).indexOf(q) > -1; });
+        if (!shown.length) { list.appendChild(emptyNote('ما فيه عضو بهالاسم.')); return; }
+        shown.forEach(function (m) {
+          var act = h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', text: 'منح' });
+          act.addEventListener('click', function () {
+            act.disabled = true; act.textContent = 'جارٍ...';
+            window.AGPAuth.grantHourlyFrameCode(c.code, m.customId).then(function (r) {
+              if (r && r.success) { granted = true; showToast('وصل الإطار لـ ' + m.name); sheet.close(); return; }
+              act.disabled = false; act.textContent = 'منح';
+              showToast(HOURLY_GRANT_ERRORS[r && r.error] || 'تعذّر المنح، حاول مرة ثانية.', true);
+            }).catch(function () { act.disabled = false; act.textContent = 'منح'; });
+          });
+          list.appendChild(h('div', { class: 'pf-lrow' }, [
+            avatarEl(m),
+            h('div', { class: 'pf-lrow-txt' }, [h('div', { class: 'pf-lrow-t', text: m.name }), metaLine([m.tiktok ? '@' + m.tiktok : '#' + m.customId])]),
+            act
+          ]));
+        });
+      }
+      filter.addEventListener('input', paint);
+      paint();
+    });
+    sheet.onClose = function () { if (granted) go('win-codes', { noHash: true }); };
   }
 
   // نافذة «منح»: أعضاء الفريق مع بحث سريع، وكل عضو زر منح

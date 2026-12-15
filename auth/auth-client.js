@@ -607,6 +607,79 @@ function adminSetWinReward(config) {
     return request('/api/admin/win-reward', { method: 'POST', body: config || {} });
 }
 /** أكواد جوائز الفوز للستريمر الحالي (بروفايله). */
+/* كود إطار كل ساعة بث للستريمر المشترك — backend/collectibles/hourly-frame-reward.js */
+function adminGetHourlyFrameReward() {
+    return request('/api/admin/hourly-frame-reward', { method: 'GET' });
+}
+function adminSetHourlyFrameReward(config) {
+    return request('/api/admin/hourly-frame-reward', { method: 'POST', body: config || {} });
+}
+function getHourlyFrameCodes() {
+    return request('/api/collectibles/hourly-codes', { method: 'GET' });
+}
+/** منح كود الساعة لعضو بالفريق — الإطار يوصل لحسابه مباشرة. */
+function grantHourlyFrameCode(code, memberCustomId) {
+    return request('/api/collectibles/hourly-codes/grant', { method: 'POST', body: { code: code, memberCustomId: memberCustomId } });
+}
+
+/* إشعار «كود إطار جديد» بصفحة اللعبة — يطلع لما يرجع رد نهاية المباراة فيه
+ * أكواد ساعات بث جديدة (hourlyFrameCodes). مستقل عن أي لعبة: بدون CSS خارجي. */
+function showHourlyFrameCodesNotice(codes) {
+    if (!codes || !codes.length || typeof document === 'undefined' || !document.body) return;
+    var old = document.getElementById('agp-hourly-code-notice');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'agp-hourly-code-notice';
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:2147483000;direction:rtl;font-family:inherit;' +
+        'background:linear-gradient(160deg,#1c1530,#120f1d);color:#f4f1ff;border:1px solid rgba(167,139,250,.55);border-radius:16px;' +
+        'box-shadow:0 18px 50px rgba(0,0,0,.55);padding:14px 16px;width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;gap:10px';
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px';
+    var title = document.createElement('strong');
+    title.style.cssText = 'font-size:15px';
+    title.textContent = codes.length > 1 ? 'وصلك ' + codes.length + ' أكواد إطار مجانية 🎁' : 'وصلك كود إطار مجاني 🎁';
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'إغلاق');
+    x.style.cssText = 'background:none;border:none;color:#c4b5fd;font-size:22px;line-height:1;cursor:pointer;padding:0 4px';
+    x.onclick = function () { box.remove(); };
+    head.appendChild(title); head.appendChild(x);
+    box.appendChild(head);
+    var sub = document.createElement('div');
+    sub.style.cssText = 'font-size:12.5px;color:#c9c2e6;line-height:1.7';
+    sub.textContent = 'مكافأة ساعة بث كاملة. استرده لحسابك أو امنحه لأحد — تلقاه ببروفايلك (الإطارات والجوائز).';
+    box.appendChild(sub);
+    codes.forEach(function (c) {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px';
+        var t = document.createElement('div');
+        t.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0';
+        var code = document.createElement('span');
+        code.style.cssText = 'font-family:monospace;font-size:15px;font-weight:700;letter-spacing:1px;direction:ltr;text-align:right';
+        code.textContent = c.code;
+        var name = document.createElement('span');
+        name.style.cssText = 'font-size:11.5px;color:#a99fd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        name.textContent = (c.frame && c.frame.displayNameAr) || '';
+        t.appendChild(code); if (name.textContent) t.appendChild(name);
+        var copy = document.createElement('button');
+        copy.type = 'button'; copy.textContent = 'نسخ';
+        copy.style.cssText = 'flex:none;height:30px;padding:0 12px;border-radius:8px;border:none;background:#7c3aed;color:#fff;font-size:12.5px;cursor:pointer';
+        copy.onclick = function () {
+            var ok = function () { copy.textContent = 'انسخ ✓'; };
+            try { navigator.clipboard.writeText(c.code).then(ok, ok); } catch (e) { ok(); }
+        };
+        row.appendChild(t); row.appendChild(copy);
+        box.appendChild(row);
+    });
+    var link = document.createElement('a');
+    link.href = (location.pathname.match(/\/(games|discord-games)\/[^\/]+\//) ? '../../' : '') + 'profile.html#win-codes';
+    link.target = '_blank'; link.rel = 'noopener';
+    link.textContent = 'فتح أكوادي';
+    link.style.cssText = 'font-size:12.5px;color:#c4b5fd;text-align:center';
+    box.appendChild(link);
+    document.body.appendChild(box);
+}
+
 function getWinRewardCodes() {
     return request('/api/collectibles/win-codes', { method: 'GET' });
 }
@@ -914,6 +987,9 @@ function reportRoundCompletion(participants, durationMs, options) {
     return request('/api/points/round-complete', {
         method: 'POST',
         body: { participants: participants, durationMs: durationMs, teamGame: Boolean(options && options.teamGame), game: (options && options.game) || currentGameId() }
+    }).then(function (res) {
+        try { if (res && res.hourlyFrameCodes && res.hourlyFrameCodes.length) showHourlyFrameCodesNotice(res.hourlyFrameCodes); } catch (err) { /* الإشعار ما يوقف اللعبة */ }
+        return res;
     });
 }
 
@@ -1446,6 +1522,10 @@ global.AGPAuth = {
     adminGetWinReward: adminGetWinReward,
     adminSetWinReward: adminSetWinReward,
     getWinRewardCodes: getWinRewardCodes,
+    adminGetHourlyFrameReward: adminGetHourlyFrameReward,
+    adminSetHourlyFrameReward: adminSetHourlyFrameReward,
+    getHourlyFrameCodes: getHourlyFrameCodes,
+    grantHourlyFrameCode: grantHourlyFrameCode,
     teamSearch: teamSearch,
     teamMine: teamMine,
     teamJoin: teamJoin,

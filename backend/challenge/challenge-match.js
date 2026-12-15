@@ -146,6 +146,8 @@ function reportPoints(m, winnerIdx, durationMs) {
     var recorded = [0, 0];
     [0, 1].forEach(function (i) {
         try { recorded[i] = streamerHours.recordMatchTime(m.sides[i].userId, durationMs); } catch (err) { logger.error('Challenge: match time record failed:', err); }
+        // كود إطار كل ساعة بث (للمشترك) — الإشعار يطلع له مع نهاية أول مباراة عادية بعدها، والكود ببروفايله.
+        try { require('../collectibles/hourly-frame-reward').onMatchTime(m.sides[i].userId, recorded[i]); } catch (err) { logger.error('Challenge: hourly frame reward failed:', err); }
     });
     try {
         // «الأكثر مشاركات»: كل ستريمر ينحسب له لاعبين فريقه (جمهور بثه) بدون تكرار.
