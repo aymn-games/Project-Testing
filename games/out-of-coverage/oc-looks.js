@@ -5,7 +5,7 @@
  * الثنائية من games/mafia/mafia-looks.js (window.MafiaLooks)، والثلاثية الأبعاد من
  * js/agp-vrm-characters.js (makeVrmRig) بنفس الشكل.
  *   - صاحب الحساب: شكله المحفوظ بالبروفايل (الخادم يرسله بـ cl).
- *   - بدون حساب: شخصية جاهزة ثابتة من اسمه و«رقم شكله» (p.look) — زر «غيّر شكلي» بالجوال يغيّر الرقم.
+ *   - بدون حساب: الشكل الافتراضي، ثابت من اسمه و«رقم شكله» (p.look) — زر «غيّر شكلي» بالجوال يغيّر الرقم.
  *
  * window.OCLooks = { full(p), avatarSvg(p, size), fromProfile(p) }
  * يحتاج mafia-looks.js قبله بالصفحة.
@@ -17,7 +17,7 @@
 
     function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-    /** وحدة من الشخصيات الجاهزة (MafiaLooks.defaultLook — نفس seededLook بـ agp-vrm-characters.js، والجنس كمان من البذرة) */
+    /** الشكل الافتراضي (MafiaLooks.defaultLook — نفس seededLook بـ agp-vrm-characters.js) */
     function seeded(seed) { return L().defaultLook(seed); }
 
     /** الشكل الكامل للاعب ({id, name, look, cl}) */

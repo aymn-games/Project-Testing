@@ -219,7 +219,7 @@ function clipFor(model, a) {
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-/** شكل ثابت من بذرة (لاعب بدون شكل محفوظ ياخذ نفس الشكل كل مرة) بجنس معيّن: وحدة من الشخصيات الجاهزة (MafiaLooks.defaultLook) */
+/** شكل ثابت من بذرة (لاعب بدون شكل محفوظ ياخذ نفس الشكل كل مرة): الشكل الافتراضي (MafiaLooks.defaultLook — كلها بنات، فـgirl ما يغيّر شي) */
 export function seededLook(seed, girl) { return LK().defaultLook(seed, girl); }
 /** شكل صالح (من البروفايل/التعليق) أو null */
 export function cleanLook(l) {
