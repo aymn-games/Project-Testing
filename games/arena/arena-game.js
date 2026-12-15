@@ -2,7 +2,7 @@
  * الحلبة — لعبة قتال بالدور لبث تيك توك (ألعاب أيمن).
  * المشاهد يكتب كلمة الدخول ويدخل بالدور، والتكبيس يضرب لكمات (كل 50 تكبيسة متتالية ركلة)،
  * والهدايا قوى يختارها الستريمر بالإعدادات: وردة، ضربة طائرة، شفاء، ضربة قاضية.
- * الخاسر يطلع ويدخل التالي ضد الفايز بنفس صحته؛ والبطل لما يخلص الدور.
+ * الخاسر يطلع ويدخل التالي ضد الفايز (يرجع بصحة كاملة)؛ والبطل لما يخلص الدور.
  * الشخصية: «Nina» by TheTohru — رخصة CC BY 4.0 (assets/nina.glb)، والتسليح والحركات مبرمجة هنا.
  */
 
@@ -14,7 +14,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const CONFIG={
-  hp:100,            // صحة كل لاعب عند الدخول (الفايز يكمل بنفس صحته)
+  hp:100,            // صحة كل لاعب عند الدخول (الفايز يرجع لها كاملة بعد كل فوز)
   tapDamage:.5,      // ضرر كل تكبيسة
   comboTaps:50,      // تكبيسات متتالية = ركلة
   comboWindow:3,     // ثواني توقف تصفّر عداد الركلة
@@ -469,6 +469,18 @@ const chest=F=>F.B.spine.getWorldPosition(V(0,0,0)).add(V(0,.06,0));
 const fist=(F,s)=>F.B['hd'+s].getWorldPosition(V(0,0,0));
 const active=F=>F.match&&!F.match.done&&G.phase==='fight';
 
+// تأثير اللكمة (البوكس): وميض عند القبضة، موجة، شرر وقطرات عرق من الراس، الراس ينلوي مع اتجاه اللكمة، والخصم يرجع
+function punchFx(F,O,side,k){const pt=fist(F,side),hd=O.B.headEnd.getWorldPosition(V(0,0,0)).add(V(0,-.05,0)),c=chest(O),at=pt.clone().lerp(c,.4);
+  star(at,.3+.16*k,0xfff1c2,.13+.04*k);star(at,.16+.08*k,0xffffff,.08);shock(at,0xffd08a,.22+.14*k,.24);
+  sparks.emit(at,Math.round(12+10*k),{speed:1.4+.8*k,colors:[0xffe08a,0xffffff,0xffb347],life:.28,gravity:1});
+  bits.emit(hd,Math.round(4+4*k),{speed:.9+.5*k,up:.4,colors:[0xd6f1ff,0xffffff],life:.45,gravity:3});
+  O.flinch=O.flinchMax=.22+.08*k;O.flinchK=.8+.45*k;O.flinchDir=side==='L'?1:-1;O.x-=O.sign*(.05+.05*k);
+  G.shake=Math.max(G.shake,.012+.014*k);}
+// الفايز يرجع صحته كاملة بعد ما يهزم خصمه (قبل ما يدخل اللي بعده)
+function restoreHp(F){if(F.gone||OUT.includes(F.state)||F.hp>=CONFIG.hp)return;const before=F.hp;F.hp=CONFIG.hp;
+  const p=chest(F);pluses.emit(V(F.x,.1,F.z),30,{speed:.4,up:1.5,colors:[0x2fcb78,0xffffff],life:1.1,gravity:-.3,box:.15});
+  shock(V(F.x,.01,F.z),0x2fcb78,.6,.6,true);F.aura=Math.max(F.aura,.7);F.auraCol.set(0x2fcb78);sfx('heal');
+  pop(p.clone().add(V(0,.25,0)),'+'+Math.round(CONFIG.hp-before),'#2fcb78',34);feed(F,F.name+' رجعت صحته كاملة');}
 function deal(F,O,dmg){O.hp=Math.max(0,O.hp-dmg);if(O.hp<=0&&!O.match.done){knockout(F,O,false);return true;}return false;}
 function knockout(F,O,byDonut){const M=F.match;M.done=true;M.winner=F;M.doneAt=performance.now();M.donutActive=false;
   if(O.donut){scene.remove(O.donut);O.donut=null;}
@@ -476,7 +488,8 @@ function knockout(F,O,byDonut){const M=F.match;M.done=true;M.winner=F;M.doneAt=p
   setState(O,'ko');O.queue=[];O.vx=-O.sign*(byDonut?2.4:1.9);O.vy=byDonut?4.2:3.2;O.fy=Math.max(O.fy,0);O.spin=byDonut?Math.PI*2:0;
   slowmo(.25,1.1);G.focus={F:O,until:performance.now()+1900,ty:.5};
   const isLast=!G.queue.length&&FS.filter(f=>alive(f)&&f!==O).length===1;
-  setTimeout(()=>banner('ضربة قاضية!',isLast?F.name+' بطل الحلبة':F.name+' يكمل بنفس صحته · '+O.name+' أُقصي',isLast?'#FFC23D':F.col),300);
+  setTimeout(()=>banner('ضربة قاضية!',isLast?F.name+' بطل الحلبة':F.name+' يكمل بصحة كاملة · '+O.name+' أُقصي',isLast?'#FFC23D':F.col),300);
+  setTimeout(()=>restoreHp(F),1300);
   sfx('ko');feed(F,O.name+' أُقصي');renderChips();}
 
 function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const gap=Math.abs(F.x-O.x);
@@ -486,14 +499,14 @@ function resolveHit(F){const O=F.opp,a=F.atk,A=ATK[a];if(!O||O.gone)return;const
     if(a==='leap'){shock(V(O.x,.01,O.z),0xffffff,.7,.45,true);smoke.emit(V(F.x,.05,F.z),18,{speed:.7,up:.25,colors:[0xd9ccb0,0xbfb39a],life:.7,gravity:-.1,box:.15});}
     if(O.blockE>.5){sparks.emit(pt,big?18:10,{speed:1.2,colors:[0x9fd8ff,0xffffff],life:.25,gravity:.5});star(pt,big?.3:.2,0x9fd8ff,.12);shock(pt,0x9fd8ff,big?.32:.2,.25);
       O.x-=O.sign*(big?.1:.04);sfx('block');O.ambT=Math.min(O.ambT,rnd(.08,.3));}
+    else if(a==='jab'||a==='hook'||a==='upper'){punchFx(F,O,F.punchSide?'R':'L',a==='jab'?.8:1.2);sfx(a==='jab'?'jab':'punch');if(a!=='jab')slowmo(.45,.05);}
     else{star(pt,big?.4:.24,0xffe9a8,.14);shock(chest(O),0xffd08a,big?.38:.22,.28);sparks.emit(chest(O),big?26:12,{speed:1.4,colors:[0xffe08a,0xffffff,0xffb347],life:.3,gravity:1});
       O.flinch=.24;O.x-=O.sign*(big?.16:.06);sfx(big?'kick':'jab');}
     G.shake=Math.max(G.shake,big?.022:.008);return;}
   if(a!=='donut'&&DOWN.includes(O.state)){if(a==='punch')F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   if(a==='punch'&&gap>A.reach+.4){F.pendingTap=Math.min(10,F.pendingTap+F.punchDmg);return;}
   const hp=chest(O),armor=O.state==='attack'&&O.atk==='donut';
-  if(a==='punch'){const d=F.punchDmg;O.flinch=.2;O.x-=O.sign*.045;star(fist(F,F.punchSide?'R':'L'),.32,0xffe9a8,.16);
-    sparks.emit(hp,16,{speed:1.6,colors:[0xffe08a,0xffffff,0xffb347],life:.3,gravity:1});G.shake=Math.max(G.shake,.022);sfx('punch');
+  if(a==='punch'){const d=F.punchDmg;punchFx(F,O,F.punchSide?'R':'L',d>1?1.6:1.25);sfx('punch');
     pop(hp.clone().add(V(rnd(-.08,.08),.12+rnd(0,.08),0)),'-'+(Math.round(d*10)/10),'#ffe08a',30);deal(F,O,d);}
   else if(a==='kick'){const tp=F.B.toeR.getWorldPosition(V(0,0,0));star(tp,.45,0xffb347,.3);shock(hp,0xff8a1f,.55);
     sparks.emit(hp,45,{speed:2.4,colors:[0xff8a1f,0xffd23d,0xffffff],life:.5,gravity:2});G.shake=.045;sfx('kick');flash('rgba(255,170,60,.9)',.08);
@@ -617,7 +630,8 @@ function poseFighter(F,t){let p;const u=F.st;
   if(F.blockE>.01&&(F.state==='move'||F.state==='wait')){const e=F.blockE;   // صد عالي: الذراعين قدّام الوجه
     p.uaL=L(p.uaL,V(.25,-.1,.9),e);p.faL=L(p.faL,V(-.15,.95,.2),e);p.uaR=L(p.uaR,V(-.25,-.1,.9),e);p.faR=L(p.faR,V(.15,.95,.2),e);
     p.spine=[p.spine[0]+.08*e,p.spine[1],p.spine[2]];p.head=[p.head[0]+.15*e,p.head[1],p.head[2]];}
-  if(F.flinch>0){const e=Math.sin(F.flinch/.25*Math.PI);p.head=[p.head[0]-.4*e,p.head[1]+.15*e,p.head[2]];p.spine=[p.spine[0]-.15*e,p.spine[1],p.spine[2]];}
+  if(F.flinch>0){const e=Math.sin(Math.min(1,F.flinch/(F.flinchMax||.25))*Math.PI),k=F.flinchK||1,d=F.flinchDir||1;
+    p.head=[p.head[0]-.42*e*k,p.head[1]+.32*e*k*d,p.head[2]+.12*e*k*d];p.spine=[p.spine[0]-.18*e*k,p.spine[1]+.1*e*k*d,p.spine[2]];}
   if(F.fromPose&&F.blendU<.26)p=mixP(F.fromPose,p,ss(0,.26,F.blendU));
   p=smoothPose(F,p,t);F.lastPose=p;applyPose(F,p);
   F.ring.position.set(F.char.position.x,.006,F.z);F.ring.material.opacity=DOWN.includes(F.state)?.25:.9;
@@ -628,7 +642,7 @@ function poseFighter(F,t){let p;const u=F.st;
   const [sx,sy]=toScreen(hd.add(V(0,.1,0)));F.tag.style.left=sx+'px';F.tag.style.top=sy+'px';F.tag.style.opacity=DOWN.includes(F.state)?0:1;
   F.tag.querySelector('i').style.width=F.hp/CONFIG.hp*100+'%';F.tag.querySelector('b').textContent=isWaiting(F)&&G.phase==='fight'?F.name+' · ينتظر خصم':F.name;}
 
-/* ===== سير البطولة: كل اثنين ضد بعض بنفس الوقت، والفايزين يتواجهون بنفس صحتهم ===== */
+/* ===== سير البطولة: كل اثنين ضد بعض بنفس الوقت، والفايزين يتواجهون بصحة كاملة ===== */
 const SPOTS={1:[[0,0]],2:[[-.72,-.2],[.72,.2]],3:[[-.72,-.62],[.72,-.62],[0,.62]],4:[[-.72,-.62],[.72,-.62],[-.72,.62],[.72,.62]]};
 function startRound(players,first){players=players.filter(F=>!F.gone);
   if(players.length<2){crown(players[0]);return;}
@@ -640,7 +654,7 @@ function startRound(players,first){players=players.filter(F=>!F.gone);
   G.phase='intro';G.st=0;sfx('spawn');setTimeout(()=>sfx('bell'),400);
   const fin=players.length===2;
   if(first)banner(players.length+' لاعبين',pairs>1?pairs+' مباريات بنفس الوقت · كل اثنين ضد بعض':players[0].name+' ضد '+players[1].name,'#fff');
-  else banner(fin?'النهائي!':'الدور '+G.roundNo,fin?players[0].name+' ضد '+players[1].name+' · بنفس صحتهم':pairs+' مباريات · الفايزين بنفس صحتهم'+(G.bye?' · '+G.bye.name+' يرتاح':''),'#FFC23D');
+  else banner(fin?'النهائي!':'الدور '+G.roundNo,fin?players[0].name+' ضد '+players[1].name+' · بصحة كاملة':pairs+' مباريات · الفايزين بصحة كاملة'+(G.bye?' · '+G.bye.name+' يرتاح':''),'#FFC23D');
   renderAll();}
 function nextRound(){const survivors=G.matches.map(m=>m.winner).filter(w=>w&&!w.gone);if(G.bye&&!G.bye.gone)survivors.push(G.bye);
   survivors.sort((p,q)=>(p.z-q.z)||(p.x-q.x));
@@ -673,7 +687,7 @@ function noise({dur=.1,type='bandpass',f=1200,f2=null,q=1,gain=.4,at=0,attack=.0
 function bell(at=0){for(const t0 of [0,.22])for(const [m,g] of [[1,.22],[2.76,.12],[5.4,.06]])tone({f:430*m,dur:1.4,gain:g,at:at+t0,wet:.4});}
 function cheer(k){[784,1047,1319].forEach((f,i)=>tone({f,dur:.25+.1*k,type:'triangle',gain:.06*Math.min(1.5,k),at:i*.06,wet:.4}));}
 const SFX={
- punch(){const p=rnd(.85,1.15);tone({f:150*p,f2:50,dur:.13,gain:.55,wet:.1});noise({dur:.07,f:1600*p,q:.8,gain:.45,wet:.1});noise({dur:.015,type:'highpass',f:3500,gain:.25,wet:0});},
+ punch(){const p=rnd(.85,1.15);tone({f:90*p,f2:35,dur:.18,gain:.5,wet:.15});tone({f:150*p,f2:50,dur:.13,gain:.55,wet:.1});noise({dur:.07,f:1600*p,q:.8,gain:.45,wet:.1});noise({dur:.015,type:'highpass',f:3500,gain:.25,wet:0});},
  jab(){const p=rnd(.9,1.2);tone({f:170*p,f2:70,dur:.09,gain:.26,wet:.1});noise({dur:.05,f:1800*p,q:.8,gain:.2,wet:.1});},
  block(){tone({f:320,f2:180,dur:.08,type:'triangle',gain:.15,wet:.15});noise({dur:.04,f:900,q:1,gain:.15,wet:.1});},
  whoosh(){noise({dur:.16,f:700,f2:2600,q:1.4,gain:.1,attack:.06,wet:.1});},
@@ -850,7 +864,7 @@ function scheduleEntry(batch,now){const start=Math.max(now,G.entryBusy||0);
 function annPair(M){const d=document.createElement('div');d.className='an-pair';
   const side=(F,cls)=>{const p=document.createElement('div');p.className='an-p '+cls;p.style.setProperty('--c',F.col);p.appendChild(avatarEl(F.name,F.avatar,'aav'));
     const t=document.createElement('span');const b=document.createElement('b');b.textContent=F.name;const sm=document.createElement('small');
-    const isNew=(M.newIds||[]).includes(F.id);sm.textContent=isNew?'يدخل الحلبة':'يكمل بصحته '+Math.ceil(F.hp);if(isNew)sm.className='new';t.append(b,sm);p.appendChild(t);return p;};
+    const isNew=(M.newIds||[]).includes(F.id);sm.textContent=isNew?'يدخل الحلبة':'يكمل بصحة كاملة';if(isNew)sm.className='new';t.append(b,sm);p.appendChild(t);return p;};
   const vs=document.createElement('span');vs.className='an-vs';vs.textContent=M.final?'النهائي':'ضد';
   d.append(side(M.b,'r'),vs,side(M.a,'l'));return d;}
 function entryTick(now){const E=G.entries&&G.entries[0];const an=$('announce'),cn=$('countNum');
@@ -867,7 +881,7 @@ function entryTick(now){const E=G.entries&&G.entries[0];const an=$('announce'),c
   if(now<fight){const k=3-Math.floor((now-ready)/1000);if(k!==E.last&&k>=1){E.last=k;cn.textContent=k;cn.className='';void cn.offsetWidth;cn.className='pop';sfx('tick');}return;}
   if(!E.go){E.go=true;for(const M of E.batch)M.pending=false;cn.textContent='قاتل!';cn.className='';void cn.offsetWidth;cn.className='pop go';sfx('bell');}
   G.entries.shift();}
-// ---- الحلبة بالدور: كل ما يُقصى لاعب يدخل اللي بعده ضد الفايز (بنفس صحته) ----
+// ---- الحلبة بالدور: كل ما يُقصى لاعب يدخل اللي بعده ضد الفايز (بصحة كاملة) ----
 function ringSlots(){const n=Math.max(1,Math.floor(SET.ringSize/2));return SPOTS[n].map(([cx,cz])=>({cx,cz,match:null,holder:null}));}
 function alive(F){return !!F&&!F.gone&&!OUT.includes(F.state);}
 function isWaiting(F){return alive(F)&&(!F.match||(F.match.done&&F.match.winner===F));}
