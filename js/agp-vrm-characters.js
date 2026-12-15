@@ -27,7 +27,7 @@ export { CHAR_SIZE };   // الألعاب ترفع لافتات الأسماء �
 
 const T = THREE, TAU = Math.PI * 2, FADE = .25;
 const RIG_HIPS = .92; // ارتفاع الورك بوحدات حركات الحفلة (HIPS_Y بـ rig3d.js)
-const HEIGHT = { girl: 1.62 * CHAR_SIZE, boy: 1.7 * CHAR_SIZE };   // الطول بالمتر (أكبر 15% من الأول)
+const HEIGHT = { girl: 1.62 * CHAR_SIZE, boy: 1.7 * CHAR_SIZE };   // الطول بالمتر (يكبر مع CHAR_SIZE)
 const LOOPED = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 const LK = () => window.MafiaLooks;
 
