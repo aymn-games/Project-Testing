@@ -316,7 +316,7 @@ class Component extends DCLogic {
   pvWardVals(){ const S=this.state, me=S.players.find(p=>String(p.id)===this.pv)||{}, myC=me.c||'#a855f7', mine=p=>String(p.id)===this.pv;
     const patchMe=v=>this.setState({players:this.state.players.map(p=>mine(p)?{...p,...v}:p)});
     return { pvWardOpen:!!S.pvWard, pvOpenWard:()=>this.setState({pvWard:true,pvWardErr:''}), pvCloseWard:()=>this.setState({pvWard:false,pvWardErr:''}), pvWardErr:S.pvWardErr||'',
-      pvMyC:myC, pvMySkin:{hat:me.hat||'none',acc:me.acc||'none',top:me.top||'none',pants:me.pants||'none',back:me.back||'none'},
+      pvMyC:myC, pvMySkin:{hat:me.hat||'none',acc:me.acc||'none',top:me.top||'none',pants:me.pants||'none',back:me.back||'none',fx:me.fx||'none'},
       pvSetSkin:v=>{ patchMe(v); this.net&&this.net.send({t:'skin',skin:v}); },
       pvColors:COLORS.map(c=>{ const owner=S.players.find(p=>p.c===c&&!mine(p)), t=!!owner, on=c===myC;
         return {c,t,op:t?.45:1,dis:t?'true':'false',cur:t?'not-allowed':'pointer',lbl:t?'مأخوذ من '+owner.name:'لون',bd:on?'#fff':'transparent',sh:on?'0 0 0 3px rgba(94,234,212,.7)':'none',

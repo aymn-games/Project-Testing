@@ -131,7 +131,7 @@ class Component extends DCLogic {
     if(m.t==='welcome'){ window.StationNet.me({room:m.code,id:m.id,key:m.key}); this.resuming=false; this.setState({meId:m.id,room:m.code}); this.joining=false; if(this.pendingLobby){ this.pendingLobby=false; this.toLobby(m.code,m.id); } return; }
     if(m.t==='room'){ const r=m.room; this.setState({r}); const me=(r.players||[]).find(p=>p.id===S.meId);
       if(S.meId&&me&&!this.edit) return this.go(r)||this.toLobby(r.code,S.meId);
-      if(S.meId&&me&&this.edit&&S.step!=='wait'){ this.setState({step:'wait',name:me.name,c:me.c,skin:{hat:me.hat,acc:me.acc,top:me.top,pants:me.pants,back:me.back}}); }
+      if(S.meId&&me&&this.edit&&S.step!=='wait'){ this.setState({step:'wait',name:me.name,c:me.c,skin:{hat:me.hat,acc:me.acc,top:me.top,pants:me.pants,back:me.back,fx:me.fx}}); }
       if(S.step==='wait'&&this.go(r)) return;
       return this.sync(r); }
     if(m.t==='peek'){ if(!m.ok) return this.setState({step:'code',err:m.err||'ما لقينا روم بهالرقم'}); const r=m.room;

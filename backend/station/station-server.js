@@ -30,7 +30,7 @@ var Game = require('./station-game');
 var CodeRanges = require('../rooms/room-code-ranges');
 
 var COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#a855f7', '#ec4899', '#14b8a6', '#f4f2f8', '#64748b', '#84cc16', '#06b6d4', '#b45309', '#f43f5e', '#6366f1', '#10b981', '#facc15', '#c084fc', '#0ea5e9', '#78350f'];
-var SKIN_KEYS = ['hat', 'acc', 'top', 'pants', 'back'];
+var SKIN_KEYS = ['hat', 'acc', 'top', 'pants', 'back', 'fx'];
 var HOST_GRACE_MS = 30 * 60 * 1000;  // روم بدون مذيع متصل أكثر من كذا ← ينقفل
 var TICK_MS = 50, PLAY_SEND_MS = 100, IDLE_SEND_MS = 1000;
 var MAX_MSG = 16 * 1024;

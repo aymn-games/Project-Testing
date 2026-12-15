@@ -185,7 +185,7 @@ function createGame(roster, settings, hooks, old) {
         // impN: عدد الامبوسترز (معلومة عامة تظهر بشاشة الدور) — بدونه المواطن يشوف 0 لأن هوياتهم مخفية
         var out = Object.assign({}, G, { tt: tt, impN: G.players.filter(function (p) { return p.imp; }).length });
         out.players = G.players.map(function (p) {
-            var self = p.id === String(id), q = { id: p.id, name: p.name, c: p.c, hat: p.hat, acc: p.acc, top: p.top, pants: p.pants, back: p.back, x: p.x, y: p.y, f: p.f, alive: p.alive, btn: p.btn, tp: p.tp, vent: p.vent, imp: self || seeImp ? p.imp : false, tasks: [], done: [] };
+            var self = p.id === String(id), q = { id: p.id, name: p.name, c: p.c, hat: p.hat, acc: p.acc, top: p.top, pants: p.pants, back: p.back, fx: p.fx, x: p.x, y: p.y, f: p.f, alive: p.alive, btn: p.btn, tp: p.tp, vent: p.vent, imp: self || seeImp ? p.imp : false, tasks: [], done: [] };
             if (self || over) { q.tasks = p.tasks; q.done = p.done; }
             if (self) q.kcd = p.kcd;
             if (!self && p.vent && !seeImp) { q.x = -9999; q.y = -9999; q.vent = false; }
