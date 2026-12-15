@@ -138,31 +138,21 @@
         { n: 'شتوي', girl: 0, v: { outfit: 6, bottom: 2, shirt: 5, pants: 1, shoes: 1, shoeC: 4 } }
     ];
     /**
-     * الشخصيات الجاهزة (الافتراضية): اللي ما عنده حساب أو ما خصّص شخصيته بالبروفايل ياخذ وحدة منها.
-     * لبسها من «التنسيقات الجاهزة» بمحرر البروفايل (OUTFIT_SETS، بالاسم والجنس): ثوب (ولد)، كاجوال (بنت)، ورياضي (ولد أو بنت).
-     * القصة ولون البشرة والشعر ثابتة لكل شخصية، ولون اللبس والبنطلون يتغيّر من البذرة عشان اللاعبين يتميّزون
-     * (إلا الثوب: يبقى بلونه الأبيض). defaultLook(seed, girl): نفس البذرة = نفس الشكل كل مرة.
-     * girl: true/false يحدد الجنس، وبدونه من البذرة. بدون بذرة: شكل عشوائي منها (أول دخول من الجوال).
+     * الشخصيات الافتراضية: اللي ما عنده حساب أو ما خصّص شخصيته بالبروفايل ياخذ وحدة منها، بشكلها بالضبط.
+     * هي شخصيات المنصة المعتمدة (صورها بإعلان «تخصيص الشخصيات»: assets/notices/characters-boy.webp و characters-girl.webp):
+     * ولد بجاكيت أزرق وكرفتة وبنطلون غامق، وبنت بشعر طويل وفستان وردي وفيونكة حمرا وحلق.
+     * defaultLook(seed, girl): girl true/false يحدد الشخصية، وبدونه من البذرة (نفس البذرة = نفس الشخصية كل مرة).
+     * بدون بذرة ولا جنس: وحدة عشوائية منهم (أول دخول من الجوال).
      */
     var DEFAULT_LOOKS = [
-        { set: 'ثوب', girl: [0], base: { skin: 1, hair: 12, hairC: 0 }, keepColor: true },
-        { set: 'كاجوال', girl: [1], base: { skin: 1, hair: 2, hairC: 1 } },
-        { set: 'رياضي', girl: [0, 1], base: { skin: 2, hair: [0, 4], hairC: 1 } }
+        { n: 'ولد', v: { girl: 0, skin: 0, hair: 8, hairC: 1, outfit: 3, shirt: 1, bottom: 2, pants: 0, shoes: 0, shoeC: 1, accs: 0 } },
+        { n: 'بنت', v: { girl: 1, skin: 0, hair: 2, hairC: 1, outfit: 4, shirt: 6, bottom: 0, pants: 0, shoes: 5, shoeC: 5, accs: (1 << 1) | (1 << 8) } }
     ];
     function seedHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     function defaultLook(seed, girl) {
-        var x = seed == null ? (Math.floor(Math.random() * 4294967295) >>> 0) || 1 : seedHash(seed) || 1;
-        var r = function (n) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
-        var g = girl == null ? null : girl ? 1 : 0;
-        var list = DEFAULT_LOOKS.filter(function (d) { return g == null || d.girl.indexOf(g) >= 0; });
-        var d = list[r(list.length)];
-        if (g == null) g = d.girl.length > 1 ? r(2) : d.girl[0];
-        var lk = { girl: g, accs: 0, accC: ACC_DEF.slice() };
-        for (var k in d.base) lk[k] = Array.isArray(d.base[k]) ? d.base[k][g] : d.base[k];
-        var set = OUTFIT_SETS.filter(function (st) { return st.n === d.set && st.girl === g; })[0];
-        if (set) applyOutfitSet(lk, set);
-        var sh = r(SHIRT.length), pa = r(PANTS.length);
-        if (!d.keepColor) { lk.shirt = sh; lk.pants = pa; }
+        var g = girl == null ? (seed == null ? Math.floor(Math.random() * 2) : (seedHash(seed) >>> 7) & 1) : girl ? 1 : 0;
+        var d = DEFAULT_LOOKS[g], lk = { accC: ACC_DEF.slice() };
+        for (var k in d.v) lk[k] = d.v[k];
         return fitGender(lk);
     }
     function outfitSets(look) { var g = isGirl(look) ? 1 : 0; return OUTFIT_SETS.filter(function (s) { return s.girl === g; }); }
