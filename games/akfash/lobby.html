@@ -174,7 +174,7 @@ class Component extends DCLogic {
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.
   // القواعد نفسها في FA.join (fa-platform.js) المشتركة مع نافذة الدخول داخل المباراة.
   onChat(user,text,follower=true){ const S=this.state;
-    const r=FA.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly:SETUP?.who==='المتابعين فقط',isFollower:follower});
+    const r=FA.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly:SETUP?.who==='المتابعين فقط',lockTeams:!!SETUP?.lockTeams,isFollower:follower});
     if(!r) return; if(r.toast) this.toastMsg(r.toast); if(!r.ok) return;
     this.setState(st=>({roster:st.roster.map((l,i)=>i===r.k?[...l.filter(x=>x!==user),user]:l.filter(x=>x!==user))})); }
   set(k,v){ this.setState(s=>({values:{...s.values,[k]:v}})); }

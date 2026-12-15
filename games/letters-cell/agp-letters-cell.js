@@ -285,7 +285,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         team1AccessCode: '',
         team2AccessCode: '',
         answerTimerSeconds: 90, // 0 = بدون مؤقت؛ خيارات: 90 (1:30) | 120 (2:00) | 180 (3:00)
-        rounds: 2 // 1 = جولة واحدة | 2 = جولتين (+ جولة فاصلة لو تعادلوا 1-1)
+        rounds: 2, // 1 = جولة واحدة | 2 = جولتين (+ جولة فاصلة لو تعادلوا 1-1)
+        lockTeams: false // «التنقل بين الفرق»: true = اللاعب يثبت بأول فريق دخله وكلمة الفريق الثاني تتجاهل
     };
     var ANSWER_TIMER_OPTIONS = [
         { value: 90, label: '1:30' },
@@ -617,6 +618,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 null, _settings.rounds === 1
                     ? 'أول فريق يكمّل خطه المتصل يفوز بالمباراة على طول.'
                     : 'تُلعب جولتين: لو فاز نفس الفريق بالاثنتين يفوز بالمباراة، ولو تعادلوا (1-1) تُلعب جولة ثالثة فاصلة واللي يفوز فيها يفوز بالمباراة.') +
+            rowHtml('التنقل بين الفرق', '<div class="lc-seg" id="lc-lock-group">' +
+                [[false, 'مسموح'], [true, 'ممنوع']].map(function (o) {
+                    return '<button type="button" class="lc-seg-btn' + (_settings.lockTeams === o[0] ? ' lc-seg-on' : '') + '" data-value="' + o[0] + '">' + o[1] + '</button>';
+                }).join('') + '</div>',
+                null, _settings.lockTeams ? 'اللاعب يثبت بأول فريق دخله، وكلمة الفريق الثاني ما تنقله.' : null) +
             (isCachedAllowedAdminUser()
                 ? rowHtml('بنك الأسئلة', '<a href="admin-questions.html" target="_blank" class="lc-btn-chip">إدارة الأسئلة</a>')
                 : '');
@@ -684,6 +690,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('lc-rounds-group').addEventListener('click', function (e) {
             var btn = e.target.closest('.lc-seg-btn'); if (!btn) return;
             _settings.rounds = parseInt(btn.getAttribute('data-value'), 10);
+            renderSettingsScreen();
+        });
+        el('lc-lock-group').addEventListener('click', function (e) {
+            var btn = e.target.closest('.lc-seg-btn'); if (!btn) return;
+            _settings.lockTeams = (btn.getAttribute('data-value') === 'true');
             renderSettingsScreen();
         });
 
@@ -988,6 +999,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
         var existing = findPlayerById(payload.id);
         if (existing && existing.team === team) return true;
+        if (existing && _settings.lockTeams) return true; // «التنقل بين الفرق: ممنوع» -- يثبت بأول فريق دخله
         if (existing) AGP.player.removePlayer(payload.id);
 
         AGP.player.addPlayer({ id: payload.id, name: payload.name || payload.id, avatarUrl: payload.avatarUrl || null, frame: payload.frame || null, winCard: payload.winCard || null, team: team });
@@ -1460,6 +1472,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var pending = null;
         for (var i = 0; i < _joinPending.length; i++) { if (_joinPending[i].id === payload.id) pending = _joinPending[i]; }
         if (pending && pending.team === team) return true;
+        if (pending && _settings.lockTeams) return true; // «التنقل بين الفرق: ممنوع»
         if (pending) pending.team = team; // غيّر فريقه قبل الإكمال
         else _joinPending.push({ id: payload.id, name: payload.name || payload.id, avatarUrl: payload.avatarUrl || null, frame: payload.frame || null, winCard: payload.winCard || null, team: team });
         playJoinSound();

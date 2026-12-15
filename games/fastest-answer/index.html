@@ -223,7 +223,8 @@ const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text', key:'keywordS', label:'كلمة الدخول', placeholder:'مثلاً: دخول', default:'', only:'solo' },
     { type:'number', key:'maxPlayers', label:'عدد اللاعبين لكل فريق', soloLabel:'عدد اللاعبين', min:1, max:200, step:1, default:100 },
-    { type:'choice', key:'who',        label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 }
+    { type:'choice', key:'who',        label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 },
+    { type:'toggle', key:'lockTeams',  label:'منع التنقل بين الفرق', default:false, only:'teams' }
   ]},
   { title:'المباراة', rows:[
     { type:'number', key:'target', label:'نقاط الفوز', min:1, max:99, step:1, default:15 },
