@@ -515,7 +515,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 17.94, avatarTopPct: 28.65, avatarWidthPct: 17.02, avatarHeightPct: 41.10,
             nameLeftPct: 45.39, nameTopPct: 44.48, nameWidthPct: 30.50, nameHeightPct: 14.23,
             anim: 'frame-hathat.webp',
-            lobbyWindow: [5, 96, 10],                         // باللوبي: أكبر شوي، والأطراف (قناديل) تتلاشى بنعومة
             kickPos: [93, 12],                                // × باللوبي بنهاية الإطار فوق يمين راس الشخصية، مو على لوح الاسم
             edgeGlow: '90,225,255'                            // توهج أزرق خفيف على أطراف الإطار (معتمد)
         },
@@ -1170,16 +1169,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // fullFrame (الدخوليات): الإطار كامل بدون قص — البطاقة بطول صورة الإطار الطبيعي
         // بدل الارتفاع الثابت حق اللوبي، فما ينقص تاج أو أذن أو زخرفة من فوق أو تحت.
         if (opts && opts.fullFrame) targetHeightPx = Math.round(tpl.contentHeight * targetWidthPx / tpl.canvasW * 100) / 100;
-        // lobbyWindow [يسار%, يمين%]: باللوبي يطلع الجزء هذا من عرض الإطار مكبّر لعرض
-        // البطاقة (لإطار عريض أطرافه زخرفة)، وحواف البطاقة تتلاشى بنعومة بدل قص حاد.
-        // ما يمس fullFrame (الدخوليات).
-        var win = (!opts || !opts.fullFrame) && tpl.lobbyWindow;
-        var cardW = targetWidthPx;
-        if (win) targetWidthPx = Math.round(cardW * 100 / (win[1] - win[0]) * 100) / 100;
         var layout = computeLayout(tpl, targetWidthPx, targetHeightPx);
 
         var wrapStyle = 'width:' + layout.cardWidthPx + 'px;height:' + layout.cardHeightPx + 'px' +
-            (tpl.overflowTop || (opts && opts.fullFrame) ? ';overflow:visible' : '');
+            (tpl.overflowTop || (opts && opts.fullFrame) ||
+                // توهج الأطراف (edgeGlow) يطلع برا حدود البطاقة بدل ما ينقص بخط مستقيم،
+                // لما الإطار كامل داخل ارتفاع البطاقة (ما فيه شي من الصورة يطلع برا).
+                (tpl.edgeGlow && layout.frameTopOffsetPx >= 0 && layout.frameTopOffsetPx + layout.frameImgHeightPx <= layout.cardHeightPx)
+                ? ';overflow:visible' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
@@ -1219,18 +1216,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             escapeHtml(customName ? customName.text : name) + '</span>' +
             '</span>';
 
-        if (win) {
-            var fade = 'linear-gradient(90deg,transparent 0,#000 ' + (win[2] || 8) + 'px,#000 calc(100% - ' + (win[2] || 8) + 'px),transparent 100%)';
-            wrapStyle = 'width:' + cardW + 'px;height:' + layout.cardHeightPx + 'px;-webkit-mask-image:' + fade + ';mask-image:' + fade;
-        }
         // kickPos [x%, y%] (من الإطار نفسه): مكان زر الإقصاء × باللوبي بدل طرف لوح الاسم
         // (er-platform.js يقرأ العلامة هذي) — للوح اسم ضيّق ما يتحمل × داخله.
         var kickHtml = tpl.kickPos ? '<span data-agp-pcard-kick="1" style="position:absolute;width:0;height:0;left:' +
             tpl.kickPos[0] + '%;top:' + layout.kickTopPx + 'px"></span>' : '';
         return '<span class="agp-pcard-tpl' + (opts && opts.outClass ? ' ' + opts.outClass : '') + '" style="' + wrapStyle + '"' +
             (tpl.printedName ? ' title="' + escapeHtml(name) + '"' : '') + '>' +
-            (win ? '<span style="position:absolute;top:0;height:100%;left:' + (-Math.round(win[0] / 100 * targetWidthPx * 100) / 100) +
-                'px;width:' + targetWidthPx + 'px">' : '') +
             avatarHtml +
             '<span class="agp-pcard-tpl-frame-img' + (tpl.edgeGlow ? ' agp-pcard-edgeglow' : '') + '" style="' + frameImgStyle + '"></span>' +
             (tpl.nameShimmer ? '<span class="agp-pcard-tpl-nameshine" style="left:' + tpl.nameLeftPct + '%;top:' + layout.nameTopPx +
@@ -1241,7 +1232,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             sparklesHtml(tpl, player) +
             nameHtml +
             kickHtml +
-            (win ? '</span>' : '') +
             '</span>';
     }
 
