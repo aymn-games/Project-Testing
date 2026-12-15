@@ -542,7 +542,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
     startLine.rotation.set(-Math.PI / 2, p0.heading, 0, 'YXZ');
     startLine.position.set(p0.x, 0.035, p0.z); startLine.receiveShadow = true; scene.add(startLine);
     const gridParts = [];
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 50; i++) {
         // نفس gridSlot بـf1-game.js: ثلاث سيارات بكل صف، كل صف متدرّج
         const row = Math.floor(i / 3), col = i % 3, d = -14 - row * 8.5 - col * 1.6 + 3.2, lane = [4.2, 0, -4.2][col], p = trackPoint(d, lane);
         gridParts.push([new T.BoxGeometry(2.6, 0.01, 0.25), M(p.x, 0.04, p.z, 0, p.heading, 0)]);

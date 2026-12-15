@@ -32,14 +32,14 @@
     // ------------------------------------------------------------------
     var DEFAULT_GIFTS = { shield: 'rose', portal: 'finger-heart', shuttle: 'perfume', rocket: 'hat-and-mustache', lightning: 'corgi' };
     var DEFAULTS = {
-        laps: 3, maxDrivers: 12, keyword: 'سباق', autoCam: true,
+        laps: 3, maxDrivers: 50, keyword: 'سباق', autoCam: true,
         joinMode: 'all',            // all | followers
         quality: 'balanced',        // light | balanced | cinematic
         giftsOn: true,              // عند الإيقاف: التكبيس + النيترو فقط
         soundOn: true,              // أصوات اللعبة (مستوى أقل من النص)
         gifts: DEFAULT_GIFTS        // تأثير ← معرّف الهدية
     };
-    var MAX_DRIVERS_LIMIT = 30, MAX_LAPS = 20;
+    var MAX_DRIVERS_LIMIT = 50, MAX_LAPS = 20;
     function readJSON(key, fb) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
     function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
     function loadSettings() {
@@ -786,7 +786,9 @@
     function fmtTime(s) { var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
 
     function renderLobby() {
-        $('startBtn').disabled = S.cars.length < 1;
+        // زر شاشة الإعدادات: بدون لاعبين يصير «التالي» ويودي للوبي الدخول (بدل ما يبقى مقفل)
+        $('startBtn').disabled = false;
+        $('startBtn').textContent = S.cars.length ? '🚦 ابدأ السباق' : 'التالي: لوبي الدخول ←';
         $('startBtn2').disabled = S.cars.length < 1;
         renderReady();
         $('kwShow').textContent = settings.keyword;
@@ -1436,8 +1438,8 @@
                 { names: ['لفات', 'اللفات'], args: '<1–20>', desc: 'عدد اللفات', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 20, step: 1, get: function () { return settings.laps; } }, run: function (arg) {
                     if (S.phase !== 'lobby') return { ok: false, msg: 'تتغير قبل الانطلاق' };
                     return setNum('laps', 1, 20, arg) || 'اللفات: ' + settings.laps; } },
-                { names: ['الحد', 'عدد السيارات'], args: '<1–30>', desc: 'الحد الأقصى للمتسابقين', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 30, step: 1, get: function () { return settings.maxDrivers; } }, run: function (arg) {
-                    return setNum('maxDrivers', 1, 30, arg) || 'الحد: ' + settings.maxDrivers; } },
+                { names: ['الحد', 'عدد السيارات'], args: '<1–50>', desc: 'الحد الأقصى للمتسابقين', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 50, step: 1, get: function () { return settings.maxDrivers; } }, run: function (arg) {
+                    return setNum('maxDrivers', 1, MAX_DRIVERS_LIMIT, arg) || 'الحد: ' + settings.maxDrivers; } },
                 { names: ['كلمة', 'كلمة الدخول'], args: '<الكلمة>', desc: 'كلمة الدخول بالشات', section: SEC, ui: { type: 'text', get: function () { return settings.keyword; } }, run: function (arg) {
                     var v = String(arg || '').trim().slice(0, 20); if (!v) return { ok: false, msg: 'اكتب الكلمة' };
                     settings.keyword = v; saveSettings(); syncSettingsUI(); renderLobby(); return 'كلمة الدخول: ' + v; } },
