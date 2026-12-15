@@ -61,6 +61,10 @@
         not_approved: 'التصميم لازم ينشر (يوافق عليه الأدمن) قبل الأكواد.',
         nothing_pending: 'ما فيه شي ينتظر الموافقة بهالتصميم.',
         invalid_count: 'العدد لازم يكون من 1 إلى 500.',
+        invalid_uses: 'عدد الاستخدامات لازم يكون من 1 إلى 100000.',
+        invalid_max_uses: 'عدد الاستخدامات لازم يكون من 1 إلى 100000.',
+        too_few_items: 'الباكج يحتاج تصميمين على الأقل.',
+        missing_name: 'اكتب اسم.',
         uploads_not_configured: 'رفع الملفات مو مفعّل بالسيرفر (إعدادات Cloudinary ناقصة على Render).',
         file_type_not_allowed: 'نوع الملف مو مسموح.',
         file_too_large: 'الملف أكبر من الحد المسموح.',
@@ -101,6 +105,10 @@
         audio: null,        // {buffer, start, end, fade, normalize, name}
         bg: { color: '#00ff00', tol: 60, mode: 'smart', soft: true, specks: true, picking: false },
         previewMode: 'phone',
+        zoom: 1,            // حجم العرض بالألعاب (1–1.5)
+        packages: null,     // الباكجات (تبويب «الباكجات»)
+        pkg: null,          // باكج جديد قيد الاختيار {name, ids}
+        pkgOut: null,       // آخر كود انولّد لباكج {id, code, maxUses}
         busy: false,
         status: ''
     };
@@ -199,7 +207,7 @@
         return Math.min(MAX_CARD_MS, Math.round(Math.max(a, b)));
     }
     function layoutPayload() {
-        var L = S.layout, out = {};
+        var L = S.layout, out = { zoom: S.zoom > 1 ? S.zoom : 1 };
         if (S.kind === 'elim') {
             out.actor = round(L.actor); out.target = round(L.target); out.text = S.opt.text ? round(L.text) : null;
             out.actorName = S.opt.names ? round(L.actorName) : null; out.targetName = S.opt.names ? round(L.targetName) : null;
@@ -234,6 +242,8 @@
             if (E.glow) t.edgeGlow = rgb(E.glow);
             if (E.shine) t.shine = true;
             if (E.butterflies) t.butterflies = 'red-lily';
+            t.overflowTop = true;
+            if (S.zoom > 1) t.zoom = S.zoom;
             return t;
         }
         if (S.kind === 'elim') {
@@ -244,6 +254,7 @@
             if (L.targetName) e.targetNameBox = L.targetName;
             if (soundUrl) e.sound = soundUrl;
             if (cardMs()) e.durationMs = cardMs();
+            if (S.zoom > 1) e.zoom = S.zoom;
             return e;
         }
         var w = { image: imageUrl, width: W, height: H, photoHole: L.photo, holeBleed: Math.max(4, Math.round(L.photo.w * 0.02)),
@@ -252,6 +263,7 @@
         if (!L.detail) w.maxLines = 0;
         else if (L.lines.join() !== '0,1,2') w.lineOrder = L.lines;
         if (soundUrl) w.sound = soundUrl;
+        if (S.zoom > 1) w.zoom = S.zoom;
         return w;
     }
 
@@ -1124,7 +1136,7 @@
 
     function resetNew(kind) {
         if (S.img && S.img.src && /^blob:/.test(S.img.src)) URL.revokeObjectURL(S.img.src);
-        S.kind = kind || S.kind; S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null;
+        S.kind = kind || S.kind; S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null; S.zoom = 1;
         S.opt = { text: true, detail: true, names: false };
         S.lines = [{ i: 0, on: true }, { i: 1, on: true }, { i: 2, on: true }];
         S.sel = null; S.history = [];
@@ -1144,6 +1156,7 @@
         S.colors.textColor = L.textColor || S.colors.textColor;
         S.colors.detailColor = L.detailColor || S.colors.detailColor;
         S.colors.avatarBg = L.avatarBg || S.colors.avatarBg;
+        S.zoom = L.zoom > 1 ? Math.min(1.5, L.zoom) : 1;
         S.effects = { glow: Boolean(d.effects && d.effects.glow), glowColor: (d.effects && d.effects.glow) || '#ffd166', shine: Boolean(d.effects && d.effects.shine), butterflies: Boolean(d.effects && d.effects.butterflies) };
         if (d.soundUrl) {
             S.sound = { blob: null, src: d.soundUrl, remoteUrl: d.soundUrl, seconds: L.soundMs ? L.soundMs / 1000 : null };
@@ -1204,7 +1217,7 @@
         if (!c) return;
         api('/api/admin/designs/codes?id=' + encodeURIComponent(c.id)).then(function (r) {
             if (S.codes !== c) return;
-            if (!r || !r.success) { toast(err(r), true); c.list = []; } else c.list = r.codes || [];
+            if (!r || !r.success) { toast(err(r), true); c.list = []; c.shared = []; } else { c.list = r.codes || []; c.shared = r.shared || []; }
             render();
         });
     }
@@ -1216,8 +1229,57 @@
             c.busy = false;
             if (!r || !r.success) { toast(err(r), true); render(); return; }
             c.out = r.codes || [];
+            c.outShared = 0;
             toast('انولّد ' + c.out.length + ' كود ✓');
             loadCodes();
+        });
+    }
+
+    function makeSharedCode(uses, note) {
+        var c = S.codes;
+        if (!c || c.busy) return;
+        c.busy = true; render();
+        api('/api/admin/designs/shared-code', { id: c.id, uses: uses, note: note }).then(function (r) {
+            c.busy = false;
+            if (!r || !r.success) { toast(err(r), true); render(); return; }
+            c.out = [r.code];
+            c.outShared = r.maxUses;
+            toast('انولّد الكود ✓ (' + r.maxUses + ' استخدام)');
+            loadCodes();
+        });
+    }
+
+    /* الباكجات: أكثر من تصميم بكود واحد */
+    function loadPackages() {
+        return api('/api/admin/designs/packages').then(function (r) {
+            S.packages = r && r.success ? (r.packages || []) : [];
+            if (!r || !r.success) toast(err(r), true);
+            render();
+        });
+    }
+    function createPackage() {
+        var p = S.pkg;
+        if (!p || p.busy) return;
+        if (!p.name.trim()) { toast('اكتب اسم الباكج.', true); return; }
+        if (p.ids.length < 2) { toast('اختر تصميمين على الأقل.', true); return; }
+        p.busy = true; render();
+        api('/api/admin/designs/packages/create', { name: p.name, ids: p.ids }).then(function (r) {
+            p.busy = false;
+            if (!r || !r.success) { toast(err(r), true); render(); return; }
+            S.pkg = null;
+            toast('انسوى الباكج ✓ — ولّد له كود');
+            loadPackages();
+        });
+    }
+    function packageCode(pk, uses, note) {
+        if (pk.busy) return;
+        pk.busy = true; render();
+        api('/api/admin/designs/packages/code', { bundleId: pk.id, uses: uses, note: note }).then(function (r) {
+            pk.busy = false;
+            if (!r || !r.success) { toast(err(r), true); render(); return; }
+            S.pkgOut = { id: pk.id, code: r.code, maxUses: r.maxUses };
+            toast('انولّد الكود ✓');
+            loadPackages();
         });
     }
 
@@ -1304,10 +1366,12 @@
         app.appendChild(h('div', { class: 'tabs', role: 'tablist' }, [
             h('button', { type: 'button', class: S.view === 'new' ? 'on' : '', text: S.editingId ? 'تعديل تصميم' : 'تصميم جديد', onclick: function () { S.view = 'new'; render(); } }),
             h('button', { type: 'button', class: S.view === 'list' ? 'on' : '', text: 'التصاميم المرفوعة (' + S.designs.length + ')', onclick: function () { S.view = 'list'; render(); } }),
-            h('button', { type: 'button', class: S.view === 'pending' ? 'on' : '', text: 'بانتظار الموافقة (' + pendingCount + ')', onclick: function () { S.view = 'pending'; render(); } })
+            h('button', { type: 'button', class: S.view === 'pending' ? 'on' : '', text: 'بانتظار الموافقة (' + pendingCount + ')', onclick: function () { S.view = 'pending'; render(); } }),
+            h('button', { type: 'button', class: S.view === 'packages' ? 'on' : '', text: 'الباكجات' + (S.packages ? ' (' + S.packages.length + ')' : ''), onclick: function () { S.view = 'packages'; render(); if (!S.packages) loadPackages(); } })
         ]));
         if (!S.configured) app.appendChild(h('div', { class: 'chk warn' }, [h('span', { class: 'i', text: '⚠' }), h('span', { class: 't', text: ERR.uploads_not_configured })]));
         if (S.view === 'list' || S.view === 'pending') { app.appendChild(listView(S.view === 'pending')); return; }
+        if (S.view === 'packages') { app.appendChild(packagesView()); return; }
 
         var left = h('div', { class: 'stack' }, [kindCard(), sizesCard(), promptsCard(), imageCard()]);
         if (S.img) {
@@ -1730,10 +1794,20 @@
         ]);
     }
 
+    // حجم العرض بالألعاب: 100–150%، يكبر من الوسط والزخارف اللي تطلع برا ما تنقص.
+    function zoomRow() {
+        var val = h('b', { text: Math.round(S.zoom * 100) + '%' });
+        var r = h('input', { type: 'range', min: '100', max: '150', step: '5', value: String(Math.round(S.zoom * 100)) });
+        r.addEventListener('input', function () { S.zoom = Number(r.value) / 100; val.textContent = r.value + '%'; schedulePreview(); });
+        return row('حجم العرض', S.kind === 'frame'
+            ? 'يكبّر الإطار باللوبي بدون قص. خانة اللاعب باللوبي عرضها ثابت، فالكبير (فوق ~115%) يغطي طرف الإطار اللي جنبه — جرّبه بـ«جرّب بلعبة حقيقية»'
+            : 'يكبّر البطاقة بالألعاب بدون قص — شوفه بالمعاينة و«جرّب بلعبة حقيقية»', [val, r]);
+    }
     function effectsCard() {
         return h('section', { class: 'card' }, [
             h('h2', null, [h('span', { class: 'n', text: '✨' }), 'المؤثرات']),
             h('p', { class: 'hint', text: 'تشتغل فوق التصميم بكل الألعاب. شوف المعاينة قبل النشر.' }),
+            zoomRow(),
             row('توهج', 'هالة ملونة حول شكل التصميم تتنفس', [
                 S.effects.glow ? colorInput(S.effects.glowColor, function (v) { S.effects.glowColor = v; schedulePreview(); }) : null,
                 toggle(S.effects.glow, function (v) { S.effects.glow = v; render(); })
@@ -1853,23 +1927,46 @@
         return h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' }, out);
     }
 
+    // صف «كود»: عدد الاستخدامات + ملاحظة + زر. uses = 1 لشخص واحد، أكثر = كود واحد مشترك.
+    function codeForm(busy, onmake, label) {
+        var uses = h('input', { type: 'number', min: '1', max: '100000', value: '50', style: 'width:100px', 'aria-label': 'عدد الاستخدامات' });
+        var note = h('input', { type: 'text', maxlength: '120', placeholder: 'ملاحظة (اختياري)', style: 'flex:1;min-width:140px' });
+        return h('div', { class: 'row' }, [
+            h('div', { class: 'lbl' }, [h('span', { text: label }), h('small', { text: 'كود واحد يستخدمه هالعدد من الناس، كل حساب مرة وحدة' })]),
+            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end' }, [
+                note, uses, h('span', { class: 'meta', text: 'شخص' }),
+                h('button', { type: 'button', class: 'btn sm primary', disabled: busy ? 'disabled' : null, text: busy ? '…' : 'ولّد الكود', onclick: function () { onmake(Number(uses.value), note.value); } })
+            ])
+        ]);
+    }
+    function sharedList(list) {
+        if (!list || !list.length) return null;
+        return h('div', { class: 'codes' }, list.map(function (x) {
+            var left = x.burnedAt ? 'ملغي' : (x.uses + ' من ' + x.maxUses + ' استخدموه');
+            return h('div', { class: 'row' }, [
+                h('div', { class: 'lbl' }, [h('span', { text: x.code, style: 'direction:ltr;font-family:monospace' }), h('small', { text: left + (x.note ? ' · ' + x.note : '') })]),
+                h('button', { type: 'button', class: 'btn sm', text: 'نسخ', onclick: function () { copyText(x.code); } })
+            ]);
+        }));
+    }
     function codesPanel(d) {
         var c = S.codes;
         var count = h('input', { type: 'number', min: '1', max: '500', value: '10', style: 'width:90px' });
         var note = h('input', { type: 'text', maxlength: '120', placeholder: 'ملاحظة (اختياري)', style: 'flex:1;min-width:140px' });
         var kids = [
+            codeForm(c.busy, makeSharedCode, 'كود واحد لعدد'),
             h('div', { class: 'row' }, [
-                h('span', { class: 'lbl', text: 'توليد أكواد' }),
+                h('div', { class: 'lbl' }, [h('span', { text: 'أكواد منفصلة' }), h('small', { text: 'كل كود لشخص واحد' })]),
                 h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end' }, [
                     note, count,
-                    h('button', { type: 'button', class: 'btn sm primary', disabled: c.busy ? 'disabled' : null, text: c.busy ? '…' : 'ولّد', onclick: function () { generateCodes(Number(count.value), note.value); } })
+                    h('button', { type: 'button', class: 'btn sm', disabled: c.busy ? 'disabled' : null, text: c.busy ? '…' : 'ولّد', onclick: function () { generateCodes(Number(count.value), note.value); } })
                 ])
             ])
         ];
         if (c.out.length) {
             kids.push(h('div', { class: 'row' }, [
-                h('span', { class: 'lbl', text: 'الأكواد الجديدة (' + c.out.length + ')' }),
-                h('button', { type: 'button', class: 'btn sm', text: 'نسخ الكل', onclick: function () { copyText(c.out.join('\n')); } })
+                h('span', { class: 'lbl', text: c.outShared ? 'الكود الجديد (' + c.outShared + ' استخدام)' : 'الأكواد الجديدة (' + c.out.length + ')' }),
+                h('button', { type: 'button', class: 'btn sm', text: c.out.length > 1 ? 'نسخ الكل' : 'نسخ', onclick: function () { copyText(c.out.join('\n')); } })
             ]));
             kids.push(h('textarea', { readonly: 'readonly', rows: String(Math.min(8, c.out.length)), style: 'width:100%;direction:ltr;font-family:monospace', text: c.out.join('\n') }));
         }
@@ -1881,7 +1978,60 @@
                 free.length ? h('button', { type: 'button', class: 'btn sm', text: 'نسخ المتاح', onclick: function () { copyText(free.map(function (x) { return x.code; }).join('\n')); } }) : null
             ]));
         }
+        if (c.shared && c.shared.length) kids.push(h('div', { class: 'meta', text: 'الأكواد المشتركة' }), sharedList(c.shared));
         return h('div', { style: 'grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)' }, kids);
+    }
+
+    var KIND_ICON = { frame: '🖼', elim: '⚔', win: '🏆' };
+    function packagesView() {
+        var kids = [h('p', { class: 'hint', text: 'جمّع أكثر من تصميم منشور (إطار + بطاقة إقصاء + بطاقة فوز…) بباكج واحد، وولّد له كود واحد يستخدمه العدد اللي تبيه. اللي يسترده ياخذ كل اللي بالباكج.' + (S.isAdmin ? '' : ' تقدر تجمع تصاميمك المنشورة بس.') })];
+        // باكج جديد
+        var pick = S.designs.filter(function (d) { return d.status === 'approved' && (S.isAdmin || d.mine); });
+        if (!S.pkg) {
+            kids.push(h('div', { class: 'btns' }, [h('button', { type: 'button', class: 'btn primary', text: '+ باكج جديد', disabled: pick.length < 2 ? 'disabled' : null, onclick: function () { S.pkg = { name: '', ids: [], busy: false }; render(); } })]));
+            if (pick.length < 2) kids.push(h('p', { class: 'meta', text: 'تحتاج تصميمين منشورين على الأقل.' }));
+        } else {
+            var p = S.pkg;
+            var name = h('input', { type: 'text', maxlength: '80', placeholder: 'اسم الباكج', value: p.name, style: 'width:100%' });
+            name.addEventListener('input', function () { p.name = name.value; });
+            kids.push(h('section', { class: 'card' }, [
+                h('h2', null, [h('span', { class: 'n', text: '📦' }), 'باكج جديد']),
+                row('الاسم', null, [name]),
+                h('div', { class: 'meta', text: 'اختر التصاميم (' + p.ids.length + ' مختار):' }),
+                h('div', { class: 'items' }, pick.map(function (d) {
+                    var on = p.ids.indexOf(d.id) !== -1;
+                    return h('button', { type: 'button', class: 'item', style: 'text-align:right;cursor:pointer;' + (on ? 'border-color:var(--accent-2);box-shadow:0 0 0 2px var(--accent-2) inset' : ''),
+                        onclick: function () { if (on) p.ids = p.ids.filter(function (x) { return x !== d.id; }); else p.ids.push(d.id); render(); } }, [
+                        h('div', { class: 'art checker' }, h('img', { src: d.imageUrl, alt: '', loading: 'lazy' })),
+                        h('div', { class: 'meta', text: (on ? '✓ ' : '') + KIND_ICON[d.kind] + ' ' + d.nameAr })
+                    ]);
+                })),
+                h('div', { class: 'btns' }, [
+                    h('button', { type: 'button', class: 'btn primary', disabled: p.busy ? 'disabled' : null, text: p.busy ? '…' : 'سوّ الباكج', onclick: createPackage }),
+                    h('button', { type: 'button', class: 'btn', text: 'إلغاء', onclick: function () { S.pkg = null; render(); } })
+                ])
+            ]));
+        }
+        if (!S.packages) { kids.push(h('div', { class: 'meta', text: 'أحمّل الباكجات…' })); return h('div', { class: 'stack' }, kids); }
+        if (!S.packages.length) kids.push(h('div', { class: 'empty', text: 'ما فيه باكجات لين الحين.' }));
+        S.packages.forEach(function (pk) {
+            var out = S.pkgOut && S.pkgOut.id === pk.id ? S.pkgOut : null;
+            kids.push(h('section', { class: 'card' }, [
+                h('h2', null, [h('span', { class: 'n', text: '📦' }), pk.name]),
+                h('div', { class: 'meta', text: pk.items.map(function (it) { return KIND_ICON[it.kind] + ' ' + it.name; }).join(' · ') + (pk.createdByName && !pk.mine ? ' — سوّاه ' + pk.createdByName : '') }),
+                h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, pk.items.filter(function (it) { return it.imageUrl; }).map(function (it) {
+                    return h('div', { class: 'art checker', style: 'width:140px;height:90px;flex:none' }, h('img', { src: it.imageUrl, alt: '', loading: 'lazy' }));
+                })),
+                (S.isAdmin || pk.mine) ? codeForm(pk.busy, function (uses, note) { packageCode(pk, uses, note); }, 'كود للباكج') : null,
+                out ? h('div', { class: 'row' }, [
+                    h('div', { class: 'lbl' }, [h('span', { text: out.code, style: 'direction:ltr;font-family:monospace;font-size:1.1em' }), h('small', { text: 'الكود الجديد — ' + out.maxUses + ' استخدام' })]),
+                    h('button', { type: 'button', class: 'btn sm primary', text: 'نسخ', onclick: function () { copyText(out.code); } })
+                ]) : null,
+                pk.codes.length ? h('div', { class: 'meta', text: 'الأكواد (' + pk.codes.length + ')' }) : null,
+                sharedList(pk.codes)
+            ]));
+        });
+        return h('div', { class: 'stack' }, kids);
     }
 
     function listView(onlyPending) {
@@ -1905,7 +2055,7 @@
                 btns.push(h('button', { type: 'button', class: 'btn sm danger', text: 'رفض', onclick: function () { review(d, false); } }));
             }
             if (approved && S.isAdmin) {
-                btns.push(h('a', { class: 'btn sm', href: 'admin.html#codes', target: '_top', text: 'أكواد' }));
+                btns.push(h('button', { type: 'button', class: 'btn sm', text: 'أكواد', onclick: function () { openCodes(d); } }));
                 btns.push(h('a', { class: 'btn sm', href: 'admin.html#' + (d.kind === 'frame' ? 'grant' : d.kind), target: '_top', text: 'منح' }));
             } else if (approved && d.mine) {
                 btns.push(h('button', { type: 'button', class: 'btn sm', text: 'أكواد', onclick: function () { openCodes(d); } }));

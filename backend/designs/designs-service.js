@@ -139,9 +139,16 @@ function cleanBox(b, W, H) {
 
 function cleanColor(c, fallback) { return typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : fallback; }
 
+// حجم العرض بالألعاب: 1 = الحجم العادي، لين 1.5 (يكبر بدون قص).
+var MIN_ZOOM = 1, MAX_ZOOM = 1.5;
+function cleanZoom(v) {
+  var z = Math.round(num(v) * 100) / 100;
+  return z > MIN_ZOOM ? Math.min(MAX_ZOOM, z) : MIN_ZOOM;
+}
+
 function cleanLayout(kind, l, W, H) {
   l = l || {};
-  var out = {};
+  var out = { zoom: cleanZoom(l.zoom) };
   if (kind === 'frame') {
     out.avatar = cleanBox(l.avatar, W, H);
     out.name = cleanBox(l.name, W, H);
@@ -274,6 +281,9 @@ function toTemplate(d) {
     if (E.glow) t.edgeGlow = rgbStr(E.glow);
     if (E.shine) t.shine = true;
     if (E.butterflies) t.butterflies = BUTTERFLY_SKIN;
+    // الإطار المرفوع يطلع كامل: الزخارف اللي فوق وتحت البطاقة ما تنقص.
+    t.overflowTop = true;
+    if (L.zoom > 1) t.zoom = L.zoom;
     return t;
   }
   if (d.kind === 'elim') {
@@ -288,6 +298,7 @@ function toTemplate(d) {
     if (d.soundUrl) e.sound = d.soundUrl;
     var dur = Math.max(L.animMs || 0, d.soundUrl ? (L.soundMs || 0) : 0);
     if (dur > 0) e.durationMs = Math.min(MAX_CARD_MS, dur);
+    if (L.zoom > 1) e.zoom = L.zoom;
     e.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };
     return e;
   }
@@ -301,6 +312,7 @@ function toTemplate(d) {
   if (!L.detail) w.maxLines = 0;
   else if (L.lines && L.lines.join() !== '0,1,2') w.lineOrder = L.lines;
   if (d.soundUrl) w.sound = d.soundUrl;
+  if (L.zoom > 1) w.zoom = L.zoom;
   w.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };
   return w;
 }
@@ -650,12 +662,155 @@ function listCodes(input, user) {
   var rows = t.d.kind === 'frame'
     ? db.prepare("SELECT code, note, created_at, redeemed_at, burned_at FROM frame_codes WHERE frame_type = 'custom' AND frame_ref = ? ORDER BY created_at DESC, code ASC LIMIT 1000").all(String(t.d.customFrameId))
     : db.prepare('SELECT code, note, created_at, redeemed_at, burned_at FROM card_codes WHERE card_kind = ? AND card_key = ? ORDER BY created_at DESC, code ASC LIMIT 1000').all(t.d.kind, cardKey(t.d));
-  return { success: true, codes: rows.map(function (r) { return { code: r.code, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null }; }) };
+  var bid = singleBundleId(t.d);
+  return {
+    success: true,
+    codes: rows.map(function (r) { return { code: r.code, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null }; }),
+    // الأكواد المشتركة (كود واحد لعدد) — من باكج التصميم الواحد.
+    shared: bid ? bundleCodes(bid) : []
+  };
+}
+
+/* ----------------------------------------------------------------------
+ * كود واحد لعدد من الناس، والباكجات (أكثر من تصميم بكود واحد) — من نفس الصفحة.
+ * الاثنين على نظام الباكجات الموجود (bundles + bundle_codes بـcollectibles-service):
+ * - كود التصميم الواحد المشترك = باكج فيه عنصر واحد ينسوى مرة وحدة لكل تصميم.
+ * - الباكج: الأدمن من أي تصاميم منشورة، والمصمّم من تصاميمه هو بس (bundles.created_by).
+ * ---------------------------------------------------------------------- */
+
+var MAX_SHARED_USES = 100000;
+
+// عنصر الباكج بنفس صيغة normalizeBundleItem (نفس ترتيب المفاتيح، يعتمد عليه usage()).
+function designItem(d) {
+  return d.kind === 'frame'
+    ? { kind: 'frame', frameType: 'custom', frameRef: String(d.customFrameId) }
+    : { kind: d.kind, cardKey: cardKey(d) };
+}
+
+function bundleRow(id) {
+  var row = db.prepare('SELECT * FROM bundles WHERE id = ?').get(Number(id));
+  if (!row) return null;
+  var items = [];
+  try { items = JSON.parse(row.items) || []; } catch (e) { items = []; }
+  return { id: row.id, name: row.name, items: items, createdBy: row.created_by || null, createdAt: row.created_at };
+}
+
+function insertBundle(name, items, whoId) {
+  var info = db.prepare('INSERT INTO bundles (name, items, created_at, created_by) VALUES (?, ?, ?, ?)')
+    .run(String(name).slice(0, 100), JSON.stringify(items), now(), whoId || null);
+  return Number(info.lastInsertRowid);
+}
+
+// uses = 1: كود لشخص واحد، 2+: كود واحد يستخدمه هالعدد (كل حساب مرة وحدة).
+function bundleCode(bundleId, uses, note) {
+  uses = Math.floor(Number(uses));
+  if (!(uses >= 1 && uses <= MAX_SHARED_USES)) return { success: false, error: 'invalid_uses' };
+  var c = require('../collectibles/collectibles-service');
+  if (uses === 1) {
+    var r = c.generateBundleCodes(bundleId, 1, note);
+    return r.success ? { success: true, code: r.codes[0], maxUses: 1 } : r;
+  }
+  var s = c.createSharedBundleCode(bundleId, uses, note);
+  return s.success ? { success: true, code: s.code, maxUses: uses } : s;
+}
+
+function codeNote(who, note) {
+  note = String(note || '').slice(0, 120);
+  return who.admin ? note : ('مصمّم #' + who.id + (note ? ' — ' + note : '')).slice(0, 200);
+}
+
+function bundleCodes(bundleId) {
+  return db.prepare('SELECT code, note, created_at, redeemed_at, burned_at, max_uses, uses FROM bundle_codes WHERE bundle_id = ? ORDER BY created_at DESC, code ASC LIMIT 500')
+    .all(Number(bundleId)).map(function (r) {
+      return { code: r.code, note: r.note, createdAt: r.created_at, redeemedAt: r.redeemed_at || null, burnedAt: r.burned_at || null,
+        maxUses: r.max_uses || 1, uses: r.max_uses > 1 ? r.uses : (r.redeemed_at ? 1 : 0) };
+    });
+}
+
+// باكج التصميم الواحد (للكود المشترك) — أو null لو لسا ما انسوى.
+function singleBundleId(d) {
+  var row = db.prepare('SELECT id FROM bundles WHERE items = ? ORDER BY id ASC LIMIT 1').get(JSON.stringify([designItem(d)]));
+  return row ? row.id : null;
+}
+
+/** كود واحد لتصميم واحد يستخدمه input.uses شخص. */
+function sharedCode(input, user) {
+  var t = codeTarget(input, user);
+  if (t.error) return { success: false, error: t.error };
+  var bid = singleBundleId(t.d) || insertBundle('تصميم: ' + t.d.nameAr, [designItem(t.d)], t.who.id);
+  var r = bundleCode(bid, input && input.uses, codeNote(t.who, input && input.note));
+  if (r.success) logger.log('Designs: ' + (t.who.admin ? 'admin ' : 'designer ') + t.who.id + ' made a ' + r.maxUses + '-use code for design #' + t.d.id);
+  return r;
+}
+
+function packageView(b) {
+  var byKey = {};
+  all().forEach(function (d) {
+    var it = designItem(d);
+    byKey[it.kind === 'frame' ? 'frame:' + it.frameRef : it.kind + ':' + it.cardKey] = d;
+  });
+  return {
+    id: b.id, name: b.name, createdAt: b.createdAt, createdBy: b.createdBy,
+    items: b.items.map(function (it) {
+      var d = byKey[it.kind === 'frame' ? 'frame:' + it.frameRef : it.kind + ':' + it.cardKey];
+      return { kind: it.kind, designId: d ? d.id : null, name: d ? d.nameAr : (it.cardKey || it.frameRef), imageUrl: d ? d.imageUrl : null };
+    }),
+    codes: bundleCodes(b.id)
+  };
+}
+
+/** الباكجات اللي انسوت من صفحة التصاميم (المصمّم: حقته بس). باكج التصميم الواحد ما يطلع هنا. */
+function listPackages(user) {
+  var who = actorOf(user);
+  var rows = who.admin
+    ? db.prepare('SELECT id FROM bundles WHERE created_by IS NOT NULL ORDER BY created_at DESC, id DESC').all()
+    : db.prepare('SELECT id FROM bundles WHERE created_by = ? ORDER BY created_at DESC, id DESC').all(who.id);
+  var out = rows.map(function (r) { return bundleRow(r.id); }).filter(function (b) { return b && b.items.length > 1; }).map(packageView);
+  var names = usernames(out.map(function (p) { return p.createdBy; }));
+  out.forEach(function (p) { p.createdByName = names[p.createdBy] || null; p.mine = p.createdBy === who.id; });
+  return { success: true, packages: out };
+}
+
+/** باكج جديد من تصميمين منشورين أو أكثر (input.ids)، باسم input.name. */
+function createPackage(input, user) {
+  var who = actorOf(user);
+  var name = cleanName(input && input.name);
+  if (!name) return { success: false, error: 'missing_name' };
+  var ids = Array.isArray(input && input.ids) ? input.ids : [];
+  var seen = {}, items = [];
+  for (var i = 0; i < ids.length; i++) {
+    var d = getById(ids[i]);
+    if (!d) return { success: false, error: 'not_found' };
+    if (d.status !== 'approved') return { success: false, error: 'not_approved' };
+    if (!who.admin && d.createdBy !== who.id) return { success: false, error: 'forbidden' };
+    if (seen[d.id]) continue;
+    seen[d.id] = true;
+    items.push(designItem(d));
+  }
+  if (items.length < 2) return { success: false, error: 'too_few_items' };
+  var id = insertBundle(name, items, who.id);
+  logger.log('Designs: ' + (who.admin ? 'admin ' : 'designer ') + who.id + ' created package bundle #' + id + ' (' + items.length + ' designs)');
+  return { success: true, package: packageView(bundleRow(id)) };
+}
+
+/** كود لباكج انسوى من الصفحة: input.uses = 1 لشخص، أو أكثر لكود واحد مشترك. */
+function packageCode(input, user) {
+  var who = actorOf(user);
+  var b = bundleRow(input && input.bundleId);
+  if (!b || !b.createdBy || b.items.length < 2) return { success: false, error: 'not_found' };
+  if (!who.admin && b.createdBy !== who.id) return { success: false, error: 'forbidden' };
+  var r = bundleCode(b.id, input.uses, codeNote(who, input.note));
+  if (r.success) logger.log('Designs: ' + (who.admin ? 'admin ' : 'designer ') + who.id + ' made a ' + r.maxUses + '-use code for package #' + b.id);
+  return r;
 }
 
 module.exports = {
   KINDS: KINDS,
   PERMISSION: PERMISSION,
+  sharedCode: sharedCode,
+  listPackages: listPackages,
+  createPackage: createPackage,
+  packageCode: packageCode,
   canDesign: canDesign,
   catalogEntries: catalogEntries,
   cardTemplate: cardTemplate,

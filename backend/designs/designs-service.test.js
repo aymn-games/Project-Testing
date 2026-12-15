@@ -251,3 +251,87 @@ test('بطاقة الإقصاء تظل لين تخلص حركتها أو صوت�
     cleanup(ids, []);
   }
 });
+
+test('حجم العرض (zoom) يوصل للقالب، والإطار المرفوع ما ينقص (overflowTop)', function () {
+  var ids = [];
+  try {
+    var e = designs.create(Object.assign({}, ELIM, { layout: Object.assign({}, ELIM.layout, { zoom: 1.25 }) }), 1);
+    ids.push(e.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + e.design.id).zoom, 1.25);
+    var big = designs.create(Object.assign({}, ELIM, { layout: Object.assign({}, ELIM.layout, { zoom: 9 }) }), 1);
+    ids.push(big.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + big.design.id).zoom, 1.5, 'حد أعلى 150%');
+    var plain = designs.create(ELIM, 1);
+    ids.push(plain.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + plain.design.id).zoom, undefined);
+    var f = designs.create({ kind: 'frame', nameAr: 'إطار', imageUrl: CLOUD + 'image/upload/v1/agp-designs/f.png', width: 1536, height: 1024,
+      layout: { avatar: { x: 110, y: 350, w: 330, h: 330 }, name: { x: 520, y: 440, w: 880, h: 160 }, content: { x: 0, y: 256, w: 1536, h: 512 }, zoom: 1.2 } }, 1);
+    assert.equal(f.success, true, JSON.stringify(f));
+    ids.push(f.design.id);
+    var ft = designs.frameTemplateByCustomId(f.design.customFrameId);
+    assert.equal(ft.overflowTop, true);
+    assert.equal(ft.zoom, 1.2);
+  } finally {
+    cleanup(ids, []);
+  }
+});
+
+test('كود واحد لعدد من الناس، وباكج من أكثر من تصميم بكود واحد', function () {
+  var ids = [], users = [], bundles = [];
+  try {
+    var dz = makeUser('pkgdesigner'); users.push(dz);
+    var me = { id: dz, role: 'user', permissions: { upload_designs: true } };
+    var e = designs.create(ELIM, 1); ids.push(e.design.id);
+    var w = designs.create({ kind: 'win', nameAr: 'فوز', imageUrl: CLOUD + 'image/upload/v1/agp-designs/w.png', width: 1024, height: 1536,
+      layout: { photo: { x: 280, y: 360, w: 460, h: 460 }, name: { x: 200, y: 930, w: 620, h: 90 } } }, 1); ids.push(w.design.id);
+    var mine = designs.create(ELIM, me); ids.push(mine.design.id);
+    designs.approve({ id: mine.design.id }, 1);
+
+    // كود مشترك لتصميم واحد: 3 ناس، كل واحد مرة وحدة، والرابع ينرفض
+    var sc = designs.sharedCode({ id: e.design.id, uses: 3, note: 'بث' }, 1);
+    assert.equal(sc.success, true, JSON.stringify(sc));
+    assert.equal(sc.maxUses, 3);
+    var single = db.prepare('SELECT bundle_id FROM bundle_codes WHERE code = ?').get(sc.code).bundle_id;
+    bundles.push(single);
+    var people = [makeUser('r1'), makeUser('r2'), makeUser('r3'), makeUser('r4')]; users = users.concat(people);
+    assert.equal(collectibles.redeemFrameCode(people[0], sc.code).success, true);
+    assert.equal(collectibles.redeemFrameCode(people[0], sc.code).error, 'already_redeemed');
+    assert.equal(collectibles.redeemFrameCode(people[1], sc.code).success, true);
+    assert.equal(collectibles.redeemFrameCode(people[2], sc.code).success, true);
+    assert.equal(collectibles.redeemFrameCode(people[3], sc.code).error, 'code_full');
+    var again = designs.sharedCode({ id: e.design.id, uses: 1 }, 1);
+    assert.equal(db.prepare('SELECT bundle_id FROM bundle_codes WHERE code = ?').get(again.code).bundle_id, single, 'نفس باكج التصميم');
+    assert.equal(designs.listCodes({ id: e.design.id }, 1).shared.length, 2);
+    assert.equal(designs.sharedCode({ id: e.design.id, uses: 2 }, me).error, 'forbidden', 'المصمّم لتصاميمه بس');
+
+    // الباكج
+    assert.equal(designs.createPackage({ name: 'بكج', ids: [e.design.id] }, 1).error, 'too_few_items');
+    assert.equal(designs.createPackage({ name: 'بكج', ids: [e.design.id, mine.design.id] }, me).error, 'forbidden');
+    var p = designs.createPackage({ name: 'بكج الذهب', ids: [e.design.id, w.design.id, e.design.id] }, 1);
+    assert.equal(p.success, true, JSON.stringify(p));
+    bundles.push(p.package.id);
+    assert.equal(p.package.items.length, 2);
+    assert.equal(p.package.items[0].designId, e.design.id);
+    var pc = designs.packageCode({ bundleId: p.package.id, uses: 2 }, 1);
+    assert.equal(pc.success, true, JSON.stringify(pc));
+    var fan = makeUser('fan'); users.push(fan);
+    var red = collectibles.redeemFrameCode(fan, pc.code);
+    assert.equal(red.success, true, JSON.stringify(red));
+    assert.ok(db.prepare('SELECT 1 FROM user_win_cards WHERE user_id = ? AND card_key = ?').get(fan, 'up-' + w.design.id), 'أخذ بطاقة الفوز');
+    assert.equal(designs.packageCode({ bundleId: p.package.id, uses: 2 }, me).error, 'forbidden');
+    var listed = designs.listPackages(1).packages.filter(function (x) { return x.id === p.package.id; })[0];
+    assert.ok(listed && listed.codes.length === 1 && listed.codes[0].uses === 1 && listed.codes[0].maxUses === 2);
+    assert.ok(!designs.listPackages(1).packages.some(function (x) { return x.id === single; }), 'باكج التصميم الواحد ما يطلع بالباكجات');
+    assert.equal(designs.listPackages(me).packages.length, 0);
+  } finally {
+    bundles.forEach(function (b) {
+      db.prepare('DELETE FROM bundle_code_uses WHERE code IN (SELECT code FROM bundle_codes WHERE bundle_id = ?)').run(b);
+      db.prepare('DELETE FROM bundle_codes WHERE bundle_id = ?').run(b);
+      db.prepare('DELETE FROM bundles WHERE id = ?').run(b);
+    });
+    ids.forEach(function (id) {
+      ['user_elim_cards', 'user_win_cards'].forEach(function (t) { db.prepare('DELETE FROM ' + t + ' WHERE card_key = ?').run('up-' + id); });
+    });
+    cleanup(ids, users);
+  }
+});

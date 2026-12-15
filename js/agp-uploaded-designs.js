@@ -83,6 +83,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (!isObj(t) || !url(t.image) || !(n(t.width) > 0) || !(n(t.height) > 0)) return null;
         var o = { image: t.image, width: n(t.width), height: n(t.height), holeBleed: Math.max(0, Math.min(40, n(t.holeBleed) || 6)), up: up(t.up), uploaded: true };
         if (url(t.sound)) o.sound = t.sound;
+        // حجم العرض بالألعاب (1–1.5) — نفس zoom البطاقات المكتوبة بالكود.
+        if (n(t.zoom) > 1) o.zoom = Math.min(1.5, n(t.zoom));
         o.textColor = grad(t.textColor, GOLD);
         if (kind === 'elim') {
             o.actorHole = box(t.actorHole); o.targetHole = box(t.targetHole);
@@ -124,6 +126,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (rgb(t.edgeGlow)) o.edgeGlow = t.edgeGlow;
         if (t.shine) o.shine = true;
         if (t.butterflies === 'red-lily') o.butterflies = 'red-lily';
+        // الإطار المرفوع يطلع كامل بدون قص، ويكبر بحجم العرض (zoom).
+        if (t.overflowTop) o.overflowTop = true;
+        if (n(t.zoom) > 1) o.zoom = Math.min(1.5, n(t.zoom));
         return o;
     }
 
