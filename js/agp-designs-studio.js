@@ -191,12 +191,21 @@
     function gradient(hex) { return 'linear-gradient(180deg,' + mix(hex, '#ffffff', 0.6) + ' 0%,' + hex + ' 50%,' + mix(hex, '#000000', 0.3) + ' 100%)'; }
     function pct(v, total) { return Math.round(v / total * 10000) / 100; }
 
+    // كم تظل بطاقة الإقصاء: الأطول بين حركة الصورة والصوت (حد أعلى 15 ثانية).
+    var MAX_CARD_MS = 15000;
+    function cardMs() {
+        var a = S.img && S.img.animMs ? S.img.animMs : 0;
+        var b = S.sound && S.sound.seconds ? S.sound.seconds * 1000 : 0;
+        return Math.min(MAX_CARD_MS, Math.round(Math.max(a, b)));
+    }
     function layoutPayload() {
         var L = S.layout, out = {};
         if (S.kind === 'elim') {
             out.actor = round(L.actor); out.target = round(L.target); out.text = S.opt.text ? round(L.text) : null;
             out.actorName = S.opt.names ? round(L.actorName) : null; out.targetName = S.opt.names ? round(L.targetName) : null;
             out.textColor = S.colors.textColor; out.avatarBg = S.colors.avatarBg;
+            out.animMs = S.img && S.img.animMs ? Math.round(S.img.animMs) : 0;
+            out.soundMs = S.sound && S.sound.seconds ? Math.round(S.sound.seconds * 1000) : 0;
         } else if (S.kind === 'win') {
             out.photo = round(L.photo); out.name = round(L.name); out.detail = S.opt.detail ? round(L.detail) : null;
             out.lines = S.lines.filter(function (l) { return l.on; }).map(function (l) { return l.i; });
@@ -234,6 +243,7 @@
             if (L.actorName) e.actorNameBox = L.actorName;
             if (L.targetName) e.targetNameBox = L.targetName;
             if (soundUrl) e.sound = soundUrl;
+            if (cardMs()) e.durationMs = cardMs();
             return e;
         }
         var w = { image: imageUrl, width: W, height: H, photoHole: L.photo, holeBleed: Math.max(4, Math.round(L.photo.w * 0.02)),
@@ -347,22 +357,46 @@
     /* ------------------------------------------------------------------
      * الصورة: التحميل والفحص
      * ------------------------------------------------------------------ */
+    // طول حركة الصورة المتحركة بالملّي ثانية (مجموع مدد الإطارات)، و0 للصورة الثابتة.
+    // تنحفظ مع التصميم عشان نافذة الإقصاء تظل لين تخلص الحركة.
     function sniffAnimated(buf, type) {
         var b = new Uint8Array(buf), s = function (i, n) { return String.fromCharCode.apply(null, b.subarray(i, i + n)); };
+        var u32le = function (i) { return (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0; };
+        var u32be = function (i) { return ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0; };
+        var frames = 0, ms = 0;
         if (/gif/.test(type) || s(0, 3) === 'GIF') {
-            var frames = 0;
-            for (var i = 0; i < b.length - 2 && frames < 2; i++) if (b[i] === 0x21 && b[i + 1] === 0xF9 && b[i + 2] === 0x04) frames++;
-            return frames > 1;
+            // Graphic Control Extension: 21 F9 04 <flags> <delay بالسنتي ثانية LE>
+            for (var i = 0; i < b.length - 6; i++) {
+                if (b[i] === 0x21 && b[i + 1] === 0xF9 && b[i + 2] === 0x04) {
+                    var cs = b[i + 4] | (b[i + 5] << 8);
+                    frames++; ms += (cs < 2 ? 10 : cs) * 10; i += 7;
+                }
+            }
+            return frames > 1 ? ms : 0;
         }
         if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') {
-            for (var j = 12; j < Math.min(b.length - 4, 200); j++) if (s(j, 4) === 'ANIM') return true;
-            return false;
+            for (var j = 12; j + 8 <= b.length;) {
+                var id = s(j, 4), size = u32le(j + 4);
+                if (id === 'ANMF' && j + 24 <= b.length) { frames++; ms += b[j + 20] | (b[j + 21] << 8) | (b[j + 22] << 16); }
+                j += 8 + size + (size & 1);
+            }
+            return frames > 1 ? Math.max(ms, 100) : 0;
         }
         if (b[0] === 0x89 && s(1, 3) === 'PNG') {
-            var lim = Math.min(b.length - 4, 4096);
-            for (var k = 8; k < lim; k++) { if (s(k, 4) === 'acTL') return true; if (s(k, 4) === 'IDAT') return false; }
+            var anim = false;
+            for (var k = 8; k + 8 <= b.length;) {
+                var len = u32be(k), cid = s(k + 4, 4);
+                if (cid === 'acTL') anim = true;
+                if (cid === 'IDAT' && !anim) return 0;
+                if (cid === 'fcTL' && k + 34 <= b.length) {
+                    var num = (b[k + 28] << 8) | b[k + 29], den = (b[k + 30] << 8) | b[k + 31] || 100;
+                    frames++; ms += num * 1000 / den;
+                }
+                k += 12 + len;
+            }
+            return anim && frames > 1 ? Math.max(Math.round(ms), 100) : 0;
         }
-        return false;
+        return 0;
     }
 
     function loadImageFile(file) {
@@ -376,7 +410,7 @@
             var im = new Image();
             im.onload = function () {
                 if (S.img && S.img.src && /^blob:/.test(S.img.src)) URL.revokeObjectURL(S.img.src);
-                S.img = { src: src, file: file, remoteUrl: null, w: im.naturalWidth, h: im.naturalHeight, bytes: file.size, type: file.type, animated: animated, fileName: file.name, el: im };
+                S.img = { src: src, file: file, remoteUrl: null, w: im.naturalWidth, h: im.naturalHeight, bytes: file.size, type: file.type, animated: animated > 0, animMs: animated, fileName: file.name, el: im };
                 S.original = null;
                 S.layout = defaultLayout(S.kind, S.img.w, S.img.h);
                 if (!animated) { S.bg.color = guessBg(); S.bg.mode = isChroma(S.bg.color) ? 'all' : 'smart'; }
@@ -393,7 +427,7 @@
         var im = new Image();
         im.crossOrigin = 'anonymous';
         im.onload = function () {
-            S.img = { src: url, file: null, remoteUrl: url, w: w || im.naturalWidth, h: h || im.naturalHeight, bytes: 0, type: '', animated: /\.gif(\?|$)/i.test(url), fileName: '', el: im };
+            S.img = { src: url, file: null, remoteUrl: url, w: w || im.naturalWidth, h: h || im.naturalHeight, bytes: 0, type: '', animated: /\.gif(\?|$)/i.test(url), animMs: 0, fileName: '', el: im };
             done();
         };
         im.onerror = function () { toast('ما قدرت أحمّل صورة التصميم.', true); };
@@ -450,7 +484,7 @@
             else if (I.bytes > 4 * 1024 * 1024) out.push(['warn', 'حجم الملف ' + kb(I.bytes) + ' كبير', I.animated ? 'المتحركة الكبيرة تتأخر بالظهور. قلّل مدتها أو مقاسها.' : 'صغّر المقاس أو فرّغ الخلفية (نحفظها WebP أخف).']);
             else out.push(['ok', 'حجم الملف ' + kb(I.bytes), null]);
         }
-        if (I.animated) out.push(['info', 'صورة متحركة ✓', 'الحركة تشتغل بالألعاب. أدوات التفريغ والتصغير توقف للمتحركة — جهّزها مفرّغة قبل الرفع.']);
+        if (I.animated) out.push(['info', 'صورة متحركة ✓' + (I.animMs ? ' (' + (I.animMs / 1000).toFixed(1) + ' ث)' : ''), 'الحركة تشتغل بالألعاب. أدوات التفريغ والتصغير توقف للمتحركة — جهّزها مفرّغة قبل الرفع.']);
         var a = alphaStats();
         if (a) {
             if (a.cornersClear) out.push(['ok', 'الخلفية شفافة', null]);
@@ -1111,12 +1145,16 @@
         S.colors.detailColor = L.detailColor || S.colors.detailColor;
         S.colors.avatarBg = L.avatarBg || S.colors.avatarBg;
         S.effects = { glow: Boolean(d.effects && d.effects.glow), glowColor: (d.effects && d.effects.glow) || '#ffd166', shine: Boolean(d.effects && d.effects.shine), butterflies: Boolean(d.effects && d.effects.butterflies) };
-        if (d.soundUrl) S.sound = { blob: null, src: d.soundUrl, remoteUrl: d.soundUrl, seconds: null };
+        if (d.soundUrl) {
+            S.sound = { blob: null, src: d.soundUrl, remoteUrl: d.soundUrl, seconds: L.soundMs ? L.soundMs / 1000 : null };
+            if (!S.sound.seconds) soundSeconds(S.sound);
+        }
         S.status = 'أحمّل التصميم…'; S.view = 'new'; render();
         loadRemoteImage(d.imageUrl, d.width, d.height, function () {
             var def = defaultLayout(d.kind, d.width, d.height);
             S.layout = {};
             BOXES[d.kind].forEach(function (b) { S.layout[b.k] = L[b.k] || def[b.k]; });
+            if (L.animMs > 0) { S.img.animMs = L.animMs; S.img.animated = true; }
             if (d.kind === 'elim') { S.opt.text = Boolean(L.text); S.opt.names = Boolean(L.actorName || L.targetName); if (!S.opt.names) namesUnderHoles(); }
             if (d.kind === 'win') {
                 S.opt.detail = Boolean(L.detail);
@@ -1622,9 +1660,16 @@
         target.addEventListener('pointerup', up);
         target.addEventListener('pointercancel', up);
     }
+    // مدة صوت محفوظ (للتصاميم القديمة اللي ما انحفظ فيها طول الصوت).
+    function soundSeconds(snd) {
+        if (typeof Audio === 'undefined') return;
+        var a = new Audio(); a.preload = 'metadata';
+        a.onloadedmetadata = function () { if (S.sound === snd && isFinite(a.duration) && a.duration > 0) { snd.seconds = a.duration; render(); } };
+        a.src = snd.src;
+    }
     function soundCard() {
         var kids = [h('h2', null, [h('span', { class: 'n', text: '★' }), 'الصوت']),
-            h('p', { class: 'hint', text: 'يشتغل مرة وحدة لما تطلع البطاقة. ارفع ملف صوت، أو فيديو (مثلاً من Grok) ونطلع صوته مباشرة. الأفضل 2–5 ثواني.' })];
+            h('p', { class: 'hint', text: 'يشتغل مرة وحدة لما تطلع البطاقة. ارفع ملف صوت، أو فيديو (مثلاً من Grok) ونطلع صوته مباشرة. لين ' + MAX_SOUND_SEC + ' ثانية.' })];
         var audioIn = h('input', { type: 'file', accept: 'audio/*', style: 'display:none' });
         var videoIn = h('input', { type: 'file', accept: 'video/*', style: 'display:none' });
         audioIn.addEventListener('change', function () { loadAudioFile(audioIn.files[0], false); audioIn.value = ''; });
@@ -1638,6 +1683,12 @@
             var au = h('audio', { controls: true, src: S.sound.src, preload: 'auto', style: 'width:100%' });
             kids.push(h('div', { class: 'chk ok' }, [h('span', { class: 'i', text: '✓' }), h('span', { class: 't' }, ['صوت البطاقة جاهز' + (S.sound.seconds ? ' (' + S.sound.seconds.toFixed(1) + ' ث)' : ''), h('small', { text: S.sound.blob ? 'ينرفع مع الحفظ.' : 'محفوظ.' })])]), au,
                 h('div', { class: 'btns' }, [h('button', { type: 'button', class: 'btn sm danger', text: 'شيل الصوت', onclick: function () { S.sound = null; render(); } })]));
+        }
+        if (S.kind === 'elim' && cardMs()) {
+            var why = [];
+            if (S.img && S.img.animMs) why.push('الحركة ' + (S.img.animMs / 1000).toFixed(1) + ' ث');
+            if (S.sound && S.sound.seconds) why.push('الصوت ' + S.sound.seconds.toFixed(1) + ' ث');
+            kids.push(h('p', { class: 'hint', text: '⏱ البطاقة تظل بالألعاب ' + (cardMs() / 1000).toFixed(1) + ' ث على الأقل، لين يخلص الأطول (' + why.join('، ') + ').' }));
         }
         return h('section', { class: 'card' }, kids);
     }

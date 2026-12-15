@@ -229,3 +229,25 @@ test('اسم تحت كل دائرة (الإقصاء) واختيار أسطر ا�
     cleanup(ids, []);
   }
 });
+
+test('بطاقة الإقصاء تظل لين تخلص حركتها أو صوتها (durationMs)', function () {
+  var ids = [];
+  try {
+    var snd = CLOUD + 'video/upload/v1/agp-designs/sounds/s.wav';
+    var a = designs.create(Object.assign({}, ELIM, { soundUrl: snd, layout: Object.assign({}, ELIM.layout, { animMs: 6800, soundMs: 5200 }) }), 1);
+    assert.equal(a.success, true, JSON.stringify(a));
+    ids.push(a.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + a.design.id).durationMs, 6800, 'الأطول = الحركة');
+    var b = designs.create(Object.assign({}, ELIM, { soundUrl: snd, layout: Object.assign({}, ELIM.layout, { soundMs: 7300 }) }), 1);
+    ids.push(b.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + b.design.id).durationMs, 7300, 'الصوت أطول');
+    var c = designs.create(Object.assign({}, ELIM, { layout: Object.assign({}, ELIM.layout, { soundMs: 9000, animMs: 99999 }) }), 1);
+    ids.push(c.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + c.design.id).durationMs, 15000, 'حد أعلى 15 ثانية، وبدون صوت ما ينحسب طوله');
+    var d = designs.create(ELIM, 1);
+    ids.push(d.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + d.design.id).durationMs, undefined);
+  } finally {
+    cleanup(ids, []);
+  }
+});

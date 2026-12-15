@@ -91,6 +91,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (box(t.actorNameBox)) o.actorNameBox = box(t.actorNameBox);
             if (box(t.targetNameBox)) o.targetNameBox = box(t.targetNameBox);
             o.avatarBg = hex(t.avatarBg, '#111216');
+            // كم تظل نافذة الإقصاء (طول الحركة أو الصوت) — يقراها AGP.elimCard.holdMs.
+            if (n(t.durationMs) > 0) o.durationMs = Math.min(15000, Math.round(n(t.durationMs)));
             return o;
         }
         o.photoHole = box(t.photoHole); o.nameBox = box(t.nameBox);

@@ -162,6 +162,9 @@ function cleanLayout(kind, l, W, H) {
     out.targetName = l.targetName ? cleanBox(l.targetName, W, H) : null;
     out.textColor = cleanColor(l.textColor, '#ffe8a8');
     out.avatarBg = cleanColor(l.avatarBg, '#111216');
+    // طول حركة الصورة وطول الصوت (ملّي ثانية) — البطاقة تظل بالألعاب لين يخلص الأطول.
+    out.animMs = cleanMs(l.animMs);
+    out.soundMs = cleanMs(l.soundMs);
     return out;
   }
   // win
@@ -175,6 +178,12 @@ function cleanLayout(kind, l, W, H) {
   out.detailColor = cleanColor(l.detailColor, out.textColor);
   out.avatarBg = cleanColor(l.avatarBg, '#111216');
   return out;
+}
+
+var MAX_CARD_MS = 15000;
+function cleanMs(v) {
+  var n = Math.round(num(v));
+  return n > 0 ? Math.min(MAX_CARD_MS, n) : 0;
 }
 
 function cleanLines(v) {
@@ -277,6 +286,8 @@ function toTemplate(d) {
     if (L.actorName) e.actorNameBox = L.actorName;
     if (L.targetName) e.targetNameBox = L.targetName;
     if (d.soundUrl) e.sound = d.soundUrl;
+    var dur = Math.max(L.animMs || 0, d.soundUrl ? (L.soundMs || 0) : 0);
+    if (dur > 0) e.durationMs = Math.min(MAX_CARD_MS, dur);
     e.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };
     return e;
   }

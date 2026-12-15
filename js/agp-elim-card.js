@@ -977,6 +977,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var tpl = templateFor(actor);
             var base = Number(baseMs) || 0;
             var d = tpl && Number(tpl.durationMs);
+            // التصاميم المرفوعة قبل حفظ المدة: طول صوتها لو انقرأ.
+            if (!(d > 0) && tpl && tpl.uploaded && tpl.sound) {
+                var a = audioFor(tpl);
+                if (a && isFinite(a.duration) && a.duration > 0) d = Math.min(15000, a.duration * 1000);
+            }
             return d > 0 ? Math.max(base, d + 400) : base;
         },
 
