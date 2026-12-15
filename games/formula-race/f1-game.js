@@ -323,7 +323,7 @@
     // ------------------------------------------------------------------
     // التكبيس من البث (نفس شد الحبل):
     //  - عدّاد «وصل من البث N تكبيسة» تحت لوحة الصدارة (حتى من غير اللاعبين) — يبيّن للستريمر إن التكبيس يوصل.
-    //  - مشاهد يكبّس وقت اللوبي وهو مو بالشبكة ينضم تلقائياً (إلا بوضع «المتابعين فقط»).
+    //  - التكبيس ما يدخّل أحد للشبكة: الدخول بكلمة الدخول من الشات بس.
     //  - احتياط: لو الخادم ما يرسل التكبيس (نسخة قديمة على Render)، نقرأ عدّاد تكبيسات كل
     //    مشاهد من إحصائيات البث كل ثانية، وأول ما يوصل تكبيس لحظي يوقف الاحتياط.
     // ------------------------------------------------------------------
@@ -332,10 +332,6 @@
         var n = Math.max(1, Number(p.count) || 1);
         tapsIn += n; tapsInAt = Date.now(); renderTaps();
         var c = S.byId[p.id];
-        if (!c && S.phase === 'lobby' && settings.joinMode !== 'followers') {
-            c = addCar({ id: p.id, name: p.name, avatarUrl: p.avatarUrl || null });
-            if (c) toast('👆 <b>' + esc(c.name) + '</b> دخل السباق بالتكبيس', c.color);
-        }
         fillAvatar(c, p.avatarUrl);
         onLike(p.id, n);
     }
@@ -378,7 +374,7 @@
     function onGift(payload) {
         var c = S.byId[payload.id];
         fillAvatar(c, payload.avatarUrl);
-        if (!c && S.phase === 'lobby' && (settings.joinMode !== 'followers' || payload.isFollower)) c = addCar(payload);
+        // الدخول بكلمة الدخول بس — الدعم ما يدخّل أحد للشبكة
         if (!c || c.finished) return;
         if (S.phase !== 'race') { toast('🎁 <b>' + esc(c.name) + '</b> دعم — التأثيرات تشتغل بعد الانطلاق', c.color); return; }
         var id = settings.giftsOn ? (effectForGift(payload) || 'nitro') : 'nitro';
@@ -748,11 +744,11 @@
     // ------------------------------------------------------------------
     var elShown = {};
     function renderReady() {
-        var n = S.cars.length, tapJoin = settings.joinMode !== 'followers';   // المتابعين فقط: التكبيس ما يبيّن مين متابع
+        var n = S.cars.length;
         $('elCount').textContent = n;
         $('elMax').textContent = settings.maxDrivers;
         $('elKw').textContent = settings.keyword;
-        $('elKwLabel').textContent = 'كلمة الدخول · اكتبها في الشات' + (tapJoin ? ' أو كبّس على البث' : '');
+        $('elKwLabel').textContent = 'كلمة الدخول · اكتبها في الشات';
         $('elNote').textContent = 'التكبيس يزيد سرعتك · كل ' + TAPS_PER_NITRO + ' تكبيسة تعطيك نيترو';
         var list = $('elList'), PC = AGP.playerCard;
         var framed = !!PC && S.cars.some(function (c) { return c.frame; });
@@ -1407,6 +1403,7 @@
         document.body.dataset.phase = 'lobby';
         bindUI(); bindSettings(); renderPerks(); renderCamBar(); renderLobby();
         bindStream();
+        if (!DEMO) openSettings(true);   // أول ما تنفتح اللعبة: الإعدادات، وبعدها «رجوع» للوبي الدخول
         mount3D();
         requestAnimationFrame(frame);
         attachRemote();
