@@ -1074,6 +1074,32 @@ migrateSingleCardTable('user_win_cards');
     db.prepare('UPDATE bundles SET items = ? WHERE id = ?').run(JSON.stringify(items), row.id);
 }());
 
+// تصاميم حتحت الجديدة انحطت مكان القديمة بنفس أسماء الملفات (دمج PR #596)،
+// فاللي ملكوا حتحت قبلها صار يطلع لهم الجديد. هنا يرجعون للقديم (حتحت1) كأن
+// شي ما تغيّر: إطار الاسم وبطاقة الفوز، بنفس حالة التفعيل. اللي ملكوا حتحت بعد
+// الدمج ما يتأثرون. آمنة مع كل تشغيل: بعد النقل ما يبقى لهم حتحت قديم يتنقل.
+var HATHAT_SWAP_AT = Date.parse('2026-12-14T21:32:34Z');
+(function restoreOldHathatOwners() {
+    var oldF = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get('frame-hathat.png');
+    var newF = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get('frame-hathat1.png');
+    db.transaction(function () {
+        if (oldF && newF) {
+            db.prepare("SELECT * FROM user_frames WHERE frame_type = 'custom' AND frame_ref = ? AND granted_at < ?")
+                .all(String(oldF.id), HATHAT_SWAP_AT).forEach(function (r) {
+                    db.prepare('INSERT OR IGNORE INTO user_frames (user_id, frame_type, frame_ref, granted_by, equipped, granted_at) VALUES (?, ?, ?, ?, ?, ?)')
+                        .run(r.user_id, 'custom', String(newF.id), r.granted_by, r.equipped, r.granted_at);
+                    db.prepare('DELETE FROM user_frames WHERE id = ?').run(r.id);
+                });
+        }
+        db.prepare("SELECT * FROM user_win_cards WHERE card_key = 'hathat' AND granted_at < ?")
+            .all(HATHAT_SWAP_AT).forEach(function (r) {
+                db.prepare('INSERT OR IGNORE INTO user_win_cards (user_id, card_key, enabled, granted_by, granted_at) VALUES (?, ?, ?, ?, ?)')
+                    .run(r.user_id, 'hathat1', r.enabled, r.granted_by, r.granted_at);
+                db.prepare('DELETE FROM user_win_cards WHERE id = ?').run(r.id);
+            });
+    })();
+}());
+
 /**
  * تهيئة أولية لكتالوج الإطارات الثابت (4 خاصة + 7 مستويات) — INSERT OR
  * IGNORE بمفتاح slug، فلا خطر إعادة الكتابة فوق تعديلات الأدمن اللاحقة.
