@@ -67,6 +67,8 @@
         if (opts && opts.followersOnly && !opts.isFollower) return { k: k, cur: cur, ok: false };
         if (opts && opts.blocked && opts.blocked.indexOf(user) >= 0) return { k: k, cur: cur, ok: false };
         if (cur === k) return { k: k, cur: cur, ok: false };
+        // «منع التنقل بين الفرق» من الإعدادات: اللاعب يثبت بأول فريق دخله، وكلمة الفريق الثاني تتجاهل بصمت
+        if (opts && opts.lockTeams && cur >= 0) return { k: k, cur: cur, ok: false };
         return { k: k, cur: cur, ok: true };
     }
 
