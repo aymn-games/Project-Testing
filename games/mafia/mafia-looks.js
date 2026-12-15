@@ -139,15 +139,15 @@
     ];
     /**
      * الشخصيات الجاهزة (الافتراضية): اللي ما عنده حساب أو ما خصّص شخصيته بالبروفايل ياخذ وحدة منها.
-     * ثلاث شخصيات: ولد، بنت، وهودي (ولد أو بنت). القصة ولون البشرة والشعر ثابتة لكل شخصية،
-     * ولون اللبس (والبنطلون) يتغيّر من البذرة عشان اللاعبين يتميّزون عن بعض.
-     * defaultLook(seed, girl): نفس البذرة = نفس الشكل كل مرة. girl: true/false يحدد الجنس، وبدونه من البذرة.
-     * بدون بذرة: شكل عشوائي من الثلاث (أول دخول من الجوال).
+     * لبسها من «التنسيقات الجاهزة» بمحرر البروفايل (OUTFIT_SETS، بالاسم والجنس): ثوب (ولد)، كاجوال (بنت)، ورياضي (ولد أو بنت).
+     * القصة ولون البشرة والشعر ثابتة لكل شخصية، ولون اللبس والبنطلون يتغيّر من البذرة عشان اللاعبين يتميّزون
+     * (إلا الثوب: يبقى بلونه الأبيض). defaultLook(seed, girl): نفس البذرة = نفس الشكل كل مرة.
+     * girl: true/false يحدد الجنس، وبدونه من البذرة. بدون بذرة: شكل عشوائي منها (أول دخول من الجوال).
      */
     var DEFAULT_LOOKS = [
-        { n: 'شاب', girl: [0], v: { skin: 1, hair: 0, hairC: 0, outfit: 5, bottom: 2, shoes: 0, shoeC: 1 } },
-        { n: 'بنت', girl: [1], v: { skin: 1, hair: 2, hairC: 1, outfit: 4, bottom: 0, shoes: 5, shoeC: 0 } },
-        { n: 'هودي', girl: [0, 1], v: { skin: 2, hair: [8, 4], hairC: 1, outfit: 2, bottom: 2, shoes: 0, shoeC: 0 } }
+        { set: 'ثوب', girl: [0], base: { skin: 1, hair: 12, hairC: 0 }, keepColor: true },
+        { set: 'كاجوال', girl: [1], base: { skin: 1, hair: 2, hairC: 1 } },
+        { set: 'رياضي', girl: [0, 1], base: { skin: 2, hair: [0, 4], hairC: 1 } }
     ];
     function seedHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     function defaultLook(seed, girl) {
@@ -158,8 +158,11 @@
         var d = list[r(list.length)];
         if (g == null) g = d.girl.length > 1 ? r(2) : d.girl[0];
         var lk = { girl: g, accs: 0, accC: ACC_DEF.slice() };
-        for (var k in d.v) lk[k] = Array.isArray(d.v[k]) ? d.v[k][g] : d.v[k];
-        lk.shirt = r(SHIRT.length); lk.pants = r(PANTS.length);
+        for (var k in d.base) lk[k] = Array.isArray(d.base[k]) ? d.base[k][g] : d.base[k];
+        var set = OUTFIT_SETS.filter(function (st) { return st.n === d.set && st.girl === g; })[0];
+        if (set) applyOutfitSet(lk, set);
+        var sh = r(SHIRT.length), pa = r(PANTS.length);
+        if (!d.keepColor) { lk.shirt = sh; lk.pants = pa; }
         return fitGender(lk);
     }
     function outfitSets(look) { var g = isGirl(look) ? 1 : 0; return OUTFIT_SETS.filter(function (s) { return s.girl === g; }); }
