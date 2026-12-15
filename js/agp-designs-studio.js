@@ -1196,58 +1196,61 @@
     /* ------------------------------------------------------------------
      * برومتات Grok
      * ------------------------------------------------------------------ */
-    // البرومتات بالعربي (بطلب صاحب المنصة). الأرقام والألوان (#00FF00) تبقى زي ما هي.
-    var BG_LINE = 'ضع التصميم كله على خلفية خضراء صافية ومسطحة تماماً بلون #00FF00، بدون أي تدرّج أو ملمس أو ظل أو توهج على الخلفية. لا تستخدم هذا الأخضر في أي مكان داخل التصميم (ولو لازم يكون التصميم أخضر، خلّ الخلفية وردي صافي #FF00FF بدلاً منه).';
+    var BG_LINE = 'Put the whole design on a perfectly flat, solid pure green background (#00FF00) with no gradient, no texture, no shadow and no glow on the background. Do not use that green anywhere inside the design (if the design must be green, use pure magenta #FF00FF as the background instead).';
     function prompts(kind) {
         var r = KINDS[kind].rec, list = [];
-        var SHARP = 'حواف حادة ونظيفة، تفاصيل عالية، ولا شيء يلمس أطراف الصورة (اترك هامش 40 بكسل على الأقل من كل جهة).';
         if (kind === 'elim') {
-            list.push(['تصميم بطاقة إقصاء جديدة', 'صمّم «بطاقة إقصاء» أفقية لشاشة لعبة بث مباشر. المقاس بالضبط ' + r.w + '×' + r.h + ' بكسل، بالعرض.\n' +
-                'التوزيع: إطاران دائريان كبيران فارغان للصور بحواف مزخرفة، بنفس الحجم (قطر كل واحد تقريباً 330 بكسل)، في المنتصف عمودياً عند حوالي 42% من الارتفاع: واحد على اليمين (اللاعب اللي أقصى) وواحد على اليسار (اللاعب اللي انقصى).\n' +
-                'في الأعلى بالوسط: عنوان «عملية إقصاء» بخط عربي عريض ومزخرف.\n' +
-                'في الأسفل بالوسط: شريط/لوح عريض فارغ تقريباً 680×110 بكسل لجملة — اتركه فارغاً تماماً بدون أي كتابة.\n' +
-                'الستايل: [اكتب الستايل هنا — مثال: ذهبي فاخر وأزرق ملكي، تفاصيل كريستال، حواف متوهجة].\n' +
-                SHARP + ' التصميم متماثل.\n' +
-                'املأ داخل الدائرتين كلتيهما بنفس الأخضر الصافي المسطح #00FF00 عشان تنفرّغ.\n' + BG_LINE,
+            list.push(['تصميم بطاقة إقصاء جديدة', 'Design a horizontal "elimination card" overlay for a live-stream game. Exact size ' + r.w + 'x' + r.h + ' px, landscape.\n' +
+                'Layout: two large EMPTY circular photo frames with ornate rims, the same size (about 330 px diameter each), vertically centered around 42% of the height: one on the right side (the player who eliminated) and one on the left side (the eliminated player).\n' +
+                'Top center: the Arabic title «عملية إقصاء» in a bold decorative style.\n' +
+                'Bottom center: a wide EMPTY banner/plate about 680x110 px for a sentence — leave it completely empty, no text.\n' +
+                'STYLE: [اكتب الستايل هنا — مثال: luxurious gold and royal blue, crystal details, glowing edges].\n' +
+                'Sharp clean edges, high detail, symmetric, nothing touching the image edges (keep at least 40 px margin).\n' +
+                'Fill the inside of BOTH circles with the same flat pure green #00FF00 so they can be cut out.\n' + BG_LINE,
                 'الصق البرومت بـGrok (توليد صورة). بعدها ارفع الصورة هنا واضغط «فرّغ الخلفية» — الدوائر تتفرّغ معها.']);
         } else if (kind === 'win') {
-            list.push(['تصميم بطاقة فوز جديدة', 'صمّم «بطاقة فوز» طولية لشاشة لعبة بث مباشر. المقاس بالضبط ' + r.w + '×' + r.h + ' بكسل، بالطول.\n' +
-                'التوزيع من فوق لتحت: عنوان قصير مزخرف «فوز» في أعلى الصورة؛ إطار دائري كبير فارغ للصورة بحافة مزخرفة أو تاج، قطره تقريباً 460 بكسل، في المنتصف عند حوالي 38% من الارتفاع؛ تحته شريط أفقي فارغ للاسم تقريباً 600×95 بكسل عند حوالي 63% من الارتفاع (بدون كتابة)؛ وتحته لوح أكبر فارغ تقريباً 650×200 بكسل عند حوالي 82% من الارتفاع للنقاط (بدون كتابة).\n' +
-                'الستايل: [اكتب الستايل هنا — مثال: ثيم كأس البطولة، ذهبي وبنفسجي غامق، لمعات].\n' +
-                SHARP + ' التصميم في المنتصف.\n' +
-                'املأ داخل الدائرة بنفس الأخضر الصافي المسطح #00FF00 عشان تنفرّغ.\n' + BG_LINE,
+            list.push(['تصميم بطاقة فوز جديدة', 'Design a vertical "winner card" for a live-stream game. Exact size ' + r.w + 'x' + r.h + ' px, portrait.\n' +
+                'Layout from top to bottom: a short decorative title «فوز» at the very top; one large EMPTY circular photo frame with an ornate rim/crown, about 460 px diameter, centered around 38% of the height; under it an EMPTY horizontal name banner about 600x95 px around 63% of the height (no text); under that a larger EMPTY panel about 650x200 px around 82% of the height for points (no text).\n' +
+                'STYLE: [اكتب الستايل هنا — مثال: champion trophy theme, gold and deep purple, sparkles].\n' +
+                'Sharp clean edges, high detail, centered, nothing touching the image edges (keep at least 40 px margin).\n' +
+                'Fill the inside of the circle with the same flat pure green #00FF00 so it can be cut out.\n' + BG_LINE,
                 'الصق البرومت بـGrok (توليد صورة). بعدها ارفع الصورة هنا واضغط «فرّغ الخلفية».']);
         } else {
-            list.push(['تصميم إطار جديد', 'صمّم إطار لوحة اسم أفقي للاعب في لوبي لعبة بث مباشر. مقاس اللوحة بالضبط ' + r.w + '×' + r.h + ' بكسل.\n' +
-                'الإطار نفسه شريط عريض تقريباً 1450×480 بكسل، في منتصف اللوحة عمودياً. على الجهة اليسرى من الشريط: حلقة دائرية فارغة للصورة قطرها تقريباً 330 بكسل. على يمينها: لوح اسم طويل فارغ بزوايا دائرية تقريباً 880×160 بكسل، في نفس مستوى الحلقة (بدون أي كتابة أو حروف).\n' +
-                'الزخارف (أجنحة، تاج، جواهر، لهب…) يجوز تطلع شوي فوق وتحت الشريط بس لازم تبقى داخل اللوحة.\n' +
-                'الستايل: [اكتب الستايل هنا — مثال: زمردي ملكي وذهبي، نقوش دقيقة].\n' +
-                'حواف حادة ونظيفة، تفاصيل عالية. املأ داخل الدائرة بنفس الأخضر الصافي المسطح #00FF00 عشان تنفرّغ.\n' + BG_LINE,
+            list.push(['تصميم إطار جديد', 'Design a horizontal player name-plate frame for a live-stream game lobby. Exact canvas ' + r.w + 'x' + r.h + ' px.\n' +
+                'The frame itself is a wide band about 1450x480 px, centered vertically on the canvas. On the LEFT side of the band: an EMPTY circular photo ring about 330 px diameter. To its right: a long EMPTY rounded name plate about 880x160 px, vertically centered with the ring (no text, no letters).\n' +
+                'Decorations (wings, crown, gems, flames…) may extend a little above and below the band but must stay inside the canvas.\n' +
+                'STYLE: [اكتب الستايل هنا — مثال: royal emerald and gold, ornate filigree].\n' +
+                'Sharp clean edges, high detail. Fill the inside of the circle with the same flat pure green #00FF00 so it can be cut out.\n' + BG_LINE,
                 'الصق البرومت بـGrok. الصورة بتطلع بخلفية خضراء — ارفعها هنا واضغط «فرّغ الخلفية»، وبعدها ظبّط «حدود الإطار».']);
         }
-        var holesTxt = kind === 'elim' ? ' وداخل الدائرتين كلتيهما' : ' وداخل دائرة الصورة';
-        var KEEP = 'حافظ على هذا التصميم كما هو بالضبط — نفس الأشكال والألوان والتفاصيل والكتابة والنسب والمقاس. ';
-        var CRISP = 'كل حواف التصميم لازم تكون حادة ونظيفة على الخلفية: بدون ظل، بدون توهج خارجي، بدون دخان أو لمعات أو جزيئات طايرة على الخلفية، بدون ضبابية، وبدون تدرّج أو ملمس أو تظليل على منطقة الخلفية.';
-        list.push(['تحويل تصميم جاهز لخلفية خضراء (للتفريغ)', KEEP + 'غيّر فقط الخلفية' + holesTxt + ' إلى أخضر صافي مسطح تماماً بلون #00FF00. ' + CRISP + ' لا تستخدم الأخضر في أي مكان داخل التصميم. لا تغيّر أي شيء ثاني.',
+        var holesTxt = kind === 'elim' ? ' and the inside of BOTH photo circles' : ' and the inside of the photo circle';
+        var KEEP = 'Keep this design EXACTLY the same — same shapes, colors, details, text, proportions and size. ';
+        var CRISP = 'Every edge of the design must be crisp and clean against the background: no drop shadow, no outer glow, no smoke, sparkles or particles floating on the background, no blur, no gradient, no texture, no vignette on the background area.';
+        list.push(['تحويل تصميم جاهز لخلفية خضراء (للتفريغ)', KEEP + 'Only replace the background' + holesTxt + ' with a perfectly flat solid pure green #00FF00 (RGB 0,255,0). ' + CRISP + ' Do not use green anywhere inside the design. Do not change anything else.',
             'لتصميم عندك بخلفية مزحومة أو بيضاء أو مربعات: ارفعه لـGrok (تعديل صورة) مع البرومت، وبعدها «فرّغ الخلفية» هنا — أدق نتيجة.']);
-        list.push(['نفس الشي بخلفية وردية (لو التصميم فيه أخضر)', KEEP + 'غيّر فقط الخلفية' + holesTxt + ' إلى وردي (ماجنتا) صافي مسطح تماماً بلون #FF00FF. ' + CRISP + ' لا تستخدم الوردي أو الماجنتا أو البنفسجي في أي مكان داخل التصميم. لا تغيّر أي شيء ثاني.',
+        list.push(['نفس الشي بخلفية وردية (لو التصميم فيه أخضر)', KEEP + 'Only replace the background' + holesTxt + ' with a perfectly flat solid pure magenta #FF00FF (RGB 255,0,255). ' + CRISP + ' Do not use pink, magenta or purple anywhere inside the design. Do not change anything else.',
             'لو التصميم أخضر أو فيه زمرد — الأخضر بيتفرّغ معه. الوردي يتفرّغ بنفس الدقة.']);
-        list.push(['تفريغ الفتحات بس (الدوائر)', KEEP + 'املأ فقط الفراغ اللي داخل ' + (kind === 'elim' ? 'إطاري الصور الدائريين' : 'إطار الصورة الدائري') + ' بأخضر صافي مسطح #00FF00، لين الحافة الداخلية للإطار بالضبط، بدون أي ظل أو تدرّج بالداخل. خلّ الخلفية زي ما هي تماماً.',
+        list.push(['تفريغ الفتحات بس (الدوائر)', KEEP + 'Fill ONLY the empty inside of ' + (kind === 'elim' ? 'both circular photo frames' : 'the circular photo frame') + ' with flat solid pure green #00FF00, right up to the inner edge of the rim, with no shadow or gradient inside. Keep the background exactly as it is.',
             'لو الخلفية مفرّغة أصلاً بس الدائرة معبّاة (صورة أو لون): بعدها «فرّغ داخل الدوائر» أو «فرّغ الخلفية» بطريقة «كل اللون».']);
-        list.push(['تنظيف الحواف (ظل/توهج/دخان على الخلفية)', KEEP + 'شيل كل ظل أو توهج أو دخان أو أشعة ضوء أو لمعات أو جزيئات تطلع برا التصميم على الخلفية، عشان يكون خط التصميم الخارجي حاد وواضح. ضع التصميم على خلفية خضراء صافية مسطحة تماماً #00FF00. خلّ كل المؤثرات اللي داخل التصميم زي ما هي.',
+        list.push(['تنظيف الحواف (ظل/توهج/دخان على الخلفية)', KEEP + 'Remove every shadow, glow, smoke, light rays, sparkles and particles that spread outside the design onto the background, so the outline of the design is sharp and solid. Put the design on a perfectly flat solid pure green #00FF00 background. Keep all effects that are INSIDE the design.',
             'لما يطلع حول التصميم هالة أو ظل يخرّب التفريغ ويخلي أثر أخضر/أسود.']);
-        list.push(['تصميم بأطراف ناعمة (ريش/شعر/نار/أجنحة)', KEEP + 'خلّ الأجزاء الرفيعة (الريش، الشعر، اللهب، الأجنحة، النقوش) صلبة ومعتمة بحدود واضحة ونظيفة — بدون أطراف شفافة تتلاشى في الخلفية، وبدون ضبابية حركة. ضع التصميم على خلفية خضراء صافية مسطحة تماماً #00FF00 بدون أي أثر أخضر على حواف التصميم.',
+        list.push(['تصميم بأطراف ناعمة (ريش/شعر/نار/أجنحة)', KEEP + 'Make the thin parts (feathers, hair, flames, wings, filigree) solid and opaque with clean defined outlines — no semi-transparent wisps fading into the background, no motion blur. Put the design on a perfectly flat solid pure green #00FF00 background with no green spill on the design edges.',
             'الأجزاء الشفافة الناعمة ما تتفرّغ بدقة — البرومت يخليها حادة وواضحة.']);
-        list.push(['تصحيح المقاس والقص', 'حافظ على هذا التصميم كما هو بالضبط، بس أعد ترتيبه على لوحة مقاسها ' + r.w + '×' + r.h + ' بكسل: في المنتصف، وكل أجزائه ظاهرة كاملة (بدون قص)، وهامش فارغ 40 بكسل على الأقل من كل جهة، وبنفس الخلفية الخضراء الصافية المسطحة #00FF00.',
+        list.push(['تصحيح المقاس والقص', 'Keep this design exactly the same, but recompose it on a ' + r.w + 'x' + r.h + ' px canvas: centered, every part fully visible (nothing cut off), at least 40 px empty margin on all sides, same flat pure green #00FF00 background.',
             'لو طلع التصميم مقصوص أو بمقاس غلط.']);
-        list.push(['نسخة متحركة (فيديو Grok)', 'حرّك ' + (kind === 'frame' ? 'هذا الإطار' : 'هذه البطاقة') + ' حركة خفيفة لمدة 4 ثواني: الحواف تتوهج وتنبض، ولمعات صغيرة وبريق ضوء يمر على المعدن، وجزيئات هادية. الكاميرا ثابتة تماماً — بدون تقريب ولا تحريك ولا دوران. الدوائر والأشرطة وأماكنها ما تتحرك ولا يتغير حجمها. خلّ الخلفية أخضر صافي مسطح #00FF00 طول الوقت.' + (kind !== 'frame' ? ' وأضف مؤثر صوتي قصير وقوي يناسب اللحظة (' + (kind === 'elim' ? 'ضربة إقصاء درامية' : 'موسيقى انتصار قصيرة') + ').' : ''),
+        list.push(['نسخة متحركة (فيديو Grok)', 'Animate this ' + (kind === 'frame' ? 'frame' : 'card') + ' subtly for 4 seconds: the rims glow and pulse, small sparkles and light shimmer pass over the metal, gentle particles. Camera completely fixed — no zoom, no pan, no rotation. The circles, banners and their positions must not move or change size. Keep the background flat pure green #00FF00 the whole time.' + (kind !== 'frame' ? ' Add a short punchy sound effect that matches the moment (' + (kind === 'elim' ? 'a dramatic knockout hit' : 'a victory fanfare') + ').' : ''),
             'Grok يطلع فيديو MP4. الصوت تقدر تطلعه منه هنا مباشرة (خطوة الصوت ← «من فيديو»). الحركة نفسها تحتاج تحويل الفيديو لـWebP متحرك مفرّغ قبل الرفع (مثلاً ezgif: video to webp ثم remove background) — أو أرسله لي وأجهّزه.']);
         if (kind !== 'frame') {
-            list.push(['صوت فقط (فيديو Grok للصوت)', 'سوّ فيديو مدته 4 ثواني ' + (kind === 'elim' ? 'للحظة إقصاء درامية: ضربة قوية ثقيلة، ثم صوت اندفاع، ثم دويّ قصير بصدى' : 'للحظة فوز: موسيقى انتصار قصيرة ومبهجة مع لمعات وتشجيع جمهور') + '. الصوت عالي وواضح وقوي، بدون موسيقى بعد الـ4 ثواني، وبدون كلام.',
+            list.push(['صوت فقط (فيديو Grok للصوت)', 'Create a 4-second video of ' + (kind === 'elim' ? 'a dramatic knockout moment: a heavy impact hit, a whoosh, then a short echoing boom' : 'a victory moment: a bright short fanfare with sparkles and a cheering crowd') + '. Loud, clear, punchy sound, no music bed after 4 seconds, no voice.',
                 'لو تبي صوت بس: ولّد الفيديو، ونزّله، وبعدها «من فيديو» بخطوة الصوت — يطلع الصوت ويتقص ويتحفظ لحاله.']);
         }
         return list;
     }
+
+    /* ------------------------------------------------------------------
+     * الرسم
+     * ------------------------------------------------------------------ */
+    var refs = {};
     function render() {
         stopAudio();
         app.innerHTML = '';
