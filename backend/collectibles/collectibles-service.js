@@ -214,7 +214,7 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-pink-kitty.png', 'frame-spider-hero.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
 var NAME_TEXT_MAX = 16;
@@ -764,7 +764,8 @@ var WIN_CARD_CATALOG = [
   { key: 'phoenix', displayNameAr: 'بطاقة الفوز — الفينيق الناري', imageFilename: 'assets/win-cards/win-card-phoenix.png' },
   { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true },
   { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.webp', limited: true },
-  { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true }
+  { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true },
+  { key: 'hathat1', displayNameAr: 'بطاقة الفوز — حتحت1 (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat1.png', limited: true }
 ];
 
 // الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).

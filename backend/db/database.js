@@ -1014,7 +1014,9 @@ migrateSingleCardTable('user_win_cards');
     // إطار «سبايدر» (فيه تخصيص الاسم) — منح محدود، ضمن باكج «سبايدر».
     { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «ذئاب الجحيم».
-    { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' }
+    { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
+    // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
+    { image_filename: 'frame-hathat1.png', display_name_ar: 'حتحت1 (منح محدود)' }
 ].forEach(function (frame) {
     var exists = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(frame.image_filename);
     if (!exists) {
@@ -1043,7 +1045,9 @@ migrateSingleCardTable('user_win_cards');
     // إطار (بتخصيص الاسم) + بطاقة إقصاء متحركة بصوت + بطاقة فوز.
     { name: 'سبايدر (منح محدود)', frameImage: 'frame-spider-hero.png', cardKey: 'spider' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (بصوت) + بطاقة فوز (بتوهج ورا الرؤوس).
-    { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' }
+    { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
+    // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
+    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);
@@ -1068,6 +1072,32 @@ migrateSingleCardTable('user_win_cards');
     var elim = { kind: 'elim', cardKey: 'hathat' };
     if (at < 0) items.push(elim); else items.splice(at, 0, elim);
     db.prepare('UPDATE bundles SET items = ? WHERE id = ?').run(JSON.stringify(items), row.id);
+}());
+
+// تصاميم حتحت الجديدة انحطت مكان القديمة بنفس أسماء الملفات (دمج PR #596)،
+// فاللي ملكوا حتحت قبلها صار يطلع لهم الجديد. هنا يرجعون للقديم (حتحت1) كأن
+// شي ما تغيّر: إطار الاسم وبطاقة الفوز، بنفس حالة التفعيل. اللي ملكوا حتحت بعد
+// الدمج ما يتأثرون. آمنة مع كل تشغيل: بعد النقل ما يبقى لهم حتحت قديم يتنقل.
+var HATHAT_SWAP_AT = Date.parse('2026-12-14T21:32:34Z');
+(function restoreOldHathatOwners() {
+    var oldF = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get('frame-hathat.png');
+    var newF = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get('frame-hathat1.png');
+    db.transaction(function () {
+        if (oldF && newF) {
+            db.prepare("SELECT * FROM user_frames WHERE frame_type = 'custom' AND frame_ref = ? AND granted_at < ?")
+                .all(String(oldF.id), HATHAT_SWAP_AT).forEach(function (r) {
+                    db.prepare('INSERT OR IGNORE INTO user_frames (user_id, frame_type, frame_ref, granted_by, equipped, granted_at) VALUES (?, ?, ?, ?, ?, ?)')
+                        .run(r.user_id, 'custom', String(newF.id), r.granted_by, r.equipped, r.granted_at);
+                    db.prepare('DELETE FROM user_frames WHERE id = ?').run(r.id);
+                });
+        }
+        db.prepare("SELECT * FROM user_win_cards WHERE card_key = 'hathat' AND granted_at < ?")
+            .all(HATHAT_SWAP_AT).forEach(function (r) {
+                db.prepare('INSERT OR IGNORE INTO user_win_cards (user_id, card_key, enabled, granted_by, granted_at) VALUES (?, ?, ?, ?, ?)')
+                    .run(r.user_id, 'hathat1', r.enabled, r.granted_by, r.granted_at);
+                db.prepare('DELETE FROM user_win_cards WHERE id = ?').run(r.id);
+            });
+    })();
 }());
 
 /**
