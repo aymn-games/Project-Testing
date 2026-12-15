@@ -1,6 +1,6 @@
 'use strict';
 
-// كود إطار كل ساعة بث: يطلع للمشترك بس، كل 60 دقيقة مباريات، لين الحد اليومي،
+// كود إطار كل ساعة بث: يطلع للمشترك بس، كل 90 دقيقة مباريات، لين الحد اليومي،
 // والإشعار يرجع مرة وحدة. يستخدم قاعدة البيانات المحلية ويحذف اللي أضافه.
 
 var test = require('node:test');
@@ -36,13 +36,13 @@ test('كود كل ساعة للمشترك، بحد يومي، والإشعار �
         assert.deepEqual(reward.onMatchTime(free, 120 * MIN), []);
         assert.deepEqual(reward.onMatchTime(trial, 120 * MIN), []);
 
-        // 40 + 30 دقيقة = كود واحد، ويبقى 10 دقايق رصيد
-        assert.equal(reward.onMatchTime(sub, 40 * MIN).length, 0);
-        assert.equal(reward.onMatchTime(sub, 30 * MIN).length, 1);
+        // 60 دقيقة ما تكفي، و60 + 40 = كود واحد ويبقى 10 دقايق رصيد
+        assert.equal(reward.onMatchTime(sub, 60 * MIN).length, 0);
+        assert.equal(reward.onMatchTime(sub, 40 * MIN).length, 1);
         assert.equal(reward.listForUser(sub).today.carryMs, 10 * MIN);
-        // ساعتين زيادة: كود واحد بس (الحد 2)، والزايد ما ينحفظ
-        assert.equal(reward.onMatchTime(sub, 120 * MIN).length, 1);
-        assert.equal(reward.onMatchTime(sub, 120 * MIN).length, 0);
+        // ثلاث ساعات زيادة: كود واحد بس (الحد 2)، والزايد ما ينحفظ
+        assert.equal(reward.onMatchTime(sub, 180 * MIN).length, 1);
+        assert.equal(reward.onMatchTime(sub, 180 * MIN).length, 0);
         var info = reward.listForUser(sub);
         assert.equal(info.codes.length, 2);
         assert.equal(info.today.issued, 2);

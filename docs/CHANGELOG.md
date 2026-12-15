@@ -9,9 +9,9 @@
 
 ---
 
-## [غير مُرقَّم] — كود إطار مجاني كل ساعة بث للستريمر المشترك (2026-12-15)
+## [غير مُرقَّم] — كود إطار مجاني كل ساعة ونص بث للستريمر المشترك (2026-12-15)
 
-- `backend/collectibles/hourly-frame-reward.js` (جديد): كل 60 دقيقة من وقت المباريات المكتملة (نفس ساعات البث الرسمية) يطلع للستريمر المشترك كود إطار عادي (`frame_codes`). يوم التجربة ما ينحسب. الإطار واحد يختاره الأدمن، وفيه حد يومي يحدده الأدمن (1–24) ويتصفّر 12 بالليل بتوقيت السعودية، والوقت الزايد بعد الحد ما ينحفظ. الجداول `hourly_frame_progress` و`hourly_frame_codes`، والإعدادات بـ`app_settings` (`hourly_frame_reward`).
+- `backend/collectibles/hourly-frame-reward.js` (جديد): كل 90 دقيقة (ساعة ونص، `INTERVAL_MS`) من وقت المباريات المكتملة (نفس ساعات البث الرسمية) يطلع للستريمر المشترك كود إطار عادي (`frame_codes`). يوم التجربة ما ينحسب. الإطار واحد يختاره الأدمن، وفيه حد يومي يحدده الأدمن (1–24) ويتصفّر 12 بالليل بتوقيت السعودية، والوقت الزايد بعد الحد ما ينحفظ. الجداول `hourly_frame_progress` و`hourly_frame_codes`، والإعدادات بـ`app_settings` (`hourly_frame_reward`).
 - `backend/http/auth-router.js`: `/api/points/round-complete` يحسب الوقت ويرجّع `hourlyFrameCodes` (الأكواد اللي ما انعرض لها إشعار)، ومسارات `/api/admin/hourly-frame-reward` و`/api/collectibles/hourly-codes` و`/api/collectibles/hourly-codes/grant`. و`backend/challenge/challenge-match.js`: مباريات البثين تنحسب كمان.
 - `auth/auth-client.js`: إشعار «وصلك كود إطار مجاني» بصفحة اللعبة فيه الكود وزر نسخ ورابط للبروفايل، ودوال `adminGet/SetHourlyFrameReward` و`getHourlyFrameCodes` و`grantHourlyFrameCode`.
 - `js/agp-profile-page.js`: تبويب «أكواد ساعات البث» بقسم الإطارات والجوائز: التقدّم لليوم، وكل كود فيه استرداد ومنح لعضو بالفريق (الإطار يوصله مباشرة) ونسخ.

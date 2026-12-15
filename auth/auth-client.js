@@ -647,7 +647,7 @@ function showHourlyFrameCodesNotice(codes) {
     box.appendChild(head);
     var sub = document.createElement('div');
     sub.style.cssText = 'font-size:12.5px;color:#c9c2e6;line-height:1.7';
-    sub.textContent = 'مكافأة ساعة بث كاملة. استرده لحسابك أو امنحه لأحد — تلقاه ببروفايلك (الإطارات والجوائز).';
+    sub.textContent = 'مكافأة ساعة ونص بث كاملة. استرده لحسابك أو امنحه لأحد — تلقاه ببروفايلك (الإطارات والجوائز).';
     box.appendChild(sub);
     codes.forEach(function (c) {
         var row = document.createElement('div');

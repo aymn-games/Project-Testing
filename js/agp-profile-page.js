@@ -2173,7 +2173,7 @@
     body.appendChild(h('details', { class: 'pf-more' }, [
       h('summary', { text: 'كيف تشتغل؟' }),
       h('ul', { class: 'pf-steps' }, [
-        'كل ساعة بث كاملة (وقت المباريات المكتملة) يطلع لك كود إطار مجاني — للمشتركين.',
+        'كل ساعة ونص بث كاملة (وقت المباريات المكتملة) يطلع لك كود إطار مجاني — للمشتركين.',
         'يطلع لك إشعار بصفحة اللعبة أول ما يطلع الكود.',
         '«استرداد»: الإطار ينضاف لمقتنياتك.',
         '«منح»: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة.',
@@ -2187,13 +2187,13 @@
       var t = r.today || {};
       var mins = Math.floor((t.carryMs || 0) / 60000);
       var note = !r.enabled ? 'المكافأة موقوفة حالياً.'
-        : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة بث.'
+        : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة ونص بث.'
         : t.issued >= t.dailyCap ? 'وصلت حد اليوم (' + t.dailyCap + ' أكواد). يتجدد 12 بالليل.'
-        : 'باقي ' + (60 - mins) + ' دقيقة على الكود الجاي · اليوم ' + t.issued + ' من ' + t.dailyCap;
+        : 'باقي ' + (Math.round((t.intervalMs || 5400000) / 60000) - mins) + ' دقيقة على الكود الجاي · اليوم ' + t.issued + ' من ' + t.dailyCap;
       head.appendChild(panel(null, null, [h('div', { class: 'pf-lrow' }, [
         r.frame && r.frame.imageFilename ? h('img', { src: r.frame.imageFilename, alt: '', class: 'pf-av', style: 'object-fit:contain;background:transparent' }) : null,
         h('div', { class: 'pf-lrow-txt' }, [
-          h('div', { class: 'pf-lrow-t', text: r.frame && r.frame.displayNameAr ? 'إطار ' + r.frame.displayNameAr : 'كود إطار كل ساعة بث' }),
+          h('div', { class: 'pf-lrow-t', text: r.frame && r.frame.displayNameAr ? 'إطار ' + r.frame.displayNameAr : 'كود إطار كل ساعة ونص بث' }),
           h('div', { class: 'pf-lrow-s', text: note })
         ])
       ])]));
@@ -2201,7 +2201,7 @@
 
     function paint(codes) {
       list.innerHTML = '';
-      if (!codes.length) { list.appendChild(emptyNote('ما عندك أكواد للحين. تطلع هنا مع كل ساعة بث كاملة.')); return; }
+      if (!codes.length) { list.appendChild(emptyNote('ما عندك أكواد للحين. تطلع هنا مع كل ساعة ونص بث كاملة.')); return; }
       codes.forEach(function (c) {
         var done = c.redeemed || c.burned;
         var actions = h('div', { class: 'pf-lrow-act' });

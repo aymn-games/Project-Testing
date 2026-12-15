@@ -758,8 +758,8 @@ input::placeholder,textarea::placeholder{color:#5b6274}
           <div style="display:flex;flex-direction:column;gap:16px">
           <div style="background:#14161d;border:1px solid #262a37;border-radius:14px;overflow:hidden">
             <div style="padding:14px 18px;border-bottom:1px solid #262a37;display:flex;flex-direction:column;gap:4px">
-              <span style="font-weight:600">كود إطار كل ساعة بث</span>
-              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل ساعة بث كاملة (وقت المباريات المكتملة، نفس ساعات البث الرسمية) يطلع للستريمر المشترك كود إطار مجاني — يوم التجربة ما ينحسب. يطلع له إشعار بصفحة اللعبة، ويلقاه ببروفايله (الإطارات والجوائز ← أكواد ساعات البث) يسترده لحسابه أو يمنحه لأحد. الحد اليومي يتصفّر 12 بالليل بتوقيت السعودية.</span>
+              <span style="font-weight:600">كود إطار كل ساعة ونص بث</span>
+              <span style="font-size:12.5px;color:#9199ab;line-height:1.8">كل ساعة ونص بث كاملة (وقت المباريات المكتملة، نفس ساعات البث الرسمية) يطلع للستريمر المشترك كود إطار مجاني — يوم التجربة ما ينحسب. يطلع له إشعار بصفحة اللعبة، ويلقاه ببروفايله (الإطارات والجوائز ← أكواد ساعات البث) يسترده لحسابه أو يمنحه لأحد. الحد اليومي يتصفّر 12 بالليل بتوقيت السعودية.</span>
             </div>
             <div style="display:flex;align-items:flex-end;gap:12px;padding:14px 18px;flex-wrap:wrap">
               <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#9199ab">الحد اليومي (عدد الأكواد لكل ستريمر)</span><input type="number" min="1" max="24" value="{{ hrCap }}" onChange="{{ onHrCap }}" style="width:160px;height:36px;background:#0b0d12;border:1px solid #2f3342;border-radius:8px;color:#e7e9ee;padding:0 12px;font-size:13px;outline:none;font-family:'IBM Plex Mono',monospace"></label>
@@ -2073,7 +2073,7 @@ class Component extends DCLogic {
         const subs=s.subscribers||[];
         return {
           // تبويبات شاشة الأكواد (codesTab) — كل قسم لحاله، والتبويب الأخير ينحفظ بالمتصفح
-          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['hourly','كود كل ساعة بث'],['all','كل الأكواد']].map(([k,label])=>({ label,
+          codesTabs:[['single','إطارات فردية'],['bulk','كود جماعي (كمية)'],['bundles','الباكجات'],['subs','الاشتراكات'],['reward','جائزة الفوز'],['hourly','كود كل ساعة ونص بث'],['all','كل الأكواد']].map(([k,label])=>({ label,
             bg:s.codesTab===k?'#7c3aed':'transparent', color:s.codesTab===k?'#fff':'#9199ab',
             go:()=>{ try{ localStorage.setItem('agp:admin-codes-tab',k); }catch(e){} this.setState({ codesTab:k }); } })),
           ct:{ single:s.codesTab==='single', bulk:s.codesTab==='bulk', bundles:s.codesTab==='bundles', subs:s.codesTab==='subs', reward:s.codesTab==='reward', hourly:s.codesTab==='hourly', all:s.codesTab==='all' },
@@ -2201,7 +2201,7 @@ class Component extends DCLogic {
             this.busy('hourlyReward',()=>A.adminSetHourlyFrameReward({ enabled:hr.enabled, frame:hr.frame, dailyCap:n })).then(r=>{ if(!r) return;
               const E={ invalid_daily_cap:'الحد اليومي غير صحيح.', no_frame:'اختر الإطار قبل تشغيل المكافأة.', unknown_frame:'الإطار المختار غير موجود.' };
               if(!r.success) return this.flash(E[r.error]||('تعذّر الحفظ: '+(r.error||'unknown')),'err');
-              this.setState({ hourlyReward:r.config }); this.flash(r.config.enabled?`تم الحفظ — كل ساعة بث تعطي المشترك كود إطار (حد ${r.config.dailyCap} باليوم).`:'تم الحفظ — المكافأة موقوفة.'); }); } }; })(),
+              this.setState({ hourlyReward:r.config }); this.flash(r.config.enabled?`تم الحفظ — كل ساعة ونص بث تعطي المشترك كود إطار (حد ${r.config.dailyCap} باليوم).`:'تم الحفظ — المكافأة موقوفة.'); }); } }; })(),
       codeRows:(s.codes||[]).map(c=>({ code:c.code, frame:(c.displayNameAr||c.cardKey||c.frameRef)+(c.maxUses>1?' (كود مشترك)':''), note:c.note||'—',
         canBurn:!c.redeemedAt&&!c.burnedAt, burn:()=>this.burnCode(c.code),
         status:c.maxUses>1?(c.burnedAt?`محروق · مستخدم ${c.uses}/${c.maxUses}`:`مستخدم ${c.uses} من ${c.maxUses}`+(c.uses>=c.maxUses?' — اكتمل':'')):c.burnedAt?`محروق · \u2068${fmtDate(c.burnedAt)}\u2069`:c.redeemedAt?`مستخدم — \u2068${c.redeemedUsername||('#'+c.redeemedBy)}\u2069${c.redeemedCustomId?' (\u2066'+c.redeemedCustomId+'\u2069)':''} · \u2068${fmtDate(c.redeemedAt)}\u2069`:'غير مستخدم', color:c.burnedAt?'#f87171':c.maxUses>1?(c.uses>=c.maxUses?'#4ade80':'#fcd34d'):c.redeemedAt?'#4ade80':'#fcd34d' })),

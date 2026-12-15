@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * كود إطار مجاني كل ساعة بث — للستريمر المشترك.
+ * كود إطار مجاني كل ساعة ونص بث — للستريمر المشترك.
  *
  * - الساعة = وقت المباريات المكتملة (نفس ساعات البث الرسمية، streamer-hours.js
- *   recordMatchTime). كل ما يتجمّع للستريمر 60 دقيقة باليوم ينطلع له كود إطار.
+ *   recordMatchTime). كل ما يتجمّع للستريمر 90 دقيقة (INTERVAL_MS) باليوم ينطلع له كود إطار.
  * - المشترك = اشتراك حقيقي فعّال (أو مفتوح/معلّق) — يوم التجربة المجاني ما ينحسب.
  * - الإطار: واحد يختاره الأدمن (لوحة الإدارة ← الأكواد ← «كود كل ساعة بث»).
  * - الحد اليومي: الأدمن يحدده، ويتصفّر 12 بالليل بتوقيت السعودية. الوقت الزايد
@@ -19,7 +19,8 @@ var db = require('../db/database');
 var logger = require('../utils/logger');
 var collectibles = require('./collectibles-service');
 
-var HOUR_MS = 60 * 60 * 1000;
+// المدة اللازمة لكل كود: ساعة ونص من وقت المباريات.
+var INTERVAL_MS = 90 * 60 * 1000;
 var KSA_OFFSET_MS = 3 * 60 * 60 * 1000;
 var SETTINGS_KEY = 'hourly_frame_reward';
 var DEFAULT_DAILY_CAP = 5;
@@ -99,12 +100,12 @@ function onMatchTime(userId, recordedMs) {
         var p = db.prepare('SELECT carry_ms, issued FROM hourly_frame_progress WHERE user_id = ? AND day = ?').get(userId, day);
         if (p.issued >= cfg.dailyCap) return;
         var carry = p.carry_ms + ms, issued = p.issued;
-        while (carry >= HOUR_MS && issued < cfg.dailyCap) {
+        while (carry >= INTERVAL_MS && issued < cfg.dailyCap) {
             var r = collectibles.generateFrameCodes(f.frameType, f.frameRef, 1, 'كود ساعة بث — ستريمر #' + userId);
             if (!r.success) { logger.error('Hourly frame reward: code generation failed: ' + r.error); break; }
             db.prepare('INSERT INTO hourly_frame_codes (code, user_id, day, created_at) VALUES (?, ?, ?, ?)').run(r.codes[0], userId, day, t);
             codes.push(r.codes[0]);
-            carry -= HOUR_MS; issued++;
+            carry -= INTERVAL_MS; issued++;
         }
         if (issued >= cfg.dailyCap) carry = 0; // الزايد بعد الحد ما ينحفظ
         db.prepare('UPDATE hourly_frame_progress SET carry_ms = ?, issued = ? WHERE user_id = ? AND day = ?').run(carry, issued, userId, day);
@@ -141,7 +142,7 @@ function listForUser(userId) {
     var f = parseFrame(cfg.frame);
     return {
         codes: db.prepare(LIST_SQL + 'WHERE h.user_id = ? ORDER BY h.created_at DESC LIMIT 200').all(userId).map(rowToCode),
-        today: { carryMs: p.carry_ms, issued: p.issued, dailyCap: cfg.dailyCap, hourMs: HOUR_MS },
+        today: { carryMs: p.carry_ms, issued: p.issued, dailyCap: cfg.dailyCap, intervalMs: INTERVAL_MS },
         enabled: cfg.enabled && Boolean(f),
         subscriber: isSubscriber(userId),
         frame: f ? Object.assign(f, frameInfo(f.frameType, f.frameRef)) : null
@@ -183,6 +184,6 @@ module.exports = {
     takeUnnotified: takeUnnotified,
     grantToMember: grantToMember,
     isSubscriber: isSubscriber,
-    HOUR_MS: HOUR_MS,
+    INTERVAL_MS: INTERVAL_MS,
     _setClock: _setClock
 };
