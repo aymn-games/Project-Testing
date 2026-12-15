@@ -1146,7 +1146,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var basePath = (opts && opts.basePath) || '';
         var imageFilename = player.frame.imageFilename;
         // رابط مطلق (صورة إطار مرفوعة من لوحة المتجر) ما يحتاج basePath.
-        var frameSrc = /^https?:\/\//i.test(imageFilename) ? imageFilename : basePath + imageFilename;
+        var frameSrc = /^(https?:\/\/|blob:)/i.test(imageFilename) ? imageFilename : basePath + imageFilename;
 
         var tpl = getTemplate(imageFilename, player.frame);
         // لون الباكج (tpl.colors): صورة ملونة بنفس المقاسات ولمعة بنفس اللون.

@@ -1751,10 +1751,26 @@
             refs.preview,
             h('div', { class: 'btns' }, [
                 h('button', { type: 'button', class: 'btn sm', text: '↻ أعد الظهور', onclick: renderPreview }),
-                KINDS[S.kind].sound && S.sound ? h('button', { type: 'button', class: 'btn sm', text: '🔊 شغّل الصوت', onclick: function () { stopAudio(); _player = new Audio(S.sound.src); _player.play().catch(function () {}); } }) : null
-            ])
+                KINDS[S.kind].sound && S.sound ? h('button', { type: 'button', class: 'btn sm', text: '🔊 شغّل الصوت', onclick: function () { stopAudio(); _player = new Audio(S.sound.src); _player.play().catch(function () {}); } }) : null,
+                S.img && S.layout ? h('button', { type: 'button', class: 'btn sm primary', text: '🎮 جرّب بلعبة حقيقية', onclick: openGameTest }) : null
+            ]),
+            S.img && S.layout ? h('p', { class: 'hint', text: 'يفتح روليت الإقصاء بتبويب جديد بلاعبين وهميين لابسين تصميمك، فتشوف حجمه وشكله وحركته' + (KINDS[S.kind].sound ? ' وصوته' : '') + ' بشاشة اللعب نفسها. ما يتصل بالبث وما تنحسب نقاط. خلّ هالصفحة مفتوحة وقت التجربة.' }) : null
         ];
         return h('section', { class: 'card' }, kids);
+    }
+
+    // «جرّب بلعبة حقيقية»: التصميم الحالي (قبل الحفظ) → روليت الإقصاء بوضع التجربة (js/agp-design-test.js).
+    function openGameTest() {
+        if (!S.img || !S.layout) return;
+        var sound = KINDS[S.kind].sound && S.sound ? S.sound.src : null;
+        var tpl = buildTemplate(S.img.src, sound);
+        var data = { kind: S.kind, name: S.name.trim() || 'تصميمك', at: Date.now() };
+        if (S.kind === 'frame') data.frame = { frameType: 'custom', frameRef: 'test', imageFilename: S.img.src, tpl: tpl };
+        else data.card = { cardKey: 'up-test', tpl: tpl };
+        try { localStorage.setItem('agp:design-test-payload', JSON.stringify(data)); }
+        catch (e) { toast('ما قدرت أجهّز التجربة.', true); return; }
+        var w = window.open(new URL('games/elimination-roulette/lobby.html?designTest=1', location.href).href, '_blank');
+        if (!w) toast('المتصفح منع فتح تبويب جديد — اسمح بالنوافذ المنبثقة وجرّب مرة ثانية.', true);
     }
 
     var _pv = null;
