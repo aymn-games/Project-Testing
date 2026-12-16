@@ -78,7 +78,9 @@
     var FRAME_CARD_WIDTH_RATIO = 4.96; // عرض البطاقة ≈ 4.95 × حجم الصورة (basicCardTotalWidth)
     var X_SIZE = 24; // مساحة زر × داخل لوح الاسم
     var _FrameCard = null;
-    function frameCard(player, onKick) {
+    // scale (اختياري، 1 افتراضياً): تكبير البطاقة كاملة (الإطار والاسم و×) بنفس نسبها —
+    // البطاقة تنرسم بعرض الخانة ÷ scale ثم تتكبّر، فالقص الثابت حق اللوبي (100px) يبقى نفسه.
+    function frameCard(player, onKick, scale) {
         var React = window.React;
         if (!React || !AGP.playerCard) return null;
         if (!_FrameCard) {
@@ -89,7 +91,7 @@
                 React.useLayoutEffect(function () {
                     var node = ref.current;
                     if (!node) return;
-                    var measure = function () { setW(Math.floor(node.clientWidth)); };
+                    var measure = function () { setW(Math.floor(node.clientWidth / S)); };
                     measure();
                     if (!window.ResizeObserver) return;
                     var ro = new ResizeObserver(measure);
@@ -110,14 +112,16 @@
                     }
                     AGP.playerCard.fitAllNames(ref.current);
                     if (props.onKick && plates[0] && boxRef.current) {
+                        // getBoundingClientRect يشمل التكبير (transform)، و× داخل الصندوق المكبّر → نقسم على S
                         var b = boxRef.current.getBoundingClientRect(), r = plates[0].getBoundingClientRect();
-                        var next = { left: Math.round(r.right - b.left), top: Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) };
-                        if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round(m.left - b.left - X_SIZE / 2), top: Math.round(m.top - b.top - X_SIZE / 2) }; }
+                        var next = { left: Math.round((r.right - b.left) / S), top: Math.round((r.top - b.top + r.height / 2) / S - X_SIZE / 2) };
+                        if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round((m.left - b.left) / S - X_SIZE / 2), top: Math.round((m.top - b.top) / S - X_SIZE / 2) }; }
                         if (!xPos || xPos.left !== next.left || xPos.top !== next.top) setXPos(next);
                     }
                 });
                 var p = props.player;
-                var H = FRAME_CARD_HEIGHT;
+                var S = props.scale > 0 ? props.scale : 1;
+                var H = Math.round(FRAME_CARD_HEIGHT * S);
                 var html = w ? AGP.playerCard.renderHtml(
                     { id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame },
                     { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_CARD_WIDTH_RATIO)) }
@@ -135,13 +139,13 @@
                 return h('div', {
                     ref: ref,
                     style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
-                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0 } }, [
+                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, flexShrink: 0, transform: S !== 1 ? 'scale(' + S + ')' : undefined } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick
                 ]));
             };
         }
-        return React.createElement(_FrameCard, { key: 'fc-' + player.name, player: player, onKick: onKick });
+        return React.createElement(_FrameCard, { key: 'fc-' + player.name, player: player, onKick: onKick, scale: scale });
     }
 
     /**
