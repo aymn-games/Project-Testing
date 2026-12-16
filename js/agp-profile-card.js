@@ -392,7 +392,25 @@
             ctx.fillText(sh.fitText(ctx, name, W - SIDE * 2), W / 2, 600);
             var sub = [];
             if (p.tiktok_username) sub.push('@' + p.tiktok_username);
-            if (p.custom_id) sub.push('ID ' + p.custom_id);
+            // آيدي مميز (1–5 خانات): الشارة نفسها اللي بالموقع بدل «ID رقم» (js/agp-premium-id.js).
+            var PID = window.AGPPremiumId;
+            if (p.custom_id && PID && PID.drawCanvas && PID.tierOf(p.custom_id)) {
+                ctx.save();
+                ctx.direction = 'ltr';
+                ctx.font = '500 29px ' + FONT;
+                var sep = sub.length ? sub.join('') + '   ·   ' : '';
+                var stw = sep ? ctx.measureText(sep).width : 0;
+                var bh = 44, bw = PID.measureCanvas(ctx, p.custom_id, bh, FONT);
+                var sx = W / 2 - (stw + bw) / 2;
+                if (sep) {
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+                    ctx.fillText(sep, sx, 656);
+                }
+                PID.drawCanvas(ctx, p.custom_id, sx + stw, 646, bh, FONT);
+                ctx.restore();
+                sub = [];
+            } else if (p.custom_id) sub.push('ID ' + p.custom_id);
             if (sub.length) {
                 ctx.direction = 'ltr';
                 ctx.fillStyle = 'rgba(255,255,255,0.72)';

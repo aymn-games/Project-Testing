@@ -120,5 +120,70 @@
     return el;
   }
 
-  window.AGPPremiumId = { TIERS: TIERS, tierOf: tierOf, info: info, decorate: decorate, badge: badge, injectCss: injectCss };
+  // ===== نسخة الكانفس (صورة بطاقة البروفايل js/agp-profile-card.js) =====
+  // نفس الشارة: تدرّج الرمادي، الحافة المصمتة تحت، الانعكاس فوق، ولمعة ثابتة
+  // (الصورة ما تتحرك، فاللمعة قوتها حسب الفئة)، وهالة ضوء للفردي والثنائي.
+  function canvasParts(ctx, id, h, font) {
+    var t = tierOf(id); if (!t) return null;
+    var fs = h * 0.6, tfs = h * 0.4, padX = h * 0.42, gap = h * 0.3;
+    ctx.save();
+    ctx.font = '700 ' + fs + 'px ' + font; var nw = ctx.measureText('#' + id).width;
+    ctx.font = '600 ' + tfs + 'px ' + font; var tw = ctx.measureText(TIERS[t].name).width;
+    ctx.restore();
+    return { t: t, fs: fs, tfs: tfs, padX: padX, gap: gap, nw: nw, tw: tw, w: padX * 2 + nw + gap + tw };
+  }
+  /** عرض الشارة بالكانفس (0 للآيدي العادي). */
+  function measureCanvas(ctx, id, h, font) { var m = canvasParts(ctx, id, h, font || FONT); return m ? m.w : 0; }
+  /** يرسم الشارة: x يسارها، cy منتصفها، h ارتفاعها. يرجع العرض. */
+  function drawCanvas(ctx, id, x, cy, h, font) {
+    font = font || FONT;
+    var m = canvasParts(ctx, id, h, font); if (!m) return 0;
+    var c = TONES[m.t], w = m.w, y = cy - h / 2, r = h * 0.2, edge = h * 0.12;
+    function rr(yy) {
+      ctx.beginPath(); ctx.moveTo(x + r, yy);
+      ctx.arcTo(x + w, yy, x + w, yy + h, r); ctx.arcTo(x + w, yy + h, x, yy + h, r);
+      ctx.arcTo(x, yy + h, x, yy, r); ctx.arcTo(x, yy, x + w, yy, r); ctx.closePath();
+    }
+    ctx.save();
+    // هالة + ظل تحت
+    ctx.shadowColor = m.t <= 2 ? 'rgba(235,240,255,' + (m.t === 1 ? .75 : .5) + ')' : 'rgba(0,0,0,.5)';
+    ctx.shadowBlur = m.t <= 2 ? h * (m.t === 1 ? .7 : .45) : h * .3;
+    ctx.shadowOffsetY = m.t <= 2 ? 0 : h * .1;
+    ctx.fillStyle = c.edge; rr(y + edge); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    // الوجه
+    var g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, c.t1); g.addColorStop(.48, c.t2); g.addColorStop(1, c.t3);
+    ctx.fillStyle = g; rr(y); ctx.fill();
+    rr(y); ctx.clip();
+    // انعكاس فوق
+    var rg = ctx.createLinearGradient(0, y, 0, y + h * .55);
+    rg.addColorStop(0, 'rgba(255,255,255,' + c.ref + ')'); rg.addColorStop(1, 'rgba(255,255,255,' + (c.ref * .15) + ')');
+    ctx.fillStyle = rg; ctx.fillRect(x, y, w, h * .5);
+    // لمعة مائلة ثابتة
+    if (c.shine) {
+      var lx = x + w * .62, sk = h * .35;
+      var lg = ctx.createLinearGradient(lx - h * .7, 0, lx + h * .7, 0);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.47, 'rgba(255,255,255,' + (c.shine * .45) + ')');
+      lg.addColorStop(.5, 'rgba(255,255,255,' + c.shine + ')'); lg.addColorStop(.53, 'rgba(255,255,255,' + (c.shine * .45) + ')');
+      lg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(lx - h * .7 + sk, y); ctx.lineTo(lx + h * .7 + sk, y); ctx.lineTo(lx + h * .7 - sk, y + h); ctx.lineTo(lx - h * .7 - sk, y + h); ctx.closePath(); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+    ctx.save();
+    // الرقم يسار، واسم الفئة يمين (نفس الشارة بالموقع)
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
+    ctx.font = '700 ' + m.fs + 'px ' + font;
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillText('#' + id, x + m.padX, cy + h * .05 + 1);
+    ctx.fillStyle = c.ink; ctx.fillText('#' + id, x + m.padX, cy + h * .05);
+    ctx.font = '600 ' + m.tfs + 'px ' + font; ctx.fillStyle = c.edge; ctx.direction = 'rtl'; ctx.textAlign = 'right';
+    ctx.fillText(TIERS[m.t].name, x + w - m.padX, cy + h * .06);
+    ctx.restore();
+    return w;
+  }
+
+  window.AGPPremiumId = { TIERS: TIERS, tierOf: tierOf, info: info, decorate: decorate, badge: badge, injectCss: injectCss, measureCanvas: measureCanvas, drawCanvas: drawCanvas };
 })();
