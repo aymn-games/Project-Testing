@@ -145,6 +145,9 @@
   var pid = { code: null, tier: null, currentId: null, wanted: null };
   var pp = $('#pid-panel'), pin = $('#pid-in'), pout = $('#pid-out'), pgo = $('#pid-go');
   var modal = $('#pid-modal'), scrim = $('#pid-scrim'), ack = $('#pid-m-ack'), mok = $('#pid-m-ok');
+  var pscrim = $('#pid-panel-scrim');
+  // مربع البحث نافذة ثابتة: ننقله لـbody عشان ما يتأثر بتأثيرات العناصر اللي فوقه
+  if (pp) { if (pscrim) document.body.appendChild(pscrim); document.body.appendChild(pp); }
   var lastFocus = null;
 
   function tierCls(t) { return 'agp-pid-t' + t; }
@@ -159,8 +162,12 @@
   function closePid() {
     if (!pp || pp.hidden) return;
     pp.hidden = true; pid.code = null; pid.tier = null; pout.className = 'pid-out'; pout.innerHTML = '';
+    if (pscrim) pscrim.hidden = true;
+    document.removeEventListener('keydown', onPanelKey);
     hitTier(null);
   }
+  // مربع البحث نافذة: Esc يقفلها (لو نافذة التأكيد مو مفتوحة فوقها)
+  function onPanelKey(e) { if (e.key === 'Escape' && modal && modal.hidden) closePid(); }
   function hitTier(t) {
     Array.prototype.forEach.call(document.querySelectorAll('.pid-tier'), function (x) { x.classList.toggle('hit', Number(x.dataset.tier) === t); });
   }
@@ -186,8 +193,9 @@
       pin.value = ''; pin.maxLength = t.tier; pin.placeholder = sampleId(t.tier).replace(/7/g, '•');
       pout.className = 'pid-out'; pout.innerHTML = '';
       pp.hidden = false; hitTier(t.tier);
-      pp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(function () { pin.focus({ preventScroll: true }); }, 350);
+      if (pscrim) pscrim.hidden = false;
+      document.addEventListener('keydown', onPanelKey);
+      setTimeout(function () { pin.focus({ preventScroll: true }); }, 60);
     }).catch(function () { busy(false); result('err', 'تعذّر الاتصال، حاول مرة ثانية'); });
   }
 
@@ -330,6 +338,8 @@
   }
 
   if (pp) {
+    $('#pid-x').addEventListener('click', closePid);
+    if (pscrim) pscrim.addEventListener('click', closePid);
     $('#pid-search').addEventListener('submit', function (e) { e.preventDefault(); searchPid(pin.value); });
     pin.addEventListener('input', function () { pin.value = toLatin(pin.value).replace(/[^0-9]/g, '').slice(0, pid.tier ? pid.tier.tier : 5); if (pout.classList.contains('err')) { pout.className = 'pid-out'; pout.innerHTML = ''; } });
     ack.addEventListener('change', function () { mok.disabled = !ack.checked; });

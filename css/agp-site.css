@@ -761,6 +761,14 @@ html{transition:background-color .5s ease}
 .pid-mine-row .btn{margin-inline-start:auto}
 .pid-panel{margin-top:var(--s4);padding:var(--s5);border-radius:24px;display:flex;flex-direction:column;gap:var(--s3);animation:rise .4s cubic-bezier(.2,.8,.2,1);
   border-color:color-mix(in srgb,var(--pid-a,#b28cf5) 45%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--pid-a,#b28cf5) 18%,transparent) inset,0 24px 60px -30px var(--pid-glow,rgba(178,140,245,.6))}
+/* مربع البحث: نافذة بنص الشاشة تنفتح بعد ما يتأكد كود الآيدي (تحت نافذة التأكيد) */
+.pid-panel{position:fixed;z-index:80;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;margin:0;background:linear-gradient(180deg,rgba(22,17,36,.98),rgba(10,8,17,.98));animation:pid-pop .3s cubic-bezier(.2,.8,.2,1)}
+.pid-scrim.pid-panel-scrim{z-index:79}
+@keyframes pid-pop{from{opacity:0;transform:translate(-50%,-46%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%)}}
+.pid-x{position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;cursor:pointer;z-index:1}
+.pid-x:hover{background:rgba(255,255,255,.12)}
+.pid-panel .pid-top{padding-inline-end:44px}
+@media (prefers-reduced-motion:reduce){.pid-panel{animation:none}}
 .pid-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
 .pid-top-txt{display:flex;flex-direction:column;gap:4px}
 .pid-kicker{font-size:.8rem;color:var(--pid-a,var(--brand-accent));font-weight:600}

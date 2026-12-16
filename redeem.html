@@ -117,7 +117,9 @@
     <!-- أكواد الآيدي اللي اشتراها الحساب من المتجر وما استخدمها (js/agp-redeem.js ← loadMyPidCodes) -->
     <div class="pid-mine glass" id="pid-mine" hidden></div>
     <!-- الآيدي المميز: يطلع بعد فحص كود PID — البحث داخل فئة الكود بس (backend/premium-id/premium-id-service.js) -->
-    <section class="pid-panel glass" id="pid-panel" hidden aria-labelledby="pid-title">
+    <div class="pid-scrim pid-panel-scrim" id="pid-panel-scrim" hidden></div>
+    <section class="pid-panel glass" id="pid-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pid-title">
+      <button class="pid-x" type="button" id="pid-x" aria-label="إغلاق">✕</button>
       <div class="pid-top">
         <div class="pid-top-txt">
           <span class="pid-kicker">كود آيدي مميز</span>
