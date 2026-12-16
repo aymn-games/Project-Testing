@@ -10,7 +10,7 @@
  *   AGPPremiumId.decorate(el, id)      → يضيف شكل الفئة لعنصر موجود (زر/سبان)
  *   AGPPremiumId.badge(id, {label})    → عنصر جاهز: أيقونة + #الرقم (+ اسم الفئة)
  *
- * الـCSS ينحقن مرة وحدة تلقائياً. يحترم prefers-reduced-motion.
+ * الـCSS (وخط Readex Pro) ينحقن مرة وحدة تلقائياً. يحترم prefers-reduced-motion.
  */
 (function () {
   'use strict';
@@ -24,45 +24,51 @@
     5: { tier: 5, key: 'penta', name: 'خماسي', title: 'فضي', min: 10000, max: 99999 }
   };
 
-  // أيقونة لكل فئة (mask SVG): تاج، ماسة مزدوجة، جوهرة، نجمة، شارة
-  function svg(path) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + path + '"/></svg>') + '")'; }
-  var ICONS = {
-    1: svg('M3 8l4.5 3.5L12 4l4.5 7.5L21 8l-2 11H5L3 8zm2.6 12.5h12.8V22H5.6z'),
-    2: svg('M6 3h12l4 6-10 13L2 9l4-6zm1.1 2L4.6 9h4.2l1.6-4H7.1zm6.5 0l1.6 4h4.2l-2.5-4h-3.3zM9 9h6l-1.6-4h-2.8L9 9z'),
-    3: svg('M12 2l7 7-7 13L5 9l7-7zm0 3.2L8.2 9h7.6L12 5.2z'),
-    4: svg('M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6L12 2z'),
-    5: svg('M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z')
+  // شكل «الشارة السميكة» (اختيار صاحب المنصة): زوايا مدوّرة خفيف، حافة مصمتة تحت
+  // تعطي سماكة، كل فئة لون واحد بدرجاته (t1 أفتح ← t3 أغمق، edge الحافة، ink الرقم).
+  // تمييز الخلفية للفئات النادرة بنسب: نقشة خطوط مائلة (pat) فردي 100% ← ثنائي 66% ←
+  // ثلاثي 33% ← الرباعي والخماسي بدون. وبريق خفيف يمر عليها (shine) أقوى للأندر.
+  // --pid-a و--pid-glow تستخدمها لوحة الفئة بصفحة الاسترداد (css/agp-site.css).
+  var TONES = {
+    1: { t1: '#fff0c2', t2: '#f5cf6a', t3: '#e0a73a', edge: '#a8701f', ink: '#5a3608', pat: .30, shine: .55, glow: 'rgba(240,190,80,.45)' },
+    2: { t1: '#ffdce5', t2: '#f2a9bc', t3: '#dc7f98', edge: '#a85171', ink: '#631f39', pat: .20, shine: .45, glow: 'rgba(230,130,160,.4)' },
+    3: { t1: '#e9e0ff', t2: '#c6b2f3', t3: '#a28ae0', edge: '#6f58b0', ink: '#33246e', pat: .10, shine: .35, glow: 'rgba(160,135,225,.38)' },
+    4: { t1: '#d8f3e6', t2: '#a6dfc4', t3: '#78c3a0', edge: '#4a8f72', ink: '#1b4f3b', pat: 0, shine: .25, glow: 'rgba(110,195,155,.32)' },
+    5: { t1: '#f2f4f9', t2: '#dbe0ec', t3: '#bcc3d6', edge: '#858ea7', ink: '#343a4f', pat: 0, shine: .2, glow: 'rgba(190,198,220,.3)' }
   };
+  var FONT = "'Readex Pro','Tajawal',system-ui,sans-serif";
 
   var CSS = [
-    '.agp-pid{--pid-a:#f5c542;--pid-b:#ff9f1c;--pid-c:#fff3b0;--pid-bg1:#9a6400;--pid-bg2:#3f2700;--pid-glow:rgba(245,197,66,.55);position:relative;display:inline-flex;align-items:center;gap:6px;',
-    // حواف مستقيمة (زوايا حادة) + إطار سميك + خلفية مصمتة بلون الفئة
-    'padding:4px 11px 4px 10px;border-radius:2px;border:2px solid var(--pid-a);',
-    'background:linear-gradient(180deg,var(--pid-bg1),var(--pid-bg2));',
-    'box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.35),0 0 12px var(--pid-glow);overflow:hidden;isolation:isolate;font-weight:800;letter-spacing:.03em;direction:ltr;unicode-bidi:isolate}',
-    '.agp-pid>span,.agp-pid .agp-pid-num{color:var(--pid-c);text-shadow:0 1px 0 rgba(0,0,0,.55),0 0 8px var(--pid-glow)}',
-    '.agp-pid::before{content:"";flex:0 0 auto;width:1.05em;height:1.05em;background:linear-gradient(180deg,#fff,var(--pid-a));-webkit-mask:var(--pid-ic) center/contain no-repeat;mask:var(--pid-ic) center/contain no-repeat;filter:drop-shadow(0 0 4px var(--pid-glow))}',
-    '.agp-pid::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 66%);transform:translateX(-120%);animation:agp-pid-shine 3.2s ease-in-out infinite}',
-    '.agp-pid svg{color:var(--pid-a)}',
-    '.agp-pid-t1{--pid-a:#ffd34d;--pid-b:#ff8a00;--pid-c:#fff3c4;--pid-bg1:#9a6400;--pid-bg2:#3f2700;--pid-glow:rgba(255,196,0,.6)}',
-    '.agp-pid.agp-pid-t1{animation:agp-pid-pulse 2.4s ease-in-out infinite}',
-    '.agp-pid-t2{--pid-a:#ff4f7b;--pid-b:#b620e0;--pid-c:#ffe0ec;--pid-bg1:#9a1758;--pid-bg2:#3b0a30;--pid-glow:rgba(255,64,128,.5)}',
-    '.agp-pid-t3{--pid-a:#4fd8ff;--pid-b:#3a6bff;--pid-c:#e4f8ff;--pid-bg1:#0f5a9e;--pid-bg2:#082342;--pid-glow:rgba(64,190,255,.5)}',
-    '.agp-pid-t4{--pid-a:#3ef0a0;--pid-b:#0f9f6e;--pid-c:#dcffee;--pid-bg1:#0c7a50;--pid-bg2:#053221;--pid-glow:rgba(40,220,140,.42)}',
-    '.agp-pid-t5{--pid-a:#dfe4ff;--pid-b:#9aa3c7;--pid-c:#ffffff;--pid-bg1:#5d6487;--pid-bg2:#252937;--pid-glow:rgba(200,210,255,.35)}',
-    '.agp-pid.agp-pid-t2::after,.agp-pid.agp-pid-t3::after{animation-duration:4s}.agp-pid.agp-pid-t4::after{animation-duration:5s}.agp-pid.agp-pid-t5::after{animation-duration:6s}',
-    '.agp-pid-tag{font-size:.78em;font-weight:600;opacity:.9;padding-inline-start:6px;margin-inline-start:2px;border-inline-start:2px solid var(--pid-a);direction:rtl}',
-    '.agp-pid-lg{font-size:1.6em;padding:8px 20px 8px 16px;gap:10px;border-width:3px}',
-    '@keyframes agp-pid-shine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}',
-    '@keyframes agp-pid-pulse{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.35),0 0 10px var(--pid-glow)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.35),0 0 22px var(--pid-glow)}}',
-    '@media (prefers-reduced-motion:reduce){.agp-pid,.agp-pid::after{animation:none}}'
-  ].join('');
+    '.agp-pid{position:relative;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 3px;margin-bottom:3px;border:0;border-radius:7px;',
+    'font-family:' + FONT + ';font-weight:700;letter-spacing:.01em;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--pid-ink);direction:ltr;unicode-bidi:isolate;overflow:hidden;isolation:isolate;',
+    'background:repeating-linear-gradient(135deg,rgba(255,255,255,var(--pid-pat)) 0 2px,transparent 2px 7px),linear-gradient(180deg,var(--pid-t1) 0%,var(--pid-t2) 48%,var(--pid-t3) 100%);',
+    'box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 3px 0 var(--pid-edge),0 6px 10px -4px rgba(0,0,0,.55)}',
+    '.agp-pid>span,.agp-pid .agp-pid-num{color:var(--pid-ink);text-shadow:0 1px 0 rgba(255,255,255,.45)}',
+    '.agp-pid svg{color:var(--pid-ink)}',
+    // بريق خفيف يمر كل كم ثانية
+    '.agp-pid::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,var(--pid-shine)) 50%,transparent 65%);transform:translateX(-130%);animation:agp-pid-shine 5s ease-in-out infinite}',
+    '.agp-pid-tag{font-size:.62em;font-weight:600;color:var(--pid-edge);text-shadow:none;direction:rtl}',
+    '.agp-pid-lg{font-size:1.55em;padding:7px 18px 6px;gap:12px;border-radius:9px;margin-bottom:5px;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 5px 0 var(--pid-edge),0 9px 14px -4px rgba(0,0,0,.55)}',
+    '@keyframes agp-pid-shine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}',
+    '@media (prefers-reduced-motion:reduce){.agp-pid::after{animation:none;opacity:0}}'
+  ].join('') + Object.keys(TONES).map(function (t) {
+    var c = TONES[t];
+    return '.agp-pid-t' + t + '{--pid-t1:' + c.t1 + ';--pid-t2:' + c.t2 + ';--pid-t3:' + c.t3 + ';--pid-edge:' + c.edge + ';--pid-ink:' + c.ink +
+      ';--pid-pat:' + c.pat + ';--pid-shine:' + c.shine + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
+  }).join('');
 
   function injectCss() {
     if (document.getElementById('agp-pid-css')) return;
+    // خط الأرقام: Readex Pro (نفس خطوط الموقع) — يُحمَّل لو الصفحة ما حمّلته
+    if (!document.getElementById('agp-pid-font')) {
+      var ln = document.createElement('link');
+      ln.id = 'agp-pid-font'; ln.rel = 'stylesheet';
+      ln.href = 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@600;700&display=swap';
+      (document.head || document.documentElement).appendChild(ln);
+    }
     var st = document.createElement('style');
     st.id = 'agp-pid-css';
-    st.textContent = CSS + Object.keys(ICONS).map(function (t) { return '.agp-pid-t' + t + '{--pid-ic:' + ICONS[t] + '}'; }).join('');
+    st.textContent = CSS;
     (document.head || document.documentElement).appendChild(st);
   }
 
