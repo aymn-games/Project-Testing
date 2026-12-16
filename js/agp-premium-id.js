@@ -26,15 +26,15 @@
 
   // شكل «الشارة السميكة» (اختيار صاحب المنصة): زوايا مدوّرة خفيف، حافة مصمتة تحت
   // تعطي سماكة، كل فئة لون واحد بدرجاته (t1 أفتح ← t3 أغمق، edge الحافة، ink الرقم).
-  // تمييز الأندر بنسب: لمعة ناعمة على وجه الشارة (gloss) أقوى للأندر، ونجوم بريق
-  // صغيرة تلمع: فردي 3، ثنائي 2، ثلاثي 1، والرباعي والخماسي بدون.
+  // تمييز الخلفية للفئات النادرة بنسب: نقشة خطوط مائلة (pat) فردي 100% ← ثنائي 66% ←
+  // ثلاثي 33% ← الرباعي والخماسي بدون. والبريق نجوم صغيرة تلمع على الزوايا (أكثر للأندر).
   // --pid-a و--pid-glow تستخدمها لوحة الفئة بصفحة الاسترداد (css/agp-site.css).
   var TONES = {
-    1: { t1: '#fff0c2', t2: '#f5cf6a', t3: '#e0a73a', edge: '#a8701f', ink: '#5a3608', gloss: .6, glow: 'rgba(240,190,80,.45)' },
-    2: { t1: '#ffdce5', t2: '#f2a9bc', t3: '#dc7f98', edge: '#a85171', ink: '#631f39', gloss: .45, glow: 'rgba(230,130,160,.4)' },
-    3: { t1: '#e9e0ff', t2: '#c6b2f3', t3: '#a28ae0', edge: '#6f58b0', ink: '#33246e', gloss: .32, glow: 'rgba(160,135,225,.38)' },
-    4: { t1: '#d8f3e6', t2: '#a6dfc4', t3: '#78c3a0', edge: '#4a8f72', ink: '#1b4f3b', gloss: .18, glow: 'rgba(110,195,155,.32)' },
-    5: { t1: '#f2f4f9', t2: '#dbe0ec', t3: '#bcc3d6', edge: '#858ea7', ink: '#343a4f', gloss: .15, glow: 'rgba(190,198,220,.3)' }
+    1: { t1: '#fff0c2', t2: '#f5cf6a', t3: '#e0a73a', edge: '#a8701f', ink: '#5a3608', pat: .30, shine: .55, glow: 'rgba(240,190,80,.45)' },
+    2: { t1: '#ffdce5', t2: '#f2a9bc', t3: '#dc7f98', edge: '#a85171', ink: '#631f39', pat: .20, shine: .45, glow: 'rgba(230,130,160,.4)' },
+    3: { t1: '#e9e0ff', t2: '#c6b2f3', t3: '#a28ae0', edge: '#6f58b0', ink: '#33246e', pat: .10, shine: .35, glow: 'rgba(160,135,225,.38)' },
+    4: { t1: '#d8f3e6', t2: '#a6dfc4', t3: '#78c3a0', edge: '#4a8f72', ink: '#1b4f3b', pat: 0, shine: .25, glow: 'rgba(110,195,155,.32)' },
+    5: { t1: '#f2f4f9', t2: '#dbe0ec', t3: '#bcc3d6', edge: '#858ea7', ink: '#343a4f', pat: 0, shine: .2, glow: 'rgba(190,198,220,.3)' }
   };
   var FONT = "'Readex Pro','Tajawal',system-ui,sans-serif";
 
@@ -47,18 +47,18 @@
 
   var CSS = [
     '.agp-pid{position:relative;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 3px;margin-bottom:3px;border:0;border-radius:7px;',
-    'font-family:' + FONT + ';font-weight:700;letter-spacing:.01em;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--pid-ink);direction:ltr;unicode-bidi:isolate;isolation:isolate;',
-    'background:radial-gradient(130% 90% at 25% 0%,rgba(255,255,255,var(--pid-gloss)) 0%,rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--pid-t1) 0%,var(--pid-t2) 48%,var(--pid-t3) 100%);',
+    'font-family:' + FONT + ';font-weight:700;letter-spacing:.01em;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--pid-ink);direction:ltr;unicode-bidi:isolate;overflow:hidden;isolation:isolate;',
+    'background:repeating-linear-gradient(135deg,rgba(255,255,255,var(--pid-pat)) 0 2px,transparent 2px 7px),linear-gradient(180deg,var(--pid-t1) 0%,var(--pid-t2) 48%,var(--pid-t3) 100%);',
     'box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 3px 0 var(--pid-edge),0 6px 10px -4px rgba(0,0,0,.55)}',
     '.agp-pid>span,.agp-pid .agp-pid-num{color:var(--pid-ink);text-shadow:0 1px 0 rgba(255,255,255,.45)}',
     '.agp-pid svg{color:var(--pid-ink)}',
-    // نجوم البريق: ::before (نجمتين) و::after (نجمة) بتوقيت مختلف عشان ما تلمع كلها مع بعض
-    '.agp-pid-t1::before,.agp-pid-t1::after,.agp-pid-t2::before,.agp-pid-t3::before{content:"";position:absolute;inset:-.35em -.3em;pointer-events:none;z-index:1;opacity:0;',
-    'filter:drop-shadow(0 0 2px rgba(255,255,255,.9));animation:agp-pid-twinkle 3.6s ease-in-out infinite}',
-    '.agp-pid-t1::before{' + stars([[3, 8, .62], [97, 92, .48]]) + '}',
-    '.agp-pid-t1::after{' + stars([[70, 0, .5]]) + ';animation-delay:1.8s}',
-    '.agp-pid-t2::before{' + stars([[3, 8, .55], [96, 94, .42]]) + ';animation-duration:4.2s}',
-    '.agp-pid-t3::before{' + stars([[3, 8, .5]]) + ';animation-duration:4.8s}',
+    // البريق: نجوم صغيرة تلمع وتطفي على زوايا الشارة — فردي 3، ثنائي 2، ثلاثي 1، رباعي وخماسي 1 أخف
+    '.agp-pid::before,.agp-pid-t1::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0;filter:drop-shadow(0 0 2px rgba(255,255,255,.9));animation:agp-pid-twinkle 3.6s ease-in-out infinite}',
+    '.agp-pid-t1::before{' + stars([[4, 10, .62], [96, 90, .48]]) + '}',
+    '.agp-pid-t1::after{' + stars([[70, 6, .5]]) + ';animation-delay:1.8s}',
+    '.agp-pid-t2::before{' + stars([[4, 10, .55], [96, 90, .42]]) + ';animation-duration:4.2s}',
+    '.agp-pid-t3::before{' + stars([[4, 10, .5]]) + ';animation-duration:4.8s}',
+    '.agp-pid-t4::before,.agp-pid-t5::before{' + stars([[4, 10, .42]]) + ';animation-duration:6s;filter:drop-shadow(0 0 1px rgba(255,255,255,.6))}',
     '.agp-pid-tag{font-size:.62em;font-weight:600;color:var(--pid-edge);text-shadow:none;direction:rtl}',
     '.agp-pid-lg{font-size:1.55em;padding:7px 18px 6px;gap:12px;border-radius:9px;margin-bottom:5px;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 5px 0 var(--pid-edge),0 9px 14px -4px rgba(0,0,0,.55)}',
     '@keyframes agp-pid-twinkle{0%,50%,100%{opacity:0}66%{opacity:1}74%{opacity:.35}82%{opacity:.9}}',
@@ -66,7 +66,7 @@
   ].join('') + Object.keys(TONES).map(function (t) {
     var c = TONES[t];
     return '.agp-pid-t' + t + '{--pid-t1:' + c.t1 + ';--pid-t2:' + c.t2 + ';--pid-t3:' + c.t3 + ';--pid-edge:' + c.edge + ';--pid-ink:' + c.ink +
-      ';--pid-gloss:' + c.gloss + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
+      ';--pid-pat:' + c.pat + ';--pid-shine:' + c.shine + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
   }).join('');
 
   function injectCss() {
