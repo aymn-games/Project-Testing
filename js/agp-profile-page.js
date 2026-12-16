@@ -286,6 +286,8 @@
     meta.appendChild(h('span', { class: 'pf-role pf-role-' + roleKey, text: roleLabel(p) }));
     if (p.custom_id) {
       var idBtn = h('button', { type: 'button', class: 'pf-meta-btn num', title: 'نسخ الـID', 'aria-label': 'نسخ الـID ' + p.custom_id }, [h('span', { text: 'ID #' + p.custom_id }), icon('copy')]);
+      // آيدي مميز (1–5 خانات، انشرى بكود) يطلع بشكل فئته — js/agp-premium-id.js
+      if (window.AGPPremiumId) window.AGPPremiumId.decorate(idBtn, p.custom_id);
       idBtn.addEventListener('click', function () {
         copyText(p.custom_id, function () {
           idBtn.firstChild.textContent = 'تم النسخ';
@@ -2385,7 +2387,8 @@
     var count = h('span', { class: 'pf-panel-sub num' });
     var filter = h('input', { type: 'search', class: 'pf-input pf-input-sm', placeholder: 'ابحث بفريقك', 'aria-label': 'ابحث بفريقك', hidden: true });
     var list = h('div', { class: 'pf-list' }, [h('div', { class: 'pf-skel-row' })]);
-    var idBtn = h('button', { type: 'button', class: 'pf-chipbtn num', title: 'نسخ الـID' }, ['#' + p.custom_id, icon('copy')]);
+    var idBtn = h('button', { type: 'button', class: 'pf-chipbtn num', title: 'نسخ الـID' }, [h('span', { text: '#' + p.custom_id }), icon('copy')]);
+    if (window.AGPPremiumId) window.AGPPremiumId.decorate(idBtn, p.custom_id);
     idBtn.addEventListener('click', function () { copyText(String(p.custom_id), function () { showToast('انسخ الـID'); }); });
     body.appendChild(h('div', { class: 'pf-invite' }, [
       h('span', { text: 'متابعينك يدخلون فريقك من «ابحث عن ستريمر» بالـID ' }), idBtn,
