@@ -263,6 +263,18 @@ db.exec(`
         redeemed_at INTEGER
     );
 
+    -- أكواد استرداد الدخوليات — نفس فكرة card_codes (صيغة AGP-XXXX-XXXX وفريدة عبر
+    -- كل جداول الأكواد). entrance_key = مفتاح الدخولية (ENTRANCE_CATALOG بـcollectibles-service.js).
+    CREATE TABLE IF NOT EXISTS entrance_codes (
+        code TEXT PRIMARY KEY,
+        entrance_key TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        redeemed_by INTEGER,
+        redeemed_at INTEGER,
+        burned_at INTEGER
+    );
+
     -- الباكجات: مجموعة عناصر (إطارات/بطاقات إقصاء/بطاقات فوز) تُمنح كلها بكود
     -- واحد. items = JSON مصفوفة {kind:'frame',frameType,frameRef} أو
     -- {kind:'elim'|'win',cardKey}.

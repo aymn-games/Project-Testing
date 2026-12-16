@@ -1149,6 +1149,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var frameSrc = /^(https?:\/\/|blob:)/i.test(imageFilename) ? imageFilename : basePath + imageFilename;
 
         var tpl = getTemplate(imageFilename, player.frame);
+        // الإطار المرفوع: نسخة مضغوطة للعرض من Cloudinary لو موجودة (tpl.src).
+        if (tpl.src && /^https:\/\/res\.cloudinary\.com\//i.test(tpl.src) && /^https?:\/\//i.test(imageFilename)) frameSrc = tpl.src;
         // لون الباكج (tpl.colors): صورة ملونة بنفس المقاسات ولمعة بنفس اللون.
         var theme = tpl.colors && player.frame.color ? tpl.colors[player.frame.color] : null;
         if (theme) {
