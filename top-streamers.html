@@ -87,6 +87,7 @@
 
     .top-info { flex: 1; min-width: 0; }
     .top-name { font-weight: 800; font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top-pid { margin-top: 5px; font-size: 0.85em; }
     .top-meta { color: var(--text-muted); font-size: 0.85em; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .top-amount { font-weight: 800; font-size: 1.1em; color: var(--accent-pink); white-space: nowrap; flex-shrink: 0; }
 
@@ -122,6 +123,7 @@
 <footer>© منصة ألعاب أيمن — جميع الحقوق محفوظة</footer>
 
 <script src="auth/auth-client.js"></script>
+<script src="js/agp-premium-id.js"></script>
 <script src="js/agp-stream-overlay.js"></script>
 <script>
 (function () {
@@ -146,6 +148,15 @@
     var listEl = document.getElementById('top-streamers-list');
     var hasAuthClient = window.AGPAuth && typeof window.AGPAuth.getTopStreamers === 'function';
 
+    // آيدي مميز (1–5 خانات): نفس شارة البروفايل (js/agp-premium-id.js).
+    function pidHtml(id) {
+        var P = window.AGPPremiumId;
+        if (!P || !id || !P.tierOf(id)) return '';
+        var b = P.badge(id);
+        b.title = 'آيدي مميز · ' + P.info(P.tierOf(id)).name;
+        return '<div class="top-pid">' + b.outerHTML + '</div>';
+    }
+
     function loadTop() {
         if (!hasAuthClient) return;
         window.AGPAuth.getTopStreamers(50).then(function (result) {
@@ -163,7 +174,7 @@
                     '<div class="top-rank">' + rankDisplay + '</div>' +
                     avatarHtml(s) +
                     '<div class="top-info"><div class="top-name">' + escapeHtml(s.displayName) + '</div>' +
-                    '<div class="top-meta">' + escapeHtml(handle) + '</div></div>' +
+                    '<div class="top-meta">' + escapeHtml(handle) + '</div>' + pidHtml(s.customId) + '</div>' +
                     '<div class="top-amount">' + s.totalHours + ' ساعة</div>' +
                     '</li>';
             }).join('');

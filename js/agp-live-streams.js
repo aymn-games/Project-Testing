@@ -85,6 +85,9 @@
       '.agp-live-verified{flex:none;width:16px;height:16px;color:#9ccbf0;filter:drop-shadow(0 0 5px rgba(156,203,240,.35))}' +
       '.agp-live-badge{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.55;letter-spacing:.2px;color:var(--fx-badge-tx);background:var(--fx-badge);border:1px solid var(--fx-badge-bd);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
       '.agp-live-badge svg{width:11px;height:11px}' +
+      // شارة «آيدي مميز» فوق الاسم + شارة الآيدي نفسها (من js/agp-premium-id.js) بسطر المعلومات.
+      '.agp-live-badge.pid-badge{color:#eef1f6;background:linear-gradient(135deg,rgba(220,223,229,.24),rgba(125,131,145,.1));border-color:rgba(220,223,229,.42)}' +
+      '.agp-live-meta .agp-pid.agp-live-pid{font-size:11.5px;padding:2px 9px 1px;margin-bottom:2px}' +
       // تبويب الـID بالبطاقات المميزة: إطار متدرّج بألوان التصميم (مو حدود شفافة مثل باقي الشارات)،
       // تعبئة داكنة بلمسة لون، توهّج خفيف، والرقم بتدرّج مثل الاسم.
       '.agp-live-card.fx .agp-live-chip.agp-live-chip-id{gap:6px;padding:3px 11px 3px 9px;border-radius:10px;border:1.5px solid transparent;font-weight:800;background:linear-gradient(135deg,var(--fx-chip),var(--fx-gap)) padding-box,var(--fx-btn) border-box;box-shadow:0 0 14px -6px var(--fx-glow-h),inset 0 1px 0 rgba(255,255,255,.06)}' +
@@ -321,6 +324,14 @@
     } else {
       idChip.textContent = 'ID: ' + s.customId;
     }
+    // آيدي مميز (1–5 خانات): الشارة نفسها اللي بالبروفايل بدل شريحة الـ ID العادية.
+    var PID = window.AGPPremiumId;
+    var pidTier = PID && s.customId ? PID.tierOf(s.customId) : 0;
+    if (pidTier) {
+      idChip = PID.badge(s.customId);
+      idChip.classList.add('agp-live-pid');
+      idChip.title = 'آيدي مميز · ' + PID.info(pidTier).name;
+    }
     if (kind === 'live') meta.appendChild(viewers);
     meta.appendChild(idChip);
 
@@ -338,6 +349,11 @@
       var rankBadge = buildBadge(LIVE_ICON_MEDAL, RANK_LABELS[rank] + ' هذا الأسبوع', 0, 'rank-badge rk-' + rank);
       rankBadge.title = 'مركزه الحالي بتصنيف الاستريمرز الأسبوعي — يتحدّث مباشرة';
       badges.appendChild(rankBadge);
+    }
+    if (pidTier) {
+      var pidBadge = buildBadge(LIVE_ICON_ID, 'آيدي مميز · ' + PID.info(pidTier).name, 0, 'pid-badge');
+      pidBadge.title = 'صاحب البث عنده آيدي مميز #' + s.customId;
+      badges.appendChild(pidBadge);
     }
     if (fx) {
       var nameWrap = document.createElement('div');
