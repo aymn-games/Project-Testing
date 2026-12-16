@@ -314,6 +314,18 @@
         }
     };
 
+    /**
+     * رابط صفحة الجوال (spymaster.html) للباركود: دائماً على الدومين الأساسي aymngames.online.
+     * المذيع ممكن يفتح اللعبة من www أو من دومين Render القديم، والآيفون يفتح الباركود بسفاري
+     * على نفس الدومين اللي بالرابط — وتسجيل دخول اللاعب محفوظ بالدومين الأساسي، فلو اختلف يطلب دخول كل مرة.
+     */
+    var CANON_HOSTS = { 'www.aymngames.online': 1, 'agp-platform.onrender.com': 1 };
+    function phoneUrl(rel) {
+        var u = new URL(rel, location.href);
+        if (CANON_HOSTS[u.hostname]) { u.protocol = 'https:'; u.host = 'aymngames.online'; }
+        return u.href;
+    }
+
     /** باركود (نفس طريقة اللعبة السابقة: مكتبة qrcodejs) كـ data URL لعنصر img. */
     var _qrCache = {};
     function qrDataUrl(text, size) {
@@ -388,6 +400,7 @@
         spySlots: spySlots,
         spyCodes: spyCodes,
         qrDataUrl: qrDataUrl,
+        phoneUrl: phoneUrl,
         createRegistry: createRegistry
     };
 }());
