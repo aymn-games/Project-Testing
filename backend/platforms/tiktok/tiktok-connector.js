@@ -7,6 +7,7 @@
  *     onStatus(status, message?),   // 'connecting'/'connected'/'error'، و'ended' لما ينتهي البث فعلياً في تيك توك
  *     onComment({ id, name, text, isFollower, avatarUrl, frame, entrance, elimCard, winCard, character, characterLook }),
  *     onGift({ id, name, giftName, giftId, giftValue, giftImage, repeatCount }),
+ *     onGiftStart({ id, name, giftName, giftId, giftValue }),  // اختياري — أول ضغطة من هدية متسلسلة (بدون عدّ)
  *     onFollow({ id, name, avatarUrls }),
  *     onViewerUpdate({ current, totalUsers }),  // اختياري
  *     onLike({ id, name, count, avatarUrls }),  // اختياري — count = عدد التكبيسات بهذه الدفعة
@@ -372,6 +373,9 @@ function createTikTokConnector() {
     var _followersOnly = false; // لم تعد تُستخدَم للفلترة هنا — انتقلت للواجهة الأمامية
     var _statsOnly = false; // options.statsOnly — اتصال مراقب الإحصائيات (بدون بيانات العرض باللعبة)
     var _callbacks = null;
+    // تسلسلات الهدايا المفتوحة (مشاهد|هدية → وقت أول ضغطة) — لإرسال onGiftStart مرة وحدة لكل تسلسل
+    var _streaks = {};
+    var STREAK_TTL_MS = 60000;
 
     /** البث انتهى فعلياً: إيقاف نهائي بدون إعادة اتصال + إبلاغ 'ended' مرة وحدة. */
     function endBecauseStreamEnded(reason) {
@@ -508,7 +512,20 @@ function createTikTokConnector() {
 
             // هدايا قابلة للتسلسل (type === 1): تجاهل الأحداث الوسيطة،
             // أرسل فقط عند اكتمال التسلسل — حدث واحد نهائي فقط.
-            if (giftInfo.type === 1 && !repeatEnd) return;
+            // لكن أول ضغطة بالتسلسل تطلع فوراً كـ onGiftStart (إشارة مبكرة بدون عدّ)
+            // عشان الألعاب اللي تحتاج رد فعل سريع ما تنتظر لين يخلص التسلسل.
+            if (giftInfo.type === 1) {
+                var sk = String(user.id) + '|' + String((data && data.giftId) || giftInfo.name), nowMs = Date.now();
+                if (!repeatEnd) {
+                    if (!_streaks[sk] || nowMs - _streaks[sk] > STREAK_TTL_MS) {
+                        if (Object.keys(_streaks).length > 500) Object.keys(_streaks).forEach(function (k) { if (nowMs - _streaks[k] > STREAK_TTL_MS) delete _streaks[k]; });
+                        _streaks[sk] = nowMs;
+                        if (_callbacks.onGiftStart) _callbacks.onGiftStart({ id: user.id, name: user.name, giftName: giftInfo.name, giftId: (data && data.giftId) || null, giftValue: giftInfo.value, avatarUrl: extractAvatarUrl(data) });
+                    }
+                    return;
+                }
+                delete _streaks[sk];
+            }
 
             var giftImage = extractGiftImage(data);
             catalogSafe(function (c) { c.noteGift({ giftId: data && data.giftId, giftName: giftInfo.name, giftValue: giftInfo.value, giftImage: giftImage }); });
