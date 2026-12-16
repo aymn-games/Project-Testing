@@ -60,7 +60,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     };
     var MODELS = {
         nitro: {
-            tag: 'دخول نيترو', sound: 'sound.mp3', dim: 'radial-gradient(ellipse at 50% 45%, rgba(2,8,22,.55), rgba(0,2,8,.95) 72%)',
+            tag: 'دخول نيترو', sound: 'sound.mp3', gain: .5, dim: 'radial-gradient(ellipse at 50% 45%, rgba(2,8,22,.55), rgba(0,2,8,.95) 72%)',
             layers: [
                 { n: 'particles', z: 'back', t0: 0, t1: 1.05, fi: .25, fo: .3, op: .95, hue: 210, s: function (t) { return 1.1 + .35 * t; } },
                 { n: 'flame', lite: 1, z: 'front', t0: .36, t1: 1.15, fi: .06, fo: .35, op: .9, hue: 30, sat: 1.25, s: function () { return 1.25; } },
@@ -90,7 +90,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             ]
         },
         storm: {
-            tag: 'دخول العاصفة', sound: 'sound.mp3', dim: 'radial-gradient(ellipse at 50% 40%, rgba(6,8,14,.65), rgba(0,0,3,.97) 72%)',
+            tag: 'دخول العاصفة', sound: 'sound.mp3', gain: .35, dim: 'radial-gradient(ellipse at 50% 40%, rgba(6,8,14,.65), rgba(0,0,3,.97) 72%)',
             layers: [
                 { n: 'clouds', z: 'back', t0: 0, t1: 3.9, fi: .4, fo: .4, op: .45, hue: null, tint: true, base: 'brightness(.8) contrast(1.2)', s: function (t) { return 1.1 + .03 * t; } },
                 { n: 'strike1', lite: 1, z: 'back', t0: 0, t1: 1.5, fi: .05, fo: .4, op: 1, hue: null, tint: true, base: 'saturate(.6) brightness(1.1)' },
@@ -541,10 +541,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
         if (M.notes) buildNotes(o);
         if (tier === 'min' && !M.notes) buildMinFx(o);   // النوتات مرسومة بالكود أصلاً، ما تحتاج بديل
+        // gain بالكتالوج يخفّض صوت الدخولية نفسها (نيترو نص، العاصفة أعلى أصلاً فـ35%)، وفوقه
         // مستوى الصوت من إعدادات صاحب الدخولية (entrance.volume 0–100، الافتراضي 100) — 0 = بدون صوت.
         var vol = player.entrance && player.entrance.volume !== undefined && player.entrance.volume !== null ? Number(player.entrance.volume) : 100;
         if (isNaN(vol)) vol = 100;
-        if (M.sound && vol > 0) { o.audio = new Audio(ASSETS + key + '/' + M.sound); o.audio.preload = 'auto'; o.audio.volume = Math.max(0, Math.min(1, vol / 100)); }
+        if (M.sound && vol > 0) { o.audio = new Audio(ASSETS + key + '/' + M.sound); o.audio.preload = 'auto'; o.audio.volume = Math.max(0, Math.min(1, vol / 100)) * (M.gain || 1); }
         return o;
     }
 
