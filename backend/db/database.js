@@ -764,6 +764,8 @@ ensureColumn('store_orders', 'paylink_transaction_no', 'TEXT');
 // bundle_code_uses). الكود العادي max_uses = 1 ويبقى بـredeemed_by/redeemed_at مثل قبل.
 ensureColumn('bundle_codes', 'max_uses', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('bundle_codes', 'uses', 'INTEGER NOT NULL DEFAULT 0');
+// باكج انسوى من صفحة رفع التصاميم: مين سوّاه (المصمّم يشوف ويولّد أكواد لباكجاته هو بس).
+ensureColumn('bundles', 'created_by', 'INTEGER');
 db.exec('CREATE TABLE IF NOT EXISTS bundle_code_uses (code TEXT NOT NULL, user_id INTEGER NOT NULL, redeemed_at INTEGER NOT NULL, PRIMARY KEY (code, user_id))');
 ensureColumn('subscription_codes', 'pauses', 'INTEGER');
 // كود «ألعاب + فيرو»: يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle).

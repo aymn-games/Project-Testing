@@ -1146,7 +1146,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var basePath = (opts && opts.basePath) || '';
         var imageFilename = player.frame.imageFilename;
         // رابط مطلق (صورة إطار مرفوعة من لوحة المتجر) ما يحتاج basePath.
-        var frameSrc = /^https?:\/\//i.test(imageFilename) ? imageFilename : basePath + imageFilename;
+        var frameSrc = /^(https?:\/\/|blob:)/i.test(imageFilename) ? imageFilename : basePath + imageFilename;
 
         var tpl = getTemplate(imageFilename, player.frame);
         // لون الباكج (tpl.colors): صورة ملونة بنفس المقاسات ولمعة بنفس اللون.
@@ -1176,7 +1176,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 // توهج الأطراف (edgeGlow) يطلع برا حدود البطاقة بدل ما ينقص بخط مستقيم،
                 // لما الإطار كامل داخل ارتفاع البطاقة (ما فيه شي من الصورة يطلع برا).
                 (tpl.edgeGlow && layout.frameTopOffsetPx >= 0 && layout.frameTopOffsetPx + layout.frameImgHeightPx <= layout.cardHeightPx)
-                ? ';overflow:visible' : '');
+                ? ';overflow:visible' : '') +
+            // حجم العرض (zoom بقالب الإطار المرفوع): يكبر من الوسط بدون ما يغيّر مكانه بالصف.
+            (tpl.zoom > 1 ? ';transform:scale(' + Math.min(1.5, tpl.zoom) + ');transform-origin:center;z-index:1' : '');
         // top/height are explicit px post-crop (see computeLayout);
         // left/width stay % since width is never cropped.
         var avatarStyle = 'left:' + tpl.avatarLeftPct + '%;top:' + layout.avatarTopPx + 'px;' +
