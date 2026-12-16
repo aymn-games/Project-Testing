@@ -26,15 +26,15 @@
 
   // شكل «الشارة السميكة» (اختيار صاحب المنصة): زوايا مدوّرة خفيف، حافة مصمتة تحت
   // تعطي سماكة، كل فئة لون واحد بدرجاته (t1 أفتح ← t3 أغمق، edge الحافة، ink الرقم).
-  // تمييز الخلفية للفئات النادرة بنسب: نقشة خطوط مائلة (pat) فردي 100% ← ثنائي 66% ←
-  // ثلاثي 33% ← الرباعي والخماسي بدون. والبريق نجوم صغيرة تلمع على الزوايا (أكثر للأندر).
+  // تمييز الخلفية للفئات النادرة بنسب، بدون نقشة: ألوان أغنى وأقوى للأندر (فردي
+  // الأقوى ← ثنائي ← ثلاثي، والرباعي والخماسي ألوانها هادية). والبريق نجوم صغيرة تلمع على الزوايا (أكثر للأندر).
   // --pid-a و--pid-glow تستخدمها لوحة الفئة بصفحة الاسترداد (css/agp-site.css).
   var TONES = {
-    1: { t1: '#fff0c2', t2: '#f5cf6a', t3: '#e0a73a', edge: '#a8701f', ink: '#5a3608', pat: .30, shine: .55, glow: 'rgba(240,190,80,.45)' },
-    2: { t1: '#ffdce5', t2: '#f2a9bc', t3: '#dc7f98', edge: '#a85171', ink: '#631f39', pat: .20, shine: .45, glow: 'rgba(230,130,160,.4)' },
-    3: { t1: '#e9e0ff', t2: '#c6b2f3', t3: '#a28ae0', edge: '#6f58b0', ink: '#33246e', pat: .10, shine: .35, glow: 'rgba(160,135,225,.38)' },
-    4: { t1: '#d8f3e6', t2: '#a6dfc4', t3: '#78c3a0', edge: '#4a8f72', ink: '#1b4f3b', pat: 0, shine: .25, glow: 'rgba(110,195,155,.32)' },
-    5: { t1: '#f2f4f9', t2: '#dbe0ec', t3: '#bcc3d6', edge: '#858ea7', ink: '#343a4f', pat: 0, shine: .2, glow: 'rgba(190,198,220,.3)' }
+    1: { t1: '#ffe9a8', t2: '#f7c23f', t3: '#dc9214', edge: '#9c5f06', ink: '#4f2c00', shine: .55, glow: 'rgba(240,190,80,.45)' },
+    2: { t1: '#ffd3df', t2: '#f39ab3', t3: '#d96a8a', edge: '#a2456a', ink: '#5e1834', shine: .45, glow: 'rgba(230,130,160,.4)' },
+    3: { t1: '#e5dbff', t2: '#c0a9f3', t3: '#9b7fdf', edge: '#6a52ad', ink: '#31226c', shine: .35, glow: 'rgba(160,135,225,.38)' },
+    4: { t1: '#d8f3e6', t2: '#a6dfc4', t3: '#78c3a0', edge: '#4a8f72', ink: '#1b4f3b', shine: .25, glow: 'rgba(110,195,155,.32)' },
+    5: { t1: '#f2f4f9', t2: '#dbe0ec', t3: '#bcc3d6', edge: '#858ea7', ink: '#343a4f', shine: .2, glow: 'rgba(190,198,220,.3)' }
   };
   var FONT = "'Readex Pro','Tajawal',system-ui,sans-serif";
 
@@ -48,7 +48,7 @@
   var CSS = [
     '.agp-pid{position:relative;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 3px;margin-bottom:3px;border:0;border-radius:7px;',
     'font-family:' + FONT + ';font-weight:700;letter-spacing:.01em;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--pid-ink);direction:ltr;unicode-bidi:isolate;overflow:hidden;isolation:isolate;',
-    'background:repeating-linear-gradient(135deg,rgba(255,255,255,var(--pid-pat)) 0 2px,transparent 2px 7px),linear-gradient(180deg,var(--pid-t1) 0%,var(--pid-t2) 48%,var(--pid-t3) 100%);',
+    'background:linear-gradient(180deg,var(--pid-t1) 0%,var(--pid-t2) 48%,var(--pid-t3) 100%);',
     'box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 3px 0 var(--pid-edge),0 6px 10px -4px rgba(0,0,0,.55)}',
     '.agp-pid>span,.agp-pid .agp-pid-num{color:var(--pid-ink);text-shadow:0 1px 0 rgba(255,255,255,.45)}',
     '.agp-pid svg{color:var(--pid-ink)}',
@@ -66,7 +66,7 @@
   ].join('') + Object.keys(TONES).map(function (t) {
     var c = TONES[t];
     return '.agp-pid-t' + t + '{--pid-t1:' + c.t1 + ';--pid-t2:' + c.t2 + ';--pid-t3:' + c.t3 + ';--pid-edge:' + c.edge + ';--pid-ink:' + c.ink +
-      ';--pid-pat:' + c.pat + ';--pid-shine:' + c.shine + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
+      ';--pid-shine:' + c.shine + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
   }).join('');
 
   function injectCss() {
