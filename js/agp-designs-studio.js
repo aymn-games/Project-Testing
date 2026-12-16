@@ -505,7 +505,7 @@
             if (!v.videoWidth || !isFinite(v.duration)) { toast('ما قدرت أقرأ الفيديو — جرّب MP4 أو WebM.', true); URL.revokeObjectURL(url); return; }
             clearVideo();
             S.vid = { file: file, url: url, el: v, w: v.videoWidth, h: v.videoHeight, dur: v.duration, start: 0, end: Math.min(v.duration, MAX_VIDEO_SEC),
-                fps: 15, q: 'mid', key: true, busy: false, progress: 0, audioTried: false };
+                fps: 15, q: 'mid', key: true, busy: false, progress: 0 };
             seekTo(v, Math.min(0.05, v.duration / 2)).then(function () {
                 var cv = videoFrame(v, 400);
                 S.bg.color = guessBg(cv);
@@ -595,8 +595,7 @@
             var base = (V.file.name || 'video').replace(/\.[^.]+$/, '');
             loadImageFile(new File([blob], base + '.webp', { type: 'image/webp' }), true);
             toast('صار الفيديو صورة متحركة (' + kb(blob.size) + ') ✓');
-            // صوت الفيديو نفسه لبطاقة الإقصاء/الفوز، لو ما فيه صوت قبل.
-            if (KINDS[S.kind].sound && !S.sound && !S.audio && !V.audioTried) { V.audioTried = true; loadAudioFile(V.file, true, true); }
+            // صوت الفيديو ما ينضاف (ينكتم): المصمّم يضيف الصوت بنفسه من خطوة «الصوت».
         };
         next();
     }
@@ -1726,7 +1725,7 @@
         };
         var kids = [
             h('div', { class: 'vid-row' }, [h('div', { class: 'vid-box' }, [shown, h('small', { text: 'الفيديو' })]), h('div', { class: 'vid-box' }, [keyCv, h('small', { text: V.key ? 'بعد التفريغ' : 'بدون تفريغ' })])]),
-            h('p', { class: 'hint', text: V.w + '×' + V.h + ' · ' + V.dur.toFixed(1) + ' ث — نحوّله لصورة WebP متحركة شفافة (' + sz.w + '×' + sz.h + '، ' + n + ' إطار). أقصى مدة ' + MAX_VIDEO_SEC + ' ث.' }),
+            h('p', { class: 'hint', text: V.w + '×' + V.h + ' · ' + V.dur.toFixed(1) + ' ث — نحوّله لصورة WebP متحركة شفافة (' + sz.w + '×' + sz.h + '، ' + n + ' إطار). أقصى مدة ' + MAX_VIDEO_SEC + ' ث. صوت الفيديو ينكتم — أضف الصوت من خطوة «الصوت» تحت.' }),
             row('المقطع', 'من ثانية — لين ثانية', [num(V.start, function (v) { V.start = clamp(v, 0, Math.max(0, V.dur - 0.2)); V.end = clamp(V.end, V.start + 0.2, Math.min(V.dur, V.start + MAX_VIDEO_SEC)); }), h('span', { text: '←' }),
                 num(V.end, function (v) { V.end = clamp(v, V.start + 0.2, Math.min(V.dur, V.start + MAX_VIDEO_SEC)); })]),
             row('شيل لون الخلفية', 'للفيديو اللي خلفيته لون واحد (أسود/أخضر/أبيض)', [toggle(V.key, function (v) { V.key = v; render(); })])
