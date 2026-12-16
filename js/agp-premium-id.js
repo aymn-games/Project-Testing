@@ -25,16 +25,16 @@
   };
 
   // شكل «الشارة السميكة» (اختيار صاحب المنصة): زوايا مدوّرة خفيف، حافة مصمتة تحت
-  // تعطي سماكة، كل فئة لون واحد بدرجاته (t1 أفتح ← t3 أغمق، edge الحافة، ink الرقم).
-  // تمييز الخلفية للفئات النادرة بنسب، بدون نقشة: ألوان أغنى وأقوى للأندر (فردي
-  // الأقوى ← ثنائي ← ثلاثي، والرباعي والخماسي ألوانها هادية). اللمعان: انعكاس ثابت + وميض يمر، أقوى للأندر.
+  // تعطي سماكة. كل الفئات بنفس اللون الرمادي، والتمييز بالبريق والحركة بس (الأندر أقوى):
+  //   ref انعكاس ثابت، shine قوة الوميض، cycle كل كم يمر، gleam نوعه (مرتين/مرة/بدون)،
+  //   aura هالة ضوء تنبض حول الشارة (فردي وثنائي).
   // --pid-a و--pid-glow تستخدمها لوحة الفئة بصفحة الاسترداد (css/agp-site.css).
   var TONES = {
-    1: { t1: '#ffe9a8', t2: '#f7c23f', t3: '#dc9214', edge: '#9c5f06', ink: '#4f2c00', ref: .62, shine: .95, cycle: '3.6s', glow: 'rgba(240,190,80,.45)' },
-    2: { t1: '#ffd3df', t2: '#f39ab3', t3: '#d96a8a', edge: '#a2456a', ink: '#5e1834', ref: .52, shine: .8, cycle: '4.6s', glow: 'rgba(230,130,160,.4)' },
-    3: { t1: '#e5dbff', t2: '#c0a9f3', t3: '#9b7fdf', edge: '#6a52ad', ink: '#31226c', ref: .44, shine: .68, cycle: '5.6s', glow: 'rgba(160,135,225,.38)' },
-    4: { t1: '#d8f3e6', t2: '#a6dfc4', t3: '#78c3a0', edge: '#4a8f72', ink: '#1b4f3b', ref: .36, shine: .5, cycle: '7.5s', glow: 'rgba(110,195,155,.32)' },
-    5: { t1: '#f2f4f9', t2: '#dbe0ec', t3: '#bcc3d6', edge: '#858ea7', ink: '#343a4f', ref: .32, shine: .42, cycle: '8.5s', glow: 'rgba(190,198,220,.3)' }
+    1: { t1: '#dcdfe5', t2: '#adb2bc', t3: '#7d8391', edge: '#4c515d', ink: '#191c23', ref: .7, shine: 1, cycle: '3.2s', gleam: 'agp-pid-gleam2', aura: '10px', glow: 'rgba(225,230,240,.5)' },
+    2: { t1: '#dcdfe5', t2: '#adb2bc', t3: '#7d8391', edge: '#4c515d', ink: '#191c23', ref: .6, shine: .9, cycle: '3.6s', gleam: 'agp-pid-gleam', aura: '6px', glow: 'rgba(215,220,232,.42)' },
+    3: { t1: '#dcdfe5', t2: '#adb2bc', t3: '#7d8391', edge: '#4c515d', ink: '#191c23', ref: .5, shine: .75, cycle: '5s', gleam: 'agp-pid-gleam', aura: '0px', glow: 'rgba(205,210,222,.36)' },
+    4: { t1: '#dcdfe5', t2: '#adb2bc', t3: '#7d8391', edge: '#4c515d', ink: '#191c23', ref: .4, shine: .5, cycle: '8s', gleam: 'agp-pid-gleam', aura: '0px', glow: 'rgba(195,200,214,.3)' },
+    5: { t1: '#dcdfe5', t2: '#adb2bc', t3: '#7d8391', edge: '#4c515d', ink: '#191c23', ref: .34, shine: 0, cycle: '1s', gleam: 'none', aura: '0px', glow: 'rgba(190,195,208,.26)' }
   };
   var FONT = "'Readex Pro','Tajawal',system-ui,sans-serif";
 
@@ -47,21 +47,26 @@
     '.agp-pid svg{color:var(--pid-ink)}',
     // اللمعان الواقعي (نفس الشكل، البريق بس):
     // ١) انعكاس ثابت: ضوء منحني على النص الفوقي مثل سطح المينا اللامع.
-    // ٢) وميض متحرك: شريط ضوء ناعم يمر على السطح (mix-blend overlay يقوّي اللون بدل ما يبيّضه)
+    // ٢) وميض متحرك: شريط ضوء ناعم يمر على السطح (mix-blend screen مثل انعكاس الضوء على الكروم)
     //    ووسطه خط لمعة حاد خفيف — أقوى وأكثر تكراراً للأندر (--pid-shine و--pid-cycle).
     '.agp-pid::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;',
     'background:radial-gradient(150% 95% at 50% -38%,rgba(255,255,255,var(--pid-ref)) 0%,rgba(255,255,255,calc(var(--pid-ref) * .35)) 60%,rgba(255,255,255,0) 61.5%)}',
-    '.agp-pid::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:overlay;',
+    '.agp-pid::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:screen;',
     'background:linear-gradient(105deg,rgba(255,255,255,0) 30%,rgba(255,255,255,calc(var(--pid-shine) * .55)) 44%,rgba(255,255,255,var(--pid-shine)) 49.5%,rgba(255,255,255,1) 50%,rgba(255,255,255,var(--pid-shine)) 50.5%,rgba(255,255,255,calc(var(--pid-shine) * .55)) 56%,rgba(255,255,255,0) 70%) no-repeat;',
-    'background-size:300% 100%;background-position:150% 0;animation:agp-pid-gleam var(--pid-cycle) cubic-bezier(.45,0,.2,1) infinite}',
+    'background-size:300% 100%;background-position:150% 0;animation:var(--pid-gleam) var(--pid-cycle) cubic-bezier(.45,0,.2,1) infinite}',
+    // هالة تنبض حول الفردي والثنائي (drop-shadow ما يغيّر الشكل ولا السماكة)
+    '.agp-pid-t1,.agp-pid-t2{animation:agp-pid-aura var(--pid-cycle) ease-in-out infinite}',
     '.agp-pid-tag{font-size:.62em;font-weight:600;color:var(--pid-edge);text-shadow:none;direction:rtl}',
     '.agp-pid-lg{font-size:1.55em;padding:7px 18px 6px;gap:12px;border-radius:9px;margin-bottom:5px;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.08),0 5px 0 var(--pid-edge),0 9px 14px -4px rgba(0,0,0,.55)}',
     '@keyframes agp-pid-gleam{0%{background-position:150% 0}32%,100%{background-position:-50% 0}}',
-    '@media (prefers-reduced-motion:reduce){.agp-pid::after{animation:none;opacity:0}}'
+    // الفردي: وميضين ورا بعض ثم وقفة
+    '@keyframes agp-pid-gleam2{0%{background-position:150% 0}24%{background-position:-50% 0}24.1%{background-position:150% 0}48%,100%{background-position:-50% 0}}',
+    '@keyframes agp-pid-aura{0%,100%{filter:drop-shadow(0 0 0 rgba(255,255,255,0))}50%{filter:drop-shadow(0 0 var(--pid-aura) rgba(235,240,255,.6))}}',
+    '@media (prefers-reduced-motion:reduce){.agp-pid::after{animation:none;opacity:0}.agp-pid-t1,.agp-pid-t2{animation:none}}'
   ].join('') + Object.keys(TONES).map(function (t) {
     var c = TONES[t];
     return '.agp-pid-t' + t + '{--pid-t1:' + c.t1 + ';--pid-t2:' + c.t2 + ';--pid-t3:' + c.t3 + ';--pid-edge:' + c.edge + ';--pid-ink:' + c.ink +
-      ';--pid-ref:' + c.ref + ';--pid-shine:' + c.shine + ';--pid-cycle:' + c.cycle + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
+      ';--pid-ref:' + c.ref + ';--pid-shine:' + c.shine + ';--pid-cycle:' + c.cycle + ';--pid-gleam:' + c.gleam + ';--pid-aura:' + c.aura + ';--pid-a:' + c.t3 + ';--pid-glow:' + c.glow + '}';
   }).join('');
 
   function injectCss() {
