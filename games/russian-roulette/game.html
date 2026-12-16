@@ -869,8 +869,9 @@ class Component extends DCLogic {
     const pl=s.players.find(x=>x.name===n); if(!pl||pl.alive||(s.supUsed[pl.id]||0)>=s.supCount) return;
     if(early) E[n]=Date.now();
     (this._supQ||(this._supQ=new Set())).add(pl.id); this.flushSup(); }
-  // الرجوع بالدعم ينطبق فوراً حتى أثناء الدوران أو وقت الاختيار؛ ينتظر بس أثناء الطلقة (clash) ونافذة الإقصاء (elim)
-  flushSup(){ const ph=this.state.phase; if(!this._supQ||!this._supQ.size||ph==='win'||ph==='clash'||ph==='elim') return; const ids=[...this._supQ]; this._supQ.clear(); ids.forEach(id=>this.supRevive(id)); }
+  // الرجوع بالدعم ينطبق فوراً بأي وقت (دوران، اختيار، طلقة، نافذة الإقصاء) — ما ينتظر الدور يخلص.
+  // فلو انقصى آخر خصم واللاعب راجع قبلها بثواني، يكون حي وقت حسم الفوز فتكمل المباراة.
+  flushSup(){ const ph=this.state.phase; if(!this._supQ||!this._supQ.size||ph==='win') return; const ids=[...this._supQ]; this._supQ.clear(); ids.forEach(id=>this.supRevive(id)); }
   supRevive(id){ const s=this.state, t=this.P(id); if(!t||t.alive||!s.supOn||(s.supUsed[id]||0)>=s.supCount) return; this.participants.add(t.name);
     this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:true,hearts:st.cfg.chambers}:p),supUsed:{...st.supUsed,[id]:(st.supUsed[id]||0)+1},idleAt:Date.now()}));
     const g=GIFTS.find(x=>x.id===s.supType); this.addLog({type:'support',a:t.name,v:'رجع للعبة عن طريق الدعم',tail:g?'('+g.name+')':''}); this.showRevive(t.name,'support'); }
