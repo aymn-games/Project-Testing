@@ -67,6 +67,11 @@
   .toggle input:checked + span::after{right:21px;background:#fff}
   .drop{border:2px dashed var(--line-2);border-radius:14px;padding:22px 14px;text-align:center;color:var(--ink-2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--panel-2)}
   .drop.over{border-color:var(--accent-2);background:#151027}
+  .vid-panel{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line-2);border-radius:14px;background:var(--panel-2)}
+  .vid-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .vid-box{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink-3)}
+  .vid-box video,.vid-box canvas{width:100%;aspect-ratio:16/10;object-fit:contain;border-radius:10px;border:1px solid var(--line-2);background-color:#000}
+  .vid-box canvas.checker{background-color:#2a2d38}
   .drop b{color:var(--ink)}
   .checks{display:flex;flex-direction:column;gap:6px}
   .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);line-height:1.6;font-size:13px}
