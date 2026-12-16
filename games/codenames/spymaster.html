@@ -178,6 +178,14 @@ input:focus{outline:none;border-color:rgba(167,139,250,.6)}
           <a href="{{ loginUrl }}" class="sm-btn" style="height:52px;border-radius:999px;display:grid;place-items:center;text-decoration:none;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:900 16px 'Zain';box-shadow:0 10px 24px rgba(139,92,246,.4)">تسجيل الدخول</a>
           <button onClick="{{ showReq }}" class="sm-btn" style="height:52px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:{{ reqBtnBg }};color:#f4f2f8;font:800 16px 'Zain'">ما عندي حساب</button>
         </div>
+        <sc-if value="{{ vcode }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 12px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid rgba(167,139,250,.35);text-align:center">
+            <span style="font:900 16px/1.5 'Zain';color:#f4f2f8">بدون تسجيل دخول: اكتب هالرقم تعليق بالبث من حسابك</span>
+            <span style="font:900 38px 'Zain';letter-spacing:6px;direction:ltr;color:#c4b5fd">{{ vcode }}</span>
+            <span style="font:700 13px/1.5 'Zain';color:#a8a3b5">{{ vcodeSub }}</span>
+            <button onClick="{{ copyCode }}" class="sm-btn" style="height:42px;padding:0 22px;border-radius:999px;cursor:pointer;border:1px solid rgba(167,139,250,.45);background:rgba(167,139,250,.12);color:#ede9fe;font:800 15px 'Zain'">{{ copyCodeTxt }}</button>
+          </div>
+        </sc-if>
         <!-- الباركود انمسح من صورة/سكرين شوت ← ينفتح بمتصفح داخل تطبيق الصور/العدسة، وما فيه تسجيل دخول المتصفح المعتاد -->
         <button onClick="{{ openBrowser }}" class="sm-btn" style="height:48px;border-radius:999px;cursor:pointer;border:1px dashed rgba(251,191,36,.5);background:rgba(251,191,36,.08);color:#fde68a;font:800 15px 'Zain'">{{ openBrowserTxt }}</button>
       </sc-if>
@@ -350,14 +358,14 @@ class Component extends DCLogic {
   componentWillUnmount(){ this.rl&&this.rl.close(); clearTimeout(this.lostT); clearTimeout(this.expT); document.removeEventListener('visibilitychange',this.onVis); removeEventListener('pageshow',this.onShow); removeEventListener('online',this.onOnline); }
   // الباركود الخاص: نطلب مفتاح الخانة بجلسة الموقع — الخادم يعطيه لصاحب حساب تيك توك فقط
   claimSlot(try_=0){
-    if(!CN.spySlots.loggedIn()) return this.setState({stage:'form',claim:'login'});
+    if(!CN.spySlots.loggedIn()){ this.setState({stage:'form',claim:'login'}); return this.startVerify(); }
     this.setState({stage:'check',claim:'checking'});
     CN.spySlots.claim(ROOM,SLOT).then(r=>{
       if(r&&r.success&&r.key){ this.slot=SLOT; this.slotKey=r.key; this.lastSeq=0; const myTeam=+r.team===2?2:1;
         this.save({slot:SLOT,slotKey:r.key,myTeam,stage:'map',board:null}); this.setState({claim:'ok',myTeam,stage:'check'}); this.rl&&this.rl.send({type:'slot_hello',slot:SLOT}); return; }
       if(r&&r.__httpStatus===404&&try_<2) return setTimeout(()=>this.claimSlot(try_+1),1500); // الشاشة لسا تسجّل الخانة
       const st=r&&r.error==='not_owner'?'mismatch':r&&r.__httpStatus===404?'gone':r&&r.__httpStatus===401?'login':'fail';
-      this.setState({stage:'form',claim:st,claimName:(r&&r.name)||SLOT_NAME}); }); }
+      this.setState({stage:'form',claim:st,claimName:(r&&r.name)||SLOT_NAME}); this.startVerify(); }); }
   // مسح الباركود من صورة أو سكرين شوت (عدسة قوقل/تطبيق الصور) يفتح الرابط بمتصفح داخل ذاك التطبيق، وتخزينه منفصل
   // عن المتصفح اللي اللاعب مسجّل فيه دخول ← يطلب تسجيل دخول كل مرة. هنا ننقل نفس الرابط لمتصفح الجوال الأساسي:
   // أندرويد: intent يفتح المتصفح الافتراضي. الكل: ننسخ الرابط عشان يلصقه بمتصفحه (الآيفون ما يسمح بفتح سفاري من هنا).
@@ -365,6 +373,21 @@ class Component extends DCLogic {
     try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(()=>{}); else { const t=document.createElement('textarea'); t.value=url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } }catch(e){}
     this.setState({copied:true});
     if(/android/i.test(navigator.userAgent)) location.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'; }
+  // إثبات الحساب بتعليق (بدون تسجيل دخول بهالمتصفح): رقم 6 خانات مشتق من المفتاح العام لهالجوال.
+  // صاحب الخانة يكتبه تعليق بالبث ← شاشة اللعب تشوف إن التعليق من نفس حساب تيك توك، وترسل مفتاح الخانة
+  // مشفّر لهالمفتاح بس (ECDH) — اللي يشوف الرقم أو الرسالة ما يقدر يفكّها، ولازم التعليق من حساب صاحب الخانة.
+  // المفتاح والرقم محفوظين للغرفة: لو طلع لتيك توك يكتب التعليق والصفحة انعادت، يبقى نفس الرقم.
+  async startVerify(){ if(!SLOT||this.slotKey) return;
+    try{ if(!this.saved.vkeys) this.save({vkeys:await CN.secure.newPair()}); const k=this.saved.vkeys;
+      const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SLOT+'|'+k.pub.x+'|'+k.pub.y)));
+      const vcode=String((((h[0]<<24)|(h[1]<<16)|(h[2]<<8)|h[3])>>>0)%1000000).padStart(6,'0');
+      this.vcode=vcode; this.setState({vcode}); this.sendVerify(); }catch(e){} }
+  sendVerify(){ if(this.vcode&&!this.slotKey&&this.rl&&this.saved.vkeys) this.rl.send({type:'slot_verify',slot:SLOT,code:this.vcode,pub:this.saved.vkeys.pub}); }
+  onGrant(m){ if(this.slotKey||!this.vcode||m.code!==this.vcode||!m.gpub||!m.iv||!m.ct) return;
+    CN.secure.shared(this.saved.vkeys.priv,m.gpub).then(k=>CN.secure.decrypt(k,m.iv,m.ct)).then(d=>{
+      if(!d||typeof d.key!=='string'||this.slotKey) return; const myTeam=+d.team===2?2:1;
+      this.slot=SLOT; this.slotKey=d.key; this.lastSeq=0; this.save({slot:SLOT,slotKey:d.key,myTeam,stage:'map',board:null});
+      this.setState({claim:'ok',myTeam,stage:'check',reqOpen:false}); this.rl.send({type:'slot_hello',slot:SLOT}); }).catch(()=>{}); }
   save(patch){ this.saved={...this.saved,...patch}; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(this.saved)); }catch(e){} }
   // انقطاع قصير (تبديل التطبيقات) ما يطلّع تنبيه — بس لو طال أكثر من 4 ثواني
   onConn(ok){ clearTimeout(this.lostT); if(ok){ this.setState({lost:false}); this.resume(); } else this.lostT=setTimeout(()=>this.setState({lost:true}),4000); }
@@ -372,10 +395,11 @@ class Component extends DCLogic {
   // ما نمسح شي: لو ردّت بعدين (انقطاع مؤقت عند الاستريمر) ترجع الصفحة طبيعية
   armExpiry(){ clearTimeout(this.expT); this.expT=setTimeout(()=>{ if(!this.state.lost) this.setState({expired:true}); },8000); }
   resume(){ if(!this.rl) return; this.rl.send({type:'sync_request'}); this.armExpiry(); const S=this.state;
-    if(this.slot) this.rl.send({type:'slot_hello',slot:this.slot});
+    if(this.slot) this.rl.send({type:'slot_hello',slot:this.slot}); else this.sendVerify();
     if(this.id&&this.keys&&(S.stage==='wait'||S.stage==='map')) this.rl.send({type:'spymaster_request',id:this.id,name:S.name.trim(),team:S.team,pub:this.keys.pub}); }
   setTeams(t){ if(t&&t[1]&&t[2]){ const teams={1:String(t[1]),2:String(t[2])}; this.setState({teams}); this.save({teams}); } }
   onMsg(m){ if(!m||m.room!==this.state.room) return;
+    if(m.type==='slot_grant'&&SLOT&&m.slot===SLOT) return this.onGrant(m);
     if(m.type==='room_info'){ clearTimeout(this.expT); if(this.state.expired) this.setState({expired:false}); this.setTeams(m.teams); }
     if(m.type==='hint_ack'&&((this.slot&&m.slot===this.slot)||(this.id&&m.id===this.id))){
       const R={not_turn:'مو وقت التلميح الحين',paused:'اللعبة موقوفة مؤقتاً · انتظر الاستئناف',one_word:'كلمة وحدة بس بالتلميح',empty:'اكتب التلميح أول',count:'اختر عدد الكلمات'};
@@ -425,11 +449,15 @@ class Component extends DCLogic {
       isCheck:!bad&&S.stage==='check', checkTxt:S.claim==='ok'||this.slotMode?'جارٍ فتح الخريطة...':'جارٍ التحقق من حسابك...',
       ...(()=>{ const N=bad||S.stage!=='form'?null:{
           mismatch:[`⚠️ الباركود خاص بـ ${S.claimName}`,['مو أنت؟ أرسل طلب من تحت ← المذيع يقرر']],
-          login:[`🔐 الباركود خاص بـ ${S.claimName}`,['عندك حساب؟ سجّل دخول ← تنفتح الخريطة','صوّرته من صورة؟ افتحه بمتصفحك المسجّل ← تنفتح على طول','ما عندك؟ أرسل طلب ← المذيع يقبل']],
+          login:[`🔐 الباركود خاص بـ ${S.claimName}`,['عندك حساب؟ سجّل دخول ← تنفتح الخريطة','أو اكتب الرقم اللي تحت تعليق بالبث ← تنفتح على طول','ما عندك؟ أرسل طلب ← المذيع يقبل']],
           gone:['⏳ الباركود انتهى',['امسح الباركود الجديد','أو أرسل طلب من تحت']],
           fail:['تعذّر التحقق من حسابك',['أرسل طلب من تحت ← المذيع يقبل']]}[S.claim];
         return {notice:N?N[0]:null,noticePts:N?N[1]:[]}; })(),
       loginUrl:S.claim==='login'?'../../login.html?next='+encodeURIComponent(`games/codenames/spymaster.html?room=${ROOM}&s=${SLOT}&t=${SLOT_TEAM}&n=${encodeURIComponent(SLOT_NAME)}`):null,
+      vcode:S.vcode&&S.stage==='form'&&!bad&&['login','mismatch','fail'].includes(S.claim)?S.vcode:null,
+      vcodeSub:`من حساب تيك توك حق ${S.claimName} · أول ما يوصل التعليق تنفتح الخريطة هنا`,
+      copyCode:()=>{ try{ navigator.clipboard.writeText(S.vcode).catch(()=>{}); }catch(e){} this.setState({codeCopied:true}); },
+      copyCodeTxt:S.codeCopied?'✓ انتسخ الرقم':'📋 نسخ الرقم',
       openBrowser:()=>this.openInBrowser(), openBrowserTxt:S.copied?'✓ انتسخ الرابط · الصقه بسفاري أو كروم':'🌐 افتح بمتصفحي (المسجّل فيه دخول)',
       showReq:()=>this.setState({reqOpen:true}), reqBtnBg:S.reqOpen?'rgba(139,92,246,.2)':'rgba(255,255,255,.05)',
       isForm:!bad&&S.stage==='form'&&(S.claim!=='login'||S.reqOpen), isWait:!bad&&S.stage==='wait', isRejected:!bad&&S.stage==='rejected', isMap:!bad&&S.stage==='map', isLost:!bad&&S.lost,
