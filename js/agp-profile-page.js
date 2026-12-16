@@ -1964,7 +1964,7 @@
     invalid_code: 'الكود غير صحيح، تأكد منه وحاول مرة ثانية.',
     code_used: 'هذا الكود مستخدم من قبل.',
     code_burned: 'هذا الكود ملغي ولا يمكن استخدامه.',
-    already_owned: 'عندك كل الإطارات المتاحة بهذا الكود.',
+    already_owned: 'عندك كل العناصر اللي بهذا الكود من قبل.',
     rate_limited: 'محاولات كثيرة، حاول بعد ربع ساعة.',
     code_full: 'هذا الكود وصل الحد الأقصى من الاستخدام.',
     already_redeemed: 'استخدمت هذا الكود من قبل.',
@@ -2001,6 +2001,12 @@
         if (result.alreadyOwned && result.alreadyOwned.length) m += ' (كان عندك من قبل: ' + names(result.alreadyOwned) + ')';
         done(m, true);
         setTimeout(function () { window.location.reload(); }, 2200);
+        return;
+      }
+      if (result.kind === 'entrance') {
+        var en = (result.entrance && result.entrance.displayNameAr) || '';
+        done('تم! انضافت دخولية ' + (en ? '"' + en + '" ' : '') + 'لمقتنياتك.', true);
+        setTimeout(function () { window.location.reload(); }, 1300);
         return;
       }
       var isCard = result.kind === 'elim' || result.kind === 'win';

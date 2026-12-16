@@ -1112,7 +1112,7 @@ function cardCatalogEntry(kind, cardKey) {
 }
 
 // كل الأكواد (إطارات/بطاقات/باكجات) بنفس الصيغة — الكود لازم يكون فريد عبر الجداول كلها.
-var CODE_TABLES = ['frame_codes', 'card_codes', 'bundle_codes'];
+var CODE_TABLES = ['frame_codes', 'card_codes', 'bundle_codes', 'entrance_codes'];
 function codeTakenElsewhere(code, ownTable) {
   return CODE_TABLES.concat(['choice_codes']).some(function (t) {
     return t !== ownTable && Boolean(db.prepare('SELECT code FROM ' + t + ' WHERE code = ?').get(code));
@@ -1126,6 +1126,7 @@ function codeTakenElsewhere(code, ownTable) {
 function generateCardCodes(kind, cardKey, count, note) {
   kind = String(kind || '');
   cardKey = String(cardKey || '');
+  if (kind === 'entrance') return generateEntranceCodes(cardKey, count, note);
   count = Math.floor(Number(count));
   if (!CARD_KINDS[kind]) return { success: false, error: 'unknown_card_kind' };
   if (!count || count < 1 || count > MAX_CODES_PER_BATCH) return { success: false, error: 'invalid_count' };
@@ -1144,6 +1145,56 @@ function generateCardCodes(kind, cardKey, count, note) {
 
   logger.log('Collectibles: generated ' + codes.length + ' redeem codes for ' + kind + ' card ' + cardKey);
   return { success: true, codes: codes };
+}
+
+/* ----------------------------------------------------------------------
+ * أكواد الدخوليات (entrance_codes) — نفس صيغة الأكواد الثانية ونفس خانة
+ * الاسترداد بالبروفايل. تتولّد من لوحة الأدمن ← أكواد الاسترداد (generateCardCodes
+ * بنوع 'entrance')، وتنباع بالمتجر الخارجي مثل أكواد الإطارات.
+ * ---------------------------------------------------------------------- */
+function generateEntranceCodes(key, count, note) {
+  key = normalizeEntranceKey(key);
+  count = Math.floor(Number(count));
+  if (!key) return { success: false, error: 'unknown_entrance' };
+  if (!count || count < 1 || count > MAX_CODES_PER_BATCH) return { success: false, error: 'invalid_count' };
+
+  var insert = db.prepare('INSERT OR IGNORE INTO entrance_codes (code, entrance_key, note, created_at) VALUES (?, ?, ?, ?)');
+  var codes = [];
+  var createdAt = now();
+  db.transaction(function () {
+    while (codes.length < count) {
+      var code = 'AGP-' + randomCodeChunk(4) + '-' + randomCodeChunk(4);
+      if (codeTakenElsewhere(code, 'entrance_codes')) continue;
+      if (insert.run(code, key, String(note || '').slice(0, 200), createdAt).changes === 1) codes.push(code);
+    }
+  })();
+
+  logger.log('Collectibles: generated ' + codes.length + ' redeem codes for entrance ' + key);
+  return { success: true, codes: codes };
+}
+
+/** استرداد كود دخولية (من داخل redeemFrameCode). لو يملكها يُرفض ويبقى الكود صالح. */
+function redeemEntranceCode(userId, code, row) {
+  if (row.burned_at) return { success: false, error: 'code_burned' };
+  if (row.redeemed_at) return { success: false, error: 'code_used' };
+  var key = normalizeEntranceKey(row.entrance_key);
+  if (!key) return { success: false, error: 'invalid_code' };
+  if (db.prepare('SELECT 1 FROM user_owned_entrances WHERE user_id = ? AND entrance_key = ?').get(userId, key)) {
+    return { success: false, error: 'already_owned' };
+  }
+
+  var result = db.transaction(function () {
+    var claimed = db.prepare('UPDATE entrance_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL')
+      .run(userId, now(), code);
+    if (claimed.changes !== 1) return { success: false, error: 'code_used' };
+    var granted = grantEntrance(userId, key, 'redeem_code');
+    if (!granted.success) throw new Error('grant_failed:' + granted.error); // يلغي تعليم الكود
+    return { success: true };
+  })();
+  if (!result.success) return result;
+
+  logger.log('Collectibles: user ' + userId + ' redeemed entrance code ' + code);
+  return { success: true, kind: 'entrance', entrance: { key: key, displayNameAr: ENTRANCE_BY_KEY[key].displayNameAr } };
 }
 
 /** آخر الأكواد (الأحدث أولاً) مع اسم الإطار/البطاقة ومن استردها — إطارات وبطاقات معاً. */
@@ -1214,7 +1265,27 @@ function listFrameCodes(limit) {
       burnedAt: row.burned_at || null
     };
   });
-  return frameRows.concat(cardRows, bundleRows).sort(function (a, b) {
+  var entranceRows = db.prepare(
+    'SELECT c.*, u.username AS redeemed_username, u.custom_id AS redeemed_custom_id ' +
+    'FROM entrance_codes c LEFT JOIN users u ON u.id = c.redeemed_by ' +
+    'ORDER BY c.created_at DESC, c.code ASC LIMIT ?'
+  ).all(limit).map(function (row) {
+    var e = ENTRANCE_BY_KEY[row.entrance_key];
+    return {
+      code: row.code,
+      kind: 'entrance',
+      entranceKey: row.entrance_key,
+      displayNameAr: 'دخولية ' + (e ? e.displayNameAr : row.entrance_key),
+      note: row.note,
+      createdAt: row.created_at,
+      redeemedAt: row.redeemed_at,
+      redeemedBy: row.redeemed_by,
+      redeemedUsername: row.redeemed_username || null,
+      redeemedCustomId: row.redeemed_custom_id || null,
+      burnedAt: row.burned_at || null
+    };
+  });
+  return frameRows.concat(cardRows, bundleRows, entranceRows).sort(function (a, b) {
     return (b.createdAt - a.createdAt) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
   }).slice(0, limit);
 }
@@ -1274,6 +1345,8 @@ function redeemFrameCode(userId, rawCode) {
   if (!row) {
     var cardRow = code ? db.prepare('SELECT * FROM card_codes WHERE code = ?').get(code) : null;
     if (cardRow) return redeemCardCode(userId, code, cardRow);
+    var entranceRow = code ? db.prepare('SELECT * FROM entrance_codes WHERE code = ?').get(code) : null;
+    if (entranceRow) return redeemEntranceCode(userId, code, entranceRow);
     var bundleRow = code ? db.prepare('SELECT * FROM bundle_codes WHERE code = ?').get(code) : null;
     if (bundleRow) return redeemBundleCode(userId, code, bundleRow);
     var choiceRow = code ? db.prepare('SELECT * FROM choice_codes WHERE code = ?').get(code) : null;
@@ -1317,17 +1390,26 @@ function normalizeBundleItem(item) {
     var cardKey = String(item.cardKey || '');
     return cardCatalogEntry(item.kind, cardKey) ? { kind: item.kind, cardKey: cardKey } : null;
   }
+  if (item.kind === 'entrance') {
+    var entranceKey = normalizeEntranceKey(item.entranceKey);
+    return entranceKey ? { kind: 'entrance', entranceKey: entranceKey } : null;
+  }
   return null;
 }
 
 function bundleItemKey(item) {
-  return item.kind === 'frame' ? 'frame:' + item.frameType + ':' + item.frameRef : item.kind + ':' + item.cardKey;
+  if (item.kind === 'frame') return 'frame:' + item.frameType + ':' + item.frameRef;
+  return item.kind === 'entrance' ? 'entrance:' + item.entranceKey : item.kind + ':' + item.cardKey;
 }
 
 function bundleItemDisplay(item) {
   if (item.kind === 'frame') {
     var d = frameDisplay(item.frameType, item.frameRef) || {};
     return { kind: 'frame', displayNameAr: 'إطار ' + (d.displayNameAr || item.frameRef), imageFilename: d.imageFilename || '' };
+  }
+  if (item.kind === 'entrance') {
+    var e = ENTRANCE_BY_KEY[item.entranceKey];
+    return { kind: 'entrance', displayNameAr: 'دخولية ' + (e ? e.displayNameAr : item.entranceKey), imageFilename: '' };
   }
   var entry = cardCatalogEntry(item.kind, item.cardKey) || {};
   return { kind: item.kind, displayNameAr: entry.displayNameAr || item.cardKey, imageFilename: entry.imageFilename || '' };
@@ -1417,11 +1499,15 @@ function userOwnsItem(userId, item) {
   if (item.kind === 'frame') {
     return Boolean(db.prepare('SELECT id FROM user_frames WHERE user_id = ? AND frame_type = ? AND frame_ref = ?').get(userId, item.frameType, item.frameRef));
   }
+  if (item.kind === 'entrance') {
+    return Boolean(db.prepare('SELECT 1 FROM user_owned_entrances WHERE user_id = ? AND entrance_key = ?').get(userId, item.entranceKey));
+  }
   return Boolean(db.prepare('SELECT id FROM ' + CARD_KINDS[item.kind].table + ' WHERE user_id = ? AND card_key = ?').get(userId, item.cardKey));
 }
 
 function grantItem(userId, item) {
   if (item.kind === 'frame') return grantFrame(userId, item.frameType, item.frameRef, { grantedBy: 'redeem_code', skipEntranceBundle: true });
+  if (item.kind === 'entrance') return grantEntrance(userId, item.entranceKey, 'redeem_code');
   return CARD_KINDS[item.kind].grant(userId, item.cardKey, 'redeem_code');
 }
 
@@ -2036,6 +2122,7 @@ module.exports = {
   generateFrameCodes: generateFrameCodes,
   listAllFramesForChoice: listAllFramesForChoice,
   generateCardCodes: generateCardCodes,
+  generateEntranceCodes: generateEntranceCodes,
   createBundle: createBundle,
   listBundles: listBundles,
   generateBundleCodes: generateBundleCodes,
