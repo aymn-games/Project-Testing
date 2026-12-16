@@ -68,3 +68,23 @@ test('يعد مرات المركز الأول لكل الأسابيع المنت
     assert.equal(champions.getChampionCount(tag + 'b'), 2);
     assert.equal(champions.getChampionCount('nobody'), 0);
 });
+
+test('تغيير الآيدي: اللقب يمشي مع صاحبه، واللي ياخذ آيديه القديم ما ياخذ لقبه', function () {
+    var auth = require('../auth/auth-service');
+    var a = users[0];
+    // a يغيّر آيديه (اللقب محفوظ بالتصنيف على الآيدي القديم)
+    assert.equal(auth.setCustomId(a, tag + 'a2').success, true);
+    assert.equal(champions.getChampionCount(tag + 'a2'), 3);
+    assert.equal(champions.getChampionCount(tag + 'a'), 0);
+    // حساب ثاني ياخذ الآيدي القديم
+    var c = makeUser('c');
+    db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(tag + 'a', c);
+    champions.clearCache();
+    assert.equal(champions.getChampionCount(tag + 'a'), 0);
+    assert.equal(champions.getChampionCount(tag + 'a2'), 3);
+    // «الأسبوع الماضي» يعرض الآيدي الجديد لصاحبه
+    var last = lw.getLastWeekRanking();
+    var row = last.streamers.filter(function (r) { return r.tiktokUsername === tag + 'a'; })[0];
+    assert.ok(row);
+    assert.equal(row.customId, tag + 'a2');
+});

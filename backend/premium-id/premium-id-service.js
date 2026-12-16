@@ -184,6 +184,7 @@ function claim(userId, rawCode, rawId) {
         if (/UNIQUE/i.test(String(err && err.message))) return { success: false, error: 'not_available', reason: 'taken' };
         throw err;
     }
+    if (result.success) require('../auth/auth-service').customIdChanged();
     if (result.success) logger.log('PremiumId: user ' + userId + ' took #' + w.id + ' (was #' + result.previousId + ') with ' + c.row.code);
     return result;
 }
