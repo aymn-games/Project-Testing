@@ -192,6 +192,15 @@
         });
     }
 
+    /** أول ضغطة من هدية متسلسلة (قبل ما يخلص التسلسل) — نفس شكل onGift، للرد الفوري. */
+    function onGiftStart(cb) {
+        if (!AGP.events || typeof AGP.events.on !== 'function') return function () {};
+        return AGP.events.on('stream:giftStart', function (payload) {
+            if (!payload || !payload.id) return;
+            cb(payload);
+        });
+    }
+
     /** cb(payload) لكل هدية من البث ({id, name, giftName, ...}). ترجع دالة لإلغاء الاستماع. */
     function onGift(cb) {
         if (!AGP.events || typeof AGP.events.on !== 'function') return function () {};
@@ -326,6 +335,7 @@
         connect: connect,
         onComment: onComment,
         onGift: onGift,
+        onGiftStart: onGiftStart,
         gifts: gifts,
         giftById: giftById,
         giftMatches: giftMatches,
