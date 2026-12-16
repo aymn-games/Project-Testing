@@ -178,6 +178,8 @@ input:focus{outline:none;border-color:rgba(167,139,250,.6)}
           <a href="{{ loginUrl }}" class="sm-btn" style="height:52px;border-radius:999px;display:grid;place-items:center;text-decoration:none;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:900 16px 'Zain';box-shadow:0 10px 24px rgba(139,92,246,.4)">تسجيل الدخول</a>
           <button onClick="{{ showReq }}" class="sm-btn" style="height:52px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:{{ reqBtnBg }};color:#f4f2f8;font:800 16px 'Zain'">ما عندي حساب</button>
         </div>
+        <!-- الباركود انمسح من صورة/سكرين شوت ← ينفتح بمتصفح داخل تطبيق الصور/العدسة، وما فيه تسجيل دخول المتصفح المعتاد -->
+        <button onClick="{{ openBrowser }}" class="sm-btn" style="height:48px;border-radius:999px;cursor:pointer;border:1px dashed rgba(251,191,36,.5);background:rgba(251,191,36,.08);color:#fde68a;font:800 15px 'Zain'">{{ openBrowserTxt }}</button>
       </sc-if>
     </div>
   </sc-if>
@@ -356,6 +358,13 @@ class Component extends DCLogic {
       if(r&&r.__httpStatus===404&&try_<2) return setTimeout(()=>this.claimSlot(try_+1),1500); // الشاشة لسا تسجّل الخانة
       const st=r&&r.error==='not_owner'?'mismatch':r&&r.__httpStatus===404?'gone':r&&r.__httpStatus===401?'login':'fail';
       this.setState({stage:'form',claim:st,claimName:(r&&r.name)||SLOT_NAME}); }); }
+  // مسح الباركود من صورة أو سكرين شوت (عدسة قوقل/تطبيق الصور) يفتح الرابط بمتصفح داخل ذاك التطبيق، وتخزينه منفصل
+  // عن المتصفح اللي اللاعب مسجّل فيه دخول ← يطلب تسجيل دخول كل مرة. هنا ننقل نفس الرابط لمتصفح الجوال الأساسي:
+  // أندرويد: intent يفتح المتصفح الافتراضي. الكل: ننسخ الرابط عشان يلصقه بمتصفحه (الآيفون ما يسمح بفتح سفاري من هنا).
+  openInBrowser(){ const url=location.href;
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(()=>{}); else { const t=document.createElement('textarea'); t.value=url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } }catch(e){}
+    this.setState({copied:true});
+    if(/android/i.test(navigator.userAgent)) location.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'; }
   save(patch){ this.saved={...this.saved,...patch}; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(this.saved)); }catch(e){} }
   // انقطاع قصير (تبديل التطبيقات) ما يطلّع تنبيه — بس لو طال أكثر من 4 ثواني
   onConn(ok){ clearTimeout(this.lostT); if(ok){ this.setState({lost:false}); this.resume(); } else this.lostT=setTimeout(()=>this.setState({lost:true}),4000); }
@@ -416,11 +425,12 @@ class Component extends DCLogic {
       isCheck:!bad&&S.stage==='check', checkTxt:S.claim==='ok'||this.slotMode?'جارٍ فتح الخريطة...':'جارٍ التحقق من حسابك...',
       ...(()=>{ const N=bad||S.stage!=='form'?null:{
           mismatch:[`⚠️ الباركود خاص بـ ${S.claimName}`,['مو أنت؟ أرسل طلب من تحت ← المذيع يقرر']],
-          login:[`🔐 الباركود خاص بـ ${S.claimName}`,['عندك حساب؟ سجّل دخول ← تنفتح الخريطة','ما عندك؟ أرسل طلب ← المذيع يقبل']],
+          login:[`🔐 الباركود خاص بـ ${S.claimName}`,['عندك حساب؟ سجّل دخول ← تنفتح الخريطة','صوّرته من صورة؟ افتحه بمتصفحك المسجّل ← تنفتح على طول','ما عندك؟ أرسل طلب ← المذيع يقبل']],
           gone:['⏳ الباركود انتهى',['امسح الباركود الجديد','أو أرسل طلب من تحت']],
           fail:['تعذّر التحقق من حسابك',['أرسل طلب من تحت ← المذيع يقبل']]}[S.claim];
         return {notice:N?N[0]:null,noticePts:N?N[1]:[]}; })(),
       loginUrl:S.claim==='login'?'../../login.html?next='+encodeURIComponent(`games/codenames/spymaster.html?room=${ROOM}&s=${SLOT}&t=${SLOT_TEAM}&n=${encodeURIComponent(SLOT_NAME)}`):null,
+      openBrowser:()=>this.openInBrowser(), openBrowserTxt:S.copied?'✓ انتسخ الرابط · الصقه بسفاري أو كروم':'🌐 افتح بمتصفحي (المسجّل فيه دخول)',
       showReq:()=>this.setState({reqOpen:true}), reqBtnBg:S.reqOpen?'rgba(139,92,246,.2)':'rgba(255,255,255,.05)',
       isForm:!bad&&S.stage==='form'&&(S.claim!=='login'||S.reqOpen), isWait:!bad&&S.stage==='wait', isRejected:!bad&&S.stage==='rejected', isMap:!bad&&S.stage==='map', isLost:!bad&&S.lost,
       name:S.name, setName:e=>this.setState({name:e.target.value,err:null}), err:S.err,
