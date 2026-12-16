@@ -545,7 +545,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // مستوى الصوت من إعدادات صاحب الدخولية (entrance.volume 0–100، الافتراضي 100) — 0 = بدون صوت.
         var vol = player.entrance && player.entrance.volume !== undefined && player.entrance.volume !== null ? Number(player.entrance.volume) : 100;
         if (isNaN(vol)) vol = 100;
-        if (M.sound && vol > 0) { o.audio = new Audio(ASSETS + key + '/' + M.sound); o.audio.preload = 'auto'; o.audio.volume = Math.max(0, Math.min(1, vol / 100)) * (M.gain || 1); }
+        if (M.sound && vol > 0) { o.audio = new Audio(ASSETS + key + '/' + M.sound); o.audio.preload = 'auto'; o.audio.volume = Math.max(0, Math.min(1, vol / 100)) * (M.gain || 1);
+            // آيباد/آيفون: الصوت ما يشتغل إلا لو بدأ بنفس ضغطة الزر — نفتحه صامت هنا ونشغّله بعدين
+            if (player.unlockAudio) { var au = o.audio; au.muted = true; try { var up = au.play(); if (up && up.then) up.then(function () { if (!o.soundOn) { au.pause(); au.currentTime = 0; } au.muted = false; }, function () { au.muted = false; }); else au.muted = false; } catch (err) { au.muted = false; } } }
         return o;
     }
 
@@ -567,7 +569,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     function run(player, done) {
         var e = player.entrance || {}, key = e.templateKey;
-        var o = build(player, key, resolveColor(key, e.color), currentTier());
+        // player.quality (اختياري): مستوى البداية لصفحة معيّنة (المتجر يعرضها كاملة). يبقى
+        // ينزل لحاله لو الجهاز يعلّق، ويحترم مستوى أخف انحفظ بنفس الجلسة.
+        var start = TIERS.indexOf(player.quality) >= 0 && !forcedTier() ? worse(player.quality, sessionTier()) : currentTier();
+        var o = build(player, key, resolveColor(key, e.color), start);
         document.body.appendChild(o.root);
         fit(o);
         // long names shrink to fit the stage instead of being cut
@@ -577,7 +582,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         window.addEventListener('resize', onResize);
         whenReady(o, function () {
             var t0 = performance.now(), lastNow = t0, slow = { sum: 0, n: 0, check: 0 }, locked = !!forcedTier();
-            if (o.audio) { try { var p = o.audio.play(); if (p && p.catch) p.catch(function () {}); } catch (err) { /* autoplay blocked */ } }
+            if (o.audio) { o.soundOn = true; o.audio.muted = false; try { if (o.audio.currentTime > 0.3) o.audio.currentTime = 0; var p = o.audio.play(); if (p && p.catch) p.catch(function () {}); } catch (err) { /* autoplay blocked */ } }
             (function frame() {
                 var now = performance.now(), t = (now - t0) / 1000, dt = now - lastNow;
                 lastNow = now;
