@@ -330,6 +330,8 @@ function deliverToCollectibles(userId, row, orderId, amount) {
             collectiblesService.grantElimCard(userId, delivery.slice(5), 'store');
         } else if (delivery.indexOf('win:') === 0) {
             collectiblesService.grantWinCard(userId, delivery.slice(4), 'store');
+        } else if (delivery.indexOf('entrance:') === 0) {
+            collectiblesService.grantEntrance(userId, delivery.slice(9), 'store');
         } else if (delivery.indexOf('subscription:') === 0) {
             subscriptionService.grantFromStore(userId, Number(delivery.slice(13)), orderId);
         } else if (delivery.indexOf('subscription-veyro:') === 0) {
@@ -719,10 +721,11 @@ function deliveryOptions() {
     });
     var elims = collectiblesService.getElimCardCatalog().filter(function (c) { return !c.limited; }).map(function (c) { return { value: 'elim:' + c.key, label: c.displayNameAr }; });
     var wins = collectiblesService.getWinCardCatalog().filter(function (c) { return !c.limited; }).map(function (c) { return { value: 'win:' + c.key, label: c.displayNameAr }; });
+    var entrances = collectiblesService.getEntranceCatalog().map(function (e) { return { value: 'entrance:' + e.key, label: 'دخولية: ' + e.displayNameAr }; });
     var subs = subscriptionService.listPlans(false).map(function (p) { return { value: 'subscription:' + p.months, label: 'اشتراك ستريمر: ' + p.name }; });
     var bundles = subscriptionService.listPlans(false).map(function (p) { return { value: 'subscription-veyro:' + p.months, label: 'اشتراك ستريمر + فيرو: ' + p.name }; });
     return [{ value: '', label: 'بدون تسليم تلقائي' }, { value: 'frame', label: 'إطار بروفايل (صورة المنتج)' }]
-        .concat(frames, elims, wins, subs, bundles, veyroLink.deliveryOptions());
+        .concat(frames, elims, wins, entrances, subs, bundles, veyroLink.deliveryOptions());
 }
 
 /** منتجات اشتراك الستريمر الظاهرة بالمتجر (لأزرار «اشترك/جدّد» بالبروفايل). veyro = باقة «ألعاب + فيرو». */
