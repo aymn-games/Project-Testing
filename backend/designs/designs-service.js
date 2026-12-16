@@ -149,6 +149,8 @@ function cleanZoom(v) {
 function cleanLayout(kind, l, W, H) {
   l = l || {};
   var out = { zoom: cleanZoom(l.zoom) };
+  // صفحة الرفع تأكدت إن الصورة ثابتة (مو متحركة) — نقدّمها مضغوطة (deliveryImage).
+  if (l.still === true) out.still = true;
   if (kind === 'frame') {
     out.avatar = cleanBox(l.avatar, W, H);
     out.name = cleanBox(l.name, W, H);
@@ -266,6 +268,24 @@ function pct(v, total) { return Math.round(v / total * 10000) / 100; }
 
 function cardKey(d) { return 'up-' + d.id; }
 
+/**
+ * روابط التقديم للألعاب (الملف المرفوع نفسه ما يتغير):
+ * - الصورة الثابتة: f_auto,q_auto — Cloudinary يعطي كل جهاز أخف صيغة يدعمها
+ *   (AVIF/WebP) بنفس الشفافية. نعرف إنها ثابتة من layout.still. المتحركة
+ *   (أو القديمة اللي ما نعرف عنها) تنقدّم مثل ما هي، لأن تحويل المتحركة ثقيل
+ *   وله حدود بالحساب — والمتحركة أصلاً ننضغط بصفحة الرفع.
+ * - الصوت WAV: ينقدّم MP3 (أصغر بحوالي 8 مرات).
+ */
+function deliveryImage(d) {
+  var L = d.layout || {};
+  if (!config.designsOptimizeDelivery || L.still !== true) return d.imageUrl;
+  return String(d.imageUrl).replace('/image/upload/', '/image/upload/f_auto,q_auto/');
+}
+function deliverySound(url) {
+  if (!url || !config.designsOptimizeDelivery || !/\/video\/upload\//.test(url)) return url;
+  return String(url).replace(/\.wav$/i, '.mp3');
+}
+
 function toTemplate(d) {
   var L = d.layout, E = d.effects || {};
   if (d.kind === 'frame') {
@@ -285,18 +305,21 @@ function toTemplate(d) {
     // الإطار المرفوع يطلع كامل: الزخارف اللي فوق وتحت البطاقة ما تنقص.
     t.overflowTop = true;
     if (L.zoom > 1) t.zoom = L.zoom;
+    // رابط العرض المضغوط (مفتاح الإطار يظل رابط الملف الأصلي).
+    var src = deliveryImage(d);
+    if (src !== d.imageUrl) t.src = src;
     return t;
   }
   if (d.kind === 'elim') {
     var e = {
-      image: d.imageUrl, width: d.width, height: d.height,
+      image: deliveryImage(d), width: d.width, height: d.height,
       actorHole: L.actor, targetHole: L.target, holeBleed: Math.max(4, Math.round(Math.min(L.actor.w, L.target.w) * 0.025)),
       textColor: gradient(L.textColor), avatarBg: L.avatarBg
     };
     if (L.text) e.textBox = L.text;
     if (L.actorName) e.actorNameBox = L.actorName;
     if (L.targetName) e.targetNameBox = L.targetName;
-    if (d.soundUrl) e.sound = d.soundUrl;
+    if (d.soundUrl) e.sound = deliverySound(d.soundUrl);
     // المدة: اللي حددها المصمّم، وإلا طول الحركة (والثابتة: طول صوتها).
     // التصاميم القديمة (بدون holdMs) تظل على القاعدة القديمة: الأطول بين الحركة والصوت.
     var snd = d.soundUrl ? (L.soundMs || 0) : 0;
@@ -307,7 +330,7 @@ function toTemplate(d) {
     return e;
   }
   var w = {
-    image: d.imageUrl, width: d.width, height: d.height,
+    image: deliveryImage(d), width: d.width, height: d.height,
     photoHole: L.photo, holeBleed: Math.max(4, Math.round(L.photo.w * 0.02)),
     nameBox: L.name, detailBox: L.detail || null,
     textColor: gradient(L.textColor), detailColor: gradient(L.detailColor),
@@ -315,7 +338,7 @@ function toTemplate(d) {
   };
   if (!L.detail) w.maxLines = 0;
   else if (L.lines && L.lines.join() !== '0,1,2') w.lineOrder = L.lines;
-  if (d.soundUrl) w.sound = d.soundUrl;
+  if (d.soundUrl) w.sound = deliverySound(d.soundUrl);
   if (L.zoom > 1) w.zoom = L.zoom;
   w.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };
   return w;

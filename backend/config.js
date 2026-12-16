@@ -98,6 +98,9 @@ module.exports = {
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || '',
     cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || '',
+    // تقديم ملفات التصاميم مضغوطة من Cloudinary (f_auto,q_auto للصور الثابتة، MP3 للصوت).
+    // DESIGNS_OPTIMIZE_DELIVERY=0 يرجّع الروابط الأصلية بدون أي تحويل.
+    designsOptimizeDelivery: process.env.DESIGNS_OPTIMIZE_DELIVERY !== '0',
 
     // المتجر — الدفع حالياً تجريبي (بدون بوابة دفع حقيقية بعد). مقفول
     // افتراضياً للجميع ما عدا الأدمن (عشان ما ينصرف أي منتج مجاناً)؛
