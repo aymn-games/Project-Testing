@@ -172,6 +172,7 @@ function cleanLayout(kind, l, W, H) {
     // طول حركة الصورة وطول الصوت (ملّي ثانية) — البطاقة تظل بالألعاب لين يخلص الأطول.
     out.animMs = cleanMs(l.animMs);
     out.soundMs = cleanMs(l.soundMs);
+    out.holdMs = cleanMs(l.holdMs); // مدة يحددها المصمّم (0 = تلقائي)
     return out;
   }
   // win
@@ -296,7 +297,10 @@ function toTemplate(d) {
     if (L.actorName) e.actorNameBox = L.actorName;
     if (L.targetName) e.targetNameBox = L.targetName;
     if (d.soundUrl) e.sound = d.soundUrl;
-    var dur = Math.max(L.animMs || 0, d.soundUrl ? (L.soundMs || 0) : 0);
+    // المدة: اللي حددها المصمّم، وإلا طول الحركة (والثابتة: طول صوتها).
+    // التصاميم القديمة (بدون holdMs) تظل على القاعدة القديمة: الأطول بين الحركة والصوت.
+    var snd = d.soundUrl ? (L.soundMs || 0) : 0;
+    var dur = L.holdMs > 0 ? L.holdMs : ('holdMs' in L ? (L.animMs || snd) : Math.max(L.animMs || 0, snd));
     if (dur > 0) e.durationMs = Math.min(MAX_CARD_MS, dur);
     if (L.zoom > 1) e.zoom = L.zoom;
     e.up = { glow: E.glow ? rgbStr(E.glow) : null, shine: Boolean(E.shine), butterflies: E.butterflies ? BUTTERFLY_SKIN : null };

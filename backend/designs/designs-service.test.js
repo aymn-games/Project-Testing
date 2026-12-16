@@ -247,6 +247,14 @@ test('بطاقة الإقصاء تظل لين تخلص حركتها أو صوت�
     var d = designs.create(ELIM, 1);
     ids.push(d.design.id);
     assert.equal(designs.cardTemplate('elim', 'up-' + d.design.id).durationMs, undefined);
+    // الحركة أقصر من الصوت: المدة طول الحركة (الصوت ما يطوّل البطاقة المتحركة).
+    var e = designs.create(Object.assign({}, ELIM, { soundUrl: snd, layout: Object.assign({}, ELIM.layout, { animMs: 4000, soundMs: 9000 }) }), 1);
+    ids.push(e.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + e.design.id).durationMs, 4000, 'طول الحركة');
+    // مدة يحددها المصمّم بالشريط.
+    var f = designs.create(Object.assign({}, ELIM, { soundUrl: snd, layout: Object.assign({}, ELIM.layout, { animMs: 4000, soundMs: 9000, holdMs: 8500 }) }), 1);
+    ids.push(f.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + f.design.id).durationMs, 8500, 'مدة المصمّم');
   } finally {
     cleanup(ids, []);
   }
