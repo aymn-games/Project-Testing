@@ -809,12 +809,12 @@ class Component extends DCLogic {
   }
   componentDidMount(){
     this.fit=()=>this.setState({narrow:innerWidth<820,scale:Math.min(innerWidth/1920,(innerHeight-80)/1000)}); this.fit(); addEventListener('resize',this.fit);
-    CN.connect(); this.unsub=CN.onComment(p=>{ if(this.trySlotVerify(p)) return; this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower); });
+    CN.connect(); this.unsub=CN.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.unsubSt=CN.onStatus(st=>this.setState({reconnecting:st==='connecting'||st==='disconnected'||st==='error'}));
     this.closeMenuOut=e=>{ if(this.state.menuOpen&&!e.target.closest('header')) this.setState({menuOpen:false}); }; addEventListener('pointerdown',this.closeMenuOut);
     window.chat=(u,t,f=true)=>this.onChat(this.reg.nameFor({id:'dev:'+u,name:u}),t,f);
     // جوالات السباي ماستر: المقبول فقط يستلم اللوحة (مشفّرة له وحده — CN.secure)
-    this.approved={}; this.rejected=new Set(); this.seq=0; this.slots={1:null,2:null}; this.slotHello={}; this.slotVerify={}; this._slotRun=0; this.gk=CN.secure.supported()?CN.secure.newPair().catch(()=>null):Promise.resolve(null);
+    this.approved={}; this.rejected=new Set(); this.seq=0; this.slots={1:null,2:null}; this.slotHello={}; this._slotRun=0; this.gk=CN.secure.supported()?CN.secure.newPair().catch(()=>null):Promise.resolve(null);
     this.rl=CN.relay(this.room,m=>this.onRelay(m));
     this.sync();
     this.attachRemote();
@@ -979,7 +979,6 @@ class Component extends DCLogic {
     sl.aes.then(key=>CN.secure.encrypt(key,{board,teams:this.teamNames(),team:sl.team,...this.statusPayload()})).then(e=>this.send({type:'board_update',slot:sl.id,seq,...e})).catch(()=>{}); }
   onRelay(m){ if(!m||m.room!==this.room) return;
     if(m.type==='spy_hint'&&m.iv&&m.ct) return this.onPhoneHint(m);
-    if(m.type==='slot_verify'&&m.slot) return this.onSlotVerify(m);
     if(m.type==='slot_hello'&&m.slot){ const sl=[1,2].map(t=>this.slots[t]).find(x=>x&&x.id===m.slot);
       if(!sl) return this.send({type:'slot_revoked',slot:String(m.slot).slice(0,40)});
       if(!this.slotHello[sl.id]){ this.slotHello[sl.id]=1; this.log(sl.team,`${sl.name} فتح خريطة السباي ماستر بحسابه (جوال)`,'info'); this.setState(s=>({joinTick:s.joinTick+1})); }
@@ -992,21 +991,6 @@ class Component extends DCLogic {
       this.send({type:'spymaster_pending',id});
       const pub=m.pub&&typeof m.pub.x==='string'&&typeof m.pub.y==='string'?{kty:'EC',crv:'P-256',x:m.pub.x,y:m.pub.y}:null;
       if(!this.state.spyReqs.some(r=>r.id===id)) this.setState(s=>({spyReqs:[...s.spyReqs,{id,name:String(m.name||'').slice(0,30),team:+m.team===2?2:1,pub}]})); } }
-  // جوال السباي ماستر بدون تسجيل دخول (spymaster.html startVerify): يرسل رقم 6 خانات + مفتاحه العام.
-  // لو صاحب الخانة (نفس حساب تيك توك) كتب الرقم تعليق ← نرسل مفتاح الخانة مشفّر لمفتاح ذاك الجوال.
-  // لو أكثر من جوال بنفس الرقم (محاولة تقليد) ما نرسل لأحد.
-  onSlotVerify(m){ const sl=[1,2].map(t=>this.slots[t]).find(x=>x&&x.id===m.slot); if(!sl) return;
-    const code=String(m.code||''), pub=m.pub&&typeof m.pub.x==='string'&&typeof m.pub.y==='string'?{kty:'EC',crv:'P-256',x:m.pub.x,y:m.pub.y}:null;
-    if(!/^\d{6}$/.test(code)||!pub) return; const L=this.slotVerify[sl.id]||(this.slotVerify[sl.id]=[]);
-    if(!L.some(v=>v.code===code&&v.pub.x===pub.x)){ L.push({code,pub}); if(L.length>30) L.shift(); } }
-  trySlotVerify(p){ const id=String(p.id||'').toLowerCase(); if(id.indexOf('tiktok:')!==0) return false;
-    const code=String(p.text||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x0660).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x06F0).replace(/\s+/g,'');
-    if(!/^\d{6}$/.test(code)) return false;
-    const sl=[1,2].map(t=>this.slots[t]).find(x=>x&&x.tiktok.replace(/^@/,'')===id.slice(7).replace(/^@/,'')); if(!sl) return false;
-    const hits=(this.slotVerify[sl.id]||[]).filter(v=>v.code===code); if(hits.length!==1) return hits.length>0;
-    const v=hits[0]; this.slotVerify[sl.id]=[];
-    this.gk.then(k=>k?CN.secure.shared(k.priv,v.pub).then(key=>CN.secure.encrypt(key,{key:sl.key,team:sl.team})).then(e=>this.send({type:'slot_grant',slot:sl.id,code,gpub:k.pub,...e})):null).catch(()=>{});
-    return true; }
   approve(r,ok){ this.setState(s=>({spyReqs:s.spyReqs.filter(x=>x.id!==r.id)}));
     if(ok){ this.approved[r.id]={team:r.team,name:r.name,pub:r.pub}; this.send({type:'spymaster_approve',id:r.id,team:r.team}); this.sendBoardTo(r.id); this.setState(s=>({joinTick:s.joinTick+1})); this.log(r.team,`${r.name} وافق الاستريمر على طلبه سباي ماستر (جوال)`,'info'); }
     else { this.rejected.add(r.id); this.send({type:'spymaster_reject',id:r.id}); } }
