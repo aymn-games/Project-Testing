@@ -104,7 +104,7 @@
         sound: null,        // {blob, src, remoteUrl, seconds}
         audio: null,        // {buffer, start, end, fade, normalize, name}
         bg: { color: '#00ff00', tol: 60, mode: 'smart', soft: true, specks: true, picking: false },
-        previewMode: 'phone',
+        previewMode: 'auto', // auto = شاشة اللعبة المناسبة للنوع · lobby/elim/win = شاشة روليت الإقصاء · phone/stream = البطاقة لحالها
         zoom: 1,            // حجم العرض بالألعاب (1–1.5)
         packages: null,     // الباكجات (تبويب «الباكجات»)
         pkg: null,          // باكج جديد قيد الاختيار {name, ids}
@@ -1136,7 +1136,7 @@
 
     function resetNew(kind) {
         if (S.img && S.img.src && /^blob:/.test(S.img.src)) URL.revokeObjectURL(S.img.src);
-        S.kind = kind || S.kind; S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null; S.zoom = 1;
+        S.kind = kind || S.kind; S.previewMode = 'auto'; S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null; S.zoom = 1;
         S.opt = { text: true, detail: true, names: false };
         S.lines = [{ i: 0, on: true }, { i: 1, on: true }, { i: 2, on: true }];
         S.sel = null; S.history = [];
@@ -1395,7 +1395,7 @@
                     return h('button', { type: 'button', class: S.kind === k ? 'on' : '', onclick: function () {
                         if (S.kind === k) return;
                         var keepImg = S.img;
-                        S.kind = k;
+                        S.kind = k; S.previewMode = 'auto';
                         S.colors.textColor = k === 'elim' ? '#ffe8a8' : '#ffffff';
                         if (keepImg) { S.layout = defaultLayout(k, keepImg.w, keepImg.h); autoDetect(true); }
                         render();
@@ -1821,10 +1821,10 @@
         refs.preview = h('div', { class: 'preview' });
         var kids = [
             h('h2', null, [h('span', { class: 'n', text: '👁' }), 'المعاينة (نفس شكلها بالألعاب)']),
-            row('الشاشة', null, [pills([['phone', 'جوال'], ['stream', 'شاشة البث']], S.previewMode, function (v) { S.previewMode = v; render(); })]),
+            row('الشاشة', null, [pills([['lobby', 'اللوبي'], ['elim', 'الإقصاء'], ['win', 'الفوز'], ['phone', 'البطاقة بالجوال'], ['stream', 'البطاقة بالبث']], pvMode(), function (v) { S.previewMode = v; render(); })]),
             refs.preview,
             h('div', { class: 'btns' }, [
-                h('button', { type: 'button', class: 'btn sm', text: '↻ أعد الظهور', onclick: renderPreview }),
+                h('button', { type: 'button', class: 'btn sm', text: '↻ أعد الظهور', onclick: function () { _gf = null; renderPreview(); } }),
                 KINDS[S.kind].sound && S.sound ? h('button', { type: 'button', class: 'btn sm', text: '🔊 شغّل الصوت', onclick: function () { stopAudio(); _player = new Audio(S.sound.src); _player.play().catch(function () {}); } }) : null,
                 S.img && S.layout ? h('button', { type: 'button', class: 'btn sm primary', text: '🎮 جرّب بلعبة حقيقية', onclick: openGameTest }) : null
             ]),
@@ -1834,13 +1834,18 @@
     }
 
     // «جرّب بلعبة حقيقية»: التصميم الحالي (قبل الحفظ) → روليت الإقصاء بوضع التجربة (js/agp-design-test.js).
-    function openGameTest() {
-        if (!S.img || !S.layout) return;
+    // التصميم الحالي (قبل الحفظ) بالصيغة اللي توصل مع اللاعب — للتجربة والمعاينة (js/agp-design-test.js).
+    function gamePayload() {
         var sound = KINDS[S.kind].sound && S.sound ? S.sound.src : null;
         var tpl = buildTemplate(S.img.src, sound);
-        var data = { kind: S.kind, name: S.name.trim() || 'تصميمك', at: Date.now() };
+        var data = { kind: S.kind, name: S.name.trim() || 'تصميمك' };
         if (S.kind === 'frame') data.frame = { frameType: 'custom', frameRef: 'test', imageFilename: S.img.src, tpl: tpl };
         else data.card = { cardKey: 'up-test', tpl: tpl };
+        return data;
+    }
+    function openGameTest() {
+        if (!S.img || !S.layout) return;
+        var data = gamePayload();
         try { localStorage.setItem('agp:design-test-payload', JSON.stringify(data)); }
         catch (e) { toast('ما قدرت أجهّز التجربة.', true); return; }
         var w = window.open(new URL('games/elimination-roulette/lobby.html?designTest=1', location.href).href, '_blank');
@@ -1848,15 +1853,51 @@
     }
 
     var _pv = null;
-    function schedulePreview() { clearTimeout(_pv); _pv = setTimeout(renderPreview, 120); }
+    function pvMode() { return S.previewMode === 'auto' ? (S.kind === 'frame' ? 'lobby' : S.kind) : S.previewMode; }
+    function isGameMode() { var m = pvMode(); return m === 'lobby' || m === 'elim' || m === 'win'; }
+    function schedulePreview() { clearTimeout(_pv); _pv = setTimeout(renderPreview, isGameMode() ? 700 : 120); }
+
+    // شاشة روليت الإقصاء الحقيقية مصغّرة (iframe بـ1600×900): اللوبي مليان بلاعبين لابسين إطارات
+    // من الموقع وتصميمك بينهم، أو نافذة الإقصاء، أو شاشة الفائز — js/agp-design-test.js (?preview=).
+    // ما تنعاد تحميلها إلا لو تغيّر التصميم أو الشاشة.
+    var GW = 1600, GH = 900, _gf = null;
+    function gamePreview(box) {
+        var mode = pvMode();
+        var data = gamePayload();
+        var json = JSON.stringify(data);
+        var key = mode + '|' + json;
+        if (_gf && _gf.key === key && box.contains(_gf.wrap)) return;
+        try { localStorage.setItem('agp:design-test-payload', json); } catch (e) { /* ignore */ }
+        box.innerHTML = '';
+        var page = mode === 'lobby' ? 'lobby.html' : 'game.html';
+        var frame = h('iframe', { title: 'معاينة روليت الإقصاء', src: new URL('games/elimination-roulette/' + page + '?designTest=1&preview=' + mode + '&t=' + Date.now(), location.href).href,
+            style: 'position:absolute;top:0;left:0;width:' + GW + 'px;height:' + GH + 'px;border:0;transform-origin:0 0;background:#0b0a14' });
+        var wrap = h('div', { style: 'position:relative;width:100%;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:#0b0a14' }, [frame]);
+        var fit = function () {
+            var k = (wrap.clientWidth || 480) / GW;
+            frame.style.transform = 'scale(' + k + ')';
+            wrap.style.height = Math.round(GH * k) + 'px';
+        };
+        box.appendChild(wrap);
+        fit();
+        if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+        box.appendChild(h('div', { class: 'lbl2', text: mode === 'lobby'
+            ? (S.kind === 'frame' ? 'لوبي روليت الإقصاء: «سارة» لابسة إطارك، والباقين إطارات من الموقع.' : 'لوبي روليت الإقصاء — تصميمك يطلع بـ«الإقصاء» أو «الفوز».')
+            : mode === 'elim' ? (S.kind === 'elim' ? 'نافذة الإقصاء بالحجم الحقيقي — «↻ أعد الظهور» يعيد حركتها.' : 'نافذة الإقصاء (بطاقتك تطلع هنا لو كانت بطاقة إقصاء).')
+            : (S.kind === 'win' ? 'شاشة الفائز بالحجم الحقيقي.' : 'شاشة الفائز (بطاقتك تطلع هنا لو كانت بطاقة فوز).') }));
+        _gf = { key: key, wrap: wrap };
+    }
+
     function renderPreview() {
         var box = refs.preview;
         if (!box) return;
+        if (S.img && S.layout && isGameMode()) { gamePreview(box); return; }
+        _gf = null;
         box.innerHTML = '';
         if (!S.img || !S.layout) { box.appendChild(h('div', { class: 'hint', text: 'ارفع صورة عشان تشوف المعاينة.' })); return; }
         var tpl = buildTemplate(S.img.src, S.sound ? S.sound.src : null);
         var html = '', note = '';
-        var phone = S.previewMode === 'phone';
+        var phone = pvMode() === 'phone';
         if (S.kind === 'elim') {
             var actor = { id: 'pv-a', name: 'أيمن', avatarUrl: AV1, elimCard: { cardKey: 'up-preview', tpl: tpl } };
             var target = { id: 'pv-b', name: 'سارة', avatarUrl: AV2 };
