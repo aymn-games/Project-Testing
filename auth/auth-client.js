@@ -212,8 +212,71 @@ function loginWithGoogle(idToken) {
  * backend, which sends the user to TikTok's consent page. The backend
  * returns to login.html#tiktok_token=... (see completeTikTokLogin). */
 function tiktokLoginUrl(next) {
+    var h = newLoginHandoff();
     return API_BASE + '/api/auth/tiktok/oauth/login-start?device=' + encodeURIComponent(getDeviceId()) +
-        (next ? '&next=' + encodeURIComponent(next) : '');
+        (next ? '&next=' + encodeURIComponent(next) : '') + (h ? '&h=' + h : '');
+}
+
+/* تسليم الجلسة (backend/auth/login-handoff.js): بالآيفون، موافقة تيك توك تنفتح
+ * بتطبيق تيك توك، والرجوع أحياناً ينفتح داخل متصفح تيك توك مو بسفاري، فسفاري
+ * يبقى بدون دخول (وكل باركود يطلب دخول من جديد). المتصفح اللي بدأ الدخول يحفظ
+ * تذكرة سرية، والخادم يخزّن الجلسة تحتها وين ما خلص الدخول. أول ما يرجع هالمتصفح
+ * لأي صفحة بالموقع (أو للصفحة المفتوحة)، يستلم الجلسة ويكمل مسجّل دخول. */
+var HANDOFF_KEY = 'agp_login_handoff';
+var HANDOFF_MAX_AGE_MS = 60 * 60 * 1000; // = TTL_MS بالخادم
+
+function newLoginHandoff() {
+    try {
+        var a = global.crypto.getRandomValues(new Uint8Array(16)), h = '';
+        for (var i = 0; i < a.length; i++) h += ('0' + a[i].toString(16)).slice(-2);
+        localStorage.setItem(HANDOFF_KEY, JSON.stringify({ h: h, at: Date.now() }));
+        return h;
+    } catch (err) { return ''; }
+}
+
+function pendingLoginHandoff() {
+    try {
+        var v = JSON.parse(localStorage.getItem(HANDOFF_KEY) || 'null');
+        if (v && v.h && Date.now() - v.at < HANDOFF_MAX_AGE_MS) return v;
+        if (v) localStorage.removeItem(HANDOFF_KEY);
+    } catch (err) { /* ignore */ }
+    return null;
+}
+
+var _handoffBusy = false;
+/** يستلم الجلسة المعلّقة (لو فيه). يرجع true لو انحفظت جلسة جديدة. */
+function claimLoginHandoff() {
+    var v = pendingLoginHandoff();
+    if (!v || _handoffBusy) return Promise.resolve(false);
+    if (getToken()) { try { localStorage.removeItem(HANDOFF_KEY); } catch (err) {} return Promise.resolve(false); }
+    _handoffBusy = true;
+    return fetch(API_BASE + '/api/auth/tiktok/handoff?h=' + v.h).then(function (res) {
+        return res.ok ? res.json() : null;
+    }).then(function (d) {
+        _handoffBusy = false;
+        if (!d || !d.token || getToken()) return false;
+        try { localStorage.removeItem(HANDOFF_KEY); } catch (err) {}
+        setSession(d.token, {});
+        return true;
+    }).catch(function () { _handoffBusy = false; return false; });
+}
+
+/* يشتغل تلقائياً بكل صفحة: عند الفتح، وعند الرجوع للصفحة، وكل 4 ثواني والصفحة
+ * ظاهرة بأول 10 دقايق من بدء الدخول. لو وصلت الجلسة نعيد تحميل الصفحة عشان
+ * تشتغل كأنه مسجّل من البداية (مثلاً: صفحة الباركود تفتح الخريطة على طول). */
+function watchLoginHandoff() {
+    function check() {
+        if (document.visibilityState === 'hidden' || !pendingLoginHandoff()) return;
+        claimLoginHandoff().then(function (ok) { if (ok) global.location.reload(); });
+    }
+    check();
+    document.addEventListener('visibilitychange', check);
+    global.addEventListener('pageshow', check);
+    var timer = setInterval(function () {
+        var v = pendingLoginHandoff();
+        if (!v || Date.now() - v.at > 10 * 60 * 1000) { clearInterval(timer); return; }
+        check();
+    }, 4000);
 }
 
 /** Stores the session token from the TikTok login redirect, then loads
@@ -1435,6 +1498,8 @@ function requireAdmin(redirectTo, nonAdminRedirectTo) {
         return user;
     });
 }
+
+try { if (pendingLoginHandoff()) watchLoginHandoff(); } catch (err) { /* ignore */ }
 
 global.AGPAuth = {
     API_BASE: API_BASE,

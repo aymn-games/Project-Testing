@@ -38,6 +38,7 @@ var platformStatsService = require('../stats/platform-stats-service');
 var lastWeekRankingService = require('../stats/last-week-ranking-service');
 var supportService = require('../support/support-service');
 var codenamesSpySlots = require('../codenames/spy-slots-service');
+var loginHandoff = require('../auth/login-handoff');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
 var storeRouter = require('./store-router');
 var designsRouter = require('./designs-router');
@@ -156,6 +157,8 @@ var ROUTES = [
   // الدخول/إنشاء حساب بتيك توك من login.html (بدون جلسة) — نفس الـcallback أعلاه.
   { method: 'GET', path: '/api/auth/tiktok/oauth/login-start', requireAuth: false, handler: handleTikTokLoginStart },
   { method: 'GET', path: '/api/auth/tiktok/oauth/callback', requireAuth: false, handler: handleTikTokOAuthCallback },
+  // المتصفح اللي بدأ دخول تيك توك يستلم جلسته (مرة وحدة) لو الرجوع انفتح بمتصفح ثاني — auth/login-handoff.js
+  { method: 'GET', path: '/api/auth/tiktok/handoff', requireAuth: false, handler: handleTikTokHandoff },
   { method: 'POST', path: '/api/auth/tiktok/verify', requireAuth: true, handler: handleTikTokVerify },
   { method: 'POST', path: '/api/auth/tiktok/unlink', requireAuth: true, handler: handleTikTokUnlink },
   // ربط حساب كيك (OAuth الرسمي) — auth/kick-oauth-service.js
@@ -623,7 +626,7 @@ function handleTikTokOAuthUrl(req, res, body, user) {
 function handleTikTokLoginStart(req, res) {
   var queryString = (req.url || '').split('?')[1] || '';
   var params = new URLSearchParams(queryString);
-  var authorizeUrl = tiktokOAuthService.buildLoginAuthorizeUrl(params.get('device'), params.get('next'));
+  var authorizeUrl = tiktokOAuthService.buildLoginAuthorizeUrl(params.get('device'), params.get('next'), params.get('h'));
   res.writeHead(302, { Location: authorizeUrl });
   res.end();
 }
@@ -632,6 +635,13 @@ function handleTikTokLoginStart(req, res) {
  * دخول بتيك توك: يرجّع لـlogin.html — التوكن بالـhash (#) عشان ما يوصل
  * لأي سيرفر أو سجلات، والواجهة تحفظه (AGPAuth.completeTikTokLogin).
  */
+function handleTikTokHandoff(req, res) {
+  var h = new URLSearchParams((req.url || '').split('?')[1] || '').get('h');
+  var token = loginHandoff.take(h);
+  if (!token) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
+  sendJson(res, 200, { success: true, token: token });
+}
+
 async function finishTikTokLogin(res, statePayload, code) {
   function redirectToLogin(query, hash) {
     res.writeHead(302, { Location: config.frontendBaseUrl + '/login.html' + query + (hash || '') });
@@ -651,6 +661,8 @@ async function finishTikTokLogin(res, statePayload, code) {
 
   await tiktokOAuthService.saveTikTokAvatarIfMissing(result.userId, infoResult.user);
 
+  // لو الرجوع انفتح بمتصفح ثاني (متصفح تيك توك بالآيفون)، المتصفح الأصلي يستلم الجلسة بالتذكرة
+  if (statePayload.hid) loginHandoff.put(statePayload.hid, result.token);
   return redirectToLogin('?tiktok_login=success' + next, '#tiktok_token=' + encodeURIComponent(result.token));
 }
 

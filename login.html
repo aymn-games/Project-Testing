@@ -833,6 +833,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     var status = null;
     try { status = new URLSearchParams(window.location.search).get('tiktok_login'); } catch(e) {}
     if (!token && !status) return;
+    // آيفون: موافقة تيك توك أحياناً ترجّع هنا داخل متصفح تطبيق تيك توك، وتخزينه منفصل عن سفاري
+    // (فالباركود اللي يفتح بسفاري يطلب دخول كل مرة). نفتح نفس الرابط بسفاري (x-safari-https، iOS 17+)
+    // عشان الجلسة تنحفظ هناك. ولو ما انفتح، يكمل الدخول هنا عادي، وسفاري ياخذ الجلسة بالتذكرة (claimLoginHandoff).
+    if (token && /iPhone|iPad|iPod/.test(navigator.userAgent) && /BytedanceWebview|musical_ly|TikTok/i.test(navigator.userAgent) && location.protocol === 'https:') {
+      try { window.location.href = 'x-safari-' + window.location.href; } catch(e) {}
+    }
     // التوكن ما يبقى بالرابط (السجل/المشاركة)
     try {
       var params = new URLSearchParams(window.location.search); params.delete('tiktok_login');
