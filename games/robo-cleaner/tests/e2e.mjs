@@ -1,0 +1,75 @@
+// اختبارات روبوت التنظيف بالمتصفح (Playwright): node games/robo-cleaner/tests/e2e.mjs
+// تشغّل سيرفر ملفات صغير من جذر المستودع وتفتح game.html بدون المنصة (بدون بث).
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.vrm': 'model/gltf-binary' };
+
+let server, base, browser;
+async function boot() {
+  if (browser) return;
+  server = http.createServer((req, res) => {
+    const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' });
+    fs.createReadStream(p).pipe(res);
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+}
+after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+const NOISE = /audio|decode/i;
+// يفتح صفحة اللعبة. storage: مفاتيح localStorage إضافية، cfg: إعدادات تندمج فوق الافتراضي،
+// setup: دالة تنشغّل بالصفحة قبل سكربتاتها، page: 'game.html' أو 'index.html'.
+export async function withGame(fn, o = {}) {
+  await boot();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => { if (!NOISE.test(String(e))) errors.push(String(e)); });
+  await page.addInitScript(([storage, cfg, setupSrc]) => {
+    if (!sessionStorage.getItem('__init')) {
+      sessionStorage.setItem('__init', '1');
+      localStorage.setItem('robo-tour-game', '1'); localStorage.setItem('robo-tour-settings', '1');
+      localStorage.setItem('robo-cleaner-quality', '0');
+      for (const [k, v] of Object.entries(storage || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      if (cfg) localStorage.setItem('robo-cleaner-settings', JSON.stringify(cfg));
+    }
+    if (setupSrc) (0, eval)('(' + setupSrc + ')')();
+  }, [o.storage || null, o.cfg || null, o.setup ? String(o.setup) : null]);
+  await page.goto(`${base}/games/robo-cleaner/${o.page || 'game.html'}${o.query || ''}`);
+  if ((o.page || 'game.html') === 'game.html') await page.waitForFunction(() => window.__robo && window.__robo.store, null, { timeout: 60000 });
+  try { await fn(page, errors); } finally { await ctx.close(); }
+  assert.deepEqual(errors, [], 'page errors');
+}
+
+// إعدادات أساسية مع مفتاح الإصدار (v:2)، فوقها أي تعديل
+export const cfgWith = (extra) => ({ v: 2, ...extra });
+
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+export { wait };
+
+// ---------------------------------------------------------------- الاختبارات
+test('supermarket loads with default count', async () => {
+  await withGame(async (page) => {
+    assert.equal(await page.evaluate(() => __robo.shown), 1000000);
+  });
+});
+
+test('store switches level', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => __robo.store.setLevel('yard'));
+    const r = await page.evaluate(() => ({ W: __robo.store.mask.W, H: __robo.store.mask.H, lv: __robo.store.level, smW: __robo.store.masks.supermarket.W }));
+    assert.deepEqual(r, { W: 880, H: 256, lv: 'yard', smW: 720 });
+  });
+});

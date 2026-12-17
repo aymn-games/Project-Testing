@@ -3,7 +3,7 @@
 // منطق اللعب (الحركة، التصادم، عدّ الوساخة، الهدايا) في robo-game.js.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { HX, HZ, START, START_YAW, buildLayout, rng, CATS } from './robo-levels.js';
+import { HX, HZ, START, START_YAW, buildLayout, rng, CATS, LEVELS, levelLayout } from './robo-levels.js';
 export { HX, HZ, START, buildLayout };
 
 const FONT = '"IBM Plex Sans Arabic", "Cairo", sans-serif';
@@ -30,10 +30,11 @@ function floorTex() {
   });
 }
 // لون الوساخة البنية (يتكرر على الأرضية، والقناع يحدد وين موجودة)
-function grimeTex() {
-  const R = rng(11);
+// وساخة المحل (طين بني)؛ الباحة نفس الرسم بلون تراب رمادي-بني
+function grimeTex(base = '#6b4a2c', seed = 11) {
+  const R = rng(seed);
   return cvs(512, 512, (g, w, h) => {
-    g.fillStyle = '#6b4a2c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
     const blot = (x, y, r, c) => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } };
     for (let i = 0; i < 70; i++) blot(R() * w, R() * h, 40 + R() * 120, R() < .5 ? 'rgba(70,45,24,.22)' : 'rgba(135,98,60,.2)');
     for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${R() < .5 ? '40,25,12' : '150,112,70'},${0.15 + R() * 0.35})`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 3); }
@@ -202,16 +203,35 @@ export function mountStore(el, opts = {}) {
     new THREE.MeshStandardMaterial({ map: tex(floorTex(), [HX, HZ]), roughness: 0.18, metalness: 0.0, envMapIntensity: 0.7 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-  // قناع الوساخة: R = موجود/لا (smoothstep بالشيدر يخلي حواف المسح ناعمة ومدوّرة)، G = سماكة الطبقة (كل هدية تزيد طبقة أغمق)
-  const RES = opts.dirtRes || 10, GW = HX * 2 * RES, GH = HZ * 2 * RES;
-  const maskData = new Uint8Array(GW * GH * 2);
-  const mask = new THREE.DataTexture(maskData, GW, GH, THREE.RGFormat, THREE.UnsignedByteType);
-  mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false; mask.needsUpdate = true;
-  const grime = tex(grimeTex(), [HX / 4, HZ / 4]);
-  const dirtMat = new THREE.MeshStandardMaterial({ map: grime, alphaMap: mask, transparent: true, depthWrite: false, roughness: 1, envMapIntensity: 0.2 });
-  dirtMat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n vec2 dm = texture2D( alphaMap, vAlphaMapUv ).rg;\n diffuseColor.a *= smoothstep( 0.2, 0.8, dm.r ) * 0.94;\n diffuseColor.rgb *= ( 1.0 - 0.8 * sqrt( dm.g ) ) * vec3( 1.0, 0.92, 0.85 ) + vec3( 0.0, 0.08, 0.15 ) * ( 1.0 - dm.g );\n#endif'); };
-  const dirtPlane = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2), dirtMat);
-  dirtPlane.rotation.x = -Math.PI / 2; dirtPlane.position.y = 0.01; dirtPlane.receiveShadow = true; dirtPlane.renderOrder = 1; scene.add(dirtPlane);
+  // قناع الوساخة لكل ليفل: R = موجود/لا (smoothstep بالشيدر يخلي حواف المسح ناعمة ومدوّرة)، G = سماكة الطبقة (كل هدية تزيد طبقة أغمق)
+  // كل ليفل له طبقة بمقاس حدوده؛ الطبقة النشطة هي اللي تتحدّث، والثانية تبقى ظاهرة (وساخة المحل تبان من الباب)
+  const RES = opts.dirtRes || 10;
+  function makeDirtLayer(lay, grimeCanvas) {
+    const { x0, x1, z0, z1 } = lay.bounds, w = x1 - x0, d = z1 - z0;
+    const GW = Math.round(w * RES), GH = Math.round(d * RES);
+    const data = new Uint8Array(GW * GH * 2);
+    const mask = new THREE.DataTexture(data, GW, GH, THREE.RGFormat, THREE.UnsignedByteType);
+    mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false; mask.needsUpdate = true;
+    const mat = new THREE.MeshStandardMaterial({ map: tex(grimeCanvas, [w / 8, d / 8]), alphaMap: mask, transparent: true, depthWrite: false, roughness: 1, envMapIntensity: 0.2 });
+    mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n vec2 dm = texture2D( alphaMap, vAlphaMapUv ).rg;\n diffuseColor.a *= smoothstep( 0.2, 0.8, dm.r ) * 0.94;\n diffuseColor.rgb *= ( 1.0 - 0.8 * sqrt( dm.g ) ) * vec3( 1.0, 0.92, 0.85 ) + vec3( 0.0, 0.08, 0.15 ) * ( 1.0 - dm.g );\n#endif'); };
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(GW / RES, GH / RES), mat);
+    plane.rotation.x = -Math.PI / 2; plane.position.set(x0 + GW / RES / 2, 0.01, z0 + GH / RES / 2);
+    plane.receiveShadow = true; plane.renderOrder = 1; scene.add(plane);
+    const layer = { id: lay.id, layout: lay, tex: mask, plane, dirty: false, full: true, rect: { x0: 1e9, y0: 1e9, x1: -1, y1: -1 } };
+    layer.api = { data, W: GW, H: GH, RES, x0, z0,
+      // c/r بإحداثيات الشبكة (صف 0 = z0)؛ بدون أرقام = القناع كامل
+      touch(c0, r0, c1, r1) {
+        layer.dirty = true;
+        if (c0 === undefined) { layer.full = true; return; }
+        const y0 = GH - 1 - r1, y1 = GH - 1 - r0, R = layer.rect;
+        R.x0 = Math.min(R.x0, Math.max(0, c0)); R.x1 = Math.max(R.x1, Math.min(GW - 1, c1));
+        R.y0 = Math.min(R.y0, Math.max(0, y0)); R.y1 = Math.max(R.y1, Math.min(GH - 1, y1));
+      } };
+    return layer;
+  }
+  const layers = {};
+  for (const lv of LEVELS) { const lay = lv.id === 'supermarket' ? Object.assign(levelLayout('supermarket'), L) : levelLayout(lv.id); layers[lv.id] = makeDirtLayer(lay, lv.id === 'yard' ? grimeTex('#5b4b39', 13) : grimeTex()); }
+  let active = layers.supermarket;
 
   // الجدران
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.9 });
@@ -853,27 +873,26 @@ export function mountStore(el, opts = {}) {
   let view = 0;   // المنظور: 0 خلف الروبوت، 1 واسع، 2 أوسع (الكاميرا أبعد وأعلى)
   const VIEW_K = [{ b: 1, u: 1, a: 2.4 }, { b: 1.9, u: 1.8, a: 3.2 }, { b: 3, u: 2.7, a: 4.2 }];
   const blockedAt = (x, z) => {
-    if (x < -HX + 0.2 || x > HX - 0.2 || z < -HZ + 0.2 || z > HZ - 0.2) return true;
-    for (const c of L.colliders) if (x > c.x0 - 0.15 && x < c.x1 + 0.15 && z > c.z0 - 0.15 && z < c.z1 + 0.15) return true;
+    const b = active.layout.bounds;
+    if (x < b.x0 + 0.2 || x > b.x1 - 0.2 || z < b.z0 + 0.2 || z > b.z1 - 0.2) return true;
+    for (const c of active.layout.colliders) if (x > c.x0 - 0.15 && x < c.x1 + 0.15 && z > c.z0 - 0.15 && z < c.z1 + 0.15) return true;
     return false;
   };
-  let shake = 0, maskDirty = false;
-  // نرفع لكرت الشاشة الجزء اللي تغيّر من قناع الوساخة بس (بدل 1.2 ميغا كل فريم)
-  const dirtyRect = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
-  let maskFull = true;
-  function uploadMask() {
-    maskDirty = false;
-    const gl = r.getContext(), tp = r.properties.get(mask);
-    if (maskFull || !tp.__webglTexture || typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) { mask.needsUpdate = true; maskFull = false; }
+  let shake = 0;
+  // نرفع لكرت الشاشة الجزء اللي تغيّر من قناع الوساخة بس (بدل القناع كامل كل فريم)
+  function uploadMask(Ly) {
+    Ly.dirty = false;
+    const gl = r.getContext(), tp = r.properties.get(Ly.tex), GW = Ly.api.W;
+    if (Ly.full || !tp.__webglTexture || typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) { Ly.tex.needsUpdate = true; Ly.full = false; }
     else {
-      const { x0, y0, x1, y1 } = dirtyRect;
+      const { x0, y0, x1, y1 } = Ly.rect;
       r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D, tp.__webglTexture);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.pixelStorei(gl.UNPACK_ROW_LENGTH, GW); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1, gl.RG, gl.UNSIGNED_BYTE, maskData);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1, gl.RG, gl.UNSIGNED_BYTE, Ly.api.data);
       gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
     }
-    dirtyRect.x0 = dirtyRect.y0 = 1e9; dirtyRect.x1 = dirtyRect.y1 = -1;
+    Ly.rect.x0 = Ly.rect.y0 = 1e9; Ly.rect.x1 = Ly.rect.y1 = -1;
   }
   const pose = { x: START.x, z: START.z, yaw: START_YAW, speed: 0 };
 
@@ -887,9 +906,9 @@ export function mountStore(el, opts = {}) {
     t += dt;
     autoQuality(raw);
     if (opts.onTick) opts.onTick(dt);
-    if (maskDirty) uploadMask();
+    for (const id in layers) if (layers[id].dirty) uploadMask(layers[id]);
 
-    robotRoot.position.set(pose.x, 0, pose.z); robotRoot.rotation.y = pose.yaw; robotRoot.visible = true;
+    if (!api.poseLocked) { robotRoot.position.set(pose.x, 0, pose.z); robotRoot.rotation.y = pose.yaw; robotRoot.visible = true; }
     brushes.forEach(b => b.rotation.y += b.userData.dir * dt * (10 + 25 * pose.speed));
     lidar.rotation.y += dt * 7;
 
@@ -956,6 +975,7 @@ export function mountStore(el, opts = {}) {
     camPos.set(camFol.x - fX * camDist, CAM_UP * VK.u * (0.55 + 0.45 * camDist / B), camFol.z - fZ * camDist);
     camLook.set(pose.x + fX * VK.a, 0.12, pose.z + fZ * VK.a);
     }
+    if (api.camOverride) { camPos.copy(api.camOverride.pos); camLook.copy(api.camOverride.look); camYaw = pose.yaw; camFol.set(pose.x, 0, pose.z); }
     cam.position.copy(camPos);
     if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 0.4; cam.position.y += (Math.random() - .5) * shake * 0.3; shake = Math.max(0, shake - dt * 0.8); }
     cam.lookAt(camLook);
@@ -1015,23 +1035,26 @@ export function mountStore(el, opts = {}) {
   document.addEventListener('visibilitychange', onVis);
   raf = requestAnimationFrame(frame); // بعد ما يرجع mountStore عشان اللعبة تملك store
 
-  return {
+  const api = {
     layout: L, pose, puff, toilet, miniBot, toScreen, shock, logoCut,
-    mask: { data: maskData, W: GW, H: GH, RES,
-      // c/r بإحداثيات الشبكة (صف 0 = z سالب)؛ بدون أرقام = القناع كامل
-      touch(c0, r0, c1, r1) {
-        maskDirty = true;
-        if (c0 === undefined) { maskFull = true; return; }
-        const y0 = GH - 1 - r1, y1 = GH - 1 - r0;
-        dirtyRect.x0 = Math.min(dirtyRect.x0, Math.max(0, c0)); dirtyRect.x1 = Math.max(dirtyRect.x1, Math.min(GW - 1, c1));
-        dirtyRect.y0 = Math.min(dirtyRect.y0, Math.max(0, y0)); dirtyRect.y1 = Math.max(dirtyRect.y1, Math.min(GH - 1, y1));
-      } },
+    scene, THREE, robotRoot, poseLocked: false, camOverride: null, camera: cam,
+    masks: Object.fromEntries(Object.entries(layers).map(([k, Ly]) => [k, Ly.api])),
+    get mask() { return active.api; },
+    get level() { return active.id; },
+    get levelLayout() { return active.layout; },
+    // يبدّل الليفل النشط: القناع والتصادم والكاميرا، والمكنسة على نقطة بدايته
+    setLevel(id) {
+      if (!layers[id]) return;
+      active = layers[id];
+      const st = active.layout.start; pose.x = st.x; pose.z = st.z; pose.yaw = active.layout.startYaw; pose.speed = 0;
+      camYaw = pose.yaw; camDist = CAM_BACK; camFol.set(st.x, 0, st.z);
+    },
     stats() { return { calls: r.info.render.calls, triangles: r.info.render.triangles, tier, cap }; },
     bump(a = 0.12) { shake = Math.max(shake, a); },
     setPaused(p) { paused = !!p; },
     get view() { return view; },
     setView(n) { view = ((Math.round(n) || 0) % 3 + 3) % 3; },
-    snapCamera() { camYaw = pose.yaw; camDist = CAM_BACK; camFol.set(START.x, 0, START.z); },
+    snapCamera() { const st = active.layout.start; camYaw = pose.yaw; camDist = CAM_BACK; camFol.set(st.x, 0, st.z); },
     quality: { get tier() { return tier; }, get manual() { return manual; }, gpu: detected.gpu,
       // يدوي (زر G): يدور بين تلقائي ← منخفض ← متوسط ← عالي ← فائق
       cycle() {
@@ -1052,4 +1075,5 @@ export function mountStore(el, opts = {}) {
       Object.values(LOD).flat().forEach(g => g.dispose()); envRT.dispose(); r.dispose(); r.domElement.remove();
     },
   };
+  return api;
 }
