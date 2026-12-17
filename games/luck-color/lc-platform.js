@@ -111,6 +111,7 @@
                 var st = React.useState(0), w = st[0], setW = st[1];
                 var xs = React.useState(null), xPos = xs[0], setXPos = xs[1];
                 var ts = React.useState(''), tone = ts[0], setTone = ts[1];
+                var ds = React.useState(0), dy = ds[0], setDy = ds[1];
                 React.useLayoutEffect(function () {
                     var node = ref.current;
                     if (!node) return;
@@ -139,6 +140,15 @@
                         if (over > 0) pl.style.width = 'calc(' + pl.dataset.w + ' - ' + over + 'px)';
                     }
                     AGP.playerCard.fitAllNames(ref.current);
+                    // صورة اللاعب تختلف من إطار لإطار (بعضها أنزل من نص القص بسبب زخرفة فوق):
+                    // نحرّك البطاقة لين تصير الصورة بنص الخانة بالضبط، فتنصف على نفس الخط مع
+                    // الإطارات الثانية والبطاقات اللي بدون إطار بنفس الصف.
+                    var av = boxRef.current.querySelector('.agp-pcard-tpl-avatar');
+                    if (av) {
+                        var br = boxRef.current.getBoundingClientRect(), ar = av.getBoundingClientRect();
+                        var off = Math.round(((ar.top + ar.height / 2) - (br.top + br.height / 2)) / S);
+                        if (off !== dy) setDy(off);
+                    }
                     if (props.onKick && (!xPos || xPos.left !== next.left || xPos.top !== next.top)) setXPos(next);
                 });
                 // لون × حسب لون الإطار عند مكانه
@@ -170,7 +180,7 @@
                 return h('div', {
                     ref: ref,
                     style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
-                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, flexShrink: 0, transform: S !== 1 ? 'scale(' + S + ')' : undefined } }, [
+                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, flexShrink: 0, transform: ((dy ? 'translateY(' + (-dy * S) + 'px) ' : '') + (S !== 1 ? 'scale(' + S + ')' : '')) || undefined } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick
                 ]));
