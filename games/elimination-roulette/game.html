@@ -524,7 +524,7 @@ class Component extends DCLogic {
     this.q=[]; this.everIn=new Set(this.state.players); this.state.players.forEach(n=>this.numOf(n)); this.startMatch();
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(n=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(n)); window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(n)); }catch(e){} });
-    ER.connect(); this.unsub=ER.onComment(p=>this.onChat(p)); this.unsubGift=ER.onGift(p=>this.onGift(p)); this.attachRemote();
+    ER.connect(); this.unsub=ER.onComment(p=>this.onChat(p)); this.unsubGift=ER.onGift(p=>this.onGift(p)); this.unsubGiftStart=ER.onGiftStart?.(p=>this.onGift(p,true)); this.attachRemote();
     // معاينة صفحة رفع التصاميم (js/agp-design-test.js): تفتح نافذة الإقصاء/الفوز على طول
     window.AymanGamesPlatform?.designTest?.attach?.(this); }
   // التحكم عن بعد (js/agp-remote-control.js): لف العجلة والتلقائي والإقصاء/الإرجاع وإعدادات المباراة وإنهاؤها — من جوال المتحكم أو بأوامر الشات
@@ -583,7 +583,7 @@ class Component extends DCLogic {
       events:(s.log||[]).slice(0,25).map(e=>({k:e.type==='revive'||e.type==='join'?'ok':'fail',t:(e.actor?e.actor+' ':'')+(T[e.type]||e.type)+(e.target?' '+e.target:''),at:e.time})),
       cover, main, // «إنهاء المباراة» يطلع بالإجراءات (يرجّع للوبي)
       data:{ extra:rec&&s.landed?'🎯 وقفت على '+s.landed+' — يختار رقم لاعب يقصيه من الشات':'', landed:s.landed, live:s.players.map(n=>({n,num:this.numOf(n)})), out:s.out.map(n=>({n,num:this.numOf(n)})), auto:!!s.auto } }; }
-  componentWillUnmount(){ this._gridRO?.disconnect(); this.rc?.detach(); removeEventListener('resize',this.fit); cancelAnimationFrame(this._raf); clearTimeout(this._at); clearInterval(this._ti); clearTimeout(this._kt); clearTimeout(this._rt); clearTimeout(this._lt); clearTimeout(this.tt); clearTimeout(this._jp); this.unsub?.(); this.unsubGift?.(); }
+  componentWillUnmount(){ this._gridRO?.disconnect(); this.rc?.detach(); removeEventListener('resize',this.fit); cancelAnimationFrame(this._raf); clearTimeout(this._at); clearInterval(this._ti); clearTimeout(this._kt); clearTimeout(this._rt); clearTimeout(this._lt); clearTimeout(this.tt); clearTimeout(this._jp); this.unsub?.(); this.unsubGift?.(); this.unsubGiftStart?.(); }
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
   tone(fr,d,type='sine',v=.15){ if(!this.state.sound) return; try{ const A=this._ac||(this._ac=new (window.AudioContext||window.webkitAudioContext)()); const o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.value=fr; g.gain.setValueAtTime(v,A.currentTime); g.gain.exponentialRampToValueAtTime(.001,A.currentTime+d); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime+d); }catch(e){} }
@@ -592,7 +592,10 @@ class Component extends DCLogic {
   busy(){ const s=this.state; return s.spinning||s.resOpen||s.kickOpen||s.revOpen||s.winOpen||!!this._landing; }
   later(job){ this.q.push(job); if(!this.busy()) this.flush(); }
   flush(){ while(this.q.length&&!this.busy()){ const job=this.q.shift(); job(); } }
-  wheelPlayers(){ return this.state.players.length>=2?this.state.players:['لاعب 1','لاعب 2']; }
+  // العجلة أثناء الدور تبقى بنفس اللاعبين اللي دارت عليهم (wheelFrozen) — اللي يرجع بالدعم أثناء الدور يصير حي فوراً
+  // (يقدر صاحب الدور يختاره) لكنه ينضاف للعجلة بعد ما يخلص الدور، فما تخترب الدورة.
+  inTurn(){ const s=this.state; return !!(s.spinning||s.resOpen||s.kickOpen||this._landing); }
+  wheelPlayers(){ const s=this.state, f=s.wheelFrozen, L=f&&this.inTurn()?f.filter(n=>s.players.includes(n)):s.players; return L.length>=2?L:s.players.length>=2?s.players:['لاعب 1','لاعب 2']; }
   segCol(i,N){ const C=['#6d28d9','#312e81','#8b5cf6','#1e1b4b']; const cyc=N%4===0?4:N%3===0?3:N%2===0?2:3; let k=i%cyc; if(i===N-1&&k===0) k=1; return C[k]; }
   toggleAuto=()=>{ const s=this.state; if(s.winOpen) return; const on=!s.auto; clearTimeout(this._at); this.tone(on?880:440,.12,'triangle'); this.setState({auto:on}); if(on&&!this.busy()) this.spin(); }
   /** زر «ترتيب عشوائي» تحت العجلة: يخلط ترتيب اللاعبين على العجلة (ما يقدر وقت اللف أو والنافذة مفتوحة). */
@@ -601,7 +604,7 @@ class Component extends DCLogic {
   spinWheel=()=>{ const s=this.state; const P=this.wheelPlayers(), N=P.length, a=360/N;
     const t=Math.floor(Math.random()*N), j=(Math.random()-.5)*a*.7, desired=((360-(t*a+a/2+j))%360+360)%360;
     const from=s.rot, next=from-(from%360)+360*6+desired, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedIdx:null});
+    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedIdx:null,wheelFrozen:P});
     const start=performance.now(), total=next-from; let last=Math.floor(from/a);
     const step=now=>{ const p=Math.min(1,(now-start)/D), ang=from+total*(1-Math.pow(1-p,3)), b=Math.floor(ang/a);
       if(b!==last){ last=b; this.tone(1500,.03,'square',.05); const pt=this._ptr; if(pt){ pt.style.transition='none'; pt.style.transform='translateX(-50%) rotate(-14deg)'; requestAnimationFrame(()=>{ pt.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; pt.style.transform='translateX(-50%) rotate(0deg)'; }); } }
@@ -609,7 +612,7 @@ class Component extends DCLogic {
       else { this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); this._landing=true; setTimeout(()=>{ this.setState({spinning:false,landedIdx:t,landed:P[t]}); this._lt=setTimeout(()=>{ this._landing=false; this.landResult(); },900); },450); } };
     this._raf=requestAnimationFrame(step); }
   chooseSec(){ return this.state.elimSec||25; }
-  openRes(rv=false){ clearInterval(this._ti); this.setState({resOpen:true,revive:rv,left:this.chooseSec()}); this._ti=setInterval(()=>{ const l=this.state.left-1; if(l<=0){ this.setState({left:0}); if(this.state.revive) this.endRes(); else this.eliminate(this.state.landed,'الوقت'); } else { if(l<=5) this.tone(880,.06,'square',.04); this.setState({left:l}); } },1000); }
+  openRes(rv=false){ clearInterval(this._ti); this.setState({resOpen:true,revive:rv,left:this.chooseSec()}); this._ti=setInterval(()=>{ if(this.state.revOpen) return; const l=this.state.left-1; if(l<=0){ this.setState({left:0}); if(this.state.revive) this.endRes(); else this.eliminate(this.state.landed,'الوقت'); } else { if(l<=5) this.tone(880,.06,'square',.04); this.setState({left:l}); } },1000); }
   // kind: friend (إنعاش صديق) · manual (الاستريمر) · support (الدعم)
   revive(n,kind='friend'){ const s0=this.state; if(s0.winOpen||!s0.out.includes(n)) return; clearInterval(this._ti); clearTimeout(this._rt);
     const by=kind==='friend'?s0.landed:kind==='manual'?'الاستريمر':null, st=GIFTS.find(x=>x.id===s0.supType);
@@ -658,7 +661,7 @@ class Component extends DCLogic {
   next(){ clearTimeout(this._at); this.flush(); const s=this.state; if(this.busy()) return;
     if(s.players.length<=1){ if(s.players.length===1) this.showWin(s.players[0]); return; }
     if(s.auto) this._at=setTimeout(()=>this.state.auto&&this.spin(),1200); }
-  endRes=()=>{ clearInterval(this._ti); this.setState({landedIdx:null}); this.shut('resOpen'); setTimeout(()=>this.next(),280); }
+  endRes=()=>{ clearInterval(this._ti); const s=this.state, ch=s.wheelFrozen&&s.wheelFrozen.join('|')!==s.players.join('|'); this.setState(ch?{landedIdx:null,sIdx:null,sLanded:false}:{landedIdx:null}); this.shut('resOpen'); setTimeout(()=>this.next(),280); }
   eliminate(n,by){ const s0=this.state; if(!n||!s0.players.includes(n)) return; clearInterval(this._ti);
     if(by&&by!=='الوقت'&&by!=='الاستريمر'&&by!==n) this.setState(s=>({kills:{...s.kills,[by]:(s.kills[by]||0)+1}}));
     this.setState({kickTimeout:by==='الوقت'}); this.logEv('kick',by||'الاستريمر',n); clearTimeout(this._kt);
@@ -692,9 +695,19 @@ class Component extends DCLogic {
   nextJoinPop(){ const n=this._popQ.shift(); if(!n) return; this.tone(660,.1,'triangle',.08); clearTimeout(this.tt); this.setState({joinPop:n,joinPopOut:false,toast:null});
     this._jp=setTimeout(()=>{ this.setState({joinPopOut:true}); this._jp=setTimeout(()=>{ this.setState({joinPop:null,joinPopOut:false}); this.nextJoinPop(); },300); },3000); }
   maxPlayers(){ return Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)); }
-  onGift(p){ const s=this.state; if(!s.supOn||!s.supType||s.winOpen) return; if(!ER.giftMatches(s.supType,p.giftName,p.giftValue)) return;
-    const n=this.reg.nameFor(p); if(!s.out.includes(n)||(s.supUsed[n]||0)>=s.supCount) return;
-    if(this.q.some(j=>j.reviveName===n)) return; const job=()=>{ const t=this.state; if(t.out.includes(n)&&(t.supUsed[n]||0)<t.supCount&&t.supOn) this.revive(n,'support'); }; job.reviveName=n; this.later(job); }
+  // الرجوع بالدعم فوري بأي وقت (دوران، اختيار، نافذة الإقصاء) — ما ينتظر الدور يخلص، وما يقفل نافذة صاحب الدور.
+  // فلو انقصى آخر خصم واللاعب راجع قبلها بثواني، يكون حي وقت حسم الفوز (next) فتكمل المباراة.
+  // early=true: أول ضغطة من هدية متسلسلة (stream:giftStart)؛ نهاية نفس التسلسل ما ترجّعه مرة ثانية (_early).
+  onGift(p,early){ const s=this.state; if(!s.supOn||!s.supType||s.winOpen) return; if(!ER.giftMatches(s.supType,p.giftName,p.giftValue)) return;
+    const n=this.reg.nameFor(p), E=this._early||(this._early={});
+    if(!early&&E[n]){ const t0=E[n]; delete E[n]; if(Date.now()-t0<60000) return; }
+    if(!s.out.includes(n)) return; if((s.supUsed[n]||0)>=s.supCount) return;
+    if(early) E[n]=Date.now(); this.supRevive(n); }
+  supRevive(n){ const s0=this.state; if(s0.winOpen||!s0.out.includes(n)||!s0.supOn||(s0.supUsed[n]||0)>=s0.supCount) return; const mid=this.inTurn();
+    this.logEv('self',n,''); this.participants.add(n); this.tone(660,.12,'triangle'); setTimeout(()=>this.tone(990,.25,'triangle'),110);
+    this.setState(s=>({players:[...s.players,n],out:s.out.filter(x=>x!==n),supUsed:{...s.supUsed,[n]:(s.supUsed[n]||0)+1},...(mid?{}:{sIdx:null,sLanded:false,landedIdx:null}),
+      revOpen:true,revOpenOut:false,revName:n,revBy:null,revKind:'support', revSup:GIFTS.find(x=>x.id===s.supType)||null,revRun:(s.revRun||0)+1}));
+    clearTimeout(this._rt); this._rt=setTimeout(()=>{ this.shut('revOpen'); setTimeout(()=>this.next(),280); },3000); }
   resLayout(){ const w=this.state.vw||innerWidth, stack=w<820; return { resScroll:stack?'auto':'hidden', listMinH:stack?'360px':'0' }; }
   // مساحة شبكة اللاعبين (تتحدث مع تغيّر الحجم) — منها يُحسب مقاس البطاقة
   gridRef=el=>{ if(el===this._grid) return; this._gridRO?.disconnect(); this._grid=el; if(!el) return;
@@ -713,7 +726,7 @@ class Component extends DCLogic {
   spinScroll=()=>{ const s=this.state; const P=this.wheelPlayers(), N=P.length, t=Math.floor(Math.random()*N);
     let cur=s.sIdx??2*N; if(cur>=4*N) cur=2*N+cur%N; const next=(Math.floor(cur/N)+7)*N+t, D=(this.props.spinSec??7)*1000;
     this.tone(520,.15,'triangle');
-    this.setState({sIdx:cur,sAnim:false,sLanded:false,spinning:true,landedIdx:null},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
+    this.setState({sIdx:cur,sAnim:false,sLanded:false,spinning:true,landedIdx:null,wheelFrozen:P},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
     const start=performance.now()+32; let last=cur;
     const nudge=el=>{ if(!el) return; el.style.transition='none'; el.style.transform='scale(.8)'; requestAnimationFrame(()=>{ el.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; el.style.transform='none'; }); };
     const step=now=>{ const p=Math.max(0,Math.min(1,(now-start)/D)), b=Math.round(cur+(next-cur)*(1-Math.pow(1-p,3)));
