@@ -3,7 +3,7 @@
 // وأي مكان يمر عليه ينشفط فوراً. العدّاد DIRT LEFT = كمية الوساخة الباقية.
 // كل هدية من المشاهدين = تخريب: سطل طين يطيح ويوسّخ جزء من المحل ويزيد العدّاد.
 import { mountStore } from './store3d.js';
-import { levelLayout } from './robo-levels.js';
+import { levelLayout, nextLevel, loadLevel, saveLevel, clearLevel, LEVELS } from './robo-levels.js';
 import { LEAF_CAP } from './yard3d.js';
 import { mountSettings } from './robo-settings.js';
 import { giftImg, defaultCfg, loadCfg, repriceGifts, saveCfg as storeCfg } from './robo-config.js';
@@ -668,7 +668,7 @@ function snapshot() {
   if (!grid || !startedAt || won) return null;
   const now = Date.now();
   return {
-    v: 1, id: roundId, t: now, map: cfg.map, W: M.W, H: M.H, grid, dirtLeft, credit, baseCells, round,
+    v: 1, id: roundId, t: now, map: cfg.map, level, W: M.W, H: M.H, grid, dirtLeft, credit, baseCells, round,
     elapsed: now - startedAt - (paused ? now - pausedAt : 0),
     S: { x: S.x, z: S.z, yaw: S.yaw },
     players: [...match.players.values()], likeBank, likeName,
@@ -703,7 +703,7 @@ async function restoreRound() {
     for (const a of [...(sv.adds || []), ...(lm.adds || []), ...(lm.recent || []).filter(a => a.at > sv.t)]) if (a && !seen.has(a.k)) { seen.add(a.k); adds.push(a); }
     Object.assign(sv, lm, { grid: g, waves: w, baseCells: bc, adds });
   }
-  const valid = !!(sv && sv.v === 1 && sv.W === M.W && sv.H === M.H && sv.grid && sv.grid.length === grid.length && sv.map === cfg.map);
+  const valid = !!(sv && sv.v === 1 && sv.W === M.W && sv.H === M.H && sv.grid && sv.grid.length === grid.length && sv.map === cfg.map && (sv.level || 'supermarket') === level);
   const stale = valid && Date.now() - sv.t > STALE_MS;
   if (!valid || fresh || stale) {
     // جولة قديمة ما كمّلها أحد: تنرسل الحين عشان وقتها ينحسب بساعات الستريمر
@@ -956,8 +956,28 @@ function win() {
   $('win').hidden = false;
   vacuum(0, false, false);
   play('win', { gap: 1000 }); setTimeout(() => play('cheer', { gap: 1000, vol: 0.6 }), 450);
-  reportMatch(true);
+  reportMatch(true);   // كل ليفل مباراة لحالها بنقاطها
   clearSave();
+  const next = nextLevel(level), name = (LEVELS.find(l => l.id === level) || {}).name || '';
+  $('winWhere').textContent = name;
+  if (next) {
+    // الليفل الجاي ينحفظ قبل أي شي: لو انقطعت الصفحة وسط الانتقال، ترجع على الليفل الجاي ونقاط هذا ما تنرسل مرتين
+    saveLevel(next);
+    $('winTitle').textContent = '✨ المحل يلمع!';
+    $('winNext').textContent = 'ننتقل لل' + ((LEVELS.find(l => l.id === next) || {}).name || '') + '…'; $('winNext').hidden = false;
+    $('again').hidden = true;
+    goNextLevel(next);
+  } else {
+    $('winTitle').textContent = '🌳 الباحة تلمع!';
+    $('winNext').textContent = 'خلصت الليفلين'; $('winNext').hidden = false;
+    $('again').hidden = false;
+  }
+}
+// الانتقال لليفل الجاي بعد شاشة الفوز
+let nextT = 0;
+function goNextLevel(next) {
+  clearTimeout(nextT);
+  nextT = setTimeout(() => { if (won && level !== next) startLevel(next); }, 2000);
 }
 
 // -------------------------------------------------------------- الأحداث
@@ -990,7 +1010,8 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-$('again').onclick = start;
+// جولة جديدة بعد الفوز النهائي: من أول ليفل
+$('again').onclick = () => { clearLevel(); startLevel(LEVELS[0].id); };
 // زر الخروج: يرجع للصفحة اللي قبل (مكتبة الألعاب)، ولو ما فيه صفحة قبل يفتح المكتبة
 // يسأل قبل الخروج عشان ضغطة بالغلط أثناء البث ما تضيّع الجولة
 const exitAsk = $('exitAsk');
@@ -1249,7 +1270,7 @@ try {
     const fix = () => { if (!im || !im.naturalWidth || im.dataset.cut) return; im.dataset.cut = '1';
       try { const s = store.logoCut(im), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(s.c, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h); im.src = c.toDataURL('image/png'); } catch (e) {} };
     if (im) { if (im.complete) fix(); else im.addEventListener('load', fix, { once: true }); } }
-  startLevel(level, { fresh: false });
+  startLevel(loadLevel(), { fresh: false });   // يكمل من الليفل اللي وصله المذيع
   await restoreRound();
   setInterval(() => saveNow(), 2000);
   gfxFooter(store.quality.tier, store.quality.manual);
@@ -1270,7 +1291,7 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; } };
+  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; }, get won() { return won; } };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;

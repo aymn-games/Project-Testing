@@ -124,3 +124,67 @@ test('yard: leaves scattered, sucked, capped on low tier', async () => {
     assert.ok(n1 < n0, `${n1} < ${n0}`);
   });
 });
+
+// ---------------------------------------------------------------- تدفّق الليفلات والنقاط والحفظ
+// نقاط وهمية: تعدّ استدعاءات reportMatchPoints بالصفحة (auth-client.js ما يقدر يستبدلها)
+function fakeAuth() {
+  window.__reports = 0;
+  const fake = { reportMatchPoints() { window.__reports++; return Promise.resolve(null); }, reportRoundCompletion() { return Promise.resolve(null); } };
+  Object.defineProperty(window, 'AGPAuth', { configurable: true, get: () => fake, set: () => {} });
+}
+const FLOW = { cfg: cfgWith({ winWait: 5 }), setup: fakeAuth };
+const addPlayer = (page) => page.evaluate(() => window.__roboMatch.players.set('tiktok:a', { id: 'tiktok:a', name: 'a', helped: true }));
+const cleanAll = (page) => page.evaluate(() => { const b = __robo.store.levelLayout.bounds; __robo.cleanAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 200); });
+const waitWon = (page) => page.waitForFunction(() => __robo.won, null, { timeout: 60000 });
+const waitLevel = (page, id) => page.waitForFunction((id) => __robo.level === id && !__robo.won, id, { timeout: 60000 });
+
+test('flow: supermarket win → yard, reload keeps yard', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page);
+    assert.match(await page.textContent('#winNext'), /الباحة/);
+    await waitLevel(page, 'yard');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('robo-cleaner-level')).level), 'yard');
+    assert.equal(await page.evaluate(() => window.__reports), 1);
+    await page.reload(); await page.waitForFunction(() => window.__robo && window.__robo.store, null, { timeout: 60000 });
+    assert.equal(await page.evaluate(() => __robo.level), 'yard');
+    assert.equal(await page.evaluate(() => window.__reports), 0);
+  }, FLOW);
+});
+
+test('flow: reload during transition', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page);
+    assert.equal(await page.evaluate(() => __robo.level), 'supermarket');
+    await page.reload(); await page.waitForFunction(() => window.__robo && window.__robo.store, null, { timeout: 60000 });
+    assert.equal(await page.evaluate(() => __robo.level), 'yard');
+    assert.equal(await page.evaluate(() => window.__reports), 0);
+    assert.equal(await page.evaluate(() => __robo.shown), 1000000);
+  }, FLOW);
+});
+
+test('flow: stale save in yard starts a fresh yard', async () => {
+  const old = Date.now() - 4 * 3600e3;
+  await withGame(async (page) => {
+    assert.equal(await page.evaluate(() => __robo.level), 'yard');
+    assert.equal(await page.evaluate(() => __robo.shown), 1000000);
+  }, { storage: { 'robo-cleaner-level': { level: 'yard' }, 'robo-cleaner-save-meta': { v: 1, id: 'x', t: old, map: 'supermarket', level: 'yard', W: 880, H: 256, shown: 5 } } });
+});
+
+test('flow: legacy save without level', async () => {
+  await withGame(async (page) => {
+    assert.equal(await page.evaluate(() => __robo.level), 'supermarket');
+  }, { storage: { 'robo-cleaner-save-meta': { v: 1, id: 'x', t: Date.now(), map: 'supermarket', W: 720, H: 480, shown: 5 } } });
+});
+
+test('flow: final win in yard', async () => {
+  await withGame(async (page) => {
+    assert.equal(await page.evaluate(() => __robo.level), 'yard');
+    await addPlayer(page); await cleanAll(page); await waitWon(page);
+    assert.equal(await page.isVisible('#win'), true);
+    assert.match(await page.textContent('#win'), /خلصت الليفلين/);
+    assert.equal(await page.evaluate(() => window.__reports), 1);
+    await page.click('#again');
+    assert.equal(await page.evaluate(() => __robo.level), 'supermarket');
+    assert.equal(await page.evaluate(() => localStorage.getItem('robo-cleaner-level')), null);
+  }, { ...FLOW, storage: { 'robo-cleaner-level': { level: 'yard' } } });
+});
