@@ -95,9 +95,9 @@ input::placeholder{color:#6f6a7c}
                   <div style="width:100%;min-width:0;display:flex;align-items:center">{{ p.frameEl }}</div>
                 </sc-if>
                 <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
-                  <div style="width:100%;min-width:0;display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)">
-                    <span style="width:40px;height:40px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:1.5px solid {{ t.color }};font:700 16px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
-                    <span style="flex:1;min-width:0;font:600 14px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                  <div style="width:100%;min-width:0;display:flex;align-items:center;gap:10px;height:60px;padding:0 7px;box-sizing:border-box;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1.5px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.25);">
+                    <span style="width:46px;height:46px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:#2a1f45;border:2.5px solid {{ t.color }};box-shadow:0 0 12px {{ t.color }}59;box-sizing:border-box;font:800 16px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+                    <span style="flex:1;min-width:0;font:700 16px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
                     <button onClick="{{ p.kick }}" aria-label="إقصاء {{ p.name }}" style="width:30px;height:30px;flex-shrink:0;border:none;background:transparent;padding:0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s, transform .2s" style-hover="opacity:1;transform:scale(1.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
                   </div>
 </sc-if>
@@ -222,7 +222,7 @@ class Component extends DCLogic {
     return {
       gameName:GAME.name, lobbyMaxW:'1500px', lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
         // قائمة وحدة بعرض الشاشة (الفردي) = 5 أعمدة مثل روليت الإقصاء، وكل فريق بنص الشاشة = عمودين بنفس مقاس البطاقة تقريباً
-        cols:'repeat('+(SOLO?S.cols:S.tcols)+',minmax(0,1fr))', rowH:anyFramed?Math.round(86*FRAME_SCALE)+'px':'54px', gap:anyFramed?'28px 14px':'10px',
+        cols:'repeat('+(SOLO?S.cols:S.tcols)+',minmax(0,1fr))', rowH:anyFramed?Math.round(86*FRAME_SCALE)+'px':'64px', gap:anyFramed?'28px 14px':'10px',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const av=this.reg.avatar(n), fr=this.reg.framed(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)})); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,
