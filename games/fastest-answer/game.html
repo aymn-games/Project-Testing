@@ -2,7 +2,14 @@
 <html>
 <head>
 <meta charset="utf-8">
+<script src="../../js/agp-ios-care.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- الآيفون: js/agp-ios-care.js يشيل الضبابية الثقيلة من كل الموقع (ذاكرة Safari). هنا بس حركة
+     الظهور «pop» بدون ضبابية، لأنها تنرسم على نوافذ كبيرة. -->
+<style>
+html.agp-lite [style*="pop ."]{animation-name:faPopLite!important}
+@keyframes faPopLite{0%{opacity:0;transform:translateY(30px) scale(.86)}60%{opacity:1}100%{transform:none}}
+</style>
 <script src="../../js/agp-dc-raw-guard.js"></script>
 <title>أسرع إجابة — ألعاب أيمن</title>
 <script src="../../js/agp-core.js"></script>
