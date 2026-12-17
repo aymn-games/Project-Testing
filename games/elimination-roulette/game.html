@@ -519,7 +519,7 @@ class Component extends DCLogic {
     supCount:Math.max(1,Math.min(10,+(SETUP&&SETUP.supCount)||1)), friendOn:!!(SETUP&&SETUP.friendOn), elimSec:+(SETUP&&SETUP.elimSec)||25, sound:!(SETUP&&SETUP.sound===false),
     sIdx:null, landedIdx:null, auto:false, rot:0, spinning:false, resOpen:false, landed:null, narrow:innerWidth<820, autoJoin:(()=>{ try{ return localStorage.getItem('er2-autojoin')==='1'; }catch(e){ return false; } })(), joinPop:null, exitOpen:false, eventsOpen:false,
     scale:1, logo:false, settingsOpen:false, setTab:0, pending:[], log:[], toast:null, players:Array.isArray(ROSTER)?[...ROSTER]:[] };
-  componentDidMount(){
+  componentDidMount(){ this.loadSfx();
     this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820,vw:innerWidth}); this.fit(); addEventListener('resize',this.fit);
     this.q=[]; this.everIn=new Set(this.state.players); this.state.players.forEach(n=>this.numOf(n)); this.startMatch();
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
@@ -586,6 +586,15 @@ class Component extends DCLogic {
   componentWillUnmount(){ this._gridRO?.disconnect(); this.rc?.detach(); removeEventListener('resize',this.fit); cancelAnimationFrame(this._raf); clearTimeout(this._at); clearInterval(this._ti); clearTimeout(this._kt); clearTimeout(this._rt); clearTimeout(this._lt); clearTimeout(this.tt); clearTimeout(this._jp); this.unsub?.(); this.unsubGift?.(); }
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
+  // مؤثرات صوتية حقيقية (assets/sfx — المصدر بـassets/sfx/CREDITS.md). تتفكّ مسبقاً بـOfflineAudioContext بدون ما تلمس صوت الجهاز،
+  // وما تشتغل إلا والأصوات مفعّلة. لو الملف ما تحمّل يرجع false والمنادي يشغّل النغمة القديمة بداله.
+  loadSfx(){ if(this._sfx) return; this._sfx={}; const O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O||!window.fetch) return;
+    let dc; try{ dc=new O(1,1,44100); }catch(e){ return; }
+    ['wheel-tick','wheel-spin-start','scroll-tick','scroll-spin-start','spin-land','elim-open','elim-kick'].forEach(k=>fetch('../../assets/sfx/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null)
+      .then(b=>b&&new Promise((ok,no)=>{ const pr=dc.decodeAudioData(b,ok,no); if(pr&&pr.then) pr.then(ok,no); })).then(buf=>{ if(buf) this._sfx[k]=buf; }).catch(()=>{})); }
+  sfx(k,v=1){ if(!this.state.sound) return true; const buf=this._sfx&&this._sfx[k]; if(!buf) return false;
+    try{ const A=this._ac||(this._ac=new (window.AudioContext||window.webkitAudioContext)()); if(A.state==='suspended') A.resume();
+      const src=A.createBufferSource(), g=A.createGain(); src.buffer=buf; g.gain.value=v; src.connect(g).connect(A.destination); src.start(); return true; }catch(e){ return false; } }
   tone(fr,d,type='sine',v=.15){ if(!this.state.sound) return; try{ const A=this._ac||(this._ac=new (window.AudioContext||window.webkitAudioContext)()); const o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.value=fr; g.gain.setValueAtTime(v,A.currentTime); g.gain.exponentialRampToValueAtTime(.001,A.currentTime+d); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime+d); }catch(e){} }
   av(n){ const a=n?this.reg.avatar(n):null; return {av:a||'',op:a?1:0}; }
   // لا يتغير شكل العجلة أو قائمة اللاعبين أثناء دور جارٍ — أي تغيير (رجوع بالدعم، لاعب جديد، إقصاء من القائمة) ينتظر حتى تنتهي الحركة
@@ -601,15 +610,15 @@ class Component extends DCLogic {
   spinWheel=()=>{ const s=this.state; const P=this.wheelPlayers(), N=P.length, a=360/N;
     const t=Math.floor(Math.random()*N), j=(Math.random()-.5)*a*.7, desired=((360-(t*a+a/2+j))%360+360)%360;
     const from=s.rot, next=from-(from%360)+360*6+desired, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedIdx:null});
+    this.sfx('wheel-spin-start',.7)||this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedIdx:null});
     const start=performance.now(), total=next-from; let last=Math.floor(from/a);
     const step=now=>{ const p=Math.min(1,(now-start)/D), ang=from+total*(1-Math.pow(1-p,3)), b=Math.floor(ang/a);
-      if(b!==last){ last=b; this.tone(1500,.03,'square',.05); const pt=this._ptr; if(pt){ pt.style.transition='none'; pt.style.transform='translateX(-50%) rotate(-14deg)'; requestAnimationFrame(()=>{ pt.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; pt.style.transform='translateX(-50%) rotate(0deg)'; }); } }
+      if(b!==last){ last=b; this.sfx('wheel-tick',.55)||this.tone(1500,.03,'square',.05); const pt=this._ptr; if(pt){ pt.style.transition='none'; pt.style.transform='translateX(-50%) rotate(-14deg)'; requestAnimationFrame(()=>{ pt.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; pt.style.transform='translateX(-50%) rotate(0deg)'; }); } }
       if(p<1) this._raf=requestAnimationFrame(step);
-      else { this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); this._landing=true; setTimeout(()=>{ this.setState({spinning:false,landedIdx:t,landed:P[t]}); this._lt=setTimeout(()=>{ this._landing=false; this.landResult(); },900); },450); } };
+      else { if(!this.sfx('spin-land',.8)){ this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); } this._landing=true; setTimeout(()=>{ this.setState({spinning:false,landedIdx:t,landed:P[t]}); this._lt=setTimeout(()=>{ this._landing=false; this.landResult(); },900); },450); } };
     this._raf=requestAnimationFrame(step); }
   chooseSec(){ return this.state.elimSec||25; }
-  openRes(rv=false){ clearInterval(this._ti); this.setState({resOpen:true,revive:rv,left:this.chooseSec()}); this._ti=setInterval(()=>{ const l=this.state.left-1; if(l<=0){ this.setState({left:0}); if(this.state.revive) this.endRes(); else this.eliminate(this.state.landed,'الوقت'); } else { if(l<=5) this.tone(880,.06,'square',.04); this.setState({left:l}); } },1000); }
+  openRes(rv=false){ clearInterval(this._ti); if(!rv) this.sfx('elim-open',.8); this.setState({resOpen:true,revive:rv,left:this.chooseSec()}); this._ti=setInterval(()=>{ const l=this.state.left-1; if(l<=0){ this.setState({left:0}); if(this.state.revive) this.endRes(); else this.eliminate(this.state.landed,'الوقت'); } else { if(l<=5) this.tone(880,.06,'square',.04); this.setState({left:l}); } },1000); }
   // kind: friend (إنعاش صديق) · manual (الاستريمر) · support (الدعم)
   revive(n,kind='friend'){ const s0=this.state; if(s0.winOpen||!s0.out.includes(n)) return; clearInterval(this._ti); clearTimeout(this._rt);
     const by=kind==='friend'?s0.landed:kind==='manual'?'الاستريمر':null, st=GIFTS.find(x=>x.id===s0.supType);
@@ -666,7 +675,7 @@ class Component extends DCLogic {
     // صاحب البطاقة يملك صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
     const reason=by==='الوقت'?'timeout':by&&by===n?'self':by&&by!=='الاستريمر'?'kill':null;
     const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(n):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
-    if(!(this.state.sound&&actor&&ER.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.tone(220,.45,'sawtooth',.07); this.shut('resOpen');
+    if(!(this.state.sound&&actor&&ER.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.sfx('elim-kick',.9)||this.tone(220,.45,'sawtooth',.07); this.shut('resOpen');
     this.setState(s=>({out:[...s.out.filter(x=>x!==n),n],players:s.players.filter(x=>x!==n),landedIdx:null,sIdx:null,sLanded:false,kicked:n,kickBy:n===s.landed?'الاستريمر':s.landed,kickByStreamer:n===s.landed,kickReason:reason,kickOpen:true,kickRun:(s.kickRun||0)+1}));
     // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
     this._kt=setTimeout(()=>{ this.shut('kickOpen'); setTimeout(()=>this.next(),280); },(actor&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
@@ -712,14 +721,14 @@ class Component extends DCLogic {
     return { gD:d, gCw:Math.min(d*2,Math.max(Math.round(d*CW),Math.floor(W/c))), gCols:c }; }
   spinScroll=()=>{ const s=this.state; const P=this.wheelPlayers(), N=P.length, t=Math.floor(Math.random()*N);
     let cur=s.sIdx??2*N; if(cur>=4*N) cur=2*N+cur%N; const next=(Math.floor(cur/N)+7)*N+t, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle');
+    this.sfx('scroll-spin-start',.7)||this.tone(520,.15,'triangle');
     this.setState({sIdx:cur,sAnim:false,sLanded:false,spinning:true,landedIdx:null},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
     const start=performance.now()+32; let last=cur;
     const nudge=el=>{ if(!el) return; el.style.transition='none'; el.style.transform='scale(.8)'; requestAnimationFrame(()=>{ el.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; el.style.transform='none'; }); };
     const step=now=>{ const p=Math.max(0,Math.min(1,(now-start)/D)), b=Math.round(cur+(next-cur)*(1-Math.pow(1-p,3)));
-      if(b!==last){ last=b; this.tone(1500,.03,'square',.05); nudge(this._spR); nudge(this._spL); }
+      if(b!==last){ last=b; this.sfx('scroll-tick',.8)||this.tone(1500,.03,'square',.05); nudge(this._spR); nudge(this._spL); }
       if(p<1) this._raf=requestAnimationFrame(step);
-      else { this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); this._landing=true; setTimeout(()=>{ this.setState({spinning:false,sAnim:false,sIdx:2*N+t,sLanded:true,landed:P[t]}); this._lt=setTimeout(()=>{ this._landing=false; this.landResult(); },900); },450); } };
+      else { if(!this.sfx('spin-land',.8)){ this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); } this._landing=true; setTimeout(()=>{ this.setState({spinning:false,sAnim:false,sIdx:2*N+t,sLanded:true,landed:P[t]}); this._lt=setTimeout(()=>{ this._landing=false; this.landResult(); },900); },450); } };
     this._raf=requestAnimationFrame(step); }
   scrollVals(){ const s=this.state, P=this.wheelPlayers(), N=P.length, idx=s.sIdx??2*N;
     return { sY:-(idx*112)+326, sTr:s.sAnim?`transform ${s.sDur}ms cubic-bezier(0.215,0.61,0.355,1)`:'none',
