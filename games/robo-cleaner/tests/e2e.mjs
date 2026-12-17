@@ -219,3 +219,21 @@ test('cine: gift during cinematic applied after', async () => {
     await page.waitForFunction(() => __robo.shown > 1000000, null, { timeout: 15000 });
   }, FLOW);
 });
+
+// ---------------------------------------------------------------- شاشة الإعدادات
+test('settings: level chip and restart from level 1', async () => {
+  await withGame(async (page) => {
+    await page.waitForSelector('#levelChip', { state: 'visible', timeout: 20000 });
+    assert.match(await page.textContent('#levelChip'), /الباحة/);
+    await page.click('#restartLvl');
+    assert.equal(await page.isVisible('#levelChip'), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('robo-cleaner-level')), null);
+  }, { page: 'index.html', storage: { 'robo-cleaner-level': { level: 'yard' } } });
+});
+
+test('settings: no level chip without progress', async () => {
+  await withGame(async (page) => {
+    await page.waitForSelector('#page .rs-map, #page section, #foot button', { timeout: 20000 });
+    assert.equal(await page.isVisible('#levelChip'), false);
+  }, { page: 'index.html' });
+});

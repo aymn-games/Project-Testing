@@ -34,6 +34,10 @@
   .chip { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; font: 600 12px "IBM Plex Sans Arabic"; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #a8a3b5; }
   .chip i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
   .chip.on { color: #34d399; background: rgba(52,211,153,.08); border-color: rgba(52,211,153,.3); }
+  .chip.lvl { color: #fbbf24; background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.3); padding-left: 4px; }
+  .chip[hidden] { display: none; }
+  .chip.lvl button { font: 600 12px "IBM Plex Sans Arabic"; height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #e5e1ee; cursor: pointer; }
+  .chip.lvl button:hover { background: rgba(255,255,255,.12); }
   #page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 16px; }
   #page::-webkit-scrollbar { display: none; }
   #foot { flex-shrink: 0; padding: clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px); }
@@ -55,7 +59,7 @@
   <div class="wrap">
     <div class="hero">
       <h1>روبوت التنظيف</h1>
-      <div class="chips"><span class="chip" id="live"><i></i><span>بدون بث — جرّب بالكيبورد</span></span><span class="chip" id="gfxChip"></span></div>
+      <div class="chips"><span class="chip" id="live"><i></i><span>بدون بث — جرّب بالكيبورد</span></span><span class="chip" id="gfxChip"></span><span class="chip lvl" id="levelChip" hidden><i></i><span></span><button id="restartLvl" type="button">ابدأ من الليفل الأول</button></span></div>
       <button id="resume" type="button" hidden>كمّل الجولة المحفوظة · الباقي <b></b></button>
     </div>
     <div id="page" class="rs-page"></div>
@@ -70,6 +74,17 @@
   import { loadCfg, defaultCfg, saveCfg, giftImg, repriceGifts, MAPS } from './robo-config.js';
   import { play, sound } from './robo-sound.js';
   import { runTour } from './robo-tour.js';
+  import { LEVELS, loadLevel, clearLevel } from './robo-levels.js';
+  // الليفل اللي وصله المذيع: «ابدأ اللعب» يكمل منه، والزر يرجّعه لأول ليفل
+  { const lv = loadLevel(), i = LEVELS.findIndex(l => l.id === lv), chip = document.getElementById('levelChip');
+    if (i > 0) {
+      chip.hidden = false; chip.querySelector('span').textContent = 'الليفل ' + (i + 1) + ': ' + LEVELS[i].name;
+      document.getElementById('restartLvl').onclick = () => {
+        clearLevel(); chip.hidden = true;
+        try { localStorage.removeItem('robo-cleaner-save-meta'); } catch (e) {}
+        const r = document.getElementById('resume'); if (r) r.hidden = true;
+      };
+    } }
   // جولة محفوظة من قبل (تحديث أو انقطاع): «ابدأ اللعب» يبدأ جولة جديدة، وزر «كمّل» يرجعها
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('robo-cleaner-save-meta') || 'null'); } catch (e) {}
