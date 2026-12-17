@@ -64,6 +64,50 @@ function buildGrid() {
     for (let dr = -k; dr <= k; dr++) { const rr = r + dr; if (rr < 0 || rr >= H) continue;
       for (let dc = -k; dc <= k; dc++) { const cc = c + dc; if (cc < 0 || cc >= W || dr * dr + dc * dc > k2) continue; grid[rr * W + cc] = 1; } }
   }
+  // 3) الأرضية اللي لاصقة بالرفوف والجدران (أقل من HARD_GAP متر): صعبة توصلها المكنسة، فتنظف لحالها لما تمر المكنسة قريب منها
+  hard = new Uint8Array(N); addT = new Float32Array(N); sweepMark = new Int32Array(N); sweepBuf = new Int32Array(N); sweepStack = new Int32Array(N);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const i = r * W + c; if (grid[i] && hitsCollider(cx(c), cz(r), HARD_GAP)) hard[i] = 1; }
+}
+// -------------------------------------------------------------- التنظيف التلقائي للوساخة الصغيرة
+// (1) الأرضية اللاصقة بالرفوف والجدران تنظف لحالها لما تمر المكنسة جنبها (ما تحتاج تلصق بالرف)
+// (2) أي بقعة وساخة صغيرة لحالها (أصغر من SMALL_CELLS) تختفي تدريجياً، سواء لعب تلقائي أو المذيع يقود
+const HARD_GAP = 0.6, HARD_REACH = 2.4, SMALL_CELLS = 150, FRESH_S = 8;
+let hard = null, addT = null, sweepMark = null, sweepBuf = null, sweepStack = null, sweepGen = 0, sweepT = 0;
+function cleanHardNear(x, z, rad) {
+  const { W, H, RES } = M; let n = 0;
+  const c0 = Math.max(0, Math.floor((x - rad + HX) * RES)), c1 = Math.min(W - 1, Math.floor((x + rad + HX) * RES));
+  const r0 = Math.max(0, Math.floor((z - rad + HZ) * RES)), r1 = Math.min(H - 1, Math.floor((z + rad + HZ) * RES));
+  const now = performance.now() / 1000;
+  for (let r = r0; r <= r1; r++) { const dz = -HZ + (r + .5) / RES - z;
+    for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!hard[i] || grid[i] < 2 || now - addT[i] < FRESH_S) continue;
+      const dx = -HX + (c + .5) / RES - x; if (dx * dx + dz * dz > rad * rad) continue;
+      n += grid[i] - 1; grid[i] = 1; paint(i, r, c); } }
+  if (n) { dirtLeft -= n; M.touch(c0, r0, c1, r1); }
+  return n;
+}
+function sweepSmall() {
+  if (won || !grid || waves.some(w => w.add || w.sweep)) return;   // رش طين شغال أو تنظيف تلقائي لسا ما خلص
+  const { W, H } = M, N = W * H, now = performance.now() / 1000, gen = ++sweepGen;
+  let out = 0, easy = 0;
+  for (let i0 = 0; i0 < N; i0++) {
+    if (grid[i0] < 2 || hard[i0] || sweepMark[i0] === gen) continue;
+    let sp = 0, n = 0, fresh = false; sweepStack[sp++] = i0; sweepMark[i0] = gen;
+    const start = out;
+    while (sp) {
+      const i = sweepStack[--sp]; if (out + n < N) sweepBuf[out + n] = i; n++;
+      if (now - addT[i] < FRESH_S) fresh = true;
+      const c = i % W;
+      const nb = [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < N - W ? i + W : -1];
+      for (const j of nb) if (j >= 0 && grid[j] >= 2 && !hard[j] && sweepMark[j] !== gen) { sweepMark[j] = gen; sweepStack[sp++] = j; }
+    }
+    easy += n;
+    if (n < SMALL_CELLS && !fresh) out = start + n; else out = start;   // البقعة الصغيرة تنضاف للتنظيف، والكبيرة نتجاهلها
+  }
+  // ما بقى إلا وساخة صغيرة ولاصقة بالرفوف (وما فيه تخريب جاي)؟ تنظف كلها عشان ما تعلّق الجولة
+  if (easy === out && pendingDrops === 0) for (let i = 0; i < N; i++) if (hard[i] && grid[i] >= 2 && now - addT[i] >= FRESH_S) sweepBuf[out++] = i;
+  if (!out) return;
+  const cells = sweepBuf.slice(0, out); let left = 0; for (const i of cells) left += grid[i] - 1;
+  waves.push({ cells, pos: 0, left, rate: Math.max(400, left / 1.2), sweep: true });
 }
 const texIdx = (r, c) => ((M.H - 1 - r) * M.W + c) * 2; // صف 0 بالقماشة = z=+HZ
 function paint(i, r, c) {
@@ -341,7 +385,7 @@ function stepBots(dt) {
 }
 function stepWaves(dt) {
   if (!waves.length) return;
-  const { W } = M; let minR = 1e9, maxR = -1, minC = 1e9, maxC = -1, removed = 0;
+  const { W } = M, nowS = performance.now() / 1000; let minR = 1e9, maxR = -1, minC = 1e9, maxC = -1, removed = 0;
   for (let w = waves.length - 1; w >= 0; w--) {
     const wv = waves[w]; let budget = Math.max(1, wv.rate * dt);
     while (budget > 0 && wv.left > 0 && wv.pos < wv.cells.length) {
@@ -349,7 +393,7 @@ function stepWaves(dt) {
       if (wv.add) {           // موجة تخريب: طبقة طين زيادة
         if (!grid[i] || grid[i] > MAX_LAYER) continue;
         const r = (i / W) | 0, c = i - r * W;
-        grid[i]++; paint(i, r, c); budget -= 1; wv.left -= 1; removed -= 1;
+        grid[i]++; paint(i, r, c); budget -= 1; wv.left -= 1; removed -= 1; addT[i] = nowS;
         if (r < minR) minR = r; if (r > maxR) maxR = r; if (c < minC) minC = c; if (c > maxC) maxC = c;
         continue;
       }
@@ -506,63 +550,77 @@ window.roboShare = onShare;   // للتجربة: roboShare({ name })
   if (saved && saved.username && AGP.streamConnector && typeof AGP.streamConnector.connect === 'function') AGP.streamConnector.connect('tiktok', { username: saved.username });
 })();
 
-// -------------------------------------------------------------- اللعب التلقائي: يروح لأقرب وساخة بمسار يتفادى الرفوف
+// -------------------------------------------------------------- اللعب التلقائي: يروح للأماكن اللي فيها وساخة أكثر، بحركة ناعمة
+// كثافة الوساخة لكل خلية تنقّل (نص متر) مجموعة على مربع 2.5م. الهدف = أكثف مكان قريب (مع تفضيل اللي قدّامه)،
+// ويثبت على هدفه لين ينظف أو يلقى مكان أحسن منه بكثير. الوساخة الصغيرة واللاصقة بالرفوف ما تهمه (تنظف لحالها).
 const NR = 2, NW = HX * 2 * NR, NH = HZ * 2 * NR;
-let dist = null, auto = false, navOk = null, dirtyC = null, rawC = null, ban = null, prev = null, queue = null;
-let path = [], pathI = 0, planT = 0, stuckT = 0, stuckX = 0, stuckZ = 0;
+let dist = null, auto = false, navOk = null, mass = null, dens = null, integ = null, ban = null, prev = null, queue = null;
+let path = [], pathI = 0, planT = 0, stuckT = 0, stuckX = 0, stuckZ = 0, tgt = -1, banT = 0;
+const ac = { thr: 0, turn: 0 };   // أوامر اللعب التلقائي بعد التنعيم
 const ncx = (c) => -HX + (c + 0.5) / NR, ncz = (r) => -HZ + (r + 0.5) / NR;
 function buildNav() {
-  const N = NW * NH; dist = new Int32Array(N); navOk = new Uint8Array(N); dirtyC = new Uint8Array(N); rawC = new Uint8Array(N); ban = new Uint8Array(N); prev = new Int32Array(N); queue = new Int32Array(N);
+  const N = NW * NH; dist = new Int32Array(N); navOk = new Uint8Array(N); mass = new Int32Array(N); dens = new Float32Array(N); integ = new Int32Array((NW + 1) * (NH + 1)); ban = new Uint8Array(N); prev = new Int32Array(N); queue = new Int32Array(N);
   for (let r = 0; r < NH; r++) for (let c = 0; c < NW; c++) navOk[r * NW + c] = hitsCollider(ncx(c), ncz(r), RADIUS + 0.08) ? 0 : 1;
 }
+const DENS_R = 2, MIN_DENS = 40;   // نصف عرض مربع الكثافة (بخلايا التنقّل)، وأقل كثافة تستاهل يروح لها
 function plan() {
-  path = []; pathI = 0; planT = 0.8;
+  planT = 1.2;
   const { W, H, RES } = M, F = RES / NR;
-  rawC.fill(0);
-  for (let r = 0; r < H; r++) { const ro = ((r / F) | 0) * NW, rw = r * W; for (let c = 0; c < W; c++) if (grid[rw + c] >= 2) rawC[ro + ((c / F) | 0)] = 1; }
-  dirtyC.fill(0);
-  for (let r = 0; r < NH; r++) for (let c = 0; c < NW; c++) { if (!rawC[r * NW + c]) continue;
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < NH && cc >= 0 && cc < NW) dirtyC[rr * NW + cc] = 1; } }
+  mass.fill(0);
+  for (let r = 0; r < H; r++) { const ro = ((r / F) | 0) * NW, rw = r * W; for (let c = 0; c < W; c++) { const i = rw + c; if (grid[i] >= 2 && !hard[i]) mass[ro + ((c / F) | 0)] += grid[i] - 1; } }
+  // مجموع الكثافة على مربع حول كل خلية (صورة تراكمية)
+  const IW = NW + 1;
+  for (let r = 0; r < NH; r++) { let row = 0; for (let c = 0; c < NW; c++) { row += mass[r * NW + c]; integ[(r + 1) * IW + c + 1] = integ[r * IW + c + 1] + row; } }
+  for (let r = 0; r < NH; r++) { const ra = Math.max(0, r - DENS_R), rb = Math.min(NH, r + DENS_R + 1);
+    for (let c = 0; c < NW; c++) { const ca = Math.max(0, c - DENS_R), cb = Math.min(NW, c + DENS_R + 1);
+      dens[r * NW + c] = integ[rb * IW + cb] - integ[ra * IW + cb] - integ[rb * IW + ca] + integ[ra * IW + ca]; } }
   const c0 = Math.max(0, Math.min(NW - 1, Math.floor((S.x + HX) * NR))), r0 = Math.max(0, Math.min(NH - 1, Math.floor((S.z + HZ) * NR)));
   let s = r0 * NW + c0;
   if (!navOk[s]) { let best = -1, bd = 1e9;
     for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r0 + dr, cc = c0 + dc; if (rr < 0 || rr >= NH || cc < 0 || cc >= NW || !navOk[rr * NW + cc]) continue; const d = dr * dr + dc * dc; if (d < bd) { bd = d; best = rr * NW + cc; } }
-    if (best < 0) return; s = best; }
+    if (best < 0) { path = []; return; } s = best; }
+  // كل الأماكن اللي يوصلها (بدون ما يدخل بالرفوف)
+  prev.fill(-1); prev[s] = s; dist[s] = 0; let h = 0, t = 0; queue[t++] = s;
+  while (h < t) { const i = queue[h++], c = i % NW, r = (i - c) / NW;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue;
+      const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= NH || cc < 0 || cc >= NW) continue;
+      const j = rr * NW + cc; if (prev[j] >= 0 || !navOk[j]) continue;
+      if (dr && dc && (!navOk[r * NW + cc] || !navOk[rr * NW + c])) continue;
+      prev[j] = i; dist[j] = dist[i] + 1; queue[t++] = j; } }
   const hx = Math.sin(S.yaw), hz = Math.cos(S.yaw);
-  for (let pass = 0; pass < 2; pass++) {
-    prev.fill(-1); prev[s] = s; dist[s] = 0; let h = 0, t = 0, found = -1, best = Infinity, limit = Infinity; queue[t++] = s;
-    while (h < t) { const i = queue[h++];
-      if (dist[i] > limit) break;
-      if (dirtyC[i] && !ban[i]) { if (i === s) ban[i] = 1; else {
-        // نفضّل الوساخة اللي قدّامه عشان يكمل بخط مستقيم بدل ما يلف ويرجع
-        if (limit === Infinity) limit = dist[i] + 10;
-        const ic = i % NW, dx = ncx(ic) - S.x, dz = ncz((i - ic) / NW) - S.z, L = Math.hypot(dx, dz) || 1;
-        const sc = dist[i] + (1 - (dx * hx + dz * hz) / L) * 6;
-        if (sc < best) { best = sc; found = i; } } }
-      const c = i % NW, r = (i - c) / NW;
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue;
-        const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= NH || cc < 0 || cc >= NW) continue;
-        const j = rr * NW + cc; if (prev[j] >= 0 || !navOk[j]) continue;
-        if (dr && dc && (!navOk[r * NW + cc] || !navOk[rr * NW + c])) continue;
-        prev[j] = i; dist[j] = dist[i] + 1; queue[t++] = j; } }
-    if (found >= 0) { for (let i = found; i !== s; i = prev[i]) path.push(i); path.reverse(); return; }
-    ban.fill(0);
-  }
+  const score = (j) => { const jc = j % NW, dx = ncx(jc) - S.x, dz = ncz((j - jc) / NW) - S.z, L = Math.hypot(dx, dz) || 1;
+    const f = 0.5 + 0.5 * (dx * hx + dz * hz) / L;
+    return dens[j] / (dist[j] / NR + 4) * (0.3 + f * f); };   // كثافة أعلى، أقرب، وقدّامه أحسن بكثير من جنبه أو وراه (يمشي خطوط مستقيمة)
+  let best = -1, bs = 0;
+  for (let k = 0; k < t; k++) { const j = queue[k]; if (dist[j] < 6 || ban[j] || dens[j] < MIN_DENS || !mass[j]) continue; const sc = score(j); if (sc > bs) { bs = sc; best = j; } }
+  // يثبت على هدفه الحالي إلا لو لقى مكان أحسن منه بوضوح (عشان ما يتردد يمين ويسار)
+  if (tgt >= 0 && prev[tgt] >= 0 && dist[tgt] >= 2 && !ban[tgt] && mass[tgt] && dens[tgt] >= MIN_DENS && best >= 0 && bs < score(tgt) * 2) best = tgt;
+  tgt = best; path = []; pathI = 0;
+  if (best >= 0) { for (let i = best; i !== s; i = prev[i]) path.push(i); path.reverse(); }
 }
 function autoDrive(dt) {
-  planT -= dt; stuckT += dt;
-  if (stuckT > 1.2) { if (path.length && Math.hypot(S.x - stuckX, S.z - stuckZ) < 0.15) { ban[path[path.length - 1]] = 1; planT = 0; } stuckT = 0; stuckX = S.x; stuckZ = S.z; }
-  while (pathI < path.length && Math.hypot(ncx(path[pathI] % NW) - S.x, ncz((path[pathI] / NW) | 0) - S.z) < 0.4) pathI++;
-  if (path.length && pathI >= path.length) { ban[path[path.length - 1]] = 1; path = []; planT = 0; }
+  planT -= dt; stuckT += dt; banT -= dt;
+  if (banT <= 0) { ban.fill(0); banT = 20; }
+  if (stuckT > 1.5) { if (tgt >= 0 && Math.hypot(S.x - stuckX, S.z - stuckZ) < 0.25) { ban[tgt] = 1; tgt = -1; planT = 0; } stuckT = 0; stuckX = S.x; stuckZ = S.z; }
+  while (pathI < path.length && Math.hypot(ncx(path[pathI] % NW) - S.x, ncz((path[pathI] / NW) | 0) - S.z) < 0.6) pathI++;
+  if (path.length && pathI >= path.length) { planT = 0; }
   if (planT <= 0) plan();
-  if (pathI >= path.length) return { thr: 0.5, turn: 0.8 };   // ما لقى مسار: يكمل يلف بدل ما يوقف
-  // يقصد أبعد نقطة بالمسار يشوفها بخط مستقيم بدون رف بالنص
-  let tgt = pathI;
-  for (let k = Math.min(path.length - 1, pathI + 24); k > pathI; k--) { const q = path[k]; if (los(S.x, S.z, ncx(q % NW), ncz((q / NW) | 0))) { tgt = k; break; } }
-  const wp = path[tgt], tx = ncx(wp % NW), tz = ncz((wp / NW) | 0);
-  let err = Math.atan2(tx - S.x, tz - S.z) - S.yaw; err = Math.atan2(Math.sin(err), Math.cos(err));
-  const a = Math.abs(err);
-  return { thr: a < 0.35 ? 1 : a < 0.9 ? 0.7 : 0.4, turn: Math.max(-1, Math.min(1, err * 2.5)) };   // ما يوقف أبداً: يخفف ويلف
+  let thr = 0, turn = 0;
+  if (pathI < path.length) {
+    // يقصد أبعد نقطة بالمسار يشوفها بخط مستقيم بدون رف بالنص (يقص الزوايا بدل ما يمشي درج)
+    let k2 = pathI;
+    for (let k = Math.min(path.length - 1, pathI + 30); k > pathI; k--) { const q = path[k]; if (los(S.x, S.z, ncx(q % NW), ncz((q / NW) | 0))) { k2 = k; break; } }
+    const wp = path[k2], tx = ncx(wp % NW), tz = ncz((wp / NW) | 0);
+    let err = Math.atan2(tx - S.x, tz - S.z) - S.yaw; err = Math.atan2(Math.sin(err), Math.cos(err));
+    const a = Math.abs(err);
+    // لف مع تخميد (يطرح سرعة اللف الحالية) عشان ما يتمايل يمين ويسار حول خط المسار
+    turn = Math.max(-0.8, Math.min(0.8, err * 1.1 - (S.w / TURN) * 0.7));
+    thr = a > 1.6 ? 0.22 : 0.3 + 0.48 * Math.max(0, Math.cos(err));   // يخفف مع اللفة بدل ما يوقف ويدور حول نفسه
+  }
+  // تنعيم: السرعة واللف يتغيرون بالتدريج
+  ac.thr += (thr - ac.thr) * (1 - Math.exp(-dt * 3));
+  ac.turn += (turn - ac.turn) * (1 - Math.exp(-dt * 14));
+  return { thr: ac.thr, turn: ac.turn };
 }
 function los(x0, z0, x1, z1) {
   const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d * NR * 3));
@@ -578,7 +636,7 @@ function setView(n) {
   store.setView(n);
   $('camBtn').textContent = 'المنظور: ' + VIEWS[store.view];
 }
-function setAuto(on) { auto = on; const b = $('autoBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); path = []; planT = 0; }
+function setAuto(on) { auto = on; const b = $('autoBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); path = []; planT = 0; tgt = -1; ac.thr = ac.turn = 0; }
 
 
 // -------------------------------------------------------------- حفظ الجولة (تحديث الصفحة / انقطاع النت / إغلاق بالغلط)
@@ -698,7 +756,7 @@ function start() {
   won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
   Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
   waves.length = 0; round++;
-  if (ban) ban.fill(0); path = []; planT = 0;
+  if (ban) ban.fill(0); path = []; planT = 0; tgt = -1;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
   credit = 0; dirtyAll(); shown = -1; hud(true);
   store.snapCamera();
@@ -749,6 +807,8 @@ function tick(dt) {
     S.x = nx; S.z = nz;
     if (!won) cleaned += cleanAt(S.x, S.z, CLEAN_R);
   }
+  if (!won) cleaned += cleanHardNear(S.x, S.z, HARD_REACH);
+  sweepT -= dt; if (sweepT <= 0) { sweepT = 1; sweepSmall(); }
   if (hit && sp > 2.5 && !auto) { store.bump(0.06); S.v *= 0.5; }
   vacuum(Math.min(1, sp / MAX_V), cleaned > 0, !won && !paused);
   if (cleaned) { store.puff(S.x + Math.sin(S.yaw) * 0.3, S.z + Math.cos(S.yaw) * 0.3, Math.min(5, 1 + cleaned / 15), 0.55); hud(); }
