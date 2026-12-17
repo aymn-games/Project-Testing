@@ -949,6 +949,14 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
 // قائمتي المساعدين والمخرّبين مرنة: ضغطة عليها = تعديل، تتمدد بالعرض والارتفاع (الحافة الجانبية، الحافة تحت، أو الزاوية)،
 // والصفوف والخط والصور تتناسب مع الحجم فما يختفي ولا صف. ✕ (أو Esc) يثبّتها، والحجم ينحفظ بالمتصفح.
 (() => {
+  // التبويبين بنفس الطول: الأقصر (عادة المخرّبين) يتمدد لطول الثاني وصفوفه تتوزع عليه، إلا لو المذيع غيّر حجم واحد منهم بإيده
+  const matchSides = () => {
+    const els = ['helpers', 'saboteurs'].map($).filter(Boolean); if (els.length < 2) return;
+    els.forEach((el) => { el.style.minHeight = ''; el.classList.remove('matched'); });
+    if (els.some((el) => el.classList.contains('sized'))) return;
+    const h = Math.max(...els.map((el) => el.getBoundingClientRect().height));
+    els.forEach((el) => { if (el.getBoundingClientRect().height < h - 1) { el.style.minHeight = h + 'px'; el.classList.add('matched'); } });
+  };
   const KEY = 'robo-side-size', ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
@@ -1006,9 +1014,9 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
       const L = lim();
       st.w = Math.round(Math.min(L.wMax, Math.max(L.wMin, w))); st.h = Math.round(Math.min(L.hMax, Math.max(L.hMin, h)));
       el.classList.add('sized'); el.style.setProperty('--w', st.w + 'px'); el.style.setProperty('--h', st.h + 'px');
-      fit(); cancelAnimationFrame(refit); refit = requestAnimationFrame(fit);   // مرة ثانية بعد ما يستقر التخطيط
+      fit(); matchSides(); cancelAnimationFrame(refit); refit = requestAnimationFrame(fit);   // مرة ثانية بعد ما يستقر التخطيط
     }
-    const refresh = () => { if (st.w && st.h) setSize(st.w, st.h); else fit(); };
+    const refresh = () => { if (st.w && st.h) setSize(st.w, st.h); else fit(); matchSides(); };
     requestAnimationFrame(refresh);
     new MutationObserver(refresh).observe(ul, { childList: true });   // القائمة تتغير من الإعدادات
     addEventListener('resize', refresh);

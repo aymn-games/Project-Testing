@@ -114,6 +114,10 @@
   .side .sz-h.e::after { width: 6px; height: 44px; } .side .sz-h.s::after { width: 44px; height: 6px; }
   .side.editing .sz-tip { display: block; position: absolute; top: calc(100% + 20px); left: 0; right: 0; font-size: 11px; color: #fff; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none; }
   /* بعد ما يتعدّل الحجم: الصفوف تتوزع على الارتفاع، والخط والصور تكبر وتصغر معها */
+  /* التبويب الأقصر ياخذ طول الثاني: الصفوف تتوزع على الطول بدل فراغ تحت */
+  .side.matched { display: flex; flex-direction: column; }
+  .side.matched ul { flex: 1; }
+  .side.matched li { flex: 1 1 0; }
   .side.sized { width: var(--w); height: var(--h); max-height: none; display: flex; flex-direction: column; box-sizing: border-box; }
   .side.sized h2 { flex: none; font-size: var(--hs); margin-bottom: calc(var(--fs) * .45); padding-bottom: calc(var(--fs) * .35); }
   .side.sized ul { flex: 1; min-height: 0; gap: var(--gap); }
