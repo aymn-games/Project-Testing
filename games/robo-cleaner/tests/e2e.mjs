@@ -113,3 +113,14 @@ test('supermarket still works', async () => {
     assert.ok(x >= -36 && x <= 36 && z >= -24 && z <= 24, `pos ${x},${z}`);
   });
 });
+
+test('yard: leaves scattered, sucked, capped on low tier', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => __robo.startLevel('yard'));
+    const n0 = await page.evaluate(() => __robo.store.yard.leaves.count());
+    assert.ok(n0 > 300 && n0 <= 600, `leaves ${n0}`);
+    await page.keyboard.down('ArrowUp'); await wait(2000); await page.keyboard.up('ArrowUp');
+    const n1 = await page.evaluate(() => __robo.store.yard.leaves.count());
+    assert.ok(n1 < n0, `${n1} < ${n0}`);
+  });
+});

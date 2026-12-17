@@ -4,6 +4,7 @@
 // كل هدية من المشاهدين = تخريب: سطل طين يطيح ويوسّخ جزء من المحل ويزيد العدّاد.
 import { mountStore } from './store3d.js';
 import { levelLayout } from './robo-levels.js';
+import { LEAF_CAP } from './yard3d.js';
 import { mountSettings } from './robo-settings.js';
 import { giftImg, defaultCfg, loadCfg, repriceGifts, saveCfg as storeCfg } from './robo-config.js';
 import { play, vacuum, sound } from './robo-sound.js';
@@ -247,7 +248,7 @@ function dirtAdd(amount, who, label, img = '', opt = {}) {
       R *= 2;
     }
     mine = cells;
-    if (cells.length) { mineW = { cells, pos: 0, left: cells.length, rate: cells.length / 0.8, add: true }; waves.push(mineW); }
+    if (cells.length) { mineW = { cells, pos: 0, left: cells.length, rate: cells.length / 0.8, add: true }; waves.push(mineW); const lv = leaves(); if (lv) lv.addAt(cells, M); }
   });
   tagFollow({ get x() { return p.x; }, get z() { return p.z; }, y: size * 1.0 + 0.15, until: () => { const end = (() => {
     if (won || rnd !== round) return true;
@@ -713,7 +714,7 @@ async function restoreRound() {
     const { W, H } = M;
     grid.set(sv.grid);
     for (let r = 0, i = 0; r < H; r++) for (let c = 0; c < W; c++, i++) paint(i, r, c);
-    M.touch();
+    M.touch(); resetLeaves();
     baseCells = sv.baseCells || 1; unit = cfg.startCount / baseCells;
     dirtLeft = 0; for (let i = 0; i < grid.length; i++) if (grid[i] >= 2) dirtLeft += grid[i] - 1;
     credit = Math.max(0, Number(sv.credit) || 0);
@@ -757,6 +758,13 @@ $('pauseBtn').onclick = (e) => { setPause(!paused); e.currentTarget.blur(); };
 // يبدّل الليفل النشط: المشهد (القناع والتصادم والكاميرا)، وشبكة الوساخة والتنقّل.
 // الشبكة الثابتة لكل ليفل تنبني مرة وحدة وتنحفظ، عشان الرجوع لليفل يكون سريع.
 const gridCache = {};
+// أوراق الشجر: بالباحة بس
+const leaves = () => (level === 'yard' && store && store.yard ? store.yard.leaves : null);
+function resetLeaves() {
+  if (!store || !store.yard) return;
+  const lv = leaves();
+  if (lv) lv.scatter(grid, M, LEAF_CAP[Math.max(0, store.quality.tier)]); else store.yard.leaves.clear();
+}
 function startLevel(id, { fresh = true } = {}) {
   level = id; B = levelLayout(id);
   store.setLevel(id); M = store.mask;
@@ -777,7 +785,7 @@ function start() {
   waves.length = 0; round++;
   if (ban) ban.fill(0); path = []; planT = 0; tgt = -1;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
-  credit = 0; dirtyAll(); shown = -1; hud(true);
+  credit = 0; dirtyAll(); resetLeaves(); shown = -1; hud(true);
   store.snapCamera();
   startedAt = Date.now(); roundId = startedAt.toString(36) + Math.random().toString(36).slice(2, 6);
   mileMark = -1;
@@ -832,6 +840,7 @@ function tick(dt) {
   vacuum(Math.min(1, sp / MAX_V), cleaned > 0, !won && !paused);
   if (cleaned) { store.puff(S.x + Math.sin(S.yaw) * 0.3, S.z + Math.cos(S.yaw) * 0.3, Math.min(5, 1 + cleaned / 15), 0.55); hud(); }
   stepWaves(dt);
+  { const lv = leaves(); if (lv) lv.update(dt, grid, S); }
   stepBots(dt);
   stepTags();
   hud();   // كل فريم: آخر تنظيف ما يضيع بسبب حد التحديث (60ms) ويعلق العدّاد فوق الصفر

@@ -3,6 +3,7 @@
 // منطق اللعب (الحركة، التصادم، عدّ الوساخة، الهدايا) في robo-game.js.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mountYard } from './yard3d.js';
 import { HX, HZ, START, START_YAW, buildLayout, rng, CATS, LEVELS, levelLayout } from './robo-levels.js';
 export { HX, HZ, START, buildLayout };
 
@@ -229,6 +230,7 @@ export function mountStore(el, opts = {}) {
       } };
     return layer;
   }
+  const YARD_LAYOUT = levelLayout('yard');
   const layers = {};
   for (const lv of LEVELS) { const lay = lv.id === 'supermarket' ? Object.assign(levelLayout('supermarket'), L) : levelLayout(lv.id); layers[lv.id] = makeDirtLayer(lay, lv.id === 'yard' ? grimeTex('#5b4b39', 13) : grimeTex()); }
   let active = layers.supermarket;
@@ -350,7 +352,7 @@ export function mountStore(el, opts = {}) {
     trees.forEach(([x, z], i) => { M4.compose(V.set(x, 1.3, z), Q0, S3.set(1, 1, 1)); trunk.setMatrixAt(i, M4); M4.compose(V.set(x, 3.6, z), Q0, S3.set(1, 0.85 + (i % 3) * 0.1, 1)); crown.setMatrixAt(i, M4); crown.setColorAt(i, new THREE.Color(0x4f8a3c).offsetHSL((i % 5 - 2) * 0.01, 0, (i % 4 - 1.5) * 0.04)); });
     trunk.castShadow = crown.castShadow = true; outside.add(trunk, crown);
     const cars = [], carCols = [0xffffff, 0x1d1f24, 0xb8bec6, 0xa11c1c, 0x1f4e8c, 0xe8e1d0];
-    for (let x = -HX + 2; x <= HX - 2; x += 3.1) { if (Rb() < 0.45) cars.push([x, HZ + 14, 0]); if (Rb() < 0.45) cars.push([x, HZ + 21, Math.PI]); }
+    cars.push(...YARD_LAYOUT.cars);   // مواقف قدّام المحل = عوائق الباحة (الليفل 2)
     for (let z = -HZ + 3; z <= HZ - 3; z += 3.1) { if (Rb() < 0.4) cars.push([-HX - 14, z, Math.PI / 2]); if (Rb() < 0.4) cars.push([HX + 14, z, -Math.PI / 2]); }
     const carBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.75, 4.3), new THREE.MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }), cars.length);
     const carTop = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 0.6, 2.3), new THREE.MeshStandardMaterial({ color: 0x1b2530, roughness: 0.1, metalness: 0.6 }), cars.length);
@@ -1075,5 +1077,6 @@ export function mountStore(el, opts = {}) {
       Object.values(LOD).flat().forEach(g => g.dispose()); envRT.dispose(); r.dispose(); r.domElement.remove();
     },
   };
+  api.yard = mountYard(api, YARD_LAYOUT);
   return api;
 }
