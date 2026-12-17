@@ -73,3 +73,43 @@ test('store switches level', async () => {
     assert.deepEqual(r, { W: 880, H: 256, lv: 'yard', smW: 720 });
   });
 });
+
+test('yard: start level resets counter', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => __robo.startLevel('yard'));
+    const r = await page.evaluate(() => ({ shown: __robo.shown, lv: __robo.level, x: __robo.S.x, z: __robo.S.z }));
+    assert.deepEqual(r, { shown: 1000000, lv: 'yard', x: 20, z: 27 });
+  });
+});
+
+test('yard: driving cleans', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => __robo.startLevel('yard'));
+    const before = await page.evaluate(() => __robo.shown);
+    await page.keyboard.down('ArrowUp'); await wait(1500); await page.keyboard.up('ArrowUp');
+    const r = await page.evaluate(() => ({ shown: __robo.shown, z: __robo.S.z }));
+    assert.ok(r.shown < before, `shown ${r.shown} < ${before}`);
+    assert.ok(r.z > 24.4 && r.z < 50, `z ${r.z}`);
+  });
+});
+
+test('yard: auto play moves', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => __robo.startLevel('yard'));
+    const a = await page.evaluate(() => ({ x: __robo.S.x, z: __robo.S.z, shown: __robo.shown }));
+    await page.keyboard.press('KeyT'); await wait(6000);
+    const b = await page.evaluate(() => ({ x: __robo.S.x, z: __robo.S.z, shown: __robo.shown }));
+    assert.ok(Math.hypot(b.x - a.x, b.z - a.z) > 5, `moved ${JSON.stringify([a, b])}`);
+    assert.ok(b.shown < a.shown);
+  });
+});
+
+test('supermarket still works', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => { __robo.startLevel('yard'); __robo.startLevel('supermarket'); });
+    assert.equal(await page.evaluate(() => __robo.shown), 1000000);
+    await page.keyboard.down('ArrowUp'); await wait(3000); await page.keyboard.up('ArrowUp');
+    const x = await page.evaluate(() => __robo.S.x), z = await page.evaluate(() => __robo.S.z);
+    assert.ok(x >= -36 && x <= 36 && z >= -24 && z <= 24, `pos ${x},${z}`);
+  });
+});

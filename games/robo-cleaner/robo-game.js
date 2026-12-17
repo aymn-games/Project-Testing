@@ -2,7 +2,8 @@
 // أرضية السوبر ماركت كلها مغطاة وساخة بنية. المذيع يقود الروبوت من كاميرا علوية،
 // وأي مكان يمر عليه ينشفط فوراً. العدّاد DIRT LEFT = كمية الوساخة الباقية.
 // كل هدية من المشاهدين = تخريب: سطل طين يطيح ويوسّخ جزء من المحل ويزيد العدّاد.
-import { mountStore, buildLayout, HX, HZ, START } from './store3d.js';
+import { mountStore } from './store3d.js';
+import { levelLayout } from './robo-levels.js';
 import { mountSettings } from './robo-settings.js';
 import { giftImg, defaultCfg, loadCfg, repriceGifts, saveCfg as storeCfg } from './robo-config.js';
 import { play, vacuum, sound } from './robo-sound.js';
@@ -16,7 +17,8 @@ const MAX_V = 8.0;         // السرعة (متر/ث)
 const TURN = 3.6;          // سرعة اللف (راديان/ث)
 const NAMES = ['أبو فهد', 'نوره', 'سلطان', 'ريم', 'خالد', 'جود', 'تركي', 'لمى', 'عبدالله', 'سارة', 'ماجد', 'هيا'];
 
-const LAYOUT = buildLayout();
+// الليفل النشط: حدوده وعوائقه ونقطة بدايته (السوبر ماركت أو الباحة)
+let level = 'supermarket', B = levelLayout(level);
 let round = 0;   // رقم الجولة: صور المخرّبين تختفي مع جولة جديدة
 let store = null, M = null, grid = null, dirtLeft = 0, won = false, startedAt = 0;
 // العدّاد يبدأ من مليون بالضبط: كل خلية وسخة = (مليون ÷ عدد خلايا الأرضية) نقطة
@@ -26,7 +28,7 @@ const shownCount = (cells) => Math.round(cells * unit);
 // أي تخريب بعدها ياكل من الرصيد أول، وما ينرش طين إلا اللي زاد عليه. (بالخلايا مثل dirtLeft)
 let credit = 0;
 const leftCells = () => dirtLeft - credit;   // الرقم اللي يطلع بالعدّاد
-const S = { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 };
+const S = { x: B.start.x, z: B.start.z, yaw: B.startYaw, v: 0, w: 0, vx: 0, vz: 0 };
 const keys = new Set();
 const joy = { x: 0, y: 0 };
 
@@ -34,8 +36,9 @@ const joy = { x: 0, y: 0 };
 // grid: 0 = مكان ما يوصله الروبوت (تحت الرفوف…)، 1 = نظيف، 2..(1+MAX_LAYER) = وسخ بعدد طبقات
 // DIRT LEFT = مجموع الطبقات. الشفط يشيل كل الطبقات فوراً، والهدية تزيد طبقة على أي أرضية.
 function hitsCollider(x, z, rad) {
-  if (x < -HX + rad || x > HX - rad || z < -HZ + rad || z > HZ - rad) return true;
-  for (const c of LAYOUT.colliders) {
+  const b = B.bounds;
+  if (x < b.x0 + rad || x > b.x1 - rad || z < b.z0 + rad || z > b.z1 - rad) return true;
+  for (const c of B.colliders) {
     const dx = x - Math.max(c.x0, Math.min(c.x1, x)), dz = z - Math.max(c.z0, Math.min(c.z1, z));
     if (dx * dx + dz * dz < rad * rad) return true;
   }
@@ -43,11 +46,11 @@ function hitsCollider(x, z, rad) {
 }
 function buildGrid() {
   const { W, H, RES } = M, N = W * H;
-  const cx = (c) => -HX + (c + 0.5) / RES, cz = (r) => -HZ + (r + 0.5) / RES;
+  const cx = (c) => B.bounds.x0 + (c + 0.5) / RES, cz = (r) => B.bounds.z0 + (r + 0.5) / RES;
   // 1) الأماكن اللي يقدر مركز الروبوت يوقف فيها، ومتصلة بنقطة البداية
   const ok = new Uint8Array(N);
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) ok[r * W + c] = hitsCollider(cx(c), cz(r), RADIUS + 0.02) ? 0 : 1;
-  const reach = new Uint8Array(N), stack = [Math.floor((START.z + HZ) * RES) * W + Math.floor((START.x + HX) * RES)];
+  const reach = new Uint8Array(N), stack = [Math.floor((B.start.z - B.bounds.z0) * RES) * W + Math.floor((B.start.x - B.bounds.x0) * RES)];
   while (stack.length) {
     const i = stack.pop(); if (reach[i] || !ok[i]) continue; reach[i] = 1;
     const c = i % W, r = (i - c) / W;
@@ -75,12 +78,12 @@ const HARD_GAP = 0.6, HARD_REACH = 2.4, SMALL_CELLS = 150, FRESH_S = 8;
 let hard = null, addT = null, sweepMark = null, sweepBuf = null, sweepStack = null, sweepGen = 0, sweepT = 0;
 function cleanHardNear(x, z, rad) {
   const { W, H, RES } = M; let n = 0;
-  const c0 = Math.max(0, Math.floor((x - rad + HX) * RES)), c1 = Math.min(W - 1, Math.floor((x + rad + HX) * RES));
-  const r0 = Math.max(0, Math.floor((z - rad + HZ) * RES)), r1 = Math.min(H - 1, Math.floor((z + rad + HZ) * RES));
+  const c0 = Math.max(0, Math.floor((x - rad - B.bounds.x0) * RES)), c1 = Math.min(W - 1, Math.floor((x + rad - B.bounds.x0) * RES));
+  const r0 = Math.max(0, Math.floor((z - rad - B.bounds.z0) * RES)), r1 = Math.min(H - 1, Math.floor((z + rad - B.bounds.z0) * RES));
   const now = performance.now() / 1000;
-  for (let r = r0; r <= r1; r++) { const dz = -HZ + (r + .5) / RES - z;
+  for (let r = r0; r <= r1; r++) { const dz = B.bounds.z0 + (r + .5) / RES - z;
     for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!hard[i] || grid[i] < 2 || now - addT[i] < FRESH_S) continue;
-      const dx = -HX + (c + .5) / RES - x; if (dx * dx + dz * dz > rad * rad) continue;
+      const dx = B.bounds.x0 + (c + .5) / RES - x; if (dx * dx + dz * dz > rad * rad) continue;
       n += grid[i] - 1; grid[i] = 1; paint(i, r, c); } }
   if (n) { dirtLeft -= n; M.touch(c0, r0, c1, r1); }
   return n;
@@ -109,7 +112,7 @@ function sweepSmall() {
   const cells = sweepBuf.slice(0, out); let left = 0; for (const i of cells) left += grid[i] - 1;
   waves.push({ cells, pos: 0, left, rate: Math.max(400, left / 1.2), sweep: true });
 }
-const texIdx = (r, c) => ((M.H - 1 - r) * M.W + c) * 2; // صف 0 بالقماشة = z=+HZ
+const texIdx = (r, c) => ((M.H - 1 - r) * M.W + c) * 2; // صف 0 بالقماشة = z1 (حافة الليفل البعيدة)
 function paint(i, r, c) {
   const t = texIdx(r, c), lv = grid[i] - 1;
   if (lv <= 0) { M.data[t] = 0; M.data[t + 1] = 0; return; }
@@ -138,7 +141,7 @@ function dirtyAll() {
     paint(i, r, c);
   }
   // مكان الروبوت بالبداية نظيف من الأول: عشان العدّاد يبدأ من الرقم بالضبط (مليون) وما ينقص قبل ما يتحرك
-  { const r0 = Math.ceil(CLEAN_R * RES) + 1, c0 = Math.floor((S.x + HX) * RES), q0 = Math.floor((S.z + HZ) * RES);
+  { const r0 = Math.ceil(CLEAN_R * RES) + 1, c0 = Math.floor((S.x - B.bounds.x0) * RES), q0 = Math.floor((S.z - B.bounds.z0) * RES);
     for (let r = q0 - r0; r <= q0 + r0; r++) for (let c = c0 - r0; c <= c0 + r0; c++) {
       if (r < 0 || r >= H || c < 0 || c >= W || (r - q0) ** 2 + (c - c0) ** 2 > r0 * r0) continue;
       const i = r * W + c; if (grid[i] >= 2) { dirtLeft -= grid[i] - 1; grid[i] = 1; paint(i, r, c); } } }
@@ -149,10 +152,10 @@ function dirtyAll() {
 function cleanAt(x, z, rad) {
   const { W, H, RES } = M; let n = 0, touched = false;
   const R2 = rad + 1 / RES; // حلقة رفيعة حول الدائرة: تنعيم بصري للحافة (anti-alias)
-  const c0 = Math.max(0, Math.floor((x - R2 + HX) * RES)), c1 = Math.min(W - 1, Math.floor((x + R2 + HX) * RES));
-  const r0 = Math.max(0, Math.floor((z - R2 + HZ) * RES)), r1 = Math.min(H - 1, Math.floor((z + R2 + HZ) * RES));
-  for (let r = r0; r <= r1; r++) { const dz = -HZ + (r + .5) / RES - z;
-    for (let c = c0; c <= c1; c++) { const i = r * W + c; if (grid[i] < 2) continue; const dx = -HX + (c + .5) / RES - x;
+  const c0 = Math.max(0, Math.floor((x - R2 - B.bounds.x0) * RES)), c1 = Math.min(W - 1, Math.floor((x + R2 - B.bounds.x0) * RES));
+  const r0 = Math.max(0, Math.floor((z - R2 - B.bounds.z0) * RES)), r1 = Math.min(H - 1, Math.floor((z + R2 - B.bounds.z0) * RES));
+  for (let r = r0; r <= r1; r++) { const dz = B.bounds.z0 + (r + .5) / RES - z;
+    for (let c = c0; c <= c1; c++) { const i = r * W + c; if (grid[i] < 2) continue; const dx = B.bounds.x0 + (c + .5) / RES - x;
       const d2 = dx * dx + dz * dz;
       if (d2 <= rad * rad) { n += grid[i] - 1; grid[i] = 1; paint(i, r, c); }
       else if (d2 < R2 * R2) { // الخلية لسا وسخة بالعدّاد، بس نخفّف شفافيتها حسب قربها من الحافة
@@ -216,7 +219,7 @@ function dirtAdd(amount, who, label, img = '', opt = {}) {
     if (won) return;
     if (!real) { mine = new Int32Array(0); play('splat', { gap: 120, vol: 0.5, jitter: 0.12 }); return; }
     play('splat', { gap: 120, vol: 1, jitter: 0.12 }); play('flush', { gap: 400, vol: 0.55 });
-    const c0x = Math.floor((p.x + HX) * RES), c0z = Math.floor((p.z + HZ) * RES);
+    const c0x = Math.floor((p.x - B.bounds.x0) * RES), c0z = Math.floor((p.z - B.bounds.z0) * RES);
     const ph = [0, 0, 0, 0].map(() => Math.random() * 7);
     // قطرات حول البقعة: كل وحدة دائرة صغيرة على مسافة 1.2–2.3 من نصف القطر
     const drops = []; for (let j = 0; j < 14; j++) { const a = Math.random() * 7, d = Rt * (1.15 + Math.random() * 1.1); drops.push(c0x + Math.cos(a) * d, c0z + Math.sin(a) * d, Rt / Math.max(1, Rt * (0.08 + Math.random() * 0.16))); }
@@ -334,7 +337,7 @@ const OFF_R = 220, OFFS = (() => {
 })();
 // يشيل لين budget من أقرب خلايا وسخة حول المكنسة الصغيرة
 function suckAround(b, budget) {
-  const { W, H, RES } = M, cx = Math.floor((b.x + HX) * RES), cz = Math.floor((b.z + HZ) * RES);
+  const { W, H, RES } = M, cx = Math.floor((b.x - B.bounds.x0) * RES), cz = Math.floor((b.z - B.bounds.z0) * RES);
   let got = 0, minR = 1e9, maxRr = -1, minC = 1e9, maxC = -1;
   const take = (r, c) => {
     if (r < 0 || r >= H || c < 0 || c >= W) return;
@@ -553,12 +556,14 @@ window.roboShare = onShare;   // للتجربة: roboShare({ name })
 // -------------------------------------------------------------- اللعب التلقائي: يروح للأماكن اللي فيها وساخة أكثر، بحركة ناعمة
 // كثافة الوساخة لكل خلية تنقّل (نص متر) مجموعة على مربع 2.5م. الهدف = أكثف مكان قريب (مع تفضيل اللي قدّامه)،
 // ويثبت على هدفه لين ينظف أو يلقى مكان أحسن منه بكثير. الوساخة الصغيرة واللاصقة بالرفوف ما تهمه (تنظف لحالها).
-const NR = 2, NW = HX * 2 * NR, NH = HZ * 2 * NR;
+const NR = 2;
+let NW = 0, NH = 0;   // مقاس شبكة التنقّل: يتحسب مع كل ليفل (buildNav)
 let dist = null, auto = false, navOk = null, mass = null, dens = null, integ = null, ban = null, prev = null, queue = null;
 let path = [], pathI = 0, planT = 0, stuckT = 0, stuckX = 0, stuckZ = 0, tgt = -1, banT = 0;
 const ac = { thr: 0, turn: 0 };   // أوامر اللعب التلقائي بعد التنعيم
-const ncx = (c) => -HX + (c + 0.5) / NR, ncz = (r) => -HZ + (r + 0.5) / NR;
+const ncx = (c) => B.bounds.x0 + (c + 0.5) / NR, ncz = (r) => B.bounds.z0 + (r + 0.5) / NR;
 function buildNav() {
+  NW = Math.round((B.bounds.x1 - B.bounds.x0) * NR); NH = Math.round((B.bounds.z1 - B.bounds.z0) * NR);
   const N = NW * NH; dist = new Int32Array(N); navOk = new Uint8Array(N); mass = new Int32Array(N); dens = new Float32Array(N); integ = new Int32Array((NW + 1) * (NH + 1)); ban = new Uint8Array(N); prev = new Int32Array(N); queue = new Int32Array(N);
   for (let r = 0; r < NH; r++) for (let c = 0; c < NW; c++) navOk[r * NW + c] = hitsCollider(ncx(c), ncz(r), RADIUS + 0.08) ? 0 : 1;
 }
@@ -574,7 +579,7 @@ function plan() {
   for (let r = 0; r < NH; r++) { const ra = Math.max(0, r - DENS_R), rb = Math.min(NH, r + DENS_R + 1);
     for (let c = 0; c < NW; c++) { const ca = Math.max(0, c - DENS_R), cb = Math.min(NW, c + DENS_R + 1);
       dens[r * NW + c] = integ[rb * IW + cb] - integ[ra * IW + cb] - integ[rb * IW + ca] + integ[ra * IW + ca]; } }
-  const c0 = Math.max(0, Math.min(NW - 1, Math.floor((S.x + HX) * NR))), r0 = Math.max(0, Math.min(NH - 1, Math.floor((S.z + HZ) * NR)));
+  const c0 = Math.max(0, Math.min(NW - 1, Math.floor((S.x - B.bounds.x0) * NR))), r0 = Math.max(0, Math.min(NH - 1, Math.floor((S.z - B.bounds.z0) * NR)));
   let s = r0 * NW + c0;
   if (!navOk[s]) { let best = -1, bd = 1e9;
     for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r0 + dr, cc = c0 + dc; if (rr < 0 || rr >= NH || cc < 0 || cc >= NW || !navOk[rr * NW + cc]) continue; const d = dr * dr + dc * dc; if (d < bd) { bd = d; best = rr * NW + cc; } }
@@ -625,7 +630,7 @@ function autoDrive(dt) {
 function los(x0, z0, x1, z1) {
   const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d * NR * 3));
   for (let k = 1; k <= n; k++) { const t = k / n; if (t * d < 0.35) continue;
-    const c = Math.floor((x0 + (x1 - x0) * t + HX) * NR), r = Math.floor((z0 + (z1 - z0) * t + HZ) * NR);
+    const c = Math.floor((x0 + (x1 - x0) * t - B.bounds.x0) * NR), r = Math.floor((z0 + (z1 - z0) * t - B.bounds.z0) * NR);
     if (c < 0 || r < 0 || c >= NW || r >= NH || !navOk[r * NW + c]) return false; }
   return true;
 }
@@ -749,12 +754,26 @@ function setPause(on) {
 $('pauseBtn').innerHTML = PAUSE_IC + 'إيقاف';
 $('pauseBtn').onclick = (e) => { setPause(!paused); e.currentTarget.blur(); };
 
+// يبدّل الليفل النشط: المشهد (القناع والتصادم والكاميرا)، وشبكة الوساخة والتنقّل.
+// الشبكة الثابتة لكل ليفل تنبني مرة وحدة وتنحفظ، عشان الرجوع لليفل يكون سريع.
+const gridCache = {};
+function startLevel(id, { fresh = true } = {}) {
+  level = id; B = levelLayout(id);
+  store.setLevel(id); M = store.mask;
+  const g = gridCache[id];
+  if (g) ({ grid, hard, addT, sweepMark, sweepBuf, sweepStack } = g);
+  else { buildGrid(); gridCache[id] = { grid, hard, addT, sweepMark, sweepBuf, sweepStack }; }
+  buildNav();
+  Object.assign(S, { x: B.start.x, z: B.start.z, yaw: B.startYaw, v: 0, w: 0, vx: 0, vz: 0 });
+  if (fresh) start();
+}
+
 function start() {
   if (startedAt && !won) reportMatch(false);   // جولة انقطعت بإعادة: وقتها ينحسب
   match.players.clear(); match.reported = false;
   if (paused) setPause(false);
   won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
-  Object.assign(S, { x: START.x, z: START.z, yaw: Math.PI, v: 0, w: 0, vx: 0, vz: 0 });
+  Object.assign(S, { x: B.start.x, z: B.start.z, yaw: B.startYaw, v: 0, w: 0, vx: 0, vz: 0 });
   waves.length = 0; round++;
   if (ban) ban.fill(0); path = []; planT = 0; tgt = -1;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
@@ -798,12 +817,12 @@ function tick(dt) {
   let cleaned = 0, hit = false;
   for (let s = 0; s < steps; s++) {
     let nx = S.x + S.vx * dt / steps, nz = S.z + S.vz * dt / steps;
-    for (let it = 0; it < 2; it++) for (const c of LAYOUT.colliders) {
+    for (let it = 0; it < 2; it++) for (const c of B.colliders) {
       const px = Math.max(c.x0, Math.min(c.x1, nx)), pz = Math.max(c.z0, Math.min(c.z1, nz));
       const dx = nx - px, dz = nz - pz, d2 = dx * dx + dz * dz;
       if (d2 < RADIUS * RADIUS) { const d = Math.sqrt(d2) || 1e-4; nx += dx / d * (RADIUS - d); nz += dz / d * (RADIUS - d); hit = true; }
     }
-    nx = Math.max(-HX + RADIUS, Math.min(HX - RADIUS, nx)); nz = Math.max(-HZ + RADIUS, Math.min(HZ - RADIUS, nz));
+    nx = Math.max(B.bounds.x0 + RADIUS, Math.min(B.bounds.x1 - RADIUS, nx)); nz = Math.max(B.bounds.z0 + RADIUS, Math.min(B.bounds.z1 - RADIUS, nz));
     S.x = nx; S.z = nz;
     if (!won) cleaned += cleanAt(S.x, S.z, CLEAN_R);
   }
@@ -1221,8 +1240,7 @@ try {
     const fix = () => { if (!im || !im.naturalWidth || im.dataset.cut) return; im.dataset.cut = '1';
       try { const s = store.logoCut(im), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(s.c, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h); im.src = c.toDataURL('image/png'); } catch (e) {} };
     if (im) { if (im.complete) fix(); else im.addEventListener('load', fix, { once: true }); } }
-  buildGrid();
-  buildNav();
+  startLevel(level, { fresh: false });
   await restoreRound();
   setInterval(() => saveNow(), 2000);
   gfxFooter(store.quality.tier, store.quality.manual);
@@ -1243,7 +1261,7 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store };
+  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; } };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;
