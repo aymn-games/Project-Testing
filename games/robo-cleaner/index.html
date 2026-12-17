@@ -67,7 +67,7 @@
 <script src="../../js/agp-auto-connect.js"></script>
 <script type="module">
   import { mountSettings } from './robo-settings.js';
-  import { loadCfg, defaultCfg, saveCfg, giftImg, MAPS } from './robo-config.js';
+  import { loadCfg, defaultCfg, saveCfg, giftImg, repriceGifts, MAPS } from './robo-config.js';
   import { play, sound } from './robo-sound.js';
   import { runTour } from './robo-tour.js';
   // جولة محفوظة من قبل (تحديث أو انقطاع): «ابدأ اللعب» يبدأ جولة جديدة، وزر «كمّل» يرجعها
@@ -94,6 +94,7 @@
     save: () => saveCfg(cfg),
     reset: () => { cfg = defaultCfg(); saveCfg(cfg); },
     giftImg,
+    reprice: () => repriceGifts(cfg),
     onStart: () => { saveCfg(cfg); location.href = saved ? 'game.html?new=1' : 'game.html'; },
     sound: { get on() { return sound.on; }, get vol() { return sound.vol; }, set: (o) => sound.set(o), test: () => play('click', { gap: 0 }) },
     quality: { mode: qMode, set: (m) => { try { localStorage.setItem('robo-cleaner-quality', String(m)); } catch (e) {} gfxChip(); } },

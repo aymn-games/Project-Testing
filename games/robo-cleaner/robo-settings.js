@@ -8,7 +8,7 @@ const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) 
 const CDN = 'https://p16-webcast.tiktokcdn.com/img/';
 const QNAMES = ['ضعيف جداً', 'منخفض', 'متوسط', 'عالي', 'فائق'];
 
-// opts: { cfg(), save(what), reset(), giftImg(g), onStart(), onNewRound(), quality: { mode(), set(m) }, sound: { on, vol, set(o), test() }, onOpen(on) }
+// opts: { cfg(), save(what), reprice(), reset(), giftImg(g), onStart(), onNewRound(), quality: { mode(), set(m) }, sound: { on, vol, set(o), test() }, onOpen(on) }
 // opts.page: عنصر الصفحة (شاشة الإعدادات الأساسية index.html) بدل النافذة المنبثقة — أقسام مرقّمة بكروت + اختيار الماب
 //   opts.foot: مكان زر «ابدأ اللعب» أسفل الصفحة، opts.maps: قائمة الخرائط، opts.comingSoon: عدد الخرائط المخفية
 export function mountSettings(opts) {
@@ -94,8 +94,13 @@ export function mountSettings(opts) {
     inter('follow', 'المتابعة (فولو)', 'كل متابعة جديدة');
     inter('likes', 'التكبيس (لايكات)', 'كل مجموعة تكبيسات', (sub, o) => sub.appendChild(row('كل كم تكبيسة', null, amountInput(o.per, (v) => { o.per = v; opts.save('likes'); }))));
     inter('share', 'مشاركة البث (شير)', 'كل مشاركة للبث');
-    s4.appendChild(row('أي هدية ثانية', 'هدية مو بالقائمتين: تساعد حسب سعرها', toggle(cfg.other.on, (v) => { cfg.other.on = v; opts.save('other'); render(); }, 'أي هدية ثانية')));
-    if (cfg.other.on) { const sub = h('div', 'rs-sub'); sub.appendChild(row('تشيل لكل عملة', null, amountInput(cfg.other.perCoin, (v) => { cfg.other.perCoin = v; opts.save('other'); }))); s4.appendChild(sub); }
+    s4.appendChild(row('أي هدية ثانية', 'هدية مو بالقائمتين: تساعد حسب سعرها × قيمة العملة', toggle(cfg.other.on, (v) => { cfg.other.on = v; opts.save('other'); render(); }, 'أي هدية ثانية')));
+
+    // قيمة العملة: كل هدية = سعرها بالعملات × هالرقم (100 عملة × 1,000 = 100,000)
+    const s3 = section('قيمة الهدايا');
+    const cvIn = amountInput(cfg.coinValue, (v) => { cfg.coinValue = v; opts.save('coinValue'); });
+    cvIn.addEventListener('change', () => { opts.reprice(); opts.save('gifts'); render(); });
+    s3.appendChild(row('كل عملة تساوي', 'كمية الهدية = سعرها × هالرقم. مثلاً هدية 100 عملة × ' + fmt(cfg.coinValue) + ' = ' + fmt(100 * cfg.coinValue) + '. تغييره يعيد حساب كل الهدايا', cvIn));
 
     giftSection('المخرّبين', 'bad', 'تزيد الوساخة');
     giftSection('المساعدين', 'good', 'تشيل الوساخة');
@@ -167,9 +172,9 @@ export function mountSettings(opts) {
         if (!all) { const sg = h('span', 'rs-sign ' + kind, sign(kind)); C.appendChild(sg); C.appendChild(amountInput(g.amount, (v) => { g.amount = v; opts.save('gifts'); })); }
         else C.appendChild(h('span', 'rs-all', 'ينظّف الكل'));
         if (kind === 'good') { const a = h('button', 'rs-chip' + (all ? ' on' : ''), 'الكل'); a.type = 'button'; a.title = 'ينظّف المحل كامل'; a.setAttribute('aria-pressed', String(all));
-          a.onclick = () => { g.amount = all ? 100000 : 'all'; opts.save('gifts'); render(); }; C.appendChild(a); }
+          a.onclick = () => { g.amount = all ? (g.coins || 100) * cfg.coinValue : 'all'; opts.save('gifts'); render(); }; C.appendChild(a); }
         const sw = h('button', 'rs-icon', '⇄'); sw.type = 'button'; sw.title = kind === 'bad' ? 'انقلها للمساعدين' : 'انقلها للمخرّبين'; sw.setAttribute('aria-label', sw.title);
-        sw.onclick = () => { g.kind = kind === 'bad' ? 'good' : 'bad'; if (g.kind === 'bad' && g.amount === 'all') g.amount = 100000; opts.save('gifts'); render(); };
+        sw.onclick = () => { g.kind = kind === 'bad' ? 'good' : 'bad'; if (g.kind === 'bad' && g.amount === 'all') g.amount = (g.coins || 100) * cfg.coinValue; opts.save('gifts'); render(); };
         const del = h('button', 'rs-icon del', '✕'); del.type = 'button'; del.title = 'احذف'; del.setAttribute('aria-label', 'احذف ' + g.label);
         del.onclick = () => { cfg.gifts.splice(cfg.gifts.indexOf(g), 1); opts.save('gifts'); render(); };
         C.appendChild(sw); C.appendChild(del); r.appendChild(C); s.appendChild(r);
@@ -218,7 +223,7 @@ export function mountSettings(opts) {
   function addGift(g, kind) {
     const cfg = opts.cfg();
     const old = cfg.gifts.find(x => x.gid === g.id);
-    const amount = Math.max(1000, Math.round(g.coins * 100 / 1000) * 1000);
+    const amount = Math.max(1, g.coins * cfg.coinValue);
     if (old) { old.kind = kind; if (kind === 'bad' && old.amount === 'all') old.amount = amount; }
     else cfg.gifts.push({ gid: g.id, label: g.ar || g.en, amount, kind, img: '', url: g.url, coins: g.coins, names: [g.en, g.ar].filter(Boolean) });
     opts.save('gifts'); render();

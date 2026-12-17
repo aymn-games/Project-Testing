@@ -4,7 +4,7 @@
 // كل هدية من المشاهدين = تخريب: سطل طين يطيح ويوسّخ جزء من المحل ويزيد العدّاد.
 import { mountStore, buildLayout, HX, HZ, START } from './store3d.js';
 import { mountSettings } from './robo-settings.js';
-import { giftImg, defaultCfg, loadCfg, saveCfg as storeCfg } from './robo-config.js';
+import { giftImg, defaultCfg, loadCfg, repriceGifts, saveCfg as storeCfg } from './robo-config.js';
 import { play, vacuum, sound } from './robo-sound.js';
 import { runTour } from './robo-tour.js';
 
@@ -216,7 +216,7 @@ function dirtAdd(amount, who, label, img = '', opt = {}) {
 
 // -------------------------------------------------------------- المساعدين: هدايا ولايكات تنظّف
 // الكمية بنفس وحدات العدّاد (من مليون). الأسد ينظف المحل كامل.
-const OTHER_MIN = 1000;   // أي هدية مو بالقائمتين تساعد: كل عملة تشيل (من الإعدادات، 100 افتراضياً) وأقل شي 1,000
+const OTHER_MIN = 1000;   // أي هدية مو بالقائمتين تساعد: كل عملة تشيل (قيمة العملة من الإعدادات، 1,000 افتراضياً) وأقل شي 1,000
 
 let cfg = loadCfg();
 let SABOTAGE = [], HELP = [];
@@ -450,7 +450,7 @@ function onGift(p) {
     if (!cfg.other.on) return;
     const coins = Number(q.giftValue ?? q.diamondCount ?? q.diamond_count ?? (q.gift && (q.gift.diamondCount ?? q.gift.diamond_count)) ?? q.coins) || 0;   // giftValue = سعر الهدية الواحدة من خادم المنصة
     const pic = [q.giftPictureUrl, q.giftImageUrl, q.giftImage, q.gift && q.gift.image].find(u => typeof u === 'string' && /^https?:/.test(u)) || '';
-    m = { kind: 'good', g: { label: String(q.giftName || 'هدية'), amount: Math.max(OTHER_MIN, coins * cfg.other.perCoin), shape: 'bot', pic } };
+    m = { kind: 'good', g: { label: String(q.giftName || 'هدية'), amount: Math.max(OTHER_MIN, coins * cfg.coinValue), shape: 'bot', pic } };
   }
   const times = giftTimes(q); if (!times) return;
   notePlayer(q, m.kind);
@@ -482,7 +482,7 @@ function buildLegend() {
   if (cfg.follow.on) ul(cfg.follow.kind).appendChild(row('', IC_FOLLOW, 'متابعة', sg(cfg.follow.kind) + fmt(cfg.follow.amount)));
   if (cfg.share.on) ul(cfg.share.kind).appendChild(row('', IC_SHARE, 'مشاركة البث', sg(cfg.share.kind) + fmt(cfg.share.amount)));
   HELP.forEach(g => { const all = g.amount === 'all', li = row(giftImg(g), '', g.label, all ? 'ينظّف الكل' : '-' + fmt(g.amount)); if (all) li.classList.add('all'); good.appendChild(li); });
-  if (cfg.other.on) { const li = row('', IC_GIFT, 'أي هدية ثانية', '-' + fmt(cfg.other.perCoin) + '/عملة'); li.classList.add('other'); good.appendChild(li); }
+  if (cfg.other.on) { const li = row('', IC_GIFT, 'أي هدية ثانية', '-' + fmt(cfg.coinValue) + '/عملة'); li.classList.add('other'); good.appendChild(li); }
   SABOTAGE.forEach(g => bad.appendChild(row(giftImg(g), '', g.label, '+' + fmt(g.amount))));
 }
 applyCfg();
@@ -1112,6 +1112,7 @@ const settings = mountSettings({
   save: () => saveCfg(),
   reset: () => { cfg = defaultCfg(); saveCfg(); },
   giftImg,
+  reprice: () => repriceGifts(cfg),
   onStart: () => start(),
   onNewRound: () => start(),
   quality: { mode: () => (store && store.quality.manual ? store.quality.tier : 'auto'), set: (m) => store && store.quality.set(m) },
