@@ -88,8 +88,11 @@ function buildAuthorizeUrl(userId) {
  * @param {string} [next] - صفحة الرجوع بعد الدخول (يُتحقَّق منها بالواجهة)
  * @returns {string}
  */
-function buildLoginAuthorizeUrl(deviceId, next) {
-    return authorizeUrlWithState(signState({ mode: 'login', did: String(deviceId || '').slice(0, 100), next: String(next || '').slice(0, 300) }));
+function buildLoginAuthorizeUrl(deviceId, next, handoff) {
+    var data = { mode: 'login', did: String(deviceId || '').slice(0, 100), next: String(next || '').slice(0, 300) };
+    // تذكرة تسليم الجلسة للمتصفح اللي بدأ الدخول (auth/login-handoff.js)
+    if (/^[a-f0-9]{32}$/.test(String(handoff || ''))) data.hid = String(handoff);
+    return authorizeUrlWithState(signState(data));
 }
 
 /**

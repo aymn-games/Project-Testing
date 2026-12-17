@@ -1100,7 +1100,7 @@ class Component extends DCLogic {
   flowVals(){ const S=this.state, step=S.rolesStep, key=step===1?'spy':'conf';
     const setR=(team,name)=>this.setState(s=>({roles:{...s.roles,[team]:{...s.roles[team],[key]:name}}}));
     const ready=[1,2].every(t=>S.roles[t][key]);
-    const spyUrl=new URL('spymaster.html?room='+this.room,location.href).href;
+    const spyUrl=CN.phoneUrl('spymaster.html?room='+this.room);
     const entered=[0,this.enteredOf(1),this.enteredOf(2)], inN=(entered[1]?1:0)+(entered[2]?1:0), allIn=inN===2;
     return {
       flowRoles:S.flow==='roles'&&!S.introOpen, flowQr:S.flow==='qr'&&!S.introOpen,
@@ -1132,7 +1132,7 @@ class Component extends DCLogic {
       rolesBack:step===2?()=>this.setState({rolesStep:1}):null,
       rolesNextTxt:step===1?'التالي ←':'تم · افتح الباركود', rolesNextOp:ready?1:.4,
       rolesNext:()=>{ if(!ready) return; if(step===1) this.setState({rolesStep:2}); else this.setState({flow:'qr',rolesStep:1}); },
-      qrSides:[1,2].map(team=>{ const C=TC[team], sl=(this.slots||{})[team], url=sl?new URL(`spymaster.html?room=${this.room}&s=${sl.id}&t=${team}&n=${encodeURIComponent(sl.name)}`,location.href).href:spyUrl, inName=entered[team];
+      qrSides:[1,2].map(team=>{ const C=TC[team], sl=(this.slots||{})[team], url=sl?CN.phoneUrl(`spymaster.html?room=${this.room}&s=${sl.id}&t=${team}&n=${encodeURIComponent(sl.name)}`):spyUrl, inName=entered[team];
         // بطاقة الفريق: صورة واسم السباي ماستر المعيّن (مثل شاشة الاختيار)، والباركود بإطار أبيض ناعم. دخل ← الباركود يبهت وفوقه ✓
         const spy=S.roles[team].spy, A=spy?avOf(spy):{av:'rgba(255,255,255,.08)',ini:'؟'};
         return {col:team===1?1:3,justify:team===1?'start':'end',team:S.teams[team].name,c:C.c,c2:C.c2,soft:C.soft,an:team===1?'cnSideR':'cnSideL',
@@ -1196,7 +1196,7 @@ class Component extends DCLogic {
     const W=S.win, WC=W&&TC[W.team];
     const modals={join:'＋ دخول اللاعبين الجدد للمباراة',qr:'▦ باركود السباي ماستر',reqs:'✉ طلبات السباي ماستر',time:'⏳ تعديل الوقت',how:'📖 طريقة اللعب',exit:'⏻ خروج'};
     const openM=k=>this.setState({modal:k,menuOpen:false});
-    const spyUrl=new URL('spymaster.html?room='+this.room,location.href).href;
+    const spyUrl=CN.phoneUrl('spymaster.html?room='+this.room);
     return {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round(1920*S.scale), stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
@@ -1259,7 +1259,7 @@ bg:`linear-gradient(160deg, ${bnT.c}, ${bnT.dk})`,c:bnT.dk,glow:bnT.c+'66'}; })(
       saveJoin:()=>{ this.setState(s=>{ const P={1:s.players[1].slice(),2:s.players[2].slice()}; s.joinReqs.forEach(j=>{ if(!P[1].includes(j.name)&&!P[2].includes(j.name)) P[j.team].push(j.name); }); return {players:P,joinReqs:[]}; }); this.shut('modal'); },
       qrSrc:S.modal==='qr'?CN.qrDataUrl(spyUrl,300):'', spyUrl,
       // باركود لكل فريق: خاص بالسباي ماستر المعيّن (يفتح له مباشرة لو مسجّل دخول بحسابه)، أو باركود الطلب العام لو ما تعيّن أحد
-      qrCards:S.modal!=='qr'?[]:[1,2].map(team=>{ const sl=this.slots[team], url=sl?new URL(`spymaster.html?room=${this.room}&s=${sl.id}&t=${team}&n=${encodeURIComponent(sl.name)}`,location.href).href:spyUrl;
+      qrCards:S.modal!=='qr'?[]:[1,2].map(team=>{ const sl=this.slots[team], url=sl?CN.phoneUrl(`spymaster.html?room=${this.room}&s=${sl.id}&t=${team}&n=${encodeURIComponent(sl.name)}`):spyUrl;
         return {title:S.teams[team].name,c:TC[team].c2,bd:TC[team].c,sub:sl?`🕵 خاص بـ ${sl.name}`:'ما تعيّن سباي ماستر · باركود الطلبات',subC:sl?'#e7e3ef':'#8a8596',src:CN.qrDataUrl(url,240),url,code:(S.spyCodes||{})[team]||'',hasCode:!!(S.spyCodes||{})[team]}; }),
       slotNote:S.slotSync==='fail'?'⚠️ تعذّر الربط بالحسابات · يشتغل بطلب تقبله أنت':S.slotSync==='pending'?'جارٍ ربط الباركود بحسابات المنصة…':'مسجّل دخول بحسابه ← تنفتح له مباشرة · غيره ← طلب تقبله أنت',
       slotNoteC:S.slotSync==='fail'?'#fca5a5':'#8a8596',
