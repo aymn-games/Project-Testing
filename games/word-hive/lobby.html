@@ -114,20 +114,6 @@ input::placeholder{color:#6f6a7c}
     </div>
   </main>
 
-  <!-- محاكي الانضمام (اختبار محلي بدون بث) -->
-  <div style="position:fixed;left:clamp(8px,1.25vw,24px);bottom:clamp(8px,1.25vw,24px);z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px">
-    <sc-if value="{{ simOpen }}" hint-placeholder-val="{{ false }}">
-      <div style="width:min(320px, calc(100vw - 16px));box-sizing:border-box;padding:14px;border-radius:20px;background:rgba(12,11,18,.96);border:1px solid rgba(167,139,250,.35);display:flex;flex-direction:column;gap:8px;animation:rise .3s ease">
-        <span style="font:600 12px/1.6 'IBM Plex Sans Arabic';color:#8a8596">اختبار محلي فقط: يضيف لاعباً كأنه كتب كلمة الدخول بالشات</span>
-        <div style="display:flex;gap:8px">
-          <input value="{{ simName }}" onChange="{{ simNameIn }}" onKeyDown="{{ simKey }}" placeholder="اسم اللاعب" style="flex:1;min-width:0;height:40px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f4f2f8;font:600 14px 'IBM Plex Sans Arabic';padding:0 12px">
-          <button onClick="{{ simAdd }}" style="flex-shrink:0;height:40px;padding:0 14px;border:none;border-radius:12px;background:rgba(139,92,246,.4);color:#fff;font:700 14px 'IBM Plex Sans Arabic';cursor:pointer">إضافة</button>
-        </div>
-      </div>
-    </sc-if>
-    <button onClick="{{ toggleSim }}" style="height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#c9c2e6;font:600 13px 'IBM Plex Sans Arabic';cursor:pointer">محاكي الانضمام</button>
-  </div>
-
   <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:90;padding:10px 22px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:600 14px 'IBM Plex Sans Arabic';box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .3s ease">{{ toast }}</div>
   </sc-if>
