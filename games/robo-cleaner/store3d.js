@@ -3,50 +3,12 @@
 // منطق اللعب (الحركة، التصادم، عدّ الوساخة، الهدايا) في robo-game.js.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { HX, HZ, START, START_YAW, buildLayout, rng, CATS } from './robo-levels.js';
+export { HX, HZ, START, buildLayout };
 
 const FONT = '"IBM Plex Sans Arabic", "Cairo", sans-serif';
-export const HX = 36, HZ = 24;               // المحل: x من -36 لـ36، z من -24 لـ24 (72×48 متر)
-export const START = { x: 20, z: 20 };       // الروبوت يبدأ عند المدخل
-const START_YAW = Math.PI;
-const WH = 3.2;                              // ارتفاع الجدران (منخفض عشان الكاميرا العلوية تشوف فوقه)
-
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-
-// [الاسم، اللون، نوع العبوة]
-const CATS = [
-  ['مشروبات غازية', '#d62828', 'can'], ['ألبان وأجبان', '#2a9df4', 'box'], ['مخبوزات', '#c98a3c', 'box'],
-  ['معلبات', '#e76f51', 'can'], ['حلويات وسناك', '#f4a261', 'box'], ['منظفات', '#2a9d8f', 'bottle'],
-  ['عناية شخصية', '#9b5de5', 'bottle'], ['أرز وبهارات', '#b5651d', 'box'], ['قهوة وشاي', '#6f4518', 'box'],
-  ['حبوب الإفطار', '#f9c74f', 'box'], ['مياه وعصائر', '#48cae4', 'bottle'], ['مستلزمات أطفال', '#ff8fab', 'box'],
-  ['زيوت وصلصات', '#90be6d', 'bottle'], ['مجمدات', '#4d96ff', 'box'], ['أدوات منزلية', '#8d99ae', 'box'],
-  ['معكرونة', '#e9c46a', 'box'],
-];
 const BRANDS = ['نخلة', 'ربيع', 'لذيذ', 'صفاء', 'ندى', 'واحة', 'سنبلة', 'بريق', 'نقاء', 'زهرة', 'دانة', 'غيمة', 'ZESTY', 'MILKO', 'SUNNA', 'KRISP', 'NOORA', 'BLISS', 'VITA', 'GOLDY'];
-
-// ---------------------------------------------------------------- المخطط
-export function buildLayout() {
-  const colliders = []; // {x0,x1,z0,z1}
-  const box = (cx, cz, hx, hz) => colliders.push({ x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz });
-  const shelves = [];
-  for (let i = 0; i < 6; i++) shelves.push({ x: -28.6 + i * 4.6 });
-  for (let i = 0; i < 6; i++) shelves.push({ x: 5.6 + i * 4.6 });
-  shelves.forEach((s, i) => { s.z0 = -14.5; s.z1 = 4.5; s.cat = CATS[i % CATS.length]; box(s.x, -5, 0.65, 9.5); });
-  const wallShelf = { x: HX - 1.4, z0: -17, z1: 5.5 }; colliders.push({ x0: HX - 2, x1: HX, z0: -17, z1: 5.5 });
-  const fridges = { z: -HZ + 0.8, x0: -HX + 4, x1: HX - 4 }; box(0, -HZ + 0.8, HX - 4, 0.8);
-  const counters = []; for (let i = 0; i < 7; i++) { const c = { x: -27 + i * 5.4, z: 14 }; counters.push(c); box(c.x, c.z, 0.55, 2.1); }
-  const bins = []; for (let i = 0; i < 5; i++) { const b = { x: -HX + 3.4, z: -13 + i * 4.6 }; bins.push(b); box(b.x, b.z, 1.25, 1.25); }
-  const pillars = [[0, -11.8], [0, -1.7], [-20.4, 9], [0, 9], [20.4, 9], [-20.4, -18.5], [20.4, -18.5], [-20.4, 19.5], [0, 19.5]];
-  pillars.forEach(([x, z]) => box(x, z, 0.4, 0.4));
-  const carts = [[8.5, 21.4, 0], [8.95, 21.4, 0], [9.4, 21.4, 0], [9.85, 21.4, 0], [-17.1, -2, 0.3], [21.7, 0.8, -0.4], [-25.5, 8.2, 1.2], [28, -18.3, 2]];
-  colliders.push({ x0: 8.1, x1: 10.25, z0: 20.8, z1: 22.0 });
-  carts.slice(4).forEach(([x, z, r]) => { const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)); box(x, z, 0.35 * c + 0.55 * s, 0.55 * c + 0.35 * s); });
-  const signs = [[-3.4, 8], [3.4, -18.5], [25.5, 10], [-10.2, 18.8]];
-  signs.forEach(([x, z]) => box(x, z, 0.3, 0.3));
-  return { colliders, shelves, wallShelf, fridges, counters, bins, pillars, carts, signs };
-}
+const WH = 3.2;                              // ارتفاع الجدران (منخفض عشان الكاميرا العلوية تشوف فوقه)
 
 // ---------------------------------------------------------------- خامات مرسومة
 function cvs(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
