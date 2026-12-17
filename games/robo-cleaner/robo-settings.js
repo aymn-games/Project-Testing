@@ -68,7 +68,7 @@ export function mountSettings(opts) {
     const s1 = section('الوساخة');
     s1.appendChild(row('رقم الوساخة الإجمالي', 'الرقم اللي يبدأ منه عدّاد DIRT LEFT',
       amountInput(cfg.startCount, (v) => { cfg.startCount = v; opts.save('count'); }, 1000)));
-    s1.appendChild(row(page ? 'اختيار سريع' : '', null, pills([[100000, '100 ألف'], [500000, '500 ألف'], [1000000, 'مليون'], [5000000, '5 ملايين']], cfg.startCount,
+    s1.appendChild(row(page ? 'اختيار سريع' : '', null, pills([[1000000, 'مليون'], [5000000, '5 ملايين'], [10000000, '10 ملايين'], [20000000, '20 مليون']], cfg.startCount,
       (v) => { cfg.startCount = v; opts.save('count'); render(); })));
     const cov = h('div', 'rs-slider'); const rg = h('input'); rg.type = 'range'; rg.min = 10; rg.max = 100; rg.step = 5; rg.value = cfg.coverage; rg.dir = 'ltr'; rg.setAttribute('aria-label', 'حجم الوساخة');
     const cv = h('output', null, cfg.coverage + '%');
