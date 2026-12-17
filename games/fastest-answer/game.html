@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- وضع الجوال الخفيف: الشاشة مبنية على 1920×1080 ومصغّرة، وكل طبقة فيها
+     backdrop-filter أو filter:blur يرسمها Safari بالآيفون بحجمها الكامل × كثافة
+     الشاشة (3×)، فتتعدى ذاكرة الصفحة وiOS يقفلها ويعيد تحميلها («A problem
+     repeatedly occurred») واللعبة ترجع من أول، خصوصاً والجوال نفسه يبث. على
+     أجهزة اللمس نشيل الضبابية بس، والشكل يبقى نفسه تقريباً. -->
+<script>(function(){try{var n=navigator,ios=/iP(hone|ad|od)/.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);
+if(ios||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))document.documentElement.classList.add('fa-lite');}catch(e){}})();</script>
+<style>
+html.fa-lite [style*="backdrop-filter"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.fa-lite [style*="blur("]:not([style*="backdrop"]){filter:none!important;-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent)}
+html.fa-lite [style*="pop ."]{animation-name:faPopLite!important}
+@keyframes faPopLite{0%{opacity:0;transform:translateY(30px) scale(.86)}60%{opacity:1}100%{transform:none}}
+</style>
 <script src="../../js/agp-dc-raw-guard.js"></script>
 <title>أسرع إجابة — ألعاب أيمن</title>
 <script src="../../js/agp-core.js"></script>
