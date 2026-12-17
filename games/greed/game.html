@@ -246,6 +246,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="db" id="tab0">
     <div class="sc2"><div class="t"><b>نقاط الفوز</b><small>أول لاعب يصل هذا الرصيد يفوز</small></div><div class="seg" id="cTarget" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div></div>
     <div class="sc2"><div class="t"><b>مهلة صاحب الدور</b><small>تتجدد مع كل لفة. من لا يكتب «لف» أو «توقف» في المهلة يرجع لمكانه وتضيع نقاط دوره</small></div><div class="seg" id="cTime" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div></div>
+    <div class="sc2"><div class="t"><b>عدد اللاعبين في الدور</b><small>يتغيّر فورًا وسط المباراة: الزيادة تدخل اللي بعدهم مباشرة، والتقليل ينهي دور الزايدين وتُحفظ نقاط من لفّ</small></div><div class="seg" id="cPer" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
     <div class="sc2"><div class="opt" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div class="t"><b>مستوى الصوت</b><small>0 يعني بدون صوت</small></div>
       <div class="vol"><button id="volDn" aria-label="خفض الصوت">−</button><span id="volV"></span><button id="volUp" aria-label="رفع الصوت">+</button></div></div></div>
     <div class="sc2"><div class="t"><b>تخطّي الأدوار الحالية</b><small>ينهي دور اللاعبين على المسرح الآن ويدخل اللي بعدهم (تُحفظ نقاط من لفّ)</small></div><button class="ghost" id="skipBtn">تخطّي الأدوار</button></div>
@@ -307,6 +308,8 @@ try{ (ROSTER||[]).forEach(n=>window.AymanGamesPlatform.winCard?.preloadFor(reg.p
 const pl=name=>S.players.find(p=>p.name===name);
 const activeNames=()=>S.slots.filter(s=>s.p).map(s=>s.p.name);
 const slotCount=()=>Math.min(cfg.per,S.players.length);
+// عدد المنصات الظاهرة: لو انقلّل العدد وسط المباراة، المنصة الزايدة تبقى لين يخلص صاحبها لفّته
+const podN=()=>{ let n=slotCount(); if(S.phase==='play') S.slots.forEach((s,i)=>{ if(s&&s.p) n=Math.max(n,i+1); }); return Math.max(1,Math.min(3,n)); };
 const round=()=>S.turns?Math.floor((S.turns-1)/Math.max(1,S.players.length))+1:0;
 
 // ---------- المشهد ----------
@@ -379,7 +382,7 @@ function layoutWaiting(instant){ const act=new Set(activeNames()), wait=S.order.
 
 // المنصات + الماكينات
 const PODX={1:[0],2:[-3.6,3.6],3:[-6,0,6]};
-const pods=[];
+const pods=[], PER_OPTS=['لاعب واحد','لاعبان معًا · أسرع','3 لاعبين معًا · الأسرع'];
 function buildPod(){ const g=new T.Group(); scene.add(g);
   mesh(new T.CylinderGeometry(2.1,2.25,.22,48),M('#3a2870'),0,.11,0,g);
   const r1=new T.Mesh(new T.TorusGeometry(2.05,.1,10,64),new T.MeshBasicMaterial({color:'#a855f7'})); r1.rotation.x=Math.PI/2; r1.position.y=.24; g.add(r1);
@@ -398,7 +401,9 @@ function buildPod(){ const g=new T.Group(); scene.add(g);
   const pod={g,cone,sp,m,lever,dc,dt,r1,shown:null}; drawDisp(pod,'?'); return pod; }
 function drawDisp(pod,txt,col='#ffffff'){ if(pod.shown===txt+col) return; pod.shown=txt+col; const c=pod.dc.getContext('2d'); c.fillStyle='#0c0816'; c.fillRect(0,0,256,256); c.fillStyle=col; c.font='700 190px "IBM Plex Sans Arabic", sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor=col; c.shadowBlur=24; c.fillText(txt,128,140); pod.dt.needsUpdate=true; }
 for(let i=0;i<3;i++) pods.push(buildPod());
-function placePods(){ const n=slotCount(), xs=PODX[n]||PODX[1]; pods.forEach((p,i)=>{ p.g.visible=i<n&&S.phase==='play'||S.phase==='over'&&i<n; if(xs[i]!=null) p.g.position.set(xs[i],0,1.6); p.m.visible=S.phase==='play'; }); }
+function placePods(){ const n=podN(), xs=PODX[n]||PODX[1]; pods.forEach((p,i)=>{ p.g.visible=i<n&&S.phase==='play'||S.phase==='over'&&i<n; if(xs[i]!=null&&Math.abs(p.g.position.x-xs[i])>.01){ p.g.position.set(xs[i],0,1.6);
+    // تغيّر عدد اللاعبين بالدور وسط المباراة: صاحب المنصة يمشي لمكانها الجديد
+    const s=S.slots[i], f=s&&s.p&&figs.get(s.p.name); if(f) walkTo(f,p.g.position.clone().setY(.24),.8); } p.m.visible=S.phase==='play'; }); }
 
 // ---------- الواجهة ----------
 const slotEls=[0,1,2].map(i=>{ const d=document.createElement('div'); d.className='slot'; d.innerHTML=`<span class="badge"></span><div class="srow"><div class="ln"><span class="av"></span><span class="nm"></span><button class="kk" title="إقصاء اللاعب" aria-label="إقصاء اللاعب"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></div><div class="st"><div><small>الرصيد</small><b class="tt">0</b></div><div class="tp"><small>نقاط الدور</small><b class="tpv">0</b></div></div></div><div class="tm"><div class="bar"><i></i></div><span class="sec"></span></div>`; $('slots').appendChild(d); d.querySelector('.kk').onclick=()=>kickActive(i); return d; });
@@ -415,7 +420,7 @@ function renderBoard(){ const hl=S.phase==='order'?S.order.slice(0,slotCount()):
 // ---------- لوحة الترتيب على شاشة المسرح ----------
 // الأعمدة تنرسم بالمساحات اللي ما تغطيها ماكينات «رقم الحظ» (تُحسب من مكان الكاميرا)، والترتيب من صاحب أعلى نقاط
 const MACH=[-1.5,1.65], MACH_Z=1.4;
-function freeCols(){ const cz=cam.position.z, cx=cam.position.x, k=(cz-SCR.z)/(cz-MACH_Z), half=SCR.w/2, n=slotCount(), xs=PODX[n]||PODX[1];
+function freeCols(){ const cz=cam.position.z, cx=cam.position.x, k=(cz-SCR.z)/(cz-MACH_Z), half=SCR.w/2, n=podN(), xs=PODX[n]||PODX[1];
   const occ=xs.map(x=>[cx+(x+MACH[0]-cx)*k, cx+(x+MACH[1]-cx)*k]).sort((a,b)=>a[0]-b[0]); let cur=-half; const free=[];
   occ.forEach(([a,b])=>{ if(a>cur) free.push([cur,Math.min(a,half)]); cur=Math.max(cur,b); }); if(cur<half) free.push([cur,half]);
   const out=[]; free.filter(([a,b])=>b-a>2.6).forEach(([a,b])=>{ if(b-a>6){ const m=(a+b)/2; out.push([a,m],[m,b]); } else out.push([a,b]); }); // المساحة العريضة تنقسم عمودين
@@ -460,12 +465,21 @@ function renderUI(){ const ph=S.phase;
 // ---------- منطق الأدوار ----------
 function nextName(){ const act=new Set(activeNames()); for(let k=0;k<S.order.length;k++){ const n=S.order[S.next%S.order.length]; S.next++; if(!act.has(n)) return n; } return null; }
 const RING={wait:'#facc15',good:'#22c55e',bad:'#ef4444',idle:'#a855f7'};
-function fillSlot(i){ if(S.phase!=='play') return; const n=nextName(); if(!n) return; const p=pl(n); S.turns++;
+function fillSlot(i){ if(S.phase!=='play'||i>=slotCount()||S.slots[i]&&S.slots[i].p) return; const n=nextName(); if(!n) return; const p=pl(n); S.turns++;
   S.slots[i]={p,turnPts:0,left:cfg.time,rolled:false,rolling:0,busy:false,res:null};
   const f=figOf(p); f.g.visible=true; walkTo(f,pods[i].g.position.clone().setY(.24),1.3); drawDisp(pods[i],'?'); layoutWaiting(); renderUI(); }
 function endTurn(i,bank){ const s=S.slots[i]; if(!s||!s.p) return; if(bank) s.p.total+=s.turnPts; const p=s.p; S.slots[i]={p:null};
   layoutWaiting(); const f=figs.get(p.name); if(f&&f.home) walkTo(f,f.home,1.1); renderUI();
   setTimeout(()=>fillSlot(i),900); }
+// تغيير «عدد اللاعبين في الدور» وقت المباراة: الزيادة تدخل اللي بعدهم فورًا، والتقليل ينهي دور الزايدين (تُحفظ نقاط من لفّ)
+// ومن هو وسط لفّة يكمّلها أول وبعدها تختفي منصته
+function applyPer(n){ n=Math.max(1,Math.min(3,+n||1)); if(n===cfg.per) return; cfg.per=n;
+  try{ GR.writeJSON(GR.keys.setup,{...GR.readJSON(GR.keys.setup,{}),perTurn:PER_OPTS[n-1]}); }catch(e){}
+  if(S.phase!=='play'){ renderUI(); return; }
+  const want=slotCount();
+  S.slots.forEach((s,i)=>{ if(i>=want&&s&&s.p&&!s.busy&&!(s.rolling>0)){ s.busy=true; endTurn(i,s.rolled&&s.turnPts>0); } });
+  while(S.slots.length<want) S.slots.push({p:null});
+  renderUI(); S.slots.forEach((s,i)=>{ if(i<want&&!s.p) setTimeout(()=>fillSlot(i),300+i*350); }); }
 function fx(i,html,color){ const e=document.createElement('div'); e.className='fx'; e.style.color=color; e.innerHTML=html; slotEls[i].appendChild(e); setTimeout(()=>e.remove(),1400); }
 function cmd(i,c){ const s=S.slots[i]; if(!s||!s.p||frozen()) return; if(s.rolling>0){ s.queued=c; return; } if(s.busy) return;
   if(c==='spin'){ s.busy=true; s.rolling=1.1; s.rolled=true; s.ring='wait'; pods[i].pull=0; }
@@ -547,6 +561,7 @@ function setVol(v){ cfg.vol=Math.max(0,Math.min(100,v)); $('volV').textContent=c
 function renderDrawer(){ $('volV').textContent=cfg.vol+'%'; $('setTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===setTab));
   $('tab0').style.display=setTab===0?'flex':'none'; $('tab1').style.display=setTab===1?'flex':'none';
   seg($('cTarget'),TARGETS,()=>cfg.target,v=>{ cfg.target=v; },v=>v); seg($('cTime'),TIMES,()=>cfg.time,v=>{ cfg.time=v; },v=>v+' ث');
+  seg($('cPer'),[1,2,3],()=>cfg.per,v=>applyPer(v),v=>v===1?'لاعب':v===2?'لاعبان':'3 لاعبين');
   $('pCount').textContent=S.players.length+' لاعب';
   $('pRows').innerHTML=S.players.length?ranked().map((p,i)=>{ const pd=S.pending.includes(p.name); return `<div class="prow${pd?' pd':''}"><span class="no">${i+1}</span><span class="pn">${esc(p.name)}</span><span class="pp">${p.total}</span>${pd?`<button class="undo" data-undo="${esc(p.name)}">تراجع</button>`:`<button class="kick" data-kick="${esc(p.name)}" aria-label="إخراج"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>`}</div>`; }).join(''):'<div style="padding:40px 0;text-align:center;color:#8a8596;font-size:15px">لا يوجد لاعبين</div>';
   $('pRows').querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{ if(S.players.length-S.pending.length<=2) return toast('لازم يبقى لاعبين اثنين على الأقل'); S.pending.push(b.dataset.kick); renderDrawer(); });
@@ -639,7 +654,7 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
   slotEls.forEach((el,i)=>{ const s=S.slots[i]; if(ph!=='play'||!s||!s.p){ el.style.display='none'; el.dataset.n=''; return; }
     el.style.display='block'; const s2=project(pods[i].g.position.clone().add(new T.Vector3(0,0,2.3)));
     // البطاقة بعرض ثابت 520 وتصغر بنسبة المسافة بين المنصات حتى ما تتراكب على أي شاشة
-    const n=slotCount(), gap=n>1?Math.abs(project(pods[1].g.position).x-project(pods[0].g.position).x)*.94:innerWidth*.42, k=Math.min(1,gap/520,innerHeight/1000);
+    const n=podN(), gap=n>1?Math.abs(project(pods[1].g.position).x-project(pods[0].g.position).x)*.94:innerWidth*.42, k=Math.min(1,gap/520,innerHeight/1000);
     el.style.transform=`translateX(-50%) scale(${k.toFixed(3)})`; el.style.left=s2.x+'px'; el.style.top=Math.min(innerHeight-180*k-8,s2.y-40*k)+'px';
     if(el.dataset.n!==s.p.name){ el.dataset.n=s.p.name; el.querySelector('.av').innerHTML=avHtml(s.p.name); el.querySelector('.nm').textContent=s.p.name; }
     el.querySelector('.tt').textContent=s.p.total; el.querySelector('.tpv').textContent=s.turnPts>0?'+'+s.turnPts:'0';
@@ -656,7 +671,7 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
   const rows=[
     {section:'المباراة',key:'winPoints',rc:['نقاط الفوز'],type:'choice',label:'نقاط الفوز',options:WP,hint:'أول لاعب يصل هذا الرصيد يفوز'},
     {section:'المباراة',key:'turnSec',rc:['المهلة'],type:'choice',label:'مهلة صاحب الدور',options:TS,note:'من اللفّة الجاية'},
-    {section:'المباراة',key:'perTurn',rc:['لاعبين بالدور'],type:'choice',label:'عدد اللاعبين في الدور الواحد',options:PER,note:'قبل «العب»، وبعدها من المباراة الجاية'},
+    {section:'المباراة',key:'perTurn',rc:['لاعبين بالدور'],type:'choice',label:'عدد اللاعبين في الدور الواحد',options:PER,note:'يتغيّر فورًا حتى وسط المباراة'},
     {section:'المباراة',key:'volume',rc:['الصوت'],type:'number',label:'مستوى الصوت',min:0,max:100,step:10,hint:'0 يعني بدون صوت'},
     {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'كلمة الدخول',hint:'اللاعب يكتبها في الشات لينضم للعبة'},
     {section:'الدخول',key:'maxPlayers',rc:['الحد الأقصى'],type:'number',label:'الحد الأقصى للاعبين',min:2,max:200,step:1},
@@ -669,7 +684,7 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
     set:(k,v)=>{
       if(k==='winPoints'){ cfg.target=TARGETS[v]; save(k,WP[v]); renderUI(); const w=S.players.find(p=>p.total>=cfg.target); if(w&&S.phase==='play') win(w,-1); }
       else if(k==='turnSec'){ cfg.time=TIMES[v]; save(k,TS[v]); }
-      else if(k==='perTurn'){ cfg.per=v+1; save(k,PER[v]); renderUI(); }
+      else if(k==='perTurn'){ applyPer(v+1); }
       else if(k==='volume'){ setVol(v); }
       else if(k==='keyword'){ cfg.keyword=v; save(k,v); renderAutoJoin(); }
       else if(k==='maxPlayers'){ cfg.max=v; save(k,v); }
