@@ -59,7 +59,7 @@ input::placeholder{color:#6f6a7c}
   </header>
 
   <main style="position:fixed;top:80px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center">
-    <div style="width:100%;max-width:1080px;height:100%;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column">
+    <div style="width:100%;max-width:1500px;height:100%;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column">
 
       <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(6px,1.2vh,12px) 0 clamp(14px,2.6vh,26px);text-align:center">
         <span style="font:600 clamp(14px,1.4vw,18px) 'IBM Plex Sans Arabic';color:#a8a3b5;letter-spacing:.5px">{{ gameName }}</span>
@@ -93,9 +93,9 @@ input::placeholder{color:#6f6a7c}
                     <div style="width:100%;min-width:0;display:flex;align-items:center">{{ p.frameEl }}</div>
                   </sc-if>
                   <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
-                <div style="width:100%;min-width:0;display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)">
-                  <span style="width:40px;height:40px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:1.5px solid {{ t.color }};box-sizing:border-box;font:700 16px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
-                  <span style="flex:1;min-width:0;font:600 14px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                <div style="width:100%;min-width:0;display:flex;align-items:center;gap:12px;height:64px;padding:0 10px 0 8px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)">
+                  <span style="width:48px;height:48px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:2px solid {{ t.color }};box-sizing:border-box;font:700 18px 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+                  <span style="flex:1;min-width:0;font:600 16px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
                   <button onClick="{{ p.kick }}" aria-label="إقصاء {{ p.name }}" style="width:30px;height:30px;flex-shrink:0;border:none;background:transparent;padding:0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s, transform .2s" style-hover="opacity:1;transform:scale(1.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
                 </div>
                   </sc-if>
@@ -157,14 +157,18 @@ const SETTINGS = [];
 const SETUP = KS.readJSON(KS.keys.setup, null);
 if(!SETUP||!SETUP.keyword) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر KS.frameCard / AGP.playerCard.
+// تكبير بطاقات الإطارات باللوبي (اللوبي أعرض و4 أعمدة بدل 5، فالإطار يطلع أكبر وأوضح)
+const FRAME_SCALE = 1.35;
+// عدد أعمدة اللاعبين حسب عرض الشاشة: آيباد عمودي (ونحوه) 2، آيباد عرضي 3، الكمبيوتر 4
+const lobbyCols = () => innerWidth < 900 ? 2 : innerWidth < 1300 ? 3 : 4;
 const TEAMS = [
   { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)) }
 ];
 
 class Component extends DCLogic {
-  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, cols:lobbyCols(), logo:false, exitOpen:false, toast:null };
   reg = KS.createRegistry();
-  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,cols:lobbyCols()}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     KS.connect(); this.unsub=KS.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.attachRemote(); }
@@ -225,11 +229,11 @@ class Component extends DCLogic {
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
       gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
-        cols:S.narrow?'repeat(2,minmax(0,1fr))':'repeat(5,minmax(0,1fr))', rowH:anyFramed?'78px':'54px', gap:anyFramed?'6px 10px':'10px',
+        cols:'repeat('+S.cols+',minmax(0,1fr))', rowH:anyFramed?Math.round(86*FRAME_SCALE)+'px':'64px', gap:anyFramed?'28px 14px':'12px',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
-          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?KS.frameCard(fr,kick):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
+          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?KS.frameCard(fr,kick,FRAME_SCALE):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,

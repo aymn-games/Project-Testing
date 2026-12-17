@@ -60,7 +60,7 @@ input::placeholder{color:#6f6a7c}
   </header>
 
   <main style="position:fixed;top:80px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center">
-    <div style="width:100%;max-width:1080px;height:100%;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column">
+    <div style="width:100%;max-width:1500px;height:100%;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column">
 
       <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(6px,1.2vh,12px) 0 clamp(14px,2.6vh,26px);text-align:center">
         <span style="font:600 clamp(14px,1.4vw,18px) 'IBM Plex Sans Arabic';color:#a8a3b5;letter-spacing:.5px">{{ gameName }}</span>
@@ -87,9 +87,9 @@ input::placeholder{color:#6f6a7c}
             <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ true }}">
               <div style="height:100%;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:#8a8596;font:500 14px 'IBM Plex Sans Arabic';text-align:center;padding:20px">بانتظار انضمام اللاعبين…</div>
             </sc-if>
-            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px">
+            <div style="display:grid;grid-template-columns:repeat({{ lobbyColN }},minmax(0,1fr));gap:28px 14px">
               <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="0">
-                <div style="container-type:inline-size;aspect-ratio:3 / 1;position:relative;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
+                <div style="container-type:inline-size;aspect-ratio:2.8 / 1;position:relative;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
                   <sc-if value="{{ p.framed }}" hint-placeholder-val="{{ false }}">
                     <div style="position:absolute;inset:0;display:flex;align-items:center">{{ p.frameEl }}</div>
                   </sc-if>
@@ -162,14 +162,18 @@ const SETTINGS = [];
 const SETUP = TR.readJSON(TR.keys.setup, null);
 if(!SETUP||!SETUP.keyword) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر TR.frameCard / AGP.playerCard.
+// تكبير بطاقات الإطارات باللوبي (اللوبي أعرض والأعمدة حسب الشاشة، فالإطار يطلع أكبر وأوضح)
+const FRAME_SCALE = 1.35;
+// عدد أعمدة اللاعبين حسب عرض الشاشة: آيباد عمودي (ونحوه) 2، آيباد عرضي 3، الكمبيوتر 4
+const lobbyCols = () => innerWidth < 900 ? 2 : innerWidth < 1300 ? 3 : 4;
 const TEAMS = [
   { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)) }
 ];
 
 class Component extends DCLogic {
-  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, cols:lobbyCols(), logo:false, exitOpen:false, toast:null };
   reg = TR.createRegistry();
-  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateLobby(this,TEAMS,{game:'tribe-roulette'});  this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateLobby(this,TEAMS,{game:'tribe-roulette'});  this.fit=()=>this.setState({narrow:innerWidth<820,cols:lobbyCols()}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة الكلمة المفتاحية = انضمام
     TR.connect(); this.unsub=TR.onComment(p=>{ if(TEAMS.some(t=>t.keyword&&TR.norm(t.keyword)===TR.norm(p.text))) this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower); }); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); clearTimeout(this.tt); }
@@ -214,11 +218,11 @@ class Component extends DCLogic {
 
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
-      gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i; return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
+      gameName:GAME.name, lobbyColN:S.cols, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i; return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), avu=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
-          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:avu||'',imgOp:avu?1:0,framed:!!fr,plain:!fr,frameEl:fr?TR.frameCard(fr,kick):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
+          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:avu||'',imgOp:avu?1:0,framed:!!fr,plain:!fr,frameEl:fr?TR.frameCard(fr,kick,FRAME_SCALE):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,

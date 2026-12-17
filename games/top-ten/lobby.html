@@ -64,7 +64,7 @@ input::placeholder{color:#6f6a7c}
   <main style="position:fixed;top:80px;left:0;right:0;bottom:0;display:grid;place-items:center;overflow:hidden">
     <div style="position:relative;width:{{ stageW }}px;height:{{ stageH }}px">
     <div style="position:absolute;top:0;left:0;width:1320px;height:730px;transform:scale({{ scale }});transform-origin:top left;display:flex;justify-content:center">
-    <div style="width:1080px;max-width:100%;height:100%;box-sizing:border-box;padding:0 24px;display:flex;flex-direction:column">
+    <div style="width:1280px;max-width:100%;height:100%;box-sizing:border-box;padding:0 24px;display:flex;flex-direction:column">
 
       <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0 26px;text-align:center">
         <span style="font:900 50px/1.15 'Zain';background:linear-gradient(180deg, #f4f2f8, #c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent">لوبي الدخول للعبة خمّن العشرة</span>
@@ -90,11 +90,11 @@ input::placeholder{color:#6f6a7c}
             <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ true }}">
               <div style="height:100%;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:#8a8596;font:400 14px 'Zain';text-align:center;padding:20px">بانتظار أول متسابق...</div>
             </sc-if>
-            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px">
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 14px">
               <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="0">
                 <div style="container-type:inline-size;aspect-ratio:3 / 1;position:relative;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
                   <sc-if value="{{ p.framed }}" hint-placeholder-val="{{ false }}">
-                    {{ p.frameEl }}
+                    <div style="position:absolute;inset:0;display:flex;align-items:center">{{ p.frameEl }}</div>
                   </sc-if>
                   <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
                     <div style="position:absolute;inset:0;display:flex;align-items:center">
@@ -196,6 +196,8 @@ const SETTINGS = [];
 const SETUP = TT.readJSON(TT.keys.setup, null);
 if(!SETUP||!String(SETUP.keyword||'').trim()) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر TT.frameCard / AGP.playerCard.
+// لوبي أعرض (1280 بدل 1080) ومسافة أكبر بين الصفوف، والإطارات أكبر ×1.15 — المسرح كله يتكبّر/يتصغّر مع الشاشة
+const FRAME_SCALE = 1.15;
 const TEAMS = [
   { name:'المتسابقين', keyword:(SETUP&&String(SETUP.keyword||'').trim())||'', color:'#a78bfa', max:9999 }
 ];
@@ -260,7 +262,7 @@ class Component extends DCLogic {
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
-          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?TT.frameCard(fr,kick):null,kick}; })}; }), fx:this.buildFx(), scale:S.scale||1, stageW:Math.round(1320*(S.scale||1)), stageH:Math.round(730*(S.scale||1)), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
+          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?TT.frameCard(fr,kick,FRAME_SCALE):null,kick}; })}; }), fx:this.buildFx(), scale:S.scale||1, stageW:Math.round(1320*(S.scale||1)), stageH:Math.round(730*(S.scale||1)), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,
