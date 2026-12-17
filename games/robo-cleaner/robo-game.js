@@ -5,6 +5,7 @@
 import { mountStore } from './store3d.js';
 import { levelLayout, nextLevel, loadLevel, saveLevel, clearLevel, LEVELS } from './robo-levels.js';
 import { LEAF_CAP } from './yard3d.js';
+import { playCinematic } from './robo-cinematic.js';
 import { mountSettings } from './robo-settings.js';
 import { giftImg, defaultCfg, loadCfg, repriceGifts, saveCfg as storeCfg } from './robo-config.js';
 import { play, vacuum, sound } from './robo-sound.js';
@@ -776,7 +777,7 @@ function startLevel(id, { fresh = true } = {}) {
   if (fresh) start();
 }
 
-function start() {
+function start({ keepDirt = false } = {}) {
   if (startedAt && !won) reportMatch(false);   // جولة انقطعت بإعادة: وقتها ينحسب
   match.players.clear(); match.reported = false;
   if (paused) setPause(false);
@@ -785,7 +786,7 @@ function start() {
   waves.length = 0; round++;
   if (ban) ban.fill(0); path = []; planT = 0; tgt = -1;
   while (bots.length) { const b = bots.pop(); b.done = true; b.h.remove(); }
-  credit = 0; dirtyAll(); resetLeaves(); shown = -1; hud(true);
+  credit = 0; if (!keepDirt) { dirtyAll(); resetLeaves(); } shown = -1; hud(true);   // keepDirt: الليفل تجهّز وقت المشهد السينمائي
   store.snapCamera();
   startedAt = Date.now(); roundId = startedAt.toString(36) + Math.random().toString(36).slice(2, 6);
   mileMark = -1;
@@ -973,12 +974,23 @@ function win() {
     $('again').hidden = false;
   }
 }
-// الانتقال لليفل الجاي بعد شاشة الفوز
-let nextT = 0;
+// الانتقال لليفل الجاي: ثانيتين شاشة الفوز، وبعدها المشهد السينمائي (العامل يطلع بالمكنسة)، وبعده الليفل.
+// الهدايا وقتها تنحفظ (safeRun: اللعبة «فايزة») وتنطبق أول ما يبدأ الليفل الجاي.
+let nextT = 0, cine = null;
 function goNextLevel(next) {
   clearTimeout(nextT);
-  nextT = setTimeout(() => { if (won && level !== next) startLevel(next); }, 2000);
+  nextT = setTimeout(() => {
+    if (!won || level === next) return;
+    const L2 = levelLayout(next);
+    $('win').hidden = true; $('skipCine').hidden = false; vacuum(0, false, false);
+    cine = playCinematic(store, { from: { x: S.x, z: S.z, yaw: S.yaw }, door: { x: 20, z: 24.2 }, to: { ...L2.start, yaw: L2.startYaw }, free: (x, z) => !hitsCollider(x, z, 0.6) });
+    // الليفل الجاي يجهز من أول المشهد (الوساخة والأوراق تبان والعامل طالع)، واللعب واقف (won) لين يخلص المشهد
+    startLevel(next, { fresh: false }); dirtyAll(); resetLeaves(); shown = -1; hud(true);
+    cine.done.then(() => { cine = null; $('skipCine').hidden = true; if (won && level === next) start({ keepDirt: true }); });
+  }, 2000);
 }
+const skipCine = () => { if (cine) { cine.skip(); return true; } return false; };
+$('skipCine').onclick = (e) => { e.currentTarget.blur(); skipCine(); };
 
 // -------------------------------------------------------------- الأحداث
 function testKeys() {
@@ -989,6 +1001,7 @@ addEventListener('keydown', (e) => {
   if (settings && settings.isOpen) return;   // شاشة الإعدادات مفتوحة: الكيبورد للكتابة بس
   if (e.target && e.target.closest && e.target.closest('#sndPop')) return;   // شريط الصوت: الأسهم تغيّر المستوى
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (cine && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter')) { skipCine(); return; }
   keys.add(e.code);
   // أزرار التجربة (هدايا وهمية وR جولة جديدة) تشتغل بس بدون بث مربوط (أو ?test بالرابط)، وبدون تكرار ضغطة مطوّلة:
   // ضغطة بالغلط أثناء البث كانت تطلّع أسد وهمي أو تصفّر الجولة
@@ -1176,7 +1189,8 @@ const pad = { thr: 0, turn: 0 };
   function press(i) {   // ضغطة جديدة (مو ضغط مستمر)
     if (setOpen()) return;
     if (!exitAsk.hidden) { if (i === 0) leave(); else if (i === 1 || i === 8) askExit(false); return; }
-    if (won) { if (i === 0 || i === 9) start(); return; }
+    if (cine) { if (i === 0) skipCine(); return; }
+    if (won) { if ((i === 0 || i === 9) && !$('again').hidden) $('again').click(); return; }
     if (i === 9) setPause(!paused);
     else if (i === 3 && store) setView(store.view + 1);
     else if (i === 2) setAuto(!auto);
@@ -1291,7 +1305,7 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; }, get won() { return won; } };
+  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; }, get won() { return won; }, get cine() { return cine; } };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;

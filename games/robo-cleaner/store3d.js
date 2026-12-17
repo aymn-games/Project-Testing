@@ -1077,6 +1077,7 @@ export function mountStore(el, opts = {}) {
       Object.values(LOD).flat().forEach(g => g.dispose()); envRT.dispose(); r.dispose(); r.domElement.remove();
     },
   };
+  api.doorGlass = glass;   // المشهد السينمائي يخفيه وقت ما يعدّي العامل
   api.yard = mountYard(api, YARD_LAYOUT);
   return api;
 }

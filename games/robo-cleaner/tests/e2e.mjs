@@ -188,3 +188,34 @@ test('flow: final win in yard', async () => {
     assert.equal(await page.evaluate(() => localStorage.getItem('robo-cleaner-level')), null);
   }, { ...FLOW, storage: { 'robo-cleaner-level': { level: 'yard' } } });
 });
+
+// ---------------------------------------------------------------- المشهد السينمائي
+const waitCine = (page) => page.waitForFunction(() => __robo.store.camOverride !== null, null, { timeout: 15000 });
+
+test('cine: plays and ends in yard', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page);
+    await waitCine(page);
+    assert.equal(await page.isVisible('#skipCine'), true);
+    await waitLevel(page, 'yard');
+    assert.equal(await page.evaluate(() => __robo.store.camOverride), null);
+    assert.equal(await page.isVisible('#skipCine'), false);
+  }, FLOW);
+});
+
+test('cine: skip with Space', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page); await waitCine(page);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => __robo.level === 'yard' && !__robo.won, null, { timeout: 3000 });
+  }, FLOW);
+});
+
+test('cine: gift during cinematic applied after', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page); await waitCine(page);
+    await page.evaluate(() => roboGift({ id: 'tiktok:b', name: 'x', giftName: 'Hand Hearts' }));
+    await waitLevel(page, 'yard');
+    await page.waitForFunction(() => __robo.shown > 1000000, null, { timeout: 15000 });
+  }, FLOW);
+});

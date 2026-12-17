@@ -70,6 +70,8 @@
   .tag .row { position: relative; display: flex; align-items: center; }
   .tag .gi { position: absolute; bottom: -6px; left: -20px; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 
+  #skipCine { position: fixed; right: 24px; bottom: 24px; z-index: 16; font: inherit; font-weight: 700; font-size: 17px; padding: 10px 22px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(20,24,30,.8); color: #fff; cursor: pointer; }
+  #skipCine[hidden] { display: none; }
   #win, #exitAsk { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,12,16,.55); z-index: 20; text-align: center; }
   #win > div, #exitAsk > div { padding: 28px 40px; border-radius: 22px; background: rgba(20,24,30,.92); border: 1px solid rgba(255,255,255,.15); }
   #win h1, #exitAsk h1 { margin: 0 0 6px; font-size: 34px; } #win p, #exitAsk p { margin: 0 0 16px; color: #c9d0da; } #winNext { font-weight: 700; color: #fff !important; font-size: 18px; }
@@ -211,6 +213,7 @@
 <div id="gfx" aria-live="polite"></div>
 <div id="tools"><button id="autoBtn" type="button" aria-pressed="false">لعب تلقائي</button><button id="camBtn" type="button">المنظور: خلف الروبوت</button></div>
 <div id="win" hidden><div><h1 id="winTitle">✨ المحل يلمع!</h1><p>نظّفت <span id="winWhere">السوبر ماركت</span> كامل في <b id="winTime">0:00</b></p><p id="winNext" hidden></p><button id="again">جولة جديدة</button></div></div>
+<button id="skipCine" type="button" hidden>تخطي ⏭</button>
 <div id="exitAsk" hidden role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div><h1 id="exitTitle">تطلع من اللعبة؟</h1><p>ترجع لشاشة الإعدادات، والجولة الحالية بتنتهي ويضيع التقدّم.</p><div class="acts"><button id="exitNo" type="button">كمّل اللعب</button><button id="exitYes" type="button">خروج</button></div></div></div>
 <div id="joyZone"></div>
 <div id="lookZone"></div>
