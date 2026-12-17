@@ -161,14 +161,16 @@ if(!SETUP||!SETUP.keyword) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر ER.frameCard / AGP.playerCard.
 // تكبير بطاقات الإطارات باللوبي (اللوبي أعرض و4 أعمدة بدل 5، فالإطار يطلع أكبر وأوضح)
 const FRAME_SCALE = 1.35;
+// عدد أعمدة اللاعبين حسب عرض الشاشة: آيباد عمودي (ونحوه) 2، آيباد عرضي 3، الكمبيوتر 4
+const lobbyCols = () => innerWidth < 900 ? 2 : innerWidth < 1300 ? 3 : 4;
 const TEAMS = [
   { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)) }
 ];
 
 class Component extends DCLogic {
-  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, cols:lobbyCols(), logo:false, exitOpen:false, toast:null };
   reg = ER.createRegistry();
-  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,cols:lobbyCols()}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     ER.connect(); this.unsub=ER.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.attachRemote(); }
@@ -228,7 +230,7 @@ class Component extends DCLogic {
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
       gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
-        cols:S.narrow?'repeat(2,minmax(0,1fr))':'repeat(4,minmax(0,1fr))', rowH:anyFramed?Math.round(86*FRAME_SCALE)+'px':'64px', gap:anyFramed?'8px 14px':'12px',
+        cols:'repeat('+S.cols+',minmax(0,1fr))', rowH:anyFramed?Math.round(86*FRAME_SCALE)+'px':'64px', gap:anyFramed?'8px 14px':'12px',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
