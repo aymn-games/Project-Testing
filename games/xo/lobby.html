@@ -162,22 +162,24 @@ const SETTINGS = [];
 const SETUP = XO.readJSON(GAME.setupKey, null);
 if(!SETUP) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر XO.frameCard / AGP.playerCard.
-// النمط الفردي: لوبي أعرض وإطارات أكبر (×1.35) والأعمدة حسب الشاشة — الفريقين يبقون على شكلهم
+// لوبي أعرض وإطارات أكبر (×1.35) — الفردي: الأعمدة حسب الشاشة، الفريقين: عمودين بكل فريق
 const FRAME_SCALE = 1.35;
 // عدد أعمدة اللاعبين حسب عرض الشاشة: آيباد عمودي (ونحوه) 2، آيباد عرضي 3، الكمبيوتر 4
 const lobbyCols = () => innerWidth < 900 ? 2 : innerWidth < 1300 ? 3 : 4;
+// الفرق: كل فريق عموده أعرض، وداخله عمودين إطارات (عمود واحد تحت 1000px — آيباد عمودي وأصغر)
+const teamCols = () => innerWidth < 1000 ? 1 : 2;
 let TEAMS = [
   { name:'الفريق 1', keyword:'صقر', color:'#a78bfa', max:20 },
   { name:'الفريق 2', keyword:'نمر', color:'#38bdf8', max:20 }
 ];
 
 class Component extends DCLogic {
-  state = { solo:false, kwSolo:'العب', maxSolo:20, lobbyTab:0, roster:[[],[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, cols:lobbyCols(), logo:false, exitOpen:false, toast:null };
+  state = { solo:false, kwSolo:'العب', maxSolo:20, lobbyTab:0, roster:[[],[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, cols:lobbyCols(), tcols:teamCols(), logo:false, exitOpen:false, toast:null };
   reg = XO.createRegistry();
   componentDidMount(){ const c=SETUP; if(c){ const max=+c.maxPlayers||100;
       if(c.mode==='فردي') this.setState({solo:true,roster:[[]],kwSolo:c.keywordSolo||'العب',maxSolo:max});
       else { TEAMS=TEAMS.map((t,i)=>({...t,name:(i?c.team2:c.team1)||t.name,keyword:(i?c.keyword2:c.keyword1)||t.keyword,max})); this.forceUpdate(); } }
-    this.fit=()=>this.setState({narrow:innerWidth<820,cols:lobbyCols()}); addEventListener('resize',this.fit);
+    this.fit=()=>this.setState({narrow:innerWidth<820,cols:lobbyCols(),tcols:teamCols()}); addEventListener('resize',this.fit);
     XO.connect(); this.unsub=XO.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); }
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.
@@ -223,11 +225,11 @@ class Component extends DCLogic {
 
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
-      gameName:GAME.name, lobbyMaxW:S.solo?'1500px':'1080px', lobbyTeams:(S.solo?[{name:'اللاعبون',keyword:S.kwSolo,color:'#a78bfa',max:S.maxSolo}]:TEAMS).map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i; return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
+      gameName:GAME.name, lobbyMaxW:'1500px', lobbyTeams:(S.solo?[{name:'اللاعبون',keyword:S.kwSolo,color:'#a78bfa',max:S.maxSolo}]:TEAMS).map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i; return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
-        cols:S.solo?'repeat('+S.cols+',minmax(0,1fr))':'repeat(2,minmax(0,1fr))', gap:S.solo?'28px 14px':'8px 12px', bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
+        cols:'repeat('+(S.solo?S.cols:S.tcols)+',minmax(0,1fr))', gap:'28px 14px', bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)})); return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:this.reg.avatar(n)||'',imgOp:this.reg.avatar(n)?1:0,
-          framed:!!fr, plain:!fr, ar:fr?'auto':'3 / 1', frameEl:fr?XO.frameCard(fr,kick,S.solo?FRAME_SCALE:1):null, kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
+          framed:!!fr, plain:!fr, ar:fr?'auto':'3 / 1', frameEl:fr?XO.frameCard(fr,kick,FRAME_SCALE):null, kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,
