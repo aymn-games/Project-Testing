@@ -5,10 +5,10 @@
 
 | الملف | الاستخدام | الأصل في Mixkit |
 |---|---|---|
-| `wheel-spin-start.mp3` | بداية لف عجلة الروليت | Swirling whoosh (#1493) |
-| `wheel-tick.mp3` | تكة كل خانة أثناء لف العجلة | Classic click (#1117) |
-| `scroll-spin-start.mp3` | بداية لف السكرول | Fast whoosh transition (#1490) |
-| `scroll-tick.mp3` | تكة كل اسم أثناء السكرول | Plastic bubble click (#1124) |
-| `spin-land.mp3` | وقوف العجلة/السكرول على لاعب | Revealing bonus notification (#958) |
-| `elim-open.mp3` | فتح نافذة الإقصاء (اختيار من يُقصى) | Ominous drums appear (#228) |
-| `elim-kick.mp3` | تنفيذ الإقصاء (لو ما عند اللاعب بطاقة إقصاء بصوت خاص) | Metal hit woosh (#1485) |
+| `wheel-spin-start.mp3` | بداية لف عجلة الروليت | Fast small sweep transition (#166) |
+| `wheel-tick.mp3` | تكة كل خانة أثناء لف العجلة | Cool interface click tone (#2568)، مع فلتر يخفف الحدّة |
+| `scroll-spin-start.mp3` | بداية لف السكرول | Short transition sweep (#175) |
+| `scroll-tick.mp3` | تكة كل اسم أثناء السكرول | Light button (#2580)، مع فلتر يخفف الحدّة |
+| `spin-land.mp3` | وقوف العجلة/السكرول على لاعب | Relaxing bell chime (#3109) |
+| `elim-open.mp3` | فتح نافذة الإقصاء (اختيار من يُقصى) | Arabian mystery harp notification (#2489) |
+| `elim-kick.mp3` | تنفيذ الإقصاء (لو ما عند اللاعب بطاقة إقصاء بصوت خاص) | Software interface back (#2575) |
