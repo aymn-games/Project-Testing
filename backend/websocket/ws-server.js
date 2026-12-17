@@ -638,6 +638,11 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
       }
     },
 
+    // أول ضغطة من هدية متسلسلة — إشارة مبكرة للعبة فقط (بدون إحصائيات: الهدية تنحسب من onGift عند نهاية التسلسل)
+    onGiftStart: function (data) {
+      if (!isOverlay) sendEnvelope(socket, builder.buildGiftStartMessage(platform, data.id, data.name, data.giftName, data.giftValue, data.giftId, data.avatarUrl));
+    },
+
     onFollow: function (data) {
       if (!isOverlay) sendEnvelope(socket, builder.buildFollowMessage(platform, data.id, data.name));
       if (entry.statsUsername) liveSessionStats.recordFollow(entry.statsUsername, connectionId, data);
