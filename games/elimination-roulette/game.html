@@ -524,7 +524,9 @@ class Component extends DCLogic {
     this.q=[]; this.everIn=new Set(this.state.players); this.state.players.forEach(n=>this.numOf(n)); this.startMatch();
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(n=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(n)); window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(n)); }catch(e){} });
-    ER.connect(); this.unsub=ER.onComment(p=>this.onChat(p)); this.unsubGift=ER.onGift(p=>this.onGift(p)); this.unsubGiftStart=ER.onGiftStart?.(p=>this.onGift(p,true)); this.attachRemote(); }
+    ER.connect(); this.unsub=ER.onComment(p=>this.onChat(p)); this.unsubGift=ER.onGift(p=>this.onGift(p)); this.unsubGiftStart=ER.onGiftStart?.(p=>this.onGift(p,true)); this.attachRemote();
+    // معاينة صفحة رفع التصاميم (js/agp-design-test.js): تفتح نافذة الإقصاء/الفوز على طول
+    window.AymanGamesPlatform?.designTest?.attach?.(this); }
   // التحكم عن بعد (js/agp-remote-control.js): لف العجلة والتلقائي والإقصاء/الإرجاع وإعدادات المباراة وإنهاؤها — من جوال المتحكم أو بأوامر الشات
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC) return;
     // لاعب برقمه أو اسمه (أو @يوزره) من قائمة

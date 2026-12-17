@@ -129,6 +129,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // الإطار المرفوع يطلع كامل بدون قص، ويكبر بحجم العرض (zoom).
         if (t.overflowTop) o.overflowTop = true;
         if (n(t.zoom) > 1) o.zoom = Math.min(1.5, n(t.zoom));
+        // رابط عرض مضغوط من Cloudinary (المفتاح يظل رابط الملف الأصلي).
+        if (url(t.src)) o.src = t.src;
         return o;
     }
 

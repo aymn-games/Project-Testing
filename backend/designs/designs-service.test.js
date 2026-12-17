@@ -34,7 +34,7 @@ function cleanup(ids, users) {
 var ELIM = {
   kind: 'elim', nameAr: 'بطاقة تجربة', imageUrl: CLOUD + 'image/upload/v1/agp-designs/a.png', soundUrl: CLOUD + 'video/upload/v1/agp-designs/sounds/a.wav',
   width: 1600, height: 900,
-  layout: { actor: { x: 1100, y: 300, w: 300, h: 300 }, target: { x: 200, y: 300, w: 300, h: 300 }, text: { x: 500, y: 700, w: 600, h: 90 }, textColor: '#FFD27A' },
+  layout: { still: true, actor: { x: 1100, y: 300, w: 300, h: 300 }, target: { x: 200, y: 300, w: 300, h: 300 }, text: { x: 500, y: 700, w: 600, h: 90 }, textColor: '#FFD27A' },
   effects: { glow: '#ff0000', shine: true, butterflies: false }
 };
 
@@ -55,12 +55,13 @@ test('إنشاء بطاقة إقصاء مرفوعة: تطلع بالكتالوج
     assert.equal(collectibles.grantElimCard(u, key, 'admin_manual').success, true);
     var card = collectibles.getElimCardForVerifiedTikTok(tag + 'tt');
     assert.equal(card.cardKey, key);
-    assert.equal(card.tpl.image, ELIM.imageUrl);
-    assert.equal(card.tpl.sound, ELIM.soundUrl);
+    // الصورة الثابتة تنقدّم مضغوطة (f_auto,q_auto) والصوت WAV ينقدّم MP3.
+    assert.equal(card.tpl.image, CLOUD + 'image/upload/f_auto,q_auto/v1/agp-designs/a.png');
+    assert.equal(card.tpl.sound, CLOUD + 'video/upload/v1/agp-designs/sounds/a.mp3');
     assert.deepEqual(card.tpl.actorHole, ELIM.layout.actor);
     assert.equal(card.tpl.up.glow, '255,0,0');
     assert.equal(card.tpl.up.shine, true);
-    assert.equal(collectibles.getElimCards(u)[0].tpl.image, ELIM.imageUrl);
+    assert.equal(collectibles.getElimCards(u)[0].tpl.image, CLOUD + 'image/upload/f_auto,q_auto/v1/agp-designs/a.png');
 
     // الأكواد تشتغل عليها
     var codes = collectibles.generateCardCodes('elim', key, 1, 'test');
@@ -247,6 +248,14 @@ test('بطاقة الإقصاء تظل لين تخلص حركتها أو صوت�
     var d = designs.create(ELIM, 1);
     ids.push(d.design.id);
     assert.equal(designs.cardTemplate('elim', 'up-' + d.design.id).durationMs, undefined);
+    // الحركة أقصر من الصوت: المدة طول الحركة (الصوت ما يطوّل البطاقة المتحركة).
+    var e = designs.create(Object.assign({}, ELIM, { soundUrl: snd, layout: Object.assign({}, ELIM.layout, { animMs: 4000, soundMs: 9000 }) }), 1);
+    ids.push(e.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + e.design.id).durationMs, 4000, 'طول الحركة');
+    // مدة يحددها المصمّم بالشريط.
+    var f = designs.create(Object.assign({}, ELIM, { soundUrl: snd, layout: Object.assign({}, ELIM.layout, { animMs: 4000, soundMs: 9000, holdMs: 8500 }) }), 1);
+    ids.push(f.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + f.design.id).durationMs, 8500, 'مدة المصمّم');
   } finally {
     cleanup(ids, []);
   }
@@ -333,5 +342,36 @@ test('كود واحد لعدد من الناس، وباكج من أكثر من �
       ['user_elim_cards', 'user_win_cards'].forEach(function (t) { db.prepare('DELETE FROM ' + t + ' WHERE card_key = ?').run('up-' + id); });
     });
     cleanup(ids, users);
+  }
+});
+
+test('التقديم المضغوط: الثابتة f_auto,q_auto، المتحركة والقديمة مثل ما هي، والإطار يحتفظ بمفتاحه', function () {
+  var ids = [];
+  try {
+    var anim = designs.create(Object.assign({}, ELIM, { layout: Object.assign({}, ELIM.layout, { animMs: 5000, still: false }) }), 1);
+    ids.push(anim.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + anim.design.id).image, ELIM.imageUrl, 'المتحركة بدون تحويل');
+    var f = designs.create({ kind: 'frame', nameAr: 'إطار مضغوط', imageUrl: CLOUD + 'image/upload/v1/agp-designs/fz.png', width: 1536, height: 1024,
+      layout: { avatar: { x: 100, y: 300, w: 300, h: 300 }, name: { x: 500, y: 400, w: 800, h: 150 }, still: true } }, 1);
+    assert.equal(f.success, true, JSON.stringify(f));
+    ids.push(f.design.id);
+    var all = designs.publicTemplates();
+    var ft = all.frames[CLOUD + 'image/upload/v1/agp-designs/fz.png'];
+    assert.ok(ft, 'المفتاح = رابط الملف الأصلي');
+    assert.equal(ft.src, CLOUD + 'image/upload/f_auto,q_auto/v1/agp-designs/fz.png');
+    // تصميم قديم بدون still بالـlayout (ما نعرف هل متحرك): بدون تحويل.
+    db.prepare('UPDATE uploaded_designs SET layout = ? WHERE id = ?').run(JSON.stringify({ avatar: { x: 100, y: 300, w: 300, h: 300 }, name: { x: 500, y: 400, w: 800, h: 150 }, content: { x: 0, y: 0, w: 1536, h: 1024 }, textColor: '#ffffff' }), f.design.id);
+    designs._invalidate();
+    assert.equal(designs.publicTemplates().frames[CLOUD + 'image/upload/v1/agp-designs/fz.png'].src, undefined);
+    // الإيقاف من الإعدادات يرجّع الروابط الأصلية.
+    config.designsOptimizeDelivery = false;
+    designs._invalidate();
+    var st = designs.create(ELIM, 1);
+    ids.push(st.design.id);
+    assert.equal(designs.cardTemplate('elim', 'up-' + st.design.id).image, ELIM.imageUrl);
+    assert.equal(designs.cardTemplate('elim', 'up-' + st.design.id).sound, ELIM.soundUrl);
+  } finally {
+    config.designsOptimizeDelivery = true;
+    cleanup(ids, []);
   }
 });
