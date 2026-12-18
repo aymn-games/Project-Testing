@@ -774,6 +774,7 @@ function resetLeaves() {
 function startLevel(id, { fresh = true } = {}) {
   level = id; B = levelLayout(id);
   store.setLevel(id); M = store.mask;
+  { const t = document.querySelector('#cd span'); if (t) t.textContent = id === 'yard' ? 'الباحة نظيفة! الفوز بعد' : 'المحل نظيف! الفوز بعد'; }
   const g = gridCache[id];
   if (g) ({ grid, hard, addT, sweepMark, sweepBuf, sweepStack } = g);
   else { buildGrid(); gridCache[id] = { grid, hard, addT, sweepMark, sweepBuf, sweepStack }; }

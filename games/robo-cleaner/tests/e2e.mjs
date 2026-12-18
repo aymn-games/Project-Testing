@@ -275,3 +275,12 @@ test('fix: game works and reaches the yard when the character file fails to load
     assert.equal(await page.evaluate(() => __robo.store.camOverride), null);
   }, { ...FLOW, block: '**/agp-vrm-characters.js' });
 });
+
+test('fix: yard countdown text says the yard is clean', async () => {
+  await withGame(async (page) => {
+    await page.evaluate(() => __robo.startLevel('yard'));
+    assert.match(await page.evaluate(() => document.querySelector('#cd span').textContent), /الباحة/);
+    await page.evaluate(() => __robo.startLevel('supermarket'));
+    assert.match(await page.evaluate(() => document.querySelector('#cd span').textContent), /المحل/);
+  });
+});
