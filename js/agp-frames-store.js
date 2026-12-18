@@ -44,7 +44,7 @@
   var BUNDLES = [
     { key: 'spider', name: 'باكج سبايدر المتحرك', short: 'إطار اسم + بطاقة إقصاء + بطاقة فوز، بكود واحد.',
       img: 'assets/store/spider-bundle.webp', ribbon: 'إصدار محدود', hue: 355,
-      url: 'https://aymn.store/ar/payment/p1222912956', price: 17.36, oldPrice: 28.95, saleEnd: '2026-12-13T23:59:59+03:00',
+      url: 'https://aymn.store/ar/payment/p1222912956', price: 19.96, oldPrice: null,
       gallery: [['assets/store/spider-bundle.webp', 'صورة الباكج'], ['assets/elim-cards/elim-card-spider.webp', 'بطاقة الإقصاء المتحركة'],
         ['assets/win-cards/win-card-spider.webp', 'بطاقة الفوز المتحركة'], ['frame-spider-hero.png', 'إطار الاسم']],
       items: [['إطار سبايدر', 'إطار حصري لاسمك وصورتك في اللوبي، وتخصص الاسم اللي يطلع عليه: النص والخط واللون والحجم'],
