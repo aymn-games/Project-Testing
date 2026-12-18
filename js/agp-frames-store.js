@@ -70,7 +70,16 @@
       short: 'آيدي من خمس خانات بدل الآيدي العادي (8 خانات).' }
   ];
 
-  var TABS = [['all', 'الكل'], ['ids', 'الآيدي المميز'], ['bundles', 'الباكجات'], ['entrances', 'الدخوليات']];
+  var TABS = [['all', 'الكل'], ['bundles', 'البكجات'], ['entrances', 'الدخوليات'], ['ids', 'الآيدي المميز']];
+
+  // أقسام المتجر بنفس ترتيب وأسماء متجر سلة (aymn.store). tab = قسم بهالصفحة، href = صفحة ثانية.
+  var SECTIONS = [
+    { key: 'subs', title: 'الاشتراكات', desc: 'اشتراكات ألعاب المنصة التفاعلية لبثّك', btn: 'تصفّح الاشتراكات', href: 'pricing.html', hue: 285 },
+    { key: 'frames', title: 'الإطارات والمقتنيات', desc: 'إطارات ومقتنيات تميّز حسابك وبثّك', btn: 'تصفّح الإطارات', href: 'https://aymn.store/', ext: true, hue: 215 },
+    { key: 'bundles', title: 'البكجات', desc: 'بكجات متكاملة بتصميم موحّد', btn: 'تصفّح البكجات', tab: 'bundles', hue: 345 },
+    { key: 'entrances', title: 'الدخوليات', desc: 'دخوليات تظهر لحظة دخولك البث', btn: 'تصفّح الدخوليات', tab: 'entrances', hue: 30 },
+    { key: 'ids', title: 'الآيدي المميز', desc: 'آيديات مميزة سهلة الحفظ', btn: 'تصفّح الآيديات', tab: 'ids', hue: 50 }
+  ];
 
   // طرق الدفع بمتجر سلة — الشعارات مرسومة هنا (بدون صور خارجية).
   var PAY = [
@@ -336,12 +345,38 @@
     }).join('');
   }
 
+  // «الكل»: المنتجات مقسّمة تحت عنوان كل قسم. باقي التبويبات: شبكة وحدة.
   function renderGrid() {
-    var list = all().filter(function (x) { return inTab(x, state.tab); });
-    $('#fs-grid').innerHTML = list.map(card).join('');
+    var list = all();
+    if (state.tab !== 'all') {
+      $('#fs-grid').innerHTML = '<div class="fs-grid">' + list.filter(function (x) { return inTab(x, state.tab); }).map(card).join('') + '</div>';
+      return;
+    }
+    var i = 0;
+    $('#fs-grid').innerHTML = TABS.slice(1).map(function (t) {
+      var items = list.filter(function (x) { return inTab(x, t[0]); });
+      if (!items.length) return '';
+      return '<section class="fs-group" aria-labelledby="fs-g-' + t[0] + '"><div class="fs-g-head"><h2 id="fs-g-' + t[0] + '">' + t[1] + '</h2>' +
+        '<button type="button" class="fs-g-all" data-tab="' + t[0] + '">عرض الكل<span class="fs-cnt">' + items.length + '</span></button></div>' +
+        '<div class="fs-grid">' + items.map(function (x) { return card(x, i++); }).join('') + '</div></section>';
+    }).join('');
   }
 
-  function render() { renderTabs(); renderGrid(); }
+  function renderSecs() {
+    var list = all();
+    $('#fs-secs').innerHTML = SECTIONS.map(function (c, i) {
+      var n = c.tab ? list.filter(function (x) { return inTab(x, c.tab); }).length : 0;
+      var cnt = c.tab ? '<span class="fs-sec-n">' + (n === 1 ? 'منتج واحد' : n === 2 ? 'منتجين' : n + (n <= 10 ? ' منتجات' : ' منتج')) + '</span>' : '';
+      var btn = '<span class="fs-sec-btn">' + c.btn + '</span>';
+      var inner = '<span class="fs-sec-t">' + c.title + '</span><span class="fs-sec-d">' + c.desc + '</span>' + cnt + btn;
+      var cls = 'fs-sec fs-sec-' + (i < 3 ? 'a' : 'b') + (c.tab && state.tab === c.tab ? ' on' : '');
+      return c.tab
+        ? '<button type="button" class="' + cls + '" style="--hue:' + c.hue + '" data-tab="' + c.tab + '" data-scroll>' + inner + '</button>'
+        : '<a class="' + cls + '" style="--hue:' + c.hue + '" href="' + c.href + '"' + (c.ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>';
+    }).join('');
+  }
+
+  function render() { renderSecs(); renderTabs(); renderGrid(); }
 
   function renderPay() {
     $('#fs-pay-list').innerHTML = PAY.map(function (m) {
@@ -492,7 +527,12 @@
       if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(true); } return; }
       if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(true); return; }
       if (t.hasAttribute('data-btry')) { ev.stopPropagation(); var bt = t.getAttribute('data-btry').split(':'); openTry(bt[0], bt[1]); return; }
-      if (t.hasAttribute('data-tab')) { state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render(); return; }
+      if (t.hasAttribute('data-tab')) {
+        state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render();
+        // من بطاقة القسم أو «عرض الكل»: ننزل للمنتجات
+        if (t.hasAttribute('data-scroll') || t.classList.contains('fs-g-all')) { var tb = $('#fs-tabs'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        return;
+      }
       if (t.hasAttribute('data-try')) { ev.stopPropagation(); tryEntrance(ENTRANCES.filter(function (x) { return x.key === t.getAttribute('data-try'); })[0]); return; }
       if (t.hasAttribute('data-color')) { setColor(t.getAttribute('data-key'), t.getAttribute('data-color')); return; }
       if (t.hasAttribute('data-close')) { closeSheet(); return; }
