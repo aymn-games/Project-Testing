@@ -55,7 +55,7 @@
   ];
 
   // الآيدي المميز — كل فئة منتج بسلة (التسليم «كود آيدي مميز: <الفئة>»، backend/premium-id).
-  // salla: رقم المنتج بسلة (زر الدفع السريع من سلة)، أو url: رابط المنتج — بدونهم «قريبًا بالمتجر». price بالريال.
+  // salla: رقم المنتج بسلة (زر «اشتري الآن» يفتح صفحة الدفع p<الرقم>)، أو url: رابط المنتج — بدونهم «قريبًا بالمتجر». price بالريال.
   var PIDS = [
     { key: '1', tier: 1, name: 'آيدي مميز فردي', title: 'أسطوري', range: ['1', '9'], digits: 'خانة وحدة', ex: '7', hue: 70, url: '', salla: 766581356, price: 69.97, oldPrice: null,
       short: 'أندر آيدي بالمنصة: رقم من خانة وحدة، 9 أرقام بس.' },
@@ -244,23 +244,14 @@
     return '<span class="fs-price"><b>' + money(n) + '</b> ر.س</span>' + (o ? '<s class="fs-old">' + money(o) + '</s><span class="fs-off">-' + Math.round((1 - n / o) * 100) + '%</span>' : '');
   }
 
-  // زر الدفع السريع من سلة (Salla Mini Checkout Widget): سكربته ينحمّل مرة وحدة أول ما يحتاجه زر.
-  var SALLA_STORE = '1729382146';
-  var SALLA_JS = 'https://cdn.assets.salla.network/prod/@salla.sa/fast-checkout-widget/v0.0.58/widget.esm.js';
-  function loadSalla() {
-    if (document.getElementById('agp-salla-widget')) return;
-    var sc = document.createElement('script');
-    sc.type = 'module'; sc.id = 'agp-salla-widget'; sc.src = SALLA_JS;
-    document.head.appendChild(sc);
-  }
+  // الشراء: صفحة الدفع بمتجر سلة مباشرة. ودجت الدفع السريع (salla-mini-checkout-widget)
+  // ممنوع هنا: نافذته تفتح وتعلق على التحميل بسفاري (انشال قبل كذا وانرجع بالغلط).
+  function payUrl(p) { return p.salla ? 'https://aymn.store/ar/payment/p' + Number(p.salla) : p.url; }
 
   function buyBtn(p, big) {
-    if (p.salla) {
-      loadSalla();
-      return '<div class="fs-salla' + (big ? ' fs-salla-lg' : '') + '"><salla-mini-checkout-widget store-id="' + SALLA_STORE + '" products="[' + Number(p.salla) + ']" language="ar" url="https://aymn.store/_app/fast-checkout"></salla-mini-checkout-widget></div>';
-    }
-    if (!p.url) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" disabled>قريبًا بالمتجر</button>';
-    return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(p.url) + '" rel="noopener">اشتري الآن</a>';
+    var url = payUrl(p);
+    if (!url) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" disabled>قريبًا بالمتجر</button>';
+    return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(url) + '" rel="noopener">اشتري الآن</a>';
   }
 
   function pidCard(p, i) {

@@ -161,8 +161,6 @@
 }
 
 /* زر الدفع السريع من سلة: يرسمه سكربت سلة نفسه */
-.fs-salla{flex:1;min-width:0;display:flex;justify-content:flex-end}
-.fs-salla salla-mini-checkout-widget{display:block;width:100%;max-width:320px}
 
 /* ---------- تجربة قطع الباكج (فوق نافذة التفاصيل) ---------- */
 .fs-try{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .2s}
