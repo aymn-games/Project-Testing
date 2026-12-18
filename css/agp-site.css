@@ -785,6 +785,9 @@ html{transition:background-color .5s ease}
 .pid-out-row b{font:700 1rem var(--f-ui)}.pid-out small{color:var(--text-2);font-size:.86rem}
 .pid-out-row .btn{margin-inline-start:auto}
 .pid-sugs{display:flex;flex-wrap:wrap;gap:8px}
+.pid-grp{display:flex;flex-direction:column;gap:7px;margin-top:4px}.pid-grp-t{color:var(--text-2);font:600 .84rem var(--f-ui)}
+.pid-feat{padding-top:var(--s3);border-top:1px solid rgba(255,255,255,.07)}
+.pid-feat[hidden]{display:none}
 .pid-sug{border:none;background:none;padding:0;cursor:pointer;font:inherit;transition:transform .2s var(--ease)}
 .pid-sug:hover{transform:translateY(-2px)}
 .pid-tiers-note{color:var(--text-3);font-size:.88rem;margin-top:6px}

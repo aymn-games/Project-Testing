@@ -32,6 +32,8 @@ var MAX_CODES_PER_BATCH = 200;
 var FAIL_WINDOW_MS = 15 * 60 * 1000;
 var MAX_FAILS = 10;
 var MAX_SUGGESTIONS = 8;
+var MAX_SIMILAR = 10;
+var MAX_FEATURED = 12;
 
 var _now = function () { return Date.now(); };
 var fails = {};
@@ -90,11 +92,17 @@ function unavailableReason(id) {
     return null;
 }
 
-/** أرقام متوفرة قريبة من الرقم المطلوب بنفس الفئة (اقتراحات لو المطلوب مأخوذ). */
-function suggestions(tier, around) {
+/** الأرقام المأخوذة أو المحجوزة بفئة وحدة: { '77': true, ... } */
+function takenSet(tier) {
     var taken = {};
     db.prepare('SELECT custom_id AS id FROM users WHERE custom_id GLOB ? UNION SELECT custom_id AS id FROM premium_id_reserved')
         .all(globFor(tier.tier)).forEach(function (r) { taken[r.id] = true; });
+    return taken;
+}
+
+/** أرقام متوفرة قريبة من الرقم المطلوب بنفس الفئة (اقتراحات لو المطلوب مأخوذ). */
+function suggestions(tier, around, taken) {
+    taken = taken || takenSet(tier);
     var out = [], center = Math.min(Math.max(Number(around) || tier.min, tier.min), tier.max);
     for (var d = 1; out.length < MAX_SUGGESTIONS && (center - d >= tier.min || center + d <= tier.max); d++) {
         [center + d, center - d].forEach(function (n) {
@@ -102,6 +110,102 @@ function suggestions(tier, around) {
         });
     }
     return out;
+}
+
+/*
+ * «حلاوة» الرقم: كل ما كان شكله أسهل يتذكّر، صار أعلى. 0 = رقم عادي.
+ * يستخدمها «أرقام مميزة متوفرة» وترتيب «مشابهة لرقمك».
+ */
+function patternScore(s) {
+    if (s.length < 2) return 50;                                   // الفردي كله مميز
+    if (/^(\d)\1+$/.test(s)) return 100;                            // 777، 5555
+    if ('0123456789'.indexOf(s) >= 0 || '9876543210'.indexOf(s) >= 0) return s.length > 2 ? 85 : 20; // 123، 4321
+    if (/^\d0+$/.test(s)) return 80;                                // 500، 7000
+    if (s.length > 2 && s === s.split('').reverse().join('')) return 70; // 121، 12321
+    if (/^(\d\d)\1+\d?$/.test(s) && s.length > 3) return 65;        // 1212، 12121
+    if (/^(\d)\1+(\d)\2+$/.test(s)) return 60;                      // 1100، 7744
+    if (/^\d\d0+$/.test(s) && s.length > 3) return 55;              // 2500، 47000
+    if (/(\d)\1\1/.test(s)) return 40;                              // فيه ثلاث أرقام ورا بعض
+    if (s.length === 2 && s === s.split('').reverse().join('')) return 0;
+    if (/0{2,}$/.test(s)) return 35;                                // 3400
+    return 0;
+}
+
+/** عشوائية خفيفة بين المتساوين عشان ما تطلع نفس الاقتراحات لكل الناس. */
+function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = crypto.randomInt(i + 1); var x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+}
+
+/** أرقام مميزة الشكل ومتوفرة بالفئة (الأحلى أول، ومخلوطة بين المتساوين). */
+function featured(tier, taken, limit, exclude) {
+    taken = taken || takenSet(tier);
+    exclude = exclude || {};
+    var out = [];
+    patternLevels(tier).forEach(function (lvl) {
+        if (out.length >= limit) return;
+        var free = lvl.filter(function (x) { return !taken[x] && !exclude[x]; });
+        out = out.concat(shuffle(free).slice(0, limit - out.length));
+    });
+    return out;
+}
+
+/* الأرقام المميزة بكل فئة، مجمّعة حسب الدرجة (الأعلى أول). شكل الرقم ما يتغيّر، فتنحسب مرة
+   وحدة وتنحفظ — مسح الخماسي كامل ياخذ ~40ms، فما نعيده مع كل بحث. */
+var _levels = {};
+function patternLevels(tier) {
+    if (_levels[tier.tier]) return _levels[tier.tier];
+    var byScore = {};
+    for (var n = tier.min; n <= tier.max; n++) {
+        var s = String(n), sc = patternScore(s);
+        if (sc > 0) (byScore[sc] = byScore[sc] || []).push(s);
+    }
+    _levels[tier.tier] = Object.keys(byScore).map(Number).sort(function (a, b) { return b - a; }).map(function (sc) { return byScore[sc]; });
+    return _levels[tier.tier];
+}
+
+/*
+ * أرقام «مشابهة» للمطلوب ومتوفرة: نفس أرقامه بترتيب ثاني، أو تغيير خانة وحدة.
+ * الترتيب: اللي يشبهه أكثر أول (نفس الأرقام)، وبعدها الأحلى شكلاً.
+ */
+function similar(tier, wanted, taken, limit, exclude) {
+    taken = taken || takenSet(tier);
+    exclude = exclude || {};
+    var seen = {}, cands = [];
+    function add(s, base) {
+        if (s === wanted || seen[s] || taken[s] || exclude[s] || tierOfId(s) !== tier.tier) return;
+        seen[s] = true;
+        cands.push({ id: s, score: base + patternScore(s) / 10 });
+    }
+    // نفس الأرقام بترتيب ثاني (5 خانات = 120 ترتيب كحد أقصى)
+    (function perm(prefix, rest) {
+        if (!rest.length) { add(prefix, 30); return; }
+        for (var i = 0; i < rest.length; i++) perm(prefix + rest[i], rest.slice(0, i) + rest.slice(i + 1));
+    }('', wanted));
+    // تغيير خانة وحدة — الأفضل اللي يكرر رقم موجود فيه (43 ← 44 أو 33)
+    for (var i = 0; i < wanted.length; i++) {
+        for (var d = 0; d <= 9; d++) {
+            var s = wanted.slice(0, i) + d + wanted.slice(i + 1);
+            add(s, (wanted.indexOf(String(d)) >= 0 ? 20 : 10) + (i === 0 ? 0 : 1));
+        }
+    }
+    cands.sort(function (a, b) { return b.score - a.score || Math.abs(a.id - wanted) - Math.abs(b.id - wanted); });
+    return cands.slice(0, limit).map(function (c) { return c.id; });
+}
+
+/** اقتراحات مقسّمة لما يكون الرقم المطلوب مأخوذ: مشابهة، قريبة، ومميزة. ما يتكرر رقم بمجموعتين. */
+function suggestionGroups(tier, wanted, taken) {
+    var used = {};
+    function mark(list) { list.forEach(function (x) { used[x] = true; }); return list; }
+    var groups = [];
+    var sim = tier.tier > 1 ? mark(similar(tier, wanted, taken, MAX_SIMILAR, used)) : [];
+    if (sim.length) groups.push({ key: 'similar', title: 'مشابهة لرقمك', ids: sim });
+    var near = suggestions(tier, wanted, taken).filter(function (x) { return !used[x]; });
+    mark(near);
+    if (near.length) groups.push({ key: 'near', title: 'قريبة من رقمك', ids: near });
+    var feat = mark(featured(tier, taken, MAX_FEATURED, used));
+    if (feat.length) groups.push({ key: 'special', title: 'أرقام مميزة متوفرة', ids: feat });
+    return groups;
 }
 
 /**
@@ -127,7 +231,9 @@ function checkCode(userId, rawCode) {
     return {
         success: true, code: c.row.code, tier: publicTier(c.tier),
         freeCount: freeCount(c.tier),
-        currentId: me ? me.custom_id : null
+        currentId: me ? me.custom_id : null,
+        // أرقام مميزة متوفرة تطلع أول ما ينفتح مربع البحث، يختار منها بدون ما يبحث
+        featured: featured(c.tier, null, MAX_FEATURED)
     };
 }
 function globFor(t) { return '[1-9]' + new Array(t).join('[0-9]'); }
@@ -151,9 +257,11 @@ function checkAvailability(userId, rawCode, rawId) {
     var w = validateWanted(c.tier, rawId);
     if (w.error) return { success: false, error: w.error, tier: publicTier(c.tier) };
     var reason = unavailableReason(w.id);
+    var taken = reason ? takenSet(c.tier) : null;
     return {
         success: true, id: w.id, available: !reason, reason: reason || null,
-        suggestions: reason ? suggestions(c.tier, w.id) : []
+        suggestions: reason ? suggestions(c.tier, w.id, taken) : [],
+        groups: reason ? suggestionGroups(c.tier, w.id, taken) : []
     };
 }
 
@@ -272,6 +380,7 @@ module.exports = {
     TIERS: TIERS,
     tierOfId: tierOfId,
     tiersList: tiersList,
+    patternScore: patternScore,
     freeCounts: freeCounts,
     normalizeCode: normalizeCode,
     checkCode: checkCode,
