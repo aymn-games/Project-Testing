@@ -159,3 +159,7 @@
   .fs-play{min-height:34px;padding:0 12px 0 14px;font-size:.82rem;bottom:8px}
   .fs-sw-c .fs-sw-lbl{flex-basis:100%}
 }
+
+/* زر الدفع السريع من سلة: يرسمه سكربت سلة نفسه */
+.fs-salla{flex:1;min-width:0;display:flex;justify-content:flex-end}
+.fs-salla salla-mini-checkout-widget{display:block;width:100%;max-width:320px}

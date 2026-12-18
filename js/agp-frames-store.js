@@ -53,9 +53,9 @@
   ];
 
   // الآيدي المميز — كل فئة منتج بسلة (التسليم «كود آيدي مميز: <الفئة>»، backend/premium-id).
-  // url: رابط المنتج بسلة (فاضي = «قريبًا بالمتجر»)، price بالريال.
+  // salla: رقم المنتج بسلة (زر الدفع السريع من سلة)، أو url: رابط المنتج — بدونهم «قريبًا بالمتجر». price بالريال.
   var PIDS = [
-    { key: '1', tier: 1, name: 'آيدي مميز فردي', title: 'أسطوري', range: ['1', '9'], digits: 'خانة وحدة', ex: '7', hue: 70, url: '', price: 69.97, oldPrice: null,
+    { key: '1', tier: 1, name: 'آيدي مميز فردي', title: 'أسطوري', range: ['1', '9'], digits: 'خانة وحدة', ex: '7', hue: 70, url: '', salla: 766581356, price: 69.97, oldPrice: null,
       short: 'أندر آيدي بالمنصة: رقم من خانة وحدة، 9 أرقام بس.' },
     { key: '2', tier: 2, name: 'آيدي مميز ثنائي', title: 'ملكي', range: ['10', '99'], digits: 'خانتين', ex: '77', hue: 300, url: '', price: 49.97, oldPrice: null,
       short: 'آيدي من خانتين بشارة «ملكي» تلمع وتنبض.' },
@@ -146,7 +146,21 @@
     return '<span class="fs-price"><b>' + money(n) + '</b> ر.س</span>' + (o ? '<s class="fs-old">' + money(o) + '</s><span class="fs-off">-' + Math.round((1 - n / o) * 100) + '%</span>' : '');
   }
 
+  // زر الدفع السريع من سلة (Salla Mini Checkout Widget): سكربته ينحمّل مرة وحدة أول ما يحتاجه زر.
+  var SALLA_STORE = '1729382146';
+  var SALLA_JS = 'https://cdn.assets.salla.network/prod/@salla.sa/fast-checkout-widget/v0.0.58/widget.esm.js';
+  function loadSalla() {
+    if (document.getElementById('agp-salla-widget')) return;
+    var sc = document.createElement('script');
+    sc.type = 'module'; sc.id = 'agp-salla-widget'; sc.src = SALLA_JS;
+    document.head.appendChild(sc);
+  }
+
   function buyBtn(p, big) {
+    if (p.salla) {
+      loadSalla();
+      return '<div class="fs-salla' + (big ? ' fs-salla-lg' : '') + '"><salla-mini-checkout-widget store-id="' + SALLA_STORE + '" products="[' + Number(p.salla) + ']" language="ar" url="https://aymn.store/_app/fast-checkout"></salla-mini-checkout-widget></div>';
+    }
     if (!p.url) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" disabled>قريبًا بالمتجر</button>';
     return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(p.url) + '" rel="noopener">اشتري الآن</a>';
   }
