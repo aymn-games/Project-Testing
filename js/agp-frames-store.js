@@ -47,9 +47,11 @@
       url: 'https://aymn.store/ar/payment/p1222912956', price: 19.96, oldPrice: null,
       gallery: [['assets/store/spider-bundle.webp', 'صورة الباكج'], ['assets/elim-cards/elim-card-spider.webp', 'بطاقة الإقصاء المتحركة'],
         ['assets/win-cards/win-card-spider.webp', 'بطاقة الفوز المتحركة'], ['frame-spider-hero.png', 'إطار الاسم']],
-      items: [['إطار سبايدر', 'إطار حصري لاسمك وصورتك في اللوبي، وتخصص الاسم اللي يطلع عليه: النص والخط واللون والحجم'],
-        ['بطاقة إقصاء متحركة', 'سبايدر يرمي شبكته على اللاعب اللي تقصيه، مع صوت خاص'],
-        ['بطاقة فوز متحركة', 'سبايدر يركض حول صورتك وينط فوقها لما تفوز']] }
+      // tries: القطع اللي يقدر العميل يجربها بصورته (زر «جرّب») — الثالث بكل عنصر من items نوع تجربته.
+      tries: { frame: 'frame-spider-hero.png', elim: 'spider', win: 'spider' },
+      items: [['إطار سبايدر', 'إطار حصري لاسمك وصورتك في اللوبي، وتخصص الاسم اللي يطلع عليه: النص والخط واللون والحجم', 'frame'],
+        ['بطاقة إقصاء متحركة', 'سبايدر يرمي شبكته على اللاعب اللي تقصيه، مع صوت خاص', 'elim'],
+        ['بطاقة فوز متحركة', 'سبايدر يركض حول صورتك وينط فوقها لما تفوز', 'win']] }
   ];
 
   // الآيدي المميز — كل فئة منتج بسلة (التسليم «كود آيدي مميز: <الفئة>»، backend/premium-id).
@@ -125,6 +127,102 @@
     });
   }
 
+  /* ---------------------------------------------------------------- تجربة قطع الباكج */
+
+  // نافذة فوق نافذة التفاصيل: تبويب لكل قطعة (الإطار، الإقصاء، الفوز)، وكل
+  // قطعة تنرسم بنفس كود الألعاب (agp-player-card / agp-elim-card / agp-win-card)
+  // بصورة العميل واسمه لو مسجّل، وإلا بصورة تجريبية.
+  var TRY_TABS = [['frame', 'الإطار'], ['elim', 'بطاقة الإقصاء'], ['win', 'بطاقة الفوز']];
+  var tryState = null;
+
+  function me() {
+    var Au = window.AGPAuth;
+    var u = Au && Au.getToken && Au.getToken() && Au.getCachedUser ? Au.getCachedUser() : null;
+    return {
+      real: !!(u && u.tiktok_avatar_url),
+      name: (u && (u.tiktok_display_name || u.username)) || 'اسمك هنا',
+      avatarUrl: (u && u.tiktok_avatar_url) || 'assets/store/try-avatar-boy.webp'
+    };
+  }
+
+  function tryBox() {
+    var el = $('#fs-try');
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'fs-try'; el.id = 'fs-try'; el.hidden = true;
+    el.innerHTML = '<div class="fs-sheet-bg" data-tryx></div>' +
+      '<div class="fs-try-box" role="dialog" aria-modal="true" aria-labelledby="fs-try-title">' +
+        '<button type="button" class="fs-x" data-tryx aria-label="إغلاق">✕</button>' +
+        '<h2 class="fs-try-title" id="fs-try-title"></h2>' +
+        '<p class="fs-try-sub" id="fs-try-sub"></p>' +
+        '<div class="fs-try-tabs" role="tablist" id="fs-try-tabs"></div>' +
+        '<div class="fs-try-stage" id="fs-try-stage"></div>' +
+        '<div class="fs-try-foot"><span class="fs-try-cap" id="fs-try-cap"></span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-tryre>↻ أعد الحركة</button></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function openTry(key, kind) {
+    var b = BUNDLES.filter(function (x) { return x.key === key; })[0];
+    if (!b || !b.tries) return;
+    var A = window.AymanGamesPlatform;
+    if (!A || !A.playerCard || !A.elimCard || !A.winCard) { toast('التجربة ما تحمّلت، حدّث الصفحة.'); return; }
+    tryState = { b: b, kind: b.tries[kind] ? kind : 'frame', last: document.activeElement };
+    var el = tryBox(), m = me();
+    $('#fs-try-title').textContent = 'جرّب ' + b.name;
+    $('#fs-try-sub').textContent = m.real ? 'كذا تطلع القطع بصورتك واسمك في البث.'
+      : 'هذي صورة تجريبية. سجّل دخولك بحساب مربوط بتيك توك عشان تشوف صورتك واسمك.';
+    el.hidden = false;
+    document.documentElement.classList.add('fs-lock');
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    renderTry();
+    var x = $('.fs-x', el); if (x) x.focus();
+  }
+
+  function renderTry() {
+    var A = window.AymanGamesPlatform, b = tryState.b, k = tryState.kind, m = me();
+    $('#fs-try-tabs').innerHTML = TRY_TABS.filter(function (t) { return b.tries[t[0]]; }).map(function (t) {
+      var on = t[0] === k;
+      return '<button type="button" role="tab" class="fs-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-trytab="' + t[0] + '">' + t[1] + '</button>';
+    }).join('');
+    var me1 = { id: 'store-try-me', name: m.name, avatarUrl: m.avatarUrl };
+    var html = '', cap = '', cls = 'fs-try-stage is-' + k;
+    if (k === 'frame') {
+      var pl = Object.assign({}, me1, { frame: { imageFilename: b.tries.frame } });
+      html = '<div class="fs-try-lbl">كامل (البروفايل والدخولية)</div><div class="fs-try-full">' + A.playerCard.renderHtml(pl, { showFrame: true, fullFrame: true }) + '</div>' +
+        '<div class="fs-try-lbl">باللوبي (بحجم بطاقات اللاعبين)</div><div class="fs-try-lobby">' + A.playerCard.renderHtml(pl, { showFrame: true }) + '</div>';
+      cap = 'الاسم اللي يطلع على الإطار تقدر تغيّر نصه وخطه ولونه وحجمه من ملفك.';
+    } else if (k === 'elim') {
+      var actor = Object.assign({}, me1, { elimCard: { cardKey: b.tries.elim } });
+      var target = { id: 'store-try-other', name: 'لاعب', avatarUrl: 'assets/store/try-avatar-girl.webp' };
+      html = '<div class="fs-try-card">' + A.elimCard.renderHtml(actor, target) + '</div>';
+      cap = 'تطلع لما تقصي لاعب: صورتك يمين، واللي أقصيته يسار. فيها صوت.';
+    } else {
+      var winner = Object.assign({}, me1, { winCard: { cardKey: b.tries.win } });
+      html = '<div class="fs-try-card fs-try-win">' + A.winCard.renderHtml(winner, ['+14 نقطة', 'المركز الأول', 'روليت الإقصاء']) + '</div>';
+      cap = 'تطلع لما تفوز بأي لعبة، وتحتها نقاطك وترتيبك واسم اللعبة.';
+    }
+    var st = $('#fs-try-stage');
+    st.className = cls;
+    st.innerHTML = html;
+    if (A.playerCard.fitAllNames) A.playerCard.fitAllNames(st);
+    $('#fs-try-cap').textContent = cap;
+  }
+
+  function closeTry() {
+    var el = $('#fs-try');
+    if (!el || el.hidden) return false;
+    el.classList.remove('show');
+    var last = tryState && tryState.last;
+    tryState = null;
+    setTimeout(function () { if (!tryState) { el.hidden = true; $('#fs-try-stage').innerHTML = ''; } }, 200);
+    if (!open) document.documentElement.classList.remove('fs-lock');
+    if (last && last.focus) last.focus();
+    return true;
+  }
+
   /* ---------------------------------------------------------------- الواجهة */
 
   function swatches(e, compact) {
@@ -192,6 +290,7 @@
         (p.ribbon ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') +
         (ent && p.sound ? '<span class="fs-snd" title="فيها صوت: ' + esc(p.sound) + '" aria-label="فيها صوت">' + IC.sound + '</span>' : '') +
         (ent ? '<button type="button" class="fs-play" data-try="' + p.key + '" aria-label="جرّب ' + esc(p.name) + '">' + IC.play + '<span>جرّب</span></button>' : '') +
+        (!ent && p.tries ? '<button type="button" class="fs-play" data-btry="' + p.key + ':frame" aria-label="جرّب قطع ' + esc(p.name) + '">' + IC.play + '<span>جرّب القطع</span></button>' : '') +
       '</div>' +
       '<div class="fs-body">' +
         '<h3 class="fs-title">' + esc(p.name) + (ent && p.sound ? '<span class="fs-t-snd" title="فيها صوت ' + esc(p.sound) + '">' + IC.sound + 'بصوت</span>' : '') + '</h3>' +
@@ -274,8 +373,12 @@
         '<h2 class="fs-sh-title" id="fs-sheet-title">' + esc(b.name) + '</h2>' +
         '<p class="fs-sh-sub">' + esc(b.short) + '</p>' +
         '<div class="fs-sh-buy"><div class="fs-prices">' + priceHtml(b) + '</div>' + buyBtn(b, true) + '</div>' + timer +
-        '<h3 class="fs-h">محتويات الباكج</h3>' +
-        '<ul class="pd-list">' + b.items.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join('') + '</ul>' +
+        '<h3 class="fs-h">محتويات الباكج' + (b.tries ? '<span class="fs-h-sub">جرّب أي قطعة بصورتك</span>' : '') + '</h3>' +
+        '<ul class="pd-list">' + b.items.map(function (it) {
+          var t = b.tries && it[2] && b.tries[it[2]];
+          return '<li' + (t ? ' class="pd-li-try"' : '') + '><div class="pd-li-t"><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></div>' +
+            (t ? '<button type="button" class="fs-try-btn" data-btry="' + b.key + ':' + it[2] + '">' + IC.play + 'جرّب</button>' : '') + '</li>';
+        }).join('') + '</ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
         '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
         '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع القطع في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
@@ -360,8 +463,12 @@
 
   function bind() {
     document.addEventListener('click', function (ev) {
-      var t = ev.target.closest('[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
+      var t = ev.target.closest('[data-tryx],[data-trytab],[data-tryre],[data-btry],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
       if (!t) return;
+      if (t.hasAttribute('data-tryx')) { closeTry(); return; }
+      if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(); } return; }
+      if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(); return; }
+      if (t.hasAttribute('data-btry')) { ev.stopPropagation(); var bt = t.getAttribute('data-btry').split(':'); openTry(bt[0], bt[1]); return; }
       if (t.hasAttribute('data-tab')) { state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render(); return; }
       if (t.hasAttribute('data-try')) { ev.stopPropagation(); tryEntrance(ENTRANCES.filter(function (x) { return x.key === t.getAttribute('data-try'); })[0]); return; }
       if (t.hasAttribute('data-color')) { setColor(t.getAttribute('data-key'), t.getAttribute('data-color')); return; }
@@ -391,7 +498,7 @@
     document.addEventListener('change', function (ev) {
       if (ev.target.matches && ev.target.matches('.fs-dot-free input')) setColor(ev.target.getAttribute('data-key'), ev.target.value.toLowerCase());
     });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSheet(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !closeTry()) closeSheet(); });
   }
 
   function init() {
