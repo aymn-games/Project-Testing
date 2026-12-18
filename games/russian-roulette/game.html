@@ -666,8 +666,8 @@ class Component extends DCLogic {
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(p=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(p.name)); }catch(e){} });
     this._iv=setInterval(()=>this.tick(),1000); this._av=setInterval(()=>{ if(this.canAuto()) this.spin(); },250);
-    RR.connect(); this.unsub=RR.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=RR.onGift(p=>this.onGift(p)); this.attachRemote(); }
-  componentWillUnmount(){ this._gridRO?.disconnect(); removeEventListener('resize',this.fit); clearInterval(this._iv); clearTimeout(this._rvt); clearInterval(this._av); clearTimeout(this._jp); this.clearT(); cancelAnimationFrame(this._raf); this.unsub?.(); this.unsubGift?.(); this.rc?.detach(); }
+    RR.connect(); this.unsub=RR.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=RR.onGift(p=>this.onGift(p)); this.unsubGiftStart=RR.onGiftStart(p=>this.onGift(p,true)); this.attachRemote(); }
+  componentWillUnmount(){ this._gridRO?.disconnect(); removeEventListener('resize',this.fit); clearInterval(this._iv); clearTimeout(this._rvt); clearInterval(this._av); clearTimeout(this._jp); this.clearT(); cancelAnimationFrame(this._raf); this.unsub?.(); this.unsubGift?.(); this.unsubGiftStart?.(); this.rc?.detach(); }
   // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
   // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
@@ -755,6 +755,10 @@ class Component extends DCLogic {
   P(id){ return this.state.players.find(p=>p.id===id); }
   alive(s=this.state){ return s.players.filter(p=>p.alive); }
   wheelList(s=this.state){ return s.order.map(id=>s.players.find(p=>p.id===id)).filter(p=>p&&p.alive); }
+  // العجلة المعروضة: من بداية الدوران لين يخلص الدور تبقى بنفس اللاعبين اللي دارت عليهم (wheelIds) —
+  // اللي يرجع بالدعم أثناء الدور يصير حي فوراً (يقدر صاحب الدور يختاره) لكنه ينضاف للعجلة بعد الدور، فما تخترب الدورة.
+  wheelView(s=this.state){ const frozen=s.wheelIds&&(s.spinning||s.awaiting||s.landedId!=null||(s.phase&&s.phase!=='win'));
+    return frozen?s.wheelIds.map(id=>s.players.find(p=>p.id===id)).filter(p=>p&&p.alive):this.wheelList(s); }
   busy(s=this.state){ return s.spinning||!!s.phase||!!s.awaiting||!!s.warn||!!s.revOpen; }
   now(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
   addLog(e){ this.setState(s=>({log:[{...e,time:this.now()},...s.log]})); }
@@ -781,7 +785,7 @@ class Component extends DCLogic {
     this._jp=setTimeout(()=>{ this.setState({joinPopOut:true}); this._jp=setTimeout(()=>{ this.setState({joinPop:null,joinPopOut:false}); this.nextJoinPop(); },300); },3000); }
 
   tick(){ const s=this.state; this.flushSup(); this.flushJoins(); if(s.hold) return;
-    if(s.phase==='choose'){ const l=s.left-1; if(l<=0){ this.setState({left:0}); this.timeout(); } else { if(l<=5) this.tone(880,.06,'square',.05); this.setState({left:l}); } return; }
+    if(s.phase==='choose'){ if(s.revOpen) return; const l=s.left-1; if(l<=0){ this.setState({left:0}); this.timeout(); } else { if(l<=5) this.tone(880,.06,'square',.05); this.setState({left:l}); } return; }
     if(this.canAuto()) this.spin(); }
 
   spin=()=>{ const s=this.state; if(this.busy()) return; const W=this.wheelList(); if(W.length<2) return this.toastMsg('تحتاج لاعبين حيين على الأقل');
@@ -790,14 +794,14 @@ class Component extends DCLogic {
   landed(p){ this.setState({spinning:false,landedId:p.id,awaiting:!this.state.hold}); if(this.state.hold) return; this.later(()=>this.openChoose(p.id),800); }
   spinWheel(W,t){ const s=this.state, N=W.length, a=360/N, j=(Math.random()-.5)*a*.6, desired=((360-(t*a+a/2+j))%360+360)%360;
     const from=s.rot, next=from-(from%360)+360*6+desired, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedId:null});
+    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedId:null,wheelIds:W.map(p=>p.id)});
     const start=performance.now(), total=next-from; let last=Math.floor(from/a);
     const step=now=>{ const p=Math.min(1,(now-start)/D), ang=from+total*(1-Math.pow(1-p,3)), b=Math.floor(ang/a);
       if(b!==last){ last=b; this.tone(1500,.03,'square',.05); const pt=this._ptr; if(pt){ pt.style.transition='none'; pt.style.transform='translateX(-50%) rotate(-14deg)'; requestAnimationFrame(()=>{ pt.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; pt.style.transform='translateX(-50%) rotate(0deg)'; }); } }
       if(p<1) this._raf=requestAnimationFrame(step); else { this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); setTimeout(()=>this.landed(W[t]),450); } };
     this._raf=requestAnimationFrame(step); }
   spinReel(W,t){ const s=this.state, N=W.length; let cur=s.sIdx??2*N; if(cur>=6*N) cur=2*N+cur%N; const next=(Math.floor(cur/N)+6)*N+t, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle'); this.setState({sIdx:cur,sAnim:false,spinning:true,landedId:null},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
+    this.tone(520,.15,'triangle'); this.setState({sIdx:cur,sAnim:false,spinning:true,landedId:null,wheelIds:W.map(p=>p.id)},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
     const start=performance.now()+32; let last=cur;
     const nudge=el=>{ if(!el) return; el.style.transition='none'; el.style.transform='scale(.8)'; requestAnimationFrame(()=>{ el.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; el.style.transform='none'; }); };
     const step=now=>{ const p=Math.max(0,Math.min(1,(now-start)/D)), b=Math.round(cur+(next-cur)*(1-Math.pow(1-p,3)));
@@ -824,8 +828,11 @@ class Component extends DCLogic {
     // صاحب البطاقة (المُقصي، أو اللي طلع بنفسه/بالوقت) يملك صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
     const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(t.name):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(this.props.sound!==false&&actor&&RR.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.tone(196,.5,'sawtooth',.08); if(this.state.hold) return;
-    this.later(()=>{ if(this.alive().length<=1) this.win(); else this.endTurn(); },3000); }
-  endTurn(){ this.setState({awaiting:false,phase:null,chooser:null,target:null,clash:null,elim:null,landedId:null,idleAt:Date.now()}); }
+    // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
+    // هدية الدعم اللي وصلت أثناء نافذة الإقصاء تنطبق قبل حسم الفوز — وإلا آخر لاعبين: يطلع الفوز ويضيع الرجوع
+    this.later(()=>{ const s2=this.state, back=[...(this._supQ||[])].filter(i=>{ const p=this.P(i); return p&&!p.alive&&s2.supOn&&(s2.supUsed[i]||0)<s2.supCount; });
+      if(this._supQ) this._supQ.clear(); if(this.alive().length+back.length<=1) return this.win(); this.endTurn(); back.forEach(i=>this.supRevive(i)); },(actor&&RR.hasElimCard(actor)&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
+  endTurn(){ this.setState({awaiting:false,phase:null,chooser:null,target:null,clash:null,elim:null,landedId:null,idleAt:Date.now()},()=>{ this.flushSup(); this.flushJoins(); }); }
   timeout(){ const s=this.state, ch=this.P(s.chooser); if(!ch) return this.endTurn();
     if(s.cfg.onTimeout==='eliminate') this.eliminate(ch.id,{by:'المذيع',type:'timeout',host:true,tag:'انتهى الوقت'});
     else { this.toastMsg('انتهى الوقت — تم إغلاق الاختيار'); this.endTurn(); } }
@@ -854,10 +861,17 @@ class Component extends DCLogic {
     setTimeout(()=>{ if(this.alive().length<=1){ this.shut('setOpen'); this.win(); } },0); }
   // الرجوع عن طريق الدعم (نفس روليت الإقصاء): اللاعب المُقصى يرسل الهدية المحددة ← يرجع بقلوب كاملة،
   // بحد أقصى supCount مرة لكل لاعب. لو فيه دور جارٍ (دوران/اختيار/اشتباك) ينتظر لين يخلص الدور.
-  onGift(p){ const s=this.state; if(!s.supOn||!s.supType||s.phase==='win') return; if(!RR.giftMatches(s.supType,p.giftName,p.giftValue)) return;
-    const n=this.reg.nameFor(p), pl=s.players.find(x=>x.name===n); if(!pl||pl.alive||(s.supUsed[pl.id]||0)>=s.supCount) return;
+  // early=true: أول ضغطة من هدية متسلسلة (stream:giftStart) — توصل فوراً بدل ما ننتظر لين يخلص التسلسل.
+  // لو رجع اللاعب منها، حدث نهاية نفس التسلسل ما يرجعه مرة ثانية (_early).
+  onGift(p,early){ const s=this.state; if(!s.supOn||!s.supType||s.phase==='win') return; if(!RR.giftMatches(s.supType,p.giftName,p.giftValue)) return;
+    const n=this.reg.nameFor(p), E=this._early||(this._early={});
+    if(!early&&E[n]){ const t0=E[n]; delete E[n]; if(Date.now()-t0<60000) return; }
+    const pl=s.players.find(x=>x.name===n); if(!pl||pl.alive||(s.supUsed[pl.id]||0)>=s.supCount) return;
+    if(early) E[n]=Date.now();
     (this._supQ||(this._supQ=new Set())).add(pl.id); this.flushSup(); }
-  flushSup(){ if(!this._supQ||!this._supQ.size||this.busy()||this.state.phase==='win') return; const ids=[...this._supQ]; this._supQ.clear(); ids.forEach(id=>this.supRevive(id)); }
+  // الرجوع بالدعم ينطبق فوراً بأي وقت (دوران، اختيار، طلقة، نافذة الإقصاء) — ما ينتظر الدور يخلص.
+  // فلو انقصى آخر خصم واللاعب راجع قبلها بثواني، يكون حي وقت حسم الفوز فتكمل المباراة.
+  flushSup(){ const ph=this.state.phase; if(!this._supQ||!this._supQ.size||ph==='win') return; const ids=[...this._supQ]; this._supQ.clear(); ids.forEach(id=>this.supRevive(id)); }
   supRevive(id){ const s=this.state, t=this.P(id); if(!t||t.alive||!s.supOn||(s.supUsed[id]||0)>=s.supCount) return; this.participants.add(t.name);
     this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:true,hearts:st.cfg.chambers}:p),supUsed:{...st.supUsed,[id]:(st.supUsed[id]||0)+1},idleAt:Date.now()}));
     const g=GIFTS.find(x=>x.id===s.supType); this.addLog({type:'support',a:t.name,v:'رجع للعبة عن طريق الدعم',tail:g?'('+g.name+')':''}); this.showRevive(t.name,'support'); }
@@ -924,7 +938,7 @@ class Component extends DCLogic {
       [...Array.from({length:N},(_,i)=>{ const ang=(i/N)*Math.PI*2-Math.PI/2; return h('span',{key:i,style:{position:'absolute',left:size/2+r*Math.cos(ang)-c/2,top:size/2+r*Math.sin(ang)-c/2,width:c,height:c,borderRadius:'50%',boxSizing:'border-box',border:'3px solid #0b0b10',background:i<B?'radial-gradient(circle at 35% 30%,#fde68a,#b45309 70%)':'radial-gradient(circle,#000 40%,#1f2937)'}}); }),
        h('span',{key:'pin',style:{position:'absolute',left:'50%',top:'50%',width:size*.16,height:size*.16,margin:`-${size*.08}px 0 0 -${size*.08}px`,borderRadius:'50%',background:'radial-gradient(circle at 35% 30%,#e5e7eb,#4b5563)'}})]); }
 
-  renderVals(){ const s=this.state, c=s.cfg, W=this.wheelList(), N=Math.max(W.length,1), a=360/N, busy=this.busy();
+  renderVals(){ const s=this.state, c=s.cfg, W=this.wheelView(), N=Math.max(W.length,1), a=360/N, busy=this.busy();
     const li=s.landedId!=null?W.findIndex(p=>p.id===s.landedId):-1;
     const ch=this.P(s.chooser), tg=this.P(s.target), win=this.P(s.winner);
     const evRow=e=>{ const [label,col]=EV[e.type]||EV.kill; return {...e,label,c:col,bg:col+'0d',bd:col+'26',a:e.a||'',v:e.v||'',b:e.b||'',tail:e.tail||''}; };

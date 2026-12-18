@@ -23,6 +23,8 @@ var config = require('../config');
 var logger = require('../utils/logger');
 var subscriptionService = require('../subscriptions/subscription-service');
 var collectiblesService = require('../collectibles/collectibles-service');
+// كود آيدي مميز حسب الفئة (تسليم 'premium-id:<1-5>') — backend/premium-id/premium-id-service.js
+var premiumIdService = require('../premium-id/premium-id-service');
 var paylink = require('./paylink-client');
 var moyasar = require('./moyasar-client');
 // اشتراكات فيرو بالمتجر (تسليم 'veyro:<خطة>') وخصم مشتركي الألعاب عليها — store/veyro-link.js
@@ -254,11 +256,15 @@ function buildOrderItem(row, rowsById, categoriesById) {
         categoryName: categoryNameOf(row, categoriesById),
         streamerId: row.streamer_id || null
     };
+    // كود آيدي مميز: الواجهة تعرض زر «اختر آيديك» بعد الدفع (الكود بصفحة الاسترداد)
+    if (/^premium-id:/.test(row.delivery || '')) item.premiumId = true;
     if (row.bundle_items) {
         var parts = parseJsonArray(row.bundle_items).map(function (id) { return rowsById[id]; }).filter(Boolean);
         var base = parts.reduce(function (a, x) { return a + (x.old_price || x.price); }, 0) || 1;
         item.parts = parts.map(function (x) {
-            return { productId: x.id, name: x.name, streamerId: x.streamer_id || null, amount: round2(row.price * (x.old_price || x.price) / base) };
+            var part = { productId: x.id, name: x.name, streamerId: x.streamer_id || null, amount: round2(row.price * (x.old_price || x.price) / base) };
+            if (/^premium-id:/.test(x.delivery || '')) item.premiumId = true;
+            return part;
         });
     }
     return item;
@@ -330,6 +336,8 @@ function deliverToCollectibles(userId, row, orderId, amount) {
             collectiblesService.grantElimCard(userId, delivery.slice(5), 'store');
         } else if (delivery.indexOf('win:') === 0) {
             collectiblesService.grantWinCard(userId, delivery.slice(4), 'store');
+        } else if (delivery.indexOf('entrance:') === 0) {
+            collectiblesService.grantEntrance(userId, delivery.slice(9), 'store');
         } else if (delivery.indexOf('subscription:') === 0) {
             subscriptionService.grantFromStore(userId, Number(delivery.slice(13)), orderId);
         } else if (delivery.indexOf('subscription-veyro:') === 0) {
@@ -337,6 +345,9 @@ function deliverToCollectibles(userId, row, orderId, amount) {
             if (subscriptionService.grantFromStore(userId, bundleMonths, orderId).success) {
                 veyroLink.grantBundle(userId, bundleMonths * 30, 'store:' + orderId + ':' + row.id, orderId, 'باقة ألعاب + فيرو #' + orderId);
             }
+        } else if (delivery.indexOf('premium-id:') === 0) {
+            // كود آيدي مميز للمشتري — يطلع له بصفحة الاسترداد ويختار رقمه من فئته
+            premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
         } else if (delivery.indexOf('veyro:') === 0) {
             // اشتراك فيرو: ينرسل لسيرفر فيرو (بطابور يعيد المحاولة) مع المبلغ المدفوع فعلاً
             veyroLink.grant(userId, delivery, amount, orderId, row.id);
@@ -719,10 +730,12 @@ function deliveryOptions() {
     });
     var elims = collectiblesService.getElimCardCatalog().filter(function (c) { return !c.limited; }).map(function (c) { return { value: 'elim:' + c.key, label: c.displayNameAr }; });
     var wins = collectiblesService.getWinCardCatalog().filter(function (c) { return !c.limited; }).map(function (c) { return { value: 'win:' + c.key, label: c.displayNameAr }; });
+    var entrances = collectiblesService.getEntranceCatalog().map(function (e) { return { value: 'entrance:' + e.key, label: 'دخولية: ' + e.displayNameAr }; });
     var subs = subscriptionService.listPlans(false).map(function (p) { return { value: 'subscription:' + p.months, label: 'اشتراك ستريمر: ' + p.name }; });
     var bundles = subscriptionService.listPlans(false).map(function (p) { return { value: 'subscription-veyro:' + p.months, label: 'اشتراك ستريمر + فيرو: ' + p.name }; });
+    var premiumIds = premiumIdService.tiersList().map(function (t) { return { value: 'premium-id:' + t.tier, label: 'كود آيدي مميز: ' + t.name + ' (' + t.min + '–' + t.max + ')' }; });
     return [{ value: '', label: 'بدون تسليم تلقائي' }, { value: 'frame', label: 'إطار بروفايل (صورة المنتج)' }]
-        .concat(frames, elims, wins, subs, bundles, veyroLink.deliveryOptions());
+        .concat(frames, elims, wins, entrances, subs, bundles, premiumIds, veyroLink.deliveryOptions());
 }
 
 /** منتجات اشتراك الستريمر الظاهرة بالمتجر (لأزرار «اشترك/جدّد» بالبروفايل). veyro = باقة «ألعاب + فيرو». */

@@ -28,11 +28,18 @@
     // جذر الموقع من مسار هذا الملف نفسه (…/auth/game-access-guard.js)
     var root = script && script.src ? script.src.replace(/auth\/game-access-guard\.js(\?.*)?$/, '') : '../../';
 
+    // «جرّب بلعبة حقيقية» من صفحة رفع التصاميم (js/agp-design-test.js): لاعبين وهميين
+    // بدون اتصال بالبث، فصاحب صلاحية رفع التصاميم يفتحها حتى لو مو ستريمر.
+    function designTest() {
+        try { return /[?&]designTest=1(&|$)/.test(location.search) || sessionStorage.getItem('agp:design-test') === '1'; } catch (e) { return false; }
+    }
+
     function blockReason() {
         if (!auth || !auth.getToken || !auth.getToken()) return 'login';
         var user = auth.getCachedUser ? auth.getCachedUser() : null;
         if (!user) return 'login';
         if (auth.canPlayGames && auth.canPlayGames(user)) return null;
+        if (designTest() && user.permissions && user.permissions.upload_designs) return null;
         // اشتراك منتهي (بعد بدء القفل) لحساب مستوفي باقي الشروط — أو خلصت دقائقه المجانية اليوم
         if (auth.hasSubscriptionAccess && !auth.hasSubscriptionAccess(user) &&
             ((user.permissions && (user.permissions.full_game_access || user.permissions.phone_rooms)) ||
@@ -98,7 +105,7 @@
     }
     function stopBeat() { if (beatTimer) { clearInterval(beatTimer); beatTimer = null; } }
     function startBeat(user) {
-        if (blocked || beatTimer || !user || !user.free_minutes || !user.free_minutes.applies) return;
+        if (blocked || beatTimer || designTest() || !user || !user.free_minutes || !user.free_minutes.applies) return;
         beat();
         beatTimer = setInterval(beat, BEAT_MS);
     }

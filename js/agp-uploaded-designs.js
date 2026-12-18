@@ -83,18 +83,28 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (!isObj(t) || !url(t.image) || !(n(t.width) > 0) || !(n(t.height) > 0)) return null;
         var o = { image: t.image, width: n(t.width), height: n(t.height), holeBleed: Math.max(0, Math.min(40, n(t.holeBleed) || 6)), up: up(t.up), uploaded: true };
         if (url(t.sound)) o.sound = t.sound;
+        // حجم العرض بالألعاب (1–1.5) — نفس zoom البطاقات المكتوبة بالكود.
+        if (n(t.zoom) > 1) o.zoom = Math.min(1.5, n(t.zoom));
         o.textColor = grad(t.textColor, GOLD);
         if (kind === 'elim') {
             o.actorHole = box(t.actorHole); o.targetHole = box(t.targetHole);
             if (!o.actorHole || !o.targetHole) return null;
             if (box(t.textBox)) o.textBox = box(t.textBox);
+            if (box(t.actorNameBox)) o.actorNameBox = box(t.actorNameBox);
+            if (box(t.targetNameBox)) o.targetNameBox = box(t.targetNameBox);
             o.avatarBg = hex(t.avatarBg, '#111216');
+            // كم تظل نافذة الإقصاء (طول الحركة أو الصوت) — يقراها AGP.elimCard.holdMs.
+            if (n(t.durationMs) > 0) o.durationMs = Math.min(15000, Math.round(n(t.durationMs)));
             return o;
         }
         o.photoHole = box(t.photoHole); o.nameBox = box(t.nameBox);
         if (!o.photoHole || !o.nameBox) return null;
         o.detailBox = box(t.detailBox) || { x: 0, y: 0, w: 1, h: 1 };
         if (!box(t.detailBox)) o.maxLines = 0;
+        // ترتيب الأسطر: أرقام 0–2 بدون تكرار.
+        if (Array.isArray(t.lineOrder)) {
+            o.lineOrder = t.lineOrder.filter(function (v, i, a) { return v === 0 || v === 1 || v === 2 ? a.indexOf(v) === i : false; }).slice(0, 3);
+        }
         o.detailColor = grad(t.detailColor, o.textColor);
         o.fallbackBg = hex(t.fallbackBg, '#111216');
         o.fallbackColor = hex(t.fallbackColor, '#ffffff');
@@ -116,6 +126,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (rgb(t.edgeGlow)) o.edgeGlow = t.edgeGlow;
         if (t.shine) o.shine = true;
         if (t.butterflies === 'red-lily') o.butterflies = 'red-lily';
+        // الإطار المرفوع يطلع كامل بدون قص، ويكبر بحجم العرض (zoom).
+        if (t.overflowTop) o.overflowTop = true;
+        if (n(t.zoom) > 1) o.zoom = Math.min(1.5, n(t.zoom));
+        // رابط عرض مضغوط من Cloudinary (المفتاح يظل رابط الملف الأصلي).
+        if (url(t.src)) o.src = t.src;
         return o;
     }
 

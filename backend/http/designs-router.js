@@ -59,6 +59,20 @@ var routes = [
   { method: 'GET', path: '/api/admin/designs/codes', requireAuth: true, handler: designer(function (req, res, body, user) {
     send(res, designs.listCodes({ id: query(req, 'id') }, user));
   }) },
+  // كود واحد يستخدمه عدد من الناس، لتصميم واحد.
+  { method: 'POST', path: '/api/admin/designs/shared-code', requireAuth: true, handler: designer(function (req, res, body, user) {
+    send(res, designs.sharedCode(body, user));
+  }) },
+  // الباكجات: أكثر من تصميم بكود واحد (الأدمن من أي تصميم منشور، والمصمّم من تصاميمه).
+  { method: 'GET', path: '/api/admin/designs/packages', requireAuth: true, handler: designer(function (req, res, body, user) {
+    send(res, designs.listPackages(user));
+  }) },
+  { method: 'POST', path: '/api/admin/designs/packages/create', requireAuth: true, handler: designer(function (req, res, body, user) {
+    send(res, designs.createPackage(body, user));
+  }) },
+  { method: 'POST', path: '/api/admin/designs/packages/code', requireAuth: true, handler: designer(function (req, res, body, user) {
+    send(res, designs.packageCode(body, user));
+  }) },
   // الموافقة والرفض — الأدمن بس.
   { method: 'POST', path: '/api/admin/designs/approve', requireAuth: true, requireAdmin: true, handler: function (req, res, body, user) {
     send(res, designs.approve(body, user));

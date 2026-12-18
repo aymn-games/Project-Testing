@@ -286,6 +286,8 @@
     meta.appendChild(h('span', { class: 'pf-role pf-role-' + roleKey, text: roleLabel(p) }));
     if (p.custom_id) {
       var idBtn = h('button', { type: 'button', class: 'pf-meta-btn num', title: 'نسخ الـID', 'aria-label': 'نسخ الـID ' + p.custom_id }, [h('span', { text: 'ID #' + p.custom_id }), icon('copy')]);
+      // آيدي مميز (1–5 خانات، انشرى بكود) يطلع بشكل فئته — js/agp-premium-id.js
+      if (window.AGPPremiumId) window.AGPPremiumId.decorate(idBtn, p.custom_id);
       idBtn.addEventListener('click', function () {
         copyText(p.custom_id, function () {
           idBtn.firstChild.textContent = 'تم النسخ';
@@ -1964,7 +1966,7 @@
     invalid_code: 'الكود غير صحيح، تأكد منه وحاول مرة ثانية.',
     code_used: 'هذا الكود مستخدم من قبل.',
     code_burned: 'هذا الكود ملغي ولا يمكن استخدامه.',
-    already_owned: 'عندك كل الإطارات المتاحة بهذا الكود.',
+    already_owned: 'عندك كل العناصر اللي بهذا الكود من قبل.',
     rate_limited: 'محاولات كثيرة، حاول بعد ربع ساعة.',
     code_full: 'هذا الكود وصل الحد الأقصى من الاستخدام.',
     already_redeemed: 'استخدمت هذا الكود من قبل.',
@@ -2001,6 +2003,12 @@
         if (result.alreadyOwned && result.alreadyOwned.length) m += ' (كان عندك من قبل: ' + names(result.alreadyOwned) + ')';
         done(m, true);
         setTimeout(function () { window.location.reload(); }, 2200);
+        return;
+      }
+      if (result.kind === 'entrance') {
+        var en = (result.entrance && result.entrance.displayNameAr) || '';
+        done('تم! انضافت دخولية ' + (en ? '"' + en + '" ' : '') + 'لمقتنياتك.', true);
+        setTimeout(function () { window.location.reload(); }, 1300);
         return;
       }
       var isCard = result.kind === 'elim' || result.kind === 'win';
@@ -2385,7 +2393,8 @@
     var count = h('span', { class: 'pf-panel-sub num' });
     var filter = h('input', { type: 'search', class: 'pf-input pf-input-sm', placeholder: 'ابحث بفريقك', 'aria-label': 'ابحث بفريقك', hidden: true });
     var list = h('div', { class: 'pf-list' }, [h('div', { class: 'pf-skel-row' })]);
-    var idBtn = h('button', { type: 'button', class: 'pf-chipbtn num', title: 'نسخ الـID' }, ['#' + p.custom_id, icon('copy')]);
+    var idBtn = h('button', { type: 'button', class: 'pf-chipbtn num', title: 'نسخ الـID' }, [h('span', { text: '#' + p.custom_id }), icon('copy')]);
+    if (window.AGPPremiumId) window.AGPPremiumId.decorate(idBtn, p.custom_id);
     idBtn.addEventListener('click', function () { copyText(String(p.custom_id), function () { showToast('انسخ الـID'); }); });
     body.appendChild(h('div', { class: 'pf-invite' }, [
       h('span', { text: 'متابعينك يدخلون فريقك من «ابحث عن ستريمر» بالـID ' }), idBtn,

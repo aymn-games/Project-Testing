@@ -52,6 +52,16 @@ module.exports = {
         });
     },
 
+    // أول ضغطة من هدية متسلسلة (type 1) — إشارة مبكرة بدون عدّ: GIFT يوصل بعدها عند نهاية التسلسل كالعادة.
+    // تستخدمها الألعاب اللي تحتاج رد فعل فوري (الروليت الروسي: الإنعاش بالدعم).
+    buildGiftStartMessage: function (platform, id, name, giftName, giftValue, giftId, avatarUrl) {
+        return buildEnvelope(MESSAGE_TYPES.GIFT_START, {
+            platform: platform, id: id, name: name,
+            giftName: giftName, giftId: giftId || null, giftValue: giftValue,
+            avatarUrl: avatarUrl || null
+        });
+    },
+
     buildFollowMessage: function (platform, id, name) {
         return buildEnvelope(MESSAGE_TYPES.FOLLOW, { platform: platform, id: id, name: name });
     },
