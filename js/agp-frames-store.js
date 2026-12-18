@@ -1,49 +1,335 @@
 /**
- * متجر الإطارات (frames.html): معرض صور المنتج + عدّاد عرض الخصم.
- * الشراء: زر «اشتري الآن» يفتح صفحة الدفع بمتجر سلة (aymn.store) مباشرة.
- * (ودجت الدفع السريع salla-mini-checkout-widget انشال: نافذته تعلق على سفاري.)
- * السعر الفعلي يتحدد بسلة: لما ينتهي العرض (data-sale-end) يختفي العدّاد
- * والخصم ويرجع السعر المعروض للسعر الأصلي، فلازم سعر سلة يرجع بنفس الوقت.
+ * متجر الإطارات (frames.html): بطاقات المنتجات بتصنيفات (الكل / الباكجات /
+ * الدخوليات)، ونافذة تفاصيل لكل منتج، وتجربة الدخولية الحقيقية (js/agp-entrance.js
+ * — نفس اللي يطلع باللوبي) باللون اللي يختاره الزائر.
+ *
+ * الشراء: زر «اشتري الآن» يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
+ * الدفع يوصل كود استرداد AGP-XXXX-XXXX. منتج بدون رابط (url فاضي) يطلع «قريبًا».
+ * السعر الفعلي يتحدد بسلة: لما ينتهي العرض (saleEnd) يختفي العدّاد والخصم ويرجع
+ * السعر المعروض للسعر الأصلي، فلازم سعر سلة يرجع بنفس الوقت.
+ *
+ * البطاقات كلها بنفس المقاس (نفس شبكة بطاقات الألعاب .lib-grid).
  */
 (function () {
   'use strict';
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  function initProduct(pd) {
-    var img = pd.querySelector('#pd-img');
-    Array.prototype.forEach.call(pd.querySelectorAll('.pd-th'), function (th) {
-      th.addEventListener('click', function () {
-        if (th.classList.contains('on')) return;
-        pd.querySelectorAll('.pd-th.on').forEach(function (o) { o.classList.remove('on'); });
-        th.classList.add('on');
-        img.style.opacity = '0';
-        setTimeout(function () { img.src = th.getAttribute('data-src'); img.style.opacity = '1'; }, 150);
-      });
+  /* ---------------------------------------------------------------- البيانات */
+
+  // ألوان الدخوليات الجاهزة (نفس أسماء ومفاتيح backend ENTRANCE_CATALOG وبروفايل اللاعب).
+  var COLORS = {
+    blue: ['أزرق', '#3d8bff'], red: ['أحمر', '#ff4d4d'], green: ['أخضر', '#2fd47a'], purple: ['بنفسجي', '#9b6bff'],
+    gold: ['ذهبي', '#e8b13c'], silver: ['فضي', '#c9d1dc'], rose: ['ذهبي وردي', '#e59a82'], pink: ['وردي', '#ff6fb4'],
+    sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8']
+  };
+
+  // الدخوليات — url: رابط المنتج بسلة، price/oldPrice بالريال (null = ما ينعرض سعر).
+  var ENTRANCES = [
+    { key: 'royal', name: 'دخولية ملكي', short: 'عمود ضوء ذهبي ينزل عليك، ولمعات ذهبية تتساقط حول إطارك.',
+      colors: ['gold', 'silver', 'rose'], text: 'حيّوا الملك', hue: 45, url: '', price: null, oldPrice: null,
+      feats: ['عمود ضوء ذهبي ينزل من فوق', 'غبار ذهبي ومطر لمعات', 'إطارك يطلع وسط الضوء'] },
+    { key: 'nitro', name: 'دخولية نيترو', short: 'جزيئات زرقاء ولهب ينفجر وكرة نار، بصوت محرّك وانفجار.',
+      colors: ['blue', 'red', 'green', 'purple'], text: 'وصل… افسحوا الطريق', hue: 215, sound: 'محرّك وانفجار', url: '', price: null, oldPrice: null,
+      feats: ['جزيئات تتجمّع ولهب ينفجر', 'كرة نار وجمر يتطاير', 'صوت محرّك وانفجار'] },
+    { key: 'princess', name: 'دخولية الأميرة', short: 'أضواء ولمعات وردية ودخان ناعم، وفراشات مضيئة تطير حول إطارك.',
+      colors: ['pink', 'purple', 'sky'], text: 'نوّرت الأميرة', hue: 330, url: '', price: null, oldPrice: null,
+      feats: ['أضواء ولمعات وردية', 'دخان ناعم', 'فراشات مضيئة تطير حولك'] },
+    { key: 'storm', name: 'دخولية العاصفة', short: 'غيوم سوداء وصواعق حقيقية، وإطارك يطلع مع الصاعقة، بصوت رعد.',
+      colors: ['white', 'blue', 'purple', 'red'], text: 'العاصفة وصلت', hue: 230, sound: 'رعد وكهرباء', url: '', price: null, oldPrice: null,
+      feats: ['غيوم سوداء تتحرك', 'صواعق حقيقية', 'صوت رعد وكهرباء'] },
+    { key: 'notes', name: 'دخولية النوتات', short: 'موجة نوتات موسيقية مضيئة، وإطارك يركب الموجة ويستقر بالنص.',
+      colors: ['gold', 'silver', 'pink', 'sky'], text: 'دخل على أنغام', hue: 280, url: '', price: null, oldPrice: null,
+      feats: ['موجة نوتات موسيقية مضيئة', 'خطوط المدرج الموسيقي', 'إطارك يركب الموجة'] }
+  ];
+
+  var BUNDLES = [
+    { key: 'spider', name: 'باكج سبايدر المتحرك', short: 'إطار اسم + بطاقة إقصاء + بطاقة فوز، بكود واحد.',
+      img: 'assets/store/spider-bundle.webp', ribbon: 'إصدار محدود', hue: 355,
+      url: 'https://aymn.store/ar/payment/p1222912956', price: 17.36, oldPrice: 28.95, saleEnd: '2026-12-13T23:59:59+03:00',
+      gallery: [['assets/store/spider-bundle.webp', 'صورة الباكج'], ['assets/elim-cards/elim-card-spider.webp', 'بطاقة الإقصاء المتحركة'],
+        ['assets/win-cards/win-card-spider.webp', 'بطاقة الفوز المتحركة'], ['frame-spider-hero.png', 'إطار الاسم']],
+      items: [['إطار سبايدر', 'إطار حصري لاسمك وصورتك في اللوبي، وتخصص الاسم اللي يطلع عليه: النص والخط واللون والحجم'],
+        ['بطاقة إقصاء متحركة', 'سبايدر يرمي شبكته على اللاعب اللي تقصيه، مع صوت خاص'],
+        ['بطاقة فوز متحركة', 'سبايدر يركض حول صورتك وينط فوقها لما تفوز']] }
+  ];
+
+  var TABS = [['all', 'الكل'], ['bundles', 'الباكجات'], ['entrances', 'الدخوليات']];
+
+  // طرق الدفع بمتجر سلة — الشعارات مرسومة هنا (بدون صور خارجية).
+  var PAY = [
+    ['mada', 'مدى', '<svg viewBox="0 0 64 24"><rect width="64" height="24" rx="5" fill="#fff"/><rect x="6" y="6" width="14" height="5" rx="1" fill="#84b740"/><rect x="6" y="13" width="14" height="5" rx="1" fill="#259bd6"/><text x="42" y="17" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#27272a">mada</text></svg>'],
+    ['applepay', 'Apple Pay', '<svg viewBox="0 0 64 24"><rect width="64" height="24" rx="5" fill="#000" stroke="rgba(255,255,255,.35)"/><path transform="translate(9 4) scale(.62)" fill="#fff" d="M16.4 12.7c0-2.8 2.3-4.1 2.4-4.2-1.3-1.9-3.3-2.2-4-2.2-1.7-.2-3.3 1-4.2 1-.9 0-2.2-1-3.6-.9-1.9 0-3.6 1.1-4.5 2.7-1.9 3.4-.5 8.3 1.4 11 .9 1.3 2 2.8 3.4 2.8 1.4-.1 1.9-.9 3.6-.9 1.7 0 2.1.9 3.6.9 1.5 0 2.4-1.3 3.3-2.7 1-1.5 1.5-3 1.5-3.1-.1 0-2.9-1.1-2.9-4.4zM13.7 4.6c.8-.9 1.3-2.2 1.1-3.5-1.1 0-2.4.7-3.2 1.7-.7.8-1.3 2.1-1.2 3.4 1.3.1 2.5-.6 3.3-1.6z"/><text x="40" y="16.5" text-anchor="middle" font-family="-apple-system,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#fff">Pay</text></svg>'],
+    ['visa', 'فيزا', '<svg viewBox="0 0 64 24"><rect width="64" height="24" rx="5" fill="#fff"/><text x="32" y="17.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-style="italic" font-weight="900" fill="#1a1f71">VISA</text></svg>'],
+    ['mastercard', 'ماستركارد', '<svg viewBox="0 0 64 24"><rect width="64" height="24" rx="5" fill="#fff"/><circle cx="27" cy="12" r="7" fill="#eb001b"/><circle cx="37" cy="12" r="7" fill="#f79e1b" fill-opacity=".9"/></svg>'],
+    ['stcpay', 'STC Pay', '<svg viewBox="0 0 64 24"><rect width="64" height="24" rx="5" fill="#4f008c"/><text x="32" y="16.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.5" font-weight="700" fill="#fff">stc pay</text></svg>']
+  ];
+
+  var IC = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.9 1.7-1.8 0-1.4-1.2-1.6-1.2-2.7 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg>',
+    text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M12 6v13M8.5 19h7"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>'
+  };
+
+  /* ---------------------------------------------------------------- أدوات */
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+  function toast(t) { if (window.AGPSite && window.AGPSite.toast) window.AGPSite.toast(t); }
+  function saleOn(p) { var end = Date.parse(p.saleEnd || ''); return !!(end && end > Date.now()); }
+  // السعر الحالي: بعد انتهاء العرض يرجع للسعر الأصلي.
+  function nowPrice(p) { return p.oldPrice && p.saleEnd && !saleOn(p) ? p.oldPrice : p.price; }
+  function oldPrice(p) { return p.oldPrice && (!p.saleEnd || saleOn(p)) ? p.oldPrice : null; }
+  function all() {
+    return BUNDLES.map(function (b) { return { type: 'bundle', p: b }; })
+      .concat(ENTRANCES.map(function (e) { return { type: 'entrance', p: e }; }));
+  }
+  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && x.type === 'bundle') || (tab === 'entrances' && x.type === 'entrance'); }
+
+  var state = { tab: 'all', color: {} };   // color[key] = مفتاح جاهز أو #rrggbb
+  ENTRANCES.forEach(function (e) { state.color[e.key] = e.colors[0]; });
+  function colorHex(c) { return COLORS[c] ? COLORS[c][1] : c; }
+  function colorName(c) { return COLORS[c] ? COLORS[c][0] : 'لون حر'; }
+
+  /* ---------------------------------------------------------------- تجربة الدخولية */
+
+  function tryEntrance(e) {
+    var A = window.AymanGamesPlatform;
+    if (!A || !A.entrance) { toast('التجربة ما تحمّلت، حدّث الصفحة.'); return; }
+    var u = window.AGPAuth && window.AGPAuth.getToken && window.AGPAuth.getToken() && window.AGPAuth.getCachedUser ? window.AGPAuth.getCachedUser() : null;
+    var girl = e.key === 'princess' || e.key === 'notes';
+    A.entrance.preview({
+      id: 'store-try-' + e.key + '-' + Date.now(),
+      name: (u && (u.tiktok_display_name || u.username)) || 'اسمك هنا',
+      avatarUrl: (u && u.tiktok_avatar_url) || ('assets/store/try-avatar-' + (girl ? 'girl' : 'boy') + '.webp'),
+      frame: { imageFilename: 'frame-founder.png' },
+      quality: 'full', unlockAudio: true,   // المتجر يعرض الدخولية كاملة، وتخف لحالها لو الجهاز يعلّق
+      entrance: { templateKey: e.key, entranceText: e.text, color: state.color[e.key], volume: 100 }
     });
-
-    var end = Date.parse(pd.getAttribute('data-sale-end') || '');
-    var timer = pd.querySelector('#pd-timer');
-    if (!timer || !end) return;
-    var units = {};
-    timer.querySelectorAll('[data-u]').forEach(function (b) { units[b.getAttribute('data-u')] = b; });
-    function endSale() {
-      timer.hidden = true;
-      var off = pd.querySelector('.pd-off'), old = pd.querySelector('.pd-old'), now = pd.querySelector('.pd-now b');
-      if (off) off.hidden = true;
-      if (old && now) { now.textContent = old.querySelector('span').textContent; old.hidden = true; }
-    }
-    function tick() {
-      var left = Math.floor((end - Date.now()) / 1000);
-      if (left <= 0) { endSale(); return false; }
-      units.d.textContent = Math.floor(left / 86400);
-      units.h.textContent = pad(Math.floor(left % 86400 / 3600));
-      units.m.textContent = pad(Math.floor(left % 3600 / 60));
-      units.s.textContent = pad(left % 60);
-      return true;
-    }
-    if (tick()) { var iv = setInterval(function () { if (!tick()) clearInterval(iv); }, 1000); }
   }
 
-  function init() { document.querySelectorAll('.pd[data-sale-end]').forEach(initProduct); }
+  /* ---------------------------------------------------------------- الواجهة */
+
+  function swatches(e, compact) {
+    var cur = state.color[e.key];
+    var custom = !COLORS[cur];
+    return '<div class="fs-sw' + (compact ? ' fs-sw-c' : '') + '" role="radiogroup" aria-label="لون ' + esc(e.name) + '">' +
+      (compact ? '<span class="fs-sw-lbl">' + IC.palette + 'عدّل اللون</span>' : '') +
+      e.colors.map(function (c) {
+        var on = c === cur;
+        return '<button type="button" class="fs-dot' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-color="' + c + '" data-key="' + e.key + '" style="--c:' + COLORS[c][1] + '" title="' + esc(COLORS[c][0]) + '" aria-label="' + esc(COLORS[c][0]) + '"></button>';
+      }).join('') +
+      '<label class="fs-dot fs-dot-free' + (custom ? ' on' : '') + '" title="لون حر" style="' + (custom ? '--c:' + cur : '') + '"><input type="color" value="' + (custom ? cur : colorHex(e.colors[0])) + '" data-key="' + e.key + '" aria-label="اختر أي لون"><span aria-hidden="true">+</span></label>' +
+      '<span class="fs-sw-name">' + esc(colorName(cur)) + '</span></div>';
+  }
+
+  function priceHtml(p) {
+    var n = nowPrice(p), o = oldPrice(p);
+    if (n == null) return '<span class="fs-soon">قريبًا</span>';
+    return '<span class="fs-price"><b>' + money(n) + '</b> ر.س</span>' + (o ? '<s class="fs-old">' + money(o) + '</s><span class="fs-off">-' + Math.round((1 - n / o) * 100) + '%</span>' : '');
+  }
+
+  function buyBtn(p, big) {
+    if (!p.url) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" disabled>قريبًا بالمتجر</button>';
+    return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(p.url) + '" rel="noopener">اشتري الآن</a>';
+  }
+
+  function card(x, i) {
+    var p = x.p, ent = x.type === 'entrance';
+    var chips = ent ? '' : '<span class="fs-chip">' + IC.gift + p.items.length + ' قطع بكود واحد</span>';
+    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="' + x.type + '" data-key="' + p.key + '">' +
+      '<div class="fs-media' + (ent ? '' : ' fs-media-sq') + '">' +
+        '<img src="' + (ent ? 'assets/entrances/' + p.key + '/poster.webp' : esc(p.img)) + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="fs-type">' + (ent ? 'دخولية' : 'باكج') + '</span>' +
+        (p.ribbon ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') +
+        (ent && p.sound ? '<span class="fs-snd" title="فيها صوت: ' + esc(p.sound) + '" aria-label="فيها صوت">' + IC.sound + '</span>' : '') +
+        (ent ? '<button type="button" class="fs-play" data-try="' + p.key + '" aria-label="جرّب ' + esc(p.name) + '">' + IC.play + '<span>جرّب</span></button>' : '') +
+      '</div>' +
+      '<div class="fs-body">' +
+        '<h3 class="fs-title">' + esc(p.name) + (ent && p.sound ? '<span class="fs-t-snd" title="فيها صوت ' + esc(p.sound) + '">' + IC.sound + 'بصوت</span>' : '') + '</h3>' +
+        '<p class="fs-desc">' + esc(p.short) + '</p>' +
+        (ent ? swatches(p, true) : '<div class="fs-chips">' + chips + '</div>') +
+      '</div>' +
+      '<div class="fs-foot">' +
+        '<div class="fs-prices">' + priceHtml(p) + '</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="' + x.type + ':' + p.key + '">التفاصيل</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderTabs() {
+    var list = all();
+    $('#fs-tabs').innerHTML = TABS.map(function (t) {
+      var on = state.tab === t[0];
+      var n = list.filter(function (x) { return inTab(x, t[0]); }).length;
+      return '<button type="button" role="tab" class="fs-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-tab="' + t[0] + '">' + t[1] + '<span class="fs-cnt">' + n + '</span></button>';
+    }).join('');
+  }
+
+  function renderGrid() {
+    var list = all().filter(function (x) { return inTab(x, state.tab); });
+    $('#fs-grid').innerHTML = list.map(card).join('');
+  }
+
+  function render() { renderTabs(); renderGrid(); }
+
+  function renderPay() {
+    $('#fs-pay-list').innerHTML = PAY.map(function (m) {
+      return '<li class="fs-pm" title="' + esc(m[1]) + '">' + m[2] + '<span class="sr">' + esc(m[1]) + '</span></li>';
+    }).join('');
+  }
+
+  /* ---------------------------------------------------------------- نافذة التفاصيل */
+
+  var STEPS = [
+    'بعد الدفع يوصلك كود الاسترداد <b dir="ltr">AGP-XXXX-XXXX</b>',
+    'سجّل دخولك في الموقع أو أنشئ حساب جديد',
+    'افتح <a href="redeem.html">استرداد كود</a> والصق الكود (أو من ملفك ← أكوادي)'
+  ];
+
+  function entranceSheet(e) {
+    return '<div class="fs-sh-media"><img src="assets/entrances/' + e.key + '/poster.webp" alt="">' +
+        '<button type="button" class="fs-play fs-play-lg" data-try="' + e.key + '">' + IC.play + '<span>جرّب الدخولية</span></button>' +
+        (e.sound ? '<span class="fs-snd" title="فيها صوت">' + IC.sound + '</span>' : '') + '</div>' +
+      '<div class="fs-sh-info">' +
+        '<span class="fs-type fs-type-in">دخولية</span>' +
+        '<h2 class="fs-sh-title" id="fs-sheet-title">' + esc(e.name) + '</h2>' +
+        '<p class="fs-sh-sub">' + esc(e.short) + '</p>' +
+        '<div class="fs-sh-buy"><div class="fs-prices">' + priceHtml(e) + '</div>' + buyBtn(e, true) + '</div>' +
+        '<h3 class="fs-h">اختر اللون وجرّبه</h3>' + swatches(e) +
+        '<h3 class="fs-h">المميزات</h3>' +
+        '<ul class="fs-list">' + e.feats.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') +
+          '<li><b>' + IC.palette + 'تعديل اللون</b>: ' + e.colors.map(function (c) { return COLORS[c][0]; }).join('، ') + '، أو أي لون تبيه</li>' +
+          '<li><b>' + IC.text + 'نصك الخاص</b>: تكتب نص الدخول بنفسك (لين 40 حرف)</li>' +
+          (e.sound ? '<li><b>' + IC.sound + 'بصوت ' + esc(e.sound) + '</b>: تتحكم بعلو الصوت أو تطفيه</li>' : '<li>بدون صوت</li>') +
+        '</ul>' +
+        '<h3 class="fs-h">طريقة العمل</h3>' +
+        '<ul class="fs-list fs-list-plain"><li>تطلع بشاشة البث 4 ثواني أول ما تدخل لوبي أي لعبة بالمنصة، مرة وحدة لكل دخول.</li>' +
+          '<li>يطلع فيها إطارك المفعّل كامل واسمك، وتحته نص دخولك.</li>' +
+          '<li>تخف لحالها على أجهزة الستريمرز الضعيفة، فما تثقّل البث.</li></ul>' +
+        '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
+        '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+          '<li>تنضاف الدخولية لحسابك وتتفعّل لو ما عندك دخولية ثانية</li>' +
+          '<li>من <a href="profile.html#entrance">ملفك ← المقتنيات ← الدخولية</a>: اختر الدخولية، عدّل لونها ونصها' + (e.sound ? ' وصوتها' : '') + '، وشغّلها أو أوقفها</li></ol>' +
+        '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع الدخولية في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
+      '</div>';
+  }
+
+  function bundleSheet(b) {
+    var timer = saleOn(b) ? '<div class="pd-timer" id="pd-timer" data-end="' + esc(b.saleEnd) + '"><span class="pd-timer-lbl">ينتهي العرض خلال</span><span class="pd-cd" dir="ltr"><span><b data-u="d">0</b><i>يوم</i></span><span><b data-u="h">00</b><i>ساعة</i></span><span><b data-u="m">00</b><i>دقيقة</i></span><span><b data-u="s">00</b><i>ثانية</i></span></span></div>' : '';
+    return '<div class="fs-sh-gal"><div class="pd-main">' + (b.ribbon ? '<span class="pd-ribbon">' + esc(b.ribbon) + '</span>' : '') + '<img id="pd-img" src="' + esc(b.gallery[0][0]) + '" alt="' + esc(b.name) + '"></div>' +
+        '<div class="pd-thumbs" role="list">' + b.gallery.map(function (g, i) {
+          return '<button type="button" class="pd-th' + (i ? '' : ' on') + '" role="listitem" data-src="' + esc(g[0]) + '" aria-label="' + esc(g[1]) + '"><img src="' + esc(g[0]) + '" alt="" loading="lazy"></button>';
+        }).join('') + '</div></div>' +
+      '<div class="fs-sh-info">' +
+        '<span class="fs-type fs-type-in">باكج</span>' +
+        '<h2 class="fs-sh-title" id="fs-sheet-title">' + esc(b.name) + '</h2>' +
+        '<p class="fs-sh-sub">' + esc(b.short) + '</p>' +
+        '<div class="fs-sh-buy"><div class="fs-prices">' + priceHtml(b) + '</div>' + buyBtn(b, true) + '</div>' + timer +
+        '<h3 class="fs-h">محتويات الباكج</h3>' +
+        '<ul class="pd-list">' + b.items.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join('') + '</ul>' +
+        '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
+        '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
+        '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع القطع في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
+      '</div>';
+  }
+
+  var open = null, lastFocus = null, timerIv = null;
+  function openSheet(type, key) {
+    var p = (type === 'bundle' ? BUNDLES : ENTRANCES).filter(function (x) { return x.key === key; })[0];
+    if (!p) return;
+    open = { type: type, key: key };
+    lastFocus = document.activeElement;
+    var sh = $('#fs-sheet'), inner = $('#fs-sheet-in');
+    inner.className = 'fs-sheet-in fs-sh-' + type;
+    inner.style.setProperty('--hue', p.hue);
+    inner.innerHTML = type === 'bundle' ? bundleSheet(p) : entranceSheet(p);
+    sh.hidden = false;
+    document.documentElement.classList.add('fs-lock');
+    requestAnimationFrame(function () { sh.classList.add('show'); });
+    var x = $('.fs-x', sh); if (x) x.focus();
+    if (type === 'bundle') startTimer();
+  }
+  function closeSheet() {
+    var sh = $('#fs-sheet');
+    if (sh.hidden) return;
+    sh.classList.remove('show');
+    clearInterval(timerIv);
+    open = null;
+    document.documentElement.classList.remove('fs-lock');
+    setTimeout(function () { if (!open) { sh.hidden = true; $('#fs-sheet-in').innerHTML = ''; } }, 200);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function startTimer() {
+    var t = $('#pd-timer'); if (!t) return;
+    var end = Date.parse(t.getAttribute('data-end')), u = {};
+    t.querySelectorAll('[data-u]').forEach(function (b) { u[b.getAttribute('data-u')] = b; });
+    function tick() {
+      var left = Math.floor((end - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(timerIv); render(); if (open) openSheet(open.type, open.key); return; }
+      u.d.textContent = Math.floor(left / 86400); u.h.textContent = pad(Math.floor(left % 86400 / 3600));
+      u.m.textContent = pad(Math.floor(left % 3600 / 60)); u.s.textContent = pad(left % 60);
+    }
+    tick(); clearInterval(timerIv); timerIv = setInterval(tick, 1000);
+  }
+
+  /* ---------------------------------------------------------------- الأحداث */
+
+  function setColor(key, c) {
+    state.color[key] = c;
+    // نحدّث اللون بالبطاقة وبالنافذة بدون ما نعيد رسم الصفحة كلها
+    var e = ENTRANCES.filter(function (x) { return x.key === key; })[0];
+    document.querySelectorAll('.fs-sw').forEach(function (sw) {
+      if (!sw.querySelector('[data-key="' + key + '"]')) return;
+      var tmp = document.createElement('div'); tmp.innerHTML = swatches(e, sw.classList.contains('fs-sw-c')); sw.replaceWith(tmp.firstChild);
+    });
+  }
+
+  function bind() {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
+      if (!t) return;
+      if (t.hasAttribute('data-tab')) { state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render(); return; }
+      if (t.hasAttribute('data-try')) { ev.stopPropagation(); tryEntrance(ENTRANCES.filter(function (x) { return x.key === t.getAttribute('data-try'); })[0]); return; }
+      if (t.hasAttribute('data-color')) { setColor(t.getAttribute('data-key'), t.getAttribute('data-color')); return; }
+      if (t.hasAttribute('data-close')) { closeSheet(); return; }
+      if (t.hasAttribute('data-open')) { var o = t.getAttribute('data-open').split(':'); openSheet(o[0], o[1]); return; }
+      if (t.classList.contains('pd-th')) {
+        if (t.classList.contains('on')) return;
+        document.querySelectorAll('.pd-th.on').forEach(function (x) { x.classList.remove('on'); });
+        t.classList.add('on');
+        var img = $('#pd-img'); img.style.opacity = '0';
+        setTimeout(function () { img.src = t.getAttribute('data-src'); img.style.opacity = '1'; }, 150);
+        return;
+      }
+      // الضغط على البطاقة نفسها (مو على زر أو لون) يفتح التفاصيل
+      if (t.classList.contains('fs-card') && !ev.target.closest('a,button,label,input')) openSheet(t.getAttribute('data-type'), t.getAttribute('data-key'));
+    });
+    document.addEventListener('input', function (ev) {
+      var i = ev.target;
+      if (i.matches && i.matches('.fs-dot-free input')) {
+        var lab = i.closest('.fs-dot-free'); lab.style.setProperty('--c', i.value); lab.classList.add('on');
+        state.color[i.getAttribute('data-key')] = i.value.toLowerCase();
+        var sw = i.closest('.fs-sw');
+        sw.querySelectorAll('.fs-dot[data-color]').forEach(function (d) { d.classList.remove('on'); d.setAttribute('aria-checked', 'false'); });
+        sw.querySelector('.fs-sw-name').textContent = 'لون حر';
+      }
+    });
+    document.addEventListener('change', function (ev) {
+      if (ev.target.matches && ev.target.matches('.fs-dot-free input')) setColor(ev.target.getAttribute('data-key'), ev.target.value.toLowerCase());
+    });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSheet(); });
+  }
+
+  function init() {
+    var h = (location.hash || '').slice(1);
+    if (TABS.some(function (t) { return t[0] === h; })) state.tab = h;
+    renderPay();
+    render();
+    bind();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

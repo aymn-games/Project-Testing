@@ -30,7 +30,7 @@
     invalid_code: 'الكود غير صحيح، تأكد منه وحاول مرة ثانية',
     code_used: 'هذا الكود مستخدم من قبل',
     code_burned: 'هذا الكود ملغي ولا يمكن استخدامه',
-    already_owned: 'عندك كل الإطارات المتاحة بهذا الكود',
+    already_owned: 'عندك كل العناصر اللي بهذا الكود من قبل',
     rate_limited: 'محاولات كثيرة، حاول بعد ربع ساعة',
     code_full: 'هذا الكود وصل الحد الأقصى من الاستخدام',
     already_redeemed: 'استخدمت هذا الكود من قبل',
@@ -106,6 +106,11 @@
         var sub = names(r.granted);
         if (r.alreadyOwned && r.alreadyOwned.length) sub += (sub ? ' — ' : '') + 'كان عندك من قبل: ' + names(r.alreadyOwned);
         result('ok', 'تم! انضاف لك باكج "' + ((r.bundle && r.bundle.name) || '') + '"', sub, profileBtn());
+        return;
+      }
+      if (r.kind === 'entrance') {
+        var en = (r.entrance && r.entrance.displayNameAr) || '';
+        result('ok', 'تم! انضافت دخولية ' + (en ? '"' + en + '" ' : '') + 'لمقتنياتك', 'فعّلها وعدّل لونها ونصها من ملفك ← المقتنيات ← الدخولية', profileBtn('#entrance'));
         return;
       }
       var isCard = r.kind === 'elim' || r.kind === 'win';
