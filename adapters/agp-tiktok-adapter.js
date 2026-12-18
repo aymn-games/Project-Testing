@@ -190,6 +190,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             case 'status': handleIncomingStatus(envelope.payload); break;
             case 'comment': handleIncomingComment(envelope.payload); break;
             case 'gift': handleIncomingGift(envelope.payload); break;
+            case 'giftStart': if (envelope.payload) AGP.events.emit('stream:giftStart', envelope.payload); break;
             case 'follow': handleIncomingFollow(envelope.payload); break;
             case 'like': handleIncomingLike(envelope.payload); break;
             case 'error': handleIncomingError(envelope.payload); break;

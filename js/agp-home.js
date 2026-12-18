@@ -61,7 +61,10 @@
       '<span class="trank"><b>'+rank+'</b></span></span>'}
   function metaLine(k,r,cls){
     if(CAT[k].money)return r[2]?'<span class="'+cls+' msg">'+esc(r[2])+'</span>':'';
-    return '<span class="'+cls+' idl">'+(r[2]?'<span class="h">@'+esc(r[2])+'</span>':'')+(r[3]?'<span class="id">ID <span class="num">'+esc(r[3])+'</span></span>':'')+'</span>'}
+    return '<span class="'+cls+' idl">'+(r[2]?'<span class="h">@'+esc(r[2])+'</span>':'')+(r[3]?idHtml(r[3]):'')+'</span>'}
+  /* آيدي مميز (1–5 خانات): نفس شارة البروفايل (js/agp-premium-id.js) بدل «ID رقم» */
+  function idHtml(id){var P=window.AGPPremiumId;if(P&&P.tierOf(id)){var b=P.badge(id);b.title='آيدي مميز · '+P.info(P.tierOf(id)).name;return b.outerHTML}
+    return '<span class="id">ID <span class="num">'+esc(id)+'</span></span>'}
   function num(k,n,cur){n=Number(n)||0;if(!CAT[k].money)return n.toLocaleString('en-US',{maximumFractionDigits:1});var v=n.toLocaleString('en-US',{maximumFractionDigits:2});return cur&&cur!=='USD'?v+' '+cur:'$'+v}
   function simpleFav(name,rank){var c=hue(name);
     return '<span class="fav fr-simple"><span class="aura"></span><span class="av" style="--a1:'+c[0]+';--a2:'+c[1]+'">'+initial(name)+'</span><span class="oring"><i></i></span><span class="trank"><b>'+rank+'</b></span></span>'}

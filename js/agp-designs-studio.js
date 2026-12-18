@@ -739,11 +739,11 @@
             else if (I.bytes > 4 * 1024 * 1024) out.push(['warn', 'حجم الملف ' + kb(I.bytes) + ' كبير', I.animated ? 'المتحركة الكبيرة تتأخر بالظهور. قلّل مدتها أو مقاسها.' : 'صغّر المقاس أو فرّغ الخلفية (نحفظها WebP أخف).']);
             else out.push(['ok', 'حجم الملف ' + kb(I.bytes), null]);
         }
-        if (I.animated) out.push(['info', 'صورة متحركة ✓' + (I.animMs ? ' (' + (I.animMs / 1000).toFixed(1) + ' ث)' : ''), 'الحركة تشتغل بالألعاب. أدوات التفريغ والتصغير توقف للمتحركة — جهّزها مفرّغة قبل الرفع.']);
+        if (I.animated) out.push(['info', 'صورة متحركة ✓' + (I.animMs ? ' (' + (I.animMs / 1000).toFixed(1) + ' ث)' : ''), 'الحركة تشتغل بالألعاب. أدوات التفريغ والتصغير تنطبق على كل الإطارات (تحتاج Chrome أو Edge).']);
         var a = alphaStats();
         if (a) {
             if (a.cornersClear) out.push(['ok', 'الخلفية شفافة', null]);
-            else out.push([I.animated ? 'warn' : 'warn', 'الخلفية مو شفافة', I.animated ? 'المتحركة لازم تكون مفرّغة من قبل.' : 'استخدم «تفريغ الخلفية» تحت.']);
+            else out.push(['warn', 'الخلفية مو شفافة', 'استخدم «تفريغ الخلفية» تحت.']);
         }
         if (S.layout) {
             var holes = S.kind === 'elim' ? [['actor', 'اللي أقصى'], ['target', 'اللي انقصى']] : S.kind === 'win' ? [['photo', 'صورة الفائز']] : [['avatar', 'صورة اللاعب']];
@@ -761,7 +761,112 @@
      * ------------------------------------------------------------------ */
     function keepOriginal() {
         if (S.original) return;
-        S.original = { canvas: imageCanvas(), file: S.img.file, bytes: S.img.bytes, type: S.img.type, w: S.img.w, h: S.img.h, layout: JSON.parse(JSON.stringify(S.layout)) };
+        S.original = { canvas: imageCanvas(), img: S.img, file: S.img.file, bytes: S.img.bytes, type: S.img.type, w: S.img.w, h: S.img.h, layout: JSON.parse(JSON.stringify(S.layout)) };
+    }
+
+    /* ---- تعديل الصور المتحركة (والفيديو بعد تحويله) ----
+     * نفس أدوات الصورة الثابتة، بس تنطبق على كل إطار: الإطارات تنفك واحد واحد
+     * (ImageDecoder)، تتعدّل، وتنحفظ WebP متحركة بنفس التوقيت. ما نخزن كل
+     * الإطارات بالذاكرة — كل إطار ينفك ويتعدّل وينضغط ثم ينرمى.
+     */
+    function imgBytes(I) {
+        if (I.file) return I.file.arrayBuffer();
+        return fetch(I.remoteUrl || I.src).then(function (r) { if (!r.ok) throw new Error('fetch'); return r.arrayBuffer(); });
+    }
+    function bytesType(buf) {
+        var b = new Uint8Array(buf, 0, Math.min(12, buf.byteLength)), s4 = function (i) { return String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]); };
+        if (s4(0).slice(0, 3) === 'GIF') return 'image/gif';
+        if (s4(0) === 'RIFF' && s4(8) === 'WEBP') return 'image/webp';
+        if (b[0] === 0x89 && s4(0).slice(1) === 'PNG') return 'image/png';
+        return 'image/webp';
+    }
+    function openDecoder(I) {
+        return imgBytes(I).then(function (buf) {
+            var dec = new window.ImageDecoder({ data: buf, type: bytesType(buf) });
+            return dec.tracks.ready.then(function () { return dec.completed; }).then(function () {
+                var t = dec.tracks.selectedTrack;
+                return { dec: dec, n: t && t.frameCount > 0 ? t.frameCount : 1 };
+            });
+        });
+    }
+    // يرسم الإطار i (بمقاس W×H) بالـcanvas، ويرجّع مدته بالملّي ثانية.
+    function drawFrame(D, i, cv, W, H) {
+        return D.dec.decode({ frameIndex: Math.min(i, D.n - 1) }).then(function (r) {
+            var vf = r.image, c = cv.getContext('2d');
+            c.clearRect(0, 0, W, H); c.drawImage(vf, 0, 0, W, H);
+            var d = vf.duration ? Math.round(vf.duration / 1000) : 100;
+            vf.close();
+            return d <= 10 ? 100 : d;
+        });
+    }
+    function closeDecoder(D) { try { if (D) D.dec.close(); } catch (e) { /* ignore */ } }
+    function animEditOk() {
+        if (canTranscode()) return true;
+        toast('تعديل الصور المتحركة يحتاج Chrome أو Edge.', true);
+        return false;
+    }
+    /**
+     * o.op(ctx, W, H, i, origCanvas): يعدّل الإطار i. o.w/o.h: مقاس جديد (اختياري).
+     * o.needOrig: يحتاج نفس الإطار من الصورة الأصلية (للاسترجاع بالفرشاة).
+     */
+    function editAnimated(o) {
+        if (S.animBusy || !animEditOk()) return;
+        var I = S.img, W = Math.round(o.w || I.w), H = Math.round(o.h || I.h);
+        var srcImg = o.needOrig && S.original && S.original.img && S.original.img !== I ? S.original.img : null;
+        S.animBusy = true; S.status = 'أعدّل كل الإطارات…'; renderStatus();
+        var D = null, DO = null, frames = [], durs = [];
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d', { willReadFrequently: true });
+        var ocv = o.needOrig ? document.createElement('canvas') : null;
+        if (ocv) { ocv.width = W; ocv.height = H; }
+        var done = function () { closeDecoder(D); closeDecoder(DO); S.animBusy = false; S.status = ''; renderStatus(); };
+        Promise.all([openDecoder(I), srcImg ? openDecoder(srcImg) : null]).then(function (ds) {
+            D = ds[0]; DO = ds[1];
+            var i = 0;
+            var next = function () {
+                if (i >= D.n) return null;
+                return drawFrame(D, i, cv, W, H).then(function (ms) {
+                    durs.push(ms);
+                    if (!ocv) return null;
+                    if (DO) return drawFrame(DO, i, ocv, W, H);
+                    var oc = ocv.getContext('2d'); oc.clearRect(0, 0, W, H); oc.drawImage(cv, 0, 0);
+                    return null;
+                }).then(function () {
+                    o.op(ctx, W, H, i, ocv);
+                    return new Promise(function (res) { cv.toBlob(res, 'image/webp', 0.9); });
+                }).then(function (b) {
+                    if (!b || b.type !== 'image/webp') throw new Error('webp');
+                    return b.arrayBuffer();
+                }).then(function (ab) {
+                    frames.push(ab); i++;
+                    S.status = 'أعدّل كل الإطارات… ' + Math.round(i / D.n * 100) + '%'; renderStatus();
+                    return next();
+                });
+            };
+            return next();
+        }).then(function () {
+            var blob = muxAnimatedWebp(frames, W, H, durs);
+            var total = durs.reduce(function (a, b) { return a + b; }, 0);
+            done();
+            commitAnimated(new File([blob], 'design.webp', { type: 'image/webp' }), W, H, total, o.msg, o.detect);
+        }).catch(function () {
+            done();
+            toast('ما قدرت أعدّل الصورة المتحركة.', true);
+        });
+    }
+    function commitAnimated(file, W, H, animMs, msg, detect) {
+        S.history.push({ img: S.img, layout: JSON.parse(JSON.stringify(S.layout)) });
+        if (S.history.length > 20) S.history.shift();
+        var src = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+            var sx = W / S.img.w, sy = H / S.img.h;
+            if (sx !== 1 || sy !== 1) scaleLayout(sx, sy);
+            S.img = { src: src, file: file, remoteUrl: null, w: W, h: H, bytes: file.size, type: 'image/webp', animated: true, animMs: animMs, sniffed: true, fileName: file.name, el: im };
+            if (msg) toast(msg + ' (' + kb(file.size) + ')');
+            if (detect) autoDetect(true);
+            render();
+        };
+        im.src = src;
     }
     // يحفظ الـcanvas كصورة جديدة (WebP لو المتصفح يدعمه، وإلا PNG).
     function commitCanvas(cv, msg, detect) {
@@ -796,8 +901,15 @@
         });
     }
     function resizeToRec() {
-        keepOriginal();
         var rec = KINDS[S.kind].rec, sc = Math.min(rec.w / S.img.w, rec.h / S.img.h);
+        if (S.img.animated) {
+            if (!animEditOk()) return;
+            keepOriginal();
+            var nw = Math.round(S.img.w * sc), nh = Math.round(S.img.h * sc);
+            editAnimated({ w: nw, h: nh, op: function () {}, msg: 'صار ' + nw + '×' + nh + ' ✓' });
+            return;
+        }
+        keepOriginal();
         var cv = document.createElement('canvas');
         cv.width = Math.round(S.img.w * sc); cv.height = Math.round(S.img.h * sc);
         var ctx = cv.getContext('2d');
@@ -811,13 +923,9 @@
         S.history.push({ img: S.img, layout: JSON.parse(JSON.stringify(S.layout)) });
         S.original = null;
         S.layout = o.layout;
-        var src = URL.createObjectURL(o.file), im = new Image();
-        im.onload = function () {
-            S.img = { src: src, file: o.file, remoteUrl: null, w: o.w, h: o.h, bytes: o.bytes, type: o.type, animated: false, sniffed: true, fileName: o.file.name, el: im };
-            toast('رجعت الصورة الأصلية');
-            render();
-        };
-        im.src = src;
+        S.img = o.img;
+        toast('رجعت الصورة الأصلية');
+        render();
     }
 
     function guessBg(src) {
@@ -885,7 +993,17 @@
     }
 
     function removeBackground() {
-        if (!S.img || S.img.animated) return;
+        if (!S.img) return;
+        if (S.img.animated) {
+            if (!animEditOk()) return;
+            keepOriginal();
+            editAnimated({ detect: true, msg: 'تفرّغت الخلفية من كل الإطارات ✓', op: function (ctx, W, H) {
+                var im = ctx.getImageData(0, 0, W, H);
+                keyPixels(im.data, W, H);
+                ctx.putImageData(im, 0, 0);
+            } });
+            return;
+        }
         keepOriginal();
         var cv = imageCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height;
         var im;
@@ -1012,12 +1130,56 @@
      */
     var PIN_OFFSET = 64;
     function openBrush() {
-        if (!S.img || S.img.animated) return;
+        if (!S.img) return;
+        var anim = S.img.animated;
+        if (anim && !animEditOk()) return;
         keepOriginal();
         var W = S.img.w, H = S.img.h;
         var work = document.createElement('canvas'); work.width = W; work.height = H;
         var wctx = work.getContext('2d', { willReadFrequently: true });
         wctx.drawImage(S.img.el, 0, 0, W, H);
+        // المتحركة: الضربات تنحفظ كقناعين (مسح/استرجاع) بمقاس الصورة، وتنطبق
+        // على كل إطار عند «تم». اللي تشوفه = الإطار المختار بعد القناعين.
+        var A = null;
+        if (anim) {
+            var mk = function () { var c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+            A = { eM: mk(), rM: mk(), eB: mk(), rB: mk(), cur: mk(), orig: mk(), tmp: mk(), k: 0, n: 1, D: null, DO: null, usedRestore: false, raf: 0 };
+            var oi = S.original && S.original.img && S.original.img !== S.img ? S.original.img : null;
+            Promise.all([openDecoder(S.img), oi ? openDecoder(oi) : null]).then(function (ds) {
+                if (!S.brush) { closeDecoder(ds[0]); closeDecoder(ds[1]); return; }
+                A.D = ds[0]; A.DO = ds[1]; A.n = A.D.n;
+                loadFrame(0); drawBar();
+            }).catch(function () { toast('ما قدرت أفك إطارات الصورة.', true); });
+        }
+        function loadFrame(k) {
+            A.k = k;
+            drawFrame(A.D, k, A.cur, W, H).then(function () { return drawFrame(A.DO || A.D, k, A.orig, W, H); }).then(redraw);
+        }
+        // الإطار بعد القناعين (نفس اللي ينطبق على كل إطار بالحفظ).
+        function applyMasks(c, origCv) {
+            c.save();
+            c.globalCompositeOperation = 'destination-out';
+            c.drawImage(A.eM, 0, 0);
+            if (A.usedRestore) {
+                c.drawImage(A.rM, 0, 0);
+                var t = A.tmp.getContext('2d');
+                t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H); t.drawImage(origCv, 0, 0);
+                t.globalCompositeOperation = 'destination-in'; t.drawImage(A.rM, 0, 0);
+                t.globalCompositeOperation = 'source-over';
+                c.globalCompositeOperation = 'lighter';
+                c.drawImage(A.tmp, 0, 0);
+            }
+            c.restore();
+        }
+        function redraw() {
+            if (!A) return;
+            A.raf = 0;
+            wctx.save(); wctx.globalCompositeOperation = 'source-over';
+            wctx.clearRect(0, 0, W, H); wctx.drawImage(A.cur, 0, 0);
+            wctx.restore();
+            applyMasks(wctx, A.orig);
+        }
+        function queueRedraw() { if (A && !A.raf) A.raf = requestAnimationFrame(redraw); }
         // مصدر الاسترجاع: الصورة قبل أي تفريغ (بنفس المقاس الحالي).
         var src = document.createElement('canvas'); src.width = W; src.height = H;
         src.getContext('2d').drawImage(S.original && S.original.canvas ? S.original.canvas : work, 0, 0, W, H);
@@ -1055,6 +1217,16 @@
                 h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'الحجم' }), size, sizeOut]),
                 h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'حافة ناعمة' }), toggle(B.soft, function (v) { B.soft = v; })])
             ]));
+            if (A && A.n > 1) {
+                var fOut = h('b', { text: (A.k + 1) + '/' + A.n, style: 'min-width:56px;text-align:center' });
+                var fr = h('input', { type: 'range', min: '0', max: String(A.n - 1), value: String(A.k) });
+                fr.addEventListener('input', function () { fOut.textContent = (Number(fr.value) + 1) + '/' + A.n; });
+                fr.addEventListener('change', function () { loadFrame(Number(fr.value)); });
+                bar.appendChild(h('div', { class: 'brush-row' }, [
+                    h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'الإطار' }), fr, fOut]),
+                    h('span', { class: 'hint', text: 'صورة متحركة: اللي تمسحه أو تسترجعه ينطبق على كل الإطارات. قلّب الإطارات وتأكد.' })
+                ]));
+            }
             bar.appendChild(h('div', { class: 'brush-row' }, [
                 h('span', { class: 'ctl' }, [
                     h('button', { type: 'button', class: 'btn sm', text: '−', 'aria-label': 'تصغير', onclick: function () { B.zoom = Math.max(1, B.zoom / 1.5); fit(); drawBar(); } }),
@@ -1088,6 +1260,15 @@
         var tmp = document.createElement('canvas');
         function stamp(x, y) {
             var r = B.size / 2, m = maskFor(r), sz = m.width, x0 = Math.round(x - sz / 2), y0 = Math.round(y - sz / 2);
+            if (A) {
+                var add = (B.tool === 'restore' ? A.rM : A.eM).getContext('2d'), sub = (B.tool === 'restore' ? A.eM : A.rM).getContext('2d');
+                add.globalCompositeOperation = 'source-over'; add.drawImage(m, x0, y0);
+                sub.globalCompositeOperation = 'destination-out'; sub.drawImage(m, x0, y0); sub.globalCompositeOperation = 'source-over';
+                if (B.tool === 'restore') A.usedRestore = true;
+                dirty = dirty ? { x0: Math.min(dirty.x0, x0), y0: Math.min(dirty.y0, y0), x1: Math.max(dirty.x1, x0 + sz), y1: Math.max(dirty.y1, y0 + sz) } : { x0: x0, y0: y0, x1: x0 + sz, y1: y0 + sz };
+                queueRedraw();
+                return;
+            }
             wctx.save();
             wctx.globalCompositeOperation = 'destination-out';
             wctx.drawImage(m, x0, y0);
@@ -1121,8 +1302,12 @@
             ev.preventDefault();
             touch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
             try { work.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-            var bc = backup.getContext('2d');
-            bc.clearRect(0, 0, W, H); bc.drawImage(work, 0, 0);
+            if (A) {
+                [[A.eB, A.eM], [A.rB, A.rM]].forEach(function (p) { var c = p[0].getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(p[1], 0, 0); });
+            } else {
+                var bc = backup.getContext('2d');
+                bc.clearRect(0, 0, W, H); bc.drawImage(work, 0, 0);
+            }
             drawing = true; dirty = null;
             last = toImg(ev);
             showCursor(last);
@@ -1144,7 +1329,8 @@
             if (dirty) {
                 var x0 = clamp(dirty.x0, 0, W), y0 = clamp(dirty.y0, 0, H), x1 = clamp(dirty.x1, 0, W), y1 = clamp(dirty.y1, 0, H);
                 if (x1 > x0 && y1 > y0) {
-                    B.undo.push({ x: x0, y: y0, data: backup.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
+                    if (A) B.undo.push({ x: x0, y: y0, e: A.eB.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0), r: A.rB.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
+                    else B.undo.push({ x: x0, y: y0, data: backup.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
                     if (B.undo.length > 60) B.undo.shift();
                     B.changed = true;
                 }
@@ -1157,7 +1343,8 @@
         function undoStroke() {
             var u = B.undo.pop();
             if (!u) return;
-            wctx.putImageData(u.data, u.x, u.y);
+            if (A) { A.eM.getContext('2d').putImageData(u.e, u.x, u.y); A.rM.getContext('2d').putImageData(u.r, u.x, u.y); redraw(); }
+            else wctx.putImageData(u.data, u.x, u.y);
             drawBar();
         }
         function onKey(ev) {
@@ -1172,6 +1359,14 @@
             ov.remove();
             document.body.style.overflow = '';
             S.brush = null;
+            if (A) {
+                if (A.raf) cancelAnimationFrame(A.raf);
+                closeDecoder(A.D); closeDecoder(A.DO);
+                if (save && B.changed) {
+                    editAnimated({ needOrig: A.usedRestore, msg: 'انحفظ التفريغ اليدوي على كل الإطارات ✓', op: function (c, w, hh, i, ocv) { applyMasks(c, ocv); } });
+                }
+                return;
+            }
             if (save && B.changed) commitCanvas(work, 'انحفظ التفريغ اليدوي ✓');
         }
         drawBar();
@@ -1180,10 +1375,27 @@
     }
 
     function clearHoles() {
-        if (!S.img || S.img.animated || !S.layout) return;
+        if (!S.img || !S.layout) return;
+        var keys = S.kind === 'elim' ? ['actor', 'target'] : S.kind === 'win' ? ['photo'] : ['avatar'];
+        var cut = function (ctx) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
+            keys.forEach(function (k) {
+                var b = S.layout[k];
+                ctx.beginPath();
+                ctx.ellipse(b.x + b.w / 2, b.y + b.h / 2, Math.max(1, b.w / 2 - 1), Math.max(1, b.h / 2 - 1), 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        };
+        if (S.img.animated) {
+            if (!animEditOk()) return;
+            keepOriginal();
+            editAnimated({ op: cut, msg: 'تفرّغ داخل الدوائر بكل الإطارات ✓' });
+            return;
+        }
         keepOriginal();
         var cv = imageCanvas(), ctx = cv.getContext('2d');
-        var keys = S.kind === 'elim' ? ['actor', 'target'] : S.kind === 'win' ? ['photo'] : ['avatar'];
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
         keys.forEach(function (k) {
@@ -1631,7 +1843,7 @@
 
         var left = h('div', { class: 'stack' }, [kindCard(), sizesCard(), promptsCard(), imageCard()]);
         if (S.img) {
-            if (!S.img.animated) left.appendChild(bgCard());
+            left.appendChild(bgCard());
             if (S.layout) left.appendChild(layoutCard());
             if (KINDS[S.kind].sound) left.appendChild(soundCard());
             left.appendChild(effectsCard());
@@ -1771,7 +1983,7 @@
                 return h('div', { class: 'chk ' + c[0] }, [h('span', { class: 'i', text: icon }), h('span', { class: 't' }, [c[1], c[2] ? h('small', { text: c[2] }) : null])]);
             })));
             var tools = [];
-            if (!S.img.animated && (S.img.w > rec.w * 1.15 || S.img.h > rec.h * 1.15)) tools.push(h('button', { type: 'button', class: 'btn sm', text: 'صغّر للمقاس المقترح', onclick: resizeToRec }));
+            if (S.img.w > rec.w * 1.15 || S.img.h > rec.h * 1.15) tools.push(h('button', { type: 'button', class: 'btn sm', text: 'صغّر للمقاس المقترح', onclick: resizeToRec }));
             if (S.original) tools.push(h('button', { type: 'button', class: 'btn sm danger', text: 'رجّع الصورة الأصلية', onclick: restoreOriginal }));
             if (tools.length) kids.push(h('div', { class: 'btns' }, tools));
         }
@@ -1853,7 +2065,7 @@
         if (S.kind === 'win' && S.opt.detail) colorRows.push(row('لون النقاط', null, [colorInput(S.colors.detailColor, function (v) { S.colors.detailColor = v; schedulePreview(); })]));
         if (S.kind !== 'frame') colorRows.push(row('خلفية الصورة', 'تطلع لو اللاعب بدون صورة', [colorInput(S.colors.avatarBg, function (v) { S.colors.avatarBg = v; schedulePreview(); })]));
         return h('section', { class: 'card' }, [
-            h('h2', null, [h('span', { class: 'n', text: S.img.animated ? '3' : '4' }), 'أماكن الصور والاسم']),
+            h('h2', null, [h('span', { class: 'n', text: '4' }), 'أماكن الصور والاسم']),
             h('p', { class: 'hint', text: 'اسحب كل مربع لمكانه، وكبّره أو صغّره من النقاط البيضاء (الزوايا والأطراف). اضغط على مربع عشان تظبطه بالأرقام أو بالأسهم. الدوائر: صورة اللاعب تنحط ورا التصميم بالضبط داخلها.' + (S.kind === 'frame' ? ' «حدود الإطار» = الشريط اللي يبان باللوبي (فوق وتحت).' : '') }),
             h('div', { class: 'legend' }, shown.map(function (b) {
                 return h('button', { type: 'button', class: 'lg' + (S.sel === b.k ? ' on' : ''), onclick: function () { selectBox(b.k); } }, [h('i', { style: 'background:' + b.c }), b.label]);

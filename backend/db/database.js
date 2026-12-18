@@ -796,6 +796,30 @@ ensureColumn('streamer_subscriptions', 'is_trial', 'INTEGER NOT NULL DEFAULT 0')
 // عشان ما تتكرر عليه صورة لين يخلص المكتبة كلها — راجع backend/color-match/cm-seen.js
 db.exec('CREATE TABLE IF NOT EXISTS color_match_seen (owner TEXT PRIMARY KEY, ids TEXT NOT NULL, updated_at INTEGER NOT NULL)');
 db.exec('CREATE TABLE IF NOT EXISTS subscription_trials (tiktok_key TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL)');
+// الآيدي المميز (backend/premium-id/premium-id-service.js): أكواد تُباع حسب الفئة
+// (tier = عدد خانات الآيدي 1–5). owner_user_id = المشتري لو انشرى من المتجر،
+// redeemed_id = الآيدي اللي اختاره، previous_id = آيديه قبلها (للسجل فقط).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS premium_id_codes (
+        code TEXT PRIMARY KEY,
+        tier INTEGER NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        owner_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        order_id INTEGER,
+        redeemed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        redeemed_at INTEGER,
+        redeemed_id TEXT,
+        previous_id TEXT,
+        burned_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_premium_id_codes_owner ON premium_id_codes(owner_user_id);
+    CREATE TABLE IF NOT EXISTS premium_id_reserved (
+        custom_id TEXT PRIMARY KEY,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+    );
+`);
 // الباقات الأساسية (لو الجدول فاضي): شهر = تعليق، شهرين = تعليقين.
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());
 ensureColumn('store_orders', 'payment_gateway', 'TEXT');
