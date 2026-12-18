@@ -99,6 +99,36 @@ function ensureAllSnapshots(nowMs) {
     }
 }
 
+/*
+ * الآيدي الحالي لصف محفوظ. الصف ينحفظ بالآيدي اللي كان وقتها، والآيدي يتغيّر
+ * (كود آيدي مميز، أو من البروفايل، أو الأدمن) — فنرجع لصاحبه الحين بهويته الثابتة:
+ * يوزر تيك توك الموثّق للاستريمرز، واسم الحساب للاعبين. كذا ما يضيع على
+ * أحد لقبه بعد ما يغيّر آيديه، وما ياخذه اللي أخذ آيديه القديم.
+ * يرجع null لو ما عرفنا صاحبه والآيدي المحفوظ صار لحساب ثاني.
+ */
+function currentCustomId(row, kind) {
+    if (!row) return null;
+    var saved = row.customId || null, u = null;
+    try {
+        if (kind === 'streamers' && row.tiktokUsername) {
+            var list = db.prepare('SELECT custom_id FROM users WHERE tiktok_verified = 1 AND tiktok_username = ? COLLATE NOCASE').all(String(row.tiktokUsername));
+            u = list.filter(function (x) { return x.custom_id === saved; })[0] || list[0] || null;
+        } else if (kind === 'players' && row.username) {
+            u = db.prepare('SELECT custom_id FROM users WHERE username = ?').get(String(row.username)) || null;
+        }
+    } catch (err) { u = null; }
+    if (u) return u.custom_id || null;
+    if (saved && db.prepare('SELECT 1 FROM users WHERE custom_id = ?').get(saved)) return null;
+    return saved;
+}
+
+function withCurrentIds(rows, kind) {
+    return (rows || []).map(function (r) {
+        var id = currentCustomId(r, kind);
+        return id === (r.customId || null) ? r : Object.assign({}, r, { customId: id });
+    });
+}
+
 function getLastWeekRanking(nowMs) {
     var period = previousPeriod(nowMs);
     var row = ensureSnapshot(period);
@@ -106,8 +136,8 @@ function getLastWeekRanking(nowMs) {
     return {
         periodStart: period.start,
         periodEnd: row.period_end,
-        streamers: saved.streamers || [],
-        players: saved.players || [],
+        streamers: withCurrentIds(saved.streamers, 'streamers'),
+        players: withCurrentIds(saved.players, 'players'),
         savedAt: row.created_at
     };
 }
@@ -115,6 +145,7 @@ function getLastWeekRanking(nowMs) {
 module.exports = {
     getLastWeekRanking: getLastWeekRanking,
     ensureAllSnapshots: ensureAllSnapshots,
+    currentCustomId: currentCustomId,
     previousPeriod: previousPeriod,
     weekStartOf: weekStartOf
 };

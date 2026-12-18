@@ -757,6 +757,38 @@ function resumeSubscription() {
 function adminGenerateSubscriptionCodes(months, count, note, withVeyro) {
     return request('/api/admin/subscription-codes/generate', { method: 'POST', body: { months: months, count: count, note: note || '', withVeyro: withVeyro === true } });
 }
+/* ---- الآيدي المميز (backend/premium-id/premium-id-service.js) ---- */
+/** يفحص كود آيدي (PID-XXXX-XXXX): يرجع { success, tier:{tier,name,min,max}, freeCount, currentId }. ما يستهلك الكود. */
+function premiumIdCheckCode(code) {
+    return request('/api/premium-id/check-code', { method: 'POST', body: { code: code } });
+}
+/** هل الرقم متوفر بفئة الكود؟ يرجع { success, id, available, reason, suggestions }. */
+function premiumIdAvailability(code, id) {
+    return request('/api/premium-id/availability', { method: 'POST', body: { code: code, id: String(id) } });
+}
+/** أخذ الرقم نهائياً (confirm لازم true). يرجع { success, id, previousId, tier }. */
+function premiumIdClaim(code, id) {
+    return request('/api/premium-id/claim', { method: 'POST', body: { code: code, id: String(id), confirm: true } });
+}
+/** أكواد الآيدي اللي اشتراها الحساب وما استخدمها. */
+function premiumIdMyCodes() {
+    return request('/api/premium-id/my-codes', { method: 'GET' });
+}
+function adminPremiumIdCodes() {
+    return request('/api/admin/premium-id/codes', { method: 'GET' });
+}
+function adminPremiumIdGenerate(tier, count, note) {
+    return request('/api/admin/premium-id/generate', { method: 'POST', body: { tier: tier, count: count, note: note || '' } });
+}
+function adminPremiumIdBurn(code) {
+    return request('/api/admin/premium-id/burn', { method: 'POST', body: { code: code } });
+}
+function adminPremiumIdReserve(id, note) {
+    return request('/api/admin/premium-id/reserve', { method: 'POST', body: { id: String(id), note: note || '' } });
+}
+function adminPremiumIdUnreserve(id) {
+    return request('/api/admin/premium-id/unreserve', { method: 'POST', body: { id: String(id) } });
+}
 function adminListSubscriptionCodes() {
     return request('/api/admin/subscription-codes', { method: 'GET' });
 }
@@ -1555,6 +1587,15 @@ global.AGPAuth = {
     resumeSubscription: resumeSubscription,
     adminGenerateSubscriptionCodes: adminGenerateSubscriptionCodes,
     adminListSubscriptionCodes: adminListSubscriptionCodes,
+    premiumIdCheckCode: premiumIdCheckCode,
+    premiumIdAvailability: premiumIdAvailability,
+    premiumIdClaim: premiumIdClaim,
+    premiumIdMyCodes: premiumIdMyCodes,
+    adminPremiumIdCodes: adminPremiumIdCodes,
+    adminPremiumIdGenerate: adminPremiumIdGenerate,
+    adminPremiumIdBurn: adminPremiumIdBurn,
+    adminPremiumIdReserve: adminPremiumIdReserve,
+    adminPremiumIdUnreserve: adminPremiumIdUnreserve,
     adminBurnSubscriptionCode: adminBurnSubscriptionCode,
     adminListSubscribers: adminListSubscribers,
     adminAdjustSubscription: adminAdjustSubscription,
