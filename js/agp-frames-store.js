@@ -23,21 +23,22 @@
   };
 
   // الدخوليات — url: رابط المنتج بسلة، price/oldPrice بالريال (null = ما ينعرض سعر).
+  // hidden: true = ما تنعرض بالمتجر (الدخولية نفسها باقية تشتغل لمن يملكها).
   var ENTRANCES = [
     { key: 'royal', name: 'دخولية ملكي', short: 'عمود ضوء ذهبي ينزل عليك، ولمعات ذهبية تتساقط حول إطارك.',
-      colors: ['gold', 'silver', 'rose'], text: 'حيّوا الملك', hue: 45, url: '', price: null, oldPrice: null,
+      colors: ['gold', 'silver', 'rose'], text: 'حيّوا الملك', hue: 45, url: '', price: 59.98, oldPrice: null,
       feats: ['عمود ضوء ذهبي ينزل من فوق', 'غبار ذهبي ومطر لمعات', 'إطارك يطلع وسط الضوء'] },
     { key: 'nitro', name: 'دخولية نيترو', short: 'جزيئات زرقاء ولهب ينفجر وكرة نار، بصوت محرّك وانفجار.',
-      colors: ['blue', 'red', 'green', 'purple'], text: 'وصل… افسحوا الطريق', hue: 215, sound: 'محرّك وانفجار', url: '', price: null, oldPrice: null,
+      colors: ['blue', 'red', 'green', 'purple'], text: 'وصل… افسحوا الطريق', hue: 215, sound: 'محرّك وانفجار', url: '', price: 59.98, oldPrice: null,
       feats: ['جزيئات تتجمّع ولهب ينفجر', 'كرة نار وجمر يتطاير', 'صوت محرّك وانفجار'] },
     { key: 'princess', name: 'دخولية الأميرة', short: 'أضواء ولمعات وردية ودخان ناعم، وفراشات مضيئة تطير حول إطارك.',
-      colors: ['pink', 'purple', 'sky'], text: 'نوّرت الأميرة', hue: 330, url: '', price: null, oldPrice: null,
+      colors: ['pink', 'purple', 'sky'], text: 'نوّرت الأميرة', hue: 330, url: '', price: 49.98, oldPrice: null,
       feats: ['أضواء ولمعات وردية', 'دخان ناعم', 'فراشات مضيئة تطير حولك'] },
     { key: 'storm', name: 'دخولية العاصفة', short: 'غيوم سوداء وصواعق حقيقية، وإطارك يطلع مع الصاعقة، بصوت رعد.',
-      colors: ['white', 'blue', 'purple', 'red'], text: 'العاصفة وصلت', hue: 230, sound: 'رعد وكهرباء', url: '', price: null, oldPrice: null,
+      colors: ['white', 'blue', 'purple', 'red'], text: 'العاصفة وصلت', hue: 230, sound: 'رعد وكهرباء', url: '', price: 59.98, oldPrice: null,
       feats: ['غيوم سوداء تتحرك', 'صواعق حقيقية', 'صوت رعد وكهرباء'] },
     { key: 'notes', name: 'دخولية النوتات', short: 'موجة نوتات موسيقية مضيئة، وإطارك يركب الموجة ويستقر بالنص.',
-      colors: ['gold', 'silver', 'pink', 'sky'], text: 'دخل على أنغام', hue: 280, url: '', price: null, oldPrice: null,
+      colors: ['gold', 'silver', 'pink', 'sky'], text: 'دخل على أنغام', hue: 280, url: '', price: null, hidden: true, oldPrice: null,
       feats: ['موجة نوتات موسيقية مضيئة', 'خطوط المدرج الموسيقي', 'إطارك يركب الموجة'] }
   ];
 
@@ -100,7 +101,7 @@
   function oldPrice(p) { return p.oldPrice && (!p.saleEnd || saleOn(p)) ? p.oldPrice : null; }
   function all() {
     return BUNDLES.map(function (b) { return { type: 'bundle', p: b }; })
-      .concat(ENTRANCES.map(function (e) { return { type: 'entrance', p: e }; }))
+      .concat(ENTRANCES.filter(function (e) { return !e.hidden; }).map(function (e) { return { type: 'entrance', p: e }; }))
       .concat(PIDS.map(function (d) { return { type: 'pid', p: d }; }));
   }
   function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && x.type === 'bundle') || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid'); }
