@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <!-- SEO: محركات البحث وصورة المشاركة (docs/CHANGELOG.md) -->
 <title>استرداد كود | ألعاب أيمن</title>
-<meta name="description" content="استرد كود الإطار أو البطاقة أو الهدية أو الاشتراك وينضاف لحسابك بألعاب أيمن مباشرة.">
+<meta name="description" content="استرد كود الإطار أو البطاقة أو الهدية أو الاشتراك أو الآيدي المميز وينضاف لحسابك بألعاب أيمن مباشرة.">
 <link rel="canonical" href="https://aymngames.online/redeem.html">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ألعاب أيمن">
 <meta property="og:locale" content="ar_SA">
 <meta property="og:title" content="استرداد كود | ألعاب أيمن">
-<meta property="og:description" content="استرد كود الإطار أو البطاقة أو الهدية أو الاشتراك وينضاف لحسابك بألعاب أيمن مباشرة.">
+<meta property="og:description" content="استرد كود الإطار أو البطاقة أو الهدية أو الاشتراك أو الآيدي المميز وينضاف لحسابك بألعاب أيمن مباشرة.">
 <meta property="og:url" content="https://aymngames.online/redeem.html">
 <meta property="og:image" content="https://aymngames.online/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="ألعاب أيمن منصة سعودية لألعاب البث التفاعلية">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="استرداد كود | ألعاب أيمن">
-<meta name="twitter:description" content="استرد كود الإطار أو البطاقة أو الهدية أو الاشتراك وينضاف لحسابك بألعاب أيمن مباشرة.">
+<meta name="twitter:description" content="استرد كود الإطار أو البطاقة أو الهدية أو الاشتراك أو الآيدي المميز وينضاف لحسابك بألعاب أيمن مباشرة.">
 <meta name="twitter:image" content="https://aymngames.online/og-image.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://aymngames.online/"},{"@type":"ListItem","position":2,"name":"استرداد كود","item":"https://aymngames.online/redeem.html"}]}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -111,11 +111,38 @@
           <button type="button" class="rd-paste" id="rd-paste">لصق</button></div>
         <button class="btn btn-primary btn-lg rd-go" type="submit" id="rd-go"><span class="spin" aria-hidden="true"></span><span class="lbl">استرداد الكود</span></button>
       </div>
-      <p class="rd-hint" id="rd-hint">أكواد الإطارات والبطاقات والهدايا تبدأ بـ <b dir="ltr">AGP</b> وأكواد الاشتراك تبدأ بـ <b dir="ltr">SUB</b></p>
+      <p class="rd-hint" id="rd-hint">أكواد الإطارات والبطاقات والهدايا تبدأ بـ <b dir="ltr">AGP</b>، الاشتراك بـ <b dir="ltr">SUB</b>، والآيدي المميز بـ <b dir="ltr">PID</b></p>
       <div class="rd-result" id="rd-result" aria-live="polite"></div>
     </form>
+    <!-- أكواد الآيدي اللي اشتراها الحساب من المتجر وما استخدمها (js/agp-redeem.js ← loadMyPidCodes) -->
+    <div class="pid-mine glass" id="pid-mine" hidden></div>
+    <!-- الآيدي المميز: يطلع بعد فحص كود PID — البحث داخل فئة الكود بس (backend/premium-id/premium-id-service.js) -->
+    <div class="pid-scrim pid-panel-scrim" id="pid-panel-scrim" hidden></div>
+    <section class="pid-panel glass" id="pid-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pid-title">
+      <button class="pid-x" type="button" id="pid-x" aria-label="إغلاق">✕</button>
+      <div class="pid-top">
+        <div class="pid-top-txt">
+          <span class="pid-kicker">كود آيدي مميز</span>
+          <h2 id="pid-title"></h2>
+          <p id="pid-range"></p>
+        </div>
+        <div class="pid-sample" id="pid-sample" aria-hidden="true"></div>
+      </div>
+      <p class="pid-now" id="pid-now"></p>
+      <form class="pid-search" id="pid-search" novalidate>
+        <label for="pid-in" class="rd-label">اكتب الرقم اللي تبيه</label>
+        <div class="rd-row">
+          <div class="rd-in pid-in"><span class="pid-hash" aria-hidden="true">#</span><input id="pid-in" inputmode="numeric" autocomplete="off" dir="ltr" aria-describedby="pid-range"></div>
+          <button class="btn btn-primary btn-lg rd-go pid-go" type="submit" id="pid-go"><span class="spin" aria-hidden="true"></span><span class="lbl">ابحث عن التوفر</span></button>
+        </div>
+      </form>
+      <div class="pid-out" id="pid-out" aria-live="polite"></div>
+    </section>
     <h2 class="rd-sub">وش تقدر تسترد</h2>
-    <ul class="rtypes"><li class="rt" data-type="gift"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128Z" opacity="0.2"/><path d="M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z"/></svg></span><b>هدية</b><span>كود وصلك من ستريمر أو من المنصة</span></li><li class="rt" data-type="frame"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M160,112a32,32,0,1,1-32-32A32,32,0,0,1,160,112Z" opacity="0.2"/><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></svg></span><b>إطار</b><span>كود شراء إطار لصورتك بالبث</span></li><li class="rt" data-type="tool"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,56V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM176,88a48,48,0,0,1-96,0,8,8,0,0,1,16,0,32,32,0,0,0,64,0,8,8,0,0,1,16,0Z"/></svg></span><b>بطاقات وباكجات</b><span>بطاقات الإقصاء والفوز والباكجات</span></li><li class="rt" data-type="sub"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.06,108.79l-48.7,42,14.88,62.79a8.4,8.4,0,0,1-12.52,9.17L128,189.09,73.28,222.74a8.4,8.4,0,0,1-12.52-9.17l14.88-62.79-48.7-42A8.46,8.46,0,0,1,31.73,94L95.64,88.8l24.62-59.6a8.36,8.36,0,0,1,15.48,0l24.62,59.6L224.27,94A8.46,8.46,0,0,1,229.06,108.79Z" opacity="0.2"/><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg></span><b>اشتراك</b><span>تفعيل أو تجديد اشتراكك</span></li></ul>
+    <ul class="rtypes"><li class="rt" data-type="gift"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128Z" opacity="0.2"/><path d="M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z"/></svg></span><b>هدية</b><span>كود وصلك من ستريمر أو من المنصة</span></li><li class="rt" data-type="frame"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M160,112a32,32,0,1,1-32-32A32,32,0,0,1,160,112Z" opacity="0.2"/><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></svg></span><b>إطار</b><span>كود شراء إطار لصورتك بالبث</span></li><li class="rt" data-type="tool"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,56V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM176,88a48,48,0,0,1-96,0,8,8,0,0,1,16,0,32,32,0,0,0,64,0,8,8,0,0,1,16,0Z"/></svg></span><b>بطاقات وباكجات</b><span>بطاقات الإقصاء والفوز والباكجات</span></li><li class="rt" data-type="sub"><span class="rt-ic"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.06,108.79l-48.7,42,14.88,62.79a8.4,8.4,0,0,1-12.52,9.17L128,189.09,73.28,222.74a8.4,8.4,0,0,1-12.52-9.17l14.88-62.79-48.7-42A8.46,8.46,0,0,1,31.73,94L95.64,88.8l24.62-59.6a8.36,8.36,0,0,1,15.48,0l24.62,59.6L224.27,94A8.46,8.46,0,0,1,229.06,108.79Z" opacity="0.2"/><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg></span><b>اشتراك</b><span>تفعيل أو تجديد اشتراكك</span></li><li class="rt" data-type="pid"><span class="rt-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 3.5L12 4l4.5 7.5L21 8l-2 11H5L3 8zm2.6 12.5h12.8V22H5.6z"/></svg></span><b>آيدي مميز</b><span>اختر رقم من فئة كودك: فردي، ثنائي، ثلاثي، رباعي أو خماسي</span></li></ul>
+    <h2 class="rd-sub">فئات الآيدي المميز</h2>
+    <p class="pid-tiers-note">كل فئة لها كود خاص فيها وشكل مميز يطلع ببروفايلك. كود الفئة يفتح لك أرقام فئته بس.</p>
+    <ul class="pid-tiers" id="pid-tiers"></ul>
   </section>
 </main><footer class="site-foot" id="community">
  <div class="wrap">
@@ -346,6 +373,23 @@
 <script src="js/agp-salla.js"></script>
 <script src="js/agp-site.js"></script>
 <script src="js/agp-frame-picker.js"></script>
+<div class="pid-scrim" id="pid-scrim" hidden></div>
+<div class="pid-modal glass" id="pid-modal" role="alertdialog" aria-modal="true" aria-labelledby="pid-m-title" aria-describedby="pid-m-warn" hidden>
+  <h2 id="pid-m-title">تأكيد أخذ الآيدي</h2>
+  <div class="pid-m-swap"><span class="pid-m-old" id="pid-m-old"></span><span class="pid-m-arrow" aria-hidden="true">←</span><span id="pid-m-new"></span></div>
+  <ul class="pid-m-warn" id="pid-m-warn">
+    <li><b>العملية نهائية</b> ولا تقدر تتراجع عنها أو تسترجع الكود بعد التأكيد.</li>
+    <li id="pid-m-oldline">آيديك الحالي يتحرر، وممكن غيرك ياخذه.</li>
+    <li>روابط بروفايلك اللي فيها الآيدي القديم توقف، وأصحابك يلقونك بالآيدي الجديد.</li>
+    <li>الكود ينستهلك، وتغيير الآيدي مرة ثانية يحتاج كود جديد.</li>
+  </ul>
+  <label class="pid-m-ack"><input type="checkbox" id="pid-m-ack"><span>فاهم إن العملية نهائية وما أقدر أتراجع</span></label>
+  <div class="pid-m-btns">
+    <button class="btn btn-primary" type="button" id="pid-m-ok" disabled><span class="spin" aria-hidden="true"></span><span class="lbl">تأكيد وأخذ الآيدي</span></button>
+    <button class="btn btn-secondary" type="button" id="pid-m-cancel">رجوع</button>
+  </div>
+</div>
+<script src="js/agp-premium-id.js"></script>
 <script src="js/agp-redeem.js"></script>
 </body>
 </html>

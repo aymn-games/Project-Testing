@@ -259,6 +259,15 @@
         });
     }
 
+    /** أول ضغطة من هدية متسلسلة (قبل ما يخلص التسلسل) — نفس شكل onGift، للرد الفوري. */
+    function onGiftStart(cb) {
+        if (!AGP.events || typeof AGP.events.on !== 'function') return function () {};
+        return AGP.events.on('stream:giftStart', function (payload) {
+            if (!payload || !payload.id) return;
+            cb(payload);
+        });
+    }
+
     // أنواع الدعم = هدايا تيك توك الحقيقية المشتركة (assets/tiktok-gifts) بصورها.
     // GIFT_NAMES: أسماء الهدية كما يرسلها تيك توك (giftName) لو تختلف عن المعرّف.
     var GIFT_NAMES = {
@@ -415,6 +424,7 @@
         connect: connect,
         onComment: onComment,
         onGift: onGift,
+        onGiftStart: onGiftStart,
         gifts: gifts,
         giftMatches: giftMatches,
         streamerAvatar: streamerAvatar,

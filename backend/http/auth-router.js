@@ -20,6 +20,8 @@ var teamService = require('../teams/team-service');
 var teamChatService = require('../community/team-chat-service');
 var friendsService = require('../community/friends-service');
 var subscriptionService = require('../subscriptions/subscription-service');
+// الآيدي المميز بأكواد حسب الفئة (فردي/ثنائي/.../خماسي) — backend/premium-id/premium-id-service.js
+var premiumIdService = require('../premium-id/premium-id-service');
 var freeMinutes = require('../subscriptions/free-minutes-service');
 var pointsService = require('../points/points-service');
 // عملات أيمن (رصيد/كسب/متجر العملات) — backend/coins/coins-service.js
@@ -301,6 +303,17 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/subscriptions/open', requireAuth: true, requireAdmin: true, handler: handleAdminOpenSubscription },
   { method: 'POST', path: '/api/admin/subscriptions/compensate', requireAuth: true, requireAdmin: true, handler: handleAdminCompensateSubscriptions },
   { method: 'POST', path: '/api/admin/subscription-plans', requireAuth: true, requireAdmin: true, handler: handleAdminSaveSubscriptionPlan },
+  // ---- الآيدي المميز (backend/premium-id/premium-id-service.js): الكود يحدد الفئة، والبحث داخلها بس
+  { method: 'GET', path: '/api/premium-id/tiers', requireAuth: false, handler: handlePremiumIdTiers },
+  { method: 'POST', path: '/api/premium-id/check-code', requireAuth: true, handler: handlePremiumIdCheckCode },
+  { method: 'POST', path: '/api/premium-id/availability', requireAuth: true, handler: handlePremiumIdAvailability },
+  { method: 'POST', path: '/api/premium-id/claim', requireAuth: true, handler: handlePremiumIdClaim },
+  { method: 'GET', path: '/api/premium-id/my-codes', requireAuth: true, handler: handlePremiumIdMyCodes },
+  { method: 'GET', path: '/api/admin/premium-id/codes', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdCodes },
+  { method: 'POST', path: '/api/admin/premium-id/generate', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdGenerate },
+  { method: 'POST', path: '/api/admin/premium-id/burn', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdBurn },
+  { method: 'POST', path: '/api/admin/premium-id/reserve', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdReserve },
+  { method: 'POST', path: '/api/admin/premium-id/unreserve', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdUnreserve },
   { method: 'POST', path: '/api/points/round-complete', requireAuth: true, handler: handleRoundComplete },
   // ---- هل البث شغّال الحين؟ — مكتبة الألعاب والألعاب تقطع الاتصال المحفوظ
   // لما يرجع live:false (راجع backend/platforms/tiktok/tiktok-live-check.js).
@@ -798,6 +811,12 @@ function handleTikTokUnlink(req, res, body, user) {
 }
 
 function handleCustomId(req, res, body, user) {
+  // الأرقام من 1 لين 5 خانات «آيدي مميز» ينباع بكود (premium-id-service.js) —
+  // صاحب الحساب ما يقدر ياخذها مجاناً من هنا، بس الأدمن (من /api/admin/custom-id).
+  var wanted = String((body && body.customId) || '').trim();
+  if (user.role !== 'admin' && /^[0-9]{1,5}$/.test(wanted)) {
+    return sendJson(res, 403, { success: false, error: 'premium_id_requires_code' });
+  }
   var result = authService.setCustomId(user.id, body.customId);
   sendJson(res, result.success ? 200 : 400, result);
 }
@@ -1289,6 +1308,25 @@ function handleAdminBurnSubscriptionCode(req, res, body) {
   var r = subscriptionService.burnCode(body.code);
   sendJson(res, r.success ? 200 : 409, r);
 }
+/* ---- الآيدي المميز ---- */
+var PREMIUM_ID_STATUS = { invalid_code: 404, code_used: 409, code_burned: 410, rate_limited: 429, not_available: 409, invalid_id: 400, leading_zero: 400, wrong_tier: 400 };
+function premiumIdReply(res, r) { sendJson(res, r.success ? 200 : (PREMIUM_ID_STATUS[r.error] || 400), r); }
+function handlePremiumIdTiers(req, res) { sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList() }); }
+function handlePremiumIdCheckCode(req, res, body, user) { premiumIdReply(res, premiumIdService.checkCode(user.id, body && body.code)); }
+function handlePremiumIdAvailability(req, res, body, user) { premiumIdReply(res, premiumIdService.checkAvailability(user.id, body && body.code, body && body.id)); }
+function handlePremiumIdClaim(req, res, body, user) {
+  // تأكيد صريح من الواجهة إن الأخذ نهائي ولا يمكن التراجع
+  if (!body || body.confirm !== true) return sendJson(res, 400, { success: false, error: 'confirm_required' });
+  premiumIdReply(res, premiumIdService.claim(user.id, body.code, body.id));
+}
+function handlePremiumIdMyCodes(req, res, body, user) { sendJson(res, 200, { success: true, codes: premiumIdService.myCodes(user.id) }); }
+function handleAdminPremiumIdCodes(req, res) {
+  sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList(), codes: premiumIdService.listCodes(), reserved: premiumIdService.listReserved(), free: premiumIdService.freeCounts() });
+}
+function handleAdminPremiumIdGenerate(req, res, body) { var r = premiumIdService.generateCodes(body.tier, body.count, body.note); sendJson(res, r.success ? 200 : 400, r); }
+function handleAdminPremiumIdBurn(req, res, body) { var r = premiumIdService.burnCode(body.code); sendJson(res, r.success ? 200 : 409, r); }
+function handleAdminPremiumIdReserve(req, res, body) { var r = premiumIdService.reserve(body.id, body.note); sendJson(res, r.success ? 200 : 400, r); }
+function handleAdminPremiumIdUnreserve(req, res, body) { var r = premiumIdService.unreserve(body.id); sendJson(res, r.success ? 200 : 404, r); }
 /** الستريمر يفعّل يوم التجربة المجاني (مرة وحدة لكل حساب ولكل حساب تيك توك). */
 function handleSubscriptionTrial(req, res, body, user) {
   var r = subscriptionService.startTrial(user);

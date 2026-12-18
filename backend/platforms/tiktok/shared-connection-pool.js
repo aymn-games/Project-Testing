@@ -176,6 +176,7 @@ function createEntry(key, options, source) {
         },
         onComment: function (d) { forEachSub(entry, function (cb) { cb.onComment && cb.onComment(d); }); },
         onGift: function (d) { forEachSub(entry, function (cb) { cb.onGift && cb.onGift(d); }); },
+        onGiftStart: function (d) { forEachSub(entry, function (cb) { cb.onGiftStart && cb.onGiftStart(d); }); },
         onFollow: function (d) { forEachSub(entry, function (cb) { cb.onFollow && cb.onFollow(d); }); },
         onViewerUpdate: function (d) { entry.lastViewers = d; forEachSub(entry, function (cb) { cb.onViewerUpdate && cb.onViewerUpdate(d); }); },
         onLike: function (d) { forEachSub(entry, function (cb) { cb.onLike && cb.onLike(d); }); },

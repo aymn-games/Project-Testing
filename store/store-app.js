@@ -584,7 +584,14 @@ function viewSuccess() {
                 return h('div', { 'class': 'r-it' }, h('span', { style: 'display:flex;align-items:center;gap:8px;' }, h('span', { 'class': 'ck' }, '✓'), h('span', null, i.name)), S.money(S.price(i.price)));
             }),
             h('div', { 'class': 'r-tot' }, h('span', null, 'المدفوع'), S.money(S.price(o.total)))),
+        // كود آيدي مميز (تسليم premium-id:<فئة>): الكود ينتظره بصفحة الاسترداد ← «أكواد الآيدي حقتك»
+        o.items.some(function (i) { return i.premiumId; })
+            ? h('p', { 'class': 'mobile-hint' }, 'كود الآيدي المميز صار بحسابك: اختر رقمك من صفحة استرداد كود.')
+            : null,
         h('div', { 'class': 'success-actions' },
+            o.items.some(function (i) { return i.premiumId; })
+                ? h('a', { 'class': 'btn btn-primary btn-primary--lg', href: 'redeem.html' }, h('span', null, 'اختر آيديك المميز'), h('span', null, '←'))
+                : null,
             h('a', { 'class': 'btn btn-primary btn-primary--lg', href: PROFILE_URL }, h('span', null, 'الذهاب للبروفايل'), h('span', null, '←')),
             h('button', { type: 'button', 'class': 'btn btn-secondary', onclick: function () { go(''); } }, 'العودة للمتجر')))))];
 }
