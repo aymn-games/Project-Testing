@@ -70,16 +70,22 @@
       short: 'آيدي من خمس خانات بدل الآيدي العادي (8 خانات).' }
   ];
 
-  var TABS = [['all', 'الكل'], ['bundles', 'البكجات'], ['entrances', 'الدخوليات'], ['ids', 'الآيدي المميز']];
+  // ترتيب العرض: الدخوليات ثم الآيدي المميز ثم البكجات (نفس ترتيب بطاقات الأقسام فوق).
+  var TABS = [['all', 'الكل'], ['entrances', 'الدخوليات'], ['ids', 'الآيدي المميز'], ['bundles', 'البكجات']];
 
-  // أقسام المتجر بنفس ترتيب وأسماء متجر سلة (aymn.store). tab = قسم بهالصفحة، href = صفحة ثانية.
+  // بطاقات الأقسام فوق المنتجات (نفس أسماء أقسام متجر سلة aymn.store، و«الكل» أولها).
+  // tab = تصنيف بهالصفحة، href = صفحة ثانية. النص (title/desc) يطلع بعنوان المنتجات تحت.
   var SECTIONS = [
-    { key: 'subs', title: 'الاشتراكات', desc: 'اشتراكات ألعاب المنصة التفاعلية لبثّك', btn: 'تصفّح الاشتراكات', href: 'pricing.html', hue: 285 },
+    { key: 'all', title: 'الكل', desc: 'كل منتجات المتجر في مكان واحد', btn: 'عرض الكل', tab: 'all', hue: 265 },
     { key: 'frames', title: 'الإطارات والمقتنيات', desc: 'إطارات ومقتنيات تميّز حسابك وبثّك', btn: 'تصفّح الإطارات', href: 'https://aymn.store/', ext: true, hue: 215 },
-    { key: 'bundles', title: 'البكجات', desc: 'بكجات متكاملة بتصميم موحّد', btn: 'تصفّح البكجات', tab: 'bundles', hue: 345 },
     { key: 'entrances', title: 'الدخوليات', desc: 'دخوليات تظهر لحظة دخولك البث', btn: 'تصفّح الدخوليات', tab: 'entrances', hue: 30 },
-    { key: 'ids', title: 'الآيدي المميز', desc: 'آيديات مميزة سهلة الحفظ', btn: 'تصفّح الآيديات', tab: 'ids', hue: 50 }
+    { key: 'ids', title: 'الآيدي المميز', desc: 'آيديات مميزة سهلة الحفظ', btn: 'تصفّح الآيديات', tab: 'ids', hue: 50 },
+    { key: 'bundles', title: 'البكجات', desc: 'بكجات متكاملة بتصميم موحّد', btn: 'تصفّح البكجات', tab: 'bundles', hue: 345 },
+    { key: 'subs', title: 'الاشتراكات', desc: 'اشتراكات ألعاب المنصة التفاعلية لبثّك', btn: 'تصفّح الاشتراكات', href: 'pricing.html', hue: 285 }
   ];
+  function secOf(tab) { return SECTIONS.filter(function (c) { return c.tab === tab; })[0]; }
+  function countTxt(n) { return n === 1 ? 'منتج واحد' : n === 2 ? 'منتجين' : n + (n <= 10 ? ' منتجات' : ' منتج'); }
+
 
   // طرق الدفع بمتجر سلة — الشعارات مرسومة هنا (بدون صور خارجية).
   var PAY = [
@@ -336,13 +342,13 @@
     '</article>';
   }
 
+  // عنوان التصنيف المختار فوق المنتجات: اسمه ووصفه وعدد منتجاته.
   function renderTabs() {
-    var list = all();
-    $('#fs-tabs').innerHTML = TABS.map(function (t) {
-      var on = state.tab === t[0];
-      var n = list.filter(function (x) { return inTab(x, t[0]); }).length;
-      return '<button type="button" role="tab" class="fs-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-tab="' + t[0] + '">' + t[1] + '<span class="fs-cnt">' + n + '</span></button>';
-    }).join('');
+    var list = all(), c = secOf(state.tab) || SECTIONS[0];
+    var n = list.filter(function (x) { return inTab(x, state.tab); }).length;
+    $('#fs-tabs').innerHTML = '<div class="fs-cur-t"><h2>' + (state.tab === 'all' ? 'كل المنتجات' : c.title) + '</h2><p>' + c.desc + '</p></div>' +
+      '<span class="fs-cur-n">' + countTxt(n) + '</span>';
+    $('#fs-tabs').style.setProperty('--hue', c.hue);
   }
 
   // «الكل»: المنتجات مقسّمة تحت عنوان كل قسم. باقي التبويبات: شبكة وحدة.
@@ -364,14 +370,15 @@
 
   function renderSecs() {
     var list = all();
-    $('#fs-secs').innerHTML = SECTIONS.map(function (c, i) {
+    var ext = '<svg class="fs-sec-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+    $('#fs-secs').innerHTML = SECTIONS.map(function (c) {
       var n = c.tab ? list.filter(function (x) { return inTab(x, c.tab); }).length : 0;
-      var cnt = c.tab ? '<span class="fs-sec-n">' + (n === 1 ? 'منتج واحد' : n === 2 ? 'منتجين' : n + (n <= 10 ? ' منتجات' : ' منتج')) + '</span>' : '';
-      var btn = '<span class="fs-sec-btn">' + c.btn + '</span>';
-      var inner = '<span class="fs-sec-t">' + c.title + '</span><span class="fs-sec-d">' + c.desc + '</span>' + cnt + btn;
-      var cls = 'fs-sec fs-sec-' + (i < 3 ? 'a' : 'b') + (c.tab && state.tab === c.tab ? ' on' : '');
+      var cnt = c.tab ? '<span class="fs-sec-n">' + countTxt(n) + '</span>' : '<span class="fs-sec-n">' + (c.ext ? 'بمتجر سلة' : 'صفحة الاشتراكات') + '</span>';
+      var on = c.tab && state.tab === c.tab;
+      var inner = '<span class="fs-sec-t">' + c.title + (c.ext ? ext : '') + '</span><span class="fs-sec-d">' + c.desc + '</span>' + cnt + '<span class="fs-sec-btn">' + (on ? 'معروض الحين' : c.btn) + '</span>';
+      var cls = 'fs-sec' + (on ? ' on' : '');
       return c.tab
-        ? '<button type="button" class="' + cls + '" style="--hue:' + c.hue + '" data-tab="' + c.tab + '" data-scroll>' + inner + '</button>'
+        ? '<button type="button" class="' + cls + '" style="--hue:' + c.hue + '" data-tab="' + c.tab + '" data-scroll aria-pressed="' + !!on + '">' + inner + '</button>'
         : '<a class="' + cls + '" style="--hue:' + c.hue + '" href="' + c.href + '"' + (c.ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>';
     }).join('');
   }
