@@ -85,6 +85,39 @@ test('الأخذ يغيّر الآيدي ويحرق الكود، والرقم م
     assert.equal(taken.reason, 'taken');
     assert.ok(taken.suggestions.length > 0 && taken.suggestions.every(function (s) { return pid.tierOfId(s) === 3; }));
     assert.equal(pid.claim(u2, c2, want).error, 'not_available');
+
+    // اقتراحات مقسّمة: كلها متوفرة وبنفس الفئة، بدون تكرار، وما فيها الرقم المأخوذ
+    assert.ok(taken.groups.length >= 2);
+    var all = [];
+    taken.groups.forEach(function (g) { assert.ok(g.title && g.ids.length); all = all.concat(g.ids); });
+    assert.equal(new Set(all).size, all.length, 'ما يتكرر رقم بمجموعتين');
+    all.forEach(function (s) {
+        assert.equal(pid.tierOfId(s), 3);
+        assert.notEqual(s, want);
+        assert.ok(!db.prepare('SELECT 1 FROM users WHERE custom_id = ?').get(s), 'المقترح لازم يكون فاضي: ' + s);
+    });
+    var sim = taken.groups.filter(function (g) { return g.key === 'similar'; })[0];
+    assert.ok(sim, 'فيه «مشابهة لرقمك»');
+    sim.ids.forEach(function (s) {
+        var diff = 0; for (var i = 0; i < 3; i++) if (s[i] !== want[i]) diff++;
+        var samePerm = s.split('').sort().join('') === want.split('').sort().join('');
+        assert.ok(samePerm || diff === 1, 'المشابه نفس الأرقام أو خانة وحدة مختلفة: ' + s);
+    });
+});
+
+test('أرقام مميزة: تطلع مع فحص الكود، متوفرة ومرتبة من الأحلى', function () {
+    var u = makeUser('feat', '4' + String(Date.now()).slice(-7));
+    var c = pid.checkCode(u, gen(4));
+    assert.ok(c.featured.length > 0 && c.featured.length <= 12);
+    c.featured.forEach(function (s) {
+        assert.equal(pid.tierOfId(s), 4);
+        assert.ok(pid.patternScore(s) > 0);
+        assert.ok(!db.prepare('SELECT 1 FROM users WHERE custom_id = ?').get(s));
+    });
+    for (var i = 1; i < c.featured.length; i++) assert.ok(pid.patternScore(c.featured[i - 1]) >= pid.patternScore(c.featured[i]));
+    assert.equal(pid.patternScore('7777'), 100);
+    assert.equal(pid.patternScore('1234'), 85);
+    assert.equal(pid.patternScore('2026'), 0);
 });
 
 test('الرقم المحجوز من الأدمن ما ينعطى', function () {
