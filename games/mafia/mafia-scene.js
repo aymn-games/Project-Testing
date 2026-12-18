@@ -173,11 +173,7 @@ const GEO_HI = {
     backHair: new THREE.SphereGeometry(0.5, 18, 14),
     cap: new THREE.SphereGeometry(0.475, 32, 16, 0, TAU, 0, 1.3),
     blob: new THREE.SphereGeometry(0.17, 12, 10),
-    stool: new THREE.CylinderGeometry(0.3, 0.26, 0.3, 18),
-    // كرسي اللاعب بالساحة: قاعدة خشب أعرض ومخدّة فوقها (نفس الارتفاع 0.3 — SIT_Y يعتمد عليه)
-    seat: new THREE.CylinderGeometry(0.5, 0.42, 0.22, 24),
-    seatLeg: new THREE.CylinderGeometry(0.2, 0.32, 0.06, 18),
-    cushion: new THREE.CylinderGeometry(0.47, 0.5, 0.08, 24)
+    stool: new THREE.CylinderGeometry(0.3, 0.26, 0.3, 18)
 };
 
 // نسخة خفيفة للحلقات البعيدة (أقل تقسيمات) — نفس الأشكال بمثلثات أقل بكثير
@@ -642,55 +638,73 @@ export function createStage(container, getFrame, opts) {
 
     // ---------------------------------------------------------------- اللاعبين
     const chars = new Map();   // id -> {c, stool, tag, bubble, badge, seat, angle, lookKey}
-    // أول 25 بأسمائهم على قوس ورا النار، ووجيههم للنار والكاميرا (الكاميرا ثابتة قدّام، فكل الوجيه تبان):
-    // صف قدّام لين 12، والباقي صف ورا أعلى شوي على درجة حجر (مثل المدرّج). والباقي (لين 200) حلقات أبعد بشخصيات أصغر وبدون أسماء
-    // المسافات بين اللاعبين: نصف قطر أكبر وخطوة أوسع عشان كل واحد بكرسيه بعيد عن اللي جنبه
-    const INNER = 25, FRONT_MAX = 12, RINGS = [[11.6, 28], [13.4, 33], [15.2, 38], [17, 43], [18.8, 48]];   // الحلقات البعيدة أقواس بعد (ورا)
-    const ROW1_R = 5.8, ROW2_R = 8.6, ROW2_Y = 0.9;
-    // المسافة بين كل لاعب واللي جنبه على القوس (م) — الحلقة تكبر على قد العدد عشان تبقى هالمسافة ثابتة
-    const SEAT_GAP = 2.6, ROW_GAP = 2.6;
-    function rowRadii(n) {
-        const [f, b] = rowCounts(n), need = (cnt, step) => cnt > 1 ? (cnt - 1) * SEAT_GAP / arcSpan(cnt, step) : 0;
-        const r1 = Math.max(4.4, need(f, 0.46)), r2 = Math.max(r1 + ROW_GAP, need(b, 0.34));
-        return [r1, r2];
+    // الجلسة: مدرّج خشب بدورين على شكل نصف دائرة ورا النار، ووجيه الكل للنار والكاميرا.
+    // الدور الأول على الأرض، والثاني مرفوع فوق منصّة خشب. كل اللاعبين (لين 200) يجلسون على الدورين:
+    // المسافة بين اللاعبين 2.6م للأعداد الصغيرة، وتضيق شوي مع الكثرة، والقوس يلف أكثر، ولو ما كفى يكبر نصف القطر.
+    // أول 25 بأسمائهم وشخصيات كاملة، والباقي شخصيات أخف بدون أسماء
+    const INNER = 25, FRONT_MAX = 12;
+    const ROW1_R = 5.8, ROW2_R = 8.6, ROW2_Y = 0.9, SEAT_H = 0.3;
+    const SEAT_GAP = 2.6, MIN_GAP = 0.9, ROW_GAP = 2.6, R1_CAP = 9, R2_CAP = 12.5;
+    function rowCounts(n) { if (n <= FRONT_MAX) return [n, 0]; const f = Math.ceil(n * 0.44); return [f, n - f]; }
+    // قوس صف واحد: {r, span} — يبدأ بمسافة SEAT_GAP، ولو تعدّى rCap تضيق المسافة لين MIN_GAP، بعدها يلف القوس لين 1.5π، وآخر شي يكبر نصف القطر
+    function rowArc(cnt, rMin, rCap, step) {
+        if (cnt <= 1) return { r: rMin, span: 0 };
+        const L = (cnt - 1) * SEAT_GAP, span0 = Math.min(Math.PI * 1.02, (cnt - 1) * step);
+        if (L / span0 <= rCap) return { r: Math.max(rMin, L / span0), span: span0 };
+        const span = Math.PI * 1.02, Lmin = (cnt - 1) * MIN_GAP;
+        if (Lmin / span <= rCap) return { r: Math.max(rMin, rCap), span: Math.min(span, (cnt - 1) * SEAT_GAP / Math.max(rMin, rCap)) };
+        const wide = Math.min(Math.PI * 1.5, Lmin / rCap);
+        return { r: Math.max(rMin, rCap, Lmin / wide), span: wide };
     }
-    function rowCounts(n) { const m = Math.min(n, INNER); if (m <= FRONT_MAX) return [m, 0]; const f = Math.ceil(m * 0.44); return [f, m - f]; }
-    function arcSpan(cnt, step) { return Math.min(Math.PI * 1.02, Math.max(0, cnt - 1) * step); }   // القوس يكبر مع العدد لين ~200° (أطرافه ما توصل قدّام الكاميرا)
+    function rowLayout(n) {
+        const [f, b] = rowCounts(n), A = rowArc(f, 4.4, R1_CAP, 0.46);
+        const B = b ? rowArc(b, A.r + ROW_GAP, Math.max(R2_CAP, A.r + ROW_GAP), 0.34) : null;
+        return { f, b, A, B };
+    }
     function seatPos(i, n) {
-        const ringOff = Math.max(0, rowRadii(n)[1] - ROW2_R);   // الحلقات البعيدة تبعد مع الصف الورّاني
-        if (i < INNER) {
-            const [f, b] = rowCounts(n), back = i >= f, j = back ? i - f : i, cnt = back ? b : f;
-            const r = rowRadii(n)[back ? 1 : 0], span = arcSpan(cnt, back ? 0.34 : 0.46);
-            const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * span : 0);   // وسط القوس ورا النار (z سالب)
-            return { x: Math.cos(a) * r, y: back ? ROW2_Y : 0, z: Math.sin(a) * r, a, r, inner: true };
-        }
-        let j = i - INNER, left = n - INNER;
-        for (let k = 0; k < RINGS.length; k++) {
-            const [r0, cap] = RINGS[k], r = r0 + ringOff, cnt = Math.min(cap, left);
-            if (j < cnt) { const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * Math.PI * 1.15 : 0); return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: false }; }
-            j -= cnt; left -= cnt;
-        }
-        const a = -Math.PI / 2 + ((j * 0.37) % (Math.PI * 1.15)) - Math.PI * 0.575; const rr = 20.4 + ringOff; return { x: Math.cos(a) * rr, z: Math.sin(a) * rr, a, r: rr, inner: false };
+        const { f, A, B } = rowLayout(n), back = i >= f, j = back ? i - f : i, cnt = back ? n - f : f, R = back ? B : A;
+        const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * R.span : 0);   // وسط القوس ورا النار (z سالب)
+        return { x: Math.cos(a) * R.r, y: back ? ROW2_Y : 0, z: Math.sin(a) * R.r, a, r: R.r, inner: i < INNER };
     }
-    let outerR = 0;   // نصف قطر أبعد حلقة (الكاميرات العامة ترجع لورا وتطلع فوق لما تكبر الحلقات)
-    // درجة الصف الورّاني: قوس حجر مرفوع تحت كراسيه (تنبني من جديد لما يتغيّر عدد الصف)
-    const stepM = new THREE.MeshStandardMaterial({ color: '#b89a78', roughness: 0.95 });
-    let step = null, stepKey = '';
-    function buildStep(b, R2) {
-        const key = b + ':' + R2; if (key === stepKey) return; stepKey = key;
-        if (step) { scene.remove(step); step.geometry.dispose(); step = null; }
-        if (!b) return;
-        const span = arcSpan(b, 0.34) + 0.5, r0 = R2 - 1, r1 = R2 + 1, sh = new THREE.Shape();
-        const t0 = Math.PI / 2 - span / 2, t1 = Math.PI / 2 + span / 2;   // بعد rotateX: الزاوية θ تصير z = -sin θ (ورا النار)
+    let outerR = 0;   // نصف قطر الصف الورّاني (الكاميرات العامة ترجع لورا وتطلع فوق لما يكبر المدرّج)
+    // المدرّج الخشب: دكّة قوس لكل دور + منصّة مرفوعة للدور الثاني (تنبني من جديد لما يتغيّر العدد)
+    const woodM = new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: 0.85 });
+    const woodDarkM = new THREE.MeshStandardMaterial({ color: '#5a3a20', roughness: 0.9 });
+    const deckM = new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.88 });
+    let stands = null, standsKey = '';
+    // قطعة قوس مرفوعة: من نصف قطر r0 لين r1، من ارتفاع y0 بسماكة h
+    function arcPiece(r0, r1, span, y0, h, m) {
+        const sh = new THREE.Shape(), t0 = Math.PI / 2 - span / 2, t1 = Math.PI / 2 + span / 2;   // بعد rotateX: الزاوية θ تصير z = -sin θ (ورا النار)
         sh.absarc(0, 0, r1, t0, t1, false); sh.absarc(0, 0, r0, t1, t0, true);
-        const g = new THREE.ExtrudeGeometry(sh, { depth: ROW2_Y, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2, curveSegments: 48 });
-        g.rotateX(-Math.PI / 2);
-        step = new THREE.Mesh(g, stepM); step.receiveShadow = true; step.castShadow = true; scene.add(step);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 64 });
+        g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
+        const me = new THREE.Mesh(g, m); me.receiveShadow = true; me.castShadow = true; return me;
+    }
+    // دكّة: لوح جلوس فوق جدار داعم أغمق (وجهها للنار)
+    function bench(grp, r, span, y) {
+        grp.add(arcPiece(r - 0.45, r + 0.45, span, y + SEAT_H - 0.1, 0.1, woodM));
+        grp.add(arcPiece(r - 0.32, r + 0.3, span, y, SEAT_H - 0.12, woodDarkM));
+    }
+    function buildStands(n) {
+        const { A, B } = rowLayout(n), key = n ? A.r + ':' + A.span + ':' + (B ? B.r + ':' + B.span : '') : '';
+        if (key === standsKey) return; standsKey = key;
+        if (stands) { scene.remove(stands); stands.traverse((o) => o.geometry && o.geometry.dispose()); stands = null; }
+        if (!n) return;
+        stands = new THREE.Group();
+        const pad = (r) => 1.1 / r;   // الدكّة أطول من القوس بمتر من كل طرف
+        bench(stands, A.r, A.span + pad(A.r) * 2, 0);
+        if (B) {
+            const sp = B.span + pad(B.r) * 2;
+            stands.add(arcPiece(B.r - 1.05, B.r + 1.1, sp, 0, ROW2_Y - 0.06, woodDarkM));   // المنصّة
+            stands.add(arcPiece(B.r - 1.1, B.r + 1.15, sp, ROW2_Y - 0.06, 0.06, deckM));    // أرضية الخشب فوقها
+            bench(stands, B.r, sp, ROW2_Y);
+        }
+        scene.add(stands);
     }
     // لبس الدور (المحقق/الطبيب) يطلع على شخصية اللاعب بالشاشة لين ينكشف دوره بس (مات أو خلصت المباراة) — قبلها سرّي
     function shownLook(p, G) { return G && p.role && (p.alive === false || G.phase === 'over') && L.roleLook ? L.roleLook(p.look, p.role) : p.look; }
     function syncPlayers(list, G) {
-        outerR = 0; buildStep(rowCounts(list.length)[1], rowRadii(list.length)[1]);
+        outerR = 0; buildStands(list.length);
         const ids = new Set(list.map((p) => p.id));
         chars.forEach((v, id) => { if (!ids.has(id)) { scene.remove(v.group); chars.delete(id); } });
         list.forEach((p, i) => {
@@ -700,12 +714,8 @@ export function createStage(container, getFrame, opts) {
             if (!v) {
                 const lite = i >= INNER, group = new THREE.Group(), c = buildChar(look, { lite });
                 if (lite) bakeChar(c);
-                // كرسي أكبر: رجل خشب + قاعدة + مخدّة بلون قميص اللاعب (الارتفاع الكلي 0.3)
-                const stool = new THREE.Group(), wood = mat('#4a3020');
-                stool.add(mesh(GEO.seatLeg, wood, 0, 0.03, 0)); stool.add(mesh(GEO.seat, wood, 0, 0.17, 0));
-                stool.add(mesh(GEO.cushion, mat(L.colors(look).shirt, { roughness: 0.95 }), 0, 0.3 - 0.04, 0));
-                if (lite) stool.traverse((o) => { o.castShadow = false; });
-                group.add(stool); group.add(c.root);
+                const stool = null;   // يجلسون على دكّة المدرّج (buildStands)
+                group.add(c.root);
                 const tag = makeSprite(0.62), bubble = makeBubble(), badge = makeBadge();
                 group.add(tag); group.add(bubble); group.add(badge);
                 scene.add(group);
@@ -758,7 +768,7 @@ export function createStage(container, getFrame, opts) {
     let camFar = 1;
     function frontCam(lookUp) {
         const R = Math.max(outerR, ROW1_R), big = Math.max(0, outerR - ROW2_R);
-        const ly = 1.2 + (lookUp || 0), lz = -R * 0.45, y = 5.2 + R * 0.62 + big * 0.9, z = 6 + R * 1.25 + big * 1.1;
+        const ly = 1.2 + (lookUp || 0), lz = -R * 0.45, y = 5.2 + R * 0.62 + big * 0.5, z = 6 + R * 1.25 + big * 0.35;
         return [0, ly + (y - ly) * camFar, lz + (z - lz) * camFar, 0, ly, lz];
     }
     function front(lookUp) { setCam.apply(null, frontCam(lookUp)); }
@@ -851,7 +861,7 @@ export function createStage(container, getFrame, opts) {
             scene.fog.near = 3; scene.fog.far = 30; scene.fog.color.set('#0a0d1e'); scene.background.set('#090b1a');
             for (let i = 0; i < MOTES; i++) { const m = moteSeed[i]; motePos[i * 3] = m.x + Math.sin(T * m.s + m.o) * 0.6; motePos[i * 3 + 1] = m.y + Math.sin(T * m.s * 1.3 + m.o) * 0.3; motePos[i * 3 + 2] = m.z + Math.cos(T * m.s + m.o) * 0.4; }
             moteGeo.attributes.position.needsUpdate = true;
-        } else { scene.fog.near = 26; scene.fog.far = 70; }
+        } else { const fx = Math.max(0, outerR - 10) * 2.2; scene.fog.near = 26 + fx; scene.fog.far = 70 + fx * 1.6; }   // المدرّج الكبير: الضباب يبعد مع الكاميرا
 
         // ----- الشخصيات
         const speakers = {};
