@@ -104,8 +104,10 @@
         sound: null,        // {blob, src, remoteUrl, seconds}
         audio: null,        // {buffer, start, end, fade, normalize, name}
         bg: { color: '#00ff00', tol: 60, mode: 'smart', soft: true, specks: true, picking: false },
-        previewMode: 'phone',
+        previewMode: 'auto', // auto = شاشة اللعبة المناسبة للنوع · lobby/elim/win = شاشة روليت الإقصاء · phone/stream = البطاقة لحالها
         zoom: 1,            // حجم العرض بالألعاب (1–1.5)
+        hold: 0,            // مدة بطاقة الإقصاء بالملّي ثانية (0 = تلقائي: طول الحركة)
+        vid: null,          // فيديو قبل تحويله لصورة متحركة (loadVideoFile)
         packages: null,     // الباكجات (تبويب «الباكجات»)
         pkg: null,          // باكج جديد قيد الاختيار {name, ids}
         pkgOut: null,       // آخر كود انولّد لباكج {id, code, maxUses}
@@ -199,20 +201,25 @@
     function gradient(hex) { return 'linear-gradient(180deg,' + mix(hex, '#ffffff', 0.6) + ' 0%,' + hex + ' 50%,' + mix(hex, '#000000', 0.3) + ' 100%)'; }
     function pct(v, total) { return Math.round(v / total * 10000) / 100; }
 
-    // كم تظل بطاقة الإقصاء: الأطول بين حركة الصورة والصوت (حد أعلى 15 ثانية).
-    var MAX_CARD_MS = 15000;
-    function cardMs() {
+    // كم تظل بطاقة الإقصاء: اللي يحدده المصمّم بالشريط، وإلا طول حركة الصورة
+    // (والصورة الثابتة: طول صوتها). الصوت ما يطوّل بطاقة متحركة. حد أعلى 15 ثانية.
+    var MAX_CARD_MS = 15000, MIN_HOLD_MS = 3000;
+    function autoCardMs() {
         var a = S.img && S.img.animMs ? S.img.animMs : 0;
         var b = S.sound && S.sound.seconds ? S.sound.seconds * 1000 : 0;
-        return Math.min(MAX_CARD_MS, Math.round(Math.max(a, b)));
+        return Math.min(MAX_CARD_MS, Math.round(a > 0 ? a : b));
     }
+    function cardMs() { return S.hold > 0 ? Math.min(MAX_CARD_MS, S.hold) : autoCardMs(); }
     function layoutPayload() {
         var L = S.layout, out = { zoom: S.zoom > 1 ? S.zoom : 1 };
+        // ثابتة أكيد (فحصنا الملف): السيرفر يقدّمها مضغوطة من Cloudinary.
+        if (S.img && !S.img.animated && S.img.sniffed) out.still = true;
         if (S.kind === 'elim') {
             out.actor = round(L.actor); out.target = round(L.target); out.text = S.opt.text ? round(L.text) : null;
             out.actorName = S.opt.names ? round(L.actorName) : null; out.targetName = S.opt.names ? round(L.targetName) : null;
             out.textColor = S.colors.textColor; out.avatarBg = S.colors.avatarBg;
             out.animMs = S.img && S.img.animMs ? Math.round(S.img.animMs) : 0;
+            out.holdMs = S.hold > 0 ? Math.min(MAX_CARD_MS, S.hold) : 0;
             out.soundMs = S.sound && S.sound.seconds ? Math.round(S.sound.seconds * 1000) : 0;
         } else if (S.kind === 'win') {
             out.photo = round(L.photo); out.name = round(L.name); out.detail = S.opt.detail ? round(L.detail) : null;
@@ -411,18 +418,28 @@
         return 0;
     }
 
-    function loadImageFile(file) {
+    function loadImageFile(file, noCompress) {
         if (!file) return;
         if (!/^image\/(png|webp|gif|jpe?g)$/i.test(file.type)) { toast('الصورة لازم تكون PNG أو WebP أو GIF أو JPG.', true); return; }
         if (file.size > 15 * 1024 * 1024) { toast('الصورة أكبر من 15MB — صغّرها أول.', true); return; }
         var reader = new FileReader();
         reader.onload = function () {
             var animated = sniffAnimated(reader.result, file.type);
+            // المتحركة (GIF/APNG، أو WebP كبيرة) تنضغط لـWebP متحركة أخف قبل أي شي.
+            if (animated && !noCompress && canTranscode() && (!/webp/i.test(file.type) || file.size > ANIM_TARGET_BYTES)) {
+                S.status = 'أضغط الصورة المتحركة…'; renderStatus();
+                transcodeAnimated(file, reader.result).then(function (out) {
+                    S.status = ''; renderStatus();
+                    if (out) toast('انضغطت الصورة المتحركة: ' + kb(file.size) + ' ← ' + kb(out.size) + ' ✓');
+                    loadImageFile(out || file, true);
+                }).catch(function () { S.status = ''; renderStatus(); loadImageFile(file, true); });
+                return;
+            }
             var src = URL.createObjectURL(file);
             var im = new Image();
             im.onload = function () {
                 if (S.img && S.img.src && /^blob:/.test(S.img.src)) URL.revokeObjectURL(S.img.src);
-                S.img = { src: src, file: file, remoteUrl: null, w: im.naturalWidth, h: im.naturalHeight, bytes: file.size, type: file.type, animated: animated > 0, animMs: animated, fileName: file.name, el: im };
+                S.img = { src: src, file: file, remoteUrl: null, w: im.naturalWidth, h: im.naturalHeight, bytes: file.size, type: file.type, animated: animated > 0, animMs: animated, sniffed: true, fileName: file.name, el: im };
                 S.original = null;
                 S.layout = defaultLayout(S.kind, S.img.w, S.img.h);
                 if (!animated) { S.bg.color = guessBg(); S.bg.mode = isChroma(S.bg.color) ? 'all' : 'smart'; }
@@ -439,11 +456,237 @@
         var im = new Image();
         im.crossOrigin = 'anonymous';
         im.onload = function () {
-            S.img = { src: url, file: null, remoteUrl: url, w: w || im.naturalWidth, h: h || im.naturalHeight, bytes: 0, type: '', animated: /\.gif(\?|$)/i.test(url), animMs: 0, fileName: '', el: im };
+            var I = S.img = { src: url, file: null, remoteUrl: url, w: w || im.naturalWidth, h: h || im.naturalHeight, bytes: 0, type: '', animated: /\.gif(\?|$)/i.test(url), animMs: 0, fileName: '', el: im };
             done();
+            // نفحص الملف نفسه: متحرك ولا ثابت (الثابت ينقدّم مضغوط بالألعاب).
+            fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+                if (S.img !== I) return;
+                var ms = sniffAnimated(buf, '');
+                I.bytes = buf.byteLength; I.sniffed = true;
+                if (ms > 0) { I.animated = true; if (!I.animMs) I.animMs = ms; }
+                else if (!I.animMs) I.animated = false;
+            }).catch(function () { /* بدون فحص: ينقدّم مثل ما هو */ });
         };
         im.onerror = function () { toast('ما قدرت أحمّل صورة التصميم.', true); };
         im.src = url;
+    }
+
+    /* ---- الفيديو ← صورة WebP متحركة شفافة ----
+     * الفيديو (مثلاً من Grok) ينقرا إطار إطار، يتشال لون خلفيته بنفس أداة التفريغ
+     * (keyPixels)، وينحفظ كصورة WebP متحركة. فيطلع شفاف بكل مكان (حتى الآيفون)
+     * ويمشي بنفس مسار الصور المتحركة بالألعاب بدون أي تغيير فيها.
+     */
+    var MAX_VIDEO_SEC = 15, MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+    // حجم مريح للصورة المتحركة: أكبر منه يتأخر بالظهور بالبث وعند المشاهدين.
+    var ANIM_TARGET_BYTES = 6 * 1024 * 1024;
+    var VQ = { light: { s: 0.45, q: 0.72, label: 'خفيف' }, mid: { s: 0.6, q: 0.8, label: 'متوسط' }, high: { s: 0.8, q: 0.86, label: 'عالي' } };
+    function webpEncodes() {
+        try { var c = document.createElement('canvas'); c.width = c.height = 2; return c.toDataURL('image/webp').indexOf('data:image/webp') === 0; } catch (e) { return false; }
+    }
+    function clearVideo() {
+        if (S.vid && S.vid.url) URL.revokeObjectURL(S.vid.url);
+        S.vid = null;
+    }
+    function pickDesignFile(file) {
+        if (!file) return;
+        if (/^video\//i.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '')) { loadVideoFile(file); return; }
+        clearVideo();
+        loadImageFile(file);
+    }
+    function loadVideoFile(file) {
+        if (file.size > 300 * 1024 * 1024) { toast('الفيديو كبير مرة (أكثر من 300MB).', true); return; }
+        if (!webpEncodes()) { toast('تحويل الفيديو يحتاج Chrome أو Edge — سفاري ما يقدر يحفظ WebP.', true); return; }
+        var url = URL.createObjectURL(file), v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'auto';
+        var ready = false;
+        v.addEventListener('loadeddata', function () {
+            if (ready) return;
+            ready = true;
+            if (!v.videoWidth || !isFinite(v.duration)) { toast('ما قدرت أقرأ الفيديو — جرّب MP4 أو WebM.', true); URL.revokeObjectURL(url); return; }
+            clearVideo();
+            S.vid = { file: file, url: url, el: v, w: v.videoWidth, h: v.videoHeight, dur: v.duration, start: 0, end: Math.min(v.duration, MAX_VIDEO_SEC),
+                fps: 15, q: 'mid', key: true, busy: false, progress: 0 };
+            seekTo(v, Math.min(0.05, v.duration / 2)).then(function () {
+                var cv = videoFrame(v, 400);
+                S.bg.color = guessBg(cv);
+                S.bg.mode = isChroma(S.bg.color) ? 'all' : 'smart';
+                // لو الأطراف فيها شفافية أصلاً (WebM شفاف) ما نحتاج تفريغ.
+                S.vid.key = !edgesTransparent(cv);
+                render();
+            });
+        });
+        v.addEventListener('error', function () { if (!ready) toast('ما قدرت أفتح الفيديو — جرّب MP4 أو WebM.', true); });
+        v.src = url;
+    }
+    function seekTo(v, t) {
+        return new Promise(function (res) {
+            var done = false, fin = function () { if (done) return; done = true; v.removeEventListener('seeked', fin); res(); };
+            v.addEventListener('seeked', fin);
+            setTimeout(fin, 4000);
+            v.currentTime = t;
+        });
+    }
+    function videoFrame(v, maxSide) {
+        var sc = maxSide ? Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight)) : 1;
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(2, Math.round(v.videoWidth * sc)); cv.height = Math.max(2, Math.round(v.videoHeight * sc));
+        cv.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, cv.width, cv.height);
+        return cv;
+    }
+    function edgesTransparent(cv) {
+        try {
+            var d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, W = cv.width, H = cv.height;
+            return d[3] < 20 && d[(W - 1) * 4 + 3] < 20 && d[((H - 1) * W) * 4 + 3] < 20 && d[(H * W - 1) * 4 + 3] < 20;
+        } catch (e) { return false; }
+    }
+    // retry = كم مرة أعدنا التحويل لأن الملف طلع أكبر من الهدف: كل مرة أصغر وأخف.
+    function videoSize(retry) {
+        var V = S.vid, Q = VQ[V.q], rec = KINDS[S.kind].rec, k = retry || 0;
+        var sc = Math.min(1, rec.w * Q.s / V.w, rec.h * Q.s / V.h) * Math.pow(0.8, k);
+        return { w: Math.max(16, Math.round(V.w * sc)), h: Math.max(16, Math.round(V.h * sc)), q: Math.max(0.5, Q.q - 0.1 * k) };
+    }
+    function videoFrames() { var V = S.vid; return Math.max(2, Math.round((V.end - V.start) * V.fps)); }
+    // معاينة التفريغ على إطار من نص المقطع.
+    function videoKeyPreview(cv) {
+        var V = S.vid;
+        if (!V || V.busy) return;
+        seekTo(V.el, V.start + (V.end - V.start) / 2).then(function () {
+            if (!S.vid || S.vid.busy) return;
+            var f = videoFrame(V.el, 480), ctx = f.getContext('2d', { willReadFrequently: true });
+            if (V.key) { var im = ctx.getImageData(0, 0, f.width, f.height); keyPixels(im.data, f.width, f.height); ctx.putImageData(im, 0, 0); }
+            cv.width = f.width; cv.height = f.height;
+            var c2 = cv.getContext('2d'); c2.clearRect(0, 0, cv.width, cv.height); c2.drawImage(f, 0, 0);
+        });
+    }
+    function convertVideo(retry) {
+        var V = S.vid;
+        if (!V || V.busy) return;
+        var sz = videoSize(retry), n = videoFrames(), step = (V.end - V.start) / n, ms = Math.round(1000 / V.fps);
+        var cv = document.createElement('canvas'); cv.width = sz.w; cv.height = sz.h;
+        var ctx = cv.getContext('2d', { willReadFrequently: true }), frames = [], i = 0;
+        V.busy = true; V.progress = 0; render();
+        var fail = function () { V.busy = false; toast('وقف التحويل — جرّب فيديو ثاني أو جودة أخف.', true); render(); };
+        var next = function () {
+            if (S.vid !== V) return;
+            if (i >= n) return finish();
+            seekTo(V.el, Math.min(V.dur - 0.01, V.start + i * step)).then(function () {
+                ctx.clearRect(0, 0, sz.w, sz.h);
+                ctx.drawImage(V.el, 0, 0, sz.w, sz.h);
+                if (V.key) { var im = ctx.getImageData(0, 0, sz.w, sz.h); keyPixels(im.data, sz.w, sz.h); ctx.putImageData(im, 0, 0); }
+                return new Promise(function (res) { cv.toBlob(res, 'image/webp', sz.q); });
+            }).then(function (b) {
+                if (!b || b.type !== 'image/webp') throw new Error('webp');
+                return b.arrayBuffer();
+            }).then(function (buf) {
+                frames.push(buf); i++;
+                V.progress = Math.round(i / n * 100);
+                var el = document.getElementById('vidProg');
+                if (el) el.textContent = 'أحوّل… ' + V.progress + '% (' + i + '/' + n + ' إطار)';
+                next();
+            }).catch(fail);
+        };
+        var finish = function () {
+            var blob = muxAnimatedWebp(frames, sz.w, sz.h, ms);
+            V.busy = false;
+            var k = retry || 0;
+            // الهدف ~6MB عشان تطلع بسرعة بالبث وعند المشاهدين: نعيد بمقاس أصغر لين مرتين.
+            if (blob.size > ANIM_TARGET_BYTES && k < 2) { toast('طلع ' + kb(blob.size) + ' — أضغطه أكثر…'); return convertVideo(k + 1); }
+            if (blob.size > MAX_UPLOAD_BYTES) { toast('حتى بعد الضغط أكبر من 15MB — قصّر المقطع أو اختر «خفيف» أو حركة أقل.', true); render(); return; }
+            var base = (V.file.name || 'video').replace(/\.[^.]+$/, '');
+            loadImageFile(new File([blob], base + '.webp', { type: 'image/webp' }), true);
+            toast('صار الفيديو صورة متحركة (' + kb(blob.size) + ') ✓');
+            // صوت الفيديو ما ينضاف (ينكتم): المصمّم يضيف الصوت بنفسه من خطوة «الصوت».
+        };
+        next();
+    }
+    /* ---- الضغط التلقائي ----
+     * المتحركة (GIF/APNG/WebP كبيرة): تنفك إطار إطار (ImageDecoder) وتنحفظ WebP
+     * متحركة بنفس التوقيت، بمقاس لين المقترح. نستخدمها بس لو طلعت أصغر.
+     * الثابتة: قبل الرفع تتصغّر للمقاس المقترح وتنحفظ WebP لو هذا أخف.
+     */
+    function canTranscode() { return typeof window.ImageDecoder === 'function' && webpEncodes(); }
+    function transcodeAnimated(file, buf) {
+        var dec = new window.ImageDecoder({ data: buf, type: file.type || 'image/gif' });
+        return dec.tracks.ready.then(function () { return dec.completed; }).then(function () {
+            var track = dec.tracks.selectedTrack, n = track ? track.frameCount : 0;
+            if (!(n > 1)) { dec.close(); return null; }
+            var rec = KINDS[S.kind].rec, cv = document.createElement('canvas'), ctx = null, frames = [], durs = [], i = 0, sz = null;
+            var next = function () {
+                if (i >= n) {
+                    dec.close();
+                    var blob = muxAnimatedWebp(frames, sz.w, sz.h, durs);
+                    return blob.size < file.size * 0.9 ? new File([blob], (file.name || 'design').replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' }) : null;
+                }
+                return dec.decode({ frameIndex: i }).then(function (r) {
+                    var vf = r.image, W = vf.displayWidth, H = vf.displayHeight;
+                    if (!sz) {
+                        var sc = Math.min(1, rec.w / W, rec.h / H);
+                        sz = { w: Math.max(2, Math.round(W * sc)), h: Math.max(2, Math.round(H * sc)) };
+                        cv.width = sz.w; cv.height = sz.h; ctx = cv.getContext('2d');
+                    }
+                    var d = vf.duration ? Math.round(vf.duration / 1000) : 100;
+                    durs.push(d <= 10 ? 100 : d);
+                    ctx.clearRect(0, 0, sz.w, sz.h); ctx.drawImage(vf, 0, 0, sz.w, sz.h); vf.close();
+                    return new Promise(function (res) { cv.toBlob(res, 'image/webp', 0.85); });
+                }).then(function (b) {
+                    if (!b || b.type !== 'image/webp') throw new Error('webp');
+                    return b.arrayBuffer();
+                }).then(function (ab) {
+                    frames.push(ab); i++;
+                    S.status = 'أضغط الصورة المتحركة… ' + Math.round(i / n * 100) + '%'; renderStatus();
+                    return next();
+                });
+            };
+            return next();
+        });
+    }
+    function compressStatic() {
+        var I = S.img;
+        if (!I || !I.file || I.animated || !webpEncodes()) return Promise.resolve();
+        var rec = KINDS[S.kind].rec, big = I.w > rec.w * 1.15 || I.h > rec.h * 1.15;
+        var sc = big ? Math.min(rec.w / I.w, rec.h / I.h) : 1;
+        if (!big && I.type === 'image/webp') return Promise.resolve();
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(I.w * sc); cv.height = Math.round(I.h * sc);
+        var ctx = cv.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(I.el, 0, 0, cv.width, cv.height);
+        return new Promise(function (res) { cv.toBlob(res, 'image/webp', 0.9); }).then(function (blob) {
+            if (!blob || blob.type !== 'image/webp' || S.img !== I) return;
+            if (!big && blob.size > I.bytes * 0.9) return; // ما يستاهل
+            if (sc !== 1) scaleLayout(cv.width / I.w, cv.height / I.h);
+            var file = new File([blob], 'design.webp', { type: 'image/webp' });
+            S.img = Object.assign({}, I, { file: file, w: cv.width, h: cv.height, bytes: blob.size, type: 'image/webp', fileName: file.name });
+            toast('انضغطت الصورة قبل الرفع: ' + kb(I.bytes) + ' ← ' + kb(blob.size));
+        });
+    }
+
+    // يجمع إطارات WebP (من canvas.toBlob) بملف WebP متحرك واحد (VP8X + ANIM + ANMF).
+    // ms: مدة كل إطار (رقم واحد للكل، أو مصفوفة لكل إطار).
+    function muxAnimatedWebp(frames, W, H, ms) {
+        var enc = function (str) { return [str.charCodeAt(0), str.charCodeAt(1), str.charCodeAt(2), str.charCodeAt(3)]; };
+        var u24 = function (a, o, v) { a[o] = v & 255; a[o + 1] = (v >> 8) & 255; a[o + 2] = (v >> 16) & 255; };
+        var u32 = function (a, o, v) { a[o] = v & 255; a[o + 1] = (v >> 8) & 255; a[o + 2] = (v >> 16) & 255; a[o + 3] = (v >>> 24) & 255; };
+        var parts = [], total = 0;
+        var push = function (u8) { parts.push(u8); total += u8.length; };
+        var vp8x = new Uint8Array(18); vp8x.set(enc('VP8X')); u32(vp8x, 4, 10); vp8x[8] = 0x10 | 0x02; u24(vp8x, 12, W - 1); u24(vp8x, 15, H - 1);
+        push(vp8x);
+        var anim = new Uint8Array(14); anim.set(enc('ANIM')); u32(anim, 4, 6);
+        push(anim);
+        frames.forEach(function (buf, fi) {
+            var b = new Uint8Array(buf), keep = [], len = 0;
+            for (var j = 12; j + 8 <= b.length;) {
+                var id = String.fromCharCode(b[j], b[j + 1], b[j + 2], b[j + 3]);
+                var size = (b[j + 4] | (b[j + 5] << 8) | (b[j + 6] << 16) | (b[j + 7] << 24)) >>> 0, end = Math.min(b.length, j + 8 + size + (size & 1));
+                if (id === 'ALPH' || id === 'VP8 ' || id === 'VP8L') { keep.push(b.subarray(j, end)); len += end - j; }
+                j = end;
+            }
+            var hd = new Uint8Array(24); hd.set(enc('ANMF')); u32(hd, 4, 16 + len);
+            u24(hd, 14, W - 1); u24(hd, 17, H - 1); u24(hd, 20, Array.isArray(ms) ? ms[fi] : ms); hd[23] = 0x02; // بدون دمج: كل إطار يغطي اللي قبله
+            push(hd); keep.forEach(push);
+        });
+        var head = new Uint8Array(12); head.set(enc('RIFF')); u32(head, 4, total + 4); head.set(enc('WEBP'), 8);
+        return new Blob([head].concat(parts), { type: 'image/webp' });
     }
 
     // canvas للصورة الحالية (أول إطار للمتحركة)، بعرض أقصى اختياري.
@@ -486,7 +729,7 @@
         if (!I) return out;
         var sw = I.w / rec.w, shh = I.h / rec.h, s = Math.min(sw, shh);
         if (I.w > 4096 || I.h > 4096) out.push(['bad', 'المقاس ' + I.w + '×' + I.h + ' أكبر من 4096', 'صغّرها بزر «صغّر للمقاس المقترح».']);
-        else if (s < 0.55) out.push(['warn', 'المقاس ' + I.w + '×' + I.h + ' صغير', 'بتطلع مغبّشة بشاشة البث. المقترح ' + rec.w + '×' + rec.h + ' — اطلب من Grok نسخة أكبر.']);
+        else if (s < 0.55) out.push(['warn', 'المقاس ' + I.w + '×' + I.h + ' صغير', 'بتطلع مغبّشة بشاشة البث. المقترح ' + rec.w + '×' + rec.h + ' — ' + (S.vid ? 'اختر جودة «عالي» وأعد التحويل.' : 'اطلب من Grok نسخة أكبر.')]);
         else if (Math.max(sw, shh) > 1.6) out.push(['warn', 'المقاس ' + I.w + '×' + I.h + ' أكبر من اللازم', 'يبطّئ التحميل على الجوالات. صغّرها للمقترح ' + rec.w + '×' + rec.h + '.']);
         else out.push(['ok', 'المقاس ' + I.w + '×' + I.h + ' مناسب', 'المقترح ' + rec.w + '×' + rec.h + '.']);
         var r = I.w / I.h, rr = rec.w / rec.h;
@@ -496,11 +739,11 @@
             else if (I.bytes > 4 * 1024 * 1024) out.push(['warn', 'حجم الملف ' + kb(I.bytes) + ' كبير', I.animated ? 'المتحركة الكبيرة تتأخر بالظهور. قلّل مدتها أو مقاسها.' : 'صغّر المقاس أو فرّغ الخلفية (نحفظها WebP أخف).']);
             else out.push(['ok', 'حجم الملف ' + kb(I.bytes), null]);
         }
-        if (I.animated) out.push(['info', 'صورة متحركة ✓' + (I.animMs ? ' (' + (I.animMs / 1000).toFixed(1) + ' ث)' : ''), 'الحركة تشتغل بالألعاب. أدوات التفريغ والتصغير توقف للمتحركة — جهّزها مفرّغة قبل الرفع.']);
+        if (I.animated) out.push(['info', 'صورة متحركة ✓' + (I.animMs ? ' (' + (I.animMs / 1000).toFixed(1) + ' ث)' : ''), 'الحركة تشتغل بالألعاب. أدوات التفريغ والتصغير تنطبق على كل الإطارات (تحتاج Chrome أو Edge).']);
         var a = alphaStats();
         if (a) {
             if (a.cornersClear) out.push(['ok', 'الخلفية شفافة', null]);
-            else out.push([I.animated ? 'warn' : 'warn', 'الخلفية مو شفافة', I.animated ? 'المتحركة لازم تكون مفرّغة من قبل.' : 'استخدم «تفريغ الخلفية» تحت.']);
+            else out.push(['warn', 'الخلفية مو شفافة', 'استخدم «تفريغ الخلفية» تحت.']);
         }
         if (S.layout) {
             var holes = S.kind === 'elim' ? [['actor', 'اللي أقصى'], ['target', 'اللي انقصى']] : S.kind === 'win' ? [['photo', 'صورة الفائز']] : [['avatar', 'صورة اللاعب']];
@@ -518,7 +761,112 @@
      * ------------------------------------------------------------------ */
     function keepOriginal() {
         if (S.original) return;
-        S.original = { canvas: imageCanvas(), file: S.img.file, bytes: S.img.bytes, type: S.img.type, w: S.img.w, h: S.img.h, layout: JSON.parse(JSON.stringify(S.layout)) };
+        S.original = { canvas: imageCanvas(), img: S.img, file: S.img.file, bytes: S.img.bytes, type: S.img.type, w: S.img.w, h: S.img.h, layout: JSON.parse(JSON.stringify(S.layout)) };
+    }
+
+    /* ---- تعديل الصور المتحركة (والفيديو بعد تحويله) ----
+     * نفس أدوات الصورة الثابتة، بس تنطبق على كل إطار: الإطارات تنفك واحد واحد
+     * (ImageDecoder)، تتعدّل، وتنحفظ WebP متحركة بنفس التوقيت. ما نخزن كل
+     * الإطارات بالذاكرة — كل إطار ينفك ويتعدّل وينضغط ثم ينرمى.
+     */
+    function imgBytes(I) {
+        if (I.file) return I.file.arrayBuffer();
+        return fetch(I.remoteUrl || I.src).then(function (r) { if (!r.ok) throw new Error('fetch'); return r.arrayBuffer(); });
+    }
+    function bytesType(buf) {
+        var b = new Uint8Array(buf, 0, Math.min(12, buf.byteLength)), s4 = function (i) { return String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]); };
+        if (s4(0).slice(0, 3) === 'GIF') return 'image/gif';
+        if (s4(0) === 'RIFF' && s4(8) === 'WEBP') return 'image/webp';
+        if (b[0] === 0x89 && s4(0).slice(1) === 'PNG') return 'image/png';
+        return 'image/webp';
+    }
+    function openDecoder(I) {
+        return imgBytes(I).then(function (buf) {
+            var dec = new window.ImageDecoder({ data: buf, type: bytesType(buf) });
+            return dec.tracks.ready.then(function () { return dec.completed; }).then(function () {
+                var t = dec.tracks.selectedTrack;
+                return { dec: dec, n: t && t.frameCount > 0 ? t.frameCount : 1 };
+            });
+        });
+    }
+    // يرسم الإطار i (بمقاس W×H) بالـcanvas، ويرجّع مدته بالملّي ثانية.
+    function drawFrame(D, i, cv, W, H) {
+        return D.dec.decode({ frameIndex: Math.min(i, D.n - 1) }).then(function (r) {
+            var vf = r.image, c = cv.getContext('2d');
+            c.clearRect(0, 0, W, H); c.drawImage(vf, 0, 0, W, H);
+            var d = vf.duration ? Math.round(vf.duration / 1000) : 100;
+            vf.close();
+            return d <= 10 ? 100 : d;
+        });
+    }
+    function closeDecoder(D) { try { if (D) D.dec.close(); } catch (e) { /* ignore */ } }
+    function animEditOk() {
+        if (canTranscode()) return true;
+        toast('تعديل الصور المتحركة يحتاج Chrome أو Edge.', true);
+        return false;
+    }
+    /**
+     * o.op(ctx, W, H, i, origCanvas): يعدّل الإطار i. o.w/o.h: مقاس جديد (اختياري).
+     * o.needOrig: يحتاج نفس الإطار من الصورة الأصلية (للاسترجاع بالفرشاة).
+     */
+    function editAnimated(o) {
+        if (S.animBusy || !animEditOk()) return;
+        var I = S.img, W = Math.round(o.w || I.w), H = Math.round(o.h || I.h);
+        var srcImg = o.needOrig && S.original && S.original.img && S.original.img !== I ? S.original.img : null;
+        S.animBusy = true; S.status = 'أعدّل كل الإطارات…'; renderStatus();
+        var D = null, DO = null, frames = [], durs = [];
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d', { willReadFrequently: true });
+        var ocv = o.needOrig ? document.createElement('canvas') : null;
+        if (ocv) { ocv.width = W; ocv.height = H; }
+        var done = function () { closeDecoder(D); closeDecoder(DO); S.animBusy = false; S.status = ''; renderStatus(); };
+        Promise.all([openDecoder(I), srcImg ? openDecoder(srcImg) : null]).then(function (ds) {
+            D = ds[0]; DO = ds[1];
+            var i = 0;
+            var next = function () {
+                if (i >= D.n) return null;
+                return drawFrame(D, i, cv, W, H).then(function (ms) {
+                    durs.push(ms);
+                    if (!ocv) return null;
+                    if (DO) return drawFrame(DO, i, ocv, W, H);
+                    var oc = ocv.getContext('2d'); oc.clearRect(0, 0, W, H); oc.drawImage(cv, 0, 0);
+                    return null;
+                }).then(function () {
+                    o.op(ctx, W, H, i, ocv);
+                    return new Promise(function (res) { cv.toBlob(res, 'image/webp', 0.9); });
+                }).then(function (b) {
+                    if (!b || b.type !== 'image/webp') throw new Error('webp');
+                    return b.arrayBuffer();
+                }).then(function (ab) {
+                    frames.push(ab); i++;
+                    S.status = 'أعدّل كل الإطارات… ' + Math.round(i / D.n * 100) + '%'; renderStatus();
+                    return next();
+                });
+            };
+            return next();
+        }).then(function () {
+            var blob = muxAnimatedWebp(frames, W, H, durs);
+            var total = durs.reduce(function (a, b) { return a + b; }, 0);
+            done();
+            commitAnimated(new File([blob], 'design.webp', { type: 'image/webp' }), W, H, total, o.msg, o.detect);
+        }).catch(function () {
+            done();
+            toast('ما قدرت أعدّل الصورة المتحركة.', true);
+        });
+    }
+    function commitAnimated(file, W, H, animMs, msg, detect) {
+        S.history.push({ img: S.img, layout: JSON.parse(JSON.stringify(S.layout)) });
+        if (S.history.length > 20) S.history.shift();
+        var src = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+            var sx = W / S.img.w, sy = H / S.img.h;
+            if (sx !== 1 || sy !== 1) scaleLayout(sx, sy);
+            S.img = { src: src, file: file, remoteUrl: null, w: W, h: H, bytes: file.size, type: 'image/webp', animated: true, animMs: animMs, sniffed: true, fileName: file.name, el: im };
+            if (msg) toast(msg + ' (' + kb(file.size) + ')');
+            if (detect) autoDetect(true);
+            render();
+        };
+        im.src = src;
     }
     // يحفظ الـcanvas كصورة جديدة (WebP لو المتصفح يدعمه، وإلا PNG).
     function commitCanvas(cv, msg, detect) {
@@ -533,7 +881,7 @@
             im.onload = function () {
                 var sx = cv.width / S.img.w, sy = cv.height / S.img.h;
                 if (sx !== 1 || sy !== 1) scaleLayout(sx, sy);
-                S.img = { src: src, file: file, remoteUrl: null, w: cv.width, h: cv.height, bytes: blob.size, type: blob.type, animated: false, fileName: file.name, el: im };
+                S.img = { src: src, file: file, remoteUrl: null, w: cv.width, h: cv.height, bytes: blob.size, type: blob.type, animated: false, sniffed: true, fileName: file.name, el: im };
                 if (msg) toast(msg);
                 // بعد التفريغ: الدوائر صارت شفافة — نحط المربعات عليها تلقائياً.
                 if (detect) autoDetect(true);
@@ -553,8 +901,15 @@
         });
     }
     function resizeToRec() {
-        keepOriginal();
         var rec = KINDS[S.kind].rec, sc = Math.min(rec.w / S.img.w, rec.h / S.img.h);
+        if (S.img.animated) {
+            if (!animEditOk()) return;
+            keepOriginal();
+            var nw = Math.round(S.img.w * sc), nh = Math.round(S.img.h * sc);
+            editAnimated({ w: nw, h: nh, op: function () {}, msg: 'صار ' + nw + '×' + nh + ' ✓' });
+            return;
+        }
+        keepOriginal();
         var cv = document.createElement('canvas');
         cv.width = Math.round(S.img.w * sc); cv.height = Math.round(S.img.h * sc);
         var ctx = cv.getContext('2d');
@@ -568,17 +923,13 @@
         S.history.push({ img: S.img, layout: JSON.parse(JSON.stringify(S.layout)) });
         S.original = null;
         S.layout = o.layout;
-        var src = URL.createObjectURL(o.file), im = new Image();
-        im.onload = function () {
-            S.img = { src: src, file: o.file, remoteUrl: null, w: o.w, h: o.h, bytes: o.bytes, type: o.type, animated: false, fileName: o.file.name, el: im };
-            toast('رجعت الصورة الأصلية');
-            render();
-        };
-        im.src = src;
+        S.img = o.img;
+        toast('رجعت الصورة الأصلية');
+        render();
     }
 
-    function guessBg() {
-        var cv = imageCanvas(400);
+    function guessBg(src) {
+        var cv = src || imageCanvas(400);
         if (!cv) return '#00ff00';
         try {
             var ctx = cv.getContext('2d'), w = cv.width, hh = cv.height, samples = [];
@@ -642,12 +993,31 @@
     }
 
     function removeBackground() {
-        if (!S.img || S.img.animated) return;
+        if (!S.img) return;
+        if (S.img.animated) {
+            if (!animEditOk()) return;
+            keepOriginal();
+            editAnimated({ detect: true, msg: 'تفرّغت الخلفية من كل الإطارات ✓', op: function (ctx, W, H) {
+                var im = ctx.getImageData(0, 0, W, H);
+                keyPixels(im.data, W, H);
+                ctx.putImageData(im, 0, 0);
+            } });
+            return;
+        }
         keepOriginal();
         var cv = imageCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height;
         var im;
         try { im = ctx.getImageData(0, 0, W, H); } catch (e) { toast('المتصفح منع قراءة الصورة — ارفعها من جهازك.', true); return; }
-        var d = im.data, N = W * H, bg = hexToRgb(S.bg.color), tol = S.bg.tol, i;
+        var r = keyPixels(im.data, W, H);
+        if (!r.removed) { toast('ما لقيت بكسلات بهاللون — جرّب لون ثاني أو زوّد الحساسية.', true); return; }
+        ctx.putImageData(im, 0, 0);
+        commitCanvas(cv, 'تفرّغت الخلفية (' + Math.round(r.removed / r.n * 100) + '%)' + (r.specks ? ' وانشالت ' + r.specks + ' نقطة صغيرة' : '') + ' ✓', true);
+    }
+
+    // قلب التفريغ: يشيل لون الخلفية (S.bg) من بكسلات RGBA مباشرة.
+    // تستخدمه «فرّغ الخلفية» للصورة، وتحويل الفيديو لكل إطار.
+    function keyPixels(d, W, H) {
+        var N = W * H, bg = hexToRgb(S.bg.color), tol = S.bg.tol, i;
         // الحساسية (5–160) ← مسافة Lab (تقريباً 2–60).
         var T = tol * 0.38, band = T * 0.9 + 6;
         var bl = toLab(bg[0], bg[1], bg[2], [0, 0, 0]), L = [0, 0, 0];
@@ -679,7 +1049,7 @@
         }
         var removed = 0;
         for (i = 0; i < N; i++) if (rm[i]) removed++;
-        if (!removed) { toast('ما لقيت بكسلات بهاللون — جرّب لون ثاني أو زوّد الحساسية.', true); return; }
+        if (!removed) return { removed: 0, specks: 0, n: N };
 
         // حزام الحواف: المسافة (بالبكسل) من أقرب بكسل مفرّغ، لين R.
         var R = S.bg.soft ? Math.max(2, Math.round(Math.max(W, H) / 700)) : 0;
@@ -721,8 +1091,7 @@
             d[o2 + 3] = Math.round(d[o2 + 3] * alpha);
         }
         var specks = S.bg.specks ? removeSpecks(d, W, H) : 0;
-        ctx.putImageData(im, 0, 0);
-        commitCanvas(cv, 'تفرّغت الخلفية (' + Math.round(removed / N * 100) + '%)' + (specks ? ' وانشالت ' + specks + ' نقطة صغيرة' : '') + ' ✓', true);
+        return { removed: removed, specks: specks, n: N };
     }
 
     // جزر معتمة صغيرة جداً (بقايا خلفية) محاطة بشفاف — تنشال. الحد صغير عشان
@@ -761,12 +1130,56 @@
      */
     var PIN_OFFSET = 64;
     function openBrush() {
-        if (!S.img || S.img.animated) return;
+        if (!S.img) return;
+        var anim = S.img.animated;
+        if (anim && !animEditOk()) return;
         keepOriginal();
         var W = S.img.w, H = S.img.h;
         var work = document.createElement('canvas'); work.width = W; work.height = H;
         var wctx = work.getContext('2d', { willReadFrequently: true });
         wctx.drawImage(S.img.el, 0, 0, W, H);
+        // المتحركة: الضربات تنحفظ كقناعين (مسح/استرجاع) بمقاس الصورة، وتنطبق
+        // على كل إطار عند «تم». اللي تشوفه = الإطار المختار بعد القناعين.
+        var A = null;
+        if (anim) {
+            var mk = function () { var c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+            A = { eM: mk(), rM: mk(), eB: mk(), rB: mk(), cur: mk(), orig: mk(), tmp: mk(), k: 0, n: 1, D: null, DO: null, usedRestore: false, raf: 0 };
+            var oi = S.original && S.original.img && S.original.img !== S.img ? S.original.img : null;
+            Promise.all([openDecoder(S.img), oi ? openDecoder(oi) : null]).then(function (ds) {
+                if (!S.brush) { closeDecoder(ds[0]); closeDecoder(ds[1]); return; }
+                A.D = ds[0]; A.DO = ds[1]; A.n = A.D.n;
+                loadFrame(0); drawBar();
+            }).catch(function () { toast('ما قدرت أفك إطارات الصورة.', true); });
+        }
+        function loadFrame(k) {
+            A.k = k;
+            drawFrame(A.D, k, A.cur, W, H).then(function () { return drawFrame(A.DO || A.D, k, A.orig, W, H); }).then(redraw);
+        }
+        // الإطار بعد القناعين (نفس اللي ينطبق على كل إطار بالحفظ).
+        function applyMasks(c, origCv) {
+            c.save();
+            c.globalCompositeOperation = 'destination-out';
+            c.drawImage(A.eM, 0, 0);
+            if (A.usedRestore) {
+                c.drawImage(A.rM, 0, 0);
+                var t = A.tmp.getContext('2d');
+                t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H); t.drawImage(origCv, 0, 0);
+                t.globalCompositeOperation = 'destination-in'; t.drawImage(A.rM, 0, 0);
+                t.globalCompositeOperation = 'source-over';
+                c.globalCompositeOperation = 'lighter';
+                c.drawImage(A.tmp, 0, 0);
+            }
+            c.restore();
+        }
+        function redraw() {
+            if (!A) return;
+            A.raf = 0;
+            wctx.save(); wctx.globalCompositeOperation = 'source-over';
+            wctx.clearRect(0, 0, W, H); wctx.drawImage(A.cur, 0, 0);
+            wctx.restore();
+            applyMasks(wctx, A.orig);
+        }
+        function queueRedraw() { if (A && !A.raf) A.raf = requestAnimationFrame(redraw); }
         // مصدر الاسترجاع: الصورة قبل أي تفريغ (بنفس المقاس الحالي).
         var src = document.createElement('canvas'); src.width = W; src.height = H;
         src.getContext('2d').drawImage(S.original && S.original.canvas ? S.original.canvas : work, 0, 0, W, H);
@@ -804,6 +1217,16 @@
                 h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'الحجم' }), size, sizeOut]),
                 h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'حافة ناعمة' }), toggle(B.soft, function (v) { B.soft = v; })])
             ]));
+            if (A && A.n > 1) {
+                var fOut = h('b', { text: (A.k + 1) + '/' + A.n, style: 'min-width:56px;text-align:center' });
+                var fr = h('input', { type: 'range', min: '0', max: String(A.n - 1), value: String(A.k) });
+                fr.addEventListener('input', function () { fOut.textContent = (Number(fr.value) + 1) + '/' + A.n; });
+                fr.addEventListener('change', function () { loadFrame(Number(fr.value)); });
+                bar.appendChild(h('div', { class: 'brush-row' }, [
+                    h('span', { class: 'ctl' }, [h('span', { class: 'blbl', text: 'الإطار' }), fr, fOut]),
+                    h('span', { class: 'hint', text: 'صورة متحركة: اللي تمسحه أو تسترجعه ينطبق على كل الإطارات. قلّب الإطارات وتأكد.' })
+                ]));
+            }
             bar.appendChild(h('div', { class: 'brush-row' }, [
                 h('span', { class: 'ctl' }, [
                     h('button', { type: 'button', class: 'btn sm', text: '−', 'aria-label': 'تصغير', onclick: function () { B.zoom = Math.max(1, B.zoom / 1.5); fit(); drawBar(); } }),
@@ -837,6 +1260,15 @@
         var tmp = document.createElement('canvas');
         function stamp(x, y) {
             var r = B.size / 2, m = maskFor(r), sz = m.width, x0 = Math.round(x - sz / 2), y0 = Math.round(y - sz / 2);
+            if (A) {
+                var add = (B.tool === 'restore' ? A.rM : A.eM).getContext('2d'), sub = (B.tool === 'restore' ? A.eM : A.rM).getContext('2d');
+                add.globalCompositeOperation = 'source-over'; add.drawImage(m, x0, y0);
+                sub.globalCompositeOperation = 'destination-out'; sub.drawImage(m, x0, y0); sub.globalCompositeOperation = 'source-over';
+                if (B.tool === 'restore') A.usedRestore = true;
+                dirty = dirty ? { x0: Math.min(dirty.x0, x0), y0: Math.min(dirty.y0, y0), x1: Math.max(dirty.x1, x0 + sz), y1: Math.max(dirty.y1, y0 + sz) } : { x0: x0, y0: y0, x1: x0 + sz, y1: y0 + sz };
+                queueRedraw();
+                return;
+            }
             wctx.save();
             wctx.globalCompositeOperation = 'destination-out';
             wctx.drawImage(m, x0, y0);
@@ -870,8 +1302,12 @@
             ev.preventDefault();
             touch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
             try { work.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-            var bc = backup.getContext('2d');
-            bc.clearRect(0, 0, W, H); bc.drawImage(work, 0, 0);
+            if (A) {
+                [[A.eB, A.eM], [A.rB, A.rM]].forEach(function (p) { var c = p[0].getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(p[1], 0, 0); });
+            } else {
+                var bc = backup.getContext('2d');
+                bc.clearRect(0, 0, W, H); bc.drawImage(work, 0, 0);
+            }
             drawing = true; dirty = null;
             last = toImg(ev);
             showCursor(last);
@@ -893,7 +1329,8 @@
             if (dirty) {
                 var x0 = clamp(dirty.x0, 0, W), y0 = clamp(dirty.y0, 0, H), x1 = clamp(dirty.x1, 0, W), y1 = clamp(dirty.y1, 0, H);
                 if (x1 > x0 && y1 > y0) {
-                    B.undo.push({ x: x0, y: y0, data: backup.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
+                    if (A) B.undo.push({ x: x0, y: y0, e: A.eB.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0), r: A.rB.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
+                    else B.undo.push({ x: x0, y: y0, data: backup.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0) });
                     if (B.undo.length > 60) B.undo.shift();
                     B.changed = true;
                 }
@@ -906,7 +1343,8 @@
         function undoStroke() {
             var u = B.undo.pop();
             if (!u) return;
-            wctx.putImageData(u.data, u.x, u.y);
+            if (A) { A.eM.getContext('2d').putImageData(u.e, u.x, u.y); A.rM.getContext('2d').putImageData(u.r, u.x, u.y); redraw(); }
+            else wctx.putImageData(u.data, u.x, u.y);
             drawBar();
         }
         function onKey(ev) {
@@ -921,6 +1359,14 @@
             ov.remove();
             document.body.style.overflow = '';
             S.brush = null;
+            if (A) {
+                if (A.raf) cancelAnimationFrame(A.raf);
+                closeDecoder(A.D); closeDecoder(A.DO);
+                if (save && B.changed) {
+                    editAnimated({ needOrig: A.usedRestore, msg: 'انحفظ التفريغ اليدوي على كل الإطارات ✓', op: function (c, w, hh, i, ocv) { applyMasks(c, ocv); } });
+                }
+                return;
+            }
             if (save && B.changed) commitCanvas(work, 'انحفظ التفريغ اليدوي ✓');
         }
         drawBar();
@@ -929,10 +1375,27 @@
     }
 
     function clearHoles() {
-        if (!S.img || S.img.animated || !S.layout) return;
+        if (!S.img || !S.layout) return;
+        var keys = S.kind === 'elim' ? ['actor', 'target'] : S.kind === 'win' ? ['photo'] : ['avatar'];
+        var cut = function (ctx) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
+            keys.forEach(function (k) {
+                var b = S.layout[k];
+                ctx.beginPath();
+                ctx.ellipse(b.x + b.w / 2, b.y + b.h / 2, Math.max(1, b.w / 2 - 1), Math.max(1, b.h / 2 - 1), 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        };
+        if (S.img.animated) {
+            if (!animEditOk()) return;
+            keepOriginal();
+            editAnimated({ op: cut, msg: 'تفرّغ داخل الدوائر بكل الإطارات ✓' });
+            return;
+        }
         keepOriginal();
         var cv = imageCanvas(), ctx = cv.getContext('2d');
-        var keys = S.kind === 'elim' ? ['actor', 'target'] : S.kind === 'win' ? ['photo'] : ['avatar'];
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
         keys.forEach(function (k) {
@@ -969,7 +1432,7 @@
         if (!_ctx) _ctx = new C();
         return _ctx;
     }
-    function loadAudioFile(file, fromVideo) {
+    function loadAudioFile(file, fromVideo, quiet) {
         if (!file) return;
         if (file.size > 200 * 1024 * 1024) { toast('الملف كبير مرة (أكثر من 200MB).', true); return; }
         var ctx = audioCtx();
@@ -985,6 +1448,7 @@
             render();
         }).catch(function () {
             S.status = '';
+            if (quiet) { renderStatus(); return; }
             toast(fromVideo ? 'ما قدرت أطلع صوت من هالفيديو — تأكد إن فيه صوت، أو جرّب Chrome، أو ارفع ملف صوت.' : 'ما قدرت أقرأ ملف الصوت.', true);
             renderStatus();
         });
@@ -1102,9 +1566,12 @@
         if (S.busy) return;
         var bad = validateForSave();
         if (bad) { toast(bad, true); return; }
-        S.busy = true; S.status = 'أرفع الصورة…'; renderStatus();
+        S.busy = true; S.status = 'أجهّز الصورة…'; renderStatus();
         var imageUrl;
-        var imgP = S.img.file ? uploadFile('image', S.img.file, 'design.' + extOf(S.img.file, S.img.fileName)) : Promise.resolve(S.img.remoteUrl);
+        var imgP = compressStatic().catch(function () {}).then(function () {
+            S.status = 'أرفع الصورة…'; renderStatus();
+            return S.img.file ? uploadFile('image', S.img.file, 'design.' + extOf(S.img.file, S.img.fileName)) : S.img.remoteUrl;
+        });
         imgP.then(function (url) {
             imageUrl = url;
             if (KINDS[S.kind].sound && S.sound && S.sound.blob) { S.status = 'أرفع الصوت…'; renderStatus(); return uploadFile('audio', S.sound.blob, 'sound.wav'); }
@@ -1136,7 +1603,7 @@
 
     function resetNew(kind) {
         if (S.img && S.img.src && /^blob:/.test(S.img.src)) URL.revokeObjectURL(S.img.src);
-        S.kind = kind || S.kind; S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null; S.zoom = 1;
+        S.kind = kind || S.kind; S.previewMode = 'auto'; S.hold = 0; clearVideo(); S.name = ''; S.editingId = null; S.img = null; S.original = null; S.layout = null; S.zoom = 1;
         S.opt = { text: true, detail: true, names: false };
         S.lines = [{ i: 0, on: true }, { i: 1, on: true }, { i: 2, on: true }];
         S.sel = null; S.history = [];
@@ -1157,6 +1624,7 @@
         S.colors.detailColor = L.detailColor || S.colors.detailColor;
         S.colors.avatarBg = L.avatarBg || S.colors.avatarBg;
         S.zoom = L.zoom > 1 ? Math.min(1.5, L.zoom) : 1;
+        S.hold = L.holdMs > 0 ? Math.min(MAX_CARD_MS, L.holdMs) : 0;
         S.effects = { glow: Boolean(d.effects && d.effects.glow), glowColor: (d.effects && d.effects.glow) || '#ffd166', shine: Boolean(d.effects && d.effects.shine), butterflies: Boolean(d.effects && d.effects.butterflies) };
         if (d.soundUrl) {
             S.sound = { blob: null, src: d.soundUrl, remoteUrl: d.soundUrl, seconds: L.soundMs ? L.soundMs / 1000 : null };
@@ -1375,7 +1843,7 @@
 
         var left = h('div', { class: 'stack' }, [kindCard(), sizesCard(), promptsCard(), imageCard()]);
         if (S.img) {
-            if (!S.img.animated) left.appendChild(bgCard());
+            left.appendChild(bgCard());
             if (S.layout) left.appendChild(layoutCard());
             if (KINDS[S.kind].sound) left.appendChild(soundCard());
             left.appendChild(effectsCard());
@@ -1395,7 +1863,7 @@
                     return h('button', { type: 'button', class: S.kind === k ? 'on' : '', onclick: function () {
                         if (S.kind === k) return;
                         var keepImg = S.img;
-                        S.kind = k;
+                        S.kind = k; S.previewMode = 'auto';
                         S.colors.textColor = k === 'elim' ? '#ffe8a8' : '#ffffff';
                         if (keepImg) { S.layout = defaultLayout(k, keepImg.w, keepImg.h); autoDetect(true); }
                         render();
@@ -1457,18 +1925,57 @@
             ]);
         })));
     }
+    function videoPanel() {
+        var V = S.vid, n = videoFrames(), sz = videoSize(false);
+        var shown = h('video', { src: V.url, muted: true, autoplay: true, loop: true, playsinline: true, class: 'vid-src' });
+        shown.muted = true;
+        var keyCv = h('canvas', { class: 'vid-key checker' });
+        var num = function (val, on) {
+            var i = h('input', { type: 'number', min: '0', max: String(Math.floor(V.dur * 10) / 10), step: '0.1', value: String(Math.round(val * 10) / 10), style: 'width:72px' });
+            i.addEventListener('change', function () { on(Number(i.value) || 0); render(); });
+            return i;
+        };
+        var kids = [
+            h('div', { class: 'vid-row' }, [h('div', { class: 'vid-box' }, [shown, h('small', { text: 'الفيديو' })]), h('div', { class: 'vid-box' }, [keyCv, h('small', { text: V.key ? 'بعد التفريغ' : 'بدون تفريغ' })])]),
+            h('p', { class: 'hint', text: V.w + '×' + V.h + ' · ' + V.dur.toFixed(1) + ' ث — نحوّله لصورة WebP متحركة شفافة (' + sz.w + '×' + sz.h + '، ' + n + ' إطار). أقصى مدة ' + MAX_VIDEO_SEC + ' ث. صوت الفيديو ينكتم — أضف الصوت من خطوة «الصوت» تحت.' }),
+            row('المقطع', 'من ثانية — لين ثانية', [num(V.start, function (v) { V.start = clamp(v, 0, Math.max(0, V.dur - 0.2)); V.end = clamp(V.end, V.start + 0.2, Math.min(V.dur, V.start + MAX_VIDEO_SEC)); }), h('span', { text: '←' }),
+                num(V.end, function (v) { V.end = clamp(v, V.start + 0.2, Math.min(V.dur, V.start + MAX_VIDEO_SEC)); })]),
+            row('شيل لون الخلفية', 'للفيديو اللي خلفيته لون واحد (أسود/أخضر/أبيض)', [toggle(V.key, function (v) { V.key = v; render(); })])
+        ];
+        if (V.key) {
+            kids.push(row('لون الخلفية', S.bg.color, [h('span', { class: 'swatch', style: 'background:' + S.bg.color }), colorInput(S.bg.color, function (v) { S.bg.color = v; S.bg.mode = isChroma(v) ? 'all' : 'smart'; videoKeyPreview(keyCv); })]));
+            kids.push(row('الحساسية', 'أعلى = يشيل ألوان أقرب للخلفية', [(function () {
+                var out = h('b', { text: String(S.bg.tol), style: 'min-width:28px;text-align:center' });
+                var r = h('input', { type: 'range', min: '5', max: '160', value: String(S.bg.tol) });
+                r.addEventListener('input', function () { S.bg.tol = Number(r.value); out.textContent = r.value; });
+                r.addEventListener('change', function () { videoKeyPreview(keyCv); });
+                return h('span', { class: 'rng' }, [r, out]);
+            })()]));
+        }
+        kids.push(row('الحركة', 'إطار بالثانية — أكثر = أنعم وأثقل', [pills([[10, '10'], [15, '15'], [20, '20']], V.fps, function (v) { V.fps = v; render(); })]));
+        kids.push(row('الجودة', 'أعلى = أوضح وأثقل', [pills(Object.keys(VQ).map(function (k) { return [k, VQ[k].label]; }), V.q, function (v) { V.q = v; render(); })]));
+        kids.push(V.busy ? h('p', { class: 'hint', id: 'vidProg', text: 'أحوّل… ' + V.progress + '%' }) :
+            h('div', { class: 'btns' }, [
+                h('button', { type: 'button', class: 'btn primary', text: S.img ? '🎞 أعد التحويل بالإعدادات الجديدة' : '🎞 حوّل لصورة متحركة', onclick: function () { convertVideo(false); } }),
+                h('button', { type: 'button', class: 'btn sm danger', text: 'شيل الفيديو', onclick: function () { clearVideo(); render(); } })
+            ]));
+        setTimeout(function () { videoKeyPreview(keyCv); }, 0);
+        return h('div', { class: 'vid-panel' }, kids);
+    }
+
     function imageCard() {
-        var input = h('input', { type: 'file', accept: 'image/png,image/webp,image/gif,image/jpeg', style: 'display:none' });
-        input.addEventListener('change', function () { loadImageFile(input.files[0]); input.value = ''; });
+        var input = h('input', { type: 'file', accept: 'image/png,image/webp,image/gif,image/jpeg,video/mp4,video/webm,video/quicktime', style: 'display:none' });
+        input.addEventListener('change', function () { pickDesignFile(input.files[0]); input.value = ''; });
         var drop = h('div', { class: 'drop', role: 'button', tabindex: '0', onclick: function () { input.click(); } }, [
             h('span', { style: 'font-size:28px', text: '⬆️' }),
-            h('b', { text: S.img ? 'بدّل الصورة' : 'اختر صورة التصميم' }),
-            h('span', { class: 'hint', text: 'أو اسحبها وأفلتها هنا' })
+            h('b', { text: S.img || S.vid ? 'بدّل الصورة أو الفيديو' : 'اختر صورة أو فيديو التصميم' }),
+            h('span', { class: 'hint', text: 'أو اسحبه وأفلته هنا · الفيديو يتحوّل لصورة متحركة شفافة' })
         ]);
         ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
         ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
-        drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]); });
-        var kids = [h('h2', null, [h('span', { class: 'n', text: '2' }), 'الصورة وفحص المقاسات']), drop, input];
+        drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files[0]) pickDesignFile(e.dataTransfer.files[0]); });
+        var kids = [h('h2', null, [h('span', { class: 'n', text: '2' }), 'الصورة أو الفيديو']), drop, input];
+        if (S.vid) kids.push(videoPanel());
         if (S.img) {
             var rec = KINDS[S.kind].rec;
             kids.push(h('div', { class: 'checks' }, checks().map(function (c) {
@@ -1476,7 +1983,7 @@
                 return h('div', { class: 'chk ' + c[0] }, [h('span', { class: 'i', text: icon }), h('span', { class: 't' }, [c[1], c[2] ? h('small', { text: c[2] }) : null])]);
             })));
             var tools = [];
-            if (!S.img.animated && (S.img.w > rec.w * 1.15 || S.img.h > rec.h * 1.15)) tools.push(h('button', { type: 'button', class: 'btn sm', text: 'صغّر للمقاس المقترح', onclick: resizeToRec }));
+            if (S.img.w > rec.w * 1.15 || S.img.h > rec.h * 1.15) tools.push(h('button', { type: 'button', class: 'btn sm', text: 'صغّر للمقاس المقترح', onclick: resizeToRec }));
             if (S.original) tools.push(h('button', { type: 'button', class: 'btn sm danger', text: 'رجّع الصورة الأصلية', onclick: restoreOriginal }));
             if (tools.length) kids.push(h('div', { class: 'btns' }, tools));
         }
@@ -1558,7 +2065,7 @@
         if (S.kind === 'win' && S.opt.detail) colorRows.push(row('لون النقاط', null, [colorInput(S.colors.detailColor, function (v) { S.colors.detailColor = v; schedulePreview(); })]));
         if (S.kind !== 'frame') colorRows.push(row('خلفية الصورة', 'تطلع لو اللاعب بدون صورة', [colorInput(S.colors.avatarBg, function (v) { S.colors.avatarBg = v; schedulePreview(); })]));
         return h('section', { class: 'card' }, [
-            h('h2', null, [h('span', { class: 'n', text: S.img.animated ? '3' : '4' }), 'أماكن الصور والاسم']),
+            h('h2', null, [h('span', { class: 'n', text: '4' }), 'أماكن الصور والاسم']),
             h('p', { class: 'hint', text: 'اسحب كل مربع لمكانه، وكبّره أو صغّره من النقاط البيضاء (الزوايا والأطراف). اضغط على مربع عشان تظبطه بالأرقام أو بالأسهم. الدوائر: صورة اللاعب تنحط ورا التصميم بالضبط داخلها.' + (S.kind === 'frame' ? ' «حدود الإطار» = الشريط اللي يبان باللوبي (فوق وتحت).' : '') }),
             h('div', { class: 'legend' }, shown.map(function (b) {
                 return h('button', { type: 'button', class: 'lg' + (S.sel === b.k ? ' on' : ''), onclick: function () { selectBox(b.k); } }, [h('i', { style: 'background:' + b.c }), b.label]);
@@ -1748,11 +2255,8 @@
             kids.push(h('div', { class: 'chk ok' }, [h('span', { class: 'i', text: '✓' }), h('span', { class: 't' }, ['صوت البطاقة جاهز' + (S.sound.seconds ? ' (' + S.sound.seconds.toFixed(1) + ' ث)' : ''), h('small', { text: S.sound.blob ? 'ينرفع مع الحفظ.' : 'محفوظ.' })])]), au,
                 h('div', { class: 'btns' }, [h('button', { type: 'button', class: 'btn sm danger', text: 'شيل الصوت', onclick: function () { S.sound = null; render(); } })]));
         }
-        if (S.kind === 'elim' && cardMs()) {
-            var why = [];
-            if (S.img && S.img.animMs) why.push('الحركة ' + (S.img.animMs / 1000).toFixed(1) + ' ث');
-            if (S.sound && S.sound.seconds) why.push('الصوت ' + S.sound.seconds.toFixed(1) + ' ث');
-            kids.push(h('p', { class: 'hint', text: '⏱ البطاقة تظل بالألعاب ' + (cardMs() / 1000).toFixed(1) + ' ث على الأقل، لين يخلص الأطول (' + why.join('، ') + ').' }));
+        if (S.kind === 'elim' && S.sound && S.sound.seconds && S.img && S.img.animMs && S.sound.seconds * 1000 > cardMs() + 300) {
+            kids.push(h('p', { class: 'hint', text: '⏱ الصوت (' + S.sound.seconds.toFixed(1) + ' ث) أطول من مدة البطاقة (' + (cardMs() / 1000).toFixed(1) + ' ث) — يكمل بعد ما تنقفل النافذة. تبيه ينتهي معها؟ طوّل «مدة البطاقة» تحت أو قصّ الصوت.' }));
         }
         return h('section', { class: 'card' }, kids);
     }
@@ -1803,11 +2307,23 @@
             ? 'يكبّر الإطار باللوبي بدون قص. خانة اللاعب باللوبي عرضها ثابت، فالكبير (فوق ~115%) يغطي طرف الإطار اللي جنبه — جرّبه بـ«جرّب بلعبة حقيقية»'
             : 'يكبّر البطاقة بالألعاب بدون قص — شوفه بالمعاينة و«جرّب بلعبة حقيقية»', [val, r]);
     }
+    // مدة بطاقة الإقصاء: تبدأ بطول حركة الصورة/الفيديو، والمصمّم يغيّرها (3–15 ث).
+    function holdRow() {
+        var auto = autoCardMs(), cur = cardMs() || MIN_HOLD_MS;
+        var val = h('b', { text: (cur / 1000).toFixed(1) + ' ث' });
+        var r = h('input', { type: 'range', min: String(MIN_HOLD_MS), max: String(MAX_CARD_MS), step: '500', value: String(clamp(cur, MIN_HOLD_MS, MAX_CARD_MS)) });
+        r.addEventListener('input', function () { S.hold = Number(r.value); val.textContent = (S.hold / 1000).toFixed(1) + ' ث'; });
+        r.addEventListener('change', function () { render(); });
+        var sub = S.hold > 0 ? 'مدة تحددها أنت' + (auto ? ' (طول الحركة ' + (auto / 1000).toFixed(1) + ' ث)' : '')
+            : auto ? 'تلقائي: طول ' + (S.img && S.img.animMs ? 'الحركة' : 'الصوت') + '. الصوت ما يطوّل البطاقة المتحركة.' : 'تلقائي: 3 ثواني (مدة اللعبة العادية).';
+        return row('مدة البطاقة', sub, [val, r, S.hold > 0 ? h('button', { type: 'button', class: 'btn sm', text: 'تلقائي', onclick: function () { S.hold = 0; render(); } }) : null]);
+    }
     function effectsCard() {
         return h('section', { class: 'card' }, [
             h('h2', null, [h('span', { class: 'n', text: '✨' }), 'المؤثرات']),
             h('p', { class: 'hint', text: 'تشتغل فوق التصميم بكل الألعاب. شوف المعاينة قبل النشر.' }),
             zoomRow(),
+            S.kind === 'elim' ? holdRow() : null,
             row('توهج', 'هالة ملونة حول شكل التصميم تتنفس', [
                 S.effects.glow ? colorInput(S.effects.glowColor, function (v) { S.effects.glowColor = v; schedulePreview(); }) : null,
                 toggle(S.effects.glow, function (v) { S.effects.glow = v; render(); })
@@ -1821,10 +2337,10 @@
         refs.preview = h('div', { class: 'preview' });
         var kids = [
             h('h2', null, [h('span', { class: 'n', text: '👁' }), 'المعاينة (نفس شكلها بالألعاب)']),
-            row('الشاشة', null, [pills([['phone', 'جوال'], ['stream', 'شاشة البث']], S.previewMode, function (v) { S.previewMode = v; render(); })]),
+            row('الشاشة', null, [pills([['lobby', 'اللوبي'], ['elim', 'الإقصاء'], ['win', 'الفوز'], ['phone', 'البطاقة بالجوال'], ['stream', 'البطاقة بالبث']], pvMode(), function (v) { S.previewMode = v; render(); })]),
             refs.preview,
             h('div', { class: 'btns' }, [
-                h('button', { type: 'button', class: 'btn sm', text: '↻ أعد الظهور', onclick: renderPreview }),
+                h('button', { type: 'button', class: 'btn sm', text: '↻ أعد الظهور', onclick: function () { _gf = null; renderPreview(); } }),
                 KINDS[S.kind].sound && S.sound ? h('button', { type: 'button', class: 'btn sm', text: '🔊 شغّل الصوت', onclick: function () { stopAudio(); _player = new Audio(S.sound.src); _player.play().catch(function () {}); } }) : null,
                 S.img && S.layout ? h('button', { type: 'button', class: 'btn sm primary', text: '🎮 جرّب بلعبة حقيقية', onclick: openGameTest }) : null
             ]),
@@ -1834,13 +2350,18 @@
     }
 
     // «جرّب بلعبة حقيقية»: التصميم الحالي (قبل الحفظ) → روليت الإقصاء بوضع التجربة (js/agp-design-test.js).
-    function openGameTest() {
-        if (!S.img || !S.layout) return;
+    // التصميم الحالي (قبل الحفظ) بالصيغة اللي توصل مع اللاعب — للتجربة والمعاينة (js/agp-design-test.js).
+    function gamePayload() {
         var sound = KINDS[S.kind].sound && S.sound ? S.sound.src : null;
         var tpl = buildTemplate(S.img.src, sound);
-        var data = { kind: S.kind, name: S.name.trim() || 'تصميمك', at: Date.now() };
+        var data = { kind: S.kind, name: S.name.trim() || 'تصميمك' };
         if (S.kind === 'frame') data.frame = { frameType: 'custom', frameRef: 'test', imageFilename: S.img.src, tpl: tpl };
         else data.card = { cardKey: 'up-test', tpl: tpl };
+        return data;
+    }
+    function openGameTest() {
+        if (!S.img || !S.layout) return;
+        var data = gamePayload();
         try { localStorage.setItem('agp:design-test-payload', JSON.stringify(data)); }
         catch (e) { toast('ما قدرت أجهّز التجربة.', true); return; }
         var w = window.open(new URL('games/elimination-roulette/lobby.html?designTest=1', location.href).href, '_blank');
@@ -1848,15 +2369,51 @@
     }
 
     var _pv = null;
-    function schedulePreview() { clearTimeout(_pv); _pv = setTimeout(renderPreview, 120); }
+    function pvMode() { return S.previewMode === 'auto' ? (S.kind === 'frame' ? 'lobby' : S.kind) : S.previewMode; }
+    function isGameMode() { var m = pvMode(); return m === 'lobby' || m === 'elim' || m === 'win'; }
+    function schedulePreview() { clearTimeout(_pv); _pv = setTimeout(renderPreview, isGameMode() ? 700 : 120); }
+
+    // شاشة روليت الإقصاء الحقيقية مصغّرة (iframe بـ1600×900): اللوبي مليان بلاعبين لابسين إطارات
+    // من الموقع وتصميمك بينهم، أو نافذة الإقصاء، أو شاشة الفائز — js/agp-design-test.js (?preview=).
+    // ما تنعاد تحميلها إلا لو تغيّر التصميم أو الشاشة.
+    var GW = 1600, GH = 900, _gf = null;
+    function gamePreview(box) {
+        var mode = pvMode();
+        var data = gamePayload();
+        var json = JSON.stringify(data);
+        var key = mode + '|' + json;
+        if (_gf && _gf.key === key && box.contains(_gf.wrap)) return;
+        try { localStorage.setItem('agp:design-test-payload', json); } catch (e) { /* ignore */ }
+        box.innerHTML = '';
+        var page = mode === 'lobby' ? 'lobby.html' : 'game.html';
+        var frame = h('iframe', { title: 'معاينة روليت الإقصاء', src: new URL('games/elimination-roulette/' + page + '?designTest=1&preview=' + mode + '&t=' + Date.now(), location.href).href,
+            style: 'position:absolute;top:0;left:0;width:' + GW + 'px;height:' + GH + 'px;border:0;transform-origin:0 0;background:#0b0a14' });
+        var wrap = h('div', { style: 'position:relative;width:100%;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:#0b0a14' }, [frame]);
+        var fit = function () {
+            var k = (wrap.clientWidth || 480) / GW;
+            frame.style.transform = 'scale(' + k + ')';
+            wrap.style.height = Math.round(GH * k) + 'px';
+        };
+        box.appendChild(wrap);
+        fit();
+        if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+        box.appendChild(h('div', { class: 'lbl2', text: mode === 'lobby'
+            ? (S.kind === 'frame' ? 'لوبي روليت الإقصاء: «سارة» لابسة إطارك، والباقين إطارات من الموقع.' : 'لوبي روليت الإقصاء — تصميمك يطلع بـ«الإقصاء» أو «الفوز».')
+            : mode === 'elim' ? (S.kind === 'elim' ? 'نافذة الإقصاء بالحجم الحقيقي — «↻ أعد الظهور» يعيد حركتها.' : 'نافذة الإقصاء (بطاقتك تطلع هنا لو كانت بطاقة إقصاء).')
+            : (S.kind === 'win' ? 'شاشة الفائز بالحجم الحقيقي.' : 'شاشة الفائز (بطاقتك تطلع هنا لو كانت بطاقة فوز).') }));
+        _gf = { key: key, wrap: wrap };
+    }
+
     function renderPreview() {
         var box = refs.preview;
         if (!box) return;
+        if (S.img && S.layout && isGameMode()) { gamePreview(box); return; }
+        _gf = null;
         box.innerHTML = '';
         if (!S.img || !S.layout) { box.appendChild(h('div', { class: 'hint', text: 'ارفع صورة عشان تشوف المعاينة.' })); return; }
         var tpl = buildTemplate(S.img.src, S.sound ? S.sound.src : null);
         var html = '', note = '';
-        var phone = S.previewMode === 'phone';
+        var phone = pvMode() === 'phone';
         if (S.kind === 'elim') {
             var actor = { id: 'pv-a', name: 'أيمن', avatarUrl: AV1, elimCard: { cardKey: 'up-preview', tpl: tpl } };
             var target = { id: 'pv-b', name: 'سارة', avatarUrl: AV2 };
