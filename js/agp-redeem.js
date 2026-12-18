@@ -197,6 +197,7 @@
       $('#pid-search').hidden = false; now.hidden = false;
       pin.value = ''; pin.maxLength = t.tier; pin.placeholder = sampleId(t.tier).replace(/7/g, '•');
       pout.className = 'pid-out'; pout.innerHTML = '';
+      renderFeatured(r.featured || []);
       pp.hidden = false; hitTier(t.tier);
       if (pscrim) pscrim.hidden = false;
       document.addEventListener('keydown', onPanelKey);
@@ -209,6 +210,30 @@
     nodes.forEach(function (n) { if (n) pout.appendChild(n); });
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // مجموعة أرقام قابلة للضغط (الضغط يبحث عن الرقم ويطلع زر «خذ الآيدي» لو متوفر)
+  function sugGroup(title, ids) {
+    var g = el('div', 'pid-grp');
+    g.appendChild(el('small', 'pid-grp-t', title));
+    var sugs = el('div', 'pid-sugs');
+    ids.forEach(function (sId) {
+      var b = el('button', 'pid-sug'); b.type = 'button'; b.setAttribute('aria-label', 'ابحث عن ' + sId);
+      b.appendChild(pidBadge(sId));
+      b.addEventListener('click', function () { searchPid(sId); });
+      sugs.appendChild(b);
+    });
+    g.appendChild(sugs);
+    return g;
+  }
+  // أرقام مميزة متوفرة تطلع أول ما ينفتح المربع — يختار منها بدون ما يبحث
+  function renderFeatured(ids) {
+    var box = $('#pid-feat');
+    if (!box) return;
+    box.innerHTML = '';
+    box.hidden = !ids.length;
+    if (ids.length) box.appendChild(sugGroup('أو اختر من الأرقام المميزة المتوفرة الحين:', ids));
+  }
+  function showFeatured(on) { var box = $('#pid-feat'); if (box && box.firstChild) box.hidden = !on; }
 
   function searchPid(raw) {
     if (!pid.code) return;
@@ -223,6 +248,7 @@
       pidBusy(false);
       if (!(r && r.success)) { pidResult('err', [el('b', null, PID_ERRORS[r && r.error] || 'تعذّر البحث، حاول مرة ثانية')]); return; }
       if (r.available) {
+        showFeatured(true);
         pid.wanted = r.id;
         var row = el('div', 'pid-out-row');
         row.appendChild(pidBadge(r.id, { label: true }));
@@ -237,17 +263,13 @@
       var head = el('div', 'pid-out-row');
       head.appendChild(el('b', null, '#' + r.id + (r.reason === 'reserved' ? ' محجوز ومو متاح' : ' مأخوذ')));
       var nodes = [head];
-      if (r.suggestions && r.suggestions.length) {
-        nodes.push(el('small', null, 'أرقام قريبة متوفرة بنفس فئتك — اضغط على أي رقم:'));
-        var sugs = el('div', 'pid-sugs');
-        r.suggestions.forEach(function (sId) {
-          var b = el('button', 'pid-sug'); b.type = 'button'; b.setAttribute('aria-label', 'ابحث عن ' + sId);
-          b.appendChild(pidBadge(sId));
-          b.addEventListener('click', function () { searchPid(sId); });
-          sugs.appendChild(b);
-        });
-        nodes.push(sugs);
-      }
+      // اقتراحات مقسّمة (مشابهة، قريبة، مميزة) — اضغط على أي رقم وتشوف إنه متوفر مباشرة
+      var groups = (r.groups && r.groups.length) ? r.groups
+        : (r.suggestions && r.suggestions.length ? [{ title: 'قريبة من رقمك', ids: r.suggestions }] : []);
+      if (groups.length) nodes.push(el('small', null, 'هذي أرقام متوفرة بنفس فئتك — اضغط على أي رقم:'));
+      groups.forEach(function (g) { nodes.push(sugGroup(g.title, g.ids)); });
+      // المميزة صارت ضمن الاقتراحات، فنخفي القائمة اللي تحت عشان ما تتكرر
+      showFeatured(!groups.some(function (g) { return g.key === 'special'; }));
       pidResult('err', nodes);
     }).catch(function () { pidBusy(false); pidResult('err', [el('b', null, 'تعذّر الاتصال، حاول مرة ثانية')]); });
   }
