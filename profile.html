@@ -1191,6 +1191,30 @@
   /* روابط الهيدر (6 روابط مع الاسترداد ومتجر الإطارات) ما تنكسر لسطرين،
      وبالآيباد الطولي نخفي «الملف الشخصي» جنب الشعار ونضيّق الروابط عشان تكفي بسطر واحد */
   .pf-nav a,.pf-brand-t{white-space:nowrap}
+  /* الجوال: شريط تبويبات ثابت أسفل الشاشة (4 تبويبات — MOBILE_TABS بـjs/agp-profile-page.js)،
+     وشريط الأقسام فوق يعرض بس أقسام التبويب المفتوح */
+  .pf-tabbar{display:none}
+  @media (max-width:700px){
+    body.pf-has-tabbar{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+    .pf-tabbar:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;
+      padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:rgba(10,8,17,.97);border-top:1px solid var(--edge-hi);
+      box-shadow:0 -14px 34px -18px rgba(0,0,0,.9) /* taste-skill-ignore: tabbar */}
+    .pf-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border-radius:14px;
+      color:var(--ink-3);font-size:calc(12.5px * var(--pf-fs));font-weight:700;-webkit-tap-highlight-color:transparent;transition:color .2s var(--ease),background .2s var(--ease)}
+    .pf-tab-ic{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:28px;border-radius:999px;transition:background .2s var(--ease)}
+    .pf-tab-ic .pf-ic{width:21px;height:21px}
+    .pf-tab.on{color:#fff}
+    .pf-tab.on .pf-tab-ic{background:rgba(var(--accent-rgb),.32);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.6)}
+    .pf-tab:active{transform:scale(.96)}
+    .pf-tab-dot{position:absolute;top:1px;inset-inline-end:7px;width:8px;height:8px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 2px rgba(10,8,17,.97)}
+    .pf-side-group{display:contents}
+    .pf-side-group + .pf-side-group{border:0;padding:0}
+    body[data-pf-tab="home"] .pf-side-item:not([data-tab="home"]),
+    body[data-pf-tab="items"] .pf-side-item:not([data-tab="items"]),
+    body[data-pf-tab="community"] .pf-side-item:not([data-tab="community"]),
+    body[data-pf-tab="account"] .pf-side-item:not([data-tab="account"]){display:none}
+    body.pf-has-tabbar.pf-tab-single .pf-side{display:none}
+  }
   @media (min-width:701px) and (max-width:1099px){
     .pf-brand-sep,.pf-brand-t{display:none}
     .pf-nav{gap:2px}
