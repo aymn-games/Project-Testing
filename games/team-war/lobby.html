@@ -67,7 +67,7 @@ input::placeholder{color:#6f6a7c}
   </header>
 
   <main style="position:fixed;top:80px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center">
-    <div style="width:100%;max-width:1080px;height:100%;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column">
+    <div style="width:100%;max-width:1500px;height:100%;box-sizing:border-box;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column">
 
       <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(6px,1.2vh,12px) 0 clamp(14px,2.6vh,26px);text-align:center">
         <span style="font:600 clamp(14px,1.4vw,18px) 'Zain';color:#a8a3b5;letter-spacing:.5px">{{ gameName }}</span>
@@ -94,7 +94,7 @@ input::placeholder{color:#6f6a7c}
             <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ true }}">
               <div style="height:100%;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:#8a8596;font:500 14px 'Zain';text-align:center;padding:20px">بانتظار انضمام اللاعبين…</div>
             </sc-if>
-            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px">
+            <div style="display:grid;grid-template-columns:repeat({{ teamColN }},minmax(0,1fr));gap:28px 40px">
               <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="0">
                 <div style="container-type:inline-size;aspect-ratio:3 / 1;position:relative;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
                   <sc-if value="{{ p.framed }}" hint-placeholder-val="{{ false }}">
@@ -102,8 +102,8 @@ input::placeholder{color:#6f6a7c}
                   </sc-if>
                   <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
                     <div style="position:absolute;inset:0;display:flex;align-items:center">
-                      <div style="width:100%;display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);">
-                  <span style="width:40px;height:40px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:1.5px solid {{ t.color }};font:700 16px 'Zain';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+                      <div style="width:100%;display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;box-sizing:border-box;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1.5px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.25);">
+                  <span style="width:40px;height:40px;flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:#2a1f45;border:2px solid {{ t.color }};box-shadow:0 0 10px {{ t.color }}59;box-sizing:border-box;font:800 16px 'Zain';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
                   <span style="flex:1;min-width:0;font:700 18px 'Zain';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
                   <button onClick="{{ p.kick }}" aria-label="إقصاء {{ p.name }}" style="width:30px;height:30px;flex-shrink:0;border:none;background:transparent;padding:0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s, transform .2s" style-hover="opacity:1;transform:scale(1.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
                 </div>
@@ -119,7 +119,6 @@ input::placeholder{color:#6f6a7c}
 
       <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:clamp(10px,2vh,18px) 0 clamp(14px,2.6vh,24px)">
         <button onClick="{{ start }}" style="width:100%;max-width:400px;height:clamp(52px,6.5vh,62px);border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg, #16a34a, #22c55e);color:#fff;font:800 clamp(20px,1.8vw,24px) 'Zain';box-shadow:0 10px 34px rgba(34,197,94,.4), inset 0 1px 0 rgba(255,255,255,.2);opacity:{{ startOp }}" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)">الدخول للمباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
-        <a href="{{ libraryUrl }}" style="font:700 17px 'Zain';color:#a8a3b5;text-decoration:none" style-hover="color:#f4f2f8">العودة لمكتبة الألعاب</a>
       </div>
     </div>
   </main>
@@ -168,6 +167,10 @@ const SETTINGS = [];
 // الإعدادات من شاشة الإعدادات (tw2-settings)
 const TWS = TW.readJSON(TW.keys.setup, null);
 if(!TWS||!TWS.redKw||!TWS.blueKw) location.replace('index.html');
+// تكبير بطاقات الإطارات باللوبي — نفس روليت الإقصاء
+const FRAME_SCALE = 1.35;
+// الفرق: كل فريق عموده أعرض، وداخله عمودين إطارات (عمود واحد تحت 1000px — آيباد عمودي وأصغر)
+const teamCols = () => innerWidth < 1000 ? 1 : 2;
 const TEAMS = [
   { id:'red',  name:(TWS&&TWS.redName)||'الفريق الأحمر', keyword:(TWS&&TWS.redKw)||'', color:'#f87171', max:(TWS&&TWS.size)||4 },
   { id:'blue', name:(TWS&&TWS.blueName)||'الفريق الأزرق', keyword:(TWS&&TWS.blueKw)||'', color:'#60a5fa', max:(TWS&&TWS.size)||4 }
@@ -175,9 +178,9 @@ const TEAMS = [
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر TW.frameCard / AGP.playerCard.
 
 class Component extends DCLogic {
-  state = { lobbyTab:0, roster:[[],[]], menuOpen:false, values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  state = { lobbyTab:0, roster:[[],[]], menuOpen:false, values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, tcols:teamCols(), logo:false, exitOpen:false, toast:null };
   reg = TW.createRegistry();
-  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateLobby(this,TEAMS,{game:'team-war'});  this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateLobby(this,TEAMS,{game:'team-war'});  this.fit=()=>this.setState({narrow:innerWidth<820,tcols:teamCols()}); addEventListener('resize',this.fit);
     TW.connect(); this.unsub=TW.onComment(p=>{ if(TEAMS.some(t=>t.keyword&&TW.norm(t.keyword)===TW.norm(p.text))) this.onChat(this.reg.nameFor(p),p.text); }); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); clearTimeout(this.tt); }
   norm(s){ return TW.norm(s); }
@@ -223,11 +226,11 @@ class Component extends DCLogic {
 
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
-      gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i; return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
+      gameName:GAME.name, teamColN:S.tcols, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i; return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), avu=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
-          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:avu||'',imgOp:avu?1:0,framed:!!fr,plain:!fr,frameEl:fr?TW.frameCard(fr,kick):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
+          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:avu||'',imgOp:avu?1:0,framed:!!fr,plain:!fr,frameEl:fr?TW.frameCard(fr,kick,FRAME_SCALE):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,
