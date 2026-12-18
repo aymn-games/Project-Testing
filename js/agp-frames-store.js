@@ -57,13 +57,13 @@
   var PIDS = [
     { key: '1', tier: 1, name: 'آيدي مميز فردي', title: 'أسطوري', range: ['1', '9'], digits: 'خانة وحدة', ex: '7', hue: 70, url: '', salla: 766581356, price: 69.97, oldPrice: null,
       short: 'أندر آيدي بالمنصة: رقم من خانة وحدة، 9 أرقام بس.' },
-    { key: '2', tier: 2, name: 'آيدي مميز ثنائي', title: 'ملكي', range: ['10', '99'], digits: 'خانتين', ex: '77', hue: 300, url: '', price: 49.97, oldPrice: null,
+    { key: '2', tier: 2, name: 'آيدي مميز ثنائي', title: 'ملكي', range: ['10', '99'], digits: 'خانتين', ex: '77', hue: 300, url: '', salla: 1665346801, price: 49.97, oldPrice: null,
       short: 'آيدي من خانتين بشارة «ملكي» تلمع وتنبض.' },
-    { key: '3', tier: 3, name: 'آيدي مميز ثلاثي', title: 'ماسي', range: ['100', '999'], digits: 'ثلاث خانات', ex: '777', hue: 220, url: '', price: 33.97, oldPrice: null,
+    { key: '3', tier: 3, name: 'آيدي مميز ثلاثي', title: 'ماسي', range: ['100', '999'], digits: 'ثلاث خانات', ex: '777', hue: 220, url: '', salla: 1138857950, price: 33.97, oldPrice: null,
       short: 'آيدي من ثلاث خانات بشارة «ماسي» اللامعة.' },
-    { key: '4', tier: 4, name: 'آيدي مميز رباعي', title: 'زمردي', range: ['1,000', '9,999'], digits: 'أربع خانات', ex: '7777', hue: 155, url: '', price: 23.97, oldPrice: null,
+    { key: '4', tier: 4, name: 'آيدي مميز رباعي', title: 'زمردي', range: ['1,000', '9,999'], digits: 'أربع خانات', ex: '7777', hue: 155, url: '', salla: 1534656884, price: 23.97, oldPrice: null,
       short: 'آيدي من أربع خانات بشارة «زمردي».' },
-    { key: '5', tier: 5, name: 'آيدي مميز خماسي', title: 'فضي', range: ['10,000', '99,999'], digits: 'خمس خانات', ex: '77777', hue: 260, url: '', price: 15.97, oldPrice: null,
+    { key: '5', tier: 5, name: 'آيدي مميز خماسي', title: 'فضي', range: ['10,000', '99,999'], digits: 'خمس خانات', ex: '77777', hue: 260, url: '', salla: 1509988588, price: 15.97, oldPrice: null,
       short: 'آيدي من خمس خانات بدل الآيدي العادي (8 خانات).' }
   ];
 
