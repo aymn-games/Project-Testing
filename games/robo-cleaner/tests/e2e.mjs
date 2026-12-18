@@ -35,6 +35,7 @@ export async function withGame(fn, o = {}) {
   await boot();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage();
+  if (o.block) await ctx.route(o.block, r => r.abort());   // ملف ما يتحمّل (اختبار السقوط الآمن)
   const errors = [];
   page.on('pageerror', e => { if (!NOISE.test(String(e))) errors.push(String(e)); });
   await page.addInitScript(([storage, cfg, setupSrc]) => {
@@ -236,4 +237,41 @@ test('settings: no level chip without progress', async () => {
     await page.waitForSelector('#page .rs-map, #page section, #foot button', { timeout: 20000 });
     assert.equal(await page.isVisible('#levelChip'), false);
   }, { page: 'index.html' });
+});
+
+// ---------------------------------------------------------------- إصلاحات المراجعة (وقت الانتقال بين الليفلين)
+test('fix: viewer who gifts during the cinematic counts in the yard match', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page); await waitCine(page);
+    await page.evaluate(() => roboGift({ id: 'tiktok:late', name: 'late', giftName: 'Rose' }));
+    await waitLevel(page, 'yard');
+    assert.equal(await page.evaluate(() => window.__roboMatch.players.has('tiktok:late')), true);
+  }, FLOW);
+});
+
+test('fix: settings opened during the cinematic keep the game paused', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page); await waitCine(page);
+    await page.click('#setBtn');
+    await waitLevel(page, 'yard');
+    await wait(500);
+    assert.equal(await page.evaluate(() => __robo.paused), true);
+  }, FLOW);
+});
+
+test('fix: R during the win screen does not restart the supermarket', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page);
+    await page.keyboard.press('KeyR');
+    await waitLevel(page, 'yard');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('robo-cleaner-level')).level), 'yard');
+  }, FLOW);
+});
+
+test('fix: game works and reaches the yard when the character file fails to load', async () => {
+  await withGame(async (page) => {
+    await addPlayer(page); await cleanAll(page); await waitWon(page);
+    await waitLevel(page, 'yard');
+    assert.equal(await page.evaluate(() => __robo.store.camOverride), null);
+  }, { ...FLOW, block: '**/agp-vrm-characters.js' });
 });

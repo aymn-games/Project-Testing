@@ -2,14 +2,16 @@
 // الزجاجي ويحطها بالباحة، والكاميرا تلحقه. العامل شخصية المنصة المشتركة (makeVrmRig) بشكل ثابت:
 // جاكيت شغل برتقالي وكاب وبنطلون كحلي. يتخطّى بزر «تخطي» أو Space/Enter أو زر A بيد التحكم.
 import * as THREE from 'three';
-import { makeVrmRig, loadModels, seededLook } from '../../js/agp-vrm-characters.js';
+// شخصيات المنصة تتحمّل وقت المشهد (مو مع اللعبة): لو ما تحمّلت لأي سبب، اللعبة تشتغل عادي والمشهد يتخطّى للباحة
+let vrmP = null;
+const loadVrm = () => vrmP || (vrmP = import('../../js/agp-vrm-characters.js').catch(() => null));
 
 export const CINE_LEN = 7.2;   // ثواني (بعد ثانيتين شاشة الفوز)
 const WORKER_H = 1.9, RIG_H = 2.69;   // طول العامل بالمتر، وطول شخصية الولد الأصلي
 const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const lerp = (a, b, u) => a + (b - a) * u;
 
-function workerLook() {
+function workerLook(seededLook) {
   const lk = seededLook('robo-worker', false);
   // جاكيت شغل برتقالي (outfit 3) + بنطلون كحلي (bottom 2) + بوت (shoes 1) + كاب (hair 5)
   return { ...lk, girl: 0, hair: 5, hairC: 0, outfit: 3, shirt: '#e8742a', pants: '#2b3a55', bottom: 2, shoes: 1, shoeC: '#5a3a22', accs: 0 };
@@ -22,11 +24,7 @@ export function playCinematic(store, { from, door, to, free = () => true }) {
   let finished = false, raf = 0, resolveDone;
   const done = new Promise(r => { resolveDone = r; });
 
-  // العامل
-  const rig = makeVrmRig(null, { n: 7, look: workerLook() });
-  rig.root.scale.setScalar(WORKER_H / RIG_H);
-  scene.add(rig.root);
-  const B = rig.bones || {};
+  let rig = null, B = {};   // العامل: ينبني لما تتحمّل الشخصيات (loadVrm)
   // تغطية سوداء خفيفة للانتقال من داخل المحل للباب
   const veil = document.createElement('div');
   veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:15;transition:none';
@@ -52,6 +50,7 @@ export function playCinematic(store, { from, door, to, free = () => true }) {
   let t = 0, last = performance.now();
   const glass = store.doorGlass;
   function setWorker(x, z, yaw, anim, speed) {
+    if (!rig) return;
     rig.root.position.set(x, 0, z); rig.root.rotation.y = yaw;
     rig.play(anim); if (anim === 1 && rig.setSpeed) rig.setSpeed(speed || 1.3);
   }
@@ -119,20 +118,29 @@ export function playCinematic(store, { from, door, to, free = () => true }) {
       lookT.set(to.x + Math.sin(to.yaw) * 2.4, 0.12, to.z + Math.cos(to.yaw) * 2.4);
       camFollow(dt, 4);
     } else { finish(); return; }
-    rig.update(dt);
-    pose(bend, carry);
+    if (rig) { rig.update(dt); pose(bend, carry); }
   }
 
   function finish() {
     if (finished) return; finished = true;
     cancelAnimationFrame(raf);
-    scene.remove(rig.root); if (rig.dispose) try { rig.dispose(); } catch (e) {}
+    if (rig) { scene.remove(rig.root); if (rig.dispose) try { rig.dispose(); } catch (e) {} }
     veil.remove();
     if (glass) glass.visible = true;
     robotRoot.position.set(to.x, 0, to.z); robotRoot.rotation.set(0, to.yaw, 0);
     store.camOverride = null; store.poseLocked = false;
     resolveDone();
   }
-  loadModels().then(() => { if (!finished) raf = requestAnimationFrame(step); });
+  loadVrm().then(async (V) => {
+    if (finished) return;
+    try {
+      await V.loadModels();
+      rig = V.makeVrmRig(null, { n: 7, look: workerLook(V.seededLook) });
+      rig.root.scale.setScalar(WORKER_H / RIG_H); scene.add(rig.root); B = rig.bones || {};
+    } catch (e) { rig = null; }
+    if (finished) { if (rig) scene.remove(rig.root); return; }
+    if (!rig) { finish(); return; }   // بدون العامل: على طول للباحة
+    last = performance.now(); raf = requestAnimationFrame(step);
+  });
   return { done, skip: finish, get t() { return t; } };
 }

@@ -443,7 +443,11 @@ function notePlayer(p, kind) {
   const e = match.players.get(id) || { id, name: (p.name || p.nickname || p.uniqueId || id), helped: false };
   if (kind === 'good') e.helped = true;
   match.players.set(id, e);
+  if (transitioning) late.set(id, e);   // تفاعل وقت الانتقال: ينحسب بمباراة الليفل الجاي
 }
+// الانتقال بين الليفلين (شاشة الفوز + المشهد السينمائي): اللي يتفاعلون وقتها ينحسبون بالليفل الجاي
+let transitioning = false;
+const late = new Map();
 const MIN_REPORT_MS = 60000;   // جولة أقل من دقيقة وانقطعت (إعادة/خروج) ما تنرسل
 function reportMatch(isWin) {
   if (match.reported || !startedAt) return Promise.resolve(null);
@@ -743,8 +747,9 @@ window.__roboSave = { saveNow, clearSave, snapshot };
 const PAUSE_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 const PLAY_IC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
 let paused = false, pausedAt = 0;
-function setPause(on) {
+function setPause(on, force) {
   if (on === paused) return;
+  if (on && transitioning && !force) return;   // ما فيه إيقاف وسط الانتقال (إلا شاشة الإعدادات)
   paused = on; if (store) store.setPaused(on); keys.clear();
   if (on) pausedAt = Date.now(); else startedAt += Date.now() - pausedAt;
   const b = $('pauseBtn'); b.innerHTML = (on ? PLAY_IC : PAUSE_IC) + (on ? 'استئناف' : 'إيقاف'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
@@ -778,9 +783,14 @@ function startLevel(id, { fresh = true } = {}) {
 }
 
 function start({ keepDirt = false } = {}) {
+  // وسط الانتقال لليفل الجاي: جولة جديدة (R أو من الإعدادات) تتخطى المشهد بس، والانتقال يكمل
+  if (transitioning && !keepDirt) { skipCine(); return; }
   if (startedAt && !won) reportMatch(false);   // جولة انقطعت بإعادة: وقتها ينحسب
   match.players.clear(); match.reported = false;
-  if (paused) setPause(false);
+  if (keepDirt) late.forEach((e, id) => match.players.set(id, e));
+  late.clear(); transitioning = false;
+  // الإعدادات مفتوحة (فتحها المذيع وقت المشهد): اللعبة تبقى موقفة لين يقفلها
+  if (paused && !(settings && settings.isOpen)) setPause(false);
   won = false; $('win').hidden = true; cd = -1; $('cd').hidden = true;
   Object.assign(S, { x: B.start.x, z: B.start.z, yaw: B.startYaw, v: 0, w: 0, vx: 0, vz: 0 });
   waves.length = 0; round++;
@@ -963,7 +973,7 @@ function win() {
   $('winWhere').textContent = name;
   if (next) {
     // الليفل الجاي ينحفظ قبل أي شي: لو انقطعت الصفحة وسط الانتقال، ترجع على الليفل الجاي ونقاط هذا ما تنرسل مرتين
-    saveLevel(next);
+    saveLevel(next); transitioning = true;
     $('winTitle').textContent = '✨ المحل يلمع!';
     $('winNext').textContent = 'ننتقل لل' + ((LEVELS.find(l => l.id === next) || {}).name || '') + '…'; $('winNext').hidden = false;
     $('again').hidden = true;
@@ -1251,7 +1261,7 @@ const settings = mountSettings({
   onOpen: (on) => {
     document.body.classList.toggle('settings-open', on);
     if (on) play('settings', { gap: 200, vol: 0.8 });
-    if (on) { pausedBySettings = !paused; setPause(true); }
+    if (on) { pausedBySettings = !paused; setPause(true, true); }
     else { sndSync(); if (pausedBySettings) setPause(false); pausedBySettings = false; $('setBtn').focus({ preventScroll: true }); $('setBtn').blur(); }
   },
 });
@@ -1305,7 +1315,7 @@ try {
     ], { onStart: () => { if (!paused) { mine = true; setPause(true); } }, onEnd: () => { if (mine && !(settings && settings.isOpen)) setPause(false); mine = false; } }), 700); }
   // شاشة الإعدادات الأساسية صارت صفحة منفصلة (index.html) تفتح قبل اللعبة
   // عرض تجريبي للتخريب مرة وحدة بس على هذا الجهاز
-  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; }, get won() { return won; }, get cine() { return cine; } };
+  window.__robo = { S, start, bots, get dirtLeft() { return dirtLeft; }, get shown() { return shownCount(leftCells()); }, get credit() { return credit; }, get busy() { return pendingDrops > 0 || waves.length > 0 || bots.length > 0; }, cleanAt, store, startLevel, get level() { return level; }, get won() { return won; }, get cine() { return cine; }, get paused() { return paused; } };
 } catch (err) {
   console.error(err);
   $('fail').hidden = false;
