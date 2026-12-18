@@ -135,14 +135,40 @@
   var TRY_TABS = [['frame', 'الإطار'], ['elim', 'بطاقة الإقصاء'], ['win', 'بطاقة الفوز']];
   var tryState = null;
 
-  function me() {
+  // صورة العميل مثل البروفايل: الصورة المحفوظة بالمنصة، وإلا صورة تيك توك الحالية من الخادم (رابط tiktok_avatar_url المحفوظ ينتهي بعد فترة)،
+  // وإلا الرابط المحفوظ. تنجاب مرة وحدة وتنحفظ بـ_meAv.
+  var _meAv = null, _meAvFor = null;
+  function cachedUser() {
     var Au = window.AGPAuth;
-    var u = Au && Au.getToken && Au.getToken() && Au.getCachedUser ? Au.getCachedUser() : null;
+    return Au && Au.getToken && Au.getToken() && Au.getCachedUser ? Au.getCachedUser() : null;
+  }
+  function me() {
+    var u = cachedUser();
+    var av = u && _meAvFor === u.custom_id ? _meAv : null;
     return {
-      real: !!(u && u.tiktok_avatar_url),
-      name: (u && (u.tiktok_display_name || u.username)) || 'اسمك هنا',
-      avatarUrl: (u && u.tiktok_avatar_url) || 'assets/store/try-avatar-boy.webp'
+      real: !!u,
+      name: (u && (u.tiktok_display_name || u.display_name || u.username)) || 'اسمك هنا',
+      avatarUrl: av || (u && u.tiktok_avatar_url) || 'assets/store/try-avatar-boy.webp'
     };
+  }
+  function loadMyAvatar(done) {
+    var u = cachedUser(), Au = window.AGPAuth;
+    if (!u || !u.custom_id || _meAvFor === u.custom_id) return;
+    _meAvFor = u.custom_id;
+    var id = u.custom_id;
+    // /api/public/user-ranks يرجع صورة الحساب نفسها اللي بالبروفايل (حتى لو الحساب خاص)،
+    // والبروفايل العام احتياط.
+    Promise.resolve(Au.getUserWeeklyRanks ? Au.getUserWeeklyRanks(id) : null).then(function (x) {
+      if (x && x.avatar) return x.avatar;
+      return Promise.resolve(Au.getPublicProfile ? Au.getPublicProfile(id) : null).then(function (r) {
+        var p = r && (r.profile || r);
+        return p && p.avatar_image_base64;
+      });
+    }).then(function (src) {
+      if (!src || _meAvFor !== id) return;
+      _meAv = src;
+      done();
+    }).catch(function () {});
   }
 
   function tryBox() {
@@ -172,16 +198,18 @@
     tryState = { b: b, kind: b.tries[kind] ? kind : 'frame', last: document.activeElement };
     var el = tryBox(), m = me();
     $('#fs-try-title').textContent = 'جرّب ' + b.name;
-    $('#fs-try-sub').textContent = m.real ? 'كذا تطلع القطع بصورتك واسمك في البث.'
+    $('#fs-try-sub').textContent = m.real ? 'كذا تطلع القطع بصورة حسابك في تيك توك واسمك في البث.'
       : 'هذي صورة تجريبية. سجّل دخولك بحساب مربوط بتيك توك عشان تشوف صورتك واسمك.';
     el.hidden = false;
     document.documentElement.classList.add('fs-lock');
     requestAnimationFrame(function () { el.classList.add('show'); });
-    renderTry();
+    renderTry(true);
+    loadMyAvatar(function () { if (tryState) renderTry(false); });
     var x = $('.fs-x', el); if (x) x.focus();
   }
 
-  function renderTry() {
+  // sound: true يشغّل صوت البطاقة (فتح التبويب أو «أعد الحركة»)، false يعيد الرسم بصمت (وصول الصورة).
+  function renderTry(sound) {
     var A = window.AymanGamesPlatform, b = tryState.b, k = tryState.kind, m = me();
     $('#fs-try-tabs').innerHTML = TRY_TABS.filter(function (t) { return b.tries[t[0]]; }).map(function (t) {
       var on = t[0] === k;
@@ -198,11 +226,14 @@
       var actor = Object.assign({}, me1, { elimCard: { cardKey: b.tries.elim } });
       var target = { id: 'store-try-other', name: 'لاعب', avatarUrl: 'assets/store/try-avatar-girl.webp' };
       html = '<div class="fs-try-card">' + A.elimCard.renderHtml(actor, target) + '</div>';
-      cap = 'تطلع لما تقصي لاعب: صورتك يمين، واللي أقصيته يسار. فيها صوت.';
+      cap = 'تطلع لما تقصي لاعب: صورتك يمين، واللي أقصيته يسار.' + (A.elimCard.hasSound && A.elimCard.hasSound(actor) ? ' فيها صوت.' : '');
+      if (sound && A.elimCard.playSound) A.elimCard.playSound(actor, 1);
     } else {
       var winner = Object.assign({}, me1, { winCard: { cardKey: b.tries.win } });
-      html = '<div class="fs-try-card fs-try-win">' + A.winCard.renderHtml(winner, ['+14 نقطة', 'المركز الأول', 'روليت الإقصاء']) + '</div>';
-      cap = 'تطلع لما تفوز بأي لعبة، وتحتها نقاطك وترتيبك واسم اللعبة.';
+      html = '<div class="fs-try-card fs-try-win">' + A.winCard.renderHtml(winner, ['+14 نقطة', 'المركز الأول', 'روليت الإقصاء'], { silent: true }) + '</div>';
+      var winSnd = A.winCard.hasSound && A.winCard.hasSound(winner);
+      cap = 'تطلع لما تفوز بأي لعبة، وتحتها نقاطك وترتيبك واسم اللعبة.' + (winSnd ? ' فيها صوت.' : '');
+      if (sound && winSnd) A.winCard.playSound(winner, 1);
     }
     var st = $('#fs-try-stage');
     st.className = cls;
@@ -457,8 +488,8 @@
       var t = ev.target.closest('[data-tryx],[data-trytab],[data-tryre],[data-btry],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
       if (!t) return;
       if (t.hasAttribute('data-tryx')) { closeTry(); return; }
-      if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(); } return; }
-      if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(); return; }
+      if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(true); } return; }
+      if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(true); return; }
       if (t.hasAttribute('data-btry')) { ev.stopPropagation(); var bt = t.getAttribute('data-btry').split(':'); openTry(bt[0], bt[1]); return; }
       if (t.hasAttribute('data-tab')) { state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render(); return; }
       if (t.hasAttribute('data-try')) { ev.stopPropagation(); tryEntrance(ENTRANCES.filter(function (x) { return x.key === t.getAttribute('data-try'); })[0]); return; }
