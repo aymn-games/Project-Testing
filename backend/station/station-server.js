@@ -30,7 +30,7 @@ var Game = require('./station-game');
 var CodeRanges = require('../rooms/room-code-ranges');
 
 var COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#a855f7', '#ec4899', '#14b8a6', '#f4f2f8', '#64748b', '#84cc16', '#06b6d4', '#b45309', '#f43f5e', '#6366f1', '#10b981', '#facc15', '#c084fc', '#0ea5e9', '#78350f'];
-var SKIN_KEYS = ['hat', 'acc', 'top', 'pants', 'back'];
+var SKIN_KEYS = ['hat', 'acc', 'top', 'pants', 'back', 'fx'];
 var HOST_GRACE_MS = 30 * 60 * 1000;  // روم بدون مذيع متصل أكثر من كذا ← ينقفل
 var TICK_MS = 50, PLAY_SEND_MS = 100, IDLE_SEND_MS = 1000;
 var MAX_MSG = 16 * 1024;
@@ -99,8 +99,9 @@ function closeRoom(room, reason) {
     logger.log('Station: room ' + room.code + ' closed (' + (reason || '') + ')');
 }
 
+// المذيع ما يلعب: شاشته هي البث (كاميرا تتنقل بين الغرف)، فالمباراة فيها لاعبين الجوالات بس.
 function roster(room) {
-    var list = [Object.assign({ id: 'host', name: 'المذيع', c: hostColor(room) }, room.hostSkin)];
+    var list = [];
     room.players.forEach(function (p) { list.push(Object.assign({ id: p.id, name: p.name, c: p.c }, p.skin)); });
     return list;
 }
@@ -152,7 +153,7 @@ function onMessage(client, msg) {
         var jr = _rooms[String(msg.code || '')]; if (!jr) return send(client, { t: 'err', err: 'الروم انقفل', step: 'code' });
         var name = cleanName(msg.name), c = String(msg.c || '');
         if (!name) return send(client, { t: 'err', err: 'اكتب اسمك' });
-        if (jr.players.length + 1 >= jr.settings.maxPlayers) return send(client, { t: 'err', err: 'الروم ممتلئ' });
+        if (jr.players.length >= jr.settings.maxPlayers) return send(client, { t: 'err', err: 'الروم ممتلئ' });
         if (name === 'المذيع' || jr.players.some(function (p) { return p.name === name; })) return send(client, { t: 'err', err: 'الاسم مستخدم، اختر اسم ثاني' });
         if (COLORS.indexOf(c) < 0 || jr.players.some(function (p) { return p.c === c; })) return send(client, { t: 'err', err: 'اللون انأخذ، اختر لون ثاني', room: publicRoom(jr) });
         var p = { id: 'p' + rid(5), key: rid(16), name: name, c: c, skin: cleanSkin(msg.skin) };
@@ -199,7 +200,7 @@ function onMessage(client, msg) {
     }
 
     if (!isHost) return;
-    if (t === 'settings') { room.settings = Settings.validate(msg.settings, room.players.length + 1); return broadcastRoom(room); }
+    if (t === 'settings') { room.settings = Settings.validate(msg.settings, room.players.length); return broadcastRoom(room); }
     if (t === 'kick') {
         var kid = String(msg.id || ''); if (kid === 'host') return;
         room.players = room.players.filter(function (q) { return q.id !== kid; });
@@ -210,7 +211,7 @@ function onMessage(client, msg) {
     if (t === 'endStage') { if (room.game) room.game.endStage(); return;
     }
     if (t === 'start' || t === 'again') {
-        var C = room.settings, total = room.players.length + 1;
+        var C = room.settings, total = room.players.length; // المذيع ما ينحسب لاعب
         if (t === 'start' && !room.started && (C.startRule === 'الروم ممتلئ' ? total < C.maxPlayers : total < C.minPlayers)) return send(client, { t: 'err', err: 'عدد اللاعبين ما يكفي' });
         return startGame(room);
     }
