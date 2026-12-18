@@ -27,7 +27,9 @@
 'use strict';
 
 var REVEAL_MS = 8000;
-var VERDICT_MS = 16000;   // وقت كافي للمشاهدين يقرون لوحة «نتيجة التصويت» (مين صوّت لمين)
+var VERDICT_MS = 16000;   // ما أحد طلع (تعادل/تخطي): وقت كافي للمشاهدين يقرون لوحة «نتيجة التصويت» (مين صوّت لمين)
+// فيه مطرود: لوحة النتيجة أول VOTE_SHOW_MS، وبعدها تختفي ويبدأ مشهد القفص (12ث) والساحة واضحة — verdict.showMs للشاشة
+var VOTE_SHOW_MS = 6000, EXILE_SCENE_MS = 12000;
 var CHAT_MAX = 300;
 var DISTRICT_SIZE = 25;
 var Settings = require('./mafia-settings');
@@ -36,7 +38,7 @@ var CARDS = ['recruit', 'shield', 'reveal', 'mislead', 'silence'];
 var CARD_NAMES = { recruit: 'التجنيد', shield: 'الحماية', reveal: 'كشف الهوية', mislead: 'التضليل', silence: 'الإسكات' };
 var ROLE_NAMES = { citizen: 'مواطن', mafia: 'مافيا', disguised: 'متخفي', doctor: 'طبيب', detective: 'محقق' };
 // أطوال لقطات الفجر (لازم تطابق مدد المشاهد في games/mafia/mafia-scene.js)
-var SHOT = { intro: 3000, inspect: 6500, attack: 10000, save: 6000, quiet: 5000, heal: 5500, noheal: 3500, result: 5000 };
+var SHOT = { intro: 3000, inspect: 8000, attack: 10000, save: 6000, quiet: 5000, heal: 5500, noheal: 3500, result: 5000 };
 // لحظة وصول جسم الضحية للأرض داخل لقطة الهجوم (ATK.down بالمشهد) — قبلها يبقى «حي» بحالة البث
 var ATTACK_DOWN_MS = 7900;
 
@@ -157,9 +159,12 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         return turn === 'mafia' ? aliveMafia() : aliveRole(turn);
     }
     function turnExists(turn) { return turn === 'mafia' || (turn === 'doctor' ? S.doctors > 0 : S.detectives > 0); }
+    // وقت واحد لليل كله (nightSec). المباريات المحفوظة قبل التحديث ممكن فيها أوقات الأدوار القديمة
     function turnSec(turn) {
-        if (turn === 'all') return Math.max.apply(null, TURNS.filter(turnExists).map(turnSec));
-        return turn === 'mafia' ? S.mafiaSec : turn === 'doctor' ? S.doctorSec : S.detectiveSec;
+        var old = turn === 'mafia' ? S.mafiaSec : turn === 'doctor' ? S.doctorSec : turn === 'detective' ? S.detectiveSec : null;
+        if (old) return old;
+        if (S.nightSec) return S.nightSec;
+        return Math.max.apply(null, [S.mafiaSec, S.doctorSec, S.detectiveSec, 40].filter(Boolean));
     }
     function startTurn(turn) {
         G.turn = turn;
@@ -338,7 +343,11 @@ function gameApi(G, S, hooks, chatSeq, restored) {
 
         // ---- المحققين: نتائجهم وصلت وقت دورهم (deliverReport) — هنا نحرق التأثيرات اللي انكشفت بس
         aliveRole('detective').forEach(function (d) { deliverReport(d); });   // احتياط (لو دورهم ما مرّ)
-        var inspectShot = G.players.some(function (p) { return p.role === 'detective' && N.actions[p.id] && N.actions[p.id] !== 'skip'; });
+        // لقطة تحقيق لكل محقق فحص الليلة، بنتيجته (ختم «بريء» أو «مافيا» على البث) — بدون مين المفحوص
+        var inspects = aliveRole('detective').map(function (d) {
+            var r = N.actions[d.id] && N.actions[d.id] !== 'skip' && d.inspections.filter(function (x) { return x.round === G.round && !x.by; }).pop();
+            return r ? r.res : null;
+        }).filter(Boolean);
         G.effects = G.effects.filter(function (e) { return N.triggered.indexOf(e) < 0 && e.expires > G.round; });
 
         // ---- عملية المافيا
@@ -367,8 +376,10 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         var seq = [], at = 0;
         function shot(k, extra) { seq.push(Object.assign({ k: k, at: at, dur: SHOT[k] }, extra || {})); at += SHOT[k]; }
         shot('intro');
-        if (inspectShot) shot('inspect');   // المشتبه ما ينكشف على البث
-        if (op && op.op === 'kill') {
+        inspects.forEach(function (res) { shot('inspect', { res: res }); });   // المشتبه ما ينكشف على البث، النتيجة بس
+        if (op && op.op === 'kill' && S.hideAttack) {
+            // «إخفاء مشهد المافيا»: بدون مشهد السوق — الصبح (result) يعلن مين مات ومين نجا
+        } else if (op && op.op === 'kill') {
             // لقطة هجوم وحدة: الهدف يمشي بالسوق والمافيا وراه — ولو هدفين (target2) يمشون الاثنين ووراهم مافيا ثاني.
             // بعدها لقطة إنقاذ وحدة لو أحد انحمى: طبيب لكل واحد انحمى (rescue)، واللي ما انحمى يبقى طايح
             var a = killTargets[0], b = killTargets[1] || null, rescue = saveds.map(function (t) { return t.id; });
@@ -379,7 +390,9 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         var ids = function (l) { return l.map(function (t) { return t.id; }); };
         var guarded = Object.keys(protectedIds).map(P).filter(function (p) { return p && saveds.indexOf(p) < 0; });
         // الطبيب: لو حمى أحد (وما صار إنقاذ) مشهد علاج ويطلع اسم اللي انحمى، ولو ما اختار أحد نوضّح هالشي
-        if (S.doctors > 0 && !saveds.length) shot(guarded.length ? 'heal' : 'noheal', guarded.length ? { protect: ids(guarded) } : null);
+        // بدون مشهد السوق: اللي أنقذه الطبيب من الهجوم يطلع بمشهد العيادة بداله
+        var healed = S.hideAttack ? saveds.concat(guarded) : guarded;
+        if (S.doctors > 0 && (!saveds.length || S.hideAttack)) shot(healed.length ? 'heal' : 'noheal', healed.length ? { protect: ids(healed) } : null);
         // victim/saved = أول واحد (للتوافق مع الشاشات القديمة)، victims/saveds = القائمة كاملة، guarded = انحمى بدون هجوم
         shot('result', { victim: victims[0] ? victims[0].id : null, saved: saveds[0] ? saveds[0].id : null, victims: ids(victims), saveds: ids(saveds), guarded: ids(guarded), recruited: !!recruited });
 
@@ -430,7 +443,7 @@ function gameApi(G, S, hooks, chatSeq, restored) {
         Object.keys(tally).forEach(function (t) { if (tally[t] > best) { best = tally[t]; top = [t]; } else if (tally[t] === best) top.push(t); });
         var skipWon = top.length === 1 && top[0] === 'skip';
         var out = top.length === 1 && !skipWon ? P(top[0]) : null;
-        G.verdict = { id: out ? out.id : null, tie: top.length > 1, skip: skipWon, tally: tally, team: out ? out.faction : null, votes: best };
+        G.verdict = { id: out ? out.id : null, tie: top.length > 1, skip: skipWon, tally: tally, team: out ? out.faction : null, votes: best, showMs: out ? VOTE_SHOW_MS : 0 };
         if (out) {
             out.alive = false; out.diedRound = G.round; out.cause = 'vote';
             G.lastExile = { round: G.round, id: out.id, team: out.faction, role: S.fullReveal ? out.role : null };
@@ -444,7 +457,7 @@ function gameApi(G, S, hooks, chatSeq, restored) {
             var l = groups[k]; return (k === 'skip' ? '⏭️ تخطي' : P(k).name) + ' (' + l.length + '): ' + l.slice(0, 12).join('، ') + (l.length > 12 ? ' +' + (l.length - 12) : '');
         }).join('\n'));
         G.silenced = [];
-        go('verdict', VERDICT_MS);
+        go('verdict', out ? VOTE_SHOW_MS + EXILE_SCENE_MS : VERDICT_MS);
     }
 
     function afterVerdict() { var w = winner(); if (w) return finish(w); startNight(); }
@@ -573,8 +586,10 @@ function gameApi(G, S, hooks, chatSeq, restored) {
     function hiddenDeath(p) {
         if (G.phase !== 'dawn' || p.cause !== 'mafia' || p.diedRound !== G.round) return false;
         var atk = G.seq.find(function (s) { return s.k === 'attack'; });
+        // بدون مشهد السوق («إخفاء مشهد المافيا»): يطيح مع لقطة الصبح
+        if (!atk) { var res = G.seq.find(function (s) { return s.k === 'result'; }); return !res || Date.now() < G.phaseAt + res.at; }
         // الهدف الثاني يطيح بعد الأول بشوي (PAIR_DU بالمشهد)
-        return !atk || Date.now() < G.phaseAt + atk.at + ATTACK_DOWN_MS + (atk.target2 === p.id ? 400 : 0);
+        return Date.now() < G.phaseAt + atk.at + ATTACK_DOWN_MS + (atk.target2 === p.id ? 400 : 0);
     }
 
     /** وش ينكشف عن لاعب ميت للكل: الدور كامل (fullReveal) أو الفريق للمطرود بالتصويت (القواعد). */
@@ -656,4 +671,4 @@ function gameApi(G, S, hooks, chatSeq, restored) {
     return { G: G, tick: tick, act: act, endStage: endStage, remove: remove, view: view, serialize: serialize, _available: available };
 }
 
-module.exports = { createGame: createGame, SHOT: SHOT, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, CARDS: CARDS, CARD_NAMES: CARD_NAMES, ROLE_NAMES: ROLE_NAMES, DISTRICT_SIZE: DISTRICT_SIZE };
+module.exports = { createGame: createGame, SHOT: SHOT, REVEAL_MS: REVEAL_MS, VERDICT_MS: VERDICT_MS, VOTE_SHOW_MS: VOTE_SHOW_MS, EXILE_SCENE_MS: EXILE_SCENE_MS, CARDS: CARDS, CARD_NAMES: CARD_NAMES, ROLE_NAMES: ROLE_NAMES, DISTRICT_SIZE: DISTRICT_SIZE };

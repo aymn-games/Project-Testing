@@ -737,9 +737,12 @@ export function createStage(container, getFrame, opts) {
     function pull(r, h) { const extra = Math.max(0, outerR - 7.2); return [Math.max(r, outerR + 7) * 1.6, (h + extra * 1.1) * 1.65]; }   // الكاميرا أبعد وأعلى عشان كل اللاعبين يبانون بالبث
     // الكاميرا الأساسية ثابتة قدّام الساحة (ما تلف): تشوف القوس كامل ووجيه اللاعبين والنار بالنص.
     // lookUp = ترفع النظر (الألعاب النارية). بالرومات الكبيرة ترجع لورا وتطلع فوق
+    // camFar: نسخة ألعاب أيمن الكاميرا أبعد شوي (كل اللاعبين واضحين بالبث) — نظام القرية على حاله
+    let camFar = 1;
     function frontCam(lookUp) {
         const R = Math.max(outerR, ROW1_R), big = Math.max(0, outerR - ROW2_R);
-        return [0, 5.2 + R * 0.62 + big * 0.9, 6 + R * 1.25 + big * 1.1, 0, 1.2 + (lookUp || 0), -R * 0.45];
+        const ly = 1.2 + (lookUp || 0), lz = -R * 0.45, y = 5.2 + R * 0.62 + big * 0.9, z = 6 + R * 1.25 + big * 1.1;
+        return [0, ly + (y - ly) * camFar, lz + (z - lz) * camFar, 0, ly, lz];
     }
     function front(lookUp) { setCam.apply(null, frontCam(lookUp)); }
     let verdictLook = null;
@@ -799,9 +802,12 @@ export function createStage(container, getFrame, opts) {
         const plist = G ? G.players.slice().sort((a, b) => a.seat - b.seat) : lobbyPlayers;
         syncPlayers(plist, G);
         const phase = G ? G.phase : 'lobby';
+        const classic = !!G && G.system !== 'village';
+        camFar = classic ? 1.2 : 1;
         const sh = currentShot(G, now);
         // لقطات السوق بعدسة أعرض (الشخصيات أصغر بالشاشة) بدل ما نرجّع الكاميرا لورا وتدخل بالبسطات
-        const wantFov = sh && (sh.s.k === 'attack' || sh.s.k === 'save') ? 56 : 42;
+        // نسخة ألعاب أيمن: عدسة أوسع بالسوق عشان يبان الكل (الضحية والمافيا والطبيب) بكل لقطة
+        const wantFov = sh && (sh.s.k === 'attack' || sh.s.k === 'save') ? (classic ? 60 : 56) : 42;
         if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
         // السوق وغرفة التحقيق ما ينرسمون إلا بلقطاتهم، واللاعبين بالساحة يختفون وقتها (أداء)
         market.visible = !!(sh && (sh.s.k === 'attack' || sh.s.k === 'save'));
@@ -872,7 +878,7 @@ export function createStage(container, getFrame, opts) {
             setGrey(c, !alive ? 0.85 : fallK * 0.3);
             // اللافتات
             let revealDead = !alive;
-            const hideRoleNow = phase === 'verdict' && G.verdict && G.verdict.id === id && now - G.phaseAt < (G.system === 'village' ? VILLAGE_REVEAL : 4200);
+            const hideRoleNow = phase === 'verdict' && G.verdict && G.verdict.id === id && now - G.phaseAt < (G.system === 'village' ? VILLAGE_REVEAL : 4200 + (G.verdict.showMs || 0));
             const shown = (revealDead || phase === 'over') && !hideRoleNow, isVerdict = phase === 'verdict' && G.verdict && G.verdict.id === id;
             v.tag.visible = !v.lite || isVerdict;   // الحلقات البعيدة بدون أسماء (إلا المطرود وقت مشهده)
             if (v.tag.visible) drawTag(v.tag, { photo: opts.photoOf ? opts.photoOf(id) : null, name: p.name, num: v.num, dead: revealDead && !isVerdict, role: shown ? p.role : null, team: shown ? p.team : null, ring: speakers[id] ? '#ffd34d' : null });
@@ -883,7 +889,9 @@ export function createStage(container, getFrame, opts) {
             v.bubble.visible = !!(sp && alive && !v.lite && (phase === 'day' || phase === 'vote' || phase === 'lobby'));
             if (v.bubble.visible) { drawBubble(v.bubble, sp.text); v.bubble.position.set(0, 3.9, 0); }
             const n = tally[id] || 0;
-            v.badge.visible = (phase === 'vote' || phase === 'verdict') && n > 0 && alive;
+            // عدد الأصوات فوق الرؤوس يختفي أول ما يبدأ مشهد الطرد (بعد لوحة النتيجة) — المشهد واضح بدون شي يغطيه
+            const exileOn = phase === 'verdict' && G.verdict && G.verdict.id && G.verdict.showMs && now - G.phaseAt >= G.verdict.showMs;
+            v.badge.visible = (phase === 'vote' || (phase === 'verdict' && !exileOn)) && n > 0 && alive;
             if (v.badge.visible) { drawBadge(v.badge, String(n), '#e2483d'); v.badge.position.set(0, v.bubble.visible ? 5.1 : 3.2, 0); }
             // دخول لاعب جديد باللوبي: يطلع من الأرض
             v.group.visible = !away;
@@ -1067,6 +1075,16 @@ export function createStage(container, getFrame, opts) {
                         cam = shotCam([6.6 + k * 0.6, 2.9 + k * 0.3, 2.6], [-2.4, 0.4, -1.6], 0.02);
                     }
                     if (pair) cam = fit(cam, -PAIR_DZ / 2, 1.35);
+                    if (classic) {
+                        // نسخة ألعاب أيمن: كرين عالي داخل الشارع (فوق المظلات وقبل الدكاكين القريبة z=5) يتبع الهدف —
+                        // الضحية (أو الاثنين) والمافيا وزقاقهم بنفس الإطار طول المشهد
+                        const lx = Math.max(-5, Math.min(0, vx)), zm = pair ? Z - PAIR_DZ / 2 : Z;
+                        const push = ease(span(u, ATK.close, ATK.strike)) * (1 - ease(span(u, ATK.flee, ATK.gone)));   // يقرب شوي وقت الطعنة
+                        const after = ease(span(u, ATK.flee, s.dur));   // بعد الهروب: الإطار ينزل على الطايح والمافيا يختفي بالزقاق
+                        const c0 = [lx + lerp(4.6, 3.6, push), lerp(6.6, 5.4, push), 2.8], l0 = [lx - 1.2, 0.6, zm - lerp(2.6, 1.6, push)];
+                        const c1 = [5.4, 7.2, 2.6], l1 = [-0.6, 0.3, zm + 0.1];   // الطايح بالنص والزقاق فوق يسار
+                        cam = shotCam(c0.map((v, i) => lerp(v, c1[i], after)), l0.map((v, i) => lerp(v, l1[i], after)), 0.015);
+                    }
                 } else {
                     // الإنقاذ: الطبيب يركض بالسوق ← يتزحلق على ركبه جنبه ← هالة خضرا ونبض يرجع ← يقوم
                     // لو هدفين: اللي انحمى يجيه طبيب (ولو الاثنين انحموا يجون طبيبين مع بعض)، واللي ما انحمى يبقى طايح
@@ -1113,6 +1131,10 @@ export function createStage(container, getFrame, opts) {
                         const k = ease(span(u, 4600, s.dur)), zm = Z - PAIR_DZ / 2;
                         cam = shotCam([lerp(4.9, 4.2, k), lerp(2.6, 2.2, k), zm + lerp(1.4, 1.0, k)], [0.3, 0.75, zm], 0.02);   // من آخر الشارع: الأطباء على الجنبين والناجين بالنص
                     } else if (pair) { const zc = saved.length === 1 ? saved[0].z - Z : -PAIR_DZ / 2; cam = fit(cam, zc, saved.length === 1 ? 1.12 : 1.35); }
+                    if (classic) {   // نسخة ألعاب أيمن: كرين عالي من الجهة الثانية — الأطباء جايين ركض من بعيد والمصابين كلهم بالإطار
+                        const zm = pair ? Z - PAIR_DZ / 2 : Z, k = ease(span(u, 0, 2400));
+                        cam = shotCam([lerp(-5, -4.2, k), lerp(6.8, 6, k), 2.8], [lerp(3, 1.6, k), 0.5, zm - 0.8], 0.012);
+                    }
                 }
             } else if (s.k === 'heal') {
                 // العيادة: الطبيب يدخل ← يوقف جنب السرير ← هالة خضرا والنبض يقوى ← المريض يقعد (مجهول بدون اسم)
@@ -1269,9 +1291,13 @@ export function createStage(container, getFrame, opts) {
                 const close = [1.6, 2.0, FZ + 6.2, 0.15, 0.72, FZ];
                 const k1 = ease(span(u, W0, W0 + 1600)), k2 = ease(span(u, W1 - 700, W1 + 600)), k3 = ease(span(u, FADE1, FADE1 + 1300));
                 cam = wide.map((w, i) => lerp(lerp(lerp(w, follow[i], k1), close[i], k2), w, k3));
+            } else if (V && V.id && chars.get(V.id) && now - G.phaseAt < (V.showMs || 0)) {
+                // لوحة نتيجة التصويت على الشاشة (showMs): الساحة ثابتة، والمشهد يبدأ بعد ما تختفي
+                const v = chars.get(V.id); v.c.root.visible = true; v.c.root.rotation.z = 0; v.c.root.position.set(0, 0, 0); setGrey(v.c, 0);
+                front();
             } else if (V && V.id && chars.get(V.id)) {
-                // الطرد (12ث): كشاف ← القفص ينزل من السما ← ارتطام وغبار ← كشف الفريق ← القفص يرتفع بالسلسلة ← لقطة واسعة
-                const v = chars.get(V.id), u = now - G.phaseAt, p = seatWorld(v, tmp), dir = tmp2.copy(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
+                // الطرد (12ث، بعد لوحة النتيجة showMs): كشاف ← القفص ينزل من السما ← ارتطام وغبار ← كشف الفريق ← القفص يرتفع بالسلسلة ← لقطة واسعة
+                const v = chars.get(V.id), u = now - G.phaseAt - (V.showMs || 0), p = seatWorld(v, tmp), dir = tmp2.copy(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
                 const hh2 = (amp) => [Math.sin(u / 310) * amp, Math.sin(u / 260) * amp * 0.7, Math.cos(u / 230) * amp * 0.5];
                 const at = (c, l, amp) => { const h = hh2(amp == null ? 0.02 : amp); return [c.x + h[0], c.y + h[1], c.z + h[2], l.x, l.y, l.z]; };
                 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1298,7 +1324,11 @@ export function createStage(container, getFrame, opts) {
                 const base = p.clone().addScaledVector(dir, -Math.min(4.2, v.seat.r - 0.8)).addScaledVector(side, 2.4);
                 const push = ease(span(u, 2700, 5400)) * 0.6;
                 const settle = ease(span(u, 8400, 11000));   // بعد ما يختفي القفص ترجع الكاميرا للساحة
-                cam = at(base.clone().addScaledVector(dir, push).add(V3(0, 3.4 + lift * 4 * (1 - settle), 0)), V3(p.x, (u < 2700 ? 2.2 : 1.4) + lift * 11 * (1 - settle), p.z), 0);
+                if (classic) {
+                    // نسخة ألعاب أيمن: لقطة واسعة من قدّام الساحة (مثل الكاميرا الأساسية) مايلة على المطرود — القفص والساحة واللاعبين كلهم واضحين
+                    const F = frontCam(), k = 0.3 + push * 0.25 * (1 - settle);
+                    cam = at(V3(lerp(F[0], p.x, k), lerp(F[1], 3.2, k) + lift * 2 * (1 - settle), lerp(F[2], p.z, k)), V3(lerp(F[3], p.x, 0.75), lerp(1.3, 1.6 + lift * 3, 1 - settle), lerp(F[5], p.z, 0.75)), 0.01);
+                } else cam = at(base.clone().addScaledVector(dir, push).add(V3(0, 3.4 + lift * 4 * (1 - settle), 0)), V3(p.x, (u < 2700 ? 2.2 : 1.4) + lift * 11 * (1 - settle), p.z), 0);
             } else if (V) {
                 // تعادل/ما أحد طلع: دوران هادي حول النار
                 runCues('verdict' + G.phaseAt, now - G.phaseAt, [{ t: 300, k: 'tie' }]);
