@@ -1188,6 +1188,14 @@
     .pf-side-item{font-size:calc(15.5px * var(--pf-fs));gap:10px}
     .pf-side-ic{width:30px;height:30px}
   }
+  /* روابط الهيدر (6 روابط مع الاسترداد ومتجر الإطارات) ما تنكسر لسطرين،
+     وبالآيباد الطولي نخفي «الملف الشخصي» جنب الشعار ونضيّق الروابط عشان تكفي بسطر واحد */
+  .pf-nav a,.pf-brand-t{white-space:nowrap}
+  @media (min-width:701px) and (max-width:1099px){
+    .pf-brand-sep,.pf-brand-t{display:none}
+    .pf-nav{gap:2px}
+    .pf-nav a{padding:0 11px}
+  }
 </style>
 </head>
 <body class="pf-loading" data-pf-mode="player">
@@ -1200,6 +1208,8 @@
     <a href="./">الرئيسية</a>
     <a href="games.html">الألعاب</a>
     <a href="./#gallery">التصنيف</a>
+    <a href="redeem.html">استرداد كود</a>
+    <a href="frames.html">متجر الإطارات</a>
     <a href="login.html" class="pf-nav-out" data-logout>تسجيل خروج</a>
   </nav>
   <button type="button" class="pf-burger" id="pfBurger" aria-label="القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
