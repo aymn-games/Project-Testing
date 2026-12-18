@@ -52,7 +52,22 @@
         ['بطاقة فوز متحركة', 'سبايدر يركض حول صورتك وينط فوقها لما تفوز']] }
   ];
 
-  var TABS = [['all', 'الكل'], ['bundles', 'الباكجات'], ['entrances', 'الدخوليات']];
+  // الآيدي المميز — كل فئة منتج بسلة (التسليم «كود آيدي مميز: <الفئة>»، backend/premium-id).
+  // url: رابط المنتج بسلة (فاضي = «قريبًا بالمتجر»)، price بالريال.
+  var PIDS = [
+    { key: '1', tier: 1, name: 'آيدي مميز فردي', title: 'أسطوري', range: ['1', '9'], digits: 'خانة وحدة', ex: '7', hue: 70, url: '', price: 69.97, oldPrice: null,
+      short: 'أندر آيدي بالمنصة: رقم من خانة وحدة، 9 أرقام بس.' },
+    { key: '2', tier: 2, name: 'آيدي مميز ثنائي', title: 'ملكي', range: ['10', '99'], digits: 'خانتين', ex: '77', hue: 300, url: '', price: 49.97, oldPrice: null,
+      short: 'آيدي من خانتين بشارة «ملكي» تلمع وتنبض.' },
+    { key: '3', tier: 3, name: 'آيدي مميز ثلاثي', title: 'ماسي', range: ['100', '999'], digits: 'ثلاث خانات', ex: '777', hue: 220, url: '', price: 33.97, oldPrice: null,
+      short: 'آيدي من ثلاث خانات بشارة «ماسي» اللامعة.' },
+    { key: '4', tier: 4, name: 'آيدي مميز رباعي', title: 'زمردي', range: ['1,000', '9,999'], digits: 'أربع خانات', ex: '7777', hue: 155, url: '', price: 23.97, oldPrice: null,
+      short: 'آيدي من أربع خانات بشارة «زمردي».' },
+    { key: '5', tier: 5, name: 'آيدي مميز خماسي', title: 'فضي', range: ['10,000', '99,999'], digits: 'خمس خانات', ex: '77777', hue: 260, url: '', price: 15.97, oldPrice: null,
+      short: 'آيدي من خمس خانات بدل الآيدي العادي (8 خانات).' }
+  ];
+
+  var TABS = [['all', 'الكل'], ['ids', 'الآيدي المميز'], ['bundles', 'الباكجات'], ['entrances', 'الدخوليات']];
 
   // طرق الدفع بمتجر سلة — الشعارات مرسومة هنا (بدون صور خارجية).
   var PAY = [
@@ -83,9 +98,10 @@
   function oldPrice(p) { return p.oldPrice && (!p.saleEnd || saleOn(p)) ? p.oldPrice : null; }
   function all() {
     return BUNDLES.map(function (b) { return { type: 'bundle', p: b }; })
-      .concat(ENTRANCES.map(function (e) { return { type: 'entrance', p: e }; }));
+      .concat(ENTRANCES.map(function (e) { return { type: 'entrance', p: e }; }))
+      .concat(PIDS.map(function (d) { return { type: 'pid', p: d }; }));
   }
-  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && x.type === 'bundle') || (tab === 'entrances' && x.type === 'entrance'); }
+  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && x.type === 'bundle') || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid'); }
 
   var state = { tab: 'all', color: {} };   // color[key] = مفتاح جاهز أو #rrggbb
   ENTRANCES.forEach(function (e) { state.color[e.key] = e.colors[0]; });
@@ -135,7 +151,24 @@
     return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(p.url) + '" rel="noopener">اشتري الآن</a>';
   }
 
+  function pidCard(p, i) {
+    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="pid" data-key="' + p.key + '">' +
+      '<div class="fs-media fs-media-pid"><img src="assets/store/premium-id-' + p.tier + '.webp" alt="" loading="lazy" decoding="async">' +
+        '<span class="fs-type">آيدي مميز</span></div>' +
+      '<div class="fs-body">' +
+        '<h3 class="fs-title">' + esc(p.name) + '</h3>' +
+        '<p class="fs-desc">' + esc(p.short) + '</p>' +
+        '<div class="fs-chips"><span class="fs-chip">من <b>' + esc(p.range[0]) + '</b> إلى <b>' + esc(p.range[1]) + '</b></span><span class="fs-chip">' + esc(p.title) + '</span></div>' +
+      '</div>' +
+      '<div class="fs-foot">' +
+        '<div class="fs-prices">' + priceHtml(p) + '</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="pid:' + p.key + '">التفاصيل</button>' +
+      '</div>' +
+    '</article>';
+  }
+
   function card(x, i) {
+    if (x.type === 'pid') return pidCard(x.p, i);
     var p = x.p, ent = x.type === 'entrance';
     var chips = ent ? '' : '<span class="fs-chip">' + IC.gift + p.items.length + ' قطع بكود واحد</span>';
     return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="' + x.type + '" data-key="' + p.key + '">' +
@@ -235,16 +268,39 @@
       '</div>';
   }
 
+  function pidSheet(d) {
+    return '<div class="fs-sh-gal"><div class="pd-main"><img src="assets/store/premium-id-' + d.tier + '.webp" alt="' + esc(d.name) + '"></div></div>' +
+      '<div class="fs-sh-info">' +
+        '<span class="fs-type fs-type-in">آيدي مميز</span>' +
+        '<h2 class="fs-sh-title" id="fs-sheet-title">' + esc(d.name) + ' — ' + esc(d.title) + '</h2>' +
+        '<p class="fs-sh-sub">' + esc(d.short) + '</p>' +
+        '<div class="fs-sh-buy"><div class="fs-prices">' + priceHtml(d) + '</div>' + buyBtn(d, true) + '</div>' +
+        '<h3 class="fs-h">المميزات</h3>' +
+        '<ul class="fs-list fs-list-plain">' +
+          '<li>تختار رقمك بنفسك من <b>' + esc(d.range[0]) + '</b> إلى <b>' + esc(d.range[1]) + '</b> (' + esc(d.digits) + ')، مثل <b dir="ltr">#' + esc(d.ex) + '</b>.</li>' +
+          '<li>يطلع آيديك بشارة «' + esc(d.title) + '» اللامعة بالبروفايل والتوب وبطاقات البث.</li>' +
+          '<li>ما يتغيّر شي من حسابك: نقاطك ومقتنياتك وألقاب التوب تبقى زي ما هي.</li></ul>' +
+        '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
+        '<ol class="fs-steps">' +
+          '<li>بعد الدفع يوصلك كود الآيدي <b dir="ltr">PID-XXXX-XXXX</b></li>' +
+          '<li>سجّل دخولك في الموقع أو أنشئ حساب جديد</li>' +
+          '<li>افتح <a href="redeem.html">استرداد كود</a> والصق الكود</li>' +
+          '<li>اكتب الرقم اللي تبيه واضغط «ابحث عن التوفر». لو مأخوذ يقترح عليك أرقام قريبة</li>' +
+          '<li>اضغط «خذ الآيدي» وأكّد، ويصير آيديك على طول</li></ol>' +
+        '<p class="fs-note">الكود لفئة ' + esc(d.digits) + ' بس، ويُستخدم مرة وحدة. أخذ الآيدي نهائي، فتأكد من الرقم قبل ما تأكّد.</p>' +
+      '</div>';
+  }
+
   var open = null, lastFocus = null, timerIv = null;
   function openSheet(type, key) {
-    var p = (type === 'bundle' ? BUNDLES : ENTRANCES).filter(function (x) { return x.key === key; })[0];
+    var p = (type === 'bundle' ? BUNDLES : type === 'pid' ? PIDS : ENTRANCES).filter(function (x) { return x.key === key; })[0];
     if (!p) return;
     open = { type: type, key: key };
     lastFocus = document.activeElement;
     var sh = $('#fs-sheet'), inner = $('#fs-sheet-in');
     inner.className = 'fs-sheet-in fs-sh-' + type;
     inner.style.setProperty('--hue', p.hue);
-    inner.innerHTML = type === 'bundle' ? bundleSheet(p) : entranceSheet(p);
+    inner.innerHTML = type === 'bundle' ? bundleSheet(p) : type === 'pid' ? pidSheet(p) : entranceSheet(p);
     sh.hidden = false;
     document.documentElement.classList.add('fs-lock');
     requestAnimationFrame(function () { sh.classList.add('show'); });
