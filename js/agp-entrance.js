@@ -551,8 +551,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return o;
     }
 
+    // الصفحات اللي تكبّر نفسها بـ body{zoom} على الشاشات الكبيرة (المتجر والرئيسية):
+    // الدخولية داخل body فتتكبّر معها، فنقسم على التكبير عشان ما تتكبّر مرتين.
+    function pageZoom() {
+        var z = 1;
+        [document.documentElement, document.body].forEach(function (el) {
+            if (!el) return;
+            var v = parseFloat(getComputedStyle(el).zoom);
+            if (v > 0 && isFinite(v)) z *= v;
+        });
+        return z;
+    }
+
     function fit(o) {
-        var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720) / pageZoom();
         o.stage.style.transform = 'scale(' + s + ')';
     }
 
