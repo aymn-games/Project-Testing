@@ -161,5 +161,33 @@
 }
 
 /* زر الدفع السريع من سلة: يرسمه سكربت سلة نفسه */
-.fs-salla{flex:1;min-width:0;display:flex;justify-content:flex-end}
-.fs-salla salla-mini-checkout-widget{display:block;width:100%;max-width:320px}
+
+/* ---------- تجربة قطع الباكج (فوق نافذة التفاصيل) ---------- */
+.fs-try{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .2s}
+.fs-try.show{opacity:1}
+.fs-try[hidden]{display:none}
+.fs-try-box{position:relative;width:min(720px,100%);max-height:min(94vh,100%);overflow:auto;overscroll-behavior:contain;padding:var(--s5);border-radius:26px;background:radial-gradient(120% 70% at 50% 0%,rgba(227,38,60,.16),transparent 60%),linear-gradient(180deg,#16112a,#0c0916);border:1px solid var(--line-2);box-shadow:0 40px 80px -30px rgba(0,0,0,.9);transform:translateY(16px);transition:transform .25s}
+.fs-try.show .fs-try-box{transform:none}
+.fs-try-box .fs-x{position:absolute;top:12px;left:12px;margin:0}
+.fs-try-title{margin:0 0 6px;padding-inline-end:52px;font:800 1.35rem var(--f-display);color:#fff}
+.fs-try-sub{margin:0 0 var(--s4);color:var(--text-2);font-size:.92rem;line-height:1.7}
+.fs-try-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s4)}
+.fs-try-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px;padding:var(--s4) 8px;border-radius:20px;overflow:hidden;background:radial-gradient(80% 60% at 50% 50%,rgba(255,255,255,.05),transparent 70%),#07050d;border:1px solid rgba(255,255,255,.07)}
+.fs-try-lbl{align-self:stretch;text-align:center;color:var(--text-2);font-size:.8rem}
+.fs-try-full{width:min(520px,100%)}
+.fs-try-lobby{display:flex;justify-content:center}
+.fs-try-card{width:min(560px,100%)}
+.fs-try-win{width:min(220px,46%);margin:24px 0}
+.fs-try-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:var(--s3)}
+.fs-try-cap{color:var(--text-2);font-size:.86rem;line-height:1.6}
+.fs-try-foot .btn{flex:none}
+.fs-h-sub{margin-inline-start:10px;font:600 .78rem var(--f-ui,var(--f-display));color:var(--text-2)}
+.pd-list li.pd-li-try{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.pd-li-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fs-try-btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;cursor:pointer;font:700 .85rem var(--f-ui,var(--f-display));color:#1a0f33;background:linear-gradient(180deg,#fff,#ffd9de);border:0;box-shadow:0 3px 0 #b3394a;transition:transform .15s}
+.fs-try-btn svg{width:14px;height:14px}
+.fs-try-btn:hover{transform:translateY(-2px)}
+.fs-try-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b3394a}
+.fs-try-btn:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+@media (max-width:600px){.fs-try{padding:8px;place-items:end center}.fs-try-box{padding:var(--s4);border-radius:24px 24px 18px 18px}.fs-try-stage{min-height:260px}.fs-try-foot{flex-direction:column;align-items:stretch}}
+@media (prefers-reduced-motion:reduce){.fs-try,.fs-try-box,.fs-try-btn{transition:none}}
