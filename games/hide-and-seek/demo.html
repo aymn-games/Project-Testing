@@ -104,6 +104,9 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .empty{height:100%;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:var(--t3);font:500 14px var(--f);text-align:center;padding:20px}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .pchip{display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);animation:rise .4s cubic-bezier(.2,1.3,.4,1) both}
+.avs{display:flex;direction:ltr;justify-content:center}
+.avs .av+.av{margin-left:-14%}
+.av.more{background:#3a2a5e;font-size:.8em}
 .pchip .nm{flex:1;min-width:0;font:600 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pchip .x{width:30px;height:30px;border:0;background:transparent;color:#fca5a5;display:grid;place-items:center;opacity:.75}
 .av{flex-shrink:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--f);color:#fff;border:1.5px solid rgba(255,255,255,.35)}
@@ -195,7 +198,7 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .box.shake{animation:shake .4s}
 .box.open .lid{animation:lidOff .75s cubic-bezier(.3,.7,.3,1) forwards}
 @keyframes lidOff{0%{transform:none}35%{transform:translate(-8%,-170%) rotate(-30deg)}100%{transform:translate(-55%,-150%) rotate(-19deg);opacity:.32}}
-.box .tag{position:absolute;top:calc(100% + 8px);left:0;right:0;font:700 clamp(12px,1.2vw,16px) var(--f);opacity:0;transition:opacity .3s}
+.box .tag{position:absolute;top:calc(100% + 8px);left:-30%;right:-30%;line-height:1.35;font:700 clamp(12px,1.2vw,16px) var(--f);opacity:0;transition:opacity .3s}
 .box.miss .body{filter:brightness(.72) saturate(.8)}
 .box.miss .tag{opacity:1;color:var(--t3)}
 .box.hit .body{background:linear-gradient(180deg,#ff9fb1,#e0566f 60%,#b83250);border-color:#ffc2cd;box-shadow:0 0 34px rgba(248,113,113,.6),inset 0 calc(var(--bw)*-.06) 0 rgba(0,0,0,.25)}
@@ -354,6 +357,13 @@ var NAMES = ['سعود','نورة','فهد','ريم','خالد','سارة','عب
 var botN = 0;
 function hue(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return Math.round((h * 137.508) % 360); }
 function avatar(p) { var h = hue(p.id); return '<span class="av" style="background:linear-gradient(135deg,hsl(' + h + ' 65% 58%),hsl(' + ((h + 40) % 360) + ' 60% 38%))">' + esc(p.name.charAt(0)) + '</span>'; }
+function avatars(list, max) {
+  max = max || 3;
+  var h = list.slice(0, max).map(avatar).join('');
+  if (list.length > max) h += '<span class="av more">+' + (list.length - max) + '</span>';
+  return '<span class="avs">' + h + '</span>';
+}
+function whoLabel(list) { return list.length === 1 ? esc(list[0].name) : list.length + ' لاعبين'; }
 function byId(id) { for (var i = 0; i < S.players.length; i++) if (S.players[i].id === id) return S.players[i]; return null; }
 function alive() { return S.players.filter(function (p) { return p.alive; }); }
 function mkBot(follower) {
@@ -379,8 +389,8 @@ function handleComment(user, text) {
     if (!p || !p.alive || p.spot) return;              // مو لاعب، أو مقصى، أو مختبئ أصلاً
     var n = +m[1];
     if (n < 1 || n > cfg.spots) return;
-    if (S.occ[n]) { feed(p.name + ': المخبأ مو متاح، جرّب رقم ثاني', 'bad'); return; } // بدون ذكر الرقم
-    S.occ[n] = p.id; p.spot = n;
+    // أكثر من لاعب يقدر يتخبى بنفس المخبأ، والكشف يطلّعهم كلهم
+    (S.occ[n] = S.occ[n] || []).push(p.id); p.spot = n;
     feed('✓ ' + p.name + ' اختبأ', 'ok');
     sfx('hide');
     renderTop();
@@ -612,9 +622,9 @@ function renderBoard() {
     t.classList.toggle('open', !!S.opened[n] && !fid);
     t.classList.toggle('found', !!fid);
     var who = t.querySelector('.who');
-    if (fid) { var p = byId(fid); if (p && !who.innerHTML) who.innerHTML = avatar(p) + '<em>' + esc(p.name) + '</em>'; }
+    if (fid) { var fl = fid.map(byId); if (!who.innerHTML) who.innerHTML = avatars(fl, 2) + '<em>' + whoLabel(fl) + '</em>'; }
     else who.innerHTML = '';
-    var pk = t.querySelector('.pk'), show = S.peek && S.occ[n] && !S.opened[n] && !fid && byId(S.occ[n]).alive;
+    var pk = t.querySelector('.pk'), show = S.peek && S.occ[n] && !S.opened[n] && !fid && S.occ[n].some(function (id) { return byId(id).alive; });
     if (show && !pk) { pk = document.createElement('i'); pk.className = 'pk'; t.appendChild(pk); }
     else if (!show && pk) pk.remove();
   }
@@ -630,7 +640,7 @@ function _renderTop() {
     var pct = cfg.hideSec ? S.hideLeft / cfg.hideSec : 0, C = 2 * Math.PI * 38;
     top.innerHTML =
       '<div class="trow">' +
-        '<div class="tmain"><div class="ticon">' + IC.eyeOff + '</div><div class="ttext">' + chip + '<h2>اكتب رقم مخبئك في الشات</h2><p>لكل مخبأ لاعب واحد، والأسبق يحجزه · لا أحد يرى اختيارك</p></div></div>' +
+        '<div class="tmain"><div class="ticon">' + IC.eyeOff + '</div><div class="ttext">' + chip + '<h2>اكتب رقم مخبئك في الشات</h2><p>اكتب أي رقم، وأكثر من لاعب يقدر يتخبى بنفس المخبأ · لا أحد يرى اختيارك</p></div></div>' +
         '<div class="timer"><div class="ring' + (S.hideLeft <= 5 ? ' low' : '') + '"><svg viewBox="0 0 88 88" width="88" height="88"><circle cx="44" cy="44" r="38" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="44" cy="44" r="38" fill="none" stroke="' + (S.hideLeft <= 5 ? '#f87171' : 'url(#rg)') + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)) + '" style="transition:stroke-dashoffset 1s linear"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8d8a6"/><stop offset="1" stop-color="#b28cf5"/></linearGradient></defs></svg><div class="v"><b>' + S.hideLeft + '</b><span>ثانية</span></div></div>' +
           '<div class="prog"><div><b>' + hc + '</b> من ' + al.length + ' اختبأوا</div><div class="bar"><i style="width:' + (al.length ? hc / al.length * 100 : 0) + '%"></i></div></div></div>' +
         '<button class="abtn" data-act="endHide">' + IC.stop + 'إنهاء وقت الاختباء</button>' +
@@ -643,7 +653,7 @@ function _renderTop() {
     var rv = S.phase === 'reveal';
     var h2 = rv ? 'جاري الكشف…' : S.phase === 'pick' ? 'اختر أداة البحث' : 'أين يختبئون؟';
     var sub = rv ? t.name + ' يضوي على المخابئ…' : S.phase === 'pick'
-      ? 'المختبئون ' + al.length + ' · المخابئ المشغولة ' + hc + ' · المخابئ المغلقة ' + closed
+      ? 'المختبئون ' + al.length + ' · المخابئ المشغولة ' + Object.keys(S.occ).length + ' · المخابئ المغلقة ' + closed
       : (S.aim ? 'اضغط مخبأ ثاني لتغيير المكان، أو اكشف الحين' : 'اضغط مخبأ لمعاينة ما يكشفه ' + t.name);
     var aimTxt = !S.aim ? 'اختر مخبأ من الشبكة' : (S.tool === 'flash' ? 'اكشف المخبأ ' + S.aim : 'اكشف حول المخبأ ' + S.aim);
     top.innerHTML =
@@ -694,10 +704,11 @@ function reveal() {
   S.phase = 'reveal'; renderTop(); renderBoard();
   // نحسب النتيجة الحين، ونعرضها بالمشهد صندوق صندوق
   var res = cells.map(function (n) {
-    var pid = S.occ[n], p = pid && byId(pid), hit = !!(p && p.alive && !S.found[n]);
-    if (hit) { S.found[n] = p.id; p.alive = false; p.outRound = S.round; hits.push(p); S.roundOut.push(p.id); }
+    var inside = (S.occ[n] || []).map(byId).filter(function (p) { return p && p.alive; });
+    inside.forEach(function (p) { p.alive = false; p.outRound = S.round; hits.push(p); S.roundOut.push(p.id); });
+    if (inside.length) S.found[n] = (S.found[n] || []).concat(inside.map(function (p) { return p.id; }));
     else if (!S.found[n]) S.opened[n] = 1;
-    return { n: n, p: hit ? p : null };
+    return { n: n, ps: inside };
   });
   S.lastHits = hits; S.lastCells = cells;
   // ومضة على المخابئ المختارة قبل المشهد
@@ -713,7 +724,7 @@ function openScene(res, tool) {
     '<p class="ssub" id="scS">' + TOOLS[tool].name + ' يكشف ' + (res.length === 1 ? 'مخبأ واحد' : res.length + ' مخابئ') + '</p>' +
     '<div class="boxes">' + res.map(function (r) {
       return '<div class="box" id="bx' + r.n + '"><div class="lid"></div><div class="body">' + r.n + '</div>' +
-        (r.p ? '<div class="pop">' + avatar(r.p) + '</div><div class="tag">' + esc(r.p.name) + '</div>' : '<div class="tag">فارغ</div>') + '</div>';
+        (r.ps.length ? '<div class="pop">' + avatars(r.ps, 3) + '</div><div class="tag">' + (r.ps.length === 1 ? esc(r.ps[0].name) : r.ps.map(function (p) { return esc(p.name); }).join('، ')) + '</div>' : '<div class="tag">فارغ</div>') + '</div>';
     }).join('') + '</div>' +
     '<p class="ssum late" id="scSum"></p><div class="sbtns late" id="scBtns"></div>');
   var per = res.length > 3 ? 430 : 700;
@@ -721,7 +732,7 @@ function openScene(res, tool) {
     setTimeout(function () {
       var b = $('#bx' + r.n); if (!b) return;
       b.classList.add('shake'); sfx('tap');
-      setTimeout(function () { b.classList.remove('shake'); b.classList.add('open', r.p ? 'hit' : 'miss'); sfx(r.p ? 'found' : 'empty'); }, 360);
+      setTimeout(function () { b.classList.remove('shake'); b.classList.add('open', r.ps.length ? 'hit' : 'miss'); sfx(r.ps.length ? 'found' : 'empty'); }, 360);
     }, 500 + k * per);
   });
   setTimeout(function () { revealDone(res); }, 500 + res.length * per + 700);
@@ -830,7 +841,7 @@ function renderDemo() {
         '<button class="db" data-act="dHide1">لاعب يختبئ</button>' +
         '<button class="db" data-act="dHideAll">الكل يختبئ</button>' +
         '<button class="db" data-act="dHideMost">الكل إلا واحد</button>' +
-        '<button class="db" data-act="dClash">تعليق على مخبأ محجوز</button></div>' +
+        '<button class="db" data-act="dClash">لاعب يتخبى مع غيره</button></div>' +
         '<div class="dlabel">تعليق باسم لاعب</div>' +
         '<div class="dsay"><select id="dWho">' + al.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.spot ? ' ✓' : '') + '</option>'; }).join('') + '</select><input id="dTxt" inputmode="numeric" placeholder="رقم المخبأ"><button class="db" data-act="dSay">↵</button></div>' +
         '<div class="dnote">باقي ' + notHid.length + ' ما اختبأوا.</div>';
@@ -846,8 +857,7 @@ function renderDemo() {
   d.innerHTML = '<div class="dhead"><span>🧪 لوحة التجربة</span><button data-act="dMin">' + (demoMin ? 'فتح' : 'تصغير') + '</button></div><div class="dbody">' + b + '</div>';
 }
 function randFree() {
-  var free = []; for (var i = 1; i <= cfg.spots; i++) if (!S.occ[i]) free.push(i);
-  return free[Math.floor(Math.random() * free.length)];
+  return 1 + Math.floor(Math.random() * cfg.spots);
 }
 function botsHide(list, stagger) {
   list.forEach(function (p, k) {
@@ -896,7 +906,7 @@ document.addEventListener('click', function (e) {
     case 'dHideMost': var l = alive().filter(function (p) { return !p.spot; }); botsHide(l.slice(0, Math.max(0, l.length - 1)), 220); break;
     case 'dClash':
       var taken = Object.keys(S.occ), w = alive().filter(function (p) { return !p.spot; })[0];
-      if (!taken.length) { feed('ما فيه مخبأ محجوز للحين — خلّ لاعب يختبئ أول', 'bad'); break; }
+      if (!taken.length) { feed('ما أحد اختبأ للحين — خلّ لاعب يختبئ أول', 'bad'); break; }
       if (!w) { feed('كل اللاعبين مختبئين', 'bad'); break; }
       handleComment(w, taken[0]); break;
     case 'dSay': var who = byId($('#dWho').value); if (who) handleComment(who, $('#dTxt').value); renderDemo(); break;
