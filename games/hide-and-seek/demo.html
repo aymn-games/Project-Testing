@@ -316,8 +316,6 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .pp button{flex-shrink:0;height:34px;padding:0 14px;border-radius:999px;font:700 13px var(--f)}
 .pk{border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.1);color:#fca5a5}
 .pr{border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe}
-.out.rnd small{background:rgba(178,140,245,.14);color:#d9c9fb}
-.out.rnd .av{border-color:#b28cf5;box-shadow:0 0 30px rgba(178,140,245,.45);filter:none}
 .wov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;padding:16px;overflow-y:auto;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:18px;animation:fade .3s ease}
 .wbox{position:relative;margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center}
 .wbox h2{margin:0 0 6px;font:800 1.6em var(--f);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance}
@@ -685,21 +683,22 @@ function endHide() {
     return;
   }
   S.phase = 'pick';
-  // اللي ما لحق يختبئ نخبّيه بمخبأ مقفل عشوائي (ما أحد يطلع بسبب الوقت)
-  missed.forEach(function (p) { var n = randFree(); if (n) { (S.occ[n] = S.occ[n] || []).push(p.id); p.spot = n; } });
-  renderTop(); renderBoard(); renderDemo(); renderHeaderSide();
+  // اللي ما اختار مخبأ قبل نهاية الوقت يطلع من اللعبة مباشرة
+  missed.forEach(function (p) { p.alive = false; p.outRound = S.round; S.roundOut.push(p.id); });
+  renderTop(); renderBoard(); renderDemo(); renderHeaderSide(); renderPanel();
+  if (alive().length <= 1) { finish(alive()); return; }
   var title, sub;
-  if (missed.length) { title = '<em>' + missed.length + '</em> ما لحقوا يختبئون'; sub = 'خبّيناهم بمخابئ عشوائية، ويكملون معنا'; }
+  if (missed.length) { title = 'خرج <em class="red">' + missed.length + '</em> بسبب الوقت'; sub = 'ما كتبوا رقم مخبأ قبل نهاية العدّ'; }
   else { title = 'اختبأ <em>الكل</em>!'; sub = 'كل اللاعبين كتبوا رقم مخبئهم قبل نهاية العدّ'; }
   showScene(
-    '<span class="schip">انتهى وقت الاختباء · الجولة ' + S.round + '</span>' +
+    '<span class="schip' + (missed.length ? ' red' : '') + '">انتهى وقت الاختباء · الجولة ' + S.round + '</span>' +
     '<h1 class="stitle">' + title + '</h1><p class="ssub">' + sub + '</p>' +
     (missed.length ? '<div class="outs' + (missed.length > 6 ? ' many' : '') + '">' + missed.map(function (p, k) {
-      return '<div class="out rnd" style="animation-delay:' + (k * 90) + 'ms">' + avatar(p) + '<b>' + esc(p.name) + '</b><small>مخبأ عشوائي</small></div>';
+      return '<div class="out" style="animation-delay:' + (k * 90) + 'ms">' + avatar(p) + '<b>' + esc(p.name) + '</b><small>لم يختبئ</small></div>';
     }).join('') + '</div>' : '') +
-    '<p class="ssum"><b>' + hiddenCount() + '</b> مختبئين</p>' +
+    '<p class="ssum"><b>' + hiddenCount() + '</b> ما زالوا مختبئين</p>' +
     '<div class="sbtns"><button class="cta" data-act="closeScene">' + IC.flash.replace('56%', '22').replace('56%', '22') + ' ابدأ البحث</button><button class="ghost" data-act="closeScene">' + IC.grid + ' عرض اللوحة</button></div>');
-  sfx('start');
+  sfx(missed.length ? 'out' : 'start');
 }
 
 function retryHide() { closeModal(); S.round--; newRound(); }
