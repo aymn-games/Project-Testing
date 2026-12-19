@@ -164,9 +164,9 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 .pbtn.danger{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.06);color:#fecaca}
 .pbtn.danger:hover{background:rgba(248,113,113,.14)}
 .prow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
 .seg button{border:none;border-radius:12px;background:transparent;color:var(--mute);cursor:pointer;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;transition:all .2s}
-.seg button b{font:800 16px 'Zain'}.seg button small{font:500 12px 'Zain';opacity:.85}
+.seg button b{font:800 16px 'Zain'}.seg button small{font:500 11.5px 'Zain';opacity:.85;white-space:nowrap}
 .seg button.on{background:linear-gradient(90deg,var(--agp2),var(--agp));color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
 .trow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
 .trow > span:first-child{order:-1;text-align:right;font:700 16px 'Zain'}
@@ -246,10 +246,6 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 <aside id="panel" aria-label="لوحة المضيف">
   <div class="ph"><div><small>لوحة المضيف</small><b>حرب الحظائر</b></div><button class="xbtn" id="panelX" type="button" aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></div>
   <div class="psec">
-    <div class="rc"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><div><b>التحكم عن بعد</b><span>متاح للمشتركين: أضف من يتحكم في ألعابك من جواله.</span></div></div>
-    <a class="pbtn" href="../../pricing.html" target="_blank" rel="noopener">عرض الباقات</a>
-  </div>
-  <div class="psec">
     <h3>الجولة</h3>
     <button class="pbtn danger" id="pEnd" type="button">إنهاء الآن وإعلان الفريق المتصدر</button>
     <button class="pbtn" id="pNew" type="button">جولة جديدة</button>
@@ -257,7 +253,8 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
   <div class="psec">
     <h3>الرسوم</h3>
     <div class="seg" id="pQuality">
-      <button type="button" data-q="low"><b>الخفيف</b><small>للأجهزة الضعيفة</small></button>
+      <button type="button" data-q="auto"><b>تلقائي</b><small id="pAutoLbl">حسب جهازك</small></button>
+      <button type="button" data-q="low"><b>الخفيف</b><small>أجهزة ضعيفة</small></button>
       <button type="button" data-q="mid"><b>المتوازن</b><small>حواف ناعمة</small></button>
       <button type="button" data-q="high"><b>العالي</b><small>أعلى دقة</small></button>
     </div>

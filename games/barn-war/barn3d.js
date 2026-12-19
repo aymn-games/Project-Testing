@@ -32,7 +32,7 @@ export function mountBarn(el, opts) {
     const teams = opts.teams || [];
     const spots = BARN_SPOTS[clamp(teams.length, 2, 4)];
     FENCE = teams.length >= 4 ? { rx: 31, rz: 20.5 } : { rx: 30, rz: 19 };
-    let quality = opts.quality || 'mid';
+    let pref = opts.quality || 'auto', quality = 'mid';   // pref: اختيار المضيف (auto/low/mid/high)، quality: المستوى المطبّق فعلاً
     loadClips(opts.clipsBase || '../birthday-party/anims/').catch(() => null);
 
     // ---------------------------------------------------------------- المحرك
@@ -429,8 +429,27 @@ export function mountBarn(el, opts) {
         camera.lookAt(0, 0, 1.5);
         camera.updateProjectionMatrix();
     }
-    function applyQuality(q) {
-        quality = q;
+    // «تلقائي»: أول تخمين من الجهاز نفسه (نفس سفينة النجاة games/survival-ship/ship3d.js ← guessGfx):
+    // كرت شاشة برمجي أو جهاز ضعيف جداً = خفيف، كمبيوتر بكرت منفصل ومعالج 8 أنوية وذاكرة 8 جيجا = عالي، والباقي متوازن.
+    // وبعدها لو اللعب تقطّع (أقل من 28 إطار بالثانية لمدة 4 ثواني) ينزل درجة وحدة لحاله.
+    function guessQuality() {
+        try {
+            const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), g = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '').toLowerCase();
+            const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 8, mob = /android|iphone|ipad|mobile/i.test(navigator.userAgent);
+            if (/swiftshader|llvmpipe|software|basic render/.test(g) || c <= 2 || m <= 2) return 'low';
+            if (!mob && c >= 8 && m >= 8 && /nvidia|geforce|rtx|gtx|radeon|rx ?\d|apple m\d|intel.*arc/.test(g)) return 'high';
+            return 'mid';
+        } catch (e) { return 'mid'; }
+    }
+    const autoDrop = { t: 0, n: 0, done: false };
+    function watchFps(dt) {
+        if (pref !== 'auto' || autoDrop.done || quality === 'low' || document.hidden) return;
+        autoDrop.t += dt; autoDrop.n++;
+        if (autoDrop.t < 4) return;
+        const fps = autoDrop.n / autoDrop.t; autoDrop.t = 0; autoDrop.n = 0;
+        if (fps < 28) { quality = quality === 'high' ? 'mid' : 'low'; applyLevel(quality); autoDrop.done = true; }
+    }
+    function applyLevel(q) {
         const many = (opts.playerCount || 0) > 40;
         renderer.setPixelRatio(q === 'low' ? 1 : q === 'mid' ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = q !== 'low' && !many;
@@ -440,7 +459,12 @@ export function mountBarn(el, opts) {
         scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
         fit();
     }
-    applyQuality(quality);
+    function applyQuality(q) {
+        pref = q; quality = q === 'auto' ? guessQuality() : q;
+        autoDrop.t = 0; autoDrop.n = 0; autoDrop.done = false;
+        applyLevel(quality);
+    }
+    applyQuality(pref);
     addEventListener('resize', fit);
 
     // ---------------------------------------------------------------- الحلقة
@@ -456,7 +480,7 @@ export function mountBarn(el, opts) {
         if (stopped) return;
         requestAnimationFrame(tick);
         const now = performance.now(), dt = Math.min(.12, (now - last) / 1000);   // جهاز بطيء: الحركة ما تبطى معه
-        last = now; frame++;
+        last = now; frame++; watchFps(dt);
         const t = now / 1000;
         // باب القن
         coopDoor.rotation.y += ((coopOpen ? -1.9 : 0) - coopDoor.rotation.y) * Math.min(1, dt * 4);
@@ -523,7 +547,7 @@ export function mountBarn(el, opts) {
         addChicken, removeChicken, holdChicken, chickenPos, sendChickenHome, hasChicken: n => chickens.has(n),
         setBarnCount, popup,
         setCoop(open) { coopOpen = !!open; },
-        setQuality: applyQuality,
+        setQuality: applyQuality, getQuality: () => quality,
         playerPos(id) { const a = players.get(id); return a ? { x: a.pos.x, z: a.pos.z } : null; },
         dispose() { stopped = true; removeEventListener('resize', fit); renderer.dispose(); }
     };

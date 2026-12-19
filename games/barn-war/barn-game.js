@@ -71,7 +71,9 @@ const realPlayers = () => [...G.players.values()].filter(p => !String(p.id).star
 
 // ---------------------------------------------------------------- التفضيلات (لوحة المضيف)
 const PREF_KEY = 'barn-war:prefs';
-const PREF = Object.assign({ quality: 'mid', sfx: true, music: true, vol: 70, hideUi: false }, B.readJSON(PREF_KEY, {}) || {});
+const PREF = Object.assign({ quality: 'auto', sfx: true, music: true, vol: 70, hideUi: false }, B.readJSON(PREF_KEY, {}) || {});
+// نسخة 2: الرسوم صار افتراضيها «تلقائي» (حسب قوة الجهاز)، فالمحفوظ من قبل يرجع تلقائي مرة وحدة
+if (PREF.v !== 2) { PREF.quality = 'auto'; PREF.v = 2; }
 const savePref = () => B.writeJSON(PREF_KEY, PREF);
 
 // ---------------------------------------------------------------- الصوت (WebAudio مولّد بالكود — بدون ملفات)
@@ -418,7 +420,7 @@ if (bots) setInterval(() => {
 // ---------------------------------------------------------------- لوحة المضيف
 const body = document.body;
 function panel(open) { body.classList.toggle('panel', open); }
-$('#hdrAdmin').onclick = () => panel(true);
+$('#hdrAdmin').onclick = () => { paintPrefs(); panel(true); };
 // الهيدر: اللوقو (لو ما انحمل يبقى مكانه المنقّط)، والخروج بتأكيد
 $('#hdrLogo').onload = () => { $('#hdrLogo').style.opacity = 1; $('#hdrPh').style.opacity = 0; $('#hdrLogoBox').style.borderColor = 'transparent'; };
 if ($('#hdrLogo').complete && $('#hdrLogo').naturalWidth) $('#hdrLogo').onload();
@@ -431,6 +433,8 @@ $('#pEnd').onclick = () => { panel(false); endNow(); };
 $('#pNew').onclick = () => { panel(false); newRound(); };
 function paintPrefs() {
     document.querySelectorAll('#pQuality button').forEach(b => b.classList.toggle('on', b.dataset.q === PREF.quality));
+    const QN = { low: 'خفيف', mid: 'متوازن', high: 'عالي' };
+    $('#pAutoLbl').textContent = PREF.quality === 'auto' && world.getQuality ? 'الحين: ' + QN[world.getQuality()] : 'حسب جهازك';
     [['#pSfx', PREF.sfx], ['#pMusic', PREF.music], ['#pHide', PREF.hideUi]].forEach(([s, v]) => { $(s).classList.toggle('on', !!v); $(s).setAttribute('aria-checked', String(!!v)); });
     $('#pVol').value = PREF.vol; $('#pVolV').textContent = PREF.vol;
     body.classList.toggle('noui', !!PREF.hideUi);
