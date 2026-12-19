@@ -7,21 +7,23 @@
 import * as THREE from 'three';
 import { loadModels, makeVrmRig, CHAR_SIZE } from '../../js/agp-vrm-characters.js';
 import { loadClips } from '../birthday-party/rig3d.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const T = THREE, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HEAD_Y = 2.75 * CHAR_SIZE / 1.58;      // فوق راس الشخصية (طولها ~2.6م)
 const RUN = 7.5;                              // سرعة الركض (متر/ث)
-const FENCE = { rx: 30, rz: 19 };             // السياج الدائري
-const DIRT = { rx: 11.5, rz: 7 };             // ساحة الدجاج حول القن
+let FENCE = { rx: 30, rz: 19 };               // السياج الدائري (أوسع شوي بـ4 فرق)
+const DIRT = { rx: 14, rz: 8.6 };             // ساحة الدجاج حول القن (واسعة عشان أرقام الدجاج ما تتراكب)
+const PEN_CAP = 20;                           // أكثر دجاج يبان بحوش الحظيرة
 const COOP_R = 3.4;                           // نص قطر القن (الشخصيات تلف حوله)
 
 // أماكن الحظائر حسب عدد الفرق (الحرف A يسار الشاشة دائماً)
 const BARN_SPOTS = {
-    2: [[-22, 0], [22, 0]],
-    3: [[-22, 3], [22, 3], [0, -13]],
-    4: [[-18, -6.5], [18, -6.5], [-18, 8.5], [18, 8.5]]
+    2: [[-21, 0], [21, 0]],
+    3: [[-21, 0], [21, 0], [0, -13]],
+    4: [[-17, -6.5], [17, -6.5], [-17, 7], [17, 7]]
 };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +31,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 export function mountBarn(el, opts) {
     const teams = opts.teams || [];
     const spots = BARN_SPOTS[clamp(teams.length, 2, 4)];
+    FENCE = teams.length >= 4 ? { rx: 31, rz: 20.5 } : { rx: 30, rz: 19 };
     let quality = opts.quality || 'mid';
     loadClips(opts.clipsBase || '../birthday-party/anims/').catch(() => null);
 
@@ -143,39 +146,77 @@ export function mountBarn(el, opts) {
     const COOP_DOOR = { x: 0, z: 3.6 };
 
     // ---------------------------------------------------------------- الحظائر
+    // حظيرة ريفية بلون الفريق: أساس حجري، جدران بزوايا بيضاء، سقف «جامبريل» بلون أغمق،
+    // باب بإطار X وشباك علّية فيه تبن، وديك فوق السقف. جنبها حوش مسيّج يبان فيه دجاج الفريق.
+    const WHITE = S('#f4efe6'), STONE = S('#a8a29e'), WOOD = S('#7a4a2a'), HAY = S('#e9c46a'), GLASS = S('#3b2a1f');
+    function gambrel(outer, inner, depth, mat) {
+        const sh = new T.Shape(); outer.forEach(([a, b], k) => k ? sh.lineTo(a, b) : sh.moveTo(a, b));
+        if (inner) inner.slice().reverse().forEach(([a, b]) => sh.lineTo(a, b));
+        const geo = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); geo.translate(0, 0, -depth / 2);
+        return new T.Mesh(geo, mat);
+    }
     const barns = spots.map(([x, z], i) => {
-        const col = new T.Color(teams[i].color), dark = col.clone().multiplyScalar(.72);
+        const col = new T.Color(teams[i].color), dark = col.clone().multiplyScalar(.48), mid = col.clone().multiplyScalar(.86);
         const g = new T.Group(); g.position.set(x, 0, z);
         // الباب (محلياً +z) يطالع ناحية القن: حظائر الجنب يمين/يسار، والفوق لتحت
         const face = Math.abs(x) > 1 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (z < 0 ? 0 : Math.PI);
         g.rotation.y = face;
-        const body = new T.Mesh(new T.BoxGeometry(6.4, 4.6, 5.6), S(col)); body.position.y = 2.3; g.add(body);
-        // سقف جملون: منشور ثلاثي رأسه لفوق وامتداده من الباب لورا
-        const roof = new T.Mesh(new T.CylinderGeometry(4.2, 4.2, 6.2, 3, 1), S(dark));
-        roof.rotation.x = -Math.PI / 2; roof.scale.set(1, 1, .55); roof.position.y = 5.75;
-        const roof2 = new T.Mesh(new T.BoxGeometry(6.8, .35, 6.2), S(dark)); roof2.position.y = 4.65; g.add(roof2, roof);
-        // باب أبيض بإطار X (ناحية +z المحلية)
-        const door = new T.Group(); door.position.set(0, 0, 2.82);
-        const dw = new T.Mesh(new T.BoxGeometry(2.8, 3.2, .1), S('#7a4a2a')); dw.position.y = 1.6; door.add(dw);
-        const fr = (w, h, px, py, rz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, .14), S('#f4efe6')); b.position.set(px, py, .06); b.rotation.z = rz; door.add(b); };
-        fr(3, .22, 0, 3.15, 0); fr(3, .22, 0, .1, 0); fr(.22, 3.2, -1.4, 1.6, 0); fr(.22, 3.2, 1.4, 1.6, 0); fr(.2, 4, 0, 1.6, .72); fr(.2, 4, 0, 1.6, -.72);
+        const W = 6.6, D = 6, H = 4.2, B0 = .4;
+        const base = new T.Mesh(new T.BoxGeometry(W + .4, B0, D + .4), STONE); base.position.y = B0 / 2; g.add(base);
+        const body = new T.Mesh(new T.BoxGeometry(W, H, D), S(col)); body.position.y = B0 + H / 2; g.add(body);
+        // ألواح خشب طولية على الجنبين (خطوط أغمق)
+        for (let k = -2; k <= 2; k++) [-1, 1].forEach(sd => { const pl = new T.Mesh(new T.BoxGeometry(.06, H - .3, .12), S(mid)); pl.position.set(sd * (W / 2 + .02), B0 + H / 2, k * 1.1); pl.rotation.y = Math.PI / 2; g.add(pl); });
+        // زوايا وحزام أبيض
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const t = new T.Mesh(new T.BoxGeometry(.3, H, .3), WHITE); t.position.set(a * W / 2, B0 + H / 2, b * D / 2); g.add(t); });
+        [1, -1].forEach(b => { const t = new T.Mesh(new T.BoxGeometry(W + .1, .26, .3), WHITE); t.position.set(0, B0 + H, b * D / 2); g.add(t); });
+        // الجملون (بلون الفريق) + السقف الجامبريل (أغمق) + حافة بيضاء
+        const top = B0 + H;
+        const GAB = [[-W / 2, 0], [-2.4, 1.5], [0, 2.45], [2.4, 1.5], [W / 2, 0]];
+        const gab = gambrel(GAB, null, D, S(col)); gab.position.y = top; g.add(gab);
+        const roof = gambrel([[-W / 2 - .55, -.3], [-2.8, 1.78], [0, 2.95], [2.8, 1.78], [W / 2 + .55, -.3]], [[-W / 2 - .05, .02], [-2.45, 1.52], [0, 2.47], [2.45, 1.52], [W / 2 + .05, .02]], D + .7, S(dark));
+        roof.position.y = top; g.add(roof);
+        [1, -1].forEach(b => { const e = gambrel([[-W / 2 - .55, -.3], [-2.8, 1.78], [0, 2.95], [2.8, 1.78], [W / 2 + .55, -.3]], [[-W / 2 - .3, -.12], [-2.6, 1.64], [0, 2.7], [2.6, 1.64], [W / 2 + .3, -.12]], .14, WHITE); e.position.set(0, top, b * (D / 2 + .36)); g.add(e); });
+        // شباك العلّية (فيه تبن) فوق الباب
+        const loft = new T.Group(); loft.position.set(0, top + 1.05, D / 2 + .02); g.add(loft);
+        const lf = new T.Mesh(new T.BoxGeometry(1.5, 1.3, .1), WHITE); loft.add(lf);
+        const li = new T.Mesh(new T.BoxGeometry(1.15, .95, .12), GLASS); li.position.z = .02; loft.add(li);
+        const hay = new T.Mesh(new T.BoxGeometry(1.05, .4, .14), HAY); hay.position.set(0, -.25, .04); loft.add(hay);
+        // الباب بإطار X
+        const door = new T.Group(); door.position.set(0, B0, D / 2 + .02);
+        const dw = new T.Mesh(new T.BoxGeometry(2.9, 3.1, .1), WOOD); dw.position.y = 1.55; door.add(dw);
+        const fr = (w, h, px, py, rz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, .14), WHITE); b.position.set(px, py, .06); b.rotation.z = rz; door.add(b); };
+        fr(3.1, .22, 0, 3.1, 0); fr(3.1, .22, 0, .05, 0); fr(.22, 3.1, -1.45, 1.55, 0); fr(.22, 3.1, 1.45, 1.55, 0); fr(.2, 4.1, 0, 1.55, .76); fr(.2, 4.1, 0, 1.55, -.76);
         g.add(door);
-        // حظيرة الدجاج الصغيرة (سياج) جنب الحظيرة
-        // حوش الدجاج: جنب الحظيرة ناحية الكاميرا، وبـ4 فرق ورا الحظيرة (الحظائر فوق بعض)
+        // شبابيك الجنب
+        [-1, 1].forEach(sd => { const w = new T.Group(); w.position.set(sd * (W / 2 + .03), B0 + H * .62, -1); w.rotation.y = sd * Math.PI / 2; const a = new T.Mesh(new T.BoxGeometry(1.2, 1, .08), WHITE), b = new T.Mesh(new T.BoxGeometry(.9, .72, .1), GLASS); b.position.z = .01; w.add(a, b); g.add(w); });
+        // ديك الريح فوق السقف
+        const vane = new T.Group(); vane.position.set(0, top + 2.95, 0); g.add(vane);
+        const pole = new T.Mesh(new T.CylinderGeometry(.05, .05, 1.1, 5), S('#3f3f46')); pole.position.y = .55; vane.add(pole);
+        const rooster = new T.Mesh(new T.ConeGeometry(.28, .7, 4), new T.MeshStandardMaterial({ color: '#f5c542', metalness: .6, roughness: .3, flatShading: true })); rooster.rotation.z = Math.PI / 2; rooster.position.y = 1.15; vane.add(rooster);
+        // حوش الدجاج: جنب الحظيرة (ناحية الكاميرا؛ وبـ4 فرق ناحية الطرف) — محلياً بعرض PW ×عمق PD
+        const PW = 4.6, PD = 6, off = W / 2 + PW / 2 + .45;
+        const px = Math.abs(x) < 1 ? off : off / (-Math.sin(face));   // جنب الحظيرة ناحية الكاميرا
         const pen = new T.Group(); g.add(pen);
-        if (teams.length === 4) { pen.position.set(0, 0, -5.4); pen.rotation.y = Math.PI / 2; }
-        else pen.position.set(face === Math.PI / 2 ? -6.4 : 6.4, 0, -.4);
-        const floor = new T.Mesh(new T.BoxGeometry(5.6, .12, 4.6), S('#d8b27c')); floor.position.y = .06; pen.add(floor);
-        [[-2.8, 0, .14, 4.6], [2.8, 0, .14, 4.6], [0, -2.3, 5.6, .14], [0, 2.3, 5.6, .14]].forEach(([px, pz, w, d]) => {
-            const r = new T.Mesh(new T.BoxGeometry(w, .9, d), S(col)); r.position.set(px, .55, pz); pen.add(r);
+        // بـ4 فرق ما فيه مكان بين الحظائر، فالحوش ورا الحظيرة (ناحية السياج) ويبان جنبها
+        if (teams.length >= 4) pen.position.set(0, 0, -(D / 2 + PD / 2 + .5)); else pen.position.set(px, 0, 0);
+        const floor = new T.Mesh(new T.BoxGeometry(PW, .12, PD), S('#e2c48a')); floor.position.y = .06; pen.add(floor);
+        for (let k = 0; k < 26; k++) { const st = new T.Mesh(new T.BoxGeometry(rnd(.3, .6), .03, .06), HAY); st.position.set(rnd(-PW / 2 + .3, PW / 2 - .3), .13, rnd(-PD / 2 + .3, PD / 2 - .3)); st.rotation.y = rnd(0, 3); pen.add(st); }
+        const posts = [];
+        for (let k = 0; k <= 4; k++) { posts.push([-PW / 2 + k * PW / 4, -PD / 2], [-PW / 2 + k * PW / 4, PD / 2]); }
+        for (let k = 1; k < 5; k++) { posts.push([-PW / 2, -PD / 2 + k * PD / 5], [PW / 2, -PD / 2 + k * PD / 5]); }
+        posts.forEach(([a, b]) => { const pp = new T.Mesh(new T.BoxGeometry(.2, 1.15, .2), WHITE); pp.position.set(a, .58, b); pen.add(pp); });
+        [.45, .9].forEach(h => {
+            [[0, -PD / 2, PW, .1], [0, PD / 2, PW, .1], [-PW / 2, 0, .1, PD], [PW / 2, 0, .1, PD]].forEach(([a, b, w, d]) => { const r = new T.Mesh(new T.BoxGeometry(w, .14, d), S(col)); r.position.set(a, h, b); pen.add(r); });
         });
+        const trough = new T.Mesh(new T.BoxGeometry(.5, .3, 1.8), WOOD); trough.position.set(-PW / 2 + .5, .27, PD / 2 - 1.3); pen.add(trough);
+        const grain = new T.Mesh(new T.BoxGeometry(.36, .06, 1.6), HAY); grain.position.set(-PW / 2 + .5, .44, PD / 2 - 1.3); pen.add(grain);
         shadowy(g); scene.add(g);
-        const doorW = new T.Vector3(0, 0, 4.4).applyAxisAngle(new T.Vector3(0, 1, 0), face).add(g.position);
+        const doorW = new T.Vector3(0, 0, D / 2 + 1.6).applyAxisAngle(new T.Vector3(0, 1, 0), face).add(g.position);
         // لافتة الحرف + عدّاد الدجاج
         const tag = document.createElement('div'); tag.className = 'btag';
         tag.innerHTML = `<b style="--c:${teams[i].color}">${teams[i].L}</b><span class="cnt" style="--c:${teams[i].color}"><em>0</em> دجاجة</span>`;
         tagLayer.appendChild(tag);
-        return { g, x, z, face, door: { x: doorW.x, z: doorW.z }, pen, tag, cnt: tag.querySelector('em'), count: 0, hens: [] };
+        return { g, x, z, face, door: { x: doorW.x, z: doorW.z }, pen, PW, PD, tag, cnt: tag.querySelector('em'), count: 0, hens: [], golds: 0 };
     });
 
     // ---------------------------------------------------------------- الدجاجة (مجسم)
@@ -202,36 +243,82 @@ export function mountBarn(el, opts) {
         return g;
     }
 
-    // دجاج حظائر الفرق (للعرض: حتى 10 دجاجات بالحوش)
-    function setBarnCount(i, n) {
+    // دجاج حوش الحظيرة (بدون أرقام): مجسم دجاجة مدموج بألوانه (رسمة وحدة لكل حظيرة — InstancedMesh)
+    const HEN_GEO = (function () {
+        const parts = [], add = (geo, color, m) => { const g2 = geo.toNonIndexed ? (geo.index ? geo.toNonIndexed() : geo.clone()) : geo.clone(); g2.applyMatrix4(m); const c = new T.Color(color), n = g2.attributes.position.count, arr = new Float32Array(n * 3); for (let k = 0; k < n; k++) c.toArray(arr, k * 3); g2.setAttribute('color', new T.BufferAttribute(arr, 3)); ['uv', 'normal'].forEach(a => g2.deleteAttribute(a)); parts.push(g2); };
+        const M4 = (px, py, pz, rx = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(px, py, pz), new T.Quaternion().setFromEuler(new T.Euler(rx, 0, 0)), new T.Vector3(sx, sy, sz));
+        add(G_BODY, '#f8f6f1', M4(0, .62, 0, 0, 1, .85, 1.15)); add(G_TAIL, '#f1ede4', M4(0, .9, -.5, -.9));
+        add(G_HEAD, '#f8f6f1', M4(0, 1.1, .42)); add(G_BEAK, '#f59f00', M4(0, 1.07, .74, Math.PI / 2)); add(G_COMB, '#e03131', M4(0, 1.4, .44));
+        add(new T.SphereGeometry(.07, 5, 4), '#e03131', M4(0, .95, .66)); add(G_LEG, '#f59f00', M4(-.16, .2, .05)); add(G_LEG, '#f59f00', M4(.16, .2, .05));
+        const merged = mergeGeometries(parts); merged.computeVertexNormals(); return merged;
+    }());
+    const HEN_MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const GOLD_C = new T.Color('#ffc62e'), WHITE_C = new T.Color('#ffffff');
+    barns.forEach(b => {
+        b.inst = new T.InstancedMesh(HEN_GEO, HEN_MAT, PEN_CAP); b.inst.count = 0; b.inst.castShadow = true; b.inst.frustumCulled = false;
+        for (let k = 0; k < PEN_CAP; k++) b.inst.setColorAt(k, WHITE_C);
+        b.pen.add(b.inst);
+    });
+    function penSpot(b) { return { x: rnd(-b.PW / 2 + .6, b.PW / 2 - .6), z: rnd(-b.PD / 2 + .6, b.PD / 2 - .6) }; }
+    // n = عدد الدجاج (النقاط)، golds = كم وحدة ذهبية منها — الحوش يعرض لين PEN_CAP
+    function setBarnCount(i, n, golds = 0) {
         const b = barns[i]; if (!b) return;
         b.count = n; b.cnt.textContent = n;
-        const want = Math.min(10, n);
-        while (b.hens.length < want) {
-            const h = chickenMesh(false, true), k = b.hens.length;
-            h.position.set(-2 + (k % 5) * 1, .1, -1.2 + Math.floor(k / 5) * 1.8 + rnd(-.2, .2)); h.rotation.y = rnd(0, TAU);
-            h.userData.ph = rnd(0, 6); b.pen.add(shadowy(h, true, false)); b.hens.push(h);
-        }
-        while (b.hens.length > want) b.hens.pop().removeFromParent();
+        const want = Math.min(PEN_CAP, Math.max(0, n));
+        while (b.hens.length < want) { const sp = penSpot(b); b.hens.push({ x: sp.x, z: sp.z, ry: rnd(0, TAU), t: rnd(0, 3), to: penSpot(b), ph: rnd(0, 6), s: 0 }); }
+        if (b.hens.length > want) b.hens.length = want;
+        b.golds = Math.min(golds, want);
+        b.hens.forEach((h, k) => b.inst.setColorAt(k, k < b.golds ? GOLD_C : WHITE_C));
+        b.inst.count = want; if (b.inst.instanceColor) b.inst.instanceColor.needsUpdate = true;
+    }
+    const _m = new T.Matrix4(), _q = new T.Quaternion(), _v = new T.Vector3(), _s = new T.Vector3(), _e = new T.Euler();
+    function updateHens(dt, t) {
+        barns.forEach(b => {
+            if (!b.hens.length) return;
+            b.hens.forEach((h, k) => {
+                h.s = Math.min(1, h.s + dt * 3);                     // تطلع بحجم صغير وتكبر
+                const dx = h.to.x - h.x, dz = h.to.z - h.z, d = Math.hypot(dx, dz);
+                let bob = 0;
+                if (d > .1 && h.t <= 0) { const st = Math.min(d, .9 * dt); h.x += dx / d * st; h.z += dz / d * st; h.ry = Math.atan2(dx, dz); bob = Math.abs(Math.sin(t * 12 + h.ph)) * .05; }
+                else { h.t -= dt; if (h.t < -rnd(2, 5)) { h.t = rnd(.5, 2); h.to = penSpot(b); } }
+                _e.set(d > .1 && h.t <= 0 ? 0 : Math.max(0, Math.sin(t * 4 + h.ph)) * .18, h.ry, 0);
+                _m.compose(_v.set(h.x, .12 + bob, h.z), _q.setFromEuler(_e), _s.setScalar(.95 * h.s)); b.inst.setMatrixAt(k, _m);
+            });
+            b.inst.instanceMatrix.needsUpdate = true;
+        });
     }
 
     // ---------------------------------------------------------------- دجاج الساحة
     const chickens = new Map();   // num → {num, golden, g, tag, pos, target, state:'wander'|'hold'|'home'|'gone', t}
     function randomFieldPoint() {
+        const rx = DIRT.rx - (teams.length >= 4 ? 1.8 : 1), rz = DIRT.rz - .9;
         for (let i = 0; i < 40; i++) {
-            const a = Math.random() * TAU, r = Math.sqrt(rnd(.08, 1)), x = Math.cos(a) * r * (DIRT.rx - 1), z = Math.sin(a) * r * (DIRT.rz - .8);
-            if (Math.hypot(x, z * 1.2) > COOP_R + 1.4) return { x, z };
+            const a = Math.random() * TAU, r = Math.sqrt(rnd(.05, 1)), x = Math.cos(a) * r * rx, z = Math.sin(a) * r * rz;
+            if (Math.hypot(x, z * 1.25) > COOP_R + 1.8) return { x, z };
         }
-        return { x: 6, z: 3 };
+        return { x: 7, z: 3 };
+    }
+    // المسافة «كما تبان بالشاشة» بين دجاجتين: لافتة الرقم عريضة، فالمسافة الأفقية تحتاج أكثر
+    const SEP_X = 3.6, SEP_Z = 2.6;
+    const sepD = (ax, az, bx, bz) => Math.hypot((ax - bx) / SEP_X, (az - bz) / SEP_Z);
+    // نقطة بعيدة قد ما نقدر عن باقي الدجاج (أفضل وحدة من عدة اقتراحات)
+    function spreadPoint(self) {
+        let best = null, bestD = -1;
+        for (let k = 0; k < 16; k++) {
+            const p = randomFieldPoint(); let m = 9;
+            chickens.forEach(o => { if (o === self || o.state === 'home') return; const tx = o.state === 'wander' ? o.target.x : o.pos.x, tz = o.state === 'wander' ? o.target.z : o.pos.z; m = Math.min(m, sepD(p.x, p.z, tx, tz), sepD(p.x, p.z, o.pos.x, o.pos.z) + .3); });
+            if (m > bestD) { bestD = m; best = p; }
+        }
+        return best || randomFieldPoint();
     }
     function addChicken(num, golden) {
         const g = shadowy(chickenMesh(golden), true, false);
         g.position.set(COOP_DOOR.x + rnd(-.6, .6), 0, COOP_DOOR.z - 1); scene.add(g);
         const tag = document.createElement('div'); tag.className = 'ctag' + (golden ? ' gold' : ''); tag.innerHTML = `<b>${num}</b>`; tagLayer.appendChild(tag);
         const c = { num, golden, g, tag, pos: g.position, target: randomFieldPoint(), state: 'wander', t: rnd(0, 3), ph: rnd(0, 6), speed: rnd(1.6, 2.4) };
-        // أول ما تطلع تمشي برا القن بسرعة
-        c.target = { x: rnd(-8, 8), z: COOP_DOOR.z + rnd(.8, 2.6) }; c.speed = 3.4; c.t = rnd(.5, 1.5);
+        // أول ما تطلع تركض لمكان فاضي بالساحة
         chickens.set(num, c);
+        c.target = spreadPoint(c); c.speed = 4.2; c.t = rnd(2, 4);
         return c;
     }
     function removeChicken(num) {
@@ -368,7 +455,8 @@ export function mountBarn(el, opts) {
     function tick() {
         if (stopped) return;
         requestAnimationFrame(tick);
-        const now = performance.now(), dt = Math.min(.12, (now - last) / 1000);   // جهاز بطيء: الحركة ما تبطى معه last = now; frame++;
+        const now = performance.now(), dt = Math.min(.12, (now - last) / 1000);   // جهاز بطيء: الحركة ما تبطى معه
+        last = now; frame++;
         const t = now / 1000;
         // باب القن
         coopDoor.rotation.y += ((coopOpen ? -1.9 : 0) - coopDoor.rotation.y) * Math.min(1, dt * 4);
@@ -384,11 +472,17 @@ export function mountBarn(el, opts) {
             else {
                 inner.rotation.z *= .9; inner.position.y = 0;
                 head.rotation.x = Math.max(0, Math.sin(t * 5 + c.ph)) * .7;   // ينقر بالأرض
-                c.t -= dt; if (c.t <= 0) { c.t = rnd(1.5, 4.5); c.target = randomFieldPoint(); c.speed = rnd(1.4, 2.4); }
+                c.t -= dt; if (c.t <= 0) { c.t = rnd(3, 6); c.target = spreadPoint(c); c.speed = rnd(1.3, 2.2); }
             }
         });
-        // دجاج الحظائر يتحرك شوي
-        if (frame % 3 === 0) barns.forEach(b => b.hens.forEach(h => { h.userData.head.rotation.x = Math.max(0, Math.sin(t * 4 + h.userData.ph)) * .7; }));
+        // الدجاج ما يتلاصق: لو تقاربت لافتتين تتباعد الدجاجتين شوي
+        const list = [...chickens.values()].filter(c => c.state === 'wander');
+        for (let a = 0; a < list.length; a++) for (let b2 = a + 1; b2 < list.length; b2++) {
+            const p1 = list[a].pos, p2 = list[b2].pos, d = sepD(p1.x, p1.z, p2.x, p2.z);
+            if (d < 1 && d > 1e-4) { const k = (1 - d) * dt * 2.2, ux = (p1.x - p2.x) / SEP_X / d, uz = (p1.z - p2.z) / SEP_Z / d; p1.x += ux * k * SEP_X * .5; p1.z += uz * k * SEP_Z * .5; p2.x -= ux * k * SEP_X * .5; p2.z -= uz * k * SEP_Z * .5; }
+        }
+        // دجاج الحظائر يتمشى وينقر بالحوش
+        if (frame % 2 === 0) updateHens(dt * 2, t);
         // اللاعبين
         const many = players.size > 30;
         players.forEach(a => {

@@ -231,7 +231,7 @@ async function steal(p, ti) {
     if (round !== G.round || p.token !== tk || !ok) return;
     const t = G.teams[ti];
     if (t.score > 0) {
-        t.score--; world.setBarnCount(ti, t.score); world.popup(ti, '−1', '#ef4444'); SFX.steal();
+        t.score--; t.golds = Math.min(t.golds || 0, t.score); world.setBarnCount(ti, t.score, t.golds); world.popup(ti, '−1', '#ef4444'); SFX.steal();
         p.carry.push({ golden: false }); world.setCarry(p.id, p.carry); renderScore();
     }
     bringHome(p);
@@ -245,7 +245,8 @@ async function bringHome(p) {
         let pts = p.carry.reduce((s, c) => s + (c.golden ? GOLD_PTS : 1), 0);
         if (p.buffs.double) { pts *= 2; p.buffs.double = false; syncBuffs(p); }
         const t = G.teams[p.team]; t.score += pts;
-        world.setBarnCount(p.team, t.score); world.popup(p.team, '+' + pts); SFX.score(pts);
+        t.golds = (t.golds || 0) + p.carry.filter(c => c.golden).length;   // الدجاج الذهبي يبان ذهبي بالحوش
+        world.setBarnCount(p.team, t.score, t.golds); world.popup(p.team, '+' + pts); SFX.score(pts);
         renderScore();
     }
     p.carry = []; world.setCarry(p.id, []);
@@ -279,7 +280,7 @@ function useGift(p, ab) {
 function resetRound() {
     G.round++;
     G.chickens.forEach((c, n) => world.removeChicken(n)); G.chickens.clear(); G.recent.clear();
-    G.teams.forEach(t => { t.score = 0; t.cd = {}; world.setBarnCount(t.i, 0); });
+    G.teams.forEach(t => { t.score = 0; t.golds = 0; t.cd = {}; world.setBarnCount(t.i, 0); });
     G.players.forEach(p => { p.state = 'idle'; p.carry = []; p.token++; p.buffs = {}; p.giftUntil = 0; });
     world.resetPlayers(); world.setCoop(true);
     G.closed = false; G.goldenOut = false; G.overtime = false; G.reported = false;
