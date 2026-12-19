@@ -364,17 +364,24 @@ function finish(winner) {
     $('#wTitle').style.setProperty('--c', winner ? winner.color : '#fff');
     $('#wSub').textContent = `${scores[0]} دجاجة مقابل ${scores.slice(1).join(' مقابل ')}`;
     $('#wCards').innerHTML = winCards(winner);
+    { const n = $('#wCards').children.length; $('#wCards').style.setProperty('--n', innerWidth < 700 ? Math.min(2, n) : n); }
     $('#wPts').textContent = '';
     setTimeout(() => $('#result').classList.add('in'), 1200);
     report(winner);
 }
 // بطاقات الفوز (تنسيق روليت الإقصاء): لاعبين الفريق الفائز مرتبين بنقاطهم، أفضل لاعب أول وعليه التاج.
-// بالتعادل: أفضل لاعب من كل فريق. وأقصى 5 بطاقات عشان الشاشة تبان كاملة.
+// مين ياخذ بطاقة: اللي ساهم فعلاً (جاب نقاط أو سرق) من الفريق الفائز، مرتبين بالنقاط ثم السرقات،
+// وأقصى 6 بطاقات بالشاشة العريضة (صف واحد) و4 بالجوال — وباقي الفريق الفائز تنكتب أسماؤهم تحت البطاقات.
+// لو محد ساهم: يطلع أول لاعب بالفريق بس. بالتعادل: أفضل لاعب من كل فريق.
 const CROWN = '<svg viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
 const byPts = (a, b) => b.pts - a.pts || b.steals - a.steals;
 function winCards(winner) {
-    const list = winner ? teamPlayers(winner.i).sort(byPts).slice(0, 5)
-        : G.teams.map(t => teamPlayers(t.i).sort(byPts)[0]).filter(Boolean).sort(byPts).slice(0, 5);
+    const cap = innerWidth < 700 ? 4 : 6;
+    const team = winner ? teamPlayers(winner.i).sort(byPts) : G.teams.map(t => teamPlayers(t.i).sort(byPts)[0]).filter(Boolean).sort(byPts);
+    let list = (winner ? team.filter(p => p.pts || p.steals) : team).slice(0, cap);
+    if (!list.length) list = team.slice(0, 1);
+    const rest = winner ? team.filter(p => !list.includes(p)) : [];
+    $('#wRest').textContent = rest.length ? 'ومع الفريق: ' + rest.slice(0, 12).map(p => p.name).join('، ') + (rest.length > 12 ? ` و${rest.length - 12} لاعبين ثانيين` : '') : '';
     const WC = A.winCard;
     return list.map((p, k) => {
         const t = G.teams[p.team], mvp = k === 0 && (p.pts || p.steals);
@@ -398,7 +405,7 @@ function report(winner) {
     if (!players.length || !Auth || typeof Auth.reportMatchPoints !== 'function') return;
     try {
         Auth.reportMatchPoints({
-            players, teamGame: true, durationMs: now() - G.startedAt,
+            players, teamGame: true, game: 'barn-war', durationMs: now() - G.startedAt,
             winnerIds: winner ? realPlayers().filter(p => p.team === winner.i).map(p => p.id) : []
         }).then(res => { if (res && res.qualified === false) $('#wPts').textContent = 'المباراة ما تنحسب بالنقاط (أقل من 4 لاعبين أو 3 دقائق)'; }).catch(() => { });
     } catch (e) { }
