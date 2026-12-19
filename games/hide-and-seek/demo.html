@@ -284,9 +284,6 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 
 /* الفائز */
 .wov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;padding:16px;overflow-y:auto;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:18px;animation:fade .3s ease}
-.wconf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.wconf span{position:absolute;bottom:-30px}
-@keyframes floatUp{0%{transform:translateY(0) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-1300px) rotate(var(--r));opacity:0}}
 .wbox{position:relative;margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center}
 .wbox h2{margin:0 0 6px;font:800 1.6em var(--f);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance}
 .wcards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:40px 0 34px}
@@ -863,14 +860,14 @@ function revealDone(res) {
   if (al.length <= 1) {
     S.pendingWin = al.length ? al : hits;   // انكشف الكل بنفس البحث: يفوزون سوا
     $('#scSum').innerHTML = al.length ? 'بقي <b>' + esc(al[0].name) + '</b> وحده مختبئ!' : 'انكشف كل اللاعبين بنفس البحث!';
-    $('#scBtns').innerHTML = '<button class="cta" data-act="showWinner">👑 عرض البطل</button>';
+    // حُسم الفوز: نعرض شاشة الفوز تلقائياً بعد لحظة، بدون زر
+    setTimeout(function () { if (S.phase === 'result' && S.pendingWin) finish(S.pendingWin.length ? S.pendingWin : alive()); }, 2200);
   } else {
     $('#scSum').innerHTML = '<b>' + al.length + '</b> ما زالوا مختبئين';
     $('#scBtns').innerHTML = '<button class="cta" data-act="nextRound">' + IC.play + ' جولة اختباء جديدة</button><button class="ghost" data-act="closeScene">' + IC.grid + ' عرض اللوحة</button>';
   }
   $('#scSum').classList.add('in'); $('#scBtns').classList.add('in');
   fitBoxes();
-  if (al.length <= 1) sfx('win');
   renderTop(); renderBoard(); renderHeaderSide(); renderDemo();
 }
 /* صناديق الكشف: صف واحد دايماً، ومقاسها يتبع العرض والطول المتاح بدون سكرول */
@@ -898,15 +895,9 @@ function finish(winners) {
   sfx('win');
   S.screen = 'win';
   // نفس شاشة فوز روليت الإقصاء: طبقة ضبابية فوق اللوحة، عنوان، كرت WINNER بتاج، وثلاث أزرار
-  var cols = ['#fbbf24', '#a78bfa', '#34d399', '#f472b6', '#60a5fa', '#fde68a'], conf = '';
-  for (var i = 0; i < 70; i++) {
-    var w = 8 + Math.random() * 6, h = 12 + Math.random() * 10;
-    conf += '<span style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;border-radius:' + (i % 3 ? '2px' : '50%') + ';background:' + cols[i % cols.length] +
-      ';--r:' + Math.round(Math.random() * 1080 - 540) + 'deg;animation:floatUp ' + (3.5 + Math.random() * 2.5).toFixed(2) + 's linear ' + (Math.random() * 2.5).toFixed(2) + 's infinite"></span>';
-  }
   var crown = '<svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
   $('#scene').innerHTML =
-    '<div class="wov"><div class="wconf" aria-hidden="true">' + conf + '</div>' +
+    '<div class="wov">' +
       '<div class="wbox">' +
         '<h2>🏆 ' + (winners.length > 1 ? 'الفائزين' : 'الفائز') + ' في لعبة "غميضة"</h2>' +
         '<div class="wcards">' + winners.slice(0, 4).map(function (p, k) {
