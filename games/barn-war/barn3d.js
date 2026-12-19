@@ -391,6 +391,20 @@ export function mountBarn(el, opts) {
         while (a.carry.children.length) a.carry.children[0].removeFromParent();
         (list || []).forEach((c, i) => { const m = chickenMesh(!!c.golden); m.scale.setScalar(1.2); m.position.set(0, i * .95, 0); a.carry.add(m); });
     }
+    // وضعية القعدة على الأرض: الورك ينزل والرجلين ممدودة قدام واليدين على الركب
+    function sitPose(r) {
+        const b = r.bones; if (!b || !b.Hips) return;
+        if (b.Hips.userData.y0 == null) b.Hips.userData.y0 = b.Hips.position.y;
+        b.Hips.position.y = b.Hips.userData.y0 * .34; b.Hips.rotation.set(0, 0, 0);
+        for (const [S, sd] of [['Left', 1], ['Right', -1]]) {
+            b[S + 'UpLeg'] && b[S + 'UpLeg'].rotation.set(-Math.PI / 2 + .08, 0, sd * .12);
+            b[S + 'Leg'] && b[S + 'Leg'].rotation.set(.15, 0, 0);
+            b[S + 'Foot'] && b[S + 'Foot'].rotation.set(-.2, 0, 0);
+            b[S + 'Arm'] && b[S + 'Arm'].rotation.set(.9, 0, -sd * 1.15);
+            b[S + 'ForeArm'] && b[S + 'ForeArm'].rotation.set(0, 0, 0);
+        }
+        b.Spine && b.Spine.rotation.set(.18, 0, 0);
+    }
     function sit(id, sec) {
         const a = players.get(id); if (!a) return; stop(id);
         a.sitUntil = performance.now() + sec * 1000; a.rig.play(0); a.rig.mood && a.rig.mood('sad');
@@ -513,7 +527,7 @@ export function mountBarn(el, opts) {
             const r = a.rig;
             if (a.sitUntil) {
                 if (now >= a.sitUntil) { a.sitUntil = 0; a.tag.classList.remove('sit'); r.mood && r.mood('smile'); a.pos.y = 0; }
-                else { a.pos.y = -.25 * CHAR_SIZE / 1.58; r.root.rotation.z = Math.sin(t * 3) * .05; }
+                else r.root.rotation.z = Math.sin(t * 3) * .04;
             } else r.root.rotation.z = 0;
             if (a.path.length && !a.sitUntil) {
                 const p = a.path[0], dx = p.x - a.pos.x, dz = p.z - a.pos.z, d = Math.hypot(dx, dz), sp = RUN * a.speed;
@@ -528,6 +542,7 @@ export function mountBarn(el, opts) {
             a.ring.visible && (a.ring.rotation.z += dt * 3);
             a.acc += dt;
             if (!many || (frame + a.k) % 2 === 0) { r.update(a.acc); a.acc = 0; }
+            if (a.sitUntil) sitPose(r);   // الرقم الغلط = يقعد على الأرض (فوق حركة الوقوف)
         });
         renderer.render(scene, camera);
         // اللافتات
