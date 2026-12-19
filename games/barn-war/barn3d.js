@@ -314,7 +314,7 @@ export function mountBarn(el, opts) {
     function addChicken(num, golden) {
         const g = shadowy(chickenMesh(golden), true, false);
         g.position.set(COOP_DOOR.x + rnd(-.6, .6), 0, COOP_DOOR.z - 1); scene.add(g);
-        const tag = document.createElement('div'); tag.className = 'ctag' + (golden ? ' gold' : ''); tag.innerHTML = `<b>${num}</b>`; tagLayer.appendChild(tag);
+        const tag = document.createElement('div'); tag.className = 'ctag' + (golden ? ' gold' : ''); tag.innerHTML = `<b>${num}</b>${golden ? '<s>5×</s>' : ''}`; tagLayer.appendChild(tag);
         const c = { num, golden, g, tag, pos: g.position, target: randomFieldPoint(), state: 'wander', t: rnd(0, 3), ph: rnd(0, 6), speed: rnd(1.6, 2.4) };
         // أول ما تطلع تركض لمكان فاضي بالساحة
         chickens.set(num, c);

@@ -63,7 +63,7 @@ let slot = 0;
 roster.forEach((list, ti) => (list || []).forEach((name, k) => {
     const d = playersData[name] || {};
     const id = d.id || ('name:' + name);
-    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, giftUntil: 0 });
+    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, giftUntil: 0, pts: 0, steals: 0 });
     slot++;
 }));
 function hashN(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 10000; }
@@ -147,7 +147,16 @@ function renderScore() {
     $('#scorebar').innerHTML = G.teams.map(t => `<div class="tchip${t.i === lead ? ' lead' : ''}" style="--c:${t.color}"><span class="L">${t.L}</span><span class="v"><b>${t.score}</b><small>${teamPlayers(t.i).length} لاعب</small></span></div>`).join('')
         + `<div class="timer${G.phase === 'play' && left <= 10000 ? ' hot' : ''}"><b>${tm}</b><small>${G.overtime ? 'تمديد' : 'متبقٍ'}</small></div>`;
 }
-function banner(text, cls = '', ms = 2800) { const el = $('#banner'); el.textContent = text; el.className = cls; void el.offsetWidth; el.classList.add('in'); clearTimeout(banner.t); banner.t = setTimeout(() => el.classList.remove('in'), ms); }
+// لافتة بسطرين (عنوان + سطر صغير، واختياري صورة لاعب). sub ممكن تكون دالة تتحدث كل ربع ثانية (عدّ تنازلي)
+function banner(title, sub = '', cls = '', ms = 2800, who = null) {
+    const el = $('#banner');
+    const av = who ? `<span class="bav" style="--c:${G.teams[who.team].color}">${who.avatar ? `<img src="${esc(who.avatar)}" alt="">` : esc(String(who.name).trim().charAt(0))}</span>` : '';
+    const paint = () => { const t = typeof sub === 'function' ? sub() : sub; el.innerHTML = `${av}<span class="bt"><b>${esc(title)}</b>${t ? `<small>${esc(t)}</small>` : ''}</span>`; };
+    paint(); el.className = cls; void el.offsetWidth; el.classList.add('in');
+    clearTimeout(banner.t); clearInterval(banner.iv);
+    if (typeof sub === 'function') banner.iv = setInterval(paint, 250);
+    banner.t = setTimeout(() => { el.classList.remove('in'); clearInterval(banner.iv); }, ms);
+}
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('in'), 2400); }
 function feed(p, ab, gid) {
     const g = A.tiktokGifts && A.tiktokGifts.byId(gid), el = document.createElement('div'); el.className = 'gcard';
@@ -155,9 +164,9 @@ function feed(p, ab, gid) {
     $('#feed').appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3600);
 }
 function setHints() {
-    $('#hintNum').innerHTML = G.closed
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>القن مقفل — <em>ما بقى إلا السرقة</em></span>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>اكتب <em>رقم الدجاجة</em> لتأخذها إلى حظيرتك</span>';
+    // القن المقفل: يبقى تلميح السرقة بس
+    $('#hintNum').style.display = G.closed ? 'none' : '';
+    $('#hintNum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>اكتب <em>رقم الدجاجة</em> لتأخذها إلى حظيرتك</span>';
 }
 
 // ---------------------------------------------------------------- الدجاج
@@ -178,7 +187,7 @@ function closeCoop() {
     G.closed = true; world.setCoop(false); setHints();
     // الدجاج اللي محد أخذه يرجع للقن
     G.chickens.forEach((c, n) => { if (!c.by) { world.sendChickenHome(n); G.chickens.delete(n); G.recent.set(n, Date.now()); } });
-    banner('🔒 القن انقفل! ما بقى إلا السرقة', 'red', 3200);
+    banner('الغارة الأخيرة', () => `القن مغلق · اسرقوا من الحظائر · ${Math.max(0, Math.ceil((G.endAt - Date.now()) / 1000))} ثانية`, 'red', 4200);
 }
 
 // ---------------------------------------------------------------- اللاعبين (الأوامر)
@@ -232,7 +241,7 @@ async function steal(p, ti) {
     const t = G.teams[ti];
     if (t.score > 0) {
         t.score--; t.golds = Math.min(t.golds || 0, t.score); world.setBarnCount(ti, t.score, t.golds); world.popup(ti, '−1', '#ef4444'); SFX.steal();
-        p.carry.push({ golden: false }); world.setCarry(p.id, p.carry); renderScore();
+        p.carry.push({ golden: false }); p.steals++; world.setCarry(p.id, p.carry); renderScore();
     }
     bringHome(p);
 }
@@ -245,7 +254,10 @@ async function bringHome(p) {
         let pts = p.carry.reduce((s, c) => s + (c.golden ? GOLD_PTS : 1), 0);
         if (p.buffs.double) { pts *= 2; p.buffs.double = false; syncBuffs(p); }
         const t = G.teams[p.team]; t.score += pts;
+        const gotGold = p.carry.some(c => c.golden);
         t.golds = (t.golds || 0) + p.carry.filter(c => c.golden).length;   // الدجاج الذهبي يبان ذهبي بالحوش
+        p.pts += pts;
+        if (gotGold) banner(`${p.name} أوصل الدجاجة الذهبية!`, `+${pts} · ${t.name} · حظيرة ${t.L}`, 'goldfill', 3800, p);
         world.setBarnCount(p.team, t.score, t.golds); world.popup(p.team, '+' + pts); SFX.score(pts);
         renderScore();
     }
@@ -271,7 +283,7 @@ function useGift(p, ab) {
     if (ab === 'shoe') { p.buffs.speedUntil = p.giftUntil; world.setSpeed(p.id, speedOf(p)); }
     if (ab === 'double') p.buffs.double = true;
     if (ab === 'cart') p.buffs.cartUntil = p.giftUntil;
-    if (ab === 'gold') { spawn(true); SFX.gold(); banner('✨ ' + p.name + ' طلّع دجاجة ذهبية!', 'gold'); }
+    if (ab === 'gold') { const num = spawn(true); SFX.gold(); if (num != null) banner('الدجاجة الذهبية · ' + num, `هدية من ${p.name} · اكتب رقمها قبل الجميع`, 'goldfill', 4000, p); }
     syncBuffs(p); feed(p, ab, giftIds[ab]); SFX.gift();
     return true;
 }
@@ -281,9 +293,9 @@ function resetRound() {
     G.round++;
     G.chickens.forEach((c, n) => world.removeChicken(n)); G.chickens.clear(); G.recent.clear();
     G.teams.forEach(t => { t.score = 0; t.golds = 0; t.cd = {}; world.setBarnCount(t.i, 0); });
-    G.players.forEach(p => { p.state = 'idle'; p.carry = []; p.token++; p.buffs = {}; p.giftUntil = 0; });
+    G.players.forEach(p => { p.state = 'idle'; p.carry = []; p.token++; p.buffs = {}; p.giftUntil = 0; p.pts = 0; p.steals = 0; });
     world.resetPlayers(); world.setCoop(true);
-    G.closed = false; G.goldenOut = false; G.overtime = false; G.reported = false;
+    G.closed = false; G.goldenOut = false; G.goldWarn = false; G.overtime = false; G.reported = false;
     setHints(); renderScore();
 }
 function showIntro() {
@@ -299,7 +311,7 @@ function start() {
     $('#intro').classList.remove('in');
     G.phase = 'play'; G.startedAt = now(); G.endAt = G.startedAt + BS.minutes * 60000; G.lastSpawn = 0;
     G.totalMs = BS.minutes * 60000;
-    SFX.whistle(); banner('🐔 يلا! اجمعوا الدجاج', '', 2200);
+    SFX.whistle(); banner('يلا! اجمعوا الدجاج', 'أول من يكتب رقم الدجاجة يأخذها', '', 2400);
     for (let i = 0; i < 4; i++) setTimeout(() => G.phase === 'play' && !G.closed && spawn(), i * 350);
     G.lastSpawn = now();
     renderScore();
@@ -315,7 +327,11 @@ function loop() {
         for (let i = 0; i < Math.min(3, want); i++) setTimeout(() => G.phase === 'play' && !G.closed && spawn(), i * 300);
     }
     // الدجاجة الذهبية بنص الوقت
-    if (!G.goldenOut && !G.overtime && n - G.startedAt >= G.totalMs / 2) { G.goldenOut = true; if (!G.closed) { spawn(true); SFX.gold(); banner('✨ الدجاجة الذهبية خرجت! بخمس نقاط', 'gold', 3200); } }
+    const goldAt = G.startedAt + G.totalMs / 2;
+    if (!G.goldenOut && !G.overtime && !G.closed && !G.goldWarn && goldAt - n <= 3000) {   // تنبيه قبلها بثلاث ثواني
+        G.goldWarn = true; banner('الدجاجة الذهبية قادمة', () => `تخرج بعد ${Math.max(1, Math.ceil((goldAt - Date.now()) / 1000))} ثانية · قيمتها ${GOLD_PTS} دجاجات`, 'gold', Math.max(800, goldAt - n));
+    }
+    if (!G.goldenOut && !G.overtime && n >= goldAt) { G.goldenOut = true; if (!G.closed) { const num = spawn(true); SFX.gold(); if (num != null) banner('الدجاجة الذهبية · ' + num, `اكتب رقمها قبل الجميع · قيمتها ${GOLD_PTS}`, 'goldfill', 4500); } }
     // آخر 30 ثانية
     if (!G.closed && left <= CLOSE_MS) closeCoop();
     // الشحن الخاص (الحذاء) يخلص
@@ -329,7 +345,7 @@ function timeUp() {
     const top = leaders();
     if (top.length > 1) {   // تعادل = تمديد
         G.overtime = true; G.endAt = now() + OVERTIME_MS; SFX.whistle();
-        banner('⚖️ تعادل! تمديد 30 ثانية — سرقة بس', 'gold', 3200); renderScore(); return;
+        banner('تعادل!', 'تمديد 30 ثانية · ' + (G.closed ? 'السرقة بس' : 'كمّلوا الجمع'), 'gold', 3200); renderScore(); return;
     }
     finish(top[0]);
 }
@@ -340,10 +356,16 @@ function finish(winner) {
     G.chickens.forEach((c, n) => world.sendChickenHome(n)); G.chickens.clear();
     if (winner) world.cheer(teamPlayers(winner.i).map(p => p.id));
     renderScore();
-    const rows = [...G.teams].sort((a, b) => b.score - a.score);
-    $('#wTitle').innerHTML = winner ? `فاز <span style="color:${winner.color}">${esc(winner.name)}</span> 🏆` : 'تعادل!';
-    $('#wSub').textContent = winner ? `${winner.score} دجاجة بحظيرة ${winner.L}` : 'انتهت الجولة بدون فائز';
-    $('#wRows').innerHTML = rows.map(t => `<div class="wrow${winner && t.i === winner.i ? ' win' : ''}" style="--c:${t.color}"><span class="nm"><i>${t.L}</i>${esc(t.name)}</span><b>${t.score}</b></div>`).join('');
+    const scores = [...G.teams].sort((a, b) => b.score - a.score).map(t => t.score);
+    $('#wLab').textContent = winner ? 'الفريق الفائز هو' : 'انتهت الجولة';
+    $('#wTitle').textContent = winner ? winner.name : 'تعادل!';
+    $('#wTitle').style.setProperty('--c', winner ? winner.color : '#fff');
+    $('#wSub').textContent = `${scores[0]} دجاجة مقابل ${scores.slice(1).join(' مقابل ')}`;
+    // أفضل لاعب: الأكثر نقاط لفريقه (من الفريق الفائز، أو من الكل بالتعادل)، وبعدها السرقات
+    const pool = [...G.players.values()].filter(p => !winner || p.team === winner.i).sort((a, b) => b.pts - a.pts || b.steals - a.steals);
+    const mvp = pool[0] && (pool[0].pts || pool[0].steals) ? pool[0] : null;
+    $('#wMvpChip').style.display = $('#wMvp').style.display = mvp ? '' : 'none';
+    if (mvp) $('#wMvp').innerHTML = `<div class="av" style="--c:${G.teams[mvp.team].color}">${mvp.avatar ? `<img src="${esc(mvp.avatar)}" alt="">` : esc(String(mvp.name).trim().charAt(0))}</div><div class="nm">${esc(mvp.name)}</div><div class="stats"><div><b>${mvp.pts}</b><small>نقطة للفريق</small></div><div><b>${mvp.steals}</b><small>سرقات</small></div></div>`;
     $('#wPts').textContent = '';
     setTimeout(() => $('#result').classList.add('in'), 1200);
     report(winner);
@@ -415,6 +437,8 @@ $('#startBtn').onclick = start;
 $('#again').onclick = newRound;
 $('#toLobby').onclick = () => { location.href = 'lobby.html'; };
 $('#toSettings').onclick = () => { location.href = 'index.html'; };
+$('#toGames').onclick = () => { location.href = B.libraryUrl; };
+$('#pQuit').onclick = () => { location.href = B.libraryUrl; };
 
 // ---------------------------------------------------------------- التحكم عن بعد (js/agp-remote-control.js)
 (function attachRemote() {

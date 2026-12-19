@@ -53,10 +53,11 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .ctag b::after{content:'';position:absolute;bottom:calc(-7px*var(--z));left:50%;margin-left:calc(-8px*var(--z));border:calc(8px*var(--z)) solid transparent;border-bottom:0;border-top-color:#fffdf7}
 .ctag.gold b{background:linear-gradient(180deg,#fde68a,#f59e0b);color:#3b2300;box-shadow:0 0 22px rgba(251,191,36,.8),0 6px 14px rgba(0,0,0,.3)}
 .ctag.gold b::after{border-top-color:#f59e0b}
+.ctag s{position:absolute;top:calc(-12px*var(--z));left:calc(-10px*var(--z));text-decoration:none;padding:calc(2px*var(--z)) calc(7px*var(--z));border-radius:999px;background:#5a3b08;color:#fde68a;font:900 calc(13px*var(--z))/1.2 'Zain';box-shadow:0 2px 6px rgba(0,0,0,.35);direction:ltr}
 .ctag.taken{opacity:.35;scale:.8}
-.btag{translate:-50% -100%;display:flex;flex-direction:column;align-items:center;gap:calc(4px*var(--z))}
-.btag b{width:calc(62px*var(--z));height:calc(62px*var(--z));border-radius:50%;display:grid;place-items:center;background:var(--c);border:calc(4px*var(--z)) solid #fff;color:#fff;font:900 calc(36px*var(--z))/1 'Zain';box-shadow:0 8px 20px rgba(0,0,0,.3);font-family:system-ui,sans-serif}
-.btag .cnt{display:flex;align-items:baseline;gap:5px;padding:calc(3px*var(--z)) calc(12px*var(--z));border-radius:999px;background:rgba(15,18,32,.85);border:2px solid var(--c);font:700 calc(13px*var(--z)) 'Zain';color:#fff;white-space:nowrap}
+.btag{translate:-50% -100%;display:flex;flex-direction:column;align-items:center}
+.btag b{width:calc(62px*var(--z));height:calc(62px*var(--z));border-radius:50%;display:grid;place-items:center;background:var(--c);border:calc(4px*var(--z)) solid #fff;color:#fff;font:900 calc(36px*var(--z))/1 'Zain';box-shadow:0 8px 20px rgba(0,0,0,.3);font-family:system-ui,sans-serif;position:relative}
+.btag .cnt{position:relative;margin-top:calc(-14px*var(--z));display:flex;align-items:baseline;gap:5px;padding:calc(3px*var(--z)) calc(12px*var(--z));border-radius:999px;background:rgba(15,18,32,.85);border:2px solid var(--c);font:700 calc(13px*var(--z)) 'Zain';color:#fff;white-space:nowrap}
 .btag .cnt em{font:900 calc(20px*var(--z))/1 'Zain';font-style:normal;font-variant-numeric:tabular-nums}
 .pop{translate:-50% -50%;font:900 calc(34px*var(--z)) 'Zain';text-shadow:0 2px 0 #fff,0 0 12px rgba(255,255,255,.8);animation:popUp 1.5s ease-out forwards}
 @keyframes popUp{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-70px) scale(1)}}
@@ -84,10 +85,18 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .hint{display:flex;align-items:center;gap:calc(8px*var(--z));height:calc(46px*var(--z));padding:0 calc(20px*var(--z));border-radius:999px;background:rgba(14,12,22,.82);border:1px solid rgba(255,255,255,.1);font:700 calc(18px*var(--z)) 'Zain';color:#ece9f3;backdrop-filter:blur(8px)}
 .hint em{font-style:normal;color:var(--gold)}
 .hint svg{width:calc(18px*var(--z));height:calc(18px*var(--z));color:#c4b5fd;flex-shrink:0}
-#banner{position:fixed;top:calc(96px*var(--z));left:50%;z-index:16;transform:translate(-50%,-20px);opacity:0;pointer-events:none;padding:calc(12px*var(--z)) calc(28px*var(--z));border-radius:999px;background:rgba(14,12,22,.9);border:1.5px solid var(--agp-line);font:800 calc(22px*var(--z)) 'Zain';box-shadow:0 14px 40px rgba(0,0,0,.4);transition:all .35s cubic-bezier(.2,1.3,.4,1);white-space:nowrap}
-#banner.in{opacity:1;transform:translate(-50%,0)}
-#banner.gold{border-color:var(--gold);color:#fde68a}
-#banner.red{border-color:#f87171;color:#fecaca}
+#banner{position:fixed;top:calc(92px*var(--z));left:50%;z-index:16;transform:translate(-50%,-16px) scale(.96);opacity:0;pointer-events:none;display:flex;align-items:center;gap:calc(16px*var(--z));min-width:calc(420px*var(--z));max-width:92vw;padding:calc(12px*var(--z)) calc(34px*var(--z));border-radius:calc(26px*var(--z));background:rgba(20,18,28,.92);border:calc(3px*var(--z)) solid var(--agp);box-shadow:0 16px 44px rgba(0,0,0,.45);transition:all .35s cubic-bezier(.2,1.3,.4,1);direction:rtl}
+#banner.in{opacity:1;transform:translate(-50%,0) scale(1)}
+#banner .bt{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15}
+#banner .bt b{font:900 calc(40px*var(--z))/1.15 'Zain';color:#fff;white-space:nowrap}
+#banner .bt small{font:700 calc(21px*var(--z))/1.3 'Zain';color:#f1eef8;white-space:nowrap}
+#banner .bav{width:calc(78px*var(--z));height:calc(78px*var(--z));border-radius:50%;flex-shrink:0;overflow:hidden;border:calc(4px*var(--z)) solid var(--c,var(--gold));background:var(--c,#333);display:grid;place-items:center;font:900 calc(34px*var(--z)) 'Zain';color:#fff}
+#banner .bav img{width:100%;height:100%;object-fit:cover}
+#banner.gold{background:rgba(22,24,18,.92);border-color:var(--gold)}
+#banner.goldfill{background:linear-gradient(180deg,#7a5414,#4a300a);border-color:#fcd34d}
+#banner.goldfill .bt b{color:#fff7e0}
+#banner.red{background:linear-gradient(180deg,#8f1d24,#6b1218);border-color:#fda4af}
+#banner.red .bt b{color:#fff1e8}
 #feed{position:fixed;left:calc(16px*var(--z));bottom:calc(80px*var(--z));z-index:15;display:flex;flex-direction:column-reverse;gap:8px;pointer-events:none}
 .gcard{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:16px;background:rgba(14,12,22,.88);border:1px solid var(--agp-line);font:700 calc(14px*var(--z)) 'Zain';animation:slideIn .4s cubic-bezier(.2,1.3,.4,1) both;direction:rtl}
 .gcard img{width:calc(36px*var(--z));height:calc(36px*var(--z));object-fit:contain}
@@ -111,16 +120,25 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .gbtn{width:100%;height:calc(58px*var(--z));border:none;border-radius:calc(18px*var(--z));cursor:pointer;background:linear-gradient(90deg,var(--agp2),var(--agp));color:#fff;font:800 calc(22px*var(--z)) 'Zain';box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:filter .2s,transform .1s}
 .gbtn:hover{filter:brightness(1.1)}.gbtn:active{transform:scale(.98)}
 .gbtn.ghost{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);box-shadow:none;color:#e7e3ef}
-.wtitle{font:900 calc(52px*var(--z))/1.1 'Zain'}
-.wsub{font:700 calc(18px*var(--z)) 'Zain';color:var(--mute)}
-.wrows{width:100%;display:flex;flex-direction:column;gap:8px}
-.wrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px*var(--z)) calc(16px*var(--z));border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent)}
-.wrow .nm{display:flex;align-items:center;gap:10px;font:800 calc(20px*var(--z)) 'Zain'}
-.wrow .nm i{width:calc(34px*var(--z));height:calc(34px*var(--z));border-radius:50%;background:var(--c);display:grid;place-items:center;font:900 calc(18px*var(--z)) system-ui;color:#fff;font-style:normal;border:2px solid #fff}
-.wrow b{font:900 calc(26px*var(--z)) 'Zain';color:var(--c)}
-.wrow.win{background:color-mix(in srgb,var(--c) 16%,transparent);border-color:var(--gold)}
-.wbtns{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.wbtns .gbtn{font-size:calc(19px*var(--z))}
+#result{background:rgba(6,8,14,.74);backdrop-filter:blur(3px)}
+.res{width:min(calc(980px*var(--z)),calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--z));text-align:center;animation:popIn .45s cubic-bezier(.2,1.25,.35,1)}
+.troph{width:calc(72px*var(--z));height:calc(72px*var(--z));border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(251,191,36,.18),rgba(251,191,36,.02) 70%);border:1px solid rgba(251,191,36,.3);box-shadow:0 0 40px rgba(251,191,36,.25);color:var(--gold)}
+.troph svg{width:calc(30px*var(--z));height:calc(30px*var(--z))}
+.wlab{font:700 calc(22px*var(--z)) 'Zain';color:#d6d3e0}
+.wtitle{font:900 calc(66px*var(--z))/1.05 'Zain';color:var(--c,#fff);text-shadow:0 6px 30px color-mix(in srgb,var(--c,#fff) 40%,transparent)}
+.mvpchip{padding:calc(3px*var(--z)) calc(16px*var(--z));border-radius:calc(12px*var(--z));border:1.5px solid rgba(251,191,36,.6);background:rgba(251,191,36,.1);color:#fde68a;font:800 calc(17px*var(--z)) 'Zain';direction:rtl}
+.wsub{font:700 calc(22px*var(--z)) 'Zain';color:#cfcbd8}
+.mvp{width:calc(340px*var(--z));max-width:90vw;margin-top:calc(4px*var(--z));padding:calc(22px*var(--z)) calc(22px*var(--z)) calc(16px*var(--z));border-radius:calc(36px*var(--z));background:linear-gradient(180deg,rgba(124,58,237,.35),rgba(14,12,24,.95) 60%);border:1.5px solid rgba(167,139,250,.5);box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--z))}
+.mvp .av{width:calc(140px*var(--z));height:calc(140px*var(--z));border-radius:calc(32px*var(--z));overflow:hidden;border:calc(4px*var(--z)) solid #fff;background:var(--c);display:grid;place-items:center;font:900 calc(60px*var(--z)) 'Zain';color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.mvp .av img{width:100%;height:100%;object-fit:cover}
+.mvp .nm{font:900 calc(30px*var(--z)) 'Zain';color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvp .stats{display:flex;align-items:stretch;justify-content:center}
+.mvp .stats div{padding:0 calc(20px*var(--z));display:flex;flex-direction:column;line-height:1.15}
+.mvp .stats div+div{border-right:1px solid rgba(255,255,255,.2)}
+.mvp .stats b{font:900 calc(28px*var(--z)) 'Zain';color:#fff}.mvp .stats small{font:700 calc(17px*var(--z)) 'Zain';color:#d6d3e0}
+.wbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12px*var(--z));margin-top:calc(8px*var(--z))}
+.wbtn{height:calc(54px*var(--z));padding:0 calc(26px*var(--z));border-radius:calc(18px*var(--z));border:1.5px solid rgba(167,139,250,.55);background:rgba(76,29,149,.35);color:#fff;font:800 calc(20px*var(--z)) 'Zain';cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .2s}
+.wbtn:hover{background:rgba(124,58,237,.5)}
 .wpts{font:600 calc(14px*var(--z)) 'Zain';color:#c4b5fd;min-height:1em}
 
 /* ---------------- لوحة المضيف (بهوية ألعاب أيمن) */
@@ -153,7 +171,7 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 .tg{width:52px;height:30px;flex-shrink:0;border-radius:999px;border:none;cursor:pointer;padding:3px;display:flex;justify-content:flex-end;background:rgba(255,255,255,.12);transition:all .25s}
 .tg i{width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .tg.on{justify-content:flex-start;background:linear-gradient(90deg,var(--agp2),var(--agp))}
-.vol{display:flex;align-items:center;gap:12px}
+.vol{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
 .vol > span{order:-1;font:700 15px 'Zain';white-space:nowrap}
 .vol input{flex:1;accent-color:var(--agp)}
 .vol b{font:800 15px 'Zain';color:#c4b5fd;min-width:2.2em;text-align:left;font-variant-numeric:tabular-nums}
@@ -192,13 +210,20 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 </div></div>
 
 <!-- النتيجة -->
-<div class="ovl" id="result"><div class="card">
-  <span class="chip">انتهت الجولة</span>
+<div class="ovl" id="result"><div class="res">
+  <div class="troph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+  <div class="wlab" id="wLab">الفريق الفائز هو</div>
   <div class="wtitle" id="wTitle">—</div>
+  <div class="mvpchip" id="wMvpChip">MVP · أفضل لاعب</div>
   <div class="wsub" id="wSub"></div>
-  <div class="wrows" id="wRows"></div>
+  <div class="mvp" id="wMvp"></div>
   <div class="wpts" id="wPts"></div>
-  <div class="wbtns"><button class="gbtn ghost" id="toSettings" type="button">إعدادات اللعبة</button><button class="gbtn ghost" id="toLobby" type="button">العودة للّوبي</button><button class="gbtn" id="again" type="button">جولة جديدة</button></div>
+  <div class="wbtns">
+    <button class="wbtn" id="again" type="button">إعادة اللعبة بنفس اللاعبين</button>
+    <button class="wbtn" id="toLobby" type="button">إعادة فتح اللوبي</button>
+    <button class="wbtn" id="toSettings" type="button">إعدادات اللعبة</button>
+    <button class="wbtn" id="toGames" type="button">العودة للألعاب ←</button>
+  </div>
 </div></div>
 
 <!-- لوحة المضيف -->
@@ -210,7 +235,7 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
     <a class="pbtn" href="../../pricing.html" target="_blank" rel="noopener">عرض الباقات</a>
   </div>
   <div class="psec">
-    <h3>اللعبة</h3>
+    <h3>الجولة</h3>
     <button class="pbtn danger" id="pEnd" type="button">إنهاء الآن وإعلان الفريق المتصدر</button>
     <button class="pbtn" id="pNew" type="button">جولة جديدة</button>
   </div>
@@ -241,6 +266,7 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
   <div class="psec">
     <h3>اللعبة</h3>
     <div class="prow2"><a class="pbtn" href="lobby.html">العودة للّوبي</a><a class="pbtn" href="index.html">إعدادات اللعبة</a></div>
+    <button class="pbtn danger" id="pQuit" type="button">إنهاء اللعبة</button>
   </div>
 </aside>
 
