@@ -286,7 +286,7 @@ var TOOLS = {
 };
 
 /* ---------- الإعدادات ---------- */
-var DEF = { keyword: 'ادخل', max: 50, who: 'all', spots: 50, hideSec: 30, searches: 2, rowUses: 2, stageUses: 1, elimNoHide: true, sound: true };
+var DEF = { keyword: 'ادخل', max: 50, who: 'all', spots: 50, hideSec: 30, elimNoHide: true, sound: true };
 var cfg = (function () { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem('agp:hide-seek:cfg') || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 function saveCfg() { try { localStorage.setItem('agp:hide-seek:cfg', JSON.stringify(cfg)); } catch (e) {} }
 
@@ -412,13 +412,10 @@ function renderSettings() {
         card(2, 'المباراة',
           row('عدد المخابئ على الشاشة', seg('spots', [[25, '25'], [50, '50'], [100, '100']])) +
           row('مدة الاختباء (ثانية)', seg('hideSec', [[20, '20'], [30, '30'], [45, '45'], [60, '60']])) +
-          row('مرات البحث بكل جولة', seg('searches', [[1, '1'], [2, '2'], [3, '3']])) +
           row('الأصوات', tg('sound'))
         ) +
       '</div>' +
-      card(3, 'أدوات البحث والإقصاء',
-        row('استخدامات شريط الضوء', cnt('rowUses', 1, 0, 5), 'يكشف 3 مخابئ بالعرض — العدد لكل جولة', '#b28cf5') +
-        row('استخدامات إضاءة المسرح', cnt('stageUses', 1, 0, 3), 'تكشف مربع 3 × 3 — العدد لكل جولة', '#e8d8a6') +
+      card(3, 'الإقصاء',
         row('إقصاء اللي ما اختبأ', tg('elimNoHide'), 'اللاعب اللي ينتهي وقت الاختباء وهو ما كتب رقم مخبئه يطلع من اللعبة', '#f87171'),
       true) +
       '<div class="ctaBar"><button class="cta" data-act="toLobby">الدخول للوبي ' + IC.back + '</button></div>' +
@@ -472,8 +469,9 @@ function startMatch() {
 function newRound() {
   S.round++;
   S.occ = {}; S.opened = {}; S.found = {}; S.tool = null; S.aim = null; S.roundOut = [];
-  S.searchesLeft = cfg.searches;
-  S.uses = { flash: Infinity, row: cfg.rowUses, stage: cfg.stageUses };
+  // كل جولة = اختباء جديد + بحث واحد، وكل الأدوات متاحة من جديد
+  S.searchesLeft = 1;
+  S.uses = { flash: Infinity, row: Infinity, stage: Infinity };
   alive().forEach(function (p) { p.spot = null; });
   S.phase = 'hide'; S.hideLeft = cfg.hideSec;
   buildBoard(); renderTop(); renderHeaderSide(); renderDemo();
@@ -577,7 +575,7 @@ function _renderTop() {
       '</div>';
     return;
   }
-  var srch = '<span class="rchip" style="background:rgba(232,216,166,.12);color:#e8d8a6;margin-inline-start:6px">البحث ' + (cfg.searches - S.searchesLeft + 1) + ' من ' + cfg.searches + '</span>';
+  var srch = '';
   if (S.phase === 'pick' || S.phase === 'aim' || S.phase === 'reveal') {
     var t = S.tool && TOOLS[S.tool];
     var rv = S.phase === 'reveal';
@@ -635,6 +633,7 @@ function reveal() {
 }
 function afterReveal(hits) {
   S.aim = null; S.tool = null;
+  renderHeaderSide();
   var al = alive();
   if (al.length === 0) { finish(hits); return; }           // انكشف الكل بنفس البحث: يفوزون سوا
   if (al.length === 1) { setTimeout(function () { finish(al); }, hits.length ? 400 : 0); if (hits.length) feedHits(hits); return; }
@@ -644,9 +643,9 @@ function afterReveal(hits) {
       hits.map(function (p) { return '<span class="mchip dead">' + avatar(p) + esc(p.name) + ' <small>· مخبأ ' + p.spot + '</small></span>'; }).join('') + '</div>'
     : '<div class="big" style="background:rgba(178,140,245,.12)">👀</div><h3>ما انكشف أحد</h3><p>المخابئ كانت فاضية… المختبئون نجوا من هذا البحث.</p>';
   var foot = last
-    ? '<p style="margin-top:4px">انتهت الجولة ' + S.round + ' · نجا <b style="color:#e8d8a6">' + al.length + '</b> لاعب ويختبئون من جديد</p>' +
+    ? '<p style="margin-top:4px">نجا <b style="color:#e8d8a6">' + al.length + '</b> لاعب · يختارون مخبأ جديد، وكل أدوات البحث ترجع متاحة</p>' +
       '<div class="mlist">' + al.map(function (p) { return '<span class="mchip">' + avatar(p) + esc(p.name) + '</span>'; }).join('') + '</div>' +
-      '<div class="mbtns"><button class="cta" data-act="nextRound">الجولة التالية ' + IC.back + '</button></div>'
+      '<div class="mbtns"><button class="cta" data-act="nextRound">اختباء جديد · الجولة ' + (S.round + 1) + ' ' + IC.back + '</button></div>'
     : '<div class="mbtns"><button class="cta" data-act="nextSearch">بحث جديد · متبقي ' + S.searchesLeft + ' ' + IC.back + '</button></div>';
   modal(head + foot, true);
   if (last) al.forEach(function (p) { p.survived++; });
