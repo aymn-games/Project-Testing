@@ -22,6 +22,8 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
+<!-- بطاقة الفوز المملوكة (نفس روليت الإقصاء) -->
+<script src="../../js/agp-win-card.js"></script>
 <script src="barn-platform.js"></script>
 <style>
 :root{
@@ -122,26 +124,38 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .gbtn{width:100%;height:calc(58px*var(--z));border:none;border-radius:calc(18px*var(--z));cursor:pointer;background:linear-gradient(90deg,var(--agp2),var(--agp));color:#fff;font:800 calc(22px*var(--z)) 'Zain';box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:filter .2s,transform .1s}
 .gbtn:hover{filter:brightness(1.1)}.gbtn:active{transform:scale(.98)}
 .gbtn.ghost{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);box-shadow:none;color:#e7e3ef}
-#result{background:rgba(6,8,14,.74);backdrop-filter:blur(3px)}
-.res{width:min(calc(980px*var(--z)),calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--z));text-align:center;animation:popIn .45s cubic-bezier(.2,1.25,.35,1)}
-.troph{width:calc(72px*var(--z));height:calc(72px*var(--z));border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(251,191,36,.18),rgba(251,191,36,.02) 70%);border:1px solid rgba(251,191,36,.3);box-shadow:0 0 40px rgba(251,191,36,.25);color:var(--gold)}
-.troph svg{width:calc(30px*var(--z));height:calc(30px*var(--z))}
-.wlab{font:700 calc(22px*var(--z)) 'Zain';color:#d6d3e0}
-.wtitle{font:900 calc(66px*var(--z))/1.05 'Zain';color:var(--c,#fff);text-shadow:0 6px 30px color-mix(in srgb,var(--c,#fff) 40%,transparent)}
-.mvpchip{padding:calc(3px*var(--z)) calc(16px*var(--z));border-radius:calc(12px*var(--z));border:1.5px solid rgba(251,191,36,.6);background:rgba(251,191,36,.1);color:#fde68a;font:800 calc(17px*var(--z)) 'Zain';direction:rtl}
-.wsub{font:700 calc(22px*var(--z)) 'Zain';color:#cfcbd8}
-.mvp{width:calc(340px*var(--z));max-width:90vw;margin-top:calc(4px*var(--z));padding:calc(22px*var(--z)) calc(22px*var(--z)) calc(16px*var(--z));border-radius:calc(36px*var(--z));background:linear-gradient(180deg,rgba(124,58,237,.35),rgba(14,12,24,.95) 60%);border:1.5px solid rgba(167,139,250,.5);box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--z))}
-.mvp .av{width:calc(140px*var(--z));height:calc(140px*var(--z));border-radius:calc(32px*var(--z));overflow:hidden;border:calc(4px*var(--z)) solid #fff;background:var(--c);display:grid;place-items:center;font:900 calc(60px*var(--z)) 'Zain';color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.mvp .av img{width:100%;height:100%;object-fit:cover}
-.mvp .nm{font:900 calc(30px*var(--z)) 'Zain';color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mvp .stats{display:flex;align-items:stretch;justify-content:center}
-.mvp .stats div{padding:0 calc(20px*var(--z));display:flex;flex-direction:column;line-height:1.15}
-.mvp .stats div+div{border-right:1px solid rgba(255,255,255,.2)}
-.mvp .stats b{font:900 calc(28px*var(--z)) 'Zain';color:#fff}.mvp .stats small{font:700 calc(17px*var(--z)) 'Zain';color:#d6d3e0}
-.wbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12px*var(--z));margin-top:calc(8px*var(--z))}
-.wbtn{height:calc(54px*var(--z));padding:0 calc(26px*var(--z));border-radius:calc(18px*var(--z));border:1.5px solid rgba(167,139,250,.55);background:rgba(76,29,149,.35);color:#fff;font:800 calc(20px*var(--z)) 'Zain';cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .2s}
-.wbtn:hover{background:rgba(124,58,237,.5)}
-.wpts{font:600 calc(14px*var(--z)) 'Zain';color:#c4b5fd;min-height:1em}
+/* شاشة الفوز — تنسيق روليت الإقصاء (games/elimination-roulette/game.html ← winOpen) */
+#result{z-index:45;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(80px + 12px) 16px 16px;overflow-y:auto;place-items:start center}
+.res{margin:auto 0;width:min(1200px,100%);display:flex;flex-direction:column;align-items:center;gap:calc(8px*var(--z));text-align:center;animation:popIn .55s cubic-bezier(.2,1.25,.35,1)}
+.wlab{margin:0;font:800 calc(28px*var(--z)) 'Zain';color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65)}
+.wtitle{font:900 calc(64px*var(--z))/1.05 'Zain';color:var(--c,#fff);text-shadow:0 4px 24px rgba(0,0,0,.55),0 0 30px color-mix(in srgb,var(--c,#fff) 35%,transparent)}
+.wsub{font:800 calc(22px*var(--z)) 'Zain';color:#e9e4f5;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.wcards{display:flex;gap:calc(16px*var(--z));flex-wrap:wrap;justify-content:center;margin:calc(14px*var(--z)) 0 calc(18px*var(--z))}
+.wc{position:relative;width:calc(200px*var(--z));display:flex;flex-direction:column;align-items:center}
+.wc .crown{position:absolute;top:calc(4px*var(--z));left:50%;z-index:3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:agpCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both}
+.wc .crown svg{display:block;width:calc(60px*var(--z));height:calc(40px*var(--z));fill:var(--k);stroke:var(--kd);stroke-linejoin:round}
+.wc .box{position:relative;width:100%;height:calc(300px*var(--z));margin-top:calc(36px*var(--z));box-sizing:border-box;border-radius:calc(22px*var(--z));overflow:hidden;background:linear-gradient(165deg,rgba(30,20,52,.74) 0%,rgba(13,10,24,.84) 100%);border:1.5px solid color-mix(in srgb,var(--k) 55%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04),0 0 40px color-mix(in srgb,var(--k) 15%,transparent);animation:agpPop .45s cubic-bezier(.2,1,.3,1) both}
+.wc .shine{position:absolute;top:0;left:0;width:60%;height:100%;background:linear-gradient(75deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);animation:agpShine 2.6s ease-in-out .6s infinite;pointer-events:none}
+.wc .in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;height:100%;padding:calc(18px*var(--z)) calc(14px*var(--z)) calc(16px*var(--z));box-sizing:border-box}
+.wc .lbl{font:800 calc(15px*var(--z)) 'Zain';letter-spacing:3px;color:var(--k);margin-bottom:calc(12px*var(--z))}
+.wc .av{flex-shrink:0;width:calc(84px*var(--z));height:calc(84px*var(--z));border-radius:50%;box-sizing:border-box;border:2.5px solid var(--k);box-shadow:0 4px 10px rgba(0,0,0,.4);background:var(--c);display:flex;align-items:center;justify-content:center;color:#fff;font:800 calc(26px*var(--z)) 'Zain';position:relative;overflow:hidden}
+.wc .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wc .nm{margin-top:calc(12px*var(--z));font:800 calc(17px*var(--z))/1.2 'Zain';color:#FBF6EC;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wc .tm{margin-top:4px;font:700 calc(13px*var(--z)) 'Zain';color:color-mix(in srgb,var(--c) 70%,#fff)}
+.wc .ft{margin-top:auto;width:100%;padding-top:calc(10px*var(--z));border-top:1px solid color-mix(in srgb,var(--k) 25%,transparent);text-align:center}
+.wc .ft b{display:block;font:800 calc(28px*var(--z))/1.1 'Zain';color:var(--k);text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.wc .ft small{display:block;margin-top:4px;font:500 calc(13px*var(--z)) 'Zain';color:color-mix(in srgb,var(--k) 80%,#fff)}
+.wc.own{width:calc(240px*var(--z));line-height:0;animation:agpWinCardPop .55s cubic-bezier(.2,1.3,.4,1) both}
+.wbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(760px,100%);margin:0 auto}
+.wbtn{flex:1;min-width:150px;height:calc(46px*var(--z));min-height:44px;padding:0 20px;border-radius:999px;font:700 calc(15px*var(--z)) 'Zain';cursor:pointer;transition:filter .2s,transform .15s;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f4f2f8;white-space:nowrap}
+body:has(#result.in) .hud-ui,body:has(#result.in) #banner{opacity:0!important;pointer-events:none}
+.wbtn:hover{filter:brightness(1.25)}.wbtn:active{transform:scale(.97)}
+.wbtn.soft{border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe}
+.wbtn.main{border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.4)}
+@keyframes agpPop{0%{opacity:0;transform:scale(.85) translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes agpCrown{0%{opacity:0;transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg)}60%{opacity:1}100%{opacity:1;transform:translateX(calc(-50% - 12px)) translateY(0) rotate(0)}}
+@keyframes agpShine{0%{transform:translateX(-140%) rotate(20deg)}100%{transform:translateX(240%) rotate(20deg)}}
+.wpts{font:600 calc(15px*var(--z)) 'Zain';color:#ddd6fe;min-height:1em;margin-bottom:6px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 
 /* ---------------- لوحة المضيف (بهوية ألعاب أيمن) */
 #panelBg{position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .25s}
@@ -226,18 +240,17 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 
 <!-- النتيجة -->
 <div class="ovl" id="result"><div class="res">
-  <div class="troph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
-  <div class="wlab" id="wLab">الفريق الفائز هو</div>
+  <h2 class="wlab" id="wLab">🏆 الفريق الفائز في لعبة "حرب الحظائر"</h2>
   <div class="wtitle" id="wTitle">—</div>
-  <div class="mvpchip" id="wMvpChip">MVP · أفضل لاعب</div>
   <div class="wsub" id="wSub"></div>
-  <div class="mvp" id="wMvp"></div>
+  <!-- بطاقات لاعبين الفريق الفائز (بطاقة WINNER من روليت الإقصاء، والتاج لأفضل لاعب). اللي عنده بطاقة فوز مملوكة تطلع بدالها -->
+  <div class="wcards" id="wCards"></div>
   <div class="wpts" id="wPts"></div>
   <div class="wbtns">
-    <button class="wbtn" id="again" type="button">إعادة اللعبة بنفس اللاعبين</button>
-    <button class="wbtn" id="toLobby" type="button">إعادة فتح اللوبي</button>
+    <button class="wbtn" id="toGames" type="button">الخروج</button>
     <button class="wbtn" id="toSettings" type="button">إعدادات اللعبة</button>
-    <button class="wbtn" id="toGames" type="button">العودة للألعاب ←</button>
+    <button class="wbtn soft" id="toLobby" type="button">إعادة فتح اللوبي</button>
+    <button class="wbtn main" id="again" type="button">إعادة بنفس اللاعبين</button>
   </div>
 </div></div>
 

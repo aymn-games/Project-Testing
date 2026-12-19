@@ -63,7 +63,7 @@ let slot = 0;
 roster.forEach((list, ti) => (list || []).forEach((name, k) => {
     const d = playersData[name] || {};
     const id = d.id || ('name:' + name);
-    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, giftUntil: 0, pts: 0, steals: 0 });
+    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, winCard: d.winCard || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, giftUntil: 0, pts: 0, steals: 0 });
     slot++;
 }));
 function hashN(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 10000; }
@@ -359,18 +359,36 @@ function finish(winner) {
     if (winner) world.cheer(teamPlayers(winner.i).map(p => p.id));
     renderScore();
     const scores = [...G.teams].sort((a, b) => b.score - a.score).map(t => t.score);
-    $('#wLab').textContent = winner ? 'الفريق الفائز هو' : 'انتهت الجولة';
+    $('#wLab').textContent = winner ? '🏆 الفريق الفائز في لعبة "حرب الحظائر"' : '🏆 انتهت لعبة "حرب الحظائر"';
     $('#wTitle').textContent = winner ? winner.name : 'تعادل!';
     $('#wTitle').style.setProperty('--c', winner ? winner.color : '#fff');
     $('#wSub').textContent = `${scores[0]} دجاجة مقابل ${scores.slice(1).join(' مقابل ')}`;
-    // أفضل لاعب: الأكثر نقاط لفريقه (من الفريق الفائز، أو من الكل بالتعادل)، وبعدها السرقات
-    const pool = [...G.players.values()].filter(p => !winner || p.team === winner.i).sort((a, b) => b.pts - a.pts || b.steals - a.steals);
-    const mvp = pool[0] && (pool[0].pts || pool[0].steals) ? pool[0] : null;
-    $('#wMvpChip').style.display = $('#wMvp').style.display = mvp ? '' : 'none';
-    if (mvp) $('#wMvp').innerHTML = `<div class="av" style="--c:${G.teams[mvp.team].color}">${mvp.avatar ? `<img src="${esc(mvp.avatar)}" alt="">` : esc(String(mvp.name).trim().charAt(0))}</div><div class="nm">${esc(mvp.name)}</div><div class="stats"><div><b>${mvp.pts}</b><small>نقطة للفريق</small></div><div><b>${mvp.steals}</b><small>سرقات</small></div></div>`;
+    $('#wCards').innerHTML = winCards(winner);
     $('#wPts').textContent = '';
     setTimeout(() => $('#result').classList.add('in'), 1200);
     report(winner);
+}
+// بطاقات الفوز (تنسيق روليت الإقصاء): لاعبين الفريق الفائز مرتبين بنقاطهم، أفضل لاعب أول وعليه التاج.
+// بالتعادل: أفضل لاعب من كل فريق. وأقصى 5 بطاقات عشان الشاشة تبان كاملة.
+const CROWN = '<svg viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
+const byPts = (a, b) => b.pts - a.pts || b.steals - a.steals;
+function winCards(winner) {
+    const list = winner ? teamPlayers(winner.i).sort(byPts).slice(0, 5)
+        : G.teams.map(t => teamPlayers(t.i).sort(byPts)[0]).filter(Boolean).sort(byPts).slice(0, 5);
+    const WC = A.winCard;
+    return list.map((p, k) => {
+        const t = G.teams[p.team], mvp = k === 0 && (p.pts || p.steals);
+        const lines = [`${p.pts} نقطة للفريق · ${p.steals} سرقات`, mvp ? 'أفضل لاعب' : t.name, 'حرب الحظائر'];
+        const me = { id: p.id, name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
+        if (WC && WC.canShow && WC.canShow(me)) return `<div class="wc own">${WC.renderHtml(me, lines, { pop: false })}</div>`;
+        const ini = esc([...String(p.name)].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join(''));
+        const k1 = mvp ? '#fbbf24' : '#a78bfa', k2 = mvp ? '#b45309' : '#6d28d9';
+        return `<div class="wc" style="--k:${k1};--kd:${k2};--c:${t.color}">${mvp ? `<div class="crown">${CROWN}</div>` : ''}<div class="box"><div class="shine"></div><div class="in">
+            <span class="lbl">${mvp ? 'MVP' : 'WINNER'}</span>
+            <span class="av">${ini}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+            <span class="nm">${esc(p.name)}</span><span class="tm">${esc(t.name)}</span>
+            <div class="ft"><b>${p.pts}</b><small>نقطة للفريق · ${p.steals} سرقات</small></div></div></div></div>`;
+    }).join('');
 }
 // نقاط المنصة (القاعدة الثابتة بـ CLAUDE.md): كل المشاركين + لاعبين الفريق الفائز، لعبة فريقين
 function report(winner) {
