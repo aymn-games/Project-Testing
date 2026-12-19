@@ -1,0 +1,434 @@
+// «حرب الحظائر» — منطق اللعبة (القواعد، الشات، الهدايا، المؤقت، النقاط).
+// المشهد الثري دي (barn3d.js) عرض فقط.
+//
+// القواعد:
+//  - الدجاج يطلع من القن على دفعات، وعلى كل دجاجة رقم من 10 إلى 99.
+//  - أول لاعب يكتب الرقم تركض شخصيته وتشيلها، وما تنحسب إلا لما يوصلها لحظيرة فريقه.
+//  - حرف حظيرة ثانية (A–D) = يركض لها ويسرق دجاجة (لو فيها) ويرجعها لحظيرته.
+//  - كل لاعب يشيل دجاجة وحدة (إلا مع «العربة»: 3 دجاجات).
+//  - رقم مو على الشاشة = يجلس 3 ثوانٍ. اللي سبقه غيره على الرقم ما يتعاقب.
+//  - نص الوقت: الدجاجة الذهبية (5 نقاط). آخر 30 ثانية: القن ينقفل وما يبقى إلا السرقة.
+//  - تعادل بالنهاية = تمديد 30 ثانية (يتكرر لين يتصدر فريق).
+//  - النهاية: AGPAuth.reportMatchPoints كلعبة فريقين (القاعدة الثابتة بـ CLAUDE.md).
+import { mountBarn } from './barn3d.js';
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const B = window.BARN, A = window.AymanGamesPlatform || {};
+
+const SIT_MS = 3000;            // عقوبة الرقم الغلط
+const CLOSE_MS = 30000;         // آخر 30 ثانية: القن مقفل
+const OVERTIME_MS = 30000;      // تمديد التعادل
+const RECENT_MS = 10000;        // رقم انأخذ قبل شوي = اللي كتبه ما يتعاقب
+const REUSE_MS = 25000;         // الرقم ما يرجع يطلع قبل هالمدة
+const GOLD_PTS = 5;
+const ABIL = {   // قدرات الهدايا (المدة بالثواني + مؤقت الفريق لنفس القدرة)
+    shoe: { name: 'حذاء سريع', sec: 20, team: 20 },
+    double: { name: 'مضاعف', sec: 20, team: 20 },
+    cart: { name: 'عربة', sec: 30, team: 30 },
+    gold: { name: 'دجاجة ذهبية', sec: 8, team: 25 }
+};
+const LETTERS = { a: 0, b: 1, c: 2, d: 3, 'ａ': 0, 'ｂ': 1, 'ｃ': 2, 'ｄ': 3 };
+
+// ---------------------------------------------------------------- الإعدادات واللاعبين
+const demo = /[?&]demo=1\b/.test(location.search);
+let BS = B.readJSON(B.keys.setup, null);
+if (!BS || !Array.isArray(BS.teams) || BS.teams.length < 2) {
+    if (!demo) { location.replace('index.html'); throw new Error('no settings'); }
+    BS = { teams: [{ L: 'A', color: '#3b82f6', name: 'فريق A', kw: 'a' }, { L: 'B', color: '#ec4899', name: 'فريق B', kw: 'b' }], minutes: 3, max: 200, who: 'all', gifts: true, giftIds: {} };
+}
+const giftIds = Object.assign({ shoe: 'ice-cream', double: 'rosa', cart: 'hat-and-mustache', gold: 'corgi' }, BS.giftIds || {});
+let roster = B.readJSON(B.keys.roster, null);
+const playersData = B.readJSON(B.keys.players, {}) || {};
+const BOT_NAMES = ['أبو فهد', 'سعود', 'نورة', 'ريم', 'خالد', 'مشاري', 'جود', 'تركي', 'لمى', 'فيصل', 'هيا', 'بندر', 'NAIF', 'مها', 'راكان', 'العنود'];
+const bots = demo && !(Array.isArray(roster) && roster.some(l => l && l.length));
+if (bots) {
+    roster = BS.teams.map(() => []);
+    BS.teams.forEach((t, i) => { for (let k = 0; k < 3; k++) { const n = BOT_NAMES[(i * 3 + k) % BOT_NAMES.length]; roster[i].push(n); playersData[n] = { id: 'bot:' + n, avatar: null }; } });
+}
+if (!Array.isArray(roster) || !roster.some(l => l && l.length)) { location.replace('lobby.html'); throw new Error('no roster'); }
+const reg = B.createRegistry(playersData);
+
+const G = {
+    phase: 'loading', teams: BS.teams.map((t, i) => ({ ...t, i, score: 0, cd: {} })),
+    players: new Map(),   // id → {id, name, team, state:'idle'|'go'|'back'|'sit', carry:[], token, buffs}
+    chickens: new Map(),  // num → {num, golden, by|null}
+    recent: new Map(),    // num → وقت آخر مرة انأخذ/اختفى
+    endAt: 0, startedAt: 0, closed: false, goldenOut: false, overtime: false, reported: false, round: 0, lastSpawn: 0
+};
+let slot = 0;
+roster.forEach((list, ti) => (list || []).forEach((name, k) => {
+    const d = playersData[name] || {};
+    const id = d.id || ('name:' + name);
+    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, giftUntil: 0 });
+    slot++;
+}));
+function hashN(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 10000; }
+const realPlayers = () => [...G.players.values()].filter(p => !String(p.id).startsWith('bot:'));
+
+// ---------------------------------------------------------------- التفضيلات (لوحة المضيف)
+const PREF_KEY = 'barn-war:prefs';
+const PREF = Object.assign({ quality: 'mid', sfx: true, music: true, vol: 70, hideUi: false }, B.readJSON(PREF_KEY, {}) || {});
+const savePref = () => B.writeJSON(PREF_KEY, PREF);
+
+// ---------------------------------------------------------------- الصوت (WebAudio مولّد بالكود — بدون ملفات)
+const SFX = (() => {
+    let ac = null, master = null, sfxG = null, musG = null, musT = null, step = 0;
+    function ctx() {
+        if (ac) return ac;
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+        master = ac.createGain(); master.gain.value = PREF.vol / 100; master.connect(ac.destination);
+        sfxG = ac.createGain(); sfxG.gain.value = PREF.sfx ? 1 : 0; sfxG.connect(master);
+        musG = ac.createGain(); musG.gain.value = PREF.music ? .16 : 0; musG.connect(master);
+        return ac;
+    }
+    function tone(f, t, d, type = 'sine', v = .2, out = sfxG, f2) {
+        const a = ctx(); if (!a) return; const o = a.createOscillator(), g = a.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02);
+    }
+    function noise(t, d, f, v = .2) {
+        const a = ctx(); if (!a) return; const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), c = b.getChannelData(0);
+        for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1;
+        const s = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(bp); bp.connect(g); g.connect(sfxG); s.start(t);
+    }
+    // لحن ريفي خفيف متكرر (أصلي) — بانجو منتوف + باص
+    const MEL = [523, 0, 659, 0, 784, 659, 587, 0, 523, 0, 440, 0, 392, 440, 523, 0, 587, 0, 659, 0, 784, 0, 880, 784, 659, 0, 587, 523, 587, 0, 0, 0];
+    const BASS = [131, 196, 131, 196, 110, 165, 98, 147];
+    function musicStep() {
+        const a = ctx(); if (!a || a.state !== 'running') return; const t = a.currentTime + .05;
+        const f = MEL[step % MEL.length]; if (f) tone(f, t, .28, 'triangle', .22, musG);
+        if (step % 4 === 0) tone(BASS[(step / 4) % BASS.length], t, .4, 'sine', .35, musG);
+        if (step % 2 === 1) noise(t, .04, 6000, .03);
+        step++;
+    }
+    return {
+        unlock() { const a = ctx(); if (a && a.state === 'suspended') a.resume(); },
+        apply() { if (!ac) return; master.gain.setTargetAtTime(PREF.vol / 100, ac.currentTime, .05); sfxG.gain.setTargetAtTime(PREF.sfx ? 1 : 0, ac.currentTime, .05); musG.gain.setTargetAtTime(PREF.music ? .16 : 0, ac.currentTime, .05); },
+        music(on) { clearInterval(musT); musT = null; if (on && ctx()) musT = setInterval(musicStep, 140); },
+        cluck() { const a = ctx(); if (!a) return; const t = a.currentTime; tone(900, t, .07, 'square', .05, sfxG, 600); tone(1100, t + .09, .08, 'square', .05, sfxG, 700); },
+        pick() { const a = ctx(); if (!a) return; const t = a.currentTime; tone(520, t, .1, 'triangle', .25, sfxG, 900); },
+        score(k = 1) { const a = ctx(); if (!a) return; const t = a.currentTime; [659, 784, 1047].concat(k > 1 ? [1319] : []).forEach((f, i) => tone(f, t + i * .07, .22, 'triangle', .22)); },
+        steal() { const a = ctx(); if (!a) return; const t = a.currentTime; noise(t, .3, 1200, .25); tone(700, t, .25, 'sawtooth', .08, sfxG, 260); },
+        wrong() { const a = ctx(); if (!a) return; const t = a.currentTime; tone(180, t, .3, 'square', .12, sfxG, 120); },
+        gold() { const a = ctx(); if (!a) return; const t = a.currentTime; [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => tone(f, t + i * .06, .3, 'sine', .16)); },
+        whistle() { const a = ctx(); if (!a) return; const t = a.currentTime; tone(2200, t, .25, 'sine', .2); tone(2200, t + .32, .5, 'sine', .2, sfxG, 2000); },
+        tick() { const a = ctx(); if (!a) return; tone(1600, a.currentTime, .05, 'square', .06); },
+        gift() { const a = ctx(); if (!a) return; const t = a.currentTime; [784, 988, 1175].forEach((f, i) => tone(f, t + i * .05, .25, 'triangle', .18)); },
+        win() { const a = ctx(); if (!a) return; const t = a.currentTime; [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .12, .4, 'triangle', .22)); }
+    };
+})();
+
+// ---------------------------------------------------------------- مقاس الواجهة
+function uiZoom() { const w = innerWidth, h = innerHeight; return Math.max(.6, Math.min(2.4, Math.min(w / 1280, h / 760))); }
+function applyZoom() { document.documentElement.style.setProperty('--z', uiZoom().toFixed(3)); }
+applyZoom(); addEventListener('resize', applyZoom);
+
+// ---------------------------------------------------------------- المشهد
+const world = mountBarn($('#stage'), { teams: G.teams, quality: PREF.quality, playerCount: G.players.size });
+G.players.forEach(p => world.addPlayer(p));
+G.teams.forEach(t => world.setBarnCount(t.i, 0));
+
+// ---------------------------------------------------------------- الواجهة
+const letters = G.teams.map(t => t.L);
+const lettersTxt = letters.length === 2 ? letters.join(' أو ') : letters.slice(0, -1).join(' أو ') + ' أو ' + letters[letters.length - 1];
+$('#hintLetters').textContent = lettersTxt; $('#pLetters').textContent = lettersTxt;
+function teamPlayers(i) { return [...G.players.values()].filter(p => p.team === i); }
+function renderScore() {
+    const max = Math.max(...G.teams.map(t => t.score)), leaders = G.teams.filter(t => t.score === max);
+    const lead = max > 0 && leaders.length === 1 ? leaders[0].i : -1;
+    const left = Math.max(0, G.endAt - Date.now()), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
+    const tm = G.phase === 'play' || G.phase === 'over' ? `${mm}:${String(ss).padStart(2, '0')}` : `${BS.minutes}:00`;
+    $('#scorebar').innerHTML = G.teams.map(t => `<div class="tchip${t.i === lead ? ' lead' : ''}" style="--c:${t.color}"><span class="L">${t.L}</span><span class="v"><b>${t.score}</b><small>${teamPlayers(t.i).length} لاعب</small></span></div>`).join('')
+        + `<div class="timer${G.phase === 'play' && left <= 10000 ? ' hot' : ''}"><b>${tm}</b><small>${G.overtime ? 'تمديد' : 'متبقٍ'}</small></div>`;
+}
+function banner(text, cls = '', ms = 2800) { const el = $('#banner'); el.textContent = text; el.className = cls; void el.offsetWidth; el.classList.add('in'); clearTimeout(banner.t); banner.t = setTimeout(() => el.classList.remove('in'), ms); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('in'), 2400); }
+function feed(p, ab, gid) {
+    const g = A.tiktokGifts && A.tiktokGifts.byId(gid), el = document.createElement('div'); el.className = 'gcard';
+    el.innerHTML = `${g ? `<img src="${A.tiktokGifts.iconUrl(g)}" alt="">` : '🎁'}<div>${esc(p.name)}<small>${esc(ABIL[ab].name)}</small></div>`;
+    $('#feed').appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3600);
+}
+function setHints() {
+    $('#hintNum').innerHTML = G.closed
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>القن مقفل — <em>ما بقى إلا السرقة</em></span>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>اكتب <em>رقم الدجاجة</em> لتأخذها إلى حظيرتك</span>';
+}
+
+// ---------------------------------------------------------------- الدجاج
+function chickenTarget() { const n = G.players.size; return Math.max(6, Math.min(14, 5 + Math.ceil(n * .5))); }
+function freeNumber() {
+    const now = Date.now(), pool = [];
+    for (let n = 10; n <= 99; n++) if (!G.chickens.has(n) && !(G.recent.has(n) && now - G.recent.get(n) < REUSE_MS)) pool.push(n);
+    return pool.length ? pick(pool) : null;
+}
+function spawn(golden = false) {
+    const num = freeNumber(); if (num == null) return null;
+    G.chickens.set(num, { num, golden, by: null });
+    world.addChicken(num, golden);
+    if (Math.random() < .5) SFX.cluck();
+    return num;
+}
+function closeCoop() {
+    G.closed = true; world.setCoop(false); setHints();
+    // الدجاج اللي محد أخذه يرجع للقن
+    G.chickens.forEach((c, n) => { if (!c.by) { world.sendChickenHome(n); G.chickens.delete(n); G.recent.set(n, Date.now()); } });
+    banner('🔒 القن انقفل! ما بقى إلا السرقة', 'red', 3200);
+}
+
+// ---------------------------------------------------------------- اللاعبين (الأوامر)
+const now = () => Date.now();
+function speedOf(p) { return p.buffs.speedUntil > now() ? 1.6 : 1; }
+function cartOn(p) { return p.buffs.cartUntil > now(); }
+function syncBuffs(p) { world.setBuffs(p.id, { speed: p.buffs.speedUntil > now(), double: !!p.buffs.double, cart: cartOn(p) }); }
+
+function command(p, text) {
+    if (G.phase !== 'play' || !p) return;
+    if (p.state === 'sit') return;
+    const raw = String(text || '').normalize('NFKC').trim().toLowerCase();
+    // حرف حظيرة (A–D) = سرقة
+    if (raw.length === 1 && raw in LETTERS) {
+        const ti = LETTERS[raw];
+        if (ti >= G.teams.length || ti === p.team || p.state !== 'idle') return;
+        steal(p, ti);
+        return;
+    }
+    const num = B.chatNumber(raw);
+    if (num == null) return;
+    const busyOk = p.state === 'back' && cartOn(p) && p.carry.length < 3;
+    if (p.state !== 'idle' && !busyOk) return;
+    const c = G.chickens.get(num);
+    if (c && !c.by) { claim(p, c); return; }
+    // سبقه غيره على الرقم (أو اختفى قبل شوي) = بدون عقوبة
+    if (c || (G.recent.has(num) && now() - G.recent.get(num) < RECENT_MS)) return;
+    if (p.state !== 'idle') return;
+    sitDown(p);
+}
+function sitDown(p) {
+    p.state = 'sit'; p.token++; world.sit(p.id, SIT_MS / 1000); SFX.wrong();
+    const tk = p.token;
+    setTimeout(() => { if (p.token === tk && p.state === 'sit') { p.state = 'idle'; } }, SIT_MS);
+}
+async function claim(p, c) {
+    const tk = ++p.token, round = G.round;
+    p.state = 'go'; c.by = p.id; world.holdChicken(c.num);
+    const pos = world.chickenPos(c.num);
+    const ok = pos && await world.goTo(p.id, pos.x, pos.z, speedOf(p));
+    if (round !== G.round || p.token !== tk || !ok) { if (G.chickens.get(c.num) === c) c.by = null; return; }
+    G.chickens.delete(c.num); G.recent.set(c.num, now()); world.removeChicken(c.num);
+    p.carry.push({ golden: c.golden }); world.setCarry(p.id, p.carry); SFX.pick();
+    bringHome(p);
+}
+async function steal(p, ti) {
+    const tk = ++p.token, round = G.round;
+    p.state = 'go';
+    const ok = await world.goDoor(p.id, ti, speedOf(p));
+    if (round !== G.round || p.token !== tk || !ok) return;
+    const t = G.teams[ti];
+    if (t.score > 0) {
+        t.score--; world.setBarnCount(ti, t.score); world.popup(ti, '−1', '#ef4444'); SFX.steal();
+        p.carry.push({ golden: false }); world.setCarry(p.id, p.carry); renderScore();
+    }
+    bringHome(p);
+}
+async function bringHome(p) {
+    const tk = ++p.token, round = G.round;
+    p.state = 'back';
+    const ok = await world.goDoor(p.id, p.team, speedOf(p));
+    if (round !== G.round || p.token !== tk || !ok) return;
+    if (p.carry.length && G.phase === 'play') {
+        let pts = p.carry.reduce((s, c) => s + (c.golden ? GOLD_PTS : 1), 0);
+        if (p.buffs.double) { pts *= 2; p.buffs.double = false; syncBuffs(p); }
+        const t = G.teams[p.team]; t.score += pts;
+        world.setBarnCount(p.team, t.score); world.popup(p.team, '+' + pts); SFX.score(pts);
+        renderScore();
+    }
+    p.carry = []; world.setCarry(p.id, []);
+    p.state = 'idle';
+    world.goHome(p.id, 1);
+}
+
+// ---------------------------------------------------------------- الهدايا
+function onGift(pl) {
+    if (!BS.gifts || G.phase !== 'play') return;
+    const name = reg.nameOf(pl.id); if (!name) return;
+    const p = [...G.players.values()].find(x => x.name === name); if (!p) return;
+    const ab = Object.keys(ABIL).find(k => B.giftMatches(giftIds[k], pl.giftName, pl.giftValue));
+    if (ab) useGift(p, ab);
+}
+function useGift(p, ab) {
+    const t = G.teams[p.team], n = now();
+    // مؤقت اللاعب (ما تجتمع هديتان) + مؤقت الفريق (نفس القدرة ما تتكرر)
+    if (p.giftUntil > n || (t.cd[ab] || 0) > n) return false;
+    if (ab === 'gold' && G.closed) return false;
+    p.giftUntil = n + ABIL[ab].sec * 1000; t.cd[ab] = n + ABIL[ab].team * 1000;
+    if (ab === 'shoe') { p.buffs.speedUntil = p.giftUntil; world.setSpeed(p.id, speedOf(p)); }
+    if (ab === 'double') p.buffs.double = true;
+    if (ab === 'cart') p.buffs.cartUntil = p.giftUntil;
+    if (ab === 'gold') { spawn(true); SFX.gold(); banner('✨ ' + p.name + ' طلّع دجاجة ذهبية!', 'gold'); }
+    syncBuffs(p); feed(p, ab, giftIds[ab]); SFX.gift();
+    return true;
+}
+
+// ---------------------------------------------------------------- الجولة
+function resetRound() {
+    G.round++;
+    G.chickens.forEach((c, n) => world.removeChicken(n)); G.chickens.clear(); G.recent.clear();
+    G.teams.forEach(t => { t.score = 0; t.cd = {}; world.setBarnCount(t.i, 0); });
+    G.players.forEach(p => { p.state = 'idle'; p.carry = []; p.token++; p.buffs = {}; p.giftUntil = 0; });
+    world.resetPlayers(); world.setCoop(true);
+    G.closed = false; G.goldenOut = false; G.overtime = false; G.reported = false;
+    setHints(); renderScore();
+}
+function showIntro() {
+    G.phase = 'intro';
+    const withPlayers = G.teams.filter(t => teamPlayers(t.i).length).length;
+    const mins = BS.minutes === 2 ? 'دقيقتان' : BS.minutes + ' دقائق';
+    $('#introSum').textContent = `اللاعبون: ${G.players.size} · الفرق: ${withPlayers} من ${G.teams.length} · ${mins}`;
+    $('#result').classList.remove('in'); $('#intro').classList.add('in');
+}
+function start() {
+    if (G.phase !== 'intro') return;
+    SFX.unlock(); SFX.music(PREF.music);
+    $('#intro').classList.remove('in');
+    G.phase = 'play'; G.startedAt = now(); G.endAt = G.startedAt + BS.minutes * 60000; G.lastSpawn = 0;
+    G.totalMs = BS.minutes * 60000;
+    SFX.whistle(); banner('🐔 يلا! اجمعوا الدجاج', '', 2200);
+    for (let i = 0; i < 4; i++) setTimeout(() => G.phase === 'play' && !G.closed && spawn(), i * 350);
+    G.lastSpawn = now();
+    renderScore();
+}
+let lastSec = -1;
+function loop() {
+    if (G.phase !== 'play') return;
+    const n = now(), left = G.endAt - n;
+    // دفعات الدجاج
+    if (!G.closed && n - G.lastSpawn > 1800) {
+        G.lastSpawn = n;
+        const free = [...G.chickens.values()].filter(c => !c.by).length, want = chickenTarget() - free;
+        for (let i = 0; i < Math.min(3, want); i++) setTimeout(() => G.phase === 'play' && !G.closed && spawn(), i * 300);
+    }
+    // الدجاجة الذهبية بنص الوقت
+    if (!G.goldenOut && !G.overtime && n - G.startedAt >= G.totalMs / 2) { G.goldenOut = true; if (!G.closed) { spawn(true); SFX.gold(); banner('✨ الدجاجة الذهبية خرجت! بخمس نقاط', 'gold', 3200); } }
+    // آخر 30 ثانية
+    if (!G.closed && left <= CLOSE_MS) closeCoop();
+    // الشحن الخاص (الحذاء) يخلص
+    G.players.forEach(p => { if (p.buffs.speedUntil && p.buffs.speedUntil <= n) { p.buffs.speedUntil = 0; world.setSpeed(p.id, 1); syncBuffs(p); } if (p.buffs.cartUntil && p.buffs.cartUntil <= n) { p.buffs.cartUntil = 0; syncBuffs(p); } });
+    const sec = Math.ceil(left / 1000); if (sec !== lastSec) { lastSec = sec; if (sec <= 10 && sec > 0) SFX.tick(); renderScore(); }
+    if (left <= 0) timeUp();
+}
+setInterval(loop, 200);
+function leaders() { const max = Math.max(...G.teams.map(t => t.score)); return G.teams.filter(t => t.score === max); }
+function timeUp() {
+    const top = leaders();
+    if (top.length > 1) {   // تعادل = تمديد
+        G.overtime = true; G.endAt = now() + OVERTIME_MS; SFX.whistle();
+        banner('⚖️ تعادل! تمديد 30 ثانية — سرقة بس', 'gold', 3200); renderScore(); return;
+    }
+    finish(top[0]);
+}
+function finish(winner) {
+    if (G.phase !== 'play') return;
+    G.phase = 'over'; SFX.music(false); SFX.whistle(); setTimeout(() => SFX.win(), 500);
+    G.players.forEach(p => { p.token++; p.state = 'idle'; world.stop(p.id); });
+    G.chickens.forEach((c, n) => world.sendChickenHome(n)); G.chickens.clear();
+    if (winner) world.cheer(teamPlayers(winner.i).map(p => p.id));
+    renderScore();
+    const rows = [...G.teams].sort((a, b) => b.score - a.score);
+    $('#wTitle').innerHTML = winner ? `فاز <span style="color:${winner.color}">${esc(winner.name)}</span> 🏆` : 'تعادل!';
+    $('#wSub').textContent = winner ? `${winner.score} دجاجة بحظيرة ${winner.L}` : 'انتهت الجولة بدون فائز';
+    $('#wRows').innerHTML = rows.map(t => `<div class="wrow${winner && t.i === winner.i ? ' win' : ''}" style="--c:${t.color}"><span class="nm"><i>${t.L}</i>${esc(t.name)}</span><b>${t.score}</b></div>`).join('');
+    $('#wPts').textContent = '';
+    setTimeout(() => $('#result').classList.add('in'), 1200);
+    report(winner);
+}
+// نقاط المنصة (القاعدة الثابتة بـ CLAUDE.md): كل المشاركين + لاعبين الفريق الفائز، لعبة فريقين
+function report(winner) {
+    if (G.reported) return; G.reported = true;
+    const players = realPlayers().map(p => ({ id: p.id, name: p.name }));
+    const Auth = window.AGPAuth;
+    if (!players.length || !Auth || typeof Auth.reportMatchPoints !== 'function') return;
+    try {
+        Auth.reportMatchPoints({
+            players, teamGame: true, durationMs: now() - G.startedAt,
+            winnerIds: winner ? realPlayers().filter(p => p.team === winner.i).map(p => p.id) : []
+        }).then(res => { if (res && res.qualified === false) $('#wPts').textContent = 'المباراة ما تنحسب بالنقاط (أقل من 4 لاعبين أو 3 دقائق)'; }).catch(() => { });
+    } catch (e) { }
+}
+function endNow() {
+    if (G.phase !== 'play') return;
+    const top = leaders();
+    finish(top.length === 1 ? top[0] : null);
+}
+function newRound() { $('#result').classList.remove('in'); if (G.phase === 'play') { G.phase = 'over'; SFX.music(false); } resetRound(); showIntro(); }
+
+// ---------------------------------------------------------------- الشات والهدايا
+B.connect();
+B.onComment(pl => {
+    const name = reg.nameOf(pl.id); if (!name) return;
+    const p = [...G.players.values()].find(x => x.name === name);
+    command(p, pl.text);
+});
+B.onGift(onGift);
+// حالة الاتصال بالبث
+function setLive() { const on = !!B.getSavedConnection(); $('#live').classList.toggle('off', !on); $('#live span').textContent = on ? 'متصل بالبث' : 'غير متصل بالبث'; }
+setLive(); addEventListener('agp:stream-ended', setLive); addEventListener('focus', setLive);
+
+// ---------------------------------------------------------------- البوتات (وضع التجربة ?demo=1)
+if (bots) setInterval(() => {
+    if (G.phase !== 'play') return;
+    G.players.forEach(p => {
+        if (p.state !== 'idle' || Math.random() < .55) return;
+        const free = [...G.chickens.values()].filter(c => !c.by), r = Math.random();
+        if (r < .07) command(p, String(Math.floor(rnd(10, 99))));
+        else if (r < .25 || !free.length) { const others = G.teams.filter(t => t.i !== p.team && t.score > 0); if (others.length) command(p, pick(others).L.toLowerCase()); }
+        else command(p, String(pick(free).num));
+        if (BS.gifts && Math.random() < .02) useGift(p, pick(Object.keys(ABIL)));
+    });
+}, 900);
+
+// ---------------------------------------------------------------- لوحة المضيف
+const body = document.body;
+function panel(open) { body.classList.toggle('panel', open); }
+$('#menuBtn').onclick = () => panel(true); $('#panelX').onclick = () => panel(false); $('#panelBg').onclick = () => panel(false);
+$('#pEnd').onclick = () => { panel(false); endNow(); };
+$('#pNew').onclick = () => { panel(false); newRound(); };
+function paintPrefs() {
+    document.querySelectorAll('#pQuality button').forEach(b => b.classList.toggle('on', b.dataset.q === PREF.quality));
+    [['#pSfx', PREF.sfx], ['#pMusic', PREF.music], ['#pHide', PREF.hideUi]].forEach(([s, v]) => { $(s).classList.toggle('on', !!v); $(s).setAttribute('aria-checked', String(!!v)); });
+    $('#pVol').value = PREF.vol; $('#pVolV').textContent = PREF.vol;
+    body.classList.toggle('noui', !!PREF.hideUi);
+}
+document.querySelectorAll('#pQuality button').forEach(b => b.onclick = () => { PREF.quality = b.dataset.q; world.setQuality(PREF.quality); savePref(); paintPrefs(); });
+$('#pSfx').onclick = () => { PREF.sfx = !PREF.sfx; SFX.unlock(); SFX.apply(); savePref(); paintPrefs(); };
+$('#pMusic').onclick = () => { PREF.music = !PREF.music; SFX.unlock(); SFX.apply(); SFX.music(PREF.music && G.phase === 'play'); savePref(); paintPrefs(); };
+$('#pHide').onclick = () => { PREF.hideUi = !PREF.hideUi; savePref(); paintPrefs(); };
+$('#pVol').oninput = e => { PREF.vol = +e.target.value; SFX.apply(); savePref(); paintPrefs(); };
+paintPrefs();
+$('#startBtn').onclick = start;
+$('#again').onclick = newRound;
+$('#toLobby').onclick = () => { location.href = 'lobby.html'; };
+
+// ---------------------------------------------------------------- التحكم عن بعد (js/agp-remote-control.js)
+(function attachRemote() {
+    const RC = A.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+    RC.attach({
+        game: 'barn-war', page: 'المباراة',
+        status: () => G.phase === 'play' ? G.teams.map(t => t.L + ': ' + t.score).join(' — ') : G.phase === 'over' ? 'انتهت الجولة' : 'بانتظار البداية',
+        commands: [
+            { names: ['ابدأ', 'ابدا', 'بدء'], label: 'ابدأ اللعبة', tone: 'primary', icon: '▶', run: () => { if (G.phase !== 'intro') return { ok: false, msg: 'اللعبة بدأت' }; start(); return 'بدأت الجولة'; } },
+            { names: ['انهاء', 'إنهاء'], label: 'إنهاء الآن', tone: 'danger', icon: '■', run: () => { if (G.phase !== 'play') return { ok: false, msg: 'ما فيه جولة شغّالة' }; endNow(); return 'انتهت الجولة'; } },
+            { names: ['جولة جديدة', 'اعادة'], label: 'جولة جديدة', icon: '↻', run: () => { newRound(); return 'جولة جديدة'; } }
+        ]
+    });
+}());
+
+// ---------------------------------------------------------------- البداية
+renderScore(); setHints();
+setTimeout(() => { $('#loading').classList.add('done'); showIntro(); }, 600);
+window.__barn = { G, world, command, useGift, start, endNow }; // للاختبار
