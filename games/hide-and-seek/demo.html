@@ -213,9 +213,9 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .door .pop{position:absolute;left:50%;top:calc(var(--bw)*.95);z-index:3;opacity:0;transform:translate(-50%,0) scale(.1);transition:transform .45s cubic-bezier(.2,1.7,.4,1) .1s,opacity .15s .1s}
 .door.hit.open .pop{opacity:1;transform:translate(-50%,-128%) scale(1)}
 .door .pop .avs{position:relative;z-index:1}
-.door .pop .av{width:calc(var(--bw)*1.05);height:calc(var(--bw)*1.05);font-size:calc(var(--bw)*.46);border:4px solid #ffd54a;box-shadow:0 0 0 5px rgba(255,213,74,.22),0 0 44px rgba(255,213,74,.85)}
+.door .pop .av{width:calc(var(--bw)*1.05);height:calc(var(--bw)*1.05);font-size:calc(var(--bw)*.46);border:4px solid #ffd54a;box-shadow:0 0 0 4px rgba(255,213,74,.2),0 0 22px rgba(255,213,74,.55)}
 .door .pop .avs .av+.av{margin-left:-38%}
-.rays{position:absolute;left:50%;top:50%;width:calc(var(--bw)*2.9);height:calc(var(--bw)*2.9);border-radius:50%;background:repeating-conic-gradient(rgba(255,213,74,.62) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 16%,transparent 68%);mask:radial-gradient(circle,#000 16%,transparent 68%);animation:rays 6s linear infinite;pointer-events:none}
+.rays{position:absolute;left:50%;top:50%;width:calc(var(--bw)*1.55);height:calc(var(--bw)*1.55);border-radius:50%;background:repeating-conic-gradient(rgba(255,213,74,.45) 0 7deg,transparent 7deg 16deg);-webkit-mask:radial-gradient(circle,transparent 52%,#000 60%,transparent 72%);mask:radial-gradient(circle,transparent 52%,#000 60%,transparent 72%);animation:rays 7s linear infinite;pointer-events:none}
 @keyframes rays{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 .door .tag{margin:8px -30% 0;text-align:center;font:700 clamp(12px,1.2vw,17px)/1.35 var(--f);opacity:0;transition:opacity .25s}
 .door.open .tag{opacity:1}
@@ -408,7 +408,6 @@ function handleComment(user, text) {
     // أكثر من لاعب يقدر يتخبى بنفس المخبأ، والكشف يطلّعهم كلهم
     (S.occ[n] = S.occ[n] || []).push(p.id); p.spot = n;
     feed('✓ ' + p.name + ' اختبأ', 'ok');
-    sfx('hide');
     renderTop();
     if (hiddenCount() === alive().length) { clearInterval(S.timer); setTimeout(function () { if (S.phase === 'hide') endHide(); }, 900); }
   }
@@ -425,25 +424,49 @@ function joinPlayer(user) {
 
 /* ---------- الصوت (WebAudio خفيف) ---------- */
 var AC = null;
-function tone(f, d, type, vol, when) {
+function ac() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+// نغمة: تردد يبدأ من f وينزلق لـ f2، بصعود ناعم ونزول تدريجي
+function tone(f, d, type, vol, when, f2) {
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    var t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
+    var a = ac(), t = a.currentTime + (when || 0), o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(vol || .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .06, t + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+// ضجيج مفلتر (طرقة خشب، صرير باب، هبّة هوا)
+function noise(d, vol, when, f, f2, q) {
+  try {
+    var a = ac(), t = a.currentTime + (when || 0), n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+    var src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = q || 1.2;
+    bp.frequency.setValueAtTime(f, t); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    src.connect(bp); bp.connect(g); g.connect(a.destination); src.start(t); src.stop(t + d + .02);
   } catch (e) {}
 }
 function sfx(k) {
   if (!cfg.sound) return;
-  if (k === 'join') { tone(660, .12, 'triangle'); tone(880, .14, 'triangle', .07, .08); }
-  else if (k === 'hide') tone(520, .1, 'sine', .05);
-  else if (k === 'tick') tone(900, .05, 'square', .03);
-  else if (k === 'tap') tone(700, .05, 'sine', .04);
-  else if (k === 'empty') tone(240, .12, 'sine', .05);
-  else if (k === 'found') { tone(880, .1, 'sawtooth', .06); tone(1320, .2, 'sawtooth', .05, .08); }
-  else if (k === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .3, 'triangle', .08, i * .12); });
-  else if (k === 'start') { tone(440, .15, 'triangle', .07); tone(660, .2, 'triangle', .07, .12); }
+  if (k === 'join') tone(420, .14, 'sine', .07, 0, 980);                                  // فقاعة
+  else if (k === 'tap') tone(1500, .035, 'triangle', .02);                                 // نقرة خفيفة للأزرار
+  else if (k === 'tick') { tone(1050, .05, 'sine', .05); noise(.03, .03, 0, 3000); }       // عدّاد خشبي
+  else if (k === 'knock') { [0, .09].forEach(function (w) { tone(170, .07, 'sine', .09, w, 120); noise(.05, .05, w, 900, 0, 2); }); }
+  else if (k === 'empty') { noise(.28, .035, 0, 450, 1400, 6); tone(110, .18, 'sine', .04, 0, 80); } // صرير باب + فراغ
+  else if (k === 'found') {                                                                // بريق اكتشاف
+    noise(.25, .05, 0, 4000, 8000, .8); tone(196, .35, 'triangle', .06, 0);
+    [784, 988, 1319, 1568].forEach(function (f, i) { tone(f, .28, 'sine', .055, .04 + i * .05); });
+  }
+  else if (k === 'win') {
+    [[523, 659, 784], [587, 740, 880], [659, 831, 988, 1319]].forEach(function (ch, i) {
+      ch.forEach(function (f) { tone(f, i === 2 ? .9 : .22, 'triangle', .045, i * .2); });
+    });
+    noise(.9, .02, .4, 5000, 9000, .7);
+  }
+  else if (k === 'start') { noise(.45, .04, 0, 300, 2200, 1.5); tone(300, .4, 'sine', .05, .05, 620); }
+  else if (k === 'out') { tone(330, .3, 'triangle', .06, 0, 160); tone(247, .35, 'triangle', .05, .14, 120); } // خروج بسبب الوقت
 }
 
 /* ---------- فيد الأحداث ---------- */
@@ -590,7 +613,7 @@ function endHide() {
     }).join('') + '</div>' : '') +
     '<p class="ssum"><b>' + hiddenCount() + '</b> ما زالوا مختبئين</p>' +
     '<div class="sbtns"><button class="cta" data-act="closeScene">' + IC.flash.replace('56%', '22').replace('56%', '22') + ' ابدأ البحث</button><button class="ghost" data-act="closeScene">' + IC.grid + ' عرض اللوحة</button></div>');
-  sfx(out.length ? 'found' : 'start');
+  sfx(out.length ? 'out' : 'start');
 }
 
 function retryHide() { closeModal(); S.round--; newRound(); }
@@ -757,7 +780,7 @@ function openScene(res, tool) {
   res.forEach(function (r, k) {
     setTimeout(function () {
       var b = $('#bx' + r.n); if (!b) return;
-      b.classList.add('knock'); sfx('tap');
+      b.classList.add('knock'); sfx('knock');
       setTimeout(function () { b.classList.remove('knock'); b.classList.add('open', r.ps.length ? 'hit' : 'miss'); sfx(r.ps.length ? 'found' : 'empty'); }, 200);
     }, 250 + k * per);
   });
