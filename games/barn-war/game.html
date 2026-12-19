@@ -32,7 +32,12 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#86c96a;color:var(--ink);font-family:'Zain',system-ui,sans-serif}
 button{font-family:inherit}
-#stage{position:fixed;inset:0}
+#stage{position:fixed;top:80px;left:0;right:0;bottom:0}
+#hdr button{font-family:'Zain'}
+#hdrExit:hover{background:rgba(248,113,113,.1)!important;border-color:rgba(248,113,113,.45)!important}
+#hdrAdmin:hover{background:rgba(139,92,246,.16)!important;border-color:rgba(167,139,250,.55)!important}
+#hdr button:active{transform:scale(.97)}
+@media (max-width:760px){#hdr button span{display:none!important}}
 .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 
@@ -63,13 +68,10 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 @keyframes popUp{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-70px) scale(1)}}
 
 /* ---------------- الواجهة */
-.live{position:fixed;top:calc(14px*var(--z));left:calc(16px*var(--z));z-index:20;display:flex;align-items:center;gap:8px;height:calc(36px*var(--z));padding:0 calc(16px*var(--z));border-radius:999px;background:rgba(14,12,22,.78);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;font:700 calc(14px*var(--z)) 'Zain';backdrop-filter:blur(8px)}
+.live{position:fixed;top:calc(80px + 14px*var(--z));left:calc(16px*var(--z));z-index:20;display:flex;align-items:center;gap:8px;height:calc(36px*var(--z));padding:0 calc(16px*var(--z));border-radius:999px;background:rgba(14,12,22,.78);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;font:700 calc(14px*var(--z)) 'Zain';backdrop-filter:blur(8px)}
 .live i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
 .live.off{border-color:rgba(248,113,113,.35);color:#fca5a5}.live.off i{background:#f87171;box-shadow:0 0 8px #f87171}
-.menu-btn{position:fixed;top:calc(14px*var(--z));right:calc(16px*var(--z));z-index:20;width:calc(44px*var(--z));height:calc(44px*var(--z));border-radius:50%;border:1px solid var(--agp-line);background:rgba(14,12,22,.78);color:#ddd6fe;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s}
-.menu-btn:hover{background:rgba(139,92,246,.25)}
-.menu-btn svg{width:calc(20px*var(--z));height:calc(20px*var(--z))}
-#scorebar{position:fixed;top:calc(12px*var(--z));left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:calc(8px*var(--z));padding:calc(7px*var(--z));border-radius:999px;background:rgba(14,12,22,.8);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.3);backdrop-filter:blur(10px);direction:ltr}
+#scorebar{position:fixed;top:calc(80px + 12px*var(--z));left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:calc(8px*var(--z));padding:calc(7px*var(--z));border-radius:999px;background:rgba(14,12,22,.8);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.3);backdrop-filter:blur(10px);direction:ltr}
 .tchip{display:flex;align-items:center;gap:calc(8px*var(--z));height:calc(58px*var(--z));padding:0 calc(16px*var(--z)) 0 calc(5px*var(--z));border-radius:999px;background:color-mix(in srgb,var(--c) 22%,rgba(14,12,22,.9));border:2px solid color-mix(in srgb,var(--c) 70%,transparent);transition:border-color .3s,box-shadow .3s}
 .tchip.lead{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(251,191,36,.35)}
 .tchip .L{width:calc(46px*var(--z));height:calc(46px*var(--z));border-radius:50%;background:var(--c);border:3px solid #fff;display:grid;place-items:center;font:900 calc(24px*var(--z))/1 system-ui,sans-serif;color:#fff}
@@ -85,7 +87,7 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .hint{display:flex;align-items:center;gap:calc(8px*var(--z));height:calc(46px*var(--z));padding:0 calc(20px*var(--z));border-radius:999px;background:rgba(14,12,22,.82);border:1px solid rgba(255,255,255,.1);font:700 calc(18px*var(--z)) 'Zain';color:#ece9f3;backdrop-filter:blur(8px)}
 .hint em{font-style:normal;color:var(--gold)}
 .hint svg{width:calc(18px*var(--z));height:calc(18px*var(--z));color:#c4b5fd;flex-shrink:0}
-#banner{position:fixed;top:calc(92px*var(--z));left:50%;z-index:16;transform:translate(-50%,-16px) scale(.96);opacity:0;pointer-events:none;display:flex;align-items:center;gap:calc(16px*var(--z));min-width:calc(420px*var(--z));max-width:92vw;padding:calc(12px*var(--z)) calc(34px*var(--z));border-radius:calc(26px*var(--z));background:rgba(20,18,28,.92);border:calc(3px*var(--z)) solid var(--agp);box-shadow:0 16px 44px rgba(0,0,0,.45);transition:all .35s cubic-bezier(.2,1.3,.4,1);direction:rtl}
+#banner{position:fixed;top:calc(80px + 92px*var(--z));left:50%;z-index:16;transform:translate(-50%,-16px) scale(.96);opacity:0;pointer-events:none;display:flex;align-items:center;gap:calc(16px*var(--z));min-width:calc(420px*var(--z));max-width:92vw;padding:calc(12px*var(--z)) calc(34px*var(--z));border-radius:calc(26px*var(--z));background:rgba(20,18,28,.92);border:calc(3px*var(--z)) solid var(--agp);box-shadow:0 16px 44px rgba(0,0,0,.45);transition:all .35s cubic-bezier(.2,1.3,.4,1);direction:rtl}
 #banner.in{opacity:1;transform:translate(-50%,0) scale(1)}
 #banner .bt{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15}
 #banner .bt b{font:900 calc(40px*var(--z))/1.15 'Zain';color:#fff;white-space:nowrap}
@@ -178,7 +180,7 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 
 #loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#0e0c16;color:#ddd6fe;font:800 22px 'Zain';transition:opacity .4s}
 #loading.done{opacity:0;pointer-events:none}
-#toast{position:fixed;top:calc(90px*var(--z));left:50%;transform:translateX(-50%);z-index:95;padding:10px 22px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:700 15px 'Zain';display:none}
+#toast{position:fixed;top:calc(80px + 90px*var(--z));left:50%;transform:translateX(-50%);z-index:95;padding:10px 22px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:700 15px 'Zain';display:none}
 #toast.in{display:block;animation:fade .25s ease}
 </style>
 </head>
@@ -186,7 +188,20 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
 <div id="stage"></div>
 
 <div class="live hud-ui" id="live"><i></i><span>متصل بالبث</span></div>
-<button class="menu-btn" id="menuBtn" type="button" aria-label="لوحة المضيف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+<!-- الهيدر المعتمد (نفس حرب الفريقين games/team-war/game.html): خروج + إعدادات المباراة يمين، واللوقو بالنص -->
+<header id="hdr" style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
+      <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
+        <button id="hdrExit" type="button" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:inline">خروج من المباراة</span></button>
+        <button id="hdrAdmin" type="button" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);color:#ddd6fe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:inline">إعدادات المباراة</span></button>
+      </div>
+      <div style="height:60px;min-width:clamp(96px,14vw,280px);position:relative;display:grid;place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,.4)" id="hdrLogoBox">
+        <span style="font:500 clamp(11px,0.75vw,14px) 'Zain';color:#8a8596;opacity:1" id="hdrPh">مكان اللوقو · logo.png</span>
+        <img src="../../logo.png" alt="" id="hdrLogo" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;opacity:0;filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
+      </div>
+      <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-end">
+        
+      </div>
+</header>
 <div id="scorebar" class="hud-ui"></div>
 <div id="banner"></div>
 <div id="feed" class="hud-ui"></div>
@@ -270,6 +285,18 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
   </div>
 </aside>
 
+<!-- تأكيد الخروج (نفس حرب الفريقين) -->
+<div id="exitOv" style="position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);display:none;place-items:center">
+  <div style="width:min(460px,calc(100vw - 24px));box-sizing:border-box;padding:30px;border-radius:26px;background:rgba(12,11,18,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 90px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:popIn .45s cubic-bezier(.2,1.25,.35,1)">
+    <span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:rgba(248,113,113,.1);color:#fca5a5"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span>
+    <span style="font:800 28px 'Zain'">الخروج من المباراة؟</span>
+    <span style="font:700 19px/1.6 'Zain';color:#a8a3b5">بترجع لمكتبة الألعاب وتنتهي المباراة الحالية</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px">
+      <button id="exitNo" type="button" style="height:54px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;font:800 19px 'Zain';cursor:pointer">إلغاء</button>
+      <button id="exitYes" type="button" style="height:54px;border-radius:999px;border:none;background:linear-gradient(90deg, #dc2626, #ef4444);color:#fff;font:800 19px 'Zain';cursor:pointer;box-shadow:0 8px 22px rgba(239,68,68,.3)">خروج</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="loading">🐔 المزرعة تتجهّز…</div>
 <script type="module" src="barn-game.js"></script>

@@ -418,7 +418,15 @@ if (bots) setInterval(() => {
 // ---------------------------------------------------------------- لوحة المضيف
 const body = document.body;
 function panel(open) { body.classList.toggle('panel', open); }
-$('#menuBtn').onclick = () => panel(true); $('#panelX').onclick = () => panel(false); $('#panelBg').onclick = () => panel(false);
+$('#hdrAdmin').onclick = () => panel(true);
+// الهيدر: اللوقو (لو ما انحمل يبقى مكانه المنقّط)، والخروج بتأكيد
+$('#hdrLogo').onload = () => { $('#hdrLogo').style.opacity = 1; $('#hdrPh').style.opacity = 0; $('#hdrLogoBox').style.borderColor = 'transparent'; };
+if ($('#hdrLogo').complete && $('#hdrLogo').naturalWidth) $('#hdrLogo').onload();
+const exitOv = $('#exitOv');
+$('#hdrExit').onclick = () => { exitOv.style.display = 'grid'; };
+$('#exitNo').onclick = () => { exitOv.style.display = 'none'; };
+exitOv.onclick = e => { if (e.target === exitOv) exitOv.style.display = 'none'; };
+$('#exitYes').onclick = () => { if (G.phase === 'play') { G.phase = 'over'; SFX.music(false); } location.href = B.libraryUrl; }; $('#panelX').onclick = () => panel(false); $('#panelBg').onclick = () => panel(false);
 $('#pEnd').onclick = () => { panel(false); endNow(); };
 $('#pNew').onclick = () => { panel(false); newRound(); };
 function paintPrefs() {
