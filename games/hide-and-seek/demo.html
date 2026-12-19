@@ -283,17 +283,36 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .mbtns .ghost{height:52px}
 
 /* الفائز */
-.win{height:100%;display:grid;place-items:center;padding:20px;position:relative;overflow:hidden}
-.wcard{position:relative;width:min(620px,100%);border-radius:32px;padding:34px 28px 26px;background:linear-gradient(180deg,rgba(36,26,62,.92),rgba(16,13,26,.94));border:1.5px solid rgba(232,216,166,.4);box-shadow:0 0 80px rgba(178,140,245,.3),0 30px 80px rgba(0,0,0,.5);text-align:center;animation:pop .5s cubic-bezier(.2,1.3,.4,1)}
-.crown{font-size:54px;line-height:1;filter:drop-shadow(0 0 18px rgba(232,216,166,.7))}
-.wcard .tag{display:inline-block;margin:8px 0 14px;padding:4px 16px;border-radius:999px;background:rgba(232,216,166,.12);border:1px solid rgba(232,216,166,.4);color:var(--gold);font:700 14px var(--f)}
-.wav{display:flex;justify-content:center;gap:8px;margin-bottom:10px}
-.wav .av{width:110px;height:110px;font-size:46px;border:4px solid var(--gold);box-shadow:0 0 40px rgba(232,216,166,.45)}
-.wname{font:700 clamp(30px,4vw,44px)/1.2 var(--f);background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.wstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
-.wstats div{padding:12px 6px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.wstats b{display:block;font:700 24px var(--f);color:#d9c9fb}
-.wstats span{font:500 12.5px var(--f);color:var(--t3)}
+.wov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;padding:16px;overflow-y:auto;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:18px;animation:fade .3s ease}
+.wconf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wconf span{position:absolute;bottom:-30px}
+@keyframes floatUp{0%{transform:translateY(0) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-1300px) rotate(var(--r));opacity:0}}
+.wbox{position:relative;margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center}
+.wbox h2{margin:0 0 6px;font:800 1.6em var(--f);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance}
+.wcards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:40px 0 34px}
+.wc{position:relative;width:200px;display:flex;flex-direction:column;align-items:center;animation:agpPop .45s cubic-bezier(.2,1,.3,1) both}
+.wcrown{position:absolute;top:4px;left:50%;z-index:3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:agpCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both}
+.wcrown svg{display:block;fill:#a78bfa;stroke:#6d28d9;stroke-linejoin:round}
+.wcin{position:relative;width:200px;height:300px;margin-top:36px;border-radius:22px;overflow:hidden;background:linear-gradient(165deg,rgba(30,20,52,.74) 0%,rgba(13,10,24,.84) 100%);border:1.5px solid #a78bfa8c;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04),0 0 40px #a78bfa26}
+.wshine{position:absolute;top:0;left:0;width:60%;height:100%;background:linear-gradient(75deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);animation:agpShine 2.6s ease-in-out .6s infinite;pointer-events:none}
+.wcc{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;height:100%;padding:18px 14px 16px}
+.wlbl{font:800 15px var(--f);letter-spacing:3px;color:#a78bfa;margin-bottom:12px}
+.wcc .av{flex-shrink:0;width:84px;height:84px;font-size:1.4em;border:2.5px solid #a78bfa;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.wnm{margin-top:12px;font:800 17px/1.2 var(--f);color:#FBF6EC;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wpts{margin-top:auto;width:100%;padding-top:10px;border-top:1px solid #a78bfa40;text-align:center;color:#a78bfa;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.wpts b{display:block;font:800 1.4em/1.1 var(--f);letter-spacing:1px}
+.wpts.num b{font-size:2em}
+.wpts span{display:block;margin-top:4px;font:500 .5em/1.3 var(--f);color:rgba(167,139,250,.8);text-wrap:balance}
+.wpts.num span{font-size:.4em}
+.wbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(520px,100%);margin:0 auto}
+.wbtns button{flex:1;min-width:150px;white-space:nowrap;height:46px;padding:0 20px;border-radius:999px;font:700 15px var(--f);cursor:pointer;transition:filter .2s,transform .15s}
+.wbtns button:active{transform:scale(.97)}
+.wb1{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f4f2f8}
+.wb2{border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.4)}
+.wb3{border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe}
+@keyframes agpPop{0%{opacity:0;transform:scale(.85) translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes agpCrown{0%{opacity:0;transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg)}60%{opacity:1}100%{opacity:1;transform:translateX(calc(-50% - 12px)) translateY(0) rotate(0)}}
+@keyframes agpShine{0%{transform:translateX(-140%) rotate(20deg)}100%{transform:translateX(240%) rotate(20deg)}}
 .conf{position:absolute;top:0;width:10px;height:14px;border-radius:2px;animation:conf linear infinite;pointer-events:none}
 
 /* لوحة التجربة */
@@ -875,37 +894,56 @@ function nextRound() { closeScene(); closeModal(); alive().forEach(function (p) 
 /* ---------- النهاية ---------- */
 function finish(winners) {
   clearInterval(S.timer);
-  S.phase = 'over'; S.winners = winners; closeModal(); closeScene();
+  S.phase = 'over'; S.winners = winners; S.busy = false; closeModal(); closeScene();
   sfx('win');
-  reportPoints(winners);
   S.screen = 'win';
-  var conf = '', cols = ['#b28cf5', '#e8d8a6', '#7a3fd4', '#fff', '#d9c9fb'];
-  for (var i = 0; i < 40; i++) conf += '<i class="conf" style="left:' + (Math.random() * 100) + '%;background:' + cols[i % 5] + ';animation-duration:' + (3 + Math.random() * 4) + 's;animation-delay:' + (-Math.random() * 6) + 's"></i>';
-  var names = winners.map(function (p) { return esc(p.name); }).join(' و ');
-  $('#app').innerHTML =
-    '<div class="win">' + conf +
-      '<div class="wcard">' +
-        '<div class="crown">👑</div>' +
-        '<span class="tag">' + (winners.length > 1 ? 'أبطال الغميضة' : 'بطل الغميضة') + '</span>' +
-        '<div class="wav">' + winners.slice(0, 3).map(avatar).join('') + '</div>' +
-        '<div class="wname">' + names + '</div>' +
-        '<p style="margin:6px 0 0;color:var(--t2);font:500 15px var(--f)">' + (winners.length > 1 ? 'انكشفوا كلهم بنفس البحث، فالفوز لهم سوا' : 'آخر واحد ما انكشف مخبئه') + '</p>' +
-        '<div class="wstats"><div><b>' + S.round + '</b><span>جولات</span></div><div><b>' + S.players.length + '</b><span>لاعبين</span></div><div><b>' + Math.max(1, Math.round((Date.now() - S.matchStart) / 60000)) + '</b><span>دقيقة</span></div></div>' +
-        '<div class="mbtns"><button class="ghost" data-act="toSettings">الإعدادات</button><button class="cta" data-act="again">مباراة جديدة بنفس اللاعبين</button></div>' +
-      '</div>' +
-    '</div>';
+  // نفس شاشة فوز روليت الإقصاء: طبقة ضبابية فوق اللوحة، عنوان، كرت WINNER بتاج، وثلاث أزرار
+  var cols = ['#fbbf24', '#a78bfa', '#34d399', '#f472b6', '#60a5fa', '#fde68a'], conf = '';
+  for (var i = 0; i < 70; i++) {
+    var w = 8 + Math.random() * 6, h = 12 + Math.random() * 10;
+    conf += '<span style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;border-radius:' + (i % 3 ? '2px' : '50%') + ';background:' + cols[i % cols.length] +
+      ';--r:' + Math.round(Math.random() * 1080 - 540) + 'deg;animation:floatUp ' + (3.5 + Math.random() * 2.5).toFixed(2) + 's linear ' + (Math.random() * 2.5).toFixed(2) + 's infinite"></span>';
+  }
+  var crown = '<svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
+  $('#scene').innerHTML =
+    '<div class="wov"><div class="wconf" aria-hidden="true">' + conf + '</div>' +
+      '<div class="wbox">' +
+        '<h2>🏆 ' + (winners.length > 1 ? 'الفائزين' : 'الفائز') + ' في لعبة "غميضة"</h2>' +
+        '<div class="wcards">' + winners.slice(0, 4).map(function (p, k) {
+          return '<div class="wc" style="animation-delay:' + (k * .1) + 's"><div class="wcrown">' + crown + '</div>' +
+            '<div class="wcin"><i class="wshine"></i><div class="wcc">' +
+              '<span class="wlbl">WINNER</span>' + avatar(p) +
+              '<span class="wnm">' + esc(p.name) + '</span>' +
+              '<div class="wpts" id="wpts' + k + '"><b>…</b><span>جارٍ احتساب النقاط</span></div>' +
+            '</div></div></div>';
+        }).join('') + '</div>' +
+        '<div class="wbtns"><button class="wb1" data-act="confirmExit">الخروج</button><button class="wb2" data-act="newMatch">مباراة جديدة</button><button class="wb3" data-act="again">إعادة بنفس اللاعبين</button></div>' +
+      '</div></div>';
   renderHeaderSide(); renderDemo();
+  reportPoints(winners);
+}
+function setWinPts(k, pts) {
+  var el = $('#wpts' + k); if (!el) return;
+  el.classList.toggle('num', typeof pts === 'number');
+  el.innerHTML = typeof pts === 'number' ? '<b>+' + pts + ' نقطة</b><span>تظهر في بروفايلك</span>' : '<b>—</b><span>النقاط للحسابات الموثّقة في الموقع</span>';
 }
 // نظام نقاط المنصة (إلزامي) — في نسخة التجربة ما فيه AGPAuth فما يرسل شي
 function reportPoints(winners) {
   if (S.reported) return; S.reported = true;
-  if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
-    window.AGPAuth.reportMatchPoints({
-      players: S.players.map(function (p) { return { id: p.id, name: p.name }; }),
-      winnerIds: winners.map(function (p) { return p.id; }),
-      teamGame: false, durationMs: Date.now() - S.matchStart
+  var shown = winners.slice(0, 4);
+  var A = window.AGPAuth;
+  if (!A || typeof A.reportMatchPoints !== 'function') { shown.forEach(function (p, k) { setWinPts(k, null); }); return; }
+  A.reportMatchPoints({
+    players: S.players.map(function (p) { return { id: p.id, name: p.name }; }),
+    winnerIds: winners.map(function (p) { return p.id; }),
+    teamGame: false, durationMs: Date.now() - S.matchStart
+  }).then(function (res) {
+    shown.forEach(function (p, k) {
+      var u = String(p.id).indexOf('tiktok:') === 0 ? String(p.id).slice(7) : p.name;
+      var aw = res && res.success && Array.isArray(res.awarded) ? res.awarded.filter(function (a) { return a.tiktokUsername === u; })[0] : null;
+      setWinPts(k, aw ? aw.added : null);
     });
-  }
+  });
 }
 
 /* ---------- نوافذ ---------- */
@@ -958,7 +996,7 @@ function renderDemo() {
     }
     b += '<div class="dgrid" style="margin-top:4px"><button class="db full" data-act="dFinish">إنهاء المباراة الحين (فوز عشوائي)</button></div>';
   } else if (S.screen === 'win') {
-    b = '<div class="dnote">انتهت المباراة. «مباراة جديدة» ترجعك للوبي بنفس اللاعبين.</div>';
+    b = '<div class="dnote">انتهت المباراة. «إعادة بنفس اللاعبين» تبدأ على طول، و«مباراة جديدة» ترجعك للوبي فاضي.</div>';
   }
   d.className = 'demo' + (demoMin ? ' min' : '');
   d.innerHTML = '<div class="dhead"><span>🧪 لوحة التجربة</span><button data-act="dMin">' + (demoMin ? 'فتح' : 'تصغير') + '</button></div><div class="dbody">' + b + '</div>';
@@ -995,7 +1033,8 @@ document.addEventListener('click', function (e) {
     case 'closeScene': closeScene(); break;
     case 'showWinner': finish(S.pendingWin && S.pendingWin.length ? S.pendingWin : alive()); break;
     case 'nextRound': nextRound(); break;
-    case 'again': S.pendingWin = null; renderLobby(); break;
+    case 'again': S.pendingWin = null; closeScene(); startMatch(); break;
+    case 'newMatch': S.pendingWin = null; closeScene(); S.players = []; renderLobby(); break;
     case 'closeModal': closeModal(); break;
     case 'exit': exitAsk(); break;
     case 'confirmExit': clearInterval(S.timer); S.phase = null; S.busy = false; closeModal(); closeScene(); renderSettings(); break;
