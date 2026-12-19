@@ -177,7 +177,7 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .tile.found .who{display:flex}
 .tile .who .av{width:calc(var(--ts)*.42);height:calc(var(--ts)*.42);font-size:calc(var(--ts)*.2);border-width:2px}
 .tile .who em{font:700 calc(var(--ts)*.15)/1.1 var(--f);font-style:normal;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.tile .pk{position:absolute;top:6%;left:6%;width:calc(var(--ts)*.16);height:calc(var(--ts)*.16);border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.tile .pk{position:absolute;top:6%;left:6%;min-width:calc(var(--ts)*.18);height:calc(var(--ts)*.18);display:grid;place-items:center;font:700 calc(var(--ts)*.14)/1 var(--f);color:#2a1a00;font-style:normal;text-shadow:none;border-radius:999px;background:var(--gold);box-shadow:0 0 8px var(--gold)}
 
 /* ---------- مشاهد النتيجة (تغطي الشاشة تحت الهيدر) ---------- */
 .scene{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:45;overflow-y:auto;display:flex;flex-direction:column;padding:calc(var(--u)*.9) 16px;text-align:center;animation:fade .35s;
@@ -220,7 +220,16 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .door .pop .av{position:relative;width:calc(var(--bw)*1.02);height:calc(var(--bw)*1.02);font-size:calc(var(--bw)*.44);border:3px solid #ffd54a;box-shadow:0 0 16px rgba(255,213,74,.45)}
 .door .pop .av::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(from 0deg,#ffd54a,#fff4c4,#ffb300 30%,rgba(255,213,74,0) 55%,#ffd54a 85%);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));animation:ring 1.4s linear infinite}
 @keyframes ring{to{transform:rotate(360deg)}}
-.door .pop .avs .av+.av{margin-left:-38%}
+.door .pop .avs .av+.av{margin-left:calc(var(--bw)*-.14)}
+.door.many{margin-inline:calc(var(--bw)*.34)}
+.door .pop.multi .av{width:calc(var(--bw)*.62);height:calc(var(--bw)*.62);font-size:calc(var(--bw)*.28)}
+.door .pop.multi .avs .av+.av{margin-left:calc(var(--bw)*-.1)}
+.door .pop .avs .av{opacity:0;transform:translateY(35%) scale(.4);transition:transform .4s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+.door.hit.open .pop .avs .av{opacity:1;transform:none}
+.door.hit.open .pop .avs .av:nth-child(2){transition-delay:.12s}
+.door.hit.open .pop .avs .av:nth-child(3){transition-delay:.24s}
+.door.hit.open .pop .avs .av:nth-child(4){transition-delay:.36s}
+.pcount{position:absolute;top:-12px;right:-12px;z-index:3;padding:2px 10px;border-radius:999px;background:#ffd54a;color:#2a1a00;font:800 clamp(12px,calc(var(--bw)*.18),20px)/1.25 var(--f);box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .door .tag{margin:6px -30% 0;text-align:center;font:700 clamp(11px,calc(var(--u)*1.5),17px)/1.3 var(--f);opacity:0;transition:opacity .25s}
 .door.open .tag{opacity:1}
 .door.miss .tag{color:var(--t3)}
@@ -644,7 +653,7 @@ function shapeFor(n) {
   var land = window.innerWidth >= window.innerHeight;
   if (n === 25) return { c: 5, r: 5 };
   if (n === 50) return land ? { c: 10, r: 5 } : { c: 5, r: 10 };
-  return land ? { c: 20, r: 5 } : { c: 10, r: 10 };
+  return { c: 10, r: 10 };   // ١٠٠ مخبأ: شبكة ١٠×١٠ تعبّي الشاشة فوق وتحت
 }
 function buildBoard() {
   var b = $('#board'), html = '';
@@ -659,8 +668,9 @@ function fitBoard() {
   var W = w.clientWidth, H = w.clientHeight - 12;
   var g = Math.max(5, Math.min(16, Math.round(Math.min(W / sh.c, H / sh.r) * .09)));
   var tw = (W - (sh.c - 1) * g) / sh.c, th = (H - (sh.r - 1) * g) / sh.r;
-  var cw = Math.min(tw, th * 1.1), ch = Math.min(th, cw * 1.1);   // أعرض بشوي من الطول بس، فتبان مربعة
-  b.style.setProperty('--ts', Math.max(22, Math.min(cw, ch)) + 'px'); b.style.setProperty('--g', g + 'px');
+  var ar = sh.r >= 10 ? 1.45 : 1.1;   // قريبة من المربع، وبالشبكة الطويلة (١٠ صفوف) تعرض شوي عشان تعبّي الشاشة
+  var cw = Math.min(tw, th * ar), ch = Math.min(th, cw * 1.1);
+  b.style.setProperty('--ts', Math.max(22, Math.min(cw, ch * 1.25)) + 'px'); b.style.setProperty('--g', g + 'px');
   b.style.gridTemplateColumns = 'repeat(' + sh.c + ',' + cw + 'px)';
   b.style.gridTemplateRows = 'repeat(' + sh.r + ',' + ch + 'px)';
 }
@@ -688,9 +698,11 @@ function renderBoard() {
     var who = t.querySelector('.who');
     if (fid) { var fl = fid.map(byId); if (!who.innerHTML) who.innerHTML = avatars(fl, 2) + '<em>' + whoLabel(fl) + '</em>'; }
     else who.innerHTML = '';
-    var pk = t.querySelector('.pk'), show = S.peek && S.occ[n] && !S.opened[n] && !fid && S.occ[n].some(function (id) { return byId(id).alive; });
+    var pk = t.querySelector('.pk'), cnt = S.occ[n] ? S.occ[n].filter(function (id) { return byId(id).alive; }).length : 0;
+    var show = S.peek && cnt && !S.opened[n] && !fid;
     if (show && !pk) { pk = document.createElement('i'); pk.className = 'pk'; t.appendChild(pk); }
     else if (!show && pk) pk.remove();
+    if (show) pk.textContent = cnt > 1 ? cnt : '';
   }
 }
 
@@ -790,9 +802,9 @@ function openScene(res, tool) {
     '<p class="ssub" id="scS">' + TOOLS[tool].name + ' يكشف ' + (res.length === 1 ? 'مخبأ واحد' : res.length + ' مخابئ') + '</p>' +
     '<div class="doors">' + res.map(function (r) {
       var names = r.ps.map(function (p) { return esc(p.name); }).join('، ');
-      return '<div class="door" id="bx' + r.n + '"><div class="plate">' + r.n + '</div>' +
+      return '<div class="door' + (r.ps.length > 1 ? ' many' : '') + '" id="bx' + r.n + '"><div class="plate">' + r.n + '</div>' +
         '<div class="frame"><div class="in"></div><div class="leaf l"></div><div class="leaf r"></div></div>' +
-        (r.ps.length ? '<div class="pop">' + avatars(r.ps, 3) + '</div>' : '') +
+        (r.ps.length ? '<div class="pop' + (r.ps.length > 1 ? ' multi' : '') + '">' + (r.ps.length > 1 ? '<span class="pcount">×' + r.ps.length + '</span>' : '') + avatars(r.ps, 3) + '</div>' : '') +
         '<div class="tag">' + (r.ps.length ? names : 'فارغ') + '</div></div>';
     }).join('') + '</div>' +
     '<p class="ssum late" id="scSum"></p><div class="sbtns late" id="scBtns"></div>');
@@ -910,7 +922,7 @@ function renderDemo() {
         '<button class="db" data-act="dHide1">لاعب يختبئ</button>' +
         '<button class="db" data-act="dHideAll">الكل يختبئ</button>' +
         '<button class="db" data-act="dHideMost">الكل إلا واحد</button>' +
-        '<button class="db" data-act="dClash">لاعب يتخبى مع غيره</button></div>' +
+        '<button class="db" data-act="dClash">٣ لاعبين بنفس المخبأ</button></div>' +
         '<div class="dlabel">تعليق باسم لاعب</div>' +
         '<div class="dsay"><select id="dWho">' + al.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.spot ? ' ✓' : '') + '</option>'; }).join('') + '</select><input id="dTxt" inputmode="numeric" placeholder="رقم المخبأ"><button class="db" data-act="dSay">↵</button></div>' +
         '<div class="dnote">باقي ' + notHid.length + ' ما اختبأوا.</div>';
@@ -975,10 +987,11 @@ document.addEventListener('click', function (e) {
     case 'dHideAll': botsHide(alive().filter(function (p) { return !p.spot; }), 220); break;
     case 'dHideMost': var l = alive().filter(function (p) { return !p.spot; }); botsHide(l.slice(0, Math.max(0, l.length - 1)), 220); break;
     case 'dClash':
-      var taken = Object.keys(S.occ), w = alive().filter(function (p) { return !p.spot; })[0];
-      if (!taken.length) { feed('ما أحد اختبأ للحين — خلّ لاعب يختبئ أول', 'bad'); break; }
-      if (!w) { feed('كل اللاعبين مختبئين', 'bad'); break; }
-      handleComment(w, taken[0]); break;
+      var three = alive().filter(function (p) { return !p.spot; }).slice(0, 3);
+      if (three.length < 2) { feed('لازم لاعبين اثنين على الأقل ما اختبأوا', 'bad'); break; }
+      var spot = randFree();
+      three.forEach(function (p) { handleComment(p, String(spot)); });
+      feed('🧪 ' + three.length + ' لاعبين بالمخبأ ' + spot + ' (للتجربة)', 'ok'); renderDemo(); break;
     case 'dSay': var who = byId($('#dWho').value); if (who) handleComment(who, $('#dTxt').value); renderDemo(); break;
     case 'dPeek': S.peek = !S.peek; renderBoard(); renderDemo(); break;
     case 'dFinish': if (S.busy) break; var al2 = alive(); finish([al2[Math.floor(Math.random() * al2.length)]]); break;
