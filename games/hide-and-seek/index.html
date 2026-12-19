@@ -3,8 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>غميضة — ألعاب أيمن (نسخة تجربة)</title>
+<title>غميضة — ألعاب أيمن</title>
 <meta name="claude:search" content="نسخة تجربة للعبة غميضة: اللاعبون يختبئون بكتابة رقم مخبأ، والمذيع يختار أداة بحث (كشّاف، شريط ضوء، إضاءة مسرح) ويكشف المخابئ حتى يبقى فائز واحد. فيها إعدادات ولوبي ولوحة تجربة تضيف لاعبين وهميين. لعبة بث مباشر بشبكة مربعات مرقّمة بألوان بنفسجية داكنة.">
+<!-- ملفات المنصة: البث، الحساب، النقاط والإحصائيات، الإطارات، الدخوليات، بطاقات الفوز، والبثوث النشطة.
+     بدونها (مثل صفحة التجربة بالمحادثة) اللعبة تشتغل بوضع التجربة بلاعبين وهميين. -->
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../js/agp-keyword-manager.js"></script>
+<script src="../../js/agp-queue-manager.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
+<script src="../../js/agp-win-card.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ألوان هوية ألعاب أيمن (css/agp-site.css): بنفسجي + ذهبي على أرضية داكنة */
@@ -56,7 +74,10 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .spill{height:30px;padding:0 12px;border-radius:999px;display:flex;align-items:center;gap:7px;font:600 12.5px var(--f)}
 .spill.off{border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.06);color:#fca5a5}
 .spill.off i{width:7px;height:7px;border-radius:50%;background:#f87171}
-.spill.demo{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
+.spill.on{border:1px solid rgba(74,222,128,.35);background:rgba(74,222,128,.07);color:#86efac}
+.spill.on i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
+.spill.demo.off{display:none}
+.demo{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
 .card{border-radius:24px;background:var(--card);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:6px 20px 8px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .card+.card.full{margin-top:16px}
@@ -105,13 +126,17 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .lbody{position:relative;flex:1;min-height:0;overflow-y:auto;padding:18px}
 .empty{height:100%;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:var(--t3);font:500 14px var(--f);text-align:center;padding:20px}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.pframe{grid-column:span 2;position:relative;height:100px;display:flex;align-items:center;justify-content:center;direction:ltr;line-height:0;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both}
+.pfin{position:relative;line-height:0}
+.pframe .x{position:absolute;top:4px;left:-4px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(10,9,15,.75);color:#fca5a5;display:grid;place-items:center;z-index:5}
 .pchip{display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);animation:rise .4s cubic-bezier(.2,1.3,.4,1) both}
 .avs{display:flex;direction:ltr;justify-content:center}
 .avs .av+.av{margin-left:-14%}
 .av.more{background:#3a2a5e;font-size:.8em}
 .pchip .nm{flex:1;min-width:0;font:600 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pchip .x{width:30px;height:30px;border:0;background:transparent;color:#fca5a5;display:grid;place-items:center;opacity:.75}
-.av{flex-shrink:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--f);color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.av img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.av{position:relative;flex-shrink:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--f);color:#fff;border:1.5px solid rgba(255,255,255,.35)}
 
 /* ---------- شاشة اللعب ---------- */
 .game{height:100%;display:flex;flex-direction:column;padding:12px clamp(10px,2vw,24px) 12px}
@@ -320,6 +345,7 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .wbox{position:relative;margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center}
 .wbox h2{margin:0 0 6px;font:800 1.6em var(--f);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance}
 .wcards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:40px 0 34px}
+.wc.own{width:240px;max-width:100%;display:block;line-height:0;margin-inline:34px}
 .wc{position:relative;width:200px;display:flex;flex-direction:column;align-items:center;animation:agpPop .45s cubic-bezier(.2,1,.3,1) both}
 .wcrown{position:absolute;top:4px;left:50%;z-index:3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:agpCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both}
 .wcrown svg{display:block;fill:#a78bfa;stroke:#6d28d9;stroke-linejoin:round}
@@ -413,6 +439,35 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 <div class="demo" id="demo"></div>
 
 <script>
+/* =========================================================
+   الربط بالمنصة (window.AymanGamesPlatform)
+   - البث: الاتصال المحفوظ من مكتبة الألعاب ('agp:agp-stream-connection')،
+     وكل تعليق يوصل بحدث 'stream:commentReceived' ويمر من handleComment.
+     اتصال صفحة اللعبة هو اللي يطلّعها بـ«البثوث النشطة» ويحسب ساعات البث للستريمر.
+   - النقاط والإحصائيات: AGPAuth.reportMatchPoints عند الفوز (reportPoints تحت).
+   - الإطارات (agp-player-card)، الدخوليات (agp-entrance)، بطاقات الفوز (agp-win-card).
+   بدون المنصة (صفحة التجربة بالمحادثة) تشتغل اللعبة بوضع التجربة.
+   ========================================================= */
+var AGP = window.AymanGamesPlatform && window.AymanGamesPlatform.events ? window.AymanGamesPlatform : null;
+var ROOT = '../../';
+var LIVE = { on: false, user: null };
+function savedConnection() {
+  try { var d = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); return d && typeof d.username === 'string' && d.username ? d : null; }
+  catch (e) { return null; }
+}
+function connectStream() {
+  var c = savedConnection();
+  if (!AGP || !AGP.streamConnector || !c) return;
+  LIVE.on = true; LIVE.user = c.username;
+  AGP.events.on('stream:commentReceived', function (pl) {
+    if (!pl || !pl.id || typeof pl.text !== 'string') return;
+    handleComment({ id: pl.id, name: pl.name || String(pl.id).replace(/^tiktok:/, ''), follower: !!pl.isFollower,
+      avatarUrl: pl.avatarUrl || null, frame: pl.frame || null, entrance: pl.entrance || null, winCard: pl.winCard || null }, pl.text);
+  });
+  window.addEventListener('agp:stream-ended', function () { LIVE.on = false; if (S.screen === 'settings') renderSettings(); });
+  AGP.streamConnector.connect('tiktok', { username: c.username });
+}
+
 'use strict';
 /* =========================================================
    غميضة — نسخة تجربة مستقلة (بدون بث): كل الأحداث تنحاكى
@@ -464,7 +519,10 @@ var S = {
 var NAMES = ['سعود','نورة','فهد','ريم','خالد','سارة','عبدالله','لمى','تركي','جود','ماجد','هيا','يزيد','شهد','بندر','رهف','سلطان','العنود','نايف','دانة','مشاري','غلا','راكان','لين','فيصل','وعد','عمر','جنى','زياد','مها'];
 var botN = 0;
 function hue(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return Math.round((h * 137.508) % 360); }
-function avatar(p) { var h = hue(p.id); return '<span class="av" style="background:linear-gradient(135deg,hsl(' + h + ' 65% 58%),hsl(' + ((h + 40) % 360) + ' 60% 38%))">' + esc(p.name.charAt(0)) + '</span>'; }
+function avatar(p) {
+  var h = hue(p.id), img = p.avatarUrl ? '<img src="' + esc(p.avatarUrl) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+  return '<span class="av" style="background:linear-gradient(135deg,hsl(' + h + ' 65% 58%),hsl(' + ((h + 40) % 360) + ' 60% 38%))">' + esc(p.name.charAt(0)) + img + '</span>';
+}
 function avatars(list, max) {
   max = max || 3;
   var h = list.slice(0, max).map(avatar).join('');
@@ -474,6 +532,13 @@ function avatars(list, max) {
 function whoLabel(list) { return list.length === 1 ? esc(list[0].name) : list.length + ' لاعبين'; }
 function byId(id) { for (var i = 0; i < S.players.length; i++) if (S.players[i].id === id) return S.players[i]; return null; }
 function alive() { return S.players.filter(function (p) { return p.alive; }); }
+// لاعب تجربة يملك إطار ودخولية وبطاقة فوز (عينات من المنصة) — لتجربة شكلها باللعبة
+var VIP = [
+  { frame: { imageFilename: 'frame-red-lily.png', color: 'purple' }, entrance: { templateKey: 'royal', entranceText: 'وصل البطل', color: 'gold' }, winCard: { cardKey: 'red-lily', color: 'purple' } },
+  { frame: { imageFilename: 'frame-red-lily.png', color: 'gold' }, entrance: { templateKey: 'princess', entranceText: 'جيت أتخبى', color: 'pink' }, winCard: { cardKey: 'red-lily', color: 'gold' } }
+];
+var vipN = 0;
+function vipBot() { var b = mkBot(true), v = VIP[vipN++ % VIP.length]; b.frame = v.frame; b.entrance = v.entrance; b.winCard = v.winCard; return b; }
 function mkBot(follower) {
   var base = NAMES[botN % NAMES.length], n = Math.floor(botN / NAMES.length);
   botN++;
@@ -485,6 +550,7 @@ function mkBot(follower) {
    (بالربط الحقيقي: user = {id:'tiktok:<user>', name, follower})
    ========================================================= */
 function handleComment(user, text) {
+  var known = byId(user.id); if (known) syncLook(known, user);
   text = String(text || '').trim().replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
   if (S.screen === 'lobby') {
     if (text === cfg.keyword.trim()) joinPlayer(user);
@@ -506,12 +572,20 @@ function handleComment(user, text) {
   }
 }
 
+// بيانات اللاعب من المنصة: الصورة والإطار والدخولية وبطاقة الفوز (تتحدّث مع كل تعليق)
+var LOOK_KEYS = ['avatarUrl', 'frame', 'entrance', 'winCard'];
+function syncLook(p, user) { LOOK_KEYS.forEach(function (k) { if (user[k] !== undefined) p[k] = user[k] || null; }); }
 function joinPlayer(user) {
-  if (byId(user.id)) return;
+  var had = byId(user.id);
+  if (had) { syncLook(had, user); return; }
   if (S.players.length >= cfg.max) { feed('اللوبي ممتلئ (' + cfg.max + ')', 'bad'); return; }
   if (cfg.who === 'followers' && !user.follower) { feed(user.name + ': للمتابعين فقط', 'bad'); return; }
-  S.players.push({ id: user.id, name: user.name, follower: user.follower, alive: true, spot: null, survived: 0 });
+  var np = { id: user.id, name: user.name, follower: user.follower, alive: true, spot: null, survived: 0 };
+  syncLook(np, user);
+  S.players.push(np);
   if (S.screen === 'lobby') renderLobby();
+  // دخولية اللاعب (agp-entrance.js): تطلع لما يدخل اللوبي بكلمة الدخول
+  if (AGP && AGP.entrance && np.entrance) AGP.entrance.play(np, { rejoin: true });
 }
 
 /* ---------- الصوت (WebAudio خفيف) ---------- */
@@ -591,7 +665,7 @@ function renderSettings() {
   $('#app').innerHTML =
     '<div class="scroll"><div class="wrap">' +
       '<div class="title"><h1>غميضة</h1></div>' +
-      '<div class="status"><span class="spill off"><i></i>غير متصل بالبث</span><span class="spill demo">وضع التجربة — لاعبين وهميين</span></div>' +
+      '<div class="status">' + (LIVE.on ? '<span class="spill on"><i></i>متصل بالبث · @' + esc(LIVE.user) + '</span>' : '<span class="spill off"><i></i>غير متصل بالبث</span><span class="spill demo">وضع التجربة — لاعبين وهميين</span>') + '</div>' +
       '<div class="cards">' +
         card(1, 'الدخول',
           row('كلمة الدخول', '<input class="txt" id="kw" value="' + esc(cfg.keyword) + '" placeholder="اكتب كلمة الدخول">') +
@@ -627,7 +701,10 @@ function renderLobby() {
         '</div>' +
         '<div class="lbody">' +
           (n ? '<div class="plist">' + S.players.map(function (p) {
-            return '<div class="pchip">' + avatar(p) + '<span class="nm">' + esc(p.name) + '</span><button class="x" data-act="kick" data-id="' + esc(p.id) + '" aria-label="إقصاء">' + IC.x + '</button></div>';
+            var kick = '<button class="x" data-act="kick" data-id="' + esc(p.id) + '" aria-label="إقصاء">' + IC.x + '</button>';
+            // صاحب الإطار: بطاقة المنصة المشتركة بإطاره (agp-player-card.js)
+            if (p.frame && AGP && AGP.playerCard) return '<div class="pframe"><div class="pfin">' + AGP.playerCard.renderHtml(p, { showFrame: true, basePath: ROOT }) + kick + '</div></div>';
+            return '<div class="pchip">' + avatar(p) + '<span class="nm">' + esc(p.name) + '</span>' + kick + '</div>';
           }).join('') + '</div>' : '<div class="empty">بانتظار انضمام اللاعبين…<br>جرّب «لوحة التجربة» تحت لإضافة لاعبين</div>') +
         '</div>' +
       '</section>' +
@@ -931,6 +1008,8 @@ function finish(winners) {
       '<div class="wbox">' +
         '<h2>🏆 ' + (winners.length > 1 ? 'الفائزين' : 'الفائز') + ' في لعبة "غميضة"</h2>' +
         '<div class="wcards">' + winners.slice(0, 4).map(function (p, k) {
+          // صاحب بطاقة فوز مملوكة: بطاقته بدل الكرت العادي (agp-win-card.js)
+          if (ownsWinCard(p)) return '<div class="wc own" id="wown' + k + '" style="animation-delay:' + (k * .1) + 's">' + AGP.winCard.renderHtml(p, winLines('pending')) + '</div>';
           return '<div class="wc" style="animation-delay:' + (k * .1) + 's"><div class="wcrown">' + crown + '</div>' +
             '<div class="wcin"><i class="wshine"></i><div class="wcc">' +
               '<span class="wlbl">WINNER</span>' + avatar(p) +
@@ -943,7 +1022,14 @@ function finish(winners) {
   renderHeaderSide(); renderDemo();
   reportPoints(winners);
 }
+function ownsWinCard(p) { return !!(AGP && AGP.winCard && AGP.winCard.canShow(p)); }
+function winLines(pts) {
+  return [pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? '+' + pts + ' نقطة' : 'النقاط للحسابات الموثّقة',
+    'المركز الأول من ' + S.players.length + ' لاعب', 'غميضة'];
+}
 function setWinPts(k, pts) {
+  var p = S.winners && S.winners[k], own = $('#wown' + k);
+  if (own && p) { own.innerHTML = AGP.winCard.renderHtml(p, winLines(pts), { pop: false, silent: true }); return; }
   var el = $('#wpts' + k); if (!el) return;
   el.classList.toggle('num', typeof pts === 'number');
   el.innerHTML = typeof pts === 'number' ? '<b>+' + pts + ' نقطة</b><span>تظهر في بروفايلك</span>' : '<b>—</b><span>النقاط للحسابات الموثّقة في الموقع</span>';
@@ -1031,6 +1117,7 @@ function panelRevive(id) {
 var demoMin = window.innerHeight < 720;   // بالشاشات القصيرة تبدأ مصغّرة عشان ما تغطي اللعبة
 function renderDemo() {
   var d = $('#demo'), b = '';
+  if (LIVE.on) { d.innerHTML = ''; d.className = 'demo off'; return; }   // متصل بالبث: لاعبين حقيقيين بس
   if (S.screen === 'settings') {
     b = '<div class="dnote">هذي نسخة تجربة بدون بث. اضبط الإعدادات ثم اضغط «الدخول للوبي»، وبعدها تقدر تضيف لاعبين وهميين وتحاكي تعليقاتهم من هنا.</div>';
   } else if (S.screen === 'lobby') {
@@ -1039,6 +1126,7 @@ function renderDemo() {
       '<button class="db" data-act="dAdd" data-n="5">+ 5 لاعبين</button>' +
       '<button class="db" data-act="dAdd" data-n="20">+ 20 لاعب</button>' +
       '<button class="db" data-act="dAddNF">+ غير متابع</button>' +
+      (AGP && AGP.playerCard ? '<button class="db full" data-act="dAddVip">+ لاعب بإطار ودخولية وبطاقة فوز</button>' : '') +
       '<button class="db full" data-act="dClear">مسح كل اللاعبين</button></div>' +
       '<div class="dlabel">تعليق من مشاهد جديد</div>' +
       '<div class="dsay"><input id="dName" placeholder="الاسم" value="' + esc(NAMES[botN % NAMES.length]) + '"><input id="dTxt" placeholder="التعليق" value="' + esc(cfg.keyword) + '"><button class="db" data-act="dSayNew">↵</button></div>';
@@ -1128,6 +1216,7 @@ document.addEventListener('click', function (e) {
       var spot = randFree();
       three.forEach(function (p) { handleComment(p, String(spot)); });
       feed('🧪 ' + three.length + ' لاعبين بالمخبأ ' + spot + ' (للتجربة)', 'ok'); renderDemo(); break;
+    case 'dAddVip': joinPlayer(vipBot()); renderDemo(); break;
     case 'dSay': var who = byId($('#dWho').value); if (who) handleComment(who, $('#dTxt').value); renderDemo(); break;
     case 'dPeek': S.peek = !S.peek; renderBoard(); renderDemo(); break;
     case 'dFinish': if (S.busy) break; var al2 = alive(); finish([al2[Math.floor(Math.random() * al2.length)]]); break;
@@ -1142,6 +1231,7 @@ window.addEventListener('resize', function () { if (S.screen === 'game') { fitBo
 /* نجوم الخلفية */
 (function () { var bg = $('#bg'), h = ''; for (var i = 0; i < 60; i++) h += '<i style="left:' + Math.random() * 100 + '%;top:' + Math.random() * 100 + '%;opacity:' + (.1 + Math.random() * .4) + '"></i>'; bg.innerHTML = h; })();
 
+connectStream();
 renderSettings();
 </script>
 </body>

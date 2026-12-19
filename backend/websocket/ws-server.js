@@ -314,7 +314,7 @@ var GAME_NAMES = {
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
   'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة', 'kashfha': 'اكشفها',
   'real-or-ai': 'حقيقية ولا ذكاء؟', 'akfash': 'صِدها', 'robo-cleaner': 'روبوت التنظيف',
-  'color-match': 'طابق اللون'
+  'color-match': 'طابق اللون', 'hide-and-seek': 'غميضة'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
