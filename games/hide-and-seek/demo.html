@@ -149,17 +149,19 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .tool.on .mini i.l{background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .spacer{flex:1}
 
-.bwrap{flex:1;min-height:0;display:grid;place-items:center;padding-top:12px}
-.board{display:grid;direction:ltr;gap:var(--g)}
-.tile{position:relative;width:var(--ts);height:var(--ts);padding:0;border-radius:calc(var(--ts)*.17);border:1px solid rgba(201,176,245,.26);
+.bwrap{flex:1;min-height:0;display:flex;padding-top:12px}
+.board{flex:1;min-width:0;display:grid;direction:ltr;gap:var(--g)}
+.tile{position:relative;width:100%;height:100%;min-width:0;padding:0;border-radius:min(20px,calc(var(--ts)*.17));border:1px solid rgba(201,176,245,.26);
   background:linear-gradient(180deg,#5a3f98 0%,#3d2a70 55%,#2c1e55 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 calc(var(--ts)*-.07) 0 rgba(0,0,0,.28),0 6px 14px rgba(0,0,0,.35);
   display:grid;place-items:center;font:700 calc(var(--ts)*.36)/1 var(--f);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .15s,background .25s,box-shadow .25s,color .25s;overflow:hidden}
 .tile:active{transform:scale(.94)}
 .tile.lit{background:linear-gradient(180deg,#fbf8ff,#d9c9fb 50%,#b28cf5);color:#22123f;text-shadow:none;border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 26px rgba(178,140,245,.85);z-index:1}
 .tile.aim{box-shadow:0 0 0 3px var(--gold),0 0 30px rgba(232,216,166,.7);color:#5a3a9e}
-.tile.open{background:rgba(255,255,255,.025);border:1px dashed rgba(255,255,255,.12);box-shadow:none;color:rgba(255,255,255,.2);text-shadow:none}
-.tile.open::after{content:"فاضي";position:absolute;bottom:8%;font:600 calc(var(--ts)*.13)/1 var(--f);color:rgba(255,255,255,.28)}
+.tile.open{background:linear-gradient(180deg,rgba(178,140,245,.16),rgba(122,63,212,.08));border:1.5px solid rgba(201,176,245,.55);box-shadow:inset 0 0 22px rgba(178,140,245,.18),0 0 18px rgba(178,140,245,.15);color:#eadfff;text-shadow:none;align-content:center;gap:calc(var(--ts)*.06)}
+.tile.open .n{transform:translateY(-12%)}
+.tile.open::after{content:"فارغ";position:absolute;bottom:14%;font:700 calc(var(--ts)*.14)/1 var(--f);color:#c9b0f5}
+.tile.pulse{animation:flash .5s infinite}
 .tile.open.lit{background:rgba(217,201,251,.25);color:#fff}
 .tile.found{background:linear-gradient(180deg,#ff9fb1,#e0566f 60%,#b83250);border-color:#ffc2cd;color:#fff;box-shadow:0 0 24px rgba(248,113,113,.6);animation:shake .5s}
 .tile.flash{animation:flash .35s}
@@ -169,6 +171,51 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 .tile .who .av{width:calc(var(--ts)*.42);height:calc(var(--ts)*.42);font-size:calc(var(--ts)*.2);border-width:2px}
 .tile .who em{font:700 calc(var(--ts)*.15)/1.1 var(--f);font-style:normal;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .tile .pk{position:absolute;top:6%;left:6%;width:calc(var(--ts)*.16);height:calc(var(--ts)*.16);border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+/* ---------- مشاهد النتيجة (تغطي الشاشة تحت الهيدر) ---------- */
+.scene{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:45;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.6vh,16px);padding:24px 16px;text-align:center;animation:fade .35s;
+  background:radial-gradient(75% 48% at 50% -4%,rgba(122,63,212,.34),transparent 70%),radial-gradient(50% 40% at 50% 110%,rgba(232,216,166,.05),transparent 70%),#07060b}
+.schip{padding:6px 20px;border-radius:999px;border:1.5px solid rgba(178,140,245,.5);background:rgba(178,140,245,.08);color:#d9c9fb;font:700 clamp(15px,1.6vw,20px) var(--f)}
+.schip.red{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08);color:#fca5a5}
+.stitle{margin:0;font:700 clamp(46px,7.4vw,100px)/1.12 var(--f);color:#fff;transition:opacity .25s}
+.stitle em{font-style:normal;color:var(--p)}
+.stitle em.red{color:#f47c93}
+.ssub{margin:0;font:500 clamp(16px,2vw,26px)/1.5 var(--f);color:var(--t2);max-width:900px}
+.ssum{margin:0;font:600 clamp(18px,2.1vw,28px) var(--f);color:var(--t2)}
+.ssum b{color:var(--p);font-size:1.2em}
+.sbtns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%}
+.sbtns .cta{width:auto;min-width:min(100%,330px);padding:0 34px}
+.sbtns .ghost{min-width:200px;display:flex;align-items:center;justify-content:center;gap:10px}
+.late{opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s;pointer-events:none}
+.late.in{opacity:1;transform:none;pointer-events:auto}
+.boxes{width:100%;max-width:1500px;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,1.8vw,30px) clamp(10px,1.6vw,26px);direction:ltr;margin:clamp(40px,8vh,90px) 0 clamp(18px,3vh,30px)}
+.box{--bw:clamp(66px,8.6vw,150px);position:relative;width:var(--bw);height:calc(var(--bw)*.66);margin-top:calc(var(--bw)*.25)}
+.box .body{position:absolute;inset:0;border-radius:0 0 calc(var(--bw)*.12) calc(var(--bw)*.12);background:linear-gradient(180deg,#5a3f98,#3d2a70 60%,#2c1e55);border:1px solid rgba(201,176,245,.3);box-shadow:inset 0 calc(var(--bw)*-.06) 0 rgba(0,0,0,.28),0 12px 26px rgba(0,0,0,.45);display:grid;place-items:center;font:700 calc(var(--bw)*.3)/1 var(--f);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);transition:background .3s,filter .3s,box-shadow .3s}
+.box .lid{position:absolute;left:-5%;right:-5%;top:-20%;height:24%;border-radius:calc(var(--bw)*.08);background:linear-gradient(180deg,#7b5cc4,#4f3790);border:1px solid rgba(220,200,255,.4);box-shadow:0 5px 12px rgba(0,0,0,.4);transform-origin:10% 100%;z-index:1}
+.box.shake{animation:shake .4s}
+.box.open .lid{animation:lidOff .75s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes lidOff{0%{transform:none}35%{transform:translate(-8%,-170%) rotate(-30deg)}100%{transform:translate(-55%,-150%) rotate(-19deg);opacity:.32}}
+.box .tag{position:absolute;top:calc(100% + 8px);left:0;right:0;font:700 clamp(12px,1.2vw,16px) var(--f);opacity:0;transition:opacity .3s}
+.box.miss .body{filter:brightness(.72) saturate(.8)}
+.box.miss .tag{opacity:1;color:var(--t3)}
+.box.hit .body{background:linear-gradient(180deg,#ff9fb1,#e0566f 60%,#b83250);border-color:#ffc2cd;box-shadow:0 0 34px rgba(248,113,113,.6),inset 0 calc(var(--bw)*-.06) 0 rgba(0,0,0,.25)}
+.box.hit .tag{opacity:1;color:#fca5a5}
+.box .pop{position:absolute;left:50%;bottom:55%;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translate(-50%,50%) scale(.2);opacity:0;transition:transform .55s cubic-bezier(.2,1.5,.4,1),opacity .3s}
+.box.hit .pop{opacity:1;transform:translate(-50%,0) scale(1)}
+.box .pop .av{width:calc(var(--bw)*.56);height:calc(var(--bw)*.56);font-size:calc(var(--bw)*.24);border:3px solid #ffc2cd;box-shadow:0 0 24px rgba(248,113,113,.7)}
+.outs{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2vw,30px);margin:clamp(10px,3vh,30px) 0}
+.out{display:flex;flex-direction:column;align-items:center;gap:8px;animation:pop .5s cubic-bezier(.2,1.3,.4,1) both}
+.out .av{--s:clamp(84px,10vw,150px);width:var(--s);height:var(--s);font-size:calc(var(--s)*.42);border:4px solid #f47c93;box-shadow:0 0 34px rgba(244,124,147,.5);filter:grayscale(.85)}
+.outs.many .out .av{--s:clamp(56px,6vw,84px)}
+.out b{font:700 clamp(16px,1.6vw,22px) var(--f)}
+.out small{padding:3px 12px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;font:700 13px var(--f)}
+.stats{flex-shrink:0;display:flex;gap:10px}
+.stat{min-width:150px;padding:8px 16px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);text-align:right}
+.stat span{display:block;font:600 13px var(--f);color:var(--t2)}
+.stat b{display:block;font:700 26px/1.2 var(--f);font-variant-numeric:tabular-nums}
+.stat.g{border-color:rgba(127,209,174,.25)}
+.ticon.gold{background:linear-gradient(160deg,#fff3c9,#e8d8a6 55%,#c9a95a);box-shadow:0 0 0 5px rgba(232,216,166,.14),0 10px 30px rgba(232,216,166,.35)}
+.ticon.red{background:linear-gradient(160deg,#ffc2cd,#f47c93 55%,#c0395a);box-shadow:0 0 0 5px rgba(244,124,147,.14),0 10px 30px rgba(244,124,147,.35)}
 
 /* فيد الأحداث */
 .feed{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
@@ -251,6 +298,7 @@ main{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;z-index:1}
 
 <main id="app"></main>
 <div class="feed" id="feed"></div>
+<div id="scene"></div>
 <div id="layer"></div>
 <div class="demo" id="demo"></div>
 
@@ -266,6 +314,8 @@ var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { ret
 
 /* ---------- الأيقونات ---------- */
 var IC = {
+  eye: '<svg width="56%" height="56%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  grid: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   eyeOff: '<svg width="58%" height="58%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>',
   flash: '<svg width="56%" height="56%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-3 1.5-9.5 9.5a1.4 1.4 0 0 1-2-2L15 9.5 14 4z"/><path d="M17 2l1 2M21 6l-2 1M20 2.5l-1.5 1.5"/></svg>',
   bar: '<svg width="56%" height="56%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="5" rx="1.5"/><path d="M7 10l-2 9M17 10l2 9M12 10v9"/></svg>',
@@ -460,7 +510,7 @@ function startMatch() {
   if (S.players.length < 2) { feed('لازم لاعبين اثنين على الأقل', 'bad'); return; }
   S.players.forEach(function (p) { p.alive = true; p.spot = null; p.survived = 0; delete p.outRound; });
   S.round = 0; S.matchStart = Date.now(); S.winners = null; S.reported = false;
-  S.screen = 'game';
+  S.screen = 'game'; S.shape = null; S.shape = shapeFor(cfg.spots);
   $('#app').innerHTML = '<div class="game"><div class="top" id="top"></div><div class="bwrap" id="bwrap"><div class="board" id="board"></div></div></div>';
   sfx('start');
   newRound();
@@ -494,21 +544,31 @@ function endHide() {
     return;
   }
   S.phase = 'pick';
-  if (cfg.elimNoHide && missed.length) {
-    missed.forEach(function (p) { p.alive = false; p.outRound = S.round; });
-    S.roundOut = S.roundOut.concat(missed.map(function (p) { return p.id; }));
-    if (alive().length <= 1) { finish(alive()); return; }
-    modal('<div class="big" style="background:rgba(248,113,113,.12)">⏰</div><h3>ما لحقوا يختبئون</h3><p>انتهى الوقت وهذولي ما كتبوا رقم مخبئهم، فطلعوا من اللعبة.</p>' +
-      '<div class="mlist">' + missed.map(function (p) { return '<span class="mchip dead">' + avatar(p) + esc(p.name) + '</span>'; }).join('') + '</div>' +
-      '<div class="mbtns"><button class="cta" data-act="closeModal">يلا نبحث ' + IC.back + '</button></div>');
-  }
-  renderTop(); renderBoard(); renderDemo();
+  var out = cfg.elimNoHide ? missed : [];
+  out.forEach(function (p) { p.alive = false; p.outRound = S.round; S.roundOut.push(p.id); });
+  renderTop(); renderBoard(); renderDemo(); renderHeaderSide();
+  if (alive().length <= 1) { finish(alive()); return; }
+  var title, sub;
+  if (out.length) { title = 'خرج <em class="red">' + out.length + '</em> بسبب الوقت'; sub = 'لم يكتبوا رقم مخبأ قبل نهاية العدّ'; }
+  else if (missed.length) { title = '<em class="red">' + missed.length + '</em> ما لحقوا يختبئون'; sub = 'الإقصاء مطفأ بالإعدادات، فيكملون الجولة الجاية'; }
+  else { title = 'اختبأ <em>الكل</em>!'; sub = 'كل اللاعبين كتبوا رقم مخبئهم قبل نهاية العدّ'; }
+  var list = out.length ? out : missed;
+  showScene(
+    '<span class="schip' + (list.length ? ' red' : '') + '">انتهى وقت الاختباء · الجولة ' + S.round + '</span>' +
+    '<h1 class="stitle">' + title + '</h1><p class="ssub">' + sub + '</p>' +
+    (list.length ? '<div class="outs' + (list.length > 6 ? ' many' : '') + '">' + list.map(function (p, k) {
+      return '<div class="out" style="animation-delay:' + (k * 90) + 'ms">' + avatar(p) + '<b>' + esc(p.name) + '</b><small>لم يختبئ</small></div>';
+    }).join('') + '</div>' : '') +
+    '<p class="ssum"><b>' + hiddenCount() + '</b> ما زالوا مختبئين</p>' +
+    '<div class="sbtns"><button class="cta" data-act="closeScene">' + IC.flash.replace('56%', '22').replace('56%', '22') + ' ابدأ البحث</button><button class="ghost" data-act="closeScene">' + IC.grid + ' عرض اللوحة</button></div>');
+  sfx(out.length ? 'found' : 'start');
 }
 
 function retryHide() { closeModal(); S.round--; newRound(); }
 
 /* ---------- الشبكة ---------- */
 function shapeFor(n) {
+  if (S.shape && S.screen === 'game') return S.shape;   // الشكل ثابت طول المباراة عشان ما تتلخبط المخابئ لو انقلب الآيباد
   var land = window.innerWidth >= window.innerHeight;
   if (n === 25) return { c: 5, r: 5 };
   if (n === 50) return land ? { c: 10, r: 5 } : { c: 5, r: 10 };
@@ -521,14 +581,15 @@ function buildBoard() {
   fitBoard(); renderBoard();
 }
 function fitBoard() {
+  // المربعات تتمدد بعرض وطول المساحة المتاحة (مو مربعات ثابتة)
   var b = $('#board'), w = $('#bwrap'); if (!b || !w) return;
   var sh = shapeFor(cfg.spots); S.cols = sh.c; S.rows = sh.r;
   var W = w.clientWidth, H = w.clientHeight - 12;
-  var g = Math.max(4, Math.min(14, Math.round(Math.min(W / sh.c, H / sh.r) * .1)));
-  var ts = Math.floor(Math.min((W - (sh.c - 1) * g) / sh.c, (H - (sh.r - 1) * g) / sh.r));
-  ts = Math.max(24, Math.min(ts, 170));
-  b.style.setProperty('--ts', ts + 'px'); b.style.setProperty('--g', g + 'px');
-  b.style.gridTemplateColumns = 'repeat(' + sh.c + ',' + ts + 'px)';
+  var g = Math.max(5, Math.min(16, Math.round(Math.min(W / sh.c, H / sh.r) * .09)));
+  var tw = (W - (sh.c - 1) * g) / sh.c, th = (H - (sh.r - 1) * g) / sh.r;
+  b.style.setProperty('--ts', Math.max(22, Math.min(tw * 1.15, th)) + 'px'); b.style.setProperty('--g', g + 'px');
+  b.style.gridTemplateColumns = 'repeat(' + sh.c + ',minmax(0,1fr))';
+  b.style.gridTemplateRows = 'repeat(' + sh.r + ',minmax(0,1fr))';
 }
 function cellsFor(tool, n) {
   var C = S.cols, R = S.rows, i = n - 1, r = Math.floor(i / C), c = i % C, out = [];
@@ -545,7 +606,8 @@ function renderBoard() {
   var tiles = document.querySelectorAll('#board .tile');
   for (var k = 0; k < tiles.length; k++) {
     var t = tiles[k], n = k + 1, fid = S.found[n];
-    t.classList.toggle('lit', !!lit[n] && !fid);
+    if (S.phase !== 'reveal') t.classList.remove('pulse');
+    t.classList.toggle('lit', (!!lit[n] || (S.phase === 'reveal' && t.classList.contains('pulse'))) && !fid);
     t.classList.toggle('aim', S.phase === 'aim' && S.aim === n && !fid);
     t.classList.toggle('open', !!S.opened[n] && !fid);
     t.classList.toggle('found', !!fid);
@@ -597,6 +659,18 @@ function _renderTop() {
       '</div>';
     return;
   }
+  if (S.phase === 'result') {
+    var hits = S.lastHits, none = !hits.length, end = alive().length <= 1;
+    top.innerHTML =
+      '<div class="trow">' +
+        '<div class="tmain"><div class="ticon ' + (none ? 'gold' : 'red') + '">' + (none ? IC.eye : IC.flash) + '</div><div class="ttext">' + chip +
+          '<h2>' + (none ? 'لم يُعثر على أحد' : 'عُثر على ' + (hits.length === 1 ? esc(hits[0].name) : hits.length + ' لاعبين')) + '</h2>' +
+          '<p>' + (none ? 'المخابئ التي كُشفت كانت فارغة' : 'اللي انكشف مخبئه طلع من اللعبة') + '</p></div></div>' +
+        '<div class="stats"><div class="stat g"><span>وجدهم المضيف</span><b>' + hits.length + '/' + S.hiddenAtSearch + '</b></div><div class="stat"><span>مخابئ مغلقة</span><b>' + closed + '</b></div></div>' +
+        (end ? '<button class="abtn pri" data-act="showWinner">👑 عرض البطل</button>'
+             : '<button class="abtn pri" data-act="nextRound">' + IC.play + ' جولة اختباء جديدة</button>') +
+      '</div>';
+  }
 }
 
 /* ---------- البحث والكشف ---------- */
@@ -614,51 +688,76 @@ function tapTile(n) {
 function reveal() {
   if (S.phase !== 'aim' || !S.aim || S.busy) return;
   S.busy = true;
-  var cells = cellsFor(S.tool, S.aim);
-  if (S.uses[S.tool] !== Infinity) S.uses[S.tool]--;
-  S.searchesLeft--;
+  var cells = cellsFor(S.tool, S.aim), tool = S.tool, hits = [];
+  S.hiddenAtSearch = hiddenCount();
+  S.aliveBefore = alive().length;   // العداد بالهيدر ما يحرق النتيجة قبل فتح الصناديق
   S.phase = 'reveal'; renderTop(); renderBoard();
-  var hits = [], i = 0, tiles = document.querySelectorAll('#board .tile');
-  (function step() {
-    if (i >= cells.length) { setTimeout(function () { S.busy = false; afterReveal(hits); }, 1500); return; }
-    var n = cells[i++], t = tiles[n - 1], pid = S.occ[n], p = pid && byId(pid);
-    t.classList.add('flash');
-    setTimeout(function () { t.classList.remove('flash'); }, 350);
-    if (p && p.alive && !S.found[n]) {
-      S.found[n] = p.id; p.alive = false; p.outRound = S.round; hits.push(p); S.roundOut.push(p.id); sfx('found');
-    } else if (!S.found[n]) { S.opened[n] = 1; sfx('empty'); }
-    renderBoard();
-    setTimeout(step, cells.length > 3 ? 170 : 320);
-  })();
+  // نحسب النتيجة الحين، ونعرضها بالمشهد صندوق صندوق
+  var res = cells.map(function (n) {
+    var pid = S.occ[n], p = pid && byId(pid), hit = !!(p && p.alive && !S.found[n]);
+    if (hit) { S.found[n] = p.id; p.alive = false; p.outRound = S.round; hits.push(p); S.roundOut.push(p.id); }
+    else if (!S.found[n]) S.opened[n] = 1;
+    return { n: n, p: hit ? p : null };
+  });
+  S.lastHits = hits; S.lastCells = cells;
+  // ومضة على المخابئ المختارة قبل المشهد
+  var tiles = document.querySelectorAll('#board .tile');
+  cells.forEach(function (n) { tiles[n - 1].classList.add('lit', 'pulse'); });
+  setTimeout(function () { openScene(res, tool); }, 900);
 }
-function afterReveal(hits) {
-  S.aim = null; S.tool = null;
-  renderHeaderSide();
-  var al = alive();
-  if (al.length === 0) { finish(hits); return; }           // انكشف الكل بنفس البحث: يفوزون سوا
-  if (al.length === 1) { setTimeout(function () { finish(al); }, hits.length ? 400 : 0); if (hits.length) feedHits(hits); return; }
-  var last = S.searchesLeft <= 0;
-  var head = hits.length
-    ? '<div class="big" style="background:rgba(248,113,113,.14)">🔦</div><h3>انكشف ' + (hits.length === 1 ? 'لاعب!' : hits.length + ' لاعبين!') + '</h3><p>اللي انكشف مخبئه يطلع من اللعبة.</p><div class="mlist">' +
-      hits.map(function (p) { return '<span class="mchip dead">' + avatar(p) + esc(p.name) + ' <small>· مخبأ ' + p.spot + '</small></span>'; }).join('') + '</div>'
-    : '<div class="big" style="background:rgba(178,140,245,.12)">👀</div><h3>ما انكشف أحد</h3><p>المخابئ كانت فاضية… المختبئون نجوا من هذا البحث.</p>';
-  var foot = last
-    ? '<p style="margin-top:4px">نجا <b style="color:#e8d8a6">' + al.length + '</b> لاعب · يختارون مخبأ جديد، وكل أدوات البحث ترجع متاحة</p>' +
-      '<div class="mlist">' + al.map(function (p) { return '<span class="mchip">' + avatar(p) + esc(p.name) + '</span>'; }).join('') + '</div>' +
-      '<div class="mbtns"><button class="cta" data-act="nextRound">اختباء جديد · الجولة ' + (S.round + 1) + ' ' + IC.back + '</button></div>'
-    : '<div class="mbtns"><button class="cta" data-act="nextSearch">بحث جديد · متبقي ' + S.searchesLeft + ' ' + IC.back + '</button></div>';
-  modal(head + foot, true);
-  if (last) al.forEach(function (p) { p.survived++; });
-  renderDemo();
+
+function openScene(res, tool) {
+  showScene(
+    '<span class="schip">نتيجة البحث · الجولة ' + S.round + '</span>' +
+    '<h1 class="stitle" id="scT">نفتح المخابئ…</h1>' +
+    '<p class="ssub" id="scS">' + TOOLS[tool].name + ' يكشف ' + (res.length === 1 ? 'مخبأ واحد' : res.length + ' مخابئ') + '</p>' +
+    '<div class="boxes">' + res.map(function (r) {
+      return '<div class="box" id="bx' + r.n + '"><div class="lid"></div><div class="body">' + r.n + '</div>' +
+        (r.p ? '<div class="pop">' + avatar(r.p) + '</div><div class="tag">' + esc(r.p.name) + '</div>' : '<div class="tag">فارغ</div>') + '</div>';
+    }).join('') + '</div>' +
+    '<p class="ssum late" id="scSum"></p><div class="sbtns late" id="scBtns"></div>');
+  var per = res.length > 3 ? 430 : 700;
+  res.forEach(function (r, k) {
+    setTimeout(function () {
+      var b = $('#bx' + r.n); if (!b) return;
+      b.classList.add('shake'); sfx('tap');
+      setTimeout(function () { b.classList.remove('shake'); b.classList.add('open', r.p ? 'hit' : 'miss'); sfx(r.p ? 'found' : 'empty'); }, 360);
+    }, 500 + k * per);
+  });
+  setTimeout(function () { revealDone(res); }, 500 + res.length * per + 700);
 }
-function feedHits(h) { h.forEach(function (p) { feed('🔦 انكشف ' + p.name, 'bad'); }); }
-function nextSearch() { closeModal(); S.phase = 'pick'; renderTop(); renderBoard(); renderDemo(); }
-function nextRound() { closeModal(); newRound(); }
+
+function revealDone(res) {
+  S.busy = false; S.phase = 'result'; S.tool = null; S.aim = null;
+  var hits = S.lastHits, al = alive();
+  var t = $('#scT'), sub = $('#scS'); if (!t) return;
+  if (hits.length) {
+    t.innerHTML = 'وجدنا <em class="red">' + hits.length + '</em>!';
+    sub.textContent = 'انكشف ' + hits.map(function (p) { return p.name; }).join(' و ') + ' وطلع' + (hits.length > 1 ? 'وا' : '') + ' من اللعبة';
+  } else {
+    t.textContent = 'لم نجد أحدًا';
+    sub.textContent = 'المخابئ ' + res.map(function (r) { return r.n; }).join(' · ') + ' كانت فارغة';
+  }
+  if (al.length <= 1) {
+    S.pendingWin = al.length ? al : hits;   // انكشف الكل بنفس البحث: يفوزون سوا
+    $('#scSum').innerHTML = al.length ? 'بقي <b>' + esc(al[0].name) + '</b> وحده مختبئ!' : 'انكشف كل اللاعبين بنفس البحث!';
+    $('#scBtns').innerHTML = '<button class="cta" data-act="showWinner">👑 عرض البطل</button>';
+  } else {
+    $('#scSum').innerHTML = '<b>' + al.length + '</b> ما زالوا مختبئين';
+    $('#scBtns').innerHTML = '<button class="cta" data-act="nextRound">' + IC.play + ' جولة اختباء جديدة</button><button class="ghost" data-act="closeScene">' + IC.grid + ' عرض اللوحة</button>';
+  }
+  $('#scSum').classList.add('in'); $('#scBtns').classList.add('in');
+  if (al.length <= 1) sfx('win');
+  renderTop(); renderBoard(); renderHeaderSide(); renderDemo();
+}
+function showScene(html) { $('#scene').innerHTML = '<div class="scene">' + html + '</div>'; }
+function closeScene() { $('#scene').innerHTML = ''; if (S.screen === 'game') { fitBoard(); renderBoard(); } }
+function nextRound() { closeScene(); closeModal(); alive().forEach(function (p) { p.survived++; }); newRound(); }
 
 /* ---------- النهاية ---------- */
 function finish(winners) {
   clearInterval(S.timer);
-  S.phase = 'over'; S.winners = winners; closeModal();
+  S.phase = 'over'; S.winners = winners; closeModal(); closeScene();
   sfx('win');
   reportPoints(winners);
   S.screen = 'win';
@@ -702,7 +801,7 @@ function exitAsk() {
 /* ---------- يمين الهيدر ---------- */
 function renderHeaderSide() {
   var h = '';
-  if (S.screen === 'game') h += '<span class="hchip">👥 الباقين ' + alive().length + '</span>';
+  if (S.screen === 'game') h += '<span class="hchip">👥 الباقين ' + (S.busy ? S.aliveBefore : alive().length) + '</span>';
   h += '<button class="iconbtn" data-act="snd" aria-label="الصوت">' + (cfg.sound ? IC.snd : IC.mute) + '</button>';
   $('#hside').innerHTML = h;
 }
@@ -775,12 +874,13 @@ document.addEventListener('click', function (e) {
     case 'tool': pickTool(k); break;
     case 'tile': tapTile(+el.dataset.i); break;
     case 'reveal': reveal(); break;
-    case 'nextSearch': nextSearch(); break;
+    case 'closeScene': closeScene(); break;
+    case 'showWinner': finish(S.pendingWin && S.pendingWin.length ? S.pendingWin : alive()); break;
     case 'nextRound': nextRound(); break;
-    case 'again': renderLobby(); break;
+    case 'again': S.pendingWin = null; renderLobby(); break;
     case 'closeModal': closeModal(); break;
     case 'exit': exitAsk(); break;
-    case 'confirmExit': clearInterval(S.timer); S.phase = null; closeModal(); renderSettings(); break;
+    case 'confirmExit': clearInterval(S.timer); S.phase = null; S.busy = false; closeModal(); closeScene(); renderSettings(); break;
     case 'snd': cfg.sound = !cfg.sound; saveCfg(); renderHeaderSide(); if (S.screen === 'settings') renderSettings(); break;
     // لوحة التجربة
     case 'dMin': demoMin = !demoMin; renderDemo(); break;
@@ -801,7 +901,7 @@ document.addEventListener('click', function (e) {
       handleComment(w, taken[0]); break;
     case 'dSay': var who = byId($('#dWho').value); if (who) handleComment(who, $('#dTxt').value); renderDemo(); break;
     case 'dPeek': S.peek = !S.peek; renderBoard(); renderDemo(); break;
-    case 'dFinish': var al2 = alive(); finish([al2[Math.floor(Math.random() * al2.length)]]); break;
+    case 'dFinish': if (S.busy) break; var al2 = alive(); finish([al2[Math.floor(Math.random() * al2.length)]]); break;
   }
   if (S.screen === 'game') renderHeaderSide();
 });
