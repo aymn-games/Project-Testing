@@ -414,6 +414,7 @@ paintPrefs();
 $('#startBtn').onclick = start;
 $('#again').onclick = newRound;
 $('#toLobby').onclick = () => { location.href = 'lobby.html'; };
+$('#toSettings').onclick = () => { location.href = 'index.html'; };
 
 // ---------------------------------------------------------------- التحكم عن بعد (js/agp-remote-control.js)
 (function attachRemote() {
