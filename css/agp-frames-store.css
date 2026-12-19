@@ -32,7 +32,7 @@
 .fs-tab:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
 
 /* ---------- الشبكة: نفس أعمدة .lib-grid (4 / 3 / 2 / 1) وكل البطاقات بنفس الطول ---------- */
-.fs-grid{margin-top:var(--s5);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:22px;width:min(calc(100vw / var(--z,1) - 48px),1560px);margin-inline:calc(50% - min(calc(50vw / var(--z,1) - 24px),780px))}
+.fs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:22px;width:min(calc(100vw / var(--z,1) - 48px),1560px);margin-inline:calc(50% - min(calc(50vw / var(--z,1) - 24px),780px))}
 @media (max-width:1199px){.fs-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
 @media (max-width:719px){.fs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:599px){.fs-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 32px);margin-inline:calc(50% - 50vw + 16px)}}
@@ -191,3 +191,32 @@
 .fs-try-btn:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
 @media (max-width:600px){.fs-try{padding:8px;place-items:end center}.fs-try-box{padding:var(--s4);border-radius:24px 24px 18px 18px}.fs-try-stage{min-height:260px}.fs-try-foot{flex-direction:column;align-items:stretch}}
 @media (prefers-reduced-motion:reduce){.fs-try,.fs-try-box,.fs-try-btn{transition:none}}
+
+/* ---------- أقسام المتجر (نفس أقسام متجر سلة): 3 فوق و2 تحت ---------- */
+.fs-secs{margin-top:var(--s5);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.fs-sec{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:200px;padding:24px 26px;border-radius:24px;text-align:right;color:var(--text);text-decoration:none;cursor:pointer;font:inherit;overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,oklch(.45 .14 var(--hue) / .45),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.09);transition:transform .25s,border-color .25s,box-shadow .25s}
+.fs-sec:hover{transform:translateY(-3px);border-color:oklch(.7 .15 var(--hue) / .6);box-shadow:0 18px 40px -18px oklch(.5 .2 var(--hue) / .6)}
+.fs-sec.on{border-color:oklch(.75 .15 var(--hue) / .85);box-shadow:0 0 0 1px oklch(.75 .15 var(--hue) / .55) inset,0 18px 40px -20px oklch(.5 .2 var(--hue) / .7)}
+.fs-sec:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+.fs-sec-t{display:inline-flex;align-items:center;gap:8px;font:800 clamp(1.4rem,1.1rem + 1vw,2rem)/1.2 var(--f-display)}
+.fs-sec-ext{width:18px;height:18px;opacity:.7;flex:none}
+.fs-sec-d{color:var(--text-2);font-size:.98rem;line-height:1.6}
+.fs-sec-n{font:600 .8rem var(--f-ui,var(--f-display));color:var(--text-2);padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.fs-sec-btn{margin-top:auto;display:inline-flex;align-items:center;min-height:42px;padding:0 22px;border-radius:999px;font:700 .95rem var(--f-ui,var(--f-display));color:#fff;background:linear-gradient(180deg,#8b5cf6,#6d3fe0);box-shadow:0 8px 22px -8px rgba(124,77,255,.8)}
+.fs-sec.on .fs-sec-btn{background:rgba(255,255,255,.1);box-shadow:none;border:1px solid rgba(255,255,255,.25)}
+@media (max-width:899px){.fs-secs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fs-sec{min-height:170px;padding:20px}}
+@media (max-width:479px){.fs-secs{gap:10px}.fs-sec{min-height:120px;padding:14px;border-radius:18px;gap:6px}.fs-sec-t{font-size:1.1rem}.fs-sec-d{display:none}.fs-sec-n{font-size:.72rem;padding:2px 8px}.fs-sec-btn{min-height:34px;padding:0 12px;font-size:.8rem}}
+
+/* عنوان التصنيف المختار فوق المنتجات */
+.fs-cur{margin-top:var(--s6,48px);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.08);scroll-margin-top:90px}
+.fs-cur-t h2{font:800 clamp(1.6rem,1.2rem + 1.2vw,2.4rem)/1.2 var(--f-display);color:oklch(.88 .08 var(--hue))}
+.fs-cur-t p{margin-top:6px;color:var(--text-2);font-size:1rem}
+.fs-cur-n{flex:none;font:600 .85rem var(--f-ui,var(--f-display));color:var(--text-2);padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+
+/* «الكل»: المنتجات تحت عنوان قسمها */
+.fs-groups{margin-top:var(--s5);display:flex;flex-direction:column;gap:var(--s6,48px)}
+.fs-g-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--s4,20px)}
+.fs-g-head h2{font:800 clamp(1.4rem,1.1rem + 1vw,2rem)/1.2 var(--f-display)}
+.fs-g-all{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;cursor:pointer;font:600 .9rem var(--f-ui,var(--f-display));color:var(--text-2);background:rgba(255,255,255,.03);border:1px solid var(--line-2)}
+.fs-g-all:hover{color:var(--text)}
