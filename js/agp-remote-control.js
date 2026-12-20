@@ -458,24 +458,30 @@
      */
     function templateSettings(comp, SETTINGS, opts) {
         opts = opts || {};
+        // opts.when: شاشة الإعدادات لها أكثر من خطوة (أسرع إجابة: الإعدادات ← الفئات) — صفوف الإعدادات و«ابدأ» تطلع بخطوتها بس
+        var gate = typeof opts.when === 'function' ? opts.when : null;
         var api = { get: function (k) { return comp.state.values[k]; }, set: function (k, v) { comp.set(k, v); } };
         var cmds = [], seen = {};
         // نفس العنوان بأكثر من قسم («اسم الفريق» للفريقين): نضيف اسم القسم عشان كل صف يكون له أمر خاص فيه
         (SETTINGS || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) { if (r && r.key && !(r.rc && r.rc.length)) { var k = labelName(r.label); seen[k] = (seen[k] || 0) + 1; } }); });
+        // ولو تكرر العنوان بنفس القسم («كلمة دخوله» لكل فريق بالنقاط): نرقّمه، وإلا الصفين يصيرون أمر واحد ويتغيّر الأول بس
+        var finalCount = {}, finalSeq = {};
+        var nameOf = function (sec, r) { var nm = labelName(r.label); if (!(r.rc && r.rc.length) && seen[nm] > 1 && sec.title) nm = nm + ' ' + labelName(sec.title); return nm; };
+        (SETTINGS || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) { if (r && r.key && SETTING_TYPES.indexOf(r.type) >= 0 && !(r.rc && r.rc.length)) { var k = nameOf(sec, r); finalCount[k] = (finalCount[k] || 0) + 1; } }); });
         (SETTINGS || []).forEach(function (sec) {
             (sec.rows || []).forEach(function (r) {
                 if (!r || !r.key || SETTING_TYPES.indexOf(r.type) < 0) return;
-                var nm = labelName(r.label);
-                if (!(r.rc && r.rc.length) && seen[nm] > 1 && sec.title) nm = nm + ' ' + labelName(sec.title);
+                var nm = nameOf(sec, r), label = null;
+                if (!(r.rc && r.rc.length) && finalCount[nm] > 1) { finalSeq[nm] = (finalSeq[nm] || 0) + 1; nm = nm + ' ' + finalSeq[nm]; label = nm; }
                 cmds.push({
-                    names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, section: sec.title || 'الإعدادات',
-                    when: r.showIf ? function () { return !!comp.state.values[r.showIf]; } : null,
+                    names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, label: label, section: sec.title || 'الإعدادات',
+                    when: r.showIf || gate ? function () { return (!gate || gate()) && (!r.showIf || !!comp.state.values[r.showIf]); } : null,
                     ui: { type: r.type, options: r.options || null, min: r.min, max: r.max, step: r.step, placeholder: r.placeholder || '', desc: r.hint || '', get: function () { return comp.state.values[r.key]; } },
                     run: function (arg) { return settingRun(r, arg, api); }
                 });
             });
         });
-        cmds.push({ names: ['ابدأ', 'ابدا', 'بدء'], label: opts.startLabel || 'ابدأ — افتح اللوبي', desc: 'يحفظ الإعدادات ويكمل', tone: 'primary', icon: '▶', run: function () {
+        cmds.push({ names: ['ابدأ', 'ابدا', 'بدء'], label: opts.startLabel || 'ابدأ — افتح اللوبي', desc: 'يحفظ الإعدادات ويكمل', tone: 'primary', icon: '▶', when: gate, run: function () {
             if (comp.state.connOpen) return null;
             var vals = typeof comp.renderVals === 'function' ? comp.renderVals() : null;
             if (!vals || typeof vals.start !== 'function') return { ok: false, msg: 'ابدأ من الشاشة' };
@@ -677,12 +683,18 @@
     function inGroup(el) {
         var p = el.parentElement, c = 0;
         if (!p || el.closest('header,nav') || el.getBoundingClientRect().top < 90) return false;
-        for (var k = 0; k < p.children.length; k++) if (p.children[k].matches(FIELD_SEL)) c++;
+        for (var k = 0; k < p.children.length; k++) {
+            if (!p.children[k].matches(FIELD_SEL)) continue;
+            // خيارات الإعداد قصيرة («15 ث»، «الجميع»). أزرار طويلة جنب بعض («الاتصال بالبث والانتقال للوبي» و«العودة للمنصة»)
+            // هي أزرار إجراءات مو خيارات — لو جمعناها طلعت بالجوال كأنها اختيار تحت عنوان الصفحة
+            if (txt(p.children[k].innerText || p.children[k].textContent).length > 18) return false;
+            c++;
+        }
         return c >= 2 && c <= 8 && p.children.length === c;
     }
     function toneOf(l) {
         if (/حذف|خروج|انه|إنه|إقصاء|اقصاء|طرد|إلغاء|الغاء|إغلاق|اغلاق|إيقاف|ايقاف/.test(l)) return 'danger';
-        if (/ابدأ|ابدا|بدء|تأكيد|تاكيد|التالي|اللوبي|العب|لف|دور|جولة/.test(l)) return 'primary';
+        if (/ابدأ|ابدا|بدء|تأكيد|تاكيد|التالي|اللوبي|للوبي|العب|لف|دور|جولة/.test(l)) return 'primary';
         return '';
     }
     /** يقرأ الشاشة: أزرار (actions) وخانات (items) — مع مفتاح ثابت لكل عنصر. */
