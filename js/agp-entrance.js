@@ -404,12 +404,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     };
     // طريقة الظهور (حركة الاسم أول ما يطلع). d = مدتها بالثواني.
     var NAME_ANIMS = {
-        burst: { label: 'تكبير مع انفجار ضوء', d: .8 }, drop: { label: 'نزول من فوق', d: .95 },
-        slide: { label: 'دخول من الجنب', d: .8 }, fade: { label: 'تلاشي وتوهّج', d: 1.1 },
-        bounce: { label: 'ارتداد', d: 1.0 }, write: { label: 'كتابة', d: 1.2 },
-        flip: { label: 'قلب', d: .9 }, slam: { label: 'ضربة', d: .7 },
-        split: { label: 'نصّين يتلاقون', d: .9 }, glitch: { label: 'تشويش', d: .8 }
+        burst: { label: 'انفجار ضوء', d: 1.25 }, drop: { label: 'سقوط بثقل', d: 1.15 },
+        slide: { label: 'مسح ضوئي', d: 1.3 }, fade: { label: 'ظهور من الضباب', d: 1.6 },
+        bounce: { label: 'ارتداد مرن', d: 1.3 }, write: { label: 'رسم بالقلم', d: 1.9 },
+        flip: { label: 'شرائح ثلاثية الأبعاد', d: 1.3 }, slam: { label: 'ضربة قوية', d: 1.05 },
+        split: { label: 'شرائح متقاطعة', d: 1.2 }, glitch: { label: 'تشويش رقمي', d: 1.1 }
     };
+    var NAME_SLICES = 6, NAME_PTS = 26, NAME_GLOSS = .9;   // عدد الشرائح والجزيئات، ومدة اللمعة بعد ما يستقر الاسم
     var NAME_AV_POS = { top: 'فوق الاسم', right: 'يمين الاسم', left: 'يسار الاسم', bottom: 'تحت الاسم' };
     var NAME_POS = { up: 'فوق', center: 'بالوسط', down: 'تحت' };
     var NAME_SIZE_MIN = 60, NAME_SIZE_MAX = 160, NAME_TEXT_MAX = 16;
@@ -487,7 +488,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function nameHtml(player, ns, glow) {
         var g = rgbArr(glow), gl = mixRgb(g, [255, 255, 255], .45), gd = mixRgb(g, [0, 0, 0], .6), f = NAME_FONTS[ns.font];
         var name = ns.text || player.name || '';
-        var span = '<span class="agp-nb-t" dir="auto" data-text="' + escAttr(name) + '">' + esc(name) + '</span>';
+        function mk(cls) { return '<span class="agp-nb-t' + (cls ? ' ' + cls : '') + '" dir="auto" data-text="' + escAttr(name) + '">' + esc(name) + '</span>'; }
+        // طبقات المؤثرات: نسخ كاملة من الاسم (مو حروف مقطّعة) عشان يبقى العربي متصل
+        var A = ns.anim, fx = '', i;
+        if (A === 'flip' || A === 'split' || A === 'glitch') for (i = 0; i < NAME_SLICES; i++) fx += mk('agp-nb-x agp-nb-sl');
+        if (A === 'glitch' || A === 'slam') fx += mk('agp-nb-x agp-nb-rgb agp-nb-r') + mk('agp-nb-x agp-nb-rgb agp-nb-c');
+        if (A === 'write') fx += mk('agp-nb-x agp-nb-ol');
+        fx += mk('agp-nb-x agp-nb-gloss') + '<i class="agp-nb-streak"></i><i class="agp-nb-flare"></i>';
+        if (A !== 'flip' && A !== 'split') fx += '<b class="agp-nb-pts">' + new Array(NAME_PTS + 1).join('<i></i>') + '</b>';
         // ظلال مرسومة هنا لأنها تعتمد على اللون: ثلاثي الأبعاد، الظل الطويل، الملصق
         var sh = '';
         if (ns.style === 'extrude') sh = stackShadow(12, 1, 1, gd, false) + ',14px 18px 26px rgba(0,0,0,.65)';
@@ -497,11 +505,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (ns.avatar) {
             av = '<div class="agp-nb-av">' + (player.avatarUrl ? '<img src="' + escAttr(player.avatarUrl) + '" alt="" referrerpolicy="no-referrer">' : '<i>' + esc(Array.from(name)[0] || '') + '</i>') + '</div>';
         }
-        var copies = ns.anim === 'split' ? span + span.replace('agp-nb-t"', 'agp-nb-t agp-nb-h2"') : span;
         return '<div class="agp-nb agp-nb-av-' + ns.avatarPos + ' agp-nb-pos-' + ns.namePos + '" style="--g:' + glow + ';--gl:' + gl + ';--gd:' + gd + ';--sz:' + (ns.size / 100) + '">' +
             av +
-            '<div class="agp-nb-nm agp-ns-' + ns.style + (ns.anim === 'split' ? ' agp-nb-split' : '') + '" style="font-family:' + f.css.replace(/'/g, '&#39;') + ',Cairo,sans-serif;font-weight:' + f.w + (sh ? ';--sh:' + sh : '') + '">' +
-            copies + (ns.anim === 'write' ? '<i class="agp-nb-pen"></i>' : '') + '</div>' +
+            '<div class="agp-nb-nm agp-ns-' + ns.style + '" style="font-family:' + f.css.replace(/'/g, '&#39;') + ',Cairo,sans-serif;font-weight:' + f.w + (sh ? ';--sh:' + sh : '') + '">' +
+            mk('agp-nb-main') + fx + '</div>' +
             '<div class="agp-nb-ring"></div></div>';
     }
 
@@ -516,14 +523,28 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         '.agp-nb-av img,.agp-nb-av i{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#1c1530;color:#fff;font:900 64px Cairo,sans-serif;font-style:normal;}',
         '.agp-nb-nm{position:relative;max-width:1220px;font-synthesis:none;}',
         '.agp-nb-t{display:block;white-space:nowrap;font-size:calc(150px * var(--sz));line-height:1.45;padding:0 .14em;color:#fff;text-align:center;}',
-        '.agp-nb-split .agp-nb-t{clip-path:inset(0 0 50% 0);}.agp-nb-split .agp-nb-h2{position:absolute;inset:0;clip-path:inset(50% 0 0 0);}',
-        '.agp-nb-pen{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;box-shadow:0 0 18px #fff,0 0 40px rgb(var(--g)),0 0 80px rgb(var(--g));opacity:0;}',
+        // ---- طبقات حركة الظهور
+        '.agp-nb-nm .agp-nb-x{position:absolute!important;left:0;top:0;width:100%;opacity:0;pointer-events:none;will-change:transform,opacity;}',
+        '.agp-nb-rgb,.agp-nb-ol,.agp-nb-gloss{text-shadow:none!important;filter:none!important;animation:none!important;}',
+        '.agp-nb-rgb::before,.agp-nb-rgb::after,.agp-nb-ol::before,.agp-nb-ol::after,.agp-nb-gloss::before,.agp-nb-gloss::after{display:none!important;}',
+        '.agp-nb-rgb{background:none!important;-webkit-text-stroke:0!important;mix-blend-mode:screen;}',
+        '.agp-nb-r{color:rgb(255,40,96)!important;}.agp-nb-c{color:rgb(0,226,255)!important;}',
+        '.agp-nb-ol{color:transparent!important;background:none!important;-webkit-text-stroke:3px rgb(var(--gl))!important;filter:drop-shadow(0 0 8px rgb(var(--g))) drop-shadow(0 0 22px rgba(var(--g),.7))!important;}',
+        '.agp-nb-gloss{color:transparent!important;-webkit-text-fill-color:transparent;-webkit-text-stroke:0!important;mix-blend-mode:screen;',
+        'background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) no-repeat!important;background-size:260% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;}',
+        '.agp-nb-streak{position:absolute;left:0;top:-20%;width:12px;height:140%;margin-left:-6px;border-radius:8px;opacity:0;pointer-events:none;mix-blend-mode:screen;',
+        'background:linear-gradient(180deg,transparent,#fff 25%,#fff 75%,transparent);box-shadow:0 0 18px #fff,0 0 46px rgb(var(--g)),0 0 110px rgb(var(--g));}',
+        '.agp-nb-flare{position:absolute;left:50%;top:50%;width:1900px;height:8px;margin:-4px 0 0 -950px;opacity:0;pointer-events:none;mix-blend-mode:screen;border-radius:50%;',
+        'background:radial-gradient(ellipse at center,#fff 0,rgba(var(--gl),.95) 18%,rgba(var(--g),.45) 42%,transparent 70%);}',
+        '.agp-nb-flare::after{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(var(--g),.65) 28%,transparent 66%);}',
+        '.agp-nb-pts{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;}',
+        '.agp-nb-pts i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;opacity:0;background:#fff;box-shadow:0 0 10px #fff,0 0 24px rgb(var(--g));}',
         '.agp-nb-ring{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;opacity:0;pointer-events:none;',
         'background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(var(--g),.8) 22%,rgba(var(--g),.25) 45%,transparent 62%);mix-blend-mode:screen;}',
         // ---- طريقة الكتابة
         '.agp-ns-glow .agp-nb-t{text-shadow:0 0 16px rgba(var(--g),.95),0 0 40px rgba(var(--g),.75),0 0 90px rgba(var(--g),.5),0 4px 10px rgba(0,0,0,.6);}',
         '.agp-ns-neon .agp-nb-t{color:rgb(var(--gl));-webkit-text-stroke:2px #fff;text-shadow:0 0 5px #fff,0 0 14px rgb(var(--g)),0 0 32px rgb(var(--g)),0 0 70px rgb(var(--g)),0 0 120px rgba(var(--g),.6);animation:agp-nb-flick 2.6s infinite;}',
-        '@keyframes agp-nb-flick{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}',
+        '@keyframes agp-nb-flick{0%,18%,22%,62%,64%,100%{filter:none}20%,63%{filter:brightness(.55)}}',
         '.agp-ns-metal .agp-nb-t{color:transparent;-webkit-background-clip:text;background-clip:text;',
         'background-image:linear-gradient(180deg,#fff 0%,rgb(var(--gl)) 28%,rgb(var(--g)) 50%,rgb(var(--gd)) 54%,rgb(var(--gl)) 76%,#fff 100%);filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(0,0,0,.85)) drop-shadow(0 4px 0 rgb(var(--gd))) drop-shadow(0 10px 16px rgba(0,0,0,.8));}',
         '.agp-ns-outline .agp-nb-t{color:rgba(0,0,0,.35);-webkit-text-stroke:4px #fff;filter:drop-shadow(0 0 6px rgb(var(--g))) drop-shadow(0 0 18px rgb(var(--g))) drop-shadow(0 0 40px rgba(var(--g),.7));}',
@@ -558,57 +579,169 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     /** حركة ظهور الاسم (والصورة) — تنحسب كل إطار من وقت الدخولية t. */
+    function stl(el, tr, op, fl, extra) {
+        if (!el) return;
+        var st = el.style;
+        st.transform = tr || 'none'; st.opacity = op; st.filter = fl || 'none';
+        if (extra) for (var k in extra) st[k] = extra[k];
+    }
+    function featherMask(el, frac, ltr, soft) {   // يكشف النص من جهة بداية الكتابة بحافة ناعمة
+        var v = frac >= 1 ? 'none' : 'linear-gradient(' + (ltr ? 'to right' : 'to left') + ',#000 ' + (frac * (100 + soft) - soft) + '%,transparent ' + (frac * (100 + soft)) + '%)';
+        el.style.webkitMaskImage = v; el.style.maskImage = v;
+    }
     function nameFrame(o, t) {
         var nb = o.nb;
         if (!nb) return;
-        var A = NAME_ANIMS[nb.ns.anim], p = clamp((t - nb.t0) / A.d), el = nb.nm;
-        var tr = '', op = 1, fl = '', ring = 0, ringS = 1, clip = '';
+        var A = NAME_ANIMS[nb.ns.anim], lt = t - nb.t0, p = clamp(lt / A.d), done = p >= 1;
+        var W = nb.nm.offsetWidth || 900, H = nb.nm.offsetHeight || 220, dir = nb.ltr ? 1 : -1, i, q, k, x, y;
+        var tr = '', op = 1, fl = '', mainOp = 1, ring = 0, ringS = 1, fla = 0, flaT = '', stk = 0, stkX = 0, stkS = 1;
+        var pt = null;   // function(i) -> [x, y, opacity, scale]
+        featherMask(nb.main, 1, nb.ltr, 0);
+        nb.main.style.filter = '';
         switch (nb.ns.anim) {
-            case 'burst':
-                var s = p < .55 ? .15 + 1 * cubicOut(p / .55) : 1.15 - .15 * cubicOut((p - .55) / .45);
-                tr = 'scale(' + s + ')'; op = seg(p, 0, .12); fl = 'brightness(' + (1 + 1.6 * (1 - seg(p, .3, 1))) + ')';
-                ring = (1 - seg(p, .15, 1)) * seg(p, 0, .1); ringS = .3 + 3.2 * cubicOut(p); break;
-            case 'drop':
-                var y = -560 * (1 - bounceOut(p));
-                tr = 'translateY(' + y + 'px)'; op = seg(p, 0, .08); fl = p < .35 ? 'blur(' + (4 * (1 - p / .35)) + 'px)' : ''; break;
-            case 'slide':   // يدخل من جهة بداية الكتابة: يمين للعربي، يسار للإنجليزي
-                var e1 = expoOut(p), dir = nb.ltr ? -1 : 1;
-                tr = 'translateX(' + (dir * 1200 * (1 - e1)) + 'px) skewX(' + (dir * -22 * (1 - e1)) + 'deg)'; op = seg(p, 0, .1);
-                fl = 'blur(' + (10 * (1 - seg(p, 0, .5))) + 'px)'; break;
-            case 'fade':
-                op = cubicOut(p); fl = 'blur(' + (26 * (1 - cubicOut(p))) + 'px) brightness(' + (1 + .9 * bump(p, .75, .18)) + ')';
-                tr = 'scale(' + (1.08 - .08 * cubicOut(p)) + ')'; break;
-            case 'bounce':
-                var sb = p >= 1 ? 1 : 1 - Math.cos(p * Math.PI * 4.5) * Math.exp(-p * 6);
-                tr = 'scale(' + Math.max(0, sb) + ') rotate(' + (-8 * Math.exp(-p * 5) * Math.sin(p * 18)) + 'deg)'; op = seg(p, 0, .06); break;
-            case 'write':   // ينكتب باتجاه اللغة: من اليمين للعربي، ومن اليسار للإنجليزي
-                var hid = (1 - easeInOut(p)) * 100;
-                clip = nb.ltr ? 'inset(-20% ' + hid + '% -20% 0)' : 'inset(-20% 0 -20% ' + hid + '%)';
-                if (nb.pen) { nb.pen.style.left = (nb.ltr ? 100 - hid : hid) + '%'; nb.pen.style.opacity = p > 0 && p < 1 ? 1 : 0; }
+            case 'burst':   // وميض عدسة أفقي، ثم الاسم يطلع من الضوء وتتطاير شرارات وموجة
+                fla = p < .07 ? seg(p, 0, .07) : 1 - seg(p, .07, .55);
+                flaT = 'scaleX(' + (.08 + 1.1 * expoOut(seg(p, 0, .3))) + ') scaleY(' + (1 + 3 * (1 - seg(p, 0, .45))) + ')';
+                q = seg(p, .05, .75);
+                tr = 'scale(' + (1.4 - .4 * expoOut(q)) + ')'; op = seg(p, .04, .16);
+                fl = 'blur(' + (16 * (1 - seg(p, .05, .5))) + 'px) brightness(' + (1 + 2.6 * (1 - seg(p, .05, .65))) + ')';
+                ring = (1 - seg(p, .06, .7)) * seg(p, .03, .08); ringS = .2 + 4.2 * expoOut(seg(p, .05, .95));
+                pt = function (i) {
+                    var an = hash(i + 1) * 6.283, d = (200 + hash(i + 40) * 560) * expoOut(seg(p, .05, 1));
+                    return [Math.cos(an) * d, Math.sin(an) * d * .55, seg(p, .05, .09) * (1 - seg(p, .25 + hash(i + 7) * .3, .95)), 1.5 - p];
+                };
                 break;
-            case 'flip':
-                var ef = p >= 1 ? 1 : backOut(p);
-                tr = 'perspective(900px) rotateX(' + (-100 * (1 - ef)) + 'deg)'; op = seg(p, 0, .15); break;
-            case 'slam':
-                var hit = .55, ss = p < hit ? 3.4 - 2.4 * Math.pow(p / hit, 2) : 1 + .06 * Math.exp(-(p - hit) * 14) * Math.sin((p - hit) * 40);
-                var sk = p > hit ? 14 * Math.exp(-(p - hit) * 10) : 0;
-                tr = 'translate(' + ((hash(t * 911) - .5) * sk * 2) + 'px,' + ((hash(t * 733) - .5) * sk * 2) + 'px) scale(' + ss + ')';
-                op = seg(p, 0, .25); ring = p > hit ? 1 - seg(p, hit, 1) : 0; ringS = .5 + 3 * seg(p, hit, 1); break;
-            case 'split':
-                var es = expoOut(p);
-                nb.halves[0].style.transform = 'translateX(' + (-900 * (1 - es)) + 'px)';
-                if (nb.halves[1]) nb.halves[1].style.transform = 'translateX(' + (900 * (1 - es)) + 'px)';
-                op = seg(p, 0, .1); fl = 'brightness(' + (1 + 1.2 * bump(p, .55, .1)) + ')'; break;
-            case 'glitch':
-                var j = p < 1 ? (1 - p) : 0, on = p >= 1 || hash(Math.floor(t * 24) + 3) > .3 * (1 - p);
-                tr = 'translate(' + ((hash(Math.floor(t * 30)) - .5) * 70 * j) + 'px,' + ((hash(Math.floor(t * 30) + 9) - .5) * 16 * j) + 'px) skewX(' + ((hash(Math.floor(t * 20) + 4) - .5) * 30 * j) + 'deg)';
-                op = seg(p, 0, .05) * (on ? 1 : .15);
-                if (j > .1) { var c1 = hash(Math.floor(t * 18)) * 70; clip = 'inset(' + c1 + '% 0 ' + Math.max(0, 70 - c1 - 10 * j) + '% 0)'; if (hash(Math.floor(t * 18) + 2) > .5) clip = ''; }
+            case 'drop':    // يسقط بتسارع، يرتطم وينضغط، غبار على الجنبين واهتزاز
+                var hit = .42;
+                if (p < hit) { q = p / hit; tr = 'translateY(' + (-640 * (1 - q * q)) + 'px) scaleY(' + (1 + .28 * q) + ') scaleX(' + (1 - .1 * q) + ')'; fl = 'blur(' + (5 * q) + 'px)'; }
+                else {
+                    k = p - hit; var sp = Math.exp(-k * 8) * Math.cos(k * 30), sh = 26 * Math.exp(-k * 12);
+                    tr = 'translate(' + ((hash(Math.floor(t * 40)) - .5) * sh) + 'px,' + ((hash(Math.floor(t * 40) + 5) - .5) * sh) + 'px) scaleY(' + (1 - .22 * sp) + ') scaleX(' + (1 + .12 * sp) + ')';
+                }
+                op = seg(p, 0, .1); nb.nm.style.transformOrigin = '50% 88%';
+                fla = bump(p, hit + .02, .05) * .85; flaT = 'translateY(' + (H * .34) + 'px) scaleX(' + (.3 + .9 * seg(p, hit, hit + .2)) + ')';
+                pt = function (i) {
+                    var s2 = i % 2 ? 1 : -1, e = expoOut(seg(p, hit, 1)), hh = hash(i + 3);
+                    return [s2 * (W * .15 + hh * W * .55) * e, H * .34 - (40 + hash(i + 9) * 120) * Math.sin(Math.PI * Math.min(1, e * 1.1)), p > hit ? 1 - seg(p, hit + .1, .9 + hh * .1) : 0, .6 + hh];
+                };
+                break;
+            case 'slide':   // خط ضوء يمر من جهة بداية الكتابة ويكشف الاسم وراه
+                q = easeInOut(seg(p, 0, .82));
+                featherMask(nb.main, q, nb.ltr, 14);
+                stk = seg(p, 0, .06) * (1 - seg(p, .82, .95)); stkX = (nb.ltr ? q : 1 - q) * W;
+                tr = 'translateX(' + (-dir * 40 * (1 - expoOut(p))) + 'px)';
+                fl = 'brightness(' + (1 + .5 * (1 - seg(p, .7, 1))) + ')';
+                pt = function (i) {
+                    var ti = hash(i + 2) * .8, a2 = seg(p, ti, ti + .35), px = (nb.ltr ? ti / .82 : 1 - ti / .82) * W - W / 2;
+                    return [px - dir * 60 * a2, (hash(i + 8) - .5) * H * .8 - 50 * a2, p > ti ? 1 - a2 : 0, .5 + hash(i + 4) * .7];
+                };
+                break;
+            case 'fade':    // يطلع من ضباب: قناع دائري ناعم يتوسّع، تشويش يروح، وغبار ضوئي يطفو
+                q = cubicOut(seg(p, 0, .85));
+                var rv = q >= 1 ? 'none' : 'radial-gradient(ellipse 60% 120% at 50% 50%,#000 ' + (-30 + 130 * q) + '%,transparent ' + (-30 + 130 * q + 30) + '%)';
+                nb.main.style.webkitMaskImage = rv; nb.main.style.maskImage = rv;
+                op = seg(p, 0, .5); tr = 'translateY(' + (34 * (1 - cubicOut(p))) + 'px) scale(' + (1.06 - .06 * cubicOut(p)) + ')';
+                fl = 'blur(' + (20 * (1 - cubicOut(seg(p, 0, .8)))) + 'px) brightness(' + (1 + .8 * bump(p, .78, .14)) + ')';
+                pt = function (i) {
+                    var hh = hash(i + 11);
+                    return [(hash(i + 1) - .5) * W, (hash(i + 21) - .2) * H * .7 - 140 * p * (.5 + hh), bump(p, .25 + hh * .5, .22) * .9, .4 + hh * .7];
+                };
+                break;
+            case 'bounce':  // ينط من الصفر بزنبرك: ينضغط ويتمدد لين يستقر، وشرارات صغيرة
+                var e2 = Math.exp(-p * 6.5), w2 = Math.sin(p * 22);
+                var s3 = done ? 1 : 1 - Math.exp(-p * 7) * Math.cos(p * 17);
+                tr = 'translateY(' + (-90 * Math.exp(-p * 5) * Math.abs(Math.cos(p * 11))) + 'px) scale(' + (s3 * (1 + .16 * e2 * w2)) + ',' + (s3 * (1 - .16 * e2 * w2)) + ')';
+                op = seg(p, 0, .06);
+                pt = function (i) {
+                    var an = hash(i + 5) * 6.283, d = (140 + hash(i + 50) * 380) * cubicOut(seg(p, .12, .7));
+                    return [Math.cos(an) * d, Math.sin(an) * d * .6 + 120 * seg(p, .3, .9), bump(p, .35, .16), .7];
+                };
+                break;
+            case 'write':   // القلم يرسم حدود الاسم أول، وبعدين يتعبّى باللون
+                q = easeInOut(seg(p, 0, .6));
+                featherMask(nb.ol, q, nb.ltr, 6);
+                stl(nb.ol, '', p < .78 ? 1 : 1 - seg(p, .78, 1));
+                mainOp = seg(p, .52, .88);
+                nb.main.style.filter = p < .9 ? 'blur(' + (8 * (1 - seg(p, .52, .9))) + 'px)' : '';   // التعبئة بس، عشان الحدود تبقى حادة
+                fl = 'brightness(' + (1 + .7 * bump(p, .8, .08)) + ')';
+                stk = (p > 0 && p < .6 ? 1 : 0) * seg(p, 0, .04); stkX = (nb.ltr ? q : 1 - q) * W; stkS = .55;
+                pt = function (i) {
+                    var ti = i / NAME_PTS * .6, a2 = seg(p, ti, ti + .3), qx = easeInOut(seg(ti, 0, .6));
+                    return [(nb.ltr ? qx : 1 - qx) * W - W / 2 + (hash(i) - .5) * 40 * a2, (hash(i + 6) - .5) * 40 + 90 * a2 * a2, p > ti ? (1 - a2) : 0, .5 + hash(i + 2) * .6];
+                };
+                break;
+            case 'flip':    // شرائح أفقية تنقلب ثلاثية الأبعاد ورا بعض
+                mainOp = done ? 1 : 0;
+                for (i = 0; i < nb.sls.length; i++) {
+                    var t1 = i * .075, qq = seg(p, t1, t1 + .52), c = (i + .5) / nb.sls.length * 100;
+                    var ang = 1.66 * (1 - (qq >= 1 ? 1 : backOut(qq)));   // انقلاب ثلاثي الأبعاد مرسوم بـscaleY (rotateX يخرب النص المتدرّج)
+                    stl(nb.sls[i], 'translateY(' + (-30 * Math.sin(ang)) + 'px) scaleY(' + Math.max(.02, Math.abs(Math.cos(ang))) + ') skewX(' + (-12 * Math.sin(ang)) + 'deg)', done ? 0 : seg(qq, 0, .25),
+                        'brightness(' + (1 + 1.4 * (1 - seg(qq, .2, 1))) + ')', { transformOrigin: '50% ' + c + '%', clipPath: 'inset(' + (i / nb.sls.length * 100) + '% 0 ' + (100 - (i + 1) / nb.sls.length * 100) + '% 0)' });
+                }
+                fla = bump(p, .9, .06) * .55;
+                break;
+            case 'slam':    // ينزل من الشاشة بحجم ضخم، ضربة بوميض وموجة وفصل ألوان واهتزاز
+                var hs = .36;
+                if (p < hs) { q = p / hs; tr = 'scale(' + (4.2 - 3.2 * q * q * q) + ')'; fl = 'blur(' + (12 * (1 - q)) + 'px)'; op = seg(p, 0, .14); }
+                else {
+                    k = p - hs; var sh2 = 34 * Math.exp(-k * 9);
+                    tr = 'translate(' + ((hash(Math.floor(t * 45)) - .5) * sh2) + 'px,' + ((hash(Math.floor(t * 45) + 3) - .5) * sh2) + 'px) scale(' + (1 + .06 * Math.exp(-k * 12) * Math.sin(k * 42)) + ')';
+                    fl = 'brightness(' + (1 + 2.4 * bump(p, hs + .02, .05)) + ')';
+                }
+                fla = bump(p, hs + .02, .05); flaT = 'scaleX(' + (.6 + .8 * seg(p, hs, hs + .3)) + ') scaleY(4)';
+                ring = p > hs ? 1 - seg(p, hs, .95) : 0; ringS = .4 + 4.4 * expoOut(seg(p, hs, 1));
+                k = p > hs ? Math.exp(-(p - hs) * 7) : 0;
+                stl(nb.rgb[0], 'translate(' + (-22 * k) + 'px,' + (4 * k) + 'px)', k * .9);
+                stl(nb.rgb[1], 'translate(' + (22 * k) + 'px,' + (-4 * k) + 'px)', k * .9);
+                pt = function (i) {
+                    var an = hash(i + 13) * 6.283, d = (220 + hash(i + 60) * 620) * expoOut(seg(p, hs, 1));
+                    return [Math.cos(an) * d, Math.sin(an) * d * .45, p > hs ? 1 - seg(p, hs + .15, .95) : 0, 1.2 - .6 * p];
+                };
+                break;
+            case 'split':   // شرائح تدخل من الجهتين بالتناوب وتتركّب على بعض
+                mainOp = done ? 1 : 0;
+                for (i = 0; i < nb.sls.length; i++) {
+                    var t2 = i * .065, q2 = seg(p, t2, t2 + .55), side = i % 2 ? 1 : -1;
+                    stl(nb.sls[i], 'translateX(' + (side * 1300 * (1 - expoOut(q2))) + 'px) skewX(' + (side * -18 * (1 - q2)) + 'deg)', done ? 0 : seg(q2, 0, .12),
+                        'blur(' + (7 * (1 - seg(q2, 0, .6))) + 'px)', { clipPath: 'inset(' + (i / nb.sls.length * 100) + '% 0 ' + (100 - (i + 1) / nb.sls.length * 100) + '% 0)' });
+                }
+                fla = bump(p, .88, .05) * .6;
+                break;
+            case 'glitch':  // شرائح تتخربط وألوان تنفصل، وبعدين يثبت بومضة
+                var fr = Math.floor(t * 24), j = 1 - seg(p, 0, .85);
+                mainOp = p >= .85 ? 1 : 0;
+                for (i = 0; i < nb.sls.length; i++) {
+                    var on = hash(fr * 7 + i) > .25 * j;
+                    stl(nb.sls[i], 'translateX(' + ((hash(fr * 13 + i) - .5) * 220 * j) + 'px)', p < .85 && on ? seg(p, 0, .05) : 0, '',
+                        { clipPath: 'inset(' + (i / nb.sls.length * 100) + '% 0 ' + (100 - (i + 1) / nb.sls.length * 100) + '% 0)' });
+                }
+                stl(nb.rgb[0], 'translate(' + (-(8 + hash(fr) * 30) * j) + 'px,' + ((hash(fr + 1) - .5) * 14 * j) + 'px)', .85 * j * (hash(fr + 2) > .2 ? 1 : 0));
+                stl(nb.rgb[1], 'translate(' + ((8 + hash(fr + 3) * 30) * j) + 'px,' + ((hash(fr + 4) - .5) * 14 * j) + 'px)', .85 * j * (hash(fr + 5) > .2 ? 1 : 0));
+                fl = 'brightness(' + (1 + 1.8 * bump(p, .88, .05)) + ')';
+                fla = bump(p, .87, .04) * .7;
                 break;
         }
-        if (t < nb.t0) op = 0;
-        el.style.transform = tr || 'none'; el.style.opacity = op; el.style.filter = fl || 'none'; el.style.clipPath = clip || 'none'; el.style.webkitClipPath = clip || 'none';
-        if (nb.ring) { nb.ring.style.opacity = ring; nb.ring.style.transform = 'scale(' + ringS + ')'; }
+        if (lt < 0) op = 0;
+        if (nb.ns.anim !== 'drop') nb.nm.style.transformOrigin = '';
+        stl(nb.nm, tr, op, fl);
+        nb.main.style.opacity = mainOp;
+        if (done) for (i = 0; i < nb.sls.length; i++) nb.sls[i].style.opacity = 0;
+        if (done || lt < 0) { for (i = 0; i < nb.rgb.length; i++) nb.rgb[i].style.opacity = 0; if (nb.ol) nb.ol.style.opacity = 0; }
+        stl(nb.flare, flaT, lt < 0 || done ? 0 : fla);
+        stl(nb.streak, 'translateX(' + stkX + 'px) scaleY(' + stkS + ')', lt < 0 ? 0 : stk, '', { left: '0' });
+        if (nb.ring) { nb.ring.style.opacity = lt < 0 ? 0 : ring; nb.ring.style.transform = 'scale(' + ringS + ')'; }
+        for (i = 0; i < nb.pts.length; i++) {
+            var v = pt && lt >= 0 && !done ? pt(i) : null;
+            if (!v || v[2] <= 0) { nb.pts[i].style.opacity = 0; continue; }
+            nb.pts[i].style.opacity = v[2];
+            nb.pts[i].style.transform = 'translate(' + v[0].toFixed(1) + 'px,' + v[1].toFixed(1) + 'px) scale(' + Math.max(.1, v[3]) + ')';
+        }
+        // لمعة تمر على الاسم مرة وحدة بعد ما يستقر
+        var g2 = seg(lt - A.d, 0, NAME_GLOSS);
+        if (nb.gloss) {
+            nb.gloss.style.opacity = g2 > 0 && g2 < 1 ? 1 : 0;
+            nb.gloss.style.backgroundPosition = (nb.ltr ? -40 + 180 * easeInOut(g2) : 140 - 180 * easeInOut(g2)) + '% 0';
+        }
         // الصورة تطلع قبل الاسم بشوي، بحركة «بوب» خفيفة
         if (nb.av) {
             var pa = clamp((t - nb.t0 + .15) / .45);
@@ -627,7 +760,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         o.nb = {
             ns: ns, t0: MODEL_REVEAL[o.key] || .5,
             nm: nb.querySelector('.agp-nb-nm'), av: nb.querySelector('.agp-nb-av'), ring: nb.querySelector('.agp-nb-ring'),
-            pen: nb.querySelector('.agp-nb-pen'), halves: nb.querySelectorAll('.agp-nb-t'),
+            main: nb.querySelector('.agp-nb-main'), sls: nb.querySelectorAll('.agp-nb-sl'), rgb: nb.querySelectorAll('.agp-nb-rgb'),
+            ol: nb.querySelector('.agp-nb-ol'), gloss: nb.querySelector('.agp-nb-gloss'), streak: nb.querySelector('.agp-nb-streak'),
+            flare: nb.querySelector('.agp-nb-flare'), pts: nb.querySelectorAll('.agp-nb-pts i'),
             ltr: isLtrName(nb.querySelector('.agp-nb-t').textContent)
         };
         nameFrame(o, 0);
