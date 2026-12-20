@@ -22,7 +22,7 @@ const COOP_R = 3.4;                           // نص قطر القن (الشخ�
 // أماكن الحظائر حسب عدد الفرق (الحرف A يسار الشاشة دائماً)
 const BARN_SPOTS = {
     2: [[-21, 0], [21, 0]],
-    3: [[-21, -2], [21, -2], [0, 14.6]],   // الثالثة تحت بالمساحة الفاضية قدام الكاميرا (مو لاصقة بساحة الدجاج ورا القن)
+    3: [[-21, 0], [21, 0], [0, -13.5]],   // الثالثة ورا القن (والقن والساحة ينزلون شوي عنها: FIELD_Z)
     4: [[-17, -6.5], [17, -6.5], [-17, 7], [17, 7]]
 };
 
@@ -31,7 +31,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 export function mountBarn(el, opts) {
     const teams = opts.teams || [];
     const spots = BARN_SPOTS[clamp(teams.length, 2, 4)];
-    FENCE = teams.length >= 4 ? { rx: 31, rz: 20.5 } : { rx: 30, rz: 19 };
+    FENCE = teams.length >= 3 ? { rx: 31, rz: 20.5 } : { rx: 30, rz: 19 };
+    // بـ3 فرق القن وساحة الدجاج ينزلون شوي (ناحية الكاميرا) عشان يبعدون عن الحظيرة الثالثة اللي ورا القن
+    const FZ = teams.length === 3 ? 3 : 0;
     let pref = opts.quality || 'auto', quality = 'mid';   // pref: اختيار المضيف (auto/low/mid/high)، quality: المستوى المطبّق فعلاً
     loadClips(opts.clipsBase || '../birthday-party/anims/').catch(() => null);
 
@@ -72,10 +74,10 @@ export function mountBarn(el, opts) {
         const sand = (x, z, rx, rz, a, col) => { g.save(); g.translate(U(x), V(z)); g.rotate(a); g.scale(1, rz / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * sx); gr.addColorStop(0, col); gr.addColorStop(.72, col); gr.addColorStop(1, 'rgba(216,178,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * sx, 0, TAU); g.fill(); g.restore(); };
         spots.forEach(([x, z]) => { sand(x * .55, z * .55, Math.hypot(x, z) * .55, 4.2, Math.atan2(z, x), 'rgba(214,176,118,.95)'); sand(x, z, 8.5, 7, 0, 'rgba(218,182,124,.95)'); });
         // الساحة الترابية
-        g.save(); g.translate(U(0), V(0)); g.scale(1, DIRT.rz / DIRT.rx);
+        g.save(); g.translate(U(0), V(FZ)); g.scale(1, DIRT.rz / DIRT.rx);
         const dg = g.createRadialGradient(0, 0, 0, 0, 0, (DIRT.rx + 2) * sx); dg.addColorStop(0, '#c49a64'); dg.addColorStop(.8, '#c9a06a'); dg.addColorStop(1, 'rgba(201,160,106,0)');
         g.fillStyle = dg; g.beginPath(); g.arc(0, 0, (DIRT.rx + 2) * sx, 0, TAU); g.fill(); g.restore();
-        for (let i = 0; i < 700; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * .95; g.fillStyle = Math.random() < .6 ? 'rgba(120,84,48,.35)' : 'rgba(235,205,150,.35)'; g.beginPath(); g.arc(U(Math.cos(a) * r * DIRT.rx), V(Math.sin(a) * r * DIRT.rz), rnd(2, 7), 0, TAU); g.fill(); }
+        for (let i = 0; i < 700; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * .95; g.fillStyle = Math.random() < .6 ? 'rgba(120,84,48,.35)' : 'rgba(235,205,150,.35)'; g.beginPath(); g.arc(U(Math.cos(a) * r * DIRT.rx), V(FZ + Math.sin(a) * r * DIRT.rz), rnd(2, 7), 0, TAU); g.fill(); }
         // ورود صغيرة
         for (let i = 0; i < 120; i++) { const a = Math.random() * TAU, k = rnd(1.05, 1.5); g.fillStyle = ['#f472b6', '#facc15', '#ffffff', '#a78bfa', '#f87171'][i % 5]; g.beginPath(); g.arc(U(Math.cos(a) * FENCE.rx * k * .8), V(Math.sin(a) * FENCE.rz * k * .8), rnd(3, 5), 0, TAU); g.fill(); }
         const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
@@ -123,15 +125,15 @@ export function mountBarn(el, opts) {
         });
         shadowy(trunk); shadowy(leaf); scene.add(trunk, leaf);
         // بالات تبن
-        // بـ3 فرق الحظيرة الثالثة تحت (حوشها يسارها) فالبالات تروح يمينها
-        (teams.length === 3 ? [[11.5, 14.5], [13.7, 13.6], [12, -15.5]] : [[-9, 15.5], [-6.8, 16.2], [12, -15.5]]).forEach(([x, z], i) => {
+        // بـ3 فرق البالة اللي فوق تتأخر شوي عن الحظيرة الثالثة وحوشها
+        (teams.length === 3 ? [[-9, 15.5], [-6.8, 16.2], [14, -14.5]] : [[-9, 15.5], [-6.8, 16.2], [12, -15.5]]).forEach(([x, z], i) => {
             const b = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 1.8, 10), M('#e5b94e'));
             b.rotation.z = Math.PI / 2; b.rotation.y = i * .7; b.position.set(x, 1.1, z); scene.add(shadowy(b));
         });
     }());
 
     // ---------------------------------------------------------------- القن بالمنتصف
-    const coop = new T.Group(); scene.add(coop);
+    const coop = new T.Group(); coop.position.z = FZ; scene.add(coop);
     let coopDoor;
     (function buildCoop() {
         const body = new T.Mesh(new T.BoxGeometry(5, 3.4, 4.4), S('#c0392b')); body.position.y = 1.7; coop.add(body);
@@ -144,7 +146,7 @@ export function mountBarn(el, opts) {
         shadowy(coop);
     }());
     let coopOpen = true;
-    const COOP_DOOR = { x: 0, z: 3.6 };
+    const COOP_DOOR = { x: 0, z: 3.6 + FZ };
 
     // ---------------------------------------------------------------- الحظائر
     // حظيرة ريفية بلون الفريق: أساس حجري، جدران بزوايا بيضاء، سقف «جامبريل» بلون أغمق،
@@ -196,10 +198,13 @@ export function mountBarn(el, opts) {
         const rooster = new T.Mesh(new T.ConeGeometry(.28, .7, 4), new T.MeshStandardMaterial({ color: '#f5c542', metalness: .6, roughness: .3, flatShading: true })); rooster.rotation.z = Math.PI / 2; rooster.position.y = 1.15; vane.add(rooster);
         // حوش الدجاج: جنب الحظيرة (ناحية الكاميرا؛ وبـ4 فرق ناحية الطرف) — محلياً بعرض PW ×عمق PD
         const PW = 4.6, PD = 6, off = W / 2 + PW / 2 + .45;
-        const px = Math.abs(x) < 1 ? off : off / (-Math.sin(face));   // جنب الحظيرة ناحية الكاميرا
+        // جنب الحظيرة ناحية الكاميرا. بـ4 فرق ما فيه مكان بين الحظائر، فالحوش ورا الحظيرة (ناحية السياج)
+        const px = Math.abs(x) < 1 ? off : off / (-Math.sin(face));
         const pen = new T.Group(); g.add(pen);
-        // بـ4 فرق ما فيه مكان بين الحظائر، فالحوش ورا الحظيرة (ناحية السياج) ويبان جنبها
         if (teams.length >= 4) pen.position.set(0, 0, -(D / 2 + PD / 2 + .5)); else pen.position.set(px, 0, 0);
+        // مكان انتظار اللاعبين (homeSpot): ورا الحظيرة، إلا لو وراها مشغول —
+        // بـ4 فرق (الحوش وراها) على جنبها ناحية الطرف، والحظيرة اللي فوق (3 فرق؛ وراها تحت شريط النقاط) على جنبها اللي ما فيه حوش
+        const wait = teams.length >= 4 ? { side: Math.sign(-Math.sin(face) * z) || 1 } : (Math.abs(x) < 1 && z < -1) ? { side: -Math.sign(px) } : { side: 0 };
         const floor = new T.Mesh(new T.BoxGeometry(PW, .12, PD), S('#e2c48a')); floor.position.y = .06; pen.add(floor);
         for (let k = 0; k < 26; k++) { const st = new T.Mesh(new T.BoxGeometry(rnd(.3, .6), .03, .06), HAY); st.position.set(rnd(-PW / 2 + .3, PW / 2 - .3), .13, rnd(-PD / 2 + .3, PD / 2 - .3)); st.rotation.y = rnd(0, 3); pen.add(st); }
         const posts = [];
@@ -217,7 +222,7 @@ export function mountBarn(el, opts) {
         const tag = document.createElement('div'); tag.className = 'btag';
         tag.innerHTML = `<b style="--c:${teams[i].color}">${teams[i].L}</b><span class="cnt" style="--c:${teams[i].color}"><em>0</em> دجاجة</span>`;
         tagLayer.appendChild(tag);
-        return { g, x, z, face, door: { x: doorW.x, z: doorW.z }, pen, PW, PD, tag, cnt: tag.querySelector('em'), count: 0, hens: [], golds: 0 };
+        return { g, x, z, face, W, D, px, wait, door: { x: doorW.x, z: doorW.z }, pen, PW, PD, tag, cnt: tag.querySelector('em'), count: 0, hens: [], golds: 0 };
     });
 
     // ---------------------------------------------------------------- الدجاجة (مجسم)
@@ -295,9 +300,9 @@ export function mountBarn(el, opts) {
         const rx = DIRT.rx - (teams.length >= 4 ? 1.8 : 1), rz = DIRT.rz - .9;
         for (let i = 0; i < 40; i++) {
             const a = Math.random() * TAU, r = Math.sqrt(rnd(.05, 1)), x = Math.cos(a) * r * rx, z = Math.sin(a) * r * rz;
-            if (Math.hypot(x, z * 1.25) > COOP_R + 1.8) return { x, z };
+            if (Math.hypot(x, z * 1.25) > COOP_R + 1.8) return { x, z: z + FZ };
         }
-        return { x: 7, z: 3 };
+        return { x: 7, z: 3 + FZ };
     }
     // المسافة «كما تبان بالشاشة» بين دجاجتين: لافتة الرقم عريضة، فالمسافة الأفقية تحتاج أكثر
     const SEP_X = 3.6, SEP_Z = 2.6;
@@ -358,24 +363,44 @@ export function mountBarn(el, opts) {
     }
     function homeSpot(team, slot) {
         const b = barns[team]; if (!b) return { x: 0, z: 0 };
-        // اللاعبين يوقفون صفوف قدام باب حظيرتهم
-        const row = Math.floor(slot / 5), col = slot % 5, side = new T.Vector3(1, 0, 0).applyAxisAngle(new T.Vector3(0, 1, 0), b.face), fwd = new T.Vector3(0, 0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), b.face);
-        const off = (col - 2) * 1.5;
-        return { x: b.door.x + side.x * off + fwd.x * (1.4 + row * 1.6), z: b.door.z + side.z * off + fwd.z * (1.4 + row * 1.6) };
+        // مكان الانتظار ورا الحظيرة: صفوف من 5 (اللي ما اختار رقم، واللي وصّل دجاجته يرجع له)
+        const row = Math.floor(slot / 5), col = slot % 5;
+        if (b.wait.side) return toWorld(b, b.wait.side * (b.W / 2 + 1.6 + row * 1.4), -(b.D / 2) + .3 + col * 1.3);
+        return toWorld(b, (col - 2) * 1.4, -(b.D / 2 + 1.5 + row * 1.4));
+    }
+    // إحداثيات الحظيرة المحلية (الباب +z، والحوش على +x أو -x حسب px) ← العالم
+    function toWorld(b, lx, lz) { const c = Math.cos(b.face), s = Math.sin(b.face); return { x: b.x + lx * c + lz * s, z: b.z - lx * s + lz * c }; }
+    function toLocal(b, x, z) { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.face), s = Math.sin(b.face); return { x: dx * c - dz * s, z: dx * s + dz * c }; }
+    // اللاعب بمكان الانتظار؟ (ورا الحظيرة، أو على جنبها حسب b.wait)
+    function inWait(b, x, z) { const l = toLocal(b, x, z); return b.wait.side ? l.x * b.wait.side > b.W / 2 + .6 && l.z < b.D / 2 + .3 : l.z < -(b.D / 2 + .3); }
+    // من مكان الانتظار للساحة (أو العكس) يلف من حول الحظيرة: من ورا = زاوية خلفية ثم أمامية بجنبها اللي ما فيه حوش، ومن الجنب = الزاوية الأمامية
+    function waitCorners(b) {
+        if (b.wait.side) return [toWorld(b, b.wait.side * (b.W / 2 + 1.1), b.D / 2 + .9)];
+        const sx = -Math.sign(b.px || 1) * (b.W / 2 + 1.1); return [toWorld(b, sx, -(b.D / 2 + .9)), toWorld(b, sx, b.D / 2 + .9)];
     }
     function removePlayer(id) { const a = players.get(id); if (!a) return; a.rig.dispose && a.rig.dispose(); a.rig.root.removeFromParent(); a.tag.remove(); players.delete(id); }
 
-    // مسار مستقيم، ولو يقطع القن يلف من جنبه
-    function pathTo(a, x, z) {
-        const p0 = { x: a.pos.x, z: a.pos.z }, dx = x - p0.x, dz = z - p0.z, L2 = dx * dx + dz * dz || 1;
-        const t = clamp(-(p0.x * dx + p0.z * dz) / L2, 0, 1), cx = p0.x + dx * t, cz = p0.z + dz * t, d = Math.hypot(cx, cz);
+    // مسار مستقيم، ولو يقطع القن يلف من جنبه (القن بـ(0, FZ))
+    function straight(p0, x, z) {
+        const ax = p0.x, az = p0.z - FZ, bx = x, bz = z - FZ, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        const t = clamp(-(ax * dx + az * dz) / L2, 0, 1), cx = ax + dx * t, cz = az + dz * t, d = Math.hypot(cx, cz);
         const pts = [];
-        if (d < COOP_R + .8 && t > .05 && t < .95 && Math.hypot(x, z) > COOP_R + .5) {
+        if (d < COOP_R + .8 && t > .05 && t < .95 && Math.hypot(bx, bz) > COOP_R + .5) {
             let nx = cx, nz = cz; if (d < .01) { nx = -dz; nz = dx; } const k = (COOP_R + 1.8) / Math.hypot(nx, nz);
-            pts.push({ x: nx * k, z: nz * k });
+            pts.push({ x: nx * k, z: nz * k + FZ });
         }
         pts.push({ x, z });
         return pts;
+    }
+    // من وإلى مكان الانتظار ورا حظيرة الفريق: يلف من جنب الحظيرة بدل ما يقطعها
+    function pathTo(a, x, z) {
+        const b = barns[a.team], p0 = { x: a.pos.x, z: a.pos.z };
+        if (!b) return straight(p0, x, z);
+        const from = inWait(b, p0.x, p0.z), to = inWait(b, x, z);
+        if (from === to) return straight(p0, x, z);
+        const cs = waitCorners(b), front = cs[cs.length - 1];
+        if (from) return [...cs, ...straight(front, x, z)];
+        return [...straight(p0, front.x, front.z), ...cs.slice(0, -1).reverse(), { x, z }];
     }
     function goTo(id, x, z, speedMul = 1) {
         const a = players.get(id); if (!a) return Promise.resolve(false);
@@ -550,8 +575,8 @@ export function mountBarn(el, opts) {
         const rect = renderer.domElement.getBoundingClientRect();
         players.forEach(a => place(a.tag, a.pos.x, HEAD_Y + .35 + (a.carry.children.length ? a.carry.children.length * 1.4 : 0), a.pos.z, rect));
         chickens.forEach(c => place(c.tag, c.pos.x, 2.35, c.pos.z, rect));
-        // الحظيرة الفوق لافتتها على يسارها عشان ما يغطيها شريط النقاط
-        barns.forEach(b => Math.abs(b.x) >= 1 ? place(b.tag, b.x, 6.6, b.z, rect) : b.z < 0 ? place(b.tag, b.x - 7, 1.2, b.z + 2.5, rect) : place(b.tag, b.x + 6, 1.2, b.z - 1, rect));   // الحظيرة التحت (3 فرق): لافتتها يمينها عشان ما تغطي أسماء لاعبيها
+        // الحظيرة الفوق لافتتها يمين حوشها عشان ما يغطيها شريط النقاط (ويسارها مكان انتظار لاعبيها)
+        barns.forEach(b => Math.abs(b.x) >= 1 ? place(b.tag, b.x, 6.6, b.z, rect) : b.z < 0 ? place(b.tag, b.x + 11, 1.2, b.z + 1, rect) : place(b.tag, b.x + 6, 1.2, b.z - 1, rect));   // الحظيرة التحت (3 فرق): لافتتها يمينها عشان ما تغطي أسماء لاعبيها
     }
     fit(); tick();
 
