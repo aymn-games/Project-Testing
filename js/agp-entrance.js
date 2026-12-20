@@ -394,8 +394,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         thin: { label: 'رفيع أنيق', css: "'Cormorant Garamond','IBM Plex Sans Arabic'", g: ['Cormorant+Garamond:ital,wght@1,600', 'IBM+Plex+Sans+Arabic:wght@300'], w: 300 },
         hand: { label: 'خط يد', css: "'Caveat','Playpen Sans Arabic'", g: ['Caveat:wght@700', 'Playpen+Sans+Arabic:wght@700'], w: 700 },
         deco: { label: 'مزخرف', css: "'Monoton','Reem Kufi Fun'", g: ['Monoton', 'Reem+Kufi+Fun:wght@700'], w: 700 },
-        ruqaa: { label: 'رقعة', css: "'Cinzel','Aref Ruqaa'", g: ['Cinzel:wght@700', 'Aref+Ruqaa:wght@700'], w: 700 },
-        nastaliq: { label: 'نستعليق', css: "'Great Vibes','Noto Nastaliq Urdu'", g: ['Great+Vibes', 'Noto+Nastaliq+Urdu:wght@700'], w: 700 }
+        ruqaa: { label: 'رقعة', css: "'Cinzel','Aref Ruqaa'", g: ['Cinzel:wght@700', 'Aref+Ruqaa:wght@700'], w: 700, lh: 1.65 },
+        nastaliq: { label: 'نستعليق', css: "'Great Vibes','Noto Nastaliq Urdu'", g: ['Great+Vibes', 'Noto+Nastaliq+Urdu:wght@700'], w: 700, lh: 2 }
     };
     // طريقة الكتابة (شكل النص) — كلها تاخذ لون الدخولية المختار.
     var NAME_STYLES = {
@@ -507,7 +507,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
         return '<div class="agp-nb agp-nb-av-' + ns.avatarPos + ' agp-nb-pos-' + ns.namePos + '" style="--g:' + glow + ';--gl:' + gl + ';--gd:' + gd + ';--sz:' + (ns.size / 100) + '">' +
             av +
-            '<div class="agp-nb-nm agp-ns-' + ns.style + '" style="font-family:' + f.css.replace(/'/g, '&#39;') + ',Cairo,sans-serif;font-weight:' + f.w + (sh ? ';--sh:' + sh : '') + '">' +
+            '<div class="agp-nb-nm agp-ns-' + ns.style + '" style="font-family:' + f.css.replace(/'/g, '&#39;') + ',Cairo,sans-serif;font-weight:' + f.w + (f.lh ? ';--lh:' + f.lh : '') + (sh ? ';--sh:' + sh : '') + '">' +
             mk('agp-nb-main') + fx + '</div>' +
             '<div class="agp-nb-ring"></div></div>';
     }
@@ -515,16 +515,17 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var NAME_CSS = [
         '.agp-ent-card-in{line-height:1.2;}',
         '.agp-nb{position:relative;display:flex;align-items:center;justify-content:center;gap:28px;direction:rtl;}',
-        '.agp-nb-av-top{flex-direction:column;gap:14px;}.agp-nb-av-bottom{flex-direction:column-reverse;gap:14px;}',
+        '.agp-nb-av-top{flex-direction:column;gap:22px;}.agp-nb-av-bottom{flex-direction:column-reverse;gap:22px;}',
         '.agp-nb-av-right{flex-direction:row;}.agp-nb-av-left{flex-direction:row-reverse;}',
-        '.agp-nb-pos-up{transform:translateY(-110px);}.agp-nb-pos-down{transform:translateY(80px);}',
-        '.agp-nb-av{flex:none;width:calc(150px * min(max(var(--sz),.8),1.25));height:calc(150px * min(max(var(--sz),.8),1.25));border-radius:50%;padding:5px;',
+                '.agp-nb-av{flex:none;width:calc(150px * min(max(var(--sz),.8),1.25));height:calc(150px * min(max(var(--sz),.8),1.25));border-radius:50%;padding:5px;',
         'background:linear-gradient(160deg,#fff,rgb(var(--gl)) 35%,rgb(var(--g)) 65%,rgb(var(--gd)));box-shadow:0 0 30px rgba(var(--g),.75),0 10px 30px rgba(0,0,0,.6);}',
         '.agp-nb-av img,.agp-nb-av i{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#1c1530;color:#fff;font:900 64px Cairo,sans-serif;font-style:normal;}',
         '.agp-nb-nm{position:relative;max-width:1220px;font-synthesis:none;}',
-        '.agp-nb-t{display:block;white-space:nowrap;font-size:calc(150px * var(--sz));line-height:1.45;padding:0 .14em;color:#fff;text-align:center;}',
+        // الحشوة الرأسية مع هامش سالب بنفس القدر: الصندوق أكبر من السطر عشان أطراف الحروف العالية (نقاط ش وف، النستعليق)
+        // ما تنقص بالستايلات اللي ترسم بـbackground-clip:text أو بالأقنعة، والمسافات حول الاسم ما تتغيّر.
+        '.agp-nb-t{display:block;white-space:nowrap;font-size:calc(150px * var(--sz));line-height:var(--lh,1.45);padding:.45em .14em .35em;margin:-.45em 0 -.35em;color:#fff;text-align:center;}',
         // ---- طبقات حركة الظهور
-        '.agp-nb-nm .agp-nb-x{position:absolute!important;left:0;top:0;width:100%;opacity:0;pointer-events:none;will-change:transform,opacity;}',
+        '.agp-nb-nm .agp-nb-x{position:absolute!important;left:0;top:-.45em;width:100%;opacity:0;pointer-events:none;will-change:transform,opacity;}',
         '.agp-nb-rgb,.agp-nb-ol,.agp-nb-gloss{text-shadow:none!important;filter:none!important;animation:none!important;}',
         '.agp-nb-rgb::before,.agp-nb-rgb::after,.agp-nb-ol::before,.agp-nb-ol::after,.agp-nb-gloss::before,.agp-nb-gloss::after{display:none!important;}',
         '.agp-nb-rgb{background:none!important;-webkit-text-stroke:0!important;mix-blend-mode:screen;}',
@@ -560,11 +561,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         '.agp-ns-glitch .agp-nb-t::after{color:#36f1ff;animation:agp-nb-gl2 1.1s infinite steps(1);}',
         '@keyframes agp-nb-gl1{0%{transform:translate(-5px,2px);clip-path:inset(10% 0 60% 0)}25%{transform:translate(6px,-2px);clip-path:inset(55% 0 20% 0)}50%{transform:translate(-3px,0);clip-path:inset(30% 0 45% 0)}75%{transform:translate(4px,3px);clip-path:inset(70% 0 5% 0)}}',
         '@keyframes agp-nb-gl2{0%{transform:translate(5px,-2px);clip-path:inset(60% 0 15% 0)}30%{transform:translate(-6px,1px);clip-path:inset(5% 0 70% 0)}60%{transform:translate(3px,2px);clip-path:inset(40% 0 35% 0)}}',
-        '.agp-ns-plate .agp-nb-t{border-radius:.28em;padding:0 .45em;background:linear-gradient(180deg,rgb(var(--gl)),rgb(var(--g)) 55%,rgb(var(--gd)));',
+        '.agp-ns-plate .agp-nb-x,.agp-ns-glass .agp-nb-x{top:0;}',
+        '.agp-ns-plate .agp-nb-t{border-radius:.28em;padding:0 .45em;margin:0;background:linear-gradient(180deg,rgb(var(--gl)),rgb(var(--g)) 55%,rgb(var(--gd)));',
         'box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -6px 0 rgba(0,0,0,.25),0 14px 34px rgba(var(--g),.55),0 8px 18px rgba(0,0,0,.6);text-shadow:0 3px 0 rgb(var(--gd)),0 6px 12px rgba(0,0,0,.45);}',
         '.agp-ns-comic .agp-nb-t{color:#fff;text-shadow:var(--sh);}',
         '.agp-ns-emboss .agp-nb-t{color:rgb(var(--gl));text-shadow:-3px -3px 0 rgba(255,255,255,.85),4px 4px 0 rgb(var(--gd)),6px 7px 0 rgba(0,0,0,.6),8px 12px 18px rgba(0,0,0,.6),0 0 46px rgba(var(--g),.5);}',
-        '.agp-ns-glass .agp-nb-t{color:rgba(255,255,255,.16);-webkit-text-stroke:1.6px rgba(255,255,255,.92);border-radius:.3em;padding:0 .45em;',
+        '.agp-ns-glass .agp-nb-t{color:rgba(255,255,255,.16);-webkit-text-stroke:1.6px rgba(255,255,255,.92);border-radius:.3em;padding:0 .45em;margin:0;',
         'background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(var(--g),.12) 50%,rgba(255,255,255,.05));border:1.5px solid rgba(255,255,255,.35);',
         'box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 18px 40px rgba(0,0,0,.45),0 0 40px rgba(var(--g),.35);text-shadow:0 0 22px rgba(var(--g),.85);}'
     ].join('\n');
@@ -798,6 +800,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var room = 1220 - (o.nb.av && /right|left/.test(blk.className) ? 220 : 0);
         var w = t.scrollWidth;
         if (w > room) o.nb.nm.querySelectorAll('.agp-nb-t').forEach(function (x) { x.style.fontSize = (parseFloat(getComputedStyle(x).fontSize) * room / w) + 'px'; });
+        // وبالطول: الاسم مع الصورة لازم يدخلون بمساحة البطاقة، وإلا الصورة تطلع برا الشاشة فوق
+        var over = blk.offsetHeight - 530, nh = o.nb.nm.offsetHeight;
+        if (over > 0 && nh > over) {
+            var k = (nh - over) / nh;
+            o.nb.nm.querySelectorAll('.agp-nb-t').forEach(function (x) { x.style.fontSize = (parseFloat(getComputedStyle(x).fontSize) * k) + 'px'; });
+        }
+        // مكان الاسم (فوق/تحت): نزيحه بقدر المساحة الفاضية بس، عشان ما يطلع شي برا البطاقة
+        var want = /agp-nb-pos-up/.test(blk.className) ? -110 : /agp-nb-pos-down/.test(blk.className) ? 80 : 0;
+        if (want) {
+            var free = Math.max(0, (576 - blk.offsetHeight) / 2 - 8);
+            blk.style.transform = 'translateY(' + (want < 0 ? -Math.min(-want, free) : Math.min(want, free)) + 'px)';
+        }
     }
 
     // ---------------------------------------------------------------- min tier: glow + light sparkles (no video)
