@@ -113,14 +113,22 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
             <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.85);border:1px solid rgba(248,113,113,.5);font:700 calc(14px*var(--u)) 'Zain';color:#fca5a5">🚪 أبواب مقفلة: {{ lockTxt }}</span>
           </sc-if>
           <sc-if value="{{ isGhost }}" hint-placeholder-val="{{ false }}">
-            <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.8);font:700 calc(14px*var(--u)) 'Zain';color:#c4b5fd">👻 شبح · تعدّي الجدران ومحد يشوفك</span>
-            <sc-if value="{{ folOn }}" hint-placeholder-val="{{ false }}">
-              <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.85);border:1px solid rgba(250,204,21,.5);font:800 calc(14px*var(--u)) 'Zain';color:#fde68a">{{ folTxt }}</span>
-            </sc-if>
-            <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:calc(6px*var(--u))">
-              <button onClick="{{ folNext }}" style="pointer-events:auto;height:calc(34px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;border:1px solid rgba(196,181,253,.4);background:rgba(10,9,15,.85);color:#ddd6fe;font:800 calc(14px*var(--u)) 'Zain';white-space:nowrap">👁️ تتبّع لاعب</button>
-              <sc-if value="{{ hasImp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ folImp }}" style="pointer-events:auto;height:calc(34px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;border:1px solid rgba(248,113,113,.6);background:rgba(127,29,29,.85);color:#fecaca;font:800 calc(14px*var(--u)) 'Zain';white-space:nowrap">🔪 تتبّع الامبوستر</button></sc-if>
-              <sc-if value="{{ folOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ folStop }}" style="pointer-events:auto;height:calc(34px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(10,9,15,.85);color:#e2e8f0;font:800 calc(14px*var(--u)) 'Zain';white-space:nowrap">✖ إيقاف</button></sc-if>
+            <div style="pointer-events:auto;display:flex;flex-direction:column;gap:calc(6px*var(--u));padding:calc(8px*var(--u));border-radius:calc(18px*var(--u));background:linear-gradient(180deg,rgba(30,27,48,.88),rgba(12,11,20,.88));border:1px solid rgba(196,181,253,.22);box-shadow:0 8px 24px rgba(0,0,0,.4);backdrop-filter:blur(6px)">
+              <span style="white-space:nowrap;padding:0 calc(4px*var(--u));font:700 calc(13px*var(--u)) 'Zain';color:#a78bfa">👻 أنت شبح · محد يشوفك</span>
+              <sc-if value="{{ folOff }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ folNext }}" style="height:calc(40px*var(--u));padding:0 calc(16px*var(--u));border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(8px*var(--u));border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.18);color:#ede9fe;font:800 calc(15px*var(--u)) 'Zain';white-space:nowrap" style-active="transform:scale(.96)">👁️ تتبّع لاعب</button>
+              </sc-if>
+              <sc-if value="{{ folOn }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;align-items:center;gap:calc(6px*var(--u))">
+                  <button onClick="{{ folPrev }}" aria-label="اللاعب اللي قبله" style="flex:none;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;cursor:pointer;border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.18);color:#ede9fe;font:900 calc(18px*var(--u))/1 'Zain'" style-active="transform:scale(.92)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:calc(20px*var(--u));height:calc(20px*var(--u));display:block;margin:auto"><path d="M9 5l7 7-7 7"/></svg></button>
+                  <span style="flex:1;min-width:0;height:calc(40px*var(--u));padding:0 calc(12px*var(--u));box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:calc(8px*var(--u));background:rgba(6,8,13,.6);border:1px solid rgba(255,255,255,.1)">
+                    <span style="flex:none;width:calc(14px*var(--u));height:calc(14px*var(--u));border-radius:50%;background:{{ folC }};box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 10px {{ folC }}"></span>
+                    <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 calc(15px*var(--u)) 'Zain';color:#f5f3ff">{{ folTxt }}</span>
+                  </span>
+                  <button onClick="{{ folNext }}" aria-label="اللاعب اللي بعده" style="flex:none;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;cursor:pointer;border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.18);color:#ede9fe;font:900 calc(18px*var(--u))/1 'Zain'" style-active="transform:scale(.92)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:calc(20px*var(--u));height:calc(20px*var(--u));display:block;margin:auto"><path d="M15 5l-7 7 7 7"/></svg></button>
+                  <button onClick="{{ folStop }}" aria-label="إيقاف التتبّع" style="flex:none;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#cbd5e1;font:800 calc(15px*var(--u))/1 'Zain'" style-active="transform:scale(.92)">✕</button>
+                </div>
+              </sc-if>
             </div>
           </sc-if>
         </div>
@@ -686,7 +694,7 @@ class Component extends DCLogic {
   meP(){ return this.P(this.myId); }
   // الشبح يتابع لاعب حي: يرجع موقعه المعروض، أو null
   folP(){ const me=this.meP(), id=this.state.follow; if(!me||me.alive||!id) return null; const p=this.P(id); if(!p||!p.alive||p.vent) return null; return this.disp[p.id]||p; }
-  folNext(imp){ const me=this.meP(), G=this.G; if(!me||!G) return; const L=G.players.filter(p=>p.alive&&p.id!==me.id&&!p.vent&&(!imp||p.imp)); if(!L.length) return; const i=L.findIndex(p=>p.id===this.state.follow); this.joyReset(); this.setState({follow:L[(i+1)%L.length].id}); }
+  folNext(d){ const me=this.meP(), G=this.G; if(!me||!G) return; const L=G.players.filter(p=>p.alive&&p.id!==me.id&&!p.vent); if(!L.length) return; const i=L.findIndex(p=>p.id===this.state.follow); this.joyReset(); this.setState({follow:L[i<0?0:(i+d+L.length)%L.length].id}); }
   doAct(a,arg){ this.send({t:'act',a,arg}); }
   lockedSet(){ const G=this.G, now=Date.now(), s=new Set(); if(!G) return s; CORR.forEach(c=>{ if((G.locks[c.a]||0)>now||(G.locks[c.b]||0)>now) s.add(c.i); }); return s; }
   // مسار اللاعب لأقرب مهمة باقية: BFS على شبكة 24px داخل الأماكن اللي يقدر يمشي فيها (يتجنب الأبواب المقفلة)
@@ -1108,7 +1116,7 @@ class Component extends DCLogic {
     actions=actions.filter(a=>!((a.lbl==='فتحة'&&!C.vents)||(a.lbl==='تخريب'&&!C.reactorSab&&!C.doorSab&&!C.o2Sab&&!C.lightsSab&&!C.commsSab)));
     if(play&&this.inVent){ actions=[A('⬆️','اطلع',true,()=>this.ventExit(),GRY)]; }
     const lockNames=Object.keys(G.locks).filter(k=>G.locks[k]>now).map(RN);
-    const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play, folOn:!!(!me.alive&&this.folP()), folTxt:(()=>{ const q=!me.alive&&this.folP()&&this.P(S.follow); return q?'👁️ تتابع: '+q.name+(q.imp?' 🔪':''):''; })(), folNext:()=>this.folNext(false), folImp:()=>this.folNext(true), folStop:()=>this.setState({follow:null}), hasImp:G.players.some(p=>p.alive&&p.imp&&p.id!==me.id),
+    const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play, folOn:!!(!me.alive&&this.folP()), folOff:!(!me.alive&&this.folP()), folTxt:(()=>{ const q=!me.alive&&this.folP()&&this.P(S.follow); return q?q.name:''; })(), folC:(()=>{ const q=!me.alive&&this.folP()&&this.P(S.follow); return q?q.c:'#fff'; })(), folNext:()=>this.folNext(1), folPrev:()=>this.folNext(-1), folStop:()=>this.setState({follow:null}),
       myTasks:me.imp?[]:G.comms?[{txt:'📡 الاتصالات معطلة… أصلحوها عشان تشوفون مهامكم',c:'#fca5a5',dec:'none'}]:me.tasks.filter(id=>!me.done.includes(id)).map(id=>{ const t=TASKS.find(x=>x.id===id), d=me.done.includes(id); return {txt:TK_ICON[t.k]+' '+t.n+' · '+RN(t.r),c:d?'#6ee7b7':'#e7e3ef',dec:d?'line-through':'none'}; }),
       taskPct:G.comms&&!me.imp?0:tot?Math.round(dn/tot*100):0, reactorOn:false, reactorSec:G.reactor?Math.max(0,Math.ceil((G.reactor-now)/1000)):0, lockOn:lockNames.length>0, lockTxt:lockNames.join('، '),
       ctlB:18+this.ctlLift(), actSz:Math.round((S.narrowP?64:80)*this.ui()), actMax:Math.round((S.narrowP?140:270)*this.ui()), actW:Math.round((S.narrowP?170:290)*this.ui()), showJoy:!spec&&(asPl||!isHost||this.isTouch), showKeys:!spec&&!asPl&&!this.isTouch, jx:S.jx, jy:S.jy, jbx:Math.round(150*this.ui()), jby:(this.joyH||300), jbA:S.joyAct?.07:.035, jbB:S.joyAct?.18:.08, jkA:S.joyAct?.6:.3, actions,
