@@ -16,6 +16,11 @@
  * لا يُحمَّل في صفحات اللاعبين على جوالاتهم (مثل codenames/spymaster.html)
  * ولا صفحات الإدارة (admin-*.html).
  *
+ * صفحة يفتحها المذيع واللاعب مع بعض (مثل games/intruder/index.html: لوبي اللاعب
+ * بـ?view=player&id=...) تضيف data-player-view لوسم هالملف، فالحارس ما يشتغل
+ * على شاشة اللاعب (اللاعبين يدخلون بدون حساب، فما يطلع لهم «الألعاب لحسابات
+ * الستريمر»). شاشة المذيع نفسها تبقى محمية.
+ *
  * الدقائق المجانية اليومية (backend/subscriptions/free-minutes-service.js): حساب
  * بدون اشتراك ينبض للخادم كل 30 ثانية وهو بصفحة اللعبة (الخادم هو اللي يحسب الوقت).
  * باقي 5 دقائق = تنبيه بالصفحة، وخلصت = يطلع لمكتبة الألعاب (locked=free_minutes).
@@ -49,6 +54,13 @@
         if (auth.isStreamerAccount && !auth.isStreamerAccount(user)) return 'not_streamer';
         return 'tiktok';
     }
+
+    // شاشة لاعب بصفحة مشتركة مع المذيع (data-player-view): اللاعب ما يحتاج حساب ستريمر
+    function playerView() {
+        if (!script || !script.hasAttribute('data-player-view')) return false;
+        try { var q = new URLSearchParams(location.search); return q.get('view') === 'player' && !!q.get('id'); } catch (e) { return false; }
+    }
+    if (playerView()) return;
 
     var blocked = false;
     function enforce() {

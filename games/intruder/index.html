@@ -10,11 +10,11 @@
 <script src="../../js/agp-dc-raw-guard.js"></script>
 <script src="../../auth/auth-client.js"></script>
 <!-- حارس فتح الألعاب (حساب ستريمر + اشتراك أو دقائق مجانية): نفس باقي الألعاب — صفحة المذيع بس، صفحات اللاعبين (join/play) بدونه -->
-<script src="../../auth/game-access-guard.js"></script>
+<script src="../../auth/game-access-guard.js" data-player-view></script>
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
-<script src="../../js/agp-live-presence.js" data-game="intruder"></script>
+<script src="../../js/agp-live-presence.js" data-game="intruder" data-host-only></script>
 <script src="station-net.js"></script>
 <script src="./support.js"></script>
 </head>
@@ -295,6 +295,7 @@ class Component extends DCLogic {
     this.actors={}; this.t0=performance.now(); const loop=t=>{ this.raf=requestAnimationFrame(loop); try{ this.room(t); }catch(e){} }; this.raf=requestAnimationFrame(loop);
     this.qrTry=setInterval(()=>{ if(window.qrcode){ clearInterval(this.qrTry); this.makeQr(); } },200);
     this.attachRemote();
+    if(window.AGPLivePresence) window.AGPLivePresence.setActive(()=>!this.pv); // نبضة «بث شغّال» من شاشة المذيع بس
   }
   componentWillUnmount(){ if(this.rot) removeEventListener('resize',this.rot); cancelAnimationFrame(this.raf); clearInterval(this.stT); clearInterval(this.cdT); removeEventListener('resize',this.fit); clearInterval(this.qrTry); clearTimeout(this.tt); this.net&&this.net.close(); }
   onHostMsg(m){
