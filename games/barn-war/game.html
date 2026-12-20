@@ -148,13 +148,13 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .wc.own{width:min(calc(240px*var(--z)),calc((min(1200px,100vw - 32px) - (var(--n,1) - 1)*16px*var(--z)) / var(--n,1)));line-height:0;animation:agpWinCardPop .55s cubic-bezier(.2,1.3,.4,1) both}
 .wbtns{display:flex;flex-direction:column;gap:10px;align-items:center;width:min(560px,100%);margin:0 auto}
 .wrow{display:flex;gap:10px;width:100%;justify-content:center}
-.wbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:calc(50px*var(--z));min-height:46px;padding:0 18px;border-radius:14px;font:800 calc(16px*var(--z)) 'Zain';cursor:pointer;transition:filter .2s,transform .15s,background .2s,border-color .2s;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f4f2f8;white-space:nowrap}
+.wbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:calc(50px*var(--z));min-height:46px;padding:0 18px;border-radius:14px;font:800 max(16px,calc(16px*var(--z))) 'Zain';cursor:pointer;transition:filter .2s,transform .15s,background .2s,border-color .2s;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f4f2f8;white-space:nowrap}
 .wbtn svg{width:1.15em;height:1.15em;flex:none}
 body:has(#result.in) .hud-ui,body:has(#result.in) #banner{opacity:0!important;pointer-events:none}
 .wbtn:hover{filter:brightness(1.2);transform:translateY(-1px)}.wbtn:active{transform:scale(.97)}
 .wbtn.soft{border-color:rgba(167,139,250,.5);background:rgba(139,92,246,.14);color:#e9e3ff}
 .wbtn.main{flex:1.4;border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 10px 26px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.25)}
-.wrow.sub .wbtn{flex:0 1 auto;height:calc(40px*var(--z));min-height:40px;padding:0 16px;border-radius:999px;font-size:calc(14px*var(--z));background:transparent;border-color:transparent;color:#b9b2c9}
+.wrow.sub .wbtn{flex:0 1 auto;height:calc(40px*var(--z));min-height:40px;padding:0 16px;border-radius:999px;font-size:max(14px,calc(14px*var(--z)));background:transparent;border-color:transparent;color:#b9b2c9}
 .wrow.sub .wbtn:hover{background:rgba(255,255,255,.07);color:#fff;transform:none}
 @media(max-width:520px){.wrow:not(.sub){flex-direction:column}.wbtn.main{order:-1}}
 @keyframes agpPop{0%{opacity:0;transform:scale(.85) translateY(10px)}100%{opacity:1;transform:none}}

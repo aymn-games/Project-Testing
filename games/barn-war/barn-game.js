@@ -14,7 +14,6 @@ import { mountBarn } from './barn3d.js';
 
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const B = window.BARN, A = window.AymanGamesPlatform || {};
@@ -38,6 +37,7 @@ let BS = B.readJSON(B.keys.setup, null);
 if (!BS || !Array.isArray(BS.teams) || BS.teams.length < 2) {
     location.replace('index.html'); throw new Error('no settings');
 }
+BS.minutes = Math.max(3, Math.min(5, +BS.minutes || 3));   // أقل من 3 دقائق ما تنحسب بالنقاط (إعدادات قديمة فيها دقيقتان)
 const giftIds = Object.assign({ shoe: 'ice-cream', double: 'rosa', cart: 'hat-and-mustache', gold: 'corgi' }, BS.giftIds || {});
 const roster = B.readJSON(B.keys.roster, null);
 const playersData = B.readJSON(B.keys.players, {}) || {};
@@ -59,7 +59,7 @@ roster.forEach((list, ti) => (list || []).forEach((name, k) => {
     slot++;
 }));
 function hashN(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 10000; }
-const realPlayers = () => [...G.players.values()].filter(p => !String(p.id).startsWith('bot:'));
+const realPlayers = () => [...G.players.values()];
 
 // ---------------------------------------------------------------- التفضيلات (لوحة المضيف)
 const PREF_KEY = 'barn-war:prefs';
@@ -197,7 +197,8 @@ function command(p, text) {
     // حرف حظيرة (A–D) = سرقة
     if (raw.length === 1 && raw in LETTERS) {
         const ti = LETTERS[raw];
-        if (ti >= G.teams.length || ti === p.team || p.state !== 'idle') return;
+        // حظيرة فاضية = ما فيه شي ينسرق (ما يركض لها على الفاضي)
+        if (ti >= G.teams.length || ti === p.team || p.state !== 'idle' || G.teams[ti].score <= 0) return;
         steal(p, ti);
         return;
     }
@@ -295,7 +296,7 @@ function resetRound() {
 function showIntro() {
     G.phase = 'intro';
     const withPlayers = G.teams.filter(t => teamPlayers(t.i).length).length;
-    const mins = BS.minutes === 2 ? 'دقيقتان' : BS.minutes + ' دقائق';
+    const mins = BS.minutes + ' دقائق';
     $('#introSum').textContent = `اللاعبون: ${G.players.size} · الفرق: ${withPlayers} من ${G.teams.length} · ${mins}`;
     $('#result').classList.remove('in'); $('#intro').classList.add('in');
 }
@@ -337,6 +338,8 @@ setInterval(loop, 200);
 function leaders() { const max = Math.max(...G.teams.map(t => t.score)); return G.teams.filter(t => t.score === max); }
 function timeUp() {
     const top = leaders();
+    // كل الفرق صفر = تعادل وتنتهي (القن مقفل والحظائر فاضية، فالتمديد ما يغيّر شي)
+    if (top.length > 1 && top[0].score === 0) { finish(null); return; }
     if (top.length > 1) {   // تعادل = تمديد
         G.overtime = true; G.endAt = now() + OVERTIME_MS; SFX.whistle();
         banner('تعادل!', 'تمديد 30 ثانية · ' + (G.closed ? 'السرقة بس' : 'كمّلوا الجمع'), 'gold', 3200); renderScore(); return;
@@ -346,7 +349,7 @@ function timeUp() {
 function finish(winner) {
     if (G.phase !== 'play') return;
     G.phase = 'over'; SFX.music(false); SFX.whistle(); setTimeout(() => SFX.win(), 500);
-    G.players.forEach(p => { p.token++; p.state = 'idle'; world.stop(p.id); });
+    G.players.forEach(p => { p.token++; p.state = 'idle'; world.stop(p.id); p.carry = []; world.setCarry(p.id, []); });   // الدجاج المحمول يختفي (ما يبقى فوق الرؤوس بشاشة الفوز)
     G.chickens.forEach((c, n) => world.sendChickenHome(n)); G.chickens.clear();
     if (winner) world.cheer(teamPlayers(winner.i).map(p => p.id));
     renderScore();

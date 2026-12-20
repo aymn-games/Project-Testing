@@ -275,7 +275,7 @@ const TEAM_DEF = [
   { L:'C', c:'#22c55e', kwHint:'مثلاً: أخضر' }, { L:'D', c:'#f97316', kwHint:'مثلاً: برتقالي' }
 ];
 const TEAM_COUNTS = ['فريقان','3 فرق','4 فرق'];
-const DURATIONS = ['دقيقتان','3 دقائق','4 دقائق','5 دقائق'];
+const DURATIONS = ['3 دقائق','4 دقائق','5 دقائق'];   // أقل من 3 دقائق ما تنحسب بنقاط المنصة (MATCH_MIN_MINUTES)
 // قدرات الهدايا (المفتاح ← الهدية الافتراضية من assets/tiktok-gifts/tiktok-gifts.js)
 const ABILITIES = [
   { key:'gShoe',   label:'حذاء سريع',    hint:'ركض أسرع 20 ثانية',            default:'ice-cream' },
@@ -290,7 +290,7 @@ const SETTINGS = [
   ]})),
   { title:'المباراة', full:true, rows:[
     { type:'choice', key:'teams', label:'عدد الفرق', hint:'من فريقين إلى 4 فرق. حظائر الفرق تحمل الحروف من A إلى D.', options:TEAM_COUNTS, default:0 },
-    { type:'choice', key:'dur',   label:'مدة الجولة', hint:'تخرج الدجاجة الذهبية في منتصف الوقت، وفي آخر 30 ثانية يُغلق القن ولا يبقى إلا السرقة.', options:DURATIONS, default:1 },
+    { type:'choice', key:'dur',   label:'مدة الجولة', hint:'تخرج الدجاجة الذهبية في منتصف الوقت، وفي آخر 30 ثانية يُغلق القن ولا يبقى إلا السرقة.', options:DURATIONS, default:0 },
     { type:'number', key:'max',   label:'الحد الأقصى للاعبين', hint:'يتوزّع بالتساوي على الفرق.', min:4, max:200, step:4, default:200 },
     { type:'choice', key:'who',   label:'من يمكنه الانضمام؟', options:['الجميع','المتابعون فقط'], default:0 }
   ]},
@@ -301,13 +301,15 @@ const SETTINGS = [
 ];
 const GIFTS = ()=>(window.AymanGamesPlatform&&AymanGamesPlatform.tiktokGifts)||{list:[],byId:()=>null,iconUrl:()=>''};
 const coinsTxt = n=>n===1?'عملة واحدة':n===2?'عملتان':n<=10?n+' عملات':n+' عملة';
-const DEFAULTS = Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]));
+const DEFAULTS = Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])); DEFAULTS.durV = 2;
 
 // أسماء وكلمات أول فريقين مشتركة مع باقي الألعاب (js/agp-shared-prefs.js)
 const SHARED = AGPSharedPrefs.bind({team1Name:'nameA',team1Keyword:'kwA',team2Name:'nameB',team2Keyword:'kwB'});
 
 // آخر إعدادات محفوظة (نرجع لها لما يرجع المذيع من اللوبي أو اللعب)
 const SAVED = (BARN.readJSON(BARN.keys.setup, null)||{}).raw || null;
+// نسخة 2 للمدة: انشال خيار «دقيقتان»، فالمحفوظ قبل (0=2د،1=3د،2=4د،3=5د) ينزل خانة (0=3د)
+if (SAVED && SAVED.durV !== 2) { SAVED.dur = Math.max(0, (SAVED.dur == null ? 1 : +SAVED.dur) - 1); SAVED.durV = 2; }
 
 class Component extends DCLogic {
   state = { supCount:1, supPick:false, values:SHARED.fill({...DEFAULTS,...(SAVED||{})}), live:!!BARN.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
@@ -343,7 +345,7 @@ class Component extends DCLogic {
   // الإعدادات بالشكل اللي يقراه اللوبي وشاشة اللعب (barn-settings)
   barnValues(v){ const n=2+(+v.teams||0);
     return { teams:TEAM_DEF.slice(0,n).map(t=>({ L:t.L, color:t.c, name:String(v['name'+t.L]||'').trim()||('فريق '+t.L), kw:String(v['kw'+t.L]||'').trim() })),
-      minutes:[2,3,4,5][+v.dur]||3, max:Math.max(4,Math.min(200,parseInt(v.max)||200)), who:+v.who===1?'followers':'all', gifts:!!v.gifts,
+      minutes:[3,4,5][+v.dur]||3, max:Math.max(4,Math.min(200,parseInt(v.max)||200)), who:+v.who===1?'followers':'all', gifts:!!v.gifts,
       giftIds:Object.fromEntries(ABILITIES.map(a=>[a.key.slice(1).toLowerCase(),v[a.key]||a.default])), raw:v }; }
 
   buildFx(){
