@@ -379,19 +379,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // {text, font, style, anim, size, avatar, avatarPos, namePos}. المفاتيح نفسها بـ
     // backend/collectibles/collectibles-service.js (ENTRANCE_NAME_*) — أي إضافة هنا تنضاف هناك.
     // اللي ما خصّص ياخذ الشكل الافتراضي لدخوليته (MODEL_LOOK + MODEL_ANIM)، والباقي من NAME_DEFAULT.
+    // كل خط = خط إنجليزي + خط عربي بنفس الروح. الإنجليزي أول بالـstack وما فيه حروف عربية،
+    // فالمتصفح ياخذ الحروف الإنجليزية منه والعربية من الخط الثاني.
     var NAME_FONTS = {
-        cairo: { label: 'كايرو', family: 'Cairo', google: 'Cairo:wght@900', w: 900 },
-        tajawal: { label: 'تجوال', family: 'Tajawal', google: 'Tajawal:wght@900', w: 900 },
-        changa: { label: 'تشانجا', family: 'Changa', google: 'Changa:wght@800', w: 800 },
-        lalezar: { label: 'لاله‌زار', family: 'Lalezar', google: 'Lalezar', w: 400 },
-        rakkas: { label: 'رقّاص', family: 'Rakkas', google: 'Rakkas', w: 400 },
-        lemonada: { label: 'ليمونادة', family: 'Lemonada', google: 'Lemonada:wght@700', w: 700 },
-        marhey: { label: 'مرحي', family: 'Marhey', google: 'Marhey:wght@700', w: 700 },
-        reem: { label: 'ريم كوفي', family: 'Reem Kufi', google: 'Reem+Kufi:wght@700', w: 700 },
-        messiri: { label: 'المسيري', family: 'El Messiri', google: 'El+Messiri:wght@700', w: 700 },
-        amiri: { label: 'أميري', family: 'Amiri', google: 'Amiri:wght@700', w: 700 },
-        ruqaa: { label: 'رقعة', family: 'Aref Ruqaa', google: 'Aref+Ruqaa:wght@700', w: 700 },
-        diwany: { label: 'ديواني', family: 'AGP Diwany', local: 'assets/fonts/diwany-thuluth.ttf', w: 400 }
+        heavy: { label: 'عريض حديث', css: "'Outfit','Alexandria'", g: ['Outfit:wght@800', 'Alexandria:wght@800'], w: 800 },
+        round: { label: 'دائري', css: "'Fredoka','Baloo Bhaijaan 2'", g: ['Fredoka:wght@700', 'Baloo+Bhaijaan+2:wght@800'], w: 800 },
+        block: { label: 'بلوك', css: "'Bungee','Lemonada'", g: ['Bungee', 'Lemonada:wght@700'], w: 700 },
+        kufi: { label: 'كوفي', css: "'Russo One','Noto Kufi Arabic'", g: ['Russo+One', 'Noto+Kufi+Arabic:wght@900'], w: 900 },
+        sport: { label: 'رياضي', css: "'Kanit','Changa'", g: ['Kanit:ital,wght@1,900', 'Changa:wght@800'], w: 800 },
+        poster: { label: 'بوستر', css: "'Bebas Neue','Lalezar'", g: ['Bebas+Neue', 'Lalezar'], w: 400 },
+        fun: { label: 'مرح', css: "'Righteous','Marhey'", g: ['Righteous', 'Marhey:wght@700'], w: 700 },
+        tech: { label: 'تقني', css: "'Orbitron','Handjet'", g: ['Orbitron:wght@800', 'Handjet:wght@700'], w: 700 },
+        modern: { label: 'نظيف', css: "'Comfortaa','Readex Pro'", g: ['Comfortaa:wght@700', 'Readex+Pro:wght@600'], w: 600 },
+        thin: { label: 'رفيع أنيق', css: "'Cormorant Garamond','IBM Plex Sans Arabic'", g: ['Cormorant+Garamond:ital,wght@1,600', 'IBM+Plex+Sans+Arabic:wght@300'], w: 300 },
+        hand: { label: 'خط يد', css: "'Caveat','Playpen Sans Arabic'", g: ['Caveat:wght@700', 'Playpen+Sans+Arabic:wght@700'], w: 700 },
+        deco: { label: 'مزخرف', css: "'Monoton','Reem Kufi Fun'", g: ['Monoton', 'Reem+Kufi+Fun:wght@700'], w: 700 },
+        ruqaa: { label: 'رقعة', css: "'Cinzel','Aref Ruqaa'", g: ['Cinzel:wght@700', 'Aref+Ruqaa:wght@700'], w: 700 },
+        nastaliq: { label: 'نستعليق', css: "'Great Vibes','Noto Nastaliq Urdu'", g: ['Great+Vibes', 'Noto+Nastaliq+Urdu:wght@700'], w: 700 }
     };
     // طريقة الكتابة (شكل النص) — كلها تاخذ لون الدخولية المختار.
     var NAME_STYLES = {
@@ -409,12 +413,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var NAME_AV_POS = { top: 'فوق الاسم', right: 'يمين الاسم', left: 'يسار الاسم', bottom: 'تحت الاسم' };
     var NAME_POS = { up: 'فوق', center: 'بالوسط', down: 'تحت' };
     var NAME_SIZE_MIN = 60, NAME_SIZE_MAX = 160, NAME_TEXT_MAX = 16;
-    var NAME_DEFAULT = { text: '', font: 'cairo', style: 'glow', anim: '', size: 100, avatar: true, avatarPos: 'top', namePos: 'center' };
+    var NAME_DEFAULT = { text: '', font: 'heavy', style: 'glow', anim: '', size: 100, avatar: true, avatarPos: 'top', namePos: 'center' };
     // الشكل الافتراضي لكل دخولية (للي ما اختار) — يناسب طابعها
     var MODEL_ANIM = { nitro: 'slide', royal: 'fade', princess: 'fade', storm: 'glitch', notes: 'burst' };
     var MODEL_LOOK = {
-        nitro: { font: 'lalezar', style: 'extrude' }, royal: { font: 'ruqaa', style: 'metal' }, princess: { font: 'marhey', style: 'shine' },
-        storm: { font: 'changa', style: 'neon' }, notes: { font: 'lemonada', style: 'plate' }
+        nitro: { font: 'sport', style: 'extrude' }, royal: { font: 'ruqaa', style: 'metal' }, princess: { font: 'round', style: 'shine' },
+        storm: { font: 'tech', style: 'neon' }, notes: { font: 'block', style: 'plate' }
     };
     var MODEL_REVEAL = { nitro: .45, royal: .75, princess: .7, storm: .42, notes: .45 };   // متى يبان الاسم بكل دخولية
 
@@ -444,24 +448,27 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (!_fontState[key]) {
             if (f.local) {
                 var st = document.createElement('style');
-                st.textContent = '@font-face{font-family:"' + f.family + '";src:url("' + ROOT + f.local + '");font-display:swap;}';
+                st.textContent = '@font-face{font-family:"' + f.local.family + '";src:url("' + ROOT + f.local.src + '");font-display:swap;}';
                 document.head.appendChild(st);
-            } else {
+            }
+            f.g.forEach(function (g) {
+                if (_fontState['g:' + g]) return;
+                _fontState['g:' + g] = true;
                 var link = document.createElement('link');
                 link.rel = 'stylesheet';
-                link.href = 'https://fonts.googleapis.com/css2?family=' + f.google + '&display=swap';
+                link.href = 'https://fonts.googleapis.com/css2?family=' + g + '&display=swap';
                 document.head.appendChild(link);
-            }
+            });
             _fontState[key] = true;
         }
         if (!document.fonts || !document.fonts.load) return Promise.resolve();
-        var spec = f.w + ' 120px "' + f.family + '"';
+        var spec = f.w + ' 120px ' + f.css;
         var tries = 0;
         // الـlink يحتاج وقت قبل ما يعرف المتصفح الخط، فنعيد المحاولة كم مرة
         return new Promise(function (resolve) {
             (function attempt() {
-                document.fonts.load(spec, sample || 'اسم').then(function (list) {
-                    if ((list && list.length) || ++tries > 12) resolve(); else setTimeout(attempt, 120);
+                document.fonts.load(spec, (sample || '') + 'اسم Name').then(function (list) {
+                    if ((list && list.length >= Math.min(2, f.g.length + (f.local ? 1 : 0))) || ++tries > 15) resolve(); else setTimeout(attempt, 120);
                 }, function () { resolve(); });
             }());
         });
@@ -493,7 +500,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var copies = ns.anim === 'split' ? span + span.replace('agp-nb-t"', 'agp-nb-t agp-nb-h2"') : span;
         return '<div class="agp-nb agp-nb-av-' + ns.avatarPos + ' agp-nb-pos-' + ns.namePos + '" style="--g:' + glow + ';--gl:' + gl + ';--gd:' + gd + ';--sz:' + (ns.size / 100) + '">' +
             av +
-            '<div class="agp-nb-nm agp-ns-' + ns.style + (ns.anim === 'split' ? ' agp-nb-split' : '') + '" style="font-family:\'' + f.family + '\',Cairo,sans-serif;font-weight:' + f.w + (sh ? ';--sh:' + sh : '') + '">' +
+            '<div class="agp-nb-nm agp-ns-' + ns.style + (ns.anim === 'split' ? ' agp-nb-split' : '') + '" style="font-family:' + f.css.replace(/'/g, '&#39;') + ',Cairo,sans-serif;font-weight:' + f.w + (sh ? ';--sh:' + sh : '') + '">' +
             copies + (ns.anim === 'write' ? '<i class="agp-nb-pen"></i>' : '') + '</div>' +
             '<div class="agp-nb-ring"></div></div>';
     }
@@ -507,7 +514,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         '.agp-nb-av{flex:none;width:calc(150px * min(max(var(--sz),.8),1.25));height:calc(150px * min(max(var(--sz),.8),1.25));border-radius:50%;padding:5px;',
         'background:linear-gradient(160deg,#fff,rgb(var(--gl)) 35%,rgb(var(--g)) 65%,rgb(var(--gd)));box-shadow:0 0 30px rgba(var(--g),.75),0 10px 30px rgba(0,0,0,.6);}',
         '.agp-nb-av img,.agp-nb-av i{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#1c1530;color:#fff;font:900 64px Cairo,sans-serif;font-style:normal;}',
-        '.agp-nb-nm{position:relative;max-width:1220px;}',
+        '.agp-nb-nm{position:relative;max-width:1220px;font-synthesis:none;}',
         '.agp-nb-t{display:block;white-space:nowrap;font-size:calc(150px * var(--sz));line-height:1.45;padding:0 .14em;color:#fff;text-align:center;}',
         '.agp-nb-split .agp-nb-t{clip-path:inset(0 0 50% 0);}.agp-nb-split .agp-nb-h2{position:absolute;inset:0;clip-path:inset(50% 0 0 0);}',
         '.agp-nb-pen{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;box-shadow:0 0 18px #fff,0 0 40px rgb(var(--g)),0 0 80px rgb(var(--g));opacity:0;}',
@@ -979,7 +986,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         nameOptions: function () {
             var list = function (o, f) { return Object.keys(o).map(function (k) { return f(k, o[k]); }); };
             return {
-                fonts: list(NAME_FONTS, function (k, v) { return { key: k, label: v.label, family: v.family, weight: v.w }; }),
+                fonts: list(NAME_FONTS, function (k, v) { return { key: k, label: v.label, family: v.css, weight: v.w }; }),
                 styles: list(NAME_STYLES, function (k, v) { return { key: k, label: v }; }),
                 anims: list(NAME_ANIMS, function (k, v) { return { key: k, label: v.label }; }),
                 avatarPos: list(NAME_AV_POS, function (k, v) { return { key: k, label: v }; }),

@@ -1220,7 +1220,7 @@
     // الخطوط: كل خط بشكله
     opts.fonts.forEach(function (ft) { EN.loadNameFont(ft.key); });
     var fonts = chips(opts.fonts, 'font', 'الخط', function (ft) {
-      return [h('b', { style: "font-family:'" + ft.family + "',Cairo,sans-serif;font-weight:" + ft.weight + ';font-size:1.15em', text: ft.label })];
+      return [h('b', { style: "font-family:" + ft.family + ",Cairo,sans-serif;font-synthesis:none;font-weight:" + ft.weight + ';font-size:1.15em', text: ft.label })];
     });
     var styles = chips(opts.styles, 'style', 'طريقة الكتابة');
     var anims = chips(opts.anims, 'anim', 'طريقة الظهور');

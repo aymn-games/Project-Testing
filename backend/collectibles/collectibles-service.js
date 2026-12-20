@@ -476,7 +476,7 @@ function cleanEntranceText(text) {
 }
 /* شكل اسم اللاعب بالدخولية (الاسم يطلع بدل الإطار). نفس المفاتيح بـjs/agp-entrance.js
  * (NAME_FONTS / NAME_STYLES / NAME_ANIMS / NAME_AV_POS / NAME_POS) — أي إضافة تنضاف بالمكانين. */
-var ENTRANCE_NAME_FONTS = ['cairo', 'tajawal', 'changa', 'lalezar', 'rakkas', 'lemonada', 'marhey', 'reem', 'messiri', 'amiri', 'ruqaa', 'diwany'];
+var ENTRANCE_NAME_FONTS = ['heavy', 'round', 'block', 'kufi', 'sport', 'poster', 'fun', 'tech', 'modern', 'thin', 'hand', 'deco', 'ruqaa', 'nastaliq'];
 var ENTRANCE_NAME_STYLES = ['glow', 'neon', 'metal', 'outline', 'extrude', 'shine', 'glitch', 'long', 'plate', 'comic', 'emboss', 'glass'];
 var ENTRANCE_NAME_ANIMS = ['burst', 'drop', 'slide', 'fade', 'bounce', 'write', 'flip', 'slam', 'split', 'glitch'];
 var ENTRANCE_NAME_AV_POS = ['top', 'right', 'left', 'bottom'];

@@ -19,16 +19,16 @@ test('شكل اسم الدخولية: ينحفظ، والغلط ينرفض، وn
         assert.equal(svc.getEntrance(id).name_style, null);
         assert.equal(svc.getEquippedEntranceForVerifiedTikTok(tag).nameStyle, null);
 
-        var r = svc.updateEntranceSettings(id, { nameStyle: { text: 'فهد', font: 'ruqaa', style: 'neon', anim: 'slam', size: 130, avatar: false, avatarPos: 'left', namePos: 'up' } });
+        var r = svc.updateEntranceSettings(id, { nameStyle: { text: 'فهد', font: 'nastaliq', style: 'neon', anim: 'slam', size: 130, avatar: false, avatarPos: 'left', namePos: 'up' } });
         assert.equal(r.success, true);
-        assert.deepEqual(r.entrance.name_style, { text: 'فهد', font: 'ruqaa', style: 'neon', anim: 'slam', avatarPos: 'left', namePos: 'up', size: 130, avatar: false });
+        assert.deepEqual(r.entrance.name_style, { text: 'فهد', font: 'nastaliq', style: 'neon', anim: 'slam', avatarPos: 'left', namePos: 'up', size: 130, avatar: false });
         // يوصل مع الدخولية للبث
         assert.equal(svc.getEquippedEntranceForVerifiedTikTok(tag).nameStyle.style, 'neon');
 
         // تعديل حقل واحد يحافظ على الباقي، والحجم ينحصر بين 60 و160
         var r2 = svc.updateEntranceSettings(id, { nameStyle: { size: 999 } });
         assert.equal(r2.entrance.name_style.size, 160);
-        assert.equal(r2.entrance.name_style.font, 'ruqaa');
+        assert.equal(r2.entrance.name_style.font, 'nastaliq');
         assert.equal(r2.entrance.name_style.text, 'فهد');
 
         // القيم الغلط تنرفض والمحفوظ يبقى
