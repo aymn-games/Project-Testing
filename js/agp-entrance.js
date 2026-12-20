@@ -54,11 +54,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         royal:    { gold: 45, silver: 'silver', rose: 18 },
         princess: { pink: 328, purple: 282, sky: 200 },
         storm:    { white: null, blue: 215, purple: 270, red: 0 },
-        notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 }
+        notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 },
+        silk:     { pearl: 'pearl', blush: 338, lilac: 272, sky: 200 },
+        crystal:  { ice: 'silver', sky: 200, lilac: 272, blush: 338 },
+        stardust: { ice: 'silver', sky: 200, blush: 338, lilac: 272, mint: 160 },
+        velvet:   { midnight: 220, lilac: 272, blush: 338, ice: 'silver' }
     };
     var GLOW = {
         blue: '110,180,255', red: '255,95,95', green: '90,230,150', purple: '185,125,255', gold: '255,205,110', silver: '220,228,240',
-        rose: '255,170,150', pink: '255,140,205', sky: '130,200,255', white: '200,215,255'
+        rose: '255,170,150', pink: '255,140,205', sky: '130,200,255', white: '200,215,255',
+        pearl: '255,232,240', blush: '255,170,205', lilac: '205,175,255', ice: '215,235,255', mint: '150,240,210', midnight: '150,185,255'
     };
     var MODELS = {
         nitro: {
@@ -99,6 +104,41 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 { n: 'strike2', lite: 1, z: 'back', t0: 1.2, t1: 2.7, fi: .2, fo: .4, op: .95, hue: null, tint: true, base: 'saturate(.6)' },
                 { n: 'strike1', lite: 1, z: 'back', t0: 2.8, t1: 3.95, fi: .05, fo: .3, op: 1, hue: null, tint: true, base: 'saturate(.6) brightness(1.1)' },
                 { n: 'smoke', z: 'front', t0: .5, t1: 3.85, fi: .5, fo: .4, op: .35, hue: null, tint: true }
+            ]
+        },
+        // ---- الدخوليات الفخمة الهادئة: مقاطع حقيقية من الدخوليات الثانية (dir) + لمسات مرسومة بالكود
+        // على لوحتين بنص الدقة (cv: ورا الاسم وقدّامه)، بدون صوت. FX[key] يرسمها.
+        silk: {   // الحرير: دخان أبيض ناعم وأشرطة حرير تنساب ببطء، والاسم يطلع من وسطها
+            tag: 'دخول الحرير', cv: true, reveal: 1.05, dim: 'radial-gradient(ellipse at 50% 45%, rgba(18,10,20,.75), rgba(3,2,5,.97) 72%)',
+            layers: [
+                { n: 'smoke', dir: 'princess', lite: 1, z: 'back', t0: 0, t1: 3.95, fi: .9, fo: .5, op: .26, hue: null, tint: true, tintSat: 1.4, s: function (t) { return 1.3 + .05 * t; } },
+                { n: 'light', dir: 'princess', z: 'back', t0: .3, t1: 3.9, fi: .9, fo: .5, op: .22, hue: null, tint: true, tintSat: 1.6 },
+                { n: 'sparkles', dir: 'princess', z: 'front', t0: 1.2, t1: 3.85, fi: .7, fo: .45, op: .35, hue: 328, base: 'saturate(.6)' }
+            ]
+        },
+        crystal: {   // الكريستال: غبار ألماس، تسربات ضوء بألوان الطيف، ولمعات ألماس على الاسم
+            tag: 'دخول الكريستال', cv: true, reveal: .95, dim: 'radial-gradient(ellipse at 50% 45%, rgba(10,14,22,.5), rgba(2,3,6,.95) 72%)',
+            layers: [
+                { n: 'glitter', dir: 'royal', lite: 1, z: 'back', t0: .1, t1: 3.9, fi: .8, fo: .45, op: .45, hue: 45, base: 'saturate(.3)', sat: .6 },
+                { n: 'light', dir: 'princess', z: 'back', t0: .5, t1: 3.9, fi: .8, fo: .5, op: .3, hue: null, tint: true, tintSat: 1.3 },
+                { n: 'sparkles', dir: 'royal', lite: 1, z: 'front', t0: .9, t1: 3.85, fi: .5, fo: .4, op: .55, hue: 30, base: 'saturate(.25)', sat: .6, br: 1.2 },
+                { n: 'flare', dir: 'royal', z: 'front', t0: .85, t1: 2.2, fi: .2, fo: .6, op: .45, hue: null, tint: true, tintSat: 1.2, base: 'grayscale(1) brightness(1.2)' }
+            ]
+        },
+        stardust: {   // الغبار المضيء: ذرات نور تطفو وتتجمّع شوي شوي لين تصير اسمك
+            tag: 'دخول النور', cv: true, reveal: 1.15, dim: 'radial-gradient(ellipse at 50% 45%, rgba(6,8,18,.55), rgba(1,2,6,.96) 72%)',
+            layers: [
+                { n: 'particles', dir: 'nitro', lite: 1, z: 'back', t0: 0, t1: 3.9, fi: .6, fo: .5, op: .55, hue: 210, base: 'saturate(.5)', sat: .8 },
+                { n: 'beam', dir: 'royal', z: 'back', t0: .9, t1: 3.9, fi: .9, fo: .45, op: .28, hue: 45, base: 'saturate(.35)', sat: .8 },
+                { n: 'rain', dir: 'royal', z: 'back', t0: 1.1, t1: 3.9, fi: .7, fo: .45, op: .25, hue: 45, base: 'saturate(.4)', sat: .8 }
+            ]
+        },
+        velvet: {   // الليل المخملي: سماء كحلية بنجوم تلمع، أضواء بعيدة، وشهاب يمر
+            tag: 'دخول الليل', cv: true, reveal: .85, dim: 'radial-gradient(ellipse at 50% 35%, rgba(10,16,40,.7), rgba(1,2,8,.97) 75%)',
+            layers: [
+                { n: 'particles', dir: 'nitro', lite: 1, z: 'back', t0: 0, t1: 3.95, fi: .9, fo: .5, op: .35, hue: 210, base: 'saturate(.6)', sat: .9, s: function (t) { return 1.2 + .03 * t; } },
+                { n: 'smoke', dir: 'nitro', z: 'back', t0: .2, t1: 3.9, fi: .9, fo: .5, op: .14, hue: null, tint: true, tintSat: 1.2, base: 'brightness(.8)' },
+                { n: 'sparkles', dir: 'princess', z: 'front', t0: 1.0, t1: 3.85, fi: .6, fo: .4, op: .3, hue: 328, base: 'saturate(.5)' }
             ]
         },
         notes: {
@@ -176,8 +216,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var parts = [];
         if (L.base) parts.push(L.base);
         if (target === 'silver') { parts.push('grayscale(1) brightness(1.15)'); return parts.join(' '); }
+        if (target === 'pearl') { parts.push('grayscale(1) sepia(.25) hue-rotate(-45deg) saturate(1.3) brightness(1.12)'); return parts.join(' '); }
         if (L.hue === null || L.hue === undefined) {
-            if (L.tint && target !== null && target !== undefined) parts.push('sepia(1) saturate(3.5) hue-rotate(' + (target - 38) + 'deg)');
+            if (L.tint && target !== null && target !== undefined) parts.push('sepia(1) saturate(' + (L.tintSat || 3.5) + ') hue-rotate(' + (target - 38) + 'deg)');
             return parts.join(' ') || 'none';
         }
         if (target !== null && target !== undefined) parts.push('hue-rotate(' + (target - L.hue) + 'deg)');
@@ -219,6 +260,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-flash{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;}',
             '.agp-ent-trail{position:absolute;inset:0;}',
             '.agp-ent-notecv{position:absolute;left:0;top:0;width:1280px;height:720px;}',
+            '.agp-ent-cvb,.agp-ent-cvf{position:absolute;left:0;top:0;width:1280px;height:720px;mix-blend-mode:screen;pointer-events:none;}',
+            '.agp-ent-silk .agp-ent-cvb{filter:blur(1.2px);}',
             '.agp-ent-glow{position:absolute;inset:-10%;opacity:0;}',
             '.agp-ent-spark{position:absolute;left:0;top:0;width:1280px;height:720px;mix-blend-mode:screen;}',
             '.agp-ent-bfs{position:absolute;inset:0;}',
@@ -416,12 +459,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var NAME_SIZE_MIN = 60, NAME_SIZE_MAX = 160, NAME_TEXT_MAX = 16;
     var NAME_DEFAULT = { text: '', font: 'heavy', style: 'glow', anim: '', size: 100, avatar: true, avatarPos: 'top', namePos: 'center' };
     // الشكل الافتراضي لكل دخولية (للي ما اختار) — يناسب طابعها
-    var MODEL_ANIM = { nitro: 'slide', royal: 'fade', princess: 'fade', storm: 'glitch', notes: 'burst' };
+    var MODEL_ANIM = { nitro: 'slide', royal: 'fade', princess: 'fade', storm: 'glitch', notes: 'burst', silk: 'fade', crystal: 'slide', stardust: 'fade', velvet: 'fade' };
     var MODEL_LOOK = {
         nitro: { font: 'sport', style: 'extrude' }, royal: { font: 'ruqaa', style: 'metal' }, princess: { font: 'round', style: 'shine' },
-        storm: { font: 'tech', style: 'neon' }, notes: { font: 'block', style: 'plate' }
+        storm: { font: 'tech', style: 'neon' }, notes: { font: 'block', style: 'plate' },
+        silk: { font: 'nastaliq', style: 'glow' }, crystal: { font: 'modern', style: 'shine' }, stardust: { font: 'heavy', style: 'glow' }, velvet: { font: 'ruqaa', style: 'metal' }
     };
-    var MODEL_REVEAL = { nitro: .45, royal: .75, princess: .7, storm: .42, notes: .45 };   // متى يبان الاسم بكل دخولية
+    var MODEL_REVEAL = { nitro: .45, royal: .75, princess: .7, storm: .42, notes: .45, silk: 1.05, crystal: .95, stardust: 1.15, velvet: .85 };   // متى يبان الاسم بكل دخولية
 
     function pick(v, set, def) { return Object.prototype.hasOwnProperty.call(set, v) ? v : def; }
     /** تخصيص الاسم بعد التحقق (أي قيمة غلط ترجع للافتراضي). */
@@ -868,7 +912,147 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function shake(o, t, amp) { o.world.style.transform = amp > .3 ? 'translate(' + ((hash(t * 997) - .5) * amp * 2) + 'px,' + ((hash(t * 991 + 7) - .5) * amp * 2) + 'px)' : 'none'; }
     function flash(o, op, rgb) { o.flash.style.opacity = op; o.flash.style.background = 'radial-gradient(circle at 50% 42%, rgba(255,255,255,1), rgba(' + rgb + ',.5) 35%, transparent 70%)'; }
 
+    // ---------------------------------------------------------------- الدخوليات الفخمة: رسم اللوحتين (640×360)
+    function spriteOf(o) {   // نقطة نور ناعمة بلون الدخولية، ترتسم مرة وحدة وتنسخ
+        if (o._spr) return o._spr;
+        var c = document.createElement('canvas'); c.width = c.height = 32;
+        var g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.22, 'rgba(' + o.glow + ',.75)'); gr.addColorStop(1, 'rgba(' + o.glow + ',0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+        return (o._spr = c);
+    }
+    function lighten(rgb, k) { return rgbArr(rgb).map(function (v) { return Math.round(v + (255 - v) * k); }).join(','); }
+    function glint(g, x, y, r, a, rot, disp) {   // لمعة ألماس: هالة + نجمة رباعية، ومع disp تفرّق ألوان خفيف
+        if (a <= 0) return;
+        var b = g.createRadialGradient(x, y, 0, x, y, r);
+        b.addColorStop(0, 'rgba(255,255,255,' + a + ')'); b.addColorStop(.18, 'rgba(235,245,255,' + (.45 * a) + ')'); b.addColorStop(1, 'rgba(200,220,255,0)');
+        g.fillStyle = b; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+        g.save(); g.translate(x, y); g.rotate(rot);
+        var rays = disp ? [[0, '255,255,255', 1], [1.1, '255,120,150', .45], [-1.1, '120,170,255', .45]] : [[0, '255,255,255', 1]];
+        for (var k = 0; k < 2; k++) {
+            if (k) g.rotate(Math.PI / 2);
+            var len = r * (k ? 1.5 : 2.4);
+            for (var d = 0; d < rays.length; d++) {
+                var ln = g.createLinearGradient(-len, 0, len, 0), c = rays[d][1], al = a * rays[d][2];
+                ln.addColorStop(0, 'rgba(' + c + ',0)'); ln.addColorStop(.5, 'rgba(' + c + ',' + al + ')'); ln.addColorStop(1, 'rgba(' + c + ',0)');
+                g.fillStyle = ln; g.fillRect(-len, rays[d][0] - .6, 2 * len, 1.2);
+            }
+        }
+        g.restore();
+    }
+    function seeded(o, n, make) { if (!o._pts) { o._pts = []; for (var i = 0; i < n; i++) o._pts.push(make(i)); } return o._pts; }
+    var FX = {
+        silk: function (o, t) {
+            var g = o.cb, hot = lighten(o.glow, .6), out = 1 - seg(t, 3.35, 3.9);
+            g.clearRect(0, 0, 640, 360); g.globalCompositeOperation = 'lighter';
+            var RB = [[215, 30, .010, .7, 0, 70], [262, 22, .013, .55, 2.1, 46], [150, 34, .008, .9, 4.2, 40]];
+            for (var r = 0; r < RB.length; r++) {
+                var B = RB[r], pr = easeInOut(seg(t, .05 + r * .18, 1.5 + r * .18)), x0 = 660 - pr * 720, a = .95 * out * seg(t, .05 + r * .18, .4 + r * .18);
+                if (a <= 0) continue;
+                for (var j = 0; j <= 26; j++) {   // خيوط كثيرة متقاربة = قماش، ولمعة الحرير بالنص وعند الالتواء
+                    var f = j / 26, sheen = Math.pow(Math.sin(Math.PI * f), 3);
+                    g.strokeStyle = 'rgba(' + (j === 13 ? '255,255,255' : hot) + ',' + (a * (.025 + .085 * sheen + (j === 13 ? .05 : 0))) + ')';
+                    g.lineWidth = 2.4;
+                    g.beginPath();
+                    for (var x = 660; x >= x0; x -= 10) {
+                        var y = B[0] + B[1] * Math.sin(x * B[2] + t * B[3] + B[4]) + (f - .5) * B[5] * Math.cos(x * .008 + t * .8 + B[4] * 2);
+                        if (x === 660) g.moveTo(x, y); else g.lineTo(x, y);
+                    }
+                    g.stroke();
+                }
+            }
+            g.globalCompositeOperation = 'source-over';
+        },
+        crystal: function (o, t) {
+            var g = o.cb, out = 1 - seg(t, 3.35, 3.9);
+            g.clearRect(0, 0, 640, 360); g.globalCompositeOperation = 'lighter';
+            // تسربات ضوء بألوان الطيف (منشور) تمر مايلة ببطء
+            for (var k = 0; k < 2; k++) {
+                var cx = -160 + 960 * easeInOut(seg(t, .15 + k * .9, 2.6 + k * .9)), a = .11 * out * (k ? .8 : 1);
+                if (cx < -150 || cx > 790) continue;
+                g.save(); g.translate(cx, 180); g.rotate(-.42);
+                var lg = g.createLinearGradient(-80, 0, 80, 0);
+                [[0, '255,255,255', 0], [.18, '255,90,110', a], [.34, '255,210,90', a], [.5, '120,255,170', a], [.66, '90,170,255', a], [.82, '185,120,255', a], [1, '255,255,255', 0]]
+                    .forEach(function (s2) { lg.addColorStop(s2[0], 'rgba(' + s2[1] + ',' + s2[2] + ')'); });
+                g.fillStyle = lg; g.fillRect(-80, -420, 160, 840); g.restore();
+            }
+            // لمعات ألماس على الاسم وحوله، وحدة ورا الثانية
+            var f = o.cf; f.clearRect(0, 0, 640, 360); f.globalCompositeOperation = 'lighter';
+            var P = seeded(o, 16, function (i) { return { x: 150 + hash(i * 3.7 + 1) * 340, y: 120 + hash(i * 5.1 + 2) * 120, r: 10 + hash(i * 2.3 + 3) * 14, t: .95 + i * .16 + hash(i + 9) * .1 }; });
+            for (var i = 0; i < P.length; i++) {
+                var u = seg(t, P[i].t, P[i].t + .6);
+                if (u > 0 && u < 1) glint(f, P[i].x, P[i].y, P[i].r, Math.pow(Math.sin(Math.PI * u), 2) * out, u * .8, true);
+            }
+            glint(f, 320, 170, 60 * bump(t, 1.0, .12) + 1, .9 * bump(t, 1.0, .12), .3, true);   // ومضة كبيرة لما يظهر
+            g.globalCompositeOperation = 'source-over'; f.globalCompositeOperation = 'source-over';
+        },
+        stardust: function (o, t) {
+            var g = o.cb, spr = spriteOf(o), out = 1 - seg(t, 3.35, 3.9), N = o.tier === 'full' ? 260 : 150;
+            g.clearRect(0, 0, 640, 360); g.globalCompositeOperation = 'lighter';
+            var P = seeded(o, N, function (i) {
+                var u = hash(i * 1.7 + 1), v = hash(i * 2.9 + 2);
+                return { sx: -40 + u * 720, sy: -40 + v * 440, tx: 140 + hash(i * 3.3 + 3) * 360, ty: 190 + (hash(i * 4.4 + 4) + hash(i * 6.1 + 5) - 1) * 48,
+                         d: hash(i * 5.5 + 6) * .4, s: .35 + hash(i * 7.3 + 7) * .9, ph: hash(i * 8.1 + 8) * 6.28, dir: hash(i + 11) > .5 ? 1 : -1, life: 1 + hash(i * 9.7 + 9) * 2.2 };
+            });
+            for (var i = 0; i < P.length; i++) {
+                var p = P[i], k = easeInOut(seg(t, .1 + p.d, .95 + p.d)), sw = Math.sin(Math.PI * k) * 55 * p.dir;
+                var dx = p.tx - p.sx, dy = p.ty - p.sy, L = Math.sqrt(dx * dx + dy * dy) || 1;
+                var x = p.sx + dx * k - dy / L * sw, y = p.sy + dy * k + dx / L * sw;
+                var after = t - 1.15;
+                if (after > 0) { x += Math.cos(p.ph) * after * 22; y += Math.sin(p.ph) * after * 14 - after * 6; }
+                var a = seg(t, p.d, p.d + .35) * (after > 0 ? 1 - .85 * seg(after, 0, p.life) : 1) * (.65 + .35 * Math.sin(t * 7 + p.ph)) * out;
+                if (a <= .01) continue;
+                var sz = 9 * p.s * (1 + .6 * bump(t, 1.12, .1));
+                g.globalAlpha = a; g.drawImage(spr, x - sz / 2, y - sz / 2, sz, sz);
+            }
+            g.globalAlpha = 1;
+            var bl = bump(t, 1.12, .14);   // توهّج لما تكتمل
+            if (bl > .02) { var gr = g.createRadialGradient(320, 190, 0, 320, 190, 260); gr.addColorStop(0, 'rgba(' + lighten(o.glow, .5) + ',' + (.35 * bl) + ')'); gr.addColorStop(1, 'rgba(' + o.glow + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 640, 360); }
+            g.globalCompositeOperation = 'source-over';
+        },
+        velvet: function (o, t) {
+            var g = o.cb, spr = spriteOf(o), out = 1 - seg(t, 3.35, 3.9);
+            g.clearRect(0, 0, 640, 360); g.globalCompositeOperation = 'lighter';
+            // هالة قمر خفيفة فوق يمين
+            var mg = g.createRadialGradient(540, 40, 0, 540, 40, 170);
+            mg.addColorStop(0, 'rgba(' + lighten(o.glow, .6) + ',' + (.16 * seg(t, 0, .8) * out) + ')'); mg.addColorStop(1, 'rgba(' + o.glow + ',0)');
+            g.fillStyle = mg; g.fillRect(340, 0, 300, 220);
+            var S = seeded(o, 170, function (i) { return { x: hash(i * 1.3 + 1) * 660, y: hash(i * 2.1 + 2) * 300, z: .3 + hash(i * 3.1 + 3) * .7, ph: hash(i * 4.7 + 4) * 6.28, sp: 1.5 + hash(i * 5.9 + 5) * 4 }; });
+            for (var i = 0; i < S.length; i++) {
+                var st = S[i], a = seg(t, .05 + st.z * .4, .6 + st.z * .4) * out * (.35 + .65 * Math.pow(.5 + .5 * Math.sin(t * st.sp + st.ph), 2)) * st.z;
+                var sz = 2 + 7 * st.z * st.z, x = st.x - t * 4 * st.z;
+                g.globalAlpha = a; g.drawImage(spr, x - sz / 2, st.y - sz / 2, sz, sz);
+            }
+            g.globalAlpha = 1;
+            // شهابين: واحد قبل الاسم وواحد بعده
+            [[.45, 620, 20, 250, 130], [2.3, 560, 60, 330, 120]].forEach(function (M) {
+                var u = seg(t, M[0], M[0] + .75);
+                if (u <= 0 || u >= 1) return;
+                var e = cubicOut(u), hx = M[1] + (M[3] - M[1]) * e, hy = M[2] + (M[4] - M[2]) * e;
+                var ang = Math.atan2(M[4] - M[2], M[3] - M[1]), tl = 120 * Math.sin(Math.PI * Math.min(1, u * 1.4)), a = Math.sin(Math.PI * u) * out;
+                var tx = hx - Math.cos(ang) * tl, ty = hy - Math.sin(ang) * tl, ln = g.createLinearGradient(hx, hy, tx, ty);
+                ln.addColorStop(0, 'rgba(255,255,255,' + a + ')'); ln.addColorStop(.3, 'rgba(' + lighten(o.glow, .4) + ',' + (.5 * a) + ')'); ln.addColorStop(1, 'rgba(' + o.glow + ',0)');
+                g.strokeStyle = ln; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
+                g.globalAlpha = a; g.drawImage(spr, hx - 9, hy - 9, 18, 18); g.globalAlpha = 1;
+            });
+            g.globalCompositeOperation = 'source-over';
+        }
+    };
+    // حركة هادئة مشتركة: الاسم يطلع بنعومة بوقت R ويبقى، والعنوان بعده
+    function gentle(o, t) {
+        var M = MODELS[o.key], R0 = M.reveal;
+        o.dim.style.opacity = seg(t, 0, .45) * (1 - seg(t, 3.55, 4));
+        if (o.cb && o.tier !== 'min') FX[o.key](o, t);
+        var ci = cubicOut(seg(t, R0, R0 + .9)), co = seg(t, 3.15, 3.55);
+        card(o, 0, (1 - ci) * 14 - co * 6, (.98 + .02 * ci) * (1 + .012 * seg(t, R0 + .9, 3.15)),
+             'blur(' + (co * 6) + 'px) drop-shadow(0 0 26px rgba(' + o.glow + ',.35))', seg(t, R0 - .05, R0 + .05) * (1 - co));
+        shake(o, t, 0);
+        flash(o, .16 * bump(t, R0 + .1, .25), o.glow);
+        title(o, t, R0 + .5, 3.05, 14);
+    }
+
     var RUN = {
+        silk: gentle, crystal: gentle, stardust: gentle, velvet: gentle,
         nitro: function (o, t) {
             o.dim.style.opacity = seg(t, 0, .3) * (1 - seg(t, 3.55, 4));
             var X = function (s) { return s < .4 ? 1500 : s < .87 ? 1500 * (1 - expoOut(seg(s, .4, .87))) : s < 3.0 ? 0 : -1700 * expoIn(seg(s, 3.0, 3.45)); };
@@ -941,11 +1125,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
             '<div class="agp-ent-back"></div>' +
             (M.notes ? '<canvas class="agp-ent-notecv"></canvas>' : '') +
+            (M.cv ? '<canvas class="agp-ent-cvb" width="640" height="360"></canvas>' : '') +
             '<div class="agp-ent-card"><div class="agp-ent-card-in agp-nb-in">' + nameHtml(player, ns, glow) + '</div></div>' +
             '<div class="agp-ent-title"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
             '<div class="agp-ent-name" style="text-shadow:0 0 24px rgba(' + glow + ',.75),0 4px 12px rgba(0,0,0,.8)">' + esc(player.name || '') + '</div>' +
             '<div class="agp-ent-msg">' + esc((player.entrance && player.entrance.entranceText) || '') + '</div></div>' +
             '<div class="agp-ent-front"></div>' +
+            (M.cv ? '<canvas class="agp-ent-cvf" width="640" height="360"></canvas>' : '') +
             (M.butterflies ? '<canvas class="agp-ent-trail" width="1280" height="720"></canvas><div class="agp-ent-bfs"></div>' : '') +
             '<div class="agp-ent-flash"></div></div></div>';
         var q = function (c) { return root.querySelector('.agp-ent-' + c); };
@@ -957,7 +1143,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             var v = document.createElement('video');
             v.className = 'agp-ent-fx'; v.muted = true; v.playsInline = true; v.preload = 'auto';
             v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-            v.innerHTML = '<source src="' + ASSETS + key + '/' + L.n + '.mp4" type="video/mp4"><source src="' + ASSETS + key + '/' + L.n + '.webm" type="video/webm">';
+            var vsrc = ASSETS + (L.dir || key) + '/' + L.n;   // dir: طبقة مستعارة من دخولية ثانية
+            v.innerHTML = '<source src="' + vsrc + '.mp4" type="video/mp4"><source src="' + vsrc + '.webm" type="video/webm">';
             v.style.filter = layerFilter(L, col.target);
             q(L.z).appendChild(v);
             o.vids.push({ L: L, v: v, started: false });
@@ -969,6 +1156,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
         }
         if (M.notes) buildNotes(o);
+        if (M.cv) { o.cb = q('cvb').getContext('2d'); o.cf = q('cvf').getContext('2d'); }
         if (tier === 'min' && !M.notes) buildMinFx(o);   // النوتات مرسومة بالكود أصلاً، ما تحتاج بديل
         // gain بالكتالوج يخفّض صوت الدخولية نفسها (نيترو نص، العاصفة أعلى أصلاً فـ35%)، وفوقه
         // مستوى الصوت من إعدادات صاحب الدخولية (entrance.volume 0–100، الافتراضي 100) — 0 = بدون صوت.
@@ -1150,6 +1338,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // Kept for js/agp-game-shell.js (the old small badges are gone; the full-screen entrance replaces them).
     AGP.playerEntrance = { syncSettled: function () {} };
 
-    AGP.log('AGP Entrance loaded (5 entrances: nitro/royal/princess/storm/notes).');
+    AGP.log('AGP Entrance loaded (9 entrances: nitro/royal/princess/storm/notes/silk/crystal/stardust/velvet).');
 
 }(window.AymanGamesPlatform));

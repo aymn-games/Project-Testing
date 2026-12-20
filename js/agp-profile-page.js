@@ -1152,11 +1152,16 @@
     royal: { name: 'ملكي', desc: 'ضوء ذهبي ولمعات — بدون صوت', art: 'radial-gradient(circle at 50% 20%,#fff2c4,#e0a93a 35%,#1a1004 80%)' },
     princess: { name: 'الأميرة', desc: 'أضواء وردية وفراشات — بدون صوت', art: 'radial-gradient(circle at 40% 40%,#ffe0f0,#ff6fb4 35%,#2a0618 80%)' },
     storm: { name: 'العاصفة', sound: true, desc: 'غيوم وصواعق حقيقية — بصوت', art: 'radial-gradient(circle at 60% 10%,#f2f5ff,#8a93a8 30%,#0b0d14 75%)' },
-    notes: { name: 'النوتات', desc: 'موجة نوتات موسيقية واسمك يدخل معها — بدون صوت', art: 'radial-gradient(circle at 35% 45%,#fff6dc,#f0bf5a 30%,#3a1a5e 62%,#0d0618 85%)' }
+    notes: { name: 'النوتات', desc: 'موجة نوتات موسيقية واسمك يدخل معها — بدون صوت', art: 'radial-gradient(circle at 35% 45%,#fff6dc,#f0bf5a 30%,#3a1a5e 62%,#0d0618 85%)' },
+    silk: { name: 'الحرير', desc: 'دخان ناعم وأشرطة حرير تنساب — بدون صوت', art: 'radial-gradient(circle at 50% 40%,#fff3f7,#c9a9b8 30%,#2a1c24 65%,#08050a 85%)' },
+    crystal: { name: 'الكريستال', desc: 'غبار ألماس ولمعات وألوان طيف — بدون صوت', art: 'radial-gradient(circle at 45% 35%,#ffffff,#bcd6f0 25%,#3b4a66 55%,#05070c 85%)' },
+    stardust: { name: 'النور', desc: 'ذرات نور تتجمّع وتصير اسمك — بدون صوت', art: 'radial-gradient(circle at 50% 50%,#ffffff,#a9c4ff 20%,#1c2550 55%,#03040a 85%)' },
+    velvet: { name: 'الليل المخملي', desc: 'سماء كحلية بنجوم وشهاب — بدون صوت', art: 'radial-gradient(circle at 70% 20%,#e6eeff,#5a74c8 25%,#101a3c 55%,#02030a 85%)' }
   };
   var ENT_COLORS = {
     blue: ['أزرق', '#3d8bff'], red: ['أحمر', '#ff4d4d'], green: ['أخضر', '#2fd47a'], purple: ['بنفسجي', '#9b6bff'], gold: ['ذهبي', '#e8b13c'],
-    silver: ['فضي', '#c9d1dc'], rose: ['ذهبي وردي', '#e59a82'], pink: ['وردي', '#ff6fb4'], sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8']
+    silver: ['فضي', '#c9d1dc'], rose: ['ذهبي وردي', '#e59a82'], pink: ['وردي', '#ff6fb4'], sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8'],
+    pearl: ['لؤلؤي', '#f4e4ea'], blush: ['وردي ناعم', '#ffb3cf'], lilac: ['ليلكي', '#c9b3ff'], ice: ['ثلجي', '#dcebff'], mint: ['نعناعي', '#9ff0d2'], midnight: ['كحلي', '#5b7fe0']
   };
   /* ---------- شكل اسمك بالدخولية: الاسم يطلع بدل الإطار. الخيارات من AGP.entrance.nameOptions()
    * والمعاينة من AGP.entrance.renderPreview (نفس رسم الدخولية). الحفظ: AGPAuth.updateEntranceSettings({nameStyle}). */
