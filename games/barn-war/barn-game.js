@@ -34,21 +34,13 @@ const ABIL = {   // قدرات الهدايا (المدة بالثواني + م�
 const LETTERS = { a: 0, b: 1, c: 2, d: 3, 'ａ': 0, 'ｂ': 1, 'ｃ': 2, 'ｄ': 3 };
 
 // ---------------------------------------------------------------- الإعدادات واللاعبين
-const demo = /[?&]demo=1\b/.test(location.search);
 let BS = B.readJSON(B.keys.setup, null);
 if (!BS || !Array.isArray(BS.teams) || BS.teams.length < 2) {
-    if (!demo) { location.replace('index.html'); throw new Error('no settings'); }
-    BS = { teams: [{ L: 'A', color: '#3b82f6', name: 'فريق A', kw: 'a' }, { L: 'B', color: '#ec4899', name: 'فريق B', kw: 'b' }], minutes: 3, max: 200, who: 'all', gifts: true, giftIds: {} };
+    location.replace('index.html'); throw new Error('no settings');
 }
 const giftIds = Object.assign({ shoe: 'ice-cream', double: 'rosa', cart: 'hat-and-mustache', gold: 'corgi' }, BS.giftIds || {});
-let roster = B.readJSON(B.keys.roster, null);
+const roster = B.readJSON(B.keys.roster, null);
 const playersData = B.readJSON(B.keys.players, {}) || {};
-const BOT_NAMES = ['أبو فهد', 'سعود', 'نورة', 'ريم', 'خالد', 'مشاري', 'جود', 'تركي', 'لمى', 'فيصل', 'هيا', 'بندر', 'NAIF', 'مها', 'راكان', 'العنود'];
-const bots = demo && !(Array.isArray(roster) && roster.some(l => l && l.length));
-if (bots) {
-    roster = BS.teams.map(() => []);
-    BS.teams.forEach((t, i) => { for (let k = 0; k < 3; k++) { const n = BOT_NAMES[(i * 3 + k) % BOT_NAMES.length]; roster[i].push(n); playersData[n] = { id: 'bot:' + n, avatar: null }; } });
-}
 if (!Array.isArray(roster) || !roster.some(l => l && l.length)) { location.replace('lobby.html'); throw new Error('no roster'); }
 const reg = B.createRegistry(playersData);
 
@@ -429,19 +421,6 @@ B.onGift(onGift);
 function setLive() { const on = !!B.getSavedConnection(); $('#live').classList.toggle('off', !on); $('#live span').textContent = on ? 'متصل بالبث' : 'غير متصل بالبث'; }
 setLive(); addEventListener('agp:stream-ended', setLive); addEventListener('focus', setLive);
 
-// ---------------------------------------------------------------- البوتات (وضع التجربة ?demo=1)
-if (bots) setInterval(() => {
-    if (G.phase !== 'play') return;
-    G.players.forEach(p => {
-        if (p.state !== 'idle' || Math.random() < .55) return;
-        const free = [...G.chickens.values()].filter(c => !c.by), r = Math.random();
-        if (r < .07) command(p, String(Math.floor(rnd(10, 99))));
-        else if (r < .25 || !free.length) { const others = G.teams.filter(t => t.i !== p.team && t.score > 0); if (others.length) command(p, pick(others).L.toLowerCase()); }
-        else command(p, String(pick(free).num));
-        if (BS.gifts && Math.random() < .02) useGift(p, pick(Object.keys(ABIL)));
-    });
-}, 900);
-
 // ---------------------------------------------------------------- لوحة المضيف
 const body = document.body;
 function panel(open) { body.classList.toggle('panel', open); }
@@ -494,4 +473,3 @@ $('#pQuit').onclick = () => { location.href = B.libraryUrl; };
 // ---------------------------------------------------------------- البداية
 renderScore(); setHints();
 setTimeout(() => { $('#loading').classList.add('done'); showIntro(); }, 600);
-window.__barn = { G, world, command, useGift, start, endNow }; // للاختبار
