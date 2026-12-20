@@ -480,7 +480,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function nameHtml(player, ns, glow) {
         var g = rgbArr(glow), gl = mixRgb(g, [255, 255, 255], .45), gd = mixRgb(g, [0, 0, 0], .6), f = NAME_FONTS[ns.font];
         var name = ns.text || player.name || '';
-        var span = '<span class="agp-nb-t" data-text="' + escAttr(name) + '">' + esc(name) + '</span>';
+        var span = '<span class="agp-nb-t" dir="auto" data-text="' + escAttr(name) + '">' + esc(name) + '</span>';
         // ظلال مرسومة هنا لأنها تعتمد على اللون: ثلاثي الأبعاد، الظل الطويل، الملصق
         var sh = '';
         if (ns.style === 'extrude') sh = stackShadow(12, 1, 1, gd, false) + ',14px 18px 26px rgba(0,0,0,.65)';
@@ -564,9 +564,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             case 'drop':
                 var y = -560 * (1 - bounceOut(p));
                 tr = 'translateY(' + y + 'px)'; op = seg(p, 0, .08); fl = p < .35 ? 'blur(' + (4 * (1 - p / .35)) + 'px)' : ''; break;
-            case 'slide':
-                var e1 = expoOut(p);
-                tr = 'translateX(' + (1200 * (1 - e1)) + 'px) skewX(' + (-22 * (1 - e1)) + 'deg)'; op = seg(p, 0, .1);
+            case 'slide':   // يدخل من جهة بداية الكتابة: يمين للعربي، يسار للإنجليزي
+                var e1 = expoOut(p), dir = nb.ltr ? -1 : 1;
+                tr = 'translateX(' + (dir * 1200 * (1 - e1)) + 'px) skewX(' + (dir * -22 * (1 - e1)) + 'deg)'; op = seg(p, 0, .1);
                 fl = 'blur(' + (10 * (1 - seg(p, 0, .5))) + 'px)'; break;
             case 'fade':
                 op = cubicOut(p); fl = 'blur(' + (26 * (1 - cubicOut(p))) + 'px) brightness(' + (1 + .9 * bump(p, .75, .18)) + ')';
@@ -574,9 +574,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             case 'bounce':
                 var sb = p >= 1 ? 1 : 1 - Math.cos(p * Math.PI * 4.5) * Math.exp(-p * 6);
                 tr = 'scale(' + Math.max(0, sb) + ') rotate(' + (-8 * Math.exp(-p * 5) * Math.sin(p * 18)) + 'deg)'; op = seg(p, 0, .06); break;
-            case 'write':
-                clip = 'inset(-20% 0 -20% ' + ((1 - easeInOut(p)) * 100) + '%)';
-                if (nb.pen) { nb.pen.style.left = ((1 - easeInOut(p)) * 100) + '%'; nb.pen.style.opacity = p > 0 && p < 1 ? 1 : 0; }
+            case 'write':   // ينكتب باتجاه اللغة: من اليمين للعربي، ومن اليسار للإنجليزي
+                var hid = (1 - easeInOut(p)) * 100;
+                clip = nb.ltr ? 'inset(-20% ' + hid + '% -20% 0)' : 'inset(-20% 0 -20% ' + hid + '%)';
+                if (nb.pen) { nb.pen.style.left = (nb.ltr ? 100 - hid : hid) + '%'; nb.pen.style.opacity = p > 0 && p < 1 ? 1 : 0; }
                 break;
             case 'flip':
                 var ef = p >= 1 ? 1 : backOut(p);
@@ -609,6 +610,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
     }
 
+    /** الاسم يبدأ بحرف لاتيني (قبل أي حرف عربي)؟ — لاتجاه حركتي الكتابة والدخول من الجنب. */
+    function isLtrName(t) { var m = /[A-Za-z\u00C0-\u024F]|[\u0590-\u08FF\uFB1D-\uFEFC]/.exec(t || ''); return !!m && /[A-Za-z\u00C0-\u024F]/.test(m[0]); }
+
     /** يركّب بلوك الاسم بالمرجع o (بعد build). */
     function attachName(o, player, ns) {
         var nb = o.card.querySelector('.agp-nb');
@@ -616,7 +620,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         o.nb = {
             ns: ns, t0: MODEL_REVEAL[o.key] || .5,
             nm: nb.querySelector('.agp-nb-nm'), av: nb.querySelector('.agp-nb-av'), ring: nb.querySelector('.agp-nb-ring'),
-            pen: nb.querySelector('.agp-nb-pen'), halves: nb.querySelectorAll('.agp-nb-t')
+            pen: nb.querySelector('.agp-nb-pen'), halves: nb.querySelectorAll('.agp-nb-t'),
+            ltr: isLtrName(nb.querySelector('.agp-nb-t').textContent)
         };
         nameFrame(o, 0);
     }
