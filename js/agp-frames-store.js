@@ -23,21 +23,22 @@
   };
 
   // الدخوليات — url: رابط المنتج بسلة، price/oldPrice بالريال (null = ما ينعرض سعر).
+  // hidden: true = ما تنعرض بالمتجر (الدخولية نفسها باقية تشتغل لمن يملكها).
   var ENTRANCES = [
     { key: 'royal', name: 'دخولية ملكي', short: 'عمود ضوء ذهبي ينزل عليك، ولمعات ذهبية تتساقط حول إطارك.',
-      colors: ['gold', 'silver', 'rose'], text: 'حيّوا الملك', hue: 45, url: '', price: null, oldPrice: null,
+      colors: ['gold', 'silver', 'rose'], text: 'حيّوا الملك', hue: 45, url: '', price: 59.98, oldPrice: null,
       feats: ['عمود ضوء ذهبي ينزل من فوق', 'غبار ذهبي ومطر لمعات', 'إطارك يطلع وسط الضوء'] },
     { key: 'nitro', name: 'دخولية نيترو', short: 'جزيئات زرقاء ولهب ينفجر وكرة نار، بصوت محرّك وانفجار.',
-      colors: ['blue', 'red', 'green', 'purple'], text: 'وصل… افسحوا الطريق', hue: 215, sound: 'محرّك وانفجار', url: '', price: null, oldPrice: null,
+      colors: ['blue', 'red', 'green', 'purple'], text: 'وصل… افسحوا الطريق', hue: 215, sound: 'محرّك وانفجار', url: '', price: 59.98, oldPrice: null,
       feats: ['جزيئات تتجمّع ولهب ينفجر', 'كرة نار وجمر يتطاير', 'صوت محرّك وانفجار'] },
     { key: 'princess', name: 'دخولية الأميرة', short: 'أضواء ولمعات وردية ودخان ناعم، وفراشات مضيئة تطير حول إطارك.',
-      colors: ['pink', 'purple', 'sky'], text: 'نوّرت الأميرة', hue: 330, url: '', price: null, oldPrice: null,
+      colors: ['pink', 'purple', 'sky'], text: 'نوّرت الأميرة', hue: 330, url: '', price: 49.98, oldPrice: null,
       feats: ['أضواء ولمعات وردية', 'دخان ناعم', 'فراشات مضيئة تطير حولك'] },
     { key: 'storm', name: 'دخولية العاصفة', short: 'غيوم سوداء وصواعق حقيقية، وإطارك يطلع مع الصاعقة، بصوت رعد.',
-      colors: ['white', 'blue', 'purple', 'red'], text: 'العاصفة وصلت', hue: 230, sound: 'رعد وكهرباء', url: '', price: null, oldPrice: null,
+      colors: ['white', 'blue', 'purple', 'red'], text: 'العاصفة وصلت', hue: 230, sound: 'رعد وكهرباء', url: '', price: 59.98, oldPrice: null,
       feats: ['غيوم سوداء تتحرك', 'صواعق حقيقية', 'صوت رعد وكهرباء'] },
     { key: 'notes', name: 'دخولية النوتات', short: 'موجة نوتات موسيقية مضيئة، وإطارك يركب الموجة ويستقر بالنص.',
-      colors: ['gold', 'silver', 'pink', 'sky'], text: 'دخل على أنغام', hue: 280, url: '', price: null, oldPrice: null,
+      colors: ['gold', 'silver', 'pink', 'sky'], text: 'دخل على أنغام', hue: 280, url: '', price: null, hidden: true, oldPrice: null,
       feats: ['موجة نوتات موسيقية مضيئة', 'خطوط المدرج الموسيقي', 'إطارك يركب الموجة'] }
   ];
 
@@ -69,7 +70,22 @@
       short: 'آيدي من خمس خانات بدل الآيدي العادي (8 خانات).' }
   ];
 
-  var TABS = [['all', 'الكل'], ['ids', 'الآيدي المميز'], ['bundles', 'الباكجات'], ['entrances', 'الدخوليات']];
+  // ترتيب العرض: الدخوليات ثم الآيدي المميز ثم البكجات (نفس ترتيب بطاقات الأقسام فوق).
+  var TABS = [['all', 'الكل'], ['entrances', 'الدخوليات'], ['ids', 'الآيدي المميز'], ['bundles', 'البكجات']];
+
+  // بطاقات الأقسام فوق المنتجات (نفس أسماء أقسام متجر سلة aymn.store، و«الكل» أولها).
+  // tab = تصنيف بهالصفحة، href = صفحة ثانية. النص (title/desc) يطلع بعنوان المنتجات تحت.
+  var SECTIONS = [
+    { key: 'all', title: 'الكل', desc: 'كل منتجات المتجر في مكان واحد', btn: 'عرض الكل', tab: 'all', hue: 265 },
+    { key: 'frames', title: 'الإطارات والمقتنيات', desc: 'إطارات ومقتنيات تميّز حسابك وبثّك', btn: 'تصفّح الإطارات', href: 'https://aymn.store/', ext: true, hue: 215 },
+    { key: 'entrances', title: 'الدخوليات', desc: 'دخوليات تظهر لحظة دخولك البث', btn: 'تصفّح الدخوليات', tab: 'entrances', hue: 30 },
+    { key: 'ids', title: 'الآيدي المميز', desc: 'آيديات مميزة سهلة الحفظ', btn: 'تصفّح الآيديات', tab: 'ids', hue: 50 },
+    { key: 'bundles', title: 'البكجات', desc: 'بكجات متكاملة بتصميم موحّد', btn: 'تصفّح البكجات', tab: 'bundles', hue: 345 },
+    { key: 'subs', title: 'الاشتراكات', desc: 'اشتراكات ألعاب المنصة التفاعلية لبثّك', btn: 'تصفّح الاشتراكات', href: 'pricing.html', hue: 285 }
+  ];
+  function secOf(tab) { return SECTIONS.filter(function (c) { return c.tab === tab; })[0]; }
+  function countTxt(n) { return n === 1 ? 'منتج واحد' : n === 2 ? 'منتجين' : n + (n <= 10 ? ' منتجات' : ' منتج'); }
+
 
   // طرق الدفع بمتجر سلة — الشعارات مرسومة هنا (بدون صور خارجية).
   var PAY = [
@@ -100,7 +116,7 @@
   function oldPrice(p) { return p.oldPrice && (!p.saleEnd || saleOn(p)) ? p.oldPrice : null; }
   function all() {
     return BUNDLES.map(function (b) { return { type: 'bundle', p: b }; })
-      .concat(ENTRANCES.map(function (e) { return { type: 'entrance', p: e }; }))
+      .concat(ENTRANCES.filter(function (e) { return !e.hidden; }).map(function (e) { return { type: 'entrance', p: e }; }))
       .concat(PIDS.map(function (d) { return { type: 'pid', p: d }; }));
   }
   function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && x.type === 'bundle') || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid'); }
@@ -326,21 +342,48 @@
     '</article>';
   }
 
+  // عنوان التصنيف المختار فوق المنتجات: اسمه ووصفه وعدد منتجاته.
   function renderTabs() {
+    var list = all(), c = secOf(state.tab) || SECTIONS[0];
+    var n = list.filter(function (x) { return inTab(x, state.tab); }).length;
+    $('#fs-tabs').innerHTML = '<div class="fs-cur-t"><h2>' + (state.tab === 'all' ? 'كل المنتجات' : c.title) + '</h2><p>' + c.desc + '</p></div>' +
+      '<span class="fs-cur-n">' + countTxt(n) + '</span>';
+    $('#fs-tabs').style.setProperty('--hue', c.hue);
+  }
+
+  // «الكل»: المنتجات مقسّمة تحت عنوان كل قسم. باقي التبويبات: شبكة وحدة.
+  function renderGrid() {
     var list = all();
-    $('#fs-tabs').innerHTML = TABS.map(function (t) {
-      var on = state.tab === t[0];
-      var n = list.filter(function (x) { return inTab(x, t[0]); }).length;
-      return '<button type="button" role="tab" class="fs-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-tab="' + t[0] + '">' + t[1] + '<span class="fs-cnt">' + n + '</span></button>';
+    if (state.tab !== 'all') {
+      $('#fs-grid').innerHTML = '<div class="fs-grid">' + list.filter(function (x) { return inTab(x, state.tab); }).map(card).join('') + '</div>';
+      return;
+    }
+    var i = 0;
+    $('#fs-grid').innerHTML = TABS.slice(1).map(function (t) {
+      var items = list.filter(function (x) { return inTab(x, t[0]); });
+      if (!items.length) return '';
+      return '<section class="fs-group" aria-labelledby="fs-g-' + t[0] + '"><div class="fs-g-head"><h2 id="fs-g-' + t[0] + '">' + t[1] + '</h2>' +
+        '<button type="button" class="fs-g-all" data-tab="' + t[0] + '">عرض الكل<span class="fs-cnt">' + items.length + '</span></button></div>' +
+        '<div class="fs-grid">' + items.map(function (x) { return card(x, i++); }).join('') + '</div></section>';
     }).join('');
   }
 
-  function renderGrid() {
-    var list = all().filter(function (x) { return inTab(x, state.tab); });
-    $('#fs-grid').innerHTML = list.map(card).join('');
+  function renderSecs() {
+    var list = all();
+    var ext = '<svg class="fs-sec-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+    $('#fs-secs').innerHTML = SECTIONS.map(function (c) {
+      var n = c.tab ? list.filter(function (x) { return inTab(x, c.tab); }).length : 0;
+      var cnt = c.tab ? '<span class="fs-sec-n">' + countTxt(n) + '</span>' : '<span class="fs-sec-n">' + (c.ext ? 'بمتجر سلة' : 'صفحة الاشتراكات') + '</span>';
+      var on = c.tab && state.tab === c.tab;
+      var inner = '<span class="fs-sec-t">' + c.title + (c.ext ? ext : '') + '</span><span class="fs-sec-d">' + c.desc + '</span>' + cnt + '<span class="fs-sec-btn">' + (on ? 'معروض الحين' : c.btn) + '</span>';
+      var cls = 'fs-sec' + (on ? ' on' : '');
+      return c.tab
+        ? '<button type="button" class="' + cls + '" style="--hue:' + c.hue + '" data-tab="' + c.tab + '" data-scroll aria-pressed="' + !!on + '">' + inner + '</button>'
+        : '<a class="' + cls + '" style="--hue:' + c.hue + '" href="' + c.href + '"' + (c.ext ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>';
+    }).join('');
   }
 
-  function render() { renderTabs(); renderGrid(); }
+  function render() { renderSecs(); renderTabs(); renderGrid(); }
 
   function renderPay() {
     $('#fs-pay-list').innerHTML = PAY.map(function (m) {
@@ -491,7 +534,12 @@
       if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(true); } return; }
       if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(true); return; }
       if (t.hasAttribute('data-btry')) { ev.stopPropagation(); var bt = t.getAttribute('data-btry').split(':'); openTry(bt[0], bt[1]); return; }
-      if (t.hasAttribute('data-tab')) { state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render(); return; }
+      if (t.hasAttribute('data-tab')) {
+        state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render();
+        // من بطاقة القسم أو «عرض الكل»: ننزل للمنتجات
+        if (t.hasAttribute('data-scroll') || t.classList.contains('fs-g-all')) { var tb = $('#fs-tabs'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        return;
+      }
       if (t.hasAttribute('data-try')) { ev.stopPropagation(); tryEntrance(ENTRANCES.filter(function (x) { return x.key === t.getAttribute('data-try'); })[0]); return; }
       if (t.hasAttribute('data-color')) { setColor(t.getAttribute('data-key'), t.getAttribute('data-color')); return; }
       if (t.hasAttribute('data-close')) { closeSheet(); return; }
