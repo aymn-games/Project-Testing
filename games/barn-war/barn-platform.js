@@ -256,9 +256,8 @@
         return AGP.events.on('stream:giftReceived', function (payload) { if (payload && payload.id) cb(payload); });
     }
 
-    // مرحلة اختبار: اللعبة تفتح لحساب الأدمن فقط (نفس adminOnly ببطاقتها بـ js/agp-games-library.js —
-    // نفس games/luck-color/lc-platform.js). غير الأدمن يرجع لمكتبة الألعاب برسالة «مرحلة اختبار».
-    // لما تنفتح للكل: احذف هذا و adminOnly من البطاقة.
+    // مرحلة اختبار (مخفية من المكتبة، تنفتح برابطها المباشر): أي حساب مسجّل غير الأدمن يرجع لمكتبة الألعاب
+    // برسالة «مرحلة اختبار» (نفس games/luck-color/lc-platform.js). لما تنفتح للكل: احذف هذا وأضف بطاقتها بـ js/agp-games-library.js.
     (function adminOnly() {
         var auth = window.AGPAuth, u = auth && auth.getCachedUser ? auth.getCachedUser() : null;
         if (u && u.role !== 'admin') {
