@@ -24,12 +24,16 @@ const OVERTIME_MS = 30000;      // تمديد التعادل
 const RECENT_MS = 10000;        // رقم انأخذ قبل شوي = اللي كتبه ما يتعاقب
 const REUSE_MS = 25000;         // الرقم ما يرجع يطلع قبل هالمدة
 const GOLD_PTS = 5;
-const ABIL = {   // قدرات الهدايا (المدة بالثواني + مؤقت الفريق لنفس القدرة)
-    shoe: { name: 'حذاء سريع', sec: 20, team: 20 },
-    double: { name: 'مضاعف', sec: 20, team: 20 },
-    cart: { name: 'عربة', sec: 30, team: 30 },
-    gold: { name: 'دجاجة ذهبية', sec: 8, team: 25 }
+// قدرات الهدايا: ولا هدية تروح على الفاضي (ما فيه مؤقتات ترفضها).
+// الحذاء والعربة: هدية فوق هدية تمدد الوقت (لين BUFF_MAX_S). المضاعف: ينحفظ للحمولات الجاية.
+// الذهبية: لو فيه ذهبية بالساحة تنتظر دورها، وبعد قفل القن تنحط بحظيرة فريقه مباشرة.
+const ABIL = {
+    shoe: { name: 'حذاء سريع', sec: 20 },
+    double: { name: 'مضاعف', sec: 0 },
+    cart: { name: 'عربة', sec: 30 },
+    gold: { name: 'دجاجة ذهبية', sec: 0 }
 };
+const BUFF_MAX_S = 60;
 const LETTERS = { a: 0, b: 1, c: 2, d: 3, 'ａ': 0, 'ｂ': 1, 'ｃ': 2, 'ｄ': 3 };
 
 // ---------------------------------------------------------------- الإعدادات واللاعبين
@@ -45,17 +49,19 @@ if (!Array.isArray(roster) || !roster.some(l => l && l.length)) { location.repla
 const reg = B.createRegistry(playersData);
 
 const G = {
-    phase: 'loading', teams: BS.teams.map((t, i) => ({ ...t, i, score: 0, cd: {} })),
+    phase: 'loading', teams: BS.teams.map((t, i) => ({ ...t, i, score: 0 })),
     players: new Map(),   // id → {id, name, team, state:'idle'|'go'|'back'|'sit', carry:[], token, buffs}
     chickens: new Map(),  // num → {num, golden, by|null}
     recent: new Map(),    // num → وقت آخر مرة انأخذ/اختفى
+    pending: [],          // هدايا وصلت قبل بداية الجولة (تشتغل أول ما تبدأ)
+    goldQ: [],            // ذهبيات هدايا تنتظر لين تنأخذ اللي بالساحة
     endAt: 0, startedAt: 0, closed: false, goldenOut: false, overtime: false, reported: false, round: 0, lastSpawn: 0
 };
 let slot = 0;
 roster.forEach((list, ti) => (list || []).forEach((name, k) => {
     const d = playersData[name] || {};
     const id = d.id || ('name:' + name);
-    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, winCard: d.winCard || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, giftUntil: 0, pts: 0, steals: 0 });
+    G.players.set(id, { id, name, team: ti, avatar: d.avatar || null, winCard: d.winCard || null, look: d.look || null, character: d.character || null, n: hashN(id), slot: k, state: 'idle', carry: [], token: 0, sitUntil: 0, buffs: {}, pts: 0, steals: 0 });
     slot++;
 }));
 function hashN(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 10000; }
@@ -152,9 +158,10 @@ function banner(title, sub = '', cls = '', ms = 2800, who = null) {
     banner.t = setTimeout(() => { el.classList.remove('in'); clearInterval(banner.iv); }, ms);
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('in'), 2400); }
-function feed(p, ab, gid) {
+// بطاقة الهدية بالزاوية: اسم المرسل + القدرة + وش صار فيها (عشان يشوف إن هديته انحسبت)
+function feed(p, ab, gid, note = '') {
     const g = A.tiktokGifts && A.tiktokGifts.byId(gid), el = document.createElement('div'); el.className = 'gcard';
-    el.innerHTML = `${g ? `<img src="${A.tiktokGifts.iconUrl(g)}" alt="">` : '🎁'}<div>${esc(p.name)}<small>${esc(ABIL[ab].name)}</small></div>`;
+    el.innerHTML = `${g ? `<img src="${A.tiktokGifts.iconUrl(g)}" alt="">` : '🎁'}<div>${esc(p.name)}<small>${esc(ABIL[ab].name + (note ? ' · ' + note : ''))}</small></div>`;
     $('#feed').appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3600);
 }
 function setHints() {
@@ -188,7 +195,7 @@ function closeCoop() {
 const now = () => Date.now();
 function speedOf(p) { return p.buffs.speedUntil > now() ? 1.6 : 1; }
 function cartOn(p) { return p.buffs.cartUntil > now(); }
-function syncBuffs(p) { world.setBuffs(p.id, { speed: p.buffs.speedUntil > now(), double: !!p.buffs.double, cart: cartOn(p) }); }
+function syncBuffs(p) { world.setBuffs(p.id, { speed: p.buffs.speedUntil > now(), double: (p.buffs.double || 0) > 0, cart: cartOn(p) }); }
 
 function command(p, text) {
     if (G.phase !== 'play' || !p) return;
@@ -247,7 +254,7 @@ async function bringHome(p) {
     if (round !== G.round || p.token !== tk || !ok) return;
     if (p.carry.length && G.phase === 'play') {
         let pts = p.carry.reduce((s, c) => s + (c.golden ? GOLD_PTS : 1), 0);
-        if (p.buffs.double) { pts *= 2; p.buffs.double = false; syncBuffs(p); }
+        if (p.buffs.double > 0) { pts *= 2; p.buffs.double--; syncBuffs(p); }
         const t = G.teams[p.team]; t.score += pts;
         const gotGold = p.carry.some(c => c.golden);
         t.golds = (t.golds || 0) + p.carry.filter(c => c.golden).length;   // الدجاج الذهبي يبان ذهبي بالحوش
@@ -263,32 +270,66 @@ async function bringHome(p) {
 
 // ---------------------------------------------------------------- الهدايا
 function onGift(pl) {
-    if (!BS.gifts || G.phase !== 'play') return;
+    if (!BS.gifts) return;
+    // اللي يرسل لازم يكون لاعب باللوبي (له شخصية بالساحة تاخذ القدرة)
     const name = reg.nameOf(pl.id); if (!name) return;
     const p = [...G.players.values()].find(x => x.name === name); if (!p) return;
     const ab = Object.keys(ABIL).find(k => B.giftMatches(giftIds[k], pl.giftName, pl.giftValue));
-    if (ab) useGift(p, ab);
+    if (!ab) return;
+    if (G.phase === 'play') useGift(p, ab);
+    else { G.pending.push({ p, ab }); feed(p, ab, giftIds[ab], 'تشتغل أول ما تبدأ الجولة'); SFX.gift(); }
+}
+const secLeft = until => Math.max(0, Math.ceil((until - now()) / 1000));
+// وقت القدرة: هدية فوقها تمدد (من نهاية الحالية)، لين BUFF_MAX_S من الحين
+function extend(until, sec) { const n = now(); return Math.min(n + BUFF_MAX_S * 1000, Math.max(n, until || 0) + sec * 1000); }
+const goldInField = () => [...G.chickens.values()].some(c => c.golden);
+function giftGold(p) {
+    const team = G.teams[p.team];
+    SFX.gold();
+    banner('الدجاجة الذهبية · ' + team.name, `هدية من ${p.name} · +${GOLD_PTS} بحظيرة ${team.L}`, 'goldfill', 3800, p);
+    team.score += GOLD_PTS; team.golds = (team.golds || 0) + 1; p.pts += GOLD_PTS;
+    world.setBarnCount(team.i, team.score, team.golds); world.popup(team.i, '+' + GOLD_PTS); SFX.score(GOLD_PTS);
+    renderScore();
+}
+function spawnGiftGold(p) {
+    const num = spawn(true); SFX.gold();
+    if (num != null) banner('الدجاجة الذهبية · ' + num, `هدية من ${p.name} · اكتب رقمها قبل الجميع`, 'goldfill', 4000, p);
+    return num != null;
 }
 function useGift(p, ab) {
-    const t = G.teams[p.team], n = now();
-    // مؤقت اللاعب (ما تجتمع هديتان) + مؤقت الفريق (نفس القدرة ما تتكرر)
-    if (p.giftUntil > n || (t.cd[ab] || 0) > n) return false;
-    if (ab === 'gold' && G.closed) return false;
-    p.giftUntil = n + ABIL[ab].sec * 1000; t.cd[ab] = n + ABIL[ab].team * 1000;
-    if (ab === 'shoe') { p.buffs.speedUntil = p.giftUntil; world.setSpeed(p.id, speedOf(p)); }
-    if (ab === 'double') p.buffs.double = true;
-    if (ab === 'cart') p.buffs.cartUntil = p.giftUntil;
-    if (ab === 'gold') { const num = spawn(true); SFX.gold(); if (num != null) banner('الدجاجة الذهبية · ' + num, `هدية من ${p.name} · اكتب رقمها قبل الجميع`, 'goldfill', 4000, p); }
-    syncBuffs(p); feed(p, ab, giftIds[ab]); SFX.gift();
+    let note = '';
+    if (ab === 'shoe') {
+        p.buffs.speedUntil = extend(p.buffs.speedUntil, ABIL.shoe.sec); world.setSpeed(p.id, speedOf(p));
+        note = `${secLeft(p.buffs.speedUntil)} ثانية`;
+    } else if (ab === 'cart') {
+        p.buffs.cartUntil = extend(p.buffs.cartUntil, ABIL.cart.sec);
+        note = `${secLeft(p.buffs.cartUntil)} ثانية`;
+    } else if (ab === 'double') {
+        p.buffs.double = (p.buffs.double || 0) + 1;
+        note = p.buffs.double > 1 ? `محفوظ لـ${p.buffs.double} حمولات` : 'الحمولة الجاية ×2';
+    } else if (ab === 'gold') {
+        if (G.closed) { giftGold(p); note = `+${GOLD_PTS} بالحظيرة`; }
+        else if (goldInField()) { G.goldQ.push(p); note = 'بالانتظار'; }
+        else if (spawnGiftGold(p)) note = 'طلعت بالساحة';
+        else { G.goldQ.push(p); note = 'بالانتظار'; }
+    }
+    syncBuffs(p); feed(p, ab, giftIds[ab], note); SFX.gift();
     return true;
+}
+// الذهبيات المنتظرة: وحدة وحدة بالساحة، وبعد قفل القن تنحط بالحظائر مباشرة
+function flushGold() {
+    if (!G.goldQ.length) return;
+    if (G.closed) { G.goldQ.splice(0).forEach(giftGold); return; }
+    if (!goldInField()) { const p = G.goldQ.shift(); if (!spawnGiftGold(p)) G.goldQ.unshift(p); }
 }
 
 // ---------------------------------------------------------------- الجولة
 function resetRound() {
     G.round++;
     G.chickens.forEach((c, n) => world.removeChicken(n)); G.chickens.clear(); G.recent.clear();
-    G.teams.forEach(t => { t.score = 0; t.golds = 0; t.cd = {}; world.setBarnCount(t.i, 0); });
-    G.players.forEach(p => { p.state = 'idle'; p.carry = []; p.token++; p.buffs = {}; p.giftUntil = 0; p.pts = 0; p.steals = 0; });
+    G.teams.forEach(t => { t.score = 0; t.golds = 0; world.setBarnCount(t.i, 0); });
+    G.players.forEach(p => { p.state = 'idle'; p.carry = []; p.token++; p.buffs = {}; p.pts = 0; p.steals = 0; });
+    G.goldQ = [];
     world.resetPlayers(); world.setCoop(true);
     G.closed = false; G.goldenOut = false; G.goldWarn = false; G.overtime = false; G.reported = false;
     setHints(); renderScore();
@@ -310,6 +351,8 @@ function start() {
     for (let i = 0; i < 4; i++) setTimeout(() => G.phase === 'play' && !G.closed && spawn(), i * 350);
     G.lastSpawn = now();
     renderScore();
+    // هدايا وصلت قبل البداية: تشتغل الحين (بعد أول دفعة دجاج)
+    setTimeout(() => { if (G.phase === 'play') G.pending.splice(0).forEach(({ p, ab }) => useGift(p, ab)); }, 1600);
 }
 let lastSec = -1;
 function loop() {
@@ -329,6 +372,7 @@ function loop() {
     if (!G.goldenOut && !G.overtime && n >= goldAt) { G.goldenOut = true; if (!G.closed) { const num = spawn(true); SFX.gold(); if (num != null) banner('الدجاجة الذهبية · ' + num, `اكتب رقمها قبل الجميع · قيمتها ${GOLD_PTS}`, 'goldfill', 4500); } }
     // آخر 30 ثانية
     if (!G.closed && left <= CLOSE_MS) closeCoop();
+    flushGold();
     // الشحن الخاص (الحذاء) يخلص
     G.players.forEach(p => { if (p.buffs.speedUntil && p.buffs.speedUntil <= n) { p.buffs.speedUntil = 0; world.setSpeed(p.id, 1); syncBuffs(p); } if (p.buffs.cartUntil && p.buffs.cartUntil <= n) { p.buffs.cartUntil = 0; syncBuffs(p); } });
     const sec = Math.ceil(left / 1000); if (sec !== lastSec) { lastSec = sec; if (sec <= 10 && sec > 0) SFX.tick(); renderScore(); }

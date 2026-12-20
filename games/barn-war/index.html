@@ -278,10 +278,10 @@ const TEAM_COUNTS = ['فريقان','3 فرق','4 فرق'];
 const DURATIONS = ['3 دقائق','4 دقائق','5 دقائق'];   // أقل من 3 دقائق ما تنحسب بنقاط المنصة (MATCH_MIN_MINUTES)
 // قدرات الهدايا (المفتاح ← الهدية الافتراضية من assets/tiktok-gifts/tiktok-gifts.js)
 const ABILITIES = [
-  { key:'gShoe',   label:'حذاء سريع',    hint:'ركض أسرع 20 ثانية',            default:'ice-cream' },
-  { key:'gDouble', label:'مضاعف',        hint:'الحمولة التالية تُحسب مرتين',    default:'rosa' },
-  { key:'gCart',   label:'عربة',         hint:'حمل 3 دجاجات 30 ثانية',         default:'hat-and-mustache' },
-  { key:'gGold',   label:'دجاجة ذهبية', hint:'تخرج فورًا بخمس نقاط',          default:'corgi' }
+  { key:'gShoe',   label:'حذاء سريع',    hint:'ركض أسرع 20 ثانية (تتجمّع لين دقيقة)', default:'ice-cream' },
+  { key:'gDouble', label:'مضاعف',        hint:'الحمولة التالية تُحسب مرتين (تنحفظ لو تكررت)', default:'rosa' },
+  { key:'gCart',   label:'عربة',         hint:'حمل 3 دجاجات 30 ثانية (تتجمّع لين دقيقة)', default:'hat-and-mustache' },
+  { key:'gGold',   label:'دجاجة ذهبية', hint:'تخرج بخمس نقاط، وبعد قفل القن تدخل حظيرة فريقه', default:'corgi' }
 ];
 const SETTINGS = [
   ...TEAM_DEF.map((t,i)=>({ title:'حظيرة '+t.L, show:v=>i<2+(+v.teams||0), rows:[
@@ -295,7 +295,7 @@ const SETTINGS = [
     { type:'choice', key:'who',   label:'من يمكنه الانضمام؟', options:['الجميع','المتابعون فقط'], default:0 }
   ]},
   { title:'الهدايا', full:true, rows:[
-    { type:'toggle', key:'gifts', label:'تفعيل الهدايا', hint:'لكل هدية مؤقت للاعب ومؤقت لفريقه، فلا تتكرر ولا تجتمع هديتان معًا.', default:false },
+    { type:'toggle', key:'gifts', label:'تفعيل الهدايا', hint:'كل هدية من لاعب باللوبي تنحسب: تكرارها يمدد وقتها، واللي توصل قبل بداية الجولة تشتغل أول ما تبدأ.', default:false },
     ...ABILITIES.map(a=>({ type:'gift', key:a.key, label:a.label, hint:a.hint, default:a.default, showIf:'gifts' }))
   ]}
 ];

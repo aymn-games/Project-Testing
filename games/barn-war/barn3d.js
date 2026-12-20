@@ -22,7 +22,7 @@ const COOP_R = 3.4;                           // نص قطر القن (الشخ�
 // أماكن الحظائر حسب عدد الفرق (الحرف A يسار الشاشة دائماً)
 const BARN_SPOTS = {
     2: [[-21, 0], [21, 0]],
-    3: [[-21, 0], [21, 0], [0, -13]],
+    3: [[-21, -2], [21, -2], [0, 14.6]],   // الثالثة تحت بالمساحة الفاضية قدام الكاميرا (مو لاصقة بساحة الدجاج ورا القن)
     4: [[-17, -6.5], [17, -6.5], [-17, 7], [17, 7]]
 };
 
@@ -123,7 +123,8 @@ export function mountBarn(el, opts) {
         });
         shadowy(trunk); shadowy(leaf); scene.add(trunk, leaf);
         // بالات تبن
-        [[-9, 15.5], [-6.8, 16.2], [12, -15.5]].forEach(([x, z], i) => {
+        // بـ3 فرق الحظيرة الثالثة تحت (حوشها يسارها) فالبالات تروح يمينها
+        (teams.length === 3 ? [[11.5, 14.5], [13.7, 13.6], [12, -15.5]] : [[-9, 15.5], [-6.8, 16.2], [12, -15.5]]).forEach(([x, z], i) => {
             const b = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 1.8, 10), M('#e5b94e'));
             b.rotation.z = Math.PI / 2; b.rotation.y = i * .7; b.position.set(x, 1.1, z); scene.add(shadowy(b));
         });
@@ -549,8 +550,8 @@ export function mountBarn(el, opts) {
         const rect = renderer.domElement.getBoundingClientRect();
         players.forEach(a => place(a.tag, a.pos.x, HEAD_Y + .35 + (a.carry.children.length ? a.carry.children.length * 1.4 : 0), a.pos.z, rect));
         chickens.forEach(c => place(c.tag, c.pos.x, 2.35, c.pos.z, rect));
-        // الحظيرة الفوق (3 فرق) لافتتها على يسارها عشان ما يغطيها شريط النقاط
-        barns.forEach(b => Math.abs(b.x) < 1 ? place(b.tag, b.x - 7, 1.2, b.z + 2.5, rect) : place(b.tag, b.x, 6.6, b.z, rect));
+        // الحظيرة الفوق لافتتها على يسارها عشان ما يغطيها شريط النقاط
+        barns.forEach(b => Math.abs(b.x) >= 1 ? place(b.tag, b.x, 6.6, b.z, rect) : b.z < 0 ? place(b.tag, b.x - 7, 1.2, b.z + 2.5, rect) : place(b.tag, b.x + 6, 1.2, b.z - 1, rect));   // الحظيرة التحت (3 فرق): لافتتها يمينها عشان ما تغطي أسماء لاعبيها
     }
     fit(); tick();
 
