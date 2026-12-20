@@ -83,7 +83,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
           <span style="padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.08);font:900 calc(14px*var(--u)) 'Zain';color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap" dir="ltr">⏱ {{ timeLeft }}</span>
         </sc-if>
       </div>
-      <div style="position:absolute;top:{{ hudTop }}px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none">
+      <div style="position:absolute;top:{{ hudTop }}px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:4">
         <div style="display:flex;flex-direction:column;gap:calc(8px*var(--u));max-width:min(calc(300px*var(--u)),46vw)">
           <sc-if value="{{ hasMates }}" hint-placeholder-val="{{ false }}">
             <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.8);font:700 calc(14px*var(--u)) 'Zain';color:#fca5a5">معك: {{ mates }}</span>
@@ -113,7 +113,15 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
             <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.85);border:1px solid rgba(248,113,113,.5);font:700 calc(14px*var(--u)) 'Zain';color:#fca5a5">🚪 أبواب مقفلة: {{ lockTxt }}</span>
           </sc-if>
           <sc-if value="{{ isGhost }}" hint-placeholder-val="{{ false }}">
-            <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.8);font:700 calc(14px*var(--u)) 'Zain';color:#c4b5fd">👻 أنت شبح… كمّل مهامك</span>
+            <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.8);font:700 calc(14px*var(--u)) 'Zain';color:#c4b5fd">👻 شبح · تعدّي الجدران ومحد يشوفك</span>
+            <sc-if value="{{ folOn }}" hint-placeholder-val="{{ false }}">
+              <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.85);border:1px solid rgba(250,204,21,.5);font:800 calc(14px*var(--u)) 'Zain';color:#fde68a">{{ folTxt }}</span>
+            </sc-if>
+            <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:calc(6px*var(--u))">
+              <button onClick="{{ folNext }}" style="pointer-events:auto;height:calc(34px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;border:1px solid rgba(196,181,253,.4);background:rgba(10,9,15,.85);color:#ddd6fe;font:800 calc(14px*var(--u)) 'Zain';white-space:nowrap">👁️ تتبّع لاعب</button>
+              <sc-if value="{{ hasImp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ folImp }}" style="pointer-events:auto;height:calc(34px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;border:1px solid rgba(248,113,113,.6);background:rgba(127,29,29,.85);color:#fecaca;font:800 calc(14px*var(--u)) 'Zain';white-space:nowrap">🔪 تتبّع الامبوستر</button></sc-if>
+              <sc-if value="{{ folOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ folStop }}" style="pointer-events:auto;height:calc(34px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(10,9,15,.85);color:#e2e8f0;font:800 calc(14px*var(--u)) 'Zain';white-space:nowrap">✖ إيقاف</button></sc-if>
+            </div>
           </sc-if>
         </div>
       </div>
@@ -676,6 +684,9 @@ class Component extends DCLogic {
   }
   P(id){ return this.G&&this.G.players.find(p=>p.id===String(id)); }
   meP(){ return this.P(this.myId); }
+  // الشبح يتابع لاعب حي: يرجع موقعه المعروض، أو null
+  folP(){ const me=this.meP(), id=this.state.follow; if(!me||me.alive||!id) return null; const p=this.P(id); if(!p||!p.alive||p.vent) return null; return this.disp[p.id]||p; }
+  folNext(imp){ const me=this.meP(), G=this.G; if(!me||!G) return; const L=G.players.filter(p=>p.alive&&p.id!==me.id&&!p.vent&&(!imp||p.imp)); if(!L.length) return; const i=L.findIndex(p=>p.id===this.state.follow); this.joyReset(); this.setState({follow:L[(i+1)%L.length].id}); }
   doAct(a,arg){ this.send({t:'act',a,arg}); }
   lockedSet(){ const G=this.G, now=Date.now(), s=new Set(); if(!G) return s; CORR.forEach(c=>{ if((G.locks[c.a]||0)>now||(G.locks[c.b]||0)>now) s.add(c.i); }); return s; }
   // مسار اللاعب لأقرب مهمة باقية: BFS على شبكة 24px داخل الأماكن اللي يقدر يمشي فيها (يتجنب الأبواب المقفلة)
@@ -696,8 +707,9 @@ class Component extends DCLogic {
     const G=this.G; this.moving=false; if(this.inVent) return; if(!(G.phase==='play'||G.phase==='reveal')||this.state.task) return;
     const K=this.keys; let vx=this.joy.x+((K.arrowright||K.d)?1:0)-((K.arrowleft||K.a)?1:0), vy=this.joy.y+((K.arrowdown||K.s)?1:0)-((K.arrowup||K.w)?1:0);
     const l=Math.hypot(vx,vy); if(l<.12) return; if(l>1){ vx/=l; vy/=l; }
-    const lk=this.lockedSet(), {x,y}=this.me, none=new Set(), free=!this.walk(x,y,lk);
-    const ok=(a,b)=>this.walk(a,b,free?none:lk);
+    const lk=this.lockedSet(), {x,y}=this.me, none=new Set(), mp=this.meP(), gh=!!(mp&&!mp.alive), free=!gh&&!this.walk(x,y,lk);
+    if(gh&&this.state.follow) this.setState({follow:null}); // الشبح يتحرك = يوقف التتبّع
+    const ok=gh?((a,b)=>a>20*MS&&a<2280*MS&&b>40*MS&&b<1580*MS):(a,b)=>this.walk(a,b,free?none:lk); // الشبح يعدّي الجدران
     let X=x, Y=y; const steps=3; for(let i=0;i<steps;i++){ const sp=SPEED*(this.cfg().speed||1), nx=X+vx*sp*dt/steps, ny=Y+vy*sp*dt/steps; if(ok(nx,Y)) X=nx; if(ok(X,ny)) Y=ny; }
     this.me={x:X,y:Y}; this.moving=X!==x||Y!==y; if(Math.abs(vx)>.15) this.face=vx<0?-1:1;
   }
@@ -764,7 +776,7 @@ class Component extends DCLogic {
     if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
     const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#05040a'; ctx.fillRect(0,0,W,H);
     const G=this.G; if(!G) return; const me=this.meP(), spec=this.isHost&&!me, ov=!spec&&this.overview(), now=Date.now();
-    let s,cx,cy; if(spec){ const c=this.camera(W,H,G,now,t); s=c.s; cx=c.cx; cy=c.cy; } else if(ov){ s=Math.min(W/(2320*MS),H/(1600*MS)); cx=1150*MS; cy=810*MS; } else { s=this.isHost?H/900:Math.min(W,H)/560; cx=this.me.x; cy=this.me.y; }
+    let s,cx,cy; if(spec){ const c=this.camera(W,H,G,now,t); s=c.s; cx=c.cx; cy=c.cy; } else if(ov){ s=Math.min(W/(2320*MS),H/(1600*MS)); cx=1150*MS; cy=810*MS; } else { s=this.isHost?H/900:Math.min(W,H)/560; const fp=this.folP(); cx=fp?fp.x:this.me.x; cy=fp?fp.y:this.me.y; }
     ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(W/2-cx*s),dpr*(H/2-cy*s));
     ctx.fillStyle='rgba(255,255,255,.22)'; STARS.forEach(([x,y,r])=>ctx.fillRect(x,y,r,r));
     this.drawMap(ctx,t);
@@ -787,7 +799,7 @@ class Component extends DCLogic {
     const rt=(G.phase==='play'||G.phase==='reveal')&&!ov&&mineT.length&&me&&(me.alive||this.cfg().ghostTasks)&&!this.state.task&&!this.inVent?this.taskRoute(mineT):null;
     if(rt&&rt.length){ ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(this.me.x,this.me.y+20); rt.forEach(([x,y])=>ctx.lineTo(x,y)); // مسار المهمة
       ctx.strokeStyle='rgba(250,204,21,.16)'; ctx.lineWidth=26; ctx.stroke(); ctx.setLineDash([3,30]); ctx.lineDashOffset=-t/22; ctx.strokeStyle='rgba(253,224,71,.95)'; ctx.lineWidth=12; ctx.stroke(); ctx.restore(); }
-    const C=this.cfg(), ghost=me&&!me.alive, gAll=ghost&&C.ghostSeeAll, vis=me&&me.imp?280*C.impVision:300*C.crewVision*(G.lights&&me&&me.alive?.38:1), see=(x,y)=>!ov&&(gAll||!me||(Math.hypot(x-this.me.x,y-this.me.y)<vis+30&&losClear(this.me.x,this.me.y,x,y)));
+    const C=this.cfg(), ghost=me&&!me.alive, fol=!!(ghost&&this.folP()), gAll=ghost&&(C.ghostSeeAll||fol), vis=me&&me.imp?280*C.impVision:300*C.crewVision*(G.lights&&me&&me.alive?.38:1), see=(x,y)=>!ov&&(gAll||!me||(Math.hypot(x-this.me.x,y-this.me.y)<vis+30&&losClear(this.me.x,this.me.y,x,y)));
     G.bodies.forEach(b=>{ if(!spec&&see(b.x,b.y)) this.corpse(ctx,b); }); // البث ما يعرض الجثث (يكشف القاتل لللاعبين اللي يتابعون البث)
     const list=G.players.map(p=>{ const self=p.id===this.myId, d=self?this.me:(this.disp[p.id]||p); return {p,self,x:d.x,y:d.y,mv:self?this.moving:d.mv}; }).sort((a,b)=>a.y-b.y);
     list.forEach(o=>{ const p=o.p; if(p.vent&&!o.self&&!ov) return; if(o.self&&this.inVent) return; if(!p.alive&&!ghost&&!o.self) return; if(!o.self&&!see(o.x,o.y)) return;
@@ -795,7 +807,7 @@ class Component extends DCLogic {
       if(!spec&&(C.showNames||o.self)){ ctx.font="800 16px Zain"; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.strokeText(p.name,o.x,o.y-64);
       ctx.fillStyle=me&&me.imp&&p.imp?'#fca5a5':'#f4f2f8'; ctx.fillText(p.name,o.x,o.y-64); } });
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    if(!ov&&me&&(me.alive||!C.ghostSeeAll)) this.darkness(ctx,W,H,dpr,s,cx,cy,vis);
+    if(!ov&&me&&(me.alive||!gAll)) this.darkness(ctx,W,H,dpr,s,cx,cy,vis);
     if(spec&&this.cam&&(G.phase==='play'||G.phase==='reveal')){ const lb='🎥 '+this.cam.n; ctx.font="800 16px Zain"; ctx.textAlign='center'; const w=ctx.measureText(lb).width+28, x=W-16-w, y=H-52; ctx.fillStyle='rgba(10,9,15,.78)'; ctx.beginPath(); ctx.roundRect?ctx.roundRect(x,y,w,34,17):ctx.rect(x,y,w,34); ctx.fill(); ctx.fillStyle='#ddd6fe'; ctx.fillText(lb,x+w/2,y+23); }
     if(G.reactor||G.o2){ ctx.fillStyle=`rgba(220,38,38,${.05+.05*pulse})`; ctx.fillRect(0,0,W,H); }
     if(!ov&&me&&me.alive&&G.phase==='play'){ this.activeDev(G).forEach(d=>{ const sx=W/2+(d.x-this.me.x)*s, sy=H/2+(d.y-this.me.y)*s, m=46; if(sx>m&&sx<W-m&&sy>m+40&&sy<H-m) return;
@@ -952,9 +964,11 @@ class Component extends DCLogic {
     ctx.fillStyle='rgba(30,26,46,.95)'; CORR.forEach(r=>ctx.fillRect(r.x,r.y,r.w,r.h)); ROOMS.forEach(r=>{ roomPath(ctx,r,0); ctx.fill(); });
     const lk=this.lockedSet(); ctx.fillStyle='#ef4444'; CORR.forEach(c=>{ if(lk.has(c.i)) ctx.fillRect(c.x,c.y,c.w,c.h); });
     ctx.fillStyle='#ef4444'; ctx.beginPath(); ctx.arc(BTN.x,BTN.y,34,0,7); ctx.fill();
+    if(!big){ const fs=Math.max(8,Math.min(13,W/22))/s; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='800 '+fs+'px Zain'; ctx.lineJoin='round'; ROOMS.forEach(r=>{ const x=r.x+r.w/2, y=r.y+r.h/2; ctx.lineWidth=fs*.28; ctx.strokeStyle='rgba(6,8,13,.95)'; ctx.strokeText(r.n,x,y); ctx.fillStyle='rgba(226,232,240,.92)'; ctx.fillText(r.n,x,y); }); ctx.textBaseline='alphabetic'; } // أسماء الغرف
     this.activeDev(G).forEach(d=>{ ctx.fillStyle=DEV_C[d.k]; ctx.globalAlpha=.4+.6*pulse; ctx.beginPath(); ctx.arc(d.x,d.y,58,0,7); ctx.fill(); ctx.globalAlpha=1; });
     if(me&&!me.imp&&!G.comms){ ctx.fillStyle='#facc15'; TASKS.forEach(t=>{ if(me.tasks.includes(t.id)&&!me.done.includes(t.id)){ ctx.beginPath(); ctx.arc(t.x,t.y,36,0,7); ctx.fill(); } }); }
     if(!me&&!big&&this.isHost&&this.camV){ const v=this.camV; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=18; ctx.strokeRect(v.cx-v.w/2,v.cy-v.h/2,v.w,v.h); }
+    const fp=!big&&this.folP(); if(fp){ const q=this.P(this.state.follow); ctx.fillStyle=q.c; ctx.strokeStyle='#facc15'; ctx.lineWidth=16; ctx.beginPath(); ctx.arc(fp.x,fp.y,60,0,7); ctx.fill(); ctx.stroke(); }
     if(me&&!big){ ctx.fillStyle=me.c; ctx.strokeStyle='#fff'; ctx.lineWidth=16; ctx.beginPath(); ctx.arc(this.me.x,this.me.y,60,0,7); ctx.fill(); ctx.stroke(); }
     if(big){ const pm=this.preMeet; if(me&&pm){ const pl=.5+.5*Math.sin(now/250); ctx.globalAlpha=.35*pl; ctx.fillStyle=me.c; ctx.beginPath(); ctx.arc(pm.x,pm.y,110,0,7); ctx.fill(); ctx.globalAlpha=1; ctx.fillStyle=me.c; ctx.strokeStyle='#fff'; ctx.lineWidth=14; ctx.beginPath(); ctx.arc(pm.x,pm.y,56,0,7); ctx.fill(); ctx.stroke(); ctx.font='900 54px Zain'; ctx.textAlign='center'; ctx.lineWidth=10; ctx.strokeStyle='rgba(6,8,13,.9)'; ctx.strokeText('أنت',pm.x,pm.y-80); ctx.fillStyle='#fff'; ctx.fillText('أنت',pm.x,pm.y-80); }
       ctx.textAlign='center'; ctx.font='800 64px Zain'; ROOMS.forEach(r=>{ ctx.lineWidth=12; ctx.strokeStyle='rgba(6,8,13,.9)'; ctx.strokeText(r.n,r.x+r.w/2,r.y+r.h/2+20); ctx.fillStyle='#e2e8f0'; ctx.fillText(r.n,r.x+r.w/2,r.y+r.h/2+20); }); }
@@ -1094,7 +1108,7 @@ class Component extends DCLogic {
     actions=actions.filter(a=>!((a.lbl==='فتحة'&&!C.vents)||(a.lbl==='تخريب'&&!C.reactorSab&&!C.doorSab&&!C.o2Sab&&!C.lightsSab&&!C.commsSab)));
     if(play&&this.inVent){ actions=[A('⬆️','اطلع',true,()=>this.ventExit(),GRY)]; }
     const lockNames=Object.keys(G.locks).filter(k=>G.locks[k]>now).map(RN);
-    const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play,
+    const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play, folOn:!!(!me.alive&&this.folP()), folTxt:(()=>{ const q=!me.alive&&this.folP()&&this.P(S.follow); return q?'👁️ تتابع: '+q.name+(q.imp?' 🔪':''):''; })(), folNext:()=>this.folNext(false), folImp:()=>this.folNext(true), folStop:()=>this.setState({follow:null}), hasImp:G.players.some(p=>p.alive&&p.imp&&p.id!==me.id),
       myTasks:me.imp?[]:G.comms?[{txt:'📡 الاتصالات معطلة… أصلحوها عشان تشوفون مهامكم',c:'#fca5a5',dec:'none'}]:me.tasks.filter(id=>!me.done.includes(id)).map(id=>{ const t=TASKS.find(x=>x.id===id), d=me.done.includes(id); return {txt:TK_ICON[t.k]+' '+t.n+' · '+RN(t.r),c:d?'#6ee7b7':'#e7e3ef',dec:d?'line-through':'none'}; }),
       taskPct:G.comms&&!me.imp?0:tot?Math.round(dn/tot*100):0, reactorOn:false, reactorSec:G.reactor?Math.max(0,Math.ceil((G.reactor-now)/1000)):0, lockOn:lockNames.length>0, lockTxt:lockNames.join('، '),
       ctlB:18+this.ctlLift(), actSz:Math.round((S.narrowP?64:80)*this.ui()), actMax:Math.round((S.narrowP?140:270)*this.ui()), actW:Math.round((S.narrowP?170:290)*this.ui()), showJoy:!spec&&(asPl||!isHost||this.isTouch), showKeys:!spec&&!asPl&&!this.isTouch, jx:S.jx, jy:S.jy, jbx:Math.round(150*this.ui()), jby:(this.joyH||300), jbA:S.joyAct?.07:.035, jbB:S.joyAct?.18:.08, jkA:S.joyAct?.6:.3, actions,

@@ -173,7 +173,8 @@ function createGame(roster, settings, hooks, old) {
         var now = Date.now(), el = Math.min(1, Math.max(.02, (now - (p.lastPos || now)) / 1000)); p.lastPos = now;
         var inVent = !!v && p.imp && p.alive && G.cfg.vents, ventAt = VENTS.find(function (q) { return Math.hypot(q.x - x, q.y - y) < 3; });
         var maxD = M.SPEED * (G.cfg.speed || 1) * el * 1.6 + 60;
-        var ok = inVent ? !!ventAt : (dist(p, { x: x, y: y }) <= maxD && M.walk(x, y, null)) || (ventAt && p.imp);
+        var ghost = !p.alive, inB = x > 20 * M.MS && x < 2280 * M.MS && y > 40 * M.MS && y < 1580 * M.MS; // الشبح يعدّي الجدران داخل حدود المحطة
+        var ok = inVent ? !!ventAt : (dist(p, { x: x, y: y }) <= maxD && (ghost ? inB : M.walk(x, y, null))) || (ventAt && p.imp);
         if (!ok) { p.tp++; changed(); return; } // يرجّع العميل لآخر موقع مقبول
         p.x = x; p.y = y; p.f = f === -1 ? -1 : 1; p.vent = inVent;
     }
@@ -181,7 +182,7 @@ function createGame(roster, settings, hooks, old) {
     /** نسخة الحالة اللي تنرسل للاعب id (فلترة ضد الغش). */
     function view(id) {
         var G = g.G; if (!G) return null;
-        var me = P(id), over = G.phase === 'over', seeImp = over || (me && me.imp), tt = taskTotals(G);
+        var me = P(id), over = G.phase === 'over', seeImp = over || (me && (me.imp || !me.alive)) /* الشبح يعرف الامبوستر (عشان يتابعه) */, tt = taskTotals(G);
         // impN: عدد الامبوسترز (معلومة عامة تظهر بشاشة الدور) — بدونه المواطن يشوف 0 لأن هوياتهم مخفية
         var out = Object.assign({}, G, { tt: tt, impN: G.players.filter(function (p) { return p.imp; }).length });
         out.players = G.players.map(function (p) {
