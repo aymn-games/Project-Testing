@@ -200,7 +200,7 @@ function onMessage(client, msg) {
     }
 
     if (!isHost) return;
-    if (t === 'settings') { room.settings = Settings.validate(msg.settings, room.players.length); return broadcastRoom(room); }
+    if (t === 'settings') { room.settings = Settings.validate(msg.settings); /* بدون عدد اللاعبين الحالي: يبقى اختيار المذيع محفوظ، والجولة تقص الامبوسترز حسب العدد وقت البدء */ return broadcastRoom(room); }
     if (t === 'kick') {
         var kid = String(msg.id || ''); if (kid === 'host') return;
         room.players = room.players.filter(function (q) { return q.id !== kid; });
