@@ -289,6 +289,24 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackColor: '#f3c43a',
             backGlow: '255,90,20'
         },
+        // أندروميدا — منح محدود. WebP متحرك (600×815، 15 إطار/ثانية، 6 ثواني
+        // يتكرر) من مقطع صاحب المشروع بخلفية خضراء: سماء اللوحين تتحرك بلقطات
+        // المقطع نفسه، والباقي ثابت مثله، وفُرّغ الأخضر. الفتحة دائرة
+        // (150→449 × 83→382)، الاسم باللوح الأول والنقاط/الترتيب بالثاني.
+        'andromeda': {
+            image: 'win-card-andromeda.webp',
+            width: 600,
+            height: 815,
+            photoHole: { x: 149, y: 82, w: 302, h: 302 },
+            holeBleed: 4,
+            nameBox: { x: 125, y: 452, w: 350, h: 70 },
+            detailBox: { x: 125, y: 604, w: 350, h: 95 },
+            detailScale: 0.72,                                 // اللوح قصير — ثلاث أسطر تدخل داخله
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#fff0cf 55%,#f6cf8a 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#fff0cf 55%,#f6cf8a 100%)',
+            fallbackBg: '#160a33',
+            fallbackColor: '#f6cf8a'
+        },
         // حتحت — منح محدود. تصميم تحت البحر (فارس + «حتحت» فوق الحلقة، الحلقة
         // ظاهرة كاملة)، الأصل JPG 1184×1680: فُرّغت الفتحة الداكنة داخل الحلقة
         // (256→929 × 366→998) وبقيت أذرع الأخطبوط والموج فوقها. الصورة مستطيل

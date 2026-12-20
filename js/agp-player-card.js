@@ -706,6 +706,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             edgeGlow: '255,90,20',                            // حدود نارية تتنفس تبيّن الإطار على خلفية اللوبي الغامقة
             fitFont: true
         },
+        // [أندروميدا] منح محدود — WebP متحرك (848×299، 15 إطار/ثانية، 6 ثواني
+        // يتكرر) من مقطع صاحب المشروع بخلفية خضراء: سماء اللوح تتحرك بلقطات
+        // المقطع نفسه، والباقي ثابت مثله. فُرّغ الأخضر وبقايا تصميم ثاني كانت
+        // مقصوصة على الحافة اللي فوق. الفتحة مركزها 204,144 ونصف قطرها 88،
+        // والصورة دائرة 184 تدخل تحت الحلقة شوي. content 7→294.
+        'frame-andromeda.webp': {
+            canvasW: 848, canvasH: 299, contentTop: 7, contentHeight: 287,
+            avatarLeftPct: 13.21, avatarTopPct: 15.68, avatarWidthPct: 21.70, avatarHeightPct: 64.11,
+            nameLeftPct: 42.45, nameTopPct: 37.98, nameWidthPct: 44.34, nameHeightPct: 33.10
+        },
         'frame-girls-bunny-blue.png': {
             canvasW: 2158, canvasH: 729, contentTop: 29, contentHeight: 511,
             avatarLeftPct: 12.23, avatarTopPct: 29.55, avatarWidthPct: 17.15, avatarHeightPct: 68.88,
