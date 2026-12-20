@@ -195,6 +195,11 @@ function createGame(roster, settings, hooks, old) {
         if (!me || me.imp) delete out.o2code;
         if (G.meeting) { var vs = {}; Object.keys(G.meeting.votes).forEach(function (k) { vs[k] = k === String(id) ? G.meeting.votes[k] : '?'; }); out.meeting = Object.assign({}, G.meeting, { votes: vs }); }
         if (G.eject && !G.eject.show) out.eject = Object.assign({}, G.eject, { wasImp: false });
+        // شاشة البث: الغرف اللي فيها امبوستر (عشان الكاميرا ما تلحقه). ما تنرسل إلا للمذيع، وما تكشف هويته
+        if (String(id) === 'host' && !over) {
+            var avoid = {}; G.players.forEach(function (p) { if (p.imp && p.alive && !p.vent) { var rid = M.roomAt(p.x, p.y); if (rid) avoid[rid] = 1; } });
+            out.camAvoid = Object.keys(avoid);
+        }
         delete out.startedAt;
         return out;
     }

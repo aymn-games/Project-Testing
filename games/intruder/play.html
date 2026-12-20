@@ -129,7 +129,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
         <span style="position:absolute;left:20px;bottom:20px;z-index:4;padding:8px 14px;border-radius:12px;background:rgba(10,9,15,.82);border:1px solid rgba(167,139,250,.3);font:700 14px 'Zain';color:#c4b5fd;pointer-events:none">⌨️ الحركة بالأسهم ← ↑ → ↓ (أو WASD) · E استخدم · R بلّغ · Q اقتل · V فتحة</span>
       </sc-if>
 
-      <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:{{ actMax }}px">
+      <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc({{ ctlB }}px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:{{ actMax }}px">
         <sc-for list="{{ actions }}" as="a" hint-placeholder-count="2">
           <button onClick="{{ a.press }}" style="position:relative;width:{{ actSz }}px;height:{{ actSz }}px;border-radius:50%;cursor:pointer;opacity:{{ a.op }};border:2px solid {{ a.bd }};background:{{ a.bg }};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 8px 22px rgba(0,0,0,.45)" style-active="transform:scale(.94)">
             <span style="font:400 28px/1 'Zain'">{{ a.icon }}</span>
@@ -621,7 +621,7 @@ class Component extends DCLogic {
     addEventListener('keydown',this.kd); addEventListener('keyup',this.ku);
     if(!this.isHost) window.StationNet.fs.init(()=>this.forceUpdate());
     this.unlock=()=>this.ambStart(); addEventListener('pointerdown',this.unlock); addEventListener('keydown',this.unlock); this.ambStart();
-    this.rs=()=>{ this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); this.joyH=Math.round(innerHeight*.62)-150; this.setState({narrow:innerWidth<820}); }; this.joyH=Math.round(innerHeight*.62)-150; this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); addEventListener('resize',this.rs);
+    this.rs=()=>{ this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); this.joyH=Math.round(innerHeight*.62)-150-this.ctlLift(); this.setState({narrow:innerWidth<820}); }; this.joyH=Math.round(innerHeight*.62)-150-this.ctlLift(); this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); addEventListener('resize',this.rs);
     this.last=performance.now(); this.lastSend=0; this.lastUi=0; this.lastB=0; this.t0=Date.now();
     this.loop=t=>{ this.raf=requestAnimationFrame(this.loop); try{ this.frame(t); }catch(err){ console.error(err); } };
     this.raf=requestAnimationFrame(this.loop);
@@ -735,17 +735,22 @@ class Component extends DCLogic {
   overview(){ return this.isHost&&(this.state.overview??((this.props.hostView??'تنقل بين الغرف')==='الخريطة كاملة')); }
   // كاميرا البث (شاشة المذيع — المذيع ما يلعب): تبدأ بالخريطة كاملة من فوق، وكل CAM_MS تنتقل لغرفة ثانية
   // (تفضّل الغرف اللي فيها لاعبين)، وكل رابع لقطة ترجع للخريطة كاملة. الانتقال ناعم. «الخريطة كاملة» تثبّتها.
+  // رفع أزرار التحكم وعصا الحركة عن أسفل الشاشة (أكثر بالشاشات الطويلة مثل الآيباد)
+  ctlLift(){ return Math.round(Math.max(24,Math.min(110,innerHeight*.22-60))); }
   camera(W,H,G,now,t){
     const full={s:Math.min(W/(2320*MS),H/(1600*MS)),cx:1150*MS,cy:810*MS,n:'الخريطة كاملة'};
     if(G.phase!==this._camPh){ if(G.phase==='play'&&this._camPh&&this._camPh!=='reveal') this.shot=null; if(G.phase==='reveal') { this.shot=null; this.shotN=0; } this._camPh=G.phase; }
     let tgt=full;
     if(!this.overview()){
       if(!this.shot||now>=this.shot.until){ const n=this.shotN=(this.shotN||0)+1, recent=this.shotRecent||(this.shotRecent=[]); let room=null;
+        const av=G.camAvoid||[];
         if(n%4!==1){ const cnt={}; G.players.forEach(p=>{ if(!p.alive||p.vent) return; const d=this.disp[p.id]||p, id=roomAt(d.x,d.y); if(id) cnt[id]=(cnt[id]||0)+1; });
-          const pool=ROOMS.filter(r=>!recent.includes(r.id)), busy=pool.filter(r=>cnt[r.id]); const list=busy.length?busy:pool;
+          const pool=ROOMS.filter(r=>!recent.includes(r.id)&&!av.includes(r.id)), busy=pool.filter(r=>cnt[r.id]); const list=busy.length?busy:pool;
           if(busy.length){ let tot=0; busy.forEach(r=>tot+=cnt[r.id]); let x=Math.random()*tot; room=busy.find(r=>(x-=cnt[r.id])<0)||busy[0]; } else room=list[Math.floor(Math.random()*list.length)]||null;
           if(room){ recent.push(room.id); if(recent.length>3) recent.shift(); } }
         this.shot={room:room&&room.id,until:now+CAM_MS}; }
+      // دخل امبوستر الغرفة اللي بالكاميرا ← تنتقل لغرفة ثانية على طول
+      else if(this.shot.room&&(G.camAvoid||[]).includes(this.shot.room)) this.shot.until=now;
       const r=this.shot.room&&ROOMS.find(x=>x.id===this.shot.room);
       if(r) tgt={s:Math.max(full.s,Math.min(W/(r.w+260*MS),H/(r.h+220*MS),H/650)),cx:r.x+r.w/2,cy:r.y+r.h/2,n:r.n}; }
     const c=this.cam, dt=Math.min(.1,Math.max(0,(t-(this._camT||t))/1000)); this._camT=t;
@@ -786,7 +791,7 @@ class Component extends DCLogic {
     const list=G.players.map(p=>{ const self=p.id===this.myId, d=self?this.me:(this.disp[p.id]||p); return {p,self,x:d.x,y:d.y,mv:self?this.moving:d.mv}; }).sort((a,b)=>a.y-b.y);
     list.forEach(o=>{ const p=o.p; if(p.vent&&!o.self&&!ov) return; if(o.self&&this.inVent) return; if(!p.alive&&!ghost&&!o.self) return; if(!o.self&&!see(o.x,o.y)) return;
       this.bean(ctx,o.x,o.y,p.c,o.self?this.face:(p.f||1),t,o.mv,p.alive?1:.4,p);
-      if(C.showNames||o.self){ ctx.font="800 16px Zain"; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.strokeText(p.name,o.x,o.y-64);
+      if(!spec&&(C.showNames||o.self)){ ctx.font="800 16px Zain"; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.strokeText(p.name,o.x,o.y-64);
       ctx.fillStyle=me&&me.imp&&p.imp?'#fca5a5':'#f4f2f8'; ctx.fillText(p.name,o.x,o.y-64); } });
     ctx.setTransform(dpr,0,0,dpr,0,0);
     if(!ov&&me&&(me.alive||!C.ghostSeeAll)) this.darkness(ctx,W,H,dpr,s,cx,cy,vis);
@@ -1091,7 +1096,7 @@ class Component extends DCLogic {
     const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play,
       myTasks:me.imp?[]:G.comms?[{txt:'📡 الاتصالات معطلة… أصلحوها عشان تشوفون مهامكم',c:'#fca5a5',dec:'none'}]:me.tasks.filter(id=>!me.done.includes(id)).map(id=>{ const t=TASKS.find(x=>x.id===id), d=me.done.includes(id); return {txt:TK_ICON[t.k]+' '+t.n+' · '+RN(t.r),c:d?'#6ee7b7':'#e7e3ef',dec:d?'line-through':'none'}; }),
       taskPct:G.comms&&!me.imp?0:tot?Math.round(dn/tot*100):0, reactorOn:false, reactorSec:G.reactor?Math.max(0,Math.ceil((G.reactor-now)/1000)):0, lockOn:lockNames.length>0, lockTxt:lockNames.join('، '),
-      actSz:S.narrowP?64:80, actMax:S.narrowP?140:270, actW:S.narrowP?170:290, showJoy:!spec&&(asPl||!isHost||this.isTouch), showKeys:!spec&&!asPl&&!this.isTouch, jx:S.jx, jy:S.jy, jbx:150, jby:(this.joyH||300), jbA:S.joyAct?.07:.035, jbB:S.joyAct?.18:.08, jkA:S.joyAct?.6:.3, actions,
+      ctlB:18+this.ctlLift(), actSz:S.narrowP?64:80, actMax:S.narrowP?140:270, actW:S.narrowP?170:290, showJoy:!spec&&(asPl||!isHost||this.isTouch), showKeys:!spec&&!asPl&&!this.isTouch, jx:S.jx, jy:S.jy, jbx:150, jby:(this.joyH||300), jbA:S.joyAct?.07:.035, jbB:S.joyAct?.18:.08, jkA:S.joyAct?.6:.3, actions,
       joyDown:e=>{ if(this.state.task) return; try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} this.joyOn=true; this.joyPid=e.pointerId; const r=e.currentTarget.getBoundingClientRect(), bx=150, by=this.joyH||300; this.jb={cx:r.left+bx,cy:r.top+by,x:bx,y:by}; this.setState({joyAct:true}); this.joyCalc(e); }, joyMove:e=>{ if(this.joyOn&&e.pointerId===this.joyPid) this.joyCalc(e); }, joyUp:e=>{ if(e&&this.joyPid!=null&&e.pointerId!==this.joyPid) return; this.joyReset(); } };
     out.inVent=!!(play&&this.inVent); out.ventArrows=[]; out.ventSec='';
     if(out.inVent){ const cur=VENTS.find(v=>v.id===this.inVent); out.ventSec=Math.max(0,Math.ceil((VENT_STAY-(now-this.ventT))/1000));
