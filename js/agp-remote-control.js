@@ -1167,7 +1167,10 @@
         _parse: parse,
         _onComment: onComment,
         _snapshot: snapshot,
-        _execute: execute
+        _execute: execute,
+        // «تجربة حية» (rc-sim.html): فتح لعبة ورسالة المتحكم على الشاشة بدون خادم
+        _open: openGame,
+        _feedback: feedback
     };
 
     AGP.log('AGP Remote Control loaded.');
