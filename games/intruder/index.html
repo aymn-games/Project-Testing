@@ -301,6 +301,7 @@ class Component extends DCLogic {
   onHostMsg(m){
     if(m.t==='welcome'){ const fresh=m.code!==this.state.code; NET().hostSession({code:m.code,token:m.token}); this.setState({code:m.code,token:m.token},()=>this.makeQr());
       if(fresh){ let s0=null; try{ s0=JSON.parse(localStorage.getItem(SET_KEY)); }catch(e){} if(s0) this.net.send({t:'settings',settings:s0}); } this.net.send({t:'skin',skin:this.state.hostSkin||{}}); return; }
+    if(m.t==='points'){ NET().reportPoints(m,x=>this.net.send(x),t=>this.say(t)); return; }
     if(m.t==='room'){ const r=m.room; if(r.code!==this.state.code) return; this.setState({players:r.players||[],settings:ST()?ST().validate(r.settings):r.settings});
       if(r.started&&this.launching){ this.launching=false; location.href='play.html'; } return; }
     if(m.t==='err'&&m.code==='admin_only'){ this.net.close(); location.replace('../../games.html?locked=testing'); return; }

@@ -37,6 +37,12 @@ var MAX_MSG = 16 * 1024;
 // ADMIN_ONLY = true يقصر إنشاء الروم (شاشة المذيع) على حساب الأدمن (استُخدم بمرحلة الاختبار،
 // مع adminOnly ببطاقة games.html). اللعبة الآن مفتوحة للكل كنسخة تجريبية. الجوالات تدخل دائماً بدون حساب.
 var ADMIN_ONLY = false;
+// حساب اللاعب (اختياري) من توكن الموقع: يوزر تيك توك الموثّق بس، للنقاط. ما ينرسل لأحد غير المذيع وقت النتيجة.
+var _pointsId = function (token) {
+    if (!token) return null;
+    var u = null; try { u = require('../auth/auth-service').validateSession(String(token)); } catch (err) { logger.error('Station: player auth failed:', err); }
+    return u && u.tiktok_verified && u.tiktok_username ? 'tiktok:' + String(u.tiktok_username).toLowerCase() : null;
+};
 var _isAdmin = function (token) {
     var u = require('../auth/auth-service').validateSession(String(token || ''));
     return !!(u && u.role === 'admin');
@@ -106,9 +112,27 @@ function roster(room) {
     return list;
 }
 
+/**
+ * نتيجة المباراة لنظام نقاط المنصة (قاعدة CLAUDE.md): المشاركين اللي داخلين بحساب موثّق تيك توك،
+ * والفايزين (الفريق الفايز كامل — لعبة فريقين). المذيع يرسلها بـAGPAuth.reportMatchPoints
+ * (StationNet.reportPoints بـstation-net.js) ويرد pointsDone، وتنعاد له لو رجع قبل ما يرد.
+ */
+function makePoints(room, G, accts) {
+    var players = [], winnerIds = [];
+    G.players.forEach(function (p) {
+        var pid = accts[p.id]; if (!pid || players.some(function (q) { return q.id === pid; })) return;
+        players.push({ id: pid, name: p.name });
+        if ((G.winner === 'imp') === !!p.imp) winnerIds.push(pid);
+    });
+    return { t: 'points', id: room.code + '-' + room.token.slice(0, 6) + '-' + G.seq, players: players, winnerIds: winnerIds, teamGame: true, durationMs: Math.max(0, Date.now() - (G.startedAt || Date.now())) };
+}
+function sendPoints(room) { if (room.points && !room.points.done && room.hostConn) send(room.hostConn, room.points.msg); }
+
 function startGame(room) {
-    var old = room.game && room.game.G;
+    var old = room.game && room.game.G, accts = {};
+    room.players.forEach(function (p) { if (p.acct) accts[p.id] = p.acct; });
     room.game = Game.createGame(roster(room), room.settings, {
+        onOver: function (G) { room.points = { msg: makePoints(room, G, accts), done: false }; sendPoints(room); },
         onChange: function () { room.dirty = true; },
         onSfx: function (k, ids) { sendToIds(room, ids, { t: 'fx', k: k }); }
     }, old);
@@ -141,6 +165,7 @@ function onMessage(client, msg) {
         attach(client, r, 'host', 'host');
         send(client, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token });
         broadcastRoom(r); if (r.game) sendStates(r);
+        sendPoints(r); // نتيجة ما انحسبت (المذيع طلع أو حدّث الصفحة قبل ما يرسلها)
         return;
     }
     if (t === 'peek') {
@@ -156,7 +181,8 @@ function onMessage(client, msg) {
         if (jr.players.length >= jr.settings.maxPlayers) return send(client, { t: 'err', err: 'الروم ممتلئ' });
         if (name === 'المذيع' || jr.players.some(function (p) { return p.name === name; })) return send(client, { t: 'err', err: 'الاسم مستخدم، اختر اسم ثاني' });
         if (COLORS.indexOf(c) < 0 || jr.players.some(function (p) { return p.c === c; })) return send(client, { t: 'err', err: 'اللون انأخذ، اختر لون ثاني', room: publicRoom(jr) });
-        var p = { id: 'p' + rid(5), key: rid(16), name: name, c: c, skin: cleanSkin(msg.skin) };
+        var p = { id: 'p' + rid(5), key: rid(16), name: name, c: c, skin: cleanSkin(msg.skin), acct: _pointsId(msg.auth) };
+        if (p.acct && jr.players.some(function (q) { return q.acct === p.acct; })) p.acct = null; // نفس الحساب بجوالين: ينحسب مرة وحدة
         jr.players.push(p); attach(client, jr, 'player', p.id);
         send(client, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });
         broadcastRoom(jr); if (jr.game) sendStates(jr);
@@ -208,6 +234,7 @@ function onMessage(client, msg) {
         if (room.game) room.game.remove(kid);   // وسط الجولة: يطلع من المباراة نفسها (مفيد للي فصل وما رجع)
         return broadcastRoom(room);
     }
+    if (t === 'pointsDone') { if (room.points && room.points.msg.id === String(msg.id || '')) room.points.done = true; return; }
     if (t === 'endStage') { if (room.game) room.game.endStage(); return;
     }
     if (t === 'start' || t === 'again') {
