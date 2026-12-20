@@ -931,6 +931,9 @@ ensureColumn('users', 'username_changed_at', 'INTEGER');
 // إعدادات الألعاب المشتركة للستريمر (كلمة الدخول + أسماء/كلمات الفريقين) —
 // JSON، راجع game-prefs/game-prefs-service.js. NULL = ما كتب شي بعد.
 ensureColumn('users', 'game_prefs', 'TEXT');
+// إعدادات كل لعبة بحساب المذيع (شاشة إعدادات الجولة) — JSON { <game>: { s, at } }،
+// راجع game-settings/game-settings-service.js. NULL = ما حفظ شي.
+ensureColumn('users', 'game_settings', 'TEXT');
 // الألعاب المفضّلة (قلب بطاقة اللعبة بمكتبة الألعاب) — JSON مصفوفة معرّفات،
 // راجع favorites/favorites-service.js. NULL = ما فضّل شي.
 ensureColumn('users', 'favorite_games', 'TEXT');

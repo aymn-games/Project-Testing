@@ -279,7 +279,7 @@ const ST=()=>window.StationSettings;
 const COLORS = ['#ef4444','#3b82f6','#22c55e','#eab308','#f97316','#a855f7','#ec4899','#14b8a6','#f4f2f8','#64748b','#84cc16','#06b6d4','#b45309','#f43f5e','#6366f1','#10b981','#facc15','#c084fc','#0ea5e9','#78350f'];
 // الروم على الخادم (station-net.js ← /ws/station) بدل localStorage('station-room') بالنموذج.
 // آخر إعدادات حفظها المذيع تنحفظ بالجهاز وتنطبق على أي روم جديد.
-const SET_KEY = 'station-settings';
+const SET_KEY = 'station-settings', SET_AT = 'station-settings-at'; // + نسخة بحساب المذيع (AGPAuth.getGameSettings/saveGameSettings)
 const NET = ()=>window.StationNet;
 class Component extends DCLogic {
   state = { narrow:innerWidth<820, logo:false, exitOpen:false, scale:1, code:'', players:[], toast:'', qr:'', settings:null, setOpen:false, draft:null, tab:'players', sumOpen:false, cd:null, ward:false, hostSkin:(()=>{ try{ return JSON.parse(localStorage.getItem('station-host-skin'))||{}; }catch(e){ return {}; } })() };
@@ -295,6 +295,7 @@ class Component extends DCLogic {
     this.actors={}; this.t0=performance.now(); const loop=t=>{ this.raf=requestAnimationFrame(loop); try{ this.room(t); }catch(e){} }; this.raf=requestAnimationFrame(loop);
     this.qrTry=setInterval(()=>{ if(window.qrcode){ clearInterval(this.qrTry); this.makeQr(); } },200);
     this.attachRemote();
+    this.pullAcct();
     if(window.AGPLivePresence) window.AGPLivePresence.setActive(()=>!this.pv); // نبضة «بث شغّال» من شاشة المذيع بس
   }
   componentWillUnmount(){ if(this.rot) removeEventListener('resize',this.rot); cancelAnimationFrame(this.raf); clearInterval(this.stT); clearInterval(this.cdT); removeEventListener('resize',this.fit); clearInterval(this.qrTry); clearTimeout(this.tt); this.net&&this.net.close(); }
@@ -324,7 +325,13 @@ class Component extends DCLogic {
         return {c,t,op:t?.45:1,dis:t?'true':'false',cur:t?'not-allowed':'pointer',lbl:t?'مأخوذ من '+owner.name:'لون',bd:on?'#fff':'transparent',sh:on?'0 0 0 3px rgba(94,234,212,.7)':'none',
           pick:()=>{ if(t) return this.setState({pvWardErr:'اللون مأخوذ من '+owner.name+'، اختر لون ثاني'}); if(on) return; this.setState({pvWardErr:''}); patchMe({c}); this.net&&this.net.send({t:'color',c}); }}; }) }; }
   cfg(){ return this.state.settings||(ST()?ST().validate({}):{minPlayers:4,maxPlayers:15,impostors:1,startRule:'الحد الأدنى',startDelay:3}); }
-  save(extra){ const S={...this.state,...extra}, c=S.settings||this.cfg(); if(extra&&extra.settings){ try{ localStorage.setItem(SET_KEY,JSON.stringify(c)); }catch(e){} this.net&&this.net.send({t:'settings',settings:c}); } }
+  save(extra){ const S={...this.state,...extra}, c=S.settings||this.cfg(); if(extra&&extra.settings){ try{ localStorage.setItem(SET_KEY,JSON.stringify(c)); localStorage.setItem(SET_AT,String(Date.now())); }catch(e){} this.net&&this.net.send({t:'settings',settings:c}); this.pushAcct(c); } }
+  // إعدادات المذيع بحسابه: تبقى مهما مرت أيام أو غيّر جهازه (سفاري يمسح بيانات المتصفح بعد 7 أيام بدون زيارة)
+  pushAcct(c){ const A=window.AGPAuth; if(!A||!A.saveGameSettings) return; A.saveGameSettings('intruder',c).then(r=>{ if(r&&r.success&&r.updatedAt) try{ localStorage.setItem(SET_AT,String(r.updatedAt)); }catch(e){} }); }
+  pullAcct(){ const A=window.AGPAuth; if(this.pv||!A||!A.getGameSettings) return;
+    A.getGameSettings('intruder').then(r=>{ if(!r||!r.success||this.state.setOpen) return; let local=null, at=0; try{ local=JSON.parse(localStorage.getItem(SET_KEY)); at=+localStorage.getItem(SET_AT)||0; }catch(e){}
+      if(r.settings&&r.updatedAt>=at){ try{ localStorage.setItem(SET_KEY,JSON.stringify(r.settings)); localStorage.setItem(SET_AT,String(r.updatedAt)); }catch(e){} const settings=ST()?ST().validate(r.settings):r.settings; this.setState({settings}); this.net&&this.state.code&&this.net.send({t:'settings',settings}); }
+      else if(local) this.pushAcct(ST()?ST().validate(local):local); }); }
   joinUrl(){ return new URL('join.html?room='+this.state.code, location.href).href; }
   makeQr(){ if(!window.qrcode||!this.state.code) return; const q=qrcode(0,'M'); q.addData(this.joinUrl()); q.make(); this.setState({qr:q.createDataURL(8,0)}); }
   newRoom(){ if(this.net){ this.net.send({t:'close'}); NET().hostSession(null); this.setState({code:'',token:'',players:[],qr:''},()=>this.net.send({t:'host'})); } }

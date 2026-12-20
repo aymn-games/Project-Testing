@@ -56,6 +56,7 @@ var mergeDonations = require('../streamlabs/donations-stats').mergeDonations;
 var fs = require('fs');
 var roomLookupService = require('../rooms/room-lookup-service');
 var gamePrefsService = require('../game-prefs/game-prefs-service');
+var gameSettingsService = require('../game-settings/game-settings-service');
 var favoritesService = require('../favorites/favorites-service');
 var remoteControlService = require('../remote-control/remote-control-service');
 var phoneRoomService = require('../phone-room/phone-room-service');
@@ -125,6 +126,9 @@ var ROUTES = [
   // كلمة الدخول وأسماء/كلمات الفريقين المشتركة بين كل الألعاب — js/agp-shared-prefs.js
   { method: 'GET', path: '/api/game-prefs', requireAuth: true, handler: handleGetGamePrefs },
   { method: 'POST', path: '/api/game-prefs', requireAuth: true, handler: handleSaveGamePrefs },
+  // إعدادات كل لعبة بحساب المذيع (تبقى مهما مرت أيام أو غيّر جهازه) — game-settings/game-settings-service.js
+  { method: 'GET', path: '/api/game-settings', requireAuth: true, handler: handleGetGameSettings },
+  { method: 'POST', path: '/api/game-settings', requireAuth: true, handler: handleSaveGameSettings },
   { method: 'GET', path: '/api/favorites', requireAuth: true, handler: handleGetFavorites },
   { method: 'POST', path: '/api/favorites', requireAuth: true, handler: handleSetFavorite },
   // «التحكم عن بعد» — الستريمر يدير المتحكمين، والمتحكم يشوف مين أعطاه صلاحية (remote-control/)
@@ -1646,6 +1650,19 @@ function handleGetGamePrefs(req, res, body, user) {
 /** POST /api/game-prefs { keyword?, team1Name?, team1Keyword?, team2Name?, team2Keyword? } → { success, prefs } */
 function handleSaveGamePrefs(req, res, body, user) {
   var r = gamePrefsService.save(user.id, body);
+  sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
+}
+
+/** GET /api/game-settings?game=<id> → { success, settings|null, updatedAt } */
+function handleGetGameSettings(req, res, body, user) {
+  var game = new URLSearchParams((req.url || '').split('?')[1] || '').get('game') || '';
+  var r = gameSettingsService.get(user.id, game);
+  sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
+}
+
+/** POST /api/game-settings { game, settings } → { success, settings, updatedAt } */
+function handleSaveGameSettings(req, res, body, user) {
+  var r = gameSettingsService.save(user.id, String((body && body.game) || ''), body && body.settings);
   sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
 }
 
