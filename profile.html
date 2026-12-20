@@ -595,12 +595,25 @@
   .pf-fn-step:hover{background:rgba(255,255,255,.09)}
   .pf-fn-size input[type=range]{flex:1;min-width:0;accent-color:var(--gold-deep)}
   .pf-fn-val{flex:none;min-width:50px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(232,216,166,.1);color:var(--gold);font-size:calc(12.5px * var(--pf-fs));font-weight:800;direction:ltr}
+  /* شكل الاسم بالدخولية (openEntranceNameEditor) */
+  .agp-ed-sheet.pf-en-sheet{max-width:680px}
+  .pf-en-stage{position:sticky;top:-2px;z-index:3;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--edge-hi);background:#05030a;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+  .pf-en-sheet .pf-fn-label{width:92px}
+  .pf-en-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .pf-en-chip{min-height:36px;padding:0 12px;border-radius:999px;cursor:pointer;font:700 calc(12.5px * var(--pf-fs)) inherit;font-family:inherit;color:var(--ink-2);
+    background:rgba(0,0,0,.25);border:1px solid var(--edge);transition:border-color .2s,background .2s}
+  .pf-en-chip:hover{border-color:var(--edge-hi);color:var(--ink)}
+  .pf-en-chip.on{color:var(--gold);border-color:var(--gold-deep);background:rgba(232,216,166,.1);box-shadow:0 0 0 1px var(--gold-deep) inset}
+  .pf-en-sheet .pf-fn-ctl .pf-input{width:100%;max-width:300px}
   .pf-fn-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
   .pf-fn-actions .pf-btn{width:100%}
   @media (max-width:520px){
     .agp-ed-sheet.pf-fn-sheet{padding:18px}
     .pf-fn-row{flex-direction:row;padding:10px 12px;gap:10px}
     .pf-fn-label{width:46px;font-size:calc(13px * var(--pf-fs))}
+    .pf-en-sheet .pf-fn-row{flex-wrap:wrap}
+    .pf-en-sheet .pf-fn-label{width:auto}
+    .pf-en-sheet .pf-fn-ctl{flex-basis:100%}
     .pf-fn-font{min-height:52px}
     .pf-fn-sw{width:28px;height:28px}
   }

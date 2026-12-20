@@ -423,13 +423,13 @@ function getEquippedEntranceForVerifiedTikTok(tiktokUsername) {
 
   // الدخولية مستقلة عن الإطار (ما يحتاج إطار مُجهَّز)، ولازم يكون يملكها.
   var row = db.prepare(
-    'SELECT e.template_key, e.entrance_text, e.color, e.volume FROM user_entrances e ' +
+    'SELECT e.template_key, e.entrance_text, e.color, e.volume, e.name_style FROM user_entrances e ' +
     'JOIN user_owned_entrances o ON o.user_id = e.user_id AND o.entrance_key = e.template_key ' +
     'WHERE e.user_id = ? AND e.enabled = 1'
   ).get(user.id);
   if (!row || !ENTRANCE_BY_KEY[row.template_key]) return null;
 
-  return { templateKey: row.template_key, entranceText: row.entrance_text || '', color: validColor(row.template_key, row.color), volume: cleanVolume(row.volume) };
+  return { templateKey: row.template_key, entranceText: row.entrance_text || '', color: validColor(row.template_key, row.color), volume: cleanVolume(row.volume), nameStyle: parseNameStyle(row.name_style) };
 }
 
 /* ----------------------------------------------------------------------
@@ -474,6 +474,51 @@ function cleanVolume(v) {
 function cleanEntranceText(text) {
   return String(text == null ? '' : text).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, ENTRANCE_TEXT_MAX);
 }
+/* شكل اسم اللاعب بالدخولية (الاسم يطلع بدل الإطار). نفس المفاتيح بـjs/agp-entrance.js
+ * (NAME_FONTS / NAME_STYLES / NAME_ANIMS / NAME_AV_POS / NAME_POS) — أي إضافة تنضاف بالمكانين. */
+var ENTRANCE_NAME_FONTS = ['cairo', 'tajawal', 'changa', 'lalezar', 'rakkas', 'lemonada', 'marhey', 'reem', 'messiri', 'amiri', 'ruqaa', 'diwany'];
+var ENTRANCE_NAME_STYLES = ['glow', 'neon', 'metal', 'outline', 'extrude', 'shine', 'glitch', 'long', 'plate', 'comic', 'emboss', 'glass'];
+var ENTRANCE_NAME_ANIMS = ['burst', 'drop', 'slide', 'fade', 'bounce', 'write', 'flip', 'slam', 'split', 'glitch'];
+var ENTRANCE_NAME_AV_POS = ['top', 'right', 'left', 'bottom'];
+var ENTRANCE_NAME_POS = ['up', 'center', 'down'];
+var ENTRANCE_NAME_SIZE_MIN = 60, ENTRANCE_NAME_SIZE_MAX = 160;
+
+/**
+ * يتحقق من شكل الاسم. يرجّع {style} أو {error}. الحقول الغايبة تاخذ القيمة الحالية
+ * (cur)، وanim فاضي = حركة الدخولية الافتراضية. النص بنفس شروط اسم الإطار (16 حرف).
+ */
+function cleanEntranceNameStyle(input, cur) {
+  cur = cur || {};
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { error: 'invalid_name_style' };
+  var out = {};
+  var text = input.text !== undefined ? cleanFrameName(input.text) : { text: cur.text || '' };
+  if (text.error) return { error: text.error };
+  out.text = text.text;
+  function oneOf(field, list, def) {
+    var v = input[field] !== undefined ? input[field] : cur[field];
+    if (v === undefined || v === null || v === '') return def;
+    return list.indexOf(v) >= 0 ? v : null;
+  }
+  // فاضي = الافتراضي اللي يناسب الدخولية (MODEL_LOOK بـjs/agp-entrance.js)
+  out.font = oneOf('font', ENTRANCE_NAME_FONTS, '');
+  out.style = oneOf('style', ENTRANCE_NAME_STYLES, '');
+  out.anim = oneOf('anim', ENTRANCE_NAME_ANIMS, '');
+  out.avatarPos = oneOf('avatarPos', ENTRANCE_NAME_AV_POS, 'top');
+  out.namePos = oneOf('namePos', ENTRANCE_NAME_POS, 'center');
+  if ([out.font, out.style, out.anim, out.avatarPos, out.namePos].indexOf(null) >= 0) return { error: 'invalid_name_style' };
+  var size = input.size !== undefined ? parseInt(input.size, 10) : (cur.size || 100);
+  if (isNaN(size)) return { error: 'invalid_name_style' };
+  out.size = Math.max(ENTRANCE_NAME_SIZE_MIN, Math.min(ENTRANCE_NAME_SIZE_MAX, size));
+  var av = input.avatar !== undefined ? input.avatar : cur.avatar;
+  out.avatar = av === undefined ? true : Boolean(av);
+  return { style: out };
+}
+/** شكل الاسم المحفوظ (JSON) — أو null لو ما خصّصه أو تالف. */
+function parseNameStyle(raw) {
+  if (!raw) return null;
+  try { var o = JSON.parse(raw); var c = cleanEntranceNameStyle(o, {}); return c.style || null; } catch (e) { return null; }
+}
+
 function getEntranceCatalog() {
   return ENTRANCE_CATALOG.map(function (e) { return { key: e.key, displayNameAr: e.displayNameAr, colors: e.colors.slice(), defaultText: e.defaultText }; });
 }
@@ -547,10 +592,11 @@ function clearEntrance(userId) {
 
 /** الدخولية المفعّلة (أو null). */
 function getEntrance(userId) {
-  var row = db.prepare('SELECT template_key, entrance_text, source, enabled, color, volume FROM user_entrances WHERE user_id = ?').get(userId);
+  var row = db.prepare('SELECT template_key, entrance_text, source, enabled, color, volume, name_style FROM user_entrances WHERE user_id = ?').get(userId);
   if (!row) return null;
   row.color = validColor(row.template_key, row.color);
   row.volume = cleanVolume(row.volume);
+  row.name_style = parseNameStyle(row.name_style);
   return row;
 }
 
@@ -575,10 +621,10 @@ function equipEntrance(userId, key) {
   return { success: true, entrance: getEntrance(userId) };
 }
 
-/** اللاعب يعدّل نص دخوليته ولونها (جاهز أو حر #rrggbb) ومستوى صوتها (0–100). */
+/** اللاعب يعدّل نص دخوليته ولونها (جاهز أو حر #rrggbb) ومستوى صوتها (0–100) وشكل اسمه (nameStyle). */
 function updateEntranceSettings(userId, input) {
   input = input || {};
-  var cur = db.prepare('SELECT template_key, entrance_text, color, volume FROM user_entrances WHERE user_id = ?').get(userId);
+  var cur = db.prepare('SELECT template_key, entrance_text, color, volume, name_style FROM user_entrances WHERE user_id = ?').get(userId);
   if (!cur) return { success: false, error: 'no_entrance' };
   var text = input.text !== undefined ? cleanEntranceText(input.text) : cur.entrance_text;
   var color = cur.color;
@@ -587,7 +633,14 @@ function updateEntranceSettings(userId, input) {
     color = String(input.color).toLowerCase();
   }
   var volume = input.volume !== undefined ? cleanVolume(input.volume) : cleanVolume(cur.volume);
-  db.prepare('UPDATE user_entrances SET entrance_text = ?, color = ?, volume = ?, updated_at = ? WHERE user_id = ?').run(text, color, volume, now(), userId);
+  var nameStyle = cur.name_style || '';
+  if (input.nameStyle === null) nameStyle = '';   // يرجع للافتراضي
+  else if (input.nameStyle !== undefined) {
+    var ns = cleanEntranceNameStyle(input.nameStyle, parseNameStyle(cur.name_style) || {});
+    if (ns.error) return { success: false, error: ns.error };
+    nameStyle = JSON.stringify(ns.style);
+  }
+  db.prepare('UPDATE user_entrances SET entrance_text = ?, color = ?, volume = ?, name_style = ?, updated_at = ? WHERE user_id = ?').run(text, color, volume, nameStyle, now(), userId);
   return { success: true, entrance: getEntrance(userId) };
 }
 

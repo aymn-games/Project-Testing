@@ -7,11 +7,12 @@
  *   nitro    — نيترو: جزيئات زرقاء، لهب ينفجر، كرة نار، جمر. بصوت (مخفّف).
  *   royal    — ملكي: عمود ضوء ذهبي، غبار ولمعات ذهبية. بدون صوت.
  *   princess — الأميرة: أضواء ولمعات وردية، دخان ناعم، فراشات مضيئة تطير. بدون صوت.
- *   storm    — العاصفة: غيوم وصواعق حقيقية، الإطار يطلع مع الصاعقة. بصوت (مخفّف).
+ *   storm    — العاصفة: غيوم وصواعق حقيقية، الاسم يطلع مع الصاعقة. بصوت (مخفّف).
  *   notes    — النوتات: موجة نوتات موسيقية مضيئة (مرسومة بالكود على canvas، بدون
- *              ملفات فيديو) مع خطوط المدرج، والإطار يركب الموجة ويستقر بالنص. بدون صوت.
- * المشهد يعرض إطار اللاعب نفسه كامل بدون قص (AGP.playerCard بـfullFrame، أي إطار —
- * مو مربوط بإطار معيّن) واسمه على لوح الإطار (مرة وحدة)، وتحته نص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
+ *              ملفات فيديو) مع خطوط المدرج، والاسم يركب الموجة ويستقر بالنص. بدون صوت.
+ * المشهد يعرض اسم اللاعب كبير بدل إطاره (nameHtml): اللاعب يختار من بروفايله نصه وخطه وطريقة
+ * كتابته وظهوره وحجمه، وصورته (تطلع أو لا، ومكانها) ومكان الاسم (entrance.nameStyle — شوف
+ * «اسم اللاعب» تحت). وتحته نص الدخولية اللي يكتبه من بروفايله، وبلونه اللي اختاره
  * (entrance.color: من ألوان النموذج الجاهزة، أو أي لون حر #rrggbb — resolveColor).
  *
  * متى تشتغل:
@@ -22,9 +23,10 @@
  *  وأكثر من دخولية بنفس الوقت تنعرض ورا بعض.
  *
  * AGP.entrance.play(player) / AGP.entrance.preview(player) لأي صفحة ثانية
- * (البروفايل يستخدم preview). player = {id, name, avatarUrl, frame, entrance:{templateKey, entranceText, color}}.
+ * (البروفايل يستخدم preview). player = {id, name, avatarUrl, entrance:{templateKey, entranceText, color, volume, nameStyle}}.
+ * AGP.entrance.renderPreview(el, player) معاينة ثابتة، وnameOptions() خيارات تخصيص الاسم.
  *
- * Requires js/agp-core.js + js/agp-events.js. js/agp-player-card.js اختياري (بدونه بطاقة بسيطة).
+ * Requires js/agp-core.js + js/agp-events.js.
  */
 
 window.AymanGamesPlatform = window.AymanGamesPlatform || {};
@@ -201,18 +203,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-world{position:absolute;inset:0;}',
             '.agp-ent-fx{position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:cover;mix-blend-mode:screen;opacity:0;}',
             '.agp-ent-card{position:absolute;left:0;right:0;top:0;height:576px;display:flex;align-items:center;justify-content:center;opacity:0;}',
-            '.agp-ent-card-in{transform:scale(3.0);transform-origin:50% 50%;line-height:0;}',
-            // البطاقة بدون إطار: line-height:0 فوق يخفي الاسم (لوحه overflow:hidden) — نرجّعه.
-            '.agp-ent-card-in .agp-pcard{line-height:1.2;}',
-            '.agp-ent-basic{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border-radius:999px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.8);line-height:1.2;}',
-            '.agp-ent-basic img,.agp-ent-basic i{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#3b2a6b;display:block;}',
-            '.agp-ent-basic b{color:#fff;font-size:15px;font-weight:800;white-space:nowrap;}',
             '.agp-ent-title{position:absolute;left:0;right:0;top:79%;text-align:center;opacity:0;}',
             '.agp-ent-title::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:260px;margin:-130px 0 0 -450px;z-index:-1;background:radial-gradient(ellipse,rgba(0,0,0,.72),rgba(0,0,0,.4) 45%,transparent 70%);}',
             '.agp-ent-tag{font-size:18px;font-weight:700;letter-spacing:6px;color:rgba(255,255,255,.85);}',
             '.agp-ent-tag::before,.agp-ent-tag::after{content:"";display:inline-block;vertical-align:middle;width:70px;height:1px;margin:0 16px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8));}',
             '.agp-ent-tag::after{background:linear-gradient(270deg,transparent,rgba(255,255,255,.8));}',
-            // اسم اللاعب يطلع مرة وحدة بس: على لوح الإطار نفسه (البطاقة)، فالاسم الكبير تحت مخفي.
+            // اسم اللاعب يطلع مرة وحدة بس: كبير مكان البطاقة (nameHtml)، فالاسم تحت مخفي.
             '.agp-ent-name{display:none!important;white-space:nowrap;vertical-align:top;font-size:86px;font-weight:900;line-height:1.2;color:#fff;}',
             '.agp-ent-msg{font-size:32px;font-weight:800;color:#fff;margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.8);}',
             '.agp-ent-royal .agp-ent-name{font-family:"Aref Ruqaa",serif;font-weight:700;font-size:100px;line-height:1.35;-webkit-background-clip:text;background-clip:text;color:transparent;',
@@ -231,7 +227,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-bf .w.r{left:0;transform-origin:0 50%;}',
             '.agp-ent-bf .w.l{left:-100px;transform-origin:100% 50%;}',
             '.agp-ent-bf .w svg{width:100%;height:100%;display:block;overflow:visible;}',
-            '.agp-ent-bf .bd{position:absolute;left:-3px;top:-16px;width:6px;height:34px;border-radius:3px;background:linear-gradient(#fff,#f7b6d9 40%,#7a2a55);box-shadow:0 0 8px rgba(255,200,235,.9);}'
+            '.agp-ent-bf .bd{position:absolute;left:-3px;top:-16px;width:6px;height:34px;border-radius:3px;background:linear-gradient(#fff,#f7b6d9 40%,#7a2a55);box-shadow:0 0 8px rgba(255,200,235,.9);}',
+            NAME_CSS
         ].join('\n');
         document.head.appendChild(st);
     }
@@ -377,6 +374,285 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         o.card.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sc + ')'; o.card.style.filter = filter; o.card.style.opacity = op;
     }
 
+    // ---------------------------------------------------------------- اسم اللاعب (بدل الإطار)
+    // الدخولية تعرض اسم اللاعب بدل إطاره. اللاعب يخصّصه من بروفايله (entrance.nameStyle):
+    // {text, font, style, anim, size, avatar, avatarPos, namePos}. المفاتيح نفسها بـ
+    // backend/collectibles/collectibles-service.js (ENTRANCE_NAME_*) — أي إضافة هنا تنضاف هناك.
+    // اللي ما خصّص ياخذ الشكل الافتراضي لدخوليته (MODEL_LOOK + MODEL_ANIM)، والباقي من NAME_DEFAULT.
+    var NAME_FONTS = {
+        cairo: { label: 'كايرو', family: 'Cairo', google: 'Cairo:wght@900', w: 900 },
+        tajawal: { label: 'تجوال', family: 'Tajawal', google: 'Tajawal:wght@900', w: 900 },
+        changa: { label: 'تشانجا', family: 'Changa', google: 'Changa:wght@800', w: 800 },
+        lalezar: { label: 'لاله‌زار', family: 'Lalezar', google: 'Lalezar', w: 400 },
+        rakkas: { label: 'رقّاص', family: 'Rakkas', google: 'Rakkas', w: 400 },
+        lemonada: { label: 'ليمونادة', family: 'Lemonada', google: 'Lemonada:wght@700', w: 700 },
+        marhey: { label: 'مرحي', family: 'Marhey', google: 'Marhey:wght@700', w: 700 },
+        reem: { label: 'ريم كوفي', family: 'Reem Kufi', google: 'Reem+Kufi:wght@700', w: 700 },
+        messiri: { label: 'المسيري', family: 'El Messiri', google: 'El+Messiri:wght@700', w: 700 },
+        amiri: { label: 'أميري', family: 'Amiri', google: 'Amiri:wght@700', w: 700 },
+        ruqaa: { label: 'رقعة', family: 'Aref Ruqaa', google: 'Aref+Ruqaa:wght@700', w: 700 },
+        diwany: { label: 'ديواني', family: 'AGP Diwany', local: 'assets/fonts/diwany-thuluth.ttf', w: 400 }
+    };
+    // طريقة الكتابة (شكل النص) — كلها تاخذ لون الدخولية المختار.
+    var NAME_STYLES = {
+        glow: 'توهّج', neon: 'نيون', metal: 'معدني', outline: 'مفرّغ', extrude: 'ثلاثي الأبعاد', shine: 'لمعان متحرك',
+        glitch: 'تشويش رقمي', long: 'ظل طويل', plate: 'لوحة', comic: 'ملصق', emboss: 'محفور', glass: 'زجاجي'
+    };
+    // طريقة الظهور (حركة الاسم أول ما يطلع). d = مدتها بالثواني.
+    var NAME_ANIMS = {
+        burst: { label: 'تكبير مع انفجار ضوء', d: .8 }, drop: { label: 'نزول من فوق', d: .95 },
+        slide: { label: 'دخول من الجنب', d: .8 }, fade: { label: 'تلاشي وتوهّج', d: 1.1 },
+        bounce: { label: 'ارتداد', d: 1.0 }, write: { label: 'كتابة', d: 1.2 },
+        flip: { label: 'قلب', d: .9 }, slam: { label: 'ضربة', d: .7 },
+        split: { label: 'نصّين يتلاقون', d: .9 }, glitch: { label: 'تشويش', d: .8 }
+    };
+    var NAME_AV_POS = { top: 'فوق الاسم', right: 'يمين الاسم', left: 'يسار الاسم', bottom: 'تحت الاسم' };
+    var NAME_POS = { up: 'فوق', center: 'بالوسط', down: 'تحت' };
+    var NAME_SIZE_MIN = 60, NAME_SIZE_MAX = 160, NAME_TEXT_MAX = 16;
+    var NAME_DEFAULT = { text: '', font: 'cairo', style: 'glow', anim: '', size: 100, avatar: true, avatarPos: 'top', namePos: 'center' };
+    // الشكل الافتراضي لكل دخولية (للي ما اختار) — يناسب طابعها
+    var MODEL_ANIM = { nitro: 'slide', royal: 'fade', princess: 'fade', storm: 'glitch', notes: 'burst' };
+    var MODEL_LOOK = {
+        nitro: { font: 'lalezar', style: 'extrude' }, royal: { font: 'ruqaa', style: 'metal' }, princess: { font: 'marhey', style: 'shine' },
+        storm: { font: 'changa', style: 'neon' }, notes: { font: 'lemonada', style: 'plate' }
+    };
+    var MODEL_REVEAL = { nitro: .45, royal: .75, princess: .7, storm: .42, notes: .45 };   // متى يبان الاسم بكل دخولية
+
+    function pick(v, set, def) { return Object.prototype.hasOwnProperty.call(set, v) ? v : def; }
+    /** تخصيص الاسم بعد التحقق (أي قيمة غلط ترجع للافتراضي). */
+    function nameStyleOf(key, ns) {
+        ns = ns && typeof ns === 'object' ? ns : {};
+        var size = parseInt(ns.size, 10);
+        var text = String(ns.text == null ? '' : ns.text).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
+        return {
+            text: Array.from(text).slice(0, NAME_TEXT_MAX).join(''),
+            font: pick(ns.font, NAME_FONTS, (MODEL_LOOK[key] || NAME_DEFAULT).font),
+            style: pick(ns.style, NAME_STYLES, (MODEL_LOOK[key] || NAME_DEFAULT).style),
+            anim: pick(ns.anim, NAME_ANIMS, MODEL_ANIM[key] || 'fade'),
+            size: isNaN(size) ? 100 : Math.max(NAME_SIZE_MIN, Math.min(NAME_SIZE_MAX, size)),
+            avatar: ns.avatar === undefined ? NAME_DEFAULT.avatar : ns.avatar !== false && ns.avatar !== 0 && ns.avatar !== '0',
+            avatarPos: pick(ns.avatarPos, NAME_AV_POS, NAME_DEFAULT.avatarPos),
+            namePos: pick(ns.namePos, NAME_POS, NAME_DEFAULT.namePos)
+        };
+    }
+
+    var _fontState = {};
+    /** يحمّل خط الاسم وقت الحاجة بس. يرجّع Promise تنحل لما يجهز (أو بعد مهلة). */
+    function loadNameFont(key, sample) {
+        var f = NAME_FONTS[key];
+        if (!f) return Promise.resolve();
+        if (!_fontState[key]) {
+            if (f.local) {
+                var st = document.createElement('style');
+                st.textContent = '@font-face{font-family:"' + f.family + '";src:url("' + ROOT + f.local + '");font-display:swap;}';
+                document.head.appendChild(st);
+            } else {
+                var link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = 'https://fonts.googleapis.com/css2?family=' + f.google + '&display=swap';
+                document.head.appendChild(link);
+            }
+            _fontState[key] = true;
+        }
+        if (!document.fonts || !document.fonts.load) return Promise.resolve();
+        var spec = f.w + ' 120px "' + f.family + '"';
+        var tries = 0;
+        // الـlink يحتاج وقت قبل ما يعرف المتصفح الخط، فنعيد المحاولة كم مرة
+        return new Promise(function (resolve) {
+            (function attempt() {
+                document.fonts.load(spec, sample || 'اسم').then(function (list) {
+                    if ((list && list.length) || ++tries > 12) resolve(); else setTimeout(attempt, 120);
+                }, function () { resolve(); });
+            }());
+        });
+    }
+
+    function rgbArr(s) { return String(s).split(',').map(function (v) { return parseInt(v, 10) || 0; }); }
+    function mixRgb(a, b, k) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * k); }).join(','); }
+    function escAttr(t) { return esc(t).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function stackShadow(n, dx, dy, rgb, fade) {
+        var out = [];
+        for (var i = 1; i <= n; i++) out.push(i * dx + 'px ' + i * dy + 'px 0 rgba(' + rgb + ',' + (fade ? (1 - i / (n + 1)).toFixed(2) : 1) + ')');
+        return out.join(',');
+    }
+
+    /** بلوك الاسم اللي يطلع بمكان الإطار. */
+    function nameHtml(player, ns, glow) {
+        var g = rgbArr(glow), gl = mixRgb(g, [255, 255, 255], .45), gd = mixRgb(g, [0, 0, 0], .6), f = NAME_FONTS[ns.font];
+        var name = ns.text || player.name || '';
+        var span = '<span class="agp-nb-t" data-text="' + escAttr(name) + '">' + esc(name) + '</span>';
+        // ظلال مرسومة هنا لأنها تعتمد على اللون: ثلاثي الأبعاد، الظل الطويل، الملصق
+        var sh = '';
+        if (ns.style === 'extrude') sh = stackShadow(12, 1, 1, gd, false) + ',14px 18px 26px rgba(0,0,0,.65)';
+        else if (ns.style === 'long') sh = stackShadow(36, 1.4, 1.4, gd, true);
+        else if (ns.style === 'comic') sh = '-4px -4px 0 #111,4px -4px 0 #111,-4px 4px 0 #111,4px 4px 0 #111,0 -5px 0 #111,0 5px 0 #111,-5px 0 0 #111,5px 0 0 #111,10px 10px 0 rgb(' + glow + '),12px 12px 0 #111';
+        var av = '';
+        if (ns.avatar) {
+            av = '<div class="agp-nb-av">' + (player.avatarUrl ? '<img src="' + escAttr(player.avatarUrl) + '" alt="" referrerpolicy="no-referrer">' : '<i>' + esc(Array.from(name)[0] || '') + '</i>') + '</div>';
+        }
+        var copies = ns.anim === 'split' ? span + span.replace('agp-nb-t"', 'agp-nb-t agp-nb-h2"') : span;
+        return '<div class="agp-nb agp-nb-av-' + ns.avatarPos + ' agp-nb-pos-' + ns.namePos + '" style="--g:' + glow + ';--gl:' + gl + ';--gd:' + gd + ';--sz:' + (ns.size / 100) + '">' +
+            av +
+            '<div class="agp-nb-nm agp-ns-' + ns.style + (ns.anim === 'split' ? ' agp-nb-split' : '') + '" style="font-family:\'' + f.family + '\',Cairo,sans-serif;font-weight:' + f.w + (sh ? ';--sh:' + sh : '') + '">' +
+            copies + (ns.anim === 'write' ? '<i class="agp-nb-pen"></i>' : '') + '</div>' +
+            '<div class="agp-nb-ring"></div></div>';
+    }
+
+    var NAME_CSS = [
+        '.agp-ent-card-in{line-height:1.2;}',
+        '.agp-nb{position:relative;display:flex;align-items:center;justify-content:center;gap:28px;direction:rtl;}',
+        '.agp-nb-av-top{flex-direction:column;gap:14px;}.agp-nb-av-bottom{flex-direction:column-reverse;gap:14px;}',
+        '.agp-nb-av-right{flex-direction:row;}.agp-nb-av-left{flex-direction:row-reverse;}',
+        '.agp-nb-pos-up{transform:translateY(-110px);}.agp-nb-pos-down{transform:translateY(80px);}',
+        '.agp-nb-av{flex:none;width:calc(150px * min(max(var(--sz),.8),1.25));height:calc(150px * min(max(var(--sz),.8),1.25));border-radius:50%;padding:5px;',
+        'background:linear-gradient(160deg,#fff,rgb(var(--gl)) 35%,rgb(var(--g)) 65%,rgb(var(--gd)));box-shadow:0 0 30px rgba(var(--g),.75),0 10px 30px rgba(0,0,0,.6);}',
+        '.agp-nb-av img,.agp-nb-av i{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#1c1530;color:#fff;font:900 64px Cairo,sans-serif;font-style:normal;}',
+        '.agp-nb-nm{position:relative;max-width:1220px;}',
+        '.agp-nb-t{display:block;white-space:nowrap;font-size:calc(150px * var(--sz));line-height:1.45;padding:0 .14em;color:#fff;text-align:center;}',
+        '.agp-nb-split .agp-nb-t{clip-path:inset(0 0 50% 0);}.agp-nb-split .agp-nb-h2{position:absolute;inset:0;clip-path:inset(50% 0 0 0);}',
+        '.agp-nb-pen{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;box-shadow:0 0 18px #fff,0 0 40px rgb(var(--g)),0 0 80px rgb(var(--g));opacity:0;}',
+        '.agp-nb-ring{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;opacity:0;pointer-events:none;',
+        'background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(var(--g),.8) 22%,rgba(var(--g),.25) 45%,transparent 62%);mix-blend-mode:screen;}',
+        // ---- طريقة الكتابة
+        '.agp-ns-glow .agp-nb-t{text-shadow:0 0 16px rgba(var(--g),.95),0 0 40px rgba(var(--g),.75),0 0 90px rgba(var(--g),.5),0 4px 10px rgba(0,0,0,.6);}',
+        '.agp-ns-neon .agp-nb-t{color:rgb(var(--gl));-webkit-text-stroke:2px #fff;text-shadow:0 0 5px #fff,0 0 14px rgb(var(--g)),0 0 32px rgb(var(--g)),0 0 70px rgb(var(--g)),0 0 120px rgba(var(--g),.6);animation:agp-nb-flick 2.6s infinite;}',
+        '@keyframes agp-nb-flick{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}',
+        '.agp-ns-metal .agp-nb-t{color:transparent;-webkit-background-clip:text;background-clip:text;',
+        'background-image:linear-gradient(180deg,#fff 0%,rgb(var(--gl)) 28%,rgb(var(--g)) 50%,rgb(var(--gd)) 54%,rgb(var(--gl)) 76%,#fff 100%);filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(0,0,0,.85)) drop-shadow(0 4px 0 rgb(var(--gd))) drop-shadow(0 10px 16px rgba(0,0,0,.8));}',
+        '.agp-ns-outline .agp-nb-t{color:rgba(0,0,0,.35);-webkit-text-stroke:4px #fff;filter:drop-shadow(0 0 6px rgb(var(--g))) drop-shadow(0 0 18px rgb(var(--g))) drop-shadow(0 0 40px rgba(var(--g),.7));}',
+        '.agp-ns-extrude .agp-nb-t,.agp-ns-long .agp-nb-t{text-shadow:var(--sh);}',
+        '.agp-ns-extrude .agp-nb-t{color:rgb(var(--gl));}',
+        '.agp-ns-long .agp-nb-t{color:#fff;}',
+        '.agp-ns-shine .agp-nb-t{color:transparent;-webkit-background-clip:text;background-clip:text;background-size:260% 100%;',
+        'background-image:linear-gradient(100deg,rgb(var(--g)) 25%,#fff 45%,rgb(var(--gl)) 52%,rgb(var(--g)) 75%);animation:agp-nb-shine 1.8s linear infinite;filter:drop-shadow(0 0 18px rgba(var(--g),.6)) drop-shadow(0 4px 8px rgba(0,0,0,.7));}',
+        '@keyframes agp-nb-shine{from{background-position:120% 0}to{background-position:-120% 0}}',
+        '.agp-ns-glitch .agp-nb-t{position:relative;text-shadow:0 0 20px rgba(var(--g),.6);}',
+        '.agp-ns-glitch .agp-nb-t::before,.agp-ns-glitch .agp-nb-t::after{content:attr(data-text);position:absolute;inset:0;padding:0 .14em;mix-blend-mode:screen;}',
+        '.agp-ns-glitch .agp-nb-t::before{color:rgb(var(--g));animation:agp-nb-gl1 1.4s infinite steps(1);}',
+        '.agp-ns-glitch .agp-nb-t::after{color:#36f1ff;animation:agp-nb-gl2 1.1s infinite steps(1);}',
+        '@keyframes agp-nb-gl1{0%{transform:translate(-5px,2px);clip-path:inset(10% 0 60% 0)}25%{transform:translate(6px,-2px);clip-path:inset(55% 0 20% 0)}50%{transform:translate(-3px,0);clip-path:inset(30% 0 45% 0)}75%{transform:translate(4px,3px);clip-path:inset(70% 0 5% 0)}}',
+        '@keyframes agp-nb-gl2{0%{transform:translate(5px,-2px);clip-path:inset(60% 0 15% 0)}30%{transform:translate(-6px,1px);clip-path:inset(5% 0 70% 0)}60%{transform:translate(3px,2px);clip-path:inset(40% 0 35% 0)}}',
+        '.agp-ns-plate .agp-nb-t{border-radius:.28em;padding:0 .45em;background:linear-gradient(180deg,rgb(var(--gl)),rgb(var(--g)) 55%,rgb(var(--gd)));',
+        'box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -6px 0 rgba(0,0,0,.25),0 14px 34px rgba(var(--g),.55),0 8px 18px rgba(0,0,0,.6);text-shadow:0 3px 0 rgb(var(--gd)),0 6px 12px rgba(0,0,0,.45);}',
+        '.agp-ns-comic .agp-nb-t{color:#fff;text-shadow:var(--sh);}',
+        '.agp-ns-emboss .agp-nb-t{color:rgb(var(--gl));text-shadow:-3px -3px 0 rgba(255,255,255,.85),4px 4px 0 rgb(var(--gd)),6px 7px 0 rgba(0,0,0,.6),8px 12px 18px rgba(0,0,0,.6),0 0 46px rgba(var(--g),.5);}',
+        '.agp-ns-glass .agp-nb-t{color:rgba(255,255,255,.16);-webkit-text-stroke:1.6px rgba(255,255,255,.92);border-radius:.3em;padding:0 .45em;',
+        'background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(var(--g),.12) 50%,rgba(255,255,255,.05));border:1.5px solid rgba(255,255,255,.35);',
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 18px 40px rgba(0,0,0,.45),0 0 40px rgba(var(--g),.35);text-shadow:0 0 22px rgba(var(--g),.85);}'
+    ].join('\n');
+
+    function backOut(x) { var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
+    function bounceOut(x) {
+        var n = 7.5625, d = 2.75;
+        if (x < 1 / d) return n * x * x;
+        if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75;
+        if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375;
+        return n * (x -= 2.625 / d) * x + .984375;
+    }
+
+    /** حركة ظهور الاسم (والصورة) — تنحسب كل إطار من وقت الدخولية t. */
+    function nameFrame(o, t) {
+        var nb = o.nb;
+        if (!nb) return;
+        var A = NAME_ANIMS[nb.ns.anim], p = clamp((t - nb.t0) / A.d), el = nb.nm;
+        var tr = '', op = 1, fl = '', ring = 0, ringS = 1, clip = '';
+        switch (nb.ns.anim) {
+            case 'burst':
+                var s = p < .55 ? .15 + 1 * cubicOut(p / .55) : 1.15 - .15 * cubicOut((p - .55) / .45);
+                tr = 'scale(' + s + ')'; op = seg(p, 0, .12); fl = 'brightness(' + (1 + 1.6 * (1 - seg(p, .3, 1))) + ')';
+                ring = (1 - seg(p, .15, 1)) * seg(p, 0, .1); ringS = .3 + 3.2 * cubicOut(p); break;
+            case 'drop':
+                var y = -560 * (1 - bounceOut(p));
+                tr = 'translateY(' + y + 'px)'; op = seg(p, 0, .08); fl = p < .35 ? 'blur(' + (4 * (1 - p / .35)) + 'px)' : ''; break;
+            case 'slide':
+                var e1 = expoOut(p);
+                tr = 'translateX(' + (1200 * (1 - e1)) + 'px) skewX(' + (-22 * (1 - e1)) + 'deg)'; op = seg(p, 0, .1);
+                fl = 'blur(' + (10 * (1 - seg(p, 0, .5))) + 'px)'; break;
+            case 'fade':
+                op = cubicOut(p); fl = 'blur(' + (26 * (1 - cubicOut(p))) + 'px) brightness(' + (1 + .9 * bump(p, .75, .18)) + ')';
+                tr = 'scale(' + (1.08 - .08 * cubicOut(p)) + ')'; break;
+            case 'bounce':
+                var sb = p >= 1 ? 1 : 1 - Math.cos(p * Math.PI * 4.5) * Math.exp(-p * 6);
+                tr = 'scale(' + Math.max(0, sb) + ') rotate(' + (-8 * Math.exp(-p * 5) * Math.sin(p * 18)) + 'deg)'; op = seg(p, 0, .06); break;
+            case 'write':
+                clip = 'inset(-20% 0 -20% ' + ((1 - easeInOut(p)) * 100) + '%)';
+                if (nb.pen) { nb.pen.style.left = ((1 - easeInOut(p)) * 100) + '%'; nb.pen.style.opacity = p > 0 && p < 1 ? 1 : 0; }
+                break;
+            case 'flip':
+                var ef = p >= 1 ? 1 : backOut(p);
+                tr = 'perspective(900px) rotateX(' + (-100 * (1 - ef)) + 'deg)'; op = seg(p, 0, .15); break;
+            case 'slam':
+                var hit = .55, ss = p < hit ? 3.4 - 2.4 * Math.pow(p / hit, 2) : 1 + .06 * Math.exp(-(p - hit) * 14) * Math.sin((p - hit) * 40);
+                var sk = p > hit ? 14 * Math.exp(-(p - hit) * 10) : 0;
+                tr = 'translate(' + ((hash(t * 911) - .5) * sk * 2) + 'px,' + ((hash(t * 733) - .5) * sk * 2) + 'px) scale(' + ss + ')';
+                op = seg(p, 0, .25); ring = p > hit ? 1 - seg(p, hit, 1) : 0; ringS = .5 + 3 * seg(p, hit, 1); break;
+            case 'split':
+                var es = expoOut(p);
+                nb.halves[0].style.transform = 'translateX(' + (-900 * (1 - es)) + 'px)';
+                if (nb.halves[1]) nb.halves[1].style.transform = 'translateX(' + (900 * (1 - es)) + 'px)';
+                op = seg(p, 0, .1); fl = 'brightness(' + (1 + 1.2 * bump(p, .55, .1)) + ')'; break;
+            case 'glitch':
+                var j = p < 1 ? (1 - p) : 0, on = p >= 1 || hash(Math.floor(t * 24) + 3) > .3 * (1 - p);
+                tr = 'translate(' + ((hash(Math.floor(t * 30)) - .5) * 70 * j) + 'px,' + ((hash(Math.floor(t * 30) + 9) - .5) * 16 * j) + 'px) skewX(' + ((hash(Math.floor(t * 20) + 4) - .5) * 30 * j) + 'deg)';
+                op = seg(p, 0, .05) * (on ? 1 : .15);
+                if (j > .1) { var c1 = hash(Math.floor(t * 18)) * 70; clip = 'inset(' + c1 + '% 0 ' + Math.max(0, 70 - c1 - 10 * j) + '% 0)'; if (hash(Math.floor(t * 18) + 2) > .5) clip = ''; }
+                break;
+        }
+        if (t < nb.t0) op = 0;
+        el.style.transform = tr || 'none'; el.style.opacity = op; el.style.filter = fl || 'none'; el.style.clipPath = clip || 'none'; el.style.webkitClipPath = clip || 'none';
+        if (nb.ring) { nb.ring.style.opacity = ring; nb.ring.style.transform = 'scale(' + ringS + ')'; }
+        // الصورة تطلع قبل الاسم بشوي، بحركة «بوب» خفيفة
+        if (nb.av) {
+            var pa = clamp((t - nb.t0 + .15) / .45);
+            nb.av.style.opacity = seg(pa, 0, .3);
+            nb.av.style.transform = 'scale(' + (pa >= 1 ? 1 : backOut(pa) * .9 + .1 * pa) + ')';
+        }
+    }
+
+    /** يركّب بلوك الاسم بالمرجع o (بعد build). */
+    function attachName(o, player, ns) {
+        var nb = o.card.querySelector('.agp-nb');
+        if (!nb) return;
+        o.nb = {
+            ns: ns, t0: MODEL_REVEAL[o.key] || .5,
+            nm: nb.querySelector('.agp-nb-nm'), av: nb.querySelector('.agp-nb-av'), ring: nb.querySelector('.agp-nb-ring'),
+            pen: nb.querySelector('.agp-nb-pen'), halves: nb.querySelectorAll('.agp-nb-t')
+        };
+        nameFrame(o, 0);
+    }
+    /**
+     * معاينة ثابتة (للبروفايل): شكل الدخولية لحظة ما يستقر الاسم، مصغّرة بعرض el.
+     * player = {name, avatarUrl, entrance:{templateKey, color, entranceText, nameStyle}}.
+     * ترجّع {resize} لو تغيّر عرض el.
+     */
+    function renderPreview(el, player) {
+        injectStyles();
+        var e = player.entrance || {}, key = MODELS[e.templateKey] ? e.templateKey : 'royal', M = MODELS[key];
+        var col = resolveColor(key, e.color), ns = nameStyleOf(key, e.nameStyle);
+        el.innerHTML = '<div class="agp-ent-pv" style="position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;border-radius:14px;background:' + M.dim + ',#05030a">' +
+            '<div class="agp-ent-pv-st agp-ent-' + key + ' agp-ent-c-' + col.cls + '" style="position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;font-family:Cairo,sans-serif;direction:rtl">' +
+            '<div class="agp-ent-card" style="opacity:1"><div class="agp-ent-card-in agp-nb-in">' + nameHtml(player, ns, col.glow) + '</div></div>' +
+            '<div class="agp-ent-title" style="opacity:1"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
+            '<div class="agp-ent-msg" style="opacity:1">' + esc(e.entranceText || '') + '</div></div></div></div>';
+        var st = el.querySelector('.agp-ent-pv-st');
+        var o = { card: st.querySelector('.agp-ent-card'), key: key };
+        attachName(o, player, ns);
+        nameFrame(o, 99);   // الحالة النهائية بعد حركة الظهور
+        var resize = function () { st.style.transform = 'scale(' + ((el.clientWidth || 320) / 1280) + ')'; };
+        resize(); fitName(o);
+        loadNameFont(ns.font, o.nb && o.nb.nm.textContent).then(function () { fitName(o); });
+        return { resize: resize };
+    }
+
+    /** الأسماء الطويلة تصغر عشان ما تنقص من أطراف الشاشة. */
+    function fitName(o) {
+        if (!o.nb) return;
+        var t = o.nb.nm.querySelector('.agp-nb-t'), blk = o.card.querySelector('.agp-nb');
+        var room = 1220 - (o.nb.av && /right|left/.test(blk.className) ? 220 : 0);
+        var w = t.scrollWidth;
+        if (w > room) o.nb.nm.querySelectorAll('.agp-nb-t').forEach(function (x) { x.style.fontSize = (parseFloat(getComputedStyle(x).fontSize) * room / w) + 'px'; });
+    }
+
     // ---------------------------------------------------------------- min tier: glow + light sparkles (no video)
     function buildMinFx(o) {
         if (o.minfx) return;
@@ -494,20 +770,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     };
 
     // ---------------------------------------------------------------- building + playing one entrance
-    function cardHtml(player) {
-        if (AGP.playerCard && typeof AGP.playerCard.renderHtml === 'function') {
-            try {
-                var html = AGP.playerCard.renderHtml({ id: player.id, name: player.name, avatarUrl: player.avatarUrl, frame: player.frame }, { showFrame: true, fullFrame: true, basePath: ROOT });
-                if (html) return html;
-            } catch (e) { /* fall back to the simple card */ }
-        }
-        var av = player.avatarUrl ? '<img src="' + esc(player.avatarUrl) + '" alt="" referrerpolicy="no-referrer">' : '<i></i>';
-        return '<div class="agp-ent-basic">' + av + '<b>' + esc(player.name || '') + '</b></div>';
-    }
-
     function build(player, key, col, tier) {
         injectStyles();
-        var M = MODELS[key], glow = col.glow;
+        var M = MODELS[key], glow = col.glow, ns = nameStyleOf(key, player.entrance && player.entrance.nameStyle);
         var root = document.createElement('div');
         root.className = 'agp-ent agp-ent-' + key + ' agp-ent-c-' + col.cls;
         root.innerHTML =
@@ -515,7 +780,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
             '<div class="agp-ent-back"></div>' +
             (M.notes ? '<canvas class="agp-ent-notecv"></canvas>' : '') +
-            '<div class="agp-ent-card"><div class="agp-ent-card-in">' + cardHtml(player) + '</div></div>' +
+            '<div class="agp-ent-card"><div class="agp-ent-card-in agp-nb-in">' + nameHtml(player, ns, glow) + '</div></div>' +
             '<div class="agp-ent-title"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
             '<div class="agp-ent-name" style="text-shadow:0 0 24px rgba(' + glow + ',.75),0 4px 12px rgba(0,0,0,.8)">' + esc(player.name || '') + '</div>' +
             '<div class="agp-ent-msg">' + esc((player.entrance && player.entrance.entranceText) || '') + '</div></div>' +
@@ -525,6 +790,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var q = function (c) { return root.querySelector('.agp-ent-' + c); };
         var o = { root: root, key: key, glow: glow, dim: q('dim'), stage: q('stage'), world: q('world'), card: q('card'), title: q('title'), tag: q('tag'), name: q('name'), msg: q('msg'), flash: q('flash'), vids: [], tier: tier };
         root.setAttribute('data-tier', tier);
+        attachName(o, player, ns);
         M.layers.forEach(function (L) {
             if (tier === 'min' || (tier === 'lite' && !L.lite)) return;   // الطبقات حسب مستوى الجهاز
             var v = document.createElement('video');
@@ -571,14 +837,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     function whenReady(o, cb) {
-        var left = o.vids.length, done = false;
+        var left = o.vids.length + 1, done = false;
         var go = function () { if (!done) { done = true; cb(); } };
-        if (!left) return go();
+        var ok0 = function () { if (--left <= 0) go(); };
+        if (o.fontReady) o.fontReady.then(ok0, ok0); else ok0();
         o.vids.forEach(function (x) {
             var ok = function () { if (--left <= 0) go(); };
             if (x.v.readyState >= 3) ok(); else { x.v.addEventListener('canplaythrough', ok, { once: true }); x.v.addEventListener('error', ok, { once: true }); }
         });
-        setTimeout(go, 3000);   // slow connection: start anyway, late clips just join in
+        setTimeout(go, o.vids.length ? 3000 : 2000);   // slow connection: start anyway, late clips just join in
     }
 
     function run(player, done) {
@@ -589,11 +856,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var o = build(player, key, resolveColor(key, e.color), start);
         document.body.appendChild(o.root);
         fit(o);
+        fitName(o);
         // long names shrink to fit the stage instead of being cut
         var nw = o.name.scrollWidth;
         if (nw > 1100) o.name.style.fontSize = Math.max(34, parseFloat(getComputedStyle(o.name).fontSize) * 1100 / nw) + 'px';
         var onResize = function () { fit(o); };
         window.addEventListener('resize', onResize);
+        // خط الاسم: ننتظره (بحد أقصى ثانيتين داخل whenReady) عشان ما يطلع بخط ثاني ثم يتغيّر
+        o.fontReady = loadNameFont(o.nb && o.nb.ns.font, o.nb && o.nb.nm.textContent).then(function () { fitName(o); });
         whenReady(o, function () {
             var t0 = performance.now(), lastNow = t0, slow = { sum: 0, n: 0, check: 0 }, locked = !!forcedTier();
             if (o.audio) { o.soundOn = true; o.audio.muted = false; try { if (o.audio.currentTime > 0.3) o.audio.currentTime = 0; var p = o.audio.play(); if (p && p.catch) p.catch(function () {}); } catch (err) { /* autoplay blocked */ } }
@@ -619,6 +889,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                     if (t > L.t1 && !x.v.paused) x.v.pause();
                 });
                 RUN[key](o, t);
+                nameFrame(o, t);
                 if (t < DURATION) return requestAnimationFrame(frame);
                 window.removeEventListener('resize', onResize);
                 o.vids.forEach(function (x) { x.v.pause(); x.v.removeAttribute('src'); x.v.innerHTML = ''; });
@@ -637,7 +908,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var _queue = [], _busy = false, _seen = {};
     var SEEN_KEY = 'agp-entrance-seen';
     var SAME_JOIN_GUARD_MS = 3000;   // نفس الحدث يوصل مرتين (تعليق + انضمام) — ما تنعرض مرتين
-    function signature(p) { var e = p.entrance || {}; return [e.templateKey, e.color || '', e.entranceText || ''].join('|'); }
+    function signature(p) { var e = p.entrance || {}; return [e.templateKey, e.color || '', e.entranceText || '', JSON.stringify(e.nameStyle || null)].join('|'); }
     function readSeen() { try { return JSON.parse(sessionStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function lastSeen(id) { return _seen[id] || readSeen()[id] || null; }
     function markSeen(id, sig) {
@@ -698,7 +969,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         preview: function (player) { if (!valid(player)) return false; _queue.push(player); next(); return true; },
         /** مستوى الأداء اللي تبدأ فيه الدخولية الجاية: 'full' | 'lite' | 'min'. */
         quality: currentTier,
-        models: function () { return Object.keys(MODELS).map(function (k) { return { key: k, colors: Object.keys(COLORS[k]) }; }); }
+        models: function () { return Object.keys(MODELS).map(function (k) { return { key: k, colors: Object.keys(COLORS[k]) }; }); },
+        /** خيارات تخصيص الاسم (للبروفايل): الخطوط وطرق الكتابة والظهور والأماكن والحجم. */
+        nameOptions: function () {
+            var list = function (o, f) { return Object.keys(o).map(function (k) { return f(k, o[k]); }); };
+            return {
+                fonts: list(NAME_FONTS, function (k, v) { return { key: k, label: v.label, family: v.family, weight: v.w }; }),
+                styles: list(NAME_STYLES, function (k, v) { return { key: k, label: v }; }),
+                anims: list(NAME_ANIMS, function (k, v) { return { key: k, label: v.label }; }),
+                avatarPos: list(NAME_AV_POS, function (k, v) { return { key: k, label: v }; }),
+                namePos: list(NAME_POS, function (k, v) { return { key: k, label: v }; }),
+                sizeMin: NAME_SIZE_MIN, sizeMax: NAME_SIZE_MAX, textMax: NAME_TEXT_MAX,
+                defaults: function (key) { return nameStyleOf(key, null); }
+            };
+        },
+        loadNameFont: loadNameFont,
+        renderPreview: renderPreview
     };
     // Kept for js/agp-game-shell.js (the old small badges are gone; the full-screen entrance replaces them).
     AGP.playerEntrance = { syncSettled: function () {} };

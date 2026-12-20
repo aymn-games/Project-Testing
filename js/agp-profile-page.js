@@ -1152,18 +1152,142 @@
     royal: { name: 'ملكي', desc: 'ضوء ذهبي ولمعات — بدون صوت', art: 'radial-gradient(circle at 50% 20%,#fff2c4,#e0a93a 35%,#1a1004 80%)' },
     princess: { name: 'الأميرة', desc: 'أضواء وردية وفراشات — بدون صوت', art: 'radial-gradient(circle at 40% 40%,#ffe0f0,#ff6fb4 35%,#2a0618 80%)' },
     storm: { name: 'العاصفة', sound: true, desc: 'غيوم وصواعق حقيقية — بصوت', art: 'radial-gradient(circle at 60% 10%,#f2f5ff,#8a93a8 30%,#0b0d14 75%)' },
-    notes: { name: 'النوتات', desc: 'موجة نوتات موسيقية والإطار يدخل معها — بدون صوت', art: 'radial-gradient(circle at 35% 45%,#fff6dc,#f0bf5a 30%,#3a1a5e 62%,#0d0618 85%)' }
+    notes: { name: 'النوتات', desc: 'موجة نوتات موسيقية واسمك يدخل معها — بدون صوت', art: 'radial-gradient(circle at 35% 45%,#fff6dc,#f0bf5a 30%,#3a1a5e 62%,#0d0618 85%)' }
   };
   var ENT_COLORS = {
     blue: ['أزرق', '#3d8bff'], red: ['أحمر', '#ff4d4d'], green: ['أخضر', '#2fd47a'], purple: ['بنفسجي', '#9b6bff'], gold: ['ذهبي', '#e8b13c'],
     silver: ['فضي', '#c9d1dc'], rose: ['ذهبي وردي', '#e59a82'], pink: ['وردي', '#ff6fb4'], sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8']
   };
-  function entPreview(p, key, text, color, volume) {
+  /* ---------- شكل اسمك بالدخولية: الاسم يطلع بدل الإطار. الخيارات من AGP.entrance.nameOptions()
+   * والمعاينة من AGP.entrance.renderPreview (نفس رسم الدخولية). الحفظ: AGPAuth.updateEntranceSettings({nameStyle}). */
+  var ENT_NAME_ERRORS = {
+    name_too_long: 'الاسم طويل، الحد 16 حرف.',
+    invalid_chars: 'الاسم يقبل حروف وأرقام ومسافات و _ - . بس.',
+    invalid_name: 'الاسم ما يقبل روابط.',
+    invalid_name_style: 'فيه خيار غير متاح، حدّث الصفحة.'
+  };
+  function openEntranceNameEditor(p, e, cat) {
+    var EN = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance;
+    if (!EN || !EN.nameOptions) return showToast('التخصيص ما تحمّل، حدّث الصفحة.', true);
+    var opts = EN.nameOptions(), def = opts.defaults(e.template_key);
+    var cur = e.name_style || {};
+    var st = {
+      text: cur.text || '', font: cur.font || def.font, style: cur.style || def.style, anim: cur.anim || def.anim,
+      size: cur.size || def.size, avatar: cur.avatar === undefined ? def.avatar : !!cur.avatar,
+      avatarPos: cur.avatarPos || def.avatarPos, namePos: cur.namePos || def.namePos
+    };
+    var tiktokName = p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك';
+    var avatarUrl = p.avatar_image_base64 || p.tiktok_avatar_url || null;
+    var sheet = openSheet('شكل اسمك بالدخولية', 'اسمك يطلع بالشاشة بدل الإطار. اختر الخط وطريقة الكتابة والظهور ومكان صورتك.');
+    var sheetEl = sheet.body.closest('.agp-ed-sheet');
+    if (sheetEl) sheetEl.classList.add('pf-fn-sheet', 'pf-en-sheet');
+
+    function player() {
+      return { name: tiktokName, avatarUrl: avatarUrl, entrance: { templateKey: e.template_key, color: e.color || cat.colors[0], entranceText: e.entrance_text || cat.defaultText, nameStyle: st } };
+    }
+    var stage = h('div', { class: 'pf-en-stage' });
+    var pv = null;
+    function paint() { pv = EN.renderPreview(stage, player()); }
+    window.addEventListener('resize', function onR() { if (!stage.isConnected) return window.removeEventListener('resize', onR); if (pv) pv.resize(); });
+
+    function row(label, sub, ctl) {
+      return h('div', { class: 'pf-fn-row' }, [h('div', { class: 'pf-fn-label' }, [label, sub]), h('div', { class: 'pf-fn-ctl' }, [ctl])]);
+    }
+    // مجموعة أزرار اختيار (كبسولات) — on = المختار
+    function chips(list, field, label, render, onPick) {
+      var box = h('div', { class: 'pf-en-chips', role: 'radiogroup', 'aria-label': label });
+      function draw() {
+        box.innerHTML = '';
+        list.forEach(function (it) {
+          var on = st[field] === it.key;
+          var b = h('button', { type: 'button', class: 'pf-en-chip' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false' }, render ? render(it) : [it.label]);
+          b.addEventListener('click', function () { st[field] = it.key; draw(); if (onPick) onPick(it.key); paint(); if (field === 'anim') playIt(); });
+          box.appendChild(b);
+        });
+      }
+      draw();
+      return box;
+    }
+
+    // الاسم + عدّاد الحروف
+    var MAX = opts.textMax;
+    var count = h('span', { class: 'pf-fn-count' });
+    var input = h('input', { type: 'text', class: 'pf-input', maxlength: String(MAX), value: st.text, placeholder: tiktokName, 'aria-label': 'الاسم', dir: 'auto' });
+    function updCount() { var n = Array.from(input.value).length; count.textContent = n + '/' + MAX; count.classList.toggle('full', n >= MAX); }
+    input.addEventListener('input', function () { st.text = input.value; updCount(); paint(); });
+    updCount();
+
+    // الخطوط: كل خط بشكله
+    opts.fonts.forEach(function (ft) { EN.loadNameFont(ft.key); });
+    var fonts = chips(opts.fonts, 'font', 'الخط', function (ft) {
+      return [h('b', { style: "font-family:'" + ft.family + "',Cairo,sans-serif;font-weight:" + ft.weight + ';font-size:1.15em', text: ft.label })];
+    });
+    var styles = chips(opts.styles, 'style', 'طريقة الكتابة');
+    var anims = chips(opts.anims, 'anim', 'طريقة الظهور');
+
+    // الحجم
+    var val = h('span', { class: 'pf-fn-val' });
+    var slider = h('input', { type: 'range', min: String(opts.sizeMin), max: String(opts.sizeMax), step: '5', value: String(st.size), 'aria-label': 'حجم الاسم' });
+    var sizeT = null;
+    function setSize(v) {
+      st.size = Math.max(opts.sizeMin, Math.min(opts.sizeMax, v)); slider.value = String(st.size); val.textContent = st.size + '%';
+      clearTimeout(sizeT); sizeT = setTimeout(paint, 60);
+    }
+    slider.addEventListener('input', function () { setSize(parseInt(slider.value, 10)); });
+    var minus = h('button', { type: 'button', class: 'pf-fn-step', 'aria-label': 'أصغر', text: '−', onclick: function () { setSize(st.size - 10); } });
+    var plus = h('button', { type: 'button', class: 'pf-fn-step', 'aria-label': 'أكبر', text: '+', onclick: function () { setSize(st.size + 10); } });
+    val.textContent = st.size + '%';
+
+    // الصورة: تطلع أو لا، ومكانها
+    var avPos = chips(opts.avatarPos, 'avatarPos', 'مكان الصورة');
+    var avToggle = chips([{ key: true, label: 'تطلع' }, { key: false, label: 'ما تطلع' }], 'avatar', 'صورتك', null, function (v) { avPos.style.display = v ? '' : 'none'; });
+    avPos.style.display = st.avatar ? '' : 'none';
+    var namePos = chips(opts.namePos, 'namePos', 'مكان الاسم');
+
+    // النص اللي تحت الاسم (نفس نص الدخولية)
+    var msgInput = h('input', { type: 'text', class: 'pf-input', maxlength: '40', value: e.entrance_text || '', placeholder: cat.defaultText, 'aria-label': 'النص اللي تحت اسمك' });
+    msgInput.addEventListener('input', function () { e.entrance_text = msgInput.value; paint(); });
+
+    function playIt() {
+      EN.preview({ id: 'preview', name: tiktokName, avatarUrl: avatarUrl, entrance: { templateKey: e.template_key, color: e.color || cat.colors[0], entranceText: msgInput.value || cat.defaultText, volume: e.volume === undefined ? 100 : e.volume, nameStyle: st }, unlockAudio: true });
+    }
+    function save(reset) {
+      var body = reset ? { nameStyle: null } : { nameStyle: st, text: msgInput.value };
+      return window.AGPAuth.updateEntranceSettings(body).then(function (r) {
+        if (r && r.success) { showToast(reset ? 'رجع الشكل الافتراضي.' : 'انحفظ شكل اسمك.'); setTimeout(function () { window.location.reload(); }, 600); return r; }
+        showToast(ENT_NAME_ERRORS[r && r.error] || 'تعذّر الحفظ، حاول مرة ثانية.', true);
+        return r;
+      });
+    }
+    var saveBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', text: 'حفظ' });
+    saveBtn.addEventListener('click', function () { saveBtn.disabled = true; save(false).then(function (r) { if (!r || !r.success) saveBtn.disabled = false; }, function () { saveBtn.disabled = false; }); });
+    var playBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-ghost' }, [icon('play'), 'شغّل الدخولية']);
+    playBtn.addEventListener('click', playIt);
+    var resetBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', text: 'الشكل الافتراضي' });
+    resetBtn.addEventListener('click', function () { resetBtn.disabled = true; save(true).then(function (r) { if (!r || !r.success) resetBtn.disabled = false; }, function () { resetBtn.disabled = false; }); });
+
+    sheet.body.appendChild(stage);
+    sheet.body.appendChild(h('div', { class: 'pf-fn-rows' }, [
+      row('الاسم', h('small', { text: 'فاضي = اسم تيك توك' }), h('div', { class: 'pf-fn-field' }, [input, count])),
+      row('الخط', null, fonts),
+      row('طريقة الكتابة', null, styles),
+      row('طريقة الظهور', h('small', { text: 'اضغط عليها تشوفها' }), anims),
+      row('الحجم', null, h('div', { class: 'pf-fn-size' }, [minus, slider, plus, val])),
+      row('صورتك', null, avToggle),
+      row('مكان الصورة', null, avPos),
+      row('مكان الاسم', null, namePos),
+      row('النص اللي تحت اسمك', null, msgInput)
+    ]));
+    sheet.body.appendChild(h('div', { class: 'pf-fn-actions' }, [saveBtn, playBtn, e.name_style ? resetBtn : null]));
+    requestAnimationFrame(paint);
+  }
+
+  function entPreview(p, key, text, color, volume, nameStyle) {
     if (!window.AymanGamesPlatform || !window.AymanGamesPlatform.entrance) return showToast('المعاينة ما تحمّلت، حدّث الصفحة.', true);
     var fr = (p.frames || []).filter(function (f) { return f.equipped; })[0];
     window.AymanGamesPlatform.entrance.preview({
       id: 'preview', name: p.display_name || p.username || 'أنت', avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
-      frame: fr ? { imageFilename: fr.imageFilename, tpl: fr.tpl || null } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume }
+      frame: fr ? { imageFilename: fr.imageFilename, tpl: fr.tpl || null } : null, entrance: { templateKey: key, entranceText: text, color: color, volume: volume === undefined ? 100 : volume, nameStyle: nameStyle || null }
     });
   }
   function renderEntrance(body, p) {
@@ -1193,7 +1317,7 @@
           // المختارة: زر إيقاف/تشغيل مباشر · غيرها: «اختيار» تصير هي المختارة
           active ? actionBtn(entOff ? 'تشغيل' : 'إيقاف', function () { return window.AGPAuth.toggleEntrance(entOff); }, entOff ? 'pf-btn-primary' : 'pf-btn-ghost')
             : actionBtn('تفعيل', function () { return window.AGPAuth.equipEntrance(o.key); }),
-          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { entPreview(p, o.key, active ? e.entrance_text : o.defaultText, active ? e.color : o.colors[0], active ? e.volume : 100); } }, [icon('play'), 'معاينة'])
+          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: function () { entPreview(p, o.key, active ? e.entrance_text : o.defaultText, active ? e.color : o.colors[0], active ? e.volume : 100, e && e.name_style); } }, [icon('play'), 'معاينة'])
         ])
       ]);
       grid.appendChild(card);
@@ -1240,16 +1364,20 @@
         });
       });
       kids.push(h('div', { class: 'pf-kvs', style: 'margin-top:14px' }, [
+        kvRow('شكل اسمك', h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, [
+          h('span', { class: 'pf-muted', text: e.name_style ? 'مخصّص' : 'الافتراضي' }),
+          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', text: 'تخصيص الاسم', onclick: function () { openEntranceNameEditor(p, e, cat); } })
+        ])),
         kvRow('النص اللي يطلع تحت اسمك', h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, [input, saveText])),
         kvRow('اللون', chips),
         ENT_INFO[e.template_key].sound ? kvRow('الصوت', h('div', { style: 'display:flex;gap:10px;align-items:center' }, [volSlider, volVal])) : null,
         kvRow('الحالة', h('div', { style: 'display:flex;gap:8px;align-items:center' }, [
           pill(enabled ? 'مفعّلة' : 'موقوفة', enabled ? 'ok' : 'warn'),
           actionBtn(enabled ? 'إيقاف' : 'تشغيل', function () { return window.AGPAuth.toggleEntrance(!enabled); }),
-          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: function () { entPreview(p, e.template_key, input.value || cat.defaultText, e.color || cat.colors[0], e.volume === undefined ? 100 : e.volume); } }, [icon('play'), 'معاينة'])
+          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: function () { entPreview(p, e.template_key, input.value || cat.defaultText, e.color || cat.colors[0], e.volume === undefined ? 100 : e.volume, e.name_style); } }, [icon('play'), 'معاينة'])
         ]))
       ]));
-      kids.push(h('p', { class: 'pf-field-help', text: 'دخوليتك تطلع بالشاشة أول ما تدخل لوبي أي لعبة (لازم حسابك موثّق بتيك توك). تطلع مع إطارك المفعّل لو عندك واحد.' }));
+      kids.push(h('p', { class: 'pf-field-help', text: 'دخوليتك تطلع بالشاشة أول ما تدخل لوبي أي لعبة (لازم حسابك موثّق بتيك توك)، واسمك يطلع فيها بالشكل اللي تختاره من «تخصيص الاسم».' }));
     }
     body.appendChild(panel('دخولياتي', plural(owned.length, 'دخولية', 'دخولية'), kids));
   }

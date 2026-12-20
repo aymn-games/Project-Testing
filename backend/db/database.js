@@ -887,6 +887,9 @@ ensureColumn('user_entrances', 'enabled', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('user_entrances', 'color', "TEXT NOT NULL DEFAULT ''");
 // مستوى صوت الدخولية (0–100) — صاحبها يعدّله من بروفايله، و0 = بدون صوت.
 ensureColumn('user_entrances', 'volume', 'INTEGER NOT NULL DEFAULT 100');
+// شكل اسم اللاعب بالدخولية (JSON: نص/خط/طريقة كتابة/ظهور/حجم/الصورة ومكانها/مكان الاسم)
+// — فاضي = الافتراضي. التحقق بـcleanEntranceNameStyle بـcollectibles-service.js.
+ensureColumn('user_entrances', 'name_style', "TEXT NOT NULL DEFAULT ''");
 // اختيار نوع الحساب (لاعب/استريمر) بعد تسجيل الدخول عبر جوجل — افتراضي 1
 // ("تم الاختيار") للحسابات الحالية؛ فقط حسابات جوجل الجديدة تُنشأ بـ0.
 ensureColumn('users', 'account_type_chosen', 'INTEGER NOT NULL DEFAULT 1');
