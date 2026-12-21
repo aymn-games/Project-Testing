@@ -23,15 +23,30 @@
 
 <div id="load">الذيب جاي في الطريق…</div>
 
-<main id="menu">
-    <h1>أنا الذيب<br><em>باكلكم</em></h1>
-    <div class="card">
-        <div class="row"><span class="lbl">عدد اللاعبين</span><div class="num"><button type="button" data-step="1" aria-label="زيادة">+</button><output data-cfg="players">12</output><button type="button" data-step="-1" aria-label="تقليل">−</button></div></div>
-        <div class="row"><span class="lbl">وقت اختيار اللون</span><div class="choice" data-cfg="pick"><button type="button" value="10">10 ث</button><button type="button" value="15">15 ث</button><button type="button" value="25">25 ث</button></div></div>
-        <div class="row"><span class="lbl">سرعة الذيب</span><div class="choice" data-cfg="level"><button type="button" value="0">هادي</button><button type="button" value="1">سريع</button><button type="button" value="2">مسعور</button></div></div>
-        <div class="row"><span class="lbl">ألعب معهم<small>تختار لونك وتكبّس بنفسك</small></span><label class="tog"><input type="checkbox" data-cfg="me"><i></i></label></div>
-        <div class="row"><span class="lbl">أول جولة استعراض<small>لون رقم 5 يبقى فاضي، عشان تجرّب «نط من الدريشة»</small></span><label class="tog"><input type="checkbox" data-cfg="demo"><i></i></label></div>
-        <button type="button" id="start">ابدأ التجربة</button>
+<!-- شاشة الإعدادات (بتنسيق روليت الإقصاء: كروت زجاجية، العنوان يمين والتحكم يسار) -->
+<main id="menu" class="scr">
+    <header class="top"><button type="button" class="exit" data-exit>خروج</button><span class="brand">أنا الذيب <em>باكلكم</em></span><span></span></header>
+    <div class="wrap">
+        <div class="head"><h1>أنا الذيب <em>باكلكم</em></h1><span class="live" id="live"><i></i><b>البث غير متصل</b></span></div>
+        <div class="scroll"><div id="sets" class="sets"></div></div>
+        <div class="foot"><button type="button" class="go" id="toLobby">الدخول للوبي</button></div>
+    </div>
+</main>
+
+<!-- شاشة اللوبي: اللاعبين يدخلون بكلمة الدخول من الشات -->
+<main id="lobby" class="scr">
+    <header class="top"><button type="button" class="exit" data-back>رجوع للإعدادات</button><span class="brand">أنا الذيب <em>باكلكم</em></span><span></span></header>
+    <div class="wrap">
+        <div class="head"><small>أنا الذيب باكلكم</small><h1>لوبي الدخول</h1></div>
+        <section class="lob">
+            <div class="lh">
+                <div class="lt"><span class="dot"></span><b>اللاعبين</b><span class="cnt"><b id="lCount">0</b> / <span id="lMax">24</span> لاعب</span></div>
+                <div class="kw"><small>كلمة الدخول · اكتبها في الشات</small><strong id="lKey">ذيب</strong></div>
+            </div>
+            <div class="lp scroll"><div class="empty" id="lEmpty">بانتظار انضمام اللاعبين…</div><div id="lList" class="plist"></div></div>
+            <div class="lf"><button type="button" class="ghost" id="addBots">+ لاعبين تجريبيين</button><button type="button" class="ghost" id="clearLobby">تفريغ اللوبي</button></div>
+        </section>
+        <div class="foot"><button type="button" class="go" id="start">ابدأ اللعبة</button></div>
     </div>
 </main>
 
