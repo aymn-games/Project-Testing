@@ -61,6 +61,8 @@ input:focus{outline:none}
 @keyframes bang{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.15)}100%{transform:none}}
 @keyframes wobble{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
 @keyframes catchIn{0%{transform:scale(.2) rotate(-90deg);opacity:0}60%{transform:scale(1.3) rotate(10deg);opacity:1}100%{transform:none}}
+@keyframes holdCatch{0%{transform:scale(.92)}55%{transform:scale(1.13)}100%{transform:scale(1.07)}}
+@keyframes holdBeat{0%,100%{transform:scale(1.07)}50%{transform:scale(1.1)}}
 @keyframes bombPulse{0%,100%{opacity:.16;transform:scale(.9)}50%{opacity:.4;transform:scale(1.06)}}
 @keyframes spark{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.6)}}
 @keyframes boom{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:1}}
@@ -539,17 +541,19 @@ class Component extends DCLogic {
         const cw=Math.floor(w), ch=Math.floor(Math.min((PH-(rows-1)*gridGap)/rows, w/1.15)), u=Math.min(ch,cw/1.15,360);
         return {cols,rows,u,colT:`repeat(${cols},${cw}px)`,rowT:`repeat(${rows},${ch}px)`}; }); };
     const fits=TEAM_MODE?teamFits():[fit(NT,GW)], u=Math.min(...fits.map(z=>z.u)), headH=Math.round(u*.34), avS=Math.round(u*.36), maxId=Math.max(0,...all.map(dn)), pad=maxId>=10?2:1;
+    // صاحب القنبلة: كرته تاخذ لون الوقت (نعناعي ← عنبري ← مرجاني) بحد وتوهج، وتنبض أسرع كل ما قرب الانفجار
+    const hc=a=>/^rgb\(/.test(tC)?tC.replace('rgb(','rgba(').replace(')',','+a+')'):tC, beat=(1.1-hot*.6).toFixed(2);
     const mk=p=>{ const isH=S.holder===p.id&&(live||S.phase==='boom')&&!p.out, out=p.out;
       const tc=TEAM_MODE?TEAMS[p.team]:null;
       const tu=TEAM_MODE?fits[p.team].u:u, R=Math.round;
       return {...p,std:!TEAM_MODE,tm:TEAM_MODE,tAv:R(tu*.44),tAvF:R(tu*.2),tNum:R(tu*.34),tNumF:R(tu*.17),tGap:R(tu*.06),tName:R(Math.min(34,Math.max(12,tu*.15))),tIn:R(tu*.05),cR:R(Math.min(22,tu*.14)),ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
-        bg:out?'rgba(22,19,30,.9)':isH?'linear-gradient(180deg, rgb(62,44,92), rgb(30,22,38))':TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
-        bw:isH?2.5:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?'rgba(217,138,138,.75)':TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
-        tRing:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?'#e9e4f2':tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#4a3680':'#f1edf8',
-        sh:out?'none':isH?'0 0 0 4px rgba(217,138,138,.12), 0 0 22px rgba(200,100,100,.25)':'0 6px 14px rgba(0,0,0,.22)',
-        hBg:out?'rgba(255,255,255,.035)':isH?'#e9e4f2':TEAM_MODE?TEAMS[p.team].hd:'linear-gradient(90deg, #5e4a9c, #7a64b4)', hC:out?'#57525f':isH?'#4a3680':'#f1edf8',
-        nC:out?'#625d6e':'#e6e2ee', an:'rise .35s ease both', op:out?.5:1, fl:out?'grayscale(1) brightness(.6)':'none',
-        tf:isH&&live?'scale(1.06)':'none', z:isH?2:1, deco:out?'line-through':'none', ring:isH?'rgba(217,138,138,.7)':out?'rgba(255,255,255,.05)':'rgba(255,255,255,.14)'}; };
+        bg:out?'rgba(22,19,30,.9)':isH?`linear-gradient(180deg, ${hc(.3)}, rgba(26,20,36,.98) 70%), rgb(26,20,36)`:TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
+        bw:isH?3:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?tC:TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
+        tRing:out?'rgba(255,255,255,.08)':isH?tC:tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?tC:tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?tC:tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#1a1424':'#f1edf8',
+        sh:out?'none':isH?`0 0 0 5px ${hc(.18)}, 0 0 34px ${hc(.55)}, 0 14px 30px rgba(0,0,0,.55)`:'0 6px 14px rgba(0,0,0,.22)',
+        hBg:out?'rgba(255,255,255,.035)':isH?tC:TEAM_MODE?TEAMS[p.team].hd:'linear-gradient(90deg, #5e4a9c, #7a64b4)', hC:out?'#57525f':isH?'#1a1424':'#f1edf8',
+        nC:out?'#625d6e':'#e6e2ee', an:isH&&live?`holdCatch .45s cubic-bezier(.2,1.3,.4,1) both, holdBeat ${beat}s ease-in-out .45s infinite`:'rise .35s ease both', op:out?.5:1, fl:out?'grayscale(1) brightness(.6)':'none',
+        tf:isH&&live?'scale(1.07)':'none', z:isH?2:1, deco:out?'line-through':'none', ring:isH?'rgba(217,138,138,.7)':out?'rgba(255,255,255,.05)':'rgba(255,255,255,.14)'}; };
     const groups=parts.map((l,gi)=>{ const al=l.filter(p=>!p.out).length;
       return {title:TEAM_MODE?TEAMS[gi].name:'اللاعبون', titleC:TEAM_MODE?TEAMS[gi].c:'#ece8f3', dot:TEAM_MODE?TEAMS[gi].c:null, sub:TEAM_MODE?`· باقي ${al} من ${l.length}`:null,
         rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:false, divX:0, pd:TEAM_MODE?14:0, rd:TEAM_MODE?18:0, bd:TEAM_MODE?TEAMS[gi].c+'8c':'transparent', bg:TEAM_MODE?TEAMS[gi].c+'0d':'transparent'}; });
