@@ -241,19 +241,13 @@ async function sceneChase(c, id) {
  *  (أعلى = أصعب). تقريباً للهروب: هادي 2 تكبيسات بالثانية، سريع 3، مسعور 3–4. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
 const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 1.5;
-/** انطلاقة الذيب: تلقائية (autoBoost) أو يضغطها المذيع وقت المطاردة (BOOSTS مرات بكل مباراة للاثنين مع بعض)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
+/** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
 const BOOSTS = 3, BOOST_V = 3, BOOST_T = 2.4; let boostsLeft = BOOSTS;
 const canBoost = () => CFG.boost && boostsLeft > 0 && chase && chase.live && chase.go && !(chase.boostT > 0) && chase.runners.some(r => r.state === 'run');
 function boostUI() {
     const b = $('#boost'); if (!b) return; b.hidden = !(CFG.boost && chase && chase.live && !chase.over);
     b.disabled = !canBoost(); b.querySelector('.bn').innerHTML = Array.from({ length: BOOSTS }, (_, i) => `<i class="${i < boostsLeft ? 'on' : ''}"></i>`).join('');
     b.classList.toggle('act', !!(chase && chase.boostT > 0));
-}
-/** الانطلاقة التلقائية: لو أقرب لاعب قدام الذيب أسرع منه ويبعد عنه، ينطلق الذيب لحاله (مرة وحدة بكل مطاردة، عشان تتوزّع على الجولات). */
-function autoBoost(C) {
-    if (C.autoUsed || C.eat || C.t < GRACE + 3 || !canBoost()) return;
-    const r = C.runners.filter(x => x.state === 'run' && x.s > C.wolf).sort((a, b) => a.s - b.s)[0];
-    if (r && r.s - C.wolf > 2 && r.s - C.wolf < 25 && r.v > C.wv + .5 && r.s < LAP - 1.5) { C.autoUsed = true; boost(); }
 }
 function boost() {
     if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 22); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
@@ -264,7 +258,6 @@ function chaseTick(dt) {
     if (C.live) {
         C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
-        autoBoost(C);
         const base = C.t < GRACE ? 0 : hard + Math.min(.9, (C.t - GRACE) * .035) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * 3)); C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
@@ -398,7 +391,7 @@ const SETS = [
     { t: 'المباراة', rows: [
         { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] },
-        { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: ينطلق الذيب لحاله لو اللاعب اللي قدامه أسرع منه، ويقدر المذيع يضغطها بنفسه` }] },
+        { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع` }] },
     { t: 'الرسومات', full: true, rows: [
         { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة للجوالات والأجهزة القديمة` : 'الضعيفة للجوالات والأجهزة القديمة',
             opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
