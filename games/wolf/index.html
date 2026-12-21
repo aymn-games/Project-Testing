@@ -87,8 +87,17 @@
   </main>
 </div>
 
-<header id="hud">
-    <div class="stat"><small>الجولة</small><b id="round">1</b></div><div class="stat"><small>باقي</small><b id="alive">12</b></div>
+<!-- هيدر شاشة اللعب: خروج وكتم يمين، الشعار بالنص، الجولة واللي باقين وحالة البث يسار -->
+<header id="ghead">
+    <div class="gh-start">
+        <button type="button" id="exit" class="gh-btn gh-exit" title="الرجوع للإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span>خروج</span></button>
+        <button type="button" id="mute" class="gh-btn gh-ico" aria-pressed="false" aria-label="كتم الصوت" title="كتم الصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"></path><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"></path><path class="off" d="m23 9-6 6M17 9l6 6"></path></svg></button>
+    </div>
+    <div class="gh-mid"><img src="../../logo.png" alt="ألعاب أيمن"></div>
+    <div class="gh-end" id="hud">
+        <span class="gh-live" id="glive" data-s="off" title="غير متصل بالبث"><i></i><span>البث</span></span>
+        <div class="stat"><small>الجولة</small><b id="round">1</b></div><div class="stat"><small>باقي</small><b id="alive">12</b></div>
+    </div>
 </header>
 <div id="out" aria-live="polite"></div>
 <div id="chat"></div>
@@ -110,7 +119,7 @@
 <div id="winner"></div>
 <button type="button" id="again">العب مرة ثانية</button>
 
-<nav id="jump" aria-label="مشاهد التجربة"><button type="button" id="exit">رجوع</button><button type="button" id="mute" aria-pressed="false">كتم الصوت</button><span></span><button type="button" data-go="pick">الألوان</button><button type="button" data-go="arrive">وصول الذيب</button><button type="button" data-go="song">الأغنية</button><button type="button" data-go="chase">المطاردة</button><button type="button" data-go="win">الفايز</button></nav>
+<nav id="jump" aria-label="مشاهد التجربة"><button type="button" data-go="pick">الألوان</button><button type="button" data-go="arrive">وصول الذيب</button><button type="button" data-go="song">الأغنية</button><button type="button" data-go="chase">المطاردة</button><button type="button" data-go="win">الفايز</button></nav>
 
 <!-- ربط البث: التعليقات (الدخول واختيار اللون) والتكبيس (الهروب بالمطاردة) -->
 <script src="../../js/agp-core.js"></script>

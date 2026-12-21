@@ -18,8 +18,25 @@ const MOOD = {
     int: { bg: '#1c0f0c', fog: [40, 90], hemi: ['#ffdcb0', '#6a3a26', 1.25], key: ['#fff0d2', 1.9, [3, 9, 8]], rim: ['#7fa2ff', .9, [-7, 5, -3]], p: [['#ffbe6a', 22, [1.2, 3.1, .6], 13], ['#ff8a4a', 10, [-3.8, 2.6, 2.2], 8], ['#ffffff', 0, [0, 2.6, 1], 6]] },
 };
 
-export async function createStage(host) {
-    const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// ---------------------------------------------------------------- جودة الرسومات
+// 0 ضعيفة، 1 متوازنة، 2 قوية. «تلقائي» يخمّن من الجهاز، وينزل درجة لو الإطارات ما لحقت (ما يطلع أبداً).
+export const GFX = ['ضعيفة', 'متوازنة', 'قوية'];
+export function guessGfx() {
+    const n = navigator, ua = n.userAgent || '', mob = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (n.maxTouchPoints > 1 && /Mac/.test(ua));
+    const cpu = n.hardwareConcurrency || 4, mem = n.deviceMemory || 8; let gpu = '';
+    try { const g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'); gpu = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; g && g.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { }
+    if (/swiftshader|llvmpipe|software|mali-[4t]|adreno.{0,6}[1-5]\d\d\b|powervr|intel.{0,12}hd graphics [2-5]\d{0,3}\b/i.test(gpu) || cpu <= 2 || mem <= 2) return 0;
+    if (mob || cpu <= 4 || mem <= 4 || /intel|mali|adreno/i.test(gpu)) return 1;
+    return 2;
+}
+const TIER = [ // دقة البكسل، الظلال، فرو الذيب الكامل، كثافة الشجر والعشب
+    { pr: 1, shadow: 0, fur: false, lo: true },
+    { pr: 1.25, shadow: 1024, fur: false, lo: false },
+    { pr: 1.75, shadow: 2048, fur: true, lo: false }];
+
+export async function createStage(host, opt = {}) {
+    let auto = opt.gfx == null || opt.gfx === 'auto', tier = auto ? guessGfx() : +opt.gfx;
+    const r = new T.WebGLRenderer({ antialias: tier > 0, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.autoClear = false;
     host.appendChild(r.domElement);
     const scene = new T.Scene(); scene.fog = new T.Fog('#16244a', 20, 80);
@@ -61,7 +78,7 @@ export async function createStage(host) {
     function setKids(list) {
         for (const k of kids.values()) { k.rig.dispose(); k.g.removeFromParent(); } kids.clear();
         list.forEach((p, i) => {
-            const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite: list.length > 10 }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+            const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite: list.length > 10 || tier === 0 }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             const cape = new T.Mesh(capeGeo.clone(), new T.MeshStandardMaterial({ color: '#888', roughness: .8, side: T.DoubleSide })); cape.castShadow = true; cape.visible = false; cape.position.set(0, .42, -.3); rig.bones.Spine2.add(cape);
             const k = { id: p.id, name: p.name, num: p.num, i, rig, g, cape, color: null, mode: 'idle', t: Math.random() * 9, ph: Math.random() * 6, speed: 0, fear: 0, to: null, spin: 0, scale: 1, scaleTo: 1 };
             k.tag = tagSprite(k); k.tag.position.y = 1.52; g.add(k.tag); k.tag.userData.draw(); kids.set(p.id, k); int.group.add(g);
@@ -129,8 +146,20 @@ export async function createStage(host) {
     }
     const _c = new T.Color(), _v2 = new V3();
 
-    let W = 1, H = 1; const q = { lvl: 0, n: 0, sum: 0 }; // جودة تنزل لحالها لو الجهاز ما يلحق
-    const fit = () => { W = host.clientWidth || 1; H = host.clientHeight || 1; r.setPixelRatio(Math.min(devicePixelRatio, 1.5) * [1, .85, .85, .7][q.lvl]); r.setSize(W, H, false); }; const ro = new ResizeObserver(fit); ro.observe(host); fit();
+    let W = 1, H = 1; const q = { drop: 0, n: 0, sum: 0, wait: 0 }; // drop: تخفيف إضافي للدقة تحت «ضعيفة»
+    const fit = () => { W = host.clientWidth || 1; H = host.clientHeight || 1; r.setPixelRatio(Math.min(devicePixelRatio, TIER[tier].pr) * [1, .85, .7][q.drop]); r.setSize(W, H, false); }; const ro = new ResizeObserver(fit); ro.observe(host);
+    function setQuality(v) {
+        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 2); q.drop = q.n = q.sum = 0; q.wait = 60; apply(t);
+    }
+    function apply(t) {
+        const o = TIER[tier = t], sh = o.shadow > 0, ty = t === 2 ? T.PCFSoftShadowMap : T.PCFShadowMap;
+        if (sh !== key.castShadow || ty !== r.shadowMap.type || (sh && key.shadow.mapSize.x !== o.shadow)) {
+            key.castShadow = sh; r.shadowMap.type = ty; if (sh) { key.shadow.mapSize.set(o.shadow, o.shadow); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
+            scene.traverse(m => { if (m.material) [].concat(m.material).forEach(x => { x.needsUpdate = true; }); }); // الخامات تتجهز من جديد بالظل أو بدونه
+        }
+        wolf.light(!o.fur); ext.detail(o.lo); fit(); host.dataset.gfx = t;
+    }
+    apply(tier);
     const clock = new T.Clock(); let raf = 0;
     const draw = (w, x, wd) => { light(w); camTick(w, S.dt, wd / H); r.setViewport(x, 0, wd, H); r.setScissor(x, 0, wd, H); r.setScissorTest(wd < W); r.clear(); r.render(scene, cams[w]); };
     function tick() {
@@ -145,9 +174,9 @@ export async function createStage(host) {
         S.ratioNow += (S.ratio - S.ratioNow) * (1 - Math.exp(-real * 7));
         if (S.mode === 'split') { const x = Math.round(W * S.ratioNow); draw('ext', 0, x); draw('int', x, W - x); if (S.onSplit) S.onSplit(x); } else draw(S.mode, 0, W);
     }
-    function perf(raw) {
-        if (raw > .2 || q.lvl > 2) return; q.sum += raw; if (++q.n < 90) return; // إطارات الصفحة المخفية ما تنحسب
-        if (q.sum / q.n > .029) { q.lvl++; if (q.lvl === 2) wolf.light(true); fit(); } q.n = q.sum = 0;
+    function perf(raw) { // بالتلقائي بس: لو المتوسط أبطأ من ~34 إطار بالثانية ننزل درجة
+        if (!auto || raw > .2 || q.wait-- > 0) return; q.sum += raw; if (++q.n < 90) return; // إطارات الصفحة المخفية ما تنحسب
+        if (q.sum / q.n > .029) { if (tier > 0) apply(tier - 1); else if (q.drop < 2) { q.drop++; fit(); } q.wait = 30; } q.n = q.sum = 0;
     }
     function momTick(dt) {
         mom.update(dt); const f = KID[S.momPose]; if (f) { const P = newPose(); f(P, S.t); applyPose(mom, P, 1); }
@@ -157,6 +186,6 @@ export async function createStage(host) {
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { clock.getDelta(); tick(); } });
     tick();
 
-    return { S, wolf, mom, kids, setKids, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
+    return { S, wolf, mom, kids, setKids, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
         view(m, ratio) { if (m !== S.mode && m === 'split') S.ratioNow = ratio ?? .5; S.mode = m; if (ratio != null) S.ratio = ratio; host.dataset.view = m; } };
 }

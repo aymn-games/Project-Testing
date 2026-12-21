@@ -18,9 +18,11 @@ for (const [k, n] of Object.entries(COLOR_WORDS)) {
 const BARS = ['am', 'am2', 'dm', 'dm2', 'e', 'e2', 'f', 'f2'].map(b => 'bar_' + b), LOOPS = ['walk_loop', 'chase_loop', 'party_loop', 'night_loop'];
 const SFX = ['knock', 'howl', 'door', 'poof', 'chomp', 'whoosh', 'drop', 'beep', 'go', 'tick', 'win', 'lose', 'step'].map(s => 'sfx_' + s);
 
+const MUSIC = .42, DUCK = .62; // الموسيقى ترتفع شوي لأن الجمل صارت ملحّنة عليها، وتنخفض تحت الصوت وقت الغناء
+
 export function createAudio(base = 'audio/') {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(), buf = {}, master = ctx.createGain(), comp = ctx.createDynamicsCompressor(), music = ctx.createGain(), voice = ctx.createGain(), fx = ctx.createGain();
-    comp.threshold.value = -14; comp.ratio.value = 4; music.gain.value = .35; voice.gain.value = 1.15; fx.gain.value = .75;
+    comp.threshold.value = -14; comp.ratio.value = 4; music.gain.value = MUSIC; voice.gain.value = 1; fx.gain.value = .75;
     for (const g of [music, voice, fx]) g.connect(master); master.connect(comp); comp.connect(ctx.destination);
     const names = [...Object.keys(LINES), 'wolf_laugh', 'wolf_yum', 'mom_bravo', ...BARS, ...LOOPS, ...SFX];
     // ستة ملفات بالمرة، وكل ملف له ثلاث محاولات
@@ -33,9 +35,12 @@ export function createAudio(base = 'audio/') {
         const s = ctx.createBufferSource(), g = ctx.createGain(), w = ctx.currentTime + Math.max(0, at - now()); s.buffer = buf[name]; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); g.connect(bus);
         if (loop) { s.loop = true; s.loopStart = .5; s.loopEnd = buf[name].duration - .5; s.start(w, .5); g.gain.setValueAtTime(.0001, w); g.gain.exponentialRampToValueAtTime(gain, w + .35); } else s.start(w);
         const h = { stop(f = .3) { live.delete(h); const t = ctx.currentTime; try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + f); s.stop(t + f + .02); } catch (e) { } } };
+        if (bus === voice) { // الموسيقى تنزل تحت الجملة وترجع بعدها
+            const e = w + buf[name].duration / rate, m = music.gain; m.cancelScheduledValues(w); m.setTargetAtTime(MUSIC * DUCK, w, .05); m.setTargetAtTime(MUSIC, e, .18);
+        }
         live.add(h); s.onended = () => live.delete(h); return h;
     }
     let loopH = null, loopN = '';
     function loop(name, gain = 1) { if (name === loopN) return; if (loopH) loopH.stop(.5); loopN = name; loopH = name ? play(name, { loop: true, gain }) : null; }
-    return { ctx, ready, now, play, loop, sfx: (n, o) => play('sfx_' + n, o), resume: () => ctx.resume(), stopAll() { [...live].forEach(h => h.stop(.12)); loopN = ''; loopH = null; }, volume(v) { master.gain.value = v; } };
+    return { ctx, ready, now, play, loop, sfx: (n, o) => play('sfx_' + n, o), resume: () => ctx.resume(), stopAll() { [...live].forEach(h => h.stop(.12)); const m = music.gain, t = ctx.currentTime; m.cancelScheduledValues(t); m.setTargetAtTime(MUSIC, t, .1); loopN = ''; loopH = null; }, volume(v) { master.gain.value = v; } };
 }

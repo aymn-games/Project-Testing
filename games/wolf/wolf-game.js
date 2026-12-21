@@ -10,7 +10,7 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, me: true, demo: true, keyword: 'ذيب', max: 24 }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 15, level: 1, me: true, demo: true, keyword: 'ذيب', max: 24, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
 const A = createAudio(); let matchAt = 0, reported = false, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
@@ -271,6 +271,9 @@ const SETS = [
     { t: 'المباراة', rows: [
         { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
+    { t: 'الرسومات', full: true, rows: [
+        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة للجوالات والأجهزة القديمة` : 'الضعيفة للجوالات والأجهزة القديمة',
+            opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] },
     { t: 'التجربة', full: true, rows: [
         { k: 'me', type: 'tog', l: 'ألعب معهم', d: 'تضيف لاعب «أنت» تختار لونه بالأرقام وتكبّس بالمسافة', dot: '#34d399' },
         { k: 'demo', type: 'tog', l: 'أول جولة استعراض', d: 'لون رقم 5 يبقى فاضي، عشان تجرّب «نط من الدريشة»', dot: '#60a5fa' }] }];
@@ -283,8 +286,8 @@ function renderSets() {
         const C = el('section', 'agps-card', `<div class="agps-card-head"><span class="agps-card-ico" data-t="${sec.t}" aria-hidden="true"></span><span class="agps-card-title">${sec.t}</span></div>`);
         C.style.animationDelay = (si * .08).toFixed(2) + 's'; if (sec.full) C.style.gridColumn = '1 / -1';
         sec.rows.forEach(r => {
-            const row = el('div', 'agps-row', `<div class="agps-label">${r.dot ? `<span class="agps-dot" style="background:${r.dot};box-shadow:0 0 8px ${r.dot}"></span>` : ''}<div class="agps-label-text"><span class="agps-name">${r.l}</span>${r.d ? `<span class="agps-hint">${r.d}</span>` : ''}</div></div>`); let c;
-            if (r.type === 'seg') { c = el('div', 'agps-seg'); r.opts.forEach(([v, n]) => { const b = el('button', 'agps-seg-btn', n); b.type = 'button'; segStyle(b, CFG[r.k] === v); b.onclick = () => { CFG[r.k] = v; save(); c.querySelectorAll('button').forEach(x => segStyle(x, x === b)); }; c.append(b); }); }
+            const row = el('div', 'agps-row', `<div class="agps-label">${r.dot ? `<span class="agps-dot" style="background:${r.dot};box-shadow:0 0 8px ${r.dot}"></span>` : ''}<div class="agps-label-text"><span class="agps-name">${r.l}</span>${r.d ? `<span class="agps-hint">${typeof r.d === 'function' ? r.d() : r.d}</span>` : ''}</div></div>`); let c;
+            if (r.type === 'seg') { c = el('div', 'agps-seg'); r.opts.forEach(([v, n]) => { const b = el('button', 'agps-seg-btn', n); b.type = 'button'; segStyle(b, CFG[r.k] === v); b.onclick = () => { CFG[r.k] = v; save(); c.querySelectorAll('button').forEach(x => segStyle(x, x === b)); if (r.set) { r.set(v); const h = row.querySelector('.agps-hint'); if (h && typeof r.d === 'function') h.textContent = r.d(); } }; c.append(b); }); }
             else if (r.type === 'num') {
                 c = el('div', 'agps-stepper', `<button type="button" class="agps-step" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" aria-label="${r.l}"><button type="button" class="agps-step" aria-label="زيادة">+</button>`);
                 const [dn, inp, up] = c.children, set = v => { CFG[r.k] = clamp(Math.round(+v || r.min), r.min, r.max); inp.value = CFG[r.k]; save(); lobbyUI(); };
@@ -364,7 +367,7 @@ function bindUI() {
     $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
     $('#start').onclick = () => { if (lobby.length + (CFG.me ? 1 : 0) < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
-    let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); e.currentTarget.setAttribute('aria-pressed', mute); };
+    let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); const b = e.currentTarget; b.setAttribute('aria-pressed', mute); b.title = mute ? 'تشغيل الصوت' : 'كتم الصوت'; b.setAttribute('aria-label', b.title); b.blur(); };
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
     addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
@@ -378,7 +381,7 @@ function stream() {
     const AGP = window.AymanGamesPlatform, KEY = 'agp:agp-stream-connection'; if (!AGP || !AGP.events) return;
     let on = false, liveLikes = false, poll = 0;
     const live = () => { let st = null; try { st = AGP.streamConnector && AGP.streamConnector.getStatus('tiktok'); } catch (e) { } const ok = st === 'connected', c = ok ? '#34d399' : on ? '#fbbf24' : '#f87171', b = $('#live'), t = ok ? 'متصل بالبث' : on ? 'جاري الاتصال…' : 'غير متصل بالبث';
-        b.style.cssText = `background:${ok ? 'rgba(52,211,153,.08)' : 'rgba(248,113,113,.06)'};border-color:${ok ? 'rgba(52,211,153,.3)' : 'rgba(248,113,113,.28)'};color:${c}`; b.title = t; b.querySelector('.agps-live-dot').style.background = c; b.querySelector('.agps-live-txt').textContent = t; $('#golive').hidden = ok; };
+        b.style.cssText = `background:${ok ? 'rgba(52,211,153,.08)' : 'rgba(248,113,113,.06)'};border-color:${ok ? 'rgba(52,211,153,.3)' : 'rgba(248,113,113,.28)'};color:${c}`; b.title = t; b.querySelector('.agps-live-dot').style.background = c; b.querySelector('.agps-live-txt').textContent = t; $('#golive').hidden = ok; const g = $('#glive'); if (g) { g.dataset.s = ok ? 'ok' : on ? 'wait' : 'off'; g.title = t; } };
     const takeLike = p => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); };
     // احتياط: لو الخادم ما يرسل التكبيس لحظياً، نقرأ عدّاد المكبّسين كل ثانية (نفس شد الحبل وفورمولا)
     const startPoll = () => { if (poll || liveLikes) return; let base = null, busy = false; poll = setInterval(() => { const AU = window.AGPAuth; if (liveLikes) { clearInterval(poll); poll = 0; return; } if (busy || !AU || typeof AU.request !== 'function') return; busy = true;
@@ -397,7 +400,7 @@ function stream() {
 (async () => {
     try {
         await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(() => { }); await document.fonts.load('60px Lalezar', 'الأمان').catch(() => { });
-        ST = await createStage($('#stage')); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
+        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
         bindUI(); try { stream(); } catch (e) { console.warn('wolf: stream', e); } await A.ready; menu(); document.body.classList.add('ready');
         window.WolfGame = { pick, like, play, menu, join, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
     } catch (e) { console.error(e); $('#load').textContent = 'تعذّر تشغيل المشهد الثري دي. حدّث الصفحة أو جرّب متصفح ثاني.'; }
