@@ -10,7 +10,7 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
@@ -424,7 +424,12 @@ function bindUI() {
     $('#autoSw').onclick = e => { CFG.auto = !CFG.auto; save(); autoUI(); e.currentTarget.blur(); toast(CFG.auto ? `الدخول التلقائي شغّال — اكتبوا «${CFG.keyword}»` : 'الدخول التلقائي مقفّل'); }; autoUI(); window.addEventListener('wolf:play', autoUI);
     $('#newMatch').onclick = () => { lobby = []; players = []; matchAt = 0; menu(); lobbyUI(); }; // مباراة جديدة: تصفير اللاعبين ← الإعدادات، والدخول يبدأ من جديد باللوبي
     $('#winExit').onclick = () => { run++; A.stopAll(); location.href = '../../games.html'; };
-    let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); const b = e.currentTarget; b.setAttribute('aria-pressed', mute); b.title = mute ? 'تشغيل الصوت' : 'كتم الصوت'; b.setAttribute('aria-label', b.title); b.blur(); };
+    // مستوى الصوت: زر السماعة يفتح شريط (0–100، الافتراضي 50 ويتحفظ)
+    const vb = $('#mute'), vp = $('#volPop'), vi = $('#vol'), setVol = v => { CFG.vol = clamp(Math.round(+v), 0, 100); vi.value = CFG.vol; $('#volV').textContent = CFG.vol; A.volume(CFG.vol / 100); vb.setAttribute('aria-pressed', CFG.vol === 0 ? 'true' : 'false'); };
+    const volOpen = o => { vp.hidden = !o; vb.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+    setVol(CFG.vol); vi.oninput = () => setVol(vi.value); vi.onchange = save;
+    vb.onclick = e => { e.stopPropagation(); volOpen(vp.hidden); };
+    addEventListener('pointerdown', e => { if (!vp.hidden && !e.target.closest('.gh-vol')) volOpen(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !vp.hidden) { volOpen(false); vb.focus(); } });
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
     addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
