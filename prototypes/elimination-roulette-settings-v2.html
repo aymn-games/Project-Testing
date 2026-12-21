@@ -9,14 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
-// الفاتح/الغامق: اختيار المستخدم المحفوظ، وإلا إعداد جهازه — يتطبق قبل الرسم عشان ما يومض
+// الفاتح/الغامق: اختيار المستخدم المحفوظ، وإلا الفاتح (الألوان الأساسية) — يتطبق قبل الرسم عشان ما يومض
 (function(){ var t=null; try{ t=localStorage.getItem('agp-theme'); }catch(e){}
-  if(t!=='light'&&t!=='dark') t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+  if(t!=='light'&&t!=='dark') t='light';
   document.documentElement.setAttribute('data-theme',t); })();
 </script>
 <script src="../assets/tiktok-gifts/tiktok-gifts.js"></script>
 <style>
-/* ═════════ الألوان: غامق (الافتراضي) ═════════ */
+/* ═════════ الوضع الفاتح (الافتراضي) = الألوان السابقة ═════════ */
 :root{
   --bg:#09080e;
   --bg-glow-1:rgba(157,141,241,.12);
@@ -66,55 +66,55 @@
   --sh-knob:inset 0 1px 0 rgba(255,255,255,.3), 0 1px 1px rgba(0,0,0,.3), 0 5px 12px -3px rgba(0,0,0,.6);
   --sh-btn:inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(40,20,110,.14), 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -16px rgba(0,0,0,.85);
 }
-/* ═════════ الألوان: فاتح ═════════ */
-[data-theme="light"]{
-  --bg:#f3f1f8;
-  --bg-glow-1:rgba(157,141,241,.16);
-  --bg-glow-2:rgba(134,217,180,.10);
-  --header-bg:rgba(250,249,253,.8);
-  --header-line:rgba(40,30,80,.08);
-  --surface-top:#ffffff;
-  --surface-bot:#fbfaff;
-  --surface-sheen:rgba(157,141,241,.07);
-  --raised-top:#ffffff;
-  --raised-bot:#f4f2fa;
-  --tile-top:#ffffff;
-  --tile-bot:#f7f5fc;
-  --tile-on-top:#f1edff;
-  --tile-on-bot:#e8e2fd;
-  --well:#ebe8f3;
-  --well-line:rgba(40,30,80,.05);
-  --line:rgba(40,30,80,.09);
-  --line-soft:rgba(40,30,80,.06);
-  --line-strong:rgba(40,30,80,.16);
-  --rim:rgba(255,255,255,.9);
-  --text:#1b1730;
-  --text-2:#2d2843;
-  --muted:#686279;
-  --placeholder:#78728a;
-  --accent:#6f5bd9;
-  --accent-a:#c4b9f9;
-  --accent-b:#a99bf3;
-  --on-accent:#1a1530;
-  --accent-ink:#4b3bb0;
-  --accent-tint:rgba(111,91,217,.08);
-  --accent-line:rgba(111,91,217,.35);
-  --danger:#b83f3f;
-  --danger-tint:rgba(184,63,63,.06);
-  --danger-line:rgba(184,63,63,.24);
-  --ok:#1e8259;
-  --ok-tint:rgba(30,130,89,.07);
-  --ok-line:rgba(30,130,89,.24);
-  --info:#3c6fc2;
-  --knob-top:#ffffff;
-  --knob-bot:#f2f0f7;
-  --backdrop:rgba(30,24,52,.32);
-  --grain-opacity:.025;
+/* ═════════ الوضع الغامق = نفس الألوان بدرجة أعمق ═════════ */
+[data-theme="dark"]{
+  --bg:#040306;
+  --bg-glow-1:rgba(157,141,241,.07);
+  --bg-glow-2:rgba(134,217,180,.025);
+  --header-bg:rgba(5,4,8,.84);
+  --header-line:rgba(255,255,255,.05);
+  --surface-top:#110f17;
+  --surface-bot:#0b0a10;
+  --surface-sheen:rgba(194,183,248,.04);
+  --raised-top:#1b1823;
+  --raised-bot:#13111a;
+  --tile-top:#14121b;
+  --tile-bot:#0e0d14;
+  --tile-on-top:#1e1a2b;
+  --tile-on-bot:#15121f;
+  --well:#050408;
+  --well-line:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.06);
+  --line-soft:rgba(255,255,255,.04);
+  --line-strong:rgba(255,255,255,.1);
+  --rim:rgba(255,255,255,.05);
+  --text:#e9e6f1;
+  --text-2:#d3cede;
+  --muted:#9b95ac;
+  --placeholder:#8b859c;
+  --accent:#a99cf0;
+  --accent-a:#ab9ff2;
+  --accent-b:#8f80e6;
+  --on-accent:#120e24;
+  --accent-ink:#d8d0fb;
+  --accent-tint:rgba(169,156,240,.08);
+  --accent-line:rgba(169,156,240,.32);
+  --danger:#e99a9a;
+  --danger-tint:rgba(233,154,154,.07);
+  --danger-line:rgba(233,154,154,.22);
+  --ok:#7ccca8;
+  --ok-tint:rgba(124,204,168,.06);
+  --ok-line:rgba(124,204,168,.2);
+  --info:#8fb0e6;
+  --knob-top:#f1eef7;
+  --knob-bot:#d6d1e2;
+  --backdrop:rgba(0,0,0,.72);
+  --grain-opacity:.03;
 
-  --sh-raise:inset 0 1px 0 var(--rim), 0 1px 2px rgba(40,30,80,.06), 0 12px 30px -14px rgba(40,30,80,.16), 0 40px 80px -48px rgba(40,30,80,.22);
-  --sh-press:inset 0 2px 4px rgba(40,30,80,.1), inset 0 0 0 1px rgba(40,30,80,.05);
-  --sh-knob:inset 0 1px 0 rgba(255,255,255,1), 0 1px 1px rgba(40,30,80,.1), 0 4px 10px -3px rgba(40,30,80,.25);
-  --sh-btn:inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 0 rgba(40,20,110,.12), 0 2px 4px rgba(40,30,80,.12), 0 16px 32px -14px rgba(90,70,190,.45);
+  --sh-raise:inset 0 1px 0 var(--rim), 0 1px 2px rgba(0,0,0,.6), 0 14px 34px -14px rgba(0,0,0,.85), 0 44px 90px -44px rgba(0,0,0,.9);
+  --sh-press:inset 0 2px 5px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.03);
+  --sh-knob:inset 0 1px 0 rgba(255,255,255,.22), 0 1px 1px rgba(0,0,0,.4), 0 5px 12px -3px rgba(0,0,0,.75);
+  --sh-btn:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(40,20,110,.16), 0 2px 4px rgba(0,0,0,.6), 0 18px 36px -16px rgba(0,0,0,.95);
 }
 :root{
   --gap:clamp(14px, 1.8vw, 24px);
@@ -132,7 +132,6 @@
 
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;color-scheme:dark}
-[data-theme="light"]{color-scheme:light}
 body{
   margin:0;min-height:100dvh;background:var(--bg);color:var(--text);
   font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.5;
@@ -169,8 +168,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .top-start{grid-area:start;display:flex;align-items:center;gap:14px;min-width:0}
 .top-end{grid-area:end;justify-self:end;display:flex;align-items:center;gap:10px}
 .top .logo{grid-area:logo;height:calc(var(--header-h) - 24px);max-width:30vw;object-fit:contain;justify-self:center}
-/* اللوقو نصّه أبيض: بالفاتح يجلس على لوحة غامقة صغيرة عشان يبان */
-[data-theme="light"] .top .logo{height:calc(var(--header-h) - 26px);padding:5px 14px;border-radius:14px;background:#1b1726;box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 4px 12px -4px rgba(0,0,0,.25)}
 .game-name{flex:1;margin:0;min-width:0;font-size:clamp(17px, 1.6vw, 22px);font-weight:700;letter-spacing:-.01em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 
 .hbtn{
@@ -185,9 +182,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media (hover:hover){.hbtn:hover{border-color:var(--line-strong)}.hbtn.exit:hover{border-color:var(--danger-line)}}
 /* زر الفاتح/الغامق: الأيقونة تتبدل */
 .theme-btn{padding:0;width:calc(var(--ctl) - 6px)}
-.theme-btn .sun{display:none}
-[data-theme="light"] .theme-btn .sun{display:block}
-[data-theme="light"] .theme-btn .moon{display:none}
+.theme-btn .moon{display:none}
+[data-theme="dark"] .theme-btn .moon{display:block}
+[data-theme="dark"] .theme-btn .sun{display:none}
 .theme-btn svg{transition:transform .5s var(--ease)}
 .theme-btn:active svg{transform:rotate(-30deg)}
 
