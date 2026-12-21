@@ -65,8 +65,8 @@ input::placeholder{color:#6f6a7c}
   </header>
 
   <main class="agps-main">
-    <div class="agps-page">
-      <div class="agps-body" style="display:flex;flex-direction:column">
+    <div class="agps-page" style="max-width:1560px">
+      <div class="agps-body" style="display:flex;flex-direction:column;padding-top:clamp(14px,2.2vh,24px)">
         <div class="agps-grid" style="flex:1;align-items:stretch">
           <sc-for list="{{ lobbyTeams }}" as="t" hint-placeholder-count="1">
             <section class="agps-card" style="grid-column:1 / -1">
@@ -110,7 +110,7 @@ input::placeholder{color:#6f6a7c}
         </div>
       </div>
 
-      <div class="agps-actions">
+      <div class="agps-actions" style="margin-top:0;padding-top:clamp(10px,1.6vh,16px)">
         <button class="agps-start" onClick="{{ start }}" style-active="transform:scale(.97)" style="opacity:{{ startOp }}">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
       </div>
     </div>
