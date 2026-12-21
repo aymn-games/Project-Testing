@@ -10,8 +10,9 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 25, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
+if (![20, 25, 30].includes(CFG.pick)) CFG.pick = 25; // خيارات الوقت صارت 20/25/30 (القديمة 10/15 ← 25)
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
 const A = createAudio(); let matchAt = 0, reported = false, pending = [], entryLocked = false, noticeT = 0, pickEnd = 0, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
@@ -400,7 +401,7 @@ const SETS = [
         { k: 'keyword', type: 'text', l: 'كلمة الدخول', ph: 'اكتب كلمة الدخول' },
         { k: 'max', type: 'num', l: 'الحد الأقصى للاعبين', min: 4, max: 100 }] },
     { t: 'المباراة', rows: [
-        { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
+        { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[20, '20'], [25, '25'], [30, '30']] },
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] },
         { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع` }] },
     { t: 'الرسومات', full: true, rows: [
