@@ -384,6 +384,7 @@ function toLobby() { document.documentElement.removeAttribute('data-agps-theme')
 
 // ================================================================ الأزرار
 function bindUI() {
+    if (/[?&]demo=1(&|$)/.test(location.search)) document.body.classList.add('demo'); // أزرار مشاهد التجربة (#jump) تطلع بس برابط التجربة
     buildFx(); renderSets(); lobbyUI();
     $('#toLobby').onclick = toLobby; document.querySelector('[data-back]').onclick = menu;
     document.querySelector('[data-exit]').onclick = () => { location.href = '../../games.html'; };
