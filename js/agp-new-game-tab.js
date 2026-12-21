@@ -12,9 +12,9 @@
 (function () {
     'use strict';
 
-    var GAME_ID = 'kashfha';
-    var GAME_NAME = 'اكشفها';
-    var NOTICE_KEY = 'new-game-tab-kashfha';
+    var GAME_ID = 'wolf';
+    var GAME_NAME = 'أنا الذيب باكلكم';
+    var NOTICE_KEY = 'new-game-tab-wolf';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
     var preview = /[?&]notice=new-game-tab-preview\b/.test(location.search);
     var STORE = 'agp:notice:' + NOTICE_KEY;
