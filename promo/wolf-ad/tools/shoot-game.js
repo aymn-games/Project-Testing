@@ -1,14 +1,14 @@
 // يصوّر جولة كاملة من اللعبة الحقيقية (games/wolf/) إطار بإطار، 30 إطار/ث، 1080×1920.
 // اللوبي ← اختيار الألوان ← وصول الذيب ← الأغنية واختيار اللون ← المطاردة ← النتيجة، وبعدها مشهد الفايز.
-// التشغيل: سيرفر من جذر المستودع (python3 -m http.server 8765) ثم: node shoot-game.js <مجلد الإطارات> [seed]
+// التشغيل: سيرفر من جذر المستودع (python3 -m http.server 8765) ثم: node shoot-game.js <مجلد الإطارات> [seed] [--lobby-only]
 const { open } = require('./capture');
-const OUT = process.argv[2], SEED = +(process.argv[3] || 7);
+const OUT = process.argv[2], SEED = +(process.argv[3] || 7), LOBBY_ONLY = process.argv.includes('--lobby-only');
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود'];
 const RED = ['فهد', 'نورة', 'خالد']; // مع «أنت» يختارون الأحمر، والذيب يختاره
 const FAST = 'نورة'; // ينجو مع «أنت». الباقين يمسكهم الذيب
 
 (async () => {
-  const R = await open('http://localhost:8765/games/wolf/index.html', { out: OUT, seed: SEED });
+  const R = await open('http://localhost:8765/games/wolf/index.html', { out: OUT, seed: SEED, extraCss: '#addBots{visibility:hidden!important}' }); // زر التجربة ما يطلع بالإعلان
   const p = R.page;
   await R.until(() => !!window.WolfGame && document.body.classList.contains('ready'));
   await p.evaluate(() => { Object.assign(WolfGame.CFG, { pick: 10, demo: false, me: true, level: 1 }); document.querySelector('#toLobby').click(); });
@@ -26,6 +26,7 @@ const FAST = 'نورة'; // ينجو مع «أنت». الباقين يمسكه�
   R.rec(true); R.mark('lobby');
   for (const n of NAMES) { await p.evaluate(n => WolfGame.join('v:' + n, n), n); await R.run(.3, watch); }
   await R.run(1.2, watch);
+  if (LOBBY_ONLY) { R.mark('end'); return R.close(); }
   R.mark('start'); await p.evaluate(() => { document.querySelector('#start').click(); });
 
   // اختيار الألوان: كل واحد يكتب رقم لونه بالشات بوقت مختلف. «أنت» والمجموعة الحمراء على الأحمر

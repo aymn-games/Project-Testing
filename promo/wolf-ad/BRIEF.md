@@ -67,3 +67,22 @@
 - **أزرار مشاهد التجربة في اللعبة** (`#jump`): `data-go` = `pick` و`arrive` و`song` و`chase` و`win`. تقدر تستخدمها للقفز لكل مشهد مباشرة.
 - **التصوير السلس المقترح:** وقت افتراضي، يعني تبديل `performance.now` و`Date.now` و`setTimeout` و`requestAnimationFrame` بساعة يتحكم فيها السكربت، وتصوير كل إطار بـ30 إطار/ثانية بمقاس 540×960 و`deviceScaleFactor: 2`، فتطلع الصورة 1080×1920. لأن التصوير بالوقت الحقيقي مع SwiftShader يطلع متقطع.
 - **مشهد البداية (الأطفال في الحارة التراثية):** صفحة three مستقلة تستخدم شخصيات المنصة (`makeVrmRig` من `js/agp-vrm-characters.js`، أو شخصيات اللعبة من `games/wolf/wolf-scene.js` و`wolf-world.js`) ومكان طيني تراثي، وتتصوّر بنفس طريقة الوقت الافتراضي، وبعدها فلتر الفيلم القديم بـffmpeg.
+
+## تحديث: الفيديو الأول جاهز (`output/wolf-ad.mp4`)
+
+1080×1920، 30 إطار/ث، 30.8 ث، H.264 بمعدل 14 ميجابت (ترميز بمرحلتين) وصوت AAC بمستوى −15 LUFS تقريباً.
+
+الإعادة من الصفر (سيرفر من جذر المستودع `python3 -m http.server 8765`، و`npm i` داخل `tools/`):
+
+```bash
+node tools/shoot-intro.js <work>/intro 7.5            # مشهد البداية scenes/intro.html
+node tools/shoot-game.js <work>/game 7                # جولة كاملة من اللعبة + مشهد الفايز
+node tools/shoot-game.js <work>/lobby 7 --lobby-only  # اللوبي بدون زر «لاعبين تجريبيين»
+python3 tools/build-audio.py <work>/audio             # البنت ثم التعليق (صمت ≤0.3 ث، atempo 1.07) والموسيقى بتكرار ناعم
+python3 tools/film-dirt.py <work>/dirt.mp4 32         # خدوش وغبار الفيلم
+python3 tools/edit.py <work> output/wolf-ad.mp4       # المونتاج والفلتر والترميز
+```
+
+- `tools/vtime.js` هو الوقت الافتراضي (الساعة والتايمرات وrequestAnimationFrame وحركات CSS)، و`tools/capture.js` يصوّر كل إطار بدقة 1080×1920.
+- وقت التصوير بس، `capture.js` يخلّي اللعبة ترسم بدقة الشاشة كاملة ويوقف نزول الجودة التلقائي. ملفات اللعبة نفسها ما تغيّرت.
+- توقيت اللقطات على الجمل موجود في `GAME` بـ`tools/edit.py`.
