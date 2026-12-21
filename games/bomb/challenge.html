@@ -102,6 +102,8 @@
         box-shadow:inset -1px 0 0 rgba(255,255,255,.08),4px 6px 14px rgba(0,0,0,.5); padding:0 2px 0 0; color:#fca5a5; cursor:pointer; display:grid; place-items:center; transition:background .2s,box-shadow .2s,color .2s,border-color .2s,transform .2s; }
     .lob-kick:hover{ background:linear-gradient(90deg,#991b1b,#ef4444); color:#fff; border-color:rgba(248,113,113,.7); transform:translateX(3px); box-shadow:inset -1px 0 0 rgba(255,255,255,.08),4px 6px 14px rgba(0,0,0,.5),6px 0 18px rgba(239,68,68,.45); }
     .lob-kick.off{ visibility:hidden; pointer-events:none; }
+    /* فريق الخصم ما له لسان إقصاء: نزيح الكرت نص عرض اللسان عشان يتوسّط بالمربع مثل كروت فريقك */
+    .lob-grid.opp .lob-cell > *{ transform:translateX(13px); }
     /* لاعب بإطار (AGP.playerCard): كل الإطارات على نفس الخط، والزخارف تطلع برا */
     .lob-framed{ width:100%; min-width:0; display:flex; justify-content:center; align-items:flex-start; direction:ltr; overflow:visible; }
     .lob-fbox{ position:relative; line-height:0; padding-right:26px; }
@@ -244,7 +246,7 @@
         $('hint' + t).innerHTML = 'يكتبها جمهور <bdi dir="ltr">@' + esc(s.tiktok) + '</bdi> بالشات عشان يدخل';
         $('empty' + t).textContent = 'بانتظار انضمام جمهور ' + s.name + '…';
         $('box' + t).classList.toggle('has', P.length > 0);
-        var L = $('list' + t), lay = perRow(L), lk = lay.cols + 'x' + lay.w;
+        var L = $('list' + t), lay = perRow(L), lk = lay.cols + 'x' + lay.w; L.classList.toggle('opp', !mine);
         if (L.dataset.cols !== lk) { L.dataset.cols = lk; L.innerHTML = ''; }
         L.style.gridTemplateColumns = 'repeat(' + lay.cols + ', min(' + lay.w + 'px, 100%))';
         L.style.setProperty('--cw', Math.min(lay.w, L.clientWidth || lay.w) + 'px');
