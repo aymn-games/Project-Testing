@@ -72,7 +72,7 @@ const FRONT = { x: 0, z: 4.62 };
 function wolfAt(x, z, ry, pose) { ST.wolf.root.position.set(x, 0, z); ST.wolf.root.rotation.y = ry; if (pose) ST.wolf.play(pose); }
 function wolfWalk(x0, z0, x1, z1, dur, pose = 'sneak') { ST.wolf.play(pose); let t = 0, st = 0; const ry = Math.atan2(x1 - x0, z1 - z0); S.move = dt => { t += dt; const u = Math.min(1, t / dur); wolfAt(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u, ry); S.focus.set(ST.wolf.root.position.x, 0, ST.wolf.root.position.z); if ((st += dt) > .56) { st = 0; A.sfx('step', { gain: .7 }); } if (u >= 1) S.move = null; }; }
 function momHome() { ST.int.group.add(ST.mom.root); ST.mom.root.position.set(-3.75, 0, .25); ST.mom.root.rotation.y = -.62; ST.mom.play(0); S.momPose = 'listen'; S.momMood = 'focus'; }
-function resetSet() { S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach(c => { c.dropTo = c.litTo = 0; }); momHome(); ui.noSub(); }
+function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach(c => { c.dropTo = c.litTo = 0; }); momHome(); ui.noSub(); }
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
@@ -118,19 +118,23 @@ function sing(key, t0, bar) {
 /** 3) الأغنية عند الباب واختيار اللون. ترجع رقم اللون اللي فيه لاعبين */
 async function sceneSong(id) {
     const W = ST.wolf; ST.view('ext'); wolfAt(FRONT.x, FRONT.z, Math.PI); S.focus.set(0, 0, 4); ST.cut('ext', shots.wolfDoor); ST.cut('int', shots.momDoor); W.play('idle');
-    let T = A.now() + .12; const next = async () => { T += BAR; await until(T - .03, id); };
+    let T = A.now() + .12, skip = false; const next = async () => { T += BAR; while (!skip && A.now() < T - .03) await wait(.04, id); guard(id); };
+    // زر «تخطي الأغنية»: الذيب يروح على طول لاختيار اللون
+    const sk = $('#skip'); sk.hidden = false; sk.onclick = () => { skip = true; sk.hidden = true; A.stopAll(); ui.noSub(); ST.wolf.st.talk = 0; S.momTalk = 0; };
     A.play('bar_am', { at: T, gain: .8 }); await next();
-    W.play('knock', 18); sing('wolf_knock', T, 'bar_am'); for (let i = 0; i < 3; i++) { A.sfx('knock', { at: T + i * BEAT, gain: 1.2 }); setTimeout(() => { if (id === run) S.shake = .05; }, (T + i * BEAT - A.now()) * 1000); } await next();
-    ST.view('split', .3); S.momPose = 'listen'; W.play('idle'); wolfAt(FRONT.x, FRONT.z, 2.65); W.st.look = -.1; sing('mom_who', T, 'bar_am2'); await next();
-    ST.view('split', .66); wolfAt(FRONT.x, FRONT.z, 2.25); W.play('speak'); W.st.look = -.3; sing('wolf_iam', T, 'bar_dm'); S.momMood = 'scared'; await next();
-    ST.view('split', .34); S.momPose = 'brave'; S.momMood = 'focus'; W.play('angry'); sing('mom_iam', T, 'bar_am2'); await next();
-    ST.view('split', .66); W.play('speak'); sing('wolf_box', T, 'bar_dm2'); await next();
-    ST.view('split', .34); S.momPose = 'call'; W.play('think'); W.st.look = .3; sing('mom_which', T, 'bar_e2'); await next();
+    if (!skip) { W.play('knock', 18); sing('wolf_knock', T, 'bar_am'); for (let i = 0; i < 3; i++) { A.sfx('knock', { at: T + i * BEAT, gain: 1.2 }); setTimeout(() => { if (id === run) S.shake = .05; }, (T + i * BEAT - A.now()) * 1000); } await next(); }
+    if (!skip) { ST.view('split', .3); S.momPose = 'listen'; W.play('idle'); wolfAt(FRONT.x, FRONT.z, 2.65); W.st.look = -.1; sing('mom_who', T, 'bar_am2'); await next(); }
+    if (!skip) { ST.view('split', .66); wolfAt(FRONT.x, FRONT.z, 2.25); W.play('speak'); W.st.look = -.3; sing('wolf_iam', T, 'bar_dm'); S.momMood = 'scared'; await next(); }
+    if (!skip) { ST.view('split', .34); S.momPose = 'brave'; S.momMood = 'focus'; W.play('angry'); sing('mom_iam', T, 'bar_am2'); await next(); }
+    if (!skip) { ST.view('split', .66); W.play('speak'); sing('wolf_box', T, 'bar_dm2'); await next(); }
+    if (!skip) { ST.view('split', .34); S.momPose = 'call'; W.play('think'); W.st.look = .3; sing('mom_which', T, 'bar_e2'); await next(); }
+    sk.hidden = true;
     for (let tries = 0; ; tries++) {
         const full = COLORS.map((_, i) => i).filter(i => alive().some(p => p.color === i)), none = COLORS.map((_, i) => i).filter(i => !full.includes(i) && !ST.int.crayons[i].dropTo);
         // «اممم»: وجه الذيب، وبعده النور يمر على الأقلام
+        if (skip && !tries) { ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); } else {
         ST.view('ext'); W.play('think'); wolfAt(FRONT.x, FRONT.z, 1.9); W.st.look = -.25; ST.cut('ext', t => ({ p: [2.15, 1.95, 4.95], l: [0, 1.93, 4.5], f: 37 - t * 1.2 })); sing(tries ? 'wolf_ok' : 'wolf_hmm', T, tries ? 'bar_dm' : 'bar_f'); await until(T + BEAT * 2, id);
-        ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = 4.5 + Math.sin(u * 3.3 - 1.2) * 4.5; ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next();
+        ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = 4.5 + Math.sin(u * 3.3 - 1.2) * 4.5; ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next(); }
         const c = await askWolf(id); T = A.now() + .08;
         sing('wolf_pick_' + COLORS[c].k, T, 'bar_am'); await until(T + BEAT * 1.9, id);
         S.move = null; S.scan = c; ST.int.crayons.forEach((k, i) => k.litTo = i === c ? 1 : 0); ST.glide('int', shots.crayon(c), 7); A.sfx('whoosh', { gain: .6 }); await next();

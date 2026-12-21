@@ -1,8 +1,8 @@
 /**
  * صوت «أنا الذيب باكلكم»: ملفات audio/*.mp3 (تولّدها tools/wolf-voices.py و tools/wolf-music.py) مجدولة على
- * إيقاع واحد (BPM 104، الجملة = مازورة). now() ساعة اللعبة: تمشي حتى لو الصوت مقفول، فالمشاهد ما توقف.
+ * إيقاع واحد (BPM 120، الجملة = مازورة). now() ساعة اللعبة: تمشي حتى لو الصوت مقفول، فالمشاهد ما توقف.
  */
-export const BPM = 104, BEAT = 60 / BPM, BAR = BEAT * 4;
+export const BPM = 120, BEAT = 60 / BPM, BAR = BEAT * 4;
 const COLOR_WORDS = { red: 'الأحمر', blue: 'الأزرق', green: 'الأخضر', yellow: 'الأصفر', orange: 'البرتقالي', purple: 'البنفسجي', pink: 'الوردي', sky: 'السماوي', brown: 'البنّي', white: 'الأبيض' };
 /** نص كل جملة وضربة كل كلمة (نفس جدول tools/wolf-voices.py) */
 export const LINES = {
@@ -20,7 +20,7 @@ const SFX = ['knock', 'howl', 'door', 'poof', 'chomp', 'whoosh', 'drop', 'beep',
 
 export function createAudio(base = 'audio/') {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(), buf = {}, master = ctx.createGain(), comp = ctx.createDynamicsCompressor(), music = ctx.createGain(), voice = ctx.createGain(), fx = ctx.createGain();
-    comp.threshold.value = -14; comp.ratio.value = 4; music.gain.value = .55; voice.gain.value = 1.15; fx.gain.value = .75;
+    comp.threshold.value = -14; comp.ratio.value = 4; music.gain.value = .35; voice.gain.value = 1.15; fx.gain.value = .75;
     for (const g of [music, voice, fx]) g.connect(master); master.connect(comp); comp.connect(ctx.destination);
     const names = [...Object.keys(LINES), 'wolf_laugh', 'wolf_yum', 'mom_bravo', ...BARS, ...LOOPS, ...SFX];
     // ستة ملفات بالمرة، وكل ملف له ثلاث محاولات

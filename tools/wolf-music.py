@@ -1,6 +1,6 @@
 """موسيقى ومؤثرات «أنا الذيب باكلكم» — كلها مؤلفة بالكود (بدون عينات ولا حقوق غير).
 python tools/wolf-music.py games/wolf/audio
-مازورات الأغنية bar_* طولها 4 ضربات (104) وفيها ذيل صدى، فتنجدول ورا بعض بأي ترتيب. الحلقات *_loop
+مازورات الأغنية bar_* طولها 4 ضربات (120) وفيها ذيل صدى، فتنجدول ورا بعض بأي ترتيب. الحلقات *_loop
 فيها نص ثانية قبل وبعد عشان التكرار ما ينقطع (loopStart = 0.5)."""
 import sys, os, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve
@@ -37,7 +37,7 @@ out = sys.argv[1]
 def save(name, x, peak=.9): x = x / np.abs(x).max() * peak; f = int(.02 * SR); x[-f:] *= np.linspace(1, 0, f); sf.write(os.path.join(out, name + '.mp3'), x, SR); print(f'{name:12s} {len(x)/SR:.2f}s rms={np.sqrt((x**2).mean()):.3f}')
 
 CH = {'am': ['A2', 'E2', 'A3', 'C4', 'E4'], 'dm': ['D2', 'A2', 'A3', 'D4', 'F4'], 'e': ['E2', 'B2', 'G#3', 'B3', 'E4'], 'f': ['F2', 'C3', 'A3', 'C4', 'F4']}
-B = 60 / 104
+B = 60 / 120   # نفس BPM بـ games/wolf/wolf-audio.js
 def song(ch, full):
     c = CH[ch]; m = Mix(4 * B + 1)
     for i, n in ((0, c[0]), (1.5, c[1]), (2, c[0]), (3.5, c[1])): m.add(i * B, bass(hz(n), .42), .5)
