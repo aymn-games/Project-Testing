@@ -18,6 +18,7 @@ BPM = 120; BEAT = 60 / BPM; SR = 44100   # نفس إيقاع اللعبة (wolf-
 WOLF, MOM = 'ar-SA-HamedNeural', 'ar-KW-NouraNeural'
 # أصوات أطفال لجملتي «أنا الذيب باكلكم / وأنا الأم بحميكم» (مثل أطفال يلعبونها): نفس الأصوات بحنجرة أصغر ونغمة أعلى
 KID_B, KID_G = 'ar-KW-NouraNeural#kid', 'ar-SA-ZariyahNeural#kid'
+TTS_PITCH = {KID_B: '+20Hz', KID_G: '+90Hz'}   # الصوت يطلع من الأساس أعلى، فالتلحين يحرّكه أقل (أنعم وأوضح)
 N = {n: i for i, n in enumerate(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'])}
 def hz(n): return 440 * 2 ** ((N[n[:-1]] + 12 * (int(n[-1]) + 1) - 69) / 12)
 
@@ -46,17 +47,17 @@ for k, n in COLORS.items():
 
 async def fetch(key, voice, words, tmp, sem):
     p = os.path.join(tmp, key)
-    text = ' '.join(w[0] for w in words)
-    if os.path.exists(p + '.json') and json.load(open(p + '.json', encoding='utf8'))['text'] == text: return
+    text = ' '.join(w[0] for w in words); pitch = TTS_PITCH.get(voice, '+0Hz'); key_text = text + '|' + pitch
+    if os.path.exists(p + '.json') and json.load(open(p + '.json', encoding='utf8'))['text'] == key_text: return
     async with sem:
         for a in range(4):
             try:
                 b, wb = io.BytesIO(), []
-                async for c in edge_tts.Communicate(text, voice.split('#')[0], rate='-8%', boundary='WordBoundary', proxy=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')).stream():
+                async for c in edge_tts.Communicate(text, voice.split('#')[0], rate='-8%', pitch=pitch, boundary='WordBoundary', proxy=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')).stream():
                     if c['type'] == 'audio': b.write(c['data'])
                     elif c['type'] == 'WordBoundary': wb.append([c['offset'] / 1e7, c['duration'] / 1e7, c['text']])
                 open(p + '.mp3', 'wb').write(b.getvalue())
-                json.dump({'text': text, 'wb': wb}, open(p + '.json', 'w', encoding='utf8'), ensure_ascii=False); return
+                json.dump({'text': key_text, 'wb': wb}, open(p + '.json', 'w', encoding='utf8'), ensure_ascii=False); return
             except Exception as e:
                 if a == 3: raise
                 await asyncio.sleep(1.5)
@@ -111,9 +112,14 @@ def tune_legato(x, sr, words, wb):
     pt, dt = call('Create PitchTier', 'p', 0, snd.duration), call('Create DurationTier', 'd', 0, snd.duration)
     slot = [(words[i + 1][1] - words[i][1]) if i < k - 1 else words[i][2] for i in range(k)]
     fac = [float(np.clip(slot[i] * BEAT / (b[i + 1] - b[i]), .45, 2.6)) for i in range(k)]
-    call(dt, 'Add point', 0, fac[0])
-    for i in range(k): call(dt, 'Add point', (b[i] + b[i + 1]) / 2, fac[i])   # نقطة بنص كل كلمة = انتقال ناعم بينها
-    call(dt, 'Add point', snd.duration, fac[-1])
+    # السكتات بين الكلمات تنضغط (هي اللي تطلع «تقطيع» لما تتمدد)، والوقت يروح للحروف المسموعة
+    e = env(x, sr, .015); hop = .01; SIL = .3
+    call(dt, 'Add point', 0, SIL)
+    for i in range(k):
+        ts = np.arange(b[i], b[i + 1], hop); quiet = np.array([e[min(len(e) - 1, int(t * sr))] < e.max() * .07 for t in ts])
+        lv = max(hop, (~quiet).sum() * hop); fv = float(np.clip((slot[i] * BEAT - quiet.sum() * hop * SIL) / lv, .5, 2.4))
+        for t, q in zip(ts, quiet): call(dt, 'Add point', t, SIL if q else fv)
+    call(dt, 'Add point', snd.duration, SIL)
     G = .12                                                                    # زمن الانزلاق بين النغمتين (ثانية)
     for i, (w, st, du, notes) in enumerate(words):
         s0, s1 = b[i], b[i + 1]; n = len(notes); L = (s1 - s0)
@@ -126,7 +132,7 @@ def tune_legato(x, sr, words, wb):
             call(pt, 'Add point', t, 2 ** f0)
     call([pt, m], 'Replace pitch tier'); call([dt, m], 'Replace duration tier')
     y = call(m, 'Get resynthesis (overlap-add)').values[0]
-    y = y[int(b[0] * fac[0] * sr):]                                            # أول كلمة على أول ضربة
+    y = y[int(b[0] * SIL * sr):]                                               # أول كلمة على أول ضربة (اللي قبلها سكوت مضغوط)
     out = np.zeros(int(sr * (4 * BEAT + .1))); y = y[:len(out)]; out[:len(y)] = y
     n = int(.02 * sr); out[:n] *= np.linspace(0, 1, n); return out
 
