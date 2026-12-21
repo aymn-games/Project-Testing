@@ -529,14 +529,14 @@ class Component extends DCLogic {
     const parts=TEAM_MODE?[0,1].map(t=>all.filter(p=>p.team===t).sort((a,b)=>a.tnum-b.tnum)):[all], GW=TEAM_MODE?(GWall-groupGap)/2:GWall;
     const fit=(n,W)=>{ n=Math.max(1,n); let cols=1, best=1e9; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=(W-(c-1)*gridGap)/c, hh=(GH-(r-1)*gridGap)/r, sc=Math.abs(Math.log(w/hh/AR))+1.5*((c*r-n)/c); if(sc<best){ best=sc; cols=c; } }
       const rows=Math.ceil(n/cols), w=(W-(cols-1)*gridGap)/cols, hh=(GH-(rows-1)*gridGap)/rows; return {cols,rows,w,hh,u:Math.min(hh,w/1.15,360),colT:`repeat(${cols},minmax(0,1fr))`,rowT:`repeat(${rows},minmax(0,1fr))`}; };
-    // وضع الفريقين: الكرت بنفس مقاس الفردي (كأن كل اللاعبين بشبكة وحدة)، وكل نص يرصّ كروته بهالمقاس بدون ما تتمدد.
-    // لو ما دخلت بالطول نصغّرها كلها بنفس النسبة.
-    const teamFits=()=>{ const base=fit(NT,GWall); let k=1, res;
-      for(let it=0;it<40;it++){ const cw=base.w*k, ch=base.hh*k, PW=GW-31, PH=GH-31;
-        res=parts.map(l=>{ const n=Math.max(1,l.length), cols=Math.max(1,Math.min(n,Math.floor((PW+gridGap)/(cw+gridGap)))), rows=Math.ceil(n/cols); return {cols,rows,need:rows*ch+(rows-1)*gridGap}; });
-        if(res.every(z=>z.need<=PH)) return res.map(z=>({cols:z.cols,rows:z.rows,u:Math.min(ch,cw/1.15,360),colT:`repeat(${z.cols},${Math.floor(cw)}px)`,rowT:`repeat(${z.rows},${Math.floor(ch)}px)`}));
-        k*=.95; }
-      return parts.map(l=>fit(l.length,GW)); };
+    // وضع الفريقين: الكروت تملأ مربع الفريق بأكبر مقاس ممكن (العرض على شكل 1.45 ثم الطول يعبّي الباقي)،
+    // والمقاس واحد للفريقين (محسوب على الفريق الأكبر عددًا).
+    const teamFits=()=>{ const PW=GW-31, PH=GH-31, n=Math.max(1,...parts.map(l=>l.length)); let bw=0, bc=1;
+      for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=Math.min((PW-(c-1)*gridGap)/c, ((PH-(r-1)*gridGap)/r)*AR); if(w>bw+.5){ bw=w; bc=c; } }
+      // الطول يتمدد شوي عشان الصفوف تعبّي المربع للآخر، بس الكرت ما يصير أطول من عرضه/1.15
+      const R=Math.ceil(n/bc), cw=Math.floor(bw), ch=Math.floor(Math.min((PH-(R-1)*gridGap)/R, bw/1.15));
+      return parts.map(l=>{ const k=Math.max(1,l.length), cols=Math.min(bc,k), rows=Math.ceil(k/cols);
+        return {cols,rows,u:Math.min(ch,cw/1.15,360),colT:`repeat(${cols},${cw}px)`,rowT:`repeat(${rows},${ch}px)`}; }); };
     const fits=TEAM_MODE?teamFits():[fit(NT,GW)], u=Math.min(...fits.map(z=>z.u)), headH=Math.round(u*.34), avS=Math.round(u*.36), maxId=Math.max(0,...all.map(dn)), pad=maxId>=10?2:1;
     const mk=p=>{ const isH=S.holder===p.id&&(live||S.phase==='boom')&&!p.out, out=p.out;
       const tc=TEAM_MODE?TEAMS[p.team]:null;
