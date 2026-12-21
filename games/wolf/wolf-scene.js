@@ -19,24 +19,27 @@ const MOOD = {
 };
 
 // ---------------------------------------------------------------- جودة الرسومات
-// 0 ضعيفة، 1 متوازنة، 2 قوية. «تلقائي» يخمّن من الجهاز، وينزل درجة لو الإطارات ما لحقت (ما يطلع أبداً).
-export const GFX = ['ضعيفة', 'متوازنة', 'قوية'];
+// 0 ضعيفة جداً، 1 ضعيفة، 2 متوازنة، 3 قوية. «تلقائي» يخمّن من الجهاز، وينزل درجة لو الإطارات ما لحقت (ما يطلع أبداً).
+// «ضعيفة جداً» للأجهزة اللي ما تتحمّل: دقة أقل، بدون فرو ولا ظلال، شجر وعشب أقل بكثير، و30 إطار بالثانية بس.
+export const GFX = ['ضعيفة جداً', 'ضعيفة', 'متوازنة', 'قوية'];
 export function guessGfx() {
     const n = navigator, ua = n.userAgent || '', mob = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (n.maxTouchPoints > 1 && /Mac/.test(ua));
     const cpu = n.hardwareConcurrency || 4, mem = n.deviceMemory || 8; let gpu = '';
     try { const g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'); gpu = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; g && g.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { }
-    if (/swiftshader|llvmpipe|software|mali-[4t]|adreno.{0,6}[1-5]\d\d\b|powervr|intel.{0,12}hd graphics [2-5]\d{0,3}\b/i.test(gpu) || cpu <= 2 || mem <= 2) return 0;
-    if (mob || cpu <= 4 || mem <= 4 || /intel|mali|adreno/i.test(gpu)) return 1;
-    return 2;
+    if (/swiftshader|llvmpipe|software|mali-[4t]|adreno.{0,6}[1-5]\d\d\b|powervr|intel.{0,12}hd graphics [2-5]\d{0,3}\b/i.test(gpu)) return cpu <= 2 || mem <= 2 ? 0 : 1;
+    if (cpu <= 2 || mem <= 2) return 0;
+    if (mob || cpu <= 4 || mem <= 4 || /intel|mali|adreno/i.test(gpu)) return 2;
+    return 3;
 }
-const TIER = [ // دقة البكسل، الظلال، فرو الذيب الكامل، كثافة الشجر والعشب
-    { pr: 1, shadow: 0, fur: false, lo: true },
-    { pr: 1.25, shadow: 1024, fur: false, lo: false },
-    { pr: 1.75, shadow: 2048, fur: true, lo: false }];
+const TIER = [ // دقة البكسل، الظلال، فرو الذيب (0 بدون، 1 نص، 2 كامل)، كثافة الشجر والعشب (0 عادي، 1 أقل، 2 أقل بكثير)، حد الإطارات
+    { pr: .75, shadow: 0, fur: 0, lo: 2, fps: 30 },
+    { pr: 1, shadow: 0, fur: 1, lo: 1 },
+    { pr: 1.25, shadow: 1024, fur: 1, lo: 0 },
+    { pr: 1.75, shadow: 2048, fur: 2, lo: 0 }];
 
 export async function createStage(host, opt = {}) {
     let auto = opt.gfx == null || opt.gfx === 'auto', tier = auto ? guessGfx() : +opt.gfx;
-    const r = new T.WebGLRenderer({ antialias: tier > 0, powerPreference: 'high-performance' });
+    const r = new T.WebGLRenderer({ antialias: tier > 1, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.autoClear = false;
     host.appendChild(r.domElement);
     const scene = new T.Scene(); scene.fog = new T.Fog('#16244a', 20, 80);
@@ -50,16 +53,32 @@ export async function createStage(host, opt = {}) {
     // ---------------------------------------------------------------- الشخصيات
     const MODELS = await loadModels();
     const wolf = makeWolf(); wolf.root.scale.setScalar(WOLF_S); ext.group.add(wolf.root);
-    const mom = makeVrmRig(MODELS.girl, { n: 1, look: { girl: 1, skin: 1, hair: 2, hairC: 1, shirt: '#2f7f86', pants: 0, outfit: 9, shoes: 5, shoeC: 0, accs: 1 << 8, face: 1 | 8 } });
-    mom.root.scale.setScalar(MOM_S); int.group.add(mom.root); mom.root.position.set(-3.75, 0, .25); mom.root.rotation.y = -.62;
-    { // مريلة وشوبك
-        const cream = new T.MeshStandardMaterial({ color: '#fbf1dc', roughness: .95, side: T.DoubleSide }), red = new T.MeshStandardMaterial({ color: '#d8493f', roughness: .9, side: T.DoubleSide });
-        const w = new T.CylinderGeometry(.36, .5, .78, 24, 1, true, -.95, 1.9), a = new T.Mesh(w, cream); a.position.set(0, -.13, .02); a.castShadow = true; mom.bones.Hips.add(a);
-        const h = new T.Mesh(new T.CylinderGeometry(.502, .52, .07, 24, 1, true, -.95, 1.9), red); h.position.set(0, -.5, .025); mom.bones.Hips.add(h);
-        const pocket = new T.Mesh(new T.CylinderGeometry(.445, .465, .2, 12, 1, true, -.34, .68), red); pocket.position.set(0, -.1, .035); mom.bones.Hips.add(pocket);
-        const pin = new T.Group(), wd = new T.MeshStandardMaterial({ color: '#c98f55', roughness: .6 }), b = new T.Mesh(new T.CylinderGeometry(.075, .075, .55, 16), wd); b.castShadow = true; pin.add(b);
-        for (const s of [-1, 1]) { const k = new T.Mesh(new T.CylinderGeometry(.03, .035, .18, 10), red); k.position.y = s * .35; pin.add(k); } pin.position.set(-.05, .3, .04); mom.bones.RightHand.add(pin); mom.pin = pin;
+    /** شكل الأم: يتغيّر كل جولة (MOM_LOOKS)، والمريلة والشوبك فوقه دايماً */
+    const MOM_LOOKS = [
+        { girl: 1, skin: 1, hair: 2, hairC: 1, shirt: '#2f7f86', pants: 0, outfit: 9, shoes: 5, shoeC: 0, accs: 1 << 8, face: 1 | 8 },
+        { girl: 1, skin: 1, hair: 1, hairC: 0, shirt: '#1f2a44', pants: 0, outfit: 8, shoes: 1, shoeC: 0, accs: 1 << 8, face: 1 | 2 | 8 },
+        { girl: 1, skin: 1, hair: 3, hairC: 2, shirt: '#9b2d5a', pants: 0, outfit: 9, shoes: 5, shoeC: 2, accs: 1 << 1, face: 1 | 8 },
+        { girl: 1, skin: 1, hair: 4, hairC: 3, shirt: '#f2c14e', pants: '#3b5ba5', bottom: 1, outfit: 0, shoes: 2, shoeC: 1, accs: 1 << 2, face: 8 | 16 },
+        { girl: 1, skin: 1, hair: 0, hairC: 4, shirt: '#6a8e4e', pants: '#7b4a2a', bottom: 0, outfit: 5, shoes: 0, shoeC: 0, accs: 1 << 6, face: 1 | 8 },
+        { girl: 1, skin: 1, hair: 2, hairC: 0, shirt: '#e07a5f', pants: 0, outfit: 9, shoes: 5, shoeC: 3, accs: 1 << 7, face: 1 | 2 | 8 }];
+    const mom = {};
+    function dressMom(i) {
+        const old = mom.root, par = old && old.parent, pos = old && old.position.clone(), rot = old && old.rotation.clone();
+        const r = makeVrmRig(MODELS.girl, { n: 1, look: MOM_LOOKS[i % MOM_LOOKS.length] });
+        if (old) { old.removeFromParent(); mom.dispose && mom.dispose(); }
+        Object.defineProperties(mom, Object.getOwnPropertyDescriptors(r)); mom.root.scale.setScalar(MOM_S); mom.lookI = i % MOM_LOOKS.length;
+        if (old) { par.add(mom.root); mom.root.position.copy(pos); mom.root.rotation.copy(rot); } else { int.group.add(mom.root); mom.root.position.set(-3.75, 0, .25); mom.root.rotation.y = -.62; }
+        { // مريلة وشوبك
+            const cream = new T.MeshStandardMaterial({ color: '#fbf1dc', roughness: .95, side: T.DoubleSide }), red = new T.MeshStandardMaterial({ color: '#d8493f', roughness: .9, side: T.DoubleSide });
+            const w = new T.CylinderGeometry(.36, .5, .78, 24, 1, true, -.95, 1.9), a = new T.Mesh(w, cream); a.position.set(0, -.13, .02); a.castShadow = true; mom.bones.Hips.add(a);
+            const h = new T.Mesh(new T.CylinderGeometry(.502, .52, .07, 24, 1, true, -.95, 1.9), red); h.position.set(0, -.5, .025); mom.bones.Hips.add(h);
+            const pocket = new T.Mesh(new T.CylinderGeometry(.445, .465, .2, 12, 1, true, -.34, .68), red); pocket.position.set(0, -.1, .035); mom.bones.Hips.add(pocket);
+            const pin = new T.Group(), wd = new T.MeshStandardMaterial({ color: '#c98f55', roughness: .6 }), b = new T.Mesh(new T.CylinderGeometry(.075, .075, .55, 16), wd); b.castShadow = true; pin.add(b);
+            for (const s of [-1, 1]) { const k = new T.Mesh(new T.CylinderGeometry(.03, .035, .18, 10), red); k.position.y = s * .35; pin.add(k); } pin.position.set(-.05, .3, .04); mom.bones.RightHand.add(pin); mom.pin = pin;
+        }
+        mom.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     }
+    dressMom(0);
 
     const kids = new Map(), capeGeo = new T.PlaneGeometry(1, 1, 6, 7);
     function tagSprite(k) {
@@ -77,10 +96,12 @@ export async function createStage(host, opt = {}) {
     }
     function setKids(list) {
         for (const k of kids.values()) { k.rig.dispose(); k.g.removeFromParent(); } kids.clear();
-        list.forEach((p, i) => makeKid(p, i, list.length > 10 || tier === 0));
+        list.forEach((p, i) => makeKid(p, i, list.length > 10 || tier <= 1));
     }
     /** لاعب دخل بنص المباراة: شخصيته بس، بدون إعادة بناء الباقين */
-    function addKid(p) { if (kids.has(p.id)) return kids.get(p.id); return makeKid(p, kids.size, kids.size >= 10 || tier === 0); }
+    function addKid(p) { if (kids.has(p.id)) return kids.get(p.id); return makeKid(p, kids.size, kids.size >= 10 || tier <= 1); }
+    /** اللاعب غيّر شكله بالبروفايل: تنبني شخصيته من جديد بنفس رقمها */
+    function refreshKid(p) { const o = kids.get(p.id); if (!o) return addKid(p); o.rig.dispose(); o.g.removeFromParent(); kids.delete(p.id); const k = makeKid(p, o.i, kids.size >= 10 || tier <= 1); k.num = o.num; return k; }
     function makeKid(p, i, lite) {
             const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             const cape = new T.Mesh(capeGeo.clone(), new T.MeshStandardMaterial({ color: '#888', roughness: .8, side: T.DoubleSide })); cape.castShadow = true; cape.visible = false; cape.position.set(0, .42, -.3); rig.bones.Spine2.add(cape);
@@ -158,21 +179,22 @@ export async function createStage(host, opt = {}) {
     let W = 1, H = 1; const q = { drop: 0, n: 0, sum: 0, wait: 0 }; // drop: تخفيف إضافي للدقة تحت «ضعيفة»
     const fit = () => { W = host.clientWidth || 1; H = host.clientHeight || 1; r.setPixelRatio(Math.min(devicePixelRatio, TIER[tier].pr) * [1, .85, .7][q.drop]); r.setSize(W, H, false); }; const ro = new ResizeObserver(fit); ro.observe(host);
     function setQuality(v) {
-        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 2); q.drop = q.n = q.sum = 0; q.wait = 60; apply(t);
+        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 3); q.drop = q.n = q.sum = 0; q.wait = 60; apply(t);
     }
     function apply(t) {
-        const o = TIER[tier = t], sh = o.shadow > 0, ty = t === 2 ? T.PCFSoftShadowMap : T.PCFShadowMap;
+        const o = TIER[tier = t], sh = o.shadow > 0, ty = t === 3 ? T.PCFSoftShadowMap : T.PCFShadowMap;
         if (sh !== key.castShadow || ty !== r.shadowMap.type || (sh && key.shadow.mapSize.x !== o.shadow)) {
             key.castShadow = sh; r.shadowMap.type = ty; if (sh) { key.shadow.mapSize.set(o.shadow, o.shadow); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
             scene.traverse(m => { if (m.material) [].concat(m.material).forEach(x => { x.needsUpdate = true; }); }); // الخامات تتجهز من جديد بالظل أو بدونه
         }
-        wolf.light(!o.fur); ext.detail(o.lo); fit(); host.dataset.gfx = t;
+        wolf.light(2 - o.fur); ext.detail(o.lo); fit(); host.dataset.gfx = t;
     }
     apply(tier);
     const clock = new T.Clock(); let raf = 0;
     const draw = (w, x, wd) => { light(w); camTick(w, S.dt, wd / H); r.setViewport(x, 0, wd, H); r.setScissor(x, 0, wd, H); r.setScissorTest(wd < W); r.clear(); r.render(scene, cams[w]); };
+    let lastF = 0;
     function tick() {
-        raf = requestAnimationFrame(tick); const raw = clock.getDelta(), real = Math.min(raw, .05); S.slow += (S.slowTo - S.slow) * (1 - Math.exp(-real * 12)); const dt = real * S.slow; S.dt = real; S.t += dt; perf(raw);
+        raf = requestAnimationFrame(tick); const nowF = performance.now(), cap = TIER[tier].fps; if (cap && nowF - lastF < 1000 / cap - 2) return; lastF = nowF; const raw = clock.getDelta(), real = S.paused ? 0 : Math.min(raw, .05); /* التوقف المؤقت: كل شي يتجمّد */ S.slow += (S.slowTo - S.slow) * (1 - Math.exp(-real * 12)); const dt = real * S.slow; S.dt = real; S.t += dt; perf(raw);
         if (S.frame) S.frame(dt, real);
         S.shake *= Math.exp(-real * 5); S.doorNow += (S.doorTo - S.doorNow) * (1 - Math.exp(-real * 5)); S.inDoorNow += (S.inDoorTo - S.inDoorNow) * (1 - Math.exp(-real * 5));
         ext.door.rotation.y = S.doorNow * 1.75; int.door.rotation.y = -S.inDoorNow * 1.6;
@@ -195,6 +217,8 @@ export async function createStage(host, opt = {}) {
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { clock.getDelta(); tick(); } });
     tick();
 
-    return { S, wolf, mom, kids, setKids, addKid, lineSpot, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
+    /** كل جولة: لبس الأم وشكلها ولبس الذيب يتغيّرون (الجولة 1 = الشكل الأصلي) */
+    function restyle(round) { const i = Math.max(0, round - 1); if (mom.lookI !== i % MOM_LOOKS.length) dressMom(i); wolf.setOutfit(i); }
+    return { S, wolf, mom, restyle, kids, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
         view(m, ratio) { if (m !== S.mode && m === 'split') S.ratioNow = ratio ?? .5; S.mode = m; if (ratio != null) S.ratio = ratio; host.dataset.view = m; } };
 }

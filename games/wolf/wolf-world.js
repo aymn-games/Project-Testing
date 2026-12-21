@@ -138,7 +138,7 @@ export function buildExterior() {
     A.push(t => mist.forEach((s, i) => { s.position.x = s.userData.x + Math.sin(t * .12 + i) * 2.2; }));
     A.push(t => { lamp.rotation.z = Math.sin(t * 1.4) * .06; });
     // جودة الرسومات: الضعيفة تخفف الشجر والعشب والضباب (النسخ عشوائية التوزيع، فأولها يغطي نفس المساحة)
-    const full = dense.map(([m]) => m.count), detail = lo => { dense.forEach(([m, k], i) => { m.count = lo ? Math.round(full[i] * k) : full[i]; }); mist.forEach((s, i) => { s.visible = !lo || i % 2 === 0; }); flies.visible = !lo; };
+    const full = dense.map(([m]) => m.count), detail = lo => { dense.forEach(([m, k], i) => { m.count = lo ? Math.round(full[i] * k * (lo > 1 ? .4 : 1)) : full[i]; }); mist.forEach((s, i) => { s.visible = !lo || (lo === 1 && i % 2 === 0); }); flies.visible = !lo; }; // lo: 0 عادي، 1 أقل، 2 أقل بكثير
     return { group: G, door: leaf, inside, gate, detail, update: (t, dt) => A.forEach(f => f(t, dt)) };
 }
 

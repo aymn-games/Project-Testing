@@ -8,6 +8,10 @@
  *    لعبة جديدة ثانية = غيّر GAME_ID وGAME_NAME وGAME_ICON وGAME_DESC وNOTICE_KEY.
  *
  * للمعاينة بدون ما ينحفظ: games.html?notice=new-game-tab-preview
+ *
+ *  نافذة «إصلاح نزل» (FIX_*): بنفس الشكل، تطلع مرة وحدة بس للي سبق طلع لهم إعلان اللعبة (NOTICE_KEY
+ *  محفوظ عندهم). اللي يشوف اللعبة أول مرة ياخذ إعلان «لعبة جديدة» بس، وتنحسب له الثنتين.
+ *  إصلاح ثاني = غيّر FIX_KEY وFIX_DESC وFIX_POINTS (نقاط مختصرة). معاينتها: games.html?notice=game-fix-preview
  */
 (function () {
     'use strict';
@@ -18,11 +22,26 @@
     var GAME_DESC = 'المذيع هو الذيب، والمشاهدين يتخبّون ورا الألوان برقمها بالشات.. واللي يختار الذيب لونه يهرب بالتكبيس قبل ما ينأكل!';
     var NOTICE_KEY = 'new-game-tab-wolf';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
-    var preview = /[?&]notice=new-game-tab-preview\b/.test(location.search);
-    var STORE = 'agp:notice:' + NOTICE_KEY;
+    var FIX_KEY = 'game-fix-wolf-1';
+    var FIX_CHIP = 'تحديث وإصلاح للعبة';
+    var FIX_DESC = 'آسفين على الخلل اللي خرّب القيمات 🙏';
+    var FIX_POINTS = [
+        ['🐺', 'الذيب صار أسرع ويلحق اللي ما يكبّس'],
+        ['🏃', 'اللاعبين: الهروب يبي تكبيس قوي ومستمر'],
+        ['🎨', 'الألوان تقل مع اللاعبين، والفاضية تنشال'],
+        ['⏱️', 'مدة اختيار اللون 25 ثانية'],
+        ['⚡', 'ميزة السرعة للذيب: 3 انطلاقات بكل قيم'],
+        ['🖥️', 'جودة رسومات «ضعيفة جداً» للأجهزة الضعيفة']
+    ];
+    var previewFix = /[?&]notice=game-fix-preview\b/.test(location.search);
+    var preview = previewFix || /[?&]notice=new-game-tab-preview\b/.test(location.search);
+    var STORE = 'agp:notice:' + NOTICE_KEY, FIX_STORE = 'agp:notice:' + FIX_KEY;
+    var mode = 'new';   // 'new' = لعبة جديدة نزلت، 'fix' = إصلاح نزل
 
-    function seen() { try { return localStorage.getItem(STORE) === '1'; } catch (e) { return false; } }
-    function markSeen() { if (preview) return; try { localStorage.setItem(STORE, '1'); } catch (e) {} }
+    function seenKey(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+    function seen() { return seenKey(STORE); }
+    // إعلان اللعبة ينحسب معه الإصلاح (اللي يشوفها أول مرة ياخذها مصلّحة)
+    function markSeen() { if (preview) return; try { localStorage.setItem(FIX_STORE, '1'); if (mode === 'new') localStorage.setItem(STORE, '1'); } catch (e) {} }
     function card() { return document.querySelector('.gl-card[data-game-id="' + GAME_ID + '"]'); }
 
     var CSS = '' +
@@ -39,6 +58,9 @@
         '.agp-ngt-ico{display:block;margin:16px auto 6px;font-size:64px;line-height:1;filter:drop-shadow(0 8px 18px rgba(168,85,247,.55))}' +
         '.agp-ngt-box h2{margin:4px 0 8px;font:800 28px/1.25 ' + FONT + ';color:#fff}' +
         '.agp-ngt-box p{margin:0 0 22px;color:#d8d0ee;font-size:14.5px}' +
+        '.agp-ngt-list{list-style:none;margin:-10px 0 20px;padding:0;display:grid;gap:7px;text-align:right}' +
+        '.agp-ngt-list li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#ece6fb;background:rgba(255,255,255,.05);border:1px solid rgba(196,181,253,.14)}' +
+        '.agp-ngt-list li span{flex:none;font-size:17px;line-height:1}' +
         '.agp-ngt-go{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:16px;' +
         'font:800 18px/1 ' + FONT + ';color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 12px 30px -10px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .15s,filter .2s}' +
         '.agp-ngt-go:hover{filter:brightness(1.08)}.agp-ngt-go:active{transform:scale(.98)}' +
@@ -78,10 +100,11 @@
         box.setAttribute('aria-labelledby', 'agp-ngt-title');
         box.innerHTML =
             '<div class="agp-ngt-box">' +
-              '<span class="agp-ngt-chip"><span class="agp-ngt-dot" aria-hidden="true"></span>لعبة جديدة نزلت</span>' +
+              '<span class="agp-ngt-chip"><span class="agp-ngt-dot" aria-hidden="true"></span>' + (mode === 'fix' ? FIX_CHIP : 'لعبة جديدة نزلت') + '</span>' +
               '<span class="agp-ngt-ico" aria-hidden="true">' + GAME_ICON + '</span>' +
               '<h2 id="agp-ngt-title">' + GAME_NAME + '</h2>' +
-              '<p>' + GAME_DESC + '</p>' +
+              '<p>' + (mode === 'fix' ? FIX_DESC : GAME_DESC) + '</p>' +
+              (mode === 'fix' ? '<ul class="agp-ngt-list">' + FIX_POINTS.map(function (x) { return '<li><span aria-hidden="true">' + x[0] + '</span>' + x[1] + '</li>'; }).join('') + '</ul>' : '') +
               '<button type="button" class="agp-ngt-go">جربها</button>' +
             '</div>';
         var prevOverflow = document.body.style.overflow;
@@ -111,7 +134,8 @@
     }
 
     function init() {
-        if (!preview && seen()) return;
+        if (previewFix || (!preview && seen())) mode = 'fix';
+        if (!preview && seen() && seenKey(FIX_STORE)) return;
         // البطاقات تنبني بـjs/agp-games-library.js — ننتظرها، وننتظر لين تنقفل أي نافذة إعلان
         var tries = 0;
         (function wait() {

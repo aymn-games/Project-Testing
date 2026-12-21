@@ -28,7 +28,8 @@ export function createAudio(base = 'audio/') {
     // ستة ملفات بالمرة، وكل ملف له ثلاث محاولات
     const queue = names.slice(), load = async n => { for (let i = 0; i < 3; i++) { try { buf[n] = await ctx.decodeAudioData(await (await fetch(base + n + '.mp3')).arrayBuffer()); return; } catch (e) { await new Promise(r => setTimeout(r, 300 * (i + 1))); } } console.warn('صوت ناقص:', n); };
     const ready = Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await load(queue.shift()); }));
-    const now = () => performance.now() / 1000, live = new Set();
+    // التوقف المؤقت: الساعة توقف (offset يشيل وقت التوقف) والصوت يتعلّق، فكل الانتظارات والجدولة تكمل من نفس المكان
+    let held = 0, heldAt = 0; const now = () => ((heldAt || performance.now()) - held) / 1000, live = new Set();
     /** at = وقت بساعة now()، والباقي اختياري */
     function play(name, { at = 0, gain = 1, bus = name.startsWith('sfx') ? fx : name.startsWith('bar') || name.endsWith('loop') ? music : voice, rate = 1, loop = false } = {}) {
         if (!buf[name] || ctx.state !== 'running') return { stop() { } };
@@ -42,5 +43,5 @@ export function createAudio(base = 'audio/') {
     }
     let loopH = null, loopN = '';
     function loop(name, gain = 1) { if (name === loopN) return; if (loopH) loopH.stop(.5); loopN = name; loopH = name ? play(name, { loop: true, gain }) : null; }
-    return { ctx, ready, now, play, loop, sfx: (n, o) => play('sfx_' + n, o), resume: () => ctx.resume(), stopAll() { [...live].forEach(h => h.stop(.12)); const m = music.gain, t = ctx.currentTime; m.cancelScheduledValues(t); m.setTargetAtTime(MUSIC, t, .1); loopN = ''; loopH = null; }, volume(v) { master.gain.value = v; } };
+    return { ctx, ready, now, play, loop, sfx: (n, o) => play('sfx_' + n, o), resume: () => heldAt ? Promise.resolve() : ctx.resume(), pause() { if (heldAt) return; heldAt = performance.now(); ctx.suspend(); }, unpause() { if (!heldAt) return; held += performance.now() - heldAt; heldAt = 0; ctx.resume(); }, get paused() { return !!heldAt; }, stopAll() { [...live].forEach(h => h.stop(.12)); const m = music.gain, t = ctx.currentTime; m.cancelScheduledValues(t); m.setTargetAtTime(MUSIC, t, .1); loopN = ''; loopH = null; }, volume(v) { master.gain.value = v; } };
 }

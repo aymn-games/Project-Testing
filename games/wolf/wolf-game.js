@@ -10,8 +10,10 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 25, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
+if (![20, 25, 30].includes(CFG.pick)) CFG.pick = 25;
+if (!CFG.gfxV) { if (typeof CFG.gfx === 'number') CFG.gfx += 1; CFG.gfxV = 2; } // صارت 4 درجات: القديمة (0 ضعيفة..2 قوية) تنزاح درجة // خيارات الوقت صارت 20/25/30 (القديمة 10/15 ← 25)
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
 const A = createAudio(); let matchAt = 0, reported = false, pending = [], entryLocked = false, noticeT = 0, pickEnd = 0, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
@@ -36,7 +38,7 @@ const ui = {
     noSub() { $('#sub').className = 'sub'; },
     board() {
         const g = $('#tiles'); g.innerHTML = '';
-        COLORS.forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong><div class="who"></div>`); b.style.setProperty('--c', c.hex); b.type = 'button'; if ([3, 7, 9].includes(i)) b.classList.add('light'); b.onclick = () => me() && pick(me().id, i + 1); g.appendChild(b); });
+        tileCols(g); COLORS.slice(0, nCol).forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong><div class="who"></div>`); b.style.setProperty('--c', c.hex); b.type = 'button'; if ([3, 7, 9].includes(i)) b.classList.add('light'); b.onclick = () => me() && pick(me().id, i + 1); g.appendChild(b); });
     },
     boardFill() { document.querySelectorAll('#tiles .tile').forEach((t, i) => { t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); /* ما نعرض مين اختار أي لون: المذيع هو الذيب */ $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
     race() {
@@ -59,7 +61,7 @@ const seedOf = id => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.
 function kill(p, why) { p.alive = false; lockEntry(); const o = $('#out'); o.prepend(el('div', 'gone', `<b>${esc(p.name)}</b><span>${why}</span>`)); while (o.children.length > 5) o.lastChild.remove(); ui.stats(); }
 /** اختيار لون (من الشات أو من اللوحة): يقدر يغيّره لين يخلص الوقت */
 function pick(id, n) {
-    const p = byId(id) || players.find(x => idKey(x.id) === idKey(id)), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || p.color === c) return false;
+    const p = byId(id) || players.find(x => idKey(x.id) === idKey(id)), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || c >= nCol || p.color === c) return false;
     const k = kid(p); if (p.color == null && k) { ST.poof(k.g, ['#ffffff', '#8d97c4']); k.tag.visible = false; k.scaleTo = 0; k.spin = 10; }
     p.color = c; ui.chat(p, 'تخبّى ✓'); ui.boardFill(); A.sfx('tick', { gain: .8, rate: .8 + c * .05 }); return true;
 }
@@ -93,7 +95,7 @@ function flushLate(place) {
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
 const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
-function like(id, n = 1) { if (!chase) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.bank = Math.min(60, r.bank + n); r.taps += n; } } // يدخل رصيد يتصرف خلال ثانية تقريباً، فدفعات تيك توك ما تطلع حركة متقطعة
+function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.bank = Math.min(60, r.bank + n); r.taps += n; } } // يدخل رصيد يتصرف خلال ثانية تقريباً، فدفعات تيك توك ما تطلع حركة متقطعة
 
 // ================================================================ المشاهد
 const shots = {
@@ -107,18 +109,23 @@ const FRONT = { x: 0, z: 4.62 };
 function wolfAt(x, z, ry, pose) { ST.wolf.root.position.set(x, 0, z); ST.wolf.root.rotation.y = ry; if (pose) ST.wolf.play(pose); }
 function wolfWalk(x0, z0, x1, z1, dur, pose = 'sneak') { ST.wolf.play(pose); let t = 0, st = 0; const ry = Math.atan2(x1 - x0, z1 - z0); S.move = dt => { t += dt; const u = Math.min(1, t / dur); wolfAt(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u, ry); S.focus.set(ST.wolf.root.position.x, 0, ST.wolf.root.position.z); if ((st += dt) > .56) { st = 0; A.sfx('step', { gain: .7 }); } if (u >= 1) S.move = null; }; }
 function momHome() { ST.int.group.add(ST.mom.root); ST.mom.root.position.set(-3.75, 0, .25); ST.mom.root.rotation.y = -.62; ST.mom.play(0); S.momPose = 'listen'; S.momMood = 'focus'; }
-function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach(c => { c.dropTo = c.litTo = 0; }); momHome(); ui.noSub(); }
+/** عدد الألوان بالجولة: أول جولتين كل الألوان (10)، وبعدها لو اللاعبين أقل من 10 تصير الألوان أكثر منهم بلون واحد. */
+let nCol = COLORS.length;
+const colorsFor = (rd, n) => rd <= 2 ? COLORS.length : Math.min(COLORS.length, n + 1);
+const tileCols = g => { g.style.setProperty('--n', nCol); g.style.setProperty('--nm', nCol <= 5 ? nCol : Math.ceil(nCol / 2)); };
+function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
-    flushLate(false); round++; players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    flushLate(false); round++; ST.restyle(round); /* كل جولة: لبس الأم والذيب يتغيّر */ const was = nCol; nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    alive().filter(p => p.lookDirty).forEach(p => { p.lookDirty = false; ST.refreshKid(p); }); // غيّر شكله بالبروفايل
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
-    ui.phase('pick'); ui.big(`الجولة ${round}<small>اختر لونك وتخبّى!</small>`, '', 1500);
+    ui.phase('pick'); ui.big(`الجولة ${round}<small>${nCol < was ? `الألوان صارت ${nCol} — اختر من 1 لين ${nCol}` : 'اختر لونك وتخبّى!'}</small>`, '', nCol < was ? 2400 : 1500);
     const t1 = A.now() + CFG.pick; pickEnd = t1;
     for (const p of alive()) if (p.bot) { // لاعبين البث يختارون بأنفسهم من الشات
         if (Math.random() < (alive().length > 4 ? .07 : 0)) continue; // ينسى يختار
-        const c = Math.random() * 10 | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
+        const c = Math.random() * nCol | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
     }
     let last = -1; while (A.now() < t1) { const s = Math.ceil(t1 - A.now()); if (s !== last) { last = s; $('#clock').textContent = s; $('#clock').classList.toggle('hot', s <= 5); if (s <= 5) A.sfx('beep', { gain: .5 }); } $('#timebar').style.transform = `scaleX(${clamp((t1 - A.now()) / CFG.pick)})`; await wait(.08, id); if (alive().every(p => p.color != null) && t1 - A.now() > 2.4) break; }
     pickEnd = 0; ui.phase('scene'); await wait(.9, id); const lazy = alive().filter(p => p.color == null);
@@ -155,7 +162,7 @@ async function jumpOut(lazy, id) {
 /** المذيع (الذيب) يختار اللون بنفسه من الشاشة أو برقمه من الكيبورد */
 function askWolf(id) {
     const box = $('#wolfpick'), g = $('#wpTiles'); let res = null; g.innerHTML = '';
-    COLORS.forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong>`); b.type = 'button'; b.style.setProperty('--c', c.hex); if ([3, 7, 9].includes(i)) b.classList.add('light'); b.disabled = !!ST.int.crayons[i].dropTo; b.onclick = () => { res = i; }; g.appendChild(b); });
+    tileCols(g); COLORS.slice(0, nCol).forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong>`); b.type = 'button'; b.style.setProperty('--c', c.hex); if ([3, 7, 9].includes(i)) b.classList.add('light'); b.disabled = !!ST.int.crayons[i].dropTo; b.onclick = () => { res = i; }; g.appendChild(b); });
     ui.noSub(); box.hidden = false; A.sfx('beep', { gain: .6 });
     return new Promise((ok, no) => { const f = () => { if (id !== run) { box.hidden = true; return no(new Stop()); } if (res != null) { box.hidden = true; return ok(res); } setTimeout(f, 50); }; f(); });
 }
@@ -187,12 +194,17 @@ async function sceneSong(id) {
     if (!skip) { ST.view('split', .66); W.play('speak'); sing('wolf_box', T, 'bar_dm2'); await next(); }
     if (!skip) { ST.view('split', .34); S.momPose = 'call'; W.play('think'); W.st.look = .3; sing('mom_which', T, 'bar_e2'); await next(); }
     sk.hidden = true;
+    // من الجولة 3: الألوان اللي ما اختارها أحد تطيح من العلبة، فالذيب يختار بس من الألوان اللي فيها لاعبين
+    if (round > 2) { const empty = COLORS.map((_, i) => i).filter(i => i < nCol && !ST.int.crayons[i].dropTo && !alive().some(p => p.color === i));
+        if (empty.length && empty.length < nCol) { ST.view('int'); ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); A.sfx('drop');
+            empty.forEach((i, j) => setTimeout(() => { if (run !== id) return; ST.int.crayons[i].dropTo = 1; ST.poof(ST.int.crayons[i].g, [COLORS[i].hex, '#ffffff']); }, j * 140));
+            ui.big(`شلنا الألوان الفاضية<small>باقي ${nCol - empty.length} ألوان فيها لاعبين</small>`, 'low', 1900); await wait(2, id); T = A.now() + .12; } }
     for (let tries = 0; ; tries++) {
         const full = COLORS.map((_, i) => i).filter(i => alive().some(p => p.color === i)), none = COLORS.map((_, i) => i).filter(i => !full.includes(i) && !ST.int.crayons[i].dropTo);
         // «اممم»: وجه الذيب، وبعده النور يمر على الأقلام
         if (skip && !tries) { ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); } else {
         ST.view('ext'); W.play('think'); wolfAt(FRONT.x, FRONT.z, 1.9); W.st.look = -.25; ST.cut('ext', t => ({ p: [2.15, 1.95, 4.95], l: [0, 1.93, 4.5], f: 37 - t * 1.2 })); sing(tries ? 'wolf_ok' : 'wolf_hmm', T, tries ? 'bar_dm' : 'bar_f'); await until(T + BEAT * 2, id);
-        ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = 4.5 + Math.sin(u * 3.3 - 1.2) * 4.5; ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next(); }
+        ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = (nCol - 1) / 2 * (1 + Math.sin(u * 3.3 - 1.2)); ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next(); }
         const c = await askWolf(id); T = A.now() + .08;
         sing('wolf_pick_' + COLORS[c].k, T, 'bar_am'); await until(T + BEAT * 1.9, id);
         S.move = null; S.scan = c; ST.int.crayons.forEach((k, i) => k.litTo = i === c ? 1 : 0); ST.glide('int', shots.crayon(c), 7); A.sfx('whoosh', { gain: .6 }); await next();
@@ -226,8 +238,8 @@ async function sceneChase(c, id) {
         () => { const f = foc(), m = f.s - 1.5; return { p: at(m - 2.5, 5.5, 8.2), l: at(m + 1.2, -.6, .3), f: 46 }; },    // من فوق
         () => { const f = foc(); return { p: at(pack(f) + 2.7, -.75, .55), l: at(f.s - 2, .2, 1.25), f: 52 }; },               // عند الأرض
     ]; let ci = 0, ct = 0; ST.cut('ext', cams[0]);
-    while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
-    chase.live = false; chase.over = true; ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
+    boostUI(); while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); boostUI(); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
+    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
     if (won.length) {
         const P = [2.2, 0, R - 2.9]; won.forEach((r, i) => { ST.put(r.k, 'ext', P[0] + ((i % 4) - (Math.min(4, won.length) - 1) / 2) * .95 - 1.6, P[2] - (i / 4 | 0) * .8, .2); r.k.mode = 'idle'; r.k.rig.mood('laugh'); r.k.rig.play([6, 4, 10, 2][i % 4]); }); S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; S.focus.set(0, 0, 8);
         W.root.visible = false; ST.cut('ext', t => ({ p: [2.7 - t * .25, 1.5, R + 3.4], l: [.45, 1.05, R - 4.6], f: 42 })); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .3 }); ui.big(`${won.length > 1 ? 'نجوا' : 'نجا'} من الذيب!<small>${won.map(r => esc(r.p.name)).join('، ')}</small>`, 'good btm', 2700); ST.confetti(ST.wpos(won[0].k.g, 1)); await wait(1, id); ST.confetti(ST.wpos(won[0].k.g, 1.4)); await wait(2, id);
@@ -237,19 +249,32 @@ async function sceneChase(c, id) {
     for (const r of chase.runners) { r.k.rig.play(0); if (r.state === 'eaten') kill(r.p, 'أكله الذيب'); } chase = null; ST.ext.gate.visible = true; S.doorTo = 0; momHome();
 }
 /** حساب المطاردة كل إطار.
- *  سرعة الذيب لكل نمط، وأعلى سرعة للاعب = سرعة الذيب + 2.3 (تزيد مع النمط). TAP_NEED: كم تكبيسة يحتاج اللاعب
- *  (أعلى = أصعب). تقريباً للهروب: هادي 2 تكبيسات بالثانية، سريع 3، مسعور 3–4. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
+ *  سرعة الذيب لكل نمط (وتزيد مع الوقت لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 1.5 (قريبة من سرعة الذيب بآخر المطاردة). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
+ *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 5 تكبيسات بالثانية، سريع 6، مسعور 7 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
-const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 1.5; // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
+const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
+/** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
+const BOOSTS = 3, BOOST_V = 3, BOOST_T = 2.4; let boostsLeft = BOOSTS;
+const canBoost = () => CFG.boost && boostsLeft > 0 && chase && chase.live && chase.go && !(chase.boostT > 0) && chase.runners.some(r => r.state === 'run');
+function boostUI() {
+    const b = $('#boost'); if (!b) return; b.hidden = !(CFG.boost && chase && chase.live && !chase.over);
+    b.disabled = !canBoost(); b.querySelector('.bn').innerHTML = Array.from({ length: BOOSTS }, (_, i) => `<i class="${i < boostsLeft ? 'on' : ''}"></i>`).join('');
+    b.classList.toggle('act', !!(chase && chase.boostT > 0));
+}
+function boost() {
+    if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 22); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
+    ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
+} // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
 function chaseTick(dt) {
-    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2.3, need = TAP_NEED[CFG.level]; let lead = null, near = null;
+    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 1.5, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
         C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
-        const base = C.t < GRACE ? 0 : hard + Math.min(.9, (C.t - GRACE) * .035);
+        if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
+        const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * 3)); C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
-            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 5.4 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
-            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * .9); r.v += ((2.1 + (top - 2.1) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
+            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
+            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * 1.1); r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
         for (const r of C.runners) if (r.state === 'run') { if (r.s >= LAP) { r.state = 'safe'; r.k.mode = 'idle'; r.k.rig.play(6); r.k.rig.mood('laugh'); A.sfx('win', { gain: .7 }); ST.confetti(ST.wpos(r.k.g, .8), 26); } else if (r.s - C.wolf < 1.15 && !C.eat) { near = r; } }
@@ -266,7 +291,7 @@ function chaseTick(dt) {
     const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
 function catchKid(r) {
-    const W = ST.wolf, id = run; chase.eat = 1.5; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
+    const W = ST.wolf, id = run; chase.eat = EAT_T; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
     ST.cut('ext', () => { const a = chase ? chase.wolf / R : 0, q = (l, s, y) => [Math.sin(a + s / R) * (R + l), y, Math.cos(a + s / R) * (R + l)]; return { p: q(2.4, 3.1, 1.15), l: q(0, .55, 1.45), f: 42 }; });
     setTimeout(() => { if (id !== run) return; ST.poof(r.k.g); A.sfx('chomp', { gain: 1.2 }); A.sfx('poof'); S.shake = .22; r.k.scaleTo = 0; r.k.spin = 18; r.state = 'eaten'; S.slowTo = .8; W.play('chew'); ui.big(`أكل ${esc(r.p.name)}!`, 'bad low', 1100); }, 620);
 }
@@ -348,11 +373,18 @@ async function sceneIntro(id) {
 }
 
 // ================================================================ تسلسل اللعبة
+/** إيقاف مؤقت / استئناف (زر الهيدر أو P): الساعة والصوت والمشهد يتجمّدون، والتكبيس ما ينحسب وهو واقف */
+function setPause(on) {
+    on = !!on && document.body.classList.contains('playing'); if (on === A.paused) return; if (on) { A.pause(); $('#volPop').hidden = true; } else A.unpause();
+    S.paused = on; $('#pauseScr').hidden = !on; const b = $('#pauseBtn'); b.setAttribute('aria-pressed', on); b.title = on ? 'استئناف (P)' : 'إيقاف مؤقت (P)'; b.setAttribute('aria-label', on ? 'استئناف' : 'إيقاف مؤقت'); if (!on) b.focus({ preventScroll: true }); else $('#pzGo').focus();
+}
 async function play(from = 'pick', opts = {}) {
-    const id = ++run; hideWinScreen(); A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
+    setPause(false); const id = ++run; hideWinScreen(); A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
         if (opts.intro) await sceneIntro(id); // شرح اللعبة بعد اللوبي وقبل أول جولة
+        if (from === 'pick') nCol = COLORS.length; // مباراة جديدة: كل الألوان
+        boostsLeft = BOOSTS; // انطلاقات الذيب تتصفّر مع كل مباراة
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
         if (from !== 'pick') { round = Math.max(1, round); resetSet(); alive().forEach((p, i) => { p.color = p.color ?? (i * 3) % 9; const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.put(k, 'int', 0, 0, 0); ST.goHide(p.id, p.color); k.g.position.set(k.to.x, 0, k.to.z); }); ui.stats(); }
@@ -367,7 +399,7 @@ async function play(from = 'pick', opts = {}) {
         }
     } catch (e) { if (!(e instanceof Stop)) { console.error(e); throw e; } }
 }
-function menu() { hideWinScreen(); try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) { } run++; A.stopAll(); document.body.classList.remove('playing'); resetSet(); ui.phase('menu'); $('#big').className = 'big'; ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.wolf.st.look = 0; ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 })); }
+function menu() { setPause(false); hideWinScreen(); try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) { } run++; A.stopAll(); document.body.classList.remove('playing'); resetSet(); ui.phase('menu'); $('#big').className = 'big'; ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.wolf.st.look = 0; ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 })); }
 
 // ================================================================ شاشة الإعدادات (نفس قالب روليت الإقصاء: css/agp-settings-screen.css)
 const SETS = [
@@ -375,11 +407,12 @@ const SETS = [
         { k: 'keyword', type: 'text', l: 'كلمة الدخول', ph: 'اكتب كلمة الدخول' },
         { k: 'max', type: 'num', l: 'الحد الأقصى للاعبين', min: 4, max: 100 }] },
     { t: 'المباراة', rows: [
-        { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
-        { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
+        { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[20, '20'], [25, '25'], [30, '30']] },
+        { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] },
+        { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع` }] },
     { t: 'الرسومات', full: true, rows: [
-        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة للجوالات والأجهزة القديمة` : 'الضعيفة للجوالات والأجهزة القديمة',
-            opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
+        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة جداً للأجهزة اللي ما تتحمّل` : 'الضعيفة للجوالات، والضعيفة جداً للأجهزة اللي ما تتحمّل',
+            opts: [['auto', 'تلقائي'], [0, 'ضعيفة جداً'], [1, 'ضعيفة'], [2, 'متوازنة'], [3, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
 const ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)'; // ألوان المنصة (روليت الإقصاء)
 const segStyle = (b, on) => { b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; };
 const swStyle = (b, on) => { b.setAttribute('aria-checked', on); b.style.justifyContent = on ? 'flex-start' : 'flex-end'; b.style.background = on ? ACC : 'rgba(255,255,255,.12)'; };
@@ -417,6 +450,14 @@ function buildFx() {
 const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: حجم ثابت بكل الشاشات
 const rowH = w => Math.max(64, Math.round(w * .29));
 const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
+/** شكل البروفايل يوصل مع كل تعليق: لو اللاعب غيّره وهو باللوبي أو باللعبة، يتحدّث.
+ *  باللوبي يطلع مع بداية المباراة، وبنص المباراة تنبني شخصيته من جديد مع بداية الجولة الجاية (مو وسط المطاردة). */
+const lookKey = l => l ? JSON.stringify(l) : '';
+function syncLook(id, look) {
+    look = look || null; const k = lookKey(look);
+    for (const x of lobby.concat(pending)) if (x.id === id && lookKey(x.look) !== k) x.look = look;
+    const p = players.find(x => x.id === id); if (p && lookKey(p.look) !== k) { p.look = look; p.lookDirty = true; if (phase === 'lobby' || phase === 'menu') p.lookDirty = false; }
+}
 /** يدخل لاعب للوبي (من الشات أو التجربة). يرجع false لو مكرر أو اللوبي ممتلئ */
 function join(id, name, extra) {
     if (!id || lobby.some(p => p.id === id)) return false;
@@ -479,13 +520,16 @@ function bindUI() {
     $('#winExit').onclick = () => { run++; A.stopAll(); location.href = '../../games.html'; };
     // مستوى الصوت: زر السماعة يفتح شريط (0–100، الافتراضي 50 ويتحفظ)
     const vb = $('#mute'), vp = $('#volPop'), vi = $('#vol'), setVol = v => { CFG.vol = clamp(Math.round(+v), 0, 100); vi.value = CFG.vol; $('#volV').textContent = CFG.vol; A.volume(CFG.vol / 100); vb.setAttribute('aria-pressed', CFG.vol === 0 ? 'true' : 'false'); };
+    $('#pauseBtn').onclick = () => setPause(!A.paused); $('#pzGo').onclick = () => setPause(false);
+    addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) setPause(!A.paused); });
     const volOpen = o => { vp.hidden = !o; vb.setAttribute('aria-expanded', o ? 'true' : 'false'); };
     setVol(CFG.vol); vi.oninput = () => setVol(vi.value); vi.onchange = save;
     vb.onclick = e => { e.stopPropagation(); volOpen(vp.hidden); };
     addEventListener('pointerdown', e => { if (!vp.hidden && !e.target.closest('.gh-vol')) volOpen(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !vp.hidden) { volOpen(false); vb.focus(); } });
+    $('#boost').onclick = boost;
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
-    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
+    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); if (me()) tap(); else if (!A.paused) boost(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
 }
 // ================================================================ البث (تيك توك / غرفة الجوالات)
 // تطبيع نص الشات قبل المقارنة (نفس فكرة norm بروليت الإقصاء): الأرقام العربية، الهمزات، التشكيل، "ال"
@@ -504,7 +548,7 @@ function stream() {
             if (base) list.forEach(r => { if (!r || !r.username) return; const dl = next[r.username] - (base[r.username] ?? 0); if (dl > 0) takeLike({ id: r.username, count: dl }); }); base = Object.assign(base || {}, next); }, () => { busy = false; }); }, 1000); };
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
-        if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
+        if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text); if (p.characterLook !== undefined) syncLook(p.id, p.characterLook);
         if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook, entrance: p.entrance, winCard: p.winCard }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });

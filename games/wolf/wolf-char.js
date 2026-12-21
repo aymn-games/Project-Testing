@@ -172,13 +172,7 @@ function build() {
     const jawG = paint(skin(carve(jaw, [-.12, 1.62, -.03], [.12, 1.82, .42], .0085), 'Jaw')); jawG.attributes.furL.array.fill(.006);
     for (let i = 0, k = jawG.attributes.color; i < k.count; i++) (jawG.attributes.normal.getY(i) > .3 ? c.setRGB(.22, .03, .04) : c.copy(CREAM).multiplyScalar(.8)).toArray(k.array, i * 3);
     const pantsG = skin(carve(pants, [-.36, .24, -.26], [.36, 1.16, .26], .0135)), strapG = skin(carve(straps, [-.26, 1.03, -.26], [.26, 1.7, .26], .0095));
-    const P = pantsG.attributes.position, pc = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) {
-        const x = P.getX(i), y = P.getY(i), z = P.getZ(i); c.set('#8a3f2a').lerp(C('#6d2c20'), sin(x * 70) > .64 ? .7 : .1); if (y < .42) c.lerp(C('#3c1a16'), .5);
-        if (x > .06 && x < .19 && y > .58 && y < .72 && z > 0) c.set(x < .072 || x > .178 || y < .592 || y > .708 ? '#5d3f1c' : '#c79a4b'); // رقعة
-        if (y > 1.075) c.set('#4a2415'); c.toArray(pc, i * 3);
-    }
-    pantsG.setAttribute('color', new T.BufferAttribute(pc, 3));
+    pantsG.setAttribute('color', new T.BufferAttribute(new Float32Array(pantsG.attributes.position.count * 3), 3)); paintPants(pantsG, OUTFITS[0]);
     return (proto = { fur, jawG, pantsG, strapG });
 }
 function eyeTex() {
@@ -189,6 +183,23 @@ function eyeTex() {
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
 }
 
+/** لبس الذيب: يتغيّر كل جولة (setOutfit). [البنطلون، الخطوط، تحت، الحزام، الحمّالات، الرقعة، الزينة] */
+const OUTFITS = [
+    { base: '#8a3f2a', line: '#6d2c20', low: '#3c1a16', band: '#4a2415', strap: '#5a2c18', patch: true, acc: null },
+    { base: '#3a5a8c', line: '#2c4670', low: '#1d2d4a', band: '#20304d', strap: '#b8862b', patch: true, acc: ['bow', '#d62828'] },
+    { base: '#3f6b3a', line: '#2f5229', low: '#1e3319', band: '#22381d', strap: '#6b3d1e', patch: false, acc: ['scarf', '#f2c14e'] },
+    { base: '#5a3a7a', line: '#47295f', low: '#2a1838', band: '#2e1a3e', strap: '#d8b25a', patch: false, acc: ['hat', '#26222e'] },
+    { base: '#9b2c2c', line: '#6e1d1d', low: '#3e1010', band: '#451414', strap: '#1c1c1c', patch: true, acc: ['bow', '#f4ead2'] },
+    { base: '#5b5f66', line: '#44474d', low: '#26282c', band: '#2c2e33', strap: '#8a3f2a', patch: true, acc: ['scarf', '#c2475a'] }];
+function paintPants(g, o) {
+    const P = g.attributes.position, pc = g.attributes.color.array, c = new T.Color(), C = h => new T.Color(h);
+    for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i); c.set(o.base).lerp(C(o.line), sin(x * 70) > .64 ? .7 : .1); if (y < .42) c.lerp(C(o.low), .5);
+        if (o.patch && x > .06 && x < .19 && y > .58 && y < .72 && z > 0) c.set(x < .072 || x > .178 || y < .592 || y > .708 ? '#5d3f1c' : '#c79a4b'); // رقعة
+        if (y > 1.075) c.set(o.band); c.toArray(pc, i * 3);
+    }
+    g.attributes.color.needsUpdate = true;
+}
 export function makeWolf() {
     const G = build(), root = new T.Group(), bones = {}, inner = new T.Group();
     const list = DEF.map(([n]) => { const b = new T.Bone(); b.name = n; return (bones[n] = b); });
@@ -198,7 +209,7 @@ export function makeWolf() {
     const mesh = (g, m, sh = true) => { const o = new T.SkinnedMesh(g, m); o.bind(sk, new T.Matrix4()); o.frustumCulled = false; o.castShadow = sh; o.receiveShadow = true; root.add(o); return o; };
     mesh(G.fur, furMat(0)); mesh(G.jawG, furMat(0));
     const shells = []; for (let i = 1; i <= SHELLS; i++) shells[i] = mesh(G.fur, furMat(i / SHELLS), false);
-    mesh(G.pantsG, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); mesh(G.strapG, new T.MeshStandardMaterial({ color: '#5a2c18', roughness: .8 }));
+    mesh(G.pantsG, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); const strapM = new T.MeshStandardMaterial({ color: '#5a2c18', roughness: .8 }); mesh(G.strapG, strapM);
 
     // قطع صلبة على العظام: عيون، أنف، أسنان، مخالب، لسان، أزرار
     const put = (bone, geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z).sub(REST[bone]); bones[bone].add(o); return o; };
@@ -240,5 +251,12 @@ export function makeWolf() {
     }
     function snap() { const r = st.rate; st.rate = 1e6; update(.001); st.rate = r; }
     snap();
-    return { root, bones, st, update, snap, light(on) { shells.forEach((s, i) => { s.visible = !on || i % 2 === 1; }); }, play(p, rate = 10) { if (st.pose !== p) { st.pose = p; st.t = 0; } st.rate = rate; } };
+    // الزينة: فيونكة أو سكارف على الرقبة، أو قبعة على الراس
+    const accs = {}, accM = new T.MeshStandardMaterial({ roughness: .7 }), bandM = new T.MeshStandardMaterial({ color: '#d8b25a', roughness: .4 });
+    { const g = new T.Group(), w = new T.SphereGeometry(.05, 14, 10).scale(1.25, .8, .45); for (const s of [1, -1]) { const m = new T.Mesh(w, accM); m.position.x = s * .055; m.rotation.z = s * .25; g.add(m); } g.add(new T.Mesh(new T.SphereGeometry(.024, 12, 10), accM)); g.scale.setScalar(1.9); g.position.set(0, 1.55, .25).sub(REST.Neck); bones.Neck.add(g); accs.bow = g; }
+    { const g = new T.Group(), ring = new T.Mesh(new T.TorusGeometry(.19, .06, 10, 28).rotateX(PI / 2).scale(1, 1, 1.1), accM); g.add(ring); const tail = new T.Mesh(new T.BoxGeometry(.07, .2, .03), accM); tail.scale.set(1.5, 1.4, 1.5); tail.position.set(.07, -.15, .22); tail.rotation.z = .25; g.add(tail); g.position.set(0, 1.58, .05).sub(REST.Neck); bones.Neck.add(g); accs.scarf = g; }
+    { const g = new T.Group(), brim = new T.Mesh(new T.CylinderGeometry(.13, .13, .018, 26), accM), top = new T.Mesh(new T.CylinderGeometry(.085, .09, .16, 24), accM), band = new T.Mesh(new T.CylinderGeometry(.0915, .0915, .035, 24), bandM); top.position.y = .088; band.position.y = .03; g.add(brim, top, band); g.scale.setScalar(1.3); g.position.set(0, 2.03, .04).sub(REST.Head); g.rotation.set(-.18, 0, .12); bones.Head.add(g); accs.hat = g; }
+    for (const k in accs) { accs[k].visible = false; accs[k].traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+    function setOutfit(i) { const o = OUTFITS[i % OUTFITS.length]; paintPants(G.pantsG, o); strapM.color.set(o.strap); for (const k in accs) accs[k].visible = !!o.acc && o.acc[0] === k; if (o.acc) accM.color.set(o.acc[1]); }
+    return { root, bones, st, update, snap, setOutfit, light(lv) { shells.forEach((s, i) => { s.visible = !lv || (lv === 1 && i % 2 === 1); }); } /* 0 فرو كامل، 1 نص الطبقات، 2 بدون طبقات */, play(p, rate = 10) { if (st.pose !== p) { st.pose = p; st.t = 0; } st.rate = rate; } };
 }
