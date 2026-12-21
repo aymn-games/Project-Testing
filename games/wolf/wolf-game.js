@@ -115,7 +115,7 @@ function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.da
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
-    flushLate(false); round++; const was = nCol; nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    flushLate(false); round++; ST.restyle(round); const was = nCol; // كل جولة: لبس الأم والذيب يتغيّر nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
     alive().filter(p => p.lookDirty).forEach(p => { p.lookDirty = false; ST.refreshKid(p); }); // غيّر شكله بالبروفايل
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);

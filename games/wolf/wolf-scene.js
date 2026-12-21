@@ -50,16 +50,32 @@ export async function createStage(host, opt = {}) {
     // ---------------------------------------------------------------- الشخصيات
     const MODELS = await loadModels();
     const wolf = makeWolf(); wolf.root.scale.setScalar(WOLF_S); ext.group.add(wolf.root);
-    const mom = makeVrmRig(MODELS.girl, { n: 1, look: { girl: 1, skin: 1, hair: 2, hairC: 1, shirt: '#2f7f86', pants: 0, outfit: 9, shoes: 5, shoeC: 0, accs: 1 << 8, face: 1 | 8 } });
-    mom.root.scale.setScalar(MOM_S); int.group.add(mom.root); mom.root.position.set(-3.75, 0, .25); mom.root.rotation.y = -.62;
-    { // مريلة وشوبك
-        const cream = new T.MeshStandardMaterial({ color: '#fbf1dc', roughness: .95, side: T.DoubleSide }), red = new T.MeshStandardMaterial({ color: '#d8493f', roughness: .9, side: T.DoubleSide });
-        const w = new T.CylinderGeometry(.36, .5, .78, 24, 1, true, -.95, 1.9), a = new T.Mesh(w, cream); a.position.set(0, -.13, .02); a.castShadow = true; mom.bones.Hips.add(a);
-        const h = new T.Mesh(new T.CylinderGeometry(.502, .52, .07, 24, 1, true, -.95, 1.9), red); h.position.set(0, -.5, .025); mom.bones.Hips.add(h);
-        const pocket = new T.Mesh(new T.CylinderGeometry(.445, .465, .2, 12, 1, true, -.34, .68), red); pocket.position.set(0, -.1, .035); mom.bones.Hips.add(pocket);
-        const pin = new T.Group(), wd = new T.MeshStandardMaterial({ color: '#c98f55', roughness: .6 }), b = new T.Mesh(new T.CylinderGeometry(.075, .075, .55, 16), wd); b.castShadow = true; pin.add(b);
-        for (const s of [-1, 1]) { const k = new T.Mesh(new T.CylinderGeometry(.03, .035, .18, 10), red); k.position.y = s * .35; pin.add(k); } pin.position.set(-.05, .3, .04); mom.bones.RightHand.add(pin); mom.pin = pin;
+    /** شكل الأم: يتغيّر كل جولة (MOM_LOOKS)، والمريلة والشوبك فوقه دايماً */
+    const MOM_LOOKS = [
+        { girl: 1, skin: 1, hair: 2, hairC: 1, shirt: '#2f7f86', pants: 0, outfit: 9, shoes: 5, shoeC: 0, accs: 1 << 8, face: 1 | 8 },
+        { girl: 1, skin: 1, hair: 1, hairC: 0, shirt: '#1f2a44', pants: 0, outfit: 8, shoes: 1, shoeC: 0, accs: 1 << 8, face: 1 | 2 | 8 },
+        { girl: 1, skin: 1, hair: 3, hairC: 2, shirt: '#9b2d5a', pants: 0, outfit: 9, shoes: 5, shoeC: 2, accs: 1 << 1, face: 1 | 8 },
+        { girl: 1, skin: 1, hair: 4, hairC: 3, shirt: '#f2c14e', pants: '#3b5ba5', bottom: 1, outfit: 0, shoes: 2, shoeC: 1, accs: 1 << 2, face: 8 | 16 },
+        { girl: 1, skin: 1, hair: 0, hairC: 4, shirt: '#6a8e4e', pants: '#7b4a2a', bottom: 0, outfit: 5, shoes: 0, shoeC: 0, accs: 1 << 6, face: 1 | 8 },
+        { girl: 1, skin: 1, hair: 2, hairC: 0, shirt: '#e07a5f', pants: 0, outfit: 9, shoes: 5, shoeC: 3, accs: 1 << 7, face: 1 | 2 | 8 }];
+    const mom = {};
+    function dressMom(i) {
+        const old = mom.root, par = old && old.parent, pos = old && old.position.clone(), rot = old && old.rotation.clone();
+        const r = makeVrmRig(MODELS.girl, { n: 1, look: MOM_LOOKS[i % MOM_LOOKS.length] });
+        if (old) { old.removeFromParent(); mom.dispose && mom.dispose(); }
+        Object.defineProperties(mom, Object.getOwnPropertyDescriptors(r)); mom.root.scale.setScalar(MOM_S); mom.lookI = i % MOM_LOOKS.length;
+        if (old) { par.add(mom.root); mom.root.position.copy(pos); mom.root.rotation.copy(rot); } else { int.group.add(mom.root); mom.root.position.set(-3.75, 0, .25); mom.root.rotation.y = -.62; }
+        { // مريلة وشوبك
+            const cream = new T.MeshStandardMaterial({ color: '#fbf1dc', roughness: .95, side: T.DoubleSide }), red = new T.MeshStandardMaterial({ color: '#d8493f', roughness: .9, side: T.DoubleSide });
+            const w = new T.CylinderGeometry(.36, .5, .78, 24, 1, true, -.95, 1.9), a = new T.Mesh(w, cream); a.position.set(0, -.13, .02); a.castShadow = true; mom.bones.Hips.add(a);
+            const h = new T.Mesh(new T.CylinderGeometry(.502, .52, .07, 24, 1, true, -.95, 1.9), red); h.position.set(0, -.5, .025); mom.bones.Hips.add(h);
+            const pocket = new T.Mesh(new T.CylinderGeometry(.445, .465, .2, 12, 1, true, -.34, .68), red); pocket.position.set(0, -.1, .035); mom.bones.Hips.add(pocket);
+            const pin = new T.Group(), wd = new T.MeshStandardMaterial({ color: '#c98f55', roughness: .6 }), b = new T.Mesh(new T.CylinderGeometry(.075, .075, .55, 16), wd); b.castShadow = true; pin.add(b);
+            for (const s of [-1, 1]) { const k = new T.Mesh(new T.CylinderGeometry(.03, .035, .18, 10), red); k.position.y = s * .35; pin.add(k); } pin.position.set(-.05, .3, .04); mom.bones.RightHand.add(pin); mom.pin = pin;
+        }
+        mom.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     }
+    dressMom(0);
 
     const kids = new Map(), capeGeo = new T.PlaneGeometry(1, 1, 6, 7);
     function tagSprite(k) {
@@ -197,6 +213,8 @@ export async function createStage(host, opt = {}) {
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { clock.getDelta(); tick(); } });
     tick();
 
-    return { S, wolf, mom, kids, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
+    /** كل جولة: لبس الأم وشكلها ولبس الذيب يتغيّرون (الجولة 1 = الشكل الأصلي) */
+    function restyle(round) { const i = Math.max(0, round - 1); if (mom.lookI !== i % MOM_LOOKS.length) dressMom(i); wolf.setOutfit(i); }
+    return { S, wolf, mom, restyle, kids, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
         view(m, ratio) { if (m !== S.mode && m === 'split') S.ratioNow = ratio ?? .5; S.mode = m; if (ratio != null) S.ratio = ratio; host.dataset.view = m; } };
 }

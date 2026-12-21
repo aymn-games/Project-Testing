@@ -16,6 +16,8 @@ for k in ('SSL_CTX', '_SSL_CTX'):
 
 BPM = 120; BEAT = 60 / BPM; SR = 44100   # نفس إيقاع اللعبة (wolf-audio.js)
 WOLF, MOM = 'ar-SA-HamedNeural', 'ar-KW-NouraNeural'
+# أصوات أطفال لجملتي «أنا الذيب باكلكم / وأنا الأم بحميكم» (مثل أطفال يلعبونها): نفس الأصوات بحنجرة أصغر ونغمة أعلى
+KID_B, KID_G = 'ar-KW-NouraNeural#kid', 'ar-SA-ZariyahNeural#kid'
 N = {n: i for i, n in enumerate(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'])}
 def hz(n): return 440 * 2 ** ((N[n[:-1]] + 12 * (int(n[-1]) + 1) - 69) / 12)
 
@@ -26,8 +28,9 @@ COLORS = {'red': 'الأحمر', 'blue': 'الأزرق', 'green': 'الأخضر'
 L = {
  'wolf_knock': (WOLF, [('طَقْ', 0, .9, ['A2']), ('طَقْ', 1, .9, ['A2']), ('طَقْ', 2, 1.2, ['C3', 'A2'])]),
  'mom_who':    (MOM,  [('مين', 0, 1, ['A3']), ('عَالباب؟', 1, 2.4, ['C4', 'E4'])]),
- 'wolf_iam':   (WOLF, [('أنا', 0, .95, ['A2', 'A2']), ('الذِّيب', .95, 1.05, ['C3', 'D3']), ('باكِلْهُم', 2, 1.7, ['E3', 'D3', 'A2'])]),
- 'mom_iam':    (MOM,  [('وأنا', 0, .95, ['E4', 'E4']), ('الأُم', .95, 1.05, ['D4', 'C4']), ('بَحْمِيهُم', 2, 1.7, ['B3', 'C4', 'A3'])]),
+ # لحن المناغاة (صول صول | مي لا | صول صول مي)
+ 'wolf_iam':   (KID_B, [('أنا', 0, .95, ['C4', 'C4']), ('الذِّيب', .95, 1.05, ['A3', 'D4']), ('باكِلْكُم', 2, 1.7, ['C4', 'C4', 'A3'])]),
+ 'mom_iam':    (KID_G, [('وأنا', 0, .95, ['G4', 'G4']), ('الأُم', .95, 1.05, ['E4', 'A4']), ('بَحْمِيكُم', 2, 1.7, ['G4', 'G4', 'E4'])]),
  'wolf_box':   (WOLF, [('عِندِك', 0, .95, ['D3', 'D3']), ('عُلْبة', .95, 1.05, ['F3', 'E3']), ('ألوان؟', 2, 1.6, ['D3', 'F3'])]),
  'mom_which':  (MOM,  [('أيّ', 0, .8, ['E4']), ('لون', .9, 1, ['G#4']), ('تِختار؟', 2, 1.6, ['B3', 'E4'])]),
  'wolf_hmm':   (WOLF, [('إمممممم', 0, 2.6, ['A2', 'C3', 'A2'])]),
@@ -49,7 +52,7 @@ async def fetch(key, voice, words, tmp, sem):
         for a in range(4):
             try:
                 b, wb = io.BytesIO(), []
-                async for c in edge_tts.Communicate(text, voice, rate='-8%', boundary='WordBoundary', proxy=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')).stream():
+                async for c in edge_tts.Communicate(text, voice.split('#')[0], rate='-8%', boundary='WordBoundary', proxy=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')).stream():
                     if c['type'] == 'audio': b.write(c['data'])
                     elif c['type'] == 'WordBoundary': wb.append([c['offset'] / 1e7, c['duration'] / 1e7, c['text']])
                 open(p + '.mp3', 'wb').write(b.getvalue())
@@ -72,7 +75,7 @@ def bounds(x, sr, wb, k):
 
 def tune(x, sr, words, wb):
     b = bounds(x, sr, wb, len(words)); snd = parselmouth.Sound(x, sr)
-    wolf_range = (60, 350) if words[0][3][0][-1] in '23' else (110, 600)
+    wolf_range = (60, 350) if words[0][3][0][-1] in '23' else (60, 700)
     m = call(snd, 'To Manipulation', .008, *wolf_range)
     pt, dt = call('Create PitchTier', 'p', 0, snd.duration), call('Create DurationTier', 'd', 0, snd.duration)
     fac = []
@@ -123,6 +126,12 @@ def mom(x, sr):
     y = y + .22 * np.interp(t - d, t, y)
     return verb(np.tanh(y), sr, 1.1, 5200, .16)
 
+def kid(x, sr, ratio):
+    """صوت طفل: حنجرة أصغر (الفورمانت أعلى) ووضوح، بدون بحّة ولا كورس"""
+    y = call(parselmouth.Sound(x, sr), 'Change gender', 60, 700, ratio, 0, 1, 1).values[0]
+    y = comp(y, sr, .7); y /= np.abs(y).max() + 1e-9; y = filt(y, 'high', 170, sr); y = y + .3 * filt(y, 'high', 3500, sr)
+    return verb(np.tanh(y * 1.1), sr, .7, 6000, .10)
+
 def main(tmp, out, only=None):
     global L
     if only: L = {k: v for k, v in L.items() if k in only}   # جمل محددة بس: ... wolf_iam,mom_iam
@@ -132,7 +141,7 @@ def main(tmp, out, only=None):
     asyncio.run(go())
     for k, (v, w) in L.items():
         x, sr = sf.read(os.path.join(tmp, k + '.mp3')); wb = json.load(open(os.path.join(tmp, k + '.json'), encoding='utf8'))['wb']
-        y = tune(x, sr, w, wb); y = (wolf if v == WOLF else mom)(y, sr); y = y / np.abs(y).max() * .92
+        y = tune(x, sr, w, wb); y = kid(y, sr, 1.12 if v == KID_B else 1.17) if v.endswith('#kid') else (wolf if v == WOLF else mom)(y, sr); y = y / np.abs(y).max() * .92
         p = parselmouth.Sound(y, sr).to_pitch(pitch_floor=60, pitch_ceiling=600).selected_array['frequency']; p = p[p > 0]
         print(f"{k:18s} words={len(wb)}/{len(w)} len={len(y)/sr:.2f} f0med={np.median(p) if len(p) else 0:.0f}")
         sf.write(os.path.join(out, k + '.mp3'), y, sr)
