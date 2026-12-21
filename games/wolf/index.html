@@ -117,7 +117,12 @@
 <div id="sub" class="sub"></div>
 <div id="big" class="big"></div>
 <div id="winner"></div>
-<button type="button" id="again">العب مرة ثانية</button>
+<!-- أزرار شاشة الفوز: إعادة بنفس اللاعبين، مباراة جديدة (يرجع للإعدادات ودخول جديد)، خروج لمكتبة الألعاب -->
+<div id="winbar" dir="rtl">
+  <button type="button" id="again">إعادة المباراة<small>بنفس اللاعبين</small></button>
+  <button type="button" id="newMatch" class="wb-alt">مباراة جديدة<small>دخول لاعبين من جديد</small></button>
+  <button type="button" id="winExit" class="wb-alt">خروج<small>مكتبة الألعاب</small></button>
+</div>
 
 <nav id="jump" aria-label="مشاهد التجربة"><button type="button" data-go="pick">الألوان</button><button type="button" data-go="arrive">وصول الذيب</button><button type="button" data-go="song">الأغنية</button><button type="button" data-go="chase">المطاردة</button><button type="button" data-go="win">الفايز</button></nav>
 

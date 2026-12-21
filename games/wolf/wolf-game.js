@@ -372,6 +372,8 @@ function bindUI() {
     $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
     $('#start').onclick = () => { if (lobby.length + (CFG.me ? 1 : 0) < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
+    $('#newMatch').onclick = () => { lobby = []; players = []; matchAt = 0; menu(); lobbyUI(); }; // مباراة جديدة: تصفير اللاعبين ← الإعدادات، والدخول يبدأ من جديد باللوبي
+    $('#winExit').onclick = () => { run++; A.stopAll(); location.href = '../../games.html'; };
     let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); const b = e.currentTarget; b.setAttribute('aria-pressed', mute); b.title = mute ? 'تشغيل الصوت' : 'كتم الصوت'; b.setAttribute('aria-label', b.title); b.blur(); };
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
