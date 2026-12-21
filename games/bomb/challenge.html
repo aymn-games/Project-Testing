@@ -96,7 +96,7 @@
         background:linear-gradient(90deg, var(--tc57), var(--tc33)); border:1px solid var(--tc52); box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 22px rgba(0,0,0,.3); }
     .lob-av{ position:relative; width:55px; height:55px; flex-shrink:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:#3b1d78; border:2px solid rgba(255,255,255,.85); box-sizing:border-box; font-size:20px; font-weight:700; color:#fff; }
     .lob-av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-    .lob-nm{ flex:1; min-width:0; text-align:center; font-size:21px; font-weight:700; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .lob-nm{ flex:1; min-width:0; text-align:center; font-size:min(21px, calc(var(--cw, 359px) * .062)); font-weight:700; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* لسان الإقصاء: يلتصق بنهاية البطاقة من برا (يمين). لاعبين الخصم: مكانه محفوظ ومخفي (ما تقدر تطلّعهم) */
     .lob-kick{ width:26px; height:46px; flex-shrink:0; box-sizing:border-box; border-radius:4px 14px 14px 4px; border:1px solid rgba(248,113,113,.32); border-left:none; background:linear-gradient(90deg,rgba(10,9,15,.92),rgba(40,16,24,.9));
         box-shadow:inset -1px 0 0 rgba(255,255,255,.08),4px 6px 14px rgba(0,0,0,.5); padding:0 2px 0 0; color:#fca5a5; cursor:pointer; display:grid; place-items:center; transition:background .2s,box-shadow .2s,color .2s,border-color .2s,transform .2s; }
@@ -194,9 +194,15 @@
         $('body').innerHTML = html + '</div>';
     }
 
+    // عدد البطاقات بالصف من عرض الصندوق: بالمقاس الكامل (359) لين 3، ولو ما يكفي لاثنين
+    // تصغر البطاقة شوي (لين MIN_W) عشان يبقى لاعبين بكل صف. الجوال (صندوق ضيق) بطاقة وحدة.
+    var MIN_W = 230;
     function perRow(L) {
         var w = L.clientWidth || CARD_W, g = Math.min(40, Math.max(24, innerWidth * .026));
-        return Math.max(1, Math.min(3, Math.floor((w + g) / (CARD_W + g))));
+        var cols = Math.max(1, Math.min(3, Math.floor((w + g) / (CARD_W + g))));
+        if (cols >= 2) return { cols: cols, w: CARD_W };
+        var half = Math.floor((w - g) / 2);
+        return half >= MIN_W ? { cols: 2, w: half } : { cols: 1, w: CARD_W };
     }
     function kickBtn(p, mine) {
         var k = el('button', 'lob-kick' + (mine ? '' : ' off'), KICK_SVG); k.type = 'button';
@@ -238,9 +244,10 @@
         $('hint' + t).innerHTML = 'يكتبها جمهور <bdi dir="ltr">@' + esc(s.tiktok) + '</bdi> بالشات عشان يدخل';
         $('empty' + t).textContent = 'بانتظار انضمام جمهور ' + s.name + '…';
         $('box' + t).classList.toggle('has', P.length > 0);
-        var L = $('list' + t), cols = perRow(L);
-        if (L.dataset.cols !== String(cols)) { L.dataset.cols = cols; L.innerHTML = ''; }
-        L.style.gridTemplateColumns = 'repeat(' + cols + ', min(' + CARD_W + 'px, 100%))';
+        var L = $('list' + t), lay = perRow(L), lk = lay.cols + 'x' + lay.w;
+        if (L.dataset.cols !== lk) { L.dataset.cols = lk; L.innerHTML = ''; }
+        L.style.gridTemplateColumns = 'repeat(' + lay.cols + ', min(' + lay.w + 'px, 100%))';
+        L.style.setProperty('--cw', Math.min(lay.w, L.clientWidth || lay.w) + 'px');
         var keep = {};
         P.forEach(function (p) { keep[p.id + (hasFrame(p) ? 'f' : '')] = true; });
         Array.prototype.slice.call(L.children).forEach(function (c) { if (!keep[c.dataset.k]) c.remove(); });
