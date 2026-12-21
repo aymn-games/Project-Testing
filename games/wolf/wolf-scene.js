@@ -77,17 +77,26 @@ export async function createStage(host, opt = {}) {
     }
     function setKids(list) {
         for (const k of kids.values()) { k.rig.dispose(); k.g.removeFromParent(); } kids.clear();
-        list.forEach((p, i) => {
-            const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite: list.length > 10 || tier === 0 }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        list.forEach((p, i) => makeKid(p, i, list.length > 10 || tier === 0));
+    }
+    /** لاعب دخل بنص المباراة: شخصيته بس، بدون إعادة بناء الباقين */
+    function addKid(p) { if (kids.has(p.id)) return kids.get(p.id); return makeKid(p, kids.size, kids.size >= 10 || tier === 0); }
+    function makeKid(p, i, lite) {
+            const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             const cape = new T.Mesh(capeGeo.clone(), new T.MeshStandardMaterial({ color: '#888', roughness: .8, side: T.DoubleSide })); cape.castShadow = true; cape.visible = false; cape.position.set(0, .42, -.3); rig.bones.Spine2.add(cape);
             const k = { id: p.id, name: p.name, num: p.num, i, rig, g, cape, color: null, mode: 'idle', t: Math.random() * 9, ph: Math.random() * 6, speed: 0, fear: 0, to: null, spin: 0, scale: 1, scaleTo: 1 };
-            k.tag = tagSprite(k); k.tag.position.y = 1.52; g.add(k.tag); k.tag.userData.draw(); kids.set(p.id, k); int.group.add(g);
-        });
+            k.tag = tagSprite(k); k.tag.position.y = 1.52; g.add(k.tag); k.tag.userData.draw(); kids.set(p.id, k); int.group.add(g); return k;
     }
     function setColor(id, c) { const k = kids.get(id); if (!k) return; k.color = c; k.cape.visible = c != null; if (c != null) k.cape.material.color.set(COLORS[c].hex); k.tag.userData.draw(); }
-    function put(k, par, x, z, ry) { (par === 'ext' ? ext : int).group.add(k.g); k.g.position.set(x, 0, z); k.g.rotation.set(0, ry, 0); k.to = null; }
+    function put(k, par, x, z, ry) { (par === 'ext' ? ext : int).group.add(k.g); k.g.position.set(x, 0, z); k.g.rotation.set(0, ry, 0); k.to = null; k.tag.scale.set(1.5, .375, 1); }
     /** وقفة البداية بنص الغرفة */
-    function lineUp(list) { list.forEach((k, i) => { const per = Math.min(9, Math.ceil(list.length / Math.ceil(list.length / 9))), row = i / per | 0, n = Math.min(per, list.length - row * per), c = i % per; put(k, 'int', 1.75 + (c - (n - 1) / 2) * .92 + (row % 2) * .2, 2.35 - row * .95, 0); k.mode = 'idle'; k.scale = k.scaleTo = 1; k.spin = 0; k.g.visible = true; k.tag.visible = true; k.rig.mood('smile'); k.rig.play([0, 3, 8, 0, 6][k.i % 5]); }); }
+    /** مكان اللاعب رقم i من n بوقفة البداية: لين 36 صفوف من 9، وأكثر (لين 100) الصفوف أعرض وأقرب لبعض */
+    function lineSpot(i, n) {
+        const per = n <= 36 ? Math.min(9, Math.ceil(n / Math.ceil(n / 9))) : Math.ceil(Math.sqrt(n * 2.2)), rows = Math.ceil(n / per), row = i / per | 0, m = Math.min(per, n - row * per), c = i % per;
+        const big = n > 36, dx = Math.min(.92, (big ? 8.4 : 9.4) / per), dz = rows > 1 ? Math.min(.95, 2.95 / (rows - 1)) : 0;
+        return { x: (big ? 1.45 : 1.75) + (c - (m - 1) / 2) * dx + (row % 2) * dx * .22, z: 2.35 - row * dz, f: big ? .62 : 1 };
+    }
+    function lineUp(list) { list.forEach((k, i) => { const s = lineSpot(i, list.length); put(k, 'int', s.x, s.z, 0); k.tag.scale.set(1.5 * s.f, .375 * s.f, 1); k.mode = 'idle'; k.scale = k.scaleTo = 1; k.spin = 0; k.g.visible = true; k.tag.visible = true; k.rig.mood('smile'); k.rig.play([0, 3, 8, 0, 6][k.i % 5]); }); }
     /** يمشي ويتخبّى ورا قلمه */
     function goHide(id, c) {
         const k = kids.get(id); if (!k) return; setColor(id, c); const same = [...kids.values()].filter(o => o !== k && o.color === c && (o.mode === 'walk' || o.mode === 'hide')).length;
@@ -186,6 +195,6 @@ export async function createStage(host, opt = {}) {
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { clock.getDelta(); tick(); } });
     tick();
 
-    return { S, wolf, mom, kids, setKids, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
+    return { S, wolf, mom, kids, setKids, addKid, lineSpot, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
         view(m, ratio) { if (m !== S.mode && m === 'split') S.ratioNow = ratio ?? .5; S.mode = m; if (ratio != null) S.ratio = ratio; host.dataset.view = m; } };
 }

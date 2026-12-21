@@ -92,6 +92,12 @@
     <div class="gh-start">
         <button type="button" id="exit" class="gh-btn gh-exit" title="الرجوع للإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span>خروج</span></button>
         <button type="button" id="mute" class="gh-btn gh-ico" aria-pressed="false" aria-label="كتم الصوت" title="كتم الصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"></path><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"></path><path class="off" d="m23 9-6 6M17 9l6 6"></path></svg></button>
+        <!-- الدخول التلقائي: اللي يكتب كلمة الدخول بنص المباراة يدخل (يطلع وقت اختيار الألوان) -->
+        <div class="gh-auto" id="ghAuto" data-on="0">
+            <span class="gh-auto-l">دخول تلقائي</span>
+            <button type="button" id="autoSw" class="gh-sw" role="switch" aria-checked="false" aria-label="الدخول التلقائي بنص المباراة" title="اللي يكتب كلمة الدخول بنص المباراة يدخل"><i></i></button>
+            <span class="gh-key">اكتب <b id="ghKey">ذيب</b></span>
+        </div>
     </div>
     <div class="gh-mid"><img src="../../logo.png" alt="ألعاب أيمن"></div>
     <div class="gh-end" id="hud">

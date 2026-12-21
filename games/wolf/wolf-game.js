@@ -10,10 +10,11 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 24, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
-const A = createAudio(); let matchAt = 0, reported = false, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
+const A = createAudio(); let matchAt = 0, reported = false, pending = [], pickEnd = 0, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
 const alive = () => players.filter(p => p.alive), byId = id => players.find(p => p.id === id), kid = p => ST.kids.get(p.id), me = () => players.find(p => p.me);
 class Stop extends Error { }
 /** كل تشغيل له رقم؛ أي مشهد قديم يوقف لحاله لما يبدأ واحد جديد */
@@ -47,7 +48,7 @@ const ui = {
 // ================================================================ اللاعبين
 /** اللاعبين من اللوبي (ولو اللوبي فاضي — مثل أزرار التجربة — يتعبّى بأسماء تجريبية) */
 function makePlayers() {
-    const names = shuffle(NAMES); players = [];
+    const names = shuffle(NAMES); players = []; pending = [];
     const roster = lobby.length ? lobby.slice(0, CFG.max) : names.slice(0, 11).map((n, i) => ({ id: 'bot' + i, name: n }));
     roster.forEach(r => players.push({ id: r.id, name: r.name, look: r.look || null }));
     players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || null, seed: seedOf(p.id), skill: .75 + Math.random() * .5 }));
@@ -61,6 +62,25 @@ function pick(id, n) {
     const p = byId(id) || players.find(x => idKey(x.id) === idKey(id)), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || p.color === c) return false;
     const k = kid(p); if (p.color == null && k) { ST.poof(k.g, ['#ffffff', '#8d97c4']); k.tag.visible = false; k.scaleTo = 0; k.spin = 10; }
     p.color = c; ui.chat(p, 'تخبّى ✓'); ui.boardFill(); A.sfx('tick', { gain: .8, rate: .8 + c * .05 }); return true;
+}
+/** الدخول التلقائي (سويتش بهيدر اللعب): اللي يكتب كلمة الدخول بنص المباراة.
+ *  يطلع على طول لو اللاعبين يختارون ألوانهم (وباقي 4 ثواني على الأقل)، وإلا ينتظر لين مرحلة الألوان الجاية. */
+function lateJoin(id, name, extra) {
+    if (!CFG.auto || !players.length || !id || players.some(p => p.id === id) || pending.some(p => p.id === id)) return false;
+    if (players.length + pending.length >= CFG.max) return false;
+    const x = extra || {}, r = { id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, frame: x.frame && x.frame.imageFilename ? x.frame : null };
+    if (!lobby.some(p => p.id === id) && lobby.length < CFG.max) lobby.push(r); // «إعادة المباراة» تشمله
+    pending.push(r); if (phase === 'pick' && pickEnd - A.now() > 4) flushLate(true); return true;
+}
+/** يدخّل المنتظرين للمباراة. place: يحطهم بالصف الحين (وقت اختيار الألوان)، وإلا scenePick يصفّهم مع الباقين */
+function flushLate(place) {
+    if (!pending.length || !ST) return;
+    for (const r of pending.splice(0)) {
+        const p = { id: r.id, num: players.length + 1, name: r.name, me: false, bot: false, alive: true, color: null, look: r.look, seed: seedOf(r.id), skill: .75 + Math.random() * .5, late: true };
+        players.push(p); const k = ST.addKid(p);
+        if (place) { const a = alive(), sp = ST.lineSpot(a.length - 1, a.length); ST.put(k, 'int', sp.x, sp.z, 0); k.tag.scale.set(1.5 * sp.f, .375 * sp.f, 1); k.mode = 'idle'; k.spin = 0; k.scale = .06; k.scaleTo = 1; k.g.visible = k.tag.visible = true; k.rig.mood('smile'); k.rig.play(0); ST.poof(k.g, ['#ffffff', '#ffd36b']); A.sfx('poof', { gain: .5, rate: 1.3 }); ui.chat(p, 'دخل اللعبة'); }
+    }
+    ui.stats(); if (place) ui.boardFill();
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
 const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
@@ -82,17 +102,17 @@ function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.da
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
-    round++; players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    flushLate(false); round++; players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
     ui.phase('pick'); ui.big(`الجولة ${round}<small>اختر لونك وتخبّى!</small>`, '', 1500);
-    const t1 = A.now() + CFG.pick;
+    const t1 = A.now() + CFG.pick; pickEnd = t1;
     for (const p of alive()) if (p.bot) { // لاعبين البث يختارون بأنفسهم من الشات
         if (Math.random() < (alive().length > 4 ? .07 : 0)) continue; // ينسى يختار
         const c = Math.random() * 10 | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
     }
     let last = -1; while (A.now() < t1) { const s = Math.ceil(t1 - A.now()); if (s !== last) { last = s; $('#clock').textContent = s; $('#clock').classList.toggle('hot', s <= 5); if (s <= 5) A.sfx('beep', { gain: .5 }); } $('#timebar').style.transform = `scaleX(${clamp((t1 - A.now()) / CFG.pick)})`; await wait(.08, id); if (alive().every(p => p.color != null) && t1 - A.now() > 2.4) break; }
-    ui.phase('scene'); await wait(.9, id); const lazy = alive().filter(p => p.color == null);
+    pickEnd = 0; ui.phase('scene'); await wait(.9, id); const lazy = alive().filter(p => p.color == null);
     if (lazy.length) await jumpOut(lazy, id); // اللي ما اختار لون: الأم تقوله «نط من الدريشة» ويطلع من اللعبة
     alive().forEach(p => { if (p.color != null) { ST.setColor(p.id, p.color); kid(p).g.visible = false; } });
 }
@@ -270,7 +290,7 @@ async function sceneWolfWin(id) {
 
 // ================================================================ تسلسل اللعبة
 async function play(from = 'pick') {
-    const id = ++run; A.stopAll(); await A.resume(); document.body.classList.add('playing'); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
+    const id = ++run; A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
@@ -293,7 +313,7 @@ function menu() { try { document.documentElement.setAttribute('data-agps-theme',
 const SETS = [
     { t: 'الدخول', rows: [
         { k: 'keyword', type: 'text', l: 'كلمة الدخول', ph: 'اكتب كلمة الدخول' },
-        { k: 'max', type: 'num', l: 'الحد الأقصى للاعبين', min: 4, max: 24 }] },
+        { k: 'max', type: 'num', l: 'الحد الأقصى للاعبين', min: 4, max: 100 }] },
     { t: 'المباراة', rows: [
         { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
@@ -391,6 +411,8 @@ function bindUI() {
     $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
     $('#start').onclick = () => { if (lobby.length < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
+    const autoUI = () => { const b = $('#autoSw'); b.setAttribute('aria-checked', CFG.auto ? 'true' : 'false'); $('#ghAuto').dataset.on = CFG.auto ? '1' : '0'; $('#ghKey').textContent = CFG.keyword; };
+    $('#autoSw').onclick = e => { CFG.auto = !CFG.auto; save(); autoUI(); e.currentTarget.blur(); toast(CFG.auto ? `الدخول التلقائي شغّال — اكتبوا «${CFG.keyword}»` : 'الدخول التلقائي مقفّل'); }; autoUI(); window.addEventListener('wolf:play', autoUI);
     $('#newMatch').onclick = () => { lobby = []; players = []; matchAt = 0; menu(); lobbyUI(); }; // مباراة جديدة: تصفير اللاعبين ← الإعدادات، والدخول يبدأ من جديد باللوبي
     $('#winExit').onclick = () => { run++; A.stopAll(); location.href = '../../games.html'; };
     let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); const b = e.currentTarget; b.setAttribute('aria-pressed', mute); b.title = mute ? 'تشغيل الصوت' : 'كتم الصوت'; b.setAttribute('aria-label', b.title); b.blur(); };
@@ -416,7 +438,7 @@ function stream() {
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
         if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
-        if (phase === 'lobby' && t === norm(CFG.keyword)) join(p.id, p.name || p.id, { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook });                 // كلمة الدخول ← اللوبي
+        if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
     AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب
@@ -427,6 +449,6 @@ function stream() {
         await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(() => { }); await document.fonts.load('60px Lalezar', 'الأمان').catch(() => { });
         ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
         bindUI(); try { stream(); } catch (e) { console.warn('wolf: stream', e); } await A.ready; menu(); document.body.classList.add('ready');
-        window.WolfGame = { pick, like, play, menu, join, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
+        window.WolfGame = { pick, like, play, menu, join, lateJoin, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
     } catch (e) { console.error(e); $('#load').textContent = 'تعذّر تشغيل المشهد الثري دي. حدّث الصفحة أو جرّب متصفح ثاني.'; }
 })();
