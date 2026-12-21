@@ -174,7 +174,7 @@ export async function createStage(host, opt = {}) {
     const clock = new T.Clock(); let raf = 0;
     const draw = (w, x, wd) => { light(w); camTick(w, S.dt, wd / H); r.setViewport(x, 0, wd, H); r.setScissor(x, 0, wd, H); r.setScissorTest(wd < W); r.clear(); r.render(scene, cams[w]); };
     function tick() {
-        raf = requestAnimationFrame(tick); const raw = clock.getDelta(), real = Math.min(raw, .05); S.slow += (S.slowTo - S.slow) * (1 - Math.exp(-real * 12)); const dt = real * S.slow; S.dt = real; S.t += dt; perf(raw);
+        raf = requestAnimationFrame(tick); const raw = clock.getDelta(), real = S.paused ? 0 : Math.min(raw, .05); /* التوقف المؤقت: كل شي يتجمّد */ S.slow += (S.slowTo - S.slow) * (1 - Math.exp(-real * 12)); const dt = real * S.slow; S.dt = real; S.t += dt; perf(raw);
         if (S.frame) S.frame(dt, real);
         S.shake *= Math.exp(-real * 5); S.doorNow += (S.doorTo - S.doorNow) * (1 - Math.exp(-real * 5)); S.inDoorNow += (S.inDoorTo - S.inDoorNow) * (1 - Math.exp(-real * 5));
         ext.door.rotation.y = S.doorNow * 1.75; int.door.rotation.y = -S.inDoorNow * 1.6;

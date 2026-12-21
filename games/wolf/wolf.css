@@ -186,3 +186,13 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 @keyframes htIn{ from{ opacity:0; transform:translateX(-14px); } }
 @media (max-width:560px){ .ht-box{ padding:20px 16px 0; } #htTitle{ font-size:2em; margin-bottom:12px; } #htSteps li{ padding:9px 11px; gap:10px; } .ht-ico{ width:40px; height:40px; font-size:22px; } .ht-txt b{ font-size:1em; } #htGo{ width:100%; min-width:0; } }
 @media (prefers-reduced-motion:reduce){ #howto.show .ht-box,#howto.show #htSteps li{ animation:none; } #howto{ transition:none; } }
+
+/* الإيقاف المؤقت */
+#pauseScr{ position:fixed; inset:var(--gh) 0 0; z-index:40; display:grid; place-items:center; background:rgba(6,4,14,.62); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+#pauseScr[hidden]{ display:none; }
+.pz-box{ text-align:center; color:#fff; padding:30px 38px 32px; border-radius:26px; background:linear-gradient(160deg,rgba(40,30,70,.92),rgba(20,14,38,.92)); border:1px solid rgba(255,255,255,.12); box-shadow:0 24px 60px rgba(0,0,0,.5); max-width:min(420px,86vw); }
+.pz-ico{ font-size:46px; line-height:1; margin-bottom:8px; }
+.pz-box h2{ font:400 2.4em/1.1 Lalezar; margin:0 0 6px; }
+.pz-box p{ margin:0 0 20px; color:#c9c3dc; font-size:14px; }
+#pzGo{ font:400 1.5em/1 Lalezar; padding:14px 34px; border-radius:16px; border:0; cursor:pointer; color:#fff; background:linear-gradient(90deg,#7c3aed,#a855f7); box-shadow:0 10px 28px rgba(139,92,246,.45); }
+#pzGo:hover,#pzGo:focus-visible{ transform:translateY(-2px); outline:3px solid #fff; outline-offset:2px; }
