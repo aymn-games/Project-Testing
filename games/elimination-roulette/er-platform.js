@@ -77,6 +77,7 @@
     var FRAME_CARD_HEIGHT = 100; // نفس LOBBY_CARD_HEIGHT_PX في js/agp-player-card.js
     var FRAME_CARD_WIDTH_RATIO = 4.96; // عرض البطاقة ≈ 4.95 × حجم الصورة (basicCardTotalWidth)
     var X_SIZE = 24; // مساحة زر × داخل لوح الاسم
+    var X_GAP = 4; // المسافة بين نهاية الإطار وزر الحذف لما يكون برا الإطار
     var _FrameCard = null;
     // opts.autoHeight: ارتفاع البطاقة يتبع عرضها (اللوبي الكبير) بدل الارتفاع الثابت.
     function frameCard(player, onKick, opts) {
@@ -103,17 +104,20 @@
                     var plates = ref.current.querySelectorAll('[data-agp-pcard-name="1"]');
                     // إطار يحدد مكان × بنفسه (kickPos بقالب الإطار): اللوح ياخذ عرضه كامل.
                     var mark = ref.current.querySelector('[data-agp-pcard-kick="1"]');
+                    // outside: زر الحذف برا الإطار ملاصق لنهايته (اللوبي الكبير)، فاللوح ياخذ عرضه كامل.
+                    var outside = !!props.autoHeight;
                     for (var i = 0; i < plates.length; i++) {
                         var ph = plates[i].clientHeight;
                         if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(22, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه حتى الاسم وحركته ما يدخلون تحت ×
-                        if (props.onKick && !mark) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
+                        if (props.onKick && !mark && !outside) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
                     }
                     AGP.playerCard.fitAllNames(ref.current);
                     if (props.onKick && plates[0] && boxRef.current) {
                         var b = boxRef.current.getBoundingClientRect(), r = plates[0].getBoundingClientRect();
                         var next = { left: Math.round(r.right - b.left), top: Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) };
-                        if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round(m.left - b.left - X_SIZE / 2), top: Math.round(m.top - b.top - X_SIZE / 2) }; }
+                        if (outside) { var c = boxRef.current.firstChild.getBoundingClientRect(); next = { left: Math.round(c.right - b.left + X_GAP), top: Math.round(c.top - b.top + c.height / 2 - X_SIZE / 2) }; }
+                        else if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round(m.left - b.left - X_SIZE / 2), top: Math.round(m.top - b.top - X_SIZE / 2) }; }
                         if (!xPos || xPos.left !== next.left || xPos.top !== next.top) setXPos(next);
                     }
                 });
@@ -121,7 +125,7 @@
                 var H = props.autoHeight ? 'auto' : FRAME_CARD_HEIGHT;
                 var html = w ? AGP.playerCard.renderHtml(
                     { id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame },
-                    { showFrame: true, fullFrame: !!props.autoHeight, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_CARD_WIDTH_RATIO)) }
+                    { showFrame: true, fullFrame: !!props.autoHeight, basePath: '../../', size: Math.max(20, Math.floor((props.autoHeight && props.onKick ? w - X_SIZE - X_GAP : w) / FRAME_CARD_WIDTH_RATIO)) }
                 ) : '';
                 var h = React.createElement;
                 var hov = React.useState(false), hover = hov[0], setHover = hov[1];
@@ -141,7 +145,7 @@
                 return h('div', {
                     ref: ref,
                     style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
-                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0 } }, [
+                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, paddingRight: props.autoHeight && props.onKick ? X_SIZE + X_GAP : 0 } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick
                 ]));
