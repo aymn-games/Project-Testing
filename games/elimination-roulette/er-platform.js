@@ -128,10 +128,14 @@
                 var kick = props.onKick && xPos ? h('button', {
                     key: 'x', type: 'button', 'aria-label': 'إقصاء ' + p.name, onClick: props.onKick,
                     onMouseEnter: function () { setHover(true); }, onMouseLeave: function () { setHover(false); },
-                    style: { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: X_SIZE, height: X_SIZE, border: 'none', background: 'transparent', padding: 0,
-                        color: '#fca5a5', cursor: 'pointer', display: 'grid', placeItems: 'center', opacity: hover ? 1 : 0.75,
-                        transform: hover ? 'scale(1.15)' : 'none', transition: 'opacity .2s, transform .2s', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.9))' }
-                }, h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', 'aria-hidden': true },
+                    // زر حذف دائري: أحمر زجاجي بحد فاتح، يكبر ويغمق عند التمرير
+                    style: { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: X_SIZE, height: X_SIZE, boxSizing: 'border-box', padding: 0,
+                        borderRadius: '50%', border: '1.5px solid rgba(255,255,255,' + (hover ? '.75' : '.45') + ')',
+                        background: hover ? 'linear-gradient(180deg, #f87171, #dc2626)' : 'linear-gradient(180deg, rgba(248,113,113,.92), rgba(185,28,28,.92))',
+                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.55)' + (hover ? ', 0 0 14px rgba(248,113,113,.7)' : ''),
+                        color: '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center',
+                        transform: hover ? 'scale(1.15)' : 'none', transition: 'background .2s, box-shadow .2s, border-color .2s, transform .2s' }
+                }, h('svg', { width: 11, height: 11, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', 'aria-hidden': true },
                     h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }))) : null;
                 return h('div', {
                     ref: ref,
