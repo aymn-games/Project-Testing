@@ -10,7 +10,7 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
@@ -226,8 +226,8 @@ async function sceneChase(c, id) {
         () => { const f = foc(), m = f.s - 1.5; return { p: at(m - 2.5, 5.5, 8.2), l: at(m + 1.2, -.6, .3), f: 46 }; },    // من فوق
         () => { const f = foc(); return { p: at(pack(f) + 2.7, -.75, .55), l: at(f.s - 2, .2, 1.25), f: 52 }; },               // عند الأرض
     ]; let ci = 0, ct = 0; ST.cut('ext', cams[0]);
-    while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
-    chase.live = false; chase.over = true; ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
+    boostUI(); while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); boostUI(); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
+    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
     if (won.length) {
         const P = [2.2, 0, R - 2.9]; won.forEach((r, i) => { ST.put(r.k, 'ext', P[0] + ((i % 4) - (Math.min(4, won.length) - 1) / 2) * .95 - 1.6, P[2] - (i / 4 | 0) * .8, .2); r.k.mode = 'idle'; r.k.rig.mood('laugh'); r.k.rig.play([6, 4, 10, 2][i % 4]); }); S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; S.focus.set(0, 0, 8);
         W.root.visible = false; ST.cut('ext', t => ({ p: [2.7 - t * .25, 1.5, R + 3.4], l: [.45, 1.05, R - 4.6], f: 42 })); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .3 }); ui.big(`${won.length > 1 ? 'نجوا' : 'نجا'} من الذيب!<small>${won.map(r => esc(r.p.name)).join('، ')}</small>`, 'good btm', 2700); ST.confetti(ST.wpos(won[0].k.g, 1)); await wait(1, id); ST.confetti(ST.wpos(won[0].k.g, 1.4)); await wait(2, id);
@@ -240,12 +240,25 @@ async function sceneChase(c, id) {
  *  سرعة الذيب لكل نمط، وأعلى سرعة للاعب = سرعة الذيب + 2.3 (تزيد مع النمط). TAP_NEED: كم تكبيسة يحتاج اللاعب
  *  (أعلى = أصعب). تقريباً للهروب: هادي 2 تكبيسات بالثانية، سريع 3، مسعور 3–4. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
-const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 1.5; // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
+const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 1.5;
+/** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
+const BOOSTS = 3, BOOST_V = 3, BOOST_T = 2.4; let boostsLeft = BOOSTS;
+const canBoost = () => CFG.boost && boostsLeft > 0 && chase && chase.live && chase.go && !(chase.boostT > 0) && chase.runners.some(r => r.state === 'run');
+function boostUI() {
+    const b = $('#boost'); if (!b) return; b.hidden = !(CFG.boost && chase && chase.live && !chase.over);
+    b.disabled = !canBoost(); b.querySelector('.bn').innerHTML = Array.from({ length: BOOSTS }, (_, i) => `<i class="${i < boostsLeft ? 'on' : ''}"></i>`).join('');
+    b.classList.toggle('act', !!(chase && chase.boostT > 0));
+}
+function boost() {
+    if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 22); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
+    ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
+} // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
 function chaseTick(dt) {
     const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2.3, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
         C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
-        const base = C.t < GRACE ? 0 : hard + Math.min(.9, (C.t - GRACE) * .035);
+        if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
+        const base = C.t < GRACE ? 0 : hard + Math.min(.9, (C.t - GRACE) * .035) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * 3)); C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
             if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 5.4 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
@@ -266,7 +279,7 @@ function chaseTick(dt) {
     const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
 function catchKid(r) {
-    const W = ST.wolf, id = run; chase.eat = 1.5; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
+    const W = ST.wolf, id = run; chase.eat = 1.5; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
     ST.cut('ext', () => { const a = chase ? chase.wolf / R : 0, q = (l, s, y) => [Math.sin(a + s / R) * (R + l), y, Math.cos(a + s / R) * (R + l)]; return { p: q(2.4, 3.1, 1.15), l: q(0, .55, 1.45), f: 42 }; });
     setTimeout(() => { if (id !== run) return; ST.poof(r.k.g); A.sfx('chomp', { gain: 1.2 }); A.sfx('poof'); S.shake = .22; r.k.scaleTo = 0; r.k.spin = 18; r.state = 'eaten'; S.slowTo = .8; W.play('chew'); ui.big(`أكل ${esc(r.p.name)}!`, 'bad low', 1100); }, 620);
 }
@@ -353,6 +366,7 @@ async function play(from = 'pick', opts = {}) {
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
         if (opts.intro) await sceneIntro(id); // شرح اللعبة بعد اللوبي وقبل أول جولة
+        boostsLeft = BOOSTS; // انطلاقات الذيب تتصفّر مع كل مباراة
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
         if (from !== 'pick') { round = Math.max(1, round); resetSet(); alive().forEach((p, i) => { p.color = p.color ?? (i * 3) % 9; const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.put(k, 'int', 0, 0, 0); ST.goHide(p.id, p.color); k.g.position.set(k.to.x, 0, k.to.z); }); ui.stats(); }
@@ -376,7 +390,8 @@ const SETS = [
         { k: 'max', type: 'num', l: 'الحد الأقصى للاعبين', min: 4, max: 100 }] },
     { t: 'المباراة', rows: [
         { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
-        { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
+        { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] },
+        { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع` }] },
     { t: 'الرسومات', full: true, rows: [
         { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة للجوالات والأجهزة القديمة` : 'الضعيفة للجوالات والأجهزة القديمة',
             opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
@@ -483,9 +498,10 @@ function bindUI() {
     setVol(CFG.vol); vi.oninput = () => setVol(vi.value); vi.onchange = save;
     vb.onclick = e => { e.stopPropagation(); volOpen(vp.hidden); };
     addEventListener('pointerdown', e => { if (!vp.hidden && !e.target.closest('.gh-vol')) volOpen(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !vp.hidden) { volOpen(false); vb.focus(); } });
+    $('#boost').onclick = boost;
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
-    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
+    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); if (me()) tap(); else boost(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
 }
 // ================================================================ البث (تيك توك / غرفة الجوالات)
 // تطبيع نص الشات قبل المقارنة (نفس فكرة norm بروليت الإقصاء): الأرقام العربية، الهمزات، التشكيل، "ال"
