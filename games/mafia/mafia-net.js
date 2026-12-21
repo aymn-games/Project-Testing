@@ -39,9 +39,20 @@
      *   - رسائل الشات اللي انرسلت بعد آخر شي وصلنا من الخادم ممكن ضاعت، فتنعاد بعد الاتصال الجديد،
      *     ومعها cid عشان الخادم يتجاهل المكرر لو كانت وصلت فعلاً.
      */
+    // نسخة صفحات اللعبة: ترسل مع caps، والخادم يرفض الأقدم من MIN_CLIENT_V (صفحة قديمة بالكاش تعرض شاشة غلط) ويقول «حدّث الصفحة».
+    // زِدها مع أي تغيير لازم الصفحات والخادم يكونون عليه مع بعض (وزِد MIN_CLIENT_V بـbackend/mafia/mafia-server.js)
+    var V = 2;
     var PING_MS = 8000, DEAD_MS = 20000, PROBE_MS = 3500, RESEND_WINDOW_MS = 30000, RX_GRACE_MS = 2000;
     function isChat(obj) { return obj.t === 'lchat' || (obj.t === 'act' && obj.a === 'chat'); }
 
+    // تحديث الصفحة مرة وحدة كل 30 ثانية بالكثير (لو الكاش رجّع نفس النسخة القديمة ما ندخل بدوامة)
+    function reloadOnce() {
+        var k = 'mafia-reload-at', last = 0;
+        try { last = +sessionStorage.getItem(k) || 0; } catch (e) { }
+        if (Date.now() - last < 30000) return;
+        try { sessionStorage.setItem(k, String(Date.now())); } catch (e) { }
+        location.reload();
+    }
     function connect(onMessage, onOpen, onStatus) {
         var ws = null, closed = false, tries = 0, pingT = null, retryT = null, probeT = null, queue = [], lastRx = 0, sentChat = [];
         function open() {
@@ -52,7 +63,7 @@
             sock.onopen = function () {
                 if (sock !== ws) return;
                 tries = 0; lastRx = Date.now(); if (onStatus) onStatus(true);
-                chat = null; sock.send(JSON.stringify({ t: 'caps', chatDelta: true }));
+                chat = null; sock.send(JSON.stringify({ t: 'caps', chatDelta: true, v: V }));
                 if (onOpen) onOpen();
                 queue.splice(0).forEach(function (m) { sock.send(m); });
                 clearInterval(pingT); pingT = setInterval(function () {
@@ -68,6 +79,7 @@
                 if (m && (m.t === 'state' || m.t === 'pong')) noteServerNow(m.now);
                 if (m && m.t === 'state' && m.G && !mergeChat(m)) return;
                 if (m && m.t === 'pong') return;
+                if (m && m.t === 'reload') { reloadOnce(); return; }   // الخادم: نسخة الصفحة قديمة
                 try { onMessage(m); } catch (err) { console.error(err); }
             };
             sock.onclose = function () { if (sock !== ws) return; lost(); retry(); };
@@ -132,7 +144,7 @@
     }
 
     window.MafiaNet = {
-        connect: connect, wsUrl: wsUrl,
+        connect: connect, wsUrl: wsUrl, V: V,
         now: function () { return Date.now() + offset; },
         hostSession: function (v) { if (arguments.length) writeJSON('mafia-host', v); else return readJSON('mafia-host'); },
         me: function (v) { if (arguments.length) writeJSON('mafia-me', v); else return readJSON('mafia-me'); },

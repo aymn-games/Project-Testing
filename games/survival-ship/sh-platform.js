@@ -134,13 +134,14 @@
                     if (payload.elimCard !== undefined) known.elimCard = payload.elimCard || null;
                     if (payload.winCard !== undefined) known.winCard = payload.winCard || null;
                     if (payload.character !== undefined) known.character = payload.character || null;
+                    if (payload.characterLook !== undefined) known.characterLook = payload.characterLook || null;
                     var wv = winVideoOf(payload); if (wv) known.winVideo = wv;
                     return byId[payload.id];
                 }
                 var base = String(payload.name || payload.id).trim() || String(payload.id);
                 var name = base, k = 2;
                 while (byName[name]) name = base + ' ' + (k++);
-                byName[name] = { id: payload.id, avatar: payload.avatarUrl || null, frame: payload.frame || null, elimCard: payload.elimCard || null, winCard: payload.winCard || null, character: payload.character || null, winVideo: winVideoOf(payload) };
+                byName[name] = { id: payload.id, avatar: payload.avatarUrl || null, frame: payload.frame || null, elimCard: payload.elimCard || null, winCard: payload.winCard || null, character: payload.character || null, characterLook: payload.characterLook || null, winVideo: winVideoOf(payload) };
                 byId[payload.id] = name;
                 return name;
             },
@@ -148,16 +149,19 @@
             avatar: function (name) { return (byName[name] && byName[name].avatar) || null; },
             id: function (name) { return (byName[name] && byName[name].id) || null; },
             winVideo: function (name) { return (byName[name] && byName[name].winVideo) || null; },
-            // شخصية الأنمي (VRM) بمشهد السفينة: بس لأصحاب الحسابات الموثّقة (character بالتعليق — docs/CHARACTERS.md).
-            // 'girl'/'boy' = اختياره بالبروفايل · 'any' = عضو ما اختار ← وحدة منهم ثابتة من id حسابه
-            // (نفسها باللوبي والمباراة) · بدون حساب = null ← الشخصية القديمة حق السفينة
+            // شخصية اللاعب بمشهد السفينة (شخصيات البروفايل — docs/CHARACTERS.md) — لكل اللاعبين بطلب صاحب المنصة:
+            // · شكل مخصّص بالبروفايل (characterLook) ← جنسه منه · 'girl'/'boy' = اختياره بالبروفايل
+            // · أي أحد ثاني (عضو ما خصّص، أو بدون حساب) ← ولد أو بنت ثابت من id حسابه أو اسمه (نفسه باللوبي والمباراة)،
+            //   والشكل نفسه يطلع عشوائي ثابت من اسمه (attachVrm بـship3d.js)
             vrm: function (name) {
-                var p = byName[name], c = p && p.character;
+                var p = byName[name], c = p && p.character, lk = p && p.characterLook;
+                if (lk && (lk.girl === 0 || lk.girl === 1)) return lk.girl ? 'girl' : 'boy';   // الجنس من الشكل المخصّص
                 if (c === 'girl' || c === 'boy') return c;
-                if (c !== 'any') return null;
-                var h = 0, id = String(p.id || name); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+                var h = 0, id = String((p && p.id) || name); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
                 return (h & 1) ? 'boy' : 'girl';
             },
+            // شكل الشخصية اللي خصّصه اللاعب بالبروفايل (characterLook) أو null
+            vrmLook: function (name) { var p = byName[name]; return (p && p.characterLook) || null; },
             // اللاعب بصيغة AGP ({id, name, avatarUrl}) — لنقاط المنصة
             player: function (name) {
                 var p = byName[name] || {};
@@ -180,7 +184,7 @@
 
     window.SHIP = {
         libraryUrl: new URL('../../games.html', location.href).href, // مكتبة الألعاب (كانت الرئيسية بالغلط)
-        keys: { setup: 'ship-settings', join: 'ship-join', roster: 'ship-roster', players: 'ship-players', guideHide: 'ship-guide-hide-v2' },
+        keys: { setup: 'ship-settings', join: 'ship-join', roster: 'ship-roster', players: 'ship-players', guideHide: 'ship-guide-hide-v3' },
         readJSON: readJSON,
         writeJSON: writeJSON,
         getSavedConnection: getSavedConnection,

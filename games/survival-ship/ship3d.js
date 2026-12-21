@@ -1,6 +1,14 @@
 // <ship-3d> — three.js ship scene. attr scene = JSON {players:[{id,name,skin,hair,girl,outfit,pants,out,fall,ring,vrm}], focus:id|null, duel:[id,id]|null}
-// vrm: 'girl'|'boy' = شخصية أنمي مشتركة (js/agp-vrm-characters.js — docs/CHARACTERS.md) لأصحاب الحسابات الموثّقة، وإلا الشخصية المرسومة هنا.
+// vrm: 'girl'|'boy' = شخصية اللاعب المشتركة (شخصيات البروفايل — js/agp-vrm-characters.js — docs/CHARACTERS.md) لكل اللاعبين (reg.vrm بـsh-platform.js)، والشخصية المرسومة هنا تطلع بس لين تنحمّل أو لو فشل تحميلها.
+// vrmLook: شكلها اللي خصّصه اللاعب بالبروفايل (characterLook) أو null = شكل ثابت من id.
 //   الموديلات تنحمّل بس لو فيه لاعب عنده vrm، ولين تخلص (أو لو فشلت) يطلع الشكل القديم. يحتاج importmap بالصفحة (game.html / lobby.html).
+// عرض السفينة (من جنب لجنب): كل أبعاد السطح والدرابزين والكابينة واللوح وصفوف اللاعبين بالاتجاه هذا تنضرب فيه.
+// كان 1 (سطح عرضه 10) والسطح يزدحم باللاعبين، فصار أعرض.
+const BW=1.6;
+// جودة الرسومات تلقائياً حسب قوة الجهاز: 0 منخفضة · 1 متوازنة · 2 قوية.
+// pr = دقة الرسم (نسبة البكسل) · sh = حجم خريطة الظلال (0 = بدون ظلال) · sea = تحديث موج البحر كل كم إطار
+const GFX=[{name:'low',pr:.75,sh:0,sea:2},{name:'balanced',pr:1,sh:1024,sea:1},{name:'high',pr:1.5,sh:2048,sea:1}];
+const GFX_KEY='ship-gfx-v1'; // آخر مستوى ثبت على هالجهاز، عشان المرة الجاية يبدأ منه على طول
 class Ship3D extends HTMLElement {
   static get observedAttributes(){ return ['scene']; }
   constructor(){ super(); this.data={players:[],focus:null}; this.figs=new Map(); this.ang=0; }
@@ -14,13 +22,13 @@ class Ship3D extends HTMLElement {
   disconnectedCallback(){ cancelAnimationFrame(this.raf); this.ro&&this.ro.disconnect(); this.r&&this.r.dispose(); }
   tex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new this.T.CanvasTexture(c); t.colorSpace=this.T.SRGBColorSpace; t.anisotropy=4; return t; }
   init(){
-    const T=this.T, r=this.r=new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(devicePixelRatio,1)); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
+    const T=this.T, r=this.r=new T.WebGLRenderer({antialias:true}); r.shadowMap.type=T.PCFSoftShadowMap;
     r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=1.05; this.appendChild(r.domElement); r.domElement.style.cssText='display:block;width:100%;height:100%';
     const sc=this.sc=new T.Scene(); sc.background=this.tex(4,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#5fc4e0'); gr.addColorStop(.55,'#a8e6f0'); gr.addColorStop(1,'#d9f6f7'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
     sc.fog=new T.Fog('#bdeef3',70,230);
     const cam=this.cam=new T.PerspectiveCamera(42,1,.1,600); cam.position.set(0,20,36);
     sc.add(new T.HemisphereLight('#e8fbff','#0a7fa0',1.1));
-    const sun=this.sun=new T.DirectionalLight('#fff6e0',2.2); sun.position.set(-20,40,25); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+    const sun=this.sun=new T.DirectionalLight('#fff6e0',2.2); sun.position.set(-20,40,25); 
     Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:120}); sc.add(sun);
     // sea
     const sg=this.seaG=new T.PlaneGeometry(420,420,55,55); sg.rotateX(-Math.PI/2); this.seaBase=sg.attributes.position.array.slice();
@@ -28,25 +36,29 @@ class Ship3D extends HTMLElement {
     const spark=new T.Mesh(new T.PlaneGeometry(420,420),new T.MeshBasicMaterial({map:this.tex(512,512,(g,w,h)=>{ g.fillStyle='rgba(255,255,255,.55)'; for(let i=0;i<260;i++){ g.beginPath(); g.ellipse(Math.random()*w,Math.random()*h,3+Math.random()*7,1+Math.random()*1.5,0,0,7); g.fill(); } }),transparent:true,depthWrite:false}));
     spark.material.map.wrapS=spark.material.map.wrapT=T.RepeatWrapping; spark.material.map.repeat.set(14,14); spark.rotation.x=-Math.PI/2; spark.position.y=.35; sc.add(spark); this.spark=spark;
     this.buildShip(); this.buildFx();
+    let saved=null; try{ const v=localStorage.getItem(GFX_KEY); if(v!=null&&GFX[+v]) saved=+v; }catch(e){}
+    this.ceil=GFX.length-1; this.setGfx(saved!=null?saved:this.guessGfx(r));
     this.ro=new ResizeObserver(()=>{ const w=this.clientWidth||1,h=this.clientHeight||1; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }); this.ro.observe(this);
     this.clock=new T.Clock(); this.camLook=new T.Vector3(0,2,0); // حد 30 إطار/ث: البث نفسه 30، فالرسم الزايد على شاشات 60/144 هرتز يستهلك كرت الشاشة بدون فايدة (نص الشغل تقريباً)
-    let last=-1e9; const loop=now=>{ this.raf=requestAnimationFrame(loop); if(now-last<29) return; last=now; this.tick(); }; this.raf=requestAnimationFrame(loop);
+    // الإطارات تنحسب على جدول ثابت (كل 33.3ms) مو من آخر إطار، عشان تطلع 30/ث فعلاً حتى على شاشات 75 أو 144 هرتز — وقياس الأداء تحت يعتمد على هذا
+    const iv=1000/30; let last=-1e9; const loop=now=>{ this.raf=requestAnimationFrame(loop); if(now-last<iv-4) return; last=now-last>iv*2?now:last+iv; this.tick(); }; this.raf=requestAnimationFrame(loop);
   }
   mat(c,o={}){ return new this.T.MeshStandardMaterial({color:c,roughness:.75,flatShading:true,...o}); }
   box(w,h,d,c,x,y,z,p){ const m=new this.T.Mesh(new this.T.BoxGeometry(w,h,d),this.mat(c)); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; (p||this.ship).add(m); return m; }
   buildShip(){
     const T=this.T, ship=this.ship=new T.Group(); this.sc.add(ship);
-    const shape=new T.Shape(); shape.moveTo(-15,-5); shape.lineTo(8,-5); shape.quadraticCurveTo(15,-4.2,17,0); shape.quadraticCurveTo(15,4.2,8,5); shape.lineTo(-15,5); shape.lineTo(-15,-5);
+    const shape=new T.Shape(); shape.moveTo(-15,-5*BW); shape.lineTo(8,-5*BW); shape.quadraticCurveTo(15,-4.2*BW,17,0); shape.quadraticCurveTo(15,4.2*BW,8,5*BW); shape.lineTo(-15,5*BW); shape.lineTo(-15,-5*BW);
     const ext=(d,c,y,s=1,mat)=>{ const g=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}); g.rotateX(-Math.PI/2); const m=new T.Mesh(g,mat||this.mat(c)); m.scale.set(s,1,s); m.position.y=y; m.castShadow=m.receiveShadow=true; ship.add(m); return m; };
     ext(2.4,'#f1e2b6',-1);
     ext(.35,'#2aa8a6',.55,1.012);
     const plank=this.tex(512,512,(g,w,h)=>{ g.fillStyle='#efd9a4'; g.fillRect(0,0,w,h); g.strokeStyle='rgba(150,105,55,.45)'; g.lineWidth=3; for(let y=0;y<h;y+=32){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); } for(let i=0;i<40;i++){ const y=Math.floor(Math.random()*16)*32, x=Math.random()*w; g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+32); g.stroke(); } });
     plank.wrapS=plank.wrapT=T.RepeatWrapping; plank.repeat.set(.12,.12);
     ext(.1,'#fff',1.4,.97,new T.MeshStandardMaterial({map:plank,roughness:.85}));
-    for(const z of [-4.75,4.75]){ this.box(23.5,.28,.32,'#b8693a',-3,2.65,z); for(let x=-14.5;x<=8.5;x+=2.1) this.box(.26,1.15,.26,'#f3ead2',x,2.05,z); this.box(23.5,.12,.2,'#f3ead2',-3,1.95,z); }
-    this.box(.32,.28,9.5,'#b8693a',-14.75,2.65,0);
+    // الدرابزين: الجهة البعيدة كاملة، وجهة لوح السقوط (z موجب) نصها بس من جهة الكابينة، فالجهة القريبة من اللوح مفتوحة
+    for(const [z,len] of [[-4.75*BW,23.5],[4.75*BW,11.75]]){ const x0=-14.75, cx=x0+len/2; this.box(len,.28,.32,'#b8693a',cx,2.65,z); for(let x=-14.5;x<=x0+len-.25;x+=2.1) this.box(.26,1.15,.26,'#f3ead2',x,2.05,z); this.box(len,.12,.2,'#f3ead2',cx,1.95,z); }
+    this.box(.32,.28,9.5*BW,'#b8693a',-14.75,2.65,0);
     // cabin
-    this.box(6,2.6,8,'#eef0ea',-10.5,2.8,0); this.box(6.8,.45,8.8,'#2aa8a6',-10.5,4.32,0);
+    this.box(6,2.6,8*BW,'#eef0ea',-10.5,2.8,0); this.box(6.8,.45,8.8*BW,'#2aa8a6',-10.5,4.32,0);
     for(const z of [-2.2,.2]) this.box(.1,.9,1.3,'#1f7f86',-7.47,3.1,z); this.box(.1,1.8,1.4,'#8f6329',-7.47,2.4,2.6);
     for(let i=0;i<4;i++) this.box(1.6,.22,2.4,'#d9b67a',-6.6+i*.0,1.6+i*.0,0).visible=false;
     // stairs
@@ -58,12 +70,10 @@ class Ship3D extends HTMLElement {
     const sg=new T.PlaneGeometry(8.4,9,16,8), pa=sg.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i); pa.setZ(i,Math.cos(x/8.4*Math.PI)*1.2*(1-Math.abs(y)/12)); } sg.computeVertexNormals();
     const sail=this.sail=new T.Mesh(sg,new T.MeshStandardMaterial({map:stripes,side:T.DoubleSide,roughness:.9})); sail.position.set(1.3,9.3,0); sail.castShadow=true; ship.add(sail);
     const flag=new T.Mesh(new T.PlaneGeometry(1.8,1),new T.MeshStandardMaterial({color:'#14b8a6',side:T.DoubleSide})); flag.position.set(-2.1,16.1,0); ship.add(flag); this.flag=flag;
-    // barrel, ring, plank
-    const bar=new T.Mesh(new T.CylinderGeometry(1,1.1,1.8,12),this.mat('#c98a48')); bar.position.set(11,2.35,1.5); bar.castShadow=true; ship.add(bar);
-    for(const y of [1.85,2.85]){ const b=new T.Mesh(new T.TorusGeometry(1.06,.07,6,16),this.mat('#2a6f74')); b.rotation.x=Math.PI/2; b.position.set(11,y,1.5); ship.add(b); }
-    const ring=new T.Mesh(new T.TorusGeometry(.8,.28,10,20),this.mat('#f2876a')); ring.position.set(-13,2.4,4.95); ship.add(ring);
-    this.box(1.3,.18,4,'#b07a45',4,1.6,6.6); for(const x of [3.4,4.6]) this.box(.18,.7,.18,'#f3ead2',x,1.95,4.9);
-    this.plankEnd=new T.Vector3(6,2.55,12.45);
+    // ring, plank
+    const ring=new T.Mesh(new T.TorusGeometry(.8,.28,10,20),this.mat('#f2876a')); ring.position.set(-13,2.4,4.95*BW); ship.add(ring);
+    this.box(1.3,.18,4,'#b07a45',4,1.6,4.6*BW+2); for(const x of [3.4,4.6]) this.box(.18,.7,.18,'#f3ead2',x,1.95,4.9*BW);
+    this.plankEnd=new T.Vector3(6,2.55,(4.6*BW+3.7)*1.5);
     this.sk=1.5; ship.scale.setScalar(1.5); const crew=this.crew=new T.Group(); crew.scale.setScalar(1/1.5); ship.add(crew);
     // focus ring
     const fr=this.focusRing=new T.Mesh(new T.RingGeometry(.9,1.15,32),new T.MeshBasicMaterial({color:'#fde68a',transparent:true,opacity:.9,side:T.DoubleSide})); fr.rotation.x=-Math.PI/2; fr.visible=false; this.crew.add(fr);
@@ -115,20 +125,25 @@ class Ship3D extends HTMLElement {
   loadVrm(){ if(this.vrmP||this.V) return; const base=document.baseURI;
     this.vrmP=Promise.all([import(new URL('../../js/agp-vrm-characters.js',base).href),import(new URL('../birthday-party/rig3d.js',base).href)]).then(([V,R])=>{
       R.loadClips(new URL('../birthday-party/anims/',base).href).catch(()=>{});
-      return V.loadModels().then(M=>{ if(!M) throw new Error('vrm models'); this.V={make:V.makeVrmRig,M}; this.vrmP=null; if(this.T) this.sync(); }); })
+      return V.loadModels().then(M=>{ if(!M) throw new Error('vrm models'); this.V={make:V.makeVrmRig,M,size:V.CHAR_SIZE||1}; this.vrmP=null; if(this.T) this.sync(); }); })
       .catch(()=>{ this.vrmP=null; setTimeout(()=>{ if(this.isConnected) this.loadVrm(); },5000); }); }
   // الجسم المرسوم يختفي (الاسم والطوق يبقون) والموديل ياخذ مكانه بنفس طول شخصيات السفينة
   attachVrm(G,kind,d){ const U=G.userData, keep=new Set([U.sp,U.buoy]); G.children.forEach(o=>{ if(!keep.has(o)) o.visible=false; });
-    let h=0; const id=String(d.id); for(let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0;
-    const rig=this.V.make(this.V.M[kind],{n:Math.abs(h)}); rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
+    // n من اسم اللاعب (مو رقمه بالمباراة) عشان اللي ما خصّص شكله ياخذ نفس الشكل العشوائي باللوبي والمباراة وكل مرة يلعب
+    let h=0; const id=String(d.name||d.id); for(let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0;
+    // شكل اللاعب من البروفايل (characterLook)، وإلا شكل عشوائي ثابت. lite (مثلثات أقل) مع العدد الكبير أو الرسومات المنخفضة
+    const rig=this.V.make(this.V.M[kind],{n:Math.abs(h),look:d.vrmLook||null,lite:this.gfx===0||(this.data.players||[]).length>16});
+    rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
+    // الشخصية أكبر بنسبة CHAR_SIZE: الاسم والطوق (حول الخصر) يرتفعون معها
+    const cs=this.V.size; U.buoyY=cs; U.sp.position.y=3.4*cs;
     rig.root.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); G.add(rig.root); U.rig=rig; U.vrmAnim=-1; }
   dropFig(f){ this.crew.remove(f.g); const r=f.g.userData.rig; if(r) r.dispose(); }
-  slots(n){ const sk=this.sk, cols=Math.max(2,Math.ceil(Math.sqrt(n*2.4))), rows=Math.ceil(n/cols), out=[]; const sx=Math.min(2.67,17/Math.max(1,cols-1)), sz=rows>1?Math.min(2.4,7.3/(rows-1)):0;
+  slots(n){ const sk=this.sk, cols=Math.max(2,Math.ceil(Math.sqrt(n*2.4/BW))), rows=Math.ceil(n/cols), out=[]; const sx=Math.min(2.67,17/Math.max(1,cols-1)), sz=rows>1?Math.min(2.4,7.3*BW/(rows-1)):0;
     for(let i=0;i<n;i++){ const r=Math.floor(i/cols), c=i%cols, inRow=Math.min(cols,n-r*cols); out.push(new this.T.Vector3((3.3+(c-(inRow-1)/2)*sx+(r%2?sx/2:0))*sk,1.5*sk,(r-(rows-1)/2)*sz*sk)); } return out; }
   // نمط المواجهة: مكان الثنائي جنب بعض بمقدمة السطح (الأول يمين الشاشة والثاني يساره)
-  duelSpot(i){ const sk=this.sk; return new this.T.Vector3(3.3*sk+(i?-1.1:1.1),1.5*sk,3.3*sk); }
+  duelSpot(i){ const sk=this.sk; return new this.T.Vector3(3.3*sk+(i?-1.1:1.1),1.5*sk,3.3*BW*sk); }
   sync(){ const ps=this.data.players||[], keep=new Set(ps.map(p=>p.id)), D=Array.isArray(this.data.duel)?this.data.duel:null;
-    const sk=+Math.min(3.4,1.5*Math.max(1,Math.sqrt(ps.length/12))).toFixed(2); if(sk!==this.sk){ this.sk=sk; this.ship.scale.setScalar(sk); this.crew.scale.setScalar(1/sk); this.plankEnd.set(4*sk,1.7*sk,8.3*sk); }
+    const sk=+Math.min(3.4,1.5*Math.max(1,Math.sqrt(ps.length/12))).toFixed(2); if(sk!==this.sk){ this.sk=sk; this.ship.scale.setScalar(sk); this.crew.scale.setScalar(1/sk); this.plankEnd.set(4*sk,1.7*sk,(4.6*BW+3.7)*sk); }
     const sl=this.slots(ps.length);
     for(const [id,f] of this.figs) if(!keep.has(id)){ this.dropFig(f); this.figs.delete(id); }
     if(ps.some(p=>p.vrm)) this.loadVrm();
@@ -139,13 +154,33 @@ class Ship3D extends HTMLElement {
       if(p.fall&&f.fallT==null){ f.fallT=0; f.from=f.g.position.clone(); f.splashed=false; } if(!p.fall&&!p.out){ if(f.fallT!=null) f.g.position.copy(f.target); f.fallT=null; f.g.visible=true; f.g.rotation.set(0,0,0); } if(p.out&&!p.fall){ f.fallT=null; f.g.visible=false; }
       // ring: يطلع الطوق بقفزة (ringIn) ويختفي بانكماش (ringOut) — الحركة في tick()
       if(!!p.ring!==!!f.ring){ f.ring=!!p.ring; f.ringT=born?1:0; } f.out=p.out; if(p.out&&!p.fall) f.g.visible=false; }); }
-  // وضع الأداء: لو متوسط الإطارات نزل تحت 22/ث (والهدف 30) (بعد أول 3 ث) تنطفي الظلال، وتنضاف ship-lite للصفحة (تشيل التغبيش بالـ CSS)
-  perf(raw){ if(this.lite||raw>.5) return; const p=this.pf||(this.pf={n:0,s:0,w:0}); p.w+=raw; if(p.w<3) return; p.n++; p.s+=raw;
-    if(p.s>=2){ const fps=p.n/p.s; p.n=0; p.s=0; if(fps<22) this.goLite(); } }
-  goLite(){ this.lite=true; this.sun.castShadow=false; this.r.shadowMap.enabled=false; this.r.setPixelRatio(.75); this.r.setSize(this.clientWidth||1,this.clientHeight||1,false); this.sc.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.needsUpdate=true; }); });
-    try{ document.documentElement.classList.add('ship-lite'); }catch(e){} }
+  // أول تخمين لمستوى الرسومات من الجهاز نفسه: كرت شاشة برمجي أو جهاز ضعيف جداً = منخفضة،
+  // كمبيوتر بكرت شاشة منفصل (NVIDIA / Radeon / Apple M / Intel Arc) ومعالج 8 أنوية وذاكرة 8 جيجا = قوية، والباقي متوازنة
+  guessGfx(r){ try{ const gl=r.getContext(), e=gl.getExtension('WEBGL_debug_renderer_info'), g=String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'').toLowerCase();
+      const c=navigator.hardwareConcurrency||4, m=navigator.deviceMemory||8, mob=/android|iphone|ipad|mobile/i.test(navigator.userAgent);
+      if(/swiftshader|llvmpipe|software|basic render/.test(g)||c<=2||m<=2) return 0;
+      if(!mob&&c>=8&&m>=8&&/nvidia|geforce|rtx|gtx|radeon|rx ?\d|apple m\d|intel.*arc/.test(g)) return 2;
+      return 1; }catch(e){ return 1; } }
+  // تطبيق مستوى الرسومات (يتغير وقت اللعب بدون ما يعيد بناء المشهد). منخفضة تضيف ship-lite للصفحة (تشيل التغبيش بالـ CSS)
+  setGfx(i){ const G=GFX[i], r=this.r, sun=this.sun, shOn=!!G.sh, flip=shOn!==r.shadowMap.enabled; this.gfx=i; this.dataset.gfx=G.name;
+    r.setPixelRatio(G.pr<1?G.pr:Math.min(devicePixelRatio||1,G.pr));
+    r.shadowMap.enabled=sun.castShadow=shOn;
+    if(shOn&&sun.shadow.mapSize.x!==G.sh){ if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } sun.shadow.mapSize.set(G.sh,G.sh); }
+    r.setSize(this.clientWidth||1,this.clientHeight||1,false);
+    if(flip) this.sc.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.needsUpdate=true; }); });
+    try{ document.documentElement.classList.toggle('ship-lite',i===0); }catch(e){} }
+  // مراقبة الأداء وقت اللعب (الهدف 30 إطار/ث): كل ثانيتين نحسب المتوسط (بعد أول 3 ث من البداية أو من آخر تغيير).
+  // · تحت 24 مرتين ورا بعض، أو تحت 18 مرة وحدة = ينزل مستوى، وما يرجع له مرة ثانية بنفس الجلسة (عشان ما يتذبذب)
+  // · ثابت على 27+ لمدة 20 ثانية = يجرب يطلع مستوى (لين أعلى مستوى ما نزل منه)
+  // المستوى ينحفظ بالجهاز. والتبويب المخفي (raw كبير) ما ينحسب
+  perf(raw){ const p=this.pf||(this.pf={n:0,s:0,w:0,bad:0,good:0}); if(raw>.5){ p.n=p.s=0; return; }
+    p.w+=raw; if(p.w<3) return; p.n++; p.s+=raw; if(p.s<2) return;
+    const fps=p.n/p.s; p.n=p.s=0;
+    const move=i=>{ this.setGfx(i); p.w=0; p.bad=p.good=0; try{ localStorage.setItem(GFX_KEY,String(i)); }catch(e){} };
+    if(fps<24){ p.good=0; p.bad++; if((fps<18||p.bad>=2)&&this.gfx>0){ this.ceil=this.gfx-1; move(this.gfx-1); } }
+    else { p.bad=0; if(fps>=27){ p.good++; if(p.good>=10&&this.gfx<this.ceil) move(this.gfx+1); } else p.good=0; } }
   tick(){ const T=this.T, raw=this.clock.getDelta(), dt=Math.min(raw,.05), t=this.clock.elapsedTime, d=this.data;
-    const a=this.seaG.attributes.position.array, b=this.seaBase; for(let i=0;i<a.length;i+=3){ const x=b[i], z=b[i+2]; a[i+1]=Math.sin(x*.07+t*1.3)*.75+Math.cos(z*.09+t*1.05)*.55+Math.sin((x-z)*.16+t*2.1)*.25+Math.sin((x+z)*.33+t*2.9)*.1; } this.seaG.attributes.position.needsUpdate=true; this.perf(raw);
+    if(GFX[this.gfx].sea<2||(this.seaN=(this.seaN||0)+1)%2){ const a=this.seaG.attributes.position.array, b=this.seaBase; for(let i=0;i<a.length;i+=3){ const x=b[i], z=b[i+2]; a[i+1]=Math.sin(x*.07+t*1.3)*.75+Math.cos(z*.09+t*1.05)*.55+Math.sin((x-z)*.16+t*2.1)*.25+Math.sin((x+z)*.33+t*2.9)*.1; } this.seaG.attributes.position.needsUpdate=true; } this.perf(raw);
     this.spark.material.map.offset.set(t*.012+Math.sin(t*.5)*.01,t*.018); this.spark.position.y=.55+Math.sin(t*1.2)*.12;
     this.ship.position.y=Math.sin(t*.8)*.14; this.ship.rotation.z=Math.sin(t*.6)*.008; this.ship.rotation.x=Math.cos(t*.5)*.01; this.flag.rotation.y=Math.sin(t*3)*.3;
     // names:false (شاشة المباراة) = بدون أسماء فوق اللاعبين
@@ -155,12 +190,12 @@ class Ship3D extends HTMLElement {
       if(f.ringT!=null){ f.ringT=Math.min(1,f.ringT+dt/(f.ring?.6:.35)); const k=f.ringT;
         B.scale.setScalar(f.ring?Math.max(.001,1+Math.sin(k*Math.PI)*.45*(1-k)+(1-Math.pow(1-k,3))-1):Math.max(.001,1-k)); B.visible=true;
         if(k>=1){ f.ringT=null; B.visible=f.ring; B.scale.setScalar(1); } }
-      U.spin.rotation.z+=dt*.8; B.position.y=1+Math.sin(t*2.4+f.ph)*.05; B.rotation.z=Math.sin(t*1.7+f.ph)*.06;
+      U.spin.rotation.z+=dt*.8; B.position.y=(U.buoyY||1)+Math.sin(t*2.4+f.ph)*.05; B.rotation.z=Math.sin(t*1.7+f.ph)*.06;
       U.glow.material.opacity=.22+Math.sin(t*4+f.ph)*.14; const gs=1+Math.sin(t*4+f.ph)*.05; U.glow.scale.set(gs,gs,gs);
       U.stars.forEach((st,i)=>{ const a=t*1.6+i*Math.PI*2/3+f.ph; st.position.set(Math.cos(a)*.95,Math.sin(t*2.2+i*2)*.35,Math.sin(a)*.95); st.material.opacity=.55+Math.sin(t*6+i*2)*.45; st.scale.setScalar(.3+Math.sin(t*5+i)*.08); }); }
     let fallF=null, focusF=d.focus!=null?this.figs.get(d.focus):null; const duelOn=Array.isArray(d.duel);
     for(const [id,f] of this.figs){ const U=f.g.userData, ph=t*2+f.ph;
-      if(f.fallT!=null){ f.fallT+=dt; const k=f.fallT, s=new T.Vector3(4*this.sk,1.5*this.sk,4.3*this.sk), e=this.plankEnd; if(k<3.4) fallF=f;
+      if(f.fallT!=null){ f.fallT+=dt; const k=f.fallT, s=new T.Vector3(4*this.sk,1.5*this.sk,4.3*BW*this.sk), e=this.plankEnd; if(k<3.4) fallF=f;
         if(k<.8){ f.g.position.lerpVectors(f.from,s,k/.8); f.g.rotation.y=Math.atan2(s.x-f.from.x,s.z-f.from.z)||0; U.legs[0].rotation.x=Math.sin(k*18)*.6; U.legs[1].rotation.x=-Math.sin(k*18)*.6; }
         else if(k<1.4){ f.g.position.lerpVectors(s,new T.Vector3(e.x,1.6*this.sk,e.z),(k-.8)/.6); f.g.rotation.y=0; U.legs[0].rotation.x=Math.sin(k*14)*.4; U.legs[1].rotation.x=-Math.sin(k*14)*.4; U.arms[0].rotation.z=-1.2; U.arms[1].rotation.z=1.2; }
         else { const q=Math.min(1,(k-1.4)/.7); f.g.position.set(e.x,1.6*this.sk+Math.sin(q*Math.PI*.5)*1.2-q*q*(1.6*this.sk+3),e.z+q*3.9); f.g.rotation.x=q*1.4; U.arms[0].rotation.z=-2.6; U.arms[1].rotation.z=2.6;

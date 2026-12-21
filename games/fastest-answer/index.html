@@ -222,8 +222,9 @@ const SETTINGS = [
   ]},
   { title:'الدخول', rows:[
     { type:'text', key:'keywordS', label:'كلمة الدخول', placeholder:'مثلاً: دخول', default:'', only:'solo' },
-    { type:'number', key:'maxPlayers', label:'عدد اللاعبين لكل فريق', soloLabel:'عدد اللاعبين', min:1, max:200, step:1, default:20 },
-    { type:'choice', key:'who',        label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 }
+    { type:'number', key:'maxPlayers', label:'عدد اللاعبين لكل فريق', soloLabel:'عدد اللاعبين', min:1, max:200, step:1, default:100 },
+    { type:'choice', key:'who',        label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 },
+    { type:'toggle', key:'lockTeams',  label:'منع التنقل بين الفرق', default:false, only:'teams' }
   ]},
   { title:'المباراة', rows:[
     { type:'number', key:'target', label:'نقاط الفوز', min:1, max:99, step:1, default:15 },
@@ -239,7 +240,15 @@ const SHARED = AGPSharedPrefs.bind({keyword:'keywordS',team1Name:'team1',team1Ke
 
 class Component extends DCLogic {
   state = { liveOpen:false, plat:0, handle:'', values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!FA.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null, step:'settings', cats:CATS.map((_,k)=>k), fontTick:0 };
-  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'fastest-answer'});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc){ const onCats=()=>this.state.step==='cats';
+    // «ابدأ» ينقل لخطوة الفئات بنفس الصفحة: نعطي الجوال أوامرها (اختيار الفئات، افتح اللوبي، رجوع)
+    _rc.templateSettings(this,SETTINGS,{game:'fastest-answer',when:()=>!onCats(),startLabel:'ابدأ — اختيار الفئات',commands:[
+      {names:['الفئات','فئه'],args:'<اسم الفئة>',desc:'فئات الأسئلة',label:'فئات الأسئلة',section:'الفئات',when:onCats,ui:{type:'multi',options:CATS,get:()=>this.state.cats},
+        run:a=>{ const k=_rc.matchOption(CATS,a); if(k<0) return {ok:false,msg:'الفئات: '+CATS.join(' / ')}; const on=this.state.cats.includes(k), err=_rc.captureToast(this,()=>this.toggleCat(k)); return err?{ok:false,msg:err}:CATS[k]+': '+(on?'شلتها':'أضفتها'); }},
+      {names:['افتح اللوبي','اللوبي'],label:'افتح اللوبي',desc:'بالفئات المختارة',tone:'primary',icon:'▶',when:onCats,
+        run:()=>{ const err=_rc.captureToast(this,()=>this.renderVals().enterLobby()); return err?{ok:false,msg:err}:'تم — جارٍ فتح اللوبي'; }},
+      {names:['رجوع','الاعدادات'],label:'رجوع للإعدادات',icon:'↩',when:onCats,run:()=>{ this.setState({step:'settings'}); return 'رجوع للإعدادات'; }}
+    ]}); }  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     document.fonts?.ready?.then(()=>{ this._catW=null; this.setState(s=>({fontTick:s.fontTick+1})); });
     // البث انتهى (js/agp-live-watch.js) → حالة الاتصال تتحدث فوراً
     this.onLiveChange=()=>this.setState({live:!!FA.getSavedConnection()}); addEventListener('agp:stream-ended',this.onLiveChange); addEventListener('agp:stream-connected',this.onLiveChange); }

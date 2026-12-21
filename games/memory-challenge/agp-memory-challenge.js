@@ -1997,6 +1997,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function beginMatch() {
         ensureStage();
         _matchActive = true;
+        _everStarted = true;
         _phase = 'idle';
         _matchDifficulty = difficulty();
         _matchAccept = acceptCount();
@@ -2008,6 +2009,71 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         _cells = [];
         buildGrid();
         renderAll();
+    }
+
+    /* ======================================================================
+     *  9-b) Remote control (js/agp-remote-control.js): the match screen on
+     *       the controller's phone (grid, question, results) + buttons +
+     *       in-match settings.
+     * ==================================================================== */
+    var _rc = null, _everStarted = false;
+    function attachRemote() {
+        var RC = AGP.remoteControl;
+        if (!RC || !RC.shellAttach || _rc) return;
+        var imgOf = function (p) { var a = p && (p.avatarUrl || p.avatar) || ''; return /^https?:/.test(a) && a.length < 400 ? a : ''; };
+        var bad = function (m) { return { ok: false, msg: m }; };
+        var primaryLabel = function () {
+            if (_phase === 'idle') return 'ابدأ الجولة الأولى';
+            if (_phase === 'memorize') return 'غطِّ المربعات الحين';
+            if (_phase === 'question') return 'إنهاء وقت الإجابة';
+            if (_phase === 'reveal') return _result && _result.final ? 'عرض الفائز' : 'ابدأ الجولة التالية';
+            return '';
+        };
+        var canPrimary = function () { return _matchActive && _phase !== 'over' && !(_phase === 'question' && !_questionReady); };
+        _rc = RC.shellAttach({
+            game: GAME_ID,
+            board: function () {
+                if (!_everStarted) return null;
+                var res = _result, cover = null, main = null, emoji = (_cells[_target] || {}).e || '';
+                if (_phase === 'over') { var top = _podium[0], sec = _podium[1];
+                    cover = { icon: '🏆', title: top ? 'فاز ' + playerLabel(top) + ' · ' + scoreOf(top) + ' نقطة' : 'انتهت بدون فائز', sub: sec ? 'الثاني: ' + playerLabel(sec) + ' · ' + scoreOf(sec) : '', big: true };
+                    main = { cmd: 'نفس اللاعبين', label: 'إعادة بنفس اللاعبين', icon: 'again' }; }
+                else if (_matchActive) main = { cmd: 'التالي', label: primaryLabel(), icon: 'play', disabled: !canPrimary() };
+                var answered = Object.keys(_answers).length;
+                var head = _phase === 'memorize' ? '👀 احفظ مكان كل إيموجي' : _phase === 'question' ? (_questionReady ? _q[0] + ' ' + emoji + ' ' + _q[1] + ' · جاوب ' + answered + ' من ' + _alive.length : 'الصناديق تتقفل...')
+                    : _phase === 'reveal' && res ? 'الجواب الصحيح ' + res.correct + ' · ' + (res.scorers.length ? '✓ ' + res.scorers.map(function (x) { return playerLabel(x.player) + ' +' + x.points; }).join('، ') : 'ما أحد جاوب صح') : _phase === 'idle' ? 'جاهزين؟ اضغط ابدأ' : '';
+                var showE = _phase === 'memorize' || _phase === 'reveal';
+                return {
+                    kind: 'memory',
+                    phaseName: _phase === 'over' ? 'انتهت' : _round ? 'الجولة ' + _round + ' من ' + MAX_ROUNDS : 'جاهزين',
+                    chip: _phase === 'memorize' || _phase === 'question' ? 'live' : _phase === 'over' ? 'over' : '',
+                    timer: _phase === 'memorize' || _phase === 'question' ? { left: _t * 1000, total: _tMax * 1000 } : null,
+                    players: standings().map(function (p) { return { n: playerLabel(p), img: imgOf(p), badge: scoreOf(p), busy: _phase === 'question' && _answers[p.id] != null ? 1 : null }; })
+                        .concat(_eliminated.map(function (e) { return { n: playerLabel(e.player), out: true, badge: '' }; })),
+                    events: _outLog.slice(0, 20).map(function (n) { return { k: 'fail', t: 'أُقصي ' + n }; }),
+                    cover: cover, main: main, exit: null,
+                    data: { head: head, cols: _cols, target: _phase === 'reveal' && res ? res.correct : null, counts: _phase === 'reveal' && res ? res.counts : null,
+                        cells: _cells.map(function (c) { return { n: c.n, e: showE || (_phase === 'reveal' && res && c.n === res.correct) ? c.e : '' }; }) }
+                };
+            },
+            commands: [
+                { names: ['التالي', 'ابدأ'], get label() { return primaryLabel() || 'التالي'; }, tone: 'primary', when: canPrimary,
+                    run: function () { if (!canPrimary()) return bad(_phase === 'question' ? 'انتظر لين تتقفل الصناديق' : 'ما فيه مباراة شغالة'); var l = primaryLabel(); primary(); return l; } },
+                { names: ['النتيجة'], label: 'عرض نافذة النتيجة', when: function () { return _phase === 'reveal' && !_elimOpen; },
+                    run: function () { openElim(); return 'نافذة النتيجة مفتوحة'; } },
+                { names: ['اقصاء', 'حذف'], args: '<اسم اللاعب>', label: 'إقصاء لاعب', tone: 'danger', when: function () { return _matchActive && _alive.length > 0; },
+                    pick: function () { return _alive.map(playerLabel); },
+                    run: function (arg) { var k = RC.matchOption(_alive.map(playerLabel), arg); if (k < 0) return bad('ما لقيت لاعب بهذا الاسم'); var p = _alive[k]; manuallyEliminatePlayer(p.id); return 'تم إقصاء ' + playerLabel(p); } },
+                { names: ['ارجاع', 'إرجاع'], args: '<اسم اللاعب>', label: 'إرجاع لاعب', when: function () { return _matchActive && _eliminated.length > 0; },
+                    pick: function () { return _eliminated.map(function (e) { return playerLabel(e.player); }); },
+                    run: function (arg) { var names = _eliminated.map(function (e) { return playerLabel(e.player); }), k = RC.matchOption(names, arg); if (k < 0) return bad('ما لقيت لاعب مُقصى بهذا الاسم');
+                        manuallyRevivePlayer(_eliminated[k].player.id); return 'رجع ' + names[k]; } },
+                { names: ['نفس اللاعبين', 'اعادة'], label: 'إعادة بنفس اللاعبين', when: function () { return _phase === 'over'; },
+                    run: function () { if (_phase !== 'over') return bad('متاح بعد نهاية المباراة'); handleReplaySamePlayers(); return 'مباراة جديدة بنفس اللاعبين'; } },
+                { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة (اللوبي)', tone: 'primary', confirm: 'ترجع للإعدادات واللوبي من جديد؟', when: function () { return _phase === 'over'; },
+                    run: function () { setTimeout(function () { AGP.gameManager.resetSession(); window.location.reload(); }, 600); return 'رجوع للإعدادات'; } }
+            ]
+        });
     }
 
     function handleStartRound() {
@@ -2023,7 +2089,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return [
             {
                 key: 'maxPlayers', type: 'counter', label: '👥 كم الحد الأقصى لعدد اللاعبين',
-                min: 2, default: 20
+                min: 2, default: 100
             },
             {
                 key: 'followersOnly', type: 'pill-choice', label: '🔑 السماح بالدخول',
@@ -2858,6 +2924,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             settingsFields: buildSettingsFields(),
             onStartRound: handleStartRound
         });
+        attachRemote();
 
         wireSharedShellEnhancements();
     }

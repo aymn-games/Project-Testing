@@ -699,7 +699,18 @@ function setCustomId(userId, customId) {
     if (existing) return { success: false, error: 'custom_id_taken' };
 
     db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(customId, userId);
+    customIdChanged();
     return { success: true };
+}
+
+/**
+ * بعد أي تغيير للآيدي: عدّاد ألقاب التوب محفوظ بالذاكرة لين نهاية الأسبوع على
+ * الآيدي، فنصفّره عشان يتحسب من جديد على الآيدي الجديد (التصنيف المحفوظ نفسه
+ * يرجع لصاحبه بهويته الثابتة — currentCustomId بـstats/last-week-ranking-service.js).
+ * require متأخر: champions-service يحمّل هذا الملف.
+ */
+function customIdChanged() {
+    try { require('../live-cards/champions-service').clearCache(); } catch (err) { /* ما يوقف التغيير */ }
 }
 
 /**
@@ -735,12 +746,19 @@ function adminLookupUser(query, idType) {
  * @param {string} customId
  * @returns {Object|null}
  */
+/** الاسم والـID بس — لزائر ما يحق له يشوف البروفايل كامل، بدون حساب الإحصائيات والمقتنيات. */
+function getProfileIdentity(customId) {
+    customId = (customId || '').trim();
+    if (!customId) return null;
+    return db.prepare('SELECT username, custom_id FROM users WHERE custom_id = ?').get(customId) || null;
+}
+
 function getPublicProfile(customId) {
     customId = (customId || '').trim();
     if (!customId) return null;
 
     var user = db.prepare(
-        'SELECT id, username, role, is_streamer, tiktok_username, tiktok_verified, tiktok_avatar_url, tiktok_display_name, custom_id, permissions, created_at, display_name, avatar_image_base64 FROM users WHERE custom_id = ?'
+        'SELECT id, username, role, is_streamer, tiktok_username, tiktok_verified, tiktok_avatar_url, tiktok_display_name, kick_username, kick_verified, twitch_username, twitch_verified, custom_id, permissions, created_at, display_name, avatar_image_base64 FROM users WHERE custom_id = ?'
     ).get(customId);
     if (!user) return null;
 
@@ -756,6 +774,11 @@ function getPublicProfile(customId) {
         // استخراج تقريبي (meta tags) لحظة نجاح التحقق — قد ترجع null بدون أثر على صحة التحقق نفسه.
         tiktok_avatar_url: user.tiktok_verified ? (user.tiktok_avatar_url || null) : null,
         tiktok_display_name: user.tiktok_verified ? (user.tiktok_display_name || null) : null,
+        // ربط كيك وتويتش (auth/kick-oauth-service.js و twitch-oauth-service.js) — لبطاقات «ربط المنصات».
+        kick_username: user.kick_verified ? user.kick_username : null,
+        kick_verified: Boolean(user.kick_verified),
+        twitch_username: user.twitch_verified ? user.twitch_username : null,
+        twitch_verified: Boolean(user.twitch_verified),
         // اسم عرض + صورة بروفايل يعدّلهما المستخدم بنفسه — منفصلان عن
         // username (ثابت) وtiktok_display_name/tiktok_avatar_url (من تيك توك).
         display_name: user.display_name || null,
@@ -775,9 +798,12 @@ function getPublicProfile(customId) {
         points: pointsService.getUserPoints(user.id),
         frames: collectiblesService.getUserFrames(user.id),
         entrance: collectiblesService.getEntrance(user.id),
+        entrances: collectiblesService.getOwnedEntrances(user.id),
+        entranceCatalog: collectiblesService.getEntranceCatalog(),
         elimCards: collectiblesService.getElimCards(user.id),
         winCards: collectiblesService.getWinCards(user.id),
         character: collectiblesService.getCharacter(user.id),
+        characterLook: collectiblesService.getCharacterLook(user.id),   // شكل الشخصية كامل (محرر البروفايل)
         streamerLevel: streamerLevelService.getStreamerLevelInfo(user.id)
     };
 }
@@ -1062,7 +1088,7 @@ function validateSession(token) {
         db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(now() + SESSION_DURATION_MS, token);
     }
 
-    var user = db.prepare('SELECT id, username, email, role, tiktok_username, tiktok_verified, tiktok_avatar_url, tiktok_display_name, custom_id, is_streamer, permissions, welcome_completed, account_type_chosen, email_verified FROM users WHERE id = ?').get(session.user_id);
+    var user = db.prepare('SELECT id, username, email, role, tiktok_username, tiktok_verified, tiktok_avatar_url, tiktok_display_name, kick_username, kick_verified, kick_avatar_url, twitch_username, twitch_verified, twitch_avatar_url, custom_id, is_streamer, permissions, welcome_completed, account_type_chosen, email_verified FROM users WHERE id = ?').get(session.user_id);
     if (!user) return null;
 
     // شفاء ذاتي: حسابات أُنشئت قبل ميزة الـID العام (custom_id) قد لا
@@ -1074,6 +1100,10 @@ function validateSession(token) {
 
     user.is_streamer = Boolean(user.is_streamer);
     user.tiktok_verified = Boolean(user.tiktok_verified);
+    user.kick_verified = Boolean(user.kick_verified);
+    if (!user.kick_verified) { user.kick_username = null; user.kick_avatar_url = null; }
+    user.twitch_verified = Boolean(user.twitch_verified);
+    if (!user.twitch_verified) { user.twitch_username = null; user.twitch_avatar_url = null; }
     user.permissions = JSON.parse(user.permissions || '{}');
     user.welcome_completed = Boolean(user.welcome_completed);
     user.email_verified = Boolean(user.email_verified);
@@ -1327,7 +1357,7 @@ function getTopStreamersByHours(limit) {
     return rows;
 }
 
-function computeTopStreamersByHours(limit, periodStart) {
+function computeTopStreamersByHours(limit, periodStart, periodEnd) {
     // بث/مباراة بدأت قبل بداية الأسبوع وانتهت بعدها: ينحسب منها الجزء اللي
     // بعد البداية فقط. بعد التحويل: وقت المباريات فقط (راجع streamer-hours.js).
     var rows = db.prepare(
@@ -1340,7 +1370,7 @@ function computeTopStreamersByHours(limit, periodStart) {
            AND h.total_ms > 0
          ORDER BY total_ms DESC
          LIMIT @limit`
-    ).all(Object.assign({ limit: limit || 20 }, streamerHours.hoursParams(periodStart)));
+    ).all(Object.assign({ limit: limit || 20 }, streamerHours.hoursParams(periodStart, periodEnd)));
     return rows.map(function (r) {
         return {
             tiktokUsername: r.tiktokUsername,
@@ -1590,7 +1620,7 @@ function adminSetEmail(userId, email) {
 }
 
 function listAllUsersWithStats() {
-    var users = db.prepare('SELECT id, username, email, role, tiktok_username, tiktok_verified, custom_id, is_streamer, permissions, welcome_completed, account_type_chosen, bound_device_id, bound_device_ids, is_super_admin, allow_device_change, created_at, email_verified FROM users ORDER BY created_at ASC').all();
+    var users = db.prepare('SELECT id, username, email, role, tiktok_username, tiktok_verified, custom_id, is_streamer, permissions, welcome_completed, account_type_chosen, bound_device_id, bound_device_ids, is_super_admin, allow_device_change, created_at, email_verified, live_card_style, live_card_sponsor, live_card_host FROM users ORDER BY created_at ASC').all();
     return users.map(function (u) {
         // شفاء ذاتي — نفس منطق validateSession.
         if (!u.custom_id) {
@@ -1664,6 +1694,7 @@ function hasPermission(userId, permissionKey) {
 }
 
 module.exports = {
+    customIdChanged: customIdChanged,
     signup: signup,
     login: login,
     loginWithGoogle: loginWithGoogle,
@@ -1676,6 +1707,7 @@ module.exports = {
     completeWelcome: completeWelcome,
     resetWelcome: resetWelcome,
     getPublicProfile: getPublicProfile,
+    getProfileIdentity: getProfileIdentity,
     adminLookupUser: adminLookupUser,
     findVerifiedUserByTikTok: findVerifiedUserByTikTok,
     fetchPublicProfileHtml: fetchPublicProfileHtml,
@@ -1684,6 +1716,8 @@ module.exports = {
     verifyTikTokOwnership: verifyTikTokOwnership,
     startBroadcast: startBroadcast,
     getRankingPeriodStart: getRankingPeriodStart,
+    // توب الاستريمرز بالساعات لفترة محددة [periodStart, periodEnd) — لحفظ تصنيف الأسبوع الماضي.
+    computeTopStreamersByHours: computeTopStreamersByHours,
     endBroadcast: endBroadcast,
     incrementBroadcastStat: incrementBroadcastStat,
     addGiftValue: addGiftValue,

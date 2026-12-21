@@ -38,7 +38,7 @@
         steps: [10, 15, 20].indexOf(+pick('steps', 15)) >= 0 ? +pick('steps', 15) : 15,
         answerSec: [10, 15, 20, 30].indexOf(+pick('answerSec', 15)) >= 0 ? +pick('answerSec', 15) : 15,
         joinWord: String(SETUP.keyword || 'دخول').trim() || 'دخول',
-        maxPlayers: Math.max(2, Math.min(200, +SETUP.maxPlayers || 50)),
+        maxPlayers: Math.max(2, Math.min(200, +SETUP.maxPlayers || 100)),
         followersOnly: SETUP.who === 'المتابعين فقط',
         sound: SETUP.sound !== false,
         // طوق النجاة: اللي طاح يرجع للعبة إذا أرسل الهدية المحددة (عدد مرات محدود لكل لاعب)
@@ -86,15 +86,20 @@
     function show(id, on) { $(id).hidden = !on; }
     function hashOf(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
     // شخصية الأنمي لأصحاب الحسابات الموثّقة (docs/CHARACTERS.md): girl/boy، و any = وحدة ثابتة من id
-    function vrmOf(c, id) { if (c === 'girl' || c === 'boy') return c; return c === 'any' ? (hashOf(id) & 1 ? 'boy' : 'girl') : null; }
+    function vrmOf(c, id, lk) { if (lk && (lk.girl === 0 || lk.girl === 1)) return lk.girl ? 'girl' : 'boy'; if (c === 'girl' || c === 'boy') return c; return c === 'any' ? (hashOf(id) & 1 ? 'boy' : 'girl') : null; }
     function initialOf(n) { return ([].slice.call(String(n || '')).filter(function (c) { return /[^\s_\d]/.test(c); }).slice(0, 2).join('')) || '؟'; }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     // الجواب ← اللوح: 1/صح = يمين (0) · 2/خطأ = يسار (1)
+    // يقبل: 1 / 2 (عربي أو هندي، أو إيموجي 1️⃣ 2️⃣)، والرقم مكرر (11 / 222) لأن تيك توك أحياناً يمنع إرسال
+    // نفس الرسالة مرتين ورا بعض، ومع كلمة قبله («رقم 2»، «خيار 1»)، وبالحروف (واحد / اثنين)، وصح أو خطأ لأسئلة صح وخطأ.
+    var ONE = { 'واحد': 1, 'وحد': 1 }, TWO = { 'اثنين': 1, 'اثنان': 1, 'ثنين': 1, 'اثنن': 1 }, PRE = { '': 1, 'رقم': 1, 'خيار': 1, 'جواب': 1, 'اجابه': 1 };
     function laneOf(text, q) {
         var t = AB.norm(text);
-        if (t === '1') return 0;
-        if (t === '2') return 1;
+        if (ONE[t]) return 0;
+        if (TWO[t]) return 1;
+        var d = t.replace(/[^0-9]/g, ''), w = t.replace(/[0-9]/g, '');
+        if (d && PRE[w]) { if (/^1+$/.test(d)) return 0; if (/^2+$/.test(d)) return 1; }
         if (isTF(q)) { if (t === 'صح' || t === 'صحيح') return 0; if (t === 'خطا' || t === 'غلط') return 1; }
         return -1;
     }
@@ -132,7 +137,7 @@
         scene.scene = {
             names: true, quality: CFG.quality, cam: S.cam, row: S.row, finish: CFG.mode === 'steps', win: S.winners, rows: S.rows,
             players: S.players.map(function (p) {
-                return { id: p.id, name: p.name, skin: p.look.skin, hair: p.look.hair, girl: p.look.girl, outfit: p.look.outfit, pants: p.look.pants, vrm: p.vrm, row: p.row, lane: p.lane, fall: p.fall, rise: p.rise || 0 };
+                return { id: p.id, name: p.name, skin: p.look.skin, hair: p.look.hair, girl: p.look.girl, outfit: p.look.outfit, pants: p.look.pants, vrm: p.vrm, vrmLook: p.vrmLook || null, row: p.row, lane: p.lane, fall: p.fall, rise: p.rise || 0 };
             })
         };
     }
@@ -176,7 +181,7 @@
     // ---------- اللاعبين ----------
     function makePlayer(name) {
         var p = reg.player(name);
-        return { id: p.id, name: name, look: LOOKS[hashOf(p.id) % LOOKS.length], vrm: vrmOf(p.character, p.id), row: -1, lane: 0, alive: true, fall: false, ans: -1 };
+        return { id: p.id, name: name, look: LOOKS[hashOf(p.id) % LOOKS.length], vrm: vrmOf(p.character, p.id, p.characterLook), vrmLook: p.characterLook || null, row: -1, lane: 0, alive: true, fall: false, ans: -1 };
     }
     // دخول أثناء المباراة (الدخول التلقائي): يوقف مع الناجين على آخر لوح سليم
     function joinMidMatch(name) {
@@ -205,7 +210,7 @@
         clearAll();
         S.players = names.map(makePlayer); participants = {};
         S.players.forEach(function (p) { participants[p.name] = true; try { AGP.winCard && AGP.winCard.preloadFor(reg.player(p.name)); } catch (e) {} });
-        S.qs = []; S.rows = []; S.row = 0; S.winners = []; S.broke = false; S.pts = {}; S.ptsState = 'idle'; S.reported = false; S.supUsed = {}; S.reviveQ = [];
+        S.qs = []; S.rows = []; S.row = 0; S.winners = []; S.broke = false; S.pts = {}; S.ptsState = 'idle'; S.reported = false; S.lastOne = false; S.supUsed = {}; S.reviveQ = [];
         S.cam = 'overview'; S.phase = 'intro';
         ensureRows(CFG.mode === 'steps' ? CFG.steps : 6);
         $('win').hidden = true;
@@ -269,7 +274,8 @@
     function next() {
         var left = alive();
         if (!left.length) return finish([]);
-        if (CFG.mode === 'last' && left.length === 1) return finish(left);
+        // آخر ناجي يفوز فورًا بالوضعين — حتى لو باقي خطوات للنهاية (مباراة بدأت بلاعب واحد تكمل للنهاية)
+        if (left.length === 1 && (CFG.mode === 'last' || S.players.length > 1)) { S.lastOne = true; return finish(left); }
         S.row++;
         if (CFG.mode === 'steps' && S.row >= CFG.steps) { left.forEach(function (p) { p.row = CFG.steps; p.lane = 0; }); pushScene(); return later(function () { finish(left); }, 1300); }
         ask();
@@ -311,7 +317,7 @@
     function renderWin() {
         var ws = S.players.filter(function (p) { return S.winners.indexOf(p.id) >= 0; }), n = ws.length, total = Object.keys(participants).length;
         $('winH').textContent = n ? (n === 1 ? '🏆 الفائز في لعبة "الهاوية"' : '🏆 الفائزين في لعبة "الهاوية"') : '💀 سقط الجميع في الهاوية';
-        $('winSub').textContent = n ? (n === 1 ? (CFG.mode === 'last' ? 'آخر ناجي من ' + total + ' لاعب' : 'وصل خط النجاة من ' + total + ' لاعب') : 'وصلوا خط النجاة ' + n + ' من ' + total + ' لاعب') : 'ما أحد نجا هالمرة — جربوا مرة ثانية';
+        $('winSub').textContent = n ? (n === 1 ? (CFG.mode === 'last' || S.lastOne ? 'آخر ناجي من ' + total + ' لاعب' : 'وصل خط النجاة من ' + total + ' لاعب') : 'وصلوا خط النجاة ' + n + ' من ' + total + ' لاعب') : 'ما أحد نجا هالمرة — جربوا مرة ثانية';
         // كل ما زاد عدد الفائزين تصغر البطاقات (بدون أي تطاير)
         var k = n <= 1 ? 1 : n <= 3 ? .85 : n <= 6 ? .7 : n <= 12 ? .58 : .5, MAX = 24;
         $('winCards').innerHTML = ws.slice(0, MAX).map(function (p, i) {
@@ -358,7 +364,10 @@
         AB.connect();
         AB.onComment(function (c) {
             var name = reg.nameFor(c);
-            if (AB.norm(c.text) === AB.norm(CFG.joinWord)) {
+            // كلمة الدخول تنحسب دخول بس للي مو داخل المباراة. اللي داخلها رسالته جواب دائماً،
+            // حتى لو كلمة الدخول نفسها «1» أو «2» (كانت تنبلع كمحاولة دخول وما ينحسب الجواب).
+            var inGame = S.players.some(function (p) { return p.name === name; });
+            if (!inGame && AB.norm(c.text) === AB.norm(CFG.joinWord)) {
                 if ($('bAuto').getAttribute('aria-checked') !== 'true') return;
                 if (CFG.followersOnly && !c.isFollower) return;
                 return joinMidMatch(name);
@@ -456,6 +465,54 @@
         answer(name, text); return me.ans >= 0 ? 'اخترت ' + (me.ans + 1) : 'اكتب 1 أو 2';
     }
     AGP.abyssGame = { state: S, cfg: CFG, start: start, pause: function () { clearInterval(timer); }, reveal: function () { clearInterval(timer); reveal(); }, answer: answer, render: render, push: pushScene, renderWin: renderWin, newDemo: newDemo, demoChat: demoChat, go: go, revive: requestRevive, setAcc: function (v) { DEMO_ACC = Math.max(.05, Math.min(1, +v || DEMO_ACC)); } };
+
+    // ---------- التحكم عن بعد (js/agp-remote-control.js): الجسر والسؤال بالجوال + أزرار كل مرحلة + نفس إعدادات المباراة ----------
+    (function attachRemote() {
+        var RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
+        var SECS = [10, 15, 20, 30], GFX = ['high', 'mid', 'low'], GFX_N = ['عالية', 'متوازنة', 'ضعيفة'];
+        var autoOn = function () { return $('bAuto').getAttribute('aria-checked') === 'true'; };
+        var settings = RC.matchSettings([
+            { key: 'answerSec', type: 'choice', label: 'وقت الإجابة (ثانية)', options: SECS.map(String), section: 'إعدادات المباراة', note: 'من السؤال الجاي' },
+            { key: 'quality', type: 'choice', label: 'جودة الرسومات', options: GFX_N, section: 'إعدادات المباراة' },
+            { key: 'sound', type: 'toggle', label: 'الأصوات', section: 'إعدادات المباراة' },
+            { key: 'auto', type: 'toggle', label: 'الدخول التلقائي', section: 'إعدادات المباراة', hint: 'أي لاعب يكتب كلمة الدخول بالشات يدخل' }
+        ], {
+            get: function (k) { return k === 'answerSec' ? SECS.indexOf(CFG.answerSec) : k === 'quality' ? GFX.indexOf(CFG.quality) : k === 'auto' ? autoOn() : CFG[k]; },
+            set: function (k, v) {
+                if (k === 'answerSec') CFG.answerSec = SECS[v]; else if (k === 'quality') { CFG.quality = GFX[v]; pushScene(); } else if (k === 'auto') { $('bAuto').setAttribute('aria-checked', String(!!v)); return; } else CFG[k] = v;
+                saveSetup(); paintSettings();
+            }
+        });
+        function board() {
+            var over = S.phase === 'over', q = S.qs[S.row], ok = q ? correctLane(q) : -1, al = alive();
+            var opts = q && S.phase !== 'intro' ? [0, 1].map(function (l) {
+                var n = al.filter(function (p) { return p.ans === l || (S.phase !== 'question' && p.row === S.row && p.lane === l); }).length;
+                return { key: l + 1, t: isTF(q) ? (l ? 'خطأ' : 'صح') : q.a[l], n: S.phase === 'question' ? al.filter(function (p) { return p.ans === l; }).length : n, ok: S.broke && l === ok, bad: S.broke && l !== ok };
+            }) : null;
+            var ws = S.players.filter(function (p) { return S.winners.indexOf(p.id) >= 0; });
+            return {
+                kind: 'quiz', chip: over ? 'over' : 'live', strip: false,
+                phaseName: S.phase === 'intro' ? 'الاستعداد' : over ? 'النتيجة' : 'الخطوة ' + (S.row + 1) + (CFG.mode === 'steps' ? ' من ' + CFG.steps : '') + (S.phase === 'reveal' ? ' · الكشف' : ''),
+                timer: S.phase === 'question' ? { left: Math.max(0, S.left) * 1000, total: CFG.answerSec * 1000 } : null,
+                players: S.players.map(function (p) { return { n: p.name, img: reg.player(p.name).avatarUrl || '', out: !p.alive, badge: !p.alive ? 'طاح' : S.phase === 'question' && p.ans >= 0 ? 'جاوب' : '' }; }),
+                events: LOG.slice(0, 30).map(function (e) { return { k: e.icon === '💥' ? 'out' : e.icon === '👑' ? 'win' : 'info', t: e.icon + ' ' + e.text, at: e.at.toTimeString().slice(0, 5) }; }),
+                cover: over ? { icon: ws.length ? '🏆' : '💀', title: ws.length ? ws.map(function (p) { return p.name; }).slice(0, 4).join('، ') : 'سقط الجميع', sub: ws.length ? 'وصل خط النجاة' : 'في الهاوية' }
+                    : S.phase === 'intro' ? { icon: '🌉', title: S.players.length + ' لاعب', sub: $('bGo').hidden ? 'العد التنازلي…' : 'على منصة البداية — اضغط «ابدأ المباراة»' } : null,
+                main: S.phase === 'intro' && !$('bGo').hidden ? { cmd: 'ابدأ', label: 'ابدأ المباراة', icon: 'play' } : over && !$('win').hidden ? { cmd: 'نفس اللاعبين', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null,
+                exit: over ? null : 'انهاء',
+                data: { q: q && S.phase !== 'intro' && !over ? { cat: 'باقي ' + al.length + ' على الجسر', text: q.q, opts: opts } : null,
+                    note: S.phase === 'question' ? 'جاوب ' + al.filter(function (p) { return p.ans >= 0; }).length + ' من ' + al.length + ' · اللي ما يجاوب يطيح' : '' }
+            };
+        }
+        RC.attach({ game: 'abyss', page: 'الهاوية', connect: AB.connect, board: board,
+            commands: [
+                { names: ['ابدأ', 'ابدا'], label: 'ابدأ المباراة', tone: 'primary', icon: '▶', when: function () { return S.phase === 'intro' && !$('bGo').hidden; }, run: function () { if (S.phase !== 'intro' || $('bGo').hidden) return { ok: false, msg: 'المباراة بدأت' }; go(); return 'العد التنازلي'; } },
+                { names: ['كشف', 'انهاء الوقت'], label: 'إنهاء الوقت والكشف', desc: 'يكسر الزجاج الحين', when: function () { return S.phase === 'question'; }, run: function () { if (S.phase !== 'question') return { ok: false, msg: 'ما فيه سؤال' }; clearInterval(timer); reveal(); return 'انكشف الجواب'; } },
+                { names: ['نفس اللاعبين', 'اعادة'], label: 'إعادة بنفس اللاعبين', tone: 'primary', when: function () { return S.phase === 'over' && !$('win').hidden; }, run: function () { $('wSame').click(); return 'إعادة بنفس اللاعبين'; } },
+                { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة', desc: 'رجوع للوبي', when: function () { return S.phase === 'over' && !$('win').hidden; }, run: function () { setTimeout(goLobby, 500); return 'رجوع للوبي'; } },
+                { names: ['انهاء', 'خروج'], label: 'إنهاء المباراة', desc: 'رجوع للوبي', tone: 'danger', confirm: 'تنهي المباراة وترجع للوبي؟', when: function () { return S.phase !== 'over'; }, run: function () { setTimeout(goLobby, 500); return 'انتهت المباراة'; } }
+            ].concat(settings) });
+    })();
 
     if (DEMO && !FLOW) newDemo(); else setupMatch(ROSTER.slice());
 }(window.AymanGamesPlatform));

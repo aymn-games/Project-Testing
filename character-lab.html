@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>مختبر الشخصيات — ألعاب أيمن</title>
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<!--
+  مختبر الشخصيات (صفحة تجربة للمطوّر — مو مربوطة بأي قائمة):
+  نفس محرر «الشخصيات» بالبروفايل (js/agp-look-editor.js — المحرر المشترك) ونفس المعاينة الثري دي (js/agp-look-studio.js)،
+  بس بدون تسجيل دخول: الحفظ بالمتصفح بس (localStorage)، ما يوصل للحساب. وفيه «كود الشكل (JSON)» للمطوّر.
+  أزرار .pf-btn منسوخة من profile.html (نفس الأشكال)؛ لو تغيّرت هناك، انسخها هنا.
+-->
+<style>
+  :root{
+    --night:#030305;
+    --night-2:#0b0912;
+    --ink:#f4f2fb;
+    --ink-2:#cfc8e0;
+    --ink-3:#a79fbb;
+    --ink-4:#8a829e;
+    --violet:#7a3fd4;
+    --lavender:#b28cf5;
+    --orchid:#e070c4;
+    --gold:#e8d8a6;
+    --gold-deep:#c9a95a;
+    --mint:#7ee0a6;  --mint-bg:rgba(126,224,166,.12);
+    --rose:#f08aa0;  --rose-bg:rgba(240,138,160,.12);
+    --amber:#e8d8a6; --amber-bg:rgba(232,216,166,.12);
+
+    --accent:#9a6fe6;
+    --accent-strong:#5a2aa8;
+    --accent-rgb:140,96,220;
+
+    --glass-1:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 60%,rgba(255,255,255,.022));
+    --glass-2:rgba(255,255,255,.03);
+    --glass-3:rgba(255,255,255,.055);
+    --edge:rgba(255,255,255,.07);
+    --edge-hi:rgba(255,255,255,.12);
+    --rule:rgba(255,255,255,.07);
+    --lift:0 1px 0 rgba(255,255,255,.08) inset,0 24px 48px -24px rgba(0,0,0,.75),0 8px 18px -10px rgba(0,0,0,.6);
+    --lift-sm:0 1px 0 rgba(255,255,255,.07) inset,0 10px 24px -14px rgba(0,0,0,.7);
+    --blur:blur(22px) saturate(140%);
+
+    --r-xl:28px; --r-lg:22px; --r-md:16px; --r-sm:12px;
+    --gap:18px; --pad:24px; --canvas-pad:28px;
+    --ctl:44px; --ctl-sm:36px;
+    --side-w:272px; --top-h:68px;
+    --ease:cubic-bezier(.23,1,.32,1);
+    --font:"Cairo",system-ui,sans-serif;
+    --font-head:"Cairo",system-ui,sans-serif;
+  }
+  .pf-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--ctl);padding:0 22px;border-radius:14px;border:1px solid transparent;
+    cursor:pointer;font-family:var(--font-head);font-size:calc(14px * var(--pf-fs));font-weight:700;white-space:nowrap;
+    transition:transform .16s var(--ease),filter .2s,background .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease),color .2s}
+  .pf-btn:active:not(:disabled){transform:scale(.97)}
+  .pf-btn:disabled{opacity:.55;cursor:default}
+  .pf-btn-primary{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 55%),rgba(var(--accent-rgb),.22);border-color:rgba(var(--accent-rgb),.5);
+    box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 -1px 0 rgba(0,0,0,.25) inset,0 10px 24px -14px rgba(var(--accent-rgb),.8)}
+  .pf-btn-primary:hover:not(:disabled){background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 55%),rgba(var(--accent-rgb),.32);border-color:rgba(var(--accent-rgb),.7)}
+  .pf-btn-ghost{color:var(--ink);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 55%),rgba(255,255,255,.03);border-color:rgba(255,255,255,.14);
+    box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 8px 20px -14px rgba(0,0,0,.8)}
+  .pf-btn-ghost:hover:not(:disabled){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 55%),rgba(var(--accent-rgb),.10);border-color:rgba(var(--accent-rgb),.45)}
+  .pf-btn-danger{color:var(--rose);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.01) 55%),rgba(240,138,160,.10);border-color:rgba(240,138,160,.35);
+    box-shadow:0 1px 0 rgba(255,255,255,.12) inset}
+  .pf-btn-danger:hover:not(:disabled){background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 55%),rgba(240,138,160,.18)}
+  .pf-btn-soon{color:var(--ink-4);background:rgba(255,255,255,.025);border:1px dashed rgba(255,255,255,.18);cursor:not-allowed}
+  .pf-btn-sm{height:var(--ctl-sm);padding:0 16px;font-size:calc(13px * var(--pf-fs));border-radius:12px}
+  .pf-btn-lg{height:52px;padding:0 26px;font-size:calc(15px * var(--pf-fs));border-radius:16px}
+  .pf-chip{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:var(--glass-2);border:1px solid var(--edge);font-size:calc(13px * var(--pf-fs));color:var(--ink-3);direction:ltr}
+  .pf-sub-buy .pf-btn{gap:8px}
+  .pf-notice .pf-btn{flex:none}
+  .pf-item .pf-btn{align-self:flex-start}
+  .pf-checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+  .pf-checks li{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border-radius:var(--r-sm);background:var(--glass-2);border:1px solid rgba(255,255,255,.05);font-size:calc(14px * var(--pf-fs));color:var(--ink-2)}
+  .pf-checks .pf-ic{width:22px;height:22px;padding:4px;border-radius:50%;background:var(--mint-bg);color:var(--mint)}
+  :root{--gap:14px;--pad:18px;--ctl:38px;--ctl-sm:32px;--side-w:236px}
+  .pf-btn{padding:0 16px;font-size:calc(13.5px * var(--pf-fs));border-radius:12px}
+  .pf-btn-sm{padding:0 13px;font-size:calc(12.5px * var(--pf-fs));border-radius:10px}
+  .pf-seg{display:inline-flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--edge);max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .pf-seg::-webkit-scrollbar{display:none}
+  .pf-seg button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink-3);
+    font-size:calc(13px * var(--pf-fs));font-weight:700;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+  .pf-seg button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 55%),rgba(var(--accent-rgb),.24);border-color:rgba(var(--accent-rgb),.5)}
+  .pf-seg-n{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(255,255,255,.08);font-size:calc(11px * var(--pf-fs));line-height:18px;text-align:center}
+  .pf-chipbtn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;cursor:pointer;color:#fff;font-weight:800;direction:ltr;
+    background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 60%),rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.18)}
+  .pf-chipbtn .pf-ic{width:13px;height:13px;color:var(--accent)}
+  .pf-fn-actions .pf-btn{width:100%}
+  .pf-item-ctl .pf-btn{flex:1 1 max-content;min-width:0;padding:0 10px;white-space:nowrap}
+  .pf-item-ctl .pf-btn .pf-ic{width:13px;height:13px}
+  .pf-item-ctl.three .pf-btn{flex:1 1 40%}
+  .pf-item-ctl.three .pf-btn:first-child{flex-basis:100%}
+  .pf-btn .pf-ic{width:15px;height:15px}
+  .pf-ch{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:var(--gap);align-items:start;margin-top:12px}
+  .pf-ch-stage{position:relative;height:380px;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--edge);
+    background:radial-gradient(120% 80% at 50% 18%,rgba(var(--accent-rgb),.28),transparent 62%),radial-gradient(90% 60% at 50% 100%,rgba(224,112,196,.14),transparent 70%),#0b0912}
+  .pf-ch-flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .3s var(--ease)}
+  .pf-ch-stage.is-3d .pf-ch-flat{opacity:0;pointer-events:none}
+  .pf-ch-stage canvas{position:absolute;inset:0}
+  .pf-ch-hint{position:absolute;inset:auto 0 10px;text-align:center;font-size:calc(12px * var(--pf-fs));color:var(--ink-4);pointer-events:none}
+  .pf-ch-stage:not(.is-3d) .pf-ch-hint{display:none}
+  .pf-ch-editor{min-width:0;display:flex;flex-direction:column;gap:12px}
+  .pf-ch-tabs{margin-bottom:0}
+  .pf-ch-pane{display:flex;flex-direction:column;gap:10px;min-height:150px}
+  .pf-ch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--edge);background:var(--glass-1)}
+  .pf-ch-label{text-align:right;flex:none;font-weight:700;color:var(--ink-2);font-size:calc(14px * var(--pf-fs))}
+  .pf-ch-ctl{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;min-width:0}
+  .pf-ch-pill{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--edge-hi);background:rgba(255,255,255,.04);color:var(--ink-2);font:inherit;font-size:calc(13px * var(--pf-fs));font-weight:700;cursor:pointer;transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}
+  .pf-ch-pill.big{height:40px;padding:0 18px;font-size:calc(14px * var(--pf-fs))}
+  .pf-ch-pill:hover{background:var(--glass-3);color:#fff}
+  .pf-ch-pill.on{color:#fff;background:rgba(var(--accent-rgb),.3);border-color:rgba(var(--accent-rgb),.75)}
+  .pf-ch-pill.sel{box-shadow:0 0 0 2px var(--gold) inset}
+  .pf-ch-sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0;transition:transform .15s var(--ease)}
+  .pf-ch-sw:hover{transform:scale(1.1)}
+  .pf-ch-sw.on{border-color:#fff;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.65)}
+  .pf-ch-pill:focus-visible,.pf-ch-sw:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .pf-ch-note{margin:0;color:var(--ink-4);font-size:calc(13px * var(--pf-fs))}
+  .pf-ch-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}
+  .pf-ch-status{font-size:calc(13px * var(--pf-fs));color:var(--ink-4)}
+  .pf-ch-status.ok{color:var(--mint)}
+  .pf-ch-status.warn{color:var(--amber)}
+  .pf-ch-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .pf-ch-btns .pf-btn[disabled]{opacity:.5;cursor:default}
+  @media (max-width:760px){
+    .pf-ch{grid-template-columns:1fr}
+    .pf-ch-stage{height:320px}
+    .pf-ch-row{flex-direction:row}
+    .pf-ch-actions{flex-direction:column;align-items:stretch}
+    .pf-ch-btns .pf-btn{flex:1}
+  }
+  .pf-coin-shop-ctl .pf-btn{width:100%}
+  .pf-wallet-actions .pf-btn .pf-ic{width:15px;height:15px}
+  .pf-btn .pf-ic{flex:none}
+  .pf-chat{padding:0!important;display:flex;flex-direction:column;overflow:hidden}
+  .pf-chat-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .pf-chat-head .pf-lrow-txt{flex:1;min-width:0}
+  .pf-chat-feed{height:min(56vh,460px);overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+  .pf-chat-muted{padding:8px 16px;font-size:calc(13px * var(--pf-fs));font-weight:700;color:#ffb3bf;background:rgba(232,90,110,.08);border-top:1px solid rgba(232,90,110,.2)}
+  .pf-chat-compose{display:flex;align-items:flex-end;gap:8px;padding:12px 16px;border-top:1px solid rgba(255,255,255,.07)}
+  .pf-chat-input{flex:1;min-width:0;height:44px;min-height:44px;max-height:120px;resize:none;padding:10px 14px;line-height:1.6;font:inherit;font-size:calc(14px * var(--pf-fs))}
+  .pf-chat-send{flex:none;height:44px}
+  :root{--pf-fs:1}
+  /* مختبر الشخصيات: المحرر نفسه (وتنسيقه) بـjs/agp-look-editor.js — نفس اللي بالبروفايل */
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(80% 50% at 80% 0%,rgba(122,63,212,.18),transparent 70%),var(--night);color:var(--ink);font-family:var(--font);font-size:15px;font-weight:600;line-height:1.65;direction:rtl}
+  button{font-family:inherit;font-size:inherit;color:inherit}
+  .lab{max-width:1100px;margin:0 auto;padding:22px 16px 40px}
+  .lab-head h1{margin:0;font-size:26px;font-weight:800;line-height:1.3}
+  .lab-tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-size:12px;font-weight:700;margin-inline-start:8px;vertical-align:middle}
+  .lab-sub{margin:2px 0 18px;color:var(--ink-3);font-size:14px}
+  .lab-toast{position:fixed;inset:auto 0 84px;margin:auto;width:max-content;max-width:calc(100% - 32px);padding:10px 18px;border-radius:999px;background:rgba(20,16,30,.95);border:1px solid var(--edge-hi);opacity:0;transform:translateY(8px);transition:.25s var(--ease);pointer-events:none;z-index:9}
+  .lab-toast.show{opacity:1;transform:none}
+  .lab-toast.err{color:var(--rose)}
+  @media (max-width:760px){.lab{padding-top:14px}.lab-head h1{font-size:22px}.lab-sub{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<main class="lab">
+  <div class="lab-head">
+    <h1>مختبر الشخصيات <span class="lab-tag">صفحة تجربة</span></h1>
+    <p class="lab-sub">نفس محرر شخصية البروفايل. اختر من الأقسام وشوف التغيير مباشرة. الحفظ هنا بالمتصفح بس.</p>
+  </div>
+  <div id="editor"></div>
+</main>
+<div class="lab-toast" id="toast" role="status" aria-live="polite"></div>
+<script src="games/mafia/mafia-looks.js"></script>
+<script src="js/agp-look-editor.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'agp-character-lab-look', TAB_KEY = 'agp-character-lab-tab', toastT = 0;
+  function showToast(msg, err) { var t = document.getElementById('toast'); t.textContent = msg; t.className = 'lab-toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'lab-toast'; }, 2200); }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  var saved = null; try { saved = JSON.parse(load(KEY) || 'null'); } catch (e) { }
+  if (!saved || typeof saved !== 'object') saved = null;
+  window.AGPLookEditor.mount(document.getElementById('editor'), {
+    saved: saved, dev: true, toast: showToast,
+    text: { save: 'حفظ', saved: 'محفوظة بهالمتصفح', none: 'شكل عشوائي — ما انحفظ' },
+    tab: { get: function () { return load(TAB_KEY); }, set: function (t) { store(TAB_KEY, t); } },
+    stickyTop: function () { return window.matchMedia('(max-width:760px)').matches ? 0 : 12; },
+    save: function (look) {
+      if (!store(KEY, JSON.stringify(look))) return { ok: false, error: 'المتصفح ما سمح بالحفظ.' };
+      showToast('انحفظ الشكل بهالمتصفح'); return { ok: true, look: look };
+    }
+  });
+})();
+</script>
+</body>
+</html>

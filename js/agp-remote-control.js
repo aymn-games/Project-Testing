@@ -28,6 +28,7 @@
  *     page: 'الإعدادات',             // اسم الشاشة
  *     connect: ER.connect,           // اتصال الشات بالبث (اختياري)
  *     status: function () { return 'باقي 12 لاعب'; },   // سطر حالة للجوال (اختياري)
+ *     board: function () { return {...}; },   // شاشة المباراة بالجوال — مرآة شاشة الستريمر (اختياري، الشكل بـ js/agp-control-app.js)
  *     commands: [{
  *       names: ['ابدأ'],             // أول اسم = اسم الأمر بالجوال
  *       args: '<اسم>' | '[تشغيل / ايقاف]',  // <> إلزامي، [] اختياري
@@ -206,10 +207,15 @@
         var c = findCommand(cmdWord);
         if (!c) return { ok: false, msg: 'أمر غير معروف — اكتب !اوامر' };
         var res;
+        // نوافذ المتصفح (confirm/alert) تطلع على جهاز البث وتوقف الأمر لين الستريمر نفسه يضغط «حسناً».
+        // المتحكم عن بعد بعيد عن الجهاز وأكّد من جواله أصلاً، فأثناء تنفيذ أمره: التأكيد = نعم، والتنبيه ما يطلع.
+        var oc = window.confirm, oa = window.alert;
+        window.confirm = function () { return true; };
+        window.alert = function (m) { AGP.log('Remote control: alert skipped', m); };
         try { res = c.run(arg, { user: user, payload: payload || null }); } catch (e) {
             AGP.log('Remote control: command failed', e);
             res = { ok: false, msg: 'تعذّر تنفيذ الأمر' };
-        }
+        } finally { window.confirm = oc; window.alert = oa; }
         schedulePush(200);
         if (res == null) return null;
         return typeof res === 'string' ? { ok: true, msg: res } : res;
@@ -256,6 +262,7 @@
             commands: (opts && opts.commands) || [],
             mirror: !!(opts && opts.mirror),
             mirrorExclude: (opts && opts.mirrorExclude) || '',
+            board: opts && typeof opts.board === 'function' ? opts.board : null,
             auto: !!(opts && opts._auto)
         };
         if (!_page.auto) _explicit = true;
@@ -403,8 +410,12 @@
         var status = '';
         if (typeof _page.status === 'function') { try { status = String(_page.status() || ''); } catch (e) { status = ''; } }
         var g = _page.game && AGP.remoteGames && AGP.remoteGames.find ? AGP.remoteGames.find(_page.game) : null;
+        // شاشة المباراة بالجوال (مرآة شاشة الستريمر): اللعبة ترسل حالتها، و control.html يرسمها
+        var board = null;
+        if (_page.board) { try { board = _page.board() || null; } catch (e) { board = null; } }
         return {
             v: 1,
+            board: board,
             game: _page.game,
             gameName: g ? g.name : (_page.game ? _page.game : 'مكتبة الألعاب'),
             page: _page.page,
@@ -447,21 +458,30 @@
      */
     function templateSettings(comp, SETTINGS, opts) {
         opts = opts || {};
+        // opts.when: شاشة الإعدادات لها أكثر من خطوة (أسرع إجابة: الإعدادات ← الفئات) — صفوف الإعدادات و«ابدأ» تطلع بخطوتها بس
+        var gate = typeof opts.when === 'function' ? opts.when : null;
         var api = { get: function (k) { return comp.state.values[k]; }, set: function (k, v) { comp.set(k, v); } };
-        var cmds = [];
+        var cmds = [], seen = {};
+        // نفس العنوان بأكثر من قسم («اسم الفريق» للفريقين): نضيف اسم القسم عشان كل صف يكون له أمر خاص فيه
+        (SETTINGS || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) { if (r && r.key && !(r.rc && r.rc.length)) { var k = labelName(r.label); seen[k] = (seen[k] || 0) + 1; } }); });
+        // ولو تكرر العنوان بنفس القسم («كلمة دخوله» لكل فريق بالنقاط): نرقّمه، وإلا الصفين يصيرون أمر واحد ويتغيّر الأول بس
+        var finalCount = {}, finalSeq = {};
+        var nameOf = function (sec, r) { var nm = labelName(r.label); if (!(r.rc && r.rc.length) && seen[nm] > 1 && sec.title) nm = nm + ' ' + labelName(sec.title); return nm; };
+        (SETTINGS || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) { if (r && r.key && SETTING_TYPES.indexOf(r.type) >= 0 && !(r.rc && r.rc.length)) { var k = nameOf(sec, r); finalCount[k] = (finalCount[k] || 0) + 1; } }); });
         (SETTINGS || []).forEach(function (sec) {
             (sec.rows || []).forEach(function (r) {
                 if (!r || !r.key || SETTING_TYPES.indexOf(r.type) < 0) return;
-                var nm = labelName(r.label);
+                var nm = nameOf(sec, r), label = null;
+                if (!(r.rc && r.rc.length) && finalCount[nm] > 1) { finalSeq[nm] = (finalSeq[nm] || 0) + 1; nm = nm + ' ' + finalSeq[nm]; label = nm; }
                 cmds.push({
-                    names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, section: sec.title || 'الإعدادات',
-                    when: r.showIf ? function () { return !!comp.state.values[r.showIf]; } : null,
+                    names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, label: label, section: sec.title || 'الإعدادات',
+                    when: r.showIf || gate ? function () { return (!gate || gate()) && (!r.showIf || !!comp.state.values[r.showIf]); } : null,
                     ui: { type: r.type, options: r.options || null, min: r.min, max: r.max, step: r.step, placeholder: r.placeholder || '', desc: r.hint || '', get: function () { return comp.state.values[r.key]; } },
                     run: function (arg) { return settingRun(r, arg, api); }
                 });
             });
         });
-        cmds.push({ names: ['ابدأ', 'ابدا', 'بدء'], label: opts.startLabel || 'ابدأ — افتح اللوبي', desc: 'يحفظ الإعدادات ويكمل', tone: 'primary', icon: '▶', run: function () {
+        cmds.push({ names: ['ابدأ', 'ابدا', 'بدء'], label: opts.startLabel || 'ابدأ — افتح اللوبي', desc: 'يحفظ الإعدادات ويكمل', tone: 'primary', icon: '▶', when: gate, run: function () {
             if (comp.state.connOpen) return null;
             var vals = typeof comp.renderVals === 'function' ? comp.renderVals() : null;
             if (!vals || typeof vals.start !== 'function') return { ok: false, msg: 'ابدأ من الشاشة' };
@@ -513,6 +533,63 @@
         });
     }
 
+    /**
+     * إعدادات وقت المباراة (شاشة المباراة بالجوال ← نافذة «الإعدادات»):
+     * نفس صفوف شاشة الإعدادات (type/label/options/min/max/hint) + rc (اسم الأمر)
+     * و section، واللعبة تطبّق التغيير على طول بـ api.set.
+     *   api.get(key) → القيمة بنفس شكل الصف (choice = رقم الخيار، toggle = true/false)
+     *   api.set(key, v) → يطبّق ويحفظ؛ يرجّع نص خطأ لو مرفوض (أو لا شي)
+     *   row.note → سطر يطلع تحت الإعداد بالجوال (مثل «من المباراة الجاية»)
+     */
+    function matchSettings(rows, api) {
+        return (rows || []).map(function (r) {
+            if (!r || !r.key || SETTING_TYPES.indexOf(r.type) < 0) return null;
+            var nm = labelName(r.label);
+            return {
+                names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, label: r.label, section: r.section || 'الإعدادات',
+                when: typeof r.when === 'function' ? r.when : null,
+                ui: { type: r.type, options: r.options || null, min: r.min, max: r.max, step: r.step, placeholder: r.placeholder || '',
+                    desc: [r.hint, r.note].filter(Boolean).join(' · '), get: function () { return api.get(r.key); } },
+                run: function (arg) {
+                    var err = null;
+                    var res = settingRun(r, arg, { get: api.get, set: function (k, v) { err = api.set(k, v) || null; } });
+                    return err ? { ok: false, msg: err } : res;
+                }
+            };
+        }).filter(Boolean);
+    }
+
+    /**
+     * إعدادات بشكل FIELDS/SECTIONS (cowboy-duel/cd-settings.js، pyramid/pyr-settings.js):
+     * { key, type:text|number|choice|toggle, section:n, label, options:[[قيمة, نص]], min, max, desc | descs:{قيمة: نص} }
+     * ترجع أوامر إعدادات (نفس matchSettings) بنفس الأقسام والعناوين والشروحات.
+     *   api.get(key) → القيمة الحقيقية · api.set(key, v) → يطبّق (يرجّع نص خطأ لو مرفوض)
+     *   api.skip = [مفاتيح ما تطلع] · api.when(key) → false يخفي الصف · api.note = {key: سطر}
+     */
+    function fieldSettings(DEF, api) {
+        var F = (DEF && DEF.FIELDS) || [], SEC = (DEF && DEF.SECTIONS) || [], skip = api.skip || [], notes = api.note || {};
+        var byKey = {}; F.forEach(function (f) { byKey[f.key] = f; });
+        var title = function (n) { var s = SEC.filter(function (x) { return x.n === n; })[0]; return s ? s.title : 'الإعدادات'; };
+        var rows = F.filter(function (f) { return skip.indexOf(f.key) < 0; }).map(function (f) {
+            var r = { key: f.key, label: f.label, section: title(f.section), type: f.type, hint: f.desc || '', note: notes[f.key] || '', placeholder: f.placeholder || '' };
+            if (f.type === 'choice') r.options = f.options.map(function (o) { return String(o[1]); });
+            if (f.type === 'number') { r.min = f.min; r.max = f.max; }
+            var showIf = f.showIf ? function () { return api.get(f.showIf[0]) === f.showIf[1]; } : null;
+            if (showIf || api.when) r.when = function () { return (!showIf || showIf()) && (!api.when || api.when(f.key) !== false); };
+            return r;
+        });
+        var cmds = matchSettings(rows, {
+            get: function (k) { var f = byKey[k], v = api.get(k); if (f.type !== 'choice') return v; for (var i = 0; i < f.options.length; i++) if (f.options[i][0] === v) return i; return null; },
+            set: function (k, v) { var f = byKey[k]; return api.set(k, f.type === 'choice' ? f.options[v][0] : v); }
+        });
+        // الشرح اللي يتغيّر حسب الخيار (descs) يطلع بقيمته الحالية
+        cmds.forEach(function (c, i) {
+            var f = byKey[rows[i].key];
+            if (f.descs) Object.defineProperty(c.ui, 'desc', { enumerable: true, configurable: true, get: function () { return [f.descs[api.get(f.key)], notes[f.key]].filter(Boolean).join(' · '); } });
+        });
+        return cmds;
+    }
+
     // ---------- ألعاب agp-game-shell.js (settingsFields) ----------
 
     function shellCommands() {
@@ -543,6 +620,18 @@
             }
             return null;
         }).filter(Boolean);
+    }
+
+    /**
+     * لعبة game-shell تربط شاشة مباراتها بالجوال (تُستدعى بعد AGP.gameShell.init):
+     * إعدادات الشل (settingsFields) + أوامر اللعبة + board. باللوبي (board يرجع null)
+     * تبقى «أزرار الشاشة» نفس الربط التلقائي، ووقت المباراة تطلع شاشة المباراة.
+     */
+    function shellAttach(opts) {
+        opts = opts || {};
+        var m = location.pathname.match(/\/games\/([a-z0-9-]+)\//i);
+        return attach({ game: opts.game || (m && m[1].toLowerCase()) || null, page: opts.page || 'اللعبة', connect: opts.connect, status: opts.status,
+            commands: shellCommands().concat(opts.commands || []), board: opts.board, mirror: true, mirrorExclude: '.agp-shell-row' });
     }
 
     // ---------- «أزرار الشاشة»: كل زر وخانة ظاهرة عند الستريمر تطلع بالجوال ----------
@@ -594,12 +683,18 @@
     function inGroup(el) {
         var p = el.parentElement, c = 0;
         if (!p || el.closest('header,nav') || el.getBoundingClientRect().top < 90) return false;
-        for (var k = 0; k < p.children.length; k++) if (p.children[k].matches(FIELD_SEL)) c++;
+        for (var k = 0; k < p.children.length; k++) {
+            if (!p.children[k].matches(FIELD_SEL)) continue;
+            // خيارات الإعداد قصيرة («15 ث»، «الجميع»). أزرار طويلة جنب بعض («الاتصال بالبث والانتقال للوبي» و«العودة للمنصة»)
+            // هي أزرار إجراءات مو خيارات — لو جمعناها طلعت بالجوال كأنها اختيار تحت عنوان الصفحة
+            if (txt(p.children[k].innerText || p.children[k].textContent).length > 18) return false;
+            c++;
+        }
         return c >= 2 && c <= 8 && p.children.length === c;
     }
     function toneOf(l) {
         if (/حذف|خروج|انه|إنه|إقصاء|اقصاء|طرد|إلغاء|الغاء|إغلاق|اغلاق|إيقاف|ايقاف/.test(l)) return 'danger';
-        if (/ابدأ|ابدا|بدء|تأكيد|تاكيد|التالي|اللوبي|العب|لف|دور|جولة/.test(l)) return 'primary';
+        if (/ابدأ|ابدا|بدء|تأكيد|تاكيد|التالي|اللوبي|للوبي|العب|لف|دور|جولة/.test(l)) return 'primary';
         return '';
     }
     /** يقرأ الشاشة: أزرار (actions) وخانات (items) — مع مفتاح ثابت لكل عنصر. */
@@ -1053,7 +1148,10 @@
         detach: detach,
         settingsCommands: settingsCommands,
         templateSettings: templateSettings,
+        fieldSettings: fieldSettings,
+        matchSettings: matchSettings,
         templateLobby: templateLobby,
+        shellAttach: shellAttach,
         describe: describe,
         captureToast: captureToast,
         matchOption: matchOption,
@@ -1069,7 +1167,10 @@
         _parse: parse,
         _onComment: onComment,
         _snapshot: snapshot,
-        _execute: execute
+        _execute: execute,
+        // «تجربة حية» (rc-sim.html): فتح لعبة ورسالة المتحكم على الشاشة بدون خادم
+        _open: openGame,
+        _feedback: feedback
     };
 
     AGP.log('AGP Remote Control loaded.');

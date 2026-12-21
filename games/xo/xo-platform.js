@@ -70,6 +70,8 @@
         for (var j = 0; j < teams.length; j++) if (teams[j].members.indexOf(user) >= 0) { cur = j; break; }
         if (opts && opts.followersOnly && !opts.isFollower) return { k: k, cur: cur, ok: false, toast: null };
         if (cur === k) return { k: k, cur: cur, ok: false, toast: null };
+        // «منع التنقل بين الفرق» من الإعدادات: اللاعب يثبت بأول فريق دخله، وكلمة الفريق الثاني تتجاهل بصمت
+        if (opts && opts.lockTeams && cur >= 0) return { k: k, cur: cur, ok: false, toast: null };
         if (teams[k].members.length >= teams[k].max) return { k: k, cur: cur, ok: false, toast: teams[k].name + ' ممتلئ' };
         return { k: k, cur: cur, ok: true, toast: cur >= 0 ? user + ' انتقل إلى ' + teams[k].name : null };
     }
@@ -162,10 +164,11 @@
      * نافذة الإقصاء العادية فقط لو المُقصي (فائز الجولة) يملك بطاقة مفعّلة.
      * actor/target: {name, avatarUrl, elimCard}. ترجع null لو ما يملك بطاقة.
      */
-    function elimCard(actor, target, key) {
+    // reason (اختياري): 'self' أقصى نفسه · 'timeout' طلع بانتهاء الوقت — شوف js/agp-elim-card.js.
+    function elimCard(actor, target, key, reason) {
         var React = window.React;
         if (!React || !AGP.elimCard || !actor || !AGP.elimCard.canShow(actor)) return null;
-        return React.createElement('div', { key: key || 'ec', style: { width: '100%', lineHeight: 0 }, dangerouslySetInnerHTML: { __html: AGP.elimCard.renderHtml(actor, target) } });
+        return React.createElement('div', { key: key || 'ec', style: { width: '100%', lineHeight: 0 }, dangerouslySetInnerHTML: { __html: AGP.elimCard.renderHtml(actor, target, reason ? { reason: reason } : null) } });
     }
     function hasElimCard(actor) {
         return !!(actor && AGP.elimCard && AGP.elimCard.canShow(actor));

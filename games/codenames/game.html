@@ -76,7 +76,11 @@ input:focus{outline:none}
   <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
     <div style="position:relative;display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ toggleMenu }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ menuBd }};background:{{ menuBg }};color:#ddd6fe" style-hover="background:rgba(139,92,246,.16)" style-active="transform:scale(.97)"><span aria-hidden="true">⚙</span><span style="display:{{ lblDisp }}">الإعدادات</span></button>
-      <button onClick="{{ openIntro }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fde68a" style-hover="background:rgba(251,191,36,.16)" style-active="transform:scale(.97)"><span aria-hidden="true">💡</span><span style="display:{{ lblDisp }}">قبل ما تبدأ</span></button>
+      <button onClick="{{ toggleZoom }}" aria-pressed="{{ zoomPressed }}" title="يصغّر لوحات الفرق ويكبّر صناديق الكلمات" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ zoomBd }};background:{{ zoomBg }};color:{{ zoomC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span aria-hidden="true">🔍</span><span style="display:{{ lblDisp }}">تكبير</span></button>
+      <button onClick="{{ toggleAutoJoin }}" title="{{ autoTip }}" aria-pressed="{{ autoJoin }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ autoBd }};background:{{ autoBg }};color:{{ autoC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span style="display:{{ lblDisp }}">دخول تلقائي</span><span aria-hidden="true" style="position:relative;width:34px;height:20px;flex-shrink:0;border-radius:999px;background:{{ autoTrack }};transition:background .2s"><span style="position:absolute;top:2px;{{ autoKnobSide }}:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:all .2s"></span></span></button>
+      <sc-for list="{{ joinKws }}" as="k" hint-placeholder-count="0">
+        <span style="height:clamp(34px,2.4vw,44px);padding:0 4px 0 clamp(10px,0.8vw,14px);box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid {{ k.bd }};background:{{ k.bg }};animation:popIn .25s cubic-bezier(.2,1.25,.35,1)"><span style="display:{{ lblDisp }};font:700 clamp(13px,0.85vw,16px) 'Zain';color:{{ k.c }}">{{ k.team }}</span><span style="height:calc(100% - 8px);padding:0 12px;display:flex;align-items:center;border-radius:999px;background:{{ k.kwBg }};font:900 clamp(14px,0.95vw,18px) 'Zain';color:#fff">{{ k.kw }}</span></span>
+      </sc-for>
       <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute;top:calc(100% + 10px);right:0;z-index:5;width:340px;padding:12px;border-radius:22px;background:rgba(14,12,20,.98);border:1px solid rgba(167,139,250,.35);box-shadow:0 24px 70px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:6px;animation:popIn .25s cubic-bezier(.2,1.25,.35,1)">
           <span style="padding:4px 8px 6px;font:800 13px 'Zain';color:#8a8596;letter-spacing:.02em">أدوات الجلسة</span>
@@ -96,6 +100,9 @@ input:focus{outline:none}
       <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;opacity:{{ logoOp }};filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
     </div>
     <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px">
+      <sc-if value="{{ pauseShow }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ togglePause }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid {{ pauseBd }};background:{{ pauseBg }};color:{{ pauseC }}" style-hover="filter:brightness(1.15)" style-active="transform:scale(.97)"><span aria-hidden="true">{{ pauseIcon }}</span><span style="display:{{ lblDisp }}">{{ pauseLbl }}</span></button>
+      </sc-if>
       <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.45);font:800 13px 'Zain';color:#fca5a5"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:pulse 1.4s ease-in-out infinite"></span>LIVE</span>
       <span style="font:800 clamp(16px,1.15vw,22px) 'Zain';color:#ddd6fe;white-space:nowrap">🕵️ كود نيمز</span>
     </div>
@@ -103,31 +110,33 @@ input:focus{outline:none}
 
   <main data-screen-label="Game" style="position:fixed;top:80px;left:0;right:0;bottom:0;display:grid;place-items:center;overflow:hidden">
     <div style="position:relative;width:{{ stageW }}px;height:{{ stageH }}px">
-      <div style="position:absolute;top:0;left:0;width:1920px;height:1000px;transform:scale({{ scale }});transform-origin:top left;box-sizing:border-box;padding:18px 24px 20px;display:grid;grid-template-columns:270px minmax(0,1fr) 270px;gap:16px">
+      <div style="position:absolute;top:0;left:0;width:1920px;height:1000px;transform:scale({{ scale }});transform-origin:top left;box-sizing:border-box;padding:18px 24px 20px;display:grid;grid-template-columns:{{ gridCols }};gap:16px">
 
         <sc-for list="{{ panels }}" as="P" hint-placeholder-count="2">
           <aside style="grid-column:{{ P.col }};grid-row:1;min-height:0;display:flex;flex-direction:column;gap:12px">
-            <div style="position:relative;overflow:hidden;flex-shrink:0;height:96px;padding:0 16px;box-sizing:border-box;border-radius:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:{{ P.headBg }};border:2px solid {{ P.headBd }};box-shadow:{{ P.headSh }};transition:all .4s">
+            <div style="position:relative;overflow:hidden;flex-shrink:0;height:{{ headH }};padding:0 {{ headPad }};box-sizing:border-box;border-radius:24px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:{{ P.headBg }};border:2px solid {{ P.headBd }};box-shadow:{{ P.headSh }};transition:all .4s">
               <span aria-hidden="true" style="position:absolute;inset:0;background:repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 14px, transparent 14px 28px);pointer-events:none"></span>
               <div style="position:relative;display:flex;flex-direction:column;gap:4px;min-width:0">
-                <span style="font:900 22px/1.15 'Zain';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ P.name }}</span>
+                <span style="font:900 {{ headNameFs }}/1.15 'Zain';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ P.name }}</span>
                 <span style="font:700 14px 'Zain';color:rgba(255,255,255,.8)">{{ P.sub }}</span>
               </div>
               <div style="position:relative;display:flex;flex-direction:column;align-items:center">
-                <span style="font:900 60px/1 'Zain';color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25), 0 0 24px rgba(255,255,255,.25);font-variant-numeric:tabular-nums">{{ P.left }}</span>
+                <span style="font:900 {{ headNumFs }}/1 'Zain';color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25), 0 0 24px rgba(255,255,255,.25);font-variant-numeric:tabular-nums">{{ P.left }}</span>
                 <span style="font:700 12px 'Zain';color:rgba(255,255,255,.8)">متبقي</span>
               </div>
             </div>
 
-            <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+
+            <sc-if value="{{ zoom }}" hint-placeholder-val="{{ false }}">
+            <div style="flex-shrink:0;display:flex;flex-direction:column;gap:8px">
               <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
-                <div style="position:relative;min-width:0;height:80px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }}">
-                  <span style="font:800 13px 'Zain';color:{{ rc.lc }}">{{ rc.icon }} {{ rc.label }}</span>
+                <div style="position:relative;min-width:0;height:86px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }};box-shadow:{{ rc.sh }}">
+                  <span style="font:800 14px 'Zain';color:{{ rc.lc }}">{{ rc.icon }} {{ rc.label }}</span>
                   <div style="display:flex;align-items:center;gap:6px;min-width:0">
                     <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
-                      <span style="position:relative;overflow:hidden;width:24px;height:24px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font:800 11px 'Zain';color:#fff;background:{{ rc.av }}">{{ rc.ini }}<sc-if value="{{ rc.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ rc.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
+                      <span style="position:relative;overflow:hidden;width:30px;height:30px;flex-shrink:0;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;font:800 13px 'Zain';color:#fff;background:{{ rc.av }}">{{ rc.ini }}<sc-if value="{{ rc.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ rc.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
                     </sc-if>
-                    <span style="flex:1;min-width:0;font:800 15px 'Zain';color:{{ rc.nc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.who }}</span>
+                    <span style="flex:1;min-width:0;font:900 19px/1.2 'Zain';color:{{ rc.nc }};text-shadow:{{ rc.ts }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.who }}</span>
                     <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
                       <button onClick="{{ rc.clear }}" aria-label="إلغاء الدور" style="width:26px;height:26px;flex-shrink:0;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 13px/1 'Zain'" style-hover="background:rgba(239,68,68,.6)">✕</button>
                     </sc-if>
@@ -135,6 +144,25 @@ input:focus{outline:none}
                 </div>
               </sc-for>
             </div>
+            </sc-if>
+            <sc-if value="{{ noZoom }}" hint-placeholder-val="{{ true }}">
+            <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <sc-for list="{{ P.roleCards }}" as="rc" hint-placeholder-count="2">
+                <div style="position:relative;min-width:0;height:86px;padding:9px 10px;box-sizing:border-box;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;background:{{ rc.bg }};border:1.5px {{ rc.bdS }} {{ rc.bd }};box-shadow:{{ rc.sh }}">
+                  <span style="font:800 14px 'Zain';color:{{ rc.lc }}">{{ rc.icon }} {{ rc.label }}</span>
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
+                      <span style="position:relative;overflow:hidden;width:30px;height:30px;flex-shrink:0;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;font:800 13px 'Zain';color:#fff;background:{{ rc.av }}">{{ rc.ini }}<sc-if value="{{ rc.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ rc.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
+                    </sc-if>
+                    <span style="flex:1;min-width:0;font:900 19px/1.2 'Zain';color:{{ rc.nc }};text-shadow:{{ rc.ts }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.who }}</span>
+                    <sc-if value="{{ rc.set }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ rc.clear }}" aria-label="إلغاء الدور" style="width:26px;height:26px;flex-shrink:0;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font:700 13px/1 'Zain'" style-hover="background:rgba(239,68,68,.6)">✕</button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            </sc-if>
 
             <div style="flex:1;min-height:0;padding:12px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box">
               <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px">
@@ -157,7 +185,8 @@ input:focus{outline:none}
               </div>
             </div>
 
-            <div style="flex-shrink:0;height:270px;padding:12px 14px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden">
+
+            <div style="flex-shrink:0;height:{{ logH }};padding:12px 14px;border-radius:22px;background:rgba(18,16,26,.72);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:hidden">
               <span style="font:800 15px 'Zain';color:#c9c4d6">📜 الأحداث الخاصة بالفريق</span>
               <sc-if value="{{ P.noLog }}" hint-placeholder-val="{{ true }}">
                 <span style="margin:auto;font:400 15px 'Zain';color:#6f6a7c">لا أحداث بعد</span>
@@ -209,7 +238,7 @@ input:focus{outline:none}
                   </sc-if>
                 </div>
                 <div style="display:flex;align-items:center;gap:12px;height:68px;padding:0 8px 0 18px;box-sizing:border-box;border-radius:999px;background:{{ tBg }};border:1.5px solid {{ tBd }};box-shadow:{{ tSh }};transition:all .3s;animation:{{ tAn }}">
-                    <span style="display:flex;flex-direction:column;align-items:flex-start;gap:0"><span style="font:800 14px/1.2 'Zain';color:{{ tLbl }}">وقت الاختيار</span><span style="font:600 12px 'Zain';color:#8a8596">صوّتوا · المؤكّد يكتب تأكيد + الرقم</span></span>
+                    <span style="display:flex;flex-direction:column;align-items:flex-start;gap:0"><span style="font:800 14px/1.2 'Zain';color:{{ tLbl }}">وقت الاختيار</span><span style="font:600 12px 'Zain';color:#8a8596">{{ guessSub }}</span></span>
                     <span style="font:900 34px/1 'Zain';color:{{ tC }};font-variant-numeric:tabular-nums;min-width:78px;text-align:center">{{ timeTxt }}</span>
                     <span style="position:relative;width:52px;height:52px;flex-shrink:0;display:grid;place-items:center">
                       <svg width="52" height="52" viewBox="0 0 52 52" style="position:absolute;inset:0;transform:rotate(-90deg)" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="5"></circle><circle cx="26" cy="26" r="22" fill="none" stroke="{{ tRing }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="{{ tOff }}" style="transition:stroke-dashoffset 1s linear, stroke .3s"></circle></svg>
@@ -254,14 +283,14 @@ input:focus{outline:none}
                     <span title="{{ v.name }}" style="position:relative;overflow:hidden;width:34px;height:34px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font:800 15px 'Zain';color:#fff;background:{{ v.av }};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);margin-inline-start:-8px;animation:voteIn .25s cubic-bezier(.2,1.4,.4,1)">{{ v.ini }}<sc-if value="{{ v.photo }}" hint-placeholder-val="{{ false }}"><img src="{{ v.photo }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
                   </sc-for>
                 </div>
-                <div style="position:relative;flex-shrink:0;height:58px;border-radius:10px;display:grid;place-items:center;padding:0 8px;container-type:inline-size;background:{{ t.stripBg }};box-shadow:{{ t.stripSh }}">
-                  <span style="font:900 {{ t.fs }}/1.5 'Zain';color:{{ t.wordC }};white-space:nowrap">{{ t.w }}</span>
+                <div style="position:relative;flex-shrink:0;height:74px;border-radius:10px;display:grid;place-items:center;padding:0 8px;container-type:inline-size;overflow:hidden;background:{{ t.stripBg }};box-shadow:{{ t.stripSh }}">
+                  <span style="font:900 {{ t.fs }}/1.25 'Zain';color:{{ t.wordC }};white-space:nowrap">{{ t.w }}</span>
                 </div>
                 <sc-if value="{{ t.cover }}" hint-placeholder-val="{{ false }}">
                   <div aria-hidden="true" style="position:absolute;inset:0;z-index:5;border-radius:16px;padding:7px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;background:{{ t.coverBg }};pointer-events:none;animation:cnCoverOut .26s ease-out {{ t.delay }} forwards">
                     <span style="position:absolute;inset:7px;border-radius:11px;border:2px solid rgba(255,255,255,.65)"></span>
                     <div style="position:relative;flex:1"><span style="position:absolute;top:2px;right:2px;min-width:46px;height:40px;padding:0 8px;box-sizing:border-box;border-radius:12px;display:grid;place-items:center;background:#3a2414;border:2px solid rgba(255,255,255,.9);font:900 26px/1 'Zain';color:#fff">{{ t.n }}</span></div>
-                    <div style="position:relative;flex-shrink:0;height:58px;border-radius:10px;display:grid;place-items:center;padding:0 8px;container-type:inline-size;background:linear-gradient(180deg, #fffdf9, #fbf1e6)"><span style="font:900 {{ t.fs }}/1.5 'Zain';color:#3a2414;white-space:nowrap">{{ t.w }}</span></div>
+                    <div style="position:relative;flex-shrink:0;height:74px;border-radius:10px;display:grid;place-items:center;padding:0 8px;container-type:inline-size;overflow:hidden;background:linear-gradient(180deg, #fffdf9, #fbf1e6)"><span style="font:900 {{ t.fs }}/1.25 'Zain';color:#3a2414;white-space:nowrap">{{ t.w }}</span></div>
                   </div>
                 </sc-if>
               </div>
@@ -303,6 +332,14 @@ input:focus{outline:none}
         </section>
       </div>
     </div>
+    <sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}">
+      <div style="position:fixed;top:80px;left:0;right:0;bottom:0;z-index:40;display:grid;place-items:center;background:rgba(5,4,10,.62);backdrop-filter:blur(6px);animation:popIn .25s ease-out">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 44px;border-radius:28px;background:rgba(18,16,26,.9);border:1px solid rgba(251,191,36,.45);box-shadow:0 24px 70px rgba(0,0,0,.6)">
+          <span style="font:900 54px/1.1 'Zain';color:#fde68a">⏸ إيقاف مؤقت</span>
+          <span style="font:600 18px 'Zain';color:#b8b3c4">الوقت واقف · اضغط «استئناف» بالهيدر عشان تكمّل</span>
+        </div>
+      </div>
+    </sc-if>
   </main>
 
   <sc-if value="{{ reconnecting }}" hint-placeholder-val="{{ false }}">
@@ -629,6 +666,16 @@ input:focus{outline:none}
               </div>
             </div>
           </sc-for>
+          <button onClick="{{ toggleDirect }}" aria-pressed="{{ directPressed }}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border-radius:18px;cursor:pointer;text-align:right;background:{{ directBg }};border:1px solid {{ directBd }};color:#f4f2f8;transition:all .2s">
+            <span style="display:flex;align-items:flex-start;gap:14px;min-width:0">
+              <span style="width:44px;height:44px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;font:900 22px/1 'Zain';background:rgba(16,185,129,.2);color:#a7f3d0">✓</span>
+              <span style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                <span style="font:800 18px/1.3 'Zain'">تأكيد الإجابة بالرقم مباشرة</span>
+                <span style="font:500 15px/1.55 'Zain';color:#a8a3b5;text-wrap:pretty">تقدر تخلّي المؤكّد يكتب رقم الصندوق بس (مثل 12) وينفتح على طول، بدون ما يكتب «تأكيد 12»</span>
+              </span>
+            </span>
+            <span aria-hidden="true" style="position:relative;width:46px;height:26px;flex-shrink:0;border-radius:999px;background:{{ directTrack }};transition:background .2s"><span style="position:absolute;top:3px;{{ directKnob }}:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:all .2s"></span></span>
+          </button>
         </div>
         <div style="padding:14px 28px 22px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font:600 15px 'Zain';color:#a8a3b5;user-select:none">
@@ -691,7 +738,7 @@ const avOf = n => ({av:`linear-gradient(135deg, ${hashC(n)}, ${hashC(n)}88)`, in
 // فما تنقص ولا ينقطع منها شي مهما كان طولها أو حجم الشاشة. السطر 1.5 عشان النقاط والحروف النازلة تبان كاملة.
 // مدة اهتزاز الصندوق قبل ما ينفتح — الصوت والنتيجة تنتظر نفس المدة
 const REVEAL_MS = 600;
-const WORD_FS = w => { const n=Math.max(2,[...String(w||'')].length); return `min(44px, ${(92/(n*.62)).toFixed(1)}cqi)`; };
+const WORD_FS = (w,big) => { const n=Math.max(2,[...String(w||'')].length); return `min(${big?56:44}px, ${(92/(n*.62)).toFixed(1)}cqi)`; };
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 // صورة البطاقة بعد الكشف: صورتين لكل فريق (img 1|2)، وصورة للمحايد وللأسود
 // أوامر الشات: أي أرقام (عربية ٠-٩ / فارسية ۰-۹ / إنجليزية)، الرقم لازق بالكلمة أو مفصول، وفواصل (، , - و) بين الأرقام.
@@ -707,7 +754,7 @@ const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const HOW = [
   ['🎯 اكشفوا صناديق فريقكم قبل الخصم · ابعدوا عن 💀','h'],
   ['الأدوار','h'],['• 🕵 السباي ماستر: يشوف الألوان بجواله ويلمّح','p'],['• ✓ المؤكّد: يفتح الصناديق','p'],['• 👥 الباقي: يصوّتون بالرقم','p'],
-  ['أوامر الشات · الكلمة أول ثم الرقم','h'],['• التلميح: من جوال السباي ماستر (الكلمة + العدد) · أو بالشات: مدن 3','p'],['• تصويت: 12 · تراجع: سحب 12','p'],['• فتح: تأكيد 12 · إنهاء الدور: تخطي','p'],
+  ['أوامر الشات · الكلمة أول ثم الرقم','h'],['• التلميح: من جوال السباي ماستر (الكلمة + العدد) · أو بالشات: مدن 3','p'],['• تصويت: 12 · تراجع: سحب 12','p'],['• فتح: تأكيد 12 · إنهاء الدور: تخطي','p'],['• لو مفعّل «تأكيد بالرقم مباشرة»: المؤكّد يكتب 12 بس وينفتح','p'],
   ['جوال السباي ماستر','h'],['• ⚙ الإعدادات ← باركود السباي ماستر','p'],['• مسجّل بحسابه ← تنفتح مباشرة · غيره ← طلب تقبله','p'],
   ['▶ تبدأ تلقائياً أول ما يدخل السباي ماستر للفريقين · الريست قبل أول تلميح بس','w']
 ];
@@ -726,13 +773,13 @@ class Component extends DCLogic {
     this.state={ teams:{1:{name:c.name1,kw:c.kw1},2:{name:c.name2,kw:c.kw2}}, followers:c.followers, hintT:c.hintT, guessT:c.guessT,
       players:{1:r.t1,2:r.t2}, roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}, logs:{1:[],2:[]},
       ...this.newBoard(this.nextStarter()), phase:'ready', hint:null, hintGiven:false, left:0, banner:null, win:null,
-      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, joinReqs:[], spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
+      introOpen:(()=>{ try{ return localStorage.getItem('codenames-intro-hide')!=='1'; }catch(e){ return true; } })(), introHide:false, guideOpen:false, guideHide:false, flow:'roles', rolesStep:1, joinTick:0, paused:false, directConfirm:!!c.directConfirm, zoom:(()=>{ try{ return localStorage.getItem('codenames-zoom')==='1'; }catch(e){ return false; } })(), joinReqs:[], autoJoin:(()=>{ try{ return localStorage.getItem('codenames-auto-join')==='1'; }catch(e){ return false; } })(), spyReqs:[], spyCodes:{}, menuOpen:false, modal:null, reconnecting:false,
       plat:null, scale:1, narrow:innerWidth<820, logo:false };
   }
   cfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; }catch(e){}
     const tH={'2:00':120,'2:30':150,'3:00':180}, tG={'1:30':90,'2:00':120,'2:30':150};
     return { name1:String(c.name1||'').trim()||'الفريق الأحمر', name2:String(c.name2||'').trim()||'الفريق الأزرق', kw1:String(c.kw1||'').trim()||'أحمر', kw2:String(c.kw2||'').trim()||'أزرق',
-      followers:c.who==='المتابعون فقط', hintT:tH[c.hintTime]||150, guessT:tG[c.guessTime]||120, easy:c.wordMode==='السهل' }; }
+      followers:c.who==='المتابعون فقط', hintT:tH[c.hintTime]||150, guessT:tG[c.guessTime]||120, easy:c.wordMode==='السهل', directConfirm:c.confirmMode==='بالرقم مباشرة' }; }
   // الفرق من اللوبي (codenames-roster) — بدونها نرجع لشاشة الإعدادات
   roster(){ const r=CN.readJSON('codenames-roster',null); if(r&&Array.isArray(r.t1)&&Array.isArray(r.t2)&&(r.t1.length||r.t2.length)) return r; location.replace('index.html'); return {t1:[],t2:[]}; }
   nextStarter(){ let last=null; try{ last=+localStorage.getItem('codenames-last-starter')||null; }catch(e){} const s=last?(last===1?2:1):(Math.random()<.5?1:2); try{ localStorage.setItem('codenames-last-starter',s); }catch(e){} return s; }
@@ -770,7 +817,99 @@ class Component extends DCLogic {
     this.approved={}; this.rejected=new Set(); this.seq=0; this.slots={1:null,2:null}; this.slotHello={}; this._slotRun=0; this.gk=CN.secure.supported()?CN.secure.newPair().catch(()=>null):Promise.resolve(null);
     this.rl=CN.relay(this.room,m=>this.onRelay(m));
     this.sync();
+    this.attachRemote();
   }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة. ألوان الصناديق المقفلة ما تطلع للجوال (نفس شاشة الستريمر).
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const HT=['2:00','2:30','3:00'], GT=['1:30','2:00','2:30'], WHO=['الجميع','المتابعون فقط'], WM=['المعروف','السهل'];
+    const saveCfg=(k,v)=>{ try{ const c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; c[k]=v; localStorage.setItem('codenames-settings',JSON.stringify(c)); }catch(e){} };
+    const setTeam=(t,f,v)=>this.setState(s=>({teams:{...s.teams,[t]:{...s.teams[t],[f]:v}}}));
+    const rows=[
+      {section:'الفريق الأحمر',key:'name1',rc:['اسم الأحمر'],type:'text',label:'اسم الفريق',placeholder:'الفريق الأحمر'},
+      {section:'الفريق الأحمر',key:'kw1',rc:['كلمة الأحمر'],type:'text',label:'الكلمة المفتاحية للانضمام',placeholder:'مثال: أحمر'},
+      {section:'الفريق الأزرق',key:'name2',rc:['اسم الأزرق'],type:'text',label:'اسم الفريق',placeholder:'الفريق الأزرق'},
+      {section:'الفريق الأزرق',key:'kw2',rc:['كلمة الأزرق'],type:'text',label:'الكلمة المفتاحية للانضمام',placeholder:'مثال: أزرق'},
+      {section:'المباراة',key:'who',rc:['مين يدخل'],type:'choice',label:'🔑 مين يقدر يدخل؟',options:WHO},
+      {section:'المباراة',key:'hintTime',rc:['وقت التلميح'],type:'choice',label:'⏳ وقت إرسال التلميح من السباي ماستر',options:HT,note:'يتطبّق على الدور الشغال'},
+      {section:'المباراة',key:'guessTime',rc:['وقت الاختيار'],type:'choice',label:'⏳ وقت اختيار اللاعبين وتأكيد الإجابة',options:GT,note:'يتطبّق على الدور الشغال'},
+      {section:'المباراة',key:'wordMode',rc:['نمط الكلمات'],type:'choice',label:'🧩 نمط الكلمات',options:WM,hint:'السهل: كلمات كل فريق من مواضيع قريبة (مثل حيوانات وفواكه)',note:'قبل أول تلميح تتغيّر اللوحة، وبعدها من المباراة الجاية'}
+    ];
+    const secs=v=>{ const [m,x]=String(v).split(':'); return (+m)*60+(+x); };
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; if(k==='name1'||k==='name2') return S.teams[k.slice(-1)].name; if(k==='kw1'||k==='kw2') return S.teams[k.slice(-1)].kw;
+        if(k==='who') return S.followers?1:0; if(k==='hintTime') return Math.max(0,HT.findIndex(x=>secs(x)===S.hintT)); if(k==='guessTime') return Math.max(0,GT.findIndex(x=>secs(x)===S.guessT)); if(k==='wordMode') return this.easy?1:0; },
+      set:(k,v)=>{ const S=this.state;
+        if(k==='name1'||k==='name2'){ setTeam(+k.slice(-1),'name',v); saveCfg(k,v); }
+        else if(k==='kw1'||k==='kw2'){ const t=+k.slice(-1); if(CN.norm(v)===CN.norm(S.teams[t===1?2:1].kw)) return 'الكلمة لازم تختلف بين الفريقين'; setTeam(t,'kw',v); saveCfg(k,v); }
+        else if(k==='who'){ this.setState({followers:v===1}); saveCfg('who',WHO[v]); }
+        else if(k==='hintTime'){ const n=secs(HT[v]); this.setState({hintT:n}); saveCfg('hintTime',HT[v]); if(S.phase==='hint') this.runTimer(n); }
+        else if(k==='guessTime'){ const n=secs(GT[v]); this.setState({guessT:n}); saveCfg('guessTime',GT[v]); if(S.phase==='guess') this.runTimer(n); }
+        else if(k==='wordMode'){ this.easy=v===1; saveCfg('wordMode',WM[v]); if(S.phase==='ready'&&!S.hintGiven) this.resetBoard(true); } }
+    });
+    const tName=t=>this.state.teams[t].name, P=t=>this.state.players[t];
+    const role=(t,k,lbl)=>({ names:[(k==='spy'?'سباي ':'مؤكد ')+(t===1?'الأحمر':'الأزرق')], args:'<اسم اللاعب>', get label(){ return lbl+' — '+tName(t); }, get desc(){ const w=self.state.roles[t][k]; return w?'الحالي: '+w:'ما تعيّن'; },
+      pick:()=>P(t).slice(), when:()=>this.state.phase!=='over',
+      run:arg=>{ const q=CN.norm(arg), n=P(t).find(x=>CN.norm(x)===q)||P(t).find(x=>CN.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت هاللاعب بـ'+tName(t)};
+        this.setState(s=>({introOpen:false,roles:{...s.roles,[t]:{...s.roles[t],[k]:n}}})); return lbl+' '+tName(t)+': '+n; } });
+    const startNow=()=>{ this.setState({introOpen:false,guideOpen:false,flow:null,menuOpen:false,modal:null}); this.start(); };
+    this.rc=RC.attach({ game:'codenames', page:'شاشة اللعب', connect:CN.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state; return {ready:'بانتظار البداية',hint:'تلميح '+tName(S.turn),guess:'اختيار '+tName(S.turn),pending:'انكشف الفائز',over:'انتهت'}[S.phase]+' — '+tName(1)+' باقي '+this.remaining(S.board,1)+' · '+tName(2)+' باقي '+this.remaining(S.board,2); },
+      commands:[
+        { names:['فهمت'], label:'فهمت — حدّد الأدوار', tone:'primary', when:()=>this.state.introOpen, run:()=>{ this.setState({introOpen:false}); return 'تمام'; } },
+        role(1,'spy','🕵 السباي ماستر'), role(2,'spy','🕵 السباي ماستر'), role(1,'conf','✓ المؤكّد'), role(2,'conf','✓ المؤكّد'),
+        { names:['التالي'], get label(){ return self.state.rolesStep===1?'التالي: المؤكّد':'تم · افتح الباركود'; }, tone:'primary', when:()=>this.state.phase==='ready'&&this.state.flow==='roles',
+          run:()=>{ const S=this.state, key=S.rolesStep===1?'spy':'conf'; if(![1,2].every(t=>S.roles[t][key])) return {ok:false,msg:S.rolesStep===1?'حدّد السباي ماستر للفريقين':'حدّد المؤكّد للفريقين'};
+            this.setState(S.rolesStep===1?{rolesStep:2,introOpen:false}:{flow:'qr',rolesStep:1,introOpen:false}); return S.rolesStep===1?'الحين المؤكّد':'شاشة الباركود'; } },
+        { names:['رجوع للسباي'], label:'رجوع للسباي ماستر', when:()=>this.state.phase==='ready'&&this.state.flow==='roles'&&this.state.rolesStep===2, run:()=>{ this.setState({rolesStep:1}); return 'رجوع'; } },
+        { names:['ابدأ','ابدا'], label:'ابدأ المباراة', desc:'بدون انتظار دخول السباي ماستر', tone:'primary', when:()=>this.state.phase==='ready'&&this.state.flow!=='roles',
+          run:()=>{ if(this.state.phase!=='ready') return {ok:false,msg:'المباراة شغالة'}; startNow(); return 'بدأت المباراة'; } },
+        { names:['الباركود'], label:'📱 باركود السباي ماستر', desc:'يطلع بشاشة الستريمر', when:()=>this.state.phase!=='over'&&this.state.flow!=='qr',
+          run:()=>{ const S=this.state; this.setState({menuOpen:false,introOpen:false,flow:S.roles[1].spy&&S.roles[2].spy?'qr':'roles',rolesStep:1}); return 'انفتحت شاشة الباركود'; } },
+        { names:['اغلاق الباركود'], label:'إغلاق شاشة الباركود', when:()=>this.state.phase!=='ready'&&!!this.state.flow, run:()=>{ this.setState({flow:null}); return 'تم'; } },
+        { names:['قبول سباي'], args:'<الاسم>', label:'✉ قبول طلب سباي ماستر', tone:'primary', pick:()=>this.state.spyReqs.map(r=>r.name), when:()=>this.state.spyReqs.length>0,
+          run:arg=>{ const r=this.state.spyReqs.find(x=>CN.norm(x.name)===CN.norm(arg))||this.state.spyReqs[0]; if(!r) return {ok:false,msg:'ما فيه طلبات'}; this.approve(r,true); return 'انقبل '+r.name; } },
+        { names:['رفض سباي'], args:'<الاسم>', label:'رفض طلب سباي ماستر', tone:'danger', pick:()=>this.state.spyReqs.map(r=>r.name), when:()=>this.state.spyReqs.length>0,
+          run:arg=>{ const r=this.state.spyReqs.find(x=>CN.norm(x.name)===CN.norm(arg)); if(!r) return {ok:false,msg:'ما لقيت الطلب'}; this.approve(r,false); return 'انرفض '+r.name; } },
+        { names:['اختيار'], args:'<رقم الصندوق>', label:'اختيار صندوق', phone:false,
+          run:arg=>{ const i=RC.toInt(arg)-1, S=this.state, b=S.board[i]; if(S.phase!=='guess') return {ok:false,msg:'الاختيار وقت دور الفريق بعد التلميح'}; if(!b||b.open||b.auto) return {ok:false,msg:'صندوق غلط أو مفتوح'};
+            this.setState(st=>{ const p=st.picks||[]; return {picks:p.includes(i)?p.filter(x=>x!==i):[...p,i]}; }); return 'الصندوق '+(i+1); } },
+        { names:['فتح المختار'], get label(){ return 'فتح المختار ('+((self.state.picks||[]).map(i=>i+1).join(' ← '))+')'; }, tone:'primary', when:()=>this.state.phase==='guess'&&(this.state.picks||[]).length>0,
+          run:()=>{ const S=this.state, nums=(S.picks||[]).filter(i=>S.board[i]&&!S.board[i].open).map(i=>i+1); if(!nums.length) return {ok:false,msg:'ما فيه صناديق مختارة'};
+            this.setState({picks:[]}); this.log(S.turn,`الاستريمر أكّد يدوياً: ${nums.join(' ')}`,'info'); this.confirm(nums); return 'انفتح: '+nums.join(' ← '); } },
+        { names:['مسح الاختيار'], label:'مسح الاختيار', when:()=>this.state.phase==='guess'&&(this.state.picks||[]).length>0, run:()=>{ this.setState({picks:[]}); return 'انمسح الاختيار'; } },
+        { names:['اعلان','إعلان الفائز'], label:'إعلان الفائز 🏆', tone:'primary', when:()=>this.state.phase==='pending', run:()=>{ this.announce(); return 'انعلن الفائز'; } },
+        { names:['قبول الداخلين'], get label(){ return '➕ إدخال اللاعبين الجدد ('+self.state.joinReqs.length+')'; }, tone:'primary', when:()=>this.state.joinReqs.length>0,
+          run:()=>{ const n=this.state.joinReqs.length; this.setState(s=>{ const Pl={1:s.players[1].slice(),2:s.players[2].slice()}; s.joinReqs.forEach(j=>{ if(!Pl[1].includes(j.name)&&!Pl[2].includes(j.name)) Pl[j.team].push(j.name); }); return {players:Pl,joinReqs:[]}; }); return 'دخل '+n+' لاعب'; } },
+        { names:['رفض داخل'], args:'<الاسم>', label:'شيل طلب دخول', pick:()=>this.state.joinReqs.map(j=>j.name), when:()=>this.state.joinReqs.length>0,
+          run:arg=>{ const j=this.state.joinReqs.find(x=>CN.norm(x.name)===CN.norm(arg)); if(!j) return {ok:false,msg:'ما لقيت الطلب'}; this.setState(s=>({joinReqs:s.joinReqs.filter(x=>x!==j)})); return 'انشال '+j.name; } },
+        { names:['ريست الكلمات'], label:'🔄 ريست الكلمات', desc:'لوحة جديدة · قبل أول تلميح بس', confirm:'تغيّر كل الكلمات؟', when:()=>this.state.phase==='ready'&&!this.state.hintGiven, run:()=>{ this.resetBoard(true); return 'لوحة جديدة'; } },
+        { names:['اعادة'], label:'إعادة المباراة (نفس الأدوار)', tone:'primary', when:()=>this.state.phase==='over', run:()=>{ this.resetBoard(true); return 'مباراة جديدة بنفس الأدوار'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (أدوار جديدة)', when:()=>this.state.phase==='over', run:()=>{ this.resetBoard(false); return 'مباراة جديدة'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمنصة ألعاب أيمن؟', run:()=>{ setTimeout(()=>{ location.href=LIBRARY_URL; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['codenames'])
+  boardState(){ const S=this.state, ph=S.phase, W=S.win, picks=S.picks||[];
+    const team=t=>({name:S.teams[t].name,color:TC[t].c,score:this.remaining(S.board,t),sub:'باقي '+this.remaining(S.board,t)+' صناديق'+(S.starter===t?' · يبدأ':''),
+      players:S.players[t].map(n=>{ const r=S.roles[t], a=this.reg.avatar(n)||''; return {n,img:/^https?:/.test(a)&&a.length<400?a:'',busy:S.turn===t&&ph!=='ready'&&(r.spy===n&&ph==='hint'||r.conf===n&&ph==='guess')?1:null,
+        note:r.spy===n?'🕵 سباي ماستر':r.conf===n?'✓ المؤكّد':''}; })});
+    let cover=null, main=null;
+    if(S.introOpen&&ph==='ready'){ cover={icon:'🕵',title:'شرح اللعبة معروض عند الستريمر',sub:'اضغط «فهمت» وحدّد الأدوار'}; main={cmd:'فهمت',label:'فهمت — حدّد الأدوار',icon:'play'}; }
+    else if(ph==='ready'&&S.flow==='roles'){ const key=S.rolesStep===1?'spy':'conf', ok=[1,2].every(t=>S.roles[t][key]);
+      cover={icon:S.rolesStep===1?'🕵':'✓',title:S.rolesStep===1?'اختر السباي ماستر للفريقين':'اختر المؤكّد للفريقين',sub:[1,2].map(t=>S.teams[t].name+': '+(S.roles[t][key]||'—')).join(' · ')};
+      main={cmd:'التالي',label:S.rolesStep===1?'التالي: المؤكّد':'تم · افتح الباركود',icon:'play',disabled:!ok}; }
+    else if(ph==='ready'){ const inN=[1,2].filter(t=>this.enteredOf(t)).length; cover={icon:'📱',title:'السباي ماستر: امسح باركود فريقك',sub:'دخل '+inN+' من 2 · تقدر تبدأ بدون انتظار'}; main={cmd:'ابدأ',label:'ابدأ المباراة',icon:'play'}; }
+    else if(ph==='pending'){ cover={icon:W&&W.reason==='assassin'?'💀':'✅',title:W?(W.reason==='assassin'?'الصندوق الأسود — '+S.teams[W.team].name+' يفوز':S.teams[W.team].name+' كشف كل صناديقه'):'',sub:'اضغط «إعلان الفائز»'}; main={cmd:'اعلان',label:'إعلان الفائز 🏆',icon:'play'}; }
+    else if(ph==='over'){ cover={icon:'🏆',title:W?'فاز '+S.teams[W.team].name:'انتهت',sub:W?(W.reason==='assassin'?'الفريق الخصم فتح الصندوق الأسود':'كشف كل صناديقه'):'',big:true}; main={cmd:'اعادة',label:'إعادة المباراة',icon:'again'}; }
+    else if(ph==='guess'&&picks.length) main={cmd:'فتح المختار',label:'فتح المختار ('+picks.map(i=>i+1).join(' ← ')+')',icon:'play'};
+    const T=TC[S.turn];
+    return { kind:'codenames', phaseName:{ready:'قبل البداية',hint:'🕵 التلميح · '+S.teams[S.turn].name,guess:'👥 الاختيار · '+S.teams[S.turn].name,pending:'انكشف الفائز',over:'انتهت'}[ph], chip:ph==='hint'||ph==='guess'?'live':ph==='over'?'over':'',
+      timer:(ph==='hint'||ph==='guess')?{left:S.left*1000,total:(ph==='hint'?S.hintT:S.guessT)*1000}:null,
+      teams:[team(2),team(1)], cover, main, exit:'خروج', // نفس ترتيب الستريمر: الأحمر يمين والأزرق يسار
+      events:[1,2].flatMap(t=>S.logs[t].slice(0,8).map(e=>({k:e.kind==='good'?'ok':e.kind==='bad'?'fail':'info',t:S.teams[t].name+': '+e.t,at:''}))),
+      data:{ turnC:T.c, hint:ph==='guess'&&S.hint?{w:S.hint.w,n:S.hint.n,old:S.hint.old||0}:null, wait:ph==='hint'?(S.roles[S.turn].spy?'🕵 '+S.roles[S.turn].spy+' يكتب التلميح':'⚠️ ما تعيّن سباي ماستر لهالفريق'):'',
+        canPick:ph==='guess',
+        tiles:S.board.map((b,i)=>{ const rev=b.open||b.auto; return {w:b.w,t:rev?b.t:null,auto:!!b.auto,pick:picks.indexOf(i)+1,votes:b.votes.length}; }) } }; }
   // support.js يمرّر prevProps فقط — نتابع آخر لوحة أرسلناها بأنفسنا
   componentDidUpdate(){ const S=this.state, st=JSON.stringify([S.turn,S.phase,S.hint,this.turnId||0]);
     if(this._syncedBoard!==S.board||this._syncedSt!==st){ this._syncedSt=st; this.sync(); }
@@ -782,7 +921,7 @@ class Component extends DCLogic {
     const allIn=S.flow==='qr'&&S.phase==='ready'&&!!this.enteredOf(1)&&!!this.enteredOf(2);
     if(allIn&&!this._autoT){ this._autoT=setTimeout(()=>{ this._autoT=null; if(this.state.phase==='ready'&&this.state.flow==='qr'&&this.enteredOf(1)&&this.enteredOf(2)) this.startOrGuide(); },1800); }
     if(!allIn&&this._autoT){ clearTimeout(this._autoT); this._autoT=null; } }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); removeEventListener('pointerdown',this.closeMenuOut); this.unsub?.(); this.unsubSt?.(); clearInterval(this.iv); clearInterval(this.codeIv); clearTimeout(this.bt); (this.ts||[]).forEach(clearTimeout); this.rl&&this.rl.close(); }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); removeEventListener('pointerdown',this.closeMenuOut); this.unsub?.(); this.rc?.detach(); this.unsubSt?.(); clearInterval(this.iv); clearInterval(this.codeIv); clearTimeout(this.bt); (this.ts||[]).forEach(clearTimeout); this.rl&&this.rl.close(); }
   after(ms,fn){ (this.ts||(this.ts=[])).push(setTimeout(fn,ms)); }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:null,[k+'Out']:false}),260); }
 
@@ -830,6 +969,7 @@ class Component extends DCLogic {
     else { const a=this.approved[m.id]; if(!a||!a.pub) return; team=a.team; name=a.name; to={id:m.id}; if(!a.key) a.key=this.gk.then(k=>k?CN.secure.shared(k.priv,a.pub):null); keyP=a.key; }
     const ack=(ok,reason)=>this.send({type:'hint_ack',...to,ok,reason:reason||null});
     keyP.then(k=>k?CN.secure.decrypt(k,m.iv,m.ct):null).then(d=>{ if(!d) return; const S=this.state;
+      if(S.paused) return ack(false,'paused');
       if(S.phase!=='hint'||S.turn!==team||+d.turnId!==(this.turnId||0)) return ack(false,'not_turn');
       const w=String(d.w||'').trim().replace(/\s+/g,' '), n=Math.round(+d.n), old=Math.max(0,Math.min(n,Math.round(+d.old||0)));
       if(!w||w.length>30) return ack(false,'empty'); if(/\s/.test(w)) return ack(false,'one_word'); if(!(n>=1&&n<=7)) return ack(false,'count');
@@ -865,7 +1005,7 @@ class Component extends DCLogic {
   teamOf(name){ const P=this.state.players; return P[1].includes(name)?1:P[2].includes(name)?2:0; }
   remaining(board,team){ return board.filter(b=>b.t===team&&!b.open).length; }
 
-  runTimer(sec){ clearInterval(this.iv); this.setState({left:sec}); this.iv=setInterval(()=>{ const l=this.state.left-1;
+  runTimer(sec){ clearInterval(this.iv); this.setState({left:sec}); this.iv=setInterval(()=>{ if(this.state.paused) return; const l=this.state.left-1;
     if(l>0){ this.setState({left:l}); if(l<=10) this.sfx('tick',{left:l}); return; }
     clearInterval(this.iv); this.setState({left:0}); this.sfx('timeup'); const ph=this.state.phase, tm=this.state.turn;
     if(ph==='hint'){ this.log(tm,'ما أرسل السباي ماستر التلميح بالوقت المحدد -- انتقل الدور','bad'); this.endTurn(); }
@@ -874,12 +1014,12 @@ class Component extends DCLogic {
   beginTurn(team){ this.opened=0; this.sfx('turn'); this.turnId=(this.turnId||0)+1; this.setState(s=>({turn:team,phase:'hint',hint:null,picks:[],board:s.board.map(b=>b.votes.length?{...b,votes:[]}:b)})); this.banner(`الآن دور ${this.state.teams[team].name}`,2000,'turn'); this.after(10,()=>this.runTimer(this.state.hintT)); }
   endTurn(){ if(this.state.phase==='pending'||this.state.phase==='over') return; this.beginTurn(this.state.turn===1?2:1); }
   // التلميح: n عدد الكلمات، old كم منها كلمات قديمة (من تلميحات سابقة)
-  giveHint(n,w,old=0){ const tm=this.state.turn; this.setState({hint:{n,w,old},hintGiven:true,phase:'guess'}); this.sfx('hint');
+  giveHint(n,w,old=0){ if(this.state.paused) return; const tm=this.state.turn; this.setState({hint:{n,w,old},hintGiven:true,phase:'guess'}); this.sfx('hint');
     this.log(tm,`أعطى التلميح «${w} ${n}»${old?` (فيه ${old} كلمة قديمة)`:''}`,'info');
     this.banner(w,old?3200:2800,'hint',null,{n,old,spy:this.state.roles[tm].spy||''}); this.runTimer(this.state.guessT); }
-  vote(name,i,add){ this.setState(s=>({board:s.board.map((b,k)=>{ if(k!==i||b.open) return b; const has=b.votes.includes(name);
+  vote(name,i,add){ if(this.state.paused) return; this.setState(s=>({board:s.board.map((b,k)=>{ if(k!==i||b.open) return b; const has=b.votes.includes(name);
     if(add&&!has) return {...b,votes:[...b.votes,name]}; if(!add&&has) return {...b,votes:b.votes.filter(x=>x!==name)}; return b; })})); }
-  confirm(nums){ const go=(j)=>{ if(j>=nums.length) return; const S=this.state; if(S.phase!=='guess') return; const i=nums[j]-1, b=S.board[i]; if(!b||b.open) return go(j+1);
+  confirm(nums){ if(this.state.paused) return; const go=(j)=>{ if(j>=nums.length) return; const S=this.state; if(S.paused) return; if(S.phase!=='guess') return; const i=nums[j]-1, b=S.board[i]; if(!b||b.open) return go(j+1);
       const tm=S.turn, opp=tm===1?2:1, board=S.board.map((x,k)=>k===i?{...x,open:true,fresh:true,votes:[]}:x); this.setState({board}); this.sfx('shake',{ms:REVEAL_MS}); this.after(REVEAL_MS+1100,()=>this.setState(s=>({board:s.board.map((x,k)=>k===i?{...x,fresh:false}:x)})));
       // الصوت والنتيجة لحظة الانبثاق (بعد الاهتزاز)
       this.after(REVEAL_MS,()=>{ const P=this.state.phase; if(P==='pending'||P==='over') return;
@@ -913,14 +1053,29 @@ class Component extends DCLogic {
     return {pts:'+'+a.added+' نقطة',total:'المجموع: '+a.totalPoints}; }
   // «إعادة المباراة» و«مباراة جديدة»: لوحة جديدة ويرجع لتحديد الأدوار من البداية (الإعادة تبقي اختيارات الأدوار السابقة محددة)
   resetBoard(keepRoles){ if(!keepRoles) this.revokeApproved(); clearInterval(this.iv); clearTimeout(this.bt); clearTimeout(this._autoT); this._autoT=null; (this.ts||[]).forEach(clearTimeout); this.ts=[]; const st=this.state.starter===1?2:1; try{ localStorage.setItem('codenames-last-starter',st); }catch(e){}
-    this.setState({...this.newBoard(st),phase:'ready',hint:null,hintGiven:false,win:null,banner:null,plat:null,picks:[],bump:null,flow:'roles',rolesStep:1,modal:null,menuOpen:false,guideOpen:false,left:0,logs:{1:[],2:[]},...(keepRoles?{}:{roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}})}); }
+    this.setState({...this.newBoard(st),phase:'ready',paused:false,hint:null,hintGiven:false,win:null,banner:null,plat:null,picks:[],bump:null,flow:'roles',rolesStep:1,modal:null,menuOpen:false,guideOpen:false,left:0,logs:{1:[],2:[]},...(keepRoles?{}:{roles:{1:{spy:null,conf:null},2:{spy:null,conf:null}}})}); }
+
+  // زر «إيقاف مؤقت / استئناف» بالهيدر: يوقف العدّاد وأوامر اللعب (تلميح، تصويت، تأكيد) لين يضغط استئناف
+  togglePause(){ const S=this.state; if(!S.paused&&S.phase!=='hint'&&S.phase!=='guess') return; const on=!S.paused;
+    this.setState({paused:on,picks:[]}); this.banner(on?'⏸ اللعبة موقوفة مؤقتاً':'▶ استأنفنا اللعب',1800,'warn'); }
+
+  // زر «دخول تلقائي» بالهيدر: يتشغّل ويطفى يدوياً بس، ويتذكّر آخر اختيار. التشغيل يدخّل الطلبات المعلّقة كلها.
+  setAutoJoin(on){ try{ localStorage.setItem('codenames-auto-join',on?'1':'0'); }catch(e){}
+    const n=on?this.state.joinReqs.length:0;
+    this.setState(s=>{ if(!on) return {autoJoin:false}; const P={1:s.players[1].slice(),2:s.players[2].slice()}; s.joinReqs.forEach(j=>{ if(!P[1].includes(j.name)&&!P[2].includes(j.name)) P[j.team].push(j.name); }); return {autoJoin:true,players:P,joinReqs:[]}; });
+    this.banner(on?'✅ الدخول التلقائي شغّال'+(n?' · دخل '+n+' لاعب':''):'⏸ الدخول التلقائي طافي · الدخول بطلب',2200,'warn'); }
 
   onChat(user,text,isFollower=true){
     const S=this.state; if(!user) return; const t=CMD(text), tm=this.teamOf(user);
     // كلمة فريق من شخص مو بالمباراة → طلب دخول (القواعد المشتركة CN.join — JOIN-RULES.md)
-    const jr=!tm&&CN.join([1,2].map(k=>({keyword:S.teams[k].kw,members:S.joinReqs.filter(j=>j.team===k).map(j=>j.name)})),user,text,{followersOnly:S.followers,isFollower});
-    if(jr){ if(jr.ok) this.setState(s=>({joinReqs:[...s.joinReqs.filter(j=>j.name!==user),{name:user,team:jr.k+1}]})); return; }
+    const jr=!tm&&CN.join([1,2].map(k=>({keyword:S.teams[k].kw,members:S.joinReqs.filter(j=>j.team===k).map(j=>j.name)})),user,text,{followersOnly:S.followers,lockTeams:!!(CN.readJSON('codenames-settings',{})||{}).lockTeams,isFollower});
+    if(jr){ if(!jr.ok) return;
+      // الدخول التلقائي (زر الهيدر): يدخل الفريق على طول بدون طلب
+      if(S.autoJoin) this.setState(s=>{ const P={1:s.players[1].slice(),2:s.players[2].slice()}; if(!P[1].includes(user)&&!P[2].includes(user)) P[jr.k+1].push(user); return {players:P,joinReqs:s.joinReqs.filter(j=>j.name!==user)}; });
+      else this.setState(s=>({joinReqs:[...s.joinReqs.filter(j=>j.name!==user),{name:user,team:jr.k+1}]}));
+      return; }
     // أمر تأكيد/تخطي جا بوقت غلط أو من غير المؤكّد: ما ينفّذ — بس ينكتب سببه بأحداث الفريق (مرة وحدة لكل شخص بالدور)
+    if(S.paused) return; // إيقاف مؤقت: أوامر اللعب ما تنفّذ (الدخول للفرق فوق يشتغل عادي)
     const isConfirmCmd=/^تاكيد( \d{1,2})+$/.test(t)||t==='تخطي';
     const why=reason=>{ const k=(this.turnId||0)+'|'+user+'|'+reason; if((this._why||(this._why=new Set())).has(k)) return; this._why.add(k); this.log(tm,reason,'bad'); };
     if((S.phase!=='hint'&&S.phase!=='guess')||tm!==S.turn){ if(isConfirmCmd&&tm&&(S.phase==='hint'||S.phase==='guess')&&S.roles[tm].conf===user) why(`⏳ ${user} حاول يأكد وهو مو دور فريقه`); return; }
@@ -932,6 +1087,8 @@ class Component extends DCLogic {
       w=w.trim(); if(/\s/.test(w)) return this.banner('تسولف؟ 😅 اكتب كلمة وحدة بس بالتلميح!',3000,'warn');
       return this.giveHint(n,w,old); }
     let m;
+    // «تأكيد بالرقم مباشرة»: المؤكّد يكتب رقم الصندوق (أو أكثر من رقم) وينفتح بدون كلمة «تأكيد»
+    if(S.directConfirm&&user===R.conf&&/^\d{1,2}( \d{1,2})*$/.test(t)){ const nums=[...new Set(t.split(' ').map(Number))].filter(n=>n>=1&&n<=25); if(nums.length) this.confirm(nums); return; }
     if((m=t.match(/^(\d{1,2})$/))){ const n=+m[1]; if(n>=1&&n<=25) this.vote(user,n-1,true); return; }
     if((m=t.match(/^سحب (\d{1,2})$/))){ const n=+m[1]; if(n>=1&&n<=25) this.vote(user,n-1,false); return; }
     if(user!==R.conf){ if(isConfirmCmd) why(`${user} كتب تأكيد وهو مو المؤكّد (المؤكّد: ${R.conf||'— غير معيّن —'})`); return; }
@@ -1016,7 +1173,7 @@ class Component extends DCLogic {
       return { col:team===1?1:3, name:S.teams[team].name, sub:S.starter===team?'يبدأ · 9 صناديق':'8 صناديق', left:this.remaining(S.board,team), c2:C.c2, count:S.players[team].length,
         headBg:`linear-gradient(135deg, ${C.c}, ${C.dk})`, headBd:active?'#fff':'transparent', headSh:active?`0 0 0 4px ${C.c}55, 0 16px 40px ${C.c}55`:'0 10px 30px rgba(0,0,0,.3)',
         roleCards:[['spy','🕵','سباي ماستر'],['conf','✓','تأكيد الأجوبة']].map(([k,icon,label])=>{ const who=R[k];
-          return {icon,label,who:who||'-- غير معيّن --',set:!!who,...(who?{...avOf(who),photo:this.reg.avatar(who)||null}:{av:'none',ini:'',photo:null}),clear:()=>setRole(team,k,who),bg:who?C.soft:'rgba(255,255,255,.025)',bd:who?C.c:'rgba(255,255,255,.12)',bdS:who?'solid':'dashed',lc:who?C.c2:'#8a8596',nc:who?'#fff':'#6f6a7c'}; }),
+          return {icon,label,who:who||'-- غير معيّن --',set:!!who,...(who?{...avOf(who),photo:this.reg.avatar(who)||null}:{av:'none',ini:'',photo:null}),clear:()=>setRole(team,k,who),bg:who?`linear-gradient(160deg, ${C.c}8c, ${C.dk}73)`:'rgba(255,255,255,.05)',bd:who?C.c2+'80':'rgba(255,255,255,.16)',bdS:who?'solid':'dashed',lc:who?'rgba(255,255,255,.88)':'#a8a3b5',nc:who?'#fff':'#8a8596',sh:who?`0 4px 14px ${C.c}2e, inset 0 1px 0 rgba(255,255,255,.14)`:'none',ts:who?'0 1px 3px rgba(0,0,0,.45)':'none'}; }),
         players:S.players[team].map(n=>{ const isSpy=R.spy===n, isConf=R.conf===n;
           return {name:n,...avOf(n),photo:this.reg.avatar(n)||null,ring:isSpy||isConf?C.c:'transparent',
             showSpy:!R.spy||isSpy, spy:()=>setRole(team,'spy',n), spyBg:isSpy?C.c:'rgba(255,255,255,.04)', spyBd:isSpy?'#fff':'rgba(255,255,255,.1)',
@@ -1025,7 +1182,7 @@ class Component extends DCLogic {
         log:S.logs[team].slice(0,6).map(e=>({t:e.t,c:e.kind==='good'?'#6ee7b7':e.kind==='bad'?'#fca5a5':'#e7e3ef',bg:e.kind==='good'?'rgba(16,185,129,.08)':e.kind==='bad'?'rgba(239,68,68,.08)':'rgba(255,255,255,.04)'}))}; });
     const SPARKS=Array.from({length:10},(_,k)=>{ const a=k/10*Math.PI*2, r=110+(k%3)*25; return {dx:Math.round(Math.cos(a)*r)+'px',dy:Math.round(Math.sin(a)*r*.7)+'px'}; });
     const bumpAn=i=>S.bump&&S.bump.i===i?(S.bump.k?'bounceA':'bounceB')+' .5s cubic-bezier(.3,1.4,.5,1)':null;
-    const tiles=S.board.map((b,i)=>{ const rev=b.open||b.auto, bump=bumpAn(i), base={n:i+1,w:b.w,fs:WORD_FS(b.w),votes:b.votes.slice(0,5).map(v=>({name:v,...avOf(v),photo:this.reg.avatar(v)||null})),icon:null,pat:null,op:1,an:bump||'none',z:bump||b.fresh?3:1,burst:false,sparks:[],burstC:'#fff',tap:()=>this.setState(s=>{ const can=s.phase==='guess'&&!b.open&&!b.auto, p=s.picks||[]; return {bump:{i,k:!(s.bump&&s.bump.k)},...(can?{picks:p.includes(i)?p.filter(x=>x!==i):[...p,i]}:{})}; }),picked:(S.picks||[]).includes(i),pickN:(S.picks||[]).indexOf(i)+1};
+    const tiles=S.board.map((b,i)=>{ const rev=b.open||b.auto, bump=bumpAn(i), base={n:i+1,w:b.w,fs:WORD_FS(b.w,S.zoom),votes:b.votes.slice(0,5).map(v=>({name:v,...avOf(v),photo:this.reg.avatar(v)||null})),icon:null,pat:null,op:1,an:bump||'none',z:bump||b.fresh?3:1,burst:false,sparks:[],burstC:'#fff',tap:()=>this.setState(s=>{ const can=s.phase==='guess'&&!b.open&&!b.auto, p=s.picks||[]; return {bump:{i,k:!(s.bump&&s.bump.k)},...(can?{picks:p.includes(i)?p.filter(x=>x!==i):[...p,i]}:{})}; }),picked:(S.picks||[]).includes(i),pickN:(S.picks||[]).indexOf(i)+1};
       if(!rev) return {...base,bg:'linear-gradient(165deg, #fdecdb, #f2d4b6)',sh:'0 5px 0 #d8ae89, 0 12px 24px rgba(0,0,0,.28)',frame:'rgba(255,255,255,.65)',stripBg:'linear-gradient(180deg, #fffdf9, #fbf1e6)',stripSh:'inset 0 -2px 0 rgba(120,80,40,.08), 0 2px 6px rgba(120,80,40,.08)',wordC:'#3a2414',numBg:'#3a2414',numBd:'rgba(255,255,255,.9)',numC:'#fff'};
       // البطاقة بعد الفتح: شخصية «ستيكر كوميك» لكل نوع (codenames-chars.js) — الأحمر والأزرق شخصيتين لكل فريق (b.img)
       const col=window.CN_CHARS.tile(b.t,b.img);
@@ -1044,8 +1201,25 @@ class Component extends DCLogic {
       fx:this.buildFx(), scale:S.scale, stageW:Math.round(1920*S.scale), stageH:Math.round(1000*S.scale),
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
+      directPressed:S.directConfirm?'true':'false', directBg:S.directConfirm?'rgba(16,185,129,.1)':'rgba(255,255,255,.04)', directBd:S.directConfirm?'rgba(52,211,153,.5)':'rgba(255,255,255,.08)',
+      directTrack:S.directConfirm?'#10b981':'rgba(255,255,255,.18)', directKnob:S.directConfirm?'left':'right',
+      // نفس خيار «طريقة تأكيد الإجابة» بصفحة الإعدادات (codenames-settings.confirmMode)
+      toggleDirect:()=>{ const on=!S.directConfirm; try{ const c=JSON.parse(localStorage.getItem('codenames-settings')||'{}')||{}; c.confirmMode=on?'بالرقم مباشرة':'بكتابة تأكيد'; localStorage.setItem('codenames-settings',JSON.stringify(c)); }catch(e){} this.setState({directConfirm:on}); },
+      guessSub:S.directConfirm?'صوّتوا · المؤكّد يكتب الرقم بس':'صوّتوا · المؤكّد يكتب تأكيد + الرقم',
+      zoom:!!S.zoom, noZoom:!S.zoom, zoomPressed:S.zoom?'true':'false',
+      // زر «تكبير» بالهيدر: لوحات الفرق أضيق (السباي ماستر والمؤكّد فوق بعض تحت اللاعبين) وصناديق الكلمات أكبر
+      toggleZoom:()=>{ const z=!S.zoom; try{ localStorage.setItem('codenames-zoom',z?'1':'0'); }catch(e){} this.setState({zoom:z}); },
+      zoomBg:S.zoom?'rgba(139,92,246,.22)':'rgba(255,255,255,.03)', zoomBd:S.zoom?'#a78bfa':'rgba(255,255,255,.14)', zoomC:S.zoom?'#ede9fe':'#b8b3c4',
+      gridCols:S.zoom?'200px minmax(0,1fr) 200px':'270px minmax(0,1fr) 270px', headH:S.zoom?'80px':'96px', headPad:S.zoom?'14px':'16px',
+      headNameFs:S.zoom?'19px':'22px', headNumFs:S.zoom?'48px':'60px', logH:S.zoom?'200px':'270px',
+      paused:!!S.paused, pauseShow:!!S.paused||S.phase==='hint'||S.phase==='guess', togglePause:()=>this.togglePause(),
+      pauseIcon:S.paused?'▶':'⏸', pauseLbl:S.paused?'استئناف':'إيقاف مؤقت', pauseBg:S.paused?'rgba(16,185,129,.18)':'rgba(251,191,36,.08)', pauseBd:S.paused?'rgba(52,211,153,.6)':'rgba(251,191,36,.35)', pauseC:S.paused?'#a7f3d0':'#fde68a',
+      autoJoin:S.autoJoin?'true':'false', joinKws:S.autoJoin?[1,2].map(t=>({team:S.teams[t].name,kw:S.teams[t].kw,c:TC[t].c2,bg:TC[t].soft,bd:TC[t].c+'73',kwBg:TC[t].c})):[], toggleAutoJoin:()=>this.setAutoJoin(!S.autoJoin),
+      autoBg:S.autoJoin?'rgba(16,185,129,.16)':'rgba(255,255,255,.03)', autoBd:S.autoJoin?'rgba(52,211,153,.6)':'rgba(255,255,255,.14)', autoC:S.autoJoin?'#a7f3d0':'#b8b3c4',
+      autoTrack:S.autoJoin?'#10b981':'rgba(255,255,255,.18)', autoKnobSide:S.autoJoin?'left':'right',
+      autoTip:S.autoJoin?'الدخول التلقائي شغّال: اللي يكتب كلمة الفريق يدخل على طول':'الدخول التلقائي طافي: اللي يكتب كلمة الفريق يرسل طلب تقبله أنت',
       menuOpen:S.menuOpen, toggleMenu:()=>this.setState({menuOpen:!S.menuOpen}), menuBg:S.menuOpen?'rgba(139,92,246,.2)':'rgba(139,92,246,.08)', menuBd:S.menuOpen?'#a78bfa':'rgba(167,139,250,.3)',
-      menuItems:[['➕','إدخال لاعب جديد','طلبات الدخول وسط المباراة','join','rgba(139,92,246,.18)',S.joinReqs.length],['📱','باركود السباي ماستر','يمسحه السباي بجواله','qr','rgba(59,130,246,.18)'],['✉️','طلبات السباي ماستر','قبول أو رفض الطلبات','reqs','rgba(16,185,129,.16)',S.spyReqs.length],['⏳','تعديل الوقت','وقت التلميح ووقت الاختيار','time','rgba(251,191,36,.16)'],['📖','طريقة اللعب','الأدوار وأوامر الشات','how','rgba(255,255,255,.08)'],
+      menuItems:[['📱','باركود السباي ماستر','يمسحه السباي بجواله','qr','rgba(59,130,246,.18)'],['✉️','طلبات السباي ماستر','قبول أو رفض الطلبات','reqs','rgba(16,185,129,.16)',S.spyReqs.length],['⏳','تعديل الوقت','وقت التلميح ووقت الاختيار','time','rgba(251,191,36,.16)'],['📖','طريقة اللعب','الأدوار وأوامر الشات','how','rgba(255,255,255,.08)'],
         ...(!S.hintGiven&&ph==='ready'?[['🔄','ريست الكلمات','لوحة جديدة · قبل أول تلميح بس','reset','rgba(236,72,153,.16)']]:[]),['⏻','خروج','الرجوع لمنصة ألعاب أيمن','exit','rgba(239,68,68,.16)',0,true]]
         .map(([icon,label,desc,k,ib,badge,sep])=>({icon,label,desc,ib,sep:!!sep,badge:badge||null,c:k==='exit'?'#fca5a5':'#f4f2f8',go:()=>{ if(k==='qr') return this.setState({menuOpen:false,flow:this.state.roles[1].spy&&this.state.roles[2].spy?'qr':'roles',rolesStep:1}); if(k==='reset'){ this.setState({menuOpen:false}); return this.resetBoard(true); } openM(k); }})),
       turnRing:T.c, turnC:T.dk, spyName:S.roles[S.turn].spy||'السباي ماستر', spyWait:S.roles[S.turn].spy?`🕵 ${S.roles[S.turn].spy} يكتب: الكلمة ثم الرقم`:'⚠️ ما تعيّن سباي ماستر لهالفريق',

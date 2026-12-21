@@ -22,6 +22,7 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="../../js/agp-elim-card.js"></script>
 <script src="greed-platform.js"></script>
 <script src="./support.js"></script>
@@ -159,7 +160,7 @@ const SETUP = GR.readJSON(GR.keys.setup, null);
 if(!SETUP||!SETUP.keyword) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر GR.frameCard / AGP.playerCard.
 const TEAMS = [
-  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||50)) }
+  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)) }
 ];
 
 class Component extends DCLogic {

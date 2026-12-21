@@ -12,11 +12,14 @@
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../js/agp-live-presence.js" data-game="mafia"></script>
 <link rel="stylesheet" href="mafia-host.css">
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="mafia-net.js"></script>
 <script src="mafia-host.js"></script>
+<script src="village-roles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 /* كرت اللاعبين: نفس كرت الفريق بلوبي روليت الإقصاء */
@@ -129,7 +132,8 @@
             $('code').textContent = m.code; makeQr();
         } else if (m.t === 'room') {
             S.room = m.room;
-            if (m.room.started) return location.replace('game.html');   // بدأت المباراة ← شاشة المباراة
+            if (S.code && S.qrFor !== siteJoin()) makeQr();   // نوع الغرفة يوصل هنا: رابط نسختها
+            if (m.room.started) return location.replace(isVillage() ? 'village.html' : 'game.html');   // بدأت المباراة ← شاشة المباراة (حسب النظام)
             render();
         } else if (m.t === 'avatars') { Object.keys(m.map).forEach(function (k) { PHOTOS[k] = m.map[k]; }); if (S.room) render(); }
         else if (m.t === 'err') toast(m.err);
@@ -140,9 +144,11 @@
         net.send({ t: 'host', code: h.code, token: h.token, settings: NET.setup() || undefined });
     }, function (ok) { if (!ok) toast('جاري الاتصال بالخادم…'); });
 
-    function siteJoin() { return new URL('join.html', location.href).href; }
+    // كل نسخة لها رابط دخول: نسخة ألعاب أيمن join.html، والنسخة المعروفة (القرية) village-join.html
+    function siteJoin() { return new URL(isVillage() ? 'village-join.html' : 'join.html', location.href).href; }
     function makeQr() {
         if (!window.qrcode) { setTimeout(makeQr, 200); return; }
+        S.qrFor = siteJoin();
         var q = qrcode(0, 'M'); q.addData(siteJoin() + '?room=' + S.code); q.make();
         $('qrImg').src = q.createDataURL(8, 0);
         $('steps').innerHTML = window.MafiaHost.joinStepsHtml(siteJoin().replace(/^https?:\/\//, ''), S.code);
@@ -197,6 +203,14 @@
         $('empty').classList.toggle('hide', list.length > 0);
         $('cnt').textContent = list.length; $('cntMax').textContent = '/ ' + R.settings.maxPlayers + ' لاعب';
         var s = R.settings;
+        if (s.system === 'village') {   // نظام القرية: الأدوار تنختار بنافذة «اختر الأدوار» قبل التوزيع
+            $('roles').innerHTML = '<span class="chip">🏘️ نظام القرية</span><span class="chip">الأدوار تنختار قبل التوزيع</span>';
+            var okV = list.length >= 5;
+            $('startBtn').disabled = !okV;
+            $('startTxt').textContent = okV ? 'اختر الأدوار ووزّعها' : 'تحتاج 5 لاعبين (' + list.length + '/5)';
+            if (picker) picker.refresh();
+            return;
+        }
         $('roles').innerHTML = '<span class="chip">🔪 ' + s.mafia + ' مافيا' + (s.disguised ? ' · ' + s.disguised + ' متخفي' : '') + '</span>' +
             (s.doctors ? '<span class="chip">🩺 ' + s.doctors + ' طبيب</span>' : '') + (s.detectives ? '<span class="chip">🕵️ ' + s.detectives + ' محقق</span>' : '');
         var need = R.minPlayers, ok = list.length >= need;
@@ -211,7 +225,19 @@
     $('cards').addEventListener('click', function (e) {
         var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') });
     });
-    $('startBtn').onclick = function () { net.send({ t: 'start' }); };
+    function isVillage() { return !!(S.room && S.room.settings && S.room.settings.system === 'village'); }
+    var picker = null;
+    $('startBtn').onclick = function () {
+        if (!isVillage()) return net.send({ t: 'start' });
+        // نظام القرية: نافذة «اختر الأدوار» (بعدد اللاعبين الحالي) ← «وزّع الأدوار» يحفظ الأعداد ويبدأ
+        if (picker) return;
+        picker = window.MafiaVillage.openPicker({
+            settings: S.room.settings,
+            count: function () { return S.room ? S.room.players.length : 0; },
+            onDeal: function (st) { NET.setup(st); net.send({ t: 'settings', settings: st }); net.send({ t: 'start' }); },
+            onClose: function () { picker = null; }
+        });
+    };
 
     var tt;
     function toast(text) { var t = $('toast'); t.textContent = text; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(function () { t.classList.add('hide'); }, 3500); }
@@ -219,6 +245,26 @@
     $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
     $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
     $('exitYes').onclick = function () { net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 200); };
+
+    /* ---- التحكم عن بعد (js/agp-remote-control.js): رقم الروم والعدد + البدء والإقصاء والخروج ---- */
+    var RC = AGP && AGP.remoteControl;
+    if (RC && typeof RC.attach === 'function') {
+        var players = function () { return S.room ? S.room.players : []; };
+        var vrp = function () { return document.querySelector('.vrp-go'); };
+        RC.attach({ game: 'mafia', page: 'المافيا — اللوبي',
+            status: function () { return S.code ? 'روم ' + S.code + ' · ' + players().length + (S.room && S.room.settings.maxPlayers ? ' / ' + S.room.settings.maxPlayers : '') + ' لاعب' : 'جاري فتح الروم…'; },
+            commands: [
+                { names: ['ابدأ', 'ابدا'], get label() { return $('startTxt').textContent || 'ابدأ المباراة'; }, tone: 'primary', icon: '▶', when: function () { return !!S.room && !vrp(); },
+                  run: function () { if ($('startBtn').disabled) return { ok: false, msg: $('startTxt').textContent }; $('startBtn').click(); return isVillage() ? 'اختر الأدوار من الشاشة' : 'بدأت المباراة'; } },
+                { names: ['وزع', 'وزّع الأدوار'], label: 'وزّع الأدوار', tone: 'primary', icon: '🌙', when: function () { return !!vrp(); },
+                  run: function () { var b = vrp(); if (b.disabled) { var e = document.querySelector('.vrp-err'); return { ok: false, msg: e ? e.textContent : 'الأدوار ما تكفي' }; } b.click(); return 'توزّعت الأدوار'; } },
+                { names: ['اقصاء', 'إقصاء', 'طرد'], args: '<اسم>', label: 'إقصاء لاعب', desc: 'يطلع من الروم', tone: 'danger', when: function () { return players().length > 0; },
+                  pick: function () { return players().map(function (p) { return p.name; }); },
+                  run: function (arg) { var q = RC.norm(arg), l = players(), p = l.filter(function (x) { return RC.norm(x.name) === q; })[0] || l.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
+                    if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; net.send({ t: 'kick', id: p.id }); return 'انقصى ' + p.name; } },
+                { names: ['خروج', 'اغلاق'], label: 'إغلاق الروم والخروج', tone: 'danger', confirm: 'تقفل الروم ويطلع كل اللاعبين؟', run: function () { $('exitYes').click(); return 'انقفل الروم'; } }
+            ] });
+    }
 })();
 </script>
 </body>

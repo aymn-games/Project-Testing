@@ -5,7 +5,7 @@
  * = جمهور بث الخصم (كلمة الدخول 2). كل لاعب ينضم من شات بثه هو، واللي انضم
  * لفريق ما يقدر ينضم للفريق الثاني (حتى لو كتب بشات البث الثاني).
  *
- * المباراة 3 جولات ثابتة: أول فريق يكسب جولتين يفوز. كل جولة لها وقت
+ * عدد الجولات يختاره المنشئ (1 أو 3 أو 5، الافتراضي 3): أول فريق ياخذ أغلبها يفوز. كل جولة لها وقت
  * (3 / 4 / 5 دقائق)، وكل فريق يسدد بالدور على مرماه بشكل مستقل: صاحب الدور
  * يكتب رقم الزاوية (1–4) في شات بثه خلال وقت الركلة (10 / 15 / 20 ثانية)، والحارس يرتمي لزاوية
  * عشوائية — زاوية مختلفة = هدف، نفس الزاوية = صدّها. بدون رقم = ضاعت.
@@ -17,11 +17,14 @@
  */
 'use strict';
 
-// إعدادات ثابتة: كلمة الدخول 1 لفريق المنشئ و2 لفريق الخصم، 3 جولات
-// (الفائز بجولتين)، و25 لاعب كحد أقصى لكل فريق. وقت الركلة يختاره المنشئ (10 / 15 / 20 ثانية).
+// إعدادات ثابتة: كلمة الدخول 1 لفريق المنشئ و2 لفريق الخصم،
+// و25 لاعب كحد أقصى لكل فريق. وقت الركلة يختاره المنشئ (10 / 15 / 20 ثانية).
 var KEYWORDS = ['1', '2'];
-var ROUNDS = 3;
-var ROUNDS_TO_WIN = 2;
+// عدد الجولات يختاره المنشئ (1 أو 3 أو 5)، والفائز اللي ياخذ أغلبها.
+var ROUND_COUNTS = [1, 3, 5];
+var ROUNDS_DEF = 3;
+function cleanRounds(v) { return ROUND_COUNTS.indexOf(Number(v)) >= 0 ? Number(v) : ROUNDS_DEF; }
+function roundsToWinOf(n) { return Math.floor(n / 2) + 1; }
 var ROUND_MINUTES = [3, 4, 5];
 var LOBBY_MIN_SEC = 15, LOBBY_MAX_SEC = 300, LOBBY_DEF_SEC = 60;
 var MAX_PLAYERS = 25;                   // حد ثابت لكل فريق — شرط أساسي، ما يتعدّل من الإعدادات
@@ -70,6 +73,7 @@ function sanitizeHostSettings(raw) {
         followers1: Boolean(raw.followersOnly),
         roundMinutes: cleanMinutes(raw.roundMinutes),
         shotSec: cleanShotSec(raw.shotSec),
+        rounds: cleanRounds(raw.rounds),
         lobbySec: clampInt(raw.lobbySec, LOBBY_MIN_SEC, LOBBY_MAX_SEC, LOBBY_DEF_SEC)
     };
 }
@@ -90,8 +94,8 @@ function sanitizeSettings(raw, sideNames) {
         followersOnly: [Boolean(raw.followers1), Boolean(raw.followers2)],
         roundMinutes: cleanMinutes(raw.roundMinutes),
         lobbySec: clampInt(raw.lobbySec, LOBBY_MIN_SEC, LOBBY_MAX_SEC, LOBBY_DEF_SEC),
-        rounds: ROUNDS,
-        roundsToWin: ROUNDS_TO_WIN,
+        rounds: cleanRounds(raw.rounds),
+        roundsToWin: roundsToWinOf(cleanRounds(raw.rounds)),
         shotSec: cleanShotSec(raw.shotSec),
         maxPlayers: MAX_PLAYERS
     };
@@ -331,7 +335,7 @@ function createPenalty(settings, hooks) {
         S.lastRound = { winner: w, goals: S.teams.map(function (t) { return t.score; }), sudden: sudden, round: S.round };
         S.turns.forEach(function (t) { t.endsAt = null; });
         log('win', 'الجولة ' + S.round + ' لـ ' + S.teams[w].name + (sudden ? ' (بالترجيح الحاسم)' : '') + ' · ' + S.roundsWon[0] + '-' + S.roundsWon[1]);
-        if (S.roundsWon[w] >= ROUNDS_TO_WIN || S.round >= ROUNDS) {
+        if (S.roundsWon[w] >= settings.roundsToWin || S.round >= settings.rounds) {
             S.phase = 'over';
             S.phaseEndsAt = null;
             S.winner = S.roundsWon[0] > S.roundsWon[1] ? 0 : 1;

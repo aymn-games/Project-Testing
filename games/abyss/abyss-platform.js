@@ -282,6 +282,7 @@
                     if (payload.avatarUrl) known.avatar = payload.avatarUrl;
                     if (payload.frame !== undefined) known.frame = payload.frame || null;
                     if (payload.character !== undefined) known.character = payload.character || null;
+                    if (payload.characterLook !== undefined) known.characterLook = payload.characterLook || null;
                     if (payload.winCard !== undefined) known.winCard = payload.winCard || null;
                     var wv = winVideoOf(payload); if (wv) known.winVideo = wv;
                     return byId[payload.id];
@@ -289,7 +290,7 @@
                 var base = String(payload.name || payload.id).trim() || String(payload.id);
                 var name = base, k = 2;
                 while (byName[name]) name = base + ' ' + (k++);
-                byName[name] = { id: payload.id, avatar: payload.avatarUrl || null, frame: payload.frame || null, character: payload.character || null, winCard: payload.winCard || null, winVideo: winVideoOf(payload) };
+                byName[name] = { id: payload.id, avatar: payload.avatarUrl || null, frame: payload.frame || null, character: payload.character || null, characterLook: payload.characterLook || null, winCard: payload.winCard || null, winVideo: winVideoOf(payload) };
                 byId[payload.id] = name;
                 return name;
             },
@@ -300,7 +301,7 @@
             // اللاعب بصيغة AGP ({id, name, avatarUrl, frame, character, winCard}) — لشاشة الفوز ونقاط المنصة
             player: function (name) {
                 var p = byName[name] || {};
-                return { id: p.id || name, name: name, avatarUrl: p.avatar || null, frame: p.frame || null, character: p.character || null, winCard: p.winCard || null };
+                return { id: p.id || name, name: name, avatarUrl: p.avatar || null, frame: p.frame || null, character: p.character || null, characterLook: p.characterLook || null, winCard: p.winCard || null };
             },
             // لاعب عنده إطار مفعّل من المنصة → بيانات بطاقته، وإلا null
             framed: function (name) {

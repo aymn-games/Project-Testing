@@ -21,9 +21,14 @@ var crypto = require('crypto');
 var db = require('../db/database');
 var config = require('../config');
 var logger = require('../utils/logger');
+var subscriptionService = require('../subscriptions/subscription-service');
 var collectiblesService = require('../collectibles/collectibles-service');
+// كود آيدي مميز حسب الفئة (تسليم 'premium-id:<1-5>') — backend/premium-id/premium-id-service.js
+var premiumIdService = require('../premium-id/premium-id-service');
 var paylink = require('./paylink-client');
 var moyasar = require('./moyasar-client');
+// اشتراكات فيرو بالمتجر (تسليم 'veyro:<خطة>') وخصم مشتركي الألعاب عليها — store/veyro-link.js
+var veyroLink = require('./veyro-link');
 
 var FIRST_ORDER_ID = 482100;
 var MAX_NAME_LENGTH = 80;
@@ -160,7 +165,8 @@ function getPublicStore(user) {
         success: true,
         categories: listCategories(),
         streamers: listStreamers(),
-        products: listProductRows().map(mapProduct),
+        // اشتراك فيرو: سعر مشترك الألعاب بعد الخصم (السعر الأصلي مشطوب)
+        products: listProductRows().map(function (r) { return veyroLink.priceRowFor(r, user); }).map(mapProduct),
         favorites: favorites,
         paymentsEnabled: canPay(user),
         // بوابة مفعّلة = الدفع يتحوّل لصفحة البوابة ويحتاج رقم جوال
@@ -250,11 +256,15 @@ function buildOrderItem(row, rowsById, categoriesById) {
         categoryName: categoryNameOf(row, categoriesById),
         streamerId: row.streamer_id || null
     };
+    // كود آيدي مميز: الواجهة تعرض زر «اختر آيديك» بعد الدفع (الكود بصفحة الاسترداد)
+    if (/^premium-id:/.test(row.delivery || '')) item.premiumId = true;
     if (row.bundle_items) {
         var parts = parseJsonArray(row.bundle_items).map(function (id) { return rowsById[id]; }).filter(Boolean);
         var base = parts.reduce(function (a, x) { return a + (x.old_price || x.price); }, 0) || 1;
         item.parts = parts.map(function (x) {
-            return { productId: x.id, name: x.name, streamerId: x.streamer_id || null, amount: round2(row.price * (x.old_price || x.price) / base) };
+            var part = { productId: x.id, name: x.name, streamerId: x.streamer_id || null, amount: round2(row.price * (x.old_price || x.price) / base) };
+            if (/^premium-id:/.test(x.delivery || '')) item.premiumId = true;
+            return part;
         });
     }
     return item;
@@ -265,7 +275,7 @@ function buildOrderItem(row, rowsById, categoriesById) {
  * مو من المتصفح).
  * @returns {{success: boolean, error?: string, rows?: Array, subtotal?: number, discount?: number, total?: number, coupon?: Object}}
  */
-function priceCart(productIds, couponCode) {
+function priceCart(productIds, couponCode, user) {
     if (!Array.isArray(productIds)) return { success: false, error: 'invalid_items' };
     var ids = [];
     productIds.forEach(function (raw) { var id = toId(raw); if (id && ids.indexOf(id) === -1) ids.push(id); });
@@ -276,7 +286,8 @@ function priceCart(productIds, couponCode) {
     for (var i = 0; i < ids.length; i++) {
         var row = getProductRow(ids[i]);
         if (!row || (row.hidden && !row.plan)) return { success: false, error: 'product_unavailable', productId: ids[i] };
-        rows.push(row);
+        // خصم مشتركي الألعاب على اشتراك فيرو (ينحسب هنا بالسيرفر)
+        rows.push(veyroLink.priceRowFor(row, user));
     }
     if (rows.filter(function (r) { return r.plan; }).length > 1) return { success: false, error: 'one_plan_only' };
 
@@ -308,8 +319,12 @@ function ensureCustomFrameForProduct(row) {
     return frameId;
 }
 
-/** يضيف المنتج لمقتنيات المستخدم الفعلية حسب delivery. لا يرمي أخطاء. */
-function deliverToCollectibles(userId, row) {
+/**
+ * يضيف المنتج لمقتنيات المستخدم الفعلية حسب delivery. لا يرمي أخطاء.
+ * 'subscription:<أشهر>' = اشتراك ستريمر (يمدّد لو فعّال)، ويُسجَّل برقم الطلب.
+ * 'subscription-veyro:<أشهر>' = نفسه + اشتراك فيرو بنفس المدة (veyroLink.grantBundle).
+ */
+function deliverToCollectibles(userId, row, orderId, amount) {
     var delivery = row.delivery || '';
     try {
         if (delivery === 'frame') {
@@ -321,6 +336,21 @@ function deliverToCollectibles(userId, row) {
             collectiblesService.grantElimCard(userId, delivery.slice(5), 'store');
         } else if (delivery.indexOf('win:') === 0) {
             collectiblesService.grantWinCard(userId, delivery.slice(4), 'store');
+        } else if (delivery.indexOf('entrance:') === 0) {
+            collectiblesService.grantEntrance(userId, delivery.slice(9), 'store');
+        } else if (delivery.indexOf('subscription:') === 0) {
+            subscriptionService.grantFromStore(userId, Number(delivery.slice(13)), orderId);
+        } else if (delivery.indexOf('subscription-veyro:') === 0) {
+            var bundleMonths = Number(delivery.slice(19));
+            if (subscriptionService.grantFromStore(userId, bundleMonths, orderId).success) {
+                veyroLink.grantBundle(userId, bundleMonths * 30, 'store:' + orderId + ':' + row.id, orderId, 'باقة ألعاب + فيرو #' + orderId);
+            }
+        } else if (delivery.indexOf('premium-id:') === 0) {
+            // كود آيدي مميز للمشتري — يطلع له بصفحة الاسترداد ويختار رقمه من فئته
+            premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
+        } else if (delivery.indexOf('veyro:') === 0) {
+            // اشتراك فيرو: ينرسل لسيرفر فيرو (بطابور يعيد المحاولة) مع المبلغ المدفوع فعلاً
+            veyroLink.grant(userId, delivery, amount, orderId, row.id);
         }
     } catch (err) {
         logger.error('Store: delivery failed for product ' + row.id + ' to user ' + userId + ':', err);
@@ -360,15 +390,18 @@ var finalizeOrder = db.transaction(function (orderId) {
     var order = db.prepare('SELECT * FROM store_orders WHERE id = ?').get(orderId);
     var createdAt = now();
     var addInventory = db.prepare('INSERT INTO store_inventory (user_id, product_id, order_id, created_at) VALUES (?, ?, ?, ?)');
-    parseJsonArray(order.items).forEach(function (item) {
+    var items = parseJsonArray(order.items);
+    // المدفوع فعلاً لكل منتج (بعد كود الخصم) — نفس نسبة إحصائيات الاستريمرز
+    var paidF = order.total / (items.reduce(function (a, i) { return a + i.price; }, 0) || 1);
+    items.forEach(function (item) {
         // المنتج نفسه من قاعدة البيانات (لنوع التسليم)؛ لو انحذف بعد الطلب يُسجَّل بالمقتنيات بدون تسليم.
         var row = getProductRow(item.productId);
         addInventory.run(order.user_id, item.productId, orderId, createdAt);
-        if (row) deliverToCollectibles(order.user_id, row);
+        if (row) deliverToCollectibles(order.user_id, row, orderId, round2(item.price * paidF));
         (item.parts || []).forEach(function (pt) {
             var part = getProductRow(pt.productId);
             addInventory.run(order.user_id, pt.productId, orderId, createdAt);
-            if (part) deliverToCollectibles(order.user_id, part);
+            if (part) deliverToCollectibles(order.user_id, part, orderId, round2((pt.amount || 0) * paidF));
         });
     });
     return true;
@@ -401,7 +434,7 @@ function checkout(user, input) {
 
     if (!canPay(user)) return Promise.resolve(fail('payments_not_configured'));
     if (!useGatewayFor(user)) {
-        var mockPriced = priceCart(input.items, input.coupon ? cleanText(input.coupon, 40) : '');
+        var mockPriced = priceCart(input.items, input.coupon ? cleanText(input.coupon, 40) : '', user);
         if (!mockPriced.success) return Promise.resolve(mockPriced);
         var mockId = db.transaction(function () {
             var id = insertOrder(user.id, mockPriced, method, 'pending', { paymentRef: 'mock-' + crypto.randomBytes(6).toString('hex') });
@@ -414,7 +447,7 @@ function checkout(user, input) {
 
     var mobile = normalizeMobile(input.mobile);
     if (!mobile) return Promise.resolve(fail('invalid_mobile'));
-    var priced = priceCart(input.items, input.coupon ? cleanText(input.coupon, 40) : '');
+    var priced = priceCart(input.items, input.coupon ? cleanText(input.coupon, 40) : '', user);
     if (!priced.success) return Promise.resolve(priced);
     if (!(priced.total > 0)) return Promise.resolve(fail('invalid_total'));
 
@@ -697,8 +730,22 @@ function deliveryOptions() {
     });
     var elims = collectiblesService.getElimCardCatalog().filter(function (c) { return !c.limited; }).map(function (c) { return { value: 'elim:' + c.key, label: c.displayNameAr }; });
     var wins = collectiblesService.getWinCardCatalog().filter(function (c) { return !c.limited; }).map(function (c) { return { value: 'win:' + c.key, label: c.displayNameAr }; });
+    var entrances = collectiblesService.getEntranceCatalog().map(function (e) { return { value: 'entrance:' + e.key, label: 'دخولية: ' + e.displayNameAr }; });
+    var subs = subscriptionService.listPlans(false).map(function (p) { return { value: 'subscription:' + p.months, label: 'اشتراك ستريمر: ' + p.name }; });
+    var bundles = subscriptionService.listPlans(false).map(function (p) { return { value: 'subscription-veyro:' + p.months, label: 'اشتراك ستريمر + فيرو: ' + p.name }; });
+    var premiumIds = premiumIdService.tiersList().map(function (t) { return { value: 'premium-id:' + t.tier, label: 'كود آيدي مميز: ' + t.name + ' (' + t.min + '–' + t.max + ')' }; });
     return [{ value: '', label: 'بدون تسليم تلقائي' }, { value: 'frame', label: 'إطار بروفايل (صورة المنتج)' }]
-        .concat(frames, elims, wins);
+        .concat(frames, elims, wins, entrances, subs, bundles, premiumIds, veyroLink.deliveryOptions());
+}
+
+/** منتجات اشتراك الستريمر الظاهرة بالمتجر (لأزرار «اشترك/جدّد» بالبروفايل). veyro = باقة «ألعاب + فيرو». */
+function subscriptionProducts() {
+    return listProductRows().filter(function (r) { return !r.hidden && /^subscription(-veyro)?:\d+$/.test(r.delivery || ''); })
+        .map(function (r) {
+            var m = /^subscription(-veyro)?:(\d+)$/.exec(r.delivery);
+            return { id: r.id, name: r.name, price: r.price, months: Number(m[2]), veyro: Boolean(m[1]), categoryId: r.category_id };
+        })
+        .sort(function (a, b) { return (a.veyro - b.veyro) || (a.months - b.months); });
 }
 
 function isValidDelivery(value) {
@@ -1199,6 +1246,7 @@ var STORE_FRAMES_BATCH_3 = [
 }());
 
 module.exports = {
+    subscriptionProducts: subscriptionProducts,
     PLAN_KEYS: PLAN_KEYS,
     getPublicStore: getPublicStore,
     checkCoupon: checkCoupon,

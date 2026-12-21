@@ -82,6 +82,8 @@
 6. **إلزامي**: إرسال نتيجة المباراة لنظام النقاط عبر
    `AGPAuth.reportMatchPoints(...)` (التفاصيل في `CLAUDE.md` بالجذر).
 7. بطاقة اللعبة في صفحة الألعاب (`.game-card[data-agp-game-id]`) لاكتشافها
+   بمكتبة الألعاب الحالية: أضف اللعبة لـ`REAL_GAMES` و`CARD_INFO` بـ`js/agp-games-library.js`
+   (وسجل تحديثها بـ`GAME_UPDATES` بنفس الملف).
    تلقائياً عبر `agp-registry.js`.
 8. اللعبة المستضافة خارجياً تُربط عبر `AGP.gameBridge.connect(...)` — لا
    `postMessage` يدوي.
@@ -91,7 +93,7 @@
    «دخول غرفة» (`CHECKS` بـ`room-lookup-service.js` و`GAMES` بـ
    `js/agp-join-room.js`). الخطوات مكتوبة بأول ملف النطاقات.
 
-مراجع حيّة لهذا النمط: `games/fruit-roulette/` و`games/memory-challenge/`.
+مرجع حيّ لهذا النمط: `games/memory-challenge/`.
 
 ## 5) بعد أي تعديل
 

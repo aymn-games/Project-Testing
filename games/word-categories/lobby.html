@@ -21,6 +21,7 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="wc-platform.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="64" font-size="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">S</text></svg></template>
@@ -197,7 +198,7 @@ const SETUP = WC.readJSON(WC.keys.setup, null);
 if(!SETUP||!WC.norm(SETUP.keyword)) location.replace('index.html');
 // إطارات اللاعبين: من المنصة (الإطار المفعّل بحساب اللاعب) عبر WC.frameCard / AGP.playerCard.
 const TEAMS = [
-  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,+(SETUP&&SETUP.maxPlayers)||30) }
+  { name:'اللاعبين', keyword:(SETUP&&SETUP.keyword)||'', color:'#a78bfa', max:Math.max(2,+(SETUP&&SETUP.maxPlayers)||100) }
 ];
 
 class Component extends DCLogic {

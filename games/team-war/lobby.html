@@ -22,6 +22,7 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="tw-platform.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b82f6"/><text x="50" y="64" font-size="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">S</text></svg></template>
@@ -183,6 +184,7 @@ class Component extends DCLogic {
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.
   onChat(user,text){ const k=TEAMS.findIndex(t=>t.keyword&&this.norm(t.keyword)===this.norm(text)); if(k<0) return;
     const S=this.state, cur=S.roster.findIndex(l=>l.includes(user)); if(cur===k) return;
+    if(cur>=0&&TWS&&TWS.lockTeams) return; // «منع التنقل بين الفرق» من الإعدادات: يثبت بأول فريق دخله
     if((S.roster[k]||[]).length>=TEAMS[k].max) return this.toastMsg(`${TEAMS[k].name} ممتلئ`);
     this.setState(st=>({roster:st.roster.map((l,i)=>i===k?[...l,user]:l.filter(x=>x!==user))}));
     if(cur>=0) this.toastMsg(`${user} انتقل إلى ${TEAMS[k].name}`); }

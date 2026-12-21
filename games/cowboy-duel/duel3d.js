@@ -1,24 +1,18 @@
 // «بلدة الكاوبوي» — المشهد الثري دي (عرض فقط، منطق اللعبة كله في duel-game.js).
 // سوق كاوبوي: شارع ترابي، محلات بواجهات خشبية ولوحات عربية، برج ساعة، طاحونة، خزان ماء، هضاب الصحراء.
-// الشخصيات: نفس شخصيات «سفينة النجاة» (games/survival-ship/ship3d.js → figure) بلبس كاوبوي:
-//   قبعة، صدرية، منديل رقبة، حزام بجراب مسدس، جزمة بمهماز. الألوان ثابتة لكل لاعب (hash من id).
+// الشخصيات: شخصيات المنصة المشتركة (js/agp-look-char.js) — كل لاعب بشخصية بروفايله (شعره ووجهه وزينته)،
+//   وكلهم لابسين «لبس الكاوبوي» (look.outfit 16: قبعة، قميص كاروه بلون قميصه، صديري، منديل، جينز، بوت)،
+//   وفوقها جراب ومسدس اللعبة. اللي بدون حساب أو ما خصّص: شكل ثابت من id (seededLook).
 // المخرج (director): كل مشهد مجموعة لقطات (shots) بقطع سينمائي — رافعة، لقطة الجزم، بروفايل،
 //   عيون قريبة جداً، اليد على الجراب، ساعة الظهيرة، فوق الكتف، الرصاصة بالتصوير البطيء، السقوط، لقطة البطل.
 // API: mountDuel(el, {onEvent}) → { setPlayers, duelIntro, standoff, fire, removePlayer, returnToCrowd, champion, lobby, stop }
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+// الصفحة فيها importmap لـthree (نفس الرابط فوق = نفس نسخة three) عشان ملفات الشخصيات المشتركة
+import { buildChar, CHAR_K } from '../../js/agp-look-char.js';
+import { seededLook, cleanLook } from '../../js/agp-vrm-characters.js';
 const T = THREE;
 
-const PAL = {
-    skin: ['#f6d3b3', '#eec19a', '#d9a37a', '#c68c5e', '#a8714a', '#f3c9a6'],
-    hair: ['#2b1a10', '#4a2c17', '#6b3e1f', '#1c1c1c', '#8a5a2b', '#c9a15a'],
-    hat: ['#5b3a1e', '#2b1d14', '#c8a165', '#7a2e1b', '#e3d3b0', '#3a2a1e', '#8c5a2e'],
-    shirt: ['#8b2e2e', '#c96f3b', '#d8c39a', '#3e5c76', '#6b7f3a', '#efe6d2', '#a34a28', '#5e4b8b'],
-    vest: ['#3b2416', '#5a3a22', '#2f2a26', '#7b4a26', '#4a3b2a', '#6a2c1c'],
-    pants: ['#3d4a5c', '#4b3a2a', '#5c4632', '#2d3340', '#6b5a43'],
-    band: ['#b91c1c', '#1e3a8a', '#d97706', '#111827', '#7c2d12', '#0f766e']
-};
 function hash(s) { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function pick(a, h, salt) { let x = Math.imul(h ^ Math.imul(salt + 1, 0x9e3779b1), 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return a[(x >>> 0) % a.length]; }
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const easeOut = k => 1 - Math.pow(1 - k, 3);
 const clamp01 = k => Math.max(0, Math.min(1, k));
@@ -261,76 +255,36 @@ export async function mountDuel(el, opts = {}) {
     // موجة غبار على الأرض لما يطيح الخاسر (تأثير بعد السقوط)
     const shocks = [0, 1, 2, 3].map(() => { const m = new T.Mesh(new T.RingGeometry(.55, 1, 48), new T.MeshBasicMaterial({ color: '#f0c890', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.t = 9; sc.add(m); return m; });
     function shock(p) { const m = shocks.find(x => x.userData.t >= 1) || shocks[0]; m.position.set(p.x, .07, p.z); m.userData.t = 0; m.visible = true; }
-    // ---------- الشخصيات: شخصية سفينة النجاة بلبس كاوبوي
-    const GC = new Map(), geo = (k, f) => { if (!GC.has(k)) GC.set(k, f()); return GC.get(k); };
-    const FM = new Map(), fmat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!FM.has(k)) FM.set(k, new T.MeshStandardMaterial({ color: c, roughness: .58, ...o })); return FM.get(k); };
-    function brimGeo() { const pts = [V(0, 0, 0), V(.5, 0, 0), V(.8, 0, 0), V(.98, .03, 0), V(1.05, .1, 0)].map(v => new T.Vector2(v.x, v.y)); const g = new T.LatheGeometry(pts, 32), p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), side = Math.max(0, Math.abs(x) - .45); p.setY(i, p.getY(i) + side * side * 1.1 - Math.max(0, Math.abs(z) - .55) * .1); p.setZ(i, z * .9); } g.computeVertexNormals(); return g; }
-    function crownGeo() { const g = new T.CylinderGeometry(.44, .56, .58, 20, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > .2) { p.setY(i, y - (x * x < .04 ? .12 : 0) + Math.abs(x) * .06); } } g.computeVertexNormals(); return g; }
+    // ---------- الشخصيات: شخصيات المنصة المشتركة بلبس الكاوبوي، وفوقها جراب ومسدس اللعبة
     function labelTex(name) { return canvasTex(512, 128, (g, w, h) => { g.font = '700 54px "IBM Plex Sans Arabic", sans-serif'; g.direction = 'rtl'; const tw = Math.min(w - 20, g.measureText(name).width + 60);
         g.fillStyle = 'rgba(43,24,12,.9)'; g.beginPath(); g.roundRect((w - tw) / 2, 16, tw, 96, 18); g.fill(); g.strokeStyle = '#d9a35a'; g.lineWidth = 5; g.stroke(); g.fillStyle = '#fbe7c0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 66, w - 70); }); }
 
-    function cowboy(p) {
-        const h = hash(p.id), girl = p.girl != null ? !!p.girl : ((h >>> 5) & 1) === 1;
-        const C = { skin: pick(PAL.skin, h, 1), hair: pick(PAL.hair, h, 2), hat: pick(PAL.hat, h, 3), shirt: pick(PAL.shirt, h, 4), vest: pick(PAL.vest, h, 5), pants: pick(PAL.pants, h, 6), band: pick(PAL.band, h, 7) };
-        const G = new T.Group(); G.rotation.order = 'YXZ'; const body = new T.Group(); G.add(body);
-        const add = (gg, m, x, y, z, par = body) => { const o = new T.Mesh(gg, typeof m === 'string' ? fmat(m) : m); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
-        const leather = '#3a2010', metal = fmat('#3b3f45', { metalness: .85, roughness: .32 }), gold = fmat('#e0b44a', { metalness: .85, roughness: .3 });
-        // الأرجل + جزمة كاوبوي بمهماز
-        const legs = []; for (const x of [-.17, .17]) { const l = new T.Group(); l.position.set(x, .78, 0); body.add(l);
-            add(geo('leg', () => new T.CapsuleGeometry(.13, .36, 4, 10)), C.pants, 0, -.26, 0, l);
-            add(geo('boot', () => new T.CylinderGeometry(.155, .16, .36, 12)), '#5a3218', 0, -.6, 0, l);
-            add(geo('foot', () => new T.BoxGeometry(.24, .13, .42)), leather, 0, -.72, .08, l);
-            add(geo('heel', () => new T.BoxGeometry(.2, .1, .1)), '#1f1208', 0, -.74, -.12, l);
-            const sp = add(geo('spur', () => new T.TorusGeometry(.06, .016, 4, 10)), fmat('#cfcfcf', { metalness: .9, roughness: .3 }), 0, -.7, -.19, l); sp.rotation.y = Math.PI / 2;
-            legs.push(l); }
-        // الجسم: قميص + صدرية مفتوحة + حزام بإبزيم + جراب المسدس + منديل الرقبة
-        const torso = add(geo('torso', () => new T.CapsuleGeometry(.36, .42, 6, 16)), C.shirt, 0, 1.18, 0); torso.scale.set(1, 1, .82);
-        const vest = add(geo('vest', () => new T.CylinderGeometry(.388, .405, .62, 18, 1, true, .5, Math.PI * 2 - 1)), fmat(C.vest, { side: T.DoubleSide }), 0, 1.17, 0); vest.scale.z = .86;
-        if (((h >>> 9) % 3) === 0) { const st = add(geo('badge', () => new T.CylinderGeometry(.075, .075, .025, 5)), gold, .2, 1.32, .32); st.rotation.x = Math.PI / 2; }
-        add(geo('belt', () => new T.CylinderGeometry(.378, .378, .11, 18)), '#2a170b', 0, .94, 0).scale.z = .86;
-        add(geo('buckle', () => new T.BoxGeometry(.17, .12, .05)), gold, 0, .94, .33);
-        add(geo('hol', () => new T.BoxGeometry(.13, .36, .17)), '#4a2a14', -.42, .78, .03);
-        const holGun = add(geo('hgrip', () => new T.BoxGeometry(.08, .17, .11)), '#6b4226', -.42, 1.0, -.01); holGun.rotation.x = -.35;
-        add(geo('bandN', () => new T.TorusGeometry(.19, .07, 8, 18)), C.band, 0, 1.55, 0).rotation.x = Math.PI / 2;
-        const tri = add(geo('bandT', () => new T.ConeGeometry(.17, .26, 3)), C.band, 0, 1.43, .27); tri.rotation.x = Math.PI; tri.scale.z = .45;
-        // الأيدي — اليمين (x سالب) تمسك المسدس
-        const arms = []; for (const s of [-1, 1]) { const a = new T.Group(); a.position.set(s * .44, 1.42, 0); body.add(a);
-            add(geo('arm', () => new T.CapsuleGeometry(.1, .34, 4, 10)), C.shirt, 0, -.24, 0, a);
-            add(geo('cuff', () => new T.CylinderGeometry(.115, .115, .08, 10)), C.vest, 0, -.42, 0, a);
-            add(geo('hand', () => new T.SphereGeometry(.12, 12, 10)), fmat(C.skin, { roughness: .5 }), 0, -.52, 0, a);
-            a.rotation.z = s * .18; arms.push(a); }
-        const gun = new T.Group(); gun.position.set(0, -.55, 0); arms[0].add(gun); gun.visible = false;
-        add(geo('barrel', () => new T.CylinderGeometry(.038, .045, .44, 8)), metal, 0, -.25, .07, gun);
-        const drum = add(geo('drum', () => new T.CylinderGeometry(.075, .075, .13, 8)), metal, 0, -.05, .07, gun);
-        add(geo('grip', () => new T.BoxGeometry(.08, .2, .1)), '#6b4226', 0, .05, -.05, gun).rotation.x = .5;
+    // شكل اللاعب: شكل بروفايله (p.look = characterLook) وإلا شكل ثابت من id، ولبس الكاوبوي للكل (نفس اللبس، والشعر والوجه حقه)
+    function lookOf(p) {
+        const lk = cleanLook(p.look);
+        const girl = lk ? lk.girl : p.character === 'girl' ? 1 : p.character === 'boy' ? 0 : (hash(p.id) >>> 5) & 1;
+        return Object.assign({}, lk || seededLook(p.id, girl), { outfit: 16 });
+    }
+    const gunM = new T.MeshStandardMaterial({ color: '#3b3f45', metalness: .85, roughness: .32 }), gripM = new T.MeshStandardMaterial({ color: '#6b4226', roughness: .6 }), holM = new T.MeshStandardMaterial({ color: '#4a2a14', roughness: .7 });
+    const GG = { barrel: new T.CylinderGeometry(.038, .045, .44, 8), drum: new T.CylinderGeometry(.075, .075, .13, 8), grip: new T.BoxGeometry(.08, .2, .1), hol: new T.BoxGeometry(.13, .36, .17), hgrip: new T.BoxGeometry(.08, .17, .11) };
+    const part = (g, m, x, y, z, par) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+    function cowboy(p, lite) {
+        const c = buildChar(lookOf(p), { lite }); c.sit(false);
+        const G = new T.Group(); G.rotation.order = 'YXZ'; G.add(c.root);
+        // المسدس باليد اليمين (armL = x سالب، نفس اتجاه حركات اللعبة) — مقاسه بوحدات العالم (الجسم مصغّر بـCHAR_K)
+        const gun = new T.Group(); gun.position.set(0, -.95, .02); gun.scale.setScalar(1 / CHAR_K); c.armL.add(gun); gun.visible = false;
+        part(GG.barrel, gunM, 0, -.25, .07, gun);
+        const drum = part(GG.drum, gunM, 0, -.05, .07, gun);
+        part(GG.grip, gripM, 0, .05, -.05, gun).rotation.x = .5;
         const muzzle = new T.Object3D(); muzzle.position.set(0, -.5, .07); gun.add(muzzle);
-        // الراس (نفس شخصية السفينة) + عيون قابلة للتضييق + حواجب
-        add(geo('neck', () => new T.CylinderGeometry(.13, .15, .16, 12)), fmat(C.skin, { roughness: .5 }), 0, 1.66, 0);
-        const head = new T.Group(); head.position.y = 2.18; body.add(head);
-        const skin = fmat(C.skin, { roughness: .5 });
-        add(geo('head', () => new T.SphereGeometry(.62, 28, 22)), skin, 0, 0, 0, head).scale.set(1, .96, .94);
-        for (const s of [-1, 1]) add(geo('ear', () => new T.SphereGeometry(.13, 12, 10)), skin, s * .6, -.04, 0, head).scale.set(.6, 1, .8);
-        const hairM = fmat(C.hair, { roughness: .45 });
-        add(geo('cap', () => new T.SphereGeometry(.67, 28, 18, 0, Math.PI * 2, 0, Math.PI * .52)), hairM, 0, .04, -.05, head).rotation.x = -.32;
-        for (let i = -2; i <= 2; i++) add(geo('fr', () => new T.SphereGeometry(.2, 12, 10)), hairM, i * .17, .3 - Math.abs(i) * .03, .46 - Math.abs(i) * .05, head).scale.set(1, .7, .6);
-        if (girl) for (const s of [-1, 1]) { const b = add(geo('braid', () => new T.CapsuleGeometry(.13, .7, 6, 12)), hairM, s * .55, -.45, -.2, head); b.rotation.z = s * .18; add(geo('tie', () => new T.SphereGeometry(.08, 10, 8)), C.band, s * .62, -.85, -.24, head); }
-        else add(geo('back', () => new T.SphereGeometry(.5, 18, 14)), hairM, 0, -.05, -.28, head).scale.set(1.15, 1, .8);
-        const eyeB = fmat('#1e1b2e', { roughness: .2 }), eyeW = fmat('#ffffff', { roughness: .2 }), eyes = [], brows = [], glints = [];
-        for (const s of [-1, 1]) { const e = add(geo('eye', () => new T.SphereGeometry(.12, 16, 12)), eyeB, s * .22, -.02, .53, head); e.scale.set(.85, 1.15, .5); eyes.push(e);
-            glints.push(add(geo('glint', () => new T.SphereGeometry(.035, 8, 6)), eyeW, s * .22 + .03, .04, .6, head));
-            const br = add(geo('brow', () => new T.CapsuleGeometry(.03, .14, 3, 6)), C.hair, s * .22, .19, .56, head); br.rotation.z = Math.PI / 2 + s * .12; brows.push(br);
-            add(geo('cheek', () => new T.SphereGeometry(.09, 10, 8)), fmat('#fb7185', { transparent: true, opacity: .45 }), s * .36, -.2, .47, head).scale.set(1, .55, .3); }
-        const mouth = add(geo('mouth', () => new T.TorusGeometry(.08, .022, 6, 14, Math.PI)), '#7f1d1d', 0, -.22, .57, head); mouth.rotation.z = Math.PI;
-        if (!girl && ((h >>> 12) % 3) !== 2) for (const s of [-1, 1]) { const m = add(geo('stache', () => new T.CapsuleGeometry(.045, .16, 4, 8)), C.hair, s * .1, -.13, .58, head); m.rotation.z = Math.PI / 2 - s * .35; }
-        // قبعة الكاوبوي
-        const hat = new T.Group(); hat.position.set(0, .4, -.02); hat.rotation.x = -.12; head.add(hat);
-        const hatM = fmat(C.hat, { side: T.DoubleSide, roughness: .75 });
-        add(geo('brim', brimGeo), hatM, 0, 0, 0, hat);
-        add(geo('crown', crownGeo), hatM, 0, .3, 0, hat).scale.z = .86;
-        add(geo('hband', () => new T.CylinderGeometry(.548, .556, .1, 20)), C.band === '#111827' ? '#7c2d12' : '#2a170b', 0, .09, 0, hat).scale.z = .86;
+        // الجراب على الورك اليمين، ومقبض المسدس طالع منه
+        const hol = new T.Group(); hol.position.set(-.66, 1.08, .06); hol.scale.setScalar(1 / CHAR_K); c.body.add(hol);
+        part(GG.hol, holM, 0, 0, 0, hol);
+        const holGun = part(GG.hgrip, gripM, 0, .22, -.04, hol); holGun.rotation.x = -.35;
+        // الوجه المشترك: حجم العيون والفم الأساسي (الحركات تكبّر وتصغّر منه)
+        c.mouth && (c.mouth.userData.s0 = [c.mouth.scale.x, c.mouth.scale.y]);
         const label = new T.Sprite(new T.SpriteMaterial({ map: labelTex(p.name), depthTest: false, transparent: true })); label.scale.set(3.2, .8, 1); label.position.y = 3.75; label.renderOrder = 10; G.add(label);
-        G.userData = { body, legs, arms, head, hat, gun, drum, muzzle, holGun, eyes, brows, glints, mouth, label };
+        G.userData = { body: c.body, legs: c.legs.map(l => l.hip), arms: [c.armL, c.armR], head: c.hc, hat: c.hat || new T.Object3D(), gun, drum, muzzle, holGun, eyes: c.eyes, brows: c.brows, glints: [], mouth: c.mouth || new T.Object3D(), label, char: c };
         return G;
     }
 
@@ -348,7 +302,7 @@ export async function mountDuel(el, opts = {}) {
         for (const [id, f] of figs) if (!keep.has(id)) dropFig(id);
         crowdOrder = list.map(p => String(p.id));
         list.forEach(p => { const id = String(p.id); let f = figs.get(id);
-            if (!f) { const g = cowboy(p); sc.add(g); f = { id, name: p.name, g, U: g.userData, state: 'idle', ph: Math.random() * 6, speed: 3.4, face: 0, yawT: 0, walking: false, recoil: 0, t: 0, flyHat: null };
+            if (!f) { const g = cowboy(p, LOW || list.length > 16); sc.add(g); f = { id, name: p.name, g, U: g.userData, state: 'idle', ph: Math.random() * 6, speed: 3.4, face: 0, yawT: 0, walking: false, recoil: 0, t: 0, flyHat: null };
                 figs.set(id, f); const hm = homeOf(id); g.position.copy(hm); f.target = hm.clone(); f.face = Math.atan2(-hm.x * .25, -hm.z); g.rotation.y = f.face; }
             if (f.state === 'idle' || f.state === 'watch') { f.target = homeOf(id); f.face = Math.atan2(-f.target.x * .25, -f.target.z); } });
     }
@@ -403,9 +357,10 @@ export async function mountDuel(el, opts = {}) {
         U.legs[0].rotation.x += (lg[0] - U.legs[0].rotation.x) * k; U.legs[1].rotation.x += (lg[1] - U.legs[1].rotation.x) * k;
         U.legs[0].rotation.z += (lg[2] - U.legs[0].rotation.z) * k; U.legs[1].rotation.z += (lg[3] - U.legs[1].rotation.z) * k;
         U.head.rotation.x += (hx - U.head.rotation.x) * k; U.body.position.y += (by - U.body.position.y) * Math.min(1, dt * 14);
-        U.eyes.forEach(e => { e.scale.y += (1.15 * sq - e.scale.y) * k; }); U.glints.forEach(e => { e.scale.y = Math.max(.05, U.eyes[0].scale.y / 1.15); });
-        U.brows.forEach((b, i) => { const s = i ? 1 : -1, tz = Math.PI / 2 + s * (.12 - br * .45); b.rotation.z += (tz - b.rotation.z) * k; b.position.y += ((.19 - br * .04) - b.position.y) * k; });
-        U.mouth.scale.x += (mouthS - U.mouth.scale.x) * k; U.mouth.scale.y += ((mouthS > 1.2 ? 1.8 : 1) - U.mouth.scale.y) * k;
+        // الوجه المشترك: تضييق العيون (sq) من حجمها الأساسي (userData.sy)، والحواجب تنعقد (br)، والفم ينفتح (mouthS)
+        U.eyes.forEach(e => { e.scale.y += ((e.userData.sy || 1) * Math.max(.12, sq) - e.scale.y) * k; });
+        U.brows.forEach(b => { const s = b.userData.s || 1, tz = s * br * .3; b.rotation.z += (tz - b.rotation.z) * k; b.position.y += (-br * .035 - b.position.y) * k; });
+        { const m0 = U.mouth.userData.s0 || [1, 1]; U.mouth.scale.x += (m0[0] * mouthS - U.mouth.scale.x) * k; U.mouth.scale.y += (m0[1] * (mouthS > 1.2 ? 1.8 : 1) - U.mouth.scale.y) * k; }
         if (f.recoil > 0) f.recoil = Math.max(0, f.recoil - dt * 3.2);
         // قبعة طايرة بعد الإصابة
         if (f.flyHat) { const H = f.flyHat; if (!H.landed) { H.v.y -= 9.8 * dt; H.o.position.addScaledVector(H.v, dt); H.o.rotation.x += H.s.x * dt; H.o.rotation.z += H.s.z * dt; if (H.o.position.y < .12 && H.v.y < 0) { H.landed = true; H.o.position.y = .1; H.o.rotation.set(0, H.o.rotation.y, 0); puff(H.o.position.clone(), '#d9b07a', .5, V(0, .3, 0), 1, .5); } } }
@@ -454,7 +409,7 @@ export async function mountDuel(el, opts = {}) {
             cam(k, t, c) { const H = wp(me.U.head), f = fwd(me), O = wp(him.U.head); c.pos.copy(H).addScaledVector(f, .5); c.pos.y += .02 + Math.sin(t * 1.7) * .015; c.pos.x += Math.sin(t * 1.3) * .02; c.look.copy(O); c.look.y -= .35; c.fov = 34 - k * 12; c.roll = Math.sin(t * .9) * .015; } });
         // لقطة إعلان المبارزة: من ورا كتف الأول تطالع خصمه واقف قدام المحلات (الصفحة تكتب «المبارزة X من Y» تحتها)
         const ots = { name: 'ots', dur: o.announce || 3, labels: false, start: arriveAll,
-            cam(k, t, c) { const H = wp(A.U.head), f = fwd(A), O = wp(Bf.U.head); const land = cam.aspect >= 1.1; c.pos.copy(H).addScaledVector(f, land ? -3.9 : -3.2).addScaledVector(rightOf(A), land ? 1.3 : 1.25); c.pos.y = H.y + .15;
+            cam(k, t, c) { const H = wp(A.U.head), f = fwd(A), O = wp(Bf.U.head); const land = cam.aspect >= 1.1; c.pos.copy(H).addScaledVector(f, land ? -4.6 : -3.8).addScaledVector(rightOf(A), land ? 2.15 : 1.9); c.pos.y = H.y + .3;   // الراس الكبير (الشخصية المشتركة) يطلع بطرف الكادر بس
                 c.look.copy(O); c.look.y = O.y - (land ? 1.05 : .8); c.look.addScaledVector(rightOf(A), land ? .35 : -.6); c.fov = (land ? 30 : 46) - k * 2.5; c.roll = 0; c.fit = true; } };
         let list;
         if (!multi && o.announce) list = short ? [crane, ots, pov(A, Bf, 'povA', .65), pov(Bf, A, 'povB', .65)] : [crane, boots, ots, pov(A, Bf, 'povA', 1), pov(Bf, A, 'povB', 1)];

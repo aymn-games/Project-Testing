@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0814">
+<title>طابق اللون — العب من جوالك</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- الحساب اختياري: لو داخل بحسابه الموثّق بتيك توك تنحسب له نقاط المنصة -->
+<script src="../../auth/auth-client.js"></script>
+<script src="cm-net.js"></script>
+<style>
+/* «طابق اللون» — شاشة الجوال.
+   نظام التصميم: أسطح سميكة بتدرّج (حد علوي فاتح + ظل عميق)، أزرار «ثلاثية» بحافة سفلية تنضغط
+   مع اللمس، وكل الحركات بمنحنى ناعم (--ease). الألوان محايدة عشان ما تأثر على عين اللاعب وهو يلوّن. */
+:root {
+    --bg: #0a0712; --ink: #f6f4fb; --mute: #a39db3; --mute2: #7d778c;
+    --c: #a78bfa; --c2: #c4b5fd; --g1: #7c3aed; --g2: #a855f7;
+    --surf: linear-gradient(180deg, rgba(42,34,64,.94) 0%, rgba(24,19,37,.96) 100%);
+    --surf2: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+    --edge: rgba(255,255,255,.1); --edge-hi: rgba(255,255,255,.16);
+    --shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 -1px 0 rgba(0,0,0,.35) inset, 0 26px 50px -18px rgba(0,0,0,.75), 0 6px 16px -6px rgba(0,0,0,.5);
+    --ease: cubic-bezier(.22,.9,.24,1); --spring: cubic-bezier(.34,1.45,.5,1);
+    --r-xl: 30px; --r-lg: 22px; --r-md: 16px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; direction: rtl; -webkit-font-smoothing: antialiased; }
+body { overscroll-behavior: none;
+    background:
+        radial-gradient(700px 460px at 110% -10%, rgba(124,58,237,.32), transparent 65%),
+        radial-gradient(560px 420px at -20% 105%, rgba(236,72,153,.16), transparent 65%),
+        radial-gradient(420px 300px at 50% 55%, rgba(56,189,248,.06), transparent 70%),
+        var(--bg);
+    background-attachment: fixed; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); }
+button, input { font-family: inherit; }
+button { -webkit-user-select: none; user-select: none; }
+.hide { display: none !important; }
+.app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 0 14px max(14px, env(safe-area-inset-bottom)); gap: 12px; }
+
+/* الهيدر: الشعار، والوقت ورقم الغرفة، وخط الوقت تحته */
+.top { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin: 0 -14px; padding: max(10px, env(safe-area-inset-top)) 14px 12px;
+    background: linear-gradient(180deg, rgba(14,10,24,.94), rgba(14,10,24,.82)); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border-bottom: 1px solid rgba(255,255,255,.07); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.2px; }
+.brand i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-size: 17px;
+    background: conic-gradient(from 200deg, #f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.14) inset, 0 6px 16px -4px rgba(167,139,250,.6); }
+.top .side { display: flex; align-items: center; gap: 8px; }
+.room-chip { height: 32px; display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--c2); background: rgba(139,92,246,.14); border: 1.5px solid rgba(167,139,250,.32); padding: 0 12px; border-radius: 999px; direction: ltr; letter-spacing: 1px; }
+.clock { direction: ltr; height: 32px; min-width: 52px; padding: 0 12px; border-radius: 999px; display: inline-grid; place-items: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums;
+    background: var(--surf2); border: 1.5px solid var(--edge-hi); transition: background .3s var(--ease), color .3s, border-color .3s; }
+.clock.low { background: rgba(239,68,68,.22); border-color: rgba(248,113,113,.55); color: #fecaca; animation: beat 1s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.07) } }
+.tline { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; direction: ltr; }
+.tline i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80); box-shadow: 0 0 12px rgba(251,191,36,.6); transition: width .25s linear; }
+
+/* الأسطح */
+.card { position: relative; padding: 22px; border-radius: var(--r-xl); background: var(--surf); border: 1.5px solid var(--edge); box-shadow: var(--shadow); animation: rise .55s var(--ease) both; }
+.card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 40%); }
+@keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.985) } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.7) } 100% { opacity: 1; transform: none } }
+@keyframes fadeIn { from { opacity: 0 } }
+h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
+h2 { margin: 0 0 6px; font-size: 21px; font-weight: 700; }
+p { margin: 0; color: var(--mute); font-size: 15px; line-height: 1.65; }
+.center { text-align: center; }
+.net { text-align: center; font-size: 12.5px; font-weight: 600; color: #fcd34d; padding: 6px; border-radius: 12px; background: rgba(252,211,77,.08); }
+.hero-ic { width: 76px; height: 76px; margin: 0 auto 12px; border-radius: 24px; display: grid; place-items: center; font-size: 38px; background: var(--surf2); border: 1.5px solid var(--edge-hi); box-shadow: 0 12px 26px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); animation: pop .6s var(--spring) both; }
+
+/* الخانات: سميكة وغائرة */
+label.f { display: block; text-align: right; font-size: 13px; color: var(--mute); font-weight: 600; margin: 16px 0 8px; }
+input.in { width: 100%; height: 64px; padding: 0 20px; border-radius: var(--r-lg); border: 2px solid rgba(196,181,253,.22); background: rgba(5,3,12,.45); box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.06); color: #fff; font-size: 19px; font-weight: 600; outline: none; transition: border-color .25s var(--ease), box-shadow .25s var(--ease); }
+input.in:focus { border-color: var(--c); box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 0 0 5px rgba(167,139,250,.16); }
+input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-size: 32px; direction: ltr; }
+.err { margin-top: 10px; color: #fca5a5; font-size: 14px; font-weight: 600; min-height: 20px; }
+
+/* الأزرار: حافة سفلية سميكة تنضغط مع اللمس */
+.btn { position: relative; width: 100%; height: 62px; margin-top: 14px; border: 1.5px solid rgba(255,255,255,.2); border-radius: var(--r-lg); color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -.2px; cursor: pointer;
+    background: linear-gradient(180deg, #b19cfb 0%, #8b6cf2 45%, #7150e8 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.38), inset 0 -6px 0 rgba(36,14,110,.42), 0 16px 30px -10px rgba(110,72,240,.75);
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease), filter .2s, opacity .2s; }
+.btn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(36,14,110,.42), 0 8px 18px -10px rgba(110,72,240,.75); }
+.btn[disabled] { filter: saturate(.4); opacity: .6; transform: none; }
+.btn.go { background: linear-gradient(180deg, #6ee7a0 0%, #34c46f 48%, #1fa057 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -6px 0 rgba(6,78,36,.45), 0 16px 30px -10px rgba(34,197,94,.65); }
+.btn.go:active { box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(6,78,36,.45), 0 8px 18px -10px rgba(34,197,94,.65); }
+.btn.alt { background: var(--surf2); border-color: var(--edge-hi); color: var(--ink); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -5px 0 rgba(0,0,0,.3), 0 12px 24px -12px rgba(0,0,0,.7); }
+.btn.alt:active { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.1), inset 0 -2px 0 rgba(0,0,0,.3); }
+.ibtn { width: 46px; height: 46px; flex: none; border-radius: 15px; border: 1.5px solid var(--edge-hi); background: var(--surf2); color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1; cursor: pointer; display: grid; place-items: center;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -4px 0 rgba(0,0,0,.32), 0 8px 16px -8px rgba(0,0,0,.7); transition: transform .14s var(--ease), box-shadow .14s var(--ease); touch-action: none; }
+.ibtn:active, .ibtn.held { transform: translateY(2px); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.32); }
+.ibtn[disabled] { opacity: .35; }
+
+/* المراحل */
+.stage-pill { align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--c2);
+    background: rgba(139,92,246,.12); border: 1.5px solid rgba(167,139,250,.3); animation: fadeIn .4s var(--ease); }
+.big-n { font-size: 120px; font-weight: 700; line-height: 1; background: linear-gradient(180deg, #fff 20%, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop .5s var(--spring); }
+#scPlay { display: flex; flex-direction: column; gap: 12px; }
+
+/* الشعار */
+.logo-box { position: relative; display: grid; place-items: center; padding: 18px; border-radius: var(--r-lg);
+    background: repeating-conic-gradient(#2a2438 0% 25%, #221d2e 0% 50%) 50% / 20px 20px;
+    border: 1.5px solid var(--edge); box-shadow: inset 0 4px 14px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.06); }
+.logo-box svg { display: block; width: 100%; max-width: 300px; max-height: 34vh; height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); animation: pop .55s var(--spring) both; }
+.logo-box.sm svg { max-height: 22vh; }
+.logo-box [data-r] { transition: fill .14s var(--ease); cursor: pointer; }
+/* الشعار يبقى بألوانه ثابتة بدون أي تأثير على الجزء المختار (لا نبض ولا تعتيم ولا خط)؛ الجزء المختار يبان من مربعه تحت الشعار */
+.logo-name { text-align: center; font-size: 24px; font-weight: 700; margin-top: 14px; letter-spacing: -.3px; }
+
+/* أجزاء الشعار: أزرار سميكة بلمعة */
+.swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sw { position: relative; width: 54px; height: 54px; border-radius: 18px; border: 3px solid rgba(255,255,255,.16); cursor: pointer; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 8px 16px -8px rgba(0,0,0,.8); transition: transform .3s var(--spring), border-color .25s var(--ease), box-shadow .25s var(--ease), background-color .14s; }
+.sw::after { content: ''; position: absolute; inset: 2px 2px 50% 2px; border-radius: 14px 14px 6px 6px; background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,0)); pointer-events: none; }
+.sw.empty { background: repeating-linear-gradient(45deg, rgba(255,255,255,.09) 0 6px, rgba(255,255,255,.02) 6px 12px) !important; border-style: dashed; }
+.sw.on { border-color: #fff; transform: translateY(-3px) scale(1.06); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 0 0 4px rgba(167,139,250,.45), 0 14px 22px -8px rgba(0,0,0,.8); }
+
+/* لوحة التحكم باللون */
+.tools { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--r-lg); background: rgba(5,3,12,.35); border: 1.5px solid var(--edge); box-shadow: inset 0 2px 8px rgba(0,0,0,.35); }
+.tools .cur { width: 50px; height: 50px; flex: none; border-radius: 15px; border: 3px solid rgba(255,255,255,.22); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 6px 14px -6px rgba(0,0,0,.8); transition: background-color .14s; }
+.tools .cur.none { background: repeating-linear-gradient(45deg, rgba(255,255,255,.09) 0 6px, rgba(255,255,255,.02) 6px 12px); }
+.tools .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tools .info b { font-size: 14px; }
+.tools .info code { font: 700 13px ui-monospace, 'SF Mono', Menlo, monospace; color: var(--mute); direction: ltr; text-align: right; letter-spacing: .5px; }
+.tools .ibtn { width: auto; padding: 0 14px; font-size: 14px; font-weight: 700; gap: 6px; display: inline-flex; align-items: center; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: rgba(5,3,12,.45); border: 1.5px solid var(--edge); box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+.seg button { height: 42px; border: 0; border-radius: 14px; background: transparent; color: var(--mute); font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .3s var(--ease), color .3s var(--ease), box-shadow .3s var(--ease); }
+.seg button.on { color: #fff; background: linear-gradient(180deg, rgba(167,139,250,.5), rgba(124,92,240,.38)); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.25), inset 0 -3px 0 rgba(30,10,90,.35), 0 6px 14px -6px rgba(110,72,240,.8); }
+
+.picker { direction: ltr; display: flex; flex-direction: column; gap: 14px; animation: fadeIn .35s var(--ease); }
+.sv { position: relative; height: clamp(110px, 18vh, 170px); touch-action: none; cursor: crosshair; }
+.sv .bg { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; border: 2px solid rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(0,0,0,.3), 0 10px 22px -12px rgba(0,0,0,.8); }
+.sv .w, .sv .k { position: absolute; inset: 0; }
+.sv .w { background: linear-gradient(to right, #fff, rgba(255,255,255,0)); }
+.sv .k { background: linear-gradient(to top, #000, rgba(0,0,0,0)); }
+.thumb { position: absolute; z-index: 2; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 4px solid #fff; pointer-events: none;
+    box-shadow: 0 0 0 1.5px rgba(0,0,0,.45), 0 6px 14px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.15); transition: transform .2s var(--spring); }
+.picker:not(.dragging) .thumb { transition: left .22s var(--ease), top .22s var(--ease), transform .2s var(--spring); }
+.dragging .thumb.act { transform: scale(1.22); }
+.thumb::after { content: ''; position: absolute; left: 50%; bottom: calc(100% + 16px); width: 46px; height: 46px; margin-left: -23px; border-radius: 50% 50% 50% 8px; rotate: -45deg;
+    background: inherit; border: 3px solid #fff; box-shadow: 0 10px 22px rgba(0,0,0,.55); opacity: 0; scale: .4; transform-origin: 50% 100%; transition: opacity .14s var(--ease), scale .18s var(--spring); pointer-events: none; }
+.dragging .thumb.act::after { opacity: 1; scale: 1; }
+.sv .thumb::after { bottom: calc(100% + 20px); }
+.picker, .bars, .tools, .seg, .pin { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.track { position: relative; height: 42px; border-radius: 21px; touch-action: none; cursor: pointer; border: 2px solid rgba(255,255,255,.12); box-shadow: inset 0 2px 6px rgba(0,0,0,.35), 0 10px 20px -12px rgba(0,0,0,.8); }
+.track .thumb { top: 50%; }
+.hue-bg { background: linear-gradient(to right, #f00, #ff0 16.66%, #0f0 33.33%, #0ff 50%, #00f 66.66%, #f0f 83.33%, #f00); }
+/* الأشرطة الدقيقة: عنوان وقيمة فوق، وتحت − شريط + */
+.bars { display: flex; flex-direction: column; gap: 12px; animation: fadeIn .35s var(--ease); }
+.bar-row { display: flex; flex-direction: column; gap: 8px; }
+.bar-h { direction: rtl; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
+.bar-h span:last-child { min-width: 54px; text-align: center; padding: 3px 10px; border-radius: 10px; background: rgba(5,3,12,.45); border: 1px solid var(--edge); font-variant-numeric: tabular-nums; direction: ltr; color: var(--c2); }
+.bar-c { direction: ltr; display: flex; align-items: center; gap: 10px; }
+.bar-c .track { flex: 1; }
+.locked .tools, .locked .seg, .locked .picker, .locked .bars, .locked .swatches { opacity: .32; pointer-events: none; filter: saturate(.5); transition: opacity .4s var(--ease); }
+
+.paintc { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+/* الشعار وأزرار أجزائه يلزقون تحت الهيدر، فيبانون وأنت تضبط اللون تحت */
+.pin { position: sticky; top: calc(var(--hdr, 64px) + 6px); z-index: 4; display: flex; flex-direction: column; gap: 10px; margin: -14px -14px 0; padding: 14px 14px 12px; border-radius: var(--r-xl) var(--r-xl) 22px 22px;
+    background: linear-gradient(180deg, #282039, #1e182d); box-shadow: 0 18px 26px -18px rgba(0,0,0,.95); isolation: isolate; }
+.paintc .logo-box { padding: 10px; }
+.paintc .logo-box svg { max-height: 16vh; animation: none; }
+.wait-next { text-align: center; color: var(--mute); font-size: 14px; margin: 14px 0 0; }
+.pin-vs { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.pin-vs .t { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--mute); margin-bottom: 6px; }
+.pin-vs .logo-box svg { max-height: 14vh; }
+.logo-box.ref [data-r] { cursor: default; }
+.pin .sw { width: 48px; height: 48px; border-radius: 16px; }
+#scPlay.painting .stage-pill { display: none; }
+/* زر «خلصت» بمكانه تحت أدوات اللون (مو لازق فوقها) عشان ما ينضغط بالغلط وقت ضبط الدرجات */
+.paintc .done-wrap { margin: 22px 0 max(4px, env(safe-area-inset-bottom)); padding-top: 18px; border-top: 1px solid rgba(255,255,255,.08); }
+.paintc .done-wrap .btn { margin-top: 0; }
+
+/* الكشف والنتيجة */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs .t { text-align: center; font-size: 13px; font-weight: 700; color: var(--mute); margin-bottom: 8px; }
+.vs .logo-box { padding: 12px; }
+.score { text-align: center; padding: 8px 0 4px; }
+.score b { display: block; font-size: 64px; line-height: 1.05; font-weight: 700; letter-spacing: -1.5px; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop .6s var(--spring); direction: ltr; }
+.score span { color: var(--mute); font-size: 14px; font-weight: 600; }
+.meter { height: 12px; margin: 14px 0 4px; border-radius: 12px; background: rgba(5,3,12,.5); box-shadow: inset 0 2px 5px rgba(0,0,0,.45); overflow: hidden; direction: ltr; }
+.meter i { display: block; height: 100%; width: 0; border-radius: 12px; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80); transition: width 1.1s var(--ease); }
+.cmp { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.cmp .it { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 14px; background: var(--surf2); border: 1.5px solid var(--edge); font-size: 13px; font-weight: 700; direction: ltr; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.cmp .it i { width: 24px; height: 24px; border-radius: 8px; border: 2px solid rgba(255,255,255,.25); }
+.rank { font-size: 42px; font-weight: 700; letter-spacing: -.5px; }
+.list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-radius: var(--r-md); background: var(--surf2); border: 1.5px solid var(--edge); font-weight: 600; box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); animation: rise .5s var(--ease) both; }
+.row.me { border-color: rgba(167,139,250,.7); background: linear-gradient(180deg, rgba(139,92,246,.26), rgba(139,92,246,.12)); }
+.row b { font-variant-numeric: tabular-nums; direction: ltr; }
+.bd-t { margin: 18px 0 0; font-size: 15px; font-weight: 700; color: var(--mute); text-align: right; }
+.list.bd { margin-top: 10px; }
+.list.bd .row { padding: 10px 14px; }
+.list.bd .row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-s { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.25; }
+.bd-s small { font-size: 11px; font-weight: 600; opacity: .7; }
+/* ---------------------------------------------------------------- مرونة الشاشات
+ * الصفحة تملأ الشاشة كاملة بكل الأجهزة:
+ * - الجوال بالطول: عمود واحد بعرض الشاشة (التصميم الأساسي فوق).
+ * - الآيباد بالطول: عمود واحد بعرض الشاشة كامل، والأزرار والشعار أكبر.
+ * - بالعرض (جوال مقلوب، آيباد بالعرض، كمبيوتر): عمودين يملون الطول والعرض بدون تمرير الصفحة،
+ *   التلوين: الشعار وأجزاؤه وزر «خلصت» يمين، وأدوات اللون يسار. الكشف: نتيجتك يمين ونتيجة الكل يسار.
+ */
+.app { max-width: none; width: 100%; }
+#scPlay { flex: 1; min-height: 0; }
+#stageBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#stageBody > .card { flex: 1; }
+.app > .card.center { width: 100%; max-width: 560px; align-self: center; }
+.memoc, .cntc { display: flex; flex-direction: column; justify-content: center; }
+/* الحفظ: الشعار يملأ الكرت بكل الأجهزة */
+.memoc .logo-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.memoc .logo-box svg { width: 100%; height: 100%; max-width: none; max-height: none; min-height: 30vh; }
+.paintc .picker { flex: 1; }
+.paintc .sv { flex: 1; min-height: clamp(110px, 18vh, 170px); }
+.rv-b:empty { display: none; }
+
+/* الآيباد بالطول (والجوال الكبير): كل شي أكبر */
+@media (orientation: portrait) and (min-width: 600px) {
+    .app { padding: 0 clamp(18px, 3vw, 32px) max(18px, env(safe-area-inset-bottom)); gap: 16px; }
+    .top { margin: 0 calc(-1 * clamp(18px, 3vw, 32px)); padding-inline: clamp(18px, 3vw, 32px); min-height: 60px; }
+    .brand { font-size: 21px; } .brand i { width: 44px; height: 44px; font-size: 21px; }
+    .room-chip, .clock { height: 40px; font-size: 16px; padding: 0 16px; } .clock { font-size: 20px; min-width: 70px; }
+    .card { padding: 28px; }
+    .logo-box svg { max-width: 460px; max-height: 38vh; }
+    .paintc { padding: 20px; gap: 16px; }
+    .pin { margin: -20px -20px 0; padding: 20px 20px 16px; }
+    .paintc .logo-box svg { max-height: 22vh; }
+    .pin .sw, .sw { width: 64px; height: 64px; font-size: 17px; border-radius: 20px; }
+    .btn { height: 70px; font-size: 21px; }
+    .seg button { height: 52px; font-size: 17px; }
+    .tools .cur { width: 60px; height: 60px; } .tools .info b { font-size: 16px; }
+    .ibtn { width: 54px; height: 54px; }
+    .track { height: 52px; border-radius: 26px; }
+    .thumb { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+    .bar-h { font-size: 16px; }
+    .logo-box.sm svg { max-height: 26vh; }
+    .score b { font-size: 84px; }
+    .cmp .it { font-size: 15px; } .cmp .it i { width: 30px; height: 30px; }
+    .row { padding: 15px 20px; font-size: 17px; } .bd-t { font-size: 18px; } .bd-s small { font-size: 13px; }
+    h1 { font-size: 32px; } h2 { font-size: 26px; } p { font-size: 17px; }
+    input.in { height: 72px; font-size: 22px; }
+}
+
+/* بالعرض: عمودين يملون الشاشة */
+@media (orientation: landscape) and (min-width: 560px) {
+    html, body { height: 100%; }
+    .app { height: 100dvh; min-height: 0; padding: 0 clamp(12px, 2vw, 28px) max(12px, env(safe-area-inset-bottom)); gap: clamp(8px, 1.6vh, 16px);
+        padding-left: max(clamp(12px, 2vw, 28px), env(safe-area-inset-left)); padding-right: max(clamp(12px, 2vw, 28px), env(safe-area-inset-right)); }
+    .top { margin: 0 calc(-1 * clamp(12px, 2vw, 28px)); padding-inline: max(clamp(12px, 2vw, 28px), env(safe-area-inset-right)) max(clamp(12px, 2vw, 28px), env(safe-area-inset-left)); }
+    .app > .card.center { margin: auto 0; max-width: 620px; }
+    #scPlay { overflow: hidden; }
+    .app { overflow-y: auto; }   /* شاشات الدخول بالجوال المقلوب تنزل لو ما كفى الطول */
+    #stageBody > .card { min-height: 0; padding: clamp(12px, 2vh, 24px); }
+    .stage-pill { height: clamp(30px, 4.4vh, 42px); font-size: clamp(13px, 1.9vh, 17px); }
+    .top { min-height: clamp(44px, 7vh, 68px); }
+    .brand { font-size: clamp(15px, 2.4vh, 22px); } .brand i { width: clamp(30px, 4.8vh, 46px); height: clamp(30px, 4.8vh, 46px); font-size: clamp(15px, 2.4vh, 22px); }
+    .room-chip, .clock { height: clamp(28px, 4.6vh, 42px); font-size: clamp(12.5px, 1.9vh, 17px); padding: 0 clamp(10px, 1.6vh, 18px); }
+    .clock { font-size: clamp(15px, 2.4vh, 22px); min-width: clamp(52px, 8vh, 80px); }
+    .tools .info b { font-size: clamp(13px, 2vh, 18px); } .tools .info code { font-size: clamp(12px, 1.7vh, 15px); }
+    .tools .ibtn { font-size: clamp(13px, 1.9vh, 17px); }
+    .bar-h { font-size: clamp(13px, 1.9vh, 17px); }
+    .row { font-size: clamp(14px, 2vh, 18px); } .bd-t { font-size: clamp(14px, 2vh, 19px); } .bd-s small { font-size: clamp(11px, 1.5vh, 14px); }
+    .cmp .it { font-size: clamp(12px, 1.8vh, 16px); } .cmp .it i { width: clamp(18px, 3vh, 30px); height: clamp(18px, 3vh, 30px); }
+    .score span, .wait-next { font-size: clamp(13px, 1.9vh, 17px); }
+
+    /* الحفظ: الشعار يملأ الكرت */
+    .memoc .logo-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .memoc .logo-box svg { min-height: 0; }
+    .memoc .logo-name { margin-top: 10px; }
+
+    /* التلوين */
+    .paintc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "pin tools" "pin seg" "pin pick" "done pick"; gap: clamp(8px, 1.6vh, 14px) clamp(12px, 2vw, 24px); }
+    .paintc .pin { grid-area: pin; position: static; margin: 0; padding: clamp(8px, 1.4vh, 14px); border-radius: var(--r-lg); min-height: 0; }
+    .paintc .pin > .logo-box, .paintc .pin-vs { flex: 1; min-height: 0; }
+    .paintc .pin-vs { grid-template-rows: minmax(0, 1fr); }
+    .paintc .pin-vs > div { display: flex; flex-direction: column; min-height: 0; }
+    .paintc .pin-vs .logo-box { flex: 1; }
+    .paintc .logo-box { display: flex; align-items: center; justify-content: center; min-height: 0; }
+    .paintc .logo-box svg, .paintc .pin-vs .logo-box svg { width: 100%; height: 100%; max-width: none; max-height: none; }
+    .paintc .tools { grid-area: tools; }
+    .paintc .seg { grid-area: seg; }
+    .paintc .picker, .paintc .bars { grid-area: pick; min-height: 0; }
+    .paintc .bars { justify-content: center; }
+    .paintc .sv { min-height: 80px; }
+    .paintc .done-wrap { grid-area: done; margin: 0; padding-top: 0; border-top: 0; }
+    .pin .sw { width: clamp(40px, 6.2vh, 64px); height: clamp(40px, 6.2vh, 64px); border-radius: clamp(12px, 1.8vh, 20px); font-size: clamp(13px, 1.8vh, 17px); }
+    .swatches { gap: clamp(6px, 1.2vh, 12px); }
+    .btn { height: clamp(50px, 8vh, 72px); font-size: clamp(16px, 2.4vh, 21px); }
+    .seg button { height: clamp(36px, 5.6vh, 52px); font-size: clamp(13px, 2vh, 17px); }
+    .tools { padding: clamp(6px, 1.2vh, 12px); }
+    .tools .cur { width: clamp(38px, 6vh, 60px); height: clamp(38px, 6vh, 60px); }
+    .ibtn { width: clamp(38px, 6vh, 54px); height: clamp(38px, 6vh, 54px); }
+    .tools .ibtn { width: auto; }
+    .track { height: clamp(34px, 5.4vh, 52px); border-radius: 26px; }
+
+    /* الكشف: نتيجتك يمين، ونتيجة الكل يسار وتنزل لحالها */
+    .rvc, .fnc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "a b" "w b"; gap: 10px clamp(14px, 2.4vw, 32px); }
+    .rv-a, .fn-a { grid-area: a; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; }
+    .rv-b, .fn-b { grid-area: b; min-height: 0; display: flex; flex-direction: column; }
+    .rv-b .list, .fn-b .list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; padding: 2px 4px 2px 2px; overscroll-behavior: contain; }
+    .rvc > .wait-next, .fnc > .wait-next { grid-area: w; margin: 0; }
+    .rv-b .bd-t { margin-top: 0; }
+    .rvc .score { padding: 0; } .rvc .score b { font-size: clamp(40px, 9vh, 84px); }
+    .rvc .vs .logo-box svg { max-height: 30vh; }
+    .rvc .cmp { margin-top: 10px; }
+    .rvc .logo-name { font-size: clamp(18px, 3vh, 26px); margin-top: 8px; }
+    .rv-b:empty { display: none; }
+    .rvc:has(.rv-b:empty) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "a" "w"; }
+    .fnc .rank { font-size: clamp(32px, 7vh, 56px); }
+    .fn-b .list { margin-top: 0; }
+}
+
+/* جوال مقلوب (الطول قصير): نصغّر الهيدر والمسافات عشان كل شي يبان بدون تمرير */
+@media (orientation: landscape) and (max-height: 520px) {
+    .top { min-height: 40px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
+    .brand { font-size: 15px; } .brand i { width: 30px; height: 30px; font-size: 15px; border-radius: 10px; }
+    .room-chip, .clock { height: 28px; }
+    .stage-pill { display: none; }
+    .app { gap: 8px; }
+    .paintc .sv { min-height: 60px; }
+    /* الضبط الدقيق: كل شريط بسطر واحد (الاسم والقيمة جنبه) عشان الثلاثة يبانون بالطول القصير */
+    .bars { gap: 8px; } .bar-row { flex-direction: row; align-items: center; gap: 8px; }
+    .bar-h { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; width: 62px; flex: none; font-size: 12px; text-align: center; }
+    .bar-h span:last-child { min-width: 0; padding: 1px 4px; font-size: 11.5px; }
+    .bar-c { flex: 1; gap: 6px; }
+    .rvc .vs .t { margin-bottom: 4px; font-size: 12px; } .rvc .meter { display: none; } .rvc .score span { font-size: 12px; } .rvc .logo-name { margin-top: 4px; }
+    .rvc .cmp .it { padding: 3px 7px 3px 3px; font-size: 12px; } .rvc .cmp .it i { width: 18px; height: 18px; }
+    .rvc .vs .logo-box { padding: 6px; } .rvc .vs .logo-box svg { max-height: 26vh; }
+    .list.bd .row, .fn-b .row { padding: 7px 12px; font-size: 14px; }
+    .hero-ic { width: 56px; height: 56px; font-size: 28px; margin-bottom: 6px; }
+    .big-n { font-size: 84px; }
+    .card { padding: 14px; } .app > .card.center .hero-ic { display: none; }
+    input.in { height: 52px; } .btn { margin-top: 10px; }
+}
+.leave-ask { margin-top: 14px; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--edge-hi); }
+.leave-ask p { margin: 0 0 4px; font-weight: 700; color: var(--ink); }
+.leave-btns { display: flex; gap: 10px; } .leave-btns .btn { flex: 1; margin-top: 10px; }
+.btn.danger { background: #e5484d; border-color: #ff7b7f; color: #fff; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+    <div class="top" id="top"><span class="brand"><i>🎨</i>طابق اللون</span><span class="side"><span class="clock hide" id="clock"></span><span class="room-chip hide" id="roomChip"></span></span><span class="tline hide" id="tlineW"><i id="tline" style="width:100%"></i></span></div>
+    <div class="net hide" id="netMsg">جاري الاتصال…</div>
+
+    <!-- الدخول: رقم الغرفة ثم الاسم -->
+    <div class="card center hide" id="scCode">
+        <div class="hero-ic">🔢</div>
+        <h1>عندك رقم غرفة؟</h1>
+        <p>اكتب رقم الغرفة اللي ظاهر بشاشة البث</p>
+        <input class="in code" id="codeIn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+        <div class="err" id="codeErr"></div>
+        <button class="btn" id="codeBtn" type="button">التالي</button>
+    </div>
+    <div class="card center hide" id="scName">
+        <div class="hero-ic">✍️</div>
+        <h1>وش اسمك؟</h1>
+        <p>الاسم اللي يطلع بشاشة البث</p>
+        <label class="f" for="nameIn">اسمك</label>
+        <input class="in" id="nameIn" type="text" maxlength="18" autocomplete="nickname">
+        <div class="err" id="nameErr"></div>
+        <button class="btn" id="joinBtn" type="button">ادخل</button>
+        <p id="accTxt" style="margin-top:12px;font-size:13px"></p>
+    </div>
+
+    <!-- اللوبي -->
+    <div class="card center hide" id="scWait">
+        <div class="hero-ic">🎨</div>
+        <h2 id="waitT">أنت داخل!</h2>
+        <p id="waitS">انتظر المذيع يبدأ المباراة</p>
+        <button class="btn alt" id="leaveBtn" type="button">طلوع من الغرفة</button>
+        <div class="leave-ask hide" id="leaveAsk" role="alertdialog" aria-labelledby="leaveQ">
+            <p id="leaveQ">متأكد تبي تطلع من الغرفة؟</p>
+            <div class="leave-btns"><button class="btn alt" id="leaveNo" type="button">لا، خلني</button><button class="btn danger" id="leaveYes" type="button">إيه، اطلع</button></div>
+        </div>
+    </div>
+
+    <!-- المباراة -->
+    <div class="hide" id="scPlay">
+        <span class="stage-pill" id="stageT"></span>
+        <div id="stageBody"></div>
+    </div>
+
+    <div class="card center hide" id="scEnd">
+        <div class="hero-ic" id="endIc">👋</div>
+        <h2 id="endT"></h2>
+        <p id="endS"></p>
+        <button class="btn" type="button" onclick="location.href='join.html'">دخول غرفة ثانية</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var NET = window.CMNet;
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    var qs = new URLSearchParams(location.search);
+    var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, G: null, room: null, drawn: '', sel: 0, mine: {}, hist: {}, mineRound: 0, hsv: { h: 0, s: 0, v: .7 },
+        tab: (function () { try { return localStorage.getItem('cm-tab') === 'bars' ? 'bars' : 'box'; } catch (e) { return 'box'; } })() };
+    var SCREENS = ['scCode', 'scName', 'scWait', 'scPlay', 'scEnd'];
+    function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); }
+
+    // ---------------------------------------------------------------- الألوان
+    function hsvToHex(h, s, v) {
+        var f = function (n) { var k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+        return '#' + [f(5), f(3), f(1)].map(function (x) { var t = Math.round(x * 255).toString(16); return t.length < 2 ? '0' + t : t; }).join('');
+    }
+    function hexToHsv(hex) {
+        var n = parseInt(String(hex).slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+        if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+        return { h: h, s: mx ? d / mx : 0, v: mx };
+    }
+
+    // ---------------------------------------------------------------- الاتصال
+    var net = NET.connect(onMsg, function () {
+        $('netMsg').classList.add('hide');
+        var me = NET.me();
+        if (me && me.room && (!S.code || S.code === me.room)) { S.code = me.room; net.send({ t: 'resume', code: me.room, id: me.id, key: me.key }); }
+        else if (!S.me) startEntry();
+    }, function (up) { if (!up) $('netMsg').classList.remove('hide'); });
+
+    function startEntry() {
+        if (S.code.length === 4) net.send({ t: 'peek', code: S.code });
+        else show('scCode');
+    }
+    function account() { try { return window.AGPAuth && AGPAuth.getToken() ? AGPAuth.getCachedUser() : null; } catch (e) { return null; } }
+    // داخل بحساب موثّق بتيك توك: يدخل باسم تيك توك على طول بدون ما يكتب اسم (الخادم ياخذ الاسم من الحساب)
+    function goName() {
+        var u0 = account(), tk0 = null;
+        try { tk0 = u0 && u0.tiktok_verified && AGPAuth.getToken ? AGPAuth.getToken() : null; } catch (e) { tk0 = null; }
+        if (tk0 && !S.autoTried) {
+            S.autoTried = true;
+            show('scWait'); $('leaveBtn').classList.add('hide');
+            $('roomChip').textContent = 'غرفة ' + S.code; $('roomChip').classList.remove('hide');
+            $('waitT').textContent = 'جاري الدخول بحسابك…'; $('waitS').textContent = '@' + (u0.tiktok_username || '');
+            net.send({ t: 'join', code: S.code, auth: tk0 });
+            return;
+        }
+        show('scName');
+        $('roomChip').textContent = 'غرفة ' + S.code; $('roomChip').classList.remove('hide');
+        var u = account(), saved = (NET.me() || {}).name;
+        if (!$('nameIn').value) $('nameIn').value = saved || (u && (u.display_name || u.tiktok_display_name || u.username)) || '';
+        $('accTxt').textContent = u && u.tiktok_verified ? 'داخل بحسابك، فتنحسب لك نقاط المنصة' : 'الحساب اختياري: سجّل دخولك بالموقع لو تبي نقاط المنصة';
+        setTimeout(function () { $('nameIn').focus(); }, 50);
+    }
+
+    var ERRS = { noroom: 'الغرفة غير موجودة', roomfull: 'الغرفة ممتلئة', name: 'اكتب اسمك', gone: 'انتهت الغرفة' };
+    function onMsg(m) {
+        if (m.t === 'peek') {
+            if (m.ok && !m.full) return goName();
+            show('scCode'); $('codeIn').value = S.code; $('codeErr').textContent = m.ok ? ERRS.roomfull : ERRS.noroom;
+        } else if (m.t === 'welcome') {
+            S.me = { room: m.code, id: m.id, key: m.key, name: m.name }; NET.me(S.me);
+            $('roomChip').textContent = 'غرفة ' + m.code; $('roomChip').classList.remove('hide');
+            render();
+        } else if (m.t === 'err') {
+            if (m.err === 'gone') { NET.me(null); S.me = null; S.code = ''; return startEntry(); }
+            if (m.step === 'name') { if ($('scName').classList.contains('hide')) goName(); $('nameErr').textContent = S.autoTried && !$('nameIn').value ? '' : (ERRS[m.err] || 'صار خطأ'); return; }
+            show('scCode'); $('codeErr').textContent = ERRS[m.err] || 'صار خطأ';
+        } else if (m.t === 'room') { S.room = m.room; if (!m.room.started) S.G = null; render(); }
+        else if (m.t === 'state') { if (S.G && S.G.stage.k === 'paint' && m.G.stage.k !== 'paint') flush(); S.G = m.G; render(); }   // خلص الوقت: آخر لون بالطريق يوصل (الخادم يقبله لثانيتين)
+        else if (m.t === 'kicked') { NET.me(null); S.me = null; end('🚪', 'المذيع طلّعك من الغرفة', ''); }
+        else if (m.t === 'closed') { NET.me(null); S.me = null; end('👋', 'انقفلت الغرفة', 'المذيع قفل اللعبة'); }
+    }
+    function end(ic, t, s) { $('endIc').textContent = ic; $('endT').textContent = t; $('endS').textContent = s; show('scEnd'); }
+
+    $('codeIn').addEventListener('input', function () { this.value = this.value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\D/g, '').slice(0, 4); $('codeErr').textContent = ''; });
+    $('codeBtn').onclick = function () { var c = $('codeIn').value; if (c.length !== 4) { $('codeErr').textContent = 'رقم الغرفة 4 أرقام'; return; } S.code = c; net.send({ t: 'peek', code: c }); };
+    $('codeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('codeBtn').click(); });
+    $('joinBtn').onclick = function () {
+        var n = $('nameIn').value.trim(); if (!n) { $('nameErr').textContent = ERRS.name; return; }
+        $('nameErr').textContent = '';
+        var tk = null; try { tk = window.AGPAuth && AGPAuth.getToken ? AGPAuth.getToken() : null; } catch (e) { }
+        net.send({ t: 'join', code: S.code, name: n, auth: tk || undefined });
+        NET.me({ name: n });
+    };
+    $('nameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
+    // الطلوع من الغرفة بتأكيد، عشان ما يطلع بالغلط
+    function leaveAsk(on) { $('leaveAsk').classList.toggle('hide', !on); $('leaveBtn').classList.toggle('hide', on); }
+    $('leaveBtn').onclick = function () { leaveAsk(true); };
+    $('leaveNo').onclick = function () { leaveAsk(false); };
+    $('leaveYes').onclick = function () { leaveAsk(false); net.send({ t: 'leave' }); NET.me(null); S.me = null; end('👋', 'طلعت من الغرفة', ''); };
+
+    // ---------------------------------------------------------------- الشاشات
+    function render() {
+        if (!S.me) return;
+        if (!S.G || !(S.room && S.room.started)) {
+            show('scWait'); if ($('leaveAsk').classList.contains('hide')) $('leaveBtn').classList.remove('hide');
+            var n = S.room ? (S.room.count != null ? S.room.count : S.room.players.length) : 0;
+            $('waitT').textContent = 'أهلاً ' + S.me.name + '!';
+            $('waitS').textContent = 'انتظر المذيع يبدأ المباراة · ' + n + ' لاعب بالغرفة';
+            return;
+        }
+        show('scPlay');
+        var G = S.G, k = G.stage.k, key = G.mid + ':' + G.stage.seq;
+        $('scPlay').classList.toggle('painting', k === 'paint');
+        var T = { count: 'الجولة ' + G.round + ' من ' + G.rounds, memo: '👀 احفظ الألوان', paint: '🎨 لوّن الشعار', reveal: 'نتيجتك', final: 'النتيجة النهائية' };
+        $('stageT').textContent = T[k];
+        if (key !== S.drawn) { S.drawn = key; draw(G); }
+        else if (k === 'paint') syncPaint(G);
+        tick();
+    }
+
+    // SVG الشعار، وكل منطقة (data-r) بلونها
+    function logoSvg(svg, fills, outline) {
+        var box = document.createElement('div'); box.innerHTML = svg;
+        var el = box.firstChild;
+        el.querySelectorAll('[data-r]').forEach(function (e) {
+            var r = +e.getAttribute('data-r'), f = fills[r];
+            if (f) e.style.fill = f;
+            else if (outline) { e.style.fill = '#efeff3'; e.style.stroke = '#26222f'; e.style.strokeWidth = '1.5px'; e.style.vectorEffect = 'non-scaling-stroke'; }
+            else e.style.fill = '#808080';
+        });
+        return el;
+    }
+
+    function draw(G) {
+        var k = G.stage.k, body = $('stageBody'), lg = G.logo || {};
+        body.className = '';
+        if (k === 'count') {
+            body.innerHTML = '<div class="card center cntc"><div class="big-n" id="bigN"></div><h2>جهّز عيونك</h2><p>' + (G.ref === 'show' ? 'الشعار الأصلي بيكون قدامك وقت التلوين، طابق ألوانه' : 'بيطلع لك شعار بألوانه الصحيحة، احفظ درجة كل لون') + '</p></div>';
+        } else if (k === 'memo') {
+            body.innerHTML = '<div class="card memoc"><div class="logo-box" id="lbox"></div><div class="logo-name">' + esc(lg.name || '') + '</div></div>';
+            $('lbox').appendChild(logoSvg(lg.svg, lg.colors));
+        } else if (k === 'paint') {
+            if (S.mineRound !== G.round) { S.mineRound = G.round; S.mine = {}; S.hist = {}; S.sel = 0; }
+            var sp = (G.me && G.me.paint) || {};
+            Object.keys(sp).forEach(function (r) { if (!S.mine[r]) S.mine[r] = sp[r]; });
+            body.innerHTML = '<div class="card paintc" id="paintCard">' +
+                '<div class="pin">' + (lg.colors ? '<div class="pin-vs"><div><div class="t">الأصلي</div><div class="logo-box ref" id="lref"></div></div><div><div class="t">حقك</div><div class="logo-box" id="lbox"></div></div></div>' : '<div class="logo-box" id="lbox"></div>') +
+                '<div class="swatches" id="sws"></div></div>' +
+                '<div class="tools"><span class="cur" id="curC"></span><span class="info"><b id="curT"></b><code id="curHex"></code></span><button type="button" class="ibtn" id="undoBtn" aria-label="تراجع">↶ تراجع</button></div>' +
+                '<div class="seg" role="tablist"><button type="button" role="tab" data-tab="box">المربع</button><button type="button" role="tab" data-tab="bars">ضبط دقيق</button></div>' +
+                '<div class="picker" id="pBox"><div class="sv" id="sv"><div class="bg" id="svBg"><div class="w"></div><div class="k"></div></div><span class="thumb" id="svT"></span></div>' +
+                    '<div class="track hue-bg" id="hue"><span class="thumb" id="hueT"></span></div></div>' +
+                '<div class="bars" id="pBars">' + BARS.map(function (b) {
+                    return '<div class="bar-row"><div class="bar-h"><span>' + b.n + '</span><span id="v_' + b.k + '"></span></div>' +
+                        '<div class="bar-c"><button type="button" class="ibtn" data-step="' + b.k + '" data-d="-1" aria-label="إنقاص ' + b.n + '">−</button>' +
+                        '<div class="track" id="t_' + b.k + '"><span class="thumb" id="th_' + b.k + '"></span></div>' +
+                        '<button type="button" class="ibtn" data-step="' + b.k + '" data-d="1" aria-label="زيادة ' + b.n + '">+</button></div></div>';
+                }).join('') + '</div>' +
+                '<div class="done-wrap"><button class="btn go" id="doneBtn" type="button">خلصت ✓</button></div></div>';
+            if (lg.colors) $('lref').appendChild(logoSvg(lg.svg, lg.colors));
+            paintLogo(G); bindPicker(); setTab(S.tab); selectRegion(S.sel);
+            $('doneBtn').onclick = function () {
+                if (S.G.me && S.G.me.done) { net.send({ t: 'undone', round: S.G.round }); S.G.me.done = false; syncPaint(S.G); }   // يرجع يعدّل ما دام الوقت باقي
+                else { flush(); net.send({ t: 'done', round: S.G.round }); }
+            };
+            syncPaint(G);
+        } else if (k === 'reveal') {
+            var me = G.me || {}, last = me.last;
+            if (!me.inGame || !last) { body.innerHTML = '<div class="card center"><h2>' + esc(lg.name || '') + '</h2><p>تلعب من الجولة الجاية</p></div>'; return; }
+            var mine = (me.paint && Object.keys(me.paint).length ? me.paint : S.mine) || {};
+            body.innerHTML = '<div class="card rvc"><div class="rv-a"><div class="score"><b>' + fmt(last.score) + '%</b><span>نسبة التطابق · المجموع ' + fmt(me.total) + '</span></div><div class="meter"><i id="meterI"></i></div>' +
+                '<div class="vs" style="margin-top:12px"><div><div class="t">الأصلي</div><div class="logo-box sm" id="lA"></div></div><div><div class="t">حقك</div><div class="logo-box sm" id="lB"></div></div></div>' +
+                '<div class="logo-name">' + esc(lg.name || '') + '</div>' +
+                '<div class="cmp">' + lg.colors.map(function (c, i) { return '<span class="it"><i style="background:' + c + '"></i><i style="background:' + (mine[i] || 'transparent') + '"></i>' + last.parts[i] + '%</span>'; }).join('') + '</div></div>' +
+                '<div class="rv-b">' + boardHtml(G.board) + '</div>' +
+                '<p class="wait-next">' + (G.round >= G.rounds ? 'انتظر المذيع يعلن النتيجة النهائية' : 'انتظر المذيع ينقلكم للشعار الجاي') + '</p></div>';
+            $('lA').appendChild(logoSvg(lg.svg, lg.colors));
+            $('lB').appendChild(logoSvg(lg.svg, mine, G.hint === 'outline'));
+            requestAnimationFrame(function () { requestAnimationFrame(function () { var mi = $('meterI'); if (mi) mi.style.width = Math.max(0, Math.min(100, last.score)) + '%'; }); });
+        } else if (k === 'final') {
+            var R = G.result, byId = {}; G.players.forEach(function (p) { byId[p.id] = p; });
+            var list = R.ranking.map(function (id) { return byId[id]; }).filter(Boolean);
+            var pos = 0, prev = null, myPos = 0;
+            list.forEach(function (p, i) { if (p.total !== prev) { pos = i + 1; prev = p.total; } p._pos = pos; if (S.me && p.id === S.me.id) myPos = pos; });
+            if (!myPos && G.me && G.me.pos) myPos = G.me.pos;   // برا أول 10: مركزه من الخادم
+            var won = S.me && R.winners.indexOf(S.me.id) >= 0;
+            body.innerHTML = '<div class="card center fnc"><div class="fn-a"><div class="hero-ic">' + (won ? '👑' : '🎨') + '</div><div class="rank">' + (myPos ? (won ? 'فزت!' : 'المركز ' + myPos) : '') + '</div>' +
+                '<p>' + (byId[S.me && S.me.id] ? 'مجموعك ' + fmt(byId[S.me.id].total) + ' · متوسط <bdi dir="ltr">' + fmt(byId[S.me.id].total / G.rounds) + '%</bdi>' : '') + '</p></div>' +
+                '<div class="fn-b"><div class="list">' + list.slice(0, 10).map(function (p, i) { return '<div style="animation-delay:' + i * 0.05 + 's" class="row' + (S.me && p.id === S.me.id ? ' me' : '') + '"><span>' + p._pos + '. ' + esc(p.name) + '</span><b>' + fmt(p.total) + '</b></div>'; }).join('') + '</div></div>' +
+                '<p class="wait-next">انتظر المذيع يبدأ مباراة جديدة</p></div>';
+        }
+    }
+    // نتيجة الجولة لكل اللاعبين بعد التلوين (مرتبة من الخادم): المركز والاسم ونسبة الجولة والمجموع
+    function boardHtml(list) {
+        if (!list || !list.length) return '';
+        var pos = 0, prev = null;
+        return '<h3 class="bd-t">نتيجة الجولة للكل</h3><div class="list bd">' + list.map(function (p, i) {
+            if (p.last !== prev) { pos = i + 1; prev = p.last; }
+            var md = pos === 1 ? '🥇 ' : pos === 2 ? '🥈 ' : pos === 3 ? '🥉 ' : pos + '. ';
+            return '<div style="animation-delay:' + Math.min(i, 12) * 0.04 + 's" class="row' + (S.me && p.id === S.me.id ? ' me' : '') + '"><span>' + md + esc(p.name) + '</span>' +
+                '<span class="bd-s"><b>' + fmt(p.last) + '%</b><small>المجموع ' + fmt(p.total) + '</small></span></div>';
+        }).join('') + '</div>';
+    }
+    function fmt(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
+
+    // ---------------------------------------------------------------- التلوين
+    function paintLogo(G) {
+        var lg = G.logo, fills = {};
+        for (var r = 0; r < lg.n; r++) fills[r] = S.mine[r] || (lg.hints ? lg.hints[r] : null);
+        var el = logoSvg(lg.svg, fills, !lg.hints);
+        // اللي ما تلوّن بالحدود: يبقى بالحدود. واللي تلوّن: بدون حدود
+        el.querySelectorAll('[data-r]').forEach(function (e) { if (S.mine[e.getAttribute('data-r')]) { e.style.stroke = ''; } });
+        $('lbox').innerHTML = ''; $('lbox').appendChild(el);
+        el.addEventListener('click', function (e) { var t = e.target.closest('[data-r]'); if (t) selectRegion(+t.getAttribute('data-r')); });
+        markSel();
+    }
+    function markSel() { var b = $('lbox'); if (b) b.classList.toggle('has-sel', canPaint()); document.querySelectorAll('#lbox [data-r]').forEach(function (e) { e.classList.toggle('sel', +e.getAttribute('data-r') === S.sel); }); }
+    function renderSwatches() {
+        var G = S.G, lg = G.logo, h = '';
+        for (var r = 0; r < lg.n; r++) {
+            var c = S.mine[r];
+            h += '<button type="button" class="sw' + (c ? '' : ' empty') + (r === S.sel ? ' on' : '') + '" data-sw="' + r + '" style="background:' + (c || 'transparent') + '" aria-label="الجزء ' + (r + 1) + '">' + (r + 1) + '</button>';
+        }
+        $('sws').innerHTML = h;
+    }
+    // الأشرطة الدقيقة (قيم HSV): الدرجة 0–360، والتشبّع والسطوع 0–100. كل ضغطة على − أو + خطوة وحدة، والضغط المطوّل يكرر
+    var BARS = [{ k: 'h', n: 'الدرجة', max: 360 }, { k: 's', n: 'التشبّع', max: 100 }, { k: 'v', n: 'السطوع', max: 100 }];
+    function barVal(k) { return k === 'h' ? S.hsv.h : S.hsv[k] * 100; }
+    function setBar(k, val) {
+        if (k === 'h') S.hsv.h = Math.max(0, Math.min(359.9, val));
+        else S.hsv[k] = Math.max(0, Math.min(100, val)) / 100;
+    }
+    function setTab(t) {
+        S.tab = t; try { localStorage.setItem('cm-tab', t); } catch (e) { }
+        document.querySelectorAll('.seg [data-tab]').forEach(function (b) { var on = b.getAttribute('data-tab') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+        $('pBox').classList.toggle('hide', t !== 'box'); $('pBars').classList.toggle('hide', t !== 'bars');
+        syncPicker();
+    }
+    function selectRegion(r) {
+        var G = S.G; if (!G || !G.logo) return;
+        S.sel = Math.max(0, Math.min(G.logo.n - 1, r));
+        var c = S.mine[S.sel];
+        if (c) S.hsv = hexToHsv(c);
+        else { var g = G.logo.hints ? parseInt(G.logo.hints[S.sel].slice(1, 3), 16) / 255 : 0.75; S.hsv = { h: S.hsv.h, s: 0, v: g }; }
+        markSel(); renderSwatches(); syncPicker();
+    }
+    // كل المؤشرات والقيم وخلفيات الأشرطة من اللون الحالي
+    function pct(p) { return 'calc(19px + (100% - 38px) * ' + p.toFixed(4) + ')'; }
+    function syncPicker() {
+        if (!$('sv')) return;
+        var h = S.hsv.h, sa = S.hsv.s, v = S.hsv.v, hex = hsvToHex(h, sa, v), pure = 'hsl(' + h + ',100%,50%)';
+        $('svBg').style.backgroundColor = pure;
+        $('svT').style.left = (sa * 100) + '%'; $('svT').style.top = ((1 - v) * 100) + '%'; $('svT').style.background = hex;
+        $('hueT').style.left = pct(h / 360); $('hueT').style.background = pure;
+        $('t_h').className = 'track hue-bg';
+        $('t_s').style.background = 'linear-gradient(to right, ' + hsvToHex(h, 0, v) + ', ' + hsvToHex(h, 1, v) + ')';
+        $('t_v').style.background = 'linear-gradient(to right, #000, ' + hsvToHex(h, sa, 1) + ')';
+        BARS.forEach(function (b) {
+            var val = barVal(b.k);
+            $('th_' + b.k).style.left = pct(val / b.max);
+            $('th_' + b.k).style.background = b.k === 'h' ? pure : hex;
+            $('v_' + b.k).textContent = Math.round(val) + (b.k === 'h' ? '°' : '%');
+        });
+        var c = S.mine[S.sel];
+        $('curC').style.background = c || ''; $('curC').classList.toggle('none', !c);
+        $('curT').textContent = 'الجزء ' + (S.sel + 1) + (c ? '' : ' · ما تلوّن');
+        $('curHex').textContent = c ? c.toUpperCase() : '—';
+        $('undoBtn').disabled = !(S.hist[S.sel] && S.hist[S.sel].length);
+    }
+    // تطبيق اللون على الجزء المختار فوراً، والإرسال للخادم كل شوي (وآخر قيمة لما يرفع إصبعه)
+    var pending = null, sendT = null;
+    function canPaint() { return S.G && S.G.stage.k === 'paint' && !(S.G.me && S.G.me.done); }
+    function setRegion(r, hex) {
+        S.mine[r] = hex;
+        document.querySelectorAll('#lbox [data-r="' + r + '"]').forEach(function (e) { e.style.fill = hex; e.style.stroke = ''; });
+        var sw = document.querySelector('[data-sw="' + r + '"]'); if (sw) { sw.style.background = hex; sw.classList.remove('empty'); }
+    }
+    function applyColor() {
+        if (!canPaint()) return;
+        var hex = hsvToHex(S.hsv.h, S.hsv.s, S.hsv.v);
+        setRegion(S.sel, hex); syncPicker();
+        pending = { r: S.sel, c: hex };
+        if (!sendT) sendT = setTimeout(flush, 120);
+    }
+    function flush() { clearTimeout(sendT); sendT = null; if (!pending || !S.G) return; net.send({ t: 'paint', round: S.G.round, r: pending.r, c: pending.c }); pending = null; }
+    // التراجع: قبل كل تعديل جديد (لمسة أو ضغطة) نحفظ لون الجزء
+    function beginEdit() {
+        var c = S.mine[S.sel]; if (!c) return;
+        var h = S.hist[S.sel] = S.hist[S.sel] || [];
+        if (h[h.length - 1] !== c) { h.push(c); if (h.length > 30) h.shift(); }
+    }
+    function undo() {
+        var h = S.hist[S.sel]; if (!canPaint() || !h || !h.length) return;
+        var c = h.pop(); if (c === S.mine[S.sel] && h.length) c = h.pop();
+        S.hsv = hexToHsv(c); setRegion(S.sel, c); syncPicker();
+        pending = { r: S.sel, c: c }; flush();
+    }
+    // السحب: مكان العنصر ينحسب مرة وحدة أول اللمس (ما نقرا التخطيط مع كل حركة)، وآخر نقطة
+    // تنرسم مرة وحدة لكل إطار شاشة (requestAnimationFrame) فالحركة تمشي مع الإصبع بدون تقطيع
+    function drag(el, pad, onMove, thumb) {
+        var picker = el.closest('.picker, .bars'), box = null, pid = null, lx = 0, ly = 0, raf = 0;
+        function paintFrame() {
+            raf = 0; if (!box) return;
+            onMove(Math.max(0, Math.min(1, (lx - box.left - pad) / (box.width - 2 * pad))), Math.max(0, Math.min(1, (ly - box.top) / box.height)));
+        }
+        function queue(e) { lx = e.clientX; ly = e.clientY; if (!raf) raf = requestAnimationFrame(paintFrame); }
+        el.addEventListener('pointerdown', function (e) {
+            if (!canPaint() || pid !== null) return;
+            e.preventDefault(); pid = e.pointerId;
+            try { el.setPointerCapture(pid); } catch (err) { }
+            box = el.getBoundingClientRect(); beginEdit();
+            picker.classList.add('dragging'); if (thumb) thumb.classList.add('act');
+            lx = e.clientX; ly = e.clientY; paintFrame();
+        });
+        el.addEventListener('pointermove', function (e) { if (e.pointerId === pid) queue(e); });
+        function up(e) {
+            if (e.pointerId !== pid) return;
+            if (raf) { cancelAnimationFrame(raf); paintFrame(); }
+            pid = null; box = null;
+            picker.classList.remove('dragging'); if (thumb) thumb.classList.remove('act'); flush();
+        }
+        el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+    }
+    // − و +: ضغطة = خطوة، والضغط المطوّل يكرر ويسرّع
+    function stepper(btn) {
+        var k = btn.getAttribute('data-step'), d = +btn.getAttribute('data-d'), t = null, n = 0;
+        function go() { setBar(k, barVal(k) + d); applyColor(); }
+        function stop() { clearTimeout(t); t = null; btn.classList.remove('held'); flush(); }
+        btn.addEventListener('pointerdown', function (e) {
+            if (!canPaint()) return; e.preventDefault(); btn.setPointerCapture(e.pointerId);
+            beginEdit(); btn.classList.add('held'); n = 0; go();
+            (function loop() { t = setTimeout(function () { n++; go(); if (n > 12) go(); if (n > 30) { go(); go(); } loop(); }, n ? 60 : 380); })();
+        });
+        btn.addEventListener('pointerup', stop); btn.addEventListener('pointercancel', stop); btn.addEventListener('lostpointercapture', function () { if (t) stop(); });
+    }
+    function bindPicker() {
+        drag($('sv'), 0, function (x, y) { S.hsv.s = x; S.hsv.v = 1 - y; applyColor(); }, $('svT'));
+        drag($('hue'), 19, function (x) { S.hsv.h = Math.min(359.9, x * 360); applyColor(); }, $('hueT'));
+        BARS.forEach(function (b) { drag($('t_' + b.k), 19, function (x) { setBar(b.k, x * b.max); applyColor(); }, $('th_' + b.k)); });
+        document.querySelectorAll('[data-step]').forEach(stepper);
+        $('sws').addEventListener('click', function (e) { var b = e.target.closest('[data-sw]'); if (b) selectRegion(+b.getAttribute('data-sw')); });
+        document.querySelector('.seg').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) setTab(b.getAttribute('data-tab')); });
+        $('undoBtn').onclick = undo;
+    }
+    function syncPaint(G) {
+        var done = !!(G.me && G.me.done), card = $('paintCard'); if (!card) return;
+        card.classList.toggle('locked', done);
+        $('doneBtn').classList.toggle('go', !done); $('doneBtn').classList.toggle('alt', done);
+        $('doneBtn').textContent = done ? 'تم ✓ · اضغط لو تبي تعدّل' : 'خلصت ✓';
+        markSel();
+    }
+
+    // الوقت: ثواني، ومن دقيقة وفوق دقايق:ثواني (وقت التلوين يوصل لـ10 دقايق)
+    function clockTxt(sec) { return sec >= 60 ? Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) : String(sec); }
+    // الوقت من وقت الخادم
+    function tick() {
+        var playing = !!(S.G && S.G.stage && !$('scPlay').classList.contains('hide'));
+        $('clock').classList.toggle('hide', !playing); $('tlineW').classList.toggle('hide', !playing);
+        var G = S.G; if (!playing) return;
+        var st = G.stage, ms = st.ends ? Math.max(0, st.ends - NET.now()) : 0, len = st.ends ? st.ends - st.at : 0, sec = Math.ceil(ms / 1000);
+        $('clock').textContent = st.ends ? clockTxt(sec) : '—';
+        $('clock').classList.toggle('low', st.k === 'paint' && sec <= 5);
+        $('tline').style.width = (len ? ms / len * 100 : 0) + '%';
+        var b = $('bigN'); if (b && st.k === 'count') b.textContent = Math.max(1, sec);
+    }
+    setInterval(tick, 200);
+    // ارتفاع الهيدر (للشعار اللي يلزق تحته وقت التلوين)
+    function hdr() { document.documentElement.style.setProperty('--hdr', $('top').offsetHeight + 'px'); }
+    window.addEventListener('resize', hdr); hdr();
+
+    // بدون اتصال بعد: نعرض خانة الرقم أو الاسم على طول
+    if (!NET.me() || !(NET.me() || {}).room) { if (S.code.length !== 4) show('scCode'); }
+})();
+</script>
+</body>
+</html>

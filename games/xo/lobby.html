@@ -22,6 +22,7 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="xo-platform.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="64" font-size="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">S</text></svg></template>
@@ -169,7 +170,7 @@ let TEAMS = [
 class Component extends DCLogic {
   state = { solo:false, kwSolo:'العب', maxSolo:20, lobbyTab:0, roster:[[],[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   reg = XO.createRegistry();
-  componentDidMount(){ const c=SETUP; if(c){ const max=+c.maxPlayers||20;
+  componentDidMount(){ const c=SETUP; if(c){ const max=+c.maxPlayers||100;
       if(c.mode==='فردي') this.setState({solo:true,roster:[[]],kwSolo:c.keywordSolo||'العب',maxSolo:max});
       else { TEAMS=TEAMS.map((t,i)=>({...t,name:(i?c.team2:c.team1)||t.name,keyword:(i?c.keyword2:c.keyword1)||t.keyword,max})); this.forceUpdate(); } }
     this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
@@ -177,10 +178,10 @@ class Component extends DCLogic {
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); }
   // Called for every chat message. Writing a team's keyword joins that team; writing the other team's keyword moves the player.
   // القواعد نفسها في XO.join (xo-platform.js) المشتركة مع نافذة الدخول داخل المباراة.
-  onChat(user,text,follower){ const S=this.state, followersOnly=SETUP?.who==='المتابعين فقط';
+  onChat(user,text,follower){ const S=this.state, followersOnly=SETUP?.who==='المتابعين فقط', lockTeams=!!SETUP?.lockTeams;
     if(S.solo){ const r=XO.join([{name:'اللاعبون',keyword:S.kwSolo,max:S.maxSolo,members:S.roster[0]}],user,text,{followersOnly,isFollower:follower}); if(!r) return;
       if(!r.ok){ if(r.toast) this.toastMsg('اكتمل العدد'); return; } this.setState(st=>({roster:[[...st.roster[0],user]]})); return; }
-    const r=XO.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly,isFollower:follower}); if(!r) return;
+    const r=XO.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly,lockTeams,isFollower:follower}); if(!r) return;
     if(r.toast) this.toastMsg(r.toast); if(!r.ok) return;
     this.setState(st=>({roster:st.roster.map((l,i)=>i===r.k?[...l,user]:l.filter(x=>x!==user))})); }
   set(k,v){ this.setState(s=>({values:{...s.values,[k]:v}})); }

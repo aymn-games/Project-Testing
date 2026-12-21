@@ -10,8 +10,8 @@
  * بأكثر من لعبة يختار اللاعب. لو الباك اند ما رد نرجع للسلوك القديم
  * («محطة سهيل») عشان الزر ما يتعطل.
  *
- * بالرئيسية (index.html) فيه كمان خانة «عندك رقم غرفة؟» ظاهرة بقسم البداية
- * (ensureHomeField) — نفس البحث ونفس النتيجة بدون فتح نافذة.
+ * خانة «عندك رقم غرفة؟» بالرئيسية هي بطاقة الرئيسية نفسها (js/agp-home.js عبر
+ * window.AGPJoinRoom)؛ الخانة الثانية اللي كانت تنضاف فوقها انحذفت.
  *
  * كل لعبة لها نطاق أرقام خاص (backend/rooms/room-code-ranges.js) فالرقم
  * يطلع بلعبة وحدة؛ اختيار اللعبة يظهر بس لغرف قديمة قبل النطاقات.
@@ -29,9 +29,12 @@
         intruder: { name: 'محطة سهيل', url: 'games/intruder/join.html?room=' },
         party: { name: 'حفلة الميلاد', url: 'games/birthday-party/join.html?code=' },
         mafia: { name: 'المافيا', url: 'games/mafia/join.html?room=' },
+        coverage: { name: 'برا السالفة', url: 'games/out-of-coverage/join.html?room=' },
+        colormatch: { name: 'طابق اللون', url: 'games/color-match/join.html?room=' },
         codenames: { name: 'كود نيمز (السباي ماستر)', url: 'games/codenames/spymaster.html?code=' },
         billiards: { name: 'بلياردو ٨', url: 'https://billiards.aymngames.online/?room=' },
-        impostor: { name: 'من الأمبوستر؟', url: 'discord-games/impostor/?room=' }
+        impostor: { name: 'من الأمبوستر؟', url: 'discord-games/impostor/?room=' },
+        phone: { name: 'غرفة الجوالات (بدون بث)', url: 'phone/?code=' }
     };
     // نفس databaseURL بـ discord-games/impostor/script.js
     var IMPOSTOR_DB = 'https://who-is-the-impostor-816c8-default-rtdb.firebaseio.com';
@@ -211,105 +214,7 @@
         setTimeout(function () { input.focus(); }, 30);
     }
 
-    function isHome() {
-        return /(^\/$|\/index\.html$)/.test(window.location.pathname);
-    }
-
-    /** خانة «عندك رقم غرفة؟» بقسم البداية بالرئيسية، تحت سطر «صنعت بالسعودية». */
-    function ensureHomeField() {
-        if (!isHome() || document.getElementById('agp-home-join')) return;
-        var anchor = Array.prototype.slice.call(document.querySelectorAll('section p, section div, section span'))
-            .find(function (el) { return el.children.length === 0 && el.textContent.trim() === 'صنعت بالسعودية وبايدي سعودية'; });
-        if (!anchor) return;
-        if (!document.getElementById('agp-home-join-css')) {
-            var css = document.createElement('style');
-            css.id = 'agp-home-join-css';
-            css.textContent =
-                '#agp-home-join{position:relative;z-index:2;direction:rtl;margin:26px auto 0;width:100%;max-width:440px;padding:0 16px;box-sizing:border-box;font-family:\'IBM Plex Sans Arabic\',system-ui,sans-serif;text-align:center}' +
-                '#agp-home-join .hj-title{margin:0 0 10px;font-size:15px;font-weight:600;color:#e6dcff}' +
-                '#agp-home-join .hj-row{display:flex;gap:8px;padding:6px;border-radius:999px;border:1px solid rgba(178,140,245,.4);background:rgba(20,14,34,.72);box-shadow:0 10px 30px rgba(122,63,212,.18)}' +
-                '#agp-home-join input{flex:1;min-width:0;height:48px;border:none;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:700 24px/1 system-ui,sans-serif;letter-spacing:10px;text-align:center;outline:none}' +
-                '#agp-home-join input:focus-visible{box-shadow:0 0 0 2px #b28cf5}' +
-                '#agp-home-join button{flex:none;height:48px;padding:0 26px;border:none;border-radius:999px;background:linear-gradient(90deg,#7a3fd4,#b28cf5);color:#fff;font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}' +
-                '#agp-home-join button:disabled{opacity:.7;cursor:default}' +
-                '#agp-home-join .hj-err{min-height:20px;margin:8px 0 0;font-size:13.5px;color:#fca5a5}' +
-                '#agp-home-join .hj-choices{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}' +
-                '#agp-home-join .hj-choices button{height:40px;padding:0 18px;background:rgba(178,140,245,.14);border:1px solid rgba(178,140,245,.45);color:#f3ecff}';
-            document.head.appendChild(css);
-        }
-        var f = document.createElement('form');
-        f.id = 'agp-home-join';
-        f.setAttribute('aria-label', LABEL);
-        f.innerHTML =
-            '<p class="hj-title">عندك رقم غرفة؟ ادخل اللعبة مباشرة</p>' +
-            '<div class="hj-row">' +
-              '<input inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" dir="ltr" aria-label="رقم الغرفة">' +
-              '<button type="submit">دخول</button>' +
-            '</div>' +
-            '<p class="hj-err" role="alert"></p>' +
-            '<div class="hj-choices" hidden></div>';
-        anchor.parentNode.insertBefore(f, anchor.nextSibling);
-    }
-
-    // أحداث خانة الرئيسية على document نفسه: القالب ممكن ينسخ عناصر الصفحة
-    // بدون مستمعيها لما يعيد رسمها، فالمستمع على العنصر نفسه يضيع.
-    function homeParts(f) {
-        return {
-            input: f.querySelector('input'),
-            submit: f.querySelector('button[type="submit"]'),
-            err: f.querySelector('.hj-err'),
-            choices: f.querySelector('.hj-choices')
-        };
-    }
-    function hideHomeChoices(h) { h.choices.hidden = true; h.choices.innerHTML = ''; }
-    document.addEventListener('input', function (e) {
-        var f = e.target && e.target.closest ? e.target.closest('#agp-home-join') : null;
-        if (!f) return;
-        var h = homeParts(f);
-        h.input.value = normDigits(h.input.value);
-        h.err.textContent = '';
-        hideHomeChoices(h);
-    }, true);
-    document.addEventListener('submit', function (e) {
-        var f = e.target;
-        if (!f || f.id !== 'agp-home-join') return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (f.getAttribute('data-busy')) return;
-        var h = homeParts(f);
-        var code = normDigits(h.input.value);
-        hideHomeChoices(h);
-        if (code.length !== 4) { h.err.textContent = 'رقم الغرفة 4 أرقام'; h.input.focus(); return; }
-        f.setAttribute('data-busy', '1');
-        h.submit.disabled = true;
-        h.submit.textContent = 'جاري البحث…';
-        h.err.textContent = '';
-        findRoom(code).then(function (r) {
-            f.removeAttribute('data-busy');
-            h.submit.disabled = false;
-            h.submit.textContent = 'دخول';
-            if (r.go) { goTo(r.go, code); return; }
-            if (r.choose) {
-                h.err.textContent = 'الرقم موجود بأكثر من لعبة، اختر لعبتك';
-                r.choose.forEach(function (g) {
-                    var b = document.createElement('button');
-                    b.type = 'button';
-                    b.textContent = GAMES[g].name;
-                    b.setAttribute('data-join-go', g);
-                    b.setAttribute('data-join-room-code', code);
-                    h.choices.appendChild(b);
-                });
-                h.choices.hidden = false;
-                return;
-            }
-            h.err.textContent = 'الغرفة غير موجودة، تأكد من الرقم';
-            h.input.focus();
-        });
-    }, true);
-
     document.addEventListener('click', function (e) {
-        var go = e.target && e.target.closest ? e.target.closest('#agp-home-join [data-join-go]') : null;
-        if (go) { e.preventDefault(); goTo(go.getAttribute('data-join-go'), go.getAttribute('data-join-room-code')); return; }
         var a = e.target && e.target.closest ? e.target.closest('[data-join-room]') : null;
         if (!a) return;
         e.preventDefault();
@@ -322,8 +227,12 @@
     function schedule() {
         if (scheduled) return;
         scheduled = true;
-        (window.requestAnimationFrame || setTimeout)(function () { scheduled = false; ensureButtons(); ensureHomeField(); });
+        (window.requestAnimationFrame || setTimeout)(function () { scheduled = false; ensureButtons(); });
     }
+    // للصفحات اللي فيها خانة رقم غرفة بتصميمها الخاص (الرئيسية الجديدة js/agp-home.js):
+    // نفس البحث ونفس الانتقال بدون تكرار منطق النطاقات والأمبوستر.
+    window.AGPJoinRoom = { findRoom: findRoom, goTo: goTo, games: GAMES };
+
     // نراقب document نفسه: الصفحات المجمّعة تستبدل documentElement كامل لما تنفك
     new MutationObserver(schedule).observe(document, { childList: true, subtree: true });
     schedule();

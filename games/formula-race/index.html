@@ -16,6 +16,7 @@
 <script src="../../auth/auth-client.js"></script>
 <script src="../../js/agp-win-card.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
@@ -116,7 +117,7 @@ body[data-phase="lobby"] .btn-end,body[data-phase="finish"] .btn-end{display:non
 body[data-phase="lobby"] .lapbox{display:none}
 
 /* ---------- لوحة الصدارة (يسار) ---------- */
-.tower{position:fixed;top:78px;left:14px;z-index:15;width:280px;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.tower{position:fixed;top:78px;left:14px;z-index:15;width:300px;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
 .tower-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(90deg,rgba(91,33,182,.55),rgba(30,16,56,.6));border-bottom:1px solid rgba(167,139,250,.2);font-size:14.5px;font-weight:700}
 .tower-h span:last-child{color:var(--mut);font-weight:600;font-size:12.5px}
 #towerRows{position:relative;transition:height .3s}
@@ -365,10 +366,27 @@ body.ceremony #podium h2,body.ceremony #podiumSteps{display:none}
 body.ceremony #podium .btn-start{height:46px}
 
 /* كل اللوحات العائمة أصغر 30% (الهيدر بدون تغيير) — تغطي أقل من شاشة البث */
-.perks,.mapbox,.lapbox,#toasts,#cerBanner,#lights,#countNum,#goText,#podium .lobby-actions,#podiumRest{zoom:.7}
-/* لوحة الصدارة وبطاقة اللاعب أكبر شوي، وطريقة اللعب بخط أكبر وأسمك (طلب الستريمر) */
-.tower,.bottom{zoom:.8}
-.perks{zoom:.85}   /* أصغر شوي من الحجم الكامل، والخط عريض عشان يبان من بث الجوال */
+ #cerBanner,#lights,#countNum,#goText,#podium .lobby-actions,#podiumRest{zoom:.7}
+/* لوحات السباق (الصدارة، طريقة اللعب، الخريطة، بطاقة اللاعب، اللفة، التنبيهات) يرتّبها ويقيسها
+   سكربت «fitHud» تحت بـtransform:scale حسب المساحة الفاضية بكل شاشة — مو zoom، لأن zoom
+   يتصرّف بسفاري (الآيباد والآيفون) غير عن كروم مع العناصر الثابتة فتنقص اللوحات أو تطلع برا الشاشة. */
+.tower,.perks,.mapbox,.bottom,.lapbox,#toasts{will-change:transform}
+#towerRows{overflow:hidden}
+/* طريقة اللعب: عرضها على قد أطول سطر، فما ينقص أي نص بنقاط (...) */
+.perks{width:auto;min-width:300px}
+.perk-txt b,.perk-txt small{overflow:visible;text-overflow:clip}
+/* نسخة مضغوطة للشاشات القصيرة/الضيقة: أيقونة أصغر وسطرين أصغر */
+.perks.compact{padding:7px 7px 6px;border-radius:14px}
+.perks.compact h3{font-size:22px;margin:0 4px 6px}
+.perks.compact .perk{gap:8px;padding:3px 6px;border-radius:10px}
+.perks.compact .perk+.perk{margin-top:4px}
+.perks.compact .perk-ic{width:46px;height:46px;border-radius:10px;font-size:26px}
+.perks.compact .perk-ic img{width:42px;height:42px}
+.perks.compact .perk-txt b{font-size:26px}
+.perks.compact .perk-txt small{font-size:18px}
+/* أضيق: عمودين */
+.perks.cols #perkList{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px}
+.perks.cols .perk+.perk{margin-top:0}
 /* وضوح النصوص فوق المشهد: ظل خفيف ناعم لكل اللوحات */
 .tower,.perks,.mapbox,.bottom,.lapbox,.toast,#ctrlMenu,#cerBanner{text-shadow:0 1px 2px rgba(0,0,0,.55)}
 
@@ -424,11 +442,7 @@ body[data-phase="lobby"] .tower,body[data-phase="lobby"] .perks,body[data-phase=
 body.clean .perks,body.clean .mapbox{display:none}
 body.no3d .fc-cam{display:none}
 
-@media (max-width:1100px){
-  .perks{display:none}
-}
 @media (max-width:760px){
-  .tower,.bottom,.perks{zoom:.7}
   .top{height:54px;padding:0 10px}
   .brand span{display:none}
   .top-l .btn-ghost span,.btn-exit span{display:none}
@@ -436,11 +450,11 @@ body.no3d .fc-cam{display:none}
   body.testing .live::after{content:none}
   .lapbox{top:56px;gap:14px;padding:5px 14px 11px}.lapbox b{font-size:18px}.lapbox small{font-size:10px}
   #ctrlMenu{left:8px;right:8px;width:auto;top:56px;zoom:1}
-  .tower{top:112px;left:8px;width:158px;border-radius:10px}
+  .tower{top:112px;left:8px;width:205px;border-radius:10px}
   .tower-h{padding:5px 10px}.tower-h span:last-child{display:none}
   .trow{height:27px;gap:5px;padding:0 6px}.tname{font-size:12px}.tpos{font-size:12px;width:16px}.tgap{font-size:10.5px;min-width:34px}.tfx{width:14px;font-size:11px}
   .tav{display:none}
-  #toasts{right:8px;left:174px;width:auto;transform:none;top:224px;align-items:flex-start}
+  #toasts{right:8px;left:221px;width:auto;transform:none;top:224px;align-items:flex-start}
   .toast{font-size:12px;padding:6px 10px}
   #lights{top:30%}
   .mapbox{width:150px;height:104px;right:8px;bottom:auto;top:112px}.mapbox-h{display:none}
@@ -459,29 +473,144 @@ body.no3d .fc-cam{display:none}
 }
 </style>
 <script>
-/* مقاس مرن لكل الشاشات: التصميم مضبوط على 1920×1080، وعلى أي شاشة ثانية كل اللوحات تتكبّر/تتصغّر
-   بنفس النسبة (الأصغر من نسبة العرض ونسبة الارتفاع) — فالشكل والنِّسب نفسها بكل شاشة وبالبث اللي
-   يشوفه المشاهد. الحد الأدنى 0.62 (شاشات اللابتوب الصغيرة) والأعلى 2 (4K).
-   الجوال (عرض 760 أو أقل) له ترتيب خاص بالـ@media فوق، فما نلمسه.
-   الشاشات الكاملة (لوبي الدخول، الإعدادات، الفوز) مرنة أصلاً للصغير، فتتكبّر بس بالشاشات الأكبر من 1080. */
+/* مقاس مرن لكل الشاشات.
+   1) النوافذ الكاملة (لوبي الدخول، الإعدادات، الفوز) والهيدر: تكبر بالشاشات الأكبر من 1080 بس.
+   2) لوحات السباق (fitHud): كل لوحة تاخذ مقاسها من الشاشة (التصميم على 1920×1080)، بس:
+      - ما تصغر عن حد يخلي خطها واضح، ولا تكبر عن ضعف حجمها.
+      - تترتّب بالمساحة الفاضية: الصدارة فوق يسار وتحتها بطاقة اللاعب، طريقة اللعب فوق يمين وتحتها
+        الخريطة، واللفة بالنص تحت الهيدر. لو ما فيه عرض كافي، اللوحات الجانبية تنزل تحت اللفة.
+      - طريقة اللعب ما تختفي أبداً: لو ما كفّاها الطول تصير «مضغوطة» ثم «عمودين».
+      - الصدارة تعرض أكثر عدد سائقين يكفّيه الطول، والباقي يبان بتمرير الترتيب (الأوائل دايم فوق).
+   يشتغل مع كل تغيير بمقاس الشاشة، وكل ثانية (عشان يلحق تغيّر عدد السائقين أو محتوى اللوحات). */
 (function () {
-    var BASE = { '.tower,.bottom': .8, '.perks': .85,
-        '.mapbox,.lapbox,#toasts,#cerBanner,#lights,#countNum,#goText,#podium .lobby-actions,#podiumRest': .7 };
+    var BASE = { '#cerBanner,#lights,#countNum,#goText,#podium .lobby-actions,#podiumRest': .7 };
     var FULL = '#entryLobby .el-wrap,.lobby .er,#winScreen .w-wrap,#picker .pk-box';
     var tag = document.createElement('style'); tag.id = 'f1-fit'; document.head.appendChild(tag);
+    var lastCss = null;
+    function q(sel) { return document.querySelector(sel); }
+    function shown(el) { return el && getComputedStyle(el).display !== 'none'; }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function put(el, s, origin, pre) {
+        el.style.transformOrigin = origin;
+        el.style.transform = (pre || '') + 'scale(' + s.toFixed(3) + ')';
+    }
     function fit() {
-        var w = innerWidth, h = innerHeight;
-        if (w <= 760) { tag.textContent = ''; window.F1_UI_SCALE = 1; return; }
-        var k = Math.max(.62, Math.min(2, Math.min(w / 1920, h / 1080)));
-        k = Math.round(k * 100) / 100;
-        window.F1_UI_SCALE = k;
+        var W = innerWidth, H = innerHeight, phone = W <= 760;
+        var k = Math.min(W / 1920, H / 1080);
+        var kz = Math.round(clamp(k, .62, 2) * 100) / 100;
+        window.F1_UI_SCALE = phone ? 1 : kz;
         var css = '';
-        for (var sel in BASE) css += sel + '{zoom:' + (BASE[sel] * k).toFixed(3) + '}';
-        // الهيدر وقائمة التحكم للستريمر نفسه (أزرار يضغطها): تكبر بالشاشات الكبيرة بس وما تصغر
-        if (k > 1) css += FULL + '{zoom:' + k + '}.top{zoom:' + k + '}#ctrlMenu{zoom:' + (.85 * k).toFixed(3) + '}';
-        tag.textContent = css;
+        if (!phone) {
+            for (var sel in BASE) css += sel + '{zoom:' + (BASE[sel] * kz).toFixed(3) + '}';
+            // الهيدر وقائمة التحكم للستريمر نفسه (أزرار يضغطها): تكبر بالشاشات الكبيرة بس وما تصغر
+            if (kz > 1) css += FULL + '{zoom:' + kz + '}.top{zoom:' + kz + '}#ctrlMenu{zoom:' + (.85 * kz).toFixed(3) + '}';
+        }
+        if (css !== lastCss) { tag.textContent = css; lastCss = css; }
+        fitHud(W, H, k, phone);
+    }
+    function fitHud(W, H, k, phone) {
+        var tower = q('.tower'), perks = q('.perks'), map = q('.mapbox'), bot = q('.bottom'),
+            lap = q('.lapbox'), toasts = q('#toasts'), rows = q('#towerRows'), top = q('.top');
+        if (!tower || !perks || !map || !bot || !lap) return;
+        function sc(base, min, max) { return clamp(base * k, min, max); }
+        var G = phone ? 8 : Math.round(clamp(14 * k, 8, 26));
+        var headB = top ? top.getBoundingClientRect().bottom : 60;
+
+        // اللفة والزمن: بالنص تحت الهيدر
+        var sL = phone ? 1 : sc(.7, .62, 1.4);
+        lap.style.top = (headB + 4) + 'px';
+        put(lap, sL, '50% 0', 'translateX(-50%) ');
+        var lapW = shown(lap) ? lap.offsetWidth * sL : 0;
+        var lapB = shown(lap) ? headB + 4 + lap.offsetHeight * sL : headB;
+        if (toasts && !phone) { toasts.style.top = (lapB + 6) + 'px'; put(toasts, sL, '50% 0', 'translateX(-50%) '); }
+        else if (toasts) { toasts.style.top = ''; toasts.style.transform = ''; }
+
+        var sT = phone ? .92 : sc(.8, .66, 1.6);     // الصدارة
+        var sB = phone ? 1 : sc(.8, .66, 1.6);       // بطاقة اللاعب
+        var sP = phone ? .8 : sc(.85, .5, 1.7);      // طريقة اللعب
+        var sM = phone ? 1 : sc(.7, .55, 1.4);       // الخريطة
+        var no3d = document.body.classList.contains('no3d');
+        var perksOn = shown(perks), mapOn = shown(map) && !no3d;
+
+        // طريقة اللعب: نقيسها كاملة أول، وبعدين نضغطها لو احتجنا
+        perks.classList.remove('compact', 'cols');
+        if (phone) perks.classList.add('compact', 'cols');
+        var tW = tower.offsetWidth * sT;
+        var pW = perks.offsetWidth * sP, pH = perks.offsetHeight;
+
+        // لو الصدارة + طريقة اللعب + اللفة ما يكفّيهم العرض بنفس السطر: الجانبية تنزل تحت اللفة
+        var topY = (phone || tW + pW + lapW + 4 * G > W) ? lapB + G : headB + G;
+
+        // ---- يسار: الصدارة فوق، بطاقة اللاعب تحت ----
+        if (phone) { bot.style.width = ''; }
+        var bH = shown(bot) ? bot.offsetHeight * sB : 0;
+        if (!phone) {
+            // بطاقة اللاعب ما تزاحم الخريطة تحت
+            var roomB = W - 3 * G - (mapOn ? map.offsetWidth * sM : 0);
+            sB = Math.min(sB, roomB / bot.offsetWidth);
+            bH = shown(bot) ? bot.offsetHeight * sB : 0;
+            bot.style.left = G + 'px'; bot.style.bottom = G + 'px';
+            put(bot, sB, '0 100%');
+        } else {
+            bot.style.left = ''; bot.style.bottom = ''; bot.style.transform = '';
+        }
+        // الجوال: طريقة اللعب شريط عرضي (عمودين) فوق بطاقة اللاعب، والصدارة تنتهي فوقه
+        var leftLimit = H - bH - 2 * G;
+        if (phone && perksOn) {
+            var sPh = Math.min(sP, (W - 2 * G) / perks.offsetWidth, (H * .22) / perks.offsetHeight);
+            var pTopPh = H - bH - 2 * G - perks.offsetHeight * sPh;
+            perks.style.top = pTopPh + 'px'; perks.style.right = G + 'px';
+            put(perks, sPh, '100% 0');
+            leftLimit = pTopPh - G;
+        }
+        tower.style.top = topY + 'px'; tower.style.left = G + 'px';
+        put(tower, sT, '0 0');
+        var first = rows && rows.firstElementChild;
+        var rowH = first ? first.offsetHeight : (phone ? 27 : 40);
+        var fixedH = tower.offsetHeight - (rows ? rows.offsetHeight : 0);
+        var availT = (leftLimit - topY) / sT - fixedH;
+        var fitRows = Math.max(3, Math.floor(availT / rowH));
+        if (rows) rows.style.maxHeight = (fitRows * rowH) + 'px';
+
+        // ---- يمين: طريقة اللعب فوق، الخريطة تحت ----
+        var mapW = 0, mapH = 0;
+        if (mapOn) {
+            if (phone) {
+                map.style.top = topY + 'px'; map.style.right = G + 'px'; map.style.bottom = 'auto';
+                put(map, sM, '100% 0');
+            } else {
+                map.style.top = ''; map.style.right = G + 'px'; map.style.bottom = G + 'px';
+                put(map, sM, '100% 100%');
+            }
+            mapW = map.offsetWidth * sM; mapH = map.offsetHeight * sM;
+        } else if (!no3d) { map.style.transform = ''; }
+        else { map.style.transform = ''; map.style.top = ''; map.style.right = ''; map.style.bottom = ''; }
+
+        if (perksOn && !phone) {
+            var pTop = phone && mapOn ? topY + mapH + G : topY;
+            var pBottom = phone ? H - bH - 2 * G : H - G - (mapOn ? mapH + G : 0);
+            var availH = pBottom - pTop;
+            var availW = W - tW - 3 * G;
+            var want = sP;
+            var fitS = function () { return Math.min(want, availH / perks.offsetHeight, availW / perks.offsetWidth); };
+            var s = fitS();
+            if (s < (phone ? .8 : sc(.85, .5, 1.7)) * .82 && !perks.classList.contains('compact')) {
+                perks.classList.add('compact'); s = fitS();
+            }
+            if (s < .5) {
+                perks.classList.add('cols');
+                var s2 = fitS();
+                if (s2 > s) s = s2; else perks.classList.remove('cols');
+                s = fitS();
+            }
+            perks.style.top = pTop + 'px'; perks.style.right = G + 'px';
+            put(perks, s, '100% 0');
+        }
     }
     fit(); addEventListener('resize', fit);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit);
+    setInterval(fit, 1000);
+    window.F1_FIT = fit;
 })();
 </script>
 </head>

@@ -246,6 +246,30 @@
         if (shared) shared.save(s);
         delete s.joinSec; save(); location.href = 'game.html';
     });
+
+    // التحكم عن بعد (js/agp-remote-control.js): نفس صفوف الشاشة بالجوال، والتغيير يتطبّق على الشاشة ويتحفظ على طول
+    var RC = window.AymanGamesPlatform && AymanGamesPlatform.remoteControl;
+    if (RC && RC.matchSettings) {
+        var refresh = function (k) { var el = document.querySelector('.choice[data-key="' + k + '"]'); if (el) Array.prototype.forEach.call(el.children, function (b) { b.classList.toggle('on', String(b.dataset.v) === String(s[k])); });
+            var n = document.querySelector('.num[data-key="' + k + '"] input'); if (n) n.value = s[k]; };
+        var WHO = ['الجميع', 'المتابعين فقط'], PS = [8, 10, 12, 15, 20];
+        RC.attach({ game: 'rock-paper-scissors', page: 'الإعدادات',
+            status: function () { var c = read(CONN, null); return c && c.username ? '🟢 متصل بالبث' : '🔴 غير متصل بالبث — الستريمر يبدأ البث ونتصل تلقائياً'; },
+            commands: RC.matchSettings([
+                { key: 'keyword', type: 'text', label: 'كلمة الدخول', section: 'الدخول', hint: 'المشاهد يكتبها بالشات عشان يدخل البطولة' },
+                { key: 'who', type: 'choice', label: 'المسموح لهم', options: WHO, section: 'الدخول' },
+                { key: 'maxPlayers', type: 'number', label: 'الحد الأقصى للاعبين', min: 2, max: 64, step: 2, section: 'الدخول' },
+                { key: 'pickSec', type: 'choice', label: 'وقت الاختيار', options: PS.map(function (v) { return v + ' ث'; }), section: 'المواجهة', hint: 'لكل محاولة بالمواجهة' }
+            ], {
+                get: function (k) { return k === 'who' ? WHO.indexOf(s.who) : k === 'pickSec' ? PS.indexOf(s.pickSec) : k === 'keyword' ? kw.value.trim() : s[k]; },
+                set: function (k, v) {
+                    if (k === 'keyword') { v = String(v).trim(); if (!v) return 'اكتب كلمة الدخول'; kw.value = v; kw.classList.remove('err'); s.keyword = v; if (shared) shared.save(s); }
+                    else if (k === 'who') s.who = WHO[v]; else if (k === 'pickSec') s.pickSec = PS[v]; else s[k] = v;
+                    save(); refresh(k);
+                }
+            }).concat([{ names: ['ابدأ', 'ابدا'], label: 'ابدأ — افتح اللوبي', tone: 'primary', icon: '▶', run: function () {
+                if (!kw.value.trim()) return { ok: false, msg: 'اكتب كلمة الدخول' }; $('start').click(); return 'تم — جارٍ فتح اللوبي'; } }]) });
+    }
 }());
 </script>
 </body>

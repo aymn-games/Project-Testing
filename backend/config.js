@@ -22,6 +22,13 @@ module.exports = {
     // اتصال أوفرلي البث بنفسه (source: 'overlay' — js/agp-stream-overlay.js).
     // مقفول = الأوفرلي يعرض بياناته بس من اتصال اللعبة الشغّالة.
     overlayStreamConnect: process.env.OVERLAY_STREAM_CONNECT === '1',
+    // سيرفر فيرو المستقل (veyro-server/ — docs/VEYRO_SERVER.md): لو موجود، طلبات فيرو القديمة
+    // تتحوّل له (http/veyro-bridge.js) ومراقب الصوت وStreamlabs هنا يوقفون.
+    veyroApiUrl: (process.env.VEYRO_API_URL || '').replace(/\/+$/, ''),
+    // سر نقل بيانات فيرو لسيرفره (نفس القيمة بالخدمتين) — يُحذف بعد ما يخلص النقل.
+    veyroExportSecret: process.env.VEYRO_EXPORT_SECRET || '',
+    // سر تفعيل اشتراكات فيرو المشتراة من المتجر (store/veyro-link.js) — نفس القيمة بخدمة veyro-api.
+    veyroStoreSecret: process.env.VEYRO_STORE_SECRET || '',
     // مراقب الإحصائيات (stats/stream-stats-watcher.js) — يتصل ببث الستريمرز
     // المفعّل لهم من لوحة الأدمن طول بثهم حتى بدون لعبة.
     streamStatsWatcher: process.env.STREAM_STATS_WATCHER === '1',
@@ -36,6 +43,9 @@ module.exports = {
     googleTtsApiKey: process.env.GOOGLE_TTS_API_KEY || '',
     // زر «اربط Streamlabs» (OAuth) — من تطبيق مسجّل عند Streamlabs. فارغ = الزر مخفي، والربط بلصق
     // الرمز يكمل عادي. الـSecret سري تماماً (Render بس). راجع streamlabs/streamlabs-oauth.js.
+    // رمز Socket API لحساب Streamlabs الخاص بالمنصة: كل دونيشن له ينضاف تلقائياً لـ«داعمي
+    // المنصة» (supporters/platform-streamlabs.js). سري (Render بس). فارغ = إدخال يدوي بس.
+    platformStreamlabsSocketToken: process.env.PLATFORM_STREAMLABS_SOCKET_TOKEN || '',
     streamlabsClientId: process.env.STREAMLABS_CLIENT_ID || '',
     streamlabsClientSecret: process.env.STREAMLABS_CLIENT_SECRET || '',
     streamlabsRedirectUri: process.env.STREAMLABS_REDIRECT_URI || 'https://project-testing-akds.onrender.com/api/streamlabs/oauth/callback',
@@ -59,6 +69,22 @@ module.exports = {
     tiktokClientSecret: process.env.TIKTOK_CLIENT_SECRET || '',
     tiktokRedirectUri: process.env.TIKTOK_REDIRECT_URI || 'https://project-testing-akds.onrender.com/api/auth/tiktok/oauth/callback',
 
+    // تطبيق كيك (Kick Public API — App Access Token لأحداث البث عبر Webhook
+    // على /kick/webhook). السر بلا قيمة افتراضية؛ بدونهما ربط كيك يبقى مطفأ.
+    kickClientId: process.env.KICK_CLIENT_ID || '',
+    kickClientSecret: process.env.KICK_CLIENT_SECRET || '',
+    // رابط رجوع ربط حساب كيك — لازم يكون مضاف حرفياً بإعدادات التطبيق في كيك.
+    kickRedirectUri: process.env.KICK_REDIRECT_URI || 'https://project-testing-akds.onrender.com/api/auth/kick/oauth/callback',
+
+    // تطبيق تويتش (dev.twitch.tv/console) — EventSub عبر Webhook على /twitch/webhook،
+    // وربط حساب الستريمر (موافقته على قراءة الشات). بدونهما ربط تويتش مطفأ.
+    twitchClientId: process.env.TWITCH_CLIENT_ID || '',
+    twitchClientSecret: process.env.TWITCH_CLIENT_SECRET || '',
+    // لازم يكون مضاف حرفياً بـ OAuth Redirect URLs بإعدادات تطبيق تويتش.
+    twitchRedirectUri: process.env.TWITCH_REDIRECT_URI || 'https://project-testing-akds.onrender.com/api/auth/twitch/oauth/callback',
+    // رابط استقبال أحداث EventSub (HTTPS على 443، بدون تحويلات).
+    twitchWebhookUrl: process.env.TWITCH_WEBHOOK_URL || 'https://project-testing-akds.onrender.com/twitch/webhook',
+
     // ⚠️ دومين الموقع الفعلي (منفصل عن دومين هذا السيرفر) — لازم يكون مطلقاً
     // لبناء رابط إعادة التوجيه بنهاية تسجيل دخول تيك توك، وإلا يرجّع المستخدم لدومين السيرفر (404).
     frontendBaseUrl: process.env.FRONTEND_BASE_URL || 'https://aymngames.online',
@@ -72,6 +98,9 @@ module.exports = {
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || '',
     cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || '',
+    // تقديم ملفات التصاميم مضغوطة من Cloudinary (f_auto,q_auto للصور الثابتة، MP3 للصوت).
+    // DESIGNS_OPTIMIZE_DELIVERY=0 يرجّع الروابط الأصلية بدون أي تحويل.
+    designsOptimizeDelivery: process.env.DESIGNS_OPTIMIZE_DELIVERY !== '0',
 
     // المتجر — الدفع حالياً تجريبي (بدون بوابة دفع حقيقية بعد). مقفول
     // افتراضياً للجميع ما عدا الأدمن (عشان ما ينصرف أي منتج مجاناً)؛
@@ -92,6 +121,23 @@ module.exports = {
     moyasarMode: process.env.MOYASAR_MODE || '',
     // أي بوابة يستخدمها المتجر: moyasar | paylink. فارغ = ميسّر لو مفعّل، وإلا بيلينك.
     paymentGateway: process.env.PAYMENT_GATEWAY || '',
+
+    // اشتراك الستريمر (backend/subscriptions/subscription-service.js):
+    // قفل ربط البث (كل الألعاب) لمن ما عنده اشتراك فعّال. SUBSCRIPTION_GRACE_DAYS
+    // = أيام سماح بعد الانتهاء قبل القفل.
+    // SUBSCRIPTION_ENFORCEMENT: 'true' = القفل شغّال الحين، 'false' = مطفي دائماً،
+    // فاضي = يشتغل تلقائياً من SUBSCRIPTION_START_AT (الافتراضي 1 ديسمبر 2026
+    // منتصف الليل بتوقيت السعودية). القرار نفسه بـsubscription-service.js isEnforced().
+    subscriptionEnforcement: process.env.SUBSCRIPTION_ENFORCEMENT === 'true' ? true : process.env.SUBSCRIPTION_ENFORCEMENT === 'false' ? false : null,
+    subscriptionStartAt: Date.parse(process.env.SUBSCRIPTION_START_AT || '2026-12-01T00:00:00+03:00') || Date.parse('2026-12-01T00:00:00+03:00'),
+    subscriptionGraceDays: Math.max(0, parseInt(process.env.SUBSCRIPTION_GRACE_DAYS || '3', 10) || 0),
+    // الدقائق المجانية اليومية لغير المشتركين بعد بدء القفل (subscriptions/free-minutes-service.js).
+    // شرط المباراة المحسوبة (points/points-service.js matchQualifies): نقاط الخبرة وعملات أيمن
+    // والفوز تنحسب بس لمباراة فيها MATCH_MIN_PLAYERS لاعب على الأقل وتطول MATCH_MIN_MINUTES دقيقة —
+    // يمنع تجميع الفوز بمباريات صغيرة وسريعة (2–3 لاعبين).
+    matchMinPlayers: Math.max(1, parseInt(process.env.MATCH_MIN_PLAYERS || '4', 10) || 4),
+    matchMinMinutes: Math.max(0, Number(process.env.MATCH_MIN_MINUTES || '3') || 0),
+    freeDailyMinutes: Math.max(0, parseInt(process.env.FREE_DAILY_MINUTES || '30', 10) || 0),
     // رابط هذا السيرفر نفسه (لإشعارات بوابة الدفع).
     publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://project-testing-akds.onrender.com',
 

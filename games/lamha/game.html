@@ -453,7 +453,7 @@ const qualifyCount = n => n>15 ? 9 : n>=10 ? 6 : 3;
 const CUP = SETUP?.mode==='بطولة';
 
 class Component extends DCLogic {
-  KW = SETUP?.keywordS||''; MAX = +SETUP?.maxPlayers||30; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
+  KW = SETUP?.keywordS||''; MAX = +SETUP?.maxPlayers||100; followersOnly = SETUP?.who==='المتابعين فقط'; muted = SETUP?.sound===false;
   reg = LM.createRegistry(PLAYERS);
   state = { narrow:innerWidth<820, scale:1, logo:false, settingsOpen:false, eventsOpen:false, exitOpen:false, setTab:0,
     autoJoin:LM.readJSON('lm-auto-join',true)!==false, joinQ:[], toast:null, log:[], countdown:null,
@@ -467,8 +467,64 @@ class Component extends DCLogic {
     this.buildDeck();
     LM.connect(); this.unsub=LM.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.ti=setInterval(()=>this.tick(),250);
-    this.prepareRound(); }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.jt); clearTimeout(this.boardT); clearInterval(this.boardI); this.unsub?.(); }
+    this.prepareRound(); this.attachRemote(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['المتابعين فقط','الجميع'], MODE=['سريع','بطولة'], TURN=['دقيقة ونص','دقيقتين'];
+    const save=(k,v)=>{ try{ const c=LM.readJSON('lm-setup',{})||{}; c[k]=v; LM.writeJSON('lm-setup',c); }catch(e){} };
+    const rows=[
+      {section:'الدخول',key:'keywordS',rc:['كلمة الدخول'],type:'text',label:'كلمة الدخول'},
+      {section:'الدخول',key:'maxPlayers',rc:['عدد اللاعبين'],type:'number',label:'عدد اللاعبين',min:2,max:200,step:1},
+      {section:'الدخول',key:'who',rc:['المسموح'],type:'choice',label:'المسموح لهم',options:WHO},
+      {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي'},
+      {section:'المباراة',key:'mode',rc:['النمط'],type:'choice',label:'النمط',options:MODE,hint:'سريع: الكل يلعب مرة والأعلى يفوز · بطولة: تصفيات لين النهائي',note:'من المباراة الجاية'},
+      {section:'المباراة',key:'turn',rc:['وقت اللاعب'],type:'choice',label:'وقت كل لاعب',options:TURN,note:'من الجولة الجاية'},
+      {section:'المباراة',key:'sound',rc:['الأصوات'],type:'toggle',label:'الأصوات'}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state; switch(k){ case 'keywordS': return this.KW; case 'maxPlayers': return this.MAX; case 'who': return this.followersOnly?0:1; case 'autoJoin': return !!S.autoJoin;
+        case 'mode': return (LM.readJSON('lm-setup',{})||{}).mode==='بطولة'?1:0; case 'turn': return S.turn===120?1:0; case 'sound': return !this.muted; } },
+      set:(k,v)=>{
+        if(k==='keywordS'){ this.KW=v; save(k,v); } else if(k==='maxPlayers'){ this.MAX=v; save(k,v); } else if(k==='who'){ this.followersOnly=v===0; save(k,WHO[v]); }
+        else if(k==='autoJoin'){ if(!!this.state.autoJoin!==!!v) this.toggleAutoJoin(); }
+        else if(k==='mode') save('mode',MODE[v]);
+        else if(k==='turn'){ this.setState({turn:v?120:90}); save('turn',TURN[v]); }
+        else if(k==='sound'){ this.muted=!v; save('sound',!!v); } }
+    });
+    const all=()=>[...this.participants];
+    const PL={ready:'ابدأ الجولة',roundEnd:'اللاعبين التالين',stageEnd:'النتيجة'};
+    this.rc=RC.attach({ game:'lamha', page:'شاشة اللعب', connect:LM.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state; return S.win?'🏆 فاز '+S.win:({ready:'جاهزين',countdown:'استعداد',playing:'الجولة شغالة',roundEnd:'انتهت الجولة',stageEnd:'انتهت المرحلة'}[S.phase]||'')+' · '+(CUP?'المرحلة '+S.stage+' · ':'')+'الجولة '+S.round; },
+      commands:[
+        { names:['التالي','ابدأ','ابدا'], get label(){ return PL[self.state.phase]||'التالي'; }, tone:'primary', when:()=>!!PL[this.state.phase]&&!this.state.win,
+          run:()=>{ const P=this.state.phase; if(!PL[P]) return {ok:false,msg:'انتظر انتهاء الجولة'}; this.setState({howOpen:false}); this.primary(); return PL[P]; } },
+        { names:['المرحلة التالية'], label:'المرحلة التالية', tone:'primary', when:()=>!!this.state.final&&!this.state.win, run:()=>{ this.nextStage(); return 'المرحلة التالية'; } },
+        { names:['انهاء الجولة'], label:'إنهاء الجولة الحين', tone:'danger', confirm:'تنهي الجولة قبل الوقت؟', when:()=>this.state.phase==='playing', run:()=>{ this.endRound(); return 'انتهت الجولة'; } },
+        { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب من المباراة؟', pick:all, when:()=>!this.state.win,
+          run:arg=>{ const q=LM.norm(arg), n=all().find(x=>LM.norm(x)===q)||all().find(x=>LM.norm(x).indexOf(q)===0); if(!n) return {ok:false,msg:'ما لقيت لاعب بهذا الاسم'}; this.kick(n); return 'انقصى '+n; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>!!this.state.win, run:()=>{ this.newGame(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (اللوبي)', confirm:'ترجع للوبي؟', when:()=>!!this.state.win, run:()=>{ setTimeout(()=>this.renderVals().newMatch(),600); return 'رجوع للوبي'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ setTimeout(()=>{ location.href=LM.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['lamha'])
+  boardState(){ const S=this.state, P=S.phase, play=P==='playing';
+    let cover=null, main=null;
+    if(S.win){ cover={icon:'🏆',title:'فاز '+S.win,sub:this.fmt(this.st(S.win).score)+' نقطة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(S.countdown!=null) cover={title:String(S.countdown),big:true};
+    else if(S.final) main={cmd:'المرحلة التالية',label:'المرحلة التالية',icon:'play'};
+    else if(P==='ready') main={cmd:'التالي',label:'ابدأ الجولة',icon:'play'};
+    else if(P==='roundEnd') main={cmd:'التالي',label:'اللاعبين التالين',icon:'play'};
+    else if(P==='stageEnd') main={cmd:'التالي',label:'النتيجة',icon:'play'};
+    const all=this.ranked([...this.participants]);
+    return { kind:'lamha', phaseName:S.win?'انتهت':(CUP?'المرحلة '+S.stage+' · ':'')+'الجولة '+S.round, chip:play?'live':S.win?'over':'',
+      timer:play?{left:Math.max(0,S.endsAt-Date.now()),total:S.curTurn*1000}:null,
+      players:all.map((n,i)=>({n,badge:this.fmt(this.st(n).score),busy:S.slots.some(x=>x.name===n)&&play?1:null,note:'المركز '+(i+1)+' · صح '+this.st(n).correct+(this.st(n).played?'':' · ما لعب')})), strip:false,
+      events:(S.log||[]).slice(0,25).map(e=>({k:e.k==='correct'||e.k==='points'||e.k==='join'?'ok':e.k==='kick'||e.k==='skip'?'fail':'info',t:e.text,at:e.time||''})),
+      cover, main, exit:'خروج',
+      data:{ slots:S.slots.map(x=>({n:x.name,q:play&&x.q?x.q.q:'',cat:play&&x.q?x.q.c:'',score:this.fmt(this.st(x.name).score),feed:x.feed||''})),
+        left:S.queue.length-S.qIdx, top:all.slice(0,5).map(n=>({n,t:this.fmt(this.st(n).score)})) } }; }
+  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.jt); clearTimeout(this.boardT); clearInterval(this.boardI); this.unsub?.(); this.rc?.detach(); }
 
   // ---------- أدوات ----------
   shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }

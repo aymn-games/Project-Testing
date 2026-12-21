@@ -16,6 +16,8 @@
 <script src="../../js/agp-queue-manager.js"></script>
 <script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
+<!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
+<script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
@@ -259,7 +261,7 @@ const SUPPORT_TYPES = AB.gifts();
 const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text',   key:'keyword',    label:'كلمة الدخول', placeholder:'اكتب كلمة الدخول', default:'' },
-    { type:'number', key:'maxPlayers', label:'الحد الأقصى للاعبين', min:2, max:200, step:1, default:50 },
+    { type:'number', key:'maxPlayers', label:'الحد الأقصى للاعبين', min:2, max:200, step:1, default:100 },
     { type:'choice', key:'who',        label:'المسموح لهم', options:['المتابعين فقط','الجميع'], default:1 }
   ]},
   { title:'المباراة', rows:[
@@ -282,7 +284,12 @@ const SHARED = AGPSharedPrefs.bind({keyword:'keyword'});
 
 class Component extends DCLogic {
   state = { supCount:1, supPick:false, values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!AB.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
-  componentDidMount(){ SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl;
+    // التحكم عن بعد: صفوف القالب + هدية طوق النجاة (نوع «support» خاص بالهاوية) بقائمة الهدايا
+    if(_rc) _rc.templateSettings(this,SETTINGS,{game:'abyss',commands:[{names:['هدية طوق النجاة','هدية الرجوع'],args:'<الهدية>',desc:'هدية الرجوع للعبة',label:'هدية طوق النجاة',section:'الرجوع للعبة',
+      when:()=>!!this.state.values.supOn,ui:{type:'choice',options:SUPPORT_TYPES.map(g=>g.name),get:()=>{const g=SUPPORT_TYPES.find(x=>x.id===this.state.values.supType);return g?g.name:null;}},
+      run:arg=>{const i=_rc.matchOption(SUPPORT_TYPES.map(g=>g.name),arg);if(i<0)return {ok:false,msg:'ما لقيت هالهدية'};this.set('supType',SUPPORT_TYPES[i].id);return 'هدية طوق النجاة: '+SUPPORT_TYPES[i].name;}}]});
+    SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // حالة الاتصال من مكتبة الألعاب — تتحدث فوراً لو اتصل/قطع من تبويب المكتبة
     this.onStore=e=>{ if(!e.key||e.key==='agp:agp-stream-connection') this.setState({live:!!AB.getSavedConnection()}); }; addEventListener('storage',this.onStore);
     this.onFocus=()=>this.setState({live:!!AB.getSavedConnection()}); addEventListener('focus',this.onFocus);
@@ -340,7 +347,7 @@ class Component extends DCLogic {
         if(GAME.requireLive&&!live) return this.toastMsg('ابدأ البث على حساب تيك توك المربوط بحسابك — نتصل تلقائياً'); if(!String(S.values.keyword||'').trim()) return this.toastMsg('اكتب كلمة الدخول');
         if(S.values.maxPlayers===''||+S.values.maxPlayers<2) return this.toastMsg('الحد الأقصى للاعبين من 2 إلى 200');
         if(S.values.supOn&&!S.values.supType) return this.toastMsg('اختر هدية طوق النجاة أو أوقف الرجوع');
-        const values=this.readValues(); values.keyword=String(values.keyword).trim(); values.maxPlayers=Math.max(2,Math.min(200,+values.maxPlayers||50));
+        const values=this.readValues(); values.keyword=String(values.keyword).trim(); values.maxPlayers=Math.max(2,Math.min(200,+values.maxPlayers||100));
         AB.writeJSON(AB.keys.setup,values); try{ localStorage.removeItem(AB.keys.roster); localStorage.removeItem(AB.keys.players); }catch(e){} SHARED.save(this.state.values); this.props.onStart?.(values);
         this.setState({connOpen:true,connStep:0}); this.t1=setTimeout(()=>this.setState({connStep:1}),1600); this.t2=setTimeout(()=>{ location.href=GAME.lobbyUrl; },2400); },
       exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'),

@@ -43,6 +43,8 @@ input::placeholder{color:#6f6a7c}
 @keyframes glowSweep{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 @keyframes heartBeat{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.3)}45%{transform:scale(.95)}60%{transform:scale(1.15)}75%,100%{opacity:1;transform:scale(1)}}
 @keyframes heartFloat{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:.9}100%{opacity:0;transform:translateY(-260px) scale(1.1) rotate(var(--r))}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes slideUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px) scale(.97)}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes fadeOut{from{opacity:1}to{opacity:0}}
 @keyframes popIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
@@ -53,6 +55,33 @@ input::placeholder{color:#6f6a7c}
 @keyframes evIn{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes evOut{from{transform:none}to{transform:translateX(-100%)}}
 @keyframes warnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes rgIn{0%{opacity:0;transform:translateX(-70px) rotate(calc(var(--aim,0deg) - 28deg))}100%{opacity:1;transform:rotate(var(--aim,0deg))}}
+@keyframes rgSway{0%,100%{transform:rotate(var(--aim,0deg))}50%{transform:rotate(calc(var(--aim,0deg) + 1.6deg)) translateY(-3px)}}
+@keyframes rgRecoil{0%{transform:rotate(var(--aim,0deg))}10%{transform:translateX(34px) rotate(calc(var(--aim,0deg) + 16deg))}45%{transform:translateX(10px) rotate(calc(var(--aim,0deg) + 4deg))}100%{transform:rotate(var(--aim,0deg))}}
+@keyframes rgTwitch{0%,100%{transform:rotate(var(--aim,0deg))}30%{transform:translateX(7px) rotate(calc(var(--aim,0deg) + 1.5deg))}}
+@keyframes rgFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@keyframes rgSmoke{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:.55}100%{opacity:0;transform:translate(-90%,-160%) scale(2.2)}}
+@keyframes rgLock{0%,100%{border-color:#f87171;box-shadow:0 0 34px rgba(239,68,68,.28);outline-color:rgba(255,255,255,.10)}50%{border-color:#fecaca;box-shadow:0 0 70px rgba(239,68,68,.55);outline-color:rgba(248,113,113,.45)}}
+@keyframes rgHitRing{0%{border-color:#f87171;box-shadow:0 0 34px rgba(239,68,68,.3);outline-color:rgba(248,113,113,.4);transform:none}8%{border-color:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.75), 0 0 170px 55px rgba(255,120,60,.9);outline-color:rgba(255,255,255,.9);transform:scale(1.15);filter:brightness(1.9)}18%{transform:translateX(-12px) scale(1.08)}28%{transform:translateX(10px) scale(1.05)}38%{border-color:#ef4444;box-shadow:0 0 0 22px rgba(239,68,68,.45), 0 0 230px 85px rgba(185,28,28,.85);outline-color:rgba(239,68,68,.7);transform:translateX(-6px);filter:saturate(1.5)}50%{transform:translateX(3px)}100%{border-color:#7f1d1d;box-shadow:0 0 0 34px rgba(239,68,68,0), 0 0 140px 30px rgba(127,29,29,.6);outline-color:rgba(127,29,29,.35);transform:none;filter:grayscale(.85) brightness(.55)}}
+@keyframes rgMissRing{0%{border-color:#f87171;box-shadow:0 0 34px rgba(239,68,68,.3);outline-color:rgba(248,113,113,.4);transform:none}15%{border-color:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.55), 0 0 130px 35px rgba(255,255,255,.5);outline-color:rgba(255,255,255,.8);transform:scale(1.16)}45%{border-color:#6ee7b7;box-shadow:0 0 0 18px rgba(52,211,153,.4), 0 0 190px 65px rgba(16,185,129,.7);outline-color:rgba(110,231,183,.7);transform:scale(.97)}70%{transform:scale(1.03)}100%{border-color:#34d399;box-shadow:0 0 0 8px rgba(52,211,153,.25), 0 0 90px 22px rgba(16,185,129,.45);outline-color:rgba(110,231,183,.35);transform:none}}
+@keyframes rgOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes rgOverlayOut{from{opacity:1}to{opacity:0}}
+@keyframes rgShake{0%,100%{transform:none}8%{transform:translate(-16px,7px)}18%{transform:translate(14px,-9px)}28%{transform:translate(-11px,5px)}40%{transform:translate(8px,-4px)}55%{transform:translate(-5px,2px)}70%{transform:translate(3px,-1px)}}
+@keyframes rgScr{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+@keyframes rgWave{0%{opacity:.95;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+@keyframes rgReticleIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(-120deg)}to{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+@keyframes rgReticleOut{to{opacity:0;transform:translate(-50%,-50%) scale(.6)}}
+@keyframes rgSpinSlow{to{transform:rotate(360deg)}}
+@keyframes rgTgIn{0%{opacity:0;transform:scale(.55);filter:blur(8px)}60%{opacity:1;transform:scale(1.06);filter:none}100%{opacity:1;transform:none}}
+@keyframes rgTgOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.7);filter:blur(6px)}}
+@keyframes rgGunOut{from{opacity:1;transform:rotate(var(--aim,0deg))}to{opacity:0;transform:translateX(140px) rotate(calc(var(--aim,0deg) + 10deg))}}
+@keyframes rgHeadIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes rgSubIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rgTracer{0%{opacity:0;transform:translateY(-50%) scaleX(0)}25%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:0;transform:translateY(-50%) scaleX(1)}}
+@keyframes rgVanish{from{opacity:1;transform:scale(1);filter:grayscale(.85) brightness(.55) blur(0)}to{opacity:0;transform:scale(.82);filter:grayscale(1) brightness(.4) blur(6px)}}
+@keyframes rgNameOut{to{opacity:0;transform:translateY(8px);filter:blur(4px)}}
+@keyframes rgCyl{from{transform:translateY(0)}to{transform:translateY(21px)}}
+.rg-spin .rg-flutes{animation:rgCyl .12s linear infinite}
 @keyframes cylSpin{0%{transform:rotate(0)}100%{transform:rotate(1080deg)}}
 @keyframes hitFlash{0%{filter:none;opacity:1;transform:none}15%{filter:brightness(2) sepia(1) saturate(6) hue-rotate(-30deg);transform:scale(1.08)}40%{filter:brightness(1.4) sepia(1) saturate(5) hue-rotate(-30deg);opacity:1}100%{filter:grayscale(1) blur(4px);opacity:0;transform:scale(.7)}}
 @keyframes missFlash{0%{filter:none}20%{filter:brightness(2.6);transform:scale(1.05)}100%{filter:none;transform:none}}
@@ -65,6 +94,22 @@ input::placeholder{color:#6f6a7c}
 @keyframes agpPop{0%{opacity:0;transform:scale(.85) translateY(10px)}100%{opacity:1;transform:none}}
 @keyframes agpCrown{0%{opacity:0;transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg)}60%{opacity:1}100%{opacity:1;transform:translateX(calc(-50% - 12px)) translateY(0) rotate(0)}}
 @keyframes agpShine{0%{transform:translateX(-140%) rotate(20deg)}100%{transform:translateX(240%) rotate(20deg)}}
+/* مرحلة الاختيار: صاحب الدور فوق، وبطاقات الأهداف تحت بمقاس مرن (--d يحسبه resFit) — نفس روليت الإقصاء */
+.rrTop{flex-shrink:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 40px 18px;border-radius:28px;background:linear-gradient(180deg,rgba(52,211,153,.10),rgba(255,255,255,.015) 75%);border:1px solid rgba(52,211,153,.35)}
+.rrGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols),var(--cw));justify-content:center;align-content:center;row-gap:calc(var(--d)*.14);padding:12px 6px;overflow-y:auto;scrollbar-width:none}
+.rrCard{display:flex;flex-direction:column;align-items:center;gap:calc(var(--d)*.2);min-width:0;padding:0;border:none;background:none;cursor:pointer;font-family:inherit;color:inherit}
+.rrRing{position:relative;display:block;width:var(--d);height:var(--d);border-radius:50%;padding:calc(var(--d)*.06);box-sizing:border-box;background:linear-gradient(160deg,#ede9fe 0%,#a78bfa 30%,#6d28d9 65%,#4c1d95 100%);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 calc(var(--d)*.06) calc(var(--d)*.2) rgba(0,0,0,.55),0 0 calc(var(--d)*.22) rgba(139,92,246,.45);transition:background .2s,box-shadow .2s,transform .2s}
+.rrAv{position:relative;overflow:hidden;width:100%;height:100%;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;background:linear-gradient(135deg,#6d28d9,#2e1065);border:max(2px,calc(var(--d)*.027)) solid #0d0a16;box-shadow:inset 0 4px 14px rgba(255,255,255,.12),inset 0 -8px 18px rgba(0,0,0,.35);color:#fff;font:700 calc(var(--d)*.37) 'IBM Plex Sans Arabic'}
+.rrNum{position:absolute;left:50%;bottom:calc(var(--d)*-.12);transform:translateX(-50%);min-width:calc(var(--d)*.57);height:calc(var(--d)*.36);padding:calc(var(--d)*.033) calc(var(--d)*.11) 0;box-sizing:border-box;border-radius:calc(var(--d)*.12);display:grid;place-items:center;background:linear-gradient(180deg,#a78bfa,#7c3aed 55%,#5b21b6);border:1px solid rgba(255,255,255,.35);box-shadow:0 0 0 max(2px,calc(var(--d)*.027)) #0d0a16,0 6px 18px rgba(124,58,237,.6),inset 0 2px 0 rgba(255,255,255,.3);font:900 calc(var(--d)*.31)/1 'Zain','IBM Plex Sans Arabic';letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,.35);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rrNum>span{display:inline-block;transform:scaleX(1.18)}
+.rrName{max-width:calc(var(--cw) - 6px);margin-bottom:calc(var(--d)*-.14);font:700 max(13px,calc(var(--d)*.15))/1.3 'IBM Plex Sans Arabic';color:#e7e3ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrHearts{display:flex;gap:2px;justify-content:center}
+.rrHeart{display:block;width:max(11px,calc(var(--d)*.12));height:max(11px,calc(var(--d)*.12))}
+.rrCard:hover .rrRing{background:linear-gradient(160deg,#fee2e2,#f87171 35%,#b91c1c 75%,#7f1d1d);box-shadow:0 calc(var(--d)*.06) calc(var(--d)*.2) rgba(0,0,0,.55),0 0 calc(var(--d)*.25) rgba(248,113,113,.55)}
+.rrCard:active .rrRing{transform:scale(.96)}
+
+/* الجوال: أطراف الهيدر بمقاس محتواها (زر الأحداث والسويتش وهدية الرجوع ما ينقصون) */
+@media (max-width:819px){header{grid-template-columns:auto minmax(0,1fr) auto!important;gap:6px!important;padding:0 8px!important}header>div:nth-child(2){min-width:0!important;justify-self:center}header>div:nth-child(2) img{max-width:100%!important;height:auto!important;max-height:44px}}
 </style>
 </helmet>
 <div dir="rtl" style="position:fixed;inset:0;overflow:hidden;background:#07060b;font-family:'IBM Plex Sans Arabic',sans-serif;color:#f4f2f8">
@@ -73,12 +118,14 @@ input::placeholder{color:#6f6a7c}
     <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ onExit }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج من المباراة</span></button>
       <button onClick="{{ onSettings }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);color:#ddd6fe" style-hover="background:rgba(139,92,246,.16);border-color:rgba(167,139,250,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:{{ lblDisp }}">إعدادات المباراة</span></button>
+      <span title="{{ rgTip }}" style="display:{{ rgDisp }};height:clamp(32px,2.3vw,42px);padding:0 clamp(6px,0.5vw,8px) 0 clamp(10px,0.9vw,16px);border-radius:999px;align-items:center;gap:clamp(6px,0.5vw,10px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;box-sizing:border-box;backdrop-filter:blur(10px);border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#fde68a"><span style="display:{{ lblDisp }}">هدية الرجوع</span><span style="height:calc(100% - 8px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);box-shadow:0 0 12px rgba(251,191,36,.35)"><img src="{{ rgImg }}" alt="{{ rgName }}" style="width:82%;height:82%;object-fit:contain"></span></span>
     </div>
     <div style="height:60px;min-width:clamp(96px,14vw,280px);position:relative;display:grid;place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,{{ phBorder }})">
       <span style="font:500 clamp(11px,0.75vw,14px) 'IBM Plex Sans Arabic';color:#8a8596;opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
       <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;opacity:{{ logoOp }};filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
     </div>
     <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-end">
+      <button onClick="{{ toggleAutoJoin }}" role="switch" aria-checked="{{ autoJoin }}" title="{{ autoJoinTip }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(8px,0.7vw,12px) 0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.5vw,10px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid {{ ajBd }};background:{{ ajBg }};color:{{ ajFg }}" style-active="transform:scale(.97)"><span style="display:{{ lblDisp }}">الدخول التلقائي</span><span style="display:{{ ajKwDisp }};align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.45);font:600 clamp(11px,0.72vw,14px) 'IBM Plex Sans Arabic';color:#a7f3d0;white-space:nowrap"><span style="display:{{ lblDisp }}">كلمة الدخول:</span><span style="font:800 clamp(13px,0.9vw,17px) 'IBM Plex Sans Arabic';color:#fff;max-width:160px;overflow:hidden;text-overflow:ellipsis">{{ ajKw }}</span></span><span aria-hidden="true" style="width:clamp(36px,2.4vw,44px);height:clamp(20px,1.35vw,24px);border-radius:999px;padding:2px;box-sizing:border-box;display:flex;justify-content:{{ ajJust }};background:{{ ajTrack }};transition:background .2s"><span style="height:100%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></span></span></button>
       <button onClick="{{ toggleEvents }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px);border:1px solid rgba(52,211,153,.28);background:{{ evBtnBg }};color:#a7f3d0" style-hover="background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.5)" style-active="transform:scale(.97)"><span style="width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399"></span><span style="display:{{ lblDisp }}">أحداث المباراة</span></button>
     </div>
   </header>
@@ -201,46 +248,43 @@ input::placeholder{color:#6f6a7c}
     </sc-if>
 
     <sc-if value="{{ chooseOpen }}" hint-placeholder-val="{{ false }}">
-      <div style="position:absolute;inset:0;z-index:40;padding:104px 32px 24px;box-sizing:border-box;background:rgba(10,9,15,.96);display:grid;grid-template-columns:420px minmax(0,1fr);gap:24px;animation:fade .25s ease">
-        <div style="min-height:0;box-sizing:border-box;padding:40px 24px;border-radius:28px;background:linear-gradient(180deg,rgba(52,211,153,.08),rgba(255,255,255,.02) 60%);border:1px solid rgba(52,211,153,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center;animation:popIn .4s cubic-bezier(.2,1.25,.35,1)">
-          <span style="display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);font:700 19px 'IBM Plex Sans Arabic';color:#6ee7b7"><span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399"></span>صاحب الدور</span>
-          <div style="width:230px;height:230px;border-radius:50%;padding:6px;border:5px solid #34d399;box-shadow:0 0 0 8px rgba(52,211,153,.12), 0 0 50px rgba(52,211,153,.35);box-sizing:border-box">
-            <div style="position:relative;overflow:hidden;width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#6d28d9,#2e1065);display:grid;place-items:center;font:700 96px 'IBM Plex Sans Arabic';color:#fff">{{ chIni }}<img src="{{ chAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ chOp }}"></div>
+      <div style="position:absolute;inset:0;z-index:40;padding:96px 24px 18px;box-sizing:border-box;background:#0a090f;display:flex;flex-direction:column;gap:14px;animation:fade .25s ease">
+        <div class="rrTop">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;justify-self:start;animation:{{ cdAn }}">
+            <span style="font:500 17px 'IBM Plex Sans Arabic';color:#a8a3b5">الوقت المتبقي</span>
+            <span style="font:700 52px/1 'IBM Plex Sans Arabic';color:{{ cdCol }};font-variant-numeric:tabular-nums;transition:color .3s">{{ timeTxt }}</span>
+            <div style="width:220px;height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:{{ timePct }}%;background:{{ cdCol }};border-radius:999px;transition:width 1s linear, background .3s"></div></div>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%">
-            <span style="font:700 52px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ chName }}</span>
-            <div style="display:flex;align-items:center;gap:12px">
-              <span style="padding:3px 14px;border-radius:11px;background:linear-gradient(160deg,#5b21b6,#3b0f7a);box-shadow:0 0 0 1px rgba(167,139,250,.3), 0 3px 10px rgba(46,16,101,.45);font:800 26px 'IBM Plex Sans Arabic';color:#ede9fe">رقم {{ chNum }}</span>
-              <span style="display:flex;gap:4px"><sc-for list="{{ chHearts }}" as="h" hint-placeholder-count="4"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z" fill="{{ h.fill }}" stroke="{{ h.stroke }}" stroke-width="2"></path></svg></sc-for></span>
+          <div style="display:flex;align-items:center;gap:24px;min-width:0;animation:popIn .4s cubic-bezier(.2,1.25,.35,1)">
+            <div style="position:relative;flex-shrink:0;width:132px;height:132px;border-radius:50%;padding:5px;border:4px solid #34d399;box-shadow:0 0 0 8px rgba(52,211,153,.12), 0 0 50px rgba(52,211,153,.35);box-sizing:border-box">
+              <div style="position:relative;overflow:hidden;width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#6d28d9,#2e1065);display:grid;place-items:center;font:700 58px 'IBM Plex Sans Arabic';color:#fff">{{ chIni }}<img src="{{ chAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ chOp }}"></div>
+              <span class="rrNum" style="--d:132px;bottom:-16px"><span>{{ chNum }}</span></span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0">
+              <span style="display:flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);font:700 18px 'IBM Plex Sans Arabic';color:#6ee7b7;white-space:nowrap"><span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399"></span>صاحب الدور</span>
+              <span style="font:700 44px/1.2 'IBM Plex Sans Arabic';color:#f4f2f8;max-width:640px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ chName }}</span>
+              <span style="display:flex;gap:4px"><sc-for list="{{ chHearts }}" as="h" hint-placeholder-count="4"><span style="width:26px;height:26px;display:block"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:100%;height:100%;display:block"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z" fill="{{ h.fill }}" stroke="{{ h.stroke }}" stroke-width="2"></path></svg></span></sc-for></span>
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;animation:{{ cdAn }}">
-            <span style="font:500 17px 'IBM Plex Sans Arabic';color:#a8a3b5">الوقت المتبقي</span>
-            <span style="font:700 72px/1 'IBM Plex Sans Arabic';color:{{ cdCol }};font-variant-numeric:tabular-nums;transition:color .3s">{{ timeTxt }}</span>
-            <div style="width:240px;height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:{{ timePct }}%;background:{{ cdCol }};border-radius:999px;transition:width 1s linear, background .3s"></div></div>
-          </div>
-          <div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px">
-            <button onClick="{{ resume }}" style="height:56px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:linear-gradient(135deg,#3b0764,#5b21b6);color:#fff;font:700 19px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="filter:brightness(1.12)" style-active="transform:scale(.97)">إنهاء الاختيار</button>
-            <button onClick="{{ kickChooser }}" style="height:56px;border-radius:999px;border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08);color:#fca5a5;font:700 19px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="background:rgba(248,113,113,.16)" style-active="transform:scale(.97)">إقصاء صاحب الدور</button>
+          <div style="display:flex;flex-direction:column;gap:10px;width:280px;justify-self:end">
+            <button onClick="{{ resume }}" style="height:54px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:linear-gradient(135deg,#3b0764,#5b21b6);color:#fff;font:700 19px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="filter:brightness(1.12)" style-active="transform:scale(.97)">إنهاء الاختيار</button>
+            <button onClick="{{ kickChooser }}" style="height:54px;border-radius:999px;border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08);color:#fca5a5;font:700 19px 'IBM Plex Sans Arabic';cursor:pointer" style-hover="background:rgba(248,113,113,.16)" style-active="transform:scale(.97)">إقصاء صاحب الدور</button>
           </div>
         </div>
-        <div style="min-height:0;box-sizing:border-box;border-radius:28px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;overflow:hidden">
-          <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 28px;border-bottom:1px solid rgba(255,255,255,.06)">
-            <div style="display:flex;flex-direction:column;gap:4px">
-              <span style="font:700 26px 'IBM Plex Sans Arabic'">اختر الهدف</span>
-              <span style="font:500 17px 'IBM Plex Sans Arabic';color:#a8a3b5">اختر من الشات بكتابة الرقم، أو يدوياً بالضغط على اللاعب</span>
+        <div style="flex:1;min-height:0;box-sizing:border-box;border-radius:28px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;overflow:hidden">
+          <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 24px;border-bottom:1px solid rgba(255,255,255,.06)">
+            <div style="display:flex;align-items:baseline;gap:14px;min-width:0">
+              <span style="font:700 24px 'IBM Plex Sans Arabic'">اختر الهدف</span>
+              <span style="font:500 16px 'IBM Plex Sans Arabic';color:#a8a3b5">اختر من الشات بكتابة الرقم، أو يدوياً بالضغط على اللاعب</span>
             </div>
-            <span style="flex-shrink:0;font:700 19px 'IBM Plex Sans Arabic';color:#a78bfa">{{ candCount }} لاعب</span>
+            <span style="flex-shrink:0;font:700 18px 'IBM Plex Sans Arabic';color:#a78bfa">{{ candCount }} لاعب</span>
           </div>
-          <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:10px">
+          <div ref="{{ gridRef }}" data-noscroll="" class="rrGrid" style="--d:{{ gD }}px;--cw:{{ gCw }}px;--cols:{{ gCols }}">
             <sc-for list="{{ cands }}" as="c" hint-placeholder-count="12">
-              <button onClick="{{ c.pick }}" style="display:flex;align-items:center;gap:12px;height:84px;padding:0 14px 0 12px;border-radius:14px;background:#1a1626;border:1px solid rgba(255,255,255,.1);cursor:pointer;min-width:0;text-align:start;color:#f4f2f8;transition:all .2s" style-hover="background:#2a1620;border-color:rgba(248,113,113,.55)" style-active="transform:scale(.98)">
-                <span style="position:relative;overflow:hidden;flex-shrink:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6d28d9,#2e1065);border:2px solid rgba(167,139,250,.35);box-sizing:border-box;color:#fff;font:700 19px 'IBM Plex Sans Arabic'">{{ c.ini }}<img src="{{ c.av }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ c.op }}"></span>
-                <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
-                  <span style="font:800 25px/1.25 'IBM Plex Sans Arabic';color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.name }}</span>
-                  <span style="display:flex;gap:2px"><sc-for list="{{ c.hearts }}" as="h" hint-placeholder-count="4"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z" fill="{{ h.fill }}" stroke="{{ h.stroke }}" stroke-width="2"></path></svg></sc-for></span>
-                </span>
-                <span style="flex-shrink:0;margin-inline-start:auto;width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;line-height:1;padding-top:3px;box-sizing:border-box;background:linear-gradient(160deg,#5b21b6,#3b0f7a);box-shadow:0 0 0 1px rgba(167,139,250,.3), 0 3px 10px rgba(46,16,101,.45);color:#ede9fe;font:800 38px 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums">{{ c.num }}</span>
+              <button onClick="{{ c.pick }}" class="rrCard">
+                <span class="rrRing"><span class="rrAv">{{ c.ini }}<img src="{{ c.av }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ c.op }}"></span><span class="rrNum"><span>{{ c.num }}</span></span></span>
+                <span class="rrName">{{ c.name }}</span>
+                <span class="rrHearts"><sc-for list="{{ c.hearts }}" as="h" hint-placeholder-count="4"><span class="rrHeart"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:100%;height:100%;display:block"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z" fill="{{ h.fill }}" stroke="{{ h.stroke }}" stroke-width="2"></path></svg></span></sc-for></span>
               </button>
             </sc-for>
           </div>
@@ -249,32 +293,49 @@ input::placeholder{color:#6f6a7c}
     </sc-if>
 
     <sc-if value="{{ clashOpen }}" hint-placeholder-val="{{ false }}">
-      <div style="position:absolute;inset:0;z-index:45;padding-top:80px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 55%, {{ clashGlow }}, rgba(5,4,10,.92) 60%);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;animation:fade .2s ease">
+      <div style="position:absolute;inset:0;z-index:45;padding-top:80px;box-sizing:border-box;background:{{ clashBg }};backdrop-filter:blur({{ clashBlur }});display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;animation:{{ clashAn }}">
+        {{ scrFx }}
+        <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
         <span style="padding:8px 24px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font:700 22px 'IBM Plex Sans Arabic';color:#e7e3ef">مرحلة الاشتباك</span>
+        </sc-if>
+        <sc-if value="{{ gunMode }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:18px;animation:rgHeadIn .5s ease .1s both"><span style="width:90px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28))"></span><span style="font:500 18px 'IBM Plex Sans Arabic';color:rgba(236,232,244,.62)">مرحلة الاشتباك</span><span style="width:90px;height:1px;background:linear-gradient(270deg,transparent,rgba(255,255,255,.28))"></span></div>
+        </sc-if>
+        <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
         <span style="font:800 72px/1.1 'IBM Plex Sans Arabic';color:{{ clashTitleC }};text-shadow:0 0 40px {{ clashTitleG }}">{{ clashTitle }}</span>
-        <div style="display:grid;grid-template-columns:420px 260px 420px;align-items:center;gap:30px">
+        </sc-if>
+        <div style="display:grid;grid-template-columns:{{ clashCols }};align-items:center;gap:30px">
+          <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
             <span style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #a78bfa;box-shadow:0 0 0 10px rgba(167,139,250,.12), 0 0 60px rgba(139,92,246,.45);font:700 84px 'IBM Plex Sans Arabic';color:#fff">{{ shIni }}<img src="{{ shAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ shOp }}"></span>
             <span style="max-width:100%;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ shName }}</span>
             <span style="padding:4px 16px;border-radius:999px;background:rgba(167,139,250,.14);font:700 18px 'IBM Plex Sans Arabic';color:#ddd6fe">المُطلِق</span>
           </div>
+          </sc-if>
           <div style="display:flex;flex-direction:column;align-items:center;gap:20px">
+            {{ gunEl }}
             {{ cylEl }}
+            <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
             <sc-if value="{{ clashHit }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="font-size:72px;line-height:1;animation:markPop .45s cubic-bezier(.2,1.4,.4,1) both">💥</span></sc-if>
             <sc-if value="{{ clashMiss }}" hint-placeholder-val="{{ false }}"><span style="padding:8px 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);font:800 28px 'IBM Plex Sans Arabic';color:#fff;animation:markPop .45s cubic-bezier(.2,1.4,.4,1) both">كليك…</span></sc-if>
+            </sc-if>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
-            <span style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:6px solid #f87171;box-shadow:0 0 0 10px rgba(248,113,113,.12), 0 0 60px rgba(239,68,68,.4);font:700 84px 'IBM Plex Sans Arabic';color:#fff;animation:{{ tgtAn }}">{{ tgIni }}<img src="{{ tgAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ tgOp }}"></span>
-            <span style="max-width:100%;font:700 40px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ tgName }}</span>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:14px;transform:translateY({{ tgUp }})">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;animation:{{ tgWrapAn }}">
+            <div style="position:relative;display:grid;place-items:center">{{ tgFx }}<span data-rr-target="1" style="position:relative;overflow:hidden;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(135deg,#6d28d9,#2e1065);border:{{ tgBd }};box-shadow:{{ tgSh }};outline:{{ tgOl }};outline-offset:12px;font:700 84px 'IBM Plex Sans Arabic';color:#fff;animation:{{ tgtAn }}">{{ tgIni }}<img src="{{ tgAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ tgOp }}"></span></div>
+            <span style="max-width:100%;margin-top:{{ tgNameMt }};font:{{ tgNameF }};letter-spacing:{{ tgNameLs }};color:#f5f3fa;animation:{{ tgNameAn }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ tgName }}</span>
+            <sc-if value="{{ showShooter }}" hint-placeholder-val="{{ true }}">
             <span style="display:flex;gap:6px">
               <sc-for list="{{ tgHearts }}" as="h" hint-placeholder-count="4">
                 <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="animation:{{ h.an }}"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z" fill="{{ h.fill }}" stroke="{{ h.stroke }}" stroke-width="2"></path></svg>
               </sc-for>
             </span>
             <span style="padding:4px 16px;border-radius:999px;background:rgba(248,113,113,.12);font:700 18px 'IBM Plex Sans Arabic';color:#fca5a5">الهدف</span>
+            </sc-if>
+            </div>
           </div>
         </div>
-        <span style="font:600 22px 'IBM Plex Sans Arabic';color:#a8a3b5">{{ clashSub }}</span>
+        <span style="font:{{ subF }};letter-spacing:{{ subLs }};color:{{ subC }};animation:{{ subAn }}">{{ clashSub }}</span>
       </div>
     </sc-if>
 
@@ -379,7 +440,17 @@ input::placeholder{color:#6f6a7c}
                 <sc-if value="{{ r.isSeg }}" hint-placeholder-val="{{ true }}">
                   <div style="display:flex;gap:3px;padding:3px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)">
                     <sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3">
-                      <button onClick="{{ o.pick }}" style="min-width:44px;height:36px;padding:0 12px;border:none;border-radius:999px;cursor:pointer;font:600 14px 'IBM Plex Sans Arabic';background:{{ o.bg }};color:{{ o.fg }};white-space:nowrap">{{ o.label }}</button>
+                      <button onClick="{{ o.pick }}" style="min-width:{{ o.mw }};height:36px;padding:0 {{ o.px }};border:none;border-radius:999px;cursor:pointer;font:600 14px 'IBM Plex Sans Arabic';background:{{ o.bg }};color:{{ o.fg }};white-space:nowrap">{{ o.label }}</button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ r.isLook }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;gap:8px;flex-shrink:0">
+                    <sc-for list="{{ r.looks }}" as="o" hint-placeholder-count="2">
+                      <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.name }}" style="width:92px;height:84px;box-sizing:border-box;border-radius:16px;border:1px solid {{ o.bd }};background:{{ o.bg }};box-shadow:{{ o.sh }};cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;transition:all .2s ease">
+                        <span style="display:grid;place-items:center;height:40px;opacity:{{ o.op }};transition:opacity .2s">{{ o.icon }}</span>
+                        <span style="font:600 12px 'IBM Plex Sans Arabic';color:{{ o.fg }}">{{ o.name }}</span>
+                      </button>
                     </sc-for>
                   </div>
                 </sc-if>
@@ -414,7 +485,6 @@ input::placeholder{color:#6f6a7c}
                 </div>
               </sc-if>
             </div>
-          <button onClick="{{ openJoin }}" style="flex-shrink:0;margin-top:18px;width:100%;height:52px;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 16px 'IBM Plex Sans Arabic';box-shadow:0 8px 26px rgba(139,92,246,.4), inset 0 1px 0 rgba(255,255,255,.2);transition:filter .2s" style-hover="filter:brightness(1.1)" style-active="transform:scale(.98)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>إدخال لاعب جديد</button>
         </div>
         <div style="flex-shrink:0;padding:14px 22px 20px;border-top:1px solid rgba(255,255,255,.07)">
           <button onClick="{{ saveSettings }}" style="width:100%;height:54px;border-radius:999px;border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;font:700 18px 'IBM Plex Sans Arabic';cursor:pointer;opacity:{{ saveOp }};box-shadow:0 10px 28px rgba(124,58,237,.35)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.98)">حفظ التغييرات</button>
@@ -457,46 +527,6 @@ input::placeholder{color:#6f6a7c}
 
       </sc-if>
     </aside>
-  </sc-if>
-
-  <sc-if value="{{ joinOpen }}" hint-placeholder-val="{{ false }}">
-    <div onClick="{{ closeJoin }}" style="position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);display:grid;place-items:center;animation:{{ joinOv }}">
-      <div onClick="{{ stop }}" style="width:min(500px, calc(100vw - 16px));height:min(700px, calc(100dvh - 16px));box-sizing:border-box;background:rgba(12,11,18,.4);backdrop-filter:blur(22px);border:2px solid rgba(167,139,250,.7);border-radius:28px;box-shadow:0 0 0 6px rgba(139,92,246,.12), 0 0 60px rgba(139,92,246,.3), 0 40px 120px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;animation:{{ joinAn }}">
-        <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:28px 28px 22px">
-          <div style="display:flex;flex-direction:column;gap:8px">
-            <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.1);font:500 13px 'IBM Plex Sans Arabic';color:#c4b5fd"><span style="width:6px;height:6px;border-radius:50%;background:#a78bfa"></span>لاعبين جدد</span>
-            <span style="font:700 26px/1.35 'IBM Plex Sans Arabic'">دخول لاعبين جدد لم يسبق لهم الدخول</span>
-            <span style="font:500 17px/1.6 'IBM Plex Sans Arabic';color:#cfcad9">اكتب كلمة الدخول بشات البث للانضمام إلى اللعبة</span>
-          </div>
-          <button onClick="{{ closeJoin }}" aria-label="إغلاق" style="flex-shrink:0;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e7e3ef;cursor:pointer;display:grid;place-items:center" style-hover="background:rgba(255,255,255,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
-        </div>
-        <div style="flex-shrink:0;padding:0 28px 22px;border-bottom:1px solid rgba(167,139,250,.25)">
-          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 12px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
-            <span style="font:600 14px 'IBM Plex Sans Arabic';color:#a8a3b5">كلمة الدخول</span>
-            <span style="font:700 22px 'IBM Plex Sans Arabic';color:#c4b5fd;text-align:center">{{ kw }}</span>
-          </div>
-        </div>
-        <div data-noscroll="" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:20px 28px;display:flex;flex-direction:column;gap:12px">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span style="font:600 15px 'IBM Plex Sans Arabic';color:#cfcad9">اللاعبون المنضمون</span>
-            <span style="font:700 15px 'IBM Plex Sans Arabic';color:#a78bfa">{{ jCount }}</span>
-          </div>
-          <sc-if value="{{ jEmpty }}" hint-placeholder-val="{{ true }}">
-            <div style="flex:1;min-height:120px;display:grid;place-items:center;border-radius:20px;border:1.5px dashed rgba(167,139,250,.3);color:#8a8596;font:500 16px 'IBM Plex Sans Arabic'">بانتظار انضمام اللاعبين…</div>
-          </sc-if>
-          <sc-for list="{{ jList }}" as="j" hint-placeholder-count="0">
-            <div style="flex-shrink:0;display:flex;align-items:center;gap:12px;height:60px;padding:0 10px 0 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);animation:rise .35s cubic-bezier(.2,1.3,.4,1)">
-              <span style="position:relative;overflow:hidden;flex-shrink:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6d28d9,#2e1065);border:2px solid rgba(167,139,250,.35);box-sizing:border-box;color:#fff;font:700 16px 'IBM Plex Sans Arabic'">{{ j.ini }}<img src="{{ j.av }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ j.op }}"></span>
-              <span style="flex:1;min-width:0;font:600 17px 'IBM Plex Sans Arabic';color:#e7e3ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ j.name }}</span>
-              <span style="flex-shrink:0;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#7c3aed;box-shadow:0 0 0 1px rgba(196,181,253,.5), 0 4px 12px rgba(124,58,237,.45);color:#fff;font:800 22px/1 'IBM Plex Sans Arabic'">{{ j.num }}</span>
-            </div>
-          </sc-for>
-        </div>
-        <div style="flex-shrink:0;padding:20px 28px 28px">
-          <button onClick="{{ closeJoin }}" style="width:100%;height:56px;border:none;border-radius:999px;cursor:pointer;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 18px 'IBM Plex Sans Arabic';box-shadow:0 8px 26px rgba(139,92,246,.4)" style-hover="filter:brightness(1.1)">إكمال المباراة</button>
-        </div>
-      </div>
-    </div>
   </sc-if>
 
   <sc-if value="{{ warnOpen }}" hint-placeholder-val="{{ false }}">
@@ -573,6 +603,19 @@ input::placeholder{color:#6f6a7c}
     </div>
   </sc-if>
 
+  <sc-if value="{{ joinPop }}" hint-placeholder-val="{{ false }}">
+    <div aria-live="polite" style="position:fixed;top:92px;left:50%;z-index:90;width:300px;height:150px;margin-left:-150px;box-sizing:border-box;padding:14px 18px;border-radius:24px;background:linear-gradient(180deg,rgba(52,211,153,.16),rgba(12,11,18,.96) 70%);border:1px solid rgba(52,211,153,.5);box-shadow:0 24px 60px rgba(0,0,0,.6), 0 0 40px rgba(52,211,153,.25);backdrop-filter:blur(12px);display:flex;align-items:center;gap:16px;pointer-events:none;animation:{{ jpAn }}">
+      <div style="position:relative;flex-shrink:0;width:96px;height:96px;border-radius:50%;padding:5px;box-sizing:border-box;background:linear-gradient(160deg,#d1fae5,#34d399 40%,#059669 80%);box-shadow:0 0 24px rgba(52,211,153,.45)">
+        <div style="position:relative;overflow:hidden;width:100%;height:100%;border-radius:50%;box-sizing:border-box;border:3px solid #0d0a16;background:linear-gradient(135deg,#6d28d9,#2e1065);display:grid;place-items:center;font:700 36px 'IBM Plex Sans Arabic';color:#fff">{{ jpIni }}<img src="{{ jpAv }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ jpOp }}"></div>
+        <span class="rrNum" style="--d:96px;bottom:-12px"><span>{{ jpNum }}</span></span>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+        <span style="align-self:flex-start;display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);font:700 13px 'IBM Plex Sans Arabic';color:#6ee7b7"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 6px #34d399"></span>لاعب جديد</span>
+        <span style="font:700 24px/1.25 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ jpName }}</span>
+        <span style="font:500 14px 'IBM Plex Sans Arabic';color:#a8a3b5">دخل المباراة</span>
+      </div>
+    </div>
+  </sc-if>
   <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:80;padding:12px 24px;border-radius:999px;background:rgba(12,11,18,.95);border:1px solid rgba(255,255,255,.14);color:#f4f2f8;font:600 16px 'IBM Plex Sans Arabic';box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .3s ease;white-space:nowrap">{{ toast }}</div>
   </sc-if>
@@ -594,6 +637,10 @@ const ROSTER = RR.readJSON(RR.keys.roster, null);
 const GIFTS = RR.gifts();
 if(!SETUP||!SETUP.keyword) location.replace('index.html'); else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 const PLAYERS = RR.readJSON(RR.keys.players, {});
+// فيديو الفوز الافتراضي: يشتغل تلقائياً مع شاشة الفوز لكل فائز (فيديو الفائز الخاص، لو عنده، يتقدّم عليه)
+// نمط «المسدس الحقيقي بالمواجهة» (cfg.realGun): رسم المسدس، الفوهة يسار والمقبض يمين. الفوهة على ارتفاع 33.75% من الرسم
+const RR_GUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 240" width="100%" height="100%" style="display:block;transform:scaleX(-1);overflow:visible"> <defs> <linearGradient id="rgSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b525b"/><stop offset=".16" stop-color="#c3cad2"/><stop offset=".3" stop-color="#5d656e"/><stop offset=".65" stop-color="#1b1f24"/><stop offset="1" stop-color="#2c3238"/></linearGradient> <linearGradient id="rgSteelD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4048"/><stop offset=".25" stop-color="#8a939c"/><stop offset=".55" stop-color="#1f2328"/><stop offset="1" stop-color="#0d0f12"/></linearGradient> <linearGradient id="rgCyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23282e"/><stop offset=".22" stop-color="#a9b1b9"/><stop offset=".42" stop-color="#4f575f"/><stop offset=".78" stop-color="#15181c"/><stop offset="1" stop-color="#262b31"/></linearGradient> <linearGradient id="rgWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2210"/><stop offset=".35" stop-color="#6e3519"/><stop offset=".65" stop-color="#3a1909"/><stop offset="1" stop-color="#1f0c04"/></linearGradient> <pattern id="rgCheck" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0H7M0 0V7" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></pattern> <radialGradient id="rgFlash" cx=".2" cy=".5" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffb02e"/><stop offset="1" stop-color="rgba(255,80,0,0)"/></radialGradient> </defs> <path d="M118 112 C104 140 92 178 86 214 C85 224 92 230 102 230 L138 230 C146 230 151 225 152 217 C156 186 166 152 182 126 Z" fill="url(#rgWood)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M120 124 C108 150 100 182 96 212 L140 214 C144 186 152 156 166 132 Z" fill="url(#rgCheck)" opacity=".9"/> <path d="M126 118 C114 146 104 178 99 206" stroke="rgba(255,200,150,.14)" stroke-width="2" fill="none"/> <circle cx="134" cy="170" r="5" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)"/> <path d="M100 74 L262 74 L270 82 L270 124 L190 124 C176 124 166 128 160 136 L150 150 L118 112 L104 92 Z" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M104 80 L96 58 C93 50 82 44 72 46 L74 54 C82 54 88 58 90 64 L98 88 Z" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M76 48 l4 7 M81 47 l4 7 M86 49 l3 7" stroke="rgba(0,0,0,.5)" stroke-width="1.5"/> <path d="M184 124 C176 160 192 178 218 178 C240 178 250 160 250 124" fill="none" stroke="url(#rgSteelD)" stroke-width="8" stroke-linecap="round"/> <path d="M184 124 C176 160 192 178 218 178 C240 178 250 160 250 124" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="1" opacity=".7"/> <path d="M210 124 C206 142 208 156 218 164 C214 150 216 136 224 124 Z" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="170" y="62" width="92" height="66" rx="12" fill="url(#rgCyl)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <clipPath id="rgCylClip"><rect x="172" y="64" width="88" height="62" rx="10"/></clipPath><g clip-path="url(#rgCylClip)"><g class="rg-flutes"><rect x="182" y="28" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="49" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="70" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="91" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/><rect x="182" y="112" width="68" height="9" rx="4.5" fill="#0b0d10" opacity=".8"/></g></g> <path d="M176 66 H256" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/> <path d="M150 62 L262 62 L270 70 L150 70 Z" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="262" y="66" width="158" height="30" rx="4" fill="url(#rgSteel)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="262" y="58" width="158" height="10" rx="3" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M266 72 H416" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/> <path d="M262 96 L392 96 C400 96 404 101 404 106 C404 111 400 116 392 116 L262 116 Z" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <path d="M266 100 H392" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/> <path d="M396 58 L404 44 L414 44 L416 58 Z" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <rect x="150" y="56" width="16" height="7" rx="2" fill="#15181c"/> <circle cx="120" cy="88" r="3.5" fill="#6b737c" stroke="rgba(0,0,0,.6)"/><circle cx="256" cy="118" r="3.5" fill="#6b737c" stroke="rgba(0,0,0,.6)"/> <rect x="418" y="64" width="8" height="34" rx="2" fill="url(#rgSteelD)" stroke="rgba(0,0,0,.6)" stroke-width="1"/> <ellipse cx="426" cy="81" rx="2.5" ry="7" fill="#050607"/> <path d="M280 86 H380" stroke="rgba(0,0,0,.25)" stroke-width="1"/> </svg>';
+const RR_WIN_VIDEO = '../../assets/win-videos/dance.mp4';
 const EV={miss:['استهداف فاشل','#fbbf24'],kill:['إقصاء','#f87171'],timeout:['انتهاء الوقت','#fb923c'],manual:['إقصاء يدوي','#f87171'],reduce:['تخفيض القلوب','#fb923c'],join:['انضمام','#60a5fa'],revive:['إرجاع','#34d399'],support:['رجوع بالدعم','#34d399']};
 const SEG=['#6d28d9','#312e81','#8b5cf6','#1e1b4b'];
 const ini=n=>[...(n||'')].find(c=>/[^\s_\d]/.test(c))||'';
@@ -603,28 +650,101 @@ const HP='M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6
 class Component extends DCLogic {
   reg = RR.createRegistry(PLAYERS);
   state = this.fresh();
-  fresh(){ const c=SETUP||{}, ch=[3,4,5,6].includes(+c.chambers)?+c.chambers:4;
-    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||30)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
+  fresh(){ const c=SETUP||{}, ch=[1,2,3,4,5,6].includes(+c.chambers)?+c.chambers:4;
+    const cfg={keyword:c.keyword||'',maxPlayers:Math.max(1,Math.min(200,+c.maxPlayers||100)),who:c.who||'الجميع',chambers:ch,bullets:Math.max(1,Math.min(+c.bullets||1,ch)),chooseSec:[20,25,30,40].includes(+c.chooseSec)?+c.chooseSec:30,realGun:!!c.realGun,onTimeout:c.onTimeout==='close'?'close':'eliminate'};
     const names=Array.isArray(ROSTER)?ROSTER:[];
     const players=names.map((n,i)=>({id:i+1,num:i+1,name:n,hearts:cfg.chambers,alive:true}));
     return {cfg,draft:{...cfg},players,order:players.map(p=>p.id),nextNum:players.length+1,log:[],
       rot:0,spinning:false,landedId:null,lastChooser:null,mode:'wheel',sIdx:null,sAnim:false,sDur:0,auto:false,idleAt:Date.now(),
       phase:null,chooser:null,target:null,left:0,clash:null,elim:null,winner:null,pts:null,
       eventsOpen:true,eventsOpenOut:false,gunOpen:false,
-      supOn:!!(c.supOn&&c.supType), supType:(c.supType&&c.supType.id)||null, supCount:Math.max(1,Math.min(10,+c.supCount||1)), supUsed:{}, supPick:false,setOpen:false,setOpenOut:false,tab:'settings',q:'',filter:'all',warn:null,joinOpen:false,
+      supOn:!!(c.supOn&&c.supType), supType:(c.supType&&c.supType.id)||null, supCount:Math.max(1,Math.min(10,+c.supCount||1)), supUsed:{}, supPick:false,setOpen:false,setOpenOut:false,tab:'settings',q:'',filter:'all',warn:null,autoJoin:(()=>{ try{ return localStorage.getItem('rr-autojoin')==='1'; }catch(e){ return false; } })(),joinPop:null,
       exitOpen:false,exitOpenOut:false,toast:null,hold:false,logo:false,scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}; }
 
   componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); addEventListener('resize',this.fit);
-    this.startMatch();
+    this.startMatch(); this.everIn=new Set(this.state.players.map(p=>p.name));
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(p=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(p.name)); }catch(e){} });
     this._iv=setInterval(()=>this.tick(),1000); this._av=setInterval(()=>{ if(this.canAuto()) this.spin(); },250);
-    RR.connect(); this.unsub=RR.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=RR.onGift(p=>this.onGift(p)); }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); clearInterval(this._iv); clearTimeout(this._rvt); clearInterval(this._av); this.clearT(); cancelAnimationFrame(this._raf); this.unsub?.(); this.unsubGift?.(); }
+    RR.connect(); this.unsub=RR.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.unsubGift=RR.onGift(p=>this.onGift(p)); this.unsubGiftStart=RR.onGiftStart(p=>this.onGift(p,true)); this.attachRemote(); }
+  componentWillUnmount(){ this._gridRO?.disconnect(); removeEventListener('resize',this.fit); clearInterval(this._iv); clearTimeout(this._rvt); clearInterval(this._av); clearTimeout(this._jp); this.clearT(); cancelAnimationFrame(this._raf); this.unsub?.(); this.unsubGift?.(); this.unsubGiftStart?.(); this.rc?.detach(); }
+  // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
+  // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + نافذة إعدادات المباراة)
+  attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
+    const WHO=['الجميع','المتابعين فقط'], CH=['1','2','3','4','5','6'], BU=['1','2','3','4','5','6'], CS=['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], OT=['يُقصى صاحب الدور','يُغلق الاختيار فقط'], LOOK=['الكلاسيكي','المسدس'], MODE=['عجلة','سكرول'], GN=GIFTS.map(g=>g.name);
+    const save=()=>{ try{ const c=RR.readJSON(RR.keys.setup,{})||{}, f=this.state.cfg; Object.assign(c,{keyword:f.keyword,maxPlayers:f.maxPlayers,who:f.who,chambers:String(f.chambers),bullets:String(f.bullets),chooseSec:String(f.chooseSec),onTimeout:f.onTimeout,realGun:!!f.realGun,
+      supOn:this.state.supOn,supType:GIFTS.find(g=>g.id===this.state.supType)||null,supCount:this.state.supCount}); RR.writeJSON(RR.keys.setup,c); }catch(e){} };
+    const setCfg=p=>{ this.setState(s=>({cfg:{...s.cfg,...p},draft:{...s.cfg,...p}}),save); };
+    const rows=[
+      {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'الكلمة المفتاحية للدخول'},
+      {section:'الدخول',key:'maxPlayers',rc:['الحد الأقصى'],type:'number',label:'الحد الأقصى لعدد اللاعبين',min:1,max:200,step:1},
+      {section:'الدخول',key:'who',rc:['المسموح'],type:'choice',label:'من المسموح له بالدخول؟',options:WHO},
+      {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'أي لاعب جديد يكتب كلمة الدخول يدخل مباشرة'},
+      {section:'المسدس',key:'chambers',rc:['الساقية'],type:'choice',label:'حجم ساقية الطلقات',options:CH,hint:'عدد غرف المسدس = عدد قلوب كل لاعب',note:'التخفيض يقصي اللي قلوبهم خلصت'},
+      {section:'المسدس',key:'bullets',rc:['الطلقات'],type:'choice',label:'عدد الطلقات المعبّأة',options:BU,hint:'نسبة الإصابة = الطلقات ÷ الغرف'},
+      {section:'المسدس',key:'realGun',rc:['شكل المواجهة','المسدس الحقيقي'],type:'choice',label:'شكل المواجهة',options:LOOK,hint:'الكلاسيكي أو مسدس موجّه على صورة الهدف'},
+      {section:'مرحلة الاختيار',key:'chooseSec',rc:['مدة الاختيار'],type:'choice',label:'مدة مرحلة الاختيار',options:CS,note:'من الدور الجاي'},
+      {section:'مرحلة الاختيار',key:'onTimeout',rc:['عند انتهاء الوقت'],type:'choice',label:'عند انتهاء وقت الاختيار',options:OT},
+      {section:'العجلة',key:'mode',rc:['شكل العجلة'],type:'choice',label:'شكل العجلة',options:MODE,note:'بين الأدوار'},
+      {section:'العجلة',key:'auto',rc:['اللف التلقائي'],type:'toggle',label:'اللف التلقائي',hint:'العجلة تلف لحالها بعد كل دور'},
+      {section:'الرجوع للعبة',key:'supOn',rc:['الرجوع بالدعم'],type:'toggle',label:'الرجوع عن طريق الدعم',hint:'المُقصى يرجع بقلوب كاملة إذا أرسل الدعم المحدد'},
+      {section:'الرجوع للعبة',key:'supType',rc:['هدية الرجوع'],type:'choice',label:'هدية الرجوع',options:GN,when:()=>this.state.supOn},
+      {section:'الرجوع للعبة',key:'supCount',rc:['عدد مرات الرجوع'],type:'number',label:'كم مرة يقدر يرجع',min:1,max:10,step:1,when:()=>this.state.supOn}
+    ];
+    const live=RC.matchSettings(rows,{
+      get:k=>{ const S=this.state, f=S.cfg; switch(k){ case 'keyword': return f.keyword; case 'maxPlayers': return f.maxPlayers; case 'who': return f.who==='المتابعين فقط'?1:0; case 'autoJoin': return !!S.autoJoin;
+        case 'chambers': return CH.indexOf(String(f.chambers)); case 'bullets': return BU.indexOf(String(f.bullets)); case 'chooseSec': return Math.max(0,CS.findIndex(x=>parseInt(x)===f.chooseSec)); case 'onTimeout': return f.onTimeout==='close'?1:0; case 'realGun': return f.realGun?1:0;
+        case 'mode': return S.mode==='reel'?1:0; case 'auto': return !!S.auto; case 'supOn': return !!S.supOn; case 'supType': { const i=GIFTS.findIndex(g=>g.id===S.supType); return i<0?null:i; } case 'supCount': return S.supCount; } },
+      set:(k,v)=>{ const S=this.state, f=S.cfg;
+        if(k==='keyword') setCfg({keyword:v}); else if(k==='maxPlayers') setCfg({maxPlayers:v}); else if(k==='who') setCfg({who:WHO[v]});
+        else if(k==='autoJoin') this.setAutoJoin(!!v);
+        else if(k==='chambers'||k==='bullets'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; const d={...f,[k]:+(k==='chambers'?CH:BU)[v]}; if(d.bullets>d.chambers) return 'عدد الطلقات لازم ما يزيد عن حجم الساقية';
+          this.setState({draft:d},()=>{ this.applySettings(); save(); }); }
+        else if(k==='chooseSec') setCfg({chooseSec:parseInt(CS[v])}); else if(k==='onTimeout') setCfg({onTimeout:v?'close':'eliminate'}); else if(k==='realGun') setCfg({realGun:!!v});
+        else if(k==='mode'){ if(this.busy()) return 'غيّرها بعد انتهاء الدور الحالي'; this.setState({mode:v?'reel':'wheel'}); }
+        else if(k==='auto') this.setState({auto:!!v,idleAt:Date.now()});
+        else if(k==='supOn'){ if(v&&!S.supType) return 'اختار هدية الرجوع أول'; this.setState({supOn:!!v},save); }
+        else if(k==='supType') this.setState({supType:GIFTS[v].id},save); else if(k==='supCount') this.setState({supCount:v},save); }
+    });
+    const find=(arg,list)=>{ const a=String(arg||'').trim(), n=RC.toInt(a), q=RR.norm(a); return list.find(p=>/^\d+$/.test(a)&&p.num===n)||list.find(p=>RR.norm(p.name)===q)||list.find(p=>RR.norm(p.name).indexOf(q)===0); };
+    this.rc=RC.attach({ game:'russian-roulette', page:'شاشة اللعب', connect:RR.connect, board:()=>this.boardState(),
+      status:()=>{ const S=this.state, ch=this.P(S.chooser); return S.phase==='win'?'🏆 فاز '+(S.winner&&S.winner.name||''):S.phase==='choose'?'🔫 '+(ch?ch.name:'')+' يختار':S.spinning?'العجلة تلف':'باقي '+this.alive().length+' لاعب'; },
+      commands:[
+        { names:['لف','ابدأ','ابدا'], label:'لف العجلة', tone:'primary', when:()=>!this.busy()&&this.state.phase!=='win',
+          run:()=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const err=RC.captureToast(this,()=>this.spin()); return err?{ok:false,msg:err}:'العجلة تلف'; } },
+        { names:['استهداف'], args:'<رقم اللاعب>', label:'استهداف لاعب (بدل صاحب الدور)', phone:false,
+          run:arg=>{ const S=this.state; if(S.phase!=='choose') return {ok:false,msg:'مو وقت الاختيار'}; const t=find(arg,this.alive().filter(p=>p.id!==S.chooser)); if(!t) return {ok:false,msg:'ما لقيت اللاعب'}; this.pickTarget(t.id); return 'استهدف '+t.name; } },
+        { names:['اقصاء صاحب الدور'], label:'إقصاء صاحب الدور', tone:'danger', confirm:'تقصي صاحب الدور؟', when:()=>this.state.phase==='choose',
+          run:()=>{ const ch=this.P(this.state.chooser); if(!ch) return {ok:false,msg:'ما فيه صاحب دور'}; this.eliminate(ch.id,{by:'المذيع',type:'manual',host:true,tag:'إقصاء يدوي'}); return 'انقصى '+ch.name; } },
+        { names:['اغلاق الاختيار'], label:'إغلاق الاختيار بدون إقصاء', when:()=>this.state.phase==='choose', run:()=>{ this.endTurn(); return 'انقفل الاختيار'; } },
+        { names:['خلط'], label:'🔀 خلط ترتيب العجلة', when:()=>!this.busy()&&this.state.phase!=='win', run:()=>{ this.renderVals().shuffle(); return 'انخلط الترتيب'; } },
+        { names:['اقصاء','طرد'], args:'<رقم أو اسم>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب؟', pick:()=>this.alive().map(p=>p.name), when:()=>this.state.phase!=='win',
+          run:arg=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const t=find(arg,this.alive()); if(!t) return {ok:false,msg:'ما لقيت اللاعب'}; this.manualKick(t.id); return 'انقصى '+t.name; } },
+        { names:['ارجاع'], args:'<رقم أو اسم>', label:'إرجاع لاعب مُقصى', pick:()=>this.state.players.filter(p=>!p.alive).map(p=>p.name), when:()=>this.state.phase!=='win'&&this.state.players.some(p=>!p.alive),
+          run:arg=>{ if(this.busy()) return {ok:false,msg:'انتظر انتهاء الدور الحالي'}; const t=find(arg,this.state.players.filter(p=>!p.alive)); if(!t) return {ok:false,msg:'ما لقيت اللاعب'}; this.revive(t.id); return 'رجع '+t.name; } },
+        { names:['اعادة','إعادة'], label:'إعادة بنفس اللاعبين', tone:'primary', when:()=>this.state.phase==='win', run:()=>{ this.replaySame(); return 'مباراة جديدة'; } },
+        { names:['جديدة','مباراة جديدة'], label:'مباراة جديدة (لاعبين جدد)', confirm:'ترجع للوبي؟', when:()=>this.state.phase==='win', run:()=>{ setTimeout(()=>this.renderVals().newMatch(),600); return 'رجوع للوبي'; } },
+        { names:['خروج'], label:'خروج', confirm:'ترجع لمكتبة الألعاب؟', run:()=>{ this.stopVid(); setTimeout(()=>{ location.href=RR.libraryUrl; },600); return 'خروج'; } }
+      ].concat(live) }); }
+  // شاشة المباراة بجوال المتحكم (js/agp-control-app.js ← BOARDS['roulette'])
+  boardState(){ const S=this.state, ch=this.P(S.chooser), tg=this.P(S.target), win=S.phase==='win';
+    let cover=null, main=null, extra='';
+    if(win){ cover={icon:'🏆',title:'فاز '+(S.winner&&S.winner.name||''),sub:'آخر لاعب باقي',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
+    else if(S.phase==='choose'&&ch) extra='🔫 '+ch.name+' يختار رقم لاعب يطلق عليه'+(tg?' — استهدف '+tg.name:'');
+    else if(!this.busy()) main={cmd:'لف',label:'لف العجلة',icon:'play'};
+    else if(S.spinning) main={cmd:'لف',label:'العجلة تلف…',disabled:true};
+    const H=p=>'❤'.repeat(Math.max(0,p.hearts))+'·'.repeat(Math.max(0,S.cfg.chambers-p.hearts));
+    return { kind:'roulette', phaseName:win?'انتهت':S.phase==='choose'?'🔫 الاختيار':S.spinning?'🎡 العجلة تلف':'باقي '+this.alive().length, chip:S.phase==='choose'||S.spinning?'live':win?'over':'',
+      timer:S.phase==='choose'?{left:S.left*1000,total:S.cfg.chooseSec*1000}:null,
+      players:S.players.map(p=>({n:p.name,badge:p.alive?H(p):'',out:!p.alive,busy:p.id===S.chooser||p.id===S.landedId?1:null,note:p.alive?'رقمه '+p.num+' · '+p.hearts+' قلوب':'مُقصى'})), strip:false,
+      events:(S.log||[]).slice(0,25).map(e=>({k:e.type==='revive'||e.type==='support'||e.type==='join'?'ok':e.type==='miss'?'info':'fail',t:[e.a,e.v,e.b,e.tail].filter(Boolean).join(' '),at:e.time})),
+      cover, main, exit:'خروج',
+      data:{ extra, landed:ch?ch.name:(this.P(S.landedId)||{}).name, pick:S.phase==='choose'?'استهداف':'', chooser:S.chooser,
+        live:this.alive().map(p=>({n:p.name,num:p.num,id:p.id,h:p.hearts})), out:S.players.filter(p=>!p.alive).map(p=>({n:p.name,num:p.num})), auto:!!S.auto } }; }
   // بداية المباراة الفعلية (للنقاط) + كل من شارك فيها
   startMatch(){ this.matchStartedAt=Date.now(); this.reported=false; this.participants=new Set(this.state.players.map(p=>p.name)); }
   // اللعب التلقائي: ينتظر ثانيتين بعد انتهاء الدور واختفاء كل النوافذ
-  canAuto(){ const s=this.state; return !s.hold&&s.auto&&!this.busy()&&!s.setOpen&&!s.exitOpen&&!s.joinOpen&&s.phase!=='win'&&Date.now()-s.idleAt>=2000; }
+  canAuto(){ const s=this.state; return !s.hold&&s.auto&&!this.busy()&&!s.setOpen&&!s.exitOpen&&s.phase!=='win'&&Date.now()-s.idleAt>=2000; }
   av(n){ const a=n?this.reg.avatar(n):null; return {av:a||'',op:a?1:0}; }
   later(fn,ms){ (this._to||(this._to=[])).push(setTimeout(fn,ms)); }
   clearT(){ (this._to||[]).forEach(clearTimeout); this._to=[]; clearTimeout(this._tt); }
@@ -635,20 +755,37 @@ class Component extends DCLogic {
   P(id){ return this.state.players.find(p=>p.id===id); }
   alive(s=this.state){ return s.players.filter(p=>p.alive); }
   wheelList(s=this.state){ return s.order.map(id=>s.players.find(p=>p.id===id)).filter(p=>p&&p.alive); }
+  // العجلة المعروضة: من بداية الدوران لين يخلص الدور تبقى بنفس اللاعبين اللي دارت عليهم (wheelIds) —
+  // اللي يرجع بالدعم أثناء الدور يصير حي فوراً (يقدر صاحب الدور يختاره) لكنه ينضاف للعجلة بعد الدور، فما تخترب الدورة.
+  wheelView(s=this.state){ const frozen=s.wheelIds&&(s.spinning||s.awaiting||s.landedId!=null||(s.phase&&s.phase!=='win'));
+    return frozen?s.wheelIds.map(id=>s.players.find(p=>p.id===id)).filter(p=>p&&p.alive):this.wheelList(s); }
   busy(s=this.state){ return s.spinning||!!s.phase||!!s.awaiting||!!s.warn||!!s.revOpen; }
   now(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
   addLog(e){ this.setState(s=>({log:[{...e,time:this.now()},...s.log]})); }
 
   onChat(u,text,follower){ const s=this.state;
-    if(s.phase==='choose'){ const ch=this.P(s.chooser); if(ch&&u===ch.name){ const d=RR.chatNumber(text); if(d){ const t=s.players.find(p=>p.alive&&p.num===d&&p.id!==s.chooser); if(t) this.pickTarget(t.id); } } return; }
-    if(s.joinOpen&&!s.joinOpenOut&&s.cfg.keyword&&norm(text)===norm(s.cfg.keyword)){ if(s.cfg.who==='المتابعين فقط'&&!follower) return; this.join(u); } }
-  openJoin=()=>{ this.setState({joinOpen:true,joinOpenOut:false,jList:[]}); };
-  join(u){ const s=this.state; if(!u||s.players.some(p=>p.name===u)) return; if(this.alive().length>=s.cfg.maxPlayers) return this.toastMsg('اكتمل العدد');
-    const p={id:Date.now()+Math.random(),num:s.nextNum,name:u,hearts:s.cfg.chambers,alive:true}; this.participants.add(u); try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(u)); }catch(e){}
-    this.setState(st=>({players:[...st.players,p],order:[...st.order,p.id],nextNum:st.nextNum+1,jList:st.joinOpen?[...(st.jList||[]),p.id]:st.jList})); this.addLog({type:'join',a:u,v:'انضم للعبة'}); this.toastMsg(`${u} انضم للعبة · رقم ${p.num}`); }
+    if(s.phase==='choose'){ const ch=this.P(s.chooser); if(ch&&u===ch.name){ const d=RR.chatNumber(text); if(d){ const t=s.players.find(p=>p.alive&&p.num===d&&p.id!==s.chooser); if(t) this.pickTarget(t.id); } return; } }
+    if(s.autoJoin&&s.phase!=='win'&&s.cfg.keyword&&norm(text)===norm(s.cfg.keyword)){ if(s.cfg.who==='المتابعين فقط'&&!follower) return; this.autoJoinPlayer(u); } }
+  // الدخول التلقائي: اللاعب الجديد يدخل المباراة مباشرة (نفس روليت الإقصاء). اللي دخل قبل — حتى لو انقصى — ما يدخل مرة ثانية.
+  // رقمه ينحجز فوراً ويطلع بتبويب «لاعب جديد»، وإضافته للعجلة تنتظر لين يخلص الدور الجاري (flushJoins من tick).
+  autoJoinPlayer(u){ const s=this.state; if(!u||this.everIn.has(u)||s.players.some(p=>p.name===u)) return;
+    const Q=this._ajQ||(this._ajQ=[]); if(this.alive().length+Q.length>=s.cfg.maxPlayers) return this.toastMsg('اكتمل العدد');
+    this.everIn.add(u); this._numCur=Math.max(this._numCur||0,s.nextNum); const num=this._numCur++; this.setState(st=>({nextNum:Math.max(st.nextNum,num+1)}));
+    try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(u)); window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(u)); }catch(e){}
+    Q.push({u,num}); this.showJoinPop(u,num); this.flushJoins(); }
+  flushJoins(){ const Q=this._ajQ; if(!Q||!Q.length||this.busy()||this.state.phase==='win') return; const add=Q.splice(0);
+    const ps=add.map(({u,num})=>{ this.participants.add(u); return {id:Date.now()+Math.random(),num,name:u,hearts:this.state.cfg.chambers,alive:true}; });
+    this.setState(st=>({players:[...st.players,...ps],order:[...st.order,...ps.map(p=>p.id)],nextNum:Math.max(st.nextNum,...ps.map(p=>p.num+1))}));
+    ps.forEach(p=>this.addLog({type:'join',a:p.name,v:'انضم للعبة'})); }
+  setAutoJoin(v){ this.setState({autoJoin:v}); try{ localStorage.setItem('rr-autojoin',v?'1':'0'); }catch(e){} this.tone(v?880:440,.12,'triangle'); }
+  toggleAutoJoin=()=>{ const v=!this.state.autoJoin; this.setAutoJoin(v); this.toastMsg(v?'الدخول التلقائي مفعّل — كلمة الدخول: '+(this.state.cfg.keyword||''):'الدخول التلقائي متوقف'); }
+  // تبويب «لاعب جديد» فوق: 3 ثواني لكل لاعب، والداخلين ورا بعض يطلعون بالدور
+  showJoinPop(n,num){ (this._popQ||(this._popQ=[])).push({n,num}); if(!this.state.joinPop) this.nextJoinPop(); }
+  nextJoinPop(){ const x=this._popQ.shift(); if(!x) return; this.tone(660,.1,'triangle',.08); clearTimeout(this._tt); this.setState({joinPop:x.n,joinPopNum:x.num,joinPopOut:false,toast:null});
+    this._jp=setTimeout(()=>{ this.setState({joinPopOut:true}); this._jp=setTimeout(()=>{ this.setState({joinPop:null,joinPopOut:false}); this.nextJoinPop(); },300); },3000); }
 
-  tick(){ const s=this.state; this.flushSup(); if(s.hold) return;
-    if(s.phase==='choose'){ const l=s.left-1; if(l<=0){ this.setState({left:0}); this.timeout(); } else { if(l<=5) this.tone(880,.06,'square',.05); this.setState({left:l}); } return; }
+  tick(){ const s=this.state; this.flushSup(); this.flushJoins(); if(s.hold) return;
+    if(s.phase==='choose'){ if(s.revOpen) return; const l=s.left-1; if(l<=0){ this.setState({left:0}); this.timeout(); } else { if(l<=5) this.tone(880,.06,'square',.05); this.setState({left:l}); } return; }
     if(this.canAuto()) this.spin(); }
 
   spin=()=>{ const s=this.state; if(this.busy()) return; const W=this.wheelList(); if(W.length<2) return this.toastMsg('تحتاج لاعبين حيين على الأقل');
@@ -657,14 +794,14 @@ class Component extends DCLogic {
   landed(p){ this.setState({spinning:false,landedId:p.id,awaiting:!this.state.hold}); if(this.state.hold) return; this.later(()=>this.openChoose(p.id),800); }
   spinWheel(W,t){ const s=this.state, N=W.length, a=360/N, j=(Math.random()-.5)*a*.6, desired=((360-(t*a+a/2+j))%360+360)%360;
     const from=s.rot, next=from-(from%360)+360*6+desired, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedId:null});
+    this.tone(520,.15,'triangle'); this.setState({rot:next,spinning:true,dur:D,landedId:null,wheelIds:W.map(p=>p.id)});
     const start=performance.now(), total=next-from; let last=Math.floor(from/a);
     const step=now=>{ const p=Math.min(1,(now-start)/D), ang=from+total*(1-Math.pow(1-p,3)), b=Math.floor(ang/a);
       if(b!==last){ last=b; this.tone(1500,.03,'square',.05); const pt=this._ptr; if(pt){ pt.style.transition='none'; pt.style.transform='translateX(-50%) rotate(-14deg)'; requestAnimationFrame(()=>{ pt.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; pt.style.transform='translateX(-50%) rotate(0deg)'; }); } }
       if(p<1) this._raf=requestAnimationFrame(step); else { this.tone(660,.14); setTimeout(()=>this.tone(990,.3),130); setTimeout(()=>this.landed(W[t]),450); } };
     this._raf=requestAnimationFrame(step); }
   spinReel(W,t){ const s=this.state, N=W.length; let cur=s.sIdx??2*N; if(cur>=6*N) cur=2*N+cur%N; const next=(Math.floor(cur/N)+6)*N+t, D=(this.props.spinSec??7)*1000;
-    this.tone(520,.15,'triangle'); this.setState({sIdx:cur,sAnim:false,spinning:true,landedId:null},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
+    this.tone(520,.15,'triangle'); this.setState({sIdx:cur,sAnim:false,spinning:true,landedId:null,wheelIds:W.map(p=>p.id)},()=>requestAnimationFrame(()=>requestAnimationFrame(()=>this.setState({sIdx:next,sAnim:true,sDur:D}))));
     const start=performance.now()+32; let last=cur;
     const nudge=el=>{ if(!el) return; el.style.transition='none'; el.style.transform='scale(.8)'; requestAnimationFrame(()=>{ el.style.transition='transform .2s cubic-bezier(.3,1.7,.5,1)'; el.style.transform='none'; }); };
     const step=now=>{ const p=Math.max(0,Math.min(1,(now-start)/D)), b=Math.round(cur+(next-cur)*(1-Math.pow(1-p,3)));
@@ -678,26 +815,32 @@ class Component extends DCLogic {
     [0,260,520,780,1040].forEach((d,i)=>this.later(()=>this.tone(1200-i*80,.04,'square',.06),d));
     if(s.hold) return; this.later(()=>this.resolve(),1300); }
   resolve(){ const s=this.state, t=this.P(s.target), sh=this.P(s.chooser); if(!t) return; const hit=s.clash.sure||Math.random()<s.cfg.bullets/s.cfg.chambers;
-    if(hit){ this.boom(); this.setState({clash:{...s.clash,stage:'hit'}}); this.later(()=>this.eliminate(t.id,{by:sh?sh.name:'',type:'kill'}),1000); }
+    const gm=!!s.cfg.realGun, outFx=()=>this.setState(st=>st.clash?{clash:{...st.clash,out:true}}:null);
+    if(hit){ this.boom(); this.setState({clash:{...s.clash,stage:'hit'}}); if(gm){ this.later(outFx,1750); this.later(()=>this.eliminate(t.id,{by:sh?sh.name:'',type:'kill'}),2350); } else this.later(()=>this.eliminate(t.id,{by:sh?sh.name:'',type:'kill'}),1000); }
     else { this.tone(2400,.03,'square',.15); setTimeout(()=>this.tone(1800,.04,'square',.1),60);
       this.setState(st=>({clash:{...st.clash,stage:'miss',lost:t.hearts-1},players:st.players.map(p=>p.id===t.id?{...p,hearts:p.hearts-1}:p)}));
-      this.addLog({type:'miss',a:sh?sh.name:'',v:'استهدف',b:t.name,tail:'— لم ينجح'}); if(!s.hold) this.later(()=>this.endTurn(),1400); } }
+      this.addLog({type:'miss',a:sh?sh.name:'',v:'استهدف',b:t.name,tail:'— لم ينجح'}); if(!s.hold){ if(gm){ this.later(outFx,1450); this.later(()=>this.endTurn(),2050); } else this.later(()=>this.endTurn(),1400); } } }
   eliminate(id,{by,type,host,tag}){ const t=this.P(id); if(!t) return;
-    this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:false,hearts:0}:p),phase:'elim',clash:null,elim:{byName:by,host:!!host,tag:tag||'أقصى',tgName:t.name}}));
+    // سبب الطلعة لبطاقة الإقصاء: kill (أقصى أحد) · self (أصاب نفسه) · timeout (انتهى وقته) — الإقصاء اليدوي بدون بطاقة
+    const reason=type==='timeout'?'timeout':type==='kill'&&!host&&by?(by===t.name?'self':'kill'):null;
+    this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:false,hearts:0}:p),phase:'elim',clash:null,elim:{byName:by,host:!!host,tag:tag||'أقصى',tgName:t.name,reason}}));
     if(type==='kill') this.addLog({type:'kill',a:by,v:'أقصى',b:t.name}); else if(type==='manual') this.addLog({type:'manual',a:'المذيع',v:'أقصى',b:t.name}); else if(type==='timeout') this.addLog({type:'timeout',a:t.name,v:'أُقصي لانتهاء وقت الاختيار'});
-    // المُقصي يملك بطاقة إقصاء لها صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
-    const actor=type==='kill'&&!host&&by?this.reg.player(by):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
+    // صاحب البطاقة (المُقصي، أو اللي طلع بنفسه/بالوقت) يملك صوت خاص → صوت البطاقة بدل نغمة الإقصاء العادية
+    const actor=reason==='kill'?this.reg.player(by):reason?this.reg.player(t.name):null, EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(this.props.sound!==false&&actor&&RR.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.tone(196,.5,'sawtooth',.08); if(this.state.hold) return;
-    this.later(()=>{ if(this.alive().length<=1) this.win(); else this.endTurn(); },3000); }
-  endTurn(){ this.setState({awaiting:false,phase:null,chooser:null,target:null,clash:null,elim:null,landedId:null,idleAt:Date.now()}); }
+    // النافذة 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
+    // هدية الدعم اللي وصلت أثناء نافذة الإقصاء تنطبق قبل حسم الفوز — وإلا آخر لاعبين: يطلع الفوز ويضيع الرجوع
+    this.later(()=>{ const s2=this.state, back=[...(this._supQ||[])].filter(i=>{ const p=this.P(i); return p&&!p.alive&&s2.supOn&&(s2.supUsed[i]||0)<s2.supCount; });
+      if(this._supQ) this._supQ.clear(); if(this.alive().length+back.length<=1) return this.win(); this.endTurn(); back.forEach(i=>this.supRevive(i)); },(actor&&RR.hasElimCard(actor)&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
+  endTurn(){ this.setState({awaiting:false,phase:null,chooser:null,target:null,clash:null,elim:null,landedId:null,idleAt:Date.now()},()=>{ this.flushSup(); this.flushJoins(); }); }
   timeout(){ const s=this.state, ch=this.P(s.chooser); if(!ch) return this.endTurn();
     if(s.cfg.onTimeout==='eliminate') this.eliminate(ch.id,{by:'المذيع',type:'timeout',host:true,tag:'انتهى الوقت'});
     else { this.toastMsg('انتهى الوقت — تم إغلاق الاختيار'); this.endTurn(); } }
   win(){ if(this.state.phase==='win') return; const a=this.alive(), w=a.length?a[0]:null; this.clearT(); cancelAnimationFrame(this._raf);
-    this.setState({phase:'win',winner:w?w.id:null,auto:false,toast:null,spinning:false,awaiting:false,chooser:null,target:null,clash:null,elim:null,warn:null,joinOpen:false,winRun:(this.state.winRun||0)+1,pts:w?'pending':null}); [523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>this.tone(f,i===2?.5:.22,'sine',.16),i*160));
+    this.setState({phase:'win',winner:w?w.id:null,auto:false,toast:null,spinning:false,awaiting:false,chooser:null,target:null,clash:null,elim:null,warn:null,winRun:(this.state.winRun||0)+1,pts:w?'pending':null}); [523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>this.tone(f,i===2?.5:.22,'sine',.16),i*160));
     if(w) this.reportPoints(w.name); }
   // بطاقة الإقصاء (js/agp-elim-card.js) — تحل محل نافذة الإقصاء العادية لو المُقصي يملك بطاقة مفعّلة
-  elimCardView(e){ const actor=e&&!e.host&&e.byName?this.reg.player(e.byName):null, el=actor&&RR.hasElimCard(actor)?RR.elimCard(actor,this.reg.player(e.tgName),'ec'+e.tgName):null; return { elCard:!!el, elStd:!el, elCardEl:el }; }
+  elimCardView(e){ const r=e&&e.reason, actor=r==='kill'?this.reg.player(e.byName):r?this.reg.player(e.tgName):null, el=actor&&RR.hasElimCard(actor)?RR.elimCard(actor,this.reg.player(e.tgName),'ec'+e.tgName,r):null; return { elCard:!!el, elStd:!el, elCardEl:el }; }
   // بطاقة الفوز (js/agp-win-card.js) — تحل محل بطاقة الفائز العادية لو الفائز يملك بطاقة مفعّلة
   winCardView(w){ const el=w?RR.winCard(this.reg.player(w.name),this.winCardLines(w),'wc'+(this.state.winRun||0),284):null; return { winCardOn:!!el, winStd:!el, winCardEl:el }; }
   winCardLines(w){ const n=this.participants?this.participants.size:this.state.players.length;
@@ -718,10 +861,17 @@ class Component extends DCLogic {
     setTimeout(()=>{ if(this.alive().length<=1){ this.shut('setOpen'); this.win(); } },0); }
   // الرجوع عن طريق الدعم (نفس روليت الإقصاء): اللاعب المُقصى يرسل الهدية المحددة ← يرجع بقلوب كاملة،
   // بحد أقصى supCount مرة لكل لاعب. لو فيه دور جارٍ (دوران/اختيار/اشتباك) ينتظر لين يخلص الدور.
-  onGift(p){ const s=this.state; if(!s.supOn||!s.supType||s.phase==='win') return; if(!RR.giftMatches(s.supType,p.giftName,p.giftValue)) return;
-    const n=this.reg.nameFor(p), pl=s.players.find(x=>x.name===n); if(!pl||pl.alive||(s.supUsed[pl.id]||0)>=s.supCount) return;
+  // early=true: أول ضغطة من هدية متسلسلة (stream:giftStart) — توصل فوراً بدل ما ننتظر لين يخلص التسلسل.
+  // لو رجع اللاعب منها، حدث نهاية نفس التسلسل ما يرجعه مرة ثانية (_early).
+  onGift(p,early){ const s=this.state; if(!s.supOn||!s.supType||s.phase==='win') return; if(!RR.giftMatches(s.supType,p.giftName,p.giftValue)) return;
+    const n=this.reg.nameFor(p), E=this._early||(this._early={});
+    if(!early&&E[n]){ const t0=E[n]; delete E[n]; if(Date.now()-t0<60000) return; }
+    const pl=s.players.find(x=>x.name===n); if(!pl||pl.alive||(s.supUsed[pl.id]||0)>=s.supCount) return;
+    if(early) E[n]=Date.now();
     (this._supQ||(this._supQ=new Set())).add(pl.id); this.flushSup(); }
-  flushSup(){ if(!this._supQ||!this._supQ.size||this.busy()||this.state.phase==='win') return; const ids=[...this._supQ]; this._supQ.clear(); ids.forEach(id=>this.supRevive(id)); }
+  // الرجوع بالدعم ينطبق فوراً بأي وقت (دوران، اختيار، طلقة، نافذة الإقصاء) — ما ينتظر الدور يخلص.
+  // فلو انقصى آخر خصم واللاعب راجع قبلها بثواني، يكون حي وقت حسم الفوز فتكمل المباراة.
+  flushSup(){ const ph=this.state.phase; if(!this._supQ||!this._supQ.size||ph==='win') return; const ids=[...this._supQ]; this._supQ.clear(); ids.forEach(id=>this.supRevive(id)); }
   supRevive(id){ const s=this.state, t=this.P(id); if(!t||t.alive||!s.supOn||(s.supUsed[id]||0)>=s.supCount) return; this.participants.add(t.name);
     this.setState(st=>({players:st.players.map(p=>p.id===id?{...p,alive:true,hearts:st.cfg.chambers}:p),supUsed:{...st.supUsed,[id]:(st.supUsed[id]||0)+1},idleAt:Date.now()}));
     const g=GIFTS.find(x=>x.id===s.supType); this.addLog({type:'support',a:t.name,v:'رجع للعبة عن طريق الدعم',tail:g?'('+g.name+')':''}); this.showRevive(t.name,'support'); }
@@ -738,6 +888,19 @@ class Component extends DCLogic {
     setTimeout(()=>{ if(this.alive().length<=1&&!this.busy()){ this.shut('setOpen'); this.win(); } },0); }
   replaySame=()=>{ this.stopVid(); this.clearT(); this.setState(st=>({players:st.players.map(p=>({...p,alive:true,hearts:st.cfg.chambers})),log:[],supUsed:{},phase:null,winner:null,pts:null,chooser:null,target:null,clash:null,elim:null,landedId:null,lastChooser:null,awaiting:false,idleAt:Date.now(),hold:false}),()=>this.startMatch()); };
 
+  // مساحة شبكة الأهداف (تتحدث مع تغيّر الحجم) — منها يُحسب مقاس البطاقة
+  gridRef=el=>{ if(el===this._grid) return; this._gridRO?.disconnect(); this._grid=el; if(!el) return;
+    const m=()=>{ const cs=getComputedStyle(el), W=Math.floor(el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)), H=Math.floor(el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));
+      if(W!==this.state.gW||H!==this.state.gH) this.setState({gW:W,gH:H}); };
+    m(); if(window.ResizeObserver){ this._gridRO=new ResizeObserver(m); this._gridRO.observe(el); } };
+  // مقاس مرن (نفس روليت الإقصاء): أكبر بطاقة يبان معها كل اللاعبين بدون سكرول، بين DMIN وDMAX.
+  // المقاسات بوحدات المسرح (1920×1080) لأن الشاشة داخل المسرح المكبَّر/المصغَّر.
+  resFit(n){ const W=this.state.gW||0, H=this.state.gH||0, CW=1.3, CH=1.8, DMAX=340, DMIN=78;
+    if(!n||W<=0||H<=0) return { gD:DMIN, gCw:Math.round(DMIN*CW), gCols:1 };
+    let bd=0, bc=1; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), d=Math.min(W/(c*CW),H/(r*CH-.14)); if(d>bd){bd=d;bc=c;} }
+    const d=Math.max(DMIN,Math.min(DMAX,Math.floor(bd))); let c=bc;
+    if(d===DMAX||d===DMIN){ c=Math.max(1,Math.min(n,Math.floor(W/(d*CW)))); c=Math.ceil(n/Math.ceil(n/c)); }
+    return { gD:d, gCw:Math.min(d*2,Math.max(Math.round(d*CW),Math.floor(W/c))), gCols:c }; }
   hearts(n,max,lostIdx){ return Array.from({length:max},(_,i)=>({fill:i<n?'#f43f5e':'transparent',stroke:i<n?'#f43f5e':'rgba(255,255,255,.28)',an:i===lostIdx?'heartBreak .6s cubic-bezier(.2,1.4,.4,1)':'none'})); }
   buildFx(){ if(this._fx) return this._fx; const h=React.createElement, rnd=(a,b)=>a+Math.random()*(b-a);
     const glow=(k,css)=>h('div',{key:k,style:{position:'absolute',borderRadius:'50%',filter:'blur(40px)',...css}});
@@ -745,21 +908,46 @@ class Component extends DCLogic {
     const stars=Array.from({length:90},(_,i)=>h('span',{key:'s'+i,style:{position:'absolute',left:rnd(0,100)+'%',top:rnd(0,100)+'%',width:i%9?1.5:3,height:i%9?1.5:3,borderRadius:'50%',background:`rgba(255,255,255,${rnd(.12,.35).toFixed(2)})`}}));
     const sq=[[88,14,14,1],[73,82,18,0],[16,66,10,1],[42,8,12,0]].map(([x,y,s,fill],i)=>h('span',{key:'q'+i,style:{position:'absolute',left:x+'%',top:y+'%',width:s,height:s,background:fill?'rgba(139,92,246,.45)':'transparent',border:fill?'none':'1.5px solid rgba(139,92,246,.35)'}}));
     return this._fx=h('div',{key:'fx','aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}},[...glows,...stars,...sq]); }
+  // المسدس الحقيقي بالمواجهة: يلف حول محور الماسورة لين تصير الفوهة على مركز صورة الهدف ([data-rr-target])
+  // تأثيرات نمط المسدس الحقيقي: دخول/خروج كل العناصر، اهتزاز الشاشة ووميضها، وموجات حول صورة الهدف
+  gunFxView(s){ const c=s.cfg, cl=s.clash; if(!c.realGun||!cl) return {clashAn:'fade .2s ease', scrFx:null, tgFx:null, tgWrapAn:'none', subAn:'none'};
+    const h=React.createElement, st=cl.stage, out=!!cl.out, k='gx'+cl.run+st, ring=(i,col,w,d)=>h('span',{key:k+'w'+i,style:{position:'absolute',left:'50%',top:'50%',width:200,height:200,borderRadius:'50%',boxSizing:'border-box',border:w+'px solid '+col,boxShadow:'0 0 30px '+col,animation:`rgWave ${d}s cubic-bezier(.15,.7,.3,1) ${i*.14}s both`,pointerEvents:'none'}});
+    const scr=st==='hit'?'radial-gradient(ellipse at 24% 38%, rgba(255,235,200,.35), rgba(239,68,68,.35) 30%, rgba(127,29,29,.55) 75%)':st==='miss'?'radial-gradient(ellipse at 24% 38%, rgba(209,250,229,.22), rgba(16,185,129,.22) 35%, rgba(6,78,59,.3) 80%)':null;
+    const reticle=h('span',{key:'ret'+cl.run,style:{position:'absolute',left:'50%',top:'50%',width:262,height:262,pointerEvents:'none',animation:st==='aim'&&!out?'rgReticleIn .55s cubic-bezier(.2,1,.3,1) both':'rgReticleOut .35s ease forwards'}},
+      h('span',{style:{position:'absolute',inset:0,borderRadius:'50%',border:'2px dashed rgba(248,113,113,.7)',animation:'rgSpinSlow 5s linear infinite'}}),
+      ...[0,90,180,270].map(r=>h('span',{key:r,style:{position:'absolute',left:'50%',top:-10,width:3,height:22,marginLeft:-1.5,borderRadius:2,background:'#fca5a5',boxShadow:'0 0 10px rgba(248,113,113,.9)',transformOrigin:'50% 141px',transform:`rotate(${r}deg)`}})));
+    return {
+      clashAn:out?'rgOverlayOut .55s ease .05s both':st==='hit'?'rgShake .6s cubic-bezier(.36,.07,.19,.97) both':'rgOverlayIn .35s ease both',
+      scrFx:scr?h('div',{key:k+'scr',style:{position:'absolute',inset:0,pointerEvents:'none',background:scr,animation:`rgScr ${st==='hit'?1:1.3}s ease-out both`}}):null,
+      tgFx:[reticle, ...(st==='hit'?[ring(0,'rgba(255,214,170,.95)',6,.8),ring(1,'rgba(239,68,68,.9)',5,.9),ring(2,'rgba(185,28,28,.8)',4,1)]:st==='miss'?[ring(0,'rgba(236,253,245,.85)',5,.9),ring(1,'rgba(52,211,153,.85)',4,1.05)]:[])],
+      tgWrapAn:out?'rgTgOut .5s cubic-bezier(.5,0,.75,0) forwards':'rgTgIn .6s cubic-bezier(.2,1.3,.4,1) .1s both',
+      subAn:'rgSubIn .5s ease .3s both' }; }
+  aimGun(el){ if(!el||el._aimed) return; el._aimed=true; requestAnimationFrame(()=>{ const t=document.querySelector('[data-rr-target]'); if(!t||!el.isConnected){ el._aimed=false; return; }
+    const an=el.style.animation; el.style.animation='none'; const g=el.getBoundingClientRect(); el.style.animation=an; const r=t.getBoundingClientRect(), px=g.left+g.width*.8, py=g.top+g.height*.3375, tx=r.left+r.width/2, ty=r.top+r.height/2;
+    let a=Math.atan2(ty-py,tx-px)*180/Math.PI-180; if(a<-180) a+=360; el.style.setProperty('--aim',Math.max(-35,Math.min(35,a)).toFixed(2)+'deg'); }); }
+  realGun(cl){ const h=React.createElement, st=cl.stage, k='rg'+cl.run+st;
+    const an=cl.out?'rgGunOut .5s cubic-bezier(.5,0,.75,0) forwards':st==='hit'?'rgRecoil .9s cubic-bezier(.2,.9,.3,1) both':st==='miss'?'rgTwitch .35s ease both':'rgIn .45s cubic-bezier(.2,1,.3,1) both, rgSway 1.6s ease-in-out .45s infinite';
+    const at={position:'absolute',left:0,top:'33.75%',pointerEvents:'none',borderRadius:'50%'};
+    return h('div',{key:'rgw'+cl.run,ref:el=>this.aimGun(el),'aria-hidden':true,className:st==='aim'?'rg-spin':'',style:{position:'relative',width:900,height:491,transformOrigin:'80% 33.75%',animation:an,filter:'drop-shadow(0 34px 38px rgba(0,0,0,.75)) drop-shadow(0 0 1px rgba(255,255,255,.18))'}},
+      h('div',{key:'svg',style:{width:'100%',height:'100%'},dangerouslySetInnerHTML:{__html:RR_GUN_SVG}}),
+      st==='hit'?h('span',{key:k+'f',style:{...at,width:380,height:260,background:'radial-gradient(circle at 60% 50%, #fff 0%, #fff3b0 16%, #ffb02e 38%, rgba(255,80,0,0) 70%)',animation:'rgFlash .45s ease-out both',mixBlendMode:'screen'}}):null,
+      st==='hit'?h('span',{key:k+'t',style:{position:'absolute',right:'100%',top:'33.75%',width:200,height:6,borderRadius:3,transformOrigin:'100% 50%',background:'linear-gradient(270deg,#fff,#ffd27a 30%,rgba(255,120,40,0))',boxShadow:'0 0 18px rgba(255,170,80,.9)',animation:'rgTracer .35s ease-out both',pointerEvents:'none'}}):null,
+      st==='hit'?h('span',{key:k+'s',style:{...at,width:90,height:90,background:'radial-gradient(circle, rgba(220,220,230,.55), rgba(160,160,170,0) 70%)',animation:'rgSmoke 1.4s ease-out .15s both'}}):null); }
   cylinder(size,run,spinning){ const h=React.createElement, s=this.state, N=s.cfg.chambers, B=s.cfg.bullets, r=size*.3, c=size*.24;
     return h('div',{key:'cy'+run,'aria-hidden':true,style:{position:'relative',width:size,height:size,borderRadius:'50%',background:'conic-gradient(from 200deg,#9ca3af,#374151 20%,#111827 40%,#6b7280 55%,#e5e7eb 62%,#374151 75%,#111827 90%,#9ca3af)',boxShadow:'0 20px 50px rgba(0,0,0,.6), inset 0 0 0 6px rgba(0,0,0,.35)',animation:spinning?'cylSpin 1.3s cubic-bezier(.2,.7,.3,1) both':'none'}},
       [...Array.from({length:N},(_,i)=>{ const ang=(i/N)*Math.PI*2-Math.PI/2; return h('span',{key:i,style:{position:'absolute',left:size/2+r*Math.cos(ang)-c/2,top:size/2+r*Math.sin(ang)-c/2,width:c,height:c,borderRadius:'50%',boxSizing:'border-box',border:'3px solid #0b0b10',background:i<B?'radial-gradient(circle at 35% 30%,#fde68a,#b45309 70%)':'radial-gradient(circle,#000 40%,#1f2937)'}}); }),
        h('span',{key:'pin',style:{position:'absolute',left:'50%',top:'50%',width:size*.16,height:size*.16,margin:`-${size*.08}px 0 0 -${size*.08}px`,borderRadius:'50%',background:'radial-gradient(circle at 35% 30%,#e5e7eb,#4b5563)'}})]); }
 
-  renderVals(){ const s=this.state, c=s.cfg, W=this.wheelList(), N=Math.max(W.length,1), a=360/N, busy=this.busy();
+  renderVals(){ const s=this.state, c=s.cfg, W=this.wheelView(), N=Math.max(W.length,1), a=360/N, busy=this.busy();
     const li=s.landedId!=null?W.findIndex(p=>p.id===s.landedId):-1;
     const ch=this.P(s.chooser), tg=this.P(s.target), win=this.P(s.winner);
     const evRow=e=>{ const [label,col]=EV[e.type]||EV.kill; return {...e,label,c:col,bg:col+'0d',bd:col+'26',a:e.a||'',v:e.v||'',b:e.b||'',tail:e.tail||''}; };
     const tabBtn=(on,label,pick)=>({label,pick,bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5'});
     const d=s.draft, setD=(k,v)=>this.setState(st=>({draft:{...st.draft,[k]:v}}));
-    const seg=(k,opts)=>opts.map(([v,l])=>({label:l,pick:()=>setD(k,v),bg:d[k]===v?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:d[k]===v?'#fff':'#a8a3b5'}));
-    const row=(o)=>({hint:null,isText:false,isNum:false,isSeg:false,isToggle:false,...o});
+    const seg=(k,opts)=>opts.map(([v,l])=>({label:l,mw:opts.length>4?'30px':'44px',px:opts.length>4?'4px':'12px',pick:()=>setD(k,v),bg:d[k]===v?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:d[k]===v?'#fff':'#a8a3b5'}));
+    const row=(o)=>({hint:null,isText:false,isNum:false,isSeg:false,isToggle:false,isLook:false,...o});
     const q=norm(s.q), list=s.players.filter(p=>(s.filter==='all'||(s.filter==='alive'?p.alive:!p.alive))&&(!q||norm(p.name).includes(q))).sort((x,y)=>x.num-y.num);
-    const h=React.createElement, vid=s.phase==='win'&&win?this.reg.winVideo(win.name):null;
+    const h=React.createElement, vid=s.phase==='win'&&win?(this.reg.winVideo(win.name)||RR_WIN_VIDEO):null;
     // فيديو الفوز: يحاول التشغيل بالصوت، ولو منعه المتصفح يكمل بدون صوت · يتوقف عند الضغط على أي زر
     const winVideoEl=vid?h('video',{key:'wv'+(s.winRun||0),src:vid,autoPlay:true,loop:true,playsInline:true,
       ref:el=>{ this._wv=el; if(!el||el._armed) return; el._armed=true; el.muted=false; const pl=el.play(); if(pl&&pl.catch) pl.catch(()=>{ el.muted=true; el.play().catch(()=>{}); }); },
@@ -799,15 +987,21 @@ class Component extends DCLogic {
       hitPct:Math.round(c.bullets/c.chambers*100)+'%', gunTxt:`${c.bullets} ${c.bullets===1?'طلقة':'طلقات'} · ${c.chambers} غرف`,
       chooseOpen:s.phase==='choose'&&!!ch, chName:ch?ch.name:'', chIni:ini(ch&&ch.name), chAv:A(ch&&ch.name).av, chOp:A(ch&&ch.name).op, chNum:ch?ch.num:'', chHearts:ch?this.hearts(ch.hearts,c.chambers):[],
       left:s.left, cdOff:(452.4*(1-s.left/c.chooseSec)).toFixed(1), cdCol:s.left<=5?'#f87171':'#a78bfa', cdAn:s.left<=5?'warnPulse 1s ease-in-out infinite':'none', timeTxt:'00:'+String(s.left).padStart(2,'0'), timePct:(s.left/c.chooseSec*100).toFixed(1), candCount:Math.max(0,W.length-1),
-      cands:W.filter(p=>p.id!==s.chooser).sort((x,y)=>x.num-y.num).map(p=>({num:p.num,name:p.name,ini:ini(p.name),...A(p.name),hearts:this.hearts(p.hearts,c.chambers),pick:()=>this.pickTarget(p.id)})),
+      cands:W.filter(p=>p.id!==s.chooser).sort((x,y)=>x.num-y.num).map(p=>({num:p.num,name:p.name,ini:ini(p.name),...A(p.name),hearts:this.hearts(p.hearts,c.chambers),pick:()=>this.pickTarget(p.id)})), ...this.resFit(Math.max(0,W.length-1)), gridRef:this.gridRef,
       kickChooser:()=>ch&&this.eliminate(ch.id,{by:'المذيع',type:'manual',host:true,tag:'إقصاء يدوي'}), resume:()=>this.endTurn(),
       clashOpen:s.phase==='clash'&&!!tg, shName:ch?ch.name:'', shIni:ini(ch&&ch.name), shAv:A(ch&&ch.name).av, shOp:A(ch&&ch.name).op, tgName:tg?tg.name:'', tgIni:ini(tg&&tg.name), tgAv:A(tg&&tg.name).av, tgOp:A(tg&&tg.name).op,
       clashHit:!!(s.clash&&s.clash.stage==='hit'), clashMiss:!!(s.clash&&s.clash.stage==='miss'),
       clashTitle:!s.clash?'':s.clash.stage==='hit'?'إصابة!':s.clash.stage==='miss'?'لم ينجح الاستهداف':'…',
       clashTitleC:!s.clash||s.clash.stage==='aim'?'#f4f2f8':s.clash.stage==='hit'?'#f87171':'#e5e7eb', clashTitleG:s.clash&&s.clash.stage==='hit'?'rgba(239,68,68,.6)':'rgba(255,255,255,.2)',
       clashGlow:s.clash&&s.clash.stage==='hit'?'rgba(127,29,29,.55)':s.clash&&s.clash.stage==='miss'?'rgba(255,255,255,.08)':'rgba(76,29,149,.35)',
-      cylEl:this.cylinder(170,s.clash?s.clash.run:0,!!(s.clash&&s.clash.stage==='aim')),
-      tgtAn:s.clash&&s.clash.stage==='hit'?'hitFlash 1s ease forwards':s.clash&&s.clash.stage==='miss'?'missFlash .6s ease':'none',
+      cylEl:c.realGun?null:this.cylinder(170,s.clash?s.clash.run:0,!!(s.clash&&s.clash.stage==='aim')),
+      clashCols:c.realGun?'900px 420px':'420px 260px 420px', showShooter:!c.realGun, gunEl:c.realGun&&s.clash?this.realGun(s.clash):null,
+      tgUp:c.realGun?'-90px':'0px', gunMode:!!c.realGun, ...this.gunFxView(s),
+      clashBg:c.realGun?(()=>{ const st=s.clash&&s.clash.stage, tint=st==='hit'?'rgba(220,38,38,.16)':st==='miss'?'rgba(16,185,129,.10)':'rgba(239,68,68,.07)'; return `radial-gradient(ellipse 34% 46% at 24% 40%, ${tint}, transparent 70%), radial-gradient(ellipse 60% 55% at 62% 52%, rgba(120,120,140,.07), transparent 70%), radial-gradient(ellipse at 50% 50%, rgba(14,11,20,.95), rgba(3,2,5,.99) 75%)`; })():`radial-gradient(ellipse at 50% 55%, ${s.clash&&s.clash.stage==='hit'?'rgba(127,29,29,.55)':s.clash&&s.clash.stage==='miss'?'rgba(255,255,255,.08)':'rgba(76,29,149,.35)'}, rgba(5,4,10,.92) 60%)`,
+      clashBlur:c.realGun?'22px':'12px',
+      tgBd:c.realGun?'3px solid #f87171':'6px solid #f87171', tgSh:c.realGun?'0 0 40px rgba(239,68,68,.3)':'0 0 0 10px rgba(248,113,113,.12), 0 0 60px rgba(239,68,68,.4)', tgOl:c.realGun?'1px solid rgba(255,255,255,.12)':'none',
+      tgNameF:c.realGun?"600 34px 'IBM Plex Sans Arabic'":"700 40px 'IBM Plex Sans Arabic'", tgNameLs:'normal', tgNameAn:c.realGun&&s.clash&&s.clash.stage==='hit'?'rgNameOut .8s cubic-bezier(.4,0,.2,1) .8s forwards':'none', tgNameMt:c.realGun?'14px':'0px',
+      subF:c.realGun?"500 17px 'IBM Plex Sans Arabic'":"600 22px 'IBM Plex Sans Arabic'", subLs:'normal', subC:c.realGun?'rgba(200,196,212,.55)':'#a8a3b5', tgtAn:c.realGun&&s.clash?(s.clash.stage==='hit'?'rgHitRing 1s ease forwards, rgVanish .9s cubic-bezier(.4,0,.2,1) .7s forwards':s.clash.stage==='miss'?'rgMissRing 1.1s ease forwards':'rgLock 1s ease-in-out infinite'):s.clash&&s.clash.stage==='hit'?'hitFlash 1s ease forwards':s.clash&&s.clash.stage==='miss'?'missFlash .6s ease':'none',
       tgHearts:tg?this.hearts(tg.hearts,c.chambers,s.clash&&s.clash.stage==='miss'?s.clash.lost:-1):[],
       clashSub:!s.clash?'':s.clash.sure?'باقي له قلب واحد — الطلقة مضمونة':s.clash.stage==='miss'?`${tg?tg.name:''} خسر قلب واحد ونجا`:`نسبة الإصابة ${Math.round(c.bullets/c.chambers*100)}%`,
       elimOpen:s.phase==='elim'&&!!s.elim, ...this.elimCardView(s.elim), elTitle:s.elim?`${s.elim.byName} أقصى ${s.elim.tgName}!`:'', elByName:s.elim?s.elim.byName:'', elByIni:s.elim&&!s.elim.host?ini(s.elim.byName):'', elByHost:!!(s.elim&&s.elim.host), elByTag:s.elim?s.elim.tag:'', elTgName:s.elim?s.elim.tgName:'', elTgIni:ini(s.elim&&s.elim.tgName), elByAv:s.elim&&!s.elim.host?A(s.elim.byName).av:'', elByOp:s.elim&&!s.elim.host?A(s.elim.byName).op:0, elTgAv:A(s.elim&&s.elim.tgName).av, elTgOp:A(s.elim&&s.elim.tgName).op,
@@ -826,17 +1020,21 @@ class Component extends DCLogic {
       revHearts:React.createElement('div',{key:'hf'+(s.revRun||0),'aria-hidden':true,style:{position:'absolute',inset:0,pointerEvents:'none'}},[[18,.6,'-12deg',14],[72,.9,'10deg',18],[40,1.2,'-6deg',12],[85,1.4,'14deg',14],[8,1.1,'8deg',16],[58,.75,'-14deg',12]].map(([x,d,r,fs],i)=>React.createElement('span',{key:i,style:{position:'absolute',left:x+'%',bottom:20,fontSize:fs,'--r':r,animation:`heartFloat 1.6s ease-out ${d}s both`}},'💚'))),
       tabSettings:s.tab==='settings', tabPlayers:s.tab==='players', saveSettings:this.saveSettings, saveOp:JSON.stringify(d)===JSON.stringify(c)?.5:1,
       setRows:[
-        row({label:'شكل الاختيار',isSeg:true,hint:'يتغيّر فوراً · ما يشتغل أثناء الدوران أو دور مفتوح',opts:[['wheel','روليت'],['reel','سكرول']].map(([id,l])=>({label:l,pick:()=>{ if(this.busy()) return this.toastMsg('انتظر انتهاء الدور الحالي'); this.setState({mode:id,landedId:null}); },bg:s.mode===id?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:s.mode===id?'#fff':'#a8a3b5'}))}),
-        row({label:'حجم ساقية الطلقات',isSeg:true,hint:'عدد الغرف = عدد قلوب كل لاعب · يُطبّق بزر الحفظ',opts:seg('chambers',[[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
-        row({label:'عدد الطلقات المعبّأة',isSeg:true,hint:`نسبة الإصابة = ${d.bullets} من ${d.chambers} = ${Math.round(d.bullets/d.chambers*100)}%`,opts:seg('bullets',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])}),
-        row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'})],
+        row({label:'شكل الاختيار',isSeg:true,hint:'يتغيّر فوراً · ما يشتغل أثناء الدوران أو دور مفتوح',opts:[['wheel','روليت'],['reel','سكرول']].map(([id,l])=>({label:l,mw:'44px',px:'12px',pick:()=>{ if(this.busy()) return this.toastMsg('انتظر انتهاء الدور الحالي'); this.setState({mode:id,landedId:null}); },bg:s.mode===id?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:s.mode===id?'#fff':'#a8a3b5'}))}),
+        row({label:'حجم ساقية الطلقات',isSeg:true,hint:'عدد الغرف = عدد قلوب كل لاعب · يُطبّق بزر الحفظ',opts:seg('chambers',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
+        row({label:'عدد الطلقات المعبّأة',isSeg:true,hint:`نسبة الإصابة = ${d.bullets} من ${d.chambers} = ${Math.round(d.bullets/d.chambers*100)}%`,opts:seg('bullets',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}),
+        row({label:'مدة مرحلة الاختيار',isSeg:true,opts:seg('chooseSec',[[20,'20'],[25,'25'],[30,'30'],[40,'40']]),hint:'بالثواني'}),
+        row({label:'شكل المواجهة',isLook:true,hint:'الأسطوانة الكلاسيكية، أو مسدس حقيقي موجّه على صورة الهدف · يُطبّق بزر الحفظ',looks:[[false,'classic','الكلاسيكي'],[true,'gun','المسدس']].map(([val,id,name])=>{ const on=!!d.realGun===val; return {name,on,pick:()=>setD('realGun',val),
+          icon:React.createElement('span',{key:id,'aria-hidden':true,style:{width:id==='gun'?76:40,height:id==='gun'?42:40,display:'block'},dangerouslySetInnerHTML:{__html:RR.lookIcon(id)}}),
+          bd:on?'rgba(167,139,250,.8)':'rgba(255,255,255,.08)',bg:on?'linear-gradient(160deg,rgba(139,92,246,.28),rgba(91,33,182,.14))':'rgba(255,255,255,.025)',fg:on?'#ede9fe':'#8a8596',sh:on?'0 0 0 1px rgba(167,139,250,.35), 0 8px 22px rgba(124,58,237,.3)':'none',op:on?1:.6}; })})],
 
       q:s.q, onQ:e=>this.setState({q:e.target.value}),
       filters:[['all','الكل'],['alive','الأحياء'],['out','المُقصين']].map(([k,l])=>({label:l,pick:()=>this.setState({filter:k}),bg:s.filter===k?'rgba(139,92,246,.2)':'transparent',bd:s.filter===k?'rgba(167,139,250,.55)':'rgba(255,255,255,.1)',fg:s.filter===k?'#ddd6fe':'#a8a3b5'})),
       pList:list.map(p=>({num:p.num,name:p.name,alive:p.alive,out:!p.alive,hearts:this.hearts(p.hearts,c.chambers),op:p.alive?1:.65,deco:p.alive?'none':'line-through',numBg:p.alive?'linear-gradient(160deg,#5b21b6,#3b0f7a)':'rgba(255,255,255,.12)',numSh:p.alive?'0 0 0 1px rgba(167,139,250,.3), 0 3px 10px rgba(46,16,101,.45)':'none',numFg:p.alive?'#ede9fe':'#fff',bg:'rgba(255,255,255,.03)',bd:'rgba(255,255,255,.06)',act:()=>p.alive?this.manualKick(p.id):this.revive(p.id)})),
-      pEmpty:!list.length, kw:c.keyword, joinOpen:!!s.joinOpen, jList:(s.jList||[]).map(id=>this.P(id)).filter(Boolean).map(p=>({name:p.name,ini:ini(p.name),...A(p.name),num:p.num})), jCount:(s.jList||[]).length, jEmpty:!(s.jList||[]).length,
-      joinOv:s.joinOpenOut?'fadeOut .26s ease forwards':'fade .25s ease', joinAn:s.joinOpenOut?'popOut .26s ease forwards':'popIn .4s cubic-bezier(.2,1.25,.35,1)',
-      openJoin:this.openJoin, closeJoin:()=>{ this.shut('joinOpen'); this.setState({idleAt:Date.now()}); },
+      pEmpty:!list.length, kw:c.keyword,
+      autoJoin:!!s.autoJoin, toggleAutoJoin:this.toggleAutoJoin, autoJoinTip:'أي لاعب جديد يكتب «'+(c.keyword||'')+'» يدخل المباراة مباشرة',
+      ajBd:s.autoJoin?'rgba(52,211,153,.55)':'rgba(255,255,255,.14)', ajBg:s.autoJoin?'rgba(52,211,153,.12)':'rgba(255,255,255,.03)', ajFg:s.autoJoin?'#a7f3d0':'#c9c4d4', ajTrack:s.autoJoin?'#10b981':'rgba(255,255,255,.18)', ...(()=>{ const g=s.supOn&&s.supType?GIFTS.find(x=>x.id===s.supType):null; return {rgDisp:g?'inline-flex':'none', rgImg:g?g.img:'', rgName:g?g.name:'', rgTip:g?'هدية الرجوع: '+g.name+(g.coins?' ('+g.coins+' عملة)':'')+' — اللاعب المُقصى يرسلها ويرجع للعب':''}; })(), ajKwDisp:s.autoJoin&&(c.keyword||'')?'inline-flex':'none', ajKw:c.keyword||'', ajJust:s.autoJoin?'flex-start':'flex-end',
+      joinPop:!!s.joinPop, jpName:s.joinPop||'', jpIni:ini(s.joinPop), jpAv:A(s.joinPop).av, jpOp:A(s.joinPop).op, jpNum:s.joinPopNum||'', jpAn:s.joinPopOut?'slideUp .3s ease forwards':'slideDown .4s cubic-bezier(.2,1.25,.35,1)',
       warnOpen:!!s.warn, warnNames:(s.warn||[]).map(id=>({name:(this.P(id)||{}).name||''})), warnSub:`حجم الساقية الجديد ${d.chambers}، وهذولي ما يبقى لهم أي قلب وبيُقصون فوراً:`,
       warnCancel:()=>this.setState({warn:null}), warnConfirm:()=>this.applySettings()
     }; }

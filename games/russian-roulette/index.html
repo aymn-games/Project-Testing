@@ -159,6 +159,17 @@ input::placeholder{color:#6f6a7c}
                       </div>
                     </sc-if>
 
+                    <sc-if value="{{ row.isLook }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex;gap:8px;flex-shrink:0">
+                        <sc-for list="{{ row.looks }}" as="o" hint-placeholder-count="2">
+                          <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.name }}" style="width:92px;height:84px;box-sizing:border-box;border-radius:16px;border:1px solid {{ o.bd }};background:{{ o.bg }};box-shadow:{{ o.sh }};cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;transition:all .2s ease">
+                            <span style="display:grid;place-items:center;height:40px;opacity:{{ o.op }};transition:opacity .2s">{{ o.icon }}</span>
+                            <span style="font:600 12px 'IBM Plex Sans Arabic';color:{{ o.fg }}">{{ o.name }}</span>
+                          </button>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+
                     <sc-if value="{{ row.isToggle }}" hint-placeholder-val="{{ false }}">
                       <button onClick="{{ row.flip }}" role="switch" aria-checked="{{ row.on }}" aria-label="{{ row.label }}" style="width:52px;height:30px;flex-shrink:0;border-radius:999px;border:none;cursor:pointer;padding:3px;display:flex;justify-content:{{ row.knobSide }};background:{{ row.trackBg }};transition:all .25s">
                         <span style="width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></span>
@@ -261,12 +272,14 @@ const SUPPORT_TYPES = RR.gifts();
 const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text',   key:'keyword',    label:'الكلمة المفتاحية للدخول', placeholder:'اكتب الكلمة المفتاحية', default:'' },
-    { type:'number', key:'maxPlayers', label:'الحد الأقصى لعدد اللاعبين', hint:'لما يكتمل العدد يتقفل الدخول تلقائياً', min:1, max:200, step:1, default:30 },
+    { type:'number', key:'maxPlayers', label:'الحد الأقصى لعدد اللاعبين', hint:'لما يكتمل العدد يتقفل الدخول تلقائياً', min:1, max:200, step:1, default:100 },
     { type:'choice', key:'who',        label:'من المسموح له بالدخول؟', options:['الجميع','المتابعين فقط'], default:0 }
   ]},
   { title:'المسدس', rows:[
-    { type:'choice', key:'chambers', label:'حجم ساقية الطلقات', hint:'عدد غرف المسدس، وهو نفسه عدد قلوب كل لاعب', options:['3','4','5','6'], default:1 },
-    { type:'choice', key:'bullets',  label:'عدد الطلقات المعبّأة', hint:'نسبة الإصابة = الطلقات ÷ الغرف (مثال: 1 من 4 = 25%)', options:['1','2','3','4'], default:0 }
+    { type:'choice', key:'chambers', label:'حجم ساقية الطلقات', hint:'عدد غرف المسدس، وهو نفسه عدد قلوب كل لاعب', options:['1','2','3','4','5','6'], default:3 },
+    { type:'choice', key:'bullets',  label:'عدد الطلقات المعبّأة', hint:'نسبة الإصابة = الطلقات ÷ الغرف (مثال: 1 من 4 = 25%)', options:['1','2','3','4','5','6'], default:0 }
+,
+    { type:'look',   key:'realGun',  label:'شكل المواجهة', hint:'شكل مرحلة الاشتباك: الأسطوانة الكلاسيكية، أو مسدس حقيقي موجّه على صورة الهدف', default:false }
   ]},
   { title:'مرحلة الاختيار', full:true, rows:[
     { type:'choice', key:'chooseSec', label:'مدة مرحلة الاختيار', options:['20 ثانية','25 ثانية','30 ثانية','40 ثانية'], default:2 },
@@ -296,12 +309,15 @@ class Component extends DCLogic {
   seg(on){ return {bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5',sh:on?'0 6px 20px rgba(139,92,246,.4)':'none'}; }
 
   buildRow(r,idx){ const v=this.state.values[r.key], t=r.type;
-    const row={hint:r.hint||null,isSupport:t==='support',label:r.label,dot:r.dot||null,divider:idx>0,isText:t==='text',isNumber:t==='number',isChoice:t==='choice',isToggle:t==='toggle',isMulti:t==='multi',isInline:t!=='multi'&&t!=='support',value:v,placeholder:r.placeholder||''};
+    const row={hint:r.hint||null,isSupport:t==='support',label:r.label,dot:r.dot||null,divider:idx>0,isText:t==='text',isNumber:t==='number',isChoice:t==='choice',isToggle:t==='toggle',isLook:t==='look',isMulti:t==='multi',isInline:t!=='multi'&&t!=='support',value:v,placeholder:r.placeholder||''};
     if(t==='text') row.onInput=e=>this.set(r.key,e.target.value);
     if(t==='number'){ const mn=r.min??0, mx=r.max??999, st=r.step??1, clamp=n=>Math.min(mx,Math.max(mn,n));
       row.dec=()=>this.set(r.key,clamp((+v||mn)-st)); row.inc=()=>this.set(r.key,clamp((+v||0)+st));
       row.onInput=e=>{ const d=e.target.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,''); this.set(r.key,d===''?'':Math.min(mx,+d)); }; }
     if(t==='choice') row.opts=r.options.map((l,k)=>({label:l,pick:()=>this.set(r.key,k),...this.seg(v===k)}));
+    if(t==='look') row.looks=[[false,'classic','الكلاسيكي'],[true,'gun','المسدس']].map(([val,id,name])=>{ const on=!!v===val; return {name,on,pick:()=>this.set(r.key,val),
+      icon:React.createElement('span',{key:id,'aria-hidden':true,style:{width:id==='gun'?76:40,height:id==='gun'?42:40,display:'block'},dangerouslySetInnerHTML:{__html:RR.lookIcon(id)}}),
+      bd:on?'rgba(167,139,250,.8)':'rgba(255,255,255,.08)',bg:on?'linear-gradient(160deg,rgba(139,92,246,.28),rgba(91,33,182,.14))':'rgba(255,255,255,.025)',fg:on?'#ede9fe':'#8a8596',sh:on?'0 0 0 1px rgba(167,139,250,.35), 0 8px 22px rgba(124,58,237,.3)':'none',op:on?1:.6}; });
     if(t==='toggle'){ row.on=!!v; row.flip=()=>this.set(r.key,!v); row.knobSide=v?'flex-start':'flex-end'; row.trackBg=v?'linear-gradient(90deg, #7c3aed, #a855f7)':'rgba(255,255,255,.12)'; }
     if(t==='multi') row.opts=r.options.map((l,k)=>{ const on=v.includes(k); return {label:l,
       pick:()=>this.set(r.key,on?(v.length>(r.minPick??0)?v.filter(x=>x!==k):v):[...v,k]),
@@ -309,7 +325,7 @@ class Component extends DCLogic {
     if(t==='support'){ const st=SUPPORT_TYPES.find(x=>x.id===v); Object.assign(row,{chosen:!!st,notChosen:!st,boxImg:st?st.img:'',boxBg:st?'rgba(139,92,246,.16)':'rgba(255,255,255,.03)',boxBd:st?'transparent':'rgba(167,139,250,.55)',boxName:st?st.name:'اختيار',title:st?st.name:'اختر نوع الدعم',sub:st?'اضغط على المربع للتغيير':'اضغط على المربع لاختيار الدعم',open:()=>this.setState({supPick:true}),count:this.state.supCount,dec:()=>this.setState(s=>({supCount:Math.max(1,s.supCount-1)})),inc:()=>this.setState(s=>({supCount:Math.min(10,s.supCount+1)}))}); }
     return row; }
 
-  rrValues(v){ return { keyword:String(v.keyword||'').trim(), maxPlayers:Math.max(1,Math.min(200,+v.maxPlayers||30)), who:v.who, chambers:parseInt(v.chambers)||4, bullets:parseInt(v.bullets)||1, chooseSec:parseInt(v.chooseSec)||30, onTimeout:v.onTimeout==='يُغلق الاختيار فقط'?'close':'eliminate', supOn:!!(v.supOn&&v.supType), supType:v.supType||null, supCount:Math.max(1,Math.min(10,+v.supCount||1)) }; }
+  rrValues(v){ return { keyword:String(v.keyword||'').trim(), maxPlayers:Math.max(1,Math.min(200,+v.maxPlayers||100)), who:v.who, chambers:parseInt(v.chambers)||4, bullets:parseInt(v.bullets)||1, chooseSec:parseInt(v.chooseSec)||30, onTimeout:v.onTimeout==='يُغلق الاختيار فقط'?'close':'eliminate', supOn:!!(v.supOn&&v.supType), supType:v.supType||null, supCount:Math.max(1,Math.min(10,+v.supCount||1)), realGun:!!v.realGun }; }
   readValues(){ const out={}; for(const r of SETTINGS.flatMap(s=>s.rows)){ const v=this.state.values[r.key];
     out[r.key]=r.type==='choice'?r.options[v]:r.type==='multi'?v.map(k=>r.options[k]):r.type==='support'?((g=>g?{id:g.id,name:g.name}:null)(SUPPORT_TYPES.find(x=>x.id===v))):v; } out.supCount=this.state.supCount; return out; }
 

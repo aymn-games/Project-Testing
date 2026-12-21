@@ -117,7 +117,8 @@ function createService(db, dir) {
             try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { resolve({ success: false, error: 'storage_unavailable' }); return; }
             var id = crypto.randomBytes(16).toString('hex');
             var tmp = fileOf(id + '.part');
-            var out = fs.createWriteStream(tmp);
+            // مخزن كتابة كبير: الرفع ما يوقف بعد كل قطعة لين تنكتب على القرص (نفس نسخة فيرو)
+            var out = fs.createWriteStream(tmp, { highWaterMark: 8 * 1024 * 1024 });
             var size = 0, head = [], headLen = 0, done = false;
             function finish(result) {
                 if (done) return;
@@ -133,6 +134,8 @@ function createService(db, dir) {
                 if (!out.write(chunk)) { input.pause(); out.once('drain', function () { input.resume(); }); }
             });
             input.on('error', function () { finish({ success: false, error: 'upload_failed' }); });
+            // خطأ كتابة (القرص، أو كتابات باقية بالمخزن بعد ما وقفنا الملف لأنه كبير): ما يطيّح السيرفر
+            out.on('error', function () { finish({ success: false, error: 'storage_unavailable' }); input.resume(); });
             input.on('end', function () {
                 if (done) return;
                 var mime = sniff(Buffer.concat(head));

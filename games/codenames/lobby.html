@@ -21,6 +21,7 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="codenames-platform.js"></script>
 <script src="./support.js"></script>
     <script src="../../js/agp-apple-emoji.js"></script>
@@ -216,7 +217,7 @@ class Component extends DCLogic {
   // كل تعليق من الشات: الكلمة المفتاحية = انضمام (القواعد المشتركة CN.join — JOIN-RULES.md)
   // كلمة فريق = انضمام · كلمة الفريق الثاني وهو منضم = ينتقل · نفس كلمة فريقه = تجاهل
   onChat(user,text,isFollower=true){ const R=this.state.roster;
-    const r=CN.join(TEAMS.map((t,k)=>({...t,members:R[k]||[]})),user,text,{followersOnly:this.followersOnly,isFollower}); if(!r||!r.ok) return; const ti=r.k;
+    const r=CN.join(TEAMS.map((t,k)=>({...t,members:R[k]||[]})),user,text,{followersOnly:this.followersOnly,lockTeams:!!(SETUP&&SETUP.lockTeams),isFollower}); if(!r||!r.ok) return; const ti=r.k;
     this.setState(st=>({roster:TEAMS.map((_,k)=>{ const l=(st.roster[k]||[]).filter(x=>x!==user); return k===ti?[...l,user]:l; })})); }
   set(k,v){ this.setState(s=>({values:{...s.values,[k]:v}})); }
   toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }

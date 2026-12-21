@@ -22,13 +22,15 @@ module.exports = {
         return buildEnvelope(MESSAGE_TYPES.STATUS, payload);
     },
 
-    buildCommentMessage: function (platform, id, name, text, isFollower, avatarUrl, frame, elimCard, winCard, character) {
+    buildCommentMessage: function (platform, id, name, text, isFollower, avatarUrl, frame, elimCard, winCard, character, entrance, characterLook) {
         // avatarUrl: رابط صورة بروفايل تيك توك أو null. frame: الإطار المفعَّل
         // لصاحب التعليق إن كان موثَّقاً، أو null. تُستخدَم لبطاقة اللاعب بالواجهة
         // الأمامية (راجع js/agp-player-card.js). elimCard: بطاقة الإقصاء
         // المفعّلة {cardKey} أو null (راجع js/agp-elim-card.js). winCard: بطاقة
         // الفوز المفعّلة {cardKey} أو null (راجع js/agp-win-card.js). character:
         // شخصية الأنمي: 'girl'|'boy' اختاره، 'any' عنده حساب وما اختار، null ما عنده حساب (docs/CHARACTERS.md).
+        // characterLook: شكل الشخصية كامل (ملامح MafiaLooks) أو null.
+        // entrance: الدخولية المفعّلة {templateKey, entranceText, color} أو null (راجع js/agp-entrance.js).
         return buildEnvelope(MESSAGE_TYPES.COMMENT, {
             platform: platform, id: id, name: name, text: text,
             isFollower: Boolean(isFollower),
@@ -36,7 +38,9 @@ module.exports = {
             frame: frame || null,
             elimCard: elimCard || null,
             winCard: winCard || null,
-            character: character === 'girl' || character === 'boy' || character === 'any' ? character : null
+            character: character === 'girl' || character === 'boy' || character === 'any' ? character : null,
+            characterLook: characterLook && typeof characterLook === 'object' ? characterLook : null,
+            entrance: entrance || null
         });
     },
 
@@ -45,6 +49,16 @@ module.exports = {
             platform: platform, id: id, name: name,
             giftName: giftName, giftId: giftId || null, giftValue: giftValue, repeatCount: repeatCount || 1,
             avatarUrl: avatarUrl || null   // صورة حساب الداعم (اختياري — للألعاب اللي تعرض اللاعب من أول دعم)
+        });
+    },
+
+    // أول ضغطة من هدية متسلسلة (type 1) — إشارة مبكرة بدون عدّ: GIFT يوصل بعدها عند نهاية التسلسل كالعادة.
+    // تستخدمها الألعاب اللي تحتاج رد فعل فوري (الروليت الروسي: الإنعاش بالدعم).
+    buildGiftStartMessage: function (platform, id, name, giftName, giftValue, giftId, avatarUrl) {
+        return buildEnvelope(MESSAGE_TYPES.GIFT_START, {
+            platform: platform, id: id, name: name,
+            giftName: giftName, giftId: giftId || null, giftValue: giftValue,
+            avatarUrl: avatarUrl || null
         });
     },
 

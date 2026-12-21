@@ -1838,6 +1838,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             }
         }
 
+        _over = true;
         AGP.events.emit('game:roundEnded', { id: GAME_ID });
         pointsPromise.then(function (pointsResult) { renderWinnerScreen(winners, pointsResult); });
     }
@@ -1947,6 +1948,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         _dice = 4;
         _startedAt = Date.now();
         _matchActive = true;
+        _everStarted = true;
+        _over = false;
         _started = false;
         _paused = false;
         _timeLeft = TURN_TIME;
@@ -2345,6 +2348,77 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     /* ======================================================================
      *  14) تسجيل اللعبة
      * ==================================================================== */
+    /* ======================================================================
+     *  12-ب) التحكم عن بعد (js/agp-remote-control.js): شاشة المباراة بجوال
+     *       المتحكم (اللوحة والكرات والنرد) + الأزرار + الإعدادات وقت المباراة.
+     * ==================================================================== */
+    var _rc = null, _everStarted = false, _over = false;
+    function attachRemote() {
+        var RC = AGP.remoteControl;
+        if (!RC || !RC.shellAttach || _rc) return;
+        var themeKeys = Object.keys(THEMES), themeLabels = themeKeys.map(function (k) { return THEMES[k].label; });
+        var imgOf = function (p) { var a = p && (p.avatarUrl || p.avatar) || ''; return /^https?:/.test(a) && a.length < 400 ? a : ''; };
+        var bad = function (m) { return { ok: false, msg: m }; };
+        var canRoll = function () { return _matchActive && _started && !_paused && !_rolling && !_left && !_ending && _order.length > 0; };
+        var joinNow = function () { return _matchActive && _joinOpen; };
+        _rc = RC.shellAttach({
+            game: GAME_ID,
+            board: function () {
+                if (!_everStarted) return null;
+                var cur = currentPlayer(), cover = null, main = null;
+                if (_over) { cover = { icon: '🏆', title: _winners.length ? 'فاز ' + _winners.slice(0, 3).map(playerLabel).join('، ') : 'انتهت المباراة', sub: 'وصلوا للكأس 🏆', big: true };
+                    main = { cmd: 'نفس اللاعبين', label: 'إعادة بنفس اللاعبين', icon: 'again' }; }
+                else if (_ending) cover = { icon: '🏆', title: 'اكتمل عدد الفائزين', sub: _winners.map(playerLabel).join('، ') };
+                else if (!_started) main = { cmd: 'ابدأ', label: 'ابدأ المباراة', icon: 'play' };
+                else if (_paused) { cover = { icon: '⏸', title: 'المباراة متوقفة مؤقتاً' }; main = { cmd: 'ايقاف', label: 'إكمال المباراة', icon: 'play' }; }
+                else main = { cmd: 'ارم', label: cur ? 'ارم النرد عن ' + playerLabel(cur) : 'ارم النرد', icon: 'play', disabled: !canRoll() };
+                if (joinNow()) { cover = { icon: '➕', title: 'دخول لاعبين جدد', sub: 'اكتب «' + ((AGP.keywordManager && AGP.keywordManager.getKeyword && AGP.keywordManager.getKeyword()) || '') + '» بالشات · بالانتظار ' + _queued.length };
+                    main = { cmd: 'حفظ الدخول', label: 'حفظ وإغلاق الدخول (' + _queued.length + ')', icon: 'play' }; }
+                var st = el('sl-status-txt');
+                return {
+                    kind: 'snakes',
+                    phaseName: _over ? 'انتهت' : !_started ? 'جاهزين' : _paused ? 'متوقفة' : cur ? 'دور ' + playerLabel(cur) : '',
+                    chip: _over ? 'over' : _started && !_paused ? 'live' : '',
+                    timer: _started && !_over && !_ending ? { left: _timeLeft * 1000, total: TURN_TIME * 1000 } : null,
+                    players: _roster.map(function (p) { var won = _winners.indexOf(p) !== -1; return { n: playerLabel(p), img: imgOf(p), badge: won ? '🏆' : _positions[p.id], busy: cur && cur.id === p.id ? 1 : null }; }),
+                    strip: true, cover: cover, main: main, exit: null,
+                    data: { dice: _dice, rolling: _rolling, status: st ? st.textContent : '', ladders: LADDERS, snakes: SNAKES,
+                        tokens: _roster.map(function (p) { return { n: playerLabel(p), pos: _positions[p.id] || 1, hue: hueOf(p), cur: !!(cur && cur.id === p.id) }; }) }
+                };
+            },
+            commands: [
+                { names: ['ابدأ', 'ابدا'], label: 'ابدأ المباراة', tone: 'primary', when: function () { return _matchActive && !_started; },
+                    run: function () { if (!_matchActive || _started) return bad('المباراة بدأت'); if (el('sl-rules')) el('sl-rules').hidden = true; startGame(); return 'بدأت المباراة — دور ' + playerLabel(currentPlayer()); } },
+                { names: ['ارم', 'دور'], label: 'ارم النرد عن صاحب الدور', when: function () { return canRoll(); },
+                    run: function () { if (!canRoll()) return bad(_paused ? 'المباراة متوقفة' : 'انتظر لين تخلص الرمية'); var c = currentPlayer(); streamerRoll(); return 'رمى النرد عن ' + playerLabel(c) + ' 🎲'; } },
+                { names: ['ايقاف', 'اكمال'], get label() { return _paused ? 'إكمال المباراة' : 'إيقاف مؤقت'; }, when: function () { return _matchActive && _started && !_ending; },
+                    run: function () { if (!_matchActive || !_started) return bad('المباراة ما بدأت'); handleMainButton(); return _paused ? 'المباراة متوقفة مؤقتاً' : 'استُكملت المباراة'; } },
+                { names: ['تخطي', 'تخطى'], label: 'تخطّي الدور', when: function () { return canRoll(); },
+                    run: function () { if (!canRoll()) return bad('ما تقدر تتخطى الحين'); var c = currentPlayer(); handleTurnTimeout(); return 'تخطّى دور ' + playerLabel(c) + ' — الدور لـ' + playerLabel(currentPlayer()); } },
+                { names: ['دخول', 'اضافة'], label: '➕ إدخال لاعب جديد', when: function () { return _matchActive && !_joinOpen && !_ending; },
+                    run: function () { openJoin(); return 'الدخول مفتوح — كلمة الدخول: ' + ((AGP.keywordManager && AGP.keywordManager.getKeyword && AGP.keywordManager.getKeyword()) || ''); } },
+                { names: ['حفظ الدخول'], label: 'حفظ وإغلاق الدخول', when: joinNow,
+                    run: function () { if (!_joinOpen) return bad('الدخول مقفل'); var n = _queued.length; saveJoin(); return n ? 'انضاف ' + n + ' لاعب للوحة' : 'تم إغلاق الدخول'; } },
+                { names: ['اغلاق الدخول'], label: 'إغلاق الدخول بدون حفظ', when: joinNow,
+                    run: function () { _queued = []; closeJoin(); return 'تم إغلاق الدخول'; } },
+                { names: ['اقصاء', 'حذف'], args: '<اسم اللاعب>', label: 'حذف لاعب', tone: 'danger', when: function () { return _matchActive && _roster.length > 0 && !_ending; },
+                    pick: function () { return _roster.map(playerLabel); },
+                    run: function (arg) { var k = RC.matchOption(_roster.map(playerLabel), arg); if (k < 0) return bad('ما لقيت لاعب بهذا الاسم');
+                        var p = _roster[k]; if (AGP.player && AGP.player.removePlayer) AGP.player.removePlayer(p.id); else handlePlayerRemoved(p); return 'تم حذف ' + playerLabel(p); } },
+                { names: ['اعادة', 'اعادة اللعبة'], label: 'إعادة اللعبة ↻', confirm: 'كل اللاعبين يرجعون للمربع 1؟', when: function () { return _matchActive && !_ending; },
+                    run: function () { resetGame(); return 'أُعيدت اللعبة — «ابدأ» لبدء المباراة'; } },
+                { names: ['نفس اللاعبين'], label: 'إعادة بنفس اللاعبين', when: function () { return _over; },
+                    run: function () { if (!_over) return bad('متاح بعد نهاية المباراة'); _over = false; handleReplaySamePlayers(); return 'مباراة جديدة بنفس اللاعبين'; } },
+                { names: ['جديدة', 'مباراة جديدة'], label: 'مباراة جديدة (اللوبي)', tone: 'primary', confirm: 'ترجع للإعدادات واللوبي من جديد؟', when: function () { return _over; },
+                    run: function () { setTimeout(function () { AGP.gameManager.resetSession(); window.location.reload(); }, 600); return 'رجوع للإعدادات'; } },
+                { names: ['الثيم', 'الشكل'], args: '<' + themeLabels.join(' / ') + '>', desc: 'شكل اللوحة', section: 'التحكم باللعبة', ui: { type: 'choice', options: themeLabels, get: function () { return Math.max(0, themeKeys.indexOf(_theme)); } },
+                    run: function (arg) { var k = RC.matchOption(themeLabels, arg); if (k < 0) return bad('الشكل: ' + themeLabels.join(' / ')); _theme = themeKeys[k]; if (el('sl-theme-btn')) { renderHeader(); applyTheme(); } return 'شكل اللوحة: ' + themeLabels[k]; } },
+                { names: ['الاصوات', 'الصوت'], args: '[تشغيل / ايقاف]', desc: 'الأصوات', section: 'التحكم باللعبة', ui: { type: 'toggle', get: function () { return !!_sound; } },
+                    run: function (arg) { var v = String(arg || '').trim() ? RC.parseBool(arg) : !_sound; if (v == null) return bad('الأصوات: تشغيل أو ايقاف'); _sound = v; if (el('sl-sound-btn')) renderHeader(); return 'الأصوات: ' + (v ? 'تشغيل' : 'ايقاف'); } }
+            ]
+        });
+    }
+
     function registerGame() {
         if (!AGP.gameManager || !AGP.gameShell) {
             console.error('[AGP Snakes & Ladders] AGP Core/Game Shell غير محمَّل بعد — تأكد من ترتيب تحميل الملفات بـindex.html.');
@@ -2393,6 +2467,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             settingsFields: buildSettingsFields(),
             onStartRound: handleStartRound
         });
+        attachRemote();
 
         wireSharedShellEnhancements();
     }
