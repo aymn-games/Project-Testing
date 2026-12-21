@@ -19,8 +19,7 @@
   var COLORS = {
     blue: ['أزرق', '#3d8bff'], red: ['أحمر', '#ff4d4d'], green: ['أخضر', '#2fd47a'], purple: ['بنفسجي', '#9b6bff'],
     gold: ['ذهبي', '#e8b13c'], silver: ['فضي', '#c9d1dc'], rose: ['ذهبي وردي', '#e59a82'], pink: ['وردي', '#ff6fb4'],
-    sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8'],
-    pearl: ['لؤلؤي', '#f4e4ea'], blush: ['وردي ناعم', '#ffb3cf'], lilac: ['ليلكي', '#c9b3ff'], ice: ['ثلجي', '#dcebff'], mint: ['نعناعي', '#9ff0d2'], midnight: ['كحلي', '#5b7fe0']
+    sky: ['سماوي', '#5ec2ff'], white: ['أبيض', '#f2f4f8']
   };
 
   // الدخوليات — url: رابط المنتج بسلة، price/oldPrice بالريال (null = ما ينعرض سعر).
@@ -40,20 +39,7 @@
       feats: ['غيوم سوداء تتحرك', 'صواعق حقيقية', 'صوت رعد وكهرباء'] },
     { key: 'notes', name: 'دخولية النوتات', short: 'موجة نوتات موسيقية مضيئة، واسمك يركب الموجة ويستقر بالنص.',
       colors: ['gold', 'silver', 'pink', 'sky'], text: 'دخل على أنغام', hue: 280, url: '', price: null, hidden: true, oldPrice: null,
-      feats: ['موجة نوتات موسيقية مضيئة', 'خطوط المدرج الموسيقي', 'اسمك يركب الموجة'] },
-    // الفخمة الهادئة: مخفية لين يتحدد سعرها ومنتجها بسلة
-    { key: 'silk', name: 'دخولية الحرير', short: 'دخان ناعم وأشرطة حرير تنساب ببطء، واسمك يطلع من وسطها بتوهّج هادي.',
-      colors: ['pearl', 'blush', 'lilac', 'sky'], text: 'وصل بهدوء', hue: 330, url: '', price: null, hidden: true, oldPrice: null,
-      feats: ['أشرطة حرير تنساب', 'دخان ناعم', 'اسمك يطلع بهدوء'] },
-    { key: 'crystal', name: 'دخولية الكريستال', short: 'غبار ألماس يلمع وتسربات ضوء بألوان الطيف، ولمعات ألماس على اسمك.',
-      colors: ['ice', 'sky', 'lilac', 'blush'], text: 'حضور يلمع', hue: 210, url: '', price: null, hidden: true, oldPrice: null,
-      feats: ['غبار ألماس يلمع', 'ألوان طيف تمر', 'لمعات ألماس على اسمك'] },
-    { key: 'stardust', name: 'دخولية النور', short: 'ذرات نور تطفو وتتجمّع شوي شوي لين تصير اسمك.',
-      colors: ['ice', 'sky', 'blush', 'lilac', 'mint'], text: 'نوّر المكان', hue: 225, url: '', price: null, hidden: true, oldPrice: null,
-      feats: ['ذرات نور تطفو', 'تتجمّع وتصير اسمك', 'توهّج ناعم'] },
-    { key: 'velvet', name: 'دخولية الليل المخملي', short: 'سماء كحلية بنجوم تلمع وشهاب يمر، واسمك ينكتب بالفضي.',
-      colors: ['midnight', 'lilac', 'blush', 'ice'], text: 'ليلة وصوله', hue: 225, url: '', price: null, hidden: true, oldPrice: null,
-      feats: ['سماء كحلية بنجوم', 'شهاب يمر', 'اسمك ينكتب بالفضي'] }
+      feats: ['موجة نوتات موسيقية مضيئة', 'خطوط المدرج الموسيقي', 'اسمك يركب الموجة'] }
   ];
 
   var BUNDLES = [

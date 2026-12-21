@@ -28,8 +28,6 @@
 | storm | strike2 | 47947 — Lightning Strike at night within clouds |
 | storm | smoke | 45298 — Grey smoke on a black background |
 
-الدخوليات الفخمة (silk/crystal/stardust/velvet) ما لها مقاطع خاصة: تستعير من الجدول فوق (princess smoke/light/sparkles، royal glitter/sparkles/flare/beam/rain، nitro particles/smoke).
-
 **الأصوات** (مدموجة ومخففة، `nitro/sound.mp3` و`storm/sound.mp3`؛ الملكي والأميرة بدون صوت بطلب صاحب المنصة):
 
 - nitro: 2724 Racing motorcycle speeding up، 1484 Speeding swoosh، 1349 Fast ignition fire، 2908 Movie trailer epic impact، 1328 Fire swoosh burning، 1143 Cinematic whoosh deep impact
