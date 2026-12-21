@@ -254,7 +254,7 @@ async function sceneChase(c, id) {
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
 const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
 /** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
-const BOOSTS = 3, BOOST_V = 5.5, BOOST_T = 2.8; // بـ«سريع»: من 5 لـ10.5 تقريباً (ضعف سرعته) let boostsLeft = BOOSTS;
+const BOOSTS = 3, BOOST_V = 5.5, BOOST_T = 3.1; // بـ«سريع»: من 5 لـ10.5 تقريباً (ضعف سرعته) let boostsLeft = BOOSTS;
 const canBoost = () => CFG.boost && boostsLeft > 0 && chase && chase.live && chase.go && !(chase.boostT > 0) && chase.runners.some(r => r.state === 'run');
 function boostUI() {
     const b = $('#boost'); if (!b) return; b.hidden = !(CFG.boost && chase && chase.live && !chase.over);
