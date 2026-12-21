@@ -1,6 +1,6 @@
 /**
  * «أنا الذيب باكلكم» — نموذج تجربة: منطق الجولة وتسلسل المشاهد والواجهة.
- * اللاعبين هنا وهميين (ومعهم «أنت»). للربط بالبث لاحقاً تكفي دالتين:
+ * اللاعبين هنا وهميين. للربط بالبث لاحقاً تكفي دالتين:
  *   WolfGame.pick(playerId, رقم اللون 1-10)   ← تعليق اللاعب وقت الاختيار
  *   WolfGame.like(playerId, عدد)              ← تكبيس (لايكات) اللاعب وقت المطاردة
  */
@@ -10,7 +10,7 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 15, level: 1, me: true, demo: true, keyword: 'ذيب', max: 24, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 15, level: 1, keyword: 'ذيب', max: 24, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
 const A = createAudio(); let matchAt = 0, reported = false, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
@@ -49,14 +49,12 @@ const ui = {
 function makePlayers() {
     const names = shuffle(NAMES); players = [];
     const roster = lobby.length ? lobby.slice(0, CFG.max) : names.slice(0, 11).map((n, i) => ({ id: 'bot' + i, name: n }));
-    if (CFG.me) players.push({ id: 'me', name: 'أنت', me: true, look: myLook });
     roster.forEach(r => players.push({ id: r.id, name: r.name, look: r.look || null }));
     players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || null, seed: seedOf(p.id), skill: .75 + Math.random() * .5 }));
     round = 0; emptyCount = 0; ST.setKids(players); ui.stats(); $('#out').innerHTML = '';
 }
 /** رقم ثابت من معرّف اللاعب: نفس اللاعب ياخذ نفس الشخصية الافتراضية كل مرة */
 const seedOf = id => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 3 + h % 9973; };
-let myLook = null; // شكل حساب المذيع (لو يلعب معهم «أنت»)
 function kill(p, why) { p.alive = false; const o = $('#out'); o.prepend(el('div', 'gone', `<b>${esc(p.name)}</b><span>${why}</span>`)); while (o.children.length > 5) o.lastChild.remove(); ui.stats(); }
 /** اختيار لون (من الشات أو من اللوحة): يقدر يغيّره لين يخلص الوقت */
 function pick(id, n) {
@@ -88,10 +86,10 @@ async function scenePick(id) {
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
     ui.phase('pick'); ui.big(`الجولة ${round}<small>اختر لونك وتخبّى!</small>`, '', 1500);
-    const t1 = A.now() + CFG.pick, demo = CFG.demo && round === 1;
+    const t1 = A.now() + CFG.pick;
     for (const p of alive()) if (p.bot) { // لاعبين البث يختارون بأنفسهم من الشات
         if (Math.random() < (alive().length > 4 ? .07 : 0)) continue; // ينسى يختار
-        const c = demo ? pickOf([0, 1, 2, 3, 5, 6, 7, 8]) : Math.random() * 10 | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
+        const c = Math.random() * 10 | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
     }
     let last = -1; while (A.now() < t1) { const s = Math.ceil(t1 - A.now()); if (s !== last) { last = s; $('#clock').textContent = s; $('#clock').classList.toggle('hot', s <= 5); if (s <= 5) A.sfx('beep', { gain: .5 }); } $('#timebar').style.transform = `scaleX(${clamp((t1 - A.now()) / CFG.pick)})`; await wait(.08, id); if (alive().every(p => p.color != null) && t1 - A.now() > 2.4) break; }
     ui.phase('scene'); await wait(.9, id); const lazy = alive().filter(p => p.color == null);
@@ -244,7 +242,7 @@ function catchKid(r) {
     setTimeout(() => { if (id !== run) return; ST.poof(r.k.g); A.sfx('chomp', { gain: 1.2 }); A.sfx('poof'); S.shake = .22; r.k.scaleTo = 0; r.k.spin = 18; r.state = 'eaten'; S.slowTo = .8; W.play('chew'); ui.big(`أكل ${esc(r.p.name)}!`, 'bad low', 1100); }, 620);
 }
 /** نتيجة المباراة لنظام نقاط المنصة (XP وعملات أيمن للاعبين والستريمر) — مرة وحدة لكل مباراة.
- *  بس لاعبين البث (tiktok:…): التجريبيين و«أنت» ما ينرسلون، لأن reportMatchPoints ترجع للاسم لو المعرّف مو تيك توك. */
+ *  بس لاعبين البث (tiktok:…): التجريبيين ما ينرسلون، لأن reportMatchPoints ترجع للاسم لو المعرّف مو تيك توك. */
 function reportMatch(winner) {
     if (!matchAt || reported) return; reported = true;
     const real = players.filter(p => /^tiktok:/.test(p.id)).map(p => ({ id: p.id, name: p.name }));
@@ -301,10 +299,7 @@ const SETS = [
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
     { t: 'الرسومات', full: true, rows: [
         { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة للجوالات والأجهزة القديمة` : 'الضعيفة للجوالات والأجهزة القديمة',
-            opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] },
-    { t: 'التجربة', full: true, rows: [
-        { k: 'me', type: 'tog', l: 'ألعب معهم', d: 'تضيف لاعب «أنت» تختار لونه بالأرقام وتكبّس بالمسافة', dot: '#34d399' },
-        { k: 'demo', type: 'tog', l: 'أول جولة استعراض', d: 'لون رقم 5 يبقى فاضي، عشان تجرّب «نط من الدريشة»', dot: '#60a5fa' }] }];
+            opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
 const ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)'; // ألوان المنصة (روليت الإقصاء)
 const segStyle = (b, on) => { b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; };
 const swStyle = (b, on) => { b.setAttribute('aria-checked', on); b.style.justifyContent = on ? 'flex-start' : 'flex-end'; b.style.background = on ? ACC : 'rgba(255,255,255,.12)'; };
@@ -376,7 +371,7 @@ function framedCard(p, cell) {
 }
 function lobbyUI() {
     $('#lKey').textContent = CFG.keyword; $('#lMax').textContent = CFG.max; $('#lCount').textContent = lobby.length;
-    $('.lob-card').classList.toggle('has', lobby.length > 0); const n = lobby.length + (CFG.me ? 1 : 0);
+    $('.lob-card').classList.toggle('has', lobby.length > 0); const n = lobby.length;
     $('#start').style.opacity = n < 2 ? .4 : 1;
     const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, min(${CARD_W}px, 100%))`;
     if ($('body').dataset.phase !== 'lobby') return;
@@ -394,7 +389,7 @@ function bindUI() {
     document.querySelector('[data-exit]').onclick = () => { location.href = '../../games.html'; };
     $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
-    $('#start').onclick = () => { if (lobby.length + (CFG.me ? 1 : 0) < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
+    $('#start').onclick = () => { if (lobby.length < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
     $('#newMatch').onclick = () => { lobby = []; players = []; matchAt = 0; menu(); lobbyUI(); }; // مباراة جديدة: تصفير اللاعبين ← الإعدادات، والدخول يبدأ من جديد باللوبي
     $('#winExit').onclick = () => { run++; A.stopAll(); location.href = '../../games.html'; };
     let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); const b = e.currentTarget; b.setAttribute('aria-pressed', mute); b.title = mute ? 'تشغيل الصوت' : 'كتم الصوت'; b.setAttribute('aria-label', b.title); b.blur(); };
@@ -424,7 +419,6 @@ function stream() {
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
     AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب
-    try { if (window.AGPAuth && AGPAuth.getToken && AGPAuth.getToken() && AGPAuth.getCharacterLook) AGPAuth.getCharacterLook().then(r => { if (r && r.look) myLook = r.look; }, () => { }); } catch (e) { }
     AGP.events.on('stream:statusChanged', live); addEventListener('storage', e => { if (e.key === KEY) connect(); }); addEventListener('agp:stream-connected', connect); connect();
 }
 (async () => {
