@@ -1,0 +1,6 @@
+{
+  "name": "wolf-ad-tools",
+  "private": true,
+  "description": "أدوات تصوير مشاهد لعبة الذيب للفيديو الإعلاني (Playwright + three محلي)",
+  "dependencies": { "three": "0.160.0" }
+}
