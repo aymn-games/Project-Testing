@@ -79,10 +79,18 @@ node tools/shoot-intro.js <work>/intro 7.5            # مشهد البداية 
 node tools/shoot-game.js <work>/game 7                # جولة كاملة من اللعبة + مشهد الفايز
 node tools/shoot-game.js <work>/lobby 7 --lobby-only  # اللوبي بدون زر «لاعبين تجريبيين»
 python3 tools/build-audio.py <work>/audio             # البنت ثم التعليق (صمت ≤0.3 ث، atempo 1.07) والموسيقى بتكرار ناعم
-python3 tools/film-dirt.py <work>/dirt.mp4 32         # خدوش وغبار الفيلم
+python3 tools/film-dirt.py <work>/dirt.mp4 34         # خدوش وغبار الفيلم
+node tools/shoot-overlay.js <work>/overlay 32.3       # كلام التعليق والخاتمة (scenes/overlay.html، PNG شفاف)
 python3 tools/edit.py <work> output/wolf-ad.mp4       # المونتاج والفلتر والترميز
 ```
 
 - `tools/vtime.js` هو الوقت الافتراضي (الساعة والتايمرات وrequestAnimationFrame وحركات CSS)، و`tools/capture.js` يصوّر كل إطار بدقة 1080×1920.
 - وقت التصوير بس، `capture.js` يخلّي اللعبة ترسم بدقة الشاشة كاملة ويوقف نزول الجودة التلقائي. ملفات اللعبة نفسها ما تغيّرت.
 - توقيت اللقطات على الجمل موجود في `GAME` بـ`tools/edit.py`.
+
+## تحديث 2: كلام على الشاشة وخاتمة (طلب صاحب المشروع)
+
+> اكتب الكلام يطلع مع الفيديو و النهايه العاب ايمن منك وفيك يكون مغبش الشاشه ويطلع النص ينكتب مع الشعار يظهر و علم السعوديه بجانب كلمه منك وفيك
+
+- كلام الأغنية والتعليق يطلع مقطّع على توقيت الصوت (`CAPS` بـ`scenes/overlay.html`)، ومكانه يتغيّر حسب المشهد (`POS`).
+- الخاتمة من 28.3 ث: الشاشة تتغبّش وتغمق (`edit.py`)، والشعار `logo.png` يظهر، وتنكتب «ألعاب أيمن» ثم «منك وفيك» حرف حرف، والعلم (`games/hasila/images/flags/sa.svg`) يظهر جنبها. وتبقى على الشاشة لين 32.2 ث.

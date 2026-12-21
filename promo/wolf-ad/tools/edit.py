@@ -3,8 +3,9 @@
 
 التشغيل: python3 edit.py <مجلد العمل> <ملف الفيديو النهائي>
 مجلد العمل فيه: intro/ (shoot-intro.js) و game/ و lobby/ (shoot-game.js) و audio/mix.wav (build-audio.py) و dirt.mp4 (film-dirt.py)
+و overlay/ (shoot-overlay.js): كلام التعليق والخاتمة، PNG شفاف بطول الفيديو كامل
 """
-import os, subprocess, sys
+import json, os, subprocess, sys
 
 WORK, OUT = sys.argv[1], sys.argv[2]
 FPS = 30
@@ -28,8 +29,12 @@ GAME = [
     ('game', 2052, 21),
     ('game', 1712, 79),   # 24.14–26.76 «واللي يمسكه الذيب يروح فيها»
     ('game', 2150, 50),   # 26.76–28.44 «جربوها الآن في ألعاب أيمن»: أكلهم الذيب
-    ('game', 2240, 72),   # 28.44–30.81 «ألعاب أيمن… منك وفيك»: الفايز
+    ('game', 2240, 0),    # 28.44–النهاية «ألعاب أيمن… منك وفيك»: الفايز، يتغبّش وتطلع الخاتمة (الطول من الصوت)
 ]
+END_AT = 28.30  # الشاشة تبدأ تتغبّش (نفس END.at بـ scenes/overlay.html تقريباً)
+AUDIO_LEN = json.load(open(os.path.join(WORK, 'audio', 'timeline.json')))['total']
+_t = round(AUDIO_LEN * FPS)
+GAME[-1] = (GAME[-1][0], GAME[-1][1], _t - (INTRO[2] - XF) - sum(x[2] for x in GAME[:-1]))
 STRONG = ("hue=s=0.45,colorbalance=rs=.10:gs=.02:bs=-.10:rm=.10:gm=.03:bm=-.12:rh=.06:gh=.02:bh=-.08,"
           "curves=all='0/0.08 0.45/0.53 1/0.97',vignette=angle=PI/6.5,"
           "eq=brightness='0.018*sin(t*37)*sin(t*13.7)':eval=frame,noise=alls=16:allf=t+u")
@@ -49,6 +54,7 @@ n_game = sum(s[2] for s in GAME)
 total = INTRO[2] - XF + n_game
 ins.extend(['-i', os.path.join(WORK, 'dirt.mp4')]); di = len([x for x in ins if x == '-i']) - 1
 ins.extend(['-i', os.path.join(WORK, 'audio', 'mix.wav')]); ai = di + 1
+ins.extend(['-framerate', str(FPS), '-i', os.path.join(WORK, 'overlay', 'f%05d.png')]); oi = ai + 1
 
 fc.append(f'[{di}:v]format=gbrp,split[d1][d2]')
 fc.append(f'[d1]trim=end_frame={INTRO[2]},setpts=PTS-STARTPTS[di]')
@@ -57,7 +63,12 @@ fc.append(f'{li}{STRONG},format=gbrp[ig];[ig][di]blend=all_mode=overlay:all_opac
 fc.append(f'{"".join(g)}concat=n={len(g)}:v=1:a=0,{LIGHT},format=gbrp[gg];[gg][dg]blend=all_mode=overlay:all_opacity=0.3,format=yuv444p,fps=30,settb=1/30[gv]')
 off = (INTRO[2] - XF) / FPS
 fade_at = total / FPS - .6
-fc.append(f'[iv][gv]xfade=transition=fade:duration={XF / FPS:.3f}:offset={off:.3f},fade=t=out:st={fade_at:.3f}:d=0.6,format=yuv420p,setsar=1[v]')
+fc.append(f'[iv][gv]xfade=transition=fade:duration={XF / FPS:.3f}:offset={off:.3f},split[b0][b1]')
+# الخاتمة: نسخة مغبّشة وأغمق تظهر تدريجياً فوق المشهد
+fc.append(f'[b1]gblur=sigma=26:steps=3,eq=brightness=-0.10:saturation=0.75,format=yuva444p,fade=t=in:st={END_AT}:d=0.45:alpha=1[bb]')
+fc.append(f'[b0][bb]overlay=shortest=1[bv]')
+# كلام التعليق والخاتمة (شعار، كتابة، العلم) فوق الكل
+fc.append(f'[{oi}:v]format=rgba,setpts=PTS-STARTPTS[ov];[bv][ov]overlay=shortest=1,fade=t=out:st={fade_at:.3f}:d=0.6,format=yuv420p,setsar=1[v]')
 
 # ترميز بمرحلتين بمعدل ثابت عالي (حبيبات الفيلم تاكل البتات بـ crf، فالملف يطلع ضخم)
 BITRATE = '14M'

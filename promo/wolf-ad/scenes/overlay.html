@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>طبقة الإعلان: كلام التعليق والخاتمة</title>
+<!-- تتصوّر بخلفية شفافة إطار بإطار (tools/shoot-overlay.js) وتنركّب فوق الفيديو بـ edit.py.
+     ?t=<ثانية> يعرض لحظة وحدة للمراجعة. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@600;700&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 540px; height: 960px; overflow: hidden; background: transparent; }
+  #cap { position: absolute; left: 22px; right: 22px; display: flex; justify-content: center; }
+  #cap span {
+    font: 700 27px/1.45 'IBM Plex Sans Arabic', sans-serif; color: #fff; text-align: center;
+    padding: 7px 18px 9px; border-radius: 14px; background: rgba(12, 9, 6, .62);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, .6); box-shadow: 0 6px 22px rgba(0, 0, 0, .35);
+  }
+  #end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-bottom: 40px; }
+  #logo { width: 330px; }
+  .ln { font: 64px/1.2 'Lalezar', sans-serif; color: #fff; text-shadow: 0 4px 22px rgba(0, 0, 0, .55); display: flex; align-items: center; gap: 18px; min-height: 80px; }
+  .ln.small { font-size: 50px; color: #f3e6cf; }
+  .caret { display: inline-block; width: 4px; height: 52px; background: #fff; margin-inline-start: 4px; border-radius: 2px; }
+  #flag { height: 66px; border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+</style>
+</head>
+<body>
+<div id="cap"><span></span></div>
+<div id="end"><img id="logo" src="../../../logo.png" alt=""><div class="ln small" id="l1"><span></span></div><div class="ln" id="l2"><span></span><img id="flag" src="../../../games/hasila/images/flags/sa.svg" alt=""></div></div>
+<script>
+// كلام الفيديو على توقيت الصوت النهائي (audio/timeline.json + فحص الوقفات بالتعليق)
+const CAPS = [
+  [0.15, 2.00, 'أنا الذيب باكلكم…'], [2.05, 4.10, 'وأنا الأم بحميكم'],
+  [4.14, 4.94, 'تذكرون هاللعبة؟'], [5.14, 7.10, 'من ذكريات الطفولة اللي كبرنا عليها!'],
+  [7.23, 9.25, 'واليوم رجعناها لكم بطريقة جديدة'], [9.46, 10.30, 'في ألعاب أيمن!'],
+  [10.52, 11.62, 'كل لاعب يختار لون'], [11.76, 12.95, 'ويتخبى وراه بالشات'],
+  [13.07, 14.60, 'والذيب هو المذيع يختار لون'], [14.60, 16.20, 'بدون ما يشوف اختياراتكم'],
+  [16.38, 17.95, 'واللاعب أو اللاعبين اللي يختار لونهم'], [17.95, 19.68, 'ينطلقون في المضمار'],
+  [19.73, 22.05, 'وبالتكبيس يحاولون يهربون من الذيب!'],
+  [22.29, 24.08, 'اللي يوصل لنقطة البداية مرة ثانية ينجو'],
+  [24.14, 26.60, 'واللي يمسكه الذيب يروح فيها!'],
+  [26.79, 28.30, 'جربوها الآن في ألعاب أيمن'],
+];
+// مكان الكلام (نسبة من فوق) حسب المشهد، عشان ما يغطي واجهة اللعبة
+const POS = [[0, .74], [10.12, .50], [12.83, .74], [16.38, .70], [26.76, .74]];
+// الخاتمة: الشعار ثم «ألعاب أيمن…» تنكتب، ثم «منك وفيك» والعلم جنبها
+const END = { at: 28.36, logo: 28.36, l1: [28.48, 29.02, 'ألعاب أيمن'], l2: [29.16, 29.80, 'منك وفيك'], flag: 29.80 };
+
+const $ = s => document.querySelector(s), cap = $('#cap'), span = $('#cap span'), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = u => 1 - Math.pow(1 - u, 3), back = u => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+const letters = s => [...s]; // الكتابة حرف حرف (الحروف العربية تتشكّل وهي تنكتب)
+function typed(el, [a, b, s], t) {
+  const L = letters(s), n = Math.round(clamp((t - a) / (b - a)) * L.length), on = t >= a;
+  el.style.visibility = on ? 'visible' : 'hidden';
+  const caret = n < L.length && on && Math.floor(t * 3) % 2 === 0 ? '<i class="caret"></i>' : (n < L.length && on ? '<i class="caret" style="opacity:0"></i>' : '');
+  el.firstChild.innerHTML = L.slice(0, n).join('') + caret;
+}
+function render(t) {
+  // الكلام
+  const c = CAPS.find(([a, b]) => t >= a && t < b);
+  if (c && t < END.at) {
+    const [a, b, s] = c, u = clamp((t - a) / .16), v = clamp((b - t) / .12);
+    if (span.textContent !== s) span.textContent = s;
+    let y = POS[0][1]; for (const [from, p] of POS) if (t >= from) y = p;
+    cap.style.top = (y * 960 - 30) + 'px'; cap.style.opacity = Math.min(u, v); span.style.transform = `translateY(${(1 - ease(u)) * 10}px) scale(${.94 + .06 * ease(u)})`;
+  } else cap.style.opacity = 0;
+  // الخاتمة
+  const e = $('#end'), on = t >= END.at; e.style.opacity = on ? 1 : 0;
+  if (on) {
+    const lu = clamp((t - END.logo) / .5); $('#logo').style.opacity = ease(lu); $('#logo').style.transform = `scale(${.7 + .3 * back(lu)})`;
+    typed($('#l1'), END.l1, t);
+    const fu = clamp((t - END.flag) / .45);
+    typed($('#l2'), END.l2, t); const f = $('#flag'); f.style.opacity = ease(fu); f.style.transform = `scale(${.4 + .6 * back(fu)})`;
+  }
+}
+const q = new URLSearchParams(location.search);
+let t0 = null;
+function loop() { requestAnimationFrame(loop); const now = performance.now() / 1000; if (t0 == null) t0 = now; render(q.has('t') ? +q.get('t') : now - t0); }
+window.seek = s => { t0 = performance.now() / 1000 - s; };
+Promise.all([document.fonts.load('700 27px "IBM Plex Sans Arabic"', 'أب'), document.fonts.load('64px Lalezar', 'أب')]).then(() => document.fonts.ready).then(() => { window.OVERLAY_READY = true; requestAnimationFrame(loop); });
+</script>
+</body>
+</html>

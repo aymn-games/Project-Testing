@@ -6,7 +6,7 @@ const { routes } = require('./common');
 
 const FPS = 30, W = 540, H = 960, DSF = 2;
 
-async function open(url, { seed = 1, out, extraCss = '', patch = true } = {}) {
+async function open(url, { seed = 1, out, extraCss = '', patch = true, transparent = false } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
   await routes(ctx);
@@ -28,6 +28,9 @@ async function open(url, { seed = 1, out, extraCss = '', patch = true } = {}) {
   // الوضع الإعلاني: أزرار التجربة مخفية (#jump)
   await page.addStyleTag({ content: `#jump{display:none!important}` + extraCss }).catch(() => { });
   const cdp = await ctx.newCDPSession(page);
+  // طبقة شفافة (الكلام والخاتمة): PNG بقناة ألفا
+  if (transparent) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+  const fmt = transparent ? { format: 'png' } : { format: 'jpeg', quality: 95 }, ext = transparent ? 'png' : 'jpg';
   if (out) fs.mkdirSync(out, { recursive: true });
   let frame = 0, rec = false; const log = [];
   const R = {
@@ -44,8 +47,8 @@ async function open(url, { seed = 1, out, extraCss = '', patch = true } = {}) {
       }
     },
     async shot() {
-      const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: W, height: H, scale: DSF } });
-      fs.writeFileSync(path.join(out, `f${String(frame).padStart(5, '0')}.jpg`), Buffer.from(data, 'base64')); frame++;
+      const { data } = await cdp.send('Page.captureScreenshot', { ...fmt, clip: { x: 0, y: 0, width: W, height: H, scale: DSF } });
+      fs.writeFileSync(path.join(out, `f${String(frame).padStart(5, '0')}.${ext}`), Buffer.from(data, 'base64')); frame++;
     },
     rec(on) { rec = on; },
     mark(name) { log.push({ name, frame }); console.log('mark', name, frame, (frame / FPS).toFixed(2) + 's'); },
