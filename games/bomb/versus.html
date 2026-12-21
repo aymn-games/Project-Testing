@@ -9,162 +9,116 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- شاشة إعدادات "القنبلة" بين بثين (العب ضد ستريمر) — نفس تنسيق ونظام
-     أسرع إجابة (games/fastest-answer/versus.html). المنشئ يختار كلمة الدخول
+<!-- شاشة إعدادات "القنبلة" بين بثين (العب ضد ستريمر) — بتنسيق وألوان شاشة إعدادات
+     روليت الإقصاء (css/agp-settings-screen.css)، ونظام الدعوة نفسه بأسرع إجابة
+     (games/fastest-answer/versus.html). المنشئ يختار كلمة الدخول
      والمسموح لهم ووقت القنبلة وخلط الأرقام ووقت انتظار اللوبي، ثم يدعو ستريمر
      (من البثوث النشطة أو بالبحث). الخصم يقبل، يختار المسموح لهم بفريقه ويضغط
      «جاهز»، والمنشئ يضغط «الدخول للوبي» فتنتقل الشاشتين للوبي (challenge.html).
      اسم كل فريق = اسم الستريمر وصورته. المنطق على الخادم (backend/challenge/bomb-logic.js). -->
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<script src="../../js/agp-settings-theme.js"></script>
 <style>
-    *{ box-sizing:border-box; }
-    html,body{ margin:0; min-height:100%; background:#07060b; }
-    body{ font-family:'IBM Plex Sans Arabic',sans-serif; color:#f4f2f8; }
-    a{ color:inherit; text-decoration:none; }
-    button,input{ font-family:inherit; }
-    input:focus{ outline:none; border-color:rgba(167,139,250,.5) !important; }
-    input::placeholder{ color:#6f6a7c; }
+    /* تنسيق وألوان شاشة إعدادات روليت الإقصاء (css/agp-settings-screen.css)، وهنا بس عناصر الدعوة الخاصة بتحدي البثوث */
+    html,body{ margin:0; background:#07060b; }
+    body{ font-family:'IBM Plex Sans Arabic',sans-serif; }
+    .agps a{ color:inherit; text-decoration:none; }
+    .agps button,.agps input{ font-family:inherit; }
     bdi{ unicode-bidi:isolate; }
     .hidden{ display:none !important; }
     @keyframes rise{ from{ opacity:0; transform:translateY(14px) } to{ opacity:1; transform:none } }
+    .agps-fx{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .agps-fx i{ position:absolute; border-radius:50%; filter:blur(40px); }
+    .agps-fx b{ position:absolute; border-radius:50%; }
+    .agps-fx s{ position:absolute; }
 
-    /* ===== الخلفية (نفس buildFx بشاشة الإعدادات) ===== */
-    .fx{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
-    .fx .g{ position:absolute; border-radius:50%; filter:blur(40px); }
-    .fx .s{ position:absolute; border-radius:50%; }
+    .agps-grid:empty{ display:none; }
+    .agps-grid + .agps-grid{ margin-top:var(--agps-gap); }
+    .agps-card.hot{ border-color:rgba(167,139,250,.45); box-shadow:var(--agps-sh-card), 0 0 40px rgba(139,92,246,.18); }
+    .agps-card-note{ margin-inline-start:auto; font-size:12.5px; font-weight:500; color:var(--agps-muted); }
+    .agps-card-sym{ width:40px; height:40px; flex-shrink:0; border-radius:13px; display:grid; place-items:center; color:var(--agps-accent); font-size:17px; font-weight:700;
+        background:linear-gradient(180deg, rgba(167,139,250,.14), transparent), var(--agps-well-deep); box-shadow:inset 0 1px 0 var(--agps-rim), inset 0 0 0 1px rgba(167,139,250,.14); }
+    .agps-dot.vs{ background:#a78bfa; box-shadow:0 0 8px #a78bfa; }
+    .agps-seg-btn{ background:transparent; color:#a8a3b5; }
+    .agps-seg-btn.on{ background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; box-shadow:0 6px 20px rgba(139,92,246,.4); }
+    .agps-switch[aria-checked="true"]{ justify-content:flex-start; background:linear-gradient(90deg,#7c3aed,#a855f7); }
+    .agps-switch[aria-checked="false"]{ justify-content:flex-end; background:rgba(255,255,255,.12); }
+    .agps-num.wide{ width:72px; }
+    /* قيمة ثابتة (يحددها صاحب التحدي) */
+    .vs-fixed{ box-sizing:border-box; min-width:96px; max-width:60%; height:var(--agps-ctl); padding:0 18px; border-radius:16px; display:grid; place-items:center; border:1px dashed rgba(167,139,250,.45);
+        background:var(--agps-well-deep); box-shadow:var(--agps-sh-press); color:var(--agps-num); font-size:15px; font-weight:700; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .lock-note{ font-size:12.5px; font-weight:500; color:#fbbf24; padding:4px 0 6px; }
+    .lock-note.muted{ color:var(--agps-muted); }
+    .locked{ opacity:.55; pointer-events:none; }
+    .status-ok{ color:#86efac; }
 
-    /* ===== الترويسة ===== */
-    header.bar{ position:sticky; top:0; z-index:50; height:80px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:clamp(10px,1.2vw,24px);
-        padding:0 clamp(12px,1.25vw,24px); background:rgba(10,9,15,.72); border-bottom:1px solid rgba(255,255,255,.07); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
-    .exit{ justify-self:start; height:clamp(32px,2.3vw,42px); padding:0 clamp(10px,.9vw,16px); border-radius:999px; display:flex; align-items:center; gap:8px; font:600 clamp(12px,.78vw,15px) 'IBM Plex Sans Arabic';
-        white-space:nowrap; border:1px solid rgba(248,113,113,.25); background:rgba(255,255,255,.03); color:#fca5a5; }
-    .exit:hover{ background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.45); }
-    .logo img{ display:block; height:60px; filter:drop-shadow(0 0 14px rgba(139,92,246,.45)); }
-
-    main{ position:relative; z-index:1; width:100%; max-width:1080px; margin:0 auto; padding:0 clamp(12px,2.5vw,32px) 130px; }
-    .head{ display:flex; flex-direction:column; align-items:center; gap:12px; padding:clamp(16px,3.2vh,34px) 0 clamp(14px,2.6vh,26px); text-align:center; }
-    .head h1{ margin:0; font:700 clamp(32px,4.2vw,56px)/1.1 'IBM Plex Sans Arabic'; background:linear-gradient(180deg,#f4f2f8,#c4b5fd); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .chip{ display:inline-flex; align-items:center; gap:8px; min-height:30px; padding:4px 12px; border-radius:999px; font:600 12px 'IBM Plex Sans Arabic'; background:rgba(52,211,153,.08); border:1px solid rgba(52,211,153,.3); color:#34d399; }
-    .chip i{ width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; flex:0 0 auto; }
-    .chip.warn{ background:rgba(251,191,36,.08); border-color:rgba(251,191,36,.3); color:#fbbf24; }
-
-    .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:clamp(12px,1.4vw,18px); }
-    .grid + .grid{ margin-top:clamp(12px,1.4vw,18px); }
-    .grid:empty{ display:none; }
-    .sec{ display:flex; flex-direction:column; padding:clamp(16px,1.6vw,22px) clamp(18px,1.8vw,26px); border-radius:24px; background:rgba(18,16,26,.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-        border:1px solid rgba(255,255,255,.08); box-shadow:0 20px 60px rgba(0,0,0,.3); animation:rise .45s ease both; min-width:0; }
-    .sec.full{ grid-column:1 / -1; }
-    .sec.hot{ border-color:rgba(167,139,250,.45); box-shadow:0 20px 60px rgba(139,92,246,.18); }
-    .sec-h{ display:flex; align-items:center; gap:10px; padding-bottom:10px; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,.06); }
-    .num{ width:30px; height:30px; flex:0 0 auto; border-radius:999px; display:grid; place-items:center; background:rgba(139,92,246,.14); color:#c4b5fd; font:700 13px 'IBM Plex Sans Arabic'; }
-    .sec-t{ font:700 clamp(15px,1.2vw,17px) 'IBM Plex Sans Arabic'; }
-    .sec-n{ margin-inline-start:auto; font:500 12px 'IBM Plex Sans Arabic'; color:#8a8596; }
-    .div{ display:block; height:1px; background:rgba(255,255,255,.06); }
-
-    /* صف: العنوان يمين والعنصر يسار */
-    .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:6px 0; }
-    .lbl{ display:flex; align-items:center; gap:8px; min-width:0; }
-    .lbl .d{ width:8px; height:8px; flex-shrink:0; border-radius:50%; background:#a78bfa; box-shadow:0 0 8px #a78bfa; }
-    .lbl > span:last-child{ font:600 clamp(14px,1.1vw,16px) 'IBM Plex Sans Arabic'; color:#e7e3ef; }
-    .lbl small{ display:block; font:500 12px 'IBM Plex Sans Arabic'; color:#8a8596; }
-    .txt{ width:min(190px,48%); height:40px; flex:0 0 auto; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); color:#f4f2f8; font:600 14px 'IBM Plex Sans Arabic'; padding:0 16px; text-align:center; }
-    .fixed{ height:40px; min-width:64px; max-width:60%; padding:0 18px; border-radius:999px; display:grid; place-items:center; border:1px dashed rgba(167,139,250,.4); background:rgba(139,92,246,.08); color:#ddd6fe; font:700 15px 'IBM Plex Sans Arabic'; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .step{ display:flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); }
-    .step button{ width:34px; height:34px; border-radius:999px; border:none; background:transparent; color:#a8a3b5; font:500 20px/1 'IBM Plex Sans Arabic'; cursor:pointer; }
-    .step button:hover{ background:rgba(255,255,255,.08); color:#fff; }
-    .step input{ width:52px; height:34px; border:none; border-radius:999px; background:transparent; text-align:center; font:700 16px 'IBM Plex Sans Arabic'; color:#ddd6fe; }
-    .seg{ display:flex; gap:3px; padding:3px; border-radius:999px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); }
-    .seg button{ height:34px; padding:0 14px; border:none; border-radius:999px; cursor:pointer; white-space:nowrap; font:600 13px 'IBM Plex Sans Arabic'; background:transparent; color:#a8a3b5; transition:all .25s; }
-    .seg button.on{ background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; box-shadow:0 6px 20px rgba(139,92,246,.4); }
-
-    /* اختيار متعدد بنقطة (الألعاب، الفئات) */
-    .multi{ display:flex; flex-direction:column; gap:10px; padding:10px 0 6px; }
-    .multi .ml{ display:flex; align-items:center; gap:8px; font:600 clamp(14px,1.1vw,16px) 'IBM Plex Sans Arabic'; color:#e7e3ef; }
-    .multi .ml em{ font-style:normal; font:600 12px 'IBM Plex Sans Arabic'; color:#8a8596; }
-    .multi .ml em.full{ color:#34d399; }
-    .opts{ display:flex; flex-wrap:wrap; gap:8px; }
-    .opt{ height:36px; padding:0 16px; border-radius:999px; cursor:pointer; display:flex; align-items:center; gap:6px; font:600 13px 'IBM Plex Sans Arabic';
-        border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.02); color:#8a8596; transition:all .2s; }
-    .opt i{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.2); }
-    .opt.on{ border-color:rgba(167,139,250,.55); background:rgba(139,92,246,.16); color:#ddd6fe; }
-    .opt.on i{ background:#a78bfa; }
-    .opt:disabled{ opacity:.4; cursor:default; }
-    .opt.big{ height:44px; padding:0 20px; font-size:14px; }
-    .opt .soon{ font-size:11px; color:#6f6a7c; }
-
-    /* أشخاص (دعوات، نتائج البحث) */
-    .person{ display:flex; align-items:center; gap:12px; padding:10px 0; flex-wrap:wrap; }
-    .av{ width:46px; height:46px; flex:0 0 auto; border-radius:50%; object-fit:cover; background:linear-gradient(135deg,#7c3aed,#a855f766); border:2px solid rgba(255,255,255,.12); display:grid; place-items:center; color:#fff; font-weight:700; }
+    /* أشخاص (دعوات، البثوث النشطة، نتائج البحث) */
+    .person{ display:flex; align-items:center; gap:12px; padding:12px 0; flex-wrap:wrap; }
+    .plist .person + .person,.agps-card .person + .agps-row{ border-top:1px solid var(--agps-line-soft); }
+    .av{ width:46px; height:46px; flex:0 0 auto; border-radius:50%; object-fit:cover; background:linear-gradient(135deg,#7c3aed,#a855f766); border:2px solid rgba(255,255,255,.14); display:grid; place-items:center; color:#fff; font-weight:700; box-sizing:border-box; }
+    .av-wrap{ position:relative; width:46px; height:46px; flex:0 0 auto; }
+    .av-wrap .av{ position:absolute; inset:0; }
     .pi{ flex:1 1 180px; min-width:0; }
-    .pi b{ display:block; font:700 15px 'IBM Plex Sans Arabic'; }
-    .pi span{ display:block; font:500 12.5px 'IBM Plex Sans Arabic'; color:#8a8596; line-height:1.7; }
+    .pi b{ display:block; font-size:15px; font-weight:700; color:var(--agps-text); }
+    .pi span{ display:block; font-size:12.5px; font-weight:500; color:var(--agps-muted); line-height:1.7; }
     .pi bdi{ direction:ltr; }
-    .res{ display:block; width:100%; text-align:right; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.02); border-radius:18px; padding:8px 12px; margin-top:8px; cursor:pointer; color:#f4f2f8; }
-    .res.on{ border-color:rgba(167,139,250,.55); background:rgba(139,92,246,.16); }
-    .res:disabled{ opacity:.5; cursor:default; }
-    .tag{ font:600 11px 'IBM Plex Sans Arabic'; padding:3px 10px; border-radius:999px; background:rgba(248,113,113,.12); color:#fca5a5; white-space:nowrap; }
-    .search{ width:100%; height:44px; margin:10px 0 2px; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); color:#f4f2f8; font:600 14px 'IBM Plex Sans Arabic'; padding:0 18px; }
-    .empty{ font:500 13px 'IBM Plex Sans Arabic'; color:#8a8596; padding:10px 2px; }
-
+    .tag{ font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; background:rgba(248,113,113,.12); color:#fca5a5; white-space:nowrap; }
+    .live-tag{ font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(239,68,68,.15); color:#fca5a5; margin-inline-start:6px; }
+    .search{ box-sizing:border-box; width:100%; height:var(--agps-ctl); margin:12px 0 4px; padding:0 18px; border-radius:16px; border:1px solid var(--agps-well-line); background:var(--agps-well-deep); box-shadow:var(--agps-sh-press);
+        color:var(--agps-text); font-size:15px; font-weight:600; }
+    .search:focus{ outline:none; border-color:rgba(167,139,250,.5); }
+    .search::placeholder{ color:#7d778b; }
+    .empty{ font-size:13px; font-weight:500; color:var(--agps-muted); padding:12px 2px; }
     .btns{ display:flex; gap:8px; flex-wrap:wrap; }
-    .btn{ height:40px; padding:0 18px; border-radius:999px; border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; font:700 14px 'IBM Plex Sans Arabic'; color:#fff;
-        background:linear-gradient(90deg,#7c3aed,#a855f7); box-shadow:0 6px 20px rgba(139,92,246,.35); white-space:nowrap; }
+    .btn{ box-sizing:border-box; height:42px; padding:0 18px; border-radius:14px; border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:14px; font-weight:700; color:#fff;
+        background:var(--agps-gloss), var(--agps-start); box-shadow:var(--agps-sh-knob); white-space:nowrap; }
     .btn:hover{ filter:brightness(1.1); }
     .btn:disabled{ opacity:.45; cursor:default; filter:none; }
-    .btn.ok{ background:linear-gradient(90deg,#059669,#34d399); box-shadow:0 6px 20px rgba(52,211,153,.3); }
-    .btn.ghost{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); color:#e7e3ef; box-shadow:none; }
-
-    /* زر الإرسال الكبير (نفس "الدخول للوبي") */
-    .cta-wrap{ position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; flex-direction:column; align-items:center; gap:6px; padding:18px 16px clamp(16px,3vh,28px);
-        background:linear-gradient(0deg,#07060b 60%,transparent); }
-    .cta{ width:100%; max-width:440px; height:clamp(52px,6.5vh,62px); border:none; border-radius:999px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px;
-        background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; font:700 clamp(17px,1.6vw,20px) 'IBM Plex Sans Arabic'; box-shadow:0 10px 34px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.2); }
-    .cta:hover{ filter:brightness(1.1); }
-    .cta:disabled{ opacity:.4; cursor:default; filter:none; }
-    .msg{ min-height:18px; font:600 13px 'IBM Plex Sans Arabic'; color:#a8a3b5; text-align:center; }
-    .msg.bad{ color:#fca5a5; } .msg.good{ color:#86efac; }
-
-    /* إضافات شاشات «العب ضد ستريمر» */
-    .tabs{ display:flex; gap:3px; padding:3px; margin-top:12px; border-radius:999px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); }
-    .tabs button{ flex:1; height:38px; border:none; border-radius:999px; cursor:pointer; font:600 13.5px 'IBM Plex Sans Arabic'; background:transparent; color:#a8a3b5; display:flex; align-items:center; justify-content:center; gap:8px; transition:all .25s; }
+    .btn.ok{ background:var(--agps-gloss), linear-gradient(90deg,#059669,#34d399); }
+    .btn.ghost{ background:linear-gradient(180deg, var(--agps-raised-top), var(--agps-raised-bot)); border:1px solid var(--agps-line); color:var(--agps-label); }
+    .tabs{ display:flex; gap:4px; padding:4px; margin-top:14px; border-radius:16px; border:1px solid var(--agps-well-line); background:var(--agps-well-deep); box-shadow:var(--agps-sh-press); }
+    .tabs button{ flex:1; min-height:calc(var(--agps-ctl) - 8px); border:none; border-radius:12px; cursor:pointer; font-size:14px; font-weight:600; background:transparent; color:#a8a3b5; display:flex; align-items:center; justify-content:center; gap:8px; transition:all .25s; }
     .tabs button.on{ background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; box-shadow:0 6px 20px rgba(139,92,246,.4); }
     .tabs .live-dot{ width:7px; height:7px; border-radius:50%; background:#ef4444; box-shadow:0 0 8px #ef4444; }
     .tabs em{ font-style:normal; font-size:11.5px; opacity:.8; }
-    .plist .person{ border-bottom:1px solid rgba(255,255,255,.06); }
-    .plist .person:last-child{ border-bottom:none; }
     .person .btn{ flex:0 0 auto; }
-    .av-wrap{ position:relative; width:46px; height:46px; flex:0 0 auto; }
-    .av-wrap .av{ position:absolute; inset:0; }
-    .live-tag{ font:700 10.5px 'IBM Plex Sans Arabic'; padding:2px 8px; border-radius:999px; background:rgba(239,68,68,.15); color:#fca5a5; margin-inline-start:6px; }
-    .locked{ opacity:.55; pointer-events:none; }
-    .lock-note{ font:500 12px 'IBM Plex Sans Arabic'; color:#fbbf24; padding:6px 0 0; }
-    .status-ok{ color:#86efac; }
+    .agps-start:disabled{ opacity:.45; cursor:default; }
+    /* زر البدء مع سطر الحالة تحته (عمود): الزر بارتفاعه الأصلي حتى بالجوال */
+    .agps-actions > .agps-start{ flex:0 0 auto !important; }
+    .pi .live-tag{ display:inline-block; }
+    .vs-msg{ min-height:18px; font-size:13px; font-weight:600; color:#a8a3b5; text-align:center; }
+    .vs-msg.bad{ color:#fca5a5; } .vs-msg.good{ color:#86efac; }
     /* حركة الظهور مرة وحدة بس — الصفحة تعيد رسم أقسامها مع كل تحديث */
-    .grid.calm .sec{ animation:none; }
+    .agps-grid.calm .agps-card{ animation:none; }
 </style>
 <script src="../../js/agp-apple-emoji.js"></script>
 </head>
 <body>
-<div class="fx" id="fx" aria-hidden="true"></div>
-
-<header class="bar">
-    <a class="exit" href="../../games.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>مكتبة الألعاب</a>
-    <a class="logo" href="../../"><img src="../../logo.png" alt="ألعاب أيمن"></a>
-    <div></div>
-</header>
-
-<main>
-    <div class="head">
-        <h1>💣 القنبلة</h1>
-        <span class="chip" id="me-chip"><i></i><span id="me-text">مباراة بين بثين: جمهورك فريق وجمهور خصمك فريق</span></span>
-    </div>
-
-    <div class="grid" id="top-grid"></div>
-    <div class="grid" id="main-grid"></div>
-</main>
-
-<div class="cta-wrap hidden" id="cta-wrap">
-    <div class="msg" id="cta-msg"></div>
-    <button class="cta" id="cta" disabled>الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+<div dir="rtl" class="agps">
+    <div class="agps-fx" aria-hidden="true"></div>
+    <header class="agps-head">
+        <div class="agps-head-start">
+            <a class="agps-hbtn agps-exit" href="../../games.html" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></a>
+            <h1 class="agps-title">القنبلة · تحدي البثوث</h1>
+        </div>
+        <div class="agps-logo"><img src="../../logo.png" alt=""></div>
+        <div class="agps-head-end">
+            <span class="agps-live" id="me-chip" style="background:rgba(52,211,153,.06);border-color:rgba(52,211,153,.3);color:#34d399"><span class="agps-live-dot" style="background:currentColor;box-shadow:0 0 8px currentColor"></span><span class="agps-live-txt" id="me-text">مباراة بين بثين</span></span>
+            <button type="button" class="agps-hbtn agps-theme" data-agps-theme-toggle aria-label="الوضع الفاتح والغامق" title="الوضع الفاتح والغامق"><svg class="agps-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="agps-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+        </div>
+    </header>
+    <main class="agps-main">
+        <div class="agps-page">
+            <div class="agps-body">
+                <div class="agps-grid" id="top-grid"></div>
+                <div class="agps-grid" id="main-grid"></div>
+            </div>
+            <div class="agps-actions hidden" id="cta-wrap" style="flex-direction:column;gap:6px">
+                <div class="vs-msg" id="cta-msg"></div>
+                <button type="button" class="agps-start" id="cta" disabled>الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            </div>
+        </div>
+    </main>
 </div>
 
 <script src="../../auth/auth-client.js"></script>
@@ -240,25 +194,29 @@
     function guestMode() { var j = state.joined; return j && (j.status === 'setup' || j.status === 'ready') ? j : null; }
 
     /* ---- لبنات التصميم (نفس شاشة إعدادات الألعاب) ---- */
+    // القسم: كرت زجاجي (.agps-card) بأيقونة تنختار من عنوانه (data-t)، أو رمز للأقسام العلوية (تنبيه/دعوات)
     function section(num, title, body, opts) {
         opts = opts || {};
-        return '<section class="sec' + (opts.full ? ' full' : '') + (opts.hot ? ' hot' : '') + '">' +
-            '<div class="sec-h"><span class="num">' + num + '</span><span class="sec-t">' + title + '</span>' + (opts.note ? '<span class="sec-n">' + opts.note + '</span>' : '') + '</div>' + body + '</section>';
+        var ico = typeof num === 'number' ? '<span class="agps-card-ico" data-t="' + title + '" aria-hidden="true"></span>' : '<span class="agps-card-sym" aria-hidden="true">' + num + '</span>';
+        return '<section class="agps-card' + (opts.hot ? ' hot' : '') + '"' + (opts.full ? ' style="grid-column:1 / -1"' : '') + '>' +
+            '<div class="agps-card-head">' + ico + '<span class="agps-card-title">' + title + '</span>' + (opts.note ? '<span class="agps-card-note">' + opts.note + '</span>' : '') + '</div>' + body + '</section>';
     }
+    // الصف (قاعدة CLAUDE.md): العنوان يمين وتحته سطر توضيحي، والتحكم يسار
     function row(label, control, opts) {
         opts = opts || {};
-        return (opts.divider ? '<span class="div"></span>' : '') + '<div class="row"><div class="lbl">' + (opts.dot === false ? '' : '<span class="d"></span>') +
-            '<span>' + label + (opts.hint ? '<small>' + opts.hint + '</small>' : '') + '</span></div>' + control + '</div>';
+        return '<div class="agps-row"><div class="agps-label">' + (opts.dot === false ? '' : '<span class="agps-dot vs"></span>') +
+            '<div class="agps-label-text"><span class="agps-name">' + label + '</span>' + (opts.hint ? '<span class="agps-hint">' + opts.hint + '</span>' : '') + '</div></div>' + control + '</div>';
     }
     function seg(attr, items, current) {
-        return '<div class="seg">' + items.map(function (it) {
-            return '<button type="button" ' + attr + '="' + it[0] + '" class="' + (String(it[0]) === String(current) ? 'on' : '') + '">' + it[1] + '</button>';
+        return '<div class="agps-seg">' + items.map(function (it) {
+            return '<button type="button" ' + attr + '="' + it[0] + '" class="agps-seg-btn' + (String(it[0]) === String(current) ? ' on' : '') + '">' + it[1] + '</button>';
         }).join('') + '</div>';
     }
+    function toggle(attr, on, label) { return '<button type="button" class="agps-switch" role="switch" aria-label="' + label + '" aria-checked="' + (on ? 'true' : 'false') + '" ' + attr + '="' + (on ? '0' : '1') + '"><span class="agps-knob"></span></button>'; }
     function followersSeg(attr, on) { return seg(attr, [['1', 'المتابعين فقط'], ['0', 'الجميع']], on ? '1' : '0'); }
     function secText(n) { return n + ' ثانية'; }
-    function teamNote() { return '<div class="lock-note" style="color:#8a8596">اسم كل فريق = اسم الستريمر وصورته</div>'; }
-    function fixed(t, small) { return '<span class="fixed"' + (small ? ' style="font-size:13px"' : '') + '>' + t + '</span>'; }
+    function teamNote() { return '<div class="lock-note muted">اسم كل فريق = اسم الستريمر وصورته</div>'; }
+    function fixed(t, small) { return '<span class="vs-fixed"' + (small ? ' style="font-size:13px"' : '') + '>' + t + '</span>'; }
 
     /* ---- القسم العلوي: منع الدخول / المباراة الجارية / الدعوات الواردة / دعوتك ---- */
     function renderTop() {
@@ -268,7 +226,7 @@
             var mine = state.activeMatch.game === GAME;
             html += section('●', 'مباراة جارية', row('عندك مباراة تحدي شغّالة الحين', '<a class="btn ok" href="' + (mine ? matchUrl(state.activeMatch.id) : otherMatch(state.activeMatch.game, state.activeMatch.id)) + '">ادخل المباراة</a>', { dot: false }), { full: true });
         }
-        if (state.incoming.length && !guestMode()) html += section('✉', 'دعوات وصلتك', state.incoming.map(incomingHtml).join('<span class="div"></span>'), { full: true, hot: true });
+        if (state.incoming.length && !guestMode()) html += section('✉', 'دعوات وصلتك', state.incoming.map(incomingHtml).join(''), { full: true, hot: true });
         var out = state.outgoing;
         if (!guestMode() && out && (openOut() || !state.handled[out.id])) html += section('↗', 'دعوتك', outgoingHtml(out), { full: true, hot: out.status === 'ready' });
         if (html !== lastTop) { lastTop = html; $('top-grid').innerHTML = html; }
@@ -303,18 +261,18 @@
             (openOut() ? '<button class="btn ghost" data-cancel="' + inv.id + '">إلغاء الدعوة</button>' : '<button class="btn ghost" data-dismiss="' + inv.id + '">إخفاء</button>') + '</div>';
         if (inv.status !== 'ready' && inv.status !== 'setup') return head;
         return head +
-            row('المسموح لهم بفريقه', fixed(g.followers2 ? 'المتابعين فقط' : 'الجميع'), { divider: true });
+            row('المسموح لهم بفريقه', fixed(g.followers2 ? 'المتابعين فقط' : 'الجميع'));
     }
 
     /* ---- المنشئ: إعدادات المباراة + دعوة خصم ---- */
     function renderHost() {
         var s = state.settings, locked = Boolean(openOut());
-        var join = row('كلمة الدخول', '<input class="txt" data-k="keyword" maxlength="24" placeholder="دخول" value="' + esc(s.keyword) + '">', { hint: 'جمهور البثين يكتبها، وكل واحد يدخل فريق البث اللي كتبها فيه' }) +
-            row('المسموح لهم بالدخول', followersSeg('data-fo', s.followersOnly), { divider: true, hint: 'لفريقك — خصمك يختار لفريقه' }) +
-            row('أقصى عدد بكل فريق', fixed('50 لاعب'), { divider: true }) + teamNote();
+        var join = row('كلمة الدخول', '<input class="agps-input" data-k="keyword" maxlength="24" placeholder="دخول" value="' + esc(s.keyword) + '">', { hint: 'جمهور البثين يكتبها، وكل واحد يدخل فريق البث اللي كتبها فيه' }) +
+            row('المسموح لهم بالدخول', followersSeg('data-fo', s.followersOnly), { hint: 'لفريقك — خصمك يختار لفريقه' }) +
+            row('أقصى عدد بكل فريق', fixed('50 لاعب')) + teamNote();
         var match = row('وقت القنبلة', seg('data-bs', BOMB_SECS.map(function (n) { return [n, n + ' ث']; }), s.bombSec), { hint: 'نفس الوقت كل جولة' }) +
-            row('تغيير الأرقام كل جولة', seg('data-sh', [['1', 'نعم'], ['0', 'لا']], s.shuffle ? '1' : '0'), { divider: true, hint: 'أرقام كل فريق تنخلط بداية كل جولة' }) +
-            row('وقت انتظار اللوبي', '<div class="step"><button type="button" data-step="-1" aria-label="إنقاص">−</button><input type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي" style="width:68px"><button type="button" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'يبدأ لما يتصل البثين، وتقدر تبدأ قبل ما يخلص' });
+            row('تغيير الأرقام كل جولة', toggle('data-sh', s.shuffle, 'تغيير الأرقام كل جولة'), { hint: 'أرقام كل فريق تنخلط بداية كل جولة' }) +
+            row('وقت انتظار اللوبي', '<div class="agps-stepper"><button type="button" class="agps-step" data-step="-1" aria-label="إنقاص">−</button><input class="agps-num wide" type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي"><button type="button" class="agps-step" data-step="1" aria-label="زيادة">+</button></div>', { hint: 'يبدأ لما يتصل البثين، وتقدر تبدأ قبل ما يخلص' });
         var note = locked ? '<div class="lock-note">الإعدادات انرسلت مع الدعوة — ألغِ الدعوة لو تبي تعدّلها.</div>' : '';
         var opp = '<div class="tabs" role="tablist">' +
                 '<button type="button" data-tab="live" class="' + (state.tab === 'live' ? 'on' : '') + '"><span class="live-dot"></span>البثوث النشطة الآن' + (state.liveLoaded ? ' <em>(' + lobbyCount() + ')</em>' : '') + '</button>' +
@@ -325,7 +283,7 @@
         $('main-grid').innerHTML =
             section(1, 'الدخول', join + note) + section(2, 'المباراة', match + note) +
             section(3, 'ادعُ خصمك', opp, { full: true, note: 'ستريمر مربوط بتيك توك' });
-        if (locked) Array.prototype.forEach.call($('main-grid').querySelectorAll('.sec'), function (el, k, all) { if (k < all.length - 1) el.classList.add('locked'); });
+        if (locked) Array.prototype.forEach.call($('main-grid').querySelectorAll('.agps-card'), function (el, k, all) { if (k < all.length - 1) el.classList.add('locked'); });
         updateCta();
     }
 
@@ -362,12 +320,12 @@
     function renderGuest(inv) {
         var s = inv.settings || {}, g = state.guest, ready = inv.status === 'ready';
         var host = row('كلمة الدخول', fixed(esc(s.keyword || 'دخول'))) +
-            row('وقت القنبلة', fixed(secText(s.bombSec || 20)), { divider: true }) +
-            row('تغيير الأرقام كل جولة', fixed(s.shuffle ? 'نعم' : 'لا'), { divider: true }) +
-            row('وقت انتظار اللوبي', fixed(lobbyText(s.lobbySec || 60)), { divider: true }) +
-            row('المسموح لهم بفريقه', fixed(s.followers1 ? 'المتابعين فقط' : 'الجميع'), { divider: true });
+            row('وقت القنبلة', fixed(secText(s.bombSec || 20))) +
+            row('تغيير الأرقام كل جولة', fixed(s.shuffle ? 'نعم' : 'لا')) +
+            row('وقت انتظار اللوبي', fixed(lobbyText(s.lobbySec || 60))) +
+            row('المسموح لهم بفريقه', fixed(s.followers1 ? 'المتابعين فقط' : 'الجميع'));
         var mine = row('فريقك', fixed(esc(myName())), { hint: 'اسم الفريق = اسمك وصورتك' }) +
-            row('المسموح لهم بالدخول', '<div class="' + (ready ? 'locked' : '') + '">' + followersSeg('data-gfo', g.followersOnly) + '</div>', { divider: true }) +
+            row('المسموح لهم بالدخول', '<div class="' + (ready ? 'locked' : '') + '">' + followersSeg('data-gfo', g.followersOnly) + '</div>') +
             '<div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="withdraw" data-id="' + inv.id + '">انسحاب من المباراة</button></div>';
         $('main-grid').innerHTML =
             section('✓', 'إعدادات ' + esc(inv.other.name), host, { note: 'يحددها صاحب الدعوة' }) +
@@ -383,7 +341,7 @@
 
     /* ---- الزر الكبير: «جاهز» للخصم، «الدخول للوبي» للمنشئ ---- */
     var msgLocked = false;
-    function setMsg(t, kind) { var m = $('cta-msg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); msgLocked = Boolean(kind); }
+    function setMsg(t, kind) { var m = $('cta-msg'); m.textContent = t || ''; m.className = 'vs-msg' + (kind ? ' ' + kind : ''); msgLocked = Boolean(kind); }
     function setCta(label, enabled, cls) {
         var b = $('cta');
         b.firstChild.nodeValue = label;
@@ -581,20 +539,20 @@
         state.gate = kind === 'login'
             ? { text: 'سجّل دخول بحساب ستريمر مربوط بتيك توك عشان تلعب القنبلة ضد ستريمر.', href: '../../login.html', btn: 'تسجيل الدخول' }
             : { text: 'القنبلة بين بثين لحسابات الستريمر المربوطة بتيك توك. اربط حسابك من صفحة حسابي.', href: '../../profile.html', btn: 'ربط حساب تيك توك' };
-        $('me-chip').classList.add('warn');
+        $('me-chip').style.cssText = 'background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.3);color:#fbbf24';
         $('me-text').textContent = kind === 'login' ? 'غير مسجّل دخول' : 'الحساب غير مربوط بتيك توك';
         renderTop();
         renderMain();
     }
 
     /* ---- الخلفية ---- */
-    (function fx() {
-        var r = function (a, b) { return a + Math.random() * (b - a); }, html = '';
-        html += '<div class="g" style="top:-20%;right:-10%;width:900px;height:900px;background:radial-gradient(circle, rgba(124,58,237,.22), transparent 65%)"></div>';
-        html += '<div class="g" style="top:30%;left:-15%;width:800px;height:800px;background:radial-gradient(circle, rgba(139,92,246,.12), transparent 65%)"></div>';
-        html += '<div class="g" style="bottom:-30%;left:35%;width:1000px;height:700px;background:radial-gradient(circle, rgba(168,85,247,.1), transparent 65%)"></div>';
-        for (var i = 0; i < 90; i++) html += '<span class="s" style="left:' + r(0, 100) + '%;top:' + r(0, 100) + '%;width:' + (i % 9 ? 1.5 : 3) + 'px;height:' + (i % 9 ? 1.5 : 3) + 'px;background:rgba(255,255,255,' + r(.12, .35).toFixed(2) + ')"></span>';
-        $('fx').innerHTML = html;
+    (function fx() {   // نفس buildFx بروليت الإقصاء: توهجات بنفسجية ونجوم ومربعات
+        var r = function (a, b) { return a + Math.random() * (b - a); }, h = '';
+        [['top:-20%;right:-10%;width:900px;height:900px', '.22', '124,58,237'], ['top:30%;left:-15%;width:800px;height:800px', '.12', '139,92,246'], ['bottom:-30%;left:35%;width:1000px;height:700px', '.1', '168,85,247']]
+            .forEach(function (x) { h += '<i style="' + x[0] + ';background:radial-gradient(circle, rgba(' + x[2] + ',' + x[1] + '), transparent 65%)"></i>'; });
+        for (var i = 0; i < 90; i++) { var z = i % 9 ? 1.5 : 3; h += '<b style="left:' + r(0, 100) + '%;top:' + r(0, 100) + '%;width:' + z + 'px;height:' + z + 'px;background:rgba(255,255,255,' + r(.12, .35).toFixed(2) + ')"></b>'; }
+        [[88, 14, 14, 1], [73, 82, 18, 0], [16, 66, 10, 1], [42, 8, 12, 0]].forEach(function (x) { h += '<s style="left:' + x[0] + '%;top:' + x[1] + '%;width:' + x[2] + 'px;height:' + x[2] + 'px;' + (x[3] ? 'background:rgba(139,92,246,.45)' : 'border:1.5px solid rgba(139,92,246,.35)') + '"></s>'; });
+        document.querySelector('.agps-fx').innerHTML = h;
     })();
 
     if (!A || !A.getToken || !A.getToken()) { setGate('login'); return; }
