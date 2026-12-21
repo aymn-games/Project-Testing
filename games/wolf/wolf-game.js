@@ -303,7 +303,8 @@ function showWinScreen(p, pr) {
         pts = aw ? aw.added : null; draw(false);
     }, () => { pts = null; draw(false); });
 }
-function hideWinScreen() { const b = $('#winscr'); b.hidden = true; b.classList.remove('show'); delete document.body.dataset.ws; }
+function hideIntro() { const b = $('#howto'); if (b) { b.hidden = true; b.classList.remove('show'); } }
+function hideWinScreen() { hideIntro(); const b = $('#winscr'); b.hidden = true; b.classList.remove('show'); delete document.body.dataset.ws; }
 
 /** 5) الفايز */
 async function sceneWin(p, id) {
@@ -326,11 +327,31 @@ async function sceneWolfWin(id) {
     for (let i = 0; i < 4; i++) { await wait(2, id); W.play(i % 2 ? 'laugh' : 'chew'); }
 }
 
+// ================================================================ شرح اللعبة (بعد اللوبي وقبل أول جولة)
+const INTRO_S = 15; // يبدأ لحاله بعدها، أو بزر «ابدأ الحين»
+async function sceneIntro(id) {
+    const box = $('#howto'); let go = false;
+    $('#htSteps').innerHTML = [
+        ['🎨', 'اكتب رقم لون من 1 لين 10 بالشات', `وتتخبّى ورا اللون. عندك ${CFG.pick} ثانية كل جولة`],
+        ['🪟', 'اللي ما يختار لون ينط من الدريشة', 'ويطلع من اللعبة'],
+        ['🐺', 'الذيب يغني ويختار لون', 'الذيب هو المذيع، وما يعرف مين متخبّي ورا أي لون'],
+        ['❤️', 'كبّسوا بسرعة واهربوا!', 'اللي متخبّين ورا لون الذيب يهربون بالتكبيس، واللي يمسكه ياكله'],
+        ['🏆', 'آخر واحد يبقى يفوز', 'ولو انأكلوا كلهم، يفوز الذيب']
+    ].map(([i, t, d], n) => `<li style="--d:${(.15 + n * .12).toFixed(2)}s"><span class="ht-ico" aria-hidden="true">${i}</span><span class="ht-txt"><b>${t}</b><small>${d}</small></span></li>`).join('');
+    $('#htGo').onclick = () => { go = true; };
+    ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 }));
+    A.loop('night_loop', .3); box.hidden = false; void box.offsetWidth; box.classList.add('show'); $('#htGo').focus({ preventScroll: true });
+    try {
+        const t0 = A.now(); while (!go && A.now() - t0 < INTRO_S) { const left = INTRO_S - (A.now() - t0); $('#htBar').style.transform = `scaleX(${clamp(left / INTRO_S)})`; $('#htLeft').textContent = Math.ceil(left); await wait(.1, id); }
+    } finally { box.classList.remove('show'); box.hidden = true; }
+}
+
 // ================================================================ تسلسل اللعبة
-async function play(from = 'pick') {
+async function play(from = 'pick', opts = {}) {
     const id = ++run; hideWinScreen(); A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
+        if (opts.intro) await sceneIntro(id); // شرح اللعبة بعد اللوبي وقبل أول جولة
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
         if (from !== 'pick') { round = Math.max(1, round); resetSet(); alive().forEach((p, i) => { p.color = p.color ?? (i * 3) % 9; const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.put(k, 'int', 0, 0, 0); ST.goHide(p.id, p.color); k.g.position.set(k.to.x, 0, k.to.z); }); ui.stats(); }
@@ -451,7 +472,7 @@ function bindUI() {
     document.querySelector('[data-exit]').onclick = () => { location.href = '../../games.html'; };
     $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
-    $('#start').onclick = () => { if (lobby.length < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
+    $('#start').onclick = () => { if (lobby.length < 2) return toast('يحتاج لاعبين على الأقل'); play('pick', { intro: true }); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
     const autoUI = () => { const b = $('#autoSw'); b.setAttribute('aria-checked', CFG.auto ? 'true' : 'false'); $('#ghAuto').dataset.on = CFG.auto ? '1' : '0'; $('#ghKey').textContent = CFG.keyword; };
     $('#autoSw').onclick = e => { CFG.auto = !CFG.auto; save(); autoUI(); e.currentTarget.blur(); toast(CFG.auto ? `الدخول التلقائي شغّال — اكتبوا «${CFG.keyword}»` : 'الدخول التلقائي مقفّل'); }; autoUI(); window.addEventListener('wolf:play', autoUI);
     $('#newMatch').onclick = () => { lobby = []; players = []; matchAt = 0; menu(); lobbyUI(); }; // مباراة جديدة: تصفير اللاعبين ← الإعدادات، والدخول يبدأ من جديد باللوبي
