@@ -19,24 +19,27 @@ const MOOD = {
 };
 
 // ---------------------------------------------------------------- جودة الرسومات
-// 0 ضعيفة، 1 متوازنة، 2 قوية. «تلقائي» يخمّن من الجهاز، وينزل درجة لو الإطارات ما لحقت (ما يطلع أبداً).
-export const GFX = ['ضعيفة', 'متوازنة', 'قوية'];
+// 0 ضعيفة جداً، 1 ضعيفة، 2 متوازنة، 3 قوية. «تلقائي» يخمّن من الجهاز، وينزل درجة لو الإطارات ما لحقت (ما يطلع أبداً).
+// «ضعيفة جداً» للأجهزة اللي ما تتحمّل: دقة أقل، بدون فرو ولا ظلال، شجر وعشب أقل بكثير، و30 إطار بالثانية بس.
+export const GFX = ['ضعيفة جداً', 'ضعيفة', 'متوازنة', 'قوية'];
 export function guessGfx() {
     const n = navigator, ua = n.userAgent || '', mob = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (n.maxTouchPoints > 1 && /Mac/.test(ua));
     const cpu = n.hardwareConcurrency || 4, mem = n.deviceMemory || 8; let gpu = '';
     try { const g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'); gpu = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; g && g.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { }
-    if (/swiftshader|llvmpipe|software|mali-[4t]|adreno.{0,6}[1-5]\d\d\b|powervr|intel.{0,12}hd graphics [2-5]\d{0,3}\b/i.test(gpu) || cpu <= 2 || mem <= 2) return 0;
-    if (mob || cpu <= 4 || mem <= 4 || /intel|mali|adreno/i.test(gpu)) return 1;
-    return 2;
+    if (/swiftshader|llvmpipe|software|mali-[4t]|adreno.{0,6}[1-5]\d\d\b|powervr|intel.{0,12}hd graphics [2-5]\d{0,3}\b/i.test(gpu)) return cpu <= 2 || mem <= 2 ? 0 : 1;
+    if (cpu <= 2 || mem <= 2) return 0;
+    if (mob || cpu <= 4 || mem <= 4 || /intel|mali|adreno/i.test(gpu)) return 2;
+    return 3;
 }
-const TIER = [ // دقة البكسل، الظلال، فرو الذيب الكامل، كثافة الشجر والعشب
-    { pr: 1, shadow: 0, fur: false, lo: true },
-    { pr: 1.25, shadow: 1024, fur: false, lo: false },
-    { pr: 1.75, shadow: 2048, fur: true, lo: false }];
+const TIER = [ // دقة البكسل، الظلال، فرو الذيب (0 بدون، 1 نص، 2 كامل)، كثافة الشجر والعشب (0 عادي، 1 أقل، 2 أقل بكثير)، حد الإطارات
+    { pr: .75, shadow: 0, fur: 0, lo: 2, fps: 30 },
+    { pr: 1, shadow: 0, fur: 1, lo: 1 },
+    { pr: 1.25, shadow: 1024, fur: 1, lo: 0 },
+    { pr: 1.75, shadow: 2048, fur: 2, lo: 0 }];
 
 export async function createStage(host, opt = {}) {
     let auto = opt.gfx == null || opt.gfx === 'auto', tier = auto ? guessGfx() : +opt.gfx;
-    const r = new T.WebGLRenderer({ antialias: tier > 0, powerPreference: 'high-performance' });
+    const r = new T.WebGLRenderer({ antialias: tier > 1, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.autoClear = false;
     host.appendChild(r.domElement);
     const scene = new T.Scene(); scene.fog = new T.Fog('#16244a', 20, 80);
@@ -93,12 +96,12 @@ export async function createStage(host, opt = {}) {
     }
     function setKids(list) {
         for (const k of kids.values()) { k.rig.dispose(); k.g.removeFromParent(); } kids.clear();
-        list.forEach((p, i) => makeKid(p, i, list.length > 10 || tier === 0));
+        list.forEach((p, i) => makeKid(p, i, list.length > 10 || tier <= 1));
     }
     /** لاعب دخل بنص المباراة: شخصيته بس، بدون إعادة بناء الباقين */
-    function addKid(p) { if (kids.has(p.id)) return kids.get(p.id); return makeKid(p, kids.size, kids.size >= 10 || tier === 0); }
+    function addKid(p) { if (kids.has(p.id)) return kids.get(p.id); return makeKid(p, kids.size, kids.size >= 10 || tier <= 1); }
     /** اللاعب غيّر شكله بالبروفايل: تنبني شخصيته من جديد بنفس رقمها */
-    function refreshKid(p) { const o = kids.get(p.id); if (!o) return addKid(p); o.rig.dispose(); o.g.removeFromParent(); kids.delete(p.id); const k = makeKid(p, o.i, kids.size >= 10 || tier === 0); k.num = o.num; return k; }
+    function refreshKid(p) { const o = kids.get(p.id); if (!o) return addKid(p); o.rig.dispose(); o.g.removeFromParent(); kids.delete(p.id); const k = makeKid(p, o.i, kids.size >= 10 || tier <= 1); k.num = o.num; return k; }
     function makeKid(p, i, lite) {
             const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             const cape = new T.Mesh(capeGeo.clone(), new T.MeshStandardMaterial({ color: '#888', roughness: .8, side: T.DoubleSide })); cape.castShadow = true; cape.visible = false; cape.position.set(0, .42, -.3); rig.bones.Spine2.add(cape);
@@ -176,21 +179,22 @@ export async function createStage(host, opt = {}) {
     let W = 1, H = 1; const q = { drop: 0, n: 0, sum: 0, wait: 0 }; // drop: تخفيف إضافي للدقة تحت «ضعيفة»
     const fit = () => { W = host.clientWidth || 1; H = host.clientHeight || 1; r.setPixelRatio(Math.min(devicePixelRatio, TIER[tier].pr) * [1, .85, .7][q.drop]); r.setSize(W, H, false); }; const ro = new ResizeObserver(fit); ro.observe(host);
     function setQuality(v) {
-        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 2); q.drop = q.n = q.sum = 0; q.wait = 60; apply(t);
+        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 3); q.drop = q.n = q.sum = 0; q.wait = 60; apply(t);
     }
     function apply(t) {
-        const o = TIER[tier = t], sh = o.shadow > 0, ty = t === 2 ? T.PCFSoftShadowMap : T.PCFShadowMap;
+        const o = TIER[tier = t], sh = o.shadow > 0, ty = t === 3 ? T.PCFSoftShadowMap : T.PCFShadowMap;
         if (sh !== key.castShadow || ty !== r.shadowMap.type || (sh && key.shadow.mapSize.x !== o.shadow)) {
             key.castShadow = sh; r.shadowMap.type = ty; if (sh) { key.shadow.mapSize.set(o.shadow, o.shadow); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
             scene.traverse(m => { if (m.material) [].concat(m.material).forEach(x => { x.needsUpdate = true; }); }); // الخامات تتجهز من جديد بالظل أو بدونه
         }
-        wolf.light(!o.fur); ext.detail(o.lo); fit(); host.dataset.gfx = t;
+        wolf.light(2 - o.fur); ext.detail(o.lo); fit(); host.dataset.gfx = t;
     }
     apply(tier);
     const clock = new T.Clock(); let raf = 0;
     const draw = (w, x, wd) => { light(w); camTick(w, S.dt, wd / H); r.setViewport(x, 0, wd, H); r.setScissor(x, 0, wd, H); r.setScissorTest(wd < W); r.clear(); r.render(scene, cams[w]); };
+    let lastF = 0;
     function tick() {
-        raf = requestAnimationFrame(tick); const raw = clock.getDelta(), real = S.paused ? 0 : Math.min(raw, .05); /* التوقف المؤقت: كل شي يتجمّد */ S.slow += (S.slowTo - S.slow) * (1 - Math.exp(-real * 12)); const dt = real * S.slow; S.dt = real; S.t += dt; perf(raw);
+        raf = requestAnimationFrame(tick); const nowF = performance.now(), cap = TIER[tier].fps; if (cap && nowF - lastF < 1000 / cap - 2) return; lastF = nowF; const raw = clock.getDelta(), real = S.paused ? 0 : Math.min(raw, .05); /* التوقف المؤقت: كل شي يتجمّد */ S.slow += (S.slowTo - S.slow) * (1 - Math.exp(-real * 12)); const dt = real * S.slow; S.dt = real; S.t += dt; perf(raw);
         if (S.frame) S.frame(dt, real);
         S.shake *= Math.exp(-real * 5); S.doorNow += (S.doorTo - S.doorNow) * (1 - Math.exp(-real * 5)); S.inDoorNow += (S.inDoorTo - S.inDoorNow) * (1 - Math.exp(-real * 5));
         ext.door.rotation.y = S.doorNow * 1.75; int.door.rotation.y = -S.inDoorNow * 1.6;

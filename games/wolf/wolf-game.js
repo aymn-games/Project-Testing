@@ -12,7 +12,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
 const CFG = Object.assign({ pick: 25, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
-if (![20, 25, 30].includes(CFG.pick)) CFG.pick = 25; // خيارات الوقت صارت 20/25/30 (القديمة 10/15 ← 25)
+if (![20, 25, 30].includes(CFG.pick)) CFG.pick = 25;
+if (!CFG.gfxV) { if (typeof CFG.gfx === 'number') CFG.gfx += 1; CFG.gfxV = 2; } // صارت 4 درجات: القديمة (0 ضعيفة..2 قوية) تنزاح درجة // خيارات الوقت صارت 20/25/30 (القديمة 10/15 ← 25)
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
 const A = createAudio(); let matchAt = 0, reported = false, pending = [], entryLocked = false, noticeT = 0, pickEnd = 0, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
@@ -405,8 +406,8 @@ const SETS = [
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] },
         { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع` }] },
     { t: 'الرسومات', full: true, rows: [
-        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة للجوالات والأجهزة القديمة` : 'الضعيفة للجوالات والأجهزة القديمة',
-            opts: [['auto', 'تلقائي'], [0, 'ضعيفة'], [1, 'متوازنة'], [2, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
+        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة جداً للأجهزة اللي ما تتحمّل` : 'الضعيفة للجوالات، والضعيفة جداً للأجهزة اللي ما تتحمّل',
+            opts: [['auto', 'تلقائي'], [0, 'ضعيفة جداً'], [1, 'ضعيفة'], [2, 'متوازنة'], [3, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
 const ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)'; // ألوان المنصة (روليت الإقصاء)
 const segStyle = (b, on) => { b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; };
 const swStyle = (b, on) => { b.setAttribute('aria-checked', on); b.style.justifyContent = on ? 'flex-start' : 'flex-end'; b.style.background = on ? ACC : 'rgba(255,255,255,.12)'; };

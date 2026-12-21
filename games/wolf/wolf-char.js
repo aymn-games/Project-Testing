@@ -258,5 +258,5 @@ export function makeWolf() {
     { const g = new T.Group(), brim = new T.Mesh(new T.CylinderGeometry(.13, .13, .018, 26), accM), top = new T.Mesh(new T.CylinderGeometry(.085, .09, .16, 24), accM), band = new T.Mesh(new T.CylinderGeometry(.0915, .0915, .035, 24), bandM); top.position.y = .088; band.position.y = .03; g.add(brim, top, band); g.scale.setScalar(1.3); g.position.set(0, 2.03, .04).sub(REST.Head); g.rotation.set(-.18, 0, .12); bones.Head.add(g); accs.hat = g; }
     for (const k in accs) { accs[k].visible = false; accs[k].traverse(o => { if (o.isMesh) o.castShadow = true; }); }
     function setOutfit(i) { const o = OUTFITS[i % OUTFITS.length]; paintPants(G.pantsG, o); strapM.color.set(o.strap); for (const k in accs) accs[k].visible = !!o.acc && o.acc[0] === k; if (o.acc) accM.color.set(o.acc[1]); }
-    return { root, bones, st, update, snap, setOutfit, light(on) { shells.forEach((s, i) => { s.visible = !on || i % 2 === 1; }); }, play(p, rate = 10) { if (st.pose !== p) { st.pose = p; st.t = 0; } st.rate = rate; } };
+    return { root, bones, st, update, snap, setOutfit, light(lv) { shells.forEach((s, i) => { s.visible = !lv || (lv === 1 && i % 2 === 1); }); } /* 0 فرو كامل، 1 نص الطبقات، 2 بدون طبقات */, play(p, rate = 10) { if (st.pose !== p) { st.pose = p; st.t = 0; } st.rate = rate; } };
 }
