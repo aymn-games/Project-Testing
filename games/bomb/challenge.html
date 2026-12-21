@@ -67,7 +67,24 @@
     .lob-dot{ background:var(--tc); box-shadow:0 0 8px var(--tc); }
     .lob-kw{ box-sizing:border-box; min-width:min(100%,260px); max-width:100%; padding:8px 28px; border-radius:16px; text-align:center; background:var(--agps-well-deep); border:1.5px dashed var(--tc);
         box-shadow:var(--agps-sh-press); font-size:clamp(24px,2.4vw,32px); font-weight:700; line-height:1.3; color:var(--tc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .lob-players{ flex:1; border-top:1px solid var(--agps-line-soft); padding:clamp(30px,4vh,42px) 0 clamp(18px,2.4vh,26px); }
+    /* اللوبي ما يكبر مع عدد اللاعبين: الصندوق ثابت، واللاعبين يتمررون داخله (منطقة التمرير بعرض الصندوق كامل عشان زخارف الإطارات ما تنقص) */
+    .lob-players{ flex:1; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; border-top:1px solid var(--agps-line-soft);
+        margin-inline:calc(-1 * var(--agps-pad)); padding:clamp(30px,4vh,42px) var(--agps-pad) clamp(18px,2.4vh,26px);
+        scrollbar-width:thin; scrollbar-color:var(--tc52) transparent; }
+    .lob-players::-webkit-scrollbar{ width:6px; }
+    .lob-players::-webkit-scrollbar-thumb{ background:var(--tc52); border-radius:6px; }
+    .lob-card{ min-height:0; }
+    .lob-wrap{ flex:1; min-height:0; grid-template-rows:minmax(0,1fr); align-items:stretch; }
+    /* من 760 وفوق: الصفحة كاملة بطول الشاشة بالضبط (بدون تمرير)، والصندوقين يمتدون لين زر البدء */
+    @media (min-width:760px){
+        .lob-page{ height:calc(100dvh - var(--agps-head-h) - env(safe-area-inset-top)); min-height:0 !important; }
+        .lob-page > .agps-body{ flex:1 1 0; min-height:0; }
+    }
+    /* الجوال: الصندوقين فوق بعض، وكل صندوق بطول ثابت (شاشة تقريباً) واللاعبين يتمررون داخله */
+    @media (max-width:759.98px){
+        .lob-wrap{ grid-template-rows:none; }
+        .lob-card{ height:max(420px, calc(100dvh - var(--agps-head-h) - 250px)); }
+    }
     .lob-empty{ min-height:160px; display:grid; place-items:center; border-radius:20px; background:var(--agps-well-deep); border:1.5px dashed var(--agps-well-line); box-shadow:var(--agps-sh-press);
         color:var(--agps-muted); font-size:15px; font-weight:500; line-height:1.8; text-align:center; padding:20px; }
     .lob-card.has .lob-empty{ display:none; }
@@ -116,7 +133,7 @@
         <div class="agps-head-end" id="comms"></div>
     </header>
     <main class="agps-main">
-        <div class="agps-page" style="max-width:1560px">
+        <div class="agps-page lob-page" style="max-width:1560px">
             <div class="agps-body" id="body" style="display:flex;flex-direction:column;padding-top:clamp(14px,2.2vh,24px)">
                 <div class="lob-note" style="margin:auto">جاري الاتصال بالمباراة...</div>
             </div>
@@ -166,7 +183,7 @@
     /* ---- الهيكل: يُبنى مرة وحدة، وبعدها تتحدث الأرقام والبطاقات بس ---- */
     function build() {
         built = true;
-        var html = '<div class="lob-timer" id="timer"></div><div class="agps-grid" style="flex:1;align-items:stretch">';
+        var html = '<div class="lob-timer" id="timer"></div><div class="agps-grid lob-wrap">';
         order().forEach(function (t) {
             html += '<section class="agps-card lob-card" id="box' + t + '" style="' + teamVars(TEAM_C[t]) + '"><span class="lob-halo"></span>' +
                 '<div class="agps-card-head"><span class="lob-sav" id="sav' + t + '"></span><div class="lob-tw"><h2 class="lob-title" id="name' + t + '"></h2><span class="lob-sub" id="sub' + t + '"></span></div>' +
