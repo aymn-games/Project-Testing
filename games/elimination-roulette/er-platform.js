@@ -78,7 +78,8 @@
     var FRAME_CARD_WIDTH_RATIO = 4.96; // عرض البطاقة ≈ 4.95 × حجم الصورة (basicCardTotalWidth)
     var X_SIZE = 24; // مساحة زر × داخل لوح الاسم
     var _FrameCard = null;
-    function frameCard(player, onKick) {
+    // opts.autoHeight: ارتفاع البطاقة يتبع عرضها (اللوبي الكبير) بدل الارتفاع الثابت.
+    function frameCard(player, onKick, opts) {
         var React = window.React;
         if (!React || !AGP.playerCard) return null;
         if (!_FrameCard) {
@@ -104,7 +105,7 @@
                     var mark = ref.current.querySelector('[data-agp-pcard-kick="1"]');
                     for (var i = 0; i < plates.length; i++) {
                         var ph = plates[i].clientHeight;
-                        if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
+                        if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(22, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه حتى الاسم وحركته ما يدخلون تحت ×
                         if (props.onKick && !mark) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
                     }
@@ -117,10 +118,10 @@
                     }
                 });
                 var p = props.player;
-                var H = FRAME_CARD_HEIGHT;
+                var H = props.autoHeight ? 'auto' : FRAME_CARD_HEIGHT;
                 var html = w ? AGP.playerCard.renderHtml(
                     { id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame },
-                    { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_CARD_WIDTH_RATIO)) }
+                    { showFrame: true, fullFrame: !!props.autoHeight, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_CARD_WIDTH_RATIO)) }
                 ) : '';
                 var h = React.createElement;
                 var hov = React.useState(false), hover = hov[0], setHover = hov[1];
@@ -141,7 +142,7 @@
                 ]));
             };
         }
-        return React.createElement(_FrameCard, { key: 'fc-' + player.name, player: player, onKick: onKick });
+        return React.createElement(_FrameCard, { key: 'fc-' + player.name, player: player, onKick: onKick, autoHeight: !!(opts && opts.autoHeight) });
     }
 
     /**
