@@ -113,9 +113,9 @@ export function buildExterior() {
     const puff = merge([trunk(.2, .34, 2.1, '#553a28'), ...[[0, 2.9, 0, 1.25], [.85, 2.5, .2, .85], [-.8, 2.6, -.2, .9], [.1, 3.7, -.1, .85], [-.2, 2.5, .8, .7]].map(([x, y, z, r]) => tint(new T.IcosahedronGeometry(r, 1).translate(x, y, z), '#2f7a4c', .4))]);
     const ring = (n, r0, r1, s0, s1) => Array.from({ length: n }, () => { const a = rnd(TAU), r = Math.sqrt(rnd(r0 * r0, r1 * r1)), s = rnd(s0, s1); return [Math.sin(a) * r, 0, Math.cos(a) * r, rnd(TAU), s, s * rnd(.9, 1.35)]; });
     const clear = l => l.filter(([x, , z]) => !(z > 8 && x > -11 && x < 8 && z < 33)); // ممر وصول الذيب
-    inst(pine, clear(ring(135, 19.5, 47, .8, 1.7)), vc, false); inst(puff, clear(ring(40, 19.5, 35, .75, 1.3)), vc, false);
+    const dense = [[inst(pine, clear(ring(135, 19.5, 47, .8, 1.7)), vc, false), .55], [inst(puff, clear(ring(40, 19.5, 35, .75, 1.3)), vc, false), .6]]; // [نسخ، نسبتها بالجودة الضعيفة]
     const blade = merge([0, 1, 2, 3].map(i => tint(new T.ConeGeometry(.035, .34, 3).rotateX(.35).rotateY(i * 1.7).translate(Math.cos(i * 1.7) * .06, .15, Math.sin(i * 1.7) * .06), ['#58935a', '#6fae62', '#4a8252', '#86bd6a'][i], .55)));
-    inst(blade, [...ring(1000, R + 1.9, 26, .7, 1.7), ...ring(420, 4.4, R - 1.9, .6, 1.2)].filter(([x, , z]) => !(Math.abs(x) < 1.2 && z > 0 && z < R)), vc, false);
+    dense.push([inst(blade, [...ring(1000, R + 1.9, 26, .7, 1.7), ...ring(420, 4.4, R - 1.9, .6, 1.2)].filter(([x, , z]) => !(Math.abs(x) < 1.2 && z > 0 && z < R)).sort(() => rnd(1) - .5), vc, false), .35]);
     const shroom = merge([trunk(.05, .07, .2, '#f3e9d2'), tint(new T.SphereGeometry(.15, 10, 6, 0, TAU, 0, Math.PI / 2).translate(0, .17, 0), '#d6413b')]); inst(shroom, clear(ring(60, R + 2.2, 24, .7, 1.8)));
     inst(tint(new T.DodecahedronGeometry(.4, 0), '#7f8593', .4), clear(ring(46, R + 2.5, 30, .5, 1.9)));
     const pump = merge([...Array.from({ length: 7 }, (_, i) => tint(new T.SphereGeometry(.2, 8, 7).scale(.75, .95, 1).translate(0, .2, .13).rotateY(i / 7 * TAU), '#ee7a22', .35)), tint(new T.CylinderGeometry(.03, .045, .16, 5).translate(0, .44, 0), '#5c7a35')]);
@@ -137,7 +137,9 @@ export function buildExterior() {
     const mist = Array.from({ length: 22 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: '#93a9dd', transparent: true, opacity: .085, depthWrite: false })); const a = rnd(TAU), r = rnd(13.5, 27); s.position.set(Math.sin(a) * r, .7, Math.cos(a) * r); s.scale.set(rnd(9, 15), rnd(2, 3.4), 1); s.userData.x = s.position.x; G.add(s); return s; });
     A.push(t => mist.forEach((s, i) => { s.position.x = s.userData.x + Math.sin(t * .12 + i) * 2.2; }));
     A.push(t => { lamp.rotation.z = Math.sin(t * 1.4) * .06; });
-    return { group: G, door: leaf, inside, gate, update: (t, dt) => A.forEach(f => f(t, dt)) };
+    // جودة الرسومات: الضعيفة تخفف الشجر والعشب والضباب (النسخ عشوائية التوزيع، فأولها يغطي نفس المساحة)
+    const full = dense.map(([m]) => m.count), detail = lo => { dense.forEach(([m, k], i) => { m.count = lo ? Math.round(full[i] * k) : full[i]; }); mist.forEach((s, i) => { s.visible = !lo || i % 2 === 0; }); flies.visible = !lo; };
+    return { group: G, door: leaf, inside, gate, detail, update: (t, dt) => A.forEach(f => f(t, dt)) };
 }
 
 // ================================================================ الداخل
