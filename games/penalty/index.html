@@ -275,7 +275,7 @@
     function myTikTok() { return (state.me && state.me.tiktok) || ''; }
     function matchUrl(matchId) { return 'game.html?match=' + encodeURIComponent(matchId); }
     // صفحات ألعاب البثين الثانية (الدعوة والمباراة الجارية تنفتح بصفحة لعبتها).
-    var OTHER = { 'fastest-answer': { page: '../fastest-answer/versus.html', match: '../fastest-answer/challenge.html?match=' } };
+    var OTHER = { 'fastest-answer': { page: '../fastest-answer/versus.html', match: '../fastest-answer/challenge.html?match=' }, 'bomb': { page: '../bomb/versus.html', match: '../bomb/challenge.html?match=' } };
     function otherPage(game) { return (OTHER[game] && OTHER[game].page) || '../../challenge.html'; }
     function otherMatch(game, id) { return OTHER[game] ? OTHER[game].match + encodeURIComponent(id) : '../../challenge.html'; }
     function lobbyText(sec) { return sec < 60 ? sec + ' ث' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' د'; }

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>القنبلة — لوبي تحدي البثوث</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zain:wght@400;700;800;900&display=swap" rel="stylesheet">
+<!-- لوبي "القنبلة" بين بثين (تحدي البثوث). المنطق كله على الخادم
+     (backend/challenge/bomb-logic.js): الشاشة تعرض الحالة اللي توصلها عبر
+     /ws/challenge وترسل أوامر التحكم بس. الشاشة مقسومة فريقين: فريقك يمين
+     والخصم يسار، وفوق كل فريق صورة الستريمر واسمه وحالة بثه وكلمة الدخول.
+     عدّاد اللوبي (يحدده صاحب التحدي) يبدأ لما يتصل البثين، ولما يخلص تبدأ
+     المباراة تلقائياً. بعد البدء تنتقل الشاشتين لـ game.html?match=. -->
+<style>
+    :root{ --bg:#07060b; --ink:#f4f2f8; --mute:#a8a3b5; --line:rgba(255,255,255,.08); --red:#e08a8a; --blue:#8aa6e0; }
+    *{ box-sizing:border-box; }
+    html,body{ margin:0; min-height:100%; background:var(--bg); }
+    body{ min-height:100dvh; display:flex; flex-direction:column; font-family:'Zain',system-ui,sans-serif; color:var(--ink); overflow-x:hidden; }
+    button{ font:inherit; }
+    bdi{ unicode-bidi:isolate; }
+    .hidden{ display:none !important; }
+    @keyframes rise{ from{ opacity:0; transform:translateY(14px) } to{ opacity:1; transform:none } }
+    @keyframes pop{ 0%{ opacity:0; transform:scale(.85) } 100%{ opacity:1; transform:none } }
+    @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(233,196,106,.0) } 50%{ box-shadow:0 0 0 8px rgba(233,196,106,.12) } }
+    @keyframes spark{ 0%,100%{ opacity:1; transform:scale(1) } 50%{ opacity:.4; transform:scale(1.6) } }
+
+    .fx{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+    .fx .g{ position:absolute; border-radius:50%; filter:blur(40px); }
+    .fx .s{ position:absolute; border-radius:50%; }
+
+    /* الترويسة: نفس شاشة اللعب */
+    header.bar{ position:sticky; top:0; z-index:50; height:80px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:clamp(10px,1.2vw,24px);
+        padding:0 clamp(12px,1.25vw,24px); background:rgba(10,9,15,.72); border-bottom:1px solid rgba(255,255,255,.07); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+    .bar .controls{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .bar .title{ justify-self:end; font:900 clamp(18px,1.6vw,26px) 'Zain'; white-space:nowrap; }
+    .bar .title small{ font:700 14px 'Zain'; color:var(--mute); margin-inline-start:8px; }
+    .logo img{ display:block; height:60px; filter:drop-shadow(0 0 14px rgba(139,92,246,.45)); }
+    .btn{ height:clamp(34px,2.4vw,44px); padding:0 clamp(12px,1vw,18px); border-radius:999px; display:inline-flex; align-items:center; gap:8px; font:700 clamp(14px,.95vw,18px) 'Zain';
+        white-space:nowrap; cursor:pointer; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.04); color:#e7e3ef; text-decoration:none; }
+    .btn:hover{ filter:brightness(1.2); }
+    .btn.exit{ border-color:rgba(248,113,113,.25); color:#fca5a5; }
+
+    main{ position:relative; z-index:1; flex:1; display:flex; flex-direction:column; gap:clamp(12px,1.6vh,20px); width:100%; max-width:1760px; margin:0 auto;
+        padding:clamp(14px,2.2vh,26px) clamp(12px,2.2vw,40px) 120px; }
+
+    /* رأس اللوبي: العنوان + عدّاد اللوبي */
+    .lb-top{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:16px; animation:rise .45s ease both; }
+    .lb-h{ display:flex; flex-direction:column; gap:2px; }
+    .lb-h h1{ margin:0; font:900 clamp(30px,3vw,48px)/1.05 'Zain'; }
+    .lb-h span{ font:700 clamp(15px,1.1vw,18px) 'Zain'; color:var(--mute); }
+    .timer{ display:flex; align-items:center; gap:16px; padding:12px 26px 12px 18px; border-radius:24px; background:rgba(18,15,26,.85); border:1.5px solid rgba(233,196,106,.35); animation:pulse 2s ease-in-out infinite; }
+    .timer .ring{ position:relative; width:74px; height:74px; flex:0 0 auto; }
+    .timer .ring svg{ display:block; transform:rotate(-90deg); }
+    .timer .ring b{ position:absolute; inset:0; display:grid; place-items:center; font:900 22px 'Zain'; direction:ltr; font-variant-numeric:tabular-nums; }
+    .timer .tl{ display:flex; flex-direction:column; }
+    .timer .tl span{ font:700 15px 'Zain'; color:var(--mute); }
+    .timer .tl strong{ font:900 clamp(26px,2.2vw,36px)/1.1 'Zain'; color:#e9c46a; direction:ltr; text-align:right; font-variant-numeric:tabular-nums; }
+    .timer.wait{ border-color:rgba(255,255,255,.12); animation:none; }
+    .timer.wait .tl strong{ color:#d6d0e4; font-size:clamp(17px,1.3vw,21px); direction:rtl; }
+    .stats{ justify-self:start; display:flex; gap:22px; }
+    .stats div{ display:flex; align-items:baseline; gap:6px; font:700 16px 'Zain'; color:var(--mute); }
+    .stats b{ font:900 30px 'Zain'; }
+
+    /* الفريقين */
+    .teams{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:24px; min-height:0; }
+    .team{ --c:var(--red); display:flex; flex-direction:column; min-width:0; border-radius:22px; border:1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
+        background:linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, transparent), color-mix(in srgb, var(--c) 3%, transparent)); overflow:hidden; animation:rise .45s ease both; }
+    .team.blue{ --c:var(--blue); animation-delay:.08s; }
+    .t-head{ display:flex; align-items:center; gap:16px; padding:18px 20px; border-bottom:1px solid color-mix(in srgb, var(--c) 25%, transparent);
+        background:linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, transparent), transparent 80%); }
+    .t-av{ position:relative; width:78px; height:78px; flex:0 0 auto; border-radius:50%; display:grid; place-items:center; overflow:hidden; font:900 30px 'Zain'; color:#fff;
+        background:linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 35%, #1a1424)); box-shadow:0 0 0 3px var(--c), 0 0 24px color-mix(in srgb, var(--c) 45%, transparent); }
+    .t-av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .t-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .t-tag{ align-self:flex-start; padding:2px 10px; border-radius:999px; font:800 13px 'Zain'; color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); border:1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+    .t-name{ font:900 clamp(24px,2vw,34px)/1.1 'Zain'; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .t-sub{ display:flex; align-items:center; gap:8px; font:700 14px 'Zain'; color:var(--mute); }
+    .dot{ width:9px; height:9px; border-radius:50%; background:#6b6480; flex:0 0 auto; }
+    .dot.connected{ background:#4ade80; box-shadow:0 0 8px #4ade80; }
+    .dot.connecting{ background:#fbbf24; box-shadow:0 0 8px #fbbf24; }
+    .dot.error,.dot.ended{ background:#f87171; box-shadow:0 0 8px #f87171; }
+    .t-count{ display:flex; flex-direction:column; align-items:center; padding:6px 14px; border-radius:16px; background:rgba(0,0,0,.22); border:1px solid var(--line); }
+    .t-count b{ font:900 34px/1 'Zain'; color:var(--c); font-variant-numeric:tabular-nums; }
+    .t-count span{ font:700 13px 'Zain'; color:var(--mute); }
+    .t-kw{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); background:rgba(0,0,0,.18); }
+    .t-kw span{ font:700 15px 'Zain'; color:var(--mute); }
+    .t-kw strong{ padding:4px 18px; border-radius:14px; font:900 26px 'Zain'; color:#fff; background:color-mix(in srgb, var(--c) 22%, transparent); border:1.5px dashed color-mix(in srgb, var(--c) 70%, transparent); }
+    .t-players{ flex:1; min-height:240px; padding:16px; overflow-y:auto; }
+    .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+    .card{ position:relative; display:flex; align-items:center; gap:10px; height:62px; padding:0 10px 0 12px; border-radius:16px; background:linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31));
+        border:1.5px solid rgba(255,255,255,.12); box-shadow:0 6px 14px rgba(0,0,0,.22); animation:pop .35s cubic-bezier(.2,1.2,.4,1) both; min-width:0; }
+    .card .num{ width:30px; height:30px; flex:0 0 auto; border-radius:50%; display:grid; place-items:center; font:900 15px 'Zain'; color:#f1edf8; font-variant-numeric:tabular-nums;
+        background:color-mix(in srgb, var(--c) 18%, transparent); border:1.5px solid color-mix(in srgb, var(--c) 60%, transparent); }
+    .card .av{ position:relative; width:40px; height:40px; flex:0 0 auto; border-radius:50%; overflow:hidden; display:grid; place-items:center; font:800 18px 'Zain'; color:#fff; box-shadow:0 0 0 2.5px var(--c); }
+    .card .av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .card .nm{ flex:1; min-width:0; font:800 16px/1.15 'Zain'; color:#e6e2ee; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card .x{ position:absolute; top:-7px; left:-7px; width:24px; height:24px; border-radius:50%; border:1px solid rgba(248,113,113,.45); background:#1c1522; color:#fca5a5; font:700 12px 'Zain'; cursor:pointer; display:grid; place-items:center; opacity:0; transition:opacity .2s; }
+    .card:hover .x{ opacity:1; }
+    .empty{ height:100%; min-height:200px; display:grid; place-items:center; text-align:center; border-radius:18px; border:1.5px dashed color-mix(in srgb, var(--c) 35%, transparent); color:var(--mute); font:700 18px/1.7 'Zain'; padding:20px; }
+    .empty b{ color:#fff; }
+    .t-foot{ padding:10px 20px; border-top:1px solid var(--line); font:700 14px 'Zain'; color:var(--mute); }
+
+    /* زر البدء بالأسفل */
+    .foot{ position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; flex-direction:column; align-items:center; gap:6px; padding:18px 16px clamp(14px,2.4vh,24px);
+        background:linear-gradient(0deg, #07060b 55%, transparent); }
+    .start{ height:60px; padding:0 48px; border:none; border-radius:18px; cursor:pointer; background:linear-gradient(90deg, #5e4a9c, #7a64b4); color:#efeaf7; font:900 22px 'Zain';
+        box-shadow:0 8px 22px rgba(60,40,110,.35), inset 0 1px 0 rgba(255,255,255,.12); }
+    .start:hover{ filter:brightness(1.1); }
+    .start:disabled{ opacity:.45; cursor:default; filter:none; }
+    .wait{ font:700 16px 'Zain'; color:var(--mute); text-align:center; }
+
+    .toast{ position:fixed; bottom:110px; left:50%; transform:translateX(-50%); z-index:90; padding:10px 20px; border-radius:999px; background:rgba(20,16,28,.95); border:1px solid rgba(248,113,113,.4); color:#fecaca; font:700 15px 'Zain'; }
+    .overlay{ position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:rgba(5,4,8,.6); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+    .overlay .box{ width:min(440px, calc(100vw - 24px)); padding:28px; border-radius:26px; background:#110f17; border:1px solid rgba(255,255,255,.09); text-align:center; display:flex; flex-direction:column; gap:12px; align-items:center; }
+    .overlay h2{ margin:0; font:900 28px 'Zain'; }
+    .overlay p{ margin:0; font:700 17px/1.6 'Zain'; color:var(--mute); }
+
+    @media (max-width: 900px){
+        .lb-top{ grid-template-columns:1fr; justify-items:center; text-align:center; }
+        .stats{ justify-self:center; }
+        .teams{ grid-template-columns:1fr; }
+        .bar .title{ display:none; }
+    }
+</style>
+<script src="../../js/agp-apple-emoji.js"></script>
+</head>
+<body>
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<header class="bar">
+    <div class="controls" id="controls">
+        <button class="btn exit" id="leave" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>انسحاب</button>
+    </div>
+    <a class="logo" href="../../"><img src="../../logo.png" alt="ألعاب أيمن"></a>
+    <div class="title">💣 القنبلة<small>تحدي البثوث</small></div>
+</header>
+
+<main id="main">
+    <div class="wait" style="margin:auto">جاري الاتصال بالمباراة...</div>
+</main>
+
+<div class="foot hidden" id="foot"></div>
+<div class="toast hidden" id="toast"></div>
+<div class="overlay hidden" id="overlay"><div class="box" id="overlay-box"></div></div>
+
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-challenge-comms.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script>
+(function () {
+    'use strict';
+    var A = window.AGPAuth;
+    var matchId = new URLSearchParams(location.search).get('match') || '';
+    var wsUrl = String((A && A.API_BASE) || 'https://project-testing-akds.onrender.com').replace(/^http/, 'ws') + '/ws/challenge';
+    var HUB = 'versus.html';
+    var COLORS = ['red', 'blue'];       // الفريق 0 (صاحب التحدي) أحمر، والفريق 1 أزرق — نفس شاشة اللعب
+
+    var M = null, clockOffset = 0, ws = null, closedForGood = false;
+    var ERR = {
+        auth_required: 'لازم تسجّل دخول.', match_not_found: 'المباراة غير موجودة أو انتهت.', not_in_match: 'هذي المباراة مو لك.',
+        need_players: 'كل فريق يحتاج لاعب واحد على الأقل — خلّ الجمهور يكتب كلمة الدخول.', busy: 'المباراة بدأت.',
+        host_only: 'التحكم لصاحب التحدي.', ended: 'المباراة انتهت.'
+    };
+    var STREAM_TEXT = { connected: 'متصل بالبث', connecting: 'جاري الاتصال بالبث...', error: 'البث غير متصل', ended: 'البث انتهى', idle: 'بانتظار دخول الستريمر' };
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function initial(n) { return (Array.from(String(n || '').replace(/^ال/, '').replace(/[\s_.@\d]/g, ''))[0] || '؟').toUpperCase(); }
+    function serverNow() { return Date.now() + clockOffset; }
+    function left(t) { return Math.max(0, (t || 0) - serverNow()); }
+    function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add('hidden'); }, 3000); }
+    function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+    var AVC = ['#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#14b8a6','#a855f7','#f97316','#06b6d4'];
+
+    /* ---- فريق ---- */
+    function cardHtml(p, mine) {
+        var c = AVC[(p.id - 1) % AVC.length];
+        return '<div class="card"><span class="num">' + String(p.tnum).padStart(2, '0') + '</span>' +
+            '<span class="av" style="background:linear-gradient(135deg,' + c + 'cc,' + c + '55)">' + esc(initial(p.name)) + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>' +
+            '<span class="nm">' + esc(p.name) + '</span>' +
+            (mine ? '<button type="button" class="x" data-kick="' + esc(p.name) + '" aria-label="إخراج ' + esc(p.name) + '">✕</button>' : '') + '</div>';
+    }
+    function teamHtml(side) {
+        var st = M.state, s = M.sides[side], mine = side === M.you;
+        var P = st.players.filter(function (p) { return p.team === side; }).sort(function (a, b) { return a.tnum - b.tnum; });
+        var fol = (st.settings.followersOnly || [])[side];
+        return '<section class="team ' + COLORS[side] + '">' +
+            '<div class="t-head">' +
+                '<span class="t-av">' + esc(initial(s.name)) + (s.avatar ? '<img src="' + esc(s.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>' +
+                '<div class="t-info"><span class="t-tag">' + (mine ? 'فريقك' : 'الخصم') + '</span><span class="t-name">' + esc(s.name) + '</span>' +
+                    '<span class="t-sub"><i class="dot ' + (s.present ? s.stream : 'error') + '"></i><bdi dir="ltr">@' + esc(s.tiktok) + '</bdi> · ' + esc(s.present ? (STREAM_TEXT[s.stream] || '') : 'الستريمر مو موجود بالشاشة') + '</span></div>' +
+                '<div class="t-count"><b>' + P.length + '</b><span>من ' + st.settings.maxPlayers + '</span></div>' +
+            '</div>' +
+            '<div class="t-kw"><span>اكتب في شات <bdi dir="ltr">@' + esc(s.tiktok) + '</bdi></span><strong>' + esc(st.settings.keyword) + '</strong></div>' +
+            '<div class="t-players">' + (P.length
+                ? '<div class="grid">' + P.map(function (p) { return cardHtml(p, mine); }).join('') + '</div>'
+                : '<div class="empty"><span>بانتظار جمهور <b>' + esc(s.name) + '</b>…<br>اللي يكتب «' + esc(st.settings.keyword) + '» بشات بثه يدخل هالفريق</span></div>') + '</div>' +
+            '<div class="t-foot">' + (fol ? 'الدخول للمتابعين فقط' : 'الدخول متاح للجميع') + ' · اللي ينضم لفريق ما يقدر ينضم للثاني</div>' +
+        '</section>';
+    }
+
+    // عدّاد اللوبي: يبدأ لما يتصل البثين، والمباراة تبدأ تلقائياً لما يخلص.
+    var R = 33, CIRC = 2 * Math.PI * R;
+    function timerHtml() {
+        var st = M.state;
+        if (st.lobbyEndsAt) {
+            var ms = left(st.lobbyEndsAt), frac = Math.min(1, ms / (st.settings.lobbySec * 1000));
+            return '<div class="timer"><span class="ring"><svg width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="' + R + '" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"></circle>' +
+                '<circle id="t-arc" cx="37" cy="37" r="' + R + '" fill="none" stroke="#e9c46a" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + CIRC.toFixed(1) + '" stroke-dashoffset="' + (CIRC * (1 - frac)).toFixed(1) + '"></circle></svg><b>💣</b></span>' +
+                '<div class="tl"><span>تبدأ المباراة خلال</span><strong id="t-left">' + mmss(ms) + '</strong></div></div>';
+        }
+        var both = M.sides.every(function (s) { return s.stream === 'connected'; });
+        return '<div class="timer wait"><div class="tl"><span>عدّاد اللوبي · ' + mmss(st.settings.lobbySec * 1000) + '</span><strong>' +
+            (both ? 'انتهى الوقت — تبدأ أول ما يصير بكل فريق لاعب' : 'يبدأ لما يتصل البثين') + '</strong></div></div>';
+    }
+
+    function render() {
+        if (!M) return;
+        if (M.ended) { renderEnded(); return; }
+        // بعد بدء المباراة: شاشة اللعب نفسها بوضع تحدي البثوث.
+        if (M.state.phase !== 'lobby') { closedForGood = true; try { ws && ws.close(); } catch (e) {} location.replace('game.html?match=' + encodeURIComponent(matchId)); return; }
+        var st = M.state, host = M.you === M.host;
+        var n = [0, 1].map(function (t) { return st.players.filter(function (p) { return p.team === t; }).length; });
+        $('main').innerHTML =
+            '<div class="lb-top">' +
+                '<div class="lb-h"><h1>لوبي الدخول</h1><span>مباراة بين بثين · القنبلة ' + st.settings.bombSec + ' ثانية' + (st.settings.shuffle ? ' · الأرقام تتغير كل جولة' : '') + '</span></div>' +
+                timerHtml() +
+                '<div class="stats"><div><b style="color:var(--red)">' + n[0] + '</b>' + esc(M.sides[0].name) + '</div><div><b style="color:var(--blue)">' + n[1] + '</b>' + esc(M.sides[1].name) + '</div></div>' +
+            '</div>' +
+            '<div class="teams">' + teamHtml(M.you) + teamHtml(1 - M.you) + '</div>';
+        var ready = n[0] > 0 && n[1] > 0;
+        $('foot').innerHTML = host
+            ? '<button type="button" class="start" data-a="start"' + (ready ? '' : ' disabled') + '>ابدأ المباراة الآن</button>' + (ready ? '<span class="wait">أو تبدأ تلقائياً لما يخلص العدّاد</span>' : '<span class="wait">كل فريق يحتاج لاعب واحد على الأقل</span>')
+            : '<span class="wait">بانتظار ' + esc(M.sides[M.host].name) + ' يبدأ المباراة — أو تبدأ تلقائياً لما يخلص العدّاد</span>';
+        $('foot').classList.remove('hidden');
+    }
+
+    var END_TEXT = { left: 'انسحب', stream_lost: 'انقطع بثه' };
+    function renderEnded() {
+        var who = M.endedBy != null ? M.sides[M.endedBy].name : '', mine = M.endedBy === M.you;
+        var text = M.endReason === 'left' ? (mine ? 'انسحبت من المباراة.' : who + ' انسحب من المباراة أو قفل الشاشة.')
+            : M.endReason === 'stream_lost' ? (mine ? 'انقطع بثك لفترة طويلة فانتهت المباراة.' : 'انقطع بث ' + who + ' لفترة طويلة فانتهت المباراة.') : 'انتهت المباراة.';
+        $('overlay-box').innerHTML = '<h2>انتهت المباراة</h2><p>' + esc(text) + '</p><a class="btn" href="' + HUB + '">الرجوع لإعدادات المباراة</a>';
+        $('overlay').classList.remove('hidden');
+        $('foot').classList.add('hidden');
+    }
+
+    // العدّاد يتحرك بين رسائل الخادم.
+    function animate() {
+        if (!M || M.ended || M.state.phase !== 'lobby' || !M.state.lobbyEndsAt) return;
+        var ms = left(M.state.lobbyEndsAt), el = $('t-left'), arc = $('t-arc');
+        if (el) el.textContent = mmss(ms);
+        if (arc) arc.setAttribute('stroke-dashoffset', (CIRC * (1 - Math.min(1, ms / (M.state.settings.lobbySec * 1000)))).toFixed(1));
+    }
+
+    // تواصل الستريمرين (شات + مايك طوال المباراة) — js/agp-challenge-comms.js
+    var comms = window.AGPChallengeComms ? window.AGPChallengeComms.create({ container: $('controls'), btnClass: 'btn', matchId: matchId, send: send, toast: toast, colors: ['#e08a8a', '#8aa6e0'] }) : { onState: function () {}, onMessage: function () { return false; } };
+
+    function connect() {
+        try { ws = new WebSocket(wsUrl); } catch (e) { setTimeout(connect, 2000); return; }
+        ws.onopen = function () { send({ type: 'join', matchId: matchId, token: A && A.getToken ? A.getToken() : '' }); };
+        ws.onmessage = function (ev) {
+            var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+            if (msg.type === 'state' && msg.match) {
+                M = msg.match; clockOffset = M.serverNow - Date.now();
+                comms.onState(M); render();
+                if (M.ended) closedForGood = true;
+            } else if (comms.onMessage(msg)) {
+                return;
+            } else if (msg.type === 'error') {
+                if (msg.error === 'match_not_found' || msg.error === 'not_in_match' || msg.error === 'auth_required') {
+                    closedForGood = true;
+                    $('main').innerHTML = '<div class="wait" style="margin:auto">' + esc(ERR[msg.error]) + '<br><br><a class="btn" href="' + HUB + '">الرجوع لإعدادات المباراة</a></div>';
+                } else toast(ERR[msg.error] || 'تعذّر تنفيذ الأمر.');
+            }
+        };
+        ws.onclose = function () { ws = null; if (!closedForGood) setTimeout(connect, 2000); };
+        ws.onerror = function () {};
+    }
+
+    document.addEventListener('click', function (e) {
+        var k = e.target.closest('[data-kick]');
+        if (k) { if (confirm('تطلّع ' + k.getAttribute('data-kick') + ' من فريقك؟')) send({ type: 'action', action: 'kick', name: k.getAttribute('data-kick') }); return; }
+        var b = e.target.closest('[data-a]');
+        if (b && !b.disabled) send({ type: 'action', action: b.getAttribute('data-a') });
+    });
+    $('leave').addEventListener('click', function () { if (confirm('تنسحب من المباراة؟ المباراة بتنتهي للطرفين.')) send({ type: 'action', action: 'leave' }); });
+
+    (function fx() {
+        var r = function (a, b) { return a + Math.random() * (b - a); }, html = '';
+        html += '<div class="g" style="top:-20%;right:-10%;width:900px;height:900px;background:radial-gradient(circle, rgba(224,138,138,.14), transparent 65%)"></div>';
+        html += '<div class="g" style="top:30%;left:-15%;width:800px;height:800px;background:radial-gradient(circle, rgba(138,166,224,.12), transparent 65%)"></div>';
+        html += '<div class="g" style="bottom:-30%;left:35%;width:1000px;height:700px;background:radial-gradient(circle, rgba(168,85,247,.1), transparent 65%)"></div>';
+        for (var i = 0; i < 90; i++) html += '<span class="s" style="left:' + r(0, 100) + '%;top:' + r(0, 100) + '%;width:' + (i % 9 ? 1.5 : 3) + 'px;height:' + (i % 9 ? 1.5 : 3) + 'px;background:rgba(255,255,255,' + r(.12, .35).toFixed(2) + ')"></span>';
+        $('fx').innerHTML = html;
+    })();
+
+    if (!matchId) { $('main').innerHTML = '<div class="wait" style="margin:auto">ما فيه مباراة.<br><br><a class="btn" href="' + HUB + '">الرجوع لإعدادات المباراة</a></div>'; return; }
+    window.__bombLobby = { setMatch: function (m) { M = m; clockOffset = M.serverNow - Date.now(); render(); } };   // للمعاينة المحلية
+    connect();
+    setInterval(animate, 250);
+})();
+</script>
+</body>
+</html>

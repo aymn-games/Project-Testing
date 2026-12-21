@@ -2105,7 +2105,7 @@
   }
 
   /* ---------- أكواد جوائز الفوز: كل كود صف فيه «استرداد» و«منح» */
-  var GAME_NAMES = { 'penalty': 'بلنتي', 'fastest-answer': 'أسرع إجابة' };
+  var GAME_NAMES = { 'penalty': 'بلنتي', 'fastest-answer': 'أسرع إجابة', 'bomb': 'القنبلة' };
   function renderWinCodes(body) {
     var list = h('div', { class: 'pf-list' }, [h('div', { class: 'pf-skel-row' })]);
     body.appendChild(panel('أكوادك', h('a', { href: '#team', class: 'pf-link', 'data-sec': 'team' }, 'فريقك'), [list]));

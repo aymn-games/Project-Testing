@@ -17,9 +17,9 @@
 
     var POLL_MS = 5000;
     var STYLE_ID = 'agp-cin-styles';
-    var GAME_ICON = { 'penalty': '⚽', 'fastest-answer': '⚡' };
+    var GAME_ICON = { 'penalty': '⚽', 'fastest-answer': '⚡', 'bomb': '💣' };
     // صفحة إعدادات كل لعبة بين البثين (فيها تجهيز الخصم بعد القبول).
-    var GAME_PAGE = { 'penalty': 'games/penalty/index.html', 'fastest-answer': 'games/fastest-answer/versus.html' };
+    var GAME_PAGE = { 'penalty': 'games/penalty/index.html', 'fastest-answer': 'games/fastest-answer/versus.html', 'bomb': 'games/bomb/versus.html' };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function initial(name) { return (Array.from(String(name || '').replace(/[\s_.@\d]/g, ''))[0] || '؟').toUpperCase(); }

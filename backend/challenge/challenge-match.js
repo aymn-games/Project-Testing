@@ -41,6 +41,7 @@ var collectiblesService = require('../collectibles/collectibles-service');
 var logger = require('../utils/logger');
 var fastestAnswer = require('./fastest-answer-logic');
 var penalty = require('./penalty-logic');
+var bomb = require('./bomb-logic');
 
 // hostActions: أوامر المنشئ من الشاشة → دالة منطق اللعبة.
 // twoStep: الخصم يقبل ثم يجهّز إعداداته ويضغط «جاهز»، والمنشئ يدخل اللوبي (challenge-service.js).
@@ -61,6 +62,15 @@ var GAMES = {
         sanitizeHost: penalty.sanitizeHostSettings,
         sanitizeGuest: penalty.sanitizeGuestSettings,
         hostActions: { start: 'startMatch', skipIntro: 'skipIntro' },
+        twoStep: true
+    },
+    'bomb': {
+        name: 'القنبلة',
+        create: bomb.createBomb,
+        sanitize: bomb.sanitizeSettings,
+        sanitizeHost: bomb.sanitizeHostSettings,
+        sanitizeGuest: bomb.sanitizeGuestSettings,
+        hostActions: { start: 'startMatch', round: 'startRound', pause: 'togglePause', newGame: 'newGame' },
         twoStep: true
     }
 };

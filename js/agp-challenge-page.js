@@ -17,6 +17,9 @@
         { id: 'fastest-answer', name: 'أسرع إجابة', icon: '⚡', hue: '#3b82f6', cat: 'أسئلة وكلمات', page: 'games/fastest-answer/versus.html', match: 'games/fastest-answer/challenge.html',
           desc: 'كل جولة لاعب من كل بث وسؤال سريع، وأول إجابة صحيحة تكسب فريقها نقطتين. أول فريق يوصل نقاط الفوز يكسب.',
           facts: ['كل ستريمر يختار فئاته', '25 لاعب لكل فريق', 'نقاط الفوز تحددها'] },
+        { id: 'bomb', name: 'القنبلة', icon: '💣', hue: '#f59e0b', cat: 'تحديات', isNew: true, page: 'games/bomb/versus.html', match: 'games/bomb/challenge.html',
+          desc: 'جمهور كل بث فريق. اللي معه القنبلة يرميها على لاعب من الفريق الثاني بكتابة رقمه بشات بثه، واللي تنفجر بيده ينقصى. آخر فريق يبقى فيه لاعبين يفوز.',
+          facts: ['جولات لين يخلص فريق', '50 لاعب لكل فريق', 'القنبلة 20–35 ثانية'] },
         { id: 'xo', name: 'إكس أو', icon: '❌', cat: 'تحديات', soon: true },
         { id: 'team-war', name: 'حرب الفريقين', icon: '⚔️', cat: 'تحديات', soon: true }
     ];
@@ -32,7 +35,7 @@
         return '<div class="vs-row"><span class="vs-row-l">' + label + '</span>' + control + '</div>';
     }
 
-    var ICON = { penalty: 'sports_soccer', 'fastest-answer': 'bolt', xo: 'grid_3x3', 'team-war': 'swords' };
+    var ICON = { penalty: 'sports_soccer', 'fastest-answer': 'bolt', bomb: 'local_fire_department', xo: 'grid_3x3', 'team-war': 'swords' };
     var HUE = { 'تحديات': 150, 'أسئلة وكلمات': 255 };
     var FACT_ICON = ['sports_score', 'groups', 'timer'];
     function renderGames() {

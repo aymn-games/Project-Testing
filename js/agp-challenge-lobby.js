@@ -21,7 +21,7 @@
     'use strict';
 
     var PING_MS = 20000;
-    var PAGES = { 'penalty': '../penalty/index.html?mode=versus', 'fastest-answer': '../fastest-answer/versus.html' };
+    var PAGES = { 'penalty': '../penalty/index.html?mode=versus', 'fastest-answer': '../fastest-answer/versus.html', 'bomb': '../bomb/versus.html' };
 
     function A() { return window.AGPAuth; }
     function loggedIn() { var a = A(); return Boolean(a && a.getToken && a.getToken()); }
@@ -60,6 +60,7 @@
     function summary(w) {
         var s = w.settings || {};
         if (w.game === 'penalty') return 'الجولة ' + (s.roundMinutes || 4) + ' دقائق · الركلة ' + (s.shotSec || 10) + ' ث';
+        if (w.game === 'bomb') return 'القنبلة ' + (s.bombSec || 20) + ' ث · كلمة الدخول «' + (s.keyword || 'دخول') + '»';
         if (w.game === 'fastest-answer') return (s.target || 15) + ' نقطة للفوز · ' + (s.hostCats || []).map(function (c) { return CAT_NAMES[c] || c; }).join('، ');
         return '';
     }

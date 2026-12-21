@@ -22,6 +22,7 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-elim-card.js"></script>
+<script src="../../js/agp-challenge-comms.js"></script>
 <script src="../../js/agp-win-card.js"></script>
 <script src="bm-platform.js"></script>
 <script src="./support.js"></script>
@@ -62,6 +63,8 @@ input:focus{outline:none}
 @keyframes bang{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.15)}100%{transform:none}}
 @keyframes wobble{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
 @keyframes catchIn{0%{transform:scale(.2) rotate(-90deg);opacity:0}60%{transform:scale(1.3) rotate(10deg);opacity:1}100%{transform:none}}
+.agp-ch-btn{height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:inline-flex;align-items:center;gap:8px;font:700 clamp(14px,.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#e7e3ef}
+.agp-ch-btn:hover{filter:brightness(1.2)}
 @keyframes holdCatch{0%{transform:scale(.92)}55%{transform:scale(1.13)}100%{transform:scale(1.07)}}
 @keyframes holdBeat{0%,100%{transform:scale(1.07)}50%{transform:scale(1.1)}}
 @keyframes bombPulse{0%,100%{opacity:.16;transform:scale(.9)}50%{opacity:.4;transform:scale(1.06)}}
@@ -81,7 +84,7 @@ input:focus{outline:none}
   <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
     <div style="display:flex;gap:clamp(6px,0.5vw,10px);justify-content:flex-start">
       <button onClick="{{ onExit }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج</span></button>
-      <button onClick="{{ onSettings }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);color:#ddd6fe" style-hover="background:rgba(139,92,246,.16);border-color:rgba(167,139,250,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:{{ lblDisp }}">إعدادات المباراة</span></button>
+      <button onClick="{{ onSettings }}" style="height:clamp(34px,2.4vw,44px);padding:0 clamp(12px,1vw,18px);border-radius:999px;display:flex;align-items:center;gap:8px;font:700 clamp(14px,0.95vw,18px) 'Zain';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(167,139,250,.3);background:rgba(139,92,246,.08);color:#ddd6fe;display:{{ setDisp }}" style-hover="background:rgba(139,92,246,.16);border-color:rgba(167,139,250,.55)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span style="display:{{ lblDisp }}">إعدادات المباراة</span></button>
     </div>
     <div style="height:60px;min-width:clamp(96px,14vw,280px);position:relative;display:grid;place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,{{ phBorder }})">
       <span style="font:400 clamp(11px,0.75vw,14px) 'Zain';color:#8a8596;opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
@@ -159,7 +162,7 @@ input:focus{outline:none}
                 <span style="position:absolute;top:0;bottom:0;right:-{{ g.divX }}px;width:2px;border-radius:2px;background:linear-gradient(180deg, transparent, rgba(255,255,255,.16), transparent)"></span>
               </sc-if>
               <div style="flex-shrink:0;height:26px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px">
-                <span style="display:flex;align-items:center;gap:10px;font:900 22px 'Zain';color:{{ g.titleC }};white-space:nowrap"><sc-if value="{{ g.dot }}" hint-placeholder-val="{{ false }}"><span style="width:12px;height:12px;border-radius:50%;background:{{ g.dot }}"></span></sc-if>{{ g.title }}<sc-if value="{{ g.sub }}" hint-placeholder-val="{{ false }}"><span style="font:700 16px 'Zain';color:#a8a3b5">{{ g.sub }}</span></sc-if></span>
+                <span style="display:flex;align-items:center;gap:10px;font:900 22px 'Zain';color:{{ g.titleC }};white-space:nowrap"><sc-if value="{{ g.dot }}" hint-placeholder-val="{{ false }}"><span style="width:12px;height:12px;border-radius:50%;background:{{ g.dot }}"></span></sc-if><sc-if value="{{ g.chAv }}" hint-placeholder-val="{{ false }}"><span style="position:relative;width:32px;height:32px;flex-shrink:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:900 15px 'Zain';color:#fff;background:{{ g.titleC }};box-shadow:0 0 0 2px {{ g.titleC }}">{{ g.ini }}<sc-if value="{{ g.img }}" hint-placeholder-val="{{ false }}"><img src="{{ g.img }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span></sc-if>{{ g.title }}<sc-if value="{{ g.sub }}" hint-placeholder-val="{{ false }}"><span style="font:700 16px 'Zain';color:#a8a3b5">{{ g.sub }}</span></sc-if></span>
                 <span style="direction:ltr;font:800 17px 'Zain';color:#a8a3b5;font-variant-numeric:tabular-nums">{{ g.rangeLbl }}</span>
               </div>
               <div style="flex:1;min-height:0;display:grid;grid-template-columns:{{ g.colT }};grid-template-rows:{{ g.rowT }};justify-content:center;align-content:start;gap:{{ gridGap }}px">
@@ -275,7 +278,7 @@ input:focus{outline:none}
         <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto">
           <button onClick="{{ confirmExit }}" style="height:46px;padding:0 20px;border-radius:999px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;flex:1;min-width:150px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f4f2f8" style-hover="filter:brightness(1.25)">الخروج</button>
           <button onClick="{{ toSetup }}" style="height:46px;padding:0 20px;border-radius:999px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;flex:1;min-width:150px;border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.4)" style-hover="filter:brightness(1.1)">مباراة جديدة</button>
-          <button onClick="{{ restart }}" style="height:46px;padding:0 20px;border-radius:999px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;flex:1;min-width:150px;border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe" style-hover="filter:brightness(1.2)">إعادة بنفس اللاعبين</button>
+          <button onClick="{{ restart }}" style="height:46px;padding:0 20px;border-radius:999px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;flex:1;min-width:150px;border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe;opacity:{{ hostOp }}" style-hover="filter:brightness(1.2)">إعادة بنفس اللاعبين</button>
         </div>
       </div>
     </div>
@@ -366,13 +369,17 @@ input:focus{outline:none}
 const SETUP = BM.readJSON(BM.keys.setup, null);
 const ROSTER = BM.readJSON(BM.keys.roster, null);
 // وضع الفريقين (من الإعدادات): فريق كل لاعب محفوظ من اللوبي بـ bomb-teams {اسم: 0|1}
-const TEAM_MODE = BM.isTeamSetup(SETUP);
+// تحدي البثوث (?match=): المباراة كلها على الخادم (backend/challenge/bomb-logic.js) والشاشة تعرض حالتها وترسل أوامر التحكم بس
+const MATCH_ID = new URLSearchParams(location.search).get('match')||'';
+const CHALLENGE = !!MATCH_ID;
+const TEAM_MODE = CHALLENGE || BM.isTeamSetup(SETUP);
 const TEAM_OF = BM.readJSON(BM.keys.teams, {}) || {};
 const TEAMS = [
   { name:'الفريق الأحمر', short:'الأحمر', c:'#e08a8a', hd:'linear-gradient(90deg, #8f4a58, #ad6475)', word:(SETUP&&SETUP.teamA)||'' },
   { name:'الفريق الأزرق', short:'الأزرق', c:'#8aa6e0', hd:'linear-gradient(90deg, #475f99, #607db7)', word:(SETUP&&SETUP.teamB)||'' }
 ];
-if(!BM.setupOk(SETUP)) location.replace('index.html');
+if(CHALLENGE){}
+else if(!BM.setupOk(SETUP)) location.replace('index.html');
 else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 else if(TEAM_MODE&&[0,1].some(t=>!ROSTER.some(n=>(TEAM_OF[n]===1?1:0)===t))) location.replace('lobby.html');
 // لون الوقت: أخضر نعناعي هادي ← عنبري ← مرجاني، يتدرّج بنعومة كل ما قرب الانفجار
@@ -383,6 +390,7 @@ const timeColor = hot => { const x=Math.max(0,Math.min(1,hot)); let i=0; while(i
   const [a,ca]=TIME_STOPS[i], [b,cb]=TIME_STOPS[i+1], k=(x-a)/(b-a); return 'rgb('+ca.map((v,j)=>Math.round(v+(cb[j]-v)*k)).join(',')+')'; };
 const PLAYERS = BM.readJSON(BM.keys.players, {});
 const LIBRARY_URL = BM.libraryUrl;
+const CH_ERR = { host_only:'التحكم لصاحب التحدي', need_players:'كل فريق يحتاج لاعب', busy:'انتظر انتهاء الجولة', match_over:'المباراة انتهت', ended:'المباراة انتهت', holder:'ما تقدر تطلّع اللي معه القنبلة' };
 const AVC = ['#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#14b8a6','#a855f7','#f97316','#06b6d4'];
 const ini = n => [...String(n).replace(/^ال/,'')].find(ch=>/[^\s_\d]/.test(ch))||'؟';
 const toNum = s => +String(s).trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[^\d]/g,'');
@@ -400,7 +408,7 @@ class Component extends DCLogic {
   save(){ const D=this.d(); this.setState(s=>({minS:D.minS,maxS:D.minS,tMode:D.tMode,draft:null,kick:[]})); this.shut('settingsOpen'); }
   go(u){ try{ if(window.top!==window){ window.top.location.href=u; return; } }catch(e){} location.href=u; }
   // إعادة بنفس اللاعبين: الكل يرجع بنفس الأرقام، ونقاط المنصة تُحسب من جديد للمباراة الجديدة
-  replay(){ cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); this.reported=false; this.matchStartedAt=null; this.run=(this.run||0)+1;
+  replay(){ if(CHALLENGE) return this.chAct('newGame'); cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); this.reported=false; this.matchStartedAt=null; this.run=(this.run||0)+1;
     const S=this.state, f=this.fresh();
     this.setState({...f, players:(back=>this.cfg().shuffle?this.renumber(back).players:back)(S.players.map(p=>({...p,out:false}))), ever:S.ever, minS:S.minS, maxS:S.maxS, tMode:S.tMode, keyword:S.keyword,
       settingsOpen:false, joinOpen:false, exitOpen:false, joiners:[], kick:[], draft:null, boomOut:false, pts:null}); }
@@ -423,10 +431,47 @@ class Component extends DCLogic {
   componentDidMount(){ this.setState(s=>({ever:s.players.map(p=>p.name)}));
     this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,2600); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw)}); }; this.fit(); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب (adapters/agp-tiktok-adapter.js)
+    if(CHALLENGE){ this.chConnect(); return; }
     BM.connect(); this.unsub=BM.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.attachRemote();
   }
-  componentWillUnmount(){ removeEventListener('resize',this.fit); cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.unsub?.(); this.rc?.detach(); this.stopVid(); }
+  componentWillUnmount(){ this.chDone=true; clearTimeout(this.chT); try{ this.ws&&this.ws.close(); }catch(e){} removeEventListener('resize',this.fit); cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.unsub?.(); this.rc?.detach(); this.stopVid(); }
+  // ---- تحدي البثوث: اتصال /ws/challenge ----
+  chSend(o){ if(this.ws&&this.ws.readyState===1) this.ws.send(JSON.stringify(o)); }
+  chAct(a,extra){ this.chSend({type:'action',action:a,...(extra||{})}); }
+  toast(t){ let el=this._toast; if(!el){ el=this._toast=document.createElement('div'); el.style.cssText="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:120;padding:10px 20px;border-radius:999px;background:rgba(20,16,28,.95);border:1px solid rgba(248,113,113,.4);color:#fecaca;font:700 15px 'Zain';display:none"; document.body.appendChild(el); }
+    el.textContent=t; el.style.display='block'; clearTimeout(this._tt); this._tt=setTimeout(()=>{ el.style.display='none'; },3000); }
+  chConnect(){ const A=window.AGPAuth, url=String((A&&A.API_BASE)||'https://project-testing-akds.onrender.com').replace(/^http/,'ws')+'/ws/challenge';
+    const box=document.querySelector('header button')?.parentElement;
+    this.comms=window.AGPChallengeComms&&box?window.AGPChallengeComms.create({container:box,btnClass:'agp-ch-btn',matchId:MATCH_ID,send:o=>this.chSend(o),toast:t=>this.toast(t),colors:['#e08a8a','#8aa6e0']}):null;
+    window.__bombChallenge={apply:m=>this.chApply(m)};   // للمعاينة المحلية
+    const open=()=>{ if(this.chDone) return; let ws; try{ ws=new WebSocket(url); }catch(e){ this.chT=setTimeout(open,2000); return; } this.ws=ws;
+      ws.onopen=()=>this.chSend({type:'join',matchId:MATCH_ID,token:A&&A.getToken?A.getToken():''});
+      ws.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+        if(m.type==='state'&&m.match) this.chApply(m.match);
+        else if(this.comms&&this.comms.onMessage(m)) return;
+        else if(m.type==='error'){ if(['match_not_found','not_in_match','auth_required'].includes(m.error)){ this.chDone=true; location.replace('challenge.html?match='+encodeURIComponent(MATCH_ID)); } else this.toast(CH_ERR[m.error]||'تعذّر تنفيذ الأمر'); } };
+      ws.onclose=()=>{ this.ws=null; if(!this.chDone) this.chT=setTimeout(open,2000); }; ws.onerror=()=>{}; };
+    open(); }
+  // حالة الخادم ← حالة الشاشة (نفس شكل اللعب المحلي، والأوقات تتحوّل لساعة المتصفح)
+  chApply(M){ const st=M.state;
+    if(M.ended||st.phase==='lobby'){ this.chDone=true; try{ this.ws&&this.ws.close(); }catch(e){} location.replace('challenge.html?match='+encodeURIComponent(MATCH_ID)); return; }
+    this.comms&&this.comms.onState(M);
+    M.sides.forEach((sd,i)=>{ TEAMS[i].name='فريق '+sd.name; TEAMS[i].short=sd.name; TEAMS[i].av=sd.avatar||null; });
+    const P=this.state, prev=P.phase, pn=performance.now(), kp=st.killer?st.players.find(p=>p.name===st.killer.name):null;
+    const endAt=st.phase==='live'?(st.paused?pn+(st.pauseLeft||0):st.endsAt?pn+(st.endsAt-M.serverNow):pn):P.endAt;
+    this.setState({ you:M.you, host:M.host, phase:st.phase, round:st.round, holder:st.holder, holderKey:st.holderSeq, endAt, now:pn, total:st.total||1, paused:!!st.paused, pauseLeft:st.pauseLeft||0, passes:st.passes||0,
+      players:st.players.map(p=>({id:p.id,ci:p.id-1,name:p.name,img:p.avatar||null,out:!!p.out,team:p.team,tnum:p.tnum})),
+      log:(st.throws||[]).map((t,i)=>({key:st.holderSeq+'-'+i,from:t.from,to:t.to,t:(t.left/1000).toFixed(2)})),
+      victim:st.victim, killer:st.killer?{name:st.killer.name,id:st.killer.num,img:kp&&kp.avatar||null,ci:kp?kp.id-1:0}:null,
+      winTeam:st.phase==='over'?st.winner:null, winner:null, ...(st.phase!=='boom'?{boomOut:false}:{}) });
+    cancelAnimationFrame(this.raf);
+    if(st.phase==='live'){
+      if(prev!=='live') [392,523,659].forEach((f,i)=>setTimeout(()=>this.tone(f,.15,'triangle',.08),i*90));
+      else if(st.holderSeq!==P.holderKey){ this.tone(520,.06,'triangle',.08); setTimeout(()=>this.tone(780,.08,'triangle',.07),60); }
+      if(!st.paused) this.raf=requestAnimationFrame(this.tick); }
+    if(st.phase==='boom'&&prev!=='boom'){ this.boomSound(); clearTimeout(this.bt); this.bt=setTimeout(()=>this.setState({boomOut:true}),3000); }
+    if(st.phase==='over'&&prev!=='over') [[523.25,0,.22],[659.25,160,.22],[783.99,320,.5]].forEach(([f,t,d])=>setTimeout(()=>this.tone(f,d,'sine',.15),t)); }
   // التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة (board) ويسوي كل اللي يسويه الستريمر،
   // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html)
   attachRemote(){ const RC=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(!RC||typeof RC.attach!=='function') return; const self=this;
@@ -484,7 +529,7 @@ class Component extends DCLogic {
   boomSound(){ [[660,0,.18],[523.25,140,.18],[392,280,.32]].forEach(([f,t,d])=>setTimeout(()=>this.tone(f,d,'sine',.1),t)); }
   norm(s){ return BM.norm(s); }
   alive(){ return this.state.players.filter(p=>!p.out); }
-  startRound(){
+  startRound(){ if(CHALLENGE) return this.chAct('round');
     const A=this.alive(); if(A.length<2) return; if(TEAM_MODE&&[0,1].some(t=>!A.some(p=>p.team===t))) return;
     const ms=(this.state.minS||20)*1000;
     const h=A[Math.floor(Math.random()*A.length)].id, now=performance.now(); if(!this.matchStartedAt) this.matchStartedAt=Date.now();
@@ -493,12 +538,12 @@ class Component extends DCLogic {
     cancelAnimationFrame(this.raf); this.raf=requestAnimationFrame(this.tick);
   }
   tick=()=>{ const S=this.state; if(S.phase!=='live'||S.paused) return; const t=performance.now(), left=S.endAt-t;
-    if(left<=0){ this.explode(); return; }
+    if(left<=0){ if(CHALLENGE){ this.setState({now:S.endAt}); return; } this.explode(); return; }
     const sec=Math.ceil(left/1000); if(sec!==S.lastSec){ this.tone(sec<=3?1200:880,.05,'square',sec<=3?.06:.035); }
     if(left<3000&&Math.floor(t/250)!==Math.floor(S.now/250)) this.tone(1400,.03,'square',.04);
     this.setState({now:t,lastSec:sec}); this.raf=requestAnimationFrame(this.tick); };
   // إيقاف مؤقت: يوقف عدّاد القنبلة (والرمي بالشات) لين الاستئناف، ويكمل من نفس الوقت المتبقي
-  togglePause(){ const S=this.state; if(S.phase!=='live') return; const t=performance.now();
+  togglePause(){ const S=this.state; if(S.phase!=='live') return; if(CHALLENGE) return this.chAct('pause'); const t=performance.now();
     if(!S.paused){ cancelAnimationFrame(this.raf); this.setState({paused:true,pauseLeft:Math.max(0,S.endAt-t),now:t}); this.tone(440,.1,'triangle',.06); return; }
     this.setState({paused:false,endAt:t+S.pauseLeft,now:t}); this.tone(660,.1,'triangle',.06);
     cancelAnimationFrame(this.raf); this.raf=requestAnimationFrame(this.tick); }
@@ -590,7 +635,8 @@ class Component extends DCLogic {
     // ونختار عدد الأعمدة اللي يقرّب شكل الكرت من 1.45 (عرض/طول) بأقل خانات فاضية.
     // وضع الفريقين: نصين متساويين (الأحمر يمين · الأزرق يسار)، وكل نص يحسب أعمدته لحاله.
     const all=[...S.players].sort((a,b)=>a.id-b.id), NT=all.length||1, GWall=(S.dW||1920)-104, GH=574, gridGap=NT>40?10:NT>20?12:14, AR=1.45, groupGap=TEAM_MODE?24:0;
-    const parts=TEAM_MODE?[0,1].map(t=>all.filter(p=>p.team===t).sort((a,b)=>a.tnum-b.tnum)):[all], GW=TEAM_MODE?(GWall-groupGap)/2:GWall;
+    const ORD=CHALLENGE&&S.you===1?[1,0]:[0,1], isHost=!CHALLENGE||S.you===S.host;
+    const parts=TEAM_MODE?ORD.map(t=>all.filter(p=>p.team===t).sort((a,b)=>a.tnum-b.tnum)):[all], GW=TEAM_MODE?(GWall-groupGap)/2:GWall;
     const fit=(n,W)=>{ n=Math.max(1,n); let cols=1, best=1e9; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=(W-(c-1)*gridGap)/c, hh=(GH-(r-1)*gridGap)/r, sc=Math.abs(Math.log(w/hh/AR))+1.5*((c*r-n)/c); if(sc<best){ best=sc; cols=c; } }
       const rows=Math.ceil(n/cols), w=(W-(cols-1)*gridGap)/cols, hh=(GH-(rows-1)*gridGap)/rows; return {cols,rows,w,hh,u:Math.min(hh,w/1.15,360),colT:`repeat(${cols},minmax(0,1fr))`,rowT:`repeat(${rows},minmax(0,1fr))`}; };
     // وضع الفريقين: كل فريق كروته تملأ مربعه بأكبر مقاس ممكن (العرض على شكل 1.45 ثم الطول يعبّي الباقي، والكرت ما يصير أطول من عرضه/1.15).
@@ -607,7 +653,7 @@ class Component extends DCLogic {
     const hc=a=>/^rgb\(/.test(tC)?tC.replace('rgb(','rgba(').replace(')',','+a+')'):tC, beat=(1.1-hot*.6).toFixed(2);
     const mk=p=>{ const isH=S.holder===p.id&&(live||S.phase==='boom')&&!p.out, out=p.out;
       const tc=TEAM_MODE?TEAMS[p.team]:null;
-      const tu=TEAM_MODE?fits[p.team].u:u, R=Math.round;
+      const tu=TEAM_MODE?fits[ORD.indexOf(p.team)].u:u, R=Math.round;
       return {...p,std:!TEAM_MODE,tm:TEAM_MODE,tAv:R(tu*.44),tAvF:R(tu*.2),tNum:R(tu*.34),tNumF:R(tu*.17),tGap:R(tu*.06),tName:R(Math.min(34,Math.max(12,tu*.15))),tIn:R(tu*.05),cR:R(Math.min(22,tu*.14)),ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
         bg:out?'rgba(22,19,30,.9)':isH?`linear-gradient(180deg, ${hc(.3)}, rgba(26,20,36,.98) 70%), rgb(26,20,36)`:TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
         bw:isH?3:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?tC:TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
@@ -616,9 +662,9 @@ class Component extends DCLogic {
         hBg:out?'rgba(255,255,255,.035)':isH?tC:TEAM_MODE?TEAMS[p.team].hd:'linear-gradient(90deg, #5e4a9c, #7a64b4)', hC:out?'#57525f':isH?'#1a1424':'#f1edf8',
         nC:out?'#625d6e':'#e6e2ee', an:isH&&live?`holdCatch .45s cubic-bezier(.2,1.3,.4,1) both, holdBeat ${beat}s ease-in-out .45s infinite`:'rise .35s ease both', op:out?.5:1, fl:out?'grayscale(1) brightness(.6)':'none',
         tf:isH&&live?'scale(1.07)':'none', z:isH?2:1, deco:out?'line-through':'none', ring:isH?'rgba(217,138,138,.7)':out?'rgba(255,255,255,.05)':'rgba(255,255,255,.14)'}; };
-    const groups=parts.map((l,gi)=>{ const al=l.filter(p=>!p.out).length;
-      return {title:TEAM_MODE?TEAMS[gi].name:'اللاعبون', titleC:TEAM_MODE?TEAMS[gi].c:'#ece8f3', dot:TEAM_MODE?TEAMS[gi].c:null, sub:TEAM_MODE?`· باقي ${al} من ${l.length}`:null,
-        rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:false, divX:0, pd:TEAM_MODE?14:0, rd:TEAM_MODE?18:0, bd:TEAM_MODE?TEAMS[gi].c+'8c':'transparent', bg:TEAM_MODE?TEAMS[gi].c+'0d':'transparent'}; });
+    const groups=parts.map((l,gi)=>{ const al=l.filter(p=>!p.out).length, T=TEAMS[ORD[gi]];
+      return {chAv:CHALLENGE, ini:ini(T.short), img:T.av||null, title:TEAM_MODE?T.name+(CHALLENGE&&ORD[gi]===S.you?' (فريقك)':''):'اللاعبون', titleC:TEAM_MODE?T.c:'#ece8f3', dot:TEAM_MODE&&!CHALLENGE?T.c:null, sub:TEAM_MODE?`· باقي ${al} من ${l.length}`:null,
+        rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:false, divX:0, pd:TEAM_MODE?14:0, rd:TEAM_MODE?18:0, bd:TEAM_MODE?T.c+'8c':'transparent', bg:TEAM_MODE?T.c+'0d':'transparent'}; });
     const hp=S.players.find(p=>p.id===S.holder), vp=S.players.find(p=>p.id===S.victim), wp=S.players.find(p=>p.id===S.winner);
     const A=S.players.filter(p=>!p.out);
     // فيديو الفوز (من المنصة): يحاول التشغيل بالصوت، ولو منعه المتصفح يكمل بدون صوت
@@ -632,12 +678,12 @@ class Component extends DCLogic {
       lblDisp:S.narrow?'none':'inline', stop:e=>e.stopPropagation(),
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       round:S.round, roundLbl:'الجولة '+S.round, aliveN:A.length, totalN:A.length, groups, groupGap, gridGap, headH, tAv:Math.round(u*.44), tAvF:Math.round(u*.2), tNum:Math.round(u*.34), tNumF:Math.round(u*.17), tGap:Math.round(u*.06), avS, avF:Math.round(avS*.44), cardR:Math.round(Math.min(22,u*.14)), numF:Math.round(headH*.86), nameF:Math.round(Math.min(34,Math.max(12,u*.15))), inGap:Math.round(u*.05), bombF:Math.round(Math.min(48,u*.24)), noLog:!S.log.length,
-      stats:TEAM_MODE?[{v:A.filter(p=>p.team===0).length,l:TEAMS[0].short,c:TEAMS[0].c},{v:A.filter(p=>p.team===1).length,l:TEAMS[1].short,c:TEAMS[1].c},{v:S.round,l:'الجولة',c:'#b7aad8'},{v:S.passes,l:'تمريرة',c:'#e6e2ee'},{v:S.players.length-A.length,l:'خارج اللعب',c:'#d98a8a'}]:[{v:A.length,l:'في الساحة',c:'#e6e2ee'},{v:S.round,l:'الجولة',c:'#b7aad8'},{v:S.passes,l:'تمريرة',c:'#e6e2ee'},{v:S.players.length-A.length,l:'خارج اللعب',c:'#d98a8a'}],
+      stats:TEAM_MODE?[...ORD.map(t=>({v:A.filter(p=>p.team===t).length,l:TEAMS[t].short,c:TEAMS[t].c})),{v:S.round,l:'الجولة',c:'#b7aad8'},{v:S.passes,l:'تمريرة',c:'#e6e2ee'},{v:S.players.length-A.length,l:'خارج اللعب',c:'#d98a8a'}]:[{v:A.length,l:'في الساحة',c:'#e6e2ee'},{v:S.round,l:'الجولة',c:'#b7aad8'},{v:S.passes,l:'تمريرة',c:'#e6e2ee'},{v:S.players.length-A.length,l:'خارج اللعب',c:'#d98a8a'}],
       notIdle:S.phase!=='idle', ringOn:live&&!S.paused, pctW:Math.round(pct*1000)/10,
       leftLbl:S.paused?'⏸ متوقفة مؤقتاً':'متبقي على الانفجار', leftLblC:S.paused?'#e6d29a':'#a8a3b5',
-      waitTxt:S.round===1?'بانتظار بداية الجولة':vp?`انقصى ${vp.name} · الجولة ${S.round}`:'بانتظار الجولة '+S.round,
-      newGame:()=>{ if(S.phase==='idle') this.startRound(); }, newOp:S.phase==='idle'?1:.45, newCur:S.phase==='idle'?'pointer':'default', showBomb:true, togglePause:()=>this.togglePause(),
-      pauseLbl:S.paused?'▶ استئناف':'⏸ إيقاف مؤقت', pauseOp:live?1:.45, pauseCur:live?'pointer':'default',
+      waitTxt:CHALLENGE&&!isHost&&S.phase==='idle'?'بانتظار '+TEAMS[S.host||0].short+' يبدأ الجولة':S.round===1?'بانتظار بداية الجولة':vp?`انقصى ${vp.name} · الجولة ${S.round}`:'بانتظار الجولة '+S.round,
+      newGame:()=>{ if(S.phase==='idle'&&isHost) this.startRound(); }, newOp:S.phase==='idle'&&isHost?1:.45, newCur:S.phase==='idle'&&isHost?'pointer':'default', setDisp:CHALLENGE?'none':'flex', hostOp:isHost?1:.45, showBomb:true, togglePause:()=>this.togglePause(),
+      pauseLbl:S.paused?'▶ استئناف':'⏸ إيقاف مؤقت', pauseOp:live&&isHost?1:.45, pauseCur:live&&isHost?'pointer':'default',
       pauseBg:S.paused?'rgba(230,210,154,.08)':'rgba(255,255,255,.04)', pauseBd:S.paused?'rgba(230,210,154,.4)':'rgba(160,145,200,.28)', pauseC:S.paused?'#e6d29a':'#d6d0e4',
       isLive:live, isIdle:S.phase==='idle', isBoom:S.phase==='boom', isOver:S.phase==='over',
       tC, tDeg:S.tMode==='ظاهر'?Math.round(pct*360):0, secTxt:S.phase==='idle'?'--':String(Math.floor(left/1000)).padStart(2,'0'), msTxt:S.phase==='idle'?'--':String(Math.floor((left%1000)/10)).padStart(2,'0'),
@@ -658,7 +704,7 @@ class Component extends DCLogic {
       winVideoEl,
       winner:TEAM_MODE?{wcStd:false,wcOn:false}:wp?{name:wp.name,ini2:[...wp.name].filter(c=>/[^\s_\d]/.test(c)).slice(0,2).join(''),img:wp.img||'',imgOp:wp.img?1:0,wcOn:!!wc,wcStd:!wc,wcEl:wc,
         ptsSub:pp==='pending'?'جارٍ احتساب النقاط':typeof pp==='number'?`+${pp} نقطة · تظهر في بروفايلك`:'النقاط للحسابات الموثّقة في الموقع'}:{wcStd:true},
-      restart:()=>this.replay(), toSetup:()=>{ cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); location.href='index.html'; },
+      restart:()=>this.replay(), toSetup:()=>{ cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); location.href=CHALLENGE?'versus.html':'index.html'; },
       settingsOpen:S.settingsOpen, onSettings:()=>this.setState({settingsOpen:true}),
       closeSettings:()=>{ this.shut('settingsOpen'); setTimeout(()=>this.setState({draft:null,kick:[]}),260); }, saveSettings:()=>this.save(),
       setTabs:['الإعدادات','اللاعبين'].map((l,i)=>{ const on=S.setTab===i; return {label:l,pick:()=>this.setState({setTab:i}),bg:on?'linear-gradient(90deg, #7c3aed, #a855f7)':'transparent',fg:on?'#fff':'#a8a3b5',sh:on?'0 6px 20px rgba(139,92,246,.4)':'none'}; }),
@@ -678,7 +724,7 @@ class Component extends DCLogic {
       joiners:S.joiners.map(id=>S.players.find(p=>p.id===id)).filter(Boolean).map(p=>({id:dn(p),name:p.name,ini:ini(p.name),av:avOf(p),img:p.img||null,remove:()=>this.setState(st=>(st.phase==='live'||st.phase==='boom')&&st.holder===p.id?null:{joiners:st.joiners.filter(x=>x!==p.id),players:st.players.filter(x=>x.id!==p.id)})})),
       settOv:o('settingsOpen','fade .25s ease','fadeOut .26s ease forwards'), settAn:o('settingsOpen','slideIn .45s cubic-bezier(.2,1,.3,1)','slideOut .26s ease forwards'),
       joinOv:o('joinOpen','fade .25s ease','fadeOut .26s ease forwards'), joinAn:o('joinOpen','popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards'),
-      exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); this.go(LIBRARY_URL); },
+      exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ cancelAnimationFrame(this.raf); clearTimeout(this.bt); this.stopVid(); if(CHALLENGE){ this.chAct('leave'); this.chDone=true; setTimeout(()=>{ location.href='versus.html'; },300); return; } this.go(LIBRARY_URL); },
       exitOv:o('exitOpen','fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('exitOpen','popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards')
     };
   }
