@@ -541,7 +541,7 @@ class Component extends DCLogic {
     const mk=p=>{ const isH=S.holder===p.id&&(live||S.phase==='boom')&&!p.out, out=p.out;
       const tc=TEAM_MODE?TEAMS[p.team]:null;
       return {...p,std:!TEAM_MODE,tm:TEAM_MODE,ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
-        bg:out?'rgba(255,255,255,.015)':isH?'linear-gradient(180deg, rgba(62,44,92,.95), rgba(30,22,38,.95))':TEAM_MODE?'rgba(255,255,255,.03)':'linear-gradient(180deg, rgba(38,30,60,.85), rgba(20,17,30,.92))',
+        bg:out?'rgba(22,19,30,.9)':isH?'linear-gradient(180deg, rgb(62,44,92), rgb(30,22,38))':TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
         bw:isH?2.5:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?'rgba(217,138,138,.75)':TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
         tRing:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?'#e9e4f2':tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#4a3680':'#f1edf8',
         sh:out?'none':isH?'0 0 0 4px rgba(217,138,138,.12), 0 0 22px rgba(200,100,100,.25)':'0 6px 14px rgba(0,0,0,.22)',
