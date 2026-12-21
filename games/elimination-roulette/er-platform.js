@@ -77,7 +77,8 @@
     var FRAME_CARD_HEIGHT = 100; // نفس LOBBY_CARD_HEIGHT_PX في js/agp-player-card.js
     var FRAME_CARD_WIDTH_RATIO = 4.96; // عرض البطاقة ≈ 4.95 × حجم الصورة (basicCardTotalWidth)
     var X_SIZE = 24; // مساحة زر × داخل لوح الاسم
-    var X_GAP = 4; // المسافة بين نهاية الإطار وزر الحذف لما يكون برا الإطار
+    var X_GAP = 0; // زر الحذف برا الإطار ملتصق بنهايته
+    var TAB_W = 26, TAB_H = 46; // لسان الحذف (برا الإطار): عرضه وطوله
     var _FrameCard = null;
     // opts.autoHeight: ارتفاع البطاقة يتبع عرضها (اللوبي الكبير) بدل الارتفاع الثابت.
     function frameCard(player, onKick, opts) {
@@ -116,7 +117,7 @@
                     if (props.onKick && plates[0] && boxRef.current) {
                         var b = boxRef.current.getBoundingClientRect(), r = plates[0].getBoundingClientRect();
                         var next = { left: Math.round(r.right - b.left), top: Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) };
-                        if (outside) { var c = boxRef.current.firstChild.getBoundingClientRect(); next = { left: Math.round(c.right - b.left + X_GAP), top: Math.round(c.top - b.top + c.height / 2 - X_SIZE / 2) }; }
+                        if (outside) { var c = boxRef.current.firstChild.getBoundingClientRect(); next = { left: Math.round(c.right - b.left + X_GAP), top: Math.round(c.top - b.top + c.height / 2 - TAB_H / 2) }; }
                         else if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round(m.left - b.left - X_SIZE / 2), top: Math.round(m.top - b.top - X_SIZE / 2) }; }
                         if (!xPos || xPos.left !== next.left || xPos.top !== next.top) setXPos(next);
                     }
@@ -125,27 +126,36 @@
                 var H = props.autoHeight ? 'auto' : FRAME_CARD_HEIGHT;
                 var html = w ? AGP.playerCard.renderHtml(
                     { id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame },
-                    { showFrame: true, fullFrame: !!props.autoHeight, basePath: '../../', size: Math.max(20, Math.floor((props.autoHeight && props.onKick ? w - X_SIZE - X_GAP : w) / FRAME_CARD_WIDTH_RATIO)) }
+                    { showFrame: true, fullFrame: !!props.autoHeight, basePath: '../../', size: Math.max(20, Math.floor((props.autoHeight && props.onKick ? w - TAB_W - X_GAP : w) / FRAME_CARD_WIDTH_RATIO)) }
                 ) : '';
                 var h = React.createElement;
                 var hov = React.useState(false), hover = hov[0], setHover = hov[1];
+                var tab = !!props.autoHeight;
+                var svgX = h('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', 'aria-hidden': true },
+                    h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }));
+                // لسان الإقصاء: قطعة ملتصقة بنهاية الإطار من برا، فيها أيقونة «شخص −»، تتلوّن أحمر وتطلع لبرا شوي عند التمرير
+                var svgOut = h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+                    h('circle', { cx: 9, cy: 8, r: 3.6 }), h('path', { d: 'M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6' }), h('line', { x1: 16.5, y1: 11, x2: 22, y2: 11 }));
                 var kick = props.onKick && xPos ? h('button', {
-                    key: 'x', type: 'button', 'aria-label': 'إقصاء ' + p.name, onClick: props.onKick,
+                    key: 'x', type: 'button', 'aria-label': 'إقصاء ' + p.name, title: 'إقصاء', onClick: props.onKick,
                     onMouseEnter: function () { setHover(true); }, onMouseLeave: function () { setHover(false); },
-                    // زر حذف بنفس أسلوب زر «خروج» بالهيدر: مربع زجاجي غامق بزوايا ناعمة و× حمراء
-                    style: { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: X_SIZE, height: X_SIZE, boxSizing: 'border-box', padding: 0,
+                    style: tab ? { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: TAB_W, height: TAB_H, boxSizing: 'border-box', padding: '0 2px 0 0',
+                        borderRadius: '4px 14px 14px 4px', border: '1px solid rgba(248,113,113,' + (hover ? '.7' : '.32') + ')', borderLeft: 'none',
+                        background: hover ? 'linear-gradient(90deg, #991b1b, #ef4444)' : 'linear-gradient(90deg, rgba(10,9,15,.92), rgba(40,16,24,.9))',
+                        boxShadow: 'inset -1px 0 0 rgba(255,255,255,.08), 4px 6px 14px rgba(0,0,0,.5)' + (hover ? ', 6px 0 18px rgba(239,68,68,.45)' : ''),
+                        color: hover ? '#fff' : '#fca5a5', cursor: 'pointer', display: 'grid', placeItems: 'center',
+                        transform: hover ? 'translateX(3px)' : 'none', transition: 'background .2s, box-shadow .2s, color .2s, transform .2s, border-color .2s' }
+                    : { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: X_SIZE, height: X_SIZE, boxSizing: 'border-box', padding: 0,
                         borderRadius: 8, border: '1px solid rgba(248,113,113,' + (hover ? '.6' : '.35') + ')',
                         background: hover ? 'rgba(127,29,29,.82)' : 'rgba(12,10,18,.78)',
-                        backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
                         boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 12px rgba(0,0,0,.45)',
                         color: hover ? '#fff' : '#fca5a5', cursor: 'pointer', display: 'grid', placeItems: 'center',
                         transition: 'background .2s, border-color .2s, color .2s' }
-                }, h('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', 'aria-hidden': true },
-                    h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }))) : null;
+                }, tab ? svgOut : svgX) : null;
                 return h('div', {
                     ref: ref,
                     style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
-                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, paddingRight: props.autoHeight && props.onKick ? X_SIZE + X_GAP : 0 } }, [
+                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, paddingRight: props.autoHeight && props.onKick ? TAB_W + X_GAP : 0 } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick
                 ]));
