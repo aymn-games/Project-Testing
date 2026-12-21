@@ -4,7 +4,7 @@
 كل ملف = جملة طولها مازورة وحدة (4 ضربات)، فأي تسجيل بديل بنفس الاسم والطول يركب مكانه.
 
   pip install edge-tts truststore numpy scipy soundfile praat-parselmouth
-  python tools/wolf-voices.py <مجلد مؤقت> games/wolf/audio
+  python tools/wolf-voices.py <مجلد مؤقت> games/wolf/audio [wolf_iam,mom_iam  ← جمل محددة بس]
 """
 import asyncio, os, ssl, sys, io, json
 import numpy as np, soundfile as sf, parselmouth, truststore
@@ -14,7 +14,7 @@ import edge_tts, edge_tts.communicate as _c
 for k in ('SSL_CTX', '_SSL_CTX'):
     if hasattr(_c, k): setattr(_c, k, truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT))
 
-BPM = 104; BEAT = 60 / BPM; SR = 44100
+BPM = 120; BEAT = 60 / BPM; SR = 44100   # نفس إيقاع اللعبة (wolf-audio.js)
 WOLF, MOM = 'ar-SA-HamedNeural', 'ar-KW-NouraNeural'
 N = {n: i for i, n in enumerate(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'])}
 def hz(n): return 440 * 2 ** ((N[n[:-1]] + 12 * (int(n[-1]) + 1) - 69) / 12)
@@ -49,7 +49,7 @@ async def fetch(key, voice, words, tmp, sem):
         for a in range(4):
             try:
                 b, wb = io.BytesIO(), []
-                async for c in edge_tts.Communicate(text, voice, rate='-8%', boundary='WordBoundary').stream():
+                async for c in edge_tts.Communicate(text, voice, rate='-8%', boundary='WordBoundary', proxy=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')).stream():
                     if c['type'] == 'audio': b.write(c['data'])
                     elif c['type'] == 'WordBoundary': wb.append([c['offset'] / 1e7, c['duration'] / 1e7, c['text']])
                 open(p + '.mp3', 'wb').write(b.getvalue())
@@ -123,7 +123,9 @@ def mom(x, sr):
     y = y + .22 * np.interp(t - d, t, y)
     return verb(np.tanh(y), sr, 1.1, 5200, .16)
 
-def main(tmp, out):
+def main(tmp, out, only=None):
+    global L
+    if only: L = {k: v for k, v in L.items() if k in only}   # جمل محددة بس: ... wolf_iam,mom_iam
     os.makedirs(tmp, exist_ok=True); os.makedirs(out, exist_ok=True)
     async def go():
         sem = asyncio.Semaphore(6); await asyncio.gather(*[fetch(k, v, w, tmp, sem) for k, (v, w) in L.items()])
@@ -134,4 +136,4 @@ def main(tmp, out):
         p = parselmouth.Sound(y, sr).to_pitch(pitch_floor=60, pitch_ceiling=600).selected_array['frequency']; p = p[p > 0]
         print(f"{k:18s} words={len(wb)}/{len(w)} len={len(y)/sr:.2f} f0med={np.median(p) if len(p) else 0:.0f}")
         sf.write(os.path.join(out, k + '.mp3'), y, sr)
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], sys.argv[3].split(',') if len(sys.argv) > 3 else None)
