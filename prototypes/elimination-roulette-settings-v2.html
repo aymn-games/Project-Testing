@@ -16,105 +16,112 @@
 </script>
 <script src="../assets/tiktok-gifts/tiktok-gifts.js"></script>
 <style>
-/* ═════════ الوضع الفاتح (الافتراضي) = الألوان السابقة ═════════ */
+/* ═════════ الوضع الفاتح (الافتراضي): زجاج ناعم ═════════ */
 :root{
-  --bg:#09080e;
-  --bg-glow-1:rgba(157,141,241,.12);
-  --bg-glow-2:rgba(134,217,180,.045);
-  --header-bg:rgba(11,10,17,.78);
-  --header-line:rgba(255,255,255,.06);
-  --surface-top:#1b1825;
-  --surface-bot:#13111a;
-  --surface-sheen:rgba(194,183,248,.06);
-  --raised-top:#26222f;      /* أزرار بارزة (+ − ×) */
-  --raised-bot:#1c1925;
-  --tile-top:#1e1b28;        /* بطاقات الهدايا */
-  --tile-bot:#16141e;
-  --tile-on-top:#29233a;
-  --tile-on-bot:#1d1829;
-  --well:#0c0b11;            /* أرضية عناصر التحكم (محفورة) */
-  --well-line:rgba(255,255,255,.04);
-  --line:rgba(255,255,255,.07);
-  --line-soft:rgba(255,255,255,.045);
-  --line-strong:rgba(255,255,255,.12);
-  --rim:rgba(255,255,255,.07);   /* حافة الضوء العلوية */
-  --text:#f0edf7;
-  --text-2:#dcd7e8;
-  --muted:#a59fb6;
-  --placeholder:#958fa6;
-  --accent:#b4a7f5;
-  --accent-a:#7462dc;
-  --accent-b:#5d4ac6;
-  --on-accent:#ffffff;      /* نص أبيض على البنفسجي الغامق */
-  --accent-ink:#e4defd;
-  --accent-tint:rgba(180,167,245,.1);
-  --accent-line:rgba(180,167,245,.38);
-  --danger:#f2a7a7;
-  --danger-tint:rgba(242,167,167,.08);
-  --danger-line:rgba(242,167,167,.26);
-  --ok:#86d9b4;
-  --ok-tint:rgba(134,217,180,.07);
-  --ok-line:rgba(134,217,180,.24);
-  --info:#9cbcf0;
+  --bg:#0b0914;
+  /* أضواء ملونة ناعمة خلف الزجاج — بدونها الزجاج يطلع باهت */
+  --bg-glow-1:rgba(124,92,255,.30);
+  --bg-glow-2:rgba(214,120,255,.16);
+  --bg-glow-3:rgba(70,200,200,.10);
+  --header-bg:rgba(16,13,28,.55);
+  --header-line:rgba(255,255,255,.08);
+  --surface-top:rgba(255,255,255,.085);   /* زجاج */
+  --surface-bot:rgba(255,255,255,.035);
+  --surface-sheen:rgba(200,185,255,.10);
+  --glass-blur:blur(24px) saturate(1.5);
+  --raised-top:rgba(255,255,255,.14);     /* أزرار زجاجية بارزة (+ − ×) */
+  --raised-bot:rgba(255,255,255,.06);
+  --tile-top:rgba(255,255,255,.08);
+  --tile-bot:rgba(255,255,255,.03);
+  --tile-on-top:rgba(140,110,255,.30);
+  --tile-on-bot:rgba(110,80,240,.16);
+  --well:rgba(8,6,18,.38);                /* أرضية محفورة شفافة */
+  --well-line:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.10);
+  --line-soft:rgba(255,255,255,.06);
+  --line-strong:rgba(255,255,255,.18);
+  --rim:rgba(255,255,255,.16);   /* حافة الضوء العلوية */
+  --text:#f6f3ff;
+  --text-2:#e4def4;
+  --muted:#b4adca;
+  --placeholder:#a39cba;
+  --accent:#b9a8ff;
+  --accent-a:#7a5af0;
+  --accent-b:#5f43dc;
+  --accent-fill:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%), linear-gradient(180deg, var(--accent-a), var(--accent-b));
+  --on-accent:#ffffff;
+  --accent-ink:#ece6ff;
+  --accent-tint:rgba(150,125,255,.14);
+  --accent-line:rgba(170,150,255,.45);
+  --danger:#ffadb8;
+  --danger-tint:rgba(255,140,160,.10);
+  --danger-line:rgba(255,150,170,.32);
+  --ok:#8ff0c6;
+  --ok-tint:rgba(110,235,180,.10);
+  --ok-line:rgba(120,235,185,.30);
+  --info:#a8c8ff;
   --knob-top:#ffffff;
-  --knob-bot:#e4e0ee;
-  --backdrop:rgba(4,3,8,.66);
-  --grain-opacity:.035;
-
-  --sh-raise:inset 0 1px 0 var(--rim), 0 1px 2px rgba(0,0,0,.45), 0 14px 34px -14px rgba(0,0,0,.7), 0 44px 90px -44px rgba(0,0,0,.75);
-  --sh-press:inset 0 2px 5px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.035);
-  --sh-knob:inset 0 1px 0 rgba(255,255,255,.3), 0 1px 1px rgba(0,0,0,.3), 0 5px 12px -3px rgba(0,0,0,.6);
-  --sh-btn:inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(40,20,110,.14), 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -16px rgba(0,0,0,.85);
-}
-/* ═════════ الوضع الغامق = نفس الألوان بدرجة أعمق ═════════ */
-[data-theme="dark"]{
-  --bg:#040306;
-  --bg-glow-1:rgba(157,141,241,.07);
-  --bg-glow-2:rgba(134,217,180,.025);
-  --header-bg:rgba(5,4,8,.84);
-  --header-line:rgba(255,255,255,.05);
-  --surface-top:#110f17;
-  --surface-bot:#0b0a10;
-  --surface-sheen:rgba(194,183,248,.04);
-  --raised-top:#1b1823;
-  --raised-bot:#13111a;
-  --tile-top:#14121b;
-  --tile-bot:#0e0d14;
-  --tile-on-top:#1e1a2b;
-  --tile-on-bot:#15121f;
-  --well:#050408;
-  --well-line:rgba(255,255,255,.035);
-  --line:rgba(255,255,255,.06);
-  --line-soft:rgba(255,255,255,.04);
-  --line-strong:rgba(255,255,255,.1);
-  --rim:rgba(255,255,255,.05);
-  --text:#e9e6f1;
-  --text-2:#d3cede;
-  --muted:#9b95ac;
-  --placeholder:#8b859c;
-  --accent:#a99cf0;
-  --accent-a:#6a58d4;
-  --accent-b:#5442bd;
-  --on-accent:#ffffff;      /* نص أبيض على البنفسجي الغامق */
-  --accent-ink:#d8d0fb;
-  --accent-tint:rgba(169,156,240,.08);
-  --accent-line:rgba(169,156,240,.32);
-  --danger:#e99a9a;
-  --danger-tint:rgba(233,154,154,.07);
-  --danger-line:rgba(233,154,154,.22);
-  --ok:#7ccca8;
-  --ok-tint:rgba(124,204,168,.06);
-  --ok-line:rgba(124,204,168,.2);
-  --info:#8fb0e6;
-  --knob-top:#f1eef7;
-  --knob-bot:#d6d1e2;
-  --backdrop:rgba(0,0,0,.72);
+  --knob-bot:#ebe6f7;
+  --backdrop:rgba(8,5,20,.5);
   --grain-opacity:.03;
 
-  --sh-raise:inset 0 1px 0 var(--rim), 0 1px 2px rgba(0,0,0,.6), 0 14px 34px -14px rgba(0,0,0,.85), 0 44px 90px -44px rgba(0,0,0,.9);
-  --sh-press:inset 0 2px 5px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.03);
-  --sh-knob:inset 0 1px 0 rgba(255,255,255,.22), 0 1px 1px rgba(0,0,0,.4), 0 5px 12px -3px rgba(0,0,0,.75);
-  --sh-btn:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(40,20,110,.16), 0 2px 4px rgba(0,0,0,.6), 0 18px 36px -16px rgba(0,0,0,.95);
+  --sh-raise:inset 0 1px 0 var(--rim), inset 0 0 0 1px rgba(255,255,255,.02), 0 20px 50px -20px rgba(0,0,0,.6);
+  --sh-press:inset 0 2px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04);
+  --sh-knob:inset 0 1px 0 rgba(255,255,255,.4), 0 1px 1px rgba(0,0,0,.2), 0 6px 14px -4px rgba(0,0,0,.45);
+  --sh-btn:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(30,10,90,.2), 0 2px 4px rgba(0,0,0,.3), 0 18px 36px -16px rgba(0,0,0,.7);
+}
+/* ═════════ الوضع الغامق: نفس الزجاج بدرجة أعمق ═════════ */
+[data-theme="dark"]{
+  --bg:#050409;
+  --bg-glow-1:rgba(110,80,240,.18);
+  --bg-glow-2:rgba(190,100,240,.08);
+  --bg-glow-3:rgba(60,180,180,.05);
+  --header-bg:rgba(6,5,12,.62);
+  --header-line:rgba(255,255,255,.06);
+  --surface-top:rgba(255,255,255,.055);
+  --surface-bot:rgba(255,255,255,.02);
+  --surface-sheen:rgba(190,175,255,.06);
+  --glass-blur:blur(24px) saturate(1.4);
+  --raised-top:rgba(255,255,255,.10);
+  --raised-bot:rgba(255,255,255,.04);
+  --tile-top:rgba(255,255,255,.06);
+  --tile-bot:rgba(255,255,255,.02);
+  --tile-on-top:rgba(120,90,240,.26);
+  --tile-on-bot:rgba(95,65,220,.14);
+  --well:rgba(0,0,0,.45);
+  --well-line:rgba(255,255,255,.05);
+  --line:rgba(255,255,255,.08);
+  --line-soft:rgba(255,255,255,.05);
+  --line-strong:rgba(255,255,255,.14);
+  --rim:rgba(255,255,255,.11);
+  --text:#eeebf7;
+  --text-2:#d9d4e8;
+  --muted:#a69fbc;
+  --placeholder:#958ead;
+  --accent:#ab9bf8;
+  --accent-a:#6e4fe8;
+  --accent-b:#5338cf;
+  --accent-fill:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0) 55%), linear-gradient(180deg, var(--accent-a), var(--accent-b));
+  --on-accent:#ffffff;
+  --accent-ink:#e2dbff;
+  --accent-tint:rgba(140,115,250,.12);
+  --accent-line:rgba(160,140,250,.38);
+  --danger:#f6a3ae;
+  --danger-tint:rgba(255,140,160,.08);
+  --danger-line:rgba(255,150,170,.26);
+  --ok:#84e2ba;
+  --ok-tint:rgba(110,235,180,.08);
+  --ok-line:rgba(120,235,185,.24);
+  --info:#9dbcf5;
+  --knob-top:#f6f3fc;
+  --knob-bot:#ddd8ea;
+  --backdrop:rgba(0,0,0,.6);
+  --grain-opacity:.03;
+
+  --sh-raise:inset 0 1px 0 var(--rim), inset 0 0 0 1px rgba(255,255,255,.015), 0 22px 54px -20px rgba(0,0,0,.8);
+  --sh-press:inset 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03);
+  --sh-knob:inset 0 1px 0 rgba(255,255,255,.32), 0 1px 1px rgba(0,0,0,.3), 0 6px 14px -4px rgba(0,0,0,.6);
+  --sh-btn:inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(30,10,90,.24), 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -16px rgba(0,0,0,.85);
 }
 :root{
   --gap:clamp(14px, 1.8vw, 24px);
@@ -137,8 +144,9 @@ body{
   font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.5;
   -webkit-font-smoothing:antialiased;
   background-image:
-    radial-gradient(70vmax 45vmax at 80% -15%, var(--bg-glow-1), transparent 62%),
-    radial-gradient(55vmax 40vmax at 5% 115%, var(--bg-glow-2), transparent 60%);
+    radial-gradient(60vmax 45vmax at 85% -10%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(50vmax 40vmax at 0% 40%, var(--bg-glow-2), transparent 62%),
+    radial-gradient(55vmax 40vmax at 70% 115%, var(--bg-glow-3), transparent 60%);
   background-attachment:fixed;
   transition:background-color .35s var(--ease), color .35s var(--ease);
 }
@@ -161,7 +169,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   top:0;height:calc(var(--header-h) + env(safe-area-inset-top));
   padding:env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"start logo end";align-items:center;gap:12px;
-  background:var(--header-bg);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+  background:var(--header-bg);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
 }
 /* خط سفلي يتلاشى من الوسط للأطراف */
 .top::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg, transparent, var(--line-strong) 20%, var(--line-strong) 80%, transparent)}
@@ -174,6 +182,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   flex-shrink:0;height:calc(var(--ctl) - 6px);min-width:calc(var(--ctl) - 6px);padding:0 14px;border-radius:14px;
   display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;white-space:nowrap;
   border:1px solid var(--line);background:linear-gradient(180deg, var(--raised-top), var(--raised-bot));box-shadow:var(--sh-knob);color:var(--text-2);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   transition:border-color .2s, transform .15s var(--ease);
 }
 .hbtn:active{transform:translateY(1px)}
@@ -220,6 +229,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   border-radius:var(--radius-card);
   background:linear-gradient(180deg, var(--surface-top), var(--surface-bot));
   border:1px solid var(--line);box-shadow:var(--sh-raise);
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
   transition:background .35s var(--ease), box-shadow .35s var(--ease);
 }
 /* لمعة ناعمة أعلى الكرت */
@@ -278,12 +288,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;transition:background .3s var(--ease), color .25s, box-shadow .3s;
 }
 @media (hover:hover){.seg button:not([aria-checked="true"]):hover{color:var(--text)}}
-.seg button[aria-checked="true"]{background:linear-gradient(180deg, var(--accent-a), var(--accent-b));color:var(--on-accent);font-weight:700;box-shadow:var(--sh-knob)}
+.seg button[aria-checked="true"]{background:var(--accent-fill);color:var(--on-accent);font-weight:700;box-shadow:var(--sh-knob)}
 .seg .num{font-variant-numeric:tabular-nums}
 
 .switch{width:62px;height:36px;border:none;border-radius:999px;padding:4px;display:flex;background:var(--well);box-shadow:var(--sh-press);transition:background .3s var(--ease)}
 .switch::after{content:"";width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg, var(--knob-top), var(--knob-bot));box-shadow:var(--sh-knob);transition:transform .35s var(--ease)}
-.switch[aria-checked="true"]{background:linear-gradient(180deg, var(--accent-a), var(--accent-b));box-shadow:inset 0 1px 3px rgba(40,20,110,.25)}
+.switch[aria-checked="true"]{background:var(--accent-fill);box-shadow:inset 0 1px 3px rgba(40,20,110,.25)}
 .switch[aria-checked="true"]::after{transform:translateX(-26px)}
 
 .support{display:none;gap:16px;align-items:center;padding:4px 0 16px}
@@ -315,7 +325,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .start{
   width:min(100%, 440px);height:clamp(56px, 7.4vh, 64px);border:none;border-radius:20px;
   display:flex;align-items:center;justify-content:center;gap:10px;
-  background:linear-gradient(180deg, var(--accent-a), var(--accent-b));color:var(--on-accent);font-weight:700;font-size:clamp(17px, 1.6vw, 20px);
+  background:var(--accent-fill);color:var(--on-accent);font-weight:700;font-size:clamp(17px, 1.6vw, 20px);
   box-shadow:var(--sh-btn);transition:transform .2s var(--ease), filter .2s;
 }
 @media (hover:hover){.start:hover{filter:brightness(.95)}}
@@ -327,6 +337,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 dialog.sheet{
   padding:0;border:1px solid var(--line-strong);background:linear-gradient(180deg, var(--surface-top), var(--surface-bot));color:var(--text);
   width:min(880px, calc(100vw - 32px));max-height:min(80dvh, 740px);border-radius:28px;box-shadow:var(--sh-raise);overflow:hidden;
+  background-color:rgba(20,16,36,.72);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
 }
 dialog.sheet[open]{display:flex;flex-direction:column;animation:popIn .35s var(--ease)}
 dialog.sheet::backdrop{background:var(--backdrop);backdrop-filter:blur(8px)}
@@ -358,6 +369,7 @@ dialog.sheet::backdrop{background:var(--backdrop);backdrop-filter:blur(8px)}
   position:fixed;left:50%;top:calc(var(--header-h) + env(safe-area-inset-top) + 12px);z-index:60;transform:translate(-50%,-8px);
   max-width:calc(100vw - 32px);padding:12px 22px;border-radius:16px;background:linear-gradient(180deg, var(--surface-top), var(--surface-bot));
   border:1px solid var(--danger-line);color:var(--danger);font-weight:600;font-size:14px;text-align:center;box-shadow:var(--sh-raise);
+  background-color:rgba(20,16,36,.8);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
   opacity:0;pointer-events:none;transition:opacity .25s, transform .3s var(--ease);
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
