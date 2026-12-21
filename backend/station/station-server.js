@@ -26,6 +26,7 @@ var frame = require('../websocket/ws-frame');
 var handshake = require('../websocket/ws-handshake');
 var logger = require('../utils/logger');
 var Settings = require('./station-settings');
+var Lobby = require('./station-lobby'); // صالة الألعاب قبل الجولة
 var Game = require('./station-game');
 var CodeRanges = require('../rooms/room-code-ranges');
 
@@ -129,6 +130,7 @@ function makePoints(room, G, accts) {
 function sendPoints(room) { if (room.points && !room.points.done && room.hostConn) send(room.hostConn, room.points.msg); }
 
 function startGame(room) {
+    Lobby.reset(room);
     var old = room.game && room.game.G, accts = {};
     room.players.forEach(function (p) { if (p.acct) accts[p.id] = p.acct; });
     room.game = Game.createGame(roster(room), room.settings, {
@@ -164,6 +166,7 @@ function onMessage(client, msg) {
         if (!r) return send(client, { t: 'err', code: 'busy', err: 'الرومات ممتلئة الحين — جرّب بعد شوي' });
         attach(client, r, 'host', 'host');
         send(client, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token });
+        if (!r.started) send(client, Lobby.snapshot(r));
         broadcastRoom(r); if (r.game) sendStates(r);
         sendPoints(r); // نتيجة ما انحسبت (المذيع طلع أو حدّث الصفحة قبل ما يرسلها)
         return;
@@ -185,6 +188,7 @@ function onMessage(client, msg) {
         if (p.acct && jr.players.some(function (q) { return q.acct === p.acct; })) p.acct = null; // نفس الحساب بجوالين: ينحسب مرة وحدة
         jr.players.push(p); attach(client, jr, 'player', p.id);
         send(client, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });
+        if (!jr.started) send(client, Lobby.snapshot(jr));
         broadcastRoom(jr); if (jr.game) sendStates(jr);
         return;
     }
@@ -193,6 +197,7 @@ function onMessage(client, msg) {
         if (!rp) return send(client, { t: 'gone', reason: rr ? 'kicked' : 'closed' });
         attach(client, rr, 'player', rp.id);
         send(client, { t: 'welcome', role: 'player', id: rp.id, key: rp.key, code: rr.code });
+        if (!rr.started) send(client, Lobby.snapshot(rr));
         broadcastRoom(rr); if (rr.game) sendStates(rr);
         return;
     }
@@ -200,7 +205,15 @@ function onMessage(client, msg) {
     if (!room || !client.id) return;
     var isHost = client.role === 'host' && room.hostConn === client;
 
+    // صالة الألعاب (قبل الجولة): موقع اللاعب ورمي الكور
+    if (t === 'lpos') { if (client.role === 'player' && !room.started) Lobby.pos(room, client.id, msg); return; }
+    if (t === 'lthrow') {
+        if (client.role !== 'player' || room.started) return;
+        var lb = Lobby.toss(room, client.id, msg, Date.now()); if (lb) roomClients(room).forEach(function (c) { send(c, lb); });
+        return;
+    }
     if (t === 'leave') {
+        if (client.role === 'player') Lobby.drop(room, client.id);
         if (client.role === 'player') { room.players = room.players.filter(function (q) { return q.id !== client.id; }); client.code = null; client.id = null; broadcastRoom(room); }
         return;
     }
@@ -229,7 +242,7 @@ function onMessage(client, msg) {
     if (t === 'settings') { room.settings = Settings.validate(msg.settings); /* بدون عدد اللاعبين الحالي: يبقى اختيار المذيع محفوظ، والجولة تقص الامبوسترز حسب العدد وقت البدء */ return broadcastRoom(room); }
     if (t === 'kick') {
         var kid = String(msg.id || ''); if (kid === 'host') return;
-        room.players = room.players.filter(function (q) { return q.id !== kid; });
+        room.players = room.players.filter(function (q) { return q.id !== kid; }); Lobby.drop(room, kid);
         roomClients(room).forEach(function (c) { if (c.id === kid) { send(c, { t: 'kicked' }); c.code = null; c.id = null; } });
         if (room.game) room.game.remove(kid);   // وسط الجولة: يطلع من المباراة نفسها (مفيد للي فصل وما رجع)
         return broadcastRoom(room);
@@ -259,6 +272,11 @@ function tickAll() {
     Object.keys(_rooms).forEach(function (code) {
         var room = _rooms[code];
         if (!room.hostConn && room.hostGoneAt && now - room.hostGoneAt > HOST_GRACE_MS) return closeRoom(room, 'host-timeout');
+        if (!room.started) {
+            var lt = Lobby.tick(room, now), cl = (lt.hits.length || lt.send) ? roomClients(room) : [];
+            lt.hits.forEach(function (h) { cl.forEach(function (c) { send(c, h); }); });
+            if (lt.send) cl.forEach(function (c) { send(c, lt.send); });
+        }
         if (!room.game) return;
         try { room.game.tick(now); } catch (err) { logger.error('Station: tick error:', err); }
         var ph = room.game.G && room.game.G.phase, live = ph === 'play' || ph === 'reveal' || ph === 'meeting';

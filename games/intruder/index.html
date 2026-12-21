@@ -23,6 +23,8 @@
 <helmet>
 <script src="skins.js"></script>
 <script src="station-settings.js"></script>
+<script src="lobby-park.js"></script>
+<script src="lobby-park3d.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zain:wght@400;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
@@ -40,6 +42,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
   {{ fx }}
   <sc-if value="{{ pvOn }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:200;background:#05070d;touch-action:none">
+      <canvas ref="{{ glRef2 }}" style="position:absolute;inset:0;width:100%;height:100%;display:block"></canvas>
       <canvas ref="{{ roomRef2 }}" style="position:absolute;inset:0;width:100%;height:100%;display:block"></canvas>
       <div style="position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;align-items:center;gap:8px;pointer-events:none">
         <span style="padding:5px 12px;border-radius:10px;background:rgba(6,8,13,.75);border:2px solid #06080d;font:900 clamp(14px,2.2vw,18px) 'Zain';color:#e2e8f0;white-space:nowrap">🛰️ محطة سُهيل</span>
@@ -54,6 +57,11 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
         </sc-if>
         <button onClick="{{ pvLeave }}" style="pointer-events:auto;height:38px;padding:0 14px;border-radius:10px;cursor:pointer;border:2px solid #06080d;background:#7f1d1d;color:#fecaca;font:800 15px 'Zain';box-shadow:0 3px 0 #06080d">خروج</button>
       </div>
+      <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px;pointer-events:none;z-index:2">
+        <button onPointerDown="{{ pvToss }}" aria-label="ارمِ" style="pointer-events:auto;width:clamp(68px,11vmin,96px);height:clamp(68px,11vmin,96px);border-radius:50%;cursor:pointer;touch-action:none;border:3px solid #06080d;background:linear-gradient(180deg,#f472b6,#db2777);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 0 #06080d,0 10px 24px rgba(0,0,0,.45);-webkit-user-select:none;user-select:none" style-active="transform:translateY(3px) scale(.96);box-shadow:0 2px 0 #06080d"><span style="font:400 clamp(26px,4.4vmin,36px)/1 'Zain'">🎯</span><span style="font:900 clamp(12px,1.9vmin,15px) 'Zain'">ارمِ</span></button>
+        <div style="margin-bottom:clamp(40px,7vmin,64px)"><button onPointerDown="{{ pvJump }}" aria-label="نط" style="pointer-events:auto;width:clamp(68px,11vmin,96px);height:clamp(68px,11vmin,96px);border-radius:50%;cursor:pointer;touch-action:none;border:3px solid #06080d;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 0 #06080d,0 10px 24px rgba(0,0,0,.45);-webkit-user-select:none;user-select:none" style-active="transform:translateY(3px) scale(.96);box-shadow:0 2px 0 #06080d"><span style="font:400 clamp(26px,4.4vmin,36px)/1 'Zain'">🤸</span><span style="font:900 clamp(12px,1.9vmin,15px) 'Zain'">نط</span></button></div>
+      </div>
+      <span style="position:absolute;left:calc(16px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));padding:5px 12px;border-radius:10px;background:rgba(6,8,13,.6);font:700 clamp(12px,1.9vmin,15px) 'Zain';color:#cbd5e1;pointer-events:none">🕹️ اسحب بأي مكان للحركة · اطلع سلّم الزحليقة · نط على الترامبولين</span>
       <span style="position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:800 clamp(15px,2.6vw,20px) 'Zain';color:#e2e8f0;text-shadow:0 2px 0 #06080d;animation:pulse 1.6s ease-in-out infinite;pointer-events:none">بانتظار المذيع يبدأ المهمة…</span>
       <sc-if value="{{ pvWardOpen }}" hint-placeholder-val="{{ false }}">
         <div onClick="{{ pvCloseWard }}" style="position:absolute;inset:0;z-index:4;background:rgba(3,5,10,.78);backdrop-filter:blur(6px);display:grid;place-items:center;padding:10px;animation:fade .2s ease">
@@ -132,6 +140,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
           </div>
 
           <div style="flex:1;min-height:0;position:relative;border-radius:24px;overflow:hidden;border:3px solid #06080d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)">
+            <canvas ref="{{ glRef }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"></canvas>
             <canvas ref="{{ roomRef }}" onPointerDown="{{ roomTap }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer"></canvas>
             <span style="position:absolute;top:12px;right:14px;padding:4px 12px;border-radius:999px;background:rgba(6,8,13,.7);font:800 15px 'Zain';color:#94a3b8;pointer-events:none">🛰️ مركز القيادة · اضغط على لاعب مرتين لطرده</span>
           </div>
@@ -286,7 +295,7 @@ class Component extends DCLogic {
   componentDidMount(){
     this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,3000); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw)}); }; this.fit(); addEventListener('resize',this.fit);
     this.stT=setInterval(()=>{ if(!ST()) return; clearInterval(this.stT); if(!this.state.settings){ let s0=null; try{ s0=JSON.parse(localStorage.getItem(SET_KEY)); }catch(e){} this.setState({settings:ST().validate(s0)}); } },60);
-    const qp=new URLSearchParams(location.search); this.pv=qp.get('view')==='player'?String(qp.get('id')||''):null;
+    const qp=new URLSearchParams(location.search); this.pv=qp.get('view')==='player'?String(qp.get('id')||''):null; if(window.StationPark) this.park=window.StationPark.create({ me:this.pv||null, send:m=>this.net&&this.net.send(m) });
     if(this.pv){ this.rot=()=>this.setState({rotate:innerHeight>innerWidth}); this.rot(); addEventListener('resize',this.rot);
       const me=NET().me(); if(!me||String(me.id)!==this.pv){ location.href='join.html'; return; }
       NET().fs.init(()=>this.forceUpdate());
@@ -300,6 +309,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount(){ if(this.rot) removeEventListener('resize',this.rot); cancelAnimationFrame(this.raf); clearInterval(this.stT); clearInterval(this.cdT); removeEventListener('resize',this.fit); clearInterval(this.qrTry); clearTimeout(this.tt); this.net&&this.net.close(); }
   onHostMsg(m){
+    if(this.park&&this.park.msg(m)) return;
     if(m.t==='welcome'){ const fresh=m.code!==this.state.code; NET().hostSession({code:m.code,token:m.token}); this.setState({code:m.code,token:m.token},()=>this.makeQr());
       if(fresh){ let s0=null; try{ s0=JSON.parse(localStorage.getItem(SET_KEY)); }catch(e){} if(s0) this.net.send({t:'settings',settings:s0}); } this.net.send({t:'skin',skin:this.state.hostSkin||{}}); return; }
     if(m.t==='points'){ NET().reportPoints(m,x=>this.net.send(x),t=>this.say(t)); return; }
@@ -310,6 +320,7 @@ class Component extends DCLogic {
     if(m.t==='gone') return this.say('الروم مفتوح بشاشة ثانية');
   }
   onPvMsg(m){
+    if(this.park&&this.park.msg(m)) return;
     if(m.t==='err'){ this.setState({pvWardErr:m.err||''}); if(m.room) this.setState({players:m.room.players||[]}); return; }
     if(m.t==='room'){ const r=m.room; if(!(r.players||[]).some(p=>String(p.id)===this.pv)){ location.href='join.html'; return; } if(r.started){ location.href='play.html?room='+r.code+'&id='+this.pv; return; } this.setState({code:r.code,players:r.players||[],pvHostSkin:r.hostSkin||{}}); return; }
     if(m.t==='kicked'||m.t==='gone'||m.t==='closed'){ NET().me(null); location.href='join.html'; }
@@ -336,48 +347,17 @@ class Component extends DCLogic {
   makeQr(){ if(!window.qrcode||!this.state.code) return; const q=qrcode(0,'M'); q.addData(this.joinUrl()); q.make(); this.setState({qr:q.createDataURL(8,0)}); }
   newRoom(){ if(this.net){ this.net.send({t:'close'}); NET().hostSession(null); this.setState({code:'',token:'',players:[],qr:''},()=>this.net.send({t:'host'})); } }
   say(t){ clearTimeout(this.tt); this.setState({toast:t}); this.tt=setTimeout(()=>this.setState({toast:''}),2200); }
-  roomRef=React.createRef(); roomRef2=React.createRef();
+  roomRef=React.createRef(); roomRef2=React.createRef(); glRef=React.createRef(); glRef2=React.createRef();
   joinSfx(){ try{ const A=this.ac||(this.ac=new (window.AudioContext||window.webkitAudioContext)()), n=A.currentTime; [392,523,659,784,1047].forEach((f,i)=>{ const o=A.createOscillator(), g=A.createGain(); o.type=i<4?'triangle':'sine'; o.frequency.setValueAtTime(f,n+i*.07); g.gain.setValueAtTime(0,n+i*.07); g.gain.linearRampToValueAtTime(.07,n+i*.07+.02); g.gain.exponentialRampToValueAtTime(.0001,n+i*.07+.35); o.connect(g); g.connect(A.destination); o.start(n+i*.07); o.stop(n+i*.07+.4); });
     const o=A.createOscillator(), g=A.createGain(); o.type='sine'; o.frequency.setValueAtTime(220,n); o.frequency.exponentialRampToValueAtTime(1400,n+.6); g.gain.setValueAtTime(.03,n); g.gain.exponentialRampToValueAtTime(.0001,n+.65); o.connect(g); g.connect(A.destination); o.start(n); o.stop(n+.7); }catch(e){} }
+  // صالة الألعاب (lobby-park.js): اللاعبين يتحركون وينطون ويتزحلقون ويرمون كور لين تبدأ الجولة
   room(t){
-    const cv=(this.pv?this.roomRef2:this.roomRef).current, SK=window.StationSkins; if(!cv||!SK) return; const W=cv.clientWidth, H=cv.clientHeight; if(!W||!H) return; const dpr=Math.min(2,devicePixelRatio||1);
-    if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-    const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
-    const top=H*.3, pad={x:W*.5,y:H*.86}, now=t, dt=Math.min(.05,(t-(this.lt||t))/1000); this.lt=t;
-    ctx.fillStyle='#05070d'; ctx.fillRect(0,0,W,top);
-    for(let i=0;i<70;i++){ const x=(i*137.5)%W, y=(i*61.3)%(top-20)+6, tw=.4+.6*Math.abs(Math.sin(t/900+i)); ctx.fillStyle='rgba(255,255,255,'+(.25+.5*tw)+')'; ctx.fillRect(x,y,i%9?1.5:2.5,i%9?1.5:2.5); }
-    ctx.beginPath(); ctx.arc(W*.82,top*.55,top*.32,0,7); const pg=ctx.createRadialGradient(W*.8,top*.45,4,W*.82,top*.55,top*.32); pg.addColorStop(0,'#5eead4'); pg.addColorStop(1,'#0f3b46'); ctx.fillStyle=pg; ctx.fill();
-    ctx.fillStyle='#2a3446'; for(let x=0;x<W;x+=W/6) ctx.fillRect(x-5,0,10,top);
-    ctx.fillStyle='#2a3446'; ctx.fillRect(0,top-6,W,14);
-    const fg=ctx.createLinearGradient(0,top,0,H); fg.addColorStop(0,'#1a2130'); fg.addColorStop(1,'#232c3d'); ctx.fillStyle=fg; ctx.fillRect(0,top+8,W,H-top-8);
-    ctx.strokeStyle='rgba(255,255,255,.045)'; ctx.lineWidth=2; ctx.beginPath(); for(let x=0;x<W;x+=64){ ctx.moveTo(x,top+8); ctx.lineTo(x,H); } for(let y=top+8;y<H;y+=48){ ctx.moveTo(0,y); ctx.lineTo(W,y); } ctx.stroke();
-    const cw=W*.5, cx0=W*.25, cy0=top+12; ctx.fillStyle='#0f141d'; ctx.beginPath(); ctx.roundRect?ctx.roundRect(cx0,cy0,cw,40,10):ctx.rect(cx0,cy0,cw,40); ctx.fill(); ctx.strokeStyle='#06080d'; ctx.lineWidth=3; ctx.stroke();
-    for(let i=0;i<7;i++){ const on=Math.sin(t/400+i*1.7)>-.2; ctx.fillStyle=on?(i%3?'rgba(45,212,191,.55)':'rgba(250,204,21,.5)'):'rgba(45,212,191,.15)'; ctx.fillRect(cx0+14+i*(cw-28)/7,cy0+9,(cw-28)/7-10,20); }
-    const beam=.5+.5*Math.sin(t/300); ctx.beginPath(); ctx.ellipse(pad.x,pad.y,70,20,0,0,7); ctx.fillStyle='#0f141d'; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle='rgba(45,212,191,'+(.4+.4*beam)+')'; ctx.stroke(); ctx.beginPath(); ctx.ellipse(pad.x,pad.y,46,12,0,0,7); ctx.strokeStyle='rgba(45,212,191,.3)'; ctx.lineWidth=2; ctx.stroke();
-    const hs=(this.pv?this.state.pvHostSkin:this.state.hostSkin)||{};
-    const S=this.state, used=S.players.map(p=>p.c), hostC=COLORS.find(x=>!used.includes(x))||'#f4f2f8';
-    const list=[...S.players], ids=new Set(list.map(p=>String(p.id))), A=this.actors, sc=Math.max(.7,Math.min(1.25,H/560)), quiet=t-this.t0<700;
-    const rnd=()=>({x:W*.08+Math.random()*W*.84,y:top+70+Math.random()*(H-top-110)});
-    list.forEach((p,i)=>{ const id=String(p.id); let a=A[id]; if(!a){ a=A[id]={x:pad.x,y:pad.y,born:quiet?t-2000:t+(quiet?i*120:0),f:1,tgt:quiet?rnd():null,wait:quiet?0:1100}; if(quiet){ const q=rnd(); a.x=q.x; a.y=q.y; } else this.joinSfx(); } a.p=p; a.gone=0; });
-    Object.keys(A).forEach(id=>{ if(!ids.has(id)&&!A[id].gone) A[id].gone=t; if(A[id].gone&&t-A[id].gone>500) delete A[id]; });
-    const arr=Object.values(A).sort((a,b)=>a.y-b.y);
-    arr.forEach(a=>{ const age=t-a.born;
-      if(age>a.wait&&!a.gone){ if(!a.tgt||Math.hypot(a.tgt.x-a.x,a.tgt.y-a.y)<4){ if(!a.idleTill) a.idleTill=t+800+Math.random()*3000; if(t>a.idleTill){ a.tgt=rnd(); a.idleTill=0; } else a.tgt=null; }
-        if(a.tgt){ const dx=a.tgt.x-a.x, dy=a.tgt.y-a.y, dd=Math.hypot(dx,dy), sp=95*sc*dt; if(dd>0){ a.x+=dx/dd*Math.min(sp,dd); a.y+=dy/dd*Math.min(sp,dd); if(Math.abs(dx)>2) a.f=dx<0?-1:1; } } }
-      const mv=!!a.tgt&&age>a.wait&&!a.gone;
-      if(age<1100&&age>=0){ const k=age/1100, bw=46*(1-k*.4); const g=ctx.createLinearGradient(0,a.y-260,0,a.y+10); g.addColorStop(0,'rgba(45,212,191,0)'); g.addColorStop(1,'rgba(94,234,212,'+(.55*(1-k))+')'); ctx.fillStyle=g; ctx.fillRect(a.x-bw,a.y-260,bw*2,270);
-        for(let j=0;j<8;j++){ const yy=a.y-((age/2+j*37)%240); ctx.fillStyle='rgba(204,251,241,'+(.7*(1-k))+')'; ctx.fillRect(a.x-bw*.8+((j*29)%(bw*1.6)),yy,3,3); } }
-      let al=1, s2=sc; if(age<0) return; if(age<700){ const k=age/700; al=k; s2=sc*(.4+.6*(1-Math.pow(1-k,3))); } if(a.gone){ const k=Math.min(1,(t-a.gone)/500); al=1-k; s2=sc*(1-.5*k); }
-      if(this.pv&&String(a.p.id)===this.pv&&!a.gone){ ctx.save(); ctx.globalAlpha=al*(.55+.25*Math.sin(t/300)); ctx.strokeStyle='#5eead4'; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(a.x,a.y+28*s2,34*s2,11*s2,0,0,7); ctx.stroke(); ctx.restore(); }
-      ctx.save(); ctx.translate(a.x,a.y); ctx.scale(s2,s2); SK.bean(ctx,0,0,a.p.c,a.f,t,mv,al,a.p); ctx.restore();
-      ctx.globalAlpha=al; ctx.font="800 "+Math.round(15*sc)+"px Zain"; ctx.textAlign='center'; ctx.lineWidth=4; ctx.strokeStyle='rgba(6,8,13,.85)'; const ny=a.y-70*sc; const nm=a.p.name+(a.p.id==='host'?' 👑':''); ctx.strokeText(nm,a.x,ny); ctx.fillStyle='#fff'; ctx.fillText(nm,a.x,ny);
-      if(this.sel===String(a.p.id)&&a.p.id!=='host'){ ctx.beginPath(); ctx.arc(a.x,ny-24*sc,13*sc,0,7); ctx.fillStyle='#dc2626'; ctx.fill(); ctx.strokeStyle='#06080d'; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font="900 "+Math.round(15*sc)+"px Zain"; ctx.fillText('✕',a.x,ny-19*sc); }
-      ctx.globalAlpha=1; });
-    this.arr=arr; this.roomSc=sc;
+    const cv=(this.pv?this.roomRef2:this.roomRef).current; if(!cv||!window.StationPark) return;
+    if(!this.park) this.park=window.StationPark.create({ me:this.pv||null, send:m=>this.net&&this.net.send(m) });
+    this.park.players(this.state.players); this.park.frame(cv,t,{ gl:(this.pv?this.glRef2:this.glRef).current, sel:this.sel, onJoin:()=>{ if(!this.pv) this.joinSfx(); } });
   }
-  roomTap(e){ const cv=this.roomRef.current; if(!cv||!this.arr) return; const r=cv.getBoundingClientRect(), k=cv.clientWidth/r.width, x=(e.clientX-r.left)*k, y=(e.clientY-r.top)*k, sc=this.roomSc||1;
-    let hit=null; this.arr.forEach(a=>{ if(!a.gone&&Math.abs(x-a.x)<26*sc&&y<a.y+30*sc&&y>a.y-100*sc) hit=a; }); const id=hit?String(hit.p.id):null;
-    if(!id||id==='host'){ this.sel=null; return; } if(this.sel===id){ this.sel=null; this.setPlayers(this.state.players.filter(p=>String(p.id)!==id)); this.say('تم طرد '+hit.p.name); } else this.sel=id; }
+  roomTap(e){ const cv=this.roomRef.current; if(!cv||!this.park) return; const r=cv.getBoundingClientRect(), k=cv.clientWidth/r.width, id=this.park.pick((e.clientX-r.left)*k,(e.clientY-r.top)*k), hit=id&&this.state.players.find(p=>String(p.id)===id);
+    if(!hit){ this.sel=null; return; } if(this.sel===id){ this.sel=null; this.setPlayers(this.state.players.filter(p=>String(p.id)!==id)); this.say('تم طرد '+hit.name); } else this.sel=id; }
   setPlayers(players){ const keep=new Set(players.map(p=>String(p.id))); this.state.players.forEach(p=>{ if(!keep.has(String(p.id))) this.net.send({t:'kick',id:p.id}); }); this.setState({players}); }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }
   buildFx(){
@@ -453,7 +433,7 @@ class Component extends DCLogic {
         ['🗳️','التصويت',(C.anonVotes?'مجهول':'مكشوف')+(C.allowSkip?' · تخطي':'')],['🗺️','الخريطة',C.map]].map(([icon,n,v])=>({icon,n,v})),
       cdOn:S.cd!=null, cdNum:S.cd, cdCancel:()=>{ clearInterval(this.cdT); this.setState({cd:null}); }, setOpen:S.setOpen };
   }
-  renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i, n=S.players.length; const roomRef=this.roomRef, roomTap=e=>this.roomTap(e);
+  renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i, n=S.players.length; const roomRef=this.roomRef, glRef=this.glRef, roomTap=e=>this.roomTap(e);
     const C=this.cfg(), MAX=C.maxPlayers, MIN=C.minPlayers, total=n, maxImp=Math.min(ST()?ST().impCap(total):1,3), imp=Math.min(C.impostors,maxImp);
     const slots=Array.from({length:MAX},(_,i)=>{ const p=S.players[i];
       return p?{on:true,off:false,name:p.name,c:p.c,img:window.StationSkins?window.StationSkins.thumb(p.c,p,72):'',delay:(i%5*.3)+'s',bg:'rgba(255,255,255,.04)',bs:'solid',bd:p.c+'66',kick:()=>this.setPlayers(S.players.filter(x=>x.id!==p.id))}
@@ -465,7 +445,7 @@ class Component extends DCLogic {
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       qr:S.qr, qrOp:S.qr?1:0, codeChars:(S.code||'----').split(''), joinHost:location.host+' · محطة سهيل', joinUrl:S.code?this.joinUrl():'#',
       wardOpen:S.ward, openWard:()=>this.setState({ward:true}), closeWard:()=>this.setState({ward:false}), hostSkin:S.hostSkin, hostC:COLORS.find(x=>!S.players.map(p=>p.c).includes(x))||'#f4f2f8', setHostSkin:v=>{ this.setState({hostSkin:v}); localStorage.setItem('station-host-skin',JSON.stringify(v)); this.net&&this.net.send({t:'skin',skin:v}); },
-      code:S.code, pvOn:!!this.pv, roomRef2:this.roomRef2, pvRotate:!!(this.pv&&S.rotate),
+      code:S.code, pvOn:!!this.pv, pvJump:e=>{ e.preventDefault&&e.preventDefault(); this.park&&this.park.jump(); }, pvToss:e=>{ e.preventDefault&&e.preventDefault(); this.park&&this.park.toss(); }, roomRef2:this.roomRef2, glRef2:this.glRef2, pvRotate:!!(this.pv&&S.rotate),
       pvFull:()=>{ try{ const d=document.documentElement; (d.requestFullscreen?d.requestFullscreen():Promise.reject()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{}); }catch(e){} },
       pvFsShow:NET().fs.show(), pvFsOn:NET().fs.active(), pvFsOff:!NET().fs.active(), pvFsLbl:NET().fs.active()?'إلغاء ملء الشاشة':'ملء الشاشة', pvFsToggle:()=>{ NET().fs.toggle(); this.forceUpdate(); },
       ...this.pvWardVals(),
@@ -474,7 +454,7 @@ class Component extends DCLogic {
       impOpts:[1,2,3].map(k=>{ const on=k===imp, dis=k>maxImp; return {n:k,bd:on?'rgba(167,139,250,.7)':'rgba(255,255,255,.1)',bg:on?'rgba(139,92,246,.25)':'transparent',c:dis?'#4b4757':on?'#ede9fe':'#a8a3b5',pick:()=>{ if(dis) return this.say('تحتاج '+(k===2?7:13)+' لاعبين على الأقل لـ '+k+' امبوسترز'); const settings={...C,impostors:k}; this.setState({settings}); this.save({settings}); }}; }),
       hint:ok?'جاهزين للانطلاق · شاشتك تعرض المحطة للبث':C.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ ('+total+' / '+MAX+')':'تحتاج '+(MIN-total)+' لاعبين بعد للبدء', hintC:ok?'#6ee7b7':'#8a8596', startOp:ok?1:.45,
       start:()=>{ if(!ok) return this.say(C.startRule==='الروم ممتلئ'?'لازم الروم يمتلئ قبل البدء':'لازم '+MIN+' لاعبين على الأقل'); this.setState({sumOpen:true}); },
-      roomRef, roomTap, exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.net&&this.net.send({t:'close'}); NET().hostSession(null); try{ if(window.top!==window){ window.top.location.href=LIBRARY_URL; return; } }catch(e){} location.href=LIBRARY_URL; },
+      roomRef, glRef, roomTap, exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}), closeExit:()=>this.shut('exitOpen'), confirmExit:()=>{ this.net&&this.net.send({t:'close'}); NET().hostSession(null); try{ if(window.top!==window){ window.top.location.href=LIBRARY_URL; return; } }catch(e){} location.href=LIBRARY_URL; },
       exitOv:o('fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards')
     };
   }
