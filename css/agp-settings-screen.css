@@ -31,14 +31,26 @@
   --agps-num:#ddd6fe;
   --agps-start:linear-gradient(90deg, #7c3aed, #a855f7);
   --agps-danger:#fca5a5;
-  --agps-sh-card:inset 0 1px 0 rgba(255,255,255,.05), 0 20px 50px -18px rgba(0,0,0,.55);
-  --agps-sh-press:inset 0 2px 4px rgba(0,0,0,.4);
-  --agps-sh-knob:inset 0 1px 0 rgba(255,255,255,.12), 0 2px 6px -1px rgba(0,0,0,.45);
+  /* سماكة وعمق نموذج روليت الإقصاء (زجاج بارز + أرضيات محفورة) */
+  --agps-surface-top:rgba(255,255,255,.085);
+  --agps-surface-bot:rgba(255,255,255,.035);
+  --agps-sheen:rgba(200,185,255,.10);
+  --agps-rim:rgba(255,255,255,.16);
+  --agps-raised-top:rgba(255,255,255,.14);
+  --agps-raised-bot:rgba(255,255,255,.06);
+  --agps-well-deep:rgba(8,6,18,.38);
+  --agps-line-strong:rgba(255,255,255,.18);
+  --agps-sh-card:inset 0 1px 0 var(--agps-rim), inset 0 0 0 1px rgba(255,255,255,.02), 0 20px 50px -20px rgba(0,0,0,.6);
+  --agps-sh-press:inset 0 2px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04);
+  --agps-sh-knob:inset 0 1px 0 rgba(255,255,255,.4), 0 1px 1px rgba(0,0,0,.2), 0 6px 14px -4px rgba(0,0,0,.45);
+  --agps-sh-btn:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(30,10,90,.2), 0 2px 4px rgba(0,0,0,.3), 0 18px 36px -16px rgba(0,0,0,.7);
+  --agps-gloss:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%);
 
-  --agps-ctl:44px;
-  --agps-head-h:clamp(58px, 7.5vh, 76px);
-  --agps-gap:clamp(12px, 1.6vw, 20px);
-  --agps-pad:clamp(16px, 2.2vw, 26px);
+  --agps-ctl:46px;
+  --agps-radius:28px;
+  --agps-head-h:clamp(60px, 7.5vh, 80px);
+  --agps-gap:clamp(14px, 1.8vw, 24px);
+  --agps-pad:clamp(18px, 2.4vw, 30px);
 }
 html[data-agps-theme="dark"] .agps{
   --agps-bg:#020104;
@@ -54,12 +66,22 @@ html[data-agps-theme="dark"] .agps{
   --agps-label:#dcd8e4;
   --agps-muted:#86818f;
   --agps-start:linear-gradient(90deg, #6d28d9, #9333ea);
-  --agps-sh-card:inset 0 1px 0 rgba(255,255,255,.035), 0 20px 50px -18px rgba(0,0,0,.8);
-  --agps-sh-press:inset 0 2px 5px rgba(0,0,0,.6);
-  --agps-sh-knob:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 6px -1px rgba(0,0,0,.65);
+  --agps-surface-top:rgba(255,255,255,.055);
+  --agps-surface-bot:rgba(255,255,255,.02);
+  --agps-sheen:rgba(190,175,255,.06);
+  --agps-rim:rgba(255,255,255,.11);
+  --agps-raised-top:rgba(255,255,255,.10);
+  --agps-raised-bot:rgba(255,255,255,.04);
+  --agps-well-deep:rgba(0,0,0,.45);
+  --agps-line-strong:rgba(255,255,255,.14);
+  --agps-sh-card:inset 0 1px 0 var(--agps-rim), inset 0 0 0 1px rgba(255,255,255,.015), 0 22px 54px -20px rgba(0,0,0,.8);
+  --agps-sh-press:inset 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03);
+  --agps-sh-knob:inset 0 1px 0 rgba(255,255,255,.32), 0 1px 1px rgba(0,0,0,.3), 0 6px 14px -4px rgba(0,0,0,.6);
+  --agps-sh-btn:inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(30,10,90,.24), 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -16px rgba(0,0,0,.85);
+  --agps-gloss:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0) 55%);
 }
-@media (pointer:coarse){ .agps{ --agps-ctl:46px; } }
-@media (max-height:520px){ .agps{ --agps-head-h:52px; --agps-ctl:40px; } }
+@media (pointer:coarse){ .agps{ --agps-ctl:48px; } }
+@media (max-height:520px){ .agps{ --agps-head-h:54px; --agps-ctl:42px; } }
 
 /* ───────── الصفحة ───────── */
 .agps{
@@ -82,9 +104,11 @@ html[data-agps-theme="dark"] .agps > [aria-hidden="true"]:first-child{opacity:.5
   height:calc(var(--agps-head-h) + env(safe-area-inset-top));
   padding:env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;
-  background:var(--agps-header);border-bottom:1px solid var(--agps-line);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:var(--agps-header);
+  backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
 }
+/* خط سفلي يتلاشى من الوسط للأطراف */
+.agps-head::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg, transparent, var(--agps-line-strong) 20%, var(--agps-line-strong) 80%, transparent)}
 .agps-head-start{display:flex;align-items:center;gap:12px;min-width:0}
 .agps-head-end{justify-self:end;display:flex;align-items:center;gap:8px;min-width:0}
 .agps-title{
@@ -96,32 +120,33 @@ html[data-agps-theme="dark"] .agps > [aria-hidden="true"]:first-child{opacity:.5
 .agps-logo img{position:absolute;inset:0;margin:auto;height:100%;max-width:none;object-fit:contain;filter:drop-shadow(0 0 12px rgba(139,92,246,.4))}
 
 .agps-hbtn{
-  flex-shrink:0;box-sizing:border-box;height:calc(var(--agps-ctl) - 4px);min-width:calc(var(--agps-ctl) - 4px);padding:0 14px;
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;cursor:pointer;
+  flex-shrink:0;box-sizing:border-box;height:calc(var(--agps-ctl) - 6px);min-width:calc(var(--agps-ctl) - 6px);padding:0 14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;cursor:pointer;
   font:inherit;font-size:14px;font-weight:600;white-space:nowrap;color:var(--agps-label);
-  border:1px solid var(--agps-line);background:var(--agps-raised);box-shadow:var(--agps-sh-knob);
+  border:1px solid var(--agps-line);background:linear-gradient(180deg, var(--agps-raised-top), var(--agps-raised-bot));box-shadow:var(--agps-sh-knob);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   transition:background .2s, border-color .2s, transform .15s;
 }
-.agps-hbtn:active{transform:scale(.96)}
-.agps-hbtn svg{width:17px;height:17px;flex-shrink:0}
-@media (hover:hover){.agps-hbtn:hover{background:var(--agps-raised-hover)}}
+.agps-hbtn:active{transform:translateY(1px)}
+.agps-hbtn svg{width:18px;height:18px;flex-shrink:0}
+@media (hover:hover){.agps-hbtn:hover{border-color:var(--agps-line-strong)}}
 .agps-exit{color:var(--agps-danger);border-color:rgba(248,113,113,.25)}
 @media (hover:hover){.agps-exit:hover{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)}}
-.agps-theme{padding:0}
+.agps-theme{padding:0;width:calc(var(--agps-ctl) - 6px)}
 .agps-theme .agps-sun{display:none}
 html[data-agps-theme="dark"] .agps-theme .agps-sun{display:block}
 html[data-agps-theme="dark"] .agps-theme .agps-moon{display:none}
 
 .agps-live{
-  box-sizing:border-box;height:calc(var(--agps-ctl) - 4px);max-width:100%;padding:0 14px;display:inline-flex;align-items:center;gap:8px;
-  border-radius:999px;border:1px solid;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;transition:all .3s;
+  box-sizing:border-box;height:calc(var(--agps-ctl) - 6px);max-width:100%;padding:0 14px;display:inline-flex;align-items:center;gap:8px;
+  border-radius:14px;border:1px solid;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;transition:all .3s;
 }
 .agps-live-dot{width:8px;height:8px;flex-shrink:0;border-radius:50%}
 .agps-live-txt{overflow:hidden;text-overflow:ellipsis}
 .agps-golive{
-  box-sizing:border-box;height:calc(var(--agps-ctl) - 4px);padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;
-  background:var(--agps-start);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;
-  box-shadow:0 6px 16px -6px rgba(139,92,246,.6);
+  box-sizing:border-box;height:calc(var(--agps-ctl) - 6px);padding:0 14px;display:inline-flex;align-items:center;border-radius:14px;
+  background:var(--agps-gloss), var(--agps-start);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;
+  box-shadow:var(--agps-sh-knob);
 }
 .agps-short{display:none}
 
@@ -141,18 +166,18 @@ html[data-agps-theme="dark"] .agps-theme .agps-moon{display:none}
   .agps-title{font-size:16px}
   .agps-live{padding:0 10px}
   .agps-live-txt{display:none}          /* النقطة الملونة تكفي بالشاشات الصغيرة جداً */
-  .agps-live{width:calc(var(--agps-ctl) - 4px);justify-content:center;padding:0}
+  .agps-live{width:calc(var(--agps-ctl) - 6px);justify-content:center;padding:0}
   .agps-head-end:has(.agps-golive) .agps-live{display:none}   /* زر «ابدأ البث» يكفي */
 }
 
 /* ───────── المحتوى ───────── */
 .agps-main{display:block;min-height:calc(100% - var(--agps-head-h))}
 .agps-page{
-  box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto;
+  box-sizing:border-box;width:100%;max-width:1140px;margin-inline:auto;
   padding:0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   display:flex;flex-direction:column;min-height:calc(100dvh - var(--agps-head-h));
 }
-.agps-body{flex:1 0 auto;padding-top:clamp(16px, 3.4vh, 34px)}
+.agps-body{flex:1 0 auto;padding-top:clamp(18px, 3.6vh, 38px)}
 .agps-grid{display:grid;grid-template-columns:1fr;gap:var(--agps-gap);align-items:start}
 @media (min-width:760px){ .agps-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
 @media (max-height:520px) and (min-width:560px){ .agps-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
@@ -161,75 +186,112 @@ html[data-agps-theme="dark"] .agps-theme .agps-moon{display:none}
 
 .agps-card{
   container-type:inline-size;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;
-  padding:calc(var(--agps-pad) - 6px) var(--agps-pad) calc(var(--agps-pad) - 10px);
-  border-radius:24px;background:var(--agps-card);border:1px solid var(--agps-line);box-shadow:var(--agps-sh-card);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:rise .45s ease both;
+  position:relative;isolation:isolate;
+  padding:calc(var(--agps-pad) - 4px) var(--agps-pad) calc(var(--agps-pad) - 8px);
+  border-radius:var(--agps-radius);border:1px solid var(--agps-line);box-shadow:var(--agps-sh-card);
+  background:linear-gradient(180deg, var(--agps-surface-top), var(--agps-surface-bot)), var(--agps-card);
+  backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);animation:rise .45s ease both;
 }
-.agps-card-head{display:flex;align-items:center;gap:10px;padding:4px 0 12px;margin-bottom:2px;border-bottom:1px solid var(--agps-line-soft)}
-.agps-card-title{font-size:clamp(16px, 1.3vw, 18px);font-weight:700;color:var(--agps-text)}
+/* لمعة ناعمة أعلى الكرت */
+.agps-card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 50% 0%, var(--agps-sheen), transparent 60%)}
+.agps-card-head{display:flex;align-items:center;gap:12px;padding:4px 0 16px;margin-bottom:6px;border-bottom:1px solid var(--agps-line)}
+.agps-card-title{font-size:clamp(17px, 1.4vw, 19px);font-weight:700;color:var(--agps-text)}
+
+/* أيقونة القسم: تنختار من عنوانه (data-t) */
+.agps-card-ico{
+  width:40px;height:40px;flex-shrink:0;border-radius:13px;display:grid;place-items:center;color:var(--agps-accent);
+  background:linear-gradient(180deg, rgba(167,139,250,.14), transparent), var(--agps-well-deep);
+  box-shadow:inset 0 1px 0 var(--agps-rim), inset 0 0 0 1px rgba(167,139,250,.14);
+}
+.agps-card-ico::before{
+  content:"";width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--agps-ico) center/contain no-repeat;mask:var(--agps-ico) center/contain no-repeat;
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="المباراة"]::before,.agps-card-ico[data-t*="اللعب"]::before,.agps-card-ico[data-t*="مرحلة"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3Cpath d='M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="الدخول"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="الرجوع"]::before,.agps-card-ico[data-t*="طوق"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7'/%3E%3Cpolyline points='3 3 3 9 9 9'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="الفريق"]::before,.agps-card-ico[data-t*="الفرق"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/%3E%3Cline x1='4' y1='22' x2='4' y2='15'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="الفئات"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="الصوت"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'/%3E%3C/svg%3E");
+}
+.agps-card-ico[data-t*="قواعد"]::before{
+  --agps-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z'/%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'/%3E%3C/svg%3E");
+}
 .agps-divider{display:block;height:1px;background:var(--agps-line-soft)}
 
 /* الصف */
-.agps-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;min-height:62px;padding:9px 0;box-sizing:border-box}
+.agps-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;min-height:70px;padding:12px 0;box-sizing:border-box}
 /* لو التحكم ما يكفيه مكان جنب العنوان ينزل لسطر لحاله ويبقى يسار */
 .agps-row > :not(.agps-label){margin-inline-start:auto;max-width:100%}
 .agps-row + .agps-row,.agps-row + .agps-multi,.agps-multi + .agps-row{border-top:1px solid var(--agps-line-soft)}
-.agps-label{display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1 1 9em;text-align:right}
-.agps-dot{width:8px;height:8px;flex-shrink:0;border-radius:50%;margin-top:.6em}
-.agps-label-text{display:flex;flex-direction:column;gap:3px;min-width:0}
-.agps-name{font-size:clamp(15px, 1.15vw, 16px);font-weight:600;color:var(--agps-label);text-align:right}
-.agps-hint{font-size:13px;line-height:1.6;color:var(--agps-muted);text-wrap:pretty;max-width:56ch}
+.agps-label{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1 1 9em;text-align:right}
+.agps-dot{width:8px;height:8px;flex-shrink:0;border-radius:50%;margin-top:10px}
+.agps-label-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.agps-name{font-size:clamp(15px, 1.2vw, 17px);font-weight:600;color:var(--agps-label);text-align:right}
+.agps-hint{font-size:clamp(13px, 1vw, 14px);line-height:1.65;color:var(--agps-muted);text-wrap:pretty;max-width:54ch}
 
 /* اختيار متعدد */
 .agps-multi{display:flex;flex-direction:column;gap:10px;padding:12px 0 10px}
 .agps-chips{display:flex;flex-wrap:wrap;gap:8px}
 .agps-chip{
-  box-sizing:border-box;min-height:calc(var(--agps-ctl) - 6px);padding:0 16px;border-radius:999px;cursor:pointer;
-  display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:14px;font-weight:600;transition:all .2s;
+  box-sizing:border-box;min-height:calc(var(--agps-ctl) - 6px);padding:0 16px;border-radius:12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;box-shadow:inset 0 1px 0 var(--agps-rim);font:inherit;font-size:14px;font-weight:600;transition:all .2s;
 }
 .agps-chip > span{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 
 /* خانة النص */
 .agps-input{
-  box-sizing:border-box;width:min(230px, 48cqi);height:var(--agps-ctl);padding:0 16px;border-radius:999px;
-  border:1px solid var(--agps-well-line);background:var(--agps-well);box-shadow:var(--agps-sh-press);
+  box-sizing:border-box;width:min(230px, 48cqi);height:var(--agps-ctl);padding:0 16px;border-radius:16px;
+  border:1px solid var(--agps-well-line);background:var(--agps-well-deep);box-shadow:var(--agps-sh-press);
   color:var(--agps-text);font:inherit;font-size:16px;font-weight:600;text-align:center;transition:border-color .2s, box-shadow .2s;
 }
 .agps-input::placeholder{color:#7d778b}
-.agps-input:focus{outline:none;border-color:rgba(167,139,250,.55);box-shadow:var(--agps-sh-press), 0 0 0 3px rgba(167,139,250,.14)}
+.agps-input:focus{outline:none;border-color:rgba(167,139,250,.5);box-shadow:var(--agps-sh-press), 0 0 0 4px rgba(167,139,250,.14)}
 
 /* عدّاد − رقم + */
 .agps-stepper{
-  flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;
-  border:1px solid var(--agps-well-line);background:var(--agps-well);box-shadow:var(--agps-sh-press);
+  flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:16px;
+  border:1px solid var(--agps-well-line);background:var(--agps-well-deep);box-shadow:var(--agps-sh-press);
 }
 .agps-stepper:focus-within{border-color:rgba(167,139,250,.45)}
 .agps-step{
-  width:calc(var(--agps-ctl) - 8px);height:calc(var(--agps-ctl) - 8px);display:grid;place-items:center;border-radius:999px;cursor:pointer;
-  border:none;background:var(--agps-raised);box-shadow:var(--agps-sh-knob);color:var(--agps-label);font:inherit;font-size:20px;line-height:1;
+  width:calc(var(--agps-ctl) - 8px);height:calc(var(--agps-ctl) - 8px);display:grid;place-items:center;border-radius:12px;cursor:pointer;
+  border:none;background:linear-gradient(180deg, var(--agps-raised-top), var(--agps-raised-bot));box-shadow:var(--agps-sh-knob);color:var(--agps-label);font:inherit;font-size:20px;line-height:1;
   transition:background .2s, transform .15s;
 }
-.agps-step:active{transform:scale(.92)}
+.agps-step:active{transform:translateY(1px) scale(.96)}
+@media (hover:hover){.agps-step:hover{color:var(--agps-accent)}}
 .agps-num{
   box-sizing:border-box;width:52px;height:calc(var(--agps-ctl) - 8px);border:none;background:transparent;text-align:center;
-  color:var(--agps-num);font:inherit;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;
+  color:var(--agps-num);font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;
 }
 .agps-num:focus{outline:none}
 
 /* اختيار واحد (كبسولة) */
-.agps-seg{flex-shrink:0;display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--agps-well-line);background:var(--agps-well);box-shadow:var(--agps-sh-press)}
+.agps-seg{flex-shrink:0;display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;border-radius:16px;border:1px solid var(--agps-well-line);background:var(--agps-well-deep);box-shadow:var(--agps-sh-press)}
 .agps-seg-btn{
-  min-height:calc(var(--agps-ctl) - 8px);padding:0 16px;border:none;border-radius:999px;cursor:pointer;white-space:nowrap;
+  min-height:calc(var(--agps-ctl) - 8px);padding:0 18px;border:none;border-radius:12px;cursor:pointer;white-space:nowrap;
   font:inherit;font-size:14px;font-weight:600;transition:all .25s;
 }
 
 /* مفتاح التشغيل */
 .agps-switch{
-  box-sizing:border-box;flex-shrink:0;width:56px;height:32px;padding:3px;border:none;border-radius:999px;cursor:pointer;display:flex;
+  box-sizing:border-box;flex-shrink:0;width:62px;height:36px;padding:4px;border:none;border-radius:999px;cursor:pointer;display:flex;
   box-shadow:var(--agps-sh-press);transition:all .25s;
 }
-.agps-knob{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-@media (pointer:coarse){ .agps-switch{width:58px;height:34px} .agps-knob{width:28px;height:28px} }
+.agps-knob{width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg, #fff, #ebe6f7);box-shadow:var(--agps-sh-knob)}
 
 /* لما يضيق الكرت: التحكم ينزل تحت العنوان بعرض كامل */
 @container (max-width:360px){
@@ -249,15 +311,15 @@ html[data-agps-theme="dark"] .agps-theme .agps-moon{display:none}
   background:linear-gradient(to top, var(--agps-bg) 72%, transparent);
 }
 .agps-start{
-  box-sizing:border-box;width:min(100%, 420px);height:clamp(52px, 7vh, 60px);border:none;border-radius:999px;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-size:clamp(17px, 1.6vw, 19px);font-weight:700;color:#fff;
-  background:var(--agps-start);box-shadow:0 10px 30px -8px rgba(139,92,246,.55), inset 0 1px 0 rgba(255,255,255,.22);
+  box-sizing:border-box;width:min(100%, 440px);height:clamp(56px, 7.4vh, 64px);border:none;border-radius:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-size:clamp(17px, 1.6vw, 20px);font-weight:700;color:#fff;
+  background:var(--agps-gloss), var(--agps-start);box-shadow:var(--agps-sh-btn);
   transition:transform .15s, filter .2s;
 }
-.agps-start:active{transform:scale(.98)}
+.agps-start:active{transform:translateY(1px)}
 .agps-ghost{
-  box-sizing:border-box;height:clamp(52px, 7vh, 60px);padding:0 26px;border-radius:999px;cursor:pointer;font:inherit;font-size:16px;font-weight:700;
-  color:var(--agps-label);border:1px solid var(--agps-line);background:var(--agps-raised);
+  box-sizing:border-box;height:clamp(56px, 7.4vh, 64px);padding:0 26px;border-radius:20px;cursor:pointer;font:inherit;font-size:16px;font-weight:700;
+  color:var(--agps-label);border:1px solid var(--agps-line);background:linear-gradient(180deg, var(--agps-raised-top), var(--agps-raised-bot));box-shadow:var(--agps-sh-knob);
 }
 .agps-ghost{flex:0 0 auto;white-space:nowrap}
 .agps-actions:has(.agps-ghost) .agps-start{width:auto;flex:0 1 320px;min-width:0}
@@ -269,7 +331,7 @@ html[data-agps-theme="dark"] .agps-theme .agps-moon{display:none}
   .agps-actions > :not(.agps-start){order:2}
   .agps-ghost{height:42px;font-size:14px}
 }
-@media (max-height:520px){ .agps-actions{padding-top:8px} .agps-start,.agps-ghost{height:48px} }
+@media (max-height:520px){ .agps-actions{padding-top:8px} .agps-start,.agps-ghost{height:50px} }
 
 @media (prefers-reduced-motion:reduce){
   .agps *,.agps *::before,.agps *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

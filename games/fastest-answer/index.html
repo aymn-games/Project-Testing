@@ -77,7 +77,7 @@ input::placeholder{color:#6f6a7c}
           <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="3">
             <section class="agps-card" style="grid-column:{{ sec.span }};animation-delay:{{ sec.delay }}">
               <div class="agps-card-head">
-                <span class="agps-card-title">{{ sec.title }}</span>
+                <span class="agps-card-ico" data-t="{{ sec.title }}" aria-hidden="true"></span><span class="agps-card-title">{{ sec.title }}</span>
               </div>
               <sc-for list="{{ sec.rows }}" as="row" hint-placeholder-count="3">
                 <sc-if value="{{ row.divider }}" hint-placeholder-val="{{ false }}">
