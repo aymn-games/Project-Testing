@@ -8,6 +8,10 @@
  *    لعبة جديدة ثانية = غيّر GAME_ID وGAME_NAME وGAME_ICON وGAME_DESC وNOTICE_KEY.
  *
  * للمعاينة بدون ما ينحفظ: games.html?notice=new-game-tab-preview
+ *
+ *  نافذة «إصلاح نزل» (FIX_*): بنفس الشكل، تطلع مرة وحدة بس للي سبق طلع لهم إعلان اللعبة (NOTICE_KEY
+ *  محفوظ عندهم). اللي يشوف اللعبة أول مرة ياخذ إعلان «لعبة جديدة» بس، وتنحسب له الثنتين.
+ *  إصلاح ثاني = غيّر FIX_KEY وFIX_DESC. معاينتها: games.html?notice=game-fix-preview
  */
 (function () {
     'use strict';
@@ -18,11 +22,18 @@
     var GAME_DESC = 'المذيع هو الذيب، والمشاهدين يتخبّون ورا الألوان برقمها بالشات.. واللي يختار الذيب لونه يهرب بالتكبيس قبل ما ينأكل!';
     var NOTICE_KEY = 'new-game-tab-wolf';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
-    var preview = /[?&]notice=new-game-tab-preview\b/.test(location.search);
-    var STORE = 'agp:notice:' + NOTICE_KEY;
+    var FIX_KEY = 'game-fix-wolf-1';
+    var FIX_CHIP = 'إصلاح نزل للعبة';
+    var FIX_DESC = 'آسفين، كان فيه خلل خرّب عليكم القيمات 🙏 نزل الإصلاح: الذيب صار يلحق اللي ما يكبّس، والهروب يبي تكبيس حقيقي. جرّبوها من جديد!';
+    var previewFix = /[?&]notice=game-fix-preview\b/.test(location.search);
+    var preview = previewFix || /[?&]notice=new-game-tab-preview\b/.test(location.search);
+    var STORE = 'agp:notice:' + NOTICE_KEY, FIX_STORE = 'agp:notice:' + FIX_KEY;
+    var mode = 'new';   // 'new' = لعبة جديدة نزلت، 'fix' = إصلاح نزل
 
-    function seen() { try { return localStorage.getItem(STORE) === '1'; } catch (e) { return false; } }
-    function markSeen() { if (preview) return; try { localStorage.setItem(STORE, '1'); } catch (e) {} }
+    function seenKey(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+    function seen() { return seenKey(STORE); }
+    // إعلان اللعبة ينحسب معه الإصلاح (اللي يشوفها أول مرة ياخذها مصلّحة)
+    function markSeen() { if (preview) return; try { localStorage.setItem(FIX_STORE, '1'); if (mode === 'new') localStorage.setItem(STORE, '1'); } catch (e) {} }
     function card() { return document.querySelector('.gl-card[data-game-id="' + GAME_ID + '"]'); }
 
     var CSS = '' +
@@ -78,10 +89,10 @@
         box.setAttribute('aria-labelledby', 'agp-ngt-title');
         box.innerHTML =
             '<div class="agp-ngt-box">' +
-              '<span class="agp-ngt-chip"><span class="agp-ngt-dot" aria-hidden="true"></span>لعبة جديدة نزلت</span>' +
+              '<span class="agp-ngt-chip"><span class="agp-ngt-dot" aria-hidden="true"></span>' + (mode === 'fix' ? FIX_CHIP : 'لعبة جديدة نزلت') + '</span>' +
               '<span class="agp-ngt-ico" aria-hidden="true">' + GAME_ICON + '</span>' +
               '<h2 id="agp-ngt-title">' + GAME_NAME + '</h2>' +
-              '<p>' + GAME_DESC + '</p>' +
+              '<p>' + (mode === 'fix' ? FIX_DESC : GAME_DESC) + '</p>' +
               '<button type="button" class="agp-ngt-go">جربها</button>' +
             '</div>';
         var prevOverflow = document.body.style.overflow;
@@ -111,7 +122,8 @@
     }
 
     function init() {
-        if (!preview && seen()) return;
+        if (previewFix || (!preview && seen())) mode = 'fix';
+        if (!preview && seen() && seenKey(FIX_STORE)) return;
         // البطاقات تنبني بـjs/agp-games-library.js — ننتظرها، وننتظر لين تنقفل أي نافذة إعلان
         var tries = 0;
         (function wait() {
