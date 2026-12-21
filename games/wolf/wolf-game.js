@@ -215,7 +215,7 @@ async function sceneChase(c, id) {
     ST.cut('ext', t => ({ p: [6.6 - t * .35, 1.3, R + 1.3 - t * .2], l: [-1.4, .95, R], f: 42 })); await wait(.5, id); ui.big('جهّز إصبعك!<small>كبّس عشان تهرب من الذيب</small>', 'btm', 1500); await wait(1.5, id);
     ST.cut('ext', t => { const p = W.root.position; return { p: [p.x + 2.6, 1.6, p.z + 1.7], l: [p.x, 1.9, p.z], f: 34 - t * 2 }; }); W.play('laugh'); A.play('wolf_laugh'); await wait(1.5, id);
     ST.cut('ext', { p: [4.6, .9, R + 1.4], l: [-1, .85, R], f: 44 }); W.play('point', 14);
-    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 640); A.sfx('beep'); await wait(.66, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); // الذيب يعطيهم مهلة (GRACE) لين توصل تكبيساتهم من البث chase.runners.forEach(r => { r.k.mode = 'run'; });
+    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 640); A.sfx('beep'); await wait(.66, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); // الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق chase.runners.forEach(r => { r.k.mode = 'run'; });
     // لقطات تتبدّل طول المطاردة
     const at = (s, lane, y) => { const a = s / R; return [Math.sin(a) * (R + lane), y, Math.cos(a) * (R + lane)]; }, foc = () => chase.focus || chase.runners[0],
         pack = f => chase.runners.reduce((m, r) => r.state === 'run' && r.s < f.s + 7 && r.s > m ? r.s : m, f.s); // أبعد واحد قريب، عشان الكاميرا ما تدخل بأحد
@@ -239,8 +239,8 @@ async function sceneChase(c, id) {
 /** حساب المطاردة كل إطار.
  *  سرعة الذيب لكل نمط، وأعلى سرعة للاعب = سرعة الذيب + 2.3 (تزيد مع النمط). TAP_NEED: كم تكبيسة يحتاج اللاعب
  *  (أعلى = أصعب). تقريباً للهروب: هادي 2 تكبيسات بالثانية، سريع 3، مسعور 3–4. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
- *  عشان تكبيسات البث توصل (تيك توك يرسلها متأخرة ثانية أو ثنتين). */
-const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 3.5;
+ *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
+const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 1.5; // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
 function chaseTick(dt) {
     const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2.3, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
@@ -303,7 +303,8 @@ function showWinScreen(p, pr) {
         pts = aw ? aw.added : null; draw(false);
     }, () => { pts = null; draw(false); });
 }
-function hideWinScreen() { const b = $('#winscr'); b.hidden = true; b.classList.remove('show'); delete document.body.dataset.ws; }
+function hideIntro() { const b = $('#howto'); if (b) { b.hidden = true; b.classList.remove('show'); } }
+function hideWinScreen() { hideIntro(); const b = $('#winscr'); b.hidden = true; b.classList.remove('show'); delete document.body.dataset.ws; }
 
 /** 5) الفايز */
 async function sceneWin(p, id) {
@@ -326,11 +327,32 @@ async function sceneWolfWin(id) {
     for (let i = 0; i < 4; i++) { await wait(2, id); W.play(i % 2 ? 'laugh' : 'chew'); }
 }
 
+// ================================================================ شرح اللعبة (بعد اللوبي وقبل أول جولة)
+async function sceneIntro(id) {
+    const box = $('#howto');
+    $('#htSteps').innerHTML = [
+        ['🎨', 'اكتب رقم لون من 1 لين 10 بالشات', `وتتخبّى ورا اللون. عندك ${CFG.pick} ثانية كل جولة`],
+        ['🪟', 'اللي ما يختار لون ينط من الدريشة', 'ويطلع من اللعبة'],
+        ['🐺', 'الذيب يغني ويختار لون', 'الذيب هو المذيع، وما يعرف مين متخبّي ورا أي لون'],
+        ['❤️', 'كبّسوا بسرعة واهربوا!', 'اللي متخبّين ورا لون الذيب يهربون بالتكبيس، واللي يمسكه ياكله'],
+        ['🏆', 'آخر واحد يبقى يفوز', 'ولو انأكلوا كلهم، يفوز الذيب']
+    ].map(([i, t, d], n) => `<li style="--d:${(.15 + n * .12).toFixed(2)}s"><span class="ht-ico" aria-hidden="true">${i}</span><span class="ht-txt"><b>${t}</b><small>${d}</small></span></li>`).join('');
+    ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 }));
+    A.loop('night_loop', .3); box.hidden = false; void box.offsetWidth; box.classList.add('show'); $('#htGo').focus({ preventScroll: true });
+    try {
+        // ما تبدأ لحالها: تنتظر المذيع يسكّرها بالزر (أو تنلغى لو طلع من المباراة)
+        await new Promise((ok, no) => { let done = false; $('#htGo').onclick = () => { done = true; ok(); }; const f = () => { if (done) return; if (id !== run) return no(new Stop()); setTimeout(f, 100); }; f(); });
+    } finally { box.classList.remove('show'); box.hidden = true; }
+    for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 640); A.sfx('beep'); await wait(.8, id); } // عد تنازلي، وبعدها تبدأ
+    ui.big('يلا!', 'cnt go', 700); A.sfx('go'); await wait(.7, id);
+}
+
 // ================================================================ تسلسل اللعبة
-async function play(from = 'pick') {
+async function play(from = 'pick', opts = {}) {
     const id = ++run; hideWinScreen(); A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
+        if (opts.intro) await sceneIntro(id); // شرح اللعبة بعد اللوبي وقبل أول جولة
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
         if (from !== 'pick') { round = Math.max(1, round); resetSet(); alive().forEach((p, i) => { p.color = p.color ?? (i * 3) % 9; const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.put(k, 'int', 0, 0, 0); ST.goHide(p.id, p.color); k.g.position.set(k.to.x, 0, k.to.z); }); ui.stats(); }
@@ -449,9 +471,8 @@ function bindUI() {
     buildFx(); renderSets(); lobbyUI();
     $('#toLobby').onclick = toLobby; document.querySelector('[data-back]').onclick = menu;
     document.querySelector('[data-exit]').onclick = () => { location.href = '../../games.html'; };
-    $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
-    $('#start').onclick = () => { if (lobby.length < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
+    $('#start').onclick = () => { if (lobby.length < 2) return toast('يحتاج لاعبين على الأقل'); play('pick', { intro: true }); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
     const autoUI = () => { const b = $('#autoSw'); b.setAttribute('aria-checked', CFG.auto ? 'true' : 'false'); $('#ghAuto').dataset.on = CFG.auto ? '1' : '0'; $('#ghKey').textContent = CFG.keyword; };
     $('#autoSw').onclick = e => { CFG.auto = !CFG.auto; save(); autoUI(); e.currentTarget.blur(); toast(CFG.auto ? `الدخول التلقائي شغّال — اكتبوا «${CFG.keyword}»` : 'الدخول التلقائي مقفّل'); }; autoUI(); window.addEventListener('wolf:play', autoUI);
     $('#newMatch').onclick = () => { lobby = []; players = []; matchAt = 0; menu(); lobbyUI(); }; // مباراة جديدة: تصفير اللاعبين ← الإعدادات، والدخول يبدأ من جديد باللوبي

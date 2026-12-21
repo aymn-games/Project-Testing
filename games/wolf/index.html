@@ -80,7 +80,6 @@
         </div>
       </div>
       <div class="agps-actions" style="margin-top:0;padding-top:clamp(10px,1.6vh,16px)">
-        <button type="button" class="agps-ghost" id="addBots">+ لاعبين تجريبيين</button>
         <button type="button" class="agps-start" id="start">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
       </div>
     </div>
@@ -128,6 +127,17 @@
 <div id="sub" class="sub"></div>
 <div id="big" class="big"></div>
 <div id="winner"></div>
+<!-- شرح اللعبة: بعد اللوبي وقبل أول جولة (sceneIntro بـwolf-game.js) — تبقى لين يسكّرها المذيع بالزر، وبعدها عد 3-2-1 -->
+<div id="howto" hidden dir="rtl" role="dialog" aria-modal="true" aria-labelledby="htTitle">
+  <div class="ht-box">
+    <span class="ht-chip">قبل ما نبدأ</span>
+    <h2 id="htTitle">طريقة اللعب</h2>
+    <ol id="htSteps"></ol>
+    <div class="ht-foot">
+      <button type="button" id="htGo">فهمت، يلا نبدأ</button>
+    </div>
+  </div>
+</div>
 <!-- شاشة الفوز (نفس روليت الإقصاء): تطلع بعد الاحتفال بشوي — خلفية سودا شفافة، بطاقة الفايز، والأزرار تحتها -->
 <div id="winscr" hidden dir="rtl" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
   <div class="ws-in">
