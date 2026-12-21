@@ -157,7 +157,7 @@ input:focus{outline:none}
              وضع الفريقين: الشاشة تنقسم نصين (الأحمر يمين · الأزرق يسار)، وكل فريق شبكته الخاصة -->
         <section style="flex:1;min-height:0;display:flex;gap:{{ groupGap }}px">
           <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1">
-            <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;position:relative;box-sizing:border-box;padding:{{ g.pd }}px;border-radius:{{ g.rd }}px;border:1.5px solid {{ g.bd }};background:{{ g.bg }}">
+            <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;position:relative;box-sizing:border-box;padding:{{ g.pd }}px;border-radius:{{ g.rd }}px;border:1.5px solid {{ g.bd }};background:{{ g.bg }};box-shadow:{{ g.sh }}">
               <sc-if value="{{ g.divider }}" hint-placeholder-val="{{ false }}">
                 <span style="position:absolute;top:0;bottom:0;right:-{{ g.divX }}px;width:2px;border-radius:2px;background:linear-gradient(180deg, transparent, rgba(255,255,255,.16), transparent)"></span>
               </sc-if>
@@ -378,7 +378,8 @@ const TEAMS = [
   { name:'الفريق الأحمر', short:'الأحمر', c:'#e08a8a', hd:'linear-gradient(90deg, #8f4a58, #ad6475)', word:(SETUP&&SETUP.teamA)||'' },
   { name:'الفريق الأزرق', short:'الأزرق', c:'#8aa6e0', hd:'linear-gradient(90deg, #475f99, #607db7)', word:(SETUP&&SETUP.teamB)||'' }
 ];
-if(CHALLENGE){}
+// تحدي البثوث: نفس ألوان لوبي التحدي (challenge.html) — أحمر #f87171 لصاحب التحدي وأزرق #60a5fa للخصم
+if(CHALLENGE){ TEAMS[0].c='#f87171'; TEAMS[1].c='#60a5fa'; }
 else if(!BM.setupOk(SETUP)) location.replace('index.html');
 else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 else if(TEAM_MODE&&[0,1].some(t=>!ROSTER.some(n=>(TEAM_OF[n]===1?1:0)===t))) location.replace('lobby.html');
@@ -443,7 +444,7 @@ class Component extends DCLogic {
     el.textContent=t; el.style.display='block'; clearTimeout(this._tt); this._tt=setTimeout(()=>{ el.style.display='none'; },3000); }
   chConnect(){ const A=window.AGPAuth, url=String((A&&A.API_BASE)||'https://project-testing-akds.onrender.com').replace(/^http/,'ws')+'/ws/challenge';
     const box=document.querySelector('header button')?.parentElement;
-    this.comms=window.AGPChallengeComms&&box?window.AGPChallengeComms.create({container:box,btnClass:'agp-ch-btn',matchId:MATCH_ID,send:o=>this.chSend(o),toast:t=>this.toast(t),colors:['#e08a8a','#8aa6e0']}):null;
+    this.comms=window.AGPChallengeComms&&box?window.AGPChallengeComms.create({container:box,btnClass:'agp-ch-btn',matchId:MATCH_ID,send:o=>this.chSend(o),toast:t=>this.toast(t),colors:[TEAMS[0].c,TEAMS[1].c]}):null;
     window.__bombChallenge={apply:m=>this.chApply(m)};   // للمعاينة المحلية
     const open=()=>{ if(this.chDone) return; let ws; try{ ws=new WebSocket(url); }catch(e){ this.chT=setTimeout(open,2000); return; } this.ws=ws;
       ws.onopen=()=>this.chSend({type:'join',matchId:MATCH_ID,token:A&&A.getToken?A.getToken():''});
@@ -655,16 +656,16 @@ class Component extends DCLogic {
       const tc=TEAM_MODE?TEAMS[p.team]:null;
       const tu=TEAM_MODE?fits[ORD.indexOf(p.team)].u:u, R=Math.round;
       return {...p,std:!TEAM_MODE,tm:TEAM_MODE,tAv:R(tu*.44),tAvF:R(tu*.2),tNum:R(tu*.34),tNumF:R(tu*.17),tGap:R(tu*.06),tName:R(Math.min(34,Math.max(12,tu*.15))),tIn:R(tu*.05),cR:R(Math.min(22,tu*.14)),ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
-        bg:out?'rgba(22,19,30,.9)':isH?`linear-gradient(180deg, ${hc(.3)}, rgba(26,20,36,.98) 70%), rgb(26,20,36)`:TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
-        bw:isH?3:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?tC:TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
-        tRing:out?'rgba(255,255,255,.08)':isH?tC:tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?tC:tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?tC:tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#1a1424':'#f1edf8',
+        bg:out?'rgba(22,19,30,.9)':isH?`linear-gradient(180deg, ${hc(.3)}, rgba(26,20,36,.98) 70%), rgb(26,20,36)`:CHALLENGE?`linear-gradient(180deg, ${tc.c}57, ${tc.c}33), rgb(22,19,31)`:TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
+        bw:isH?3:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?tC:CHALLENGE?tc.c+'52':TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
+        tRing:out?'rgba(255,255,255,.08)':isH?tC:CHALLENGE?'rgba(255,255,255,.85)':tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?tC:CHALLENGE?'rgba(8,6,18,.45)':tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?tC:CHALLENGE?tc.c:tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#1a1424':'#f1edf8',
         sh:out?'none':isH?`0 0 0 5px ${hc(.18)}, 0 0 34px ${hc(.55)}, 0 14px 30px rgba(0,0,0,.55)`:'0 6px 14px rgba(0,0,0,.22)',
         hBg:out?'rgba(255,255,255,.035)':isH?tC:TEAM_MODE?TEAMS[p.team].hd:'linear-gradient(90deg, #5e4a9c, #7a64b4)', hC:out?'#57525f':isH?'#1a1424':'#f1edf8',
         nC:out?'#625d6e':'#e6e2ee', an:isH&&live?`holdCatch .45s cubic-bezier(.2,1.3,.4,1) both, holdBeat ${beat}s ease-in-out .45s infinite`:'rise .35s ease both', op:out?.5:1, fl:out?'grayscale(1) brightness(.6)':'none',
         tf:isH&&live?'scale(1.07)':'none', z:isH?2:1, deco:out?'line-through':'none', ring:isH?'rgba(217,138,138,.7)':out?'rgba(255,255,255,.05)':'rgba(255,255,255,.14)'}; };
     const groups=parts.map((l,gi)=>{ const al=l.filter(p=>!p.out).length, T=TEAMS[ORD[gi]];
       return {chAv:CHALLENGE, ini:ini(T.short), img:T.av||null, title:TEAM_MODE?T.name+(CHALLENGE&&ORD[gi]===S.you?' (فريقك)':''):'اللاعبون', titleC:TEAM_MODE?T.c:'#ece8f3', dot:TEAM_MODE&&!CHALLENGE?T.c:null, sub:TEAM_MODE?`· باقي ${al} من ${l.length}`:null,
-        rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:false, divX:0, pd:TEAM_MODE?14:0, rd:TEAM_MODE?18:0, bd:TEAM_MODE?T.c+'8c':'transparent', bg:TEAM_MODE?T.c+'0d':'transparent'}; });
+        rangeLbl:TEAM_MODE?'':(maxId?'01'.slice(-pad)+' – '+String(maxId).padStart(pad,'0'):''), cols:fits[gi].cols, rows:fits[gi].rows, colT:fits[gi].colT, rowT:fits[gi].rowT, cards:l.map(mk), divider:false, divX:0, pd:TEAM_MODE?14:0, rd:CHALLENGE?26:TEAM_MODE?18:0, bd:CHALLENGE?T.c+'80':TEAM_MODE?T.c+'8c':'transparent', bg:CHALLENGE?'rgba(18,16,26,.72)':TEAM_MODE?T.c+'0d':'transparent', sh:CHALLENGE?`0 20px 60px rgba(0,0,0,.3), 0 0 50px ${T.c}2e`:'none'}; });
     const hp=S.players.find(p=>p.id===S.holder), vp=S.players.find(p=>p.id===S.victim), wp=S.players.find(p=>p.id===S.winner);
     const A=S.players.filter(p=>!p.out);
     // فيديو الفوز (من المنصة): يحاول التشغيل بالصوت، ولو منعه المتصفح يكمل بدون صوت
