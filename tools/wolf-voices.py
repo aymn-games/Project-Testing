@@ -103,6 +103,33 @@ def tune(x, sr, words, wb):
         p = int(st * BEAT * sr); seg = seg[:len(out) - p]; out[p:p + len(seg)] += seg
     return out
 
+def tune_legato(x, sr, words, wb):
+    """نفس التلحين بس متصل (لصوت الأطفال): الجملة كلها قطعة وحدة بدون قص ولصق كل كلمة،
+    المدة تتمدد بنعومة بين الكلمات، والنغمات تنزلق على بعض (مو قفزات)"""
+    b = bounds(x, sr, wb, len(words)); snd = parselmouth.Sound(x, sr); k = len(words)
+    m = call(snd, 'To Manipulation', .008, 60, 700)
+    pt, dt = call('Create PitchTier', 'p', 0, snd.duration), call('Create DurationTier', 'd', 0, snd.duration)
+    slot = [(words[i + 1][1] - words[i][1]) if i < k - 1 else words[i][2] for i in range(k)]
+    fac = [float(np.clip(slot[i] * BEAT / (b[i + 1] - b[i]), .45, 2.6)) for i in range(k)]
+    call(dt, 'Add point', 0, fac[0])
+    for i in range(k): call(dt, 'Add point', (b[i] + b[i + 1]) / 2, fac[i])   # نقطة بنص كل كلمة = انتقال ناعم بينها
+    call(dt, 'Add point', snd.duration, fac[-1])
+    G = .12                                                                    # زمن الانزلاق بين النغمتين (ثانية)
+    for i, (w, st, du, notes) in enumerate(words):
+        s0, s1 = b[i], b[i + 1]; n = len(notes); L = (s1 - s0)
+        for t in np.arange(s0, s1, .008):
+            u = (t - s0) / L * n; j = min(n - 1, int(u)); f0 = np.log2(hz(notes[j]))
+            prev = np.log2(hz(notes[j - 1])) if j else (np.log2(hz(words[i - 1][3][-1])) if i else f0)
+            g = np.clip((u - j) * L / n / (G / fac[i]), 0, 1); g = g * g * (3 - 2 * g)   # انزلاق ناعم
+            f0 = prev * (1 - g) + f0 * g
+            if i == k - 1 and j == n - 1: tl = (u - j) * L / n * fac[i]; f0 += np.clip((tl - .18) / .2, 0, 1) * .018 * np.sin(2 * np.pi * 5.4 * tl)
+            call(pt, 'Add point', t, 2 ** f0)
+    call([pt, m], 'Replace pitch tier'); call([dt, m], 'Replace duration tier')
+    y = call(m, 'Get resynthesis (overlap-add)').values[0]
+    y = y[int(b[0] * fac[0] * sr):]                                            # أول كلمة على أول ضربة
+    out = np.zeros(int(sr * (4 * BEAT + .1))); y = y[:len(out)]; out[:len(y)] = y
+    n = int(.02 * sr); out[:n] *= np.linspace(0, 1, n); return out
+
 def filt(x, kind, f, sr): return sosfilt(butter(2, f, kind, fs=sr, output='sos'), x)
 def verb(x, sr, sec, dark, mix, seed=1):
     r = np.random.default_rng(seed); n = int(sr * sec); ir = r.standard_normal(n) * np.exp(-np.arange(n) / sr * 6.5 / sec); ir = filt(ir, 'low', dark, sr); ir /= np.sqrt((ir ** 2).sum())
@@ -141,7 +168,7 @@ def main(tmp, out, only=None):
     asyncio.run(go())
     for k, (v, w) in L.items():
         x, sr = sf.read(os.path.join(tmp, k + '.mp3')); wb = json.load(open(os.path.join(tmp, k + '.json'), encoding='utf8'))['wb']
-        y = tune(x, sr, w, wb); y = kid(y, sr, 1.12 if v == KID_B else 1.17) if v.endswith('#kid') else (wolf if v == WOLF else mom)(y, sr); y = y / np.abs(y).max() * .92
+        y = (tune_legato if v.endswith('#kid') else tune)(x, sr, w, wb); y = kid(y, sr, 1.12 if v == KID_B else 1.17) if v.endswith('#kid') else (wolf if v == WOLF else mom)(y, sr); y = y / np.abs(y).max() * .92
         p = parselmouth.Sound(y, sr).to_pitch(pitch_floor=60, pitch_ceiling=600).selected_array['frequency']; p = p[p > 0]
         print(f"{k:18s} words={len(wb)}/{len(w)} len={len(y)/sr:.2f} f0med={np.median(p) if len(p) else 0:.0f}")
         sf.write(os.path.join(out, k + '.mp3'), y, sr)
