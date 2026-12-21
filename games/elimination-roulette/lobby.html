@@ -88,16 +88,19 @@ input::placeholder{color:#6f6a7c}
                 <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ true }}">
                   <div style="min-height:160px;display:grid;place-items:center;border-radius:20px;background:var(--agps-well-deep);border:1.5px dashed var(--agps-well-line);box-shadow:var(--agps-sh-press);color:var(--agps-muted);font-size:15px;font-weight:500;text-align:center;padding:20px">بانتظار انضمام اللاعبين…</div>
                 </sc-if>
-                <div style="display:grid;grid-template-columns:{{ t.cols }};grid-auto-rows:{{ t.rowH }};align-items:center;gap:{{ t.gap }}">
+                <div style="display:grid;grid-template-columns:{{ t.cols }};grid-auto-rows:{{ t.rowH }};align-items:center;justify-content:space-evenly;gap:{{ t.gap }}">
                   <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="0">
                     <div style="min-width:0;height:100%;display:flex;align-items:center;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
                       <sc-if value="{{ p.framed }}" hint-placeholder-val="{{ false }}">
                         <div style="width:100%;max-width:{{ cardMax }};margin-inline:auto;min-width:0;display:flex;align-items:center">{{ p.frameEl }}</div>
                       </sc-if>
                       <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
-                        <div dir="ltr" style="width:100%;max-width:{{ cardMax }};margin-inline:auto;min-width:0;display:flex;align-items:center">
-                          <span style="position:relative;z-index:2;width:{{ avS }};height:{{ avS }};flex-shrink:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:3px solid {{ t.color }};box-sizing:border-box;box-shadow:0 0 0 3px rgba(10,9,15,.9), 0 0 22px {{ t.halo2 }};font-size:{{ avF }};font-weight:700;color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
-                          <span dir="rtl" style="flex:1;min-width:0;height:{{ plateH }};margin-left:calc({{ avS }} / -2.6);padding:0 16px 0 calc({{ avS }} / 2.6 + 12px);box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:0 14px 14px 0;background:linear-gradient(90deg, {{ t.plateA }}, {{ t.plateB }});border:1.5px solid {{ t.bdStrong }};border-left:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.35);font-size:{{ nameF }};font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                        <div dir="ltr" style="width:100%;min-width:0;display:flex;align-items:center">
+                          <div style="position:relative;flex:1;min-width:0;height:74px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 18px 0 10px;border-radius:20px;overflow:hidden;background:linear-gradient(120deg, {{ t.plateA }} 0%, rgba(20,17,30,.94) 58%);border:1.5px solid {{ t.bdStrong }};box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.4), 0 0 24px {{ t.halo }}">
+                            <span style="position:absolute;top:0;left:22%;right:22%;height:1px;background:linear-gradient(90deg, transparent, {{ t.color }}, transparent);opacity:.8"></span>
+                            <span style="position:relative;width:{{ avS }};height:{{ avS }};flex-shrink:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:2.5px solid {{ t.color }};box-sizing:border-box;box-shadow:0 0 16px {{ t.halo2 }};font-size:{{ avF }};font-weight:700;color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+                            <span dir="rtl" style="flex:1;min-width:0;text-align:center;font-size:{{ nameF }};font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                          </div>
                           <button onClick="{{ p.kick }}" aria-label="إقصاء {{ p.name }}" title="إقصاء" style="width:26px;height:46px;flex-shrink:0;box-sizing:border-box;border-radius:4px 14px 14px 4px;border:1px solid rgba(248,113,113,.32);border-left:none;background:linear-gradient(90deg, rgba(10,9,15,.92), rgba(40,16,24,.9));box-shadow:inset -1px 0 0 rgba(255,255,255,.08), 4px 6px 14px rgba(0,0,0,.5);padding:0 2px 0 0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;transition:background .2s, color .2s, border-color .2s, transform .2s" style-hover="background:linear-gradient(90deg, #991b1b, #ef4444);color:#fff;border-color:rgba(248,113,113,.7);transform:translateX(3px)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg></button>
                         </div>
                       </sc-if>
@@ -156,6 +159,7 @@ const GAME = {
   gameUrl: 'game.html'
 };
 const SETTINGS = [];
+const CARD_W = 326; // عرض بطاقة اللاعب مع لسان الإقصاء — ثابت بكل الشاشات
 // إعدادات المباراة من شاشة الإعدادات (er2-settings) — بدونها نرجع للإعدادات
 const SETUP = ER.readJSON(ER.keys.setup, null);
 if(!SETUP||!SETUP.keyword) location.replace('index.html');
@@ -165,9 +169,11 @@ const TEAMS = [
 ];
 
 class Component extends DCLogic {
-  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, phone:innerWidth<560, logo:false, exitOpen:false, toast:null };
+  state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, phone:innerWidth<560, vw:innerWidth, logo:false, exitOpen:false, toast:null };
   reg = ER.createRegistry();
-  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,phone:innerWidth<560}); addEventListener('resize',this.fit);
+  // كم بطاقة بالصف: البطاقة ثابتة الحجم بكل الشاشات، والصف ياخذ اللي يكفي (لين 3)، وبالجوال تصير فوق بعض
+  perRow(){ const w=Math.min(this.state.vw,1560)-28-2*Math.min(30,Math.max(18,this.state.vw*0.024))-4, g=Math.min(40,Math.max(24,this.state.vw*0.026)); return Math.max(1,Math.min(3,Math.floor((w+g)/(CARD_W+g)))); }
+  componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,phone:innerWidth<560,vw:innerWidth}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     ER.connect(); this.unsub=ER.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.attachRemote(); }
@@ -227,11 +233,11 @@ class Component extends DCLogic {
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
       gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
-        cols:S.phone?'repeat(2,minmax(0,1fr))':'repeat(3,minmax(0,1fr))', rowH:anyFramed?'auto':(S.phone?'58px':'68px'), gap:S.phone?'22px 14px':'clamp(22px,3vh,32px) clamp(20px,2.2vw,32px)',
+        cols:'repeat('+this.perRow()+', '+CARD_W+'px)', rowH:'auto', gap:'clamp(24px,3.2vh,34px) clamp(24px,2.6vw,40px)',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e', halo2:c+'73', plateA:c+'3d', plateB:c+'14',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
-          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?ER.frameCard(fr,kick,{autoHeight:true}):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', logoDisp:S.narrow?'none':'grid', kwOrder:S.narrow?3:1.5, cardMax:S.phone?'100%':'360px', plainH:S.phone?'58px':'80px', plateH:S.phone?'38px':'48px', avS:S.phone?'50px':'68px', avF:S.phone?'17px':'22px', nameF:S.phone?'15px':'clamp(17px,1.4vw,21px)', stop:e=>e.stopPropagation(), toast:S.toast,
+          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?ER.frameCard(fr,kick,{autoHeight:true}):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', logoDisp:S.narrow?'none':'grid', kwOrder:S.narrow?3:1.5, cardMax:'100%', avS:'54px', avF:'19px', nameF:'18px', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,
