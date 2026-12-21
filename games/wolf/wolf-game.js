@@ -253,7 +253,7 @@ function boostUI() {
 function autoBoost(C) {
     if (C.autoUsed || C.eat || C.t < GRACE + 3 || !canBoost()) return;
     const r = C.runners.filter(x => x.state === 'run' && x.s > C.wolf).sort((a, b) => a.s - b.s)[0];
-    if (r && r.s - C.wolf > 2 && r.s - C.wolf < 14 && r.v > C.wv + .5 && r.s < LAP - 1.5) { C.autoUsed = true; boost(); }
+    if (r && r.s - C.wolf > 2 && r.s - C.wolf < 25 && r.v > C.wv + .5 && r.s < LAP - 1.5) { C.autoUsed = true; boost(); }
 }
 function boost() {
     if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 22); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
