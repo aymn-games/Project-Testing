@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../../js/agp-dc-raw-guard.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<script src="../../js/agp-settings-theme.js"></script>
 <script src="../../js/agp-wide-scale.js" data-min-height="680"></script>
 <title>روليت الإقصاء — ألعاب أيمن</title>
 <script src="../../js/agp-core.js"></script>
@@ -46,62 +48,71 @@ input::placeholder{color:#6f6a7c}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </helmet>
-<div dir="rtl" style="position:fixed;inset:0;overflow:hidden;background:#07060b;font-family:'IBM Plex Sans Arabic',sans-serif;color:#f4f2f8">
+<div dir="rtl" class="agps" style="font-family:'IBM Plex Sans Arabic',sans-serif">
   {{ fx }}
 
-  <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:72px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
-    <div style="display:flex;justify-content:flex-start;align-items:center;min-width:0">
-      <button onClick="{{ onExit }}" style="height:clamp(32px,2.3vw,42px);padding:0 clamp(10px,0.9vw,16px);border-radius:999px;display:flex;align-items:center;gap:clamp(6px,0.45vw,8px);font:600 clamp(12px,0.78vw,15px) 'IBM Plex Sans Arabic';white-space:nowrap;cursor:pointer;transition:all .2s;border:1px solid rgba(248,113,113,.25);background:rgba(255,255,255,.03);color:#fca5a5" style-hover="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)" style-active="transform:scale(.97)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span style="display:{{ lblDisp }}">خروج</span></button>
-      <span style="min-width:0;display:flex;align-items:center;gap:10px;margin-inline-start:clamp(8px,1vw,14px)"><span style="font:700 clamp(16px,1.5vw,22px) 'IBM Plex Sans Arabic';color:#f4f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ gameName }}</span><span style="flex-shrink:0;padding:4px 12px;border-radius:999px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3);font:600 clamp(11px,.8vw,13px) 'IBM Plex Sans Arabic';color:#c4b5fd">اللوبي</span></span>
+  <header class="agps-head">
+    <div class="agps-head-start">
+      <button type="button" onClick="{{ onExit }}" class="agps-hbtn agps-exit" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button>
+      <h1 class="agps-title">{{ gameName }}</h1>
     </div>
-    <div style="height:54px;min-width:clamp(96px,14vw,280px);position:relative;display:{{ logoDisp }};place-items:center;border-radius:14px;border:1px dashed rgba(167,139,250,{{ phBorder }})">
-      <span style="font:500 clamp(11px,0.75vw,14px) 'IBM Plex Sans Arabic';color:#8a8596;opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
-      <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="position:absolute;inset:0;margin:auto;height:60px;max-width:none;object-fit:contain;height:54px;opacity:{{ logoOp }};filter:drop-shadow(0 0 14px rgba(139,92,246,.45))">
+    <div class="agps-logo">
+      <span style="opacity:{{ phOp }}">مكان اللوقو · logo.png</span>
+      <img src="../../logo.png" alt="" onLoad="{{ logoOk }}" onError="{{ logoErr }}" style="opacity:{{ logoOp }}">
     </div>
-    <div></div>
+    <div class="agps-head-end">
+      <button type="button" class="agps-hbtn agps-theme" data-agps-theme-toggle="" aria-label="الوضع الفاتح والغامق" title="الوضع الفاتح والغامق"><svg class="agps-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="agps-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+    </div>
   </header>
 
-  <main style="position:fixed;top:72px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center">
-    <div style="width:100%;max-width:1480px;height:100%;box-sizing:border-box;padding:0 clamp(10px,2vw,32px);display:flex;flex-direction:column">
-
-      <div style="flex-shrink:0;height:clamp(12px,2.2vh,22px)"></div>
-
-      <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(12px,1.4vw,18px);padding-bottom:8px">
-        <sc-for list="{{ lobbyTeams }}" as="t" hint-placeholder-count="2">
-          <section style="min-height:0;display:flex;flex-direction:column;border-radius:26px;background:rgba(18,16,26,.72);backdrop-filter:blur(14px);border:1.5px solid {{ t.bdStrong }};box-shadow:0 20px 60px rgba(0,0,0,.3), 0 0 50px {{ t.halo }};overflow:hidden;position:relative;transition:border-color .3s">
-          <span style="position:absolute;top:-100px;left:50%;width:460px;height:200px;margin-left:-230px;border-radius:50%;background:{{ t.halo }};filter:blur(44px);pointer-events:none;transition:background .3s"></span>
-          <div style="position:relative;flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px clamp(12px,1.4vw,20px);padding:clamp(12px,1.6vh,18px) clamp(16px,2vw,26px);border-bottom:1px solid rgba(255,255,255,.06)">
-            <span style="order:1;display:flex;align-items:center;gap:10px;min-width:0;font:700 clamp(18px,1.6vw,22px) 'IBM Plex Sans Arabic';color:{{ t.color }}"><span style="width:12px;height:12px;flex-shrink:0;border-radius:50%;background:{{ t.color }};box-shadow:0 0 14px {{ t.color }}"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</span></span>
-            <span style="order:{{ kwOrder }};flex:1 1 260px;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;padding:6px 22px;border-radius:999px;background:{{ t.soft }};border:1.5px dashed {{ t.color }}"><span style="flex-shrink:0;font:500 clamp(12px,.85vw,14px) 'IBM Plex Sans Arabic';color:#a8a3b5">اكتب بالشات</span><span style="min-width:0;font:700 clamp(24px,2.6vw,36px)/1.2 'IBM Plex Sans Arabic';color:{{ t.color }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.keyword }}</span></span>
-            <span style="order:2;margin-inline-start:auto;flex-shrink:0;display:flex;align-items:baseline;gap:4px;padding:6px 14px;border-radius:999px;background:{{ t.soft }};border:1px solid {{ t.bd }}"><span style="font:700 20px 'IBM Plex Sans Arabic';color:{{ t.color }};font-variant-numeric:tabular-nums">{{ t.count }}</span><span style="font:500 13px 'IBM Plex Sans Arabic';color:#a8a3b5">/ {{ t.max }} لاعب</span></span>
-          </div>
-          <div data-noscroll="" style="position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:clamp(12px,1.6vw,20px)">
-            <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ true }}">
-              <div style="height:100%;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:#8a8596;font:500 14px 'IBM Plex Sans Arabic';text-align:center;padding:20px">بانتظار انضمام اللاعبين…</div>
-            </sc-if>
-            <div style="display:grid;grid-template-columns:{{ t.cols }};grid-auto-rows:{{ t.rowH }};align-items:center;gap:{{ t.gap }}">
-              <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="0">
-                <div style="min-width:0;height:100%;display:flex;align-items:center;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
-                  <sc-if value="{{ p.framed }}" hint-placeholder-val="{{ false }}">
-                    <div style="width:100%;min-width:0;display:flex;align-items:center">{{ p.frameEl }}</div>
-                  </sc-if>
-                  <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
-                <div style="width:100%;min-width:0;display:flex;align-items:center;gap:clamp(10px,1vw,14px);height:{{ plainH }};padding:0 10px 0 8px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)">
-                  <span style="width:{{ avS }};height:{{ avS }};flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:2px solid {{ t.color }};box-sizing:border-box;font:700 {{ avF }} 'IBM Plex Sans Arabic';color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
-                  <span style="flex:1;min-width:0;font:600 {{ nameF }} 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
-                  <button onClick="{{ p.kick }}" aria-label="إقصاء {{ p.name }}" style="width:36px;height:36px;flex-shrink:0;border:none;background:transparent;padding:0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s, transform .2s" style-hover="opacity:1;transform:scale(1.15)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+  <main class="agps-main">
+    <div class="agps-page">
+      <div class="agps-body">
+        <div class="agps-grid">
+          <sc-for list="{{ lobbyTeams }}" as="t" hint-placeholder-count="1">
+            <section class="agps-card" style="grid-column:1 / -1">
+              <div class="agps-card-head">
+                <span class="agps-card-ico" data-t="الدخول" aria-hidden="true"></span><span class="agps-card-title">{{ t.name }}</span>
+                <span style="margin-inline-start:auto;flex-shrink:0;display:inline-flex;align-items:baseline;gap:4px;padding:6px 14px;border-radius:14px;background:var(--agps-well-deep);border:1px solid var(--agps-well-line);box-shadow:var(--agps-sh-press)"><span style="font-size:20px;font-weight:700;color:var(--agps-num);font-variant-numeric:tabular-nums">{{ t.count }}</span><span style="font-size:13px;font-weight:500;color:var(--agps-muted)">/ {{ t.max }} لاعب</span></span>
+              </div>
+              <div class="agps-row">
+                <div class="agps-label">
+                  <span class="agps-dot" style="background:{{ t.color }};box-shadow:0 0 8px {{ t.color }}"></span>
+                  <div class="agps-label-text">
+                    <span class="agps-name">كلمة الدخول</span>
+                    <span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span>
+                  </div>
                 </div>
-                  </sc-if>
+                <span style="box-sizing:border-box;min-width:min(100%,260px);max-width:100%;padding:8px 28px;border-radius:16px;text-align:center;background:var(--agps-well-deep);border:1.5px dashed {{ t.color }};box-shadow:var(--agps-sh-press);font-size:clamp(24px,2.4vw,32px);font-weight:700;line-height:1.3;color:{{ t.color }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.keyword }}</span>
+              </div>
+              <div style="border-top:1px solid var(--agps-line-soft);padding:clamp(18px,2.4vh,26px) 0 clamp(10px,1.4vh,16px)">
+                <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ true }}">
+                  <div style="min-height:160px;display:grid;place-items:center;border-radius:20px;background:var(--agps-well-deep);border:1.5px dashed var(--agps-well-line);box-shadow:var(--agps-sh-press);color:var(--agps-muted);font-size:15px;font-weight:500;text-align:center;padding:20px">بانتظار انضمام اللاعبين…</div>
+                </sc-if>
+                <div style="display:grid;grid-template-columns:{{ t.cols }};grid-auto-rows:{{ t.rowH }};align-items:center;gap:{{ t.gap }}">
+                  <sc-for list="{{ t.players }}" as="p" hint-placeholder-count="0">
+                    <div style="min-width:0;height:100%;display:flex;align-items:center;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both">
+                      <sc-if value="{{ p.framed }}" hint-placeholder-val="{{ false }}">
+                        <div style="width:100%;min-width:0;display:flex;align-items:center">{{ p.frameEl }}</div>
+                      </sc-if>
+                      <sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">
+                        <div style="width:100%;min-width:0;display:flex;align-items:center;gap:12px;height:{{ plainH }};padding:0 10px 0 8px;box-sizing:border-box;border-radius:999px;background:linear-gradient(180deg, var(--agps-raised-top), var(--agps-raised-bot));border:1px solid var(--agps-line);box-shadow:var(--agps-sh-knob)">
+                          <span style="width:{{ avS }};height:{{ avS }};flex-shrink:0;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;background:{{ t.avBg }};border:2px solid {{ t.color }};box-sizing:border-box;font-size:{{ avF }};font-weight:700;color:#fff">{{ p.initial }}<img src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:{{ p.imgOp }}"></span>
+                          <span style="flex:1;min-width:0;font-size:{{ nameF }};font-weight:600;color:var(--agps-label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                          <button onClick="{{ p.kick }}" aria-label="إقصاء {{ p.name }}" style="width:36px;height:36px;flex-shrink:0;border:none;background:transparent;padding:0;color:var(--agps-danger);cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .2s, transform .2s" style-hover="opacity:1;transform:scale(1.15)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-for>
                 </div>
-              </sc-for>
-            </div>
-          </div>
-        </section>
-        </sc-for>
+              </div>
+            </section>
+          </sc-for>
+        </div>
       </div>
 
-      <div style="flex-shrink:0;display:flex;justify-content:center;padding:clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px)">
-        <button onClick="{{ start }}" style="width:100%;max-width:400px;height:clamp(52px,6.5vh,62px);border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:700 clamp(17px,1.6vw,20px) 'IBM Plex Sans Arabic';box-shadow:0 10px 34px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.2);opacity:{{ startOp }}" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="agps-actions">
+        <button class="agps-start" onClick="{{ start }}" style-active="transform:scale(.97)" style="opacity:{{ startOp }}">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
       </div>
     </div>
   </main>
@@ -217,11 +228,11 @@ class Component extends DCLogic {
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
       gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
-        cols:S.phone?'repeat(2,minmax(0,1fr))':'repeat(3,minmax(0,1fr))', rowH:anyFramed?'auto':(S.phone?'60px':'76px'), gap:anyFramed?(S.phone?'16px 10px':'14px clamp(12px,1.4vw,20px)'):(S.phone?'10px':'14px clamp(12px,1.4vw,20px)'),
+        cols:S.phone?'repeat(2,minmax(0,1fr))':'repeat(3,minmax(0,1fr))', rowH:anyFramed?'auto':(S.phone?'58px':'68px'), gap:S.phone?'22px 14px':'clamp(22px,3vh,32px) clamp(20px,2.2vw,32px)',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));
-          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?ER.frameCard(fr,kick,{autoHeight:true}):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', logoDisp:S.narrow?'none':'grid', kwOrder:S.narrow?3:1.5, plainH:S.phone?'60px':'76px', avS:S.phone?'44px':'58px', avF:S.phone?'16px':'20px', nameF:S.phone?'15px':'clamp(16px,1.3vw,20px)', stop:e=>e.stopPropagation(), toast:S.toast,
+          return {name:n,initial:[...n].find(ch=>/[^\s_\d]/.test(ch))||'',avatar:av||'',imgOp:av?1:0,framed:!!fr,plain:!fr,frameEl:fr?ER.frameCard(fr,kick,{autoHeight:true}):null,kick}; })}; }), fx:this.buildFx(), lblDisp:S.narrow?'none':'inline', logoDisp:S.narrow?'none':'grid', kwOrder:S.narrow?3:1.5, plainH:S.phone?'58px':'68px', avS:S.phone?'42px':'50px', avF:S.phone?'15px':'18px', nameF:S.phone?'15px':'clamp(15px,1.2vw,18px)', stop:e=>e.stopPropagation(), toast:S.toast,
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       sections:SETTINGS.map((s,i)=>({title:s.title,num:i+1,span:s.full?'1 / -1':'auto',delay:(i*0.07).toFixed(2)+'s',rows:s.rows.map((r,k)=>this.buildRow(r,k))})),
       offline:!S.live, online:S.live,
