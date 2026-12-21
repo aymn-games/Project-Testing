@@ -201,6 +201,50 @@
         PB.forEach(function (b, i) { dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.position.copy(pbBase[i]); dm.updateMatrix(); pitBalls.setMatrixAt(i, dm.matrix); pitBalls.setColorAt(i, lc.set(b.c)); });
         pitBalls.castShadow = true; pitBalls.receiveShadow = true; scene.add(pitBalls);
 
+        function bar(a, b, r, m) {
+            var d = new T.Vector3().subVectors(b, a), len = d.length(), c = mesh(new T.CylinderGeometry(r, r, len, 10), m, true);
+            c.position.copy(a).addScaledVector(d, .5); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); scene.add(c); return c;
+        }
+        // ---------- المرجيحة ----------
+        var SW = W.SWING, swz = (SW.y - CY) * S, swH = SW.H * S, swL = SW.L * S;
+        var swRed = mat('#ef4444', { roughness: .45 }), swBlue = mat('#2563eb', { roughness: .45 }), ropeM = mat('#cbd5e1', { metalness: .5, roughness: .3 });
+        [SW.x0, SW.x1].forEach(function (x) {
+            var X = (x - CX) * S, tp = new T.Vector3(X, swH + .05, swz);
+            bar(new T.Vector3(X, 0, swz - .8), tp, .065, swRed); bar(new T.Vector3(X, 0, swz + .8), tp, .065, swRed);
+        });
+        bar(new T.Vector3((SW.x0 - CX) * S - .12, swH + .05, swz), new T.Vector3((SW.x1 - CX) * S + .12, swH + .05, swz), .075, swBlue);
+        var seats = SW.seats.map(function (sx) {
+            var pv = new T.Group(); pv.position.set((sx - CX) * S, swH, swz);
+            [-.25, .25].forEach(function (dx) { var rope = mesh(new T.CylinderGeometry(.013, .013, swL, 6), ropeM, true); rope.position.set(dx, -swL / 2, 0); pv.add(rope); });
+            var seat = mesh(new T.BoxGeometry(.62, .06, .28), mat('#facc15', { roughness: .5 }), true); seat.position.y = -swL; pv.add(seat);
+            scene.add(pv); return { pv: pv, a: 0, used: false };
+        });
+
+        // ---------- النطاطية ----------
+        var CA = W.CASTLE, cw = CA.w * S, cd = CA.h * S, castle = new T.Group();
+        castle.position.set((CA.x + CA.w / 2 - CX) * S, 0, (CA.y + CA.h / 2 - CY) * S);
+        var cRed = mat('#ef4444', { roughness: .45 }), cYel = mat('#facc15', { roughness: .45 }), cBlu = mat('#3b82f6', { roughness: .45 }), cGrn = mat('#22c55e', { roughness: .45 });
+        var cBase = mesh(new T.BoxGeometry(cw, .3, cd), cBlu, true); cBase.position.y = .15; castle.add(cBase);
+        var cBed = mesh(new T.BoxGeometry(cw - .3, .03, cd - .3), cYel, false); cBed.position.y = .31; castle.add(cBed);
+        function cwall(len, h, x, z, ry, m, tube) {
+            var q = new T.Group(); q.position.set(x, 0, z); q.rotation.y = ry; castle.add(q);
+            var w = mesh(new T.BoxGeometry(len, h, .2), m, true); w.position.y = .3 + h / 2; q.add(w);
+            var tb = mesh(new T.CylinderGeometry(.14, .14, len, 14), tube, true); tb.rotation.z = Math.PI / 2; tb.position.y = .3 + h; q.add(tb);
+            return w;
+        }
+        var backW = cwall(cw, 1.15, 0, -cd / 2, 0, cRed, cYel);
+        cwall(cd, .9, -cw / 2, 0, Math.PI / 2, cGrn, cYel);
+        cwall(cw, .4, 0, cd / 2, 0, mat('#ffffff', { transparent: true, opacity: .45, roughness: .4 }), cRed);
+        [[-cw / 2, -cd / 2, cBlu], [cw / 2, -cd / 2, cGrn], [-cw / 2, cd / 2, cGrn], [cw / 2, cd / 2, cBlu]].forEach(function (q, i) {
+            var tw = mesh(new T.CylinderGeometry(.3, .34, 1.75, 18), q[2], true); tw.position.set(q[0], .875, q[1]); castle.add(tw);
+            var tp = mesh(new T.ConeGeometry(.36, .5, 18), i % 2 ? cRed : cYel, true); tp.position.set(q[0], 2.0, q[1]); castle.add(tp);
+        });
+        var arch = mesh(new T.TorusGeometry(cd / 2, .13, 10, 24, Math.PI), cYel, true); arch.position.set(cw / 2, 1.2, 0); arch.rotation.y = Math.PI / 2; castle.add(arch);
+        var cSign = tex(512, 128, function (g, w, h) { g.fillStyle = '#fde047'; g.fillRect(0, 0, w, h); g.fillStyle = '#b91c1c'; g.font = '900 84px Zain, "IBM Plex Sans Arabic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('النطّاطية', w / 2, h / 2 + 4); });
+        var cs = mesh(new T.PlaneGeometry(1.9, .48), mat('#ffffff', { map: cSign, roughness: .6 }), false); cs.position.set(0, 1.05, -cd / 2 + .11); castle.add(cs);
+        scene.add(castle);
+        function inCastle(x, y) { return x > CA.x && x < CA.x + CA.w && y > CA.y && y < CA.y + CA.h; }
+
         // ---------- الفاصوليا (شخصيات المحطة) ----------
         var G = {
             body: new T.CapsuleGeometry(.3, .4, 6, 16),
@@ -222,13 +266,13 @@
             var visor = mesh(G.visor, visorM, true); visor.scale.set(1.15, .75, .7); visor.position.set(0, .93 - .62, .22); tilt.add(visor);
             var shine = mesh(G.shine, shineM, false); shine.scale.set(1.4, .6, .5); shine.position.set(.08, .99 - .62, .345); tilt.add(shine);
             var pack = mesh(G.pack, m.dark, true); pack.position.set(0, .7 - .62, -.3); tilt.add(pack);
-            var legs = [-.14, .14].map(function (x) { var piv = new T.Group(); piv.position.set(x, .28 - .62, 0); var lg = mesh(G.leg, m.dark, true); lg.position.y = -.12; piv.add(lg); tilt.add(piv); return piv; });
+            var legM = [], legs = [-.14, .14].map(function (x) { var piv = new T.Group(); piv.position.set(x, .28 - .62, 0); var lg = mesh(G.leg, m.dark, true); lg.position.y = -.12; piv.add(lg); tilt.add(piv); legM.push(lg); return piv; });
             var sh = new T.Mesh(G.shadow, shadowM); sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1;
             var ring = null; if (self) { ring = new T.Mesh(G.ring, meRingM); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; scene.add(ring); }
             scene.add(root); scene.add(sh);
-            return { root: root, tilt: tilt, legs: legs, sh: sh, ring: ring, c: c, yaw: 0, base: 0, px: null, pz: null };
+            return { root: root, tilt: tilt, legs: legs, legM: legM, dark: m.dark, sh: sh, ring: ring, c: c, yaw: 0, base: 0, px: null, pz: null, wear: null, wk: null };
         }
-        function dropBean(b) { scene.remove(b.root); scene.remove(b.sh); if (b.ring) scene.remove(b.ring); }
+        function dropBean(b) { if (b.wear) b.wear.dispose(); scene.remove(b.root); scene.remove(b.sh); if (b.ring) scene.remove(b.ring); }
         var beans = {};
 
         // كور مرمية + رشّ (مجمّعة)
@@ -269,13 +313,26 @@
             if (!resize()) return;
             var now = st.now, t = now / 1000, dt = Math.min(.05, lastNow ? (now - lastNow) / 1000 : .016); lastNow = now;
             var seen = {};
+            seats.forEach(function (o) { o.used = false; });
             st.players.forEach(function (p) {
                 var id = p.id; seen[id] = 1;
                 var b = beans[id];
                 if (b && b.c !== p.c) { dropBean(b); b = null; }
                 if (!b) b = beans[id] = makeBean(p.c, p.self);
-                var w = P(p.x, p.y, 0), tr = inTramp(p.x, p.y), pitIn = inPit(p.x, p.y);
-                var base = tr ? .45 : (pitIn ? -.24 : 0);
+                // اللبس من «مظهري» (يتبنى من جديد لما يتغير)
+                var sk = p.sk || {}, wk = [sk.hat, sk.acc, sk.top, sk.pants, sk.back, sk.fx].join('|');
+                if (b.wk !== wk && window.StationWear3D) {
+                    if (b.wear) { b.tilt.remove(b.wear.g); b.wear.dispose(); }
+                    try { b.wear = window.StationWear3D.build(T, sk); b.tilt.add(b.wear.g); } catch (e) { b.wear = null; }
+                    var lc2 = b.wear && b.wear.legs ? colMats(b.wear.legs).body : b.dark;
+                    b.legM.forEach(function (m) { m.material = lc2; m.visible = !(b.wear && b.wear.hideLegs); });
+                    b.wk = wk;
+                }
+                var w = P(p.x, p.y, 0), tr = inTramp(p.x, p.y), pitIn = inPit(p.x, p.y), cIn = !tr && inCastle(p.x, p.y);
+                // على المرجيحة؟ (من موقعه: عند كرسي ومرتفع)
+                var swI = -1, swA = 0;
+                SW.seats.forEach(function (sx, i) { if (Math.abs(p.x - sx) < 30 && (p.z || 0) > 15 && Math.abs(p.y - SW.y) < 190) { swI = i; swA = Math.asin(Math.max(-1, Math.min(1, (p.y - SW.y) / SW.L))); } });
+                var base = swI >= 0 ? 0 : tr ? .45 : (pitIn ? -.24 : (cIn ? .32 : 0));
                 b.base += (base - b.base) * Math.min(1, dt * 14);
                 var y = b.base + (p.z || 0) * S;
                 // اتجاه الوجه من الحركة
@@ -283,6 +340,7 @@
                 else b.yaw = p.f < 0 ? -Math.PI / 2 : Math.PI / 2;
                 b.px = w.x; b.pz = w.z;
                 if ((p.z || 0) > 5 && Math.abs(p.x - L.x) < 40 && Math.abs(p.y - L.y) < 40) b.yaw = Math.PI / 2; // يطلع السلّم ووجهه للبرج
+                if (swI >= 0 || p.emo) { var d0 = Math.atan2(Math.sin(-b.yaw), Math.cos(-b.yaw)); b.yaw += d0 * Math.min(1, dt * (swI >= 0 ? 14 : 8)); } // وجهه للكاميرا
                 b.root.position.set(w.x, y, w.z); b.root.rotation.y = b.yaw;
                 var sc = p.sc * 1.05; b.root.scale.setScalar(sc);
                 var walk = p.mv && (p.z || 0) < 2, ph = t * 13;
@@ -293,11 +351,31 @@
                 if (p.flip && now - p.flip < 650) b.tilt.rotation.x = (now - p.flip) / 650 * Math.PI * 2;
                 if (p.hitAt && now - p.hitAt < 450) b.tilt.rotation.z = Math.sin((now - p.hitAt) / 35) * .25;
                 if (walk) b.tilt.rotation.z += Math.sin(ph) * .06;
-                var gy = (tr ? .455 : (pitIn ? .3 : .02));
+                if (swI >= 0) { // جالس على الكرسي ورجوله لقدّام
+                    seats[swI].a = swA; seats[swI].used = true;
+                    b.tilt.rotation.x = -swA; b.legs[0].rotation.x = b.legs[1].rotation.x = -1.25;
+                }
+                if (p.emo) { // الحركات التعبيرية
+                    var ea = (now - p.emo.t0) / 1000, e = p.emo.e;
+                    if (e === 'wave') b.tilt.rotation.z = Math.sin(ea * 9) * .3;
+                    else if (e === 'dance') { b.root.rotation.y = b.yaw + ea * 7; b.tilt.position.y += Math.abs(Math.sin(ea * 10)) * .12; b.tilt.rotation.z = Math.sin(ea * 10) * .15; b.legs[0].rotation.x = Math.sin(ea * 10) * .6; b.legs[1].rotation.x = -Math.sin(ea * 10) * .6; }
+                    else if (e === 'laugh') b.tilt.rotation.x = -.3 + Math.sin(ea * 30) * .07;
+                    else if (e === 'party') { b.root.position.y += Math.abs(Math.sin(ea * 5)) * .5; if (ea < .6) b.root.rotation.y = b.yaw + ea / .6 * Math.PI * 2; }
+                    else if (e === 'love') { b.tilt.rotation.z = Math.sin(ea * 3) * .15; b.root.scale.setScalar(sc * (1 + .07 * Math.abs(Math.sin(ea * 7)))); }
+                    else if (e === 'angry') { b.tilt.rotation.x = .18; b.tilt.position.y += Math.abs(Math.sin(ea * 14)) * .08; b.tilt.rotation.z = Math.sin(ea * 40) * .05; }
+                    else if (e === 'clap') b.tilt.rotation.x = Math.max(0, Math.sin(ea * 10)) * .35;
+                    else if (e === 'sleep') { b.tilt.rotation.z = Math.min(1, ea * 2) * .7; b.tilt.position.y -= Math.min(1, ea * 2) * .2; }
+                }
+                if (b.wear) b.wear.tick(t);
+                var gy = (tr ? .455 : (pitIn ? .3 : (cIn ? .335 : .02)));
                 b.sh.position.set(w.x, gy, w.z); var ss = Math.max(.45, 1 - (p.z || 0) * S * .25) * sc; b.sh.scale.setScalar(ss); b.sh.material.opacity = .28;
                 if (b.ring) { b.ring.position.set(w.x, gy + .01, w.z); b.ring.material.opacity = .55 + .3 * Math.sin(t * 3.5); }
             });
             Object.keys(beans).forEach(function (id) { if (!seen[id]) { dropBean(beans[id]); delete beans[id]; } });
+            seats.forEach(function (o) { if (!o.used) o.a *= Math.pow(.15, dt); o.pv.rotation.x = -o.a; });
+            var cdip = CA.dip && now - CA.dip < 380 ? Math.sin((now - CA.dip) / 380 * Math.PI) : 0;
+            cBed.position.y = .31 - cdip * .08; cBase.scale.y = 1 - cdip * .12; cBase.position.y = .15 * cBase.scale.y;
+            backW.scale.z = 1 + cdip * .15;
 
             // الترامبولين ينضغط
             tramps.forEach(function (o) { var d = o.T.dip && now - o.T.dip < 350 ? Math.sin((now - o.T.dip) / 350 * Math.PI) : 0; o.sheet.position.y = .44 - d * .14; });

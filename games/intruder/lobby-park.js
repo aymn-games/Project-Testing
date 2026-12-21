@@ -2,7 +2,8 @@
  * صالة الألعاب — لوبي الانتظار بمحطة سهيل (قبل ما يبدأ المذيع الجولة).
  *
  * كل لاعب يتحرك من جواله (جويستك أو الأسهم)، ينط (وعلى الترامبولين ينط أعلى)،
- * يطلع الزحليقة من سلّمها ويتزحلق، ويرمي كور على الباقين. اللي تجيه كورة تنرشّ وتدفّه.
+ * يطلع الزحليقة من سلّمها ويتزحلق، يتمرجح، ينط بالنطاطية، يسوي حركات (إيموت)، ويرمي كور
+ * على الباقين. اللي تجيه كورة تنرشّ وتدفّه. اللبس من «مظهري» يطلع عليه (lobby-wear3d.js).
  * شاشة المذيع تعرض الصالة كاملة بكل اللاعبين.
  *
  * الخادم (backend/station/station-lobby.js) يوزع المواقع ويحسب الإصابات — نفس الثوابت تحت.
@@ -12,6 +13,7 @@
  *   park.msg(m)                 // رسائل الخادم: lob / lball / lhit — ترجع true لو تخصها
  *   park.frame(canvas, t, opts) // الرسم كل فريم. opts: { sel: id للطرد, onJoin() }
  *   park.jump(); park.toss();   // أزرار الجوال
+ *   park.emote('wave')          // حركة تعبيرية — StationPark.EMOTES فيها القائمة
  *   park.pick(x, y)             // id اللاعب تحت نقطة (إحداثيات الكانفس) — للطرد بشاشة المذيع
  */
 (function () {
@@ -24,10 +26,19 @@
     var TRAMPS = [{ x: 1260, y: 430, rx: 115, ry: 115 }, { x: 1520, y: 770, rx: 108, ry: 108 }]; // دوائر حقيقية بالثري دي
     var PIT = { x: 760, y: 740, w: 380, h: 190 };
     var PAD = { x: 930, y: 560 };
+    // المرجيحة: عارضة على عرض x، والكراسي تتأرجح لقدّام/ورا (y). L طول الحبل وH ارتفاع العارضة
+    var SWING = { y: 335, x0: 1470, x1: 1750, seats: [1560, 1660], L: 160, H: 205 };
+    // النطاطية: جدرانها يمين/يسار/ورا، ومدخلها من اليمين (جهة منصة الدخول)
+    var CASTLE = { x: 110, y: 700, w: 450, h: 190 }, CASTLE_V = 610, CASTLE_HI = 900;
+    var EMOTES = [{ id: 'wave', i: '👋', n: 'هلا' }, { id: 'dance', i: '💃', n: 'رقص' }, { id: 'laugh', i: '😂', n: 'ضحك' }, { id: 'party', i: '🎉', n: 'احتفال' },
+        { id: 'love', i: '😍', n: 'حب' }, { id: 'angry', i: '😡', n: 'زعلان' }, { id: 'clap', i: '👏', n: 'تصفيق' }, { id: 'sleep', i: '😴', n: 'نوم' }];
+    var EMOJI_F = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; // الإيموجي بالكانفس يحتاج خطه صريح
+    var EMO_I = {}; EMOTES.forEach(function (e) { EMO_I[e.id] = e.i; });
     var PIT_C = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#f97316', '#ec4899', '#14b8a6'];
 
     function rnd(seed) { var x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); }
     function inTramp(x, y) { for (var i = 0; i < TRAMPS.length; i++) { var T = TRAMPS[i], a = (x - T.x) / T.rx, b = (y - T.y) / T.ry; if (a * a + b * b < .8) return T; } return null; }
+    function inCastle(x, y) { return x > CASTLE.x && x < CASTLE.x + CASTLE.w && y > CASTLE.y && y < CASTLE.y + CASTLE.h; }
     function inPit(x, y) { return x > PIT.x && x < PIT.x + PIT.w && y > PIT.y && y < PIT.y + PIT.h; }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
@@ -77,6 +88,11 @@
                 var th = m.by === meId ? me : disp[m.by]; if (th) th.throwAt = performance.now();
                 return true;
             }
+            if (m.t === 'lemo') {
+                var em = m.id === meId ? me : disp[m.id];
+                if (em && EMO_I[m.e]) em.emo = { e: m.e, t0: performance.now() };
+                return true;
+            }
             if (m.t === 'lhit') {
                 balls = balls.filter(function (b) { return b.id !== m.ball; });
                 var who = m.id === meId ? me : disp[m.id], now = performance.now();
@@ -84,13 +100,14 @@
                     who.hitAt = now;
                     for (var k = 0; k < 14; k++) { var a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 260; fx.push({ x: who.x, y: who.y, z: (who.z || 0) + 60, vx: Math.cos(a) * sp + m.dx * 150, vy: Math.sin(a) * sp * .5 + m.dy * 150, vz: 200 + Math.random() * 300, t0: now, c: '#7dd3fc' }); }
                 }
-                if (m.id === meId && me && !me.ride) { me.kx = m.dx * 620; me.ky = m.dy * 620; me.stun = .45; if (me.z < 1) me.vz = 330; }
+                if (m.id === meId && me && !me.ride && !me.sw) { me.kx = m.dx * 620; me.ky = m.dy * 620; me.stun = .45; if (me.z < 1) me.vz = 330; }
                 return true;
             }
             return false;
         }
 
         function jump() { wantJump = true; }
+        function emote(e) { if (meId && EMO_I[e]) send({ t: 'lemo', e: e }); }
         function toss() {
             if (!me || !meId) return;
             var now = performance.now(); if (now - lastToss < 560) return; lastToss = now;
@@ -114,7 +131,15 @@
             var l = Math.hypot(vx, vy); if (l > 1) { vx /= l; vy /= l; }
             if (l < .12) { vx = 0; vy = 0; }
             var ox = me.x, oy = me.y;
-            if (me.ride) { // الزحليقة: يطلع السلّم ثم يتزحلق
+            if (me.sw) { // المرجيحة: تزيد قوتها شوي شوي، ونط = تنقذف لقدّام
+                var st = (now - me.sw.t0) / 1000, amp = Math.min(.85, .25 + st * .3), w = 2.7, a = amp * Math.sin(st * w);
+                me.x = SWING.seats[me.sw.i]; me.y = SWING.y + SWING.L * Math.sin(a); me.z = SWING.H - SWING.L * Math.cos(a) - 2; me.f = 1;
+                if (wantJump || st > 9 || (l > .5 && st > .8)) {
+                    var va = amp * w * Math.cos(st * w) * SWING.L;      // سرعة الكرسي
+                    me.sw = null; me.vz = 380 + Math.abs(va) * .35; me.ky = va * .9; me.kx = 0; me.cool = now + 1100;
+                }
+                wantJump = false;
+            } else if (me.ride) { // الزحليقة: يطلع السلّم ثم يتزحلق
                 var rt = (now - me.ride) / 1000;
                 if (rt < .7) { var k = rt / .7; me.x += (LADDER.x - me.x) * Math.min(1, dt * 10); me.y += (LADDER.y - me.y) * Math.min(1, dt * 10); me.z = SLIDE_Z * k; me.f = 1; }
                 else if (rt < .9) { var c2 = (rt - .7) / .2; me.x = LADDER.x + 122 * c2; me.y = LADDER.y; me.z = SLIDE_Z; me.f = 1; } // يمشي على منصة البرج
@@ -127,17 +152,27 @@
                 me.x += (vx * SPEED * ctl + me.kx) * dt; me.y += (vy * SPEED * ctl + me.ky) * dt;
                 var dec = Math.pow(.02, dt); me.kx *= dec; me.ky *= dec;
                 me.x = clamp(me.x, 40, WW - 40); me.y = clamp(me.y, TOP + 40, WH - 30);
+                // جدران النطاطية (تدخلها من فتحتها اليمين، أو تنط فوق الجدار)
+                var wasC = inCastle(ox, oy), nowC = inCastle(me.x, me.y);
+                if (wasC !== nowC && me.z < 130) { var gate = CASTLE.x + CASTLE.w; if (!((wasC ? me.x : ox) >= gate - 2)) { me.x = ox; me.y = oy; me.kx = 0; me.ky = 0; } }
                 if (Math.abs(vx) > .15 && ctl) me.f = vx < 0 ? -1 : 1;
-                var T = inTramp(me.x, me.y);
+                var T = inTramp(me.x, me.y), CB = !T && inCastle(me.x, me.y);
                 if (me.z <= 0) {
                     me.z = 0;
                     if (T) { me.vz = wantJump ? TRAMP_HI : TRAMP; me.flip = wantJump ? now : 0; T.dip = now; }
+                    else if (CB) { me.vz = wantJump ? CASTLE_HI : CASTLE_V * (.9 + Math.random() * .2); me.flip = wantJump ? now : 0; CASTLE.dip = now; }
                     else if (wantJump) me.vz = JUMP;
                     wantJump = false;
-                } else if (wantJump && T) { /* يحفظها للنطة الجاية على الترامبولين */ } else if (me.z > 0) wantJump = false;
+                } else if (wantJump && (T || CB)) { /* يحفظها للنطة الجاية على الترامبولين */ } else if (me.z > 0) wantJump = false;
                 me.vz -= G * dt; me.z = Math.max(0, me.z + me.vz * dt); if (me.z === 0 && me.vz < 0) me.vz = 0;
                 // يطلع الزحليقة لما يوصل لسلّمها وهو على الأرض
                 if (me.z === 0 && !(me.cool > now) && me.x > LADDER.x - 60 && me.x < LADDER.x + 115 && Math.abs(me.y - LADDER.y) < 75) me.ride = now; // السلّم أو تحت البرج
+                // يركب المرجيحة لما يوصل لكرسي فاضي
+                if (me.z === 0 && !(me.cool > now) && Math.abs(me.y - SWING.y) < 45) SWING.seats.forEach(function (sx, i) {
+                    if (me.sw || Math.abs(me.x - sx) > 38) return;
+                    var busy = Object.keys(disp).some(function (id) { var o = disp[id]; return Math.abs(o.x - sx) < 30 && o.z > 20; });
+                    if (!busy) { me.sw = { i: i, t0: now }; me.kx = me.ky = 0; }
+                });
                 if (inPit(me.x, me.y) && me.z < 40) PIT_BALLS.forEach(function (b) { if (Math.hypot(b.x - me.x, b.y - me.y) < 60) b.j = now; });
             }
             me.mv = Math.hypot(me.x - ox, me.y - oy) > 1;
@@ -152,7 +187,7 @@
                 d.x += (q.x - d.x) * k; d.y += (q.y - d.y) * k; d.z += (q.z - d.z) * Math.min(1, dt * 18); d.f = q.f;
                 d.mv = Math.hypot(d.x - ox, d.y - oy) > .6;
                 if (inPit(d.x, d.y) && d.z < 40) PIT_BALLS.forEach(function (b) { if (Math.hypot(b.x - d.x, b.y - d.y) < 60) b.j = now; });
-                var T = inTramp(d.x, d.y); if (T && d.z < 8 && (d.lastZ || 0) >= 8) T.dip = now; d.lastZ = d.z;
+                var T = inTramp(d.x, d.y); if (d.z < 8 && (d.lastZ || 0) >= 8) { if (T) T.dip = now; else if (inCastle(d.x, d.y)) CASTLE.dip = now; } d.lastZ = d.z;
             });
         }
 
@@ -178,6 +213,20 @@
             // منصة الدخول
             var beam = .5 + .5 * Math.sin(t / 300);
             ctx.beginPath(); ctx.ellipse(PAD.x, PAD.y, 120, 36, 0, 0, 7); ctx.fillStyle = '#0f141d'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(45,212,191,' + (.4 + .4 * beam) + ')'; ctx.stroke();
+        }
+        // الرسم الاحتياطي (لو الثري دي ما اشتغل): النطاطية والمرجيحة بشكل بسيط
+        function drawExtras(ctx, now) {
+            var C = CASTLE, dip = C.dip && now - C.dip < 380 ? Math.sin((now - C.dip) / 380 * Math.PI) * 6 : 0;
+            ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = '#06080d';
+            ctx.fillStyle = '#3b82f6'; ctx.fillRect(C.x, C.y, C.w, C.h); ctx.strokeRect(C.x, C.y, C.w, C.h);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(C.x + 16, C.y + 16 + dip, C.w - 32, C.h - 32 - dip);
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(C.x, C.y - 70, C.w, 70); ctx.strokeRect(C.x, C.y - 70, C.w, 70);
+            ctx.fillStyle = '#fff'; ctx.font = '900 40px Zain'; ctx.textAlign = 'center'; ctx.fillText('النطّاطية', C.x + C.w / 2, C.y - 22);
+            var S = SWING; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.moveTo(S.x0, S.y + 20); ctx.lineTo(S.x0, S.y - S.H); ctx.lineTo(S.x1, S.y - S.H); ctx.lineTo(S.x1, S.y + 20); ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.fillStyle = '#facc15';
+            S.seats.forEach(function (sx) { ctx.beginPath(); ctx.moveTo(sx - 25, S.y - S.H); ctx.lineTo(sx - 25, S.y - 45); ctx.moveTo(sx + 25, S.y - S.H); ctx.lineTo(sx + 25, S.y - 45); ctx.stroke(); ctx.fillRect(sx - 32, S.y - 48, 64, 10); });
+            ctx.restore();
         }
         function drawPit(ctx, now) {
             ctx.fillStyle = '#3b1d5e'; ctx.strokeStyle = '#06080d'; ctx.lineWidth = 6;
@@ -250,7 +299,7 @@
             });
             return out;
         }
-        function cfg3() { return { host: !meId, TOP: TOP, H: WH, MAT_CY: (TOP + WH) / 2, PIT: PIT, TRAMPS: TRAMPS, LADDER: LADDER, SLIDE_Z: SLIDE_Z, slideAt: slideAt, PAD: PAD, PIT_BALLS: PIT_BALLS }; }
+        function cfg3() { return { host: !meId, SWING: SWING, CASTLE: CASTLE, TOP: TOP, H: WH, MAT_CY: (TOP + WH) / 2, PIT: PIT, TRAMPS: TRAMPS, LADDER: LADDER, SLIDE_Z: SLIDE_Z, slideAt: slideAt, PAD: PAD, PIT_BALLS: PIT_BALLS }; }
         function use3d(gl) {
             if (!gl || g3fail || !window.StationPark3D) return null;
             if (!g3p) g3p = window.StationPark3D.mount(gl, cfg3()).then(function (v) { g3 = v; }, function (e) {
@@ -266,7 +315,7 @@
                 var id = String(p.id), self = id === meId, d = self ? me : disp[id];
                 if (!d) { if (self) return; d = disp[id] = { x: PAD.x + (rnd(id.length + id.charCodeAt(1)) - .5) * 240, y: PAD.y + 30, z: 0, f: 1, mv: false }; }
                 var age = now - born[id];
-                pl.push({ id: id, name: p.name, c: p.c || '#f4f2f8', self: self, x: d.x, y: d.y, z: d.z || 0, f: d.f || 1, mv: !!d.mv, hitAt: d.hitAt, flip: d.flip, sc: age < 500 ? .5 + .5 * age / 500 : 1, al: Math.min(1, age / 500) });
+                pl.push({ id: id, name: p.name, c: p.c || '#f4f2f8', self: self, sk: p, emo: d.emo && now - d.emo.t0 < (d.emo.e === 'sleep' ? 4000 : 2600) ? d.emo : null, x: d.x, y: d.y, z: d.z || 0, f: d.f || 1, mv: !!d.mv, hitAt: d.hitAt, flip: d.flip, sc: age < 500 ? .5 + .5 * age / 500 : 1, al: Math.min(1, age / 500) });
             });
             try { g3.render({ now: now, players: pl, balls: ballList(now), fx: fxList(now), follow: meId ? me : null }); }
             catch (e) { g3fail = true; g3 = null; o.gl.style.display = 'none'; try { console.warn('[station park] 3D render:', e && e.message); } catch (er) { } return; }
@@ -280,8 +329,9 @@
                 shots.push({ id: q.id, x: foot.x, top: head.y, bot: foot.y, w: Math.max(26, (foot.y - head.y) * .45) });
                 ctx.globalAlpha = q.al; ctx.textAlign = 'center'; ctx.font = '800 ' + fs + 'px Zain'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(6,8,13,.8)'; ctx.lineJoin = 'round';
                 ctx.strokeText(q.name, head.x, head.y - 6); ctx.fillStyle = q.self ? '#99f6e4' : '#fff'; ctx.fillText(q.name, head.x, head.y - 6);
-                if (q.hitAt && now - q.hitAt < 450) { ctx.font = '400 ' + (fs + 12) + 'px Zain'; ctx.fillText('💦', head.x + fs * 1.6, head.y + fs); }
-                if (q.hitAt && now - q.hitAt < 900) for (var k = 0; k < 3; k++) { var a = now / 160 + k * 2.1; ctx.font = '400 ' + fs + 'px Zain'; ctx.fillText('⭐', head.x + Math.cos(a) * fs * 1.7, head.y - fs * 1.5 + Math.sin(a) * 5); }
+                if (q.hitAt && now - q.hitAt < 450) { ctx.font = '400 ' + (fs + 12) + 'px ' + EMOJI_F; ctx.fillText('💦', head.x + fs * 1.6, head.y + fs); }
+                if (q.hitAt && now - q.hitAt < 900) for (var k = 0; k < 3; k++) { var a = now / 160 + k * 2.1; ctx.font = '400 ' + fs + 'px ' + EMOJI_F; ctx.fillText('⭐', head.x + Math.cos(a) * fs * 1.7, head.y - fs * 1.5 + Math.sin(a) * 5); }
+                if (q.emo) { var ea = (now - q.emo.t0) / 1000, es = Math.min(1, ea * 6); ctx.font = '400 ' + Math.round((fs + 16) * es) + 'px ' + EMOJI_F; ctx.fillText(EMO_I[q.emo.e], head.x, head.y - fs * 1.4 - Math.sin(ea * 4) * 4); }
                 if (o.sel === q.id) { var my = head.y - fs * 2.2; ctx.beginPath(); ctx.arc(head.x, my, 15, 0, 7); ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#06080d'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '900 17px Zain'; ctx.fillText('✕', head.x, my + 6); }
                 ctx.globalAlpha = 1;
             });
@@ -310,7 +360,7 @@
             var ctx = cv.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H);
             ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (W / 2 - cam.cx * s), dpr * (H / 2 - cam.cy * s));
-            drawFloor(ctx, t); drawPit(ctx, now); TRAMPS.forEach(function (T) { drawTramp(ctx, T, now); });
+            drawFloor(ctx, t); drawExtras(ctx, now); drawPit(ctx, now); TRAMPS.forEach(function (T) { drawTramp(ctx, T, now); });
 
             // اللاعبين + الزحليقة مرتبين بالعمق
             var items = [{ y: LADDER.y + 6, draw: function () { drawSlide(ctx); } }];
@@ -352,8 +402,9 @@
             if (sink) { ctx.beginPath(); ctx.rect(-80, -200, 160, 220 - sink / sc); ctx.clip(); }
             SK.bean(ctx, 0, 0, p.c, d.f || 1, t, !!d.mv && z < 2, al, p);
             ctx.restore();
-            if (hit) { ctx.font = '900 40px Zain'; ctx.textAlign = 'center'; ctx.fillText('💦', d.x + 30, d.y - z - 95); }
-            if (d.hitAt && now - d.hitAt < 900) for (var k = 0; k < 3; k++) { var a = now / 160 + k * 2.1; ctx.font = '400 22px Zain'; ctx.fillText('⭐', d.x + Math.cos(a) * 34, d.y - z - 118 + Math.sin(a) * 8); }
+            if (hit) { ctx.font = '900 40px ' + EMOJI_F; ctx.textAlign = 'center'; ctx.fillText('💦', d.x + 30, d.y - z - 95); }
+            if (d.emo && now - d.emo.t0 < 2600) { ctx.font = '400 40px ' + EMOJI_F; ctx.textAlign = 'center'; ctx.fillText(EMO_I[d.emo.e], d.x, d.y - z - 140); }
+            if (d.hitAt && now - d.hitAt < 900) for (var k = 0; k < 3; k++) { var a = now / 160 + k * 2.1; ctx.font = '400 22px ' + EMOJI_F; ctx.fillText('⭐', d.x + Math.cos(a) * 34, d.y - z - 118 + Math.sin(a) * 8); }
             ctx.globalAlpha = al; ctx.font = '800 ' + Math.round(19 * CS) + 'px Zain'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,8,13,.85)';
             var ny = d.y - z + sink - 82 * CS; ctx.strokeText(p.name, d.x, ny); ctx.fillStyle = self ? '#99f6e4' : '#fff'; ctx.fillText(p.name, d.x, ny);
             if (o.sel === String(p.id)) { ctx.beginPath(); ctx.arc(d.x, ny - 30, 16, 0, 7); ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#06080d'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '900 18px Zain'; ctx.fillText('✕', d.x, ny - 24); }
@@ -397,8 +448,8 @@
 
         function dispose() { if (g3) { try { g3.dispose(); } catch (e) { } } g3 = null; g3fail = true; }
 
-        return { players: players, msg: msg, frame: frame, jump: jump, toss: toss, pick: pick, dispose: dispose };
+        return { players: players, msg: msg, frame: frame, jump: jump, toss: toss, emote: emote, pick: pick, dispose: dispose };
     }
 
-    window.StationPark = { create: create, WORLD_W: WW, WORLD_H: WH };
+    window.StationPark = { create: create, EMOTES: EMOTES, WORLD_W: WW, WORLD_H: WH };
 })();

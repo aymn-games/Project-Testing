@@ -207,6 +207,11 @@ function onMessage(client, msg) {
 
     // صالة الألعاب (قبل الجولة): موقع اللاعب ورمي الكور
     if (t === 'lpos') { if (client.role === 'player' && !room.started) Lobby.pos(room, client.id, msg); return; }
+    if (t === 'lemo') {
+        if (client.role !== 'player' || room.started) return;
+        var le = Lobby.emote(room, client.id, msg, Date.now()); if (le) roomClients(room).forEach(function (c) { send(c, le); });
+        return;
+    }
     if (t === 'lthrow') {
         if (client.role !== 'player' || room.started) return;
         var lb = Lobby.toss(room, client.id, msg, Date.now()); if (lb) roomClients(room).forEach(function (c) { send(c, lb); });

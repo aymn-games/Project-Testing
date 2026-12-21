@@ -6,6 +6,7 @@
  * الخادم:
  *  - يستقبل موقع كل لاعب (lpos) ويوزعه على الكل 10 مرات بالثانية ({t:'lob'}).
  *  - يستقبل الرمي (lthrow)، يوزعه ({t:'lball'})، ويحسب الإصابة بنفسه ({t:'lhit'})
+ *  - يستقبل الحركات التعبيرية (lemo {e}) ويوزعها للكل ({t:'lemo', id, e}) — مرة كل 0.7 ثانية للاعب.
  *    عشان تكون نفسها عند الكل وما أحد يقدر يدّعي إصابة.
  * ما فيه أي أثر على المباراة: كله يتصفّر لما تبدأ الجولة.
  */
@@ -43,6 +44,17 @@ function toss(room, id, msg, now) {
     var b = { id: ++L.seq, by: id, x: me.x, y: me.y, dx: dx, dy: dy, t0: now, c: String(msg.c || '').slice(0, 9) };
     L.balls.push(b);
     return { t: 'lball', id: b.id, by: id, x: b.x, y: b.y, dx: Math.round(dx * 1000) / 1000, dy: Math.round(dy * 1000) / 1000, c: b.c };
+}
+
+var EMOTES = { wave: 1, dance: 1, laugh: 1, party: 1, love: 1, angry: 1, clap: 1, sleep: 1 }, EMOTE_CD_MS = 700;
+
+/** حركة تعبيرية (إيموت). @returns {object|null} رسالة lemo للكل */
+function emote(room, id, msg, now) {
+    var L = state(room), e = String(msg.e || '');
+    if (!EMOTES[e] || now - (L.lastEmo && L.lastEmo[id] || 0) < EMOTE_CD_MS) return null;
+    if (!L.lastEmo) L.lastEmo = {};
+    L.lastEmo[id] = now;
+    return { t: 'lemo', id: id, e: e };
 }
 
 /**
@@ -89,6 +101,6 @@ function snapshot(room) {
 }
 
 module.exports = {
-    WORLD_W: WORLD_W, WORLD_H: WORLD_H, FLOOR_TOP: FLOOR_TOP, BALL_SPEED: BALL_SPEED, BALL_LIFE_MS: BALL_LIFE_MS,
+    emote: emote, EMOTES: EMOTES, WORLD_W: WORLD_W, WORLD_H: WORLD_H, FLOOR_TOP: FLOOR_TOP, BALL_SPEED: BALL_SPEED, BALL_LIFE_MS: BALL_LIFE_MS,
     pos: pos, toss: toss, tick: tick, drop: drop, reset: reset, snapshot: snapshot
 };
