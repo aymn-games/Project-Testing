@@ -30,7 +30,7 @@
         <div class="row"><span class="lbl">وقت اختيار اللون</span><div class="choice" data-cfg="pick"><button type="button" value="10">10 ث</button><button type="button" value="15">15 ث</button><button type="button" value="25">25 ث</button></div></div>
         <div class="row"><span class="lbl">سرعة الذيب</span><div class="choice" data-cfg="level"><button type="button" value="0">هادي</button><button type="button" value="1">سريع</button><button type="button" value="2">مسعور</button></div></div>
         <div class="row"><span class="lbl">ألعب معهم<small>تختار لونك وتكبّس بنفسك</small></span><label class="tog"><input type="checkbox" data-cfg="me"><i></i></label></div>
-        <div class="row"><span class="lbl">أول جولة استعراض<small>الذيب يختار لون فاضي ثم لونك، عشان تشوف كل المشاهد</small></span><label class="tog"><input type="checkbox" data-cfg="demo"><i></i></label></div>
+        <div class="row"><span class="lbl">أول جولة استعراض<small>لون رقم 5 يبقى فاضي، عشان تجرّب «نط من الدريشة»</small></span><label class="tog"><input type="checkbox" data-cfg="demo"><i></i></label></div>
         <button type="button" id="start">ابدأ التجربة</button>
     </div>
 </main>
@@ -46,6 +46,8 @@
     <div class="tb"><i id="timebar"></i></div>
     <div id="tiles"></div>
 </section>
+
+<section id="wolfpick" hidden><div class="bh"><b>اختر اللون يا ذيب</b><span>اضغط على اللون أو اكتب رقمه</span></div><div id="wpTiles"></div></section>
 
 <section id="race"><div id="lanes"></div></section>
 <button type="button" id="tap" hidden><b>كبّس!</b><small>اضغط بسرعة أو زر المسافة</small><span class="pw"><i id="power"></i></span></button>

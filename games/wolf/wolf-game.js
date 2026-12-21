@@ -26,7 +26,7 @@ const ui = {
     phase(p) { phase = p; document.body.dataset.phase = p; },
     big(html, cls = '', ms = 1600) { const b = $('#big'); b.innerHTML = html; b.className = 'big show ' + cls; clearTimeout(ui.bt); if (ms) ui.bt = setTimeout(() => b.className = 'big', ms); },
     stats() { $('#alive').textContent = alive().length; $('#round').textContent = round || 1; },
-    chat(p, text, cls = '') { const c = $('#chat'), hex = p.color != null ? COLORS[p.color].hex : '#8d97c4'; c.appendChild(el('div', 'msg ' + cls, `<b style="--c:${hex}">${esc(p.name)}</b><span>${esc(text)}</span>`)); while (c.children.length > 6) c.firstChild.remove(); },
+    chat(p, text, cls = '') { const c = $('#chat'), hex = '#8d97c4'; /* بدون لون اللاعب: الذيب (المذيع) ما يعرف مين اختار وش */ c.appendChild(el('div', 'msg ' + cls, `<b style="--c:${hex}">${esc(p.name)}</b><span>${esc(text)}</span>`)); while (c.children.length > 6) c.firstChild.remove(); },
     sub(key, t0) { // كلمات الأغنية تضوي مع كل ضربة
         const [who, words, ck] = LINES[key], box = $('#sub'), hex = ck ? COLORS.find(c => c.k === ck).hex : ''; box.className = 'sub show ' + who;
         box.innerHTML = `<i>${who === 'wolf' ? 'الذيب' : 'الأم'}</i><p>${words.map(([w], i) => `<span${hex && i === (who === 'wolf' ? 2 : 1) ? ` style="--c:${hex}" class="col"` : ''}>${w}</span>`).join(' ')}</p>`;
@@ -37,7 +37,7 @@ const ui = {
         const g = $('#tiles'); g.innerHTML = '';
         COLORS.forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong><div class="who"></div>`); b.style.setProperty('--c', c.hex); b.type = 'button'; if ([3, 7, 9].includes(i)) b.classList.add('light'); b.onclick = () => me() && pick(me().id, i + 1); g.appendChild(b); });
     },
-    boardFill() { document.querySelectorAll('.tile').forEach((t, i) => { const l = alive().filter(p => p.color === i); t.querySelector('.who').innerHTML = l.slice(0, 5).map(p => `<span class="${p.me ? 'me' : ''}">${p.num} ${esc(p.name)}</span>`).join('') + (l.length > 5 ? `<span>+${l.length - 5}</span>` : ''); t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
+    boardFill() { document.querySelectorAll('#tiles .tile').forEach((t, i) => { t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); /* ما نعرض مين اختار أي لون: المذيع هو الذيب */ $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
     race() {
         const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small') }; });
         $('#tap').hidden = true;
@@ -54,7 +54,8 @@ function kill(p, why) { p.alive = false; const o = $('#out'); o.prepend(el('div'
 /** اختيار لون (من الشات أو من اللوحة): يقدر يغيّره لين يخلص الوقت */
 function pick(id, n) {
     const p = byId(id), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || p.color === c) return false;
-    p.color = c; ST.goHide(id, c); ui.chat(p, String(n)); ui.boardFill(); A.sfx('tick', { gain: .8, rate: .8 + c * .05 }); return true;
+    const k = kid(p); if (p.color == null && k) { ST.poof(k.g, ['#ffffff', '#8d97c4']); k.tag.visible = false; k.scaleTo = 0; k.spin = 10; }
+    p.color = c; ui.chat(p, 'تخبّى ✓'); ui.boardFill(); A.sfx('tick', { gain: .8, rate: .8 + c * .05 }); return true;
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
 function like(id, n = 1) { if (!chase) return; const r = chase.runners.find(x => x.p.id === id); if (r && r.state === 'run') { r.energy = Math.min(12, r.energy + n); r.taps += n; } }
@@ -91,6 +92,14 @@ async function scenePick(id) {
         ui.big(`ما اختاروا لون!<small>${lazy.map(p => esc(p.name)).join('، ')}</small>`, 'bad', 2600); A.sfx('howl', { gain: .5, rate: 1.15 }); let t = 0; S.move = dt => { t += dt; ST.claw.material.opacity = clamp(t * .9) * .82; ST.claw.position.set(4.8 - t * 2.1, 2.5 - Math.sin(t * 1.6) * .5, -3.22); };
         await wait(1.7, id); A.sfx('whoosh'); for (const p of lazy) { ST.poof(kid(p).g); A.sfx('poof', { gain: .7 }); S.shake = .12; kid(p).scaleTo = 0; kid(p).spin = 16; kill(p, 'ما اختار لون'); await wait(.22, id); } A.play('wolf_laugh', { gain: .9 }); await wait(1.5, id); S.move = null; S.danger = 0; ST.claw.material.opacity = 0;
     }
+    alive().forEach(p => { if (p.color != null) { ST.setColor(p.id, p.color); kid(p).g.visible = false; } });
+}
+/** المذيع (الذيب) يختار اللون بنفسه من الشاشة أو برقمه من الكيبورد */
+function askWolf(id) {
+    const box = $('#wolfpick'), g = $('#wpTiles'); let res = null; g.innerHTML = '';
+    COLORS.forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong>`); b.type = 'button'; b.style.setProperty('--c', c.hex); if ([3, 7, 9].includes(i)) b.classList.add('light'); b.disabled = !!ST.int.crayons[i].dropTo; b.onclick = () => { res = i; }; g.appendChild(b); });
+    ui.noSub(); box.hidden = false; A.sfx('beep', { gain: .6 });
+    return new Promise((ok, no) => { const f = () => { if (id !== run) { box.hidden = true; return no(new Stop()); } if (res != null) { box.hidden = true; return ok(res); } setTimeout(f, 50); }; f(); });
 }
 /** 2) الذيب جاي */
 async function sceneArrive(id) {
@@ -119,15 +128,15 @@ async function sceneSong(id) {
     ST.view('split', .34); S.momPose = 'call'; W.play('think'); W.st.look = .3; sing('mom_which', T, 'bar_e2'); await next();
     for (let tries = 0; ; tries++) {
         const full = COLORS.map((_, i) => i).filter(i => alive().some(p => p.color === i)), none = COLORS.map((_, i) => i).filter(i => !full.includes(i) && !ST.int.crayons[i].dropTo);
-        let c = pickOf(full); if (CFG.demo && round === 1) c = tries === 0 && none.length ? pickOf(none) : me() && me().alive && me().color != null ? me().color : c; else if (tries < 2 && none.length && Math.random() < .34) c = pickOf(none);
         // «اممم»: وجه الذيب، وبعده النور يمر على الأقلام
         ST.view('ext'); W.play('think'); wolfAt(FRONT.x, FRONT.z, 1.9); W.st.look = -.25; ST.cut('ext', t => ({ p: [2.15, 1.95, 4.95], l: [0, 1.93, 4.5], f: 37 - t * 1.2 })); sing(tries ? 'wolf_ok' : 'wolf_hmm', T, tries ? 'bar_dm' : 'bar_f'); await until(T + BEAT * 2, id);
         ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = 4.5 + Math.sin(u * 3.3 - 1.2) * 4.5; ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next();
+        const c = await askWolf(id); T = A.now() + .08;
         sing('wolf_pick_' + COLORS[c].k, T, 'bar_am'); await until(T + BEAT * 1.9, id);
         S.move = null; S.scan = c; ST.int.crayons.forEach((k, i) => k.litTo = i === c ? 1 : 0); ST.glide('int', shots.crayon(c), 7); A.sfx('whoosh', { gain: .6 }); await next();
         ST.int.crayons[c].dropTo = 1; A.sfx('drop'); const out = alive().filter(p => p.color === c);
         if (out.length) {
-            emptyCount = 0; out.forEach((p, i) => { const k = kid(p); k.mode = 'shock'; k.rig.mood('scared'); k.tag.visible = true; k.g.position.z = -1.0 - (i / 4 | 0) * .55; k.g.position.x = -1.35 + c * .74 + ((i % 4) - (Math.min(4, out.length) - 1) / 2) * .62; });
+            emptyCount = 0; out.forEach((p, i) => { const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; k.g.rotation.y = 0; k.mode = 'shock'; k.rig.mood('scared'); k.tag.visible = true; k.g.position.z = -1.0 - (i / 4 | 0) * .55; k.g.position.x = -1.35 + c * .74 + ((i % 4) - (Math.min(4, out.length) - 1) / 2) * .62; });
             sing('mom_go_' + COLORS[c].k, T, 'bar_am2'); S.momPose = 'call'; ui.big(`<span style="color:${COLORS[c].hex}">${COLORS[c].n}</span><small>${out.map(p => esc(p.name)).join('، ')}</small>`, 'low', 2100); await next(); ui.noSub(); return c;
         }
         // اللون فاضي: «نط من الدريشة»
@@ -232,7 +241,7 @@ function bindUI() {
     let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); e.currentTarget.setAttribute('aria-pressed', mute); };
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
-    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); });
+    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
 }
 (async () => {
     try {
