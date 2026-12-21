@@ -370,7 +370,10 @@ const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" st
 function join(id, name, extra) {
     if (!id || lobby.some(p => p.id === id)) return false;
     if (lobby.length >= CFG.max) { toast('اللوبي ممتلئ'); return false; }
-    const x = extra || {}; lobby.push({ id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, frame: x.frame && x.frame.imageFilename ? x.frame : null }); lobbyUI(); return true;
+    const x = extra || {}; const p = { id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, frame: x.frame && x.frame.imageFilename ? x.frame : null }; lobby.push(p); lobbyUI();
+    // دخولية اللاعب (js/agp-entrance.js): تطلع بس للي عنده دخولية مفعّلة، مرة لكل دخول للوبي
+    const AE = window.AymanGamesPlatform && AymanGamesPlatform.entrance; if (AE && x.entrance && x.entrance.templateKey) try { AE.play({ id, name: p.name, avatarUrl: p.avatar, frame: p.frame, entrance: x.entrance }, { rejoin: true }); } catch (e) { console.warn('wolf: entrance', e); }
+    return true;
 }
 function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
 let toastT = 0; function toast(t) { let e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 2200); }
@@ -452,7 +455,7 @@ function stream() {
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
         if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
-        if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
+        if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook, entrance: p.entrance }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
     AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب
