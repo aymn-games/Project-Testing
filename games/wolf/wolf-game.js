@@ -10,7 +10,7 @@ import { createAudio, LINES, BEAT, BAR } from './wolf-audio.js';
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), pickOf = a => a[Math.random() * a.length | 0], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطان', 'لمى', 'تركي', 'هيا', 'بدر', 'جود', 'ماجد', 'دانة', 'راكان', 'شهد', 'نايف', 'غلا', 'مشاري', 'وعد', 'سعود', 'ليان', 'عمر', 'رغد'];
-const CFG = Object.assign({ pick: 25, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ pick: 25, level: 1, keyword: 'ذيب', max: 100, auto: false, boost: true, boosts: 3, vol: 50, gfx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 if (CFG.max === 24) CFG.max = 100; // الافتراضي القديم كان 24
 if (![20, 25, 30].includes(CFG.pick)) CFG.pick = 25;
 if (!CFG.gfxV) { if (typeof CFG.gfx === 'number') CFG.gfx += 1; CFG.gfxV = 2; } // صارت 4 درجات: القديمة (0 ضعيفة..2 قوية) تنزاح درجة // خيارات الوقت صارت 20/25/30 (القديمة 10/15 ← 25)
@@ -253,12 +253,14 @@ async function sceneChase(c, id) {
  *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 5 تكبيسات بالثانية، سريع 6، مسعور 7 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
 const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
-/** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
-const BOOSTS = 3, BOOST_V = 5.5, BOOST_T = 3.1; // بـ«سريع»: من 5 لـ10.5 تقريباً (ضعف سرعته) let boostsLeft = BOOSTS;
+/** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS() مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
+/*  بـ«سريع»: من 5 لـ10.5 تقريباً (ضعف سرعته). عدد الانطلاقات من الإعدادات (CFG.boosts، من 3 لـ10). */
+const BOOST_V = 5.5, BOOST_T = 3.1, BOOSTS = () => clamp(Math.round(+CFG.boosts || 3), 3, 10);
+let boostsLeft = BOOSTS();
 const canBoost = () => CFG.boost && boostsLeft > 0 && chase && chase.live && chase.go && !(chase.boostT > 0) && chase.runners.some(r => r.state === 'run');
 function boostUI() {
     const b = $('#boost'); if (!b) return; b.hidden = !(CFG.boost && chase && chase.live && !chase.over);
-    b.disabled = !canBoost(); b.querySelector('.bn').innerHTML = Array.from({ length: BOOSTS }, (_, i) => `<i class="${i < boostsLeft ? 'on' : ''}"></i>`).join('');
+    b.disabled = !canBoost(); b.querySelector('.bn').innerHTML = Array.from({ length: BOOSTS() }, (_, i) => `<i class="${i < boostsLeft ? 'on' : ''}"></i>`).join('');
     b.classList.toggle('act', !!(chase && chase.boostT > 0));
 }
 function boost() {
@@ -384,7 +386,7 @@ async function play(from = 'pick', opts = {}) {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
         if (opts.intro) await sceneIntro(id); // شرح اللعبة بعد اللوبي وقبل أول جولة
         if (from === 'pick') nCol = COLORS.length; // مباراة جديدة: كل الألوان
-        boostsLeft = BOOSTS; // انطلاقات الذيب تتصفّر مع كل مباراة
+        boostsLeft = BOOSTS(); // انطلاقات الذيب تتصفّر مع كل مباراة
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
         if (from !== 'pick') { round = Math.max(1, round); resetSet(); alive().forEach((p, i) => { p.color = p.color ?? (i * 3) % 9; const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.put(k, 'int', 0, 0, 0); ST.goHide(p.id, p.color); k.g.position.set(k.to.x, 0, k.to.z); }); ui.stats(); }
@@ -409,7 +411,8 @@ const SETS = [
     { t: 'المباراة', rows: [
         { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[20, '20'], [25, '25'], [30, '30']] },
         { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] },
-        { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => `${BOOSTS} مرات بكل مباراة: يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع` }] },
+        { k: 'boost', type: 'tog', l: 'انطلاقة الذيب', d: () => 'يضغطها المذيع وقت المطاردة لو اللاعب اللي قدامه سريع' },
+        { k: 'boosts', type: 'num', l: 'عدد الانطلاقات بكل مباراة', min: 3, max: 10 }] },
     { t: 'الرسومات', full: true, rows: [
         { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة جداً للأجهزة اللي ما تتحمّل` : 'الضعيفة للجوالات، والضعيفة جداً للأجهزة اللي ما تتحمّل',
             opts: [['auto', 'تلقائي'], [0, 'ضعيفة جداً'], [1, 'ضعيفة'], [2, 'متوازنة'], [3, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
