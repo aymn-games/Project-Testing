@@ -116,6 +116,7 @@ function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.da
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
     flushLate(false); round++; const was = nCol; nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    alive().filter(p => p.lookDirty).forEach(p => { p.lookDirty = false; ST.refreshKid(p); }); // غيّر شكله بالبروفايل
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
     ui.phase('pick'); ui.big(`الجولة ${round}<small>${nCol < was ? `الألوان صارت ${nCol} — اختر من 1 لين ${nCol}` : 'اختر لونك وتخبّى!'}</small>`, '', nCol < was ? 2400 : 1500);
@@ -437,6 +438,14 @@ function buildFx() {
 const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: حجم ثابت بكل الشاشات
 const rowH = w => Math.max(64, Math.round(w * .29));
 const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
+/** شكل البروفايل يوصل مع كل تعليق: لو اللاعب غيّره وهو باللوبي أو باللعبة، يتحدّث.
+ *  باللوبي يطلع مع بداية المباراة، وبنص المباراة تنبني شخصيته من جديد مع بداية الجولة الجاية (مو وسط المطاردة). */
+const lookKey = l => l ? JSON.stringify(l) : '';
+function syncLook(id, look) {
+    look = look || null; const k = lookKey(look);
+    for (const x of lobby.concat(pending)) if (x.id === id && lookKey(x.look) !== k) x.look = look;
+    const p = players.find(x => x.id === id); if (p && lookKey(p.look) !== k) { p.look = look; p.lookDirty = true; if (phase === 'lobby' || phase === 'menu') p.lookDirty = false; }
+}
 /** يدخل لاعب للوبي (من الشات أو التجربة). يرجع false لو مكرر أو اللوبي ممتلئ */
 function join(id, name, extra) {
     if (!id || lobby.some(p => p.id === id)) return false;
@@ -525,7 +534,7 @@ function stream() {
             if (base) list.forEach(r => { if (!r || !r.username) return; const dl = next[r.username] - (base[r.username] ?? 0); if (dl > 0) takeLike({ id: r.username, count: dl }); }); base = Object.assign(base || {}, next); }, () => { busy = false; }); }, 1000); };
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
-        if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
+        if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text); if (p.characterLook !== undefined) syncLook(p.id, p.characterLook);
         if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook, entrance: p.entrance, winCard: p.winCard }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
