@@ -328,9 +328,8 @@ async function sceneWolfWin(id) {
 }
 
 // ================================================================ شرح اللعبة (بعد اللوبي وقبل أول جولة)
-const INTRO_S = 15; // يبدأ لحاله بعدها، أو بزر «ابدأ الحين»
 async function sceneIntro(id) {
-    const box = $('#howto'); let go = false;
+    const box = $('#howto');
     $('#htSteps').innerHTML = [
         ['🎨', 'اكتب رقم لون من 1 لين 10 بالشات', `وتتخبّى ورا اللون. عندك ${CFG.pick} ثانية كل جولة`],
         ['🪟', 'اللي ما يختار لون ينط من الدريشة', 'ويطلع من اللعبة'],
@@ -338,12 +337,14 @@ async function sceneIntro(id) {
         ['❤️', 'كبّسوا بسرعة واهربوا!', 'اللي متخبّين ورا لون الذيب يهربون بالتكبيس، واللي يمسكه ياكله'],
         ['🏆', 'آخر واحد يبقى يفوز', 'ولو انأكلوا كلهم، يفوز الذيب']
     ].map(([i, t, d], n) => `<li style="--d:${(.15 + n * .12).toFixed(2)}s"><span class="ht-ico" aria-hidden="true">${i}</span><span class="ht-txt"><b>${t}</b><small>${d}</small></span></li>`).join('');
-    $('#htGo').onclick = () => { go = true; };
     ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 }));
     A.loop('night_loop', .3); box.hidden = false; void box.offsetWidth; box.classList.add('show'); $('#htGo').focus({ preventScroll: true });
     try {
-        const t0 = A.now(); while (!go && A.now() - t0 < INTRO_S) { const left = INTRO_S - (A.now() - t0); $('#htBar').style.transform = `scaleX(${clamp(left / INTRO_S)})`; $('#htLeft').textContent = Math.ceil(left); await wait(.1, id); }
+        // ما تبدأ لحالها: تنتظر المذيع يسكّرها بالزر (أو تنلغى لو طلع من المباراة)
+        await new Promise((ok, no) => { let done = false; $('#htGo').onclick = () => { done = true; ok(); }; const f = () => { if (done) return; if (id !== run) return no(new Stop()); setTimeout(f, 100); }; f(); });
     } finally { box.classList.remove('show'); box.hidden = true; }
+    for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 640); A.sfx('beep'); await wait(.8, id); } // عد تنازلي، وبعدها تبدأ
+    ui.big('يلا!', 'cnt go', 700); A.sfx('go'); await wait(.7, id);
 }
 
 // ================================================================ تسلسل اللعبة
