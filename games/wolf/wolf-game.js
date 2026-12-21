@@ -244,10 +244,10 @@ async function sceneChase(c, id) {
     for (const r of chase.runners) { r.k.rig.play(0); if (r.state === 'eaten') kill(r.p, 'أكله الذيب'); } chase = null; ST.ext.gate.visible = true; S.doorTo = 0; momHome();
 }
 /** حساب المطاردة كل إطار.
- *  سرعة الذيب لكل نمط، وأعلى سرعة للاعب = سرعة الذيب + 2.3 (تزيد مع النمط). TAP_NEED: كم تكبيسة يحتاج اللاعب
- *  (أعلى = أصعب). تقريباً للهروب: هادي 2 تكبيسات بالثانية، سريع 3، مسعور 3–4. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
+ *  سرعة الذيب لكل نمط (وتزيد مع الوقت لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 2.2. اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
+ *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 4 تكبيسات بالثانية، سريع 5، مسعور 6 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
-const WOLF_V = [3.75, 4.15, 4.6], TAP_NEED = [5, 6.5, 8.2], GRACE = 1.5;
+const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
 /** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
 const BOOSTS = 3, BOOST_V = 3, BOOST_T = 2.4; let boostsLeft = BOOSTS;
 const canBoost = () => CFG.boost && boostsLeft > 0 && chase && chase.live && chase.go && !(chase.boostT > 0) && chase.runners.some(r => r.state === 'run');
@@ -261,15 +261,15 @@ function boost() {
     ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
 } // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
 function chaseTick(dt) {
-    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2.3, need = TAP_NEED[CFG.level]; let lead = null, near = null;
+    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2.2, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
         C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
-        const base = C.t < GRACE ? 0 : hard + Math.min(.9, (C.t - GRACE) * .035) + (C.boostT > 0 ? BOOST_V : 0);
+        const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * 3)); C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
-            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 5.4 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
-            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * .9); r.v += ((2.1 + (top - 2.1) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
+            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
+            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * 1.1); r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
         for (const r of C.runners) if (r.state === 'run') { if (r.s >= LAP) { r.state = 'safe'; r.k.mode = 'idle'; r.k.rig.play(6); r.k.rig.mood('laugh'); A.sfx('win', { gain: .7 }); ST.confetti(ST.wpos(r.k.g, .8), 26); } else if (r.s - C.wolf < 1.15 && !C.eat) { near = r; } }
@@ -286,7 +286,7 @@ function chaseTick(dt) {
     const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
 function catchKid(r) {
-    const W = ST.wolf, id = run; chase.eat = 1.5; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
+    const W = ST.wolf, id = run; chase.eat = EAT_T; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
     ST.cut('ext', () => { const a = chase ? chase.wolf / R : 0, q = (l, s, y) => [Math.sin(a + s / R) * (R + l), y, Math.cos(a + s / R) * (R + l)]; return { p: q(2.4, 3.1, 1.15), l: q(0, .55, 1.45), f: 42 }; });
     setTimeout(() => { if (id !== run) return; ST.poof(r.k.g); A.sfx('chomp', { gain: 1.2 }); A.sfx('poof'); S.shake = .22; r.k.scaleTo = 0; r.k.spin = 18; r.state = 'eaten'; S.slowTo = .8; W.play('chew'); ui.big(`أكل ${esc(r.p.name)}!`, 'bad low', 1100); }, 620);
 }
