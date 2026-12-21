@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أنا الذيب باكلكم — ألعاب أيمن</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<!-- نموذج تجربة: لاعبين وهميين، بدون ربط بث ولا طريقة دخول. المنطق بـ wolf-game.js -->
+<link rel="stylesheet" href="wolf.css">
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }</script>
+</head>
+<body data-phase="load">
+<div id="stage" data-view="ext"></div>
+<div class="vig"></div><i class="lb top"></i><i class="lb bot"></i>
+<div id="split" aria-hidden="true"></div>
+
+<div id="load">الذيب جاي في الطريق…</div>
+
+<main id="menu">
+    <h1>أنا الذيب<br><em>باكلكم</em></h1>
+    <div class="card">
+        <div class="row"><span class="lbl">عدد اللاعبين</span><div class="num"><button type="button" data-step="1" aria-label="زيادة">+</button><output data-cfg="players">12</output><button type="button" data-step="-1" aria-label="تقليل">−</button></div></div>
+        <div class="row"><span class="lbl">وقت اختيار اللون</span><div class="choice" data-cfg="pick"><button type="button" value="10">10 ث</button><button type="button" value="15">15 ث</button><button type="button" value="25">25 ث</button></div></div>
+        <div class="row"><span class="lbl">سرعة الذيب</span><div class="choice" data-cfg="level"><button type="button" value="0">هادي</button><button type="button" value="1">سريع</button><button type="button" value="2">مسعور</button></div></div>
+        <div class="row"><span class="lbl">ألعب معهم<small>تختار لونك وتكبّس بنفسك</small></span><label class="tog"><input type="checkbox" data-cfg="me"><i></i></label></div>
+        <div class="row"><span class="lbl">أول جولة استعراض<small>الذيب يختار لون فاضي ثم لونك، عشان تشوف كل المشاهد</small></span><label class="tog"><input type="checkbox" data-cfg="demo"><i></i></label></div>
+        <button type="button" id="start">ابدأ التجربة</button>
+    </div>
+</main>
+
+<header id="hud">
+    <div class="stat"><small>الجولة</small><b id="round">1</b></div><div class="stat"><small>باقي</small><b id="alive">12</b></div>
+</header>
+<div id="out" aria-live="polite"></div>
+<div id="chat"></div>
+
+<section id="board">
+    <div class="bh"><b>اختر لونك</b><span>اكتب رقمه بالشات</span><em id="picked">0 / 12</em><strong id="clock">15</strong></div>
+    <div class="tb"><i id="timebar"></i></div>
+    <div id="tiles"></div>
+</section>
+
+<section id="race"><div id="lanes"></div></section>
+<button type="button" id="tap" hidden><b>كبّس!</b><small>اضغط بسرعة أو زر المسافة</small><span class="pw"><i id="power"></i></span></button>
+
+<div id="sub" class="sub"></div>
+<div id="big" class="big"></div>
+<div id="winner"></div>
+<button type="button" id="again">العب مرة ثانية</button>
+
+<nav id="jump" aria-label="مشاهد التجربة"><button type="button" id="exit">رجوع</button><button type="button" id="mute" aria-pressed="false">كتم الصوت</button><span></span><button type="button" data-go="pick">الألوان</button><button type="button" data-go="arrive">وصول الذيب</button><button type="button" data-go="song">الأغنية</button><button type="button" data-go="chase">المطاردة</button><button type="button" data-go="win">الفايز</button></nav>
+
+<script src="../mafia/mafia-looks.js"></script>
+<script type="module" src="wolf-game.js"></script>
+</body>
+</html>
