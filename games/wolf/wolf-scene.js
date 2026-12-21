@@ -61,7 +61,7 @@ export async function createStage(host) {
     function setKids(list) {
         for (const k of kids.values()) { k.rig.dispose(); k.g.removeFromParent(); } kids.clear();
         list.forEach((p, i) => {
-            const rig = makeVrmRig(MODELS.girl, { n: i + 3, look: p.look, lite: list.length > 10 }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+            const rig = makeVrmRig(MODELS.girl, { n: p.seed || i + 3, look: p.look, lite: list.length > 10 }), g = new T.Group(); rig.root.scale.setScalar(KID_S); g.add(rig.root); rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
             const cape = new T.Mesh(capeGeo.clone(), new T.MeshStandardMaterial({ color: '#888', roughness: .8, side: T.DoubleSide })); cape.castShadow = true; cape.visible = false; cape.position.set(0, .42, -.3); rig.bones.Spine2.add(cape);
             const k = { id: p.id, name: p.name, num: p.num, i, rig, g, cape, color: null, mode: 'idle', t: Math.random() * 9, ph: Math.random() * 6, speed: 0, fear: 0, to: null, spin: 0, scale: 1, scaleTo: 1 };
             k.tag = tagSprite(k); k.tag.position.y = 1.52; g.add(k.tag); k.tag.userData.draw(); kids.set(p.id, k); int.group.add(g);

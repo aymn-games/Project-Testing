@@ -13,7 +13,7 @@ const NAMES = ['سارة', 'فهد', 'نورة', 'خالد', 'ريم', 'سلطا
 const CFG = Object.assign({ pick: 15, level: 1, me: true, demo: true, keyword: 'ذيب', max: 24 }, (() => { try { return JSON.parse(localStorage.getItem('wolf-settings') || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem('wolf-settings', JSON.stringify(CFG)); } catch (e) { } };
 
-const A = createAudio(); let ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
+const A = createAudio(); let matchAt = 0, reported = false, ST = null, S = null, run = 0, players = [], lobby = [], round = 0, phase = 'menu', chase = null, emptyCount = 0, demoStep = 0;
 const alive = () => players.filter(p => p.alive), byId = id => players.find(p => p.id === id), kid = p => ST.kids.get(p.id), me = () => players.find(p => p.me);
 class Stop extends Error { }
 /** كل تشغيل له رقم؛ أي مشهد قديم يوقف لحاله لما يبدأ واحد جديد */
@@ -47,13 +47,16 @@ const ui = {
 // ================================================================ اللاعبين
 /** اللاعبين من اللوبي (ولو اللوبي فاضي — مثل أزرار التجربة — يتعبّى بأسماء تجريبية) */
 function makePlayers() {
-    const L = window.MafiaLooks, names = shuffle(NAMES); players = [];
+    const names = shuffle(NAMES); players = [];
     const roster = lobby.length ? lobby.slice(0, CFG.max) : names.slice(0, 11).map((n, i) => ({ id: 'bot' + i, name: n }));
-    if (CFG.me) players.push({ id: 'me', name: 'أنت', me: true });
+    if (CFG.me) players.push({ id: 'me', name: 'أنت', me: true, look: myLook });
     roster.forEach(r => players.push({ id: r.id, name: r.name, look: r.look || null }));
-    players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || (L ? L.randomLook() : null), skill: .75 + Math.random() * .5 }));
+    players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || null, seed: seedOf(p.id), skill: .75 + Math.random() * .5 }));
     round = 0; emptyCount = 0; ST.setKids(players); ui.stats(); $('#out').innerHTML = '';
 }
+/** رقم ثابت من معرّف اللاعب: نفس اللاعب ياخذ نفس الشخصية الافتراضية كل مرة */
+const seedOf = id => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 3 + h % 9973; };
+let myLook = null; // شكل حساب المذيع (لو يلعب معهم «أنت»)
 function kill(p, why) { p.alive = false; const o = $('#out'); o.prepend(el('div', 'gone', `<b>${esc(p.name)}</b><span>${why}</span>`)); while (o.children.length > 5) o.lastChild.remove(); ui.stats(); }
 /** اختيار لون (من الشات أو من اللوحة): يقدر يغيّره لين يخلص الوقت */
 function pick(id, n) {
@@ -212,8 +215,17 @@ function catchKid(r) {
     ST.cut('ext', () => { const a = chase ? chase.wolf / R : 0, q = (l, s, y) => [Math.sin(a + s / R) * (R + l), y, Math.cos(a + s / R) * (R + l)]; return { p: q(2.4, 3.1, 1.15), l: q(0, .55, 1.45), f: 42 }; });
     setTimeout(() => { if (id !== run) return; ST.poof(r.k.g); A.sfx('chomp', { gain: 1.2 }); A.sfx('poof'); S.shake = .22; r.k.scaleTo = 0; r.k.spin = 18; r.state = 'eaten'; S.slowTo = .8; W.play('chew'); ui.big(`أكل ${esc(r.p.name)}!`, 'bad low', 1100); }, 620);
 }
+/** نتيجة المباراة لنظام نقاط المنصة (XP وعملات أيمن للاعبين والستريمر) — مرة وحدة لكل مباراة.
+ *  بس لاعبين البث (tiktok:…): التجريبيين و«أنت» ما ينرسلون، لأن reportMatchPoints ترجع للاسم لو المعرّف مو تيك توك. */
+function reportMatch(winner) {
+    if (!matchAt || reported) return; reported = true;
+    const real = players.filter(p => /^tiktok:/.test(p.id)).map(p => ({ id: p.id, name: p.name }));
+    if (!real.length || !window.AGPAuth || typeof AGPAuth.reportMatchPoints !== 'function') return;
+    AGPAuth.reportMatchPoints({ players: real, winnerIds: winner && /^tiktok:/.test(winner.id) ? [winner.id] : [], teamGame: false, durationMs: Date.now() - matchAt });
+}
 /** 5) الفايز */
 async function sceneWin(p, id) {
+    reportMatch(p);
     resetSet(); ST.ext.gate.visible = false; ui.phase('win'); const k = kid(p); if (p.color == null) { p.color = 0; } ST.setColor(p.id, p.color); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.view('ext'); ST.put(k, 'ext', 0, R - 1.6, 0); k.mode = 'idle'; k.speed = 0; k.rig.play('win'); k.rig.mood('laugh'); k.tag.visible = true; S.doorTo = 1; S.focus.set(0, 0, R - 2);
     ST.ext.group.add(ST.mom.root); ST.mom.root.position.set(-1.7, 0, R - 2.6); ST.mom.root.rotation.y = .35; S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; wolfAt(2.5, R - 3.6, -.3, 'tired');
     ST.cut('ext', t => ({ p: [Math.sin(t * .28) * 2.6, 1.7, R + 4.2], l: [0, 1.05, R - 2], f: 40 })); A.loop('party_loop', 1); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .5 });
@@ -222,6 +234,7 @@ async function sceneWin(p, id) {
 
 /** 5ب) فوز الذيب: ما بقى ولا لاعب */
 async function sceneWolfWin(id) {
+    reportMatch(null); // فاز الذيب (المذيع): كل اللاعبين ياخذون نقاط المشاركة بس
     resetSet(); ST.ext.gate.visible = false; ui.phase('win'); S.doorTo = 0; momHome(); ST.view('ext'); const W = ST.wolf; W.root.visible = true;
     wolfAt(0, R + 2.6, 0, 'laugh'); W.st.look = 0; S.focus.set(0, 0, R + 2.6);
     ST.cut('ext', t => ({ p: [Math.sin(t * .25) * 2.4, 1.6, R + 8.6], l: [0, 2.1, R + 2.6], f: 40 })); A.sfx('howl'); A.play('wolf_laugh', { at: A.now() + 1.4 }); A.play('wolf_yum', { at: A.now() + 3.4 });
@@ -234,6 +247,7 @@ async function play(from = 'pick') {
     const id = ++run; A.stopAll(); await A.resume(); document.body.classList.add('playing'); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
+        if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
         if (from !== 'pick') { round = Math.max(1, round); resetSet(); alive().forEach((p, i) => { p.color = p.color ?? (i * 3) % 9; const k = kid(p); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.put(k, 'int', 0, 0, 0); ST.goHide(p.id, p.color); k.g.position.set(k.to.x, 0, k.to.z); }); ui.stats(); }
         if (from === 'arrive') await sceneArrive(id);
@@ -373,10 +387,11 @@ function stream() {
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
         if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
-        if (phase === 'lobby' && t === norm(CFG.keyword)) join(p.id, p.name || p.id, { avatar: p.avatarUrl, frame: p.frame });                 // كلمة الدخول ← اللوبي
+        if (phase === 'lobby' && t === norm(CFG.keyword)) join(p.id, p.name || p.id, { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook });                 // كلمة الدخول ← اللوبي
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
     AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب
+    try { if (window.AGPAuth && AGPAuth.getToken && AGPAuth.getToken() && AGPAuth.getCharacterLook) AGPAuth.getCharacterLook().then(r => { if (r && r.look) myLook = r.look; }, () => { }); } catch (e) { }
     AGP.events.on('stream:statusChanged', live); addEventListener('storage', e => { if (e.key === KEY) connect(); }); addEventListener('agp:stream-connected', connect); connect();
 }
 (async () => {
