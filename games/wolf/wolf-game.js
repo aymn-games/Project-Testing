@@ -51,18 +51,19 @@ function makePlayers() {
     const roster = lobby.length ? lobby.slice(0, CFG.max) : names.slice(0, 11).map((n, i) => ({ id: 'bot' + i, name: n }));
     if (CFG.me) players.push({ id: 'me', name: 'أنت', me: true });
     roster.forEach(r => players.push({ id: r.id, name: r.name, look: r.look || null }));
-    players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, alive: true, color: null, look: p.look || (L ? L.randomLook() : null), skill: .75 + Math.random() * .5 }));
+    players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || (L ? L.randomLook() : null), skill: .75 + Math.random() * .5 }));
     round = 0; emptyCount = 0; ST.setKids(players); ui.stats(); $('#out').innerHTML = '';
 }
 function kill(p, why) { p.alive = false; const o = $('#out'); o.prepend(el('div', 'gone', `<b>${esc(p.name)}</b><span>${why}</span>`)); while (o.children.length > 5) o.lastChild.remove(); ui.stats(); }
 /** اختيار لون (من الشات أو من اللوحة): يقدر يغيّره لين يخلص الوقت */
 function pick(id, n) {
-    const p = byId(id), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || p.color === c) return false;
+    const p = byId(id) || players.find(x => idKey(x.id) === idKey(id)), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || p.color === c) return false;
     const k = kid(p); if (p.color == null && k) { ST.poof(k.g, ['#ffffff', '#8d97c4']); k.tag.visible = false; k.scaleTo = 0; k.spin = 10; }
     p.color = c; ui.chat(p, 'تخبّى ✓'); ui.boardFill(); A.sfx('tick', { gain: .8, rate: .8 + c * .05 }); return true;
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
-function like(id, n = 1) { if (!chase) return; const r = chase.runners.find(x => x.p.id === id); if (r && r.state === 'run') { r.energy = Math.min(12, r.energy + n); r.taps += n; } }
+const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
+function like(id, n = 1) { if (!chase) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.energy = Math.min(12, r.energy + n); r.taps += n; } }
 
 // ================================================================ المشاهد
 const shots = {
@@ -85,7 +86,7 @@ async function scenePick(id) {
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
     ui.phase('pick'); ui.big(`الجولة ${round}<small>اختر لونك وتخبّى!</small>`, '', 1500);
     const t1 = A.now() + CFG.pick, demo = CFG.demo && round === 1;
-    for (const p of alive()) if (!p.me) {
+    for (const p of alive()) if (p.bot) { // لاعبين البث يختارون بأنفسهم من الشات
         if (Math.random() < (alive().length > 4 ? .07 : 0)) continue; // ينسى يختار
         const c = demo ? pickOf([0, 1, 2, 3, 5, 6, 7, 8]) : Math.random() * 10 | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
     }
@@ -189,7 +190,7 @@ function chaseTick(dt) {
         C.t += dt; const base = hard + Math.min(.9, C.t * .035);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * 3)); C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
-            if (!r.p.me) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 5.4 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
+            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 5.4 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
             r.energy *= Math.exp(-dt * 1.25); r.v += ((1.9 + 3.3 * Math.tanh(r.energy / 4.3)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
@@ -219,6 +220,15 @@ async function sceneWin(p, id) {
     $('#winner').innerHTML = `<small>آخر واحد غلب الذيب</small><b>${esc(p.name)}</b>`; for (let i = 0; i < 6; i++) { ST.confetti(ST.wpos(k.g, 1.2)); await wait(1.4, id); }
 }
 
+/** 5ب) فوز الذيب: ما بقى ولا لاعب */
+async function sceneWolfWin(id) {
+    resetSet(); ST.ext.gate.visible = false; ui.phase('win'); S.doorTo = 0; momHome(); ST.view('ext'); const W = ST.wolf; W.root.visible = true;
+    wolfAt(0, R + 2.6, 0, 'laugh'); W.st.look = 0; S.focus.set(0, 0, R + 2.6);
+    ST.cut('ext', t => ({ p: [Math.sin(t * .25) * 2.4, 1.6, R + 8.6], l: [0, 2.1, R + 2.6], f: 40 })); A.sfx('howl'); A.play('wolf_laugh', { at: A.now() + 1.4 }); A.play('wolf_yum', { at: A.now() + 3.4 });
+    $('#winner').innerHTML = '<small>أكلهم كلهم</small><b>الذيب فاز!</b>'; await wait(1.4, id); W.play('laugh');
+    for (let i = 0; i < 4; i++) { await wait(2, id); W.play(i % 2 ? 'laugh' : 'chew'); }
+}
+
 // ================================================================ تسلسل اللعبة
 async function play(from = 'pick') {
     const id = ++run; A.stopAll(); await A.resume(); document.body.classList.add('playing'); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
@@ -231,8 +241,8 @@ async function play(from = 'pick') {
         if (from === 'chase') await sceneChase((me() && me().alive ? me() : alive()[0]).color, id);
         for (; ;) {
             const a = alive(); if (a.length === 1) return await sceneWin(a[0], id);
-            if (!a.length) { const l = players.filter(p => p.last === round).pop() || players[0]; l.alive = true; return await sceneWin(l, id); }
-            const before = a.slice(); await scenePick(id); if (alive().length < 2) { if (!alive().length) before[0].alive = true; continue; }
+            if (!a.length) return await sceneWolfWin(id); // انقصوا كلهم (آخر اللي باقين أكلهم بنفس المطاردة) ← يفوز الذيب
+            const before = a.slice(); await scenePick(id); if (alive().length < 2) continue;
             before.forEach(p => p.last = round); await sceneArrive(id); await sceneChase(await sceneSong(id), id);
         }
     } catch (e) { if (!(e instanceof Stop)) { console.error(e); throw e; } }
@@ -293,11 +303,34 @@ function bindUI() {
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
     addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Space' && phase === 'chase') { e.preventDefault(); tap(); } else if (phase === 'pick' && /^[0-9]$/.test(e.key) && me()) pick(me().id, +e.key || 10); else if (!$('#wolfpick').hidden && /^[0-9]$/.test(e.key)) { const b = $('#wpTiles').children[(+e.key || 10) - 1]; if (b && !b.disabled) b.click(); } });
 }
+// ================================================================ البث (تيك توك / غرفة الجوالات)
+// تطبيع نص الشات قبل المقارنة (نفس فكرة norm بروليت الإقصاء): الأرقام العربية، الهمزات، التشكيل، "ال"
+const norm = t => String(t == null ? '' : t).normalize('NFKC').trim().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '')
+    .split(/\s+/).map(w => w.replace(/^ال/, '')).join('');
+function stream() {
+    const AGP = window.AymanGamesPlatform, KEY = 'agp:agp-stream-connection'; if (!AGP || !AGP.events) return;
+    let on = false, liveLikes = false, poll = 0;
+    const live = () => { let st = null; try { st = AGP.streamConnector && AGP.streamConnector.getStatus('tiktok'); } catch (e) { } const b = $('#live'); b.classList.toggle('on', st === 'connected'); b.querySelector('b').textContent = st === 'connected' ? 'متصل بالبث' : on ? 'جاري الاتصال…' : 'البث غير متصل'; };
+    const takeLike = p => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); };
+    // احتياط: لو الخادم ما يرسل التكبيس لحظياً، نقرأ عدّاد المكبّسين كل ثانية (نفس شد الحبل وفورمولا)
+    const startPoll = () => { if (poll || liveLikes) return; let base = null, busy = false; poll = setInterval(() => { const AU = window.AGPAuth; if (liveLikes) { clearInterval(poll); poll = 0; return; } if (busy || !AU || typeof AU.request !== 'function') return; busy = true;
+        AU.request('/api/stream/session-stats?sections=likers:20').then(d => { busy = false; if (liveLikes || !d || !d.success || !d.stats || !d.stats.sections) return; const list = d.stats.sections.likers || [], next = {}; list.forEach(r => { if (r && r.username) next[r.username] = +r.count || 0; });
+            if (base) list.forEach(r => { if (!r || !r.username) return; const dl = next[r.username] - (base[r.username] ?? 0); if (dl > 0) takeLike({ id: r.username, count: dl }); }); base = Object.assign(base || {}, next); }, () => { busy = false; }); }, 1000); };
+    const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
+    AGP.events.on('stream:commentReceived', p => {
+        if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
+        if (phase === 'lobby' && t === norm(CFG.keyword)) join(p.id, p.name || p.id);                 // كلمة الدخول ← اللوبي
+        else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
+    });
+    AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب
+    AGP.events.on('stream:statusChanged', live); addEventListener('storage', e => { if (e.key === KEY) connect(); }); addEventListener('agp:stream-connected', connect); connect();
+}
 (async () => {
     try {
         await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(() => { }); await document.fonts.load('60px Lalezar', 'الأمان').catch(() => { });
         ST = await createStage($('#stage')); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
-        bindUI(); await A.ready; menu(); document.body.classList.add('ready');
+        bindUI(); try { stream(); } catch (e) { console.warn('wolf: stream', e); } await A.ready; menu(); document.body.classList.add('ready');
         window.WolfGame = { pick, like, play, menu, join, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
     } catch (e) { console.error(e); $('#load').textContent = 'تعذّر تشغيل المشهد الثري دي. حدّث الصفحة أو جرّب متصفح ثاني.'; }
 })();
