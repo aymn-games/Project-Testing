@@ -50,8 +50,8 @@ const ui = {
 function makePlayers() {
     const names = shuffle(NAMES); players = []; pending = []; entryLocked = false; $('#ghAuto').dataset.lock = '0';
     const roster = lobby.length ? lobby.slice(0, CFG.max) : names.slice(0, 11).map((n, i) => ({ id: 'bot' + i, name: n }));
-    roster.forEach(r => players.push({ id: r.id, name: r.name, look: r.look || null }));
-    players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || null, seed: seedOf(p.id), skill: .75 + Math.random() * .5 }));
+    roster.forEach(r => players.push({ id: r.id, name: r.name, look: r.look || null, avatar: r.avatar || null, winCard: r.winCard || null }));
+    players = players.map((p, i) => ({ id: p.id, num: i + 1, name: p.name, avatar: p.avatar || null, winCard: p.winCard || null, me: !!p.me, bot: /^bot/.test(p.id), alive: true, color: null, look: p.look || null, seed: seedOf(p.id), skill: .75 + Math.random() * .5 }));
     round = 0; emptyCount = 0; ST.setKids(players); ui.stats(); $('#out').innerHTML = '';
 }
 /** رقم ثابت من معرّف اللاعب: نفس اللاعب ياخذ نفس الشخصية الافتراضية كل مرة */
@@ -68,7 +68,7 @@ function pick(id, n) {
 function lateJoin(id, name, extra) {
     if (!CFG.auto || entryLocked || !players.length || !id || players.some(p => p.id === id) || pending.some(p => p.id === id)) return false;
     if (players.length + pending.length >= CFG.max) return false;
-    const x = extra || {}, r = { id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, frame: x.frame && x.frame.imageFilename ? x.frame : null };
+    const x = extra || {}, r = { id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, winCard: x.winCard || null, frame: x.frame && x.frame.imageFilename ? x.frame : null };
     if (!lobby.some(p => p.id === id) && lobby.length < CFG.max) lobby.push(r); // «إعادة المباراة» تشمله
     pending.push(r); if (phase === 'pick' && pickEnd - A.now() > 4) flushLate(true); return true;
 }
@@ -85,7 +85,7 @@ function notice(html, ms = 5000) { const n = $('#notice'); n.innerHTML = html; n
 function flushLate(place) {
     if (!pending.length || !ST) return;
     for (const r of pending.splice(0)) {
-        const p = { id: r.id, num: players.length + 1, name: r.name, me: false, bot: false, alive: true, color: null, look: r.look, seed: seedOf(r.id), skill: .75 + Math.random() * .5, late: true };
+        const p = { id: r.id, num: players.length + 1, name: r.name, avatar: r.avatar || null, winCard: r.winCard || null, me: false, bot: false, alive: true, color: null, look: r.look, seed: seedOf(r.id), skill: .75 + Math.random() * .5, late: true };
         players.push(p); const k = ST.addKid(p);
         if (place) { const a = alive(), sp = ST.lineSpot(a.length - 1, a.length); ST.put(k, 'int', sp.x, sp.z, 0); k.tag.scale.set(1.5 * sp.f, .375 * sp.f, 1); k.mode = 'idle'; k.spin = 0; k.scale = .06; k.scaleTo = 1; k.g.visible = k.tag.visible = true; k.rig.mood('smile'); k.rig.play(0); ST.poof(k.g, ['#ffffff', '#ffd36b']); A.sfx('poof', { gain: .5, rate: 1.3 }); ui.chat(p, 'دخل اللعبة'); }
     }
@@ -273,23 +273,52 @@ function catchKid(r) {
 /** نتيجة المباراة لنظام نقاط المنصة (XP وعملات أيمن للاعبين والستريمر) — مرة وحدة لكل مباراة.
  *  بس لاعبين البث (tiktok:…): التجريبيين ما ينرسلون، لأن reportMatchPoints ترجع للاسم لو المعرّف مو تيك توك. */
 function reportMatch(winner) {
-    if (!matchAt || reported) return; reported = true;
+    if (!matchAt || reported) return null; reported = true;
     const real = players.filter(p => /^tiktok:/.test(p.id)).map(p => ({ id: p.id, name: p.name }));
-    if (!real.length || !window.AGPAuth || typeof AGPAuth.reportMatchPoints !== 'function') return;
-    AGPAuth.reportMatchPoints({ players: real, winnerIds: winner && /^tiktok:/.test(winner.id) ? [winner.id] : [], teamGame: false, durationMs: Date.now() - matchAt });
+    if (!real.length || !window.AGPAuth || typeof AGPAuth.reportMatchPoints !== 'function') return null;
+    return AGPAuth.reportMatchPoints({ players: real, winnerIds: winner && /^tiktok:/.test(winner.id) ? [winner.id] : [], teamGame: false, durationMs: Date.now() - matchAt });
 }
+// ================================================================ شاشة الفوز (نفس شاشة روليت الإقصاء)
+/** خلفية سودا شفافة، وبطاقة الفايز (أو بطاقة الفوز اللي يملكها — js/agp-win-card.js)، والأزرار تحتها.
+ *  p = الفايز، أو null لو فاز الذيب. pr = وعد نقاط المنصة (reportMatch) عشان نعرض نقاطه. */
+function showWinScreen(p, pr) {
+    const box = $('#winscr'), card = $('#wsCard'), n = players.length, GAME = 'أنا الذيب باكلكم';
+    $('#wsTitle').textContent = p ? `🏆 الفائز في لعبة «${GAME}»` : `🐺 الذيب أكلهم كلهم!`;
+    let pts = p && /^tiktok:/.test(p.id) && pr ? 'pending' : null;
+    const wc = window.AymanGamesPlatform && AymanGamesPlatform.winCard, owner = p && { name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
+    const ptsLine = () => pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? `+${pts} نقطة` : 'النقاط للحسابات الموثّقة في الموقع';
+    const draw = first => {
+        if (p && wc && wc.canShow(owner)) { card.innerHTML = `<div class="ws-owned">${wc.renderHtml(owner, [ptsLine(), `المركز الأول من ${n} لاعب`, GAME], { pop: first, silent: !first })}</div>`; return; }
+        const ini = p ? [...p.name].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join('') : '🐺';
+        const main = !p ? `${n} لاعب` : pts === 'pending' ? '…' : typeof pts === 'number' ? `+${pts} نقطة` : '—';
+        const sub = !p ? 'انأكلوا كلهم' : pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? 'تظهر في بروفايلك' : 'النقاط للحسابات الموثّقة في الموقع';
+        card.innerHTML = `<div class="ws-std${first ? ' pop' : ''}${p ? '' : ' wolf'}"><svg class="ws-crown" width="60" height="40" viewBox="0 0 60 40" aria-hidden="true"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36"/><circle cx="6" cy="13" r="4"/><circle cx="30" cy="4" r="4"/><circle cx="54" cy="13" r="4"/></svg>
+            <div class="ws-body"><i class="ws-shine"></i><span class="ws-tag">WINNER</span><span class="ws-av">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+            <b class="ws-name">${esc(p ? p.name : 'الذيب')}</b><div class="ws-pts"><b class="${typeof pts === 'number' ? 'num' : ''}">${main}</b><small>${sub}</small></div></div></div>`;
+    };
+    draw(true); box.hidden = false; void box.offsetWidth; box.classList.add('show'); document.body.dataset.ws = '1';
+    if (pts === 'pending') pr.then(res => {
+        if (box.hidden) return; const un = String(p.id).slice(7).toLowerCase();
+        const aw = res && res.success && Array.isArray(res.awarded) ? res.awarded.find(a => String(a.tiktokUsername || '').toLowerCase() === un) : null;
+        pts = aw ? aw.added : null; draw(false);
+    }, () => { pts = null; draw(false); });
+}
+function hideWinScreen() { const b = $('#winscr'); b.hidden = true; b.classList.remove('show'); delete document.body.dataset.ws; }
+
 /** 5) الفايز */
 async function sceneWin(p, id) {
-    reportMatch(p);
+    const pr = reportMatch(p);
     resetSet(); ST.ext.gate.visible = false; ui.phase('win'); const k = kid(p); if (p.color == null) { p.color = 0; } ST.setColor(p.id, p.color); k.g.visible = true; k.scale = k.scaleTo = 1; k.spin = 0; ST.view('ext'); ST.put(k, 'ext', 0, R - 1.6, 0); k.mode = 'idle'; k.speed = 0; k.rig.play('win'); k.rig.mood('laugh'); k.tag.visible = true; S.doorTo = 1; S.focus.set(0, 0, R - 2);
     ST.ext.group.add(ST.mom.root); ST.mom.root.position.set(-1.7, 0, R - 2.6); ST.mom.root.rotation.y = .35; S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; wolfAt(2.5, R - 3.6, -.3, 'tired');
     ST.cut('ext', t => ({ p: [Math.sin(t * .28) * 2.6, 1.7, R + 4.2], l: [0, 1.05, R - 2], f: 40 })); A.loop('party_loop', 1); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .5 });
-    $('#winner').innerHTML = `<small>آخر واحد غلب الذيب</small><b>${esc(p.name)}</b>`; await wait(8.4, id); // بدون قصاصات متطايرة
+    $('#winner').innerHTML = `<small>آخر واحد غلب الذيب</small><b>${esc(p.name)}</b>`; await wait(4.6, id); // احتفال شوي، وبعدها شاشة الفوز
+    showWinScreen(p, pr);
 }
 
 /** 5ب) فوز الذيب: ما بقى ولا لاعب */
 async function sceneWolfWin(id) {
     reportMatch(null); // فاز الذيب (المذيع): كل اللاعبين ياخذون نقاط المشاركة بس
+    setTimeout(() => { if (id === run) showWinScreen(null, null); }, 4600);
     resetSet(); ST.ext.gate.visible = false; ui.phase('win'); S.doorTo = 0; momHome(); ST.view('ext'); const W = ST.wolf; W.root.visible = true;
     wolfAt(0, R + 2.6, 0, 'laugh'); W.st.look = 0; S.focus.set(0, 0, R + 2.6);
     ST.cut('ext', t => ({ p: [Math.sin(t * .25) * 2.4, 1.6, R + 8.6], l: [0, 2.1, R + 2.6], f: 40 })); A.sfx('howl'); A.play('wolf_laugh', { at: A.now() + 1.4 }); A.play('wolf_yum', { at: A.now() + 3.4 });
@@ -299,7 +328,7 @@ async function sceneWolfWin(id) {
 
 // ================================================================ تسلسل اللعبة
 async function play(from = 'pick') {
-    const id = ++run; A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
+    const id = ++run; hideWinScreen(); A.stopAll(); await A.resume(); document.body.classList.add('playing'); dispatchEvent(new Event('wolf:play')); $('#winner').innerHTML = ''; $('#big').className = 'big'; resetSet(); ui.phase('scene');
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
@@ -316,7 +345,7 @@ async function play(from = 'pick') {
         }
     } catch (e) { if (!(e instanceof Stop)) { console.error(e); throw e; } }
 }
-function menu() { try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) { } run++; A.stopAll(); document.body.classList.remove('playing'); resetSet(); ui.phase('menu'); $('#big').className = 'big'; ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.wolf.st.look = 0; ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 })); }
+function menu() { hideWinScreen(); try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) { } run++; A.stopAll(); document.body.classList.remove('playing'); resetSet(); ui.phase('menu'); $('#big').className = 'big'; ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.wolf.st.look = 0; ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 })); }
 
 // ================================================================ شاشة الإعدادات (نفس قالب روليت الإقصاء: css/agp-settings-screen.css)
 const SETS = [
@@ -370,7 +399,7 @@ const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" st
 function join(id, name, extra) {
     if (!id || lobby.some(p => p.id === id)) return false;
     if (lobby.length >= CFG.max) { toast('اللوبي ممتلئ'); return false; }
-    const x = extra || {}; const p = { id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, frame: x.frame && x.frame.imageFilename ? x.frame : null }; lobby.push(p); lobbyUI();
+    const x = extra || {}; const p = { id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, winCard: x.winCard || null, frame: x.frame && x.frame.imageFilename ? x.frame : null }; lobby.push(p); lobbyUI();
     // دخولية اللاعب (js/agp-entrance.js): تطلع بس للي عنده دخولية مفعّلة، مرة لكل دخول للوبي
     const AE = window.AymanGamesPlatform && AymanGamesPlatform.entrance; if (AE && x.entrance && x.entrance.templateKey) try { AE.play({ id, name: p.name, avatarUrl: p.avatar, frame: p.frame, entrance: x.entrance }, { rejoin: true }); } catch (e) { console.warn('wolf: entrance', e); }
     return true;
@@ -455,7 +484,7 @@ function stream() {
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
         if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
-        if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook, entrance: p.entrance }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
+        if (t === norm(CFG.keyword)) { const x = { avatar: p.avatarUrl, frame: p.frame, look: p.characterLook, entrance: p.entrance, winCard: p.winCard }; if (phase === 'lobby') join(p.id, p.name || p.id, x); else if (phase !== 'menu') lateJoin(p.id, p.name || p.id, x); } // كلمة الدخول ← اللوبي، أو بنص المباراة لو الدخول التلقائي شغّال
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
     AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب

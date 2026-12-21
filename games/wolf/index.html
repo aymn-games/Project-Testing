@@ -128,11 +128,17 @@
 <div id="sub" class="sub"></div>
 <div id="big" class="big"></div>
 <div id="winner"></div>
-<!-- أزرار شاشة الفوز: إعادة بنفس اللاعبين، مباراة جديدة (يرجع للإعدادات ودخول جديد)، خروج لمكتبة الألعاب -->
-<div id="winbar" dir="rtl">
-  <button type="button" id="again">إعادة المباراة<small>بنفس اللاعبين</small></button>
-  <button type="button" id="newMatch" class="wb-alt">مباراة جديدة<small>دخول لاعبين من جديد</small></button>
-  <button type="button" id="winExit" class="wb-alt">خروج<small>مكتبة الألعاب</small></button>
+<!-- شاشة الفوز (نفس روليت الإقصاء): تطلع بعد الاحتفال بشوي — خلفية سودا شفافة، بطاقة الفايز، والأزرار تحتها -->
+<div id="winscr" hidden dir="rtl" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
+  <div class="ws-in">
+    <h2 id="wsTitle"></h2>
+    <div id="wsCard"></div>
+    <div id="winbar">
+      <button type="button" id="winExit" class="wb-ghost">الخروج</button>
+      <button type="button" id="newMatch" class="wb-main">مباراة جديدة</button>
+      <button type="button" id="again" class="wb-soft">إعادة بنفس اللاعبين</button>
+    </div>
+  </div>
 </div>
 
 <nav id="jump" aria-label="مشاهد التجربة"><button type="button" data-go="pick">الألوان</button><button type="button" data-go="arrive">وصول الذيب</button><button type="button" data-go="song">الأغنية</button><button type="button" data-go="chase">المطاردة</button><button type="button" data-go="win">الفايز</button></nav>
@@ -155,6 +161,8 @@
 <script src="../../js/agp-player-card.js"></script>
 <!-- الدخوليات: مشهد اللاعب اللي عنده دخولية مفعّلة لما يدخل اللوبي بكلمة الدخول -->
 <script src="../../js/agp-entrance.js"></script>
+<!-- بطاقة الفوز المملوكة: تحل محل بطاقة الفايز العادية بشاشة الفوز -->
+<script src="../../js/agp-win-card.js"></script>
 <script src="../mafia/mafia-looks.js"></script>
 <script type="module" src="wolf-game.js"></script>
 </body>
