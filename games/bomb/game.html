@@ -161,7 +161,7 @@ input:focus{outline:none}
               </div>
               <div style="flex:1;min-height:0;display:grid;grid-template-columns:{{ g.colT }};grid-template-rows:{{ g.rowT }};justify-content:center;align-content:start;gap:{{ gridGap }}px">
                 <sc-for list="{{ g.cards }}" as="p" hint-placeholder-count="12">
-                  <div style="position:relative;min-height:0;box-sizing:border-box;border-radius:{{ cardR }}px;overflow:hidden;display:flex;flex-direction:column;background:{{ p.bg }};border:{{ p.bw }}px solid {{ p.bd }};box-shadow:{{ p.sh }};opacity:{{ p.op }};transform:{{ p.tf }};z-index:{{ p.z }};animation:{{ p.an }};transition:opacity .3s, transform .25s cubic-bezier(.2,1.2,.4,1), background .3s, border-color .3s">
+                  <div style="position:relative;min-height:0;box-sizing:border-box;border-radius:{{ p.cR }}px;overflow:hidden;display:flex;flex-direction:column;background:{{ p.bg }};border:{{ p.bw }}px solid {{ p.bd }};box-shadow:{{ p.sh }};opacity:{{ p.op }};transform:{{ p.tf }};z-index:{{ p.z }};animation:{{ p.an }};transition:opacity .3s, transform .25s cubic-bezier(.2,1.2,.4,1), background .3s, border-color .3s">
                     <sc-if value="{{ p.std }}" hint-placeholder-val="{{ true }}">
                     <span style="flex-shrink:0;height:{{ headH }}px;display:grid;place-items:center;background:{{ p.hBg }};color:{{ p.hC }};font:900 {{ numF }}px/1 'Zain';font-variant-numeric:tabular-nums;text-decoration:{{ p.deco }};text-decoration-thickness:3px;letter-spacing:.04em">{{ p.num }}</span>
                     <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ inGap }}px;padding:0 8px">
@@ -171,12 +171,12 @@ input:focus{outline:none}
                     </sc-if>
                     <!-- وضع الفريقين: الرقم بدائرة جنب صورة اللاعب (بحد لون فريقه) والاسم تحت -->
                     <sc-if value="{{ p.tm }}" hint-placeholder-val="{{ false }}">
-                      <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ inGap }}px;padding:0 8px">
-                        <div style="display:flex;align-items:center;gap:{{ tGap }}px">
-                          <span style="position:relative;flex-shrink:0;width:{{ tAv }}px;height:{{ tAv }}px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:800 {{ tAvF }}px 'Zain';color:#fff;background:{{ p.av }};box-shadow:0 0 0 3px {{ p.tRing }};filter:{{ p.fl }}">{{ p.ini }}<sc-if value="{{ p.img }}" hint-placeholder-val="{{ false }}"><img src="{{ p.img }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
-                          <span style="flex-shrink:0;width:{{ tNum }}px;height:{{ tNum }}px;border-radius:50%;display:grid;place-items:center;background:{{ p.tNumBg }};border:1.5px solid {{ p.tNumBd }};color:{{ p.tNumC }};font:900 {{ tNumF }}px/1 'Zain';font-variant-numeric:tabular-nums;text-decoration:{{ p.deco }};text-decoration-thickness:2px">{{ p.num }}</span>
+                      <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ p.tIn }}px;padding:0 8px">
+                        <div style="display:flex;align-items:center;gap:{{ p.tGap }}px">
+                          <span style="position:relative;flex-shrink:0;width:{{ p.tAv }}px;height:{{ p.tAv }}px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:800 {{ p.tAvF }}px 'Zain';color:#fff;background:{{ p.av }};box-shadow:0 0 0 3px {{ p.tRing }};filter:{{ p.fl }}">{{ p.ini }}<sc-if value="{{ p.img }}" hint-placeholder-val="{{ false }}"><img src="{{ p.img }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if></span>
+                          <span style="flex-shrink:0;width:{{ p.tNum }}px;height:{{ p.tNum }}px;border-radius:50%;display:grid;place-items:center;background:{{ p.tNumBg }};border:1.5px solid {{ p.tNumBd }};color:{{ p.tNumC }};font:900 {{ p.tNumF }}px/1 'Zain';font-variant-numeric:tabular-nums;text-decoration:{{ p.deco }};text-decoration-thickness:2px">{{ p.num }}</span>
                         </div>
-                        <span style="max-width:100%;font:800 {{ nameF }}px/1.15 'Zain';color:{{ p.nC }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:{{ p.deco }}">{{ p.name }}</span>
+                        <span style="max-width:100%;font:800 {{ p.tName }}px/1.15 'Zain';color:{{ p.nC }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:{{ p.deco }}">{{ p.name }}</span>
                       </div>
                     </sc-if>
                     <sc-if value="{{ p.isHolder }}" hint-placeholder-val="{{ false }}">
@@ -529,18 +529,20 @@ class Component extends DCLogic {
     const parts=TEAM_MODE?[0,1].map(t=>all.filter(p=>p.team===t).sort((a,b)=>a.tnum-b.tnum)):[all], GW=TEAM_MODE?(GWall-groupGap)/2:GWall;
     const fit=(n,W)=>{ n=Math.max(1,n); let cols=1, best=1e9; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=(W-(c-1)*gridGap)/c, hh=(GH-(r-1)*gridGap)/r, sc=Math.abs(Math.log(w/hh/AR))+1.5*((c*r-n)/c); if(sc<best){ best=sc; cols=c; } }
       const rows=Math.ceil(n/cols), w=(W-(cols-1)*gridGap)/cols, hh=(GH-(rows-1)*gridGap)/rows; return {cols,rows,w,hh,u:Math.min(hh,w/1.15,360),colT:`repeat(${cols},minmax(0,1fr))`,rowT:`repeat(${rows},minmax(0,1fr))`}; };
-    // وضع الفريقين: الكروت تملأ مربع الفريق بأكبر مقاس ممكن (العرض على شكل 1.45 ثم الطول يعبّي الباقي)،
-    // والمقاس واحد للفريقين (محسوب على الفريق الأكبر عددًا).
-    const teamFits=()=>{ const PW=GW-31, PH=GH-31, n=Math.max(1,...parts.map(l=>l.length)); let bw=0, bc=1;
-      for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=Math.min((PW-(c-1)*gridGap)/c, ((PH-(r-1)*gridGap)/r)*AR); if(w>bw+.5){ bw=w; bc=c; } }
-      // الطول يتمدد شوي عشان الصفوف تعبّي المربع للآخر، بس الكرت ما يصير أطول من عرضه/1.15
-      const R=Math.ceil(n/bc), cw=Math.floor(bw), ch=Math.floor(Math.min((PH-(R-1)*gridGap)/R, bw/1.15));
-      return parts.map(l=>{ const k=Math.max(1,l.length), cols=Math.min(bc,k), rows=Math.ceil(k/cols);
-        return {cols,rows,u:Math.min(ch,cw/1.15,360),colT:`repeat(${cols},${cw}px)`,rowT:`repeat(${rows},${ch}px)`}; }); };
+    // وضع الفريقين: كل فريق كروته تملأ مربعه بأكبر مقاس ممكن (العرض على شكل 1.45 ثم الطول يعبّي الباقي، والكرت ما يصير أطول من عرضه/1.15).
+    // الكروت مرنة: الفريق الأقل عددًا تكبر كروته، بس لحد 1.4× مقاس كروت الفريق الأكبر عشان ما يصير الفرق كبير.
+    // PH: ارتفاع شبكة الفريق الفعلي = قسم اللاعبين 632 − (حشوة المربع 28 + حدوده 3 + رأس الفريق 26 + فراغ 10 − تقريب 1)
+    const teamFits=()=>{ const PW=GW-31, PH=566;
+      const best=n=>{ n=Math.max(1,n); let bw=0; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), w=Math.min((PW-(c-1)*gridGap)/c, ((PH-(r-1)*gridGap)/r)*AR); if(w>bw+.5) bw=w; } return bw; };
+      const cap=best(Math.max(1,...parts.map(l=>l.length)))*1.4;
+      return parts.map(l=>{ const k=Math.max(1,l.length), w=Math.min(best(k),cap), cols=Math.max(1,Math.min(k,Math.floor((PW+gridGap)/(w+gridGap)))), rows=Math.ceil(k/cols);
+        const cw=Math.floor(w), ch=Math.floor(Math.min((PH-(rows-1)*gridGap)/rows, w/1.15)), u=Math.min(ch,cw/1.15,360);
+        return {cols,rows,u,colT:`repeat(${cols},${cw}px)`,rowT:`repeat(${rows},${ch}px)`}; }); };
     const fits=TEAM_MODE?teamFits():[fit(NT,GW)], u=Math.min(...fits.map(z=>z.u)), headH=Math.round(u*.34), avS=Math.round(u*.36), maxId=Math.max(0,...all.map(dn)), pad=maxId>=10?2:1;
     const mk=p=>{ const isH=S.holder===p.id&&(live||S.phase==='boom')&&!p.out, out=p.out;
       const tc=TEAM_MODE?TEAMS[p.team]:null;
-      return {...p,std:!TEAM_MODE,tm:TEAM_MODE,ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
+      const tu=TEAM_MODE?fits[p.team].u:u, R=Math.round;
+      return {...p,std:!TEAM_MODE,tm:TEAM_MODE,tAv:R(tu*.44),tAvF:R(tu*.2),tNum:R(tu*.34),tNumF:R(tu*.17),tGap:R(tu*.06),tName:R(Math.min(34,Math.max(12,tu*.15))),tIn:R(tu*.05),cR:R(Math.min(22,tu*.14)),ini:ini(p.name),av:avOf(p),num:String(dn(p)).padStart(pad,'0'),isHolder:isH&&live,
         bg:out?'rgba(22,19,30,.9)':isH?'linear-gradient(180deg, rgb(62,44,92), rgb(30,22,38))':TEAM_MODE?'linear-gradient(180deg, rgb(34,28,48), rgb(22,19,31))':'linear-gradient(180deg, rgb(38,30,60), rgb(20,17,30))',
         bw:isH?2.5:TEAM_MODE?1.5:2, bd:out?'rgba(255,255,255,.08)':isH?'rgba(217,138,138,.75)':TEAM_MODE?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)',
         tRing:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c:'#fff', tNumBg:out?'rgba(255,255,255,.04)':isH?'#e9e4f2':tc?tc.c+'2e':'transparent', tNumBd:out?'rgba(255,255,255,.08)':isH?'#e9e4f2':tc?tc.c+'99':'transparent', tNumC:out?'#57525f':isH?'#4a3680':'#f1edf8',
