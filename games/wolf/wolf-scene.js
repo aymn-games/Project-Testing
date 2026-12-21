@@ -19,7 +19,9 @@ const MOOD = {
 };
 
 // ---------------------------------------------------------------- جودة الرسومات
-// 0 ضعيفة جداً، 1 ضعيفة، 2 متوازنة، 3 قوية. «تلقائي» يخمّن من الجهاز، وينزل درجة لو الإطارات ما لحقت (ما يطلع أبداً).
+// 0 ضعيفة جداً، 1 ضعيفة، 2 متوازنة، 3 قوية. «تلقائي» يخمّن من الجهاز.
+// ذكية بكل الدرجات (حتى لو المذيع اختار درجة): لو صار تعليق أو تقطيع تنزل الدقة أول، وبعدها درجة كاملة.
+// ولو مشت سلسة فترة ترجع خطوة خطوة، بس ما تتعدّى الدرجة اللي اختارها المذيع (perf تحت).
 // «ضعيفة جداً» للأجهزة اللي ما تتحمّل: دقة أقل، بدون فرو ولا ظلال، شجر وعشب أقل بكثير، و30 إطار بالثانية بس.
 export const GFX = ['ضعيفة جداً', 'ضعيفة', 'متوازنة', 'قوية'];
 export function guessGfx() {
@@ -32,14 +34,14 @@ export function guessGfx() {
     return 3;
 }
 const TIER = [ // دقة البكسل، الظلال، فرو الذيب (0 بدون، 1 نص، 2 كامل)، كثافة الشجر والعشب (0 عادي، 1 أقل، 2 أقل بكثير)، حد الإطارات
-    { pr: .75, shadow: 0, fur: 0, lo: 2, fps: 30 },
-    { pr: 1, shadow: 0, fur: 1, lo: 1 },
-    { pr: 1.25, shadow: 1024, fur: 1, lo: 0 },
-    { pr: 1.75, shadow: 2048, fur: 2, lo: 0 }];
+    { pr: .6, shadow: 0, fur: 0, lo: 2, fps: 30 },
+    { pr: .85, shadow: 0, fur: 0, lo: 2 },
+    { pr: 1, shadow: 512, fur: 1, lo: 1 },
+    { pr: 1.35, shadow: 1024, fur: 2, lo: 0 }];
 
 export async function createStage(host, opt = {}) {
-    let auto = opt.gfx == null || opt.gfx === 'auto', tier = auto ? guessGfx() : +opt.gfx;
-    const r = new T.WebGLRenderer({ antialias: tier > 1, powerPreference: 'high-performance' });
+    let auto = opt.gfx == null || opt.gfx === 'auto', tier = auto ? guessGfx() : clamp(+opt.gfx || 0, 0, 3), top = tier; // top: أعلى درجة ترجع لها (اختيار المذيع أو تخمين الجهاز)
+    const r = new T.WebGLRenderer({ antialias: tier > 2, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.autoClear = false;
     host.appendChild(r.domElement);
     const scene = new T.Scene(); scene.fog = new T.Fog('#16244a', 20, 80);
@@ -176,10 +178,10 @@ export async function createStage(host, opt = {}) {
     }
     const _c = new T.Color(), _v2 = new V3();
 
-    let W = 1, H = 1; const q = { drop: 0, n: 0, sum: 0, wait: 0 }; // drop: تخفيف إضافي للدقة تحت «ضعيفة»
+    let W = 1, H = 1; const q = { drop: 0, n: 0, sum: 0, hitch: 0, wait: 2, good: 0 }; // drop: تخفيف إضافي للدقة داخل الدرجة
     const fit = () => { W = host.clientWidth || 1; H = host.clientHeight || 1; r.setPixelRatio(Math.min(devicePixelRatio, TIER[tier].pr) * [1, .85, .7][q.drop]); r.setSize(W, H, false); }; const ro = new ResizeObserver(fit); ro.observe(host);
     function setQuality(v) {
-        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 3); q.drop = q.n = q.sum = 0; q.wait = 60; apply(t);
+        auto = v == null || v === 'auto'; const t = auto ? guessGfx() : clamp(+v || 0, 0, 3); top = t; q.drop = q.n = q.sum = q.hitch = q.good = 0; q.wait = 2; apply(t);
     }
     function apply(t) {
         const o = TIER[tier = t], sh = o.shadow > 0, ty = t === 3 ? T.PCFSoftShadowMap : T.PCFShadowMap;
@@ -205,9 +207,17 @@ export async function createStage(host, opt = {}) {
         S.ratioNow += (S.ratio - S.ratioNow) * (1 - Math.exp(-real * 7));
         if (S.mode === 'split') { const x = Math.round(W * S.ratioNow); draw('ext', 0, x); draw('int', x, W - x); if (S.onSplit) S.onSplit(x); } else draw(S.mode, 0, W);
     }
-    function perf(raw) { // بالتلقائي بس: لو المتوسط أبطأ من ~34 إطار بالثانية ننزل درجة
-        if (!auto || raw > .2 || q.wait-- > 0) return; q.sum += raw; if (++q.n < 90) return; // إطارات الصفحة المخفية ما تنحسب
-        if (q.sum / q.n > .029) { if (tier > 0) apply(tier - 1); else if (q.drop < 2) { q.drop++; fit(); } q.wait = 30; } q.n = q.sum = 0;
+    /** الرسومات الذكية (بكل الدرجات): كل ثانية ونص نشوف متوسط الإطارات والتقطيعات (إطار أطول من 70ms).
+     *  بطيء (أقل من ~34 إطار بالثانية، أو أقل من حد الدرجة) أو 3 تقطيعات ← نخفّف خطوة: الدقة أول، وبعدها درجة كاملة.
+     *  سلسة (~55 إطار وأكثر بدون تقطيع) 20 ثانية ← نرجع خطوة، بس ما نتعدّى «top». */
+    function perf(raw) {
+        if (raw > .5) return; if (q.wait > 0) { q.wait -= raw; return; } // إطارات الصفحة المخفية والتحميل ما تنحسب، وبعد كل تغيير نستنى ثانيتين
+        q.sum += raw; if (raw > .07) q.hitch++; q.n++; if (q.sum < 1.5) return;
+        const avg = q.sum / q.n, cap = TIER[tier].fps, slow = avg > (cap ? 1.25 / cap : .029) || q.hitch >= 3, smooth = avg < (cap ? 1.08 / cap : .0185) && !q.hitch;
+        if (slow) { q.good = 0; if (q.drop < 2) { q.drop++; fit(); } else if (tier > 0) { q.drop = 0; apply(tier - 1); } q.wait = 2; }
+        else if (smooth && (q.drop || tier < top) && (q.good += q.sum) > 20) { q.good = 0; if (q.drop) { q.drop--; fit(); } else { q.drop = 2; apply(tier + 1); } q.wait = 2; }
+        else if (!smooth) q.good = 0;
+        q.n = q.sum = q.hitch = 0;
     }
     function momTick(dt) {
         mom.update(dt); const f = KID[S.momPose]; if (f) { const P = newPose(); f(P, S.t); applyPose(mom, P, 1); }
@@ -219,6 +229,6 @@ export async function createStage(host, opt = {}) {
 
     /** كل جولة: لبس الأم وشكلها ولبس الذيب يتغيّرون (الجولة 1 = الشكل الأصلي) */
     function restyle(round) { const i = Math.max(0, round - 1); if (mom.lookI !== i % MOM_LOOKS.length) dressMom(i); wolf.setOutfit(i); }
-    return { S, wolf, mom, restyle, kids, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, auto, name: GFX[tier] }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
+    return { S, wolf, mom, restyle, kids, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, top, auto, name: GFX[tier], lowered: tier < top || q.drop > 0 }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
         view(m, ratio) { if (m !== S.mode && m === 'split') S.ratioNow = ratio ?? .5; S.mode = m; if (ratio != null) S.ratio = ratio; host.dataset.view = m; } };
 }

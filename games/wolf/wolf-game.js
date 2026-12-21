@@ -414,7 +414,7 @@ const SETS = [
         { k: 'boost', type: 'tog', l: '⚡ انطلاقة الذيب', d: 'زر يطلع للمذيع وقت المطاردة: يضغطه (أو زر المسافة) والذيب يصير أسرع بالضعف 3 ثواني، فيلحق اللاعب السريع اللي قدامه' },
         { k: 'boosts', type: 'num', l: 'عدد الانطلاقات', d: 'كم مرة يقدر المذيع يستخدم الانطلاقة بالمباراة كلها (من 3 لـ10)', min: 3, max: 10 }] },
     { t: 'الرسومات', full: true, rows: [
-        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — الضعيفة جداً للأجهزة اللي ما تتحمّل` : 'الضعيفة للجوالات، والضعيفة جداً للأجهزة اللي ما تتحمّل',
+        { k: 'gfx', type: 'seg', l: 'جودة الرسومات', d: () => (ST && ST.quality.lowered ? `خففناها الحين لـ«${ST.quality.name}» عشان التقطيع — ` : ST && CFG.gfx === 'auto' ? `جهازك: ${ST.quality.name} — ` : '') + 'ذكية: لو صار تعليق أو تقطيع تخفّ لحالها، وترجع لما تمشي سلسة',
             opts: [['auto', 'تلقائي'], [0, 'ضعيفة جداً'], [1, 'ضعيفة'], [2, 'متوازنة'], [3, 'قوية']], set: v => ST && ST.setQuality(v) }] }];
 const ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)'; // ألوان المنصة (روليت الإقصاء)
 const segStyle = (b, on) => { b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; };
