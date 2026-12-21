@@ -10,6 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap" rel="stylesheet">
 <!-- نموذج تجربة: لاعبين وهميين، بدون ربط بث ولا طريقة دخول. المنطق بـ wolf-game.js -->
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<script src="../../js/agp-settings-theme.js"></script>
 <link rel="stylesheet" href="wolf.css">
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -23,32 +25,67 @@
 
 <div id="load">الذيب جاي في الطريق…</div>
 
-<!-- شاشة الإعدادات (بتنسيق روليت الإقصاء: كروت زجاجية، العنوان يمين والتحكم يسار) -->
-<main id="menu" class="scr">
-    <header class="top"><button type="button" class="exit" data-exit>خروج</button><span class="brand">أنا الذيب <em>باكلكم</em></span><span></span></header>
-    <div class="wrap">
-        <div class="head"><h1>أنا الذيب <em>باكلكم</em></h1><span class="live" id="live"><i></i><b>البث غير متصل</b></span></div>
-        <div class="scroll"><div id="sets" class="sets"></div></div>
-        <div class="foot"><button type="button" class="go" id="toLobby">الدخول للوبي</button></div>
+<!-- شاشة الإعدادات: نفس تنسيق وألوان روليت الإقصاء (css/agp-settings-screen.css) -->
+<div id="menu" dir="rtl" class="agps wolf-scr">
+  <div class="agps-fx" aria-hidden="true"></div>
+  <header class="agps-head">
+    <div class="agps-head-start">
+      <button type="button" class="agps-hbtn agps-exit" data-exit aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button>
+      <h1 class="agps-title">أنا الذيب باكلكم</h1>
     </div>
-</main>
+    <div class="agps-logo"><img src="../../logo.png" alt=""></div>
+    <div class="agps-head-end">
+      <span class="agps-live" id="live" style="background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.28);color:#f87171"><span class="agps-live-dot" style="background:#f87171"></span><span class="agps-live-txt">غير متصل بالبث</span></span>
+      <a class="agps-golive" id="golive" href="../../games.html"><span class="agps-long">ابدأ البث ونتصل تلقائياً</span><span class="agps-short">ابدأ البث</span></a>
+      <button type="button" class="agps-hbtn agps-theme" data-agps-theme-toggle aria-label="الوضع الفاتح والغامق" title="الوضع الفاتح والغامق"><svg class="agps-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="agps-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+    </div>
+  </header>
+  <main class="agps-main">
+    <div class="agps-page">
+      <div class="agps-body"><div class="agps-grid" id="sets"></div></div>
+      <div class="agps-actions"><button type="button" class="agps-start" id="toLobby">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
+    </div>
+  </main>
+</div>
 
-<!-- شاشة اللوبي: اللاعبين يدخلون بكلمة الدخول من الشات -->
-<main id="lobby" class="scr">
-    <header class="top"><button type="button" class="exit" data-back>رجوع للإعدادات</button><span class="brand">أنا الذيب <em>باكلكم</em></span><span></span></header>
-    <div class="wrap">
-        <div class="head"><small>أنا الذيب باكلكم</small><h1>لوبي الدخول</h1></div>
-        <section class="lob">
-            <div class="lh">
-                <div class="lt"><span class="dot"></span><b>اللاعبين</b><span class="cnt"><b id="lCount">0</b> / <span id="lMax">24</span> لاعب</span></div>
-                <div class="kw"><small>كلمة الدخول · اكتبها في الشات</small><strong id="lKey">ذيب</strong></div>
-            </div>
-            <div class="lp scroll"><div class="empty" id="lEmpty">بانتظار انضمام اللاعبين…</div><div id="lList" class="plist"></div></div>
-            <div class="lf"><button type="button" class="ghost" id="addBots">+ لاعبين تجريبيين</button><button type="button" class="ghost" id="clearLobby">تفريغ اللوبي</button></div>
-        </section>
-        <div class="foot"><button type="button" class="go" id="start">ابدأ اللعبة</button></div>
+<!-- اللوبي: نفس لوبي روليت الإقصاء (درجة ثابتة، بدون زر الوضع) -->
+<div id="lobby" dir="rtl" class="agps wolf-scr">
+  <div class="agps-fx" aria-hidden="true"></div>
+  <header class="agps-head">
+    <div class="agps-head-start">
+      <button type="button" class="agps-hbtn agps-exit" data-back aria-label="رجوع للإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button>
     </div>
-</main>
+    <div class="agps-logo"><img src="../../logo.png" alt=""></div>
+    <div class="agps-head-end"></div>
+  </header>
+  <main class="agps-main">
+    <div class="agps-page" style="max-width:1560px">
+      <div class="agps-body" style="display:flex;flex-direction:column;padding-top:clamp(14px,2.2vh,24px)">
+        <div class="agps-grid" style="flex:1;align-items:stretch">
+          <section class="agps-card lob-card">
+            <span class="lob-halo"></span>
+            <div class="agps-card-head">
+              <span class="agps-card-ico" data-t="الدخول" aria-hidden="true"></span><h1 class="agps-card-title lob-title">أنا الذيب باكلكم</h1>
+              <span class="lob-count"><b id="lCount">0</b><span>/ <span id="lMax">24</span> لاعب</span></span>
+            </div>
+            <div class="agps-row">
+              <div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span></div></div>
+              <span class="lob-kw" id="lKey">ذيب</span>
+            </div>
+            <div class="lob-players">
+              <div class="lob-empty" id="lEmpty">بانتظار انضمام اللاعبين…</div>
+              <div class="lob-grid" id="lList"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="agps-actions" style="margin-top:0;padding-top:clamp(10px,1.6vh,16px)">
+        <button type="button" class="agps-ghost" id="addBots">+ لاعبين تجريبيين</button>
+        <button type="button" class="agps-start" id="start">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      </div>
+    </div>
+  </main>
+</div>
 
 <header id="hud">
     <div class="stat"><small>الجولة</small><b id="round">1</b></div><div class="stat"><small>باقي</small><b id="alive">12</b></div>
@@ -87,6 +124,7 @@
 <script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
 <script src="../../js/agp-auto-connect.js"></script>
+<script src="../../js/agp-player-card.js"></script>
 <script src="../mafia/mafia-looks.js"></script>
 <script type="module" src="wolf-game.js"></script>
 </body>

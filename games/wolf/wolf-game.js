@@ -247,57 +247,109 @@ async function play(from = 'pick') {
         }
     } catch (e) { if (!(e instanceof Stop)) { console.error(e); throw e; } }
 }
-function menu() { run++; A.stopAll(); document.body.classList.remove('playing'); resetSet(); ui.phase('menu'); $('#big').className = 'big'; ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.wolf.st.look = 0; ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 })); }
+function menu() { try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) { } run++; A.stopAll(); document.body.classList.remove('playing'); resetSet(); ui.phase('menu'); $('#big').className = 'big'; ST.view('ext'); wolfAt(.2, R + 3.1, .5, 'idle'); S.focus.set(0, 0, R); ST.wolf.st.look = 0; ST.cut('ext', t => ({ p: [3.4 + Math.sin(t * .15) * .5, 1.2, R + 8.2], l: [-2, 2.35, R - 2], f: 42 })); }
 
-// ================================================================ شاشة الإعدادات (بتنسيق روليت الإقصاء)
+// ================================================================ شاشة الإعدادات (نفس قالب روليت الإقصاء: css/agp-settings-screen.css)
 const SETS = [
-    { t: 'اللعبة', rows: [
-        { k: 'pick', type: 'pill', l: 'وقت اختيار اللون', d: 'كم ثانية يختارون لونهم ويتخبّون', opts: [[10, '10 ث'], [15, '15 ث'], [25, '25 ث']] },
-        { k: 'level', type: 'pill', l: 'سرعة الذيب', d: 'بالمطاردة: كل ما زادت صعب الهروب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
     { t: 'الدخول', rows: [
-        { k: 'keyword', type: 'text', l: 'كلمة الدخول', d: 'يكتبها المشاهد بالشات عشان يدخل' },
-        { k: 'max', type: 'step', l: 'الحد الأقصى للاعبين', d: 'من 4 إلى 24 لاعب', min: 4, max: 24 }] },
-    { t: 'التجربة', rows: [
-        { k: 'me', type: 'tog', l: 'ألعب معهم', d: 'تضيف لاعب «أنت» تختار لونه بالأرقام' },
-        { k: 'demo', type: 'tog', l: 'أول جولة استعراض', d: 'لون رقم 5 يبقى فاضي، عشان تجرّب «نط من الدريشة»' }] }];
+        { k: 'keyword', type: 'text', l: 'كلمة الدخول', ph: 'اكتب كلمة الدخول' },
+        { k: 'max', type: 'num', l: 'الحد الأقصى للاعبين', min: 4, max: 24 }] },
+    { t: 'المباراة', rows: [
+        { k: 'pick', type: 'seg', l: 'وقت اختيار اللون (ثانية)', opts: [[10, '10'], [15, '15'], [25, '25']] },
+        { k: 'level', type: 'seg', l: 'سرعة الذيب', opts: [[0, 'هادي'], [1, 'سريع'], [2, 'مسعور']] }] },
+    { t: 'التجربة', full: true, rows: [
+        { k: 'me', type: 'tog', l: 'ألعب معهم', d: 'تضيف لاعب «أنت» تختار لونه بالأرقام وتكبّس بالمسافة', dot: '#34d399' },
+        { k: 'demo', type: 'tog', l: 'أول جولة استعراض', d: 'لون رقم 5 يبقى فاضي، عشان تجرّب «نط من الدريشة»', dot: '#60a5fa' }] }];
+const ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)'; // ألوان المنصة (روليت الإقصاء)
+const segStyle = (b, on) => { b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; };
+const swStyle = (b, on) => { b.setAttribute('aria-checked', on); b.style.justifyContent = on ? 'flex-start' : 'flex-end'; b.style.background = on ? ACC : 'rgba(255,255,255,.12)'; };
 function renderSets() {
     const box = $('#sets'); box.innerHTML = '';
     SETS.forEach((sec, si) => {
-        const S2 = el('section', 'sec', `<h2><span>${si + 1}</span>${sec.t}</h2>`); S2.style.animationDelay = si * .07 + 's';
+        const C = el('section', 'agps-card', `<div class="agps-card-head"><span class="agps-card-ico" data-t="${sec.t}" aria-hidden="true"></span><span class="agps-card-title">${sec.t}</span></div>`);
+        C.style.animationDelay = (si * .08).toFixed(2) + 's'; if (sec.full) C.style.gridColumn = '1 / -1';
         sec.rows.forEach(r => {
-            const row = el('div', 'srow', `<div class="sl"><b>${r.l}</b>${r.d ? `<small>${r.d}</small>` : ''}</div>`); let c;
-            if (r.type === 'pill') { c = el('div', 'pill'); r.opts.forEach(([v, n]) => { const b = el('button', CFG[r.k] === v ? 'on' : '', n); b.type = 'button'; b.onclick = () => { CFG[r.k] = v; save(); c.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; c.append(b); }); }
-            else if (r.type === 'step') { c = el('div', 'stp', `<button type="button" aria-label="زيادة">+</button><output>${CFG[r.k]}</output><button type="button" aria-label="نقص">−</button>`); const [up, , dn] = c.children; const set = v => { CFG[r.k] = clamp(v, r.min, r.max); c.querySelector('output').textContent = CFG[r.k]; save(); lobbyUI(); }; up.onclick = () => set(CFG[r.k] + 1); dn.onclick = () => set(CFG[r.k] - 1); }
-            else if (r.type === 'tog') { c = el('button', 'sw'); c.type = 'button'; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', r.l); c.setAttribute('aria-checked', !!CFG[r.k]); c.onclick = () => { CFG[r.k] = !CFG[r.k]; c.setAttribute('aria-checked', CFG[r.k]); save(); }; }
-            else { c = el('input', 'txt'); c.value = CFG[r.k]; c.maxLength = 16; c.oninput = () => { CFG[r.k] = c.value.trim() || 'ذيب'; save(); lobbyUI(); }; }
-            row.prepend(c); S2.append(row);
+            const row = el('div', 'agps-row', `<div class="agps-label">${r.dot ? `<span class="agps-dot" style="background:${r.dot};box-shadow:0 0 8px ${r.dot}"></span>` : ''}<div class="agps-label-text"><span class="agps-name">${r.l}</span>${r.d ? `<span class="agps-hint">${r.d}</span>` : ''}</div></div>`); let c;
+            if (r.type === 'seg') { c = el('div', 'agps-seg'); r.opts.forEach(([v, n]) => { const b = el('button', 'agps-seg-btn', n); b.type = 'button'; segStyle(b, CFG[r.k] === v); b.onclick = () => { CFG[r.k] = v; save(); c.querySelectorAll('button').forEach(x => segStyle(x, x === b)); }; c.append(b); }); }
+            else if (r.type === 'num') {
+                c = el('div', 'agps-stepper', `<button type="button" class="agps-step" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" aria-label="${r.l}"><button type="button" class="agps-step" aria-label="زيادة">+</button>`);
+                const [dn, inp, up] = c.children, set = v => { CFG[r.k] = clamp(Math.round(+v || r.min), r.min, r.max); inp.value = CFG[r.k]; save(); lobbyUI(); };
+                inp.value = CFG[r.k]; dn.onclick = () => set(CFG[r.k] - 1); up.onclick = () => set(CFG[r.k] + 1); inp.onchange = () => set(String(inp.value).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660));
+            }
+            else if (r.type === 'tog') { c = el('button', 'agps-switch', '<span class="agps-knob"></span>'); c.type = 'button'; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', r.l); swStyle(c, !!CFG[r.k]); c.onclick = () => { CFG[r.k] = !CFG[r.k]; swStyle(c, CFG[r.k]); save(); lobbyUI(); }; }
+            else { c = el('input', 'agps-input'); c.value = CFG[r.k]; c.placeholder = r.ph || ''; c.maxLength = 16; c.oninput = () => { CFG[r.k] = c.value.trim() || 'ذيب'; save(); lobbyUI(); }; }
+            row.append(c); C.append(row);
         });
-        box.append(S2);
+        box.append(C);
     });
 }
-
-// ================================================================ اللوبي
-/** يدخل لاعب للوبي (من الشات أو التجربة). يرجع false لو مكرر أو اللوبي ممتلئ */
-function join(id, name, look) { if (!id || lobby.some(p => p.id === id) || lobby.length >= CFG.max) return false; lobby.push({ id, name: String(name || id).slice(0, 24), look: look || null }); lobbyUI(true); return true; }
-function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
-function lobbyUI(added) {
-    $('#lKey').textContent = CFG.keyword; $('#lMax').textContent = CFG.max; $('#lCount').textContent = lobby.length;
-    $('.lob').classList.toggle('has', lobby.length > 0); const n = lobby.length + (CFG.me ? 1 : 0);
-    $('#start').disabled = n < 2; $('#start').textContent = n < 2 ? 'يحتاج لاعبين على الأقل' : 'ابدأ اللعبة';
-    const L = $('#lList'), have = new Set([...L.children].map(x => x.dataset.id));
-    [...L.children].forEach(x => { if (!lobby.some(p => p.id === x.dataset.id)) x.remove(); });
-    lobby.forEach(p => { if (have.has(p.id)) return; const d = el('div', 'pl', `<span class="av">${esc([...p.name][0] || '؟')}</span><span class="nm">${esc(p.name)}</span><button type="button" aria-label="طرد ${esc(p.name)}">×</button>`); d.dataset.id = p.id; d.querySelector('button').onclick = () => kick(p.id); L.append(d); });
+/** خلفية الشاشتين: توهجات بنفسجية ونجوم ومربعات — نفس buildFx بروليت الإقصاء */
+function buildFx() {
+    const r = (a, b) => a + Math.random() * (b - a); let h = '';
+    [['top:-20%;right:-10%;width:900px;height:900px', '.22', '124,58,237'], ['top:30%;left:-15%;width:800px;height:800px', '.12', '139,92,246'], ['bottom:-30%;left:35%;width:1000px;height:700px', '.1', '168,85,247']]
+        .forEach(([p, o, c]) => { h += `<i style="${p};background:radial-gradient(circle, rgba(${c},${o}), transparent 65%)"></i>`; });
+    for (let i = 0; i < 90; i++) { const z = i % 9 ? 1.5 : 3; h += `<b style="left:${r(0, 100)}%;top:${r(0, 100)}%;width:${z}px;height:${z}px;background:rgba(255,255,255,${r(.12, .35).toFixed(2)})"></b>`; }
+    [[88, 14, 14, 1], [73, 82, 18, 0], [16, 66, 10, 1], [42, 8, 12, 0]].forEach(([x, y, z, f]) => { h += `<s style="left:${x}%;top:${y}%;width:${z}px;height:${z}px;${f ? 'background:rgba(139,92,246,.45)' : 'border:1.5px solid rgba(139,92,246,.35)'}"></s>`; });
+    document.querySelectorAll('.agps-fx').forEach(f => { f.innerHTML = h; });
 }
-function toLobby() { ui.phase('lobby'); lobbyUI(); }
+
+// ================================================================ اللوبي (نفس لوبي روليت الإقصاء)
+const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: حجم ثابت بكل الشاشات
+const rowH = w => Math.max(64, Math.round(w * .29));
+const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
+/** يدخل لاعب للوبي (من الشات أو التجربة). يرجع false لو مكرر أو اللوبي ممتلئ */
+function join(id, name, extra) {
+    if (!id || lobby.some(p => p.id === id)) return false;
+    if (lobby.length >= CFG.max) { toast('اللوبي ممتلئ'); return false; }
+    const x = extra || {}; lobby.push({ id, name: String(name || id).slice(0, 24), look: x.look || null, avatar: x.avatar || null, frame: x.frame && x.frame.imageFilename ? x.frame : null }); lobbyUI(); return true;
+}
+function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
+let toastT = 0; function toast(t) { let e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 2200); }
+function perRow() { const vw = innerWidth, w = Math.min(vw, 1560) - 28 - 2 * Math.min(30, Math.max(18, vw * .024)) - 4, g = Math.min(40, Math.max(24, vw * .026)); return Math.max(1, Math.min(3, Math.floor((w + g) / (CARD_W + g)))); }
+function plainCard(p) {
+    const ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
+    const d = el('div', 'lob-plain', `<div class="lob-pill"><span class="lob-av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="lob-nm" dir="rtl">${esc(p.name)}</span></div><button type="button" class="lob-kick" aria-label="إقصاء ${esc(p.name)}" title="إقصاء">${KICK_SVG}</button>`);
+    d.dir = 'ltr'; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
+}
+/** بطاقة بإطار اللاعب (AGP.playerCard) — نفس ER.frameCard: لوح الاسم بنص الصف، ولسان الإقصاء ملتصق بنهاية الإطار */
+function framedCard(p, cell) {
+    const PC = window.AymanGamesPlatform && AymanGamesPlatform.playerCard; if (!PC) return plainCard(p);
+    const w = Math.floor(cell.clientWidth) || CARD_W, H = rowH(w);
+    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = H + 'px'; box.style.visibility = 'hidden';
+    box.innerHTML = '<div>' + PC.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar, frame: p.frame }, { showFrame: true, fullFrame: true, basePath: '../../', size: Math.max(20, Math.floor((w - TAB_W) / RATIO)) }) + '</div>';
+    const k = el('button', 'lob-kick', KICK_SVG); k.type = 'button'; k.title = 'إقصاء'; k.setAttribute('aria-label', 'إقصاء ' + p.name); k.onclick = () => kick(p.id); box.append(k); d.append(box);
+    requestAnimationFrame(() => {
+        const plates = box.querySelectorAll('[data-agp-pcard-name="1"]');
+        plates.forEach(pl => { const ph = pl.clientHeight; if (ph) { pl.style.fontSize = Math.max(9, Math.min(22, Math.round(ph * .65))) + 'px'; pl.style.lineHeight = '1.2'; } });
+        try { PC.fitAllNames(box); } catch (e) { }
+        const bb = box.getBoundingClientRect(), pl = plates[0];
+        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(); box.style.marginTop = Math.round(H / 2 - (rr.top - bb.top + rr.height / 2)) + 'px'; k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
+        else { k.style.left = Math.round(box.firstChild.getBoundingClientRect().right - bb.left) + 'px'; k.style.top = Math.round(H / 2 - TAB_H / 2) + 'px'; }
+        box.style.visibility = 'visible';
+    });
+    return d;
+}
+function lobbyUI() {
+    $('#lKey').textContent = CFG.keyword; $('#lMax').textContent = CFG.max; $('#lCount').textContent = lobby.length;
+    $('.lob-card').classList.toggle('has', lobby.length > 0); const n = lobby.length + (CFG.me ? 1 : 0);
+    $('#start').style.opacity = n < 2 ? .4 : 1;
+    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, min(${CARD_W}px, 100%))`;
+    if ($('body').dataset.phase !== 'lobby') return;
+    const have = new Map([...L.children].map(x => [x.dataset.id, x]));
+    have.forEach((x, id) => { if (!lobby.some(p => p.id === id)) x.remove(); });
+    lobby.forEach(p => { if (have.has(p.id)) return; const cell = el('div', 'lob-cell'); cell.dataset.id = p.id; L.append(cell); cell.append(p.frame ? framedCard(p, cell) : plainCard(p)); });
+}
+function relayoutLobby() { $('#lList').innerHTML = ''; lobbyUI(); }
+function toLobby() { document.documentElement.removeAttribute('data-agps-theme'); ui.phase('lobby'); relayoutLobby(); } // اللوبي درجته ثابتة دائماً
 
 // ================================================================ الأزرار
 function bindUI() {
-    renderSets(); lobbyUI();
+    buildFx(); renderSets(); lobbyUI();
     $('#toLobby').onclick = toLobby; document.querySelector('[data-back]').onclick = menu;
-    document.querySelector('[data-exit]').onclick = () => { if (history.length > 1) history.back(); else location.href = '../../games.html'; };
+    document.querySelector('[data-exit]').onclick = () => { location.href = '../../games.html'; };
     $('#addBots').onclick = () => { const free = shuffle(NAMES.filter(n => !lobby.some(p => p.name === n))); free.slice(0, 5).forEach(n => join('bot:' + n, n)); };
-    $('#clearLobby').onclick = () => { lobby = []; lobbyUI(); };
-    $('#start').onclick = () => play('pick'); document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
+    let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (phase === 'lobby') relayoutLobby(); }, 150); });
+    $('#start').onclick = () => { if (lobby.length + (CFG.me ? 1 : 0) < 2) return toast('يحتاج لاعبين على الأقل'); play('pick'); }; document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.blur(); play(b.dataset.go); }); $('#exit').onclick = menu; $('#again').onclick = () => play('pick');
     let mute = false; $('#mute').onclick = e => { mute = !mute; A.volume(mute ? 0 : 1); e.currentTarget.setAttribute('aria-pressed', mute); };
     const tap = () => { if (me() && chase && chase.live) { like(me().id, 1); const t = $('#tap'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } };
     $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
@@ -311,7 +363,8 @@ const norm = t => String(t == null ? '' : t).normalize('NFKC').trim().replace(/[
 function stream() {
     const AGP = window.AymanGamesPlatform, KEY = 'agp:agp-stream-connection'; if (!AGP || !AGP.events) return;
     let on = false, liveLikes = false, poll = 0;
-    const live = () => { let st = null; try { st = AGP.streamConnector && AGP.streamConnector.getStatus('tiktok'); } catch (e) { } const b = $('#live'); b.classList.toggle('on', st === 'connected'); b.querySelector('b').textContent = st === 'connected' ? 'متصل بالبث' : on ? 'جاري الاتصال…' : 'البث غير متصل'; };
+    const live = () => { let st = null; try { st = AGP.streamConnector && AGP.streamConnector.getStatus('tiktok'); } catch (e) { } const ok = st === 'connected', c = ok ? '#34d399' : on ? '#fbbf24' : '#f87171', b = $('#live'), t = ok ? 'متصل بالبث' : on ? 'جاري الاتصال…' : 'غير متصل بالبث';
+        b.style.cssText = `background:${ok ? 'rgba(52,211,153,.08)' : 'rgba(248,113,113,.06)'};border-color:${ok ? 'rgba(52,211,153,.3)' : 'rgba(248,113,113,.28)'};color:${c}`; b.title = t; b.querySelector('.agps-live-dot').style.background = c; b.querySelector('.agps-live-txt').textContent = t; $('#golive').hidden = ok; };
     const takeLike = p => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); };
     // احتياط: لو الخادم ما يرسل التكبيس لحظياً، نقرأ عدّاد المكبّسين كل ثانية (نفس شد الحبل وفورمولا)
     const startPoll = () => { if (poll || liveLikes) return; let base = null, busy = false; poll = setInterval(() => { const AU = window.AGPAuth; if (liveLikes) { clearInterval(poll); poll = 0; return; } if (busy || !AU || typeof AU.request !== 'function') return; busy = true;
@@ -320,7 +373,7 @@ function stream() {
     const connect = () => { let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (on || !saved || !saved.username || !AGP.streamConnector) return live(); on = true; startPoll(); try { AGP.streamConnector.connect('tiktok', { username: saved.username }); } catch (e) { console.warn('wolf: connect failed', e); } live(); };
     AGP.events.on('stream:commentReceived', p => {
         if (!p || !p.id || typeof p.text !== 'string') return; const t = norm(p.text);
-        if (phase === 'lobby' && t === norm(CFG.keyword)) join(p.id, p.name || p.id);                 // كلمة الدخول ← اللوبي
+        if (phase === 'lobby' && t === norm(CFG.keyword)) join(p.id, p.name || p.id, { avatar: p.avatarUrl, frame: p.frame });                 // كلمة الدخول ← اللوبي
         else if (phase === 'pick' && /^(10|[1-9])$/.test(t)) pick(p.id, +t);                           // رقم اللون ← يتخبّى
     });
     AGP.events.on('stream:likeReceived', p => { liveLikes = true; if (poll) { clearInterval(poll); poll = 0; } takeLike(p); }); // التكبيس ← يهرب من الذيب
