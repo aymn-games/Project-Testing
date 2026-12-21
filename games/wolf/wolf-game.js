@@ -95,12 +95,35 @@ async function scenePick(id) {
     }
     let last = -1; while (A.now() < t1) { const s = Math.ceil(t1 - A.now()); if (s !== last) { last = s; $('#clock').textContent = s; $('#clock').classList.toggle('hot', s <= 5); if (s <= 5) A.sfx('beep', { gain: .5 }); } $('#timebar').style.transform = `scaleX(${clamp((t1 - A.now()) / CFG.pick)})`; await wait(.08, id); if (alive().every(p => p.color != null) && t1 - A.now() > 2.4) break; }
     ui.phase('scene'); await wait(.9, id); const lazy = alive().filter(p => p.color == null);
-    if (lazy.length) {
-        A.loop('', 0); S.danger = 1; S.momMood = 'scared'; S.momPose = 'shield'; ST.cut('int', { p: [1.6, 1.35, 5.9], l: [1.75, 1.0, 1.4], f: 40 }); lazy.forEach(p => { kid(p).mode = 'shock'; kid(p).rig.mood('scared'); });
-        ui.big(`ما اختاروا لون!<small>${lazy.map(p => esc(p.name)).join('، ')}</small>`, 'bad', 2600); A.sfx('howl', { gain: .5, rate: 1.15 }); let t = 0; S.move = dt => { t += dt; ST.claw.material.opacity = clamp(t * .9) * .82; ST.claw.position.set(4.8 - t * 2.1, 2.5 - Math.sin(t * 1.6) * .5, -3.22); };
-        await wait(1.7, id); A.sfx('whoosh'); for (const p of lazy) { ST.poof(kid(p).g); A.sfx('poof', { gain: .7 }); S.shake = .12; kid(p).scaleTo = 0; kid(p).spin = 16; kill(p, 'ما اختار لون'); await wait(.22, id); } A.play('wolf_laugh', { gain: .9 }); await wait(1.5, id); S.move = null; S.danger = 0; ST.claw.material.opacity = 0;
-    }
+    if (lazy.length) await jumpOut(lazy, id); // اللي ما اختار لون: الأم تقوله «نط من الدريشة» ويطلع من اللعبة
     alive().forEach(p => { if (p.color != null) { ST.setColor(p.id, p.color); kid(p).g.visible = false; } });
+}
+/** اللي ما اختاروا لون يركضون للدريشة وينطّون منها برا البيت، ويطلعون من اللعبة */
+async function jumpOut(lazy, id) {
+    A.loop('', 0); S.momMood = 'scared'; S.momPose = 'shield'; ST.cut('int', { p: [1.6, 3.1, 3.4], l: [-1.8, 1.2, -2.6], f: 44 }); ST.glide('int', { p: [.9, 2.8, 2.1], l: [-2.5, 1.5, -3], f: 44 }, 3);
+    ui.big(`ما اختاروا لون!<small>${lazy.map(p => esc(p.name)).join('، ')}</small>`, 'bad', 2400); A.play('mom_window', { at: A.now() + .3 });
+    lazy.forEach(p => { kid(p).mode = 'shock'; kid(p).rig.mood('scared'); }); await wait(1.1, id);
+    const WX = -2.95, SILL = 1.45, IN_Z = -2.7, OUT_Z = -4.1, RUN = 3.6, AIR = .75; let w = 0;
+    const js = lazy.map((p, i) => { const k = kid(p); return { p, k, at: i * .3, x: WX + (lazy.length > 1 ? (i % 3 - 1) * .32 : 0), done: false }; });
+    A.sfx('whoosh', { gain: .9 }); A.sfx('door', { gain: .4, rate: 1.5 });
+    S.move = dt => {
+        w += dt; ST.int.win.open = clamp(w * 3.2); ST.int.win.wind = clamp(w * 2.6);
+        for (const j of js) {
+            if (j.done || w < j.at) continue; const k = j.k, g = k.g.position;
+            if (j.air == null) { // يركض للدريشة
+                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 4; k.fear = 1; k.tag.visible = true; }
+                const dx = j.x - g.x, dz = IN_Z - g.z, d = Math.hypot(dx, dz);
+                if (d < .08) { j.air = 0; j.y0 = g.y; A.sfx('whoosh', { gain: .6, rate: 1.3 }); } else { g.x += dx / d * Math.min(d, RUN * dt); g.z += dz / d * Math.min(d, RUN * dt); k.g.rotation.y = Math.atan2(dx, dz); }
+            } else { // ينط من فوق عتبة الدريشة ويطيح برا
+                j.air += dt; const u = clamp(j.air / AIR); k.g.rotation.y = Math.PI;
+                g.z = IN_Z + (OUT_Z - IN_Z) * u; g.y = u < .55 ? SILL * Math.sin(u / .55 * Math.PI / 2) + .25 * Math.sin(u / .55 * Math.PI) : SILL * (1 - (u - .55) / .45) ** 2;
+                if (u >= 1) { j.done = true; k.g.visible = false; k.g.position.y = 0; kill(j.p, 'نط من الدريشة'); A.sfx('drop', { gain: .6 }); }
+            }
+        }
+    };
+    const t0 = A.now(); while (js.some(j => !j.done) && A.now() - t0 < 9) await wait(.1, id);
+    js.forEach(j => { if (!j.done) { j.done = true; j.k.g.visible = false; j.k.g.position.y = 0; kill(j.p, 'نط من الدريشة'); } });
+    A.play('wolf_laugh', { gain: .7 }); await wait(.8, id); S.move = dt => { ST.int.win.open *= 1 - dt * 4; ST.int.win.wind *= 1 - dt * 4; }; await wait(.7, id); S.move = null; ST.int.win.open = ST.int.win.wind = 0; S.momPose = null; S.momMood = 'smile';
 }
 /** المذيع (الذيب) يختار اللون بنفسه من الشاشة أو برقمه من الكيبورد */
 function askWolf(id) {
