@@ -36,7 +36,7 @@ const ui = {
     noSub() { $('#sub').className = 'sub'; },
     board() {
         const g = $('#tiles'); g.innerHTML = '';
-        COLORS.forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong><div class="who"></div>`); b.style.setProperty('--c', c.hex); b.type = 'button'; if ([3, 7, 9].includes(i)) b.classList.add('light'); b.onclick = () => me() && pick(me().id, i + 1); g.appendChild(b); });
+        tileCols(g); COLORS.slice(0, nCol).forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong><div class="who"></div>`); b.style.setProperty('--c', c.hex); b.type = 'button'; if ([3, 7, 9].includes(i)) b.classList.add('light'); b.onclick = () => me() && pick(me().id, i + 1); g.appendChild(b); });
     },
     boardFill() { document.querySelectorAll('#tiles .tile').forEach((t, i) => { t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); /* ما نعرض مين اختار أي لون: المذيع هو الذيب */ $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
     race() {
@@ -59,7 +59,7 @@ const seedOf = id => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.
 function kill(p, why) { p.alive = false; lockEntry(); const o = $('#out'); o.prepend(el('div', 'gone', `<b>${esc(p.name)}</b><span>${why}</span>`)); while (o.children.length > 5) o.lastChild.remove(); ui.stats(); }
 /** اختيار لون (من الشات أو من اللوحة): يقدر يغيّره لين يخلص الوقت */
 function pick(id, n) {
-    const p = byId(id) || players.find(x => idKey(x.id) === idKey(id)), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || p.color === c) return false;
+    const p = byId(id) || players.find(x => idKey(x.id) === idKey(id)), c = n - 1; if (phase !== 'pick' || !p || !p.alive || !COLORS[c] || c >= nCol || p.color === c) return false;
     const k = kid(p); if (p.color == null && k) { ST.poof(k.g, ['#ffffff', '#8d97c4']); k.tag.visible = false; k.scaleTo = 0; k.spin = 10; }
     p.color = c; ui.chat(p, 'تخبّى ✓'); ui.boardFill(); A.sfx('tick', { gain: .8, rate: .8 + c * .05 }); return true;
 }
@@ -107,18 +107,22 @@ const FRONT = { x: 0, z: 4.62 };
 function wolfAt(x, z, ry, pose) { ST.wolf.root.position.set(x, 0, z); ST.wolf.root.rotation.y = ry; if (pose) ST.wolf.play(pose); }
 function wolfWalk(x0, z0, x1, z1, dur, pose = 'sneak') { ST.wolf.play(pose); let t = 0, st = 0; const ry = Math.atan2(x1 - x0, z1 - z0); S.move = dt => { t += dt; const u = Math.min(1, t / dur); wolfAt(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u, ry); S.focus.set(ST.wolf.root.position.x, 0, ST.wolf.root.position.z); if ((st += dt) > .56) { st = 0; A.sfx('step', { gain: .7 }); } if (u >= 1) S.move = null; }; }
 function momHome() { ST.int.group.add(ST.mom.root); ST.mom.root.position.set(-3.75, 0, .25); ST.mom.root.rotation.y = -.62; ST.mom.play(0); S.momPose = 'listen'; S.momMood = 'focus'; }
-function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach(c => { c.dropTo = c.litTo = 0; }); momHome(); ui.noSub(); }
+/** عدد الألوان بالجولة: أول جولتين كل الألوان (10)، وبعدها لو اللاعبين أقل من 10 تصير الألوان أكثر منهم بلون واحد. */
+let nCol = COLORS.length;
+const colorsFor = (rd, n) => rd <= 2 ? COLORS.length : Math.min(COLORS.length, n + 1);
+const tileCols = g => { g.style.setProperty('--n', nCol); g.style.setProperty('--nm', nCol <= 5 ? nCol : Math.ceil(nCol / 2)); };
+function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
-    flushLate(false); round++; players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    flushLate(false); round++; const was = nCol; nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
-    ui.phase('pick'); ui.big(`الجولة ${round}<small>اختر لونك وتخبّى!</small>`, '', 1500);
+    ui.phase('pick'); ui.big(`الجولة ${round}<small>${nCol < was ? `الألوان صارت ${nCol} — اختر من 1 لين ${nCol}` : 'اختر لونك وتخبّى!'}</small>`, '', nCol < was ? 2400 : 1500);
     const t1 = A.now() + CFG.pick; pickEnd = t1;
     for (const p of alive()) if (p.bot) { // لاعبين البث يختارون بأنفسهم من الشات
         if (Math.random() < (alive().length > 4 ? .07 : 0)) continue; // ينسى يختار
-        const c = Math.random() * 10 | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
+        const c = Math.random() * nCol | 0; setTimeout(() => id === run && pick(p.id, c + 1), (1 + Math.random() * (CFG.pick - 3)) * 1000);
     }
     let last = -1; while (A.now() < t1) { const s = Math.ceil(t1 - A.now()); if (s !== last) { last = s; $('#clock').textContent = s; $('#clock').classList.toggle('hot', s <= 5); if (s <= 5) A.sfx('beep', { gain: .5 }); } $('#timebar').style.transform = `scaleX(${clamp((t1 - A.now()) / CFG.pick)})`; await wait(.08, id); if (alive().every(p => p.color != null) && t1 - A.now() > 2.4) break; }
     pickEnd = 0; ui.phase('scene'); await wait(.9, id); const lazy = alive().filter(p => p.color == null);
@@ -155,7 +159,7 @@ async function jumpOut(lazy, id) {
 /** المذيع (الذيب) يختار اللون بنفسه من الشاشة أو برقمه من الكيبورد */
 function askWolf(id) {
     const box = $('#wolfpick'), g = $('#wpTiles'); let res = null; g.innerHTML = '';
-    COLORS.forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong>`); b.type = 'button'; b.style.setProperty('--c', c.hex); if ([3, 7, 9].includes(i)) b.classList.add('light'); b.disabled = !!ST.int.crayons[i].dropTo; b.onclick = () => { res = i; }; g.appendChild(b); });
+    tileCols(g); COLORS.slice(0, nCol).forEach((c, i) => { const b = el('button', 'tile', `<em>${i + 1}</em><strong>${c.n.replace('ال', '')}</strong>`); b.type = 'button'; b.style.setProperty('--c', c.hex); if ([3, 7, 9].includes(i)) b.classList.add('light'); b.disabled = !!ST.int.crayons[i].dropTo; b.onclick = () => { res = i; }; g.appendChild(b); });
     ui.noSub(); box.hidden = false; A.sfx('beep', { gain: .6 });
     return new Promise((ok, no) => { const f = () => { if (id !== run) { box.hidden = true; return no(new Stop()); } if (res != null) { box.hidden = true; return ok(res); } setTimeout(f, 50); }; f(); });
 }
@@ -192,7 +196,7 @@ async function sceneSong(id) {
         // «اممم»: وجه الذيب، وبعده النور يمر على الأقلام
         if (skip && !tries) { ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); } else {
         ST.view('ext'); W.play('think'); wolfAt(FRONT.x, FRONT.z, 1.9); W.st.look = -.25; ST.cut('ext', t => ({ p: [2.15, 1.95, 4.95], l: [0, 1.93, 4.5], f: 37 - t * 1.2 })); sing(tries ? 'wolf_ok' : 'wolf_hmm', T, tries ? 'bar_dm' : 'bar_f'); await until(T + BEAT * 2, id);
-        ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = 4.5 + Math.sin(u * 3.3 - 1.2) * 4.5; ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next(); }
+        ST.view('int'); S.momPose = 'shield'; S.momMood = 'scared'; ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); let u = 0; S.move = dt => { u += dt; S.scan = (nCol - 1) / 2 * (1 + Math.sin(u * 3.3 - 1.2)); ST.int.crayons.forEach((k, i) => k.litTo = Math.abs(i - S.scan) < .6 ? 1 : 0); }; await next(); }
         const c = await askWolf(id); T = A.now() + .08;
         sing('wolf_pick_' + COLORS[c].k, T, 'bar_am'); await until(T + BEAT * 1.9, id);
         S.move = null; S.scan = c; ST.int.crayons.forEach((k, i) => k.litTo = i === c ? 1 : 0); ST.glide('int', shots.crayon(c), 7); A.sfx('whoosh', { gain: .6 }); await next();
@@ -366,6 +370,7 @@ async function play(from = 'pick', opts = {}) {
     try {
         if (from === 'pick' || !players.length || alive().length < 2) makePlayers();
         if (opts.intro) await sceneIntro(id); // شرح اللعبة بعد اللوبي وقبل أول جولة
+        if (from === 'pick') nCol = COLORS.length; // مباراة جديدة: كل الألوان
         boostsLeft = BOOSTS; // انطلاقات الذيب تتصفّر مع كل مباراة
         if (from === 'pick') { matchAt = Date.now(); reported = false; } else matchAt = 0; // أزرار التجربة ما تنحسب
         if (from === 'win') { round = Math.max(1, round); return await sceneWin(me() && me().alive ? me() : alive()[0], id); }
