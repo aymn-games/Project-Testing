@@ -54,7 +54,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         royal:    { gold: 45, silver: 'silver', rose: 18 },
         princess: { pink: 328, purple: 282, sky: 200 },
         storm:    { white: null, blue: 215, purple: 270, red: 0 },
-        notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 }
+        notes:    { gold: 45, silver: 'silver', pink: 328, sky: 200 },
+        stars:    { sky: 200, purple: 272, pink: 328, silver: 'silver' }
     };
     var GLOW = {
         blue: '110,180,255', red: '255,95,95', green: '90,230,150', purple: '185,125,255', gold: '255,205,110', silver: '220,228,240',
@@ -103,6 +104,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
         notes: {
             tag: 'دخول النوتات', notes: true, dim: 'radial-gradient(ellipse at 50% 45%, rgba(22,8,44,.6), rgba(4,2,10,.95) 72%)',
+            layers: []
+        },
+        // النجوم: نجوم مضيئة ثلاثية الأبعاد تطلع من نقطة نور بالنص وتطير باتجاه الكاميرا.
+        // كلها مرسومة بالكود (starsFx) على لوحتين: ورا الاسم (البعيدة) وقدّامه (القريبة). بدون فيديو.
+        stars: {
+            tag: 'دخول النجوم', stars: true, dim: 'radial-gradient(ellipse at 50% 42%, rgba(8,14,32,.7), rgba(0,1,6,.97) 72%)',
             layers: []
         }
     };
@@ -219,6 +226,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-ent-flash{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;}',
             '.agp-ent-trail{position:absolute;inset:0;}',
             '.agp-ent-notecv{position:absolute;left:0;top:0;width:1280px;height:720px;}',
+            '.agp-ent-stcv{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none;}',
+            '.agp-ent-front .agp-ent-stcv{mix-blend-mode:screen;}',
             '.agp-ent-glow{position:absolute;inset:-10%;opacity:0;}',
             '.agp-ent-spark{position:absolute;left:0;top:0;width:1280px;height:720px;mix-blend-mode:screen;}',
             '.agp-ent-bfs{position:absolute;inset:0;}',
@@ -359,6 +368,121 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
     }
 
+    // ---------------------------------------------------------------- النجوم (مرسومة بالكود)
+    // كل نجمة لها مكان بالعمق z (8 بعيد ← 0.2 عند الكاميرا)، وتتحرك باتجاه الكاميرا فتكبر وتتسارع
+    // طبيعياً (مكانها بالشاشة = اتجاهها ÷ z). البعيدة ترتسم ورا الاسم والقريبة قدّامه.
+    var STARS_COUNT = { full: { big: 46, dust: 200, trail: 16, res: 1 }, lite: { big: 28, dust: 100, trail: 6, res: .6 }, min: { big: 12, dust: 40, trail: 1, res: .5 } };
+    var ST_CX = 640, ST_CY = 288, ST_F = 330;   // مركز الانطلاق (نص الاسم) وبُعد العدسة
+    function mixStr(a, b, k) { return mixRgb(rgbArr(a), rgbArr(b), k); }   // نفس mixRgb بس على نصوص 'r,g,b'
+    function starSprite(glow) {   // نجمة خماسية مجسّمة: أوجه مائلة بإضاءة من فوق يسار، حواف ناعمة وهالة
+        var S = 200, c = document.createElement('canvas'); c.width = c.height = S;
+        var g = c.getContext('2d'), cx = S / 2, cy = S / 2 + 4, Ro = S * .34, Ri = Ro * .48, P = [];
+        for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? Ri : Ro; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+        var halo = g.createRadialGradient(cx, cy, 0, cx, cy, S / 2);
+        halo.addColorStop(0, 'rgba(' + glow + ',.45)'); halo.addColorStop(.45, 'rgba(' + glow + ',.12)'); halo.addColorStop(1, 'rgba(' + glow + ',0)');
+        g.fillStyle = halo; g.fillRect(0, 0, S, S);
+        var light = mixStr(glow, '255,255,255', .8), mid = mixStr(glow, '255,255,255', .25), dark = mixStr(glow, '10,20,60', .45);
+        g.save(); g.shadowColor = 'rgba(' + glow + ',1)'; g.shadowBlur = S * .09;
+        g.lineJoin = 'round'; g.lineWidth = S * .05; g.fillStyle = g.strokeStyle = 'rgb(' + mid + ')';
+        g.beginPath(); P.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); g.stroke(); g.restore();
+        var Lx = -.55, Ly = -.83;
+        for (var j = 0; j < 10; j++) {   // كل ذراع = وجهين، والضوء يحدد لون كل وجه
+            var A = P[j], B = P[(j + 1) % 10], nx = B[1] - A[1], ny = A[0] - B[0], nl = Math.sqrt(nx * nx + ny * ny);
+            var d = (nx * Lx + ny * Ly) / nl, sh = d > 0 ? mixStr(mid, light, d) : mixStr(mid, dark, -d * .9);
+            var gr = g.createLinearGradient(cx, cy, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2);
+            gr.addColorStop(0, 'rgb(' + mixStr(sh, '255,255,255', .35) + ')'); gr.addColorStop(1, 'rgb(' + sh + ')');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(cx, cy); g.lineTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.closePath(); g.fill();
+        }
+        g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.2;   // خطوط الحواف المرتفعة
+        for (var k = 0; k < 10; k += 2) { g.strokeStyle = 'rgba(255,255,255,' + (k === 8 || k === 0 ? .5 : .22) + ')'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(P[k][0], P[k][1]); g.stroke(); }
+        var core = g.createRadialGradient(cx - 6, cy - 8, 0, cx, cy, Ro * .6);
+        core.addColorStop(0, 'rgba(255,255,255,.55)'); core.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = core; g.fillRect(0, 0, S, S);
+        var soft = document.createElement('canvas'); soft.width = soft.height = S;   // نعومة خفيفة مثل الصورة
+        var sg = soft.getContext('2d'); sg.filter = 'blur(1.6px)'; sg.drawImage(c, 0, 0);
+        return sg.filter === 'blur(1.6px)' ? soft : c;
+    }
+    function dotSprite(glow) {
+        var c = document.createElement('canvas'); c.width = c.height = 32;
+        var g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(' + glow + ',.8)'); gr.addColorStop(1, 'rgba(' + glow + ',0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return c;
+    }
+    function buildStars(o) {
+        var C = STARS_COUNT[o.tier], res = C.res;
+        var mk = function (el) { el.width = Math.round(1280 * res); el.height = Math.round(720 * res); var g = el.getContext('2d'); g.scale(res, res); return g; };
+        var big = [];
+        for (var i = 0; i < C.big; i++) {
+            var r = function (k) { return hash(i * 17.3 + k * 91.7); };
+            // 60% بالدفعة الأولى (لين يطلع الاسم)، والباقي تيار هادي ورا الاسم
+            var burst = i < Math.round(C.big * .38), ts = burst ? .02 + r(1) * .75 : .9 + r(1) * 2.25;
+            big.push({ ts: ts, ang: r(2) * 6.283, k: .18 + r(3) * .5, life: burst ? .75 + r(4) * .4 : 1.15 + r(4) * .6,
+                sz: burst ? 1 + r(5) * .7 : 1.15 + r(5) * .8, rot: r(6) * 6.283, spin: (r(7) - .5) * (burst ? 4 : 2), tum: 1.5 + r(8) * 3, ph: r(9) * 6.283 });
+        }
+        big.push({ ts: 2.95, ang: -.6, k: .04, life: .8, sz: 2.4, rot: .2, spin: 1.2, tum: 2, ph: 0, hero: true });   // نجمة النهاية تجي للكاميرا
+        var dust = [];
+        for (var j = 0; j < C.dust; j++) {
+            var q = function (k) { return hash(j * 7.9 + k * 53.1 + 5); };
+            dust.push({ ts: q(1) * 3.1, ang: q(2) * 6.283, k: .1 + q(3) * .9, life: .7 + q(4) * .9 });
+        }
+        o.stars = { gb: mk(o.root.querySelector('.agp-ent-back .agp-ent-stcv')), gf: mk(o.root.querySelector('.agp-ent-front .agp-ent-stcv')),
+            big: big, dust: dust, trail: C.trail, star: starSprite(o.glow), dot: dotSprite(o.glow) };
+    }
+    function starAt(p, age) {   // مكان النجمة بعمر معيّن: z ينقص بثبات من 8 لـ0.2
+        var z = 8 - 7.8 * Math.pow(clamp(age / p.life), 1.15), d = p.k * ST_F / z;
+        return { x: ST_CX + Math.cos(p.ang) * d * 1.25, y: ST_CY + Math.sin(p.ang) * d * .9, z: z };
+    }
+    function drawStars(o, t) {
+        var S = o.stars, gb = S.gb, gf = S.gf, out = 1 - seg(t, 3.55, 3.95);
+        gb.clearRect(0, 0, 1280, 720); gf.clearRect(0, 0, 1280, 720);
+        gb.globalCompositeOperation = gf.globalCompositeOperation = 'lighter';
+        // نقطة النور بالنص: تكبر وتنبض، وتنفجر وقت ما يطلع الاسم، وبعدها توهّج هادي ورا الاسم
+        var R0 = MODEL_REVEAL.stars, grow = seg(t, 0, .6), fl = bump(t, R0, .12), rest = seg(t, R0 + .1, R0 + .6);
+        var cr = 14 + 60 * grow + 170 * fl + 200 * rest, ca = (.35 + .5 * grow + .6 * fl) * (1 - .55 * rest) * out * (.9 + .1 * Math.sin(t * 9));
+        var cg = gb.createRadialGradient(ST_CX, ST_CY, 0, ST_CX, ST_CY, cr);
+        cg.addColorStop(0, 'rgba(255,255,255,' + Math.min(1, ca) + ')'); cg.addColorStop(.12, 'rgba(' + o.glow + ',' + (.7 * ca) + ')'); cg.addColorStop(1, 'rgba(' + o.glow + ',0)');
+        gb.fillStyle = cg; gb.fillRect(ST_CX - cr, ST_CY - cr, cr * 2, cr * 2);
+        var sw = (.55 * grow * (1 - rest) + 1.1 * fl) * out;   // خط ضوء أفقي (عدسة سينمائية)
+        if (sw > .02) {
+            var lw = 260 + 520 * fl, lg = gf.createLinearGradient(ST_CX - lw, 0, ST_CX + lw, 0);
+            lg.addColorStop(0, 'rgba(' + o.glow + ',0)'); lg.addColorStop(.5, 'rgba(255,255,255,' + Math.min(1, sw) + ')'); lg.addColorStop(1, 'rgba(' + o.glow + ',0)');
+            gf.fillStyle = lg; gf.fillRect(ST_CX - lw, ST_CY - 1.5 - 2 * fl, lw * 2, 3 + 4 * fl);
+        }
+        // غبار نجوم يطير للخارج بخطوط سرعة
+        gb.lineCap = 'round';
+        for (var j = 0; j < S.dust.length; j++) {
+            var u = S.dust[j], ua = t - u.ts; if (ua < 0 || ua > u.life) continue;
+            var a1 = starAt(u, ua), a0 = starAt(u, Math.max(0, ua - .05)), al = seg(ua, 0, .15) * (1 - seg(ua, u.life * .75, u.life)) * out;
+            gb.strokeStyle = 'rgba(' + mixStr(o.glow, '255,255,255', .5) + ',' + (.45 * al) + ')'; gb.lineWidth = Math.min(2.2, 3 / a1.z);
+            gb.beginPath(); gb.moveTo(a0.x, a0.y); gb.lineTo(a1.x, a1.y); gb.stroke();
+        }
+        // النجوم الكبيرة، مع ضبابية حركة: نسخ متقاربة بين مكانها قبل لحظة ومكانها الحين (أكثر كل ما أسرع)
+        for (var i = 0; i < S.big.length; i++) {
+            var p = S.big[i], age = t - p.ts; if (age < 0 || age > p.life) continue;
+            var P1 = starAt(p, age), P0 = starAt(p, Math.max(0, age - .022));
+            var sz1 = 46 * p.sz / P1.z * (p.hero ? 1 + 1.2 * seg(age / p.life, .6, 1) : 1);
+            if (P1.x < -sz1 * 1.2 || P1.x > 1280 + sz1 * 1.2 || P1.y < -sz1 * 1.2 || P1.y > 720 + sz1 * 1.2) continue;
+            var dist = Math.sqrt((P1.x - P0.x) * (P1.x - P0.x) + (P1.y - P0.y) * (P1.y - P0.y));
+            var n = Math.max(1, Math.min(S.trail + 1, Math.round(dist / (sz1 * .06)))), g = P1.z < 1.6 ? gf : gb;
+            var fade = seg(age, 0, .18) * (1 - seg(P1.z, .32, .2) * (p.hero ? .2 : 1)) * out;
+            if (fade <= .01) continue;
+            for (var k = 0; k < n; k++) {
+                var f = n === 1 ? 1 : k / (n - 1), x = P0.x + (P1.x - P0.x) * f, y = P0.y + (P1.y - P0.y) * f, d = sz1 * 1.9 * (.85 + .15 * f);
+                g.save(); g.globalAlpha = Math.min(1, fade * (n === 1 ? 1 : (.25 + .75 * f * f) * 2.2 / n));
+                g.translate(x, y); g.rotate(p.rot + p.spin * age);
+                g.scale(.72 + .28 * Math.cos(age * p.tum + p.ph), 1);   // تقلّب خفيف = إحساس مجسّم
+                g.drawImage(S.star, -d / 2, -d / 2, d, d); g.restore();
+            }
+        }
+        var hf = bump(t, 3.6, .09) * out;   // نجمة النهاية توصل الكاميرا: وميض ناعم من مكانها
+        if (hf > .02) {
+            var hp = starAt(S.big[S.big.length - 1], Math.min(t - 2.95, .8)), hg = gf.createRadialGradient(hp.x, hp.y, 0, hp.x, hp.y, 700);
+            hg.addColorStop(0, 'rgba(255,255,255,' + (.75 * hf) + ')'); hg.addColorStop(.35, 'rgba(' + o.glow + ',' + (.3 * hf) + ')'); hg.addColorStop(1, 'rgba(' + o.glow + ',0)');
+            gf.fillStyle = hg; gf.fillRect(0, 0, 1280, 720);
+        }
+        gb.globalCompositeOperation = gf.globalCompositeOperation = 'source-over';
+    }
+
     // ---------------------------------------------------------------- per-model motion of card + title
     function title(o, t, tIn, tOut, rise) {
         var a = cubicOut(seg(t, tIn, tIn + .7)), out = seg(t, tOut, tOut + .35);
@@ -416,12 +540,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     var NAME_SIZE_MIN = 60, NAME_SIZE_MAX = 160, NAME_TEXT_MAX = 16;
     var NAME_DEFAULT = { text: '', font: 'heavy', style: 'glow', anim: '', size: 100, avatar: true, avatarPos: 'top', namePos: 'center' };
     // الشكل الافتراضي لكل دخولية (للي ما اختار) — يناسب طابعها
-    var MODEL_ANIM = { nitro: 'slide', royal: 'fade', princess: 'fade', storm: 'glitch', notes: 'burst' };
+    var MODEL_ANIM = { nitro: 'slide', royal: 'fade', princess: 'fade', storm: 'glitch', notes: 'burst', stars: 'burst' };
     var MODEL_LOOK = {
         nitro: { font: 'sport', style: 'extrude' }, royal: { font: 'ruqaa', style: 'metal' }, princess: { font: 'round', style: 'shine' },
-        storm: { font: 'tech', style: 'neon' }, notes: { font: 'block', style: 'plate' }
+        storm: { font: 'tech', style: 'neon' }, notes: { font: 'block', style: 'plate' },
+        stars: { font: 'modern', style: 'glow' }
     };
-    var MODEL_REVEAL = { nitro: .45, royal: .75, princess: .7, storm: .42, notes: .45 };   // متى يبان الاسم بكل دخولية
+    var MODEL_REVEAL = { nitro: .45, royal: .75, princess: .7, storm: .42, notes: .45, stars: .85 };   // متى يبان الاسم بكل دخولية
 
     function pick(v, set, def) { return Object.prototype.hasOwnProperty.call(set, v) ? v : def; }
     /** تخصيص الاسم بعد التحقق (أي قيمة غلط ترجع للافتراضي). */
@@ -855,7 +980,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         if (o.notes) o.notes.parts = o.notes.parts.slice(0, NOTES_COUNT[tier]);
         if (tier === 'min') {
             if (o.bfs) { o.bfs.forEach(function (el) { el.style.display = 'none'; }); o.trail.clearRect(0, 0, 1280, 720); o.bfs = null; }
-            if (!o.notes) buildMinFx(o);
+            if (!o.notes && !o.stars) buildMinFx(o);
         }
     }
     function degrade(o) {
@@ -909,6 +1034,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             flash(o, Math.max(.95 * bump(t, .41, .035), .5 * bump(t, .48, .03), .45 * bump(t, 2.0, .04), .9 * bump(t, 3.2, .035)), o.glow);
             title(o, t, 1.0, 3.0, 12);
         },
+        stars: function (o, t) {
+            o.dim.style.opacity = seg(t, 0, .3) * (1 - seg(t, 3.6, 4));
+            drawStars(o, t);
+            var R0 = MODEL_REVEAL.stars, ci = cubicOut(seg(t, R0, R0 + .8)), co = seg(t, 3.2, 3.6);
+            card(o, 0, 0, (.94 + .06 * ci) * (1 + .015 * seg(t, R0 + .8, 3.2)) * (1 + .25 * co),
+                 'brightness(' + (1 + .6 * bump(t, R0 + .05, .15)) + ') blur(' + (co * 8) + 'px) drop-shadow(0 0 26px rgba(' + o.glow + ',.4))', seg(t, R0 - .05, R0 + .05) * (1 - co));
+            shake(o, t, bump(t, R0, .06) * 4);
+            flash(o, .45 * bump(t, R0, .1), o.glow);
+            title(o, t, R0 + .5, 3.05, 14);
+        },
         notes: function (o, t) {
             o.dim.style.opacity = seg(t, 0, .35) * (1 - seg(t, 3.55, 4));
             drawNotes(o, t);
@@ -939,13 +1074,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         root.innerHTML =
             '<div class="agp-ent-dim" style="background:' + M.dim + '"></div>' +
             '<div class="agp-ent-stage"><div class="agp-ent-world">' +
-            '<div class="agp-ent-back"></div>' +
+            '<div class="agp-ent-back">' + (M.stars ? '<canvas class="agp-ent-stcv"></canvas>' : '') + '</div>' +
             (M.notes ? '<canvas class="agp-ent-notecv"></canvas>' : '') +
             '<div class="agp-ent-card"><div class="agp-ent-card-in agp-nb-in">' + nameHtml(player, ns, glow) + '</div></div>' +
             '<div class="agp-ent-title"><div class="agp-ent-tag">' + esc(M.tag) + '</div>' +
             '<div class="agp-ent-name" style="text-shadow:0 0 24px rgba(' + glow + ',.75),0 4px 12px rgba(0,0,0,.8)">' + esc(player.name || '') + '</div>' +
             '<div class="agp-ent-msg">' + esc((player.entrance && player.entrance.entranceText) || '') + '</div></div>' +
-            '<div class="agp-ent-front"></div>' +
+            '<div class="agp-ent-front">' + (M.stars ? '<canvas class="agp-ent-stcv"></canvas>' : '') + '</div>' +
             (M.butterflies ? '<canvas class="agp-ent-trail" width="1280" height="720"></canvas><div class="agp-ent-bfs"></div>' : '') +
             '<div class="agp-ent-flash"></div></div></div>';
         var q = function (c) { return root.querySelector('.agp-ent-' + c); };
@@ -969,7 +1104,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (shift) q('trail').style.filter = 'hue-rotate(' + shift + 'deg)';
         }
         if (M.notes) buildNotes(o);
-        if (tier === 'min' && !M.notes) buildMinFx(o);   // النوتات مرسومة بالكود أصلاً، ما تحتاج بديل
+        if (M.stars) buildStars(o);
+        if (tier === 'min' && !M.notes && !M.stars) buildMinFx(o);   // النوتات مرسومة بالكود أصلاً، ما تحتاج بديل
         // gain بالكتالوج يخفّض صوت الدخولية نفسها (نيترو نص، العاصفة أعلى أصلاً فـ35%)، وفوقه
         // مستوى الصوت من إعدادات صاحب الدخولية (entrance.volume 0–100، الافتراضي 100) — 0 = بدون صوت.
         var vol = player.entrance && player.entrance.volume !== undefined && player.entrance.volume !== null ? Number(player.entrance.volume) : 100;
@@ -1150,6 +1286,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     // Kept for js/agp-game-shell.js (the old small badges are gone; the full-screen entrance replaces them).
     AGP.playerEntrance = { syncSettled: function () {} };
 
-    AGP.log('AGP Entrance loaded (5 entrances: nitro/royal/princess/storm/notes).');
+    AGP.log('AGP Entrance loaded (6 entrances: nitro/royal/princess/storm/notes/stars).');
 
 }(window.AymanGamesPlatform));
