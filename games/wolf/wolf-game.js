@@ -117,7 +117,7 @@ function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.da
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
-    flushLate(false); round++; ST.restyle(round); const was = nCol; // كل جولة: لبس الأم والذيب يتغيّر nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
+    flushLate(false); round++; ST.restyle(round); /* كل جولة: لبس الأم والذيب يتغيّر */ const was = nCol; nCol = colorsFor(round, alive().length); players.forEach(p => { p.color = null; ST.setColor(p.id, null); }); resetSet(); ui.stats(); ui.board(); ui.boardFill(); $('#chat').innerHTML = '';
     alive().filter(p => p.lookDirty).forEach(p => { p.lookDirty = false; ST.refreshKid(p); }); // غيّر شكله بالبروفايل
     ST.lineUp(alive().map(kid)); players.filter(p => !p.alive).forEach(p => { kid(p).g.visible = false; }); S.momPose = null; ST.mom.root.position.set(-1.9, 0, 1.6); ST.mom.root.rotation.y = .5; ST.mom.play(3); S.momMood = 'smile';
     ST.view('int'); ST.cut('int', { p: [1.3, 3.4, 9.4], l: [1.1, .8, 0], f: 40 }); ST.glide('int', { p: [1.25, 3.05, 7.9], l: [1.2, .28, 0], f: 44 }, 1.4); A.loop('walk_loop', .45);
@@ -194,6 +194,11 @@ async function sceneSong(id) {
     if (!skip) { ST.view('split', .66); W.play('speak'); sing('wolf_box', T, 'bar_dm2'); await next(); }
     if (!skip) { ST.view('split', .34); S.momPose = 'call'; W.play('think'); W.st.look = .3; sing('mom_which', T, 'bar_e2'); await next(); }
     sk.hidden = true;
+    // من الجولة 3: الألوان اللي ما اختارها أحد تطيح من العلبة، فالذيب يختار بس من الألوان اللي فيها لاعبين
+    if (round > 2) { const empty = COLORS.map((_, i) => i).filter(i => i < nCol && !ST.int.crayons[i].dropTo && !alive().some(p => p.color === i));
+        if (empty.length && empty.length < nCol) { ST.view('int'); ST.cut('int', { p: [2, 1.75, 5.4], l: [2, .8, -1.4], f: 46 }); A.sfx('drop');
+            empty.forEach((i, j) => setTimeout(() => { if (run !== id) return; ST.int.crayons[i].dropTo = 1; ST.poof(ST.int.crayons[i].g, [COLORS[i].hex, '#ffffff']); }, j * 140));
+            ui.big(`شلنا الألوان الفاضية<small>باقي ${nCol - empty.length} ألوان فيها لاعبين</small>`, 'low', 1900); await wait(2, id); T = A.now() + .12; } }
     for (let tries = 0; ; tries++) {
         const full = COLORS.map((_, i) => i).filter(i => alive().some(p => p.color === i)), none = COLORS.map((_, i) => i).filter(i => !full.includes(i) && !ST.int.crayons[i].dropTo);
         // «اممم»: وجه الذيب، وبعده النور يمر على الأقلام
