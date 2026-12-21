@@ -190,6 +190,9 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 /* الإيقاف المؤقت */
 #pauseScr{ position:fixed; inset:var(--gh) 0 0; z-index:40; display:grid; place-items:center; background:rgba(6,4,14,.62); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
 #pauseScr[hidden]{ display:none; }
+#setScr{ z-index:60; font-size:16px; line-height:normal; color:var(--agps-text); }
+#setScr[hidden]{ display:none; }
+.set-note{ margin:10px 0 16px; text-align:center; font-size:13.5px; color:var(--agps-muted); }
 .pz-box{ text-align:center; color:#fff; padding:30px 38px 32px; border-radius:26px; background:linear-gradient(160deg,rgba(40,30,70,.92),rgba(20,14,38,.92)); border:1px solid rgba(255,255,255,.12); box-shadow:0 24px 60px rgba(0,0,0,.5); max-width:min(420px,86vw); }
 .pz-ico{ font-size:46px; line-height:1; margin-bottom:8px; }
 .pz-box h2{ font:400 2.4em/1.1 Lalezar; margin:0 0 6px; }
