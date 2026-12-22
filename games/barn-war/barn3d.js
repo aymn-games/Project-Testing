@@ -149,53 +149,65 @@ export function mountBarn(el, opts) {
     const COOP_DOOR = { x: 0, z: 3.6 + FZ };
 
     // ---------------------------------------------------------------- الحظائر
-    // حظيرة ريفية بلون الفريق: أساس حجري، جدران بزوايا بيضاء، سقف «جامبريل» بلون أغمق،
-    // باب بإطار X وشباك علّية فيه تبن، وديك فوق السقف. جنبها حوش مسيّج يبان فيه دجاج الفريق.
+    // «خيمة الدجاج»: بيت دائري بجدران كريمية وألواح بلون الفريق، وقبة مخططة (لون الفريق والأبيض) مثل خيمة الملاهي،
+    // فوقها بيضة ذهبية وراية الفريق ترفرف. باب مقوّس بسلّم خشب، وشبابيك دائرية، وصومعة صغيرة مخططة وراها.
+    // جنبها حوش مسيّج يبان فيه دجاج الفريق. المقاس على قد الحظيرة القديمة (W×D) عشان المسارات ومكان الانتظار ما تتغير.
     const WHITE = S('#f4efe6'), STONE = S('#a8a29e'), WOOD = S('#7a4a2a'), HAY = S('#e9c46a'), GLASS = S('#3b2a1f');
-    function gambrel(outer, inner, depth, mat) {
-        const sh = new T.Shape(); outer.forEach(([a, b], k) => k ? sh.lineTo(a, b) : sh.moveTo(a, b));
-        if (inner) inner.slice().reverse().forEach(([a, b]) => sh.lineTo(a, b));
-        const geo = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); geo.translate(0, 0, -depth / 2);
-        return new T.Mesh(geo, mat);
+    const CREAM = S('#fbf1dc'), GOLDM = new T.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#7a4a00', emissiveIntensity: .25, metalness: .55, roughness: .35, flatShading: true });
+    // قبة/أسطوانة مخططة بالطول (لونين) — ألوان على الوجوه (flat) عشان الخطوط تطلع حادة
+    function striped(geo, c1, c2, n) {
+        geo = geo.toNonIndexed(); const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), A = new T.Color(c1), B = new T.Color(c2);
+        for (let k = 0; k < pos.count; k += 3) {
+            const cx = (pos.getX(k) + pos.getX(k + 1) + pos.getX(k + 2)) / 3, cz = (pos.getZ(k) + pos.getZ(k + 1) + pos.getZ(k + 2)) / 3;
+            const c = Math.floor(((Math.atan2(cz, cx) + Math.PI) / TAU) * n * 2) % 2 ? A : B;
+            for (let q = 0; q < 3; q++) cols.set([c.r, c.g, c.b], (k + q) * 3);
+        }
+        geo.setAttribute('color', new T.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+        return new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .8 }));
     }
+    const flags = [];
     const barns = spots.map(([x, z], i) => {
-        const col = new T.Color(teams[i].color), dark = col.clone().multiplyScalar(.48), mid = col.clone().multiplyScalar(.86);
+        const col = new T.Color(teams[i].color), dark = col.clone().multiplyScalar(.55), mid = col.clone().multiplyScalar(.86);
         const g = new T.Group(); g.position.set(x, 0, z);
         // الباب (محلياً +z) يطالع ناحية القن: حظائر الجنب يمين/يسار، والفوق لتحت
         const face = Math.abs(x) > 1 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (z < 0 ? 0 : Math.PI);
         g.rotation.y = face;
-        const W = 6.6, D = 6, H = 4.2, B0 = .4;
-        const base = new T.Mesh(new T.BoxGeometry(W + .4, B0, D + .4), STONE); base.position.y = B0 / 2; g.add(base);
-        const body = new T.Mesh(new T.BoxGeometry(W, H, D), S(col)); body.position.y = B0 + H / 2; g.add(body);
-        // ألواح خشب طولية على الجنبين (خطوط أغمق)
-        for (let k = -2; k <= 2; k++) [-1, 1].forEach(sd => { const pl = new T.Mesh(new T.BoxGeometry(.06, H - .3, .12), S(mid)); pl.position.set(sd * (W / 2 + .02), B0 + H / 2, k * 1.1); pl.rotation.y = Math.PI / 2; g.add(pl); });
-        // زوايا وحزام أبيض
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const t = new T.Mesh(new T.BoxGeometry(.3, H, .3), WHITE); t.position.set(a * W / 2, B0 + H / 2, b * D / 2); g.add(t); });
-        [1, -1].forEach(b => { const t = new T.Mesh(new T.BoxGeometry(W + .1, .26, .3), WHITE); t.position.set(0, B0 + H, b * D / 2); g.add(t); });
-        // الجملون (بلون الفريق) + السقف الجامبريل (أغمق) + حافة بيضاء
+        const W = 6.6, D = 6, R = 2.95, H = 2.7, B0 = .35;
+        // الأساس الحجري والجدار الدائري
+        const base = new T.Mesh(new T.CylinderGeometry(R + .25, R + .35, B0, 20), STONE); base.position.y = B0 / 2; g.add(base);
+        const wall = new T.Mesh(new T.CylinderGeometry(R, R, H, 20), CREAM); wall.position.y = B0 + H / 2; g.add(wall);
+        // ألواح بلون الفريق حول الجدار، وحزامين
+        for (let k = 0; k < 20; k++) { const a = (k + .5) / 20 * TAU; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) - Math.PI / 2) < .45) continue; const pl = new T.Mesh(new T.BoxGeometry(.16, H - .2, .08), S(mid)); pl.position.set(Math.cos(a) * (R + .03), B0 + H / 2, Math.sin(a) * (R + .03)); pl.rotation.y = -a + Math.PI / 2; g.add(pl); }
+        [B0 + .12, B0 + H - .05].forEach(h => { const ring = new T.Mesh(new T.TorusGeometry(R + .06, .09, 4, 28), S(dark)); ring.rotation.x = Math.PI / 2; ring.position.y = h; g.add(ring); });
+        // القبة المخططة + الحافة المتموجة
         const top = B0 + H;
-        const GAB = [[-W / 2, 0], [-2.4, 1.5], [0, 2.45], [2.4, 1.5], [W / 2, 0]];
-        const gab = gambrel(GAB, null, D, S(col)); gab.position.y = top; g.add(gab);
-        const roof = gambrel([[-W / 2 - .55, -.3], [-2.8, 1.78], [0, 2.95], [2.8, 1.78], [W / 2 + .55, -.3]], [[-W / 2 - .05, .02], [-2.45, 1.52], [0, 2.47], [2.45, 1.52], [W / 2 + .05, .02]], D + .7, S(dark));
-        roof.position.y = top; g.add(roof);
-        [1, -1].forEach(b => { const e = gambrel([[-W / 2 - .55, -.3], [-2.8, 1.78], [0, 2.95], [2.8, 1.78], [W / 2 + .55, -.3]], [[-W / 2 - .3, -.12], [-2.6, 1.64], [0, 2.7], [2.6, 1.64], [W / 2 + .3, -.12]], .14, WHITE); e.position.set(0, top, b * (D / 2 + .36)); g.add(e); });
-        // شباك العلّية (فيه تبن) فوق الباب
-        const loft = new T.Group(); loft.position.set(0, top + 1.05, D / 2 + .02); g.add(loft);
-        const lf = new T.Mesh(new T.BoxGeometry(1.5, 1.3, .1), WHITE); loft.add(lf);
-        const li = new T.Mesh(new T.BoxGeometry(1.15, .95, .12), GLASS); li.position.z = .02; loft.add(li);
-        const hay = new T.Mesh(new T.BoxGeometry(1.05, .4, .14), HAY); hay.position.set(0, -.25, .04); loft.add(hay);
-        // الباب بإطار X
-        const door = new T.Group(); door.position.set(0, B0, D / 2 + .02);
-        const dw = new T.Mesh(new T.BoxGeometry(2.9, 3.1, .1), WOOD); dw.position.y = 1.55; door.add(dw);
-        const fr = (w, h, px, py, rz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, .14), WHITE); b.position.set(px, py, .06); b.rotation.z = rz; door.add(b); };
-        fr(3.1, .22, 0, 3.1, 0); fr(3.1, .22, 0, .05, 0); fr(.22, 3.1, -1.45, 1.55, 0); fr(.22, 3.1, 1.45, 1.55, 0); fr(.2, 4.1, 0, 1.55, .76); fr(.2, 4.1, 0, 1.55, -.76);
-        g.add(door);
-        // شبابيك الجنب
-        [-1, 1].forEach(sd => { const w = new T.Group(); w.position.set(sd * (W / 2 + .03), B0 + H * .62, -1); w.rotation.y = sd * Math.PI / 2; const a = new T.Mesh(new T.BoxGeometry(1.2, 1, .08), WHITE), b = new T.Mesh(new T.BoxGeometry(.9, .72, .1), GLASS); b.position.z = .01; w.add(a, b); g.add(w); });
-        // ديك الريح فوق السقف
-        const vane = new T.Group(); vane.position.set(0, top + 2.95, 0); g.add(vane);
-        const pole = new T.Mesh(new T.CylinderGeometry(.05, .05, 1.1, 5), S('#3f3f46')); pole.position.y = .55; vane.add(pole);
-        const rooster = new T.Mesh(new T.ConeGeometry(.28, .7, 4), new T.MeshStandardMaterial({ color: '#f5c542', metalness: .6, roughness: .3, flatShading: true })); rooster.rotation.z = Math.PI / 2; rooster.position.y = 1.15; vane.add(rooster);
+        const dome = striped(new T.SphereGeometry(R + .45, 32, 8, 0, TAU, 0, Math.PI / 2), col, '#fffaf0', 8); dome.scale.y = .92; dome.position.y = top - .05; g.add(dome);
+        for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; const sc = new T.Mesh(new T.SphereGeometry(.42, 8, 4, 0, TAU, 0, Math.PI / 2), S(k % 2 ? col : '#fffaf0')); sc.rotation.x = Math.PI; sc.scale.set(1, .55, .5); sc.position.set(Math.cos(a) * (R + .42), top - .02, Math.sin(a) * (R + .42)); sc.rotation.y = -a; g.add(sc); }
+        // البيضة الذهبية فوق القبة + راية الفريق
+        const crownY = top + (R + .45) * .92;
+        const egg = new T.Mesh(new T.SphereGeometry(.42, 12, 8), GOLDM); egg.scale.y = 1.3; egg.position.y = crownY + .45; g.add(egg);
+        const pole = new T.Mesh(new T.CylinderGeometry(.045, .045, 1.5, 5), S('#3f3f46')); pole.position.y = crownY + 1.6; g.add(pole);
+        const flag = new T.Group(); flag.position.set(0, crownY + 2.15, 0); g.add(flag);
+        const cloth = new T.Mesh(new T.PlaneGeometry(1.1, .62, 6, 1), new T.MeshStandardMaterial({ color: col, side: T.DoubleSide, flatShading: true, roughness: .7 })); cloth.position.x = .58; flag.add(cloth);
+        flags.push({ cloth, base: Float32Array.from(cloth.geometry.attributes.position.array), ph: i * 1.7 });
+        // الباب المقوّس (بإطار بلون الفريق) وسلّم الدجاج
+        const door = new T.Group(); door.position.set(0, B0, R - .05); g.add(door);
+        const dShape = new T.Shape(); dShape.moveTo(-1.05, 0); dShape.lineTo(-1.05, 1.6); dShape.absarc(0, 1.6, 1.05, Math.PI, 0, true); dShape.lineTo(1.05, 0); dShape.lineTo(-1.05, 0);
+        const dGeo = new T.ExtrudeGeometry(dShape, { depth: .22, bevelEnabled: false }); const dm = new T.Mesh(dGeo, WOOD); door.add(dm);
+        const arch = new T.Mesh(new T.TorusGeometry(1.12, .13, 5, 16, Math.PI), S(dark)); arch.position.set(0, 1.6, .26); door.add(arch);
+        [-1, 1].forEach(sd => { const jamb = new T.Mesh(new T.BoxGeometry(.26, 1.6, .26), S(dark)); jamb.position.set(sd * 1.12, .8, .26); door.add(jamb); });
+        for (let k = 0; k < 4; k++) { const plank = new T.Mesh(new T.BoxGeometry(.04, 2.4, .05), S('#5b3519')); plank.position.set(-.66 + k * .44, 1.2, .25); door.add(plank); }
+        const knob = new T.Mesh(new T.SphereGeometry(.09, 6, 4), GOLDM); knob.position.set(.68, 1.15, .3); door.add(knob);
+        const ramp = new T.Mesh(new T.BoxGeometry(1.7, .1, 1.5), S('#b07b45')); ramp.position.set(0, -.12, .95); ramp.rotation.x = .2; door.add(ramp);
+        for (let k = 0; k < 4; k++) { const st = new T.Mesh(new T.BoxGeometry(1.7, .06, .08), S('#7a4a2a')); st.position.set(0, -.05 - k * .07, .4 + k * .35); door.add(st); }
+        // شبابيك دائرية على الجنبين
+        [-1, 1].forEach(sd => { const a = sd > 0 ? .55 : Math.PI - .55; const wn = new T.Group(); wn.position.set(Math.cos(a) * (R + .05), B0 + H * .58, Math.sin(a) * (R + .05)); wn.rotation.y = -a + Math.PI / 2;
+            const fr = new T.Mesh(new T.TorusGeometry(.42, .1, 5, 14), WHITE), gl = new T.Mesh(new T.CircleGeometry(.4, 14), GLASS); gl.position.z = -.01; const bar = new T.Mesh(new T.BoxGeometry(.8, .07, .06), WHITE); wn.add(gl, fr, bar); g.add(wn); });
+        // صومعة صغيرة مخططة وراها (ناحية الحوش، بعيد عن لفّة اللاعبين ومكان انتظارهم)
+        const sx = 1.9 * (Math.abs(x) < 1 ? 1 : Math.sign(-1 / Math.sin(face))), sz = -2.25, silo = new T.Group(); silo.position.set(sx, 0, sz); g.add(silo);
+        const sBody = striped(new T.CylinderGeometry(.95, .95, 4.6, 16, 1, true), '#fffaf0', col, 4); sBody.position.y = 2.3; silo.add(sBody);
+        const sTop = new T.Mesh(new T.ConeGeometry(1.15, 1.1, 14), S(dark)); sTop.position.y = 5.15; silo.add(sTop);
+        const sRing = new T.Mesh(new T.TorusGeometry(.97, .07, 4, 18), WHITE); sRing.rotation.x = Math.PI / 2; sRing.position.y = 3.4; silo.add(sRing);
         // حوش الدجاج: جنب الحظيرة (ناحية الكاميرا؛ وبـ4 فرق ناحية الطرف) — محلياً بعرض PW ×عمق PD
         const PW = 4.6, PD = 6, off = W / 2 + PW / 2 + .45;
         // جنب الحظيرة ناحية الكاميرا. بـ4 فرق ما فيه مكان بين الحظائر، فالحوش ورا الحظيرة (ناحية السياج)
@@ -547,6 +559,8 @@ export function mountBarn(el, opts) {
         }
         // دجاج الحظائر يتمشى وينقر بالحوش
         if (frame % 2 === 0) updateHens(dt * 2, t);
+        // رايات الفرق ترفرف (موجة على طول القماش)
+        if (frame % 2 === 0) flags.forEach(f => { const a = f.cloth.geometry.attributes.position, b0 = f.base; for (let k = 0; k < a.count; k++) { const u = b0[k * 3] + .55; a.array[k * 3 + 2] = Math.sin(t * 5 + f.ph - u * 4) * .14 * u; } a.needsUpdate = true; });
         // اللاعبين
         const many = players.size > 30;
         players.forEach(a => {
