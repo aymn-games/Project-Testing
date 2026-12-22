@@ -102,16 +102,25 @@ function tapPop(r, n) {
     if (u.pop && u.pop.isConnected && now - u.popT < 300) { u.popN += n; u.pop.textContent = '+' + u.popN; }
     else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }
     u.tp.classList.remove('got'); void u.tp.offsetWidth; u.tp.classList.add('got');
-    const L = $('#tapLive'); if (!L.hidden && now - (L.hitT || 0) > 160) { L.hitT = now; L.classList.remove('hit'); void L.offsetWidth; L.classList.add('hit'); }
+    const c = r.tc && r.tc.d; if (c && now - (r.tc.hitT || 0) > 160) { r.tc.hitT = now; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); } // نبضة كرته تحت
 }
-/* لوحة التكبيس تحت: العدّاد يزيد شوي شوي لين يوصل مجموع تكبيس المطاردة، والشريط = متوسط تكبيس اللي يركضون ÷ اللي يكفي للهروب */
-const ESCAPE = [4, 4.5, 5.5]; let tlShown = 0;
-function tapLive(on) { const L = $('#tapLive'); if (!L) return; L.hidden = !on; if (on) { tlShown = 0; $('#tlN').textContent = '0'; $('#tlBar').style.transform = 'scaleX(0)'; } }
+/* لوحة التكبيس تحت: كرت لكل لاعب يركض (صورته واسمه)، عدّاده يزيد شوي شوي لين يوصل تكبيسه بالمطاردة،
+   وشريطه = معدّل تكبيسه ÷ اللي يكفي للهروب (ESCAPE)، لونه من أحمر لأخضر */
+const ESCAPE = [4, 4.5, 5.5];
+function tapLive(on) {
+    const L = $('#tapLive'); if (!L) return; L.hidden = !on; if (!on || !chase) return;
+    const row = $('#tlRow'); row.innerHTML = ''; const n = chase.runners.length; L.classList.toggle('many', n > 5); L.classList.toggle('lots', n > 16);
+    chase.runners.forEach(r => { const p = r.p, ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
+        const d = el('div', 'tc', `<span class="av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><em>0</em><span class="pw"><i></i></span>`);
+        d.style.setProperty('--c', COLORS[p.color] ? COLORS[p.color].hex : '#888'); row.appendChild(d); r.tc = { d, n: d.querySelector('em'), bar: d.querySelector('.pw i'), shown: 0 }; });
+}
 function tapLiveTick(C, real) {
-    const L = $('#tapLive'); if (!L || L.hidden) return; let tot = 0, sum = 0, n = 0;
-    for (const r of C.runners) { tot += r.taps || 0; if (r.state === 'run') { sum += r.rate || (r.pre ? r.pre / 1.5 : 0); n++; } }
-    tlShown += (tot - tlShown) * (1 - Math.exp(-real * 6)); if (tot - tlShown < .5) tlShown = tot; const t = String(Math.round(tlShown)); if ($('#tlN').textContent !== t) $('#tlN').textContent = t;
-    const f = n ? clamp(sum / n / (ESCAPE[CFG.level] * 1.15)) : 0; $('#tlBar').style.transform = `scaleX(${f.toFixed(3)})`; L.style.setProperty('--h', Math.round(f * 120));
+    const L = $('#tapLive'); if (!L || L.hidden) return;
+    for (const r of C.runners) { const t = r.tc; if (!t) continue;
+        const tot = r.taps || 0; t.shown += (tot - t.shown) * (1 - Math.exp(-real * 6)); if (tot - t.shown < .5) t.shown = tot; const tx = String(Math.round(t.shown)); if (t.n.textContent !== tx) t.n.textContent = tx;
+        const f = r.state === 'run' ? clamp((r.rate || (r.pre ? r.pre / 1.5 : 0)) / (ESCAPE[CFG.level] * 1.15)) : r.state === 'safe' ? 1 : 0;
+        t.bar.style.transform = `scaleX(${f.toFixed(3)})`; t.d.style.setProperty('--h', Math.round(f * 120));
+        t.d.classList.toggle('eaten', r.state === 'eaten' || r.state === 'grab'); t.d.classList.toggle('safe', r.state === 'safe'); }
 }
 /* تيك توك يرسل التكبيس دفعات، والفاصل بينها يختلف (ثانية، وأحياناً 3-5 ثواني). نحسب معدّل تكبيس كل لاعب بالثانية من
    الدفعات اللي وصلت بآخر 6 ثواني (مجموعها ÷ الوقت بين أولها وآخرها)، واللاعب يركض بسرعة هذا المعدّل بشكل متصل،

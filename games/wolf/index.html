@@ -137,8 +137,8 @@ if (!/[?&]designTest=1(&|$)/.test(location.search)) location.replace('../../game
 
 <section id="race"><div id="lanes"></div></section>
 <button type="button" id="boost" hidden aria-label="انطلاقة الذيب"><b>⚡ انطلاقة</b><small>زر المسافة</small><span class="bn"></span></button>
-<!-- لوحة التكبيس للبث: «كبّس!» وعدّاد تكبيس المطاردة يزيد، وشريط قوة التكبيس الحين (أخضر = يكفي للهروب) -->
-<div id="tapLive" hidden aria-live="off"><b>كبّس!</b><small>كبّسوا على البث عشان تهربون من الذيب</small><span class="pw"><i id="tlBar"></i></span><em><span id="tlN">0</span> تكبيسة</em></div>
+<!-- لوحة التكبيس للبث: «كبّس!» وكرت لكل لاعب يركض بصف واحد (صورته واسمه وعدّاد تكبيسه يزيد، وشريط قوة تكبيسه: أخضر = يكفي للهروب) -->
+<div id="tapLive" hidden aria-live="off"><b class="tl-h">كبّس! 👆</b><div id="tlRow"></div></div>
 <button type="button" id="tap" hidden><b>كبّس!</b><small>اضغط بسرعة أو زر المسافة</small><span class="pw"><i id="power"></i></span></button>
 
 <div id="sub" class="sub"></div>
