@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="../../css/agp-settings-screen.css">
 <link rel="stylesheet" href="sd-screens.css">
 <script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>   <!-- الإضاءة الافتراضية للعبة: الغامقة، إلا لو المذيع اختار بنفسه -->
 <style>html,body{margin:0;height:100%;background:#07060b;overflow:hidden}</style>
 </head>
 <body>
@@ -43,7 +44,7 @@
   </header>
   <main class="agps-main"><div class="agps-page">
     <div class="agps-body"><div class="agps-grid" id="grid"></div></div>
-    <div class="agps-actions"><button type="button" class="agps-start" id="startBtn">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button><button type="button" class="agps-ghost" id="resetBtn">استعادة الافتراضي</button></div>
+    <div class="agps-actions"><button type="button" class="agps-start" id="startBtn">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
   </div></main>
   <div id="toast" class="stoast" role="status"></div>
 </div>
@@ -57,7 +58,6 @@
     $('#scr').prepend(P.fx());
     function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('in'); }, 2400); }
     var UI = P.settingsGrid($('#grid'), S, values, { hint: { quality: function (v) { return SDGfx.hint(v); } } }); values = UI.values;
-    $('#resetBtn').onclick = function () { UI.reset(S.defaults()); values = UI.values; toast('رجعت الإعدادات الافتراضية'); };
     // حالة الاتصال بالبث (من مكتبة الألعاب أو الاتصال التلقائي)
     function live() { var on = !!P.getSavedConnection(), t = on ? 'متصل بالبث' : 'غير متصل بالبث'; $('#livePill').classList.toggle('on', on); $('#livePill').title = $('#liveTxt').textContent = t; $('#goLive').hidden = on; $('#startBtn').style.opacity = on || P.demo ? '' : .4; return on; }
     live(); addEventListener('storage', live); addEventListener('focus', live); addEventListener('agp:stream-connected', live); addEventListener('agp:stream-ended', live);

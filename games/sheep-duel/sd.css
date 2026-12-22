@@ -1,16 +1,15 @@
 /* نطحة — واجهة شاشة البث. لوحات بلون الصوف وحافة سدو (أحمر/أسود/أبيض)، وصاحب الدور أحمر والخصم أزرق مثل طوق كبشه.
    --z مقاس الشاشة (1 = ‎1280×720 أو ‎430×932 للطولي)، ينضبط من sheep-game.js */
-:root{--z:1;--ink:#241209;--ink2:#6d4a30;--wool:#fbf1dc;--wool2:#efdfbf;--a:#c4202b;--b:#1c6fb5;--gold:#f0b429;--dark:rgba(28,14,8,.86);--agp-accent:#c4202b;
+:root{--z:1;--hh:calc(80px*var(--agp-wide-zoom,1));--ink:#241209;--ink2:#6d4a30;--wool:#fbf1dc;--wool2:#efdfbf;--a:#c4202b;--b:#1c6fb5;--gold:#f0b429;--dark:rgba(28,14,8,.86);--agp-accent:#c4202b;
   --sadu:conic-gradient(from 135deg at 50% 0,#fbf1dc 25%,transparent 0) 0 0/14px 8px,linear-gradient(#241209 0 0)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#d8ab74;color:var(--ink);font:600 calc(16px*var(--z))/1.45 "IBM Plex Sans Arabic",system-ui,sans-serif;direction:rtl}
+html,body{margin:0;height:100%;overflow:hidden;background:#07060b;color:var(--ink);font:600 calc(16px*var(--z))/1.45 "IBM Plex Sans Arabic",system-ui,sans-serif;direction:rtl}
 #stage{position:fixed;inset:0}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(52,22,6,.42))}
 /* وقت اختيار الخصم: المشهد يتغبّش ويغمق شوي عشان توضح البطاقات */
 .dim{position:fixed;inset:0;pointer-events:none;background:rgba(12,6,3,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}body.t-rival .dim{opacity:1;visibility:visible}
 .lb{position:fixed;left:0;right:0;height:0;background:#140904;z-index:4;transition:height .45s cubic-bezier(.6,0,.2,1)}.lb.top{top:0}.lb.bot{bottom:0}
-body[data-cine="1"] .lb{height:9vh}
-body[data-cine="1"] #hdr{opacity:0;pointer-events:none}
+body[data-cine="1"] .lb.top{height:calc(var(--hh) + 4vh)}body[data-cine="1"] .lb.bot{height:9vh}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
 
 .paper{background:linear-gradient(180deg,var(--wool),var(--wool2));border-radius:calc(20px*var(--z));box-shadow:0 calc(14px*var(--z)) calc(40px*var(--z)) rgba(48,20,4,.42);position:relative;overflow:hidden}
@@ -25,27 +24,37 @@ body[data-cine="1"] #hdr{opacity:0;pointer-events:none}
 span.num{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:99px;background:var(--a);color:#fff;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .sh{display:inline-flex;align-items:center;gap:.3em;font-variant-numeric:tabular-nums;white-space:nowrap}.sh svg{width:1.35em;height:1.05em;flex:none}
 
-/* الهيدر */
-#hdr{position:fixed;inset:0 0 auto;z-index:9;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(10px*var(--z)) calc(14px*var(--z));pointer-events:none;transition:opacity .3s}
-.hs{display:flex;align-items:center;gap:calc(8px*var(--z));pointer-events:auto}.hs.end{justify-content:flex-end}
-.hlogo{width:calc(156px*var(--z));height:calc(52px*var(--z));object-fit:cover;border-radius:99px;background:var(--dark)}
-.hbtn,.hvol,#live,#stat{display:inline-flex;align-items:center;gap:calc(6px*var(--z));height:calc(36px*var(--z));padding:0 calc(14px*var(--z));border-radius:99px;background:var(--dark);color:#fdeed2;font:600 calc(14px*var(--z))/1 "IBM Plex Sans Arabic",sans-serif;text-decoration:none;white-space:nowrap}
-.hbtn:hover{background:#3b1d0f}
-button.hbtn{border:0;cursor:pointer}.hbtn[hidden]{display:none}.hbtn svg{display:none;width:calc(19px*var(--z));height:calc(19px*var(--z))}.hico{width:calc(36px*var(--z));padding:0;justify-content:center}.hico svg{display:block}.hico .p2,.hico[aria-pressed="true"] .p1{display:none}.hico[aria-pressed="true"] .p2{display:inline}#live em{font-style:normal}
+/* الهيدر: شريط كامل فوق كل شي بالمباراة (الشرح والإيقاف)، وأزراره تعمل دايماً. --hh ارتفاعه */
+#hdr{position:fixed;inset:0 0 auto;z-index:13;height:80px;zoom:var(--agp-wide-zoom,1);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(8px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#c9c4d4}
+body[data-view="lobby"]:not(:has(#rules.in)) #hdr{display:none}
+.hs{display:flex;align-items:center;gap:clamp(6px,.6vw,10px);min-width:0}.hs.end{justify-content:flex-end}
+.hlogo{height:60px;width:auto;filter:drop-shadow(0 0 14px rgba(139,92,246,.45))}
+.hbtn,.hvol,#live,#stat{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 clamp(10px,.9vw,16px);border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:inherit;font:600 14px/1 "IBM Plex Sans Arabic",sans-serif;white-space:nowrap;flex:none}
+.hbtn{cursor:pointer;transition:background .2s,border-color .2s}.hbtn:active{transform:scale(.97)}.hbtn[hidden]{display:none}.hbtn svg{width:18px;height:18px;flex:none}
+.hexit{border-color:rgba(248,113,113,.25);color:#fca5a5}.hset{border-color:rgba(167,139,250,.3);background:rgba(139,92,246,.08);color:#ddd6fe}
+@media (hover:hover){.hbtn:hover{background:rgba(139,92,246,.16);border-color:rgba(167,139,250,.55)}.hexit:hover{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)}}
+.hico{width:42px;padding:0}.hico .p2,.hico[aria-pressed="true"] .p1{display:none}.hico[aria-pressed="true"] .p2{display:inline}
+.hvol{padding:0 4px;gap:0}.hvol button{width:32px;height:34px;border:0;border-radius:50%;background:none;color:inherit;font:700 19px/1 sans-serif;cursor:pointer;display:grid;place-items:center}.hvol button:disabled{opacity:.35}
+.hvol svg{width:18px;height:18px}.hvol .mx{display:none}.hvol.muted .mx{display:inline}.hvol.muted .w{display:none}.hvol b{min-width:40px;text-align:center;direction:ltr;font-size:13px}
+#live{display:none;border:0;background:none;padding:0 2px}#live.on{display:inline-flex}#live i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}#stat[hidden],.hvol[hidden],.hkw[hidden]{display:none}
+/* سويتش إدخال لاعب جديد: لما ينفتح تظهر كلمة الدخول */
+.hjoin{gap:10px;padding-inline-end:8px}.hjoin[aria-checked="true"]{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.12);color:#a7f3d0}
+.hkw{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.45)}.hkw i{font-style:normal;font-size:12px}.hkw b{font-size:16px;line-height:1.2;color:#fff;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.hknob{width:42px;height:24px;border-radius:999px;padding:2px;display:flex;background:rgba(255,255,255,.18);transition:background .2s}.hknob::before{content:"";width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}.hjoin[aria-checked="true"] .hknob{background:#10b981;justify-content:flex-end}
+@media (max-width:1340px){.hvol b,.hkw i{display:none}}
+@media (max-width:1100px){.hexit,.hico,.hset{width:42px;padding:0}.hexit span,.hset span{display:none}}
+
 /* إيقاف مؤقت: كل شي واقف والهيدر يبقى يشتغل */
-#pause{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(12,6,3,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#pause[hidden]{display:none}
+#pause{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:rgba(12,6,3,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#pause[hidden]{display:none}
 .pcard{padding:calc(34px*var(--z)) calc(40px*var(--z)) calc(28px*var(--z));text-align:center}.pcard h2{margin:0;font-size:calc(38px*var(--z));line-height:1.3;color:var(--a)}.pcard p{margin:calc(4px*var(--z)) 0 calc(20px*var(--z));color:var(--ink2);font-size:calc(17px*var(--z))}
-body.paused .tbar i,body.paused #dCall,body.paused .fighter{animation-play-state:paused!important}body.paused #hdr{opacity:1!important;pointer-events:none}body.paused #demo{visibility:hidden}
-.hvol{padding:0 calc(5px*var(--z));gap:0}.hvol button{width:calc(28px*var(--z));height:calc(28px*var(--z));border:0;border-radius:50%;background:none;color:inherit;font:700 calc(18px*var(--z))/1 sans-serif;cursor:pointer;display:grid;place-items:center}.hvol button:disabled{opacity:.35}
-.hvol svg{width:calc(17px*var(--z));height:calc(17px*var(--z))}.hvol .mx{display:none}.hvol.muted .mx{display:inline}.hvol.muted .w{display:none}.hvol b{min-width:calc(42px*var(--z));text-align:center;direction:ltr;font-size:calc(13px*var(--z))}
-#live{display:none}#live.on{display:inline-flex}#live i{width:8px;height:8px;border-radius:50%;background:#4ade80}#stat[hidden],.hvol[hidden]{display:none}
+body.paused .tbar i,body.paused #dCall,body.paused .fighter{animation-play-state:paused!important}body.paused #demo{visibility:hidden}
 
 /* اللوبي وشاشة الفوز بـ sd-screens.css (تنسيق المنصة الموحّد) */
 #lobby{z-index:14;display:none;zoom:var(--agp-wide-zoom,1)}body[data-view="lobby"] #lobby{display:block}body[data-view="lobby"]:has(#rules.in) #lobby{display:none}
 
 /* الشرح */
-.ovl{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .35s;overflow-y:auto}
-.ovl.in{opacity:1;pointer-events:auto}#rules{background:rgba(48,20,4,.45)}
+.ovl{position:fixed;inset:var(--hh) 0 0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .35s;overflow-y:auto}
+.ovl.in{opacity:1;pointer-events:auto}#rules::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(48,20,4,.45)}
 .rcard{width:min(calc(640px*var(--z)),100%);padding:calc(34px*var(--z)) calc(30px*var(--z)) calc(28px*var(--z));margin:auto}
 .rcard h2{margin:0 0 calc(12px*var(--z));font:400 calc(46px*var(--z))/1.1 Lalezar,"IBM Plex Sans Arabic",sans-serif;color:var(--a);text-align:center}
 .rcard ol{margin:0 0 calc(22px*var(--z));padding:0;list-style:none;counter-reset:r}
@@ -55,7 +64,7 @@ body.paused .tbar i,body.paused #dCall,body.paused .fighter{animation-play-state
 
 /* صاحب الدور */
 #turn,#bets,#board,#duel,#result{opacity:0;pointer-events:none;transition:opacity .3s,transform .45s cubic-bezier(.2,1.2,.4,1)}
-#turn{position:fixed;z-index:6;left:50%;top:calc(66px*var(--z));transform:translate(-50%,calc(-20px*var(--z)));display:flex;align-items:center;gap:calc(22px*var(--z));padding:calc(22px*var(--z)) calc(24px*var(--z)) calc(20px*var(--z));max-width:calc(100vw - 20px)}
+#turn{position:fixed;z-index:6;left:50%;top:calc(var(--hh) + 10px*var(--z));transform:translate(-50%,calc(-20px*var(--z)));display:flex;align-items:center;gap:calc(22px*var(--z));padding:calc(22px*var(--z)) calc(24px*var(--z)) calc(20px*var(--z));max-width:calc(100vw - 20px)}
 body.t-turn #turn{opacity:1;transform:translate(-50%,0)}
 .twho{display:flex;align-items:center;gap:calc(12px*var(--z));min-width:0}.twho .av{--s:calc(62px*var(--z))}.twho small{display:block;color:var(--ink2);font-size:calc(14px*var(--z))}.twho b .num{font-size:.85em;vertical-align:middle}.twho b{display:block;max-width:calc(230px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(26px*var(--z));line-height:1.25}
 .task{border-inline-start:2px solid #d9c196;padding-inline-start:calc(22px*var(--z))}.task:has(#tAsk:empty){display:none}.task b{display:block;font-size:calc(29px*var(--z));line-height:1.25;color:var(--a);text-wrap:balance}.task small{color:var(--ink2);font-size:calc(16px*var(--z))}
@@ -95,24 +104,25 @@ body.t-result #result{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 #result .av{--s:calc(92px*var(--z))}#rName{display:block;max-width:calc(440px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(34px*var(--z));line-height:1.3}#result p{margin:0;color:var(--a);font-size:calc(24px*var(--z));font-weight:700;line-height:1.4}#result small{color:var(--ink2);font-size:calc(16px*var(--z))}
 #notice{position:fixed;z-index:10;left:50%;top:44%;transform:translate(-50%,14px);opacity:0;pointer-events:none;transition:.3s;padding:calc(12px*var(--z)) calc(26px*var(--z));border-radius:calc(16px*var(--z));background:var(--dark);color:#fff3dc;font-size:calc(24px*var(--z));font-weight:700;text-align:center;max-width:calc(100vw - 30px)}#notice.in{opacity:1;transform:translate(-50%,0)}
 /* الترتيب */
-#top{position:fixed;z-index:5;left:calc(14px*var(--z));top:calc(66px*var(--z));width:calc(210px*var(--z));padding:calc(10px*var(--z)) calc(14px*var(--z));border-radius:calc(16px*var(--z));background:var(--dark);color:#fdeed2;opacity:0;transition:opacity .3s;pointer-events:none}
+#top{position:fixed;z-index:5;left:calc(14px*var(--z));top:calc(var(--hh) + 10px*var(--z));width:calc(210px*var(--z));padding:calc(10px*var(--z)) calc(14px*var(--z));border-radius:calc(16px*var(--z));background:var(--dark);color:#fdeed2;opacity:0;transition:opacity .3s;pointer-events:none}
 body.t-top #top{opacity:1}#top h3{margin:0 0 calc(4px*var(--z));font-size:calc(15px*var(--z));color:#ffe3a3}#top ol{margin:0;padding:0;list-style:none}#top li{display:flex;align-items:center;gap:calc(8px*var(--z));padding:calc(4px*var(--z)) 0;font-size:calc(15px*var(--z))}#top li>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top .num{font-size:.85em}
 
 #demo{position:fixed;z-index:11;left:calc(14px*var(--z));bottom:calc(14px*var(--z));width:min(330px,calc(100vw - 28px));padding:10px 14px;border-radius:14px;background:var(--dark);color:#fdeed2;font-size:14px}#demo[hidden]{display:none}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}.row .agp-shell-row-label{text-align:right}.row .ctl{display:flex;gap:6px}.row input[type=text]{width:92px;border:0;border-radius:8px;padding:6px 8px;font:600 14px "IBM Plex Sans Arabic",sans-serif;text-align:center}
-body.t-duel #demo,body.t-rival #demo{bottom:auto;top:calc(66px*var(--z))}body[data-view="lobby"] #demo,body[data-view="champ"] #demo{display:none}
+body.t-duel #demo,body.t-rival #demo{bottom:auto;top:calc(var(--hh) + 10px*var(--z))}body[data-view="lobby"] #demo,body[data-view="champ"] #demo{display:none}
 
-#loading,#fallback{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:6px;background:linear-gradient(180deg,#7fb6d9,#f3d3a0 60%,#cf9a5e);text-align:center;padding:24px;font-size:calc(20px*var(--z));transition:opacity .5s}
-#loading b{font:400 calc(96px*var(--z))/1 Lalezar,"IBM Plex Sans Arabic",sans-serif;color:var(--a)}#loading.hide{opacity:0;pointer-events:none}#fallback[hidden]{display:none}
+#fallback{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:6px;background:#07060b;color:#f4f2f8;text-align:center;padding:24px;font-size:calc(20px*var(--z));transition:opacity .5s}
+#fallback[hidden]{display:none}
 
 /* الطولي (بث الجوال) */
 @media (max-aspect-ratio:1/1){
-  #hdr{grid-template-columns:auto auto 1fr;padding-inline:calc(8px*var(--z));gap:calc(6px*var(--z))}.hs{gap:calc(4px*var(--z))}.hbtn{width:calc(34px*var(--z));padding:0;justify-content:center}.hbtn svg{display:block}.hbtn span,#live em{display:none}#live{padding:0 calc(8px*var(--z))}.hvol{padding:0 calc(3px*var(--z))}.hvol b,#hVol #volDown,#hVol #volUp{display:none}
-  #stat{font-size:calc(11.5px*var(--z));padding:0 calc(8px*var(--z));white-space:nowrap}.hlogo{width:calc(98px*var(--z));height:calc(38px*var(--z))}
+  /* سطرين: الأزرار والشعار، وتحتها العدد وسويتش الدخول */
+  :root{--hh:104px}#hdr{height:104px;grid-template-columns:1fr auto;gap:4px 8px;padding:6px 8px;align-content:center}#hdr .hlogo{height:46px;max-width:110px;object-fit:contain;grid-column:2;grid-row:1}
+  .hs.end{grid-column:1/-1;justify-content:space-between}.hs.end #stat{height:34px;font-size:12px;padding:0 10px}.hs.end .hjoin{height:38px;font-size:13px}#hdr .hs{gap:5px}.hexit,.hset,.hico{width:40px;height:40px}#hVol{height:40px}#hVol button{width:27px}@media (max-width:600px){#hVol #volUp,#hVol #volDown{display:none}}
   #turn{flex-direction:column;gap:calc(10px*var(--z));width:calc(100vw - 20px)}.task{border:0;padding:0;text-align:center}
   #duel{grid-template-columns:1fr 1fr;gap:10px}#duel .mid{grid-column:1/-1;grid-row:1}
   .fighter{flex-wrap:wrap;justify-content:center;text-align:center;gap:6px;padding:10px}.fighter .av{--s:calc(48px*var(--z))}.fi{flex-basis:100%}.fi>b{justify-content:center;font-size:calc(17px*var(--z))}.st{font-size:calc(14px*var(--z))}.pow{font-size:calc(48px*var(--z))}
-  body.t-bet #demo,body.t-rival #demo,body.t-result #demo{bottom:auto;top:calc(240px*var(--z))}
+  body.t-bet #demo,body.t-rival #demo,body.t-result #demo{bottom:auto;top:calc(var(--hh) + 190px*var(--z))}
   #top{display:none}#result{flex-wrap:wrap;justify-content:center;width:calc(100vw - 20px);text-align:center}#rName{font-size:calc(26px*var(--z))}#result p{font-size:calc(20px*var(--z))}
   .bet{min-width:calc(68px*var(--z));font-size:calc(42px*var(--z))}
 }

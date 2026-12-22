@@ -1,7 +1,7 @@
 // «نطحة» — الأصوات: تسجيلات حقيقية من مكتبة Mixkit المجانية (رخصة Mixkit Sound Effects Free License) — sounds/*.mp3
 // مقصوصة وموزونة المستوى. الجو (قطيع بالسوق) حلقة خفيفة ورا المباراة.
 const K = 'sheep-duel:volume', FILES = ['bleat1', 'bleat2', 'bleat3', 'snort', 'gallop', 'walk', 'fall', 'drum', 'tap', 'pop', 'bell', 'swoosh', 'gain', 'lose', 'cheer', 'crowd', 'fanfare', 'impact', 'blow', 'market'];
-let vol = 1, last = 1, ac = null, master = null, enabled = true, amb = null, held = false;
+let vol = .4, last = .4, ac = null, master = null, enabled = true, amb = null, held = false;
 try { const x = parseFloat(localStorage.getItem(K)); if (isFinite(x)) vol = Math.max(0, Math.min(1, x)); } catch (e) { } if (vol > 0) last = vol;
 
 const raw = {}, buf = {};
@@ -22,7 +22,7 @@ const near = () => .96 + Math.random() * .08;   // فرق بسيط بالطبق�
 export const SFX = {
     get volume() { return vol; },
     set volume(v) { vol = Math.round(Math.max(0, Math.min(1, v)) * 10) / 10; if (vol > 0) last = vol; try { localStorage.setItem(K, String(vol)); } catch (e) { } if (master) master.vol.gain.setTargetAtTime(vol, ac.currentTime, .03); },
-    toggle() { SFX.volume = vol > 0 ? 0 : last || 1; },
+    toggle() { SFX.volume = vol > 0 ? 0 : last || .4; },
     enable(on) { enabled = !!on; if (on) preload(); if (!on && ac) ac.suspend(); else if (on && ac && !held) ac.resume().then(ambience, () => { }); },
     pause(on) { held = on; if (ac && enabled) { if (on) ac.suspend(); else ac.resume().then(ambience, () => { }); } },
     unlock() { const c = ctx(); if (c && c.state !== 'running') c.resume().then(ambience, () => { }); else ambience(); },

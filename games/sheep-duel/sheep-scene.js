@@ -25,7 +25,7 @@ export async function createScene(el, { quality = 'auto', emit = () => { } } = {
     const r = new T.WebGLRenderer({ antialias: gfx.tier > 1, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true; r.shadowMap.type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; el.appendChild(r.domElement); r.domElement.style.cssText = 'display:block;width:100%;height:100%';
-    const sc = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 900), world = buildWorld(sc), statics = sc.children.slice();
+    const sc = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .3, 900), world = buildWorld(sc), statics = sc.children.slice();
     try { await Promise.race([document.fonts.load('700 40px "IBM Plex Sans Arabic"', 'نطحة'), new Promise(f => setTimeout(f, 2000))]); } catch (e) { }
     loadClips('../birthday-party/anims/'); const MODELS = await loadModels();
 
@@ -137,7 +137,7 @@ export async function createScene(el, { quality = 'auto', emit = () => { } } = {
     }
     /** لقطة قريبة على لاعب وأغنامه، وصورته ورقمه فوق راسه باينين تحت لوحة السؤال. */
     async function focus(id) { const f = figs.get(id); if (!f) return; solo(id); glow(.07); setActive([id]); f.rig.play(3); f.rig.mood('smile'); beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z);
-        const d = V(-f.home.x, 0, -f.home.z).normalize(), s = V(d.z, 0, -d.x); await go(t => { const D = (tall() ? 11.5 : 10.2) - Math.min(1, t / 8) * .8; CS.p.copy(f.g.position).addScaledVector(d, D).addScaledVector(s, 1.1 + Math.sin(t * .3) * .3); CS.p.y = 3.3; CS.l.copy(f.g.position).addScaledVector(d, 1.2); CS.l.y = tall() ? 2.7 : 2.95; CS.f = tall() ? 52 : 42; CS.roll = 0; }, .45, { k: 7 }); }
+        const d = V(-f.home.x, 0, -f.home.z).normalize(), s = V(d.z, 0, -d.x); await go(t => { const D = (tall() ? 11.5 : 10.2) - Math.min(1, t / 8) * .8; CS.p.copy(f.g.position).addScaledVector(d, D).addScaledVector(s, 1.1 + Math.sin(t * .3) * .3); CS.p.y = 3.3; CS.l.copy(f.g.position).addScaledVector(d, 1.2); CS.l.y = tall() ? 3.1 : 3.4; CS.f = tall() ? 52 : 42; CS.roll = 0; }, .45, { k: 7 }); }
     function setActive(ids) { for (const f of figs.values()) { const on = ids.includes(f.id); if (f.active !== on) { f.active = on; if (!on) { f.rig.play(0); f.rig.mood('smile'); } } detail(f); } }
     let timers = []; const wait = s => new Promise(f => timers.push({ t: s, f }));   // انتظار بوقت المشهد الحقيقي
 
@@ -212,7 +212,7 @@ export async function createScene(el, { quality = 'auto', emit = () => { } } = {
     /** خامة خفيفة بدل الأصلية بـ«ضعيفة جداً» (والأصلية ترجع لو ارتفعت الدرجة). */
     function flat(o) {
         const hq = o.userData.hq || (o.userData.hq = o.material); if (!hq.isMeshStandardMaterial) return;
-        o.material = !Q().flat ? hq : hq.userData.lo || (hq.userData.lo = new T.MeshLambertMaterial({ color: hq.color, map: hq.map, vertexColors: hq.vertexColors, side: hq.side, transparent: hq.transparent, depthWrite: hq.depthWrite, fog: hq.fog }));
+        o.material = !Q().flat ? hq : hq.userData.lo || (hq.userData.lo = new T.MeshLambertMaterial({ color: hq.color, map: hq.map, vertexColors: hq.vertexColors, side: hq.side, transparent: hq.transparent, depthWrite: hq.depthWrite, polygonOffset: hq.polygonOffset, polygonOffsetFactor: hq.polygonOffsetFactor, polygonOffsetUnits: hq.polygonOffsetUnits, fog: hq.fog }));
     }
     /** يطبّق درجة الرسومات الحالية على المشهد (أول مرة، ومع كل تغيير من المذيع أو من المراقب). */
     function apply() {

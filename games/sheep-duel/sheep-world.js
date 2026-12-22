@@ -31,7 +31,7 @@ export function buildWorld(sc) {
         const c = w / 2, rg = g.createRadialGradient(c, c, 0, c, c, c); rg.addColorStop(0, 'rgba(178,122,74,.85)'); rg.addColorStop(.82, 'rgba(188,132,82,.72)'); rg.addColorStop(1, 'rgba(188,132,82,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, w);
         for (let i = 0; i < 1500; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * c * .93, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r; g.save(); g.translate(x, y); g.rotate(Math.random() * 6.28); g.fillStyle = Math.random() < .6 ? 'rgba(92,54,26,.3)' : 'rgba(232,186,130,.25)'; g.beginPath(); g.ellipse(-3, 0, 2, 4.5, 0, 0, 7); g.ellipse(3, 0, 2, 4.5, 0, 0, 7); g.fill(); g.restore(); }
         g.strokeStyle = 'rgba(255,240,214,.62)'; g.lineWidth = 7; g.setLineDash([26, 12]); g.beginPath(); g.arc(c, c, c * .3, 0, 7); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(c, c * .72); g.lineTo(c, c * 1.28); g.stroke(); });
-    const disc = new T.Mesh(new T.CircleGeometry(RING + .6, 64), new T.MeshStandardMaterial({ map: pit, transparent: true, depthWrite: false, roughness: 1 })); disc.rotation.x = -Math.PI / 2; disc.position.y = .015; disc.receiveShadow = true; sc.add(disc);
+    const disc = new T.Mesh(new T.CircleGeometry(RING + .6, 64), new T.MeshStandardMaterial({ map: pit, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, roughness: 1 })); disc.rotation.x = -Math.PI / 2; disc.position.y = .015; disc.receiveShadow = true; sc.add(disc);
 
     const B = new Baker(), WOOD = ['#8a5c34', '#7a4f2b', '#96683d'];
     // السياج: دائرة مفتوحة من جهة الكاميرا

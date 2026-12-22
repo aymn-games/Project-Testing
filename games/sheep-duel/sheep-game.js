@@ -47,17 +47,31 @@ function renderLobby() {
     box.style.setProperty('--n', P.perRow()); P.alignLobby(box); $('#lobEmpty').hidden = G.players.length > 0; box.hidden = !G.players.length;
     $('#kwWord').textContent = G.settings.keyword; $('#lobbyCount').textContent = G.players.length; $('#lobbyMax').textContent = G.settings.maxPlayers;
 }
+const BLANK = { bot: false, avatar: null, frame: null, winCard: null, winVideo: null, look: null, character: null };
 const sync = snap => G.scene.setPlayers(R.alive(G.players), snap);
 function renumber() { G.players.forEach((p, i) => { p.num = i + 1; }); }
 function addPlayer(p) {
     if (G.phase !== 'lobby' || G.players.some(x => x.id === p.id)) return false;
     if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.full) { addPlayer.full = true; toast('اكتمل العدد'); } return false; }
-    G.players.push({ bot: false, avatar: null, frame: null, winCard: null, winVideo: null, look: null, character: null, ...p, num: G.players.length + 1, sheep: G.settings.startSheep });
+    G.players.push({ ...BLANK, ...p, num: G.players.length + 1, sheep: G.settings.startSheep });
     try { if (p.winCard && AGP.winCard) AGP.winCard.preloadFor({ name: p.name, avatarUrl: p.avatar, winCard: p.winCard }); } catch (e) { }
     sync(); renderLobby(); return true;
 }
 function addBot() { const used = new Set(G.players.map(p => p.name)), name = BOTS.find(n => !used.has(n)) || 'لاعب ' + (G.players.length + 1); addPlayer({ id: 'bot:' + name, name, bot: true }); }
 function kick(id) { if (G.phase !== 'lobby') return; G.players = G.players.filter(p => p.id !== id); addPlayer.full = false; renumber(); sync(); renderLobby(); }
+
+// ---------- إدخال لاعب جديد وقت المباراة (سويتش الهيدر): يدخل من النطحة الجاية، واللي سبق ودخل ما يرجع
+G.join = false; G.queue = [];
+function renderJoin() { $('#hJoin').setAttribute('aria-checked', G.join); $('#hKw').hidden = !G.join; $('#hKwWord').textContent = G.settings.keyword; }
+function setJoin(on) { G.join = !!on; renderJoin(); if (on && P.demo) after(() => { if (G.join && inMatch()) { const u = new Set(G.players.concat(G.queue).map(p => p.name)), name = BOTS.find(n => !u.has(n)) || 'لاعب جديد'; joinLate({ id: 'bot:' + name + G.players.length, name, bot: true }); } }, 1500); }
+function joinLate(p) {
+    if (!G.join || !inMatch() || G.players.concat(G.queue).some(x => x.id === p.id)) return false;
+    if (R.alive(G.players).length + G.queue.length >= G.settings.maxPlayers) { notice('اكتمل العدد'); return false; }
+    G.queue.push(p); notice(`${p.name} دخل، ويلعب من النطحة الجاية`); log(`${p.name} دخل المباراة`); return true;
+}
+function admit() {   // بين النطحات: المنتظرين ياخذون أرقامهم وأغنامهم
+    if (!G.queue.length) return; for (const p of G.queue.splice(0)) G.players.push({ ...BLANK, ...p, num: Math.max(0, ...G.players.map(x => x.num)) + 1, sheep: G.settings.startSheep }); sync(true); renderTop();
+}
 
 function openRules() {
     if (G.phase !== 'lobby') return; if (G.players.length < 2) return toast('تحتاج لاعبين اثنين على الأقل'); SFX.unlock(); const S = G.settings;
@@ -79,9 +93,10 @@ function onChat(id, text) {
 // ---------- المباراة
 async function startMatch() {
     if (G.phase !== 'lobby' || G.players.length < 2) return; closeSettings(); SFX.unlock(); G.scene.hide(false); $('#rules').classList.remove('in');
-    Object.assign(G, { phase: 'draw', duels: 0, lastId: null, startedAt: now(), endAt: now() + G.settings.minutes * 60000, ev: [] }); body.dataset.view = 'match'; sync(true); renderTop(); show('top');
+    Object.assign(G, { phase: 'draw', duels: 0, lastId: null, queue: [], startedAt: now(), endAt: now() + G.settings.minutes * 60000, ev: [] }); body.dataset.view = 'match'; sync(true); renderTop(); show('top');
     try { for (;;) {
-        const f = R.finish(G.players, { end: G.settings.end, target: G.settings.target, timeUp: now() >= G.endAt }); if (f.done) return crown(f.winner);
+        const f = R.finish(G.players, { end: G.settings.end, target: G.settings.target, timeUp: now() >= G.endAt }); if (f.done && !(G.queue.length && R.alive(G.players).length < 2)) return crown(f.winner);   // باقي واحد وفيه منتظرين: تكمل
+        if (G.queue.length) { admit(); continue; }
         await (f.tie ? decider(f.tie) : turn());
     } } catch (e) { console.error(e); notice('صار خلل بالمباراة. اضغط «خروج» وافتح اللعبة من جديد', 9000); }
 }
@@ -156,29 +171,29 @@ function count(res, ms) { const t0 = now(), A = $('#fA'), B = $('#fB'), max = Ma
     const f = () => { const k = Math.min(1, (now() - t0) / (ms * .86)), v = Math.round(max * (1 - Math.pow(1 - k, 2))); for (const [e, x] of [[A, res.a], [B, res.b]]) { const n = Math.min(v, x); e.querySelector('.pow').textContent = n; e.querySelector('.meter i').style.transform = `scaleX(${n / 100})`; }
         if (k < 1) return requestAnimationFrame(f); A.classList.add(res.a > res.b ? 'won' : 'lose'); B.classList.add(res.b > res.a ? 'won' : 'lose'); }; f(); }
 
-// ---------- الإعدادات داخل اللعبة: الرسومات والصوت على طول، والباقي على طول قبل المباراة، ووسطها من المباراة الجاية
+// ---------- الإعدادات داخل اللعبة: كلها على طول قبل المباراة، ووسطها خيارات الأغنام والفوز من المباراة الجاية
 let setUI = null, setPaused = false;
-const early = () => G.phase === 'lobby';
+const early = () => G.phase === 'lobby', NOW = ['quality', 'sound', 'keyword', 'maxPlayers', 'who'];   // تتطبّق حتى وسط المباراة
 /** يطبّق تعديل واحد. ترجع نص الخطأ لو ما ينفع. */
 function change(k, v) {
     if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول'; if (k === 'maxPlayers' && early() && v < G.players.length) return `فيه ${G.players.length} لاعب باللوبي`;
     const S = SDSettings.save({ ...(G.next || G.settings), [k]: v });
-    if (early()) Object.assign(G.settings, S); else { G.next = S; for (const q of ['quality', 'sound']) G.settings[q] = S[q]; }
+    if (early()) Object.assign(G.settings, S); else { G.next = S; for (const q of NOW) G.settings[q] = S[q]; }
     if (k === 'keyword' && window.AGPSharedPrefs) AGPSharedPrefs.bind({ keyword: 'keyword' }).save(S);
     if (k === 'quality') G.scene.gfx.set(v); if (k === 'sound') { SFX.enable(v); $('#hVol').hidden = !v; }
-    if (early()) { if (k === 'startSheep') { G.players.forEach(p => { p.sheep = v; }); sync(true); } renderLobby(); if ($('#rules').classList.contains('in')) openRules(); } renderTop();
+    if (early()) { if (k === 'startSheep') { G.players.forEach(p => { p.sheep = v; }); sync(true); } renderLobby(); if ($('#rules').classList.contains('in')) openRules(); } renderTop(); renderJoin();
 }
 function openSettings() {
-    if (!$('#setScr').hidden) return; const vals = G.next || G.settings; setPaused = inMatch() && !T.on; if (setPaused) { setPause(true); $('#pause').hidden = true; } G.scene.hide(true);
-    $('#setNote').textContent = early() ? 'التعديل يتطبّق على طول.' : 'المباراة متوقفة وأنت هنا. الرسومات والصوت تتغيّر على طول، والباقي من المباراة الجاية.';
+    if (!$('#setScr').hidden) return; const vals = G.next || G.settings; setPaused = inMatch() && !T.on; if (setPaused) setPause(true); $('#pause').hidden = true; G.scene.hide(true);
+    $('#setNote').textContent = early() ? 'التعديل يتطبّق على طول.' : 'المباراة متوقفة وأنت هنا. خيارات الأغنام والفوز من المباراة الجاية، والباقي على طول.';
     if (setUI) setUI.reset(vals); else setUI = P.settingsGrid($('#setGrid'), SDSettings, vals, { hint: { quality: v => SDGfx.hint(v, G.scene.gfx) }, change(k) { const e = change(k, setUI.values[k]); if (e) toast(e, true); setUI.values = { ...(G.next || G.settings) }; if (e) setUI.render(); } });
     $('#setScr').hidden = false; $('#setScr .agps-main').scrollTop = 0; $('#setX').focus({ preventScroll: true });
 }
-function closeSettings() { if ($('#setScr').hidden) return; $('#setScr').hidden = true; G.scene.hide(early() && !$('#rules').classList.contains('in')); if (setPaused) setPause(false); setPaused = false; $('#hSet').focus({ preventScroll: true }); }
+function closeSettings() { if ($('#setScr').hidden) return; $('#setScr').hidden = true; G.scene.hide(early() && !$('#rules').classList.contains('in')); $('#pause').hidden = !T.on; if (setPaused) setPause(false); setPaused = false; $('#hSet').focus({ preventScroll: true }); }
 
 // ---------- إيقاف مؤقت وملء الشاشة (أزرار الهيدر، أو P وF)
 function setPause(on) {
-    on = !!on && inMatch(); if (on === T.on) return; if (!on && setPaused) { setPaused = false; closeSettings(); }
+    on = !!on && inMatch(); if (on === T.on) return; if (!on) { setPaused = false; closeSettings(); }
     if (on) { T.at = performance.now(); T.on = true; T.set.forEach(t => clearTimeout(t.id)); } else { T.off += performance.now() - T.at; T.on = false; T.set.forEach(t => t.arm()); }
     G.scene.pause(on); SFX.pause(on); body.classList.toggle('paused', on); $('#pause').hidden = !on; const b = $('#hPause'); b.setAttribute('aria-pressed', on); b.title = (on ? 'استئناف' : 'إيقاف مؤقت') + ' (P)'; b.setAttribute('aria-label', on ? 'استئناف' : 'إيقاف مؤقت'); if (on) $('#pzGo').focus({ preventScroll: true });
 }
@@ -223,28 +238,29 @@ const vidOf = c => { let v = c.winVideo || c.winVideoUrl || null; if (v && typeo
 function hookStream() {
     P.connect();
     P.onComment(c => { const id = String(c.id), name = c.name || c.nickname || 'لاعب', t = R.norm(c.text);
-        if (G.phase !== 'lobby') return onChat(id, c.text);
-        if (t !== R.norm(G.settings.keyword) || (G.settings.who === 'followers' && !c.isFollower)) return;
-        if (addPlayer({ id, name, avatar: c.avatarUrl || null, frame: c.frame || null, winCard: c.winCard || null, winVideo: vidOf(c), look: c.characterLook || null, character: c.character || null }) && AGP.entrance) AGP.entrance.play(c, { rejoin: true }); });
+        const ok = t === R.norm(G.settings.keyword) && !(G.settings.who === 'followers' && !c.isFollower), lob = G.phase === 'lobby';
+        if (!lob && !(ok && G.join && !G.players.some(p => p.id === id))) return onChat(id, c.text); if (!ok) return;
+        if ((lob ? addPlayer : joinLate)({ id, name, avatar: c.avatarUrl || null, frame: c.frame || null, winCard: c.winCard || null, winVideo: vidOf(c), look: c.characterLook || null, character: c.character || null }) && AGP.entrance) AGP.entrance.play(c, { rejoin: true }); });
     P.onStatus(s => $('#live').classList.toggle('on', s === 'connected'));
 }
 
 // ---------- التشغيل
+const leave = t => P.askExit(t, () => { location.href = P.libraryUrl; });
 (async function boot() {
+    // اللوبي يطلع على طول، والمشهد يتحمّل وراه؛ زر البداية يفتح لما يجهز
+    $('#lobby').prepend(P.fx()); $('#champBg').append(P.fx()); $('#kwWord').textContent = G.settings.keyword; $('#lobbyMax').textContent = G.settings.maxPlayers; $('#roster').hidden = true; $('#lobExit').onclick = () => leave('بترجع لمكتبة الألعاب واللاعبين اللي باللوبي يطلعون');
     try { G.scene = await createScene($('#stage'), { quality: G.settings.quality, emit(e, x, y) {
         if (e === 'bleat') SFX.bleat(x, y === 'b'); else if (SFX[e]) SFX[e](x);
         if (e === 'impact') flash(.9, 260); else if (e === 'blow') flash(.55, 200); else if (e === 'charge') cine(true); else if (e === 'cheer') cine(false);
     } }); } catch (e) { console.error(e); }
-    $('#loading').classList.add('hide'); if (!G.scene) { $('#fallback').hidden = false; return; }
-    G.phase = 'lobby'; body.dataset.view = 'lobby'; G.bots = P.demo; SFX.enable(G.settings.sound); $('#hVol').hidden = !G.settings.sound;
-    if (P.demo) { $('#demo').hidden = false; const b = document.createElement('button'); b.type = 'button'; b.className = 'agps-ghost'; b.id = 'addBot'; b.textContent = 'لاعب تجريبي'; b.onclick = addBot; $('#lobby .agps-actions').append(b); for (let i = 0; i < 8; i++) addBot(); } renderLobby(); lobbyView(true);
+    if (!G.scene) { $('#fallback').hidden = false; return; }
+    G.phase = 'lobby'; body.dataset.view = 'lobby'; G.bots = P.demo; SFX.enable(G.settings.sound); $('#hVol').hidden = !G.settings.sound; $('#startBtn').disabled = false;
+    if (P.demo) { $('#demo').hidden = false; for (let i = 0; i < 8; i++) addBot(); } renderLobby(); lobbyView(true);
     $('#roster').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); };
     $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#rules').onclick = e => { if (e.target.id === 'rules') lobbyView(true); }; $('#newBtn').onclick = () => toLobby(false); $('#againBtn').onclick = () => { toLobby(true); openRules(); }; $('#exitBtn').onclick = () => { location.href = P.libraryUrl; };
     $('#botsTgl').onchange = e => { G.bots = e.target.checked; };
     $('#demo').onsubmit = e => { e.preventDefault(); const i = $('#demoIn'), v = i.value.trim(); i.value = ''; if (!v) return; if (G.wait) onChat(G.wait.id, v); else if (G.butt && R.isButt(v)) { const id = $('#fA').classList.contains('done') ? G.foe.id : G.turn.id; onChat(id, v); } };
-    $('#lobby').prepend(P.fx()); $('#champBg').append(P.fx());
-    $('#lobExit').onclick = () => P.askExit('بترجع لمكتبة الألعاب واللاعبين اللي باللوبي يطلعون', () => { location.href = P.libraryUrl; });
-    $('#hSet').onclick = openSettings; $('#setX').onclick = $('#setGo').onclick = closeSettings; $('#hExit').href = P.libraryUrl;
+    $('#hSet').onclick = openSettings; $('#setX').onclick = $('#setGo').onclick = closeSettings; $('#hExit').onclick = () => leave('بتنتهي المباراة وترجع لمكتبة الألعاب'); $('#hJoin').onclick = () => setJoin(!G.join); renderJoin();
     const paint = () => { const v = SFX.volume; $('#volVal').textContent = Math.round(v * 100) + '%'; $('#hVol').classList.toggle('muted', !v); $('#volDown').disabled = v <= 0; $('#volUp').disabled = v >= 1; };
     $('#volUp').onclick = () => { SFX.volume += .1; SFX.unlock(); paint(); SFX.tick(); }; $('#volDown').onclick = () => { SFX.volume -= .1; paint(); SFX.tick(); }; $('#volMute').onclick = () => { SFX.toggle(); SFX.unlock(); paint(); }; paint();
     addEventListener('resize', () => { applyZoom(); fitWin(); if (G.phase === 'lobby') renderLobby(); if (G.phase === 'rival') fitBoard(); }); addEventListener('pointerdown', () => SFX.unlock(), { once: true });
@@ -276,7 +292,8 @@ function attachRemote() {
         { names: ['ايقاف', 'استئناف'], get label() { return T.on ? 'استئناف' : 'إيقاف مؤقت'; }, desc: 'يوقف الوقت والمشهد ويكمل من مكانه', when: inMatch, run: () => { if (!inMatch()) return { ok: false, msg: 'مو وقته' }; setPause(!T.on); return T.on ? 'توقفت اللعبة' : 'رجعت اللعبة'; } },
         cmd(['اعادة', 'إعادة'], 'إعادة بنفس اللاعبين', 'نفس اللاعبين من جديد', () => G.phase === 'champ', () => { toLobby(true); startMatch(); return 'إعادة بنفس اللاعبين'; }, { tone: 'primary' }),
         cmd(['جديدة', 'مباراة جديدة'], 'مباراة جديدة', 'لوبي فاضي من جديد', () => G.phase === 'champ', () => { toLobby(false); return 'مباراة جديدة'; }),
+        { names: ['دخول', 'ادخال'], args: '[تشغيل / ايقاف]', label: 'إدخال لاعب جديد', desc: 'أي لاعب جديد يكتب كلمة الدخول يدخل المباراة', section: 'المباراة', ui: { type: 'toggle', get: () => G.join }, when: inMatch, run: a => { const v = String(a || '').trim() ? RC.parseBool(a) : !G.join; if (v == null) return { ok: false, msg: 'دخول: تشغيل أو ايقاف' }; setJoin(v); return v ? 'إدخال لاعب جديد مفتوح — كلمة الدخول: ' + G.settings.keyword : 'إدخال لاعب جديد مقفول'; } },
         cmd(['انهاء', 'خروج'], 'إنهاء المباراة', 'يطلع لمكتبة الألعاب', inMatch, () => { setTimeout(() => { location.href = P.libraryUrl; }, 600); return 'خروج من المباراة'; }, { tone: 'danger', confirm: 'تنهي المباراة وتطلع؟' })
-    ].concat(RC.fieldSettings(SDSettings, { when: k => k === 'sound' || k === 'quality' || early(), get: k => G.settings[k], set(k, v) { const e = change(k, v); if (!e && setUI) setUI.reset(G.next || G.settings); return e;
+    ].concat(RC.fieldSettings(SDSettings, { when: k => NOW.includes(k) || early(), get: k => G.settings[k], set(k, v) { const e = change(k, v); if (!e && setUI) setUI.reset(G.next || G.settings); return e;
     } })) });
 }
