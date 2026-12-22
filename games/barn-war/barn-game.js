@@ -144,8 +144,12 @@ function renderScore() {
     const lead = max > 0 && leaders.length === 1 ? leaders[0].i : -1;
     const left = Math.max(0, G.endAt - Date.now()), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
     const tm = G.phase === 'play' || G.phase === 'over' ? `${mm}:${String(ss).padStart(2, '0')}` : `${BS.minutes}:00`;
-    $('#scorebar').innerHTML = G.teams.map(t => `<div class="tchip${t.i === lead ? ' lead' : ''}" style="--c:${t.color}"><span class="L">${t.L}</span><span class="v"><b>${t.score}</b><small>${teamPlayers(t.i).length} لاعب</small></span></div>`).join('')
-        + `<div class="timer${G.phase === 'play' && left <= 10000 ? ' hot' : ''}"><b>${tm}</b><small>${G.overtime ? 'تمديد' : 'متبقٍ'}</small></div>`;
+    // الفرق تتوزع يمين ويسار الساعة، وتحت كل فريق شريط حصته من الدجاج
+    const total = G.teams.reduce((n, t) => n + t.score, 0);
+    const chip = t => `<div class="tchip${t.i === lead ? ' lead' : ''}" style="--c:${t.color}">${t.i === lead ? '<span class="crown">👑</span>' : ''}<span class="L">${t.L}</span><span class="v"><b>${t.score}</b><small>${teamPlayers(t.i).length} لاعب</small><span class="bar"><i style="width:${total ? Math.round(t.score / total * 100) : 0}%"></i></span></span></div>`;
+    const p = G.phase === 'play' ? Math.min(1, left / (BS.minutes * 60000)) : G.phase === 'over' ? 0 : 1, half = Math.ceil(G.teams.length / 2);
+    const timer = `<div class="timer${G.overtime ? ' ot' : G.phase === 'play' && left <= 10000 ? ' hot' : ''}" style="--p:${p.toFixed(3)}"><span class="in"><b>${tm}</b><small>${G.overtime ? 'تمديد' : 'متبقٍ'}</small></span></div>`;
+    $('#scorebar').innerHTML = G.teams.slice(0, half).map(chip).join('') + timer + G.teams.slice(half).map(chip).join('');
 }
 // لافتة بسطرين (عنوان + سطر صغير، واختياري صورة لاعب). sub ممكن تكون دالة تتحدث كل ربع ثانية (عدّ تنازلي)
 function banner(title, sub = '', cls = '', ms = 2800, who = null) {
