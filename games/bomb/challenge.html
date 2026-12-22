@@ -77,7 +77,7 @@
     .lob-wrap{ flex:1; min-height:0; grid-template-rows:minmax(0,1fr); align-items:stretch; }
     /* من 760 وفوق: الصفحة كاملة بطول الشاشة بالضبط (بدون تمرير)، والصندوقين يمتدون لين زر البدء */
     @media (min-width:760px){
-        .lob-page{ height:calc(100dvh - var(--agps-head-h) - env(safe-area-inset-top)); min-height:0 !important; }
+        .lob-page{ height:max(680px, calc(100dvh - var(--agps-head-h) - env(safe-area-inset-top))); min-height:0 !important; }   /* الشاشة القصيرة (آيباد/لابتوب): ما نعصر الصناديق، الصفحة تنسحب بدالها */
         .lob-page > .agps-body{ flex:1 1 0; min-height:0; }
     }
     /* الجوال: الصندوقين فوق بعض، وكل صندوق بطول ثابت (شاشة تقريباً) واللاعبين يتمررون داخله */
