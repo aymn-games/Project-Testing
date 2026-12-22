@@ -175,7 +175,7 @@ async function duel(a, b, bet) {
 function next(ms) { return new Promise(res => { const b = $('#nextBtn'), go = () => { cancel(t); b.onclick = null; res(); }, t = after(go, ms); b.onclick = go; }); }
 /** يجمع نطحات الاثنين. أول «نطح» لكل واحد هي اللي تنحسب، وقوتها تنكشف وقت التلاحم. */
 function butts(a, b) { return new Promise(res => {
-    const pow = { a: null, b: null }, ms = R.ANSWER_SEC * 1000, end = now() + ms, L = []; G.buttEnd = end; let sec = -1;
+    $('#dTime').textContent = R.ANSWER_SEC; const pow = { a: null, b: null }, ms = R.ANSWER_SEC * 1000, end = now() + ms, L = []; G.buttEnd = end; let sec = -1;
     const fin = () => { if (!G.butt) return; G.butt = null; clearInterval(iv); L.forEach(cancel); after(() => res(pow), G.fast ? 20 : 300); };
     G.butt = id => { const k = id === a.id ? 'a' : id === b.id ? 'b' : null; if (!k || pow[k] != null) return; pow[k] = R.rollPower(k === 'a' ? pow.b : pow.a); G.scene.snort(k); const K = k.toUpperCase(); $('#f' + K).classList.add('done'); st(K, 'نطح! كبشه جاهز'); if (pow.a != null && pow.b != null) fin(); };
     const iv = setInterval(() => { const s = Math.max(0, Math.ceil((end - now()) / 1000)); if (s !== sec) { sec = s; $('#dTime').textContent = s; if (s <= 5) SFX.tabl(.5 + (5 - s) * .1); } if (now() >= end) fin(); }, 100);
@@ -221,7 +221,7 @@ function fullscreen() {
 // ---------- الفوز + نقاط المنصة
 function renderChamp() {   // شاشة الفوز الموحّدة: الفيديو (لو عنده) ← MVP ← الفائز بحلقته، أو بطاقة فوزه من المتجر ← الأزرار
     const p = G.champ; if (!p) return; const W = AGP.winCard, own = { name: p.name, avatarUrl: p.avatar || G.scene.portrait(p.id), winCard: p.winCard }, w = G.pts === 'pending', n = typeof G.pts === 'number', box = $('#champCard'), who = p.id + G.duels;
-    const line = w ? 'جارٍ احتساب النقاط' : n ? `+${G.pts} نقطة` : 'النقاط للحسابات الموثّقة في الموقع', card = W && p.winCard && W.canShow(own), html = card ? W.renderHtml(own, [line, `المركز الأول من ${G.players.length} لاعب`, 'نطحة'], { pop: false }) : `<b${n ? ' class="num"' : ''}>${w ? '…' : n ? line : '—'}</b><span class="ws-dot">·</span>${w || !n ? line : 'تظهر في بروفايلك'}`;
+    const line = w ? 'جارٍ احتساب النقاط' : n ? `+${G.pts} نقطة` : G.pts ? `النقاط للمباراة اللي فيها ${G.pts.minPlayers} لاعبين وتطول ${G.pts.minMinutes} دقائق على الأقل` : 'النقاط للحسابات الموثّقة في الموقع', card = W && p.winCard && W.canShow(own), html = card ? W.renderHtml(own, [line, `المركز الأول من ${G.players.length} لاعب`, 'نطحة'], { pop: false }) : `<b${n ? ' class="num"' : ''}>${w ? '…' : n ? line : '—'}</b><span class="ws-dot">·</span>${w || !n ? line : 'تظهر في بروفايلك'}`;
     if (box.dataset.who === who) { box.querySelector(card ? '.ws-own' : '.ws-pts').innerHTML = html; return; } box.dataset.who = who;   // النقاط وصلت بعد الظهور: تتحدّث بدون إعادة الحركة
     const alt = G.scene.portrait(p.id) || '', src = p.avatar || alt, ini = [...p.name].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join('');
     box.innerHTML = card ? `<div class="ws-own">${html}</div>` : `<div class="ws-ring pop"><div class="ws-seal"><span class="ws-av"><span class="ws-av-in">${esc(ini)}${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : ''}</span></span><span class="ws-rank" dir="ltr">#1</span></div><b class="ws-name">${esc(p.name)}</b><div class="ws-pts">${html}</div></div>`;
@@ -240,12 +240,12 @@ function crown(p) {
     G.phase = 'champ'; G.champ = p; G.pts = null; show(); cine(false); renderTop(); body.dataset.view = 'champ'; G.scene.champion(p.id); SFX.champ(); log(`${p.name} فاز بالمباراة`);
     const real = G.players.filter(x => String(x.id).startsWith('tiktok:')), A = window.AGPAuth;
     if (real.length && A && typeof A.reportMatchPoints === 'function') { G.pts = 'pending'; const set = v => { if (G.champ === p) { G.pts = v; if (!$('#champ').hidden) renderChamp(); } };
-        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: now() - G.startedAt }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : null); }, () => set(null)); } catch (e) { G.pts = null; } }
+        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: Math.round(now() - G.startedAt) }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : r && r.qualified === false ? r : null); }, () => set(null)); } catch (e) { G.pts = null; } }
     setTimeout(() => { if (G.champ !== p) return; $('#champCard').dataset.who = ''; $('#champ').hidden = $('#champBg').hidden = false; after(() => { if (G.champ === p) G.scene.hide(true); }, 350); $('#champ').scrollTop = 0; renderChamp(); winVideo(p); fitWin(); }, G.fast ? 50 : 1000);
 }
 function toLobby(keep) {
     if (G.phase !== 'champ') return; $('#champ').hidden = $('#champBg').hidden = true; winVideo(null); G.champ = null; if (G.next) { Object.assign(G.settings, G.next); G.next = null; } G.scene.clearChampion(); G.phase = 'lobby'; body.dataset.view = 'lobby'; show(); addPlayer.full = false; renderTop();
-    G.players = keep ? G.players : []; G.players.forEach(p => { p.sheep = G.settings.startSheep; }); renumber(); sync(true); G.scene.lobby(); if (!keep && P.demo) for (let i = 0; i < 8; i++) addBot(); renderLobby(); lobbyView(true);
+    G.players = keep ? G.players.concat(G.queue.map(p => ({ ...BLANK, ...p }))) : []; G.queue = []; G.players.forEach(p => { p.sheep = G.settings.startSheep; }); renumber(); sync(true); G.scene.lobby(); if (!keep && P.demo) for (let i = 0; i < 8; i++) addBot(); renderLobby(); lobbyView(true);
 }
 
 // ---------- الشات

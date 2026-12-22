@@ -42,7 +42,7 @@ const ui = {
     },
     boardFill() { document.querySelectorAll('#tiles .tile').forEach((t, i) => { t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); /* ما نعرض مين اختار أي لون: المذيع هو الذيب */ $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
     race() {
-        const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small') }; });
+        const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><em class="tp" title="تكبيس بالثانية">👆 <span>0</span></em><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small'), tp: d.querySelector('.tp'), tn: d.querySelector('.tp span') }; });
         $('#tap').hidden = true;
     },
 };
@@ -95,7 +95,21 @@ function flushLate(place) {
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
 const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
-function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.bank = Math.min(60, r.bank + n); r.taps += n; } } // يدخل رصيد يتصرف خلال ثانية تقريباً، فدفعات تيك توك ما تطلع حركة متقطعة
+function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.taps += n; if (chase.live) tapIn(r, n, chase.rt); else r.pre = (r.pre || 0) + n; tapPop(r, n); } }
+/* مؤشر التكبيس بصف اللاعب فوق: «+N» يطلع من العدّاد مع كل دفعة توصل، والعدّاد يلمع (الدفعات القريبة تنجمع بنفس الرقم) */
+function tapPop(r, n) {
+    const u = r.ui; if (!u || !u.tp) return; const now = performance.now();
+    if (u.pop && u.pop.isConnected && now - u.popT < 300) { u.popN += n; u.pop.textContent = '+' + u.popN; }
+    else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }
+    u.tp.classList.remove('got'); void u.tp.offsetWidth; u.tp.classList.add('got');
+}
+/* تيك توك يرسل التكبيس دفعات (كل ثانية تقريباً). نحسب من الدفعات معدّل تكبيس كل لاعب بالثانية، واللاعب يركض بسرعة هذا المعدّل
+   بشكل متصل لين توصل الدفعة الجاية، بدل ما يصرف الدفعة ويوقف. أول دفعة تحرّكه على طول.
+   الوقت هنا حقيقي (chase.rt)، فالتبطيء قرب الذيب ما يضخّم المعدّل. */
+function tapIn(r, n, t) {
+    const gap = r.lastT == null || t - r.lastT > 2.5 ? 1 : Math.max(.2, t - r.lastT), inst = n / gap;
+    r.gap = r.gap ? r.gap * .6 + gap * .4 : gap; r.rate = r.rate ? r.rate * .5 + inst * .5 : inst; r.lastT = t;
+}
 
 // ================================================================ المشاهد
 const shots = {
@@ -233,7 +247,7 @@ async function sceneChase(c, id) {
     ST.cut('ext', t => ({ p: [6.6 - t * .35, 1.3, R + 1.3 - t * .2], l: [-1.4, .95, R], f: 42 })); await wait(.25, id); ui.big('جهّز إصبعك!<small>كبّس عشان تهرب من الذيب</small>', 'btm', 1300); await wait(1.05, id);
     ST.cut('ext', t => { const p = W.root.position; return { p: [p.x + 2.6, 1.6, p.z + 1.7], l: [p.x, 1.9, p.z], f: 34 - t * 2 }; }); W.play('laugh'); A.play('wolf_laugh'); await wait(1, id);
     ST.cut('ext', { p: [4.6, .9, R + 1.4], l: [-1, .85, R], f: 44 }); W.play('point', 14);
-    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); // الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق chase.runners.forEach(r => { r.k.mode = 'run'; });
+    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); /* الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق */ chase.runners.forEach(r => { r.k.mode = 'run'; });
     // لقطات تتبدّل طول المطاردة
     const at = (s, lane, y) => { const a = s / R; return [Math.sin(a) * (R + lane), y, Math.cos(a) * (R + lane)]; }, foc = () => chase.focus || chase.runners[0],
         pack = f => chase.runners.reduce((m, r) => r.state === 'run' && r.s < f.s + 7 && r.s > m ? r.s : m, f.s); // أبعد واحد قريب، عشان الكاميرا ما تدخل بأحد
@@ -255,10 +269,10 @@ async function sceneChase(c, id) {
     for (const r of chase.runners) { r.k.rig.play(0); if (r.state === 'eaten') kill(r.p, 'أكله الذيب'); } chase = null; ST.ext.gate.visible = true; S.doorTo = 0; momHome();
 }
 /** حساب المطاردة كل إطار.
- *  سرعة الذيب لكل نمط (وتزيد مع الوقت لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 1.5 (قريبة من سرعة الذيب بآخر المطاردة). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
- *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 5 تكبيسات بالثانية، سريع 6، مسعور 7 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
+ *  سرعة الذيب لكل نمط (وتزيد 0.06 كل ثانية لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 2 (6 / 6.5 / 7). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
+ *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 4 تكبيسات بالثانية، سريع 5، مسعور 6 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
-const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
+const WOLF_V = [4, 4.5, 5], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
 /** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS() مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
 /*  بـ«سريع»: من 5 لـ10.5 تقريباً (ضعف سرعته). عدد الانطلاقات من الإعدادات (CFG.boosts، من 3 لـ10). */
 const BOOST_V = 5.5, BOOST_T = 3.1, BOOSTS = () => clamp(Math.round(+CFG.boosts || 3), 3, 10);
@@ -273,16 +287,18 @@ function boost() {
     if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 28); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
     ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
 } // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
-function chaseTick(dt) {
-    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 1.5, need = TAP_NEED[CFG.level]; let lead = null, near = null;
+function chaseTick(dt, real = dt) {
+    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
-        C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
+        C.t += dt; C.rt = (C.rt || 0) + real; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
+        if (!C.armed) { C.armed = true; for (const r of C.runners) if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.pre = 0; } } // تكبيس العد 3-2-1 = بداية قوية
         const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
-        C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); // يوصل سرعته بنص ثانية تقريباً C.wolf += C.wv * dt;
+        C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); /* يوصل سرعته بنص ثانية تقريباً */ C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
-            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
-            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * 1.1); r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
+            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * real; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
+            if (r.rate > 0 && C.rt - (r.lastT ?? 0) > Math.max(1.4, 1.7 * (r.gap || 1))) r.rate *= Math.exp(-real * 1.6); // وقف التكبيس: يهدّي شوي شوي
+            r.energy = (r.rate || 0) / 1.1; r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 3)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
         for (const r of C.runners) if (r.state === 'run') { if (r.s >= LAP) { r.state = 'safe'; r.k.mode = 'idle'; r.k.rig.play(6); r.k.rig.mood('laugh'); A.sfx('win', { gain: .7 }); ST.confetti(ST.wpos(r.k.g, .8), 26); } else if (r.s - C.wolf < 1.15 && !C.eat) { near = r; } }
@@ -294,7 +310,7 @@ function chaseTick(dt) {
     for (const r of C.runners) {
         const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
         else if (r.state === 'grab') { const h = ST.wpos(W.bones.Jaw); k.g.position.lerp(h, 1 - Math.exp(-dt * 9)); }
-        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; }
+        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
     }
     const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
@@ -543,6 +559,12 @@ function bindUI() {
     // مستوى الصوت: زر السماعة يفتح شريط (0–100، الافتراضي 50 ويتحفظ)
     const vb = $('#mute'), vp = $('#volPop'), vi = $('#vol'), setVol = v => { CFG.vol = clamp(Math.round(+v), 0, 100); vi.value = CFG.vol; $('#volV').textContent = CFG.vol; A.volume(CFG.vol / 100); vb.setAttribute('aria-pressed', CFG.vol === 0 ? 'true' : 'false'); };
     $('#pauseBtn').onclick = () => setPause(!A.paused); $('#pzGo').onclick = () => setPause(false);
+    // ملء الشاشة: يطلع الزر بس لو المتصفح يدعمه (آيفون سفاري ما يدعمه للصفحات)
+    const D = document, fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, fb = $('#fsBtn');
+    const fsUI = () => { const on = !!fsEl(); fb.setAttribute('aria-pressed', on); fb.title = on ? 'خروج من ملء الشاشة (F)' : 'ملء الشاشة (F)'; fb.setAttribute('aria-label', on ? 'خروج من ملء الشاشة' : 'ملء الشاشة'); };
+    const fsToggle = () => { const E = D.documentElement; try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const r = (E.requestFullscreen || E.webkitRequestFullscreen).call(E); if (r && r.catch) r.catch(() => { }); } } catch (e) { } };
+    fb.hidden = !(D.fullscreenEnabled || D.webkitFullscreenEnabled); fb.onclick = fsToggle; D.addEventListener('fullscreenchange', fsUI); D.addEventListener('webkitfullscreenchange', fsUI);
+    addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && $('#setScr').hidden && !/^(INPUT|TEXTAREA)$/.test(D.activeElement && D.activeElement.tagName)) fsToggle(); });
     $('#setBtn').onclick = () => openSets(true); $('#setGo').onclick = $('#setX').onclick = () => openSets(false);
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#setScr').hidden) { e.preventDefault(); openSets(false); } }, true);
     addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && $('#setScr').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) setPause(!A.paused); });
@@ -582,7 +604,7 @@ function stream() {
 (async () => {
     try {
         await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(() => { }); await document.fonts.load('60px Lalezar', 'الأمان').catch(() => { });
-        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
+        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = (dt, real) => { if (S.move) S.move(dt); chaseTick(dt, real); };
         bindUI(); try { stream(); } catch (e) { console.warn('wolf: stream', e); } await A.ready; menu(); document.body.classList.add('ready');
         window.WolfGame = { pick, like, play, menu, join, lateJoin, kill, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
     } catch (e) { console.error(e); $('#load').textContent = 'تعذّر تشغيل المشهد الثري دي. حدّث الصفحة أو جرّب متصفح ثاني.'; }

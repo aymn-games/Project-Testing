@@ -114,7 +114,7 @@ body.t-top #top{opacity:1}#top h3{margin:0 0 calc(4px*var(--z));font-size:calc(1
 body.t-duel #demo,body.t-rival #demo{bottom:auto;top:calc(var(--hh) + 10px*var(--z))}body[data-view="lobby"] #demo,body[data-view="champ"] #demo{display:none}
 
 #fallback{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:6px;background:#07060b;color:#f4f2f8;text-align:center;padding:24px;font-size:calc(20px*var(--z));transition:opacity .5s}
-#fallback[hidden]{display:none}
+#fallback[hidden]{display:none}#fallback .btn{margin-top:calc(12px*var(--z));text-decoration:none;justify-self:center}
 
 /* الطولي (بث الجوال) */
 @media (max-aspect-ratio:1/1){

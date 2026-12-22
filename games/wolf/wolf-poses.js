@@ -91,13 +91,13 @@ export const POSES = {
 };
 
 export const KID = {
-    run(P, ph, fear) {
-        gait(P, ph, .95, 1.45, .12); P.hips.y = HIPS_Y - .05 + .07 * abs(cos(ph)); euler(P, 'Spine', .2, .14 * sin(ph), 0); euler(P, 'Head', -.12, -.1 * sin(ph), .05 * sin(ph));
-        for (const s of [1, -1]) {
-            const a = -sin(ph + (s > 0 ? 0 : PI)) * .9;
-            if (fear > .5) arm(P, s, [.55, .75, .1 + .3 * a], [.15 + .3 * sin(ph * 2 + s), 1, .15]); // يصيح ويدينه فوق
-            else arm(P, s, [.25, -cos(a), sin(a)], [-.12, -cos(a + 1.5), sin(a + 1.5)]);
-        }
+    // sp: 0 = هرولة خفيفة (ما يكبّس)، 1 = ركض كامل. الخطوة والميلان والنطّة تكبر مع السرعة
+    run(P, ph, fear, sp = 1) {
+        gait(P, ph, .5 + .45 * sp, .75 + .7 * sp, .1 * sp); P.hips.y = HIPS_Y - .02 - .03 * sp + (.03 + .05 * sp) * abs(cos(ph));
+        euler(P, 'Spine', .08 + .16 * sp, .12 * sin(ph), 0);
+        if (fear > .5) euler(P, 'Head', -.05, .65, .08); // الذيب قريب: يلتفت ورا يشوفه
+        else euler(P, 'Head', -.06 - .08 * sp, -.08 * sin(ph), .04 * sin(ph));
+        for (const s of [1, -1]) { const a = -sin(ph + (s > 0 ? 0 : PI)) * (.5 + .45 * sp); arm(P, s, [.25, -cos(a), sin(a)], [-.12, -cos(a + 1.5), sin(a + 1.5)]); }
     },
     hide(P, t, i) {
         bend(P, .42 + .03 * sin(t * 9 + i)); euler(P, 'Spine', .22, 0, .04 * sin(t * 13 + i));
