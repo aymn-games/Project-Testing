@@ -325,8 +325,8 @@ function showWinScreen(p, pr) {
         const ini = p ? [...p.name].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join('') : '🐺';
         const main = !p ? `${n} لاعب` : pts === 'pending' ? '…' : typeof pts === 'number' ? `+${pts} نقطة` : '—';
         const sub = !p ? 'انأكلوا كلهم' : pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? 'تظهر في بروفايلك' : 'النقاط للحسابات الموثّقة في الموقع';
-        card.innerHTML = `<div class="ws-std${first ? ' pop' : ''}${p ? '' : ' wolf'}"><svg class="ws-crown" width="60" height="40" viewBox="0 0 60 40" aria-hidden="true"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36"/><circle cx="6" cy="13" r="4"/><circle cx="30" cy="4" r="4"/><circle cx="54" cy="13" r="4"/></svg>
-            <div class="ws-body"><i class="ws-shine"></i><span class="ws-tag">WINNER</span><span class="ws-av">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+        card.innerHTML = `<div class="ws-std${first ? ' pop' : ''}${p ? '' : ' wolf'}"><svg class="ws-crown" viewBox="0 0 60 40" aria-hidden="true"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36"></polygon><circle cx="6" cy="13" r="4"></circle><circle cx="30" cy="4" r="4.5"></circle><circle cx="54" cy="13" r="4"></circle><rect x="6" y="32" width="48" height="6" rx="1.5"></rect></svg>
+            <div class="ws-body"><i class="ws-shine"></i><span class="ws-tag">WINNER</span><span class="ws-av"><span class="ws-av-in">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span></span>
             <b class="ws-name">${esc(p ? p.name : 'الذيب')}</b><div class="ws-pts"><b class="${typeof pts === 'number' ? 'num' : ''}">${main}</b><small>${sub}</small></div></div></div>`;
     };
     draw(true); box.hidden = false; void box.offsetWidth; box.classList.add('show'); document.body.dataset.ws = '1';
