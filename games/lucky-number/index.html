@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رقم الحظ — ألعاب أيمن</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<link rel="stylesheet" href="ln.css">
+</head>
+<body data-phase="menu">
+
+<!-- شاشة الإعدادات: التنسيق المشترك (css/agp-settings-screen.css)، والصفوف من SETS بـln-game.js -->
+<div id="menu" dir="rtl" class="agps">
+  <div class="agps-fx" aria-hidden="true"></div>
+  <header class="agps-head">
+    <div class="agps-head-start">
+      <button type="button" class="agps-hbtn agps-exit" data-exit aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button>
+      <h1 class="agps-title">رقم الحظ</h1>
+    </div>
+    <div class="agps-logo"><img src="../../logo.png" alt=""></div>
+    <div class="agps-head-end">
+      <span class="agps-live" id="live" style="background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.28);color:#f87171"><span class="agps-live-dot" style="background:#f87171"></span><span class="agps-live-txt">غير متصل بالبث</span></span>
+      <a class="agps-golive" id="golive" href="../../games.html"><span class="agps-long">ابدأ البث ونتصل تلقائياً</span><span class="agps-short">ابدأ البث</span></a>
+      <button type="button" class="agps-hbtn agps-theme" data-agps-theme-toggle aria-label="الوضع الفاتح والغامق" title="الوضع الفاتح والغامق"><svg class="agps-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="agps-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+    </div>
+  </header>
+  <main class="agps-main">
+    <div class="agps-page">
+      <div class="agps-body"><div class="agps-grid" id="sets"></div></div>
+      <div class="agps-actions"><button type="button" class="agps-start" id="toLobby">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
+    </div>
+  </main>
+</div>
+
+
+<!-- اللوبي: كرت لكل فريق، وكل فريق له كلمة دخول -->
+<div id="lobby" dir="rtl" class="agps">
+  <div class="agps-fx" aria-hidden="true"></div>
+  <header class="agps-head">
+    <div class="agps-head-start">
+      <button type="button" class="agps-hbtn agps-exit" data-back aria-label="رجوع للإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button>
+    </div>
+    <div class="agps-logo"><img src="../../logo.png" alt=""></div>
+    <div class="agps-head-end"></div>
+  </header>
+  <main class="agps-main">
+    <div class="agps-page" style="max-width:1560px">
+      <div class="agps-body" style="display:flex;flex-direction:column;padding-top:clamp(14px,2.2vh,24px)">
+        <div class="agps-grid" style="flex:1;align-items:stretch">
+          <section class="agps-card lob-card" data-team="0">
+            <span class="lob-halo"></span>
+            <div class="agps-card-head">
+              <span class="agps-card-ico" data-t="الفريق" aria-hidden="true"></span><h2 class="agps-card-title lob-title"></h2>
+              <span class="lob-count"><b>0</b><span>/ <span class="lob-max"></span> لاعب</span></span>
+            </div>
+            <div class="agps-row">
+              <div class="agps-label"><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل هالفريق</span></div></div>
+              <span class="lob-kw"></span>
+            </div>
+            <div class="lob-players"><div class="lob-empty">بانتظار انضمام اللاعبين…</div><div class="lob-grid"></div></div>
+          </section>
+          <section class="agps-card lob-card" data-team="1">
+            <span class="lob-halo"></span>
+            <div class="agps-card-head">
+              <span class="agps-card-ico" data-t="الفريق" aria-hidden="true"></span><h2 class="agps-card-title lob-title"></h2>
+              <span class="lob-count"><b>0</b><span>/ <span class="lob-max"></span> لاعب</span></span>
+            </div>
+            <div class="agps-row">
+              <div class="agps-label"><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل هالفريق</span></div></div>
+              <span class="lob-kw"></span>
+            </div>
+            <div class="lob-players"><div class="lob-empty">بانتظار انضمام اللاعبين…</div><div class="lob-grid"></div></div>
+          </section>
+        </div>
+      </div>
+      <div class="agps-actions" style="margin-top:0;padding-top:clamp(10px,1.6vh,16px)">
+        <button type="button" class="agps-ghost" id="demoAdd" hidden>+ لاعبين تجربة</button>
+        <button type="button" class="agps-start" id="start">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- شاشة المباراة -->
+<div id="play">
+  <header class="ph">
+    <h1>رقم الحظ</h1>
+    <div class="ph-end">
+      <div class="clk"><b id="clock">00:00</b><small id="clockL"></small></div>
+      <button type="button" class="pb" id="pause">إيقاف المباراة</button>
+    </div>
+  </header>
+  <div class="tb">
+    <div class="tb-t"><span id="tbText"></span><b id="secs"></b><small id="secsL">ثانية</small></div>
+    <button type="button" class="pb" id="skip">تخطي الدور</button>
+    <i id="bar"></i>
+  </div>
+  <main class="bd">
+    <section class="tm" data-team="0">
+      <div class="tm-h"><span class="tm-no">01</span><h2></h2><div class="tm-left"><b>0</b><small></small></div></div>
+      <div class="tm-seats"></div>
+      <div class="tm-f"><span>الاحتياط <b class="tm-bn">0</b></span><small>خرج <span class="tm-on">0</span></small><div class="tm-bench"></div></div>
+    </section>
+    <section class="mid">
+      <div class="mcs">
+        <button type="button" class="mc" data-m="1" style="--i:0" aria-label="ماكينة 1"><span class="mc-no">1</span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
+        <button type="button" class="mc" data-m="2" style="--i:1" aria-label="ماكينة 2"><span class="mc-no">2</span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
+        <button type="button" class="mc" data-m="3" style="--i:2" aria-label="ماكينة 3"><span class="mc-no">3</span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
+      </div>
+      <div id="say" aria-live="polite"></div>
+    </section>
+    <section class="tm" data-team="1">
+      <div class="tm-h"><span class="tm-no">02</span><h2></h2><div class="tm-left"><b>0</b><small></small></div></div>
+      <div class="tm-seats"></div>
+      <div class="tm-f"><span>الاحتياط <b class="tm-bn">0</b></span><small>خرج <span class="tm-on">0</span></small><div class="tm-bench"></div></div>
+    </section>
+  </main>
+  <footer class="lg">
+    <span><b>7</b>إقصاء لاعب</span><span><b>77</b>إقصاء لاعبين</span><span><b>777</b>إقصاء 5 لاعبين</span><span><b>22 / 44…</b>متجاورين: إقصاء احتياطي</span>
+  </footer>
+</div>
+
+<div id="pz" hidden role="dialog" aria-modal="true" aria-labelledby="pzT"><div class="pz-box">
+  <h2 id="pzT">المباراة متوقفة</h2><p>الوقت والدور واقفين لين ترجع</p>
+  <label class="pz-vol"><span>الصوت</span><input type="range" id="vol" min="0" max="100" step="5"></label>
+  <button type="button" class="pz-go" id="pzGo">استئناف</button><button type="button" class="pz-end" id="pzEnd">إنهاء المباراة</button>
+</div></div>
+
+<!-- شاشة الفوز -->
+<div id="winscr" hidden role="dialog" aria-modal="true" aria-labelledby="wsTitle"><div class="ws-in">
+  <h2 id="wsTitle"></h2><p id="wsSub"></p><div id="wsCards"></div>
+  <div id="winbar"><button type="button" id="winExit" class="wb-ghost">الخروج</button><button type="button" id="newMatch" class="wb-main">مباراة جديدة</button><button type="button" id="again" class="wb-soft">إعادة بنفس اللاعبين</button></div>
+</div></div>
+
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../js/agp-keyword-manager.js"></script>
+<script src="../../js/agp-queue-manager.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-stream-overlay.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<script src="../../js/agp-auto-connect.js"></script>
+<script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
+<script src="../../js/agp-win-card.js"></script>
+<script src="ln-engine.js"></script>
+<script src="ln-sfx.js"></script>
+<script src="ln-game.js"></script>
+</body>
+</html>
