@@ -7,7 +7,7 @@
 //  - حرف حظيرة ثانية (A–D) = يركض لها ويسرق دجاجة (لو فيها) ويرجعها لحظيرته.
 //  - كل لاعب يشيل دجاجة وحدة (إلا مع «العربة»: 3 دجاجات).
 //  - رقم مو على الشاشة = يجلس 3 ثوانٍ. اللي سبقه غيره على الرقم ما يتعاقب.
-//  - نص الوقت: الدجاجة الذهبية (5 نقاط). آخر 30 ثانية: القن ينقفل وما يبقى إلا السرقة.
+//  - نص الوقت: الدجاجة الذهبية (5 نقاط). وقت السرقة (آخر 30/45/60 ثانية من الإعدادات): القن ينقفل وما يبقى إلا السرقة.
 //  - تعادل بالنهاية = تمديد 30 ثانية (يتكرر لين يتصدر فريق).
 //  - النهاية: AGPAuth.reportMatchPoints كلعبة فريقين (القاعدة الثابتة بـ CLAUDE.md).
 import { mountBarn } from './barn3d.js';
@@ -19,7 +19,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const B = window.BARN, A = window.AymanGamesPlatform || {};
 
 const SIT_MS = 3000;            // عقوبة الرقم الغلط
-const CLOSE_MS = 30000;         // آخر 30 ثانية: القن مقفل
+let CLOSE_MS = 30000;           // وقت السرقة بآخر الجولة (القن مقفل) — من الإعدادات
 const OVERTIME_MS = 30000;      // تمديد التعادل
 const RECENT_MS = 10000;        // رقم انأخذ قبل شوي = اللي كتبه ما يتعاقب
 const REUSE_MS = 25000;         // الرقم ما يرجع يطلع قبل هالمدة
@@ -42,6 +42,8 @@ if (!BS || !Array.isArray(BS.teams) || BS.teams.length < 2) {
     location.replace('index.html'); throw new Error('no settings');
 }
 BS.minutes = Math.max(3, Math.min(5, +BS.minutes || 3));   // أقل من 3 دقائق ما تنحسب بالنقاط (إعدادات قديمة فيها دقيقتان)
+BS.raid = Math.max(30, Math.min(60, +BS.raid || 30));      // الإعدادات القديمة بدون الخيار = 30 ثانية
+CLOSE_MS = BS.raid * 1000;
 const giftIds = Object.assign({ shoe: 'ice-cream', double: 'rosa', cart: 'hat-and-mustache', gold: 'corgi' }, BS.giftIds || {});
 const roster = B.readJSON(B.keys.roster, null);
 const playersData = B.readJSON(B.keys.players, {}) || {};
@@ -137,7 +139,7 @@ G.teams.forEach(t => world.setBarnCount(t.i, 0));
 // ---------------------------------------------------------------- الواجهة
 const letters = G.teams.map(t => t.L);
 const lettersTxt = letters.length === 2 ? letters.join(' أو ') : letters.slice(0, -1).join(' أو ') + ' أو ' + letters[letters.length - 1];
-$('#hintLetters').textContent = lettersTxt; $('#pLetters').textContent = lettersTxt;
+$('#hintLetters').textContent = lettersTxt; $('#pLetters').textContent = lettersTxt; $('#pRaid').textContent = BS.raid === 60 ? 'آخر دقيقة' : 'آخر ' + BS.raid + ' ثانية';
 function teamPlayers(i) { return [...G.players.values()].filter(p => p.team === i); }
 function renderScore() {
     const max = Math.max(...G.teams.map(t => t.score)), leaders = G.teams.filter(t => t.score === max);
@@ -350,7 +352,7 @@ function start() {
     SFX.unlock(); SFX.music(PREF.music);
     $('#intro').classList.remove('in');
     G.phase = 'play'; G.startedAt = now(); G.endAt = G.startedAt + BS.minutes * 60000; G.lastSpawn = 0;
-    G.totalMs = BS.minutes * 60000;
+    G.totalMs = BS.minutes * 60000; G.closeMs = CLOSE_MS;
     SFX.whistle(); banner('يلا! اجمعوا الدجاج', 'أول من يكتب رقم الدجاجة يأخذها', '', 2400);
     for (let i = 0; i < 4; i++) setTimeout(() => G.phase === 'play' && !G.closed && spawn(), i * 350);
     G.lastSpawn = now();
@@ -374,7 +376,7 @@ function loop() {
         G.goldWarn = true; banner('الدجاجة الذهبية قادمة', () => `تخرج بعد ${Math.max(1, Math.ceil((goldAt - Date.now()) / 1000))} ثانية · قيمتها ${GOLD_PTS} دجاجات`, 'gold', Math.max(800, goldAt - n));
     }
     if (!G.goldenOut && !G.overtime && n >= goldAt) { G.goldenOut = true; if (!G.closed) { const num = spawn(true); SFX.gold(); if (num != null) banner('الدجاجة الذهبية · ' + num, `اكتب رقمها قبل الجميع · قيمتها ${GOLD_PTS}`, 'goldfill', 4500); } }
-    // آخر 30 ثانية
+    // وقت السرقة
     if (!G.closed && left <= CLOSE_MS) closeCoop();
     flushGold();
     // الشحن الخاص (الحذاء) يخلص

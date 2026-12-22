@@ -275,7 +275,8 @@ const TEAM_DEF = [
   { L:'C', c:'#22c55e', kwHint:'مثلاً: أخضر' }, { L:'D', c:'#f97316', kwHint:'مثلاً: برتقالي' }
 ];
 const TEAM_COUNTS = ['فريقان','3 فرق','4 فرق'];
-const DURATIONS = ['3 دقائق','4 دقائق','5 دقائق'];   // أقل من 3 دقائق ما تنحسب بنقاط المنصة (MATCH_MIN_MINUTES)
+const DURATIONS = ['3 دقائق','4 دقائق','5 دقائق'];
+const RAIDS = ['30 ثانية','45 ثانية','دقيقة'];   // وقت السرقة بآخر الجولة (أقل من نص أقصر جولة عشان ما يصادف الذهبية)   // أقل من 3 دقائق ما تنحسب بنقاط المنصة (MATCH_MIN_MINUTES)
 // قدرات الهدايا (المفتاح ← الهدية الافتراضية من assets/tiktok-gifts/tiktok-gifts.js)
 const ABILITIES = [
   { key:'gShoe',   label:'حذاء سريع',    hint:'ركض أسرع 20 ثانية (تتجمّع لين دقيقة)', default:'ice-cream' },
@@ -290,7 +291,8 @@ const SETTINGS = [
   ]})),
   { title:'المباراة', full:true, rows:[
     { type:'choice', key:'teams', label:'عدد الفرق', hint:'من فريقين إلى 4 فرق. حظائر الفرق تحمل الحروف من A إلى D.', options:TEAM_COUNTS, default:0 },
-    { type:'choice', key:'dur',   label:'مدة الجولة', hint:'تخرج الدجاجة الذهبية في منتصف الوقت، وفي آخر 30 ثانية يُغلق القن ولا يبقى إلا السرقة.', options:DURATIONS, default:0 },
+    { type:'choice', key:'dur',   label:'مدة الجولة', hint:'تخرج الدجاجة الذهبية في منتصف الوقت.', options:DURATIONS, default:0 },
+    { type:'choice', key:'raid',  label:'وقت السرقة', hint:'آخر وقت الجولة يُغلق فيه القن ولا يبقى إلا السرقة بين الحظائر.', options:RAIDS, default:0 },
     { type:'number', key:'max',   label:'الحد الأقصى للاعبين', hint:'يتوزّع بالتساوي على الفرق.', min:4, max:200, step:4, default:200 },
     { type:'choice', key:'who',   label:'من يمكنه الانضمام؟', options:['الجميع','المتابعون فقط'], default:0 }
   ]},
@@ -345,7 +347,7 @@ class Component extends DCLogic {
   // الإعدادات بالشكل اللي يقراه اللوبي وشاشة اللعب (barn-settings)
   barnValues(v){ const n=2+(+v.teams||0);
     return { teams:TEAM_DEF.slice(0,n).map(t=>({ L:t.L, color:t.c, name:String(v['name'+t.L]||'').trim()||('فريق '+t.L), kw:String(v['kw'+t.L]||'').trim() })),
-      minutes:[3,4,5][+v.dur]||3, max:Math.max(4,Math.min(200,parseInt(v.max)||200)), who:+v.who===1?'followers':'all', gifts:!!v.gifts,
+      minutes:[3,4,5][+v.dur]||3, raid:[30,45,60][+v.raid]||30, max:Math.max(4,Math.min(200,parseInt(v.max)||200)), who:+v.who===1?'followers':'all', gifts:!!v.gifts,
       giftIds:Object.fromEntries(ABILITIES.map(a=>[a.key.slice(1).toLowerCase(),v[a.key]||a.default])), raw:v }; }
 
   buildFx(){
