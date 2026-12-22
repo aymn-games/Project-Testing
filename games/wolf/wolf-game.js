@@ -98,6 +98,7 @@ const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^
 function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.taps += n; if (chase.live) tapIn(r, n, chase.rt); else r.pre = (r.pre || 0) + n; tapPop(r, n); } }
 /* مؤشر التكبيس بصف اللاعب فوق: «+N» يطلع من العدّاد مع كل دفعة توصل، والعدّاد يلمع (الدفعات القريبة تنجمع بنفس الرقم) */
 function tapPop(r, n) {
+    if (r.k && ST && ST.tapNum) ST.tapNum(r.k, n); /* «+N» فوق راسه بالمشهد */
     const u = r.ui; if (!u || !u.tp) return; const now = performance.now();
     if (u.pop && u.pop.isConnected && now - u.popT < 300) { u.popN += n; u.pop.textContent = '+' + u.popN; }
     else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }

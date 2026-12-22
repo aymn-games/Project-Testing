@@ -138,9 +138,10 @@ export async function createStage(host, opt = {}) {
         else if (k.mode === 'run') { /* الخطوة تكبر مع السرعة. اللي يكبّس (push) رجوله تبقى بإيقاع ركض كامل حتى لو هدت سرعته شوي بين دفعات التكبيس */
             const pu = k.push || 0, av = Math.max(k.speed, 4.6 * pu); k.av = (k.av ?? av) + (av - (k.av ?? av)) * (1 - Math.exp(-dt * 2.5));
             k.ph += dt * 6.283 * (1.15 + .25 * k.av); KID.run(P0, k.ph, k.fear, Math.max(clamp((k.av - 1) / 5.5), .75 * pu)); applyPose(rig, P0, 1);
-            if (pu > .15 && k.color != null && (k.trT = (k.trT || 0) - dt) <= 0) { k.trT = .055; trail(k, pu); } /* ذيل بلون اللاعب يطلع وراه وهو يكبّس */
+            const st = Math.floor(k.ph / Math.PI); if (st !== k.step) { k.step = st; if (pu > .15) stepPuff(k, pu); } /* غبرة تطلع من تحت رجوله مع كل خطوة وهو يكبّس */
         }
         k.scale += (k.scaleTo - k.scale) * (1 - Math.exp(-dt * 9)); k.g.scale.setScalar(Math.max(.001, k.scale)); if (k.spin) k.g.rotation.y += k.spin * dt; if (k.scale < .03) k.g.visible = false;
+        tapNumTick(k, dt);
         if (k.cape.visible) { // وشاح بلون اللاعب، يطير مع السرعة
             const p = k.cape.geometry.attributes.position, fly = k.mode === 'run' ? Math.max(clamp(k.speed / 5), .8 * (k.push || 0)) : 0;
             for (let i = 0; i < p.count; i++) { const c = i % 7, row = i / 7 | 0, u = row / 7, x = c / 6 - .5; p.setXYZ(i, x * (.62 + u * .45), -u * 1.12 * (1 - fly * .45), -u * (.16 + fly * .95) - (x * x) * -.5 + Math.sin(k.t * 13 - u * 6 + x * 3) * .1 * u * (.15 + fly)); }
@@ -158,9 +159,18 @@ export async function createStage(host, opt = {}) {
     const poof = (o, cols = ['#ffffff', '#e6e2f2', '#cfcbe4']) => { const p = wpos(o); burst(p, 20, { map: puffT, cols, size: .85, sp: 2.4 }); burst(p, 9, { map: starT, cols: ['#ffd84d', '#ff9f3d', '#fff3b0'], size: .4, sp: 3.6, up: 4, g: -8, grow: .2, life: 1 }); };
     const confetti = (p, n = 46) => burst(p, n, { map: starT, cols: COLORS.map(c => c.hex), size: .26, sp: 2.6, up: 6, g: -7, grow: 0, life: 1.9 });
     const dust = p => burst(p, 1, { map: glowTex, cols: ['#c9a272'], size: .55, sp: .4, up: .4, y: .02, life: .6 });
-    // ذيل الركض: نقطة مضيئة بلون اللاعب ورا ظهره، تتلاشى بسرعة فتطلع خط متصل يبيّن إنه يركض بقوة
+    // غبرة الخطوة: نفخة دخان كرتوني من تحت رجول اللي يكبّس مع كل خطوة، تكبر مع التكبيس
     const _tb = new V3();
-    function trail(k, pu) { k.g.getWorldPosition(_tb); _tb.x -= Math.sin(k.g.rotation.y) * .35; _tb.z -= Math.cos(k.g.rotation.y) * .35; burst(_tb, 1, { map: glowTex, cols: [COLORS[k.color].hex], size: .3 + .25 * pu, sp: .15, up: .15, y: .2, life: .32 + .2 * pu }); }
+    function stepPuff(k, pu) { k.g.getWorldPosition(_tb); _tb.x -= Math.sin(k.g.rotation.y) * .2; _tb.z -= Math.cos(k.g.rotation.y) * .2; burst(_tb, 2, { map: puffT, cols: ['#ffffff', '#eee4d2'], size: .22 + .18 * pu, sp: .7, up: .7, y: .04, life: .42, grow: 1.4 }); }
+    // رقم التكبيس فوق راس اللاعب: «+N» يطلع مع كل دفعة توصل له، ويرتفع ويختفي (الدفعات القريبة تنجمع بنفس الرقم)
+    function tapNum(k, n) {
+        let m = k.tn; if (!m) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+            m = k.tn = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); m.renderOrder = 21; m.scale.set(1.4, .7, 1); m.visible = false; m.userData = { c, t, life: 0, n: 0, at: 0 }; k.g.add(m); }
+        const u = m.userData, now = performance.now(); u.n = m.visible && now - u.at < 350 ? u.n + n : n; u.at = now; u.life = .95;
+        const g = u.c.getContext('2d'), hex = k.color == null ? '#fde68a' : COLORS[k.color].hex; g.clearRect(0, 0, 256, 128); g.font = '400 96px Lalezar, "IBM Plex Sans Arabic"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+        g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#14101f'; g.strokeText('+' + u.n, 128, 70); g.lineWidth = 6; g.strokeStyle = hex; g.strokeText('+' + u.n, 128, 70); g.fillStyle = '#fff'; g.fillText('+' + u.n, 128, 70); u.t.needsUpdate = true; m.visible = true;
+    }
+    function tapNumTick(k, dt) { const m = k.tn; if (!m || !m.visible) return; const u = m.userData; u.life -= dt; if (u.life <= 0 || !k.g.visible) { m.visible = false; return; } const a = 1 - u.life / .95, pop = a < .12 ? .7 + a / .12 * .4 : 1.1 - Math.min(.1, (a - .12)); m.position.set(0, .95 + a * .5, 0); /* على جسمه لا فوق راسه: فوق راسه يتغطى بأشرطة اللاعبين فوق */ m.scale.set(1.4 * pop, .7 * pop, 1); m.material.opacity = Math.min(1, u.life / .35); }
 
     // ظل مخالب يمر على الجدار (إقصاء اللي ما اختار)
     const claw = new T.Mesh(new T.PlaneGeometry(4.2, 4.2), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, color: '#0a0509', map: tex(256, 256, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(128, 190, 62, 60, 0, 0, TAU); g.fill(); for (const [x, y, a] of [[60, 105, -.45], [103, 78, -.14], [153, 78, .14], [196, 105, .45]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-17, 78); g.quadraticCurveTo(-24, 0, 0, -68); g.quadraticCurveTo(24, 0, 17, 78); g.fill(); g.restore(); } }) })); claw.position.set(1.8, 2.3, -3.22); int.group.add(claw);
@@ -236,6 +246,6 @@ export async function createStage(host, opt = {}) {
 
     /** كل جولة: لبس الأم وشكلها ولبس الذيب يتغيّرون (الجولة 1 = الشكل الأصلي) */
     function restyle(round) { const i = Math.max(0, round - 1); if (mom.lookI !== i % MOM_LOOKS.length) dressMom(i); wolf.setOutfit(i); }
-    return { S, wolf, mom, restyle, kids, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, top, auto, name: GFX[tier], lowered: tier < top || q.drop > 0 }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
+    return { S, wolf, mom, restyle, kids, tapNum, setKids, addKid, refreshKid, lineSpot, setQuality, get quality() { return { tier, top, auto, name: GFX[tier], lowered: tier < top || q.drop > 0 }; }, setColor, put, lineUp, goHide, onTrack, poof, confetti, dust, wpos, ext, int, claw, cut, glide, renderer: r, scene, cams,
         view(m, ratio) { if (m !== S.mode && m === 'split') S.ratioNow = ratio ?? .5; S.mode = m; if (ratio != null) S.ratio = ratio; host.dataset.view = m; } };
 }
