@@ -6,6 +6,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#d8ab74;color:var(--ink);font:600 calc(16px*var(--z))/1.45 "IBM Plex Sans Arabic",system-ui,sans-serif;direction:rtl}
 #stage{position:fixed;inset:0}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(52,22,6,.42))}
+/* وقت اختيار الخصم: المشهد يتغبّش ويغمق شوي عشان توضح البطاقات */
+.dim{position:fixed;inset:0;pointer-events:none;background:rgba(12,6,3,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}body.t-rival .dim{opacity:1;visibility:visible}
 .lb{position:fixed;left:0;right:0;height:0;background:#140904;z-index:4;transition:height .45s cubic-bezier(.6,0,.2,1)}.lb.top{top:0}.lb.bot{bottom:0}
 body[data-cine="1"] .lb{height:9vh}
 body[data-cine="1"] #hdr{opacity:0;pointer-events:none}
