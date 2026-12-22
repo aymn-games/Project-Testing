@@ -139,7 +139,7 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 #winscr[hidden]{ display:none; } #winscr.show{ opacity:1; } [data-ws="1"] #winner{ display:none !important; }
 .ws-in{ flex-shrink:0; margin:auto 0; text-align:center; width:100%; max-width:100%; display:block; }
 #wsTitle:not(.ws-title){ margin:0 0 6px; font-size:1.6em; font-weight:800; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.65); text-wrap:balance; }
-#wsCard{ flex-shrink:0; display:grid; justify-items:center; margin:clamp(24px,5vh,60px) 0 clamp(18px,4vh,48px); }
+#wsCard{ flex-shrink:0; display:grid; justify-items:center; margin:clamp(18px,4vh,56px) 0 clamp(16px,3.5vh,44px); }
 .ws-owned{ flex-shrink:0; width:240px; max-width:100%; line-height:0; animation:wsPop .55s cubic-bezier(.2,1.25,.35,1) both; }
 /* الفائز: «حلقة مضيئة + المركز» — صورة الفائز بالنص، حولها قوس مضيء، وتحتها شارة #1، ثم الاسم والنقاط */
 .ws-ring{position:relative;display:flex;flex-direction:column;align-items:center;--seal:clamp(170px,26vh,230px)}
@@ -166,10 +166,9 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 /* بالكمبيوتر: كل محتوى شاشة الفوز ينزل تحت الهيدر، فيبقى مكان لفيديو الفوز فوق العنوان */
 @media (min-width:900px){ #winscr{padding-top:clamp(76px,9vh,150px) !important} }
 /* عنوان شاشة الفوز: MVP واسم اللعبة بصف واحد، بخط عريض (Alexandria 900) */
-.ws-title{margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 clamp(12px,1.6vw,24px);font:900 clamp(30px,min(4.6vw,7vh),68px)/1.15 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#fff;text-shadow:none;text-wrap:balance}
-.ws-mvp{letter-spacing:.06em;background:linear-gradient(180deg,#ffffff 10%,#ddd6fe 50%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(167,139,250,.55))}
-.ws-game{display:flex;align-items:center;gap:clamp(12px,1.6vw,24px);color:#fff;filter:drop-shadow(0 4px 18px rgba(0,0,0,.55))}
-.ws-game::before{content:"";width:clamp(4px,.5vw,7px);height:.75em;border-radius:4px;background:linear-gradient(180deg,#ddd6fe,#a78bfa)}
+.ws-title{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(0px,.4vh,6px);font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#fff;text-shadow:none;text-wrap:balance}
+.ws-mvp{font-weight:900;font-size:clamp(48px,min(7.5vw,8.5vh),112px);line-height:1;letter-spacing:.08em;padding-inline-start:.08em;background:linear-gradient(180deg,#ffffff 0%,#ddd6fe 45%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px rgba(139,92,246,.35))}
+.ws-game{order:-1;font-weight:500;font-size:clamp(16px,min(1.6vw,2.6vh),26px);line-height:1.3;color:#a59bc9}
 /* أزرار شاشة الفوز: كلها بنفس الشكل الزجاجي المحايد، واللون يطلع بس مع تمرير الماوس (أو الضغط باللمس) */
 .wb-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px;width:min(640px,100%);margin:clamp(20px,4vh,64px) auto 0}
 .wb-bar button{height:54px;margin:0;min-height:0;width:auto;padding:0 16px;border-radius:16px;font:600 15px 'Alexandria','IBM Plex Sans Arabic',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;
