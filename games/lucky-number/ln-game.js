@@ -308,8 +308,8 @@
     /** شريط أرقام يتكرر (الفريقين بالتناوب، كل واحد بلونه). المذيع يضغط «تحريك»، واللي يوقف عليه السهم يبدأ المباراة */
     async function opener(id) {
         var P = $('#op'), R = $('#opR'), go = $('#opGo'), W = $('#opW'), L = [0, 1].map(function (k) { return E.occupied(g.teams[k]).map(function (i) { return { k: k, i: i }; }); });
-        var seq = L[0].concat(L[1]), reps = Math.ceil(76 / seq.length) + 1, N = seq.length * reps, k = Math.random() < 0.5 ? 0 : 1, pick = shuffle(L[k])[0]; // كل فريق حظه نفس الثاني، مهما كان عدده
-        var from = 5, at = seq.indexOf(pick); while (at < 58) at += seq.length;
+        var seq = L[0].concat(L[1]), reps = Math.ceil(110 / seq.length) + 1, N = seq.length * reps, k = Math.random() < 0.5 ? 0 : 1, pick = shuffle(L[k])[0]; // كل فريق حظه نفس الثاني، مهما كان عدده
+        var from = 5, at = seq.indexOf(pick); while (at < 90) at += seq.length;
         R.innerHTML = ''; for (var i = 0; i < N; i++) { var q = seq[i % seq.length]; R.append(el('span', 'op-c t' + q.k, '<b>' + (q.i + 1) + '</b>')); }
         R.style.setProperty('--n', N); function pos(i) { return 'translateX(' + ((i + 0.5) / N * 100) + '%)'; }
         R.getAnimations().forEach(function (a) { a.cancel(); }); R.style.transform = pos(from);
@@ -317,7 +317,7 @@
         [0, 1].forEach(function (x) { $('.op-k .t' + x).textContent = teamName(x); }); W.innerHTML = ''; P.className = ''; P.hidden = false; go.hidden = false; go.disabled = false; document.body.dataset.op = '1'; go.focus({ preventScroll: true });
         await new Promise(function (ok) { go.onclick = function () { if (paused) return; go.disabled = true; ok(); }; });
         if (id !== run) return;
-        var secs = 5.5, last = from; P.classList.add('go'); SFX.cue('choose'); $('#opS').textContent = 'الشريط يدور…';
+        var secs = 8.5, last = from; P.classList.add('go'); SFX.cue('choose'); $('#opS').textContent = 'الشريط يدور…';
         R.animate([{ transform: pos(from) }, { transform: pos(at) }], { duration: secs * 1000, easing: 'cubic-bezier(.12,.62,.16,1)', fill: 'forwards' });
         onTickSpin = function () { var m = new DOMMatrixReadOnly(getComputedStyle(R).transform).m41, c = Math.floor(m / R.offsetWidth * N); if (c !== last) { last = c; SFX.cue('spin'); } };
         await wait(secs + 0.1, id); onTickSpin = null;
