@@ -29,6 +29,9 @@
 .sexit button.y{border:0;background:linear-gradient(90deg,#dc2626,#ef4444);color:#fff;box-shadow:0 8px 22px rgba(239,68,68,.3)}.sexit button.y:hover{filter:brightness(1.1)}
 .sexit button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 
+/* الإعدادات داخل اللعبة */
+#setScr{z-index:70}.set-note{margin:14px 0 0;text-align:center;font-size:14px;color:var(--agps-muted)}
+
 /* ───────── اللوبي ───────── */
 .lob{--t:#a78bfa}
 .lob .agps-page{max-width:1560px}.lob .agps-body{display:flex;flex-direction:column;padding-top:clamp(14px,2.2vh,24px)}.lob .agps-grid{flex:1;align-items:stretch}

@@ -11,25 +11,32 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, easeOut = k => 1 - Math.pow(1 - k, 3), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const RAM = 1.28, START = 7.2, MEET = 2.02;   // حجم الكبش · وين يوقف قبل النطحة · بُعده عن النص وقت التلاحم
-const FLOCK_MAX = 300, HERDS = 220, POT = 24, R0 = 15.6;   // المرسوم بالكثير: الكل · بالقطعان · رهان كل لاعب (العدد الحقيقي فوق راس اللاعب)
+// وش تعني كل درجة رسومات (الاختيار والنزول التلقائي بـ sd-gfx.js):
+// pr دقة البكسل (وmax حد البكسلات للشاشات الكبيرة) · sh الظل · full كم شخصية كاملة قبل ما تندمج · flat خامات خفيفة · fps حد الإطارات
+const TIER = [
+    { pr: .55, max: 4.5e5, sh: 0, full: 0, parts: 16, herds: 110, flat: true, fps: 30 },
+    { pr: .75, max: 1e6, sh: 0, full: 6, parts: 30, herds: 220, fps: 30 },
+    { pr: 1, max: 2.6e6, sh: 1536, full: 14, parts: 90, herds: 220 },
+    { pr: 2, max: 6e6, sh: 2048, full: 14, parts: 90, herds: 220 }];
+const FLOCK_MAX = 300, POT = 24, R0 = 15.6;   // المرسوم بالكثير: الكل · بالقطعان · رهان كل لاعب (العدد الحقيقي فوق راس اللاعب)
 
-export async function createScene(el, { quality = 'mid', emit = () => { } } = {}) {
-    const LOW = quality === 'low', HIGH = quality === 'high';
-    const r = new T.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
-    r.setPixelRatio(HIGH ? Math.min(devicePixelRatio || 1, 2) : LOW ? .75 : 1); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
-    r.shadowMap.enabled = !LOW; r.shadowMap.type = HIGH ? T.PCFSoftShadowMap : T.PCFShadowMap; el.appendChild(r.domElement); r.domElement.style.cssText = 'display:block;width:100%;height:100%';
-    const sc = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 900), world = buildWorld(sc, { LOW, HIGH });
+export async function createScene(el, { quality = 'auto', emit = () => { } } = {}) {
+    const gfx = window.SDGfx.create(quality, () => apply()), Q = () => TIER[gfx.tier];
+    const r = new T.WebGLRenderer({ antialias: gfx.tier > 1, powerPreference: 'high-performance' });
+    r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+    r.shadowMap.enabled = true; r.shadowMap.type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; el.appendChild(r.domElement); r.domElement.style.cssText = 'display:block;width:100%;height:100%';
+    const sc = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 900), world = buildWorld(sc), statics = sc.children.slice();
     try { await Promise.race([document.fonts.load('700 40px "IBM Plex Sans Arabic"', 'نطحة'), new Promise(f => setTimeout(f, 2000))]); } catch (e) { }
     loadClips('../birthday-party/anims/'); const MODELS = await loadModels();
 
     // ---------- الكبشين
-    const rams = { a: makeRam({ wool: '#f5ead4', face: '#7c4324', horn: '#cdb487', band: '#c4202b' }), b: makeRam({ wool: '#332a27', face: '#efe4d0', horn: '#a08a68', band: '#1c6fb5' }) };
+    const rams = { a: makeRam({ lite: !gfx.tier, wool: '#f5ead4', face: '#7c4324', horn: '#cdb487', band: '#c4202b' }), b: makeRam({ lite: !gfx.tier, wool: '#332a27', face: '#efe4d0', horn: '#a08a68', band: '#1c6fb5' }) };
     for (const s of ['a', 'b']) { const m = rams[s]; m.g.scale.setScalar(RAM); m.side = s === 'a' ? 1 : -1; sc.add(m.g); m.onStep = run => { dust(m.g.position, run ? 3 : 1, run ? .5 : .28); if (run) emit('hoof', m.g.position.x / 9); }; m.onPaw = () => { dust(front(m, .7), 4, .5); emit('paw', m.g.position.x / 9); }; }
     const fwd = m => V(Math.sin(m.g.rotation.y), 0, Math.cos(m.g.rotation.y)), front = (m, d) => m.g.position.clone().addScaledVector(fwd(m), d * RAM);
     function placeRams(x = START) { for (const s of ['a', 'b']) { const m = rams[s], k = s === 'a' ? 1 : -1; m.reset(); m.g.position.set(k * x, 0, 0); m.g.rotation.set(0, -k * Math.PI / 2, 0); m.g.visible = true; } }
 
     // ---------- القطيع (InstancedMesh)
-    const GEO = { hi: LOW ? null : flockGeo(false), lo: flockGeo(true) }, fm = new T.InstancedMesh(GEO.hi || GEO.lo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), FLOCK_MAX); fm.castShadow = fm.receiveShadow = true; fm.frustumCulled = false; fm.count = 0; sc.add(fm);
+    const GEO = { hi: null, lo: flockGeo(true) }, fm = new T.InstancedMesh(GEO.lo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), FLOCK_MAX); fm.castShadow = fm.receiveShadow = true; fm.frustumCulled = false; fm.count = 0; sc.add(fm);
     const flock = [];   // { owner, p, to, ry, sp, ph, s, hop }
     let fScale = .82; const TINT = ['#ffffff', '#fff6e4', '#ffeccf', '#f2e6da'];
     function newSheep(owner, p) { const s = { owner, p: p.clone(), to: p.clone(), ry: Math.random() * 6.28, face: null, sp: 0, ph: Math.random() * 6.28, k: 0, pot: false, v: .92 + Math.random() * .16 }; flock.push(s); return s; }
@@ -49,26 +56,27 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         paint(); L.size(1); return L;
     }
     // نسخة مدموجة من الشخصية (أمر رسم واحد بدل ~40) للجمهور لما يكون العدد كبير؛ القطع اللي لها صورة (العيون) تبقى لحالها
+    const bakedM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .65 });
     function bakeRig(rig) {
         const G = new T.Group(), P = [], N = [], C = [], m = new T.Matrix4(); rig.root.updateMatrixWorld(true); const inv = rig.root.matrixWorld.clone().invert();
         rig.root.traverse(o => { if (!o.isMesh || !o.visible || !o.material.color) return; m.multiplyMatrices(inv, o.matrixWorld);
             if (o.material.map || o.material.transparent) { const q = new T.Mesh(o.geometry, o.material); q.matrixAutoUpdate = false; q.matrix.copy(m); G.add(q); return; }
             let g = o.geometry.clone(); if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; } g.applyMatrix4(m); const p = g.attributes.position.array, n = g.attributes.normal.array, c = o.material.color; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); C.push(c.r, c.g, c.b); } g.dispose(); });
         // تخفيف: الرؤوس المتقاربة (4سم، و7.5سم فوق 40 لاعب) من نفس اللون تنجمع، والمثلثات اللي تنطبق تنشال — من بعيد ما يبان
-        const cell = order.length > 40 ? .075 : .04, seen = new Map(), at = i => { const k = Math.round(P[i] / cell) + ',' + Math.round(P[i + 1] / cell) + ',' + Math.round(P[i + 2] / cell) + ',' + C[i].toFixed(2) + C[i + 1].toFixed(2); let v = seen.get(k); if (v == null) seen.set(k, v = i); return v; }; let w = 0;
+        const cell = order.length > 40 ? .075 : gfx.tier ? .04 : .05, seen = new Map(), at = i => { const k = Math.round(P[i] / cell) + ',' + Math.round(P[i + 1] / cell) + ',' + Math.round(P[i + 2] / cell) + ',' + C[i].toFixed(2) + C[i + 1].toFixed(2); let v = seen.get(k); if (v == null) seen.set(k, v = i); return v; }; let w = 0;
         for (let i = 0; i < P.length; i += 9) { const v = [at(i), at(i + 3), at(i + 6)]; if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue; const q = []; for (const u of v) q.push(P[u], P[u + 1], P[u + 2]); for (let j = 0; j < 9; j++) { P[w + j] = q[j]; N[w + j] = N[i + j]; C[w + j] = C[i + j]; } w += 9; }
         P.length = N.length = C.length = w;
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-        const b = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .65 })); b.castShadow = !LOW; G.add(b); G.userData.baked = b; return G;
+        const b = new T.Mesh(g, bakedM); flat(b); G.add(b); G.userData.baked = b; return G;
     }
     function addFig(p) {
-        const n = hash(p.id) % 9973, make = lite => { const q = makeVrmRig(p.character === 'boy' ? MODELS.boy : MODELS.girl, { n, look: p.look || null, lite }); q.play(0); q.update(.3); q.sync(); return q; }, rig = make(LOW), g = new T.Group(); g.add(rig.root); sc.add(g);
-        rig.root.traverse(o => { if (o.isMesh && !LOW) o.castShadow = true; });
+        const n = hash(p.id) % 9973, make = lite => { const q = makeVrmRig(p.character === 'boy' ? MODELS.boy : MODELS.girl, { n, look: p.look || null, lite }); q.play(0); q.update(.3); q.sync(); return q; }, rig = make(gfx.tier < 2), g = new T.Group(); g.add(rig.root); sc.add(g);
+        rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
         const L = label(p); g.add(L.s);
         const f = { id: p.id, g, rig, make, L, num: p.num, sheep: p.sheep, bk: null, active: false, ph: Math.random() * 6, hop: 0, to: null, gone: 0 }; figs.set(p.id, f); L.face(p.avatar, () => portrait(p.id)); return f;
     }
-    function dropFig(id) { const f = figs.get(id); if (!f) return; f.rig.dispose(); if (f.bk) { f.bk.userData.baked.geometry.dispose(); f.bk.userData.baked.material.dispose(); f.far.dispose(); } f.L.t.dispose(); f.L.s.material.dispose(); sc.remove(f.g); figs.delete(id); }
-    const crowded = () => order.length > (LOW ? 6 : 14);
+    function dropFig(id) { const f = figs.get(id); if (!f) return; f.rig.dispose(); if (f.bk) { f.bk.userData.baked.geometry.dispose(); f.far.dispose(); } f.L.t.dispose(); f.L.s.material.dispose(); sc.remove(f.g); figs.delete(id); }
+    const crowded = () => order.length > Q().full;
     /** الشخصية الكاملة للي عليه الكاميرا، والمدموجة للباقين لو العدد كبير. */
     function detail(f) { const full = f.active || !crowded(); if (!full && !f.bk) { f.far = f.make(true); f.bk = bakeRig(f.far); f.g.add(f.bk); } if (full) f.g.add(f.rig.root); else f.g.remove(f.rig.root); f.rig.root.visible = full; if (f.bk) f.bk.visible = !full; }   // المخفية تنشال من المشهد عشان ما تنحسب كل إطار
 
@@ -77,8 +85,8 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function slot(i, n) { const span = Math.min(4.5, n * .34), st = span / Math.max(1, n), a = -Math.PI / 2 + (i + .5 - n / 2) * st, back = i % ranks(n) * 1.55; return { a, st, x: Math.cos(a) * (R0 + back), z: Math.sin(a) * (R0 + back), ry: Math.atan2(-Math.cos(a), -Math.sin(a)) }; }
     function layout(snap) {
         fScale = order.length > 50 ? .44 : order.length > 24 ? .56 : order.length > 14 ? .68 : .82;
-        const many = order.length > 20; fm.geometry = many ? GEO.lo : GEO.hi || GEO.lo;   // عدد كبير: قطيع أخف، والجمهور بدون ظل
-        order.forEach((id, i) => { const f = figs.get(id), s = slot(i, order.length); f.home = s; if (!f.busy) { f.g.position.set(s.x, 0, s.z); f.g.rotation.y = s.ry; } const q = order.length > 50 ? .62 : 1; f.L.size(q); detail(f); if (f.bk) f.bk.userData.baked.castShadow = !LOW && !many; herd(id, snap); });
+        const many = order.length > 20; fm.geometry = !gfx.tier ? GEO.min || (GEO.min = flockGeo(true, true)) : many || gfx.tier < 2 ? GEO.lo : GEO.hi || (GEO.hi = flockGeo(false));   // عدد كبير: قطيع أخف، والجمهور بدون ظل
+        order.forEach((id, i) => { const f = figs.get(id), s = slot(i, order.length); f.home = s; if (!f.busy) { f.g.position.set(s.x, 0, s.z); f.g.rotation.y = s.ry; } const q = order.length > 50 ? .62 : 1; f.L.size(q); detail(f); if (f.bk) f.bk.userData.baked.castShadow = !many; herd(id, snap); });
     }
     /** يرتّب أغنام لاعب قدامه، والزايد وراه. */
     function herd(id, snap) {
@@ -86,7 +94,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         L.forEach((s, i) => { const c = i % cols, row = Math.floor(i / cols), n = Math.min(cols, L.length - row * cols), rr = row < rows ? 13.05 + row * gap * 1.05 : R0 + (ranks(order.length) - 1) * 1.45 + 1.5 + (row - rows) * gap * 1.1, a = f.home.a + (c - (n - 1) / 2) * gap / rr; s.to.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); s.face = Math.atan2(-Math.cos(a), -Math.sin(a)) + ((s.ph * 7) % 1 - .5) * 1.5; if (snap) { s.p.copy(s.to); s.ry = s.face; } });
     }
     function syncFlock(p, from) {   // عدد أغنام اللاعب بالمشهد = رصيده
-        let L = flock.filter(s => s.owner === p.id); const want = Math.min(p.sheep, Math.max(1, Math.floor(HERDS / order.length))); while (L.length > want) { flock.splice(flock.indexOf(L.pop()), 1); }
+        let L = flock.filter(s => s.owner === p.id); const want = Math.min(p.sheep, Math.max(1, Math.floor(Q().herds / order.length))); while (L.length > want) { flock.splice(flock.indexOf(L.pop()), 1); }
         const f = figs.get(p.id); while (L.length < want && flock.length < FLOCK_MAX) L.push(newSheep(p.id, from || V(f.home.x * 1.25, 0, f.home.z * 1.25)));
     }
     /** اللاعبين الحاليين بترتيبهم: [{ id, num, name, sheep, look, character }] */
@@ -100,8 +108,8 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     // ---------- مؤثرات: غبار، نجوم، موجة، سبوت
     const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.5, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
     const starT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.translate(32, 32); g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? 12 : 29; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = '#ffd43b'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#8a5200'; g.stroke(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
-    const parts = Array.from({ length: LOW ? 30 : 90 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); s.visible = false; sc.add(s); return { s, t: 9, d: 1, v: V(), a: 1, b: 1, g: 0, o: 1 }; }); let pi = 0;
-    function part(p, v, d, a, b, color, map = soft, grav = 0, o = .7) { const q = parts[pi++ % parts.length]; Object.assign(q, { t: 0, d, a, b, g: grav, o }); q.v.copy(v); q.s.position.copy(p); q.s.material.map = map; q.s.material.color.set(color); q.s.visible = true; }
+    const parts = Array.from({ length: 90 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); s.visible = false; sc.add(s); return { s, t: 9, d: 1, v: V(), a: 1, b: 1, g: 0, o: 1 }; }); let pi = 0;
+    function part(p, v, d, a, b, color, map = soft, grav = 0, o = .7) { const q = parts[pi++ % Q().parts]; Object.assign(q, { t: 0, d, a, b, g: grav, o }); q.v.copy(v); q.s.position.copy(p); q.s.material.map = map; q.s.material.color.set(color); q.s.visible = true; }
     function dust(p, n, s = .5) { for (let i = 0; i < n; i++) part(V(p.x + (Math.random() - .5) * .8, .15, p.z + (Math.random() - .5) * .8), V((Math.random() - .5) * 1.5, .5 + Math.random() * .7, (Math.random() - .5) * 1.5), .7 + Math.random() * .5, s, s * 3.2, '#e6c190'); }
     const ringM = new T.Mesh(new T.RingGeometry(.82, 1, 48), new T.MeshBasicMaterial({ color: '#fff3d6', transparent: true, depthWrite: false, side: T.DoubleSide })); ringM.rotation.x = -Math.PI / 2; ringM.position.y = .06; ringM.visible = false; sc.add(ringM); let ringT = 9;
     const dizzy = Array.from({ length: 5 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: starT, transparent: true, depthWrite: false })); s.scale.setScalar(.42); s.visible = false; sc.add(s); return s; }); let dizzyOn = null;
@@ -164,7 +172,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         while (!met()) await wait(.005);
         // التلاحم
         for (const m of both) { m.rush = false; m.set('lock'); } const c = V(0, 1.62, 0); shake = .55; ringM.position.x = 0; ringM.visible = true; ringT = 0; emit('impact');
-        for (let i = 0; i < (LOW ? 6 : 12); i++) { const a = i / 12 * 6.28; part(c, V(Math.cos(a) * 5, Math.sin(a) * 4 + 1, 1.5), .55, .5, .2, '#ffffff', starT, -7, 1); } dust(V(0, 0, 0), LOW ? 6 : 16, .9);
+        for (let i = 0; i < (gfx.tier < 2 ? 6 : 12); i++) { const a = i / 12 * 6.28; part(c, V(Math.cos(a) * 5, Math.sin(a) * 4 + 1, 1.5), .55, .5, .2, '#ffffff', starT, -7, 1); } dust(V(0, 0, 0), gfx.tier < 2 ? 6 : 16, .9);
         TS = .12; await wait(.16); TS = 1; if (onLock) onLock(push);
         D.push = { t: 0, dur: push, k: kW }; go(t => { CS.p.set(Math.sin(t * 1.1) * 1.6, 1.75 + t * .12, (tall() ? 12.5 : 6.2) - t * .25); CS.l.set(rams.a.g.position.x * .5 + rams.b.g.position.x * .5, 1.5, 0); CS.f = tall() ? 62 : 44; CS.roll = Math.sin(t * 3) * .04; }, 0, { k: 8 });
         await wait(push); D.push = null;
@@ -201,7 +209,20 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     const _q = V(); function headScreen(id) { const f = figs.get(id); if (!f) return null; _q.copy(f.g.position); _q.y = 3.0; _q.project(cam); if (_q.z > 1) return null; const b = r.domElement.getBoundingClientRect(); return { x: (_q.x + 1) / 2 * b.width + b.left, y: (1 - _q.y) / 2 * b.height + b.top }; }
 
     // ---------- الحلقة
-    const fit = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; fit(); new ResizeObserver(fit).observe(el);   // المقاس من أول مرة: صور اللاعبين تنرسم على نفس اللوحة
+    /** خامة خفيفة بدل الأصلية بـ«ضعيفة جداً» (والأصلية ترجع لو ارتفعت الدرجة). */
+    function flat(o) {
+        const hq = o.userData.hq || (o.userData.hq = o.material); if (!hq.isMeshStandardMaterial) return;
+        o.material = !Q().flat ? hq : hq.userData.lo || (hq.userData.lo = new T.MeshLambertMaterial({ color: hq.color, map: hq.map, vertexColors: hq.vertexColors, side: hq.side, transparent: hq.transparent, depthWrite: hq.depthWrite, fog: hq.fog }));
+    }
+    /** يطبّق درجة الرسومات الحالية على المشهد (أول مرة، ومع كل تغيير من المذيع أو من المراقب). */
+    function apply() {
+        const q = Q(), sun = world.sun, type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; sun.castShadow = !!q.sh; world.rim.visible = !q.flat; world.wind = gfx.tier > 1;
+        if (sun.shadow.map && sun.shadow.mapSize.x !== q.sh) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (q.sh) sun.shadow.mapSize.setScalar(q.sh);
+        if (r.shadowMap.type !== type) { r.shadowMap.type = type; sc.traverse(o => { if (o.isMesh) o.material.needsUpdate = true; }); }
+        statics.forEach(o => { if (o.isMesh) flat(o); }); flat(fm); for (const f of figs.values()) if (f.bk) flat(f.bk.userData.baked);
+        fit(); if (order.length && !D && ![...figs.values()].some(f => f.busy)) layout();   // وسط المبارزة: الشخصيات والقطيع يتغيّرون بعدها
+    }
+    const fit = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1, q = Q(); r.setPixelRatio(Math.max(200 / Math.min(w, h), gfx.scale() * Math.min(q.pr, Math.max(1, devicePixelRatio || 1), Math.sqrt(q.max / (w * h))))); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; apply(); new ResizeObserver(fit).observe(el);   // المقاس من أول مرة: صور اللاعبين تنرسم على نفس اللوحة
     const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), SC = V(), tint = new T.Color(); let raf = 0, last = 0, TT = 0, fr = 0, frozen = false, hidden = false;
     function hide(on) { hidden = on; }   // شاشة اللوبي مغطية المشهد: بدون رسم
     function pause(on) { frozen = on; }   // المشهد يتجمّد على آخر لقطة
@@ -214,7 +235,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         m.update(m.back ? dt * .8 : dt);
     }
     function tick(now) {
-        raf = requestAnimationFrame(tick); if (hidden) { last = now; return; } if (frozen) { last = now; r.render(sc, cam); return; } if (LOW && now - last < 31) return; const raw = Math.min(.06, (now - last) / 1000 || .016), dt = raw * TS; last = now; TT += dt; fr++;
+        raf = requestAnimationFrame(tick); if (hidden) { last = now; return; } if (frozen) { last = now; r.render(sc, cam); return; } if (Q().fps && now - last < 31) return; gfx.frame((now - last) / 1000); const raw = Math.min(.06, (now - last) / 1000 || .016), dt = raw * TS; last = now; TT += dt; fr++;
         for (const q of [...timers]) { q.t -= raw; if (q.t <= 0) { timers.splice(timers.indexOf(q), 1); q.f(); } }
         world.update(dt, TT);
         if (D && D.push) { const P = D.push; P.t += raw; const s = Math.sin(P.t * 7) * .22 + Math.sin(P.t * 3.1) * .2 - P.k * .5 * Math.pow(cl(P.t / P.dur), 3); rams.a.g.position.x = MEET + s; rams.b.g.position.x = -MEET + s; if (fr % 7 === 0) { dust(rams.a.g.position, 1, .4); dust(rams.b.g.position, 1, .4); } shake = Math.max(shake, .035); }
@@ -243,5 +264,5 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     }
     lobby(); raf = requestAnimationFrame(tick);
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } });
-    return { pause, hide, setPlayers, setSheep, lobby, board, draw, focus, duelIntro, standoff, snort, clash, payout, endDuel, champion, clearChampion, portrait, headScreen, wait, info: r.info };
+    return { gfx, pause, hide, setPlayers, setSheep, lobby, board, draw, focus, duelIntro, standoff, snort, clash, payout, endDuel, champion, clearChampion, portrait, headScreen, wait, info: r.info };
 }

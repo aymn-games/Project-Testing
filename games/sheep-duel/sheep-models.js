@@ -56,17 +56,18 @@ function hornGeo(s) {
  * كبش المبارزة. وجهه لـ+Z.
  * state: idle · walk · run · paw · charge (يركض وراسه نازل) · lock (قرون بقرون) · fly (طاير من النطحة) · down (طايح) · win
  */
-export function makeRam({ wool = '#f4ead6', face = '#7a4526', horn = '#c9b083', band = '#c0262d' } = {}) {
+export function makeRam({ lite, wool = '#f4ead6', face = '#7a4526', horn = '#c9b083', band = '#c0262d' } = {}) {
+    const wool3 = (a, b, c, n, h, sw = 56, sh = 40) => woolGeo(a, b, c, n, h, ...(lite ? [Math.ceil(sw * .5), Math.ceil(sh * .5)] : [sw, sh]));   // lite: «ضعيفة جداً»
     const g = new T.Group(), rig = new T.Group(), body = new T.Group(); g.add(rig); rig.add(body);
     const M = (c, r = .85, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, ...o });
     const mW = M(wool, .96), mF = M(face, .72), mH = M(horn, .5, { side: T.DoubleSide }), mK = M('#241812', .45), mE = M('#fffdf6', .25), mP = M('#120b08', .15), mB = M(band, .6), mG = M('#e8b23a', .28, { metalness: .75 }), mN = M(new T.Color(face).multiplyScalar(.55), .5);
     const put = (geo, m, par, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; par.add(o); return o; };
 
     body.position.y = 1.02;                                             // مركز الجسم
-    put(woolGeo(.57, .55, .82, 84, .2, 72, 52), mW, body, 0, .06, -.05).receiveShadow = true;
-    put(woolGeo(.43, .47, .42, 46, .17, 40, 28), mW, body, 0, .24, .66);   // الصدر والرقبة
+    put(wool3(.57, .55, .82, 84, .2, 72, 52), mW, body, 0, .06, -.05).receiveShadow = true;
+    put(wool3(.43, .47, .42, 46, .17, 40, 28), mW, body, 0, .24, .66);   // الصدر والرقبة
     const tail = new T.Group(); tail.position.set(0, .2, -.86); body.add(tail);
-    put(woolGeo(.34, .36, .2, 30, .16, 30, 20), mW, tail, 0, -.16, -.04); put(woolGeo(.12, .17, .1, 10, .16, 16, 12), mW, tail, 0, -.52, -.03);   // اللية
+    put(wool3(.34, .36, .2, 30, .16, 30, 20), mW, tail, 0, -.16, -.04); put(wool3(.12, .17, .1, 10, .16, 16, 12), mW, tail, 0, -.52, -.03);   // اللية
 
     // الراس
     const neck = new T.Group(); neck.position.set(0, .4, .86); body.add(neck);
@@ -77,7 +78,7 @@ export function makeRam({ wool = '#f4ead6', face = '#7a4526', horn = '#c9b083', 
     put(ball(18, 12), mN, head, 0, -.075, .655, .115, .085, .07);
     for (const s of [-1, 1]) put(ball(8, 6), mK, head, s * .05, -.065, .715, .02, .03, .014);
     const jaw = new T.Group(); jaw.position.set(0, -.12, .2); head.add(jaw); put(ball(18, 12), mF, jaw, 0, -.03, .2, .13, .075, .25);
-    put(woolGeo(.22, .15, .2, 20, .22, 26, 18), mW, head, 0, .36, .1);          // غرّة الصوف
+    put(wool3(.22, .15, .2, 20, .22, 26, 18), mW, head, 0, .36, .1);          // غرّة الصوف
     const eyes = [], lids = [], ears = [];
     for (const s of [-1, 1]) {
         const e = new T.Group(); e.position.set(s * .2, .15, .31); e.rotation.y = s * .72; head.add(e);
@@ -92,7 +93,7 @@ export function makeRam({ wool = '#f4ead6', face = '#7a4526', horn = '#c9b083', 
 
     // الأرجل: [قدّام يسار، قدّام يمين، ورا يسار، ورا يمين]
     const legs = [[.27, .5], [-.27, .5], [.29, -.52], [-.29, -.52]].map(([x, z]) => {
-        const hip = new T.Group(); hip.position.set(x, -.25, z); body.add(hip); put(woolGeo(.17, .24, .19, 14, .16, 20, 14), mW, hip, 0, -.04, 0);
+        const hip = new T.Group(); hip.position.set(x, -.25, z); body.add(hip); put(wool3(.17, .24, .19, 14, .16, 20, 14), mW, hip, 0, -.04, 0);
         put(new T.CylinderGeometry(.088, .066, .4, 12), mF, hip, 0, -.24, 0);
         const knee = new T.Group(); knee.position.y = -.42; hip.add(knee); put(ball(12, 9), mF, knee, 0, 0, 0, .072, .075, .072); put(new T.CylinderGeometry(.06, .054, .27, 12), mF, knee, 0, -.14, 0);
         for (const s of [-1, 1]) put(new T.CylinderGeometry(.038, .055, .11, 10), mK, knee, s * .034, -.295, .012, 1, 1, 1.35);
@@ -139,14 +140,14 @@ export function makeRam({ wool = '#f4ead6', face = '#7a4526', horn = '#c9b083', 
 }
 
 /** غنمة القطيع: مجسّم واحد خفيف (وجهها +Z، طولها ~1.3). */
-export function flockGeo(low) {
-    const B = new Baker(), W = '#f6eedd', F = '#7a4526', K = '#2a1a12', b = (w, h) => new T.SphereGeometry(1, w, h);
-    B.add(woolGeo(.4, .38, .54, 34, .17, low ? 14 : 24, low ? 10 : 16), W, 0, .68, 0);
-    B.add(woolGeo(.2, .22, .12, 10, .16, 10, 7), W, 0, .62, -.54); B.add(woolGeo(.17, .12, .16, 9, .2, 10, 7), W, 0, 1.13, .52);
+export function flockGeo(low, min) {   // min: «ضعيفة جداً»
+    const B = new Baker(), W = '#f6eedd', F = '#7a4526', K = '#2a1a12', q = n => min ? Math.max(4, Math.round(n * .6)) : n, b = (w, h) => new T.SphereGeometry(1, q(w), q(h));
+    B.add(woolGeo(.4, .38, .54, 34, .17, min ? 10 : low ? 14 : 24, min ? 7 : low ? 10 : 16), W, 0, .68, 0);
+    B.add(woolGeo(.2, .22, .12, 10, .16, q(10), q(7)), W, 0, .62, -.54); B.add(woolGeo(.17, .12, .16, 9, .2, q(10), q(7)), W, 0, 1.13, .52);
     B.add(b(12, 9), F, 0, .96, .56, 0, 0, 0, .18, .2, .2); B.add(b(12, 8), F, 0, .87, .74, .35, 0, 0, .125, .13, .2);
     for (const s of [-1, 1]) {
         B.add(b(7, 6), F, s * .22, .92, .52, 0, 0, s * .5, .04, .14, .07); B.add(b(7, 6), '#fffdf6', s * .125, 1.01, .69, 0, 0, 0, .05, .058, .04); B.add(b(6, 5), '#120b08', s * .135, 1.005, .722, 0, 0, 0, .028, .034, .022);
-        for (const z of [.3, -.32]) { B.cyl(.055, .045, .36, 7, F, s * .2, .24, z); B.cyl(.05, .06, .09, 7, K, s * .2, .045, z); }
+        for (const z of [.3, -.32]) { B.cyl(.055, .045, .36, q(7), F, s * .2, .24, z); B.cyl(.05, .06, .09, q(7), K, s * .2, .045, z); }
     }
     return B.geo();
 }

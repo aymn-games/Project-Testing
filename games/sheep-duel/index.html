@@ -21,6 +21,7 @@
 <script src="../../js/agp-auto-connect.js"></script>
 <script src="sd-platform.js"></script>
 <script src="sd-settings.js"></script>
+<script src="sd-gfx.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../css/agp-settings-screen.css">
@@ -55,38 +56,8 @@
     var $ = function (s) { return document.querySelector(s); };
     $('#scr').prepend(P.fx());
     function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('in'); }, 2400); }
-    var esc = P.esc;
-    function control(f) {
-        var v = values[f.key], L = ' aria-label="' + esc(f.label) + '"';
-        if (f.type === 'text') return '<input class="agps-input" data-k="' + f.key + '" value="' + esc(v) + '" placeholder="' + esc(f.placeholder || '') + '" maxlength="40"' + L + '>';
-        if (f.type === 'number') return '<div class="agps-stepper"><button type="button" class="agps-step" data-dec="' + f.key + '" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" data-n="' + f.key + '" value="' + v + '"' + L + '><button type="button" class="agps-step" data-inc="' + f.key + '" aria-label="زيادة">+</button></div>';
-        if (f.type === 'toggle') return '<button type="button" class="agps-switch' + (v ? ' on' : '') + '" role="switch" aria-checked="' + !!v + '" data-t="' + f.key + '"' + L + '><span class="agps-knob"></span></button>';
-        return '<div class="agps-seg" role="group"' + L + '>' + f.options.map(function (o, i) { return '<button type="button" data-k="' + f.key + '" data-i="' + i + '" aria-pressed="' + (v === o[0]) + '" class="agps-seg-btn' + (v === o[0] ? ' on' : '') + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
-    }
-    // الصفوف تتحدّث لحالها، فالكروت ما تعيد حركة الدخول مع كل ضغطة
-    var bodies = S.SECTIONS.map(function (sec, i) {
-        var c = document.createElement('section'); c.className = 'agps-card'; c.style.cssText = 'grid-column:' + (sec.full ? '1 / -1' : 'auto') + ';animation-delay:' + (i * .07) + 's';
-        c.innerHTML = '<div class="agps-card-head"><span class="agps-card-ico" data-t="' + sec.title + '" aria-hidden="true"></span><span class="agps-card-title">' + sec.title + '</span></div><div></div>'; $('#grid').appendChild(c); return c.lastChild;
-    });
-    function render() {
-        S.SECTIONS.forEach(function (sec, si) {
-            bodies[si].innerHTML = S.FIELDS.filter(function (f) { return f.section === sec.n && (!f.showIf || values[f.showIf[0]] === f.showIf[1]); })
-                .map(function (f) { var d = f.descs ? f.descs[values[f.key]] : f.desc; return '<div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + esc(f.label) + '</span>' + (d ? '<span class="agps-hint">' + esc(d) + '</span>' : '') + '</div></div>' + control(f) + '</div>'; }).join('');
-        });
-    }
-    function fixTarget() { values.target = S.sanitize(values).target; }   // المطلوب للفوز لازم يزيد عن البداية
-    render();
-    var grid = $('#grid');
-    grid.addEventListener('click', function (e) {
-        var b = e.target.closest('button'); if (!b) return;
-        var f;
-        if (b.dataset.i != null) { f = S.FIELDS.find(function (x) { return x.key === b.dataset.k; }); values[f.key] = f.options[+b.dataset.i][0]; if (f.key === 'startSheep') fixTarget(); render(); }
-        else if (b.dataset.t) { values[b.dataset.t] = !values[b.dataset.t]; render(); }
-        else if (b.dataset.inc || b.dataset.dec) { var k = b.dataset.inc || b.dataset.dec; f = S.FIELDS.find(function (x) { return x.key === k; }); values[k] = Math.max(f.min, Math.min(f.max, (+values[k] || f.min) + (b.dataset.inc ? 1 : -1))); if (k === 'target') fixTarget(); render(); }
-    });
-    grid.addEventListener('input', function (e) { var t = e.target; if (t.dataset.k) values[t.dataset.k] = t.value; if (t.dataset.n) { t.value = t.value.replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, ''); values[t.dataset.n] = t.value; } });
-    grid.addEventListener('change', function (e) { var k = e.target.dataset.n; if (k) { values[k] = S.sanitize(values)[k]; e.target.value = values[k]; } });
-    $('#resetBtn').onclick = function () { values = S.defaults(); render(); toast('رجعت الإعدادات الافتراضية'); };
+    var UI = P.settingsGrid($('#grid'), S, values, { hint: { quality: function (v) { return SDGfx.hint(v); } } }); values = UI.values;
+    $('#resetBtn').onclick = function () { UI.reset(S.defaults()); values = UI.values; toast('رجعت الإعدادات الافتراضية'); };
     // حالة الاتصال بالبث (من مكتبة الألعاب أو الاتصال التلقائي)
     function live() { var on = !!P.getSavedConnection(), t = on ? 'متصل بالبث' : 'غير متصل بالبث'; $('#livePill').classList.toggle('on', on); $('#livePill').title = $('#liveTxt').textContent = t; $('#goLive').hidden = on; $('#startBtn').style.opacity = on || P.demo ? '' : .4; return on; }
     live(); addEventListener('storage', live); addEventListener('focus', live); addEventListener('agp:stream-connected', live); addEventListener('agp:stream-ended', live);
@@ -104,7 +75,7 @@
         status: function () { var c = P.getSavedConnection(); return c ? '🟢 متصل بالبث · @' + c.username : '🔴 غير متصل بالبث — الستريمر يبدأ البث ونتصل تلقائياً'; },
         commands: RC.fieldSettings(S, { get: function (k) { return values[k]; }, set: function (k, v) {
             if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
-            values[k] = v; values = S.save(values); if (SP) SP.save(values); render(); } })
+            values[k] = v; values = S.save(values); if (SP) SP.save(values); UI.reset(values); values = UI.values; } })
             .concat([{ names: ['ابدأ', 'ابدا', 'اللوبي'], label: 'الدخول للوبي', desc: 'يحفظ الإعدادات ويفتح اللوبي', tone: 'primary', icon: '▶', run: function () {
                 $('#toast').textContent = ''; $('#startBtn').click(); var msg = $('#toast').textContent;
                 return msg ? { ok: false, msg: msg } : 'تم — جارٍ فتح اللوبي'; } }]) });

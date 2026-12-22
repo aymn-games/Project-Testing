@@ -108,7 +108,47 @@
         }
     }
 
+    /**
+     * صفوف الإعدادات بالتنسيق المعتمد (شاشة الإعدادات + الإعدادات داخل اللعبة).
+     * opt.change(key): بعد كل تعديل مكتمل. opt.hint[key](value): شرح متغيّر للصف.
+     */
+    function settingsGrid(grid, S, start, opt) {
+        opt = opt || {}; var ui = { values: Object.assign({}, start) };
+        function field(k) { return S.FIELDS.find(function (x) { return x.key === k; }); }
+        function control(f) {
+            var v = ui.values[f.key], L = ' aria-label="' + esc(f.label) + '"';
+            if (f.type === 'text') return '<input class="agps-input" data-k="' + f.key + '" value="' + esc(v) + '" placeholder="' + esc(f.placeholder || '') + '" maxlength="40"' + L + '>';
+            if (f.type === 'number') return '<div class="agps-stepper"><button type="button" class="agps-step" data-dec="' + f.key + '" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" data-n="' + f.key + '" value="' + v + '"' + L + '><button type="button" class="agps-step" data-inc="' + f.key + '" aria-label="زيادة">+</button></div>';
+            if (f.type === 'toggle') return '<button type="button" class="agps-switch' + (v ? ' on' : '') + '" role="switch" aria-checked="' + !!v + '" data-t="' + f.key + '"' + L + '><span class="agps-knob"></span></button>';
+            return '<div class="agps-seg" role="group"' + L + '>' + f.options.map(function (o, i) { return '<button type="button" data-k="' + f.key + '" data-i="' + i + '" aria-pressed="' + (v === o[0]) + '" class="agps-seg-btn' + (v === o[0] ? ' on' : '') + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+        }
+        // الصفوف تتحدّث لحالها، فالكروت ما تعيد حركة الدخول مع كل ضغطة
+        var bodies = S.SECTIONS.map(function (sec, i) {
+            var c = document.createElement('section'); c.className = 'agps-card'; c.style.cssText = 'grid-column:' + (sec.full ? '1 / -1' : 'auto') + ';animation-delay:' + (i * .07) + 's';
+            c.innerHTML = '<div class="agps-card-head"><span class="agps-card-ico" data-t="' + sec.title + '" aria-hidden="true"></span><span class="agps-card-title">' + sec.title + '</span></div><div></div>'; grid.appendChild(c); return c.lastChild;
+        });
+        ui.render = function () {
+            S.SECTIONS.forEach(function (sec, si) {
+                bodies[si].innerHTML = S.FIELDS.filter(function (f) { return f.section === sec.n && (!f.showIf || ui.values[f.showIf[0]] === f.showIf[1]); })
+                    .map(function (f) { var h = opt.hint && opt.hint[f.key], d = h ? h(ui.values[f.key]) : f.desc; return '<div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + esc(f.label) + '</span>' + (d ? '<span class="agps-hint">' + esc(d) + '</span>' : '') + '</div></div>' + control(f) + '</div>'; }).join('');
+            });
+        };
+        ui.reset = function (v) { ui.values = Object.assign({}, v); ui.render(); };
+        function set(k, v) { ui.values[k] = v; if (k === 'startSheep' || k === 'target') ui.values.target = S.sanitize(ui.values).target; if (opt.change) opt.change(k); ui.render(); }   // المطلوب للفوز لازم يزيد عن البداية
+        grid.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return; var f, k, at = b.dataset, q = at.i != null ? '[data-k="' + at.k + '"][data-i="' + at.i + '"]' : at.t ? 'button[data-t="' + at.t + '"]' : at.inc ? '[data-inc="' + at.inc + '"]' : '[data-dec="' + at.dec + '"]';
+            if (at.i != null) set(at.k, field(at.k).options[+at.i][0]);
+            else if (at.t) set(at.t, !ui.values[at.t]);
+            else if ((k = at.inc || at.dec)) { f = field(k); set(k, Math.max(f.min, Math.min(f.max, (+ui.values[k] || f.min) + (at.inc ? 1 : -1)))); }
+            b = grid.querySelector(q); if (b) b.focus({ preventScroll: true });   // الصف انرسم من جديد: التركيز يبقى مكانه
+        });
+        grid.addEventListener('input', function (e) { var t = e.target; if (t.dataset.k) ui.values[t.dataset.k] = t.value; if (t.dataset.n) { t.value = t.value.replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, ''); ui.values[t.dataset.n] = t.value; } });
+        grid.addEventListener('change', function (e) { var t = e.target, k = t.dataset.n; if (k) { ui.values[k] = S.sanitize(ui.values)[k]; t.value = ui.values[k]; } k = k || t.dataset.k; if (k && opt.change) opt.change(k); });
+        ui.render(); return ui;
+    }
+
     window.SDPlatform = {
+        settingsGrid: settingsGrid,
         esc: esc, fx: fx, askExit: askExit, perRow: perRow, lobbyCard: lobbyCard, alignLobby: align,
         connect: connect, onComment: onComment, onStatus: onStatus, getSavedConnection: getSavedConnection,
         demo: /[?&]demo=1\b/.test(location.search),   // وضع التجربة: بوتات + لوحة التجربة

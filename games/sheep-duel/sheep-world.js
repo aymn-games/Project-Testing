@@ -6,7 +6,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 export const RING = 12.2;   // نصف قطر السياج
 
-export function buildWorld(sc, { LOW, HIGH }) {
+export function buildWorld(sc) {
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
     sc.fog = new T.Fog('#f1d3a6', 60, 330);
 
@@ -18,7 +18,7 @@ export function buildWorld(sc, { LOW, HIGH }) {
 
     // الإضاءة
     sc.add(new T.HemisphereLight('#dcecff', '#b07a45', 1.15));
-    const sun = new T.DirectionalLight('#ffdfae', 2.9); sun.position.copy(sunDir).multiplyScalar(60); sun.castShadow = !LOW; sun.shadow.mapSize.setScalar(HIGH ? 2048 : 1536); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
+    const sun = new T.DirectionalLight('#ffdfae', 2.9); sun.position.copy(sunDir).multiplyScalar(60); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
     Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 10, far: 110 }); sc.add(sun, sun.target);
     const rim = new T.DirectionalLight('#ffc58a', .9); rim.position.set(30, 14, -30); sc.add(rim);
 
@@ -82,5 +82,5 @@ export function buildWorld(sc, { LOW, HIGH }) {
     [[150, 26, '#d3a173'], [205, 40, '#dcb58d']].forEach(([r, h, c], k) => { const n = 90, P = [], I = []; let y = h; for (let i = 0; i <= n; i++) { const a = Math.PI + i / n * Math.PI * 1.0 - 0, step = Math.floor(rnd() * 4) === 0; if (step) y = h * R(.55, 1.05); const x = Math.cos(a) * r * 1.25, z = Math.sin(a) * r; P.push(x * 1.06, -2, z * 1.06 + 12, x, y * .45, z, x, y, z - 6); if (i < n) { const o = i * 3; I.push(o, o + 1, o + 3, o + 1, o + 4, o + 3, o + 1, o + 2, o + 4, o + 2, o + 5, o + 4); } }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const gg = g.toNonIndexed(); gg.computeVertexNormals(); sc.add(new T.Mesh(gg, new T.MeshStandardMaterial({ color: c, roughness: 1, side: T.DoubleSide, fog: true }))); });
 
-    return { sun, update(dt, t) { if (LOW) return; for (let i = 0; i < fp.count; i += 3) { const s = Math.sin(t * 3 + i * .7); fp.array[(i + 2) * 3] = f0[(i + 2) * 3] + s * .1; fp.array[(i + 2) * 3 + 2] = f0[(i + 2) * 3 + 2] + s * .22; } fp.needsUpdate = true; } };
+    return { sun, rim, wind: true, update(dt, t) { if (!this.wind) return; for (let i = 0; i < fp.count; i += 3) { const s = Math.sin(t * 3 + i * .7); fp.array[(i + 2) * 3] = f0[(i + 2) * 3] + s * .1; fp.array[(i + 2) * 3 + 2] = f0[(i + 2) * 3 + 2] + s * .22; } fp.needsUpdate = true; } };
 }

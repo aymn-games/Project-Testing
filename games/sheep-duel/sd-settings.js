@@ -12,8 +12,8 @@
         { key: 'keyword', type: 'text', section: 2, label: 'كلمة الدخول', placeholder: 'اكتب كلمة الدخول', default: 'دخول', desc: 'المشاهد يكتبها بالشات عشان يدخل وياخذ رقم.' },
         { key: 'maxPlayers', type: 'number', section: 2, label: 'الحد الأقصى للاعبين', min: 2, max: 100, default: 100 },
         { key: 'who', type: 'choice', section: 2, label: 'من يمكنه الانضمام؟', default: 'all', options: [['all', 'الجميع'], ['followers', 'المتابعون فقط']] },
-        { key: 'quality', type: 'choice', section: 3, label: 'جودة الرسومات', default: 'mid', options: [['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة']],
-          descs: { high: 'أوضح صورة وظلال ناعمة. للأجهزة القوية.', mid: 'مناسبة لأغلب الأجهزة.', low: 'للأجهزة الضعيفة: دقة أقل وبدون ظلال و30 إطار بالثانية.' } },
+        { key: 'quality', type: 'choice', section: 3, label: 'جودة الرسومات', default: 'auto', options: [['auto', 'تلقائي'], ['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة'], ['min', 'ضعيفة جداً']],
+          desc: 'تلقائي: يختار اللي يناسب الجهاز. وبكل الخيارات تخف لحالها لو صار تقطيع.' },
         { key: 'sound', type: 'toggle', section: 3, label: 'الأصوات', default: true, desc: 'ثغاء الأغنام والحوافر والنطحة والطبول والجمهور.', options: [[false, 'متوقفة'], [true, 'مفعّلة']] }
     ];
     var SECTIONS = [{ n: 1, title: 'الأغنام والفوز', full: true }, { n: 2, title: 'الدخول' }, { n: 3, title: 'العرض والصوت' }];
