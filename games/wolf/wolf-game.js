@@ -164,7 +164,7 @@ async function jumpOut(lazy, id) {
         for (const j of js) {
             if (j.done || w < j.at) continue; const k = j.k, g = k.g.position;
             if (j.air == null) { // يركض للدريشة
-                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 6; k.fear = 1; k.tag.visible = true; }
+                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 6; k.push = 0; k.fear = 1; k.tag.visible = true; }
                 const dx = j.x - g.x, dz = IN_Z - g.z, d = Math.hypot(dx, dz);
                 if (d < .08) { j.air = 0; j.y0 = g.y; A.sfx('whoosh', { gain: .6, rate: 1.3 }); } else { g.x += dx / d * Math.min(d, RUN * dt); g.z += dz / d * Math.min(d, RUN * dt); k.g.rotation.y = Math.atan2(dx, dz); }
             } else { // ينط من فوق عتبة الدريشة ويطيح برا
@@ -314,7 +314,7 @@ function chaseTick(dt, real = dt) {
     }
     if (!C.over) ST.onTrack(W.root, C.wolf, C.focus && C.live ? C.focus.lane * .6 : 0); if (C.live) S.focus.copy(C.focus ? C.focus.k.g.position : W.root.position);
     for (const r of C.runners) {
-        const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
+        const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.push = clamp((r.rate || 0) / need); k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
         else if (r.state === 'grab') { const h = ST.wpos(W.bones.Jaw); k.g.position.lerp(h, 1 - Math.exp(-dt * 9)); }
         if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0) + (DT && r.bt && r.bt.length > 1 ? ' · كل ' + r.gap.toFixed(1) + 'ث' : ''); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
     }

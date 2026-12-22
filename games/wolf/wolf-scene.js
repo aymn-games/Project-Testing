@@ -135,10 +135,14 @@ export async function createStage(host, opt = {}) {
         } else if (k.mode === 'hide') { KID.hide(P0, k.t, k.i); applyPose(rig, P0, 1); }
         else if (k.mode === 'shock') { KID.shock(P0, k.t); applyPose(rig, P0, 1); }
         else if (k.mode === 'ready') { KID.ready(P0, k.t); applyPose(rig, P0, 1); }
-        else if (k.mode === 'run') { k.ph += dt * 6.283 * (1.15 + .25 * k.speed); KID.run(P0, k.ph, k.fear, clamp((k.speed - 1) / 5.5)); applyPose(rig, P0, 1); } /* الخطوة تكبر مع السرعة */
+        else if (k.mode === 'run') { /* الخطوة تكبر مع السرعة. اللي يكبّس (push) رجوله تبقى بإيقاع ركض كامل حتى لو هدت سرعته شوي بين دفعات التكبيس */
+            const pu = k.push || 0, av = Math.max(k.speed, 4.6 * pu); k.av = (k.av ?? av) + (av - (k.av ?? av)) * (1 - Math.exp(-dt * 2.5));
+            k.ph += dt * 6.283 * (1.15 + .25 * k.av); KID.run(P0, k.ph, k.fear, Math.max(clamp((k.av - 1) / 5.5), .75 * pu)); applyPose(rig, P0, 1);
+            if (pu > .15 && k.color != null && (k.trT = (k.trT || 0) - dt) <= 0) { k.trT = .055; trail(k, pu); } /* ذيل بلون اللاعب يطلع وراه وهو يكبّس */
+        }
         k.scale += (k.scaleTo - k.scale) * (1 - Math.exp(-dt * 9)); k.g.scale.setScalar(Math.max(.001, k.scale)); if (k.spin) k.g.rotation.y += k.spin * dt; if (k.scale < .03) k.g.visible = false;
         if (k.cape.visible) { // وشاح بلون اللاعب، يطير مع السرعة
-            const p = k.cape.geometry.attributes.position, fly = k.mode === 'run' ? clamp(k.speed / 5) : 0;
+            const p = k.cape.geometry.attributes.position, fly = k.mode === 'run' ? Math.max(clamp(k.speed / 5), .8 * (k.push || 0)) : 0;
             for (let i = 0; i < p.count; i++) { const c = i % 7, row = i / 7 | 0, u = row / 7, x = c / 6 - .5; p.setXYZ(i, x * (.62 + u * .45), -u * 1.12 * (1 - fly * .45), -u * (.16 + fly * .95) - (x * x) * -.5 + Math.sin(k.t * 13 - u * 6 + x * 3) * .1 * u * (.15 + fly)); }
             p.needsUpdate = true; k.cape.geometry.computeVertexNormals();
         }
@@ -148,12 +152,15 @@ export async function createStage(host, opt = {}) {
     // ---------------------------------------------------------------- جزيئات: دخان كرتوني ونجوم وقصاصات
     const starT = tex(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? 12 : 30, a = k / 10 * TAU - Math.PI / 2; g.lineTo(32 + Math.cos(a) * q, 32 + Math.sin(a) * q); } g.fill(); });
     const puffT = tex(64, 64, g => { const q = g.createRadialGradient(28, 24, 4, 32, 32, 31); q.addColorStop(0, '#fff'); q.addColorStop(.75, 'rgba(226,224,236,1)'); q.addColorStop(1, 'rgba(200,200,220,0)'); g.fillStyle = q; g.beginPath(); g.arc(32, 32, 31, 0, TAU); g.fill(); });
-    const bits = Array.from({ length: 110 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); s.visible = false; s.userData = { life: 0 }; scene.add(s); return s; }); let bi = 0;
+    const bits = Array.from({ length: 220 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); s.visible = false; s.userData = { life: 0 }; scene.add(s); return s; }); let bi = 0;
     function burst(pos, n, o) { for (let i = 0; i < n; i++) { const s = bits[bi++ % bits.length], u = s.userData, a = Math.random() * TAU, e = Math.random(); s.material.map = o.map; s.material.color.set(o.cols[i % o.cols.length]); s.position.copy(pos); s.position.y += (o.y || .6) + Math.random() * .4; u.v = new V3(Math.cos(a) * (o.sp || 2) * (.4 + e), (o.up || 1.4) * (.3 + Math.random()), Math.sin(a) * (o.sp || 2) * (.4 + e)); u.life = u.max = (o.life || .9) * (.7 + Math.random() * .6); u.s0 = (o.size || .6) * (.6 + Math.random() * .8); u.g = o.g || 0; u.grow = o.grow ?? 1.2; u.rot = (Math.random() - .5) * 8; s.visible = true; } }
     const wpos = (o, y = 0) => { const v = new V3(); o.getWorldPosition(v); v.y += y; return v; };
     const poof = (o, cols = ['#ffffff', '#e6e2f2', '#cfcbe4']) => { const p = wpos(o); burst(p, 20, { map: puffT, cols, size: .85, sp: 2.4 }); burst(p, 9, { map: starT, cols: ['#ffd84d', '#ff9f3d', '#fff3b0'], size: .4, sp: 3.6, up: 4, g: -8, grow: .2, life: 1 }); };
     const confetti = (p, n = 46) => burst(p, n, { map: starT, cols: COLORS.map(c => c.hex), size: .26, sp: 2.6, up: 6, g: -7, grow: 0, life: 1.9 });
     const dust = p => burst(p, 1, { map: glowTex, cols: ['#c9a272'], size: .55, sp: .4, up: .4, y: .02, life: .6 });
+    // ذيل الركض: نقطة مضيئة بلون اللاعب ورا ظهره، تتلاشى بسرعة فتطلع خط متصل يبيّن إنه يركض بقوة
+    const _tb = new V3();
+    function trail(k, pu) { k.g.getWorldPosition(_tb); _tb.x -= Math.sin(k.g.rotation.y) * .35; _tb.z -= Math.cos(k.g.rotation.y) * .35; burst(_tb, 1, { map: glowTex, cols: [COLORS[k.color].hex], size: .3 + .25 * pu, sp: .15, up: .15, y: .2, life: .32 + .2 * pu }); }
 
     // ظل مخالب يمر على الجدار (إقصاء اللي ما اختار)
     const claw = new T.Mesh(new T.PlaneGeometry(4.2, 4.2), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, color: '#0a0509', map: tex(256, 256, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(128, 190, 62, 60, 0, 0, TAU); g.fill(); for (const [x, y, a] of [[60, 105, -.45], [103, 78, -.14], [153, 78, .14], [196, 105, .45]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-17, 78); g.quadraticCurveTo(-24, 0, 0, -68); g.quadraticCurveTo(24, 0, 17, 78); g.fill(); g.restore(); } }) })); claw.position.set(1.8, 2.3, -3.22); int.group.add(claw);
