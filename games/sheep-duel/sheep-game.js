@@ -5,7 +5,11 @@ import { SFX } from './sd-audio.js';
 import * as R from './sd-rules.js';
 
 const $ = s => document.querySelector(s), body = document.body;
-const sleep = ms => new Promise(r => setTimeout(r, ms)), rnd = (a, b) => a + Math.random() * (b - a);
+// وقت اللعبة: يوقف مع الإيقاف المؤقت (now) ومؤقّتاته تكمل من مكانها بعد الاستئناف (after)
+const T = { on: false, at: 0, off: 0, set: new Set() }, now = () => (T.on ? T.at : performance.now()) - T.off;
+function after(fn, ms) { const t = { fn, end: now() + ms, id: 0 }; t.arm = () => { t.id = setTimeout(() => { T.set.delete(t); fn(); }, Math.max(0, t.end - now())); }; T.set.add(t); if (!T.on) t.arm(); return t; }
+function cancel(t) { if (t) { clearTimeout(t.id); T.set.delete(t); } }
+const sleep = ms => new Promise(r => after(r, ms)), rnd = (a, b) => a + Math.random() * (b - a);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const P = window.SDPlatform, AGP = window.AymanGamesPlatform || {};
 const BOTS = ['أبو فهد', 'سعود', 'نورة', 'ريم', 'خالد', 'مشاري', 'جود', 'تركي', 'لمى', 'فيصل', 'هيا', 'بندر', 'العنود', 'سلطان', 'مها', 'راكان'];
@@ -27,9 +31,9 @@ function log(t) { const d = new Date(); G.ev.unshift({ k: 'out', t, at: String(d
 function renderTop() {
     const A = R.alive(G.players).sort((a, b) => b.sheep - a.sheep || a.num - b.num);
     $('#topList').innerHTML = A.slice(0, 5).map(p => `<li><span class="num">${p.num}</span><span>${esc(p.name)}</span>${sh(p.sheep)}</li>`).join('');
-    $('#stat').hidden = G.phase === 'lobby' || G.phase === 'champ'; renderStat(A.length);
+    $('#stat').hidden = $('#hPause').hidden = G.phase === 'lobby' || G.phase === 'champ'; renderStat(A.length);
 }
-const clock = () => { const s = Math.max(0, Math.ceil((G.endAt - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const clock = () => { const s = Math.max(0, Math.ceil((G.endAt - now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function renderStat(n = R.alive(G.players).length) { const S = G.settings; $('#stat').textContent = `باقي ${n} · ` + (S.end === 'target' ? `الفوز بـ${S.target}` : S.end === 'time' ? clock() : 'النطحة ' + (G.duels + 1)); }
 setInterval(() => { if (G.settings.end === 'time' && inMatch()) renderStat(); }, 500);
 
@@ -61,10 +65,11 @@ function openRules() {
 
 // ---------- انتظار إجابة من الشات: { id صاحبها, test(نص) ← قيمة أو null } أو انتهاء الوقت ← null
 function ask(id, ms, test, bot) { return new Promise(res => {
-    const done = v => { if (G.wait !== w) return; G.wait = null; clearTimeout(t); clearTimeout(b); bar(0); res(v); }, w = G.wait = { id, test, done, until: performance.now() + ms, ms }, t = setTimeout(() => done(null), ms); let b = 0;
-    bar(ms); const p = G.players.find(x => x.id === id); if (G.bots && p && p.bot) b = setTimeout(() => done(bot()), G.fast ? 60 : rnd(1600, 3600));
+    const done = v => { if (G.wait !== w) return; G.wait = null; cancel(t); cancel(b); bar(0); res(v); }, w = G.wait = { id, test, done, until: now() + ms, ms }, t = after(() => done(null), ms); let b = 0;
+    bar(ms); const p = G.players.find(x => x.id === id); if (G.bots && p && p.bot) b = after(() => done(bot()), G.fast ? 60 : rnd(1600, 3600));
 }); }
 function onChat(id, text) {
+    if (T.on) return;   // متوقفة مؤقتاً: الكتابة ما تنحسب
     const w = G.wait; if (w && w.id === id) { const v = w.test(text); if (v != null) { SFX.ok(); w.done(v); } return; }
     if (G.butt && R.isButt(text)) G.butt(id);
 }
@@ -72,9 +77,9 @@ function onChat(id, text) {
 // ---------- المباراة
 async function startMatch() {
     if (G.phase !== 'lobby' || G.players.length < 2) return; SFX.unlock(); $('#rules').classList.remove('in');
-    Object.assign(G, { phase: 'draw', duels: 0, lastId: null, startedAt: Date.now(), endAt: Date.now() + G.settings.minutes * 60000, ev: [] }); body.dataset.view = 'match'; sync(true); renderTop(); show('top');
+    Object.assign(G, { phase: 'draw', duels: 0, lastId: null, startedAt: now(), endAt: now() + G.settings.minutes * 60000, ev: [] }); body.dataset.view = 'match'; sync(true); renderTop(); show('top');
     try { for (;;) {
-        const f = R.finish(G.players, { end: G.settings.end, target: G.settings.target, timeUp: Date.now() >= G.endAt }); if (f.done) return crown(f.winner);
+        const f = R.finish(G.players, { end: G.settings.end, target: G.settings.target, timeUp: now() >= G.endAt }); if (f.done) return crown(f.winner);
         await (f.tie ? decider(f.tie) : turn());
     } } catch (e) { console.error(e); notice('صار خلل بالمباراة. اضغط «خروج» وافتح اللعبة من جديد', 9000); }
 }
@@ -107,7 +112,7 @@ function fitBoard() { // كل الخصوم بشاشة وحدة وبأكبر مق
     $('#board').classList.toggle('tight', n > 40); const s = $('#board').style; s.setProperty('--cols', best.c); s.setProperty('--ch', best.ch + 'px'); s.setProperty('--gap', g + 'px'); s.setProperty('--w', Math.min(W, best.c * best.ch * 3.7 + g * (best.c - 1)) + 'px');
 }
 /** خلص الوقت والصدارة متعادلة: نطحة فاصلة بين اثنين من المتصدرين على غنمة. */
-async function decider(tie) { const T = tie.slice().sort(() => Math.random() - .5); G.phase = 'draw'; show('top'); G.scene.board(); notice('تعادل بالصدارة! نطحة فاصلة على غنمة', 1800); await sleep(1700); await duel(T[0], T[1], 1); }
+async function decider(tie) { const L = tie.slice().sort(() => Math.random() - .5); G.phase = 'draw'; show('top'); G.scene.board(); notice('تعادل بالصدارة! نطحة فاصلة على غنمة', 1800); await sleep(1700); await duel(L[0], L[1], 1); }
 
 const card = (k, p) => { const e = $('#f' + k); e.className = 'fighter ' + k.toLowerCase(); e.innerHTML = `${av(p)}<div class="fi"><b><span class="num">${p.num}</span><span>${esc(p.name)}</span></b><span class="st">${R.sheepTxt(p.sheep)}</span><div class="meter"><i></i></div></div><span class="pow"></span>`; };
 const st = (k, t) => { $('#f' + k + ' .st').textContent = t; };
@@ -135,19 +140,31 @@ async function duel(a, b, bet) {
     show('result', 'top'); await G.scene.payout(win.id, lose.id); if (out) SFX.out(); await next(G.fast ? 60 : 2200);
     show('top'); G.scene.endDuel(R.alive(G.players)); await sleep(200);
 }
-function next(ms) { return new Promise(res => { const b = $('#nextBtn'), go = () => { clearTimeout(t); b.onclick = null; res(); }, t = setTimeout(go, ms); b.onclick = go; }); }
+function next(ms) { return new Promise(res => { const b = $('#nextBtn'), go = () => { cancel(t); b.onclick = null; res(); }, t = after(go, ms); b.onclick = go; }); }
 /** يجمع نطحات الاثنين. أول «نطح» لكل واحد هي اللي تنحسب، وقوتها تنكشف وقت التلاحم. */
 function butts(a, b) { return new Promise(res => {
-    const pow = { a: null, b: null }, ms = R.ANSWER_SEC * 1000, end = performance.now() + ms, T = []; G.buttEnd = end; let sec = -1;
-    const fin = () => { if (!G.butt) return; G.butt = null; clearInterval(iv); T.forEach(clearTimeout); setTimeout(() => res(pow), G.fast ? 20 : 300); };
+    const pow = { a: null, b: null }, ms = R.ANSWER_SEC * 1000, end = now() + ms, L = []; G.buttEnd = end; let sec = -1;
+    const fin = () => { if (!G.butt) return; G.butt = null; clearInterval(iv); L.forEach(cancel); after(() => res(pow), G.fast ? 20 : 300); };
     G.butt = id => { const k = id === a.id ? 'a' : id === b.id ? 'b' : null; if (!k || pow[k] != null) return; pow[k] = R.rollPower(k === 'a' ? pow.b : pow.a); G.scene.snort(k); const K = k.toUpperCase(); $('#f' + K).classList.add('done'); st(K, 'نطح! كبشه جاهز'); if (pow.a != null && pow.b != null) fin(); };
-    const iv = setInterval(() => { const s = Math.max(0, Math.ceil((end - performance.now()) / 1000)); if (s !== sec) { sec = s; $('#dTime').textContent = s; if (s <= 5) SFX.tabl(.5 + (5 - s) * .1); } if (performance.now() >= end) fin(); }, 100);
-    if (G.bots) for (const p of [a, b]) if (p.bot) T.push(setTimeout(() => G.butt && G.butt(p.id), G.fast ? 60 : rnd(1200, 4500)));
+    const iv = setInterval(() => { const s = Math.max(0, Math.ceil((end - now()) / 1000)); if (s !== sec) { sec = s; $('#dTime').textContent = s; if (s <= 5) SFX.tabl(.5 + (5 - s) * .1); } if (now() >= end) fin(); }, 100);
+    if (G.bots) for (const p of [a, b]) if (p.bot) L.push(after(() => G.butt && G.butt(p.id), G.fast ? 60 : rnd(1200, 4500)));
 }); }
 /** عدّاد القوة وقت التلاحم: الاثنين يصعدون سوا، والأضعف يوقف قبل. */
-function count(res, ms) { const t0 = performance.now(), A = $('#fA'), B = $('#fB'), max = Math.max(res.a, res.b); A.classList.add('count'); B.classList.add('count');
-    const f = () => { const k = Math.min(1, (performance.now() - t0) / (ms * .86)), v = Math.round(max * (1 - Math.pow(1 - k, 2))); for (const [e, x] of [[A, res.a], [B, res.b]]) { const n = Math.min(v, x); e.querySelector('.pow').textContent = n; e.querySelector('.meter i').style.transform = `scaleX(${n / 100})`; }
+function count(res, ms) { const t0 = now(), A = $('#fA'), B = $('#fB'), max = Math.max(res.a, res.b); A.classList.add('count'); B.classList.add('count');
+    const f = () => { const k = Math.min(1, (now() - t0) / (ms * .86)), v = Math.round(max * (1 - Math.pow(1 - k, 2))); for (const [e, x] of [[A, res.a], [B, res.b]]) { const n = Math.min(v, x); e.querySelector('.pow').textContent = n; e.querySelector('.meter i').style.transform = `scaleX(${n / 100})`; }
         if (k < 1) return requestAnimationFrame(f); A.classList.add(res.a > res.b ? 'won' : 'lose'); B.classList.add(res.b > res.a ? 'won' : 'lose'); }; f(); }
+
+// ---------- إيقاف مؤقت وملء الشاشة (أزرار الهيدر، أو P وF)
+function setPause(on) {
+    on = !!on && inMatch(); if (on === T.on) return;
+    if (on) { T.at = performance.now(); T.on = true; T.set.forEach(t => clearTimeout(t.id)); } else { T.off += performance.now() - T.at; T.on = false; T.set.forEach(t => t.arm()); }
+    G.scene.pause(on); SFX.pause(on); body.classList.toggle('paused', on); $('#pause').hidden = !on; const b = $('#hPause'); b.setAttribute('aria-pressed', on); b.title = (on ? 'استئناف' : 'إيقاف مؤقت') + ' (P)'; b.setAttribute('aria-label', on ? 'استئناف' : 'إيقاف مؤقت'); if (on) $('#pzGo').focus({ preventScroll: true });
+}
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fullscreen() {
+    const d = document, e = d.documentElement, no = () => notice('المتصفح ما يسمح بملء الشاشة هنا'); if (fsEl()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const f = e.requestFullscreen || e.webkitRequestFullscreen; if (!f) return no(); try { const r = f.call(e); if (r && r.catch) r.catch(no); } catch (x) { no(); }
+}
 
 // ---------- الفوز + نقاط المنصة
 function renderChamp() {
@@ -158,7 +175,7 @@ function crown(p) {
     G.phase = 'champ'; G.champ = p; G.pts = null; show(); cine(false); renderTop(); body.dataset.view = 'champ'; G.scene.champion(p.id); SFX.champ(); log(`${p.name} فاز بالمباراة`);
     const real = G.players.filter(x => String(x.id).startsWith('tiktok:')), A = window.AGPAuth;
     if (real.length && A && typeof A.reportMatchPoints === 'function') { G.pts = 'pending'; const set = v => { if (G.champ === p) { G.pts = v; renderChamp(); } };
-        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: Date.now() - G.startedAt }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : null); }, () => set(null)); } catch (e) { G.pts = null; } }
+        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: now() - G.startedAt }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : null); }, () => set(null)); } catch (e) { G.pts = null; } }
     renderChamp(); setTimeout(() => { if (G.champ === p) $('#champ').classList.add('in'); }, G.fast ? 50 : 1000);
 }
 function toLobby(keep) {
@@ -194,6 +211,9 @@ function hookStream() {
     const paint = () => { const v = SFX.volume; $('#volVal').textContent = Math.round(v * 100) + '%'; $('#hVol').classList.toggle('muted', !v); $('#volDown').disabled = v <= 0; $('#volUp').disabled = v >= 1; };
     $('#volUp').onclick = () => { SFX.volume += .1; SFX.unlock(); paint(); SFX.tick(); }; $('#volDown').onclick = () => { SFX.volume -= .1; paint(); SFX.tick(); }; $('#volMute').onclick = () => { SFX.toggle(); SFX.unlock(); paint(); }; paint();
     addEventListener('resize', () => { applyZoom(); if (G.phase === 'lobby') renderLobby(); if (G.phase === 'rival') fitBoard(); }); addEventListener('pointerdown', () => SFX.unlock(), { once: true });
+    $('#hPause').onclick = () => setPause(!T.on); $('#pzGo').onclick = () => setPause(false); $('#hFull').onclick = fullscreen;
+    for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { const on = !!fsEl(); $('#hFull').setAttribute('aria-pressed', on); $('#hFull').setAttribute('aria-label', on ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'); });
+    addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'KeyP') setPause(!T.on); else if (e.code === 'KeyF') fullscreen(); });
     window.__sheep = G; hookStream(); attachRemote();
 }());
 const inMatch = () => !['lobby', 'champ', 'loading'].includes(G.phase);
@@ -201,14 +221,14 @@ const inMatch = () => !['lobby', 'champ', 'loading'].includes(G.phase);
 // ---------- التحكم عن بعد (js/agp-remote-control.js)
 function attachRemote() {
     const RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return; const PH = { draw: 'القرعة', bet: 'كم يساوم؟', rival: 'مين يتحدى؟', intro: 'المواجهة', butt: 'اكتبوا «نطح»', clash: 'النطحة', result: 'النتيجة', champ: 'الفائز' };
-    const showing = () => G.phase === 'result' && !!$('#nextBtn').onclick;
+    const showing = () => !T.on && G.phase === 'result' && !!$('#nextBtn').onclick;
     function board() {
-        if (G.phase === 'lobby' || G.phase === 'loading') return null; const c = G.champ, now = performance.now(), r = G.res, A = G.turn, B = G.foe, d = !c && A && B;
-        return { kind: 'duels', phaseName: 'النطحة ' + (G.duels + (G.phase === 'result' || c ? 0 : 1)) + ' · ' + (PH[G.phase] || ''), chip: c ? 'over' : 'live', strip: false,
-            timer: G.wait ? { left: Math.max(0, G.wait.until - now), total: G.wait.ms } : G.butt ? { left: Math.max(0, G.buttEnd - now), total: R.ANSWER_SEC * 1000 } : null,
+        if (G.phase === 'lobby' || G.phase === 'loading') return null; const c = G.champ, tm = now(), r = G.res, A = G.turn, B = G.foe, d = !c && A && B;
+        return { kind: 'duels', phaseName: 'النطحة ' + (G.duels + (G.phase === 'result' || c ? 0 : 1)) + ' · ' + (T.on ? 'متوقفة مؤقتاً' : PH[G.phase] || ''), chip: c ? 'over' : 'live', strip: false,
+            timer: G.wait ? { left: Math.max(0, G.wait.until - tm), total: G.wait.ms } : G.butt ? { left: Math.max(0, G.buttEnd - tm), total: R.ANSWER_SEC * 1000 } : null,
             players: G.players.map(p => ({ n: p.name, img: p.avatar || '', out: p.sheep <= 0, badge: p.sheep > 0 ? '🐑 ' + p.sheep : 'طلع' })), events: G.ev.slice(0, 30),
             cover: c ? { icon: '🏆', title: c.name, sub: 'جمع ' + R.sheepTxt(c.sheep) } : G.phase === 'bet' ? { icon: '🐑', title: A.name, sub: 'يختار كم غنمة يساوم عليها' } : G.phase === 'rival' ? { icon: '🐏', title: A.name, sub: 'يختار خصمه على ' + R.sheepTxt(G.bet) } : null,
-            main: showing() ? { cmd: 'التالي', label: 'التالي', icon: 'play' } : c ? { cmd: 'اعادة', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null, exit: c ? null : 'انهاء',
+            main: T.on ? { cmd: 'استئناف', label: 'استئناف', icon: 'play' } : showing() ? { cmd: 'التالي', label: 'التالي', icon: 'play' } : c ? { cmd: 'اعادة', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null, exit: c ? null : 'انهاء',
             data: { duels: d ? [{ sides: [[A, '#c4202b', 'a'], [B, '#1c6fb5', 'b']].map(([p, col, k]) => ({ n: p.name, c: col, out: G.phase === 'result' && r && r.lose === p, sub: G.phase === 'result' && r ? 'القوة ' + r[k] : R.sheepTxt(p.sheep) })), done: G.phase === 'result', w: G.phase === 'result' && r ? (r.win === A ? 0 : 1) : null }] : [], note: PH[G.phase] || '' } };
     }
     const cmd = (names, label, desc, when, run, x = {}) => ({ names, label, desc, when, run: a => when() ? run(a) : { ok: false, msg: 'مو وقته' }, ...x });
@@ -216,6 +236,7 @@ function attachRemote() {
         cmd(['ابدأ', 'ابدا', 'ابدأ المباراة'], 'ابدأ المباراة', 'تبدأ القرعة بلاعبين اللوبي', () => G.phase === 'lobby', () => { if (G.players.length < 2) return { ok: false, msg: 'يبي لاعبين على الأقل' }; startMatch(); return 'بدأت المباراة'; }, { tone: 'primary', icon: '▶' }),
         cmd(['طرد', 'اطرد', 'شيل'], 'طرد لاعب', 'يشيله من اللوبي', () => G.phase === 'lobby' && G.players.length > 0, a => { const q = RC.norm(a), p = G.players.find(x => RC.norm(x.name) === q) || G.players.find(x => RC.norm(x.name).indexOf(q) === 0); if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; kick(p.id); return 'انطرد ' + p.name; }, { args: '<اسم>', tone: 'danger', pick: () => G.players.map(p => p.name) }),
         cmd(['التالي'], 'التالي', 'القرعة الجاية', showing, () => { $('#nextBtn').onclick(); return 'التالي'; }, { tone: 'primary' }),
+        { names: ['ايقاف', 'استئناف'], get label() { return T.on ? 'استئناف' : 'إيقاف مؤقت'; }, desc: 'يوقف الوقت والمشهد ويكمل من مكانه', when: inMatch, run: () => { if (!inMatch()) return { ok: false, msg: 'مو وقته' }; setPause(!T.on); return T.on ? 'توقفت اللعبة' : 'رجعت اللعبة'; } },
         cmd(['اعادة', 'إعادة'], 'إعادة بنفس اللاعبين', 'نفس اللاعبين من جديد', () => G.phase === 'champ', () => { toLobby(true); startMatch(); return 'إعادة بنفس اللاعبين'; }, { tone: 'primary' }),
         cmd(['جديدة', 'مباراة جديدة'], 'مباراة جديدة', 'لوبي فاضي من جديد', () => G.phase === 'champ', () => { toLobby(false); return 'مباراة جديدة'; }),
         cmd(['انهاء', 'خروج'], 'إنهاء المباراة', 'يطلع لمكتبة الألعاب', inMatch, () => { setTimeout(() => { location.href = P.libraryUrl; }, 600); return 'خروج من المباراة'; }, { tone: 'danger', confirm: 'تنهي المباراة وتطلع؟' })

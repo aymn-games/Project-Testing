@@ -28,9 +28,14 @@ body[data-cine="1"] #hdr{opacity:0;pointer-events:none}
 /* الهيدر */
 #hdr{position:fixed;inset:0 0 auto;z-index:9;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(10px*var(--z)) calc(14px*var(--z));pointer-events:none;transition:opacity .3s}
 .hs{display:flex;align-items:center;gap:calc(8px*var(--z));pointer-events:auto}.hs.end{justify-content:flex-end}
-.hlogo{height:calc(36px*var(--z));padding:0 calc(10px*var(--z));border-radius:99px;background:var(--dark)}
+.hlogo{width:calc(156px*var(--z));height:calc(52px*var(--z));object-fit:cover;border-radius:99px;background:var(--dark)}
 .hbtn,.hvol,#live,#stat{display:inline-flex;align-items:center;gap:calc(6px*var(--z));height:calc(36px*var(--z));padding:0 calc(14px*var(--z));border-radius:99px;background:var(--dark);color:#fdeed2;font:600 calc(14px*var(--z))/1 "IBM Plex Sans Arabic",sans-serif;text-decoration:none;white-space:nowrap}
 .hbtn:hover{background:#3b1d0f}
+button.hbtn{border:0;cursor:pointer}.hbtn[hidden]{display:none}.hbtn svg{display:none;width:calc(19px*var(--z));height:calc(19px*var(--z))}.hico{width:calc(36px*var(--z));padding:0;justify-content:center}.hico svg{display:block}.hico .p2,.hico[aria-pressed="true"] .p1{display:none}.hico[aria-pressed="true"] .p2{display:inline}#live em{font-style:normal}
+/* إيقاف مؤقت: كل شي واقف والهيدر يبقى يشتغل */
+#pause{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(12,6,3,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#pause[hidden]{display:none}
+.pcard{padding:calc(34px*var(--z)) calc(40px*var(--z)) calc(28px*var(--z));text-align:center}.pcard h2{margin:0;font-size:calc(38px*var(--z));line-height:1.3;color:var(--a)}.pcard p{margin:calc(4px*var(--z)) 0 calc(20px*var(--z));color:var(--ink2);font-size:calc(17px*var(--z))}
+body.paused .tbar i,body.paused #dCall,body.paused .fighter{animation-play-state:paused!important}body.paused #hdr{opacity:1!important;pointer-events:none}body.paused #demo{visibility:hidden}
 .hvol{padding:0 calc(5px*var(--z));gap:0}.hvol button{width:calc(28px*var(--z));height:calc(28px*var(--z));border:0;border-radius:50%;background:none;color:inherit;font:700 calc(18px*var(--z))/1 sans-serif;cursor:pointer;display:grid;place-items:center}.hvol button:disabled{opacity:.35}
 .hvol svg{width:calc(17px*var(--z));height:calc(17px*var(--z))}.hvol .mx{display:none}.hvol.muted .mx{display:inline}.hvol.muted .w{display:none}.hvol b{min-width:calc(42px*var(--z));text-align:center;direction:ltr;font-size:calc(13px*var(--z))}
 #live{display:none}#live.on{display:inline-flex}#live i{width:8px;height:8px;border-radius:50%;background:#4ade80}#stat[hidden],.hvol[hidden]{display:none}
@@ -124,8 +129,8 @@ body.t-duel #demo,body.t-rival #demo{bottom:auto;top:calc(66px*var(--z))}body[da
 /* الطولي (بث الجوال) */
 @media (max-aspect-ratio:1/1){
   #lobby{top:auto;height:62vh;right:50%;transform:translateX(50%)}
-  .hbtn{padding:0 10px}.hvol b,#hVol #volDown,#hVol #volUp{display:none}
-  #stat{font-size:calc(11.5px*var(--z));padding:0 calc(8px*var(--z));white-space:nowrap}.hlogo{max-width:calc(56px*var(--z));object-fit:contain}
+  #hdr{grid-template-columns:auto auto 1fr;padding-inline:calc(8px*var(--z));gap:calc(6px*var(--z))}.hs{gap:calc(4px*var(--z))}.hbtn{width:calc(34px*var(--z));padding:0;justify-content:center}.hbtn svg{display:block}.hbtn span,#live em{display:none}#live{padding:0 calc(8px*var(--z))}.hvol{padding:0 calc(3px*var(--z))}.hvol b,#hVol #volDown,#hVol #volUp{display:none}
+  #stat{font-size:calc(11.5px*var(--z));padding:0 calc(8px*var(--z));white-space:nowrap}.hlogo{width:calc(98px*var(--z));height:calc(38px*var(--z))}
   #turn{flex-direction:column;gap:calc(10px*var(--z));width:calc(100vw - 20px)}.task{border:0;padding:0;text-align:center}
   #duel{grid-template-columns:1fr 1fr;gap:10px}#duel .mid{grid-column:1/-1;grid-row:1}
   .fighter{flex-wrap:wrap;justify-content:center;text-align:center;gap:6px;padding:10px}.fighter .av{--s:calc(48px*var(--z))}.fi{flex-basis:100%}.fi>b{justify-content:center;font-size:calc(17px*var(--z))}.st{font-size:calc(14px*var(--z))}.pow{font-size:calc(48px*var(--z))}

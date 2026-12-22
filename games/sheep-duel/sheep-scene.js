@@ -202,7 +202,8 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
 
     // ---------- الحلقة
     const fit = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; fit(); new ResizeObserver(fit).observe(el);   // المقاس من أول مرة: صور اللاعبين تنرسم على نفس اللوحة
-    const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), SC = V(), tint = new T.Color(); let raf = 0, last = 0, TT = 0, fr = 0;
+    const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), SC = V(), tint = new T.Color(); let raf = 0, last = 0, TT = 0, fr = 0, frozen = false;
+    function pause(on) { frozen = on; }   // المشهد يتجمّد على آخر لقطة
     function moveRam(m, dt) {
         const k = Math.sign(m.g.position.x) || 1;
         if (m.back) m.g.position.x += k * 1.5 * dt; else if (m.to != null) { const d = m.to - m.g.position.x; m.g.position.x += Math.sign(d) * Math.min(Math.abs(d), m.speed * dt); if (Math.abs(d) < .02) { m.to = null; m.set('paw'); } }
@@ -212,7 +213,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         m.update(m.back ? dt * .8 : dt);
     }
     function tick(now) {
-        raf = requestAnimationFrame(tick); if (LOW && now - last < 31) return; const raw = Math.min(.06, (now - last) / 1000 || .016), dt = raw * TS; last = now; TT += dt; fr++;
+        raf = requestAnimationFrame(tick); if (frozen) { last = now; r.render(sc, cam); return; } if (LOW && now - last < 31) return; const raw = Math.min(.06, (now - last) / 1000 || .016), dt = raw * TS; last = now; TT += dt; fr++;
         for (const q of [...timers]) { q.t -= raw; if (q.t <= 0) { timers.splice(timers.indexOf(q), 1); q.f(); } }
         world.update(dt, TT);
         if (D && D.push) { const P = D.push; P.t += raw; const s = Math.sin(P.t * 7) * .22 + Math.sin(P.t * 3.1) * .2 - P.k * .5 * Math.pow(cl(P.t / P.dur), 3); rams.a.g.position.x = MEET + s; rams.b.g.position.x = -MEET + s; if (fr % 7 === 0) { dust(rams.a.g.position, 1, .4); dust(rams.b.g.position, 1, .4); } shake = Math.max(shake, .035); }
@@ -241,5 +242,5 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     }
     lobby(); raf = requestAnimationFrame(tick);
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } });
-    return { setPlayers, setSheep, lobby, board, draw, focus, duelIntro, standoff, snort, clash, payout, endDuel, champion, clearChampion, portrait, headScreen, wait, info: r.info };
+    return { pause, setPlayers, setSheep, lobby, board, draw, focus, duelIntro, standoff, snort, clash, payout, endDuel, champion, clearChampion, portrait, headScreen, wait, info: r.info };
 }
