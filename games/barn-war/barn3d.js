@@ -287,7 +287,7 @@ export function mountBarn(el, opts) {
         if (teams.length >= 4) pen.position.set(0, 0, -(D / 2 + PD / 2 + .5)); else pen.position.set(px, 0, 0);
         // مكان انتظار اللاعبين (homeSpot): ورا الحظيرة، إلا لو وراها مشغول —
         // بـ4 فرق (الحوش وراها) على جنبها ناحية الطرف، والحظيرة اللي فوق (3 فرق؛ وراها تحت شريط النقاط) على جنبها اللي ما فيه حوش
-        const wait = teams.length >= 4 ? { side: Math.sign(-Math.sin(face) * z) || 1 } : (Math.abs(x) < 1 && z < -1) ? { side: -Math.sign(px) } : { side: 0 };
+        const wait = teams.length >= 4 ? { side: Math.sign(-Math.sin(face) * z) || 1 } : (Math.abs(x) < 1 && z < -1) ? { side: -Math.sign(px), front: true } : { side: 0 };
         const floor = new T.Mesh(new T.BoxGeometry(PW, .12, PD), S('#e2c48a')); floor.position.y = .06; pen.add(floor);
         for (let k = 0; k < 26; k++) { const st = new T.Mesh(new T.BoxGeometry(rnd(.3, .6), .03, .06), HAY); st.position.set(rnd(-PW / 2 + .3, PW / 2 - .3), .13, rnd(-PD / 2 + .3, PD / 2 - .3)); st.rotation.y = rnd(0, 3); pen.add(st); }
         const posts = [];
@@ -453,32 +453,38 @@ export function mountBarn(el, opts) {
         const b = barns[team]; if (!b) return { x: 0, z: 0 };
         // مكان الانتظار ورا الحظيرة: صفوف من 5 (اللي ما اختار رقم، واللي وصّل دجاجته يرجع له)
         // الدكة: صفوف مدرّجة كل صف 6 مقاعد بمسافة بينهم، واللي يزيدون عن الدكة يوقفون وراها
-        const row = Math.floor(slot / SEAT.cols), col = slot % SEAT.cols, fr = rowFrame(b, row);
-        const sx = (col - (SEAT.cols - 1) / 2) * SEAT.dx, c = Math.cos(fr.fa), s = Math.sin(fr.fa);
+        const Q = seatCfg(b), row = Math.floor(slot / Q.cols), col = slot % Q.cols, fr = rowFrame(b, row);
+        const sx = (col - (Q.cols - 1) / 2) * Q.dx, c = Math.cos(fr.fa), s = Math.sin(fr.fa);
         const w = toWorld(b, fr.cx + sx * c, fr.cz - sx * s);
-        return { x: w.x, z: w.z, row, seat: row < SEAT.rows, ry: b.face + fr.fa };
+        return { x: w.x, z: w.z, row, seat: row < Q.rows, ry: b.face + fr.fa };
     }
     // صف الدكة رقم row بإحداثيات الحظيرة: مركزه (cx,cz) واتجاهه fa (المقاعد تطالع الحظيرة)
-    const SEAT = { cols: 6, dx: 1.7, dz: 1.8, step: .42, rows: 3 };
+    const SEAT = { step: .75 };
+    // المسافات حسب اتجاه الدكة بالشاشة عشان أسماء اللاعبين ما تتراكب: الأسماء عريضة، فاللي جنب بعض
+    // بالعرض بينهم 3.3 (و4.1 للحظاير اللي فوق لأنها أبعد عن الكاميرا)، واللي فوق بعض بالشاشة يكفيهم أقل. ورا الحظيرة (يمين/يسار الشاشة) الصفوف هي اللي جنب بعض
+    function seatCfg(b) { return b.wait.front ? { cols: 5, dx: 4.1, dz: 2.1, rows: 3 } : b.wait.side ? (b.z < 0 ? { cols: 4, dx: 4.1, dz: 2.1, rows: 3 } : { cols: 5, dx: 3.3, dz: 2.1, rows: 3 }) : { cols: 6, dx: 2.2, dz: 3.4, rows: 2 }; }
     function rowFrame(b, row) {
-        if (b.wait.side) return { cx: b.wait.side * (b.W / 2 + 1.8 + row * SEAT.dz), cz: b.D / 2 - .8 - (SEAT.cols - 1) / 2 * SEAT.dx, fa: -b.wait.side * Math.PI / 2 };
-        return { cx: 0, cz: -(b.D / 2 + 1.7 + row * SEAT.dz), fa: 0 };
+        const Q = seatCfg(b);
+        // الحظيرة الفوق (3 فرق): الدكة جنبها تطالع الساحة، وصفوفها ترجع لورا
+        if (b.wait.front) return { cx: b.wait.side * (b.W / 2 + 1.7 + (Q.cols - 1) / 2 * Q.dx), cz: 2.4 - row * Q.dz, fa: 0 };
+        if (b.wait.side) return { cx: b.wait.side * (b.W / 2 + 1.8 + row * Q.dz), cz: b.D / 2 - .8 - (Q.cols - 1) / 2 * Q.dx, fa: -b.wait.side * Math.PI / 2 };
+        return { cx: 0, cz: -(b.D / 2 + 1.4 + row * Q.dz), fa: 0 };
     }
     // ارتفاع المقعد يتحسب من طول رجل الشخصية (أول لاعب)، والدكة تنبني صف صف لما يجيها لاعب
     let SEAT_H = 0;
     const benchRows = new Set();
     function ensureBench(team, row) {
-        const key = team + ':' + row; if (row >= SEAT.rows || benchRows.has(key) || !SEAT_H) return; benchRows.add(key);
-        const b = barns[team], fr = rowFrame(b, row), len = SEAT.cols * SEAT.dx + .5, y0 = row * SEAT.step;
+        const b = barns[team], Q = seatCfg(b), key = team + ':' + row; if (row >= Q.rows || benchRows.has(key) || !SEAT_H) return; benchRows.add(key);
+        const fr = rowFrame(b, row), len = Q.cols * Q.dx + .5, y0 = row * SEAT.step;
         const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.face; scene.add(g);
         const rg = new T.Group(); rg.position.set(fr.cx, 0, fr.cz); rg.rotation.y = fr.fa; g.add(rg);
         const wood = S('#a86b3c'), dark = S('#7a4a2a'), tc = S(teams[team].color);
-        if (row) { const st = new T.Mesh(new T.BoxGeometry(len, y0, SEAT.dz), S('#d9b98c')); st.position.y = y0 / 2; rg.add(st); const ed = new T.Mesh(new T.BoxGeometry(len + .02, .08, .1), dark); ed.position.set(0, y0 - .04, SEAT.dz / 2); rg.add(ed); }
+        if (row) { const st = new T.Mesh(new T.BoxGeometry(len, y0, Q.dz), S('#d9b98c')); st.position.y = y0 / 2; rg.add(st); const ed = new T.Mesh(new T.BoxGeometry(len + .02, .08, .1), dark); ed.position.set(0, y0 - .04, Q.dz / 2); rg.add(ed); }
         const plank = new T.Mesh(new T.BoxGeometry(len, .12, .62), wood); plank.position.set(0, y0 + SEAT_H - .06, -.12); rg.add(plank);
         const back = new T.Mesh(new T.BoxGeometry(len, .5, .1), wood); back.position.set(0, y0 + SEAT_H + .35, -.5); rg.add(back);
         const stripe = new T.Mesh(new T.BoxGeometry(len + .02, .12, .12), tc); stripe.position.set(0, y0 + SEAT_H + .52, -.5); rg.add(stripe);
         for (const lx of [-len / 2 + .2, 0, len / 2 - .2]) { const leg = new T.Mesh(new T.BoxGeometry(.14, SEAT_H, .5), dark); leg.position.set(lx, y0 + SEAT_H / 2 - .06, -.12); rg.add(leg); }
-        for (let k = 0; k < SEAT.cols; k++) { const cu = new T.Mesh(new T.BoxGeometry(1.05, .1, .5), tc); cu.position.set((k - (SEAT.cols - 1) / 2) * SEAT.dx, y0 + SEAT_H + .04, -.1); rg.add(cu); }
+        for (let k = 0; k < Q.cols; k++) { const cu = new T.Mesh(new T.BoxGeometry(1.05, .1, .5), tc); cu.position.set((k - (Q.cols - 1) / 2) * Q.dx, y0 + SEAT_H + .04, -.1); rg.add(cu); }
         shadowy(g);
     }
     // إحداثيات الحظيرة المحلية (الباب +z، والحوش على +x أو -x حسب px) ← العالم
