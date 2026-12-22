@@ -252,7 +252,7 @@
         var P = $('#pk'); if (P.hidden) return;
         P.classList.add('bye'); delete document.body.dataset.pk; await wait(0.35, id); P.hidden = true;
     }
-    function pkReset() { ekReset(); opReset(); $('#pk').hidden = true; delete document.body.dataset.pk; }
+    function pkReset() { ekReset(); opReset(); delete document.body.dataset.ask; $('.tb').classList.remove('hot'); $('#bar').style.transform = 'scaleX(0)'; $('#pk').hidden = true; delete document.body.dataset.pk; }
     function pkCard(kind, n, p) {
         var b = el('button', 'pc', '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="pc-no">' + n + '</span>' + avatar(p, 'st-av') + '<b class="st-nm" dir="auto">' + esc(p.name) + '</b><span class="pc-st">' + 'خرج' + '</span></div>');
         b.type = 'button'; b.dataset.n = n; b.setAttribute('aria-label', n + ' ' + p.name); b.onclick = function () { answer(kind, n); }; return b;
