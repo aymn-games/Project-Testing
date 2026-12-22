@@ -313,7 +313,7 @@ export function createScene(el) {
     scene.fog = new T.Fog('#ecc996', 30, 85);
     scene.add(new T.HemisphereLight('#fff3e0', '#c79a6c', 1.5));
     const sun = new T.DirectionalLight('#ffe6c0', 2.6); sun.position.set(-13, 19, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-    Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 4, far: 48 }); scene.add(sun);
+    Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 2, far: 52 }); scene.add(sun);
 
     const crowd = [];
     buildSouq(scene, (a, d, i) => {
@@ -378,7 +378,7 @@ export function createScene(el) {
         if (view === 'lobby') { camA = calm ? .5 : t * .06; want = [camA, L + 8.5 * far, 5.2 + far * 1.2]; wl.set(0, 1.6, 0); }
         else if (view === 'win' && k) { const a = Math.atan2(k.g.position.x, k.g.position.z); want = [a, Math.hypot(k.g.position.x, k.g.position.z) + 7 * far, 3]; wl.copy(k.g.position).setY(1.9); rate = 3; camA = a; }
         else {
-            const race = view === 'race'; if (k && !calm) { let d = k.a - camA; d = Math.atan2(Math.sin(d - .25), Math.cos(d - .25)); camA += d * ease(dt, race ? 1.5 : .45); }
+            const start = view === 'line', race = start || view === 'race', lead = start ? .75 : -.25; if (k && !calm) { let d = k.a - camA; d = Math.atan2(Math.sin(d + lead), Math.cos(d + lead)); camA += d * ease(dt, start ? 2.2 : race ? 1.5 : .45); }
             want = [camA + userYaw, (L + (race ? 7 : 7.6)) * (far > 1 ? far * .98 : 1), (race ? 8.6 : 7.8) + L * .28 * far]; wl.set(0, 1.5, 0); if (k && race) wl.lerp(k.g.position, .34).setY(1.5); rate = race ? 3.4 : 2.4;
         }
         const ds = Math.min(want[1], YARD - 2.5); wp.set(Math.sin(want[0]) * ds, want[2] + Math.max(0, want[1] - ds) * .9, Math.cos(want[0]) * ds);

@@ -39,6 +39,7 @@ export function createAudio() {
         sfx(k) {
             if (!ac) return; const t = ac.currentTime;
             if (k === 'drop') { hit(t, 160, .16, .5, out); nz(t, 700, 1, .1, .3, out); }
+            if (k === 'tick') { hit(t, 210, .22, .8, out); nz(t, 1800, 1, .06, .3, out); }
             if (k === 'pick') hit(t, 620, .1, .22, out);
             if (k === 'go') { hit(t, 60, .5, 1, out); nz(t, 4200, .6, .45, .35, out); }
             if (k === 'catch') { hit(t, 95, .3, .9, out); clapOut(t); }
