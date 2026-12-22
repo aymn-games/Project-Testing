@@ -103,12 +103,17 @@ function tapPop(r, n) {
     else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }
     u.tp.classList.remove('got'); void u.tp.offsetWidth; u.tp.classList.add('got');
 }
-/* تيك توك يرسل التكبيس دفعات (كل ثانية تقريباً). نحسب من الدفعات معدّل تكبيس كل لاعب بالثانية، واللاعب يركض بسرعة هذا المعدّل
-   بشكل متصل لين توصل الدفعة الجاية، بدل ما يصرف الدفعة ويوقف. أول دفعة تحرّكه على طول.
+/* تيك توك يرسل التكبيس دفعات، والفاصل بينها يختلف (ثانية، وأحياناً 3-5 ثواني). نحسب معدّل تكبيس كل لاعب بالثانية من
+   الدفعات اللي وصلت بآخر 6 ثواني (مجموعها ÷ الوقت بين أولها وآخرها)، واللاعب يركض بسرعة هذا المعدّل بشكل متصل،
+   وما يهدّي إلا إذا تأخرت الدفعة الجاية أكثر من ضعف الفاصل المعتاد (HOLD). أول دفعة تحرّكه على طول.
    الوقت هنا حقيقي (chase.rt)، فالتبطيء قرب الذيب ما يضخّم المعدّل. */
+const HOLD = r => Math.min(6, Math.max(1.6, 2.2 * (r.gap || 1) + .5));
 function tapIn(r, n, t) {
-    const gap = r.lastT == null || t - r.lastT > 2.5 ? 1 : Math.max(.2, t - r.lastT), inst = n / gap;
-    r.gap = r.gap ? r.gap * .6 + gap * .4 : gap; r.rate = r.rate ? r.rate * .5 + inst * .5 : inst; r.lastT = t;
+    const B = r.bt || (r.bt = []); if (r.lastT != null && t - r.lastT > 6) B.length = 0;
+    B.push([t, n]); while (B.length > 2 && B[0][0] < t - 6) B.shift();
+    let est; if (B.length >= 2) { const span = Math.max(.2, t - B[0][0]); let s = 0; for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
+    else { r.gap = r.gap || 1; est = n / r.gap; }
+    r.rate = r.rate ? r.rate * .3 + est * .7 : est; r.lastT = t;
 }
 
 // ================================================================ المشاهد
@@ -287,17 +292,18 @@ function boost() {
     if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 28); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
     ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
 } // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
+const DT = /[?&]designTest=1(&|$)/.test(location.search); // رابط التجربة: يبيّن كل كم ثانية توصل دفعة التكبيس
 function chaseTick(dt, real = dt) {
     const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
         C.t += dt; C.rt = (C.rt || 0) + real; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
-        if (!C.armed) { C.armed = true; for (const r of C.runners) if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.pre = 0; } } // تكبيس العد 3-2-1 = بداية قوية
+        if (!C.armed) { C.armed = true; for (const r of C.runners) if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.bt = [[C.rt - 1.5, 0], [C.rt, r.pre]]; r.pre = 0; } } // تكبيس العد 3-2-1 = بداية قوية
         const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); /* يوصل سرعته بنص ثانية تقريباً */ C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
             if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * real; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
-            if (r.rate > 0 && C.rt - (r.lastT ?? 0) > Math.max(1.4, 1.7 * (r.gap || 1))) r.rate *= Math.exp(-real * 1.6); // وقف التكبيس: يهدّي شوي شوي
+            if (r.rate > 0 && C.rt - (r.lastT ?? 0) > HOLD(r)) r.rate *= Math.exp(-real); // وقف التكبيس: يهدّي شوي شوي
             r.energy = (r.rate || 0) / 1.1; r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 3)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
@@ -310,7 +316,7 @@ function chaseTick(dt, real = dt) {
     for (const r of C.runners) {
         const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
         else if (r.state === 'grab') { const h = ST.wpos(W.bones.Jaw); k.g.position.lerp(h, 1 - Math.exp(-dt * 9)); }
-        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
+        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0) + (DT && r.bt && r.bt.length > 1 ? ' · كل ' + r.gap.toFixed(1) + 'ث' : ''); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
     }
     const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
