@@ -14,7 +14,7 @@ const ease = (dt, r) => 1 - Math.exp(-dt * r);
 const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** نص قطر دائرة الجلوس حسب العدد (الجالسين + فراغ الأمان)، ومسار الجري برا الدائرة */
 export const seatRadius = (seated) => Math.max(3, (seated + 1) * SEAT_GAP / TAU);
-export const LANE = 1.75;
+export const LANE = 2.95;
 
 function canvasTex(w, h, draw, rep) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -120,7 +120,7 @@ function buildSouq(scene, addOnlooker) {
         const mud = pick(MUD); box(w * 2.6, h * .75, w * 1.6, mud, 0, h * .375, 0, undefined, true);
         if (i % 2) { box(w, h * 1.35, w, mud, 0, h * .675, 0, undefined, true); for (const q of [-.9, -.3, .3, .9]) box(.34, 3, .1, '#3a2416', q, h * 1.35 - 2.1, w / 2 + .03); box(w + .4, .3, w + .4, mud, 0, h * 1.35, 0, undefined, true); for (let k = 0; k < 3; k++) cyl(.07, .07, w + 1.6, '#5b3820', -.9 + k * .9, h * 1.35 - 4, 0, [Math.PI / 2, 0, 0], 6); }
     }
-    // النخل
+    // النخل ورا السور (داخل الساحة كان يغطي الكاميرا مع العدد الكبير)
     const palm = (x, z, h, ry) => {
         seg.compose(new T.Vector3(x, 0, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), ry), new T.Vector3(1, 1, 1));
         let px = 0; const n = 12; for (let i = 0; i < n; i++) { const y = i / n * h; px = Math.pow(i / n, 2) * 1.1; put(new T.CylinderGeometry(.3 - i * .008, .22 - i * .006, h / n + .05, 8), i % 2 ? '#8a6238' : '#7a5430', px, y + h / n / 2, 0, [0, 0, -i / n * .16]); }
@@ -131,10 +131,10 @@ function buildSouq(scene, addOnlooker) {
         }
         for (const q of [-.35, .35]) put(new T.SphereGeometry(.34, 8, 6), '#a5521c', px + q, h - .5, .25, [0, 0, 0], [1, 1.5, 1]);
     };
-    [[.42, 16.6, 8], [1.3, 25, 12], [2.35, 16.8, 7.6], [2.9, 26, 13], [3.7, 16.6, 8.4], [4.6, 25, 12], [5.55, 16.7, 7.8]].forEach(([a, d, h], i) => palm(Math.sin(a) * d, Math.cos(a) * d, h, i * 1.7));
+    [[.42, 23.5, 11], [1.3, 25, 12], [2.35, 23.5, 10.6], [2.9, 26, 13], [3.7, 23.5, 11.4], [4.6, 25, 12], [5.55, 23.5, 10.8]].forEach(([a, d, h], i) => palm(Math.sin(a) * d, Math.cos(a) * d, h, i * 1.7));
     // عربة خشب وجرار وسط الساحة على الطرف
     const cart = (a) => {
-        seg.compose(new T.Vector3(Math.sin(a) * 15, 0, Math.cos(a) * 15), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a + 1.9), new T.Vector3(1, 1, 1));
+        seg.compose(new T.Vector3(Math.sin(a) * 16, 0, Math.cos(a) * 16), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a + 1.9), new T.Vector3(1, 1, 1));
         box(3, .14, 1.6, '#7a5230', 0, 1, 0); for (const s of [-1, 1]) { box(3, .4, .08, '#5b3820', 0, 1.25, s * .8); put(new T.TorusGeometry(.75, .09, 6, 18), '#4a2d1a', -.3, .8, s * .95); for (let k = 0; k < 4; k++) box(.07, 1.45, .07, '#6b4427', -.3, .8, s * .95, [0, 0, k * Math.PI / 4]); box(1.9, .1, .1, '#5b3820', 2.2, .95, s * .55); }
         for (let i = 0; i < 4; i++) basket(-1.05 + i * .7, (i % 2 - .5) * .7, 1.08);
     };
@@ -148,7 +148,7 @@ function buildSouq(scene, addOnlooker) {
 
     const sand = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#dcb988'; g.fillRect(0, 0, w, h); const q = rnd(9); for (let i = 0; i < 5200; i++) { g.fillStyle = q() < .5 ? 'rgba(255,238,205,.22)' : 'rgba(125,85,45,.17)'; const s = q() * 3; g.fillRect(q() * w, q() * h, s, s); } for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(165,120,70,.10)'; g.beginPath(); g.ellipse(q() * w, q() * h, 20 + q() * 50, 8 + q() * 20, q() * 3, 0, 7); g.fill(); } }, [9, 9]);
     const ground = new T.Mesh(new T.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: sand, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
-    [.62, 1.62, 2.75, 3.45, 4.35, 5.8].forEach((a, i) => addOnlooker(a, 15.4, i));
+    [.62, 1.62, 2.75, 3.45, 4.35, 5.8].forEach((a, i) => addOnlooker(a, 16.2, i));
 }
 
 // ================================================================ اللبس التراثي
@@ -313,7 +313,7 @@ export function createScene(el) {
     scene.fog = new T.Fog('#ecc996', 30, 85);
     scene.add(new T.HemisphereLight('#fff3e0', '#c79a6c', 1.5));
     const sun = new T.DirectionalLight('#ffe6c0', 2.6); sun.position.set(-13, 19, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-    Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 2, far: 52 }); scene.add(sun);
+    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 52 }); scene.add(sun);
 
     const crowd = [];
     buildSouq(scene, (a, d, i) => {
@@ -336,9 +336,9 @@ export function createScene(el) {
     const spout = new T.Mesh(new T.ConeGeometry(.1, .5, 8), brass); spout.position.set(.3, .72, 0); spout.rotation.z = -1.05; mid.add(spout); const hd = new T.Mesh(new T.TorusGeometry(.24, .035, 6, 14, Math.PI), brass); hd.position.set(-.18, .45, 0); hd.rotation.z = Math.PI / 2; mid.add(hd);
     const tray = new T.Mesh(new T.CylinderGeometry(.75, .7, .06, 24), brass); tray.position.y = .02; mid.add(tray); for (let i = 0; i < 4; i++) { const f = new T.Mesh(new T.CylinderGeometry(.1, .06, .14, 10), new T.MeshStandardMaterial({ color: '#fbf4e4' })); f.position.set(Math.cos(i * .6 + .4) * .54, .12, Math.sin(i * .6 + .4) * .54); mid.add(f); } mid.position.y = .05; scene.add(mid);
 
-    const safe = new T.Group(), safeRug = new T.Mesh(new T.PlaneGeometry(1.5, 2.9).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: canvasTex(384, 256, (g, w, h) => { sadu(g, w, h, 14); }), roughness: .95, emissive: '#e3a51f', emissiveIntensity: 0 })); safeRug.position.y = .04; safeRug.receiveShadow = true; safe.add(safeRug);
-    const pole = new T.Mesh(new T.CylinderGeometry(.05, .07, 3.6, 8), new T.MeshStandardMaterial({ color: '#5b3820' })); pole.position.set(0, 1.8, -1.55); pole.castShadow = true; safe.add(pole);
-    const flag = new T.Mesh(new T.PlaneGeometry(1.7, .9, 10, 1), new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .9, onBeforeCompile: (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec2 fuv = vMapUv; if (!gl_FrontFacing) fuv.x = 1. - fuv.x; diffuseColor *= texture2D(map, fuv);'); }, map: canvasTex(256, 136, (g, w, h) => { g.fillStyle = '#14695a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e3b04b'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff6df'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.font = '78px Lalezar, sans-serif'; g.fillText('الأمان', w / 2, h / 2 + 5); }) })); flag.position.set(.88, 3.1, -1.55); flag.castShadow = true; safe.add(flag); scene.add(safe);
+    const safe = new T.Group(), safeRug = new T.Mesh(new T.PlaneGeometry(1.7, 3.7).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: canvasTex(384, 256, (g, w, h) => { sadu(g, w, h, 14); }), roughness: .95, emissive: '#e3a51f', emissiveIntensity: 0 })); safeRug.position.y = .04; safeRug.receiveShadow = true; safe.add(safeRug);
+    const pole = new T.Mesh(new T.CylinderGeometry(.05, .07, 3.6, 8), new T.MeshStandardMaterial({ color: '#5b3820' })); pole.position.set(0, 1.8, -2.1); pole.castShadow = true; safe.add(pole);
+    const flag = new T.Mesh(new T.PlaneGeometry(1.7, .9, 10, 1), new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .9, onBeforeCompile: (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec2 fuv = vMapUv; if (!gl_FrontFacing) fuv.x = 1. - fuv.x; diffuseColor *= texture2D(map, fuv);'); }, map: canvasTex(256, 136, (g, w, h) => { g.fillStyle = '#14695a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e3b04b'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff6df'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.font = '78px Lalezar, sans-serif'; g.fillText('الأمان', w / 2, h / 2 + 5); }) })); flag.position.set(.88, 3.1, -2.1); flag.castShadow = true; safe.add(flag); scene.add(safe);
 
     // غبار الركض وقصاصات الفوز (Points وحدة لكل نوع)
     const fx = (N, size, op) => { const geo = new T.BufferGeometry(), P = new Float32Array(N * 3).fill(-99), C = new Float32Array(N * 3); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('color', new T.BufferAttribute(C, 3)); const tex = op ? canvasTex(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }) : null; const m = new T.Points(geo, new T.PointsMaterial({ size, map: tex, vertexColors: true, transparent: true, opacity: op || 1, depthWrite: !op })); m.frustumCulled = false; scene.add(m); return { geo, P, C, q: Array.from({ length: N }, () => ({ l: 0 })), i: 0, N }; };
@@ -367,7 +367,7 @@ export function createScene(el) {
     const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); const off = [0, 0]; let camA = 0, t = 0, slow = 0, frames = 0;
     function render(dt, beat) {
         t += dt; R += (Rto - R) * ease(dt, 3); const L = laneR();
-        rings[0].userData.set(R - .95); rings[1].userData.set(L + 1.05); const q = clamp(R * .95, 1.6, 4.4); rug.scale.set(q * 1.15, 1, q * .85); mid.scale.setScalar(clamp(R / 4, .65, 1));
+        rings[0].userData.set(R - .95); rings[1].userData.set(L + 2); const q = clamp(R * .95, 1.6, 4.4); rug.scale.set(q * 1.15, 1, q * .85); mid.scale.setScalar(clamp(R / 4, .65, 1));
         const [sx, sz] = at(0, L - .1); safe.position.set(sx, 0, sz); const g = safeOn * (.35 + .3 * Math.sin(t * 7)); safeRug.material.emissiveIntensity += (g - safeRug.material.emissiveIntensity) * ease(dt, 10);
         { const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(t * 4 + p.getX(i) * 3) * .09 * (p.getX(i) + .85)); p.needsUpdate = true; }
         for (const k of kids.values()) k.update(dt, t, beat);
@@ -378,8 +378,8 @@ export function createScene(el) {
         if (view === 'lobby') { camA = calm ? .5 : t * .06; want = [camA, L + 8.5 * far, 5.2 + far * 1.2]; wl.set(0, 1.6, 0); }
         else if (view === 'win' && k) { const a = Math.atan2(k.g.position.x, k.g.position.z); want = [a, Math.hypot(k.g.position.x, k.g.position.z) + 7 * far, 3]; wl.copy(k.g.position).setY(1.9); rate = 3; camA = a; }
         else {
-            const start = view === 'line', race = start || view === 'race', lead = start ? .75 : -.25; if (k && !calm) { let d = k.a - camA; d = Math.atan2(Math.sin(d + lead), Math.cos(d + lead)); camA += d * ease(dt, start ? 2.2 : race ? 1.5 : .45); }
-            want = [camA + userYaw, (L + (race ? 7 : 7.6)) * (far > 1 ? far * .98 : 1), (race ? 8.6 : 7.8) + L * .28 * far]; wl.set(0, 1.5, 0); if (k && race) wl.lerp(k.g.position, .34).setY(1.5); rate = race ? 3.4 : 2.4;
+            const start = view === 'line', race = start || view === 'race', lead = start ? Math.min(.75, 4.6 / L) * Math.min(1, asp) : -.25; if (k && !calm) { let d = k.a - camA; d = Math.atan2(Math.sin(d + lead), Math.cos(d + lead)); camA += d * ease(dt, start ? 2.2 : race ? 1.5 : .45); }
+            want = [camA + userYaw, (L + (race ? 6.4 : 6.8)) * (far > 1 ? far * .98 : 1), (race ? 8.6 : 7.8) + L * .28 * far]; wl.set(0, 1.5, 0); if (k && race) wl.lerp(k.g.position, .34).setY(1.5); if (start) { wl.set(Math.sin(-2.4 / L) * L * .68, 1, Math.cos(-2.4 / L) * L * .68); want[2] += 2.6; }; rate = race ? 3.4 : 2.4;
         }
         const ds = Math.min(want[1], YARD - 2.5); wp.set(Math.sin(want[0]) * ds, want[2] + Math.max(0, want[1] - ds) * .9, Math.cos(want[0]) * ds);
         if (frames++ < 2) { pos.copy(wp); look.copy(wl); } pos.lerp(wp, ease(dt, rate)); look.lerp(wl, ease(dt, rate)); cam.position.copy(pos); cam.lookAt(look);

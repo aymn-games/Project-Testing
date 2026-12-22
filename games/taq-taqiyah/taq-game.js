@@ -12,7 +12,7 @@ import { createScene, seatRadius, LANE } from './taq-scene.js';
 import { createAudio } from './taq-audio.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
-export const RULES = { WALK: 3.7, RUN: 6.1, CHOOSE: 18, CATCH: .95, EDGE: .015, BEHIND: 3.4, MIN: 5, MAX: 24 };
+export const RULES = { WALK: 3.7, RUN: 6.1, CHOOSE: 18, CATCH: 1.25, EDGE: .015, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 5, MAX: 24 };
 const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم'];
 const ARC = (a) => ((a % TAU) + TAU) % TAU;
 
@@ -81,7 +81,7 @@ export function boot() {
 
         // توقف الموسيقى ← يكتشفون ← يبدأ السباق
         A.stop(); walk = null; c.speed = 0; seated().forEach(p => { const k = kid(p); k.act = 'peek'; k.look = Math.random() < .5 ? 1.1 : -1.1; }); say('وقفت الموسيقى!', 'مين اللي وراه الطاقية؟'); await wait(900); if (g !== game) return;
-        const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => order.length < 2 ? 0 : i ? -.75 : .75;
+        const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => order.length < 2 ? 0 : i ? -RULES.SIDE : RULES.SIDE;
         order.forEach(p => { const k = kid(p); k.tag.userData.draw('chaser'); k.sitTo = 0; k.act = 'idle'; k.look = 0; }); seated().forEach(p => { if (!order.includes(p)) { kid(p).act = 'cheer'; kid(p).look = 0; } });
         // يصطفون: صاحب الطاقية على سجادة الأمان، والمطاردين وراه بنفس المسافة
         phase = 'lineup'; S.view('line', carrier.id); S.safeGlow(1); say(who(order) + (mine ? ' وراك!' : ' ورا ' + carrier.name + '!'), 'كل واحد على مكانه عند الأمان');
@@ -124,7 +124,7 @@ export function boot() {
     }
     function advance(dt) {
         beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1);
-        if (walk && carrier) { const k = kid(carrier), L = S.laneR(), v = RULES.WALK * (walk.fast ? 1.25 : 1) * Math.max(1, L / 6.5); k.speed += (v - k.speed) * Math.min(1, dt * 6); k.a += k.speed / L * dt; S.place(carrier.id, k.a, L, k.a + Math.PI / 2 - .12); k.look = .5; }
+        if (walk && carrier) { const k = kid(carrier), L = S.laneR(), v = RULES.WALK * (walk.fast ? 1.25 : 1) * Math.max(1, L / 6.5); k.speed += (v - k.speed) * Math.min(1, dt * 6); k.a += k.speed / L * dt; S.place(carrier.id, k.a, L - RULES.WALK_IN, k.a + Math.PI / 2 - .12); k.look = .5; }
         if (line) for (const m of line) {
             const u0 = m.t; m.t = Math.min(1, m.t + dt / m.T); const e = m.t * m.t * (3 - 2 * m.t), a = m.a0 + m.da * e, q = Math.min(1, m.t / .35); S.place(m.k.p.id, a, m.d0 + (m.d - m.d0) * q * q * (3 - 2 * q), null);
             const go = m.t < .93 && Math.abs(m.da) > .05; turnTo(m.k.g, a + (go && m.da < 0 ? -1 : 1) * Math.PI / 2, Math.min(1, dt * 11)); m.k.speed = u0 < 1 && m.t < 1 ? Math.max(1.2, Math.abs(m.da) * S.laneR() / m.T) : 0;
@@ -132,7 +132,7 @@ export function boot() {
         if (race) {
             if (!race.done) race.step(dt); const put = (k, s, off, v) => { const a = race.a0 + s / race.L; S.place(k.p.id, a, race.L + off, null); turnTo(k.g, a + Math.PI / 2, Math.min(1, dt * 14)); k.speed = v; if (Math.random() < dt * v * 1.4) S.puff(k.g.position.x, k.g.position.z); };
             const c = kid(carrier); c.look = 0; if (!race.done) { put(c, race.run.s, 0, race.run.v);
-                race.ch.forEach((q, i) => { const k = kid(race.ch2[i]), near = Math.max(0, 1 - (race.run.s - q.s) / 3); put(k, q.s, race.side[i] * (1 - near * .3), q.v); k.act = near > .3 ? 'reach' : 'idle'; });
+                race.ch.forEach((q, i) => { const k = kid(race.ch2[i]), near = Math.max(0, 1 - (race.run.s - q.s) / 3); put(k, q.s, race.side[i], q.v); k.act = near > .3 ? 'reach' : 'idle'; });
                 if (!$('dash').hidden) { const L = carrier === me ? race.run : race.ch[race.ch2.indexOf(me)]; if (L) $('pow').style.transform = `scaleX(${L.legs.e})`; } }
         }
         for (const m of moving) {
