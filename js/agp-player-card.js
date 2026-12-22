@@ -719,11 +719,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // [سيلفر] منح محدود — باكج مع بطاقة الإقصاء «سيلفر». الأصل 1080×508
         // بخلفية غامقة قريبة من لون الأقمشة، فُرّغت وتكبّر مرتين (2160×1008).
         // الفتحة بيضاوية شوي (أعرض من طولها) مركزها 461,541، والصورة 556×546
-        // تدخل تحت الحلقة. الاسم بين النجمتين المرسومتين باللوح (1404→1874).
+        // تدخل تحت الحلقة. الاسم بين النجمتين المرسومتين باللوح (1398→1880).
         'frame-silver.png': {
             canvasW: 2160, canvasH: 1008, contentTop: 57, contentHeight: 943,
             avatarLeftPct: 8.47, avatarTopPct: 22.38, avatarWidthPct: 25.74, avatarHeightPct: 57.90,
-            nameLeftPct: 65.00, nameTopPct: 43.05, nameWidthPct: 21.76, nameHeightPct: 18.03,
+            nameLeftPct: 64.72, nameTopPct: 40.67, nameWidthPct: 22.31, nameHeightPct: 22.80,
             textColor: '#3a2410', fitFont: true,
             shrinkName: true,      // المساحة بين النجمتين ضيقة: الاسم الطويل يصغر بدل ما ينقص
             kickPos: [94.4, 26]    // × باللوبي على العلم فوق اللوح، فما ياخذ من مساحة الاسم
@@ -872,11 +872,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return css;
     }
 
-    // shrinkName (اختياري بقالب الإطار): خط الاسم الطويل يصغر (لين 62%) عشان يدخل
+    // shrinkName (اختياري بقالب الإطار): خط الاسم الطويل يصغر (لين 48%) عشان يدخل
     // لوح ضيّق. بـem فيمشي مع أي حجم خط تحطه اللعبة على اللوح.
     function shrinkNameCss(name, nameHeightPx, nameWidthPx) {
         var need = Array.from(String(name)).length * 0.56 * Math.max(9, Math.round(nameHeightPx * 0.65));
-        return 'font-size:' + Math.round(Math.max(0.62, Math.min(1, nameWidthPx / need)) * 100) / 100 + 'em;line-height:1.5';
+        return 'font-size:' + Math.round(Math.max(0.48, Math.min(1, nameWidthPx / need)) * 100) / 100 + 'em;line-height:1.5';
     }
 
     // frame (اختياري) = player.frame: إطار مرفوع من صفحة التصاميم قالبه يوصل
