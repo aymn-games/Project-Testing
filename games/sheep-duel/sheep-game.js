@@ -37,20 +37,22 @@ const clock = () => { const s = Math.max(0, Math.ceil((G.endAt - now()) / 1000))
 function renderStat(n = R.alive(G.players).length) { const S = G.settings; $('#stat').textContent = `باقي ${n} · ` + (S.end === 'target' ? `الفوز بـ${S.target}` : S.end === 'time' ? clock() : 'النطحة ' + (G.duels + 1)); }
 setInterval(() => { if (G.settings.end === 'time' && inMatch()) renderStat(); }, 500);
 
-// ---------- اللوبي (بطاقات الإطار المشتركة لمن عنده إطار، مثل باقي الألعاب)
-const PC = () => AGP.playerCard, framed = p => !!(PC() && p.frame && p.frame.imageFilename);
+// ---------- اللوبي (التنسيق المعتمد: البطاقات من SDPlatform.lobbyCard)
+const cells = new Map();
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('in'), 2400); }
+function lobbyView(on) { G.scene.hide(on); $('#rules').classList.toggle('in', !on); }   // اللوبي يغطي الشاشة، فالمشهد ما ينرسم وراه
 function renderLobby() {
-    const kick = p => `<button class="kick" type="button" data-kick="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>`, box = $('#roster');
-    box.innerHTML = G.players.length ? G.players.map(p => framed(p) ? `<div class="fwrap"><span class="num">${p.num}</span><div class="fw" data-f="${esc(p.id)}"></div>${kick(p)}</div>` : `<div class="pl"><span class="num">${p.num}</span>${av(p)}<span class="ln">${esc(p.name)}</span>${kick(p)}</div>`).join('') : '<div class="lempty">أول ما يكتبون كلمة الدخول تطلع أسماؤهم وأرقامهم هنا</div>';
-    box.querySelectorAll('.fw').forEach(e => { const p = G.players.find(x => x.id === e.dataset.f), w = e.clientWidth; if (p && w) e.innerHTML = PC().renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || G.scene.portrait(p.id) || null, frame: p.frame }, { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / 4.96)) }); }); if (PC() && PC().fitAllNames) PC().fitAllNames(box);
-    $('#kwWord').textContent = G.settings.keyword; $('#lobbyCount').textContent = G.players.length; $('#lobbyMax').textContent = G.settings.maxPlayers; $('#startBtn').disabled = $('#rulesGo').disabled = G.players.length < 2;
+    const box = $('#roster'), ids = new Set(G.players.map(p => p.id)); for (const [id, e] of cells) if (!ids.has(id)) { e.remove(); cells.delete(id); }
+    for (const p of G.players) if (!cells.has(p.id)) { const e = P.lobbyCard(p, G.scene.portrait(p.id)); cells.set(p.id, e); box.appendChild(e); if (e.fit) e.fit(); }
+    box.style.setProperty('--n', P.perRow()); P.alignLobby(box); $('#lobEmpty').hidden = G.players.length > 0; box.hidden = !G.players.length;
+    $('#kwWord').textContent = G.settings.keyword; $('#lobbyCount').textContent = G.players.length; $('#lobbyMax').textContent = G.settings.maxPlayers;
 }
 const sync = snap => G.scene.setPlayers(R.alive(G.players), snap);
 function renumber() { G.players.forEach((p, i) => { p.num = i + 1; }); }
 function addPlayer(p) {
     if (G.phase !== 'lobby' || G.players.some(x => x.id === p.id)) return false;
-    if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.full) { addPlayer.full = true; notice('اكتمل عدد اللاعبين'); } return false; }
-    G.players.push({ bot: false, avatar: null, frame: null, winCard: null, look: null, character: null, ...p, num: G.players.length + 1, sheep: G.settings.startSheep });
+    if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.full) { addPlayer.full = true; toast('اكتمل العدد'); } return false; }
+    G.players.push({ bot: false, avatar: null, frame: null, winCard: null, winVideo: null, look: null, character: null, ...p, num: G.players.length + 1, sheep: G.settings.startSheep });
     try { if (p.winCard && AGP.winCard) AGP.winCard.preloadFor({ name: p.name, avatarUrl: p.avatar, winCard: p.winCard }); } catch (e) { }
     sync(); renderLobby(); return true;
 }
@@ -58,9 +60,9 @@ function addBot() { const used = new Set(G.players.map(p => p.name)), name = BOT
 function kick(id) { if (G.phase !== 'lobby') return; G.players = G.players.filter(p => p.id !== id); addPlayer.full = false; renumber(); sync(); renderLobby(); }
 
 function openRules() {
-    if (G.phase !== 'lobby' || G.players.length < 2) return; SFX.unlock(); const S = G.settings;
+    if (G.phase !== 'lobby') return; if (G.players.length < 2) return toast('تحتاج لاعبين اثنين على الأقل'); SFX.unlock(); const S = G.settings;
     $('#rulesList').innerHTML = [`كل لاعب يبدأ بـ${S.startSheep} ${S.startSheep > 10 ? 'غنمة' : 'أغنام'}، وله رقم فوق راسه.`, 'القرعة تختار لاعب: يكتب <b>كم غنمة</b> يساوم عليها، وبعدها <b>رقم</b> اللي يبي يتحداه.', 'الاثنين يكتبون <b>«نطح»</b>، والنطحة الأقوى تاخذ أغنام الرهان.', `يطلع اللي تخلص أغنامه، واللي ما يكتب خلال ${R.ANSWER_SEC} ثانية.`, S.end === 'target' ? `أول واحد يجمع <b>${R.sheepTxt(S.target)}</b> يفوز.` : S.end === 'time' ? `بعد <b>${S.minutes} ${S.minutes > 10 ? 'دقيقة' : 'دقائق'}</b> يفوز صاحب أكبر قطيع.` : 'آخر لاعب يبقى معه قطيع يفوز.'].map(t => `<li><span>${t}</span></li>`).join('');
-    $('#rules').classList.add('in');
+    lobbyView(false);
 }
 
 // ---------- انتظار إجابة من الشات: { id صاحبها, test(نص) ← قيمة أو null } أو انتهاء الوقت ← null
@@ -76,7 +78,7 @@ function onChat(id, text) {
 
 // ---------- المباراة
 async function startMatch() {
-    if (G.phase !== 'lobby' || G.players.length < 2) return; SFX.unlock(); $('#rules').classList.remove('in');
+    if (G.phase !== 'lobby' || G.players.length < 2) return; SFX.unlock(); G.scene.hide(false); $('#rules').classList.remove('in');
     Object.assign(G, { phase: 'draw', duels: 0, lastId: null, startedAt: now(), endAt: now() + G.settings.minutes * 60000, ev: [] }); body.dataset.view = 'match'; sync(true); renderTop(); show('top');
     try { for (;;) {
         const f = R.finish(G.players, { end: G.settings.end, target: G.settings.target, timeUp: now() >= G.endAt }); if (f.done) return crown(f.winner);
@@ -167,29 +169,43 @@ function fullscreen() {
 }
 
 // ---------- الفوز + نقاط المنصة
-function renderChamp() {
-    const p = G.champ; if (!p) return; const W = AGP.winCard, own = { name: p.name, avatarUrl: p.avatar, winCard: p.winCard }, line = `المركز الأول من ${G.players.length} لاعب`, pts = G.pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof G.pts === 'number' ? `+${G.pts} نقطة` : '';
-    $('#champCard').innerHTML = W && p.winCard && W.canShow(own) ? `<div class="owc">${W.renderHtml(own, [pts || R.sheepTxt(p.sheep), line, 'نطحة'], { pop: false })}</div>` : `<div class="paper wcard">${av(p)}<div><b>${esc(p.name)}</b><p>جمع ${R.sheepTxt(p.sheep)}</p><small>${line}${pts ? ' · ' + pts : ''}</small></div></div>`;
+function renderChamp() {   // شاشة الفوز الموحّدة: الفيديو (لو عنده) ← MVP ← الفائز بحلقته، أو بطاقة فوزه من المتجر ← الأزرار
+    const p = G.champ; if (!p) return; const W = AGP.winCard, own = { name: p.name, avatarUrl: p.avatar || G.scene.portrait(p.id), winCard: p.winCard }, w = G.pts === 'pending', n = typeof G.pts === 'number', box = $('#champCard'), who = p.id + G.duels;
+    const line = w ? 'جارٍ احتساب النقاط' : n ? `+${G.pts} نقطة` : 'النقاط للحسابات الموثّقة في الموقع', card = W && p.winCard && W.canShow(own), html = card ? W.renderHtml(own, [line, `المركز الأول من ${G.players.length} لاعب`, 'نطحة'], { pop: false }) : `<b${n ? ' class="num"' : ''}>${w ? '…' : n ? line : '—'}</b><span class="ws-dot">·</span>${w || !n ? line : 'تظهر في بروفايلك'}`;
+    if (box.dataset.who === who) { box.querySelector(card ? '.ws-own' : '.ws-pts').innerHTML = html; return; } box.dataset.who = who;   // النقاط وصلت بعد الظهور: تتحدّث بدون إعادة الحركة
+    const alt = G.scene.portrait(p.id) || '', src = p.avatar || alt, ini = [...p.name].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join('');
+    box.innerHTML = card ? `<div class="ws-own">${html}</div>` : `<div class="ws-ring pop"><div class="ws-seal"><span class="ws-av"><span class="ws-av-in">${esc(ini)}${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : ''}</span></span><span class="ws-rank" dir="ltr">#1</span></div><b class="ws-name">${esc(p.name)}</b><div class="ws-pts">${html}</div></div>`;
+    const im = box.querySelector('.ws-av img'); if (im) im.onerror = () => { if (p.avatar && alt && im.src !== alt) im.src = alt; else im.remove(); };
+}
+/** الشاشة القصيرة: بطاقة الفوز أو الحلقة تصغر بقد الزايد، فالأزرار تبقى باينة بدون سكرول. */
+function fitWin() {
+    const o = $('#champ'), c = o.querySelector('.ws-own'), r = o.querySelector('.ws-ring'); if (o.hidden) return; if (c) c.style.width = ''; if (r) r.style.removeProperty('--seal');
+    const x = o.scrollHeight - o.clientHeight; if (x <= 0) return; if (c) c.style.width = Math.max(96, Math.floor(c.offsetWidth * (1 - (x + 2) / c.offsetHeight))) + 'px'; else if (r) r.style.setProperty('--seal', Math.max(110, r.firstChild.offsetWidth - x - 2) + 'px');
+}
+function winVideo(p) {   // يحاول بالصوت، ولو منعه المتصفح يكمل بدون صوت
+    const b = $('#wsVid'); b.textContent = ''; b.hidden = !(p && p.winVideo); if (b.hidden) return; const v = document.createElement('video'); v.loop = v.playsInline = true; v.src = p.winVideo; v.onerror = () => { b.hidden = true; fitWin(); }; b.append(v);
+    const r = v.play(); if (r && r.catch) r.catch(() => { v.muted = true; v.play().catch(() => { }); });
 }
 function crown(p) {
     G.phase = 'champ'; G.champ = p; G.pts = null; show(); cine(false); renderTop(); body.dataset.view = 'champ'; G.scene.champion(p.id); SFX.champ(); log(`${p.name} فاز بالمباراة`);
     const real = G.players.filter(x => String(x.id).startsWith('tiktok:')), A = window.AGPAuth;
-    if (real.length && A && typeof A.reportMatchPoints === 'function') { G.pts = 'pending'; const set = v => { if (G.champ === p) { G.pts = v; renderChamp(); } };
+    if (real.length && A && typeof A.reportMatchPoints === 'function') { G.pts = 'pending'; const set = v => { if (G.champ === p) { G.pts = v; if (!$('#champ').hidden) renderChamp(); } };
         try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: now() - G.startedAt }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : null); }, () => set(null)); } catch (e) { G.pts = null; } }
-    renderChamp(); setTimeout(() => { if (G.champ === p) $('#champ').classList.add('in'); }, G.fast ? 50 : 1000);
+    setTimeout(() => { if (G.champ !== p) return; $('#champCard').dataset.who = ''; $('#champ').hidden = $('#champBg').hidden = false; after(() => { if (G.champ === p) G.scene.hide(true); }, 350); $('#champ').scrollTop = 0; renderChamp(); winVideo(p); fitWin(); }, G.fast ? 50 : 1000);
 }
 function toLobby(keep) {
-    if (G.phase !== 'champ') return; $('#champ').classList.remove('in'); G.champ = null; G.scene.clearChampion(); G.phase = 'lobby'; body.dataset.view = 'lobby'; show(); addPlayer.full = false; renderTop();
-    G.players = keep ? G.players : []; G.players.forEach(p => { p.sheep = G.settings.startSheep; }); renumber(); sync(true); G.scene.lobby(); if (!keep && P.demo) for (let i = 0; i < 8; i++) addBot(); renderLobby();
+    if (G.phase !== 'champ') return; $('#champ').hidden = $('#champBg').hidden = true; winVideo(null); G.champ = null; G.scene.clearChampion(); G.phase = 'lobby'; body.dataset.view = 'lobby'; show(); addPlayer.full = false; renderTop();
+    G.players = keep ? G.players : []; G.players.forEach(p => { p.sheep = G.settings.startSheep; }); renumber(); sync(true); G.scene.lobby(); if (!keep && P.demo) for (let i = 0; i < 8; i++) addBot(); renderLobby(); lobbyView(true);
 }
 
 // ---------- الشات
+const vidOf = c => { let v = c.winVideo || c.winVideoUrl || null; if (v && typeof v === 'object') v = v.url || v.src; return typeof v === 'string' && v ? v : null; };   // فيديو الفوز من حساب اللاعب
 function hookStream() {
     P.connect();
     P.onComment(c => { const id = String(c.id), name = c.name || c.nickname || 'لاعب', t = R.norm(c.text);
         if (G.phase !== 'lobby') return onChat(id, c.text);
         if (t !== R.norm(G.settings.keyword) || (G.settings.who === 'followers' && !c.isFollower)) return;
-        if (addPlayer({ id, name, avatar: c.avatarUrl || null, frame: c.frame || null, winCard: c.winCard || null, look: c.characterLook || null, character: c.character || null }) && AGP.entrance) AGP.entrance.play(c, { rejoin: true }); });
+        if (addPlayer({ id, name, avatar: c.avatarUrl || null, frame: c.frame || null, winCard: c.winCard || null, winVideo: vidOf(c), look: c.characterLook || null, character: c.character || null }) && AGP.entrance) AGP.entrance.play(c, { rejoin: true }); });
     P.onStatus(s => $('#live').classList.toggle('on', s === 'connected'));
 }
 
@@ -201,16 +217,18 @@ function hookStream() {
     } }); } catch (e) { console.error(e); }
     $('#loading').classList.add('hide'); if (!G.scene) { $('#fallback').hidden = false; return; }
     G.phase = 'lobby'; body.dataset.view = 'lobby'; G.bots = P.demo; SFX.enable(G.settings.sound); $('#hVol').hidden = !G.settings.sound;
-    if (P.demo) { $('#addBot').hidden = $('#demo').hidden = false; for (let i = 0; i < 8; i++) addBot(); } renderLobby();
+    if (P.demo) { $('#demo').hidden = false; const b = document.createElement('button'); b.type = 'button'; b.className = 'agps-ghost'; b.id = 'addBot'; b.textContent = 'لاعب تجريبي'; b.onclick = addBot; $('#lobby .agps-actions').append(b); for (let i = 0; i < 8; i++) addBot(); } renderLobby(); lobbyView(true);
     $('#roster').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); };
-    $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#rules').onclick = e => { if (e.target.id === 'rules') $('#rules').classList.remove('in'); }; $('#addBot').onclick = addBot; $('#newBtn').onclick = () => toLobby(false); $('#againBtn').onclick = () => { toLobby(true); openRules(); }; $('#exitBtn').onclick = () => { location.href = P.libraryUrl; };
+    $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#rules').onclick = e => { if (e.target.id === 'rules') lobbyView(true); }; $('#newBtn').onclick = () => toLobby(false); $('#againBtn').onclick = () => { toLobby(true); openRules(); }; $('#exitBtn').onclick = () => { location.href = P.libraryUrl; };
     $('#botsTgl').onchange = e => { G.bots = e.target.checked; };
     $('#demo').onsubmit = e => { e.preventDefault(); const i = $('#demoIn'), v = i.value.trim(); i.value = ''; if (!v) return; if (G.wait) onChat(G.wait.id, v); else if (G.butt && R.isButt(v)) { const id = $('#fA').classList.contains('done') ? G.foe.id : G.turn.id; onChat(id, v); } };
+    $('#lobby').prepend(P.fx()); $('#champBg').append(P.fx());
+    $('#lobExit').onclick = () => P.askExit('بترجع لمكتبة الألعاب واللاعبين اللي باللوبي يطلعون', () => { location.href = P.libraryUrl; });
     $('#hSet').href = P.settingsUrl + (P.demo ? '?demo=1' : ''); $('#hExit').href = P.libraryUrl;
     $('#hSet').onclick = e => { if (inMatch() && !confirm('المباراة شغّالة. تطلع منها للإعدادات؟')) e.preventDefault(); };
     const paint = () => { const v = SFX.volume; $('#volVal').textContent = Math.round(v * 100) + '%'; $('#hVol').classList.toggle('muted', !v); $('#volDown').disabled = v <= 0; $('#volUp').disabled = v >= 1; };
     $('#volUp').onclick = () => { SFX.volume += .1; SFX.unlock(); paint(); SFX.tick(); }; $('#volDown').onclick = () => { SFX.volume -= .1; paint(); SFX.tick(); }; $('#volMute').onclick = () => { SFX.toggle(); SFX.unlock(); paint(); }; paint();
-    addEventListener('resize', () => { applyZoom(); if (G.phase === 'lobby') renderLobby(); if (G.phase === 'rival') fitBoard(); }); addEventListener('pointerdown', () => SFX.unlock(), { once: true });
+    addEventListener('resize', () => { applyZoom(); fitWin(); if (G.phase === 'lobby') renderLobby(); if (G.phase === 'rival') fitBoard(); }); addEventListener('pointerdown', () => SFX.unlock(), { once: true });
     $('#hPause').onclick = () => setPause(!T.on); $('#pzGo').onclick = () => setPause(false); $('#hFull').onclick = fullscreen;
     for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { const on = !!fsEl(); $('#hFull').setAttribute('aria-pressed', on); $('#hFull').setAttribute('aria-label', on ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'); });
     addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'KeyP') setPause(!T.on); else if (e.code === 'KeyF') fullscreen(); });

@@ -40,7 +40,76 @@
         return AGP.events.on('stream:statusChanged', function (p) { if (p && p.platform === 'tiktok') cb(p.status); });
     }
 
+    // ---------- الشاشات الموحّدة (docs/SETTINGS_LOBBY_STYLE.md، ونفس منطق ER.frameCard بروليت الإقصاء)
+    function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+    /** خلفية المؤثرات: توهّج بنفسجي ونجوم ومربعات (أول عنصر داخل ‎.agps). */
+    function fx() {
+        function r(a, b) { return a + Math.random() * (b - a); }
+        var h = '<i class="g" style="top:-20%;right:-10%;width:900px;height:900px;background:radial-gradient(circle,rgba(124,58,237,.22),transparent 65%)"></i><i class="g" style="top:30%;left:-15%;width:800px;height:800px;background:radial-gradient(circle,rgba(139,92,246,.12),transparent 65%)"></i><i class="g" style="bottom:-30%;left:35%;width:1000px;height:700px;background:radial-gradient(circle,rgba(168,85,247,.1),transparent 65%)"></i>';
+        for (var i = 0; i < 90; i++) { var z = i % 9 ? 1.5 : 3; h += '<i style="left:' + r(0, 100).toFixed(1) + '%;top:' + r(0, 100).toFixed(1) + '%;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:rgba(255,255,255,' + r(.12, .35).toFixed(2) + ')"></i>'; }
+        [[88, 14, 14, 1], [73, 82, 18, 0], [16, 66, 10, 1], [42, 8, 12, 0]].forEach(function (q) { h += '<i style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + 'px;height:' + q[2] + 'px;' + (q[3] ? 'background:rgba(139,92,246,.45)' : 'border:1.5px solid rgba(139,92,246,.35)') + '"></i>'; });
+        return el('<div class="sfx" aria-hidden="true">' + h + '</div>');
+    }
+    var OUT = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>';
+    /** نافذة «الخروج؟» */
+    function askExit(sub, go) {
+        if (document.querySelector('.sexit')) return;
+        var back = document.activeElement, d = el('<div class="sexit" role="dialog" aria-modal="true" aria-label="الخروج؟"><div><span class="ic">' + OUT + '</span><b>الخروج؟</b><p>' + esc(sub) + '</p><div class="bs"><button type="button" class="n">إلغاء</button><button type="button" class="y">خروج</button></div></div></div>');
+        function shut() { d.classList.add('out'); removeEventListener('keydown', key); setTimeout(function () { d.remove(); }, 260); if (back && back.focus) back.focus({ preventScroll: true }); }
+        function key(e) { if (e.key === 'Escape') shut(); }
+        d.onclick = function (e) { if (e.target === d || e.target.closest('.n')) shut(); else if (e.target.closest('.y')) go(); };
+        addEventListener('keydown', key); document.body.appendChild(d); d.querySelector('.n').focus({ preventScroll: true });
+    }
+
+    // بطاقات اللوبي
+    var RATIO = 4.96, TAB_W = 26, TAB_H = 46;   // عرض بطاقة الإطار ÷ حجم صورتها، ومقاس لسان الإقصاء
+    function rowH(w) { return Math.max(64, Math.round(w * 0.29)); }
+    /** عدد البطاقات بالصف: كمبيوتر 4، آيباد (لمس) 3، والأصغر 2 ثم 1. */
+    function perRow() { var w = innerWidth; return matchMedia('(pointer: coarse)').matches ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1280 ? 4 : w >= 900 ? 3 : w >= 600 ? 2 : 1); }
+    var KICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
+    function kickBtn(p) { return '<button type="button" class="lob-kick" data-kick="' + esc(p.id) + '" aria-label="إقصاء ' + esc(p.name) + '" title="إقصاء">' + KICK + '</button>'; }
+    function framed(p) { return !!(AGP.playerCard && p.frame && p.frame.imageFilename); }
+    /** بطاقة لاعب باللوبي: إطاره من المنصة لو عنده، وإلا الكبسولة. alt: صورة شخصيته لو ما عنده صورة حساب. */
+    function lobbyCard(p, alt) {
+        var cell = document.createElement('div'); cell.className = 'lob-cell';
+        if (!framed(p)) {
+            var src = p.avatar || alt || '', ini = Array.from(p.name).find(function (c) { return /[^\s_\d]/.test(c); }) || '';
+            cell.innerHTML = '<div class="lob-p" data-er-a="35" data-er-b="35"><div class="lob-pill"><span class="lob-av">' + esc(ini) + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer">' : '') + '</span><span class="lob-name">' + esc(p.name) + '</span></div>' + kickBtn(p) + '</div>';
+            var im = cell.querySelector('img'); if (im) im.onerror = function () { if (alt && im.src !== alt) im.src = alt; else im.remove(); };
+            return cell;
+        }
+        var root = el('<div class="lob-f"><div><div class="c"></div>' + kickBtn(p) + '</div></div>'), box = root.firstChild, card = box.firstChild, tab = box.lastChild, last = 0;
+        function fit() {
+            var w = Math.floor(root.clientWidth); if (!w || w === last) return; last = w;
+            card.innerHTML = AGP.playerCard.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || alt || null, frame: p.frame }, { showFrame: true, fullFrame: true, basePath: ROOT, size: Math.max(20, Math.floor((w - TAB_W) / RATIO)) });
+            var plates = card.querySelectorAll('[data-agp-pcard-name="1"]'), H = rowH(w);
+            plates.forEach(function (x) { var h = x.clientHeight; if (h) { x.style.fontSize = Math.max(9, Math.min(22, Math.round(h * .65))) + 'px'; x.style.lineHeight = '1.2'; } });
+            AGP.playerCard.fitAllNames(root);
+            var z = root.getBoundingClientRect().width / root.offsetWidth || 1, b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), r = plates[0] ? plates[0].getBoundingClientRect() : c;   // z: تكبير الشاشات العريضة
+            // خط الاسم = مركز لوح الاسم. كم تطلع البطاقة فوقه وتحته يحدد ارتفاع صفها، فما يركب إطار على إطار
+            var cy = Math.round((r.top - b.top + r.height / 2) / z);
+            root.dataset.erA = Math.round(Math.max(H / 2, cy - (c.top - b.top) / z)); root.dataset.erB = Math.round(Math.max(H / 2, (c.bottom - b.top) / z - cy));
+            root.style.height = 'var(--rowh,' + H + 'px)'; box.style.marginTop = 'calc(var(--ra,' + H / 2 + 'px) - ' + cy + 'px)'; box.style.visibility = 'visible';
+            tab.style.left = Math.round((c.right - b.left) / z) + 'px'; tab.style.top = cy - TAB_H / 2 + 'px';
+            align(cell.parentNode);
+        }
+        cell.appendChild(root); if (window.ResizeObserver) new ResizeObserver(fit).observe(root); cell.fit = fit;
+        return cell;
+    }
+    /** كل بطاقات الصف على خط واحد، وارتفاع الصف من أطول إطار فيه. */
+    function align(grid) {
+        if (!grid || !grid.children.length) return;
+        var cells = Array.from(grid.children), n = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+        for (var i = 0; i < cells.length; i += n) {
+            var row = cells.slice(i, i + n), A = 0, B = 0;
+            row.forEach(function (c) { var m = c.querySelector('[data-er-a]'); if (m) { A = Math.max(A, +m.dataset.erA); B = Math.max(B, +m.dataset.erB); } });
+            if (A) row.forEach(function (c) { c.style.setProperty('--ra', A + 'px'); c.style.setProperty('--rowh', A + B + 'px'); });
+        }
+    }
+
     window.SDPlatform = {
+        esc: esc, fx: fx, askExit: askExit, perRow: perRow, lobbyCard: lobbyCard, alignLobby: align,
         connect: connect, onComment: onComment, onStatus: onStatus, getSavedConnection: getSavedConnection,
         demo: /[?&]demo=1\b/.test(location.search),   // وضع التجربة: بوتات + لوحة التجربة
         libraryUrl: ROOT + 'games.html', settingsUrl: 'index.html', gameUrl: 'game.html'
