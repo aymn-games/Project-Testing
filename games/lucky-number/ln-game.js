@@ -279,6 +279,13 @@
         await wait((own ? EC.holdMs(a, 3000) : 3000) / 1000, id); // لين تخلص حركة البطاقة
         K.classList.add('bye'); await wait(0.28, id); ekReset();
     }
+    /** سبعة ومعها رقمين متشابهين (7-2-2): بعد إقصاء الأساسي تطلع «×2 باقي لك دور» قبل شاشة الاحتياط */
+    async function againShow(me, id) {
+        var K = $('#ek'), B = $('#ekB'); B.className = 'again';
+        B.innerHTML = '<div class="ag-p">' + avatar(me, 'ek-av') + '<span class="ag-x" dir="ltr">×2</span></div><div class="ag-t"><small dir="auto">' + esc(me.name) + '</small><b>باقي لك دور</b><span>اقصِ لاعب من الاحتياط</span></div>';
+        K.classList.remove('bye'); K.hidden = false; SFX.cue('again'); await wait(2.8, id);
+        K.classList.add('bye'); await wait(0.28, id); ekReset();
+    }
     function ekReset() { $('#ek').hidden = true; $('#ekB').innerHTML = ''; }
 
     /** إقصاء count لاعبين واحد واحد: اختيار (بعدّاد جديد) ← نافذة الإقصاء ← يدخل الاحتياط مكانه ← اللي بعده */
@@ -343,9 +350,10 @@
                 await killRound(foe, res.kills, me, id); if (id !== run) return;
             }
             if (res.bench && E.remaining(foeT)) {
-                var dd = d[0] === d[1] && d[0] !== 7 ? d[0] : d[1], B = foeT.bench, at; SFX.cue('pair');
+                var dd = d[0] === d[1] && d[0] !== 7 ? d[0] : d[1], B = foeT.bench, at; if (!res.kills || !B.length) SFX.cue('pair');
                 if (B.length) {
-                    say('<b class="pair">' + dd + '' + dd + '</b><span>إقصاء احتياطي</span>', 'r big'); await wait(1.3, id);
+                    say('<b class="pair">' + dd + '' + dd + '</b><span>إقصاء احتياطي</span>', 'r big');
+                    if (res.kills) await againShow(me, id); else await wait(1.3, id);
                     // شاشة احتياط الخصم: يختار واحد منهم
                     if (CFG.target === 'pick') at = await pkPick(me, B.map(function (x, i) { return { n: i + 1, p: x }; }), 1, 1, 'مين يطلع من احتياط ' + esc(teamName(foe)) + '؟', 'kill t' + foe, id) - 1;
                     else at = Math.floor(Math.random() * B.length);

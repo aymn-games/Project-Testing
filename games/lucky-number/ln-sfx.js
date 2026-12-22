@@ -25,6 +25,7 @@
         seven: function () { tone('sine', 190, 0, 0.5, 0.16, 70); run([784, 1175, 1568], 'triangle', 0.06, 0.26, 0.4); },
         jackpot: function () { run([523, 659, 784, 1047, 1319, 1568, 2093], 'triangle', 0.08, 0.28, 0.6); },
         pair: function () { run([587, 880], 'triangle', 0.09, 0.2, 0.25); },
+        again: function () { run([784, 1047, 1319, 1047, 1568], 'triangle', 0.09, 0.26, 0.4); tone('sine', 196, 0, 0.35, 0.3, 98); },   // «باقي لك دور»
         miss: function () { run([330, 262], 'sine', 0.14, 0.2, 0.3); },
         out: function () { tone('sawtooth', 300, 0, 0.16, 0.45, 60); tone('sine', 110, 0, 0.45, 0.4, 40); },
         sub: function () { run([440, 660], 'sine', 0.08, 0.18, 0.2); },
