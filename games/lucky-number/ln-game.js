@@ -126,8 +126,8 @@
         if (rosters[k].length >= CFG.max) return toast(teamName(k) + ' ممتلئ');
         x = x || {}; var o = 1 - k, moved = rosters[o].some(function (p) { return p.id === id; });
         rosters[o] = rosters[o].filter(function (p) { return p.id !== id; });
-        var p = { id: id, name: String(name || id).slice(0, 24), avatar: x.avatarUrl || null, winCard: x.winCard || null, frame: x.frame && x.frame.imageFilename ? x.frame : null, demo: !!x.demo };
-        rosters[k].push(p); SFX.cue('join'); lobbyUI(); if (moved) return toast(p.name + ' انتقل إلى ' + teamName(k));
+        var p = { id: id, name: String(name || id).slice(0, 24), avatar: x.avatarUrl || null, winCard: x.winCard || null, elimCard: x.elimCard || null, frame: x.frame && x.frame.imageFilename ? x.frame : null, demo: !!x.demo };
+        rosters[k].push(p); if (AGP.elimCard) AGP.elimCard.preloadFor(p); SFX.cue('join'); lobbyUI(); if (moved) return toast(p.name + ' انتقل إلى ' + teamName(k));
         if (AGP.entrance && x.entrance && x.entrance.templateKey) try { AGP.entrance.play({ id: id, name: p.name, avatarUrl: p.avatar, frame: p.frame, entrance: x.entrance }, { rejoin: true }); } catch (e) { AGP.log('lucky-number: entrance', e); }
     }
     function kick(id) { rosters = rosters.map(function (l) { return l.filter(function (p) { return p.id !== id; }); }); lobbyUI(); }
@@ -252,35 +252,49 @@
         var P = $('#pk'); if (P.hidden) return;
         P.classList.add('bye'); delete document.body.dataset.pk; await wait(0.35, id); P.hidden = true;
     }
-    function pkReset() { $('#pk').hidden = true; delete document.body.dataset.pk; }
+    function pkReset() { ekReset(); $('#pk').hidden = true; delete document.body.dataset.pk; }
     function pkCard(kind, n, p) {
         var b = el('button', 'pc', '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="pc-no">' + n + '</span>' + avatar(p, 'st-av') + '<b class="st-nm" dir="auto">' + esc(p.name) + '</b><span class="pc-st">' + 'خرج' + '</span></div>');
         b.type = 'button'; b.dataset.n = n; b.setAttribute('aria-label', n + ' ' + p.name); b.onclick = function () { answer(kind, n); }; return b;
     }
     function pkCols(n) { return n <= 4 ? n : n <= 8 ? 4 : n <= 10 ? 5 : n <= 12 ? 6 : n <= 15 ? 5 : n <= 24 ? 8 : 10; }
-    /** بطاقات بأرقام، ويختار صاحب الدور n منها. اللي ما اختاره بوقته يكمّله عشوائي. يرجع الأرقام */
-    async function pkPick(kind, me, list, n, title, cls, id) {
-        var need = n < list.length, ok = {}; list.forEach(function (x) { ok[x.n] = 1; });
-        await pkShow(title, need ? '<b dir="auto">' + esc(me.name) + '</b> ' + verb(me) + ' ' + (n === 1 ? 'رقم اللاعب' : n === 2 ? 'رقمين' : 'أرقام ' + countWord(n)) : n > 1 ? 'الكل' : 'ما فيه غيره', cls, list.map(function (x) { return pkCard(kind, x.n, x.p); }), pkCols(list.length), id);
-        var got = need ? await askTurn(kind, me, n, Math.max(12, n * 5), 'صاحب الدور يختار مين يطلع', Math.max.apply(null, list.map(function (x) { return x.n; })), function (x) { return !!ok[x]; }, id) : [];
-        $('#pk').classList.add('done');
-        var rest = shuffle(list.map(function (x) { return x.n; }).filter(function (x) { return got.indexOf(x) < 0; })); while (got.length < n) got.push(rest.pop());
-        for (var i = 0; i < got.length; i++) { var c = $('#pkG [data-n="' + got[i] + '"]'); c.classList.add('hit', 'end'); SFX.cue('out'); await wait(0.32, id); }
-        await wait(0.95, id); return got;
+    /** بطاقات بأرقام، ويختار صاحب الدور واحد منها. لو خلص وقته يصير عشوائي. يرجع الرقم. الشاشة تبقى مفتوحة */
+    async function pkPick(me, list, step, of, title, cls, id) {
+        var nums = list.map(function (x) { return x.n; }), many = list.length > 1, sub = many ? '<b dir="auto">' + esc(me.name) + '</b> ' + verb(me) + ' رقم اللاعب' : 'ما فيه غيره';
+        if (of > 1) sub += '<span class="pk-n">' + step + ' من ' + of + '</span>';
+        await pkShow(title, sub, cls, list.map(function (x) { return pkCard('seat', x.n, x.p); }), pkCols(list.length), id);
+        var got = many ? (await askTurn('seat', me, 1, 12, 'صاحب الدور يختار مين يطلع', Math.max.apply(null, nums), function (x) { return nums.indexOf(x) >= 0; }, id))[0] : 0;
+        got = got || shuffle(nums)[0]; $('.tb').classList.remove('hot');
+        $('#pk').classList.add('done'); $('#pkG [data-n="' + got + '"]').classList.add('hit', 'end'); await wait(0.6, id); return got;
     }
 
+    /** نافذة الإقصاء (مثل روليت الإقصاء): بطاقة الإقصاء المملوكة بصوتها لو صاحب الدور مفعّل وحدة، وإلا النافذة العادية */
+    async function elimShow(me, p, id) {
+        var K = $('#ek'), B = $('#ekB'), EC = AGP.elimCard, a = { name: me.name, avatarUrl: me.avatar, elimCard: me.elimCard }, own = !!(EC && EC.canShow(a));
+        function side(q, cls, label) { return '<div class="ek-p ' + cls + '">' + avatar(q, 'ek-av') + '<b dir="auto">' + esc(q.name) + '</b><small>' + label + '</small></div>'; }
+        B.className = own ? 'own' : 'std';
+        B.innerHTML = own ? EC.renderHtml(a, { name: p.name, avatarUrl: p.avatar }) : '<span class="ek-t">عملية إقصاء</span><div class="ek-r">' + side(me, 'by', 'صاحب الدور') + '<span class="ek-z" aria-hidden="true">⚡️</span>' + side(p, 'gone', 'مُقصى') + '</div>';
+        K.classList.remove('bye'); K.hidden = false;
+        if (!(own && CFG.vol > 0 && EC.playSound(a, CFG.vol / 100))) SFX.cue('out');
+        await wait((own ? EC.holdMs(a, 3000) : 3000) / 1000, id); // لين تخلص حركة البطاقة
+        K.classList.add('bye'); await wait(0.28, id); ekReset();
+    }
+    function ekReset() { $('#ek').hidden = true; $('#ekB').innerHTML = ''; }
+
+    /** إقصاء count لاعبين واحد واحد: اختيار (بعدّاد جديد) ← نافذة الإقصاء ← يدخل الاحتياط مكانه ← اللي بعده */
     async function killRound(k, count, me, id) {
-        var t = g.teams[k], occ = E.occupied(t), n = Math.min(count, occ.length), seats;
-        if (CFG.target === 'pick') seats = (await pkPick('seat', me, occ.map(function (i) { return { n: i + 1, p: t.seats[i] }; }), n, 'مين يطلع من ' + esc(teamName(k)) + '؟', 'kill t' + k, id)).map(function (x) { return x - 1; });
-        else seats = shuffle(occ).slice(0, n);
-        var names = seats.map(function (i) { return t.seats[i].name; });
+        var t = g.teams[k], of = Math.min(count, E.remaining(t)), names = [], came = null;
+        for (var i = 1; i <= of; i++) {
+            var occ = E.occupied(t), seat;
+            if (CFG.target === 'pick') seat = await pkPick(me, occ.map(function (x) { return { n: x + 1, p: t.seats[x] }; }), i, of, 'مين يطلع من ' + esc(teamName(k)) + '؟', 'kill t' + k, id) - 1;
+            else { seat = shuffle(occ)[0]; seatEl(k, seat).classList.add('dead'); $('.st-tag', seatEl(k, seat)).textContent = 'خرج'; await wait(0.6, id); }
+            var p = t.seats[seat]; names.push(p.name); await elimShow(me, p, id);
+            came = E.killSeats(g, k, [seat]).came[0]; teamUI(k);
+        }
         await pkHide(id);
-        for (var j = 0; j < seats.length; j++) { var s = seatEl(k, seats[j]); s.classList.add('dead'); $('.st-tag', s).textContent = 'خرج'; if (CFG.target !== 'pick') SFX.cue('out'); await wait(0.15, id); }
-        say('<b class="bad">خرج ' + (n > 1 ? countWord(n) : 'من ' + esc(teamName(k))) + '</b><span dir="auto">' + names.map(esc).join('، ') + '</span>', 'r');
-        await wait(1.3, id);
-        var r = E.killSeats(g, k, seats); teamUI(k);
-        if (r.came.length) { SFX.cue('sub'); r.came.forEach(function (c) { $('.st-tag', seatEl(k, c.seat)).textContent = 'من الاحتياط'; }); await wait(1.2, id); r.came.forEach(function (c) { var tg = $('.st-tag', seatEl(k, c.seat)); if (tg) tg.textContent = ''; }); }
-        if (count > n && E.remaining(t)) await killRound(k, count - n, me, id); // 777 والأساسيين أقل من 5 ← يكمّل على اللي دخلوا
+        say('<b class="bad">خرج ' + (of > 1 ? countWord(of) : 'من ' + esc(teamName(k))) + '</b><span dir="auto">' + names.map(esc).join('، ') + '</span>', 'r');
+        var tag = came && $('.st-tag', seatEl(k, came.seat)); if (tag) { SFX.cue('sub'); tag.textContent = 'من الاحتياط'; }
+        await wait(1.6, id); if (tag) tag.textContent = '';
     }
 
     async function match(id) {
@@ -306,12 +320,14 @@
             }
             if (res.bench && E.remaining(foeT)) {
                 var dd = d[0] === d[1] && d[0] !== 7 ? d[0] : d[1], B = foeT.bench, at; SFX.cue('pair');
-                if (B.length && CFG.target === 'pick') { // شاشة احتياط الخصم: يختار واحد منهم
+                if (B.length) {
                     say('<b class="pair">' + dd + '' + dd + '</b><span>إقصاء احتياطي</span>', 'r big'); await wait(1.3, id);
-                    at = (await pkPick('seat', me, B.map(function (x, i) { return { n: i + 1, p: x }; }), 1, 'مين يطلع من احتياط ' + esc(teamName(foe)) + '؟', 'kill t' + foe, id))[0] - 1;
-                    await pkHide(id);
+                    // شاشة احتياط الخصم: يختار واحد منهم
+                    if (CFG.target === 'pick') at = await pkPick(me, B.map(function (x, i) { return { n: i + 1, p: x }; }), 1, 1, 'مين يطلع من احتياط ' + esc(teamName(foe)) + '؟', 'kill t' + foe, id) - 1;
+                    else at = Math.floor(Math.random() * B.length);
+                    await elimShow(me, B[at], id);
                 }
-                var p = E.killBench(g, foe, at); teamUI(foe);
+                var p = E.killBench(g, foe, at); teamUI(foe); await pkHide(id);
                 say('<b class="pair">' + dd + '' + dd + '</b><span dir="auto">' + (p ? 'خرج من الاحتياط: ' + esc(p.name) : esc(teamName(foe)) + ' ما عندهم احتياط') + '</span>', 'r big'); await wait(2, id);
             }
             if (!res.kills && !res.bench) { SFX.cue('miss'); say('<b>ما ضبطت</b><span>الدور يروح للفريق الثاني</span>', 'r'); await wait(1.4, id); }
@@ -382,6 +398,8 @@
     function chat(p) {
         if (!p || !p.id || typeof p.text !== 'string') return;
         if (phase === 'lobby') { var t = norm(p.text), k = t === norm(keyword(0)) ? 0 : t === norm(keyword(1)) ? 1 : -1; if (k >= 0) join(k, p.id, p.name, p); return; }
+        // اللي يفعّل بطاقة إقصاء أو يغيّرها وقت المباراة تطلع له من أول تعليق
+        if (phase === 'play' && p.elimCard !== undefined) all.forEach(function (x) { if (x.id === p.id && JSON.stringify(x.elimCard) !== JSON.stringify(p.elimCard || null)) { x.elimCard = p.elimCard || null; if (AGP.elimCard) AGP.elimCard.preloadFor(x); } });
         if (phase !== 'play' || paused || !ask || p.id !== ask.player.id) return; // بس صاحب الدور
         if (ask.kind === 'machine') { var m = E.parseMachine(p.text); if (m) ask.give(m); }
         else { var a = ask; E.parseNums(p.text, a.max).forEach(function (n) { if (ask === a) a.give(n); }); }
