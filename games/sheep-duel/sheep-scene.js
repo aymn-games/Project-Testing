@@ -206,8 +206,9 @@ export async function createScene(el, { quality = 'auto', emit = () => { } } = {
 
     // ---------- صورة الشخصية للبطاقات
     const PC = new T.PerspectiveCamera(22, 1, .1, 50), pics = new Map(), studio = new T.Scene(); studio.background = new T.Color('#e8c48f'); studio.add(new T.HemisphereLight('#fff4e0', '#8a5a34', 1.6)); { const k = new T.DirectionalLight('#fff', 2); k.position.set(2, 3, 5); studio.add(k); }
-    function portrait(id) {
-        if (pics.has(id)) return pics.get(id); const f = figs.get(id); if (!f) return null; const R = f.rig.root, vis = R.visible, home = R.parent, sz = new T.Vector2(); r.getSize(sz); const pr = r.getPixelRatio(), S = 192;
+    /** p: لاعب ما دخل الساحة للحين (ينتظر النطحة الجاية): شخصيته تنبني للصورة بس وتنشال. */
+    function portrait(id, p) {
+        if (pics.has(id)) return pics.get(id); const f = figs.get(id); if (!f) { if (!p) return null; addFig(p); const u = portrait(id); dropFig(id); return u; } const R = f.rig.root, vis = R.visible, home = R.parent, sz = new T.Vector2(); r.getSize(sz); const pr = r.getPixelRatio(), S = 192;
         try { R.visible = true; studio.add(R); R.updateMatrixWorld(true); const h = V(); (f.rig.bones.Head || R).getWorldPosition(h); PC.position.set(h.x, h.y + .35, h.z + 5.2); PC.lookAt(h.x, h.y + .32, h.z); r.setViewport(0, 0, S / pr, S / pr); r.setScissor(0, 0, S / pr, S / pr); r.setScissorTest(true); r.render(studio, PC);
             const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - S, S, S, 0, 0, S, S); const u = c.toDataURL('image/jpeg', .85); pics.set(id, u); return u; } catch (e) { return null; }
         finally { r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y); if (home) home.add(R); else studio.remove(R); R.visible = vis; }
