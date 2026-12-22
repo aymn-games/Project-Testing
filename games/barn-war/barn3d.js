@@ -50,8 +50,8 @@ export function mountBarn(el, opts) {
     el.appendChild(tagLayer);
 
     const scene = new T.Scene();
-    scene.background = new T.Color('#a9804e');
-    scene.fog = new T.Fog('#b99363', 85, 150);
+    scene.background = new T.Color('#8fcf6a');
+    scene.fog = new T.Fog('#9fd27e', 85, 150);
     const camera = new T.PerspectiveCamera(36, 1, 1, 260);
     const hemi = new T.HemisphereLight('#fffbe8', '#5d8a3a', 1.15); scene.add(hemi);
     const sun = new T.DirectionalLight('#fff3d6', 2.1);
@@ -64,9 +64,9 @@ export function mountBarn(el, opts) {
     const S = (c, o = {}) => new T.MeshStandardMaterial({ color: c, flatShading: true, roughness: .9, ...o });
     function shadowy(o, cast = true, recv = true) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = recv; } }); return o; }
 
-    // ---------------------------------------------------------------- الأرض (كانفس): «مزرعة المهرجان»
-    // داخل السور: عشب مقصوص بخطوط، وممر حصى على طول السور، وممرات حجر للحظائر،
-    // وساحة الدجاج حلبة نشارة ذهبية بإطار أحمر وأبيض (مثل حلبة السيرك). برا السور: حقول محاصيل مخططة.
+    // ---------------------------------------------------------------- الأرض (كانفس)
+    // برا السور مرج أخضر. داخله حوش بلاط كريمي وتيراكوتا بإطار طوب، ولكل حظيرة ساحة بلاط بلون فريقها،
+    // وساحة الدجاج عشب بحلقات قص وإطار أحمر وأبيض.
     const GW = 120, GD = 90;
     // شكل السور: مستطيل بزوايا دائرية. pad يكبّره/يصغّره (نفس الزوايا)
     function inFence(x, z, pad = 0) { const rx = FENCE.rx + pad, rz = FENCE.rz + pad, rc = FENCE_RC + pad; if (Math.abs(x) > rx || Math.abs(z) > rz) return false; const dx = Math.max(Math.abs(x) - (rx - rc), 0), dz = Math.max(Math.abs(z) - (rz - rc), 0); return Math.hypot(dx, dz) <= rc; }
@@ -84,42 +84,42 @@ export function mountBarn(el, opts) {
         const W = 2048, H = Math.round(W * GD / GW), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         const g = cv.getContext('2d'), sx = W / GW, sz = H / GD, U = x => (x + GW / 2) * sx, V = z => (z + GD / 2) * sz;
         const ell = (cx, cz, rx, rz) => { g.beginPath(); g.ellipse(U(cx), V(cz), rx * sx, rz * sz, 0, 0, TAU); };
-        // برا: تربة وحقول مخططة (قمح، خس، لافندر، تربة محروثة)
-        g.fillStyle = '#b98a55'; g.fillRect(0, 0, W, H);
-        const CROPS = [['#e9c46a', '#d4a93f'], ['#7cc457', '#5fa53f'], ['#b39ddb', '#9575cd'], ['#a0703f', '#8a5d33'], ['#9ccc65', '#7cb342']];
-        for (let cx = -GW / 2; cx < GW / 2; cx += 13) for (let cz = -GD / 2; cz < GD / 2; cz += 11) {
-            const c = CROPS[Math.abs(Math.round(cx * 7 + cz * 3)) % CROPS.length], vert = (Math.round(cx + cz) & 1);
-            g.save(); g.beginPath(); g.rect(U(cx) + 4, V(cz) + 4, 13 * sx - 8, 11 * sz - 8); g.clip();
-            g.fillStyle = c[0]; g.fillRect(U(cx), V(cz), 13 * sx, 11 * sz); g.fillStyle = c[1];
-            for (let k = 0; k < 14; k++) vert ? g.fillRect(U(cx) + k * sx, V(cz), sx * .45, 11 * sz) : g.fillRect(U(cx), V(cz) + k * sz * .85, 13 * sx, sz * .4);
-            g.restore();
-        }
-        // داخل السور: عشب بخطوط قص عريضة
+        // برا: مرج أخضر ناعم ببقع برسيم وزهور برية
+        g.fillStyle = '#8fcf6a'; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(120,190,85,.5)' : 'rgba(170,220,120,.45)'; g.beginPath(); g.ellipse(Math.random() * W, Math.random() * H, rnd(20, 70), rnd(12, 40), rnd(0, 3), 0, TAU); g.fill(); }
+        for (let i = 0; i < 500; i++) { g.fillStyle = ['#ffffff', '#fde68a', '#f9a8d4', '#c4b5fd'][i % 4]; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, rnd(1.5, 3), 0, TAU); g.fill(); }
+        // داخل السور: حوش بلاط كبير (كريمي وتيراكوتا فاتح) بفواصل
         const fpath = pad => { const pts = fenceLoop(160, pad); g.beginPath(); pts.forEach(([x, z], k) => k ? g.lineTo(U(x), V(z)) : g.moveTo(U(x), V(z))); g.closePath(); };
-        g.save(); fpath(1.2); g.clip();
-        g.fillStyle = '#86cf5e'; g.fillRect(0, 0, W, H);
-        g.fillStyle = '#79c252'; for (let k = -GW; k < GW; k += 6) { g.beginPath(); g.moveTo(U(k), 0); g.lineTo(U(k + 3), 0); g.lineTo(U(k + 3 - 18), H); g.lineTo(U(k - 18), H); g.fill(); }
+        g.save(); fpath(.6); g.clip();
+        const TS = 3;
+        for (let x = -GW / 2; x < GW / 2; x += TS) for (let z = -GD / 2; z < GD / 2; z += TS) {
+            const k = (Math.round(x / TS) + Math.round(z / TS)) & 1;
+            g.fillStyle = k ? '#f3e3c3' : '#e8c9a0'; g.fillRect(U(x), V(z), TS * sx + 1, TS * sz + 1);
+            g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(U(x) + 3, V(z) + 3, TS * sx * .5, TS * sz * .25);
+        }
+        g.strokeStyle = 'rgba(160,110,70,.35)'; g.lineWidth = 2;
+        for (let x = -GW / 2; x < GW / 2; x += TS) { g.beginPath(); g.moveTo(U(x), 0); g.lineTo(U(x), H); g.stroke(); }
+        for (let z = -GD / 2; z < GD / 2; z += TS) { g.beginPath(); g.moveTo(0, V(z)); g.lineTo(W, V(z)); g.stroke(); }
         g.restore();
-        // ممر حصى على طول السور
-        g.lineWidth = 2.2 * sx; g.strokeStyle = '#e6d2a3'; fpath(-1.4); g.stroke();
-        // ممرات حجر من كل حظيرة للحلبة
-        spots.forEach(([x, z]) => {
-            const n = 18; for (let k = 0; k <= n; k++) { const t = k / n, px = x * (1 - t), pz = z * (1 - t) + FZ * t;
-                for (let q = 0; q < 3; q++) { g.fillStyle = q % 2 ? '#cfc6b6' : '#bdb2a0'; g.beginPath(); g.ellipse(U(px + rnd(-.9, .9)), V(pz + rnd(-.9, .9)), rnd(.45, .7) * sx, rnd(.35, .55) * sz, rnd(0, 3), 0, TAU); g.fill(); } }
-            g.fillStyle = 'rgba(230,210,163,.9)'; ell(x, z, 6.2, 5.4); g.fill();
+        // إطار طوب على طول السور من داخل
+        g.lineWidth = 1.6 * sx; g.strokeStyle = '#b4532a'; fpath(-.6); g.stroke();
+        g.setLineDash([.9 * sx, .25 * sx]); g.lineWidth = 1.2 * sx; g.strokeStyle = '#c96a3c'; fpath(-.6); g.stroke(); g.setLineDash([]);
+        // ساحة كل حظيرة: دائرة بلاط بلون الفريق الفاتح بحافة
+        spots.forEach(([x, z], i) => {
+            const tc = new T.Color(teams[i].color), lt = tc.clone().lerp(new T.Color('#ffffff'), .72), ed = tc.clone().lerp(new T.Color('#ffffff'), .35);
+            ell(x, z, 7.4, 6.6); g.fillStyle = '#' + ed.getHexString(); g.fill();
+            ell(x, z, 6.8, 6); g.fillStyle = '#' + lt.getHexString(); g.fill();
+            g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; for (let r = 1.6; r < 6.8; r += 1.6) { ell(x, z, r, r * .88); g.stroke(); }
         });
-        // حلبة النشارة (ساحة الدجاج)
+        // ساحة الدجاج: عشب بحلقات قص، وحافة تراب ناعمة
         const ar = { rx: DIRT.rx + 1.6, rz: DIRT.rz + 1.6 };
-        g.save(); g.translate(U(0), V(FZ)); g.scale(1, ar.rz / ar.rx);
-        const dg = g.createRadialGradient(0, 0, 0, 0, 0, ar.rx * sx); dg.addColorStop(0, '#f0cf8c'); dg.addColorStop(.85, '#e6bd73'); dg.addColorStop(1, '#d9aa5e');
-        g.fillStyle = dg; g.beginPath(); g.arc(0, 0, ar.rx * sx, 0, TAU); g.fill(); g.restore();
-        for (let i = 0; i < 900; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * .96; g.fillStyle = Math.random() < .5 ? 'rgba(160,110,50,.25)' : 'rgba(255,240,200,.4)'; g.fillRect(U(Math.cos(a) * r * ar.rx), V(FZ + Math.sin(a) * r * ar.rz), rnd(2, 6), rnd(1, 3)); }
-        // ورود على حواف العشب
-        for (let i = 0, n = 0; i < 2000 && n < 140; i++) { const x = rnd(-FENCE.rx, FENCE.rx), z = rnd(-FENCE.rz, FENCE.rz); if (!inFence(x, z, -2.6) || inFence(x, z, -6.5)) continue; n++; g.fillStyle = ['#f472b6', '#facc15', '#ffffff', '#a78bfa', '#fb923c'][n % 5]; g.beginPath(); g.arc(U(x), V(z), rnd(3, 5), 0, TAU); g.fill(); }
+        ell(0, FZ, ar.rx + .5, ar.rz + .5); g.fillStyle = '#c9a06a'; g.fill();
+        for (let k = 8; k >= 1; k--) { ell(0, FZ, ar.rx * k / 8, ar.rz * k / 8); g.fillStyle = k % 2 ? '#7fc35c' : '#8fd068'; g.fill(); }
+        for (let i = 0; i < 400; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * .95; g.fillStyle = 'rgba(70,140,50,.35)'; g.fillRect(U(Math.cos(a) * r * ar.rx), V(FZ + Math.sin(a) * r * ar.rz), 2, rnd(3, 6)); }
         const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
         const plane = new T.Mesh(new T.PlaneGeometry(GW, GD), new T.MeshLambertMaterial({ map: tex }));
         plane.rotation.x = -Math.PI / 2; plane.receiveShadow = true; scene.add(plane);
-        const outer = new T.Mesh(new T.PlaneGeometry(600, 600), M('#a9804e')); outer.rotation.x = -Math.PI / 2; outer.position.y = -.05; scene.add(outer);
+        const outer = new T.Mesh(new T.PlaneGeometry(600, 600), M('#8fcf6a')); outer.rotation.x = -Math.PI / 2; outer.position.y = -.05; scene.add(outer);
         // إطار الحلبة: قطع منخفضة أحمر وأبيض (اللاعبين يعدّونه عادي)
         const nC = 64, curb = new T.InstancedMesh(new T.BoxGeometry(1, .26, .42), M('#ffffff'), nC), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), c = new T.Color();
         const ep = k => { const a = k / nC * TAU; return [Math.cos(a) * ar.rx, FZ + Math.sin(a) * ar.rz]; };
@@ -432,6 +432,11 @@ export function mountBarn(el, opts) {
         const rig = makeVrmRig(kind, { n: p.n || 0, look: p.look || null, lite });
         shadowy(rig.root, quality !== 'low', false);
         const b = barns[p.team], home = homeSpot(p.team, p.slot || 0);
+        // طول الرجل (ارتفاع الورك عن الأرض) لوضعية القعدة على الدكة
+        rig.root.updateMatrixWorld(true);
+        const hw = rig.bones && rig.bones.Hips ? rig.bones.Hips.getWorldPosition(new T.Vector3()).y : 1.3;
+        if (!SEAT_H) SEAT_H = Math.max(.5, hw * .5);
+        ensureBench(p.team, home.row);
         rig.root.position.set(home.x, 0, home.z); rig.root.rotation.y = Math.atan2(-home.x, -home.z);
         scene.add(rig.root); rig.play(0);
         const tag = document.createElement('div'); tag.className = 'ptag'; tag.style.setProperty('--c', teams[p.team].color);
@@ -440,16 +445,41 @@ export function mountBarn(el, opts) {
         const carry = new T.Group(); carry.position.y = HEAD_Y - .15; rig.root.add(carry);
         const ring = new T.Mesh(new T.RingGeometry(.9, 1.25, 24), new T.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false }));
         ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.visible = false; rig.root.add(ring);
-        const a = { id: p.id, team: p.team, rig, tag, fx: tag.querySelector('.fx'), pos: rig.root.position, path: [], speed: 1, resolve: null, sitUntil: 0, carry, ring, walking: false, k: players.size, acc: 0, home };
+        const a = { hw, seated: false, id: p.id, team: p.team, rig, tag, fx: tag.querySelector('.fx'), pos: rig.root.position, path: [], speed: 1, resolve: null, sitUntil: 0, carry, ring, walking: false, k: players.size, acc: 0, home };
         players.set(p.id, a);
         return a;
     }
     function homeSpot(team, slot) {
         const b = barns[team]; if (!b) return { x: 0, z: 0 };
         // مكان الانتظار ورا الحظيرة: صفوف من 5 (اللي ما اختار رقم، واللي وصّل دجاجته يرجع له)
-        const row = Math.floor(slot / 5), col = slot % 5;
-        if (b.wait.side) return toWorld(b, b.wait.side * (b.W / 2 + 1.6 + row * 1.4), -(b.D / 2) + .3 + col * 1.3);
-        return toWorld(b, (col - 2) * 1.4, -(b.D / 2 + 1.5 + row * 1.4));
+        // الدكة: صفوف مدرّجة كل صف 6 مقاعد بمسافة بينهم، واللي يزيدون عن الدكة يوقفون وراها
+        const row = Math.floor(slot / SEAT.cols), col = slot % SEAT.cols, fr = rowFrame(b, row);
+        const sx = (col - (SEAT.cols - 1) / 2) * SEAT.dx, c = Math.cos(fr.fa), s = Math.sin(fr.fa);
+        const w = toWorld(b, fr.cx + sx * c, fr.cz - sx * s);
+        return { x: w.x, z: w.z, row, seat: row < SEAT.rows, ry: b.face + fr.fa };
+    }
+    // صف الدكة رقم row بإحداثيات الحظيرة: مركزه (cx,cz) واتجاهه fa (المقاعد تطالع الحظيرة)
+    const SEAT = { cols: 6, dx: 1.7, dz: 1.8, step: .42, rows: 3 };
+    function rowFrame(b, row) {
+        if (b.wait.side) return { cx: b.wait.side * (b.W / 2 + 1.8 + row * SEAT.dz), cz: b.D / 2 - .8 - (SEAT.cols - 1) / 2 * SEAT.dx, fa: -b.wait.side * Math.PI / 2 };
+        return { cx: 0, cz: -(b.D / 2 + 1.7 + row * SEAT.dz), fa: 0 };
+    }
+    // ارتفاع المقعد يتحسب من طول رجل الشخصية (أول لاعب)، والدكة تنبني صف صف لما يجيها لاعب
+    let SEAT_H = 0;
+    const benchRows = new Set();
+    function ensureBench(team, row) {
+        const key = team + ':' + row; if (row >= SEAT.rows || benchRows.has(key) || !SEAT_H) return; benchRows.add(key);
+        const b = barns[team], fr = rowFrame(b, row), len = SEAT.cols * SEAT.dx + .5, y0 = row * SEAT.step;
+        const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.face; scene.add(g);
+        const rg = new T.Group(); rg.position.set(fr.cx, 0, fr.cz); rg.rotation.y = fr.fa; g.add(rg);
+        const wood = S('#a86b3c'), dark = S('#7a4a2a'), tc = S(teams[team].color);
+        if (row) { const st = new T.Mesh(new T.BoxGeometry(len, y0, SEAT.dz), S('#d9b98c')); st.position.y = y0 / 2; rg.add(st); const ed = new T.Mesh(new T.BoxGeometry(len + .02, .08, .1), dark); ed.position.set(0, y0 - .04, SEAT.dz / 2); rg.add(ed); }
+        const plank = new T.Mesh(new T.BoxGeometry(len, .12, .62), wood); plank.position.set(0, y0 + SEAT_H - .06, -.12); rg.add(plank);
+        const back = new T.Mesh(new T.BoxGeometry(len, .5, .1), wood); back.position.set(0, y0 + SEAT_H + .35, -.5); rg.add(back);
+        const stripe = new T.Mesh(new T.BoxGeometry(len + .02, .12, .12), tc); stripe.position.set(0, y0 + SEAT_H + .52, -.5); rg.add(stripe);
+        for (const lx of [-len / 2 + .2, 0, len / 2 - .2]) { const leg = new T.Mesh(new T.BoxGeometry(.14, SEAT_H, .5), dark); leg.position.set(lx, y0 + SEAT_H / 2 - .06, -.12); rg.add(leg); }
+        for (let k = 0; k < SEAT.cols; k++) { const cu = new T.Mesh(new T.BoxGeometry(1.05, .1, .5), tc); cu.position.set((k - (SEAT.cols - 1) / 2) * SEAT.dx, y0 + SEAT_H + .04, -.1); rg.add(cu); }
+        shadowy(g);
     }
     // إحداثيات الحظيرة المحلية (الباب +z، والحوش على +x أو -x حسب px) ← العالم
     function toWorld(b, lx, lz) { const c = Math.cos(b.face), s = Math.sin(b.face); return { x: b.x + lx * c + lz * s, z: b.z - lx * s + lz * c }; }
@@ -491,7 +521,7 @@ export function mountBarn(el, opts) {
         a.path = pathTo(a, x, z); a.speed = speedMul;
         return new Promise(res => { a.resolve = res; });
     }
-    function goHome(id, speedMul = 1) { const a = players.get(id); if (!a) return Promise.resolve(false); return goTo(id, a.home.x + rnd(-.4, .4), a.home.z + rnd(-.4, .4), speedMul); }
+    function goHome(id, speedMul = 1) { const a = players.get(id); if (!a) return Promise.resolve(false); return goTo(id, a.home.x, a.home.z, speedMul); }
     function goDoor(id, team, speedMul = 1) { const b = barns[team]; return goTo(id, b.door.x + rnd(-.6, .6), b.door.z + rnd(-.6, .6), speedMul); }
     function stop(id) { const a = players.get(id); if (!a) return; a.path = []; if (a.resolve) { const r = a.resolve; a.resolve = null; r(false); } }
     function setSpeed(id, k) { const a = players.get(id); if (a) a.speed = k; }
@@ -513,6 +543,20 @@ export function mountBarn(el, opts) {
             b[S + 'ForeArm'] && b[S + 'ForeArm'].rotation.set(0, 0, 0);
         }
         b.Spine && b.Spine.rotation.set(.18, 0, 0);
+    }
+    // القعدة على الدكة: الورك على المقعد والرجلين نازلة
+    function benchPose(r, f) {
+        const b = r.bones; if (!b || !b.Hips) return;
+        if (b.Hips.userData.y0 == null) b.Hips.userData.y0 = b.Hips.position.y;
+        b.Hips.position.y = b.Hips.userData.y0 * f; b.Hips.rotation.set(0, 0, 0);
+        for (const [S, sd] of [['Left', 1], ['Right', -1]]) {
+            b[S + 'UpLeg'] && b[S + 'UpLeg'].rotation.set(-Math.PI / 2 + .05, 0, sd * .06);
+            b[S + 'Leg'] && b[S + 'Leg'].rotation.set(Math.PI / 2 - .1, 0, 0);
+            b[S + 'Foot'] && b[S + 'Foot'].rotation.set(-.1, 0, 0);
+            b[S + 'Arm'] && b[S + 'Arm'].rotation.set(.75, 0, -sd * 1.2);
+            b[S + 'ForeArm'] && b[S + 'ForeArm'].rotation.set(0, 0, 0);
+        }
+        b.Spine && b.Spine.rotation.set(-.04, 0, 0);
     }
     function sit(id, sec) {
         const a = players.get(id); if (!a) return; stop(id);
@@ -655,11 +699,17 @@ export function mountBarn(el, opts) {
             a.acc += dt;
             if (!many || (frame + a.k) % 2 === 0) { r.update(a.acc); a.acc = 0; }
             if (a.sitUntil) sitPose(r);   // الرقم الغلط = يقعد على الأرض (فوق حركة الوقوف)
+            // بمكانه بالدكة وما عنده شي = يقعد على مقعده
+            const onSeat = a.home.seat && !a.path.length && !a.sitUntil && !a.cheer && !a.carry.children.length && Math.hypot(a.pos.x - a.home.x, a.pos.z - a.home.z) < .3;
+            if (onSeat) {
+                if (!a.seated) { a.seated = true; a.pos.x = a.home.x; a.pos.z = a.home.z; r.root.rotation.y = a.home.ry; }
+                a.pos.y = a.home.row * SEAT.step; benchPose(r, (SEAT_H + .1) / a.hw);
+            } else if (a.seated) { a.seated = false; a.pos.y = 0; }
         });
         renderer.render(scene, camera);
         // اللافتات
         const rect = renderer.domElement.getBoundingClientRect();
-        players.forEach(a => place(a.tag, a.pos.x, HEAD_Y + .35 + (a.carry.children.length ? a.carry.children.length * 1.4 : 0), a.pos.z, rect));
+        players.forEach(a => place(a.tag, a.pos.x, a.pos.y + HEAD_Y + .35 + (a.carry.children.length ? a.carry.children.length * 1.4 : 0), a.pos.z, rect));
         chickens.forEach(c => place(c.tag, c.pos.x, 2.35, c.pos.z, rect));
         // الحظيرة الفوق لافتتها يمين حوشها عشان ما يغطيها شريط النقاط (ويسارها مكان انتظار لاعبيها)
         barns.forEach(b => Math.abs(b.x) >= 1 ? place(b.tag, b.x, 6.6, b.z, rect) : b.z < 0 ? place(b.tag, b.x + 11, 1.2, b.z + 1, rect) : place(b.tag, b.x + 6, 1.2, b.z - 1, rect));   // الحظيرة التحت (3 فرق): لافتتها يمينها عشان ما تغطي أسماء لاعبيها
