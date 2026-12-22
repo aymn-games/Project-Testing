@@ -102,6 +102,16 @@ function tapPop(r, n) {
     if (u.pop && u.pop.isConnected && now - u.popT < 300) { u.popN += n; u.pop.textContent = '+' + u.popN; }
     else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }
     u.tp.classList.remove('got'); void u.tp.offsetWidth; u.tp.classList.add('got');
+    const L = $('#tapLive'); if (!L.hidden && now - (L.hitT || 0) > 160) { L.hitT = now; L.classList.remove('hit'); void L.offsetWidth; L.classList.add('hit'); }
+}
+/* لوحة التكبيس تحت: العدّاد يزيد شوي شوي لين يوصل مجموع تكبيس المطاردة، والشريط = متوسط تكبيس اللي يركضون ÷ اللي يكفي للهروب */
+const ESCAPE = [4, 4.5, 5.5]; let tlShown = 0;
+function tapLive(on) { const L = $('#tapLive'); if (!L) return; L.hidden = !on; if (on) { tlShown = 0; $('#tlN').textContent = '0'; $('#tlBar').style.transform = 'scaleX(0)'; } }
+function tapLiveTick(C, real) {
+    const L = $('#tapLive'); if (!L || L.hidden) return; let tot = 0, sum = 0, n = 0;
+    for (const r of C.runners) { tot += r.taps || 0; if (r.state === 'run') { sum += r.rate || (r.pre ? r.pre / 1.5 : 0); n++; } }
+    tlShown += (tot - tlShown) * (1 - Math.exp(-real * 6)); if (tot - tlShown < .5) tlShown = tot; const t = String(Math.round(tlShown)); if ($('#tlN').textContent !== t) $('#tlN').textContent = t;
+    const f = n ? clamp(sum / n / (ESCAPE[CFG.level] * 1.15)) : 0; $('#tlBar').style.transform = `scaleX(${f.toFixed(3)})`; L.style.setProperty('--h', Math.round(f * 120));
 }
 /* تيك توك يرسل التكبيس دفعات، والفاصل بينها يختلف (ثانية، وأحياناً 3-5 ثواني). نحسب معدّل تكبيس كل لاعب بالثانية من
    الدفعات اللي وصلت بآخر 6 ثواني (مجموعها ÷ الوقت بين أولها وآخرها)، واللاعب يركض بسرعة هذا المعدّل بشكل متصل،
@@ -111,7 +121,7 @@ const HOLD = r => Math.min(6, Math.max(1.6, 2.2 * (r.gap || 1) + .5));
 function tapIn(r, n, t) {
     const B = r.bt || (r.bt = []); if (r.lastT != null && t - r.lastT > 6) B.length = 0;
     B.push([t, n]); while (B.length > 2 && B[0][0] < t - 6) B.shift();
-    let est; if (B.length >= 2) { const span = Math.max(.2, t - B[0][0]); let s = 0; for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
+    let est; if (B.length >= 2) { const raw = t - B[0][0], span = Math.max(.8, B.length === 2 && !B[0][1] ? Math.min(3, raw) : raw); let s = 0; /* أول دفعة: من بداية المطاردة (لين 3 ثواني) */ for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
     else { r.gap = r.gap || 1; est = n / r.gap; }
     r.rate = r.rate ? r.rate * .3 + est * .7 : est; r.lastT = t;
 }
@@ -132,7 +142,7 @@ function momHome() { ST.int.group.add(ST.mom.root); ST.mom.root.position.set(-3.
 let nCol = COLORS.length;
 const colorsFor = (rd, n) => rd <= 2 ? COLORS.length : Math.min(COLORS.length, n + 1);
 const tileCols = g => { g.style.setProperty('--n', nCol); g.style.setProperty('--nm', nCol <= 5 ? nCol : Math.ceil(nCol / 2)); };
-function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
+function resetSet() { tapLive(false); $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
@@ -252,7 +262,7 @@ async function sceneChase(c, id) {
     ST.cut('ext', t => ({ p: [6.6 - t * .35, 1.3, R + 1.3 - t * .2], l: [-1.4, .95, R], f: 42 })); await wait(.25, id); ui.big('جهّز إصبعك!<small>كبّس عشان تهرب من الذيب</small>', 'btm', 1300); await wait(1.05, id);
     ST.cut('ext', t => { const p = W.root.position; return { p: [p.x + 2.6, 1.6, p.z + 1.7], l: [p.x, 1.9, p.z], f: 34 - t * 2 }; }); W.play('laugh'); A.play('wolf_laugh'); await wait(1, id);
     ST.cut('ext', { p: [4.6, .9, R + 1.4], l: [-1, .85, R], f: 44 }); W.play('point', 14);
-    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); /* الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق */ chase.runners.forEach(r => { r.k.mode = 'run'; });
+    $('#tap').hidden = !chase.runners.some(r => r.p.me); tapLive(!chase.runners.some(r => r.p.me)); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); /* الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق */ chase.runners.forEach(r => { r.k.mode = 'run'; });
     // لقطات تتبدّل طول المطاردة
     const at = (s, lane, y) => { const a = s / R; return [Math.sin(a) * (R + lane), y, Math.cos(a) * (R + lane)]; }, foc = () => chase.focus || chase.runners[0],
         pack = f => chase.runners.reduce((m, r) => r.state === 'run' && r.s < f.s + 7 && r.s > m ? r.s : m, f.s); // أبعد واحد قريب، عشان الكاميرا ما تدخل بأحد
@@ -264,7 +274,7 @@ async function sceneChase(c, id) {
         () => { const f = foc(); return { p: at(pack(f) + 2.7, -.75, .55), l: at(f.s - 2, .2, 1.25), f: 52 }; },               // عند الأرض
     ]; let ci = 0, ct = 0; ST.cut('ext', cams[0]);
     boostUI(); while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); boostUI(); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
-    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
+    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; tapLive(false); const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
     if (won.length) {
         const P = [2.2, 0, R - 2.9]; won.forEach((r, i) => { ST.put(r.k, 'ext', P[0] + ((i % 4) - (Math.min(4, won.length) - 1) / 2) * .95 - 1.6, P[2] - (i / 4 | 0) * .8, .2); r.k.mode = 'idle'; r.k.rig.mood('laugh'); r.k.rig.play([6, 4, 10, 2][i % 4]); }); S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; S.focus.set(0, 0, 8);
         W.root.visible = false; ST.cut('ext', t => ({ p: [2.7 - t * .25, 1.5, R + 3.4], l: [.45, 1.05, R - 4.6], f: 42 })); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .3 }); ui.big(`${won.length > 1 ? 'نجوا' : 'نجا'} من الذيب!<small>${won.map(r => esc(r.p.name)).join('، ')}</small>`, 'good btm', 2700); ST.confetti(ST.wpos(won[0].k.g, 1)); await wait(1, id); ST.confetti(ST.wpos(won[0].k.g, 1.4)); await wait(2, id);
@@ -298,7 +308,7 @@ function chaseTick(dt, real = dt) {
     if (C.live) {
         C.t += dt; C.rt = (C.rt || 0) + real; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
-        if (!C.armed) { C.armed = true; for (const r of C.runners) if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.bt = [[C.rt - 1.5, 0], [C.rt, r.pre]]; r.pre = 0; } } // تكبيس العد 3-2-1 = بداية قوية
+        if (!C.armed) { C.armed = true; for (const r of C.runners) { if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.bt = [[C.rt - 1.5, 0], [C.rt, r.pre]]; r.pre = 0; } else r.bt = [[C.rt, 0]]; } } // تكبيس العد 3-2-1 = بداية قوية
         const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); /* يوصل سرعته بنص ثانية تقريباً */ C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
@@ -318,7 +328,7 @@ function chaseTick(dt, real = dt) {
         else if (r.state === 'grab') { const h = ST.wpos(W.bones.Jaw); k.g.position.lerp(h, 1 - Math.exp(-dt * 9)); }
         if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0) + (DT && r.bt && r.bt.length > 1 ? ' · كل ' + r.gap.toFixed(1) + 'ث' : ''); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
     }
-    const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
+    tapLiveTick(C, real); const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
 function catchKid(r) {
     const W = ST.wolf, id = run; chase.eat = EAT_T; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');

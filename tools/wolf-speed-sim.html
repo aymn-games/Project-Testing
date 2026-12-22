@@ -170,11 +170,11 @@ function engine(rates, level, opt = {}) {
   C.like = (r, n) => { if (r.state !== 'run') return; n = Math.max(1, Math.min(60, n)); if (!C.started) { r.pre += n; return; }
     const t = C.rt || 0, B = r.bt || (r.bt = []); if (r.lastT != null && t - r.lastT > 6) B.length = 0;
     B.push([t, n]); while (B.length > 2 && B[0][0] < t - 6) B.shift();
-    let est; if (B.length >= 2) { const span = Math.max(.2, t - B[0][0]); let s = 0; for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
+    let est; if (B.length >= 2) { const raw = t - B[0][0], span = Math.max(.8, B.length === 2 && !B[0][1] ? Math.min(3, raw) : raw); let s = 0; for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
     else { r.gap = r.gap || 1; est = n / r.gap; }
     r.est = r.est ? r.est * .3 + est * .7 : est; r.lastT = t; };
   C.step = (real, flush) => {
-    if (!C.started) { C.started = true; for (const r of C.rs) if (r.pre) { r.est = r.pre / 1.5; r.gap = 1; r.lastT = 0; r.bt = [[-1.5, 0], [0, r.pre]]; r.pre = 0; } }
+    if (!C.started) { C.started = true; for (const r of C.rs) { if (r.pre) { r.est = r.pre / 1.5; r.gap = 1; r.lastT = 0; r.bt = [[-1.5, 0], [0, r.pre]]; r.pre = 0; } else r.bt = [[0, 0]]; } }
     C.rt = (C.rt || 0) + real; /* وقت حقيقي: التبطيء قرب الذيب ما يضخّم معدّل التكبيس */
     C.slow += (C.slowTo - C.slow) * (1 - Math.exp(-real * 12)); const dt = real * C.slow;
     for (const r of C.rs) if (r.state === 'run' && r.rate > 0) { r.acc += r.rate * real; const k = Math.floor(r.acc); if (k) { r.acc -= k; if (batch || opt.batch) r.buf += k; else C.like(r, k); } }

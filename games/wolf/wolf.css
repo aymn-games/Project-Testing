@@ -90,7 +90,7 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 
     #tiles{ grid-template-columns:repeat(var(--nm,5),1fr); gap:6px; } .tile{ min-height:7.2em; padding:6px 4px; } .tile em{ font-size:3em; } .bh span{ display:none; }
     :root{ --gh:60px; } #ghead{ grid-template-columns:auto minmax(0,1fr) auto; gap:6px; padding-inline:8px; font-size:13px; } .gh-mid{ justify-content:center; min-width:0; } .gh-mid img{ height:calc(var(--gh) - 6px); max-width:100%; object-fit:contain; } .gh-exit span,.gh-live span{ display:none; } .gh-auto{ height:36px; gap:6px; padding:0 6px; } .gh-auto-l{ display:none; } .gh-key{ padding:0 7px; height:24px; line-height:24px; } .gh-btn,.stat{ height:36px; line-height:36px; } .gh-ico{ width:36px; } .gh-exit{ padding:0 11px; } .stat{ padding:0 9px; gap:4px; } .gh-live{ padding:0 9px; height:30px; }
-    #race{ top:calc(var(--gh) + 8px); width:94vw; } [data-phase=chase] #out{ display:none; } #jump{ justify-content:flex-start; } #chat{ top:calc(var(--gh) + 12px); font-size:12px; } .big.low{ top:16vh; } .sub{ bottom:13vh; } #tap{ bottom:11vh; } #boost{ bottom:11vh; left:10px; padding:9px 14px 10px; } #boost b{ font-size:1.5em; } #boost small{ display:none; }
+    #race{ top:calc(var(--gh) + 8px); width:94vw; } [data-phase=chase] #out{ display:none; } #jump{ justify-content:flex-start; } #chat{ top:calc(var(--gh) + 12px); font-size:12px; } .big.low{ top:16vh; } .sub{ bottom:13vh; } #tap,#tapLive{ bottom:11vh; } #tapLive{ padding:10px 16px; } #tapLive b{ font-size:2.4em; } #boost{ bottom:11vh; left:10px; padding:9px 14px 10px; } #boost b{ font-size:1.5em; } #boost small{ display:none; }
 }
 /* الجوال الضيق: أزرار الهيدر أصغر وما تنضغط على بعض (زر ملء الشاشة زاد واحد) */
 @media (max-width:480px){
@@ -98,6 +98,17 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
     .gh-btn,.stat{ height:32px; line-height:32px; } .gh-ico{ width:32px; } .gh-ico svg{ width:17px; height:17px; } .gh-exit{ padding:0 8px; } .gh-auto{ height:32px; padding:0 4px; }
     .stat small{ display:none; } .stat{ padding:0 8px; } .gh-live{ padding:0 7px; height:28px; }
 }
+/* لوحة التكبيس للبث */
+#tapLive{ position:fixed; bottom:9vh; inset-inline:0; margin:auto; width:min(340px,72vw); padding:13px 20px 12px; border-radius:26px; background:var(--fire); color:#2a1204; z-index:8; text-align:center; pointer-events:none; box-shadow:0 14px 34px -14px rgba(0,0,0,.7); }
+#tapLive[hidden]{ display:none; }
+#tapLive b{ display:block; font:400 3.1em/1 Lalezar; }
+#tapLive small{ display:block; font-weight:600; }
+#tapLive .pw{ height:13px; }
+#tapLive .pw i{ transition:transform .25s ease-out; background:hsl(var(--h,0) 85% 55%); }
+#tapLive em{ display:block; margin-top:7px; font-style:normal; font-weight:800; font-size:1.05em; font-variant-numeric:tabular-nums; }
+#tapLive em span{ font-size:1.35em; }
+#tapLive.hit{ animation:hit .18s; }
+@media (prefers-reduced-motion:reduce){ #tapLive.hit,#tapLive .pw i{ animation:none; transition:none; } }
 @media (prefers-reduced-motion:reduce){ .sub .on,#tap.hit,#boost.act,.msg,.gone{ animation:none; } .big{ transition:opacity .2s; } }
 
 /* اختيار الذيب (المذيع) للون */
