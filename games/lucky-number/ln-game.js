@@ -14,6 +14,7 @@
     var LIBRARY = '../../games.html', KEY = 'lucky-number-settings', CONN_KEY = 'agp:agp-stream-connection';
     var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, target: 'pick', luck: 'mid', vol: 50 };
     try { Object.assign(CFG, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+    CFG.size = CFG.size <= 4 ? 4 : CFG.size <= 6 ? 6 : 8; // 4 أو 6 أو 8 بس (الإعداد القديم كان أي رقم من 1 لين 8)
     function save() { try { localStorage.setItem(KEY, JSON.stringify(CFG)); } catch (e) {} }
 
     function $(s, r) { return (r || document).querySelector(s); }
@@ -58,7 +59,7 @@
         { t: 'الفريق الأول', rows: [{ k: 'name1', type: 'text', l: 'اسم الفريق', max: 18 }, { k: 'kw1', type: 'text', l: 'كلمة الدخول', d: 'يكتبها المشاهد بالشات ويدخل هالفريق', max: 16 }] },
         { t: 'الفريق الثاني', rows: [{ k: 'name2', type: 'text', l: 'اسم الفريق', max: 18 }, { k: 'kw2', type: 'text', l: 'كلمة الدخول', d: 'يكتبها المشاهد بالشات ويدخل هالفريق', max: 16 }] },
         { t: 'اللاعبين', rows: [
-            { k: 'size', type: 'num', l: 'الأساسيين بكل فريق', d: 'يلعبون بالدور، والباقين احتياط يدخلون مكان اللي يطلع', min: 1, max: 8 },
+            { k: 'size', type: 'seg', l: 'عدد اللاعبين بكل فريق', d: 'هذولا الأساسيين ويلعبون بالدور، والباقين احتياط', opts: [[4, '4'], [6, '6'], [8, '8']] },
             { k: 'max', type: 'num', l: 'الحد الأقصى لكل فريق', d: 'الأساسيين مع الاحتياط', min: 1, max: 50 }] },
         { t: 'المباراة', rows: [
             { k: 'turn', type: 'seg', l: 'وقت الدور (ثانية)', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] },
