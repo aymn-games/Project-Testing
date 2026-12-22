@@ -255,8 +255,8 @@ async function sceneChase(c, id) {
     for (const r of chase.runners) { r.k.rig.play(0); if (r.state === 'eaten') kill(r.p, 'أكله الذيب'); } chase = null; ST.ext.gate.visible = true; S.doorTo = 0; momHome();
 }
 /** حساب المطاردة كل إطار.
- *  سرعة الذيب لكل نمط (وتزيد مع الوقت لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 1.5 (قريبة من سرعة الذيب بآخر المطاردة). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
- *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 5 تكبيسات بالثانية، سريع 6، مسعور 7 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
+ *  سرعة الذيب لكل نمط (وتزيد 0.12 كل ثانية لين +2.2)، وأعلى سرعة للاعب = سرعة الذيب + 1.5 (قريبة من سرعة الذيب بآخر المطاردة). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
+ *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 6 تكبيسات بالثانية، سريع 7، مسعور 8 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
 const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
 /** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS() مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
@@ -278,7 +278,7 @@ function chaseTick(dt) {
     if (C.live) {
         C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
-        const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
+        const base = C.t < GRACE ? 0 : hard + Math.min(2.2, (C.t - GRACE) * .12) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); // يوصل سرعته بنص ثانية تقريباً C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
             if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
