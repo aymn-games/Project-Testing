@@ -25,7 +25,7 @@
     'robo-cleaner':         { name: 'ريبوت التنظيف', cat: 'c', icon: 'cleaning_services', badge: 'جديد', featured: true, cover: 'games/robo-cleaner/maps/supermarket.jpg',
                               tags: ['ثلاثي الأبعاد', 'بدون كلمة دخول', 'الهدايا تساعد وتخرّب'],
                               desc: 'نظّف سوبر ماركت كامل بمكنسة روبوت لين يوصل العدّاد صفر.. وجمهورك بالهدايا واللايكات يطلّع لك مكانس تساعدك، أو حمّام يرش طين ويخرّب عليك.' },
-    'wolf':                 { name: 'أنا الذيب باكلكم', cat: 'c', icon: 'pets', badge: 'جديد', fresh: true, desc: 'المذيع هو الذيب: اكتب كلمة الدخول وتخبّى ورا لون برقمه بالشات.. الذيب يختار لون، واللي وراه يهرب بالتكبيس قبل ما ينأكل، وآخر واحد يبقى يفوز.' },
+    'wolf':                 { name: 'أنا الذيب باكلكم', maintenance: true, cat: 'c', icon: 'pets', badge: 'جديد', fresh: true, desc: 'المذيع هو الذيب: اكتب كلمة الدخول وتخبّى ورا لون برقمه بالشات.. الذيب يختار لون، واللي وراه يهرب بالتكبيس قبل ما ينأكل، وآخر واحد يبقى يفوز.' },
     'color-match':          { name: 'طابق اللون', cat: 'c', icon: 'palette', badge: 'جديد', desc: 'العب من جوالك: احفظ ألوان الشعار بثواني، وبعدها لوّنه من ذاكرتك بنفس الدرجات.. والنظام يحسب نسبة التطابق.' },
     'akfash':               { name: 'صِدها', cat: 'c', icon: 'visibility', badge: 'جديد', desc: 'فريقين من الشات: لاقِ الرمز المشترك بين كرت فريقك والكرت اللي بالنص واكتب اسمه قبل الفريق الثاني.. وخذ الكرت لفريقك.' },
     'kashfha':              { name: 'اكشفها', cat: 'q', icon: 'abc', badge: 'جديد', desc: 'لو الدور عليك اكتب حرف بالشات وينكشف مكانه بالكلمة.. كل حرف بربع نقطة، والإجابة كاملة بنقطة لكل كلمة فيها.' },
@@ -265,7 +265,7 @@
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeGameLockModal(); });
   // صفحة لعبة رجّعت المستخدم هنا لأنه غير مسموح له (auth/game-access-guard.js) — نعرض سبب القفل
   (function(){
-    var m = /[?&]locked=(login|not_streamer|tiktok|testing|subscription|free_minutes)\b/.exec(window.location.search);
+    var m = /[?&]locked=(login|not_streamer|tiktok|testing|subscription|free_minutes|maintenance)\b/.exec(window.location.search);
     if (!m) return;
     // بعد ما يكتمل بناء الصفحة (القالب يعيد رسم المحتوى) — ننتظر ظهور بطاقات الألعاب
     var tries = 0;

@@ -23,6 +23,8 @@
     var NOTICE_KEY = 'new-game-tab-wolf';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
     var FIX_KEY = 'game-fix-wolf-1';
+    // اللعبة تحت الصيانة: ما نعرض الإعلان لين ترجع (رجّعها false مع شيل maintenance بـjs/agp-games-library.js)
+    var PAUSED = true;
     var FIX_CHIP = 'تحديث وإصلاح للعبة';
     var FIX_DESC = 'آسفين على الخلل اللي خرّب القيمات 🙏';
     var FIX_POINTS = [
@@ -134,6 +136,7 @@
     }
 
     function init() {
+        if (PAUSED && !preview && !previewFix) return;
         if (previewFix || (!preview && seen())) mode = 'fix';
         if (!preview && seen() && seenKey(FIX_STORE)) return;
         // البطاقات تنبني بـjs/agp-games-library.js — ننتظرها، وننتظر لين تنقفل أي نافذة إعلان
