@@ -80,7 +80,7 @@ async function startMatch() {
 }
 function setTurn(p, tag, askTxt, sub) { $('#tPic').innerHTML = av(p); $('#tName').textContent = p.name; $('#tTag').innerHTML = tag; $('#tAsk').textContent = askTxt || ''; $('#tSub').textContent = sub || ''; }
 /** ما كتب خلال 20 ثانية: يطلع من المباراة ومعه أغنامه. */
-async function timeout(p) { p.sheep = 0; G.wait = null; G.phase = 'draw'; show('top'); renderTop(); SFX.out(); log(`${p.name} ما كتب وطلع`); notice(`${p.name} ما كتب خلال ${R.ANSWER_SEC} ثانية، وطلع من المباراة`, 2600); await sleep(G.fast ? 60 : 2200); G.scene.endDuel(R.alive(G.players)); await sleep(500); }
+async function timeout(p) { p.sheep = 0; G.wait = null; G.phase = 'draw'; show('top'); renderTop(); SFX.out(); log(`${p.name} ما كتب وطلع`); notice(`${p.name} ما كتب خلال ${R.ANSWER_SEC} ثانية، وطلع من المباراة`, 2600); await sleep(G.fast ? 60 : 1500); G.scene.endDuel(R.alive(G.players)); await sleep(250); }
 async function turn() {
     const me = R.pickTurn(G.players, G.lastId); G.phase = 'draw'; G.turn = me; G.foe = null; G.bet = 0; G.lastId = me.id; renderTop(); show('top');
     await G.scene.draw(R.alive(G.players).map(p => p.id), me.id); SFX.pick();
@@ -107,7 +107,7 @@ function fitBoard() { // كل الخصوم بشاشة وحدة وبأكبر مق
     $('#board').classList.toggle('tight', n > 40); const s = $('#board').style; s.setProperty('--cols', best.c); s.setProperty('--ch', best.ch + 'px'); s.setProperty('--gap', g + 'px'); s.setProperty('--w', Math.min(W, best.c * best.ch * 3.1 + g * (best.c - 1)) + 'px');
 }
 /** خلص الوقت والصدارة متعادلة: نطحة فاصلة بين اثنين من المتصدرين على غنمة. */
-async function decider(tie) { const T = tie.slice().sort(() => Math.random() - .5); G.phase = 'draw'; show('top'); G.scene.board(); notice('تعادل بالصدارة! نطحة فاصلة على غنمة', 2600); await sleep(2700); await duel(T[0], T[1], 1); }
+async function decider(tie) { const T = tie.slice().sort(() => Math.random() - .5); G.phase = 'draw'; show('top'); G.scene.board(); notice('تعادل بالصدارة! نطحة فاصلة على غنمة', 1800); await sleep(1700); await duel(T[0], T[1], 1); }
 
 const card = (k, p) => { const e = $('#f' + k); e.className = 'fighter ' + k.toLowerCase(); e.innerHTML = `${av(p)}<div class="fi"><b><span class="num">${p.num}</span><span>${esc(p.name)}</span></b><span class="st">${R.sheepTxt(p.sheep)}</span><div class="meter"><i></i></div></div><span class="pow"></span>`; };
 const st = (k, t) => { $('#f' + k + ' .st').textContent = t; };
@@ -116,32 +116,32 @@ async function duel(a, b, bet) {
     $('#dBet').textContent = `الرهان ${R.sheepTxt(bet)} من كل واحد`; $('#dCall').textContent = 'المواجهة'; cine(true); show('duel');
     await G.scene.duelIntro(a.id, b.id, bet); cine(false);
     // الاثنين يكتبون «نطح»
-    G.phase = 'butt'; $('#dCall').textContent = 'اكتبوا «نطح»'; st('A', 'ننتظر نطحته'); st('B', 'ننتظر نطحته'); show('duel', 'butt');
+    G.phase = 'butt'; $('#dCall').textContent = 'اكتبوا «نطح»'; st('A', 'ننتظر نطحته'); st('B', 'ننتظر نطحته'); show('duel', 'butt'); SFX.call();
     const pow = await butts(a, b), last2 = R.alive(G.players).length <= 2;
     if (pow.a == null && pow.b == null && !last2) {   // محد كتب: الاثنين يطلعون
-        a.sheep = b.sheep = 0; G.duels++; G.phase = 'draw'; st('A', 'ما كتب وطلع'); st('B', 'ما كتب وطلع'); renderTop(); SFX.out(); log(`${a.name} و${b.name} ما كتبوا وطلعوا`); notice(`محد كتب «نطح» خلال ${R.ANSWER_SEC} ثانية، وطلع ${a.name} و${b.name}`, 2600); await sleep(G.fast ? 60 : 2200);
-        show('top'); G.scene.endDuel(R.alive(G.players)); return sleep(500);
+        a.sheep = b.sheep = 0; G.duels++; G.phase = 'draw'; st('A', 'ما كتب وطلع'); st('B', 'ما كتب وطلع'); renderTop(); SFX.out(); log(`${a.name} و${b.name} ما كتبوا وطلعوا`); notice(`محد كتب «نطح» خلال ${R.ANSWER_SEC} ثانية، وطلع ${a.name} و${b.name}`, 2600); await sleep(G.fast ? 60 : 1500);
+        show('top'); G.scene.endDuel(R.alive(G.players)); return sleep(250);
     }
     G.phase = 'clash'; show('duel'); $('#dCall').textContent = 'نطح!';
     const res = R.resolve(pow.a, pow.b), win = res.winner === 'a' ? a : b, lose = win === a ? b : a; G.res = { ...res, win, lose };
     if (pow.a == null) st('A', res.lazy ? 'كبشه ينطح لحاله' : 'ما كتب «نطح»'); if (pow.b == null) st('B', res.lazy ? 'كبشه ينطح لحاله' : 'ما كتب «نطح»');
-    const push = 1.5 + (1 - Math.abs(res.a - res.b) / 100) * 1.1;   // كل ما تقاربت القوتين طال التلاحم
-    await sleep(250); await G.scene.clash(res.winner, push, sec => count(res, sec * 1000));
+    const push = .8 + (1 - Math.abs(res.a - res.b) / 100) * .6;   // كل ما تقاربت القوتين طال التلاحم
+    await sleep(80); await G.scene.clash(res.winner, push, sec => count(res, sec * 1000));
     // الأغنام تروح للفايز
-    const n = R.transfer(win, lose, bet), silent = pow[win === a ? 'b' : 'a'] == null && lose.sheep > 0; if (silent || res.lazy) lose.sheep = 0; G.duels++; G.scene.setSheep(win); G.scene.setSheep(lose); renderTop(); SFX.win(); G.phase = 'result'; log(`${win.name} نطح ${lose.name} وكسب ${R.sheepTxt(n)}`);
+    const n = R.transfer(win, lose, bet), silent = pow[win === a ? 'b' : 'a'] == null && lose.sheep > 0; if (silent || res.lazy) lose.sheep = 0; G.duels++; G.scene.setSheep(win); G.scene.setSheep(lose); renderTop(); SFX.gain(); G.phase = 'result'; log(`${win.name} نطح ${lose.name} وكسب ${R.sheepTxt(n)}`);
     const out = lose.sheep <= 0;
     $('#rPic').innerHTML = av(win); $('#rName').textContent = win.name; $('#rTxt').textContent = `كسب ${R.sheepTxt(n)} وصار عنده ${win.sheep}`;
     $('#rSub').textContent = `قوة نطحته ${Math.max(res.a, res.b)} ضد ${Math.min(res.a, res.b)}` + (silent ? `. ${lose.name} ما كتب «نطح» وطلع` : out ? `. ${lose.name} خلصت أغنامه وطلع` : `. باقي عند ${lose.name} ${R.sheepTxt(lose.sheep)}`);
-    show('result', 'top'); await G.scene.payout(win.id, lose.id); if (out) SFX.out(); await next(G.fast ? 60 : 5000);
-    show('top'); G.scene.endDuel(R.alive(G.players)); await sleep(500);
+    show('result', 'top'); await G.scene.payout(win.id, lose.id); if (out) SFX.out(); await next(G.fast ? 60 : 2200);
+    show('top'); G.scene.endDuel(R.alive(G.players)); await sleep(200);
 }
 function next(ms) { return new Promise(res => { const b = $('#nextBtn'), go = () => { clearTimeout(t); b.onclick = null; res(); }, t = setTimeout(go, ms); b.onclick = go; }); }
 /** يجمع نطحات الاثنين. أول «نطح» لكل واحد هي اللي تنحسب، وقوتها تنكشف وقت التلاحم. */
 function butts(a, b) { return new Promise(res => {
     const pow = { a: null, b: null }, ms = R.ANSWER_SEC * 1000, end = performance.now() + ms, T = []; G.buttEnd = end; let sec = -1;
-    const fin = () => { if (!G.butt) return; G.butt = null; clearInterval(iv); T.forEach(clearTimeout); setTimeout(() => res(pow), G.fast ? 20 : 700); };
+    const fin = () => { if (!G.butt) return; G.butt = null; clearInterval(iv); T.forEach(clearTimeout); setTimeout(() => res(pow), G.fast ? 20 : 300); };
     G.butt = id => { const k = id === a.id ? 'a' : id === b.id ? 'b' : null; if (!k || pow[k] != null) return; pow[k] = R.rollPower(k === 'a' ? pow.b : pow.a); G.scene.snort(k); const K = k.toUpperCase(); $('#f' + K).classList.add('done'); st(K, 'نطح! كبشه جاهز'); if (pow.a != null && pow.b != null) fin(); };
-    const iv = setInterval(() => { const s = Math.max(0, Math.ceil((end - performance.now()) / 1000)); if (s !== sec) { sec = s; $('#dTime').textContent = s; SFX.tabl(s <= 5 ? .8 : .45); } if (performance.now() >= end) fin(); }, 100);
+    const iv = setInterval(() => { const s = Math.max(0, Math.ceil((end - performance.now()) / 1000)); if (s !== sec) { sec = s; $('#dTime').textContent = s; if (s <= 5) SFX.tabl(.5 + (5 - s) * .1); } if (performance.now() >= end) fin(); }, 100);
     if (G.bots) for (const p of [a, b]) if (p.bot) T.push(setTimeout(() => G.butt && G.butt(p.id), G.fast ? 60 : rnd(1200, 4500)));
 }); }
 /** عدّاد القوة وقت التلاحم: الاثنين يصعدون سوا، والأضعف يوقف قبل. */
@@ -155,11 +155,11 @@ function renderChamp() {
     $('#champCard').innerHTML = W && p.winCard && W.canShow(own) ? `<div class="owc">${W.renderHtml(own, [pts || R.sheepTxt(p.sheep), line, 'نطحة'], { pop: false })}</div>` : `<div class="paper wcard">${av(p)}<div><b>${esc(p.name)}</b><p>جمع ${R.sheepTxt(p.sheep)}</p><small>${line}${pts ? ' · ' + pts : ''}</small></div></div>`;
 }
 function crown(p) {
-    G.phase = 'champ'; G.champ = p; G.pts = null; show(); cine(false); renderTop(); body.dataset.view = 'champ'; G.scene.champion(p.id); SFX.win(); SFX.cheer(); log(`${p.name} فاز بالمباراة`);
+    G.phase = 'champ'; G.champ = p; G.pts = null; show(); cine(false); renderTop(); body.dataset.view = 'champ'; G.scene.champion(p.id); SFX.champ(); log(`${p.name} فاز بالمباراة`);
     const real = G.players.filter(x => String(x.id).startsWith('tiktok:')), A = window.AGPAuth;
     if (real.length && A && typeof A.reportMatchPoints === 'function') { G.pts = 'pending'; const set = v => { if (G.champ === p) { G.pts = v; renderChamp(); } };
         try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: Date.now() - G.startedAt }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : null); }, () => set(null)); } catch (e) { G.pts = null; } }
-    renderChamp(); setTimeout(() => { if (G.champ === p) $('#champ').classList.add('in'); }, G.fast ? 50 : 1800);
+    renderChamp(); setTimeout(() => { if (G.champ === p) $('#champ').classList.add('in'); }, G.fast ? 50 : 1000);
 }
 function toLobby(keep) {
     if (G.phase !== 'champ') return; $('#champ').classList.remove('in'); G.champ = null; G.scene.clearChampion(); G.phase = 'lobby'; body.dataset.view = 'lobby'; show(); addPlayer.full = false; renderTop();

@@ -115,14 +115,14 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     async function draw(ids, id) {
         glow(.24);
         side = 0;
-        rams.a.g.visible = rams.b.g.visible = false; go(t => { wide(t); CS.p.multiplyScalar(.9); }, 0, { k: 3 }); const n = Math.min(20, 9 + ids.length), seq = []; let last = null;
+        rams.a.g.visible = rams.b.g.visible = false; go(t => { wide(t); CS.p.multiplyScalar(.9); }, 0, { k: 3 }); const n = Math.min(12, 6 + ids.length), seq = []; let last = null;
         for (let i = 0; i < n - 1; i++) { const L = ids.filter(x => x !== last && (i < n - 2 || x !== id)); last = L.length ? L[Math.floor(Math.random() * L.length)] : id; seq.push(last); } seq.push(id);
-        for (let i = 0; i < n; i++) { const f = figs.get(seq[i]); if (!f) continue; beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z); f.hop = 1; emit('hop', i / n, seq[i]); await wait(.07 + Math.pow(i / n, 3) * .42); }
+        for (let i = 0; i < n; i++) { const f = figs.get(seq[i]); if (!f) continue; beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z); f.hop = 1; emit('hop', i / n, seq[i]); await wait(.05 + Math.pow(i / n, 3) * .26); }
         await focus(id);
     }
     /** لقطة قريبة على لاعب وأغنامه. */
     async function focus(id) { const f = figs.get(id); if (!f) return; glow(.07); setActive([id]); f.rig.play(3); f.rig.mood('smile'); beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z);
-        const d = V(-f.home.x, 0, -f.home.z).normalize(), s = V(d.z, 0, -d.x); await go(t => { const D = (tall() ? 11 : 8) - Math.min(1, t / 8) * .8; CS.p.copy(f.g.position).addScaledVector(d, D).addScaledVector(s, 1.1 + Math.sin(t * .3) * .3); CS.p.y = 2.9; CS.l.copy(f.g.position).addScaledVector(d, 1.2); CS.l.y = tall() ? 1 : 1.15; CS.f = tall() ? 52 : 42; CS.roll = 0; }, .9, { k: 4 }); }
+        const d = V(-f.home.x, 0, -f.home.z).normalize(), s = V(d.z, 0, -d.x); await go(t => { const D = (tall() ? 11 : 8) - Math.min(1, t / 8) * .8; CS.p.copy(f.g.position).addScaledVector(d, D).addScaledVector(s, 1.1 + Math.sin(t * .3) * .3); CS.p.y = 2.9; CS.l.copy(f.g.position).addScaledVector(d, 1.2); CS.l.y = tall() ? 1 : 1.15; CS.f = tall() ? 52 : 42; CS.roll = 0; }, .45, { k: 7 }); }
     function setActive(ids) { for (const f of figs.values()) { const on = ids.includes(f.id); if (f.active !== on) { f.active = on; if (!on) { f.rig.play(0); f.rig.mood('smile'); } } detail(f); } }
     let timers = []; const wait = s => new Promise(f => timers.push({ t: s, f }));   // انتظار بوقت المشهد الحقيقي
 
@@ -131,15 +131,14 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function release() { if (!D) return; for (const id of [D.a, D.b]) { const f = figs.get(id); if (!f) continue; f.busy = false; f.to = f.look = null; f.g.position.set(f.home.x, 0, f.home.z); f.g.rotation.y = f.home.ry; } flock.forEach(s => s.pot = false); D = null; setActive([]); order.forEach(id => herd(id)); }
     function betSpot(i, n, side) { const cols = Math.max(2, Math.ceil(Math.sqrt(n * 1.6))), c = i % cols, row = Math.floor(i / cols), g = 1.15 * Math.max(.7, fScale); return V(side * (.75 + c * g), 0, -6.6 - row * g); }
     async function duelIntro(a, b, bet) {
-        beam.visible = false; release(); D = { a, b, bet }; setActive([a, b]); placeRams(11.2);
-        for (const [id, k] of [[a, 1], [b, -1]]) { const f = figs.get(id); f.busy = true; f.g.position.set(k * 9, 0, -4.2); f.to = V(k * 5, 0, -4.2); f.g.rotation.y = -k * Math.PI / 2; f.look = -k * .3; f.rig.play(1); f.rig.mood('focus');
+        beam.visible = false; release(); D = { a, b, bet }; setActive([a, b]); placeRams(10.2);
+        for (const [id, k] of [[a, 1], [b, -1]]) { const f = figs.get(id); f.busy = true; f.g.position.set(k * 7.2, 0, -4.2); f.to = V(k * 5, 0, -4.2); f.g.rotation.y = -k * Math.PI / 2; f.look = -k * .3; f.rig.play(1); f.rig.mood('focus');
             const pot = Math.min(bet, POT), L = flock.filter(s => s.owner === id); while (L.length < pot && flock.length < FLOCK_MAX) L.push(newSheep(id, f.g.position));
-            L.slice(0, pot).forEach((s, i) => { s.pot = true; s.p.set(k * (11 + (i % 5) * .9), 0, -6.6 - Math.floor(i / 5) * .9); s.to.copy(betSpot(i, pot, k)); s.face = null; }); herd(id); }
-        for (const m of [rams.a, rams.b]) { m.set('walk'); m.speed = 1.9; m.to = Math.sign(m.g.position.x) * START; }
-        await go(t => { CS.p.set(Math.sin(t * .2) * 3, 5.2 - t * .5, tall() ? 29 : 16.5 - t * .6); CS.l.set(0, 1.2, -2.6); CS.f = tall() ? 66 : 48; CS.roll = 0; }, 2.1, { cut: true });
-        for (const s of ['a', 'b']) { const m = rams[s], k = s === 'a' ? 1 : -1; m.g.position.x = k * START; m.to = null; m.set('paw'); emit('bleat', k * .5, s);
-            await go(t => { CS.p.set(k * (START - 3.9) - k * t * .25, 1.35 + t * .1, 2.5 - t * .2); CS.l.set(k * (START - .9), 1.75, -.15); CS.f = tall() ? 58 : 38; CS.roll = k * .035; }, 1.35, { cut: true }); }
-        standoff();
+            L.slice(0, pot).forEach((s, i) => { s.pot = true; s.p.set(k * (8 + (i % 5) * .9), 0, -6.6 - Math.floor(i / 5) * .9); s.to.copy(betSpot(i, pot, k)); s.face = null; }); herd(id); }
+        for (const m of [rams.a, rams.b]) { m.set('walk'); m.speed = 2.6; m.to = Math.sign(m.g.position.x) * START; }
+        emit('walk'); await go(t => { CS.p.set(Math.sin(t * .2) * 3, 5.2 - t * .5, tall() ? 29 : 16.5 - t * .6); CS.l.set(0, 1.2, -2.6); CS.f = tall() ? 66 : 48; CS.roll = 0; }, 1.25, { cut: true });
+        for (const s of ['a', 'b']) { const m = rams[s], k = s === 'a' ? 1 : -1; m.g.position.x = k * START; m.to = null; m.set('paw'); }
+        emit('bleat', .5, 'a'); standoff();
     }
     function standoff() { go(t => { const a = Math.sin(t * .22) * .24; CS.p.set(Math.sin(a) * 15, 3.6, Math.cos(a) * (tall() ? 29 : 14.4)); CS.l.set(0, tall() ? -.5 : .85, -1.6); CS.f = tall() ? 66 : 47; CS.roll = 0; }, 0, { cut: true, k: 3 }); }
     /** اللاعب كتب «نطح»: كبشه يتحمّس. */
@@ -149,33 +148,33 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     async function clash(winSide, push, onLock) {
         const W = rams[winSide], Lz = rams[winSide === 'a' ? 'b' : 'a'], both = [rams.a, rams.b], kW = Math.sign(W.g.position.x);
         for (const m of both) { m.set('walk'); m.speed = -1.4; m.back = true; }
-        await go(t => { CS.p.set(0, 1.5, tall() ? 27 : 12.5); CS.l.set(0, tall() ? 0 : 1.5, -1); CS.f = tall() ? 68 : 52; CS.roll = 0; }, .75, { cut: true });
+        await go(t => { CS.p.set(0, 1.5, tall() ? 27 : 12.5); CS.l.set(0, tall() ? 0 : 1.5, -1); CS.f = tall() ? 68 : 52; CS.roll = 0; }, .35, { cut: true });
         for (const m of both) { m.back = false; m.set('charge'); m.speed = 3; m.rush = true; } emit('charge');
         const met = () => Math.abs(rams.a.g.position.x) <= MEET + .02;
         go(t => { const z = tall() ? 26 : 12.5; CS.p.set(0, 1.35, z - ease(cl(t / 1.0)) * 4); CS.l.set(0, 1.45, 0); CS.f = tall() ? 60 : 50; CS.roll = Math.sin(t * 20) * .006; }, 0, { k: 9 });
         while (!(Math.abs(rams.a.g.position.x) < 4.1)) await wait(.01);
-        TS = .3; go(t => { CS.p.set(kW * -.6 + t * .3, 1.5, tall() ? 13 : 6.4 - t * .5); CS.l.set(0, 1.5, 0); CS.f = tall() ? 62 : 42; CS.roll = .03; }, 0, { cut: true, k: 9 }); emit('slow');
+        TS = .5; go(t => { CS.p.set(kW * -.6 + t * .3, 1.5, tall() ? 13 : 6.4 - t * .5); CS.l.set(0, 1.5, 0); CS.f = tall() ? 62 : 42; CS.roll = .03; }, 0, { cut: true, k: 9 }); emit('slow');
         while (!met()) await wait(.005);
         // التلاحم
         for (const m of both) { m.rush = false; m.set('lock'); } const c = V(0, 1.62, 0); shake = .55; ringM.position.x = 0; ringM.visible = true; ringT = 0; emit('impact');
         for (let i = 0; i < (LOW ? 6 : 12); i++) { const a = i / 12 * 6.28; part(c, V(Math.cos(a) * 5, Math.sin(a) * 4 + 1, 1.5), .55, .5, .2, '#ffffff', starT, -7, 1); } dust(V(0, 0, 0), LOW ? 6 : 16, .9);
-        TS = .12; await wait(.28); TS = 1; if (onLock) onLock(push);
+        TS = .12; await wait(.16); TS = 1; if (onLock) onLock(push);
         D.push = { t: 0, dur: push, k: kW }; go(t => { CS.p.set(Math.sin(t * 1.1) * 1.6, 1.75 + t * .12, (tall() ? 12.5 : 6.2) - t * .25); CS.l.set(rams.a.g.position.x * .5 + rams.b.g.position.x * .5, 1.5, 0); CS.f = tall() ? 62 : 44; CS.roll = Math.sin(t * 3) * .04; }, 0, { k: 8 });
         await wait(push); D.push = null;
         // الضربة القاضية
         shake = .7; ringM.position.x = Lz.g.position.x; ringM.visible = true; ringT = 0; emit('blow'); dust(Lz.g.position, 12, .8); W.set('charge'); W.speed = 1; Lz.side = kW; Lz.set('fly'); Lz.air = { t: 0, x: Lz.g.position.x, z: 0, dx: -kW * 5.4, dz: 1.4 };
         TS = .45; go(t => { const x = Lz.g.position.x; CS.p.set(x * .55 + kW * 1.5, 2.1, tall() ? 15 : 10.2); CS.l.set(x * .7, 1.5, .4); CS.f = tall() ? 60 : 46; CS.roll = -kW * .05; }, 0, { cut: true, k: 7 });
-        await wait(.55); TS = 1; W.set('idle'); while (Lz.air) await wait(.02); emit('fall', -kW * .5); shake = .3; dizzyOn = Lz;
+        await wait(.35); TS = 1; W.set('idle'); while (Lz.air) await wait(.02); emit('fall', -kW * .5); shake = .3; dizzyOn = Lz;
         const fw = figs.get(winSide === 'a' ? D.a : D.b), fl = figs.get(winSide === 'a' ? D.b : D.a); fw.rig.play(6); fw.rig.mood('laugh'); fl.rig.mood('sad'); emit('cheer'); for (const f of figs.values()) if (!f.active) f.hop = .4 + Math.random();
-        await wait(.75);
-        W.set('win'); emit('bleat', kW * .4, winSide); const wx = W.g.position.x; go(t => { CS.p.set(wx - kW * (3.4 - t * .1), 1.5, tall() ? 9.5 : 6.4); CS.l.set(wx + kW * 1.5, 1.8, -.7); CS.f = tall() ? 60 : 46; CS.roll = 0; }, 0, { cut: true, k: 4 }); await wait(1.7);
+        await wait(.35);
+        W.set('win'); emit('bleat', kW * .4, winSide); const wx = W.g.position.x; go(t => { CS.p.set(wx - kW * (3.4 - t * .1), 1.5, tall() ? 9.5 : 6.4); CS.l.set(wx + kW * 1.5, 1.8, -.7); CS.f = tall() ? 60 : 46; CS.roll = 0; }, 0, { cut: true, k: 4 }); await wait(.8);
     }
     /** الأغنام المساوَم عليها تركض للفايز. */
     async function payout(winId, loseId) {
         const f = figs.get(winId), k = winId === D.a ? 1 : -1; let i = 0; const P = flock.filter(s => s.pot), n = P.length; f.rig.play('win');
-        P.forEach(s => { s.owner = winId; s.delay = i * .05; const a = (i / Math.max(1, n)) * Math.PI * 1.5 + 2.3, q = 1.9 + Math.floor(i / 12) * 1.1 + (i % 2) * .5; s.to.set(k * 7.6 + Math.cos(a) * q, 0, -1.7 + Math.sin(a) * q * .85); s.face = Math.atan2(k * 9.9 - s.to.x, -1.9 - s.to.z); i++; });
+        P.forEach(s => { s.owner = winId; s.delay = i * .025; const a = (i / Math.max(1, n)) * Math.PI * 1.5 + 2.3, q = 1.9 + Math.floor(i / 12) * 1.1 + (i % 2) * .5; s.to.set(k * 7.6 + Math.cos(a) * q, 0, -1.7 + Math.sin(a) * q * .85); s.face = Math.atan2(k * 9.9 - s.to.x, -1.9 - s.to.z); i++; });
         const wr = rams[k > 0 ? 'a' : 'b']; wr.set('idle'); wr.g.position.set(k * 5.1, 0, 1.9); wr.g.rotation.y = -k * .5; f.to = V(k * 7.6, 0, -1.7); f.g.position.copy(f.to); f.g.rotation.y = -k * .12; void loseId;
-        await go(t => { const e = easeOut(cl(t / 1.6)); CS.p.set(k * (tall() ? 6.4 : 6.2), 3.6 - e * .5, (tall() ? 14.5 : 11.2) - e * 1.7); CS.l.set(k * (tall() ? 6.4 : 6.2), tall() ? -.2 : 1.35, -1.6); CS.f = tall() ? 56 : 42; CS.roll = 0; }, 1.7, { cut: true });
+        await go(t => { const e = easeOut(cl(t / 1)); CS.p.set(k * (tall() ? 6.4 : 6.2), 3.6 - e * .5, (tall() ? 14.5 : 11.2) - e * 1.7); CS.l.set(k * (tall() ? 6.4 : 6.2), tall() ? -.2 : 1.35, -1.6); CS.f = tall() ? 56 : 42; CS.roll = 0; }, .9, { cut: true });
     }
     /** نهاية المبارزة: كل واحد يرجع مكانه، واللي خلصت أغنامه يختفي. */
     function endDuel(list) { dizzyOn = null; release(); rams.a.g.visible = rams.b.g.visible = false; setPlayers(list, true); board(); cut = true; }
@@ -201,7 +200,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         const k = Math.sign(m.g.position.x) || 1;
         if (m.back) m.g.position.x += k * 1.5 * dt; else if (m.to != null) { const d = m.to - m.g.position.x; m.g.position.x += Math.sign(d) * Math.min(Math.abs(d), m.speed * dt); if (Math.abs(d) < .02) { m.to = null; m.set('paw'); } }
         if (m.rush) { m.speed = Math.min(14, m.speed + dt * 17); m.g.position.x = k * Math.max(MEET, Math.abs(m.g.position.x) - m.speed * dt); }
-        if (m.air) { const A = m.air; A.t += dt; const u = Math.min(1, A.t / 1.0); m.g.position.set(A.x + A.dx * easeOut(u), Math.sin(u * Math.PI) * 1.9, A.z + A.dz * u); if (u > .82) m.set('down'); if (u >= 1) { m.air = null; m.g.position.y = 0; dust(m.g.position, 14, .9); } }
+        if (m.air) { const A = m.air; A.t += dt; const u = Math.min(1, A.t / .8); m.g.position.set(A.x + A.dx * easeOut(u), Math.sin(u * Math.PI) * 1.9, A.z + A.dz * u); if (u > .82) m.set('down'); if (u >= 1) { m.air = null; m.g.position.y = 0; dust(m.g.position, 14, .9); } }
         if (m.pop > 0) { m.pop = Math.max(0, m.pop - dt * 3); m.g.position.y = Math.sin(m.pop * Math.PI) * .35; }
         m.update(m.back ? dt * .8 : dt);
     }

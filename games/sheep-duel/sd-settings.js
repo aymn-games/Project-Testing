@@ -14,7 +14,7 @@
         { key: 'who', type: 'choice', section: 2, label: 'من يمكنه الانضمام؟', default: 'all', options: [['all', 'الجميع'], ['followers', 'المتابعون فقط']] },
         { key: 'quality', type: 'choice', section: 3, label: 'جودة الرسومات', default: 'mid', options: [['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة']],
           descs: { high: 'أوضح صورة وظلال ناعمة. للأجهزة القوية.', mid: 'مناسبة لأغلب الأجهزة.', low: 'للأجهزة الضعيفة: دقة أقل وبدون ظلال و30 إطار بالثانية.' } },
-        { key: 'sound', type: 'toggle', section: 3, label: 'الأصوات', default: true, desc: 'ثغاء الأغنام والحوافر والنطحة والطبول.', options: [[false, 'متوقفة'], [true, 'مفعّلة']] }
+        { key: 'sound', type: 'toggle', section: 3, label: 'الأصوات', default: true, desc: 'ثغاء الأغنام والحوافر والنطحة والطبول والجمهور.', options: [[false, 'متوقفة'], [true, 'مفعّلة']] }
     ];
     var SECTIONS = [{ n: 1, title: 'الأغنام والفوز', full: true }, { n: 2, title: 'الدخول' }, { n: 3, title: 'العرض والصوت' }];
     var KEY = 'sheep-duel:settings';
