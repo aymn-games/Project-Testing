@@ -78,14 +78,14 @@ async function startMatch() {
         await (f.tie ? decider(f.tie) : turn());
     } } catch (e) { console.error(e); notice('صار خلل بالمباراة. اضغط «خروج» وافتح اللعبة من جديد', 9000); }
 }
-function setTurn(p, tag, askTxt, sub) { $('#tPic').innerHTML = av(p); $('#tName').textContent = p.name; $('#tTag').innerHTML = tag; $('#tAsk').textContent = askTxt || ''; $('#tSub').textContent = sub || ''; }
+function setTurn(p, tag, askTxt, sub) { $('#tPic').innerHTML = av(p); $('#tName').innerHTML = `<span class="num">${p.num}</span> ${esc(p.name)}`; $('#tTag').innerHTML = tag; $('#tAsk').textContent = askTxt || ''; $('#tSub').textContent = sub || ''; }
 /** ما كتب خلال 20 ثانية: يطلع من المباراة ومعه أغنامه. */
 async function timeout(p) { p.sheep = 0; G.wait = null; G.phase = 'draw'; show('top'); renderTop(); SFX.out(); log(`${p.name} ما كتب وطلع`); notice(`${p.name} ما كتب خلال ${R.ANSWER_SEC} ثانية، وطلع من المباراة`, 2600); await sleep(G.fast ? 60 : 1500); G.scene.endDuel(R.alive(G.players)); await sleep(250); }
 async function turn() {
     const me = R.pickTurn(G.players, G.lastId); G.phase = 'draw'; G.turn = me; G.foe = null; G.bet = 0; G.lastId = me.id; renderTop(); show('top');
     await G.scene.draw(R.alive(G.players).map(p => p.id), me.id); SFX.pick();
     // كم يساوم؟
-    G.phase = 'bet'; const max = R.maxBet(G.players, me), ms = R.ANSWER_SEC * 1000, tag = `رقم ${me.num} · عنده ${R.sheepTxt(me.sheep)}`;
+    G.phase = 'bet'; const max = R.maxBet(G.players, me), ms = R.ANSWER_SEC * 1000, tag = `عنده ${R.sheepTxt(me.sheep)}`;
     setTurn(me, tag, 'اكتب كم غنمة تساوم عليها', max < me.sheep ? `أكثر شي ${max}، لأن أغنى خصم عنده ${max}` : max > 1 ? `من 1 إلى ${max}` : 'ما عنده إلا وحدة، اكتب 1');
     $('#bets').innerHTML = max <= 8 ? Array.from({ length: max }, (_, i) => `<div class="bet">${i + 1}<small>${i ? i + 1 > 2 ? 'أغنام' : 'غنمتين' : 'غنمة'}</small></div>`).join('') : `<div class="bet range">1 - ${max}<small>اكتب أي رقم بينهم</small></div>`;
     show('top', 'turn', 'bet');
@@ -95,7 +95,7 @@ async function turn() {
     G.phase = 'rival'; const L = R.rivals(G.players, me, bet), ok = new Set(L.map(p => p.id)); let foe = L[0];
     if (L.length > 1) {
         G.scene.board(); setTurn(me, `يساوم على ${R.sheepTxt(bet)}`, 'اكتب رقم اللي تبي تتحداه', ok.size < R.alive(G.players).length - 1 ? 'الباهتين أغنامهم أقل من الرهان' : '');
-        $('#board').innerHTML = R.alive(G.players).filter(p => p !== me).map(p => `<div class="rv${ok.has(p.id) ? '' : ' no'}"><span class="num">${p.num}</span><div><b>${esc(p.name)}</b>${sh(p.sheep)}</div></div>`).join(''); fitBoard(); show('turn', 'rival');
+        $('#board').innerHTML = R.alive(G.players).filter(p => p !== me).map(p => `<div class="rv${ok.has(p.id) ? '' : ' no'}"><span class="num">${p.num}</span>${av(p)}<div><b>${esc(p.name)}</b>${sh(p.sheep)}</div></div>`).join(''); fitBoard(); show('turn', 'rival');
         foe = await ask(me.id, ms, t => { const n = R.readNumber(t); if (n == null) return null; const p = G.players.find(x => x.num === n); if (p && ok.has(p.id)) return p; notice(p === me ? 'ما تقدر تتحدى نفسك' : p && p.sheep > 0 ? `${p.name} عنده ${R.sheepTxt(p.sheep)} بس` : `ما فيه لاعب برقم ${n}`); return null; }, () => R.autoRival(G.players, me, bet));
         if (!foe) return timeout(me);
     }
@@ -103,8 +103,8 @@ async function turn() {
 }
 function fitBoard() { // كل الخصوم بشاشة وحدة وبأكبر مقاس يتسع
     const n = $('#board').children.length, z = +getComputedStyle(document.documentElement).getPropertyValue('--z'), W = Math.min(innerWidth - 24, 1180 * z), H = innerHeight * (innerWidth < innerHeight ? .58 : n > 40 ? .66 : .5), g = (n > 40 ? 5 : 10) * z; let best = null;
-    for (let c = innerWidth < innerHeight ? 2 : Math.min(3, n); c <= (n > 40 ? 12 : 8); c++) { const rows = Math.ceil(n / c), ch = Math.min((H - g * (rows - 1)) / rows, (W - g * (c - 1)) / c / 2.3, 96 * z); if (!best || ch >= best.ch) best = { c, ch }; if (c >= n) break; }
-    $('#board').classList.toggle('tight', n > 40); const s = $('#board').style; s.setProperty('--cols', best.c); s.setProperty('--ch', best.ch + 'px'); s.setProperty('--gap', g + 'px'); s.setProperty('--w', Math.min(W, best.c * best.ch * 3.1 + g * (best.c - 1)) + 'px');
+    for (let c = innerWidth < innerHeight ? 2 : Math.min(3, n); c <= (n > 40 ? 12 : 8); c++) { const rows = Math.ceil(n / c), ch = Math.min((H - g * (rows - 1)) / rows, (W - g * (c - 1)) / c / (n > 40 ? 2.5 : 3.1), 96 * z); if (!best || ch >= best.ch) best = { c, ch }; if (c >= n) break; }
+    $('#board').classList.toggle('tight', n > 40); const s = $('#board').style; s.setProperty('--cols', best.c); s.setProperty('--ch', best.ch + 'px'); s.setProperty('--gap', g + 'px'); s.setProperty('--w', Math.min(W, best.c * best.ch * 3.7 + g * (best.c - 1)) + 'px');
 }
 /** خلص الوقت والصدارة متعادلة: نطحة فاصلة بين اثنين من المتصدرين على غنمة. */
 async function decider(tie) { const T = tie.slice().sort(() => Math.random() - .5); G.phase = 'draw'; show('top'); G.scene.board(); notice('تعادل بالصدارة! نطحة فاصلة على غنمة', 1800); await sleep(1700); await duel(T[0], T[1], 1); }

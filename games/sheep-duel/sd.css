@@ -63,7 +63,7 @@ body[data-view="lobby"] #lobby{display:flex}
 #turn,#bets,#board,#duel,#result{opacity:0;pointer-events:none;transition:opacity .3s,transform .45s cubic-bezier(.2,1.2,.4,1)}
 #turn{position:fixed;z-index:6;left:50%;top:calc(66px*var(--z));transform:translate(-50%,calc(-20px*var(--z)));display:flex;align-items:center;gap:calc(22px*var(--z));padding:calc(22px*var(--z)) calc(24px*var(--z)) calc(20px*var(--z));max-width:calc(100vw - 20px)}
 body.t-turn #turn{opacity:1;transform:translate(-50%,0)}
-.twho{display:flex;align-items:center;gap:calc(12px*var(--z));min-width:0}.twho .av{--s:calc(62px*var(--z))}.twho small{display:block;color:var(--ink2);font-size:calc(14px*var(--z))}.twho b{display:block;max-width:calc(230px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(26px*var(--z));line-height:1.25}
+.twho{display:flex;align-items:center;gap:calc(12px*var(--z));min-width:0}.twho .av{--s:calc(62px*var(--z))}.twho small{display:block;color:var(--ink2);font-size:calc(14px*var(--z))}.twho b .num{font-size:.85em;vertical-align:middle}.twho b{display:block;max-width:calc(230px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(26px*var(--z));line-height:1.25}
 .task{border-inline-start:2px solid #d9c196;padding-inline-start:calc(22px*var(--z))}.task:has(#tAsk:empty){display:none}.task b{display:block;font-size:calc(29px*var(--z));line-height:1.25;color:var(--a);text-wrap:balance}.task small{color:var(--ink2);font-size:calc(16px*var(--z))}
 .tbar{position:absolute;left:0;right:0;bottom:0;height:calc(7px*var(--z));background:#dcc59a}.tbar i{display:block;height:100%;background:var(--a);transform-origin:right;transform:scaleX(0)}.tbar.run i{animation:drain var(--ms) linear forwards}@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #bets{position:fixed;z-index:6;left:50%;bottom:calc(38px*var(--z));transform:translate(-50%,20px);display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12px*var(--z));width:min(calc(900px*var(--z)),calc(100vw - 24px))}
@@ -73,10 +73,10 @@ body.t-bet #bets{opacity:1;transform:translate(-50%,0)}
 /* لوحة الخصوم: كل الكروت بشاشة وحدة (المقاس من fitBoard) */
 #board{position:fixed;z-index:6;left:50%;bottom:calc(22px*var(--z));transform:translate(-50%,20px);display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:var(--gap,10px);width:var(--w,1000px)}
 body.t-rival #board{opacity:1;transform:translate(-50%,0)}
-.rv{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(var(--ch,90px)*.14);height:var(--ch,90px);padding:0 calc(var(--ch,90px)*.14);border-radius:calc(var(--ch,90px)*.2);background:var(--wool);box-shadow:0 4px 14px rgba(48,20,4,.4);min-width:0}
+.rv{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:calc(var(--ch,90px)*.14);height:var(--ch,90px);padding:0 calc(var(--ch,90px)*.14);border-radius:calc(var(--ch,90px)*.2);background:var(--wool);box-shadow:0 4px 14px rgba(48,20,4,.4);min-width:0}
 .rv .num{font-size:calc(var(--ch,90px)*.36);background:var(--ink);color:#ffe3a3}
-.rv div{min-width:0}.rv b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(var(--ch,90px)*.22);line-height:1.35}.rv .sh{font-size:calc(var(--ch,90px)*.2);color:var(--ink2)}
-.tight .rv{gap:calc(var(--ch)*.12);padding:0 calc(var(--ch)*.1)}.tight .rv .num{font-size:calc(var(--ch)*.4)}.tight .rv b{font-size:calc(var(--ch)*.29);line-height:1.3}.tight .rv .sh{font-size:calc(var(--ch)*.34);line-height:1.2;color:var(--ink);font-weight:700}
+.rv .av{--s:calc(var(--ch,90px)*.62);box-shadow:0 0 0 2px #fff}.rv div{min-width:0}.rv b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(var(--ch,90px)*.22);line-height:1.35}.rv .sh{font-size:calc(var(--ch,90px)*.2);color:var(--ink2)}
+.tight .rv{gap:calc(var(--ch)*.12);padding:0 calc(var(--ch)*.1)}.tight .rv .num{font-size:calc(var(--ch)*.4);padding:0 .2em}.tight .rv .av{--s:calc(var(--ch)*.7)}.tight .rv b{display:none}.tight .rv .sh{display:grid;justify-items:center;gap:0;font-size:calc(var(--ch)*.36);line-height:1.15;color:var(--ink);font-weight:700}
 .rv.no{opacity:.42;filter:grayscale(1)}
 
 /* المبارزة */

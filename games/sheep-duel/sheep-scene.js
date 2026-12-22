@@ -36,12 +36,17 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
 
     // ---------- اللاعبين
     const figs = new Map(); let order = [];
-    function label(p) {   // لوحة الرقم فوق الراس: الرقم كبير + عدد الأغنام
-        const c = document.createElement('canvas'); c.width = 256; c.height = 128; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(2.3, 1.15, 1); s.renderOrder = 5;
-        const draw = (num, n) => { const g = c.getContext('2d'); g.clearRect(0, 0, 256, 128); g.fillStyle = 'rgba(28,16,10,.86)'; g.beginPath(); g.roundRect(8, 18, 240, 92, 46); g.fill(); g.fillStyle = '#c4202b'; g.beginPath(); g.arc(196, 64, 46, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fbeed3'; g.stroke();
-            g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '700 54px "IBM Plex Sans Arabic",sans-serif'; g.fillText(num, 196, 68); g.fillStyle = '#fbeed3'; g.font = `700 ${n > 99 ? 32 : n > 9 ? 40 : 50}px "IBM Plex Sans Arabic",sans-serif`; g.fillText(n, 111, 68);
-            g.fillStyle = '#fbeed3'; for (const [x, y, q] of [[48, 60, 14], [60, 52, 12], [38, 66, 11], [60, 68, 13], [48, 70, 12]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } g.fillStyle = '#7a4526'; g.beginPath(); g.ellipse(32, 58, 9, 11, 0, 0, 7); g.fill(); g.fillRect(42, 78, 5, 13); g.fillRect(58, 78, 5, 13); t.needsUpdate = true; };
-        draw(p.num, p.sheep); return { s, draw, t };
+    function label(p) {   // فوق الراس: صورة اللاعب، وتحتها رقمه الكبير + عدد أغنامه
+        const c = document.createElement('canvas'); c.width = 256; c.height = 232; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.renderOrder = 5;
+        let pic = null, num = p.num, n = p.sheep; const Y = 178, D = Y - 64;
+        const paint = () => { const g = c.getContext('2d'); g.clearRect(0, 0, 256, 232);
+            if (pic) { const k = Math.min(pic.width, pic.height); g.save(); g.beginPath(); g.arc(128, 72, 64, 0, 7); g.clip(); g.fillStyle = '#e8c48f'; g.fillRect(0, 0, 256, 232); g.drawImage(pic, (pic.width - k) / 2, (pic.height - k) / 2, k, k, 64, 8, 128, 128); g.restore(); g.lineWidth = 7; g.strokeStyle = '#fbeed3'; g.beginPath(); g.arc(128, 72, 66, 0, 7); g.stroke(); }
+            g.fillStyle = 'rgba(28,16,10,.92)'; g.beginPath(); g.roundRect(8, 18 + D, 240, 88, 44); g.fill(); g.fillStyle = '#c4202b'; g.beginPath(); g.arc(196, Y - 2, 46, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fbeed3'; g.stroke();
+            g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `700 ${num > 99 ? 42 : 54}px "IBM Plex Sans Arabic",sans-serif`; g.fillText(num, 196, Y + 2); g.fillStyle = '#fbeed3'; g.font = `700 ${n > 99 ? 32 : n > 9 ? 40 : 50}px "IBM Plex Sans Arabic",sans-serif`; g.fillText(n, 111, Y + 2);
+            g.fillStyle = '#fbeed3'; for (const [x, y, q] of [[48, 60, 14], [60, 52, 12], [38, 66, 11], [60, 68, 13], [48, 70, 12]]) { g.beginPath(); g.arc(x, y + D, q, 0, 7); g.fill(); } g.fillStyle = '#7a4526'; g.beginPath(); g.ellipse(32, 58 + D, 9, 11, 0, 0, 7); g.fill(); g.fillRect(42, 78 + D, 5, 13); g.fillRect(58, 78 + D, 5, 13); t.needsUpdate = true; };
+        const L = { s, t, draw(a, b) { num = a; n = b; paint(); }, size(q) { s.scale.set(2.3 * q, 2.084 * q, 1); s.position.y = 2.9 + 1.0 * q; },
+            face(src, alt) { if (!src) return alt && L.face(alt()); const im = new Image(); if (!src.startsWith('data:')) im.crossOrigin = 'anonymous'; im.onload = () => { pic = im; paint(); }; im.onerror = () => { if (alt) L.face(alt()); }; im.src = src; } };   // صورة حسابه، ولو ما فتحت: وجه شخصيته
+        paint(); L.size(1); return L;
     }
     // نسخة مدموجة من الشخصية (أمر رسم واحد بدل ~40) للجمهور لما يكون العدد كبير؛ القطع اللي لها صورة (العيون) تبقى لحالها
     function bakeRig(rig) {
@@ -59,8 +64,8 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function addFig(p) {
         const n = hash(p.id) % 9973, make = lite => { const q = makeVrmRig(p.character === 'boy' ? MODELS.boy : MODELS.girl, { n, look: p.look || null, lite }); q.play(0); q.update(.3); q.sync(); return q; }, rig = make(LOW), g = new T.Group(); g.add(rig.root); sc.add(g);
         rig.root.traverse(o => { if (o.isMesh && !LOW) o.castShadow = true; });
-        const L = label(p); L.s.position.y = 3.45; g.add(L.s);
-        const f = { id: p.id, g, rig, make, L, num: p.num, sheep: p.sheep, bk: null, active: false, ph: Math.random() * 6, hop: 0, to: null, gone: 0 }; figs.set(p.id, f); return f;
+        const L = label(p); g.add(L.s);
+        const f = { id: p.id, g, rig, make, L, num: p.num, sheep: p.sheep, bk: null, active: false, ph: Math.random() * 6, hop: 0, to: null, gone: 0 }; figs.set(p.id, f); L.face(p.avatar, () => portrait(p.id)); return f;
     }
     function dropFig(id) { const f = figs.get(id); if (!f) return; f.rig.dispose(); if (f.bk) { f.bk.userData.baked.geometry.dispose(); f.bk.userData.baked.material.dispose(); f.far.dispose(); } f.L.t.dispose(); f.L.s.material.dispose(); sc.remove(f.g); figs.delete(id); }
     const crowded = () => order.length > (LOW ? 6 : 14);
@@ -73,7 +78,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function layout(snap) {
         fScale = order.length > 50 ? .44 : order.length > 24 ? .56 : order.length > 14 ? .68 : .82;
         const many = order.length > 20; fm.geometry = many ? GEO.lo : GEO.hi || GEO.lo;   // عدد كبير: قطيع أخف، والجمهور بدون ظل
-        order.forEach((id, i) => { const f = figs.get(id), s = slot(i, order.length); f.home = s; if (!f.busy) { f.g.position.set(s.x, 0, s.z); f.g.rotation.y = s.ry; } const q = order.length > 50 ? .62 : 1; f.L.s.scale.set(2.3 * q, 1.15 * q, 1); f.L.s.position.y = 2.9 + .55 * q; detail(f); if (f.bk) f.bk.userData.baked.castShadow = !LOW && !many; herd(id, snap); });
+        order.forEach((id, i) => { const f = figs.get(id), s = slot(i, order.length); f.home = s; if (!f.busy) { f.g.position.set(s.x, 0, s.z); f.g.rotation.y = s.ry; } const q = order.length > 50 ? .62 : 1; f.L.size(q); detail(f); if (f.bk) f.bk.userData.baked.castShadow = !LOW && !many; herd(id, snap); });
     }
     /** يرتّب أغنام لاعب قدامه، والزايد وراه. */
     function herd(id, snap) {
@@ -108,21 +113,23 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function go(fn, sec, { cut: c = false, k = 5 } = {}) { if (shot && shot.res) { const q = shot.res; shot.res = null; q(); } return new Promise(res => { shot = { fn, sec: sec || 0, res: sec ? res : null }; shotT = 0; cut = c; rate = k; if (!sec) res(); }); }
     let side = 0;   // باللوبي: الساحة تنزاح يسار عشان لوحة الدخول يمين
     const wide = t => { const a = Math.sin(t * .09) * .3; CS.p.set(Math.sin(a) * 26 + side, tall() ? 19 : 10.8, Math.cos(a) * (tall() ? 38 : 24.5)); CS.l.set(side, .8, tall() ? 0 : -3.5); CS.f = tall() ? 58 : 46; CS.roll = 0; };
-    function lobby() { TS = 1; dizzyOn = null; beam.visible = false; release(); side = tall() ? 0 : 7.5; placeRams(3.4); go(wide, 0, { k: 1.6 }); }
-    function board() { side = 0; beam.visible = false; go(wide, 0, { k: 2.2 }); }
+    function lobby() { solo(); TS = 1; dizzyOn = null; beam.visible = false; release(); side = tall() ? 0 : 7.5; placeRams(3.4); go(wide, 0, { k: 1.6 }); }
+    /** باللقطة القريبة والعدد كبير: صاحب الدور لحاله، عشان ما تغطيه الصفوف. solo() ترجّع الكل. */
+    function solo(id) { const on = id != null && order.length > 26; for (const f of figs.values()) f.g.visible = !on || f.id === id; }
+    function board() { solo(); side = 0; beam.visible = false; go(wide, 0, { k: 2.2 }); }
 
     // ---------- القرعة: نور يتنقّل بين اللاعبين ويوقف على صاحب الدور
     async function draw(ids, id) {
-        glow(.24);
+        solo(); glow(.24);
         side = 0;
         rams.a.g.visible = rams.b.g.visible = false; go(t => { wide(t); CS.p.multiplyScalar(.9); }, 0, { k: 3 }); const n = Math.min(12, 6 + ids.length), seq = []; let last = null;
         for (let i = 0; i < n - 1; i++) { const L = ids.filter(x => x !== last && (i < n - 2 || x !== id)); last = L.length ? L[Math.floor(Math.random() * L.length)] : id; seq.push(last); } seq.push(id);
         for (let i = 0; i < n; i++) { const f = figs.get(seq[i]); if (!f) continue; beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z); f.hop = 1; emit('hop', i / n, seq[i]); await wait(.05 + Math.pow(i / n, 3) * .26); }
         await focus(id);
     }
-    /** لقطة قريبة على لاعب وأغنامه. */
-    async function focus(id) { const f = figs.get(id); if (!f) return; glow(.07); setActive([id]); f.rig.play(3); f.rig.mood('smile'); beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z);
-        const d = V(-f.home.x, 0, -f.home.z).normalize(), s = V(d.z, 0, -d.x); await go(t => { const D = (tall() ? 11 : 8) - Math.min(1, t / 8) * .8; CS.p.copy(f.g.position).addScaledVector(d, D).addScaledVector(s, 1.1 + Math.sin(t * .3) * .3); CS.p.y = 2.9; CS.l.copy(f.g.position).addScaledVector(d, 1.2); CS.l.y = tall() ? 1 : 1.15; CS.f = tall() ? 52 : 42; CS.roll = 0; }, .45, { k: 7 }); }
+    /** لقطة قريبة على لاعب وأغنامه، وصورته ورقمه فوق راسه باينين تحت لوحة السؤال. */
+    async function focus(id) { const f = figs.get(id); if (!f) return; solo(id); glow(.07); setActive([id]); f.rig.play(3); f.rig.mood('smile'); beam.visible = true; beam.position.set(f.g.position.x, 0, f.g.position.z);
+        const d = V(-f.home.x, 0, -f.home.z).normalize(), s = V(d.z, 0, -d.x); await go(t => { const D = (tall() ? 11.5 : 10.2) - Math.min(1, t / 8) * .8; CS.p.copy(f.g.position).addScaledVector(d, D).addScaledVector(s, 1.1 + Math.sin(t * .3) * .3); CS.p.y = 3.3; CS.l.copy(f.g.position).addScaledVector(d, 1.2); CS.l.y = tall() ? 2.7 : 2.95; CS.f = tall() ? 52 : 42; CS.roll = 0; }, .45, { k: 7 }); }
     function setActive(ids) { for (const f of figs.values()) { const on = ids.includes(f.id); if (f.active !== on) { f.active = on; if (!on) { f.rig.play(0); f.rig.mood('smile'); } } detail(f); } }
     let timers = []; const wait = s => new Promise(f => timers.push({ t: s, f }));   // انتظار بوقت المشهد الحقيقي
 
@@ -131,7 +138,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function release() { if (!D) return; for (const id of [D.a, D.b]) { const f = figs.get(id); if (!f) continue; f.busy = false; f.to = f.look = null; f.g.position.set(f.home.x, 0, f.home.z); f.g.rotation.y = f.home.ry; } flock.forEach(s => s.pot = false); D = null; setActive([]); order.forEach(id => herd(id)); }
     function betSpot(i, n, side) { const cols = Math.max(2, Math.ceil(Math.sqrt(n * 1.6))), c = i % cols, row = Math.floor(i / cols), g = 1.15 * Math.max(.7, fScale); return V(side * (.75 + c * g), 0, -6.6 - row * g); }
     async function duelIntro(a, b, bet) {
-        beam.visible = false; release(); D = { a, b, bet }; setActive([a, b]); placeRams(10.2);
+        solo(); beam.visible = false; release(); D = { a, b, bet }; setActive([a, b]); placeRams(10.2);
         for (const [id, k] of [[a, 1], [b, -1]]) { const f = figs.get(id); f.busy = true; f.g.position.set(k * 7.2, 0, -4.2); f.to = V(k * 5, 0, -4.2); f.g.rotation.y = -k * Math.PI / 2; f.look = -k * .3; f.rig.play(1); f.rig.mood('focus');
             const pot = Math.min(bet, POT), L = flock.filter(s => s.owner === id); while (L.length < pot && flock.length < FLOCK_MAX) L.push(newSheep(id, f.g.position));
             L.slice(0, pot).forEach((s, i) => { s.pot = true; s.p.set(k * (8 + (i % 5) * .9), 0, -6.6 - Math.floor(i / 5) * .9); s.to.copy(betSpot(i, pot, k)); s.face = null; }); herd(id); }
@@ -178,7 +185,7 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     }
     /** نهاية المبارزة: كل واحد يرجع مكانه، واللي خلصت أغنامه يختفي. */
     function endDuel(list) { dizzyOn = null; release(); rams.a.g.visible = rams.b.g.visible = false; setPlayers(list, true); board(); cut = true; }
-    function champion(id) { release(); rams.a.g.visible = rams.b.g.visible = false; const f = figs.get(id); if (!f) return; setActive([id]); f.busy = true; f.g.position.set(0, 0, 0); f.g.rotation.y = 0; f.rig.play('win'); f.rig.mood('laugh'); f.L.s.visible = false;
+    function champion(id) { solo(); release(); rams.a.g.visible = rams.b.g.visible = false; const f = figs.get(id); if (!f) return; setActive([id]); f.busy = true; f.g.position.set(0, 0, 0); f.g.rotation.y = 0; f.rig.play('win'); f.rig.mood('laugh'); f.L.s.visible = false;
         const L = flock.filter(s => s.owner === id); L.forEach((s, i) => { const ring = Math.floor((Math.sqrt(1 + i / 2.4) - 1) * 1.55), a = i * 2.39996, q = 2.7 + ring * .55 + (i % 3) * .3; s.to.set(Math.cos(a) * q, 0, Math.sin(a) * q - .3); s.face = null; });
         go(t => { const a = Math.sin(t * .25) * .7; CS.p.set(Math.sin(a) * 11.5, 3.3, Math.cos(a) * (tall() ? 14 : 11.5)); CS.l.set(0, tall() ? .8 : .1, 0); CS.f = tall() ? 56 : 44; CS.roll = 0; }, 0, { cut: true, k: 4 }); }
     function clearChampion() { for (const f of figs.values()) { f.busy = false; f.L.s.visible = true; } setActive([]); }
