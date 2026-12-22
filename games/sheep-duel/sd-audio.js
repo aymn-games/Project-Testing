@@ -1,7 +1,9 @@
 // «نطحة» — الأصوات: تسجيلات حقيقية من مكتبة Mixkit المجانية (رخصة Mixkit Sound Effects Free License) — sounds/*.mp3
 // مقصوصة وموزونة المستوى. الجو (قطيع بالسوق) حلقة خفيفة ورا المباراة.
-const K = 'sheep-duel:volume', FILES = ['bleat1', 'bleat2', 'bleat3', 'snort', 'gallop', 'walk', 'fall', 'drum', 'tap', 'pop', 'bell', 'swoosh', 'gain', 'lose', 'cheer', 'crowd', 'fanfare', 'impact', 'blow', 'market'];
-let vol = .4, last = .4, ac = null, master = null, enabled = true, amb = null, held = false;
+// music.mp3: عزف عود بمقام حجاز، تأليف أصلي مولّد بالكود (مو تسجيل لأحد)، فما عليه حقوق بالبث. حلقة بصوت منخفض جداً (MUSIC).
+const MUSIC = .08;
+const K = 'sheep-duel:volume', FILES = ['bleat1', 'bleat2', 'bleat3', 'snort', 'gallop', 'walk', 'fall', 'drum', 'tap', 'pop', 'bell', 'swoosh', 'gain', 'lose', 'cheer', 'crowd', 'fanfare', 'impact', 'blow', 'market', 'music'];
+let vol = .4, last = .4, ac = null, master = null, enabled = true, amb = null, mus = null, held = false;
 try { const x = parseFloat(localStorage.getItem(K)); if (isFinite(x)) vol = Math.max(0, Math.min(1, x)); } catch (e) { } if (vol > 0) last = vol;
 
 const raw = {}, buf = {};
@@ -9,14 +11,14 @@ function preload() { for (const n of FILES) raw[n] = raw[n] || fetch('sounds/' +
 function ctx() {
     if (!enabled || held) return null; if (ac) return ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
     master = ac.createDynamicsCompressor(); master.threshold.value = -10; master.ratio.value = 6; master.attack.value = .002; const g = ac.createGain(); g.gain.value = vol; master.connect(g); g.connect(ac.destination); master.vol = g;
-    preload(); for (const n of FILES) raw[n].then(a => a && ac.decodeAudioData(a, b => { buf[n] = b; if (n === 'market') ambience(); }, () => { })); return ac;
+    preload(); for (const n of FILES) raw[n].then(a => a && ac.decodeAudioData(a, b => { buf[n] = b; if (n === 'market' || n === 'music') ambience(); }, () => { })); return ac;
 }
 /** يشغّل ملف: v المستوى · rate السرعة والطبقة · pan يمين/يسار · at تأخير بالثواني */
 function hit(n, { v = 1, rate = 1, pan = 0, at = 0, loop = false } = {}) {
     const c = ctx(); if (!c || !buf[n] || c.state !== 'running') return null; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.playbackRate.value = rate; s.loop = loop; g.gain.value = v; s.connect(g);
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(master); } else g.connect(master); s.start(c.currentTime + at); return { s, g };
 }
-function ambience() { if (!amb && ac && ac.state === 'running') amb = hit('market', { v: .16, loop: true }); }
+function ambience() { if (!ac || ac.state !== 'running') return; amb = amb || hit('market', { v: .16, loop: true }); mus = mus || hit('music', { v: MUSIC, loop: true }); }
 const near = () => .96 + Math.random() * .08;   // فرق بسيط بالطبقة عشان ما يتكرر نفس الصوت بالضبط
 
 export const SFX = {
