@@ -495,13 +495,13 @@ function perRow() { const w = innerWidth, touch = matchMedia('(pointer: coarse)'
 function plainCard(p) {
     const ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
     const d = el('div', 'lob-plain', `<div class="lob-pill"><span class="lob-av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="lob-nm" dir="rtl">${esc(p.name)}</span></div><button type="button" class="lob-kick" aria-label="إقصاء ${esc(p.name)}" title="إقصاء">${KICK_SVG}</button>`);
-    d.dir = 'ltr'; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
+    d.dir = 'ltr'; d.dataset.a = d.dataset.b = 35; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
 }
 /** بطاقة بإطار اللاعب (AGP.playerCard) — نفس ER.frameCard: لوح الاسم بنص الصف، ولسان الإقصاء ملتصق بنهاية الإطار */
 function framedCard(p, cell) {
     const PC = window.AymanGamesPlatform && AymanGamesPlatform.playerCard; if (!PC) return plainCard(p);
     const w = Math.floor(cell.clientWidth) || CARD_W, H = rowH(w);
-    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = H + 'px'; box.style.visibility = 'hidden';
+    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = `var(--rowh, ${H}px)`; box.style.visibility = 'hidden';
     box.innerHTML = '<div>' + PC.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar, frame: p.frame }, { showFrame: true, fullFrame: true, basePath: '../../', size: Math.max(20, Math.floor((w - TAB_W) / RATIO)) }) + '</div>';
     const k = el('button', 'lob-kick', KICK_SVG); k.type = 'button'; k.title = 'إقصاء'; k.setAttribute('aria-label', 'إقصاء ' + p.name); k.onclick = () => kick(p.id); box.append(k); d.append(box);
     requestAnimationFrame(() => {
@@ -509,9 +509,9 @@ function framedCard(p, cell) {
         plates.forEach(pl => { const ph = pl.clientHeight; if (ph) { pl.style.fontSize = Math.max(9, Math.min(22, Math.round(ph * .65))) + 'px'; pl.style.lineHeight = '1.2'; } });
         try { PC.fitAllNames(box); } catch (e) { }
         const bb = box.getBoundingClientRect(), pl = plates[0];
-        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(); box.style.marginTop = Math.round(H / 2 - (rr.top - bb.top + rr.height / 2)) + 'px'; k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
+        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(), cy = Math.round(rr.top - bb.top + rr.height / 2); box.style.marginTop = `calc(var(--ra, ${H / 2}px) - ${cy}px)`; d.dataset.a = Math.round(Math.max(H / 2, cy - (c.top - bb.top))); d.dataset.b = Math.round(Math.max(H / 2, c.bottom - bb.top - cy)); k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
         else { k.style.left = Math.round(box.firstChild.getBoundingClientRect().right - bb.left) + 'px'; k.style.top = Math.round(H / 2 - TAB_H / 2) + 'px'; }
-        box.style.visibility = 'visible';
+        box.style.visibility = 'visible'; alignRows();
     });
     return d;
 }
@@ -524,6 +524,16 @@ function lobbyUI() {
     const have = new Map([...L.children].map(x => [x.dataset.id, x]));
     have.forEach((x, id) => { if (!lobby.some(p => p.id === id)) x.remove(); });
     lobby.forEach(p => { if (have.has(p.id)) return; const cell = el('div', 'lob-cell'); cell.dataset.id = p.id; L.append(cell); cell.append(p.frame ? framedCard(p, cell) : plainCard(p)); });
+    alignRows();
+}
+/** كل صف ياخذ ارتفاعه من أطول بطاقة فيه (data-a فوق خط الاسم، data-b تحته) — فالإطار الطويل ما يركب على
+ *  الصف اللي فوقه أو تحته، وخط الأسماء يبقى واحد. القيم متغيرات CSS على الخانة: --ra فوق الخط و--rowh ارتفاع الصف */
+function alignRows() {
+    const L = $('#lList'), cells = [...L.children].filter(c => c.firstChild && c.firstChild.dataset.a), n = perRow();
+    for (let i = 0; i < cells.length; i += n) {
+        const row = cells.slice(i, i + n), A = Math.max(...row.map(c => +c.firstChild.dataset.a)), B = Math.max(...row.map(c => +c.firstChild.dataset.b));
+        row.forEach(c => { c.style.setProperty('--ra', A + 'px'); c.style.setProperty('--rowh', A + B + 'px'); });
+    }
 }
 function relayoutLobby() { $('#lList').innerHTML = ''; lobbyUI(); }
 function toLobby() { document.documentElement.removeAttribute('data-agps-theme'); ui.phase('lobby'); relayoutLobby(); } // اللوبي درجته ثابتة دائماً

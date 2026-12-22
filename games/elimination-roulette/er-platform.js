@@ -81,6 +81,36 @@
     var TAB_W = 26, TAB_H = 46; // لسان الحذف (برا الإطار): عرضه وطوله
     // ارتفاع صف البطاقة باللوبي الكبير (يتبع العرض) — لوح الاسم بنصه دائماً
     function rowH(w) { return Math.max(64, Math.round(w * 0.29)); }
+    /**
+     * صفوف اللوبي الكبير: كل بطاقة تعلن كم تطلع فوق خط الاسم (data-er-a) وتحته (data-er-b)،
+     * وهنا ياخذ كل صف ارتفاعه من أطول بطاقة فيه — فالإطار الطويل (لهب، تاج...) ما يركب على
+     * الصف اللي فوقه أو تحته، وخط الأسماء يبقى واحد بالصف. القيم تنحط كمتغيرات CSS على
+     * الخانة (--ra فوق الخط، --rowh ارتفاع الصف) والبطاقات تقراها.
+     */
+    function alignLobbyRows(grid) {
+        if (!grid) return;
+        var cells = Array.prototype.filter.call(grid.children, function (c) { return c.querySelector('[data-er-a]'); });
+        var n = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+        for (var i = 0; i < cells.length; i += n) {
+            var row = cells.slice(i, i + n), A = 0, B = 0;
+            row.forEach(function (c) { var m = c.querySelector('[data-er-a]'); A = Math.max(A, +m.dataset.erA || 0); B = Math.max(B, +m.dataset.erB || 0); });
+            row.forEach(function (c) {
+                if (c.style.getPropertyValue('--ra') !== A + 'px') c.style.setProperty('--ra', A + 'px');
+                if (c.style.getPropertyValue('--rowh') !== (A + B) + 'px') c.style.setProperty('--rowh', (A + B) + 'px');
+            });
+        }
+    }
+    // يراقب شبكات اللوبي ([data-er-lobby-grid]) ويعيد ترتيب صفوفها مع أي إضافة/حذف/قياس/تغيير مقاس
+    var _alignQueued = false;
+    function queueAlign() {
+        if (_alignQueued) return; _alignQueued = true;
+        requestAnimationFrame(function () { _alignQueued = false; document.querySelectorAll('[data-er-lobby-grid]').forEach(alignLobbyRows); });
+    }
+    function watchLobbyRows() {
+        if (watchLobbyRows.on || !window.MutationObserver) return; watchLobbyRows.on = true;
+        new MutationObserver(queueAlign).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-er-a', 'data-er-b'] });
+        addEventListener('resize', queueAlign); queueAlign();
+    }
     var _FrameCard = null;
     // opts.autoHeight: ارتفاع البطاقة يتبع عرضها (اللوبي الكبير) بدل الارتفاع الثابت.
     function frameCard(player, onKick, opts) {
@@ -93,7 +123,8 @@
                 var xs = React.useState(null), xPos = xs[0], setXPos = xs[1];
                 // اللوبي الكبير: كل البطاقات بنفس الارتفاع، ولوح الاسم بكل إطار ينحط بنص هالارتفاع بالضبط —
                 // فما فيه إطار ينزل تحت أو يرتفع فوق؛ الزخارف بس تطلع برا الحدود.
-                var ms = React.useState(null), mTop = ms[0], setMTop = ms[1];
+                var ms = React.useState(null), mTop = ms[0], setMTop = ms[1]; // mTop هنا: بُعد خط الاسم عن أعلى البطاقة
+                var es = React.useState(null), ext = es[0], setExt = es[1]; // كم تطلع البطاقة فوق خط الاسم وتحته
                 React.useLayoutEffect(function () {
                     var node = ref.current;
                     if (!node) return;
@@ -121,8 +152,10 @@
                     AGP.playerCard.fitAllNames(ref.current);
                     if (outside && plates[0] && boxRef.current) {
                         var bb = boxRef.current.getBoundingClientRect(), rr = plates[0].getBoundingClientRect();
-                        var mt = Math.round(rowH(w) / 2 - (rr.top - bb.top + rr.height / 2));
-                        if (mt !== mTop) setMTop(mt);
+                        var cy = Math.round(rr.top - bb.top + rr.height / 2), cr = boxRef.current.firstChild.getBoundingClientRect();
+                        if (cy !== mTop) setMTop(cy);
+                        var half = rowH(w) / 2, ea = Math.round(Math.max(half, cy - (cr.top - bb.top))), eb = Math.round(Math.max(half, cr.bottom - bb.top - cy));
+                        if (!ext || ext.a !== ea || ext.b !== eb) setExt({ a: ea, b: eb });
                     }
                     if (props.onKick && plates[0] && boxRef.current) {
                         var b = boxRef.current.getBoundingClientRect(), r = plates[0].getBoundingClientRect();
@@ -163,9 +196,9 @@
                         transition: 'background .2s, border-color .2s, color .2s' }
                 }, tab ? svgOut : svgX) : null;
                 return h('div', {
-                    ref: ref,
-                    style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: props.autoHeight ? 'flex-start' : 'center', direction: 'ltr', overflow: 'visible' }
-                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, marginTop: props.autoHeight ? (mTop == null ? 0 : mTop) : 0, visibility: props.autoHeight && mTop == null ? 'hidden' : 'visible', paddingRight: props.autoHeight && props.onKick ? TAB_W + X_GAP : 0 } }, [
+                    ref: ref, 'data-er-a': props.autoHeight && ext ? ext.a : undefined, 'data-er-b': props.autoHeight && ext ? ext.b : undefined,
+                    style: { width: '100%', minWidth: 0, height: props.autoHeight ? 'var(--rowh, ' + H + 'px)' : H, display: 'flex', justifyContent: 'center', alignItems: props.autoHeight ? 'flex-start' : 'center', direction: 'ltr', overflow: 'visible' }
+                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, marginTop: props.autoHeight ? (mTop == null ? 0 : 'calc(var(--ra, ' + (H / 2) + 'px) - ' + mTop + 'px)') : 0, visibility: props.autoHeight && mTop == null ? 'hidden' : 'visible', paddingRight: props.autoHeight && props.onKick ? TAB_W + X_GAP : 0 } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick
                 ]));
@@ -381,6 +414,7 @@
         norm: norm,
         chatNumber: chatNumber,
         frameCard: frameCard,
+        watchLobbyRows: watchLobbyRows,
         elimCard: elimCard,
         hasElimCard: hasElimCard,
         winCard: winCard,
