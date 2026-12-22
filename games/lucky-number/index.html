@@ -89,8 +89,10 @@
 
 <!-- شاشة المباراة -->
 <div id="play">
+  <div class="bgx" aria-hidden="true"></div>
   <header class="ph">
     <h1>رقم الحظ</h1>
+    <img class="ph-logo" src="../../logo.png" alt="ألعاب أيمن">
     <div class="ph-end">
       <div class="clk"><b id="clock">00:00</b><small id="clockL"></small></div>
       <button type="button" class="pb" id="pause">إيقاف المباراة</button>
@@ -98,7 +100,7 @@
   </header>
   <div class="tb">
     <div class="tb-t"><span id="tbText"></span><b id="secs"></b><small id="secsL">ثانية</small></div>
-    <button type="button" class="pb" id="skip">تخطي الدور</button>
+    <button type="button" class="pb" id="skip">تخطي الدور <span aria-hidden="true">←</span></button>
     <i id="bar"></i>
   </div>
   <main class="bd">
@@ -109,9 +111,9 @@
     </section>
     <section class="mid">
       <div class="mcs">
-        <button type="button" class="mc" data-m="1" style="--i:0" aria-label="ماكينة 1"><span class="mc-no">1</span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
-        <button type="button" class="mc" data-m="2" style="--i:1" aria-label="ماكينة 2"><span class="mc-no">2</span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
-        <button type="button" class="mc" data-m="3" style="--i:2" aria-label="ماكينة 3"><span class="mc-no">3</span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
+        <button type="button" class="mc" data-m="1" style="--i:0" aria-label="ماكينة 1"><span class="mc-no"><b>1</b><small>ماكينة</small></span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
+        <button type="button" class="mc" data-m="2" style="--i:1" aria-label="ماكينة 2"><span class="mc-no"><b>2</b><small>ماكينة</small></span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
+        <button type="button" class="mc" data-m="3" style="--i:2" aria-label="ماكينة 3"><span class="mc-no"><b>3</b><small>ماكينة</small></span><span class="mc-win"><i class="rl"></i><i class="rl"></i><i class="rl"></i></span></button>
       </div>
       <div id="say" aria-live="polite"></div>
     </section>

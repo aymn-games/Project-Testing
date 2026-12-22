@@ -170,7 +170,7 @@
             var s = S.children[i], id = p ? p.id : ''; if (s.dataset.id === id) return; var first = s.dataset.id === undefined; s.dataset.id = id;
             s.className = 'st' + (p ? (first ? '' : ' in') : ' off');
             s.setAttribute('aria-label', p ? (i + 1) + ' ' + p.name : 'خانة فاضية');
-            s.innerHTML = p ? '<div class="st-c"><span class="st-no">' + (i + 1) + '</span><span class="st-tag"></span>' + avatar(p, 'st-av') + '<b class="st-nm" dir="auto">' + esc(p.name) + '</b></div>' : '<div class="st-c"><span class="st-no">' + (i + 1) + '</span></div>';
+            s.innerHTML = p ? '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="st-no">' + (i + 1) + '</span><span class="st-tag"></span>' + avatar(p, 'st-av') + '<b class="st-nm' + (Array.from(p.name).length > 8 ? ' lg-n' : '') + '" dir="auto">' + esc(p.name) + '</b></div>' : '<div class="st-c"><span class="st-no">' + (i + 1) + '</span></div>';
         });
     }
     function buildTeams() {
