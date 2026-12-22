@@ -18,10 +18,6 @@ A.deepStrictEqual(r.came, [{ seat: 2, player: 'a9' }, { seat: 5, player: 'a10' }
 A.strictEqual(g.teams[0].seats[6], null); A.strictEqual(E.remaining(g.teams[0]), 7);
 A.strictEqual(E.killBench(g, 0), null);
 
-// الإرجاع: للخانة الفاضية أول، وبعدها آخر الاحتياط
-A.deepStrictEqual(g.teams[0].out, ['a3', 'a6', 'a7']);
-A.deepStrictEqual(E.revive(g, 0, [0, 2]), [{ seat: 6, player: 'a3' }, { seat: -1, player: 'a7' }]);
-A.deepStrictEqual(g.teams[0].out, ['a6']); A.deepStrictEqual(g.teams[0].bench, ['a7']); A.strictEqual(E.remaining(g.teams[0]), 9);
 A.deepStrictEqual(E.parseNums('12', 14), [12]); A.deepStrictEqual(E.parseNums('3 11', 14), [3, 11]);
 
 { const b = E.create([L('a', 5), L('b', 2)], 2); A.strictEqual(E.killBench(b, 0, 1), 'a4'); A.deepStrictEqual(b.teams[0].bench, ['a3', 'a5']); A.ok(E.killBench(b, 0)); }
