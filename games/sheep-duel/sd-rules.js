@@ -1,7 +1,8 @@
 // «نطحة» — قواعد اللعبة (حسابات بس، بدون واجهة ولا مشهد).
-// كل لاعب يبدأ بـ5 أغنام. القرعة تختار لاعب ← يكتب كم غنمة يساوم ← يكتب رقم خصمه ← الاثنين يكتبون «نطح»
-// ← النطحة الأقوى تفوز وتاخذ الأغنام المساوَم عليها. اللي تخلص أغنامه يطلع.
-export const START_SHEEP = 5;
+// كل لاعب يبدأ بعدد أغنام من الإعدادات. القرعة تختار لاعب ← يكتب كم غنمة يساوم ← يكتب رقم خصمه ← الاثنين يكتبون «نطح»
+// ← النطحة الأقوى تفوز وتاخذ الأغنام المساوَم عليها.
+// اللي تخلص أغنامه يطلع، واللي ما يكتب بالشات خلال 20 ثانية يطلع (بكل طرق الانتهاء).
+export const ANSWER_SEC = 20;
 
 const pick = (a, rnd = Math.random) => a[Math.floor(rnd() * a.length)];
 export const alive = players => players.filter(p => p.sheep > 0);
@@ -19,7 +20,7 @@ export function pickTurn(players, lastId, rnd) {
     const A = alive(players), L = A.length > 2 ? A.filter(p => p.id !== lastId) : A;
     return pick(L, rnd);
 }
-/** اللي ما اختار بوقته: القرعة تختار عنه. */
+/** اختيار عشوائي (للاعبين التجريبيين). */
 export function autoBet(max, rnd = Math.random) { return 1 + Math.floor(rnd() * max); }
 export function autoRival(players, me, bet, rnd) { return pick(rivals(players, me, bet), rnd); }
 
@@ -28,7 +29,7 @@ export function rollPower(other, rnd = Math.random) { let v; do { v = 1 + Math.f
 
 /**
  * نتيجة المبارزة. a وb = قوة كل طرف أو null لو ما كتب «نطح».
- * واحد بس كتب ← يفوز. محد كتب ← الأغنام تتناطح لحالها (قوة عشوائية للاثنين).
+ * واحد بس كتب ← يفوز. محد كتب ← الأغنام تتناطح لحالها (تصير بس لو ما بقى غيرهم، عشان يطلع فائز).
  */
 export function resolve(a, b, rnd) {
     const lazy = a == null && b == null;
@@ -37,12 +38,16 @@ export function resolve(a, b, rnd) {
 }
 export function transfer(winner, loser, bet) { const n = Math.min(bet, loser.sheep); loser.sheep -= n; winner.sheep += n; return n; }
 
-/** نهاية المباراة: { done, winner } أو { done:false, tie:[المتعادلين] } لو خلص عدد النطحات والصدارة متعادلة. */
-export function finish(players, duels, limit) {
+/**
+ * نهاية المباراة: { done, winner } أو { done:false, tie:[المتعادلين] } لو خلص الوقت والصدارة متعادلة.
+ * end: 'target' أول من يجمع target · 'time' خلص الوقت (timeUp) وأكبر قطيع يفوز · 'last' آخر لاعب يبقى.
+ */
+export function finish(players, { end, target, timeUp }) {
     const A = alive(players);
     if (A.length <= 1) return { done: true, winner: A[0] || null };
-    if (!limit || duels < limit) return { done: false };
-    const top = Math.max(...A.map(p => p.sheep)), T = A.filter(p => p.sheep === top);
+    const top = Math.max(...A.map(p => p.sheep));
+    if (end === 'target' ? top < target : end !== 'time' || !timeUp) return { done: false };
+    const T = A.filter(p => p.sheep === top);
     return T.length === 1 ? { done: true, winner: T[0] } : { done: false, tie: T };
 }
 

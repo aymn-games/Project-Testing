@@ -5,18 +5,18 @@
 (function (root) {
     'use strict';
     var FIELDS = [
-        { key: 'keyword', type: 'text', section: 1, label: 'كلمة الدخول', placeholder: 'اكتب كلمة الدخول', default: 'دخول', desc: 'المشاهد يكتبها بالشات عشان يدخل، وياخذ رقم و5 أغنام.' },
-        { key: 'maxPlayers', type: 'number', section: 1, label: 'الحد الأقصى للاعبين', min: 2, max: 40, default: 40 },
-        { key: 'who', type: 'choice', section: 1, label: 'المسموح لهم', default: 'all', options: [['followers', 'المتابعون فقط'], ['all', 'الجميع']] },
-        { key: 'pickSec', type: 'choice', section: 2, label: 'وقت الاختيار', default: 25, options: [[15, '15 ث'], [25, '25 ث'], [40, '40 ث']], desc: 'لكتابة عدد الأغنام، ونفسه لكتابة رقم الخصم. اللي ما يختار تختار القرعة عنه.' },
-        { key: 'buttSec', type: 'choice', section: 2, label: 'وقت كتابة «نطح»', default: 15, options: [[10, '10 ث'], [15, '15 ث'], [20, '20 ث']], desc: 'اللي ما يكتب بالوقت يخسر النطحة.' },
-        { key: 'limit', type: 'choice', section: 2, label: 'نهاية المباراة (عدد النطحات)', default: 0, options: [[0, 'آخر واحد'], [10, '10'], [20, '20'], [30, '30']],
-          descs: { 0: 'تستمر لين لاعب واحد ياخذ كل الأغنام.', 10: 'بعد 10 نطحات يفوز صاحب أكثر أغنام.', 20: 'بعد 20 نطحة يفوز صاحب أكثر أغنام.', 30: 'بعد 30 نطحة يفوز صاحب أكثر أغنام.' } },
+        { key: 'startSheep', type: 'choice', section: 1, label: 'عدد الأغنام اللي يبدأ بها كل لاعب', default: 5, options: [[3, '3'], [5, '5'], [10, '10'], [15, '15'], [20, '20']], desc: 'المواجهة على غنمة وحدة أو أكثر، وما تتجاوز أغنام أقل اللاعبين في المواجهة.' },
+        { key: 'end', type: 'choice', section: 1, label: 'طريقة انتهاء اللعبة', default: 'target', options: [['target', 'أول من يجمع عدد من الأغنام'], ['time', 'انتهاء الوقت، وأكبر قطيع يفوز'], ['last', 'آخر لاعب يبقى معه قطيع']], desc: 'بكل الطرق يطلع اللي يفقد كل أغنامه، واللي ما يكتب بالشات خلال 20 ثانية.' },
+        { key: 'target', type: 'number', section: 1, label: 'عدد الأغنام المطلوب للفوز', min: 4, max: 500, default: 20, showIf: ['end', 'target'], desc: 'لازم يكون أكثر من العدد اللي يبدأ به اللاعب.' },
+        { key: 'minutes', type: 'choice', section: 1, label: 'مدة اللعبة', default: 10, options: [[5, '5 دقائق'], [10, '10 دقائق'], [15, '15 دقيقة'], [20, '20 دقيقة'], [30, '30 دقيقة']], showIf: ['end', 'time'], desc: 'إذا انتهى الوقت تكتمل المواجهة الجارية، ثم يفوز صاحب أكبر قطيع.' },
+        { key: 'keyword', type: 'text', section: 2, label: 'كلمة الدخول', placeholder: 'اكتب كلمة الدخول', default: 'دخول', desc: 'المشاهد يكتبها بالشات عشان يدخل وياخذ رقم.' },
+        { key: 'maxPlayers', type: 'number', section: 2, label: 'الحد الأقصى للاعبين', min: 2, max: 100, default: 100 },
+        { key: 'who', type: 'choice', section: 2, label: 'من يمكنه الانضمام؟', default: 'all', options: [['all', 'الجميع'], ['followers', 'المتابعون فقط']] },
         { key: 'quality', type: 'choice', section: 3, label: 'جودة الرسومات', default: 'mid', options: [['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة']],
           descs: { high: 'أوضح صورة وظلال ناعمة. للأجهزة القوية.', mid: 'مناسبة لأغلب الأجهزة.', low: 'للأجهزة الضعيفة: دقة أقل وبدون ظلال و30 إطار بالثانية.' } },
         { key: 'sound', type: 'toggle', section: 3, label: 'الأصوات', default: true, desc: 'ثغاء الأغنام والحوافر والنطحة والطبول.', options: [[false, 'متوقفة'], [true, 'مفعّلة']] }
     ];
-    var SECTIONS = [{ n: 1, title: 'الدخول' }, { n: 2, title: 'النطحات' }, { n: 3, title: 'العرض والصوت', full: true }];
+    var SECTIONS = [{ n: 1, title: 'الأغنام والفوز', full: true }, { n: 2, title: 'الدخول' }, { n: 3, title: 'العرض والصوت' }];
     var KEY = 'sheep-duel:settings';
 
     function defaults() { var o = {}; FIELDS.forEach(function (f) { o[f.key] = f.default; }); return o; }
@@ -28,6 +28,7 @@
             else if (f.type === 'text') out[f.key] = typeof x === 'string' && x.trim() ? x.trim().slice(0, 40) : d[f.key];
             else out[f.key] = f.options.some(function (o) { return o[0] === x; }) ? x : d[f.key];
         });
+        out.target = Math.max(out.target, out.startSheep + 1);   // ما ينفع يفوز أحد من البداية
         return out;
     }
     function load() { try { return sanitize(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return defaults(); } }

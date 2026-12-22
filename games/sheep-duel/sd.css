@@ -76,6 +76,7 @@ body.t-rival #board{opacity:1;transform:translate(-50%,0)}
 .rv{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(var(--ch,90px)*.14);height:var(--ch,90px);padding:0 calc(var(--ch,90px)*.14);border-radius:calc(var(--ch,90px)*.2);background:var(--wool);box-shadow:0 4px 14px rgba(48,20,4,.4);min-width:0}
 .rv .num{font-size:calc(var(--ch,90px)*.36);background:var(--ink);color:#ffe3a3}
 .rv div{min-width:0}.rv b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(var(--ch,90px)*.22);line-height:1.35}.rv .sh{font-size:calc(var(--ch,90px)*.2);color:var(--ink2)}
+.tight .rv{gap:calc(var(--ch)*.12);padding:0 calc(var(--ch)*.1)}.tight .rv .num{font-size:calc(var(--ch)*.4)}.tight .rv b{font-size:calc(var(--ch)*.29);line-height:1.3}.tight .rv .sh{font-size:calc(var(--ch)*.34);line-height:1.2;color:var(--ink);font-weight:700}
 .rv.no{opacity:.42;filter:grayscale(1)}
 
 /* المبارزة */
@@ -122,6 +123,7 @@ body.t-duel #demo,body.t-rival #demo{bottom:auto;top:calc(66px*var(--z))}body[da
 @media (max-aspect-ratio:1/1){
   #lobby{top:auto;height:62vh;right:50%;transform:translateX(50%)}
   .hbtn{padding:0 10px}.hvol b,#hVol #volDown,#hVol #volUp{display:none}
+  #stat{font-size:calc(11.5px*var(--z));padding:0 calc(8px*var(--z));white-space:nowrap}.hlogo{max-width:calc(56px*var(--z));object-fit:contain}
   #turn{flex-direction:column;gap:calc(10px*var(--z));width:calc(100vw - 20px)}.task{border:0;padding:0;text-align:center}
   #duel{grid-template-columns:1fr 1fr;gap:10px}#duel .mid{grid-column:1/-1;grid-row:1}
   .fighter{flex-wrap:wrap;justify-content:center;text-align:center;gap:6px;padding:10px}.fighter .av{--s:calc(48px*var(--z))}.fi{flex-basis:100%}.fi>b{justify-content:center;font-size:calc(17px*var(--z))}.st{font-size:calc(14px*var(--z))}.pow{font-size:calc(48px*var(--z))}

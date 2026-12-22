@@ -11,7 +11,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, easeOut = k => 1 - Math.pow(1 - k, 3), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const RAM = 1.28, START = 7.2, MEET = 2.02;   // حجم الكبش · وين يوقف قبل النطحة · بُعده عن النص وقت التلاحم
-const FLOCK_MAX = 220, R0 = 15.6;
+const FLOCK_MAX = 300, HERDS = 220, POT = 24, R0 = 15.6;   // المرسوم بالكثير: الكل · بالقطعان · رهان كل لاعب (العدد الحقيقي فوق راس اللاعب)
 
 export async function createScene(el, { quality = 'mid', emit = () => { } } = {}) {
     const LOW = quality === 'low', HIGH = quality === 'high';
@@ -49,8 +49,8 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
         rig.root.traverse(o => { if (!o.isMesh || !o.visible || !o.material.color) return; m.multiplyMatrices(inv, o.matrixWorld);
             if (o.material.map || o.material.transparent) { const q = new T.Mesh(o.geometry, o.material); q.matrixAutoUpdate = false; q.matrix.copy(m); G.add(q); return; }
             let g = o.geometry.clone(); if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; } g.applyMatrix4(m); const p = g.attributes.position.array, n = g.attributes.normal.array, c = o.material.color; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); C.push(c.r, c.g, c.b); } g.dispose(); });
-        // تخفيف: الرؤوس المتقاربة (4سم) من نفس اللون تنجمع، والمثلثات اللي تنطبق تنشال — من بعيد ما يبان
-        const cell = .04, seen = new Map(), at = i => { const k = Math.round(P[i] / cell) + ',' + Math.round(P[i + 1] / cell) + ',' + Math.round(P[i + 2] / cell) + ',' + C[i].toFixed(2) + C[i + 1].toFixed(2); let v = seen.get(k); if (v == null) seen.set(k, v = i); return v; }; let w = 0;
+        // تخفيف: الرؤوس المتقاربة (4سم، و7.5سم فوق 40 لاعب) من نفس اللون تنجمع، والمثلثات اللي تنطبق تنشال — من بعيد ما يبان
+        const cell = order.length > 40 ? .075 : .04, seen = new Map(), at = i => { const k = Math.round(P[i] / cell) + ',' + Math.round(P[i + 1] / cell) + ',' + Math.round(P[i + 2] / cell) + ',' + C[i].toFixed(2) + C[i + 1].toFixed(2); let v = seen.get(k); if (v == null) seen.set(k, v = i); return v; }; let w = 0;
         for (let i = 0; i < P.length; i += 9) { const v = [at(i), at(i + 3), at(i + 6)]; if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue; const q = []; for (const u of v) q.push(P[u], P[u + 1], P[u + 2]); for (let j = 0; j < 9; j++) { P[w + j] = q[j]; N[w + j] = N[i + j]; C[w + j] = C[i + j]; } w += 9; }
         P.length = N.length = C.length = w;
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
@@ -65,23 +65,24 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     function dropFig(id) { const f = figs.get(id); if (!f) return; f.rig.dispose(); if (f.bk) { f.bk.userData.baked.geometry.dispose(); f.bk.userData.baked.material.dispose(); f.far.dispose(); } f.L.t.dispose(); f.L.s.material.dispose(); sc.remove(f.g); figs.delete(id); }
     const crowded = () => order.length > (LOW ? 6 : 14);
     /** الشخصية الكاملة للي عليه الكاميرا، والمدموجة للباقين لو العدد كبير. */
-    function detail(f) { const full = f.active || !crowded(); if (!full && !f.bk) { f.far = f.make(true); f.bk = bakeRig(f.far); f.g.add(f.bk); } f.rig.root.visible = full; if (f.bk) f.bk.visible = !full; }
+    function detail(f) { const full = f.active || !crowded(); if (!full && !f.bk) { f.far = f.make(true); f.bk = bakeRig(f.far); f.g.add(f.bk); } if (full) f.g.add(f.rig.root); else f.g.remove(f.rig.root); f.rig.root.visible = full; if (f.bk) f.bk.visible = !full; }   // المخفية تنشال من المشهد عشان ما تنحسب كل إطار
 
     // أماكن اللاعبين: قوس حول الساحة مفتوح من جهة الكاميرا
-    function slot(i, n) { const span = Math.min(4.5, n * .34), st = span / Math.max(1, n), a = -Math.PI / 2 + (i + .5 - n / 2) * st, back = n > 26 && i % 2 ? 1.5 : 0; return { a, st, x: Math.cos(a) * (R0 + back), z: Math.sin(a) * (R0 + back), ry: Math.atan2(-Math.cos(a), -Math.sin(a)) }; }
+    const ranks = n => n > 78 ? 4 : n > 52 ? 3 : n > 26 ? 2 : 1;   // صفوف الجمهور
+    function slot(i, n) { const span = Math.min(4.5, n * .34), st = span / Math.max(1, n), a = -Math.PI / 2 + (i + .5 - n / 2) * st, back = i % ranks(n) * 1.55; return { a, st, x: Math.cos(a) * (R0 + back), z: Math.sin(a) * (R0 + back), ry: Math.atan2(-Math.cos(a), -Math.sin(a)) }; }
     function layout(snap) {
-        fScale = order.length > 24 ? .56 : order.length > 14 ? .68 : .82;
+        fScale = order.length > 50 ? .44 : order.length > 24 ? .56 : order.length > 14 ? .68 : .82;
         const many = order.length > 20; fm.geometry = many ? GEO.lo : GEO.hi || GEO.lo;   // عدد كبير: قطيع أخف، والجمهور بدون ظل
-        order.forEach((id, i) => { const f = figs.get(id), s = slot(i, order.length); f.home = s; if (!f.busy) { f.g.position.set(s.x, 0, s.z); f.g.rotation.y = s.ry; } detail(f); if (f.bk) f.bk.userData.baked.castShadow = !LOW && !many; herd(id, snap); });
+        order.forEach((id, i) => { const f = figs.get(id), s = slot(i, order.length); f.home = s; if (!f.busy) { f.g.position.set(s.x, 0, s.z); f.g.rotation.y = s.ry; } const q = order.length > 50 ? .62 : 1; f.L.s.scale.set(2.3 * q, 1.15 * q, 1); f.L.s.position.y = 2.9 + .55 * q; detail(f); if (f.bk) f.bk.userData.baked.castShadow = !LOW && !many; herd(id, snap); });
     }
     /** يرتّب أغنام لاعب قدامه، والزايد وراه. */
     function herd(id, snap) {
-        const f = figs.get(id); if (!f || !f.home) return; const L = flock.filter(s => s.owner === id && !s.pot), w = Math.max(1.5, Math.min(4.4, f.home.st * 13.8)), gap = 1.12 * fScale, cols = Math.max(1, Math.floor(w / gap)), rows = Math.max(1, Math.floor(1.75 / (gap * 1.05)));
-        L.forEach((s, i) => { const c = i % cols, row = Math.floor(i / cols), n = Math.min(cols, L.length - row * cols), rr = row < rows ? 13.05 + row * gap * 1.05 : R0 + (order.length > 26 ? 2.9 : 1.5) + (row - rows) * gap * 1.1, a = f.home.a + (c - (n - 1) / 2) * gap / rr; s.to.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); s.face = Math.atan2(-Math.cos(a), -Math.sin(a)) + ((s.ph * 7) % 1 - .5) * 1.5; if (snap) { s.p.copy(s.to); s.ry = s.face; } });
+        const f = figs.get(id); if (!f || !f.home) return; const L = flock.filter(s => s.owner === id && !s.pot), gap = 1.12 * fScale, w = Math.max(order.length > 50 ? gap : 1.5, Math.min(4.4, f.home.st * 13.8)), cols = Math.max(1, Math.floor(w / gap)), rows = Math.max(1, Math.floor(1.75 / (gap * 1.05)));
+        L.forEach((s, i) => { const c = i % cols, row = Math.floor(i / cols), n = Math.min(cols, L.length - row * cols), rr = row < rows ? 13.05 + row * gap * 1.05 : R0 + (ranks(order.length) - 1) * 1.45 + 1.5 + (row - rows) * gap * 1.1, a = f.home.a + (c - (n - 1) / 2) * gap / rr; s.to.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); s.face = Math.atan2(-Math.cos(a), -Math.sin(a)) + ((s.ph * 7) % 1 - .5) * 1.5; if (snap) { s.p.copy(s.to); s.ry = s.face; } });
     }
     function syncFlock(p, from) {   // عدد أغنام اللاعب بالمشهد = رصيده
-        let L = flock.filter(s => s.owner === p.id); while (L.length > p.sheep) { flock.splice(flock.indexOf(L.pop()), 1); }
-        const f = figs.get(p.id); while (L.length < p.sheep && flock.length < FLOCK_MAX) L.push(newSheep(p.id, from || V(f.home.x * 1.25, 0, f.home.z * 1.25)));
+        let L = flock.filter(s => s.owner === p.id); const want = Math.min(p.sheep, Math.max(1, Math.floor(HERDS / order.length))); while (L.length > want) { flock.splice(flock.indexOf(L.pop()), 1); }
+        const f = figs.get(p.id); while (L.length < want && flock.length < FLOCK_MAX) L.push(newSheep(p.id, from || V(f.home.x * 1.25, 0, f.home.z * 1.25)));
     }
     /** اللاعبين الحاليين بترتيبهم: [{ id, num, name, sheep, look, character }] */
     function setPlayers(list, snap) {
@@ -132,7 +133,8 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     async function duelIntro(a, b, bet) {
         beam.visible = false; release(); D = { a, b, bet }; setActive([a, b]); placeRams(11.2);
         for (const [id, k] of [[a, 1], [b, -1]]) { const f = figs.get(id); f.busy = true; f.g.position.set(k * 9, 0, -4.2); f.to = V(k * 5, 0, -4.2); f.g.rotation.y = -k * Math.PI / 2; f.look = -k * .3; f.rig.play(1); f.rig.mood('focus');
-            flock.filter(s => s.owner === id).slice(0, bet).forEach((s, i) => { s.pot = true; s.p.set(k * (11 + (i % 5) * .9), 0, -6.6 - Math.floor(i / 5) * .9); s.to.copy(betSpot(i, bet, k)); s.face = null; }); herd(id); }
+            const pot = Math.min(bet, POT), L = flock.filter(s => s.owner === id); while (L.length < pot && flock.length < FLOCK_MAX) L.push(newSheep(id, f.g.position));
+            L.slice(0, pot).forEach((s, i) => { s.pot = true; s.p.set(k * (11 + (i % 5) * .9), 0, -6.6 - Math.floor(i / 5) * .9); s.to.copy(betSpot(i, pot, k)); s.face = null; }); herd(id); }
         for (const m of [rams.a, rams.b]) { m.set('walk'); m.speed = 1.9; m.to = Math.sign(m.g.position.x) * START; }
         await go(t => { CS.p.set(Math.sin(t * .2) * 3, 5.2 - t * .5, tall() ? 29 : 16.5 - t * .6); CS.l.set(0, 1.2, -2.6); CS.f = tall() ? 66 : 48; CS.roll = 0; }, 2.1, { cut: true });
         for (const s of ['a', 'b']) { const m = rams[s], k = s === 'a' ? 1 : -1; m.g.position.x = k * START; m.to = null; m.set('paw'); emit('bleat', k * .5, s);
@@ -185,10 +187,10 @@ export async function createScene(el, { quality = 'mid', emit = () => { } } = {}
     // ---------- صورة الشخصية للبطاقات
     const PC = new T.PerspectiveCamera(22, 1, .1, 50), pics = new Map(), studio = new T.Scene(); studio.background = new T.Color('#e8c48f'); studio.add(new T.HemisphereLight('#fff4e0', '#8a5a34', 1.6)); { const k = new T.DirectionalLight('#fff', 2); k.position.set(2, 3, 5); studio.add(k); }
     function portrait(id) {
-        if (pics.has(id)) return pics.get(id); const f = figs.get(id); if (!f) return null; const R = f.rig.root, vis = R.visible, sz = new T.Vector2(); r.getSize(sz); const pr = r.getPixelRatio(), S = 192;
+        if (pics.has(id)) return pics.get(id); const f = figs.get(id); if (!f) return null; const R = f.rig.root, vis = R.visible, home = R.parent, sz = new T.Vector2(); r.getSize(sz); const pr = r.getPixelRatio(), S = 192;
         try { R.visible = true; studio.add(R); R.updateMatrixWorld(true); const h = V(); (f.rig.bones.Head || R).getWorldPosition(h); PC.position.set(h.x, h.y + .35, h.z + 5.2); PC.lookAt(h.x, h.y + .32, h.z); r.setViewport(0, 0, S / pr, S / pr); r.setScissor(0, 0, S / pr, S / pr); r.setScissorTest(true); r.render(studio, PC);
             const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - S, S, S, 0, 0, S, S); const u = c.toDataURL('image/jpeg', .85); pics.set(id, u); return u; } catch (e) { return null; }
-        finally { r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y); f.g.add(R); R.visible = vis; }
+        finally { r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y); if (home) home.add(R); else studio.remove(R); R.visible = vis; }
     }
     const _q = V(); function headScreen(id) { const f = figs.get(id); if (!f) return null; _q.copy(f.g.position); _q.y = 3.0; _q.project(cam); if (_q.z > 1) return null; const b = r.domElement.getBoundingClientRect(); return { x: (_q.x + 1) / 2 * b.width + b.left, y: (1 - _q.y) / 2 * b.height + b.top }; }
 
