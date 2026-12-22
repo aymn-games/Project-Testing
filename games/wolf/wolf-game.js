@@ -543,6 +543,12 @@ function bindUI() {
     // مستوى الصوت: زر السماعة يفتح شريط (0–100، الافتراضي 50 ويتحفظ)
     const vb = $('#mute'), vp = $('#volPop'), vi = $('#vol'), setVol = v => { CFG.vol = clamp(Math.round(+v), 0, 100); vi.value = CFG.vol; $('#volV').textContent = CFG.vol; A.volume(CFG.vol / 100); vb.setAttribute('aria-pressed', CFG.vol === 0 ? 'true' : 'false'); };
     $('#pauseBtn').onclick = () => setPause(!A.paused); $('#pzGo').onclick = () => setPause(false);
+    // ملء الشاشة: يطلع الزر بس لو المتصفح يدعمه (آيفون سفاري ما يدعمه للصفحات)
+    const D = document, fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, fb = $('#fsBtn');
+    const fsUI = () => { const on = !!fsEl(); fb.setAttribute('aria-pressed', on); fb.title = on ? 'خروج من ملء الشاشة (F)' : 'ملء الشاشة (F)'; fb.setAttribute('aria-label', on ? 'خروج من ملء الشاشة' : 'ملء الشاشة'); };
+    const fsToggle = () => { const E = D.documentElement; try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const r = (E.requestFullscreen || E.webkitRequestFullscreen).call(E); if (r && r.catch) r.catch(() => { }); } } catch (e) { } };
+    fb.hidden = !(D.fullscreenEnabled || D.webkitFullscreenEnabled); fb.onclick = fsToggle; D.addEventListener('fullscreenchange', fsUI); D.addEventListener('webkitfullscreenchange', fsUI);
+    addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && $('#setScr').hidden && !/^(INPUT|TEXTAREA)$/.test(D.activeElement && D.activeElement.tagName)) fsToggle(); });
     $('#setBtn').onclick = () => openSets(true); $('#setGo').onclick = $('#setX').onclick = () => openSets(false);
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#setScr').hidden) { e.preventDefault(); openSets(false); } }, true);
     addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && $('#setScr').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) setPause(!A.paused); });
