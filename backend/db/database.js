@@ -1055,6 +1055,8 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «كوين هارت».
     { image_filename: 'frame-andromeda.webp', display_name_ar: 'كوين هارت (منح محدود)' },
+    // منح محدود، ضمن باكج «عزوز الزعيم» (مستقل عن إطار «عزوز» القديم).
+    { image_filename: 'frame-azooz-boss.png', display_name_ar: 'عزوز الزعيم (منح محدود)' },
     // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
     { image_filename: 'frame-hathat1.png', display_name_ar: 'حتحت1 (منح محدود)' }
 ].forEach(function (frame) {
@@ -1088,6 +1090,8 @@ migrateSingleCardTable('user_win_cards');
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
     { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
+    // إطار + بطاقة إقصاء متحركة (دخان) بصوت + بطاقة فوز.
+    { name: 'عزوز الزعيم', frameImage: 'frame-azooz-boss.png', cardKey: 'azooz-boss' },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
     { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
 ].forEach(function (bundle) {

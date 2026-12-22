@@ -378,6 +378,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             nameLeftPct: 43.28, nameTopPct: 38.88, nameWidthPct: 32.23, nameHeightPct: 33.72,
             printedName: true
         },
+        // إطار "عزوز الزعيم" — منح محدود، ضمن باكج «عزوز الزعيم». «عزوز» مطبوعة
+        // باللوح، فـprintedName يخفي اسم اللاعب فوقها مثل إطار "عزوز".
+        'frame-azooz-boss.png': {
+            canvasW: 1773, canvasH: 786, contentTop: 12, contentHeight: 762,
+            avatarLeftPct: 10.04, avatarTopPct: 29.27, avatarWidthPct: 21.38, avatarHeightPct: 46.33,
+            nameLeftPct: 41.17, nameTopPct: 31.23, nameWidthPct: 25.94, nameHeightPct: 24.93,
+            printedName: true,
+            overflowTop: true
+        },
         // إطار "الخفاش البرونزي" — منح محدود (خارج المتجر وعرض الإطارات).
         // مقاس بالبكسل على 2157×729: نافذة المحتوى = أعلى/أسفل بكسل غير شفاف
         // (20→711)، مربع الصورة = حدود الفتحة الدائرية الشفافة (392→846 ×
