@@ -1,0 +1,217 @@
+// «نطحة» — الأدوار والواجهة والشات والنقاط. القواعد بـ sd-rules.js، والمشهد بـ sheep-scene.js (عرض بس).
+// الدورة: قرعة على لاعب ← يكتب كم غنمة يساوم ← يكتب رقم خصمه ← الاثنين يكتبون «نطح» ← الأقوى ياخذ الأغنام.
+import { createScene } from './sheep-scene.js';
+import { SFX } from './sd-audio.js';
+import * as R from './sd-rules.js';
+
+const $ = s => document.querySelector(s), body = document.body;
+const sleep = ms => new Promise(r => setTimeout(r, ms)), rnd = (a, b) => a + Math.random() * (b - a);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const P = window.SDPlatform, AGP = window.AymanGamesPlatform || {};
+const BOTS = ['أبو فهد', 'سعود', 'نورة', 'ريم', 'خالد', 'مشاري', 'جود', 'تركي', 'لمى', 'فيصل', 'هيا', 'بندر', 'العنود', 'سلطان', 'مها', 'راكان'];
+const SHEEP = '<svg viewBox="0 0 34 26" aria-hidden="true"><path fill="#4a2a16" d="M11 17h3v8h-3zm11 0h3v8h-3z"/><path fill="#fff" stroke="#b99e70" stroke-width="1.4" d="M12 4a5 5 0 0 1 8-1 5 5 0 0 1 8 4 5 5 0 0 1 0 9 5 5 0 0 1-8 3 5 5 0 0 1-8-1 5 5 0 0 1-3-7 5 5 0 0 1 3-7z"/><ellipse cx="7" cy="9" rx="4.6" ry="5.6" fill="#7a4526"/></svg>';
+const sh = n => `<span class="sh">${SHEEP}${n}</span>`;
+
+const G = { phase: 'loading', players: [], settings: SDSettings.load(), scene: null, bots: false, turn: null, foe: null, bet: 0, wait: null, butt: null, duels: 0, lastId: null, startedAt: 0, champ: null, pts: null, ev: [], res: null };
+
+// ---------- الواجهة
+function show(...t) { body.className = body.className.split(' ').filter(c => c && !/^t-/.test(c)).concat(t.map(x => 't-' + x)).join(' '); }
+const cine = on => { body.dataset.cine = on ? 1 : ''; };
+function applyZoom() { const w = innerWidth, h = innerHeight; document.documentElement.style.setProperty('--z', Math.max(.62, Math.min(2.6, w < h ? Math.min(w / 430, h / 860) : Math.min(w / 1280, h / 720))).toFixed(3)); }
+applyZoom();
+function notice(t, ms = 2400) { const e = $('#notice'); e.textContent = t; e.classList.add('in'); clearTimeout(notice.t); notice.t = setTimeout(() => e.classList.remove('in'), ms); }
+function flash(o, ms) { $('#flash').animate([{ opacity: o }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }); }
+function av(p) { const alt = G.scene ? G.scene.portrait(p.id) || '' : '', src = p.avatar || alt; return src ? `<img class="av" src="${esc(src)}" alt="" referrerpolicy="no-referrer"${p.avatar && alt ? ` onerror="this.onerror=null;this.src='${alt}'"` : ''}>` : `<span class="av">${esc([...p.name][0] || '؟')}</span>`; }
+function bar(ms) { const b = $('.tbar'); b.classList.remove('run'); if (ms) { b.style.setProperty('--ms', ms + 'ms'); void b.offsetWidth; b.classList.add('run'); } }
+function log(t) { const d = new Date(); G.ev.unshift({ k: 'out', t, at: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); G.ev.length = Math.min(G.ev.length, 40); }
+function renderTop() {
+    const A = R.alive(G.players).sort((a, b) => b.sheep - a.sheep || a.num - b.num);
+    $('#topList').innerHTML = A.slice(0, 5).map(p => `<li><span class="num">${p.num}</span><span>${esc(p.name)}</span>${sh(p.sheep)}</li>`).join('');
+    $('#stat').hidden = G.phase === 'lobby' || G.phase === 'champ'; $('#stat').textContent = `باقي ${A.length} · ${G.settings.limit ? `النطحة ${Math.min(G.duels + 1, G.settings.limit)} من ${G.settings.limit}` : 'النطحة ' + (G.duels + 1)}`;
+}
+
+// ---------- اللوبي (بطاقات الإطار المشتركة لمن عنده إطار، مثل باقي الألعاب)
+const PC = () => AGP.playerCard, framed = p => !!(PC() && p.frame && p.frame.imageFilename);
+function renderLobby() {
+    const kick = p => `<button class="kick" type="button" data-kick="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>`, box = $('#roster');
+    box.innerHTML = G.players.length ? G.players.map(p => framed(p) ? `<div class="fwrap"><span class="num">${p.num}</span><div class="fw" data-f="${esc(p.id)}"></div>${kick(p)}</div>` : `<div class="pl"><span class="num">${p.num}</span>${av(p)}<span class="ln">${esc(p.name)}</span>${kick(p)}</div>`).join('') : '<div class="lempty">أول ما يكتبون كلمة الدخول تطلع أسماؤهم وأرقامهم هنا</div>';
+    box.querySelectorAll('.fw').forEach(e => { const p = G.players.find(x => x.id === e.dataset.f), w = e.clientWidth; if (p && w) e.innerHTML = PC().renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || G.scene.portrait(p.id) || null, frame: p.frame }, { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / 4.96)) }); }); if (PC() && PC().fitAllNames) PC().fitAllNames(box);
+    $('#kwWord').textContent = G.settings.keyword; $('#lobbyCount').textContent = G.players.length; $('#lobbyMax').textContent = G.settings.maxPlayers; $('#startBtn').disabled = $('#rulesGo').disabled = G.players.length < 2;
+}
+const sync = snap => G.scene.setPlayers(R.alive(G.players), snap);
+function renumber() { G.players.forEach((p, i) => { p.num = i + 1; }); }
+function addPlayer(p) {
+    if (G.phase !== 'lobby' || G.players.some(x => x.id === p.id)) return false;
+    if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.full) { addPlayer.full = true; notice('اكتمل عدد اللاعبين'); } return false; }
+    G.players.push({ bot: false, avatar: null, frame: null, winCard: null, look: null, character: null, ...p, num: G.players.length + 1, sheep: R.START_SHEEP });
+    try { if (p.winCard && AGP.winCard) AGP.winCard.preloadFor({ name: p.name, avatarUrl: p.avatar, winCard: p.winCard }); } catch (e) { }
+    sync(); renderLobby(); return true;
+}
+function addBot() { const used = new Set(G.players.map(p => p.name)), name = BOTS.find(n => !used.has(n)) || 'لاعب ' + (G.players.length + 1); addPlayer({ id: 'bot:' + name, name, bot: true }); }
+function kick(id) { if (G.phase !== 'lobby') return; G.players = G.players.filter(p => p.id !== id); addPlayer.full = false; renumber(); sync(); renderLobby(); }
+
+function openRules() {
+    if (G.phase !== 'lobby' || G.players.length < 2) return; SFX.unlock(); const L = G.settings.limit;
+    $('#rulesList').innerHTML = ['كل لاعب يبدأ بـ5 أغنام، وله رقم فوق راسه.', 'القرعة تختار لاعب: يكتب <b>كم غنمة</b> يساوم عليها، وبعدها <b>رقم</b> اللي يبي يتحداه.', 'الاثنين يكتبون <b>«نطح»</b>، والنطحة الأقوى تاخذ أغنام الرهان.', L ? `اللي تخلص أغنامه يطلع، وبعد ${L} نطحة يفوز صاحب أكثر أغنام.` : 'اللي تخلص أغنامه يطلع، وآخر واحد يبقى يفوز.'].map(t => `<li><span>${t}</span></li>`).join('');
+    $('#rules').classList.add('in');
+}
+
+// ---------- انتظار إجابة من الشات: { id صاحبها, test(نص) ← قيمة أو null } أو انتهاء الوقت ← null
+function ask(id, ms, test, bot) { return new Promise(res => {
+    const done = v => { if (G.wait !== w) return; G.wait = null; clearTimeout(t); clearTimeout(b); bar(0); res(v); }, w = G.wait = { id, test, done, until: performance.now() + ms, ms }, t = setTimeout(() => done(null), ms); let b = 0;
+    bar(ms); const p = G.players.find(x => x.id === id); if (G.bots && p && p.bot) b = setTimeout(() => done(bot()), G.fast ? 60 : rnd(1600, 3600));
+}); }
+function onChat(id, text) {
+    const w = G.wait; if (w && w.id === id) { const v = w.test(text); if (v != null) { SFX.ok(); w.done(v); } return; }
+    if (G.butt && R.isButt(text)) G.butt(id);
+}
+
+// ---------- المباراة
+async function startMatch() {
+    if (G.phase !== 'lobby' || G.players.length < 2) return; SFX.unlock(); $('#rules').classList.remove('in');
+    Object.assign(G, { phase: 'draw', duels: 0, lastId: null, startedAt: Date.now(), ev: [] }); body.dataset.view = 'match'; renderTop(); show('top');
+    try { for (;;) {
+        const f = R.finish(G.players, G.duels, G.settings.limit); if (f.done) return crown(f.winner);
+        await (f.tie ? decider(f.tie) : turn());
+    } } catch (e) { console.error(e); notice('صار خلل بالمباراة. اضغط «خروج» وافتح اللعبة من جديد', 9000); }
+}
+function setTurn(p, tag, askTxt, sub) { $('#tPic').innerHTML = av(p); $('#tName').textContent = p.name; $('#tTag').innerHTML = tag; $('#tAsk').textContent = askTxt || ''; $('#tSub').textContent = sub || ''; }
+async function turn() {
+    const me = R.pickTurn(G.players, G.lastId); G.phase = 'draw'; G.turn = me; G.foe = null; G.bet = 0; G.lastId = me.id; renderTop(); show('top');
+    await G.scene.draw(R.alive(G.players).map(p => p.id), me.id); SFX.pick();
+    // كم يساوم؟
+    G.phase = 'bet'; const max = R.maxBet(G.players, me), ms = G.settings.pickSec * 1000, tag = `رقم ${me.num} · عنده ${R.sheepTxt(me.sheep)}`;
+    setTurn(me, tag, 'اكتب كم غنمة تساوم عليها', max < me.sheep ? `أكثر شي ${max}، لأن أغنى خصم عنده ${max}` : max > 1 ? `من 1 إلى ${max}` : 'ما عنده إلا وحدة، اكتب 1');
+    $('#bets').innerHTML = max <= 8 ? Array.from({ length: max }, (_, i) => `<div class="bet">${i + 1}<small>${i ? i + 1 > 2 ? 'أغنام' : 'غنمتين' : 'غنمة'}</small></div>`).join('') : `<div class="bet range">1 - ${max}<small>اكتب أي رقم بينهم</small></div>`;
+    show('top', 'turn', 'bet');
+    let auto = false, bet = await ask(me.id, ms, t => { const n = R.readNumber(t); if (n == null) return null; if (n < 1 || n > max) { notice(`الرقم لازم يكون من 1 إلى ${max}`); return null; } return n; }, () => R.autoBet(max));
+    if (bet == null) { auto = true; bet = R.autoBet(max); } G.bet = bet;
+    if (auto) { notice(`${me.name} ما اختار، والقرعة ساومت عنه بـ${R.sheepTxt(bet)}`); await sleep(1500); }
+    // مين يتحدى؟
+    G.phase = 'rival'; const L = R.rivals(G.players, me, bet), ok = new Set(L.map(p => p.id)); let foe = L[0];
+    if (L.length > 1) {
+        G.scene.board(); setTurn(me, `يساوم على ${R.sheepTxt(bet)}`, 'اكتب رقم اللي تبي تتحداه', ok.size < R.alive(G.players).length - 1 ? 'الباهتين أغنامهم أقل من الرهان' : '');
+        $('#board').innerHTML = R.alive(G.players).filter(p => p !== me).map(p => `<div class="rv${ok.has(p.id) ? '' : ' no'}"><span class="num">${p.num}</span><div><b>${esc(p.name)}</b>${sh(p.sheep)}</div></div>`).join(''); fitBoard(); show('turn', 'rival');
+        foe = await ask(me.id, ms, t => { const n = R.readNumber(t); if (n == null) return null; const p = G.players.find(x => x.num === n); if (p && ok.has(p.id)) return p; notice(p === me ? 'ما تقدر تتحدى نفسك' : p && p.sheep > 0 ? `${p.name} عنده ${R.sheepTxt(p.sheep)} بس` : `ما فيه لاعب برقم ${n}`); return null; }, () => R.autoRival(G.players, me, bet));
+        if (!foe) { foe = R.autoRival(G.players, me, bet); notice(`${me.name} ما اختار، والقرعة اختارت له ${foe.name}`); await sleep(1500); }
+    }
+    await duel(me, foe, bet);
+}
+function fitBoard() { // كل الخصوم بشاشة وحدة وبأكبر مقاس يتسع
+    const n = $('#board').children.length, z = +getComputedStyle(document.documentElement).getPropertyValue('--z'), W = Math.min(innerWidth - 24, 1180 * z), H = innerHeight * (innerWidth < innerHeight ? .58 : .5), g = 10 * z; let best = null;
+    for (let c = innerWidth < innerHeight ? 2 : Math.min(3, n); c <= 8; c++) { const rows = Math.ceil(n / c), ch = Math.min((H - g * (rows - 1)) / rows, (W - g * (c - 1)) / c / 2.3, 96 * z); if (!best || ch >= best.ch) best = { c, ch }; if (c >= n) break; }
+    const s = $('#board').style; s.setProperty('--cols', best.c); s.setProperty('--ch', best.ch + 'px'); s.setProperty('--gap', g + 'px'); s.setProperty('--w', Math.min(W, best.c * best.ch * 3.1 + g * (best.c - 1)) + 'px');
+}
+/** خلص عدد النطحات والصدارة متعادلة: نطحة فاصلة بين اثنين من المتصدرين على غنمة. */
+async function decider(tie) { const T = tie.slice().sort(() => Math.random() - .5); G.phase = 'draw'; show('top'); G.scene.board(); notice('تعادل بالصدارة! نطحة فاصلة على غنمة', 2600); await sleep(2700); await duel(T[0], T[1], 1); }
+
+const card = (k, p) => { const e = $('#f' + k); e.className = 'fighter ' + k.toLowerCase(); e.innerHTML = `${av(p)}<div class="fi"><b><span class="num">${p.num}</span><span>${esc(p.name)}</span></b><span class="st">${R.sheepTxt(p.sheep)}</span><div class="meter"><i></i></div></div><span class="pow"></span>`; };
+const st = (k, t) => { $('#f' + k + ' .st').textContent = t; };
+async function duel(a, b, bet) {
+    G.phase = 'intro'; G.turn = a; G.foe = b; G.bet = bet; G.res = null; card('A', a); card('B', b);
+    $('#dBet').textContent = `الرهان ${R.sheepTxt(bet)} من كل واحد`; $('#dCall').textContent = 'المواجهة'; cine(true); show('duel');
+    await G.scene.duelIntro(a.id, b.id, bet); cine(false);
+    // الاثنين يكتبون «نطح»
+    G.phase = 'butt'; $('#dCall').textContent = 'اكتبوا «نطح»'; st('A', 'ننتظر نطحته'); st('B', 'ننتظر نطحته'); show('duel', 'butt');
+    const pow = await butts(a, b); G.phase = 'clash'; show('duel'); $('#dCall').textContent = 'نطح!';
+    const res = R.resolve(pow.a, pow.b), win = res.winner === 'a' ? a : b, lose = win === a ? b : a; G.res = { ...res, win, lose };
+    if (pow.a == null) st('A', res.lazy ? 'كبشه ينطح لحاله' : 'ما كتب «نطح»'); if (pow.b == null) st('B', res.lazy ? 'كبشه ينطح لحاله' : 'ما كتب «نطح»');
+    const push = 1.5 + (1 - Math.abs(res.a - res.b) / 100) * 1.1;   // كل ما تقاربت القوتين طال التلاحم
+    await sleep(250); await G.scene.clash(res.winner, push, sec => count(res, sec * 1000));
+    // الأغنام تروح للفايز
+    const n = R.transfer(win, lose, bet); G.duels++; G.scene.setSheep(win); G.scene.setSheep(lose); renderTop(); SFX.win(); G.phase = 'result'; log(`${win.name} نطح ${lose.name} وكسب ${R.sheepTxt(n)}`);
+    const out = lose.sheep <= 0;
+    $('#rPic').innerHTML = av(win); $('#rName').textContent = win.name; $('#rTxt').textContent = `كسب ${R.sheepTxt(n)} وصار عنده ${win.sheep}`;
+    $('#rSub').textContent = `قوة نطحته ${Math.max(res.a, res.b)} ضد ${Math.min(res.a, res.b)}` + (out ? `. ${lose.name} خلصت أغنامه وطلع` : `. باقي عند ${lose.name} ${R.sheepTxt(lose.sheep)}`);
+    show('result', 'top'); await G.scene.payout(win.id, lose.id); if (out) SFX.out(); await next(G.fast ? 60 : 5000);
+    show('top'); G.scene.endDuel(R.alive(G.players)); await sleep(500);
+}
+function next(ms) { return new Promise(res => { const b = $('#nextBtn'), go = () => { clearTimeout(t); b.onclick = null; res(); }, t = setTimeout(go, ms); b.onclick = go; }); }
+/** يجمع نطحات الاثنين. أول «نطح» لكل واحد هي اللي تنحسب، وقوتها تنكشف وقت التلاحم. */
+function butts(a, b) { return new Promise(res => {
+    const pow = { a: null, b: null }, ms = G.settings.buttSec * 1000, end = performance.now() + ms, T = []; G.buttEnd = end; let sec = -1;
+    const fin = () => { if (!G.butt) return; G.butt = null; clearInterval(iv); T.forEach(clearTimeout); setTimeout(() => res(pow), G.fast ? 20 : 700); };
+    G.butt = id => { const k = id === a.id ? 'a' : id === b.id ? 'b' : null; if (!k || pow[k] != null) return; pow[k] = R.rollPower(k === 'a' ? pow.b : pow.a); G.scene.snort(k); const K = k.toUpperCase(); $('#f' + K).classList.add('done'); st(K, 'نطح! كبشه جاهز'); if (pow.a != null && pow.b != null) fin(); };
+    const iv = setInterval(() => { const s = Math.max(0, Math.ceil((end - performance.now()) / 1000)); if (s !== sec) { sec = s; $('#dTime').textContent = s; SFX.tabl(s <= 5 ? .8 : .45); } if (performance.now() >= end) fin(); }, 100);
+    if (G.bots) for (const p of [a, b]) if (p.bot) T.push(setTimeout(() => G.butt && G.butt(p.id), G.fast ? 60 : rnd(1200, 4500)));
+}); }
+/** عدّاد القوة وقت التلاحم: الاثنين يصعدون سوا، والأضعف يوقف قبل. */
+function count(res, ms) { const t0 = performance.now(), A = $('#fA'), B = $('#fB'), max = Math.max(res.a, res.b); A.classList.add('count'); B.classList.add('count');
+    const f = () => { const k = Math.min(1, (performance.now() - t0) / (ms * .86)), v = Math.round(max * (1 - Math.pow(1 - k, 2))); for (const [e, x] of [[A, res.a], [B, res.b]]) { const n = Math.min(v, x); e.querySelector('.pow').textContent = n; e.querySelector('.meter i').style.transform = `scaleX(${n / 100})`; }
+        if (k < 1) return requestAnimationFrame(f); A.classList.add(res.a > res.b ? 'won' : 'lose'); B.classList.add(res.b > res.a ? 'won' : 'lose'); }; f(); }
+
+// ---------- الفوز + نقاط المنصة
+function renderChamp() {
+    const p = G.champ; if (!p) return; const W = AGP.winCard, own = { name: p.name, avatarUrl: p.avatar, winCard: p.winCard }, line = `المركز الأول من ${G.players.length} لاعب`, pts = G.pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof G.pts === 'number' ? `+${G.pts} نقطة` : '';
+    $('#champCard').innerHTML = W && p.winCard && W.canShow(own) ? `<div class="owc">${W.renderHtml(own, [pts || R.sheepTxt(p.sheep), line, 'نطحة'], { pop: false })}</div>` : `<div class="paper wcard">${av(p)}<div><b>${esc(p.name)}</b><p>جمع ${R.sheepTxt(p.sheep)}</p><small>${line}${pts ? ' · ' + pts : ''}</small></div></div>`;
+}
+function crown(p) {
+    G.phase = 'champ'; G.champ = p; G.pts = null; show(); cine(false); renderTop(); body.dataset.view = 'champ'; G.scene.champion(p.id); SFX.win(); SFX.cheer(); log(`${p.name} فاز بالمباراة`);
+    const real = G.players.filter(x => String(x.id).startsWith('tiktok:')), A = window.AGPAuth;
+    if (real.length && A && typeof A.reportMatchPoints === 'function') { G.pts = 'pending'; const set = v => { if (G.champ === p) { G.pts = v; renderChamp(); } };
+        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: Date.now() - G.startedAt }).then(r => { const u = String(p.id).slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(a => a.tiktokUsername === u) : null; set(w ? w.added : null); }, () => set(null)); } catch (e) { G.pts = null; } }
+    renderChamp(); setTimeout(() => { if (G.champ === p) $('#champ').classList.add('in'); }, G.fast ? 50 : 1800);
+}
+function toLobby(keep) {
+    if (G.phase !== 'champ') return; $('#champ').classList.remove('in'); G.champ = null; G.scene.clearChampion(); G.phase = 'lobby'; body.dataset.view = 'lobby'; show(); addPlayer.full = false; renderTop();
+    G.players = keep ? G.players : []; G.players.forEach(p => { p.sheep = R.START_SHEEP; }); renumber(); sync(true); G.scene.lobby(); if (!keep && P.demo) for (let i = 0; i < 8; i++) addBot(); renderLobby();
+}
+
+// ---------- الشات
+function hookStream() {
+    P.connect();
+    P.onComment(c => { const id = String(c.id), name = c.name || c.nickname || 'لاعب', t = R.norm(c.text);
+        if (G.phase !== 'lobby') return onChat(id, c.text);
+        if (t !== R.norm(G.settings.keyword) || (G.settings.who === 'followers' && !c.isFollower)) return;
+        if (addPlayer({ id, name, avatar: c.avatarUrl || null, frame: c.frame || null, winCard: c.winCard || null, look: c.characterLook || null, character: c.character || null }) && AGP.entrance) AGP.entrance.play(c, { rejoin: true }); });
+    P.onStatus(s => $('#live').classList.toggle('on', s === 'connected'));
+}
+
+// ---------- التشغيل
+(async function boot() {
+    try { G.scene = await createScene($('#stage'), { quality: G.settings.quality, emit(e, x, y) {
+        if (e === 'bleat') SFX.bleat(x, y === 'b'); else if (SFX[e]) SFX[e](x);
+        if (e === 'impact') flash(.9, 260); else if (e === 'blow') flash(.55, 200); else if (e === 'charge') cine(true); else if (e === 'cheer') cine(false);
+    } }); } catch (e) { console.error(e); }
+    $('#loading').classList.add('hide'); if (!G.scene) { $('#fallback').hidden = false; return; }
+    G.phase = 'lobby'; body.dataset.view = 'lobby'; G.bots = P.demo; SFX.enable(G.settings.sound); $('#hVol').hidden = !G.settings.sound;
+    if (P.demo) { $('#addBot').hidden = $('#demo').hidden = false; for (let i = 0; i < 8; i++) addBot(); } renderLobby();
+    $('#roster').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); };
+    $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#rules').onclick = e => { if (e.target.id === 'rules') $('#rules').classList.remove('in'); }; $('#addBot').onclick = addBot; $('#newBtn').onclick = () => toLobby(false); $('#againBtn').onclick = () => { toLobby(true); openRules(); }; $('#exitBtn').onclick = () => { location.href = P.libraryUrl; };
+    $('#botsTgl').onchange = e => { G.bots = e.target.checked; };
+    $('#demo').onsubmit = e => { e.preventDefault(); const i = $('#demoIn'), v = i.value.trim(); i.value = ''; if (!v) return; if (G.wait) onChat(G.wait.id, v); else if (G.butt && R.isButt(v)) { const id = $('#fA').classList.contains('done') ? G.foe.id : G.turn.id; onChat(id, v); } };
+    $('#hSet').href = P.settingsUrl + (P.demo ? '?demo=1' : ''); $('#hExit').href = P.libraryUrl;
+    $('#hSet').onclick = e => { if (inMatch() && !confirm('المباراة شغّالة. تطلع منها للإعدادات؟')) e.preventDefault(); };
+    const paint = () => { const v = SFX.volume; $('#volVal').textContent = Math.round(v * 100) + '%'; $('#hVol').classList.toggle('muted', !v); $('#volDown').disabled = v <= 0; $('#volUp').disabled = v >= 1; };
+    $('#volUp').onclick = () => { SFX.volume += .1; SFX.unlock(); paint(); SFX.tick(); }; $('#volDown').onclick = () => { SFX.volume -= .1; paint(); SFX.tick(); }; $('#volMute').onclick = () => { SFX.toggle(); SFX.unlock(); paint(); }; paint();
+    addEventListener('resize', () => { applyZoom(); if (G.phase === 'lobby') renderLobby(); if (G.phase === 'rival') fitBoard(); }); addEventListener('pointerdown', () => SFX.unlock(), { once: true });
+    window.__sheep = G; hookStream(); attachRemote();
+}());
+const inMatch = () => !['lobby', 'champ', 'loading'].includes(G.phase);
+
+// ---------- التحكم عن بعد (js/agp-remote-control.js)
+function attachRemote() {
+    const RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return; const PH = { draw: 'القرعة', bet: 'كم يساوم؟', rival: 'مين يتحدى؟', intro: 'المواجهة', butt: 'اكتبوا «نطح»', clash: 'النطحة', result: 'النتيجة', champ: 'الفائز' };
+    const showing = () => G.phase === 'result' && !!$('#nextBtn').onclick;
+    function board() {
+        if (G.phase === 'lobby' || G.phase === 'loading') return null; const c = G.champ, now = performance.now(), r = G.res, A = G.turn, B = G.foe, d = !c && A && B;
+        return { kind: 'duels', phaseName: 'النطحة ' + (G.duels + (G.phase === 'result' || c ? 0 : 1)) + ' · ' + (PH[G.phase] || ''), chip: c ? 'over' : 'live', strip: false,
+            timer: G.wait ? { left: Math.max(0, G.wait.until - now), total: G.wait.ms } : G.butt ? { left: Math.max(0, G.buttEnd - now), total: G.settings.buttSec * 1000 } : null,
+            players: G.players.map(p => ({ n: p.name, img: p.avatar || '', out: p.sheep <= 0, badge: p.sheep > 0 ? '🐑 ' + p.sheep : 'طلع' })), events: G.ev.slice(0, 30),
+            cover: c ? { icon: '🏆', title: c.name, sub: 'جمع ' + R.sheepTxt(c.sheep) } : G.phase === 'bet' ? { icon: '🐑', title: A.name, sub: 'يختار كم غنمة يساوم عليها' } : G.phase === 'rival' ? { icon: '🐏', title: A.name, sub: 'يختار خصمه على ' + R.sheepTxt(G.bet) } : null,
+            main: showing() ? { cmd: 'التالي', label: 'التالي', icon: 'play' } : c ? { cmd: 'اعادة', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null, exit: c ? null : 'انهاء',
+            data: { duels: d ? [{ sides: [[A, '#c4202b', 'a'], [B, '#1c6fb5', 'b']].map(([p, col, k]) => ({ n: p.name, c: col, out: G.phase === 'result' && r && r.lose === p, sub: G.phase === 'result' && r ? 'القوة ' + r[k] : R.sheepTxt(p.sheep) })), done: G.phase === 'result', w: G.phase === 'result' && r ? (r.win === A ? 0 : 1) : null }] : [], note: PH[G.phase] || '' } };
+    }
+    const cmd = (names, label, desc, when, run, x = {}) => ({ names, label, desc, when, run: a => when() ? run(a) : { ok: false, msg: 'مو وقته' }, ...x });
+    RC.attach({ game: 'sheep-duel', page: 'نطحة', connect: P.connect, board, status: () => G.phase === 'lobby' ? `باللوبي ${G.players.length} من ${G.settings.maxPlayers} · كلمة الدخول «${G.settings.keyword}»` : '', commands: [
+        cmd(['ابدأ', 'ابدا', 'ابدأ المباراة'], 'ابدأ المباراة', 'تبدأ القرعة بلاعبين اللوبي', () => G.phase === 'lobby', () => { if (G.players.length < 2) return { ok: false, msg: 'يبي لاعبين على الأقل' }; startMatch(); return 'بدأت المباراة'; }, { tone: 'primary', icon: '▶' }),
+        cmd(['طرد', 'اطرد', 'شيل'], 'طرد لاعب', 'يشيله من اللوبي', () => G.phase === 'lobby' && G.players.length > 0, a => { const q = RC.norm(a), p = G.players.find(x => RC.norm(x.name) === q) || G.players.find(x => RC.norm(x.name).indexOf(q) === 0); if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; kick(p.id); return 'انطرد ' + p.name; }, { args: '<اسم>', tone: 'danger', pick: () => G.players.map(p => p.name) }),
+        cmd(['التالي'], 'التالي', 'القرعة الجاية', showing, () => { $('#nextBtn').onclick(); return 'التالي'; }, { tone: 'primary' }),
+        cmd(['اعادة', 'إعادة'], 'إعادة بنفس اللاعبين', 'نفس اللاعبين من جديد', () => G.phase === 'champ', () => { toLobby(true); startMatch(); return 'إعادة بنفس اللاعبين'; }, { tone: 'primary' }),
+        cmd(['جديدة', 'مباراة جديدة'], 'مباراة جديدة', 'لوبي فاضي من جديد', () => G.phase === 'champ', () => { toLobby(false); return 'مباراة جديدة'; }),
+        cmd(['انهاء', 'خروج'], 'إنهاء المباراة', 'يطلع لمكتبة الألعاب', inMatch, () => { setTimeout(() => { location.href = P.libraryUrl; }, 600); return 'خروج من المباراة'; }, { tone: 'danger', confirm: 'تنهي المباراة وتطلع؟' })
+    ].concat(RC.fieldSettings(SDSettings, { skip: ['quality'], when: k => ['keyword', 'maxPlayers', 'who'].includes(k) ? G.phase === 'lobby' : true, get: k => G.settings[k], set(k, v) {
+        if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول'; if (k === 'maxPlayers' && v < G.players.length) return `فيه ${G.players.length} لاعب باللوبي`;
+        G.settings[k] = v; Object.assign(G.settings, SDSettings.save(G.settings)); if (k === 'sound') { SFX.enable(v); $('#hVol').hidden = !v; } if (G.phase === 'lobby') renderLobby(); renderTop();
+    } })) });
+}
