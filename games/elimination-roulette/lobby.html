@@ -158,7 +158,7 @@ const GAME = {
   gameUrl: 'game.html'
 };
 const SETTINGS = [];
-const CARD_W = 359; // عرض بطاقة اللاعب مع لسان الإقصاء — ثابت بكل الشاشات
+const CARD_W = 359; // أقصى عرض لبطاقة اللاعب مع لسان الإقصاء
 // إعدادات المباراة من شاشة الإعدادات (er2-settings) — بدونها نرجع للإعدادات
 const SETUP = ER.readJSON(ER.keys.setup, null);
 if(!SETUP||!SETUP.keyword) location.replace('index.html');
@@ -171,7 +171,8 @@ class Component extends DCLogic {
   state = { lobbyTab:0, roster:[[]], values:Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default])), live:true, connecting:false, narrow:innerWidth<820, phone:innerWidth<560, vw:innerWidth, logo:false, exitOpen:false, toast:null };
   reg = ER.createRegistry();
   // كم بطاقة بالصف: البطاقة ثابتة الحجم بكل الشاشات، والصف ياخذ اللي يكفي (لين 3)، وبالجوال تصير فوق بعض
-  perRow(){ const w=Math.min(this.state.vw,1560)-28-2*Math.min(30,Math.max(18,this.state.vw*0.024))-4, g=Math.min(40,Math.max(24,this.state.vw*0.026)); return Math.max(1,Math.min(3,Math.floor((w+g)/(CARD_W+g)))); }
+  // عدد البطاقات بالصف: كمبيوتر 4، آيباد (شاشة لمس) 3، والأصغر 2 ثم 1 — والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
+  perRow(){ const w=this.state.vw, touch=matchMedia('(pointer: coarse)').matches; return touch ? (w>=1000?3:w>=600?2:1) : (w>=1280?4:w>=900?3:w>=600?2:1); }
   componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,phone:innerWidth<560,vw:innerWidth}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     ER.connect(); this.unsub=ER.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
@@ -232,7 +233,7 @@ class Component extends DCLogic {
   renderVals(){ const S=this.state, o=(i,out)=>S.exitOpenOut?out:i;
     return {
       gameName:GAME.name, lobbyTeams:TEAMS.map((t,i)=>{ const pl=S.roster[i]||[], c=t.color, on=S.lobbyTab===i, anyFramed=pl.some(n=>this.reg.framed(n)); return {name:t.name,keyword:t.keyword,color:c,max:t.max,count:pl.length,empty:!pl.length,
-        cols:'repeat('+this.perRow()+', min('+CARD_W+'px, 100%))', rowH:'auto', gap:'clamp(30px,4vh,44px) clamp(24px,2.6vw,40px)',
+        cols:'repeat('+this.perRow()+', minmax(0, '+CARD_W+'px))', rowH:'auto', gap:'clamp(30px,4vh,44px) clamp(24px,2.6vw,40px)',
         pick:()=>this.setState({lobbyTab:i}), tabBg:on?'rgba(255,255,255,.07)':'transparent', tabBd:on?c+'66':'transparent', tabFg:on?'#f4f2f8':'#8a8596', tabSh:on?'0 6px 20px rgba(0,0,0,.3)':'none',
         bd:c+'40',bdStrong:c+'80',soft:c+'14',halo:c+'2e', halo2:c+'73', plateA:c+'3d', plateB:c+'14',avBg:`linear-gradient(135deg, ${c}, ${c}66)`,delay:(i*0.08).toFixed(2)+'s',
         players:pl.map(n=>{ const fr=this.reg.framed(n), av=this.reg.avatar(n), kick=()=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)}));

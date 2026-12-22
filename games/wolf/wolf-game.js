@@ -469,7 +469,7 @@ function buildFx() {
 }
 
 // ================================================================ اللوبي (نفس لوبي روليت الإقصاء)
-const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: حجم ثابت بكل الشاشات
+const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: CARD_W أقصى عرض لها
 const rowH = w => Math.max(64, Math.round(w * .29));
 const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
 /** شكل البروفايل يوصل مع كل تعليق: لو اللاعب غيّره وهو باللوبي أو باللعبة، يتحدّث.
@@ -491,7 +491,7 @@ function join(id, name, extra) {
 }
 function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
 let toastT = 0; function toast(t) { let e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 2200); }
-function perRow() { const vw = innerWidth, w = Math.min(vw, 1560) - 28 - 2 * Math.min(30, Math.max(18, vw * .024)) - 4, g = Math.min(40, Math.max(24, vw * .026)); return Math.max(1, Math.min(3, Math.floor((w + g) / (CARD_W + g)))); }
+function perRow() { const w = innerWidth, touch = matchMedia('(pointer: coarse)').matches; return touch ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1280 ? 4 : w >= 900 ? 3 : w >= 600 ? 2 : 1); } // كمبيوتر 4 بالصف، آيباد 3، والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
 function plainCard(p) {
     const ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
     const d = el('div', 'lob-plain', `<div class="lob-pill"><span class="lob-av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="lob-nm" dir="rtl">${esc(p.name)}</span></div><button type="button" class="lob-kick" aria-label="إقصاء ${esc(p.name)}" title="إقصاء">${KICK_SVG}</button>`);
@@ -519,7 +519,7 @@ function lobbyUI() {
     $('#lKey').textContent = CFG.keyword; $('#lMax').textContent = CFG.max; $('#lCount').textContent = lobby.length;
     $('.lob-card').classList.toggle('has', lobby.length > 0); const n = lobby.length;
     $('#start').style.opacity = n < 2 ? .4 : 1;
-    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, min(${CARD_W}px, 100%))`;
+    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, minmax(0, ${CARD_W}px))`;
     if ($('body').dataset.phase !== 'lobby') return;
     const have = new Map([...L.children].map(x => [x.dataset.id, x]));
     have.forEach((x, id) => { if (!lobby.some(p => p.id === id)) x.remove(); });
