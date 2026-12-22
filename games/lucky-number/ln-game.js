@@ -171,17 +171,31 @@
         $('.tm-left b', P).textContent = E.remaining(t); $('.tm-left small', P).textContent = 'باقي من ' + t.total;
         $('.tm-bn', P).textContent = t.bench.length; $('.tm-on', P).textContent = t.out.length;
         $('.tm-bench', P).innerHTML = t.bench.slice(0, 7).map(function (p) { return avatar(p, 'bn'); }).join('') + (t.bench.length > 7 ? '<em>+' + (t.bench.length - 7) + '</em>' : '');
+        var was = Array.from(S.children).map(function (s) { return [s.offsetLeft, s.offsetTop, s.offsetWidth, s.offsetHeight]; });
         t.seats.forEach(function (p, i) {
             var s = S.children[i], id = p ? p.id : ''; if (s.dataset.id === id) return; var first = s.dataset.id === undefined; s.dataset.id = id;
             s.className = 'st' + (p ? (first ? '' : ' in') : ' off');
             s.setAttribute('aria-label', p ? (i + 1) + ' ' + p.name : 'خانة فاضية');
-            s.innerHTML = p ? '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="st-no">' + (i + 1) + '</span><span class="st-tag"></span>' + avatar(p, 'st-av') + '<b class="st-nm' + (Array.from(p.name).length > 8 ? ' lg-n' : '') + '" dir="auto">' + esc(p.name) + '</b></div>' : '<div class="st-c"><span class="st-no">' + (i + 1) + '</span></div>';
+            s.innerHTML = p ? '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="st-no">' + (i + 1) + '</span><span class="st-tag"></span>' + avatar(p, 'st-av') + '<b class="st-nm' + (Array.from(p.name).length > 8 ? ' lg-n' : '') + '" dir="auto">' + esc(p.name) + '</b></div>' : '';
+        });
+        fitSeats(S, was);
+    }
+    /** الخانات الفاضية تختفي والباقين تكبر بطاقاتهم وتملأ اللوحة (الرقم ما يتغيّر)، بحركة من مكانها القديم */
+    function fitSeats(S, was) {
+        var on = Array.from(S.children).filter(function (s) { return !s.classList.contains('off'); }), m = on.length, cols = m > 3 ? 2 : 1;
+        S.style.setProperty('--cols', cols); S.style.setProperty('--rows', Math.max(1, Math.ceil(m / cols)));
+        on.forEach(function (s, i) { s.style.gridColumn = cols === 2 && m % 2 && i === m - 1 ? '1/-1' : ''; });
+        if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+        Array.from(S.children).forEach(function (s, i) {
+            var a = was[i], w = s.offsetWidth, h = s.offsetHeight; if (!a || !a[2] || !w || !h) return;
+            var x = a[0] - s.offsetLeft, y = a[1] - s.offsetTop; if (!x && !y && a[2] === w && a[3] === h) return;
+            s.animate([{ transformOrigin: '0 0', transform: 'translate(' + x + 'px,' + y + 'px) scale(' + a[2] / w + ',' + a[3] / h + ')' }, { transformOrigin: '0 0', transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.2,.85,.25,1)' });
         });
     }
     function buildTeams() {
         [0, 1].forEach(function (k) {
             var P = panel(k), n = g.teams[k].seats.length, S = $('.tm-seats', P); $('h2', P).textContent = teamName(k); S.innerHTML = '';
-            S.dataset.n = n; S.style.setProperty('--rows', Math.ceil(n / 2)); S.style.setProperty('--cols', n > 1 ? 2 : 1);
+            S.dataset.n = n;
             g.teams[k].seats.forEach(function (_, i) { S.append(el('div', 'st')); });
             teamUI(k);
         });
@@ -357,15 +371,15 @@
         return window.AGPAuth.reportMatchPoints({ players: players.map(function (p) { return { id: p.id, name: p.name }; }), winnerIds: rosters[w].filter(real).map(function (p) { return p.id; }), teamGame: true, durationMs: Date.now() - startedAt });
     }
     function finish(w, byTime) {
-        run++; onTick = null; onTickSpin = null; ask = null; var pr = report(w), t = g.teams[w], alive = {}; t.seats.concat(t.bench).forEach(function (p) { if (p) alive[p.id] = 1; });
+        run++; onTick = null; onTickSpin = null; ask = null; var pr = report(w), t = g.teams[w];
         setPhase('win'); SFX.cue('win'); $('#winscr').style.setProperty('--c', w ? 'var(--t2)' : 'var(--t1)');
         $('#wsTitle').textContent = 'فاز ' + teamName(w) + '!';
         $('#wsSub').textContent = (byTime ? 'خلص الوقت وباقي لهم أكثر · ' : 'طلّعوا كل ' + teamName(1 - w) + ' · ') + 'باقي منهم ' + E.remaining(t) + ' من ' + t.total;
-        var list = rosters[w].slice().sort(function (a, b) { return (alive[b.id] || 0) - (alive[a.id] || 0); }), WC = AGP.winCard, box = $('#wsCards'); box.innerHTML = '';
+        var list = t.seats.concat(t.bench).filter(Boolean) /* اللي باقين بس، والنقاط لكل الفريق */, WC = AGP.winCard, box = $('#wsCards'); box.innerHTML = ''; box.classList.toggle('few', list.length <= 4);
         function own(p) { return { name: p.name, avatarUrl: p.avatar, winCard: p.winCard }; }
         list.forEach(function (p, i) {
             var c; if (WC && WC.canShow(own(p))) { c = el('div', 'ws-own', WC.renderHtml(own(p), ['فوز ' + teamName(w), 'رقم الحظ'], { pop: false })); }
-            else c = el('div', 'ws-p' + (alive[p.id] ? '' : ' was'), avatar(p, 'ws-av') + '<b dir="auto">' + esc(p.name) + '</b><small>' + (alive[p.id] ? 'صمد للنهاية' : 'خرج أثناء المباراة') + '</small>');
+            else c = el('div', 'ws-p', avatar(p, 'ws-av') + '<b dir="auto">' + esc(p.name) + '</b><small>' + 'صمد للنهاية' + '</small>');
             c.dataset.id = p.id; c.style.animationDelay = Math.min(i * 0.05, 0.8) + 's'; box.append(c);
         });
         $('#winscr').hidden = false; $('#again').focus({ preventScroll: true });
