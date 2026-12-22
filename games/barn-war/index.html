@@ -291,7 +291,7 @@ const SETTINGS = [
   ]})),
   { title:'المباراة', full:true, rows:[
     { type:'choice', key:'teams', label:'عدد الفرق', hint:'من فريقين إلى 4 فرق. حظائر الفرق تحمل الحروف من A إلى D.', options:TEAM_COUNTS, default:0 },
-    { type:'choice', key:'dur',   label:'مدة الجولة', hint:'تخرج الدجاجة الذهبية في منتصف الوقت.', options:DURATIONS, default:0 },
+    { type:'choice', key:'dur',   label:'مدة الجولة', hint:'تخرج الدجاجة الذهبية في منتصف الوقت (ومع 4 فرق دجاجتين ذهبيتين).', options:DURATIONS, default:0 },
     { type:'choice', key:'raid',  label:'وقت السرقة', hint:'آخر وقت الجولة يُغلق فيه القن ولا يبقى إلا السرقة بين الحظائر.', options:RAIDS, default:0 },
     { type:'number', key:'max',   label:'الحد الأقصى للاعبين', hint:'يتوزّع بالتساوي على الفرق.', min:4, max:200, step:4, default:200 },
     { type:'choice', key:'who',   label:'من يمكنه الانضمام؟', options:['الجميع','المتابعون فقط'], default:0 }

@@ -44,6 +44,7 @@ if (!BS || !Array.isArray(BS.teams) || BS.teams.length < 2) {
 BS.minutes = Math.max(3, Math.min(5, +BS.minutes || 3));   // أقل من 3 دقائق ما تنحسب بالنقاط (إعدادات قديمة فيها دقيقتان)
 BS.raid = Math.max(30, Math.min(60, +BS.raid || 30));      // الإعدادات القديمة بدون الخيار = 30 ثانية
 CLOSE_MS = BS.raid * 1000;
+const GOLD_N = BS.teams.length >= 4 ? 2 : 1;                 // عدد الذهبيات بنص الوقت: بـ4 فرق ثنتين
 const giftIds = Object.assign({ shoe: 'ice-cream', double: 'rosa', cart: 'hat-and-mustache', gold: 'corgi' }, BS.giftIds || {});
 const roster = B.readJSON(B.keys.roster, null);
 const playersData = B.readJSON(B.keys.players, {}) || {};
@@ -373,9 +374,15 @@ function loop() {
     // الدجاجة الذهبية بنص الوقت
     const goldAt = G.startedAt + G.totalMs / 2;
     if (!G.goldenOut && !G.overtime && !G.closed && !G.goldWarn && goldAt - n <= 3000) {   // تنبيه قبلها بثلاث ثواني
-        G.goldWarn = true; banner('الدجاجة الذهبية قادمة', () => `تخرج بعد ${Math.max(1, Math.ceil((goldAt - Date.now()) / 1000))} ثانية · قيمتها ${GOLD_PTS} دجاجات`, 'gold', Math.max(800, goldAt - n));
+        G.goldWarn = true; banner(GOLD_N > 1 ? 'دجاجتين ذهبيتين قادمة' : 'الدجاجة الذهبية قادمة', () => `تخرج${GOLD_N > 1 ? ' اثنتين' : ''} بعد ${Math.max(1, Math.ceil((goldAt - Date.now()) / 1000))} ثانية · قيمتها ${GOLD_PTS} دجاجات`, 'gold', Math.max(800, goldAt - n));
     }
-    if (!G.goldenOut && !G.overtime && n >= goldAt) { G.goldenOut = true; if (!G.closed) { const num = spawn(true); SFX.gold(); if (num != null) banner('الدجاجة الذهبية · ' + num, `اكتب رقمها قبل الجميع · قيمتها ${GOLD_PTS}`, 'goldfill', 4500); } }
+    if (!G.goldenOut && !G.overtime && n >= goldAt) { G.goldenOut = true; if (!G.closed) {
+        // بـ4 فرق تطلع دجاجتين ذهبيتين مع بعض
+        const nums = []; for (let k = 0; k < GOLD_N; k++) { const num = spawn(true); if (num != null) nums.push(num); }
+        SFX.gold();
+        if (nums.length > 1) banner('دجاجتين ذهبيتين · ' + nums.join(' و '), `اكتبوا أرقامها قبل الجميع · كل وحدة بـ${GOLD_PTS}`, 'goldfill', 4500);
+        else if (nums.length) banner('الدجاجة الذهبية · ' + nums[0], `اكتب رقمها قبل الجميع · قيمتها ${GOLD_PTS}`, 'goldfill', 4500);
+    } }
     // وقت السرقة
     if (!G.closed && left <= CLOSE_MS) closeCoop();
     flushGold();
