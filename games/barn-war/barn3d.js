@@ -456,30 +456,34 @@ export function mountBarn(el, opts) {
         const Q = seatCfg(b), row = Math.floor(slot / Q.cols), col = slot % Q.cols, fr = rowFrame(b, row);
         const sx = (col - (Q.cols - 1) / 2) * Q.dx, c = Math.cos(fr.fa), s = Math.sin(fr.fa);
         const w = toWorld(b, fr.cx + sx * c, fr.cz - sx * s);
-        return { x: w.x, z: w.z, row, seat: row < Q.rows, ry: b.face + fr.fa };
+        return { x: w.x, z: w.z, row, lvl: fr.lvl, seat: row < Q.rows, ry: b.face + fr.fa };
     }
     // صف الدكة رقم row بإحداثيات الحظيرة: مركزه (cx,cz) واتجاهه fa (المقاعد تطالع الحظيرة)
     const SEAT = { step: .75 };
     // المسافات حسب اتجاه الدكة بالشاشة عشان أسماء اللاعبين ما تتراكب: الأسماء عريضة، فاللي جنب بعض
     // بالعرض بينهم 3.3 (و4.1 للحظاير اللي فوق لأنها أبعد عن الكاميرا)، واللي فوق بعض بالشاشة يكفيهم أقل. ورا الحظيرة (يمين/يسار الشاشة) الصفوف هي اللي جنب بعض
     function seatCfg(b) { return b.wait.front ? { cols: 5, dx: 4.1, dz: 2.1, rows: 3 } : b.wait.side ? (b.z < 0 ? { cols: 4, dx: 4.1, dz: 2.1, rows: 3 } : { cols: 5, dx: 3.3, dz: 2.1, rows: 3 }) : { cols: 6, dx: 2.2, dz: 3.4, rows: 2 }; }
+    // أبعد مسافة ورا الحظيرة داخل السور (مع مكان لمسند الدكة)
+    function backEdge(b) { let d = b.D / 2 + 3; while (d < 30) { const w = toWorld(b, 0, -(d + .2)); if (!inFence(w.x, w.z, -1.4)) break; d += .2; } return d; }
     function rowFrame(b, row) {
         const Q = seatCfg(b);
         // الحظيرة الفوق (3 فرق): الدكة جنبها تطالع الساحة، وصفوفها ترجع لورا
-        if (b.wait.front) return { cx: b.wait.side * (b.W / 2 + 1.7 + (Q.cols - 1) / 2 * Q.dx), cz: 2.4 - row * Q.dz, fa: 0 };
-        if (b.wait.side) return { cx: b.wait.side * (b.W / 2 + 1.8 + row * Q.dz), cz: b.D / 2 - .8 - (Q.cols - 1) / 2 * Q.dx, fa: -b.wait.side * Math.PI / 2 };
-        return { cx: 0, cz: -(b.D / 2 + 1.4 + row * Q.dz), fa: 0 };
+        if (b.wait.front) return { cx: b.wait.side * (b.W / 2 + 1.7 + (Q.cols - 1) / 2 * Q.dx), cz: 2.4 - row * Q.dz, fa: 0, lvl: row };
+        if (b.wait.side) return { cx: b.wait.side * (b.W / 2 + 1.8 + row * Q.dz), cz: b.D / 2 - .8 - (Q.cols - 1) / 2 * Q.dx, fa: -b.wait.side * Math.PI / 2, lvl: row };
+        // ورا الحظيرة: الدكة على حافة السور من ورا، وأول صف يتعبّى هو الصف اللي ورا (الأعلى)، والثاني قدامه
+        if (row >= Q.rows) return { cx: 0, cz: -(b.D / 2 + 1 + (row - Q.rows) * .9), fa: 0, lvl: 0 };   // الزايدين يوقفون بين الحظيرة والدكة
+        return { cx: 0, cz: -backEdge(b) + row * Q.dz, fa: 0, lvl: Q.rows - 1 - row };
     }
     // ارتفاع المقعد يتحسب من طول رجل الشخصية (أول لاعب)، والدكة تنبني صف صف لما يجيها لاعب
     let SEAT_H = 0;
     const benchRows = new Set();
     function ensureBench(team, row) {
         const b = barns[team], Q = seatCfg(b), key = team + ':' + row; if (row >= Q.rows || benchRows.has(key) || !SEAT_H) return; benchRows.add(key);
-        const fr = rowFrame(b, row), len = Q.cols * Q.dx + .5, y0 = row * SEAT.step;
+        const fr = rowFrame(b, row), len = Q.cols * Q.dx + .5, y0 = fr.lvl * SEAT.step;
         const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.face; scene.add(g);
         const rg = new T.Group(); rg.position.set(fr.cx, 0, fr.cz); rg.rotation.y = fr.fa; g.add(rg);
         const wood = S('#a86b3c'), dark = S('#7a4a2a'), tc = S(teams[team].color);
-        if (row) { const st = new T.Mesh(new T.BoxGeometry(len, y0, Q.dz), S('#d9b98c')); st.position.y = y0 / 2; rg.add(st); const ed = new T.Mesh(new T.BoxGeometry(len + .02, .08, .1), dark); ed.position.set(0, y0 - .04, Q.dz / 2); rg.add(ed); }
+        if (fr.lvl) { const st = new T.Mesh(new T.BoxGeometry(len, y0, Q.dz), S('#d9b98c')); st.position.y = y0 / 2; rg.add(st); const ed = new T.Mesh(new T.BoxGeometry(len + .02, .08, .1), dark); ed.position.set(0, y0 - .04, Q.dz / 2); rg.add(ed); }
         const plank = new T.Mesh(new T.BoxGeometry(len, .12, .62), wood); plank.position.set(0, y0 + SEAT_H - .06, -.12); rg.add(plank);
         const back = new T.Mesh(new T.BoxGeometry(len, .5, .1), wood); back.position.set(0, y0 + SEAT_H + .35, -.5); rg.add(back);
         const stripe = new T.Mesh(new T.BoxGeometry(len + .02, .12, .12), tc); stripe.position.set(0, y0 + SEAT_H + .52, -.5); rg.add(stripe);
@@ -709,7 +713,7 @@ export function mountBarn(el, opts) {
             const onSeat = a.home.seat && !a.path.length && !a.sitUntil && !a.cheer && !a.carry.children.length && Math.hypot(a.pos.x - a.home.x, a.pos.z - a.home.z) < .3;
             if (onSeat) {
                 if (!a.seated) { a.seated = true; a.pos.x = a.home.x; a.pos.z = a.home.z; r.root.rotation.y = a.home.ry; }
-                a.pos.y = a.home.row * SEAT.step; benchPose(r, (SEAT_H + .1) / a.hw);
+                a.pos.y = a.home.lvl * SEAT.step; benchPose(r, (SEAT_H + .1) / a.hw);
             } else if (a.seated) { a.seated = false; a.pos.y = 0; }
         });
         renderer.render(scene, camera);
