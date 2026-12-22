@@ -279,7 +279,7 @@ function chaseTick(dt) {
         C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
         const base = C.t < GRACE ? 0 : hard + Math.min(3, (C.t - GRACE) * .18) + (C.boostT > 0 ? BOOST_V : 0);
-        C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); // يوصل سرعته بنص ثانية تقريباً C.wolf += C.wv * dt;
+        C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); /* يوصل سرعته بنص ثانية تقريباً */ C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
             if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
             const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * 1.1); r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
