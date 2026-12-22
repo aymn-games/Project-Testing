@@ -64,7 +64,7 @@
             { k: 'turn', type: 'seg', l: 'وقت الدور (ثانية)', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] },
             { k: 'mins', type: 'seg', l: 'مدة المواجهة (دقيقة)', d: 'لو خلص الوقت يفوز الفريق اللي باقي له لاعبين أكثر', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] }] },
         { t: 'قواعد الحظ', full: true, rows: [
-            { k: 'target', type: 'seg', l: 'مين يطلع من الخصم؟', d: 'صاحب الدور يكتب رقم الخصم بالشات، أو تختار اللعبة عشوائي', opts: [['pick', 'صاحب الدور يختار'], ['random', 'عشوائي']] },
+            { k: 'target', type: 'seg', l: 'مين يطلع من الخصم؟', d: 'صاحب الدور يكتب رقم اللاعب أو الاحتياطي بالشات، أو تختار اللعبة عشوائي', opts: [['pick', 'صاحب الدور يختار'], ['random', 'عشوائي']] },
             { k: 'back', type: 'tog', l: 'إرجاع لاعب بدل الإقصاء', d: 'لما تطلع 7 يقدر صاحب الدور يرجّع لاعب طلع من فريقه بدل ما يقصي (مع «صاحب الدور يختار»)' },
             { k: 'luck', type: 'seg', l: 'كم مرة يطلع الرقم 7؟', d: 'احتماله بكل خانة: قليل 10%، متوسط 20%، كثير 30%', opts: [['low', 'قليل'], ['mid', 'متوسط'], ['high', 'كثير']] }] }
     ];
@@ -252,11 +252,11 @@
         var b = el('button', 'md ' + cls, '<span class="md-no">' + n + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ico + '</svg><b>' + title + '</b><span class="md-s">' + sub + '</span><span class="md-p">' + people.slice(0, 6).map(function (p) { return avatar(p, 'bn'); }).join('') + (people.length > 6 ? '<em>+' + (people.length - 6) + '</em>' : '') + '</span>');
         b.type = 'button'; b.dataset.n = n; b.onclick = function () { answer('mode', n); }; return b;
     }
-    function pkCols(n) { return n <= 4 ? n : n <= 8 ? 4 : n <= 15 ? 5 : n <= 24 ? 8 : 10; }
+    function pkCols(n) { return n <= 4 ? n : n <= 8 ? 4 : n <= 10 ? 5 : n <= 12 ? 6 : n <= 15 ? 5 : n <= 24 ? 8 : 10; }
     /** بطاقات بأرقام، ويختار صاحب الدور n منها. اللي ما اختاره بوقته يكمّله عشوائي. يرجع الأرقام */
     async function pkPick(kind, me, list, n, title, cls, id) {
         var need = n < list.length, ok = {}; list.forEach(function (x) { ok[x.n] = 1; });
-        await pkShow(title, need ? '<b dir="auto">' + esc(me.name) + '</b> ' + verb(me) + ' ' + (n === 1 ? 'رقم اللاعب' : n === 2 ? 'رقمين' : 'أرقام ' + countWord(n)) : 'الكل', cls, list.map(function (x) { return pkCard(kind, x.n, x.p); }), pkCols(list.length), id);
+        await pkShow(title, need ? '<b dir="auto">' + esc(me.name) + '</b> ' + verb(me) + ' ' + (n === 1 ? 'رقم اللاعب' : n === 2 ? 'رقمين' : 'أرقام ' + countWord(n)) : n > 1 ? 'الكل' : 'ما فيه غيره', cls, list.map(function (x) { return pkCard(kind, x.n, x.p); }), pkCols(list.length), id);
         var got = need ? await askTurn(kind, me, n, Math.max(12, n * 5), kind === 'back' ? 'صاحب الدور يختار مين يرجع' : 'صاحب الدور يختار مين يطلع', Math.max.apply(null, list.map(function (x) { return x.n; })), function (x) { return !!ok[x]; }, id) : [];
         $('#pk').classList.add('done');
         var rest = shuffle(list.map(function (x) { return x.n; }).filter(function (x) { return got.indexOf(x) < 0; })); while (got.length < n) got.push(rest.pop());
@@ -323,7 +323,13 @@
                 await sevens(k, foe, res.kills, me, id); if (id !== run) return;
             }
             if (res.bench && E.remaining(foeT)) {
-                var p = E.killBench(g, foe), dd = d[0] === d[1] && d[0] !== 7 ? d[0] : d[1]; SFX.cue('pair'); teamUI(foe);
+                var dd = d[0] === d[1] && d[0] !== 7 ? d[0] : d[1], B = foeT.bench, at; SFX.cue('pair');
+                if (B.length && CFG.target === 'pick') { // شاشة احتياط الخصم: يختار واحد منهم
+                    say('<b class="pair">' + dd + '' + dd + '</b><span>إقصاء احتياطي</span>', 'r big'); await wait(1.3, id);
+                    at = (await pkPick('seat', me, B.map(function (x, i) { return { n: i + 1, p: x }; }), 1, 'مين يطلع من احتياط ' + esc(teamName(foe)) + '؟', 'kill t' + foe, id))[0] - 1;
+                    await pkHide(id);
+                }
+                var p = E.killBench(g, foe, at); teamUI(foe);
                 say('<b class="pair">' + dd + '' + dd + '</b><span dir="auto">' + (p ? 'خرج من الاحتياط: ' + esc(p.name) : esc(teamName(foe)) + ' ما عندهم احتياط') + '</span>', 'r big'); await wait(2, id);
             }
             if (!res.kills && !res.bench) { SFX.cue('miss'); say('<b>ما ضبطت</b><span>الدور يروح للفريق الثاني</span>', 'r'); await wait(1.4, id); }

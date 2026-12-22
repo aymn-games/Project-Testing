@@ -24,6 +24,8 @@ A.deepStrictEqual(E.revive(g, 0, [0, 2]), [{ seat: 6, player: 'a3' }, { seat: -1
 A.deepStrictEqual(g.teams[0].out, ['a6']); A.deepStrictEqual(g.teams[0].bench, ['a7']); A.strictEqual(E.remaining(g.teams[0]), 9);
 A.deepStrictEqual(E.parseNums('12', 14), [12]); A.deepStrictEqual(E.parseNums('3 11', 14), [3, 11]);
 
+{ const b = E.create([L('a', 5), L('b', 2)], 2); A.strictEqual(E.killBench(b, 0, 1), 'a4'); A.deepStrictEqual(b.teams[0].bench, ['a3', 'a5']); A.ok(E.killBench(b, 0)); }
+
 // تبادل الدور وتخطي الخانات الفاضية
 g = E.create([L('a', 3), L('b', 3)], 8); const seen = [];
 E.killSeats(g, 1, [0]);
