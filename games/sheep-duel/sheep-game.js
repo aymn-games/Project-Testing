@@ -49,11 +49,22 @@ function renderLobby() {
 }
 const BLANK = { bot: false, avatar: null, frame: null, winCard: null, winVideo: null, look: null, character: null };
 const sync = snap => G.scene.setPlayers(R.alive(G.players), snap);
+/** لون شعر للي ما خصّص شخصيته: أقل لون مستخدم بين اللاعبين، فالألوان تتوزّع بالتساوي. */
+function hairFor(id) {
+    const n = window.MafiaLooks.HAIR_C.length, used = Array(n).fill(0); for (const p of G.players) if (!p.look) used[p.hairC]++;
+    const L = used.map((u, i) => i).filter(i => used[i] === Math.min(...used)); return L[[...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % L.length];
+}
+/** شكل البروفايل يوصل مع كل تعليق: لو اللاعب غيّره وهو داخل يتغيّر بالمشهد على طول. */
+function syncLook(id, look, character) {
+    const p = G.players.concat(G.queue).find(x => x.id === id); if (!p || JSON.stringify(p.look) === JSON.stringify(look || null)) return;
+    p.look = look || null; p.character = character || null; if (G.queue.includes(p)) return; const old = G.scene.portrait(id); G.scene.relook(p); const pic = G.scene.portrait(id);
+    if (old && pic) for (const im of document.querySelectorAll('img')) if (im.src === old) im.src = pic;   // صورته باللوبي وبلوحة السؤال والبطاقات
+}
 function renumber() { G.players.forEach((p, i) => { p.num = i + 1; }); }
 function addPlayer(p) {
     if (G.phase !== 'lobby' || G.players.some(x => x.id === p.id)) return false;
     if (G.players.length >= G.settings.maxPlayers) { if (!addPlayer.full) { addPlayer.full = true; toast('اكتمل العدد'); } return false; }
-    G.players.push({ ...BLANK, ...p, num: G.players.length + 1, sheep: G.settings.startSheep });
+    G.players.push({ ...BLANK, ...p, hairC: hairFor(p.id), num: G.players.length + 1, sheep: G.settings.startSheep });
     try { if (p.winCard && AGP.winCard) AGP.winCard.preloadFor({ name: p.name, avatarUrl: p.avatar, winCard: p.winCard }); } catch (e) { }
     sync(); renderLobby(); return true;
 }
@@ -70,7 +81,7 @@ function joinLate(p) {
     G.queue.push(p); notice(`${p.name} دخل، ويلعب من النطحة الجاية`); log(`${p.name} دخل المباراة`); return true;
 }
 function admit() {   // بين النطحات: المنتظرين ياخذون أرقامهم وأغنامهم
-    if (!G.queue.length) return; for (const p of G.queue.splice(0)) G.players.push({ ...BLANK, ...p, num: Math.max(0, ...G.players.map(x => x.num)) + 1, sheep: G.settings.startSheep }); sync(true); renderTop();
+    if (!G.queue.length) return; for (const p of G.queue.splice(0)) G.players.push({ ...BLANK, ...p, hairC: hairFor(p.id), num: Math.max(0, ...G.players.map(x => x.num)) + 1, sheep: G.settings.startSheep }); sync(true); renderTop();
 }
 
 function openRules() {
@@ -238,6 +249,7 @@ const vidOf = c => { let v = c.winVideo || c.winVideoUrl || null; if (v && typeo
 function hookStream() {
     P.connect();
     P.onComment(c => { const id = String(c.id), name = c.name || c.nickname || 'لاعب', t = R.norm(c.text);
+        if (c.characterLook !== undefined) syncLook(id, c.characterLook, c.character);
         const ok = t === R.norm(G.settings.keyword) && !(G.settings.who === 'followers' && !c.isFollower), lob = G.phase === 'lobby';
         if (!lob && !(ok && G.join && !G.players.some(p => p.id === id))) return onChat(id, c.text); if (!ok) return;
         if ((lob ? addPlayer : joinLate)({ id, name, avatar: c.avatarUrl || null, frame: c.frame || null, winCard: c.winCard || null, winVideo: vidOf(c), look: c.characterLook || null, character: c.character || null }) && AGP.entrance) AGP.entrance.play(c, { rejoin: true }); });

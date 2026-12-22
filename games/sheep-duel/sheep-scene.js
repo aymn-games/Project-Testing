@@ -2,7 +2,7 @@
 // اللاعبين بشخصيات بروفايلهم (js/agp-vrm-characters.js) واقفين حول الساحة وأغنامهم قدامهم.
 // المبارزة: صاحب الدور يمين (أ) وخصمه يسار (ب)، ورهانهم بالوسط ورا، والكبشين يتناطحون.
 import * as T from 'three';
-import { loadModels, makeVrmRig } from '../../js/agp-vrm-characters.js';
+import { loadModels, makeVrmRig, seededLook } from '../../js/agp-vrm-characters.js';
 import { loadClips } from '../birthday-party/rig3d.js';
 import { makeRam, flockGeo } from './sheep-models.js';
 import { buildWorld } from './sheep-world.js';
@@ -69,11 +69,17 @@ export async function createScene(el, { quality = 'auto', emit = () => { } } = {
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
         const b = new T.Mesh(g, bakedM); flat(b); G.add(b); G.userData.baked = b; return G;
     }
-    function addFig(p) {
-        const n = hash(p.id) % 9973, make = lite => { const q = makeVrmRig(p.character === 'boy' ? MODELS.boy : MODELS.girl, { n, look: p.look || null, lite }); q.play(0); q.update(.3); q.sync(); return q; }, rig = make(gfx.tier < 2), g = new T.Group(); g.add(rig.root); sc.add(g);
+    function addFig(p, old) {
+        // شكل البروفايل كما هو، واللي ما خصّص: شكل ثابت من اسمه بلون شعر متنوّع (p.hairC)
+        const M = p.character === 'boy' ? MODELS.boy : MODELS.girl, n = hash(p.id) % 9973, make = lite => { const q = makeVrmRig(M, { n, look: p.look || { ...seededLook('n' + n + M.kind), hairC: p.hairC || 0 }, lite }); q.play(0); q.update(.3); q.sync(); return q; }, rig = make(gfx.tier < 2), g = new T.Group(); g.add(rig.root); sc.add(g);
         rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        if (old) { old.rig.dispose(); g.remove(rig.root); old.g.add(rig.root); sc.remove(g); if (old.bk) { old.g.remove(old.bk); old.bk.userData.baked.geometry.dispose(); old.far.dispose(); } Object.assign(old, { rig, make, bk: null, far: null }); old.L.face(p.avatar, () => portrait(p.id)); return old; }
         const L = label(p); g.add(L.s);
         const f = { id: p.id, g, rig, make, L, num: p.num, sheep: p.sheep, bk: null, active: false, ph: Math.random() * 6, hop: 0, to: null, gone: 0 }; figs.set(p.id, f); L.face(p.avatar, () => portrait(p.id)); return f;
+    }
+    /** اللاعب غيّر شكله بالبروفايل وهو داخل: شخصيته تنبني من جديد بمكانها وبنفس حركتها. */
+    function relook(p) {
+        pics.delete(p.id); const o = figs.get(p.id); if (!o) return; const a = o.rig.anim, f = addFig(p, o); f.rig.play(a == null ? 0 : a); detail(f); if (f.bk) f.bk.userData.baked.castShadow = order.length <= 20;
     }
     function dropFig(id) { const f = figs.get(id); if (!f) return; f.rig.dispose(); if (f.bk) { f.bk.userData.baked.geometry.dispose(); f.far.dispose(); } f.L.t.dispose(); f.L.s.material.dispose(); sc.remove(f.g); figs.delete(id); }
     const crowded = () => order.length > Q().full;
@@ -264,5 +270,5 @@ export async function createScene(el, { quality = 'auto', emit = () => { } } = {
     }
     lobby(); raf = requestAnimationFrame(tick);
     document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } });
-    return { gfx, pause, hide, setPlayers, setSheep, lobby, board, draw, focus, duelIntro, standoff, snort, clash, payout, endDuel, champion, clearChampion, portrait, headScreen, wait, info: r.info };
+    return { gfx, pause, hide, setPlayers, relook, setSheep, lobby, board, draw, focus, duelIntro, standoff, snort, clash, payout, endDuel, champion, clearChampion, portrait, headScreen, wait, info: r.info };
 }
