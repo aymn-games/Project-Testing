@@ -135,7 +135,7 @@ export async function createStage(host, opt = {}) {
         } else if (k.mode === 'hide') { KID.hide(P0, k.t, k.i); applyPose(rig, P0, 1); }
         else if (k.mode === 'shock') { KID.shock(P0, k.t); applyPose(rig, P0, 1); }
         else if (k.mode === 'ready') { KID.ready(P0, k.t); applyPose(rig, P0, 1); }
-        else if (k.mode === 'run') { k.ph += dt * (4 + k.speed * 2.9); KID.run(P0, k.ph, k.fear); applyPose(rig, P0, 1); }
+        else if (k.mode === 'run') { k.ph += dt * 6.283 * (1.15 + .25 * k.speed); KID.run(P0, k.ph, k.fear, clamp((k.speed - 1) / 5.5)); applyPose(rig, P0, 1); } /* الخطوة تكبر مع السرعة */
         k.scale += (k.scaleTo - k.scale) * (1 - Math.exp(-dt * 9)); k.g.scale.setScalar(Math.max(.001, k.scale)); if (k.spin) k.g.rotation.y += k.spin * dt; if (k.scale < .03) k.g.visible = false;
         if (k.cape.visible) { // وشاح بلون اللاعب، يطير مع السرعة
             const p = k.cape.geometry.attributes.position, fly = k.mode === 'run' ? clamp(k.speed / 5) : 0;
