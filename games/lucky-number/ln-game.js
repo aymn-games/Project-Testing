@@ -12,7 +12,7 @@
     var E = window.LNEngine, SFX = window.LNSfx;
     var DEMO = /[?&]demo=1(&|$)/.test(location.search);
     var LIBRARY = '../../games.html', KEY = 'lucky-number-settings', CONN_KEY = 'agp:agp-stream-connection';
-    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, target: 'pick', luck: 'mid', vol: 50 };
+    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, target: 'pick', back: true, luck: 'mid', vol: 50 };
     try { Object.assign(CFG, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
     function save() { try { localStorage.setItem(KEY, JSON.stringify(CFG)); } catch (e) {} }
 
@@ -65,6 +65,7 @@
             { k: 'mins', type: 'seg', l: 'مدة المواجهة (دقيقة)', d: 'لو خلص الوقت يفوز الفريق اللي باقي له لاعبين أكثر', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] }] },
         { t: 'قواعد الحظ', full: true, rows: [
             { k: 'target', type: 'seg', l: 'مين يطلع من الخصم؟', d: 'صاحب الدور يكتب رقم الخصم بالشات، أو تختار اللعبة عشوائي', opts: [['pick', 'صاحب الدور يختار'], ['random', 'عشوائي']] },
+            { k: 'back', type: 'tog', l: 'إرجاع لاعب بدل الإقصاء', d: 'لما تطلع 7 يقدر صاحب الدور يرجّع لاعب طلع من فريقه بدل ما يقصي (مع «صاحب الدور يختار»)' },
             { k: 'luck', type: 'seg', l: 'كم مرة يطلع الرقم 7؟', d: 'احتماله بكل خانة: قليل 10%، متوسط 20%، كثير 30%', opts: [['low', 'قليل'], ['mid', 'متوسط'], ['high', 'كثير']] }] }
     ];
     var ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)';
@@ -77,6 +78,10 @@
                 var b = el('button', 'agps-seg-btn', o[1]); b.type = 'button'; segStyle(b, CFG[r.k] === o[0]);
                 b.onclick = function () { CFG[r.k] = o[0]; save(); $$('button', c).forEach(function (x) { segStyle(x, x === b); }); }; c.append(b);
             });
+        } else if (r.type === 'tog') {
+            c = el('button', 'agps-switch', '<span class="agps-knob"></span>'); c.type = 'button'; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', r.l);
+            var sw = function () { c.setAttribute('aria-checked', !!CFG[r.k]); c.style.justifyContent = CFG[r.k] ? 'flex-start' : 'flex-end'; c.style.background = CFG[r.k] ? ACC : 'rgba(255,255,255,.12)'; };
+            sw(); c.onclick = function () { CFG[r.k] = !CFG[r.k]; sw(); save(); };
         } else if (r.type === 'num') {
             c = el('div', 'agps-stepper', '<button type="button" class="agps-step" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" aria-label="' + r.l + '"><button type="button" class="agps-step" aria-label="زيادة">+</button>');
             var inp = c.children[1], set = function (v) { CFG[r.k] = clamp(Math.round(+v || r.min), r.min, r.max); inp.value = CFG[r.k]; save(); };
@@ -106,7 +111,7 @@
     function toast(t) { var e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
 
     function menu() {
-        run++; onTick = null; if (paused) { paused = false; $('#pz').hidden = true; } $('#winscr').hidden = true;
+        run++; onTick = null; pkReset(); if (paused) { paused = false; $('#pz').hidden = true; } $('#winscr').hidden = true;
         try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}
         setPhase('menu');
     }
@@ -177,7 +182,7 @@
         [0, 1].forEach(function (k) {
             var P = panel(k), n = g.teams[k].seats.length, S = $('.tm-seats', P); $('h2', P).textContent = teamName(k); S.innerHTML = '';
             S.dataset.n = n; S.style.setProperty('--rows', Math.ceil(n / 2)); S.style.setProperty('--cols', n > 1 ? 2 : 1);
-            g.teams[k].seats.forEach(function (_, i) { var s = el('button', 'st'); s.type = 'button'; s.onclick = function () { answer('seat', k, i + 1); }; S.append(s); });
+            g.teams[k].seats.forEach(function (_, i) { S.append(el('div', 'st')); });
             teamUI(k);
         });
     }
@@ -191,17 +196,18 @@
     function clockUI() { var s = Math.max(0, Math.ceil(left)); $('#clock').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); $('#clockL').textContent = s ? 'مدة المواجهة · ' + CFG.mins + ' دقيقة' : 'خلص الوقت · أول فرق يحسمها'; $('.clk').classList.toggle('end', s <= 30); }
 
     /** سؤال لصاحب الدور بعدّاد. need = كم رقم مطلوب. يرجع اللي انكتب (ممكن أقل من المطلوب لو خلص الوقت) */
-    function askTurn(kind, player, need, secs, text, valid, id) {
+    function askTurn(kind, player, need, secs, text, max, valid, id) {
         return new Promise(function (go) {
             var till = now + secs, got = [], shown = -1; $('#tbText').textContent = text; document.body.dataset.ask = kind;
             function end() { ask = null; delete document.body.dataset.ask; $('#secs').textContent = ''; $('#bar').style.transform = 'scaleX(0)'; go(got); }
-            ask = { kind: kind, player: player, end: end, give: function (n) { if (got.length < need && valid(n) && got.indexOf(n) < 0) { got.push(n); if (kind === 'seat') { seatEl(1 - g.turn, n - 1).classList.add('hit'); SFX.cue('choose'); } if (got.length >= need) end(); } },
+            ask = { kind: kind, max: max, player: player, end: end, give: function (n) { if (got.length < need && valid(n) && got.indexOf(n) < 0) { got.push(n); if (kind !== 'machine') { var c = $('#pkG [data-n="' + n + '"]'); if (c) c.classList.add('hit'); SFX.cue('choose'); } if (got.length >= need) end(); } },
                 tick: function () { var r = Math.max(0, till - now), s = Math.ceil(r); if (s !== shown) { shown = s; $('#secs').textContent = s; if (s && s <= 5) SFX.cue('tick'); } $('.tb').classList.toggle('hot', s <= 5); $('#bar').style.transform = 'scaleX(' + (r / secs).toFixed(3) + ')'; if (!r) end(); } };
-            if (player.demo) demoAnswer(kind, id, need, valid);
+            if (player.demo) demoAnswer(kind, id, need, max, valid);
         });
     }
     /** ضغطة المذيع على الشاشة (عن صاحب الدور) */
-    function answer(kind, k, n) { if (ask && !paused && ask.kind === kind && (kind === 'machine' || k === 1 - g.turn)) ask.give(n); }
+    function answer(kind, n) { if (ask && !paused && ask.kind === kind) ask.give(n); }
+    function verb() { return 'اكتب'; }
 
     // الأرقام تطلع وحدة وحدة، والثالثة تطوّل لو أول ثنتين تفتح النفس (سبعتين أو سبعة)
     async function spin(m, d, id) {
@@ -222,18 +228,72 @@
     }
     var onTickSpin = null;
 
-    async function killRound(k, count, me, id) {
-        var t = g.teams[k], occ = E.occupied(t), n = Math.min(count, occ.length), nums = [];
-        if (n < occ.length && CFG.target === 'pick') {
-            panel(k).classList.add('aim');
-            say('<b dir="auto">' + esc(me.name) + '</b><span>اكتب ' + (n === 1 ? 'رقم اللاعب' : 'أرقام ' + countWord(n)) + ' من ' + esc(teamName(k)) + '</span>', 'q');
-            nums = await askTurn('seat', me, n, Math.max(12, n * 5), 'صاحب الدور يكتب رقم اللي يطلعه من الخصم', function (x) { return !!t.seats[x - 1]; }, id);
-            if (id !== run) return; panel(k).classList.remove('aim');
+    // ---------------------------------------------------------------- شاشة الاختيار (#pk)
+    /** تفتح الشاشة بانتقال: اللوحة تبعد، ولمعة تمر، والبطاقات تطيح وحدة وحدة. لو مفتوحة يتبدّل محتواها بس */
+    async function pkShow(title, sub, cls, cards, cols, id) {
+        var P = $('#pk'), G = $('#pkG'), fresh = P.hidden;
+        if (fresh) { document.body.dataset.pk = '1'; SFX.cue('open'); await wait(0.38, id); }
+        else { P.classList.add('swap'); await wait(0.25, id); }
+        $('#pkT').innerHTML = title; $('#pkS').innerHTML = sub; P.className = cls; P.hidden = false; G.innerHTML = '';
+        G.style.setProperty('--cols', cols); G.style.setProperty('--rows', Math.ceil(cards.length / cols));
+        cards.forEach(function (c, i) { c.style.setProperty('--n', i); G.append(c); });
+        await wait(0.45 + Math.min(cards.length, 10) * 0.05, id);
+    }
+    async function pkHide(id) {
+        var P = $('#pk'); if (P.hidden) return;
+        P.classList.add('bye'); delete document.body.dataset.pk; await wait(0.35, id); P.hidden = true;
+    }
+    function pkReset() { $('#pk').hidden = true; delete document.body.dataset.pk; }
+    function pkCard(kind, n, p) {
+        var b = el('button', 'pc', '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="pc-no">' + n + '</span>' + avatar(p, 'st-av') + '<b class="st-nm" dir="auto">' + esc(p.name) + '</b><span class="pc-st">' + (kind === 'back' ? 'رجع!' : 'خرج') + '</span></div>');
+        b.type = 'button'; b.dataset.n = n; b.setAttribute('aria-label', n + ' ' + p.name); b.onclick = function () { answer(kind, n); }; return b;
+    }
+    function modeCard(n, cls, ico, title, sub, people) {
+        var b = el('button', 'md ' + cls, '<span class="md-no">' + n + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ico + '</svg><b>' + title + '</b><span class="md-s">' + sub + '</span><span class="md-p">' + people.slice(0, 6).map(function (p) { return avatar(p, 'bn'); }).join('') + (people.length > 6 ? '<em>+' + (people.length - 6) + '</em>' : '') + '</span>');
+        b.type = 'button'; b.dataset.n = n; b.onclick = function () { answer('mode', n); }; return b;
+    }
+    function pkCols(n) { return n <= 4 ? n : n <= 8 ? 4 : n <= 15 ? 5 : n <= 24 ? 8 : 10; }
+    /** بطاقات بأرقام، ويختار صاحب الدور n منها. اللي ما اختاره بوقته يكمّله عشوائي. يرجع الأرقام */
+    async function pkPick(kind, me, list, n, title, cls, id) {
+        var need = n < list.length, ok = {}; list.forEach(function (x) { ok[x.n] = 1; });
+        await pkShow(title, need ? '<b dir="auto">' + esc(me.name) + '</b> ' + verb(me) + ' ' + (n === 1 ? 'رقم اللاعب' : n === 2 ? 'رقمين' : 'أرقام ' + countWord(n)) : 'الكل', cls, list.map(function (x) { return pkCard(kind, x.n, x.p); }), pkCols(list.length), id);
+        var got = need ? await askTurn(kind, me, n, Math.max(12, n * 5), kind === 'back' ? 'صاحب الدور يختار مين يرجع' : 'صاحب الدور يختار مين يطلع', Math.max.apply(null, list.map(function (x) { return x.n; })), function (x) { return !!ok[x]; }, id) : [];
+        $('#pk').classList.add('done');
+        var rest = shuffle(list.map(function (x) { return x.n; }).filter(function (x) { return got.indexOf(x) < 0; })); while (got.length < n) got.push(rest.pop());
+        for (var i = 0; i < got.length; i++) { var c = $('#pkG [data-n="' + got[i] + '"]'); c.classList.add('hit', 'end'); SFX.cue(kind === 'back' ? 'sub' : 'out'); await wait(0.32, id); }
+        await wait(0.95, id); return got;
+    }
+
+    /** طلعت سبعات: count لاعبين — إقصاء من الخصم (foe) أو إرجاع من فريق صاحب الدور (k) */
+    async function sevens(k, foe, count, me, id) {
+        var own = g.teams[k], F = g.teams[foe], pick = CFG.target === 'pick', mode = 1;
+        if (pick && CFG.back && own.out.length && count < E.remaining(F)) { // لو الإقصاء يحسم المباراة ما له داعي نسأل
+            var b = Math.min(count, own.out.length);
+            await pkShow('<span dir="auto">' + esc(me.name) + '</span>، وش تختار؟', verb(me) + ' 1 أو 2', 'mode', [
+                modeCard(1, 'kill', '<circle cx="9" cy="8" r="4"/><path d="M2 21c.5-4 3.3-6 7-6s6.5 2 7 6M17 8l5 5M22 8l-5 5"/>', 'إقصاء ' + countWord(count), 'من ' + esc(teamName(foe)), F.seats.filter(Boolean)),
+                modeCard(2, 'back', '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/>', 'إرجاع ' + countWord(b), 'من اللي طلعوا من ' + esc(teamName(k)), own.out)], 2, id);
+            mode = (await askTurn('mode', me, 1, 12, 'صاحب الدور يختار: 1 إقصاء أو 2 إرجاع', 2, function (x) { return x === 1 || x === 2; }, id))[0] || 1;
+            $('#pkG [data-n="' + mode + '"]').classList.add('hit'); await wait(0.5, id);
         }
-        var seats = nums.map(function (x) { return x - 1; }), rest = shuffle(occ.filter(function (i) { return seats.indexOf(i) < 0; }));
-        while (seats.length < n) seats.push(rest.pop());
+        if (mode === 2) {
+            var n = Math.min(count, own.out.length);
+            var idx = await pkPick('back', me, own.out.map(function (p, i) { return { n: i + 1, p: p }; }), n, 'مين يرجع ل' + esc(teamName(k)).replace(/^ال/, 'ل') + '؟', 'back t' + k, id);
+            var r = E.revive(g, k, idx.map(function (x) { return x - 1; })); count -= n; if (!count) await pkHide(id);
+            teamUI(k); markTurn(k, own.cur);
+            r.forEach(function (x) { if (x.seat >= 0) $('.st-tag', seatEl(k, x.seat)).textContent = 'رجع'; });
+            if (!count) { say('<b class="ok">رجع ' + (n > 1 ? countWord(n) : 'لاعب') + '</b><span dir="auto">' + r.map(function (x) { return esc(x.player.name) + (x.seat < 0 ? ' (احتياط)' : ''); }).join('، ') + '</span>', 'r'); await wait(1.6, id); }
+            r.forEach(function (x) { if (x.seat >= 0) $('.st-tag', seatEl(k, x.seat)).textContent = ''; });
+        }
+        if (count) await killRound(foe, count, me, id);
+    }
+
+    async function killRound(k, count, me, id) {
+        var t = g.teams[k], occ = E.occupied(t), n = Math.min(count, occ.length), seats;
+        if (CFG.target === 'pick') seats = (await pkPick('seat', me, occ.map(function (i) { return { n: i + 1, p: t.seats[i] }; }), n, 'مين يطلع من ' + esc(teamName(k)) + '؟', 'kill t' + k, id)).map(function (x) { return x - 1; });
+        else seats = shuffle(occ).slice(0, n);
         var names = seats.map(function (i) { return t.seats[i].name; });
-        for (var j = 0; j < seats.length; j++) { var s = seatEl(k, seats[j]); s.classList.remove('hit'); s.classList.add('dead'); $('.st-tag', s).textContent = 'خرج'; SFX.cue('out'); await wait(0.28, id); }
+        await pkHide(id);
+        for (var j = 0; j < seats.length; j++) { var s = seatEl(k, seats[j]); s.classList.add('dead'); $('.st-tag', s).textContent = 'خرج'; if (CFG.target !== 'pick') SFX.cue('out'); await wait(0.15, id); }
         say('<b class="bad">خرج ' + (n > 1 ? countWord(n) : 'من ' + esc(teamName(k))) + '</b><span dir="auto">' + names.map(esc).join('، ') + '</span>', 'r');
         await wait(1.3, id);
         var r = E.killSeats(g, k, seats); teamUI(k);
@@ -246,8 +306,8 @@
         while ((w = E.winner(g, left <= 0)) < 0) {
             var k = g.turn, foe = 1 - k, me = E.current(g);
             reelsIdle(); markTurn(k, g.teams[k].cur); SFX.cue('turn');
-            say('<b dir="auto">' + esc(me.name) + '</b><span>اكتب 1 أو 2 أو 3</span>', 'q');
-            var m = (await askTurn('machine', me, 1, CFG.turn, 'صاحب الدور يكتب في الشات: 1 أو 2 أو 3', function (x) { return x >= 1 && x <= 3; }, id))[0];
+            say('<b dir="auto">' + esc(me.name) + '</b><span>' + verb(me) + ' 1 أو 2 أو 3</span>', 'q');
+            var m = (await askTurn('machine', me, 1, CFG.turn, 'صاحب الدور يكتب في الشات: 1 أو 2 أو 3', 3, function (x) { return x >= 1 && x <= 3; }, id))[0];
             if (id !== run) return;
             $('.tb').classList.remove('hot');
             if (!m) { $('#tbText').textContent = 'راح الدور'; SFX.cue('miss'); say('<b>راح الدور!</b><span dir="auto">' + esc(me.name) + ' ما اختار ماكينة</span>', 'r'); await wait(1.5, id); E.next(g); continue; }
@@ -259,8 +319,8 @@
             var box = $('.mc.on'), foeT = g.teams[foe]; $('#tbText').textContent = 'النتيجة: \u2066' + d.join(' · ') + '\u2069';
             if (res.kills) {
                 box.classList.add(res.sevens === 3 ? 'jack' : 'hit'); if (res.sevens === 3) SFX.cue('jackpot');
-                say('<b class="good">' + '7'.repeat(res.sevens) + '</b><span>إقصاء ' + countWord(res.kills) + ' من ' + esc(teamName(foe)) + '</span>', 'r big'); await wait(1.5, id);
-                await killRound(foe, res.kills, me, id); if (id !== run) return;
+                say('<b class="good">' + '7'.repeat(res.sevens) + '</b><span>' + (res.sevens === 3 ? 'ضربة الحظ! ' : '') + countWord(res.kills) + '</span>', 'r big'); await wait(1.5, id);
+                await sevens(k, foe, res.kills, me, id); if (id !== run) return;
             }
             if (res.bench && E.remaining(foeT)) {
                 var p = E.killBench(g, foe), dd = d[0] === d[1] && d[0] !== 7 ? d[0] : d[1]; SFX.cue('pair'); teamUI(foe);
@@ -276,7 +336,7 @@
         if (!rosters[0].length || !rosters[1].length) return toast('كل فريق يحتاج لاعب واحد على الأقل');
         document.documentElement.removeAttribute('data-agps-theme');
         $('#winscr').hidden = true; if ($('.lob-toast')) $('.lob-toast').hidden = true; all = rosters[0].concat(rosters[1]); g = E.create(rosters, CFG.size); g.turn = Math.random() < 0.5 ? 0 : 1; // الفريق اللي يبدأ عشوائي
-        startedAt = Date.now(); reported = false; left = CFG.mins * 60; ask = null; waits = []; var id = ++run;
+        startedAt = Date.now(); reported = false; left = CFG.mins * 60; ask = null; waits = []; pkReset(); var id = ++run;
         setPhase('play'); buildTeams(); clockUI(); SFX.cue('start');
         onTick = function (dt) { if (left > 0) { left -= dt; clockUI(); } if (ask) ask.tick(); if (onTickSpin) onTickSpin(); };
         match(id).catch(function (e) { AGP.log('lucky-number: match', e); console.error(e); });
@@ -312,8 +372,8 @@
     // ================================================================ لاعبين التجربة (?demo=1)
     var DEMO_NAMES = ['سعود', 'Noura', 'فهد', 'ريم', 'Turki', 'لولو', 'عبدالرحمن الطويل', 'Sara', 'بدر', 'هيفاء', 'مشعل', 'Dana', 'ماجد', 'جود', 'راكان', 'Lama', 'نواف', 'شهد', 'Omar', 'غلا'], demoN = 0;
     function demoAdd() { for (var i = 0; i < 2; i++) { var n = demoN++; join(n % 2, 'demo:' + n, DEMO_NAMES[n % DEMO_NAMES.length] + (n >= DEMO_NAMES.length ? ' ' + (n + 1) : ''), { demo: true }); } }
-    function demoAnswer(kind, id, need, valid) {
-        wait(1.2 + Math.random() * 2, id).then(function () { if (!ask || ask.kind !== kind) return; var a = ask, o = shuffle([1, 2, 3, 4, 5, 6, 7, 8]).filter(valid).slice(0, need); o.forEach(function (n) { if (ask === a) a.give(n); }); });
+    function demoAnswer(kind, id, need, max, valid) {
+        wait(1.2 + Math.random() * 2, id).then(function () { if (!ask || ask.kind !== kind) return; var a = ask, l = []; for (var i = 1; i <= max; i++) if (valid(i)) l.push(i); var o = shuffle(l).slice(0, need); o.forEach(function (n) { if (ask === a) a.give(n); }); });
     }
 
     // ================================================================ البث (تيك توك / غرفة الجوالات)
@@ -336,7 +396,7 @@
         if (phase === 'lobby') { var t = norm(p.text), k = t === norm(keyword(0)) ? 0 : t === norm(keyword(1)) ? 1 : -1; if (k >= 0) join(k, p.id, p.name, p); return; }
         if (phase !== 'play' || paused || !ask || p.id !== ask.player.id) return; // بس صاحب الدور
         if (ask.kind === 'machine') { var m = E.parseMachine(p.text); if (m) ask.give(m); }
-        else { var a = ask; E.parseNums(p.text, 8).forEach(function (n) { if (ask === a) a.give(n); }); }
+        else { var a = ask; E.parseNums(p.text, a.max).forEach(function (n) { if (ask === a) a.give(n); }); }
     }
 
     // ================================================================ الأزرار
@@ -348,7 +408,7 @@
     $('#pause').onclick = function () { setPause(true); }; $('#pzGo').onclick = function () { setPause(false); };
     $('#pzEnd').onclick = menu;
     $('#skip').onclick = function () { if (ask) ask.end(); };
-    $$('.mc').forEach(function (m) { m.onclick = function () { answer('machine', -1, +m.dataset.m); }; });
+    $$('.mc').forEach(function (m) { m.onclick = function () { answer('machine', +m.dataset.m); }; });
     var V = $('#vol'); V.value = CFG.vol; SFX.volume(CFG.vol / 100); V.oninput = function () { CFG.vol = +V.value; SFX.volume(CFG.vol / 100); save(); };
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && phase === 'play') setPause(!paused); });
     var rz = 0; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (phase === 'lobby') { $$('.lob-grid').forEach(function (x) { x.innerHTML = ''; }); lobbyUI(); } }, 150); });

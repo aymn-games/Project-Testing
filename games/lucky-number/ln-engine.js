@@ -5,6 +5,7 @@
  * وداخل الفريق يمشي على الخانات بالترتيب. صاحب الدور يختار ماكينة، فتطلع 3 أرقام:
  *   7 وحدة ← إقصاء لاعب · سبعتين ← لاعبين · 777 ← 5 لاعبين (السبعات بأي مكان)
  *   رقمين متشابهين متجاورين غير السبعة (22، 44...) ← إقصاء احتياطي واحد من الخصم
+ * بدل الإقصاء يقدر صاحب الدور يرجّع لاعبين طلعوا من فريقه بنفس العدد: يرجعون لخانة فاضية، أو آخر الاحتياط.
  * اللي يطلع من الأساسيين يدخل مكانه أول احتياطي بنفس الخانة. الفريق اللي ما يبقى له أحد يخسر.
  */
 (function (root) {
@@ -55,6 +56,12 @@
         var t = g.teams[k]; if (!t.bench.length) return null;
         var p = t.bench.splice(Math.floor((rnd || Math.random)() * t.bench.length), 1)[0]; t.out.push(p); return p;
     }
+    /** يرجّع لاعبين من اللي طلعوا (idx = أماكنهم بـout). seat = -1 لو راح للاحتياط */
+    function revive(g, k, idx) {
+        var t = g.teams[k], back = idx.map(function (i) { return t.out[i]; }).filter(Boolean);
+        t.out = t.out.filter(function (p) { return back.indexOf(p) < 0; });
+        return back.map(function (p) { var s = t.seats.indexOf(null); if (s >= 0) t.seats[s] = p; else t.bench.push(p); return { seat: s, player: p }; });
+    }
     /** الفريق الفايز (0/1) أو -1. timeUp: خلص الوقت فيفوز اللي باقي له لاعبين أكثر، والتعادل يكمّل */
     function winner(g, timeUp) {
         var a = remaining(g.teams[0]), b = remaining(g.teams[1]);
@@ -78,6 +85,6 @@
     function parseMachine(text) { var m = /^#?([1-3])$/.exec(digits(text)); return m ? +m[1] : 0; }
 
     var E = { LUCK: LUCK, create: create, occupied: occupied, remaining: remaining, current: current, next: next, roll: roll, evaluate: evaluate,
-        killSeats: killSeats, killBench: killBench, winner: winner, parseNums: parseNums, parseMachine: parseMachine, digits: digits };
+        killSeats: killSeats, killBench: killBench, revive: revive, winner: winner, parseNums: parseNums, parseMachine: parseMachine, digits: digits };
     if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.LNEngine = E;
 }(typeof window !== 'undefined' ? window : this));

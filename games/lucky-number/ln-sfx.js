@@ -18,6 +18,7 @@
         start: function () { run([392, 523, 659, 784], 'triangle', 0.1, 0.25, 0.35); },
         turn: function () { tone('sine', 740, 0, 0.14, 0.16); },
         tick: function () { tone('square', 1100, 0, 0.05, 0.05); },
+        open: function () { tone('sawtooth', 140, 0, 0.07, 0.5, 900); run([392, 587, 880], 'triangle', 0.1, 0.2, 0.4); },   // انتقال لشاشة الاختيار
         choose: function () { run([523, 784], 'triangle', 0.08, 0.24, 0.2); },
         spin: function () { tone('triangle', 420 + Math.random() * 160, 0, 0.05, 0.045); },   // تكّة لكل حركة بالبكرة
         stop: function () { tone('sine', 190, 0, 0.5, 0.16, 70); tone('square', 900, 0, 0.05, 0.04); },
