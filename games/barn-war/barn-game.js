@@ -140,6 +140,18 @@ G.teams.forEach(t => world.setBarnCount(t.i, 0));
 // ---------------------------------------------------------------- الواجهة
 const letters = G.teams.map(t => t.L);
 const lettersTxt = letters.length === 2 ? letters.join(' أو ') : letters.slice(0, -1).join(' أو ') + ' أو ' + letters[letters.length - 1];
+// شريط الهدايا الثابت (لو الهدايا مفعّلة): أيقونة كل هدية ووش تسوي
+const GIFT_INFO = { shoe: ['حذاء سريع', 'يركض أسرع'], double: ['مضاعف', 'حمولتك ×2'], cart: ['عربة', 'تشيل 3 دجاجات'], gold: ['ذهبية', `دجاجة بـ${GOLD_PTS} لفريقك`] };
+(function giftBar() {
+    if (!BS.gifts || !A.tiktokGifts) return;
+    const items = Object.keys(GIFT_INFO).map(k => [k, A.tiktokGifts.byId(giftIds[k])]).filter(([, g]) => g);
+    if (!items.length) return;
+    const el = $('#gbar');
+    el.innerHTML = '<h4>🎁 هدايا الدعم</h4>' + items.map(([k, g]) => `<div class="gi" data-ab="${k}"><img src="${A.tiktokGifts.iconUrl(g)}" alt=""><b>${esc(g.label)}</b><small>${GIFT_INFO[k][1]}</small></div>`).join('');
+    el.hidden = false;
+}());
+// لما توصل هدية يلمع كرتها بالشريط
+function flashGift(ab) { const c = document.querySelector(`#gbar .gi[data-ab="${ab}"]`); if (!c) return; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1300); }
 $('#hintLetters').textContent = lettersTxt; $('#pLetters').textContent = lettersTxt; $('#pRaid').textContent = BS.raid === 60 ? 'آخر دقيقة' : 'آخر ' + BS.raid + ' ثانية';
 function teamPlayers(i) { return [...G.players.values()].filter(p => p.team === i); }
 function renderScore() {
@@ -169,6 +181,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 function feed(p, ab, gid, note = '') {
     const g = A.tiktokGifts && A.tiktokGifts.byId(gid), el = document.createElement('div'); el.className = 'gcard';
     el.innerHTML = `${g ? `<img src="${A.tiktokGifts.iconUrl(g)}" alt="">` : '🎁'}<div>${esc(p.name)}<small>${esc(ABIL[ab].name + (note ? ' · ' + note : ''))}</small></div>`;
+    flashGift(ab);
     $('#feed').appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3600);
 }
 function setHints() {
