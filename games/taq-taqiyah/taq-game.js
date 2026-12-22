@@ -1,0 +1,142 @@
+/**
+ * «طاق طاق طاقية» — قوانين النموذج الأولي (لاعبين آليين + أنت). ما هو مربوط بالمنصة ولا بالبث للحين.
+ *
+ * الجولة: لاعب واحد يدور بالطاقية والباقي جالسين ← يختار رقمين ← يحط الطاقية وراهم ← توقف الموسيقى
+ *   ← الاثنين يلاحقونه حول الدائرة:
+ *   - وصل «الأمان» قبل لا ينمسك: يفوز، والاثنين يطلعون.
+ *   - واحد مسكه: الماسك يبقى، والمطارد الثاني والممسوك يطلعون.
+ * كل جولة تطلّع اثنين. لو بقى اثنين بس: طاقية وحدة ومطارد واحد. آخر واحد هو الفائز.
+ */
+import { createScene, seatRadius, LANE } from './taq-scene.js';
+import { createAudio } from './taq-audio.js';
+
+const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
+export const RULES = { WALK: 3.7, RUN: 6.1, CHOOSE: 18, CATCH: .95, EDGE: .015 };
+const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي'];
+const ARC = (a) => ((a % TAU) + TAU) % TAU;
+
+/** قوة الجري 0..1: كل ضغطة تزيدها وتنقص مع الوقت */
+class Legs { constructor(bot) { this.e = .5; this.bot = bot; this.sk = .42 + Math.random() * .24; this.t = 0; } tap() { this.e = Math.min(1, this.e + .13); } step(dt) { if (this.bot) { this.t -= dt; if (this.t < 0) { this.t = .5 + Math.random() * .7; this.to = Math.max(.1, Math.min(1, this.sk + (Math.random() - .5) * .5)); } this.e += (this.to - this.e) * Math.min(1, dt * 3); } else this.e *= Math.exp(-dt * 1.1); return .86 + .28 * this.e; } }
+
+/** السباق كحساب بحت (بدون رسم): مسافات بالمتر من مكان بداية الهارب. المطارد الأبعد يعطى سرعة تعوّض بعده */
+export class Race {
+    constructor(dist, gaps, bots) {
+        this.dist = dist; this.t = 0; this.done = null; this.run = { s: 0, legs: new Legs(bots[0]), v: 0 };
+        this.ch = gaps.map((g, i) => { const react = .5 + i * .12, need = g + react * RULES.RUN - RULES.CATCH; return { s: -g, v: 0, react, k: 1 + need / Math.max(8, dist - react * RULES.RUN) - RULES.EDGE, legs: new Legs(bots[i + 1]) }; });
+    }
+    step(dt) {
+        if (this.done) return; this.t += dt; const r = this.run; r.v = RULES.RUN * r.legs.step(dt); r.s += r.v * dt;
+        if (r.s >= this.dist) { this.done = { safe: true }; return; }
+        this.ch.forEach((c, i) => { const f = c.legs.step(dt); c.v = this.t < c.react ? 0 : RULES.RUN * c.k * f; c.s += c.v * dt; if (!this.done && r.s - c.s <= RULES.CATCH) this.done = { by: i }; });
+    }
+}
+
+export function boot() {
+    const S = createScene($('stage')), A = createAudio(), ui = { n: 10, play: true };
+    let P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], last = performance.now();
+    const by = (id) => P.find(p => p.id === id), kid = (p) => S.kids.get(p.id), seated = () => alive.filter(p => p !== carrier);
+    const say = (h, sub = '') => { $('say').textContent = h; $('sub').textContent = sub; $('cap').classList.toggle('on', !!h); };
+    const who = (l) => l.slice().sort((a, b) => (b === me) - (a === me)).map(p => p.name).join(' و');
+    const show = (id, v) => { $(id).hidden = !v; };
+
+    function makePlayers() {
+        const L = window.MafiaLooks, names = NAMES.slice(); P = [];
+        for (let i = 0; i < ui.n; i++) {
+            const name = ui.play && i === 0 ? 'أنت' : names[i - (ui.play ? 1 : 0)];
+            const isGirl = ['نورة', 'حصة', 'موضي', 'شيخة', 'لولوة', 'دانة', 'وضحى', 'منيرة', 'هيا'].includes(name) ? 1 : 0;
+            const look = L.randomLook(); look.girl = isGirl; look.skin = (i * 3 + 1) % 5; look.hairC = i % 3 ? 0 : 1; look.face = 0;   // تجريبي: باللعبة الفعلية الشكل من البروفايل (characterLook)
+            P.push({ id: 'p' + i, name, num: i + 1, seed: i * 7 + (isGirl ? i : 3) + (i >> 1), look: L.fitGender(look), bot: !(ui.play && i === 0) });
+        }
+        me = ui.play ? P[0] : null; alive = P.slice(); S.reset(P, me && me.id);
+    }
+    function seats(now) {
+        const s = seated(), n = s.length; S.setRadius(seatRadius(n), now); const R = seatRadius(n);
+        s.forEach((p, i) => { const a = (i + 1) * TAU / (n + 1), k = kid(p); p.a = a; if (now) { S.place(p.id, a, R, a + Math.PI); k.sit = k.sitTo = 1; k.speed = 0; } else moving.push({ k, a, R, sit: true }); k.act = 'idle'; k.look = 0; k.tag.userData.draw('sit'); });
+    }
+    function board() { $('left').textContent = alive.length; $('num').textContent = run || 1; }
+    function lobby() { run = 0; phase = 'lobby'; A.stop(); makePlayers(); moving = []; carrier = null; seats(true); S.view('lobby'); say(''); for (const i of ['hud', 'picker', 'dash', 'end']) show(i, false); show('menu', true); }
+
+    let game = 0;
+    async function start() {
+        const g = ++game; A.start(); show('menu', false); show('end', false); show('hud', true); makePlayers(); run = 0; moving = []; S.clearCaps(); $('hint').hidden = true;
+        carrier = ui.play ? P[0] : P[Math.floor(Math.random() * P.length)]; seats(true); S.place(carrier.id, .2, seatRadius(alive.length - 1) + LANE, .2 + Math.PI / 2); kid(carrier).sit = 0;
+        while (alive.length > 1 && g === game) await round(g);
+        if (g === game) finish();
+    }
+
+    async function round(g) {
+        run++; board(); need = alive.length === 2 ? 1 : 2; picks = []; race = null; const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
+        const mine = carrier === me; walk = { on: true }; phase = 'music'; A.play('walk'); seated().forEach(p => { kid(p).act = 'clap'; });
+        say('طاق طاق طاقية', mine ? (need === 2 ? 'دورك! اختر رقمين تحط الطاقية وراهم' : 'دورك! باقي لاعب واحد قدامك') : carrier.name + ' يدور بالطاقية... على مين بيحطها؟');
+        show('bar', true); canPick = mine; if (mine) buildPicker(); show('picker', mine); let left = RULES.CHOOSE; const total = left, botAt = total - (3.2 + Math.random() * 3.5);
+        while (picks.length < need && left > 0 && g === game) { await wait(100); left -= .1; $('time').style.transform = `scaleX(${Math.max(0, left / total)})`; if (!mine && left < botAt) autoPick(); }
+        if (g !== game) return; if (picks.length < need) autoPick(); canPick = false; await wait(mine ? 350 : 0); show('picker', false); show('bar', false);
+        if (mine) say('طاق طاق طاقية', 'الحين حطها وراهم بهدوء...');
+
+        // يحط الطاقية ورا الأول ثم الثاني، بترتيب يخلي المسافة بينهم أقل من نص الدائرة
+        let [x, y] = picks.map(by); if (y && ARC(y.a - x.a) > Math.PI) [x, y] = [y, x]; const order = y ? [x, y] : [x];
+        for (const p of order) { let gap = ARC(p.a - c.a); if (gap < .12) gap += TAU; const goal = c.a + gap; walk.fast = true; while (c.a < goal && g === game) await wait(16); if (g !== game) return; c.act = 'drop'; S.dropCap(carrier.id, p.a); A.sfx('drop'); setTimeout(() => { if (c.act === 'drop') c.act = 'idle'; }, 380); }
+        walk.fast = false; await wait(420 + Math.random() * 750); if (g !== game) return;
+
+        // توقف الموسيقى ← يكتشفون ← يبدأ السباق
+        A.stop(); walk = null; c.speed = 0; seated().forEach(p => { const k = kid(p); k.act = 'peek'; k.look = Math.random() < .5 ? 1.1 : -1.1; }); say('وقفت الموسيقى!', 'مين اللي وراه الطاقية؟'); await wait(900); if (g !== game) return;
+        order.forEach(p => { const k = kid(p); k.tag.userData.draw('chaser'); k.sitTo = 0; k.act = 'idle'; k.look = 0; });
+        const L = S.laneR(), a0 = c.a; let ang = ARC(-a0); if (ang < TAU * .8) ang += TAU; const ch = order.slice().reverse();
+        race = new Race(ang * L, ch.map(p => ARC(a0 - p.a) * L), [carrier.bot, ...ch.map(p => p.bot)]); Object.assign(race, { a0, L, ch2: ch, out: ch.map(() => 0) });
+        A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id); S.safeGlow(1); seated().forEach(p => { if (!order.includes(p)) { kid(p).act = 'cheer'; kid(p).look = 0; } });
+        const inRace = me && (mine || order.includes(me)); show('dash', !!inRace); say(who(order) + (mine ? (order.length > 1 ? ' يلاحقونك!' : ' يلاحقك!') : (order.length > 1 ? ' يلاحقون ' : order[0] === me ? ' تلاحق ' : ' يلاحق ') + carrier.name + '!'), inRace ? (mine ? 'اضغط «اركض» بسرعة قبل لا يمسكونك!' : 'اضغط «اركض» بسرعة وامسكه!') : 'يوصل الأمان ولا ينمسك؟');
+        while (!race.done && g === game) await wait(16); if (g !== game) return;
+
+        // النتيجة
+        const res = race.done; phase = 'result'; show('dash', false); S.safeGlow(0); A.stop(); let out, keep; const gone = (l) => who(l) + (l.length > 1 ? (l.includes(me) ? ' طلعتوا' : ' طلعوا') : l[0] === me ? ' طلعت' : ' طلع') + ' من اللعبة';
+        [carrier, ...ch].forEach(p => { kid(p).speed = 0; });
+        if (res.safe) { keep = carrier; out = ch; A.sfx('win'); say(mine ? 'وصلت الأمان!' : carrier.name + ' وصل الأمان!', gone(out)); }
+        else { keep = ch[res.by]; out = [carrier, ...ch.filter(p => p !== keep)]; A.sfx('catch'); kid(keep).act = 'reach'; S.puff(c.g.position.x, c.g.position.z, 12, .5, 1.2); say(keep === me ? 'مسكت ' + carrier.name + '!' : mine ? keep.name + ' مسكك!' : keep.name + ' مسك ' + carrier.name + '!', gone(out)); }
+        await wait(550); if (g !== game) return; kid(keep).act = 'win'; out.forEach(p => { kid(p).act = 'sad'; kid(p).mood('sad'); }); seated().forEach(p => { if (p !== keep && !out.includes(p)) kid(p).act = 'cheer'; }); await wait(1700); if (g !== game) return;
+        race = null; out.forEach(p => { const k = kid(p); moving.push({ k, a: k.a, R: k.d + 6, gone: true, p }); }); alive = alive.filter(p => !out.includes(p)); S.clearCaps(); board();
+        if (me && out.includes(me)) $('hint').hidden = false;
+        if (alive.length < 2) { await wait(900); if (g === game) out.forEach(p => S.remove(p.id)); return; }
+
+        // اللي مسك يصير هو صاحب الطاقية، ولو الهارب نجا يجلس ويجي غيره
+        phase = 'reseat'; const rest = alive.filter(p => p !== keep); carrier = res.safe ? (me && rest.includes(me) && Math.random() < .4 ? me : rest[Math.floor(Math.random() * rest.length)]) : keep;
+        say('الجولة الجاية', carrier === me ? 'الطاقية عندك' : 'الطاقية عند ' + carrier.name); S.view('walk'); alive.forEach(p => { kid(p).act = 'idle'; }); seats(false); const n = seated().length, R = seatRadius(n) + LANE, k = kid(carrier); k.sitTo = 0; moving.push({ k, a: .25, R, stand: true }); await wait(2100);
+        for (const m of moving.splice(0)) if (!m.gone) { S.place(m.k.p.id, m.a, m.R, m.sit ? m.a + Math.PI : m.a + Math.PI / 2); m.k.sitTo = m.sit ? 1 : 0; m.k.speed = 0; }
+        for (const p of out) S.remove(p.id);
+    }
+    function autoPick() { const s = seated().filter(p => !picks.includes(p.id)); while (picks.length < need && s.length) { let i = Math.floor(Math.random() * s.length); const m = s.indexOf(me); if (m >= 0 && Math.random() < .3) i = m; picks.push(s.splice(i, 1)[0].id); } }
+    function choose(id) { if (!canPick) return; const i = picks.indexOf(id); if (i >= 0) picks.splice(i, 1); else if (picks.length < need) picks.push(id); A.sfx('pick'); seated().forEach(p => kid(p).tag.userData.draw(picks.includes(p.id) ? 'pick' : 'sit')); document.querySelectorAll('#nums button').forEach(b => b.setAttribute('aria-pressed', picks.includes(b.dataset.id))); }
+    function buildPicker() { $('ask').textContent = need === 2 ? 'اختر رقمين' : 'اختر الرقم'; const w = $('nums'); w.textContent = ''; seated().slice().sort((a, b) => a.num - b.num).forEach(p => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = p.num; s.textContent = p.name; b.append(n, s); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => choose(p.id); w.append(b); }); }
+    function finish() { const w = alive[0], k = kid(w); phase = 'win'; moving = []; k.act = 'win'; k.sitTo = 0; k.speed = 0; k.tag.userData.draw('pick'); S.view('win', w.id); A.sfx('win'); A.play('walk'); S.confetti(k.g.position.x, k.g.position.z); say(''); $('who').textContent = w === me ? 'فزت! أنت آخر من بقى' : 'الفائز ' + w.name; show('hud', false); show('end', true); k.g.rotation.y = Math.atan2(k.g.position.x, k.g.position.z); }
+
+    const turnTo = (g, y, k) => { let d = y - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * k; };
+    function tick(now) {
+        requestAnimationFrame(tick); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; advance(dt); S.render(dt, beat);
+    }
+    function advance(dt) {
+        beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1);
+        if (walk && carrier) { const k = kid(carrier), L = S.laneR(), v = RULES.WALK * (walk.fast ? 1.25 : 1); k.speed += (v - k.speed) * Math.min(1, dt * 6); k.a += k.speed / L * dt; S.place(carrier.id, k.a, L, k.a + Math.PI / 2 - .12); k.look = .5; }
+        if (race) {
+            if (!race.done) race.step(dt); const put = (k, s, off, v) => { const a = race.a0 + s / race.L; S.place(k.p.id, a, race.L + off, null); turnTo(k.g, a + Math.PI / 2, Math.min(1, dt * 14)); k.speed = v; if (Math.random() < dt * v * 1.4) S.puff(k.g.position.x, k.g.position.z); };
+            const c = kid(carrier); c.look = 0; if (!race.done) { put(c, race.run.s, 0, race.run.v);
+                race.ch.forEach((q, i) => { const k = kid(race.ch2[i]), u = Math.min(1, race.t / q.react), side = i ? -.55 : .35, e = u * u * (3 - 2 * u); k.tag.userData.draw('chaser'); if (u < 1) { S.place(k.p.id, k.p.a, S.R + (LANE + side) * e, null); turnTo(k.g, k.p.a + Math.PI / 2, Math.min(1, dt * 10)); k.speed = 1.5; } else { const near = Math.max(0, 1 - (race.run.s - q.s) / 4); put(k, q.s, side * (1 - near * .3), q.v); if (near > .35) k.act = 'reach'; else k.act = 'idle'; } });
+                if (!$('dash').hidden) { const L = carrier === me ? race.run : race.ch[race.ch2.indexOf(me)]; if (L) $('pow').style.transform = `scaleX(${L.legs.e})`; } }
+        }
+        for (const m of moving) {
+            const k = m.k, tx = Math.sin(m.a) * m.R, tz = Math.cos(m.a) * m.R, dx = tx - k.g.position.x, dz = tz - k.g.position.z, d = Math.hypot(dx, dz), v = Math.min(m.gone ? 2.4 : 5.5, d * 5);
+            if (d > .06) { k.sitTo = d > .5 ? 0 : m.sit ? 1 : 0; k.speed = v; k.g.position.x += dx / d * v * dt; k.g.position.z += dz / d * v * dt; if (d > .4) turnTo(k.g, Math.atan2(dx, dz), Math.min(1, dt * 9)); else if (!m.gone) turnTo(k.g, m.sit ? m.a + Math.PI : m.a + Math.PI / 2, Math.min(1, dt * 9)); } else { k.speed = 0; k.sitTo = m.sit ? 1 : 0; if (!m.gone) turnTo(k.g, m.sit ? m.a + Math.PI : m.a + Math.PI / 2, Math.min(1, dt * 9)); }
+            if (m.gone) k.vis = Math.max(0, k.vis - dt * .55);
+        }
+    }
+
+    // ---- التحكم
+    const tap = () => { A.start(); if (phase !== 'race' || !race || !me) return; const q = carrier === me ? race.run : race.ch[race.ch2.indexOf(me)]; if (q) q.legs.tap(); };
+    $('go').addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
+    addEventListener('keydown', (e) => { if (e.code === 'Space' && phase === 'race') { e.preventDefault(); if (!e.repeat) tap(); } });
+    let drag = null; $('stage').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; drag.m += Math.abs(d); drag.x = e.clientX; if (drag.m > 8) S.turn(-d * .006); });
+    addEventListener('pointerup', (e) => { if (drag && drag.m < 8 && canPick) { const id = S.pick(e.clientX, e.clientY, seated().map(p => p.id)); if (id) choose(id); } drag = null; }); addEventListener('pointercancel', () => { drag = null; });
+    const setN = (d) => { ui.n = Math.max(5, Math.min(20, ui.n + d)); $('cnt').textContent = ui.n; lobby(); }; $('minus').onclick = () => setN(-1); $('plus').onclick = () => setN(1);
+    $('mode').onchange = (e) => { ui.play = e.target.checked; lobby(); }; $('start').onclick = start; $('again').onclick = start; $('home').onclick = () => { game++; race = walk = null; lobby(); }; $('back').onclick = $('home').onclick;
+    $('snd').onclick = () => { A.start(); A.mute(!A.muted); $('snd').setAttribute('aria-pressed', A.muted); $('snd').textContent = A.muted ? 'الصوت مقفل' : 'الصوت شغّال'; };
+    lobby(); requestAnimationFrame(tick);
+    window.__taq = { S, choose, tap, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), ui, Race };
+}

@@ -1,0 +1,50 @@
+/** صوت «طاق طاق طاقية»: موسيقى شعبية مولّدة بالكود (عود + طار + تصفيق) ومؤثرات. ما فيه ملفات صوت. */
+export function createAudio() {
+    let ac = null, out, music, muted = false, timer = 0, next = 0, step = 0, mode = null, noise; const plucks = {};
+    const BPM = { walk: 108, race: 168 };
+    // لحن من 32 خطوة (نص نبضة لكل خطوة) على مقام البياتي من الري: الدرجة الثانية ربع تون
+    const D = 146.83, S = [0, 150, 300, 500, 700, 800, 1000, 1200], MEL = [0, -1, 0, 1, 2, -1, 3, 2, 1, 2, 1, 0, 1, -1, -1, -1, 3, -1, 3, 4, 5, 4, 3, 2, 3, 2, 1, 2, 0, -1, 0, -1];
+    function start() {
+        if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        ac = new C(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination); music = ac.createGain(); music.connect(out);
+        noise = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        if (ac.state === 'suspended') ac.resume();
+    }
+    /** وتر عود (Karplus–Strong) */
+    function pluckBuf(f) {
+        if (plucks[f]) return plucks[f]; const sr = ac.sampleRate, n = Math.round(sr / f), b = ac.createBuffer(1, sr * 1.1, sr), d = b.getChannelData(0), q = new Float32Array(n); let lp = 0;
+        for (let i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * .55; q[i] = lp; }
+        for (let i = 0; i < d.length; i++) { const j = i % n, v = q[j]; q[j] = (v + q[(j + 1) % n]) * .4965; d[i] = v; } return (plucks[f] = b);
+    }
+    function pluck(f, t, v) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = pluckBuf(f); g.gain.value = v; s.connect(g); g.connect(music); s.start(t); }
+    function hit(t, f, dur, v, dest) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f * 1.7, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(dest || music); o.start(t); o.stop(t + dur); }
+    function nz(t, f, q, dur, v, dest) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(b); b.connect(g); g.connect(dest || music); s.start(t, Math.random() * .2, dur + .02); }
+    const dum = (t, v = .8) => hit(t, 78, .28, v), tak = (t, v = .3) => { nz(t, 2600, 1.4, .07, v); hit(t, 330, .06, v * .35); }, clap = (t, v = .4) => { for (const d of [0, .012, .024]) nz(t + d, 1300, 1.1, .08, v * .7); };
+    function tick() {
+        if (!ac || !mode) return; const st = 60 / BPM[mode] / 2;
+        while (next < ac.currentTime + .15) {
+            const t = next, k = step % 8;
+            if (mode === 'walk') { if (k === 0 || k === 4) dum(t, k ? .6 : .85); if (k === 1 || k === 3 || k === 6) tak(t); if (k === 7) tak(t, .16); if (k === 2 || k === 6) clap(t); const m = MEL[step % 32]; if (m >= 0) { const f = D * 2 ** (S[m] / 1200); pluck(f * 2, t, .5); if (k === 0) pluck(f, t, .5); } }
+            else { if (k % 2 === 0) dum(t, k % 4 ? .5 : .9); tak(t, k % 2 ? .34 : .2); if (k === 3 || k === 6 || k === 7) tak(t + st / 2, .26); if (k % 4 === 2) clap(t, .5); if (step % 4 === 0) pluck(D * 2 ** (S[[0, 1, 2, 1][(step >> 2) % 4]] / 1200), t, .55); }
+            next += st; step++;
+        }
+    }
+    setInterval(tick, 40);
+    return {
+        start, get muted() { return muted; },
+        mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .02); },
+        play(m) { if (!ac) { mode = m; return; } mode = m; step = 0; next = ac.currentTime + .05; music.gain.cancelScheduledValues(0); music.gain.setValueAtTime(1, ac.currentTime); },
+        stop() { mode = null; if (ac) music.gain.setTargetAtTime(0, ac.currentTime, .03); },
+        sfx(k) {
+            if (!ac) return; const t = ac.currentTime;
+            if (k === 'drop') { hit(t, 160, .16, .5, out); nz(t, 700, 1, .1, .3, out); }
+            if (k === 'pick') hit(t, 620, .1, .22, out);
+            if (k === 'go') { hit(t, 60, .5, 1, out); nz(t, 4200, .6, .45, .35, out); }
+            if (k === 'catch') { hit(t, 95, .3, .9, out); clapOut(t); }
+            if (k === 'win') [0, 2, 4, 7, 4, 7].forEach((n, i) => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = pluckBuf(D * 2 * 2 ** (S[n] / 1200)); g.gain.value = .6; o.connect(g); g.connect(out); o.start(t + i * .13); });
+            function clapOut(q) { for (let i = 0; i < 5; i++) nz(q + .1 + i * .11, 1300, 1.1, .08, .3, out); }
+        },
+        bps: (m) => BPM[m || 'walk'] / 60,
+    };
+}
