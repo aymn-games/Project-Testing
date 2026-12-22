@@ -138,7 +138,7 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 #winscr{ position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; padding:16px; overflow-y:auto; box-sizing:border-box; background:rgba(6,4,12,.62); backdrop-filter:blur(12px) saturate(1.1); -webkit-backdrop-filter:blur(12px) saturate(1.1); font-family:'IBM Plex Sans Arabic',sans-serif; font-size:18px; opacity:0; transition:opacity .35s ease; }
 #winscr[hidden]{ display:none; } #winscr.show{ opacity:1; } [data-ws="1"] #winner{ display:none !important; }
 .ws-in{ flex-shrink:0; margin:auto 0; text-align:center; width:100%; max-width:100%; display:block; }
-#wsTitle{ margin:0 0 6px; font-size:1.6em; font-weight:800; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.65); text-wrap:balance; }
+#wsTitle:not(.ws-title){ margin:0 0 6px; font-size:1.6em; font-weight:800; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.65); text-wrap:balance; }
 #wsCard{ flex-shrink:0; display:grid; justify-items:center; margin:40px 0 34px; }
 .ws-owned{ flex-shrink:0; width:240px; max-width:100%; line-height:0; animation:wsPop .55s cubic-bezier(.2,1.25,.35,1) both; }
 /* بطاقة الفائز (نفس الشكل، جودة أعلى): زجاج بلون اللعبة، حلقة متدرجة حول الصورة، وتاج يلمع */
@@ -164,16 +164,25 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 .ws-pts b{display:block;font-size:22px;font-weight:800;line-height:1.1;color:#ddd6fe}
 .ws-pts b.num{font-size:30px;background:linear-gradient(180deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ws-pts small{display:block;margin-top:6px;font-size:12px;font-weight:500;line-height:1.45;color:rgba(221,214,254,.75);text-wrap:balance}
-/* أزرار شاشة الفوز: نفس أسلوب زر البدء بالإعدادات واللوبي — يمين «إعادة»، بالنص «مباراة جديدة»، يسار «الخروج» */
-.wb-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px;width:min(640px,100%);margin:0 auto}
-.wb-bar button{height:52px;margin:0;min-height:0;width:auto;padding:0 16px;border-radius:999px;font:700 15px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:filter .2s,transform .15s}
-.wb-bar button svg{flex-shrink:0}
-.wb-bar button:hover{filter:brightness(1.15)} .wb-bar button:active{transform:scale(.97)}
+/* عنوان شاشة الفوز: MVP كبيرة واسم اللعبة تحتها (خط Alexandria) */
+.ws-title{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:none}
+.ws-mvp{font:900 clamp(64px,8.5vw,112px)/.95 'Alexandria','IBM Plex Sans Arabic',sans-serif;letter-spacing:.08em;padding-inline-start:.08em;background:linear-gradient(180deg,#ffffff 15%,#ddd6fe 50%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 28px rgba(167,139,250,.5))}
+.ws-game{display:flex;align-items:center;gap:12px;font:700 clamp(18px,2vw,26px)/1.3 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#ede9fe}
+.ws-game::before,.ws-game::after{content:"";width:clamp(22px,3vw,44px);height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#a78bfa)}
+.ws-game::after{transform:scaleX(-1)}
+/* أزرار شاشة الفوز: كلها بنفس الشكل الزجاجي المحايد، واللون يطلع بس مع تمرير الماوس (أو الضغط باللمس) */
+.wb-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px;width:min(640px,100%);margin:clamp(26px,6vh,64px) auto 0}
+.wb-bar button{height:54px;margin:0;min-height:0;width:auto;padding:0 16px;border-radius:16px;font:600 15px 'Alexandria','IBM Plex Sans Arabic',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;
+  color:#e7e3ef;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 26px -14px rgba(0,0,0,.8);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .25s,border-color .25s,color .25s,box-shadow .25s,transform .15s}
+.wb-bar button svg{flex-shrink:0;opacity:.85}
+.wb-bar button:active{transform:scale(.97)}
 .wb-bar button:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
-.wb-bar .wb-again{grid-column:1;grid-row:1;border:1px solid rgba(255,255,255,.18);color:#e7e3ef;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 26px -14px rgba(0,0,0,.8)}
-.wb-bar .wb-new{grid-column:2;grid-row:1;height:58px;font-size:16.5px;border:none;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(30,10,90,.2),0 2px 4px rgba(0,0,0,.3),0 18px 36px -14px rgba(124,58,237,.8)}
-.wb-bar .wb-exit{grid-column:3;grid-row:1;border:1px solid rgba(248,113,113,.32);color:#fca5a5;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 12px 26px -14px rgba(0,0,0,.8)}
-@media (max-width:560px){.wb-bar{grid-template-columns:1fr 1fr;gap:10px}.wb-bar .wb-new{grid-column:1 / -1}.wb-bar .wb-again{grid-column:1;grid-row:2}.wb-bar .wb-exit{grid-column:2;grid-row:2}.wb-bar button{height:48px;font-size:14px}.wb-bar .wb-new{height:54px}}
+.wb-bar .wb-again{grid-column:1;grid-row:1} .wb-bar .wb-new{grid-column:2;grid-row:1} .wb-bar .wb-exit{grid-column:3;grid-row:1}
+.wb-bar .wb-new:hover,.wb-bar .wb-new:active{color:#fff;border-color:transparent;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 34px -12px rgba(124,58,237,.85)}
+.wb-bar .wb-again:hover,.wb-bar .wb-again:active{color:#ede9fe;border-color:rgba(167,139,250,.6);background:rgba(139,92,246,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 30px -14px rgba(139,92,246,.7)}
+.wb-bar .wb-exit:hover,.wb-bar .wb-exit:active{color:#fff;border-color:rgba(248,113,113,.6);background:rgba(220,38,38,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(220,38,38,.7)}
+@media (max-width:560px){.wb-bar{grid-template-columns:1fr 1fr;gap:10px}.wb-bar .wb-new{grid-column:1 / -1}.wb-bar .wb-again{grid-column:1;grid-row:2}.wb-bar .wb-exit{grid-column:2;grid-row:2}.wb-bar button{height:50px;font-size:14px}}
 @keyframes wsPop{ 0%{ opacity:0; transform:scale(.85) translateY(10px); } 100%{ opacity:1; transform:none; } }
 @keyframes wsCrown{ 0%{ opacity:0; transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg); } 60%{ opacity:1; } 100%{ opacity:1; transform:translateX(-50%); } }
 @keyframes wsShine{ 0%{ transform:translateX(-140%) rotate(20deg); } 100%{ transform:translateX(240%) rotate(20deg); } }

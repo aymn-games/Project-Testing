@@ -316,7 +316,7 @@ function reportMatch(winner) {
  *  p = الفايز، أو null لو فاز الذيب. pr = وعد نقاط المنصة (reportMatch) عشان نعرض نقاطه. */
 function showWinScreen(p, pr) {
     const box = $('#winscr'), card = $('#wsCard'), n = players.length, GAME = 'أنا الذيب باكلكم';
-    $('#wsTitle').textContent = p ? `🏆 الفائز في لعبة «${GAME}»` : `🐺 الذيب أكلهم كلهم!`;
+    const T = $('#wsTitle'); T.className = p ? 'ws-title' : ''; if (p) T.innerHTML = `<span class="ws-mvp" dir="ltr">MVP</span><span class="ws-game">${GAME}</span>`; else T.textContent = '🐺 الذيب أكلهم كلهم!';
     let pts = p && /^tiktok:/.test(p.id) && pr ? 'pending' : null;
     const wc = window.AymanGamesPlatform && AymanGamesPlatform.winCard, owner = p && { name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
     const ptsLine = () => pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? `+${pts} نقطة` : 'النقاط للحسابات الموثّقة في الموقع';
