@@ -1,0 +1,23 @@
+{
+  "appId": "online.aymngames.app",
+  "appName": "ألعاب أيمن",
+  "webDir": "www",
+  "appendUserAgent": "AymanGamesApp/1",
+  "backgroundColor": "#07060d",
+  "server": {
+    "url": "https://aymngames.online/app.html",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "aymngames.online",
+      "*.aymngames.online",
+      "project-testing-akds.onrender.com",
+      "*.tiktok.com",
+      "id.kick.com",
+      "kick.com",
+      "*.twitch.tv"
+    ]
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

@@ -11,6 +11,7 @@
 | الألعاب | `games/<id>/`، `discord-games/` — أغلبها يبني شاشته عبر `js/agp-game-shell.js` |
 | السيرفر (Node.js + SQLite، مستضاف على Render) | `backend/` — حسابات، نقاط، متجر، دعم، تحديات |
 | سيرفر فيرو المستقل (شاشات البث — خدمة Render منفصلة) | `veyro-server/` + الواجهة `veyro/` — الدليل `docs/VEYRO_SERVER.md` |
+| تطبيق الآيباد والجوال للستريمر | `app.html` + `mobile/` (Capacitor) — الدليل والخطة `docs/APP.md` |
 | ربط بث تيك توك | `backend/platforms/tiktok/` ← WebSocket ← `adapters/agp-tiktok-adapter.js` |
 | تسجيل الدخول وتوثيق تيك توك (OAuth) | `backend/auth/` + `auth/auth-client.js` (`window.AGPAuth`) |
 | شخصيات اللاعبين ثلاثية الأبعاد المشتركة (شخصيات المافيا، يخصّصها اللاعب بالبروفايل) | `js/agp-look-char.js` + `js/agp-vrm-characters.js` — الدليل `docs/CHARACTERS.md` |

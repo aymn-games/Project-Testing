@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ألعاب أيمن</title>
+<style>
+html,body{height:100%;margin:0;background:#07060d;color:#f3effb;font:500 17px/1.7 system-ui,-apple-system,sans-serif}
+body{display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+h1{font-size:24px;margin:0 0 8px}
+p{margin:0 0 24px;color:#b9afd3;max-width:34ch}
+button{font:700 17px/1 inherit;font-family:inherit;color:#fff;background:#7650c4;border:0;border-radius:14px;padding:17px 34px;min-width:200px}
+button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<main>
+  <h1>ما قدرنا نوصل للموقع</h1>
+  <p>تأكد من الإنترنت وحاول مرة ثانية. نحاول لحالنا أول ما يرجع الاتصال.</p>
+  <button id="go" type="button">حاول مرة ثانية</button>
+</main>
+<script>
+// نفس server.url بـcapacitor.config.json
+var HOME = 'https://aymngames.online/app.html';
+var b = document.getElementById('go');
+function go() { b.disabled = true; b.textContent = 'جاري المحاولة'; location.replace(HOME); }
+b.addEventListener('click', go);
+window.addEventListener('online', go);
+</script>
+</body>
+</html>
