@@ -214,9 +214,9 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png', 'frame-silver.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
-var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
+var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green', 'brown'];
 var NAME_TEXT_MAX = 16;
 var NAME_SIZE_MIN = 80;
 var NAME_SIZE_MAX = 220;
@@ -628,7 +628,8 @@ var ELIM_CARD_CATALOG = [
   { key: 'cerberus', displayNameAr: 'بطاقة الإقصاء — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-cerberus.webp', limited: true },
   { key: 'hathat', displayNameAr: 'بطاقة الإقصاء — حتحت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-hathat.webp', limited: true },
   { key: 'andromeda', displayNameAr: 'بطاقة الإقصاء — كوين هارت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-andromeda.webp', limited: true },
-  { key: 'azooz-boss', displayNameAr: 'بطاقة الإقصاء — عزوز الزعيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-azooz-smoke.webp', limited: true }
+  { key: 'azooz-boss', displayNameAr: 'بطاقة الإقصاء — عزوز الزعيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-azooz-smoke.webp', limited: true },
+  { key: 'silver', displayNameAr: 'بطاقة الإقصاء — سيلفر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-silver.webp', limited: true }
 ];
 
 // الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).

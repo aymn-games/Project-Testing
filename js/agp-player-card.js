@@ -725,6 +725,20 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarLeftPct: 13.21, avatarTopPct: 15.68, avatarWidthPct: 21.70, avatarHeightPct: 64.11,
             nameLeftPct: 42.45, nameTopPct: 37.98, nameWidthPct: 44.34, nameHeightPct: 33.10
         },
+        // [سيلفر] منح محدود — باكج مع بطاقة الإقصاء «سيلفر». الأصل 1080×508
+        // بخلفية غامقة قريبة من لون الأقمشة، فُرّغت وتكبّر مرتين (2160×1008).
+        // الفتحة بيضاوية شوي (أعرض من طولها) مركزها 461,541، والصورة 556×546
+        // تدخل تحت الحلقة. الاسم بين النجمتين المرسومتين باللوح (1398→1880).
+        'frame-silver.png': {
+            canvasW: 2160, canvasH: 1008, contentTop: 57, contentHeight: 943,
+            avatarLeftPct: 8.47, avatarTopPct: 22.38, avatarWidthPct: 25.74, avatarHeightPct: 57.90,
+            nameLeftPct: 64.72, nameTopPct: 40.67, nameWidthPct: 22.31, nameHeightPct: 22.80,
+            textColor: '#3a2410', fitFont: true,
+            overflowTop: true,     // الدفة والأعلام تطلع برا ارتفاع البطاقة بدل ما تنقص
+            nameColor: 'brown',    // لون الاسم المخصص الافتراضي (اللوح فاتح)
+            shrinkName: true,      // المساحة بين النجمتين ضيقة: الاسم الطويل يصغر بدل ما ينقص
+            kickPos: [94.4, 26]    // × باللوبي على العلم فوق اللوح، فما ياخذ من مساحة الاسم
+        },
         'frame-girls-bunny-blue.png': {
             canvasW: 2158, canvasH: 729, contentTop: 29, contentHeight: 511,
             avatarLeftPct: 12.23, avatarTopPct: 29.55, avatarWidthPct: 17.15, avatarHeightPct: 68.88,
@@ -794,7 +808,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         'purple': { label: 'بنفسجي', color: '#b18cff' },
         'blue': { label: 'أزرق', color: '#4d97ff' },
         'sky': { label: 'سماوي', color: '#5ec2ff' },
-        'green': { label: 'أخضر', color: '#2fd47a' }
+        'green': { label: 'أخضر', color: '#2fd47a' },
+        // plate: يطلع بالمحرر بس للإطار اللي لونه الافتراضي هو (nameColor بقالبه) — للوح الفاتح.
+        'brown': { label: 'بني غامق', color: '#3a2410', swatch: '#5a3a1c', plate: true }
     };
     var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 220;
 
@@ -850,15 +866,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     /** ستايل نص الاسم المخصص (الخط واللون والحجم) فوق لوح الاسم. */
-    function customNameCss(cn, nameHeightPx, nameWidthPx) {
+    function customNameCss(cn, nameHeightPx, nameWidthPx, tight) {
         loadNameFont(cn.font);
         var f = NAME_FONTS[cn.font], c = NAME_COLORS[cn.color];
         var px = nameHeightPx * 0.62 * cn.size / 100;
         // اسم طويل يصغر لين يدخل اللوح (تقدير ~0.58 من حجم الخط لكل حرف) بدل ما ينقص بـ«…».
         var len = Array.from(cn.text).length;
-        if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * 0.58));
-        px = Math.max(9, Math.round(px));
-        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:1;white-space:nowrap;';
+        if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * (tight ? 0.52 : 0.58)));
+        // tight (shrinkName بالقالب): لوح ضيّق — يصغر تحت 9px بدل ما ينقص، وسطر أطول عشان ما تنقص ذيول الحروف.
+        px = tight ? Math.max(4, Math.floor(px * 2) / 2) : Math.max(9, Math.round(px));
+        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:' + (tight ? 1.7 : 1) + ';white-space:nowrap;';
         if (c.gradient) {
             css += 'background-image:' + c.gradient + ';-webkit-background-clip:text;background-clip:text;' +
                 '-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;' +
@@ -867,6 +884,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             css += 'color:' + c.color + ';-webkit-text-fill-color:' + c.color + ';';
         }
         return css;
+    }
+
+    // shrinkName (اختياري بقالب الإطار): خط الاسم الطويل يصغر (لين 48%) عشان يدخل
+    // لوح ضيّق. بـem فيمشي مع أي حجم خط تحطه اللعبة على اللوح.
+    function shrinkNameCss(name, nameHeightPx, nameWidthPx) {
+        var need = Array.from(String(name)).length * 0.56 * Math.max(9, Math.round(nameHeightPx * 0.65));
+        return 'font-size:' + Math.round(Math.max(0.48, Math.min(1, nameWidthPx / need)) * 100) / 100 + 'em;line-height:1.5';
     }
 
     // frame (اختياري) = player.frame: إطار مرفوع من صفحة التصاميم قالبه يوصل
@@ -1235,7 +1259,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var nameHtml = tpl.printedName ? '' :
             '<span class="agp-pcard-tpl-name" data-agp-pcard-name="1" style="' + nameStyle + '">' +
             '<span class="agp-pcard-name-inner"' +
-            (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx)) + '"' : '') + '>' +
+            (!customName && tpl.shrinkName ? ' dir="auto" style="' + shrinkNameCss(name, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx) + '"' : '') +
+            (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx, tpl.shrinkName)) + '"' : '') + '>' +
             escapeHtml(customName ? customName.text : name) + '</span>' +
             '</span>';
 
@@ -1376,11 +1401,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     AGP.playerCard = {
 
-        /** خيارات تخصيص الاسم على الإطار (لصفحة البروفايل): {fonts, colors, sizeMin, sizeMax}. */
-        nameStyleOptions: function () {
+        /**
+         * خيارات تخصيص الاسم على الإطار (لصفحة البروفايل): {fonts, colors, defaultColor, sizeMin, sizeMax}.
+         * إطار لوحه فاتح (nameColor بقالبه): لونه الغامق يطلع أول الألوان وهو الافتراضي.
+         */
+        nameStyleOptions: function (imageFilename) {
+            var tpl = imageFilename ? FRAME_TEMPLATES[imageFilename] : null, def = (tpl && tpl.nameColor) || null;
+            var keys = Object.keys(NAME_COLORS).filter(function (k) { return k !== def && !NAME_COLORS[k].plate; });
+            if (def) keys.unshift(def);
             return {
                 fonts: Object.keys(NAME_FONTS).map(function (k) { return { key: k, label: NAME_FONTS[k].label, family: NAME_FONTS[k].family }; }),
-                colors: Object.keys(NAME_COLORS).map(function (k) { var c = NAME_COLORS[k]; return { key: k, label: c.label, swatch: c.swatch || c.color }; }),
+                colors: keys.map(function (k) { var c = NAME_COLORS[k]; return { key: k, label: c.label, swatch: c.swatch || c.color }; }),
+                defaultColor: def,
                 sizeMin: NAME_SIZE_MIN,
                 sizeMax: NAME_SIZE_MAX
             };

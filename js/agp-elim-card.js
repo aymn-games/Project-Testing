@@ -418,6 +418,25 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 actor: { from: 87, dx: [0, -0.4, -0.9, -0.9, -3.6, -5.3, -5.3, -11.6, -15.6, -15.6, -24.9, -30.7, -30.7, -44, -51.2, -51.2, -66.3, -74.3, -74.3, -90.7, -99.2, -99.2, -115.2, -122.8, -122.8, -137, -143.2, -143.2, -154.8, -159.7, -159.7, -167.2, -170.4, -170.4, -174.4, -175.3, -175.3, -176.6, -176.6] }
             }
         },
+        // سيلفر (قرصان ودفّة وأعلام سوداء) — منح محدود. WebP متحرك (1248×728، 8 ثواني)
+        // من مقطع Grok بخلفية خضراء: فُرّغ الأخضر والدائرتين، والشخصية بس تتحرك وباقي
+        // التصميم ثابت. لقطات الضحك مرتبة على ضربات الصوت (كل فتحة فم على «ها»)، فأي
+        // تغيير بالصوت يحتاج ترتيب جديد للقطات. الشريط مكتوب فيه Silver، فالبطاقة بدون
+        // جملة (الصورتين بس) بطلب صاحب المشروع. الصوت مقطعه كامل (7.6 ثانية، -16 LUFS).
+        'silver': {
+            durationMs: 7600,
+            image: 'elim-card-silver.webp',
+            width: 1248,
+            height: 728,
+            actorHole: { x: 810, y: 214, w: 336, h: 316 },   // right circle
+            targetHole: { x: 102, y: 212, w: 338, h: 316 },  // left circle
+            holeBleed: 8,
+            avatarBg: '#0e0f16',
+            // ظهور واختفاء بزوم (agp-ec-show)، وقبل النهاية صورة اللي انقصى تحمر بخفة وتصغر.
+            show: { targetOutMs: 6400, outMs: 7400 },
+            sound: 'elim-card-silver.mp3',
+            replay: true
+        },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
         // 1642×958. «عملية إقصاء» مطبوعة باللوح الأوسط فبدون جملة. التاج على
@@ -565,6 +584,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '@keyframes agp-ec-ignite{0%{opacity:0;transform:translateY(1.5%);filter:brightness(1.5) saturate(1.2)}35%{opacity:1}100%{opacity:1;transform:none;filter:none}}',
             // fx.outroMs — ظهور واختفاء البطاقة نفسها (البطاقة تختفي مع نهاية صوتها).
             '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
+            // tpl.show — زوم للبطاقة بالظهور والاختفاء، وصورة كل لاعب تدخل بزوم داخل حلقتها.
+            // بالنهاية صورة اللي انقصى (الثانية) تحمر بخفة وتصغر لين تختفي، ثم البطاقة.
+            '.agp-ec-show{animation:agp-ec-show-in .5s cubic-bezier(.2,.7,.3,1) both,agp-ec-show-out .45s cubic-bezier(.5,0,.8,.4) var(--out) forwards;}',
+            '@keyframes agp-ec-show-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}',
+            '@keyframes agp-ec-show-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.6)}}',
+            '.agp-ec-show>.agp-elimcard-avatar>*{animation:agp-ec-show-in .45s cubic-bezier(.2,.7,.3,1) .3s both;}',
+            '.agp-ec-show>.agp-elimcard-avatar:nth-child(2)>*{border-radius:50%;animation:agp-ec-show-in .45s cubic-bezier(.2,.7,.3,1) .3s both,agp-ec-show-gone .6s cubic-bezier(.5,0,.8,.4) calc(var(--tout) + .25s) forwards;}',
+            '@keyframes agp-ec-show-gone{0%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:scale(.2)}}',
+            '.agp-ec-show>.agp-elimcard-avatar:nth-child(2)::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;',
+            'background:radial-gradient(circle,rgba(255,40,40,.12),rgba(225,20,30,.32));animation:agp-ec-show-red .95s ease-in-out var(--tout);}',
+            '@keyframes agp-ec-show-red{0%{opacity:0}30%,65%{opacity:1}100%{opacity:0}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-show,.agp-ec-show>.agp-elimcard-avatar>*,.agp-ec-show>.agp-elimcard-avatar::after{animation:none!important}}',
             '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
             '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
             // tpl.shatter — صورة اللي انقصى: ومضة حمرا ورجفة مع العضة (--hit)، تبهت
@@ -935,7 +966,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
     function replaySrc(tpl, key) {
         var src = ASSETS_BASE + tpl.image, now = Date.now(), cur = _replay[src];
-        if (cur && cur.key === key && now - cur.last < REPLAY_GAP_MS) { cur.last = now; return cur.url; }
+        // tpl.show: حركة الظهور ما تنعاد لو انرسمت الشاشة من جديد (تعليق بالشات، أو إقفال النافذة).
+        var same = cur && cur.key === key && now - cur.last < (tpl.show ? tpl.durationMs + REPLAY_GAP_MS : REPLAY_GAP_MS);
+        if (same) { cur.last = now; return cur.url; }
         var url = _blobs[src] ? URL.createObjectURL(_blobs[src]) : src + (src.indexOf('?') < 0 ? '?' : '&') + 'r=' + now;
         if (cur && /^blob:/.test(cur.url)) {
             var old = cur.url;
@@ -1086,8 +1119,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
             var z = Number(tpl.zoom) || 1;
             var zoomCss = z > 1 ? 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;' : '';
-            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + (tpl.show ? ' agp-ec-show' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
+                (tpl.show ? '--out:' + tpl.show.outMs + 'ms;--tout:' + tpl.show.targetOutMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 (tpl.video
                     ? '<div class="agp-ec-clip" data-ec-who="actor">' + avatarHtml(actor, tpl.actorHole, tpl) + '</div>' +
