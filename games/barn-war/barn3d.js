@@ -49,8 +49,8 @@ export function mountBarn(el, opts) {
     el.appendChild(tagLayer);
 
     const scene = new T.Scene();
-    scene.background = new T.Color('#86c96a');
-    scene.fog = new T.Fog('#86c96a', 80, 140);
+    scene.background = new T.Color('#a9804e');
+    scene.fog = new T.Fog('#b99363', 85, 150);
     const camera = new T.PerspectiveCamera(36, 1, 1, 260);
     const hemi = new T.HemisphereLight('#fffbe8', '#5d8a3a', 1.15); scene.add(hemi);
     const sun = new T.DirectionalLight('#fff3d6', 2.1);
@@ -63,67 +63,128 @@ export function mountBarn(el, opts) {
     const S = (c, o = {}) => new T.MeshStandardMaterial({ color: c, flatShading: true, roughness: .9, ...o });
     function shadowy(o, cast = true, recv = true) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = recv; } }); return o; }
 
-    // ---------------------------------------------------------------- الأرض (كانفس: عشب + تراب + ممرات للحظائر)
+    // ---------------------------------------------------------------- الأرض (كانفس): «مزرعة المهرجان»
+    // داخل السور: عشب مقصوص بخطوط، وممر حصى على طول السور، وممرات حجر للحظائر،
+    // وساحة الدجاج حلبة نشارة ذهبية بإطار أحمر وأبيض (مثل حلبة السيرك). برا السور: حقول محاصيل مخططة.
     const GW = 120, GD = 90;
+    const inEll = (x, z, rx, rz, cz = 0) => (x / rx) ** 2 + ((z - cz) / rz) ** 2 < 1;
     (function ground() {
         const W = 2048, H = Math.round(W * GD / GW), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         const g = cv.getContext('2d'), sx = W / GW, sz = H / GD, U = x => (x + GW / 2) * sx, V = z => (z + GD / 2) * sz;
-        g.fillStyle = '#7fc35c'; g.fillRect(0, 0, W, H);
-        for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(150,214,110,.35)' : 'rgba(96,160,70,.28)'; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, rnd(8, 40), 0, TAU); g.fill(); }
-        // هالة رملية حول كل حظيرة وممر للساحة
-        const sand = (x, z, rx, rz, a, col) => { g.save(); g.translate(U(x), V(z)); g.rotate(a); g.scale(1, rz / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * sx); gr.addColorStop(0, col); gr.addColorStop(.72, col); gr.addColorStop(1, 'rgba(216,178,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * sx, 0, TAU); g.fill(); g.restore(); };
-        spots.forEach(([x, z]) => { sand(x * .55, z * .55, Math.hypot(x, z) * .55, 4.2, Math.atan2(z, x), 'rgba(214,176,118,.95)'); sand(x, z, 8.5, 7, 0, 'rgba(218,182,124,.95)'); });
-        // الساحة الترابية
-        g.save(); g.translate(U(0), V(FZ)); g.scale(1, DIRT.rz / DIRT.rx);
-        const dg = g.createRadialGradient(0, 0, 0, 0, 0, (DIRT.rx + 2) * sx); dg.addColorStop(0, '#c49a64'); dg.addColorStop(.8, '#c9a06a'); dg.addColorStop(1, 'rgba(201,160,106,0)');
-        g.fillStyle = dg; g.beginPath(); g.arc(0, 0, (DIRT.rx + 2) * sx, 0, TAU); g.fill(); g.restore();
-        for (let i = 0; i < 700; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * .95; g.fillStyle = Math.random() < .6 ? 'rgba(120,84,48,.35)' : 'rgba(235,205,150,.35)'; g.beginPath(); g.arc(U(Math.cos(a) * r * DIRT.rx), V(FZ + Math.sin(a) * r * DIRT.rz), rnd(2, 7), 0, TAU); g.fill(); }
-        // ورود صغيرة
-        for (let i = 0; i < 120; i++) { const a = Math.random() * TAU, k = rnd(1.05, 1.5); g.fillStyle = ['#f472b6', '#facc15', '#ffffff', '#a78bfa', '#f87171'][i % 5]; g.beginPath(); g.arc(U(Math.cos(a) * FENCE.rx * k * .8), V(Math.sin(a) * FENCE.rz * k * .8), rnd(3, 5), 0, TAU); g.fill(); }
+        const ell = (cx, cz, rx, rz) => { g.beginPath(); g.ellipse(U(cx), V(cz), rx * sx, rz * sz, 0, 0, TAU); };
+        // برا: تربة وحقول مخططة (قمح، خس، لافندر، تربة محروثة)
+        g.fillStyle = '#b98a55'; g.fillRect(0, 0, W, H);
+        const CROPS = [['#e9c46a', '#d4a93f'], ['#7cc457', '#5fa53f'], ['#b39ddb', '#9575cd'], ['#a0703f', '#8a5d33'], ['#9ccc65', '#7cb342']];
+        for (let cx = -GW / 2; cx < GW / 2; cx += 13) for (let cz = -GD / 2; cz < GD / 2; cz += 11) {
+            const c = CROPS[Math.abs(Math.round(cx * 7 + cz * 3)) % CROPS.length], vert = (Math.round(cx + cz) & 1);
+            g.save(); g.beginPath(); g.rect(U(cx) + 4, V(cz) + 4, 13 * sx - 8, 11 * sz - 8); g.clip();
+            g.fillStyle = c[0]; g.fillRect(U(cx), V(cz), 13 * sx, 11 * sz); g.fillStyle = c[1];
+            for (let k = 0; k < 14; k++) vert ? g.fillRect(U(cx) + k * sx, V(cz), sx * .45, 11 * sz) : g.fillRect(U(cx), V(cz) + k * sz * .85, 13 * sx, sz * .4);
+            g.restore();
+        }
+        // داخل السور: عشب بخطوط قص عريضة
+        g.save(); ell(0, 0, FENCE.rx + 1.2, FENCE.rz + 1.2); g.clip();
+        g.fillStyle = '#86cf5e'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#79c252'; for (let k = -GW; k < GW; k += 6) { g.beginPath(); g.moveTo(U(k), 0); g.lineTo(U(k + 3), 0); g.lineTo(U(k + 3 - 18), H); g.lineTo(U(k - 18), H); g.fill(); }
+        g.restore();
+        // ممر حصى على طول السور
+        g.lineWidth = 2.2 * sx; g.strokeStyle = '#e6d2a3'; ell(0, 0, FENCE.rx - 1.4, FENCE.rz - 1.4); g.stroke();
+        // ممرات حجر من كل حظيرة للحلبة
+        spots.forEach(([x, z]) => {
+            const n = 18; for (let k = 0; k <= n; k++) { const t = k / n, px = x * (1 - t), pz = z * (1 - t) + FZ * t;
+                for (let q = 0; q < 3; q++) { g.fillStyle = q % 2 ? '#cfc6b6' : '#bdb2a0'; g.beginPath(); g.ellipse(U(px + rnd(-.9, .9)), V(pz + rnd(-.9, .9)), rnd(.45, .7) * sx, rnd(.35, .55) * sz, rnd(0, 3), 0, TAU); g.fill(); } }
+            g.fillStyle = 'rgba(230,210,163,.9)'; ell(x, z, 6.2, 5.4); g.fill();
+        });
+        // حلبة النشارة (ساحة الدجاج)
+        const ar = { rx: DIRT.rx + 1.6, rz: DIRT.rz + 1.6 };
+        g.save(); g.translate(U(0), V(FZ)); g.scale(1, ar.rz / ar.rx);
+        const dg = g.createRadialGradient(0, 0, 0, 0, 0, ar.rx * sx); dg.addColorStop(0, '#f0cf8c'); dg.addColorStop(.85, '#e6bd73'); dg.addColorStop(1, '#d9aa5e');
+        g.fillStyle = dg; g.beginPath(); g.arc(0, 0, ar.rx * sx, 0, TAU); g.fill(); g.restore();
+        for (let i = 0; i < 900; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * .96; g.fillStyle = Math.random() < .5 ? 'rgba(160,110,50,.25)' : 'rgba(255,240,200,.4)'; g.fillRect(U(Math.cos(a) * r * ar.rx), V(FZ + Math.sin(a) * r * ar.rz), rnd(2, 6), rnd(1, 3)); }
+        // ورود على حواف العشب
+        for (let i = 0; i < 160; i++) { const a = Math.random() * TAU, k = rnd(.62, .9); g.fillStyle = ['#f472b6', '#facc15', '#ffffff', '#a78bfa', '#fb923c'][i % 5]; g.beginPath(); g.arc(U(Math.cos(a) * FENCE.rx * k), V(Math.sin(a) * FENCE.rz * k), rnd(3, 5), 0, TAU); g.fill(); }
         const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
         const plane = new T.Mesh(new T.PlaneGeometry(GW, GD), new T.MeshLambertMaterial({ map: tex }));
         plane.rotation.x = -Math.PI / 2; plane.receiveShadow = true; scene.add(plane);
-        const outer = new T.Mesh(new T.PlaneGeometry(600, 600), M('#7fc35c')); outer.rotation.x = -Math.PI / 2; outer.position.y = -.05; scene.add(outer);
+        const outer = new T.Mesh(new T.PlaneGeometry(600, 600), M('#a9804e')); outer.rotation.x = -Math.PI / 2; outer.position.y = -.05; scene.add(outer);
+        // إطار الحلبة: قطع منخفضة أحمر وأبيض (اللاعبين يعدّونه عادي)
+        const nC = 64, curb = new T.InstancedMesh(new T.BoxGeometry(1, .26, .42), M('#ffffff'), nC), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), c = new T.Color();
+        const ep = k => { const a = k / nC * TAU; return [Math.cos(a) * ar.rx, FZ + Math.sin(a) * ar.rz]; };
+        for (let k = 0; k < nC; k++) { const [x1, z1] = ep(k), [x2, z2] = ep(k + 1); q.setFromAxisAngle(new T.Vector3(0, 1, 0), -Math.atan2(z2 - z1, x2 - x1)); m.compose(p.set((x1 + x2) / 2, .13, (z1 + z2) / 2), q, sc.set(Math.hypot(x2 - x1, z2 - z1) * .96, 1, 1)); curb.setMatrixAt(k, m); curb.setColorAt(k, c.set(k % 2 ? '#ef4444' : '#fafafa')); }
+        shadowy(curb, false, true); scene.add(curb);
     }());
 
-    // ---------------------------------------------------------------- السياج
+    // ---------------------------------------------------------------- السور: أوتاد بيضاء + أعمدة فوانيس + رايات ملونة بينها
     (function fence() {
-        const n = 110, post = new T.InstancedMesh(new T.BoxGeometry(.32, 1.5, .32), M('#8a5a32'), n);
-        const rails = new T.InstancedMesh(new T.BoxGeometry(1, .16, .12), M('#a36c3d'), n * 2);
-        const m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3();
-        const pt = i => { const a = i / n * TAU; return [Math.cos(a) * FENCE.rx, Math.sin(a) * FENCE.rz]; };
-        for (let i = 0; i < n; i++) {
-            const [x, z] = pt(i), [x2, z2] = pt(i + 1);
-            m.makeTranslation(x, .75, z); post.setMatrixAt(i, m);
-            const len = Math.hypot(x2 - x, z2 - z), ang = Math.atan2(z2 - z, x2 - x);
-            q.setFromAxisAngle(new T.Vector3(0, 1, 0), -ang); s.set(len, 1, 1);
-            for (let k = 0; k < 2; k++) { p.set((x + x2) / 2, .55 + k * .6, (z + z2) / 2); m.compose(p, q, s); rails.setMatrixAt(i * 2 + k, m); }
+        const L = 300, pick = new T.InstancedMesh(new T.BoxGeometry(.2, 1.15, .1), M('#fbf7ee'), L), tip = new T.InstancedMesh(new T.ConeGeometry(.15, .28, 4), M('#fbf7ee'), L);
+        const rails = new T.InstancedMesh(new T.BoxGeometry(1, .12, .08), M('#efe8d8'), L * 2);
+        const m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+        const pt = a => [Math.cos(a) * FENCE.rx, Math.sin(a) * FENCE.rz];
+        for (let i = 0; i < L; i++) {
+            const a = i / L * TAU, [x, z] = pt(a), [x2, z2] = pt(a + TAU / L), ang = Math.atan2(z2 - z, x2 - x);
+            q.setFromAxisAngle(Y, -ang);
+            m.compose(p.set(x, .58, z), q, s.set(1, 1, 1)); pick.setMatrixAt(i, m);
+            m.compose(p.set(x, 1.28, z), new T.Quaternion().setFromAxisAngle(Y, -ang + Math.PI / 4), s.set(1, 1, 1)); tip.setMatrixAt(i, m);
+            for (let k = 0; k < 2; k++) { m.compose(p.set((x + x2) / 2, .35 + k * .5, (z + z2) / 2), q, s.set(Math.hypot(x2 - x, z2 - z), 1, 1)); rails.setMatrixAt(i * 2 + k, m); }
         }
-        shadowy(post); shadowy(rails); scene.add(post, rails);
+        shadowy(pick); shadowy(tip); shadowy(rails, false, true); scene.add(pick, tip, rails);
+        // أعمدة الفوانيس
+        const NP = 22, poleG = new T.CylinderGeometry(.11, .14, 3.2, 6), lampG = new T.SphereGeometry(.28, 8, 6);
+        const poles = new T.InstancedMesh(poleG, M('#5b3a22'), NP), lamps = new T.InstancedMesh(lampG, new T.MeshStandardMaterial({ color: '#ffe08a', emissive: '#ffb020', emissiveIntensity: .9 }), NP);
+        const tops = [];
+        for (let k = 0; k < NP; k++) { const a = (k + .5) / NP * TAU, [x, z] = pt(a); m.makeTranslation(x, 1.6, z); poles.setMatrixAt(k, m); m.makeTranslation(x, 3.35, z); lamps.setMatrixAt(k, m); tops.push([x, 3.1, z]); }
+        shadowy(poles); scene.add(poles, lamps);
+        // الرايات: حبل مرخي بين كل عمودين، وعليه مثلثات ملونة
+        const PER = 9, tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([-.22, 0, 0, .22, 0, 0, 0, -.5, 0], 3)); tri.computeVertexNormals();
+        const bunt = new T.InstancedMesh(tri, new T.MeshLambertMaterial({ color: '#ffffff', side: T.DoubleSide }), NP * PER), c = new T.Color();
+        const COL = ['#ef4444', '#facc15', '#3b82f6', '#22c55e', '#a855f7', '#fb923c'];
+        let n = 0;
+        for (let k = 0; k < NP; k++) {
+            const A = tops[k], B = tops[(k + 1) % NP], ang = Math.atan2(B[2] - A[2], B[0] - A[0]);
+            for (let j = 0; j < PER; j++) {
+                const t = (j + 1) / (PER + 1), x = A[0] + (B[0] - A[0]) * t, z = A[2] + (B[2] - A[2]) * t, y = A[1] - Math.sin(t * Math.PI) * .55;
+                m.compose(p.set(x, y, z), q.setFromAxisAngle(Y, -ang), s.set(1, 1, 1)); bunt.setMatrixAt(n, m); bunt.setColorAt(n, c.set(COL[(k + j) % COL.length])); n++;
+            }
+        }
+        scene.add(bunt);
     }());
 
-    // ---------------------------------------------------------------- الأشجار والتبن
-    (function trees() {
-        const list = [];
-        for (let i = 0; i < 240 && list.length < 95; i++) {
-            const a = Math.random() * TAU, k = rnd(1.12, 1.75), x = Math.cos(a) * FENCE.rx * k, z = Math.sin(a) * FENCE.rz * k;
-            if (z > 26 && Math.abs(x) < 40) continue;
-            if (list.some(t => Math.hypot(t[0] - x, t[1] - z) < 4.2)) continue;
-            list.push([x, z, rnd(.85, 1.35)]);
-        }
-        const trunk = new T.InstancedMesh(new T.CylinderGeometry(.35, .5, 2.2, 6), M('#7a4a26'), list.length);
-        const leaf = new T.InstancedMesh(new T.IcosahedronGeometry(2.3, 0), M('#ffffff'), list.length * 3);
+    // ---------------------------------------------------------------- برا السور: محاصيل (ذرة، دوار الشمس، قرع) وطاحونة هوا
+    let mill = null;
+    (function crops() {
         const m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), c = new T.Color();
-        list.forEach(([x, z, k], i) => {
-            m.compose(p.set(x, 1.1 * k, z), q.identity(), s.set(k, k, k)); trunk.setMatrixAt(i, m);
-            for (let j = 0; j < 3; j++) {
-                const kk = k * (1 - j * .2);
-                q.setFromEuler(new T.Euler(rnd(0, 1), rnd(0, 6), rnd(0, 1)));
-                m.compose(p.set(x + rnd(-.4, .4), (2.6 + j * 1.5) * k, z + rnd(-.4, .4)), q, s.set(kk, kk * .9, kk)); leaf.setMatrixAt(i * 3 + j, m);
-                leaf.setColorAt(i * 3 + j, c.setHSL(rnd(.27, .33), rnd(.45, .6), rnd(.36, .46)));
-            }
-        });
-        shadowy(trunk); shadowy(leaf); scene.add(trunk, leaf);
+        // نقاط برا السور (صفوف منتظمة)، كل نوع بجهة
+        const spotsOut = [];
+        for (let x = -58; x <= 58; x += 2.4) for (let z = -44; z <= 44; z += 2.6) {
+            if (inEll(x, z, FENCE.rx + 2.5, FENCE.rz + 2.5)) continue;
+            if (z > 27 && Math.abs(x) < 42) continue;   // تحت قريب من الكاميرا: فاضي
+            spotsOut.push([x + rnd(-.3, .3), z + rnd(-.3, .3)]);
+        }
+        const kindOf = (x, z) => { const a = Math.atan2(z, x); return z < -8 ? (Math.abs(x) < 26 ? 'sun' : 'corn') : Math.abs(x) > 34 ? 'corn' : a > 0 ? 'pump' : 'corn'; };
+        const corn = spotsOut.filter(([x, z]) => kindOf(x, z) === 'corn'), sun = spotsOut.filter(([x, z]) => kindOf(x, z) === 'sun'), pump = spotsOut.filter(([x, z]) => kindOf(x, z) === 'pump');
+        // ذرة: ساق مخروطي أخضر + كوز أصفر
+        const cs = new T.InstancedMesh(new T.ConeGeometry(.45, 3, 5), M('#ffffff'), corn.length), cob = new T.InstancedMesh(new T.CylinderGeometry(.16, .12, .6, 5), M('#f2c94c'), corn.length);
+        corn.forEach(([x, z], i) => { const k = rnd(.8, 1.15); m.compose(p.set(x, 1.5 * k, z), q.setFromEuler(new T.Euler(rnd(-.08, .08), rnd(0, 6), rnd(-.08, .08))), s.set(k, k, k)); cs.setMatrixAt(i, m); cs.setColorAt(i, c.setHSL(rnd(.24, .3), .55, rnd(.32, .42))); m.compose(p.set(x + .25, 1.5 * k, z), q.setFromEuler(new T.Euler(0, 0, -.4)), s.set(1, 1, 1)); cob.setMatrixAt(i, m); });
+        // دوار الشمس: ساق + قرص أصفر بوسطه بني (يطالع الكاميرا)
+        const st = new T.InstancedMesh(new T.CylinderGeometry(.07, .09, 2.6, 4), M('#4d7c2a'), sun.length), petal = new T.InstancedMesh(new T.CylinderGeometry(.62, .62, .1, 10), M('#fbbf24'), sun.length), mid = new T.InstancedMesh(new T.CylinderGeometry(.3, .3, .16, 8), M('#6b3f1f'), sun.length);
+        sun.forEach(([x, z], i) => { const k = rnd(.85, 1.15); m.compose(p.set(x, 1.3 * k, z), q.identity(), s.set(1, k, 1)); st.setMatrixAt(i, m); const fq = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2 - .5, rnd(-.3, .3), 0)); m.compose(p.set(x, 2.65 * k, z + .1), fq, s.set(1, 1, 1)); petal.setMatrixAt(i, m); m.compose(p.set(x, 2.65 * k + .06, z + .16), fq, s.set(1, 1, 1)); mid.setMatrixAt(i, m); });
+        // قرع: كرات برتقالية مفلطحة + عنق
+        const pu = new T.InstancedMesh(new T.SphereGeometry(.7, 9, 6), M('#ffffff'), pump.length), stem = new T.InstancedMesh(new T.CylinderGeometry(.07, .09, .35, 4), M('#4d7c2a'), pump.length);
+        pump.forEach(([x, z], i) => { const k = rnd(.7, 1.25); m.compose(p.set(x, .42 * k, z), q.setFromEuler(new T.Euler(0, rnd(0, 6), 0)), s.set(k, k * .7, k)); pu.setMatrixAt(i, m); pu.setColorAt(i, c.setHSL(rnd(.06, .09), .85, rnd(.5, .58))); m.compose(p.set(x, .9 * k, z), q.identity(), s.set(1, 1, 1)); stem.setMatrixAt(i, m); });
+        [cs, cob, st, petal, mid, pu, stem].forEach(o => { shadowy(o, true, false); scene.add(o); });
+        // طاحونة هوا بالزاوية (ريشها يدور)
+        const w = new T.Group(); w.position.set(35, 0, -18); w.rotation.y = -.5; scene.add(w);
+        const tower = new T.Mesh(new T.CylinderGeometry(1.4, 2.4, 9, 8), S('#f1e4c8')); tower.position.y = 4.5; w.add(tower);
+        const cap = new T.Mesh(new T.ConeGeometry(2, 2.4, 8), S('#b4532a')); cap.position.y = 10.2; w.add(cap);
+        const dr = new T.Mesh(new T.BoxGeometry(1.2, 2, .2), S('#7a4a2a')); dr.position.set(0, 1, 2.2); dr.rotation.x = -.08; w.add(dr);
+        mill = new T.Group(); mill.position.set(0, 8.6, 2); w.add(mill);
+        for (let k = 0; k < 4; k++) { const arm = new T.Group(); arm.rotation.z = k * Math.PI / 2; mill.add(arm); const bar = new T.Mesh(new T.BoxGeometry(.25, 6, .15), S('#7a4a2a')); bar.position.y = 3; arm.add(bar); const sail = new T.Mesh(new T.BoxGeometry(1.3, 4.6, .06), S('#fffaf0')); sail.position.set(.75, 3.4, 0); arm.add(sail); }
+        const hub = new T.Mesh(new T.SphereGeometry(.4, 8, 6), S('#3f3f46')); mill.add(hub);
+        shadowy(w);
+        // كم شجيرة دائرية تكسر الصفوف
+        const bush = new T.InstancedMesh(new T.IcosahedronGeometry(1.4, 1), M('#ffffff'), 18);
+        for (let k = 0; k < 18; k++) { const a = rnd(0, TAU), kk = rnd(1.1, 1.3), x = Math.cos(a) * FENCE.rx * kk, z = Math.sin(a) * FENCE.rz * kk; m.compose(p.set(x, .8, z), q.identity(), s.set(1, rnd(.7, 1), 1)); bush.setMatrixAt(k, m); bush.setColorAt(k, c.setHSL(rnd(.28, .33), .5, rnd(.33, .4))); }
+        shadowy(bush); scene.add(bush);
         // بالات تبن
         // بـ3 فرق البالة اللي فوق تتأخر شوي عن الحظيرة الثالثة وحوشها
         (teams.length === 3 ? [[-9, 15.5], [-6.8, 16.2], [14, -14.5]] : [[-9, 15.5], [-6.8, 16.2], [12, -15.5]]).forEach(([x, z], i) => {
@@ -560,6 +621,7 @@ export function mountBarn(el, opts) {
         // دجاج الحظائر يتمشى وينقر بالحوش
         if (frame % 2 === 0) updateHens(dt * 2, t);
         // رايات الفرق ترفرف (موجة على طول القماش)
+        if (mill) mill.rotation.z -= dt * .8;   // طاحونة الهوا
         if (frame % 2 === 0) flags.forEach(f => { const a = f.cloth.geometry.attributes.position, b0 = f.base; for (let k = 0; k < a.count; k++) { const u = b0[k * 3] + .55; a.array[k * 3 + 2] = Math.sin(t * 5 + f.ph - u * 4) * .14 * u; } a.needsUpdate = true; });
         // اللاعبين
         const many = players.size > 30;
