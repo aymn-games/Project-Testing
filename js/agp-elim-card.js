@@ -419,6 +419,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             targetHole: { x: 108, y: 193, w: 344, h: 332 },  // left circle
             holeBleed: 8,
             avatarBg: '#0e0f16',
+            // ظهور واختفاء (agp-ec-show): البطاقة تدخل، بعدها صورة اللي أقصى ثم اللي
+            // انقصى. قبل النهاية تهتز صورة اللي انقصى وتبهت وتغرق، ثم تطلع البطاقة.
+            show: { targetOutMs: 5700, outMs: 7300 },
             sound: 'elim-card-silver.mp3',
             replay: true
         },
@@ -569,6 +572,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '@keyframes agp-ec-ignite{0%{opacity:0;transform:translateY(1.5%);filter:brightness(1.5) saturate(1.2)}35%{opacity:1}100%{opacity:1;transform:none;filter:none}}',
             // fx.outroMs — ظهور واختفاء البطاقة نفسها (البطاقة تختفي مع نهاية صوتها).
             '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
+            // tpl.show — ظهور واختفاء البطاقة، وكل صورة لحالها داخل حلقتها (الأولى اللي
+            // أقصى، والثانية اللي انقصى). الحلقة تقص الصورة، فتغرق تحت حافتها.
+            '.agp-ec-show{transform-origin:50% 70%;animation:agp-ec-show-in .95s both,agp-ec-show-out .6s cubic-bezier(.5,0,.75,.4) var(--out) forwards;}',
+            '@keyframes agp-ec-show-in{0%{opacity:0;transform:translateY(16%) scale(.72) rotate(-6deg);animation-timing-function:cubic-bezier(.2,.7,.3,1)}',
+            '50%{opacity:1;transform:translateY(-2.5%) scale(1.05) rotate(1.6deg);animation-timing-function:ease-in-out}76%{transform:translateY(.6%) scale(.99) rotate(-.7deg);animation-timing-function:ease-in-out}100%{opacity:1;transform:none}}',
+            '@keyframes agp-ec-show-out{0%{opacity:1;transform:none}28%{opacity:1;transform:translateY(-2%) scale(1.03) rotate(-1deg)}100%{opacity:0;transform:translateY(16%) scale(.76) rotate(5deg)}}',
+            '.agp-ec-show>.agp-elimcard-avatar:nth-child(1)>*{animation:agp-ec-show-pop .6s cubic-bezier(.2,.8,.3,1) .5s both;}',
+            '.agp-ec-show>.agp-elimcard-avatar:nth-child(2)>*{animation:agp-ec-show-pop .6s cubic-bezier(.2,.8,.3,1) .85s both,agp-ec-show-sink 1.15s linear var(--tout) forwards;}',
+            '@keyframes agp-ec-show-pop{0%{opacity:0;transform:scale(1.7)}55%{opacity:1;transform:scale(.95)}100%{opacity:1;transform:none}}',
+            '@keyframes agp-ec-show-sink{0%{opacity:1;transform:none;filter:none}8%{transform:translate(-3%,0) rotate(-3deg) scale(1.12)}16%{transform:translate(3%,0) rotate(3deg) scale(1.12)}24%{transform:translate(-3%,0) rotate(-3deg) scale(1.12)}32%{transform:translate(2%,0) rotate(2deg) scale(1.12);filter:grayscale(1) brightness(.85)}',
+            '42%{opacity:1;transform:translateY(-5%) scale(1.12);filter:grayscale(1) brightness(.75);animation-timing-function:cubic-bezier(.5,0,.8,.5)}92%{opacity:1}100%{opacity:0;transform:translateY(108%) rotate(16deg) scale(1.12);filter:grayscale(1) brightness(.4)}}',
+            '.agp-ec-show-glow{position:absolute;inset:-8% -4%;z-index:0;pointer-events:none;opacity:0;',
+            'background:radial-gradient(closest-side,rgba(255,214,130,.75),rgba(214,150,60,.32) 48%,transparent);',
+            'animation:agp-ec-show-glow 1.5s ease-out .12s,agp-ec-show-glow .75s ease-out var(--out);}',
+            '@keyframes agp-ec-show-glow{0%{opacity:0;transform:scale(.5)}28%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-show,.agp-ec-show>.agp-elimcard-avatar>*{animation:none!important}.agp-ec-show-glow{display:none}}',
             '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
             '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
             // tpl.shatter — صورة اللي انقصى: ومضة حمرا ورجفة مع العضة (--hit)، تبهت
@@ -939,7 +958,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
     function replaySrc(tpl, key) {
         var src = ASSETS_BASE + tpl.image, now = Date.now(), cur = _replay[src];
-        if (cur && cur.key === key && now - cur.last < REPLAY_GAP_MS) { cur.last = now; return cur.url; }
+        // tpl.show: حركة الظهور ما تنعاد لو انرسمت الشاشة من جديد (تعليق بالشات، أو إقفال النافذة).
+        var same = cur && cur.key === key && now - cur.last < (tpl.show ? tpl.durationMs + REPLAY_GAP_MS : REPLAY_GAP_MS);
+        if (same) { cur.last = now; return cur.url; }
         var url = _blobs[src] ? URL.createObjectURL(_blobs[src]) : src + (src.indexOf('?') < 0 ? '?' : '&') + 'r=' + now;
         if (cur && /^blob:/.test(cur.url)) {
             var old = cur.url;
@@ -1090,8 +1111,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
             var z = Number(tpl.zoom) || 1;
             var zoomCss = z > 1 ? 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;' : '';
-            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + (tpl.show ? ' agp-ec-show' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
+                (tpl.show ? '--out:' + tpl.show.outMs + 'ms;--tout:' + tpl.show.targetOutMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
                 (tpl.video
                     ? '<div class="agp-ec-clip" data-ec-who="actor">' + avatarHtml(actor, tpl.actorHole, tpl) + '</div>' +
@@ -1101,6 +1123,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                         burnTarget +
                         '<img class="agp-elimcard-frame' + (tpl.up && tpl.up.glow ? ' agp-ec-upglow' : '') + '" src="' + escapeHtml(frameSrc) + '" alt=""' +
                         (tpl.up && tpl.up.glow ? ' style="--agp-ec-ug:' + tpl.up.glow + ';"' : '') + '>') +
+                (tpl.show ? '<div class="agp-ec-show-glow"></div>' : '') +
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
