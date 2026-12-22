@@ -41,9 +41,10 @@ A.strictEqual(E.parseMachine(' ٢ '), 2); A.strictEqual(E.parseMachine('4'), 0);
 A.deepStrictEqual(E.parseNums('١ 4 5', 8), [1, 4, 5]); A.deepStrictEqual(E.parseNums('145', 8), [1, 4, 5]);
 A.deepStrictEqual(E.parseNums('9', 8), []); A.deepStrictEqual(E.parseNums('رقم 3', 8), []);
 
-// التوزيع: السبعة بنسبتها، وباقي الأرقام كلها تطلع
+// التوزيع: السبعة بنسبتها، و1–6 بالتساوي، وما يطلع غيرها
 const c = Array(10).fill(0); for (let i = 0; i < 60000; i++) E.roll(0.2).forEach(d => c[d]++);
-A.ok(Math.abs(c[7] / 180000 - 0.2) < 0.01); c.forEach((n, d) => d !== 7 && A.ok(Math.abs(n / 180000 - 0.8 / 9) < 0.01, 'digit ' + d));
+A.ok(!c[0] && !c[8] && !c[9]); for (let d = 1; d < 7; d++) A.ok(Math.abs(c[d] / 180000 - 0.8 / 6) < 0.01);
+A.ok(Math.abs(c[7] / 180000 - 0.2) < 0.01);
 
 // مباريات كاملة 8 ضد 8: تخلص دايماً وبفايز
 const sim = p => { let sum = 0; for (let m = 0; m < 400; m++) { const s = E.create([L('a', 8), L('b', 8)], 8); let w;

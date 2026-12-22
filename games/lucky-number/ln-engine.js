@@ -36,9 +36,10 @@
         for (var i = 1; i <= t.seats.length; i++) { var k = (t.cur + i) % t.seats.length; if (t.seats[k]) { t.cur = k; return; } }
     }
 
+    /** ثلاث خانات من 1 لين 7 (السبعة باحتمال p7، والباقي بالتساوي) */
     function roll(p7, rnd) {
         rnd = rnd || Math.random; var d = [];
-        for (var i = 0; i < 3; i++) { if (rnd() < p7) d.push(7); else { var n = Math.floor(rnd() * 9); d.push(n >= 7 ? n + 1 : n); } }
+        for (var i = 0; i < 3; i++) { if (rnd() < p7) d.push(7); else d.push(1 + Math.floor(rnd() * 6)); }
         return d;
     }
     function evaluate(d) {

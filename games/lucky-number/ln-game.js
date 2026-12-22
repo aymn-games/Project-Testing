@@ -222,7 +222,7 @@
     async function spin(m, d, id) {
         var box = $('.mc[data-m="' + m + '"]'), R = $$('.rl', box), hot = d[0] === 7 || d[1] === 7, dur = [1.2, 2.1, hot ? 4.1 : 3.1];
         R.forEach(function (r, i) {
-            var n = Math.round(dur[i] * 14), h = '<span>?</span>'; for (var j = 1; j < n; j++) h += '<span>' + Math.floor(Math.random() * 10) + '</span>';
+            var n = Math.round(dur[i] * 14), h = '<span>?</span>'; for (var j = 1; j < n; j++) h += '<span>' + (1 + Math.floor(Math.random() * 7)) + '</span>';
             var strip = el('div', 'strip', h + '<span class="fin">' + d[i] + '</span>'); r.innerHTML = ''; r.append(strip); r.classList.add('go');
             strip.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-100 * n / (n + 1)) + '%)' }], { duration: dur[i] * 1000, easing: 'cubic-bezier(.22,.6,.3,1)', fill: 'forwards' });
         });
