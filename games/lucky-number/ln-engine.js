@@ -23,6 +23,8 @@
     }
     function occupied(team) { var r = []; team.seats.forEach(function (p, i) { if (p) r.push(i); }); return r; }
     function remaining(team) { return occupied(team).length + team.bench.length; }
+    /** اللي يبدأ المباراة (سحبة البداية): الفريق k وخانته i. الفريق الثاني يبدأ من نفس الرقم لو عنده */
+    function begin(g, k, i) { g.turn = k; g.teams.forEach(function (t) { if (t.seats[i]) t.cur = i; }); }
     function current(g) { var t = g.teams[g.turn]; return t.seats[t.cur] || null; }
 
     /** ينتهي الدور: الفريق الحالي يتقدّم لخانته الجاية، والدور يروح للفريق الثاني */
@@ -78,7 +80,7 @@
     /** رقم الماكينة: لازم رقم واحد بس (1-3) */
     function parseMachine(text) { var m = /^#?([1-3])$/.exec(digits(text)); return m ? +m[1] : 0; }
 
-    var E = { LUCK: LUCK, create: create, occupied: occupied, remaining: remaining, current: current, next: next, roll: roll, evaluate: evaluate,
+    var E = { LUCK: LUCK, create: create, occupied: occupied, remaining: remaining, current: current, begin: begin, next: next, roll: roll, evaluate: evaluate,
         killSeats: killSeats, killBench: killBench, winner: winner, parseNums: parseNums, parseMachine: parseMachine, digits: digits };
     if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.LNEngine = E;
 }(typeof window !== 'undefined' ? window : this));

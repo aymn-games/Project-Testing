@@ -235,7 +235,7 @@
         if (d[0] === d[1] && d[0] !== 7) { R[0].classList.add('pr'); R[1].classList.add('pr'); }
         if (d[1] === d[2] && d[1] !== 7) { R[1].classList.add('pr'); R[2].classList.add('pr'); }
     }
-    var onTickSpin = null;
+    var onTickSpin = null, clockOn = false;
 
     // ---------------------------------------------------------------- شاشة الاختيار (#pk)
     /** تفتح الشاشة بانتقال: اللوحة تبعد، ولمعة تمر، والبطاقات تطيح وحدة وحدة. لو مفتوحة يتبدّل محتواها بس */
@@ -252,7 +252,7 @@
         var P = $('#pk'); if (P.hidden) return;
         P.classList.add('bye'); delete document.body.dataset.pk; await wait(0.35, id); P.hidden = true;
     }
-    function pkReset() { ekReset(); $('#pk').hidden = true; delete document.body.dataset.pk; }
+    function pkReset() { ekReset(); opReset(); $('#pk').hidden = true; delete document.body.dataset.pk; }
     function pkCard(kind, n, p) {
         var b = el('button', 'pc', '<div class="st-c">' + (p.avatar ? '<span class="st-bg"><img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>' : '') + '<span class="pc-no">' + n + '</span>' + avatar(p, 'st-av') + '<b class="st-nm" dir="auto">' + esc(p.name) + '</b><span class="pc-st">' + 'خرج' + '</span></div>');
         b.type = 'button'; b.dataset.n = n; b.setAttribute('aria-label', n + ' ' + p.name); b.onclick = function () { answer(kind, n); }; return b;
@@ -297,8 +297,32 @@
         await wait(1.6, id); if (tag) tag.textContent = '';
     }
 
+    // ---------------------------------------------------------------- سحبة البداية (#op)
+    /** شريط أرقام يتكرر (الفريقين بالتناوب، كل واحد بلونه). المذيع يضغط «تحريك»، واللي يوقف عليه السهم يبدأ المباراة */
+    async function opener(id) {
+        var P = $('#op'), R = $('#opR'), go = $('#opGo'), W = $('#opW'), L = [0, 1].map(function (k) { return E.occupied(g.teams[k]).map(function (i) { return { k: k, i: i }; }); });
+        var seq = L[0].concat(L[1]), reps = Math.ceil(76 / seq.length) + 1, N = seq.length * reps, k = Math.random() < 0.5 ? 0 : 1, pick = shuffle(L[k])[0]; // كل فريق حظه نفس الثاني، مهما كان عدده
+        var from = 5, at = seq.indexOf(pick); while (at < 58) at += seq.length;
+        R.innerHTML = ''; for (var i = 0; i < N; i++) { var q = seq[i % seq.length]; R.append(el('span', 'op-c t' + q.k, '<b>' + (q.i + 1) + '</b>')); }
+        R.style.setProperty('--n', N); function pos(i) { return 'translateX(' + ((i + 0.5) / N * 100) + '%)'; }
+        R.getAnimations().forEach(function (a) { a.cancel(); }); R.style.transform = pos(from);
+        $('#opT').textContent = 'مين يبدأ؟'; $('#opS').textContent = 'حرّك الشريط، والرقم اللي يوقف عليه يبدأ المباراة'; $('#tbText').textContent = 'سحبة البداية';
+        [0, 1].forEach(function (x) { $('.op-k .t' + x).textContent = teamName(x); }); W.innerHTML = ''; P.className = ''; P.hidden = false; go.hidden = false; go.disabled = false; document.body.dataset.op = '1'; go.focus({ preventScroll: true });
+        await new Promise(function (ok) { go.onclick = function () { if (paused) return; go.disabled = true; ok(); }; });
+        if (id !== run) return;
+        var secs = 5.5, last = from; P.classList.add('go'); SFX.cue('choose'); $('#opS').textContent = 'الشريط يدور…';
+        R.animate([{ transform: pos(from) }, { transform: pos(at) }], { duration: secs * 1000, easing: 'cubic-bezier(.12,.62,.16,1)', fill: 'forwards' });
+        onTickSpin = function () { var m = new DOMMatrixReadOnly(getComputedStyle(R).transform).m41, c = Math.floor(m / R.offsetWidth * N); if (c !== last) { last = c; SFX.cue('spin'); } };
+        await wait(secs + 0.1, id); onTickSpin = null;
+        var p = g.teams[pick.k].seats[pick.i]; E.begin(g, pick.k, pick.i); R.children[at].classList.add('won'); P.classList.add('end', 't' + pick.k); SFX.cue('jackpot'); go.hidden = true;
+        $('#opT').innerHTML = '<span dir="auto">' + esc(p.name) + '</span> يبدأ!'; $('#opS').textContent = 'رقم ' + (pick.i + 1) + ' من ' + teamName(pick.k); W.innerHTML = avatar(p, 'op-av');
+        await wait(2.4, id); P.classList.add('bye'); delete document.body.dataset.op; await wait(0.35, id); P.hidden = true;
+    }
+    function opReset() { $('#op').hidden = true; delete document.body.dataset.op; }
+
     async function match(id) {
-        var w;
+        var w; await opener(id); if (id !== run) return;
+        startedAt = Date.now(); clockOn = true; // الوقت ينحسب من بعد السحبة
         while ((w = E.winner(g, left <= 0)) < 0) {
             var k = g.turn, foe = 1 - k, me = E.current(g);
             reelsIdle(); markTurn(k, g.teams[k].cur); SFX.cue('turn');
@@ -339,10 +363,10 @@
     function start() {
         if (!rosters[0].length || !rosters[1].length) return toast('كل فريق يحتاج لاعب واحد على الأقل');
         document.documentElement.removeAttribute('data-agps-theme');
-        $('#winscr').hidden = true; if ($('.lob-toast')) $('.lob-toast').hidden = true; all = rosters[0].concat(rosters[1]); g = E.create(rosters, CFG.size); g.turn = Math.random() < 0.5 ? 0 : 1; // الفريق اللي يبدأ عشوائي
-        startedAt = Date.now(); reported = false; left = CFG.mins * 60; ask = null; waits = []; pkReset(); var id = ++run;
+        $('#winscr').hidden = true; if ($('.lob-toast')) $('.lob-toast').hidden = true; all = rosters[0].concat(rosters[1]); g = E.create(rosters, CFG.size);
+        startedAt = Date.now(); reported = false; left = CFG.mins * 60; ask = null; waits = []; clockOn = false; onTickSpin = null; pkReset(); var id = ++run;
         setPhase('play'); buildTeams(); clockUI(); SFX.cue('start');
-        onTick = function (dt) { if (left > 0) { left -= dt; clockUI(); } if (ask) ask.tick(); if (onTickSpin) onTickSpin(); };
+        onTick = function (dt) { if (clockOn && left > 0) { left -= dt; clockUI(); } if (ask) ask.tick(); if (onTickSpin) onTickSpin(); };
         match(id).catch(function (e) { AGP.log('lucky-number: match', e); console.error(e); });
     }
 

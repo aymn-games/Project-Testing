@@ -123,6 +123,12 @@
       <div class="tm-f"><span>الاحتياط <b class="tm-bn">0</b></span><small>خرج <span class="tm-on">0</span></small><div class="tm-bench"></div></div>
     </section>
   </main>
+  <!-- سحبة البداية: شريط أرقام اللاعبين (1–8 لكل فريق بلونه) يحرّكه المذيع، واللي يوقف عليه يبدأ -->
+  <section id="op" hidden>
+    <div class="op-h"><h2 id="opT"></h2><p id="opS" aria-live="polite"></p></div>
+    <div class="op-w"><i class="op-p" aria-hidden="true"></i><div class="op-v"><div id="opR" aria-hidden="true"></div></div></div>
+    <div class="op-f"><div class="op-k"><span class="t0"></span><span class="t1"></span></div><button type="button" id="opGo">تحريك</button><div id="opW"></div></div>
+  </section>
   <!-- شاشة الاختيار: تطلع بدل اللوحة لما تجي 7 أو رقمين متشابهين: بطاقات اللاعبين بأرقامهم -->
   <section id="pk" hidden aria-live="polite"><div class="pk-h"><h2 id="pkT"></h2><p id="pkS"></p></div><div id="pkG"></div></section>
   <!-- نافذة الإقصاء: بطاقة الإقصاء المملوكة (js/agp-elim-card.js) أو النافذة العادية -->

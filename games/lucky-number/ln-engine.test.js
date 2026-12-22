@@ -22,6 +22,8 @@ A.deepStrictEqual(E.parseNums('12', 14), [12]); A.deepStrictEqual(E.parseNums('3
 
 { const b = E.create([L('a', 5), L('b', 2)], 2); A.strictEqual(E.killBench(b, 0, 1), 'a4'); A.deepStrictEqual(b.teams[0].bench, ['a3', 'a5']); A.ok(E.killBench(b, 0)); }
 
+{ const b = E.create([L('a', 5), L('b', 2)], 5); E.begin(b, 0, 3); A.strictEqual(E.current(b), 'a4'); E.next(b); A.strictEqual(E.current(b), 'b1'); E.next(b); A.strictEqual(E.current(b), 'a5'); E.next(b); E.next(b); A.strictEqual(E.current(b), 'a1'); }
+
 // تبادل الدور وتخطي الخانات الفاضية
 g = E.create([L('a', 3), L('b', 3)], 8); const seen = [];
 E.killSeats(g, 1, [0]);
