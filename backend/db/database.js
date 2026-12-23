@@ -824,6 +824,7 @@ db.exec(`
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());
 ensureColumn('store_orders', 'payment_gateway', 'TEXT');
 ensureColumn('store_orders', 'moyasar_invoice_id', 'TEXT');
+ensureColumn('store_orders', 'zero_paylink_id', 'TEXT');
 // حرق كود استرداد (استرجاع مبلغ مثلاً) — burned_at ليس NULL = الكود ملغي وما يُسترد.
 ensureColumn('frame_codes', 'burned_at', 'INTEGER');
 ensureColumn('card_codes', 'burned_at', 'INTEGER');

@@ -119,7 +119,12 @@ module.exports = {
     // MOYASAR_MODE=production يفتح الدفع الحقيقي للكل (غير ذلك للأدمن فقط).
     moyasarSecretKey: process.env.MOYASAR_SECRET_KEY || '',
     moyasarMode: process.env.MOYASAR_MODE || '',
-    // أي بوابة يستخدمها المتجر: moyasar | paylink. فارغ = ميسّر لو مفعّل، وإلا بيلينك.
+    // بوابة الدفع «زيرو» (backend/store/zero-client.js). ZERO_API_KEY سري تماماً
+    // (sk_test_ = تجربة للأدمن، sk_live_ = حقيقي). ZERO_MODE=production يفتح
+    // الدفع الحقيقي للكل (غير ذلك للأدمن فقط).
+    zeroApiKey: process.env.ZERO_API_KEY || '',
+    zeroMode: process.env.ZERO_MODE || '',
+    // أي بوابة يستخدمها المتجر: moyasar | paylink | zero. فارغ = أول وحدة مفعّلة بهذا الترتيب.
     paymentGateway: process.env.PAYMENT_GATEWAY || '',
 
     // اشتراك الستريمر (backend/subscriptions/subscription-service.js):
