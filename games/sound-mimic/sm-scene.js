@@ -377,9 +377,12 @@ export function createStage(container, getFrame, opts) {
     const clock = new THREE.Clock(); let raf = 0, alive = true, errd = false;
     function resize() { const w = container.clientWidth || 1, h = container.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     const ro = new ResizeObserver(resize); ro.observe(container); resize(); if (gfx === 'low') goLite();
+    // باللوبي المسرح مغطى: نجهّز الشخصيات ونرسم مرة بالثانية بس، عشان ما ياخذ من جهاز المذيع
+    let idleT = 0;
     function frame() {
         if (!alive) return; raf = requestAnimationFrame(frame);
-        const raw = clock.getDelta(); perf(raw);
+        const raw = clock.getDelta();
+        if ((getFrame() || {}).idle) { idleT += raw; if (idleT < 1) return; idleT = 0; } else perf(raw);
         try { animate(Math.min(raw, 0.05), Math.min(raw, 0.25), sync()); } catch (e) { if (!errd) { errd = true; console.error(e); } }
         r.render(scene, cam);
     }
