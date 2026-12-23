@@ -198,13 +198,14 @@ function change(k, v) {
     if (k === 'quality') G.scene.gfx.set(v); if (k === 'sound') { SFX.enable(v); $('#hVol').hidden = !v; }
     if (early()) { if (k === 'startSheep') { G.players.forEach(p => { p.sheep = v; }); sync(true); } renderLobby(); if ($('#rules').classList.contains('in')) openRules(); } renderTop(); renderJoin();
 }
+const setOpen = () => !$('#setScr').hidden && !$('#setScr').classList.contains('out');
 function openSettings() {
-    if (!$('#setScr').hidden) return; const vals = G.next || G.settings; setPaused = inMatch() && !T.on; if (setPaused) setPause(true); $('#pause').hidden = true;
+    if (setOpen()) return; clearTimeout(closeSettings.t); $('#setScr').classList.remove('out'); const vals = G.next || G.settings; setPaused = inMatch() && !T.on; if (setPaused) setPause(true); $('#pause').hidden = true;
     $('#setNote').textContent = early() ? 'التعديل يتطبّق على طول.' : 'المباراة متوقفة وأنت هنا. خيارات الأغنام والفوز من المباراة الجاية، والباقي على طول.';
     if (setUI) setUI.reset(vals); else setUI = P.settingsGrid($('#setGrid'), SDSettings, vals, { hint: { quality: v => SDGfx.hint(v, G.scene.gfx) }, change(k) { const e = change(k, setUI.values[k]); if (e) toast(e, true); setUI.values = { ...(G.next || G.settings) }; if (e) setUI.render(); } });
     $('#setScr').hidden = false; $('#setScr').scrollTop = 0; $('#setX').focus({ preventScroll: true });
 }
-function closeSettings() { if ($('#setScr').hidden) return; $('#setScr').hidden = true; G.scene.hide(early() && !$('#rules').classList.contains('in')); $('#pause').hidden = !T.on; if (setPaused) setPause(false); setPaused = false; $('#hSet').focus({ preventScroll: true }); }
+function closeSettings() { if (!setOpen()) return; $('#setScr').classList.add('out'); closeSettings.t = setTimeout(() => { $('#setScr').hidden = true; $('#setScr').classList.remove('out'); }, 260); G.scene.hide(early() && !$('#rules').classList.contains('in')); $('#pause').hidden = !T.on; if (setPaused) setPause(false); setPaused = false; $('#hSet').focus({ preventScroll: true }); }
 
 // ---------- إيقاف مؤقت وملء الشاشة (أزرار الهيدر، أو P وF)
 function setPause(on) {
@@ -276,13 +277,13 @@ const leave = t => P.askExit(t, () => { location.href = P.libraryUrl; });
     $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#rules').onclick = e => { if (e.target.id === 'rules') lobbyView(true); }; $('#newBtn').onclick = () => toLobby(false); $('#againBtn').onclick = () => { toLobby(true); openRules(); }; $('#exitBtn').onclick = () => { location.href = P.libraryUrl; };
     $('#botsTgl').onchange = e => { G.bots = e.target.checked; };
     $('#demo').onsubmit = e => { e.preventDefault(); const i = $('#demoIn'), v = i.value.trim(); i.value = ''; if (!v) return; if (G.wait) onChat(G.wait.id, v); else if (G.butt && R.isButt(v)) { const id = $('#fA').classList.contains('done') ? G.foe.id : G.turn.id; onChat(id, v); } };
-    $('#hSet').onclick = openSettings; $('#setX').onclick = $('#setGo').onclick = $('#setBg').onclick = closeSettings; $('#hExit').onclick = () => leave('بتنتهي المباراة وترجع لمكتبة الألعاب'); $('#hJoin').onclick = () => setJoin(!G.join); renderJoin();
+    $('#hSet').onclick = () => setOpen() ? closeSettings() : openSettings(); $('#setX').onclick = $('#setBg').onclick = closeSettings; $('#hExit').onclick = () => leave('بتنتهي المباراة وترجع لمكتبة الألعاب'); $('#hJoin').onclick = () => setJoin(!G.join); renderJoin();
     const paint = () => { const v = SFX.volume; $('#volVal').textContent = Math.round(v * 100) + '%'; $('#hVol').classList.toggle('muted', !v); $('#volDown').disabled = v <= 0; $('#volUp').disabled = v >= 1; };
     $('#volUp').onclick = () => { SFX.volume += .1; SFX.unlock(); paint(); SFX.tick(); }; $('#volDown').onclick = () => { SFX.volume -= .1; paint(); SFX.tick(); }; $('#volMute').onclick = () => { SFX.toggle(); SFX.unlock(); paint(); }; paint();
     addEventListener('resize', () => { applyZoom(); fitWin(); if (G.phase === 'lobby') renderLobby(); if (G.phase === 'rival') fitBoard(); }); addEventListener('pointerdown', () => SFX.unlock(), { once: true });
     $('#hPause').onclick = () => setPause(!T.on); $('#pzGo').onclick = () => setPause(false); $('#hFull').onclick = fullscreen;
     for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { const on = !!fsEl(); $('#hFull').setAttribute('aria-pressed', on); $('#hFull').setAttribute('aria-label', on ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'); });
-    addEventListener('keydown', e => { if (!$('#setScr').hidden) { if (e.key === 'Escape') closeSettings(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'KeyP') setPause(!T.on); else if (e.code === 'KeyF') fullscreen(); });
+    addEventListener('keydown', e => { if (setOpen()) { if (e.key === 'Escape') closeSettings(); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'KeyP') setPause(!T.on); else if (e.code === 'KeyF') fullscreen(); });
     window.__sheep = G; hookStream(); attachRemote();
 }());
 const inMatch = () => !['lobby', 'champ', 'loading'].includes(G.phase);

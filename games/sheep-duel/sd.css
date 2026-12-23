@@ -119,7 +119,7 @@ body.t-duel #demo,body.t-rival #demo{bottom:auto;top:calc(var(--hh) + 10px*var(-
 /* الطولي (بث الجوال) */
 @media (max-aspect-ratio:1/1){
   /* سطرين: الأزرار والشعار، وتحتها العدد وسويتش الدخول */
-  :root{--hh:104px}#hdr{height:104px;grid-template-columns:1fr auto;gap:4px 8px;padding:6px 8px;align-content:center}#hdr .hlogo{height:46px;max-width:110px;object-fit:contain;grid-column:2;grid-row:1}
+  :root{--hh:104px}#setBg,#setScr{--st:104px!important}#hdr{height:104px;grid-template-columns:1fr auto;gap:4px 8px;padding:6px 8px;align-content:center}#hdr .hlogo{height:46px;max-width:110px;object-fit:contain;grid-column:2;grid-row:1}
   .hs.end{grid-column:1/-1;justify-content:space-between}.hs.end #stat{height:34px;font-size:12px;padding:0 10px}.hs.end .hjoin{height:38px;font-size:13px}#hdr .hs{gap:5px}.hexit,.hset,.hico{width:40px;height:40px}#hVol{height:40px}#hVol button{width:27px}@media (max-width:600px){#hVol #volUp,#hVol #volDown{display:none}}
   #turn{flex-direction:column;gap:calc(10px*var(--z));width:calc(100vw - 20px)}.task{border:0;padding:0;text-align:center}
   #duel{grid-template-columns:1fr 1fr;gap:10px}#duel .mid{grid-column:1/-1;grid-row:1}
