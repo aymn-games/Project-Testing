@@ -236,6 +236,7 @@ function pay() {
             state.verify = { orderId: r.orderId, status: 'pending', tries: 0, payUrl: r.redirectUrl };
             history.replaceState(null, '', location.pathname + '?order=' + r.orderId);
             render();
+            window.scrollTo(0, 0);
             waitForPayment(state.verify);
             return;
         }
