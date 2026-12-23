@@ -11,42 +11,40 @@
 <style>
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 :root{--ink:#2b1a10;--plaster:#f7e8c6;--red:#a3161c;--gold:#e3a51f;--green:#14695a}
-html,body{height:100%;overflow:hidden;background:#d2a875;color:var(--ink);font:500 17px/1.5 "IBM Plex Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:500 17px/1.5 "IBM Plex Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #ask,#say,.chip b,#nums b{font-family:Lalezar,"IBM Plex Sans Arabic",sans-serif;font-weight:400}
-#stage{position:fixed;inset:0;touch-action:none}#stage canvas{width:100%;height:100%;display:block}
-#hud button,#kick,#nums button,#go{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
-#hud button:focus-visible,#kick:focus-visible,#nums button:focus-visible,#go:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+:root{--hh:64px}#stage{position:fixed;inset:var(--hh) 0 0;touch-action:none}#stage canvas{width:100%;height:100%;display:block}
+#hud button,#nums button,#go{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+#hud button:focus-visible,#nums button:focus-visible,#go:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 /* شريط السدو */
 .sadu{height:18px;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath fill='%231d1210' d='M0 0h36v2H0zM0 16h36v2H0z'/%3E%3Cpath fill='%23f7e8c6' d='M18 3l8 6-8 6-8-6zM0 3l8 6-8 6zM36 3l-8 6 8 6z'/%3E%3Cpath fill='%23a3161c' d='M18 6l4 3-4 3-4-3z'/%3E%3C/svg%3E")}
 .card{position:fixed;background:var(--plaster);border-radius:6px;overflow:hidden;box-shadow:0 10px 34px rgba(50,24,8,.45)}
 .in{padding:18px 22px 22px}
-#hud{position:fixed;inset:14px 16px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
-#hud button{pointer-events:auto;padding:0 16px}.chip{background:var(--plaster);border-radius:6px;min-height:48px;padding:0 16px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(50,24,8,.35);white-space:nowrap}.chip b{font-size:26px;line-height:1;color:var(--red);padding-top:3px}.grp{display:flex;gap:8px;flex-wrap:wrap}
-#cap{position:fixed;top:14px;left:50%;transform:translate(-50%,-12px);opacity:0;transition:.25s;text-align:center;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 24px));color:#fff6df;background:rgba(43,26,16,.86);border-radius:6px;padding:8px 20px 10px}
-#cap.on{opacity:1;transform:translate(-50%,0)}#say{font-size:clamp(28px,4vw,40px);line-height:1.08}#sub{font-size:17px;font-weight:700}
-#kick{position:fixed;top:72px;inset-inline-end:16px;background:var(--red);color:#fff6df;border:2px solid var(--plaster);border-radius:6px;padding:0 18px;font-weight:700;box-shadow:0 3px 10px rgba(50,24,8,.4)}#kick:active{background:#7f0f14}#bar.late #time{background:#ff5a3c}
+/* الهيدر: الأزرار يمين، الشعار بالنص، وحالة المباراة وزر الإقصاء يسار. خلفية الصفحة بنفس لونه */
+#hud{position:fixed;inset:0 0 auto;height:var(--hh);z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:0 16px;background:#0e0a08;border-bottom:2px solid #3a2718;color:#f3e4c4}
+#hud .grp{display:flex;gap:8px;align-items:center;min-width:0}#hud .end{justify-content:flex-end}#hud img{height:46px;width:auto;display:block}
+.chip{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:6px;background:#241911;white-space:nowrap}.chip b{font-size:25px;line-height:1;color:var(--gold);padding-top:3px}
+#cap{position:fixed;top:calc(var(--hh) + 10px);left:50%;transform:translate(-50%,-12px);opacity:0;transition:.25s;text-align:center;pointer-events:none;width:max-content;max-width:min(720px,calc(100vw - 24px));color:#fff6df;background:rgba(43,26,16,.86);border-radius:6px;padding:8px 20px 10px}
+#cap.on{opacity:1;transform:translate(-50%,0)}#say{font-size:clamp(28px,4vw,40px);line-height:1.08}#sub{font-size:clamp(17px,2vw,22px);line-height:1.35;font-weight:700}#say,#sub{overflow-wrap:anywhere}
+#hud #kick{background:var(--red);color:#fff6df;padding:0 16px;font-weight:700;max-width:min(300px,30vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hud #kick:active{background:#7f0f14}#bar.late #time{background:#ff5a3c}
 #bar{height:7px;width:220px;margin:8px auto 0;background:rgba(43,26,16,.55);border-radius:4px;overflow:hidden}#time{height:100%;background:var(--gold);transform-origin:right;transform:scaleX(0);transition:transform .1s linear}
 #picker{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(780px,calc(100vw - 24px))}#picker .in{padding:10px 14px 14px;display:flex;align-items:center;gap:14px}#ask{font-size:26px;line-height:1.1;color:var(--red);white-space:nowrap}
 #nums{display:flex;flex-wrap:wrap;gap:7px;flex:1}#nums button{flex:1 0 62px;max-width:92px;background:#ead3a2;border-radius:6px;padding:5px 4px;line-height:1.15;display:grid;justify-items:center}#nums b{font-size:27px;line-height:1}#nums span{font-size:13px}#nums button[aria-pressed=true]{background:var(--green);color:#fff6df}
-#likes{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:4px;font-weight:700}#likes div{display:flex;gap:6px;align-items:baseline}#likes i{font-style:normal;color:#ff6b57}#likes b{min-width:2.2ch;font-variant-numeric:tabular-nums;text-align:start}
+#likes{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:4px;font-weight:700}#likes div{display:flex;gap:6px;align-items:baseline;font-size:19px}#likes span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#likes i{font-style:normal;color:#ff6b57}#likes b{min-width:2.2ch;font-variant-numeric:tabular-nums;text-align:start}
 #dash{position:fixed;bottom:26px;inset-inline-end:max(24px,4vw);display:grid;justify-items:center;gap:10px}
 #go{width:158px;height:158px;border-radius:50%;background:var(--red);color:#fff6df;font:400 40px/1 Lalezar,sans-serif;border:7px solid var(--plaster);box-shadow:0 8px 0 #5c0b0f,0 14px 26px rgba(50,24,8,.5);touch-action:none}#go:active{transform:translateY(7px);box-shadow:0 1px 0 #5c0b0f}
 .pw{width:158px;height:14px;background:rgba(43,26,16,.65);border-radius:7px;overflow:hidden}#pow{height:100%;background:var(--gold);transform-origin:right}
 #count{position:fixed;inset:0;display:grid;place-content:center;font:400 min(42vh,60vw)/1 Lalezar,sans-serif;color:#fff6df;-webkit-text-stroke:10px var(--red);paint-order:stroke fill;pointer-events:none;animation:cnt .8s ease-out both}@keyframes cnt{from{transform:scale(1.5);opacity:0}25%{transform:none;opacity:1}80%{opacity:1}to{opacity:0}}
-#hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap}
 #fail{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:var(--plaster)}
-@media(max-width:1000px){#cap{top:74px}}
-@media(max-width:700px){#picker .in{flex-direction:column;align-items:stretch;gap:8px}#hud .chip,#hud button{padding:0 11px;font-size:14px}#cap{top:130px;width:calc(100vw - 24px)}#nums button{flex-basis:54px}#go{width:128px;height:128px;font-size:33px}.pw{width:128px}}
+@media(max-width:700px){#picker .in{flex-direction:column;align-items:stretch;gap:8px}:root{--hh:56px}#hud{padding:0 8px;gap:6px}#hud .grp{gap:5px}#hud img{height:32px}#hud .chip,#hud button{padding:0 8px;font-size:13px;gap:5px}.chip b{font-size:20px}#hud #kick{position:fixed;bottom:16px;left:12px;max-width:60vw;font-size:15px;padding:0 14px}#cap{width:calc(100vw - 24px)}#nums button{flex-basis:54px}#go{width:128px;height:128px;font-size:33px}.pw{width:128px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#count{animation:none}}
 </style></head><body>
 <div id="stage" aria-label="ساحة السوق"></div>
 <div id="cap" aria-live="polite"><div id="say"></div><div id="sub"></div><div id="bar"><div id="time"></div></div><div id="likes" hidden></div></div>
-<div id="hud" hidden><div class="grp"><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div><div class="grp"><button class="chip" id="snd" aria-pressed="false">الصوت شغّال</button><button class="chip" id="back">خروج</button></div></div>
-<button id="kick" hidden></button>
+<header id="hud" hidden><div class="grp"><button id="back" class="chip">خروج</button><button id="snd" class="chip" aria-pressed="false">الصوت شغّال</button></div><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"><div class="grp end"><button id="kick" hidden></button><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div></header>
 <section id="picker" class="card" hidden><div class="sadu"></div><div class="in"><h2 id="ask">اختر رقمين</h2><div id="nums"></div></div></section>
 <div id="count" hidden></div>
 <div id="dash" hidden><div class="pw"><div id="pow"></div></div><button id="go">كبّس!</button></div>
-<div id="hint" class="chip" hidden>طلعت من اللعبة، تابع الباقين لين النهاية</div>
 <div dir="rtl" class="agps" id="setup">
   <header class="agps-head">
     <div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" id="exitBtn" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button><h1 class="agps-title">طاق طاق طاقية</h1></div>
@@ -66,7 +64,7 @@ html,body{height:100%;overflow:hidden;background:#d2a875;color:var(--ink);font:5
   <header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" id="lobExit" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"></div></header>
   <main class="agps-main"><div class="agps-page">
     <div class="agps-body"><div class="agps-grid">
-      <section class="agps-card lob-card"><span class="lob-glow"></span>
+      <section class="agps-card lob-card">
         <div class="agps-card-head"><span class="agps-card-ico" data-t="الدخول" aria-hidden="true"></span><h1 class="agps-card-title">طاق طاق طاقية</h1><span class="lob-n"><b id="lobbyCount">0</b><span>/ <span id="lobbyMax">24</span> لاعب</span></span></div>
         <div class="agps-row"><div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span></div></div><span class="lob-kw" id="kwWord">طاقية</span></div>
         <div class="lob-area"><div class="lob-empty" id="lobEmpty">بانتظار انضمام اللاعبين…</div><div class="lob-grid" id="roster"></div></div>
@@ -75,7 +73,6 @@ html,body{height:100%;overflow:hidden;background:#d2a875;color:var(--ink);font:5
     <div class="agps-actions"><button type="button" class="agps-start" id="start">ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
   </div></main>
 </div>
-<div id="champBg" hidden></div>
 <div id="champ" class="ws-ov" role="dialog" aria-modal="true" aria-labelledby="wsT" hidden><div class="ws-in">
   <h2 class="ws-title" id="wsT"><span class="ws-mvp" dir="ltr">MVP</span><span class="ws-game">طاق طاق طاقية</span></h2>
   <div class="ws-who" id="champCard"></div>

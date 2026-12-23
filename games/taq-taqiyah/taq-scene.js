@@ -185,10 +185,10 @@ function capTex(kind) {
     }));
 }
 const capProfile = (r, h) => { const p = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; p.push(new T.Vector2(Math.sin(a) * r * .97 + .0001, h * .42 + Math.cos(a) * h * .58)); } p.push(new T.Vector2(r, 0)); return p.reverse(); };
-let capMat;
+let capMat, capGeo;
 export function makeTaqiyah() {
     capMat = capMat || new T.MeshStandardMaterial({ map: capTex('game'), roughness: .7, side: T.DoubleSide, emissive: '#5a1206', emissiveIntensity: .35 });
-    const m = new T.Mesh(new T.LatheGeometry(capProfile(.46, .52), 28), capMat); m.castShadow = true; return m;
+    const m = new T.Mesh(capGeo = capGeo || new T.LatheGeometry(capProfile(.46, .52), 28), capMat); m.castShadow = true; return m;
 }
 /** يخفف مثلثات مجسّم ملوّن بالنقاط: كل النقاط اللي بنفس المكعب (cell) ونفس اللون تصير نقطة وحدة */
 function thin(g, cell) {
@@ -276,15 +276,17 @@ function label(p, me) {
     s.userData.draw = (mode) => {
         if (s.userData.mode === mode) return; s.userData.mode = mode; g.clearRect(0, 0, 320, 200); g.textAlign = 'center'; g.direction = 'rtl'; g.textBaseline = 'middle';
         const bg = mode === 'runner' ? '#b3151d' : mode === 'chaser' ? '#0e5a8a' : mode === 'pick' ? '#e3a51f' : me ? '#14695a' : '#2b1a10';
-        g.fillStyle = '#f7e8c6'; g.beginPath(); g.arc(160, 66, 60, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(160, 66, 52, 0, 7); g.fill();
-        g.fillStyle = mode === 'pick' ? '#2b1a10' : '#fff6df'; g.font = '66px Lalezar, sans-serif'; g.fillText(String(p.num), 160, 71);
-        g.font = '700 38px "IBM Plex Sans Arabic", sans-serif'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(35,18,8,.9)'; g.strokeText(p.name, 160, 160); g.fillStyle = me ? '#ffe08a' : '#fff6df'; g.fillText(p.name, 160, 160); tex.needsUpdate = true;
+        g.fillStyle = '#f7e8c6'; g.beginPath(); g.arc(160, 76, 75, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(160, 76, 66, 0, 7); g.fill();
+        g.fillStyle = mode === 'pick' ? '#2b1a10' : '#fff6df'; g.font = '96px Lalezar, sans-serif'; g.fillText(String(p.num), 160, 83);
+        let nm = p.name, z = 40; const F = () => { g.font = `700 ${z}px "IBM Plex Sans Arabic", sans-serif`; return g.measureText(nm).width > 300; }; while (F() && z > 27) z--; while (F() && nm.length > 3) nm = nm.replace(/…$/, '').slice(0, -1) + '…';   // الاسم الطويل يصغر، وبعدها ينقص
+        g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(35,18,8,.9)'; g.strokeText(nm, 160, 176); g.fillStyle = me ? '#ffe08a' : '#fff6df'; g.fillText(nm, 160, 176); tex.needsUpdate = true;
     };
     s.userData.draw('sit'); return s;
 }
 
 // ================================================================ الطفل
-const blobs = { on: false }; let blobGeo, blobMat;
+const blobs = { on: false }, tagK = { v: 1 };   // tagK: الأرقام تكبر مع بعد الكاميرا عشان تنقري من الجوال
+let blobGeo, blobMat;
 class Kid {
     constructor(p, me, lite, weak) {
         this.p = p; const info = heritage(p), c = this.c = buildChar(info.lk, { lite }); this.info = info; dress(c, info);
@@ -333,7 +335,7 @@ class Kid {
         this.blink -= dt; if (this.blink < -.12) this.blink = 2 + Math.random() * 3; const ey = this.blink < 0 ? .1 : 1; for (const e of c.eyes) e.scale.y = (e.userData.sy || 1) * ey;
         if (c.mouth) { const big = this.act === 'win' || this.act === 'cheer' || this.act === 'clap'; c.mouth.scale.x += ((big ? 1.1 : .8) - c.mouth.scale.x) * k; c.mouth.scale.y += ((big ? .3 + .35 * Math.abs(Math.sin(beat * Math.PI)) : .32) - c.mouth.scale.y) * k; }
         swayHair(c, t, run);
-        this.tag.position.y = lerp(4.15 * CHAR_K + .75, 3.35 * CHAR_K + .62, s) + this.lift; this.g.scale.setScalar(Math.max(.001, this.vis));
+        this.tag.position.y = lerp(4.15 * CHAR_K + .75, 3.35 * CHAR_K + .62, s) + this.lift + (tagK.v - 1) * .6; this.tag.scale.set(2.05 * tagK.v, 1.28 * tagK.v, 1); this.g.scale.setScalar(Math.max(.001, this.vis));
     }
 }
 
@@ -343,7 +345,7 @@ export function createScene(el, quality) {
     const r = new T.WebGLRenderer({ antialias: gfx.tier > 1, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.16;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; el.appendChild(r.domElement);
-    const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 160), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 160);
     scene.background = canvasTex(8, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#5fa3c4'); q.addColorStop(.45, '#b9d3cf'); q.addColorStop(.75, '#f3d9a6'); q.addColorStop(1, '#eebd7c'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
     scene.fog = new T.Fog('#ecc996', 30, 85);
     scene.add(new T.HemisphereLight('#fff3e0', '#c79a6c', 1.5));
@@ -356,7 +358,7 @@ export function createScene(el, quality) {
         const L = window.MafiaLooks, lk = L.fitGender({ girl: 0, skin: 1 + i % 4, hair: i % 2 ? 12 : 6, hairC: 0, shirt: ['#f8f4ea', '#ecdcb6', '#d8d2c4'][i % 3], pants: ['#2a1b12', '#5b3820', '#1c1c22'][i % 3], outfit: i % 3 === 1 ? 1 : 10, accs: 0, face: i % 2 ? 128 : 64, shoes: 3, shoeC: 4 });
         const c = buildChar(lk, { lite: true }); c.sit(false); c.armL.rotation.x = -.5 - (i % 2) * .4; c.armR.rotation.x = -.7; c.armL.rotation.z = .3; c.armR.rotation.z = -.3;
         for (const e of c.eyes) { e.material = e.material.clone(); e.material.map = null; e.material.color.set('#1a100b'); }
-        bakeChar(c); const g = new T.Group(); g.add(c.root); g.scale.setScalar(1.15); g.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); g.rotation.y = a + Math.PI; scene.add(g); crowd.push(g);
+        bakeChar(c); const g = new T.Group(); g.add(c.root); g.scale.setScalar(1.15); g.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); g.rotation.y = a + Math.PI; if (g.position.z > 4) { g.traverse(o => o.isMesh && o.geometry.dispose()); return; } scene.add(g); crowd.push(g);   // الكاميرا ثابتة قدام: المتفرجين تحتها يبان ظهورهم بس
     });
 
     // الأرض: خط الجير (دايرة الجلوس والمسار)، السجادة بالنص، وسجادة الأمان
@@ -383,7 +385,7 @@ export function createScene(el, quality) {
     const cc = new T.Color(), stepFx = (F, dt) => { F.q.forEach((q, i) => { if (q.l > 0) { q.l -= dt; q.vy -= q.g * dt; if (q.g) { q.vy = Math.max(q.vy, -2.2); q.vx *= 1 - dt; q.vz *= 1 - dt; } q.x += q.vx * dt; q.y = Math.max(.05, q.y + q.vy * dt); q.z += q.vz * dt; F.P.set([q.x, q.l > 0 ? q.y : -99, q.z], i * 3); cc.set(q.c); F.C.set([cc.r, cc.g, cc.b], i * 3); } }); F.geo.attributes.position.needsUpdate = F.geo.attributes.color.needsUpdate = true; };
 
     // ---- الحالة
-    const kids = new Map(), drops = []; let R = 4, Rto = 4, view = 'lobby', focus = null, shot = null, userYaw = 0, safeOn = 0;
+    const kids = new Map(), drops = []; let R = 4, Rto = 4, view = 'walk', focus = null, safeOn = 0;
     const laneR = () => R + LANE, at = (a, d) => [Math.sin(a) * d, Math.cos(a) * d];
     /** صورة وجه اللاعب لبطاقات اللوبي والفوز: شخصيته تنبني بلبسها وتنرسم لحالها وتنشال */
     let studio = null; const PC = new T.PerspectiveCamera(24, 1, .1, 50);
@@ -392,23 +394,27 @@ export function createScene(el, quality) {
         const N = 192, k = new Kid({ ...p, num: 0 }, false, true), px = r.getPixelRatio(); k.tag.visible = false; studio.add(k.g); k.g.updateMatrixWorld(true);
         const h = k.c.head.getWorldPosition(new T.Vector3()); PC.position.set(h.x, h.y + .5, h.z + 6); PC.lookAt(h.x, h.y + .42, h.z);
         try { r.setViewport(0, 0, N / px, N / px); r.setScissor(0, 0, N / px, N / px); r.setScissorTest(true); r.render(studio, PC); const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - N, N, N, 0, 0, N, N); return c.toDataURL('image/jpeg', .85); }
-        catch (e) { return null; } finally { r.setScissorTest(false); r.setViewport(0, 0, el.clientWidth, el.clientHeight); studio.remove(k.g); k.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); k.c.mats.forEach(m => m.dispose()); k.tag.material.map.dispose(); k.tag.material.dispose(); }
+        catch (e) { return null; } finally { r.setScissorTest(false); r.clear(); r.setViewport(0, 0, el.clientWidth, el.clientHeight); studio.remove(k.g); freeKid(k); }
+    }
+    /** يحرّر ذاكرة كرت الشاشة للاعب اللي طلع (الخامات المشتركة تبقى) */
+    function freeKid(k) {
+        const mats = new Set(k.c.mats); k.g.traverse(o => { if (!o.isMesh) return; if (o.geometry !== blobGeo && o.geometry !== capGeo) o.geometry.dispose(); mats.add(o.userData.hq || o.material); });
+        for (const m of mats) { if (m === plainMat || m === blobMat || m === capMat) continue; if (m.map && m.map.image && m.map.image.width === 64 && m.side === T.DoubleSide) m.map.dispose(); if (m.userData.lo) m.userData.lo.dispose(); m.dispose(); }   // قماش الغترة ينرسم لكل شخصية لحالها
+        k.tag.material.map.dispose(); k.tag.material.dispose();
     }
     const api = {
-        kids, T, portrait, gfx, get fps() { return Q().fps; }, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
-        reset(players, meId) { for (const k of kids.values()) { scene.remove(k.g); k.c.mats.forEach(m => { if (m.userData.lo) m.userData.lo.dispose(); m.dispose(); }); k.tag.material.map.dispose(); k.tag.material.dispose(); } kids.clear(); api.clearCaps(); for (const p of players) { const k = new Kid(p, p.id === meId, players.length > 14 || gfx.tier < 2, gfx.tier < 2); kids.set(p.id, k); scene.add(k.g); } apply(); },
+        kids, portrait, gfx, get fps() { return Q().fps; }, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
+        reset(players, meId) { api.clearCaps(); for (const id of [...kids.keys()]) api.remove(id); for (const F of [dust, conf]) F.q.forEach(q => { if (q.l > 0) q.l = 1e-4; }); for (const p of players) { const k = new Kid(p, p.id === meId, players.length > 14 || gfx.tier < 2, gfx.tier < 2); kids.set(p.id, k); scene.add(k.g); } apply(); },
         setRadius(v, now) { Rto = v; if (now) R = v; },
         place(id, a, d, yaw) { const k = kids.get(id), [x, z] = at(a, d); k.g.position.set(x, 0, z); if (yaw != null) k.g.rotation.y = yaw; k.a = a; k.d = d; },
         giveCaps(id, n) { const k = kids.get(id); for (let i = 0; i < n; i++) { const m = makeTaqiyah(); m.scale.setScalar(1.15); m.position.set(0, -1.12 - i * .16, 0); m.rotation.x = Math.PI; k.c.armR.add(m); k.caps.push(m); } },
         dropCap(id, a) { const k = kids.get(id), m = k.caps.pop(); if (!m) return; const w = new T.Vector3(); m.getWorldPosition(w); m.removeFromParent(); m.scale.setScalar(1); scene.add(m); m.position.copy(w); m.rotation.set(0, 0, 0); const [x, z] = at(a, R + .98); drops.push({ m, from: w.clone(), to: new T.Vector3(x, .03, z), t: 0 }); },
         clearCaps() { for (const d of drops) scene.remove(d.m); drops.length = 0; for (const k of kids.values()) { k.caps.forEach(m => m.removeFromParent()); k.caps = []; } },
-        remove(id) { const k = kids.get(id); if (k) { scene.remove(k.g); kids.delete(id); } },
-        view(v, id) { view = v; focus = id || null; shot = null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; gfx.rest(); }, safeGlow(v) { safeOn = v; }, turn(d) { userYaw = clamp(userYaw + d, -Math.PI, Math.PI); },
-        /** أقرب لاعب لنقطة لمس على الشاشة (للاختيار باللمس) */
-        pick(x, y, ids) { let best = null, bd = 70; const v = new T.Vector3(), b = r.domElement.getBoundingClientRect(); for (const id of ids) { const k = kids.get(id); if (!k) continue; for (const h of [.9, 2.4]) { v.copy(k.g.position); v.y = h; v.project(cam); const d = Math.hypot((v.x + 1) / 2 * b.width - (x - b.left), (1 - v.y) / 2 * b.height - (y - b.top)); if (d < bd) { bd = d; best = id; } } } return best; },
+        remove(id) { const k = kids.get(id); if (k) { scene.remove(k.g); kids.delete(id); freeKid(k); } },
+        view(v, id) { view = v; focus = id || null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; gfx.rest(); }, safeGlow(v) { safeOn = v; },
         render,
     };
-    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); const off = [0, 0]; let camA = 0, t = 0, frames = 0;
+    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); let t = 0, frames = 0;
     function render(dt, beat) {
         t += dt; R += (Rto - R) * ease(dt, 3); const L = laneR();
         rings[0].userData.set(R - .95); rings[1].userData.set(L + 2); const q = clamp(R * .95, 1.6, 4.4); rug.scale.set(q * 1.15, 1, q * .85); mid.scale.setScalar(clamp(R / 4, .65, 1));
@@ -417,19 +423,13 @@ export function createScene(el, quality) {
         for (const k of kids.values()) k.update(dt, t, beat);
         for (const d of drops) if (d.t < 1) { d.t = Math.min(1, d.t + dt / .38); d.m.position.lerpVectors(d.from, d.to, d.t); d.m.position.y += Math.sin(d.t * Math.PI) * .5; d.m.rotation.y = d.t * 5; if (d.t === 1) puff(d.to.x, d.to.z, 4, .1, .5); }
         stepFx(dust, dt); stepFx(conf, dt);
-        // الكاميرا: تبعد مع حجم الدائرة ومع الشاشة الطولية
-        const asp = cam.aspect, far = Math.max(1, 1.25 / asp), k = focus && kids.get(focus); let rate = 2.2, want;
-        if (view === 'lobby') { camA = calm ? .5 : t * .06; want = [camA, L + 8.5 * far, 5.2 + far * 1.2]; wl.set(0, 1.6, 0); }
-        else if (view === 'win' && k) { const a = Math.atan2(k.g.position.x, k.g.position.z); want = [a, Math.hypot(k.g.position.x, k.g.position.z) + 7 * far, 3]; wl.copy(k.g.position).setY(1.9); rate = 3; camA = a; }
-        else {
-            const start = view === 'line', race = start || view === 'race', lead = start ? Math.min(.75, 4.6 / L) * Math.min(1, asp) : -.25; if (k && !calm) { let d = k.a - camA; d = Math.atan2(Math.sin(d + lead), Math.cos(d + lead)); camA += d * ease(dt, start ? 2.2 : race ? 1.5 : .45); }
-            want = [camA + userYaw, (L + (race ? 6.4 : 6.8)) * (far > 1 ? far * .98 : 1), (race ? 8.6 : 7.8) + L * .28 * far]; wl.set(0, 1.5, 0); if (k && race) wl.lerp(k.g.position, .34).setY(1.5); if (start) { wl.set(Math.sin(-2.4 / L) * L * .68, 1, Math.cos(-2.4 / L) * L * .68); want[2] += 2.6; }; rate = race ? 3.4 : 2.4;
-        }
-        const ds = Math.min(want[1], YARD - 2.5); wp.set(Math.sin(want[0]) * ds, want[2] + Math.max(0, want[1] - ds) * .9, Math.cos(want[0]) * ds);
-        if (frames++ < 2) { pos.copy(wp); look.copy(wl); } pos.lerp(wp, ease(dt, rate)); look.lerp(wl, ease(dt, rate)); cam.position.copy(pos); cam.lookAt(look);
-        // إزاحة المشهد عن بطاقة الواجهة: القائمة يمين الشاشة العريضة، وتحت بالطولية
-        const W = el.clientWidth, H = el.clientHeight, narrow = W <= 700, ox = view === 'lobby' && !narrow ? Math.min(.2, 210 / W) : 0, oy = narrow ? (view === 'lobby' ? .24 : view === 'win' ? .12 : .05) : view === 'win' ? .12 : view === 'walk' ? .04 : 0;
-        off[0] += (ox - off[0]) * ease(dt, 4); off[1] += (oy - off[1]) * ease(dt, 4); cam.setViewOffset(W, H, off[0] * W, off[1] * H, W, H);
+        // الكاميرا ثابتة من فوق وتشوف الدائرة كاملة: ما تدور مع اللاعب (أخف على الجهاز وعلى ضغط فيديو البث، والأرقام تبقى مقروءة).
+        // تقرب شوي بس لما الدائرة تصغر، ولقطة الفائز لحالها
+        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, k = view === 'win' && kids.get(focus); let p, d;
+        if (k) { p = .5; d = 11 * Math.max(1, .95 / cam.aspect); wl.copy(k.g.position).setY(2.5); }
+        else { const o = Rto + LANE + 1.7; p = tall ? 1 : .84; d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.1, o / (tv * cam.aspect) * 1.12); wl.set(0, 1.2, tall ? 0 : -o * .1); }   // يترك فوق مكان لبطاقة الكلام
+        wp.set(wl.x, wl.y + Math.sin(p) * d, wl.z + Math.cos(p) * d); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
+        pos.lerp(wp, ease(dt, 1.6)); look.lerp(wl, ease(dt, 1.6)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7); scene.fog.near = d + 14; scene.fog.far = d + 75;
         r.render(scene, cam);
     }
     /** خامة خفيفة بدل الأصلية بالدرجات الضعيفة (والأصلية ترجع لو ارتفعت الدرجة). ملامح الوجه والقماش المتحرك ما تتغيّر */

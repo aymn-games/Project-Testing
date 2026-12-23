@@ -9,9 +9,9 @@ const FIELDS = [
     { key: 'quality', type: 'choice', section: 2, label: 'جودة الرسومات', default: 'auto', options: [['auto', 'تلقائي'], ['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة'], ['min', 'ضعيفة جداً']], desc: ' ' },
     { key: 'sound', type: 'toggle', section: 2, label: 'الأصوات', default: true, desc: 'الأهزوجة والطبول وأصوات السباق.' },
     { key: 'bots', type: 'number', section: 3, label: 'عدد اللاعبين الآليين', min: 0, max: 23, default: 9, desc: 'يدخلون اللوبي لحالهم عشان تجرّب اللعبة.' },
-    { key: 'play', type: 'toggle', section: 3, label: 'ألعب معهم', default: true, desc: 'بدونها تتفرج بس.' }
+    { key: 'guest', type: 'toggle', section: 3, label: 'ادخل كمشاهد تجريبي', default: false, desc: 'تختار الأرقام وتكبّس من هنا بدل شات البث.' }
 ];
-const SECTIONS = [{ n: 1, title: 'الدخول', full: true }, { n: 2, title: 'العرض والصوت' }, { n: 3, title: 'تجربة اللعب' }], KEY = 'taq-taqiyah:settings';
+const SECTIONS = [{ n: 1, title: 'الدخول', full: true }, { n: 2, title: 'العرض والصوت' }, { n: 3, title: 'تجربة اللعب بدون بث' }], KEY = 'taq-taqiyah:settings';
 
 function sanitize(v) {
     const out = {}; v = v || {};
@@ -32,12 +32,12 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 /** تطبيع كلمة الشات قبل المقارنة: الهمزات والتشكيل والتاء المربوطة و«ال» */
 export const norm = (t) => String(t == null ? '' : t).normalize('NFKC').trim().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).map(w => w.replace(/^ال/, '')).join('');
 
-/** خلفية المؤثرات: توهّج بنفسجي ونجوم ومربعات */
+/** خلفية المؤثرات: توهّج خفيف تحت ونجوم ومربعات */
 export function fx() {
     const r = (a, b) => a + Math.random() * (b - a);
-    let h = '<i class="g" style="top:-20%;right:-10%;width:900px;height:900px;background:radial-gradient(circle,rgba(124,58,237,.22),transparent 65%)"></i><i class="g" style="top:30%;left:-15%;width:800px;height:800px;background:radial-gradient(circle,rgba(139,92,246,.12),transparent 65%)"></i><i class="g" style="bottom:-30%;left:35%;width:1000px;height:700px;background:radial-gradient(circle,rgba(168,85,247,.1),transparent 65%)"></i>';
+    let h = '<i class="g" style="top:30%;left:-15%;width:800px;height:800px;background:radial-gradient(circle,rgba(139,92,246,.12),transparent 65%)"></i><i class="g" style="bottom:-30%;left:35%;width:1000px;height:700px;background:radial-gradient(circle,rgba(168,85,247,.1),transparent 65%)"></i>';
     for (let i = 0; i < 90; i++) { const z = i % 9 ? 1.5 : 3; h += `<i style="left:${r(0, 100).toFixed(1)}%;top:${r(0, 100).toFixed(1)}%;width:${z}px;height:${z}px;border-radius:50%;background:rgba(255,255,255,${r(.12, .35).toFixed(2)})"></i>`; }
-    for (const q of [[88, 14, 14, 1], [73, 82, 18, 0], [16, 66, 10, 1], [42, 8, 12, 0]]) h += `<i style="left:${q[0]}%;top:${q[1]}%;width:${q[2]}px;height:${q[2]}px;${q[3] ? 'background:rgba(139,92,246,.45)' : 'border:1.5px solid rgba(139,92,246,.35)'}"></i>`;
+    for (const q of [[88, 14, 14, 1], [73, 82, 18, 0], [16, 66, 10, 1]]) h += `<i style="left:${q[0]}%;top:${q[1]}%;width:${q[2]}px;height:${q[2]}px;${q[3] ? 'background:rgba(139,92,246,.45)' : 'border:1.5px solid rgba(139,92,246,.35)'}"></i>`;
     return el(`<div class="sfx" aria-hidden="true">${h}</div>`);
 }
 export function toast(t) { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('in'), 2400); }
