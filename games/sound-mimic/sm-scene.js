@@ -17,7 +17,7 @@ loadClips('../birthday-party/anims/');
 const TAU = Math.PI * 2;
 const FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif';
 const MIC = new THREE.Vector3(0, 0, 2.35), SPOT = new THREE.Vector3(0, 0, 1.45);
-const LINE_Z = -4, BLUR_Z = -1.5;   // صف اللاعبين ورا، ومستوى التغبيش بينهم وبين اللي عند المايك
+const LINE_Z = -4, SHADE_Z = -1.5;   // صف اللاعبين ورا، ومكان الطبقة السودا بينهم وبين اللي عند المايك
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -371,43 +371,20 @@ export function createStage(container, getFrame, opts) {
         ledT -= rt; if (ledT <= 0) { ledT = lite ? 0.12 : 0.05; drawLed(F); }
     }
 
-    // ---- التغبيش الداكن للاعبين اللي ورا وقت دور واحد منهم
-    // الواقفين بالصف (طبقة 1) ينرسمون لحالهم بصورة شفافة، تتغبّش وتغمق وتنعرض على مستوى بين الصف والمايك.
-    // فالشاشة الكبيرة واللاعب المتقدّم يبقون واضحين.
-    const rtOpt = { type: THREE.HalfFloatType, generateMipmaps: false }, rtA = new THREE.WebGLRenderTarget(4, 4, { ...rtOpt, samples: 4 }), rtB = new THREE.WebGLRenderTarget(4, 4, { ...rtOpt, depthBuffer: false });
-    const GAUSS = `vec4 gauss(sampler2D t, vec2 uv, vec2 d) { vec4 c = vec4(0.); float s = 0.; for (int i = -8; i <= 8; i++) { float x = float(i) / 8., w = exp(-x * x * 3.); c += texture2D(t, uv + d * x) * w; s += w; } return c / s; }`;
-    const blurU = { tA: { value: rtA.texture }, tB: { value: rtB.texture }, res: { value: new THREE.Vector2(1, 1) }, asp: { value: 1 }, k: { value: 0 } };
-    const blurH = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-        uniforms: blurU, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false,
-        vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-        fragmentShader: `uniform sampler2D tA; uniform float k, asp; varying vec2 v; ${GAUSS} void main() { gl_FragColor = gauss(tA, v, vec2(.017 * k / asp, 0.)); }`
-    })), blurCam = new THREE.Camera(); blurH.frustumCulled = false;
-    const blurQ = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShaderMaterial({
-        uniforms: blurU, transparent: true, depthWrite: false,
-        vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: `uniform sampler2D tA, tB; uniform vec2 res; uniform float k; ${GAUSS}
-            void main() {
-                vec2 uv = gl_FragCoord.xy / res; vec4 c = mix(texture2D(tA, uv), gauss(tB, uv, vec2(0., .017 * k)), smoothstep(0., .3, k));
-                if (c.a < .003) discard;
-                gl_FragColor = vec4(c.rgb / c.a * (1. - .62 * k), c.a);
-                #include <tonemapping_fragment>
-                #include <colorspace_fragment>
-            }`
-    })); blurQ.position.set(0, 5, BLUR_Z); blurQ.visible = false; scene.add(blurQ);
-    [hemi, key, solo, rimL, rimR].forEach(l => l.layers.enable(1));
-    // الظل ينحسب من كل الشخصيات بأي طبقة
-    const shRender = r.shadowMap.render; r.shadowMap.render = function (l, s, c) { const m = c.layers.mask; c.layers.mask = 3; shRender.call(this, l, s, c); c.layers.mask = m; };
-    let blurK = 0; const bg0 = scene.background, _sz = new THREE.Vector2();
+    // ---- طبقة سودا شفافة على اللي ورا وقت دور واحد منهم
+    // مستوى أسود بين الصف والمايك، يخف عند الأرض عشان ما يبان له حد. الشاشة الكبيرة تنرسم بعده فتبقى مضيئة.
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShaderMaterial({
+        uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false,
+        vertexShader: 'varying float y; void main() { vec4 w = modelMatrix * vec4(position, 1.); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: 'uniform float k; varying float y; void main() { gl_FragColor = vec4(0., 0., 0., k * smoothstep(0., .45, y)); }'
+    })); shade.position.set(0, 15, SHADE_Z); shade.renderOrder = 1; shade.visible = false; scene.add(shade);
+    led.material.transparent = true; led.renderOrder = 2; beams.concat(soloBeam).forEach(m => { m.renderOrder = 3; });
+    let shadeK = 0;
     function draw(F, rt) {
         const st = F.G && F.G.stage, sa = st && st.k === 'turn' && actors.get(st.pid);
-        const want = sa && sa.G.position.z > BLUR_Z ? 1 : 0; blurK += (want - blurK) * (1 - Math.exp(-rt * (want ? 4 : 6)));
-        if (blurK < 0.01) { blurK = 0; blurQ.visible = false; cam.layers.mask = 3; r.render(scene, cam); return; }
-        actors.forEach(a => { const m = a.role === 'line' && a.G.position.z < BLUR_Z - 0.4 ? 2 : 1; a.rig.root.traverse(o => { o.layers.mask = m; }); });
-        r.getDrawingBufferSize(_sz); blurU.res.value.copy(_sz); blurU.asp.value = _sz.x / _sz.y; blurU.k.value = blurK;
-        const q = lite ? 0.5 : 1; rtA.setSize(Math.ceil(_sz.x * q), Math.ceil(_sz.y * q)); rtB.setSize(Math.ceil(_sz.x / 2), Math.ceil(_sz.y / 2));
-        blurQ.visible = false; scene.background = null; cam.layers.mask = 2; r.setClearColor(0, 0); r.setRenderTarget(rtA); r.render(scene, cam);
-        r.setRenderTarget(rtB); r.render(blurH, blurCam); r.setRenderTarget(null);
-        blurQ.visible = true; scene.background = bg0; cam.layers.mask = 1; r.shadowMap.autoUpdate = false; r.render(scene, cam); r.shadowMap.autoUpdate = true;
+        const want = sa && sa.G.position.z > SHADE_Z ? 1 : 0; shadeK += (want - shadeK) * (1 - Math.exp(-rt * (want ? 4 : 6)));
+        shade.visible = shadeK > 0.01; shade.material.uniforms.k.value = shadeK * 0.66;
+        r.render(scene, cam);
     }
 
     // ---- الأداء: لو الإطارات تحت 24 بالثانية وهو «تلقائي» ← دقة وظلال أقل
@@ -438,7 +415,7 @@ export function createStage(container, getFrame, opts) {
             alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis);
             [...actors.values()].forEach(removeActor);
             scene.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-            rtA.dispose(); rtB.dispose(); blurH.geometry.dispose(); blurH.material.dispose(); r.dispose(); r.domElement.remove();
+            r.dispose(); r.domElement.remove();
         }
     };
 }
