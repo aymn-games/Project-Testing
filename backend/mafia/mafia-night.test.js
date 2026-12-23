@@ -34,3 +34,59 @@ test('نسخة ألعاب أيمن: الليل كله بنفس الوقت', func
     assert.deepEqual(det.inspections.map(function (r) { return r.res; }), ['mafia']);
     assert.equal(cit[0].alive, false); assert.equal(cit[1].alive, true);
 });
+
+// وقت واحد لليل، إخفاء مشهد المافيا، ختم المحقق على البث، ولوحة التصويت قبل مشهد الطرد
+test('نسخة ألعاب أيمن: مدة الليل وحدة (nightSec)، والإعدادات القديمة تتحول لها', function () {
+    var S = Settings.validate({ nightSec: 55 });
+    assert.equal(S.nightSec, 55);
+    assert.equal(S.fullReveal, true);    // كشف الأدوار مشغّل افتراضياً
+    assert.equal(S.hideAttack, false);
+    assert.equal(Settings.validate({ mafiaSec: 30, doctorSec: 50, detectiveSec: 25 }).nightSec, 50);
+    var g = Game.createGame(roster(8), Settings.validate({ nightSec: 55, cardsCount: 0 }), {});
+    toNight(g);
+    assert.equal(g.G.endsAt - g.G.phaseAt, 55000);
+});
+
+function playNight(S) {
+    var g = Game.createGame(roster(8), S, {}), G = g.G;
+    toNight(g);
+    var maf = G.players.find(function (p) { return p.faction === 'mafia'; });
+    var doc = G.players.find(function (p) { return p.role === 'doctor'; });
+    var det = G.players.find(function (p) { return p.role === 'detective'; });
+    var cit = G.players.filter(function (p) { return p.role === 'citizen'; });
+    g.act(maf.id, 'kill', cit[0].id); g.act(doc.id, 'protect', cit[0].id); g.act(det.id, 'inspect', maf.id);
+    g.endStage();
+    return { g: g, G: G, cit: cit };
+}
+
+test('المحقق: لقطة التحقيق فيها النتيجة (ختم مافيا/بريء) بدون مين', function () {
+    var r = playNight(Settings.validate({ mafia: 1, disguised: 0, doctors: 1, detectives: 1, cardsCount: 0 }));
+    var ins = r.G.seq.filter(function (s) { return s.k === 'inspect'; });
+    assert.equal(ins.length, 1);
+    assert.equal(ins[0].res, 'mafia');
+    assert.equal(ins[0].target, undefined);
+});
+
+test('إخفاء مشهد المافيا: بدون لقطات السوق، والإنقاذ يطلع بالعيادة', function () {
+    var r = playNight(Settings.validate({ mafia: 1, disguised: 0, doctors: 1, detectives: 1, cardsCount: 0, hideAttack: true }));
+    var ks = r.G.seq.map(function (s) { return s.k; });
+    assert.ok(ks.indexOf('attack') < 0 && ks.indexOf('save') < 0, ks.join(','));
+    var heal = r.G.seq.find(function (s) { return s.k === 'heal'; });
+    assert.deepEqual(heal.protect, [r.cit[0].id]);
+    var res = r.G.seq.find(function (s) { return s.k === 'result'; });
+    assert.deepEqual(res.saveds, [r.cit[0].id]);
+});
+
+test('التصويت: لوحة النتيجة أول showMs وبعدها مشهد الطرد', function () {
+    var g = Game.createGame(roster(8), Settings.validate({ mafia: 1, disguised: 0, doctors: 1, detectives: 1, cardsCount: 0 }), {}), G = g.G;
+    toNight(g); g.endStage(); g.endStage();   // الليل ← الصبح ← النقاش
+    g.endStage();                             // التصويت
+    assert.equal(G.phase, 'vote');
+    var alive = G.players.filter(function (p) { return p.alive; }), t = alive[0];
+    alive.slice(1).forEach(function (p) { g.act(p.id, 'vote', t.id); });
+    g.endStage();
+    assert.equal(G.phase, 'verdict');
+    assert.equal(G.verdict.id, t.id);
+    assert.equal(G.verdict.showMs, Game.VOTE_SHOW_MS);
+    assert.equal(G.endsAt - G.phaseAt, Game.VOTE_SHOW_MS + Game.EXILE_SCENE_MS);
+});
