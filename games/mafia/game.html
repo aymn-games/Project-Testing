@@ -268,6 +268,7 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
 .over .acts { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
 .over .acts .btn { height: 50px; padding: 0 26px; border-radius: 14px; border: 0; font-weight: 800; font-size: 17px; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 10px 26px rgba(124,58,237,.4); }
 .over .acts .btn.ghost { background: rgba(139,92,246,.1); border: 1px solid rgba(167,139,250,.4); color: var(--c3); box-shadow: none; }
+.over .acts .btn.exit { border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.08); color: #fca5a5; }
 @keyframes winIn { from { opacity: 0; transform: scale(1.4); filter: blur(6px); } }
 @keyframes heroIn { from { opacity: 0; transform: translateY(24px) scale(.85); } }
 .status { position: absolute; bottom: 14px; right: 50%; transform: translateX(50%); padding: 6px 14px; border-radius: 999px; background: rgba(226,72,61,.9); font-weight: 800; display: none; }
@@ -318,7 +319,7 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
         <div class="rest-h" id="restH">باقي اللاعبين وأدوارهم</div>
         <div class="rest" id="winRoles"></div>
         <div class="cards" id="winCards"></div>
-        <div class="acts"><button class="btn" id="againBtn" type="button">جولة جديدة بنفس اللاعبين</button><button class="btn ghost" id="lobbyBtn" type="button">رجوع للوبي</button></div>
+        <div class="acts"><button class="btn ghost exit" id="overExitBtn" type="button">⏻ الخروج</button><button class="btn" id="againBtn" type="button">🔁 إعادة بنفس اللاعبين</button><button class="btn ghost" id="newBtn" type="button">✨ مباراة جديدة</button></div>
     </section>
 
     <div class="status" id="status">جاري الاتصال بالخادم…</div>
@@ -400,11 +401,14 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
     $('skipBtn').onclick = function () { net.send({ t: 'endStage' }); $('ctlModal').classList.remove('on'); };
     $('toLobbyBtn').onclick = function () { if (confirm('ترجع للوبي وتنهي المباراة الحالية؟')) { net.send({ t: 'lobby' }); $('ctlModal').classList.remove('on'); } };
     $('againBtn').onclick = function () { net.send({ t: 'again' }); };
-    $('lobbyBtn').onclick = function () { net.send({ t: 'lobby' }); };
+    // مباراة جديدة: الروم الحالي ينقفل (اللاعبين يطلعون)، واللوبي يفتح روم جديد برقم وباركود جديدين ودخول جديد
+    function newMatch() { net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.replace('lobby.html'); }, 300); }
+    function exitGame() { net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 300); }
+    $('newBtn').onclick = newMatch;
+    $('overExitBtn').onclick = exitGame;
     $('exitBtn').onclick = function () {
         if (!confirm('إنهاء اللعبة وقفل الروم؟')) return;
-        net.send({ t: 'close' }); NET.hostSession(null);
-        setTimeout(function () { location.href = '../../games.html'; }, 300);
+        exitGame();
     };
     // الصوت: المتصفح يقفله لين أول ضغطة — الزر يوضّح الحالة ويفتحه/يكتمه
     function sndLabel() {
@@ -482,11 +486,13 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
     }
     // لوحة الأصوات وقت التصويت: كل الأحياء مرتّبين بعدد الأصوات، وأعلى واحد مميّز
     var votesKey = '';
+    // فيه مطرود: لوحة النتيجة أول verdict.showMs بس، وبعدها تختفي عشان مشهد القفص يبان واضح
+    function exileScene(G) { var V = G && G.phase === 'verdict' && G.verdict; return !!(V && V.id && V.showMs && NET.now() - G.phaseAt >= V.showMs); }
     function renderVotes(G) {
-        var show = G.phase === 'vote' || G.phase === 'verdict', box = $('votes');
+        var show = (G.phase === 'vote' || G.phase === 'verdict') && !exileScene(G), box = $('votes');
         box.classList.toggle('off', !show);
         box.classList.toggle('res', G.phase === 'verdict');
-        document.body.classList.toggle('vres', G.phase === 'verdict');   // عنوان النتيجة يتزحزح يسار اللوحة
+        document.body.classList.toggle('vres', G.phase === 'verdict' && show);   // عنوان النتيجة يتزحزح فوق اللوحة
         if (!show) { votesKey = ''; return; }
         if (G.phase === 'verdict') return renderVoteResults(G);
         var tally = {}, voters = 0; Object.keys(G.votes || {}).forEach(function (k) { var t = G.votes[k]; tally[t] = (tally[t] || 0) + 1; voters++; });
@@ -675,6 +681,8 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
         tickUI.lastSec = showTimer ? sec : 0;
         if (showTimer) { $('timerTxt').textContent = Math.ceil(left / 1000); $('timerArc').style.strokeDashoffset = String(201 * (1 - left / total)); $('timerArc').style.stroke = left < 10000 ? '#e2483d' : '#c4b5fd'; }
 
+        var ex = exileScene(G);   // لوحة نتيجة التصويت تختفي أول ما يبدأ مشهد الطرد
+        if (ex !== tickUI.ex) { tickUI.ex = ex; renderVotes(G); }
         var info = stage ? stage.shotInfo() : { shot: null };
         $('letterbox').classList.toggle('on', G.phase === 'dawn' || G.phase === 'verdict');
         flash('#000', 0);
@@ -693,7 +701,12 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
             var sh = info.s, u = info.u;
             if (sh) {
                 if (sh.k === 'intro') caption('الليلة ' + G.round, 'المواطنين نايمين… والمافيا صاحية', '', '#9fb4ff');
-                else if (sh.k === 'inspect') caption('🕵️ غرفة التحقيق', 'المحقق يستجوب مشتبهاً… والنتيجة وصلت لجواله بس', '', '#8cc0ff');
+                else if (sh.k === 'inspect') {
+                    // الختم ينزل على الملف (5.4ث بالمشهد): «بريء» أو «مافيا» — بدون مين المفحوص
+                    if (!sh.res || u < 5400) caption('🕵️ غرفة التحقيق', 'المحقق يستجوب مشتبهاً…', '', '#8cc0ff');
+                    else if (sh.res === 'mafia') caption('🔴 النتيجة: مافيا!', 'المحقق عرف… بس مين؟ سر 🤫', '', '#ff5a4d');
+                    else caption('🟢 النتيجة: بريء', 'المحقق عرف… بس مين؟ سر 🤫', '', '#7ee2a6');
+                }
                 else if (sh.k === 'attack') {
                     // نفس توقيتات ATK بالمشهد (mafia-scene.js)
                     if (u < 3200) caption('🌙 السوق بالليل…', sh.target2 ? 'اثنين يمشون بين الدكاكين' : 'أحد يمشي لحاله بين الدكاكين', '', '#9fb4ff');
@@ -724,8 +737,9 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
             banner('التصويت: مين يطلع؟', 'صوّتوا من جوالاتكم', { need: alive, done: voted });
         } else if (G.phase === 'verdict') {
             banner('');
-            var V = G.verdict, uu = now - G.phaseAt;
-            if (V && V.id) {
+            var V = G.verdict, uu = now - G.phaseAt - (V && V.id ? V.showMs || 0 : 0);   // مشهد القفص يبدأ بعد لوحة النتيجة
+            if (V && V.id && uu < 0) caption('المواطنين قرروا طرد ' + nameOf(V.id), 'بأغلبية ' + V.votes + ' صوت', '', '#c4b5fd');
+            else if (V && V.id) {
                 var op = playerOf(V.id);
                 caption('المواطنين قرروا طرد ' + (op ? op.name : ''), uu > 4200 ? '' : 'القفص نازل…', uu > 4200 && op ? roleBadge(op) : '', '#c4b5fd');
             } else if (V && V.skip) caption('الأغلبية اختارت التخطي ⏭️', 'ما أحد طلع هالمرة (' + V.votes + ' صوت)', '', '#c4b5fd');
@@ -806,7 +820,7 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
                 events: ev,
                 cover: over ? { icon: g.winner === 'mafia' ? '🔪' : '🏠', title: g.winner === 'mafia' ? 'فازت المافيا!' : 'فاز المواطنين!', sub: $('winSub').textContent }
                     : title ? { icon: night ? '🌙' : g.phase === 'vote' ? '🗳️' : '☀️', title: title, sub: sub + (g.phase === 'vote' ? ' · ' + Object.keys(g.votes || {}).length + '/' + alive + ' صوّتوا' : '') } : null,
-                main: g.phase === 'day' ? { cmd: 'التصويت', label: 'إنهاء النقاش وابدأ التصويت', icon: 'play' } : over ? { cmd: 'جولة جديدة', label: 'جولة جديدة بنفس اللاعبين', icon: 'play' } : null,
+                main: g.phase === 'day' ? { cmd: 'التصويت', label: 'إنهاء النقاش وابدأ التصويت', icon: 'play' } : over ? { cmd: 'إعادة', label: 'إعادة بنفس اللاعبين', icon: 'play' } : null,
                 exit: 'انهاء'
             };
         }
@@ -820,11 +834,12 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
                   pick: function () { return players().map(function (p) { return p.name; }); },
                   run: function (arg) { var q = RC.norm(arg), l = players(), p = l.filter(function (x) { return RC.norm(x.name) === q; })[0] || l.filter(function (x) { return RC.norm(x.name).indexOf(q) === 0; })[0];
                     if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; net.send({ t: 'kick', id: p.id }); return 'انطرد ' + p.name; } },
-                { names: ['جولة جديدة', 'اعادة'], label: 'جولة جديدة بنفس اللاعبين', tone: 'primary', icon: '↺', when: function () { return !!G() && G().phase === 'over'; }, run: function () { net.send({ t: 'again' }); return 'جولة جديدة'; } },
+                { names: ['اعادة', 'إعادة', 'جولة جديدة'], label: 'إعادة بنفس اللاعبين', tone: 'primary', icon: '↺', when: function () { return !!G() && G().phase === 'over'; }, run: function () { net.send({ t: 'again' }); return 'إعادة بنفس اللاعبين'; } },
+                { names: ['مباراة جديدة'], label: 'مباراة جديدة (روم ورقم جديد)', icon: '✨', when: function () { return !!G() && G().phase === 'over'; }, run: function () { newMatch(); return 'روم جديد باللوبي'; } },
                 { names: ['اللوبي', 'رجوع للوبي'], label: 'رجوع للوبي', icon: '↩', get confirm() { return G() && G().phase === 'over' ? '' : 'ترجع للوبي وتنهي المباراة الحالية؟'; }, when: function () { return !!G(); }, run: function () { net.send({ t: 'lobby' }); return 'رجعنا للوبي'; } },
                 { names: ['الصوت'], get label() { return 'الصوت ' + $('sndBtn').textContent.trim(); }, icon: '🔊', run: function () { $('sndBtn').click(); return $('sndBtn').textContent.trim(); } },
                 { names: ['انهاء', 'خروج'], label: 'إنهاء اللعبة وقفل الروم', tone: 'danger', confirm: 'إنهاء اللعبة وقفل الروم؟',
-                  run: function () { net.send({ t: 'close' }); NET.hostSession(null); setTimeout(function () { location.href = '../../games.html'; }, 400); return 'انقفل الروم'; } }
+                  run: function () { exitGame(); return 'انقفل الروم'; } }
             ] });
     })();
 })();
