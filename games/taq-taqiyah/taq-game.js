@@ -67,7 +67,7 @@ export function boot() {
 
     async function round(g) {
         run++; board(); need = alive.length === 2 ? 1 : 2; picks = []; race = null; const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
-        const mine = carrier === me; walk = { on: true }; phase = 'music'; A.play('walk'); seated().forEach(p => { kid(p).act = 'clap'; });
+        const mine = carrier === me; walk = { on: true }; phase = 'music'; A.play('song'); seated().forEach(p => { kid(p).act = 'clap'; });
         say('طاق طاق طاقية', mine ? (need === 2 ? 'دورك! اختر رقمين تحط الطاقية وراهم' : 'دورك! باقي لاعب واحد قدامك') : carrier.name + ' يدور بالطاقية... على مين بيحطها؟');
         show('bar', true); canPick = mine; if (mine) buildPicker(); show('picker', mine); let left = RULES.CHOOSE; const total = left, botAt = total - (3.2 + Math.random() * 3.5);
         while (picks.length < need && left > 0 && g === game) { await wait(100); left -= .1; $('time').style.transform = `scaleX(${Math.max(0, left / total)})`; if (!mine && left < botAt) autoPick(); }
@@ -123,7 +123,7 @@ export function boot() {
         requestAnimationFrame(tick); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; advance(dt); S.render(dt, beat);
     }
     function advance(dt) {
-        beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1);
+        beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1); const sb = A.songBeat(); if (sb != null) beat = (sb - 1) / 2;   // تصفيق الجالسين على تصفيق الأهزوجة
         if (walk && carrier) { const k = kid(carrier), L = S.laneR(), v = RULES.WALK * (walk.fast ? 1.25 : 1) * Math.max(1, L / 6.5); k.speed += (v - k.speed) * Math.min(1, dt * 6); k.a += k.speed / L * dt; S.place(carrier.id, k.a, L - RULES.WALK_IN, k.a + Math.PI / 2 - .12); k.look = .5; }
         if (line) for (const m of line) {
             const u0 = m.t; m.t = Math.min(1, m.t + dt / m.T); const e = m.t * m.t * (3 - 2 * m.t), a = m.a0 + m.da * e, q = Math.min(1, m.t / .35); S.place(m.k.p.id, a, m.d0 + (m.d - m.d0) * q * q * (3 - 2 * q), null);
