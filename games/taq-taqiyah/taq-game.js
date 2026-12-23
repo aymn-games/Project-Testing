@@ -7,35 +7,48 @@
  *   - وصل «الأمان» قبل لا ينمسك: يفوز، والاثنين يطلعون.
  *   - واحد مسكه: الماسك يبقى، والمطارد الثاني والممسوك يطلعون.
  * دائرة الزون تصغر مرتين بس بالمباراة: لما يبقى ثلثين اللاعبين، ولما يبقى الثلث.
+ * الركض كله من التكبيس: كل لايك يوصل من صاحبه ('stream:likeReceived') يدخل رصيده، وكل ما كبّس أسرع ركض أسرع. بدون تكبيس يمشي مشي.
  * كل سباق يطلّع اثنين. لو بقى اثنين بس: طاقية وحدة ومطارد واحد. آخر واحد هو الفائز.
  */
 import { createScene, seatRadius, LANE } from './taq-scene.js';
 import { createAudio, SONG } from './taq-audio.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
-export const RULES = { WALK: 3.7, RUN: 6.1, CATCH: 1.25, EDGE: .015, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 5, MAX: 24 };
+export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, GRACE: 2.5, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 5, MAX: 24 };
 const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم'];
 const ARC = (a) => ((a % TAU) + TAU) % TAU;
 
-/** قوة الجري 0..1: كل ضغطة تزيدها وتنقص مع الوقت */
-class Legs { constructor(bot) { this.e = .5; this.bot = bot; this.sk = .42 + Math.random() * .24; this.t = 0; } tap() { this.e = Math.min(1, this.e + .13); } step(dt) { if (this.bot) { this.t -= dt; if (this.t < 0) { this.t = .5 + Math.random() * .7; this.to = Math.max(.1, Math.min(1, this.sk + (Math.random() - .5) * .5)); } this.e += (this.to - this.e) * Math.min(1, dt * 3); } else this.e *= Math.exp(-dt * 1.1); return .86 + .28 * this.e; } }
+/** نفس الشخص بشكلين: 'tiktok:user' من البث و'user' من الإحصائيات */
+const idKey = (id) => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
+
+/** أرجل اللاعب: التكبيس يوصل دفعات، فيدخل رصيد يتصرف خلال ثانية تقريباً ← e (0..1) = سرعة التكبيس الحالية.
+ *  الآلي يحاكي مشاهد يكبّس من جواله (دفعة كل 0.3 ثانية، مثل الخادم) */
+export class Legs {
+    constructor(bot) { this.bot = bot; this.bank = 0; this.total = 0; this.e = 0; this.t = 0; this.rate = 4.5 + Math.random() * 4; }
+    like(n) { n = Math.max(1, Math.min(60, Number(n) || 1)); this.total += n; this.bank = Math.min(20, this.bank + n); }
+    step(dt) {
+        if (this.bot && (this.t -= dt) < 0) { this.t += .3; const n = Math.round(this.rate * .3 * (.4 + Math.random() * 1.2)); if (n) this.like(n); }
+        this.e += (1 - Math.exp(-this.bank / 7) - this.e) * Math.min(1, dt * 5); this.bank *= Math.exp(-dt); return RULES.SLOW + (RULES.FAST - RULES.SLOW) * this.e;
+    }
+}
 
 /** السباق كحساب بحت (بدون رسم): مسافات بالمتر من مكان بداية الهارب. المطارد يعطى سرعة تعوّض تأخره عند البداية */
 export class Race {
-    constructor(dist, gaps, bots) {
-        this.dist = dist; this.t = 0; this.done = null; this.run = { s: 0, legs: new Legs(bots[0]), v: 0 };
-        this.ch = gaps.map((g, i) => { return { s: -g, v: 0, k: 1 + (g - RULES.CATCH) / dist - RULES.EDGE, legs: new Legs(bots[i + 1]) }; });
+    constructor(dist, gaps, legs) {
+        this.dist = dist; this.t = 0; this.done = null; this.run = { s: 0, legs: legs[0], v: 0 };
+        this.ch = gaps.map((g, i) => { return { s: -g, v: 0, k: 1 + (g - RULES.CATCH) / dist - RULES.EDGE, legs: legs[i + 1] }; });
     }
     step(dt) {
-        if (this.done) return; this.t += dt; const r = this.run; r.v = RULES.RUN * r.legs.step(dt); r.s += r.v * dt;
+        if (this.done) return; this.t += dt; const r = this.run; r.v = r.legs.step(dt); r.s += r.v * dt;
         if (r.s >= this.dist) { this.done = { safe: true }; return; }
-        this.ch.forEach((c, i) => { const f = c.legs.step(dt); c.v = RULES.RUN * c.k * f; c.s += c.v * dt; if (!this.done && r.s - c.s <= RULES.CATCH) this.done = { by: i }; });
+        this.ch.forEach((c, i) => { c.v = c.k * c.legs.step(dt); c.s += c.v * dt; if (this.t < RULES.GRACE) c.s = Math.min(c.s, r.s - RULES.CATCH - 1.4);   // لايكات البث توصل متأخرة: محد ينمسك بأول لحظات
+            if (!this.done && r.s - c.s <= RULES.CATCH) this.done = { by: i }; });
     }
 }
 
 export function boot() {
     const S = createScene($('stage')), A = createAudio(), ui = { n: 10, play: true };
-    let P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, kicked = false, last = performance.now();
+    let P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, kicked = false, legs = null, last = performance.now();
     const by = (id) => P.find(p => p.id === id), kid = (p) => S.kids.get(p.id), seated = () => alive.filter(p => p !== carrier);
     const say = (h, sub = '') => { $('say').textContent = h; $('sub').textContent = sub; $('cap').classList.toggle('on', !!h); };
     const who = (l) => l.slice().sort((a, b) => (b === me) - (a === me)).map(p => p.name).join(' و');
@@ -58,6 +71,13 @@ export function boot() {
     function board() { $('left').textContent = alive.length; $('num').textContent = run || 1; }
     function lobby() { run = 0; phase = 'lobby'; A.stop(); makePlayers(); moving = []; line = null; zone = seatRadius(ui.n); shrinks = 0; carrier = null; seats(true); S.view('lobby'); say(''); for (const i of ['hud', 'picker', 'dash', 'end']) show(i, false); show('menu', true); }
 
+    /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للثلاثة اللي بالسباق، من بداية العد */
+    function like(id, n = 1) { if (!legs || (phase !== 'count' && phase !== 'race')) return; const key = idKey(id); for (const [p, l] of legs) if (idKey(p.id) === key) l.like(n); }
+    function likesUI(build) {
+        const w = $('likes'); if (build) { w.textContent = ''; for (const p of legs.keys()) { const d = document.createElement('div'), n = document.createElement('span'), b = document.createElement('b'), h = document.createElement('i'); n.textContent = p.name; h.textContent = '♥'; d.append(n, h, b); w.append(d); } }
+        let i = 0; for (const l of legs.values()) { const b = w.children[i++].lastChild; if (b.textContent !== String(l.total)) b.textContent = l.total; }
+    }
+
     let game = 0;
     async function start() {
         const g = ++game; A.start(); show('menu', false); show('end', false); show('hud', true); makePlayers(); run = 0; moving = []; line = null; zone = seatRadius(ui.n - 1); shrinks = 0; S.clearCaps(); $('hint').hidden = true;
@@ -67,7 +87,7 @@ export function boot() {
     }
 
     async function round(g) {
-        run++; board(); need = alive.length === 2 ? 1 : 2; picks = []; race = null; const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
+        run++; board(); need = alive.length === 2 ? 1 : 2; picks = []; race = legs = null; show('likes', false); const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
         const mine = carrier === me; walk = { on: true }; phase = 'music'; A.play('song'); seated().forEach(p => { kid(p).act = 'clap'; });
         say('طاق طاق طاقية', mine ? (need === 2 ? 'دورك! اختر رقمين تحط الطاقية وراهم' : 'دورك! باقي لاعب واحد قدامك') : carrier.name + ' يدور بالطاقية... على مين بيحطها؟');
         show('bar', true); canPick = mine; if (mine) buildPicker(); show('picker', mine); kicked = false; $('kick').textContent = 'إقصاء ' + (mine ? 'اللاعب (أنت)' : carrier.name); show('kick', true);
@@ -93,10 +113,10 @@ export function boot() {
         line = [{ k: c, a: 0, d: L }, ...order.map((p, i) => ({ k: kid(p), a: -RULES.BEHIND / L, d: L + slot(i) }))].map(m => { const a0 = near(m.k.a), da = near(m.a - a0); return { ...m, a0, d0: m.k.d, da, t: 0, T: Math.max(1.3, Math.min(2.6, Math.abs(da) * L / 7)) }; });
         while (line.some(m => m.t < 1) && g === game) await wait(16); if (g !== game) return; await wait(250); if (g !== game) return;
         // عد 3
-        phase = 'count'; show('dash', !!inRace); say('استعدوا', inRace ? (mine ? 'اضغط «اركض» بسرعة ولف لين ترجع للأمان!' : 'اضغط «اركض» بسرعة وامسكه!') : 'لفة كاملة لين يرجع للأمان');
+        phase = 'count'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); likesUI(true); show('likes', true); show('dash', !!inRace); say('استعدوا', inRace ? (mine ? 'كبّس على الشاشة بسرعة عشان تركض وترجع للأمان!' : 'كبّس على الشاشة بسرعة عشان تركض وتمسكه!') : 'كبّسوا على البث، الأسرع بالتكبيس هو الأسرع بالركض');
         for (const n of [3, 2, 1]) { const q = $('count'); q.textContent = n; show('count', true); q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; A.sfx('tick'); await wait(850); if (g !== game) { show('count', false); return; } } show('count', false); line = null;
-        race = new Race(TAU * L, order.map(() => RULES.BEHIND), [carrier.bot, ...order.map(p => p.bot)]); const ch = order; Object.assign(race, { a0: 0, L, ch2: ch, side: order.map((p, i) => slot(i)) });
-        A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id); say(who(order) + (mine ? (order.length > 1 ? ' يلاحقونك!' : ' يلاحقك!') : (order.length > 1 ? ' يلاحقون ' : order[0] === me ? ' تلاحق ' : ' يلاحق ') + carrier.name + '!'), inRace ? (mine ? 'اضغط «اركض» بسرعة قبل لا يمسكونك!' : 'اضغط «اركض» بسرعة وامسكه!') : 'يوصل الأمان ولا ينمسك؟');
+        race = new Race(TAU * L, order.map(() => RULES.BEHIND), [...legs.values()]); const ch = order; Object.assign(race, { a0: 0, L, ch2: ch, side: order.map((p, i) => slot(i)) });
+        A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id); say(who(order) + (mine ? (order.length > 1 ? ' يلاحقونك!' : ' يلاحقك!') : (order.length > 1 ? ' يلاحقون ' : order[0] === me ? ' تلاحق ' : ' يلاحق ') + carrier.name + '!'), inRace ? (mine ? 'كبّس بسرعة قبل لا يمسكونك!' : 'كبّس بسرعة وامسكه!') : 'كبّسوا! يوصل الأمان ولا ينمسك؟');
         while (!race.done && g === game) await wait(16); if (g !== game) return;
 
         // النتيجة
@@ -115,7 +135,7 @@ export function boot() {
     }
     /** يطلّع المقصيين ويجهّز الجولة الجاية. next = صاحب الطاقية الجاي (أو null: عشوائي غير skip) */
     async function settle(g, out, next, skip) {
-        race = null; out.forEach(p => { const k = kid(p); moving.push({ k, a: k.a, R: k.d + 6, gone: true, p }); }); alive = alive.filter(p => !out.includes(p)); S.clearCaps(); board();
+        race = legs = null; show('likes', false); out.forEach(p => { const k = kid(p); moving.push({ k, a: k.a, R: k.d + 6, gone: true, p }); }); alive = alive.filter(p => !out.includes(p)); S.clearCaps(); board();
         if (me && out.includes(me)) $('hint').hidden = false;
         if (alive.length < 2) { await wait(900); if (g === game) out.forEach(p => S.remove(p.id)); return; }
 
@@ -144,11 +164,12 @@ export function boot() {
             const go = m.t < .93 && Math.abs(m.da) > .05; turnTo(m.k.g, a + (go && m.da < 0 ? -1 : 1) * Math.PI / 2, Math.min(1, dt * 11)); m.k.speed = u0 < 1 && m.t < 1 ? Math.max(1.2, Math.abs(m.da) * S.laneR() / m.T) : 0;
         }
         if (race) {
-            if (!race.done) race.step(dt); const put = (k, s, off, v) => { const a = race.a0 + s / race.L; S.place(k.p.id, a, race.L + off, null); turnTo(k.g, a + Math.PI / 2, Math.min(1, dt * 14)); k.speed = v; if (Math.random() < dt * v * 1.4) S.puff(k.g.position.x, k.g.position.z); };
+            if (!race.done) { race.step(dt); likesUI(); } const put = (k, s, off, v) => { const a = race.a0 + s / race.L; S.place(k.p.id, a, race.L + off, null); turnTo(k.g, a + Math.PI / 2, Math.min(1, dt * 14)); k.speed = v; if (Math.random() < dt * v * 1.4) S.puff(k.g.position.x, k.g.position.z); };
             const c = kid(carrier); c.look = 0; if (!race.done) { put(c, race.run.s, 0, race.run.v);
                 race.ch.forEach((q, i) => { const k = kid(race.ch2[i]), near = Math.max(0, 1 - (race.run.s - q.s) / 3); put(k, q.s, race.side[i], q.v); k.act = near > .3 ? 'reach' : 'idle'; });
-                if (!$('dash').hidden) { const L = carrier === me ? race.run : race.ch[race.ch2.indexOf(me)]; if (L) $('pow').style.transform = `scaleX(${L.legs.e})`; } }
+            }
         }
+        if (legs && me && legs.has(me)) { if (phase === 'count') likesUI(); $('pow').style.transform = `scaleX(${phase === 'count' ? 1 - Math.exp(-legs.get(me).bank / 7) : legs.get(me).e})`; }
         for (const m of moving) {
             const k = m.k, tx = Math.sin(m.a) * m.R, tz = Math.cos(m.a) * m.R, dx = tx - k.g.position.x, dz = tz - k.g.position.z, d = Math.hypot(dx, dz), v = Math.min(m.gone ? 2.4 : 5.5, d * 5);
             if (d > .06) { k.sitTo = d > .5 ? 0 : m.sit ? 1 : 0; k.speed = v; k.g.position.x += dx / d * v * dt; k.g.position.z += dz / d * v * dt; if (d > .4) turnTo(k.g, Math.atan2(dx, dz), Math.min(1, dt * 9)); else if (!m.gone) turnTo(k.g, m.sit ? m.a + Math.PI : m.a + Math.PI / 2, Math.min(1, dt * 9)); } else { k.speed = 0; k.sitTo = m.sit ? 1 : 0; if (!m.gone) turnTo(k.g, m.sit ? m.a + Math.PI : m.a + Math.PI / 2, Math.min(1, dt * 9)); }
@@ -157,15 +178,17 @@ export function boot() {
     }
 
     // ---- التحكم
-    const tap = () => { A.start(); if (phase !== 'race' || !race || !me) return; const q = carrier === me ? race.run : race.ch[race.ch2.indexOf(me)]; if (q) q.legs.tap(); };
-    $('go').addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
-    addEventListener('keydown', (e) => { if (e.code === 'Space' && phase === 'race') { e.preventDefault(); if (!e.repeat) tap(); } });
-    let drag = null; $('stage').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; drag.m += Math.abs(d); drag.x = e.clientX; if (drag.m > 8) S.turn(-d * .006); });
+    // بالنموذج: الضغط على أي مكان بالشاشة = لايك منك، مثل التكبيس على شاشة البث
+    const racing = () => phase === 'count' || phase === 'race', tap = () => { if (me && racing()) like(me.id, 1); };
+    addEventListener('pointerdown', (e) => { if (!racing() || !me || !legs || !legs.has(me) || e.target.closest('#hud')) return; e.preventDefault(); A.start(); tap(); });
+    addEventListener('keydown', (e) => { if (e.code === 'Space' && racing()) { e.preventDefault(); if (!e.repeat) tap(); } });
+    let drag = null; $('stage').addEventListener('pointerdown', (e) => { if (!racing()) drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; drag.m += Math.abs(d); drag.x = e.clientX; if (drag.m > 8) S.turn(-d * .006); });
     addEventListener('pointerup', (e) => { if (drag && drag.m < 8 && canPick) { const id = S.pick(e.clientX, e.clientY, seated().map(p => p.id)); if (id) choose(id); } drag = null; }); addEventListener('pointercancel', () => { drag = null; });
     const setN = (d) => { ui.n = Math.max(RULES.MIN, Math.min(RULES.MAX, ui.n + d)); $('cnt').textContent = ui.n; lobby(); }; $('minus').onclick = () => setN(-1); $('plus').onclick = () => setN(1);
-    $('mode').onchange = (e) => { ui.play = e.target.checked; lobby(); }; $('start').onclick = start; $('again').onclick = start; $('home').onclick = () => { game++; race = walk = line = null; show('count', false); show('kick', false); lobby(); }; $('back').onclick = $('home').onclick;
+    $('mode').onchange = (e) => { ui.play = e.target.checked; lobby(); }; $('start').onclick = start; $('again').onclick = start; $('home').onclick = () => { game++; race = legs = walk = line = null; show('likes', false); show('count', false); show('kick', false); lobby(); }; $('back').onclick = $('home').onclick;
     $('kick').onclick = () => { if (phase === 'music' && picks.length < need) kicked = true; };
     $('snd').onclick = () => { A.start(); A.mute(!A.muted); $('snd').setAttribute('aria-pressed', A.muted); $('snd').textContent = A.muted ? 'الصوت مقفل' : 'الصوت شغّال'; };
+    const AGP = window.AymanGamesPlatform; if (AGP && AGP.events) AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); });
     lobby(); requestAnimationFrame(tick);
-    window.__taq = { S, choose, tap, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), ui, Race };
+    window.__taq = { S, choose, tap, like, Legs, get legs() { return legs && [...legs].map(([p, l]) => [p.id, l.total, +l.e.toFixed(2)]); }, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), ui, Race };
 }

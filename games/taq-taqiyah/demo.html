@@ -31,6 +31,7 @@ h1{font-size:50px;line-height:1.05;color:var(--red)}#menu p{margin:8px 0 14px}
 #bar{height:7px;width:220px;margin:8px auto 0;background:rgba(43,26,16,.55);border-radius:4px;overflow:hidden}#time{height:100%;background:var(--gold);transform-origin:right;transform:scaleX(0);transition:transform .1s linear}
 #picker{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(780px,calc(100vw - 24px))}#picker .in{padding:10px 14px 14px;display:flex;align-items:center;gap:14px}#ask{font-size:26px;line-height:1.1;color:var(--red);white-space:nowrap}
 #nums{display:flex;flex-wrap:wrap;gap:7px;flex:1}#nums button{flex:1 0 62px;max-width:92px;background:#ead3a2;border-radius:6px;padding:5px 4px;line-height:1.15;display:grid;justify-items:center}#nums b{font-size:27px;line-height:1}#nums span{font-size:13px}#nums button[aria-pressed=true]{background:var(--green);color:#fff6df}
+#likes{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:4px;font-weight:700}#likes div{display:flex;gap:6px;align-items:baseline}#likes i{font-style:normal;color:#ff6b57}#likes b{min-width:2.2ch;font-variant-numeric:tabular-nums;text-align:start}
 #dash{position:fixed;bottom:26px;inset-inline-end:max(24px,4vw);display:grid;justify-items:center;gap:10px}
 #go{width:158px;height:158px;border-radius:50%;background:var(--red);color:#fff6df;font:400 40px/1 Lalezar,sans-serif;border:7px solid var(--plaster);box-shadow:0 8px 0 #5c0b0f,0 14px 26px rgba(50,24,8,.5);touch-action:none}#go:active{transform:translateY(7px);box-shadow:0 1px 0 #5c0b0f}
 .pw{width:158px;height:14px;background:rgba(43,26,16,.65);border-radius:7px;overflow:hidden}#pow{height:100%;background:var(--gold);transform-origin:right}
@@ -43,17 +44,17 @@ h1{font-size:50px;line-height:1.05;color:var(--red)}#menu p{margin:8px 0 14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#count{animation:none}}
 </style></head><body>
 <div id="stage" aria-label="ساحة السوق"></div>
-<div id="cap" aria-live="polite"><div id="say"></div><div id="sub"></div><div id="bar"><div id="time"></div></div></div>
+<div id="cap" aria-live="polite"><div id="say"></div><div id="sub"></div><div id="bar"><div id="time"></div></div><div id="likes" hidden></div></div>
 <div id="hud" hidden><div class="grp"><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div><div class="grp"><button class="chip" id="snd" aria-pressed="false">الصوت شغّال</button><button class="chip" id="back">خروج</button></div></div>
 <button id="kick" hidden></button>
 <section id="menu" class="card"><div class="sadu"></div><div class="in"><h1>طاق طاق طاقية</h1>
-<p>دور حول الجالسين، حط الطاقية ورا اثنين قبل لا تخلص الأهزوجة، ثم لف لفة كاملة وارجع للأمان قبل لا يمسكونك.</p>
+<p>دور حول الجالسين، حط الطاقية ورا اثنين قبل لا تخلص الأهزوجة، ثم كبّس على الشاشة بسرعة عشان تركض لفة كاملة وترجع للأمان قبل لا يمسكونك.</p>
 <div class="row"><span>عدد اللاعبين</span><div class="step"><button id="minus" aria-label="أنقص لاعب">−</button><b id="cnt">10</b><button id="plus" aria-label="زد لاعب">+</button></div></div>
 <div class="row"><span>ألعب معهم (بدونها أتفرج بس)</span><label class="sw"><input type="checkbox" id="mode" checked aria-label="ألعب معهم"><i></i></label></div>
 <button class="big" id="start">ابدأ اللعب</button></div></section>
 <section id="picker" class="card" hidden><div class="sadu"></div><div class="in"><h2 id="ask">اختر رقمين</h2><div id="nums"></div></div></section>
 <div id="count" hidden></div>
-<div id="dash" hidden><div class="pw"><div id="pow"></div></div><button id="go">اركض!</button></div>
+<div id="dash" hidden><div class="pw"><div id="pow"></div></div><button id="go">كبّس!</button></div>
 <div id="hint" class="chip" hidden>طلعت من اللعبة، تابع الباقين لين النهاية</div>
 <section id="end" class="card" hidden><div class="sadu"></div><div class="in"><h2 id="who"></h2><button class="big" id="again">مباراة جديدة</button><button class="lite" id="home">غيّر الإعدادات</button></div></section>
 <!--APP--><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
