@@ -602,10 +602,28 @@ function getOrderForUser(user, orderId) {
     return row ? mapOrder(row) : null;
 }
 
+// حد زيرو 60 طلب بالدقيقة لكل الموقع. صفحات الانتظار تاخذ نصفه بالكثير، ومرة
+// كل 15 ثانية لكل طلب، والباقي لإنشاء الروابط والإشعارات (الإشعار ما ينتظر).
+var ZERO_POLL_GAP_MS = 15000;
+var ZERO_POLLS_PER_MIN = 30;
+var zeroPolls = []; // [{id, at}] آخر دقيقة
+
+function allowZeroPoll(orderId) {
+    var t = now();
+    zeroPolls = zeroPolls.filter(function (p) { return t - p.at < 60000; });
+    if (zeroPolls.length >= ZERO_POLLS_PER_MIN) return false;
+    if (zeroPolls.some(function (p) { return p.id === orderId && t - p.at < ZERO_POLL_GAP_MS; })) return false;
+    zeroPolls.push({ id: orderId, at: t });
+    return true;
+}
+
 /** صفحة المتجر بعد الرجوع من بيلينك تسأل عن طلبها. */
 function getOrderStatus(user, orderId) {
     var id = toId(orderId);
-    if (!id || !getOrderForUser(user, id)) return Promise.resolve(fail('not_found'));
+    var order = id ? getOrderForUser(user, id) : null;
+    if (!order) return Promise.resolve(fail('not_found'));
+    var viaZero = order.status === 'pending' && db.prepare('SELECT zero_paylink_id AS z FROM store_orders WHERE id = ?').get(id).z;
+    if (viaZero && !allowZeroPoll(id)) return Promise.resolve({ success: true, order: order });
     return verifyOrder(id).then(function () {
         return { success: true, order: getOrderForUser(user, id) };
     });

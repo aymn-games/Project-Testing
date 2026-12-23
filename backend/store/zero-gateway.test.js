@@ -93,9 +93,25 @@ test('إشعار بدون رقم الرابط: فحص الطلبات المعل�
 test('مبلغ أو عملة مختلفة ما تسلّم', async function () {
     var r = await buy([sub]), l = links[linkOf(r)];
     l.paymentStatus = 'paid'; l.amount = 1;
-    assert.equal((await store.getOrderStatus(user, r.orderId)).order.status, 'pending');
+    var hook = { data: { paylinkId: linkOf(r) } };
+    assert.equal((await store.handleZeroWebhook(hook)).status, 'pending');
     l.amount = 24.99; l.currency = 'USD';
-    assert.equal((await store.getOrderStatus(user, r.orderId)).order.status, 'pending');
+    assert.equal((await store.handleZeroWebhook(hook)).status, 'pending');
+});
+
+test('صفحات الانتظار: مرة كل 15 ثانية للطلب، و30 بالدقيقة للكل، والإشعار ما يتأثر', async function () {
+    var r = await buy([sub]), start = calls.length;
+    for (var i = 0; i < 5; i++) assert.equal((await store.getOrderStatus(user, r.orderId)).order.status, 'pending');
+    assert.equal(calls.length - start, 1);
+
+    var ids = [];
+    for (i = 0; i < 40; i++) ids.push((await buy([sub])).orderId);
+    start = calls.length;
+    for (i = 0; i < ids.length; i++) await store.getOrderStatus(user, ids[i]);
+    assert.equal(calls.length - start, 29);
+
+    links[linkOf(r)].paymentStatus = 'paid';
+    assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
 });
 
 test('بدون ZERO_MODE=production الدفع للأدمن فقط', async function () {
