@@ -273,7 +273,7 @@
     async function elimShow(me, p, id) {
         var K = $('#ek'), B = $('#ekB'), EC = AGP.elimCard, a = { name: me.name, avatarUrl: me.avatar, elimCard: me.elimCard }, own = !!(EC && EC.canShow(a));
         function side(q, cls, label) { return '<div class="ek-p ' + cls + '">' + avatar(q, 'ek-av') + '<b dir="auto">' + esc(q.name) + '</b><small>' + label + '</small></div>'; }
-        B.className = own ? 'own' : 'std';
+        B.className = own ? 'own' : 'std b' + g.turn; // b0/b1 = فريق صاحب الدور، عشان كل جهة بلون فريقها
         B.innerHTML = own ? EC.renderHtml(a, { name: p.name, avatarUrl: p.avatar }) : '<span class="ek-t">عملية إقصاء</span><div class="ek-r">' + side(me, 'by', 'صاحب الدور') + '<span class="ek-z" aria-hidden="true">⚡️</span>' + side(p, 'gone', 'مُقصى') + '</div>';
         K.classList.remove('bye'); K.hidden = false;
         if (!(own && CFG.vol > 0 && EC.playSound(a, CFG.vol / 100))) SFX.cue('out');
