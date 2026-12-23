@@ -214,9 +214,9 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png', 'frame-silver.png'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
-var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green'];
+var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green', 'brown'];
 var NAME_TEXT_MAX = 16;
 var NAME_SIZE_MIN = 80;
 var NAME_SIZE_MAX = 220;
@@ -626,7 +626,9 @@ var ELIM_CARD_CATALOG = [
   { key: 'black-serpent', displayNameAr: 'بطاقة الإقصاء — الثعبان الأسود (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-black-serpent.webp', limited: true },
   { key: 'spider', displayNameAr: 'بطاقة الإقصاء — سبايدر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-spider.webp', limited: true },
   { key: 'cerberus', displayNameAr: 'بطاقة الإقصاء — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-cerberus.webp', limited: true },
-  { key: 'hathat', displayNameAr: 'بطاقة الإقصاء — حتحت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-hathat.webp', limited: true }
+  { key: 'hathat', displayNameAr: 'بطاقة الإقصاء — حتحت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-hathat.webp', limited: true },
+  { key: 'andromeda', displayNameAr: 'بطاقة الإقصاء — كوين هارت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-andromeda.webp', limited: true },
+  { key: 'silver', displayNameAr: 'بطاقة الإقصاء — سيلفر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-silver.webp', limited: true }
 ];
 
 // الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).
@@ -765,6 +767,7 @@ var WIN_CARD_CATALOG = [
   { key: 'black-serpent', displayNameAr: 'بطاقة الفوز — الثعبان الأسود (منح محدود)', imageFilename: 'assets/win-cards/win-card-black-serpent.webp', limited: true },
   { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.webp', limited: true },
   { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true },
+  { key: 'andromeda', displayNameAr: 'بطاقة الفوز — كوين هارت (منح محدود)', imageFilename: 'assets/win-cards/win-card-andromeda.webp', limited: true },
   { key: 'hathat1', displayNameAr: 'بطاقة الفوز — حتحت1 (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat1.png', limited: true }
 ];
 
