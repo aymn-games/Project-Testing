@@ -350,8 +350,17 @@ export function createScene(el) {
     // ---- الحالة
     const kids = new Map(), drops = []; let R = 4, Rto = 4, view = 'lobby', focus = null, shot = null, userYaw = 0, safeOn = 0;
     const laneR = () => R + LANE, at = (a, d) => [Math.sin(a) * d, Math.cos(a) * d];
+    /** صورة وجه اللاعب لبطاقات اللوبي والفوز: شخصيته تنبني بلبسها وتنرسم لحالها وتنشال */
+    let studio = null; const PC = new T.PerspectiveCamera(24, 1, .1, 50);
+    function portrait(p) {
+        if (!studio) { studio = new T.Scene(); studio.background = new T.Color('#e8c48f'); studio.add(new T.HemisphereLight('#fff4e0', '#8a5a34', 1.6)); const l = new T.DirectionalLight('#fff', 2); l.position.set(2, 3, 5); studio.add(l); }
+        const N = 192, k = new Kid({ ...p, num: 0 }, false, true), px = r.getPixelRatio(); k.tag.visible = false; studio.add(k.g); k.g.updateMatrixWorld(true);
+        const h = k.c.head.getWorldPosition(new T.Vector3()); PC.position.set(h.x, h.y + .5, h.z + 6); PC.lookAt(h.x, h.y + .42, h.z);
+        try { r.setViewport(0, 0, N / px, N / px); r.setScissor(0, 0, N / px, N / px); r.setScissorTest(true); r.render(studio, PC); const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - N, N, N, 0, 0, N, N); return c.toDataURL('image/jpeg', .85); }
+        catch (e) { return null; } finally { r.setScissorTest(false); r.setViewport(0, 0, el.clientWidth, el.clientHeight); studio.remove(k.g); k.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); k.c.mats.forEach(m => m.dispose()); k.tag.material.map.dispose(); k.tag.material.dispose(); }
+    }
     const api = {
-        kids, T, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
+        kids, T, portrait, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
         reset(players, meId) { for (const k of kids.values()) { scene.remove(k.g); k.c.mats.forEach(m => m.dispose()); k.tag.material.map.dispose(); k.tag.material.dispose(); } kids.clear(); api.clearCaps(); for (const p of players) { const k = new Kid(p, p.id === meId, players.length > 14); kids.set(p.id, k); scene.add(k.g); } },
         setRadius(v, now) { Rto = v; if (now) R = v; },
         place(id, a, d, yaw) { const k = kids.get(id), [x, z] = at(a, d); k.g.position.set(x, 0, z); if (yaw != null) k.g.rotation.y = yaw; k.a = a; k.d = d; },
@@ -359,7 +368,7 @@ export function createScene(el) {
         dropCap(id, a) { const k = kids.get(id), m = k.caps.pop(); if (!m) return; const w = new T.Vector3(); m.getWorldPosition(w); m.removeFromParent(); m.scale.setScalar(1); scene.add(m); m.position.copy(w); m.rotation.set(0, 0, 0); const [x, z] = at(a, R + .98); drops.push({ m, from: w.clone(), to: new T.Vector3(x, .03, z), t: 0 }); },
         clearCaps() { for (const d of drops) scene.remove(d.m); drops.length = 0; for (const k of kids.values()) { k.caps.forEach(m => m.removeFromParent()); k.caps = []; } },
         remove(id) { const k = kids.get(id); if (k) { scene.remove(k.g); kids.delete(id); } },
-        view(v, id) { view = v; focus = id || null; shot = null; }, safeGlow(v) { safeOn = v; }, turn(d) { userYaw = clamp(userYaw + d, -Math.PI, Math.PI); },
+        view(v, id) { view = v; focus = id || null; shot = null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; }, safeGlow(v) { safeOn = v; }, turn(d) { userYaw = clamp(userYaw + d, -Math.PI, Math.PI); },
         /** أقرب لاعب لنقطة لمس على الشاشة (للاختيار باللمس) */
         pick(x, y, ids) { let best = null, bd = 70; const v = new T.Vector3(), b = r.domElement.getBoundingClientRect(); for (const id of ids) { const k = kids.get(id); if (!k) continue; for (const h of [.9, 2.4]) { v.copy(k.g.position); v.y = h; v.project(cam); const d = Math.hypot((v.x + 1) / 2 * b.width - (x - b.left), (1 - v.y) / 2 * b.height - (y - b.top)); if (d < bd) { bd = d; best = id; } } } return best; },
         render,

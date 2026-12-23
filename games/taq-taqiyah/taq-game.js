@@ -12,9 +12,11 @@
  */
 import { createScene, seatRadius, LANE } from './taq-scene.js';
 import { createAudio, SONG } from './taq-audio.js';
+import { loadCfg, saveCfg, settingsGrid, fx, toast, askExit, lobbyCard, perRow, winCard, fitWin, wideZoom, norm } from './taq-screens.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
-export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, GRACE: 2.5, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 5, MAX: 24 };
+export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, GRACE: 2.5, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 3 };
+const GIRLS = ['نورة', 'حصة', 'موضي', 'شيخة', 'لولوة', 'دانة', 'وضحى', 'منيرة', 'هيا', 'العنود', 'سارة', 'ريم'];
 const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم'];
 const ARC = (a) => ((a % TAU) + TAU) % TAU;
 
@@ -47,29 +49,49 @@ export class Race {
 }
 
 export function boot() {
-    const S = createScene($('stage')), A = createAudio(), ui = { n: 10, play: true };
-    let P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, kicked = false, legs = null, last = performance.now();
+    const S = createScene($('stage')), A = createAudio(); let CFG = loadCfg();
+    let game = 0, roster = [], joined = 0, filling = 0, P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, kicked = false, legs = null, last = performance.now();
     const by = (id) => P.find(p => p.id === id), kid = (p) => S.kids.get(p.id), seated = () => alive.filter(p => p !== carrier);
     const say = (h, sub = '') => { $('say').textContent = h; $('sub').textContent = sub; $('cap').classList.toggle('on', !!h); };
     const who = (l) => l.slice().sort((a, b) => (b === me) - (a === me)).map(p => p.name).join(' و');
     const show = (id, v) => { $(id).hidden = !v; };
 
+    // ---- اللاعبين باللوبي: يدخلون بكلمة الدخول من الشات (stream:commentReceived)، أو آليين للتجربة
+    const cells = new Map(), pics = new Map(), pic = (p) => { if (!pics.has(p.id)) pics.set(p.id, S.portrait(p)); return pics.get(p.id); };
+    function join(id, name, x = {}) {
+        if (phase !== 'lobby' || roster.some(p => p.id === id)) return false; if (roster.length >= CFG.maxPlayers) { toast('اكتمل العدد'); return false; }
+        const L = window.MafiaLooks, i = joined++; let look = x.look, girl = look ? !!look.girl : GIRLS.includes(name);
+        if (!look) { look = L.randomLook(); look.girl = girl ? 1 : 0; look.skin = (i * 3 + 1) % 5; look.hairC = i % 3 ? 0 : 1; look.face = 0; }
+        roster.push({ id, name, avatar: x.avatar || null, bot: !!x.bot, look: L.fitGender(look), seed: i * 7 + (girl ? i : 3) + (i >> 1) }); lobbyUI(); return true;
+    }
+    async function fill() {
+        const f = ++filling; if (CFG.play) join('p0', 'أنت');
+        for (const n of NAMES.slice(0, CFG.bots)) { if (roster.length >= CFG.maxPlayers) return; await wait(130); if (f !== filling || phase !== 'lobby') return; join('bot:' + n, n, { bot: true }); }
+    }
+    function lobbyUI() {
+        const box = $('roster'), ids = new Set(roster.map(p => p.id)); for (const [id, e] of cells) if (!ids.has(id)) { e.remove(); cells.delete(id); pics.delete(id); }
+        for (const p of roster) if (!cells.has(p.id)) { const e = lobbyCard(p, pic(p)); cells.set(p.id, e); box.append(e); }
+        box.style.setProperty('--n', perRow()); box.hidden = !roster.length; $('lobEmpty').hidden = !!roster.length; $('lobbyCount').textContent = roster.length; $('lobbyMax').textContent = CFG.maxPlayers; $('kwWord').textContent = CFG.keyword; $('start').disabled = roster.length < RULES.MIN;
+    }
     function makePlayers() {
-        const L = window.MafiaLooks, names = NAMES.slice(); P = [];
-        for (let i = 0; i < ui.n; i++) {
-            const name = ui.play && i === 0 ? 'أنت' : names[i - (ui.play ? 1 : 0)];
-            const isGirl = ['نورة', 'حصة', 'موضي', 'شيخة', 'لولوة', 'دانة', 'وضحى', 'منيرة', 'هيا', 'العنود', 'سارة', 'ريم'].includes(name) ? 1 : 0;
-            const look = L.randomLook(); look.girl = isGirl; look.skin = (i * 3 + 1) % 5; look.hairC = i % 3 ? 0 : 1; look.face = 0;   // تجريبي: باللعبة الفعلية الشكل من البروفايل (characterLook)
-            P.push({ id: 'p' + i, name, num: i + 1, seed: i * 7 + (isGirl ? i : 3) + (i >> 1), look: L.fitGender(look), bot: !(ui.play && i === 0) });
-        }
-        me = ui.play ? P[0] : null; alive = P.slice(); S.reset(P, me && me.id);
+        P = roster.map((p, i) => ({ ...p, num: i + 1 }));
+        me = P.find(p => p.id === 'p0') || null; alive = P.slice(); S.reset(P, me && me.id);
     }
     function seats(now) {
         const s = seated(), n = s.length; const R = zone; S.setRadius(R, now);
         s.forEach((p, i) => { const a = (i + 1) * TAU / (n + 1), k = kid(p); p.a = a; if (now) { S.place(p.id, a, R, a + Math.PI); k.sit = k.sitTo = 1; k.speed = 0; } else moving.push({ k, a, R, sit: true }); k.act = 'idle'; k.look = 0; k.tag.userData.draw('sit'); });
     }
     function board() { $('left').textContent = alive.length; $('num').textContent = run || 1; }
-    function lobby() { run = 0; phase = 'lobby'; A.stop(); makePlayers(); moving = []; line = null; zone = seatRadius(ui.n); shrinks = 0; carrier = null; seats(true); S.view('lobby'); say(''); for (const i of ['hud', 'picker', 'dash', 'end']) show(i, false); show('menu', true); }
+    /** يوقف أي مباراة شغّالة ويفتح شاشة: setup | lobby | null (اللعب) */
+    function screen(name) {
+        game++; filling++; covered = false; phase = name || 'game'; A.stop(); race = legs = walk = line = null; moving = []; canPick = false; say(''); S.safeGlow(0);
+        for (const i of ['hud', 'picker', 'dash', 'kick', 'bar', 'count', 'likes', 'hint', 'champ', 'champBg']) show(i, false); show('setup', name === 'setup'); show('lobby', name === 'lobby'); if (name) $(name).scrollTop = 0;
+    }
+    function toLobby() { screen('lobby'); roster = []; joined = 0; lobbyUI(); fill(); }
+    function quit() { screen('setup'); roster = []; lobbyUI(); }
+    /** مكتبة الألعاب موجودة بس لما اللعبة تنفتح من الموقع نفسه */
+    function library() { if (/\/games\/taq-taqiyah\//.test(location.pathname)) location.href = '../../games.html'; else { quit(); toast('مكتبة الألعاب تفتح من الموقع، وهذا ملف تجربة'); } }
+    function soundUI() { $('snd').setAttribute('aria-pressed', A.muted); $('snd').textContent = A.muted ? 'الصوت مقفل' : 'الصوت شغّال'; }
 
     /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للثلاثة اللي بالسباق، من بداية العد */
     function like(id, n = 1) { if (!legs || (phase !== 'count' && phase !== 'race')) return; const key = idKey(id); for (const [p, l] of legs) if (idKey(p.id) === key) l.like(n); }
@@ -78,10 +100,10 @@ export function boot() {
         let i = 0; for (const l of legs.values()) { const b = w.children[i++].lastChild; if (b.textContent !== String(l.total)) b.textContent = l.total; }
     }
 
-    let game = 0;
+    let covered = false;
     async function start() {
-        const g = ++game; A.start(); show('menu', false); show('end', false); show('hud', true); makePlayers(); run = 0; moving = []; line = null; zone = seatRadius(ui.n - 1); shrinks = 0; S.clearCaps(); $('hint').hidden = true;
-        carrier = ui.play ? P[0] : P[Math.floor(Math.random() * P.length)]; seats(true); S.place(carrier.id, .2, zone + LANE, .2 + Math.PI / 2); kid(carrier).sit = 0;
+        if (roster.length < RULES.MIN) return; A.start(); screen(null); const g = game; show('hud', true); makePlayers(); run = 0; zone = seatRadius(P.length - 1); shrinks = 0; S.clearCaps(); S.cut();
+        carrier = me || P[Math.floor(Math.random() * P.length)]; seats(true); S.place(carrier.id, .2, zone + LANE, .2 + Math.PI / 2); kid(carrier).sit = 0;
         while (alive.length > 1 && g === game) await round(g);
         if (g === game) finish();
     }
@@ -150,11 +172,13 @@ export function boot() {
     function autoPick() { const s = seated().filter(p => !picks.includes(p.id)); while (picks.length < need && s.length) { let i = Math.floor(Math.random() * s.length); const m = s.indexOf(me); if (m >= 0 && Math.random() < .3) i = m; picks.push(s.splice(i, 1)[0].id); } }
     function choose(id) { if (!canPick) return; const i = picks.indexOf(id); if (i >= 0) picks.splice(i, 1); else if (picks.length < need) picks.push(id); A.sfx('pick'); seated().forEach(p => kid(p).tag.userData.draw(picks.includes(p.id) ? 'pick' : 'sit')); document.querySelectorAll('#nums button').forEach(b => b.setAttribute('aria-pressed', picks.includes(b.dataset.id))); }
     function buildPicker() { $('ask').textContent = need === 2 ? 'اختر رقمين' : 'اختر الرقم'; const w = $('nums'); w.textContent = ''; seated().slice().sort((a, b) => a.num - b.num).forEach(p => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = p.num; s.textContent = p.name; b.append(n, s); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => choose(p.id); w.append(b); }); }
-    function finish() { const w = alive[0], k = kid(w); phase = 'win'; moving = []; k.act = 'win'; k.sitTo = 0; k.speed = 0; k.tag.userData.draw('pick'); S.view('win', w.id); A.sfx('win'); A.play('walk'); S.confetti(k.g.position.x, k.g.position.z); say(''); $('who').textContent = w === me ? 'فزت! أنت آخر من بقى' : 'الفائز ' + w.name; show('hud', false); show('end', true); k.g.rotation.y = Math.atan2(k.g.position.x, k.g.position.z); }
+    function finish() { const w = alive[0], k = kid(w); phase = 'win'; moving = []; k.act = 'win'; k.sitTo = 0; k.speed = 0; k.tag.userData.draw('pick'); S.view('win', w.id); S.cut(); A.sfx('win'); A.play('walk'); S.confetti(k.g.position.x, k.g.position.z); say(w === me ? 'فزت!' : 'الفائز ' + w.name, 'آخر من بقى بالدائرة'); show('hud', false); show('hint', false); k.g.rotation.y = Math.atan2(k.g.position.x, k.g.position.z);
+        // الاحتفال بالساحة شوي، وبعدها شاشة الفوز
+        const g = game; setTimeout(() => { if (g !== game) return; say(''); winCard($('champCard'), w, pic(w), 'المركز الأول من ' + P.length + ' لاعبين'); show('champBg', true); show('champ', true); fitWin(); setTimeout(() => { if (g === game) covered = true; }, 400); }, 2800); }
 
     const turnTo = (g, y, k) => { let d = y - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * k; };
     function tick(now) {
-        requestAnimationFrame(tick); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; advance(dt); S.render(dt, beat);
+        requestAnimationFrame(tick); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; advance(dt); if (!covered && phase !== 'setup' && phase !== 'lobby') S.render(dt, beat);   // شاشة كاملة فوق المشهد: ما ينرسم وراها
     }
     function advance(dt) {
         beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1); const sb = A.songBeat(); if (sb != null) beat = (sb - 1) / 2;   // تصفيق الجالسين على تصفيق الأهزوجة
@@ -180,15 +204,24 @@ export function boot() {
     // ---- التحكم
     // بالنموذج: الضغط على أي مكان بالشاشة = لايك منك، مثل التكبيس على شاشة البث
     const racing = () => phase === 'count' || phase === 'race', tap = () => { if (me && racing()) like(me.id, 1); };
-    addEventListener('pointerdown', (e) => { if (!racing() || !me || !legs || !legs.has(me) || e.target.closest('#hud')) return; e.preventDefault(); A.start(); tap(); });
+    addEventListener('pointerdown', (e) => { if (!racing() || !me || !legs || !legs.has(me) || e.target.closest('#hud,.sexit')) return; e.preventDefault(); A.start(); tap(); });
     addEventListener('keydown', (e) => { if (e.code === 'Space' && racing()) { e.preventDefault(); if (!e.repeat) tap(); } });
     let drag = null; $('stage').addEventListener('pointerdown', (e) => { if (!racing()) drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; drag.m += Math.abs(d); drag.x = e.clientX; if (drag.m > 8) S.turn(-d * .006); });
     addEventListener('pointerup', (e) => { if (drag && drag.m < 8 && canPick) { const id = S.pick(e.clientX, e.clientY, seated().map(p => p.id)); if (id) choose(id); } drag = null; }); addEventListener('pointercancel', () => { drag = null; });
-    const setN = (d) => { ui.n = Math.max(RULES.MIN, Math.min(RULES.MAX, ui.n + d)); $('cnt').textContent = ui.n; lobby(); }; $('minus').onclick = () => setN(-1); $('plus').onclick = () => setN(1);
-    $('mode').onchange = (e) => { ui.play = e.target.checked; lobby(); }; $('start').onclick = start; $('again').onclick = start; $('home').onclick = () => { game++; race = legs = walk = line = null; show('likes', false); show('count', false); show('kick', false); lobby(); }; $('back').onclick = $('home').onclick;
+    for (const id of ['setup', 'lobby', 'champBg']) $(id).prepend(fx()); wideZoom(); addEventListener('resize', () => { wideZoom(); fitWin(); $('roster').style.setProperty('--n', perRow()); });
+    const sets = settingsGrid($('grid'), CFG);
+    $('toLobby').onclick = () => { if (!String(sets.values.keyword).trim()) return toast('اكتب كلمة الدخول'); CFG = saveCfg(sets.values); A.mute(!CFG.sound); soundUI(); toLobby(); };
+    $('exitBtn').onclick = () => askExit('بترجع لمكتبة الألعاب وما راح تنحفظ الإعدادات', library); $('goLive').onclick = (e) => { e.preventDefault(); toast('ربط البث يجي بعد اعتماد اللعبة'); };
+    $('lobExit').onclick = () => askExit('بترجع للإعدادات واللاعبين اللي باللوبي يطلعون', quit); $('roster').onclick = (e) => { const b = e.target.closest('[data-kick]'); if (b) { roster = roster.filter(p => p.id !== b.dataset.kick); lobbyUI(); } };
+    $('start').onclick = start; $('againBtn').onclick = start; $('newBtn').onclick = toLobby; $('winExit').onclick = library; $('back').onclick = () => askExit('بتنتهي المباراة وترجع للإعدادات', quit);
     $('kick').onclick = () => { if (phase === 'music' && picks.length < need) kicked = true; };
-    $('snd').onclick = () => { A.start(); A.mute(!A.muted); $('snd').setAttribute('aria-pressed', A.muted); $('snd').textContent = A.muted ? 'الصوت مقفل' : 'الصوت شغّال'; };
-    const AGP = window.AymanGamesPlatform; if (AGP && AGP.events) AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); });
-    lobby(); requestAnimationFrame(tick);
-    window.__taq = { S, choose, tap, like, Legs, get legs() { return legs && [...legs].map(([p, l]) => [p.id, l.total, +l.e.toFixed(2)]); }, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), ui, Race };
+    $('snd').onclick = () => { A.start(); A.mute(!A.muted); soundUI(); };
+    const AGP = window.AymanGamesPlatform; if (AGP && AGP.events) {
+        AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); });
+        AGP.events.on('stream:commentReceived', (p) => { if (p && p.id && norm(p.text) === norm(CFG.keyword) && !(CFG.who === 'followers' && !p.isFollower)) join(String(p.id), p.name || 'لاعب', { avatar: p.avatarUrl, look: p.characterLook }); });
+    }
+    screen('setup'); requestAnimationFrame(tick);
+    window.__taq = { S, choose, tap, like, Legs, get legs() { return legs && [...legs].map(([p, l]) => [p.id, l.total, +l.e.toFixed(2)]); }, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), Race,
+        /** للفحص: مباراة بعدد معيّن مباشرة */
+        quick(n, play) { CFG = { ...CFG, maxPlayers: 24, play, bots: 0 }; toLobby(); NAMES.slice(0, n - (play ? 1 : 0)).forEach(x => join('bot:' + x, x, { bot: true })); start(); } };
 }
