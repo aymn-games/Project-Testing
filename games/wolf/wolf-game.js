@@ -42,7 +42,7 @@ const ui = {
     },
     boardFill() { document.querySelectorAll('#tiles .tile').forEach((t, i) => { t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); /* ما نعرض مين اختار أي لون: المذيع هو الذيب */ $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
     race() {
-        const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small') }; });
+        const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><em class="tp" title="تكبيس بالثانية">👆 <span>0</span></em><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small'), tp: d.querySelector('.tp'), tn: d.querySelector('.tp span') }; });
         $('#tap').hidden = true;
     },
 };
@@ -95,7 +95,46 @@ function flushLate(place) {
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
 const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
-function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.bank = Math.min(60, r.bank + n); r.taps += n; } } // يدخل رصيد يتصرف خلال ثانية تقريباً، فدفعات تيك توك ما تطلع حركة متقطعة
+function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.taps += n; if (chase.live) tapIn(r, n, chase.rt); else r.pre = (r.pre || 0) + n; tapPop(r, n); } }
+/* مؤشر التكبيس بصف اللاعب فوق: «+N» يطلع من العدّاد مع كل دفعة توصل، والعدّاد يلمع (الدفعات القريبة تنجمع بنفس الرقم) */
+function tapPop(r, n) {
+    if (r.k && ST && ST.tapNum) ST.tapNum(r.k, n); /* «+N» فوق راسه بالمشهد */
+    const u = r.ui; if (!u || !u.tp) return; const now = performance.now();
+    if (u.pop && u.pop.isConnected && now - u.popT < 300) { u.popN += n; u.pop.textContent = '+' + u.popN; }
+    else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }
+    u.tp.classList.remove('got'); void u.tp.offsetWidth; u.tp.classList.add('got');
+    const c = r.tc && r.tc.d; if (c && now - (r.tc.hitT || 0) > 160) { r.tc.hitT = now; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); } // نبضة كرته تحت
+}
+/* لوحة التكبيس تحت: كرت لكل لاعب يركض (صورته واسمه)، عدّاده يزيد شوي شوي لين يوصل تكبيسه بالمطاردة،
+   وشريطه = معدّل تكبيسه ÷ اللي يكفي للهروب (ESCAPE)، لونه من أحمر لأخضر */
+const ESCAPE = [4, 4.5, 5.5];
+function tapLive(on) {
+    const L = $('#tapLive'); if (!L) return; L.hidden = !on; if (!on || !chase) return;
+    const row = $('#tlRow'); row.innerHTML = ''; const n = chase.runners.length; L.classList.toggle('many', n > 5); L.classList.toggle('lots', n > 16);
+    chase.runners.forEach(r => { const p = r.p, ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
+        const d = el('div', 'tc', `<span class="av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><em>0</em><span class="pw"><i></i></span>`);
+        d.style.setProperty('--c', COLORS[p.color] ? COLORS[p.color].hex : '#888'); row.appendChild(d); r.tc = { d, n: d.querySelector('em'), bar: d.querySelector('.pw i'), shown: 0 }; });
+}
+function tapLiveTick(C, real) {
+    const L = $('#tapLive'); if (!L || L.hidden) return;
+    for (const r of C.runners) { const t = r.tc; if (!t) continue;
+        const tot = r.taps || 0; t.shown += (tot - t.shown) * (1 - Math.exp(-real * 6)); if (tot - t.shown < .5) t.shown = tot; const tx = String(Math.round(t.shown)); if (t.n.textContent !== tx) t.n.textContent = tx;
+        const f = r.state === 'run' ? clamp((r.rate || (r.pre ? r.pre / 1.5 : 0)) / (ESCAPE[CFG.level] * 1.15)) : r.state === 'safe' ? 1 : 0;
+        t.bar.style.transform = `scaleX(${f.toFixed(3)})`; t.d.style.setProperty('--h', Math.round(f * 120));
+        t.d.classList.toggle('eaten', r.state === 'eaten' || r.state === 'grab'); t.d.classList.toggle('safe', r.state === 'safe'); }
+}
+/* تيك توك يرسل التكبيس دفعات، والفاصل بينها يختلف (ثانية، وأحياناً 3-5 ثواني). نحسب معدّل تكبيس كل لاعب بالثانية من
+   الدفعات اللي وصلت بآخر 6 ثواني (مجموعها ÷ الوقت بين أولها وآخرها)، واللاعب يركض بسرعة هذا المعدّل بشكل متصل،
+   وما يهدّي إلا إذا تأخرت الدفعة الجاية أكثر من ضعف الفاصل المعتاد (HOLD). أول دفعة تحرّكه على طول.
+   الوقت هنا حقيقي (chase.rt)، فالتبطيء قرب الذيب ما يضخّم المعدّل. */
+const HOLD = r => Math.min(6, Math.max(1.6, 2.2 * (r.gap || 1) + .5));
+function tapIn(r, n, t) {
+    const B = r.bt || (r.bt = []); if (r.lastT != null && t - r.lastT > 6) B.length = 0;
+    B.push([t, n]); while (B.length > 2 && B[0][0] < t - 6) B.shift();
+    let est; if (B.length >= 2) { const raw = t - B[0][0], span = Math.max(.8, B.length === 2 && !B[0][1] ? Math.min(3, raw) : raw); let s = 0; /* أول دفعة: من بداية المطاردة (لين 3 ثواني) */ for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
+    else { r.gap = r.gap || 1; est = n / r.gap; }
+    r.rate = r.rate ? r.rate * .3 + est * .7 : est; r.lastT = t;
+}
 
 // ================================================================ المشاهد
 const shots = {
@@ -113,7 +152,7 @@ function momHome() { ST.int.group.add(ST.mom.root); ST.mom.root.position.set(-3.
 let nCol = COLORS.length;
 const colorsFor = (rd, n) => rd <= 2 ? COLORS.length : Math.min(COLORS.length, n + 1);
 const tileCols = g => { g.style.setProperty('--n', nCol); g.style.setProperty('--nm', nCol <= 5 ? nCol : Math.ceil(nCol / 2)); };
-function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
+function resetSet() { tapLive(false); $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
@@ -145,7 +184,7 @@ async function jumpOut(lazy, id) {
         for (const j of js) {
             if (j.done || w < j.at) continue; const k = j.k, g = k.g.position;
             if (j.air == null) { // يركض للدريشة
-                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 6; k.fear = 1; k.tag.visible = true; }
+                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 6; k.push = 0; k.fear = 1; k.tag.visible = true; }
                 const dx = j.x - g.x, dz = IN_Z - g.z, d = Math.hypot(dx, dz);
                 if (d < .08) { j.air = 0; j.y0 = g.y; A.sfx('whoosh', { gain: .6, rate: 1.3 }); } else { g.x += dx / d * Math.min(d, RUN * dt); g.z += dz / d * Math.min(d, RUN * dt); k.g.rotation.y = Math.atan2(dx, dz); }
             } else { // ينط من فوق عتبة الدريشة ويطيح برا
@@ -233,7 +272,7 @@ async function sceneChase(c, id) {
     ST.cut('ext', t => ({ p: [6.6 - t * .35, 1.3, R + 1.3 - t * .2], l: [-1.4, .95, R], f: 42 })); await wait(.25, id); ui.big('جهّز إصبعك!<small>كبّس عشان تهرب من الذيب</small>', 'btm', 1300); await wait(1.05, id);
     ST.cut('ext', t => { const p = W.root.position; return { p: [p.x + 2.6, 1.6, p.z + 1.7], l: [p.x, 1.9, p.z], f: 34 - t * 2 }; }); W.play('laugh'); A.play('wolf_laugh'); await wait(1, id);
     ST.cut('ext', { p: [4.6, .9, R + 1.4], l: [-1, .85, R], f: 44 }); W.play('point', 14);
-    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); // الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق chase.runners.forEach(r => { r.k.mode = 'run'; });
+    $('#tap').hidden = !chase.runners.some(r => r.p.me); tapLive(!chase.runners.some(r => r.p.me)); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); /* الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق */ chase.runners.forEach(r => { r.k.mode = 'run'; });
     // لقطات تتبدّل طول المطاردة
     const at = (s, lane, y) => { const a = s / R; return [Math.sin(a) * (R + lane), y, Math.cos(a) * (R + lane)]; }, foc = () => chase.focus || chase.runners[0],
         pack = f => chase.runners.reduce((m, r) => r.state === 'run' && r.s < f.s + 7 && r.s > m ? r.s : m, f.s); // أبعد واحد قريب، عشان الكاميرا ما تدخل بأحد
@@ -245,7 +284,7 @@ async function sceneChase(c, id) {
         () => { const f = foc(); return { p: at(pack(f) + 2.7, -.75, .55), l: at(f.s - 2, .2, 1.25), f: 52 }; },               // عند الأرض
     ]; let ci = 0, ct = 0; ST.cut('ext', cams[0]);
     boostUI(); while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); boostUI(); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
-    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
+    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; tapLive(false); const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
     if (won.length) {
         const P = [2.2, 0, R - 2.9]; won.forEach((r, i) => { ST.put(r.k, 'ext', P[0] + ((i % 4) - (Math.min(4, won.length) - 1) / 2) * .95 - 1.6, P[2] - (i / 4 | 0) * .8, .2); r.k.mode = 'idle'; r.k.rig.mood('laugh'); r.k.rig.play([6, 4, 10, 2][i % 4]); }); S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; S.focus.set(0, 0, 8);
         W.root.visible = false; ST.cut('ext', t => ({ p: [2.7 - t * .25, 1.5, R + 3.4], l: [.45, 1.05, R - 4.6], f: 42 })); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .3 }); ui.big(`${won.length > 1 ? 'نجوا' : 'نجا'} من الذيب!<small>${won.map(r => esc(r.p.name)).join('، ')}</small>`, 'good btm', 2700); ST.confetti(ST.wpos(won[0].k.g, 1)); await wait(1, id); ST.confetti(ST.wpos(won[0].k.g, 1.4)); await wait(2, id);
@@ -273,16 +312,19 @@ function boost() {
     if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 28); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
     ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
 } // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
-function chaseTick(dt) {
+const DT = /[?&]designTest=1(&|$)/.test(location.search); // رابط التجربة: يبيّن كل كم ثانية توصل دفعة التكبيس
+function chaseTick(dt, real = dt) {
     const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
-        C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
+        C.t += dt; C.rt = (C.rt || 0) + real; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
+        if (!C.armed) { C.armed = true; for (const r of C.runners) { if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.bt = [[C.rt - 1.5, 0], [C.rt, r.pre]]; r.pre = 0; } else r.bt = [[C.rt, 0]]; } } // تكبيس العد 3-2-1 = بداية قوية
         const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
         C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); /* يوصل سرعته بنص ثانية تقريباً */ C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
-            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
-            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * 1.1); r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
+            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * real; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
+            if (r.rate > 0 && C.rt - (r.lastT ?? 0) > HOLD(r)) r.rate *= Math.exp(-real); // وقف التكبيس: يهدّي شوي شوي
+            r.energy = (r.rate || 0) / 1.1; r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 3)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
         for (const r of C.runners) if (r.state === 'run') { if (r.s >= LAP) { r.state = 'safe'; r.k.mode = 'idle'; r.k.rig.play(6); r.k.rig.mood('laugh'); A.sfx('win', { gain: .7 }); ST.confetti(ST.wpos(r.k.g, .8), 26); } else if (r.s - C.wolf < 1.15 && !C.eat) { near = r; } }
@@ -292,11 +334,11 @@ function chaseTick(dt) {
     }
     if (!C.over) ST.onTrack(W.root, C.wolf, C.focus && C.live ? C.focus.lane * .6 : 0); if (C.live) S.focus.copy(C.focus ? C.focus.k.g.position : W.root.position);
     for (const r of C.runners) {
-        const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
+        const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.push = clamp((r.rate || 0) / need); k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
         else if (r.state === 'grab') { const h = ST.wpos(W.bones.Jaw); k.g.position.lerp(h, 1 - Math.exp(-dt * 9)); }
-        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; }
+        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0) + (DT && r.bt && r.bt.length > 1 ? ' · كل ' + r.gap.toFixed(1) + 'ث' : ''); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
     }
-    const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
+    tapLiveTick(C, real); const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
 function catchKid(r) {
     const W = ST.wolf, id = run; chase.eat = EAT_T; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
@@ -588,7 +630,7 @@ function stream() {
 (async () => {
     try {
         await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(() => { }); await document.fonts.load('60px Lalezar', 'الأمان').catch(() => { });
-        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
+        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = (dt, real) => { if (S.move) S.move(dt); chaseTick(dt, real); };
         bindUI(); try { stream(); } catch (e) { console.warn('wolf: stream', e); } await A.ready; menu(); document.body.classList.add('ready');
         window.WolfGame = { pick, like, play, menu, join, lateJoin, kill, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
     } catch (e) { console.error(e); $('#load').textContent = 'تعذّر تشغيل المشهد الثري دي. حدّث الصفحة أو جرّب متصفح ثاني.'; }

@@ -824,6 +824,7 @@ db.exec(`
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());
 ensureColumn('store_orders', 'payment_gateway', 'TEXT');
 ensureColumn('store_orders', 'moyasar_invoice_id', 'TEXT');
+ensureColumn('store_orders', 'zero_paylink_id', 'TEXT');
 // حرق كود استرداد (استرجاع مبلغ مثلاً) — burned_at ليس NULL = الكود ملغي وما يُسترد.
 ensureColumn('frame_codes', 'burned_at', 'INTEGER');
 ensureColumn('card_codes', 'burned_at', 'INTEGER');
@@ -1055,6 +1056,8 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «كوين هارت».
     { image_filename: 'frame-andromeda.webp', display_name_ar: 'كوين هارت (منح محدود)' },
+    // إطار ثابت — منح محدود، ضمن باكج «سيلفر».
+    { image_filename: 'frame-silver.png', display_name_ar: 'سيلفر (منح محدود)' },
     // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
     { image_filename: 'frame-hathat1.png', display_name_ar: 'حتحت1 (منح محدود)' }
 ].forEach(function (frame) {
@@ -1088,6 +1091,8 @@ migrateSingleCardTable('user_win_cards');
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
     { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
+    // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
+    { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
     { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
 ].forEach(function (bundle) {

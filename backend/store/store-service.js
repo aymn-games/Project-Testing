@@ -5,7 +5,7 @@
  * كل الحسابات المالية هنا بالسيرفر (الأسعار، الخصومات، أكواد الخصم،
  * الإجمالي، إنشاء الطلب، توزيع سعر الباكج على منتجاته) — الواجهة تعرض فقط.
  *
- * الدفع: ميسّر أو بيلينك (activeGateway). checkout ينشئ طلباً 'pending'
+ * الدفع: ميسّر أو بيلينك أو زيرو (activeGateway). checkout ينشئ طلباً 'pending'
  * ويرجّع رابط صفحة الدفع، والطلب ما يكتمل إلا بعد التحقق من البوابة نفسها
  * (verifyOrder). بدون بوابة مفعّلة: دفع تجريبي مقفول لغير الأدمن
  * (راجع config.storeMockPayments).
@@ -27,6 +27,7 @@ var collectiblesService = require('../collectibles/collectibles-service');
 var premiumIdService = require('../premium-id/premium-id-service');
 var paylink = require('./paylink-client');
 var moyasar = require('./moyasar-client');
+var zero = require('./zero-client');
 // اشتراكات فيرو بالمتجر (تسليم 'veyro:<خطة>') وخصم مشتركي الألعاب عليها — store/veyro-link.js
 var veyroLink = require('./veyro-link');
 
@@ -176,14 +177,15 @@ function getPublicStore(user) {
 
 function isAdmin(user) { return !!(user && user.role === 'admin'); }
 
-var GATEWAYS = { moyasar: moyasar, paylink: paylink };
+var GATEWAYS = { moyasar: moyasar, paylink: paylink, zero: zero };
 
-/** البوابة المستخدمة: PAYMENT_GATEWAY لو محددة ومفعّلة، وإلا ميسّر ثم بيلينك. */
+/** البوابة المستخدمة: PAYMENT_GATEWAY لو محددة ومفعّلة، وإلا ميسّر ثم بيلينك ثم زيرو. */
 function activeGateway() {
     var wanted = String(config.paymentGateway || '').toLowerCase();
     if (GATEWAYS[wanted]) return GATEWAYS[wanted].isEnabled() ? wanted : null;
     if (moyasar.isEnabled()) return 'moyasar';
     if (paylink.isEnabled()) return 'paylink';
+    if (zero.isEnabled()) return 'zero';
     return null;
 }
 
@@ -456,6 +458,7 @@ function checkout(user, input) {
     var gateway = activeGateway();
     db.prepare('UPDATE store_orders SET payment_gateway = ? WHERE id = ?').run(gateway, orderId);
     var created = gateway === 'moyasar' ? createMoyasarInvoice(user, orderId, priced, names, mobile)
+        : gateway === 'zero' ? createZeroPaylink(user, orderId, priced, names, mobile)
         : createPaylinkInvoice(user, orderId, priced, names, mobile);
     return created.then(function (redirectUrl) {
         return { success: true, orderId: orderId, redirectUrl: redirectUrl };
@@ -503,6 +506,23 @@ function createPaylinkInvoice(user, orderId, priced, names, mobile) {
     });
 }
 
+function createZeroPaylink(user, orderId, priced, names, mobile) {
+    return zero.createPaylink({
+        title: ('طلب #' + orderId + ' — ' + names).slice(0, 200),
+        amount: priced.total,
+        customer: {
+            name: cleanText(user.tiktok_display_name || user.username || 'عميل', 60),
+            email: user.email || undefined,
+            phone: '+966' + mobile.slice(1)
+        },
+        metadata: { order_id: String(orderId) }
+    }).then(function (link) {
+        db.prepare('UPDATE store_orders SET zero_paylink_id = ?, payment_ref = ? WHERE id = ?').run(link.id, link.id, orderId);
+        logger.log('Store: order #' + orderId + ' pending Zero payment (' + priced.total + ' SAR, ' + zero.env() + ')');
+        return link.url;
+    });
+}
+
 /**
  * يتأكد من بيلينك مباشرة (ما نثق بأي بيانات جاية من المتصفح أو الإشعار):
  * الفاتورة مدفوعة وبنفس مبلغ الطلب → نكمل الطلب ونسلّم المنتجات.
@@ -512,6 +532,7 @@ function verifyOrder(orderId) {
     var order = db.prepare('SELECT * FROM store_orders WHERE id = ?').get(orderId);
     if (!order) return Promise.resolve('not_found');
     if (order.moyasar_invoice_id) return verifyMoyasarOrder(order);
+    if (order.zero_paylink_id) return verifyZeroOrder(order);
     if (order.status !== 'pending' || !order.paylink_transaction_no || !paylink.isEnabled()) return Promise.resolve(order.status);
     return paylink.getInvoice(order.paylink_transaction_no).then(function (inv) {
         var status = inv.orderStatus.toLowerCase();
@@ -558,15 +579,51 @@ function verifyMoyasarOrder(order) {
     });
 }
 
+/** نفس verifyOrder لكن من زيرو. الرابط إما مدفوع أو لا — ما فيه حالة «فشل». */
+function verifyZeroOrder(order) {
+    var orderId = order.id;
+    if (order.status !== 'pending' || !zero.isEnabled()) return Promise.resolve(order.status);
+    return zero.getPaylink(order.zero_paylink_id).then(function (link) {
+        if (link.status !== 'paid') return 'pending';
+        if (!(Math.abs(link.amount - order.total) <= 0.01) || link.currency !== 'SAR') {
+            logger.error('Store: Zero amount mismatch for order #' + orderId + ' (paid ' + link.amount + ' ' + link.currency + ', expected ' + order.total + ')');
+            return 'pending';
+        }
+        if (finalizeOrder(orderId)) logger.log('Store: order #' + orderId + ' paid via Zero and delivered');
+        return 'completed';
+    }, function (err) {
+        logger.error('Store: Zero verify failed for order #' + orderId + ':', err && err.message);
+        return 'pending';
+    });
+}
+
 function getOrderForUser(user, orderId) {
     var row = db.prepare('SELECT * FROM store_orders WHERE id = ? AND user_id = ?').get(orderId, user.id);
     return row ? mapOrder(row) : null;
 }
 
+// حد زيرو 60 طلب بالدقيقة لكل الموقع. صفحات الانتظار تاخذ نصفه بالكثير، ومرة
+// كل 15 ثانية لكل طلب، والباقي لإنشاء الروابط والإشعارات (الإشعار ما ينتظر).
+var ZERO_POLL_GAP_MS = 15000;
+var ZERO_POLLS_PER_MIN = 30;
+var zeroPolls = []; // [{id, at}] آخر دقيقة
+
+function allowZeroPoll(orderId) {
+    var t = now();
+    zeroPolls = zeroPolls.filter(function (p) { return t - p.at < 60000; });
+    if (zeroPolls.length >= ZERO_POLLS_PER_MIN) return false;
+    if (zeroPolls.some(function (p) { return p.id === orderId && t - p.at < ZERO_POLL_GAP_MS; })) return false;
+    zeroPolls.push({ id: orderId, at: t });
+    return true;
+}
+
 /** صفحة المتجر بعد الرجوع من بيلينك تسأل عن طلبها. */
 function getOrderStatus(user, orderId) {
     var id = toId(orderId);
-    if (!id || !getOrderForUser(user, id)) return Promise.resolve(fail('not_found'));
+    var order = id ? getOrderForUser(user, id) : null;
+    if (!order) return Promise.resolve(fail('not_found'));
+    var viaZero = order.status === 'pending' && db.prepare('SELECT zero_paylink_id AS z FROM store_orders WHERE id = ?').get(id).z;
+    if (viaZero && !allowZeroPoll(id)) return Promise.resolve({ success: true, order: order });
     return verifyOrder(id).then(function () {
         return { success: true, order: getOrderForUser(user, id) };
     });
@@ -600,6 +657,43 @@ function handleMoyasarWebhook(body) {
     if (!row && orderId) row = db.prepare('SELECT id FROM store_orders WHERE id = ? AND moyasar_invoice_id IS NOT NULL').get(orderId);
     if (!row) return Promise.resolve({ success: true, ignored: true });
     return verifyOrder(row.id).then(function (status) { return { success: true, status: status }; });
+}
+
+/**
+ * إشعار زيرو (حدث order.paid). توثيقها ما يحدد محتوى data، فما نعتمد عليه:
+ * لو لقينا فيه رقم رابط من روابطنا نتحقق منه، وإلا نفحص آخر الطلبات المعلّقة.
+ * بالحالتين التأكيد من زيرو نفسها، فإشعار مزوّر ما يسلّم شي.
+ */
+function handleZeroWebhook(body) {
+    var ids = (JSON.stringify(body || {}).match(/[A-Za-z0-9_-]{12,40}/g) || []).slice(0, 200);
+    var find = db.prepare('SELECT id FROM store_orders WHERE zero_paylink_id = ?');
+    for (var i = 0; i < ids.length; i++) {
+        var row = find.get(ids[i]);
+        if (row) return verifyOrder(row.id).then(function (status) { return { success: true, status: status }; });
+    }
+    scheduleZeroSweep();
+    return Promise.resolve({ success: true });
+}
+
+var ZERO_SWEEP_DELAY_MS = 5000;
+var ZERO_SWEEP_WINDOW_MS = 2 * 60 * 60 * 1000;
+var ZERO_SWEEP_MAX = 20;
+var zeroSweepTimer = null;
+
+/** إشعارات كثيرة ورا بعض = فحص واحد بعد 5 ثواني (عشان حد طلبات زيرو). */
+function scheduleZeroSweep() {
+    if (zeroSweepTimer) return;
+    zeroSweepTimer = setTimeout(function () {
+        zeroSweepTimer = null;
+        sweepZeroOrders();
+    }, ZERO_SWEEP_DELAY_MS);
+    if (zeroSweepTimer.unref) zeroSweepTimer.unref();
+}
+
+function sweepZeroOrders() {
+    var rows = db.prepare("SELECT id FROM store_orders WHERE status = 'pending' AND zero_paylink_id IS NOT NULL AND created_at > ? ORDER BY id DESC LIMIT ?")
+        .all(now() - ZERO_SWEEP_WINDOW_MS, ZERO_SWEEP_MAX);
+    return rows.reduce(function (p, r) { return p.then(function () { return verifyOrder(r.id); }); }, Promise.resolve());
 }
 
 function mapOrder(row) {
@@ -1255,6 +1349,8 @@ module.exports = {
     getOrderStatus: getOrderStatus,
     handlePaylinkWebhook: handlePaylinkWebhook,
     handleMoyasarWebhook: handleMoyasarWebhook,
+    handleZeroWebhook: handleZeroWebhook,
+    _sweepZeroOrders: sweepZeroOrders,
     listMyOrders: listMyOrders,
     setFavorite: setFavorite,
     getStreamerStats: getStreamerStats,
