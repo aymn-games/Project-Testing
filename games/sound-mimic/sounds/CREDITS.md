@@ -53,4 +53,40 @@
 | `ye1.mp3` | يمني | TTS (`ar-YE-SalehNeural`): «كيفك يا خبير؟ أيش الأخبار؟» |
 | `tw1.mp3` | اختبار لسان | TTS (`ar-SA-HamedNeural`): «خيط حرير على حيط خليل» |
 | `tw2.mp3` | اختبار لسان | TTS (`ar-SA-ZariyahNeural`): «خمس خبزات وخمس خسّات» |
+| `fall.mp3` | صرخة وهو يطيح | Mixkit #391 |
+| `boo.mp3` | جمهور: بوووو | Mixkit #463 |
+| `nono.mp3` | لا لا لا! | Mixkit #2257 |
+| `giggle.mp3` | ضحكة خفيفة | Mixkit #2885 |
+| `crack.mp3` | ميّتة ضحك | Mixkit #410 |
+| `devil.mp3` | ضحكة خبيثة | Mixkit #413 |
+| `mock.mp3` | يتمسخر عليك | Mixkit #107 |
+| `sob.mp3` | يبكي بحرقة | Mixkit #465 |
+| `ahem.mp3` | احم احم | Mixkit #2226 |
+| `cough.mp3` | كحّة | Mixkit #2227 |
+| `panic.mp3` | مرعوب | Mixkit #1010 |
+| `gibber.mp3` | كلام مو مفهوم | Mixkit #2260 |
+| `troll.mp3` | ضحكة عملاق | Mixkit #409 |
+| `babyl.mp3` | ضحكة طفل | Mixkit #2263 |
+| `badum.mp3` | با دم تس! | Mixkit #579 |
+| `boing.mp3` | بوينق! | Mixkit #2894 |
+| `piano.mp3` | بيانو الفشل | Mixkit #473 |
+| `gameover.mp3` | قيم أوفر | Mixkit #471 |
+| `hwhistle.mp3` | صفير | Mixkit #605 |
+| `dragon.mp3` | تنين معصّب | Mixkit #309 |
+| `q1.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «كفو! والله إنك كفو!» |
+| `q2.mp3` | مقولة | TTS (`ar-SA-ZariyahNeural`): «لااا! مستحيل!» |
+| `q3.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «يا ساتر! وش صار؟» |
+| `q4.mp3` | مقولة | TTS (`ar-SA-ZariyahNeural`): «أنا ما لي دخل!» |
+| `q5.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «هذا اللي ناقص!» |
+| `q6.mp3` | مقولة | TTS (`ar-EG-ShakirNeural`): «جبتك يا عبد المعين تعين!» |
+| `q7.mp3` | مقولة | TTS (`ar-EG-SalmaNeural`): «القرد في عين أمه غزال» |
+| `q8.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «الصبر مفتاح الفرج» |
+| `q9.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «اللي ما يعرف الصقر يشويه» |
+| `q10.mp3` | مقولة | TTS (`ar-EG-ShakirNeural`): «ابعد عن الشر وغنّي له» |
+| `q11.mp3` | مقولة | TTS (`ar-KW-FahedNeural`): «إذا فات الفوت، ما ينفع الصوت» |
+| `q12.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «على قد لحافك، مدّ رجولك» |
+| `q13.mp3` | مقولة | TTS (`ar-EG-SalmaNeural`): «يا فرحة ما تمّت!» |
+| `q14.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «لا تقول فول، لين يصير بالمكيول» |
+| `q15.mp3` | مقولة | TTS (`ar-KW-NouraNeural`): «وش السالفة؟ علّموني!» |
+| `q16.mp3` | مقولة | TTS (`ar-SA-HamedNeural`): «العين بصيرة، واليد قصيرة» |
 | `../fx/applause.mp3` | تصفيق | Mixkit #518 |

@@ -270,7 +270,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
     function sndCard(s, small) { return '<div class="snd' + (small ? ' s' : '') + '"><div class="em">' + s.emoji + '</div><h2>' + esc(s.text || s.name) + '</h2>' + (s.text ? '<p>' + esc(s.name) + '</p>' : '') + '</div>'; }
     function wave(s) { return '<div class="wave" id="wave">' + s.env.map(function (v) { return '<i style="height:' + Math.max(7, v) + '%"></i>'; }).join('') + '</div>'; }
     function scoreColor(v) { return 'hsl(' + Math.round(Math.max(0, Math.min(100, v)) * 1.25) + ',85%,64%)'; }
-    function scoreHtml(R) { return '<div class="score" style="--sc:' + scoreColor(R.score) + '">' + R.score + '<small>%</small></div>' + [['tone', 'النطق'], ['pitch', 'النغمة'], ['rhythm', 'الإيقاع']].map(function (x) { return '<div class="pt"><span>' + x[1] + '</span><i><b style="width:' + R[x[0]] + '%"></b></i><em>' + R[x[0]] + '%</em></div>'; }).join(''); }
+    function scoreHtml(R) { return '<div class="score" style="--sc:' + scoreColor(R.score) + '">' + R.score + '<small>%</small></div>'; }
     function byId(G, id) { return G.players.filter(function (p) { return p.id === id; })[0] || { name: '', total: 0 }; }
 
     function render() {

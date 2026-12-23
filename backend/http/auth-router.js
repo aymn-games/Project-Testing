@@ -36,6 +36,7 @@ var liveCardStyles = require('../live-cards/live-card-styles-service');
 var topChampions = require('../live-cards/champions-service');
 var lettersCellQuestionsService = require('../letters-cell/letters-cell-questions-service');
 var realOrAiBank = require('../real-or-ai/real-or-ai-bank-service');
+var soundMimicBank = require('../sound-mimic/sm-bank');
 var platformStatsService = require('../stats/platform-stats-service');
 var lastWeekRankingService = require('../stats/last-week-ranking-service');
 var supportService = require('../support/support-service');
@@ -454,6 +455,12 @@ var ROUTES = [
   { method: 'POST', path: '/api/real-or-ai/bank/update', requireAuth: true, handler: handleRealOrAiBankUpdate },
   { method: 'POST', path: '/api/real-or-ai/bank/delete', requireAuth: true, handler: handleRealOrAiBankDelete },
   { method: 'GET', path: '/api/real-or-ai/image', requireAuth: false, handler: handleRealOrAiImageFile },
+  // ---- أصوات «قلّدها» المرفوعة (sound-mimic/sm-bank.js) — أدمن المنصة بس. الرفع جسمه عينات الصوت (rawBody)،
+  // والتشغيل برابط عام بمعرّف عشوائي (شاشة البث والجوالات بدون حساب).
+  { method: 'GET', path: '/api/sound-mimic/sounds', requireAuth: true, requireAdmin: true, handler: handleSoundMimicList },
+  { method: 'POST', path: '/api/sound-mimic/sounds', requireAuth: true, requireAdmin: true, rawBody: true, handler: handleSoundMimicUpload },
+  { method: 'POST', path: '/api/sound-mimic/sounds/delete', requireAuth: true, requireAdmin: true, handler: handleSoundMimicDelete },
+  { method: 'GET', path: '/api/sound-mimic/sound', requireAuth: false, handler: handleSoundMimicFile },
   // ---- الدعم والاقتراحات (تذاكر) — راجع backend/support/support-service.js.
   // المستخدم يصل لتذاكره فقط (يُفرَض داخل الخدمة بـuser_id الجلسة).
   { method: 'POST', path: '/api/support/upload-signature', requireAuth: true, handler: handleSupportUploadSignature },
@@ -2659,6 +2666,38 @@ function handleSaveLettersCellQuestionsDraft(req, res, body, user) {
   if (!canManageLettersCell(user)) { sendJson(res, 403, { success: false, error: 'forbidden' }); return; }
   var result = lettersCellQuestionsService.saveDraft(body.questions, user.id);
   sendJson(res, result.success ? 200 : 400, result);
+}
+
+/* -----------------------------------------------------------------------
+ * أصوات «قلّدها» المرفوعة (sound-mimic/sm-bank.js) — أدمن المنصة
+ * ----------------------------------------------------------------------- */
+
+/** GET /api/sound-mimic/sounds → { sounds } */
+function handleSoundMimicList(req, res) {
+  sendJson(res, 200, { success: true, sounds: soundMimicBank.list() });
+}
+
+/** POST /api/sound-mimic/sounds?name=&emoji=&cat=&text= — الجسم = PCM 16-bit أحادي 24kHz → { sound } */
+function handleSoundMimicUpload(req, res, body, user) {
+  var meta = { name: getQueryParam(req, 'name'), emoji: getQueryParam(req, 'emoji'), cat: getQueryParam(req, 'cat'), text: getQueryParam(req, 'text') };
+  return soundMimicBank.readBody(req).then(function (pcm) {
+    var r = pcm ? soundMimicBank.add(user.id, meta, pcm) : { success: false, error: 'too_long' };
+    sendJson(res, r.success ? 200 : (r.error === 'storage_unavailable' ? 500 : 400), r);
+  });
+}
+
+/** POST /api/sound-mimic/sounds/delete { id } */
+function handleSoundMimicDelete(req, res, body) {
+  var ok = soundMimicBank.remove(body && body.id);
+  sendJson(res, ok ? 200 : 404, ok ? { success: true } : { success: false, error: 'not_found' });
+}
+
+/** GET /api/sound-mimic/sound?id= — الصوت نفسه (WAV). المعرّف ما يتغيّر محتواه، فالتخزين المؤقت طويل. */
+function handleSoundMimicFile(req, res) {
+  var file = soundMimicBank.fileOf(getQueryParam(req, 'id'));
+  if (!file) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
+  res.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=31536000, immutable' });
+  fs.createReadStream(file).on('error', function () { res.destroy(); }).pipe(res);
 }
 
 /* -----------------------------------------------------------------------

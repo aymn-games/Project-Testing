@@ -1,12 +1,12 @@
 /**
  * «قلّدها» — المسرح ثلاثي الأبعاد (شاشة البث).
  *
- * مسرح بستاير مخمل وإطار ذهبي بلمبات، شاشة كبيرة ورا، مايك كلاسيكي بالنص، وجمهور ظلال قدام.
+ * مسرح بستاير مخمل وإطار ذهبي بلمبات، ديكور ليلة بالحارة ورا (بيوت وهلال ونجوم)، مايك كلاسيكي بالنص، وجمهور ظلال قدام.
  * اللاعبين (لين 7) واقفين صف ورا المايك بشخصيات البروفايل (docs/CHARACTERS.md). اللي عليه الدور يمشي
  * للمايك، وفمه ويده يتحركون مع قوة صوته الحقيقي، وبعد تقييمه يرجع مكانه.
  *
  * المشهد عرض بس: ما فيه أي منطق لعبة. createStage(container, getFrame, opts) → { avatarSVG, dispose }
- *   getFrame() → { G, room, now, level, bars }   (level = قوة الصوت الشغّال 0..1، bars = أعمدة الطيف 0..1)
+ *   getFrame() → { G, room, now, level}   (level = قوة الصوت الشغّال 0..1)
  *   opts.gfx: 'auto' | 'low' | 'high'
  */
 import * as THREE from 'three';
@@ -180,11 +180,59 @@ export function createStage(container, getFrame, opts) {
     const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.105, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), bulbs.length), mt = new THREE.Matrix4(), col = new THREE.Color();
     bulbs.forEach((b, i) => { bm.setMatrixAt(i, mt.makeTranslation(b[0], b[1], b[2])); bm.setColorAt(i, col.set(WARM)); }); scene.add(bm);
 
-    // ---- الشاشة الكبيرة
-    const LW = 1280, LH = 560, lc = document.createElement('canvas'); lc.width = LW; lc.height = LH; const lg = lc.getContext('2d');
-    const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace;
-    const led = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 4.2), new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false })); led.position.set(0, 5.45, -5.0); scene.add(led);
-    box(10.0, 4.6, 0.2, 0, 5.45, -5.14, gold);
+    // ---- ديكور المسرح: ليلة بالحارة. لوحة سما مرسومة، وبيوت خشب مسطحة بطبقتين، وهلال ونجوم معلّقة بخيوط
+    const decor = new THREE.Group(); scene.add(decor);
+    const flat = (w, h, x, y, z, tex, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.95, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.32 }, o || {}))); m.position.set(x, y, z); m.receiveShadow = true; decor.add(m); return m; };
+    const sky = canvasTex(1024, 640, (g, w, h) => {
+        const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#0f1640'); a.addColorStop(0.45, '#2b2a6e'); a.addColorStop(0.75, '#7a3a78'); a.addColorStop(1, '#e08a5a'); g.fillStyle = a; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,255,255,${0.02 + (i % 4) * 0.012})`; g.fillRect(0, hash('b' + i) % h, w, 6 + hash('c' + i) % 26); }       // ضربات فرشاة
+        for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,244,214,${0.3 + (hash('o' + i) % 60) / 100})`; g.beginPath(); g.arc(hash('sx' + i) % w, hash('sy' + i) % (h * 0.55), 0.8 + (hash('sr' + i) % 20) / 12, 0, TAU); g.fill(); }
+        [[180, 210, 1], [700, 150, 1.25], [930, 270, 0.9]].forEach(([x, y, k]) => { g.fillStyle = 'rgba(255,226,214,.2)'; g.beginPath(); [[0, 0, 34], [34, -14, 42], [78, -2, 32], [-34, 8, 24], [112, 8, 20]].forEach(c => { g.moveTo(x + c[0] * k + c[2] * k, y + c[1] * k); g.arc(x + c[0] * k, y + c[1] * k, c[2] * k, 0, TAU); }); g.fill(); });
+    });
+    flat(17.6, 9.4, 0, 4.7, -5.55, sky, { emissiveIntensity: 0.5 });
+    // صف بيوت: كل بيت {x, عرض, ارتفاع, لون, سطح, شبابيك}. نفس الرسمة تنرسم مرتين: الألوان، والشبابيك المضيئة (emissive)
+    const town = (key, w, h, cols, houses) => {
+        const paint = lit => canvasTex(w, h, g => {
+            if (lit) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); }
+            houses.forEach(([x, bw, bh, c, roof], i) => {
+                const y = h - bh, col2 = cols[c % cols.length], win = (wx, wy, ww, wh) => {
+                    const on = hash(key + i + wx + wy) % 10 < 7;
+                    if (lit) { if (!on) return; g.fillStyle = '#ffc861'; } else g.fillStyle = on ? '#ffd98a' : '#2a1b33';
+                    g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx, wy + ww / 2); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.lineTo(wx + ww, wy + wh); g.fill();
+                    if (!lit) { g.strokeStyle = 'rgba(40,16,20,.75)'; g.lineWidth = 4; g.stroke(); g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh * 0.6); g.lineTo(wx + ww, wy + wh * 0.6); g.stroke(); }
+                };
+                if (!lit) {
+                    g.fillStyle = col2; g.strokeStyle = 'rgba(38,14,20,.8)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, h);
+                    if (roof === 'step') { g.lineTo(x, y); const n = Math.round(bw / 34) | 1, s2 = bw / n; for (let k = 0; k < n; k++) { const up = k % 2 ? 0 : -22; g.lineTo(x + k * s2, y + up); g.lineTo(x + (k + 1) * s2, y + up); } g.lineTo(x + bw, h); }
+                    else if (roof === 'dome') { g.lineTo(x, y); g.lineTo(x + bw * 0.12, y); g.bezierCurveTo(x + bw * 0.08, y - bw * 0.5, x + bw * 0.42, y - bw * 0.52, x + bw / 2, y - bw * 0.68); g.bezierCurveTo(x + bw * 0.58, y - bw * 0.52, x + bw * 0.92, y - bw * 0.5, x + bw * 0.88, y); g.lineTo(x + bw, y); g.lineTo(x + bw, h); }
+                    else { g.lineTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw, h); }
+                    g.closePath(); g.fill(); g.stroke();
+                    const sh = g.createLinearGradient(x, 0, x + bw, 0); sh.addColorStop(0, 'rgba(255,220,180,.16)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(20,0,20,.3)'); g.fillStyle = sh; g.fillRect(x, y, bw, bh);
+                    g.fillStyle = 'rgba(255,214,150,.4)'; for (let k = x + 14; k < x + bw - 10; k += 26) { g.beginPath(); g.moveTo(k, y + 34); g.lineTo(k + 9, y + 20); g.lineTo(k + 18, y + 34); g.fill(); }   // نقشة المثلثات
+                }
+                const nx = Math.max(1, Math.floor((bw - 24) / 62)), gx = (bw - nx * 34) / (nx + 1);
+                for (let r2 = 0; y + 60 + r2 * 92 < h - 190; r2++) for (let k = 0; k < nx; k++) win(x + gx + k * (34 + gx), y + 56 + r2 * 92, 34, 54);
+            });
+        });
+        return [paint(false), paint(true)];
+    };
+    const layer = (key, w, h, W, H, z, cols, houses, glow) => { const [a, b] = town(key, w, h, cols, houses); return flat(W, H, 0, H / 2, z, a, { alphaTest: 0.5, emissiveMap: b, emissive: '#ffb648', emissiveIntensity: glow }); };
+    const homesB = layer('b', 1536, 640, 17.4, 7.25, -5.35, ['#6b3f6e', '#7d4668', '#5a3a70'], [[0, 190, 470, 0, 'step'], [180, 150, 380, 1, 'flat'], [330, 170, 430, 2, 'dome'], [500, 150, 330, 0, 'step'], [650, 220, 380, 1, 'step'], [870, 140, 330, 2, 'flat'], [1010, 180, 430, 0, 'dome'], [1190, 150, 370, 1, 'step'], [1340, 196, 480, 2, 'step']], 0.8);
+    const homesF = [-1, 1].map(s => {
+        const [a, b] = town('f' + s, 640, 768, ['#c98352', '#b86a48', '#d49a62'], s < 0 ? [[0, 230, 690, 0, 'step'], [225, 190, 500, 1, 'flat'], [410, 200, 330, 2, 'step']] : [[30, 200, 320, 2, 'step'], [225, 190, 520, 0, 'flat'], [410, 230, 680, 1, 'step']]);
+        const m = flat(5.4, 6.5, s * 5.9, 3.25, -5.05, a, { alphaTest: 0.5, emissiveMap: b, emissive: '#ffb648', emissiveIntensity: 1.1 }); m.rotation.y = -s * 0.16; return m;
+    });
+    // هلال ونجوم خشب معلّقة تتمايل
+    const starShape = (r1, r2, n) => { const sh = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const q = i % 2 ? r2 : r1, t = i / (n * 2) * TAU + Math.PI / 2; sh[i ? 'lineTo' : 'moveTo'](Math.cos(t) * q, Math.sin(t) * q); } return sh; };
+    const moonShape = new THREE.Shape(); moonShape.absarc(0, 0, 1, 0.75, TAU - 0.75, false); moonShape.absarc(0.62, 0, 0.695, TAU - 1.38, 1.38, true);
+    const foil = new THREE.MeshStandardMaterial({ color: '#ffd873', metalness: 0.25, roughness: 0.4, emissive: '#c07a10', emissiveIntensity: 0.75 }), cord = new THREE.MeshBasicMaterial({ color: '#4a3550' });
+    const hangers = [[-2.9, 6.55, -4.75, 0], [0.4, 7.35, -4.9, 0.3], [2.3, 6.3, -4.8, 0.22], [-5.6, 7.7, -4.8, 0.34], [4.6, 7.55, -4.7, 0.3], [-0.9, 6.35, -4.85, 0.2], [6.9, 7.9, -4.8, 0.26]].map(([x, y, z, q], i) => {
+        const G = new THREE.Group(), top = 10.6 - y, geo = new THREE.ExtrudeGeometry(q ? starShape(q, q * 0.45, 5) : moonShape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 40 });
+        const m = new THREE.Mesh(geo, foil); m.position.y = -top; if (!q) { m.scale.setScalar(0.82); m.rotation.z = 0.45; } G.add(m);
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, top - (q || 0.8), 5), cord); l.position.y = -(top - (q || 0.8)) / 2; G.add(l); G.position.set(x, 10.6, z); G.userData.p = i * 1.7; decor.add(G); return G;
+    });
+    // ستارة داخلية مرفوعة من الجنبين تبرّز الديكور
+    [-1, 1].forEach(s => { const d = drape(2.6, 10, 5, 0.24, velvet), P = d.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const v = clamp01(-P.getY(i) / 10), pull = Math.sin(clamp01(v / 0.62) * Math.PI / 2) * (v < 0.62 ? 1 : 1 - (v - 0.62) * 0.9); P.setX(i, s * 1.3 + (P.getX(i) - s * 1.3) * (1.35 - 0.8 * pull)); } d.geometry.computeVertexNormals(); d.position.set(s * 8.0, 10.2, -3.9); scene.add(d); const tie = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 24), gold); tie.rotation.x = Math.PI / 2; tie.scale.set(1.15, 0.6, 1); tie.position.set(s * 8.55, 4.0, -3.9); scene.add(tie); });
 
     // ---- أشعة الكشافات
     const beamT = canvasTex(64, 256, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, 'rgba(255,255,255,.9)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, w, h); });
@@ -235,34 +283,6 @@ export function createStage(container, getFrame, opts) {
     }
     function setClip(a, c) { if (a.clip !== c) { a.clip = c; a.rig.play(c); } }
     function setMood(a, m) { if (a.mood !== m) { a.mood = m; try { a.rig.mood(m); } catch (e) { } } }
-
-    // ---- الشاشة الكبيرة: رسم ثنائي الأبعاد كل كم إطار
-    let ledT = 0;
-    function txt(s, x, y, size, color, w) { lg.font = (w || 700) + ' ' + size + 'px ' + FONT; lg.fillStyle = color; let z = size; while (lg.measureText(s).width > LW - 120 && z > 24) { z -= 4; lg.font = (w || 700) + ' ' + z + 'px ' + FONT; } lg.fillText(s, x, y); }
-    function drawLed(F) {
-        const G = F.G, st = G && G.stage, k = st ? st.k : 'lobby', t = T0;
-        const bg = lg.createLinearGradient(0, 0, LW, LH); bg.addColorStop(0, '#2a0f4a'); bg.addColorStop(0.5, '#4a1260'); bg.addColorStop(1, '#1b1150'); lg.fillStyle = bg; lg.fillRect(0, 0, LW, LH);
-        lg.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 9; i++) { lg.beginPath(); lg.arc((i * 170 + t * 24) % (LW + 200) - 100, LH * 0.5 + Math.sin(t * 0.5 + i) * 170, 70, 0, TAU); lg.fill(); }
-        lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.direction = 'rtl';
-        const s = G && G.sound;
-        const bars = (y, h, vals, color) => { const n = vals.length, w = (LW - 240) / n; vals.forEach((v, i) => { const bh = Math.max(8, v * h); lg.fillStyle = typeof color === 'function' ? color(i / n) : color; lg.beginPath(); lg.roundRect(120 + i * w + w * 0.18, y - bh / 2, w * 0.64, bh, w * 0.3); lg.fill(); }); };
-        if (k === 'lobby') { /* لوحة الدخول تغطي الشاشة، فتبقى خلفية بس */ }
-        else if (k === 'count') { txt('الجولة ' + G.round, LW / 2, 105, 80, '#fde68a'); txt(String(Math.max(1, Math.min(3, Math.ceil((st.ends - F.now) / 1000)))), LW / 2, LH * 0.6, 330, '#fff'); }
-        else if (k === 'listen') {
-            const per = s.dur * 1000 + st.gap, el = F.now - st.at, i = Math.max(0, Math.floor(el / per)), pr = clamp01((el - i * per) / (s.dur * 1000));
-            txt(s.emoji, LW / 2, 130, 150, '#fff'); txt(s.text || s.name, LW / 2, 280, s.text ? 66 : 84, '#fff');
-            bars(440, 170, s.env.map(v => v / 100), u => u < pr ? '#fde047' : 'rgba(255,255,255,.28)');
-        } else if (k === 'record' || k === 'collect') {
-            const on = Math.sin(t * 5) > -0.3; lg.fillStyle = on ? '#ff3b3b' : '#7a1f2b'; lg.beginPath(); lg.arc(LW / 2, 130, 58, 0, TAU); lg.fill();
-            txt(k === 'record' ? 'الكل يسجّل الحين' : 'نجهّز المسرح...', LW / 2, 270, 96, '#fff'); txt((s.emoji + ' ') + (s.text || s.name), LW / 2, 410, 60, '#e9d5ff', 600);
-        } else if (k === 'turn') {
-            const p = G.players.find(q => q.id === st.pid) || { name: '' }, rv = F.now - st.revealAt;
-            if (rv > 0) { const v = st.res.score; txt(rv < 1300 ? '🥁' : v >= 90 ? '🔥' : v >= 75 ? '👏' : v >= 60 ? '😎' : v >= 45 ? '🙂' : v >= 25 ? '😅' : '😂', LW / 2, LH * 0.42, 230, '#fff'); txt(p.name, LW / 2, LH * 0.82, 80, '#fff'); }
-            else { txt(p.name, LW / 2, 200, 84, '#fff'); txt(s.emoji + ' ' + (s.text || s.name), LW / 2, 295, 48, '#e9d5ff', 600); bars(440, 190, F.bars && F.now > st.playAt ? F.bars : s.env.map(() => 0.04), u => 'hsl(' + (280 + u * 90) + ',95%,70%)'); }
-        } else if (k === 'board') { txt('نتيجة الجولة ' + G.round, LW / 2, LH * 0.36, 130, '#fff'); txt('من ' + G.rounds, LW / 2, LH * 0.7, 70, '#fde68a', 600); }
-        else { txt('🏆', LW / 2, 170, 190, '#fff'); const w = G.players.filter(p => G.result && G.result.winners.includes(p.id)).map(p => p.name).join(' و '); txt(w || 'خلصت المباراة', LW / 2, 400, 110, '#fde047'); }
-        ltex.needsUpdate = true;
-    }
 
     // ---- الحالة ← أهداف الشخصيات
     let lastSeq = '', walkers = {};
@@ -368,17 +388,17 @@ export function createStage(container, getFrame, opts) {
         }
         const fov = aimCam(F), ck = 1 - Math.exp(-rt * 2.6); camPos.lerp(wantPos, ck); camLook.lerp(wantLook, ck); camFov += (fov - camFov) * ck;
         cam.position.copy(camPos); cam.lookAt(camLook); if (Math.abs(cam.fov - camFov) > 0.01) { cam.fov = camFov; cam.updateProjectionMatrix(); }
-        ledT -= rt; if (ledT <= 0) { ledT = lite ? 0.12 : 0.05; drawLed(F); }
+        if (!REDUCED) hangers.forEach((h, i) => { h.rotation.z = Math.sin(T0 * 0.55 + h.userData.p) * 0.02; h.rotation.y = i ? Math.sin(T0 * 0.4 + h.userData.p) * 0.5 : 0; });
     }
 
     // ---- طبقة سودا شفافة على اللي ورا وقت دور واحد منهم
-    // مستوى أسود بين الصف والمايك، يخف عند الأرض عشان ما يبان له حد. الشاشة الكبيرة تنرسم بعده فتبقى مضيئة.
+    // مستوى أسود بين الصف والمايك، يخف عند الأرض عشان ما يبان له حد.
     const shade = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShaderMaterial({
         uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false,
         vertexShader: 'varying float y; void main() { vec4 w = modelMatrix * vec4(position, 1.); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: 'uniform float k; varying float y; void main() { gl_FragColor = vec4(0., 0., 0., k * smoothstep(0., .45, y)); }'
     })); shade.position.set(0, 15, SHADE_Z); shade.renderOrder = 1; shade.visible = false; scene.add(shade);
-    led.material.transparent = true; led.renderOrder = 2; beams.concat(soloBeam).forEach(m => { m.renderOrder = 3; });
+    beams.concat(soloBeam).forEach(m => { m.renderOrder = 3; });
     let shadeK = 0;
     function draw(F, rt) {
         const st = F.G && F.G.stage, sa = st && st.k === 'turn' && actors.get(st.pid);

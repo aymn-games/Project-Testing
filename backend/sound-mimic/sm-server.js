@@ -44,6 +44,11 @@ var _accountOf = function (token) {
 var hub = Rooms.createHub({
     allocate: function (isTaken) { return CodeRanges.allocate('mimic', isTaken); },
     accountOf: function (t) { return _accountOf(t); },
+    // الأصوات المرفوعة. لو تعطّلت القاعدة تكمل اللعبة بأصواتها الأساسية
+    bank: {
+        list: function () { try { return require('./sm-bank').list(); } catch (e) { logger.error('SoundMimic: bank error:', e); return []; } },
+        feat: function (id) { return require('./sm-bank').feat(id); }
+    },
     log: function (m) { logger.log(m); }
 });
 

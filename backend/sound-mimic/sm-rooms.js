@@ -2,7 +2,7 @@
  * «قلّدها» — الغرف واللاعبين وتوجيه الرسائل، بدون أي شي خاص بالشبكة (نفس نموذج color-match/cm-rooms.js).
  * sm-server.js يلفّه على WebSocket ('/ws/sound-mimic').
  *
- * createHub(deps) — deps: {allocate(isTaken)→code|null, accountOf(token)→{tiktok, name...}|null, log, now}
+ * createHub(deps) — deps: {bank? (sm-bank.js), allocate(isTaken)→code|null, accountOf(token)→{tiktok, name...}|null, log, now}
  *   → { open(sendFn) → client, message(client, msg), close(client), tick(), hasRoom(code), rooms }
  *
  * بروتوكول (JSON، كل رسالة فيها t):
@@ -98,7 +98,7 @@ function createHub(deps) {
     function startGame(room) {
         var roster = room.players.map(function (p) { return { id: p.id, name: p.name, tiktok: p.tiktok }; });
         room.game = Game.createGame(roster, room.settings, {
-            now: now, seen: room.seen,
+            now: now, seen: room.seen, bank: deps.bank,
             isOnline: function (id) { return isOnline(room, id); },
             onChange: function () { room.dirty = true; onGameChange(room); }
         });

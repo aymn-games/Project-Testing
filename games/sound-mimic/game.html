@@ -107,7 +107,7 @@
     // ---------------------------------------------------------------- المسرح ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة العادية)
     try {
         import('./sm-scene.js').then(function (mod) {
-            try { S.stage3d = mod.createStage($('stage'), function () { var on = !!(S.G && S.G.stage.k === 'turn'); return { idle: !S.G, G: S.G, room: S.room, now: NET.now(), level: on ? AU.level() : 0, bars: on ? AU.bars(28) : null }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
+            try { S.stage3d = mod.createStage($('stage'), function () { var on = !!(S.G && S.G.stage.k === 'turn'); return { idle: !S.G, G: S.G, room: S.room, now: NET.now(), level: on ? AU.level() : 0 }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
             catch (e) { no3d(e); }
         }).catch(no3d);
     } catch (e) { no3d(e); }
@@ -196,9 +196,7 @@
     paintVol();
 
     // ---------------------------------------------------------------- المباراة
-    var CATN = { animals: 'صوت حيوان', effects: 'مؤثر صوتي', phrases: 'جملة' };
-    var VERDICT = [[90, 'أسطوري! كأنه الأصلي 🔥'], [75, 'ممتاز! قريب مرة 👏'], [60, 'حلو، فيه شبه 😎'], [45, 'نص نص 🙂'], [25, 'محاولة جريئة 😅'], [0, 'وش هذا؟ 😂']];
-    var PARTS = [['tone', 'النطق', 'linear-gradient(90deg,#fb7185,#fda4af)'], ['pitch', 'النغمة', 'linear-gradient(90deg,#fbbf24,#fde68a)'], ['rhythm', 'الإيقاع', 'linear-gradient(90deg,#38bdf8,#a5b4fc)']];
+    var CATN = { animals: 'صوت حيوان', effects: 'مؤثر صوتي', phrases: 'لهجة', reactions: 'ريأكشن', quotes: 'مقولة', clips: 'مقطع' };
     function online(id) { var p = S.room && S.room.players.filter(function (q) { return q.id === id; })[0]; return !!(p && p.online); }
     function pl(G, id) { return G.players.filter(function (p) { return p.id === id; })[0] || { name: '' }; }
     function scoreColor(v) { return 'hsl(' + Math.round(Math.max(0, Math.min(100, v)) * 1.25) + ',85%,62%)'; }
@@ -224,13 +222,13 @@
         if (key !== S.drawn) {
             S.drawn = key; var what = '<h2>' + esc(s.emoji + ' ' + (s.text || s.name)) + '</h2>';
             if (k !== 'turn') AU.stop();
-            if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { }); }
-            else if (k === 'listen') { box.innerHTML = '<div class="low glass dup">' + what + '<p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text ? ' ' + esc(s.name) : '') + '</p></div>'; AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
+            if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { }); }
+            else if (k === 'listen') { box.innerHTML = '<div class="low glass">' + what + wave(s) + '<p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' ' + esc(s.name) : '') + '</p></div>'; AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
             else if (k === 'record') { SFX.cue('go'); box.innerHTML = '<div class="act"><div class="low glass">' + what + '<p>🎙️ كل اللاعبين يسجّلون تقليدهم من جوالاتهم الحين</p><div class="chips2" id="prog"></div></div>' + btn('إنهاء التسجيل', true) + '</div>'; }
             else if (k === 'collect') { SFX.cue('timeup'); box.innerHTML = '<div class="low glass"><h2>🎭 يلا للمسرح!</h2><p>نجمع التسجيلات…</p></div>'; }
-            else if (k === 'turn') { SFX.cue('card'); box.innerHTML = '<div class="act"><div class="low glass" id="who"><h2>🎤 ' + esc(pl(G, st.pid).name) + '</h2><p>يقلّد: ' + esc(s.emoji + ' ' + (s.text || s.name)) + '</p></div><div class="tbtns">' + btn('تخطّي', true) + '<button class="cta sm skip kick" type="button" id="kickBtn">طرد</button></div></div>'; armKick(st.pid); }
+            else if (k === 'turn') { SFX.cue('card'); box.innerHTML = '<div class="act"><div class="low glass" id="who"><h2>🎤 ' + esc(pl(G, st.pid).name) + '</h2><p>يقلّد: ' + esc(s.emoji + ' ' + (s.text || s.name)) + '</p>' + wave(s) + '</div><div class="tbtns">' + btn('تخطّي', true) + '<button class="cta sm skip kick" type="button" id="kickBtn">طرد</button></div></div>'; armKick(st.pid); }
             else if (k === 'board') { SFX.cue('reveal'); renderBoard(G, box); }
-            else box.innerHTML = '';
+            else { var wn = G.result ? G.result.winners.map(function (id) { return pl(G, id).name; }).join(' و ') : ''; box.innerHTML = wn ? '<div class="low glass"><h2>🏆 ' + esc(wn) + '</h2></div>' : ''; }
             if (k === 'final' && G.result && G.result.winners.length) { SFX.cue('win'); applause(); }
             if ($('nextBtn')) $('nextBtn').onclick = next;
         }
@@ -252,19 +250,31 @@
     }
     var clap = null;
     function applause() { try { clap = clap || new Audio('fx/applause.mp3'); clap.volume = SFX.muted() ? 0 : Math.min(1, SFX.volume() * 0.8); clap.currentTime = 0; clap.play().catch(function () { }); } catch (e) { } }
-    // التقييم يطلع بعد ما يخلص التقليد (revealAt)
+    // موجة الصوت: وقت السماع تمشي مع الصوت الأصلي، ووقت الدور تتحرك مع صوت اللاعب
+    function wave(s) { return '<div class="wv" id="wv" aria-hidden="true">' + s.env.map(function (v) { return '<i style="--h:' + Math.max(8, v) + '%"></i>'; }).join('') + '</div>'; }
+    function tickWave(G) {
+        var w = $('wv'), st = G.stage, s = G.sound, t = NET.now(); if (!w) return;
+        if (st.k === 'listen') {
+            var per = s.dur * 1000 + st.gap, el = t - st.at - 300, i = Math.max(0, Math.floor(el / per)), q = i < G.plays ? (el - i * per) / (s.dur * 1000) : 1;
+            Array.prototype.forEach.call(w.children, function (b, j) { b.classList.toggle('on', j / w.children.length < q); });
+        } else {
+            var on = t >= st.playAt && t < st.revealAt, B = on ? AU.bars(w.children.length) : [];
+            Array.prototype.forEach.call(w.children, function (b, j) { b.className = on ? 'on' : ''; b.style.setProperty('--h', Math.max(8, Math.round((B[j] || 0) * 100)) + '%'); });
+        }
+    }
+    // التقييم يطلع بعد ما يخلص التقليد (revealAt): نسبة التطابق بس، تصعد ويمتلي معها الكرت
     function showScore(G) {
         var st = G.stage, k = G.mid + ':' + st.seq; if (S.scored === k) return; S.scored = k;
-        var p = pl(G, st.pid), R = st.res, d = document.createElement('div'); d.className = 'sc glass'; d.style.setProperty('--sc', scoreColor(R.score));
-        d.innerHTML = '<div class="nm">' + esc(p.name) + '</div><div class="big"><span>0</span><small>%</small></div><div class="vd"></div>' + PARTS.map(function (x) { return '<div class="pt" style="--c1:' + x[2] + '"><span>' + x[1] + '</span><i><b></b></i><em>' + R[x[0]] + '%</em></div>'; }).join('');
+        var R = st.res, d = document.createElement('div'); d.className = 'sc glass';
+        d.innerHTML = '<i class="fill"></i><div class="lb">التطابق</div><div class="big"><span>0</span><small>%</small></div>';
         if ($('who')) $('who').remove(); $('stageBox').appendChild(d); SFX.cue('reveal');
-        requestAnimationFrame(function () { requestAnimationFrame(function () { d.querySelectorAll('.pt i b').forEach(function (b, i) { b.style.width = R[PARTS[i][0]] + '%'; }); }); });
-        var t0 = performance.now(), el = d.querySelector('.big span');
+        var t0 = performance.now(), el = d.querySelector('.big span'), fill = d.querySelector('.fill'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, last = -1;
         (function up() {
-            if (!d.isConnected) return; var q = Math.min(1, (performance.now() - t0) / 1300), v = Math.round(R.score * q * (2 - q)); if (el.textContent !== String(v)) { el.textContent = v; if (v % 4 === 0) SFX.cue('type'); }
+            if (!d.isConnected) return; var q = still ? 1 : Math.min(1, Math.max(0, performance.now() - t0 - 350) / 1900), v = R.score * (1 - Math.pow(1 - q, 2.4)), n = Math.round(v);
+            fill.style.height = v + '%'; d.style.setProperty('--sc', scoreColor(v));
+            if (n !== last) { last = n; el.textContent = n; if (n % 4 === 0) SFX.cue('type'); }
             if (q < 1) return requestAnimationFrame(up);
-            var vd = d.querySelector('.vd'); vd.textContent = VERDICT.filter(function (x) { return R.score >= x[0]; })[0][1]; vd.classList.add('on');
-            if (R.score >= 45) applause(); if (R.score >= 75) SFX.cue('crown');
+            d.classList.add('end'); if (R.score >= 45) applause(); if (R.score >= 75) SFX.cue('crown');
         })();
     }
     function renderBoard(G, box) {
@@ -359,6 +369,7 @@
         var sec = Math.ceil(ms / 1000);
         if (st.k === 'count') { var b = $('bigN'), n = String(Math.max(1, Math.min(3, sec))); if (b && b.textContent !== n) { b.textContent = n; SFX.cue('count'); } }
         if (st.k === 'turn' && NET.now() >= st.revealAt) showScore(G);
+        tickWave(G);
         $('unmute').classList.toggle('hide', AU.ready());
         var sk = G.mid + st.seq + ':' + sec, rec = st.k === 'record';
         if (rec && sec > 0 && sec <= 5 && S.tickKey !== sk) { S.tickKey = sk; SFX.cue('tick'); }

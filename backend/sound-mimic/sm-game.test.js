@@ -38,8 +38,25 @@ test('المكتبة: كل صوت له ملف وبصمة وطول، وأصوات
         assert.ok(FEAT[s.id], s.id); assert.ok(s.dur > 0.2 && s.dur <= 8, s.id); assert.equal(s.env.length, 48);
         assert.ok(fs.existsSync(path.join(__dirname, '../../games/sound-mimic/sounds', s.id + '.mp3')), s.id);
     });
-    ['mix', 'animals', 'effects', 'phrases'].forEach(function (c) { var p = Game.pickSounds(10, c); assert.equal(p.length, 10); assert.equal(new Set(p).size, 10); });
+    ['mix', 'clips', 'reactions', 'quotes', 'animals', 'effects', 'phrases'].forEach(function (c) { var p = Game.pickSounds(10, c); assert.equal(p.length, 10); assert.equal(new Set(p).size, 10); });
     var seen = Game.pickSounds(10, 'phrases'), nxt = Game.pickSounds(6, 'phrases', seen); nxt.forEach(function (id) { assert.ok(seen.indexOf(id) < 0); });
+});
+
+test('الأصوات المرفوعة: تنرفع وتدخل المباراة وتكمل لو انحذفت بنصها', function () {
+    var fs = require('node:fs'), os = require('node:os'), path = require('node:path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-'));
+    var bank = require('./sm-bank').createBank(new (require('better-sqlite3'))(':memory:'), dir);
+    assert.equal(bank.add(1, { name: ' ', cat: 'clips' }, pcm(UP)).error, 'name');
+    assert.equal(bank.add(1, { name: 'x', cat: 'zzz' }, pcm(UP)).error, 'cat');
+    assert.equal(bank.add(1, { name: 'x', cat: 'clips' }, pcm(QUIET)).error, 'silent');
+    assert.equal(bank.add(1, { name: 'x', cat: 'clips' }, Buffer.alloc(24000 * 2 * 9)).error, 'too_long');
+    var s = bank.add(1, { name: 'مقطع <b>', cat: 'clips', emoji: '🎬' }, pcm(UP)).sound;
+    assert.match(s.id, /^u_/); assert.equal(s.name, 'مقطع b'); assert.equal(s.env.length, 48); assert.equal(fs.readFileSync(bank.fileOf(s.id)).toString('ascii', 0, 4), 'RIFF');
+    assert.equal(bank.fileOf('../x'), null);
+    assert.ok(Game.pickSounds(3, 'mix', [], bank.list()).indexOf(s.id) >= 0, 'المقاطع من أول الخليط');
+    var t = 0, g = Game.createGame([{ id: 'a', name: 'a' }], require('./sm-settings').validate({ rounds: 1, cat: 'clips' }), { now: function () { return t; }, bank: bank });
+    assert.equal(g.view('host').sound.id, s.id); assert.equal(bank.remove(s.id), true); assert.equal(bank.remove(s.id), false); assert.equal(bank.list().length, 0);
+    g.endStage(); g.endStage(); assert.equal(g.addTake('a', 1, pcm(UP)), true); assert.ok(g.G.takes.a.res.score >= 90);
+    fs.rmSync(dir, { recursive: true });
 });
 
 test('الجولة: يسمعون ← الكل يسجّل سوا ← كل واحد دوره ← الترتيب', function () {

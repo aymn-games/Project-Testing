@@ -37,7 +37,7 @@
   </header>
   <main class="agps-main">
     <div class="agps-page">
-      <div class="agps-body"><div class="agps-grid" id="sections"></div></div>
+      <div class="agps-body"><div class="agps-grid" id="sections"></div><p id="admin" hidden style="text-align:center;margin:18px 0 0"><a class="agps-hbtn" href="admin-sounds.html" style="display:inline-flex;text-decoration:none">رفع أصوات جديدة وإدارتها</a></p></div>
       <div class="agps-actions"><button type="button" class="agps-start" id="goBtn" disabled style="opacity:.4">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
     </div>
   </main>
@@ -61,6 +61,8 @@
     var net = NET.connect(function (m) {
         if (m.t !== 'schema' || ready) return;
         ready = true; UI.Settings($('sections'), m.schema);
+        // أدمن المنصة: رابط رفع الأصوات
+        if (window.AGPAuth && AGPAuth.getToken && AGPAuth.getToken()) Promise.resolve(AGPAuth.me()).then(function (r) { $('admin').hidden = !AGPAuth.canAccessDashboard(r && r.user); }, function () { });
         $('goBtn').disabled = false; $('goBtn').style.opacity = 1;
     }, function () { net.send({ t: 'schema' }); });
     $('goBtn').onclick = function () { location.href = 'game.html'; };

@@ -20,21 +20,28 @@ var FEAT = require('./sm-features.json');
 var COUNT_MS = 3500, GAP_MS = 900, COLLECT_MS = 4000, WALK_MS = 3000, REVEAL_MS = 5200, BOARD_MS = 12000;
 var MAX_TAKES = 15;   // حد تسجيلات اللاعب بالجولة (كل تسجيل يكلّف الخادم حساب)
 
-var BY_ID = {}; LIB.forEach(function (s) { BY_ID[s.id] = s; });
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-/** أصوات المباراة: ما تتكرر لين تخلص الفئة (seen = اللي طلعت بالغرفة، الأقدم أول)، و«خليط» يوزّع الفئات بالتساوي */
-function pickSounds(n, cat, seen) {
-    seen = seen || [];
+/**
+ * أصوات المباراة: ما تتكرر لين تخلص الفئة (seen = اللي طلعت بالغرفة، الأقدم أول).
+ * «خليط» يوزّع الفئات بالتساوي، ويبدأ بالمقاطع والريأكشنات والمقولات. extra = الأصوات المرفوعة (sm-bank.js).
+ * فئة أصواتها أقل من الجولات (مثل المقاطع قبل ما ينرفع شي) تكمّل من الريأكشنات والمقولات.
+ */
+function pickSounds(n, cat, seen, extra) {
+    seen = seen || []; var lib = LIB.concat(extra || []);
     function pool(c) {
-        var all = LIB.filter(function (s) { return s.cat === c; }).map(function (s) { return s.id; });
+        var all = lib.filter(function (s) { return s.cat === c; }).map(function (s) { return s.id; });
         var old = seen.filter(function (id) { return all.indexOf(id) >= 0; });
         return shuffle(all.filter(function (id) { return old.indexOf(id) < 0; })).concat(old);
     }
-    if (cat !== 'mix') return pool(cat).slice(0, n);
-    var cats = shuffle(['animals', 'effects', 'phrases']), pools = cats.map(pool), out = [];
-    for (var i = 0; out.length < n; i++) out.push(pools[i % 3].shift());
-    return out;
+    function deal(cats, k) {
+        var pools = cats.map(pool), out = [];
+        while (out.length < k && pools.some(function (p) { return p.length; })) pools.forEach(function (p) { if (p.length && out.length < k) out.push(p.shift()); });
+        return out;
+    }
+    if (cat === 'mix') return deal(shuffle(['clips', 'reactions', 'quotes']).concat(shuffle(['effects', 'animals', 'phrases'])), n);
+    var out = pool(cat).slice(0, n);
+    return out.length < n ? shuffle(out.concat(deal(shuffle(['reactions', 'quotes']), n - out.length))) : out;
 }
 
 /** أقصى طول لتسجيل اللاعب: طول الصوت وشوي زيادة */
@@ -43,12 +50,16 @@ function maxTakeMs(s) { return Math.min(8000, Math.round(s.dur * 1000) + 1800); 
 /**
  * @param {{id,name,tiktok?}[]} roster
  * @param {object} settings من sm-settings.validate
- * @param {{now, sounds?, seen?, isOnline?, onChange?}} deps
+ * @param {{now, sounds?, seen?, isOnline?, onChange?, bank?: {list(), feat(id)}}} deps
  */
 function createGame(roster, settings, deps) {
     deps = deps || {};
     var now = deps.now || Date.now, onChange = deps.onChange || function () { }, isOnline = deps.isOnline || function () { return true; };
-    var sounds = deps.sounds || pickSounds(settings.rounds, settings.cat, deps.seen);
+    var extra = deps.bank ? deps.bank.list() : [], sounds = deps.sounds || pickSounds(settings.rounds, settings.cat, deps.seen, extra);
+    // نسخة من أصوات المباراة وبصماتها: لو انحذف صوت مرفوع بنص المباراة تكمل عادي
+    var SND = {}; sounds.forEach(function (id) {
+        var s = LIB.concat(extra).filter(function (x) { return x.id === id; })[0]; SND[id] = { s: s, f: FEAT[id] || deps.bank.feat(id) };
+    });
 
     var G = { mid: crypto.randomBytes(6).toString('hex'), startedAt: now(), endedAt: 0, rounds: sounds.length, round: 0, level: settings.level,
         plays: settings.plays, recordMs: settings.recordSec * 1000, sounds: sounds, players: [], stage: null,
@@ -62,7 +73,7 @@ function createGame(roster, settings, deps) {
         G.stage = Object.assign({ k: k, seq: (G.stage ? G.stage.seq : 0) + 1, at: t, ends: ms ? t + ms : 0 }, extra || {});
         onChange();
     }
-    function sound() { return BY_ID[G.sounds[G.round - 1]]; }
+    function sound() { return SND[G.sounds[G.round - 1]].s; }
 
     function startRound() { G.round++; G.takes = {}; G.status = {}; G.tries = {}; G.shown = {}; G.queue = []; setStage('count', COUNT_MS); }
     function startTurns() { G.queue = shuffle(G.players.filter(function (p) { return G.takes[p.id]; }).map(function (p) { return p.id; })); G.turns = G.queue.length; nextTurn(); }
@@ -115,7 +126,7 @@ function createGame(roster, settings, deps) {
         if (ms > maxTakeMs(sound()) + 700) return 'long';
         var f = Score.extract(Score.fromPcm16(pcm));
         if (!f) { G.status[pid] = G.takes[pid] ? 'has' : 'idle'; checkCollect(); return 'silent'; }
-        G.takes[pid] = { ms: ms, pcm: pcm, res: Score.compare(FEAT[sound().id], f, G.level, sound().cat === 'phrases') };
+        G.takes[pid] = { ms: ms, pcm: pcm, res: Score.compare(SND[sound().id].f, f, G.level, !!sound().text) };
         G.status[pid] = 'has';
         checkCollect();
         return true;

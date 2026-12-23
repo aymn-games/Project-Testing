@@ -1364,6 +1364,20 @@ function realOrAiBankDelete(id) {
     return request('/api/real-or-ai/bank/delete', { method: 'POST', body: { id: id } });
 }
 
+/* أصوات «قلّدها» المرفوعة (backend/sound-mimic/sm-bank.js) — أدمن المنصة بس.
+ * الصفحة: games/sound-mimic/admin-sounds.html */
+function soundMimicList() { return request('/api/sound-mimic/sounds'); }
+/** meta: {name, emoji, cat, text} — pcm: Int16Array أحادي 24kHz */
+function soundMimicUpload(meta, pcm) {
+    var token = getToken(), q = ['name', 'emoji', 'cat', 'text'].map(function (k) { return k + '=' + encodeURIComponent(meta[k] || ''); }).join('&');
+    return fetch(API_BASE + '/api/sound-mimic/sounds?' + q, {
+        method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/octet-stream' }, body: pcm.buffer
+    }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) { data.__httpStatus = res.status; return data; });
+    });
+}
+function soundMimicDelete(id) { return request('/api/sound-mimic/sounds/delete', { method: 'POST', body: { id: id } }); }
+
 /** رابط الصورة العام (بمعرّف عشوائي طويل) — يصلح لـ<img> مباشرة. */
 function realOrAiImageUrl(imageId) {
     return API_BASE + '/api/real-or-ai/image?id=' + encodeURIComponent(imageId);
@@ -1679,6 +1693,9 @@ global.AGPAuth = {
     realOrAiBankUpdate: realOrAiBankUpdate,
     realOrAiBankDelete: realOrAiBankDelete,
     realOrAiImageUrl: realOrAiImageUrl,
+    soundMimicList: soundMimicList,
+    soundMimicUpload: soundMimicUpload,
+    soundMimicDelete: soundMimicDelete,
     getPlatformStats: getPlatformStats,
     supportGetUploadSignature: supportGetUploadSignature,
     supportCreateTicket: supportCreateTicket,

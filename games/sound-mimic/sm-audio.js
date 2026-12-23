@@ -25,7 +25,7 @@
 
     function load(id) {
         if (bufs[id]) return bufs[id];
-        return (bufs[id] = fetch('sounds/' + encodeURIComponent(id) + '.mp3').then(function (r) { if (!r.ok) throw new Error('sound ' + r.status); return r.arrayBuffer(); })
+        return (bufs[id] = fetch(/^u_/.test(id) ? window.SMNet.apiUrl('/api/sound-mimic/sound?id=' + encodeURIComponent(id)) : 'sounds/' + encodeURIComponent(id) + '.mp3').then(function (r) { if (!r.ok) throw new Error('sound ' + r.status); return r.arrayBuffer(); })
             .then(function (a) { return new Promise(function (ok, no) { ac().decodeAudioData(a, ok, no); }); }).catch(function (e) { delete bufs[id]; throw e; }));
     }
     function stop() { if (cur) { var c = cur; cur = null; c.forEach(function (s) { try { s.onended = null; s.stop(); } catch (e) { } }); } }

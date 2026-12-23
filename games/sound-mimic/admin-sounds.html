@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<title>أصوات قلّدها — ألعاب أيمن</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../../auth/auth-client.js"></script>
+<script src="sm-net.js"></script>
+<script src="sm-ui.js"></script>
+<!-- أصوات «قلّدها» المرفوعة (أدمن المنصة): يختار ملف صوت أو فيديو، المتصفح يفك صوته ويقصّه، والخادم يحفظه
+     (backend/sound-mimic/sm-bank.js) ويدخل المباريات على طول. الرابط من شاشة إعدادات اللعبة (يظهر للأدمن بس) -->
+<link rel="stylesheet" href="sm-screens.css">
+<style>
+body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-head-start .agps-exit { width: auto; padding: 0 16px; border-radius: 999px; text-decoration: none; }
+.agps [hidden] { display: none !important; }
+.drop { display: grid; place-items: center; gap: 6px; padding: 26px 16px; border-radius: 18px; border: 1.5px dashed rgba(167,139,250,.45); background: var(--agps-well, rgba(255,255,255,.035)); text-align: center; cursor: pointer; color: var(--agps-label); font-weight: 600; }
+.drop:hover, .drop.over { border-color: #a78bfa; } .drop small { color: var(--agps-muted); font-weight: 500; font-size: 13px; } .drop:focus-within { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.drop input { position: absolute; opacity: 0; pointer-events: none; }
+#cv { display: block; width: 100%; height: 110px; margin-top: 14px; border-radius: 16px; background: rgba(0,0,0,.28); touch-action: none; cursor: ew-resize; direction: ltr; }
+.cut { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; } .cut span { color: var(--agps-muted); font-size: 14px; }
+.pbtn { height: 42px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--agps-line); background: rgba(139,92,246,.16); color: var(--agps-label); font: 600 14px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; } .pbtn.del { background: transparent; color: #f87171; }
+.pbtn:active { transform: scale(.97); } .pbtn:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.agps .txt { width: min(340px, 100%); box-sizing: border-box; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--agps-line); background: rgba(127,127,140,.08); color: var(--agps-label); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; text-align: right; } .agps .txt.em { width: 80px; text-align: center; font-size: 22px; }
+.it { display: flex; align-items: center; gap: 12px; padding: 10px 0; } .it .e { font-size: 26px; } .it .n { flex: 1; min-width: 0; font-weight: 600; color: var(--agps-label); overflow-wrap: anywhere; } .it small { display: block; color: var(--agps-muted); font-weight: 500; }
+.note { margin: 0; color: var(--agps-muted); font-size: 14px; line-height: 1.7; } .msg { min-height: 1.6em; margin: 0; text-align: center; font-weight: 600; color: var(--agps-label); } .msg.bad { color: #f87171; }
+</style>
+</head>
+<body>
+<div dir="rtl" class="agps">
+  <div aria-hidden="true" id="fx"></div>
+  <header class="agps-head">
+    <div class="agps-head-start"><a class="agps-hbtn agps-exit" href="index.html">رجوع</a><h1 class="agps-title">أصوات قلّدها</h1></div>
+    <div class="agps-logo"><img src="../../logo.png" alt=""></div>
+    <div class="agps-head-end"></div>
+  </header>
+  <main class="agps-main"><div class="agps-page"><div class="agps-body">
+    <p class="msg" id="gate">نتأكد من حسابك…</p>
+    <div class="agps-grid" id="page" hidden>
+      <section class="agps-card">
+        <div class="agps-card-head"><span class="agps-card-title">صوت جديد</span></div>
+        <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*"><span id="fname">اختر ملف صوت أو فيديو</span><small>أو اسحبه هنا. ناخذ الصوت بس، ولين 6 ثواني</small></label>
+        <div id="edit" hidden>
+          <canvas id="cv" aria-label="حدد جزء الصوت"></canvas>
+          <div class="cut"><span id="sel"></span><button type="button" class="pbtn" id="play">▶ اسمع المقطع</button></div>
+          <p class="note">اسحب الحدّين عشان تقصّ، أو اسحب من النص عشان تحرّكه. الأفضل بين ثانية و4 ثواني.</p>
+          <div class="agps-row"><div class="agps-label"><span class="agps-name">الاسم</span></div><input class="txt" id="name" maxlength="40" placeholder="مثلاً: ضحكة المقطع المشهور"></div>
+          <div class="agps-row"><div class="agps-label"><span class="agps-name">الكلام اللي ينقال</span></div><input class="txt" id="text" maxlength="80" placeholder="اتركه فاضي لو ما فيه كلام"></div>
+          <div class="agps-row"><div class="agps-label"><span class="agps-name">الإيموجي</span></div><input class="txt em" id="emoji" maxlength="8" value="🎬"></div>
+          <div class="agps-row"><div class="agps-label"><span class="agps-name">النوع</span></div><div class="agps-seg" id="cats"></div></div>
+          <button type="button" class="agps-start" id="save" style="width:100%;margin-top:14px">حفظ وإضافة للعبة</button>
+        </div>
+        <p class="msg" id="msg" role="status"></p>
+        <p class="note">ارفع المقاطع اللي عندك حق تستخدمها. أصوات الأفلام والأغاني ممكن توقف البث أو تجيب عليه مخالفة.</p>
+      </section>
+      <section class="agps-card">
+        <div class="agps-card-head"><span class="agps-card-title">الأصوات المرفوعة <span id="cnt"></span></span></div>
+        <div id="list"></div>
+      </section>
+    </div>
+  </div></div></main>
+</div>
+<script>
+(function () {
+    'use strict';
+    var A = window.AGPAuth, UI = window.SMUI, esc = UI.esc, SR = 24000, MAX = 6, MIN = 0.4, $ = function (id) { return document.getElementById(id); };
+    var CATS = [['clips', 'مقطع'], ['reactions', 'ريأكشن'], ['quotes', 'مقولة'], ['effects', 'مؤثر'], ['animals', 'حيوان'], ['phrases', 'لهجة']];
+    var ERR = { name: 'اكتب اسم الصوت', cat: 'اختر النوع', too_long: 'المقطع طويل، أقصى شي 6 ثواني', silent: 'المقطع ما فيه صوت واضح', full: 'وصلت الحد الأعلى، احذف أصوات قديمة', storage_unavailable: 'تعذّر الحفظ بالخادم', unauthorized: 'سجّل دخولك من جديد', forbidden: 'الصفحة لأدمن المنصة بس' };
+    var ctx = null, buf = null, pk = [], a = 0, b = 1, cat = 'clips', src = null, drag = null, view = [0, 1], aud = null;
+    UI.fx($('fx'));
+    function msg(t, bad) { $('msg').textContent = t || ''; $('msg').classList.toggle('bad', !!bad); }
+    function err(r) { return ERR[r && r.error] || 'صار خطأ، جرّب مرة ثانية'; }
+    function ac() { return ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)()); }
+
+    // ---- الدخول: أدمن بس (والخادم يتحقق بنفسه)
+    function load() {
+        return Promise.resolve(A.soundMimicList()).then(function (r) {
+            if (!r || !r.success) { $('gate').textContent = err(r); $('gate').classList.add('bad'); return; }
+            $('gate').hidden = true; $('page').hidden = false; $('cnt').textContent = '(' + r.sounds.length + ')';
+            $('list').innerHTML = r.sounds.length ? r.sounds.map(function (s) {
+                return '<div class="it"><span class="e">' + esc(s.emoji) + '</span><span class="n">' + esc(s.text || s.name) + '<small>' + esc((CATS.filter(function (c) { return c[0] === s.cat; })[0] || ['', ''])[1] + ' · ' + s.dur + ' ث' + (s.text ? ' · ' + s.name : '')) + '</small></span>' +
+                    '<button type="button" class="pbtn" data-play="' + s.id + '" aria-label="تشغيل">▶</button><button type="button" class="pbtn del" data-del="' + s.id + '">حذف</button></div>';
+            }).join('') : '<p class="note">ما فيه أصوات مرفوعة للحين. أول صوت ترفعه يدخل المباريات على طول.</p>';
+        }, function () { $('gate').textContent = 'تعذّر الاتصال بالخادم، حدّث الصفحة'; $('gate').classList.add('bad'); });
+    }
+    if (A && A.getToken && A.getToken()) load(); else { $('gate').textContent = 'سجّل دخولك بحساب الأدمن أول'; $('gate').classList.add('bad'); }
+    $('list').onclick = function (e) {
+        var p = e.target.closest('[data-play]'), d = e.target.closest('[data-del]');
+        if (p) { if (aud) aud.pause(); aud = new Audio(A.API_BASE + '/api/sound-mimic/sound?id=' + p.dataset.play); aud.play().catch(function () { msg('تعذّر تشغيل الصوت', true); }); }
+        if (!d) return;
+        if (!d.dataset.sure) { d.dataset.sure = '1'; d.textContent = 'متأكد؟'; setTimeout(function () { d.dataset.sure = ''; d.textContent = 'حذف'; }, 3000); return; }
+        A.soundMimicDelete(d.dataset.del).then(function (r) { if (r && r.success) load(); else msg(err(r), true); }, function () { msg('تعذّر الاتصال بالخادم', true); });
+    };
+
+    // ---- فك الملف (المتصفح يفك صوت الفيديو بنفسه)
+    function open(f) {
+        if (!f) return;
+        if (f.size > 200 * 1048576) return msg('الملف كبير، أقصى شي 200 ميقا', true);
+        stop(); msg('نقرأ الملف…'); $('fname').textContent = f.name;
+        f.arrayBuffer().then(function (x) { return new Promise(function (ok, no) { ac().decodeAudioData(x, ok, no); }); }).then(function (d) {
+            buf = d; a = 0; b = Math.min(d.duration, 3); msg('');
+            if (!$('name').value) $('name').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40);
+            $('edit').hidden = false; zoom(); draw();
+        }).catch(function () { msg('ما قدرنا نقرأ صوت هذا الملف. جرّب MP3 أو MP4', true); });
+    }
+    $('file').onchange = function () { open(this.files[0]); this.value = ''; };
+    ['dragover', 'dragleave', 'drop'].forEach(function (t) { $('drop').addEventListener(t, function (e) { e.preventDefault(); this.classList.toggle('over', t === 'dragover'); if (t === 'drop') open(e.dataTransfer.files[0]); }); });
+
+    // ---- القص: المعروض 20 ثانية بالكثير حول المقطع، ويتحرك معه بالملفات الطويلة
+    function zoom() { var w = Math.min(20, buf.duration), s = Math.max(0, Math.min(buf.duration - w, (a + b) / 2 - w / 2)); view = [s, s + w]; peaks(); }
+    function peaks() {
+        var d = buf.getChannelData(0), n = 300, r = buf.sampleRate, L = (view[1] - view[0]) * r / n, o = view[0] * r, mx = 0.01; pk = [];
+        for (var i = 0; i < n; i++) { var m = 0, e = Math.min(d.length, Math.floor(o + (i + 1) * L)), st = Math.max(1, Math.floor(L / 200)); for (var j = Math.floor(o + i * L); j < e; j += st) m = Math.max(m, Math.abs(d[j])); pk.push(m); mx = Math.max(mx, m); }
+        pk = pk.map(function (v) { return v / mx; });
+    }
+    function X(t, w) { return (t - view[0]) / (view[1] - view[0]) * w; }
+    function draw() {
+        var c = $('cv'), k = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'); c.width = w * k; c.height = h * k; g.scale(k, k);
+        g.fillStyle = 'rgba(167,139,250,.2)'; g.fillRect(X(a, w), 0, X(b, w) - X(a, w), h);
+        pk.forEach(function (v, i) { var t = view[0] + (i + 0.5) / pk.length * (view[1] - view[0]); g.fillStyle = t >= a && t <= b ? '#c4b5fd' : 'rgba(255,255,255,.25)'; var y = Math.max(2, v * h * 0.8); g.fillRect(i / pk.length * w, (h - y) / 2, Math.max(1, w / pk.length - 1), y); });
+        g.fillStyle = '#a78bfa'; [a, b].forEach(function (t) { g.fillRect(Math.max(0, Math.min(w - 4, X(t, w) - 2)), 0, 4, h); });
+        $('sel').textContent = 'من ' + a.toFixed(1) + ' لـ' + b.toFixed(1) + ' (' + (b - a).toFixed(1) + ' ث)';
+    }
+    $('cv').onpointerdown = function (e) {
+        var r = this.getBoundingClientRect(), x = e.clientX - r.left, xa = X(a, r.width), xb = X(b, r.width);
+        drag = { m: Math.abs(x - xa) < 16 && Math.abs(x - xa) <= Math.abs(x - xb) ? 'a' : Math.abs(x - xb) < 16 ? 'b' : 'm', x: x, a: a, b: b, w: r.width }; this.setPointerCapture(e.pointerId); stop();
+        if (drag.m === 'm' && (x < xa || x > xb)) { var L = b - a, t = view[0] + x / r.width * (view[1] - view[0]); a = drag.a = Math.max(0, Math.min(buf.duration - L, t - L / 2)); b = drag.b = a + L; draw(); }
+    };
+    $('cv').onpointermove = function (e) {
+        if (!drag) return; var d = (e.clientX - this.getBoundingClientRect().left - drag.x) / drag.w * (view[1] - view[0]), D = buf.duration, m = Math.min(MIN, D);
+        if (drag.m === 'a') a = Math.max(0, drag.b - MAX, Math.min(drag.b - m, drag.a + d));
+        else if (drag.m === 'b') b = Math.min(D, drag.a + MAX, Math.max(drag.a + m, drag.b + d));
+        else { var L = drag.b - drag.a; a = Math.max(0, Math.min(D - L, drag.a + d)); b = a + L; }
+        draw();
+    };
+    $('cv').onpointerup = $('cv').onpointercancel = function () { if (drag) { drag = null; zoom(); draw(); } };
+    addEventListener('resize', function () { if (buf) draw(); });
+    function stop() { if (src) { try { src.onended = null; src.stop(); } catch (e) { } src = null; } $('play').textContent = '▶ اسمع المقطع'; }
+    $('play').onclick = function () {
+        if (src) return stop(); var c = ac(); c.resume(); src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.onended = stop; src.start(0, a, b - a); this.textContent = '■ وقّف';
+    };
+    function paintCats() { $('cats').innerHTML = CATS.map(function (c) { var on = c[0] === cat; return '<button type="button" class="agps-seg-btn" data-c="' + c[0] + '" aria-pressed="' + on + '" style="' + (on ? 'background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff' : 'background:transparent;color:var(--agps-muted)') + '">' + c[1] + '</button>'; }).join(''); }
+    paintCats(); $('cats').onclick = function (e) { var x = e.target.closest('[data-c]'); if (x) { cat = x.dataset.c; paintCats(); } };
+
+    // المقطع ← 24kHz أحادي، بعلو موحّد وتلاشي قصير بالطرفين
+    function cut() {
+        var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, n = Math.floor((b - a) * SR), o = new OC(1, n, SR), s = o.createBufferSource(); s.buffer = buf; s.connect(o.destination); s.start(0, a, b - a);
+        return o.startRendering().then(function (r) {
+            var d = r.getChannelData(0), mx = 0, e = 0, i; for (i = 0; i < n; i++) { mx = Math.max(mx, Math.abs(d[i])); e += d[i] * d[i]; }
+            var g = Math.min(0.95 / (mx || 1), 0.16 / (Math.sqrt(e / n) || 1), 12), f = Math.min(n / 4, SR * 0.015), out = new Int16Array(n);
+            for (i = 0; i < n; i++) out[i] = Math.round(d[i] * g * Math.min(1, i / f, (n - 1 - i) / f) * 32767);
+            return out;
+        });
+    }
+    $('save').onclick = function () {
+        var B = this, m = { name: $('name').value.trim(), text: $('text').value.trim(), emoji: $('emoji').value.trim(), cat: cat };
+        if (!m.name) { msg(ERR.name, true); return $('name').focus(); }
+        stop(); B.disabled = true; msg('نحفظ…');
+        cut().then(function (pcm) { return A.soundMimicUpload(m, pcm); }).then(function (r) {
+            if (!r || !r.success) return msg(err(r), true);
+            msg('انضاف «' + m.name + '» للعبة ✓'); $('name').value = $('text').value = ''; return load();
+        }).catch(function () { msg('تعذّر الاتصال بالخادم', true); }).then(function () { B.disabled = false; });
+    };
+})();
+</script>
+</body>
+</html>

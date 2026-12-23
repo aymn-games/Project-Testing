@@ -84,6 +84,7 @@
 
     window.SMNet = {
         connect: connect, wsUrl: wsUrl,
+        apiUrl: function (p) { return wsUrl().replace(/^ws/, 'http').replace(/\/ws\/.*$/, '') + p; },   // نفس خادم اللعبة (الأصوات المرفوعة)
         now: function () { return Date.now() + offset; },
         hostSession: function (v) { if (arguments.length) writeJSON('sm-host', v); else return readJSON('sm-host'); },
         me: function (v) { if (arguments.length) writeJSON('sm-me', v); else return readJSON('sm-me'); },
