@@ -227,10 +227,10 @@
             var strip = el('div', 'strip', h + '<span class="fin">' + d[i] + '</span>'); r.innerHTML = ''; r.append(strip); r.classList.add('go');
             strip.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-100 * n / (n + 1)) + '%)' }], { duration: dur[i] * 1000, easing: 'cubic-bezier(.22,.6,.3,1)', fill: 'forwards' });
         });
-        var beat = 0, base = now; onTickSpin = function () { var p = (now - base) / dur[2]; if (now > beat && p < 0.96) { SFX.cue('spin'); beat = now + 0.06 + p * p * 0.3; } };
+        var beat = 0, base = now; onTickSpin = function () { var p = (now - base) / dur[2]; if (p < 0.96) SFX.whirl(p); if (now > beat && p < 0.96) { SFX.cue('spin'); beat = now + 0.11 + p * p * 0.28; } };
         for (var i = 0; i < 3; i++) {
             await wait(dur[i] - (i ? dur[i - 1] : 0), id);
-            R[i].className = 'rl done' + (d[i] === 7 ? ' s7' : ''); R[i].innerHTML = '<span>' + d[i] + '</span>'; SFX.cue(d[i] === 7 ? 'seven' : 'stop');
+            R[i].className = 'rl done' + (d[i] === 7 ? ' s7' : ''); R[i].innerHTML = '<span>' + d[i] + '</span>'; SFX.cue(d[i] === 7 ? 'seven' : 'land');
         }
         onTickSpin = null;
         if (d[0] === d[1] && d[0] !== 7) { R[0].classList.add('pr'); R[1].classList.add('pr'); }
