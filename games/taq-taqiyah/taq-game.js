@@ -2,17 +2,18 @@
  * «طاق طاق طاقية» — قوانين النموذج الأولي (لاعبين آليين + أنت). ما هو مربوط بالمنصة ولا بالبث للحين.
  *
  * الجولة: لاعب واحد يدور بالطاقية والباقي جالسين ← يختار رقمين ← يحط الطاقية وراهم ← توقف الموسيقى
+ *   (مدة اللف = مدة الأهزوجة؛ لو خلصت وما اختار ينقصي لحاله، والستريمر يقدر يقصيه بالزر لو مو موجود)
  *   ← الثلاثة يصطفون عند «الأمان» (الهارب على السجادة والاثنين وراه) ← عد 3 ← لفة كاملة حول الدائرة لين يرجع للأمان:
  *   - وصل «الأمان» قبل لا ينمسك: يفوز، والاثنين يطلعون.
  *   - واحد مسكه: الماسك يبقى، والمطارد الثاني والممسوك يطلعون.
  * دائرة الزون تصغر مرتين بس بالمباراة: لما يبقى ثلثين اللاعبين، ولما يبقى الثلث.
- * كل جولة تطلّع اثنين. لو بقى اثنين بس: طاقية وحدة ومطارد واحد. آخر واحد هو الفائز.
+ * كل سباق يطلّع اثنين. لو بقى اثنين بس: طاقية وحدة ومطارد واحد. آخر واحد هو الفائز.
  */
 import { createScene, seatRadius, LANE } from './taq-scene.js';
-import { createAudio } from './taq-audio.js';
+import { createAudio, SONG } from './taq-audio.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
-export const RULES = { WALK: 3.7, RUN: 6.1, CHOOSE: 18, CATCH: 1.25, EDGE: .015, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 5, MAX: 24 };
+export const RULES = { WALK: 3.7, RUN: 6.1, CATCH: 1.25, EDGE: .015, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 5, MAX: 24 };
 const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم'];
 const ARC = (a) => ((a % TAU) + TAU) % TAU;
 
@@ -34,7 +35,7 @@ export class Race {
 
 export function boot() {
     const S = createScene($('stage')), A = createAudio(), ui = { n: 10, play: true };
-    let P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, last = performance.now();
+    let P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, kicked = false, last = performance.now();
     const by = (id) => P.find(p => p.id === id), kid = (p) => S.kids.get(p.id), seated = () => alive.filter(p => p !== carrier);
     const say = (h, sub = '') => { $('say').textContent = h; $('sub').textContent = sub; $('cap').classList.toggle('on', !!h); };
     const who = (l) => l.slice().sort((a, b) => (b === me) - (a === me)).map(p => p.name).join(' و');
@@ -69,9 +70,12 @@ export function boot() {
         run++; board(); need = alive.length === 2 ? 1 : 2; picks = []; race = null; const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
         const mine = carrier === me; walk = { on: true }; phase = 'music'; A.play('song'); seated().forEach(p => { kid(p).act = 'clap'; });
         say('طاق طاق طاقية', mine ? (need === 2 ? 'دورك! اختر رقمين تحط الطاقية وراهم' : 'دورك! باقي لاعب واحد قدامك') : carrier.name + ' يدور بالطاقية... على مين بيحطها؟');
-        show('bar', true); canPick = mine; if (mine) buildPicker(); show('picker', mine); let left = RULES.CHOOSE; const total = left, botAt = total - (3.2 + Math.random() * 3.5);
-        while (picks.length < need && left > 0 && g === game) { await wait(100); left -= .1; $('time').style.transform = `scaleX(${Math.max(0, left / total)})`; if (!mine && left < botAt) autoPick(); }
-        if (g !== game) return; if (picks.length < need) autoPick(); canPick = false; await wait(mine ? 350 : 0); show('picker', false); show('bar', false);
+        show('bar', true); canPick = mine; if (mine) buildPicker(); show('picker', mine); kicked = false; $('kick').textContent = 'إقصاء ' + (mine ? 'اللاعب (أنت)' : carrier.name); show('kick', true);
+        // مدة اللف = مدة الأهزوجة مرة وحدة: لو خلصت وما كمّل اختياره ينقصي، أو يقصيه الستريمر بالزر قبلها
+        const total = SONG.len, began = performance.now(), botAt = 5 + Math.random() * 9; let spent = 0;
+        while (picks.length < need && !kicked && g === game) { await wait(60); const clock = (performance.now() - began) / 1000, st = A.songTime(); spent = st != null && clock < total + 4 ? st : clock; if (spent >= total) break; $('time').style.transform = `scaleX(${1 - spent / total})`; $('bar').classList.toggle('late', total - spent < 6); if (!mine && spent > botAt) autoPick(); }
+        show('kick', false); if (g !== game) return; if (picks.length < need) { await timeUp(g); return; }
+        canPick = false; await wait(mine ? 350 : 0); show('picker', false); show('bar', false);
         if (mine) say('طاق طاق طاقية', 'الحين حطها وراهم بهدوء...');
 
         // يحط الطاقية ورا الأول ثم الثاني، بترتيب يخلي المسافة بينهم أقل من نص الدائرة
@@ -101,12 +105,22 @@ export function boot() {
         if (res.safe) { keep = carrier; out = ch; A.sfx('win'); say(mine ? 'وصلت الأمان!' : carrier.name + ' وصل الأمان!', gone(out)); }
         else { keep = ch[res.by]; out = [carrier, ...ch.filter(p => p !== keep)]; A.sfx('catch'); kid(keep).act = 'reach'; S.puff(c.g.position.x, c.g.position.z, 12, .5, 1.2); say(keep === me ? 'مسكت ' + carrier.name + '!' : mine ? keep.name + ' مسكك!' : keep.name + ' مسك ' + carrier.name + '!', gone(out)); }
         await wait(550); if (g !== game) return; kid(keep).act = 'win'; out.forEach(p => { kid(p).act = 'sad'; kid(p).mood('sad'); }); seated().forEach(p => { if (p !== keep && !out.includes(p)) kid(p).act = 'cheer'; }); await wait(1700); if (g !== game) return;
+        await settle(g, out, res.safe ? null : keep, keep);
+    }
+    /** انتهت الأهزوجة وما اختار، أو أقصاه الستريمر: صاحب الطاقية يطلع لحاله والطاقية تروح لغيره */
+    async function timeUp(g) {
+        const p = carrier, k = kid(p); canPick = false; show('picker', false); show('bar', false); A.stop(); A.sfx('catch'); phase = 'result'; walk = null; k.speed = 0; k.act = 'sad'; k.mood('sad');
+        seated().forEach(q => { kid(q).act = 'peek'; kid(q).tag.userData.draw('sit'); }); say(kicked ? 'إقصاء ' + (p === me ? 'اللاعب' : p.name) : 'انتهى الوقت!', (p === me ? 'طلعت من اللعبة' : p.name + ' طلع من اللعبة') + (kicked ? '' : ' لأن الأهزوجة خلصت بدون اختيار')); await wait(2100); if (g !== game) return;
+        await settle(g, [p], null, null);
+    }
+    /** يطلّع المقصيين ويجهّز الجولة الجاية. next = صاحب الطاقية الجاي (أو null: عشوائي غير skip) */
+    async function settle(g, out, next, skip) {
         race = null; out.forEach(p => { const k = kid(p); moving.push({ k, a: k.a, R: k.d + 6, gone: true, p }); }); alive = alive.filter(p => !out.includes(p)); S.clearCaps(); board();
         if (me && out.includes(me)) $('hint').hidden = false;
         if (alive.length < 2) { await wait(900); if (g === game) out.forEach(p => S.remove(p.id)); return; }
 
         // اللي مسك يصير هو صاحب الطاقية، ولو الهارب نجا يجلس ويجي غيره
-        phase = 'reseat'; const rest = alive.filter(p => p !== keep); carrier = res.safe ? (me && rest.includes(me) && Math.random() < .4 ? me : rest[Math.floor(Math.random() * rest.length)]) : keep;
+        phase = 'reseat'; const rest = alive.filter(p => p !== skip); carrier = next || (me && rest.includes(me) && Math.random() < .4 ? me : rest[Math.floor(Math.random() * rest.length)]);
         say('الجولة الجاية', carrier === me ? 'الطاقية عندك' : 'الطاقية عند ' + carrier.name); S.view('walk'); alive.forEach(p => { kid(p).act = 'idle'; });
         while (shrinks < 2 && alive.length <= P.length * (2 - shrinks) / 3) { shrinks++; zone = Math.min(zone, seatRadius(seated().length)); }
         seats(false); const R = zone + LANE, k = kid(carrier); k.sitTo = 0; moving.push({ k, a: .25, R, stand: true }); await wait(2100);
@@ -149,7 +163,8 @@ export function boot() {
     let drag = null; $('stage').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; drag.m += Math.abs(d); drag.x = e.clientX; if (drag.m > 8) S.turn(-d * .006); });
     addEventListener('pointerup', (e) => { if (drag && drag.m < 8 && canPick) { const id = S.pick(e.clientX, e.clientY, seated().map(p => p.id)); if (id) choose(id); } drag = null; }); addEventListener('pointercancel', () => { drag = null; });
     const setN = (d) => { ui.n = Math.max(RULES.MIN, Math.min(RULES.MAX, ui.n + d)); $('cnt').textContent = ui.n; lobby(); }; $('minus').onclick = () => setN(-1); $('plus').onclick = () => setN(1);
-    $('mode').onchange = (e) => { ui.play = e.target.checked; lobby(); }; $('start').onclick = start; $('again').onclick = start; $('home').onclick = () => { game++; race = walk = line = null; show('count', false); lobby(); }; $('back').onclick = $('home').onclick;
+    $('mode').onchange = (e) => { ui.play = e.target.checked; lobby(); }; $('start').onclick = start; $('again').onclick = start; $('home').onclick = () => { game++; race = walk = line = null; show('count', false); show('kick', false); lobby(); }; $('back').onclick = $('home').onclick;
+    $('kick').onclick = () => { if (phase === 'music' && picks.length < need) kicked = true; };
     $('snd').onclick = () => { A.start(); A.mute(!A.muted); $('snd').setAttribute('aria-pressed', A.muted); $('snd').textContent = A.muted ? 'الصوت مقفل' : 'الصوت شغّال'; };
     lobby(); requestAnimationFrame(tick);
     window.__taq = { S, choose, tap, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), ui, Race };

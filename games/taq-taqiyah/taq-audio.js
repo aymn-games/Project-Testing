@@ -3,7 +3,7 @@
  * وطبول السباق والمؤثرات مولّدة بالكود. لو ما تحمّل الملف تشتغل موسيقى مولّدة بداله.
  * song.mp3: 124 نبضة بالدقيقة، ومازورة زيادة قبل اللفة ومازورة بعدها عشان التكرار يكون بدون قطع.
  */
-const SONG = { bpm: 124, from: 60 / 124 * 4, len: 60 / 124 * 48 };
+export const SONG = { bpm: 124, from: 60 / 124 * 4, len: 60 / 124 * 48 };
 async function songBytes() {
     if (window.TAQ_SONG) { const s = atob(window.TAQ_SONG), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b.buffer; }
     const r = await fetch(new URL('./song.mp3', import.meta.url)); if (!r.ok) throw new Error('song ' + r.status); return r.arrayBuffer();
@@ -47,6 +47,8 @@ export function createAudio() {
         start, get muted() { return muted; },
         mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .02); },
         play(m) { if (!ac) { mode = m; return; } endSong(); mode = m; step = 0; next = ac.currentTime + .05; music.gain.cancelScheduledValues(0); music.gain.setValueAtTime(1, ac.currentTime); if (m === 'song' && song) playSong(); },
+        /** كم ثانية مرّت من الأهزوجة (أو null لو ما هي شغّالة) */
+        songTime() { return src ? Math.max(0, ac.currentTime - t0) : null; },
         /** نبضة التصفيق من الأهزوجة نفسها (أو null لو ما هي شغّالة) */
         songBeat() { return src ? Math.max(0, ac.currentTime - t0) * SONG.bpm / 60 : null; },
         stop() { mode = null; if (ac) music.gain.setTargetAtTime(0, ac.currentTime, .03); endSong(); },

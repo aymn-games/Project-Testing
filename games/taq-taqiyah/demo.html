@@ -27,6 +27,7 @@ h1{font-size:50px;line-height:1.05;color:var(--red)}#menu p{margin:8px 0 14px}
 #hud button{pointer-events:auto;padding:0 16px}.chip{background:var(--plaster);border-radius:6px;min-height:48px;padding:0 16px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(50,24,8,.35);white-space:nowrap}.chip b{font-size:26px;line-height:1;color:var(--red);padding-top:3px}.grp{display:flex;gap:8px;flex-wrap:wrap}
 #cap{position:fixed;top:14px;left:50%;transform:translate(-50%,-12px);opacity:0;transition:.25s;text-align:center;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 24px));color:#fff6df;background:rgba(43,26,16,.86);border-radius:6px;padding:8px 20px 10px}
 #cap.on{opacity:1;transform:translate(-50%,0)}#say{font-size:clamp(28px,4vw,40px);line-height:1.08}#sub{font-size:17px;font-weight:700}
+#kick{position:fixed;top:72px;inset-inline-end:16px;background:var(--red);color:#fff6df;border:2px solid var(--plaster);border-radius:6px;padding:0 18px;font-weight:700;box-shadow:0 3px 10px rgba(50,24,8,.4)}#kick:active{background:#7f0f14}#bar.late #time{background:#ff5a3c}
 #bar{height:7px;width:220px;margin:8px auto 0;background:rgba(43,26,16,.55);border-radius:4px;overflow:hidden}#time{height:100%;background:var(--gold);transform-origin:right;transform:scaleX(0);transition:transform .1s linear}
 #picker{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(780px,calc(100vw - 24px))}#picker .in{padding:10px 14px 14px;display:flex;align-items:center;gap:14px}#ask{font-size:26px;line-height:1.1;color:var(--red);white-space:nowrap}
 #nums{display:flex;flex-wrap:wrap;gap:7px;flex:1}#nums button{flex:1 0 62px;max-width:92px;background:#ead3a2;border-radius:6px;padding:5px 4px;line-height:1.15;display:grid;justify-items:center}#nums b{font-size:27px;line-height:1}#nums span{font-size:13px}#nums button[aria-pressed=true]{background:var(--green);color:#fff6df}
@@ -38,14 +39,15 @@ h1{font-size:50px;line-height:1.05;color:var(--red)}#menu p{margin:8px 0 14px}
 #hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap}
 #fail{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:var(--plaster)}
 @media(max-width:1000px){#cap{top:74px}}
-@media(max-width:700px){#menu{top:auto;bottom:16px;transform:none;inset-inline:16px;width:auto}h1{font-size:40px}#menu p{font-size:15px}#picker .in{flex-direction:column;align-items:stretch;gap:8px}#hud .chip,#hud button{padding:0 11px;font-size:14px}#cap{top:122px;width:calc(100vw - 24px)}#nums button{flex-basis:54px}#go{width:128px;height:128px;font-size:33px}.pw{width:128px}}
+@media(max-width:700px){#menu{top:auto;bottom:16px;transform:none;inset-inline:16px;width:auto}h1{font-size:40px}#menu p{font-size:15px}#picker .in{flex-direction:column;align-items:stretch;gap:8px}#hud .chip,#hud button{padding:0 11px;font-size:14px}#cap{top:130px;width:calc(100vw - 24px)}#nums button{flex-basis:54px}#go{width:128px;height:128px;font-size:33px}.pw{width:128px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#count{animation:none}}
 </style></head><body>
 <div id="stage" aria-label="ساحة السوق"></div>
 <div id="cap" aria-live="polite"><div id="say"></div><div id="sub"></div><div id="bar"><div id="time"></div></div></div>
 <div id="hud" hidden><div class="grp"><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div><div class="grp"><button class="chip" id="snd" aria-pressed="false">الصوت شغّال</button><button class="chip" id="back">خروج</button></div></div>
+<button id="kick" hidden></button>
 <section id="menu" class="card"><div class="sadu"></div><div class="in"><h1>طاق طاق طاقية</h1>
-<p>دور حول الجالسين، حط الطاقية ورا اثنين، ثم لف لفة كاملة وارجع للأمان قبل لا يمسكونك.</p>
+<p>دور حول الجالسين، حط الطاقية ورا اثنين قبل لا تخلص الأهزوجة، ثم لف لفة كاملة وارجع للأمان قبل لا يمسكونك.</p>
 <div class="row"><span>عدد اللاعبين</span><div class="step"><button id="minus" aria-label="أنقص لاعب">−</button><b id="cnt">10</b><button id="plus" aria-label="زد لاعب">+</button></div></div>
 <div class="row"><span>ألعب معهم (بدونها أتفرج بس)</span><label class="sw"><input type="checkbox" id="mode" checked aria-label="ألعب معهم"><i></i></label></div>
 <button class="big" id="start">ابدأ اللعب</button></div></section>
