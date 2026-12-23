@@ -17,6 +17,7 @@ loadClips('../birthday-party/anims/');
 const TAU = Math.PI * 2;
 const FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif';
 const MIC = new THREE.Vector3(0, 0, 2.35), SPOT = new THREE.Vector3(0, 0, 1.45);
+const LINE_Z = -4, BLUR_Z = -1.5;   // صف اللاعبين ورا، ومستوى التغبيش بينهم وبين اللي عند المايك
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -275,7 +276,7 @@ export function createStage(container, getFrame, opts) {
             const n = list.length, gap = Math.min(2.15, 13 / Math.max(1, n));
             list.forEach((p, i) => {
                 let a = actors.get(p.id); if (a && a.look !== JSON.stringify(p.cl || null) + p.name) { removeActor(a); a = null; } if (!a) a = addActor(p);
-                const x = (i - (n - 1) / 2) * gap; a.home.set(x, 0, -1.9 + x * x * 0.035); if (!a.placed) { a.placed = true; a.G.position.copy(a.home); }
+                const x = (i - (n - 1) / 2) * gap; a.home.set(x, 0, LINE_Z + x * x * 0.035); if (!a.placed) { a.placed = true; a.G.position.copy(a.home); }
             });
         }
         const st = G && G.stage, k = st ? st.k : 'lobby', now = F.now, seq = G ? G.mid + st.seq : '';
@@ -289,7 +290,8 @@ export function createStage(container, getFrame, opts) {
             a.role = me ? 'solo' : win ? 'win' : 'line'; a.singing = me && singing;
             if (me) { if (a.turn !== seq) { a.turn = seq; a.speed = Math.max(1.6, a.G.position.distanceTo(SPOT) / Math.max(0.8, (st.playAt - now) / 1000 - 0.55)); } a.target.copy(SPOT); }
             else if (win) { a.speed = 2.4; a.target.set((wi++ - (wins - 1) / 2) * 2, 0, 0.9); }
-            else { a.speed = 2.4; a.target.copy(a.home); }
+            else { if (a.role0 !== 'line') a.speed = Math.max(2.4, a.G.position.distanceTo(a.home) / 1.7); a.target.copy(a.home); }
+            a.role0 = a.role;
             const moving = Math.hypot(a.target.x - a.G.position.x, a.target.z - a.G.position.z) > 0.06; a.moving = moving;
             let clip = 0, mood = 'smile';
             if (moving) clip = 1;
@@ -369,6 +371,45 @@ export function createStage(container, getFrame, opts) {
         ledT -= rt; if (ledT <= 0) { ledT = lite ? 0.12 : 0.05; drawLed(F); }
     }
 
+    // ---- التغبيش الداكن للاعبين اللي ورا وقت دور واحد منهم
+    // الواقفين بالصف (طبقة 1) ينرسمون لحالهم بصورة شفافة، تتغبّش وتغمق وتنعرض على مستوى بين الصف والمايك.
+    // فالشاشة الكبيرة واللاعب المتقدّم يبقون واضحين.
+    const rtOpt = { type: THREE.HalfFloatType, generateMipmaps: false }, rtA = new THREE.WebGLRenderTarget(4, 4, { ...rtOpt, samples: 4 }), rtB = new THREE.WebGLRenderTarget(4, 4, { ...rtOpt, depthBuffer: false });
+    const GAUSS = `vec4 gauss(sampler2D t, vec2 uv, vec2 d) { vec4 c = vec4(0.); float s = 0.; for (int i = -8; i <= 8; i++) { float x = float(i) / 8., w = exp(-x * x * 3.); c += texture2D(t, uv + d * x) * w; s += w; } return c / s; }`;
+    const blurU = { tA: { value: rtA.texture }, tB: { value: rtB.texture }, res: { value: new THREE.Vector2(1, 1) }, asp: { value: 1 }, k: { value: 0 } };
+    const blurH = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: blurU, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false,
+        vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: `uniform sampler2D tA; uniform float k, asp; varying vec2 v; ${GAUSS} void main() { gl_FragColor = gauss(tA, v, vec2(.017 * k / asp, 0.)); }`
+    })), blurCam = new THREE.Camera(); blurH.frustumCulled = false;
+    const blurQ = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShaderMaterial({
+        uniforms: blurU, transparent: true, depthWrite: false,
+        vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `uniform sampler2D tA, tB; uniform vec2 res; uniform float k; ${GAUSS}
+            void main() {
+                vec2 uv = gl_FragCoord.xy / res; vec4 c = mix(texture2D(tA, uv), gauss(tB, uv, vec2(0., .017 * k)), smoothstep(0., .3, k));
+                if (c.a < .003) discard;
+                gl_FragColor = vec4(c.rgb / c.a * (1. - .62 * k), c.a);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }`
+    })); blurQ.position.set(0, 5, BLUR_Z); blurQ.visible = false; scene.add(blurQ);
+    [hemi, key, solo, rimL, rimR].forEach(l => l.layers.enable(1));
+    // الظل ينحسب من كل الشخصيات بأي طبقة
+    const shRender = r.shadowMap.render; r.shadowMap.render = function (l, s, c) { const m = c.layers.mask; c.layers.mask = 3; shRender.call(this, l, s, c); c.layers.mask = m; };
+    let blurK = 0; const bg0 = scene.background, _sz = new THREE.Vector2();
+    function draw(F, rt) {
+        const st = F.G && F.G.stage, sa = st && st.k === 'turn' && actors.get(st.pid);
+        const want = sa && sa.G.position.z > BLUR_Z ? 1 : 0; blurK += (want - blurK) * (1 - Math.exp(-rt * (want ? 4 : 6)));
+        if (blurK < 0.01) { blurK = 0; blurQ.visible = false; cam.layers.mask = 3; r.render(scene, cam); return; }
+        actors.forEach(a => { const m = a.role === 'line' && a.G.position.z < BLUR_Z - 0.4 ? 2 : 1; a.rig.root.traverse(o => { o.layers.mask = m; }); });
+        r.getDrawingBufferSize(_sz); blurU.res.value.copy(_sz); blurU.asp.value = _sz.x / _sz.y; blurU.k.value = blurK;
+        const q = lite ? 0.5 : 1; rtA.setSize(Math.ceil(_sz.x * q), Math.ceil(_sz.y * q)); rtB.setSize(Math.ceil(_sz.x / 2), Math.ceil(_sz.y / 2));
+        blurQ.visible = false; scene.background = null; cam.layers.mask = 2; r.setClearColor(0, 0); r.setRenderTarget(rtA); r.render(scene, cam);
+        r.setRenderTarget(rtB); r.render(blurH, blurCam); r.setRenderTarget(null);
+        blurQ.visible = true; scene.background = bg0; cam.layers.mask = 1; r.shadowMap.autoUpdate = false; r.render(scene, cam); r.shadowMap.autoUpdate = true;
+    }
+
     // ---- الأداء: لو الإطارات تحت 24 بالثانية وهو «تلقائي» ← دقة وظلال أقل
     const pf = { n: 0, s: 0, w: 0 };
     function perf(raw) { if (lite || gfx !== 'auto' || raw > 0.5) return; pf.w += raw; if (pf.w < 4) return; pf.n++; pf.s += raw; if (pf.s >= 3) { if (pf.n / pf.s < 24) goLite(); pf.n = 0; pf.s = 0; } }
@@ -383,8 +424,8 @@ export function createStage(container, getFrame, opts) {
         if (!alive) return; raf = requestAnimationFrame(frame);
         const raw = clock.getDelta();
         if ((getFrame() || {}).idle) { idleT += raw; if (idleT < 1) return; idleT = 0; } else perf(raw);
-        try { animate(Math.min(raw, 0.05), Math.min(raw, 0.25), sync()); } catch (e) { if (!errd) { errd = true; console.error(e); } }
-        r.render(scene, cam);
+        let F = {}; try { F = sync(); animate(Math.min(raw, 0.05), Math.min(raw, 0.25), F); } catch (e) { if (!errd) { errd = true; console.error(e); } }
+        draw(F, Math.min(raw, 0.25));
     }
     function vis() { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && alive) { clock.getDelta(); frame(); } }
     document.addEventListener('visibilitychange', vis);
@@ -397,7 +438,7 @@ export function createStage(container, getFrame, opts) {
             alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis);
             [...actors.values()].forEach(removeActor);
             scene.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-            r.dispose(); r.domElement.remove();
+            rtA.dispose(); rtB.dispose(); blurH.geometry.dispose(); blurH.material.dispose(); r.dispose(); r.domElement.remove();
         }
     };
 }
