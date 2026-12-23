@@ -1,7 +1,7 @@
 // «نطحة» — الأصوات: تسجيلات حقيقية من مكتبة Mixkit المجانية (رخصة Mixkit Sound Effects Free License) — sounds/*.mp3
 // مقصوصة وموزونة المستوى. الجو (قطيع بالسوق) حلقة خفيفة ورا المباراة.
 // music.mp3: عزف عود بمقام حجاز، تأليف أصلي مولّد بالكود (مو تسجيل لأحد)، فما عليه حقوق بالبث. حلقة بصوت منخفض جداً (MUSIC).
-const MUSIC = .08;
+const MUSIC = .03;
 const K = 'sheep-duel:volume', FILES = ['bleat1', 'bleat2', 'bleat3', 'snort', 'gallop', 'walk', 'fall', 'drum', 'tap', 'pop', 'bell', 'swoosh', 'gain', 'lose', 'cheer', 'crowd', 'fanfare', 'impact', 'blow', 'market', 'music'];
 let vol = .4, last = .4, ac = null, master = null, enabled = true, amb = null, mus = null, held = false;
 try { const x = parseFloat(localStorage.getItem(K)); if (isFinite(x)) vol = Math.max(0, Math.min(1, x)); } catch (e) { } if (vol > 0) last = vol;

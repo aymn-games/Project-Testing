@@ -30,7 +30,11 @@
 .sexit button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 
 /* الإعدادات داخل اللعبة */
-#setScr{z-index:70}.lob .agps-start:disabled{opacity:.45;cursor:default}.set-note{margin:14px 0 0;text-align:center;font-size:14px;color:var(--agps-muted)}
+/* الإعدادات داخل اللعبة: نافذة فوق المباراة (مو شاشة كاملة)، والمباراة باينة وراها */
+#setBg{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.6);animation:fade .25s ease}#setScr[hidden]+#setBg{display:none}
+#setScr{--wz:var(--agp-wide-zoom,1);zoom:var(--wz);z-index:70;inset:0;margin:auto;width:min(920px,calc(100vw/var(--wz) - 20px));height:fit-content;max-height:min(780px,calc(100dvh/var(--wz) - 72px));border-radius:24px;border:1px solid var(--agps-line-strong);box-shadow:0 30px 90px rgba(0,0,0,.6);animation:popIn .3s cubic-bezier(.2,1.1,.35,1)}#setScr[hidden]{display:none}
+#setScr .agps-head{grid-template-columns:minmax(0,1fr) auto;height:60px;padding:0 14px}#setScr .agps-main,#setScr .agps-page{min-height:0}#setScr .agps-page{padding:0 14px}#setScr .agps-body{padding-top:14px}#setScr .agps-actions{margin-inline:-14px;padding:12px 14px}
+.lob .agps-start:disabled{opacity:.45;cursor:default}.set-note{margin:14px 0 0;text-align:center;font-size:14px;color:var(--agps-muted)}
 
 /* ───────── اللوبي ───────── */
 .lob{--t:#a78bfa}
