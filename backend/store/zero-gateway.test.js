@@ -47,7 +47,8 @@ function subs() { return count('SELECT COUNT(*) AS c FROM streamer_subscriptions
 test.after(function () {
     KEYS.forEach(function (k) { config[k] = old[k]; });
     zero._setFetch(null);
-    ['store_inventory', 'store_orders', 'user_frames', 'streamer_subscriptions', 'subscription_events'].forEach(function (t) {
+    db.prepare('DELETE FROM premium_id_codes WHERE owner_user_id = ?').run(uid);
+    ['user_owned_entrances', 'user_entrances', 'user_elim_cards', 'user_win_cards', 'store_inventory', 'store_orders', 'user_frames', 'streamer_subscriptions', 'subscription_events'].forEach(function (t) {
         db.prepare('DELETE FROM ' + t + ' WHERE user_id = ?').run(uid);
     });
     db.prepare('DELETE FROM store_products WHERE id IN (?, ?)').run(frame, sub);
@@ -122,4 +123,62 @@ test('بدون ZERO_MODE=production الدفع للأدمن فقط', async funct
     assert.equal(zero.env(), 'test');
     assert.equal((await buy([sub])).error, 'payments_not_configured');
     config.zeroApiKey = 'sk_live_x'; config.zeroMode = 'production';
+});
+
+/* ---------- الشراء المباشر (direct-products.js) ---------- */
+
+var DIRECT = require('./direct-products');
+function buyDirect(sku) { return store.directCheckout(user, sku); }
+async function payDirect(sku) {
+    var r = await buyDirect(sku);
+    assert.equal(r.success, true, sku);
+    var l = links[linkOf(r)];
+    assert.equal(l.amount, DIRECT[sku].price);
+    l.paymentStatus = 'paid';
+    assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
+    return r;
+}
+
+test('كل منتجات المتجر والباقات توصل لحساب المشتري', async function () {
+    // الجداول تنحذف مع الحساب بعد الفحص
+    var valid = store.adminGetData().deliveryOptions.map(function (o) { return o.value; });
+    Object.keys(DIRECT).forEach(function (sku) {
+        DIRECT[sku].deliveries.forEach(function (d) { assert.ok(d === 'frame' || /:spider$/.test(d) || valid.indexOf(d) !== -1, d); });
+    });
+    var has = function (table, col, v) { return db.prepare('SELECT COUNT(*) AS c FROM ' + table + ' WHERE user_id = ? AND ' + col + ' = ?').get(uid, v).c; };
+    for (var key of ['royal', 'nitro', 'princess', 'storm']) {
+        await payDirect('entrance:' + key);
+        assert.equal(has('user_owned_entrances', 'entrance_key', key), 1);
+        assert.equal((await buyDirect('entrance:' + key)).error, 'already_owned');
+    }
+    for (var t = 1; t <= 5; t++) {
+        var o = await payDirect('pid:' + t);
+        assert.equal(db.prepare('SELECT tier FROM premium_id_codes WHERE owner_user_id = ? AND order_id = ?').get(uid, o.orderId).tier, t);
+    }
+    var before = frames();
+    await payDirect('bundle:spider');
+    assert.equal(frames(), before + 1);
+    assert.equal(has('user_elim_cards', 'card_key', 'spider'), 1);
+    assert.equal(has('user_win_cards', 'card_key', 'spider'), 1);
+    assert.equal((await buyDirect('bundle:spider')).error, 'already_owned');
+
+    var end = function () { return JSON.stringify(db.prepare('SELECT * FROM streamer_subscriptions WHERE user_id = ?').all(uid)); };
+    var e0 = end(); await payDirect('plan:month');
+    var e1 = end(); await payDirect('plan:two');
+    assert.notEqual(e0, e1); assert.notEqual(e1, end());
+});
+
+test('الشراء المباشر: منتج غلط، حساب مو ستريمر، وغير الأدمن قبل الفتح', async function () {
+    assert.equal((await buyDirect('pid:9')).error, 'not_found');
+    assert.equal((await buyDirect('constructor')).error, 'not_found');
+    db.prepare('UPDATE users SET is_streamer = 0 WHERE id = ?').run(uid);
+    assert.equal((await buyDirect('plan:month')).error, 'not_streamer');
+    db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(uid);
+    assert.equal(store.getDirectStore(null).enabled, true);
+    config.zeroMode = '';
+    assert.equal(store.getDirectStore(null).enabled, false);
+    assert.equal(store.getDirectStore(user).enabled, false);
+    assert.equal(store.getDirectStore({ id: uid, role: 'admin' }).enabled, true);
+    assert.equal((await buyDirect('plan:month')).error, 'payments_not_configured');
+    config.zeroMode = 'production';
 });

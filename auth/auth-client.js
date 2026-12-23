@@ -731,6 +731,17 @@ function getMyGrants() {
     return request('/api/collectibles/grants', { method: 'GET' });
 }
 
+/* الشراء المباشر (js/agp-direct-pay.js ← backend/store/direct-products.js). */
+function getDirectStore() {
+    return request('/api/store/direct', { method: 'GET' });
+}
+function directCheckout(sku) {
+    return request('/api/store/direct/checkout', { method: 'POST', body: { sku: sku } });
+}
+function getStoreOrder(orderId) {
+    return request('/api/store/order?id=' + encodeURIComponent(orderId), { method: 'GET' });
+}
+
 /* اشتراك الستريمر (backend/subscriptions/subscription-service.js). */
 function getSubscription() {
     return request('/api/subscription', { method: 'GET' });
@@ -1580,6 +1591,9 @@ global.AGPAuth = {
     friendChatSend: friendChatSend,
     grantWinCode: grantWinCode,
     getMyGrants: getMyGrants,
+    getDirectStore: getDirectStore,
+    directCheckout: directCheckout,
+    getStoreOrder: getStoreOrder,
     getSubscription: getSubscription,
     freeMinutesTick: freeMinutesTick,
     redeemSubscriptionCode: redeemSubscriptionCode,

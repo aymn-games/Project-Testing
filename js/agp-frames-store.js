@@ -3,7 +3,9 @@
  * الدخوليات)، ونافذة تفاصيل لكل منتج، وتجربة الدخولية الحقيقية (js/agp-entrance.js
  * — نفس اللي يطلع باللوبي) باللون اللي يختاره الزائر.
  *
- * الشراء: زر «اشتري الآن» يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
+ * الشراء المباشر (js/agp-direct-pay.js): لو مفعّل للزائر، «اشتري الآن» يفتح صفحة
+ * الدفع والمنتج ينضاف لحسابه بدون كود، والسعر من الخادم (backend/store/direct-products.js).
+ * لو مو مفعّل: الزر يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
  * الدفع يوصل كود استرداد AGP-XXXX-XXXX. منتج بدون رابط (url فاضي) يطلع «قريبًا».
  * السعر الفعلي يتحدد بسلة: لما ينتهي العرض (saleEnd) يختفي العدّاد والخصم ويرجع
  * السعر المعروض للسعر الأصلي، فلازم سعر سلة يرجع بنفس الوقت.
@@ -295,7 +297,12 @@
   // ممنوع هنا: نافذته تفتح وتعلق على التحميل بسفاري (انشال قبل كذا وانرجع بالغلط).
   function payUrl(p) { return p.salla ? 'https://aymn.store/ar/payment/p' + Number(p.salla) : p.url; }
 
+  // الشراء المباشر مفعّل لهذا المنتج؟ المفتاح نفسه بـ backend/store/direct-products.js.
+  function skuOf(p) { return (p.tier ? 'pid:' : p.gallery ? 'bundle:' : 'entrance:') + p.key; }
+  function direct(p) { return Boolean(window.AGPDirectPay && window.AGPDirectPay.has(skuOf(p))); }
+
   function buyBtn(p, big) {
+    if (direct(p)) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" data-direct="' + skuOf(p) + '">اشتري الآن</button>';
     var url = payUrl(p);
     if (!url) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" disabled>قريبًا بالمتجر</button>';
     return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(url) + '" rel="noopener">اشتري الآن</a>';
@@ -399,6 +406,10 @@
     'افتح <a href="redeem.html">استرداد كود</a> والصق الكود (أو من ملفك ← أكوادي)'
   ];
 
+  var DIRECT_STEPS = ['اضغط «اشتري الآن» وأنت مسجّل دخولك', 'كمّل الدفع بالتبويب اللي ينفتح', 'أول ما يتأكد الدفع ينضاف لحسابك على طول، بدون كود'];
+  function stepsHtml(p) { return (direct(p) ? DIRECT_STEPS : STEPS).map(function (s) { return '<li>' + s + '</li>'; }).join(''); }
+  function codeNote(p) { return direct(p) ? '' : 'الكود يُستخدم مرة وحدة. '; }
+
   function entranceSheet(e) {
     return '<div class="fs-sh-media"><img src="assets/entrances/' + e.key + '/poster.webp" alt="">' +
         '<button type="button" class="fs-play fs-play-lg" data-try="' + e.key + '">' + IC.play + '<span>جرّب الدخولية</span></button>' +
@@ -420,10 +431,10 @@
           '<li>يطلع فيها إطارك المفعّل كامل واسمك، وتحته نص دخولك.</li>' +
           '<li>تخف لحالها على أجهزة الستريمرز الضعيفة، فما تثقّل البث.</li></ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
-        '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+        '<ol class="fs-steps">' + stepsHtml(e) +
           '<li>تنضاف الدخولية لحسابك وتتفعّل لو ما عندك دخولية ثانية</li>' +
           '<li>من <a href="profile.html#entrance">ملفك ← المقتنيات ← الدخولية</a>: اختر الدخولية، عدّل لونها ونصها' + (e.sound ? ' وصوتها' : '') + '، وشغّلها أو أوقفها</li></ol>' +
-        '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع الدخولية في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
+        '<p class="fs-note">' + codeNote(e) + 'عشان تطلع الدخولية في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
       '</div>';
   }
 
@@ -445,8 +456,8 @@
             (t ? '<button type="button" class="fs-try-btn" data-btry="' + b.key + ':' + it[2] + '">' + IC.play + 'جرّب</button>' : '') + '</li>';
         }).join('') + '</ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
-        '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
-        '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع القطع في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
+        '<ol class="fs-steps">' + stepsHtml(b) + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
+        '<p class="fs-note">' + codeNote(b) + 'عشان تطلع القطع في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
       '</div>';
   }
 
@@ -464,9 +475,10 @@
           '<li>ما يتغيّر شي من حسابك: نقاطك ومقتنياتك وألقاب التوب تبقى زي ما هي.</li></ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
         '<ol class="fs-steps">' +
-          '<li>بعد الدفع يوصلك كود الآيدي <b dir="ltr">PID-XXXX-XXXX</b></li>' +
-          '<li>سجّل دخولك في الموقع أو أنشئ حساب جديد</li>' +
-          '<li>افتح <a href="redeem.html">استرداد كود</a> والصق الكود</li>' +
+          (direct(d) ? stepsHtml(d) + '<li>افتح <a href="redeem.html">استرداد كود</a>، وتلقى كود الآيدي جاهز بحسابك</li>'
+            : '<li>بعد الدفع يوصلك كود الآيدي <b dir="ltr">PID-XXXX-XXXX</b></li>' +
+              '<li>سجّل دخولك في الموقع أو أنشئ حساب جديد</li>' +
+              '<li>افتح <a href="redeem.html">استرداد كود</a> والصق الكود</li>') +
           '<li>اكتب الرقم اللي تبيه واضغط «ابحث عن التوفر». لو مأخوذ يقترح عليك أرقام قريبة</li>' +
           '<li>اضغط «خذ الآيدي» وأكّد، ويصير آيديك على طول</li></ol>' +
         '<p class="fs-note">الكود لفئة ' + esc(d.digits) + ' بس، ويُستخدم مرة وحدة. أخذ الآيدي نهائي، فتأكد من الرقم قبل ما تأكّد.</p>' +
@@ -577,6 +589,12 @@
     renderPay();
     render();
     bind();
+    if (window.AGPDirectPay) window.AGPDirectPay.ready.then(function (on) {
+      if (!on) return;
+      BUNDLES.concat(ENTRANCES, PIDS).forEach(function (p) { if (direct(p)) { p.price = window.AGPDirectPay.price(skuOf(p)); p.oldPrice = null; } });
+      render();
+      if (open) openSheet(open.type, open.key);
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

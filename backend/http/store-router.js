@@ -53,6 +53,13 @@ var routes = [
   { method: 'POST', path: '/api/store/checkout', requireAuth: true, handler: function (req, res, body, user) {
     return send(res, storeService.checkout(user, { items: body.items, coupon: body.coupon, method: body.method, mobile: body.mobile }));
   } },
+  // الشراء المباشر من frames.html و pricing.html (js/agp-direct-pay.js)
+  { method: 'GET', path: '/api/store/direct', requireAuth: false, handler: function (req, res, body, user) {
+    send(res, storeService.getDirectStore(user));
+  } },
+  { method: 'POST', path: '/api/store/direct/checkout', requireAuth: true, handler: function (req, res, body, user) {
+    return send(res, storeService.directCheckout(user, String(body.sku || '')));
+  } },
   // صفحة المتجر بعد الرجوع من بوابة الدفع: تتحقق من حالة الطلب (والسيرفر يسأل بيلينك مباشرة)
   { method: 'GET', path: '/api/store/order', requireAuth: true, handler: function (req, res, body, user) {
     return send(res, storeService.getOrderStatus(user, getQueryParam(req, 'id')));

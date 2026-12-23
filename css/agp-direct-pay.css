@@ -1,0 +1,12 @@
+/* نافذة الشراء المباشر (js/agp-direct-pay.js) — ألوان css/agp-site.css */
+.dp{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:rgba(4,3,8,.8)}
+.dp[hidden]{display:none}
+.dp-box{width:min(460px,100%);max-height:100%;overflow:auto;padding:var(--s5);border-radius:var(--r-l);background:var(--glass-opaque);border:1px solid var(--line-2);box-shadow:var(--shadow);text-align:right}
+.dp-box h2{margin:0 0 var(--s2);font:700 var(--t-h2)/1.35 var(--f-display);color:var(--text)}
+.dp-box p{margin:0;color:var(--text-2);line-height:1.8}
+.dp-box.is-ok h2{color:var(--ok)}
+.dp-box.is-err h2{color:var(--danger)}
+.dp-no{display:flex;justify-content:space-between;align-items:center;margin-top:var(--s4);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-s);color:var(--text-2)}
+.dp-no b{font-family:var(--f-num);color:var(--text)}
+.dp-acts{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s5)}
+.dp-acts .btn{flex:1 1 150px;justify-content:center}

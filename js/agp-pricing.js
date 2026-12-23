@@ -74,11 +74,28 @@
     }
   }
 
+  /* الشراء المباشر (js/agp-direct-pay.js): لو مفعّل للزائر، الزر يدفع والاشتراك يتفعّل
+     بحسابه بدون كود، بدل رابط سلة. */
+  var DP = window.AGPDirectPay;
+  if (DP) DP.ready.then(function (on) {
+    if (!on) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.pl-btn[data-plan]'), function (b) {
+      var sku = 'plan:' + b.dataset.plan;
+      if (!DP.has(sku)) return;
+      var n = document.createElement('button');
+      n.type = 'button'; n.className = b.className; n.dataset.direct = sku; n.innerHTML = b.innerHTML;
+      var soon = n.querySelector('.soon'); if (soon) soon.remove();
+      b.replaceWith(n);
+    });
+    var note = $('#pz-salla');
+    if (note) note.hidden = true;
+  });
+
   var plans = $('.pz-plans');
   if (plans) plans.addEventListener('click', function (e) {
     var b = e.target.closest('.pl-btn');
     if (!b) return;
-    if (b.tagName === 'A') return; // رابط سلة: المتصفح يفتحه بتبويب جديد
+    if (b.tagName === 'A' || b.dataset.direct) return; // رابط سلة، أو الشراء المباشر
     if (Date.now() < START_AT) { toast('الاشتراكات تبدأ 1 ديسمبر وحاليا كل الألعاب مفتوحة'); return; }
     if (!signedIn()) { if (window.AGPSite) window.AGPSite.openAuth(); else location.href = 'login.html?next=pricing.html'; return; }
     location.href = profileUrl('#subscription');

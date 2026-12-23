@@ -28,6 +28,8 @@ var premiumIdService = require('../premium-id/premium-id-service');
 var paylink = require('./paylink-client');
 var moyasar = require('./moyasar-client');
 var zero = require('./zero-client');
+// منتجات frames.html و pricing.html (شراء مباشر بدون سلة)
+var DIRECT = require('./direct-products');
 // اشتراكات فيرو بالمتجر (تسليم 'veyro:<خطة>') وخصم مشتركي الألعاب عليها — store/veyro-link.js
 var veyroLink = require('./veyro-link');
 
@@ -370,7 +372,7 @@ function insertOrder(userId, priced, paymentMethod, status, extra) {
     var rowsById = {};
     listProductRows().forEach(function (r) { rowsById[r.id] = r; });
 
-    var items = priced.rows.map(function (r) { return buildOrderItem(r, rowsById, categoriesById); });
+    var items = priced.items || priced.rows.map(function (r) { return buildOrderItem(r, rowsById, categoriesById); });
     var id = nextOrderId();
     extra = extra || {};
     db.prepare(
@@ -396,6 +398,7 @@ var finalizeOrder = db.transaction(function (orderId) {
     // المدفوع فعلاً لكل منتج (بعد كود الخصم) — نفس نسبة إحصائيات الاستريمرز
     var paidF = order.total / (items.reduce(function (a, i) { return a + i.price; }, 0) || 1);
     items.forEach(function (item) {
+        if (item.sku) { deliverDirect(order.user_id, item.sku, orderId, round2(item.price * paidF)); return; }
         // المنتج نفسه من قاعدة البيانات (لنوع التسليم)؛ لو انحذف بعد الطلب يُسجَّل بالمقتنيات بدون تسليم.
         var row = getProductRow(item.productId);
         addInventory.run(order.user_id, item.productId, orderId, createdAt);
@@ -462,14 +465,16 @@ function checkout(user, input) {
         : createPaylinkInvoice(user, orderId, priced, names, mobile);
     return created.then(function (redirectUrl) {
         return { success: true, orderId: orderId, redirectUrl: redirectUrl };
-    }, function (err) {
-        db.prepare("UPDATE store_orders SET status = 'failed' WHERE id = ? AND status = 'pending'").run(orderId);
-        logger.error('Store: ' + gateway + ' invoice failed for order #' + orderId + ':', err && err.message, err && err.detail);
-        var out = fail('payment_gateway_error');
-        // سبب رفض البوابة بالضبط — للأدمن فقط (للتشخيص)، العميل يشوف الرسالة العامة.
-        if (isAdmin(user)) out.detail = (err && (err.detail || err.message)) || 'unknown';
-        return out;
-    });
+    }, function (err) { return gatewayFailed(user, orderId, gateway, err); });
+}
+
+function gatewayFailed(user, orderId, gateway, err) {
+    db.prepare("UPDATE store_orders SET status = 'failed' WHERE id = ? AND status = 'pending'").run(orderId);
+    logger.error('Store: ' + gateway + ' invoice failed for order #' + orderId + ':', err && err.message, err && err.detail);
+    var out = fail('payment_gateway_error');
+    // سبب رفض البوابة بالضبط — للأدمن فقط (للتشخيص)، العميل يشوف الرسالة العامة.
+    if (isAdmin(user)) out.detail = (err && (err.detail || err.message)) || 'unknown';
+    return out;
 }
 
 function createMoyasarInvoice(user, orderId, priced, names, mobile) {
@@ -513,7 +518,7 @@ function createZeroPaylink(user, orderId, priced, names, mobile) {
         customer: {
             name: cleanText(user.tiktok_display_name || user.username || 'عميل', 60),
             email: user.email || undefined,
-            phone: '+966' + mobile.slice(1)
+            phone: mobile ? '+966' + mobile.slice(1) : undefined
         },
         metadata: { order_id: String(orderId) }
     }).then(function (link) {
@@ -521,6 +526,58 @@ function createZeroPaylink(user, orderId, priced, names, mobile) {
         logger.log('Store: order #' + orderId + ' pending Zero payment (' + priced.total + ' SAR, ' + zero.env() + ')');
         return link.url;
     });
+}
+
+/* ---------- الشراء المباشر (frames.html و pricing.html) ---------- */
+
+function directEnabled(user) { return activeGateway() === 'zero' && useGatewayFor(user); }
+
+/** المنتجات وأسعارها، وهل الشراء المباشر مفعّل لهذا الزائر. */
+function getDirectStore(user) {
+    var products = {};
+    Object.keys(DIRECT).forEach(function (sku) { products[sku] = { name: DIRECT[sku].name, price: DIRECT[sku].price }; });
+    return { success: true, enabled: directEnabled(user), products: products };
+}
+
+function directRow(p, delivery) {
+    return { id: 0, name: p.frameName || p.name, image_url: p.frameImage || '', custom_frame_id: null, delivery: delivery };
+}
+
+function deliverDirect(userId, sku, orderId, amount) {
+    var p = DIRECT[sku];
+    if (!p) { logger.error('Store: order #' + orderId + ' has unknown direct product ' + sku); return; }
+    p.deliveries.forEach(function (d) { deliverToCollectibles(userId, directRow(p, d), orderId, amount); });
+}
+
+/** يملك كل قطع المنتج؟ (الاشتراك والآيدي ينشرون أكثر من مرة عادي) */
+function ownsDirect(userId, p) {
+    return p.deliveries.every(function (d) {
+        var key = d.split(':')[1];
+        if (d === 'frame') {
+            return !!db.prepare("SELECT 1 FROM user_frames f JOIN custom_frames c ON c.id = CAST(f.frame_ref AS INTEGER) WHERE f.user_id = ? AND f.frame_type = 'custom' AND c.image_filename = ?").get(userId, p.frameImage);
+        }
+        if (d.indexOf('entrance:') === 0) return !!db.prepare('SELECT 1 FROM user_owned_entrances WHERE user_id = ? AND entrance_key = ?').get(userId, key);
+        if (d.indexOf('elim:') === 0) return !!db.prepare('SELECT 1 FROM user_elim_cards WHERE user_id = ? AND card_key = ?').get(userId, key);
+        if (d.indexOf('win:') === 0) return !!db.prepare('SELECT 1 FROM user_win_cards WHERE user_id = ? AND card_key = ?').get(userId, key);
+        return false;
+    });
+}
+
+/** ينشئ طلب منتج واحد ورابط دفعه. السعر من direct-products.js، مو من المتصفح. */
+function directCheckout(user, sku) {
+    var p = Object.prototype.hasOwnProperty.call(DIRECT, String(sku)) ? DIRECT[sku] : null;
+    if (!p) return Promise.resolve(fail('not_found'));
+    if (!directEnabled(user)) return Promise.resolve(fail('payments_not_configured'));
+    if (/^plan:/.test(sku) && !subscriptionService.canSubscribe(user.id)) return Promise.resolve(fail('not_streamer'));
+    if (ownsDirect(user.id, p)) return Promise.resolve(fail('already_owned'));
+
+    var item = { sku: sku, productId: 'direct:' + sku, name: p.name, price: p.price, categoryName: 'شراء مباشر' };
+    if (/^pid:/.test(sku)) item.premiumId = true;
+    var orderId = insertOrder(user.id, { rows: [], items: [item], subtotal: p.price, discount: 0, total: p.price, coupon: null }, 'card', 'pending');
+    db.prepare("UPDATE store_orders SET payment_gateway = 'zero' WHERE id = ?").run(orderId);
+    return createZeroPaylink(user, orderId, { total: p.price }, p.name, null).then(function (redirectUrl) {
+        return { success: true, orderId: orderId, redirectUrl: redirectUrl };
+    }, function (err) { return gatewayFailed(user, orderId, 'zero', err); });
 }
 
 /**
@@ -1350,6 +1407,8 @@ module.exports = {
     handlePaylinkWebhook: handlePaylinkWebhook,
     handleMoyasarWebhook: handleMoyasarWebhook,
     handleZeroWebhook: handleZeroWebhook,
+    getDirectStore: getDirectStore,
+    directCheckout: directCheckout,
     _sweepZeroOrders: sweepZeroOrders,
     listMyOrders: listMyOrders,
     setFavorite: setFavorite,
