@@ -6,15 +6,25 @@
  */
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createGfx } from './taq-gfx.js';
 import { buildChar, swayHair, bakeChar, CHAR_K, HR } from '../../js/agp-look-char.js';
 
 const TAU = Math.PI * 2, YARD = 21, SEAT_GAP = 2.45;
+const plainMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (dt, r) => 1 - Math.exp(-dt * r);
 const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** نص قطر دائرة الجلوس حسب العدد (الجالسين + فراغ الأمان)، ومسار الجري برا الدائرة */
 export const seatRadius = (seated) => Math.max(3, (seated + 1) * SEAT_GAP / TAU);
 export const LANE = 2.95;
+
+// وش تعني كل درجة رسومات (الاختيار والتغيير التلقائي بـ taq-gfx.js):
+// pr دقة البكسل (وmax حد البكسلات للشاشات الكبيرة) · sh الظل (0 = بقعة بسيطة تحت اللاعب) · flat خامات خفيفة · fps حد الإطارات
+const TIER = [
+    { pr: .55, max: 4.5e5, sh: 0, flat: true, fps: 30 },
+    { pr: .8, max: 1e6, sh: 0, flat: true },
+    { pr: 1.25, max: 2.6e6, sh: 1024 },
+    { pr: 2, max: 6e6, sh: 2048 }];
 
 function canvasTex(w, h, draw, rep) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -180,16 +190,37 @@ export function makeTaqiyah() {
     capMat = capMat || new T.MeshStandardMaterial({ map: capTex('game'), roughness: .7, side: T.DoubleSide, emissive: '#5a1206', emissiveIntensity: .35 });
     const m = new T.Mesh(new T.LatheGeometry(capProfile(.46, .52), 28), capMat); m.castShadow = true; return m;
 }
-function mergeKids(parent, skip) {
-    const by = new Map();
-    for (const m of [...parent.children]) {
+/** يخفف مثلثات مجسّم ملوّن بالنقاط: كل النقاط اللي بنفس المكعب (cell) ونفس اللون تصير نقطة وحدة */
+function thin(g, cell) {
+    const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, ix = g.index, N = ix ? ix.count : p.count, map = new Map(), P = [], M = [], C = [], K = [], out = [];
+    const at = (i) => {
+        const k = Math.round(p.getX(i) / cell) + ',' + Math.round(p.getY(i) / cell) + ',' + Math.round(p.getZ(i) / cell) + ',' + c.getX(i).toFixed(2) + c.getY(i).toFixed(2) + c.getZ(i).toFixed(2); let v = map.get(k);
+        if (v == null) { map.set(k, v = K.length); K.push(0); P.push(0, 0, 0); M.push(0, 0, 0); C.push(c.getX(i), c.getY(i), c.getZ(i)); }
+        K[v]++; P[v * 3] += p.getX(i); P[v * 3 + 1] += p.getY(i); P[v * 3 + 2] += p.getZ(i); M[v * 3] += n.getX(i); M[v * 3 + 1] += n.getY(i); M[v * 3 + 2] += n.getZ(i); return v;
+    };
+    for (let i = 0; i < N; i += 3) { const a = at(ix ? ix.getX(i) : i), b = at(ix ? ix.getX(i + 1) : i + 1), d = at(ix ? ix.getX(i + 2) : i + 2); if (a !== b && b !== d && a !== d) out.push(a, b, d); }
+    for (let v = 0; v < K.length; v++) for (let j = 0; j < 3; j++) P[v * 3 + j] /= K[v];
+    const o = new T.BufferGeometry(); for (const [k, a] of [['position', P], ['normal', M], ['color', C]]) o.setAttribute(k, new T.Float32BufferAttribute(a, 3)); o.setIndex(out); o.normalizeNormals(); return o;
+}
+/** one: خامة وحدة لكل القطع السادة (الدرجات الضعيفة)، وألوانها تنحفظ بالنقاط، فالشخصية تنرسم بأوامر أقل بكثير */
+function mergeKids(parent, skip, one, root = parent) {
+    const by = new Map(), plain = (m) => one && m.isMeshStandardMaterial && !m.map && !m.transparent && !m.vertexColors && !Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile');
+    const list = []; if (one && root !== parent) parent.updateMatrixWorld(true);
+    const walk = (o) => { for (const q of o.children) { if (q.isMesh) list.push(q); else if (root !== parent) walk(q); } }; walk(parent);   // root مختلف: يجمع حتى المجموعات الداخلية (خصل الشعر والحلق ما تتأرجح)
+    const inv = new T.Matrix4().copy(parent.matrixWorld).invert(), rel = (m) => { if (m.parent === parent) { m.updateMatrix(); return m.matrix; } return new T.Matrix4().multiplyMatrices(inv, m.matrixWorld); };
+    for (const m of list) {
         if (!m.isMesh || m.isSkinnedMesh || skip.has(m) || m.children.length || !m.visible) continue;
+        if (plain(m.material)) { (by.get('one') || by.set('one', []).get('one')).push(m); continue; }
         const k = m.material.uuid + Object.keys(m.geometry.attributes).sort() + !!m.geometry.index; (by.get(k) || by.set(k, []).get(k)).push(m);
     }
-    for (const ms of by.values()) {
-        if (ms.length < 2) continue;
-        const g = mergeGeometries(ms.map(m => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); })); if (!g) continue;
-        const o = new T.Mesh(g, ms[0].material); o.castShadow = !o.material.transparent; ms.forEach(m => parent.remove(m)); parent.add(o);
+    for (const [k, ms] of by) {
+        if (ms.length < 2) continue; const all = k === 'one';
+        let g = mergeGeometries(ms.map(m => {
+            let q = m.geometry.clone().applyMatrix4(rel(m)); if (!all) return q;
+            if (q.index) q = q.toNonIndexed(); if (!q.attributes.normal) q.computeVertexNormals(); for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a);
+            const n = q.attributes.position.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) m.material.color.toArray(C, i * 3); q.setAttribute('color', new T.BufferAttribute(C, 3)); return q;
+        })); if (!g) continue; if (all && g.attributes.position.count > 3000) g = thin(g, .045);
+        const o = new T.Mesh(g, all ? one : ms[0].material); o.castShadow = !o.material.transparent; ms.forEach(m => m.removeFromParent()); parent.add(o);
     }
 }
 /** يضغط الشعر تحت القحفية أو البخنق: أي نقطة برا بيضاوي الراس (فوق minY) ترجع لسطحه */
@@ -253,20 +284,23 @@ function label(p, me) {
 }
 
 // ================================================================ الطفل
+const blobs = { on: false }; let blobGeo, blobMat;
 class Kid {
-    constructor(p, me, lite) {
+    constructor(p, me, lite, weak) {
         this.p = p; const info = heritage(p), c = this.c = buildChar(info.lk, { lite }); this.info = info; dress(c, info);
-        const skip = new Set([c.torso, c.robe, c.mouth, ...c.eyes, ...(Array.isArray(c.brows) ? c.brows : [])]);
-        for (const g of [c.hc, c.armL, c.armR, ...c.legs.flatMap(l => [l.hip, l.knee])]) mergeKids(g, skip);
+        const skip = new Set([c.torso, c.robe, c.mouth, ...c.eyes, ...(Array.isArray(c.brows) ? c.brows : []), ...c.body.children.filter(o => o.userData.hem)]);
+        for (const g of [c.body, c.hc, c.armL, c.armR, ...c.legs.flatMap(l => [l.hip, l.knee])]) mergeKids(g, skip, weak ? plainMat : null, weak && g === c.hc ? null : g);
         c.sit(false); this.hems = c.body.children.filter(o => o.userData.hem);
         this.robeS = c.robe ? c.robe.scale.clone() : null;
         this.g = new T.Group(); this.g.add(c.root); this.tag = label(p, me); this.g.add(this.tag);
+        blobGeo = blobGeo || new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2); blobMat = blobMat || new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, map: canvasTex(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 4, 32, 32, 31); q.addColorStop(0, 'rgba(70,35,12,.5)'); q.addColorStop(.55, 'rgba(70,35,12,.32)'); q.addColorStop(1, 'rgba(70,35,12,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }) });
+        this.blob = new T.Mesh(blobGeo, blobMat); this.blob.position.y = .05; this.g.add(this.blob);
         if (lite) c.root.traverse(o => { if (o.isMesh && o !== c.torso && o !== c.robe && o.parent !== c.hc) o.castShadow = false; });
         this.sit = 0; this.sitTo = 0; this.speed = 0; this.ph = p.seed % 7; this.yaw = 0; this.act = 'idle'; this.lift = 0; this.blink = 1 + (p.seed % 30) / 10; this.vis = 1; this.caps = [];
     }
     mood(k) { if (this.md === k) return; this.md = k; this.c.faceMood && this.c.faceMood(k); }
     update(dt, t, beat) {
-        const c = this.c, L = c.legs, k = ease(dt, 12);
+        const c = this.c, L = c.legs, k = ease(dt, 12); this.blob.visible = blobs.on;
         this.sit += (this.sitTo - this.sit) * ease(dt, 11); const s = this.sit, run = clamp(this.speed / 6, 0, 1.3) * (1 - s);
         this.ph += dt * this.speed * 1.75; const w = Math.sin(this.ph), jump = this.act === 'win' ? Math.abs(Math.sin(t * 6)) * .55 : 0;
         this.lift += (jump - this.lift) * ease(dt, 25);
@@ -304,15 +338,16 @@ class Kid {
 }
 
 // ================================================================ المشهد
-export function createScene(el) {
-    const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    let pr = Math.min(devicePixelRatio || 1, 1.75); r.setPixelRatio(pr); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.16;
+export function createScene(el, quality) {
+    const gfx = createGfx(quality, () => apply()), Q = () => TIER[gfx.tier];
+    const r = new T.WebGLRenderer({ antialias: gfx.tier > 1, powerPreference: 'high-performance' });
+    r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.16;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; el.appendChild(r.domElement);
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 160), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     scene.background = canvasTex(8, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#5fa3c4'); q.addColorStop(.45, '#b9d3cf'); q.addColorStop(.75, '#f3d9a6'); q.addColorStop(1, '#eebd7c'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
     scene.fog = new T.Fog('#ecc996', 30, 85);
     scene.add(new T.HemisphereLight('#fff3e0', '#c79a6c', 1.5));
-    const sun = new T.DirectionalLight('#ffe6c0', 2.6); sun.position.set(-13, 19, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
+    const sun = new T.DirectionalLight('#ffe6c0', 2.6); sun.position.set(-13, 19, 11); sun.castShadow = true; sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
     Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 52 }); scene.add(sun);
 
     const crowd = [];
@@ -360,20 +395,20 @@ export function createScene(el) {
         catch (e) { return null; } finally { r.setScissorTest(false); r.setViewport(0, 0, el.clientWidth, el.clientHeight); studio.remove(k.g); k.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); k.c.mats.forEach(m => m.dispose()); k.tag.material.map.dispose(); k.tag.material.dispose(); }
     }
     const api = {
-        kids, T, portrait, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
-        reset(players, meId) { for (const k of kids.values()) { scene.remove(k.g); k.c.mats.forEach(m => m.dispose()); k.tag.material.map.dispose(); k.tag.material.dispose(); } kids.clear(); api.clearCaps(); for (const p of players) { const k = new Kid(p, p.id === meId, players.length > 14); kids.set(p.id, k); scene.add(k.g); } },
+        kids, T, portrait, gfx, get fps() { return Q().fps; }, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
+        reset(players, meId) { for (const k of kids.values()) { scene.remove(k.g); k.c.mats.forEach(m => { if (m.userData.lo) m.userData.lo.dispose(); m.dispose(); }); k.tag.material.map.dispose(); k.tag.material.dispose(); } kids.clear(); api.clearCaps(); for (const p of players) { const k = new Kid(p, p.id === meId, players.length > 14 || gfx.tier < 2, gfx.tier < 2); kids.set(p.id, k); scene.add(k.g); } apply(); },
         setRadius(v, now) { Rto = v; if (now) R = v; },
         place(id, a, d, yaw) { const k = kids.get(id), [x, z] = at(a, d); k.g.position.set(x, 0, z); if (yaw != null) k.g.rotation.y = yaw; k.a = a; k.d = d; },
         giveCaps(id, n) { const k = kids.get(id); for (let i = 0; i < n; i++) { const m = makeTaqiyah(); m.scale.setScalar(1.15); m.position.set(0, -1.12 - i * .16, 0); m.rotation.x = Math.PI; k.c.armR.add(m); k.caps.push(m); } },
         dropCap(id, a) { const k = kids.get(id), m = k.caps.pop(); if (!m) return; const w = new T.Vector3(); m.getWorldPosition(w); m.removeFromParent(); m.scale.setScalar(1); scene.add(m); m.position.copy(w); m.rotation.set(0, 0, 0); const [x, z] = at(a, R + .98); drops.push({ m, from: w.clone(), to: new T.Vector3(x, .03, z), t: 0 }); },
         clearCaps() { for (const d of drops) scene.remove(d.m); drops.length = 0; for (const k of kids.values()) { k.caps.forEach(m => m.removeFromParent()); k.caps = []; } },
         remove(id) { const k = kids.get(id); if (k) { scene.remove(k.g); kids.delete(id); } },
-        view(v, id) { view = v; focus = id || null; shot = null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; }, safeGlow(v) { safeOn = v; }, turn(d) { userYaw = clamp(userYaw + d, -Math.PI, Math.PI); },
+        view(v, id) { view = v; focus = id || null; shot = null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; gfx.rest(); }, safeGlow(v) { safeOn = v; }, turn(d) { userYaw = clamp(userYaw + d, -Math.PI, Math.PI); },
         /** أقرب لاعب لنقطة لمس على الشاشة (للاختيار باللمس) */
         pick(x, y, ids) { let best = null, bd = 70; const v = new T.Vector3(), b = r.domElement.getBoundingClientRect(); for (const id of ids) { const k = kids.get(id); if (!k) continue; for (const h of [.9, 2.4]) { v.copy(k.g.position); v.y = h; v.project(cam); const d = Math.hypot((v.x + 1) / 2 * b.width - (x - b.left), (1 - v.y) / 2 * b.height - (y - b.top)); if (d < bd) { bd = d; best = id; } } } return best; },
         render,
     };
-    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); const off = [0, 0]; let camA = 0, t = 0, slow = 0, frames = 0;
+    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); const off = [0, 0]; let camA = 0, t = 0, frames = 0;
     function render(dt, beat) {
         t += dt; R += (Rto - R) * ease(dt, 3); const L = laneR();
         rings[0].userData.set(R - .95); rings[1].userData.set(L + 2); const q = clamp(R * .95, 1.6, 4.4); rug.scale.set(q * 1.15, 1, q * .85); mid.scale.setScalar(clamp(R / 4, .65, 1));
@@ -396,10 +431,21 @@ export function createScene(el) {
         const W = el.clientWidth, H = el.clientHeight, narrow = W <= 700, ox = view === 'lobby' && !narrow ? Math.min(.2, 210 / W) : 0, oy = narrow ? (view === 'lobby' ? .24 : view === 'win' ? .12 : .05) : view === 'win' ? .12 : view === 'walk' ? .04 : 0;
         off[0] += (ox - off[0]) * ease(dt, 4); off[1] += (oy - off[1]) * ease(dt, 4); cam.setViewOffset(W, H, off[0] * W, off[1] * H, W, H);
         r.render(scene, cam);
-        // جهاز بطيء: ننزّل الدقة بدل ما يقطّع
-        slow = lerp(slow, dt, .04); if (frames > 90 && slow > .03 && pr > .9) { pr = Math.max(.85, pr * .82); r.setPixelRatio(pr); fit(); frames = 10; }
     }
-    function fit() { const w = el.clientWidth || 1, h = el.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 50 : 42; cam.updateProjectionMatrix(); }
-    new ResizeObserver(fit).observe(el); fit();
+    /** خامة خفيفة بدل الأصلية بالدرجات الضعيفة (والأصلية ترجع لو ارتفعت الدرجة). ملامح الوجه والقماش المتحرك ما تتغيّر */
+    function flat(o, on) {
+        const hq = o.userData.hq || (o.userData.hq = o.material); if (!hq.isMeshStandardMaterial || Object.prototype.hasOwnProperty.call(hq, 'onBeforeCompile')) return;
+        o.material = !on ? hq : hq.userData.lo || (hq.userData.lo = new T.MeshLambertMaterial({ color: hq.color, map: hq.map, vertexColors: hq.vertexColors, side: hq.side, transparent: hq.transparent, opacity: hq.opacity, alphaTest: hq.alphaTest, depthWrite: hq.depthWrite, emissive: hq.emissive, emissiveIntensity: hq.emissiveIntensity, polygonOffset: hq.polygonOffset, polygonOffsetFactor: hq.polygonOffsetFactor }));
+    }
+    /** يطبّق درجة الرسومات الحالية على المشهد كله */
+    function apply() {
+        const q = Q(), type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; sun.castShadow = !!q.sh; blobs.on = !q.sh;
+        if (sun.shadow.map && sun.shadow.mapSize.x !== q.sh) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (q.sh) sun.shadow.mapSize.set(q.sh, q.sh);
+        const faces = new Set(); for (const k of kids.values()) for (const m of [k.c.mouth, ...k.c.eyes, ...(Array.isArray(k.c.brows) ? k.c.brows : [])]) faces.add(m);
+        for (const g of crowd) g.traverse(o => { if (!o.isMesh || !o.geometry.attributes.color) return; const u = o.userData; u.hi = u.hi || o.geometry; o.geometry = q.flat ? u.lo || (u.lo = thin(u.hi, .06)) : u.hi; });
+        const swap = r.shadowMap.type !== type; r.shadowMap.type = type; scene.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; if (!faces.has(o)) flat(o, q.flat); if (swap) o.material.needsUpdate = true; }); fit();
+    }
+    function fit() { const w = el.clientWidth || 1, h = el.clientHeight || 1, q = Q(); r.setPixelRatio(Math.max(200 / Math.min(w, h), gfx.scale() * Math.min(q.pr, Math.max(1, devicePixelRatio || 1), Math.sqrt(q.max / (w * h))))); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 50 : 42; cam.updateProjectionMatrix(); }
+    new ResizeObserver(fit).observe(el); apply();
     return api;
 }

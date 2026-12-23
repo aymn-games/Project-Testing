@@ -12,6 +12,7 @@
  */
 import { createScene, seatRadius, LANE } from './taq-scene.js';
 import { createAudio, SONG } from './taq-audio.js';
+import { gfxHint } from './taq-gfx.js';
 import { loadCfg, saveCfg, settingsGrid, fx, toast, askExit, lobbyCard, perRow, winCard, fitWin, wideZoom, norm } from './taq-screens.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -49,7 +50,7 @@ export class Race {
 }
 
 export function boot() {
-    const S = createScene($('stage')), A = createAudio(); let CFG = loadCfg();
+    let CFG = loadCfg(); const S = createScene($('stage'), CFG.quality), A = createAudio();
     let game = 0, roster = [], joined = 0, filling = 0, P = [], alive = [], me = null, carrier = null, run = 0, phase = 'lobby', walk = null, picks = [], need = 2, race = null, beat = 0, canPick = false, moving = [], line = null, zone = 4, shrinks = 0, kicked = false, legs = null, last = performance.now();
     const by = (id) => P.find(p => p.id === id), kid = (p) => S.kids.get(p.id), seated = () => alive.filter(p => p !== carrier);
     const say = (h, sub = '') => { $('say').textContent = h; $('sub').textContent = sub; $('cap').classList.toggle('on', !!h); };
@@ -88,7 +89,7 @@ export function boot() {
         for (const i of ['hud', 'picker', 'dash', 'kick', 'bar', 'count', 'likes', 'hint', 'champ', 'champBg']) show(i, false); show('setup', name === 'setup'); show('lobby', name === 'lobby'); if (name) $(name).scrollTop = 0;
     }
     function toLobby() { screen('lobby'); roster = []; joined = 0; lobbyUI(); fill(); }
-    function quit() { screen('setup'); roster = []; lobbyUI(); }
+    function quit() { screen('setup'); sets.tips(); roster = []; lobbyUI(); }
     /** مكتبة الألعاب موجودة بس لما اللعبة تنفتح من الموقع نفسه */
     function library() { if (/\/games\/taq-taqiyah\//.test(location.pathname)) location.href = '../../games.html'; else { quit(); toast('مكتبة الألعاب تفتح من الموقع، وهذا ملف تجربة'); } }
     function soundUI() { $('snd').setAttribute('aria-pressed', A.muted); $('snd').textContent = A.muted ? 'الصوت مقفل' : 'الصوت شغّال'; }
@@ -178,7 +179,7 @@ export function boot() {
 
     const turnTo = (g, y, k) => { let d = y - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * k; };
     function tick(now) {
-        requestAnimationFrame(tick); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; advance(dt); if (!covered && phase !== 'setup' && phase !== 'lobby') S.render(dt, beat);   // شاشة كاملة فوق المشهد: ما ينرسم وراها
+        requestAnimationFrame(tick); if (document.hidden) { last = now; return; } if (S.fps && now - last < 31) return; const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; advance(dt); if (!covered && phase !== 'setup' && phase !== 'lobby') { S.gfx.hold = !!(line || race); S.gfx.frame(raw); S.render(dt, beat); }   // شاشة كاملة فوق المشهد: ما ينرسم وراها
     }
     function advance(dt) {
         beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1); const sb = A.songBeat(); if (sb != null) beat = (sb - 1) / 2;   // تصفيق الجالسين على تصفيق الأهزوجة
@@ -209,8 +210,8 @@ export function boot() {
     let drag = null; $('stage').addEventListener('pointerdown', (e) => { if (!racing()) drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; drag.m += Math.abs(d); drag.x = e.clientX; if (drag.m > 8) S.turn(-d * .006); });
     addEventListener('pointerup', (e) => { if (drag && drag.m < 8 && canPick) { const id = S.pick(e.clientX, e.clientY, seated().map(p => p.id)); if (id) choose(id); } drag = null; }); addEventListener('pointercancel', () => { drag = null; });
     for (const id of ['setup', 'lobby', 'champBg']) $(id).prepend(fx()); wideZoom(); addEventListener('resize', () => { wideZoom(); fitWin(); $('roster').style.setProperty('--n', perRow()); });
-    const sets = settingsGrid($('grid'), CFG);
-    $('toLobby').onclick = () => { if (!String(sets.values.keyword).trim()) return toast('اكتب كلمة الدخول'); CFG = saveCfg(sets.values); A.mute(!CFG.sound); soundUI(); toLobby(); };
+    const sets = settingsGrid($('grid'), CFG, { quality: (v) => gfxHint(v, S.gfx) });
+    $('toLobby').onclick = () => { if (!String(sets.values.keyword).trim()) return toast('اكتب كلمة الدخول'); CFG = saveCfg(sets.values); A.mute(!CFG.sound); soundUI(); if (CFG.quality !== S.gfx.choice) S.gfx.set(CFG.quality); toLobby(); };
     $('exitBtn').onclick = () => askExit('بترجع لمكتبة الألعاب وما راح تنحفظ الإعدادات', library); $('goLive').onclick = (e) => { e.preventDefault(); toast('ربط البث يجي بعد اعتماد اللعبة'); };
     $('lobExit').onclick = () => askExit('بترجع للإعدادات واللاعبين اللي باللوبي يطلعون', quit); $('roster').onclick = (e) => { const b = e.target.closest('[data-kick]'); if (b) { roster = roster.filter(p => p.id !== b.dataset.kick); lobbyUI(); } };
     $('start').onclick = start; $('againBtn').onclick = start; $('newBtn').onclick = toLobby; $('winExit').onclick = library; $('back').onclick = () => askExit('بتنتهي المباراة وترجع للإعدادات', quit);

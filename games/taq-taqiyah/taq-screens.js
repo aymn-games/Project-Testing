@@ -6,11 +6,12 @@ const FIELDS = [
     { key: 'keyword', type: 'text', section: 1, label: 'كلمة الدخول', default: 'طاقية', desc: 'المشاهد يكتبها بالشات عشان يدخل ويجلس بالدائرة.' },
     { key: 'maxPlayers', type: 'number', section: 1, label: 'الحد الأقصى للاعبين', min: 5, max: 24, default: 24, desc: 'الدائرة تكبر وتصغر على عددهم.' },
     { key: 'who', type: 'choice', section: 1, label: 'من يمكنه الانضمام؟', default: 'all', options: [['all', 'الجميع'], ['followers', 'المتابعون فقط']] },
+    { key: 'quality', type: 'choice', section: 2, label: 'جودة الرسومات', default: 'auto', options: [['auto', 'تلقائي'], ['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة'], ['min', 'ضعيفة جداً']], desc: ' ' },
     { key: 'sound', type: 'toggle', section: 2, label: 'الأصوات', default: true, desc: 'الأهزوجة والطبول وأصوات السباق.' },
     { key: 'bots', type: 'number', section: 3, label: 'عدد اللاعبين الآليين', min: 0, max: 23, default: 9, desc: 'يدخلون اللوبي لحالهم عشان تجرّب اللعبة.' },
     { key: 'play', type: 'toggle', section: 3, label: 'ألعب معهم', default: true, desc: 'بدونها تتفرج بس.' }
 ];
-const SECTIONS = [{ n: 1, title: 'الدخول', full: true }, { n: 2, title: 'الصوت' }, { n: 3, title: 'تجربة اللعب' }], KEY = 'taq-taqiyah:settings';
+const SECTIONS = [{ n: 1, title: 'الدخول', full: true }, { n: 2, title: 'العرض والصوت' }, { n: 3, title: 'تجربة اللعب' }], KEY = 'taq-taqiyah:settings';
 
 function sanitize(v) {
     const out = {}; v = v || {};
@@ -52,7 +53,7 @@ export function askExit(sub, go) {
 }
 
 /** صفوف الإعدادات: العنوان يمين والتحكم يسار. values ينقرا من ui.values */
-export function settingsGrid(grid, start) {
+export function settingsGrid(grid, start, hints = {}) {
     const ui = { values: { ...start } }, field = (k) => FIELDS.find(f => f.key === k);
     const control = (f) => {
         const v = ui.values[f.key], L = ` aria-label="${esc(f.label)}"`;
@@ -62,11 +63,14 @@ export function settingsGrid(grid, start) {
         return `<div class="agps-seg" role="group"${L}>${f.options.map((o, i) => `<button type="button" data-o="${f.key}" data-i="${i}" aria-pressed="${v === o[0]}" class="agps-seg-btn${v === o[0] ? ' on' : ''}">${esc(o[1])}</button>`).join('')}</div>`;
     };
     grid.innerHTML = SECTIONS.map((s, i) => `<section class="agps-card" style="grid-column:${s.full ? '1 / -1' : 'auto'};animation-delay:${i * .07}s"><div class="agps-card-head"><span class="agps-card-ico" data-t="${s.title}" aria-hidden="true"></span><span class="agps-card-title">${s.title}</span></div><div>${FIELDS.filter(f => f.section === s.n).map(f => `<div class="agps-row" data-row="${f.key}"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">${esc(f.label)}</span>${f.desc ? `<span class="agps-hint">${esc(f.desc)}</span>` : ''}</div></div>${control(f)}</div>`).join('')}</div></section>`).join('');
+    const tip = (k) => { if (hints[k]) grid.querySelector(`[data-row="${k}"] .agps-hint`).textContent = hints[k](ui.values[k]); };
+    ui.tips = () => Object.keys(hints).forEach(tip); ui.tips();
     const set = (k, v) => {
         ui.values[k] = v; const row = grid.querySelector(`[data-row="${k}"]`), f = field(k);
         if (f.type === 'number') row.querySelector('.agps-num').value = v;
         else if (f.type === 'toggle') { const b = row.querySelector('.agps-switch'); b.classList.toggle('on', v); b.setAttribute('aria-checked', v); }
         else row.querySelectorAll('[data-i]').forEach((b, i) => { const on = f.options[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        tip(k);
     };
     grid.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
