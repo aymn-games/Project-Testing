@@ -1,7 +1,7 @@
 // «نطحة» — الأصوات: تسجيلات حقيقية من مكتبة Mixkit المجانية (رخصة Mixkit Sound Effects Free License) — sounds/*.mp3
 // مقصوصة وموزونة المستوى. الجو (قطيع بالسوق) حلقة خفيفة ورا المباراة.
 // music.mp3: عزف عود بمقام حجاز، تأليف أصلي مولّد بالكود (مو تسجيل لأحد)، فما عليه حقوق بالبث. حلقة بصوت منخفض جداً (MUSIC).
-const MUSIC = .03;
+const MUSIC = .03, PICK = .7;   // مستوى الموسيقى، ومستوى أصوات القرعة (تنقّل النور والاختيار)
 const K = 'sheep-duel:volume', FILES = ['bleat1', 'bleat2', 'bleat3', 'snort', 'gallop', 'walk', 'fall', 'drum', 'tap', 'pop', 'bell', 'swoosh', 'gain', 'lose', 'cheer', 'crowd', 'fanfare', 'impact', 'blow', 'market', 'music'];
 let vol = .4, last = .4, ac = null, master = null, enabled = true, amb = null, mus = null, held = false;
 try { const x = parseFloat(localStorage.getItem(K)); if (isFinite(x)) vol = Math.max(0, Math.min(1, x)); } catch (e) { } if (vol > 0) last = vol;
@@ -31,8 +31,8 @@ export const SFX = {
     bleat: (pan = 0, deep = false) => hit(deep ? 'bleat2' : Math.random() < .6 ? 'bleat1' : 'bleat3', { v: .75, rate: near(), pan }),
     walk: () => hit('walk', { v: .5 }),
     snort: pan => hit('snort', { v: .9, rate: near(), pan }),
-    hop: (k = 0) => hit('tap', { v: .55 + k * .3, rate: .9 + k * .5 }),
-    pick: () => { hit('drum', { v: .8 }); hit('bell', { v: .55, at: .04 }); },
+    hop: (k = 0) => hit('tap', { v: (.55 + k * .3) * PICK, rate: .9 + k * .5 }),
+    pick: () => { hit('drum', { v: .8 * PICK }); hit('bell', { v: .55 * PICK, at: .04 }); },
     ok: () => hit('pop', { v: .8 }),
     tick: () => hit('pop', { v: .5, rate: 1.3 }),
     tabl: (v = .7) => hit('drum', { v, rate: near() }),
