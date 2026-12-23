@@ -43,6 +43,21 @@
     function playOnce(id, onend) { stop(); playRef.tk = null; return load(id).then(function (b) { start(b, 0, { onend: onend }); }); }
     function stopAll() { playRef.tk = null; stop(); }
 
+    /**
+     * تصفيق الجمهور: يتلاشى لين يوقف بعد sec ثانية. ما يمر على المحلّل (level/bars)، فما يحرّك فم اللاعب.
+     * Web Audio مو <audio>: الآيباد يمنع <audio> بدون ضغطة، وما يسمح بتغيير علوّه
+     */
+    var clapB = null, clapS = null;
+    function clap(v, sec) {
+        clapB = clapB || fetch('fx/applause.mp3').then(function (r) { if (!r.ok) throw new Error('clap ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, no) { ac().decodeAudioData(a, ok, no); }); });
+        return clapB.then(function (b) {
+            if (!(v > 0)) return; var c = ac(), t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), n = Math.min(sec || 9, b.duration - 0.5);
+            if (clapS) try { clapS.stop(); } catch (e) { }
+            s.buffer = b; g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + Math.max(0, n - 1.2)); g.gain.linearRampToValueAtTime(0, t + n);
+            s.connect(g); g.connect(c.destination); s.start(t, 0.5, n); clapS = s;   // أول نص ثانية بالملف شبه ساكتة
+        }).catch(function () { clapB = null; });
+    }
+
     // ---- PCM
     function toBuffer(f32) {
         var pk = 0, e = 0, i; for (i = 0; i < f32.length; i++) { pk = Math.max(pk, Math.abs(f32[i])); e += f32[i] * f32[i]; }
@@ -111,6 +126,6 @@
     function level() { if (!an) return 0; td = td || new Uint8Array(an.fftSize); an.getByteTimeDomainData(td); var e = 0; for (var i = 0; i < td.length; i++) { var v = (td[i] - 128) / 128; e += v * v; } return Math.min(1, Math.sqrt(e / td.length) * 4.2 / (vol || 1)); }
     function bars(n) { var o = []; if (!an) return o; fd = fd || new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd); for (var i = 0; i < n; i++) { var a = Math.floor(2 + Math.pow(i / n, 1.7) * 150), b = Math.max(a + 1, Math.floor(2 + Math.pow((i + 1) / n, 1.7) * 150)), t = 0; for (var j = a; j < b; j++) t = Math.max(t, fd[j]); o.push(Math.max(0.04, t / 255)); } return o; }
 
-    window.SMAudio = { SR: SR, unlock: unlock, ready: ready, load: load, playRef: playRef, playOnce: playOnce, playPcm: playPcm, stop: stopAll, fromB64: fromB64, toChunks: toChunks, record: record, askMic: askMic, level: level, bars: bars,
+    window.SMAudio = { SR: SR, unlock: unlock, ready: ready, load: load, playRef: playRef, playOnce: playOnce, playPcm: playPcm, stop: stopAll, fromB64: fromB64, toChunks: toChunks, record: record, askMic: askMic, level: level, bars: bars, clap: clap,
         volume: function (v) { vol = v; if (out) out.gain.value = v; } };
 })();

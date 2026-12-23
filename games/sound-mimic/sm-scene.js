@@ -346,7 +346,7 @@ export function createStage(container, getFrame, opts) {
 
     function animate(dt, rt, F) {
         T0 += dt; const G = F.G, st = G && G.stage, k = st ? st.k : 'lobby', lvl = clamp01(F.level || 0);
-        // الستارة: مقفلة مع بداية كل جولة وتنفتح
+        // الستارة: مقفلة مع بداية كل جولة وتنفتح والجمهور يتحمّس
         const open = k === 'count' ? (F.now - st.at > 1500 ? 1 : 0) : 1; openK += (open - openK) * (1 - Math.exp(-rt * (open ? 2.2 : 5)));
         front.forEach(d => { d.scale.x = 1.02 - 0.86 * openK; d.scale.z = 1 + openK * 0.8; d.visible = true; });
         actors.forEach(a => {
@@ -381,7 +381,7 @@ export function createStage(container, getFrame, opts) {
         mic.userData.led.material.color.set(k === 'turn' && F.now > st.playAt && F.now < st.revealAt ? '#4ade80' : '#ff3b3b');
         const ph = Math.floor(T0 * (k === 'final' || (k === 'turn' && F.now > st.revealAt) ? 8 : 2.2));
         if (ph !== bm.userData.ph) { bm.userData.ph = ph; for (let i = 0; i < bulbs.length; i++) bm.setColorAt(i, col.set((i + ph) % 3 ? '#ffd27a' : '#fffbe8').multiplyScalar((i + ph) % 3 ? 0.85 : 1.15)); bm.instanceColor.needsUpdate = true; }
-        const hype = k === 'final' || (k === 'turn' && F.now > st.revealAt && st.res.score >= 60) ? 1 : 0.12;
+        const hype = k === 'final' || (k === 'turn' && F.now > st.revealAt && st.res.score >= 60) ? 1 : k === 'count' ? 0.7 : 0.12;
         seats.forEach((s, i) => { const y = s.y + Math.abs(Math.sin(T0 * (2 + hype * 4) + s.p)) * 0.22 * hype; heads.setMatrixAt(i, mt.makeTranslation(s.x, y + 0.98, s.z)); bodies.setMatrixAt(i, mt.makeTranslation(s.x, y, s.z)); }); heads.instanceMatrix.needsUpdate = bodies.instanceMatrix.needsUpdate = true;
         if (confT > 0) {
             confT -= dt; cp.forEach((c, i) => { c.vy -= 9 * dt; c.vy = Math.max(c.vy, -2.2); c.vx *= 1 - dt * 0.7; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.a += c.s * dt; conf.setMatrixAt(i, mt.makeRotationFromEuler(_e.set(c.a, c.a * 0.7, 0)).setPosition(c.x, c.y, c.z)); }); conf.instanceMatrix.needsUpdate = true; if (confT <= 0) conf.visible = false;

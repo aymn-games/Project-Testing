@@ -186,7 +186,7 @@
     addEventListener('resize', function () { if (S.room && !S.room.started) renderLobby(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (S.room && !S.room.started) renderLobby(); });
     $('roster').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.dataset.kick }); });
-    $('startBtn').onclick = function () { AU.unlock(); SFX.cue('start'); net.send({ t: 'start' }); };
+    $('startBtn').onclick = function () { AU.unlock(); AU.clap(0); SFX.cue('start'); net.send({ t: 'start' }); };
 
     // الصوت: كتم ومستوى (يتحفظ بالجهاز)
     function paintVol() { AU.volume(SFX.muted() ? 0 : Math.min(1, SFX.volume() * 1.25)); $('volFill').style.width = (SFX.muted() ? 0 : Math.round(SFX.volume() * 100)) + '%'; $('sndBtn').firstChild.textContent = SFX.muted() ? '🔇' : '🔊'; }
@@ -222,7 +222,9 @@
         if (key !== S.drawn) {
             S.drawn = key; var what = '<h2>' + esc(s.emoji + ' ' + (s.text || s.name)) + '</h2>';
             if (k !== 'turn') AU.stop();
-            if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { }); }
+            if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { });
+                // الجمهور يصفّق مع فتح الستارة: قوي ببداية المباراة وأخف ببداية كل جولة، ويهدأ قبل ما يشتغل الصوت
+                var left = (st.ends - NET.now()) / 1000; if (left > 1.2) applause(G.round === 1 ? 1 : 0.5, left); }
             else if (k === 'listen') { box.innerHTML = '<div class="low glass">' + what + wave(s) + '<p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' ' + esc(s.name) : '') + '</p></div>'; AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
             else if (k === 'record') { SFX.cue('go'); box.innerHTML = '<div class="act"><div class="low glass">' + what + '<p>🎙️ كل اللاعبين يسجّلون تقليدهم من جوالاتهم الحين</p><div class="chips2" id="prog"></div></div>' + btn('إنهاء التسجيل', true) + '</div>'; }
             else if (k === 'collect') { SFX.cue('timeup'); box.innerHTML = '<div class="low glass"><h2>🎭 يلا للمسرح!</h2><p>نجمع التسجيلات…</p></div>'; }
@@ -248,8 +250,7 @@
         if (st.k !== 'turn' || S.playing === G.mid + st.seq || !S.takes[key]) return;
         S.playing = G.mid + st.seq; AU.playPcm(S.takes[key], (st.playAt - NET.now()) / 1000, { stage: true });
     }
-    var clap = null;
-    function applause() { try { clap = clap || new Audio('fx/applause.mp3'); clap.volume = SFX.muted() ? 0 : Math.min(1, SFX.volume() * 0.8); clap.currentTime = 0; clap.play().catch(function () { }); } catch (e) { } }
+    function applause(k, sec) { AU.clap(SFX.muted() ? 0 : Math.min(1, SFX.volume() * 0.8) * (k || 1), sec); }
     // موجة الصوت: وقت السماع تمشي مع الصوت الأصلي، ووقت الدور تتحرك مع صوت اللاعب
     function wave(s) { return '<div class="wv" id="wv" aria-hidden="true">' + s.env.map(function (v) { return '<i style="--h:' + Math.max(8, v) + '%"></i>'; }).join('') + '</div>'; }
     function tickWave(G) {
