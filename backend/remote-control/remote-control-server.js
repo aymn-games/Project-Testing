@@ -199,7 +199,8 @@ function handleMessage(conn, msg) {
     if (!service().canControl(conn.user, conn.streamerId)) { send(conn, { t: 'err', err: 'revoked' }); drop(conn); return; }
     var id = typeof msg.id === 'number' || typeof msg.id === 'string' ? msg.id : null;
     if (t === 'cmd') {
-        var cmd = cleanStr(msg.cmd, 40).trim();
+        // اسم الأمر = عنوان الإعداد كامل («🔀 تغيير أرقام اللاعبين كل جولة بشكل عشوائي») — 40 حرف كان يقصّه فيطلع «أمر غير معروف»
+        var cmd = cleanStr(msg.cmd, 120).trim();
         if (!cmd) return;
         forward(conn, { t: 'cmd', c: conn.id, id: id, from: conn.username, cmd: cmd, arg: cleanStr(msg.arg, 200) });
     } else {

@@ -113,9 +113,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     //  min  — بسيط جداً: بدون فيديو أبداً — توهّج بلون الدخولية ولمعات خفيفة مرسومة بالكود.
     // البداية: من مواصفات الجهاز (detectTier). وهي شغّالة: تقيس السلاسة، ولو الجهاز يعلّق
     // تنزل مستوى بنفس اللحظة (degrade)، والدخوليات الجاية بنفس الجلسة تبدأ من المستوى الأخف.
+    // التنزيل التلقائي يوقف عند lite: min بدون فيديو فتطلع الدخولية بدون ألوانها، وكان الآيباد
+    // ينزل له من تعليقة تحميل الفيديو بأول ثانية. min بس لجهاز ضعيف فعلاً (detectTier) أو بالرابط.
     // للتجربة: ?entrance-quality=full|lite|min بالرابط يثبّت المستوى.
     var TIERS = ['full', 'lite', 'min'];
-    var TIER_KEY = 'agp-entrance-tier';
+    var TIER_KEY = 'agp-entrance-tier2';   // اسم جديد: يتجاهل min المحفوظ من النسخة القديمة
     var NOTES_COUNT = { full: 700, lite: 280, min: 120 };
     var SLOW_FRAME_MS = 34;   // متوسط أبطأ من ~30 إطار بالثانية = يعلّق
     var CHECKS = [[.15, .9], [1.0, 1.8]];   // نوافذ القياس (بالثواني من بداية الدخولية)
@@ -421,7 +423,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
     function degrade(o) {
         var next = TIERS[TIERS.indexOf(o.tier) + 1];
-        if (!next) return;
+        if (!next || next === 'min') return;   // أخف شي تلقائياً lite (فيه فيديو ملوّن)
         applyTier(o, next);
         rememberTier(next);
         AGP.log('AGP Entrance: slow device — switched to ' + next);

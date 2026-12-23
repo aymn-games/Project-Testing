@@ -1053,6 +1053,10 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «ذئاب الجحيم».
     { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
+    // إطار متحرك (WebP) — منح محدود، ضمن باكج «كوين هارت».
+    { image_filename: 'frame-andromeda.webp', display_name_ar: 'كوين هارت (منح محدود)' },
+    // إطار ثابت — منح محدود، ضمن باكج «سيلفر».
+    { image_filename: 'frame-silver.png', display_name_ar: 'سيلفر (منح محدود)' },
     // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
     { image_filename: 'frame-hathat1.png', display_name_ar: 'حتحت1 (منح محدود)' }
 ].forEach(function (frame) {
@@ -1084,6 +1088,10 @@ migrateSingleCardTable('user_win_cards');
     { name: 'سبايدر (منح محدود)', frameImage: 'frame-spider-hero.png', cardKey: 'spider' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (بصوت) + بطاقة فوز (بتوهج ورا الرؤوس).
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
+    // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
+    { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
+    // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
+    { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
     { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
 ].forEach(function (bundle) {
