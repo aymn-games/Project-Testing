@@ -735,8 +735,8 @@ function getMyGrants() {
 function getDirectStore() {
     return request('/api/store/direct', { method: 'GET' });
 }
-function directCheckout(sku) {
-    return request('/api/store/direct/checkout', { method: 'POST', body: { sku: sku } });
+function directCheckout(skus) {
+    return request('/api/store/direct/checkout', { method: 'POST', body: { items: skus } });
 }
 function getStoreOrder(orderId) {
     return request('/api/store/order?id=' + encodeURIComponent(orderId), { method: 'GET' });

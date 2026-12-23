@@ -83,10 +83,14 @@
       var sku = 'plan:' + b.dataset.plan;
       if (!DP.has(sku)) return;
       var n = document.createElement('button');
-      n.type = 'button'; n.className = b.className; n.dataset.direct = sku; n.innerHTML = b.innerHTML;
-      var soon = n.querySelector('.soon'); if (soon) soon.remove();
+      n.type = 'button'; n.className = b.className; n.dataset.direct = sku;
+      n.textContent = 'شراء مباشر';
       b.replaceWith(n);
+      var add = document.createElement('button');
+      add.type = 'button'; add.className = 'btn btn-ghost pl-add'; add.dataset.cart = sku;
+      n.after(add);
     });
+    DP.sync();
     var note = $('#pz-salla');
     if (note) note.hidden = true;
   });
@@ -95,7 +99,7 @@
   if (plans) plans.addEventListener('click', function (e) {
     var b = e.target.closest('.pl-btn');
     if (!b) return;
-    if (b.tagName === 'A' || b.dataset.direct) return; // رابط سلة، أو الشراء المباشر
+    if (b.tagName === 'A' || b.dataset.direct || b.dataset.cart) return; // رابط سلة، أو الشراء المباشر
     if (Date.now() < START_AT) { toast('الاشتراكات تبدأ 1 ديسمبر وحاليا كل الألعاب مفتوحة'); return; }
     if (!signedIn()) { if (window.AGPSite) window.AGPSite.openAuth(); else location.href = 'login.html?next=pricing.html'; return; }
     location.href = profileUrl('#subscription');

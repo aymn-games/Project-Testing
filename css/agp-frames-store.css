@@ -220,3 +220,12 @@
 .fs-g-head h2{font:800 clamp(1.4rem,1.1rem + 1vw,2rem)/1.2 var(--f-display)}
 .fs-g-all{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;cursor:pointer;font:600 .9rem var(--f-ui,var(--f-display));color:var(--text-2);background:rgba(255,255,255,.03);border:1px solid var(--line-2)}
 .fs-g-all:hover{color:var(--text)}
+
+/* الشراء المباشر: السعر فوق وزرين تحته */
+.fs-card[data-nosheet]{cursor:default}
+.fs-foot-d{flex-direction:column;align-items:stretch}
+.fs-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fs-acts .btn{--h:46px;min-width:0;padding:0 8px;font-size:.92rem;border-radius:12px}
+.fs-add{color:#fff;border:1px solid rgba(255,255,255,.2)}
+.fs-add.on{border-color:#7fd1ae;color:#7fd1ae}
+.fs-add:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}

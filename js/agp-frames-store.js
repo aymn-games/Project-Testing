@@ -3,9 +3,9 @@
  * الدخوليات)، ونافذة تفاصيل لكل منتج، وتجربة الدخولية الحقيقية (js/agp-entrance.js
  * — نفس اللي يطلع باللوبي) باللون اللي يختاره الزائر.
  *
- * الشراء المباشر (js/agp-direct-pay.js): لو مفعّل للزائر، «اشتري الآن» يفتح صفحة
- * الدفع والمنتج ينضاف لحسابه بدون كود، والسعر من الخادم (backend/store/direct-products.js).
- * لو مو مفعّل: الزر يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
+ * الشراء المباشر (js/agp-direct-pay.js): لو مفعّل للزائر، كل بطاقة فيها «شراء مباشر»
+ * و«أضف للسلة» بدون وصف ولا نافذة تفاصيل، والمنتج ينضاف لحسابه بدون كود. السعر من
+ * الخادم (backend/store/direct-products.js). لو مو مفعّل: نافذة التفاصيل وزرها يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
  * الدفع يوصل كود استرداد AGP-XXXX-XXXX. منتج بدون رابط (url فاضي) يطلع «قريبًا».
  * السعر الفعلي يتحدد بسلة: لما ينتهي العرض (saleEnd) يختفي العدّاد والخصم ويرجع
  * السعر المعروض للسعر الأصلي، فلازم سعر سلة يرجع بنفس الوقت.
@@ -300,35 +300,42 @@
   // الشراء المباشر مفعّل لهذا المنتج؟ المفتاح نفسه بـ backend/store/direct-products.js.
   function skuOf(p) { return (p.tier ? 'pid:' : p.gallery ? 'bundle:' : 'entrance:') + p.key; }
   function direct(p) { return Boolean(window.AGPDirectPay && window.AGPDirectPay.has(skuOf(p))); }
+  var checking = Boolean(window.AGPDirectPay);   // لين نعرف الشراء المباشر مفعّل أو لا: السعر بس بدون أزرار
+
+  // أسفل البطاقة. الشراء المباشر: السعر وزرين (بدون وصف ولا نافذة تفاصيل). غيره: زر «التفاصيل» وسلة.
+  function footHtml(type, p) {
+    var price = '<div class="fs-prices">' + priceHtml(p) + '</div>';
+    if (direct(p)) return '<div class="fs-foot fs-foot-d">' + price + '<div class="fs-acts">' +
+      '<button type="button" class="btn fs-buy" data-direct="' + skuOf(p) + '" aria-label="شراء مباشر: ' + esc(p.name) + '">شراء مباشر</button>' +
+      '<button type="button" class="btn btn-ghost fs-add" data-cart="' + skuOf(p) + '">أضف للسلة</button></div></div>';
+    return '<div class="fs-foot">' + price + (checking ? '' : '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="' + type + ':' + p.key + '">التفاصيل</button>') + '</div>';
+  }
+  function descHtml(p) { return direct(p) ? '' : '<p class="fs-desc">' + esc(p.short) + '</p>'; }
 
   function buyBtn(p, big) {
-    if (direct(p)) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" data-direct="' + skuOf(p) + '">اشتري الآن</button>';
     var url = payUrl(p);
     if (!url) return '<button type="button" class="btn fs-buy' + (big ? ' btn-lg' : '') + '" disabled>قريبًا بالمتجر</button>';
     return '<a class="btn fs-buy' + (big ? ' btn-lg' : '') + '" href="' + esc(url) + '" rel="noopener">اشتري الآن</a>';
   }
 
   function pidCard(p, i) {
-    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="pid" data-key="' + p.key + '">' +
+    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="pid" data-key="' + p.key + '"' + (direct(p) ? ' data-nosheet' : '') + '>' +
       '<div class="fs-media fs-media-pid"><img src="assets/store/premium-id-' + p.tier + '.webp" alt="" loading="lazy" decoding="async">' +
         '<span class="fs-type">آيدي مميز</span></div>' +
       '<div class="fs-body">' +
         '<h3 class="fs-title">' + esc(p.name) + '</h3>' +
-        '<p class="fs-desc">' + esc(p.short) + '</p>' +
+        descHtml(p) +
         '<div class="fs-chips"><span class="fs-chip">من <b>' + esc(p.range[0]) + '</b> إلى <b>' + esc(p.range[1]) + '</b></span><span class="fs-chip">' + esc(p.title) + '</span></div>' +
       '</div>' +
-      '<div class="fs-foot">' +
-        '<div class="fs-prices">' + priceHtml(p) + '</div>' +
-        '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="pid:' + p.key + '">التفاصيل</button>' +
-      '</div>' +
+      footHtml('pid', p) +
     '</article>';
   }
 
   function card(x, i) {
     if (x.type === 'pid') return pidCard(x.p, i);
     var p = x.p, ent = x.type === 'entrance';
-    var chips = ent ? '' : '<span class="fs-chip">' + IC.gift + p.items.length + ' قطع بكود واحد</span>';
-    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="' + x.type + '" data-key="' + p.key + '">' +
+    var chips = ent ? '' : direct(p) ? p.items.map(function (it) { return '<span class="fs-chip">' + esc(it[0]) + '</span>'; }).join('') : '<span class="fs-chip">' + IC.gift + p.items.length + ' قطع بكود واحد</span>';
+    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="' + x.type + '" data-key="' + p.key + '"' + (direct(p) ? ' data-nosheet' : '') + '>' +
       '<div class="fs-media' + (ent ? '' : ' fs-media-sq') + '">' +
         '<img src="' + (ent ? 'assets/entrances/' + p.key + '/poster.webp' : esc(p.img)) + '" alt="" loading="lazy" decoding="async">' +
         '<span class="fs-type">' + (ent ? 'دخولية' : 'باكج') + '</span>' +
@@ -339,13 +346,10 @@
       '</div>' +
       '<div class="fs-body">' +
         '<h3 class="fs-title">' + esc(p.name) + (ent && p.sound ? '<span class="fs-t-snd" title="فيها صوت ' + esc(p.sound) + '">' + IC.sound + 'بصوت</span>' : '') + '</h3>' +
-        '<p class="fs-desc">' + esc(p.short) + '</p>' +
+        descHtml(p) +
         (ent ? swatches(p, true) : '<div class="fs-chips">' + chips + '</div>') +
       '</div>' +
-      '<div class="fs-foot">' +
-        '<div class="fs-prices">' + priceHtml(p) + '</div>' +
-        '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="' + x.type + ':' + p.key + '">التفاصيل</button>' +
-      '</div>' +
+      footHtml(x.type, p) +
     '</article>';
   }
 
@@ -390,7 +394,7 @@
     }).join('');
   }
 
-  function render() { renderSecs(); renderTabs(); renderGrid(); }
+  function render() { renderSecs(); renderTabs(); renderGrid(); if (window.AGPDirectPay) window.AGPDirectPay.sync(); }
 
   function renderPay() {
     $('#fs-pay-list').innerHTML = PAY.map(function (m) {
@@ -405,10 +409,6 @@
     'سجّل دخولك في الموقع أو أنشئ حساب جديد',
     'افتح <a href="redeem.html">استرداد كود</a> والصق الكود (أو من ملفك ← أكوادي)'
   ];
-
-  var DIRECT_STEPS = ['اضغط «اشتري الآن» وأنت مسجّل دخولك', 'كمّل الدفع بالتبويب اللي ينفتح', 'أول ما يتأكد الدفع ينضاف لحسابك على طول، بدون كود'];
-  function stepsHtml(p) { return (direct(p) ? DIRECT_STEPS : STEPS).map(function (s) { return '<li>' + s + '</li>'; }).join(''); }
-  function codeNote(p) { return direct(p) ? '' : 'الكود يُستخدم مرة وحدة. '; }
 
   function entranceSheet(e) {
     return '<div class="fs-sh-media"><img src="assets/entrances/' + e.key + '/poster.webp" alt="">' +
@@ -431,10 +431,10 @@
           '<li>يطلع فيها إطارك المفعّل كامل واسمك، وتحته نص دخولك.</li>' +
           '<li>تخف لحالها على أجهزة الستريمرز الضعيفة، فما تثقّل البث.</li></ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
-        '<ol class="fs-steps">' + stepsHtml(e) +
+        '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
           '<li>تنضاف الدخولية لحسابك وتتفعّل لو ما عندك دخولية ثانية</li>' +
           '<li>من <a href="profile.html#entrance">ملفك ← المقتنيات ← الدخولية</a>: اختر الدخولية، عدّل لونها ونصها' + (e.sound ? ' وصوتها' : '') + '، وشغّلها أو أوقفها</li></ol>' +
-        '<p class="fs-note">' + codeNote(e) + 'عشان تطلع الدخولية في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
+        '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع الدخولية في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
       '</div>';
   }
 
@@ -456,8 +456,8 @@
             (t ? '<button type="button" class="fs-try-btn" data-btry="' + b.key + ':' + it[2] + '">' + IC.play + 'جرّب</button>' : '') + '</li>';
         }).join('') + '</ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
-        '<ol class="fs-steps">' + stepsHtml(b) + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
-        '<p class="fs-note">' + codeNote(b) + 'عشان تطلع القطع في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
+        '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
+        '<p class="fs-note">الكود يُستخدم مرة وحدة. عشان تطلع القطع في البث لازم حسابك يكون مربوط بتيك توك.</p>' +
       '</div>';
   }
 
@@ -475,10 +475,9 @@
           '<li>ما يتغيّر شي من حسابك: نقاطك ومقتنياتك وألقاب التوب تبقى زي ما هي.</li></ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
         '<ol class="fs-steps">' +
-          (direct(d) ? '<li>' + DIRECT_STEPS[0] + '</li><li>' + DIRECT_STEPS[1] + '</li><li>أول ما يتأكد الدفع يطلع لك زر «اختر رقمك»، وكود الآيدي محفوظ بحسابك بصفحة <a href="redeem.html">استرداد كود</a></li>'
-            : '<li>بعد الدفع يوصلك كود الآيدي <b dir="ltr">PID-XXXX-XXXX</b></li>' +
-              '<li>سجّل دخولك في الموقع أو أنشئ حساب جديد</li>' +
-              '<li>افتح <a href="redeem.html">استرداد كود</a> والصق الكود</li>') +
+          '<li>بعد الدفع يوصلك كود الآيدي <b dir="ltr">PID-XXXX-XXXX</b></li>' +
+          '<li>سجّل دخولك في الموقع أو أنشئ حساب جديد</li>' +
+          '<li>افتح <a href="redeem.html">استرداد كود</a> والصق الكود</li>' +
           '<li>اكتب الرقم اللي تبيه واضغط «ابحث عن التوفر». لو مأخوذ يقترح عليك أرقام قريبة</li>' +
           '<li>اضغط «خذ الآيدي» وأكّد، ويصير آيديك على طول</li></ol>' +
         '<p class="fs-note">الكود لفئة ' + esc(d.digits) + ' بس، ويُستخدم مرة وحدة. أخذ الآيدي نهائي، فتأكد من الرقم قبل ما تأكّد.</p>' +
@@ -565,7 +564,7 @@
         return;
       }
       // الضغط على البطاقة نفسها (مو على زر أو لون) يفتح التفاصيل
-      if (t.classList.contains('fs-card') && !ev.target.closest('a,button,label,input')) openSheet(t.getAttribute('data-type'), t.getAttribute('data-key'));
+      if (t.classList.contains('fs-card') && !checking && !t.hasAttribute('data-nosheet') && !ev.target.closest('a,button,label,input')) openSheet(t.getAttribute('data-type'), t.getAttribute('data-key'));
     });
     document.addEventListener('input', function (ev) {
       var i = ev.target;
@@ -590,10 +589,9 @@
     render();
     bind();
     if (window.AGPDirectPay) window.AGPDirectPay.ready.then(function (on) {
-      if (!on) return;
-      BUNDLES.concat(ENTRANCES, PIDS).forEach(function (p) { if (direct(p)) { p.price = window.AGPDirectPay.price(skuOf(p)); p.oldPrice = null; } });
+      checking = false;
+      if (on) BUNDLES.concat(ENTRANCES, PIDS).forEach(function (p) { if (direct(p)) { p.price = window.AGPDirectPay.price(skuOf(p)); p.oldPrice = null; } });
       render();
-      if (open) openSheet(open.type, open.key);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

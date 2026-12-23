@@ -58,7 +58,7 @@ var routes = [
     send(res, storeService.getDirectStore(user));
   } },
   { method: 'POST', path: '/api/store/direct/checkout', requireAuth: true, handler: function (req, res, body, user) {
-    return send(res, storeService.directCheckout(user, String(body.sku || '')));
+    return send(res, storeService.directCheckout(user, body.items));
   } },
   // صفحة المتجر بعد الرجوع من بوابة الدفع: تتحقق من حالة الطلب (والسيرفر يسأل بيلينك مباشرة)
   { method: 'GET', path: '/api/store/order', requireAuth: true, handler: function (req, res, body, user) {

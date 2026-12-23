@@ -563,19 +563,30 @@ function ownsDirect(userId, p) {
     });
 }
 
-/** ينشئ طلب منتج واحد ورابط دفعه. السعر من direct-products.js، مو من المتصفح. */
-function directCheckout(user, sku) {
-    var p = Object.prototype.hasOwnProperty.call(DIRECT, String(sku)) ? DIRECT[sku] : null;
-    if (!p) return Promise.resolve(fail('not_found'));
+/** ينشئ طلب (منتج أو أكثر) ورابط دفعه. الأسعار من direct-products.js، مو من المتصفح. */
+function directCheckout(user, skus) {
+    if (!Array.isArray(skus)) return Promise.resolve(fail('invalid_items'));
+    skus = skus.map(String).filter(function (s, i, a) { return a.indexOf(s) === i; });
+    if (!skus.length) return Promise.resolve(fail('empty_cart'));
     if (!directEnabled(user)) return Promise.resolve(fail('payments_not_configured'));
-    if (/^plan:/.test(sku) && !subscriptionService.canSubscribe(user.id)) return Promise.resolve(fail('not_streamer'));
-    if (ownsDirect(user.id, p)) return Promise.resolve(fail('already_owned'));
+    if (skus.filter(function (s) { return /^plan:/.test(s); }).length > 1) return Promise.resolve(fail('one_plan_only'));
 
-    var item = { sku: sku, productId: 'direct:' + sku, name: p.name, price: p.price, categoryName: 'شراء مباشر' };
-    if (/^pid:/.test(sku)) item.premiumId = true;
-    var orderId = insertOrder(user.id, { rows: [], items: [item], subtotal: p.price, discount: 0, total: p.price, coupon: null }, 'card', 'pending');
+    var items = [];
+    for (var i = 0; i < skus.length; i++) {
+        var sku = skus[i];
+        var p = Object.prototype.hasOwnProperty.call(DIRECT, sku) ? DIRECT[sku] : null;
+        if (!p) return Promise.resolve(fail('not_found'));
+        var error = /^plan:/.test(sku) && !subscriptionService.canSubscribe(user.id) ? 'not_streamer' : ownsDirect(user.id, p) ? 'already_owned' : null;
+        if (error) return Promise.resolve(Object.assign(fail(error), { sku: sku }));
+        var item = { sku: sku, productId: 'direct:' + sku, name: p.name, price: p.price, categoryName: 'شراء مباشر' };
+        if (/^pid:/.test(sku)) item.premiumId = true;
+        items.push(item);
+    }
+    var total = round2(items.reduce(function (a, x) { return a + x.price; }, 0));
+    var names = items.map(function (x) { return x.name; }).join('، ');
+    var orderId = insertOrder(user.id, { rows: [], items: items, subtotal: total, discount: 0, total: total, coupon: null }, 'card', 'pending');
     db.prepare("UPDATE store_orders SET payment_gateway = 'zero' WHERE id = ?").run(orderId);
-    return createZeroPaylink(user, orderId, { total: p.price }, p.name, null).then(function (redirectUrl) {
+    return createZeroPaylink(user, orderId, { total: total }, names, null).then(function (redirectUrl) {
         return { success: true, orderId: orderId, redirectUrl: redirectUrl };
     }, function (err) { return gatewayFailed(user, orderId, 'zero', err); });
 }
@@ -682,7 +693,9 @@ function getOrderStatus(user, orderId) {
     var viaZero = order.status === 'pending' && db.prepare('SELECT zero_paylink_id AS z FROM store_orders WHERE id = ?').get(id).z;
     if (viaZero && !allowZeroPoll(id)) return Promise.resolve({ success: true, order: order });
     return verifyOrder(id).then(function () {
-        return { success: true, order: getOrderForUser(user, id) };
+        // أكواد الآيدي المميز حقت الطلب: زر «اختر رقمك» يفتح الاختيار مباشرة بدون نسخ كود
+        var codes = db.prepare('SELECT code FROM premium_id_codes WHERE order_id = ? AND owner_user_id = ? AND redeemed_at IS NULL AND burned_at IS NULL').all(id, user.id);
+        return { success: true, order: getOrderForUser(user, id), premiumCodes: codes.map(function (c) { return c.code; }) };
     });
 }
 

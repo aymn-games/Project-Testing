@@ -128,7 +128,7 @@ test('بدون ZERO_MODE=production الدفع للأدمن فقط', async funct
 /* ---------- الشراء المباشر (direct-products.js) ---------- */
 
 var DIRECT = require('./direct-products');
-function buyDirect(sku) { return store.directCheckout(user, sku); }
+function buyDirect(sku) { return store.directCheckout(user, [].concat(sku)); }
 async function payDirect(sku) {
     var r = await buyDirect(sku);
     assert.equal(r.success, true, sku);
@@ -181,4 +181,22 @@ test('الشراء المباشر: منتج غلط، حساب مو ستريمر�
     assert.equal(store.getDirectStore({ id: uid, role: 'admin' }).enabled, true);
     assert.equal((await buyDirect('plan:month')).error, 'payments_not_configured');
     config.zeroMode = 'production';
+});
+
+test('السلة: عدة منتجات بدفعة وحدة، والمكرر ينحسب مرة', async function () {
+    db.prepare('DELETE FROM user_owned_entrances WHERE user_id = ?').run(uid);
+    var r = await buyDirect(['entrance:royal', 'pid:5', 'pid:5', 'plan:month']);
+    var l = links[linkOf(r)];
+    assert.equal(l.amount, 100.94);
+    l.paymentStatus = 'paid';
+    assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM user_owned_entrances WHERE user_id = ?').get(uid).c, 1);
+    var st = await store.getOrderStatus(user, r.orderId);
+    assert.equal(st.premiumCodes.length, 1);
+    assert.match(st.premiumCodes[0], /^PID-/);
+    var bad = await buyDirect(['pid:4', 'entrance:royal']);
+    assert.equal(bad.error, 'already_owned');
+    assert.equal(bad.sku, 'entrance:royal');
+    assert.equal((await buyDirect(['plan:month', 'plan:two'])).error, 'one_plan_only');
+    assert.equal((await buyDirect([])).error, 'empty_cart');
 });
