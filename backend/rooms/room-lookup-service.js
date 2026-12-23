@@ -7,6 +7,7 @@
  *   - «المافيا»: خادمها داخل هذا الباك اند (mafia/mafia-server.js).
  *   - «برا السالفة»: خادمها داخل هذا الباك اند (coverage/coverage-server.js).
  *   - «طابق اللون»: خادمها داخل هذا الباك اند (color-match/cm-server.js).
+ *   - «قلّدها»: خادمها داخل هذا الباك اند (sound-mimic/sm-server.js).
  *   - «كود نيمز»: رقم السباي ماستر لكل فريق (codenames/spy-codes-service.js).
  *   - «غرفة الجوالات» (اللعب بدون بث): phone-room/phone-room-service.js.
  *   - «بلياردو ٨»: خادم منفصل بمستودعه ونطاقه الخاص. نسأله عبر
@@ -30,6 +31,7 @@ var party = require('../party/party-server');
 var mafia = require('../mafia/mafia-server');
 var coverage = require('../coverage/coverage-server');
 var colorMatch = require('../color-match/cm-server');
+var soundMimic = require('../sound-mimic/sm-server');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
 var phoneRooms = require('../phone-room/phone-room-service');
 
@@ -80,6 +82,10 @@ function hasCoverageRoom(code) {
     return Promise.resolve(coverage.hasRoom(code));
 }
 
+function hasSoundMimicRoom(code) {
+    return Promise.resolve(soundMimic.hasRoom(code));
+}
+
 function hasColorMatchRoom(code) {
     return Promise.resolve(colorMatch.hasRoom(code));
 }
@@ -105,6 +111,7 @@ var CHECKS = [
     { game: 'mafia', check: hasMafiaRoom },
     { game: 'coverage', check: hasCoverageRoom },
     { game: 'colormatch', check: hasColorMatchRoom },
+    { game: 'mimic', check: hasSoundMimicRoom },
     { game: 'codenames', check: hasCodenamesSpyCode },
     { game: 'phone', check: hasPhoneRoom },
     { game: 'billiards', check: hasBilliardsRoom }

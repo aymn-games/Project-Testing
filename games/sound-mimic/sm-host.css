@@ -1,0 +1,204 @@
+
+/* «قلّدها» — شاشة البث. الهيدر واللوبي وشاشة الفوز بنفس تنسيق «طابق اللون» و«برا السالفة»،
+   والباقي طبقة خفيفة فوق المسرح (sm-scene.js). يتحمّل بعد color-match/cm-host.css */
+.view { position: fixed; top: 70px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: clamp(12px,2.4vh,28px) clamp(12px,2.5vw,32px); gap: clamp(12px,2vh,20px); overflow: hidden; }
+
+/* الشريط العلوي — نفس .topbar بـ«برا السالفة» */
+.topbar { position: fixed; top: 0; inset-inline: 0; z-index: 5; height: 70px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; background: rgba(10, 9, 15, .35); border-bottom: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; white-space: nowrap; }
+.brand-dot { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 0 18px rgba(139,92,246,.45); font-size: 17px; }
+.brand .code-chip { font-size: 13px; font-weight: 700; color: var(--c3); background: rgba(139,92,246,.12); border: 1px solid var(--c-bd); padding: 3px 10px; border-radius: 999px; direction: ltr; letter-spacing: 2px; }
+.topbar .logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 54px; pointer-events: none; }
+.topbar .logo img { height: 54px; max-width: 220px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(139,92,246,.45)); }
+.top-actions { display: flex; gap: 8px; }
+.tbtn { height: 44px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.2), rgba(124,92,240,.1)); color: var(--c3); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.25); transition: transform .15s, background .2s, border-color .2s; text-decoration: none; }
+.tbtn.exit { border-color: rgba(248,113,113,.28); background: rgba(255,255,255,.03); color: #fca5a5; }
+.vol { display: flex; align-items: center; gap: 8px; padding-inline-end: 10px; height: 44px; border-radius: 16px; border: 1px solid rgba(196,181,253,.22); background: linear-gradient(180deg, rgba(167,139,250,.16), rgba(124,92,240,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 6px 18px rgba(0,0,0,.25); }
+.vol .tbtn { border: 0; background: transparent; height: 42px; box-shadow: none; }
+.vol .vb { width: 32px; height: 32px; border-radius: 11px; border: 1px solid rgba(167,139,250,.4); background: rgba(139,92,246,.12); color: #fff; font-size: 17px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.vol .vbar { width: 64px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; direction: ltr; }
+.vol .vbar i { display: block; height: 100%; width: 70%; background: linear-gradient(90deg, #a78bfa, #f0abfc); border-radius: 6px; }
+@media (max-width: 720px) { .vol .vb, .vol .vbar { display: none; } .vol { padding-inline-end: 0; } }
+@media (max-width: 720px) { .tbtn .lbl, .topbar .logo { display: none; } .tbtn { padding: 0 12px; } }
+
+/* لوبي الدخول — نفس #lobby بـ«برا السالفة»: عنوان، وكرت فيه رقم الغرفة والباركود، وتحته بطاقات اللاعبين، وزر البداية */
+#lobby { position: fixed; top: 70px; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; color: #f4f2f8; }
+#lobby .lwrap { width: 100%; max-width: 1080px; height: 100%; box-sizing: border-box; padding: 0 clamp(12px,2.5vw,32px); display: flex; flex-direction: column; }
+#lobby .ltitle { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: clamp(6px,1.2vh,12px) 0 clamp(14px,2.6vh,26px); text-align: center; }
+#lobby .lg { font-size: clamp(14px,1.4vw,18px); font-weight: 600; color: #d6cfee; letter-spacing: .5px; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+#lobby .lh { padding: 0 .1em .14em; font-size: clamp(32px,4.2vw,56px); font-weight: 700; line-height: 1.25; background: linear-gradient(180deg, #f6f3ff, #cdbffb); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+#lobby .lsec { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 26px; background: rgba(18,15,30,.8); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(197,184,250,.45); box-shadow: 0 20px 60px rgba(0,0,0,.35), 0 0 50px rgba(185,168,245,.14); overflow: hidden; position: relative; }
+#lobby .lsec::before { content: ""; position: absolute; top: -100px; left: 50%; width: 460px; height: 200px; margin-left: -230px; border-radius: 50%; background: rgba(185,168,245,.16); filter: blur(44px); pointer-events: none; }
+#lobby .lsh { position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; padding: clamp(16px,2vw,24px) clamp(18px,2.2vw,28px); border-bottom: 1px solid rgba(255,255,255,.06); }
+#lobby .lrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#lobby .lname { display: flex; align-items: center; gap: 10px; font-size: clamp(18px,1.7vw,22px); font-weight: 700; color: var(--c); }
+#lobby .lname i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px var(--c); }
+#lobby .lcnt { display: flex; align-items: baseline; gap: 4px; padding: 6px 14px; border-radius: 999px; background: rgba(197,184,250,.1); border: 1px solid rgba(197,184,250,.3); }
+#lobby .lcnt b { font-size: 20px; font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; }
+#lobby .lcnt > span { font-size: 13px; font-weight: 500; color: #bdb6cc; }
+#lobby .lkw { display: flex; align-items: center; gap: clamp(12px,1.6vw,20px); }
+#lobby .lkwi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#lobby .lkwi > span { font-size: 13px; font-weight: 500; color: #a39db4; }
+#lobby .lsite { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; font-size: clamp(14px,1.25vw,17px); font-weight: 600; color: #ddd6f3; text-align: center; }
+#lobby .lsite strong { color: #fff; font-weight: 800; }
+#lobby .lsite em { font-style: normal; direction: ltr; padding: 3px 12px; border-radius: 999px; background: rgba(197,184,250,.14); border: 1.5px solid rgba(197,184,250,.35); color: var(--c3, #e4dcff); font-weight: 800; letter-spacing: .3px; }
+#lobby .lkwi b { text-align: center; padding: 10px 22px; border-radius: 999px; background: rgba(197,184,250,.1); border: 1.5px dashed var(--c); font-size: clamp(30px,3.4vw,44px); font-weight: 700; line-height: 1.2; color: var(--c); letter-spacing: 12px; direction: ltr; font-variant-numeric: tabular-nums; }
+#lobby .qr { flex: none; width: clamp(160px, min(17vw, 27vh), 230px); aspect-ratio: 1; padding: 12px; box-sizing: border-box; border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px rgba(197,184,250,.65), 0 12px 34px rgba(0,0,0,.45); }
+#lobby .qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#lobby .lbody { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: clamp(12px,1.6vw,20px); }
+#lobby .lbody::-webkit-scrollbar { display: none; }
+#roster { display: grid; grid-template-columns: var(--cols, repeat(5,minmax(0,1fr))); grid-auto-rows: var(--rowH, 54px); align-items: center; gap: var(--gap, 10px); }
+#lobby .lempty { grid-column: 1/-1; min-height: 140px; display: grid; place-items: center; border-radius: 18px; border: 1.5px dashed rgba(255,255,255,.1); color: #a39db4; font-size: 14px; text-align: center; padding: 20px; }
+#lobby .lcell { position: relative; min-width: 0; height: 100%; display: flex; align-items: center; animation: lrise .4s cubic-bezier(.2,1.3,.4,1) both; transition: opacity .3s; }
+#lobby .lcell.off { opacity: .45; }
+@keyframes lrise { from { opacity: 0; transform: translateY(14px); } }
+#lobby .lcell .pl { width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 8px 0 7px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
+#lobby .lcell .pl .av { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--c); background: rgba(185,168,245,.2); font-size: 17px; font-weight: 800; color: #fff; }
+#lobby .lcell .ln { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #f4f2f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lobby .lcell .pl .av { position: relative; overflow: hidden; }
+#lobby .lcell .pl .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#lobby .lcell .fw { width: 100%; min-width: 0; display: flex; align-items: center; position: relative; }
+#lobby .lcell .fw .kick { position: absolute; z-index: 3; width: 24px; height: 24px; border-radius: 50%; background: rgba(10,8,18,.55); }
+#lobby .kick { flex: none; width: 30px; height: 30px; border: 0; background: transparent; padding: 0; color: #fca5a5; cursor: pointer; display: grid; place-items: center; opacity: .75; transition: opacity .2s, transform .2s; }
+#lobby .kick:hover { opacity: 1; transform: scale(1.15); }
+#lobby .kick svg { width: 14px; height: 14px; }
+#lobby .lfoot { flex-shrink: 0; display: flex; justify-content: center; align-items: center; gap: 12px; padding: clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px); }
+#lobby .cta { width: 100%; max-width: 400px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+@media (max-width: 720px) { #lobby .lkw { flex-direction: column-reverse; } }
+
+/* المباراة */
+#play .top { width: 100%; max-width: 1180px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#play .rnd { font: 700 clamp(16px,1.5vw,20px) 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); }
+#play .rnd b { color: #fff; }
+.stage-t { text-align: center; font: 700 clamp(30px,3.6vw,50px)/1.2 'IBM Plex Sans Arabic', sans-serif; }
+.stage-s { text-align: center; font: 500 clamp(15px,1.3vw,19px)/1.6 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); margin-top: 6px; }
+.clock { position: relative; width: clamp(84px,8vw,112px); aspect-ratio: 1; flex: none; }
+.clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.clock circle { fill: none; stroke-width: 9; }
+.clock .bg { stroke: rgba(255,255,255,.08); }
+.clock .fg { stroke: url(#cmGrad); stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.clock b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(26px,2.6vw,36px) 'IBM Plex Sans Arabic', sans-serif; font-variant-numeric: tabular-nums; }
+.clock.long b { font-size: clamp(20px,2vw,28px); direction: ltr; }
+.clock.low b { color: #fca5a5; }
+.clock.off { visibility: hidden; }
+.big-n { font: 700 clamp(120px,18vw,220px)/1 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fff, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; animation: popIn .5s ease; }
+.stagebox { width: 100%; max-width: 1180px; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(12px,2vh,20px); }
+.center { flex: 1; display: grid; place-items: center; }
+.ranks { width: 100%; max-width: 900px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.rk { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 34%) 88px; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); animation: rise .4s ease both; }
+.rk .pos { font: 700 18px 'IBM Plex Sans Arabic', sans-serif; color: var(--sub2); text-align: center; }
+.rk .nm { font: 700 17px 'IBM Plex Sans Arabic', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk .bar { height: 12px; border-radius: 12px; background: rgba(255,255,255,.08); overflow: hidden; direction: ltr; }
+.rk .bar i { display: block; height: 100%; border-radius: 12px; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+.rk .pct { font: 700 20px 'IBM Plex Sans Arabic', sans-serif; text-align: left; font-variant-numeric: tabular-nums; direction: ltr; }
+.rk .tot { display: block; font: 600 12px 'IBM Plex Sans Arabic', sans-serif; color: var(--sub); direction: rtl; text-align: left; }
+.rk.g1 { border-color: rgba(251,191,36,.6); background: linear-gradient(90deg, rgba(251,191,36,.16), rgba(255,255,255,.04)); }
+.rk.g1 .pos { color: #fcd34d; }
+.rk.g2 .pos { color: #e5e7eb; }
+.rk.g3 .pos { color: #fdba74; }
+.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.cta.sm { width: auto; min-width: 220px; padding: 0 28px; }
+.cta.ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
+
+/* المسرح ثلاثي الأبعاد (sm-scene.js) ورا الواجهة: لو اشتغل نخفي الخلفية والشبكة، والترتيب يصير لوحة جانبية */
+#stage { position: fixed; inset: 0; z-index: 0; }
+#stage canvas { width: 100%; height: 100%; display: block; }
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(8,4,6,.55) 100%); }   /* إطار سينمائي غامق على الأطراف */
+body.has3d .fx { display: none; }
+body.has3d #play { padding-top: 10px; }
+body.has3d #play .top { position: absolute; top: 10px; inset-inline: clamp(12px,2.5vw,32px); width: auto; max-width: none; pointer-events: none; }
+body.has3d .actions { margin-top: auto; }
+body.has3d .ranks { position: fixed; top: 210px; right: clamp(10px,1.5vw,24px); bottom: 100px; width: min(340px, 30vw); flex: none; padding: 10px; border-radius: 20px; background: rgba(18,12,26,.55); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.has3d .ranks:empty { display: none; }
+body.has3d .rk { grid-template-columns: 34px minmax(0,1fr) 92px; }
+body.has3d .rk .bar { display: none; }
+
+/* ---- المباراة: بطاقات فوق المسرح */
+#play { pointer-events: none; } #play button { pointer-events: auto; }
+.glass { background: rgba(20,8,22,.72); border: 1.5px solid rgba(255,255,255,.12); border-radius: 26px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.low { margin-top: auto; padding: 16px 30px 18px; text-align: center; min-width: min(560px, 92vw); animation: rise .45s ease both; }
+.low h2 { margin: 0; font: 700 clamp(24px,2.5vw,38px)/1.3 'IBM Plex Sans Arabic', sans-serif; color: #fff; text-wrap: balance; }
+.low p { margin: 4px 0 0; font: 600 clamp(14px,1.2vw,18px)/1.5 'IBM Plex Sans Arabic', sans-serif; color: #e3cfe8; }
+.chips2 { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.chips2 span { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.12); font: 700 15px 'IBM Plex Sans Arabic', sans-serif; color: #f4eef8; }
+.chips2 .rec { border-color: rgba(248,113,113,.75); background: rgba(239,68,68,.22); } .chips2 .rec::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #ff4d4d; animation: blinkR 1s infinite; }
+.chips2 .done { border-color: rgba(74,222,128,.7); background: rgba(34,197,94,.2); color: #bbf7d0; }
+@keyframes blinkR { 50% { opacity: .25; } }
+.act { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; width: 100%; } .act .low { margin-top: 0; }
+/* التقييم */
+.sc { position: absolute; top: 50%; inset-inline-end: clamp(16px,4vw,70px); width: min(380px, 40vw); padding: 24px 26px; transform: translateY(-50%); text-align: center; animation: scIn .55s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes scIn { from { opacity: 0; transform: translateY(-50%) translateX(-60px) scale(.9); } }
+.sc .nm { font: 700 clamp(20px,1.8vw,28px) 'IBM Plex Sans Arabic', sans-serif; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc .big { direction: ltr; font: 700 clamp(84px,8.5vw,136px)/1.1 'IBM Plex Sans Arabic', sans-serif; color: var(--sc,#fff); font-variant-numeric: tabular-nums; } .sc .big small { font-size: .42em; }
+.sc .vd { min-height: 1.5em; font: 700 clamp(18px,1.6vw,25px) 'IBM Plex Sans Arabic', sans-serif; color: #fde68a; opacity: 0; } .sc .vd.on { opacity: 1; animation: popIn .4s cubic-bezier(.3,1.6,.5,1); }
+.pt { display: grid; grid-template-columns: 62px 1fr 44px; align-items: center; gap: 10px; margin-top: 12px; font: 700 15px 'IBM Plex Sans Arabic', sans-serif; color: #f0e6f5; text-align: right; }
+.pt i { display: block; height: 12px; border-radius: 12px; background: rgba(255,255,255,.12); overflow: hidden; } .pt i b { display: block; height: 100%; width: 0; border-radius: 12px; background: var(--c1); transition: width 1.2s cubic-bezier(.2,.8,.2,1); } .pt em { font-style: normal; direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
+/* ترتيب الجولة */
+.bd { margin: auto 0; width: min(760px, 94vw); padding: 20px 22px; animation: rise .45s ease both; }
+.bd h2 { margin: 0 0 12px; text-align: center; font: 700 clamp(22px,2vw,30px) 'IBM Plex Sans Arabic', sans-serif; }
+.bd .rk { grid-template-columns: 38px 44px minmax(0,1fr) auto 92px !important; margin-top: 8px; min-height: 56px; }
+.bd .rk .av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #4c3a86; font-weight: 800; } .bd .rk .av img, .bd .rk .av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd .rk .add { padding: 3px 14px; border-radius: 99px; background: var(--sc,#888); color: #1b1022; font: 800 17px 'IBM Plex Sans Arabic', sans-serif; direction: ltr; } .bd .rk .add.no { background: rgba(255,255,255,.12); color: #cbbfd3; font-size: 14px; direction: rtl; }
+/* بالمسرح: الشاشة الكبيرة تعرض الصوت والعد، فما نكررهم فوق الشخصيات. واسم اللي عليه الدور بالزاوية */
+body.has3d .low.dup, body.has3d .act .low:not(#who) h2, body.has3d #bigN { display: none; }
+body.has3d .act .low { padding: 12px 24px 14px; } body.has3d .act .low:not(#who) p { margin: 0; }
+body.has3d #who { position: absolute; bottom: 24px; inset-inline-start: clamp(12px,2.5vw,32px); min-width: 0; max-width: 34vw; text-align: right; }
+.cta.skip, .cta.skip:hover, body .cta.sm.skip:hover { background: rgba(20,8,22,.82) !important; border: 1.5px solid rgba(255,255,255,.3) !important; color: #fff !important; box-shadow: none !important; }
+.tbtns { display: flex; gap: 10px; } .cta.kick { min-width: 0; color: #ffc9cd !important; }
+body.has3d .tbtns { position: absolute; bottom: 24px; inset-inline-end: clamp(12px,2.5vw,32px); }
+.unmute { position: fixed; z-index: 60; top: 84px; left: 50%; transform: translateX(-50%); }
+@media (max-width: 720px) { body.has3d .tbtns { position: static; } body.has3d #who { position: static; max-width: none; text-align: center; } .sc { top: auto; bottom: 90px; transform: none; inset-inline: 12px; width: auto; animation: rise .4s ease both; padding: 14px 18px; } .sc .big { font-size: 70px; } .low { min-width: 0; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sc, .low, .bd { animation-duration: .01s; } }
+
+/* ---------------------------------------------------------------- شاشة الفوز (نفس روليت الإقصاء)
+ * فوق كل شي بخلفية مغبّشة (بدون قصاصات تطير): «🏆 الفائز في لعبة»، وبطاقة WINNER بتاج (الصورة والاسم ونقاط المنصة)،
+ * أو بطاقة الفوز المملوكة لو الفائز عنده (js/agp-win-card.js)، والأزرار، وتحتها ترتيب أول 10.
+ */
+.wo { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; align-items: center; padding: 16px; overflow-y: auto; box-sizing: border-box;
+    background: rgba(8,4,16,.38); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-family: 'Zain', 'IBM Plex Sans Arabic', sans-serif; font-size: 18px; animation: woFade .3s ease; }
+.wo-in { position: relative; z-index: 1; margin: auto 0; text-align: center; max-width: 100%; display: flex; flex-direction: column; align-items: center; }
+.wo h2 { margin: 0 0 6px; font-size: 1.6em; font-weight: 800; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.65); text-wrap: balance; }
+.wo-sub { color: rgba(244,242,248,.72); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; }
+.wo-cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin: 40px 0 34px; }
+.wo-wc { width: 240px; max-width: 100%; line-height: 0; animation: woCardPop .55s cubic-bezier(.2,1.3,.4,1) both; }
+.wo-card { position: relative; width: 200px; display: flex; flex-direction: column; align-items: center; }
+.wo-crown { position: absolute; top: 4px; left: 50%; z-index: 3; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); animation: woCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both; }
+.wo-crown svg { display: block; fill: #a78bfa; stroke: #6d28d9; stroke-linejoin: round; }
+.wo-face { position: relative; width: 200px; height: 300px; margin-top: 36px; box-sizing: border-box; border-radius: 22px; overflow: hidden;
+    background: linear-gradient(165deg, rgba(30,20,52,.74) 0%, rgba(13,10,24,.84) 100%); border: 1.5px solid #a78bfa8c;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04), 0 0 40px #a78bfa26; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: woPop .45s cubic-bezier(.2,1,.3,1) both; }
+.wo-shine { position: absolute; top: 0; left: 0; width: 60%; height: 100%; background: linear-gradient(75deg, transparent 40%, rgba(255,255,255,.12) 50%, transparent 60%); animation: woShine 2.6s ease-in-out .6s infinite; pointer-events: none; }
+.wo-body { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 18px 14px 16px; box-sizing: border-box; }
+.wo-tag { font-size: 15px; letter-spacing: 3px; font-weight: 800; color: #a78bfa; margin-bottom: 12px; }
+.wo-av { flex-shrink: 0; width: 84px; height: 84px; border-radius: 50%; box-sizing: border-box; border: 2.5px solid #a78bfa; box-shadow: 0 4px 10px rgba(0,0,0,.4); background: #5b21b6;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.4em; position: relative; overflow: hidden; }
+.wo-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wo-nm { margin-top: 12px; font-size: 17px; font-weight: 800; color: #FBF6EC; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wo-sc { margin-top: 6px; font: 700 14px 'IBM Plex Sans Arabic', sans-serif; color: rgba(251,246,236,.7); }
+.wo-sc b { color: #fde68a; direction: ltr; unicode-bidi: isolate; }
+.wo-pts { margin-top: auto; width: 100%; padding-top: 10px; border-top: 1px solid #a78bfa40; text-align: center; }
+.wo-pts > span { display: block; font-weight: 800; letter-spacing: 1px; color: #a78bfa; text-shadow: 0 2px 6px rgba(0,0,0,.4); line-height: 1.1; font-size: 1.4em; }
+.wo-pts.num > span { font-size: 2em; }
+.wo-pts small { display: block; font-size: .5em; font-weight: 500; letter-spacing: 0; margin-top: 4px; color: rgba(167,139,250,.8); text-wrap: balance; }
+.wo-pts.num small { font-size: .4em; }
+.wo-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 520px; max-width: 100%; margin: 0 auto; }
+.wo-btns button { flex: 1; min-width: 150px; height: 46px; padding: 0 20px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 15px; cursor: pointer; transition: filter .2s, transform .15s;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #f4f2f8; }
+.wo-btns button:hover { filter: brightness(1.25); } .wo-btns button:active { transform: scale(.97); }
+.wo-btns .pri { border: none; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; box-shadow: 0 8px 22px rgba(124,58,237,.4); }
+.wo-btns .pri:hover { filter: brightness(1.1); }
+.wo-btns .alt { border: 1px solid rgba(167,139,250,.55); background: rgba(139,92,246,.16); color: #ddd6fe; }
+.wo-rk { width: 560px; max-width: 100%; margin-top: 28px; padding: 12px; border-radius: 20px; background: rgba(18,12,26,.55); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 6px; text-align: right; }
+.wo-rk h3 { margin: 0 4px 4px; font: 700 15px 'IBM Plex Sans Arabic', sans-serif; color: rgba(244,242,248,.75); }
+.wo-rk .rk { grid-template-columns: 34px minmax(0,1fr) 96px; min-height: 46px; animation: woRow .45s ease both; }
+.wo-rk .rk .bar { display: none; }
+#exitOv { z-index: 95; }
+/* شاشة قصيرة (لابتوب 768): مسافات أقل عشان الترتيب يبان أكثر */
+@media (max-height: 860px) { .wo-cards { margin: 22px 0 20px; } .wo-wc { width: 200px; } .wo-face { height: 270px; margin-top: 30px; } .wo-rk { margin-top: 18px; } .wo h2 { font-size: 1.4em; } }
+@keyframes woFade { from { opacity: 0; } }
+@keyframes woPop { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes woCardPop { 0% { opacity: 0; transform: scale(.5) rotate(-6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes woCrown { 0% { opacity: 0; transform: translate(-50%, -40px) scale(.4) rotate(-30deg); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes woShine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
+@keyframes woRow { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .wo *, .wo { animation: none !important; } }

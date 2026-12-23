@@ -6,8 +6,8 @@
  * للعبة الصح مباشرة. داخل اللعبة نفسها الرقم ما يتكرر لأن كل خادم يتأكد
  * إن الرقم مو مستخدم قبل ما يعطيه (allocate تحت).
  *
- * لعبة جديدة تحتاج دخول برقم غرفة/باركود: خذ أول نطاق فاضي (1900–1999 ثم
- * 2000–2099 ...) وأضفه هنا، واستخدم allocate() بخادمها، وأضف فحصها لـ
+ * لعبة جديدة تحتاج دخول برقم غرفة/باركود: خذ أول نطاق فاضي (2000–2099 ثم
+ * 2100–2199 ...) وأضفه هنا، واستخدم allocate() بخادمها، وأضف فحصها لـ
  * CHECKS بـ room-lookup-service.js ورابطها لـ GAMES بـ js/agp-join-room.js.
  *
  * ألعاب خارج هذا الباك اند تلتزم بنطاقها يدوياً:
@@ -28,8 +28,9 @@ var RANGES = {
     codenames: { name: 'كود نيمز',      from: 1500, to: 1599 }, // رقم لكل سباي ماستر (codenames/spy-codes-service.js)
     phone:     { name: 'غرفة الجوالات', from: 1600, to: 1699 }, // اللعب بدون بث (phone-room/phone-room-service.js)
     coverage:  { name: 'برا السالفة', from: 1700, to: 1799 }, // coverage/coverage-server.js
-    colormatch: { name: 'طابق اللون', from: 1800, to: 1899 }  // color-match/cm-server.js
-    // 1900–9999 محجوزة لألعاب قادمة
+    colormatch: { name: 'طابق اللون', from: 1800, to: 1899 },  // color-match/cm-server.js
+    mimic: { name: 'قلّدها', from: 1900, to: 1999 }  // sound-mimic/sm-server.js
+    // 2000–9999 محجوزة لألعاب قادمة
 };
 
 /**

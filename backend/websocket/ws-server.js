@@ -314,7 +314,7 @@ var GAME_NAMES = {
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
   'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة', 'kashfha': 'اكشفها',
   'real-or-ai': 'حقيقية ولا ذكاء؟', 'akfash': 'صِدها', 'robo-cleaner': 'روبوت التنظيف',
-  'color-match': 'طابق اللون', 'wolf': 'أنا الذيب باكلكم', 'sheep-duel': 'نطحة'
+  'color-match': 'طابق اللون', 'wolf': 'أنا الذيب باكلكم', 'sheep-duel': 'نطحة', 'sound-mimic': 'قلّدها'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
@@ -856,6 +856,10 @@ module.exports = {
       }
       if (pathname === '/ws/color-match') {
         require('../color-match/cm-server').handleUpgrade(req, socket);
+        return;
+      }
+      if (pathname === '/ws/sound-mimic') {
+        require('../sound-mimic/sm-server').handleUpgrade(req, socket);
         return;
       }
       if (pathname === '/ws/remote') {

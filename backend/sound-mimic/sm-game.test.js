@@ -1,0 +1,102 @@
+'use strict';
+
+// «قلّدها»: التقييم، مراحل الجولة، التسجيلات وخصوصيتها، والغرف.
+var test = require('node:test');
+var assert = require('node:assert/strict');
+var Score = require('./sm-score');
+var Game = require('./sm-game');
+var Settings = require('./sm-settings');
+var Rooms = require('./sm-rooms');
+var FEAT = require('./sm-features.json');
+var SR = Score.SR;
+
+// صوت صناعي: نغمة تتحرك (f بالثانية ← هرتز) بنبضات
+function synth(sec, f, amp) { var n = Math.round(sec * SR), o = new Float32Array(n), ph = 0; for (var i = 0; i < n; i++) { var t = i / SR, h = f(t); ph += h / SR; var env = Math.max(0, Math.sin(Math.PI * (t * 2.5 % 1))); o[i] = (amp || 0.4) * env * (Math.sin(6.283 * ph) + 0.4 * Math.sin(12.566 * ph) + 0.2 * Math.sin(18.85 * ph)); } return o; }
+function pcm(f) { var b = Buffer.alloc(f.length * 2); for (var i = 0; i < f.length; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, f[i])) * 32767), i * 2); return b; }
+var UP = synth(1.6, function (t) { return 200 + 180 * t; }), DOWN = synth(1.6, function (t) { return 700 - 260 * t; }), QUIET = new Float32Array(SR);
+
+function mk(n, over, opts) {
+    var clk = { t: 1000 }, ros = []; for (var i = 0; i < n; i++) ros.push({ id: 'p' + i, name: 'لاعب ' + i });
+    return { clk: clk, g: Game.createGame(ros, Settings.validate(over || {}), Object.assign({ now: function () { return clk.t; } }, opts || {})) };
+}
+function skip(x) { x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
+function toStage(x, k) { for (var i = 0; i < 60 && x.g.G.stage.k !== k; i++) skip(x); assert.equal(x.g.G.stage.k, k); }
+
+test('التقييم: نفس الصوت عالي، صوت ثاني أقل بكثير، والسكوت مرفوض', function () {
+    var a = Score.extract(UP), b = Score.extract(DOWN);
+    assert.ok(Score.compare(a, a, 'normal').score >= 95);
+    assert.ok(Score.compare(a, b, 'normal').score < 60);
+    assert.equal(Score.extract(QUIET), null);
+    // علو المايك ما يأثر
+    assert.ok(Score.compare(a, Score.extract(UP.map(function (v) { return v * 0.15; })), 'normal').score >= 90);
+    var e = Score.compare(a, b, 'easy').score, h = Score.compare(a, b, 'hard').score; assert.ok(e >= h);
+});
+
+test('المكتبة: كل صوت له ملف وبصمة وطول، وأصوات المباراة ما تتكرر', function () {
+    var fs = require('node:fs'), path = require('node:path');
+    Game.LIB.forEach(function (s) {
+        assert.ok(FEAT[s.id], s.id); assert.ok(s.dur > 0.2 && s.dur <= 8, s.id); assert.equal(s.env.length, 48);
+        assert.ok(fs.existsSync(path.join(__dirname, '../../games/sound-mimic/sounds', s.id + '.mp3')), s.id);
+    });
+    ['mix', 'animals', 'effects', 'phrases'].forEach(function (c) { var p = Game.pickSounds(10, c); assert.equal(p.length, 10); assert.equal(new Set(p).size, 10); });
+    var seen = Game.pickSounds(10, 'phrases'), nxt = Game.pickSounds(6, 'phrases', seen); nxt.forEach(function (id) { assert.ok(seen.indexOf(id) < 0); });
+});
+
+test('الجولة: يسمعون ← الكل يسجّل سوا ← كل واحد دوره ← الترتيب', function () {
+    var x = mk(3, { rounds: 1 }), g = x.g, G = g.G;
+    assert.equal(g.addTake('p0', 1, pcm(UP)), 'late');
+    toStage(x, 'listen'); toStage(x, 'record');
+    assert.equal(g.addTake('p0', 1, pcm(UP)), true); assert.equal(g.addTake('p1', 1, pcm(DOWN)), true);
+    assert.equal(g.addTake('p2', 1, pcm(QUIET)), 'silent'); assert.equal(g.addTake('p2', 2, pcm(UP)), 'late');
+    assert.equal(g.markDone('p2', 1), false);
+    // ما تنعرف أي نتيجة وقت التسجيل
+    assert.ok(g.view('p0').players.every(function (p) { return p.res === null; }));
+    skip(x); assert.equal(G.stage.k, 'turn', 'ما فيه أحد يرسل: ما ننتظر');
+    var first = G.stage.pid; assert.equal(G.stage.of, 2); assert.ok(G.stage.playAt < G.stage.revealAt && G.stage.revealAt < G.stage.ends);
+    skip(x); assert.equal(G.stage.k, 'turn'); assert.notEqual(G.stage.pid, first);
+    skip(x); assert.equal(G.stage.k, 'board'); assert.deepEqual(G.takes, {}, 'التسجيلات انحذفت');
+    var v = g.view('host'), p2 = v.players[2]; assert.equal(p2.total, 0); assert.equal(p2.res, null); assert.equal(v.players[0].total, v.players[0].res.score);
+    skip(x); assert.equal(G.stage.k, 'final'); assert.equal(G.result.winners.length >= 1, true); assert.ok(G.result.winners.indexOf('p2') < 0);
+});
+
+test('الكل أرسلوا: الدور يبدأ على طول، واللي يسجّل بآخر لحظة ننتظره', function () {
+    var x = mk(2, { rounds: 1 }), g = x.g; toStage(x, 'record');
+    g.addTake('p0', 1, pcm(UP)); g.addTake('p1', 1, pcm(UP)); g.markDone('p0', 1); assert.equal(g.G.stage.k, 'record'); g.markDone('p1', 1); assert.equal(g.G.stage.k, 'turn');
+    x = mk(2, { rounds: 1 }); g = x.g; toStage(x, 'record'); g.addTake('p0', 1, pcm(UP)); g.setStatus('p1', 1, 'rec');
+    skip(x); assert.equal(g.G.stage.k, 'collect'); assert.equal(g.addTake('p1', 1, pcm(DOWN)), true); assert.equal(g.G.stage.k, 'turn'); assert.equal(g.G.stage.of, 2);
+    x = mk(2, { rounds: 1 }); g = x.g; toStage(x, 'record'); g.setStatus('p1', 1, 'rec'); skip(x); skip(x); assert.equal(g.G.stage.k, 'board', 'ما وصل شي: ما تعلّق');
+});
+
+test('حدود: تسجيل طويل، كثرة المحاولات، وطرد اللي على المسرح', function () {
+    var x = mk(3, { rounds: 1 }), g = x.g; toStage(x, 'record');
+    assert.equal(g.addTake('p0', 1, Buffer.alloc(SR * 2 * 12)), 'long');
+    for (var i = 0; i < 14; i++) assert.equal(g.addTake('p0', 1, pcm(UP)), true);
+    assert.equal(g.addTake('p0', 1, pcm(UP)), 'tries');
+    g.addTake('p1', 1, pcm(UP)); g.addTake('p2', 1, pcm(UP)); toStage(x, 'turn');
+    var on = g.G.stage.pid; g.removePlayer(on); assert.equal(g.G.stage.k, 'turn'); assert.notEqual(g.G.stage.pid, on);
+    toStage(x, 'board'); assert.equal(g.G.players.length, 2);
+    x = mk(2); toStage(x, 'final'); assert.deepEqual(x.g.G.result.winners, [], 'ما أحد سجّل: ما فيه فائز');
+});
+
+test('الإعدادات: 7 لاعبين حد أقصى', function () {
+    assert.equal(Settings.validate({ maxPlayers: 50 }).maxPlayers, 7); assert.equal(Settings.validate({}).maxPlayers, 7);
+    assert.equal(Settings.validate({ cat: 'x', rounds: 99 }).cat, 'mix');
+});
+
+function cli(h) { var c = { box: [] }; c.c = h.open(function (m) { c.box.push(m); }); c.last = function (t) { for (var i = c.box.length - 1; i >= 0; i--) if (c.box[i].t === t) return c.box[i]; return null; }; return c; }
+test('الغرفة: رقم من النطاق، 7 لاعبين، والتسجيل يوصل للمذيع بس', function () {
+    var clk = { t: 1e6 }, h = Rooms.createHub({ now: function () { return clk.t; }, allocate: function (taken) { return taken('1900') ? '1901' : '1900'; }, accountOf: function () { return null; } }), host = cli(h);
+    h.message(host.c, { t: 'host', settings: { rounds: 1 } }); var code = host.last('welcome').code; assert.match(code, /^19\d\d$/); assert.ok(h.hasRoom(code)); assert.equal(h.hasRoom('1999'), false);
+    var ps = []; for (var i = 0; i < 8; i++) { ps[i] = cli(h); h.message(ps[i].c, { t: 'join', code: code, name: 'ل' + i }); }
+    assert.ok(ps[6].last('welcome')); assert.equal(ps[7].last('welcome'), null); assert.ok(ps[7].last('err'));
+    h.message(host.c, { t: 'start' });
+    function go(k) { for (var i = 0; i < 400 && host.last('state').G.stage.k !== k; i++) { clk.t += 250; h.tick(); } assert.equal(host.last('state').G.stage.k, k); }
+    go('record');
+    var b = pcm(UP), n = Math.ceil(b.length / 18000);
+    for (i = 0; i < n; i++) h.message(ps[0].c, { t: 'clip', round: 1, u: 'aa', i: i, n: n, d: b.subarray(i * 18000, (i + 1) * 18000).toString('base64') });
+    assert.equal(ps[0].last('clipok').ok, true);
+    h.message(ps[1].c, { t: 'clip', round: 1, u: 'bb', i: 0, n: 1, d: 'AAAA' }); assert.notEqual(ps[1].last('clipok').ok, true);
+    go('turn');
+    var tk = host.last('take'); assert.ok(tk); assert.ok(Buffer.from(tk.d, 'base64').equals(b)); assert.ok(ps.every(function (p) { return !p.last('take'); }));
+    assert.equal(JSON.stringify(ps[1].last('state')).indexOf(tk.d.slice(0, 60)), -1);
+});

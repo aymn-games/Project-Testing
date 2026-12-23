@@ -384,5 +384,7 @@ export function makeVrmRig(model, { n = 0, look = null, lite } = {}) {
     play(0);
     root.userData.rig = true;
     const lookInfo = { g: kind === 'boy' ? 1 : 0, s: 0, vrm: true, look: lk };
-    return { root, bones, play, setSpeed, update, sync, express, mood, gesture, hideHand, skin: L.colors(lk).skin, dispose, vrm: true, get anim() { return cur; }, get look() { return lookInfo; } };
+    return { root, bones, play, setSpeed, update, sync, express, mood, gesture, hideHand, skin: L.colors(lk).skin, dispose, vrm: true, get anim() { return cur; }, get look() { return lookInfo; },
+        /** مجموعة الفم (null بالنسخة الخفيفة): لعبة تحرّك الفم مع الصوت تغيّر scale.y بعد update (قلّدها) */
+        get mouth() { return c.mouth || null; } };
 }

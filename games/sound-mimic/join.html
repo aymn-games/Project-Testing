@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0814">
+<title>قلّدها — العب من جوالك</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- الحساب اختياري: لو داخل بحسابه الموثّق بتيك توك تنحسب له نقاط المنصة -->
+<script src="../../auth/auth-client.js"></script>
+<script src="sm-net.js"></script>
+<script src="sm-audio.js"></script>
+<style>
+/* «قلّدها» — شاشة اللاعب (جوال أو كمبيوتر): يسمع الصوت، يسجّل تقليده، ويشوف تقييمه. الأسطح والأزرار نفس «طابق اللون». */
+:root {
+    --bg: #0a0712; --ink: #f6f4fb; --mute: #a39db3; --mute2: #7d778c;
+    --c: #a78bfa; --c2: #c4b5fd; --g1: #7c3aed; --g2: #a855f7;
+    --surf: linear-gradient(180deg, rgba(42,34,64,.94) 0%, rgba(24,19,37,.96) 100%);
+    --surf2: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+    --edge: rgba(255,255,255,.1); --edge-hi: rgba(255,255,255,.16);
+    --shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 -1px 0 rgba(0,0,0,.35) inset, 0 26px 50px -18px rgba(0,0,0,.75), 0 6px 16px -6px rgba(0,0,0,.5);
+    --ease: cubic-bezier(.22,.9,.24,1); --spring: cubic-bezier(.34,1.45,.5,1);
+    --r-xl: 30px; --r-lg: 22px; --r-md: 16px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; direction: rtl; -webkit-font-smoothing: antialiased; }
+body { overscroll-behavior: none;
+    background:
+        radial-gradient(700px 460px at 110% -10%, rgba(124,58,237,.32), transparent 65%),
+        radial-gradient(560px 420px at -20% 105%, rgba(236,72,153,.16), transparent 65%),
+        radial-gradient(420px 300px at 50% 55%, rgba(56,189,248,.06), transparent 70%),
+        var(--bg);
+    background-attachment: fixed; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); }
+button, input { font-family: inherit; }
+button { -webkit-user-select: none; user-select: none; }
+.hide { display: none !important; }
+.app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 0 14px max(14px, env(safe-area-inset-bottom)); gap: 12px; }
+
+/* الهيدر: الشعار، والوقت ورقم الغرفة، وخط الوقت تحته */
+.top { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin: 0 -14px; padding: max(10px, env(safe-area-inset-top)) 14px 12px;
+    background: linear-gradient(180deg, rgba(14,10,24,.94), rgba(14,10,24,.82)); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border-bottom: 1px solid rgba(255,255,255,.07); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.2px; }
+.brand i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-size: 17px;
+    background: linear-gradient(135deg, #f43f5e, #a855f7);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.14) inset, 0 6px 16px -4px rgba(167,139,250,.6); }
+.top .side { display: flex; align-items: center; gap: 8px; }
+.room-chip { height: 32px; display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--c2); background: rgba(139,92,246,.14); border: 1.5px solid rgba(167,139,250,.32); padding: 0 12px; border-radius: 999px; direction: ltr; letter-spacing: 1px; }
+.clock { direction: ltr; height: 32px; min-width: 52px; padding: 0 12px; border-radius: 999px; display: inline-grid; place-items: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums;
+    background: var(--surf2); border: 1.5px solid var(--edge-hi); transition: background .3s var(--ease), color .3s, border-color .3s; }
+.clock.low { background: rgba(239,68,68,.22); border-color: rgba(248,113,113,.55); color: #fecaca; animation: beat 1s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.07) } }
+.tline { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; direction: ltr; }
+.tline i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80); box-shadow: 0 0 12px rgba(251,191,36,.6); transition: width .25s linear; }
+
+/* الأسطح */
+.card { position: relative; padding: 22px; border-radius: var(--r-xl); background: var(--surf); border: 1.5px solid var(--edge); box-shadow: var(--shadow); animation: rise .55s var(--ease) both; }
+.card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 40%); }
+@keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.985) } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.7) } 100% { opacity: 1; transform: none } }
+@keyframes fadeIn { from { opacity: 0 } }
+h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
+h2 { margin: 0 0 6px; font-size: 21px; font-weight: 700; }
+p { margin: 0; color: var(--mute); font-size: 15px; line-height: 1.65; }
+.center { text-align: center; }
+.net { text-align: center; font-size: 12.5px; font-weight: 600; color: #fcd34d; padding: 6px; border-radius: 12px; background: rgba(252,211,77,.08); }
+.hero-ic { width: 76px; height: 76px; margin: 0 auto 12px; border-radius: 24px; display: grid; place-items: center; font-size: 38px; background: var(--surf2); border: 1.5px solid var(--edge-hi); box-shadow: 0 12px 26px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); animation: pop .6s var(--spring) both; }
+
+/* الخانات: سميكة وغائرة */
+label.f { display: block; text-align: right; font-size: 13px; color: var(--mute); font-weight: 600; margin: 16px 0 8px; }
+input.in { width: 100%; height: 64px; padding: 0 20px; border-radius: var(--r-lg); border: 2px solid rgba(196,181,253,.22); background: rgba(5,3,12,.45); box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.06); color: #fff; font-size: 19px; font-weight: 600; outline: none; transition: border-color .25s var(--ease), box-shadow .25s var(--ease); }
+input.in:focus { border-color: var(--c); box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 0 0 5px rgba(167,139,250,.16); }
+input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-size: 32px; direction: ltr; }
+.err { margin-top: 10px; color: #fca5a5; font-size: 14px; font-weight: 600; min-height: 20px; }
+
+/* الأزرار: حافة سفلية سميكة تنضغط مع اللمس */
+.btn { position: relative; width: 100%; height: 62px; margin-top: 14px; border: 1.5px solid rgba(255,255,255,.2); border-radius: var(--r-lg); color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -.2px; cursor: pointer;
+    background: linear-gradient(180deg, #b19cfb 0%, #8b6cf2 45%, #7150e8 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.38), inset 0 -6px 0 rgba(36,14,110,.42), 0 16px 30px -10px rgba(110,72,240,.75);
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease), filter .2s, opacity .2s; }
+.btn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(36,14,110,.42), 0 8px 18px -10px rgba(110,72,240,.75); }
+.btn[disabled] { filter: saturate(.4); opacity: .6; transform: none; }
+.btn.go { background: linear-gradient(180deg, #6ee7a0 0%, #34c46f 48%, #1fa057 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -6px 0 rgba(6,78,36,.45), 0 16px 30px -10px rgba(34,197,94,.65); }
+.btn.go:active { box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(6,78,36,.45), 0 8px 18px -10px rgba(34,197,94,.65); }
+.btn.alt { background: var(--surf2); border-color: var(--edge-hi); color: var(--ink); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -5px 0 rgba(0,0,0,.3), 0 12px 24px -12px rgba(0,0,0,.7); }
+.btn.alt:active { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.1), inset 0 -2px 0 rgba(0,0,0,.3); }
+.ibtn { width: 46px; height: 46px; flex: none; border-radius: 15px; border: 1.5px solid var(--edge-hi); background: var(--surf2); color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1; cursor: pointer; display: grid; place-items: center;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -4px 0 rgba(0,0,0,.32), 0 8px 16px -8px rgba(0,0,0,.7); transition: transform .14s var(--ease), box-shadow .14s var(--ease); touch-action: none; }
+.ibtn:active, .ibtn.held { transform: translateY(2px); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.32); }
+.ibtn[disabled] { opacity: .35; }
+
+/* المراحل */
+.stage-pill { align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--c2);
+    background: rgba(139,92,246,.12); border: 1.5px solid rgba(167,139,250,.3); animation: fadeIn .4s var(--ease); }
+.big-n { font-size: 120px; font-weight: 700; line-height: 1; background: linear-gradient(180deg, #fff 20%, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop .5s var(--spring); }
+#scPlay { display: flex; flex-direction: column; gap: 12px; }
+
+/* المايك والتسجيل */
+.snd { text-align: center; } .snd .em { font-size: 84px; line-height: 1.15; } .snd.s .em { font-size: 44px; } .snd h2 { font-size: 24px; text-wrap: balance; } .snd.s h2 { font-size: 19px; }
+.wave { display: flex; align-items: center; gap: 2px; height: 74px; margin: 14px 0 4px; direction: ltr; } .wave i { flex: 1; min-height: 5px; border-radius: 4px; background: rgba(255,255,255,.2); } .wave i.on { background: linear-gradient(180deg, #fde047, #f472b6); }
+.recb { position: relative; width: 176px; height: 176px; margin: 14px auto 6px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 66px; color: #fff; cursor: pointer; touch-action: manipulation; background: linear-gradient(180deg, #ff7a8a, #e11d48 60%, #be123c); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -9px 0 rgba(80,0,24,.4), 0 20px 40px -12px rgba(225,29,72,.7); transition: transform .15s var(--ease); }
+.recb:active { transform: translateY(3px) scale(.985); } .recb[disabled] { opacity: .55; filter: saturate(.5); }
+.recb::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; box-shadow: 0 0 0 calc(var(--lv,0) * 34px) rgba(251,113,133,.35); transition: box-shadow .08s linear; }
+.recb svg { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); transform: rotate(-90deg); pointer-events: none; } .recb circle { fill: none; stroke-width: 6; stroke: rgba(255,255,255,.12); } .recb .p { stroke: #fde047; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.recb.on { background: linear-gradient(180deg, #ef4444, #991b1b); } .recb.on b { width: 54px; height: 54px; border-radius: 13px; background: #fff; }
+.hint { text-align: center; font-weight: 700; color: var(--ink); font-size: 17px; min-height: 28px; } .hint.bad { color: #fca5a5; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .btn.sm { height: 52px; font-size: 16px; margin-top: 10px; }
+.okc { text-align: center; } .okc .hero-ic { background: linear-gradient(180deg, #34d399, #15803d); }
+.score { text-align: center; direction: ltr; font-size: 92px; font-weight: 700; line-height: 1.15; color: var(--sc); font-variant-numeric: tabular-nums; animation: pop .6s var(--spring); } .score small { font-size: .42em; }
+.pt { display: grid; grid-template-columns: 58px 1fr 46px; align-items: center; gap: 10px; margin-top: 12px; font-weight: 700; font-size: 15px; } .pt i { display: block; height: 12px; border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; } .pt i b { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #a78bfa, #f472b6); } .pt em { font-style: normal; direction: ltr; text-align: left; }
+.lrow { display: grid; grid-template-columns: 28px minmax(0,1fr) auto auto; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; margin-top: 8px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1.5px solid var(--edge); font-weight: 700; } .lrow.me { border-color: var(--c); background: rgba(139,92,246,.18); } .lrow span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lrow small { color: var(--mute); font-size: 13.5px; } .lrow b { direction: ltr; }
+.micc { margin-top: 14px; padding: 16px; border-radius: var(--r-lg); background: rgba(5,3,12,.35); border: 1.5px solid var(--edge); } .micc.ok { border-color: rgba(74,222,128,.5); } .micc p { color: var(--ink); font-weight: 600; }
+.leave-ask { margin-top: 14px; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--edge-hi); } .leave-ask p { margin: 0 0 4px; font-weight: 700; color: var(--ink); } .leave-btns { display: flex; gap: 10px; } .leave-btns .btn { flex: 1; margin-top: 10px; } .btn.danger { background: #e5484d; border-color: #ff7b7f; }
+@media (min-width: 760px) { .app { max-width: 620px; } }
+@media (max-height: 640px) { .recb { width: 132px; height: 132px; font-size: 48px; } .snd .em { font-size: 60px; } .card { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+    <div class="top" id="top"><span class="brand"><i>🎤</i>قلّدها</span><span class="side"><span class="clock hide" id="clock"></span><span class="room-chip hide" id="roomChip"></span></span><span class="tline hide" id="tlineW"><i id="tline" style="width:100%"></i></span></div>
+    <div class="net hide" id="netMsg">جاري الاتصال…</div>
+
+    <!-- الدخول: رقم الغرفة ثم الاسم -->
+    <div class="card center hide" id="scCode">
+        <div class="hero-ic">🔢</div>
+        <h1>عندك رقم غرفة؟</h1>
+        <p>اكتب رقم الغرفة اللي ظاهر بشاشة البث</p>
+        <input class="in code" id="codeIn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+        <div class="err" id="codeErr"></div>
+        <button class="btn" id="codeBtn" type="button">التالي</button>
+    </div>
+    <div class="card center hide" id="scName">
+        <div class="hero-ic">✍️</div>
+        <h1>وش اسمك؟</h1>
+        <p>الاسم اللي يطلع بشاشة البث</p>
+        <label class="f" for="nameIn">اسمك</label>
+        <input class="in" id="nameIn" type="text" maxlength="18" autocomplete="nickname">
+        <div class="err" id="nameErr"></div>
+        <button class="btn" id="joinBtn" type="button">ادخل</button>
+        <p id="accTxt" style="margin-top:12px;font-size:13px"></p>
+    </div>
+
+    <!-- اللوبي -->
+    <div class="card center hide" id="scWait">
+        <div class="hero-ic">🎤</div>
+        <h2 id="waitT">أنت داخل!</h2>
+        <p id="waitS">انتظر المذيع يبدأ المباراة</p>
+        <div class="micc" id="micBox"><p id="micT">اللعبة تحتاج المايك عشان تسجّل تقليدك</p><button class="btn go sm" id="micBtn" type="button">🎙️ جهّز المايك والصوت</button></div>
+        <button class="btn alt" id="leaveBtn" type="button">طلوع من الغرفة</button>
+        <div class="leave-ask hide" id="leaveAsk" role="alertdialog" aria-labelledby="leaveQ">
+            <p id="leaveQ">متأكد تبي تطلع من الغرفة؟</p>
+            <div class="leave-btns"><button class="btn alt" id="leaveNo" type="button">لا، خلني</button><button class="btn danger" id="leaveYes" type="button">إيه، اطلع</button></div>
+        </div>
+    </div>
+
+    <!-- المباراة -->
+    <div class="hide" id="scPlay">
+        <span class="stage-pill" id="stageT"></span>
+        <div id="stageBody"></div>
+    </div>
+
+    <div class="card center hide" id="scEnd">
+        <div class="hero-ic" id="endIc">👋</div>
+        <h2 id="endT"></h2>
+        <p id="endS"></p>
+        <button class="btn" type="button" onclick="location.href='join.html'">دخول غرفة ثانية</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var NET = window.SMNet;
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+    var qs = new URLSearchParams(location.search);
+    var AU = window.SMAudio;
+    var S = { code: (qs.get('room') || qs.get('code') || '').replace(/\D/g, '').slice(0, 4), me: null, G: null, room: null, drawn: '', rec: 'idle', take: null, mic: false };
+    var SCREENS = ['scCode', 'scName', 'scWait', 'scPlay', 'scEnd'];
+    function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); }
+
+    // ---------------------------------------------------------------- الاتصال
+    var net = NET.connect(onMsg, function () {
+        $('netMsg').classList.add('hide');
+        var me = NET.me();
+        if (me && me.room && (!S.code || S.code === me.room)) { S.code = me.room; net.send({ t: 'resume', code: me.room, id: me.id, key: me.key }); }
+        else if (!S.me) startEntry();
+    }, function (up) { if (!up) $('netMsg').classList.remove('hide'); });
+
+    function startEntry() {
+        if (S.code.length === 4) net.send({ t: 'peek', code: S.code });
+        else show('scCode');
+    }
+    function account() { try { return window.AGPAuth && AGPAuth.getToken() ? AGPAuth.getCachedUser() : null; } catch (e) { return null; } }
+    // داخل بحساب موثّق بتيك توك: يدخل باسم تيك توك على طول بدون ما يكتب اسم (الخادم ياخذ الاسم من الحساب)
+    function goName() {
+        var u0 = account(), tk0 = null;
+        try { tk0 = u0 && u0.tiktok_verified && AGPAuth.getToken ? AGPAuth.getToken() : null; } catch (e) { tk0 = null; }
+        if (tk0 && !S.autoTried) {
+            S.autoTried = true;
+            show('scWait'); $('leaveBtn').classList.add('hide');
+            $('roomChip').textContent = 'غرفة ' + S.code; $('roomChip').classList.remove('hide');
+            $('waitT').textContent = 'جاري الدخول بحسابك…'; $('waitS').textContent = '@' + (u0.tiktok_username || '');
+            net.send({ t: 'join', code: S.code, auth: tk0 });
+            return;
+        }
+        show('scName');
+        $('roomChip').textContent = 'غرفة ' + S.code; $('roomChip').classList.remove('hide');
+        var u = account(), saved = (NET.me() || {}).name;
+        if (!$('nameIn').value) $('nameIn').value = saved || (u && (u.display_name || u.tiktok_display_name || u.username)) || '';
+        $('accTxt').textContent = u && u.tiktok_verified ? 'داخل بحسابك، فتنحسب لك نقاط المنصة' : 'الحساب اختياري: سجّل دخولك بالموقع لو تبي نقاط المنصة';
+        setTimeout(function () { $('nameIn').focus(); }, 50);
+    }
+
+    var ERRS = { noroom: 'الغرفة غير موجودة', roomfull: 'الغرفة ممتلئة', name: 'اكتب اسمك', gone: 'انتهت الغرفة' };
+    function onMsg(m) {
+        if (m.t === 'peek') {
+            if (m.ok && !m.full) return goName();
+            show('scCode'); $('codeIn').value = S.code; $('codeErr').textContent = m.ok ? ERRS.roomfull : ERRS.noroom;
+        } else if (m.t === 'welcome') {
+            S.me = { room: m.code, id: m.id, key: m.key, name: m.name }; NET.me(S.me);
+            $('roomChip').textContent = 'غرفة ' + m.code; $('roomChip').classList.remove('hide');
+            render();
+        } else if (m.t === 'err') {
+            if (m.err === 'gone') { NET.me(null); S.me = null; S.code = ''; return startEntry(); }
+            if (m.step === 'name') { if ($('scName').classList.contains('hide')) goName(); $('nameErr').textContent = S.autoTried && !$('nameIn').value ? '' : (ERRS[m.err] || 'صار خطأ'); return; }
+            show('scCode'); $('codeErr').textContent = ERRS[m.err] || 'صار خطأ';
+        } else if (m.t === 'room') { S.room = m.room; if (!m.room.started) S.G = null; render(); }
+        else if (m.t === 'state') { S.G = m.G; render(); }
+        else if (m.t === 'clipok') onClip(m);
+        else if (m.t === 'kicked') { NET.me(null); S.me = null; end('🚪', 'المذيع طلّعك من الغرفة', ''); }
+        else if (m.t === 'closed') { NET.me(null); S.me = null; end('👋', 'انقفلت الغرفة', 'المذيع قفل اللعبة'); }
+    }
+    function end(ic, t, s) { AU.stop(); $('endIc').textContent = ic; $('endT').textContent = t; $('endS').textContent = s; show('scEnd'); }
+
+    $('codeIn').addEventListener('input', function () { this.value = this.value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\D/g, '').slice(0, 4); $('codeErr').textContent = ''; });
+    $('codeBtn').onclick = function () { var c = $('codeIn').value; if (c.length !== 4) { $('codeErr').textContent = 'رقم الغرفة 4 أرقام'; return; } S.code = c; net.send({ t: 'peek', code: c }); };
+    $('codeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('codeBtn').click(); });
+    $('joinBtn').onclick = function () {
+        var n = $('nameIn').value.trim(); if (!n) { $('nameErr').textContent = ERRS.name; return; }
+        $('nameErr').textContent = ''; AU.unlock();
+        var tk = null; try { tk = window.AGPAuth && AGPAuth.getToken ? AGPAuth.getToken() : null; } catch (e) { }
+        net.send({ t: 'join', code: S.code, name: n, auth: tk || undefined });
+        NET.me({ name: n });
+    };
+    $('nameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
+    // الطلوع من الغرفة بتأكيد، عشان ما يطلع بالغلط
+    function leaveAsk(on) { $('leaveAsk').classList.toggle('hide', !on); $('leaveBtn').classList.toggle('hide', on); }
+    $('leaveBtn').onclick = function () { leaveAsk(true); };
+    $('leaveNo').onclick = function () { leaveAsk(false); };
+    $('leaveYes').onclick = function () { leaveAsk(false); net.send({ t: 'leave' }); NET.me(null); S.me = null; end('👋', 'طلعت من الغرفة', ''); };
+
+    // ---------------------------------------------------------------- المايك (الإذن من ضغطة زر، وقبل البداية أحسن)
+    function micErr(e) {
+        var n = e && e.name;
+        return n === 'NotAllowedError' || n === 'SecurityError' ? 'المايك مرفوض. اسمح به من إعدادات المتصفح (القفل جنب الرابط) وحدّث الصفحة'
+            : n === 'NoMic' ? 'هذا المتصفح ما يدعم المايك. افتح الرابط بسفاري أو كروم' : n === 'NotFoundError' ? 'ما لقينا مايك بهذا الجهاز' : 'تعذّر تشغيل المايك، جرّب مرة ثانية';
+    }
+    $('micBtn').onclick = function () {
+        AU.askMic().then(function () { S.mic = true; $('micBox').classList.add('ok'); $('micT').textContent = 'المايك جاهز ✓'; $('micBtn').classList.add('hide'); })
+            .catch(function (e) { $('micT').textContent = micErr(e); });
+    };
+
+    // ---------------------------------------------------------------- الشاشات
+    function sndCard(s, small) { return '<div class="snd' + (small ? ' s' : '') + '"><div class="em">' + s.emoji + '</div><h2>' + esc(s.text || s.name) + '</h2>' + (s.text ? '<p>' + esc(s.name) + '</p>' : '') + '</div>'; }
+    function wave(s) { return '<div class="wave" id="wave">' + s.env.map(function (v) { return '<i style="height:' + Math.max(7, v) + '%"></i>'; }).join('') + '</div>'; }
+    function scoreColor(v) { return 'hsl(' + Math.round(Math.max(0, Math.min(100, v)) * 1.25) + ',85%,64%)'; }
+    function scoreHtml(R) { return '<div class="score" style="--sc:' + scoreColor(R.score) + '">' + R.score + '<small>%</small></div>' + [['tone', 'النطق'], ['pitch', 'النغمة'], ['rhythm', 'الإيقاع']].map(function (x) { return '<div class="pt"><span>' + x[1] + '</span><i><b style="width:' + R[x[0]] + '%"></b></i><em>' + R[x[0]] + '%</em></div>'; }).join(''); }
+    function byId(G, id) { return G.players.filter(function (p) { return p.id === id; })[0] || { name: '', total: 0 }; }
+
+    function render() {
+        if (!S.me) return;
+        if (!S.G || !(S.room && S.room.started)) {
+            if (S.drawn) { S.drawn = ''; AU.stop(); }
+            show('scWait'); if ($('leaveAsk').classList.contains('hide')) $('leaveBtn').classList.remove('hide');
+            var n = S.room ? S.room.count : 0;
+            $('waitT').textContent = 'أهلاً ' + S.me.name + '!';
+            $('waitS').textContent = 'انتظر المذيع يبدأ المباراة · ' + n + (n > 2 && n < 11 ? ' لاعبين' : ' لاعب') + ' بالغرفة';
+            return;
+        }
+        show('scPlay');
+        var G = S.G, st = G.stage, k = st.k, key = G.mid + ':' + st.seq;
+        // نهاية الوقت وهو يسجّل: نوقف ونرسل اللي تسجّل (الخادم ينتظره بمرحلة collect)
+        if (k !== 'record' && S.rec === 'on' && S.handle) S.handle.stop();
+        if (key !== S.drawn) { S.drawn = key; draw(G); }
+        tick();
+    }
+    function draw(G) {
+        var st = G.stage, k = st.k, s = G.sound, b = $('stageBody'), T = { count: 'الجولة ' + G.round + ' من ' + G.rounds, listen: '🎧 اسمع زين', record: '🎙️ سجّل تقليدك', collect: '🎭 يلا للمسرح', turn: '🎭 على المسرح', board: 'ترتيب الجولة', final: 'النتيجة النهائية' };
+        $('stageT').textContent = T[k];
+        if (k !== 'record' && k !== 'collect') AU.stop();
+        if (k === 'count') { S.rec = 'idle'; S.take = null; S.sent = false; AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><p>جهّز سماعاتك، الصوت بيشتغل بجوالك</p></div>'; }
+        else if (k === 'listen') {
+            b.innerHTML = '<div class="card">' + sndCard(s) + wave(s) + '<p class="center" id="lsn"></p><button class="btn go hide" id="sndOn" type="button">🔊 اضغط عشان تسمع</button></div>';
+            var go = function () { AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { if ($('lsn')) $('lsn').textContent = 'تعذّر تحميل الصوت، تأكد من النت'; }); }; go();
+            $('sndOn').onclick = function () { AU.unlock().then(go); };
+        }
+        else if (k === 'record') { if (!G.inGame) { b.innerHTML = '<div class="card center"><p>أنت مو بهذي المباراة، انتظر الجاية</p></div>'; return; } drawRec(); }
+        else if (k === 'collect') b.innerHTML = '<div class="card center"><div class="hero-ic">🎭</div><h2>خلص الوقت</h2><p>شوف شاشة البث، الحين يبدأ العرض</p></div>';
+        else if (k === 'turn') { S.shown = false; var me = st.pid === S.me.id; b.innerHTML = '<div class="card center" id="tc"><div class="hero-ic">' + (me ? '🌟' : '🎤') + '</div><h2>' + (me ? 'دورك! أنت على المسرح' : 'على المسرح: ' + esc(byId(G, st.pid).name)) + '</h2><p>' + (me ? 'شوف شاشة البث، تقليدك بيشتغل الحين' : 'المتسابق ' + st.n + ' من ' + st.of) + '</p></div>'; }
+        else if (k === 'board') b.innerHTML = '<div class="card">' + rows(G, true) + '</div>';
+        else { var i = G.result.winners.indexOf(S.me.id) >= 0, my = byId(G, S.me.id), pos = 1 + G.players.filter(function (p) { return p.total > my.total; }).length; b.innerHTML = '<div class="card"><div class="center"><div class="hero-ic">' + (i ? '🏆' : '👏') + '</div><h2>' + (i ? 'مبروك! أنت الفائز' : G.inGame ? 'مركزك: ' + pos : 'خلصت المباراة') + '</h2></div>' + rows(G) + '<p class="center" style="margin-top:14px">خلّك بالغرفة، ممكن يبدأ المذيع مباراة ثانية</p></div>'; }
+    }
+    function rows(G, add) {
+        var pos = 0, prev = null;
+        return G.players.slice().sort(function (a, b) { return b.total - a.total; }).map(function (p, i) { if (p.total !== prev) { pos = i + 1; prev = p.total; } return '<div class="lrow' + (p.id === S.me.id ? ' me' : '') + '"><span>' + pos + '</span><span>' + esc(p.name) + '</span><small>' + (add ? p.res ? '+' + p.res.score : 'ما سجّل' : '') + '</small><b>' + p.total + '</b></div>'; }).join('');
+    }
+
+    // ---------------------------------------------------------------- التسجيل: idle ← wait (فتح المايك) ← on ← have (أرسل أو أعد) ← sent
+    function drawRec(msg, bad) {
+        var G = S.G, s = G.sound, b = $('stageBody'), hint = '<p class="hint' + (bad ? ' bad' : '') + '" id="hint">' + (msg || '') + '</p>', re = '<button class="btn alt sm" id="refB" type="button">🔊 اسمع الأصلي</button>';
+        if (S.sent) b.innerHTML = '<div class="card okc"><div class="hero-ic">✓</div><h2>وصل تقليدك!</h2><p>انتظر الباقين، وبعدها كل واحد يطلع على المسرح</p><button class="btn alt sm" id="again" type="button">🔁 أبي أعيد التسجيل</button></div>';
+        else if (S.rec === 'have') b.innerHTML = '<div class="card">' + sndCard(s, true) + hint + '<div class="two"><button class="btn alt sm" id="mine" type="button">▶️ اسمع تقليدك</button>' + re + '</div><button class="btn go" id="sendB" type="button">إرسال ✓</button><button class="btn alt sm" id="again" type="button">🔁 أعد التسجيل</button></div>';
+        else b.innerHTML = '<div class="card">' + sndCard(s, true) + '<button class="recb" id="recB" type="button" aria-label="سجّل"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"></circle><circle class="p" id="rp" cx="50" cy="50" r="46" pathLength="100"></circle></svg><b id="recI">🎙️</b></button>' + (msg ? hint : '<p class="hint" id="hint">اضغط وقلّد الصوت</p>') + '<div id="refW">' + re + '</div></div>';
+        if ($('recB')) $('recB').onclick = function () { if (S.rec === 'on') S.handle.stop(); else if (S.rec === 'idle') startRec(); };
+        if ($('again')) $('again').onclick = function () { S.sent = false; S.rec = 'idle'; S.take = null; net.send({ t: 'st', round: G.round, s: 'idle' }); AU.stop(); drawRec(); };
+        if ($('mine')) $('mine').onclick = function () { AU.unlock(); AU.playPcm(S.take, 0); };
+        if ($('refB')) $('refB').onclick = function () { AU.unlock(); AU.playOnce(s.id).catch(function () { }); };
+        if ($('sendB')) $('sendB').onclick = function () { AU.stop(); S.sent = true; if (S.okU === S.u) net.send({ t: 'done', round: G.round }); drawRec(); };
+    }
+    function startRec() {
+        var G = S.G, round = G.round, mid = G.mid; S.rec = 'wait'; $('recB').disabled = true; $('hint').className = 'hint'; $('hint').textContent = 'لحظة…';
+        var same = function () { return S.G && S.G.mid === mid && S.G.round === round; };
+        AU.record(G.sound.maxMs, function (lv, ms) { var r = $('recB'); if (!r) return; r.style.setProperty('--lv', lv.toFixed(2)); $('rp').style.strokeDashoffset = 100 - Math.min(100, ms / G.sound.maxMs * 100); }).then(function (h) {
+            S.handle = h; S.rec = 'on'; S.mic = true;
+            if (!same() || S.G.stage.k !== 'record') h.stop();
+            else { net.send({ t: 'st', round: round, s: 'rec' }); $('recB').disabled = false; $('recB').classList.add('on'); $('recI').textContent = ''; $('hint').textContent = 'يسجّل… اضغط لما تخلص'; $('refW').classList.add('hide'); }
+            return h.done;
+        }).then(function (pcm) {
+            S.handle = null; if (!same()) { S.rec = 'idle'; return; }
+            S.take = pcm; S.rec = 'have'; upload(round, pcm);
+            if (S.G.stage.k === 'record') { drawRec('اسمعه، ولو عجبك أرسله'); }
+        }).catch(function (e) { S.rec = 'idle'; if (S.G && S.G.stage.k === 'record') drawRec(micErr(e), true); });
+    }
+    function upload(round, pcm) {
+        S.u = Math.random().toString(36).slice(2, 10); var ch = AU.toChunks(pcm); net.send({ t: 'st', round: round, s: 'up' });
+        ch.forEach(function (d, i) { net.send({ t: 'clip', round: round, u: S.u, i: i, n: ch.length, d: d }); });
+    }
+    function onClip(m) {
+        if (m.u !== S.u) return;
+        if (m.ok) { S.okU = m.u; if (S.sent && S.G && S.G.stage.k === 'record') net.send({ t: 'done', round: m.round }); return; }
+        if (!S.G || S.G.stage.k !== 'record') return;
+        S.sent = false; S.rec = 'idle'; S.take = null; AU.stop();
+        drawRec(m.err === 'silent' ? 'ما سمعنا صوت! قرّب من المايك وأعد' : m.err === 'tries' ? 'وصلت حد المحاولات بهذي الجولة' : 'ما وصل التسجيل، أعد مرة ثانية', true);
+    }
+
+    // الوقت من وقت الخادم
+    function tick() {
+        var G = S.G, playing = !!(G && G.stage && !$('scPlay').classList.contains('hide')), st = playing ? G.stage : null, now = NET.now(), rec = playing && st.k === 'record';
+        $('clock').classList.toggle('hide', !rec); $('tlineW').classList.toggle('hide', !rec); if (!playing) return;
+        var ms = st.ends ? Math.max(0, st.ends - now) : 0, sec = Math.ceil(ms / 1000);
+        if (rec) { $('clock').textContent = sec; $('clock').classList.toggle('low', sec <= 5); $('tline').style.width = ms / (st.ends - st.at) * 100 + '%'; }
+        if (st.k === 'count' && $('bigN')) $('bigN').textContent = Math.max(1, Math.min(3, sec));
+        if (st.k === 'listen' && $('wave')) {
+            var s = G.sound, per = s.dur * 1000 + st.gap, el = now - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per))), pr = (el - i * per) / (s.dur * 1000);
+            $('wave').querySelectorAll('i').forEach(function (e, j, a) { e.classList.toggle('on', j / a.length < pr); });
+            $('sndOn').classList.toggle('hide', AU.ready()); if (G.plays > 1) $('lsn').textContent = 'المرة ' + (i + 1) + ' من ' + G.plays;
+        }
+        if (st.k === 'turn' && !S.shown && now >= st.revealAt + 1300) {   // بعد ما يوصل العدّاد بشاشة البث
+            S.shown = true; var me = st.pid === S.me.id; $('tc').innerHTML = '<h2>' + (me ? 'نتيجتك' : esc(byId(G, st.pid).name)) + '</h2>' + scoreHtml(st.res);
+        }
+    }
+    setInterval(tick, 100);
+    // بدون اتصال بعد: نعرض خانة الرقم أو الاسم على طول
+    if (!NET.me() || !(NET.me() || {}).room) { if (S.code.length !== 4) show('scCode'); }
+})();
+</script>
+</body>
+</html>

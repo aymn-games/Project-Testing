@@ -202,7 +202,8 @@ if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
 | غرفة الجوالات (اللعب بدون بث) | `phone` | 1600–1699 (`backend/phone-room/`، الدليل تحت) |
 | برا السالفة | `coverage` | 1700–1799 (`backend/coverage/coverage-server.js`؛ استثناء: الحساب إلزامي مثل المافيا) |
 | طابق اللون | `colormatch` | 1800–1899 (`backend/color-match/cm-server.js`) |
-| **اللعبة الجاية** | — | **1900–1999**، وبعدها 2000–2099 ... لين 9999 |
+| قلّدها | `mimic` | 1900–1999 (`backend/sound-mimic/sm-server.js`) |
+| **اللعبة الجاية** | — | **2000–2099**، وبعدها 2100–2199 ... لين 9999 |
 
 ## طريقة تفعيل الدخول برقم لأي لعبة جديدة
 

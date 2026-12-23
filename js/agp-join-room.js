@@ -31,6 +31,7 @@
         mafia: { name: 'المافيا', url: 'games/mafia/join.html?room=' },
         coverage: { name: 'برا السالفة', url: 'games/out-of-coverage/join.html?room=' },
         colormatch: { name: 'طابق اللون', url: 'games/color-match/join.html?room=' },
+        mimic: { name: 'قلّدها', url: 'games/sound-mimic/join.html?room=' },
         codenames: { name: 'كود نيمز (السباي ماستر)', url: 'games/codenames/spymaster.html?code=' },
         billiards: { name: 'بلياردو ٨', url: 'https://billiards.aymngames.online/?room=' },
         impostor: { name: 'من الأمبوستر؟', url: 'discord-games/impostor/?room=' },
