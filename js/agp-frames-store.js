@@ -476,6 +476,7 @@
       TABS.splice(2, 0, ['cards', 'بطاقات الإقصاء والفوز']);
       SECTIONS.splice(SECTIONS.indexOf(fr) + 1, 0, { key: 'cards', title: 'بطاقات الإقصاء والفوز', desc: 'تطلع بصورتك لما تقصي لاعب أو تفوز', btn: 'تصفّح البطاقات', tab: 'cards', hue: 0 });
     }
+    SECTIONS.splice(SECTIONS.length - 1, 0, { key: 'custom', title: 'تصميم خاص', desc: 'إطارك أو بطاقتك بفكرتك وألوانك، نصممها لك', btn: 'اطلب تصميمك', note: 'حسب طلبك', href: 'custom-design.html', hue: 45 });
     if (TABS.some(function (x) { return x[0] === hash; }) || hash === 'favs' || (hash === 'sell' && plans().length)) state.tab = hash;
   }
 
@@ -599,7 +600,7 @@
     var ext = '<svg class="fs-sec-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
     $('#fs-secs').innerHTML = SECTIONS.map(function (c) {
       var n = c.tab ? list.filter(function (x) { return inTab(x, c.tab); }).length : 0;
-      var cnt = c.tab ? '<span class="fs-sec-n">' + countTxt(n) + '</span>' : '<span class="fs-sec-n">' + (c.ext ? 'بمتجر سلة' : 'صفحة الاشتراكات') + '</span>';
+      var cnt = c.tab ? '<span class="fs-sec-n">' + countTxt(n) + '</span>' : '<span class="fs-sec-n">' + (c.note || (c.ext ? 'بمتجر سلة' : 'صفحة الاشتراكات')) + '</span>';
       var on = c.tab && state.tab === c.tab;
       var inner = '<span class="fs-sec-t">' + c.title + (c.ext ? ext : '') + '</span><span class="fs-sec-d">' + c.desc + '</span>' + cnt + '<span class="fs-sec-btn">' + (on ? 'معروض الحين' : c.btn) + '</span>';
       var cls = 'fs-sec' + (on ? ' on' : '');

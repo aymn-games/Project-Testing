@@ -243,7 +243,17 @@ function sendSupportUserNotification(p) {
     return sendSupportEmail(p.toEmail, subject, html);
 }
 
+/**
+ * إشعار العميل بمرحلة طلب التصميم الخاص.
+ * @param {{toEmail: string, heading: string, id: number, kind: string, body: string, link: string}} p
+ */
+function sendCustomDesignNotification(p) {
+    return sendSupportEmail(p.toEmail, p.heading + ' (تصميم ' + p.id + ') — ألعاب أيمن',
+        supportEmailLayout(p.heading, supportRow('رقم الطلب', p.id) + supportRow('النوع', p.kind), excerpt(p.body, 400), p.link, 'افتح طلبك'));
+}
+
 module.exports = {
+    sendCustomDesignNotification: sendCustomDesignNotification,
     sendPasswordResetEmail: sendPasswordResetEmail,
     sendSignupCodeEmail: sendSignupCodeEmail,
     sendEmailVerifyCodeEmail: sendEmailVerifyCodeEmail,

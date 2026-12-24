@@ -14,6 +14,7 @@
   var POLL_MS = 5000, MAX_POLLS = 120;   // 10 دقايق والصفحة ظاهرة، وبعدها الإشعار يسلّم لحاله
   var ERR = {
     unauthorized: 'سجّل دخولك أول عشان ينضاف المنتج لحسابك.',
+    design_paid: 'هذا الطلب مدفوع من قبل، حدّث الصفحة.',
     already_owned: 'هذا المنتج موجود بحسابك من قبل.',
     one_plan_only: 'اختر باقة اشتراك وحدة بس.',
     not_streamer: 'الاشتراك لحسابات الستريمر. حوّل حسابك لستريمر من صفحة حسابك وارجع اشترك.',
@@ -110,9 +111,12 @@
     }, function () { busy = false; if (tab) tab.close(); fail(); });
   }
 
+  function isDesign(skus) { return /^design:/.test(skus[0] || ''); }
+  var onPaid = null;
+
   function waiting() {
     var a = link('افتح صفحة الدفع', cur.url, 'btn btn-primary'); a.target = '_blank'; a.rel = 'noopener noreferrer';
-    show('كمّل الدفع بالتبويب الثاني', 'أول ما يتأكد الدفع ينضاف ' + names(cur.skus) + ' لحسابك تلقائياً.' + (cur.coupon ? ' انطبق كود الخصم ' + cur.coupon + '.' : ''), [a, closeBtn('إغلاق')], cur.orderId);
+    show('كمّل الدفع بالتبويب الثاني', (isDesign(cur.skus) ? 'أول ما يتأكد الدفع يوصلنا طلبك ونبدأ.' : 'أول ما يتأكد الدفع ينضاف ' + names(cur.skus) + ' لحسابك تلقائياً.') + (cur.coupon ? ' انطبق كود الخصم ' + cur.coupon + '.' : ''), [a, closeBtn('إغلاق')], cur.orderId);
   }
 
   function poll(c) {
@@ -123,13 +127,21 @@
         if (cur !== c) return;
         if (r && r.success && r.order.status === 'completed') { done(c, r); return; }
         if (++c.polls < MAX_POLLS) { poll(c); return; }
-        show('ما وصلنا تأكيد الدفع للحين', 'لو انخصم المبلغ لا تدفع مرة ثانية، بينضاف المنتج لحسابك أول ما يتأكد. ولو تأخر تواصل مع الدعم برقم الطلب.', [closeBtn('إغلاق')], c.orderId);
+        show('ما وصلنا تأكيد الدفع للحين', 'لو انخصم المبلغ لا تدفع مرة ثانية، طلبك يكتمل لحاله أول ما يتأكد. ولو تأخر تواصل مع الدعم برقم الطلب.', [closeBtn('إغلاق')], c.orderId);
       }, function () { if (cur === c && ++c.polls < MAX_POLLS) poll(c); });
     }, POLL_MS);
   }
 
   function done(c, r) {
     var codes = r.premiumCodes || [], acts = [];
+    if (isDesign(c.skus)) {
+      cur = null; save(PENDING_KEY, null);
+      var id = c.skus[0].slice(7), go;
+      if (onPaid) { go = el('button', 'btn btn-primary', 'شوف طلبك'); go.type = 'button'; go.addEventListener('click', close); onPaid(); }
+      else go = link('شوف طلبك', 'custom-design.html?id=' + id, 'btn btn-primary');
+      show('تم الدفع ووصلنا طلبك', 'نبدأ تصميمك ونرسل لك أول ما تجهز المعاينة.', [go], c.orderId, 'ok');
+      return;
+    }
     var plan = c.skus.some(function (s) { return /^plan:/.test(s); });
     var items = c.skus.some(function (s) { return !/^(plan|pid):/.test(s) && products[s].group !== 'plan'; });
     cur = null;
@@ -149,7 +161,7 @@
     if (!Array.isArray(p.skus) || Date.now() - p.at > PENDING_MS) { save(PENDING_KEY, null); return; }
     req('/order?id=' + encodeURIComponent(p.orderId)).then(function (r) {
       if (cur || (box && !box.hidden)) return;
-      if (r && r.success && r.order.status === 'completed') done({ skus: p.skus.filter(function (s) { return products[s]; }), orderId: p.orderId }, r);
+      if (r && r.success && r.order.status === 'completed') done({ skus: p.skus.filter(function (s) { return products[s] || isDesign([s]); }), orderId: p.orderId }, r);
     }, function () {});
   }
 
@@ -284,6 +296,8 @@
       return Boolean(products);
     }, function () { return false; }),
     sync: function () { if (products) sync(); },
+    /** دفع طلب تصميم خاص (المفتاح 'design:<رقم>') — js/agp-custom-design.js */
+    pay: function (key, name, done) { products[key] = { key: key, name: name, price: 0, group: 'design' }; onPaid = done; buy([key]); },
     has: function (key) { return Boolean(products && products[key]); },
     get: function (key) { return products && products[key]; },
     /** بيانات المتجر: products, categories, streamers, favorites. */

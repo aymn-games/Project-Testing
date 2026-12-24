@@ -840,6 +840,8 @@ module.exports = {
   packageCode: packageCode,
   canDesign: canDesign,
   catalogEntries: catalogEntries,
+  // تصميم واحد مع قالبه ومفتاحه (طلبات التصميم الخاص — custom-designs/)
+  getById: function (id) { var d = getById(id); return d ? Object.assign({}, d, { template: toTemplate(d), cardKey: d.kind === 'frame' ? null : cardKey(d) }) : null; },
   cardTemplate: cardTemplate,
   frameTemplateByCustomId: frameTemplateByCustomId,
   publicTemplates: publicTemplates,

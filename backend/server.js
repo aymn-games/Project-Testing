@@ -76,6 +76,8 @@ function start() {
         require('./store/veyro-link').start();
         // طلبات زيرو المدفوعة اللي ضاع إشعارها أو تعطل تسليمها — store/store-service.js
         require('./store/store-service').startZeroSweep();
+        // تذكير الأدمن بطلبات التصميم الخاص على تيليجرام — custom-designs/custom-designs-service.js
+        require('./custom-designs/custom-designs-service').start();
         // الدقائق المجانية اليومية لغير المشتركين — subscriptions/free-minutes-service.js
         require('./subscriptions/free-minutes-service').start();
         // عملات أيمن: جوائز التصنيف الأسبوعي (تنصرف مرة وحدة بعد تصفير السبت) — coins/coins-service.js

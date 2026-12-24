@@ -33,6 +33,8 @@ var emailService = require('../email/email-service');
 var DIRECT = require('./direct-products');
 // اشتراكات فيرو بالمتجر (تسليم 'veyro:<خطة>') وخصم مشتركي الألعاب عليها — store/veyro-link.js
 var veyroLink = require('./veyro-link');
+// طلبات التصميم الخاص (المفتاح والتسليم 'design:<رقم الطلب>') — custom-designs/custom-designs-service.js
+var customDesigns = require('../custom-designs/custom-designs-service');
 
 var FIRST_ORDER_ID = 482100;
 var MAX_NAME_LENGTH = 80;
@@ -162,6 +164,8 @@ function categoryNameOf(row, categoriesById) {
 function keyOf(row) { return row.sku || 'p' + row.id; }
 
 function getRowByKey(key) {
+    var design = /^design:(\d+)$/.exec(String(key));
+    if (design) return customDesigns.storeRow(design[1]);
     var m = /^p?(\d+)$/.exec(String(key));
     return m ? getProductRow(Number(m[1])) : db.prepare('SELECT * FROM store_products WHERE sku = ?').get(String(key));
 }
@@ -327,10 +331,13 @@ function ownsPiece(userId, piece) {
     return false; // الاشتراك والآيدي ينشرون أكثر من مرة عادي
 }
 
+function isDesign(row) { return /^design:/.test(row.delivery || ''); }
+
 function isSubscription(piece) { return /^subscription/.test(piece.delivery); }
 
 /** سبب منع المستخدم من شراء المنتج قبل الدفع، أو null. */
 function blockReason(user, row) {
+    if (isDesign(row)) return customDesigns.payBlock(user, row.delivery.slice(7));
     var pieces = piecesOf(row);
     if (pieces.some(function (p) { return p.delivery === 'frame' && !p.imageUrl; })) return 'product_unavailable';
     if (pieces.some(isSubscription) && !subscriptionService.canSubscribe(user.id)) return 'not_streamer';
@@ -383,6 +390,8 @@ function priceCart(keys, couponCode, user) {
         // خصم مشتركي الألعاب على اشتراك فيرو (ينحسب هنا بالسيرفر)
         rows.push(veyroLink.priceRowFor(row, user));
     }
+    // التصميم الخاص يندفع لحاله، عشان إلغاؤه يرجّع طلب كامل
+    if (rows.length > 1 && rows.some(isDesign)) return { success: false, error: 'design_alone' };
     if (rows.filter(function (r) { return r.plan; }).length > 1 ||
         rows.filter(function (r) { return piecesOf(r).some(isSubscription); }).length > 1) return { success: false, error: 'one_plan_only' };
 
@@ -441,6 +450,8 @@ function grantDelivery(userId, row, orderId, amount) {
             veyroLink.grantBundle(userId, bundleMonths * 30, 'store:' + orderId + ':' + row.id, orderId, 'باقة ألعاب + فيرو #' + orderId);
         }
         return sub;
+    } else if (delivery.indexOf('design:') === 0) {
+        return customDesigns.markPaid(delivery.slice(7), orderId, amount);
     } else if (delivery.indexOf('premium-id:') === 0) {
         // كود آيدي مميز للمشتري — يطلع له بصفحة الاسترداد ويختار رقمه من فئته
         return premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
