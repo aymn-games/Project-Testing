@@ -844,20 +844,59 @@ main .glass{background-color:rgba(20,16,34,.86)}
 :root[data-tone="bright"] .lib-title h1{background-image:linear-gradient(180deg,#f1ecfb,#d4c6f4)}
 .lib-count{padding:5px 12px;border-radius:999px;background:rgba(178,140,245,.1);border:1px solid var(--line-2);color:var(--brand-primary);font-size:.85rem}
 .lib-head p{color:var(--text-2);font-size:var(--t-lead)}
+/* راس مكتبة الألعاب: العنوان يمين والأزرار يسار على نفس السطر */
+@media (min-width:901px){
+  .lib-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s6);row-gap:var(--s2);align-items:center}
+  .lib-hero .rd-back{grid-column:1/-1;justify-self:start}
+  .lib-hero .lib-title,.lib-hero p{grid-column:1}
+  .lib-hero .lib-acts{grid-column:2;grid-row:2/span 2;margin-top:0}
+}
 .lib-tools{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px);z-index:20;display:flex;flex-direction:column;gap:var(--s3);margin:var(--s5) calc(var(--s3) * -1) var(--s4);padding:var(--s3);border-radius:20px;
   background:rgba(10,8,18,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line)}
 :root[data-gfx="eco"] .lib-tools{background:#0c0a15}
 .lib-search{position:relative;display:block}
-.lib-search svg{position:absolute;inset-inline-start:14px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:var(--text-3)}
-.lib-search input{width:100%;height:50px;padding-inline:44px 14px;border-radius:14px;border:1px solid rgba(190,168,240,.22);background:rgba(6,5,11,.7);color:#fff;font:500 1rem var(--f-ui);transition:border-color var(--dur),box-shadow var(--dur)}
+.lib-search svg{position:absolute;inset-inline-start:16px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:var(--text-3);pointer-events:none;transition:color var(--dur)}
+.lib-search:focus-within svg{color:var(--brand-primary)}
+.lib-search input{width:100%;height:50px;padding-inline:46px 14px;border-radius:14px;border:1px solid rgba(190,168,240,.2);background:rgba(6,5,11,.7);color:#fff;font:500 1rem var(--f-ui);transition:border-color var(--dur),box-shadow var(--dur)}
+.lib-search input:hover{border-color:rgba(190,168,240,.36)}
 .lib-search input:focus{outline:none;border-color:var(--brand-primary);box-shadow:0 0 0 4px rgba(178,140,245,.16)}
-.lib-search input::placeholder{color:#4e4766}
-.lib-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;-webkit-mask:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.lib-cats::-webkit-scrollbar{display:none}
-.lib-cat{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--text-2);font:500 .9rem var(--f-ui);cursor:pointer;transition:background-color var(--dur),color var(--dur),border-color var(--dur),transform var(--dur)}
-.lib-cat:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
-.lib-cat[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,rgba(167,130,236,.35),rgba(116,72,200,.3));border-color:rgba(178,140,245,.55);box-shadow:0 8px 20px -12px rgba(122,63,212,.9)}
-.lib-cat small{font:600 .72rem var(--f-num);padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.08)}
+.lib-search input::placeholder{color:#8a82a0;opacity:1}
+/* تصنيفات المكتبة: بنرات صغيرة جنب بعض — مطفية، والمختار بس ينوّر */
+.lib-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lib-cat{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;min-width:0;min-height:58px;padding:8px 10px;border-radius:14px;border:1px solid rgba(190,168,240,.1);background:linear-gradient(180deg,#12101a,#0d0b14);color:var(--text-2);text-align:start;cursor:pointer;transition:color .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+.lib-cat::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;background:radial-gradient(90% 160% at 100% 0%,rgba(214,190,255,.42),transparent 60%),linear-gradient(200deg,#8a52e6,#4f2a99 70%,#3a1f75);transition:opacity .25s var(--ease)}
+.lib-cat svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lib-cat-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--text-3);transition:background-color .25s var(--ease),color .25s var(--ease)}
+.lib-cat-ic svg{width:21px;height:21px}
+.lib-cat-tx{display:flex;flex-direction:column;min-width:0}
+.lib-cat-tx b{font:700 1rem/1.35 var(--f-ui)}
+.lib-cat-tx small{font:500 .8rem/1.4 var(--f-ui);color:var(--text-3)}
+.lib-cat-bg{position:absolute;z-index:-1;inset-inline-end:-14px;bottom:-18px;opacity:.05;transform:rotate(12deg);transition:opacity .25s var(--ease)}
+.lib-cat-bg svg{display:block;width:68px;height:68px;stroke-width:1.3}
+@media (hover:hover){.lib-cat:hover{color:var(--text);border-color:var(--line-2)}}
+.lib-cat:active{transform:scale(.98)}
+.lib-cat:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
+.lib-cat[aria-selected="true"]{color:#fff;border-color:rgba(214,190,255,.7);box-shadow:0 0 0 1px rgba(178,140,245,.25),0 0 26px -4px rgba(150,95,240,.75)}
+.lib-cat[aria-selected="true"]::before{opacity:1}
+.lib-cat[aria-selected="true"] .lib-cat-ic{background:#fff;color:#5a2ca8}
+.lib-cat[aria-selected="true"] .lib-cat-bg{opacity:.14}
+.lib-cat[aria-selected="true"] small{color:#e9deff}
+/* الشاشات الواسعة: التصنيفات والبحث بصف واحد، فالشريط الثابت ياخذ نص الارتفاع */
+@media (min-width:1320px){
+  .lib-tools{flex-direction:row-reverse;align-items:stretch}
+  .lib-cats{flex:1;gap:8px}
+  .lib-search{flex:0 0 270px}
+  .lib-search input{height:100%}
+}
+@media (max-width:900px){
+  .lib-cats{gap:6px}
+  .lib-cat{flex-direction:column;justify-content:flex-start;gap:5px;min-height:74px;padding:8px 3px 6px;border-radius:13px;text-align:center}
+  .lib-cat-ic{width:30px;height:30px;border-radius:9px}
+  .lib-cat-ic svg{width:17px;height:17px}
+  .lib-cat-tx b{font-size:.75rem;line-height:1.25}
+  .lib-cat-tx small,.lib-cat-bg{display:none}
+}
+@media (prefers-reduced-motion:reduce){.lib-cat,.lib-cat *,.lib-cat::before{transition:none}}
 .lib-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding-bottom:12px;width:min(calc(100vw / var(--z,1) - 48px),1560px);margin-inline:calc(50% - min(calc(50vw / var(--z,1) - 24px),780px))}
 .gl-card { --hue: 298; position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; gap: 12px; min-height: 320px; padding: 22px 20px; cursor: pointer; font-family: "Readex Pro", system-ui, sans-serif; color: rgb(255, 255, 255); text-align: right; border-radius: 26px; border: 2px solid oklch(0.55 0.13 var(--hue) / 0.5); background: radial-gradient(130% 70% at 50% -12%,oklch(0.6 0.18 var(--hue) / 0.32),transparent 62%),linear-gradient(180deg,oklch(0.26 0.06 var(--hue)),oklch(0.185 0.04 var(--hue))); box-shadow: 0 8px 0 oklch(0.15 0.05 var(--hue)),0 9px 0 oklch(0.45 0.12 var(--hue) / 0.5),0 26px 44px -22px rgba(0,0,0,.85),0 0 40px -16px rgba(122,63,212,.45),inset 0 2px 0 oklch(0.9 0.04 var(--hue) / 0.16),inset 0 -2px 0 rgba(0,0,0,.25); transform: translateY(calc(var(--h,0) * -4px)); transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
 .gl-card::before { content: ""; position: absolute; top: 0px; left: 16%; right: 16%; height: 2px; z-index: -1; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(211, 188, 255, 0.85), transparent); opacity: calc(0.6 + var(--h,0) * 0.4); transition: opacity 0.3s; }
@@ -878,7 +917,6 @@ main .glass{background-color:rgba(20,16,34,.86)}
 .gl-fav[aria-pressed="true"] .gl-heart{fill:currentColor}
 .gl-fav.pop .gl-heart{animation:glFavPop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes glFavPop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
-.lib-cat-fav .gl-heart{width:16px;height:16px;color:#ff6b98;fill:currentColor;stroke:none}
 @media (prefers-reduced-motion:reduce){.gl-fav.pop .gl-heart{animation:none}}
 .gl-tile { width: 46px; height: 46px; border-radius: 14px; background: oklch(0.26 0.05 var(--hue)); border: 1px solid oklch(0.6 0.16 var(--hue) / 0.3); display: flex; align-items: center; justify-content: center; transform: rotate(calc(var(--h,0) * -8deg)); transition: transform 0.3s; }
 .gl-tile .gl-ms { font-size: 24px; color: oklch(0.74 0.14 var(--hue)); font-variation-settings: "FILL" 1, "wght" 500; }
@@ -1577,8 +1615,6 @@ a.pl-btn{text-decoration:none}
 /* شريط البثوث الشغّالة بخط الموقع */
 .agp-live-streams{margin:var(--s5) 0 0!important;font-family:var(--f-ui)}
 .agp-live-head{font-family:var(--f-ui)!important}
-/* زر استوديو البث جنب العنوان */
-.lib-title [data-studio-btn]{margin-inline-start:auto}
 /* بطاقة متابعة تيك توك تحت الشبكة */
 .page-lib .lib > .lib-empty + *{margin-top:var(--s6)}
 
