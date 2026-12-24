@@ -20,6 +20,10 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="../../js/agp-remote-control.js"></script>
 <script src="ks-words.js"></script>
 <script src="ks-platform.js"></script>
@@ -239,7 +243,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
   <!-- تنويه طريقة اللعب: يطلع أول ما يدخل من اللوبي (إلا لو اختار «لا تعرضه مرة ثانية») -->
   {{ howEl }}
 
-  <sc-if value="{{ winOpen }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ winNoOne }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding:16px;overflow-y:auto;box-sizing:border-box;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'Zain','IBM Plex Sans Arabic',sans-serif;font-size:18px;animation:{{ winOv }}">
       <div style="margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center">
         <sc-if value="{{ hasWinVideo }}" hint-placeholder-val="{{ false }}">
@@ -459,7 +463,16 @@ class Component extends DCLogic {
     howOpen:(()=>{ try{ return localStorage.getItem('ks-howto-hide')!=='1'; }catch(e){ return true; } })(), howHide:false,
     autoJoin:(()=>{ try{ return localStorage.getItem(KS.keys.autoJoin)==='1'; }catch(e){ return false; } })(), joinPop:null,
     winOpen:false, exitOpen:false, eventsOpen:false, settingsOpen:false, setTab:0, log:[], toast:null, scale:1, sw:1920, sh:1000, portrait:false, logo:false, narrow:innerWidth<820 };
-  componentDidMount(){
+  // شاشة الفوز الموحّدة (js/agp-screens.js) — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(); this.WIN=AGPScreens.mountWin({ game:'اكشفها', onAgain:()=>V().replaySame(), onNew:()=>V().newMatch(), onExit:()=>V().winExit() }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ const W=this.WIN; if(!W) return; const s=this.state, open=!!s.winOpen, name=open?s.winner:'';
+    if(!open||!name){ if(W.isOpen()) W.hide(); this._wk=null; return; }
+    const key=(s.winRun||0)+':'+name;
+    if(this._wk!==key){ this._wk=key; this._wp=s.pts; const p=this.reg.player(name), vid=(this.reg.winVideo&&this.reg.winVideo(name))||null;
+      W.show({ player:{id:p.id,name:name,avatar:p.avatarUrl||null,winCard:p.winCard||null,winVideo:vid}, total:this.participants?this.participants.size:1, points:s.pts }); }
+    else if(this._wp!==s.pts){ this._wp=s.pts; W.setPoints(s.pts); } }
+  componentDidMount(){ this.mountWinScr();
     this.fit=()=>{ const W=innerWidth, H=Math.max(240,innerHeight-80), portrait=W/H<1.15, bw=portrait?1080:1920, bh=portrait?1760:1000, k=Math.min(W/bw,H/bh);
       this.setState({scale:k,sw:W/k,sh:H/k,portrait,narrow:W<820,vw:W}); }; this.fit(); addEventListener('resize',this.fit);
     this.everIn=new Set(this.state.players); this.used=new Set(); this.startMatch();
@@ -661,7 +674,7 @@ class Component extends DCLogic {
       ref:el=>{ if(!el||el._armed) return; el._armed=true; el.muted=false; const p=el.play(); if(p&&p.catch) p.catch(()=>{ el.muted=true; el.play().catch(()=>{}); }); },
       onError:e=>{ e.currentTarget.style.display='none'; }, style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}}):null;
     const pts=s.pts, ptsMain=pts==='pending'?'…':typeof pts==='number'?`+${pts} نقطة`:'—', ptsSub=pts==='pending'?'جارٍ احتساب النقاط':typeof pts==='number'?'تظهر في بروفايلك':'النقاط للحسابات الموثّقة في الموقع';
-    return { winOpen:!!s.winOpen, hasWinner:!!s.winner, winTitle:s.winner?'🏆 الفائز في لعبة "اكشفها"':'انتهت المباراة — ما أحد وصل للنقاط', gameName:'اكشفها', winnerName:s.winner||'', winnerIni:[...(s.winner||'')].filter(c=>/[^\s_\d]/.test(c)).slice(0,2).join(''), winnerAv:w.av, winnerOp:w.op,
+    return { winOpen:!!s.winOpen, winNoOne:!!s.winOpen&&!s.winner, hasWinner:!!s.winner, winTitle:s.winner?'🏆 الفائز في لعبة "اكشفها"':'انتهت المباراة — ما أحد وصل للنقاط', gameName:'اكشفها', winnerName:s.winner||'', winnerIni:[...(s.winner||'')].filter(c=>/[^\s_\d]/.test(c)).slice(0,2).join(''), winnerAv:w.av, winnerOp:w.op,
       ptsMain, ptsSub, ptsSize:typeof pts==='number'?'2em':'1.4em', ptsSubSize:typeof pts==='number'?'.4em':'.5em',
       hasWinVideo:!!vid, winVideoEl, ...this.winCardView(s), replaySame:this.replaySame, newMatch:this.newMatch,
       winOv:s.winOpenOut?'fadeOut .26s ease forwards':'fade .3s ease' }; }
