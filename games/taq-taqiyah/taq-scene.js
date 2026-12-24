@@ -18,7 +18,7 @@ const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^
 export const seatRadius = (seated) => Math.max(3, (seated + 1) * SEAT_GAP / TAU);
 export const LANE = 2.95;
 /** زاوية التصوير: من ركن الساحة (AZ حول الدائرة) وميلان من فوق (PITCH) */
-const AZ = -.62, PITCH = .66;
+const AZ = -.62, PITCH = .4;
 
 // وش تعني كل درجة رسومات (الاختيار والتغيير التلقائي بـ taq-gfx.js):
 // pr دقة البكسل (وmax حد البكسلات للشاشات الكبيرة) · sh الظل (0 = بقعة بسيطة تحت اللاعب) · flat خامات خفيفة · fps حد الإطارات
@@ -343,7 +343,7 @@ class Kid {
 
 // ================================================================ فلتر الزمن القديم
 // تلوين الفيلم القديم يصير داخل شيدر كل خامة (بدون مرور إضافي على الشاشة، فما يثقل). أرقام اللاعبين (Sprite) تبقى بألوانها عشان تنقري.
-// الحواف الغامقة والحبيبات والخدوش طبقة CSS فوق الساحة: #film بـdemo.html
+// الحواف الغامقة والحبيبات والخدوش طبقة CSS فوق الساحة: #film بـindex.html
 {
     const raw = T.ShaderChunk.colorspace_fragment, sp = T.ShaderLib.sprite; sp.fragmentShader = sp.fragmentShader.replace('#include <colorspace_fragment>', raw);
     T.ShaderChunk.colorspace_fragment = raw + `
@@ -421,10 +421,10 @@ export function createScene(el, quality) {
         dropCap(id, a) { const k = kids.get(id), m = k.caps.pop(); if (!m) return; const w = new T.Vector3(); m.getWorldPosition(w); m.removeFromParent(); m.scale.setScalar(1); scene.add(m); m.position.copy(w); m.rotation.set(0, 0, 0); const [x, z] = at(a, R + .98); drops.push({ m, from: w.clone(), to: new T.Vector3(x, .03, z), t: 0 }); },
         clearCaps() { for (const d of drops) scene.remove(d.m); drops.length = 0; for (const k of kids.values()) { k.caps.forEach(m => m.removeFromParent()); k.caps = []; } },
         remove(id) { const k = kids.get(id); if (k) { scene.remove(k.g); kids.delete(id); freeKid(k); } },
-        view(v, id) { view = v; focus = id || null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; gfx.rest(); }, safeGlow(v) { safeOn = v; },
+        view(v, id, ids) { view = v; focus = id || null; cast = ids || []; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; gfx.rest(); }, safeGlow(v) { safeOn = v; },
         render,
     };
-    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); let t = 0, frames = 0, camA = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(), mid3 = new T.Vector3(); let t = 0, frames = 0, camA = 0, cast = [], since = 0, lastView = ''; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function render(dt, beat) {
         t += dt; R += (Rto - R) * ease(dt, 3); const L = laneR();
         rings[0].userData.set(R - .95); rings[1].userData.set(L + 2); const q = clamp(R * .95, 1.6, 4.4); rug.scale.set(q * 1.15, 1, q * .85); mid.scale.setScalar(clamp(R / 4, .65, 1));
@@ -433,14 +433,24 @@ export function createScene(el, quality) {
         for (const k of kids.values()) k.update(dt, t, beat);
         for (const d of drops) if (d.t < 1) { d.t = Math.min(1, d.t + dt / .38); d.m.position.lerpVectors(d.from, d.to, d.t); d.m.position.y += Math.sin(d.t * Math.PI) * .5; d.m.rotation.y = d.t * 5; if (d.t === 1) puff(d.to.x, d.to.z, 4, .1, .5); }
         stepFx(dust, dt); stepFx(conf, dt);
-        // الكاميرا من فوق وتشوف الدائرة، وحركتها هادية: تتمايل شوي وتميل مع صاحب الطاقية وتقرب شوي بالسباق.
+        // تصوير سينمائي منخفض من ركن الساحة، ولكل مرحلة لقطة:
+        //   ready: تنزل من فوق السوق لمستوى اللاعبين · walk: تميل مع صاحب الطاقية · line: تقرب من الثلاثة عند الأمان ·
+        //   race: تلاحق الثلاثة من قريب وأخفض · hold (النتيجة): تكمل قربها بهدوء · win: لقطة منخفضة تدور حول الفائز.
         // ما تلف لفة كاملة: اللف يثقل على ضغط فيديو البث ويضيّع أماكن الأرقام
-        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, f = kids.get(focus), k = view === 'win' && f, race = view === 'race'; let p, d, a = calm ? 0 : Math.sin(t * .22) * .12;
-        if (k) { p = .5; a = a * 2.2 + .32; d = 11 * Math.max(1, .95 / cam.aspect); wl.copy(k.g.position).setY(2.5); }
-        else { const o = Rto + LANE + 1.7; p = tall ? .92 : PITCH; d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.13, o / (tv * cam.aspect) * 1.12); a += AZ; const up = tall ? 0 : -o * .1; wl.set(Math.sin(AZ) * up, 1.2, Math.cos(AZ) * up);   // يترك فوق مكان لبطاقة الكلام
-            if (f && !calm) { const u = race ? .13 : .05; a += Math.sin(f.a - AZ) * (race ? .32 : .22); wl.x += f.g.position.x * u * (tall ? .4 : 1); wl.z += f.g.position.z * u; if (race && !tall) d *= .95; } }
-        camA += (a - camA) * ease(dt, .8); if (frames < 2) camA = a; const h = Math.cos(p) * d; wp.set(wl.x + Math.sin(camA) * h, wl.y + Math.sin(p) * d, wl.z + Math.cos(camA) * h); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
-        pos.lerp(wp, ease(dt, 1.6)); look.lerp(wl, ease(dt, 1.6)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7); scene.fog.near = d + 14; scene.fog.far = d + 75;
+        if (view !== lastView) { lastView = view; since = 0; } since += dt; safe.visible = view !== 'win';
+        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, f = kids.get(focus), win = view === 'win' && f, close = view === 'line' || view === 'race' || view === 'hold'; let p, d, a = calm ? 0 : Math.sin(t * .2) * .1, rate = 1.5;
+        if (win) { p = .24; d = 9.6 * Math.max(1, .95 / cam.aspect); a = calm ? .3 : .3 + Math.sin(since * .35) * .45; wl.copy(f.g.position).setY(2.75); }
+        else {
+            const o = Rto + LANE + 1.7; p = (tall ? .72 : PITCH) + clamp((o - 9) / 6, 0, 1) * .16; if (view === 'ready' && !calm) p += .5 * Math.exp(-since * .7);   // الدائرة الكبيرة: أعلى شوي عشان ما يغطي الصف القدامي على اللي وراه
+            d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.16, o / (tv * cam.aspect) * 1.14); const up = tall ? 0 : -o * .06; a += AZ; wl.set(Math.sin(AZ) * up, tall ? 1.2 : 2, Math.cos(AZ) * up);
+            if (f && !calm) {
+                mid3.set(0, 0, 0); let n = 0; for (const id of cast) { const k = kids.get(id); if (k) { mid3.add(k.g.position); n++; } } if (n) mid3.divideScalar(n); else mid3.copy(f.g.position);
+                const u = close ? .36 : .06; a += Math.sin(Math.atan2(mid3.x, mid3.z) - AZ) * (close ? .42 : .2); wl.x += mid3.x * u * (tall ? .5 : 1); wl.z += mid3.z * u * (tall ? .5 : 1);
+                if (close) { p -= tall ? .06 : .08; d *= tall ? .92 : .9 - clamp((o - 9) / 6, 0, 1) * .11 - (view === 'hold' ? Math.min(.07, since * .035) : 0); rate = 1.9; }
+            }
+        }
+        camA += (a - camA) * ease(dt, 1); if (frames < 2) camA = a; const h = Math.cos(p) * d; wp.set(wl.x + Math.sin(camA) * h, wl.y + Math.sin(p) * d, wl.z + Math.cos(camA) * h); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
+        pos.lerp(wp, ease(dt, rate)); look.lerp(wl, ease(dt, rate)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7); scene.fog.near = d + 14; scene.fog.far = d + 75;
         r.render(scene, cam);
     }
     /** خامة خفيفة بدل الأصلية بالدرجات الضعيفة (والأصلية ترجع لو ارتفعت الدرجة). ملامح الوجه والقماش المتحرك ما تتغيّر */

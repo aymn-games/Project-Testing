@@ -2,6 +2,8 @@
  * «طاق طاق طاقية» — شاشات الإعدادات واللوبي والفوز، بنفس تنسيق «نطحة» (games/sheep-duel: sd-settings.js وsd-platform.js).
  * هنا التعريفات ورسم الصفوف والبطاقات بس، والتنقّل بينها بـ taq-game.js. الأساس من css/agp-settings-screen.css + taq-screens.css.
  */
+/** وضع التجربة (‎?demo=1 أو ملف التجربة المستقل): لاعبين آليين ومشاهد تجريبي بدل البث */
+export const DEMO = !!window.TAQ_DEMO || /[?&]demo=1\b/.test(location.search);
 const FIELDS = [
     { key: 'keyword', type: 'text', section: 1, label: 'كلمة الدخول', default: 'طاقية', desc: 'المشاهد يكتبها بالشات عشان يدخل ويجلس بالدائرة.' },
     { key: 'maxPlayers', type: 'number', section: 1, label: 'الحد الأقصى للاعبين', min: 5, max: 24, default: 24, desc: 'الدائرة تكبر وتصغر على عددهم.' },
@@ -11,7 +13,7 @@ const FIELDS = [
     { key: 'bots', type: 'number', section: 3, label: 'عدد اللاعبين الآليين', min: 0, max: 23, default: 9, desc: 'يدخلون اللوبي لحالهم عشان تجرّب اللعبة.' },
     { key: 'guest', type: 'toggle', section: 3, label: 'ادخل كمشاهد تجريبي', default: false, desc: 'تختار الأرقام وتكبّس من هنا بدل شات البث.' }
 ];
-const SECTIONS = [{ n: 1, title: 'الدخول', full: true }, { n: 2, title: 'العرض والصوت' }, { n: 3, title: 'تجربة اللعب بدون بث' }], KEY = 'taq-taqiyah:settings';
+const SECTIONS = [{ n: 1, title: 'الدخول', full: true }, { n: 2, title: 'العرض والصوت', full: !DEMO }, { n: 3, title: 'تجربة اللعب بدون بث' }].filter(s => DEMO || s.n < 3), KEY = 'taq-taqiyah:settings';
 
 function sanitize(v) {
     const out = {}; v = v || {};
@@ -93,8 +95,8 @@ export function lobbyCard(p, alt) {
     face(c.querySelector('.lob-av'), p, alt); return c;
 }
 /** الفائز: صورته بحلقة مضيئة وشارة ‎#1 */
-export function winCard(box, p, alt, line) {
-    box.innerHTML = `<div class="ws-ring pop"><div class="ws-seal"><span class="ws-av"><span class="ws-av-in">${esc(initial(p.name))}</span></span><span class="ws-rank" dir="ltr">#1</span></div><b class="ws-name">${esc(p.name)}</b><div class="ws-pts">${esc(line)}</div></div>`;
+export function winCard(box, p, alt, line, pts) {
+    box.innerHTML = `<div class="ws-ring pop"><div class="ws-seal"><span class="ws-av"><span class="ws-av-in">${esc(initial(p.name))}</span></span><span class="ws-rank" dir="ltr">#1</span></div><b class="ws-name">${esc(p.name)}</b><div class="ws-pts">${esc(line)}</div>${pts ? `<div class="ws-pts" id="wsPts">${esc(pts)}</div>` : ''}</div>`;
     face(box.querySelector('.ws-av-in'), p, alt);
 }
 /** الشاشة القصيرة: الحلقة تصغر بقد الزايد، فالأزرار تبقى باينة بدون سكرول */

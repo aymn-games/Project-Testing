@@ -1,8 +1,22 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>طاق طاق طاقية</title>
+<title>طاق طاق طاقية — ألعاب أيمن</title>
+<link rel="icon" href="../../favicon.ico">
 <meta name="claude:search" content="نموذج لعبة ثري دي «طاق طاق طاقية» (Duck Duck Goose / drop the handkerchief): أطفال بلبس خليجي قديم جالسين دائرة وسط سوق تراثي، ولاعب يدور ويحط الطاقية ورا اثنين ثم يلاحقونه حول الدائرة. اللاعب يختار رقمين ويضغط زر الركض.">
+<!--AGP نواة المنصة + شات البث وتكبيساته + الحساب والنقاط + حارس الألعاب + متابعة انتهاء البث + الاتصال التلقائي (ملف التجربة المستقل ما يحمّلها)-->
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-timer-manager.js"></script>
+<script src="../../js/agp-storage-manager.js"></script>
+<script src="../../js/agp-services.js"></script>
+<script src="../../js/agp-stream-connector.js"></script>
+<script src="../../adapters/agp-tiktok-adapter.js"></script>
+<script src="../../auth/auth-client.js"></script>
+<script src="../../auth/game-access-guard.js"></script>
+<script src="../../js/agp-live-watch.js"></script>
+<script src="../../js/agp-auto-connect.js"></script>
+<!--/AGP-->
 <!--FONTS--><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap"><!--/FONTS-->
 <link rel="stylesheet" href="../../css/agp-settings-screen.css">
 <link rel="stylesheet" href="taq-screens.css">
@@ -25,6 +39,8 @@ html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:5
 #film .vg{inset:0;background:radial-gradient(ellipse 76% 78% at 50% 50%,transparent 52%,rgba(38,20,8,.34) 80%,rgba(22,11,4,.82) 112%)}
 #film .gr{inset:-130px;opacity:.2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .11 0 0 0 0 .05 1.8 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");will-change:transform;animation:grain 1s steps(1) infinite}
 #film .sc{top:0;bottom:0;left:23%;width:2px;background:linear-gradient(rgba(255,240,205,.1),rgba(255,240,205,.5) 30%,rgba(255,240,205,.16) 62%,rgba(255,240,205,.42));opacity:0;animation:scratch 7s steps(1) infinite}#film .sc.b{left:71%;width:1px;animation-duration:11s;animation-delay:-4s}
+#film .bar3{inset:0 0 auto;height:6.5%;background:#0e0a08;transform:translateY(-101%);transition:transform .8s cubic-bezier(.3,.7,.2,1)}#film .bar3.dn{inset:auto 0 0;transform:translateY(101%)}#film.cine .bar3{transform:none}
+#air{width:11px;height:11px;border-radius:50%;background:#e0483e;flex:none}#air.on{background:#34d399}
 #film.still .gr{animation:none}#film.still .sc{display:none}
 @keyframes grain{0%{transform:none}12.5%{transform:translate(-61px,37px)}25%{transform:translate(48px,-83px)}37.5%{transform:translate(-97px,-29px)}50%{transform:translate(83px,71px)}62.5%{transform:translate(-22px,101px)}75%{transform:translate(109px,-14px)}87.5%{transform:translate(-79px,-107px)}}
 @keyframes scratch{0%,100%{opacity:0}40%{opacity:.7;transform:none}41.5%{opacity:.45;transform:translateX(5px)}43%{opacity:.75;transform:translateX(-3px)}44.5%{opacity:0}78%{opacity:.6;transform:translateX(160px)}79.5%{opacity:.35;transform:translateX(157px)}81%{opacity:0}}
@@ -56,9 +72,9 @@ html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:5
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#count{animation:none}}
 </style></head><body>
 <div id="stage" aria-label="ساحة السوق"></div>
-<div id="film" aria-hidden="true"><i class="gr"></i><i class="sc"></i><i class="sc b"></i><i class="vg"></i></div>
+<div id="film" aria-hidden="true"><i class="gr"></i><i class="sc"></i><i class="sc b"></i><i class="vg"></i><i class="bar3"></i><i class="bar3 dn"></i></div>
 <div id="cap"><div class="sadu"></div><div class="row" aria-live="polite"><div id="face" hidden></div><div class="tx"><div id="say"></div><div id="sub"></div></div></div><div id="likes" hidden></div><div id="bar"><div id="time"></div></div></div>
-<header id="hud" hidden><div class="grp"><button id="back" class="chip">خروج</button><div class="hvol" role="group" aria-label="مستوى الصوت"><button id="snd" aria-label="كتم الصوت" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="x" d="m22 9-6 6M16 9l6 6"/></svg></button><button id="volDn" aria-label="تنقيص الصوت">−</button><b id="volVal" aria-live="polite">40</b><button id="volUp" aria-label="زيادة الصوت">+</button></div></div><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"><div class="grp end"><button id="kick" hidden></button><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div></header>
+<header id="hud" hidden><div class="grp"><button id="back" class="chip">خروج</button><div class="hvol" role="group" aria-label="مستوى الصوت"><button id="snd" aria-label="كتم الصوت" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="x" d="m22 9-6 6M16 9l6 6"/></svg></button><button id="volDn" aria-label="تنقيص الصوت">−</button><b id="volVal" aria-live="polite">40</b><button id="volUp" aria-label="زيادة الصوت">+</button></div></div><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"><div class="grp end"><i id="air" role="img" aria-label="حالة البث" hidden></i><button id="kick" hidden></button><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div></header>
 <button id="begin" hidden>ابدأ</button>
 <section id="picker" class="card" hidden><div class="sadu"></div><div class="in"><h2 id="ask">اختر رقمين</h2><div id="nums"></div></div></section>
 <div id="count" hidden></div>
@@ -69,7 +85,7 @@ html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:5
     <div class="agps-logo"><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"></div>
     <div class="agps-head-end">
       <span class="agps-live" id="livePill"><span class="agps-live-dot"></span><span class="agps-live-txt" id="liveTxt">غير متصل بالبث</span></span>
-      <a class="agps-golive" id="goLive" href="#"><span class="agps-long">ابدأ البث ونتصل تلقائياً</span><span class="agps-short">ابدأ البث</span></a>
+      <a class="agps-golive" id="goLive" href="../../games.html"><span class="agps-long">ابدأ البث ونتصل تلقائياً</span><span class="agps-short">ابدأ البث</span></a>
       <button type="button" class="agps-hbtn agps-theme" data-agps-theme-toggle="" aria-label="الوضع الفاتح والغامق" title="الوضع الفاتح والغامق"><svg class="agps-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="agps-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
     </div>
   </header>
@@ -79,7 +95,7 @@ html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:5
   </div></main>
 </div>
 <div id="lobby" class="agps lob" dir="rtl" hidden>
-  <header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" id="lobExit" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"></div></header>
+  <header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" id="lobExit" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"><span class="agps-live"><span class="agps-live-dot"></span><span class="agps-live-txt">غير متصل بالبث</span></span></div></header>
   <main class="agps-main"><div class="agps-page">
     <div class="agps-body"><div class="agps-grid">
       <section class="agps-card lob-card">

@@ -1,7 +1,7 @@
 /**
  * «طاق طاق طاقية» — القوانين. شاشة عرض للبث: كل اللاعبين يلعبون من بث الستريمر:
  *   يدخلون بكلمة الدخول، ويختارون الرقمين بالشات (chat)، ويركضون بالتكبيس (like). الكلام على الشاشة موجّه للمشاهدين وبدون تذكير أو تأنيث.
- *   للتجربة بدون بث: لاعبين آليين، و«مشاهد تجريبي» (me) يلعب من نفس الشاشة. ما هي مضافة لمكتبة الألعاب للحين.
+ *   للتجربة بدون بث: لاعبين آليين، و«مشاهد تجريبي» (me) يلعب من نفس الشاشة. للتجربة: ‎index.html?demo=1. ما هي مضافة لمكتبة الألعاب للحين.
  *
  * الجولة: لاعب واحد يدور بالطاقية والباقي جالسين ← يختار رقمين ← يحط الطاقية وراهم ← توقف الموسيقى
  *   (مدة اللف = مدة الأهزوجة؛ لو خلصت وما اختار ينقصي لحاله، والستريمر يقدر يقصيه بالزر لو مو موجود)
@@ -15,7 +15,7 @@
 import { createScene, seatRadius, LANE } from './taq-scene.js';
 import { createAudio, SONG } from './taq-audio.js';
 import { gfxHint } from './taq-gfx.js';
-import { loadCfg, saveCfg, settingsGrid, fx, toast, askExit, lobbyCard, perRow, winCard, fitWin, wideZoom, norm } from './taq-screens.js';
+import { DEMO, loadCfg, saveCfg, settingsGrid, fx, toast, askExit, lobbyCard, perRow, winCard, fitWin, wideZoom, norm } from './taq-screens.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
 export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, GRACE: 2.5, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 3 };
@@ -73,7 +73,7 @@ export function boot() {
         roster.push({ id, name, avatar: x.avatar || null, bot: !!x.bot, look: L.fitGender(look), seed: i * 7 + (girl ? i : 3) + (i >> 1) }); lobbyUI(); return true;
     }
     async function fill() {
-        const f = ++filling; if (CFG.guest) join('p0', 'مشاهد تجريبي');
+        const f = ++filling; if (!DEMO) return; if (CFG.guest) join('p0', 'مشاهد تجريبي');
         for (const n of NAMES.slice(0, CFG.bots)) { if (roster.length >= CFG.maxPlayers) return; await wait(130); if (f !== filling || phase !== 'lobby') return; join('bot:' + n, n, { bot: true }); }
     }
     function lobbyUI() {
@@ -117,7 +117,7 @@ export function boot() {
         if (roster.length < RULES.MIN) return; A.start(); screen(null); const g = game; show('hud', true); makePlayers(); run = 0; zone = seatRadius(P.length - 1); shrinks = 0; S.clearCaps(); S.cut();
         carrier = me || P[Math.floor(Math.random() * P.length)]; seats(true); S.place(carrier.id, 1.1, zone + LANE, 1.1 + Math.PI / 2); kid(carrier).sit = 0;
         // الساحة تفتح واللاعبين جالسين، والمباراة ما تبدأ إلا بزر «ابدأ»
-        board(); S.view('walk'); phase = 'ready'; say('طاق طاق طاقية', 'عدد اللاعبين ' + P.length + '، جاهزين؟'); show('begin', true); await new Promise(ok => { $('begin').onclick = () => { A.start(); ok(); }; }); show('begin', false);
+        board(); S.view('ready'); phase = 'ready'; say('طاق طاق طاقية', 'عدد اللاعبين ' + P.length + '، جاهزين؟'); show('begin', true); await new Promise(ok => { $('begin').onclick = () => { A.start(); ok(); }; }); show('begin', false); if (g !== game) return; matchAt = Date.now();
         while (alive.length > 1 && g === game) await round(g);
         if (g === game) finish();
     }
@@ -143,7 +143,7 @@ export function boot() {
         const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => order.length < 2 ? 0 : i ? -RULES.SIDE : RULES.SIDE;
         order.forEach(p => { const k = kid(p); k.tag.userData.draw('chaser'); k.sitTo = 0; k.act = 'idle'; k.look = 0; }); seated().forEach(p => { if (!order.includes(p)) { kid(p).act = 'cheer'; kid(p).look = 0; } });
         // يصطفون: صاحب الطاقية على سجادة الأمان، والمطاردين وراه بنفس المسافة
-        phase = 'lineup'; S.view('line', carrier.id); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كل واحد على مكانه عند الأمان');
+        phase = 'lineup'; S.view('line', carrier.id, [carrier, ...order].map(p => p.id)); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كل واحد على مكانه عند الأمان');
         const near = (a) => { const d = ARC(a + Math.PI) - Math.PI; return d; };
         line = [{ k: c, a: 0, d: L }, ...order.map((p, i) => ({ k: kid(p), a: -RULES.BEHIND / L, d: L + slot(i) }))].map(m => { const a0 = near(m.k.a), da = near(m.a - a0); return { ...m, a0, d0: m.k.d, da, t: 0, T: Math.max(1.3, Math.min(2.6, Math.abs(da) * L / 7)) }; });
         while (g === game && line.some(m => m.t < 1)) await wait(16); if (g !== game) return; await wait(250); if (g !== game) return;
@@ -151,11 +151,11 @@ export function boot() {
         phase = 'count'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); likesUI(true); show('likes', true); show('dash', !!inRace); say('استعدوا للتكبيس!', 'اللي يكبّس على البث أسرع يركض أسرع');
         for (const n of [3, 2, 1]) { const q = $('count'); q.textContent = n; show('count', true); q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; A.sfx('tick'); await wait(850); if (g !== game) { show('count', false); return; } } show('count', false); line = null;
         race = new Race(TAU * L, order.map(() => RULES.BEHIND), [...legs.values()]); const ch = order; Object.assign(race, { a0: 0, L, ch2: ch, side: order.map((p, i) => slot(i)) });
-        A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id); say('كبّسوا كبّسوا!', who(order) + ' ورا ' + nm(carrier));
+        A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id, [carrier, ...order].map(p => p.id)); say('كبّسوا كبّسوا!', who(order) + ' ورا ' + nm(carrier));
         while (g === game && !race.done) await wait(16); if (g !== game) return;
 
         // النتيجة
-        const res = race.done; phase = 'result'; show('dash', false); show('likes', false); S.safeGlow(0); A.stop(); let out, keep; const gone = (l) => 'خروج ' + who(l) + ' من اللعبة';
+        const res = race.done; phase = 'result'; S.view('hold', carrier.id, [carrier, ...ch].map(p => p.id)); show('dash', false); show('likes', false); S.safeGlow(0); A.stop(); let out, keep; const gone = (l) => 'خروج ' + who(l) + ' من اللعبة';
         [carrier, ...ch].forEach(p => { kid(p).speed = 0; });
         if (res.safe) { keep = carrier; out = ch; A.sfx('win'); say(nm(carrier) + ' بالأمان!', gone(out), carrier); }
         else { keep = ch[res.by]; out = [carrier, ...ch.filter(p => p !== keep)]; A.sfx('catch'); kid(keep).act = 'reach'; S.puff(c.g.position.x, c.g.position.z, 12, .5, 1.2); say('مسكة ' + nm(keep) + '!', gone(out), keep); }
@@ -200,13 +200,27 @@ export function boot() {
     function buildPicker() { $('ask').textContent = need === 2 ? 'تجربة: اختر رقمين' : 'تجربة: اختر الرقم'; const w = $('nums'); w.textContent = ''; seated().slice().sort((a, b) => a.num - b.num).forEach(p => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = p.num; s.textContent = p.name; b.append(n, s); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => choose(p.id); w.append(b); }); }
     function finish() { const w = alive[0], k = kid(w); phase = 'win'; moving = []; k.act = 'win'; k.sitTo = 0; k.speed = 0; k.tag.visible = false; S.view('win', w.id); S.cut(); A.sfx('win'); A.play('walk'); S.confetti(k.g.position.x, k.g.position.z); say('مبروك ' + nm(w) + '!', 'آخر من بقى بالدائرة'); k.g.rotation.y = .3;
         // الاحتفال بالساحة شوي، وبعدها شاشة الفوز الشفافة فوقها
-        const g = game; setTimeout(() => { if (g !== game) return; say(''); winCard($('champCard'), w, pic(w), 'المركز الأول من ' + P.length + ' لاعبين'); show('champ', true); fitWin(); }, 3200);
+        const g = game; setTimeout(() => { if (g !== game) return; say(''); champCard(); show('champ', true); fitWin(); }, 3200);
+        report(w);
     }
 
+    // ---- نقاط المنصة وإحصائيات اللاعبين والستريمر: ترسل مرة وحدة بنهاية كل مباراة (القيم والشروط بـ backend/points/points-service.js)
+    let matchAt = 0, pts = '';
+    const champCard = () => { const w = alive[0]; winCard($('champCard'), w, pic(w), 'المركز الأول من ' + P.length + ' لاعبين', pts); };
+    function report(w) {
+        const g = game, auth = window.AGPAuth, real = P.filter(p => String(p.id).startsWith('tiktok:')); pts = '';   // الآليين ولاعبين الجوالات وكيك/تويتش ما لهم نقاط تيك توك
+        if (DEMO || !real.length || !auth || typeof auth.reportMatchPoints !== 'function') return; pts = 'جارٍ احتساب النقاط';
+        const done = (t) => { if (g !== game) return; pts = t; if (!$('champ').hidden) { champCard(); fitWin(); } };
+        auth.reportMatchPoints({ players: real.map(p => ({ id: p.id, name: p.name })), winnerIds: [w.id], teamGame: false, durationMs: Date.now() - matchAt }).then(r => {
+            const a = r && Array.isArray(r.awarded) && r.awarded.find(x => idKey('tiktok:' + x.tiktokUsername) === idKey(w.id));
+            done(a ? '\u2066+' + a.added + '\u2069 نقطة' : !r || !r.success ? 'ما قدرنا نرسل نقاط هالمباراة' : r.qualified === false ? 'النقاط للمباراة اللي فيها ' + r.minPlayers + ' لاعبين وتطول ' + r.minMinutes + ' دقائق على الأقل' : 'النقاط للحسابات الموثّقة في الموقع');
+        }, () => done('ما قدرنا نرسل نقاط هالمباراة'));
+    }
+    const cine = new Set(['lineup', 'count', 'race', 'win']);   // شريطين سود فوق وتحت بلقطات السباق والفوز
     const turnTo = (g, y, k) => { let d = y - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * k; };
     function tick(now) {
         requestAnimationFrame(tick); if (document.hidden) { last = now; return; } if (now - last < (S.fps || !$('champ').hidden ? 31 : 14)) return;   // 60 إطار بالكثير (شاشات 120 ما تحتاج أكثر)، و30 بالدرجة الضعيفة وورا شاشة الفوز
-        const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; advance(dt); if (phase !== 'setup' && phase !== 'lobby') { S.gfx.hold = !!(line || race); if ($('champ').hidden) S.gfx.frame(raw); S.render(dt, beat); }   // الإعدادات واللوبي شاشات كاملة: ما ينرسم وراها
+        const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; advance(dt); $('film').classList.toggle('cine', cine.has(phase)); if (phase !== 'setup' && phase !== 'lobby') { S.gfx.hold = !!(line || race); if ($('champ').hidden) S.gfx.frame(raw); S.render(dt, beat); }   // الإعدادات واللوبي شاشات كاملة: ما ينرسم وراها
     }
     function advance(dt) {
         beat += dt * A.bps('walk') * (phase === 'race' ? 1.5 : 1); const sb = A.songBeat(); if (sb != null) beat = (sb - 1) / 2;   // تصفيق الجالسين على تصفيق الأهزوجة
@@ -236,8 +250,8 @@ export function boot() {
     addEventListener('keydown', (e) => { if (e.code === 'Space' && racing()) { e.preventDefault(); if (!e.repeat) tap(); } });
     for (const id of ['setup', 'lobby']) $(id).prepend(fx()); wideZoom(); addEventListener('resize', () => { wideZoom(); fitWin(); $('roster').style.setProperty('--n', perRow()); });
     const sets = settingsGrid($('grid'), CFG, { quality: (v) => gfxHint(v, S.gfx) });
-    $('toLobby').onclick = () => { if (!String(sets.values.keyword).trim()) return toast('اكتب كلمة الدخول'); CFG = saveCfg(sets.values); A.mute(!CFG.sound); soundUI(); if (CFG.quality !== S.gfx.choice) S.gfx.set(CFG.quality); toLobby(); };
-    $('exitBtn').onclick = () => askExit('بترجع لمكتبة الألعاب وما راح تنحفظ الإعدادات', library); $('goLive').onclick = (e) => { e.preventDefault(); toast('ربط البث يجي بعد اعتماد اللعبة'); };
+    $('toLobby').onclick = () => { if (!String(sets.values.keyword).trim()) return toast('اكتب كلمة الدخول'); if (!live() && !DEMO) return toast('ابدأ البث على حساب تيك توك المربوط بحسابك، ونتصل تلقائياً'); connect(); CFG = saveCfg(sets.values); A.mute(!CFG.sound); soundUI(); if (CFG.quality !== S.gfx.choice) S.gfx.set(CFG.quality); toLobby(); };
+    $('exitBtn').onclick = () => askExit('بترجع لمكتبة الألعاب وما راح تنحفظ الإعدادات', library); $('goLive').onclick = (e) => { if (window.TAQ_DEMO) { e.preventDefault(); toast('الاتصال بالبث من الموقع نفسه، وهذا ملف تجربة'); } };
     $('lobExit').onclick = () => askExit('بترجع للإعدادات واللاعبين اللي باللوبي يطلعون', quit); $('roster').onclick = (e) => { const b = e.target.closest('[data-kick]'); if (b) { roster = roster.filter(p => p.id !== b.dataset.kick); lobbyUI(); } };
     $('start').onclick = start; $('againBtn').onclick = start; $('newBtn').onclick = toLobby; $('winExit').onclick = library; $('back').onclick = () => askExit('بتنتهي المباراة وترجع للإعدادات', quit);
     $('kick').onclick = () => { if (phase === 'music' && picks.length < need) kicked = true; };
@@ -246,7 +260,18 @@ export function boot() {
         AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); });
         AGP.events.on('stream:commentReceived', (p) => { if (p && p.id) chat(p); });
     }
-    screen('setup'); requestAnimationFrame(tick);
+    // ---- البث: الاتصال من صفحة اللعبة نفسها يطلّعها بـ«البثوث النشطة» ويحسب إحصائيات البث (اسمها من مسار الصفحة: GAME_NAMES بـ backend/websocket/ws-server.js)
+    const saved = () => { try { const d = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); return d && d.username ? d : null; } catch (e) { return null; } };
+    let linked = null, status = '';
+    function connect() { const s = saved(), key = s && (s.platform || 'tiktok') + ':' + s.username; if (!s || key === linked || !AGP || !AGP.streamConnector) return; linked = key; status = ''; AGP.streamConnector.connect('tiktok', { username: s.username }); }   // الأدابتر يعرف المنصة من الاتصال المحفوظ
+    function live() {
+        const on = !!saved(), bad = on && linked && (status === 'error' || status === 'disconnected'), t = !on ? 'غير متصل بالبث' : bad ? 'انقطع الاتصال بالبث' : linked && status !== 'connected' ? 'جارٍ الاتصال بالبث' : 'متصل بالبث';
+        for (const e of document.querySelectorAll('.agps-live')) { e.classList.toggle('on', on && !bad); e.title = e.lastElementChild.textContent = t; } $('goLive').hidden = on; $('toLobby').style.opacity = on || DEMO ? '' : .4; $('air').hidden = DEMO; $('air').className = on && status === 'connected' ? 'on' : ''; $('air').title = t; return on;
+    }
+    for (const e of ['storage', 'focus', 'agp:stream-connected']) addEventListener(e, () => { if (phase !== 'setup') connect(); live(); });   // البث رجع بعد انقطاع والمباراة شغّالة: نكمل عليه
+    addEventListener('agp:stream-ended', () => { linked = null; status = ''; live(); });
+    if (AGP && AGP.events) AGP.events.on('stream:statusChanged', (p) => { if (p && p.platform === 'tiktok') { status = p.status; live(); } });
+    live(); screen('setup'); requestAnimationFrame(tick);
     window.__taq = { S, choose, tap, like, chat, Legs, get legs() { return legs && [...legs].map(([p, l]) => [p.id, l.total, +l.e.toFixed(2)]); }, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), Race,
         /** للفحص: مباراة بعدد معيّن مباشرة */
         quick(n, play) { CFG = { ...CFG, maxPlayers: 24, guest: play, bots: 0 }; toLobby(); NAMES.slice(0, n - (play ? 1 : 0)).forEach(x => join('bot:' + x, x, { bot: true })); start(); $('begin').click(); } };
