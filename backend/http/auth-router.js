@@ -1322,7 +1322,7 @@ function handlePremiumIdClaim(req, res, body, user) {
 }
 function handlePremiumIdMyCodes(req, res, body, user) { sendJson(res, 200, { success: true, codes: premiumIdService.myCodes(user.id) }); }
 function handleAdminPremiumIdCodes(req, res) {
-  sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList(), codes: premiumIdService.listCodes(), reserved: premiumIdService.listReserved(), free: premiumIdService.freeCounts() });
+  sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList(), codes: premiumIdService.listCodes(), reserved: premiumIdService.listReserved(), free: premiumIdService.freeCounts(), sellable: premiumIdService.sellableCounts() });
 }
 function handleAdminPremiumIdGenerate(req, res, body) { var r = premiumIdService.generateCodes(body.tier, body.count, body.note); sendJson(res, r.success ? 200 : 400, r); }
 function handleAdminPremiumIdBurn(req, res, body) { var r = premiumIdService.burnCode(body.code); sendJson(res, r.success ? 200 : 409, r); }
