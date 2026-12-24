@@ -1597,6 +1597,22 @@ var STORE_FRAMES_BATCH_3 = [
     db.prepare("INSERT INTO app_settings (key, value) VALUES ('store_rayes_removed', ?)").run(String(now()));
 }());
 
+// كل الإطارات بـ9.95 (مرة وحدة، وبعدها السعر من لوحة الأدمن). البطاقات والدخوليات والباقي
+// ما تتغير، والباكج يبقى بسعره وينحسب «السعر قبل» من أسعار قطعه الجديدة.
+(function framesAt995() {
+    if (db.prepare("SELECT 1 FROM app_settings WHERE key = 'store_frames_995'").get()) return;
+    db.transaction(function () {
+        db.prepare("UPDATE store_products SET price = 9.95, old_price = NULL, off_pct = NULL, badge = CASE WHEN badge LIKE ? THEN '' ELSE badge END " +
+            "WHERE plan IS NULL AND bundle_items IS NULL AND (delivery = 'frame' OR delivery LIKE 'catalog:%')").run(AUTO_OFFER_BADGE_PREFIX + '%');
+        db.prepare('SELECT * FROM store_products WHERE bundle_items IS NOT NULL').all().forEach(function (b) {
+            var sum = bundleSum(parseJsonArray(b.bundle_items));
+            db.prepare('UPDATE store_products SET old_price = ? WHERE id = ?').run(sum > b.price ? sum : null, b.id);
+        });
+        db.prepare("INSERT INTO app_settings (key, value) VALUES ('store_frames_995', ?)").run(String(now()));
+    })();
+    logger.log('Store: all frames priced at 9.95');
+}());
+
 // المنتجات الثابتة (direct-products.js): كل واحد ينضاف مرة وحدة، وبعدها يتعدل من لوحة الأدمن.
 (function ensureFixedProducts() {
     var missing = Object.keys(DIRECT).filter(function (sku) { return !db.prepare('SELECT 1 FROM store_products WHERE sku = ?').get(sku); });
