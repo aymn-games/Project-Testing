@@ -11,8 +11,7 @@
   var data = null, form = null, who = { name: 'اسمك هنا', avatarUrl: 'assets/store/try-avatar-boy.webp' }, busy = false;
   var ERR = {
     kind_unavailable: 'فيه خيار ما عاد متاح، حدّث الصفحة واختر من جديد.', no_items: 'اختر عنصر واحد على الأقل.', invalid_tiktok: 'اكتب حسابك بالتيك توك بالإنجليزي، مثل ‎@username.',
-    payment_open_edit: 'فتحت صفحة دفع لهذا الطلب، فما تتغير العناصر ولا عدد الأشخاص. سو طلب جديد بالخيارات اللي تبيها.',
-    user_not_found: 'ما لقينا حساب بهذا الآيدي.', gift_self: 'هذا آيديك، والتصميم موجود بحسابك.', gift_twice: 'هذا الشخص أخذ التصميم من قبل.', no_gifts_left: 'وزّعت العدد كله.', idea_too_short: 'اكتب فكرتك بتفصيل أكثر (10 أحرف على الأقل).', invalid_files: 'فيه مرفق ما انقبل، احذفه وارفعه من جديد.',
+    payment_open_edit: 'فتحت صفحة دفع لهذا الطلب، فما تتغير العناصر ولا عدد الأشخاص. سو طلب جديد بالخيارات اللي تبيها.', idea_too_short: 'اكتب فكرتك بتفصيل أكثر (10 أحرف على الأقل).', invalid_files: 'فيه مرفق ما انقبل، احذفه وارفعه من جديد.',
     too_many_drafts: 'عندك 5 طلبات ما اندفعت. ادفع واحد منها أو احذفه.', payment_open: 'فتحت صفحة دفع لهذا الطلب خلال آخر 24 ساعة، فما ينحذف الحين.', already_started: 'بدأنا التصميم، فما يقدر ينلغي من هنا. اكتب لنا بالمحادثة.',
     no_revisions_left: 'خلصت تعديلاتك المجانية. اكتب لنا بالمحادثة.', note_too_short: 'اكتب وش تبي نعدّل.', empty_message: 'اكتب رسالتك أول.', rate_limited: 'محاولات كثيرة، انتظر شوي.',
     wrong_status: 'تغيّرت حالة الطلب، حدّث الصفحة.', delivery_failed: 'تعذّر إضافة التصميم لحسابك. وصلنا تنبيه وبنحلها.', closed: 'الطلب مقفول.', unauthorized: 'سجّل دخولك أول.',
@@ -140,7 +139,7 @@
     }
     var box = el('section', { 'class': 'cd-box' }, el('h2', { text: edit ? 'عدّل طلبك' : 'اطلب تصميمك' }),
       el('fieldset', { 'class': 'cd-set' }, el('legend', { text: 'اختر العناصر' }), el('p', { 'class': 'cd-hint', text: 'تقدر تختار أكثر من عنصر.' }), data.kinds.map(item)),
-      data.people.length ? el('fieldset', { 'class': 'cd-set cd-people' }, el('legend', { text: 'كم شخص تبي تعطيه التصميم؟' }), el('p', { 'class': 'cd-hint', text: 'حدد العدد من الحين، ما يتعدل بعد الدفع. وتختار الأشخاص بعد ما يجهز التصميم.' }),
+      data.people.length ? el('fieldset', { 'class': 'cd-set cd-people' }, el('legend', { text: 'كم شخص تبي تعطيه التصميم؟' }), el('p', { 'class': 'cd-hint', text: 'حدد العدد من الحين، ما يتعدل بعد الدفع. ويوصلك كود استرداد لكل شخص أول ما تعتمد التصميم.' }),
         person(0, 'لي لحالي'), data.people.map(function (p) { return person(p.n, p.name, p.price); })) : null,
       field('حسابك بالتيك توك', 'tiktok', '@username'), field('الاسم اللي على التصميم', 'name', 'مثال: أيمن'), field('الألوان', 'colors', 'مثال: أسود وذهبي'),
       field('فكرتك', 'idea', 'مثال: صقر ذهبي فوق الإطار، وخلفية ليل، والاسم بخط عريض', true),
@@ -186,7 +185,7 @@
       now = el('div', { 'class': 'cd-now' }, el('p', { text: 'وصلنا طلبك. التسليم قبل ' + C.date(r.dueAt) + '.' }), el('div', { 'class': 'cd-acts' }, cancel));
     } else if (r.status === 'working') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'نشتغل على تصميمك. المعاينة توصلك قبل ' + C.date(r.dueAt) + '.' }));
     else if (r.status === 'review') now = reviewBox(r, done);
-    else if (r.status === 'delivered') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'انضاف التصميم لحسابك. فعّله من ملفك.' }), C.preview(r.preview, who), el('div', { 'class': 'cd-acts' }, el('a', { 'class': 'btn btn-primary', href: 'profile.html', text: 'افتح ملفك' })), r.people ? giftBox(r, done) : null);
+    else if (r.status === 'delivered') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'انضاف التصميم لحسابك. فعّله من ملفك.' }), C.preview(r.preview, who), el('div', { 'class': 'cd-acts' }, el('a', { 'class': 'btn btn-primary', href: 'profile.html', text: 'افتح ملفك' })), r.gifts.length ? codesBox(r) : null);
     else if (r.status === 'cancel_requested') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'وصلنا طلب الإلغاء. نرجّع لك المبلغ ونرسل لك إيميل.' }));
     else now = el('div', { 'class': 'cd-now' }, el('p', { text: 'انلغى الطلب ورجع المبلغ.' }));
 
@@ -204,18 +203,20 @@
     return el('div', { 'class': 'cd-now' }, el('p', { text: 'تصميمك جاهز. هذا شكله باسمك وصورتك:' }), C.preview(r.preview, who), el('div', { 'class': 'cd-acts' }, ok, ask), rev);
   }
 
-  /** يعطي التصميم للأشخاص اللي دفع عددهم: يكتب الآيدي، يشوف الاسم، ويأكد. */
-  function giftBox(r, done) {
-    var left = r.people - r.gifts.length;
-    var i = el('input', { id: 'cd-gift', inputmode: 'numeric', maxlength: 20, placeholder: 'رقم الآيدي' }), b = btn('أعطه التصميم', 'btn-primary', function () {
-      var id = i.value.trim().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; });
-      act(b, function () { return api('/gift', { id: r.id, customId: id }); }, function (x) {
-        if (window.confirm('تعطي التصميم لـ ' + x.name + '؟ ما تقدر تغيّره بعدها.')) act(b, function () { return api('/gift', { id: r.id, customId: id, confirm: true }); }, function (y) { toast('انضاف التصميم لحساب ' + x.name); done(y); });
-      });
-    });
-    return el('div', { 'class': 'cd-gifts' }, el('h3', { text: left ? 'أعطه لغيرك (باقي ' + left + ' من ' + r.people + ')' : 'وزّعت التصميم على كل الأشخاص' }),
-      r.gifts.length ? el('ul', {}, r.gifts.map(function (g) { return el('li', { text: g.username + ' · آيدي ' + g.customId }); })) : null,
-      left ? el('label', { 'for': 'cd-gift', text: 'آيدي الشخص بمنصة ألعاب أيمن' }) : null, left ? el('div', { 'class': 'cd-gift-in' }, i, b) : null);
+  /** كود استرداد لكل شخص دفع له، يرسله لهم ويستخدمونه من redeem.html */
+  function codesBox(r) {
+    function copy(b, text) {
+      var ok = function () { b.textContent = 'انتسخ'; setTimeout(function () { b.textContent = b.dataset.t; }, 1500); };
+      var no = function () { toast('ما قدرنا ننسخه، انسخه من الشاشة.'); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, no); else no();
+    }
+    function cp(label, text) { var b = btn(label, 'btn-secondary btn-sm', function () { copy(b, text); }); b.dataset.t = label; return b; }
+    return el('div', { 'class': 'cd-codes' }, el('h3', { text: r.gifts.length === 1 ? 'كود الاسترداد للشخص الثاني' : 'أكواد الاسترداد للأشخاص' }),
+      el('p', { 'class': 'cd-hint', text: 'أرسل لكل شخص كود. يستخدمه من حسابه وينضاف له التصميم. كل كود لشخص واحد.' }),
+      el('ul', {}, r.gifts.map(function (g) {
+        var off = g.used ? 'انستخدم' : g.cancelled ? 'ملغي' : '';
+        return el('li', { 'class': off ? 'is-off' : '' }, el('b', { dir: 'ltr', text: g.code }), off ? el('span', { text: off }) : [cp('انسخ الكود', g.code), cp('انسخ الرابط', 'https://aymngames.online/redeem.html?code=' + g.code)]);
+      })));
   }
 
   function infoBox(r) {

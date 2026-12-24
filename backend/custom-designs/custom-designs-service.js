@@ -41,16 +41,14 @@ db.exec(
     " people INTEGER NOT NULL DEFAULT 0, tiktok TEXT NOT NULL DEFAULT ''," +
     " status TEXT NOT NULL DEFAULT 'unpaid', name_text TEXT NOT NULL DEFAULT '', colors TEXT NOT NULL DEFAULT ''," +
     " idea TEXT NOT NULL, order_id INTEGER, paid REAL, revisions INTEGER NOT NULL DEFAULT 0," +
-    ' revisions_max INTEGER, design_ids TEXT, created_at INTEGER NOT NULL, paid_at INTEGER, due_at INTEGER, acked_at INTEGER,' +
+    ' revisions_max INTEGER, design_ids TEXT, gift_codes TEXT, created_at INTEGER NOT NULL, paid_at INTEGER, due_at INTEGER, acked_at INTEGER,' +
     ' alerted_at INTEGER, due_alert TEXT, delivered_at INTEGER, user_unread INTEGER NOT NULL DEFAULT 0, admin_unread INTEGER NOT NULL DEFAULT 0);' +
     'CREATE INDEX IF NOT EXISTS idx_custom_designs_user ON custom_designs (user_id);' +
     'CREATE INDEX IF NOT EXISTS idx_custom_designs_status ON custom_designs (status);' +
     'CREATE TABLE IF NOT EXISTS custom_design_messages (' +
     ' id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL,' +
     " files TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);" +
-    'CREATE INDEX IF NOT EXISTS idx_custom_design_messages ON custom_design_messages (request_id);' +
-    // الأشخاص اللي عطاهم صاحب الطلب التصميم
-    'CREATE TABLE IF NOT EXISTS custom_design_gifts (request_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (request_id, user_id))'
+    'CREATE INDEX IF NOT EXISTS idx_custom_design_messages ON custom_design_messages (request_id)'
 );
 
 function now() { return Date.now(); }
@@ -166,7 +164,11 @@ function view(r, full) {
         o.preview = r.status === 'review' || r.status === 'delivered' ? previewOf(r) : [];
         o.messages = db.prepare('SELECT author, body, files, created_at AS at FROM custom_design_messages WHERE request_id = ? ORDER BY id').all(r.id)
             .map(function (m) { m.files = parse(m.files, []); return m; });
-        o.gifts = db.prepare('SELECT u.username, u.custom_id AS customId FROM custom_design_gifts g JOIN users u ON u.id = g.user_id WHERE g.request_id = ? ORDER BY g.created_at').all(r.id);
+        // كود استرداد لكل شخص دفع له العميل، يستخدمه من redeem.html
+        o.gifts = parse(r.gift_codes, []).map(function (code) {
+            var c = db.prepare('SELECT redeemed_at, burned_at FROM bundle_codes WHERE code = ?').get(code);
+            return { code: code, used: Boolean(c && c.redeemed_at), cancelled: !c || Boolean(c.burned_at) };
+        });
     }
     return o;
 }
@@ -256,35 +258,17 @@ function grantPieces(userId, list) {
     });
 }
 
-/**
- * صاحب الطلب يعطي التصميم لشخص برقم آيديه (بعد الاعتماد، وبالعدد اللي دفعه).
- * بدون confirm يرجّع اسم الحساب بس عشان يتأكد قبل ما يعطيه.
- */
-function gift(user, b) {
-    var r = mine(user, b.id), id = clean(b.customId, 20);
-    if (!r) return fail('not_found');
-    if (r.status !== 'delivered') return fail('wrong_status');
-    var to = /^\d+$/.test(id) && db.prepare('SELECT id, username FROM users WHERE custom_id = ?').get(id);
-    if (!to) return fail('user_not_found');
-    if (to.id === user.id) return fail('gift_self');
-    if (db.prepare('SELECT 1 FROM custom_design_gifts WHERE request_id = ? AND user_id = ?').get(r.id, to.id)) return fail('gift_twice');
-    if (db.prepare('SELECT COUNT(*) AS n FROM custom_design_gifts WHERE request_id = ?').get(r.id).n >= r.people) return fail('no_gifts_left');
-    if (b.confirm !== true) return { success: true, name: to.username };
-    var list = previewOf(r);
-    if (list.length !== kindsOf(r).length) return fail('delivery_failed');
-    db.transaction(function () {
-        db.prepare('INSERT INTO custom_design_gifts (request_id, user_id, created_at) VALUES (?, ?, ?)').run(r.id, to.id, now());
-        grantPieces(to.id, list);
-    })();
-    return getMine(user, r.id);
-}
-
-/** العميل اعتمد: كل قطع التصميم تنضاف لحسابه دفعة وحدة. */
+/** العميل اعتمد: كل قطع التصميم تنضاف لحسابه، وينسوى كود لكل شخص، دفعة وحدة. */
 var grantAll = db.transaction(function (r) {
     if (!move(r.id, ['review'], 'delivered')) return false;
     var need = kindsOf(r).length, list = previewOf(r);
     if (list.length !== need) throw new Error('design missing for request ' + r.id);
     grantPieces(r.user_id, list);
+    if (r.people) {
+        var g = designs.giftCodes(list.map(function (p) { return p.id; }), r.people, 'تصميم خاص ' + r.id);
+        if (!g.success) throw new Error('gift codes failed: ' + g.error);
+        db.prepare('UPDATE custom_designs SET gift_codes = ? WHERE id = ?').run(JSON.stringify(g.codes), r.id);
+    }
     db.prepare('UPDATE custom_designs SET delivered_at = ? WHERE id = ?').run(now(), r.id);
     addMessage(r, 'system', 'اعتمد العميل التصميم وانضاف لحسابه.');
     return true;
@@ -299,7 +283,7 @@ function approve(user, id) {
         return fail('delivery_failed');
     }
     alertAdmin('العميل اعتمد التصميم وانضاف لحسابه ✅', r);
-    emailUser(r, 'تصميمك صار بحسابك', 'انضاف لمقتنياتك، وتقدر تفعّله من صفحة ملفك.');
+    emailUser(r, 'تصميمك صار بحسابك', 'انضاف لمقتنياتك، وتقدر تفعّله من صفحة ملفك.' + (r.people ? ' وأكواد الاسترداد لـ' + peopleName(r.people) + ' تلقاها في صفحة الطلب.' : ''));
     return getMine(user, r.id);
 }
 
@@ -488,7 +472,7 @@ function start() {
 
 module.exports = {
     overview: overview, getMine: getMine, save: save, removeDraft: removeDraft, uploadSignature: uploadSignature, message: message,
-    approve: approve, revise: revise, requestCancel: requestCancel, gift: gift,
+    approve: approve, revise: revise, requestCancel: requestCancel,
     storeRow: storeRow, payBlock: payBlock, markPaid: markPaid,
     adminList: adminList, adminGet: adminGet, ack: ack, begin: begin, sendPreview: sendPreview, adminMessage: adminMessage,
     confirmCancel: confirmCancel, keepOrder: keepOrder, saveSettings: saveSettings,

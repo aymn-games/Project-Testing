@@ -820,6 +820,16 @@ function createPackage(input, user) {
   return { success: true, package: packageView(bundleRow(id)) };
 }
 
+/**
+ * أكواد لأشخاص يعطيهم صاحب التصميم الخاص (custom-designs/): كود لشخص واحد، وفيه كل القطع.
+ * باكج بدون created_by، فما يطلع مع باكجات المصممين.
+ */
+function giftCodes(ids, count, name) {
+  var items = ids.map(getById);
+  if (!items.length || items.some(function (d) { return !d || d.status !== 'approved'; })) return { success: false, error: 'not_approved' };
+  return require('../collectibles/collectibles-service').generateBundleCodes(insertBundle(name, items.map(designItem), null), count, name);
+}
+
 /** كود لباكج انسوى من الصفحة: input.uses = 1 لشخص، أو أكثر لكود واحد مشترك. */
 function packageCode(input, user) {
   var who = actorOf(user);
@@ -840,6 +850,7 @@ module.exports = {
   packageCode: packageCode,
   canDesign: canDesign,
   catalogEntries: catalogEntries,
+  giftCodes: giftCodes,
   // تصميم واحد مع قالبه ومفتاحه (طلبات التصميم الخاص — custom-designs/)
   getById: function (id) { var d = getById(id); return d ? Object.assign({}, d, { template: toTemplate(d), cardKey: d.kind === 'frame' ? null : cardKey(d) }) : null; },
   cardTemplate: cardTemplate,

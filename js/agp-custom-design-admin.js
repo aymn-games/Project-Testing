@@ -70,7 +70,7 @@
     var u = r.user;
     var info = el('section', { 'class': 'card' }, el('h2', { text: 'الطلب' }), el('dl', { 'class': 'cd-info' },
       row('العميل', u ? u.username + (u.customId ? ' · آيدي ' + u.customId : '') : 'حساب محذوف')
-        .concat(row('تيك توك', '\u200e@' + r.tiktok), row('عدد الأشخاص', r.people ? 'العميل + ' + r.people + (r.gifts.length ? ' (أعطى: ' + r.gifts.map(function (g) { return g.username; }).join('، ') + ')' : '') : 'العميل لحاله'), row('الاسم على التصميم', r.name), row('الألوان', r.colors), row('الفكرة', r.idea), row('المدفوع', r.paid + ' ر.س · رقم الدفع ' + r.orderId), row('التعديلات', r.revisions + ' من ' + r.revisionsMax))), C.itemFiles(r.items));
+        .concat(row('تيك توك', '\u200e@' + r.tiktok), row('عدد الأشخاص', r.people ? 'العميل + ' + r.people + (r.gifts.length ? ' (انستخدم ' + r.gifts.filter(function (g) { return g.used; }).length + ' من ' + r.gifts.length + ' أكواد)' : '') : 'العميل لحاله'), row('الاسم على التصميم', r.name), row('الألوان', r.colors), row('الفكرة', r.idea), row('المدفوع', r.paid + ' ر.س · رقم الدفع ' + r.orderId), row('التعديلات', r.revisions + ' من ' + r.revisionsMax))), C.itemFiles(r.items));
     var chat = null, isOpen = active(r) || r.status === 'review' || r.status === 'cancel_requested';
     if (isOpen || r.messages.length) {
       var i = el('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'رسالتك للعميل', placeholder: 'اكتب للعميل' });

@@ -63,7 +63,7 @@ test.after(async function () {
     await telegram.flush();
     [user.id, other.id].forEach(function (id) {
         db.prepare('DELETE FROM custom_design_messages WHERE request_id IN (SELECT id FROM custom_designs WHERE user_id = ?)').run(id);
-        db.prepare('DELETE FROM custom_design_gifts WHERE user_id = ?').run(id);
+        db.prepare('SELECT gift_codes FROM custom_designs WHERE user_id = ? AND gift_codes IS NOT NULL').all(id).forEach(function (r) { JSON.parse(r.gift_codes).forEach(function (c) { var b = db.prepare('SELECT bundle_id FROM bundle_codes WHERE code = ?').get(c); db.prepare('DELETE FROM bundle_codes WHERE code = ?').run(c); if (b) db.prepare('DELETE FROM bundles WHERE id = ?').run(b.bundle_id); }); });
         ['custom_designs', 'store_orders', 'user_frames', 'user_elim_cards', 'user_win_cards'].forEach(function (t) { db.prepare('DELETE FROM ' + t + ' WHERE user_id = ?').run(id); });
         db.prepare('DELETE FROM users WHERE id = ?').run(id);
     });
@@ -181,22 +181,18 @@ test('التصميم: معاينة، تعديل بحد أقصى، اعتماد،
     var c = function (t) { return db.prepare('SELECT COUNT(*) AS c FROM ' + t + ' WHERE user_id = ?').get(user.id).c; };
     assert.deepEqual([c('user_frames'), c('user_elim_cards'), c('user_win_cards')], [1, 1, 1]);
     assert.equal(svc.message(user, { id: id, body: 'شكرا' }).error, 'closed');
-    // يعطيه لشخص واحد مثل ما دفع
-    var cid = '9' + String(Date.now()).slice(-9), G = function (x) { return svc.gift(user, Object.assign({ id: id, customId: cid }, x)); };
-    assert.equal(G().error, 'user_not_found');
-    db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(cid, other.id);
-    assert.equal(G().name, other.username);
+    // دفع لشخص واحد: كود واحد فيه القطع كلها
+    var col = require('../collectibles/collectibles-service'), gifts = function () { return svc.getMine(user, id).request.gifts; };
+    assert.equal(gifts().length, 1); assert.equal(gifts()[0].used, false);
+    assert.equal(col.redeemFrameCode(user.id, gifts()[0].code).error, 'already_owned', 'صاحب الطلب ما يحرق الكود بالغلط');
+    assert.ok(col.redeemFrameCode(other.id, gifts()[0].code).success);
     var co = function (t) { return db.prepare('SELECT COUNT(*) AS c FROM ' + t + ' WHERE user_id = ?').get(other.id).c; };
-    assert.equal(co('user_frames'), 0, 'بدون تأكيد ما ينعطى');
-    assert.equal(svc.gift(other, { id: id, customId: cid, confirm: true }).error, 'not_found');
-    assert.equal(G({ confirm: true }).request.gifts[0].username, other.username);
     assert.deepEqual([co('user_frames'), co('user_elim_cards'), co('user_win_cards')], [1, 1, 1]);
-    assert.equal(G({ confirm: true }).error, 'gift_twice');
-    db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(cid + '1', user.id);
-    assert.equal(G({ customId: cid + '1', confirm: true }).error, 'gift_self');
-    var third = addUser('c'); db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(cid + '2', third.id);
-    assert.equal(G({ customId: cid + '2', confirm: true }).error, 'no_gifts_left');
-    db.prepare('DELETE FROM users WHERE id = ?').run(third.id);
+    assert.equal(gifts()[0].used, true);
+    assert.equal(col.redeemFrameCode(admin.id, gifts()[0].code).error, 'code_used');
+    // بدون أشخاص: ما فيه أكواد
+    var solo = draft('win'); await pay(solo); svc.sendPreview({ id: solo, designIds: [w] });
+    assert.deepEqual(svc.approve(user, solo).request.gifts, []);
 });
 
 test('الإلغاء قبل بدء التصميم بس، ويقفل الطلب بعد إرجاع المبلغ', async function () {

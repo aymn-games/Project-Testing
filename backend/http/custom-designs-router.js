@@ -32,7 +32,6 @@ add('POST', P + 'message', false, function (b, u) { return svc.message(u, b); })
 add('POST', P + 'approve', false, function (b, u) { return svc.approve(u, b.id); });
 add('POST', P + 'revise', false, function (b, u) { return svc.revise(u, b); });
 add('POST', P + 'cancel', false, function (b, u) { return svc.requestCancel(u, b.id); });
-add('POST', P + 'gift', false, function (b, u) { return svc.gift(u, b); });
 add('GET', A, true, function (b, u, req) { return svc.adminList({ view: query(req, 'view') }); });
 add('GET', A + '/item', true, function (b, u, req) { return svc.adminGet(query(req, 'id')); });
 add('POST', A + '/ack', true, function (b) { return svc.ack(b.id); });
