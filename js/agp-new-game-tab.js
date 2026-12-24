@@ -1,13 +1,14 @@
 /**
  * نافذة إعلان بمكتبة الألعاب (games.html) — نافذة بنص الشاشة، مرة وحدة لكل جهاز.
  *
- *  الحين: «أنا الذيب باكلكم» انفتحت من جديد بعد الإصلاحات، و«نطحة» لعبة جديدة نزلت.
- *  شلنا إعلان «قفلنا اللعبة» (وقبله «لعبة جديدة نزلت» و«تحديث وإصلاح للعبة»).
+ *  الحين: اعتذار عن التقطيع والتعليق وقت التحديثات (MESSAGE)، بدون ألعاب.
+ *  شلنا إعلان «رجعت لعبة، ونزلت لعبة» (الذيب ونطحة).
+ *  - GAMES فاضية = تطلع رسالة MESSAGE وزر «تمام» بس.
  *  - كل لعبة بـGAMES سطر فيه زر «جربها» يسكّر النافذة وينزل لبطاقتها ويلمّعها.
  *    اللعبة اللي بطاقتها مو موجودة بالمكتبة (لسا ما نزلت) سطرها ما يطلع، ولو ولا وحدة موجودة ما تطلع النافذة.
  *  - تطلع للكل مرة وحدة، وتنحسب انشافت من أول ما تطلع (localStorage 'agp:notice:<NOTICE_KEY>').
  *  - «تمام» أو Esc يسكّرها بس.
- *  إعلان ثاني = غيّر GAMES وCHIP وTITLE وNOTICE_KEY (مفتاح جديد = تطلع للكل من جديد).
+ *  إعلان ثاني = غيّر MESSAGE أو GAMES، وCHIP وTITLE وNOTICE_KEY (مفتاح جديد = تطلع للكل من جديد).
  *  ما تبي أي إعلان = خلّ ENABLED = false.
  *
  * للمعاينة بدون ما ينحفظ: games.html?notice=preview
@@ -16,13 +17,12 @@
     'use strict';
 
     var ENABLED = true;
-    var NOTICE_KEY = 'wolf-back-sheep-new-1';
-    var CHIP = 'جديد بالمكتبة';
-    var TITLE = 'رجعت لعبة، ونزلت لعبة 🎉';
-    var GAMES = [
-        { id: 'wolf', icon: '🐺', name: 'أنا الذيب باكلكم', tag: 'رجعت', desc: 'خلصنا الإصلاحات وانفتحت لكم من جديد' },
-        { id: 'sheep-duel', icon: '🐑', name: 'نطحة', tag: 'جديدة', desc: 'لعبة جديدة نزلت: ساوم بقطيعك وتحدّى خصمك' }
-    ];
+    var NOTICE_KEY = 'updates-lag-1';
+    var CHIP = 'تحديثات شغّالة الحين';
+    var TITLE = 'معليش لو كان فيه تقطيع أو تعليق 🙏';
+    var MESSAGE = 'فيه تحديثات جالسة تصير، وما راح تطوّل بإذن الله.';
+    // إعلان ألعاب: { id, icon, name, tag, desc } لكل لعبة. فاضية = رسالة بس
+    var GAMES = [];
     var BTN = 'جربها';
     var CLOSE = 'تمام';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
@@ -58,6 +58,7 @@
         'background:linear-gradient(90deg,rgba(244,114,182,.25),rgba(167,139,250,.25));border:1px solid rgba(244,114,182,.55)}' +
         '.agp-ngt-dot{width:7px;height:7px;border-radius:50%;background:#fde68a;box-shadow:0 0 10px #fde68a;animation:agpNgtPulse 1.4s ease-in-out infinite}' +
         '.agp-ngt-box h2{margin:14px 0 16px;font:800 25px/1.3 ' + FONT + ';color:#fff}' +
+        '.agp-ngt-msg{margin:0 0 20px;font:600 16.5px/1.85 ' + FONT + ';color:#e2dcef;text-wrap:pretty}' +
         '.agp-ngt-list{display:flex;flex-direction:column;gap:10px;margin:0 0 16px}' +
         '.agp-ngt-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;text-align:right;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(196,181,253,.2)}' +
         '.agp-ngt-ico{flex:0 0 auto;display:grid;place-items:center;width:54px;height:54px;border-radius:16px;font-size:32px;line-height:1;background:rgba(168,85,247,.18);box-shadow:inset 0 0 0 1px rgba(196,181,253,.25)}' +
@@ -82,7 +83,7 @@
 
     function show() {
         var list = ready();
-        if (document.querySelector('.agp-ngt') || !list.length) return;
+        if (document.querySelector('.agp-ngt') || (GAMES.length && !list.length)) return;
         var style = document.createElement('style');
         style.textContent = CSS;
         document.head.appendChild(style);
@@ -91,17 +92,19 @@
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-modal', 'true');
         box.setAttribute('aria-labelledby', 'agp-ngt-title');
+        if (MESSAGE) box.setAttribute('aria-describedby', 'agp-ngt-msg');
         box.innerHTML =
             '<div class="agp-ngt-box">' +
               '<span class="agp-ngt-chip"><span class="agp-ngt-dot" aria-hidden="true"></span>' + CHIP + '</span>' +
               '<h2 id="agp-ngt-title">' + TITLE + '</h2>' +
-              '<div class="agp-ngt-list">' + list.map(function (g) {
+              (MESSAGE ? '<p class="agp-ngt-msg" id="agp-ngt-msg">' + esc(MESSAGE) + '</p>' : '') +
+              (list.length ? '<div class="agp-ngt-list">' + list.map(function (g) {
                   return '<div class="agp-ngt-row">' +
                       '<span class="agp-ngt-ico" aria-hidden="true">' + g.icon + '</span>' +
                       '<span class="agp-ngt-txt"><b>' + esc(g.name) + ' <span class="agp-ngt-tag' + (g.tag === 'جديدة' ? ' is-new' : '') + '">' + esc(g.tag) + '</span></b><small>' + esc(g.desc) + '</small></span>' +
                       '<button type="button" class="agp-ngt-go" data-id="' + esc(g.id) + '" aria-label="' + BTN + ' ' + esc(g.name) + '">' + BTN + '</button>' +
                   '</div>';
-              }).join('') + '</div>' +
+              }).join('') + '</div>' : '') +
               '<button type="button" class="agp-ngt-close">' + CLOSE + '</button>' +
             '</div>';
         var prevOverflow = document.body.style.overflow;
@@ -122,7 +125,7 @@
         document.body.appendChild(box);
         // نحسبها انشافت من أول ما تطلع، فلو سكّر الصفحة بدون ضغط ما ترجع له
         markSeen();
-        box.querySelector('.agp-ngt-go').focus();
+        (box.querySelector('.agp-ngt-go') || box.querySelector('.agp-ngt-close')).focus();
     }
 
     // فيه نافذة إعلان مفتوحة (الشخصيات، تنبيه المكتبة، ...)؟ التبويب ينتظر لين تنقفل
@@ -137,7 +140,7 @@
         // البطاقات تنبني بـjs/agp-games-library.js — ننتظرها، وننتظر لين تنقفل أي نافذة إعلان
         var tries = 0;
         (function wait() {
-            if (ready().length && !modalOpen()) return show();
+            if ((GAMES.length ? ready().length : document.querySelector('.gl-card')) && !modalOpen()) return show();
             if (++tries < 600) setTimeout(wait, 500);   // لين 5 دقايق
         }());
     }
