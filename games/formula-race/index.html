@@ -16,6 +16,13 @@
 <script src="../../auth/auth-client.js"></script>
 <script src="../../js/agp-win-card.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<script src="../../js/agp-screens.js"></script>
+<script src="../../js/agp-gfx.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="../../js/agp-entrance.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
@@ -471,6 +478,15 @@ body.no3d .fc-cam{display:none}
   .step{width:104px}
   .step.p1 .pod-av{width:72px;height:72px}.pod-av{width:56px;height:56px}
 }
+/* الشاشات الموحّدة (js/agp-screens.js): الإعدادات ولوبي الدخول وشاشة الفوز */
+#f1Set,#f1Lob{display:none;z-index:60}
+body[data-phase="lobby"].settings-open #f1Set{display:block}
+body[data-phase="lobby"]:not(.settings-open) #f1Lob{display:block}
+.ws-ov,.ws-bg{z-index:70}
+.cm-q{flex-wrap:wrap}.cm-q button{min-width:calc(33% - 6px)}
+#f1Set #giftRows{margin-top:4px}
+#f1Set #giftRows.off{opacity:.45;pointer-events:none}
+#f1Set .er-gtxt b{color:var(--agps-text)}#f1Set .er-gtxt small{color:var(--agps-muted)}#f1Set .er-gbox span{color:var(--agps-text)}
 </style>
 <script>
 /* مقاس مرن لكل الشاشات.
@@ -643,76 +659,11 @@ body.no3d .fc-cam{display:none}
   <h4>الكاميرا</h4>
   <div class="cm-cams" id="camBar"></div>
   <h4>وضع الرسوم</h4>
-  <div class="cm-q" id="ctrlQuality"><button type="button" data-v="light">خفيف</button><button type="button" data-v="balanced">متوازن</button><button type="button" data-v="cinematic">سينمائي</button></div>
+  <div class="cm-q" id="ctrlQuality"><button type="button" data-v="auto">تلقائي</button><button type="button" data-v="min">ضعيفة جداً</button><button type="button" data-v="low">ضعيفة</button><button type="button" data-v="balanced">متوازنة</button><button type="button" data-v="high">قوية</button></div>
   <h4>الشاشة</h4>
   <div class="cm-row"><button type="button" id="hudToggle">👁 إخفاء/إظهار اللوحات (H)</button></div>
   <div class="cm-row"><button type="button" id="soundBtn">🔊 الصوت: تشغيل</button></div>
 </div>
-
-<!-- اللوبي + الإعدادات -->
-<!-- الإعدادات بنفس تنسيق «روليت الإقصاء»: عنوان بالنص، كروت مرقّمة، صف لكل خيار (العنوان يمين والتحكم يسار) -->
-<section class="lobby">
-  <div class="er">
-    <div class="er-head">
-      <button class="er-close" id="settingsClose" type="button" aria-label="رجوع للشبكة">✕ رجوع</button>
-      <span class="er-title">فورمولا ون</span>
-      <div class="er-chips">
-        <span class="er-chip">للمشاركة اكتب بالشات «<b id="kwShow">سباق</b>»</span>
-        <button class="er-chip er-chip-btn" id="resetSettings" type="button">↺ استعادة الافتراضي</button>
-      </div>
-    </div>
-
-    <div class="er-grid">
-      <section class="er-card">
-        <div class="er-card-h"><span class="er-num">1</span><span>إعدادات السباق</span></div>
-        <div class="er-row">
-          <div class="er-lbl"><b>الحد الأقصى للمتسابقين</b><small>ابدأ من أول لاعب: لا يلزم اكتمال العدد</small></div>
-          <div class="er-step"><button type="button" data-for="setMax" data-d="-1" aria-label="إنقاص">−</button><input id="setMax" type="text" inputmode="numeric" aria-label="الحد الأقصى للمتسابقين"><button type="button" data-for="setMax" data-d="1" aria-label="زيادة">+</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>عدد اللفات</b><small>اللفة نحو دقيقة ونصف دون تكبيس أو هدايا</small></div>
-          <div class="er-step"><button type="button" data-for="setLaps" data-d="-1" aria-label="إنقاص">−</button><input id="setLaps" type="text" inputmode="numeric" aria-label="عدد اللفات"><button type="button" data-for="setLaps" data-d="1" aria-label="زيادة">+</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>كلمة الدخول</b><small>اكتب «<span id="kwShow2">سباق</span>» بالشات وتاخذ سيارة</small></div>
-          <input class="er-text" id="setKw" maxlength="20" autocomplete="off" aria-label="كلمة الدخول">
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>المخرج التلقائي</b><small>الكاميرا تتنقل بين اللقطات والمعارك لحالها</small></div>
-          <label class="er-switch"><input type="checkbox" id="setAutoCam"><span></span></label>
-        </div>
-      </section>
-
-      <section class="er-card">
-        <div class="er-card-h"><span class="er-num">2</span><span>المشاركة والرسوم</span></div>
-        <div class="er-row">
-          <div class="er-lbl"><b>من يمكنه الانضمام؟</b><small>صلاحية المشاركة من شات TikTok</small></div>
-          <div class="er-seg" id="setJoin"><button type="button" data-v="all">الجميع</button><button type="button" data-v="followers">المتابعون فقط</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>وضع الرسوم</b><small>الخفيف للأجهزة الضعيفة والسينمائي أعلى جودة · يتغير وقت السباق من «التحكم»</small></div>
-          <div class="er-seg" id="setQuality"><button type="button" data-v="light">خفيف</button><button type="button" data-v="balanced">متوازن</button><button type="button" data-v="cinematic">سينمائي</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>التكبيس</b><small>كل تكبيسة تزوّد السرعة، وكل 50 تكبيسة نيترو</small></div>
-          <span class="er-badge">👆 مفعّل دائماً</span>
-        </div>
-      </section>
-
-      <section class="er-card er-full">
-        <div class="er-card-h"><span class="er-num">3</span><span>هدايا السباق</span><small>لكل تأثير هدية — اضغط على المربع لتغييرها</small></div>
-        <div class="er-row">
-          <div class="er-lbl"><b>تفعيل هدايا السباق: <span id="giftsOnTxt">مفعّل</span></b><small>عند الإيقاف يبقى التكبيس والنيترو فقط</small></div>
-          <label class="er-switch"><input type="checkbox" id="setGiftsOn"><span></span></label>
-        </div>
-        <div id="giftRows"></div>
-      </section>
-
-    </div>
-
-    <div class="er-foot"><button class="er-go" id="startBtn" type="button" disabled>🚦 ابدأ السباق</button></div>
-  </div>
-</section>
 
 <!-- واجهة السباق -->
 <aside class="tower">
@@ -752,38 +703,6 @@ body.no3d .fc-cam{display:none}
   </div>
 </div>
 
-<!-- لوبي الدخول — نفس تنسيق لوبي روليت الإقصاء: اسم اللعبة، «لوبي الدخول»، كرت بكلمة الدخول
-     وعدد اللاعبين، وشبكة بطاقات اللاعبين (الصورة والاسم، والإطار لمن يملك إطار — js/agp-player-card.js). -->
-<section id="entryLobby" aria-label="لوبي الدخول">
-  <div class="el-fx" aria-hidden="true"></div>
-  <div class="el-wrap">
-    <div class="el-head">
-      <span class="el-game">فورمولا ون</span>
-      <span class="el-title">لوبي الدخول</span>
-    </div>
-    <section class="el-card">
-      <span class="el-halo" aria-hidden="true"></span>
-      <div class="el-top">
-        <div class="el-row">
-          <span class="el-name"><i></i><span>المتسابقين</span></span>
-          <span class="el-count"><b id="elCount">0</b><span>/ <span id="elMax">12</span> لاعب</span></span>
-        </div>
-        <div class="el-kw">
-          <span class="el-kw-l" id="elKwLabel">كلمة الدخول · اكتبها في الشات</span>
-          <span class="el-kw-v" id="elKw">سباق</span>
-        </div>
-      </div>
-      <div class="el-list" id="elList"></div>
-    </section>
-    <div class="el-actions">
-      <button class="el-go" id="startBtn2" type="button" disabled>ابدأ السباق<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
-      <button class="el-sec" id="settingsBtn" type="button">⚙ الإعدادات</button>
-      <button class="el-sec" id="testBtn2" type="button">▷ تجربة</button>
-    </div>
-    <p class="el-note" id="elNote">التكبيس يزيد سرعتك · كل 50 تكبيسة تعطيك نيترو</p>
-  </div>
-</section>
-
 <div id="toasts"></div>
 
 <div id="lights"><div class="col"><div class="pod"></div><div class="pod dim"></div></div><div class="col"><div class="pod"></div><div class="pod dim"></div></div><div class="col"><div class="pod"></div><div class="pod dim"></div></div><div class="col"><div class="pod"></div><div class="pod dim"></div></div><div class="col"><div class="pod"></div><div class="pod dim"></div></div></div>
@@ -798,20 +717,6 @@ body.no3d .fc-cam{display:none}
   <div class="lobby-actions"><button class="btn-start" id="againBtn" type="button" style="padding:0 30px">🔁 سباق جديد</button></div>
 </section>
 
-<!-- شاشة الفوز: بعد 5 ثواني على منصة التتويج (نفس روليت الإقصاء) -->
-<section id="winScreen" aria-live="polite">
-  <div class="w-wrap">
-    <div id="wVideo" hidden></div>
-    <h2>🏆 الفائز في لعبة "فورمولا ون"</h2>
-    <div id="wCards"></div>
-    <div class="w-btns">
-      <button type="button" id="wExit">الخروج</button>
-      <button type="button" id="wNew">سباق جديد</button>
-      <button type="button" id="wSame">إعادة بنفس اللاعبين</button>
-    </div>
-  </div>
-</section>
-
 <!-- اختيار هدية لتأثير -->
 <div id="picker" role="dialog" aria-modal="true">
   <div class="pk-box">
@@ -820,6 +725,7 @@ body.no3d .fc-cam{display:none}
   </div>
 </div>
 
+<script src="f1-settings.js"></script>
 <script src="f1-game.js"></script>
 </body>
 </html>
