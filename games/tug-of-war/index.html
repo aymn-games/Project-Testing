@@ -24,6 +24,8 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-auto-connect.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
+<script src="../../js/agp-gift-picker.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
 <script src="tow-platform.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="64" font-size="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">ح</text></svg></template>
@@ -278,7 +280,7 @@ class Component extends DCLogic {
       row.onColor=e=>{ const h=hexOf(e.target.value); if(h){ this.set(r.key,h); this.setState(s=>({hexDraft:{...s.hexDraft,[r.key]:null}})); } };
       row.onHex=e=>{ const raw=e.target.value, h=hexOf(raw); this.setState(s=>({hexDraft:{...s.hexDraft,[r.key]:raw}})); if(h) this.set(r.key,h); };
       row.onHexBlur=()=>this.setState(s=>({hexDraft:{...s.hexDraft,[r.key]:null}})); }
-    if(t==='gift'){ const g=TOW.giftById(v)||TOW.giftById(r.default); Object.assign(row,{gImg:g.img,gName:g.name,gCoins:g.coins.toLocaleString('en'),open:()=>this.setState({giftOpen:true,giftOpenOut:false,giftKey:r.key})}); }
+    if(t==='gift'){ const g=TOW.giftById(v)||TOW.giftById(r.default); Object.assign(row,{gImg:g.img,gName:g.name,gCoins:g.coins.toLocaleString('en'),open:()=>AGPGiftPicker.open({gifts:TOW.gifts().filter(x=>x.id===v||!GIFT_KEYS.some(k=>k!==r.key&&this.state.values[k]===x.id)),selected:v,title:'هدية '+r.label,onPick:x=>this.set(r.key,x.id)})}); }
     return row; }
 
   saveAuto(){ try{ localStorage.setItem(AUTO_KEY,this.state.values.autoJoin?'1':'0'); }catch(e){} }

@@ -635,6 +635,8 @@ function toast(text){const d=document.createElement('div');d.className='toast';d
 const TG=(window.AymanGamesPlatform||{}).tiktokGifts;   // assets/tiktok-gifts/tiktok-gifts.js (نفس صور هدايا البثوث)
 const AG_GIFTS=TG&&TG.list?TG.list.map(g=>({id:g.id,label:g.label,coins:g.coins,img:TG.iconUrl(g)})):[];
 const giftById=id=>AG_GIFTS.find(g=>g.id===id)||null;
+// قائمة هدايا السيرفر الكاملة وصلت: نحدّث نفس المصفوفة بمكانها
+addEventListener('agp:tiktok-gifts-updated',()=>{AG_GIFTS.length=0;TG.list.forEach(g=>AG_GIFTS.push({id:g.id,label:g.label,coins:g.coins,img:TG.iconUrl(g)}));});
 const POWERS=[
   {id:'rose',name:'ضربة الوردة',icon:'🌹',color:'#ff4d6d',desc:'ضربة قوية واضحة · ضرر '+CONFIG.roseDamage},
   {id:'gift5',name:'الضربة الطائرة',icon:'⚡',color:'#ffc23d',desc:'تطيّر الخصم · ضرر '+CONFIG.giftDamage+' (2.5× الوردة)'},

@@ -19,6 +19,8 @@
 <script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
+<script src="../../js/agp-settings-store.js"></script>
+<script src="../../js/agp-gift-picker.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
@@ -278,7 +280,9 @@ const SETTINGS = [
 const SHARED = AGPSharedPrefs.bind({keyword:'keyword'});
 
 class Component extends DCLogic {
-  state = { supCount:1, supPick:false, values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!ER.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  state = { supCount:1, supPick:false, values:SHARED.fill(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows))), live:!!ER.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   componentDidMount(){ SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // حالة الاتصال من مكتبة الألعاب — تتحدث فوراً لو اتصل/قطع من تبويب المكتبة
     this.onStore=e=>{ if(!e.key||e.key==='agp:agp-stream-connection') this.setState({live:!!ER.getSavedConnection()}); }; addEventListener('storage',this.onStore);
@@ -323,7 +327,7 @@ class Component extends DCLogic {
     if(t==='multi') row.opts=r.options.map((l,k)=>{ const on=v.includes(k); return {label:l,
       pick:()=>this.set(r.key,on?(v.length>(r.minPick??0)?v.filter(x=>x!==k):v):[...v,k]),
       bd:on?'rgba(167,139,250,.55)':'rgba(255,255,255,.1)',bg:on?'rgba(139,92,246,.16)':'rgba(255,255,255,.02)',fg:on?'#ddd6fe':'#8a8596',dot:on?'#a78bfa':'rgba(255,255,255,.2)'}; });
-    if(t==='support'){ const st=SUPPORT_TYPES.find(x=>x.id===v); Object.assign(row,{chosen:!!st,notChosen:!st,boxImg:st?st.img:'',boxBg:st?'rgba(139,92,246,.16)':'rgba(255,255,255,.03)',boxBd:st?'transparent':'rgba(167,139,250,.55)',boxName:st?st.name:'اختيار',title:st?st.name:'اختر نوع الدعم',sub:st?'اضغط على المربع للتغيير':'اضغط على المربع لاختيار الدعم',open:()=>this.setState({supPick:true}),count:this.state.supCount,dec:()=>this.setState(s=>({supCount:Math.max(1,s.supCount-1)})),inc:()=>this.setState(s=>({supCount:Math.min(10,s.supCount+1)}))}); }
+    if(t==='support'){ const st=SUPPORT_TYPES.find(x=>x.id===v); Object.assign(row,{chosen:!!st,notChosen:!st,boxImg:st?st.img:'',boxBg:st?'rgba(139,92,246,.16)':'rgba(255,255,255,.03)',boxBd:st?'transparent':'rgba(167,139,250,.55)',boxName:st?st.name:'اختيار',title:st?st.name:'اختر نوع الدعم',sub:st?'اضغط على المربع للتغيير':'اضغط على المربع لاختيار الدعم',open:()=>AGPGiftPicker.open({gifts:SUPPORT_TYPES,selected:this.state.values.supType,title:'اختر نوع الدعم',onPick:g=>this.set('supType',g.id)}),count:this.state.supCount,dec:()=>this.setState(s=>({supCount:Math.max(1,s.supCount-1)})),inc:()=>this.setState(s=>({supCount:Math.min(10,s.supCount+1)}))}); }
     return row; }
 
   readValues(){ const out={}; for(const r of SETTINGS.flatMap(s=>s.rows)){ const v=this.state.values[r.key];

@@ -43,6 +43,9 @@
   - `.agps-input` للنص.
   - `.agps-chips` / `.agps-chip` للاختيار المتعدد.
 - **زر البدء**: `.agps-actions` (ثابت تحت) وفيه `.agps-start` «الدخول للوبي».
+- **حفظ الإعدادات بالجهاز** (`js/agp-settings-store.js`): القيم الأولية `AGPSettingsStore.load(rows)`، وكل تغيير ينحفظ بـ`componentDidUpdate` (`AGPSettingsStore.save(values)`)، فالإعدادات ترجع كل مرة تنفتح اللعبة. الحد الأقصى للاعبين افتراضياً 100.
+- **بدون رمشة**: حدّث الصف بمكانه، لا تعيد رسم الكرت أو الصفوف كلها مع كل ضغطة. مفتاح التشغيل ينزلق بـ`transform` (من الملف المشترك، عن طريق `aria-checked`).
+- **اختيار الهدية**: `AGPGiftPicker.open({gifts, selected, title, onPick})` من `js/agp-gift-picker.js`. نافذة بنفس التنسيق فيها بحث وفلتر حسب السعر. القائمة من `assets/tiktok-gifts/tiktok-gifts.js`، ومع تسجيل الدخول تصير القائمة الكاملة (~760 هدية) من `/api/tiktok/gifts`.
 
 ### اللوبي
 - حمّل `css/agp-settings-screen.css` **بدون** `agp-settings-theme.js` وبدون زر الوضع. اللوبي درجته ثابتة دائماً.

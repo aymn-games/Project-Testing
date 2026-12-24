@@ -21,6 +21,8 @@
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
+<script src="../../js/agp-settings-store.js"></script>
+<script src="../../js/agp-gift-picker.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
@@ -257,7 +259,8 @@ const GAME = {
 };
 // هدايا تيك توك الحقيقية بصورها (assets/tiktok-gifts عبر TR.gifts) — نفس قائمة التصميم.
 // c = لون المربع الاحتياطي بأول حرف لو الصورة ما تحمّلت (نفس ألوان التصميم).
-const SUPPORT_TYPES = TR.gifts().map((g,i)=>({...g,c:'oklch(0.56 0.16 '+((i*47)%360)+')'}));
+const SUPPORT_TYPES = TR.gifts();   // نفس مصفوفة المنصة: تتحدث بمكانها لما توصل قائمة هدايا السيرفر
+const giftColor=g=>'oklch(0.56 0.16 '+((SUPPORT_TYPES.indexOf(g)*47)%360)+')';
 const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'text',   key:'keyword',    label:'الكلمة المفتاحية للدخول', placeholder:'اكتب الكلمة', default:'' },
@@ -281,7 +284,9 @@ const SETTINGS = [
 const SHARED = AGPSharedPrefs.bind({keyword:'keyword'});
 
 class Component extends DCLogic {
-  state = { supCount:1, supPick:false, values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!TR.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  state = { supCount:1, supPick:false, values:SHARED.fill(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows))), live:!!TR.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'tribe-roulette'});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // حالة الاتصال من مكتبة الألعاب — تتحدث فوراً لو اتصل/قطع من تبويب المكتبة
     this.onStore=e=>{ if(!e.key||e.key==='agp:agp-stream-connection') this.setState({live:!!TR.getSavedConnection()}); }; addEventListener('storage',this.onStore);
@@ -305,7 +310,7 @@ class Component extends DCLogic {
     if(t==='multi') row.opts=r.options.map((l,k)=>{ const on=v.includes(k); return {label:l,
       pick:()=>this.set(r.key,on?(v.length>(r.minPick??0)?v.filter(x=>x!==k):v):[...v,k]),
       bd:on?'rgba(167,139,250,.55)':'rgba(255,255,255,.1)',bg:on?'rgba(139,92,246,.16)':'rgba(255,255,255,.02)',fg:on?'#ddd6fe':'#8a8596',dot:on?'#a78bfa':'rgba(255,255,255,.2)'}; });
-    if(t==='support'){ const st=SUPPORT_TYPES.find(x=>x.id===v); Object.assign(row,{giftId:v,boxImg:st?st.img:'',hideImg:e=>{e.currentTarget.style.display='none';},chosen:!!st,boxBg:st?st.c:'rgba(255,255,255,.03)',boxBd:st?'transparent':'rgba(167,139,250,.55)',boxIni:st?st.name.replace(/^ال/,'')[0]:'+',boxName:st?st.name:'اختيار',title:st?st.name:'اختر الهدية',sub:st?st.coins.toLocaleString('en')+' عملة · اضغط على المربع للتغيير':'اضغط على المربع لاختيار الدعم',open:()=>this.setState({supPick:true}),count:this.state.supCount,dec:()=>this.setState(s=>({supCount:Math.max(1,s.supCount-1)})),inc:()=>this.setState(s=>({supCount:Math.min(10,s.supCount+1)}))}); }
+    if(t==='support'){ const st=SUPPORT_TYPES.find(x=>x.id===v); Object.assign(row,{giftId:v,boxImg:st?st.img:'',hideImg:e=>{e.currentTarget.style.display='none';},chosen:!!st,boxBg:st?giftColor(st):'rgba(255,255,255,.03)',boxBd:st?'transparent':'rgba(167,139,250,.55)',boxIni:st?st.name.replace(/^ال/,'')[0]:'+',boxName:st?st.name:'اختيار',title:st?st.name:'اختر الهدية',sub:st?st.coins.toLocaleString('en')+' عملة · اضغط على المربع للتغيير':'اضغط على المربع لاختيار الدعم',open:()=>AGPGiftPicker.open({gifts:SUPPORT_TYPES,selected:this.state.values.supType,title:'اختر نوع الدعم',onPick:g=>this.set('supType',g.id)}),count:this.state.supCount,dec:()=>this.setState(s=>({supCount:Math.max(1,s.supCount-1)})),inc:()=>this.setState(s=>({supCount:Math.min(10,s.supCount+1)}))}); }
     return row; }
 
   readValues(){ const out={}; for(const r of SETTINGS.flatMap(s=>s.rows)){ const v=this.state.values[r.key];
@@ -334,7 +339,7 @@ class Component extends DCLogic {
       liveColor:S.live?'#34d399':S.connecting?'#fbbf24':'#f87171', liveBg:S.live?'rgba(52,211,153,.08)':'rgba(248,113,113,.06)', liveBd:S.live?'rgba(52,211,153,.3)':'rgba(248,113,113,.28)',
       liveTitle:S.live?'متصل بالبث':'غير متصل بالبث', libraryUrl:GAME.libraryUrl, connOpen:!!S.connOpen, connBusy:!S.connStep, connDone:S.connStep===1, connMsg:S.connStep?'تم الاتصال بالبث':'جارٍ الاتصال بالبث…', connSub:S.connStep?'جارٍ الانتقال للوبي':'لحظات وتنتقل للوبي', connBd:S.connStep?'rgba(52,211,153,.45)':'rgba(167,139,250,.35)', connGlow:S.connStep?'rgba(16,185,129,.25)':'rgba(124,58,237,.2)',
       supPick:S.supPick, closeSup:()=>this.shut('supPick'), supOv:S.supPickOut?'fadeOut .26s ease forwards':'fade .25s ease', supAn:S.supPickOut?'popOut .26s ease forwards':'popIn .4s cubic-bezier(.2,1.25,.35,1)',
-      supList:SUPPORT_TYPES.map(x=>{ const on=S.values.supType===x.id; return {id:x.id,name:x.name,coins:x.coins.toLocaleString('en'),ini:x.name.replace(/^ال/,'')[0],c:x.c,bd:on?'#a78bfa':'rgba(255,255,255,.08)',bg:on?'rgba(139,92,246,.14)':'rgba(255,255,255,.03)',pick:()=>{ this.set('supType',x.id); this.shut('supPick'); }}; }),
+      supList:SUPPORT_TYPES.map(x=>{ const on=S.values.supType===x.id; return {id:x.id,name:x.name,coins:x.coins.toLocaleString('en'),ini:x.name.replace(/^ال/,'')[0],c:giftColor(x),bd:on?'#a78bfa':'rgba(255,255,255,.08)',bg:on?'rgba(139,92,246,.14)':'rgba(255,255,255,.03)',pick:()=>{ this.set('supType',x.id); this.shut('supPick'); }}; }),
       startOp:(!GAME.requireLive||S.live)?1:.4,
       start:()=>{ if(S.connOpen) return; const live=!!TR.getSavedConnection(); if(live!==S.live) this.setState({live});
         if(GAME.requireLive&&!live) return this.toastMsg('ابدأ البث على حساب تيك توك المربوط بحسابك — نتصل تلقائياً'); if(!String(S.values.keyword||'').trim()) return this.toastMsg('اكتب الكلمة المفتاحية للدخول');

@@ -21,6 +21,7 @@
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
+<script src="../../js/agp-settings-store.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
@@ -238,7 +239,9 @@ const CATS = ['مسألة رياضية','صورة واكتب الاسم','اعك
 const SHARED = AGPSharedPrefs.bind({keyword:'keywordS',team1Name:'team1',team1Keyword:'keyword1',team2Name:'team2',team2Keyword:'keyword2'});
 
 class Component extends DCLogic {
-  state = { liveOpen:false, plat:0, handle:'', values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!FA.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null, step:'settings', cats:CATS.map((_,k)=>k), fontTick:0 };
+  // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  state = { liveOpen:false, plat:0, handle:'', values:SHARED.fill(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows))), live:!!FA.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null, step:'settings', cats:CATS.map((_,k)=>k), fontTick:0 };
   componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc){ const onCats=()=>this.state.step==='cats';
     // «ابدأ» ينقل لخطوة الفئات بنفس الصفحة: نعطي الجوال أوامرها (اختيار الفئات، افتح اللوبي، رجوع)
     _rc.templateSettings(this,SETTINGS,{game:'fastest-answer',when:()=>!onCats(),startLabel:'ابدأ — اختيار الفئات',commands:[

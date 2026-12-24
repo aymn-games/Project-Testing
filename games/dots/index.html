@@ -21,6 +21,7 @@
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
+<script src="../../js/agp-settings-store.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
@@ -278,7 +279,9 @@ const SETTINGS = [
 const SHARED = AGPSharedPrefs.bind({team1Name:'nameA',team1Keyword:'keyA',team2Name:'nameB',team2Keyword:'keyB'});
 
 class Component extends DCLogic {
-  state = { supCount:1, supPick:false, values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!DT.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  state = { supCount:1, supPick:false, values:SHARED.fill(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows))), live:!!DT.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'dots'});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // البث انتهى (js/agp-live-watch.js) → حالة الاتصال تتحدث فوراً
     this.onEnded=()=>this.setState({live:!!DT.getSavedConnection()}); addEventListener('agp:stream-ended',this.onEnded); addEventListener('agp:stream-connected',this.onEnded); }

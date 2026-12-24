@@ -127,10 +127,20 @@
             var c = document.createElement('section'); c.className = 'agps-card'; c.style.cssText = 'grid-column:' + (sec.full ? '1 / -1' : 'auto') + ';animation-delay:' + (i * .07) + 's';
             c.innerHTML = '<div class="agps-card-head"><span class="agps-card-ico" data-t="' + sec.title + '" aria-hidden="true"></span><span class="agps-card-title">' + sec.title + '</span></div><div></div>'; grid.appendChild(c); return c.lastChild;
         });
+        // الصفوف نفسها لو ما تغيّرت: نحدّث حالة الأزرار بمكانها (بدون إعادة رسم)، فالدائرة تنزلق وما يرمش شي
+        function sync(body) {
+            body.querySelectorAll('.agps-seg-btn').forEach(function (b) { var on = field(b.dataset.k).options[+b.dataset.i][0] === ui.values[b.dataset.k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+            body.querySelectorAll('.agps-switch').forEach(function (b) { var on = !!ui.values[b.dataset.t]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+            body.querySelectorAll('.agps-num').forEach(function (i) { if (document.activeElement !== i) i.value = ui.values[i.dataset.n]; });
+            body.querySelectorAll('.agps-input').forEach(function (i) { if (document.activeElement !== i) i.value = ui.values[i.dataset.k]; });
+        }
         ui.render = function () {
             S.SECTIONS.forEach(function (sec, si) {
-                bodies[si].innerHTML = S.FIELDS.filter(function (f) { return f.section === sec.n && (!f.showIf || ui.values[f.showIf[0]] === f.showIf[1]); })
+                var html = S.FIELDS.filter(function (f) { return f.section === sec.n && (!f.showIf || ui.values[f.showIf[0]] === f.showIf[1]); })
                     .map(function (f) { var h = opt.hint && opt.hint[f.key], d = h ? h(ui.values[f.key]) : f.desc; return '<div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + esc(f.label) + '</span>' + (d ? '<span class="agps-hint">' + esc(d) + '</span>' : '') + '</div></div>' + control(f) + '</div>'; }).join('');
+                var shape = html.replace(/ (?:class|aria-pressed|aria-checked|value)="[^"]*"/g, '');
+                if (bodies[si].__shape === shape) return sync(bodies[si]);
+                bodies[si].__shape = shape; bodies[si].innerHTML = html;
             });
         };
         ui.reset = function (v) { ui.values = Object.assign({}, v); ui.render(); };

@@ -19,6 +19,7 @@
 <script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
+<script src="../../js/agp-settings-store.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
@@ -280,7 +281,9 @@ const SETTINGS = [
 const SHARED = AGPSharedPrefs.bind({keyword:'keyword'});
 
 class Component extends DCLogic {
-  state = { values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!KS.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  state = { values:SHARED.fill(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows))), live:!!KS.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   componentDidMount(){ SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // الإعدادات السابقة (نفس الجهاز) — الفئات والوقت وعدد الكلمات ترجع مثل ما تركها المذيع
     const prev=KS.readJSON(KS.keys.prefs,null); if(prev&&typeof prev==='object') this.setState(s=>{ const v={...s.values}; SETTINGS.flatMap(x=>x.rows).forEach(r=>{ if(r.key==='keyword'||!(r.key in prev)) return; const p=prev[r.key];

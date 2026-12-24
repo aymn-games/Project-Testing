@@ -21,6 +21,9 @@
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-shared-prefs.js"></script>
+<script src="../../js/agp-settings-store.js"></script>
+<script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
+<script src="../../js/agp-gift-picker.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
@@ -99,7 +102,7 @@ input::placeholder{color:#6f6a7c}
                 <sc-if value="{{ row.isGift }}" hint-placeholder-val="{{ false }}">
                   <div style="display:flex;align-items:center;gap:16px;padding:12px 0 8px;flex-wrap:wrap">
                     <button onClick="{{ row.openGift }}" aria-label="اختر نوع الدعم" style="width:100px;height:100px;flex-shrink:0;border-radius:22px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px {{ row.tileBorder }} rgba(167,139,250,.55);background:{{ row.tileBg }};color:#c4b5fd;transition:all .2s" style-hover="background:rgba(139,92,246,.18);transform:translateY(-2px)">
-                      <span style="font-size:{{ row.tileIconSize }};line-height:1">{{ row.tileIcon }}</span>
+                      <sc-if value="{{ row.hasGift }}" hint-placeholder-val="{{ false }}"><img src="{{ row.tileImg }}" alt="" style="width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))"></sc-if><sc-if value="{{ row.noGift }}" hint-placeholder-val="{{ true }}"><span style="font-size:36px;line-height:1">+</span></sc-if>
                       <sc-if value="{{ row.hasGift }}" hint-placeholder-val="{{ false }}"><span style="font:600 11px 'IBM Plex Sans Arabic';color:#e7e3ef">{{ row.giftName }}</span></sc-if>
                     </button>
                     <sc-if value="{{ row.noGift }}" hint-placeholder-val="{{ true }}">
@@ -241,14 +244,12 @@ const GAME = {
   storageKey: 'xo-setup'
 };
 // showIf:{key, eq} → section/row only shows when values[key] === eq (choice index)
-// Placeholder TikTok gift catalog — replace emoji with official gift images/ids from the platform API.
-const GIFTS = [
-  {id:'rose',name:'وردة',coins:1,emoji:'🌹'},{id:'tiktok',name:'تيك توك',coins:1,emoji:'🎵'},{id:'icecream',name:'آيس كريم',coins:1,emoji:'🍦'},
-  {id:'fingerheart',name:'قلب بالأصابع',coins:5,emoji:'🫰'},{id:'perfume',name:'عطر',coins:20,emoji:'🧴'},{id:'doughnut',name:'دونات',coins:30,emoji:'🍩'},
-  {id:'cap',name:'كاب',coins:99,emoji:'🧢'},{id:'handhearts',name:'قلوب باليد',coins:100,emoji:'🫶'},{id:'corgi',name:'كورجي',coins:299,emoji:'🐶'},
-  {id:'moneygun',name:'مسدس فلوس',coins:500,emoji:'💸'},{id:'galaxy',name:'مجرة',coins:1000,emoji:'🌌'},{id:'jet',name:'طائرة خاصة',coins:4888,emoji:'🛩️'},
-  {id:'car',name:'سيارة رياضية',coins:7000,emoji:'🏎️'},{id:'lion',name:'أسد',coins:29999,emoji:'🦁'},{id:'universe',name:'الكون',coins:34999,emoji:'🪐'}
-];
+// هدايا تيك توك الحقيقية بصورها (assets/tiktok-gifts — ومع تسجيل الدخول القائمة الكاملة من السيرفر)
+const TG=window.AymanGamesPlatform.tiktokGifts;
+const GIFTS=[]; const fillGifts=()=>{ GIFTS.length=0; TG.list.forEach(g=>GIFTS.push({id:g.id,name:g.label,coins:g.coins,img:TG.iconUrl(g)})); };
+fillGifts(); addEventListener('agp:tiktok-gifts-updated',fillGifts);
+// معرّفات القائمة القديمة (إيموجي) ← معرّفات القائمة المشتركة، عشان الاختيار المحفوظ يبقى
+const OLD_GIFT_IDS={icecream:'ice-cream',fingerheart:'finger-heart',doughnut:'donut',handhearts:'hand-hearts',moneygun:'money-gun',car:'sports-car',universe:'tiktok-universe',jet:'private-jet'};
 const SETTINGS = [
   { title:'طريقة اللعب', full:true, rows:[
     { type:'choice', key:'mode',     label:'النمط',          options:['فريقين','فردي'], default:0 },
@@ -282,7 +283,9 @@ const SETTINGS = [
 const SHARED = AGPSharedPrefs.bind({keyword:'keywordSolo',team1Name:'team1',team1Keyword:'keyword1',team2Name:'team2',team2Keyword:'keyword2'});
 
 class Component extends DCLogic {
-  state = { giftOpen:false, giftKey:null, liveOpen:false, plat:0, handle:'', values:SHARED.fill(Object.fromEntries(SETTINGS.flatMap(s=>s.rows).map(r=>[r.key,r.default]))), live:!!XO.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
+  // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  state = { giftOpen:false, giftKey:null, liveOpen:false, plat:0, handle:'', values:SHARED.fill((v=>{ if(OLD_GIFT_IDS[v.reviveGift]) v.reviveGift=OLD_GIFT_IDS[v.reviveGift]; return v; })(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows)))), live:!!XO.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'xo'});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // البث انتهى (js/agp-live-watch.js) → حالة الاتصال تتحدث فوراً
     this.onLiveChange=()=>this.setState({live:!!XO.getSavedConnection()}); addEventListener('agp:stream-ended',this.onLiveChange); addEventListener('agp:stream-connected',this.onLiveChange); }
@@ -295,8 +298,8 @@ class Component extends DCLogic {
   buildRow(r,idx){ const v=this.state.values[r.key], t=r.type;
     if(t==='gift'){ const g=GIFTS.find(x=>x.id===v), n=this.state.values[r.timesKey]??1;
       return {divider:idx>0,isGift:true,isInline:false,isMulti:false,hasGift:!!g,noGift:!g,giftName:g?g.name:'',giftCoins:g?g.coins:0,
-        tileIcon:g?g.emoji:'+',tileIconSize:g?'44px':'36px',tileBorder:g?'solid':'dashed',tileBg:g?'rgba(139,92,246,.12)':'rgba(255,255,255,.02)',
-        openGift:()=>this.setState({giftOpen:true,giftOpenOut:false,giftKey:r.key}), times:n,
+        tileImg:g?g.img:'',tileBorder:g?'solid':'dashed',tileBg:g?'rgba(139,92,246,.12)':'rgba(255,255,255,.02)',
+        openGift:()=>AGPGiftPicker.open({gifts:GIFTS,selected:v,title:'اختر نوع الدعم',onPick:x=>this.set(r.key,x.id)}), times:n,
         dec:()=>this.set(r.timesKey,Math.max(1,n-1)), inc:()=>this.set(r.timesKey,Math.min(10,n+1))}; }
     const row={label:r.label,dot:r.dot||null,divider:idx>0,isText:t==='text',isNumber:t==='number',isChoice:t==='choice',isToggle:t==='toggle',isMulti:t==='multi',isInline:t!=='multi',value:v,placeholder:r.placeholder||''};
     if(t==='text') row.onInput=e=>this.set(r.key,e.target.value);

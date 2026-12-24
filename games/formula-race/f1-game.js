@@ -165,6 +165,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = giftList();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) { var l = giftList(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
     // أسماء تيك توك الإنجليزية (giftName) لما تختلف عن المعرّف
     var GIFT_NAMES = {
