@@ -244,6 +244,8 @@ export function createStage(container, getFrame, opts) {
     soloBeam.geometry.translate(0, -5.5, 0); soloBeam.position.set(0, 11, 1.6); scene.add(soloBeam);
 
     const mic = buildMic(); scene.add(mic);
+    // شكل تشغيل الصوت (sm-soundfx.js): opts.soundFx(S) ← { update(F, dt, k) }
+    const soundFx = opts.soundFx ? opts.soundFx({ THREE, scene, mic, foil, hangers, homes: [homesB, ...homesF] }) : null;
 
     // ---- الجمهور: روس وكتوف سودا قدام المسرح
     const seats = []; for (let row = 0; row < 3; row++) for (let i = 0; i < 17; i++) seats.push({ x: (i - 8 + (row % 2) * 0.5) * 1.22, y: -1.95 - row * 0.12, z: 7.6 + row * 1.25, p: hash(row + ':' + i) % 100 / 16 });
@@ -389,6 +391,7 @@ export function createStage(container, getFrame, opts) {
         const fov = aimCam(F), ck = 1 - Math.exp(-rt * 2.6); camPos.lerp(wantPos, ck); camLook.lerp(wantLook, ck); camFov += (fov - camFov) * ck;
         cam.position.copy(camPos); cam.lookAt(camLook); if (Math.abs(cam.fov - camFov) > 0.01) { cam.fov = camFov; cam.updateProjectionMatrix(); }
         if (!REDUCED) hangers.forEach((h, i) => { h.rotation.z = Math.sin(T0 * 0.55 + h.userData.p) * 0.02; h.rotation.y = i ? Math.sin(T0 * 0.4 + h.userData.p) * 0.5 : 0; });
+        if (soundFx) soundFx.update(F, dt, T0);
     }
 
     // ---- طبقة سودا شفافة على اللي ورا وقت دور واحد منهم
