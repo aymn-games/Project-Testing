@@ -270,7 +270,7 @@ const SETTINGS = [
     { type:'choice', key:'mode',      label:'نمط اللعب', options:['عدد خطوات','آخر ناجي'], default:0 },
     { type:'choice', key:'steps',     label:'عدد الخطوات', options:['10','15','20'], default:1, showIf:v=>v.mode===0 },
     { type:'choice', key:'answerSec', label:'وقت الإجابة (ثانية)', options:['10','15','20','30'], default:1 },
-    { type:'choice', key:'quality',   label:'جودة الرسومات', hint:'حسب جهازك: الضعيفة للأجهزة البطيئة', options:['عالية','متوازنة','ضعيفة'], default:1 }
+    { type:'choice', key:'quality',   label:'جودة الرسومات', hint:'التلقائي يختار الأنسب لجهازك', options:['تلقائي','ضعيفة جداً','ضعيفة','متوازنة','قوية'], default:0 }
   ]},
   { title:'الرجوع للعبة', full:true, rows:[
     { type:'toggle', key:'supOn', label:'الرجوع بطوق النجاة', hint:'اللاعب اللي طاح يرجع للعبة إذا أرسل الهدية المحددة', default:false, dot:'#34d399' },

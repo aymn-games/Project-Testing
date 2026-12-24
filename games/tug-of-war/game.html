@@ -455,7 +455,7 @@ class Component extends DCLogic {
   // الملعب الثري دي (tow-scene.js، شخصيات سفينة النجاة). لو فشل (WebGL أو النت) يرجع الملعب ثنائي الأبعاد.
   mountScene(el){ if(!el||this.scene||this.sceneFailed) return;
     import(new URL('tow-scene.js',document.baseURI).href).then(M=>{ if(!el.isConnected) return;
-      this.scene=M.createTugScene(el,{colors:this.T.map(t=>t.color),quality:['auto','min','low','balanced','high'][(SETUP.values&&SETUP.values.gfx)||0]||'auto'}); this.pushScene();
+      this.scene=M.createTugScene(el,{colors:this.T.map(t=>t.color),quality:['auto','min','low','mid','high'][(SETUP.values&&SETUP.values.gfx)||0]||'auto'}); this.pushScene();
       this.scene.ready.catch(e=>this.failScene(e)); }).catch(e=>this.failScene(e)); }
   failScene(e){ const A=window.AymanGamesPlatform; if(A&&A.log) A.log('شد الحبل: الملعب الثري دي ما اشتغل — '+(e&&e.message)); try{ this.scene&&this.scene.stop(); }catch(e){} this.scene=null; this.sceneFailed=true; this.forceUpdate(); }
   pushScene(){ const S=this.state, n=Date.now(); if(!this.scene) return;
