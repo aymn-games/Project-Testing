@@ -22,6 +22,10 @@
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="bw-platform.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
@@ -1059,7 +1063,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     S.reported = false;
     S.players.forEach(function (p) { p.caps = 0; p.rec = 0; p.box = null; });
     buildBoxes(); buildRoster();
-    $('win').hidden = true;
+    $('win').hidden = true; if (TWIN) TWIN.hide(); TWPTS = undefined;
     S.phase = 'ready';
     renderAll();
   }
@@ -1141,7 +1145,23 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 
   /* ---------- شاشة الفوز (نفس شاشة فوز إكس أو) ---------- */
   var TEAM_COLOR = { blue: '#38bdf8', red: '#fb7185' };
+  /* شاشة فوز الفريق الموحّدة (js/agp-screens.js) — بدل شاشة #win القديمة. «إعادة» = نفس اللاعبين، «مباراة جديدة» = اللوبي */
+  var TWIN = null, TWPTS;
+  function teamWin() {
+    if (TWIN || !window.AGPScreens) return TWIN;
+    TWIN = AGPScreens.mountTeamWin({ game: 'استحواذ', onAgain: startMatch, onNew: function () { location.href = 'lobby.html'; }, onExit: goLibrary });
+    return TWIN;
+  }
+  if (window.AGPScreens) AGPScreens.watchPoints(function (v) { TWPTS = v; if (TWIN && TWIN.isOpen()) TWIN.setPoints(v); });
   function showWin(winner, reason, b, r) {
+    if (teamWin()) {
+      var tl = winner ? teamPlayers(winner).slice().sort(function (x, y) { return (y.caps + y.rec) - (x.caps + x.rec); }) : [];
+      TWIN.show({ team: winner ? { name: CFG.name[winner], color: TEAM_COLOR[winner] } : null,
+        players: tl.map(function (p) { var pl = reg.player(p.name); return { id: p.name, name: p.name, avatar: pl.avatarUrl || p.img || null, winCard: pl.winCard || null }; }),
+        mvpId: tl[0] && (tl[0].caps + tl[0].rec) ? tl[0].name : null, points: TWPTS, sub: winner ? total(winner) + ' من 30 صندوق بلونه' : null,
+        line: 'تعادل · ' + b + ' مقابل ' + r });
+      return;
+    }
     var c = winner ? TEAM_COLOR[winner] : '#e7e3ef';
     var w = $('win');
     w.style.setProperty('--wc', c);

@@ -335,7 +335,7 @@
     // ---------- شاشة فوز الفريق (ألعاب الفرق): اسم الفريق الفايز كبير بلونه، بطاقات الفوز للي يملكونها، ودوائر لباقي اللاعبين
     /**
      * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel }
-     * show({ team:{name, color} | null (تعادل), players:[{id, name, avatar, winCard}], mvpId, points, line })
+     * show({ team:{name, color} | null (تعادل), players:[{id, name, avatar, winCard}], mvpId, points, line, sub (سطر قبل العدد، مثل سبب الفوز) })
      * ترجع { root, show, setPoints(v), hide(), isOpen() }.
      */
     function mountTeamWin(opt) {
@@ -356,7 +356,7 @@
             return pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? '<b>+' + pts + '</b> نقاط لكل لاعب'
                 : pts ? 'النقاط للمباراة اللي فيها ' + pts.minPlayers + ' لاعبين وتطول ' + pts.minMinutes + ' دقائق على الأقل' : 'النقاط للحسابات الموثّقة في الموقع';
         }
-        function meta() { if (!cur) return; var n = cur.players.length; q('.tw-meta').innerHTML = cur.team ? '<b>' + n + '</b> لاعب فازوا · ' + ptsText() : esc(cur.line || 'ما فيه فريق فاز'); }
+        function meta() { if (!cur) return; var n = cur.players.length; q('.tw-meta').innerHTML = (cur.sub ? esc(cur.sub) + ' · ' : '') + (cur.team ? '<b>' + n + '</b> لاعب فازوا · ' + ptsText() : esc(cur.line || 'ما فيه فريق فاز')); }
         // كل بطاقة تاخذ مساحة زخارفها الطالعة برا حدودها، وتصغر لين يوسع الصف، فما تتراكب
         function fitCards() {
             var cs = Array.from(root.querySelectorAll('.tw-cw'));
@@ -404,18 +404,38 @@
         };
     }
 
+    // نقاط الفايز من رد الخادم: رقم (النقاط المضافة) · {minPlayers,minMinutes} (المباراة ما تنحسب) · null
+    function awarded(r, winnerIds) {
+        var us = (winnerIds || []).map(function (id) { return String(id || '').slice(7); }), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(function (a) { return us.indexOf(a.tiktokUsername) >= 0; }) : null;
+        return w ? w.added : r && r.qualified === false ? r : null;
+    }
+    /**
+     * للعبة اللي ترسل نقاطها بنفسها (AGPAuth.reportMatchPoints): نراقب الإرسال ونعطي شاشة الفوز النتيجة،
+     * بدون ما نلمس كود النقاط باللعبة. cb('pending') ثم cb(نقاط الفايز | null).
+     */
+    function watchPoints(cb) {
+        var A = window.AGPAuth; if (!A || typeof A.reportMatchPoints !== 'function' || A.__agpsWatched) return;
+        var f = A.reportMatchPoints; A.__agpsWatched = true;
+        A.reportMatchPoints = function (o) {
+            var r = f.apply(A, arguments), real = o && Array.isArray(o.players) && o.players.some(function (p) { return String(p && p.id).indexOf('tiktok:') === 0; });
+            cb(real ? 'pending' : null);
+            Promise.resolve(r).then(function (res) { cb(real ? awarded(res, o.winnerIds) : null); }, function () { cb(null); });
+            return r;
+        };
+    }
+
     function reportPoints(players, winnerIds, startedAt, teamGame, cb) {
         var real = players.filter(function (x) { return String(x.id).indexOf('tiktok:') === 0; }), A = window.AGPAuth;
         if (!real.length || !A || typeof A.reportMatchPoints !== 'function') { cb && cb(null); return; }
         cb && cb('pending');
         try {
             A.reportMatchPoints({ players: real.map(function (x) { return { id: x.id, name: x.name }; }), winnerIds: winnerIds, teamGame: !!teamGame, durationMs: Math.round(Date.now() - startedAt) })
-                .then(function (r) { var us = winnerIds.map(function (id) { return String(id || '').slice(7); }), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(function (a) { return us.indexOf(a.tiktokUsername) >= 0; }) : null; cb && cb(w ? w.added : r && r.qualified === false ? r : null); }, function () { cb && cb(null); });
+                .then(function (r) { cb && cb(awarded(r, winnerIds)); }, function () { cb && cb(null); });
         } catch (e) { cb && cb(null); }
     }
 
     window.AGPScreens = {
         esc: esc, el: el, fx: fx, askExit: askExit, toaster: toaster, perRow: perRow, lobbyCard: lobbyCard, alignLobby: align,
-        settingsGrid: settingsGrid, mountSettings: mountSettings, mountLobby: mountLobby, mountTeamLobby: mountTeamLobby, mountWin: mountWin, mountTeamWin: mountTeamWin, reportPoints: reportPoints, ROOT: ROOT
+        settingsGrid: settingsGrid, mountSettings: mountSettings, mountLobby: mountLobby, mountTeamLobby: mountTeamLobby, mountWin: mountWin, mountTeamWin: mountTeamWin, reportPoints: reportPoints, watchPoints: watchPoints, ROOT: ROOT
     };
 }());

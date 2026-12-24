@@ -22,6 +22,10 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="dots-platform.js"></script>
 <script src="./dots-engine.js"></script>
 <script src="./support.js"></script>
@@ -299,7 +303,7 @@ input::placeholder{color:#6b6676}
       <span style="padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.06);font:600 15px 'IBM Plex Sans Arabic';color:#C4B5FD">الفريق {{ annTeam }} · اكتب حركتك بالشات</span>
     </div>
   </sc-if>
-  <sc-if value="{{ winOpen }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding:96px 16px 16px;overflow:hidden;box-sizing:border-box;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'Zain','IBM Plex Sans Arabic',sans-serif;font-size:18px;color:#f4f2f8;animation:fade .3s ease">
       <div style="margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center">
         <h2 style="margin:0 0 6px;font-size:1.6em;font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance">🏆 الفائز في لعبة "توصيل النقاط"</h2>
@@ -349,7 +353,20 @@ class Component extends DCLogic {
   hostRef = React.createRef();
   // سجل اللاعبين (id/صورة/إطار لكل اسم) — من اللوبي، ويتحدث مع كل تعليق
   reg = DT.createRegistry(DT.readJSON(DT.keys.players,{}));
-  componentDidMount(){
+  // شاشة الفوز الموحّدة (js/agp-screens.js): فوز الفريق، أو فوز لاعب بالوضع الفردي — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(), o={ game:'توصيل النقاط', onAgain:()=>{ this.setState({winOpen:false}); V().newRound(); }, onNew:()=>V().toLobby(), onExit:()=>V().goLibrary() };
+    this.TW=AGPScreens.mountTeamWin(o); this.WIN=AGPScreens.mountWin(o);
+    AGPScreens.watchPoints(v=>{ this._pts=v; this.syncWin(); }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ if(!this.TW) return; const s=this.state, open=!!s.winOpen&&!!(this.g&&this.g.over);
+    if(!open){ if(this.TW.isOpen()) this.TW.hide(); if(this.WIN.isOpen()) this.WIN.hide(); if(this._wk!=null) this._pts=undefined; this._wk=null; return; }
+    const solo=!!(false), team=solo?null:(this.g.winner&&this.g.winner!=='draw'?(P=>({name:'الفريق '+P[this.g.winner].name,color:P[this.g.winner].line}))(this.pal()):null), names=((this.g.winner&&this.g.winner!=='draw'?this.names(this.g.winner):[]))||[], key=JSON.stringify([solo,team&&team.name,names]);
+    if(this._wk!==key){ this._wk=key; this._wp=this._pts;
+      const mk=n=>{ const p=this.reg.player(n); return {id:n,name:n,avatar:p.avatarUrl||null,winCard:p.winCard||null}; };
+      if(solo){ const p=mk(names[0]); p.winVideo=(this.reg.winVideo&&this.reg.winVideo(names[0]))||null; this.WIN.show({ player:p, total:1, points:this._pts }); }
+      else this.TW.show({ team, players:team?names.map(mk):[], mvpId:(()=>{ const c={}; for(const m of this.g.moves) if(m.player) c[m.player]=(c[m.player]||0)+m.completed.length; const ns=this.g.winner&&this.g.winner!=='draw'?this.names(this.g.winner):[]; const b=ns.slice().sort((a,b)=>(c[b]||0)-(c[a]||0))[0]; return b&&c[b]?b:null; })(), points:this._pts, sub:null, line:'تعادل · ما فيه فريق فاز' }); }
+    else if(this._wp!==this._pts){ this._wp=this._pts; (solo?this.WIN:this.TW).setPoints(this._pts); } }
+  componentDidMount(){ this.mountWinScr();
     this.fit=()=>this.setState({narrow:innerWidth<820,vw:innerWidth,vh:innerHeight});
     { const im=new Image(); im.onload=()=>this.setState({logo:true}); im.onerror=()=>this.setState({logo:false}); im.src='../../logo.png'; } addEventListener('resize',this.fit);
     this.onFs=()=>this.setState({fs:!!document.fullscreenElement}); document.addEventListener('fullscreenchange',this.onFs);
