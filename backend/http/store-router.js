@@ -53,13 +53,6 @@ var routes = [
   { method: 'POST', path: '/api/store/checkout', requireAuth: true, handler: function (req, res, body, user) {
     return send(res, storeService.checkout(user, { items: body.items, coupon: body.coupon, method: body.method, mobile: body.mobile }));
   } },
-  // الشراء المباشر من frames.html و pricing.html (js/agp-direct-pay.js)
-  { method: 'GET', path: '/api/store/direct', requireAuth: false, handler: function (req, res, body, user) {
-    send(res, storeService.getDirectStore(user));
-  } },
-  { method: 'POST', path: '/api/store/direct/checkout', requireAuth: true, handler: function (req, res, body, user) {
-    return send(res, storeService.directCheckout(user, body.items));
-  } },
   // صفحة المتجر بعد الرجوع من بوابة الدفع: تتحقق من حالة الطلب (والسيرفر يسأل بيلينك مباشرة)
   { method: 'GET', path: '/api/store/order', requireAuth: true, handler: function (req, res, body, user) {
     return send(res, storeService.getOrderStatus(user, getQueryParam(req, 'id')));
@@ -82,6 +75,12 @@ var routes = [
   } },
   { method: 'GET', path: '/api/store/streamer-stats', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.getStreamerStats(getQueryParam(req, 's'), getQueryParam(req, 't'), user));
+  } },
+  { method: 'GET', path: '/api/store/affiliate', requireAuth: false, handler: function (req, res, body, user) {
+    send(res, storeService.getAffiliateStats(getQueryParam(req, 'c'), getQueryParam(req, 't'), user));
+  } },
+  { method: 'GET', path: '/api/admin/store/orders', requireAuth: true, requireAdmin: true, handler: function (req, res) {
+    send(res, storeService.adminListOrders({ q: getQueryParam(req, 'q'), status: getQueryParam(req, 'status'), before: getQueryParam(req, 'before') }));
   } },
   { method: 'GET', path: '/api/admin/store/data', requireAuth: true, requireAdmin: true, handler: function (req, res) {
     send(res, storeService.adminGetData());

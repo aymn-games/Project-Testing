@@ -77,6 +77,15 @@
   /* الشراء المباشر (js/agp-direct-pay.js): لو مفعّل للزائر، الزر يدفع والاشتراك يتفعّل
      بحسابه بدون كود، بدل رابط سلة. */
   var DP = window.AGPDirectPay;
+  /** سعر الباقة من لوحة الأدمن. لو تغيّر عن المكتوب بالصفحة نشيل سطور التوفير المحسوبة عليه. */
+  function showPrice(card, p) {
+    var amt = card.querySelector('[data-amt]');
+    if (Number(amt.dataset.amt) === p.price) return;
+    amt.dataset.amt = p.price; amt.textContent = p.price.toFixed(2);
+    Array.prototype.forEach.call(card.querySelectorAll('.pl-save' + (p.key === 'plan:two' ? ',.pl-per' : '')), function (x) { x.remove(); });
+    if (p.oldPrice) { var s = document.createElement('s'); s.className = 'pl-old'; s.textContent = p.oldPrice.toFixed(2); amt.after(s); }
+  }
+
   if (DP) DP.ready.then(function (on) {
     if (!on) return;
     Array.prototype.forEach.call(document.querySelectorAll('.pl-btn[data-plan]'), function (b) {
@@ -85,6 +94,7 @@
       var n = document.createElement('button');
       n.type = 'button'; n.className = b.className; n.dataset.direct = sku;
       n.textContent = 'شراء مباشر';
+      showPrice(b.closest('.pl'), DP.get(sku));
       b.replaceWith(n);
       var add = document.createElement('button');
       add.type = 'button'; add.className = 'btn btn-ghost pl-add'; add.dataset.cart = sku;

@@ -229,3 +229,25 @@
 .fs-add{color:#fff;border:1px solid rgba(255,255,255,.2)}
 .fs-add.on{border-color:#7fd1ae;color:#7fd1ae}
 .fs-add:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+
+/* منتجات اللوحة، المفضلة، وبرنامج الاستريمرز */
+.fs-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-fav{width:44px;height:44px;margin-block:-8px;border:0;border-radius:50%;background:none;color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+.fs-fav.on{color:#ff7b95}
+.fs-fav:focus-visible,.fs-filters .fs-tab:focus-visible,.fs-faq summary:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+.fs-media-db{display:grid;place-items:center;padding:14px}
+.fs-media-db img{width:100%;height:100%;object-fit:contain}
+.fs-noimg{color:oklch(.75 .03 300);font-size:.85rem}
+.fs-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s4,16px)}
+.fs-cur-e{flex:none;display:flex;align-items:center;gap:10px}
+@media (max-width:640px){.fs-cur{flex-wrap:wrap}}
+.fs-empty{padding:40px 0;text-align:center;color:oklch(.82 .03 300)}
+.fs-plans .fs-card{min-height:0}
+.fs-sell{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:32px;padding:24px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.03)}
+.fs-sell h2,.fs-faq h2{margin:0;font-size:1.35rem}
+.fs-sell p{margin:6px 0 0;color:oklch(.82 .03 300)}
+.fs-faq{max-width:760px;margin-top:36px}
+.fs-faq details{border-top:1px solid var(--line)}
+.fs-faq summary{padding:16px 0;font-weight:700;cursor:pointer}
+.fs-faq p,.fs-faq ul{margin:0 0 14px;line-height:1.8;color:oklch(.82 .03 300)}
+.st-orders{margin-top:var(--s3)}

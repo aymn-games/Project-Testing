@@ -5,7 +5,7 @@
  *
  * الشراء المباشر (js/agp-direct-pay.js): لو مفعّل للزائر، كل بطاقة فيها «شراء مباشر»
  * و«أضف للسلة» بدون وصف ولا نافذة تفاصيل، والمنتج ينضاف لحسابه بدون كود. السعر من
- * الخادم (backend/store/direct-products.js). لو مو مفعّل: نافذة التفاصيل وزرها يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
+ * لوحة الأدمن (admin-store.html). لو مو مفعّل: نافذة التفاصيل وزرها يفتح صفحة المنتج بمتجر سلة (aymn.store) مباشرة، وبعد
  * الدفع يوصل كود استرداد AGP-XXXX-XXXX. منتج بدون رابط (url فاضي) يطلع «قريبًا».
  * السعر الفعلي يتحدد بسلة: لما ينتهي العرض (saleEnd) يختفي العدّاد والخصم ويرجع
  * السعر المعروض للسعر الأصلي، فلازم سعر سلة يرجع بنفس الوقت.
@@ -119,11 +119,15 @@
   function all() {
     return BUNDLES.map(function (b) { return { type: 'bundle', p: b }; })
       .concat(ENTRANCES.filter(function (e) { return !e.hidden; }).map(function (e) { return { type: 'entrance', p: e }; }))
-      .concat(PIDS.map(function (d) { return { type: 'pid', p: d }; }));
+      .concat(PIDS.map(function (d) { return { type: 'pid', p: d }; }))
+      // الدفع بالموقع مفتوح: منتج أخفاه الأدمن ما ينعرض، وتنضاف منتجات اللوحة
+      .concat(dbItems).filter(function (x) { return !store || DP.has(skuOf(x.p)); });
   }
-  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && x.type === 'bundle') || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid'); }
+  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && (x.type === 'bundle' || x.type === 'dbundle')) || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid') || (tab === 'frames' && x.type === 'frame') || (tab === 'favs' && store && favs.indexOf(DP.get(skuOf(x.p)).id) !== -1); }
 
-  var state = { tab: 'all', color: {} };   // color[key] = مفتاح جاهز أو #rrggbb
+  // متجر الخادم (js/agp-direct-pay.js) لو الدفع بالموقع مفتوح لهذا الزائر.
+  var DP = window.AGPDirectPay, store = null, dbItems = [], favs = [];
+  var state = { tab: 'all', color: {}, frame: 'all', sub: null };   // color[key] = مفتاح جاهز أو #rrggbb
   ENTRANCES.forEach(function (e) { state.color[e.key] = e.colors[0]; });
   function colorHex(c) { return COLORS[c] ? COLORS[c][1] : c; }
   function colorName(c) { return COLORS[c] ? COLORS[c][0] : 'لون حر'; }
@@ -297,18 +301,22 @@
   // ممنوع هنا: نافذته تفتح وتعلق على التحميل بسفاري (انشال قبل كذا وانرجع بالغلط).
   function payUrl(p) { return p.salla ? 'https://aymn.store/ar/payment/p' + Number(p.salla) : p.url; }
 
-  // الشراء المباشر مفعّل لهذا المنتج؟ المفتاح نفسه بـ backend/store/direct-products.js.
-  function skuOf(p) { return (p.tier ? 'pid:' : p.gallery ? 'bundle:' : 'entrance:') + p.key; }
-  function direct(p) { return Boolean(window.AGPDirectPay && window.AGPDirectPay.has(skuOf(p))); }
-  var checking = Boolean(window.AGPDirectPay);   // لين نعرف الشراء المباشر مفعّل أو لا: السعر بس بدون أزرار
+  // الشراء المباشر مفعّل لهذا المنتج؟ dbKey لمنتجات اللوحة، والثابت مفتاحه بـ backend/store/direct-products.js.
+  function skuOf(p) { return p.dbKey || (p.tier ? 'pid:' : p.gallery ? 'bundle:' : 'entrance:') + p.key; }
+  function direct(p) { return Boolean(DP && DP.has(skuOf(p))); }
+  var checking = Boolean(DP);   // لين نعرف الشراء المباشر مفعّل أو لا: السعر بس بدون أزرار
 
   // أسفل البطاقة. الشراء المباشر: السعر وزرين (بدون وصف ولا نافذة تفاصيل). غيره: زر «التفاصيل» وسلة.
   function footHtml(type, p) {
     var price = '<div class="fs-prices">' + priceHtml(p) + '</div>';
-    if (direct(p)) return '<div class="fs-foot fs-foot-d">' + price + '<div class="fs-acts">' +
+    if (direct(p)) return '<div class="fs-foot fs-foot-d">' + '<div class="fs-row">' + price + favHtml(p) + '</div><div class="fs-acts">' +
       '<button type="button" class="btn fs-buy" data-direct="' + skuOf(p) + '" aria-label="شراء مباشر: ' + esc(p.name) + '">شراء مباشر</button>' +
       '<button type="button" class="btn btn-ghost fs-add" data-cart="' + skuOf(p) + '">أضف للسلة</button></div></div>';
     return '<div class="fs-foot">' + price + (checking ? '' : '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="' + type + ':' + p.key + '">التفاصيل</button>') + '</div>';
+  }
+  function favHtml(p) {
+    var id = DP.get(skuOf(p)).id, on = favs.indexOf(id) !== -1;
+    return '<button type="button" class="fs-fav' + (on ? ' on' : '') + '" data-fav="' + id + '" aria-pressed="' + on + '" aria-label="المفضلة: ' + esc(p.name) + '">' + (on ? '♥' : '♡') + '</button>';
   }
   function descHtml(p) { return direct(p) ? '' : '<p class="fs-desc">' + esc(p.short) + '</p>'; }
 
@@ -333,6 +341,7 @@
 
   function card(x, i) {
     if (x.type === 'pid') return pidCard(x.p, i);
+    if (x.type === 'frame' || x.type === 'dbundle') return dbCard(x, i);
     var p = x.p, ent = x.type === 'entrance';
     var chips = ent ? '' : direct(p) ? p.items.map(function (it) { return '<span class="fs-chip">' + esc(it[0]) + '</span>'; }).join('') : '<span class="fs-chip">' + IC.gift + p.items.length + ' قطع بكود واحد</span>';
     return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="' + x.type + '" data-key="' + p.key + '"' + (direct(p) ? ' data-nosheet' : '') + '>' +
@@ -353,20 +362,122 @@
     '</article>';
   }
 
+  /* ---------------------------------------------------------------- منتجات اللوحة (admin-store.html) */
+
+  /** يفعّل متجر الخادم: أسماء وأسعار وعروض المنتجات من اللوحة، وأقسام الإطارات والمفضلة وبرنامج الاستريمرز. */
+  function useStore(hash) {
+    store = DP.store(); favs = store.favorites.slice();
+    BUNDLES.concat(ENTRANCES, PIDS).forEach(function (p) {
+      var s = DP.get(skuOf(p));
+      if (s) { p.name = s.name; p.price = s.price; p.oldPrice = s.oldPrice; p.saleEnd = null; if (s.badge) p.ribbon = s.badge; }
+    });
+    dbItems = store.products.filter(function (s) { return s.group === 'frame' || s.group === 'bundle'; }).map(function (s) {
+      return { type: s.group === 'frame' ? 'frame' : 'dbundle', p: { dbKey: s.key, key: s.key, name: s.name, price: s.price, oldPrice: s.oldPrice, ribbon: s.badge, hue: s.group === 'frame' ? 215 : 345, s: s } };
+    });
+    var fr = SECTIONS.filter(function (c) { return c.key === 'frames'; })[0];
+    delete fr.href; delete fr.ext; fr.tab = 'frames';
+    TABS.splice(1, 0, ['frames', 'الإطارات والمقتنيات']);
+    if (TABS.some(function (x) { return x[0] === hash; }) || hash === 'favs' || (hash === 'sell' && plans().length)) state.tab = hash;
+  }
+
+  function plans() { return store ? store.products.filter(function (p) { return p.group === 'plan'; }).sort(function (a, b) { return a.price - b.price; }) : []; }
+
+  // صور الإطارات الأصلية (frame-*.png) كبيرة: نعرض المضغوطة store/thumbs، ولو ناقصة نرجع للأصلية.
+  function thumb(url) {
+    var m = /^(frame-[\w-]+)\.png$/.exec(url || '');
+    if (!url) return '<span class="fs-noimg">بدون صورة</span>';
+    return '<img src="' + esc(m ? 'store/thumbs/' + m[1] + '.webp' : url) + '"' + (m ? ' data-full="' + esc(url) + '"' : '') + ' alt="" loading="lazy" decoding="async">';
+  }
+
+  function dbCard(x, i) {
+    var p = x.p, s = p.s, parts = (s.items || []).map(function (id) { return store.products.filter(function (y) { return y.id === id; })[0]; }).filter(Boolean);
+    var st = store.streamers.filter(function (y) { return y.id === s.streamerId; })[0];
+    var chips = parts.length ? parts.map(function (y) { return y.name; }) : st ? [st.name] : [];
+    return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + Math.min(i, 12) + '" data-nosheet>' +
+      '<div class="fs-media fs-media-db">' + thumb(s.imageUrl || (parts[0] || {}).imageUrl) +
+        '<span class="fs-type">' + (parts.length ? 'باكج' : s.cardType === 'elim' ? 'بطاقة إقصاء' : s.cardType === 'win' ? 'بطاقة فوز' : 'إطار') + '</span>' +
+        (p.ribbon ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
+      '<div class="fs-body"><h3 class="fs-title">' + esc(p.name) + '</h3>' +
+        (chips.length ? '<div class="fs-chips">' + chips.map(function (c) { return '<span class="fs-chip">' + esc(c) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
+      footHtml('frame', p) + '</article>';
+  }
+
+  // تصفية قسم الإطارات: تصنيفات اللوحة، البطاقات، وصفحة كل استريمر بتصنيفاتها.
+  function inFrame(x) {
+    var s = x.p.s, f = state.frame;
+    if (f === 'all') return true;
+    if (f === 'elim' || f === 'win') return s.cardType === f;
+    if (f.charAt(0) === 's') return s.streamerId === Number(f.slice(1)) && (!state.sub || s.subcatId === state.sub);
+    return !s.cardType && s.categoryId === Number(f);
+  }
+  function frameFilters() {
+    var list = dbItems.filter(function (x) { return x.type === 'frame'; });
+    var chip = function (attr, val, on, label) { return '<button type="button" class="fs-tab' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '="' + val + '">' + esc(label) + '</button>'; };
+    var opts = [['all', 'الكل']].concat(
+      store.categories.filter(function (c) { return c.kind !== 'streamers'; }).map(function (c) { return [String(c.id), c.name]; }),
+      [['elim', 'بطاقات الإقصاء'], ['win', 'بطاقات الفوز']],
+      store.streamers.map(function (s) { return ['s' + s.id, s.name]; })
+    ).filter(function (o) {
+      var keep = state.frame, sub = state.sub; state.frame = o[0]; state.sub = null;
+      var any = list.some(inFrame); state.frame = keep; state.sub = sub; return any;
+    });
+    var st = store.streamers.filter(function (s) { return 's' + s.id === state.frame; })[0];
+    return '<div class="fs-filters" role="group" aria-label="تصنيفات الإطارات">' + opts.map(function (o) { return chip('data-frame', o[0], state.frame === o[0], o[1]); }).join('') + '</div>' +
+      (st && st.subcats.length ? '<div class="fs-filters" role="group" aria-label="تصنيفات ' + esc(st.name) + '">' + chip('data-sub', '', !state.sub, 'كل منتجات ' + st.name) +
+        st.subcats.map(function (b) { return chip('data-sub', b.id, state.sub === b.id, b.name); }).join('') + '</div>' : '');
+  }
+
+  // برنامج الاستريمرز: متجرك الخاص (باقات basic/mid/full من اللوحة).
+  var PLAN_FEATURES = { basic: ['إطاران'], mid: ['إطاران', 'بطاقة إقصاء'], full: ['إطاران', 'بطاقة إقصاء', 'بطاقة فوز'] };
+  var FAQ = [
+      ['كيف أبدأ؟', ['اختر الباقة المناسبة لك، وبعد إتمام الدفع نبدأ بتجهيز 3 نماذج لتصميم منتجاتك بناءً على فكرتك ووصفك. تختار نموذجًا واحدًا للتنفيذ، ولا يشمل الطلب تقديم نماذج إضافية.']],
+      ['متى يبدأ تجهيز التصاميم؟', ['يبدأ تجهيز النماذج بعد تأكيد الدفع واستلام تفاصيل فكرتك. مدة التجهيز تُوضّح لك عند تقديم الطلب.']],
+      ['هل يوجد اشتراك شهري؟', ['نعم، يشمل أول اشتراك شهرين، وبعدها يتجدد شهريًا حسب الباقة. رسوم التجديد مقابل استمرار إتاحة متجرك للبيع.']],
+      ['هل يوجد شهر مجاني؟', ['نعم، عند اشتراكك لأول مرة تحصل على شهر إضافي مجاني. تدفع قيمة الباقة مرة واحدة، وتحصل على شهرين من الاشتراك بدل شهر واحد.', 'بعد انتهاء الشهرين، يتجدد اشتراكك شهريًا بنفس سعر الباقة التي اخترتها.']],
+      ['هل يتغير سعر التجديد؟', ['لا، سعر التجديد ثابت حسب باقتك، ولا توجد زيادة على السعر المعلن إلا إذا تم إبلاغك بأي تغيير قبل تطبيقه.']],
+      ['هل أقدر أغيّر باقتي؟', ['نعم، يمكنك الترقية إلى باقة أعلى مقابل فرق السعر المعلن، وستظهر لك تفاصيل الترقية قبل الدفع.']],
+      ['كيف أحدد سعر منتجاتي؟', ['استخدم حاسبة الأسعار واختر:'], [['سعر البيع:', 'أدخل السعر الذي سيدفعه العميل، وستظهر لك الأرباح المتوقعة.'], ['صافي الربح:', 'أدخل المبلغ الذي ترغب في استلامه، وستقترح الحاسبة سعر البيع المناسب.']]],
+      ['وش الرسوم التي تُخصم من المبيعات؟', ['تُحتسب رسوم البيع وتشغيل المتجر، بالإضافة إلى رسوم معالجة الدفع والضريبة حسب الرسوم الفعلية. تعرض الحاسبة صافي المبلغ المتوقع قبل اعتماد السعر.']],
+      ['هل أضمن تحقيق مبيعات؟', ['لا، تجهيز متجرك يتيح لك عرض منتجاتك، لكن المبيعات تعتمد على إقبال جمهورك.']],
+      ['هل أقدر أضيف منتجات؟', ['نعم، يمكنك طلب منتجات إضافية مقابل رسوم يتم تحديدها حسب نوع المنتج ومتطلبات تصميمه.']]
+  ];
+  function sellHtml() {
+    return '<div class="fs-grid fs-plans">' + plans().map(function (p, i) {
+      return '<article class="fs-card" style="--hue:' + [265, 215, 45][i % 3] + ';--i:' + i + '" data-nosheet><div class="fs-body"><h3 class="fs-title">' + esc(p.name) + '</h3>' +
+        '<div class="fs-chips"><span class="fs-chip">أول اشتراك: شهرين بسعر شهر</span></div>' +
+        '<ul class="fs-list fs-list-plain">' + (PLAN_FEATURES[p.plan] || []).map(function (f) { return '<li>' + f + '</li>'; }).join('') + '<li>التجديد الشهري: ' + money(p.price) + ' ر.س</li></ul></div>' +
+        '<div class="fs-foot fs-foot-d"><div class="fs-prices">' + priceHtml(p) + '</div><div class="fs-acts"><button type="button" class="btn fs-buy" data-direct="' + p.key + '">اشترك الآن</button>' +
+        '<button type="button" class="btn btn-ghost fs-add" data-cart="' + p.key + '">أضف للسلة</button></div></div></article>';
+    }).join('') + '</div><div class="fs-faq"><h2>الأسئلة الشائعة</h2>' + FAQ.map(function (f) {
+      return '<details><summary>' + f[0] + '</summary>' + f[1].map(function (x) { return '<p>' + x + '</p>'; }).join('') +
+        (f[2] ? '<ul>' + f[2].map(function (b) { return '<li><b>' + b[0] + '</b> ' + b[1] + '</li>'; }).join('') + '</ul>' : '') + '</details>';
+    }).join('') + '</div>';
+  }
+
+  var EXTRA = { favs: { title: 'المفضلة', desc: 'المنتجات اللي حفظتها', hue: 345 }, sell: { title: 'متجرك الخاص في ألعاب أيمن', desc: 'صمّم منتجاتك الخاصة، واعرضها لجمهورك، وحدد صافي ربحك بنفسك', hue: 45 } };
+
   // عنوان التصنيف المختار فوق المنتجات: اسمه ووصفه وعدد منتجاته.
   function renderTabs() {
-    var list = all(), c = secOf(state.tab) || SECTIONS[0];
+    var list = all(), c = EXTRA[state.tab] || secOf(state.tab) || SECTIONS[0];
     var n = list.filter(function (x) { return inTab(x, state.tab); }).length;
     $('#fs-tabs').innerHTML = '<div class="fs-cur-t"><h2>' + (state.tab === 'all' ? 'كل المنتجات' : c.title) + '</h2><p>' + c.desc + '</p></div>' +
-      '<span class="fs-cur-n">' + countTxt(n) + '</span>';
+      '<span class="fs-cur-e">' + (store ? '<button type="button" class="btn btn-ghost btn-sm" data-tab="favs" aria-pressed="' + (state.tab === 'favs') + '">♥ المفضلة</button>' : '') +
+      (state.tab === 'sell' ? '' : '<span class="fs-cur-n">' + countTxt(n) + '</span>') + '</span>';
     $('#fs-tabs').style.setProperty('--hue', c.hue);
+  }
+
+  function sellBanner() {
+    return plans().length ? '<div class="fs-sell"><div><h2>عندك جمهور؟ سوّ متجرك الخاص</h2><p>نصمّم لك إطاراتك وبطاقاتك وتبيعها لجمهورك هنا.</p></div><button type="button" class="btn btn-primary" data-tab="sell" data-scroll>شوف الباقات</button></div>' : '';
   }
 
   // «الكل»: المنتجات مقسّمة تحت عنوان كل قسم. باقي التبويبات: شبكة وحدة.
   function renderGrid() {
     var list = all();
+    if (state.tab === 'sell') { $('#fs-grid').innerHTML = sellHtml(); return; }
     if (state.tab !== 'all') {
-      $('#fs-grid').innerHTML = '<div class="fs-grid">' + list.filter(function (x) { return inTab(x, state.tab); }).map(card).join('') + '</div>';
+      var shown = list.filter(function (x) { return inTab(x, state.tab) && (state.tab !== 'frames' || inFrame(x)); });
+      $('#fs-grid').innerHTML = (state.tab === 'frames' ? frameFilters() : '') + (shown.length ? '<div class="fs-grid">' + shown.map(card).join('') + '</div>'
+        : '<p class="fs-empty">' + (state.tab === 'favs' ? 'اضغط ♡ على أي منتج ويطلع لك هنا.' : 'ما فيه منتجات هنا للحين.') + '</p>') + (state.tab === 'frames' ? sellBanner() : '');
       return;
     }
     var i = 0;
@@ -375,7 +486,7 @@
       if (!items.length) return '';
       return '<section class="fs-group" aria-labelledby="fs-g-' + t[0] + '"><div class="fs-g-head"><h2 id="fs-g-' + t[0] + '">' + t[1] + '</h2>' +
         '<button type="button" class="fs-g-all" data-tab="' + t[0] + '">عرض الكل<span class="fs-cnt">' + items.length + '</span></button></div>' +
-        '<div class="fs-grid">' + items.map(function (x) { return card(x, i++); }).join('') + '</div></section>';
+        '<div class="fs-grid">' + items.slice(0, 8).map(function (x) { return card(x, i++); }).join('') + '</div></section>';
     }).join('');
   }
 
@@ -394,7 +505,7 @@
     }).join('');
   }
 
-  function render() { renderSecs(); renderTabs(); renderGrid(); if (window.AGPDirectPay) window.AGPDirectPay.sync(); }
+  function render() { renderSecs(); renderTabs(); renderGrid(); if (DP) DP.sync(); }
 
   function renderPay() {
     $('#fs-pay-list').innerHTML = PAY.map(function (m) {
@@ -537,14 +648,29 @@
     });
   }
 
+  function toggleFav(id) {
+    var A = window.AGPAuth;
+    if (!A.getToken()) { if (window.AGPSite) window.AGPSite.openAuth(); return; }
+    var on = favs.indexOf(id) === -1;
+    favs = on ? favs.concat(id) : favs.filter(function (x) { return x !== id; });
+    if (state.tab === 'favs') render();
+    else document.querySelectorAll('[data-fav="' + id + '"]').forEach(function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '♥' : '♡'; });
+    A.request('/api/store/favorite', { method: 'POST', body: { productId: id, on: on } }).catch(function () { toast('ما انحفظت المفضلة، حاول مرة ثانية'); });
+  }
+
   function bind() {
+    // صورة مضغوطة ناقصة ← الأصلية
+    document.addEventListener('error', function (ev) { var i = ev.target; if (i.dataset && i.dataset.full) { i.src = i.dataset.full; delete i.dataset.full; } }, true);
     document.addEventListener('click', function (ev) {
-      var t = ev.target.closest('[data-tryx],[data-trytab],[data-tryre],[data-btry],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
+      var t = ev.target.closest('[data-tryx],[data-trytab],[data-tryre],[data-btry],[data-fav],[data-frame],[data-sub],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
       if (!t) return;
       if (t.hasAttribute('data-tryx')) { closeTry(); return; }
       if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(true); } return; }
       if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(true); return; }
       if (t.hasAttribute('data-btry')) { ev.stopPropagation(); var bt = t.getAttribute('data-btry').split(':'); openTry(bt[0], bt[1]); return; }
+      if (t.hasAttribute('data-fav')) { toggleFav(Number(t.getAttribute('data-fav'))); return; }
+      if (t.hasAttribute('data-frame')) { state.frame = t.getAttribute('data-frame'); state.sub = null; render(); return; }
+      if (t.hasAttribute('data-sub')) { state.sub = Number(t.getAttribute('data-sub')) || null; render(); return; }
       if (t.hasAttribute('data-tab')) {
         state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render();
         // من بطاقة القسم أو «عرض الكل»: ننزل للمنتجات
@@ -588,10 +714,11 @@
     renderPay();
     render();
     bind();
-    if (window.AGPDirectPay) window.AGPDirectPay.ready.then(function (on) {
+    if (DP) DP.ready.then(function (on) {
       checking = false;
-      if (on) BUNDLES.concat(ENTRANCES, PIDS).forEach(function (p) { if (direct(p)) { p.price = window.AGPDirectPay.price(skuOf(p)); p.oldPrice = null; } });
+      if (on) useStore(h);
       render();
+      if (on && h === state.tab && h !== 'all') $('#fs-tabs').scrollIntoView();
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
