@@ -7,6 +7,7 @@
 'use strict';
 
 var storeService = require('../store/store-service');
+var premiumIdService = require('../premium-id/premium-id-service');
 var response = require('./response');
 
 var sendJson = response.sendJson;
@@ -46,6 +47,10 @@ function clientKey(req, user) {
 var routes = [
   { method: 'GET', path: '/api/store', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.getPublicStore(user));
+  } },
+  // البحث عن آيدي مميز متوفر قبل الشراء: ?id=<رقم> أو ?tier=<1-5>
+  { method: 'GET', path: '/api/store/premium-ids', requireAuth: false, handler: function (req, res, body, user) {
+    send(res, premiumIdService.lookup(clientKey(req, user), { id: getQueryParam(req, 'id'), tier: getQueryParam(req, 'tier') }));
   } },
   { method: 'POST', path: '/api/store/coupon', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.checkCoupon(body.code, clientKey(req, user)));

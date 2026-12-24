@@ -573,6 +573,64 @@
     return plans().length ? '<div class="fs-sell"><div><h2>عندك جمهور؟ سوّ متجرك الخاص</h2><p>نصمّم لك إطاراتك وبطاقاتك وتبيعها لجمهورك هنا.</p></div><button type="button" class="btn btn-primary" data-tab="sell" data-scroll>شوف الباقات</button></div>' : '';
   }
 
+  /* ---------------------------------------------------------------- البحث عن آيدي متوفر قبل الشراء */
+
+  // r = رد الخادم، text = رسالة (تحميل أو خطأ)
+  var find = { v: '', r: null, text: '', seq: 0 };
+  var FIND_ERR = { invalid_id: 'اكتب رقم من خانة وحدة لين 5 خانات.', leading_zero: 'الرقم ما يبدأ بصفر.', rate_limited: 'بحثت كثير، انتظر دقيقة وجرّب.' };
+
+  function finderHtml() {
+    return '<form class="fs-find" id="fs-find" novalidate>' +
+      '<label for="fs-find-in">دوّر رقمك قبل ما تشتري</label>' +
+      '<div class="fs-find-row"><span class="fs-find-in"><span aria-hidden="true">#</span><input id="fs-find-in" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="8" placeholder="777" value="' + esc(find.v) + '"></span>' +
+        '<button type="submit" class="btn btn-primary">ابحث</button></div>' +
+      '<div class="fs-filters fs-find-t" role="group" aria-label="شوف المتوفر بكل فئة"><span>أو شوف المتوفر:</span>' + PIDS.map(function (p) {
+        return chipBtn('data-findtier', p.tier, Boolean(find.r && !find.r.id && find.r.tier === p.tier), p.name.replace('آيدي مميز ', ''));
+      }).join('') + '</div>' +
+      '<div id="fs-find-out" aria-live="polite">' + foundHtml() + '</div></form>';
+  }
+
+  function pidBadge(id) { return window.AGPPremiumId ? window.AGPPremiumId.badge(id).outerHTML : '#' + id; }
+
+  function foundHtml() {
+    var r = find.r;
+    if (!r) return find.text ? '<p class="fs-find-msg">' + find.text + '</p>' : '';
+    var p = PIDS.filter(function (x) { return x.tier === r.tier; })[0], h = '';
+    if (r.id && r.available) {
+      var out = direct(p) && DP.get(skuOf(p)).soldOut;
+      h = '<div class="fs-find-hit"><div class="fs-find-id">' + pidBadge(r.id) + '<b>متوفر</b></div><div class="fs-prices">' + priceHtml(p) + '</div>' +
+        (checking ? '' : out ? '<button type="button" class="btn fs-buy" disabled>نفدت الكمية</button>'
+          : direct(p) ? '<button type="button" class="btn fs-buy" data-direct="' + skuOf(p) + '" aria-label="شراء ' + esc(p.name) + '">شراء مباشر</button>' : buyBtn(p)) +
+        '<p>' + (out ? 'الرقم فاضي، بس باقي أرقام الفئة محجوزة لناس اشتروا وما اختاروا للحين.' : 'اشتر «' + esc(p.name) + '»، ' + (direct(p) ? 'وبعد الدفع اختر الرقم على طول.' : 'ويوصلك كود تختار فيه الرقم من <a href="redeem.html">استرداد كود</a>.') + ' البحث ما يحجزه لك.') + '</p></div>';
+    } else if (r.id) h = '<p class="fs-find-msg"><b dir="ltr">#' + r.id + '</b> مو متوفر.' + (r.groups.length ? ' اضغط على رقم من المتوفرة:' : '') + '</p>';
+    else if (!r.groups.length) h = '<p class="fs-find-msg">ما بقى أرقام مميزة بهالفئة.</p>';
+    return h + (r.groups || []).map(function (g) {
+      return '<div class="fs-find-g"><small>' + esc(g.title) + '</small><div>' + g.ids.map(function (id) {
+        return '<button type="button" data-find="' + id + '" aria-label="ابحث عن ' + id + '">' + pidBadge(id) + '</button>';
+      }).join('') + '</div></div>';
+    }).join('');
+  }
+
+  function paintFind() {
+    var f = $('#fs-find'); if (!f) return;
+    $('#fs-find-in').value = find.v;
+    f.querySelectorAll('[data-findtier]').forEach(function (b) {
+      var on = Boolean(find.r && !find.r.id && String(find.r.tier) === b.getAttribute('data-findtier'));
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
+    $('#fs-find-out').innerHTML = foundHtml();
+  }
+
+  function lookup(id, tier) {
+    var seq = ++find.seq, done = function (r, text) { if (seq !== find.seq) return; find.r = r; find.text = text || ''; paintFind(); };
+    find.v = String(id || '').replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; }).replace(/\D/g, '');
+    if (!tier && !/^[1-9]\d{0,4}$/.test(find.v)) { done(null, FIND_ERR[find.v.charAt(0) === '0' ? 'leading_zero' : 'invalid_id']); return; }
+    done(null, 'جاري البحث…');
+    window.AGPAuth.request('/api/store/premium-ids?' + (tier ? 'tier=' + tier : 'id=' + find.v), { method: 'GET' }).then(function (r) {
+      if (r && r.success) done(r); else done(null, FIND_ERR[r && r.error] || 'تعذّر البحث، حاول مرة ثانية.');
+    }, function () { done(null, 'تعذّر الاتصال، حاول مرة ثانية.'); });
+  }
+
   // «الكل»: المنتجات مقسّمة تحت عنوان كل قسم. باقي التبويبات: شبكة وحدة.
   function renderGrid() {
     var list = all();
@@ -582,7 +640,7 @@
         if (state.tab === 'frames') return x.type === 'frame' && inFrame(x);
         return inTab(x, state.tab) && (state.tab !== 'cards' || state.card === 'all' || x.p.s.cardType === state.card);
       });
-      $('#fs-grid').innerHTML = (state.tab === 'frames' ? frameFilters() : state.tab === 'cards' ? cardFilters() : '') + (shown.length ? '<div class="fs-grid">' + shown.map(card).join('') + '</div>'
+      $('#fs-grid').innerHTML = (state.tab === 'frames' ? frameFilters() : state.tab === 'cards' ? cardFilters() : state.tab === 'ids' ? finderHtml() : '') + (shown.length ? '<div class="fs-grid">' + shown.map(card).join('') + '</div>'
         : '<p class="fs-empty">' + (state.tab === 'favs' ? 'اضغط ♡ على أي منتج ويطلع لك هنا.' : 'ما فيه منتجات هنا للحين.') + '</p>') + (state.tab === 'frames' ? sellBanner() : '');
       return;
     }
@@ -591,7 +649,7 @@
       var items = list.filter(function (x) { return inTab(x, t[0]); });
       if (!items.length) return '';
       return '<section class="fs-group" aria-labelledby="fs-g-' + t[0] + '"><div class="fs-g-head"><h2 id="fs-g-' + t[0] + '">' + t[1] + '</h2>' +
-        '<button type="button" class="fs-g-all" data-tab="' + t[0] + '">عرض الكل<span class="fs-cnt">' + items.length + '</span></button></div>' +
+        '<button type="button" class="fs-g-all" data-tab="' + t[0] + '">عرض الكل<span class="fs-cnt">' + items.length + '</span></button></div>' + (t[0] === 'ids' ? finderHtml() : '') +
         '<div class="fs-grid">' + items.slice(0, 8).map(function (x) { return card(x, i++); }).join('') + '</div></section>';
     }).join('');
   }
@@ -768,13 +826,15 @@
     // صورة مضغوطة ناقصة ← الأصلية
     document.addEventListener('error', function (ev) { var i = ev.target; if (i.dataset && i.dataset.full) { i.src = i.dataset.full; delete i.dataset.full; } }, true);
     document.addEventListener('click', function (ev) {
-      var t = ev.target.closest('[data-tryx],[data-tryre],[data-btry],[data-fav],[data-frame],[data-card],[data-sub],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
+      var t = ev.target.closest('[data-tryx],[data-tryre],[data-btry],[data-fav],[data-frame],[data-card],[data-find],[data-findtier],[data-sub],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
       if (!t) return;
       if (t.hasAttribute('data-tryx')) { closeTry(); return; }
       if (t.hasAttribute('data-tryre')) { replay(Number(t.getAttribute('data-tryre'))); return; }
       if (t.hasAttribute('data-btry')) { ev.stopPropagation(); openTry(t.getAttribute('data-btry'), t.getAttribute('data-kind')); return; }
       if (t.hasAttribute('data-fav')) { toggleFav(Number(t.getAttribute('data-fav'))); return; }
       if (t.hasAttribute('data-frame')) { state.frame = t.getAttribute('data-frame'); state.sub = null; render(); return; }
+      if (t.hasAttribute('data-find')) { lookup(t.getAttribute('data-find')); $('#fs-find').scrollIntoView({ block: 'nearest' }); return; }
+      if (t.hasAttribute('data-findtier')) { lookup('', t.getAttribute('data-findtier')); return; }
       if (t.hasAttribute('data-card')) { state.card = t.getAttribute('data-card'); render(); return; }
       if (t.hasAttribute('data-sub')) { state.sub = Number(t.getAttribute('data-sub')) || null; render(); return; }
       if (t.hasAttribute('data-tab')) {
@@ -811,6 +871,7 @@
     document.addEventListener('change', function (ev) {
       if (ev.target.matches && ev.target.matches('.fs-dot-free input')) setColor(ev.target.getAttribute('data-key'), ev.target.value.toLowerCase());
     });
+    document.addEventListener('submit', function (ev) { if (ev.target.id === 'fs-find') { ev.preventDefault(); lookup($('#fs-find-in').value); } });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !closeTry()) closeSheet(); });
   }
 
