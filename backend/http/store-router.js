@@ -76,6 +76,12 @@ var routes = [
   { method: 'GET', path: '/api/store/streamer-stats', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.getStreamerStats(getQueryParam(req, 's'), getQueryParam(req, 't'), user));
   } },
+  { method: 'GET', path: '/api/store/affiliate', requireAuth: false, handler: function (req, res, body, user) {
+    send(res, storeService.getAffiliateStats(getQueryParam(req, 'c'), getQueryParam(req, 't'), user));
+  } },
+  { method: 'GET', path: '/api/admin/store/orders', requireAuth: true, requireAdmin: true, handler: function (req, res) {
+    send(res, storeService.adminListOrders({ q: getQueryParam(req, 'q'), status: getQueryParam(req, 'status'), before: getQueryParam(req, 'before') }));
+  } },
   { method: 'GET', path: '/api/admin/store/data', requireAuth: true, requireAdmin: true, handler: function (req, res) {
     send(res, storeService.adminGetData());
   } },

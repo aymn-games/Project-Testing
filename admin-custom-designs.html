@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>طلبات التصميم — لوحة الأدمن</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/agp-custom-design.css">
+<!-- طلبات التصميم الخاص (أدمن فقط) — js/agp-custom-design-admin.js و/api/admin/custom-designs. تنفتح داخل admin.html. -->
+<style>
+  :root{--bg:#0b0d12;--panel:#12141b;--panel-2:#0f1117;--line:#1d2029;--line-2:#262a37;--ink:#e7e9ee;--ink-2:#a3abbd;--accent:#7c3aed}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif}
+  input,select,button,textarea{font:inherit;color:inherit}
+  main{max-width:920px;margin:0 auto;padding:24px 14px calc(80px + env(safe-area-inset-bottom));display:grid;gap:16px}
+  main>*{min-width:0}
+  h1{margin:0;font-size:22px;font-weight:600}h2{margin:0;font-size:16px;font-weight:600}p{margin:0}
+  a{color:#c4b5fd}
+  .ad-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.ad-top>:first-child{flex:1;min-width:200px}
+  .card{display:grid;gap:14px;min-width:0;padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+  .hint,.ad-empty{color:var(--ink-2)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line-2);background:#171a23;color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.danger{color:#f4b3c0;border-color:rgba(240,138,160,.35);background:none}.btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-sm{min-height:40px;padding:0 12px;font-size:13px}
+  :focus-visible{outline:2px solid #e8d8a6;outline-offset:2px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px}
+  .tabs{display:inline-flex;gap:3px;padding:3px;justify-self:start;border:1px solid var(--line-2);border-radius:11px}
+  .tabs button{min-height:40px;padding:0 18px;border:0;border-radius:8px;background:none;color:var(--ink-2);cursor:pointer}.tabs .on{background:#1d1830;color:var(--ink);font-weight:600}
+  .ad-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .ad-list button{width:100%;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:right;cursor:pointer}
+  .ad-list button:hover{border-color:var(--line-2)}
+  .ad-main{flex:1;min-width:150px;display:grid}.ad-main small{color:var(--ink-2)}
+  .ad-new{padding:3px 10px;border-radius:99px;background:#ffd257;color:#1b1200;font-size:13px;font-weight:700}
+  .ad-left{color:var(--ink-2)}.ad-left.soon{color:#ffd257;font-weight:600}.ad-left.late{color:#ff9db0;font-weight:700}
+  .ad-warn{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:rgba(255,200,60,.1);border:1px solid rgba(255,200,60,.35)}.ad-warn span{flex:1;min-width:200px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line)}
+  .row select,.row input,textarea{min-height:44px;padding:8px 12px;border-radius:9px;background:var(--bg);border:1px solid var(--line-2);font-size:16px}
+  .row select{width:min(320px,62%)}.row input{width:130px;text-align:center}textarea{width:100%;resize:vertical}
+  .ad-write{display:grid;gap:10px;justify-items:start}
+  .ad-steps{margin:0;padding-inline-start:22px;display:grid;gap:6px}
+  .ad-toast{position:fixed;inset-block-end:24px;left:50%;transform:translateX(-50%);z-index:9;padding:12px 20px;border-radius:12px;background:#1d1830;border:1px solid var(--accent);max-width:90vw}.ad-toast.bad{border-color:#f08aa0}
+</style>
+</head>
+<body>
+<main id="cd-admin"><p>جاري التحميل…</p></main>
+<script src="auth/auth-client.js"></script>
+<script src="js/agp-core.js"></script>
+<script src="js/agp-player-card.js"></script>
+<script src="js/agp-elim-card.js"></script>
+<script src="js/agp-win-card.js"></script>
+<script src="js/agp-custom-design-common.js"></script>
+<script src="js/agp-custom-design-admin.js"></script>
+</body>
+</html>

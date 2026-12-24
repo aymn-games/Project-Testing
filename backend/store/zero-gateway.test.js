@@ -47,7 +47,10 @@ function subs() { return count('SELECT COUNT(*) AS c FROM streamer_subscriptions
 test.after(function () {
     KEYS.forEach(function (k) { config[k] = old[k]; });
     zero._setFetch(null);
-    ['store_inventory', 'store_orders', 'user_frames', 'streamer_subscriptions', 'subscription_events'].forEach(function (t) {
+    db.prepare('DELETE FROM premium_id_codes WHERE owner_user_id = ?').run(uid);
+    db.prepare('DELETE FROM store_affiliate_payouts WHERE coupon_id IN (SELECT id FROM store_coupons WHERE code LIKE ?)').run('ZT%');
+    db.prepare('DELETE FROM store_coupons WHERE code LIKE ?').run('ZT%');
+    ['user_owned_entrances', 'user_entrances', 'user_elim_cards', 'user_win_cards', 'store_inventory', 'store_orders', 'user_frames', 'streamer_subscriptions', 'subscription_events'].forEach(function (t) {
         db.prepare('DELETE FROM ' + t + ' WHERE user_id = ?').run(uid);
     });
     db.prepare('DELETE FROM store_products WHERE id IN (?, ?)').run(frame, sub);
@@ -122,4 +125,177 @@ test('بدون ZERO_MODE=production الدفع للأدمن فقط', async funct
     assert.equal(zero.env(), 'test');
     assert.equal((await buy([sub])).error, 'payments_not_configured');
     config.zeroApiKey = 'sk_live_x'; config.zeroMode = 'production';
+});
+
+/* ---------- الشراء المباشر (direct-products.js) ---------- */
+
+var DIRECT = require('./direct-products');
+function buyDirect(sku) { return store.checkout(user, { items: [].concat(sku) }); }
+async function payDirect(sku) {
+    var r = await buyDirect(sku);
+    assert.equal(r.success, true, sku);
+    var l = links[linkOf(r)];
+    assert.equal(l.amount, DIRECT[sku].price);
+    l.paymentStatus = 'paid';
+    assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
+    return r;
+}
+
+test('كل منتجات المتجر والباقات توصل لحساب المشتري', async function () {
+    // الجداول تنحذف مع الحساب بعد الفحص
+    var valid = store.adminGetData().deliveryOptions.map(function (o) { return o.value; });
+    Object.keys(DIRECT).forEach(function (sku) {
+        DIRECT[sku].deliveries.forEach(function (d) { assert.ok(d === 'frame' || /:spider$/.test(d) || valid.indexOf(d) !== -1, d); });
+    });
+    var has = function (table, col, v) { return db.prepare('SELECT COUNT(*) AS c FROM ' + table + ' WHERE user_id = ? AND ' + col + ' = ?').get(uid, v).c; };
+    for (var key of ['royal', 'nitro', 'princess', 'storm']) {
+        await payDirect('entrance:' + key);
+        assert.equal(has('user_owned_entrances', 'entrance_key', key), 1);
+        assert.equal((await buyDirect('entrance:' + key)).error, 'already_owned');
+    }
+    for (var t = 1; t <= 5; t++) {
+        var o = await payDirect('pid:' + t);
+        assert.equal(db.prepare('SELECT tier FROM premium_id_codes WHERE owner_user_id = ? AND order_id = ?').get(uid, o.orderId).tier, t);
+    }
+    var before = frames();
+    await payDirect('bundle:spider');
+    assert.equal(frames(), before + 1);
+    assert.equal(has('user_elim_cards', 'card_key', 'spider'), 1);
+    assert.equal(has('user_win_cards', 'card_key', 'spider'), 1);
+    assert.equal((await buyDirect('bundle:spider')).error, 'already_owned');
+
+    var end = function () { return JSON.stringify(db.prepare('SELECT * FROM streamer_subscriptions WHERE user_id = ?').all(uid)); };
+    var e0 = end(); await payDirect('plan:month');
+    var e1 = end(); await payDirect('plan:two');
+    assert.notEqual(e0, e1); assert.notEqual(e1, end());
+});
+
+test('الشراء المباشر: منتج غلط، حساب مو ستريمر، وغير الأدمن قبل الفتح', async function () {
+    assert.equal((await buyDirect('pid:9')).error, 'product_unavailable');
+    assert.equal((await buyDirect('constructor')).error, 'product_unavailable');
+    db.prepare('UPDATE users SET is_streamer = 0 WHERE id = ?').run(uid);
+    assert.equal((await buyDirect('plan:month')).error, 'not_streamer');
+    db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(uid);
+    assert.equal(store.getPublicStore(null).enabled, true);
+    config.zeroMode = '';
+    assert.equal(store.getPublicStore(null).enabled, false);
+    assert.equal(store.getPublicStore(user).enabled, false);
+    assert.equal(store.getPublicStore({ id: uid, role: 'admin' }).enabled, true);
+    assert.equal((await buyDirect('plan:month')).error, 'payments_not_configured');
+    config.zeroMode = 'production';
+});
+
+test('السلة: عدة منتجات بدفعة وحدة، والمكرر ينحسب مرة', async function () {
+    db.prepare('DELETE FROM user_owned_entrances WHERE user_id = ?').run(uid);
+    var r = await buyDirect(['entrance:royal', 'pid:5', 'pid:5', 'plan:month']);
+    var l = links[linkOf(r)];
+    assert.equal(l.amount, 100.94);
+    l.paymentStatus = 'paid';
+    assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM user_owned_entrances WHERE user_id = ?').get(uid).c, 1);
+    var st = await store.getOrderStatus(user, r.orderId);
+    assert.equal(st.premiumCodes.length, 1);
+    assert.match(st.premiumCodes[0], /^PID-/);
+    var bad = await buyDirect(['pid:4', 'entrance:royal']);
+    assert.equal(bad.error, 'already_owned');
+    assert.equal(bad.key, 'entrance:royal');
+    assert.equal((await buyDirect(['plan:month', 'plan:two'])).error, 'one_plan_only');
+    assert.equal((await buyDirect([])).error, 'empty_cart');
+});
+
+test('تعطل التسليم: ما ينقفل الطلب ولا ينضاف نصه، والفحص الدوري يكمّله', async function () {
+    var collectibles = require('../collectibles/collectibles-service');
+    db.prepare('DELETE FROM user_owned_entrances WHERE user_id = ?').run(uid);
+    var status = function (id) { return db.prepare('SELECT status FROM store_orders WHERE id = ?').get(id).status; };
+    var pids = function () { return db.prepare('SELECT COUNT(*) AS c FROM premium_id_codes WHERE owner_user_id = ?').get(uid).c; };
+    var before = pids(), real = collectibles.grantEntrance;
+    var r = await buyDirect(['pid:5', 'entrance:storm']);
+    links[linkOf(r)].paymentStatus = 'paid';
+    for (var broken of [function () { throw new Error('x'); }, function () { return { success: false, error: 'unknown_user' }; }]) {
+        collectibles.grantEntrance = broken;
+        try { assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'pending'); } finally { collectibles.grantEntrance = real; }
+        assert.equal(status(r.orderId), 'pending');
+        assert.equal(pids(), before);
+    }
+    await store._sweepZeroOrders();
+    await store._sweepZeroOrders();
+    assert.equal(status(r.orderId), 'completed');
+    assert.equal(pids(), before + 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM user_owned_entrances WHERE user_id = ?').get(uid).c, 1);
+});
+
+var admin = store.adminActions;
+function ok(r) { assert.equal(r.success, true, r.error); return r; }
+async function pay(r) {
+    ok(r);
+    links[linkOf(r)].paymentStatus = 'paid';
+    assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
+    return db.prepare('SELECT * FROM store_orders WHERE id = ?').get(r.orderId);
+}
+
+test('العروض من اللوحة تشتغل على المنتجات الثابتة، وما تنحذف', async function () {
+    var p = store.getPublicStore(user).products.filter(function (x) { return x.key === 'pid:5'; })[0];
+    ok(admin['offer/apply']({ productId: p.id, pct: 10 }));
+    try {
+        var r = ok(await buyDirect('pid:5'));
+        assert.equal(links[linkOf(r)].amount, 14.37);
+        assert.equal(admin['product/delete']({ id: p.id }).error, 'builtin_product');
+        assert.equal(admin['category/delete']({ id: p.categoryId }).error, 'builtin_product');
+        ok(admin['product/update']({ id: p.id, hidden: true }));
+        assert.equal((await buyDirect('pid:5')).error, 'product_unavailable');
+        ok(admin['product/update']({ id: p.id, hidden: false }));
+    } finally { admin['offer/remove']({ productId: p.id }); }
+});
+
+test('باكج من اللوحة: يسلّم كل قطعه حتى لو انحذف المنتج بعد إنشاء الرابط', async function () {
+    db.prepare('DELETE FROM user_owned_entrances WHERE user_id = ?').run(uid);
+    db.prepare('DELETE FROM user_frames WHERE user_id = ?').run(uid);
+    var a = product(10, 'entrance:nitro'), b = product(20, frameKey);
+    var bundle = ok(admin['bundle/create']({ name: tag + 'b', price: 25, items: [a, b] })).id;
+    var r = await store.checkout(user, { items: ['p' + bundle] });
+    [bundle, a, b].forEach(function (id) { ok(admin['product/delete']({ id: id })); });
+    await pay(r);
+    assert.equal(count('SELECT COUNT(*) AS c FROM user_owned_entrances WHERE user_id = ?'), 1);
+    assert.equal(frames(), 1);
+});
+
+test('كود المسوّق: خصم للعميل، وعمولة من المدفوع بدون الاشتراكات، ودفعات', async function () {
+    var c = ok(admin['coupon/create']({ code: 'ZTAFF', pct: 10, affiliateName: 'مسوّق', commissionPct: 20, commissionSubs: false }));
+    assert.equal(admin['coupon/create']({ code: 'ZTBAD', pct: 10, affiliateName: 'x', commissionPct: 0 }).error, 'invalid_commission');
+    var o = await pay(await store.checkout(user, { items: ['pid:5', 'plan:month'], coupon: 'ztaff' }));
+    assert.equal(o.total, 36.86);                    // 40.96 - 10%
+    assert.equal(o.commission, 2.87);                // 15.97 × 0.9 × 20%
+    var row = store.adminGetData().coupons.filter(function (x) { return x.id === c.id; })[0];
+    assert.equal(row.due, 2.87);
+    assert.equal(store.getAffiliateStats(c.id, 'x'.repeat(24), null).error, 'forbidden');
+    var s = ok(store.getAffiliateStats(c.id, row.affiliate.token, null));
+    assert.equal(s.orders.length, 1);
+    assert.equal(JSON.stringify(s).indexOf(tag), -1); // ما فيه معلومات المشتري
+    assert.equal(admin['affiliate/payout']({ id: c.id, amount: 5 }).error, 'invalid_amount');
+    ok(admin['affiliate/payout']({ id: c.id, amount: 2.87 }));
+    assert.equal(store.getAffiliateStats(c.id, row.affiliate.token, null).due, 0);
+    assert.equal(admin['coupon/delete']({ id: c.id }).error, 'coupon_has_commission');
+});
+
+test('بحث الطلبات للأدمن، والتحقق من طلب معلّق', async function () {
+    var r = ok(await buyDirect('pid:4'));
+    var find = function (q, status) { return store.adminListOrders({ q: q, status: status }).orders; };
+    assert.equal(find('#' + r.orderId)[0].status, 'pending');
+    assert.equal(find(tag, 'pending')[0].user.username, tag);
+    assert.ok(find('ztaff').length >= 1);
+    assert.equal(find(tag, 'completed').some(function (o) { return o.id === r.orderId; }), false);
+    links[linkOf(r)].paymentStatus = 'paid';
+    assert.equal((await admin['order/verify']({ id: r.orderId })).status, 'completed');
+    assert.equal(find(String(r.orderId), 'completed').length, 1);
+});
+
+test('التجربة قبل الشراء: كل قطعة يوصل نوعها وصورتها للواجهة بدون قيمة التسليم', function () {
+    var elim = product(10, 'elim:phoenix'), frame = product(10, frameKey);
+    var get = function (id) { return store.getPublicStore(user).products.filter(function (p) { return p.id === id; })[0]; };
+    assert.deepEqual(get(elim).try, { kind: 'elim', ref: 'phoenix', image: 'assets/elim-cards/elim-card-phoenix.png' });
+    assert.equal(get(elim).group, 'frame');
+    assert.equal(get(elim).cardType, 'elim');
+    assert.equal(get(frame).try.kind, 'frame');
+    assert.match(get(frame).try.ref, /^frame-/);
+    assert.equal(get(elim).delivery, undefined);
 });

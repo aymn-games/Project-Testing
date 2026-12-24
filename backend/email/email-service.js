@@ -214,6 +214,19 @@ function sendSupportAdminNotification(p) {
 }
 
 /**
+ * إشعار الأدمن بطلب متجر مدفوع.
+ * @param {{toEmail: string, orderId: number, total: number, coupon: string|null, userName: string, items: string[], link: string}} p
+ */
+function sendStoreOrderAdminNotification(p) {
+    var html = supportEmailLayout(
+        'طلب جديد مدفوع',
+        supportRow('رقم الطلب', '#' + p.orderId) + supportRow('العميل', p.userName) + supportRow('المنتجات', p.items.join('، ')) +
+        supportRow('المبلغ', p.total.toFixed(2) + ' ر.س') + (p.coupon ? supportRow('كود الخصم', p.coupon) : ''),
+        '', p.link, 'فتح الطلبات');
+    return sendSupportEmail(p.toEmail, '🛒 طلب جديد #' + p.orderId + ' — ' + p.total.toFixed(2) + ' ر.س', html);
+}
+
+/**
  * إشعار المستخدم برد الأدمن على تذكرته.
  * @param {{toEmail: string, ticketId: number, title: string, body: string, link: string}} p
  */
@@ -230,11 +243,22 @@ function sendSupportUserNotification(p) {
     return sendSupportEmail(p.toEmail, subject, html);
 }
 
+/**
+ * إشعار العميل بمرحلة طلب التصميم الخاص.
+ * @param {{toEmail: string, heading: string, id: number, kind: string, body: string, link: string}} p
+ */
+function sendCustomDesignNotification(p) {
+    return sendSupportEmail(p.toEmail, p.heading + ' (تصميم ' + p.id + ') — ألعاب أيمن',
+        supportEmailLayout(p.heading, supportRow('رقم الطلب', p.id) + supportRow('النوع', p.kind), excerpt(p.body, 400), p.link, 'افتح طلبك'));
+}
+
 module.exports = {
+    sendCustomDesignNotification: sendCustomDesignNotification,
     sendPasswordResetEmail: sendPasswordResetEmail,
     sendSignupCodeEmail: sendSignupCodeEmail,
     sendEmailVerifyCodeEmail: sendEmailVerifyCodeEmail,
     sendAccountRecoveryEmail: sendAccountRecoveryEmail,
     sendSupportAdminNotification: sendSupportAdminNotification,
+    sendStoreOrderAdminNotification: sendStoreOrderAdminNotification,
     sendSupportUserNotification: sendSupportUserNotification
 };

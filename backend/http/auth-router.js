@@ -43,6 +43,7 @@ var codenamesSpySlots = require('../codenames/spy-slots-service');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
 var storeRouter = require('./store-router');
 var designsRouter = require('./designs-router');
+var customDesignsRouter = require('./custom-designs-router');
 var storeService = require('../store/store-service');
 var tiktokLiveCheck = require('../platforms/tiktok/tiktok-live-check');
 var screenTests = require('../stats/screen-tests');
@@ -466,7 +467,7 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/support/ticket', requireAuth: true, requireAdmin: true, handler: handleAdminSupportGetTicket },
   { method: 'POST', path: '/api/admin/support/ticket/reply', requireAuth: true, requireAdmin: true, handler: handleAdminSupportReply },
   { method: 'POST', path: '/api/admin/support/ticket/status', requireAuth: true, requireAdmin: true, handler: handleAdminSupportSetStatus }
-].concat(storeRouter.routes, designsRouter.routes); // المتجر (http/store-router.js) والتصاميم المرفوعة (http/designs-router.js)
+].concat(storeRouter.routes, designsRouter.routes, customDesignsRouter.routes); // المتجر (http/store-router.js) والتصاميم المرفوعة (http/designs-router.js) والتصاميم الخاصة
 
 /* -----------------------------------------------------------------------
  * Handlers — كل واحد يستدعي دالة واحدة موجودة أصلاً في auth-service.js
