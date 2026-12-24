@@ -844,36 +844,53 @@ main .glass{background-color:rgba(20,16,34,.86)}
 :root[data-tone="bright"] .lib-title h1{background-image:linear-gradient(180deg,#f1ecfb,#d4c6f4)}
 .lib-count{padding:5px 12px;border-radius:999px;background:rgba(178,140,245,.1);border:1px solid var(--line-2);color:var(--brand-primary);font-size:.85rem}
 .lib-head p{color:var(--text-2);font-size:var(--t-lead)}
+/* راس مكتبة الألعاب: العنوان يمين والأزرار يسار على نفس السطر */
+@media (min-width:901px){
+  .lib-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s6);row-gap:var(--s2);align-items:center}
+  .lib-hero .rd-back{grid-column:1/-1;justify-self:start}
+  .lib-hero .lib-title,.lib-hero p{grid-column:1}
+  .lib-hero .lib-acts{grid-column:2;grid-row:2/span 2;margin-top:0}
+}
 .lib-tools{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px);z-index:20;display:flex;flex-direction:column;gap:var(--s3);margin:var(--s5) calc(var(--s3) * -1) var(--s4);padding:var(--s3);border-radius:20px;
   background:rgba(10,8,18,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line)}
 :root[data-gfx="eco"] .lib-tools{background:#0c0a15}
 .lib-search{position:relative;display:block}
-.lib-search svg{position:absolute;inset-inline-start:14px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:var(--text-3)}
-.lib-search input{width:100%;height:50px;padding-inline:44px 14px;border-radius:14px;border:1px solid rgba(190,168,240,.22);background:rgba(6,5,11,.7);color:#fff;font:500 1rem var(--f-ui);transition:border-color var(--dur),box-shadow var(--dur)}
+.lib-search svg{position:absolute;inset-inline-start:16px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:var(--text-3);pointer-events:none;transition:color var(--dur)}
+.lib-search:focus-within svg{color:var(--brand-primary)}
+.lib-search input{width:100%;height:50px;padding-inline:46px 14px;border-radius:14px;border:1px solid rgba(190,168,240,.2);background:rgba(6,5,11,.7);color:#fff;font:500 1rem var(--f-ui);transition:border-color var(--dur),box-shadow var(--dur)}
+.lib-search input:hover{border-color:rgba(190,168,240,.36)}
 .lib-search input:focus{outline:none;border-color:var(--brand-primary);box-shadow:0 0 0 4px rgba(178,140,245,.16)}
-.lib-search input::placeholder{color:#4e4766}
+.lib-search input::placeholder{color:#8a82a0;opacity:1}
 /* تصنيفات المكتبة: بنرات صغيرة جنب بعض — مطفية، والمختار بس ينوّر */
 .lib-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.lib-cat{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;min-width:0;min-height:66px;padding:10px 14px;border-radius:16px;border:1px solid rgba(190,168,240,.1);background:linear-gradient(180deg,#12101a,#0d0b14);color:var(--text-3);text-align:start;cursor:pointer;transition:color .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+.lib-cat{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;min-width:0;min-height:58px;padding:8px 10px;border-radius:14px;border:1px solid rgba(190,168,240,.1);background:linear-gradient(180deg,#12101a,#0d0b14);color:var(--text-2);text-align:start;cursor:pointer;transition:color .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
 .lib-cat::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;background:radial-gradient(90% 160% at 100% 0%,rgba(214,190,255,.42),transparent 60%),linear-gradient(200deg,#8a52e6,#4f2a99 70%,#3a1f75);transition:opacity .25s var(--ease)}
 .lib-cat svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.lib-cat-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.04);transition:background-color .25s var(--ease),color .25s var(--ease)}
+.lib-cat-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--text-3);transition:background-color .25s var(--ease),color .25s var(--ease)}
 .lib-cat-ic svg{width:21px;height:21px}
 .lib-cat-tx{display:flex;flex-direction:column;min-width:0}
 .lib-cat-tx b{font:700 1rem/1.35 var(--f-ui)}
-.lib-cat-tx small{font:500 .8rem/1.4 var(--f-ui)}
-.lib-cat-bg{position:absolute;z-index:-1;inset-inline-end:-10px;bottom:-20px;opacity:.05;transform:rotate(12deg);transition:opacity .25s var(--ease)}
-.lib-cat-bg svg{display:block;width:84px;height:84px;stroke-width:1.3}
-@media (hover:hover){.lib-cat:hover{color:var(--text-2);border-color:var(--line-2)}}
+.lib-cat-tx small{font:500 .8rem/1.4 var(--f-ui);color:var(--text-3)}
+.lib-cat-bg{position:absolute;z-index:-1;inset-inline-end:-14px;bottom:-18px;opacity:.05;transform:rotate(12deg);transition:opacity .25s var(--ease)}
+.lib-cat-bg svg{display:block;width:68px;height:68px;stroke-width:1.3}
+@media (hover:hover){.lib-cat:hover{color:var(--text);border-color:var(--line-2)}}
 .lib-cat:active{transform:scale(.98)}
+.lib-cat:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
 .lib-cat[aria-selected="true"]{color:#fff;border-color:rgba(214,190,255,.7);box-shadow:0 0 0 1px rgba(178,140,245,.25),0 0 26px -4px rgba(150,95,240,.75)}
 .lib-cat[aria-selected="true"]::before{opacity:1}
 .lib-cat[aria-selected="true"] .lib-cat-ic{background:#fff;color:#5a2ca8}
-.lib-cat[aria-selected="true"] .lib-cat-bg{opacity:.2}
+.lib-cat[aria-selected="true"] .lib-cat-bg{opacity:.14}
 .lib-cat[aria-selected="true"] small{color:#e9deff}
+/* الشاشات الواسعة: التصنيفات والبحث بصف واحد، فالشريط الثابت ياخذ نص الارتفاع */
+@media (min-width:1320px){
+  .lib-tools{flex-direction:row-reverse;align-items:stretch}
+  .lib-cats{flex:1;gap:8px}
+  .lib-search{flex:0 0 270px}
+  .lib-search input{height:100%}
+}
 @media (max-width:900px){
   .lib-cats{gap:6px}
-  .lib-cat{flex-direction:column;justify-content:flex-start;gap:5px;min-height:78px;padding:8px 3px;border-radius:13px;text-align:center}
+  .lib-cat{flex-direction:column;justify-content:flex-start;gap:5px;min-height:74px;padding:8px 3px 6px;border-radius:13px;text-align:center}
   .lib-cat-ic{width:30px;height:30px;border-radius:9px}
   .lib-cat-ic svg{width:17px;height:17px}
   .lib-cat-tx b{font-size:.75rem;line-height:1.25}
