@@ -459,6 +459,8 @@ var ROUTES = [
   // والتشغيل برابط عام بمعرّف عشوائي (شاشة البث والجوالات بدون حساب).
   { method: 'GET', path: '/api/sound-mimic/sounds', requireAuth: true, requireAdmin: true, handler: handleSoundMimicList },
   { method: 'POST', path: '/api/sound-mimic/sounds', requireAuth: true, requireAdmin: true, rawBody: true, handler: handleSoundMimicUpload },
+  { method: 'POST', path: '/api/sound-mimic/image', requireAuth: true, requireAdmin: true, rawBody: true, handler: handleSoundMimicImageUpload },
+  { method: 'GET', path: '/api/sound-mimic/image', requireAuth: false, handler: handleSoundMimicImage },
   { method: 'POST', path: '/api/sound-mimic/sounds/delete', requireAuth: true, requireAdmin: true, handler: handleSoundMimicDelete },
   { method: 'GET', path: '/api/sound-mimic/sound', requireAuth: false, handler: handleSoundMimicFile },
   // ---- الدعم والاقتراحات (تذاكر) — راجع backend/support/support-service.js.
@@ -2684,6 +2686,23 @@ function handleSoundMimicUpload(req, res, body, user) {
     var r = pcm ? soundMimicBank.add(user.id, meta, pcm) : { success: false, error: 'too_long' };
     sendJson(res, r.success ? 200 : (r.error === 'storage_unavailable' ? 500 : 400), r);
   });
+}
+
+/** POST /api/sound-mimic/image?id= — صورة المقطع، الجسم = JPEG */
+function handleSoundMimicImageUpload(req, res) {
+  var id = getQueryParam(req, 'id');
+  return soundMimicBank.readBody(req).then(function (jpg) {
+    var ok = soundMimicBank.setImage(id, jpg);
+    sendJson(res, ok ? 200 : 400, ok ? { success: true } : { success: false, error: 'image' });
+  });
+}
+
+/** GET /api/sound-mimic/image?id=&v= — صورة المقطع (v = وقت رفعها، فالتخزين المؤقت طويل) */
+function handleSoundMimicImage(req, res) {
+  var file = soundMimicBank.fileOf(getQueryParam(req, 'id'), '.jpg');
+  if (!file) { sendJson(res, 404, { success: false, error: 'not_found' }); return; }
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=31536000, immutable' });
+  fs.createReadStream(file).on('error', function () { res.destroy(); }).pipe(res);
 }
 
 /** POST /api/sound-mimic/sounds/delete { id } */

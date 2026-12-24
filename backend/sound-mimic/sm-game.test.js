@@ -52,9 +52,11 @@ test('الأصوات المرفوعة: تنرفع وتدخل المباراة و
     var s = bank.add(1, { name: 'مقطع <b>', cat: 'clips', emoji: '🎬' }, pcm(UP)).sound;
     assert.match(s.id, /^u_/); assert.equal(s.name, 'مقطع b'); assert.equal(s.env.length, 48); assert.equal(fs.readFileSync(bank.fileOf(s.id)).toString('ascii', 0, 4), 'RIFF');
     assert.equal(bank.fileOf('../x'), null);
+    assert.equal(bank.setImage(s.id, Buffer.from('<svg>'.repeat(40))), false); assert.equal(bank.setImage('u_x', Buffer.alloc(200, 255)), false);
+    var jpg = Buffer.alloc(200); jpg[0] = 0xff; jpg[1] = 0xd8; jpg[2] = 0xff; assert.equal(bank.setImage(s.id, jpg), true); assert.ok(bank.list()[0].img); assert.ok(bank.fileOf(s.id, '.jpg'));
     assert.ok(Game.pickSounds(3, 'mix', [], bank.list()).indexOf(s.id) >= 0, 'المقاطع من أول الخليط');
     var t = 0, g = Game.createGame([{ id: 'a', name: 'a' }], require('./sm-settings').validate({ rounds: 1, cat: 'clips' }), { now: function () { return t; }, bank: bank });
-    assert.equal(g.view('host').sound.id, s.id); assert.equal(bank.remove(s.id), true); assert.equal(bank.remove(s.id), false); assert.equal(bank.list().length, 0);
+    assert.equal(g.view('host').sound.id, s.id); assert.ok(g.view('host').sound.img); assert.equal(bank.remove(s.id), true); assert.equal(bank.remove(s.id), false); assert.equal(bank.list().length, 0);
     g.endStage(); g.endStage(); g.endStage(); assert.equal(g.addTake('a', 1, pcm(UP)), true); assert.ok(g.G.takes.a.res.score >= 90);
     fs.rmSync(dir, { recursive: true });
 });

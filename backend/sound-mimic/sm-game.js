@@ -160,7 +160,7 @@ function createGame(roster, settings, deps) {
     function view(key) {
         var s = sound(), k = G.stage.k, early = k === 'record' || k === 'collect';
         var v = { mid: G.mid, round: G.round, rounds: G.rounds, plays: G.plays, stage: G.stage, startedAt: G.startedAt, endedAt: G.endedAt, result: G.result,
-            sound: { id: s.id, cat: s.cat, name: s.name, emoji: s.emoji, text: s.text || null, dur: s.dur, env: s.env, maxMs: maxTakeMs(s) },
+            sound: { id: s.id, cat: s.cat, name: s.name, emoji: s.emoji, text: s.text || null, img: s.img || null, dur: s.dur, env: s.env, maxMs: maxTakeMs(s) },
             players: G.players.map(function (p) {
                 return { id: p.id, name: p.name, tiktok: p.tiktok, total: p.total, st: early ? G.status[p.id] || 'idle' : null, res: G.shown[p.id] || null, played: p.id in G.shown };
             }) };

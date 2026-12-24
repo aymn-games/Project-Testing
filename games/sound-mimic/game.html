@@ -6,7 +6,7 @@
 <title>قلّدها</title>
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Zain:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;900&family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Zain:wght@400;700;800;900&display=swap" rel="stylesheet">
 <!-- نقاط المنصة (reportMatchPoints) بنهاية المباراة -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="../../auth/auth-client.js"></script>
@@ -81,6 +81,7 @@
         <span class="rnd" id="rndTxt"></span>
         <div class="clock off" id="clock"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"></circle><circle class="fg" id="clockArc" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"></circle></svg><b id="clockN"></b></div>
     </div>
+    <div class="cards" id="cards"></div>
     <div class="stagebox" id="stageBox"></div>
 </section>
 
@@ -108,7 +109,7 @@
     // ---------------------------------------------------------------- المسرح ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة العادية)
     try {
         import('./sm-scene.js').then(function (mod) {
-            try { S.stage3d = mod.createStage($('stage'), function () { var on = !!(S.G && S.G.stage.k === 'turn'); return { idle: !S.G, G: S.G, room: S.room, now: NET.now(), level: on ? AU.level() : 0 }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
+            try { S.stage3d = mod.createStage($('stage'), function () { var on = !!(S.G && (S.G.stage.k === 'turn' || S.G.stage.k === 'listen')); return { idle: !S.G, G: S.G, room: S.room, now: NET.now(), level: on ? AU.level() : 0 }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
             catch (e) { no3d(e); }
         }).catch(no3d);
     } catch (e) { no3d(e); }
@@ -228,15 +229,16 @@
             else if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { });
                 // الجمهور يصفّق مع فتح الستارة (أول جولة صفّق لها بـ intro)، ويهدأ قبل ما يشتغل الصوت
                 var left = (st.ends - NET.now()) / 1000; if (G.round > 1 && left > 1.2) applause(0.5, left); }
-            else if (k === 'listen') { box.innerHTML = '<div class="low glass rec">' + what + '<div id="clip"></div><p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' ' + esc(s.name) : '') + '</p></div>'; showClip(G); AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
+            else if (k === 'listen') { box.innerHTML = '<div class="ls">' + window.SMWave.pic(s, NET.apiUrl) + '<h2 class="fun">' + esc(s.text || s.name) + '</h2><p>' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' · ' + esc(s.name) : '') + '</p><div id="clip"></div></div>'; showClip(G); AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
             else if (k === 'record') { SFX.cue('go'); box.innerHTML = '<div class="act"><div class="low glass">' + what + '<p>🎙️ كل اللاعبين يسجّلون تقليدهم من جوالاتهم الحين</p><div class="chips2" id="prog"></div></div>' + btn('إنهاء التسجيل', true) + '</div>'; }
             else if (k === 'collect') { SFX.cue('timeup'); box.innerHTML = '<div class="low glass"><h2>🎭 يلا للمسرح!</h2><p>نجمع التسجيلات…</p></div>'; }
-            else if (k === 'turn') { SFX.cue('card'); box.innerHTML = '<div class="act"><div class="low glass" id="who"><h2>🎤 ' + esc(pl(G, st.pid).name) + '</h2><p>يقلّد: ' + esc(s.emoji + ' ' + (s.text || s.name)) + '</p>' + wave(s) + '</div><div class="tbtns">' + btn('تخطّي', true) + '<button class="cta sm skip kick" type="button" id="kickBtn">طرد</button></div></div>'; armKick(st.pid); }
+            else if (k === 'turn') { SFX.cue('card'); box.innerHTML = '<div class="act"><div class="low glass" id="who"><h2 class="fun">' + esc(pl(G, st.pid).name) + '</h2><p>يقلّد: ' + esc(s.emoji + ' ' + (s.text || s.name)) + '</p><div id="take"></div></div><div class="tbtns">' + btn('تخطّي', true) + '<button class="cta sm skip kick" type="button" id="kickBtn">طرد</button></div></div>'; armKick(st.pid); showTake(G); }
             else if (k === 'board') { SFX.cue('reveal'); renderBoard(G, box); }
             else { var wn = G.result ? G.result.winners.map(function (id) { return pl(G, id).name; }).join(' و ') : ''; box.innerHTML = wn ? '<div class="low glass"><h2>🏆 ' + esc(wn) + '</h2></div>' : ''; }
             if (k === 'final' && G.result && G.result.winners.length) { SFX.cue('win'); applause(); }
             if ($('nextBtn')) $('nextBtn').onclick = next;
         }
+        drawCards(G);
         if (k === 'record') $('prog').innerHTML = G.players.map(function (p) { var c = p.st === 'rec' ? 'rec' : p.st === 'done' ? 'done' : ''; return '<span class="' + c + '">' + esc(p.name) + (p.st === 'done' ? ' ✓' : p.st === 'has' || p.st === 'up' ? ' 🎧' : online(p.id) ? '' : ' (غير متصل)') + '</span>'; }).join('');
         if (k === 'turn') playTurn(G);
         if (k === 'final') {
@@ -254,24 +256,41 @@
         S.playing = G.mid + st.seq; AU.playPcm(S.takes[key], (st.playAt - NET.now()) / 1000, { stage: true });
     }
     function applause(k, sec) { AU.clap(SFX.muted() ? 0 : Math.min(1, SFX.volume() * 0.8) * (k || 1), sec); }
-    // وقت السماع: شكل المقطع الصوتي بمستوياته (sm-wave.js)
+    // وقت السماع: موجة الصوت الأصلي (sm-wave.js)
     function showClip(G) {
         var st = G.stage, s = G.sound, per = s.dur * 1000 + st.gap;
-        window.SMWave.mount($('clip'), { style: 'note', dur: s.dur, env: s.env, load: function () { return AU.load(s.id); }, bars: AU.bars,
+        window.SMWave.mount($('clip'), { style: 'studio', dur: s.dur, env: s.env, load: function () { return AU.load(s.id); },
             pos: function () { var el = NET.now() - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per))); return (el - i * per) / (s.dur * 1000); } });
     }
-    // ووقت الدور: موجة تتحرك مع صوت اللاعب
-    function wave(s) { return '<div class="wv" id="wv" aria-hidden="true">' + s.env.map(function (v) { return '<i style="--h:' + Math.max(8, v) + '%"></i>'; }).join('') + '</div>'; }
-    function tickWave(G) {
-        var w = $('wv'), st = G.stage, t = NET.now(); if (!w) return;
-        var on = t >= st.playAt && t < st.revealAt, B = on ? AU.bars(w.children.length) : [];
-        Array.prototype.forEach.call(w.children, function (b, j) { b.className = on ? 'on' : ''; b.style.setProperty('--h', Math.max(8, Math.round((B[j] || 0) * 100)) + '%'); });
+    // ووقت الدور: موجة تقليد اللاعب نفسه (تسجيله ممكن يوصل بعد بداية الدور بشوي)
+    function showTake(G) {
+        var st = G.stage, key = G.mid + ':' + G.round + ':' + st.pid, el = $('take'), zero = [0, 0];
+        window.SMWave.mount(el, { style: 'mini', dur: (st.revealAt - st.playAt) / 1000, env: zero,
+            load: function () { return new Promise(function (ok) { (function look() { if (!el.isConnected) return ok(null); var t = S.takes[key]; if (t) return ok({ getChannelData: function () { return t; } }); setTimeout(look, 150); })(); }); },
+            pos: function () { return (NET.now() - st.playAt) / (st.revealAt - st.playAt); } });
+    }
+    // ---- كروت اللاعبين: صورته واسمه ومجموعه، مصفوفة مثل ورق اللعب فوق المسرح
+    var CARD_BG = ['#ff5a5f', '#4d9dff', '#ffc22e', '#8b5cf6', '#22c58b', '#ff7ab8', '#ff8a1f'];
+    function cardHtml(G, p, i, n, total, extra) {
+        var mid = (n - 1) / 2; return '<div class="pc" data-id="' + esc(p.id) + '" style="--r:' + ((i - mid) * (n > 4 ? 3.5 : 4.5)).toFixed(1) + 'deg;--y:' + (Math.pow(i - mid, 2) * 1.6).toFixed(1) + 'px;--bg:' + CARD_BG[G.players.indexOf(p) % 7] + ';--i:' + i + '"><span class="pf">' + avatarHtml(p) + '</span><b>' + esc(p.name) + '</b><em>' + total + '</em>' + (extra || '') + '</div>';
+    }
+    function fixAvatars(box) { box.querySelectorAll('.pf img').forEach(function (im) { im.onerror = function () { this.parentNode.innerHTML = this.getAttribute('data-fb'); }; }); }
+    function drawCards(G) {
+        var st = G.stage, k = st.k, el = $('cards'), on = k === 'record' || k === 'collect' || k === 'turn', key = on ? G.mid + G.players.map(function (p) { return p.id; }).join() : '';
+        if (S.cardKey !== key) { S.cardKey = key; el.innerHTML = on ? G.players.map(function (p, i) { return cardHtml(G, p, i, G.players.length, p.total); }).join('') : ''; fixAvatars(el); }
+        if (!on) return;
+        // نتيجة الجولة تنضاف للكرت بعد ما يوقف عدّاد التطابق، مو قبل
+        var counted = S.scored === G.mid + ':' + st.seq && performance.now() - S.scoredAt > 2300;
+        G.players.forEach(function (p, i) {
+            var c = el.children[i], v = p.total + (k === 'turn' && p.res && (p.id !== st.pid || counted) ? p.res.score : 0), e = c.querySelector('em');
+            c.classList.toggle('me', k === 'turn' && st.pid === p.id); if (e.textContent !== String(v)) { e.textContent = v; c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); }
+        });
     }
     // التقييم يطلع بعد ما يخلص التقليد (revealAt): نسبة التطابق بس، تصعد ويمتلي معها الكرت
     function showScore(G) {
         var st = G.stage, k = G.mid + ':' + st.seq; if (S.scored === k) return; S.scored = k;
         var R = st.res, d = document.createElement('div'); d.className = 'sc glass';
-        d.innerHTML = '<i class="fill"></i><div class="lb">التطابق</div><div class="big"><span>0</span><small>%</small></div>';
+        S.scoredAt = performance.now(); d.innerHTML = '<i class="fill"></i><div class="lb">التطابق</div><div class="big"><span>0</span><small>%</small></div>';
         if ($('who')) $('who').remove(); $('stageBox').appendChild(d); SFX.cue('reveal');
         var t0 = performance.now(), el = d.querySelector('.big span'), fill = d.querySelector('.fill'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, last = -1;
         (function up() {
@@ -284,12 +303,11 @@
     }
     function renderBoard(G, box) {
         var pos = 0, prev = null, list = G.players.slice().sort(function (a, b) { return b.total - a.total || (b.res ? b.res.score : -1) - (a.res ? a.res.score : -1); });
-        box.innerHTML = '<div class="bd glass"><h2>ترتيب الجولة ' + G.round + ' من ' + G.rounds + '</h2>' + list.map(function (p, i) {
+        box.innerHTML = '<div class="bd"><h2 class="fun">ترتيب الجولة ' + G.round + ' من ' + G.rounds + '</h2><div class="bdc">' + list.map(function (p, i) {
             if (p.total !== prev) { pos = i + 1; prev = p.total; }
-            return '<div class="rk' + (pos <= 3 && p.total ? ' g' + pos : '') + '" style="animation-delay:' + i * 0.08 + 's"><span class="pos">' + pos + '</span><span class="av">' + avatarHtml(p) + '</span><span class="nm">' + esc(p.name) + '</span>' +
-                (p.res ? '<span class="add" style="--sc:' + scoreColor(p.res.score) + '">+' + p.res.score + '</span>' : '<span class="add no">ما سجّل</span>') + '<span class="pct">' + p.total + '</span></div>';
-        }).join('') + '</div><div class="actions">' + btn(G.round >= G.rounds ? 'النتيجة النهائية' : 'الجولة الجاية') + '</div>';
-        box.querySelectorAll('.av img').forEach(function (im) { im.onerror = function () { this.parentNode.innerHTML = this.getAttribute('data-fb'); }; });
+            return cardHtml(G, p, i, list.length, p.total, '<i class="ps p' + pos + '">' + pos + '</i>' + (p.res ? '<u>+' + p.res.score + '</u>' : '<u class="no">ما سجّل</u>'));
+        }).join('') + '</div></div><div class="actions">' + btn(G.round >= G.rounds ? 'النتيجة النهائية' : 'الجولة الجاية') + '</div>';
+        fixAvatars(box);
     }
     $('unmute').onclick = function () { AU.unlock().then(function () { $('unmute').classList.add('hide'); }); };
     // ---------------------------------------------------------------- شاشة الفوز: موحّدة بكل الألعاب (منقولة من games/elimination-roulette/game.html)
@@ -374,7 +392,7 @@
         var sec = Math.ceil(ms / 1000);
         if (st.k === 'count') { var b = $('bigN'), n = String(Math.max(1, Math.min(3, sec))); if (b && b.textContent !== n) { b.textContent = n; SFX.cue('count'); } }
         if (st.k === 'turn' && NET.now() >= st.revealAt) showScore(G);
-        tickWave(G);
+        drawCards(G);
         $('unmute').classList.toggle('hide', AU.ready());
         var sk = G.mid + st.seq + ':' + sec, rec = st.k === 'record';
         if (rec && sec > 0 && sec <= 5 && S.tickKey !== sk) { S.tickKey = sk; SFX.cue('tick'); }

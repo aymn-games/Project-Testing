@@ -13,7 +13,7 @@
 <script src="sm-net.js"></script>
 <script src="sm-ui.js"></script>
 <!-- أصوات «قلّدها» المرفوعة (أدمن المنصة): يختار ملف صوت أو فيديو، المتصفح يفك صوته ويقصّه، والخادم يحفظه
-     (backend/sound-mimic/sm-bank.js) ويدخل المباريات على طول. الرابط من شاشة إعدادات اللعبة (يظهر للأدمن بس) -->
+     (backend/sound-mimic/sm-bank.js) ويدخل المباريات على طول. ولو الملف فيديو ناخذ منه لقطة تطلع فوق الصوت باللعبة. الرابط من شاشة إعدادات اللعبة (يظهر للأدمن بس) -->
 <link rel="stylesheet" href="sm-screens.css">
 <style>
 body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-head-start .agps-exit { width: auto; padding: 0 16px; border-radius: 999px; text-decoration: none; }
@@ -26,6 +26,7 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
 .pbtn { height: 42px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--agps-line); background: rgba(139,92,246,.16); color: var(--agps-label); font: 600 14px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; } .pbtn.del { background: transparent; color: #f87171; }
 .pbtn:active { transform: scale(.97); } .pbtn:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
 .agps .txt { width: min(340px, 100%); box-sizing: border-box; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--agps-line); background: rgba(127,127,140,.08); color: var(--agps-label); font: 600 15px 'IBM Plex Sans Arabic', sans-serif; text-align: right; } .agps .txt.em { width: 80px; text-align: center; font-size: 22px; }
+.pic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; } .pic canvas, .it .e img { border-radius: 30%; object-fit: cover; display: block; background: rgba(127,127,140,.15); } .pic canvas { width: 84px; height: 84px; } .it .e img { width: 40px; height: 40px; } .pic input[type=range] { width: 150px; accent-color: #a78bfa; } .pic label { display: inline-grid; place-items: center; } .pic label:focus-within { outline: 2px solid #c4b5fd; outline-offset: 2px; } .pic label input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .it { display: flex; align-items: center; gap: 12px; padding: 10px 0; } .it .e { font-size: 26px; } .it .n { flex: 1; min-width: 0; font-weight: 600; color: var(--agps-label); overflow-wrap: anywhere; } .it small { display: block; color: var(--agps-muted); font-weight: 500; }
 .note { margin: 0; color: var(--agps-muted); font-size: 14px; line-height: 1.7; } .msg { min-height: 1.6em; margin: 0; text-align: center; font-weight: 600; color: var(--agps-label); } .msg.bad { color: #f87171; }
 </style>
@@ -43,13 +44,14 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
     <div class="agps-grid" id="page" hidden>
       <section class="agps-card">
         <div class="agps-card-head"><span class="agps-card-title">صوت جديد</span></div>
-        <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*"><span id="fname">اختر ملف صوت أو فيديو</span><small>أو اسحبه هنا. ناخذ الصوت بس، ولين 6 ثواني</small></label>
+        <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*"><span id="fname">اختر ملف صوت أو فيديو</span><small>أو اسحبه هنا. لين 6 ثواني، ومن الفيديو ناخذ لقطة تطلع مع الصوت</small></label>
         <div id="edit" hidden>
           <canvas id="cv" aria-label="حدد جزء الصوت"></canvas>
           <div class="cut"><span id="sel"></span><button type="button" class="pbtn" id="play">▶ اسمع المقطع</button></div>
           <p class="note">اسحب الحدّين عشان تقصّ، أو اسحب من النص عشان تحرّكه. الأفضل بين ثانية و4 ثواني.</p>
           <div class="agps-row"><div class="agps-label"><span class="agps-name">الاسم</span></div><input class="txt" id="name" maxlength="40" placeholder="مثلاً: ضحكة المقطع المشهور"></div>
           <div class="agps-row"><div class="agps-label"><span class="agps-name">الكلام اللي ينقال</span></div><input class="txt" id="text" maxlength="80" placeholder="اتركه فاضي لو ما فيه كلام"></div>
+          <div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">الصورة</span><span class="agps-hint" id="picH">تطلع فوق الصوت باللعبة</span></div></div><div class="pic"><label class="pbtn">اختر صورة<input type="file" id="picF" accept="image/*"></label><input type="range" id="picT" min="0" max="1" step="0.01" value="0.5" aria-label="وقت اللقطة من الفيديو" hidden><canvas id="pic" width="400" height="400"></canvas></div></div>
           <div class="agps-row"><div class="agps-label"><span class="agps-name">الإيموجي</span></div><input class="txt em" id="emoji" maxlength="8" value="🎬"></div>
           <div class="agps-row"><div class="agps-label"><span class="agps-name">النوع</span></div><div class="agps-seg" id="cats"></div></div>
           <button type="button" class="agps-start" id="save" style="width:100%;margin-top:14px">حفظ وإضافة للعبة</button>
@@ -82,7 +84,7 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
             if (!r || !r.success) { $('gate').textContent = err(r); $('gate').classList.add('bad'); return; }
             $('gate').hidden = true; $('page').hidden = false; $('cnt').textContent = '(' + r.sounds.length + ')';
             $('list').innerHTML = r.sounds.length ? r.sounds.map(function (s) {
-                return '<div class="it"><span class="e">' + esc(s.emoji) + '</span><span class="n">' + esc(s.text || s.name) + '<small>' + esc((CATS.filter(function (c) { return c[0] === s.cat; })[0] || ['', ''])[1] + ' · ' + s.dur + ' ث' + (s.text ? ' · ' + s.name : '')) + '</small></span>' +
+                return '<div class="it"><span class="e">' + (s.img ? '<img alt="" src="' + A.API_BASE + '/api/sound-mimic/image?id=' + s.id + '&v=' + s.img + '">' : esc(s.emoji)) + '</span><span class="n">' + esc(s.text || s.name) + '<small>' + esc((CATS.filter(function (c) { return c[0] === s.cat; })[0] || ['', ''])[1] + ' · ' + s.dur + ' ث' + (s.text ? ' · ' + s.name : '')) + '</small></span>' +
                     '<button type="button" class="pbtn" data-play="' + s.id + '" aria-label="تشغيل">▶</button><button type="button" class="pbtn del" data-del="' + s.id + '">حذف</button></div>';
             }).join('') : '<p class="note">ما فيه أصوات مرفوعة للحين. أول صوت ترفعه يدخل المباريات على طول.</p>';
         }, function () { $('gate').textContent = 'تعذّر الاتصال بالخادم، حدّث الصفحة'; $('gate').classList.add('bad'); });
@@ -100,15 +102,31 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
     function open(f) {
         if (!f) return;
         if (f.size > 200 * 1048576) return msg('الملف كبير، أقصى شي 200 ميقا', true);
-        stop(); msg('نقرأ الملف…'); $('fname').textContent = f.name;
+        stop(); openVideo(f); msg('نقرأ الملف…'); $('fname').textContent = f.name;
         f.arrayBuffer().then(function (x) { return new Promise(function (ok, no) { ac().decodeAudioData(x, ok, no); }); }).then(function (d) {
             buf = d; a = 0; b = Math.min(d.duration, 3); msg('');
             if (!$('name').value) $('name').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40);
-            $('edit').hidden = false; zoom(); draw();
+            $('edit').hidden = false; zoom(); draw(); grab();
         }).catch(function () { msg('ما قدرنا نقرأ صوت هذا الملف. جرّب MP3 أو MP4', true); });
     }
     $('file').onchange = function () { open(this.files[0]); this.value = ''; };
     ['dragover', 'dragleave', 'drop'].forEach(function (t) { $('drop').addEventListener(t, function (e) { e.preventDefault(); this.classList.toggle('over', t === 'dragover'); if (t === 'drop') open(e.dataTransfer.files[0]); }); });
+
+    // ---- صورة المقطع: لقطة من الفيديو نفسه (داخل الجزء المقصوص)، أو صورة يختارها الأدمن
+    var vid = null, own = false, hasPic = false;
+    function paint(im, w, h) { var c = $('pic'), g = c.getContext('2d'), k = Math.max(c.width / w, c.height / h); g.clearRect(0, 0, c.width, c.height); g.drawImage(im, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); hasPic = true; }
+    function noPic() { own = hasPic = false; $('pic').getContext('2d').clearRect(0, 0, 400, 400); $('picT').hidden = true; $('picH').textContent = 'تطلع فوق الصوت باللعبة'; }
+    function openVideo(f) {
+        if (vid) { URL.revokeObjectURL(vid.src); vid.removeAttribute('src'); vid = null; } noPic(); if (!/^video\//.test(f.type)) return;
+        var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(f);
+        // الآيفون ما يعطي صورة إلا بعد ما يبدأ التشغيل
+        v.onloadeddata = function () { if (!v.videoWidth || vid !== v) return; $('picT').hidden = false; $('picH').textContent = 'حرّك الشريط لين تعجبك اللقطة'; var p = v.play(); if (p) p.then(function () { v.pause(); grab(); }, grab); else grab(); };
+        v.onseeked = function () { if (vid === v && !own) paint(v, v.videoWidth, v.videoHeight); }; vid = v; v.load();
+    }
+    function grab() { if (vid && vid.videoWidth && buf) vid.currentTime = Math.min(vid.duration - 0.05 || 0, a + (b - a) * $('picT').value); }
+    $('picT').oninput = function () { own = false; grab(); };
+    $('picF').onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return; var im = new Image(), u = URL.createObjectURL(f); im.onload = function () { own = true; paint(im, im.width, im.height); URL.revokeObjectURL(u); }; im.onerror = function () { URL.revokeObjectURL(u); msg('ما قدرنا نفتح الصورة', true); }; im.src = u; };
+    function picBlob() { return new Promise(function (ok) { if (!hasPic) return ok(null); try { $('pic').toBlob(ok, 'image/jpeg', 0.85); } catch (e) { ok(null); } }); }
 
     // ---- القص: المعروض 20 ثانية بالكثير حول المقطع، ويتحرك معه بالملفات الطويلة
     function zoom() { var w = Math.min(20, buf.duration), s = Math.max(0, Math.min(buf.duration - w, (a + b) / 2 - w / 2)); view = [s, s + w]; peaks(); }
@@ -137,7 +155,7 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
         else { var L = drag.b - drag.a; a = Math.max(0, Math.min(D - L, drag.a + d)); b = a + L; }
         draw();
     };
-    $('cv').onpointerup = $('cv').onpointercancel = function () { if (drag) { drag = null; zoom(); draw(); } };
+    $('cv').onpointerup = $('cv').onpointercancel = function () { if (drag) { drag = null; zoom(); draw(); if (!own) grab(); } };
     addEventListener('resize', function () { if (buf) draw(); });
     function stop() { if (src) { try { src.onended = null; src.stop(); } catch (e) { } src = null; } $('play').textContent = '▶ اسمع المقطع'; }
     $('play').onclick = function () {
@@ -162,7 +180,9 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
         stop(); B.disabled = true; msg('نحفظ…');
         cut().then(function (pcm) { return A.soundMimicUpload(m, pcm); }).then(function (r) {
             if (!r || !r.success) return msg(err(r), true);
-            msg('انضاف «' + m.name + '» للعبة ✓'); $('name').value = $('text').value = ''; return load();
+            return picBlob().then(function (j) { return j ? A.soundMimicImage(r.sound.id, j).catch(function () { return null; }) : { success: true }; }).then(function (q) {
+                msg('انضاف «' + m.name + '» للعبة ✓' + (q && q.success ? '' : ' بس الصورة ما انحفظت')); $('name').value = $('text').value = ''; return load();
+            });
         }).catch(function () { msg('تعذّر الاتصال بالخادم', true); }).then(function () { B.disabled = false; });
     };
 })();

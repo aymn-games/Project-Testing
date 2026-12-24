@@ -7,7 +7,7 @@
 <title>قلّدها — العب من جوالك</title>
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap" rel="stylesheet">
 <!-- الحساب اختياري: لو داخل بحسابه الموثّق بتيك توك تنحسب له نقاط المنصة -->
 <script src="../../auth/auth-client.js"></script>
 <script src="sm-net.js"></script>
@@ -101,8 +101,8 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 #scPlay { display: flex; flex-direction: column; gap: 12px; }
 
 /* المايك والتسجيل */
-.snd { text-align: center; } .snd .em { font-size: 84px; line-height: 1.15; } .snd.s .em { font-size: 44px; } .snd h2 { font-size: 24px; text-wrap: balance; } .snd.s h2 { font-size: 19px; }
-#clip { --smw-h: 84px; margin: 14px 0 4px; } #clip .smw-t { min-width: 0; font-size: 14px; }
+.snd { text-align: center; } .snd h2 { margin-top: 8px; font: 400 34px/1.25 Lalezar, 'IBM Plex Sans Arabic', sans-serif; text-wrap: balance; } .snd.s h2 { font-size: 25px; margin: 4px 0; }
+#clip { --smw-h: 112px; margin: 14px 0 6px; } .snd { --smp: 150px; } .snd.s { --smp: 76px; }
 .recb { position: relative; width: 176px; height: 176px; margin: 14px auto 6px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 66px; color: #fff; cursor: pointer; touch-action: manipulation; background: linear-gradient(180deg, #ff7a8a, #e11d48 60%, #be123c); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -9px 0 rgba(80,0,24,.4), 0 20px 40px -12px rgba(225,29,72,.7); transition: transform .15s var(--ease); }
 .recb:active { transform: translateY(3px) scale(.985); } .recb[disabled] { opacity: .55; filter: saturate(.5); }
 .recb::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; box-shadow: 0 0 0 calc(var(--lv,0) * 34px) rgba(251,113,133,.35); transition: box-shadow .08s linear; }
@@ -117,7 +117,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 .micc { margin-top: 14px; padding: 16px; border-radius: var(--r-lg); background: rgba(5,3,12,.35); border: 1.5px solid var(--edge); } .micc.ok { border-color: rgba(74,222,128,.5); } .micc p { color: var(--ink); font-weight: 600; }
 .leave-ask { margin-top: 14px; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--edge-hi); } .leave-ask p { margin: 0 0 4px; font-weight: 700; color: var(--ink); } .leave-btns { display: flex; gap: 10px; } .leave-btns .btn { flex: 1; margin-top: 10px; } .btn.danger { background: #e5484d; border-color: #ff7b7f; }
 @media (min-width: 760px) { .app { max-width: 620px; } }
-@media (max-height: 640px) { .recb { width: 132px; height: 132px; font-size: 48px; } .snd .em { font-size: 60px; } .card { padding: 16px; } }
+@media (max-height: 640px) { .recb { width: 132px; height: 132px; font-size: 48px; } .snd { --smp: 110px; } .card { padding: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
 </style>
 </head>
@@ -268,7 +268,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
     };
 
     // ---------------------------------------------------------------- الشاشات
-    function sndCard(s, small) { return '<div class="snd' + (small ? ' s' : '') + '"><div class="em">' + s.emoji + '</div><h2>' + esc(s.text || s.name) + '</h2>' + (s.text ? '<p>' + esc(s.name) + '</p>' : '') + '</div>'; }
+    function sndCard(s, small) { return '<div class="snd' + (small ? ' s' : '') + '">' + window.SMWave.pic(s, NET.apiUrl) + '<h2>' + esc(s.text || s.name) + '</h2>' + (s.text ? '<p>' + esc(s.name) + '</p>' : '') + '</div>'; }
     // نفس شكل المقطع الصوتي اللي بشاشة البث (sm-wave.js)
     function clipPos() { var G = S.G, st = G.stage, s = G.sound; if (st.k !== 'listen') return 1; var per = s.dur * 1000 + st.gap, el = NET.now() - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per))); return (el - i * per) / (s.dur * 1000); }
     function scoreColor(v) { return 'hsl(' + Math.round(Math.max(0, Math.min(100, v)) * 1.25) + ',85%,64%)'; }
@@ -300,7 +300,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         else if (k === 'count') { S.rec = 'idle'; S.take = null; S.sent = false; AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><p>جهّز سماعاتك، الصوت بيشتغل بجوالك</p></div>'; }
         else if (k === 'listen') {
             b.innerHTML = '<div class="card">' + sndCard(s) + '<div id="clip"></div><p class="center" id="lsn"></p><button class="btn go hide" id="sndOn" type="button">🔊 اضغط عشان تسمع</button></div>';
-            window.SMWave.mount($('clip'), { style: 'note', dur: s.dur, env: s.env, load: function () { return AU.load(s.id); }, bars: AU.bars, pos: clipPos });
+            window.SMWave.mount($('clip'), { style: 'studio', dur: s.dur, env: s.env, load: function () { return AU.load(s.id); }, pos: clipPos });
             var go = function () { AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { if ($('lsn')) $('lsn').textContent = 'تعذّر تحميل الصوت، تأكد من النت'; }); }; go();
             $('sndOn').onclick = function () { AU.unlock().then(go); };
         }

@@ -4,6 +4,7 @@
  *
  * المتصفح يفك الملف ويقصّه ويرسل عينات PCM 16-bit أحادي بـ24kHz بس (ما نحتاج ffmpeg بالخادم).
  * الخادم يحسب بصمته (sm-score.js) ويحفظه WAV على القرص: <قرص Render أو backend>/sound-mimic-uploads/<id>.wav
+ * وصورة المقطع (لقطة من الفيديو نفسه، اختيارية) جنبه <id>.jpg، ووجودها بـ meta.img (وقت الرفع)
  */
 'use strict';
 
@@ -60,11 +61,19 @@ function createBank(db, dir) {
     }
     function remove(id) {
         if (!ID_RE.test(String(id || '')) || !db.prepare('DELETE FROM sound_mimic_sounds WHERE id = ?').run(id).changes) return false;
-        cache = null; fs.unlink(path.join(dir, id + '.wav'), function () { });
+        cache = null; ['.wav', '.jpg'].forEach(function (x) { fs.unlink(path.join(dir, id + x), function () { }); });
         return true;
     }
-    function fileOf(id) { var f = ID_RE.test(String(id || '')) && path.join(dir, id + '.wav'); return f && fs.existsSync(f) ? f : null; }
-    return { list: list, feat: feat, add: add, remove: remove, fileOf: fileOf };
+    /** صورة المقطع: JPEG بس. @returns {boolean} */
+    function setImage(id, jpg) {
+        var r = ID_RE.test(String(id || '')) && db.prepare('SELECT meta FROM sound_mimic_sounds WHERE id = ?').get(id);
+        if (!r || !jpg || jpg.length < 100 || jpg[0] !== 0xff || jpg[1] !== 0xd8 || jpg[2] !== 0xff) return false;
+        try { fs.writeFileSync(path.join(dir, id + '.jpg'), jpg); } catch (e) { return false; }
+        db.prepare('UPDATE sound_mimic_sounds SET meta = ? WHERE id = ?').run(JSON.stringify(Object.assign(JSON.parse(r.meta), { img: Date.now() })), id);
+        cache = null; return true;
+    }
+    function fileOf(id, ext) { var f = ID_RE.test(String(id || '')) && path.join(dir, id + (ext || '.wav')); return f && fs.existsSync(f) ? f : null; }
+    return { list: list, feat: feat, add: add, remove: remove, fileOf: fileOf, setImage: setImage };
 }
 
 /** يقرأ جسم الطلب كامل، أو null لو أكبر من الحد */
@@ -82,4 +91,4 @@ function get() { return inst || (inst = createBank(require('../db/database'))); 
 
 module.exports = { createBank: createBank, envOf: envOf, readBody: readBody, MAX_SEC: MAX_SEC,
     list: function () { return get().list(); }, feat: function (id) { return get().feat(id); }, add: function (u, m, p) { return get().add(u, m, p); },
-    remove: function (id) { return get().remove(id); }, fileOf: function (id) { return get().fileOf(id); } };
+    remove: function (id) { return get().remove(id); }, fileOf: function (id, x) { return get().fileOf(id, x); }, setImage: function (id, j) { return get().setImage(id, j); } };

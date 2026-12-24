@@ -12,10 +12,11 @@
 import * as THREE from 'three';
 import { makeVrmRig, seededLook } from '../../js/agp-vrm-characters.js';
 import { loadClips } from '../birthday-party/rig3d.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 loadClips('../birthday-party/anims/');
 const TAU = Math.PI * 2;
-const FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif';
+const FONT = '"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif', FUN = 'Lalezar, ' + FONT;
 const MIC = new THREE.Vector3(0, 0, 2.35), SPOT = new THREE.Vector3(0, 0, 1.45);
 const LINE_Z = -4, SHADE_Z = -1.5;   // صف اللاعبين ورا، ومكان الطبقة السودا بينهم وبين اللي عند المايك
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,7 +35,6 @@ function lookOf(p) {
     if (!p.cl) return seededLook('sm:' + seed, (hash(seed) >>> 15) % 2 === 1);
     const lk = JSON.parse(JSON.stringify(p.cl)); return L && L.fitGender ? L.fitGender(lk) : lk;
 }
-const profileLook = lookOf;
 
 function nameTag() {
     const c = document.createElement('canvas'); c.width = 512; c.height = 112;
@@ -43,55 +43,13 @@ function nameTag() {
     sp.renderOrder = 10; sp.userData = { c, tex, key: '' };
     return sp;
 }
-// ---------------------------------------------------------------- دائرة صورة اللاعب فوق راسه
-// صورة حسابه (المرفوعة أو تيك توك، p.av من الخادم)، وإلا صورة وجه شخصيته (MafiaLooks.avatarSVG)
-function avatarBadge() {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }));
-    sp.renderOrder = 11; sp.userData = { c, tex, key: '' };
-    return sp;
-}
-function drawBadge(sp, im, ring) {
-    const g = sp.userData.c.getContext('2d'), w = 256, r = 112;
-    g.clearRect(0, 0, w, w);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.fillStyle = ring; g.beginPath(); g.arc(w / 2, w / 2, r + 10, 0, TAU); g.fill(); g.restore();
-    g.save(); g.beginPath(); g.arc(w / 2, w / 2, r, 0, TAU); g.clip();
-    g.fillStyle = '#2a2236'; g.fillRect(0, 0, w, w);
-    if (im) { const k = Math.max(2 * r / im.width, 2 * r / im.height); g.drawImage(im, w / 2 - im.width * k / 2, w / 2 - im.height * k / 2, im.width * k, im.height * k); }
-    g.restore();
-    sp.userData.tex.needsUpdate = true;
-}
-function setBadge(sp, p, ring) {
-    const u = sp.userData, key = (p.av ? p.av.length + ':' + p.av.slice(-48) : '')   /* بدون hash للصورة كاملة كل إطار */ + '|' + JSON.stringify(p.cl || null) + p.name + ring;
-    if (u.key === key) return; u.key = key;
-    drawBadge(sp, null, ring);
-    const look = () => {
-        const L = Looks(); if (!L || !L.avatarSVG) return;
-        let svg = L.avatarSVG(profileLook(p), 256); if (svg.indexOf('xmlns=') < 0) svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), im = new Image();
-        im.onload = () => { URL.revokeObjectURL(url); if (u.key === key) drawBadge(sp, im, ring); };
-        im.onerror = () => URL.revokeObjectURL(url);
-        im.src = url;
-    };
-    if (!p.av) return look();
-    const im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = () => { if (u.key === key) drawBadge(sp, im, ring); };
-    im.onerror = look;   // الرابط انتهى أو ممنوع: صورة الشخصية
-    im.src = p.av;
-}
-
 function drawTag(sp, name, state) {
     const u = sp.userData, key = name + '|' + state; if (u.key === key) return; u.key = key;
     const g = u.c.getContext('2d'), w = u.c.width, h = u.c.height; g.clearRect(0, 0, w, h);
-    g.font = '700 46px ' + FONT; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let txt = name; while (g.measureText(txt).width > w - 90 && txt.length > 2) txt = txt.slice(0, -1);
-    if (txt !== name) txt += '…';
-    const tw = Math.min(w - 16, g.measureText(txt).width + 70), x = (w - tw) / 2;
-    g.fillStyle = state === 'done' ? 'rgba(22,101,52,.9)' : 'rgba(20,16,32,.8)';
-    g.beginPath(); g.roundRect(x, 10, tw, h - 20, (h - 20) / 2); g.fill();
-    g.strokeStyle = state === 'done' ? '#4ade80' : 'rgba(205,191,251,.6)'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#fff'; g.fillText(txt, w / 2, h / 2 + 2);
+    g.font = '62px ' + FUN; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    let txt = name; while (g.measureText(txt).width > w - 60 && txt.length > 2) txt = txt.slice(0, -1);
+    if (txt !== name) txt += '…'; if (state === 'done') txt += ' ✓';
+    g.lineWidth = 16; g.strokeStyle = 'rgba(24,8,16,.92)'; g.strokeText(txt, w / 2, h / 2 + 4); g.fillStyle = state === 'done' ? '#86efac' : '#fff'; g.fillText(txt, w / 2, h / 2 + 4);
     u.tex.needsUpdate = true;
 }
 
@@ -165,7 +123,7 @@ export function createStage(container, getFrame, opts) {
     // ---- الستاير والإطار
     const velvet = new THREE.MeshStandardMaterial({ color: '#a3122b', roughness: 0.72, side: THREE.DoubleSide, emissive: '#2a0208', emissiveIntensity: 0.7 });
     const velvetD = new THREE.MeshStandardMaterial({ color: '#4d0d24', roughness: 0.9, side: THREE.DoubleSide });
-    const backdrop = drape(24, 11.5, 22, 0.22, velvetD); backdrop.position.set(0, 10.4, -5.9); scene.add(backdrop);
+    const backdrop = drape(24, 11.5, 22, 0.22, velvetD); backdrop.position.set(0, 10.4, -6.2); scene.add(backdrop);
     [-1, 1].forEach(s => { const d = drape(3.4, 11, 6, 0.26, velvet); d.position.set(s * 9.3, 10.4, 0.4); scene.add(d); });
     const val = drape(22, 2.5, 20, 0.2, velvet, 7); val.position.set(0, 10.7, 4.1); scene.add(val);
     // الستارة الأمامية: نصين ينفتحون (المقياس بالعرض من الطرف)
@@ -180,59 +138,40 @@ export function createStage(container, getFrame, opts) {
     const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.105, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), bulbs.length), mt = new THREE.Matrix4(), col = new THREE.Color();
     bulbs.forEach((b, i) => { bm.setMatrixAt(i, mt.makeTranslation(b[0], b[1], b[2])); bm.setColorAt(i, col.set(WARM)); }); scene.add(bm);
 
-    // ---- ديكور المسرح: ليلة بالحارة. لوحة سما مرسومة، وبيوت خشب مسطحة بطبقتين، وهلال ونجوم معلّقة بخيوط
-    const decor = new THREE.Group(); scene.add(decor);
-    const flat = (w, h, x, y, z, tex, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.95, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.32 }, o || {}))); m.position.set(x, y, z); m.receiveShadow = true; decor.add(m); return m; };
-    const sky = canvasTex(1024, 640, (g, w, h) => {
-        const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#0f1640'); a.addColorStop(0.45, '#2b2a6e'); a.addColorStop(0.75, '#7a3a78'); a.addColorStop(1, '#e08a5a'); g.fillStyle = a; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,255,255,${0.02 + (i % 4) * 0.012})`; g.fillRect(0, hash('b' + i) % h, w, 6 + hash('c' + i) % 26); }       // ضربات فرشاة
-        for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,244,214,${0.3 + (hash('o' + i) % 60) / 100})`; g.beginPath(); g.arc(hash('sx' + i) % w, hash('sy' + i) % (h * 0.55), 0.8 + (hash('sr' + i) % 20) / 12, 0, TAU); g.fill(); }
-        [[180, 210, 1], [700, 150, 1.25], [930, 270, 0.9]].forEach(([x, y, k]) => { g.fillStyle = 'rgba(255,226,214,.2)'; g.beginPath(); [[0, 0, 34], [34, -14, 42], [78, -2, 32], [-34, 8, 24], [112, 8, 20]].forEach(c => { g.moveTo(x + c[0] * k + c[2] * k, y + c[1] * k); g.arc(x + c[0] * k, y + c[1] * k, c[2] * k, 0, TAU); }); g.fill(); });
+    // ---- ديكور المسرح: جدار خشب دافي عليه شعار اللعبة، وسماعتين كبار تدقّ مع الصوت
+    const wallT = canvasTex(1024, 512, (g, w, h) => {
+        const a = g.createRadialGradient(w / 2, h * 0.45, 40, w / 2, h * 0.45, w * 0.62); a.addColorStop(0, '#8a4a3c'); a.addColorStop(0.55, '#64302f'); a.addColorStop(1, '#3d1b22'); g.fillStyle = a; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 17; i++) { g.fillStyle = 'rgba(25,6,10,.32)'; g.fillRect(i * w / 16 - 2, 0, 4, h); g.fillStyle = 'rgba(255,205,170,.05)'; g.fillRect(i * w / 16 + 2, 0, 3, h); }
     });
-    flat(17.6, 9.4, 0, 4.7, -5.55, sky, { emissiveIntensity: 0.5 });
-    // صف بيوت: كل بيت {x, عرض, ارتفاع, لون, سطح, شبابيك}. نفس الرسمة تنرسم مرتين: الألوان، والشبابيك المضيئة (emissive)
-    const town = (key, w, h, cols, houses) => {
-        const paint = lit => canvasTex(w, h, g => {
-            if (lit) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); }
-            houses.forEach(([x, bw, bh, c, roof], i) => {
-                const y = h - bh, col2 = cols[c % cols.length], win = (wx, wy, ww, wh) => {
-                    const on = hash(key + i + wx + wy) % 10 < 7;
-                    if (lit) { if (!on) return; g.fillStyle = '#ffc861'; } else g.fillStyle = on ? '#ffd98a' : '#2a1b33';
-                    g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx, wy + ww / 2); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.lineTo(wx + ww, wy + wh); g.fill();
-                    if (!lit) { g.strokeStyle = 'rgba(40,16,20,.75)'; g.lineWidth = 4; g.stroke(); g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh * 0.6); g.lineTo(wx + ww, wy + wh * 0.6); g.stroke(); }
-                };
-                if (!lit) {
-                    g.fillStyle = col2; g.strokeStyle = 'rgba(38,14,20,.8)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, h);
-                    if (roof === 'step') { g.lineTo(x, y); const n = Math.round(bw / 34) | 1, s2 = bw / n; for (let k = 0; k < n; k++) { const up = k % 2 ? 0 : -22; g.lineTo(x + k * s2, y + up); g.lineTo(x + (k + 1) * s2, y + up); } g.lineTo(x + bw, h); }
-                    else if (roof === 'dome') { g.lineTo(x, y); g.lineTo(x + bw * 0.12, y); g.bezierCurveTo(x + bw * 0.08, y - bw * 0.5, x + bw * 0.42, y - bw * 0.52, x + bw / 2, y - bw * 0.68); g.bezierCurveTo(x + bw * 0.58, y - bw * 0.52, x + bw * 0.92, y - bw * 0.5, x + bw * 0.88, y); g.lineTo(x + bw, y); g.lineTo(x + bw, h); }
-                    else { g.lineTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw, h); }
-                    g.closePath(); g.fill(); g.stroke();
-                    const sh = g.createLinearGradient(x, 0, x + bw, 0); sh.addColorStop(0, 'rgba(255,220,180,.16)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(20,0,20,.3)'); g.fillStyle = sh; g.fillRect(x, y, bw, bh);
-                    g.fillStyle = 'rgba(255,214,150,.4)'; for (let k = x + 14; k < x + bw - 10; k += 26) { g.beginPath(); g.moveTo(k, y + 34); g.lineTo(k + 9, y + 20); g.lineTo(k + 18, y + 34); g.fill(); }   // نقشة المثلثات
-                }
-                const nx = Math.max(1, Math.floor((bw - 24) / 62)), gx = (bw - nx * 34) / (nx + 1);
-                for (let r2 = 0; y + 60 + r2 * 92 < h - 190; r2++) for (let k = 0; k < nx; k++) win(x + gx + k * (34 + gx), y + 56 + r2 * 92, 34, 54);
-            });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(19, 10.6), new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95, emissiveMap: wallT, emissive: '#ffffff', emissiveIntensity: 0.22 })); wall.position.set(0, 5.3, -5.6); wall.receiveShadow = true; scene.add(wall);
+    const skirt = new THREE.MeshStandardMaterial({ color: '#4a2024', roughness: 0.9 }); box(19, 0.5, 0.2, 0, 0.25, -5.45, skirt);
+    // الشعار: مايك تطلع منه أقواس صوت، وتحته «قلّدها». ينرسم مرة ثانية لما يتحمّل الخط
+    const logoC = document.createElement('canvas'); logoC.width = 1024; logoC.height = 900; const logoT = new THREE.CanvasTexture(logoC); logoT.colorSpace = THREE.SRGBColorSpace; logoT.anisotropy = 4;
+    function drawLogo() {
+        const g = logoC.getContext('2d'); g.clearRect(0, 0, 1024, 900); g.lineJoin = g.lineCap = 'round';
+        [[330, '#7b3ff2'], [258, '#ff3d8b'], [186, '#ffc22e']].forEach(([r, c]) => [[62, '#2b0f1c'], [40, c]].forEach(([w, k]) => { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.arc(512, 400, r, Math.PI * 1.13, Math.PI * 1.87); g.stroke(); }));
+        g.save(); g.translate(512, 330); g.rotate(-0.3);
+        g.fillStyle = '#2b0f1c'; g.beginPath(); g.roundRect(-52, 40, 104, 240, 40); g.fill(); g.beginPath(); g.arc(0, 0, 112, 0, TAU); g.fill();
+        g.fillStyle = '#3b7bf0'; g.beginPath(); g.roundRect(-32, 60, 64, 200, 26); g.fill(); g.fillStyle = '#ffdf7a'; g.fillRect(-46, 92, 92, 26);
+        g.fillStyle = '#ff5d8f'; g.beginPath(); g.arc(0, 0, 92, 0, TAU); g.fill(); g.strokeStyle = 'rgba(80,8,40,.45)'; g.lineWidth = 7; g.beginPath(); for (let k = -2; k <= 2; k++) { const c = Math.sqrt(92 * 92 - (k * 32) ** 2); g.moveTo(k * 32, -c); g.lineTo(k * 32, c); g.moveTo(-c, k * 32); g.lineTo(c, k * 32); } g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(-34, -42, 26, 15, -0.7, 0, TAU); g.fill(); g.restore();
+        g.font = '330px ' + FUN; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.lineWidth = 86; g.strokeStyle = '#2b0f1c'; g.strokeText('قلّدها', 512, 726); g.lineWidth = 48; g.strokeStyle = '#ff8a1f'; g.strokeText('قلّدها', 512, 726);
+        const a = g.createLinearGradient(0, 440, 0, 800); a.addColorStop(0, '#fff3a8'); a.addColorStop(1, '#ffb800'); g.fillStyle = a; g.fillText('قلّدها', 512, 726); logoT.needsUpdate = true;
+    }
+    drawLogo(); if (document.fonts && document.fonts.load) document.fonts.load('330px Lalezar', 'قلّدها').then(() => { drawLogo(); actors.forEach(a => { a.tag.userData.key = ''; }); }).catch(() => { });
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(6.7, 5.9), new THREE.MeshBasicMaterial({ map: logoT, transparent: true, color: '#e6dcdc' })); logo.position.set(0, 5.55, -5.5); logo.scale.setScalar(0.92); scene.add(logo);
+    // السماعات: صندوق أزرق فاتح بمخروطين
+    const spkM = new THREE.MeshStandardMaterial({ color: '#8fb4dc', roughness: 0.6 }), rimM = new THREE.MeshStandardMaterial({ color: '#5c7fab', roughness: 0.5 }), coneM = new THREE.MeshStandardMaterial({ color: '#262a3d', roughness: 0.7 }), capM = new THREE.MeshStandardMaterial({ color: '#465074', roughness: 0.4 });
+    const cones = [], speakers = [-1, 1].map(s => {
+        const G = new THREE.Group(), body = new THREE.Mesh(new RoundedBoxGeometry(2.3, 4.7, 1.7, 4, 0.18), spkM); body.position.y = 2.36; body.castShadow = body.receiveShadow = true; G.add(body);
+        [[3.55, 0.62], [1.55, 0.92]].forEach(([y, q]) => {
+            const C = new THREE.Group(); C.position.set(0, y, 0.86); const add = (geo, m, z, rx) => { const o = new THREE.Mesh(geo, m); o.position.z = z; if (rx) o.rotation.x = rx; C.add(o); return o; };
+            add(new THREE.TorusGeometry(q, 0.09, 12, 40), rimM, 0.01); add(new THREE.CircleGeometry(q, 40), coneM, 0.015); add(new THREE.TorusGeometry(q * 0.66, 0.03, 8, 36), capM, 0.03);
+            const cap = add(new THREE.SphereGeometry(q * 0.36, 20, 12, 0, TAU, 0, Math.PI / 2), capM, 0.02, Math.PI / 2); cap.scale.y = 0.6; G.add(C); cones.push(C);
         });
-        return [paint(false), paint(true)];
-    };
-    const layer = (key, w, h, W, H, z, cols, houses, glow) => { const [a, b] = town(key, w, h, cols, houses); return flat(W, H, 0, H / 2, z, a, { alphaTest: 0.5, emissiveMap: b, emissive: '#ffb648', emissiveIntensity: glow }); };
-    const homesB = layer('b', 1536, 640, 17.4, 7.25, -5.35, ['#6b3f6e', '#7d4668', '#5a3a70'], [[0, 190, 470, 0, 'step'], [180, 150, 380, 1, 'flat'], [330, 170, 430, 2, 'dome'], [500, 150, 330, 0, 'step'], [650, 220, 380, 1, 'step'], [870, 140, 330, 2, 'flat'], [1010, 180, 430, 0, 'dome'], [1190, 150, 370, 1, 'step'], [1340, 196, 480, 2, 'step']], 0.8);
-    const homesF = [-1, 1].map(s => {
-        const [a, b] = town('f' + s, 640, 768, ['#c98352', '#b86a48', '#d49a62'], s < 0 ? [[0, 230, 690, 0, 'step'], [225, 190, 500, 1, 'flat'], [410, 200, 330, 2, 'step']] : [[30, 200, 320, 2, 'step'], [225, 190, 520, 0, 'flat'], [410, 230, 680, 1, 'step']]);
-        const m = flat(5.4, 6.5, s * 5.9, 3.25, -5.05, a, { alphaTest: 0.5, emissiveMap: b, emissive: '#ffb648', emissiveIntensity: 1.1 }); m.rotation.y = -s * 0.16; return m;
+        G.position.set(s * 6.9, 0, -3.7); G.rotation.y = -s * 0.38; scene.add(G); return G;
     });
-    // هلال ونجوم خشب معلّقة تتمايل
-    const starShape = (r1, r2, n) => { const sh = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const q = i % 2 ? r2 : r1, t = i / (n * 2) * TAU + Math.PI / 2; sh[i ? 'lineTo' : 'moveTo'](Math.cos(t) * q, Math.sin(t) * q); } return sh; };
-    const moonShape = new THREE.Shape(); moonShape.absarc(0, 0, 1, 0.75, TAU - 0.75, false); moonShape.absarc(0.62, 0, 0.695, TAU - 1.38, 1.38, true);
-    const foil = new THREE.MeshStandardMaterial({ color: '#ffd873', metalness: 0.25, roughness: 0.4, emissive: '#c07a10', emissiveIntensity: 0.75 }), cord = new THREE.MeshBasicMaterial({ color: '#4a3550' });
-    const hangers = [[-2.9, 6.55, -4.75, 0], [0.4, 7.35, -4.9, 0.3], [2.3, 6.3, -4.8, 0.22], [-5.6, 7.7, -4.8, 0.34], [4.6, 7.55, -4.7, 0.3], [-0.9, 6.35, -4.85, 0.2], [6.9, 7.9, -4.8, 0.26]].map(([x, y, z, q], i) => {
-        const G = new THREE.Group(), top = 10.6 - y, geo = new THREE.ExtrudeGeometry(q ? starShape(q, q * 0.45, 5) : moonShape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 40 });
-        const m = new THREE.Mesh(geo, foil); m.position.y = -top; if (!q) { m.scale.setScalar(0.82); m.rotation.z = 0.45; } G.add(m);
-        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, top - (q || 0.8), 5), cord); l.position.y = -(top - (q || 0.8)) / 2; G.add(l); G.position.set(x, 10.6, z); G.userData.p = i * 1.7; decor.add(G); return G;
-    });
-    // ستارة داخلية مرفوعة من الجنبين تبرّز الديكور
-    [-1, 1].forEach(s => { const d = drape(2.6, 10, 5, 0.24, velvet), P = d.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const v = clamp01(-P.getY(i) / 10), pull = Math.sin(clamp01(v / 0.62) * Math.PI / 2) * (v < 0.62 ? 1 : 1 - (v - 0.62) * 0.9); P.setX(i, s * 1.3 + (P.getX(i) - s * 1.3) * (1.35 - 0.8 * pull)); } d.geometry.computeVertexNormals(); d.position.set(s * 8.0, 10.2, -3.9); scene.add(d); const tie = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 24), gold); tie.rotation.x = Math.PI / 2; tie.scale.set(1.15, 0.6, 1); tie.position.set(s * 8.55, 4.0, -3.9); scene.add(tie); });
 
     // ---- أشعة الكشافات
     const beamT = canvasTex(64, 256, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, 'rgba(255,255,255,.9)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, w, h); });
@@ -272,14 +211,14 @@ export function createStage(container, getFrame, opts) {
     function addActor(p) {
         const rig = makeVrmRig(null, { n: hash(p.id), look: lookOf(p) }), G = new THREE.Group(); G.add(rig.root);
         rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-        const tag = nameTag(), badge = avatarBadge(); G.add(tag, badge); scene.add(G);
-        const a = { id: p.id, G, rig, tag, badge, yaw: 0, look: JSON.stringify(p.cl || null) + p.name, clip: null, mood: '', head: new THREE.Vector3(), home: new THREE.Vector3(), target: new THREE.Vector3(), speed: 2.2, mouth: 0 };
+        const tag = nameTag(); G.add(tag); scene.add(G);
+        const a = { id: p.id, G, rig, tag, yaw: 0, look: JSON.stringify(p.cl || null) + p.name, clip: null, mood: '', head: new THREE.Vector3(), home: new THREE.Vector3(), target: new THREE.Vector3(), speed: 2.2, mouth: 0 };
         actors.set(p.id, a); return a;
     }
     function removeActor(a) {
         scene.remove(a.G); try { a.rig.dispose(); } catch (e) { }
         a.G.traverse(m => { if (m.geometry && !m.isSprite) m.geometry.dispose(); });   // هندسة الـSprite مشتركة بين كل الـSprites
-        [a.tag, a.badge].forEach(s => { s.userData.tex.dispose(); s.material.dispose(); }); actors.delete(a.id);
+        a.tag.userData.tex.dispose(); a.tag.material.dispose(); actors.delete(a.id);
     }
     function setClip(a, c) { if (a.clip !== c) { a.clip = c; a.rig.play(c); } }
     function setMood(a, m) { if (a.mood !== m) { a.mood = m; try { a.rig.mood(m); } catch (e) { } } }
@@ -323,7 +262,7 @@ export function createStage(container, getFrame, opts) {
             else if (k === 'record') mood = 'focus';
             setClip(a, clip); setMood(a, mood);
             const stt = G && k === 'record' ? (p.st === 'done' ? 'done' : '') : '';
-            drawTag(a.tag, p.name || '', stt); setBadge(a.badge, p, stt ? '#4ade80' : win || me ? '#f5c542' : '#cdbffb');
+            drawTag(a.tag, p.name || '', stt);
         });
         return F;
     }
@@ -369,8 +308,8 @@ export function createStage(container, getFrame, opts) {
             const m = a.rig.mouth; if (m && a.singing) { m.scale.y = 0.12 + a.mouth * 1.25; m.scale.x = 0.75 + a.mouth * 0.35; }
             a.rig.bones.Head.getWorldPosition(a.head);
             const solo2 = a.role === 'solo' && k === 'turn', near = solo2 && F.now > st.playAt - 900, tk = Math.max(0.7, Math.min(1.9, camPos.distanceTo(a.head) * 0.115));
-            a.tag.visible = a.badge.visible = !near && k !== 'lobby' && !((k === 'count' || k === 'intro') && openK < 0.5) && !(k === 'turn' && !solo2 && F.now > st.playAt - 900);
-            a.tag.scale.set(tk, tk * 112 / 512, 1); a.tag.position.y = a.head.y + 1.42; a.badge.scale.set(tk * 0.4, tk * 0.4, 1); a.badge.position.y = a.tag.position.y + tk * 0.33;
+            a.tag.visible = !near && k !== 'lobby' && !((k === 'count' || k === 'intro') && openK < 0.5) && !(k === 'turn' && !solo2 && F.now > st.playAt - 900);
+            a.tag.scale.set(tk * 1.35, tk * 1.35 * 112 / 512, 1); a.tag.position.y = a.head.y + 1.46;
         });
         // الإضاءة تخفت على الباقين وقت التقليد
         const dim = k === 'turn' && F.now < st.revealAt ? 1 : k === 'count' || (k === 'intro' && F.now - st.at < 1500) ? 0.4 : 0, kk = 1 - Math.exp(-rt * 3);
@@ -388,7 +327,7 @@ export function createStage(container, getFrame, opts) {
         }
         const fov = aimCam(F), ck = 1 - Math.exp(-rt * 2.6); camPos.lerp(wantPos, ck); camLook.lerp(wantLook, ck); camFov += (fov - camFov) * ck;
         cam.position.copy(camPos); cam.lookAt(camLook); if (Math.abs(cam.fov - camFov) > 0.01) { cam.fov = camFov; cam.updateProjectionMatrix(); }
-        if (!REDUCED) hangers.forEach((h, i) => { h.rotation.z = Math.sin(T0 * 0.55 + h.userData.p) * 0.02; h.rotation.y = i ? Math.sin(T0 * 0.4 + h.userData.p) * 0.5 : 0; });
+        cones.forEach((c, i) => { c.scale.setScalar(1 + lvl * (i % 2 ? 0.1 : 0.14)); c.position.z = 0.86 + lvl * 0.08; }); if (!REDUCED) speakers.forEach((q, i) => { q.scale.y = 1 + lvl * 0.025 * (i ? 1 : 0.8); });
     }
 
     // ---- طبقة سودا شفافة على اللي ورا وقت دور واحد منهم

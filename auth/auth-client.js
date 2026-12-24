@@ -1376,6 +1376,12 @@ function soundMimicUpload(meta, pcm) {
         return res.json().catch(function () { return {}; }).then(function (data) { data.__httpStatus = res.status; return data; });
     });
 }
+/** صورة المقطع: blob بصيغة JPEG */
+function soundMimicImage(id, blob) {
+    return fetch(API_BASE + '/api/sound-mimic/image?id=' + encodeURIComponent(id), {
+        method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/octet-stream' }, body: blob
+    }).then(function (res) { return res.json().catch(function () { return {}; }); });
+}
 function soundMimicDelete(id) { return request('/api/sound-mimic/sounds/delete', { method: 'POST', body: { id: id } }); }
 
 /** رابط الصورة العام (بمعرّف عشوائي طويل) — يصلح لـ<img> مباشرة. */
@@ -1696,6 +1702,7 @@ global.AGPAuth = {
     soundMimicList: soundMimicList,
     soundMimicUpload: soundMimicUpload,
     soundMimicDelete: soundMimicDelete,
+    soundMimicImage: soundMimicImage,
     getPlatformStats: getPlatformStats,
     supportGetUploadSignature: supportGetUploadSignature,
     supportCreateTicket: supportCreateTicket,
