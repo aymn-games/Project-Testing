@@ -69,7 +69,7 @@
 .cd-prev-h h3{margin:0;font-size:1rem}
 .cd-prev-b{flex:1;display:grid;place-items:center;min-width:0;overflow:hidden}
 .is-elim .cd-prev-b>*{width:min(400px,100%)}
-.is-win .cd-prev-b>*{width:min(190px,70%)}
+.is-win .cd-prev-b{overflow:visible;width:min(210px,75%);margin-inline:auto}
 
 .cd-msgs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .cd-msgs li{display:grid;gap:6px;max-width:85%;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);justify-self:end}
