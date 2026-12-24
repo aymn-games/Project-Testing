@@ -106,18 +106,21 @@ button{font-family:inherit;cursor:pointer}
 @keyframes bob{50%{margin-top:-10px}}
 /* البطاقات السفلية */
 .card{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:25;border-radius:26px;background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45);backdrop-filter:blur(12px);display:none}
-#ready{width:min(760px,calc(100vw - 32px));padding:20px 34px 26px;flex-direction:column;align-items:center;gap:6px;text-align:center}
-#ready small{font:700 15px 'IBM Plex Sans Arabic';color:var(--cyan)}
-#ready h2{margin:0;font:700 38px 'IBM Plex Sans Arabic'}
-#ready p{margin:0 0 10px;color:#cfcad9;font:500 17px 'IBM Plex Sans Arabic'}
-.cta{height:62px;border:none;border-radius:999px;background:var(--acc);color:#fff;font:700 21px 'IBM Plex Sans Arabic';box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2)}
+
+.cta{position:relative;overflow:hidden;height:62px;border:none;border-radius:999px;background:var(--acc);color:#fff;font:700 21px 'IBM Plex Sans Arabic';box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2)}
 .cta:hover{filter:brightness(1.08)}
-#ready .cta{width:100%}
-#order{padding:12px 14px 12px 28px;align-items:center;gap:22px;white-space:nowrap}
-#order .who{font:700 20px 'IBM Plex Sans Arabic';color:var(--gold)}
-#order .nms{font:700 18px 'IBM Plex Sans Arabic';max-width:46vw;overflow:hidden;text-overflow:ellipsis}
-#order .cnt{color:#cfcad9;font:500 16px 'IBM Plex Sans Arabic'}
-#order .cta{width:220px}
+/* بطاقة البداية: من يلعب أول + زر «ابدأ اللعب» */
+#order{width:min(700px,calc(100vw - 32px));padding:22px 26px 24px;flex-direction:column;align-items:center;gap:8px;text-align:center;background:linear-gradient(160deg,rgba(42,33,82,.92),rgba(20,16,40,.94));border:1px solid rgba(167,139,250,.28);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+#order .oh{display:flex;align-items:baseline;justify-content:center;gap:12px;max-width:100%}
+#order .who{flex-shrink:0;padding:4px 14px;border-radius:999px;background:rgba(226,178,79,.14);border:1px solid rgba(226,178,79,.4);font:700 15px 'IBM Plex Sans Arabic';color:#f4d58a}
+#order .nms{font:700 26px 'IBM Plex Sans Arabic';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#order .cnt{color:#b9b2d6;font:500 15px 'IBM Plex Sans Arabic';margin-bottom:8px}
+#order .cta{width:100%;height:68px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:24px;letter-spacing:.3px;background:linear-gradient(90deg,#6d45e8,#8b5cf6 55%,#a172ff);box-shadow:0 12px 36px rgba(124,92,246,.5),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.18);animation:ctaGlow 2.2s ease-in-out infinite alternate;transition:transform .15s,filter .2s}
+#order .cta:hover{transform:translateY(-1px);filter:brightness(1.1)}#order .cta:active{transform:scale(.98)}
+#order .cta::before{content:'';position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(75deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);animation:agpShine 2.8s ease-in-out infinite}
+#order .cta .pi{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#6d45e8;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#order .cta .pi svg{width:20px;height:20px;margin-right:-2px}
+@keyframes ctaGlow{to{box-shadow:0 14px 46px rgba(139,92,246,.75),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.18)}}
 .pause{position:fixed;top:94px;left:20px;z-index:20;display:none}
 /* أوامر الشات على جانبي الشاشة: لف يسار · توقف يمين */
 .cmdc{position:fixed;top:50%;transform:translateY(-50%);z-index:13;display:none;flex-direction:column;align-items:center;gap:4px;width:clamp(92px,9.5vw,166px);padding:clamp(12px,1.2vw,20px) 8px clamp(12px,1.2vw,18px);border-radius:26px;overflow:hidden;text-align:center;pointer-events:none;border:1px solid rgba(255,255,255,.38);background:var(--cg);box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 44px var(--cw),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -14px 28px rgba(0,0,0,.28);animation:cmdGlow 2.6s ease-in-out infinite alternate}
@@ -241,8 +244,7 @@ button{font-family:inherit;cursor:pointer}
 <div id="slots"></div>
 <div id="arrows"></div>
 
-<div class="card" id="ready"><small>الطمع</small><h2>جاهزين؟</h2><p id="readyTxt"></p><button class="cta" id="startBtn">ابدأ اللعبة</button></div>
-<div class="card" id="order"><span class="who">يلعبون أولًا</span><span class="nms" id="orderNames"></span><span class="cnt" id="orderCnt"></span><button class="cta" id="playBtn">ابدأ اللعب</button></div>
+<div class="card" id="order"><div class="oh"><span class="who">يلعبون أولًا</span><span class="nms" id="orderNames"></span></div><span class="cnt" id="orderCnt"></span><button class="cta" id="playBtn"><span class="pi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span>ابدأ اللعب</span></button></div>
 
 <div class="drawer" id="setD"><aside>
   <div class="dh"><span>إعدادات المباراة</span><button class="xb" data-dclose aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></div>
@@ -297,6 +299,9 @@ const S={ phase:'ready', players:[], order:[], next:0, turns:0, slots:[], paused
 const frozen=()=>S.paused||S.menu;
 function addPlayer(name){ if(S.players.some(p=>p.name===name)) return null; const p={name,total:0,hairC:null}; S.players.push(p); return p; }
 (ROSTER||[]).forEach(addPlayer);
+// ترتيب الأدوار ينحسب من أول، فالشاشة تفتح على «يلعبون أولًا» وزر «ابدأ اللعب» على طول
+function newOrder(){ S.order=S.players.map(p=>p.name).sort(()=>Math.random()-.5); S.next=0; S.phase='order'; }
+newOrder();
 try{ (ROSTER||[]).forEach(n=>window.AymanGamesPlatform.winCard?.preloadFor(reg.player(n))); }catch(e){}
 const pl=name=>S.players.find(p=>p.name===name);
 const activeNames=()=>S.slots.filter(s=>s.p).map(s=>s.p.name);
@@ -456,9 +461,8 @@ try{ document.fonts&&document.fonts.ready.then(()=>drawScreen(true)); }catch(e){
 function renderUI(){ const ph=S.phase;
   $('iTarget').textContent=cfg.target; $('iRound').textContent=round()||'—';
   $('board').style.display=ph==='ready'||ph==='order'?'flex':'none'; if(ph==='ready'||ph==='order') renderBoard();
-  $('ready').style.display=ph==='ready'?'flex':'none'; $('order').style.display=ph==='order'?'flex':'none';
-  $('readyTxt').textContent=`${S.players.length} لاعب · ${slotCount()} على المسرح معًا · أول من يصل ${cfg.target} نقطة يفوز`;
-  if(ph==='order'){ const first=S.order.slice(0,slotCount()); $('orderNames').textContent=first.join('، '); $('orderCnt').textContent=`${slotCount()} على المسرح معًا`; }
+  $('order').style.display=ph==='order'?'flex':'none';
+  if(ph==='order'){ const first=S.order.slice(0,slotCount()); $('orderNames').textContent=first.join('، '); $('orderCnt').textContent=`${S.players.length} لاعب · ${slotCount()} على المسرح معًا · أول من يصل ${cfg.target} نقطة يفوز`; }
   $('pauseBtn').style.display=ph==='play'?'flex':'none';
   $('cmdSpin').style.display=$('cmdStop').style.display=ph==='play'?'flex':'none'; placePods(); }
 
@@ -573,7 +577,6 @@ function report(p){ if(S.reported) return; S.reported=true; const A=window.AGPAu
     S.pts=aw?aw.added:null; if($('win').style.display==='flex') $('wCards').innerHTML=winCardHtml(); }).catch(()=>{ S.pts=null; }); }
 
 // ---------- الأزرار ----------
-$('startBtn').onclick=()=>{ S.order=S.players.map(p=>p.name).sort(()=>Math.random()-.5); S.next=0; S.phase='order'; layoutWaiting(); renderUI(); };
 $('playBtn').onclick=()=>{ SND.enter(); S.phase='play'; S.startedAt=Date.now(); S.slots=Array.from({length:slotCount()},()=>({p:null})); renderUI(); S.slots.forEach((_,i)=>setTimeout(()=>fillSlot(i),i*350)); };
 $('pauseBtn').onclick=()=>{ S.paused=true; $('pList').innerHTML=rowsHtml(ranked()); open('pauseM',true); };
 $('resumeBtn').onclick=()=>{ S.paused=false; open('pauseM',false); };
@@ -581,7 +584,7 @@ $('endBtn').onclick=()=>open('exitM',true);
 $('exitYes').onclick=()=>{ location.href=GR.libraryUrl; };
 $('leaveBtn').onclick=()=>{ location.href=GR.libraryUrl; };
 $('newBtn').onclick=()=>{ try{ localStorage.removeItem(GR.keys.roster); localStorage.removeItem(GR.keys.players); }catch(e){} location.href='lobby.html'; };
-$('againBtn').onclick=()=>{ $('win').style.display='none'; S.players.forEach(p=>p.total=0); Object.assign(S,{phase:'ready',order:[],next:0,turns:0,slots:[],winner:null,reported:false,paused:false}); layoutWaiting(); renderUI(); };
+$('againBtn').onclick=()=>{ $('win').style.display='none'; S.players.forEach(p=>p.total=0); Object.assign(S,{turns:0,slots:[],winner:null,reported:false,paused:false}); newOrder(); layoutWaiting(); renderUI(); };
 $('fsBtn').onclick=()=>{ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{}); };
 document.addEventListener('fullscreenchange',()=>{ $('fsLbl').textContent=document.fullscreenElement?'الخروج من ملء الشاشة':'ملء الشاشة'; });
 
@@ -676,11 +679,11 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
   // صور اللاعبين فوق رؤوسهم
   const hv=new T.Vector3(), dist=new T.Vector3();
   figs.forEach(f=>{ const on=f.g.visible&&(ph==='ready'||ph==='order'); f.head.style.display=on?'block':'none'; if(!on) return;
-    hv.copy(f.g.position); hv.y+=3.05; const q=project(hv), d=dist.copy(f.g.position).distanceTo(cam.position);
+    hv.copy(f.g.position); hv.y+=2.85; const q=project(hv), d=dist.copy(f.g.position).distanceTo(cam.position);
     f.head.style.left=q.x+'px'; f.head.style.top=q.y+'px'; f.head.style.setProperty('--s',Math.max(9,Math.min(18,220/d))+'px'); });
   // سهم صاحب الدور الأول
   const first=ph==='order'?S.order.slice(0,slotCount()):[], AR=$('arrows'); while(AR.children.length<first.length){ const a=document.createElement('div'); a.className='arrow'; AR.appendChild(a); }
-  [...AR.children].forEach((A,k)=>{ const f=first[k]&&figs.get(first[k]); if(!f){ A.style.display='none'; return; } const s=project(f.g.position.clone().add(new T.Vector3(0,3.1,0))); A.style.display='block'; A.style.left=s.x+'px'; A.style.top=(s.y-50)+'px'; });
+  [...AR.children].forEach((A,k)=>{ const f=first[k]&&figs.get(first[k]); if(!f){ A.style.display='none'; return; } const s=project(f.g.position.clone().add(new T.Vector3(0,2.9,0))); A.style.display='block'; A.style.left=s.x+'px'; A.style.top=(s.y-50)+'px'; });
   // بطاقات أصحاب الأدوار
   slotEls.forEach((el,i)=>{ const s=S.slots[i]; if(ph!=='play'||!s||!s.p){ el.style.display='none'; el.dataset.n=''; return; }
     el.style.display='block'; const s2=project(pods[i].g.position.clone().add(new T.Vector3(0,0,2.3)));
@@ -727,11 +730,10 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
     const i=S.slots.findIndex(s=>s.p&&s.p.name===n); if(i>=0){ const s=S.slots[i]; if(s.busy||s.rolling>0) return {ok:false,msg:'انتظر يخلص اللفّة'}; kickActive(i); return 'انقصى '+n; }
     removePlayer(n); layoutWaiting(); renderUI(); return 'انقصى '+n; };
   RC.attach({ game:'greed', page:'شاشة اللعب', connect:GR.connect,
-    status:()=>({ready:'بانتظار «ابدأ»',order:'ترتيب الأدوار',play:S.paused?'متوقفة':'اللعب شغال',over:'🏆 فاز '+(S.winner?S.winner.name:'')}[S.phase]||'')+' · الهدف '+cfg.target,
+    status:()=>({order:'بانتظار «ابدأ اللعب»',play:S.paused?'متوقفة':'اللعب شغال',over:'🏆 فاز '+(S.winner?S.winner.name:'')}[S.phase]||'')+' · الهدف '+cfg.target,
     board:()=>{ const ph=S.phase, rk=S.players.slice().sort((a,b)=>b.total-a.total), act=activeNames();
       let cover=null, main=null;
-      if(ph==='ready'){ cover={title:'جاهزين للطمع',sub:S.players.length+' لاعب · الهدف '+cfg.target+' نقطة'}; main={cmd:'ابدأ',label:'ابدأ (ترتيب الأدوار)',icon:'play'}; }
-      else if(ph==='order'){ cover={icon:'🎲',title:'ترتيب الأدوار جاهز',sub:'اضغط «العب»'}; main={cmd:'العب',label:'العب',icon:'play'}; }
+      if(ph==='order'){ cover={icon:'🎲',title:'جاهزين للطمع',sub:S.players.length+' لاعب · الهدف '+cfg.target+' نقطة'}; main={cmd:'العب',label:'ابدأ اللعب',icon:'play'}; }
       else if(ph==='over'){ cover={icon:'🏆',title:'فاز '+(S.winner?S.winner.name:''),sub:(S.winner?S.winner.total:0)+' نقطة',big:true}; main={cmd:'اعادة',label:'إعادة بنفس اللاعبين',icon:'again'}; }
       else if(S.paused){ cover={icon:'⏸️',title:'المباراة متوقفة مؤقتاً'}; main={cmd:'ايقاف',label:'استئناف',icon:'play'}; }
       else main={cmd:'ايقاف',label:'إيقاف مؤقت',icon:'stop',tone:'stop'};
@@ -741,8 +743,7 @@ function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(
         data:{ target:cfg.target, slots:S.slots.filter(s=>s.p).map(s=>({n:s.p.name,total:s.p.total,turn:s.turnPts||0,left:Math.ceil(s.left||0),res:s.res||null,busy:!!(s.busy||s.rolling>0)})),
           top:rk.slice(0,8).map(p=>({n:p.name,t:p.total})) } }; },
     commands:[
-      { names:['ابدأ','ابدا'], label:'ابدأ (ترتيب الأدوار)', tone:'primary', when:()=>S.phase==='ready', run:()=>{ if(S.phase!=='ready') return {ok:false,msg:'المباراة بدأت'}; $('startBtn').click(); return 'انرتّبت الأدوار'; } },
-      { names:['العب'], label:'العب', tone:'primary', when:()=>S.phase==='order', run:()=>{ if(S.phase!=='order') return {ok:false,msg:'رتّب الأدوار أول'}; $('playBtn').click(); return 'بدأ اللعب'; } },
+      { names:['العب','ابدأ','ابدا'], label:'ابدأ اللعب', tone:'primary', when:()=>S.phase==='order', run:()=>{ if(S.phase!=='order') return {ok:false,msg:'المباراة بدأت'}; $('playBtn').click(); return 'بدأ اللعب'; } },
       { names:['ايقاف','استئناف'], get label(){ return S.paused?'استئناف':'إيقاف مؤقت'; }, when:()=>S.phase==='play', run:()=>{ const was=S.paused; $(was?'resumeBtn':'pauseBtn').click(); return was?'رجعت المباراة':'توقفت مؤقتاً'; } },
       { names:['تخطي'], label:'⏭️ تخطّي الأدوار الحالية', desc:'اللي لفّوا تنحسب نقاط دورهم', confirm:'تنهي أدوار اللاعبين الحاليين؟', when:()=>S.phase==='play'&&!S.paused, run:()=>{ $('skipBtn').click(); return 'انتقل الدور'; } },
       { names:['اقصاء','طرد'], args:'<اسم اللاعب>', label:'إقصاء لاعب', tone:'danger', confirm:'تقصي اللاعب من المباراة؟', pick:names, when:()=>S.phase!=='over',
