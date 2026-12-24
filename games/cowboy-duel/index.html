@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="../../css/agp-screens.css">
 <script src="../../js/agp-settings-theme.js"></script>
 <script src="../../js/agp-screens.js"></script>
+<script src="../../js/agp-gfx.js"></script>
 <script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>   <!-- الإضاءة الافتراضية للعبة: الغامقة، إلا لو المذيع اختار بنفسه -->
 <style>html,body{margin:0;height:100%;background:#07060b;overflow:hidden}</style>
 </head>
@@ -39,7 +40,9 @@
     var SP = window.AGPSharedPrefs ? AGPSharedPrefs.bind({ keyword: 'keyword' }) : null;
     var values = S.load(); if (SP) values = SP.fill(values);
     // كل تغيير ينحفظ على طول، فالإعدادات ترجع كل مرة تنفتح اللعبة
-    var scr = X.mountSettings({ title: 'بلدة الكاوبوي', S: S, values: values, demo: P.demo, live: function () { return !!P.getSavedConnection(); },
+    var G = window.AGPGfx, QF = S.FIELDS.find(function (f) { return f.key === 'quality'; });
+    var scr = X.mountSettings({ title: 'بلدة الكاوبوي', S: S, values: values,
+        hint: { quality: function (v) { return v === 'auto' && G ? 'يختار اللي يناسب جهازك. جهازك: «' + G.NAMES[G.guess()] + '».' : QF.descs[v]; } }, demo: P.demo, live: function () { return !!P.getSavedConnection(); },
         change: function () { values = S.save(scr.ui.values); },
         onStart: function () { var m = start(); if (m) scr.toast(m); },
         onExit: function () { X.askExit('بترجع لمكتبة الألعاب', function () { location.href = P.libraryUrl; }); } });

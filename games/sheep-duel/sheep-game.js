@@ -202,7 +202,7 @@ const setOpen = () => !$('#setScr').hidden && !$('#setScr').classList.contains('
 function openSettings() {
     if (setOpen()) return; clearTimeout(closeSettings.t); $('#setScr').classList.remove('out'); const vals = G.next || G.settings; setPaused = inMatch() && !T.on; if (setPaused) setPause(true); $('#pause').hidden = true;
     $('#setNote').textContent = early() ? 'التعديل يتطبّق على طول.' : 'المباراة متوقفة وأنت هنا. خيارات الأغنام والفوز من المباراة الجاية، والباقي على طول.';
-    if (setUI) setUI.reset(vals); else setUI = P.settingsGrid($('#setGrid'), SDSettings, vals, { hint: { quality: v => SDGfx.hint(v, G.scene.gfx) }, change(k) { const e = change(k, setUI.values[k]); if (e) toast(e, true); setUI.values = { ...(G.next || G.settings) }; if (e) setUI.render(); } });
+    if (setUI) setUI.reset(vals); else setUI = P.settingsGrid($('#setGrid'), SDSettings, vals, { hint: { quality: v => AGPGfx.hint(v, G.scene.gfx) }, change(k) { const e = change(k, setUI.values[k]); if (e) toast(e, true); setUI.values = { ...(G.next || G.settings) }; if (e) setUI.render(); } });
     $('#setScr').hidden = false; $('#setScr').scrollTop = 0; $('#setX').focus({ preventScroll: true });
 }
 function closeSettings() { if (!setOpen()) return; $('#setScr').classList.add('out'); closeSettings.t = setTimeout(() => { $('#setScr').hidden = true; $('#setScr').classList.remove('out'); }, 260); G.scene.hide(early() && !$('#rules').classList.contains('in')); $('#pause').hidden = !T.on; if (setPaused) setPause(false); setPaused = false; $('#hSet').focus({ preventScroll: true }); }
