@@ -12,7 +12,7 @@
     var E = window.LNEngine, SFX = window.LNSfx;
     var DEMO = /[?&]demo=1(&|$)/.test(location.search);
     var LIBRARY = '../../games.html', KEY = 'lucky-number-settings', CONN_KEY = 'agp:agp-stream-connection';
-    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, target: 'pick', vol: 50 };
+    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, vol: 50 };
     try { Object.assign(CFG, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
     CFG.size = CFG.size <= 4 ? 4 : CFG.size <= 6 ? 6 : 8; // 4 أو 6 أو 8 بس (الإعداد القديم كان أي رقم من 1 لين 8)
     function save() { try { localStorage.setItem(KEY, JSON.stringify(CFG)); } catch (e) {} }
@@ -63,9 +63,7 @@
             { k: 'max', type: 'num', l: 'الحد الأقصى لكل فريق', d: 'الأساسيين مع الاحتياط', min: 1, max: 50 }] },
         { t: 'المباراة', rows: [
             { k: 'turn', type: 'seg', l: 'وقت الدور (ثانية)', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] },
-            { k: 'mins', type: 'seg', l: 'مدة المواجهة (دقيقة)', d: 'لو خلص الوقت يفوز الفريق اللي باقي له لاعبين أكثر', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] }] },
-        { t: 'قواعد الحظ', full: true, rows: [
-            { k: 'target', type: 'seg', l: 'مين يطلع من الخصم؟', d: 'صاحب الدور يكتب رقم اللاعب أو الاحتياطي بالشات، أو تختار اللعبة عشوائي', opts: [['pick', 'صاحب الدور يختار'], ['random', 'عشوائي']] }] }
+            { k: 'mins', type: 'seg', l: 'مدة المواجهة (دقيقة)', d: 'لو خلص الوقت يفوز الفريق اللي باقي له لاعبين أكثر', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] }] }
     ];
     var ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)';
     function segStyle(b, on) { b.setAttribute('aria-pressed', on); b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; }
@@ -294,8 +292,7 @@
         var t = g.teams[k], of = Math.min(count, E.remaining(t)), names = [], came = null;
         for (var i = 1; i <= of; i++) {
             var occ = E.occupied(t), seat;
-            if (CFG.target === 'pick') seat = await pkPick(me, occ.map(function (x) { return { n: x + 1, p: t.seats[x] }; }), i, of, 'مين يطلع من ' + esc(teamName(k)) + '؟', 'kill t' + k, id) - 1;
-            else { seat = shuffle(occ)[0]; seatEl(k, seat).classList.add('dead'); $('.st-tag', seatEl(k, seat)).textContent = 'خرج'; await wait(0.6, id); }
+            seat = await pkPick(me, occ.map(function (x) { return { n: x + 1, p: t.seats[x] }; }), i, of, 'مين يطلع من ' + esc(teamName(k)) + '؟', 'kill t' + k, id) - 1;
             var p = t.seats[seat]; names.push(p.name); await elimShow(me, p, id);
             came = E.killSeats(g, k, [seat]).came[0]; teamUI(k);
         }
@@ -356,8 +353,7 @@
                     say('<b class="pair">' + dd + '' + dd + '</b><span>إقصاء احتياطي</span>', 'r big');
                     if (res.kills) await againShow(me, id); else await wait(1.3, id);
                     // شاشة احتياط الخصم: يختار واحد منهم
-                    if (CFG.target === 'pick') at = await pkPick(me, B.map(function (x, i) { return { n: i + 1, p: x }; }), 1, 1, 'مين يطلع من احتياط ' + esc(teamName(foe)) + '؟', 'kill t' + foe, id) - 1;
-                    else at = Math.floor(Math.random() * B.length);
+                    at = await pkPick(me, B.map(function (x, i) { return { n: i + 1, p: x }; }), 1, 1, 'مين يطلع من احتياط ' + esc(teamName(foe)) + '؟', 'kill t' + foe, id) - 1;
                     await elimShow(me, B[at], id);
                 }
                 var p = E.killBench(g, foe, at); teamUI(foe); await pkHide(id);
