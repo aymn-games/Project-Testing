@@ -45,7 +45,8 @@
         sniper: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8"/>',
         forger: '<path d="M20.5 3C14 4 9 8.4 7 14.4L5 21l1.9-1.1c1-3 2.3-4.3 4.4-5.1C16.6 12.6 19.6 8.2 20.5 3z"/><path d="M4 21h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
         jester: '<path d="M4.5 18 3 7.5l5 4 4-7.5 4 7.5 5-4L19.5 18z"/><rect x="4.5" y="18.6" width="15" height="2.4" rx="1.2"/><circle cx="3" cy="6.5" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="6.5" r="1.6"/>',
-        citizen: '<path d="M3.5 11 12 3.8l8.5 7.2V20a1 1 0 0 1-1 1H15v-5.5H9V21H4.5a1 1 0 0 1-1-1z"/>'
+        citizen: '<path d="M3.5 11 12 3.8l8.5 7.2V20a1 1 0 0 1-1 1H15v-5.5H9V21H4.5a1 1 0 0 1-1-1z"/>',
+        disguised: '<path d="M2 7.5c3.2-1.9 6.8-1.9 10 0 3.2-1.9 6.8-1.9 10 0v3.6c0 4-2.8 7.2-6.2 7.2-1.9 0-3-1-3.8-2.8-.8 1.8-1.9 2.8-3.8 2.8C4.8 18.3 2 15.1 2 11.1z"/><ellipse cx="7.4" cy="11.2" rx="2.1" ry="1.3" fill="' + D + '"/><ellipse cx="16.6" cy="11.2" rx="2.1" ry="1.3" fill="' + D + '"/>'
     };
     function icon(k, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 24) + '" height="' + (size || 24) + '" fill="currentColor" aria-hidden="true">' + (SVG[k] || SVG.citizen) + '</svg>'; }
 
@@ -81,6 +82,7 @@
         '.vrp-leg span{display:inline-flex;align-items:center;gap:6px}.vrp-leg i{width:11px;height:11px;border-radius:4px;background:var(--tc)}' +
         '.vrp-b{flex:1;min-height:0;overflow-y:auto;padding:8px 18px 14px;scrollbar-width:thin}' +
         '.vrp-core{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px;margin:0 auto}' +
+        '.vrp-core4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:900px}' +
         '.vrp-extra{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}' +
         '.vrc{--rc:#4f8ff7;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 12px;border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 10%,#161d40),#10153a);border:1.5px solid color-mix(in srgb,var(--rc) 32%,transparent);transition:border-color .2s,box-shadow .2s}' +
         '.vrc.on{border-color:var(--rc);box-shadow:0 0 0 1px var(--rc),0 0 28px color-mix(in srgb,var(--rc) 35%,transparent)}' +
@@ -105,7 +107,7 @@
         '.vr-badge{--rc:#4f8ff7;display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:var(--rc);color:#fff;font-weight:800;font-size:13px;white-space:nowrap}' +
         '.vr-badge em{font-style:normal;opacity:.85;font-weight:700}' +
         '@keyframes vrpFade{from{opacity:0}}@keyframes vrpIn{from{opacity:0;transform:translateY(18px) scale(.97)}}' +
-        '@media (max-width:820px){.vrp-core{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vrp-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.vrc{padding:12px 6px 10px}.vrc b{font-size:15px}.vrp-go{width:100%}}';
+        '@media (max-width:820px){.vrp-core{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vrp-core4{grid-template-columns:repeat(2,minmax(0,1fr))}.vrp-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.vrc{padding:12px 6px 10px}.vrc b{font-size:15px}.vrp-go{width:100%}}';
     function injectCss() { if (document.getElementById('vrpCss')) return; var st = document.createElement('style'); st.id = 'vrpCss'; st.textContent = CSS + '.vr-badge{line-height:1.6}'; document.head.appendChild(st); }
 
     /**
@@ -178,6 +180,83 @@
         return { refresh: render, close: close, settings: function () { return s; } };
     }
 
+    // ---------------------------------------------------------------- «اختر الأدوار» لنسخة ألعاب أيمن (نفس بطاقات القرية)
+    // الأعداد بإعدادات الروم: mafia (يشمل المتخفين) · disguised · doctors · detectives — نفس حدود الخادم (mafia-settings.CLASSIC_ROLES)
+    var CLASSIC = [
+        { k: 'mafia', n: 'مافيا', i: '🔪', ic: 'mafia', c: '#ef4b4b', team: 'mafia', min: 0, max: 60,
+            desc: 'كل ليلة يختارون ضحية من جوالاتهم. يعرفون بعض ولهم شات سري وكروت (تجنيد، حماية، تضليل…).' },
+        { k: 'disguised', n: 'المتخفي', i: '🎭', ic: 'disguised', c: '#d9365a', team: 'mafia', min: 0, max: 10,
+            desc: 'من فريق المافيا. أول مرة يفحصه المحقق تطلع نتيجته «بريء». يحتاج محقق باللعبة.' },
+        { k: 'doctors', n: 'الطبيب', i: '🩺', ic: 'doctor', c: '#22b36b', team: 'town', min: 0, max: 10,
+            desc: 'كل ليلة يحمي لاعب من هجوم المافيا. ما يكرر نفس الشخص ليلتين ورا بعض، ويحمي نفسه مرة وحدة بس.' },
+        { k: 'detectives', n: 'المحقق', i: '🔍', ic: 'detective', c: '#4f8ff7', team: 'town', min: 0, max: 10,
+            desc: 'كل ليلة يفحص لاعب، ومع الصبح يطلع ختم النتيجة على البث: «بريء» أو «مافيا» — بدون ما ينكشف مين. من 6 لاعبين وطالع.' }
+    ];
+    /** مشكلة بأعداد نسخة ألعاب أيمن لعدد n لاعب؟ (نفس الخادم mafia-settings.minPlayers) — c = الأعداد بالبطاقات (المافيا بدون المتخفين) */
+    function classicProblem(c, n) {
+        var maf = c.mafia + c.disguised;
+        if (n < 5) return 'تحتاج 5 لاعبين على الأقل (الحين ' + n + ')';
+        if (maf < 1) return 'لازم مافيا واحد على الأقل';
+        if (c.disguised && !c.detectives) return 'المتخفي يحتاج محقق واحد على الأقل';
+        if (maf + c.doctors + c.detectives + 1 > n) return 'الأدوار أكثر من اللاعبين — لازم يبقى مواطن واحد على الأقل';
+        if (maf * 2 + 1 > n) return 'فريق المافيا لازم يكون أقل من نص اللاعبين';
+        if (c.detectives && n < 6) return 'المحقق يحتاج 6 لاعبين وطالع';
+        return '';
+    }
+    /**
+     * نافذة «اختر الأدوار» لنسخة ألعاب أيمن: بطاقات المافيا والمتخفي والطبيب والمحقق (نفس شكل القرية).
+     * opts: { settings, count(), onDeal(settings), onClose() } — onDeal يستلم الإعدادات بالأعداد الجديدة (mafia يشمل المتخفين)
+     */
+    function openClassicPicker(opts) {
+        injectCss();
+        var st = opts.settings || {}, tip = null;
+        var c = { disguised: st.detectives ? Math.min(st.disguised || 0, st.mafia || 0) : 0, doctors: st.doctors == null ? 1 : st.doctors, detectives: st.detectives == null ? 1 : st.detectives };
+        c.mafia = Math.max(0, (st.mafia == null ? 2 : st.mafia) - c.disguised);
+        if (c.mafia + c.disguised < 1) c.mafia = 1;
+        var bg = document.createElement('div'); bg.className = 'vrp-bg'; document.body.appendChild(bg);
+        function card(R) {
+            var T = TEAMS[R.team], v = c[R.k], off = R.k === 'disguised' && !c.detectives;
+            return '<div class="vrc' + (v > 0 ? ' on' : '') + '" style="--rc:' + R.c + ';--tc:' + T.c + (off ? ';opacity:.55' : '') + '">' +
+                '<button type="button" class="q" data-q="' + R.k + '" aria-label="شرح ' + esc(R.n) + '">؟</button>' +
+                (tip === R.k ? '<div class="tip">' + esc(R.desc) + '</div>' : '') +
+                '<span class="ic">' + icon(R.ic, 26) + '</span><b>' + esc(R.n) + '</b><small>' + (off ? 'يحتاج محقق' : R.team === 'town' ? 'فريق المدينة' : T.n) + '</small>' +
+                '<div class="st"><button type="button" data-k="' + R.k + '" data-d="-1" aria-label="إنقاص"' + (v <= R.min ? ' disabled' : '') + '>−</button><output>' + v + '</output>' +
+                '<button type="button" data-k="' + R.k + '" data-d="1" aria-label="زيادة"' + (v >= R.max || off ? ' disabled' : '') + '>+</button></div></div>';
+        }
+        function render() {
+            var n = opts.count(), sum = c.mafia + c.disguised + c.doctors + c.detectives, cit = Math.max(0, n - sum), err = classicProblem(c, n);
+            var sumHtml = CLASSIC.filter(function (R) { return c[R.k] > 0; }).map(function (R) { return '<span>' + R.i + ' ' + esc(R.n) + ' ×' + c[R.k] + '</span>'; }).join('') +
+                '<span>' + ROLES.citizen.i + ' مواطن ×' + cit + '</span>';
+            bg.innerHTML = '<div class="vrp" role="dialog" aria-modal="true" aria-labelledby="vrpT">' +
+                '<div class="vrp-h"><button type="button" class="vrp-x" data-close aria-label="إغلاق">✕</button>' +
+                '<div class="k">🌙 ' + n + ' لاعبًا في المدينة</div><h2 id="vrpT">اختر الأدوار</h2><p>كل من لا يأخذ دورًا يصير <b>مواطنًا</b>.</p>' +
+                '<div class="vrp-leg">' + ['town', 'mafia'].map(function (t) { return '<span style="--tc:' + TEAMS[t].c + '"><i></i>' + (t === 'town' ? 'فريق المدينة' : TEAMS[t].n) + '</span>'; }).join('') + '</div></div>' +
+                '<div class="vrp-b"><div class="vrp-core vrp-core4">' + CLASSIC.map(card).join('') + '</div></div>' +
+                '<div class="vrp-f"><div class="vrp-sum">' + sumHtml + '</div>' +
+                '<button type="button" class="vrp-go" data-go' + (err ? ' disabled' : '') + '>🌙 وزّع الأدوار</button>' +
+                (err ? '<div class="vrp-err">' + esc(err) + '</div>' : '') + '</div></div>';
+        }
+        bg.addEventListener('click', function (e) {
+            var t = e.target, b;
+            if (t === bg || t.closest('[data-close]')) return close();
+            if ((b = t.closest('[data-q]'))) { var q = b.getAttribute('data-q'); tip = tip === q ? null : q; return render(); }
+            tip = null;
+            if ((b = t.closest('[data-k]'))) {
+                var k = b.getAttribute('data-k'), R = CLASSIC.filter(function (x) { return x.k === k; })[0];
+                c[k] = Math.max(R.min, Math.min(R.max, c[k] + Number(b.getAttribute('data-d'))));
+                if (!c.detectives) c.disguised = 0;   // بدون محقق المتخفي ما له معنى
+            } else if (t.closest('[data-go]')) {
+                if (classicProblem(c, opts.count())) return;
+                close();
+                return opts.onDeal(Object.assign({}, st, { mafia: c.mafia + c.disguised, disguised: c.disguised, doctors: c.doctors, detectives: c.detectives }));
+            }
+            render();
+        });
+        function close() { bg.remove(); if (opts.onClose) opts.onClose(); }
+        render();
+        return { refresh: render, close: close };
+    }
+
     /**
      * مشاهد أول الصبح للمشهد ثلاثي الأبعاد (mafia-scene.js): أول shotMs من الصبح = لقطات «dawn» من G.morning.shots
      * (كل حدث بمشهد لحاله: تحقيق لكل محقق، وهجوم لكل هدف بالسوق وبعده إنقاذ لو الطبيب أنقذه، وعيادة لكل طبيب حمى أحد ما انهاجم)،
@@ -237,5 +316,5 @@
         return null;
     }
 
-    window.MafiaVillage = { dawnShot: dawnShot, sceneFrame: sceneFrame, shotNow: shotNow, shotCaption: shotCaption, icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, esc: esc };
+    window.MafiaVillage = { dawnShot: dawnShot, sceneFrame: sceneFrame, shotNow: shotNow, shotCaption: shotCaption, icon: icon, ROLES: ROLES, TEAMS: TEAMS, CORE: CORE, EXTRA: EXTRA, counts: counts, problem: problem, roleBadge: roleBadge, injectCss: injectCss, openPicker: openPicker, openClassicPicker: openClassicPicker, classicProblem: classicProblem, esc: esc };
 })();

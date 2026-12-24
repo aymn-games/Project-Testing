@@ -64,6 +64,9 @@ var routes = [
   { method: 'POST', path: '/api/store/paylink/webhook', requireAuth: false, handler: function (req, res, body) {
     return storeService.handlePaylinkWebhook(body).then(function (r) { sendJson(res, 200, r); }, function () { sendJson(res, 200, { success: true }); });
   } },
+  { method: 'POST', path: '/api/store/zero/webhook', requireAuth: false, handler: function (req, res, body) {
+    return storeService.handleZeroWebhook(body).then(function (r) { sendJson(res, 200, r); }, function () { sendJson(res, 200, { success: true }); });
+  } },
   { method: 'GET', path: '/api/store/orders', requireAuth: true, handler: function (req, res, body, user) {
     send(res, storeService.listMyOrders(user));
   } },

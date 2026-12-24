@@ -223,10 +223,24 @@ function pay() {
         if (!mobile) { state.mobileErr = true; state.payError = S.errorText('invalid_mobile'); render(); return; }
         writeText(MOBILE_KEY, mobile);
     }
+    // زيرو ما ترجّع العميل بعد الدفع: صفحتها تفتح بتبويب ثاني والمتجر ينتظر التأكيد هنا.
+    // التبويب ينفتح مع الضغطة نفسها عشان المتصفح ما يحظره.
+    var payTab = state.data.gateway === 'zero' ? window.open('', '_blank') : null;
     state.paying = true;
     state.payError = '';
     render();
     S.api('/api/store/checkout', { method: 'POST', body: { items: items, coupon: state.couponCode || '', method: PAY_METHODS[state.pay][0], mobile: mobile } }).then(function (r) {
+        if (r && r.success && r.redirectUrl && state.data.gateway === 'zero') {
+            if (payTab) { payTab.opener = null; payTab.location.href = r.redirectUrl; }
+            state.paying = false;
+            state.verify = { orderId: r.orderId, status: 'pending', tries: 0, payUrl: r.redirectUrl };
+            history.replaceState(null, '', location.pathname + '?order=' + r.orderId);
+            render();
+            window.scrollTo(0, 0);
+            waitForPayment(state.verify);
+            return;
+        }
+        if (payTab) payTab.close();
         if (r && r.success && r.redirectUrl) {
             // البوابة: التحويل لصفحة الدفع. السلة تبقى لين يتأكد الدفع (لو لغى يرجع يلقاها).
             location.href = r.redirectUrl;
@@ -251,11 +265,19 @@ function pay() {
     });
 }
 
+/** زيرو: يسأل السيرفر كل 5 ثواني (10 دقايق) والصفحة ظاهرة. لو تسكّرت، الإشعار يسلّم الطلب. */
+function waitForPayment(v) {
+    setTimeout(function () {
+        if (state.verify !== v) return;
+        if (document.hidden) { waitForPayment(v); return; }
+        verifyReturn();
+    }, 5000);
+}
+
 /** بعد الرجوع من بوابة الدفع (store.html?order=ID): السيرفر يتحقق من البوابة ويكمل الطلب. */
 function verifyReturn() {
     var v = state.verify;
-    v.status = 'checking';
-    render();
+    if (!v.payUrl) { v.status = 'checking'; render(); }
     S.api('/api/store/order?id=' + encodeURIComponent(v.orderId)).then(function (r) {
         var o = r && r.success ? r.order : null;
         if (o && o.status === 'completed') {
@@ -276,6 +298,7 @@ function verifyReturn() {
         // ما زال معلّق: نعيد المحاولة كم مرة (إشعار البوابة أحياناً يتأخر ثواني)
         v.tries = (v.tries || 0) + 1;
         v.status = 'pending';
+        if (v.payUrl && v.tries < 120) { waitForPayment(v); return; }
         render();
         if (v.tries < 6) setTimeout(function () { if (state.verify === v) verifyReturn(); }, 3000);
     });
@@ -284,7 +307,12 @@ function verifyReturn() {
 function viewVerify() {
     var v = state.verify;
     var title, text, ico, actions;
-    if (v.status === 'checking' || (v.status === 'pending' && v.tries < 6)) {
+    if (v.payUrl && v.status === 'pending' && v.tries < 120) {
+        title = 'كمّل الدفع بالتبويب الثاني';
+        text = 'أول ما يتأكد الدفع تنضاف منتجاتك لحسابك تلقائياً وتتحدث هذه الصفحة.';
+        actions = [h('a', { 'class': 'btn btn-primary btn-primary--lg', href: v.payUrl, target: '_blank', rel: 'noopener noreferrer' }, 'افتح صفحة الدفع'),
+            h('button', { type: 'button', 'class': 'btn btn-secondary', onclick: function () { state.verify = null; history.replaceState(null, '', location.pathname); go('#cart'); } }, 'الرجوع للسلة')];
+    } else if (v.status === 'checking' || (v.status === 'pending' && v.tries < 6)) {
         title = 'جاري التأكد من الدفع…';
         text = 'لحظات ونتأكد من عملية الدفع ونضيف منتجاتك لبروفايلك.';
     } else if (v.status === 'pending') {
