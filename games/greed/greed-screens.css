@@ -1,0 +1,60 @@
+/* الطمع — شاشات المنصة الموحّدة بتنسيق «أنا الذيب باكلكم»: تكملة الإعدادات واللوبي والإعدادات داخل اللعبة.
+   (منسوخ من games/sheep-duel/sd-screens.css، وشاشة الفوز بـgame.html نفس شاشة الذيب.)
+   التنسيق المعتمد (docs/SETTINGS_LOBBY_STYLE.md): الأساس من css/agp-settings-screen.css، وهنا القيم اللي كاتبها
+   المرجع (games/elimination-roulette) مباشرة بالصفحة. ألوان المنصة الثابتة، مو ألوان اللعبة. */
+@keyframes fade{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes popIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+@keyframes popOut{to{opacity:0;transform:scale(.9)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes agpPop{0%{opacity:0;transform:scale(.85) translateY(10px)}100%{opacity:1;transform:none}}
+.agps{font:400 16px/normal 'IBM Plex Sans Arabic',sans-serif}
+.agps button{font-family:inherit}
+.agps-exit{text-decoration:none}
+/* الخلفية: توهّج ونجوم ومربعات */
+.sfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}.sfx i{position:absolute}.sfx .g{border-radius:50%;filter:blur(40px)}
+/* الخيار المفعّل */
+.agps-seg-btn{background:transparent;color:#a8a3b5}.agps-seg-btn.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
+.agps-switch{justify-content:flex-end;background:rgba(255,255,255,.12)}.agps-switch.on{justify-content:flex-start;background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.agps-live{background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.28);color:#f87171}.agps-live.on{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.3);color:#34d399}.agps-live-dot{background:currentColor}
+.agps [hidden]{display:none!important}
+/* رسالة سريعة + نافذة الخروج */
+.stoast{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:90;padding:10px 22px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.4);color:#fca5a5;font:600 14px 'IBM Plex Sans Arabic';box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}.stoast.in{opacity:1;visibility:visible}
+.sexit{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;direction:rtl;animation:fade .25s ease}
+.sexit.out{animation:fadeOut .26s ease forwards}.sexit.out>div{animation:popOut .26s ease forwards}
+.sexit>div{width:min(420px,calc(100vw - 16px));box-sizing:border-box;padding:clamp(18px,5vw,28px);border-radius:24px;background:rgba(12,11,18,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 90px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;color:#f4f2f8;animation:popIn .45s cubic-bezier(.2,1.25,.35,1)}
+.sexit .ic{width:60px;height:60px;border-radius:999px;display:grid;place-items:center;background:rgba(248,113,113,.1);color:#fca5a5}
+.sexit b{font:700 22px 'IBM Plex Sans Arabic'}.sexit p{margin:0;font:500 15px/1.6 'IBM Plex Sans Arabic';color:#a8a3b5}
+.sexit .bs{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px}
+.sexit button{height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;font:700 15px 'IBM Plex Sans Arabic';cursor:pointer}.sexit button:hover{background:rgba(255,255,255,.09)}
+.sexit button.y{border:0;background:linear-gradient(90deg,#dc2626,#ef4444);color:#fff;box-shadow:0 8px 22px rgba(239,68,68,.3)}.sexit button.y:hover{filter:brightness(1.1)}
+.sexit button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+
+.lob .agps-start:disabled{opacity:.45;cursor:default}.set-note{margin:14px 0 0;text-align:center;font-size:14px;color:var(--agps-muted)}
+
+/* ───────── اللوبي ───────── */
+.lob{--t:#a78bfa}
+.lob .agps-page{max-width:1560px}.lob .agps-body{display:flex;flex-direction:column;padding-top:clamp(14px,2.2vh,24px)}.lob .agps-grid{flex:1;align-items:stretch}
+.lob .agps-page{min-height:calc(100dvh/var(--agp-wide-zoom,1) - var(--agps-head-h))}.lob~.sexit{zoom:var(--agp-wide-zoom,1)}   /* الشاشات الأعرض من 1920 */
+.lob .agps-actions{margin-top:0;margin-inline:calc(50% - 50vw/var(--agp-wide-zoom,1));padding-top:clamp(10px,1.6vh,16px)}
+.lob-card{grid-column:1/-1;border-radius:26px;background:rgba(18,16,26,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid #a78bfa80;box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 50px #a78bfa2e;overflow:hidden}
+.lob-card::before{display:none}
+.lob-glow{position:absolute;top:-100px;left:50%;width:460px;height:200px;margin-left:-230px;border-radius:50%;background:#a78bfa2e;filter:blur(44px);pointer-events:none;z-index:-1}
+.lob-card .agps-card-title{margin:0;min-width:0;font-size:clamp(20px,1.8vw,26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lob-n{margin-inline-start:auto;flex-shrink:0;display:inline-flex;align-items:baseline;gap:4px;padding:6px 14px;border-radius:14px;background:var(--agps-well-deep);border:1px solid var(--agps-well-line);box-shadow:var(--agps-sh-press);font-size:13px;font-weight:500;color:var(--agps-muted)}
+.lob-n b{font-size:20px;font-weight:700;color:var(--agps-num);font-variant-numeric:tabular-nums}
+.lob-dot{background:var(--t);box-shadow:0 0 8px var(--t)}
+.lob-kw{box-sizing:border-box;min-width:min(100%,260px);max-width:100%;padding:8px 28px;border-radius:16px;text-align:center;background:var(--agps-well-deep);border:1.5px dashed var(--t);box-shadow:var(--agps-sh-press);font-size:clamp(24px,2.4vw,32px);font-weight:700;line-height:1.3;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lob-area{flex:1;border-top:1px solid var(--agps-line-soft);padding:clamp(30px,4vh,42px) 0 clamp(18px,2.4vh,26px)}
+.lob-empty{min-height:160px;display:grid;place-items:center;box-sizing:border-box;border-radius:20px;background:var(--agps-well-deep);border:1.5px dashed var(--agps-well-line);box-shadow:var(--agps-sh-press);color:var(--agps-muted);font-size:15px;font-weight:500;text-align:center;padding:20px}
+.lob-grid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,359px));grid-auto-rows:auto;align-items:center;justify-content:space-evenly;gap:clamp(30px,4vh,44px) clamp(24px,2.6vw,40px)}
+.lob-cell{min-width:0;height:100%;display:flex;align-items:center;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both}
+/* لاعب بدون إطار: كبسولة + لسان الإقصاء */
+.lob-p{direction:ltr;width:100%;min-width:0;display:flex;align-items:center;margin-top:calc(var(--ra,35px) - 35px);margin-bottom:calc(var(--rowh,70px) - var(--ra,35px) - 35px)}
+.lob-pill{flex:1;min-width:0;height:70px;box-sizing:border-box;display:flex;align-items:center;gap:13px;padding:0 18px 0 8px;border-radius:999px;background:linear-gradient(90deg,rgba(124,58,237,.34),rgba(168,85,247,.2));border:1px solid rgba(196,181,253,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 22px rgba(0,0,0,.3)}
+.lob-av{position:relative;width:55px;height:55px;flex-shrink:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#3b1d78;border:2px solid rgba(255,255,255,.85);box-sizing:border-box;font-size:20px;font-weight:700;color:#fff}.lob-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lob-name{direction:rtl;flex:1;min-width:0;text-align:center;font-size:21px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lob-kick{width:26px;height:46px;flex-shrink:0;box-sizing:border-box;border-radius:4px 14px 14px 4px;border:1px solid rgba(248,113,113,.32);border-left:none;background:linear-gradient(90deg,rgba(10,9,15,.92),rgba(40,16,24,.9));box-shadow:inset -1px 0 0 rgba(255,255,255,.08),4px 6px 14px rgba(0,0,0,.5);padding:0 2px 0 0;color:#fca5a5;cursor:pointer;display:grid;place-items:center;transition:background .2s,box-shadow .2s,color .2s,transform .2s,border-color .2s}
+@media (hover:hover){.lob-kick:hover{background:linear-gradient(90deg,#991b1b,#ef4444);color:#fff;border-color:rgba(248,113,113,.7);transform:translateX(3px);box-shadow:inset -1px 0 0 rgba(255,255,255,.08),4px 6px 14px rgba(0,0,0,.5),6px 0 18px rgba(239,68,68,.45)}}
+/* لاعب بإطار: لوح الاسم على خط الصف، والزخارف تطلع برا بحرية */
+.lob-f{width:100%;min-width:0;display:flex;justify-content:center;align-items:flex-start;direction:ltr}.lob-f>div{position:relative;line-height:0;padding-right:26px;visibility:hidden}.lob-f .lob-kick{position:absolute;z-index:10}

@@ -26,6 +26,11 @@
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
 <script src="greed-platform.js"></script>
+<script src="greed-settings.js"></script>
+<script src="greed-screens.js"></script>
+<!-- الإعدادات داخل اللعبة بتنسيق «أنا الذيب باكلكم» (css/agp-settings-screen.css) -->
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="greed-screens.css">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--panel:rgba(20,16,36,.84);--line:rgba(255,255,255,.08);--cyan:#a78bfa;--gold:#c4b5fd;--acc:linear-gradient(90deg,#6d45e8,#9466f5);--text:#f4f2f8;--muted:#a8a3b5;--red:#f87171}
@@ -149,7 +154,7 @@ button{font-family:inherit;cursor:pointer}
 .mb .blue{border:none;background:var(--acc);color:#fff;box-shadow:0 8px 26px rgba(139,92,246,.4)}
 .mlist{display:flex;flex-direction:column;gap:8px;font-size:13px}
 .mlist .row{width:100%;height:3.8em}
-#win{position:fixed;inset:0;z-index:85;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding:16px;overflow-y:auto;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'Zain','IBM Plex Sans Arabic',sans-serif;font-size:18px;animation:fade .3s ease}
+#win{position:fixed;inset:0;z-index:85;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding:16px;overflow-y:auto;background:rgba(8,4,16,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'IBM Plex Sans Arabic',sans-serif;font-size:18px;animation:fade .3s ease}
 #win .wrap{margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center;position:relative;z-index:2}
 #win h2{margin:0 0 6px;font-size:1.6em;font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);text-wrap:balance}
 #wVid{position:relative;overflow:hidden;width:160px;height:160px;margin-bottom:18px;border-radius:24px;display:none;place-items:center;border:1px dashed rgba(167,139,250,.4);background:rgba(255,255,255,.03);animation:agpPop .45s cubic-bezier(.2,1,.3,1) both}
@@ -169,7 +174,7 @@ button{font-family:inherit;cursor:pointer}
 .wstd .wp>span{display:block;font-weight:800;letter-spacing:1px;color:#a78bfa;text-shadow:0 2px 6px rgba(0,0,0,.4);line-height:1.1}
 .wstd .wp small{display:block;font-weight:500;letter-spacing:0;margin-top:4px;color:rgba(167,139,250,.8);text-wrap:balance}
 .wbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto}
-.wbtns button{flex:1;min-width:150px;height:46px;padding:0 20px;border-radius:999px;font-family:inherit;font-weight:700;font-size:15px;transition:filter .2s,transform .15s;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f4f2f8}
+.wbtns button{flex:1;min-width:150px;height:46px;padding:0 20px;border-radius:999px;white-space:nowrap;cursor:pointer;font-family:inherit;font-weight:700;font-size:15px;transition:filter .2s,transform .15s;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f4f2f8}
 .wbtns button:hover{filter:brightness(1.2)}.wbtns button:active{transform:scale(.97)}
 .wbtns .p{border:none;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.4)}
 .wbtns .s{border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.16);color:#ddd6fe}
@@ -177,36 +182,18 @@ button{font-family:inherit;cursor:pointer}
 @keyframes agpCrown{0%{opacity:0;transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg)}60%{opacity:1}100%{opacity:1;transform:translateX(calc(-50% - 12px)) translateY(0) rotate(0)}}
 @keyframes agpShine{0%{transform:translateX(-140%) rotate(20deg)}100%{transform:translateX(240%) rotate(20deg)}}
 .toast{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:90;padding:10px 22px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.45);color:#fca5a5;font:600 14px 'IBM Plex Sans Arabic';display:none}
-.drawer{position:fixed;inset:80px 0 0 0;z-index:60;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);display:none;animation:fade .25s ease}
-.drawer aside{position:absolute;top:clamp(6px,1vw,12px);left:clamp(8px,1vw,16px);width:min(400px,calc(100vw - 16px));height:min(1100px,calc(100dvh - 92px));background:rgba(12,11,18,.94);border:1px solid rgba(255,255,255,.08);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 80px rgba(124,58,237,.12);display:flex;flex-direction:column;overflow:hidden;animation:slideIn .45s cubic-bezier(.2,1,.3,1)}
-.dh{display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,3.5vw,22px) clamp(16px,4vw,26px);border-bottom:1px solid rgba(255,255,255,.06)}
-.dh span{font:700 clamp(18px,1.2vw,24px) 'IBM Plex Sans Arabic'}
-.xb{width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e7e3ef;display:grid;place-items:center;transition:background .2s}.xb:hover{background:rgba(255,255,255,.09)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
-.tabs button{height:44px;border:none;border-radius:999px;font:700 16px 'IBM Plex Sans Arabic';background:transparent;color:#a8a3b5;transition:all .25s}
-.tabs button.on{background:var(--acc);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
-.db{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:clamp(14px,3.5vw,20px) clamp(14px,3.5vw,22px);display:flex;flex-direction:column;gap:8px}
-.db::-webkit-scrollbar{display:none}
-.sc2{flex-shrink:0;display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:18px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)}
-.sc2 .t{display:flex;flex-direction:column;gap:3px;text-align:right}.sc2 .t b{font:700 16px 'IBM Plex Sans Arabic';color:#f4f2f8}.sc2 .t small{font:500 13px/1.5 'IBM Plex Sans Arabic';color:#8a8596}
-.seg{display:grid;gap:6px;padding:5px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
-.seg button{height:40px;border:none;border-radius:999px;font:700 15px 'IBM Plex Sans Arabic';background:transparent;color:#a8a3b5;transition:all .25s}
-.seg button.on{background:var(--acc);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4)}
-.vol{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);flex-shrink:0}
-.vol button{width:36px;height:36px;border-radius:999px;border:none;background:transparent;color:#ddd6fe;font:500 22px/1 'IBM Plex Sans Arabic'}
-.vol button:hover{background:rgba(139,92,246,.2)}
-.vol span{min-width:56px;text-align:center;font:700 16px 'IBM Plex Sans Arabic';color:#ddd6fe;font-variant-numeric:tabular-nums}
-.ghost{height:44px;border-radius:999px;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.08);color:#fca5a5;font:700 14px 'IBM Plex Sans Arabic'}
-.df{flex-shrink:0;padding:clamp(12px,3vw,16px) clamp(14px,3.5vw,22px) clamp(14px,3.5vw,22px);border-top:1px solid rgba(255,255,255,.06)}
-.big{width:100%;height:52px;border:none;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--acc);color:#fff;font:700 16px 'IBM Plex Sans Arabic';box-shadow:0 8px 26px rgba(139,92,246,.4),inset 0 1px 0 rgba(255,255,255,.2)}
-.big:hover{filter:brightness(1.1)}
-.prow{flex-shrink:0;display:flex;align-items:center;gap:12px;height:52px;padding:0 8px 0 14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)}
-.prow.pd{opacity:.55;background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.25)}.prow.pd .pn{text-decoration:line-through}
-.prow .no{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(139,92,246,.14);color:#c4b5fd;font:700 13px 'IBM Plex Sans Arabic'}
-.prow .pn{flex:1;min-width:0;font:600 16px 'IBM Plex Sans Arabic';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prow .pp{font:700 14px 'IBM Plex Sans Arabic';color:#c4b5fd;font-variant-numeric:tabular-nums}
-.kick{width:34px;height:34px;border-radius:999px;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.08);color:#fca5a5;display:grid;place-items:center}
-.undo{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:rgba(139,92,246,.15);color:#ddd6fe;font:700 13px 'IBM Plex Sans Arabic'}
+/* الإعدادات داخل اللعبة: نفس نافذة «أنا الذيب باكلكم» (شاشة كاملة بكروت شاشة الإعدادات)، واللعبة توقف وهي مفتوحة */
+#setScr{z-index:70;font-size:16px;line-height:normal;color:var(--agps-text)}#setScr[hidden]{display:none}
+#setScr .set-note{margin:14px 0 0}
+.set-tabs{display:flex;justify-content:center;margin:16px auto 0}.set-tabs .agps-seg-btn{min-width:150px}
+#setScr .agps-body[hidden]{display:none}
+.pl-row .agps-label{gap:12px}
+.pl-no{flex-shrink:0;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--agps-well-deep);border:1px solid var(--agps-well-line);font-weight:700;font-size:14px;color:var(--agps-num)}
+.pl-row.pd{opacity:.55}.pl-row.pd .agps-name{text-decoration:line-through}
+.pl-ctl{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.pl-pts{min-width:64px;padding:6px 12px;border-radius:12px;text-align:center;background:var(--agps-well-deep);border:1px solid var(--agps-well-line);font-weight:700;color:var(--agps-num);font-variant-numeric:tabular-nums}
+.set-btn{height:42px;padding:0 18px;border-radius:999px;font:700 14px 'IBM Plex Sans Arabic';cursor:pointer;white-space:nowrap;border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.08);color:#fca5a5;transition:background .2s}
+.set-btn:hover{background:rgba(248,113,113,.18)}.set-btn.u{border-color:rgba(167,139,250,.45);background:rgba(139,92,246,.14);color:#ddd6fe}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes slideIn{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
 #heads{position:fixed;inset:0;z-index:9;pointer-events:none}
@@ -244,25 +231,21 @@ button{font-family:inherit;cursor:pointer}
 
 <div class="card" id="order"><div class="oh"><span class="who">يلعبون أولًا</span><span class="nms" id="orderNames"></span></div><span class="cnt" id="orderCnt"></span><button class="cta" id="playBtn"><span class="pi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span>ابدأ اللعب</span></button></div>
 
-<div class="drawer" id="setD"><aside>
-  <div class="dh"><span>إعدادات المباراة</span><button class="xb" data-dclose aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></div>
-  <div style="padding:clamp(12px,3vw,18px) clamp(14px,3.5vw,22px) 0"><div class="tabs" id="setTabs"><button data-tab="0" class="on">الإعدادات</button><button data-tab="1">اللاعبين</button></div></div>
-  <div class="db" id="tab0">
-    <div class="sc2"><div class="t"><b>نقاط الفوز</b><small>أول لاعب يصل هذا الرصيد يفوز</small></div><div class="seg" id="cTarget" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div></div>
-    <div class="sc2"><div class="t"><b>مهلة صاحب الدور</b><small>تتجدد مع كل لفة. من لا يكتب «لف» أو «توقف» في المهلة يرجع لمكانه وتضيع نقاط دوره</small></div><div class="seg" id="cTime" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div></div>
-    <div class="sc2"><div class="t"><b>عدد اللاعبين في الدور</b><small>يتغيّر فورًا وسط المباراة: الزيادة تدخل اللي بعدهم مباشرة، والتقليل ينهي دور الزايدين وتُحفظ نقاط من لفّ</small></div><div class="seg" id="cPer" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
-    <div class="sc2"><div class="t"><b>جودة الرسومات</b><small id="gfxNote"></small></div><div class="seg" id="cGfx" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div></div>
-    <div class="sc2"><div class="opt" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div class="t"><b>مستوى الصوت</b><small>0 يعني بدون صوت</small></div>
-      <div class="vol"><button id="volDn" aria-label="خفض الصوت">−</button><span id="volV"></span><button id="volUp" aria-label="رفع الصوت">+</button></div></div></div>
-    <div class="sc2"><div class="t"><b>تخطّي الأدوار الحالية</b><small>ينهي دور اللاعبين على المسرح الآن ويدخل اللي بعدهم (تُحفظ نقاط من لفّ)</small></div><button class="ghost" id="skipBtn">تخطّي الأدوار</button></div>
-  </div>
-  <div class="db" id="tab1" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px 6px"><span style="font:700 15px 'IBM Plex Sans Arabic';color:#cfcad9">قائمة اللاعبين</span><span style="font:700 14px 'IBM Plex Sans Arabic';color:#a78bfa" id="pCount"></span></div><div id="pRows" style="display:flex;flex-direction:column;gap:8px"></div></div>
-</aside></div>
+<div id="setScr" dir="rtl" class="agps" data-agps-theme="dark" hidden role="dialog" aria-modal="true" aria-labelledby="setT">
+  <header class="agps-head"><div class="agps-head-start"><h1 class="agps-title" id="setT">إعدادات المباراة</h1></div><div class="agps-logo"><img src="../../logo.png" alt=""></div><div class="agps-head-end"><button type="button" class="agps-hbtn" id="setX" aria-label="رجوع للعبة" title="رجوع للعبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header>
+  <main class="agps-main"><div class="agps-page">
+    <p class="set-note">اللعبة متوقفة وأنت هنا. التعديل يتطبّق على طول.</p>
+    <div class="agps-seg set-tabs" role="tablist" id="setTabs"><button type="button" role="tab" class="agps-seg-btn on" data-tab="0">الإعدادات</button><button type="button" role="tab" class="agps-seg-btn" data-tab="1">اللاعبين</button></div>
+    <div class="agps-body" id="tab0"><div class="agps-grid" id="setGrid"></div></div>
+    <div class="agps-body" id="tab1" hidden><div class="agps-grid"><section class="agps-card" style="grid-column:1 / -1"><div class="agps-card-head"><span class="agps-card-ico" data-t="الفريق" aria-hidden="true"></span><span class="agps-card-title">اللاعبين</span><span class="lob-n"><b id="pCount">0</b><span>لاعب</span></span></div><div id="pRows"></div></section></div></div>
+    <div class="agps-actions"><button type="button" class="agps-start" id="setGo">رجوع للعبة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
+  </div></main>
+</div>
 <div class="modal" id="pauseM" style="top:80px;z-index:55"><div class="box"><h3>لوحة النقاط</h3><div class="mlist" id="pList"></div><div class="mb" style="grid-template-columns:1fr"><button class="blue" id="resumeBtn">متابعة اللعب</button></div></div></div>
 <div class="modal" id="exitM"><div class="box"><h3>الخروج من المباراة؟</h3><p>بترجع لمكتبة الألعاب وتنتهي المباراة الحالية</p><div class="mb"><button data-close>إلغاء</button><button class="red" id="exitYes">خروج</button></div></div></div>
 <div id="win"><div class="wrap">
   <div id="wVid"><span style="font:500 13px 'IBM Plex Sans Arabic';color:#8a8596">فيديو الفوز</span></div>
-  <h2>🏆 الفائز في لعبة "الطمع"</h2>
+  <h2>🏆 الفائز في لعبة «الطمع»</h2>
   <div id="wCards"></div>
   <div class="wbtns"><button id="leaveBtn">الخروج</button><button class="p" id="newBtn">مباراة جديدة</button><button class="s" id="againBtn">إعادة بنفس اللاعبين</button></div>
 </div></div>
@@ -278,15 +261,11 @@ button{font-family:inherit;cursor:pointer}
 //   مع كل رقم غير 1 تحتفل الشخصية وتتجدد المهلة، ومع 1 أو انتهاء المهلة تزعل وترجع لمكانها.
 //  أول من يصل الهدف يفوز. النقاط تُرسل لنظام نقاط المنصة عند الفوز.
 // ============================================================
-const SETUP=GR.readJSON(GR.keys.setup,null), ROSTER=GR.readJSON(GR.keys.roster,null);
-if(!SETUP) location.replace('index.html'); else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
+const GS=window.GreedSettings, SV=GS.load(), ROSTER=GR.readJSON(GR.keys.roster,null);
+if(!GS.has()) location.replace('index.html'); else if(!Array.isArray(ROSTER)||ROSTER.length<2) location.replace('lobby.html');
 const reg=GR.createRegistry(GR.readJSON(GR.keys.players,{}));
-const TARGETS=[30,50,100,150], TIMES=[10,15,20,30], GFX_N=['تلقائية','ضعيفة','متوازنة','قوية'];
-const num=s=>parseInt(String(s||'').replace(/\D+/g,' ').trim(),10)||0;
-const cfg={ target:TARGETS.includes(num(SETUP&&SETUP.winPoints))?num(SETUP.winPoints):50, time:TIMES.includes(num(SETUP&&SETUP.turnSec))?num(SETUP.turnSec):15,
-  per:/^3/.test(String(SETUP&&SETUP.perTurn||''))?3:/^لاعبان/.test(String(SETUP&&SETUP.perTurn||''))?2:1,
-  keyword:String(SETUP&&SETUP.keyword||'').trim(), vol:SETUP&&SETUP.volume!==''&&SETUP.volume!=null&&!isNaN(+SETUP.volume)?Math.max(0,Math.min(100,+SETUP.volume)):40, max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)), followers:SETUP&&SETUP.who==='المتابعون فقط',
-  gfx:Math.max(0,GFX_N.indexOf(String(SETUP&&SETUP.gfx||'').split(' ')[0])) };
+const TARGETS=[30,50,100,150], TIMES=[10,15,20,30], GFX_N=GS.GFX;
+const cfg={ target:SV.winPoints, time:SV.turnSec, per:SV.perTurn, keyword:SV.keyword, vol:SV.volume, max:SV.maxPlayers, followers:SV.who==='followers', gfx:SV.gfx };
 // ---------------------------------------------------------------- جودة الرسومات
 // 0 تلقائية (تخمّن من الجهاز، وتنزل درجة لحالها لو صار تقطيع)، 1 ضعيفة، 2 متوازنة، 3 قوية.
 // الضعيفة للأجهزة الضعيفة: دقة أقل، بدون ظلال، شخصيات أخف، شخصيات أقل بالخلف، و30 إطار بالثانية.
@@ -389,7 +368,7 @@ function layoutWaiting(instant){ const act=new Set(activeNames()), wait=S.order.
 
 // المنصات + الماكينات
 const PODX={1:[0],2:[-3.6,3.6],3:[-6,0,6]};
-const pods=[], PER_OPTS=['لاعب واحد','لاعبان معًا · أسرع','3 لاعبين معًا · الأسرع'];
+const pods=[];
 function buildPod(){ const g=new T.Group(); scene.add(g);
   mesh(new T.CylinderGeometry(2.1,2.25,.22,48),M('#2a2252',{roughness:.45,metalness:.25}),0,.11,0,g);
   const r1=new T.Mesh(new T.TorusGeometry(2.05,.1,10,64),new T.MeshBasicMaterial({color:'#a855f7'})); r1.rotation.x=Math.PI/2; r1.position.y=.24; g.add(r1);
@@ -492,7 +471,7 @@ function endTurn(i,bank){ const s=S.slots[i]; if(!s||!s.p) return; if(bank) s.p.
 // تغيير «عدد اللاعبين في الدور» وقت المباراة: الزيادة تدخل اللي بعدهم فورًا، والتقليل ينهي دور الزايدين (تُحفظ نقاط من لفّ)
 // ومن هو وسط لفّة يكمّلها أول وبعدها تختفي منصته
 function applyPer(n){ n=Math.max(1,Math.min(3,+n||1)); if(n===cfg.per) return; cfg.per=n;
-  try{ GR.writeJSON(GR.keys.setup,{...GR.readJSON(GR.keys.setup,{}),perTurn:PER_OPTS[n-1]}); }catch(e){}
+  GS.put('perTurn',n);
   if(S.phase!=='play'){ renderUI(); return; }
   const want=slotCount();
   S.slots.forEach((s,i)=>{ if(i>=want&&s&&s.p&&!s.busy&&!(s.rolling>0)){ s.busy=true; endTurn(i,s.rolled&&s.turnPts>0); } });
@@ -601,24 +580,39 @@ $('againBtn').onclick=()=>{ $('win').style.display='none'; S.players.forEach(p=>
 $('fsBtn').onclick=()=>{ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{}); };
 document.addEventListener('fullscreenchange',()=>{ $('fsLbl').textContent=document.fullscreenElement?'الخروج من ملء الشاشة':'ملء الشاشة'; });
 
-// ---------- إعدادات المباراة (نفس درج روليت الإقصاء: تبويب الإعدادات + تبويب اللاعبين) ----------
+// ---------- إعدادات المباراة: نفس نافذة «أنا الذيب باكلكم» (كروت شاشة الإعدادات بـgreed-screens.js) + تبويب اللاعبين ----------
 let setTab=0;
-function seg(el,vals,get,set,fmt){ el.innerHTML=vals.map(v=>`<button data-v="${v}" class="${get()===v?'on':''}">${fmt(v)}</button>`).join(''); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(+b.dataset.v); seg(el,vals,get,set,fmt); renderUI(); }); }
-function setVol(v){ cfg.vol=Math.max(0,Math.min(100,v)); $('volV').textContent=cfg.vol+'%'; try{ GR.writeJSON(GR.keys.setup,{...GR.readJSON(GR.keys.setup,{}),volume:cfg.vol}); }catch(e){} SND.good(); }
-function setGfx(v){ cfg.gfx=v; try{ GR.writeJSON(GR.keys.setup,{...GR.readJSON(GR.keys.setup,{}),gfx:GFX_N[v]}); }catch(e){} applyGfx(v||guessGfx()); }
-function renderDrawer(){ $('volV').textContent=cfg.vol+'%'; $('setTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===setTab));
-  $('tab0').style.display=setTab===0?'flex':'none'; $('tab1').style.display=setTab===1?'flex':'none';
-  seg($('cTarget'),TARGETS,()=>cfg.target,v=>{ cfg.target=v; },v=>v); seg($('cTime'),TIMES,()=>cfg.time,v=>{ cfg.time=v; },v=>v+' ث');
-  seg($('cPer'),[1,2,3],()=>cfg.per,v=>applyPer(v),v=>v===1?'لاعب':v===2?'لاعبان':'3 لاعبين');
-  seg($('cGfx'),[0,1,2,3],()=>cfg.gfx,v=>setGfx(v),v=>GFX_N[v]);
-  $('gfxNote').textContent=(cfg.gfx?'':'جهازك: «'+GFX_N[gfxTier]+'». ')+'الضعيفة أخف على الجهاز والذاكرة: بدون ظلال، ودقة أقل، وشخصيات أخف';
-  $('pCount').textContent=S.players.length+' لاعب';
-  $('pRows').innerHTML=S.players.length?ranked().map((p,i)=>{ const pd=S.pending.includes(p.name); return `<div class="prow${pd?' pd':''}"><span class="no">${i+1}</span><span class="pn">${esc(p.name)}</span><span class="pp">${p.total}</span>${pd?`<button class="undo" data-undo="${esc(p.name)}">تراجع</button>`:`<button class="kick" data-kick="${esc(p.name)}" aria-label="إخراج"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>`}</div>`; }).join(''):'<div style="padding:40px 0;text-align:center;color:#8a8596;font-size:15px">لا يوجد لاعبين</div>';
+function setVol(v){ cfg.vol=Math.max(0,Math.min(100,v)); GS.put('volume',cfg.vol); SND.good(); }
+function setGfx(v){ cfg.gfx=v; GS.put('gfx',v); applyGfx(v||guessGfx()); }
+// يطبّق أي إعداد تغيّر (من النافذة أو من التحكم عن بعد) ويحفظه
+function applySetting(k,v){
+  if(k==='winPoints'){ cfg.target=v; GS.put(k,v); renderUI(); const w=S.players.find(p=>p.total>=cfg.target); if(w&&S.phase==='play'&&!S.menu) win(w,-1); }
+  else if(k==='turnSec'){ cfg.time=v; GS.put(k,v); }
+  else if(k==='perTurn') applyPer(v);
+  else if(k==='gfx') setGfx(v);
+  else if(k==='volume') setVol(v);
+  else if(k==='keyword'){ cfg.keyword=String(v).trim(); GS.put(k,cfg.keyword); renderAutoJoin(); }
+  else if(k==='maxPlayers'){ cfg.max=v; GS.put(k,v); }
+  else if(k==='who'){ cfg.followers=v==='followers'; GS.put(k,v); } }
+const cfgVals=()=>({ winPoints:cfg.target, turnSec:cfg.time, perTurn:cfg.per, keyword:cfg.keyword, maxPlayers:cfg.max, who:cfg.followers?'followers':'all', gfx:cfg.gfx, volume:cfg.vol });
+const SG=GreedScreens.settingsGrid($('setGrid'),GS,cfgVals(),{
+  hint:{ gfx:v=>(v?'':'جهازك: «'+GFX_N[gfxTier]+'». ')+'«ضعيفة» أخف على الجهاز والذاكرة: بدون ظلال، ودقة أقل، وشخصيات أخف.' },
+  change:k=>applySetting(k,SG.values[k]) });
+// كرت «الأدوار الحالية» تحت الإعدادات
+{ const c=document.createElement('section'); c.className='agps-card'; c.style.gridColumn='1 / -1';
+  c.innerHTML='<div class="agps-card-head"><span class="agps-card-ico" data-t="اللعب" aria-hidden="true"></span><span class="agps-card-title">الأدوار</span></div><div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">تخطّي الأدوار الحالية</span><span class="agps-hint">ينهي دور اللاعبين على المسرح الحين ويدخل اللي بعدهم (تنحفظ نقاط اللي لفّ)</span></div></div><button type="button" class="set-btn" id="skipBtn">تخطّي الأدوار</button></div>';
+  $('setGrid').appendChild(c); }
+function renderDrawer(){ SG.reset(cfgVals());
+  $('setTabs').querySelectorAll('button').forEach(b=>{ const on=+b.dataset.tab===setTab; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  $('tab0').hidden=setTab!==0; $('tab1').hidden=setTab!==1;
+  $('pCount').textContent=S.players.length;
+  $('pRows').innerHTML=ranked().map((p,i)=>{ const pd=S.pending.includes(p.name), n=esc(p.name);
+    return `<div class="agps-row pl-row${pd?' pd':''}"><div class="agps-label"><span class="pl-no">${i+1}</span><div class="agps-label-text"><span class="agps-name">${n}</span>${activeNames().includes(p.name)?'<span class="agps-hint">عليه الدور الحين</span>':''}</div></div>`
+      +`<div class="pl-ctl"><span class="pl-pts">${p.total}</span>${pd?`<button type="button" class="set-btn u" data-undo="${n}">تراجع</button>`:`<button type="button" class="set-btn" data-kick="${n}">إخراج</button>`}</div></div>`; }).join('');
   $('pRows').querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{ if(S.players.length-S.pending.length<=2) return toast('لازم يبقى لاعبين اثنين على الأقل'); S.pending.push(b.dataset.kick); renderDrawer(); });
   $('pRows').querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{ S.pending=S.pending.filter(n=>n!==b.dataset.undo); renderDrawer(); }); }
-$('volDn').onclick=()=>setVol(cfg.vol-10); $('volUp').onclick=()=>setVol(cfg.vol+10);
 $('setTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ setTab=+b.dataset.tab; renderDrawer(); });
-$('setBtn').onclick=()=>{ if(S.phase==='over') return; S.menu=true; setTab=0; S.pending=[]; renderDrawer(); $('setD').style.display='block'; };
+$('setBtn').onclick=()=>{ if(S.phase==='over'||S.menu) return; S.menu=true; setTab=0; S.pending=[]; renderDrawer(); $('setScr').hidden=false; $('setScr').scrollTop=0; $('setGo').focus({preventScroll:true}); };
 // إخراج اللاعبين المعلّمين يُطبَّق بعد إغلاق الدرج (مع إمكانية التراجع قبله)
 function removePlayer(n){ const i=S.slots.findIndex(s=>s.p&&s.p.name===n); S.players=S.players.filter(p=>p.name!==n); S.order=S.order.filter(x=>x!==n);
   dropFig(n); if(i>=0){ S.slots[i]={p:null}; setTimeout(()=>fillSlot(i),400); } }
@@ -628,8 +622,9 @@ function kickActive(i){ const s=S.slots[i]; if(S.phase!=='play'||!s||!s.p||froze
   // نحافظ على مكان الطابور: لو المُقصى قبل مؤشر الدور، يرجع المؤشر خطوة عشان ما يتخطّى أحد
   const L=S.order.length, at=S.order.indexOf(s.p.name); if(L&&at>=0){ const cur=S.next%L; S.next=at<cur?cur-1:cur; }
   removePlayer(s.p.name); layoutWaiting(); renderUI(); }
-function closeDrawer(){ $('setD').style.display='none'; S.menu=false; if(S.pending.length){ S.pending.forEach(removePlayer); S.pending=[]; layoutWaiting(); renderUI(); } }
-$('setD').onclick=e=>{ if(e.target===$('setD')) closeDrawer(); }; $('setD').querySelector('[data-dclose]').onclick=closeDrawer;
+function closeDrawer(){ if($('setScr').hidden) return; $('setScr').hidden=true; S.menu=false; if(S.pending.length){ S.pending.forEach(removePlayer); S.pending=[]; layoutWaiting(); }
+  const w=S.players.find(p=>p.total>=cfg.target); if(w&&S.phase==='play') return win(w,-1); renderUI(); }
+$('setX').onclick=$('setGo').onclick=closeDrawer; addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('setScr').hidden) closeDrawer(); });
 $('skipBtn').onclick=()=>{ if(S.phase!=='play') return toast('ما فيه أدوار حالية'); closeDrawer(); S.slots.forEach((s,i)=>{ if(s.p&&!s.busy){ s.busy=true; endTurn(i,s.rolled&&s.turnPts>0); } }); };
 // الدخول التلقائي (زر بالهيدر): مفعّل = أي لاعب جديد يكتب كلمة الدخول بالشات ينضم للعبة مباشرة · مغلق = ما يدخل أحد
 function renderAutoJoin(){ const on=S.autoJoin; $('ajBtn').classList.toggle('on',on); $('ajBtn').setAttribute('aria-checked',on?'true':'false');
@@ -727,33 +722,9 @@ function tick(){ requestAnimationFrame(tick);
 // ---------- التحكم عن بعد (js/agp-remote-control.js): جوال المتحكم يشوف نسخة من الشاشة ويسوي كل اللي يسويه الستريمر،
 // والإعدادات تتغيّر وقت المباراة (نفس صفوف شاشة الإعدادات index.html + درج «إعدادات المباراة») ----------
 (function attachRemote(){ const AGP=window.AymanGamesPlatform, RC=AGP&&AGP.remoteControl; if(!RC||typeof RC.attach!=='function') return;
-  const WP=['30 · سريعة','50','100','150 · طويلة'], TS=['10 ثوانٍ','15 ثانية','20 ثانية','30 ثانية'], PER=['لاعب واحد','لاعبان معًا · أسرع','3 لاعبين معًا · الأسرع'], WHO=['الجميع','المتابعون فقط'];
-  const save=(k,v)=>{ try{ GR.writeJSON(GR.keys.setup,{...GR.readJSON(GR.keys.setup,{}),[k]:v}); }catch(e){} };
-  const rows=[
-    {section:'المباراة',key:'winPoints',rc:['نقاط الفوز'],type:'choice',label:'نقاط الفوز',options:WP,hint:'أول لاعب يصل هذا الرصيد يفوز'},
-    {section:'المباراة',key:'turnSec',rc:['المهلة'],type:'choice',label:'مهلة صاحب الدور',options:TS,note:'من اللفّة الجاية'},
-    {section:'المباراة',key:'perTurn',rc:['لاعبين بالدور'],type:'choice',label:'عدد اللاعبين في الدور الواحد',options:PER,note:'يتغيّر فورًا حتى وسط المباراة'},
-    {section:'المباراة',key:'gfx',rc:['الرسومات'],type:'choice',label:'جودة الرسومات',options:GFX_N,note:'تتغيّر فورًا'},
-    {section:'المباراة',key:'volume',rc:['الصوت'],type:'number',label:'مستوى الصوت',min:0,max:100,step:10,hint:'0 يعني بدون صوت'},
-    {section:'الدخول',key:'keyword',rc:['كلمة الدخول'],type:'text',label:'كلمة الدخول',hint:'اللاعب يكتبها في الشات لينضم للعبة'},
-    {section:'الدخول',key:'maxPlayers',rc:['الحد الأقصى'],type:'number',label:'الحد الأقصى للاعبين',min:2,max:200,step:1},
-    {section:'الدخول',key:'who',rc:['من ينضم'],type:'choice',label:'من يمكنه الانضمام؟',options:WHO},
-    {section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'مفعّل: أي لاعب جديد يكتب كلمة الدخول ينضم مباشرة'}
-  ];
-  const live=RC.matchSettings(rows,{
-    get:k=>{ switch(k){ case 'winPoints': return Math.max(0,TARGETS.indexOf(cfg.target)); case 'turnSec': return Math.max(0,TIMES.indexOf(cfg.time)); case 'perTurn': return cfg.per-1; case 'gfx': return cfg.gfx;
-      case 'volume': return cfg.vol; case 'keyword': return cfg.keyword; case 'maxPlayers': return cfg.max; case 'who': return cfg.followers?1:0; case 'autoJoin': return !!S.autoJoin; } },
-    set:(k,v)=>{
-      if(k==='winPoints'){ cfg.target=TARGETS[v]; save(k,WP[v]); renderUI(); const w=S.players.find(p=>p.total>=cfg.target); if(w&&S.phase==='play') win(w,-1); }
-      else if(k==='turnSec'){ cfg.time=TIMES[v]; save(k,TS[v]); }
-      else if(k==='perTurn'){ applyPer(v+1); }
-      else if(k==='gfx'){ setGfx(v); if(S.menu) renderDrawer(); }
-      else if(k==='volume'){ setVol(v); }
-      else if(k==='keyword'){ cfg.keyword=v; save(k,v); renderAutoJoin(); }
-      else if(k==='maxPlayers'){ cfg.max=v; save(k,v); }
-      else if(k==='who'){ cfg.followers=v===1; save(k,WHO[v]); }
-      else if(k==='autoJoin'){ if(v&&!cfg.keyword) return 'ما فيه كلمة دخول بالإعدادات'; S.autoJoin=!!v; renderAutoJoin(); } }
-  });
+  const live=RC.fieldSettings(GS,{ get:k=>cfgVals()[k], set:(k,v)=>{ if(k==='keyword'&&!String(v).trim()) return 'اكتب كلمة الدخول'; applySetting(k,v); if(S.menu) renderDrawer(); } })
+    .concat(RC.matchSettings([{section:'الدخول',key:'autoJoin',rc:['الدخول التلقائي'],type:'toggle',label:'الدخول التلقائي',hint:'مفعّل: أي لاعب جديد يكتب كلمة الدخول ينضم مباشرة'}],{
+      get:()=>!!S.autoJoin, set:(k,v)=>{ if(v&&!cfg.keyword) return 'ما فيه كلمة دخول بالإعدادات'; S.autoJoin=!!v; renderAutoJoin(); } }));
   const names=()=>S.players.map(p=>p.name);
   const kick=n=>{ if(S.players.length<=2) return {ok:false,msg:'لازم يبقى لاعبين اثنين على الأقل'};
     const i=S.slots.findIndex(s=>s.p&&s.p.name===n); if(i>=0){ const s=S.slots[i]; if(s.busy||s.rolling>0) return {ok:false,msg:'انتظر يخلص اللفّة'}; kickActive(i); return 'انقصى '+n; }
