@@ -13,6 +13,12 @@
 <script src="../../js/agp-stream-connector.js"></script>
 <script src="../../adapters/agp-tiktok-adapter.js"></script>
 <script src="../../auth/auth-client.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<script src="../../js/agp-screens.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="arena-settings.js"></script>
 <script src="../../js/agp-win-card.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
@@ -25,7 +31,7 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-auto-connect.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Zain:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Zain:wght@700;800;900&display=swap">
 <style>
 /* Layout: الحلبة بملء الشاشة، الهيدر فوقها (اللوقو بالنص)، وشاشات الإعدادات/اللوبي/الفوز بنفس تنسيق فورمولا ون وروليت الإقصاء */
 :root{
@@ -99,7 +105,7 @@ body[data-phase="lobby"]:not(.settings-open) .top-r,body[data-phase="lobby"]:not
 .tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:opacity .2s}
 .tag b{font-weight:700;font-size:13px;padding:0 9px;border-radius:999px;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .tag .mhp{width:56px;height:5px;border-radius:3px;background:rgba(0,0,0,.6);overflow:hidden}.tag .mhp i{display:block;height:100%;background:#2fcb78}
-.pop{position:absolute;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;color:#fff;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 14px currentColor;animation:pop 1s ease-out forwards}
+#pops .pop,#countNum.pop{position:absolute;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;color:#fff;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 14px currentColor;animation:pop 1s ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}25%{transform:translate(-50%,-55%) scale(1)}100%{opacity:0;transform:translate(-50%,-160%) scale(.95)}}
 #banner{position:absolute;left:0;right:0;top:34%;display:flex;justify-content:center;pointer-events:none}
 .bn{font-family:var(--display);font-weight:900;font-size:clamp(40px,7vw,100px);line-height:1.05;color:var(--gold);-webkit-text-stroke:2px #2b0f00;paint-order:stroke;text-shadow:0 3px 10px rgba(0,0,0,.6);animation:bn 1.6s cubic-bezier(.2,1.6,.4,1) forwards;direction:rtl;text-align:center}
@@ -352,6 +358,15 @@ body[data-phase="win"] #cards,body[data-phase="win"] #tags,body[data-phase="win"
   #cards{top:58px;left:62px}#roster{width:54px;top:58px}.ro{width:50px}.ro .rav{width:34px;height:34px;font-size:13px}.ro.q .rav{width:28px;height:28px}.ro .rn{font-size:9.5px;max-width:50px}.ro .rhp{width:32px}.ro-h{font-size:10px}#cards.many .card{flex-basis:100%;padding:3px 7px}#cards.many .cb{display:none}#cards.many .av{width:24px;height:24px;font-size:10px}#cards.many .bar{height:10px}
   #toasts{bottom:120px}
 }
+/* الشاشات الموحّدة (js/agp-screens.js): الإعدادات (ومنها درج الإعدادات وقت القتال) واللوبي وشاشة الفوز */
+#arSet,#arLob{display:none;z-index:60}
+body[data-phase="settings"] #arSet,body.settings-open #arSet{display:block}
+body[data-phase="lobby"]:not(.settings-open) #arLob{display:block}
+.ws-ov,.ws-bg{z-index:70}
+body.settings-open .ws-ov,body.settings-open .ws-bg{display:none}
+#arSet #giftRows{margin-top:4px}
+.ar-gnote{margin:-4px 0 6px;font-size:13px;color:var(--agps-muted)}
+#arSet .er-gtxt b{color:var(--agps-text)}#arSet .er-gtxt small{color:var(--agps-muted)}#arSet .er-gbox span{color:var(--agps-text)}
 </style>
 <script>
 /* مقاس مرن (نفس فورمولا ون): الشاشات الكاملة تكبر بالشاشات الأكبر من 1080 بنفس النسبة */
@@ -396,99 +411,6 @@ body[data-phase="win"] #cards,body[data-phase="win"] #tags,body[data-phase="win"
     <div class="live" id="liveBadge"><span>غير متصل بالبث</span></div>
   </div>
 </header>
-
-<!-- الإعدادات: أول شاشة تفتح (نفس تنسيق فورمولا ون) — العنوان يمين والتحكم يسار بكل صف -->
-<section class="settings" aria-label="الإعدادات">
-  <div class="er">
-    <div class="er-head">
-      <button class="er-close" id="setClose" type="button">✕ رجوع</button>
-      <span class="er-title">الحلبة</span>
-      <div class="er-chips">
-        <span class="er-chip">للمشاركة اكتب بالشات «<b id="kwShow">دخول</b>»</span>
-        <button class="er-chip er-chip-btn" id="resetSet" type="button">↺ استعادة الافتراضي</button>
-      </div>
-    </div>
-    <div class="er-grid">
-      <section class="er-card">
-        <div class="er-card-h"><span class="er-num">1</span><span>إعدادات الحلبة</span></div>
-        <div class="er-row">
-          <div class="er-lbl"><b>عدد اللاعبين داخل الحلبة</b><small>بدون حد للدخول · الباقين بالدور، وكل ما يُقصى لاعب يدخل اللي بعده</small></div>
-          <div class="er-seg" id="setRing"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="6">6</button><button type="button" data-v="8">8</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>كلمة الدخول</b><small>اكتب «<span id="kwShow2">دخول</span>» بالشات وتدخل الحلبة</small></div>
-          <input class="er-text" id="setKw" maxlength="20" autocomplete="off" aria-label="كلمة الدخول">
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>من يمكنه الانضمام؟</b><small>صلاحية المشاركة من شات TikTok</small></div>
-          <div class="er-seg" id="setJoin"><button type="button" data-v="all">الجميع</button><button type="button" data-v="followers">المتابعون فقط</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>الدخول التلقائي</b><small>اللي يكتب الكلمة وقت القتال يدخل الجولة الجاية تلقائياً</small></div>
-          <label class="er-switch"><input type="checkbox" id="setAuto"><span></span></label>
-        </div>
-      </section>
-      <section class="er-card">
-        <div class="er-card-h"><span class="er-num">2</span><span>الرسوم والصوت</span></div>
-        <div class="er-row">
-          <div class="er-lbl"><b>جودة الرسوم</b><small id="qHint">التلقائي يختار الأنسب لجهازك ويخفّف إذا صار تقطيع</small></div>
-          <div class="er-seg" id="setQ"><button type="button" data-v="auto">تلقائي</button><button type="button" data-v="low">ضعيفة</button><button type="button" data-v="balanced">متوازنة</button><button type="button" data-v="high">قوية</button></div>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>أصوات الضربات والهدايا</b><small>اللكمات، الشحن، الانفجار، جرس الحلبة</small></div>
-          <label class="er-switch"><input type="checkbox" id="setSfx"><span></span></label>
-        </div>
-        <div class="er-row">
-          <div class="er-lbl"><b>التكبيس</b><small>كل تكبيسة لكمة، وكل 50 تكبيسة متتالية ركلة</small></div>
-          <span class="er-badge">👆 مفعّل دائماً</span>
-        </div>
-      </section>
-      <section class="er-card er-full">
-        <div class="er-card-h"><span class="er-num">3</span><span>هدايا القوى</span><small>لكل قوة هدية — اضغط على المربع لتغييرها</small></div>
-        <div id="giftRows"></div>
-      </section>
-    </div>
-    <div class="er-foot"><button class="er-go" id="setGo" type="button">التالي: لوبي الدخول</button></div>
-    <p class="credit">Character model: “Nina” by TheTohru — CC BY 4.0</p>
-  </div>
-</section>
-
-<!-- لوبي الدخول (نفس روليت الإقصاء) -->
-<section id="entryLobby" aria-label="لوبي الدخول">
-  <div class="el-fx" aria-hidden="true"></div>
-  <div class="el-wrap">
-    <div class="el-head"><span class="el-game">الحلبة</span><span class="el-title">لوبي الدخول</span></div>
-    <section class="el-card">
-      <span class="el-halo" aria-hidden="true"></span>
-      <div class="el-top">
-        <div class="el-row">
-          <span class="el-name"><i></i><span>المقاتلين</span></span>
-          <span class="el-count"><b id="elCount">0</b><span>لاعب · بدون حد</span></span>
-        </div>
-        <div class="el-kw"><span class="el-kw-l">كلمة الدخول · اكتبها في الشات</span><span class="el-kw-v" id="elKw">دخول</span></div>
-      </div>
-      <div class="el-list" id="elList"></div>
-    </section>
-    <div class="el-actions">
-      <button class="el-go" id="startBtn" type="button" disabled>ابدأ القتال<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
-      <button class="el-sec" id="testBtn" type="button">▷ تجربة</button>
-    </div>
-    <p class="el-note" id="elNote">اللعب بالدور · كل اثنين ضد بعض، والخاسر يطلع ويدخل اللي بعده ضد الفايز بنفس صحته</p>
-  </div>
-</section>
-
-<!-- شاشة الفوز (نفس روليت الإقصاء) -->
-<section id="winScreen" aria-live="polite">
-  <div class="w-wrap">
-    <h2>🏆 الفائز في لعبة "الحلبة"</h2>
-    <div id="wCards"></div>
-    <div class="w-btns">
-      <button type="button" id="wExit">الخروج</button>
-      <button type="button" id="wNew">جولة جديدة</button>
-      <button type="button" id="wSame">إعادة بنفس اللاعبين</button>
-    </div>
-  </div>
-</section>
 
 <div id="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
   <div class="pk-box">
