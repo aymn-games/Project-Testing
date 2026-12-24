@@ -9,14 +9,14 @@ async function songBytes() {
     const r = await fetch(new URL('./song.mp3', import.meta.url)); if (!r.ok) throw new Error('song ' + r.status); return r.arrayBuffer();
 }
 export function createAudio() {
-    let ac = null, out, music, muted = false, timer = 0, next = 0, step = 0, mode = null, noise, song = null, src = null, t0 = 0; const plucks = {};
+    let ac = null, out, music, muted = false, vol = .4, timer = 0, next = 0, step = 0, mode = null, noise, song = null, src = null, t0 = 0; const plucks = {};
     const BPM = { walk: 108, race: 168 };
     // لحن من 32 خطوة (نص نبضة لكل خطوة) على مقام البياتي من الري: الدرجة الثانية ربع تون
     const D = 146.83, S = [0, 150, 300, 500, 700, 800, 1000, 1200], MEL = [0, -1, 0, 1, 2, -1, 3, 2, 1, 2, 1, 0, 1, -1, -1, -1, 3, -1, 3, 4, 5, 4, 3, 2, 3, 2, 1, 2, 0, -1, 0, -1];
     function start() {
         if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
         const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-        ac = new C(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination); music = ac.createGain(); music.connect(out);
+        ac = new C(); out = ac.createGain(); out.gain.value = muted ? 0 : vol; const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination); music = ac.createGain(); music.connect(out);
         noise = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         if (ac.state === 'suspended') ac.resume();
         songBytes().then(b => ac.decodeAudioData(b)).then(b => { song = b; if (mode === 'song' && !src) playSong(); }).catch(e => console.warn('taq song', e));
@@ -45,7 +45,9 @@ export function createAudio() {
     setInterval(tick, 40);
     return {
         start, get muted() { return muted; },
-        mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .02); },
+        mute(v) { muted = v; if (ac) out.gain.setTargetAtTime(v ? 0 : vol, ac.currentTime, .02); },
+        /** مستوى الصوت العام للعبة كلها: من 0 إلى 100 */
+        volume(v) { vol = v / 100; if (ac && !muted) out.gain.setTargetAtTime(vol, ac.currentTime, .02); },
         play(m) { if (!ac) { mode = m; return; } endSong(); mode = m; step = 0; next = ac.currentTime + .05; music.gain.cancelScheduledValues(0); music.gain.setValueAtTime(1, ac.currentTime); if (m === 'song' && song) playSong(); },
         /** كم ثانية مرّت من الأهزوجة (أو null لو ما هي شغّالة) */
         songTime() { return src ? Math.max(0, ac.currentTime - t0) : null; },

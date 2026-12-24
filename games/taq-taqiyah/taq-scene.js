@@ -17,6 +17,8 @@ const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^
 /** نص قطر دائرة الجلوس حسب العدد (الجالسين + فراغ الأمان)، ومسار الجري برا الدائرة */
 export const seatRadius = (seated) => Math.max(3, (seated + 1) * SEAT_GAP / TAU);
 export const LANE = 2.95;
+/** زاوية التصوير: من ركن الساحة (AZ حول الدائرة) وميلان من فوق (PITCH) */
+const AZ = -.62, PITCH = .66;
 
 // وش تعني كل درجة رسومات (الاختيار والتغيير التلقائي بـ taq-gfx.js):
 // pr دقة البكسل (وmax حد البكسلات للشاشات الكبيرة) · sh الظل (0 = بقعة بسيطة تحت اللاعب) · flat خامات خفيفة · fps حد الإطارات
@@ -339,6 +341,14 @@ class Kid {
     }
 }
 
+// ================================================================ فلتر الزمن القديم
+// تلوين الفيلم القديم يصير داخل شيدر كل خامة (بدون مرور إضافي على الشاشة، فما يثقل). أرقام اللاعبين (Sprite) تبقى بألوانها عشان تنقري.
+// الحواف الغامقة والحبيبات والخدوش طبقة CSS فوق الساحة: #film بـdemo.html
+{
+    const raw = T.ShaderChunk.colorspace_fragment, sp = T.ShaderLib.sprite; sp.fragmentShader = sp.fragmentShader.replace('#include <colorspace_fragment>', raw);
+    T.ShaderChunk.colorspace_fragment = raw + `
+        { vec3 c = gl_FragColor.rgb; float l = dot(c, vec3(.299, .587, .114)); vec3 s = mix(vec3(.13, .075, .035), vec3(1., .915, .73), smoothstep(-.04, 1.02, l)); gl_FragColor.rgb = mix(c, s, .62); }`;
+}
 // ================================================================ المشهد
 export function createScene(el, quality) {
     const gfx = createGfx(quality, () => apply()), Q = () => TIER[gfx.tier];
@@ -358,7 +368,7 @@ export function createScene(el, quality) {
         const L = window.MafiaLooks, lk = L.fitGender({ girl: 0, skin: 1 + i % 4, hair: i % 2 ? 12 : 6, hairC: 0, shirt: ['#f8f4ea', '#ecdcb6', '#d8d2c4'][i % 3], pants: ['#2a1b12', '#5b3820', '#1c1c22'][i % 3], outfit: i % 3 === 1 ? 1 : 10, accs: 0, face: i % 2 ? 128 : 64, shoes: 3, shoeC: 4 });
         const c = buildChar(lk, { lite: true }); c.sit(false); c.armL.rotation.x = -.5 - (i % 2) * .4; c.armR.rotation.x = -.7; c.armL.rotation.z = .3; c.armR.rotation.z = -.3;
         for (const e of c.eyes) { e.material = e.material.clone(); e.material.map = null; e.material.color.set('#1a100b'); }
-        bakeChar(c); const g = new T.Group(); g.add(c.root); g.scale.setScalar(1.15); g.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); g.rotation.y = a + Math.PI; if (g.position.z > 4) { g.traverse(o => o.isMesh && o.geometry.dispose()); return; } scene.add(g); crowd.push(g);   // الكاميرا ثابتة قدام: المتفرجين تحتها يبان ظهورهم بس
+        bakeChar(c); const g = new T.Group(); g.add(c.root); g.scale.setScalar(1.15); g.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); g.rotation.y = a + Math.PI; if (Math.sin(a - AZ + Math.PI / 2) * d > 4) { g.traverse(o => o.isMesh && o.geometry.dispose()); return; } scene.add(g); crowd.push(g);   // الكاميرا ثابتة قدام: المتفرجين تحتها يبان ظهورهم بس
     });
 
     // الأرض: خط الجير (دايرة الجلوس والمسار)، السجادة بالنص، وسجادة الأمان
@@ -425,10 +435,10 @@ export function createScene(el, quality) {
         stepFx(dust, dt); stepFx(conf, dt);
         // الكاميرا من فوق وتشوف الدائرة، وحركتها هادية: تتمايل شوي وتميل مع صاحب الطاقية وتقرب شوي بالسباق.
         // ما تلف لفة كاملة: اللف يثقل على ضغط فيديو البث ويضيّع أماكن الأرقام
-        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, f = kids.get(focus), k = view === 'win' && f, race = view === 'race'; let p, d, a = calm ? 0 : Math.sin(t * .22) * .13;
-        if (k) { p = .5; a *= 2.4; d = 11 * Math.max(1, .95 / cam.aspect); wl.copy(k.g.position).setY(2.5); }
-        else { const o = Rto + LANE + 1.7; p = tall ? 1 : .84; d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.1, o / (tv * cam.aspect) * 1.12); wl.set(0, 1.2, tall ? 0 : -o * .1);   // يترك فوق مكان لبطاقة الكلام
-            if (f && !calm) { const u = race ? .13 : .05; a += Math.sin(f.a) * (race ? .34 : .24); wl.x += f.g.position.x * u * (tall ? .4 : 1); wl.z += f.g.position.z * u; if (race && !tall) d *= .95; } }
+        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, f = kids.get(focus), k = view === 'win' && f, race = view === 'race'; let p, d, a = calm ? 0 : Math.sin(t * .22) * .12;
+        if (k) { p = .5; a = a * 2.2 + .32; d = 11 * Math.max(1, .95 / cam.aspect); wl.copy(k.g.position).setY(2.5); }
+        else { const o = Rto + LANE + 1.7; p = tall ? .92 : PITCH; d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.13, o / (tv * cam.aspect) * 1.12); a += AZ; const up = tall ? 0 : -o * .1; wl.set(Math.sin(AZ) * up, 1.2, Math.cos(AZ) * up);   // يترك فوق مكان لبطاقة الكلام
+            if (f && !calm) { const u = race ? .13 : .05; a += Math.sin(f.a - AZ) * (race ? .32 : .22); wl.x += f.g.position.x * u * (tall ? .4 : 1); wl.z += f.g.position.z * u; if (race && !tall) d *= .95; } }
         camA += (a - camA) * ease(dt, .8); if (frames < 2) camA = a; const h = Math.cos(p) * d; wp.set(wl.x + Math.sin(camA) * h, wl.y + Math.sin(p) * d, wl.z + Math.cos(camA) * h); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
         pos.lerp(wp, ease(dt, 1.6)); look.lerp(wl, ease(dt, 1.6)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7); scene.fog.near = d + 14; scene.fog.far = d + 75;
         r.render(scene, cam);
@@ -440,7 +450,7 @@ export function createScene(el, quality) {
     }
     /** يطبّق درجة الرسومات الحالية على المشهد كله */
     function apply() {
-        const q = Q(), type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; sun.castShadow = !!q.sh; blobs.on = !q.sh;
+        const q = Q(), type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; sun.castShadow = !!q.sh; blobs.on = !q.sh; const film = document.getElementById('film'); if (film) film.classList.toggle('still', gfx.tier < 1);
         if (sun.shadow.map && sun.shadow.mapSize.x !== q.sh) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (q.sh) sun.shadow.mapSize.set(q.sh, q.sh);
         const faces = new Set(); for (const k of kids.values()) for (const m of [k.c.mouth, ...k.c.eyes, ...(Array.isArray(k.c.brows) ? k.c.brows : [])]) faces.add(m);
         for (const g of crowd) g.traverse(o => { if (!o.isMesh || !o.geometry.attributes.color) return; const u = o.userData; u.hi = u.hi || o.geometry; o.geometry = q.flat ? u.lo || (u.lo = thin(u.hi, .06)) : u.hi; });
