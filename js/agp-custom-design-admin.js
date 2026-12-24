@@ -6,7 +6,7 @@
   'use strict';
   var A = window.AGPAuth, C = window.AGPCustomDesign, el = C.el;
   var root = document.getElementById('cd-admin'), view = 'open', data = null, busy = false, HOUR = 3600000;
-  var KINDS = [['frame', 'إطار'], ['elim', 'بطاقة إقصاء'], ['win', 'بطاقة فوز']], PEOPLE = [[1, 'شخص واحد'], [3, '3 أشخاص'], [5, '5 أشخاص'], [10, '10 أشخاص']];
+  var KINDS = [['frame', 'إطار'], ['elim', 'بطاقة إقصاء'], ['win', 'بطاقة فوز']];
   var ERR = {
     wrong_status: 'تغيّرت حالة الطلب، افتحه من جديد.', designs_mismatch: 'اختر تصميم منشور لكل قطعة.', invalid_price: 'السعر لازم من 1 إلى 10000، أو اتركه فاضي.', invalid_days: 'الأيام من 1 إلى 30.',
     invalid_revisions: 'التعديلات من 0 إلى 10.', empty_message: 'اكتب الرسالة أول.', closed: 'الطلب مقفول.', not_found: 'الطلب غير موجود.',
@@ -117,7 +117,7 @@
     };
     var n = function (v) { return v.trim().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[٫,]/, '.'); };
     var sv = btn('احفظ', 'primary', function () {
-      act(sv, '/settings', function () { return { prices: KINDS.reduce(function (o, k) { o[k[0]] = n(inp[k[0]].value); return o; }, {}), people: PEOPLE.reduce(function (o, k) { o[k[0]] = n(inp['p' + k[0]].value); return o; }, {}), days: n(inp.days.value), revisions: n(inp.revisions.value) }; }, function (r) { data.settings = r.settings; toast('انحفظ'); });
+      act(sv, '/settings', function () { return { prices: KINDS.reduce(function (o, k) { o[k[0]] = n(inp[k[0]].value); return o; }, {}), person: n(inp.person.value), days: n(inp.days.value), revisions: n(inp.revisions.value) }; }, function (r) { data.settings = r.settings; toast('انحفظ'); });
     });
     var tg = el('section', { 'class': 'card' }, el('h2', { text: 'تنبيهات تيليجرام' }));
     if (t.linked) { var un = btn('فك الربط', 'danger', function () { if (window.confirm('تفك الربط؟ ما راح يوصلك تنبيه.')) act(un, '/telegram-unlink', {}, function () { list().then(settings); }); }); tg.append(el('p', { text: 'مربوط ✅ الطلب الجديد يتكرر تنبيهه كل ساعة لين تضغط «استلمت».' }), el('div', { 'class': 'btns' }, un)); }
@@ -129,7 +129,7 @@
       tg.append(el('p', { text: 'اضغط الزر، وافتح البوت، واضغط Start. الرابط صالح 15 دقيقة.' }), el('div', { 'class': 'btns' }, ln));
     }
     paint(el('header', { 'class': 'ad-top' }, el('h1', { text: 'الأسعار والتنبيهات' }), btn('كل الطلبات', '', list)),
-      el('section', { 'class': 'card' }, el('h2', { text: 'الأسعار بالريال' }), el('p', { 'class': 'hint', text: 'الخيار اللي تترك سعره فاضي ما ينعرض للعملاء.' }), KINDS.map(function (k) { return num(k[0], k[1], s.prices[k[0]], 'فاضي = مخفي'); }), el('h2', { text: 'زيادة السعر لو بيعطيه لغيره' }), PEOPLE.map(function (k) { return num('p' + k[0], k[1], s.people[k[0]], 'فاضي = مخفي'); }), el('h2', { text: 'التجهيز' }),
+      el('section', { 'class': 'card' }, el('h2', { text: 'الأسعار بالريال' }), el('p', { 'class': 'hint', text: 'الخيار اللي تترك سعره فاضي ما ينعرض للعملاء.' }), KINDS.map(function (k) { return num(k[0], k[1], s.prices[k[0]], 'فاضي = مخفي'); }), num('person', 'كل شخص زيادة', s.person, 'فاضي = مخفي'), el('h2', { text: 'التجهيز' }),
         num('days', 'أقصى مدة للتجهيز (أيام)', s.days), num('revisions', 'التعديلات المجانية', s.revisions), el('div', { 'class': 'btns' }, sv)), tg);
   }
 

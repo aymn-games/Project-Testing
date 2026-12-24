@@ -827,7 +827,13 @@ function createPackage(input, user) {
 function giftCodes(ids, count, name) {
   var items = ids.map(getById);
   if (!items.length || items.some(function (d) { return !d || d.status !== 'approved'; })) return { success: false, error: 'not_approved' };
-  return require('../collectibles/collectibles-service').generateBundleCodes(insertBundle(name, items.map(designItem), null), count, name);
+  var c = require('../collectibles/collectibles-service'), bundleId = insertBundle(name, items.map(designItem), null), codes = [];
+  while (codes.length < count) { // الدفعة الوحدة لها حد بالخدمة
+    var r = c.generateBundleCodes(bundleId, Math.min(500, count - codes.length), name);
+    if (!r.success) return r;
+    codes = codes.concat(r.codes);
+  }
+  return { success: true, codes: codes };
 }
 
 /** كود لباكج انسوى من الصفحة: input.uses = 1 لشخص، أو أكثر لكود واحد مشترك. */

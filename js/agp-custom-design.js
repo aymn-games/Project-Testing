@@ -10,7 +10,7 @@
   var MAX_FILES = 4, IMG = /\.(png|jpe?g|webp|gif)$/i, SND = /\.(mp3|wav|ogg|m4a|webm)$/i;
   var data = null, form = null, who = { name: 'اسمك هنا', avatarUrl: 'assets/store/try-avatar-boy.webp' }, busy = false;
   var ERR = {
-    kind_unavailable: 'فيه خيار ما عاد متاح، حدّث الصفحة واختر من جديد.', no_items: 'اختر عنصر واحد على الأقل.', invalid_tiktok: 'اكتب حسابك بالتيك توك بالإنجليزي، مثل ‎@username.',
+    kind_unavailable: 'فيه خيار ما عاد متاح، حدّث الصفحة واختر من جديد.', invalid_people: 'عدد الأشخاص غير صحيح.', no_items: 'اختر عنصر واحد على الأقل.', invalid_tiktok: 'اكتب حسابك بالتيك توك بالإنجليزي، مثل ‎@username.',
     payment_open_edit: 'فتحت صفحة دفع لهذا الطلب، فما تتغير العناصر ولا عدد الأشخاص. سو طلب جديد بالخيارات اللي تبيها.', idea_too_short: 'اكتب فكرتك بتفصيل أكثر (10 أحرف على الأقل).', invalid_files: 'فيه مرفق ما انقبل، احذفه وارفعه من جديد.',
     too_many_drafts: 'عندك 5 طلبات ما اندفعت. ادفع واحد منها أو احذفه.', payment_open: 'فتحت صفحة دفع لهذا الطلب خلال آخر 24 ساعة، فما ينحذف الحين.', already_started: 'بدأنا التصميم، فما يقدر ينلغي من هنا. اكتب لنا بالمحادثة.',
     no_revisions_left: 'خلصت تعديلاتك المجانية. اكتب لنا بالمحادثة.', note_too_short: 'اكتب وش تبي نعدّل.', empty_message: 'اكتب رسالتك أول.', rate_limited: 'محاولات كثيرة، انتظر شوي.',
@@ -98,12 +98,12 @@
     if (!data.kinds.length) return el('section', { 'class': 'cd-box' }, el('p', { text: 'التصاميم الخاصة مو متاحة حالياً.' }));
     // سعر انشال من اللوحة بعد ما انحفظ الطلب
     form.items = form.items.filter(function (i) { return data.kinds.some(function (k) { return k.key === i.kind; }); });
-    if (!data.people.some(function (p) { return p.n === form.people; })) form.people = 0;
+    if (!data.person) form.people = 0;
     var go = btn(edit ? 'احفظ التعديل' : 'التالي: راجع وادفع', 'btn-primary btn-lg', submit), msg = el('p', { 'class': 'cd-err', role: 'alert' });
     var total = el('b'), uploading = {};
     function has(k) { return form.items.filter(function (i) { return i.kind === k; })[0]; }
     function sum() {
-      var n = data.kinds.reduce(function (a, k) { return a + (has(k.key) ? k.price : 0); }, 0) + data.people.reduce(function (a, p) { return a + (p.n === form.people ? p.price : 0); }, 0);
+      var n = data.kinds.reduce(function (a, k) { return a + (has(k.key) ? k.price : 0); }, 0) + form.people * (data.person || 0);
       total.textContent = form.items.length ? money(n) : 'اختر عنصر';
     }
     function item(k) {
@@ -119,8 +119,27 @@
       draw();
       return el('div', { 'class': 'cd-item' }, el('label', { 'class': 'cd-opt' }, box, el('span', { text: k.name }), el('em', { text: money(k.price) })), up);
     }
-    function person(n, name, price) {
-      return el('label', { 'class': 'cd-opt' }, el('input', { type: 'radio', name: 'cd-people', value: n, checked: n === form.people, onchange: function () { form.people = n; sum(); } }), el('span', { text: name }), price ? el('em', { text: '\u200e+' + money(price) }) : null);
+    /** عدّاد الأشخاص: ناقص، رقم ينكتب، زايد */
+    function counter() {
+      var i = el('input', { id: 'cd-people', type: 'text', inputmode: 'numeric', maxlength: 4, 'aria-describedby': 'cd-people-sum' }), info = el('p', { id: 'cd-people-sum', 'class': 'cd-people-sum', 'aria-live': 'polite' });
+      var minus = el('button', { type: 'button', 'aria-label': 'نقّص شخص', text: '−', onclick: function () { set(form.people - 1); } }), plus = el('button', { type: 'button', 'aria-label': 'زد شخص', text: '+', onclick: function () { set(form.people + 1); } });
+      function set(n, typing) {
+        form.people = Math.max(0, Math.min(data.maxPeople, n || 0));
+        if (!typing) i.value = form.people;
+        minus.disabled = !form.people; plus.disabled = form.people >= data.maxPeople;
+        info.textContent = form.people ? form.people + ' × ' + data.person.toFixed(2) + ' = ' + money(form.people * data.person) : 'لي لحالي';
+        sum();
+      }
+      i.addEventListener('input', function () {
+        i.value = i.value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\D/g, '');
+        set(Number(i.value), i.value === '' || Number(i.value) <= data.maxPeople);
+      });
+      i.addEventListener('blur', function () { set(form.people); });
+      i.addEventListener('focus', function () { i.select(); });
+      set(form.people);
+      return el('div', { 'class': 'cd-field' }, el('label', { 'for': 'cd-people', text: 'كم شخص غيرك تبي تعطيه التصميم؟' }),
+        el('p', { 'class': 'cd-hint', text: 'كل شخص بـ' + money(data.person) + '، ويوصلك له كود استرداد أول ما تعتمد التصميم. العدد ما يتعدل بعد الدفع.' }),
+        el('div', { 'class': 'cd-count' }, el('div', { 'class': 'cd-step' }, plus, i, minus), info));
     }
     function field(label, key, hint, area) {
       var id = 'cd-' + key;
@@ -139,8 +158,7 @@
     }
     var box = el('section', { 'class': 'cd-box' }, el('h2', { text: edit ? 'عدّل طلبك' : 'اطلب تصميمك' }),
       el('fieldset', { 'class': 'cd-set' }, el('legend', { text: 'اختر العناصر' }), el('p', { 'class': 'cd-hint', text: 'تقدر تختار أكثر من عنصر.' }), data.kinds.map(item)),
-      data.people.length ? el('fieldset', { 'class': 'cd-set cd-people' }, el('legend', { text: 'كم شخص تبي تعطيه التصميم؟' }), el('p', { 'class': 'cd-hint', text: 'حدد العدد من الحين، ما يتعدل بعد الدفع. ويوصلك كود استرداد لكل شخص أول ما تعتمد التصميم.' }),
-        person(0, 'لي لحالي'), data.people.map(function (p) { return person(p.n, p.name, p.price); })) : null,
+      data.person ? counter() : null,
       field('حسابك بالتيك توك', 'tiktok', '@username'), field('الاسم اللي على التصميم', 'name', 'مثال: أيمن'), field('الألوان', 'colors', 'مثال: أسود وذهبي'),
       field('فكرتك', 'idea', 'مثال: صقر ذهبي فوق الإطار، وخلفية ليل، والاسم بخط عريض', true),
       el('ul', { 'class': 'cd-terms' }, el('li', { text: 'التجهيز ' + daysTxt(data.days) }), el('li', { text: revTxt(data.revisions) }),

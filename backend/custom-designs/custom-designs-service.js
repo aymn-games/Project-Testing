@@ -24,9 +24,10 @@ var telegram = require('./telegram');
 var KINDS = {
     frame: 'إطار', elim: 'بطاقة إقصاء', win: 'بطاقة فوز'
 };
-var PEOPLE = [1, 3, 5, 10]; // كم شخص غير صاحب الطلب
-// نفس أسعار نموذج سلة. عنصر أو عدد بدون سعر ما ينعرض للعميل.
-var DEFAULTS = { prices: { frame: 14.95, elim: 10, win: 10 }, people: { 1: 5.95, 3: 12.95, 5: 18.95, 10: 30.95 }, days: 3, revisions: 2 };
+// العدد مفتوح للعميل؛ هذا سقف أمان بس، لأن كل شخص ينسوى له كود وقت الاعتماد
+var MAX_PEOPLE = 1000;
+// person = سعر كل شخص يعطيه العميل التصميم. عنصر أو شخص بدون سعر ما ينعرض للعميل.
+var DEFAULTS = { prices: { frame: 14.95, elim: 10, win: 10 }, person: 9.95, days: 3, revisions: 2 };
 var OPEN = ['new', 'working', 'review', 'cancel_requested'];
 var HOUR = 3600 * 1000, DAY = 24 * HOUR;
 var MAX_FILES = 4, MAX_DRAFTS = 5, MAX_MSGS_PER_HOUR = 30, MAX_SIGNATURES_PER_HOUR = 60;
@@ -66,10 +67,10 @@ function move(id, from, to) {
 
 function kindsOf(r) { return parse(r.items, []).map(function (i) { return i.kind; }); }
 function titleOf(r) { return kindsOf(r).map(function (k) { return KINDS[k]; }).join(' + ') + (r.people ? ' لك و' + peopleName(r.people) : ''); }
-function peopleName(n) { return n === 1 ? 'شخص واحد' : n + ' أشخاص'; }
-/** سعر الطلب = مجموع العناصر + سعر عدد الأشخاص. null = فيه شي ما عاد له سعر. */
+function peopleName(n) { return n === 1 ? 'شخص واحد' : n === 2 ? 'شخصين' : n + (n <= 10 ? ' أشخاص' : ' شخص'); }
+/** سعر الطلب = مجموع العناصر + سعر الشخص × عدد الأشخاص. null = فيه شي ما عاد له سعر. */
 function priceOf(r) {
-    var s = settings(), parts = kindsOf(r).map(function (k) { return s.prices[k]; }).concat(r.people ? s.people[r.people] : []);
+    var s = settings(), parts = kindsOf(r).map(function (k) { return s.prices[k]; }).concat(r.people ? (s.person ? s.person * r.people : null) : []);
     if (!parts.length || parts.some(function (p) { return !p; })) return null;
     return Math.round(parts.reduce(function (a, p) { return a + p; }, 0) * 100) / 100;
 }
@@ -79,20 +80,19 @@ function priceOf(r) {
 function settings() {
     var r = db.prepare("SELECT value FROM app_settings WHERE key = 'custom_designs'").get();
     var s = r ? parse(r.value, {}) : {};
-    return { prices: Object.assign({}, DEFAULTS.prices, s.prices), people: Object.assign({}, DEFAULTS.people, s.people), days: s.days || DEFAULTS.days, revisions: s.revisions == null ? DEFAULTS.revisions : s.revisions };
+    return { prices: Object.assign({}, DEFAULTS.prices, s.prices), person: s.person === undefined ? DEFAULTS.person : s.person, days: s.days || DEFAULTS.days, revisions: s.revisions == null ? DEFAULTS.revisions : s.revisions };
 }
 
 function saveSettings(b) {
-    var out = { prices: {}, people: {}, days: Number(b.days), revisions: Number(b.revisions) }, bad = false;
-    function price(group, k) {
-        var v = b[group] && b[group][k];
-        if (v === null || v === undefined || v === '') { out[group][k] = null; return; }
+    var out = { prices: {}, person: null, days: Number(b.days), revisions: Number(b.revisions) }, bad = false;
+    function price(v) {
+        if (v === null || v === undefined || v === '') return null;
         v = Math.round(Number(v) * 100) / 100;
         if (!(v >= 1 && v <= 10000)) bad = true;
-        out[group][k] = v;
+        return v;
     }
-    Object.keys(KINDS).forEach(function (k) { price('prices', k); });
-    PEOPLE.forEach(function (n) { price('people', n); });
+    Object.keys(KINDS).forEach(function (k) { out.prices[k] = price(b.prices && b.prices[k]); });
+    out.person = price(b.person);
     if (bad) return fail('invalid_price');
     if (!(Number.isInteger(out.days) && out.days >= 1 && out.days <= 30)) return fail('invalid_days');
     if (!(Number.isInteger(out.revisions) && out.revisions >= 0 && out.revisions <= 10)) return fail('invalid_revisions');
@@ -178,7 +178,7 @@ function overview(user) {
     return {
         success: true, days: s.days, revisions: s.revisions, uploads: uploadsReady(),
         kinds: Object.keys(KINDS).filter(function (k) { return s.prices[k]; }).map(function (k) { return { key: k, name: KINDS[k], price: s.prices[k] }; }),
-        people: PEOPLE.filter(function (n) { return s.people[n]; }).map(function (n) { return { n: n, name: peopleName(n), price: s.people[n] }; }),
+        person: s.person, maxPeople: MAX_PEOPLE,
         requests: user ? db.prepare('SELECT * FROM custom_designs WHERE user_id = ? ORDER BY id DESC LIMIT 100').all(user.id).map(function (r) { return view(r); }) : []
     };
 }
@@ -200,7 +200,8 @@ function save(user, b) {
         .map(function (i) { return { kind: i.kind, files: cleanFiles(user.id, i.files, i.kind === 'frame') }; });
     var draft = { items: JSON.stringify(items), people: Number(b.people) || 0 };
     if (!items.length) return fail('no_items');
-    if (draft.people && PEOPLE.indexOf(draft.people) === -1 || !priceOf(draft)) return fail('kind_unavailable');
+    if (!(Number.isInteger(draft.people) && draft.people >= 0 && draft.people <= MAX_PEOPLE)) return fail('invalid_people');
+    if (!priceOf(draft)) return fail('kind_unavailable');
     if (!/^[\w.]{2,24}$/.test(tiktok)) return fail('invalid_tiktok');
     if (idea.length < 10) return fail('idea_too_short');
     if (items.some(function (i) { return !i.files; })) return fail('invalid_files');

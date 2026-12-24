@@ -89,19 +89,21 @@ test('تيليجرام: الربط بالرمز المؤقت بس، والرمز
 test('الأسعار: كل عنصر بسعره + عدد الأشخاص، واللي بدون سعر ما ينطلب', function () {
     var o = svc.overview(null);
     assert.deepEqual(o.kinds.map(function (k) { return k.key + k.price; }), ['frame14.95', 'elim10', 'win10']);
-    assert.deepEqual(o.people.map(function (k) { return k.n + ':' + k.price; }), ['1:5.95', '3:12.95', '5:18.95', '10:30.95']);
+    assert.equal(o.person, 9.95);
     var price = function (b) { var r = svc.save(user, b); assert.ok(r.success, r.error); var p = svc.getMine(user, r.id).request; svc.removeDraft(user, r.id); return p; };
-    assert.equal(price(req(['win', 'frame', 'win'], { people: 3 })).price, 37.9);
+    assert.equal(price(req(['win', 'frame', 'win'], { people: 3 })).price, 54.8);
+    assert.equal(price(req(['elim'], { people: 47 })).price, 477.65);
+    assert.equal(price(req(['elim'], { people: 2 })).title, 'بطاقة إقصاء لك وشخصين');
+    [-1, 1.5, 1001, 'x'].forEach(function (n) { var r = svc.save(user, req(['frame'], { people: n })); assert.equal(r.error, n === 'x' ? undefined : 'invalid_people'); if (r.id) svc.removeDraft(user, r.id); });
     assert.equal(price(req(['frame', 'elim', 'win'], { people: 0 })).title, 'إطار + بطاقة إقصاء + بطاقة فوز');
     assert.equal(price(req(['elim'])).price, 10);
     assert.equal(svc.save(user, req([])).error, 'no_items');
-    assert.equal(svc.save(user, req(['frame'], { people: 2 })).error, 'kind_unavailable');
     assert.equal(svc.save(user, req(['frame'], { tiktok: 'لا يوجد' })).error, 'invalid_tiktok');
     assert.equal(svc.saveSettings({ prices: { frame: 0.5 }, days: 3, revisions: 2 }).error, 'invalid_price');
-    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 10, win: '' }, people: { 1: 5.95 }, days: 3, revisions: 1 }).success);
+    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 10, win: '' }, person: '', days: 3, revisions: 1 }).success);
     assert.equal(svc.save(user, req(['win'])).error, 'kind_unavailable');
     assert.equal(svc.save(user, req(['frame'], { people: 3 })).error, 'kind_unavailable');
-    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 10, win: 10 }, people: { 1: 5.95 }, days: 3, revisions: 1 }).success);
+    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 10, win: 10 }, person: 9.95, days: 3, revisions: 1 }).success);
 });
 
 test('المرفقات: من مجلد نفس المستخدم وبالأنواع المسموحة بس', function () {
@@ -191,6 +193,8 @@ test('التصميم: معاينة، تعديل بحد أقصى، اعتماد،
     assert.equal(gifts()[0].used, true);
     assert.equal(col.redeemFrameCode(admin.id, gifts()[0].code).error, 'code_used');
     // بدون أشخاص: ما فيه أكواد
+    var many = draft('win', 620); await pay(many); svc.sendPreview({ id: many, designIds: [w] });
+    assert.equal(new Set(svc.approve(user, many).request.gifts.map(function (g) { return g.code; })).size, 620, 'أكثر من دفعة أكواد');
     var solo = draft('win'); await pay(solo); svc.sendPreview({ id: solo, designIds: [w] });
     assert.deepEqual(svc.approve(user, solo).request.gifts, []);
 });
