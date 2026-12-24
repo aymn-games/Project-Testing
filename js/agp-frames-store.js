@@ -418,17 +418,16 @@
   }
   function pcsClass(list) { return list.length > 1 && list.filter(function (c) { return c.kind === 'win'; }).length === 1 ? ' has-win' : ''; }
 
-  // الباكج بعرض الصفحة: الاسم والتجربة فوق، القطع كلها بالنص (بطاقة الفوز بالطول
-  // على جنب والباقي فوق بعض)، والسعر والشراء تحت.
+  // الباكج بطاقة بالشبكة زي غيره: الاسم، كل القطع، زر التجربة، ثم السعر والشراء.
   function bundleCard(x, i) {
     var p = x.p, list = piecesOf(skuOf(p)).pieces, fixed = x.type === 'bundle';
     return '<article class="fs-card fs-bundle" style="--hue:' + p.hue + ';--i:' + Math.min(i, 12) + '"' + (fixed ? ' data-type="bundle" data-key="' + p.key + '"' : '') + (direct(p) ? ' data-nosheet' : '') + '>' +
-      '<div class="fs-bn-h"><div><div class="fs-bn-t"><span class="fs-type fs-type-in">باكج · ' + list.length + ' قطع</span>' + (p.ribbon && p.ribbon !== 'باكج' ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
+      '<div class="fs-bn-h"><div class="fs-bn-t"><span class="fs-type fs-type-in">باكج · ' + list.length + ' قطع</span>' + (p.ribbon && p.ribbon !== 'باكج' ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
         '<h3 class="fs-title">' + esc(p.name) + '</h3>' + (fixed ? descHtml(p) : '') + '</div>' +
-        (list.some(function (c) { return c.kind; }) ? '<button type="button" class="fs-try-btn fs-try-all" data-btry="' + skuOf(p) + '">' + IC.play + 'جرّب الباكج كامل</button>' : '') + '</div>' +
-      '<ul class="fs-pcs' + pcsClass(list) + '" style="--n:' + Math.max(1, list.length - 1) + '">' + list.map(function (c) {
+      '<ul class="fs-pcs">' + list.map(function (c) {
         return '<li class="fs-pc fs-pc-' + (c.kind || 'none') + '"><div class="fs-pc-m">' + thumb(c.image) + '</div><div class="fs-pc-f"><b>' + esc(c.name) + '</b>' + sndTag(c) + '</div></li>';
       }).join('') + '</ul>' +
+      (list.some(function (c) { return c.kind; }) ? '<button type="button" class="fs-try-btn fs-try-all" data-btry="' + skuOf(p) + '">' + IC.play + 'جرّب الباكج كامل</button>' : '') +
       footHtml(x.type, p) +
     '</article>';
   }
