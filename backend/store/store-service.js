@@ -179,6 +179,23 @@ function groupOf(row, categoriesById) {
 }
 
 /**
+ * القطعة اللي يقدر العميل يجربها بالمتجر قبل الشراء (رسمها بنفس كود الألعاب بالمتصفح).
+ * @returns {{kind: 'frame'|'elim'|'win'|'entrance', ref: string, image: string}|null}
+ */
+function tryOf(row) {
+    var m = /^(catalog|elim|win|entrance):(.+)$/.exec(row.delivery || '');
+    if (row.delivery === 'frame') return row.image_url ? { kind: 'frame', ref: row.image_url, image: row.image_url } : null;
+    if (!m) return null;
+    if (m[1] === 'entrance') return { kind: 'entrance', ref: m[2], image: 'assets/entrances/' + m[2] + '/poster.webp' };
+    if (m[1] === 'catalog') {
+        var frame = collectiblesService.getCatalogEntry(m[2]);
+        return frame && frame.image_filename ? { kind: 'frame', ref: frame.image_filename, image: frame.image_filename } : null;
+    }
+    var card = (m[1] === 'elim' ? collectiblesService.getElimCardCatalog() : collectiblesService.getWinCardCatalog()).filter(function (c) { return c.key === m[2]; })[0];
+    return card ? { kind: m[1], ref: card.key, image: card.imageFilename } : null;
+}
+
+/**
  * بيانات المتجر العامة — بدون أي معلومة حساسة (لا delivery ولا مبيعات).
  * enabled = الدفع بالموقع مفتوح لهذا الزائر (غيره يشوف أزرار سلة).
  * @param {Object|null} user - من الجلسة لو موجودة
@@ -193,6 +210,8 @@ function getPublicStore(user) {
         var p = mapProduct(veyroLink.priceRowFor(row, user));
         p.key = keyOf(row);
         p.group = groupOf(row, byId);
+        p.try = tryOf(row);
+        if (!p.imageUrl && p.try) p.imageUrl = p.try.image;
         products.push(p);
     });
     return {

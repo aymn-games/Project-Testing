@@ -50,8 +50,10 @@
       url: 'https://aymn.store/ar/payment/p1222912956', price: 19.96, oldPrice: null,
       gallery: [['assets/store/spider-bundle.webp', 'صورة الباكج'], ['assets/elim-cards/elim-card-spider.webp', 'بطاقة الإقصاء المتحركة'],
         ['assets/win-cards/win-card-spider.webp', 'بطاقة الفوز المتحركة'], ['frame-spider-hero.png', 'إطار الاسم']],
-      // tries: القطع اللي يقدر العميل يجربها بصورته (زر «جرّب») — الثالث بكل عنصر من items نوع تجربته.
-      tries: { frame: 'frame-spider-hero.png', elim: 'spider', win: 'spider' },
+      // tries: قطع الباكج: تنعرض كلها بالبطاقة، وزر «جرّب» يرسمها بصورة العميل واسمه — الثالث بكل عنصر من items نوع تجربته.
+      tries: [{ kind: 'frame', ref: 'frame-spider-hero.png', image: 'frame-spider-hero.png', name: 'إطار سبايدر' },
+        { kind: 'elim', ref: 'spider', image: 'assets/elim-cards/elim-card-spider.webp', name: 'بطاقة إقصاء متحركة' },
+        { kind: 'win', ref: 'spider', image: 'assets/win-cards/win-card-spider.webp', name: 'بطاقة فوز متحركة' }],
       items: [['إطار سبايدر', 'إطار حصري لاسمك وصورتك في اللوبي، وتخصص الاسم اللي يطلع عليه: النص والخط واللون والحجم', 'frame'],
         ['بطاقة إقصاء متحركة', 'سبايدر يرمي شبكته على اللاعب اللي تقصيه، مع صوت خاص', 'elim'],
         ['بطاقة فوز متحركة', 'سبايدر يركض حول صورتك وينط فوقها لما تفوز', 'win']] }
@@ -123,11 +125,11 @@
       // الدفع بالموقع مفتوح: منتج أخفاه الأدمن ما ينعرض، وتنضاف منتجات اللوحة
       .concat(dbItems).filter(function (x) { return !store || DP.has(skuOf(x.p)); });
   }
-  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && (x.type === 'bundle' || x.type === 'dbundle')) || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid') || (tab === 'frames' && x.type === 'frame') || (tab === 'favs' && store && favs.indexOf(DP.get(skuOf(x.p)).id) !== -1); }
+  function inTab(x, tab) { return tab === 'all' || (tab === 'bundles' && (x.type === 'bundle' || x.type === 'dbundle')) || (tab === 'entrances' && x.type === 'entrance') || (tab === 'ids' && x.type === 'pid') || (tab === 'frames' && x.type === 'frame' && !x.p.s.cardType) || (tab === 'cards' && x.type === 'frame' && Boolean(x.p.s.cardType)) || (tab === 'favs' && store && favs.indexOf(DP.get(skuOf(x.p)).id) !== -1); }
 
   // متجر الخادم (js/agp-direct-pay.js) لو الدفع بالموقع مفتوح لهذا الزائر.
   var DP = window.AGPDirectPay, store = null, dbItems = [], favs = [];
-  var state = { tab: 'all', color: {}, frame: 'all', sub: null };   // color[key] = مفتاح جاهز أو #rrggbb
+  var state = { tab: 'all', color: {}, frame: 'all', sub: null, card: 'all' };   // color[key] = مفتاح جاهز أو #rrggbb
   ENTRANCES.forEach(function (e) { state.color[e.key] = e.colors[0]; });
   function colorHex(c) { return COLORS[c] ? COLORS[c][1] : c; }
   function colorName(c) { return COLORS[c] ? COLORS[c][0] : 'لون حر'; }
@@ -149,12 +151,12 @@
     });
   }
 
-  /* ---------------------------------------------------------------- تجربة قطع الباكج */
+  /* ---------------------------------------------------------------- تجربة الإطارات والبطاقات والباكجات */
 
-  // نافذة فوق نافذة التفاصيل: تبويب لكل قطعة (الإطار، الإقصاء، الفوز)، وكل
+  // نافذة وحدة فيها كل قطع المنتج مع بعض (إطار، بطاقة إقصاء، بطاقة فوز، دخولية)، وكل
   // قطعة تنرسم بنفس كود الألعاب (agp-player-card / agp-elim-card / agp-win-card)
   // بصورة العميل واسمه لو مسجّل، وإلا بصورة تجريبية.
-  var TRY_TABS = [['frame', 'الإطار'], ['elim', 'بطاقة الإقصاء'], ['win', 'بطاقة الفوز']];
+  var KIND = { frame: 'إطار', elim: 'بطاقة إقصاء', win: 'بطاقة فوز', entrance: 'دخولية' };
   var tryState = null;
 
   // صورة العميل مثل البروفايل: الصورة المحفوظة بالمنصة، وإلا صورة تيك توك الحالية من الخادم (رابط tiktok_avatar_url المحفوظ ينتهي بعد فترة)،
@@ -193,6 +195,7 @@
     }).catch(function () {});
   }
 
+  var FULL_SIZE = 93;   // حجم الصورة اللي يطلّع الإطار بعرض 460 بكسل
   function tryBox() {
     var el = $('#fs-try');
     if (el) return el;
@@ -203,65 +206,100 @@
         '<button type="button" class="fs-x" data-tryx aria-label="إغلاق">✕</button>' +
         '<h2 class="fs-try-title" id="fs-try-title"></h2>' +
         '<p class="fs-try-sub" id="fs-try-sub"></p>' +
-        '<div class="fs-try-tabs" role="tablist" id="fs-try-tabs"></div>' +
         '<div class="fs-try-stage" id="fs-try-stage"></div>' +
-        '<div class="fs-try-foot"><span class="fs-try-cap" id="fs-try-cap"></span>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-tryre>↻ أعد الحركة</button></div>' +
       '</div>';
     document.body.appendChild(el);
     return el;
   }
 
+  /** قطع منتج: ثابت بالصفحة (باكج سبايدر) أو من اللوحة. @returns {{name: string, pieces: Array}|null} */
+  function piecesOf(key) {
+    var b = BUNDLES.filter(function (x) { return skuOf(x) === key; })[0];
+    if (b) return { name: b.name, pieces: b.tries || [] };
+    var s = store && DP.get(key);
+    if (!s) return null;
+    var parts = (s.items || [s.id]).map(function (id) { return store.products.filter(function (y) { return y.id === id; })[0] || (id === s.id ? s : null); }).filter(Boolean);
+    return { name: s.name, pieces: parts.map(function (y) { return Object.assign({ name: y.name }, y.try || { image: y.imageUrl }); }) };
+  }
+
+  // kind (اختياري): قطعة وحدة بس من الباكج.
   function openTry(key, kind) {
-    var b = BUNDLES.filter(function (x) { return x.key === key; })[0];
-    if (!b || !b.tries) return;
+    var it = piecesOf(key);
+    var list = it ? it.pieces.filter(function (p) { return p.kind && (!kind || p.kind === kind); }) : [];
+    if (!list.length) return;
     var A = window.AymanGamesPlatform;
     if (!A || !A.playerCard || !A.elimCard || !A.winCard) { toast('التجربة ما تحمّلت، حدّث الصفحة.'); return; }
-    tryState = { b: b, kind: b.tries[kind] ? kind : 'frame', last: document.activeElement };
+    if (list.length === 1 && list[0].kind === 'entrance') { tryEntrance(entranceOf(list[0].ref)); return; }
+    tryState = { list: list, last: document.activeElement };
     var el = tryBox(), m = me();
-    $('#fs-try-title').textContent = 'جرّب ' + b.name;
-    $('#fs-try-sub').textContent = m.real ? 'كذا تطلع القطع بصورة حسابك في تيك توك واسمك في البث.'
+    $('#fs-try-title').textContent = 'جرّب ' + (list.length === 1 ? list[0].name : it.name);
+    $('#fs-try-sub').textContent = m.real ? 'كذا يطلع بصورتك واسمك في البث.'
       : 'هذي صورة تجريبية. سجّل دخولك بحساب مربوط بتيك توك عشان تشوف صورتك واسمك.';
     el.hidden = false;
     document.documentElement.classList.add('fs-lock');
     requestAnimationFrame(function () { el.classList.add('show'); });
-    renderTry(true);
-    loadMyAvatar(function () { if (tryState) renderTry(false); });
+    renderTry();
+    // صوت أول بطاقة فيها صوت بس، عشان ما تتداخل الأصوات. الباقي من زره.
+    list.some(function (p) { return playPiece(p); });
+    loadMyAvatar(function () { if (tryState) renderTry(); });
     var x = $('.fs-x', el); if (x) x.focus();
   }
+  function entranceOf(key) { return ENTRANCES.filter(function (x) { return x.key === key; })[0]; }
 
-  // sound: true يشغّل صوت البطاقة (فتح التبويب أو «أعد الحركة»)، false يعيد الرسم بصمت (وصول الصورة).
-  function renderTry(sound) {
-    var A = window.AymanGamesPlatform, b = tryState.b, k = tryState.kind, m = me();
-    $('#fs-try-tabs').innerHTML = TRY_TABS.filter(function (t) { return b.tries[t[0]]; }).map(function (t) {
-      var on = t[0] === k;
-      return '<button type="button" role="tab" class="fs-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-trytab="' + t[0] + '">' + t[1] + '</button>';
-    }).join('');
-    var me1 = { id: 'store-try-me', name: m.name, avatarUrl: m.avatarUrl };
-    var html = '', cap = '', cls = 'fs-try-stage is-' + k;
-    if (k === 'frame') {
-      var pl = Object.assign({}, me1, { frame: { imageFilename: b.tries.frame } });
-      html = '<div class="fs-try-lbl">كامل (البروفايل والدخولية)</div><div class="fs-try-full">' + A.playerCard.renderHtml(pl, { showFrame: true, fullFrame: true }) + '</div>' +
-        '<div class="fs-try-lbl">باللوبي (بحجم بطاقات اللاعبين)</div><div class="fs-try-lobby">' + A.playerCard.renderHtml(pl, { showFrame: true }) + '</div>';
-      cap = 'الاسم اللي يطلع على الإطار تقدر تغيّر نصه وخطه ولونه وحجمه من ملفك.';
-    } else if (k === 'elim') {
-      var actor = Object.assign({}, me1, { elimCard: { cardKey: b.tries.elim } });
-      var target = { id: 'store-try-other', name: 'لاعب', avatarUrl: 'assets/store/try-avatar-girl.webp' };
-      html = '<div class="fs-try-card">' + A.elimCard.renderHtml(actor, target) + '</div>';
-      cap = 'تطلع لما تقصي لاعب: صورتك يمين، واللي أقصيته يسار.' + (A.elimCard.hasSound && A.elimCard.hasSound(actor) ? ' فيها صوت.' : '');
-      if (sound && A.elimCard.playSound) A.elimCard.playSound(actor, 1);
-    } else {
-      var winner = Object.assign({}, me1, { winCard: { cardKey: b.tries.win } });
-      html = '<div class="fs-try-card fs-try-win">' + A.winCard.renderHtml(winner, ['+14 نقطة', 'المركز الأول', 'روليت الإقصاء'], { silent: true }) + '</div>';
-      var winSnd = A.winCard.hasSound && A.winCard.hasSound(winner);
-      cap = 'تطلع لما تفوز بأي لعبة، وتحتها نقاطك وترتيبك واسم اللعبة.' + (winSnd ? ' فيها صوت.' : '');
-      if (sound && winSnd) A.winCard.playSound(winner, 1);
+  /** لاعب التجربة لابس القطعة. */
+  function wearer(p) {
+    var m = me(), u = { id: 'store-try-me', name: m.name, avatarUrl: m.avatarUrl };
+    if (p.kind === 'frame') u.frame = { imageFilename: p.ref };
+    if (p.kind === 'elim') u.elimCard = { cardKey: p.ref };
+    if (p.kind === 'win') u.winCard = { cardKey: p.ref };
+    return u;
+  }
+  function soundApi(p) {
+    var A = window.AymanGamesPlatform, c = p.kind === 'elim' ? A.elimCard : p.kind === 'win' ? A.winCard : null;
+    return c && c.hasSound && c.hasSound(wearer(p)) ? c : null;
+  }
+  function playPiece(p) { var c = soundApi(p); if (c) c.playSound(wearer(p), 1); return Boolean(c); }
+
+  // one: القطعة لحالها بالنافذة. مع باكج نختصر عشان تطلع كل القطع بشاشة وحدة.
+  function pieceHtml(p, one) {
+    var A = window.AymanGamesPlatform, u = wearer(p);
+    if (p.kind === 'frame') {
+      // العرض بالبكسل من حجم الصورة (size)، فنحسبه من عرض النافذة
+      var w = Math.min(460, Math.max(220, window.innerWidth - 110));
+      return '<div class="fs-try-full">' + A.playerCard.renderHtml(u, { showFrame: true, fullFrame: true, size: Math.round(FULL_SIZE * w / 460) }) + '</div>' +
+        (!one ? '' : '<div class="fs-try-lbl">بحجمه في اللوبي</div><div class="fs-try-lobby">' + A.playerCard.renderHtml(u, { showFrame: true }) + '</div>');
     }
-    var st = $('#fs-try-stage');
-    st.className = cls;
-    st.innerHTML = html;
-    if (A.playerCard.fitAllNames) A.playerCard.fitAllNames(st);
-    $('#fs-try-cap').textContent = cap;
+    if (p.kind === 'elim') return '<div class="fs-try-card">' + A.elimCard.renderHtml(u, { id: 'store-try-other', name: 'لاعب', avatarUrl: 'assets/store/try-avatar-girl.webp' }) + '</div>';
+    if (p.kind === 'win') return '<div class="fs-try-card fs-try-win">' + A.winCard.renderHtml(u, ['+14 نقطة', 'المركز الأول', 'روليت الإقصاء'], { silent: true }) + '</div>';
+    return '<img class="fs-try-ent" src="' + esc(p.image) + '" alt="">';
+  }
+  var CAP = {
+    frame: 'الاسم اللي على الإطار تقدر تغيّر نصه وخطه ولونه وحجمه من ملفك.',
+    elim: 'تطلع لما تقصي لاعب: صورتك يمين، واللي أقصيته يسار.',
+    win: 'تطلع لما تفوز، وتحتها نقاطك وترتيبك واسم اللعبة.',
+    entrance: 'تطلع بشاشة البث أول ما تدخل اللوبي.'
+  };
+
+  function renderTry() {
+    var st = $('#fs-try-stage'), many = tryState.list.length > 1;
+    st.className = 'fs-try-stage' + (many ? ' is-many' : '');
+    st.innerHTML = tryState.list.map(function (p, i) {
+      return '<section class="fs-tp fs-tp-' + p.kind + '"><div class="fs-tp-h"><h3>' + esc(many ? p.name : KIND[p.kind]) + '</h3>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-tryre="' + i + '">' + (p.kind === 'entrance' ? IC.play + 'شغّل الدخولية' : soundApi(p) ? IC.sound + 'أعد بالصوت' : '↻ أعد الحركة') + '</button></div>' +
+        '<div class="fs-tp-b">' + pieceHtml(p, !many) + '</div>' + (many ? '' : '<p class="fs-try-cap">' + CAP[p.kind] + '</p>') + '</section>';
+    }).join('');
+    fitNames(st);
+  }
+  function fitNames(el) { var c = window.AymanGamesPlatform.playerCard; if (c.fitAllNames) c.fitAllNames(el); }
+
+  function replay(i) {
+    var p = tryState && tryState.list[i];
+    if (!p) return;
+    if (p.kind === 'entrance') { tryEntrance(entranceOf(p.ref)); return; }
+    var b = $('#fs-try-stage').children[i].querySelector('.fs-tp-b');
+    b.innerHTML = pieceHtml(p, tryState.list.length === 1);
+    fitNames(b);
+    playPiece(p);
   }
 
   function closeTry() {
@@ -339,24 +377,41 @@
     '</article>';
   }
 
+  function playBtn(p) { return '<button type="button" class="fs-play" data-btry="' + skuOf(p) + '" aria-label="جرّب ' + esc(p.name) + '">' + IC.play + '<span>جرّب</span></button>'; }
+
+  // الباكج بعرض الصفحة: كل محتوياته ظاهرة، وزر واحد يجربها كلها مع بعض.
+  function bundleCard(x, i) {
+    var p = x.p, list = piecesOf(skuOf(p)).pieces, fixed = x.type === 'bundle';
+    return '<article class="fs-card fs-bundle" style="--hue:' + p.hue + ';--i:' + Math.min(i, 12) + '"' + (fixed ? ' data-type="bundle" data-key="' + p.key + '"' : '') + (direct(p) ? ' data-nosheet' : '') + '>' +
+      '<ul class="fs-pcs">' + list.map(function (c) {
+        return '<li class="fs-pc fs-pc-' + (c.kind || 'none') + '"><div class="fs-pc-m">' + thumb(c.image) + '</div><b>' + esc(c.name) + '</b>' + (c.kind ? '<span>' + KIND[c.kind] + '</span>' : '') + '</li>';
+      }).join('') + '</ul>' +
+      '<div class="fs-bn"><div class="fs-bn-t"><span class="fs-type fs-type-in">باكج · ' + list.length + ' قطع</span>' + (p.ribbon && p.ribbon !== 'باكج' ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
+        '<h3 class="fs-title">' + esc(p.name) + '</h3>' +
+        (fixed ? descHtml(p) : '') +
+        (list.some(function (c) { return c.kind; }) ? '<button type="button" class="fs-try-btn fs-try-all" data-btry="' + skuOf(p) + '">' + IC.play + 'جرّب الباكج كامل</button>' : '') +
+        footHtml(x.type, p) + '</div>' +
+    '</article>';
+  }
+
   function card(x, i) {
     if (x.type === 'pid') return pidCard(x.p, i);
-    if (x.type === 'frame' || x.type === 'dbundle') return dbCard(x, i);
-    var p = x.p, ent = x.type === 'entrance';
-    var chips = ent ? '' : direct(p) ? p.items.map(function (it) { return '<span class="fs-chip">' + esc(it[0]) + '</span>'; }).join('') : '<span class="fs-chip">' + IC.gift + p.items.length + ' قطع بكود واحد</span>';
+    if (x.type === 'frame') return dbCard(x, i);
+    if (x.type === 'dbundle') return bundleCard(x, i);
+    if (x.type === 'bundle') return bundleCard(x, i);
+    var p = x.p;
     return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + i + '" data-type="' + x.type + '" data-key="' + p.key + '"' + (direct(p) ? ' data-nosheet' : '') + '>' +
-      '<div class="fs-media' + (ent ? '' : ' fs-media-sq') + '">' +
-        '<img src="' + (ent ? 'assets/entrances/' + p.key + '/poster.webp' : esc(p.img)) + '" alt="" loading="lazy" decoding="async">' +
-        '<span class="fs-type">' + (ent ? 'دخولية' : 'باكج') + '</span>' +
+      '<div class="fs-media">' +
+        '<img src="assets/entrances/' + p.key + '/poster.webp" alt="" loading="lazy" decoding="async">' +
+        '<span class="fs-type">دخولية</span>' +
         (p.ribbon ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') +
-        (ent && p.sound ? '<span class="fs-snd" title="فيها صوت: ' + esc(p.sound) + '" aria-label="فيها صوت">' + IC.sound + '</span>' : '') +
-        (ent ? '<button type="button" class="fs-play" data-try="' + p.key + '" aria-label="جرّب ' + esc(p.name) + '">' + IC.play + '<span>جرّب</span></button>' : '') +
-        (!ent && p.tries ? '<button type="button" class="fs-play" data-btry="' + p.key + ':frame" aria-label="جرّب قطع ' + esc(p.name) + '">' + IC.play + '<span>جرّب القطع</span></button>' : '') +
+        (p.sound ? '<span class="fs-snd" title="فيها صوت: ' + esc(p.sound) + '" aria-label="فيها صوت">' + IC.sound + '</span>' : '') +
+        '<button type="button" class="fs-play" data-try="' + p.key + '" aria-label="جرّب ' + esc(p.name) + '">' + IC.play + '<span>جرّب</span></button>' +
       '</div>' +
       '<div class="fs-body">' +
-        '<h3 class="fs-title">' + esc(p.name) + (ent && p.sound ? '<span class="fs-t-snd" title="فيها صوت ' + esc(p.sound) + '">' + IC.sound + 'بصوت</span>' : '') + '</h3>' +
+        '<h3 class="fs-title">' + esc(p.name) + (p.sound ? '<span class="fs-t-snd" title="فيها صوت ' + esc(p.sound) + '">' + IC.sound + 'بصوت</span>' : '') + '</h3>' +
         descHtml(p) +
-        (ent ? swatches(p, true) : '<div class="fs-chips">' + chips + '</div>') +
+        swatches(p, true) +
       '</div>' +
       footHtml(x.type, p) +
     '</article>';
@@ -376,55 +431,63 @@
     });
     var fr = SECTIONS.filter(function (c) { return c.key === 'frames'; })[0];
     delete fr.href; delete fr.ext; fr.tab = 'frames';
-    TABS.splice(1, 0, ['frames', 'الإطارات والمقتنيات']);
+    TABS.splice(1, 0, ['frames', 'الإطارات']);
+    fr.title = 'الإطارات'; fr.desc = 'إطارات ثابتة ومتحركة، جرّبها باسمك وصورتك قبل ما تشتري';
+    // قسم البطاقات يطلع أول ما تنضاف بطاقة من اللوحة
+    if (dbItems.some(function (x) { return x.p.s.cardType; })) {
+      TABS.splice(2, 0, ['cards', 'بطاقات الإقصاء والفوز']);
+      SECTIONS.splice(SECTIONS.indexOf(fr) + 1, 0, { key: 'cards', title: 'بطاقات الإقصاء والفوز', desc: 'تطلع بصورتك لما تقصي لاعب أو تفوز', btn: 'تصفّح البطاقات', tab: 'cards', hue: 0 });
+    }
     if (TABS.some(function (x) { return x[0] === hash; }) || hash === 'favs' || (hash === 'sell' && plans().length)) state.tab = hash;
   }
 
   function plans() { return store ? store.products.filter(function (p) { return p.group === 'plan'; }).sort(function (a, b) { return a.price - b.price; }) : []; }
 
-  // صور الإطارات الأصلية (frame-*.png) كبيرة: نعرض المضغوطة store/thumbs، ولو ناقصة نرجع للأصلية.
+  // صور الإطارات والبطاقات الأصلية كبيرة: نعرض المضغوطة store/thumbs، ولو ناقصة نرجع للأصلية.
   function thumb(url) {
-    var m = /^(frame-[\w-]+)\.png$/.exec(url || '');
+    var m = /^(?:assets\/(?:elim|win)-cards\/)?((?:frame|elim-card|win-card)-[\w-]+)\.(?:png|webp)$/.exec(url || '');
     if (!url) return '<span class="fs-noimg">بدون صورة</span>';
     return '<img src="' + esc(m ? 'store/thumbs/' + m[1] + '.webp' : url) + '"' + (m ? ' data-full="' + esc(url) + '"' : '') + ' alt="" loading="lazy" decoding="async">';
   }
 
   function dbCard(x, i) {
-    var p = x.p, s = p.s, parts = (s.items || []).map(function (id) { return store.products.filter(function (y) { return y.id === id; })[0]; }).filter(Boolean);
+    var p = x.p, s = p.s, k = s.try && s.try.kind, A = window.AymanGamesPlatform;
     var st = store.streamers.filter(function (y) { return y.id === s.streamerId; })[0];
-    var chips = parts.length ? parts.map(function (y) { return y.name; }) : st ? [st.name] : [];
+    var moves = k === 'frame' && A && A.playerCard && A.playerCard.isAnimated(s.try.ref);
+    var chips = (st ? [st.name] : []).concat(moves ? ['متحرك'] : []);
     return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + Math.min(i, 12) + '" data-nosheet>' +
-      '<div class="fs-media fs-media-db">' + thumb(s.imageUrl || (parts[0] || {}).imageUrl) +
-        '<span class="fs-type">' + (parts.length ? 'باكج' : s.cardType === 'elim' ? 'بطاقة إقصاء' : s.cardType === 'win' ? 'بطاقة فوز' : 'إطار') + '</span>' +
-        (p.ribbon ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
+      '<div class="fs-media fs-media-db' + (k ? ' has-try' : '') + '">' + thumb(moves ? s.try.ref : s.imageUrl) +
+        '<span class="fs-type">' + (KIND[k || s.cardType] || 'إطار') + '</span>' +
+        (p.ribbon ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + (k ? playBtn(p) : '') + '</div>' +
       '<div class="fs-body"><h3 class="fs-title">' + esc(p.name) + '</h3>' +
         (chips.length ? '<div class="fs-chips">' + chips.map(function (c) { return '<span class="fs-chip">' + esc(c) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
       footHtml('frame', p) + '</article>';
   }
 
-  // تصفية قسم الإطارات: تصنيفات اللوحة، البطاقات، وصفحة كل استريمر بتصنيفاتها.
+  // تصفية قسم الإطارات: تصنيفات اللوحة، وصفحة كل استريمر بتصنيفاتها (وفيها بطاقاته).
   function inFrame(x) {
     var s = x.p.s, f = state.frame;
-    if (f === 'all') return true;
-    if (f === 'elim' || f === 'win') return s.cardType === f;
+    if (f === 'all') return !s.cardType;
     if (f.charAt(0) === 's') return s.streamerId === Number(f.slice(1)) && (!state.sub || s.subcatId === state.sub);
     return !s.cardType && s.categoryId === Number(f);
   }
+  function chipBtn(attr, val, on, label) { return '<button type="button" class="fs-tab' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '="' + val + '">' + esc(label) + '</button>'; }
+  function cardFilters() {
+    return '<div class="fs-filters" role="group" aria-label="نوع البطاقة">' + [['all', 'الكل'], ['elim', 'بطاقات الإقصاء'], ['win', 'بطاقات الفوز']].map(function (o) { return chipBtn('data-card', o[0], state.card === o[0], o[1]); }).join('') + '</div>';
+  }
   function frameFilters() {
     var list = dbItems.filter(function (x) { return x.type === 'frame'; });
-    var chip = function (attr, val, on, label) { return '<button type="button" class="fs-tab' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '="' + val + '">' + esc(label) + '</button>'; };
     var opts = [['all', 'الكل']].concat(
       store.categories.filter(function (c) { return c.kind !== 'streamers'; }).map(function (c) { return [String(c.id), c.name]; }),
-      [['elim', 'بطاقات الإقصاء'], ['win', 'بطاقات الفوز']],
       store.streamers.map(function (s) { return ['s' + s.id, s.name]; })
     ).filter(function (o) {
       var keep = state.frame, sub = state.sub; state.frame = o[0]; state.sub = null;
       var any = list.some(inFrame); state.frame = keep; state.sub = sub; return any;
     });
     var st = store.streamers.filter(function (s) { return 's' + s.id === state.frame; })[0];
-    return '<div class="fs-filters" role="group" aria-label="تصنيفات الإطارات">' + opts.map(function (o) { return chip('data-frame', o[0], state.frame === o[0], o[1]); }).join('') + '</div>' +
-      (st && st.subcats.length ? '<div class="fs-filters" role="group" aria-label="تصنيفات ' + esc(st.name) + '">' + chip('data-sub', '', !state.sub, 'كل منتجات ' + st.name) +
-        st.subcats.map(function (b) { return chip('data-sub', b.id, state.sub === b.id, b.name); }).join('') + '</div>' : '');
+    return '<div class="fs-filters" role="group" aria-label="تصنيفات الإطارات">' + opts.map(function (o) { return chipBtn('data-frame', o[0], state.frame === o[0], o[1]); }).join('') + '</div>' +
+      (st && st.subcats.length ? '<div class="fs-filters" role="group" aria-label="تصنيفات ' + esc(st.name) + '">' + chipBtn('data-sub', '', !state.sub, 'كل منتجات ' + st.name) +
+        st.subcats.map(function (b) { return chipBtn('data-sub', b.id, state.sub === b.id, b.name); }).join('') + '</div>' : '');
   }
 
   // برنامج الاستريمرز: متجرك الخاص (باقات basic/mid/full من اللوحة).
@@ -475,8 +538,11 @@
     var list = all();
     if (state.tab === 'sell') { $('#fs-grid').innerHTML = sellHtml(); return; }
     if (state.tab !== 'all') {
-      var shown = list.filter(function (x) { return inTab(x, state.tab) && (state.tab !== 'frames' || inFrame(x)); });
-      $('#fs-grid').innerHTML = (state.tab === 'frames' ? frameFilters() : '') + (shown.length ? '<div class="fs-grid">' + shown.map(card).join('') + '</div>'
+      var shown = list.filter(function (x) {
+        if (state.tab === 'frames') return x.type === 'frame' && inFrame(x);
+        return inTab(x, state.tab) && (state.tab !== 'cards' || state.card === 'all' || x.p.s.cardType === state.card);
+      });
+      $('#fs-grid').innerHTML = (state.tab === 'frames' ? frameFilters() : state.tab === 'cards' ? cardFilters() : '') + (shown.length ? '<div class="fs-grid">' + shown.map(card).join('') + '</div>'
         : '<p class="fs-empty">' + (state.tab === 'favs' ? 'اضغط ♡ على أي منتج ويطلع لك هنا.' : 'ما فيه منتجات هنا للحين.') + '</p>') + (state.tab === 'frames' ? sellBanner() : '');
       return;
     }
@@ -562,9 +628,9 @@
         '<div class="fs-sh-buy"><div class="fs-prices">' + priceHtml(b) + '</div>' + buyBtn(b, true) + '</div>' + timer +
         '<h3 class="fs-h">محتويات الباكج' + (b.tries ? '<span class="fs-h-sub">جرّب أي قطعة بصورتك</span>' : '') + '</h3>' +
         '<ul class="pd-list">' + b.items.map(function (it) {
-          var t = b.tries && it[2] && b.tries[it[2]];
+          var t = b.tries && b.tries.some(function (c) { return c.kind === it[2]; });
           return '<li' + (t ? ' class="pd-li-try"' : '') + '><div class="pd-li-t"><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></div>' +
-            (t ? '<button type="button" class="fs-try-btn" data-btry="' + b.key + ':' + it[2] + '">' + IC.play + 'جرّب</button>' : '') + '</li>';
+            (t ? '<button type="button" class="fs-try-btn" data-btry="' + skuOf(b) + '" data-kind="' + it[2] + '">' + IC.play + 'جرّب</button>' : '') + '</li>';
         }).join('') + '</ul>' +
         '<h3 class="fs-h">طريقة الاستلام والتفعيل</h3>' +
         '<ol class="fs-steps">' + STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '<li>ينضاف الباكج لحسابك على طول، وفعّله من ملفك ← المقتنيات</li></ol>' +
@@ -662,14 +728,14 @@
     // صورة مضغوطة ناقصة ← الأصلية
     document.addEventListener('error', function (ev) { var i = ev.target; if (i.dataset && i.dataset.full) { i.src = i.dataset.full; delete i.dataset.full; } }, true);
     document.addEventListener('click', function (ev) {
-      var t = ev.target.closest('[data-tryx],[data-trytab],[data-tryre],[data-btry],[data-fav],[data-frame],[data-sub],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
+      var t = ev.target.closest('[data-tryx],[data-tryre],[data-btry],[data-fav],[data-frame],[data-card],[data-sub],[data-tab],[data-try],[data-open],[data-color],[data-close],.pd-th,.fs-card');
       if (!t) return;
       if (t.hasAttribute('data-tryx')) { closeTry(); return; }
-      if (t.hasAttribute('data-trytab')) { if (tryState) { tryState.kind = t.getAttribute('data-trytab'); renderTry(true); } return; }
-      if (t.hasAttribute('data-tryre')) { if (tryState) renderTry(true); return; }
-      if (t.hasAttribute('data-btry')) { ev.stopPropagation(); var bt = t.getAttribute('data-btry').split(':'); openTry(bt[0], bt[1]); return; }
+      if (t.hasAttribute('data-tryre')) { replay(Number(t.getAttribute('data-tryre'))); return; }
+      if (t.hasAttribute('data-btry')) { ev.stopPropagation(); openTry(t.getAttribute('data-btry'), t.getAttribute('data-kind')); return; }
       if (t.hasAttribute('data-fav')) { toggleFav(Number(t.getAttribute('data-fav'))); return; }
       if (t.hasAttribute('data-frame')) { state.frame = t.getAttribute('data-frame'); state.sub = null; render(); return; }
+      if (t.hasAttribute('data-card')) { state.card = t.getAttribute('data-card'); render(); return; }
       if (t.hasAttribute('data-sub')) { state.sub = Number(t.getAttribute('data-sub')) || null; render(); return; }
       if (t.hasAttribute('data-tab')) {
         state.tab = t.getAttribute('data-tab'); try { history.replaceState(null, '', state.tab === 'all' ? location.pathname : '#' + state.tab); } catch (e) {} render();

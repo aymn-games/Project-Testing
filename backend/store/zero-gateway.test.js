@@ -288,3 +288,14 @@ test('بحث الطلبات للأدمن، والتحقق من طلب معلّق
     assert.equal((await admin['order/verify']({ id: r.orderId })).status, 'completed');
     assert.equal(find(String(r.orderId), 'completed').length, 1);
 });
+
+test('التجربة قبل الشراء: كل قطعة يوصل نوعها وصورتها للواجهة بدون قيمة التسليم', function () {
+    var elim = product(10, 'elim:phoenix'), frame = product(10, frameKey);
+    var get = function (id) { return store.getPublicStore(user).products.filter(function (p) { return p.id === id; })[0]; };
+    assert.deepEqual(get(elim).try, { kind: 'elim', ref: 'phoenix', image: 'assets/elim-cards/elim-card-phoenix.png' });
+    assert.equal(get(elim).group, 'frame');
+    assert.equal(get(elim).cardType, 'elim');
+    assert.equal(get(frame).try.kind, 'frame');
+    assert.match(get(frame).try.ref, /^frame-/);
+    assert.equal(get(elim).delivery, undefined);
+});

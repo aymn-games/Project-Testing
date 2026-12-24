@@ -171,7 +171,6 @@
 .fs-try-box .fs-x{position:absolute;top:12px;left:12px;margin:0}
 .fs-try-title{margin:0 0 6px;padding-inline-end:52px;font:800 1.35rem var(--f-display);color:#fff}
 .fs-try-sub{margin:0 0 var(--s4);color:var(--text-2);font-size:.92rem;line-height:1.7}
-.fs-try-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s4)}
 .fs-try-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px;padding:var(--s4) 8px;border-radius:20px;overflow:hidden;background:radial-gradient(80% 60% at 50% 50%,rgba(255,255,255,.05),transparent 70%),#07050d;border:1px solid rgba(255,255,255,.07)}
 .fs-try-lbl{align-self:stretch;text-align:center;color:var(--text-2);font-size:.8rem}
 .fs-try-full{width:min(520px,100%)}
@@ -251,3 +250,45 @@
 .fs-faq summary{padding:16px 0;font-weight:700;cursor:pointer}
 .fs-faq p,.fs-faq ul{margin:0 0 14px;line-height:1.8;color:oklch(.82 .03 300)}
 .st-orders{margin-top:var(--s3)}
+
+/* زر التجربة على الإطارات والبطاقات: الصورة فوق الزر */
+.fs-media-db.has-try{aspect-ratio:8/5;padding:40px 14px 58px}
+.fs-media-db.has-try img{min-height:0}
+
+/* الباكج بعرض الصفحة: كل محتوياته ظاهرة */
+.fs-bundle{grid-column:1/-1;flex-direction:row;align-items:stretch;gap:22px;min-height:0;padding:16px}
+.fs-pcs{flex:1.7;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.fs-pc{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:18px;background:rgba(5,4,10,.55);border:1px solid rgba(255,255,255,.08)}
+.fs-pc-m{flex:1;display:grid;place-items:center;height:150px;margin-bottom:6px}
+.fs-pc-m img{width:100%;height:150px;object-fit:contain}
+.fs-pc b{font-size:.95rem}
+.fs-pc span{color:oklch(.82 .03 300);font-size:.82rem}
+.fs-bn{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.fs-bn-t{display:flex;flex-wrap:wrap;gap:8px}
+.fs-bn .fs-ribbon{position:static}
+.fs-bn .fs-title{font-size:1.4rem}
+.fs-bn .fs-foot{margin-top:auto}
+.fs-try-all{align-self:flex-start;min-height:46px;padding:0 20px}
+@media (max-width:899px){.fs-bundle{flex-direction:column}}
+@media (max-width:599px){.fs-pcs{grid-template-columns:repeat(2,minmax(0,1fr))}.fs-pc-frame{grid-column:1/-1}.fs-pc-m,.fs-pc-m img{height:110px}}
+
+/* نافذة التجربة: كل القطع ببطاقة وحدة */
+.fs-try-stage{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;min-height:0;padding:var(--s4)}
+.fs-tp{min-width:0;display:flex;flex-direction:column;gap:10px}
+.fs-tp-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fs-tp-h h3{margin:0;font:700 1rem var(--f-display);color:#fff}
+.fs-tp-h .btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.fs-tp-h svg{width:16px;height:16px}
+.fs-tp-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px 0}
+.fs-tp .fs-try-cap{margin:0}
+.fs-try-full{width:auto;display:flex;justify-content:center}
+.fs-try-ent{width:100%;border-radius:14px}
+.is-many{gap:14px;align-items:stretch}
+.is-many .fs-tp-b{padding:4px 0}
+.is-many .fs-try-win{width:min(125px,50%);margin:0}
+.is-many .fs-tp+.fs-tp{padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+@media (min-width:760px){.fs-try-box:has(.is-many){width:min(940px,100%)}.is-many{grid-template-columns:repeat(2,minmax(0,1fr))}.is-many .fs-tp-frame{grid-column:1/-1}}
+.fs-try-full .agp-pcard-tpl-name{font-size:24px}
+/* آخر قسم لحاله بالصف: ياخذ الصف كامل */
+@media (min-width:900px){.fs-sec:last-child:nth-child(3n+1){grid-column:1/-1;min-height:0}}
+@media (max-width:899px){.fs-sec:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
