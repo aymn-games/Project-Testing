@@ -64,6 +64,10 @@ module.exports = {
     // مفتاح Resend API لإيميل استرجاع كلمة المرور. فارغ = الميزة معطّلة بأمان.
     resendApiKey: process.env.RESEND_API_KEY || '',
 
+    // بوت تيليجرام لتنبيهات طلبات التصميم الخاص (من @BotFather). سري تماماً (Render بس).
+    // فارغ = التنبيهات معطّلة بأمان. راجع custom-designs/telegram.js.
+    telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+
     // بيانات اعتماد TikTok Login Kit (OAuth 2.0). Client Secret سري تماماً، بلا قيمة افتراضية.
     tiktokClientKey: process.env.TIKTOK_CLIENT_KEY || '',
     tiktokClientSecret: process.env.TIKTOK_CLIENT_SECRET || '',
