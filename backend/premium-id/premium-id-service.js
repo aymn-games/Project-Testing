@@ -224,6 +224,18 @@ function freeCounts() {
     return out;
 }
 
+/** كم رقم ينباع بالفئة: المتوفر ناقص الأكواد اللي مع ناس وما اختاروا رقمهم للحين. */
+function sellableCount(tier) {
+    var t = tierInfo(tier);
+    if (!t) return 0;
+    return freeCount(t) - db.prepare('SELECT COUNT(*) AS n FROM premium_id_codes WHERE tier = ? AND redeemed_at IS NULL AND burned_at IS NULL').get(t.tier).n;
+}
+function sellableCounts() {
+    var out = {};
+    Object.keys(TIERS).forEach(function (k) { out[k] = Math.max(0, sellableCount(k)); });
+    return out;
+}
+
 function checkCode(userId, rawCode) {
     var c = loadCode(userId, rawCode);
     if (!c.success) return c;
@@ -382,6 +394,8 @@ module.exports = {
     tiersList: tiersList,
     patternScore: patternScore,
     freeCounts: freeCounts,
+    sellableCount: sellableCount,
+    sellableCounts: sellableCounts,
     normalizeCode: normalizeCode,
     checkCode: checkCode,
     checkAvailability: checkAvailability,

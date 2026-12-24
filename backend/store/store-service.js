@@ -215,6 +215,7 @@ function getPublicStore(user) {
         p.key = keyOf(row);
         p.group = groupOf(row, byId);
         p.try = tryOf(row);
+        p.soldOut = !pidStock(user)(row);
         if (!p.imageUrl && p.try) p.imageUrl = p.try.image;
         products.push(p);
     });
@@ -331,6 +332,39 @@ function ownsPiece(userId, piece) {
     return false; // الاشتراك والآيدي ينشرون أكثر من مرة عادي
 }
 
+/* ---------- كمية الآيدي المميز: كل فئة أرقامها محدودة ---------- */
+
+// اللي فتح صفحة الدفع ينحجز له رقم هالمدة، عشان ما يدفع اثنين على آخر رقم
+var PID_HOLD_MS = 30 * 60 * 1000;
+
+function pidTiers(pieces) {
+    return pieces.map(function (p) { var m = /^premium-id:(\d)$/.exec(p.delivery || ''); return m && m[1]; }).filter(Boolean);
+}
+
+/** يرجع دالة take(row): true لو الكمية تكفي (وتنقص منها)، وfalse لو نفدت. */
+function pidStock(user) {
+    var left = {}, held = null;
+    function leftOf(tier) {
+        if (left[tier] !== undefined) return left[tier];
+        if (!held) {
+            held = {};
+            db.prepare("SELECT items FROM store_orders WHERE status = 'pending' AND created_at > ? AND user_id != ? AND items LIKE '%\"premium-id:%'")
+                .all(now() - PID_HOLD_MS, user ? user.id : 0).forEach(function (o) {
+                    parseJsonArray(o.items).forEach(function (i) { pidTiers(i.pieces || []).forEach(function (t) { held[t] = (held[t] || 0) + 1; }); });
+                });
+        }
+        return (left[tier] = premiumIdService.sellableCount(tier) - (held[tier] || 0));
+    }
+    return function take(row) {
+        var need = {};
+        pidTiers(piecesOf(row)).forEach(function (t) { need[t] = (need[t] || 0) + 1; });
+        var tiers = Object.keys(need);
+        if (tiers.some(function (t) { return leftOf(t) < need[t]; })) return false;
+        tiers.forEach(function (t) { left[t] -= need[t]; });
+        return true;
+    };
+}
+
 function isDesign(row) { return /^design:/.test(row.delivery || ''); }
 
 function isSubscription(piece) { return /^subscription/.test(piece.delivery); }
@@ -382,10 +416,11 @@ function priceCart(keys, couponCode, user) {
     if (keys.length === 0) return { success: false, error: 'empty_cart' };
     if (keys.length > MAX_CART_ITEMS) return { success: false, error: 'too_many_items' };
 
-    var rows = [];
+    var rows = [], take = pidStock(user);
     for (var i = 0; i < keys.length; i++) {
         var row = getRowByKey(keys[i]);
         var error = !row || (row.hidden && !row.plan) ? 'product_unavailable' : user ? blockReason(user, row) : null;
+        if (!error && !take(row)) error = 'sold_out';
         if (error) return { success: false, error: error, key: keys[i] };
         // خصم مشتركي الألعاب على اشتراك فيرو (ينحسب هنا بالسيرفر)
         rows.push(veyroLink.priceRowFor(row, user));
@@ -454,7 +489,10 @@ function grantDelivery(userId, row, orderId, amount) {
         return customDesigns.markPaid(delivery.slice(7), orderId, amount);
     } else if (delivery.indexOf('premium-id:') === 0) {
         // كود آيدي مميز للمشتري — يطلع له بصفحة الاسترداد ويختار رقمه من فئته
-        return premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
+        var pidCode = premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
+        // دفع متأخر من رابط قديم بعد ما خلصت الفئة: يحتاج استرجاع أو رقم من فئة ثانية
+        if (premiumIdService.sellableCount(delivery.slice(11)) < 0) logger.error('Store: order #' + orderId + ' paid for ' + delivery + ' but the tier is sold out');
+        return pidCode;
     } else if (delivery.indexOf('veyro:') === 0) {
         // اشتراك فيرو: ينرسل لسيرفر فيرو (بطابور يعيد المحاولة) مع المبلغ المدفوع فعلاً
         veyroLink.grant(userId, delivery, amount, orderId, row.id);

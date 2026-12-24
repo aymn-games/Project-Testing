@@ -170,6 +170,49 @@ test('كل منتجات المتجر والباقات توصل لحساب الم
     assert.notEqual(e0, e1); assert.notEqual(e1, end());
 });
 
+test('الآيدي المميز: يوقف البيع لما تخلص الفئة، ويحجز آخر رقم للي يدفع', async function () {
+    var pid = require('../premium-id/premium-id-service');
+    var buyer2 = Number(db.prepare('INSERT INTO users (username, email, created_at) VALUES (?, ?, ?)').run(tag + '_2', tag + '_2@test.local', Date.now()).lastInsertRowid);
+    var two = { id: buyer2, username: tag + '_2', email: tag + '_2@test.local', role: 'user' };
+    var soldOut = function (u) { return store.getPublicStore(u).products.filter(function (p) { return p.key === 'pid:1'; })[0].soldOut; };
+    var reserved = [], bundleId;
+    try {
+        assert.ok(pid.sellableCount(1) >= 1);
+        for (var i = 1; i <= 9 && pid.sellableCount(1) > 1; i++) {
+            if (db.prepare('SELECT 1 FROM users WHERE custom_id = ?').get(String(i)) || db.prepare('SELECT 1 FROM premium_id_reserved WHERE custom_id = ?').get(String(i))) continue;
+            assert.ok(pid.reserve(String(i), tag).success); reserved.push(String(i));
+        }
+        assert.equal(pid.sellableCount(1), 1);
+        assert.equal(soldOut(two), false);
+        // باكج فيه نفس الفئة + الآيدي بسلة وحدة = رقمين والباقي واحد
+        var pidRow = db.prepare("SELECT id FROM store_products WHERE sku = 'pid:1'").get().id;
+        bundleId = product(20, ''); db.prepare('UPDATE store_products SET bundle_items = ? WHERE id = ?').run(JSON.stringify([pidRow, frame]), bundleId);
+        assert.equal((await buy(['pid:1', bundleId])).error, 'sold_out');
+
+        var o = await buyDirect('pid:1');
+        assert.equal(o.success, true);
+        assert.equal(soldOut(user), false, 'صاحب الطلب يقدر يعيد المحاولة');
+        assert.equal(soldOut(two), true);
+        var r = await store.checkout(two, { items: ['pid:1'] });
+        assert.deepEqual([r.error, r.key], ['sold_out', 'pid:1']);
+        assert.equal(store.getPublicStore(two).products.filter(function (p) { return p.key === 'pid:5'; })[0].soldOut, false);
+        db.prepare('UPDATE store_orders SET created_at = ? WHERE id = ?').run(Date.now() - 31 * 60000, o.orderId);
+        assert.equal(soldOut(two), false, 'الحجز انتهى');
+
+        links[linkOf(o)].paymentStatus = 'paid';
+        assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(o) } })).status, 'completed');
+        assert.equal(pid.sellableCount(1), 0);
+        assert.equal(soldOut(user), true); assert.equal(soldOut(two), true);
+        pid.unreserve(reserved.pop());
+        assert.equal(soldOut(two), false, 'رجع البيع لحاله');
+    } finally {
+        reserved.forEach(function (x) { pid.unreserve(x); });
+        if (bundleId) db.prepare('DELETE FROM store_products WHERE id = ?').run(bundleId);
+        db.prepare('DELETE FROM store_orders WHERE user_id = ?').run(buyer2);
+        db.prepare('DELETE FROM users WHERE id = ?').run(buyer2);
+    }
+});
+
 test('الشراء المباشر: منتج غلط، حساب مو ستريمر، وغير الأدمن قبل الفتح', async function () {
     assert.equal((await buyDirect('pid:9')).error, 'product_unavailable');
     assert.equal((await buyDirect('constructor')).error, 'product_unavailable');

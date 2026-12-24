@@ -224,6 +224,7 @@
 .fs-card[data-nosheet]{cursor:default}
 .fs-foot-d{flex-direction:column;align-items:stretch}
 .fs-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fs-acts .fs-soldout{grid-column:1/-1}
 .fs-acts .btn{--h:46px;min-width:0;padding:0 8px;font-size:.92rem;border-radius:12px}
 .fs-add{color:#fff;border:1px solid rgba(255,255,255,.2)}
 .fs-add.on{border-color:#7fd1ae;color:#7fd1ae}

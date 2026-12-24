@@ -380,8 +380,9 @@
   function footHtml(type, p) {
     var price = '<div class="fs-prices">' + priceHtml(p) + '</div>';
     if (direct(p)) return '<div class="fs-foot fs-foot-d">' + '<div class="fs-row">' + price + favHtml(p) + '</div><div class="fs-acts">' +
+      (DP.get(skuOf(p)).soldOut ? '<button type="button" class="btn fs-buy fs-soldout" disabled>نفدت الكمية</button></div></div>' :
       '<button type="button" class="btn fs-buy" data-direct="' + skuOf(p) + '" aria-label="شراء مباشر: ' + esc(p.name) + '">شراء مباشر</button>' +
-      '<button type="button" class="btn btn-ghost fs-add" data-cart="' + skuOf(p) + '">أضف للسلة</button></div></div>';
+      '<button type="button" class="btn btn-ghost fs-add" data-cart="' + skuOf(p) + '">أضف للسلة</button></div></div>');
     return '<div class="fs-foot">' + price + (checking ? '' : '<button type="button" class="btn btn-ghost btn-sm fs-more" data-open="' + type + ':' + p.key + '">التفاصيل</button>') + '</div>';
   }
   function favHtml(p) {
