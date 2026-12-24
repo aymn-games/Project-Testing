@@ -103,6 +103,8 @@ body.has3d .rk .bar { display: none; }
 .bd .rk .av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #4c3a86; font-weight: 800; } .bd .rk .av img, .bd .rk .av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bd .rk .add { padding: 3px 14px; border-radius: 99px; background: var(--sc,#888); color: #1b1022; font: 800 17px 'IBM Plex Sans Arabic', sans-serif; direction: ltr; } .bd .rk .add.no { background: rgba(255,255,255,.12); color: #cbbfd3; font-size: 14px; direction: rtl; }
 /* بالمسرح: اسم اللي عليه الدور بالزاوية */
+/* زر «ابدأ» يطلع بعد التصفيق */
+.act.intro { animation: introIn .5s ease 3.4s both; } .act.intro .cta { min-width: min(340px, 80vw); } @keyframes introIn { from { opacity: 0; transform: translateY(30px); visibility: hidden; } }
 body.has3d .act .low { padding: 12px 24px 14px; }
 body.has3d #who .wv { justify-content: flex-start; height: 34px; margin: 6px 0 0; } body.has3d #who .wv i { width: 4px; }
 body.has3d #who { position: absolute; bottom: 24px; inset-inline-start: clamp(12px,2.5vw,32px); min-width: 0; max-width: 34vw; text-align: right; }

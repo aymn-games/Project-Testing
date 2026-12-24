@@ -213,18 +213,20 @@
             b.dataset.sure = '1'; b.textContent = 'متأكد؟'; t = setTimeout(function () { b.dataset.sure = ''; b.textContent = 'طرد'; }, 3000);
         };
     }
-    function next() { SFX.cue('next'); AU.unlock(); net.send({ t: 'next', seq: S.G.stage.seq }); }
+    function next() { SFX.cue(S.G.stage.k === 'intro' ? 'start' : 'next'); AU.unlock(); net.send({ t: 'next', seq: S.G.stage.seq }); }
     function btn(t, ghost) { return '<button class="cta sm' + (ghost ? ' skip' : '') + '" type="button" id="nextBtn">' + t + '</button>'; }
 
     function renderPlay() {
         var G = S.G, st = G.stage, k = st.k, s = G.sound, box = $('stageBox'), key = G.mid + ':' + st.seq;
-        $('rndTxt').innerHTML = k === 'final' ? '' : 'الجولة <b>' + G.round + '</b> من ' + G.rounds + (k === 'turn' ? ' · المتسابق <b>' + st.n + '</b> من ' + st.of : '');
+        $('rndTxt').innerHTML = k === 'final' || k === 'intro' ? '' : 'الجولة <b>' + G.round + '</b> من ' + G.rounds + (k === 'turn' ? ' · المتسابق <b>' + st.n + '</b> من ' + st.of : '');
         if (key !== S.drawn) {
             S.drawn = key; var what = '<h2>' + esc(s.emoji + ' ' + (s.text || s.name)) + '</h2>';
             if (k !== 'turn') AU.stop();
-            if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { });
-                // الجمهور يصفّق مع فتح الستارة: قوي ببداية المباراة وأخف ببداية كل جولة، ويهدأ قبل ما يشتغل الصوت
-                var left = (st.ends - NET.now()) / 1000; if (left > 1.2) applause(G.round === 1 ? 1 : 0.5, left); }
+            // بداية المباراة: الستارة تنفتح والجمهور يصفّق، وبعدها يطلع زر «ابدأ» وتنتظر المذيع
+            if (k === 'intro') { S.takes = {}; AU.load(s.id).catch(function () { }); if (NET.now() - st.at < 1500) applause(1); box.innerHTML = '<div class="act intro">' + btn('ابدأ') + '</div>'; }
+            else if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { });
+                // الجمهور يصفّق مع فتح الستارة (أول جولة صفّق لها بـ intro)، ويهدأ قبل ما يشتغل الصوت
+                var left = (st.ends - NET.now()) / 1000; if (G.round > 1 && left > 1.2) applause(0.5, left); }
             else if (k === 'listen') { box.innerHTML = '<div class="low glass">' + what + wave(s) + '<p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' ' + esc(s.name) : '') + '</p></div>'; AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
             else if (k === 'record') { SFX.cue('go'); box.innerHTML = '<div class="act"><div class="low glass">' + what + '<p>🎙️ كل اللاعبين يسجّلون تقليدهم من جوالاتهم الحين</p><div class="chips2" id="prog"></div></div>' + btn('إنهاء التسجيل', true) + '</div>'; }
             else if (k === 'collect') { SFX.cue('timeup'); box.innerHTML = '<div class="low glass"><h2>🎭 يلا للمسرح!</h2><p>نجمع التسجيلات…</p></div>'; }

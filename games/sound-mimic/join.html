@@ -291,10 +291,11 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         tick();
     }
     function draw(G) {
-        var st = G.stage, k = st.k, s = G.sound, b = $('stageBody'), T = { count: 'الجولة ' + G.round + ' من ' + G.rounds, listen: '🎧 اسمع زين', record: '🎙️ سجّل تقليدك', collect: '🎭 يلا للمسرح', turn: '🎭 على المسرح', board: 'ترتيب الجولة', final: 'النتيجة النهائية' };
+        var st = G.stage, k = st.k, s = G.sound, b = $('stageBody'), T = { intro: 'بداية المباراة', count: 'الجولة ' + G.round + ' من ' + G.rounds, listen: '🎧 اسمع زين', record: '🎙️ سجّل تقليدك', collect: '🎭 يلا للمسرح', turn: '🎭 على المسرح', board: 'ترتيب الجولة', final: 'النتيجة النهائية' };
         $('stageT').textContent = T[k];
         if (k !== 'record' && k !== 'collect') AU.stop();
-        if (k === 'count') { S.rec = 'idle'; S.take = null; S.sent = false; AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><p>جهّز سماعاتك، الصوت بيشتغل بجوالك</p></div>'; }
+        if (k === 'intro') { AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="hero-ic">🎭</div><h2>انفتحت الستارة!</h2><p>المذيع بيبدأ الحين، جهّز سماعاتك</p></div>'; }
+        else if (k === 'count') { S.rec = 'idle'; S.take = null; S.sent = false; AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><p>جهّز سماعاتك، الصوت بيشتغل بجوالك</p></div>'; }
         else if (k === 'listen') {
             b.innerHTML = '<div class="card">' + sndCard(s) + wave(s) + '<p class="center" id="lsn"></p><button class="btn go hide" id="sndOn" type="button">🔊 اضغط عشان تسمع</button></div>';
             var go = function () { AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { if ($('lsn')) $('lsn').textContent = 'تعذّر تحميل الصوت، تأكد من النت'; }); }; go();

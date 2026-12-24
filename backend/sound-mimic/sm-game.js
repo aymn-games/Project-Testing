@@ -1,6 +1,7 @@
 /**
  * «قلّدها» — منطق المباراة (بدون شبكة، الوقت من deps.now عشان الاختبارات).
  *
+ * intro (بداية المباراة: الستارة تنفتح والجمهور يصفّق، وتنتظر المذيع يضغط «ابدأ». بدون وقت) ← الجولات.
  * كل جولة صوت:
  *   count (عد تنازلي، والجوالات تحمّل الصوت) ← listen (الصوت بالبث والجوالات بنفس الوقت، plays مرات)
  *   ← record (الكل يسجّل بنفس الوقت من جواله، ويقدر يعيد؛ ينتهي بدري لو كل المتصلين أرسلوا)
@@ -75,7 +76,7 @@ function createGame(roster, settings, deps) {
     }
     function sound() { return SND[G.sounds[G.round - 1]].s; }
 
-    function startRound() { G.round++; G.takes = {}; G.status = {}; G.tries = {}; G.shown = {}; G.queue = []; setStage('count', COUNT_MS); }
+    function startRound() { G.round++; G.takes = {}; G.status = {}; G.tries = {}; G.shown = {}; G.queue = []; if (G.round === 1) setStage('intro', 0); else setStage('count', COUNT_MS); }
     function startTurns() { G.queue = shuffle(G.players.filter(function (p) { return G.takes[p.id]; }).map(function (p) { return p.id; })); G.turns = G.queue.length; nextTurn(); }
     function nextTurn() {
         var pid = G.queue.shift();
@@ -100,7 +101,8 @@ function createGame(roster, settings, deps) {
     }
     function advance() {
         var k = G.stage.k;
-        if (k === 'count') setStage('listen', G.plays * (Math.round(sound().dur * 1000) + GAP_MS) + 300, { gap: GAP_MS });
+        if (k === 'intro') setStage('count', COUNT_MS);
+        else if (k === 'count') setStage('listen', G.plays * (Math.round(sound().dur * 1000) + GAP_MS) + 300, { gap: GAP_MS });
         else if (k === 'listen') setStage('record', G.recordMs);
         else if (k === 'record') { setStage('collect', COLLECT_MS); checkCollect(); }
         else if (k === 'collect') startTurns();

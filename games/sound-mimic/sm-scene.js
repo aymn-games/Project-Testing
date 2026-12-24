@@ -346,8 +346,8 @@ export function createStage(container, getFrame, opts) {
 
     function animate(dt, rt, F) {
         T0 += dt; const G = F.G, st = G && G.stage, k = st ? st.k : 'lobby', lvl = clamp01(F.level || 0);
-        // الستارة: مقفلة مع بداية كل جولة وتنفتح والجمهور يتحمّس
-        const open = k === 'count' ? (F.now - st.at > 1500 ? 1 : 0) : 1; openK += (open - openK) * (1 - Math.exp(-rt * (open ? 2.2 : 5)));
+        // الستارة: مقفلة مع بداية المباراة (intro) وكل جولة بعدها، وتنفتح والجمهور يتحمّس
+        const open = k === 'intro' || (k === 'count' && F.G.round > 1) ? (F.now - st.at > 1500 ? 1 : 0) : 1; openK += (open - openK) * (1 - Math.exp(-rt * (open ? 2.2 : 5)));
         front.forEach(d => { d.scale.x = 1.02 - 0.86 * openK; d.scale.z = 1 + openK * 0.8; d.visible = true; });
         actors.forEach(a => {
             const P = a.G.position; let want = 0;
@@ -369,11 +369,11 @@ export function createStage(container, getFrame, opts) {
             const m = a.rig.mouth; if (m && a.singing) { m.scale.y = 0.12 + a.mouth * 1.25; m.scale.x = 0.75 + a.mouth * 0.35; }
             a.rig.bones.Head.getWorldPosition(a.head);
             const solo2 = a.role === 'solo' && k === 'turn', near = solo2 && F.now > st.playAt - 900, tk = Math.max(0.7, Math.min(1.9, camPos.distanceTo(a.head) * 0.115));
-            a.tag.visible = a.badge.visible = !near && k !== 'lobby' && !(k === 'count' && openK < 0.5) && !(k === 'turn' && !solo2 && F.now > st.playAt - 900);
+            a.tag.visible = a.badge.visible = !near && k !== 'lobby' && !((k === 'count' || k === 'intro') && openK < 0.5) && !(k === 'turn' && !solo2 && F.now > st.playAt - 900);
             a.tag.scale.set(tk, tk * 112 / 512, 1); a.tag.position.y = a.head.y + 1.42; a.badge.scale.set(tk * 0.4, tk * 0.4, 1); a.badge.position.y = a.tag.position.y + tk * 0.33;
         });
         // الإضاءة تخفت على الباقين وقت التقليد
-        const dim = k === 'turn' && F.now < st.revealAt ? 1 : k === 'count' ? 0.4 : 0, kk = 1 - Math.exp(-rt * 3);
+        const dim = k === 'turn' && F.now < st.revealAt ? 1 : k === 'count' || (k === 'intro' && F.now - st.at < 1500) ? 0.4 : 0, kk = 1 - Math.exp(-rt * 3);
         hemi.intensity += (1.15 - dim * 0.72 - hemi.intensity) * kk; key.intensity += (420 - dim * 300 - key.intensity) * kk; solo.intensity += ((dim === 1 ? 170 : 0) - solo.intensity) * kk;
         soloBeam.material.opacity += ((dim === 1 ? 0.16 + lvl * 0.1 : 0) - soloBeam.material.opacity) * kk;
         beams.forEach((b, i) => { b.rotation.z = Math.sin(T0 * (0.35 + i * 0.07) + i * 1.7) * 0.32; b.rotation.x = Math.sin(T0 * 0.27 + i) * 0.14; b.material.opacity = dim === 1 ? 0.05 : 0.12 + (k === 'final' ? 0.07 : 0); });
@@ -381,7 +381,7 @@ export function createStage(container, getFrame, opts) {
         mic.userData.led.material.color.set(k === 'turn' && F.now > st.playAt && F.now < st.revealAt ? '#4ade80' : '#ff3b3b');
         const ph = Math.floor(T0 * (k === 'final' || (k === 'turn' && F.now > st.revealAt) ? 8 : 2.2));
         if (ph !== bm.userData.ph) { bm.userData.ph = ph; for (let i = 0; i < bulbs.length; i++) bm.setColorAt(i, col.set((i + ph) % 3 ? '#ffd27a' : '#fffbe8').multiplyScalar((i + ph) % 3 ? 0.85 : 1.15)); bm.instanceColor.needsUpdate = true; }
-        const hype = k === 'final' || (k === 'turn' && F.now > st.revealAt && st.res.score >= 60) ? 1 : k === 'count' ? 0.7 : 0.12;
+        const hype = k === 'final' || (k === 'turn' && F.now > st.revealAt && st.res.score >= 60) ? 1 : (k === 'count' && F.G.round > 1) || (k === 'intro' && F.now - st.at < 5000) ? 0.7 : 0.12;
         seats.forEach((s, i) => { const y = s.y + Math.abs(Math.sin(T0 * (2 + hype * 4) + s.p)) * 0.22 * hype; heads.setMatrixAt(i, mt.makeTranslation(s.x, y + 0.98, s.z)); bodies.setMatrixAt(i, mt.makeTranslation(s.x, y, s.z)); }); heads.instanceMatrix.needsUpdate = bodies.instanceMatrix.needsUpdate = true;
         if (confT > 0) {
             confT -= dt; cp.forEach((c, i) => { c.vy -= 9 * dt; c.vy = Math.max(c.vy, -2.2); c.vx *= 1 - dt * 0.7; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.a += c.s * dt; conf.setMatrixAt(i, mt.makeRotationFromEuler(_e.set(c.a, c.a * 0.7, 0)).setPosition(c.x, c.y, c.z)); }); conf.instanceMatrix.needsUpdate = true; if (confT <= 0) conf.visible = false;

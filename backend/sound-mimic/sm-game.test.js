@@ -19,7 +19,7 @@ function mk(n, over, opts) {
     var clk = { t: 1000 }, ros = []; for (var i = 0; i < n; i++) ros.push({ id: 'p' + i, name: 'لاعب ' + i });
     return { clk: clk, g: Game.createGame(ros, Settings.validate(over || {}), Object.assign({ now: function () { return clk.t; } }, opts || {})) };
 }
-function skip(x) { x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
+function skip(x) { if (!x.g.G.stage.ends) return x.g.endStage(); x.clk.t = x.g.G.stage.ends; x.g.tick(x.clk.t); }
 function toStage(x, k) { for (var i = 0; i < 60 && x.g.G.stage.k !== k; i++) skip(x); assert.equal(x.g.G.stage.k, k); }
 
 test('التقييم: نفس الصوت عالي، صوت ثاني أقل بكثير، والسكوت مرفوض', function () {
@@ -55,7 +55,7 @@ test('الأصوات المرفوعة: تنرفع وتدخل المباراة و
     assert.ok(Game.pickSounds(3, 'mix', [], bank.list()).indexOf(s.id) >= 0, 'المقاطع من أول الخليط');
     var t = 0, g = Game.createGame([{ id: 'a', name: 'a' }], require('./sm-settings').validate({ rounds: 1, cat: 'clips' }), { now: function () { return t; }, bank: bank });
     assert.equal(g.view('host').sound.id, s.id); assert.equal(bank.remove(s.id), true); assert.equal(bank.remove(s.id), false); assert.equal(bank.list().length, 0);
-    g.endStage(); g.endStage(); assert.equal(g.addTake('a', 1, pcm(UP)), true); assert.ok(g.G.takes.a.res.score >= 90);
+    g.endStage(); g.endStage(); g.endStage(); assert.equal(g.addTake('a', 1, pcm(UP)), true); assert.ok(g.G.takes.a.res.score >= 90);
     fs.rmSync(dir, { recursive: true });
 });
 
@@ -108,6 +108,10 @@ test('الغرفة: رقم من النطاق، 7 لاعبين، والتسجيل
     assert.ok(ps[6].last('welcome')); assert.equal(ps[7].last('welcome'), null); assert.ok(ps[7].last('err'));
     h.message(host.c, { t: 'start' });
     function go(k) { for (var i = 0; i < 400 && host.last('state').G.stage.k !== k; i++) { clk.t += 250; h.tick(); } assert.equal(host.last('state').G.stage.k, k); }
+    // المباراة تنتظر «ابدأ» من المذيع بس، مهما طال الوقت
+    for (i = 0; i < 400; i++) { clk.t += 250; h.tick(); }
+    var in0 = host.last('state').G.stage; assert.equal(in0.k, 'intro'); h.message(ps[0].c, { t: 'next', seq: in0.seq }); assert.equal(host.last('state').G.stage.k, 'intro');
+    h.message(host.c, { t: 'next', seq: in0.seq }); assert.equal(host.last('state').G.stage.k, 'count');
     go('record');
     var b = pcm(UP), n = Math.ceil(b.length / 18000);
     for (i = 0; i < n; i++) h.message(ps[0].c, { t: 'clip', round: 1, u: 'aa', i: i, n: n, d: b.subarray(i * 18000, (i + 1) * 18000).toString('base64') });
