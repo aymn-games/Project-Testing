@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الطمع — ألعاب أيمن</title>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }</script>
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-events.js"></script>
 <script src="../../js/agp-timer-manager.js"></script>
@@ -281,16 +285,6 @@ const num=s=>parseInt(String(s||'').replace(/\D+/g,' ').trim(),10)||0;
 const cfg={ target:TARGETS.includes(num(SETUP&&SETUP.winPoints))?num(SETUP.winPoints):50, time:TIMES.includes(num(SETUP&&SETUP.turnSec))?num(SETUP.turnSec):15,
   per:/^3/.test(String(SETUP&&SETUP.perTurn||''))?3:/^لاعبان/.test(String(SETUP&&SETUP.perTurn||''))?2:1,
   keyword:String(SETUP&&SETUP.keyword||'').trim(), vol:SETUP&&SETUP.volume!==''&&SETUP.volume!=null&&!isNaN(+SETUP.volume)?Math.max(0,Math.min(100,+SETUP.volume)):40, max:Math.max(2,Math.min(200,+(SETUP&&SETUP.maxPlayers)||100)), followers:SETUP&&SETUP.who==='المتابعون فقط' };
-// نفس ألوان شخصيات سفينة النجاة (games/survival-ship/game.html → LOOKS)
-const LOOKS=[
- {skin:'#f6cfa6',hair:'#3b2414',girl:0,outfit:'#3b82f6',pants:'#1e3a8a'},
- {skin:'#f2c49b',hair:'#5b3a1e',girl:1,outfit:'#a855f7',pants:'#4c1d95'},
- {skin:'#d9a273',hair:'#1f1410',girl:0,outfit:'#10b981',pants:'#064e3b'},
- {skin:'#f8d9bd',hair:'#7c4a1e',girl:1,outfit:'#f43f5e',pants:'#881337'},
- {skin:'#c68a5c',hair:'#120c09',girl:0,outfit:'#f97316',pants:'#7c2d12'},
- {skin:'#f6cfa6',hair:'#2a1a10',girl:1,outfit:'#14b8a6',pants:'#134e4a'},
- {skin:'#e3ae80',hair:'#3b2414',girl:0,outfit:'#8b5cf6',pants:'#312e81'},
- {skin:'#f2c49b',hair:'#4a2c17',girl:1,outfit:'#0ea5e9',pants:'#0c4a6e'}];
 const MAX_WAIT_FIGS=30; // أقصى عدد شخصيات واقفة بالخلف (للأداء)
 
 const $=id=>document.getElementById(id);
@@ -301,8 +295,7 @@ const avHtml=n=>{ const a=reg.avatar(n); return esc(initial(n))+(a?`<img src="${
 // ---------- حالة اللعبة ----------
 const S={ phase:'ready', players:[], order:[], next:0, turns:0, slots:[], paused:false, menu:false, autoJoin:false, pending:[], winner:null, startedAt:0, reported:false };
 const frozen=()=>S.paused||S.menu;
-let lookIdx=0;
-function addPlayer(name){ if(S.players.some(p=>p.name===name)) return null; const p={name,total:0,look:LOOKS[lookIdx++%LOOKS.length]}; S.players.push(p); return p; }
+function addPlayer(name){ if(S.players.some(p=>p.name===name)) return null; const p={name,total:0,hairC:null}; S.players.push(p); return p; }
 (ROSTER||[]).forEach(addPlayer);
 try{ (ROSTER||[]).forEach(n=>window.AymanGamesPlatform.winCard?.preloadFor(reg.player(n))); }catch(e){}
 const pl=name=>S.players.find(p=>p.name===name);
@@ -313,7 +306,10 @@ const podN=()=>{ let n=slotCount(); if(S.phase==='play') S.slots.forEach((s,i)=>
 const round=()=>S.turns?Math.floor((S.turns-1)/Math.max(1,S.players.length))+1:0;
 
 // ---------- المشهد ----------
-const T=await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+const T=await import('three');
+const { loadModels, makeVrmRig, seededLook } = await import('../../js/agp-vrm-characters.js');
+const { loadClips } = await import('../birthday-party/rig3d.js');
+loadClips('../birthday-party/anims/'); const MODELS=await loadModels();
 const canvas=$('stage'), R=new T.WebGLRenderer({canvas,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.5)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.45;
 const scene=new T.Scene(); scene.background=new T.Color('#1f1838'); scene.fog=new T.Fog('#1f1838',32,78);
@@ -343,36 +339,27 @@ for(const s of [-1,1]){ mesh(new T.BoxGeometry(.9,14,.9),M('#33296a'),s*10.4,7,-
 // إضاءات السقف
 for(let i=-3;i<=3;i++) mesh(new T.SphereGeometry(.32,14,10),new T.MeshStandardMaterial({color:'#e2e8f0',emissive:'#94a3b8',emissiveIntensity:.6}),i*3.4,10.6,-6.8);
 
-// ---------- الشخصيات (منقولة من games/survival-ship/ship3d.js → figure) ----------
-function figure(d){ const G=new T.Group(), Mt=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),
-  add=(geo,c,x,y,z,par=G,o)=>{ const m=new T.Mesh(geo,typeof c==='string'?Mt(c,o):c); m.position.set(x,y,z); m.castShadow=true; par.add(m); return m; };
-  const skin=Mt(d.skin,{roughness:.5}), shade=new T.Color(d.outfit).multiplyScalar(.75).getStyle();
-  const legs=[]; for(const x of [-.17,.17]){ const l=new T.Group(); l.position.set(x,.78,0); add(new T.CapsuleGeometry(.13,.42,4,10),d.pants,0,-.32,0,l); const sh=add(new T.SphereGeometry(.19,14,10),'#f8fafc',0,-.7,.07,l); sh.scale.set(1,.62,1.35); add(new T.CylinderGeometry(.19,.19,.05,14),'#334155',0,-.77,.07,l); G.add(l); legs.push(l); }
-  const torso=add(new T.CapsuleGeometry(.36,.42,6,16),d.outfit,0,1.18,0); torso.scale.set(1,1,.82);
-  add(new T.TorusGeometry(.3,.06,8,20),'#ffffff',0,1.52,0).rotation.x=Math.PI/2;
-  add(new T.CylinderGeometry(.37,.37,.09,18),shade,0,.93,0);
-  add(new T.SphereGeometry(.07,10,8),'#fde68a',0,1.22,.31);
-  const arms=[]; for(const s of [-1,1]){ const a=new T.Group(); a.position.set(s*.44,1.42,0); add(new T.CapsuleGeometry(.1,.34,4,10),d.outfit,0,-.24,0,a); add(new T.SphereGeometry(.12,12,10),skin,0,-.52,0,a); a.rotation.z=s*.2; G.add(a); arms.push(a); }
-  add(new T.CylinderGeometry(.13,.15,.16,12),skin,0,1.66,0);
-  const head=new T.Group(); head.position.y=2.18; G.add(head);
-  const hd=add(new T.SphereGeometry(.62,28,22),skin,0,0,0,head); hd.scale.set(1,.96,.94);
-  for(const s of [-1,1]) add(new T.SphereGeometry(.13,12,10),skin,s*.6,-.04,0,head).scale.set(.6,1,.8);
-  const hairM=Mt(d.hair,{roughness:.45});
-  const cap=add(new T.SphereGeometry(.67,28,18,0,Math.PI*2,0,Math.PI*.52),hairM,0,.04,-.05,head); cap.rotation.x=-.32;
-  for(let i=-2;i<=2;i++){ const fr=add(new T.SphereGeometry(.2,12,10),hairM,i*.17,.36-Math.abs(i)*.03,.46-Math.abs(i)*.05,head); fr.scale.set(1,.7,.6); }
-  if(d.girl){ for(const s of [-1,1]){ const p=add(new T.CapsuleGeometry(.16,.55,6,12),hairM,s*.62,-.32,-.12,head); p.rotation.z=s*.12; add(new T.SphereGeometry(.09,10,8),'#f472b6',s*.6,.08,-.1,head); } }
-  else add(new T.SphereGeometry(.5,18,14),hairM,0,-.05,-.28,head).scale.set(1.15,1,.8);
-  const eyeW=Mt('#ffffff',{roughness:.2}), eyeB=Mt('#1e1b2e',{roughness:.2});
-  for(const s of [-1,1]){ const e=add(new T.SphereGeometry(.12,16,12),eyeB,s*.22,-.02,.53,head); e.scale.set(.85,1.15,.5);
-    add(new T.SphereGeometry(.04,8,6),eyeW,s*.22+.03,.05,.59,head);
-    const br=add(new T.CapsuleGeometry(.025,.13,3,6),d.hair,s*.22,.2,.55,head); br.rotation.z=Math.PI/2+s*.15;
-    const ch=add(new T.SphereGeometry(.09,10,8),Mt('#fb7185',{transparent:true,opacity:.55}),s*.36,-.2,.47,head); ch.scale.set(1,.55,.3); }
-  const mouth=add(new T.TorusGeometry(.08,.022,6,14,Math.PI),'#9f1239',0,-.2,.57,head); mouth.rotation.z=Math.PI;
-  G.userData={legs,arms,head,mouth}; return G; }
-
-const figs=new Map(); // name → {g, pos, to, from, t, dur, ph}
-function figOf(p){ let f=figs.get(p.name); if(!f){ f={g:figure(p.look),pos:new T.Vector3(),from:null,to:null,t:0,dur:0,ph:Math.random()*6}; scene.add(f.g); figs.set(p.name,f);
-  const h=document.createElement('div'); h.className='hd'; h.innerHTML=`<span class="av">${avHtml(p.name)}</span>`; $('heads').appendChild(h); f.head=h; } return f; }
+// ---------- الشخصيات: شخصيات المنصة المشتركة (docs/CHARACTERS.md) ----------
+// اللي خصّص شخصيته بالبروفايل تطلع بشكله، واللي ما خصّص (أو بدون حساب) ياخذ شكل ثابت من اسمه
+// بلبس متنوّع، ولون شعر موزّع بالتساوي بين اللاعبين (hairFor)
+const hashStr=s=>[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+function hairFor(name){ const n=window.MafiaLooks.HAIR_C.length, used=Array(n).fill(0); S.players.forEach(p=>{ if(p.hairC!=null&&!reg.look(p.name)) used[p.hairC]++; });
+  const m=Math.min(...used), L=used.map((u,i)=>i).filter(i=>used[i]===m); return L[hashStr(name)%L.length]; }
+const lite=()=>S.players.length>14; // عدد كبير: نسخة أخف من الشخصية
+function makeRig(p){ const look=reg.look(p.name), M=reg.character(p.name)==='boy'?MODELS.boy:MODELS.girl, n=hashStr(reg.id(p.name)||p.name)%9973;
+  if(!look&&p.hairC==null) p.hairC=hairFor(p.name);
+  const rig=makeVrmRig(M,{n,look:look||{...seededLook('n'+n+M.kind),hairC:p.hairC},lite:lite()});
+  rig.root.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); rig.play(0); rig.update(.3); return rig; }
+const figs=new Map(); // name → {g, rig, look, pos, to, from, t, dur, anim}
+function figOf(p){ let f=figs.get(p.name); if(!f){ const g=new T.Group(), rig=makeRig(p); g.add(rig.root); scene.add(g);
+    f={g,rig,look:JSON.stringify(reg.look(p.name)),pos:new T.Vector3(),from:null,to:null,t:0,dur:0,anim:0}; figs.set(p.name,f);
+    const h=document.createElement('div'); h.className='hd'; h.innerHTML=`<span class="av">${avHtml(p.name)}</span>`; $('heads').appendChild(h); f.head=h; } return f; }
+// اللاعب غيّر شكله بالبروفايل وهو داخل: شخصيته تنبني من جديد بمكانها
+function relook(name){ const f=figs.get(name), p=pl(name); if(!f||!p) return; const k=JSON.stringify(reg.look(name)); if(k===f.look) return; f.look=k;
+  f.g.remove(f.rig.root); f.rig.dispose(); f.rig=makeRig(p); f.g.add(f.rig.root); f.anim=-1; }
+function dropFig(n){ const f=figs.get(n); if(!f) return; scene.remove(f.g); f.rig.dispose(); f.head?.remove(); figs.delete(n); }
+// الحركة: مشي · وقوف · تصفيق · رقصة الفوز (حركات المنصة) — نغيّرها بس لما تتغيّر
+function anim(f,a){ if(f.anim!==a){ f.anim=a; f.rig.play(a); } }
 function walkTo(f,to,dur=1.2){ f.from=f.g.position.clone(); f.to=to.clone(); f.t=0; f.dur=dur; }
 // أماكن الانتظار بالخلف أمام الشاشة
 function layoutWaiting(instant){ const act=new Set(activeNames()), wait=S.order.length?S.order.filter(n=>!act.has(n)):S.players.map(p=>p.name);
@@ -380,7 +367,7 @@ function layoutWaiting(instant){ const act=new Set(activeNames()), wait=S.order.
   figs.forEach((f,n)=>{ if(!act.has(n)&&!shown.includes(n)) f.g.visible=false; });
   shown.forEach((n,i)=>{ const p=pl(n); if(!p) return; const f=figOf(p), r=Math.floor(i/perRow), c=i%perRow, inRow=Math.min(perRow,shown.length-r*perRow), gap=Math.min(1.7,13/Math.max(1,inRow));
     const v=new T.Vector3((c-(inRow-1)/2)*gap+(r?gap/2:0),0,-4.6-r*1.3); f.home=v; f.g.visible=true;
-    if(instant||!f.g.position.lengthSq()){ f.g.position.copy(v); f.to=null; } else if((f.to||f.g.position).distanceTo(v)>.01) walkTo(f,v,1); }); }
+    if(instant||!f.g.position.lengthSq()){ f.g.position.copy(v); f.to=null; } else if((f.to||f.g.position).distanceTo(v)>.01) walkTo(f,v,.7); }); }
 
 // المنصات + الماكينات
 const PODX={1:[0],2:[-3.6,3.6],3:[-6,0,6]};
@@ -398,10 +385,21 @@ function buildPod(){ const g=new T.Group(); scene.add(g);
   const hdr=mesh(new T.PlaneGeometry(2.3,.6),new T.MeshBasicMaterial({map:tex(512,128,(c,w,h)=>{ c.fillStyle='#1a1336'; c.fillRect(0,0,w,h); c.fillStyle='#f4d58a'; c.font='700 78px "IBM Plex Sans Arabic", sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.direction='rtl'; c.fillText('رقم الحظ',w/2,h/2+4); })}),0,1.55,.3,m);
   const dc=document.createElement('canvas'); dc.width=dc.height=256; const dt=new T.CanvasTexture(dc); dt.colorSpace=T.SRGBColorSpace;
   mesh(new T.BoxGeometry(1.5,1.5,.05),trim,0,0,.56,m); mesh(new T.PlaneGeometry(1.3,1.3),new T.MeshBasicMaterial({map:dt}),0,0,.59,m);
+  // لمبات حول شاشة الرقم: تلف وقت الدوران، وتومض أخضر/أحمر مع النتيجة
+  const bulbs=[]; for(let k=0;k<16;k++){ const side=k>>2, u=(k%4+.5)/4*1.7-.85, x=side===0?u:side===1?.88:side===2?-u:-.88, y=side===0?.88:side===1?-u:side===2?-.88:u;
+    const b=new T.Mesh(new T.SphereGeometry(.065,10,8),new T.MeshStandardMaterial({color:'#2a2140',emissive:'#f2c25a',emissiveIntensity:.4,roughness:.3})); b.position.set(x,y,.6); m.add(b); bulbs.push(b); }
   const lever=new T.Group(); lever.position.set(1.3,.2,0); m.add(lever); mesh(new T.CylinderGeometry(.06,.06,1,10),M('#cbd5e1',{metalness:.6}),0,.5,0,lever); mesh(new T.SphereGeometry(.17,14,10),M('#ef4444'),0,1.05,0,lever);
   hdr.castShadow=false;
-  const pod={g,cone,sp,m,lever,dc,dt,r1,shown:null}; drawDisp(pod,'?'); return pod; }
+  const pod={g,cone,sp,m,lever,dc,dt,r1,bulbs,reel:0,from:0,to:0,flash:null,shown:null}; drawDisp(pod,'?'); return pod; }
 function drawDisp(pod,txt,col='#ffffff'){ if(pod.shown===txt+col) return; pod.shown=txt+col; const c=pod.dc.getContext('2d'); c.fillStyle='#0c0816'; c.fillRect(0,0,256,256); c.fillStyle=col; c.font='700 190px "IBM Plex Sans Arabic", sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor=col; c.shadowBlur=24; c.fillText(txt,128,140); pod.dt.needsUpdate=true; }
+// شاشة البكرة: الرقم الحالي ينزل والي بعده يجي من فوق، ويتغبّش مع السرعة
+const reelVal=k=>((Math.floor(k)%6)+6)%6+1;
+function drawReel(pod,pos,speed){ const c=pod.dc.getContext('2d'), fr=pos-Math.floor(pos), H=200; pod.shown=null;
+  c.fillStyle='#0c0816'; c.fillRect(0,0,256,256); c.save(); c.filter=`blur(${Math.min(5,speed*.22).toFixed(1)}px)`;
+  c.fillStyle='#ffffff'; c.font='700 190px "IBM Plex Sans Arabic", sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  c.fillText(String(reelVal(pos)),128,140+fr*H); c.fillText(String(reelVal(pos+1)),128,140-(1-fr)*H); c.restore();
+  const g=c.createLinearGradient(0,0,0,256); g.addColorStop(0,'rgba(12,8,22,.95)'); g.addColorStop(.28,'rgba(12,8,22,0)'); g.addColorStop(.72,'rgba(12,8,22,0)'); g.addColorStop(1,'rgba(12,8,22,.95)'); c.fillStyle=g; c.fillRect(0,0,256,256);
+  pod.dt.needsUpdate=true; }
 for(let i=0;i<3;i++) pods.push(buildPod());
 function placePods(){ const n=podN(), xs=PODX[n]||PODX[1]; pods.forEach((p,i)=>{ p.g.visible=i<n&&S.phase==='play'||S.phase==='over'&&i<n; if(xs[i]!=null&&Math.abs(p.g.position.x-xs[i])>.01){ p.g.position.set(xs[i],0,1.6);
     // تغيّر عدد اللاعبين بالدور وسط المباراة: صاحب المنصة يمشي لمكانها الجديد
@@ -466,13 +464,14 @@ function renderUI(){ const ph=S.phase;
 
 // ---------- منطق الأدوار ----------
 function nextName(){ const act=new Set(activeNames()); for(let k=0;k<S.order.length;k++){ const n=S.order[S.next%S.order.length]; S.next++; if(!act.has(n)) return n; } return null; }
+const SPIN_T=1.6; // مدة لفّة البكرة (ثانية)
 const RING={wait:'#facc15',good:'#22c55e',bad:'#ef4444',idle:'#a855f7'};
 function fillSlot(i){ if(S.phase!=='play'||i>=slotCount()||S.slots[i]&&S.slots[i].p) return; const n=nextName(); if(!n) return; const p=pl(n); S.turns++;
   S.slots[i]={p,turnPts:0,left:cfg.time,rolled:false,rolling:0,busy:false,res:null};
-  const f=figOf(p); f.g.visible=true; walkTo(f,pods[i].g.position.clone().setY(.24),1.3); drawDisp(pods[i],'?'); layoutWaiting(); renderUI(); }
+  const f=figOf(p); f.g.visible=true; walkTo(f,pods[i].g.position.clone().setY(.24),.7); drawDisp(pods[i],'?'); layoutWaiting(); renderUI(); }
 function endTurn(i,bank){ const s=S.slots[i]; if(!s||!s.p) return; if(bank) s.p.total+=s.turnPts; const p=s.p; S.slots[i]={p:null};
-  layoutWaiting(); const f=figs.get(p.name); if(f&&f.home) walkTo(f,f.home,1.1); renderUI();
-  setTimeout(()=>fillSlot(i),900); }
+  layoutWaiting(); const f=figs.get(p.name); if(f&&f.home) walkTo(f,f.home,.65); renderUI();
+  setTimeout(()=>fillSlot(i),450); }
 // تغيير «عدد اللاعبين في الدور» وقت المباراة: الزيادة تدخل اللي بعدهم فورًا، والتقليل ينهي دور الزايدين (تُحفظ نقاط من لفّ)
 // ومن هو وسط لفّة يكمّلها أول وبعدها تختفي منصته
 function applyPer(n){ n=Math.max(1,Math.min(3,+n||1)); if(n===cfg.per) return; cfg.per=n;
@@ -484,23 +483,53 @@ function applyPer(n){ n=Math.max(1,Math.min(3,+n||1)); if(n===cfg.per) return; c
   renderUI(); S.slots.forEach((s,i)=>{ if(i<want&&!s.p) setTimeout(()=>fillSlot(i),300+i*350); }); }
 function fx(i,html,color){ const e=document.createElement('div'); e.className='fx'; e.style.color=color; e.innerHTML=html; slotEls[i].appendChild(e); setTimeout(()=>e.remove(),1400); }
 function cmd(i,c){ const s=S.slots[i]; if(!s||!s.p||frozen()) return; if(s.rolling>0){ s.queued=c; return; } if(s.busy) return;
-  if(c==='spin'){ s.busy=true; s.rolling=1.1; s.rolled=true; s.ring='wait'; pods[i].pull=0; }
+  if(c==='spin'){ const P=pods[i]; s.busy=true; s.rolling=SPIN_T; s.rolled=true; s.ring='wait'; P.pull=0; P.flash=null; s.target=rollDie();
+    const base=Math.floor(P.reel)+18; P.from=P.reel; P.to=base+((s.target-1-base%6)+6)%6; SND.lever(); SND.spin(SPIN_T); }
   else if(c==='stop'){ if(!s.rolled) return; s.busy=true; SND.bank(); fx(i,`+${s.turnPts} للرصيد`,'#6ee7b7'); setTimeout(()=>endTurn(i,true),700); } }
 // ---------- الأصوات (Web Audio، بدون ملفات) ----------
 let AC=null; const ac=()=>{ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){} return AC; };
 addEventListener('pointerdown',ac,{once:true});
 // مستوى الصوت العام (0–100) من الإعدادات، ويتغير من «إعدادات المباراة»
-function tone(f,dur=.15,type='sine',delay=0,vol=.18,slide){ if(!cfg.vol) return; const C=ac(); if(!C) return; vol*=cfg.vol/100; const t0=C.currentTime+delay, o=C.createOscillator(), g=C.createGain();
+// كل الأصوات تمر على ضاغط واحد، فتطلع متوازنة وما تتشقق لو اجتمعت
+const OUT=C=>{ if(!C.out){ const k=C.createDynamicsCompressor(); k.threshold.value=-16; k.ratio.value=4; k.connect(C.destination); C.out=k; } return C.out; };
+function tone(f,dur=.15,type='sine',delay=0,vol=.18,slide,lp){ if(!cfg.vol) return; const C=ac(); if(!C) return; vol*=cfg.vol/100; const t0=C.currentTime+delay, o=C.createOscillator(), g=C.createGain();
   o.type=type; o.frequency.setValueAtTime(f,t0); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
-  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.01); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(g).connect(C.destination); o.start(t0); o.stop(t0+dur+.05); }
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.008); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  let n=o; if(lp){ const F=C.createBiquadFilter(); F.type='lowpass'; F.frequency.value=lp; o.connect(F); n=F; } n.connect(g).connect(OUT(C)); o.start(t0); o.stop(t0+dur+.05); }
+// ضجيج مفلتر: طقّات البكرة، الذراع، والحفيف
+let NZ=null;
+function noise(dur=.1,delay=0,vol=.15,freq=2000,q=1,type='bandpass',sweep){ if(!cfg.vol) return; const C=ac(); if(!C) return; vol*=cfg.vol/100;
+  if(!NZ){ NZ=C.createBuffer(1,C.sampleRate,C.sampleRate); const d=NZ.getChannelData(0); for(let k=0;k<d.length;k++) d[k]=Math.random()*2-1; }
+  const t0=C.currentTime+delay, src=C.createBufferSource(), F=C.createBiquadFilter(), g=C.createGain(); src.buffer=NZ; F.type=type; F.Q.value=q;
+  F.frequency.setValueAtTime(freq,t0); if(sweep) F.frequency.exponentialRampToValueAtTime(sweep,t0+dur);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.004); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  src.connect(F).connect(g).connect(OUT(C)); src.start(t0,Math.random()*.5); src.stop(t0+dur+.05); }
+// جرس: النغمة + توافقية خفيفة، بذيل طويل
+const bell=(f,d=0,v=.14,len=.55)=>{ tone(f,len,'sine',d,v); tone(f*2.01,len*.6,'sine',d,v*.3); tone(f*3,len*.3,'sine',d,v*.12); };
 const SND={
-  tick:()=>tone(1400,.03,'square',0,.04),
-  good:()=>{ tone(523.25,.12,'triangle'); tone(659.25,.12,'triangle',.09); tone(783.99,.22,'triangle',.18); },
-  bad:()=>{ tone(392,.28,'sawtooth',0,.1,370); tone(330,.28,'sawtooth',.26,.1,310); tone(262,.55,'sawtooth',.52,.1,220); },
-  bank:()=>{ tone(987.77,.09,'square',0,.07); tone(1318.5,.3,'square',.08,.07); },
-  timeout:()=>{ tone(180,.35,'sawtooth',0,.12,120); },
-  enter:()=>{ tone(660,.08,'sine',0,.1); tone(880,.12,'sine',.07,.1); },
-  win:()=>{ [523.25,659.25,783.99,1046.5].forEach((f,k)=>tone(f,k===3?.6:.16,'triangle',k*.14,.2)); tone(1318.5,.7,'sine',.56,.08); }
+  // سحبة الذراع: طقّة معدن + دقّة واطية + قفل
+  lever:()=>{ noise(.08,0,.3,1400,.9,'lowpass',400); tone(120,.16,'sine',0,.28,55); noise(.035,.13,.22,3200,4); },
+  // هدير ماكينة البكرة: يبطّئ مع وقوفها
+  spin:d=>{ if(!cfg.vol) return; const C=ac(); if(!C) return; const t0=C.currentTime, o=C.createOscillator(), F=C.createBiquadFilter(), g=C.createGain(), v=.07*cfg.vol/100;
+    o.type='sawtooth'; o.frequency.setValueAtTime(70,t0); o.frequency.exponentialRampToValueAtTime(32,t0+d); F.type='lowpass'; F.frequency.setValueAtTime(520,t0); F.frequency.exponentialRampToValueAtTime(160,t0+d);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v,t0+.08); g.gain.setValueAtTime(v,t0+d*.6); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(F).connect(g).connect(OUT(C)); o.start(t0); o.stop(t0+d+.05); },
+  // طقّة البكرة مع كل رقم يمر
+  tick:()=>{ noise(.022,0,.16,4200,5); tone(1900,.018,'square',0,.025,null,3000); },
+  // وقوف البكرة
+  land:()=>{ tone(140,.15,'sine',0,.3,65); noise(.05,0,.2,1600,1.2); },
+  // رقم زين: جرس يعلى مع الرقم
+  good:r=>{ const N=[523.25,659.25,783.99,1046.5,1318.5]; const k=Math.max(2,Math.min(5,(r||3)-1)); for(let j=0;j<k;j++) bell(N[j],.04+j*.075,.13); },
+  // رقم 1: ترومبون حزين نازل
+  bad:()=>{ [[311,.2],[293,.2],[277,.2],[262,.7]].forEach(([f,d],k)=>tone(f,d,'sawtooth',.05+k*.21,.13,k===3?240:f*.985,900)); },
+  // توقف (حفظ النقاط): كاشير + رنّة عملات
+  bank:()=>{ tone(1568,.07,'square',0,.05,null,4000); bell(2093,.06,.12,.45); for(let k=0;k<7;k++) tone(2600+Math.random()*1600,.1,'sine',.12+k*.05,.06); noise(.4,.1,.05,7000,.7,'highpass'); },
+  // انتهاء المهلة: بزر مرتين
+  timeout:()=>{ tone(150,.22,'square',0,.09,null,700); tone(150,.32,'square',.26,.09,120,700); },
+  // دخول اللعب: حفيف + نقرة
+  enter:()=>{ noise(.28,0,.12,500,.8,'bandpass',3200); tone(620,.09,'sine',.2,.12,940); },
+  // الفوز: فانفير + عملات
+  win:()=>{ [523.25,659.25,783.99,1046.5].forEach((f,k)=>bell(f,k*.14,.16,k===3?1:.4)); tone(1318.5,.8,'triangle',.56,.08); for(let k=0;k<12;k++) tone(2400+Math.random()*2200,.12,'sine',.6+k*.06,.05); }
 };
 // تطاير بسيط عند صاحب الدور مع كل رقم صحيح
 function burst(i,bad){ const f=S.slots[i]&&S.slots[i].p&&figs.get(S.slots[i].p.name); if(!f) return; const q=project(f.g.position.clone().add(new T.Vector3(0,2.6,0)));
@@ -512,9 +541,9 @@ const react=(p,type,dur)=>{ const f=figs.get(p.name); if(f) f.react={type,t:0,du
 // احتماليات الأرقام 1–6: 1=30%، 2=18%، 3=16%، 4=14%، 5=12%، 6=10% (المجموع 100)
 const DIE_W=[30,18,16,14,12,10];
 function rollDie(){ let x=Math.random()*100; for(let k=0;k<DIE_W.length;k++){ if(x<DIE_W[k]) return k+1; x-=DIE_W[k]; } return DIE_W.length; }
-function landRoll(i){ const s=S.slots[i], r=rollDie(); s.res=r;
+function landRoll(i){ const s=S.slots[i], r=s.target||rollDie(); s.res=r; s.target=0; pods[i].flash={good:r!==1,t:0}; SND.land();
   if(r===1){ SND.bad(); drawDisp(pods[i],'1','#f87171'); fx(i,s.turnPts>0?`رقم 1 · ضاعت ${s.turnPts}`:'رقم 1 · ضاع الدور','#fca5a5'); s.turnPts=0; s.ring='bad'; burst(i,true); react(s.p,'sad',2.2); setTimeout(()=>endTurn(i,false),1700); return; }
-  drawDisp(pods[i],String(r),'#4ade80'); s.turnPts+=r; s.ring='good'; fx(i,`+${r}`,'#86efac'); react(s.p,'cheer',1.2); SND.good(); burst(i);
+  drawDisp(pods[i],String(r),'#4ade80'); s.turnPts+=r; s.ring='good'; fx(i,`+${r}`,'#86efac'); react(s.p,'cheer',1.2); SND.good(r); burst(i);
   if(s.p.total+s.turnPts>=cfg.target){ s.p.total+=s.turnPts; s.turnPts=0; return setTimeout(()=>win(s.p,i),700); }
   s.left=cfg.time; s.busy=false; if(s.queued){ const c=s.queued; s.queued=null; setTimeout(()=>{ if(S.slots[i]===s) cmd(i,c); },500); } }
 function timeout(i){ const s=S.slots[i]; s.busy=true; s.ring='bad'; SND.timeout(); fx(i,s.turnPts>0?'انتهى الوقت · ضاعت نقاط الدور':'انتهى الوقت · ضاع الدور','#fca5a5'); s.turnPts=0; react(s.p,'sad',2.2); setTimeout(()=>endTurn(i,false),1200); }
@@ -573,7 +602,7 @@ $('setTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ setTab=+b.dat
 $('setBtn').onclick=()=>{ if(S.phase==='over') return; S.menu=true; setTab=0; S.pending=[]; renderDrawer(); $('setD').style.display='block'; };
 // إخراج اللاعبين المعلّمين يُطبَّق بعد إغلاق الدرج (مع إمكانية التراجع قبله)
 function removePlayer(n){ const i=S.slots.findIndex(s=>s.p&&s.p.name===n); S.players=S.players.filter(p=>p.name!==n); S.order=S.order.filter(x=>x!==n);
-  const f=figs.get(n); if(f){ scene.remove(f.g); f.head?.remove(); figs.delete(n); } if(i>=0){ S.slots[i]={p:null}; setTimeout(()=>fillSlot(i),400); } }
+  dropFig(n); if(i>=0){ S.slots[i]={p:null}; setTimeout(()=>fillSlot(i),400); } }
 // إقصاء صاحب الدور الخامل (زر × جنب اسمه): تختفي شخصيته ويجي مكانه اللاعب اللي بعده
 function kickActive(i){ const s=S.slots[i]; if(S.phase!=='play'||!s||!s.p||frozen()) return; if(s.busy||s.rolling>0) return toast('انتظر يخلص اللفّة');
   if(S.players.length<=2) return toast('لازم يبقى لاعبين اثنين على الأقل');
@@ -593,7 +622,7 @@ renderAutoJoin();
 const live=!!GR.getSavedConnection(); $('live').classList.toggle('off',!live); $('live').lastChild.textContent=live?'متصل بالبث':'غير متصل بالبث';
 GR.connect();
 const SPIN=new Set(['لف','spin','دور']), STOP=new Set(['توقف','وقف','stop','ستوب']);
-GR.onComment(p=>{ const name=reg.nameFor(p), t=GR.norm(p.text);
+GR.onComment(p=>{ const name=reg.nameFor(p), t=GR.norm(p.text); relook(name);
   if(cfg.keyword&&t===GR.norm(cfg.keyword)){ if(!S.autoJoin||S.phase==='over'||pl(name)) return; if(cfg.followers&&!p.isFollower) return; if(S.players.length>=cfg.max) return toast('اكتمل العدد');
     addPlayer(name); if(S.order.length) S.order.push(name); layoutWaiting(); renderUI(); return; }
   if(S.phase!=='play'||frozen()) return; const i=S.slots.findIndex(s=>s.p&&s.p.name===name); if(i<0) return;
@@ -608,31 +637,31 @@ const clock=new T.Clock();
 function tick(){ requestAnimationFrame(tick); const raw=Math.min(clock.getDelta(),1), dt=Math.min(raw,.05), t=clock.elapsedTime, ph=S.phase;
   // الأدوار والمهلة
   if(ph==='play'&&!frozen()) S.slots.forEach((s,i)=>{ if(!s.p) return; const f=figs.get(s.p.name), arrived=f&&!f.to;
-    if(s.rolling>0){ s.rolling-=raw; const M=pods[i].m, a=Math.min(1,s.rolling/.3); M.position.x=Math.sin(t*70)*.09*a; M.position.y=4.4+Math.sin(t*55)*.05*a; M.rotation.z=Math.sin(t*48)*.045*a; if(s.rolling<=0){ M.position.set(0,4.4,-.2); M.rotation.z=0; } const dn=String(1+Math.floor((t*14)%6)); if(pods[i].shown!==dn+'#ffffff') SND.tick(); drawDisp(pods[i],dn,'#ffffff'); if(s.rolling<=0){ s.rolling=0; landRoll(i); } }
+    if(s.rolling>0){ s.rolling-=raw; const P=pods[i], M=P.m, e=Math.min(1,1-s.rolling/SPIN_T), pos=P.from+(P.to-P.from)*(1-Math.pow(1-e,3)), sp=(pos-P.reel)/Math.max(raw,.001);
+      if(Math.floor(pos)!==Math.floor(P.reel)) SND.tick(); P.reel=pos; drawReel(P,pos,sp);
+      const a=Math.min(1,sp/25); M.position.x=Math.sin(t*70)*.035*a; M.position.y=4.4+Math.sin(t*55)*.02*a; // رجّة خفيفة مع السرعة
+      if(s.rolling<=0){ s.rolling=0; P.reel=P.to; M.position.set(0,4.4,-.2); M.rotation.z=0; landRoll(i); } }
     else if(!s.busy&&arrived){ s.left-=raw; if(s.left<=0){ s.left=0; timeout(i); } } });
   // حركة الذراع
   pods.forEach(p=>{ if(p.pull!=null){ p.pull+=dt; p.lever.rotation.x=Math.sin(Math.min(1,p.pull/.5)*Math.PI)*1.1; if(p.pull>.5){ p.lever.rotation.x=0; p.pull=null; } } p.cone.material.opacity=.06+Math.sin(t*2)*.015; });
+  pods.forEach((p,i)=>{ const s=S.slots[i], spin=s&&s.rolling>0; if(p.flash) p.flash.t+=dt; const fl=p.flash&&p.flash.t<1.4?p.flash:null, on=fl&&Math.floor(fl.t*7)%2===0;
+    p.bulbs.forEach((b,k)=>{ const M=b.material; if(spin){ const lit=(k+Math.floor(t*18))%4===0; M.emissive.set(lit?'#fff1b8':'#f2c25a'); M.emissiveIntensity=lit?2.2:.25; }
+      else if(fl){ M.emissive.set(fl.good?'#4ade80':'#f87171'); M.emissiveIntensity=on?2:.2; }
+      else { M.emissive.set('#f2c25a'); M.emissiveIntensity=.35+.25*Math.sin(t*2.2+k*.6); } }); });
   pods.forEach((p,i)=>{ const s=S.slots[i]; p.r1.material.color.set(RING[ph==='play'&&s&&s.p?(s.ring||'wait'):'idle']); });
   // الشخصيات
   const focus=new Set(activeNames());
-  figs.forEach((f,n)=>{ if(!f.g.visible) return; const U=f.g.userData, q=t*2+f.ph;
+  figs.forEach((f,n)=>{ if(!f.g.visible) return;
     const R=f.react; if(R){ R.t+=dt; if(R.t>=R.dur&&!(R.type==='sad'&&f.to)) f.react=null; }
-    const sad=f.react&&f.react.type==='sad'; U.mouth.rotation.z=sad?0:Math.PI; U.mouth.position.y=sad?-.25:-.2;
+    const sad=f.react&&f.react.type==='sad', cheer=f.react&&f.react.type==='cheer', won=ph==='over'&&S.winner&&S.winner.name===n;
+    f.rig.mood(won||cheer?'laugh':sad?'sad':focus.has(n)?'focus':'smile');
     if(f.to){ f.t+=dt; const k=Math.min(1,f.t/f.dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; f.g.position.lerpVectors(f.from,f.to,e);
-      const dx=f.to.x-f.from.x, dz=f.to.z-f.from.z, sw=sad?.35:1; f.g.rotation.y=Math.atan2(dx,dz); U.legs[0].rotation.x=Math.sin(f.t*14)*.6*sw; U.legs[1].rotation.x=-Math.sin(f.t*14)*.6*sw; U.arms[0].rotation.x=-Math.sin(f.t*14)*.5*sw; U.arms[1].rotation.x=Math.sin(f.t*14)*.5*sw;
-      U.arms[0].rotation.z=-.08; U.arms[1].rotation.z=.08; U.head.rotation.x=sad?.4:0; U.head.rotation.z=0;
-      if(k>=1){ f.to=null; f.g.rotation.y=0; if(sad) f.react=null; } return; }
-    const baseY=f.home&&!focus.has(n)?0:(focus.has(n)?.24:0);
-    if(ph==='over'&&S.winner&&S.winner.name===n){ const c=t*7; f.g.position.y=baseY+Math.abs(Math.sin(c*.5))*1.1; U.arms[0].rotation.z=-2.7+Math.sin(c)*.35; U.arms[1].rotation.z=2.7-Math.sin(c)*.35; U.arms[0].rotation.x=U.arms[1].rotation.x=0; f.g.rotation.y+=dt*4; U.head.rotation.z=Math.sin(c)*.15; return; }
-    // الاحتفال: الشخصية ثابتة مكانها وترفع يديها فقط (بدون نط أو لف)
-    if(f.react&&f.react.type==='cheer'){ const R=f.react, up=Math.min(1,R.t/.25)*Math.min(1,(R.dur-R.t)/.3), w=Math.sin(R.t*10)*.12*up; f.g.position.y=baseY; f.g.rotation.y=0;
-      U.arms[0].rotation.z=-.18-2.45*up+w; U.arms[1].rotation.z=.18+2.45*up-w; U.arms[0].rotation.x=U.arms[1].rotation.x=0; U.legs[0].rotation.x=U.legs[1].rotation.x=0; U.head.rotation.x=-.12*up; U.head.rotation.z=0; return; }
-    if(sad){ const c=f.react.t; f.g.position.y=baseY-Math.min(.12,c*.3); U.head.rotation.x=.45; U.head.rotation.z=Math.sin(c*10)*.08*Math.max(0,1-c); U.arms[0].rotation.z=-.05; U.arms[1].rotation.z=.05;
-      U.arms[0].rotation.x=U.arms[1].rotation.x=.15; U.legs[0].rotation.x=U.legs[1].rotation.x=0; f.g.rotation.y=0; return; }
-    U.head.rotation.x=0;
-    const cur=focus.has(n); f.g.position.y=baseY+Math.abs(Math.sin(q*(cur?1.6:1)))*(cur?.1:.04);
-    U.arms[0].rotation.x=Math.sin(q)*(cur?.5:.15); U.arms[1].rotation.x=-Math.sin(q)*(cur?.5:.15); U.arms[0].rotation.z=-.18; U.arms[1].rotation.z=.18;
-    U.head.rotation.z=Math.sin(q*.5)*.06; U.legs[0].rotation.x=U.legs[1].rotation.x=0; f.g.rotation.y=cur?Math.sin(t)*.12:Math.sin(q*.3)*.2; });
+      f.g.rotation.y=Math.atan2(f.to.x-f.from.x,f.to.z-f.from.z); anim(f,1); f.rig.setSpeed(f.from.distanceTo(f.to)/f.dur);
+      if(k>=1){ f.to=null; f.g.rotation.y=0; if(sad) f.react=null; } }
+    else { f.g.rotation.y=0; anim(f,won?'win':cheer?4:0); }
+    f.rig.update(dt);
+    if(sad&&!f.to&&f.rig.bones.Head) f.rig.bones.Head.rotation.x+=.35; // راس منزّل مع الحزن
+    f.rig.sync(); });
   // الكاميرا
   const P=new T.Vector3(), L=new T.Vector3();
   if(ph==='play'){ const n=slotCount(), V=n===1?[3.9,13.8,3.3,1.4]:n===2?[4.2,14.6,3,1.1]:[4.6,17,2.8,.8]; P.set(0,V[0],V[1]*(cam.aspect<1.3?1.5:1)*(n===1&&innerHeight<780?1.18:1)); L.set(0,V[2],V[3]); }
