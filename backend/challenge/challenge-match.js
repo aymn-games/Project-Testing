@@ -92,6 +92,7 @@ function createMatch(opts) {
         connectors: [null, null],
         stream: ['idle', 'idle'],           // idle | connecting | connected | error | ended
         streamMsg: [null, null],
+        viewers: [null, null],              // آخر عدد مشاهدين لكل بث (بطاقة التحدي بالبثوث الشغّالة)
         streamDownSince: [null, null],
         lastConnectAttempt: [0, 0],
         absentSince: [now(), now()],
@@ -281,6 +282,7 @@ function connectSide(m, i) {
         },
         onViewerUpdate: function (data) {
             if (m.connectors[i] !== connector || m.ended) return;
+            if (data && typeof data.current === 'number') m.viewers[i] = data.current;
             if (m.broadcastIds[i]) { try { authService.updateBroadcastViewerStats(m.broadcastIds[i], data && data.current, data && data.totalUsers); } catch (e) {} }
             try { liveSessionStats.recordViewers(m.sides[i].tiktok, statsConnId(m, i), data && data.current, data && data.totalUsers); } catch (e) {}
         },
@@ -477,7 +479,7 @@ function handleUpgrade(req, socket) {
     socket.on('error', function () { removeClient(client); });
 }
 
-/** المباريات الشغّالة الآن (غير المنتهية) — لصفحة «البثوث الشغّالة» بلوحة الأدمن. */
+/** المباريات الشغّالة الآن (غير المنتهية) — لصفحة «البثوث الشغّالة» بلوحة الأدمن وبطاقات التحدي بمكتبة الألعاب. */
 function listActiveMatches() {
     return Object.keys(_matches).map(function (id) { return _matches[id]; })
         .filter(function (m) { return !m.ended; })
@@ -491,12 +493,15 @@ function listActiveMatches() {
                 createdAt: m.createdAt,
                 phase: st ? st.phase : null,
                 round: st ? st.round : null,
+                roundsWon: st && st.roundsWon && m.settings.rounds > 1 ? st.roundsWon : null, // مباراة بأكثر من جولة
+                over: Boolean(st && (st.phase === 'over' || (st.phase === 'results' && st.winner != null))),
                 sides: m.sides.map(function (s, i) {
                     var team = st && st.teams ? st.teams[i] : null;
                     return {
                         userId: s.userId, customId: s.customId, name: s.name, tiktok: s.tiktok,
                         avatar: /^https?:/.test(s.avatar || '') ? s.avatar : null, // بدون base64 — الصفحة تتحدّث كل ثواني
                         stream: m.stream[i],
+                        viewers: m.stream[i] === 'connected' ? m.viewers[i] : null,
                         screenOpen: m.clients[i].length > 0,
                         teamName: team ? team.name : null,
                         players: team ? team.players.length : 0,

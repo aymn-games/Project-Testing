@@ -78,6 +78,22 @@
       // بطاقات الستريمرز المتاحين: ينتظر خصم («دخول مباشر») وفاضي بمكتبة الألعاب («تحدّاه»).
       '.agp-live-card.wait .agp-live-tag{background:#d97706}' +
       '.agp-live-card.idle .agp-live-tag{background:#059669}' +
+      // بطاقة تحدي بين ستريمرين: كل نص من البطاقة رابط لبث صاحبه، والنتيجة بالوسط.
+      '.agp-live-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}' +
+      '.agp-live-vs-side{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:inherit;text-decoration:none;outline:0}' +
+      '.agp-live-vs-side::after{content:"";position:absolute;top:0;bottom:0;width:50%;z-index:1}' +
+      '.agp-live-vs-side:first-child::after{right:0;border-radius:0 17px 17px 0}' +
+      '.agp-live-vs-side:last-child::after{left:0;border-radius:17px 0 0 17px}' +
+      '.agp-live-vs-side:hover::after{background:rgba(190,150,255,.07)}' +
+      '.agp-live-vs-side:focus-visible::after{box-shadow:inset 0 0 0 2px #e8d8a6}' +
+      '.agp-live-vs-side .agp-live-avatar,.agp-live-vs-side .agp-live-avatar-img,.agp-live-vs-side .agp-live-avatar-ph{width:46px;height:46px}' +
+      '.agp-live-vs-side .agp-live-name{max-width:100%;font-size:14.5px;padding-top:4px;margin-top:-4px}' +
+      '.agp-live-vs-side.off .agp-live-tag{background:#5b5670}' +
+      '.agp-live-vs-mid{display:flex;flex-direction:column;align-items:center;gap:3px}' +
+      '.agp-live-vs-mid b{font-size:12px;line-height:1.5;padding:2px 9px 0;border-radius:999px;color:#fff;background:linear-gradient(180deg,#7b48cf,#5629a3)}' +
+      '.agp-live-vs-score{display:flex;align-items:center;gap:7px;font-family:var(--f-num,inherit);font-size:25px;line-height:1.15;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}' +
+      '.agp-live-vs-score i{font-style:normal;font-size:17px;color:#9a7fe0}' +
+      '.agp-live-vs-mid small{font-size:11.5px;line-height:1.4;font-weight:500;color:#b9addb;white-space:nowrap}' +
       // بطاقات مميزة يمنحها الأدمن (card.style من السيرفر — backend/live-cards/live-card-styles-service.js).
       // شكل مستقل كلياً عن البطاقة العادية: خلفية بهالة ناعمة، إطار متدرّج رفيع، حلقة صورة تدور ببطء،
       // اسم بتدرّج، شارة، وكل عنصر (اليوزر، اللعبة، المشاهدين، ID، زر المشاهدة، وسم LIVE) بألوان التصميم.
@@ -221,8 +237,99 @@
     return row;
   }
 
+  /** صورة ستريمر من السيرفر (المخزَّنة بالحساب، مو رابط تيك توك اللي تنتهي صلاحيته)،
+   *  ولو ما فيه صورة (404) أول حرف من الاسم — ومعها وسم الحالة. */
+  function buildAvatar(s, tagText){
+    var av = document.createElement('div');
+    av.className = 'agp-live-avatar';
+    var apiBase = (window.AGPAuth && window.AGPAuth.API_BASE) || 'https://project-testing-akds.onrender.com';
+    var img = document.createElement('img');
+    img.className = 'agp-live-avatar-img';
+    img.src = apiBase + '/api/public/streamer-avatar?u=' + encodeURIComponent(s.tiktok);
+    img.alt = '';
+    img.decoding = 'async';
+    img.onerror = function(){
+      var ph = document.createElement('span');
+      ph.className = 'agp-live-avatar-ph';
+      ph.textContent = String(s.name || s.tiktok || '?').charAt(0).toUpperCase();
+      img.replaceWith(ph);
+    };
+    av.appendChild(img);
+    var tag = document.createElement('span');
+    tag.className = 'agp-live-tag';
+    tag.textContent = tagText;
+    av.appendChild(tag);
+    return av;
+  }
+
+  // بطاقة تحدي بين ستريمرين (challenges من /api/public/live-streams): الطرفين والنتيجة بالوسط.
+  var DUEL_STATUS = { lobby: 'يستعدون', playing: 'يلعبون الحين', over: 'انتهت' };
+  function buildDuelCard(m){
+    var card = document.createElement('div');
+    card.className = 'agp-live-card duel';
+    var row = document.createElement('div');
+    row.className = 'agp-live-vs';
+    function side(s){
+      var a = document.createElement('a');
+      a.className = 'agp-live-vs-side' + (s.live ? '' : ' off');
+      a.href = 'https://www.tiktok.com/@' + encodeURIComponent(s.tiktok) + '/live';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = 'شاهد بث ' + (s.name || s.tiktok);
+      a.setAttribute('aria-label', a.title);
+      a.appendChild(buildAvatar(s, s.live ? 'LIVE' : 'يتصل'));
+      var name = document.createElement('div');
+      name.className = 'agp-live-name';
+      name.textContent = s.name || s.tiktok;
+      a.appendChild(name);
+      return a;
+    }
+    var mid = document.createElement('div');
+    mid.className = 'agp-live-vs-mid';
+    var label = document.createElement('b');
+    label.textContent = 'تحدي';
+    mid.appendChild(label);
+    var score = document.createElement('div');
+    score.className = 'agp-live-vs-score';
+    if (m.status === 'lobby') score.textContent = 'VS';
+    else [m.sides[0].score, null, m.sides[1].score].forEach(function(v){
+      var x = document.createElement(v === null ? 'i' : 'span');
+      x.textContent = v === null ? ':' : Number(v || 0).toLocaleString('en');
+      score.appendChild(x);
+    });
+    mid.appendChild(score);
+    var status = document.createElement('small');
+    status.textContent = m.status === 'playing' && m.round ? 'الجولة ' + m.round : DUEL_STATUS[m.status] || DUEL_STATUS.playing;
+    mid.appendChild(status);
+    row.appendChild(side(m.sides[0]));
+    row.appendChild(mid);
+    row.appendChild(side(m.sides[1]));
+    card.appendChild(row);
+
+    var foot = document.createElement('div');
+    foot.className = 'agp-live-badges';
+    var game = document.createElement('div');
+    game.className = 'agp-live-game';
+    game.innerHTML = LIVE_ICON_GAME;
+    var gameName = document.createElement('span');
+    gameName.textContent = m.gameName || 'لعبة';
+    game.appendChild(gameName);
+    foot.appendChild(game);
+    if (typeof m.viewers === 'number') {
+      var viewers = document.createElement('span');
+      viewers.className = 'agp-live-viewers';
+      viewers.title = 'مشاهدين البثين';
+      viewers.innerHTML = LIVE_ICON_EYE;
+      viewers.appendChild(document.createTextNode(m.viewers.toLocaleString('en')));
+      foot.appendChild(viewers);
+    }
+    card.appendChild(foot);
+    return card;
+  }
+
   function buildLiveCard(s){
     var kind = s.kind || 'live';
+    if (kind === 'duel') return buildDuelCard(s);
     var card = document.createElement('a');
     card.className = 'agp-live-card' + (kind === 'live' ? '' : ' ' + kind);
     var champ = kind === 'live' && s.champion > 0 ? Number(s.champion) : 0;
@@ -252,28 +359,7 @@
       card.href = 'challenge.html';
     }
 
-    var av = document.createElement('div');
-    av.className = 'agp-live-avatar';
-    function fallbackAvatar(){
-      var ph = document.createElement('span');
-      ph.className = 'agp-live-avatar-ph';
-      ph.textContent = String(s.name || s.tiktok || '?').charAt(0).toUpperCase();
-      return ph;
-    }
-    // الصورة من السيرفر (المخزَّنة بالحساب) بدل رابط تيك توك اللي تنتهي
-    // صلاحيته — ولو ما فيه صورة (404) يظهر أول حرف من الاسم.
-    var apiBase = (window.AGPAuth && window.AGPAuth.API_BASE) || 'https://project-testing-akds.onrender.com';
-    var img = document.createElement('img');
-    img.className = 'agp-live-avatar-img';
-    img.src = apiBase + '/api/public/streamer-avatar?u=' + encodeURIComponent(s.tiktok);
-    img.alt = '';
-    img.decoding = 'async';
-    img.onerror = function(){ img.replaceWith(fallbackAvatar()); };
-    av.appendChild(img);
-    var tag = document.createElement('span');
-    tag.className = 'agp-live-tag';
-    tag.textContent = kind === 'wait' ? 'ينتظر' : kind === 'idle' ? 'فاضي' : 'LIVE';
-    av.appendChild(tag);
+    var av = buildAvatar(s, kind === 'wait' ? 'ينتظر' : kind === 'idle' ? 'فاضي' : 'LIVE');
 
     var info = document.createElement('div');
     info.className = 'agp-live-info';
@@ -532,7 +618,7 @@
       for (var c = 0; c < copies; c++) {
         list.forEach(function(s){
           var card = buildLiveCard(s);
-          if (half || c) { card.setAttribute('aria-hidden', 'true'); card.tabIndex = -1; card.setAttribute('data-live-dup', '1'); }
+          if (half || c) { card.setAttribute('aria-hidden', 'true'); card.tabIndex = -1; card.setAttribute('data-live-dup', '1'); card.querySelectorAll('a').forEach(function(a){ a.tabIndex = -1; }); }
           track.appendChild(card);
         });
       }
@@ -544,7 +630,7 @@
       sc.scrollLeft = sc.scrollWidth / 2;
       if (section.__live) { section.__live.pos = sc.scrollLeft; section.__live.setAt = sc.scrollLeft; }
     });
-    section.querySelector('[data-live-count]').textContent = streams && streams.length ? '(' + arNum(streams.length) + ')' : '';
+    section.querySelector('[data-live-count]').textContent = list.length ? '(' + arNum(list.reduce(function(n, s){ return n + (s.kind === 'duel' ? s.sides.filter(function(x){ return x.live; }).length : 1); }, 0)) + ')' : '';
     // إجمالي المشاهدين = مجموع مشاهدين البثوث اللي عندها عدد (المنتظرين/الفاضيين بدون عدد ما ينحسبون).
     // بالأرقام الإنجليزية مثل عدد المشاهدين على البطاقات.
     var totalViewers = 0, hasViewers = false;
@@ -566,9 +652,16 @@
     ]).then(function(all){
       var d = all[0], L = all[1] || {};
       if (!(d && d.success) && !(L.waiting || []).length && !(L.idle || []).length) return;
-      // ينتظرون خصم أول، بعدهم اللي يلعبون، وآخر شي الفاضين بالمكتبة (بدون تكرار نفس الستريمر).
+      // التحديات بين ستريمرين أول، بعدها اللي ينتظرون خصم، بعدهم اللي يلعبون، وآخر شي الفاضين بالمكتبة (بدون تكرار نفس الستريمر).
       var seen = {}, list = [];
       function add(arr, kind){ (arr || []).forEach(function(x){ var k = String(x.tiktok || '').toLowerCase(); if (!k || seen[k]) return; seen[k] = true; list.push(Object.assign({}, x, { kind: kind })); }); }
+      ((d && d.challenges) || []).forEach(function(m){
+        if (!m.sides || m.sides.length !== 2) return;
+        // الطرفين لهم بطاقة التحدي بس (بدون بطاقة ثانية لكل واحد).
+        m.sides.forEach(function(x){ seen[String(x.tiktok || '').toLowerCase()] = true; });
+        var counts = m.sides.map(function(x){ return x.viewers; }).filter(function(v){ return typeof v === 'number'; });
+        list.push(Object.assign({}, m, { kind: 'duel', viewers: counts.length ? counts.reduce(function(a, b){ return a + b; }, 0) : null }));
+      });
       add(L.waiting, 'wait'); add(d && d.streams, 'live'); add(L.idle, 'idle');
       renderLiveStreams(list);
     }).catch(function(){});
