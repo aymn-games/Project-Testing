@@ -142,3 +142,33 @@
 .wb-bar [hidden]{display:none!important}
 .wb-bar.two{grid-template-columns:repeat(2,minmax(0,1fr));width:min(440px,100%)}
 .wb-bar.two .wb-new,.wb-bar.two .wb-exit{grid-row:1}.wb-bar.two .wb-new{grid-column:1}.wb-bar.two .wb-exit{grid-column:2}
+/* ───────── لوبي الفرق (mountTeamLobby): كرت لكل فريق بلونه (--t)، جنب بعض، وعلى الجوال تحت بعض ───────── */
+.lob-teams .agps-page{max-width:1800px}
+.lob-teams .agps-grid{grid-template-columns:repeat(min(var(--teams,2),2),minmax(0,1fr))}
+@media (min-width:1300px){.lob-teams[style*="--teams:3"] .agps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:759px){.lob-teams .agps-grid{grid-template-columns:minmax(0,1fr)}}
+.lob-teams.lob-ltr .agps-grid{direction:ltr}.lob-teams.lob-ltr .lob-team{direction:rtl}
+.lob-team{grid-column:auto;border-color:color-mix(in srgb,var(--t) 50%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 50px color-mix(in srgb,var(--t) 18%,transparent)}
+.lob-team .lob-glow{background:color-mix(in srgb,var(--t) 18%,transparent)}
+.lob-team .agps-card-title{color:var(--t)}
+.lob-team .lob-grid{gap:clamp(40px,5.5vh,64px) clamp(16px,2vw,32px)}
+.lob-team .lob-pill{background:linear-gradient(90deg,color-mix(in srgb,var(--t) 34%,transparent),color-mix(in srgb,var(--t) 16%,transparent));border-color:color-mix(in srgb,var(--t) 40%,transparent)}
+.lob-team .lob-av{background:color-mix(in srgb,var(--t) 55%,#140f24)}
+/* ───────── شاشة فوز الفريق (mountTeamWin) — لون الفريق الفايز --tc ───────── */
+.tw-in{width:100%}
+.tw-game{font:500 clamp(15px,min(1.5vw,2.4vh),24px)/1.3 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#a59bc9;margin-bottom:clamp(4px,1vh,12px)}
+.tw-team{font:900 clamp(40px,min(6vw,8vh),96px)/1.05 'Alexandria','IBM Plex Sans Arabic',sans-serif;background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--tc) 40%,#fff) 45%,var(--tc) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px color-mix(in srgb,var(--tc) 35%,transparent))}
+.tw-meta{margin-top:8px;font:500 15px 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#b3adc6}.tw-meta b{color:#fff;font-weight:700}
+.tw-cards{margin-top:clamp(16px,3vh,34px);display:flex;justify-content:center;gap:clamp(10px,1.2vw,18px);flex-wrap:wrap;align-items:flex-start}
+.tw-cards[hidden]{display:none}
+.tw-cw{width:var(--wc);position:relative;box-sizing:content-box}
+.tw-cw.mvp::after{content:"MVP";position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:5;padding:1px 9px;border-radius:999px;font:900 10px/1.5 'Alexandria',sans-serif;letter-spacing:1px;color:#1c1400;background:linear-gradient(180deg,#fde68a,#f59e0b);border:2px solid #0a0f1f}
+.tw-grid{margin-top:clamp(18px,3.5vh,40px);display:flex;flex-wrap:wrap;max-width:calc(var(--cols)*var(--cw) + (var(--cols) - 1)*clamp(10px,1.4vw,22px) + 1px);gap:clamp(14px,2.4vh,24px) clamp(10px,1.4vw,22px);justify-content:center;width:100%}
+.tw-cards:not([hidden])+.tw-grid{margin-top:clamp(14px,2.6vh,30px)}
+.tw-p{width:var(--cw);display:flex;flex-direction:column;align-items:center;min-width:0}
+.tw-ring{position:relative;width:var(--av);height:var(--av);border-radius:50%;padding:3px;box-sizing:border-box;background:conic-gradient(from 0deg,color-mix(in srgb,var(--tc) 5%,transparent),color-mix(in srgb,var(--tc) 75%,#fff) 70%,color-mix(in srgb,var(--tc) 5%,transparent) 71%)}
+.tw-ring i{position:relative;overflow:hidden;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:color-mix(in srgb,var(--tc) 30%,#0b0a14);border:2px solid #0a0f1f;box-sizing:border-box;font:700 calc(var(--av)*.3) 'Alexandria',sans-serif;font-style:normal;color:#fff}
+.tw-ring img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tw-p.mvp .tw-ring{background:conic-gradient(from 0deg,rgba(253,230,138,.1),#fde68a 70%,rgba(253,230,138,.1) 71%);box-shadow:0 0 24px rgba(253,224,71,.25)}
+.tw-badge{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:999px;font:900 10px/1.5 'Alexandria',sans-serif;letter-spacing:1px;color:#1c1400;background:linear-gradient(180deg,#fde68a,#f59e0b);border:2px solid #0a0f1f}
+.tw-nm{margin-top:8px;max-width:100%;font:700 clamp(12px,1.5vh,15px)/1.3 'Alexandria','IBM Plex Sans Arabic',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e5e7eb}

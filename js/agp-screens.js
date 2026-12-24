@@ -231,6 +231,52 @@
         };
     }
 
+    // ---------- لوبي الفرق (فريقين أو أكثر): كرت لكل فريق بلونه وكلمة دخوله، جنب بعض
+    /**
+     * opt: { host, teams:[{name, keyword, color, max}], startLabel, onStart, onExit, onKick(id, teamIndex), alt(p), ltr }
+     *   ltr: الفريق الأول على اليسار (مثل شد الحبل: الأيسر والأيمن)؛ بدونه الأول على اليمين.
+     * ترجع { root, render([[players], ...]), setStart(enabled), setTeam(i, {name, keyword, max}), show(on), toast }.
+     */
+    function mountTeamLobby(opt) {
+        var host = opt.host || document.body, teams = opt.teams || [];
+        var card = function (t, i) {
+            return '<section class="agps-card lob-card lob-team" data-team="' + i + '" style="--t:' + esc(t.color || '#a78bfa') + '"><span class="lob-glow"></span>' +
+                '<div class="agps-card-head"><span class="agps-card-ico" data-t="الدخول" aria-hidden="true"></span><h1 class="agps-card-title"></h1><span class="lob-n"><b class="lob-count">0</b><span>/ <span class="lob-max"></span> لاعب</span></span></div>' +
+                '<div class="agps-row"><div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span></div></div><span class="lob-kw"></span></div>' +
+                '<div class="lob-area"><div class="lob-empty">بانتظار انضمام اللاعبين…</div><div class="lob-grid" hidden></div></div></section>';
+        };
+        var root = el('<div class="agps lob lob-teams' + (opt.ltr ? ' lob-ltr' : '') + '" dir="rtl" style="--teams:' + teams.length + '">' +
+            '<header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" aria-label="خروج">' + ICON.out + '<span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="' + ROOT + 'assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"></div></header>' +
+            '<main class="agps-main"><div class="agps-page"><div class="agps-body"><div class="agps-grid">' + teams.map(card).join('') + '</div></div>' +
+            '<div class="agps-actions"><button type="button" class="agps-start" disabled>' + esc(opt.startLabel || 'ابدأ المباراة') + ICON.next + '</button></div></div></main></div>');
+        root.prepend(fx()); host.appendChild(root);
+        var q = function (s) { return root.querySelector(s); }, toast = toaster(root), boxes = Array.from(root.querySelectorAll('.lob-team')), cells = boxes.map(function () { return new Map(); });
+        function setTeam(i, t) { var b = boxes[i]; if (!b) return; t = Object.assign(teams[i], t || {});
+            b.querySelector('.agps-card-title').textContent = t.name || ''; b.querySelector('.lob-kw').textContent = t.keyword || ''; b.querySelector('.lob-max').textContent = t.max || 100; }
+        teams.forEach(function (t, i) { setTeam(i, t); });
+        // عدد البطاقات بالصف من عرض كرت الفريق نفسه (نص الشاشة تقريباً)
+        function perTeam(b) { var w = b.clientWidth || innerWidth / Math.max(1, teams.length); return w >= 1100 ? 3 : w >= 560 ? 2 : 1; }
+        function layout() { boxes.forEach(function (b) { var g = b.querySelector('.lob-grid'); g.style.setProperty('--n', perTeam(b)); align(g); }); }
+        function render(rosters) {
+            boxes.forEach(function (b, i) {
+                var list = (rosters && rosters[i]) || [], m = cells[i], grid = b.querySelector('.lob-grid'), ids = new Set(list.map(function (p) { return String(p.id); }));
+                m.forEach(function (e, id) { if (!ids.has(id)) { e.remove(); m.delete(id); } });
+                list.forEach(function (p) { var id = String(p.id), e = m.get(id); if (!e) { e = lobbyCard(p, opt.alt ? opt.alt(p) : null); m.set(id, e); } grid.appendChild(e); if (e.fit) e.fit(); });
+                b.querySelector('.lob-empty').hidden = list.length > 0; grid.hidden = !list.length; b.querySelector('.lob-count').textContent = list.length;
+            });
+            layout();
+        }
+        q('.agps-start').onclick = function () { if (opt.onStart) opt.onStart(); };
+        q('.agps-exit').onclick = function () { if (opt.onExit) opt.onExit(); };
+        boxes.forEach(function (b, i) { b.querySelector('.lob-grid').onclick = function (e) { var k = e.target.closest('[data-kick]'); if (k && opt.onKick) opt.onKick(k.dataset.kick, i); }; });
+        addEventListener('resize', function () { if (!root.hidden) layout(); });
+        return {
+            root: root, render: render, toast: toast, setTeam: setTeam,
+            setStart: function (on) { q('.agps-start').disabled = !on; },
+            show: function (on) { root.hidden = !on; if (on) layout(); }
+        };
+    }
+
     // ---------- شاشة الفوز
     /**
      * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel }
@@ -286,18 +332,90 @@
      * نقاط المنصة بنهاية المباراة (قاعدة CLAUDE.md). players: كل المشاركين [{id,name}]، winnerIds: الفائزين.
      * cb(v) بقيمة نقاط الفائز الأول: 'pending' أول، ثم رقم، أو {qualified:false,...}، أو null.
      */
+    // ---------- شاشة فوز الفريق (ألعاب الفرق): اسم الفريق الفايز كبير بلونه، بطاقات الفوز للي يملكونها، ودوائر لباقي اللاعبين
+    /**
+     * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel }
+     * show({ team:{name, color} | null (تعادل), players:[{id, name, avatar, winCard}], mvpId, points, line })
+     * ترجع { root, show, setPoints(v), hide(), isOpen() }.
+     */
+    function mountTeamWin(opt) {
+        var host = opt.host || document.body;
+        var bg = el('<div class="ws-bg" hidden></div>'), root = el('<div class="ws-ov tw-ov" role="dialog" aria-modal="true" hidden><div class="ws-in tw-in">' +
+            '<div class="tw-game"></div><div class="tw-team"></div><div class="tw-meta"></div><div class="tw-cards"></div><div class="tw-grid"></div>' +
+            '<div class="wb-bar"><button class="wb-again" type="button">' + ICON.again + esc(opt.againLabel || 'إعادة بنفس اللاعبين') + '</button>' +
+            '<button class="wb-new" type="button">' + esc(opt.newLabel || 'مباراة جديدة') + ICON.next + '</button>' +
+            '<button class="wb-exit" type="button">' + ICON.out.replace('<svg ', '<svg width="18" height="18" ') + 'خروج</button></div></div></div>');
+        bg.appendChild(fx()); host.appendChild(bg); host.appendChild(root);
+        var q = function (s) { return root.querySelector(s); }, cur = null, pts = null;
+        q('.tw-game').textContent = opt.game || '';
+        q('.wb-again').onclick = function () { if (opt.onAgain) opt.onAgain(); };
+        q('.wb-new').onclick = function () { if (opt.onNew) opt.onNew(); };
+        q('.wb-exit').onclick = function () { if (opt.onExit) opt.onExit(); };
+        if (!opt.onAgain) { q('.wb-again').hidden = true; q('.wb-bar').classList.add('two'); }
+        function ptsText() {
+            return pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? '<b>+' + pts + '</b> نقاط لكل لاعب'
+                : pts ? 'النقاط للمباراة اللي فيها ' + pts.minPlayers + ' لاعبين وتطول ' + pts.minMinutes + ' دقائق على الأقل' : 'النقاط للحسابات الموثّقة في الموقع';
+        }
+        function meta() { if (!cur) return; var n = cur.players.length; q('.tw-meta').innerHTML = cur.team ? '<b>' + n + '</b> لاعب فازوا · ' + ptsText() : esc(cur.line || 'ما فيه فريق فاز'); }
+        // كل بطاقة تاخذ مساحة زخارفها الطالعة برا حدودها، وتصغر لين يوسع الصف، فما تتراكب
+        function fitCards() {
+            var cs = Array.from(root.querySelectorAll('.tw-cw'));
+            cs.forEach(function (cw) { cw.style.padding = '0'; var r = cw.getBoundingClientRect(), L = r.left, R = r.right, T = r.top, B = r.bottom;
+                cw.querySelectorAll('*').forEach(function (e) { var b = e.getBoundingClientRect(); if (!b.width || !b.height) return; L = Math.min(L, b.left); R = Math.max(R, b.right); T = Math.min(T, b.top); B = Math.max(B, b.bottom); });
+                cw.style.padding = Math.ceil(r.top - T) + 'px ' + Math.ceil(R - r.right) + 'px ' + Math.ceil(B - r.bottom) + 'px ' + Math.ceil(r.left - L) + 'px'; });
+            return cs;
+        }
+        function fit() {
+            if (root.hidden || !cur) return; var w = innerWidth, cs = fitCards(), k = 0, min = w < 560 ? 62 : 84;
+            while (cs.length && k++ < 14 && cs.some(function (c) { return c.offsetTop !== cs[0].offsetTop; })) {
+                var v = parseFloat(root.style.getPropertyValue('--wc')) * .9; if (v < min) break; root.style.setProperty('--wc', Math.round(v) + 'px'); cs = fitCards(); }
+        }
+        function render() {
+            if (!cur) return; var W = AGP.winCard, w = innerWidth, h = innerHeight, t = cur.team, col = (t && t.color) || '#a78bfa';
+            root.style.setProperty('--tc', col);
+            q('.tw-team').textContent = t ? t.name : 'تعادل!';
+            var owners = [], rest = [];
+            cur.players.forEach(function (p) { var own = { id: p.id, name: p.name, avatarUrl: p.avatar || null, winCard: p.winCard || null };
+                (W && p.winCard && W.canShow(own) ? owners : rest).push(p); });
+            // نجم المباراة أول واحد
+            var mv = function (a, b) { return (b.id === cur.mvpId) - (a.id === cur.mvpId); }; owners.sort(mv); rest.sort(mv);
+            var cols = w < 560 ? 4 : w < 900 ? 5 : rest.length > 12 ? 9 : 6, rows = Math.max(1, Math.ceil(rest.length / cols));
+            var wc = Math.round(Math.max(w < 560 ? 66 : 84, Math.min(w < 560 ? (w - 40) / Math.max(1, owners.length) / 1.4 : 120, h * (w < 560 ? .1 : .12))));
+            var av = Math.round(Math.max(48, Math.min(84, w < 560 ? (w - 40) / cols - 38 : 84, (h * .25) / rows - 34)));
+            root.style.setProperty('--cols', cols); root.style.setProperty('--av', av + 'px'); root.style.setProperty('--cw', (av + (w < 560 ? 26 : 40)) + 'px'); root.style.setProperty('--wc', wc + 'px');
+            var line = typeof pts === 'number' ? '+' + pts + ' نقاط' : 'فوز ' + (t ? t.name : '');
+            q('.tw-cards').innerHTML = owners.map(function (p) {
+                return '<div class="tw-cw' + (p.id === cur.mvpId ? ' mvp' : '') + '">' + W.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || null, winCard: p.winCard }, [line, opt.game || ''], { silent: true, basePath: ROOT }) + '</div>';
+            }).join('');
+            q('.tw-cards').hidden = !owners.length;
+            q('.tw-grid').innerHTML = rest.map(function (p) {
+                return '<div class="tw-p' + (p.id === cur.mvpId ? ' mvp' : '') + '"><span class="tw-ring"><i>' + esc(initials(p.name, 2)) + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</i>' +
+                    (p.id === cur.mvpId ? '<span class="tw-badge">MVP</span>' : '') + '</span><span class="tw-nm">' + esc(p.name) + '</span></div>';
+            }).join('');
+            meta(); fit(); setTimeout(fit, 600);
+        }
+        addEventListener('resize', function () { if (!root.hidden) render(); });
+        return {
+            root: root,
+            show: function (o) { cur = o; pts = o.points === undefined ? null : o.points; root.hidden = bg.hidden = false; root.scrollTop = 0; render(); },
+            setPoints: function (v) { var was = typeof pts === 'number'; pts = v; if (typeof v === 'number' && !was) render(); else meta(); },
+            hide: function () { root.hidden = bg.hidden = true; cur = null; },
+            isOpen: function () { return !root.hidden; }
+        };
+    }
+
     function reportPoints(players, winnerIds, startedAt, teamGame, cb) {
         var real = players.filter(function (x) { return String(x.id).indexOf('tiktok:') === 0; }), A = window.AGPAuth;
         if (!real.length || !A || typeof A.reportMatchPoints !== 'function') { cb && cb(null); return; }
         cb && cb('pending');
         try {
             A.reportMatchPoints({ players: real.map(function (x) { return { id: x.id, name: x.name }; }), winnerIds: winnerIds, teamGame: !!teamGame, durationMs: Math.round(Date.now() - startedAt) })
-                .then(function (r) { var u = String(winnerIds[0] || '').slice(7), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(function (a) { return a.tiktokUsername === u; }) : null; cb && cb(w ? w.added : r && r.qualified === false ? r : null); }, function () { cb && cb(null); });
+                .then(function (r) { var us = winnerIds.map(function (id) { return String(id || '').slice(7); }), w = r && r.success && Array.isArray(r.awarded) ? r.awarded.find(function (a) { return us.indexOf(a.tiktokUsername) >= 0; }) : null; cb && cb(w ? w.added : r && r.qualified === false ? r : null); }, function () { cb && cb(null); });
         } catch (e) { cb && cb(null); }
     }
 
     window.AGPScreens = {
         esc: esc, el: el, fx: fx, askExit: askExit, toaster: toaster, perRow: perRow, lobbyCard: lobbyCard, alignLobby: align,
-        settingsGrid: settingsGrid, mountSettings: mountSettings, mountLobby: mountLobby, mountWin: mountWin, reportPoints: reportPoints, ROOT: ROOT
+        settingsGrid: settingsGrid, mountSettings: mountSettings, mountLobby: mountLobby, mountTeamLobby: mountTeamLobby, mountWin: mountWin, mountTeamWin: mountTeamWin, reportPoints: reportPoints, ROOT: ROOT
     };
 }());
