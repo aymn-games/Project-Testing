@@ -32,6 +32,19 @@ test('التقييم: نفس الصوت عالي، صوت ثاني أقل بكث
     var e = Score.compare(a, b, 'easy').score, h = Score.compare(a, b, 'hard').score; assert.ok(e >= h);
 });
 
+test('التطابق مو عشوائي: نفس التسجيل نفس النسبة، والأصل يغلب أي صوت ثاني، و«آآآ» ثابتة ما تنفع', function () {
+    var x = mk(3, { cat: 'effects', rounds: 1 }); toStage(x, 'record');
+    ['p0', 'p1', 'p2'].forEach(function (p) { assert.equal(x.g.addTake(p, 1, pcm(UP)), true); });
+    var T = x.g.G.takes; assert.deepEqual(T.p0.res, T.p1.res); assert.deepEqual(T.p0.res, T.p2.res);
+    Game.LIB.forEach(function (s, i) {
+        var ref = FEAT[s.id], self = Score.compare(ref, ref, 'normal', !!s.text).score; assert.ok(self >= 95, s.id + ' ' + self);
+        for (var k = 1; k < 6; k++) { var o = Game.LIB[(i + k * 13) % Game.LIB.length], w = Score.compare(ref, FEAT[o.id], 'normal', !!s.text).score; if (o.id !== s.id) assert.ok(w <= self - 10, s.id + '<' + o.id + ' ' + w); }
+    });
+    var hum = Score.extract(Float32Array.from({ length: SR * 2 }, function (_, i) { var v = 0; for (var h = 1; h < 9; h++) v += Math.sin(2 * Math.PI * 150 * h * i / SR) * 0.1 / h; return v; }));
+    var m = Game.LIB.map(function (s) { return Score.compare(FEAT[s.id], hum, 'normal', !!s.text).score; }).sort(function (p, q) { return p - q; });
+    assert.ok(m[m.length >> 1] < 30 && m[m.length - 1] < 80, 'hum ' + m[m.length >> 1] + '/' + m[m.length - 1]);
+});
+
 test('المكتبة: كل صوت له ملف وبصمة وطول، وأصوات المباراة ما تتكرر', function () {
     var fs = require('node:fs'), path = require('node:path');
     Game.LIB.forEach(function (s) {

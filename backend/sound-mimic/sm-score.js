@@ -8,7 +8,8 @@
  *   tone   النطق/شكل الصوت: مسافة MFCC على مسار DTW (يمطّ الزمن عشان يقارن كل مقطع بمقطعه)
  *   pitch  النغمة: طلوع ونزول الصوت بعد حذف فرق الطبقة (الرجال يقلّد صوت عالي بطبقته ما ينظلم)
  *   rhythm الإيقاع: الطول، وتوزيع القوة على الزمن، وكم انحرف مسار DTW عن الخط المستقيم
- * الأرقام الثابتة تحت (CAL) معايرة بـ sm-score.test.js. اللي ما سجّل صوت = null ويصير 0.
+ * score للجمل من الثلاثة فوق، وللمؤثرات من sfxDiff بأوزان محسوبة من تقليدات ناس حقيقيين. ما فيه أي عشوائية:
+ * نفس التسجيل = نفس النسبة دائماً (sm-game.test.js). اللي ما سجّل صوت = null ويصير 0.
  */
 'use strict';
 
@@ -190,9 +191,45 @@ function raw(ref, att) {
     };
 }
 
+// ---- نسبة المؤثرات والحيوانات (غير الجمل)
+// الأوزان مو تخمين: محسوبة من 528 تقليد سجّلوه ناس حقيقيين لـ153 صوت (VimSketch)، بحيث التقليد الصح
+// يغلب تقليد صوت ثاني. ما فيها طبقة الصوت نفسها، فالرجال والبنت سوا. التفاصيل والأرقام بـCHANGELOG.
+var W = { tone: 1.779, mean: 0.105, cover: 0.638, dur: 1.255, dev: 3.333, env: 0.876, spread: 0.26, voiced: 1.462, wobble: 0.06, ecorr: 0.645, emean: 0.709, esd: 2.507, beats: 0.163, mod: 1.69 };
+// مجموع الفروق ← النسبة (تقليد حقيقي صح وسطه ≈ 6، وتقليد صوت ثاني وسطه ≈ 7.8)
+CAL.sim = [[0, 100], [1, 97], [2.5, 92], [3.8, 86], [5, 78], [6, 64], [7, 43], [7.8, 28], [8.8, 14], [10.5, 0]];
+function mean(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+function sdev(a) { var u = mean(a); return Math.sqrt(mean(a.map(function (v) { return (v - u) * (v - u); }))); }
+function smooth(e, k) { return e.map(function (_, i) { return mean(e.slice(Math.max(0, i - k), i + k + 1)); }); }
+/** كم دقّة/نبحة/ضحكة بالصوت */
+function beats(e) { var x = smooth(e, 2), mx = Math.max.apply(null, x), c = 0, hi = false; x.forEach(function (v) { if (!hi && v > 0.55 * mx) { hi = true; c++; } else if (hi && v < 0.35 * mx) hi = false; }); return c; }
+/** سرعة تكرار الصوت: كم من اهتزاز القوة عند كل تردد من 1 لـ18 بالثانية */
+function modspec(e) {
+    var x = smooth(e, 1), u = mean(x), t = 0;
+    var o = [1, 2, 3, 4.5, 6.5, 9, 13, 18].map(function (f) { var c = 0, s = 0; x.forEach(function (v, i) { var w = 2 * Math.PI * f * i * HOP / SR; c += (v - u) * Math.cos(w); s += (v - u) * Math.sin(w); }); var a = Math.sqrt(c * c + s * s) / x.length; t += a * a; return a; });
+    t = Math.sqrt(t) || 1; return o.map(function (v) { return v / t; });
+}
+function sfxDiff(ref, att, R) {
+    var vr = ref.p.filter(Boolean), va = att.p.filter(Boolean), re = resample(ref.e, 48), ae = resample(att.e, 48), mr = modspec(ref.e), ma = modspec(att.e), dot = 0;
+    mr.forEach(function (v, i) { dot += v * ma[i]; });
+    return W.tone * R.tone / ((R.sr + R.sa) / 2 + 2) + W.mean * R.mean + W.cover * (1 - R.cover) + W.dur * R.dur + W.dev * R.dev + W.env * (1 - R.env)
+        + W.spread * Math.abs(Math.log((R.sr + 0.01) / (R.sa + 0.01))) + W.voiced * Math.abs(vr.length / ref.p.length - va.length / att.p.length)
+        + W.wobble * (vr.length > 4 && va.length > 4 ? Math.min(8, Math.abs(sdev(vr) - sdev(va))) : 3) + W.ecorr * (1 - corr(re, ae))
+        + W.emean * Math.abs(mean(re) - mean(ae)) + W.esd * Math.abs(sdev(re) - sdev(ae)) + W.beats * Math.abs(Math.log((beats(ref.e) + 0.5) / (beats(att.e) + 0.5))) + W.mod * (1 - dot);
+}
+
+/** الأصل بدون أطرافه الهادية (نهاية التثاؤب مثلاً): بمايك الجوال تضيع تحت صوت الغرفة. null = ما يفرق */
+function loudPart(ref) {
+    var a = 0, b = ref.e.length - 1; while (a < b && ref.e[a] < 0.5) a++; while (b > a && ref.e[b] < 0.5) b--;
+    b++; if (b - a < 8 || b - a > ref.e.length * 0.9) return null;
+    return { a: ref.a, m: ref.m.slice(a, b), e: ref.e.slice(a, b), p: ref.p.slice(a, b) };
+}
 /** @param {boolean} speech الصوت الأصلي جملة (مو مؤثر) */
 function compare(ref, att, level, speech) {
     if (!ref || !att) return { score: 0, tone: 0, pitch: 0, rhythm: 0 };
+    var one = compareOne(ref, att, level, speech), cut = loudPart(ref), two = cut && compareOne(cut, att, level, speech);
+    return two && two.score > one.score ? two : one;
+}
+function compareOne(ref, att, level, speech) {
     var R = raw(ref, att), sp = (R.sr + R.sa) / 2;
     var tone = speech ? interp(CAL.speech, R.tone / Math.max(1, sp)) : interp(CAL.sfx, (R.tone + 0.5 * R.mean) / (sp + 2));
     var pitch = interp(CAL.pitch, R.perr) * Math.min(1, 0.15 + R.cover);
@@ -202,6 +239,11 @@ function compare(ref, att, level, speech) {
     var s = wt * tone + wp * pitch + wr * rhythm;
     // لازم شكل الصوت نفسه يكون قريب: إيقاع مضبوط بصوت ثاني تماماً ما ياخذ نسبة عالية
     s *= 0.4 + 0.6 * Math.min(1, tone / 45);
+    if (!speech) {
+        s = interp(CAL.sim, sfxDiff(ref, att, R));
+        s *= 0.5 + 0.5 * Math.min(1, tone / 45);                                                        // «آآآ» ثابتة مكان صوت له شكل
+        s *= 1 - 0.45 * Math.min(1, R.voiced / 0.6) * Math.min(1, R.cover) * (1 - interp(CAL.pitch, R.perr) / 100); // نغمة ماشية عكس الأصل
+    }
     var g = LEVELS[level] || 1, k = function (v) { return Math.round(100 * Math.pow(Math.max(0, Math.min(100, v)) / 100, g)); };
     return { score: k(s), tone: k(tone), pitch: k(pitch), rhythm: k(rhythm) };
 }
