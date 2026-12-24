@@ -328,34 +328,41 @@ function ensureCustomFrameForProduct(row) {
  * 'subscription:<أشهر>' = اشتراك ستريمر (يمدّد لو فعّال)، ويُسجَّل برقم الطلب.
  * 'subscription-veyro:<أشهر>' = نفسه + اشتراك فيرو بنفس المدة (veyroLink.grantBundle).
  */
-function deliverToCollectibles(userId, row, orderId, amount) {
+function grantDelivery(userId, row, orderId, amount) {
     var delivery = row.delivery || '';
-    try {
-        if (delivery === 'frame') {
-            if (!row.image_url) return;
-            collectiblesService.grantFrame(userId, 'custom', String(ensureCustomFrameForProduct(row)), { grantedBy: 'store' });
-        } else if (delivery.indexOf('catalog:') === 0) {
-            collectiblesService.grantFrame(userId, 'catalog', delivery.slice(8), { grantedBy: 'store' });
-        } else if (delivery.indexOf('elim:') === 0) {
-            collectiblesService.grantElimCard(userId, delivery.slice(5), 'store');
-        } else if (delivery.indexOf('win:') === 0) {
-            collectiblesService.grantWinCard(userId, delivery.slice(4), 'store');
-        } else if (delivery.indexOf('entrance:') === 0) {
-            collectiblesService.grantEntrance(userId, delivery.slice(9), 'store');
-        } else if (delivery.indexOf('subscription:') === 0) {
-            subscriptionService.grantFromStore(userId, Number(delivery.slice(13)), orderId);
-        } else if (delivery.indexOf('subscription-veyro:') === 0) {
-            var bundleMonths = Number(delivery.slice(19));
-            if (subscriptionService.grantFromStore(userId, bundleMonths, orderId).success) {
-                veyroLink.grantBundle(userId, bundleMonths * 30, 'store:' + orderId + ':' + row.id, orderId, 'باقة ألعاب + فيرو #' + orderId);
-            }
-        } else if (delivery.indexOf('premium-id:') === 0) {
-            // كود آيدي مميز للمشتري — يطلع له بصفحة الاسترداد ويختار رقمه من فئته
-            premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
-        } else if (delivery.indexOf('veyro:') === 0) {
-            // اشتراك فيرو: ينرسل لسيرفر فيرو (بطابور يعيد المحاولة) مع المبلغ المدفوع فعلاً
-            veyroLink.grant(userId, delivery, amount, orderId, row.id);
+    if (delivery === 'frame') {
+        if (!row.image_url) return null;
+        return collectiblesService.grantFrame(userId, 'custom', String(ensureCustomFrameForProduct(row)), { grantedBy: 'store' });
+    } else if (delivery.indexOf('catalog:') === 0) {
+        return collectiblesService.grantFrame(userId, 'catalog', delivery.slice(8), { grantedBy: 'store' });
+    } else if (delivery.indexOf('elim:') === 0) {
+        return collectiblesService.grantElimCard(userId, delivery.slice(5), 'store');
+    } else if (delivery.indexOf('win:') === 0) {
+        return collectiblesService.grantWinCard(userId, delivery.slice(4), 'store');
+    } else if (delivery.indexOf('entrance:') === 0) {
+        return collectiblesService.grantEntrance(userId, delivery.slice(9), 'store');
+    } else if (delivery.indexOf('subscription:') === 0) {
+        return subscriptionService.grantFromStore(userId, Number(delivery.slice(13)), orderId);
+    } else if (delivery.indexOf('subscription-veyro:') === 0) {
+        var bundleMonths = Number(delivery.slice(19));
+        var sub = subscriptionService.grantFromStore(userId, bundleMonths, orderId);
+        if (sub.success) {
+            veyroLink.grantBundle(userId, bundleMonths * 30, 'store:' + orderId + ':' + row.id, orderId, 'باقة ألعاب + فيرو #' + orderId);
         }
+        return sub;
+    } else if (delivery.indexOf('premium-id:') === 0) {
+        // كود آيدي مميز للمشتري — يطلع له بصفحة الاسترداد ويختار رقمه من فئته
+        return premiumIdService.grantFromStore(userId, Number(delivery.slice(11)), orderId);
+    } else if (delivery.indexOf('veyro:') === 0) {
+        // اشتراك فيرو: ينرسل لسيرفر فيرو (بطابور يعيد المحاولة) مع المبلغ المدفوع فعلاً
+        return veyroLink.grant(userId, delivery, amount, orderId, row.id);
+    }
+    return null;
+}
+
+function deliverToCollectibles(userId, row, orderId, amount) {
+    try {
+        grantDelivery(userId, row, orderId, amount);
     } catch (err) {
         logger.error('Store: delivery failed for product ' + row.id + ' to user ' + userId + ':', err);
     }
@@ -543,10 +550,18 @@ function directRow(p, delivery) {
     return { id: 0, name: p.frameName || p.name, image_url: p.frameImage || '', custom_frame_id: null, delivery: delivery };
 }
 
+/**
+ * يسلّم منتج مباشر. لو قطعة ما وصلت يرمي خطأ: finalizeOrder تتراجع كاملة والطلب
+ * يبقى 'pending'، والفحص الدوري يعيد التسليم (بدل طلب «مكتمل» والعميل ما وصله شي).
+ */
 function deliverDirect(userId, sku, orderId, amount) {
     var p = DIRECT[sku];
-    if (!p) { logger.error('Store: order #' + orderId + ' has unknown direct product ' + sku); return; }
-    p.deliveries.forEach(function (d) { deliverToCollectibles(userId, directRow(p, d), orderId, amount); });
+    if (!p) throw new Error('unknown direct product ' + sku);
+    p.deliveries.forEach(function (d) {
+        var r = grantDelivery(userId, directRow(p, d), orderId, amount);
+        if (r && r.error === 'already_owned') logger.error('Store: order #' + orderId + ' paid for ' + d + ' that user ' + userId + ' already owns');
+        else if (!r || !r.success) throw new Error('delivery ' + d + ' failed: ' + (r && r.error));
+    });
 }
 
 /** يملك كل قطع المنتج؟ (الاشتراك والآيدي ينشرون أكثر من مرة عادي) */
@@ -662,6 +677,9 @@ function verifyZeroOrder(order) {
     }, function (err) {
         logger.error('Store: Zero verify failed for order #' + orderId + ':', err && err.message);
         return 'pending';
+    }).catch(function (err) {
+        logger.error('Store: PAID order #' + orderId + ' not delivered yet, will retry:', err);
+        return 'pending';
     });
 }
 
@@ -746,7 +764,8 @@ function handleZeroWebhook(body) {
 }
 
 var ZERO_SWEEP_DELAY_MS = 5000;
-var ZERO_SWEEP_WINDOW_MS = 2 * 60 * 60 * 1000;
+var ZERO_SWEEP_WINDOW_MS = 24 * 60 * 60 * 1000;
+var ZERO_SWEEP_EVERY_MS = 5 * 60 * 1000;
 var ZERO_SWEEP_MAX = 20;
 var zeroSweepTimer = null;
 
@@ -760,10 +779,29 @@ function scheduleZeroSweep() {
     if (zeroSweepTimer.unref) zeroSweepTimer.unref();
 }
 
-function sweepZeroOrders() {
-    var rows = db.prepare("SELECT id FROM store_orders WHERE status = 'pending' AND zero_paylink_id IS NOT NULL AND created_at > ? ORDER BY id DESC LIMIT ?")
-        .all(now() - ZERO_SWEEP_WINDOW_MS, ZERO_SWEEP_MAX);
-    return rows.reduce(function (p, r) { return p.then(function () { return verifyOrder(r.id); }); }, Promise.resolve());
+/** يفحص الطلبات المعلّقة، الأحدث أول. @returns {Promise<number|null>} آخر رقم انفحص لو فيه باقي */
+function sweepZeroOrders(beforeId) {
+    var rows = db.prepare("SELECT id FROM store_orders WHERE status = 'pending' AND zero_paylink_id IS NOT NULL AND created_at > ? AND id < ? ORDER BY id DESC LIMIT ?")
+        .all(now() - ZERO_SWEEP_WINDOW_MS, beforeId || Number.MAX_SAFE_INTEGER, ZERO_SWEEP_MAX);
+    return rows.reduce(function (p, r) { return p.then(function () { return verifyOrder(r.id); }); }, Promise.resolve())
+        .then(function () { return rows.length === ZERO_SWEEP_MAX ? rows[rows.length - 1].id : null; });
+}
+
+/**
+ * فحص عند تشغيل السيرفر وكل 5 دقايق: يسلّم اللي اندفع وضاع إشعاره (السيرفر كان يعيد
+ * التشغيل مثلاً) أو تعطل تسليمه، حتى لو العميل سكّر الصفحة. كل مرة 20 طلب.
+ */
+var zeroTimer = null;
+function startZeroSweep() {
+    if (zeroTimer) return;
+    var cursor = null;
+    var run = function () {
+        if (!zero.isEnabled()) return;
+        sweepZeroOrders(cursor).then(function (next) { cursor = next; }, function (err) { logger.error('Store: Zero sweep failed:', err); });
+    };
+    zeroTimer = setInterval(run, ZERO_SWEEP_EVERY_MS);
+    if (zeroTimer.unref) zeroTimer.unref();
+    run();
 }
 
 function mapOrder(row) {
@@ -1422,6 +1460,7 @@ module.exports = {
     handleZeroWebhook: handleZeroWebhook,
     getDirectStore: getDirectStore,
     directCheckout: directCheckout,
+    startZeroSweep: startZeroSweep,
     _sweepZeroOrders: sweepZeroOrders,
     listMyOrders: listMyOrders,
     setFavorite: setFavorite,

@@ -200,3 +200,24 @@ test('السلة: عدة منتجات بدفعة وحدة، والمكرر ين�
     assert.equal((await buyDirect(['plan:month', 'plan:two'])).error, 'one_plan_only');
     assert.equal((await buyDirect([])).error, 'empty_cart');
 });
+
+test('تعطل التسليم: ما ينقفل الطلب ولا ينضاف نصه، والفحص الدوري يكمّله', async function () {
+    var collectibles = require('../collectibles/collectibles-service');
+    db.prepare('DELETE FROM user_owned_entrances WHERE user_id = ?').run(uid);
+    var status = function (id) { return db.prepare('SELECT status FROM store_orders WHERE id = ?').get(id).status; };
+    var pids = function () { return db.prepare('SELECT COUNT(*) AS c FROM premium_id_codes WHERE owner_user_id = ?').get(uid).c; };
+    var before = pids(), real = collectibles.grantEntrance;
+    var r = await buyDirect(['pid:5', 'entrance:storm']);
+    links[linkOf(r)].paymentStatus = 'paid';
+    for (var broken of [function () { throw new Error('x'); }, function () { return { success: false, error: 'unknown_user' }; }]) {
+        collectibles.grantEntrance = broken;
+        try { assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'pending'); } finally { collectibles.grantEntrance = real; }
+        assert.equal(status(r.orderId), 'pending');
+        assert.equal(pids(), before);
+    }
+    await store._sweepZeroOrders();
+    await store._sweepZeroOrders();
+    assert.equal(status(r.orderId), 'completed');
+    assert.equal(pids(), before + 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM user_owned_entrances WHERE user_id = ?').get(uid).c, 1);
+});
