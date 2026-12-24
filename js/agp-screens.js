@@ -434,7 +434,38 @@
         } catch (e) { cb && cb(null); }
     }
 
+    /* شاشة الفوز الموحّدة فوق شاشة فوز قديمة تبقى شغّالة (للألعاب المبنية على agp-game-shell.js وأمثالها):
+     * القديمة تنرسم كاملة بأزرارها (التحكم عن بعد يعتمد عليها) لكن تنخفي بصرياً، وأزرار الموحّدة تضغط أزرارها.
+     * mirrorWin({ overlay, game, again, neu, exit (id زر أو عنصر — again اختياري), team:{name,color}|null,
+     *             player:{id,name,avatar,winCard,winVideo} | players:[...] , total, points, line2, sub, mvpId })
+     * لو انقفلت القديمة (display:none، مثلاً من التحكم عن بعد) تنقفل الموحّدة معها. */
+    function mirrorWin(o) {
+        var ov = o.overlay; if (!ov) return null;
+        var M = ov.__agpsMirror;
+        if (!M) {
+            var host = document.body.appendChild(el('<div class="agps-mirror" style="position:relative;z-index:100000"></div>'));
+            M = ov.__agpsMirror = { host: host, one: null, team: null, o: null };
+            var press = function (k) { var b = M.o && M.o[k]; b = typeof b === 'string' ? document.getElementById(b) : b; if (b) b.click(); };
+            M.close = function () { if (M.one) M.one.hide(); if (M.team) M.team.hide(); ov.style.visibility = ''; };
+            M.h = function () { return { host: host, game: M.o.game, onAgain: function () { M.close(); press('again'); }, onNew: function () { M.close(); press('neu'); }, onExit: function () { press('exit'); } }; };
+            new MutationObserver(function () { if (getComputedStyle(ov).display === 'none') M.close(); }).observe(ov, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+        }
+        M.o = o;
+        var h = M.h(); if (!o.again) h.onAgain = null;
+        ov.style.visibility = 'hidden';
+        Array.prototype.forEach.call(ov.querySelectorAll('video,audio'), function (v) { try { v.pause(); v.muted = true; } catch (e) { } });
+        if (o.players && o.players.length > 1) {
+            if (M.one) M.one.hide(); if (!M.team) M.team = mountTeamWin(h);
+            M.team.show({ team: o.team || { name: 'الفائزون', color: '#a78bfa' }, players: o.players, mvpId: o.mvpId || null, points: o.points, sub: o.sub || null });
+            return M.team;
+        }
+        if (M.team) M.team.hide(); if (!M.one) M.one = mountWin(h);
+        M.one.show({ player: o.player || o.players[0], total: o.total, points: o.points, line2: o.line2 });
+        return M.one;
+    }
+
     window.AGPScreens = {
+        mirrorWin: mirrorWin, awarded: awarded,
         esc: esc, el: el, fx: fx, askExit: askExit, toaster: toaster, perRow: perRow, lobbyCard: lobbyCard, alignLobby: align,
         settingsGrid: settingsGrid, mountSettings: mountSettings, mountLobby: mountLobby, mountTeamLobby: mountTeamLobby, mountWin: mountWin, mountTeamWin: mountTeamWin, reportPoints: reportPoints, watchPoints: watchPoints, ROOT: ROOT
     };

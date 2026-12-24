@@ -2223,6 +2223,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         overlay.style.display = 'flex';
 
         if (winner) wireWinnerVideo();
+        // شاشة الفوز الموحّدة (js/agp-screens.js — mirrorWin): القديمة تبقى شغّالة مخفية وأزرارها هي اللي تنضغط
+        if (window.AGPScreens && AGPScreens.mirrorWin && winner) {
+            var _wp = winner, _rest = [];
+            AGPScreens.mirrorWin({ overlay: overlay, game: GAME_NAME, again: 'mc-replay-same-btn', neu: 'mc-new-match-btn', exit: 'mc-exit-btn',
+                player: { id: _wp.id, name: playerLabel(_wp), avatar: _wp.avatarUrl || _wp.avatar || null, winCard: _wp.winCard || null, winVideo: _wp.winVideo || null },
+                total: AGP.gameManager.getPlayers().length, points: AGPScreens.awarded(pointsResult, [_wp.id]),
+                line2: 'آخر واحد قعد على كرسي' });
+        }
         document.getElementById('mc-exit-btn').onclick = function () {
             stopWinnerVideo();
             homeNavigate();

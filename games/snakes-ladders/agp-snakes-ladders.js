@@ -1927,6 +1927,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('sl-home-btn').onclick = homeNavigate;
 
         overlay.style.display = 'flex';
+        // شاشة الفوز الموحّدة (js/agp-screens.js — mirrorWin): القديمة تبقى شغّالة مخفية وأزرارها هي اللي تنضغط
+        if (window.AGPScreens && AGPScreens.mirrorWin && winners[0]) {
+            var _wp = winners[0], _rest = winners.slice(1).map(playerLabel);
+            AGPScreens.mirrorWin({ overlay: overlay, game: GAME_NAME, again: 'sl-replay-same-btn', neu: 'sl-new-match-btn', exit: 'sl-home-btn',
+                player: { id: _wp.id, name: playerLabel(_wp), avatar: _wp.avatarUrl || _wp.avatar || null, winCard: _wp.winCard || null, winVideo: _wp.winVideo || null },
+                total: AGP.gameManager.getPlayers().length, points: AGPScreens.awarded(pointsResult, [_wp.id]),
+                line2: 'وصل 100 أول واحد' + (_rest.length ? ' · بعده: ' + _rest.join('، ') : '') });
+        }
         window.setTimeout(function () {
             winners.forEach(function (w, i) { spawnConfetti(el('sl-trophy-card-' + i), i === 0 ? 28 : 20); });
         }, 120);
