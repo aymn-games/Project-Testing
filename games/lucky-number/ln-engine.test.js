@@ -50,5 +50,5 @@ A.ok(Math.abs(c[7] / 180000 - 0.2) < 0.01);
 const sim = p => { let sum = 0; for (let m = 0; m < 400; m++) { const s = E.create([L('a', 8), L('b', 8)], 8); let w;
     while ((w = E.winner(s, false)) < 0) { const e = E.evaluate(E.roll(p)), k = 1 - s.turn; A.ok(E.current(s)); if (e.bench) E.killBench(s, k); E.killSeats(s, k, E.occupied(s.teams[k]).slice(0, e.kills)); if (E.winner(s, false) < 0) E.next(s); }
     sum += s.turns; } return Math.round(sum / 400); };
-console.log('متوسط عدد الأدوار 8 ضد 8:', Object.keys(E.LUCK).map(k => k + '=' + sim(E.LUCK[k])).join(' '));
+console.log('متوسط عدد الأدوار 8 ضد 8:', sim(E.P7));
 console.log('ok');

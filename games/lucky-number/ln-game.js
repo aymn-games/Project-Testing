@@ -12,7 +12,7 @@
     var E = window.LNEngine, SFX = window.LNSfx;
     var DEMO = /[?&]demo=1(&|$)/.test(location.search);
     var LIBRARY = '../../games.html', KEY = 'lucky-number-settings', CONN_KEY = 'agp:agp-stream-connection';
-    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, target: 'pick', luck: 'mid', vol: 50 };
+    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, target: 'pick', vol: 50 };
     try { Object.assign(CFG, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
     CFG.size = CFG.size <= 4 ? 4 : CFG.size <= 6 ? 6 : 8; // 4 أو 6 أو 8 بس (الإعداد القديم كان أي رقم من 1 لين 8)
     function save() { try { localStorage.setItem(KEY, JSON.stringify(CFG)); } catch (e) {} }
@@ -65,8 +65,7 @@
             { k: 'turn', type: 'seg', l: 'وقت الدور (ثانية)', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] },
             { k: 'mins', type: 'seg', l: 'مدة المواجهة (دقيقة)', d: 'لو خلص الوقت يفوز الفريق اللي باقي له لاعبين أكثر', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] }] },
         { t: 'قواعد الحظ', full: true, rows: [
-            { k: 'target', type: 'seg', l: 'مين يطلع من الخصم؟', d: 'صاحب الدور يكتب رقم اللاعب أو الاحتياطي بالشات، أو تختار اللعبة عشوائي', opts: [['pick', 'صاحب الدور يختار'], ['random', 'عشوائي']] },
-            { k: 'luck', type: 'seg', l: 'كم مرة يطلع الرقم 7؟', d: 'احتماله بكل خانة: قليل 10%، متوسط 20%، كثير 30%', opts: [['low', 'قليل'], ['mid', 'متوسط'], ['high', 'كثير']] }] }
+            { k: 'target', type: 'seg', l: 'مين يطلع من الخصم؟', d: 'صاحب الدور يكتب رقم اللاعب أو الاحتياطي بالشات، أو تختار اللعبة عشوائي', opts: [['pick', 'صاحب الدور يختار'], ['random', 'عشوائي']] }] }
     ];
     var ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)';
     function segStyle(b, on) { b.setAttribute('aria-pressed', on); b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; }
@@ -227,10 +226,11 @@
             var strip = el('div', 'strip', h + '<span class="fin">' + d[i] + '</span>'); r.innerHTML = ''; r.append(strip); r.classList.add('go');
             strip.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-100 * n / (n + 1)) + '%)' }], { duration: dur[i] * 1000, easing: 'cubic-bezier(.22,.6,.3,1)', fill: 'forwards' });
         });
-        var beat = 0, base = now; onTickSpin = function () { var p = (now - base) / dur[2]; if (p < 0.96) SFX.whirl(p); if (now > beat && p < 0.96) { SFX.cue('spin'); beat = now + 0.11 + p * p * 0.28; } };
+        // تكّة خشب مع كل رقم يمر فعلاً بآخر بكرة (والسريعة تنقص عشان ما تزعج)، فالصوت يبطّي معها
+        var last = 0, beat = 0, ls = $('.strip', R[2]), cells = Math.round(dur[2] * 14) + 1; onTickSpin = function () { var c = Math.floor(-new DOMMatrixReadOnly(getComputedStyle(ls).transform).m42 / ls.offsetHeight * cells + 0.5); if (c !== last && now >= beat) { last = c; beat = now + 0.075; SFX.cue('spin'); } };
         for (var i = 0; i < 3; i++) {
             await wait(dur[i] - (i ? dur[i - 1] : 0), id);
-            R[i].className = 'rl done' + (d[i] === 7 ? ' s7' : ''); R[i].innerHTML = '<span>' + d[i] + '</span>'; SFX.cue(d[i] === 7 ? 'seven' : 'land');
+            R[i].className = 'rl done' + (d[i] === 7 ? ' s7' : ''); R[i].innerHTML = '<span>' + d[i] + '</span>'; SFX.cue(d[i] === 7 ? 'seven' : 'land' + i);
         }
         onTickSpin = null;
         if (d[0] === d[1] && d[0] !== 7) { R[0].classList.add('pr'); R[1].classList.add('pr'); }
@@ -342,7 +342,7 @@
             $('#tbText').textContent = 'الماكينة ' + m + ' تشتغل…'; SFX.cue('choose'); say('');
             $('.mcs').classList.add('one'); $$('.mc').forEach(function (x) { x.classList.add(+x.dataset.m === m ? 'on' : 'gone'); });
             await wait(0.75, id);
-            var d = E.roll(E.LUCK[CFG.luck] || 0.2), res = E.evaluate(d);
+            var d = E.roll(E.P7), res = E.evaluate(d);
             await spin(m, d, id); await wait(0.35, id);
             var box = $('.mc.on'), foeT = g.teams[foe]; $('#tbText').textContent = 'النتيجة: \u2066' + d.join(' · ') + '\u2069';
             if (res.kills) {

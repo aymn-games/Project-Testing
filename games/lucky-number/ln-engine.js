@@ -10,7 +10,7 @@
 (function (root) {
     'use strict';
     var KILLS = [0, 1, 2, 5]; // حسب عدد السبعات
-    var LUCK = { low: 0.1, mid: 0.2, high: 0.3 }; // احتمال السبعة بكل خانة
+    var P7 = 0.1; // احتمال السبعة بكل خانة (ثابت، بدون إعداد)
 
     function create(lists, size) {
         return {
@@ -81,7 +81,7 @@
     /** رقم الماكينة: لازم رقم واحد بس (1-3) */
     function parseMachine(text) { var m = /^#?([1-3])$/.exec(digits(text)); return m ? +m[1] : 0; }
 
-    var E = { LUCK: LUCK, create: create, occupied: occupied, remaining: remaining, current: current, begin: begin, next: next, roll: roll, evaluate: evaluate,
+    var E = { P7: P7, create: create, occupied: occupied, remaining: remaining, current: current, begin: begin, next: next, roll: roll, evaluate: evaluate,
         killSeats: killSeats, killBench: killBench, winner: winner, parseNums: parseNums, parseMachine: parseMachine, digits: digits };
     if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.LNEngine = E;
 }(typeof window !== 'undefined' ? window : this));
