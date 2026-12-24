@@ -359,12 +359,14 @@ function showIntro() {
     const withPlayers = G.teams.filter(t => teamPlayers(t.i).length).length;
     const mins = BS.minutes + ' دقائق';
     $('#introSum').textContent = `اللاعبون: ${G.players.size} · الفرق: ${withPlayers} من ${G.teams.length} · ${mins}`;
-    $('#result').classList.remove('in'); $('#intro').classList.add('in');
+    $('#result').classList.remove('in'); $('#intro').classList.add('in'); $('#startBtn').hidden = true;
 }
+// «فهمت» يسكّر الشرح بس، ويطلع زر البداية
+function closeIntro() { if (G.phase !== 'intro') return; $('#intro').classList.remove('in'); $('#startBtn').hidden = false; }
 function start() {
     if (G.phase !== 'intro') return;
     SFX.unlock(); SFX.music(PREF.music);
-    $('#intro').classList.remove('in');
+    $('#intro').classList.remove('in'); $('#startBtn').hidden = true;
     G.phase = 'play'; G.startedAt = now(); G.endAt = G.startedAt + BS.minutes * 60000; G.lastSpawn = 0;
     G.totalMs = BS.minutes * 60000; G.closeMs = CLOSE_MS;
     SFX.whistle(); banner('يلا! اجمعوا الدجاج', 'أول من يكتب رقم الدجاجة يأخذها', '', 2400);
@@ -523,6 +525,7 @@ $('#pHide').onclick = () => { PREF.hideUi = !PREF.hideUi; savePref(); paintPrefs
 $('#pVol').oninput = e => { PREF.vol = +e.target.value; SFX.apply(); savePref(); paintPrefs(); };
 paintPrefs();
 $('#startBtn').onclick = start;
+$('#introOk').onclick = closeIntro;
 $('#again').onclick = newRound;
 $('#toLobby').onclick = () => { location.href = 'lobby.html'; };
 $('#toSettings').onclick = () => { location.href = 'index.html'; };

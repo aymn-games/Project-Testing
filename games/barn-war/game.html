@@ -140,6 +140,11 @@ body.noui .hud-ui{opacity:0 !important;pointer-events:none !important}
 .rule{padding:calc(12px*var(--z)) calc(18px*var(--z));border-radius:calc(18px*var(--z));background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);font:600 calc(19px*var(--z))/1.55 'Zain';color:#ece9f3;text-align:right}
 .rule em{font-style:normal;color:var(--gold);font-weight:800}
 .sum{font:600 calc(15px*var(--z)) 'Zain';color:var(--mute)}
+#startBtn{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:30;display:flex;align-items:center;gap:calc(12px*var(--z));padding:calc(16px*var(--z)) calc(38px*var(--z));border:2px solid rgba(255,255,255,.35);border-radius:999px;cursor:pointer;background:linear-gradient(90deg,var(--agp2),var(--agp));color:#fff;font:800 calc(28px*var(--z))/1.2 'Zain';box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 8px rgba(168,85,247,.18);animation:kickPulse 1.6s ease-in-out infinite}
+#startBtn[hidden]{display:none}
+#startBtn span{display:grid;place-items:center;width:calc(40px*var(--z));height:calc(40px*var(--z));border-radius:50%;background:rgba(255,255,255,.2);font-size:calc(18px*var(--z))}
+#startBtn:hover{filter:brightness(1.1)}
+@keyframes kickPulse{50%{box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 16px rgba(168,85,247,.08)}}
 .gbtn{width:100%;height:calc(58px*var(--z));border:none;border-radius:calc(18px*var(--z));cursor:pointer;background:linear-gradient(90deg,var(--agp2),var(--agp));color:#fff;font:800 calc(22px*var(--z)) 'Zain';box-shadow:0 10px 34px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:filter .2s,transform .1s}
 .gbtn:hover{filter:brightness(1.1)}.gbtn:active{transform:scale(.98)}
 .gbtn.ghost{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);box-shadow:none;color:#e7e3ef}
@@ -262,8 +267,10 @@ body.panel #panel{transform:none}body.panel #panelBg{opacity:1;pointer-events:au
     <div class="rule">من يكتب رقمًا ليس على الشاشة <em>يجلس 3 ثوانٍ</em>.</div>
   </div>
   <div class="sum" id="introSum">—</div>
-  <button class="gbtn" id="startBtn" type="button">ابدأ اللعبة</button>
+  <button class="gbtn" id="introOk" type="button">فهمت</button>
 </div></div>
+<!-- بعد ما يتسكّر الشرح: زر البداية، والمباراة ما تبدأ إلا منه -->
+<button id="startBtn" type="button" hidden><span>▶</span>ابدأ المباراة</button>
 
 <!-- النتيجة -->
 <div class="ovl" id="result"><div class="res">
