@@ -104,7 +104,7 @@
 
     // ---------- صفوف الإعدادات
     /**
-     * S = { FIELDS:[{key,type:'text'|'number'|'toggle'|'choice',section,label,desc?,options?:[[v,'نص']],min?,max?,showIf?:[key,value]}], SECTIONS:[{n,title,full?}], sanitize(v) }
+     * S = { FIELDS:[{key,type:'text'|'number'|'toggle'|'choice'|'info'(شرح + badge/color اختياري),section,label,desc?,options?:[[v,'نص']],min?,max?,showIf?:[key,value]}], SECTIONS:[{n,title,full?}], sanitize(v) }
      * opt.change(key): بعد كل تعديل مكتمل. opt.hint[key](value): شرح متغيّر للصف. opt.fix(values, key): تصحيح قيم مرتبطة ببعض.
      */
     function settingsGrid(grid, S, start, opt) {
@@ -112,6 +112,7 @@
         function field(k) { return S.FIELDS.find(function (x) { return x.key === k; }); }
         function control(f) {
             var v = ui.values[f.key], L = ' aria-label="' + esc(f.label) + '"';
+            if (f.type === 'info') return f.badge ? '<span class="agps-badge"' + (f.color ? ' style="background:' + esc(f.color) + '"' : '') + '>' + esc(f.badge) + '</span>' : '';   // صف شرح بدون تحكم (بشارة اختيارية)
             if (f.type === 'text') return '<input class="agps-input" data-k="' + f.key + '" value="' + esc(v) + '" placeholder="' + esc(f.placeholder || '') + '" maxlength="40"' + L + '>';
             if (f.type === 'number') return '<div class="agps-stepper"><button type="button" class="agps-step" data-dec="' + f.key + '" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" data-n="' + f.key + '" value="' + v + '"' + L + '><button type="button" class="agps-step" data-inc="' + f.key + '" aria-label="زيادة">+</button></div>';
             if (f.type === 'toggle') return '<button type="button" class="agps-switch' + (v ? ' on' : '') + '" role="switch" aria-checked="' + !!v + '" data-t="' + f.key + '"' + L + '><span class="agps-knob"></span></button>';
@@ -249,7 +250,7 @@
         q('.wb-again').onclick = function () { if (opt.onAgain) opt.onAgain(); };
         q('.wb-new').onclick = function () { if (opt.onNew) opt.onNew(); };
         q('.wb-exit').onclick = function () { if (opt.onExit) opt.onExit(); };
-        if (!opt.onAgain) q('.wb-again').hidden = true;
+        if (!opt.onAgain) { q('.wb-again').hidden = true; q('.wb-bar').classList.add('two'); }
         function render(fresh) {
             if (!cur) return; var p = cur.player, W = AGP.winCard, own = { name: p.name, avatarUrl: p.avatar || cur.alt || null, winCard: p.winCard }, w = pts === 'pending', n = typeof pts === 'number', box = q('.ws-who');
             var line = w ? 'جارٍ احتساب النقاط' : n ? '+' + pts + ' نقطة' : pts ? 'النقاط للمباراة اللي فيها ' + pts.minPlayers + ' لاعبين وتطول ' + pts.minMinutes + ' دقائق على الأقل' : 'النقاط للحسابات الموثّقة في الموقع';
