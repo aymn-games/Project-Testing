@@ -79,6 +79,9 @@ body.has3d .rk .bar { display: none; }
 .glass::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(120% 60% at 50% 0%, rgba(255,235,215,.09), transparent 60%); }
 .low { margin-top: auto; padding: 16px 30px 18px; text-align: center; min-width: min(560px, 92vw); animation: rise .45s ease both; }
 .low h2 { margin: 0; font: 700 clamp(24px,2.5vw,38px)/1.3 'IBM Plex Sans Arabic', sans-serif; color: #fff; text-wrap: balance; }
+.low.rec { width: min(980px, 92vw); } #clip { margin: 10px 0 4px; }
+/* بالمسرح: الكرت واطي عشان ما يغطي اللاعبين */
+body.has3d .low.rec { padding: 8px 26px 10px; --smw-h: clamp(60px,10.5vh,120px); } body.has3d .low.rec h2 { font-size: clamp(20px,2vw,32px); } body.has3d .low.rec > p { display: none; } body.has3d #clip { margin: 2px 0 0; } body.has3d #clip .smw-ic { width: clamp(44px,3.8vw,64px); }
 .low p { margin: 4px 0 0; font: 600 clamp(14px,1.2vw,18px)/1.5 'IBM Plex Sans Arabic', sans-serif; color: #e3cfe8; }
 .chips2 { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
 .chips2 span { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 14px; background: var(--k-raised); border: 1px solid rgba(255,255,255,.12); box-shadow: var(--k-knob); font: 700 15px 'IBM Plex Sans Arabic', sans-serif; color: #f4eef8; }

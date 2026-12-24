@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="../color-match/cm-host.css">
 <script src="sm-net.js"></script>
 <script src="sm-audio.js"></script>
+<script src="sm-wave.js"></script>
 <script src="../color-match/cm-sfx.js"></script>
 <!-- بطاقات الإطارات والدخوليات باللوبي (نفس «برا السالفة»): agp-player-card + agp-entrance -->
 <script src="../../js/agp-core.js"></script>
@@ -227,7 +228,7 @@
             else if (k === 'count') { S.takes = {}; box.innerHTML = '<div class="center"><div style="text-align:center"><p class="cnt-t">الجولة ' + G.round + '</p><div class="big-n" id="bigN"></div></div></div>'; AU.load(s.id).catch(function () { });
                 // الجمهور يصفّق مع فتح الستارة (أول جولة صفّق لها بـ intro)، ويهدأ قبل ما يشتغل الصوت
                 var left = (st.ends - NET.now()) / 1000; if (G.round > 1 && left > 1.2) applause(0.5, left); }
-            else if (k === 'listen') { box.innerHTML = '<div class="low glass">' + what + wave(s) + '<p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' ' + esc(s.name) : '') + '</p></div>'; AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
+            else if (k === 'listen') { box.innerHTML = '<div class="low glass rec">' + what + '<div id="clip"></div><p>🎧 ركّزوا على الصوت · ' + esc(CATN[s.cat]) + (s.text && s.name !== CATN[s.cat] ? ' ' + esc(s.name) : '') + '</p></div>'; showClip(G); AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { toast('تعذّر تحميل الصوت'); }); }
             else if (k === 'record') { SFX.cue('go'); box.innerHTML = '<div class="act"><div class="low glass">' + what + '<p>🎙️ كل اللاعبين يسجّلون تقليدهم من جوالاتهم الحين</p><div class="chips2" id="prog"></div></div>' + btn('إنهاء التسجيل', true) + '</div>'; }
             else if (k === 'collect') { SFX.cue('timeup'); box.innerHTML = '<div class="low glass"><h2>🎭 يلا للمسرح!</h2><p>نجمع التسجيلات…</p></div>'; }
             else if (k === 'turn') { SFX.cue('card'); box.innerHTML = '<div class="act"><div class="low glass" id="who"><h2>🎤 ' + esc(pl(G, st.pid).name) + '</h2><p>يقلّد: ' + esc(s.emoji + ' ' + (s.text || s.name)) + '</p>' + wave(s) + '</div><div class="tbtns">' + btn('تخطّي', true) + '<button class="cta sm skip kick" type="button" id="kickBtn">طرد</button></div></div>'; armKick(st.pid); }
@@ -253,17 +254,18 @@
         S.playing = G.mid + st.seq; AU.playPcm(S.takes[key], (st.playAt - NET.now()) / 1000, { stage: true });
     }
     function applause(k, sec) { AU.clap(SFX.muted() ? 0 : Math.min(1, SFX.volume() * 0.8) * (k || 1), sec); }
-    // موجة الصوت: وقت السماع تمشي مع الصوت الأصلي، ووقت الدور تتحرك مع صوت اللاعب
+    // وقت السماع: شكل المقطع الصوتي بمستوياته (sm-wave.js)
+    function showClip(G) {
+        var st = G.stage, s = G.sound, per = s.dur * 1000 + st.gap;
+        window.SMWave.mount($('clip'), { style: 'note', dur: s.dur, env: s.env, load: function () { return AU.load(s.id); }, bars: AU.bars,
+            pos: function () { var el = NET.now() - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per))); return (el - i * per) / (s.dur * 1000); } });
+    }
+    // ووقت الدور: موجة تتحرك مع صوت اللاعب
     function wave(s) { return '<div class="wv" id="wv" aria-hidden="true">' + s.env.map(function (v) { return '<i style="--h:' + Math.max(8, v) + '%"></i>'; }).join('') + '</div>'; }
     function tickWave(G) {
-        var w = $('wv'), st = G.stage, s = G.sound, t = NET.now(); if (!w) return;
-        if (st.k === 'listen') {
-            var per = s.dur * 1000 + st.gap, el = t - st.at - 300, i = Math.max(0, Math.floor(el / per)), q = i < G.plays ? (el - i * per) / (s.dur * 1000) : 1;
-            Array.prototype.forEach.call(w.children, function (b, j) { b.classList.toggle('on', j / w.children.length < q); });
-        } else {
-            var on = t >= st.playAt && t < st.revealAt, B = on ? AU.bars(w.children.length) : [];
-            Array.prototype.forEach.call(w.children, function (b, j) { b.className = on ? 'on' : ''; b.style.setProperty('--h', Math.max(8, Math.round((B[j] || 0) * 100)) + '%'); });
-        }
+        var w = $('wv'), st = G.stage, t = NET.now(); if (!w) return;
+        var on = t >= st.playAt && t < st.revealAt, B = on ? AU.bars(w.children.length) : [];
+        Array.prototype.forEach.call(w.children, function (b, j) { b.className = on ? 'on' : ''; b.style.setProperty('--h', Math.max(8, Math.round((B[j] || 0) * 100)) + '%'); });
     }
     // التقييم يطلع بعد ما يخلص التقليد (revealAt): نسبة التطابق بس، تصعد ويمتلي معها الكرت
     function showScore(G) {

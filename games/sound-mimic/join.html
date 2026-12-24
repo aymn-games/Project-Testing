@@ -12,6 +12,7 @@
 <script src="../../auth/auth-client.js"></script>
 <script src="sm-net.js"></script>
 <script src="sm-audio.js"></script>
+<script src="sm-wave.js"></script>
 <style>
 /* «قلّدها» — شاشة اللاعب (جوال أو كمبيوتر): يسمع الصوت، يسجّل تقليده، ويشوف تقييمه. الأسطح والأزرار نفس «طابق اللون». */
 :root {
@@ -101,7 +102,7 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 
 /* المايك والتسجيل */
 .snd { text-align: center; } .snd .em { font-size: 84px; line-height: 1.15; } .snd.s .em { font-size: 44px; } .snd h2 { font-size: 24px; text-wrap: balance; } .snd.s h2 { font-size: 19px; }
-.wave { display: flex; align-items: center; gap: 2px; height: 74px; margin: 14px 0 4px; direction: ltr; } .wave i { flex: 1; min-height: 5px; border-radius: 4px; background: rgba(255,255,255,.2); } .wave i.on { background: linear-gradient(180deg, #fde047, #f472b6); }
+#clip { --smw-h: 84px; margin: 14px 0 4px; } #clip .smw-t { min-width: 0; font-size: 14px; }
 .recb { position: relative; width: 176px; height: 176px; margin: 14px auto 6px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 66px; color: #fff; cursor: pointer; touch-action: manipulation; background: linear-gradient(180deg, #ff7a8a, #e11d48 60%, #be123c); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -9px 0 rgba(80,0,24,.4), 0 20px 40px -12px rgba(225,29,72,.7); transition: transform .15s var(--ease); }
 .recb:active { transform: translateY(3px) scale(.985); } .recb[disabled] { opacity: .55; filter: saturate(.5); }
 .recb::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; box-shadow: 0 0 0 calc(var(--lv,0) * 34px) rgba(251,113,133,.35); transition: box-shadow .08s linear; }
@@ -268,7 +269,8 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
 
     // ---------------------------------------------------------------- الشاشات
     function sndCard(s, small) { return '<div class="snd' + (small ? ' s' : '') + '"><div class="em">' + s.emoji + '</div><h2>' + esc(s.text || s.name) + '</h2>' + (s.text ? '<p>' + esc(s.name) + '</p>' : '') + '</div>'; }
-    function wave(s) { return '<div class="wave" id="wave">' + s.env.map(function (v) { return '<i style="height:' + Math.max(7, v) + '%"></i>'; }).join('') + '</div>'; }
+    // نفس شكل المقطع الصوتي اللي بشاشة البث (sm-wave.js)
+    function clipPos() { var G = S.G, st = G.stage, s = G.sound; if (st.k !== 'listen') return 1; var per = s.dur * 1000 + st.gap, el = NET.now() - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per))); return (el - i * per) / (s.dur * 1000); }
     function scoreColor(v) { return 'hsl(' + Math.round(Math.max(0, Math.min(100, v)) * 1.25) + ',85%,64%)'; }
     function scoreHtml(R) { return '<div class="score" style="--sc:' + scoreColor(R.score) + '">' + R.score + '<small>%</small></div>'; }
     function byId(G, id) { return G.players.filter(function (p) { return p.id === id; })[0] || { name: '', total: 0 }; }
@@ -297,7 +299,8 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         if (k === 'intro') { AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="hero-ic">🎭</div><h2>انفتحت الستارة!</h2><p>المذيع بيبدأ الحين، جهّز سماعاتك</p></div>'; }
         else if (k === 'count') { S.rec = 'idle'; S.take = null; S.sent = false; AU.load(s.id).catch(function () { }); b.innerHTML = '<div class="card center"><div class="big-n" id="bigN"></div><p>جهّز سماعاتك، الصوت بيشتغل بجوالك</p></div>'; }
         else if (k === 'listen') {
-            b.innerHTML = '<div class="card">' + sndCard(s) + wave(s) + '<p class="center" id="lsn"></p><button class="btn go hide" id="sndOn" type="button">🔊 اضغط عشان تسمع</button></div>';
+            b.innerHTML = '<div class="card">' + sndCard(s) + '<div id="clip"></div><p class="center" id="lsn"></p><button class="btn go hide" id="sndOn" type="button">🔊 اضغط عشان تسمع</button></div>';
+            window.SMWave.mount($('clip'), { style: 'note', dur: s.dur, env: s.env, load: function () { return AU.load(s.id); }, bars: AU.bars, pos: clipPos });
             var go = function () { AU.playRef(s, st.at + 300, G.plays, st.gap, NET.now).catch(function () { if ($('lsn')) $('lsn').textContent = 'تعذّر تحميل الصوت، تأكد من النت'; }); }; go();
             $('sndOn').onclick = function () { AU.unlock().then(go); };
         }
@@ -357,9 +360,8 @@ input.code { margin-top: 16px; text-align: center; letter-spacing: 14px; font-si
         var ms = st.ends ? Math.max(0, st.ends - now) : 0, sec = Math.ceil(ms / 1000);
         if (rec) { $('clock').textContent = sec; $('clock').classList.toggle('low', sec <= 5); $('tline').style.width = ms / (st.ends - st.at) * 100 + '%'; }
         if (st.k === 'count' && $('bigN')) $('bigN').textContent = Math.max(1, Math.min(3, sec));
-        if (st.k === 'listen' && $('wave')) {
-            var s = G.sound, per = s.dur * 1000 + st.gap, el = now - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per))), pr = (el - i * per) / (s.dur * 1000);
-            $('wave').querySelectorAll('i').forEach(function (e, j, a) { e.classList.toggle('on', j / a.length < pr); });
+        if (st.k === 'listen' && $('clip')) {
+            var s = G.sound, per = s.dur * 1000 + st.gap, el = now - st.at - 300, i = Math.min(G.plays - 1, Math.max(0, Math.floor(el / per)));
             $('sndOn').classList.toggle('hide', AU.ready()); if (G.plays > 1) $('lsn').textContent = 'المرة ' + (i + 1) + ' من ' + G.plays;
         }
         if (st.k === 'turn' && !S.shown && now >= st.revealAt + 1300) {   // بعد ما يوصل العدّاد بشاشة البث
