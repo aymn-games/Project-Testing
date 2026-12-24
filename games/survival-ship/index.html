@@ -286,6 +286,9 @@ const SETTINGS = [
     { type:'choice', key:'who', label:'🔑 مين يقدر يدخل؟', options:['الجميع','المتابعون فقط'], default:0 },
     { type:'text', key:'kw', label:'الكلمة المفتاحية للانضمام', hint:'يكتبها اللاعب بالشات عشان يطلب الدخول', placeholder:'مثال: سفينة', default:'' }
   ]},
+  { title:'الرسوم', rows:[
+    { type:'choice', key:'gfx', label:'🖥️ جودة الرسوم', hint:'التلقائي يختار الأنسب لجهازك ويخفّف إذا صار تقطيع', options:['تلقائي','ضعيفة جداً','ضعيفة','متوازنة','قوية'], default:0 }
+  ]},
   { title:'🛟 طوق النجاة', full:true, rows:[
     { type:'toggle', key:'ring', label:'تفعيل طوق النجاة', hint:'اللاعب اللي على السفينة يرسل الهدية فيلبس الطوق، وأول ما يغلط أو يخلص وقته ينقذه الطوق من البحر بدل ما يطيح', default:false },
     { type:'support', key:'supType', showIf:'ring', label:null, default:null }
@@ -297,7 +300,7 @@ const SHARED = AGPSharedPrefs.bind({keyword:'kw'});
 
 class Component extends DCLogic {
   // أي تغيير بالإعدادات ينحفظ على طول بالجهاز ويرجع كل مرة تنفتح اللعبة (js/agp-settings-store.js)
-  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); } }
+  componentDidUpdate(){ if(this._savedVals!==this.state.values){ this._savedVals=this.state.values; AGPSettingsStore.save(this.state.values); try{ localStorage.setItem('ship-gfx-choice',String(this.state.values.gfx||0)); }catch(e){} } }
   state = { supCount:1, supPick:false, values:SHARED.fill(AGPSettingsStore.load(SETTINGS.flatMap(s=>s.rows))), live:!!SHIP.getSavedConnection(), connecting:false, narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
   componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'survival-ship'});  SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}}))); this.fit=()=>this.setState({narrow:innerWidth<820,scale:Math.min(innerWidth/1120,(innerHeight-80)/800)}); this.fit(); addEventListener('resize',this.fit);
     // البث انتهى (js/agp-live-watch.js) أو اتصل (js/agp-auto-connect.js) → حالة الاتصال تتحدث فوراً
