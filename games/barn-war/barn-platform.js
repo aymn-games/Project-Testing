@@ -1,5 +1,5 @@
 /**
- * حرب الحظائر — ربط شاشات اللعبة بالمنصة (منسوخ من games/team-war/tw-platform.js).
+ * غارة الدجاج — ربط شاشات اللعبة بالمنصة (منسوخ من games/team-war/tw-platform.js).
  *
  * الإعدادات (index.html) واللوبي (lobby.html) بقالب حرب الفريقين (support.js)،
  * وشاشة اللعب (game.html) ثري دي بـ barn-game.js + barn3d.js.

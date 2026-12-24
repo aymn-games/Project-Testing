@@ -1,4 +1,4 @@
-// «حرب الحظائر» — منطق اللعبة (القواعد، الشات، الهدايا، المؤقت، النقاط).
+// «غارة الدجاج» — منطق اللعبة (القواعد، الشات، الهدايا، المؤقت، النقاط).
 // المشهد الثري دي (barn3d.js) عرض فقط.
 //
 // القواعد:
@@ -424,7 +424,7 @@ function finish(winner) {
     if (winner) world.cheer(teamPlayers(winner.i).map(p => p.id));
     renderScore();
     const scores = [...G.teams].sort((a, b) => b.score - a.score).map(t => t.score);
-    $('#wLab').textContent = winner ? '🏆 الفريق الفائز في لعبة "حرب الحظائر"' : '🏆 انتهت لعبة "حرب الحظائر"';
+    $('#wLab').textContent = winner ? '🏆 الفريق الفائز في لعبة "غارة الدجاج"' : '🏆 انتهت لعبة "غارة الدجاج"';
     $('#wTitle').textContent = winner ? winner.name : 'تعادل!';
     $('#wTitle').style.setProperty('--c', winner ? winner.color : '#fff');
     $('#wSub').textContent = `${scores[0]} دجاجة مقابل ${scores.slice(1).join(' مقابل ')}`;
@@ -450,7 +450,7 @@ function winCards(winner) {
     const WC = A.winCard;
     return list.map((p, k) => {
         const t = G.teams[p.team], mvp = k === 0 && (p.pts || p.steals);
-        const lines = [`${p.pts} نقطة للفريق · ${p.steals} سرقات`, mvp ? 'أفضل لاعب' : t.name, 'حرب الحظائر'];
+        const lines = [`${p.pts} نقطة للفريق · ${p.steals} سرقات`, mvp ? 'أفضل لاعب' : t.name, 'غارة الدجاج'];
         const me = { id: p.id, name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
         if (WC && WC.canShow && WC.canShow(me)) return `<div class="wc own">${WC.renderHtml(me, lines, { pop: false })}</div>`;
         const ini = esc([...String(p.name)].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join(''));
