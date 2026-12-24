@@ -7,10 +7,12 @@
   'use strict';
   var A = window.AGPAuth, DP = window.AGPDirectPay, C = window.AGPCustomDesign, el = C.el;
   var root = document.getElementById('cd-root');
-  var MAX_FILES = 6, IMG = /\.(png|jpe?g|webp|gif)$/i, SND = /\.(mp3|wav|ogg|m4a|webm)$/i;
+  var MAX_FILES = 4, IMG = /\.(png|jpe?g|webp|gif)$/i, SND = /\.(mp3|wav|ogg|m4a|webm)$/i;
   var data = null, form = null, who = { name: 'اسمك هنا', avatarUrl: 'assets/store/try-avatar-boy.webp' }, busy = false;
   var ERR = {
-    kind_unavailable: 'هذا النوع مو متاح حالياً.', idea_too_short: 'اكتب فكرتك بتفصيل أكثر (10 أحرف على الأقل).', invalid_files: 'فيه مرفق ما انقبل، احذفه وارفعه من جديد.',
+    kind_unavailable: 'فيه خيار ما عاد متاح، حدّث الصفحة واختر من جديد.', no_items: 'اختر عنصر واحد على الأقل.', invalid_tiktok: 'اكتب حسابك بالتيك توك بالإنجليزي، مثل ‎@username.',
+    payment_open_edit: 'فتحت صفحة دفع لهذا الطلب، فما تتغير العناصر ولا عدد الأشخاص. سو طلب جديد بالخيارات اللي تبيها.',
+    user_not_found: 'ما لقينا حساب بهذا الآيدي.', gift_self: 'هذا آيديك، والتصميم موجود بحسابك.', gift_twice: 'هذا الشخص أخذ التصميم من قبل.', no_gifts_left: 'وزّعت العدد كله.', idea_too_short: 'اكتب فكرتك بتفصيل أكثر (10 أحرف على الأقل).', invalid_files: 'فيه مرفق ما انقبل، احذفه وارفعه من جديد.',
     too_many_drafts: 'عندك 5 طلبات ما اندفعت. ادفع واحد منها أو احذفه.', payment_open: 'فتحت صفحة دفع لهذا الطلب خلال آخر 24 ساعة، فما ينحذف الحين.', already_started: 'بدأنا التصميم، فما يقدر ينلغي من هنا. اكتب لنا بالمحادثة.',
     no_revisions_left: 'خلصت تعديلاتك المجانية. اكتب لنا بالمحادثة.', note_too_short: 'اكتب وش تبي نعدّل.', empty_message: 'اكتب رسالتك أول.', rate_limited: 'محاولات كثيرة، انتظر شوي.',
     wrong_status: 'تغيّرت حالة الطلب، حدّث الصفحة.', delivery_failed: 'تعذّر إضافة التصميم لحسابك. وصلنا تنبيه وبنحلها.', closed: 'الطلب مقفول.', unauthorized: 'سجّل دخولك أول.',
@@ -82,48 +84,74 @@
     if (!data.requests.length) return null;
     return el('section', { 'class': 'cd-box' }, el('h2', { text: 'طلباتي' }), el('ul', { 'class': 'cd-list' }, data.requests.map(function (r) {
       return el('li', {}, el('button', { type: 'button', onclick: function () { openRequest(r.id); } },
-        el('span', {}, el('b', { text: r.kindName }), el('small', { text: 'طلب ' + r.id + ' · ' + C.date(r.createdAt) })),
+        el('span', {}, el('b', { text: r.title }), el('small', { text: 'طلب ' + r.id + ' · ' + C.date(r.createdAt) })),
         r.unread ? el('i', { 'class': 'cd-dot', title: 'جديد' }) : null, statusTag(r.status)));
     })));
   }
+  function hasSound(r) { return r.items.some(function (i) { return i.kind !== 'frame'; }); }
   function statusTag(s) { return el('span', { 'class': 'cd-tag is-' + s, text: s === 'review' ? 'بانتظار رأيك' : s === 'new' ? 'وصلنا طلبك' : C.STATUS[s] }); }
 
+  var UP = { frame: 'صور للإطار (اختياري)', elim: 'صور وصوت لبطاقة الإقصاء (اختياري)', win: 'صور وصوت لبطاقة الفوز (اختياري)' };
+
   function formBox(edit) {
-    form = edit ? { id: edit.id, kind: edit.kind, name: edit.name, colors: edit.colors, idea: edit.idea, files: edit.files.slice() }
-      : form && !form.id ? form : { kind: data.kinds[0] && data.kinds[0].key, name: '', colors: '', idea: '', files: [] };
+    form = edit ? { id: edit.id, items: edit.items.map(function (i) { return { kind: i.kind, files: i.files.slice() }; }), people: edit.people, tiktok: edit.tiktok, name: edit.name, colors: edit.colors, idea: edit.idea }
+      : form && !form.id ? form : { items: [], people: 0, tiktok: tiktokOf(), name: '', colors: '', idea: '' };
     if (!data.kinds.length) return el('section', { 'class': 'cd-box' }, el('p', { text: 'التصاميم الخاصة مو متاحة حالياً.' }));
-    var up = el('div'), go = btn(edit ? 'احفظ التعديل' : 'التالي: راجع وادفع', 'btn-primary btn-lg', submit), msg = el('p', { 'class': 'cd-err', role: 'alert' });
-    function drawUp() {
-      var sound = form.kind !== 'frame';
-      if (!sound) form.files = form.files.filter(function (f) { return f.type === 'image'; });
-      up.replaceChildren(data.uploads ? picker(form.files, sound, function (b) { go.disabled = b; }) : el('p', { 'class': 'cd-hint', text: 'رفع الملفات غير متاح حالياً.' }));
+    // سعر انشال من اللوحة بعد ما انحفظ الطلب
+    form.items = form.items.filter(function (i) { return data.kinds.some(function (k) { return k.key === i.kind; }); });
+    if (!data.people.some(function (p) { return p.n === form.people; })) form.people = 0;
+    var go = btn(edit ? 'احفظ التعديل' : 'التالي: راجع وادفع', 'btn-primary btn-lg', submit), msg = el('p', { 'class': 'cd-err', role: 'alert' });
+    var total = el('b'), uploading = {};
+    function has(k) { return form.items.filter(function (i) { return i.kind === k; })[0]; }
+    function sum() {
+      var n = data.kinds.reduce(function (a, k) { return a + (has(k.key) ? k.price : 0); }, 0) + data.people.reduce(function (a, p) { return a + (p.n === form.people ? p.price : 0); }, 0);
+      total.textContent = form.items.length ? money(n) : 'اختر عنصر';
+    }
+    function item(k) {
+      var up = el('div', { 'class': 'cd-item-up' }), kept = has(k.key) || { kind: k.key, files: [] };
+      function draw() {
+        up.hidden = !has(k.key);
+        up.replaceChildren(el('span', { 'class': 'cd-lbl', text: UP[k.key] }), data.uploads ? picker(kept.files, k.key !== 'frame', function (b) { uploading[k.key] = b; go.disabled = Object.keys(uploading).some(function (x) { return uploading[x]; }); }) : el('p', { 'class': 'cd-hint', text: 'رفع الملفات غير متاح حالياً.' }));
+      }
+      var box = el('input', { type: 'checkbox', value: k.key, checked: Boolean(has(k.key)), onchange: function () {
+        if (box.checked) form.items.push(kept); else form.items.splice(form.items.indexOf(kept), 1);
+        up.hidden = !box.checked; sum();
+      } });
+      draw();
+      return el('div', { 'class': 'cd-item' }, el('label', { 'class': 'cd-opt' }, box, el('span', { text: k.name }), el('em', { text: money(k.price) })), up);
+    }
+    function person(n, name, price) {
+      return el('label', { 'class': 'cd-opt' }, el('input', { type: 'radio', name: 'cd-people', value: n, checked: n === form.people, onchange: function () { form.people = n; sum(); } }), el('span', { text: name }), price ? el('em', { text: '\u200e+' + money(price) }) : null);
     }
     function field(label, key, hint, area) {
       var id = 'cd-' + key;
-      var i = el(area ? 'textarea' : 'input', { id: id, maxlength: area ? 3000 : key === 'name' ? 60 : 120, rows: area ? 6 : null, placeholder: hint, oninput: function () { form[key] = i.value; } });
+      var i = el(area ? 'textarea' : 'input', { id: id, maxlength: area ? 3000 : key === 'colors' ? 120 : 60, rows: area ? 6 : null, placeholder: hint, dir: key === 'tiktok' ? 'auto' : null, autocapitalize: key === 'tiktok' ? 'none' : null, oninput: function () { form[key] = i.value; } });
       i.value = form[key];
       return el('div', { 'class': 'cd-field' }, el('label', { 'for': id, text: label }), i);
     }
+    function bad(code, id) { msg.textContent = ERR[code]; var x = document.getElementById(id) || box.querySelector('input'); x.focus(); }
     function submit() {
       msg.textContent = '';
       if (!signedIn()) { login(); return; }
-      if (form.idea.trim().length < 10) { msg.textContent = ERR.idea_too_short; document.getElementById('cd-idea').focus(); return; }
+      if (!form.items.length) return bad('no_items');
+      if (!/^@?[\w.]{2,24}$/.test(form.tiktok.trim())) return bad('invalid_tiktok', 'cd-tiktok');
+      if (form.idea.trim().length < 10) return bad('idea_too_short', 'cd-idea');
       act(go, function () { return api('/save', form); }, function (r) { form = null; load().then(function () { openRequest(r.id); }); });
     }
     var box = el('section', { 'class': 'cd-box' }, el('h2', { text: edit ? 'عدّل طلبك' : 'اطلب تصميمك' }),
-      el('fieldset', { 'class': 'cd-kinds' }, el('legend', { text: 'وش تبي نصمم لك؟' }), data.kinds.map(function (k) {
-        var i = el('input', { type: 'radio', name: 'cd-kind', value: k.key, checked: k.key === form.kind, onchange: function () { form.kind = k.key; drawUp(); } });
-        return el('label', {}, i, el('span', {}, el('b', { text: k.name }), k.key === 'bundle' ? el('small', { text: 'إطار + بطاقة إقصاء + بطاقة فوز' }) : null, el('em', { text: money(k.price) })));
-      })),
-      field('الاسم اللي على التصميم', 'name', 'مثال: أيمن'), field('الألوان', 'colors', 'مثال: أسود وذهبي'),
+      el('fieldset', { 'class': 'cd-set' }, el('legend', { text: 'اختر العناصر' }), el('p', { 'class': 'cd-hint', text: 'تقدر تختار أكثر من عنصر.' }), data.kinds.map(item)),
+      data.people.length ? el('fieldset', { 'class': 'cd-set cd-people' }, el('legend', { text: 'كم شخص تبي تعطيه التصميم؟' }), el('p', { 'class': 'cd-hint', text: 'حدد العدد من الحين، ما يتعدل بعد الدفع. وتختار الأشخاص بعد ما يجهز التصميم.' }),
+        person(0, 'لي لحالي'), data.people.map(function (p) { return person(p.n, p.name, p.price); })) : null,
+      field('حسابك بالتيك توك', 'tiktok', '@username'), field('الاسم اللي على التصميم', 'name', 'مثال: أيمن'), field('الألوان', 'colors', 'مثال: أسود وذهبي'),
       field('فكرتك', 'idea', 'مثال: صقر ذهبي فوق الإطار، وخلفية ليل، والاسم بخط عريض', true),
-      el('div', { 'class': 'cd-field' }, el('span', { 'class': 'cd-lbl', text: 'المرفقات (اختياري، لين 6 ملفات)' }), up),
       el('ul', { 'class': 'cd-terms' }, el('li', { text: 'التجهيز ' + daysTxt(data.days) }), el('li', { text: revTxt(data.revisions) }),
         el('li', { text: 'تقدر تلغي وتسترجع مبلغك قبل ما نبدأ التصميم' }), el('li', { text: 'التصميم لك، وما نبيعه لغيرك' })),
-      msg, el('div', { 'class': 'cd-acts' }, go, edit ? btn('رجوع', 'btn-ghost', function () { form = null; openRequest(edit.id); }) : null));
-    drawUp();
+      msg, el('div', { 'class': 'cd-total', 'aria-live': 'polite' }, el('span', { text: 'المجموع' }), total),
+      el('div', { 'class': 'cd-acts' }, go, edit ? btn('رجوع', 'btn-ghost', function () { form = null; openRequest(edit.id); }) : null));
+    sum();
     return box;
   }
+  function tiktokOf() { var u = signedIn() && A.getCachedUser(); return (u && u.tiktok_username) || ''; }
 
   /* ---------- الطلب ---------- */
 
@@ -142,13 +170,13 @@
   function show(r) {
     var at = STEPS.map(function (s) { return s[0]; }).indexOf(r.status), done = function (x) { show(x.request); load(); };
     var head = el('div', { 'class': 'cd-head' }, btn('كل الطلبات', 'btn-ghost btn-sm', function () { load().then(home, home); }),
-      el('div', {}, el('h2', { text: r.kindName }), el('small', { text: 'طلب ' + r.id + (r.orderId ? ' · رقم الدفع ' + r.orderId : '') })), statusTag(r.status));
+      el('div', {}, el('h2', { text: r.title }), el('small', { text: 'طلب ' + r.id + (r.orderId ? ' · رقم الدفع ' + r.orderId : '') })), statusTag(r.status));
     var steps = at === -1 ? null : el('ol', { 'class': 'cd-steps' }, STEPS.map(function (s, i) { return el('li', { 'class': i < at || r.status === 'delivered' ? 'is-done' : i === at ? 'is-on' : '', 'aria-current': i === at ? 'step' : null, text: s[1] }); }));
     var now = null;
     if (r.status === 'unpaid') {
       var del = btn('احذف الطلب', 'btn-ghost', function () { if (window.confirm('تحذف الطلب؟')) act(del, function () { return api('/delete', { id: r.id }); }, function () { load().then(home); }); });
       var pay = btn(r.price ? 'ادفع ' + money(r.price) : 'غير متاح حالياً', 'btn-primary btn-lg', function () {
-        DP.pay('design:' + r.id, r.kindName, function () { openRequest(r.id); });
+        DP.pay('design:' + r.id, r.title, function () { openRequest(r.id); });
       });
       pay.disabled = !r.price;
       now = el('div', { 'class': 'cd-now' }, el('p', { text: 'طلبك محفوظ. راجعه وادفع عشان نبدأ. التجهيز ' + daysTxt(data.days) + '.' }),
@@ -158,7 +186,7 @@
       now = el('div', { 'class': 'cd-now' }, el('p', { text: 'وصلنا طلبك. التسليم قبل ' + C.date(r.dueAt) + '.' }), el('div', { 'class': 'cd-acts' }, cancel));
     } else if (r.status === 'working') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'نشتغل على تصميمك. المعاينة توصلك قبل ' + C.date(r.dueAt) + '.' }));
     else if (r.status === 'review') now = reviewBox(r, done);
-    else if (r.status === 'delivered') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'انضاف التصميم لحسابك. فعّله من ملفك.' }), C.preview(r.preview, who), el('div', { 'class': 'cd-acts' }, el('a', { 'class': 'btn btn-primary', href: 'profile.html', text: 'افتح ملفك' })));
+    else if (r.status === 'delivered') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'انضاف التصميم لحسابك. فعّله من ملفك.' }), C.preview(r.preview, who), el('div', { 'class': 'cd-acts' }, el('a', { 'class': 'btn btn-primary', href: 'profile.html', text: 'افتح ملفك' })), r.people ? giftBox(r, done) : null);
     else if (r.status === 'cancel_requested') now = el('div', { 'class': 'cd-now' }, el('p', { text: 'وصلنا طلب الإلغاء. نرجّع لك المبلغ ونرسل لك إيميل.' }));
     else now = el('div', { 'class': 'cd-now' }, el('p', { text: 'انلغى الطلب ورجع المبلغ.' }));
 
@@ -170,15 +198,29 @@
     var ok = btn('اعتمد التصميم', 'btn-primary btn-lg', function () { if (window.confirm('تعتمد التصميم؟ بينضاف لحسابك وما نقدر نعدّله بعدها.')) act(ok, function () { return api('/approve', { id: r.id }); }, function (x) { toast('انضاف التصميم لحسابك'); done(x); }); });
     var note = el('textarea', { rows: 3, maxlength: 2000, id: 'cd-note', placeholder: 'مثال: كبّر الاسم وخل الذهبي أفتح' });
     var send = btn('أرسل طلب التعديل', 'btn-primary', function () { act(send, function () { return api('/revise', { id: r.id, body: note.value, files: files }); }, done); });
-    var rev = el('div', { 'class': 'cd-rev', hidden: true }, el('label', { 'for': 'cd-note', text: 'وش تبي نعدّل؟' }), note, data.uploads ? picker(files, r.kind !== 'frame', function (b) { send.disabled = b; }) : null, send);
+    var rev = el('div', { 'class': 'cd-rev', hidden: true }, el('label', { 'for': 'cd-note', text: 'وش تبي نعدّل؟' }), note, data.uploads ? picker(files, hasSound(r), function (b) { send.disabled = b; }) : null, send);
     var ask = btn(left > 0 ? 'أبي تعديل (باقي ' + left + ')' : 'خلصت التعديلات المجانية', 'btn-secondary btn-lg', function () { rev.hidden = !rev.hidden; if (!rev.hidden) note.focus(); });
     ask.disabled = left <= 0;
     return el('div', { 'class': 'cd-now' }, el('p', { text: 'تصميمك جاهز. هذا شكله باسمك وصورتك:' }), C.preview(r.preview, who), el('div', { 'class': 'cd-acts' }, ok, ask), rev);
   }
 
+  /** يعطي التصميم للأشخاص اللي دفع عددهم: يكتب الآيدي، يشوف الاسم، ويأكد. */
+  function giftBox(r, done) {
+    var left = r.people - r.gifts.length;
+    var i = el('input', { id: 'cd-gift', inputmode: 'numeric', maxlength: 20, placeholder: 'رقم الآيدي' }), b = btn('أعطه التصميم', 'btn-primary', function () {
+      var id = i.value.trim().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; });
+      act(b, function () { return api('/gift', { id: r.id, customId: id }); }, function (x) {
+        if (window.confirm('تعطي التصميم لـ ' + x.name + '؟ ما تقدر تغيّره بعدها.')) act(b, function () { return api('/gift', { id: r.id, customId: id, confirm: true }); }, function (y) { toast('انضاف التصميم لحساب ' + x.name); done(y); });
+      });
+    });
+    return el('div', { 'class': 'cd-gifts' }, el('h3', { text: left ? 'أعطه لغيرك (باقي ' + left + ' من ' + r.people + ')' : 'وزّعت التصميم على كل الأشخاص' }),
+      r.gifts.length ? el('ul', {}, r.gifts.map(function (g) { return el('li', { text: g.username + ' · آيدي ' + g.customId }); })) : null,
+      left ? el('label', { 'for': 'cd-gift', text: 'آيدي الشخص بمنصة ألعاب أيمن' }) : null, left ? el('div', { 'class': 'cd-gift-in' }, i, b) : null);
+  }
+
   function infoBox(r) {
     var row = function (k, v) { return v ? [el('dt', { text: k }), el('dd', { text: v })] : []; };
-    return el('section', { 'class': 'cd-box' }, el('h2', { text: 'تفاصيل الطلب' }), el('dl', { 'class': 'cd-info' }, row('الاسم على التصميم', r.name).concat(row('الألوان', r.colors), row('الفكرة', r.idea), row('المدفوع', r.paid ? money(r.paid) : ''))), C.files(r.files));
+    return el('section', { 'class': 'cd-box' }, el('h2', { text: 'تفاصيل الطلب' }), el('dl', { 'class': 'cd-info' }, row('حساب التيك توك', '\u200e@' + r.tiktok).concat(row('الاسم على التصميم', r.name), row('الألوان', r.colors), row('الفكرة', r.idea), row('المدفوع', r.paid ? money(r.paid) : ''))), C.itemFiles(r.items));
   }
 
   function chatBox(r, done) {
@@ -187,7 +229,7 @@
     var i = el('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'رسالتك', placeholder: 'اكتب رسالتك' });
     var send = btn('أرسل', 'btn-primary', function () { act(send, function () { return api('/message', { id: r.id, body: i.value, files: files }); }, done); });
     return el('section', { 'class': 'cd-box' }, el('h2', { text: 'المحادثة' }), r.messages.length ? C.messages(r.messages, 'user') : el('p', { 'class': 'cd-hint', text: 'عندك سؤال أو إضافة؟ اكتبها هنا.' }),
-      open ? el('div', { 'class': 'cd-write' }, i, data.uploads ? picker(files, r.kind !== 'frame', function (b) { send.disabled = b; }) : null, send) : null);
+      open ? el('div', { 'class': 'cd-write' }, i, data.uploads ? picker(files, hasSound(r), function (b) { send.disabled = b; }) : null, send) : null);
   }
 
   /* ---------- البداية ---------- */

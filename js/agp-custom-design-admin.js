@@ -6,7 +6,7 @@
   'use strict';
   var A = window.AGPAuth, C = window.AGPCustomDesign, el = C.el;
   var root = document.getElementById('cd-admin'), view = 'open', data = null, busy = false, HOUR = 3600000;
-  var KINDS = [['frame', 'إطار خاص'], ['elim', 'بطاقة إقصاء خاصة'], ['win', 'بطاقة فوز خاصة'], ['bundle', 'باكج خاص كامل']];
+  var KINDS = [['frame', 'إطار'], ['elim', 'بطاقة إقصاء'], ['win', 'بطاقة فوز']], PEOPLE = [[1, 'شخص واحد'], [3, '3 أشخاص'], [5, '5 أشخاص'], [10, '10 أشخاص']];
   var ERR = {
     wrong_status: 'تغيّرت حالة الطلب، افتحه من جديد.', designs_mismatch: 'اختر تصميم منشور لكل قطعة.', invalid_price: 'السعر لازم من 1 إلى 10000، أو اتركه فاضي.', invalid_days: 'الأيام من 1 إلى 30.',
     invalid_revisions: 'التعديلات من 0 إلى 10.', empty_message: 'اكتب الرسالة أول.', closed: 'الطلب مقفول.', not_found: 'الطلب غير موجود.',
@@ -46,7 +46,7 @@
         r.requests.length ? el('ul', { 'class': 'ad-list' }, r.requests.map(function (x) {
           var l = left(x);
           return el('li', {}, el('button', { type: 'button', onclick: function () { open(x.id); } },
-            el('span', { 'class': 'ad-main' }, el('b', { text: x.kindName + ' · ' + x.id }), el('small', { text: x.user ? x.user.username : 'حساب محذوف' })),
+            el('span', { 'class': 'ad-main' }, el('b', { text: x.title + ' · ' + x.id }), el('small', { text: x.user ? x.user.username : 'حساب محذوف' })),
             x.unread ? el('span', { 'class': 'ad-new', text: x.unread === 1 ? 'رسالة جديدة' : x.unread + ' رسائل جديدة' }) : null,
             active(x) ? el('span', { 'class': 'ad-left ' + l.cls, text: l.text }) : null, tag(x)));
         })) : el('p', { 'class': 'ad-empty', text: view === 'open' ? 'ما فيه طلبات مفتوحة.' : 'ما فيه طلبات منتهية.' }));
@@ -69,15 +69,15 @@
     var row = function (k, v) { return v ? [el('dt', { text: k }), el('dd', { text: v })] : []; };
     var u = r.user;
     var info = el('section', { 'class': 'card' }, el('h2', { text: 'الطلب' }), el('dl', { 'class': 'cd-info' },
-      row('العميل', u ? u.username + (u.customId ? ' · آيدي ' + u.customId : '') + (u.tiktok ? ' · تيك توك ' + u.tiktok : '') : 'حساب محذوف')
-        .concat(row('الاسم على التصميم', r.name), row('الألوان', r.colors), row('الفكرة', r.idea), row('المدفوع', r.paid + ' ر.س · رقم الدفع ' + r.orderId), row('التعديلات', r.revisions + ' من ' + r.revisionsMax))), C.files(r.files));
+      row('العميل', u ? u.username + (u.customId ? ' · آيدي ' + u.customId : '') : 'حساب محذوف')
+        .concat(row('تيك توك', '\u200e@' + r.tiktok), row('عدد الأشخاص', r.people ? 'العميل + ' + r.people + (r.gifts.length ? ' (أعطى: ' + r.gifts.map(function (g) { return g.username; }).join('، ') + ')' : '') : 'العميل لحاله'), row('الاسم على التصميم', r.name), row('الألوان', r.colors), row('الفكرة', r.idea), row('المدفوع', r.paid + ' ر.س · رقم الدفع ' + r.orderId), row('التعديلات', r.revisions + ' من ' + r.revisionsMax))), C.itemFiles(r.items));
     var chat = null, isOpen = active(r) || r.status === 'review' || r.status === 'cancel_requested';
     if (isOpen || r.messages.length) {
       var i = el('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'رسالتك للعميل', placeholder: 'اكتب للعميل' });
       b = btn('أرسل', 'primary', function () { act(b, '/message', { id: r.id, body: i.value }, again); });
       chat = el('section', { 'class': 'card' }, el('h2', { text: 'المحادثة' }), r.messages.length ? C.messages(r.messages, 'admin') : null, isOpen ? el('div', { 'class': 'ad-write' }, i, b) : null);
     }
-    paint(el('header', { 'class': 'ad-top' }, el('div', {}, el('h1', { text: r.kindName + ' · طلب ' + r.id }), active(r) ? el('p', { 'class': 'ad-left ' + l.cls, text: l.text + ' (قبل ' + C.date(r.dueAt, true) + ')' }) : null), tag(r), btn('كل الطلبات', '', list)),
+    paint(el('header', { 'class': 'ad-top' }, el('div', {}, el('h1', { text: r.title + ' · طلب ' + r.id }), active(r) ? el('p', { 'class': 'ad-left ' + l.cls, text: l.text + ' (قبل ' + C.date(r.dueAt, true) + ')' }) : null), tag(r), btn('كل الطلبات', '', list)),
       acts.children.length ? acts : null,
       active(r) || r.status === 'review' ? deliver(r, again) : r.status === 'delivered' ? el('section', { 'class': 'card' }, el('h2', { text: 'التصميم' }), C.preview(r.preview, who(r))) : null,
       info, chat);
@@ -117,7 +117,7 @@
     };
     var n = function (v) { return v.trim().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[٫,]/, '.'); };
     var sv = btn('احفظ', 'primary', function () {
-      act(sv, '/settings', function () { return { prices: KINDS.reduce(function (o, k) { o[k[0]] = n(inp[k[0]].value); return o; }, {}), days: n(inp.days.value), revisions: n(inp.revisions.value) }; }, function (r) { data.settings = r.settings; toast('انحفظ'); });
+      act(sv, '/settings', function () { return { prices: KINDS.reduce(function (o, k) { o[k[0]] = n(inp[k[0]].value); return o; }, {}), people: PEOPLE.reduce(function (o, k) { o[k[0]] = n(inp['p' + k[0]].value); return o; }, {}), days: n(inp.days.value), revisions: n(inp.revisions.value) }; }, function (r) { data.settings = r.settings; toast('انحفظ'); });
     });
     var tg = el('section', { 'class': 'card' }, el('h2', { text: 'تنبيهات تيليجرام' }));
     if (t.linked) { var un = btn('فك الربط', 'danger', function () { if (window.confirm('تفك الربط؟ ما راح يوصلك تنبيه.')) act(un, '/telegram-unlink', {}, function () { list().then(settings); }); }); tg.append(el('p', { text: 'مربوط ✅ الطلب الجديد يتكرر تنبيهه كل ساعة لين تضغط «استلمت».' }), el('div', { 'class': 'btns' }, un)); }
@@ -129,7 +129,7 @@
       tg.append(el('p', { text: 'اضغط الزر، وافتح البوت، واضغط Start. الرابط صالح 15 دقيقة.' }), el('div', { 'class': 'btns' }, ln));
     }
     paint(el('header', { 'class': 'ad-top' }, el('h1', { text: 'الأسعار والتنبيهات' }), btn('كل الطلبات', '', list)),
-      el('section', { 'class': 'card' }, el('h2', { text: 'الأسعار بالريال' }), el('p', { 'class': 'hint', text: 'النوع اللي تترك سعره فاضي ما ينعرض للعملاء.' }), KINDS.map(function (k) { return num(k[0], k[1], s.prices[k[0]], 'فاضي = مخفي'); }),
+      el('section', { 'class': 'card' }, el('h2', { text: 'الأسعار بالريال' }), el('p', { 'class': 'hint', text: 'الخيار اللي تترك سعره فاضي ما ينعرض للعملاء.' }), KINDS.map(function (k) { return num(k[0], k[1], s.prices[k[0]], 'فاضي = مخفي'); }), el('h2', { text: 'زيادة السعر لو بيعطيه لغيره' }), PEOPLE.map(function (k) { return num('p' + k[0], k[1], s.people[k[0]], 'فاضي = مخفي'); }), el('h2', { text: 'التجهيز' }),
         num('days', 'أقصى مدة للتجهيز (أيام)', s.days), num('revisions', 'التعديلات المجانية', s.revisions), el('div', { 'class': 'btns' }, sv)), tg);
   }
 

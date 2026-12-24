@@ -39,6 +39,11 @@
     }));
   }
 
+  /** مرفقات كل عنصر تحت اسمه */
+  function itemFiles(items) {
+    return items.filter(function (i) { return i.files.length; }).map(function (i) { return el('div', { 'class': 'cd-att' }, el('h3', { text: 'مرفقات ' + KIND[i.kind] }), files(i.files)); });
+  }
+
   function messages(list, meIs) {
     return el('ol', { 'class': 'cd-msgs' }, list.map(function (m) {
       return el('li', { 'class': m.author === 'system' ? 'is-sys' : m.author === meIs ? 'is-me' : 'is-them' },
@@ -74,5 +79,5 @@
     }));
   }
 
-  window.AGPCustomDesign = { el: el, STATUS: STATUS, KIND: KIND, date: date, files: files, messages: messages, preview: preview };
+  window.AGPCustomDesign = { el: el, STATUS: STATUS, KIND: KIND, date: date, files: files, itemFiles: itemFiles, messages: messages, preview: preview };
 })();

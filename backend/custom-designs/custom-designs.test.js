@@ -55,13 +55,15 @@ async function pay(id, u) {
     await store.getOrderStatus(u || user, r.orderId);
     return r.orderId;
 }
-function draft(kind, u) { var r = svc.save(u || user, { kind: kind, name: 'أيمن', colors: 'ذهبي', idea: 'صقر ذهبي فوق الإطار' }); assert.ok(r.success, r.error); return r.id; }
+function req(kinds, x) { return Object.assign({ items: kinds.map(function (k) { return { kind: k }; }), tiktok: '@aymn.g', idea: 'فكرة طويلة كفاية' }, x); }
+function draft(kinds, people) { var r = svc.save(user, { items: kinds.split('+').map(function (k) { return { kind: k }; }), people: people, tiktok: '@aymn.g', name: 'أيمن', colors: 'ذهبي', idea: 'صقر ذهبي فوق الإطار' }); assert.ok(r.success, r.error); return r.id; }
 function status(id) { return db.prepare('SELECT * FROM custom_designs WHERE id = ?').get(id); }
 
 test.after(async function () {
     await telegram.flush();
     [user.id, other.id].forEach(function (id) {
         db.prepare('DELETE FROM custom_design_messages WHERE request_id IN (SELECT id FROM custom_designs WHERE user_id = ?)').run(id);
+        db.prepare('DELETE FROM custom_design_gifts WHERE user_id = ?').run(id);
         ['custom_designs', 'store_orders', 'user_frames', 'user_elim_cards', 'user_win_cards'].forEach(function (t) { db.prepare('DELETE FROM ' + t + ' WHERE user_id = ?').run(id); });
         db.prepare('DELETE FROM users WHERE id = ?').run(id);
     });
@@ -84,23 +86,34 @@ test('تيليجرام: الربط بالرمز المؤقت بس، والرمز
     assert.equal(await telegram.handleUpdate(telegram._secret(), msg('/start ' + code, 88)), false, 'الرمز لمرة وحدة');
 });
 
-test('الأسعار: النوع بدون سعر ما ينطلب، والأدمن يحدده', function () {
-    assert.deepEqual(svc.overview(null).kinds.map(function (k) { return k.key + k.price; }), ['frame14.95']);
-    assert.equal(svc.save(user, { kind: 'bundle', idea: 'فكرة طويلة كفاية' }).error, 'kind_unavailable');
+test('الأسعار: كل عنصر بسعره + عدد الأشخاص، واللي بدون سعر ما ينطلب', function () {
+    var o = svc.overview(null);
+    assert.deepEqual(o.kinds.map(function (k) { return k.key + k.price; }), ['frame14.95', 'elim10', 'win10']);
+    assert.deepEqual(o.people.map(function (k) { return k.n + ':' + k.price; }), ['1:5.95', '3:12.95', '5:18.95', '10:30.95']);
+    var price = function (b) { var r = svc.save(user, b); assert.ok(r.success, r.error); var p = svc.getMine(user, r.id).request; svc.removeDraft(user, r.id); return p; };
+    assert.equal(price(req(['win', 'frame', 'win'], { people: 3 })).price, 37.9);
+    assert.equal(price(req(['frame', 'elim', 'win'], { people: 0 })).title, 'إطار + بطاقة إقصاء + بطاقة فوز');
+    assert.equal(price(req(['elim'])).price, 10);
+    assert.equal(svc.save(user, req([])).error, 'no_items');
+    assert.equal(svc.save(user, req(['frame'], { people: 2 })).error, 'kind_unavailable');
+    assert.equal(svc.save(user, req(['frame'], { tiktok: 'لا يوجد' })).error, 'invalid_tiktok');
     assert.equal(svc.saveSettings({ prices: { frame: 0.5 }, days: 3, revisions: 2 }).error, 'invalid_price');
-    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 20, win: '', bundle: 50 }, days: 3, revisions: 1 }).success);
-    assert.deepEqual(svc.overview(null).kinds.map(function (k) { return k.key; }), ['frame', 'elim', 'bundle']);
+    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 10, win: '' }, people: { 1: 5.95 }, days: 3, revisions: 1 }).success);
+    assert.equal(svc.save(user, req(['win'])).error, 'kind_unavailable');
+    assert.equal(svc.save(user, req(['frame'], { people: 3 })).error, 'kind_unavailable');
+    assert.ok(svc.saveSettings({ prices: { frame: 14.95, elim: 10, win: 10 }, people: { 1: 5.95 }, days: 3, revisions: 1 }).success);
 });
 
 test('المرفقات: من مجلد نفس المستخدم وبالأنواع المسموحة بس', function () {
     var f = function (u, t, e) { return [{ url: 'https://res.cloudinary.com/demo/' + t + '/upload/v1/agp-custom/u' + u + '/' + 'a'.repeat(24) + '.' + e, name: 'x' }]; };
-    var s = function (files) { return svc.save(user, { kind: 'elim', idea: 'فكرة طويلة كفاية', files: files }); };
+    var s = function (files) { return svc.save(user, req([], { items: [{ kind: 'elim', files: files }] })); };
     assert.equal(s(f(other.id, 'image', 'png')).error, 'invalid_files');
     assert.equal(s(f(user.id, 'image', 'svg')).error, 'invalid_files');
     assert.equal(s([{ url: 'https://evil.test/a.png' }]).error, 'invalid_files');
     var ok = s(f(user.id, 'image', 'png').concat(f(user.id, 'video', 'mp3')));
     assert.ok(ok.success);
-    assert.deepEqual(svc.getMine(user, ok.id).request.files.map(function (x) { return x.type; }), ['image', 'audio']);
+    assert.equal(svc.save(user, req([], { items: [{ kind: 'frame', files: f(user.id, 'video', 'mp3') }] })).error, 'invalid_files', 'الإطار بدون صوت');
+    assert.deepEqual(svc.getMine(user, ok.id).request.items[0].files.map(function (x) { return x.type; }), ['image', 'audio']);
     assert.equal(svc.uploadSignature(user, { type: 'audio', fileName: 'a.exe', fileSize: 5 }).error, 'file_type_not_allowed');
     assert.equal(svc.uploadSignature(user, { type: 'image', fileName: 'a.png', fileSize: 11 * 1024 * 1024 }).error, 'file_too_large');
     assert.ok(svc.uploadSignature(user, { type: 'audio', fileName: 'a.mp3', fileSize: 5 }).success);
@@ -150,7 +163,7 @@ test('تيليجرام متعطل: التنبيه يبقى وينرسل بعده
 });
 
 test('التصميم: معاينة، تعديل بحد أقصى، اعتماد، وينضاف للحساب مرة وحدة', async function () {
-    var id = draft('bundle'); await pay(id);
+    var id = draft('win+frame+elim', 1); await pay(id);
     var f = design('frame'), e = design('elim'), w = design('win');
     assert.equal(svc.approve(user, id).error, 'wrong_status');
     assert.equal(svc.sendPreview({ id: id, designIds: [f, e] }).error, 'designs_mismatch');
@@ -168,6 +181,22 @@ test('التصميم: معاينة، تعديل بحد أقصى، اعتماد،
     var c = function (t) { return db.prepare('SELECT COUNT(*) AS c FROM ' + t + ' WHERE user_id = ?').get(user.id).c; };
     assert.deepEqual([c('user_frames'), c('user_elim_cards'), c('user_win_cards')], [1, 1, 1]);
     assert.equal(svc.message(user, { id: id, body: 'شكرا' }).error, 'closed');
+    // يعطيه لشخص واحد مثل ما دفع
+    var cid = '9' + String(Date.now()).slice(-9), G = function (x) { return svc.gift(user, Object.assign({ id: id, customId: cid }, x)); };
+    assert.equal(G().error, 'user_not_found');
+    db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(cid, other.id);
+    assert.equal(G().name, other.username);
+    var co = function (t) { return db.prepare('SELECT COUNT(*) AS c FROM ' + t + ' WHERE user_id = ?').get(other.id).c; };
+    assert.equal(co('user_frames'), 0, 'بدون تأكيد ما ينعطى');
+    assert.equal(svc.gift(other, { id: id, customId: cid, confirm: true }).error, 'not_found');
+    assert.equal(G({ confirm: true }).request.gifts[0].username, other.username);
+    assert.deepEqual([co('user_frames'), co('user_elim_cards'), co('user_win_cards')], [1, 1, 1]);
+    assert.equal(G({ confirm: true }).error, 'gift_twice');
+    db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(cid + '1', user.id);
+    assert.equal(G({ customId: cid + '1', confirm: true }).error, 'gift_self');
+    var third = addUser('c'); db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(cid + '2', third.id);
+    assert.equal(G({ customId: cid + '2', confirm: true }).error, 'no_gifts_left');
+    db.prepare('DELETE FROM users WHERE id = ?').run(third.id);
 });
 
 test('الإلغاء قبل بدء التصميم بس، ويقفل الطلب بعد إرجاع المبلغ', async function () {
@@ -184,6 +213,8 @@ test('دفعة ثانية لنفس الطلب: ما تنعاد، والأدمن 
     var id = draft('frame');
     var a = await store.checkout(user, { items: ['design:' + id] }), b = await store.checkout(user, { items: ['design:' + id] });
     assert.equal(svc.removeDraft(user, id).error, 'payment_open');
+    assert.equal(svc.save(user, req(['frame', 'elim'], { id: id })).error, 'payment_open_edit', 'ما يزيد عناصر على رابط بسعر قديم');
+    assert.ok(svc.save(user, req(['frame'], { id: id })).success);
     [a, b].forEach(function (r) { links[r.redirectUrl.split('/').pop()].paymentStatus = 'paid'; });
     sent = [];
     await store.getOrderStatus(user, a.orderId); await store.handleZeroWebhook({ id: b.redirectUrl.split('/').pop() });
