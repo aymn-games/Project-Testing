@@ -205,7 +205,7 @@
       '<div class="fs-try-box" role="dialog" aria-modal="true" aria-labelledby="fs-try-title">' +
         '<button type="button" class="fs-x" data-tryx aria-label="إغلاق">✕</button>' +
         '<h2 class="fs-try-title" id="fs-try-title"></h2>' +
-        '<p class="fs-try-sub" id="fs-try-sub"></p>' +
+        '<p class="fs-try-sub" id="fs-try-sub"></p><p class="fs-try-snd" id="fs-try-snd"></p>' +
         '<div class="fs-try-stage" id="fs-try-stage"></div>' +
       '</div>';
     document.body.appendChild(el);
@@ -233,6 +233,8 @@
     tryState = { list: list, last: document.activeElement };
     var el = tryBox(), m = me();
     $('#fs-try-title').textContent = 'جرّب ' + (list.length === 1 ? list[0].name : it.name);
+    var loud = list.filter(hasSnd).map(function (p) { return p.name; });
+    $('#fs-try-snd').innerHTML = list.length > 1 ? IC.sound + (loud.length ? 'الصوت من: <b>' + esc(loud.join('، ')) + '</b>' : 'هذا الباكج بدون صوت') : '';
     $('#fs-try-sub').textContent = m.real ? 'كذا يطلع بصورتك واسمك في البث.'
       : 'هذي صورة تجريبية. سجّل دخولك بحساب مربوط بتيك توك عشان تشوف صورتك واسمك.';
     el.hidden = false;
@@ -255,17 +257,44 @@
     return u;
   }
   function soundApi(p) {
-    var A = window.AymanGamesPlatform, c = p.kind === 'elim' ? A.elimCard : p.kind === 'win' ? A.winCard : null;
+    var A = window.AymanGamesPlatform || {}, c = p.kind === 'elim' ? A.elimCard : p.kind === 'win' ? A.winCard : null;
     return c && c.hasSound && c.hasSound(wearer(p)) ? c : null;
   }
-  function playPiece(p) { var c = soundApi(p); if (c) c.playSound(wearer(p), 1); return Boolean(c); }
+  function hasSnd(p) {
+    var e = p.kind === 'entrance' && entranceOf(p.ref);
+    return Boolean(e ? e.sound : soundApi(p));
+  }
+
+  // صوت واحد بس بكل لحظة، والقطعة اللي يطلع منها الصوت تنوّر لين يخلص.
+  var sounding = null;
+  function stopSound() { if (sounding) sounding.pause(); }
+  function playPiece(p) {
+    var c = soundApi(p), a = c && c.soundEl(wearer(p));
+    stopSound();
+    if (!a) return false;
+    a.onplaying = function () { sounding = a; markSound(p); };
+    a.onpause = a.onended = function () { if (sounding === a) { sounding = null; markSound(null); } };
+    sounding = a;
+    c.playSound(wearer(p), 1);
+    return true;
+  }
+  function markSound(p) {
+    if (!tryState) return;
+    tryState.playing = p;
+    [].forEach.call($('#fs-try-stage').children, function (el, i) {
+      var on = tryState.list[i] === p;
+      el.classList.toggle('is-sounding', on);
+      var tag = $('.fs-stag.has', el);
+      if (tag) tag.innerHTML = on ? '<i class="fs-eq" aria-hidden="true"><i></i><i></i><i></i></i>الصوت من هنا' : IC.sound + 'فيها صوت';
+    });
+  }
 
   // one: القطعة لحالها بالنافذة. مع باكج نختصر عشان تطلع كل القطع بشاشة وحدة.
   function pieceHtml(p, one) {
     var A = window.AymanGamesPlatform, u = wearer(p);
     if (p.kind === 'frame') {
       // العرض بالبكسل من حجم الصورة (size)، فنحسبه من عرض النافذة
-      var w = Math.min(460, Math.max(220, window.innerWidth - 110));
+      var iw = window.innerWidth, w = Math.min(460, Math.max(220, !one && iw >= 760 ? (Math.min(940, iw - 40) - 110) * 0.6 : iw - 110));
       return '<div class="fs-try-full">' + A.playerCard.renderHtml(u, { showFrame: true, fullFrame: true, size: Math.round(FULL_SIZE * w / 460) }) + '</div>' +
         (!one ? '' : '<div class="fs-try-lbl">بحجمه في اللوبي</div><div class="fs-try-lobby">' + A.playerCard.renderHtml(u, { showFrame: true }) + '</div>');
     }
@@ -282,13 +311,15 @@
 
   function renderTry() {
     var st = $('#fs-try-stage'), many = tryState.list.length > 1;
-    st.className = 'fs-try-stage' + (many ? ' is-many' : '');
+    st.className = 'fs-try-stage' + (many ? ' is-many' + pcsClass(tryState.list) : '');
+    st.style.setProperty('--n', Math.max(1, tryState.list.length - 1));
     st.innerHTML = tryState.list.map(function (p, i) {
-      return '<section class="fs-tp fs-tp-' + p.kind + '"><div class="fs-tp-h"><h3>' + esc(many ? p.name : KIND[p.kind]) + '</h3>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-tryre="' + i + '">' + (p.kind === 'entrance' ? IC.play + 'شغّل الدخولية' : soundApi(p) ? IC.sound + 'أعد بالصوت' : '↻ أعد الحركة') + '</button></div>' +
+      return '<section class="fs-tp fs-tp-' + p.kind + '"><div class="fs-tp-h"><div><h3>' + esc(many ? p.name : KIND[p.kind]) + '</h3>' + sndTag(p) + '</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-tryre="' + i + '">' + (p.kind === 'entrance' ? IC.play + 'شغّل الدخولية' : soundApi(p) ? IC.play + 'شغّل الصوت' : '↻ أعد الحركة') + '</button></div>' +
         '<div class="fs-tp-b">' + pieceHtml(p, !many) + '</div>' + (many ? '' : '<p class="fs-try-cap">' + CAP[p.kind] + '</p>') + '</section>';
     }).join('');
     fitNames(st);
+    if (tryState.playing) markSound(tryState.playing);
   }
   function fitNames(el) { var c = window.AymanGamesPlatform.playerCard; if (c.fitAllNames) c.fitAllNames(el); }
 
@@ -306,6 +337,7 @@
     var el = $('#fs-try');
     if (!el || el.hidden) return false;
     el.classList.remove('show');
+    stopSound();
     var last = tryState && tryState.last;
     tryState = null;
     setTimeout(function () { if (!tryState) { el.hidden = true; $('#fs-try-stage').innerHTML = ''; } }, 200);
@@ -379,18 +411,25 @@
 
   function playBtn(p) { return '<button type="button" class="fs-play" data-btry="' + skuOf(p) + '" aria-label="جرّب ' + esc(p.name) + '">' + IC.play + '<span>جرّب</span></button>'; }
 
-  // الباكج بعرض الصفحة: كل محتوياته ظاهرة، وزر واحد يجربها كلها مع بعض.
+  /** علامة الصوت على كل قطعة، عشان يبان الصوت من أي عنصر. */
+  function sndTag(c) {
+    if (!c.kind) return '';
+    return hasSnd(c) ? '<span class="fs-stag has">' + IC.sound + 'فيها صوت</span>' : '<span class="fs-stag">بدون صوت</span>';
+  }
+  function pcsClass(list) { return list.length > 1 && list.filter(function (c) { return c.kind === 'win'; }).length === 1 ? ' has-win' : ''; }
+
+  // الباكج بعرض الصفحة: الاسم والتجربة فوق، القطع كلها بالنص (بطاقة الفوز بالطول
+  // على جنب والباقي فوق بعض)، والسعر والشراء تحت.
   function bundleCard(x, i) {
     var p = x.p, list = piecesOf(skuOf(p)).pieces, fixed = x.type === 'bundle';
     return '<article class="fs-card fs-bundle" style="--hue:' + p.hue + ';--i:' + Math.min(i, 12) + '"' + (fixed ? ' data-type="bundle" data-key="' + p.key + '"' : '') + (direct(p) ? ' data-nosheet' : '') + '>' +
-      '<ul class="fs-pcs">' + list.map(function (c) {
-        return '<li class="fs-pc fs-pc-' + (c.kind || 'none') + '"><div class="fs-pc-m">' + thumb(c.image) + '</div><b>' + esc(c.name) + '</b>' + (c.kind ? '<span>' + KIND[c.kind] + '</span>' : '') + '</li>';
+      '<div class="fs-bn-h"><div><div class="fs-bn-t"><span class="fs-type fs-type-in">باكج · ' + list.length + ' قطع</span>' + (p.ribbon && p.ribbon !== 'باكج' ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
+        '<h3 class="fs-title">' + esc(p.name) + '</h3>' + (fixed ? descHtml(p) : '') + '</div>' +
+        (list.some(function (c) { return c.kind; }) ? '<button type="button" class="fs-try-btn fs-try-all" data-btry="' + skuOf(p) + '">' + IC.play + 'جرّب الباكج كامل</button>' : '') + '</div>' +
+      '<ul class="fs-pcs' + pcsClass(list) + '" style="--n:' + Math.max(1, list.length - 1) + '">' + list.map(function (c) {
+        return '<li class="fs-pc fs-pc-' + (c.kind || 'none') + '"><div class="fs-pc-m">' + thumb(c.image) + '</div><div class="fs-pc-f"><b>' + esc(c.name) + '</b>' + sndTag(c) + '</div></li>';
       }).join('') + '</ul>' +
-      '<div class="fs-bn"><div class="fs-bn-t"><span class="fs-type fs-type-in">باكج · ' + list.length + ' قطع</span>' + (p.ribbon && p.ribbon !== 'باكج' ? '<span class="fs-ribbon">' + esc(p.ribbon) + '</span>' : '') + '</div>' +
-        '<h3 class="fs-title">' + esc(p.name) + '</h3>' +
-        (fixed ? descHtml(p) : '') +
-        (list.some(function (c) { return c.kind; }) ? '<button type="button" class="fs-try-btn fs-try-all" data-btry="' + skuOf(p) + '">' + IC.play + 'جرّب الباكج كامل</button>' : '') +
-        footHtml(x.type, p) + '</div>' +
+      footHtml(x.type, p) +
     '</article>';
   }
 
@@ -454,7 +493,7 @@
     var p = x.p, s = p.s, k = s.try && s.try.kind, A = window.AymanGamesPlatform;
     var st = store.streamers.filter(function (y) { return y.id === s.streamerId; })[0];
     var moves = k === 'frame' && A && A.playerCard && A.playerCard.isAnimated(s.try.ref);
-    var chips = (st ? [st.name] : []).concat(moves ? ['متحرك'] : []);
+    var chips = (st ? [st.name] : []).concat(moves ? ['متحرك'] : [], k && hasSnd(s.try) ? ['فيها صوت'] : []);
     return '<article class="fs-card" style="--hue:' + p.hue + ';--i:' + Math.min(i, 12) + '" data-nosheet>' +
       '<div class="fs-media fs-media-db' + (k ? ' has-try' : '') + '">' + thumb(moves ? s.try.ref : s.imageUrl) +
         '<span class="fs-type">' + (KIND[k || s.cardType] || 'إطار') + '</span>' +

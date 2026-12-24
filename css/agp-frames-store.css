@@ -255,22 +255,43 @@
 .fs-media-db.has-try{aspect-ratio:8/5;padding:40px 14px 58px}
 .fs-media-db.has-try img{min-height:0}
 
-/* الباكج بعرض الصفحة: كل محتوياته ظاهرة */
-.fs-bundle{grid-column:1/-1;flex-direction:row;align-items:stretch;gap:22px;min-height:0;padding:16px}
-.fs-pcs{flex:1.7;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.fs-pc{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:18px;background:rgba(5,4,10,.55);border:1px solid rgba(255,255,255,.08)}
-.fs-pc-m{flex:1;display:grid;place-items:center;height:150px;margin-bottom:6px}
-.fs-pc-m img{width:100%;height:150px;object-fit:contain}
-.fs-pc b{font-size:.95rem}
-.fs-pc span{color:oklch(.82 .03 300);font-size:.82rem}
-.fs-bn{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
-.fs-bn-t{display:flex;flex-wrap:wrap;gap:8px}
-.fs-bn .fs-ribbon{position:static}
-.fs-bn .fs-title{font-size:1.4rem}
-.fs-bn .fs-foot{margin-top:auto}
-.fs-try-all{align-self:flex-start;min-height:46px;padding:0 20px}
-@media (max-width:899px){.fs-bundle{flex-direction:column}}
-@media (max-width:599px){.fs-pcs{grid-template-columns:repeat(2,minmax(0,1fr))}.fs-pc-frame{grid-column:1/-1}.fs-pc-m,.fs-pc-m img{height:110px}}
+/* الباكج بعرض الصفحة: الاسم فوق، القطع بالنص، والشراء تحت */
+.fs-bundle{grid-column:1/-1;gap:16px;min-height:0;padding:20px}
+.fs-bn-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.fs-bn-t{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.fs-bn-h .fs-ribbon{position:static}
+.fs-bn-h .fs-title{font-size:1.5rem}
+.fs-try-all{min-height:48px;padding:0 22px}
+.fs-pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.fs-pc{min-width:0;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:18px;background:radial-gradient(70% 70% at 50% 42%,hsl(var(--hue) 70% 50%/.16),transparent),rgba(5,4,10,.6);border:1px solid rgba(255,255,255,.08)}
+.fs-pc-m{position:relative;flex:1;min-height:140px}
+.fs-pc-m img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fs-pc-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.fs-pc-f b{font-size:.98rem}
+@media (min-width:600px){
+  .fs-pcs.has-win{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+  .has-win>.fs-pc:not(.fs-pc-win){grid-column:1}
+  .has-win>.fs-pc-win{grid-column:2;grid-row:1/span var(--n)}
+  .fs-bundle .fs-foot-d{flex-direction:row;align-items:center}
+  .fs-bundle .fs-foot-d .fs-row{gap:16px}
+  .fs-bundle .fs-foot-d .fs-acts{width:min(420px,60%)}
+}
+@media (max-width:599px){.fs-bundle{padding:14px}.fs-try-all{width:100%;justify-content:center}.fs-pcs{grid-template-columns:repeat(2,minmax(0,1fr))}.fs-pc-frame,.fs-pc-entrance{grid-column:1/-1}.fs-pc{padding:10px}.fs-pc-m{min-height:120px}}
+
+/* علامة الصوت: من أي قطعة يطلع */
+.fs-stag{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:99px;font-size:.8rem;color:oklch(.78 .02 300);border:1px solid rgba(255,255,255,.12)}
+.fs-stag svg{width:15px;height:15px}
+.fs-stag.has{color:#ffe08a;background:rgba(255,200,60,.12);border-color:rgba(255,200,60,.4);font-weight:700}
+.fs-try-snd{display:flex;align-items:center;gap:7px;margin:4px 0 12px;color:#ffe08a;font-size:.95rem}
+.fs-try-snd:empty{display:none}
+.fs-try-snd svg{width:18px;height:18px;flex:none}
+.is-sounding .fs-stag.has{color:#1b1200;background:#ffd257;border-color:#ffd257}
+.fs-eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.fs-eq i{width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:bottom;animation:fs-eq .7s ease-in-out infinite alternate}
+.fs-eq i:nth-child(2){animation-delay:-.35s}
+.fs-eq i:nth-child(3){animation-delay:-.55s}
+@keyframes fs-eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.fs-eq i{animation:none}}
 
 /* نافذة التجربة: كل القطع ببطاقة وحدة */
 .fs-try-stage{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;min-height:0;padding:var(--s4)}
@@ -283,11 +304,20 @@
 .fs-tp .fs-try-cap{margin:0}
 .fs-try-full{width:auto;display:flex;justify-content:center}
 .fs-try-ent{width:100%;border-radius:14px}
-.is-many{gap:14px;align-items:stretch}
+.fs-tp-h>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.is-many{gap:12px;align-items:stretch;padding:0;background:none;border:0;overflow:visible}
+.is-many .fs-tp{padding:12px 14px;border-radius:18px;background:#07050d;border:1px solid rgba(255,255,255,.09);transition:border-color .2s,box-shadow .2s}
+.is-many .fs-tp.is-sounding{border-color:#ffd257;box-shadow:0 0 0 1px #ffd257,0 0 34px -8px rgba(255,210,87,.6)}
 .is-many .fs-tp-b{padding:4px 0}
-.is-many .fs-try-win{width:min(125px,50%);margin:0}
-.is-many .fs-tp+.fs-tp{padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
-@media (min-width:760px){.fs-try-box:has(.is-many){width:min(940px,100%)}.is-many{grid-template-columns:repeat(2,minmax(0,1fr))}.is-many .fs-tp-frame{grid-column:1/-1}}
+.is-many .fs-try-card{width:min(350px,100%)}
+.is-many .fs-try-win{width:min(185px,72%);margin:0}
+@media (min-width:760px){
+  .fs-try-box:has(.is-many){width:min(940px,100%)}
+  .is-many{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .is-many.has-win{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  .has-win>.fs-tp:not(.fs-tp-win){grid-column:1}
+  .has-win>.fs-tp-win{grid-column:2;grid-row:1/span var(--n)}
+}
 .fs-try-full .agp-pcard-tpl-name{font-size:24px}
 /* آخر قسم لحاله بالصف: ياخذ الصف كامل */
 @media (min-width:900px){.fs-sec:last-child:nth-child(3n+1){grid-column:1/-1;min-height:0}}
