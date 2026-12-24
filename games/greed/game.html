@@ -26,7 +26,7 @@
 <style>
 :root{--panel:rgba(20,16,36,.84);--line:rgba(255,255,255,.08);--cyan:#a78bfa;--gold:#c4b5fd;--acc:linear-gradient(90deg,#6d45e8,#9466f5);--text:#f4f2f8;--muted:#a8a3b5;--red:#f87171}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#151027;color:var(--text);font-family:'IBM Plex Sans Arabic',sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#1f1838;color:var(--text);font-family:'IBM Plex Sans Arabic',sans-serif}
 button{font-family:inherit;cursor:pointer}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 .top{position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)}
@@ -316,9 +316,9 @@ const round=()=>S.turns?Math.floor((S.turns-1)/Math.max(1,S.players.length))+1:0
 const T=await import('https://unpkg.com/three@0.160.0/build/three.module.js');
 const canvas=$('stage'), R=new T.WebGLRenderer({canvas,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.5)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.45;
-const scene=new T.Scene(); scene.background=new T.Color('#151027'); scene.fog=new T.Fog('#151027',30,72);
+const scene=new T.Scene(); scene.background=new T.Color('#1f1838'); scene.fog=new T.Fog('#1f1838',32,78);
 const cam=new T.PerspectiveCamera(46,1,.1,200); cam.position.set(0,4.6,15.5); const camLook=new T.Vector3(0,3.6,-6);
-scene.add(new T.HemisphereLight('#efeaff','#2b2152',1.5));
+scene.add(new T.HemisphereLight('#efeaff','#3a2d6b',1.65));
 const key=new T.DirectionalLight('#f3efff',1.3); key.position.set(-6,14,10); key.castShadow=true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-16,right:16,top:14,bottom:-6}); scene.add(key);
 const M=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.6,...o});
 const glow=c=>new T.MeshBasicMaterial({color:c});
@@ -326,18 +326,20 @@ const mesh=(g,m,x,y,z,p=scene)=>{ const o=new T.Mesh(g,m); o.position.set(x,y,z)
 const tex=(w,h,draw)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return t; };
 
 // الأرضية + خطوط دائرية
-const floor=mesh(new T.PlaneGeometry(80,40),M('#1e1738',{roughness:.5,metalness:.3}),0,0,0); floor.rotation.x=-Math.PI/2; floor.castShadow=false;
-for(let r=6;r<=26;r+=4){ const ring=new T.Mesh(new T.RingGeometry(r,r+.06,96),new T.MeshBasicMaterial({color:'#8b7cf6',transparent:true,opacity:.22})); ring.rotation.x=-Math.PI/2; ring.position.set(0,.01,6); scene.add(ring); }
+const floor=mesh(new T.PlaneGeometry(80,40),M('#2a2150',{roughness:.55,metalness:.25}),0,0,0); floor.rotation.x=-Math.PI/2; floor.castShadow=false;
+for(let r=6;r<=26;r+=4){ const ring=new T.Mesh(new T.RingGeometry(r,r+.06,96),new T.MeshBasicMaterial({color:'#8b7cf6',transparent:true,opacity:.34})); ring.rotation.x=-Math.PI/2; ring.position.set(0,.01,6); scene.add(ring); }
 mesh(new T.BoxGeometry(80,.06,.12),glow('#a78bfa'),0,.03,-3.2).castShadow=false;
 mesh(new T.BoxGeometry(80,.06,.12),glow('#5b47c9'),0,.03,-2.7).castShadow=false;
 // الجدار الخلفي + الشاشة
-mesh(new T.BoxGeometry(60,16,.4),M('#1f1840'),0,8,-8.4);
+mesh(new T.BoxGeometry(60,16,.4),M('#2b2256'),0,8,-8.4);
+// توهّج بنفسجي ناعم على الجدار خلف الشاشة (يعطي عمق بدل الجدار الساده)
+{ const wg=mesh(new T.PlaneGeometry(40,16),new T.MeshBasicMaterial({map:tex(512,256,(c,w,h)=>{ const g=c.createRadialGradient(w/2,h*.45,10,w/2,h*.45,w*.5); g.addColorStop(0,'rgba(150,110,255,.55)'); g.addColorStop(.5,'rgba(110,80,220,.18)'); g.addColorStop(1,'rgba(110,80,220,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); }),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,6,-8.19); wg.castShadow=wg.receiveShadow=false; }
 const SCR={w:15,h:6.4,y:5,z:-8.05};
 mesh(new T.BoxGeometry(SCR.w+.5,SCR.h+.5,.12),glow('#a78bfa'),0,SCR.y,-8.18);
 // شاشة المسرح الخلفية: لوحة ترتيب اللاعبين (بطاقات) تُرسم على الشاشة نفسها وقت اللعب، فالماكينات تبقى قدّامها
 const scrC=document.createElement('canvas'); scrC.width=2048; scrC.height=Math.round(2048*SCR.h/SCR.w); const scrT=new T.CanvasTexture(scrC); scrT.colorSpace=T.SRGBColorSpace; scrT.anisotropy=4;
 mesh(new T.PlaneGeometry(SCR.w,SCR.h),new T.MeshBasicMaterial({map:scrT}),0,SCR.y,SCR.z);
-for(const s of [-1,1]){ mesh(new T.BoxGeometry(.9,14,.9),M('#272050'),s*10.4,7,-7.6); mesh(new T.BoxGeometry(.16,10,.16),glow(s<0?'#a78bfa':'#c084fc'),s*10.4+(s*-.5),5,-7.1); }
+for(const s of [-1,1]){ mesh(new T.BoxGeometry(.9,14,.9),M('#33296a'),s*10.4,7,-7.6); mesh(new T.BoxGeometry(.16,10,.16),glow(s<0?'#a78bfa':'#c084fc'),s*10.4+(s*-.5),5,-7.1); }
 // إضاءات السقف
 for(let i=-3;i<=3;i++) mesh(new T.SphereGeometry(.32,14,10),new T.MeshStandardMaterial({color:'#e2e8f0',emissive:'#94a3b8',emissiveIntensity:.6}),i*3.4,10.6,-6.8);
 
@@ -432,7 +434,7 @@ let scrKey='';
 function drawScreen(force){ const ph=S.phase, show=ph==='play'||ph==='over', cols=show?freeCols():[], W=scrC.width, H=scrC.height;
   const list=show?ranked():[], key=show?cols.map(c=>c.map(v=>v.toFixed(1)).join(',')).join('|')+'#'+list.map(p=>p.name+':'+p.total).join(';'):'off';
   if(!force&&key===scrKey) return; scrKey=key;
-  const c=scrC.getContext('2d'); const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#251c4a'); g.addColorStop(1,'#171130'); c.fillStyle=g; c.fillRect(0,0,W,H);
+  const c=scrC.getContext('2d'); const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2d2260'); g.addColorStop(1,'#1d1640'); c.fillStyle=g; c.fillRect(0,0,W,H);
   if(show&&cols.length){ const top=110, bot=Math.round(H*.8), ch=86, gap=14, rows=Math.max(1,Math.floor((bot-top+gap)/(ch+gap))), cap=rows*cols.length, more=list.length>cap, shown=list.slice(0,more?cap-1:cap);
     const toX=x=>(x+SCR.w/2)/SCR.w*W; c.direction='rtl'; c.textBaseline='middle';
     cols.forEach(([a,b],ci)=>{ const x0=toX(a)+28, x1=toX(b)-28, w=x1-x0;
