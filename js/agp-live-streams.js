@@ -169,6 +169,12 @@
       '@keyframes agpLiveShine{0%,60%{left:-70%}100%{left:140%}}' +
       '@keyframes agpLiveSpin{to{transform:rotate(360deg)}}' +
       '@keyframes agpLiveDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.35)}}' +
+      // زر السطوع بالهيدر: نفس البطاقات بدرجة منوّرة (بطاقات الألعاب بـcss/agp-site.css).
+      ':root[data-tone="bright"] .agp-live-card{--edge:#7655c9;border-color:rgba(205,178,255,.42);background:radial-gradient(95% 120% at 100% 0%,rgba(178,130,255,.3),transparent 62%),linear-gradient(160deg,#4b3a86,#392b69 55%,#2f2459)}' +
+      ':root[data-tone="bright"] .agp-live-card.fx{--edge:#7655c9;--fx-bg:linear-gradient(160deg,#4b3a86,#392b69 55%,#2f2459);--fx-aura:radial-gradient(95% 120% at 100% 0%,rgba(178,130,255,.32),transparent 62%);--fx-gap:#392b69;--fx-acc:#d9cef2;--fx-chip-tx:#d9cef2;border-color:transparent;background:var(--fx-bg) padding-box,var(--fx-border) border-box}' +
+      ':root[data-tone="bright"] .agp-live-card .agp-live-acc,:root[data-tone="bright"] .agp-live-vs-mid small{color:#d9cef2}' +
+      ':root[data-tone="bright"] .agp-live-card .agp-live-game{color:#fff}:root[data-tone="bright"] .agp-live-card .agp-live-game svg,:root[data-tone="bright"] .agp-live-vs-score i{color:#c9b0ff}' +
+      ':root[data-tone="bright"] .agp-live-card .agp-live-id:not(.agp-live-id-p){color:#e4dbf8}' +
       '@media (prefers-reduced-motion:reduce){.agp-live-head-dot{animation:none}.agp-live-card.fx::after{display:none}.agp-live-card.fx .agp-live-avatar::before{animation:none}.agp-live-card.fx-champion{animation:none!important}.agp-live-sparkles i{animation:none;opacity:.5}.agp-live-crown{animation:none}}';
     document.head.appendChild(st);
   }
