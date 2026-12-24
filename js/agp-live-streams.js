@@ -48,71 +48,68 @@
       '.agp-live-streams.all .agp-live-track [data-live-dup]{display:none}' +
       '.agp-live-streams.all [data-live-nav]{display:none}' +
       '@media (max-width:640px){.agp-live-track .agp-live-card{flex-basis:300px;margin-right:10px}.agp-live-btn .agp-live-btn-t{display:none}.agp-live-btn{padding:0;width:34px}.agp-live-streams.all .agp-live-track{grid-template-columns:minmax(0,1fr)}}' +
-      // البطاقة: صف علوي (صورة + اسم + يوزر ومشاهدين)، صف شارات، وشريط سفلي (اللعبة + الزر) ثابت تحت بكل البطاقات.
-      '.agp-live-card{position:relative;display:flex;flex-direction:column;gap:12px;min-height:178px;padding:16px 16px 12px;border-radius:20px;border:1px solid rgba(190,168,240,.13);background:linear-gradient(180deg,#171326,#0e0c17);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -32px rgba(0,0,0,1);color:inherit;text-decoration:none;transition:transform .25s,border-color .25s,box-shadow .25s}' +
+      // البطاقة مضغوطة وبنفس الارتفاع لكل الأنواع: صف علوي (صورة، ثم اسم/يوزر/لعبة، ثم المشاهدين والزر) وصف شارات تحته.
+      '.agp-live-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:9px;min-height:128px;box-sizing:border-box;padding:13px 14px 11px;border-radius:18px;border:1px solid rgba(190,168,240,.1);background:radial-gradient(120% 100% at 100% 0%,rgba(150,115,225,.09),transparent 60%),#110f1b;color:inherit;text-decoration:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}' +
       '.agp-live-card:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}' +
-      '.agp-live-row{display:flex;align-items:center;gap:14px;min-width:0}' +
-      '.agp-live-sub{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}' +
-      '.agp-live-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;margin-top:auto;padding-top:11px;border-top:1px solid rgba(255,255,255,.07)}' +
-      '.agp-live-card:hover{transform:translateY(-3px);border-color:rgba(178,140,245,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 22px 46px -30px rgba(122,63,212,.55)}' +
-      '.agp-live-avatar{position:relative;flex:none;width:56px;height:56px}' +
-      '.agp-live-avatar-img,.agp-live-avatar-ph{display:block;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #f43f5e;box-shadow:0 0 0 3px rgba(244,63,94,.14);box-sizing:border-box;background:#1e1a2e}' +
+      '.agp-live-row{display:flex;align-items:stretch;gap:12px;min-width:0}' +
+      '.agp-live-end{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:6px}' +
+      '.agp-live-card:hover{transform:translateY(-2px);border-color:rgba(190,168,240,.24);box-shadow:0 16px 34px -24px rgba(122,63,212,.6)}' +
+      '.agp-live-avatar{position:relative;flex:none;align-self:center;width:52px;height:52px}' +
+      '.agp-live-avatar-img,.agp-live-avatar-ph{display:block;width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(244,63,94,.75);box-sizing:border-box;background:#1e1a2e}' +
       '.agp-live-avatar-ph{display:flex;align-items:center;justify-content:center;font-weight:700;color:#d9cff2;background:linear-gradient(135deg,#2e2547,#1a1628)}' +
-      '.agp-live-tag{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:6px;background:#e11d48;border:2px solid #15131f;color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.8px;line-height:1.5}' +
-      '.agp-live-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}' +
-      '.agp-live-name{min-width:0;font-size:16.5px;line-height:1.4;font-weight:700;color:#f4f2fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.agp-live-watch{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:999px;background:linear-gradient(180deg,#f43f5e,#d91b46);color:#fff;font-size:13px;font-weight:700;box-shadow:0 6px 16px -8px rgba(225,29,72,.9),inset 0 1px 0 rgba(255,255,255,.25);transition:filter .2s,transform .2s}' +
+      '.agp-live-tag{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);padding:0 6px;border-radius:999px;background:#d92650;border:2px solid #110f1b;color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.5px;line-height:1.6;white-space:nowrap}' +
+      '.agp-live-info{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px}' +
+      '.agp-live-name{min-width:0;font-size:15.5px;line-height:1.4;font-weight:700;color:#f4f2fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.agp-live-watch{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 12px;border-radius:999px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.28);color:#ffb3c1;font-size:12.5px;font-weight:700;transition:background-color .3s,border-color .3s}' +
       '.agp-live-watch svg{width:11px;height:11px}' +
-      '.agp-live-card:hover .agp-live-watch{filter:brightness(1.1);transform:translateX(-2px)}' +
-      '.agp-live-acc{min-width:0;font-size:13px;color:#a596cf;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.agp-live-game{display:flex;align-items:center;gap:7px;min-width:0;font-size:13.5px;font-weight:600;color:#d5cee6}' +
+      '.agp-live-card:hover .agp-live-watch{background:rgba(244,63,94,.22);border-color:rgba(244,63,94,.45)}' +
+      '.agp-live-acc{min-width:0;font-size:12.5px;line-height:1.4;color:#978cb0;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.agp-live-game{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;line-height:1.4;font-weight:500;color:#c9c1dc}' +
       '.agp-live-game span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.agp-live-game svg{flex:none;width:17px;height:17px}' +
+      '.agp-live-game svg{flex:none;width:14px;height:14px}' +
       '.agp-live-game svg{color:#9a7fe0}' +
-      '.agp-live-viewers{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#ece8f6;font-variant-numeric:tabular-nums}' +
-      '.agp-live-viewers svg{width:15px;height:15px;color:#f43f5e}' +
-      '.agp-live-id{display:inline-flex;align-items:center;gap:6px;height:24px;font-size:12.5px;color:#8f88a3;direction:ltr;font-variant-numeric:tabular-nums}' +
+      '.agp-live-viewers{flex:none;display:inline-flex;align-items:center;gap:5px;height:22px;font-size:12.5px;font-weight:600;color:#ddd7ea;font-variant-numeric:tabular-nums}' +
+      '.agp-live-viewers svg{width:14px;height:14px;color:#e0708a}' +
+      '.agp-live-id{display:inline-flex;align-items:center;gap:6px;height:22px;font-size:12px;color:#8a839c;direction:ltr;font-variant-numeric:tabular-nums}' +
       // بطاقات الستريمرز المتاحين: ينتظر خصم («دخول مباشر») وفاضي بمكتبة الألعاب («تحدّاه»).
-      '.agp-live-card.wait .agp-live-avatar-img,.agp-live-card.wait .agp-live-avatar-ph{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.16)}' +
+      '.agp-live-card.wait .agp-live-avatar-img,.agp-live-card.wait .agp-live-avatar-ph{border-color:rgba(251,191,36,.7)}' +
       '.agp-live-card.wait .agp-live-tag{background:#d97706}' +
-      '.agp-live-card.wait .agp-live-watch{background:linear-gradient(180deg,#10b981,#059669);box-shadow:0 6px 16px -8px rgba(5,150,105,.9),inset 0 1px 0 rgba(255,255,255,.25)}' +
-      '.agp-live-card.idle .agp-live-avatar-img,.agp-live-card.idle .agp-live-avatar-ph{border-color:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.14)}' +
+      '.agp-live-card.wait .agp-live-watch,.agp-live-card.wait:hover .agp-live-watch{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.36);color:#8ff0cb}' +
+      '.agp-live-card.idle .agp-live-avatar-img,.agp-live-card.idle .agp-live-avatar-ph{border-color:rgba(52,211,153,.6)}' +
       '.agp-live-card.idle .agp-live-tag{background:#059669}' +
-      '.agp-live-card.idle .agp-live-watch{background:linear-gradient(180deg,#8a4fe8,#7a3fd4);box-shadow:0 6px 16px -8px rgba(122,63,212,.9),inset 0 1px 0 rgba(255,255,255,.25)}' +
+      '.agp-live-card.idle .agp-live-watch,.agp-live-card.idle:hover .agp-live-watch{background:rgba(150,105,240,.15);border-color:rgba(150,105,240,.36);color:#d3bfff}' +
       // بطاقات مميزة يمنحها الأدمن (card.style من السيرفر — backend/live-cards/live-card-styles-service.js).
       // شكل مستقل كلياً عن البطاقة العادية: خلفية بهالة ناعمة، إطار متدرّج رفيع، حلقة صورة تدور ببطء،
       // اسم بتدرّج، شارة، وكل عنصر (اليوزر، اللعبة، المشاهدين، ID، زر المشاهدة، وسم LIVE) بألوان التصميم.
       // الألوان كلها متغيرات (--fx-*) يحددها كل تصميم تحت.
       '.agp-live-namewrap{min-width:0;display:flex;align-items:center;gap:6px}' +
       '.agp-live-verified{flex:none;width:16px;height:16px;color:#9ccbf0;filter:drop-shadow(0 0 5px rgba(156,203,240,.35))}' +
-      '.agp-live-badge{flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 9px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;color:var(--fx-badge-tx);background:var(--fx-badge);border:1px solid var(--fx-badge-bd);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
-      '.agp-live-badge svg{width:13px;height:13px}' +
+      '.agp-live-badge{flex:none;display:inline-flex;align-items:center;gap:5px;height:22px;box-sizing:border-box;padding:0 9px 0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--fx-badge-tx);background:var(--fx-badge);border:1px solid var(--fx-badge-bd);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+      '.agp-live-badge svg{width:12px;height:12px}' +
       // شارة الآيدي المميز نفسها اللي بالبروفايل (js/agp-premium-id.js) بصف الشارات.
-      '.agp-live-badges .agp-pid.agp-live-pid{font-size:13.5px;padding:2px 10px 1px;margin-bottom:3px;gap:6px}' +
+      '.agp-live-badges .agp-pid.agp-live-pid{font-size:12px;line-height:19px;padding:0 8px;margin-bottom:2px;gap:5px;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 var(--pid-edge)}' +
       '.agp-live-badges .agp-pid-tag{font-size:.78em;font-weight:700}' +
       // سطري «يقدّم البث» و«البث برعاية» (يكتبهم الأدمن) — تحت الشارات بسطر واحد، عشان ما تطوّل البطاقة وتطوّل معها كل الشريط.
-      '.agp-live-credits{display:flex;gap:14px;min-width:0;margin-top:-3px}' +
-      '.agp-live-credit{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;color:var(--fx-chip-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.agp-live-credits{display:flex;gap:10px;min-width:0}' +
+      '.agp-live-credit{display:flex;align-items:center;gap:4px;min-width:0;font-size:12px;line-height:1.4;color:var(--fx-chip-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.agp-live-credit:first-child:not(:only-child){flex:none;max-width:50%}' +
       '.agp-live-credit svg{flex:none;width:13px;height:13px;color:var(--fx-a)}' +
       '.agp-live-credit b{font-weight:700;color:var(--fx-num);overflow:hidden;text-overflow:ellipsis}' +
-      '.agp-live-card.fx{overflow:hidden;isolation:isolate;border:1.5px solid transparent;background:var(--fx-bg) padding-box,var(--fx-border) border-box;box-shadow:0 18px 44px -26px var(--fx-glow);transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}' +
-      '.agp-live-card.fx:hover{transform:translateY(-4px);border-color:transparent;box-shadow:0 26px 56px -24px var(--fx-glow-h)}' +
+      '.agp-live-card.fx{overflow:hidden;isolation:isolate;border:1px solid transparent;background:var(--fx-bg) padding-box,var(--fx-border) border-box;box-shadow:0 14px 32px -26px var(--fx-glow)}' +
+      '.agp-live-card.fx:hover{transform:translateY(-2px);border-color:transparent;box-shadow:0 18px 40px -26px var(--fx-glow-h)}' +
       '.agp-live-card.fx::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fx-aura);pointer-events:none}' +
-      '.agp-live-card.fx::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-70%;z-index:-1;background:linear-gradient(100deg,transparent,var(--fx-shine),transparent);transform:skewX(-20deg);animation:agpLiveShine 7s ease-in-out infinite;pointer-events:none}' +
-      '.agp-live-card.fx .agp-live-foot{border-top-color:var(--fx-chip-bd)}' +
-      '.agp-live-card.fx .agp-live-avatar{width:60px;height:60px}' +
-      '.agp-live-card.fx .agp-live-avatar::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:var(--fx-ring);animation:agpLiveSpin 9s linear infinite}' +
-      '.agp-live-card.fx .agp-live-avatar-img,.agp-live-card.fx .agp-live-avatar-ph{position:relative;width:60px;height:60px;border:3px solid var(--fx-gap);box-shadow:none}' +
+      '.agp-live-card.fx::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-70%;z-index:-1;background:linear-gradient(100deg,transparent,var(--fx-shine),transparent);transform:skewX(-20deg);animation:agpLiveShine 11s ease-in-out infinite;pointer-events:none}' +
+      '.agp-live-card.fx .agp-live-avatar::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;background:var(--fx-ring);animation:agpLiveSpin 14s linear infinite}' +
+      '.agp-live-card.fx .agp-live-avatar-img,.agp-live-card.fx .agp-live-avatar-ph{position:relative;border:2px solid var(--fx-gap)}' +
       '.agp-live-card.fx .agp-live-avatar-ph{background:var(--fx-ph);color:var(--fx-ph-tx)}' +
-      '.agp-live-card.fx .agp-live-tag{z-index:1;background:var(--fx-tag);color:var(--fx-tag-tx);border-color:var(--fx-gap);letter-spacing:1px}' +
-      '.agp-live-card.fx .agp-live-name{font-weight:800;background:var(--fx-name);-webkit-background-clip:text;background-clip:text;color:transparent}' +
+      '.agp-live-card.fx .agp-live-tag{z-index:1;background:var(--fx-tag);color:var(--fx-tag-tx);border-color:var(--fx-gap)}' +
+      '.agp-live-card.fx .agp-live-name{background:var(--fx-name);-webkit-background-clip:text;background-clip:text;color:transparent}' +
       '.agp-live-card.fx .agp-live-acc{color:var(--fx-acc)}' +
       '.agp-live-card.fx .agp-live-game{color:var(--fx-game)}' +
       '.agp-live-card.fx .agp-live-game svg,.agp-live-card.fx .agp-live-viewers svg{color:var(--fx-a)}' +
       '.agp-live-card.fx .agp-live-viewers{color:var(--fx-num)}' +
       '.agp-live-card.fx .agp-live-id{color:var(--fx-chip-tx)}' +
-      '.agp-live-card.fx .agp-live-watch{background:var(--fx-btn);color:var(--fx-btn-tx);box-shadow:0 8px 18px -12px var(--fx-glow-h),inset 0 1px 0 rgba(255,255,255,.3)}' +
+      '.agp-live-card.fx .agp-live-watch,.agp-live-card.fx:hover .agp-live-watch{background:var(--fx-badge);border-color:var(--fx-badge-bd);color:var(--fx-badge-tx)}' +
       // المؤسس — ذهبي شمباني ناعم على أسود
       '.agp-live-card.fx-founder{--fx-a:#d9bf86;--fx-bg:linear-gradient(160deg,#1a160f 0%,#110e0a 55%,#0c0a08 100%);--fx-border:linear-gradient(140deg,rgba(240,220,170,.55),rgba(190,160,100,.08) 42%,rgba(190,160,100,.06) 62%,rgba(235,212,160,.42));--fx-aura:radial-gradient(120% 90% at 100% 0%,rgba(217,191,134,.11),transparent 55%),radial-gradient(80% 70% at 0% 100%,rgba(170,140,90,.08),transparent 60%),repeating-linear-gradient(135deg,rgba(240,220,170,.018) 0 1px,transparent 1px 9px);--fx-shine:rgba(250,235,200,.06);--fx-glow:rgba(217,191,134,.26);--fx-glow-h:rgba(217,191,134,.4);--fx-ring:conic-gradient(from 0deg,#f6ead0,#d9bf86,#b8975e,#d9bf86,#f6ead0);--fx-gap:#110e0a;--fx-ph:linear-gradient(135deg,#34291a,#18130d);--fx-ph-tx:#ecd9ad;--fx-tag:linear-gradient(180deg,#eedcb0,#cdae72);--fx-tag-tx:#2b2214;--fx-name:linear-gradient(90deg,#fbf3e0,#ead3a2 60%,#cfb07a);--fx-badge:linear-gradient(135deg,rgba(225,200,145,.16),rgba(225,200,145,.05));--fx-badge-tx:#ecd9ad;--fx-badge-bd:rgba(225,200,145,.3);--fx-acc:#bfa983;--fx-game:#d5c8ae;--fx-chip:rgba(217,191,134,.05);--fx-chip-bd:rgba(217,191,134,.16);--fx-chip-tx:#b3a07e;--fx-num:#f3e4bf;--fx-id:#dcc390;--fx-btn:linear-gradient(180deg,#efdfb6,#d1b47c);--fx-btn-tx:#2b2214}' +
       // حساب المنصة (رسمي) — لافندر/وردي/سماوي ناعم
@@ -132,11 +129,11 @@
       // بطل التوب — أسطوري — 5 ألقاب وأكثر
       '.agp-live-card.fx-champion.ct-5{--fx-a:#dcbcfb;--fx-bg:linear-gradient(160deg,#17111f 0%,#100c17 60%,#0c0a11 100%);--fx-border:linear-gradient(120deg,rgba(255,200,225,.6),rgba(220,190,255,.55) 20%,rgba(185,215,255,.55) 40%,rgba(195,250,225,.5) 60%,rgba(255,240,185,.55) 80%,rgba(255,200,225,.6));--fx-aura:radial-gradient(110% 85% at 100% 0%,rgba(220,188,251,.13),transparent 58%),radial-gradient(70% 60% at 0% 100%,rgba(185,215,255,.08),transparent 60%);--fx-shine:rgba(255,250,240,.06);--fx-glow:rgba(220,188,251,.26);--fx-glow-h:rgba(220,188,251,.4);--fx-ring:conic-gradient(from 0deg,#ffd6e8,#dcbcfb,#b8d8ff,#c8f7e2,#fff1b8,#ffd6e8);--fx-gap:#100c17;--fx-ph:linear-gradient(135deg,#33264a,#18121f);--fx-ph-tx:#ecdfff;--fx-tag:linear-gradient(90deg,#f6c9dd,#d9c6fb,#c0e0fb);--fx-tag-tx:#1d1430;--fx-name:linear-gradient(90deg,#fff2f8,#e8daff 35%,#d6ecff 70%,#fff4d6);--fx-badge:linear-gradient(135deg,rgba(220,188,251,.2),rgba(220,188,251,.06));--fx-badge-tx:#ecdfff;--fx-badge-bd:rgba(220,188,251,.34);--fx-acc:#b7a9cf;--fx-game:#d2c9e2;--fx-chip:rgba(220,188,251,.06);--fx-chip-bd:rgba(220,188,251,.17);--fx-chip-tx:#a99dc0;--fx-num:#fbf6ff;--fx-id:#e2cdfd;--fx-btn:linear-gradient(90deg,#f6c9dd,#d9c6fb,#c0e0fb);--fx-btn-tx:#1d1430}' +
       // صاحب آيدي مميز — معدن رمادي بنفس ألوان شارة الآيدي؛ الفردي والثنائي (الأندر) توهّجهم أقوى.
-      '.agp-live-card.fx-pid{--fx-a:#c3c9d6;--fx-bg:linear-gradient(160deg,#20232c 0%,#14161d 55%,#0e1015 100%);--fx-border:linear-gradient(140deg,rgba(236,240,248,.6),rgba(140,148,166,.14) 42%,rgba(140,148,166,.1) 62%,rgba(220,226,238,.46));--fx-aura:linear-gradient(115deg,transparent 52%,rgba(226,232,244,.07) 52% 66%,transparent 66% 71%,rgba(226,232,244,.045) 71% 76%,transparent 76%);--fx-shine:rgba(240,244,255,.09);--fx-glow:rgba(190,200,220,.2);--fx-glow-h:rgba(205,214,232,.4);--fx-ring:conic-gradient(from 0deg,#f4f6fa,#adb2bc,#6c7280,#adb2bc,#f4f6fa);--fx-gap:#14161d;--fx-ph:linear-gradient(135deg,#363b48,#1a1d25);--fx-ph-tx:#e8ebf2;--fx-tag:linear-gradient(180deg,#e6e9ef,#adb2bc);--fx-tag-tx:#191c23;--fx-name:linear-gradient(90deg,#ffffff,#dde1ea 60%,#b4bac7);--fx-acc:#a7aebd;--fx-game:#d3d8e2;--fx-chip-bd:rgba(200,208,224,.17);--fx-chip-tx:#a0a7b6;--fx-num:#f3f5f9;--fx-btn:linear-gradient(180deg,#e6e9ef,#adb2bc);--fx-btn-tx:#191c23}' +
-      '.agp-live-card.fx-pid.pt-1,.agp-live-card.fx-pid.pt-2{--fx-glow:rgba(215,224,244,.42);--fx-shine:rgba(240,244,255,.16);--fx-border:linear-gradient(140deg,#f4f6fb,rgba(150,158,176,.3) 40%,rgba(150,158,176,.24) 62%,#dfe4ee)}' +
+      '.agp-live-card.fx-pid{--fx-a:#c3c9d6;--fx-bg:linear-gradient(160deg,#20232c 0%,#14161d 55%,#0e1015 100%);--fx-border:linear-gradient(140deg,rgba(236,240,248,.6),rgba(140,148,166,.14) 42%,rgba(140,148,166,.1) 62%,rgba(220,226,238,.46));--fx-aura:radial-gradient(110% 90% at 100% 0%,rgba(214,222,240,.12),transparent 58%),radial-gradient(70% 60% at 0% 100%,rgba(170,182,210,.07),transparent 60%);--fx-badge:linear-gradient(135deg,rgba(214,222,240,.17),rgba(214,222,240,.05));--fx-badge-tx:#e3e8f1;--fx-badge-bd:rgba(214,222,240,.28);--fx-shine:rgba(240,244,255,.09);--fx-glow:rgba(190,200,220,.2);--fx-glow-h:rgba(205,214,232,.4);--fx-ring:conic-gradient(from 0deg,#f4f6fa,#adb2bc,#6c7280,#adb2bc,#f4f6fa);--fx-gap:#14161d;--fx-ph:linear-gradient(135deg,#363b48,#1a1d25);--fx-ph-tx:#e8ebf2;--fx-tag:linear-gradient(180deg,#e6e9ef,#adb2bc);--fx-tag-tx:#191c23;--fx-name:linear-gradient(90deg,#ffffff,#dde1ea 60%,#b4bac7);--fx-acc:#a7aebd;--fx-game:#d3d8e2;--fx-chip-bd:rgba(200,208,224,.17);--fx-chip-tx:#a0a7b6;--fx-num:#f3f5f9;--fx-btn:linear-gradient(180deg,#e6e9ef,#adb2bc);--fx-btn-tx:#191c23}' +
+      '.agp-live-card.fx-pid.pt-1,.agp-live-card.fx-pid.pt-2{--fx-glow:rgba(215,224,244,.4);--fx-shine:rgba(240,244,255,.13);--fx-border:linear-gradient(140deg,rgba(244,246,251,.85),rgba(150,158,176,.2) 42%,rgba(150,158,176,.15) 62%,rgba(223,228,238,.7))}' +
       // التطور مع كل لقب: كل مستوى يضيف على اللي قبله.
       // 2+: حلقة ثانية رفيعة حول الصورة.
-      '.agp-live-card.fx-champion:not(.ct-1) .agp-live-avatar::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid var(--fx-a);opacity:.4;pointer-events:none}' +
+      '.agp-live-card.fx-champion:not(.ct-1) .agp-live-avatar::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--fx-a);opacity:.25;pointer-events:none}' +
       // 3+: الإطار المتدرّج يتحرك ببطء.
       '.agp-live-card.fx-champion.ct-3,.agp-live-card.fx-champion.ct-4,.agp-live-card.fx-champion.ct-5{background-size:100% 100%,300% 300%;animation:agpFxBorder 7s ease-in-out infinite alternate}' +
       // 4+: نجوم صغيرة تلمع على البطاقة.
@@ -148,13 +145,13 @@
       '.agp-live-sparkles i:nth-child(4){top:80%;left:58%;animation-delay:2.2s}' +
       '.agp-live-sparkles i:nth-child(5){top:10%;left:72%;animation-delay:1.1s;width:6px;height:6px}' +
       // 5+: تاج فوق الصورة يطفو بهدوء.
-      '.agp-live-crown{position:absolute;top:-13px;left:50%;z-index:2;width:22px;height:16px;transform:translateX(-50%);color:var(--fx-a);filter:drop-shadow(0 2px 6px var(--fx-glow-h));animation:agpFxFloat 3s ease-in-out infinite}' +
+      '.agp-live-crown{position:absolute;top:-11px;left:50%;z-index:2;width:18px;height:13px;transform:translateX(-50%);color:var(--fx-a);filter:drop-shadow(0 2px 6px var(--fx-glow-h));animation:agpFxFloat 3s ease-in-out infinite}' +
       '.agp-live-crown svg{display:block;width:100%;height:100%}' +
       // صف الشارات (التصميم + بطل التوب لو اجتمعوا).
-      '.agp-live-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:27px}' +
+      '.agp-live-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px}' +
       '.agp-live-badge-count{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;opacity:.85;margin-inline-start:2px}' +
       // شارة بطل التوب على بطاقة لها تصميم يدوي (المؤسس/رسمي…): ذهبية هادية ثابتة.
-      '.agp-live-namewrap .agp-live-badge{height:22px;padding:0 8px;font-size:11.5px}' +
+      '.agp-live-namewrap .agp-live-badge{height:20px;padding:0 7px;font-size:11px}' +
       '.agp-live-badge.champ-extra{color:#f3e1aa;background:linear-gradient(135deg,rgba(227,199,122,.2),rgba(227,199,122,.06));border-color:rgba(227,199,122,.36)}' +
       '@keyframes agpFxBorder{0%{background-position:0 0,0% 50%}100%{background-position:0 0,100% 50%}}' +
       '@keyframes agpFxTwinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:.75;transform:scale(1) rotate(45deg)}}' +
@@ -163,9 +160,9 @@
       '.agp-live-card.rk-1{--rk-a:#f1d27a;--rk-b:#c9a24a;--rk-tx:#2a2008;--rk-soft:241,210,122}' +
       '.agp-live-card.rk-2{--rk-a:#dfe5ee;--rk-b:#a9b4c3;--rk-tx:#151a21;--rk-soft:215,222,232}' +
       '.agp-live-card.rk-3{--rk-a:#e5b18c;--rk-b:#b97c55;--rk-tx:#2a170c;--rk-soft:220,165,125}' +
-      '.agp-live-medal{position:absolute;top:-5px;right:-5px;z-index:2;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--rk-tx);background:linear-gradient(160deg,var(--rk-a),var(--rk-b));border:2px solid #15131f;box-shadow:0 3px 10px -3px rgba(var(--rk-soft),.7)}' +
+      '.agp-live-medal{position:absolute;top:-4px;right:-4px;z-index:2;box-sizing:border-box;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--rk-tx);background:linear-gradient(160deg,var(--rk-a),var(--rk-b));border:2px solid #15131f;box-shadow:0 3px 10px -3px rgba(var(--rk-soft),.7)}' +
       '.agp-live-card.fx .agp-live-medal{border-color:var(--fx-gap)}' +
-      '.agp-live-badge.rank-badge{color:var(--rk-tx);background:linear-gradient(180deg,var(--rk-a),var(--rk-b));border-color:transparent}' +
+      '.agp-live-badge.rank-badge{color:var(--rk-a);background:rgba(var(--rk-soft),.13);border-color:rgba(var(--rk-soft),.3)}' +
       '@keyframes agpLiveShine{0%,60%{left:-70%}100%{left:140%}}' +
       '@keyframes agpLiveSpin{to{transform:rotate(360deg)}}' +
       '@keyframes agpLiveDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.35)}}' +
@@ -308,33 +305,51 @@
     gameName.textContent = kind === 'wait' ? (s.gameName || 'لعبة') : kind === 'idle' ? 'فاتح مكتبة الألعاب' : (s.gameName || 'لعبة');
     game.appendChild(gameName);
 
-    // الاسم، وجنبه شارة التصميم اليدوي (المؤسس/رسمي...) وعلامة التوثيق.
+    // الاسم وعلامة التوثيق. شارة التصميم اليدوي (المؤسس/رسمي...) مكانها صف الشارات، إلا لو امتلى فتصير جنب الاسم.
     var nameWrap = document.createElement('div');
     nameWrap.className = 'agp-live-namewrap';
     nameWrap.appendChild(name);
     if (manual) {
       if (manual.verified) nameWrap.insertAdjacentHTML('beforeend', LIVE_VERIFIED);
-      nameWrap.appendChild(buildBadge(manual.icon, manual.label));
+      if (rank && champ) nameWrap.appendChild(buildBadge(manual.icon, manual.label)); // صف الشارات مليان
     }
-    var sub = document.createElement('div');
-    sub.className = 'agp-live-sub';
-    sub.appendChild(acc);
+    info.appendChild(nameWrap);
+    // «يقدّمه» و«برعاية» (يكتبهم الأدمن للبطاقة المميزة) ياخذون سطر تحت، فاليوزر ينشال عشان ما تكبر البطاقة.
+    var credits = null;
+    if (manual && (s.card.host || s.card.sponsor)) {
+      credits = document.createElement('div');
+      credits.className = 'agp-live-credits';
+      if (s.card.host) credits.appendChild(buildCredit(LIVE_ICON_MIC, 'يقدّمه', s.card.host));
+      if (s.card.sponsor) credits.appendChild(buildCredit(LIVE_ICON_SPONSOR, 'برعاية', s.card.sponsor));
+      card.title = '@' + s.tiktok;
+    } else {
+      info.appendChild(acc);
+    }
+    info.appendChild(game);
+
+    // الطرف الثاني: المشاهدين فوق، والزر تحت.
+    // البطاقة كلها رابط للبث، فالزر عنصر شكلي داخلها (ما نحط رابط داخل رابط).
+    var end = document.createElement('div');
+    end.className = 'agp-live-end';
+    var viewers = document.createElement('span');
+    viewers.className = 'agp-live-viewers';
     if (kind === 'live' && typeof s.viewers === 'number') {
-      var viewers = document.createElement('span');
-      viewers.className = 'agp-live-viewers';
       viewers.title = 'عدد المشاهدين';
-      viewers.setAttribute('aria-label', s.viewers + ' مشاهد');
       viewers.innerHTML = LIVE_ICON_EYE;
       // عدد المشاهدين بالأرقام الإنجليزية.
       viewers.appendChild(document.createTextNode(Number(s.viewers).toLocaleString('en')));
-      sub.appendChild(viewers);
     }
-    info.appendChild(nameWrap);
-    info.appendChild(sub);
+    var watch = document.createElement('span');
+    watch.className = 'agp-live-watch';
+    watch.innerHTML = LIVE_ICON_PLAY;
+    watch.appendChild(document.createTextNode(kind === 'wait' ? 'دخول' : kind === 'idle' ? 'تحدّاه' : 'شاهد'));
+    end.appendChild(viewers);
+    end.appendChild(watch);
 
     // صف الشارات: الآيدي (المميز بشارته، والعادي نص هادي)، مركز الأسبوع، وألقاب التوب.
     var badges = document.createElement('div');
     badges.className = 'agp-live-badges';
+    if (manual && !(rank && champ)) badges.appendChild(buildBadge(manual.icon, manual.label));
     if (pidTier) {
       var pid = PID.badge(s.customId, { label: !(rank && champ) });
       pid.classList.add('agp-live-pid');
@@ -358,30 +373,14 @@
       badges.appendChild(idText);
     }
 
-    // زر «شاهد» — البطاقة كلها رابط للبث، فالزر عنصر شكلي داخلها (ما نحط رابط داخل رابط).
-    var foot = document.createElement('div');
-    foot.className = 'agp-live-foot';
-    var watch = document.createElement('span');
-    watch.className = 'agp-live-watch';
-    watch.innerHTML = LIVE_ICON_PLAY;
-    watch.appendChild(document.createTextNode(kind === 'wait' ? 'دخول مباشر' : kind === 'idle' ? 'تحدّاه' : 'شاهد'));
-    foot.appendChild(game);
-    foot.appendChild(watch);
-
     var row = document.createElement('div');
     row.className = 'agp-live-row';
     row.appendChild(av);
     row.appendChild(info);
+    row.appendChild(end);
     card.appendChild(row);
+    if (credits) card.appendChild(credits);
     card.appendChild(badges);
-    // «يقدّم البث» و«البث برعاية» — سطرين اختياريين يكتبهم الأدمن للبطاقة المميزة.
-    if (manual && (s.card.host || s.card.sponsor)) {
-      var credits = document.createElement('div');
-      credits.className = 'agp-live-credits';
-      if (s.card.host) credits.appendChild(buildCredit(LIVE_ICON_MIC, 'يقدّمه', s.card.host));
-      if (s.card.sponsor) credits.appendChild(buildCredit(LIVE_ICON_SPONSOR, 'برعاية', s.card.sponsor));
-      card.appendChild(credits);
-    }
     if (rank) {
       var medal = document.createElement('span');
       medal.className = 'agp-live-medal';
@@ -404,7 +403,6 @@
         av.appendChild(crown);
       }
     }
-    card.appendChild(foot);
     return card;
   }
 
