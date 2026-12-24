@@ -90,7 +90,7 @@ export function boot() {
     /** يوقف أي مباراة شغّالة ويفتح شاشة: setup | lobby | null (اللعب) */
     function screen(name) {
         game++; filling++; phase = name || 'game'; A.stop(); race = legs = walk = line = null; moving = []; canPick = false; say(''); S.safeGlow(0);
-        for (const i of ['hud', 'picker', 'dash', 'kick', 'bar', 'count', 'likes', 'champ']) show(i, false); show('setup', name === 'setup'); show('lobby', name === 'lobby'); if (name) $(name).scrollTop = 0;
+        for (const i of ['hud', 'begin', 'picker', 'dash', 'kick', 'bar', 'count', 'likes', 'champ']) show(i, false); show('setup', name === 'setup'); show('lobby', name === 'lobby'); if (name) $(name).scrollTop = 0;
     }
     function toLobby() { screen('lobby'); roster = []; joined = 0; lobbyUI(); fill(); }
     function quit() { screen('setup'); sets.tips(); roster = []; lobbyUI(); }
@@ -107,7 +107,9 @@ export function boot() {
 
     async function start() {
         if (roster.length < RULES.MIN) return; A.start(); screen(null); const g = game; show('hud', true); makePlayers(); run = 0; zone = seatRadius(P.length - 1); shrinks = 0; S.clearCaps(); S.cut();
-        carrier = me || P[Math.floor(Math.random() * P.length)]; seats(true); S.place(carrier.id, .2, zone + LANE, .2 + Math.PI / 2); kid(carrier).sit = 0;
+        carrier = me || P[Math.floor(Math.random() * P.length)]; seats(true); S.place(carrier.id, 1.1, zone + LANE, 1.1 + Math.PI / 2); kid(carrier).sit = 0;
+        // الساحة تفتح واللاعبين جالسين، والمباراة ما تبدأ إلا بزر «ابدأ»
+        board(); S.view('walk'); phase = 'ready'; say('طاق طاق طاقية', 'عدد اللاعبين ' + P.length + '، جاهزين؟'); show('begin', true); await new Promise(ok => { $('begin').onclick = () => { A.start(); ok(); }; }); show('begin', false);
         while (alive.length > 1 && g === game) await round(g);
         if (g === game) finish();
     }
@@ -136,25 +138,25 @@ export function boot() {
         phase = 'lineup'; S.view('line', carrier.id); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كل واحد على مكانه عند الأمان');
         const near = (a) => { const d = ARC(a + Math.PI) - Math.PI; return d; };
         line = [{ k: c, a: 0, d: L }, ...order.map((p, i) => ({ k: kid(p), a: -RULES.BEHIND / L, d: L + slot(i) }))].map(m => { const a0 = near(m.k.a), da = near(m.a - a0); return { ...m, a0, d0: m.k.d, da, t: 0, T: Math.max(1.3, Math.min(2.6, Math.abs(da) * L / 7)) }; });
-        while (line.some(m => m.t < 1) && g === game) await wait(16); if (g !== game) return; await wait(250); if (g !== game) return;
+        while (g === game && line.some(m => m.t < 1)) await wait(16); if (g !== game) return; await wait(250); if (g !== game) return;
         // عد 3
         phase = 'count'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); likesUI(true); show('likes', true); show('dash', !!inRace); say('استعدوا للتكبيس!', 'اللي يكبّس على البث أسرع يركض أسرع');
         for (const n of [3, 2, 1]) { const q = $('count'); q.textContent = n; show('count', true); q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; A.sfx('tick'); await wait(850); if (g !== game) { show('count', false); return; } } show('count', false); line = null;
         race = new Race(TAU * L, order.map(() => RULES.BEHIND), [...legs.values()]); const ch = order; Object.assign(race, { a0: 0, L, ch2: ch, side: order.map((p, i) => slot(i)) });
         A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id); say('كبّسوا كبّسوا!', who(order) + ' ورا ' + nm(carrier));
-        while (!race.done && g === game) await wait(16); if (g !== game) return;
+        while (g === game && !race.done) await wait(16); if (g !== game) return;
 
         // النتيجة
         const res = race.done; phase = 'result'; show('dash', false); S.safeGlow(0); A.stop(); let out, keep; const gone = (l) => 'خروج ' + who(l) + ' من اللعبة';
         [carrier, ...ch].forEach(p => { kid(p).speed = 0; });
         if (res.safe) { keep = carrier; out = ch; A.sfx('win'); say(nm(carrier) + ' بالأمان!', gone(out)); }
         else { keep = ch[res.by]; out = [carrier, ...ch.filter(p => p !== keep)]; A.sfx('catch'); kid(keep).act = 'reach'; S.puff(c.g.position.x, c.g.position.z, 12, .5, 1.2); say('مسكة ' + nm(keep) + '!', gone(out)); }
-        await wait(550); if (g !== game) return; kid(keep).act = 'win'; out.forEach(p => { kid(p).act = 'sad'; kid(p).mood('sad'); }); seated().forEach(p => { if (p !== keep && !out.includes(p)) kid(p).act = 'cheer'; }); await wait(1700); if (g !== game) return;
+        await wait(550); if (g !== game) return; A.sfx('sad', res.safe ? .45 : .1); kid(keep).act = 'win'; out.forEach(p => { kid(p).act = 'sad'; kid(p).mood('sad'); }); seated().forEach(p => { if (p !== keep && !out.includes(p)) kid(p).act = 'cheer'; }); await wait(1700); if (g !== game) return;
         await settle(g, out, res.safe ? null : keep, keep);
     }
     /** انتهت الأهزوجة وما اختار، أو أقصاه الستريمر: صاحب الطاقية يطلع لحاله والطاقية تروح لغيره */
     async function timeUp(g) {
-        const p = carrier, k = kid(p); canPick = false; show('picker', false); show('bar', false); A.stop(); A.sfx('catch'); phase = 'result'; walk = null; k.speed = 0; k.act = 'sad'; k.mood('sad');
+        const p = carrier, k = kid(p); canPick = false; show('picker', false); show('bar', false); A.stop(); A.sfx('catch'); A.sfx('sad', .3); phase = 'result'; walk = null; k.speed = 0; k.act = 'sad'; k.mood('sad');
         seated().forEach(q => { kid(q).act = 'peek'; kid(q).tag.userData.draw('sit'); }); say(kicked ? 'إقصاء ' + nm(p) : 'انتهى الوقت!', kicked ? 'الطاقية تنتقل للاعب ثاني' : 'خروج ' + nm(p) + ': خلصت الأهزوجة بدون اختيار رقمين'); await wait(2100); if (g !== game) return;
         await settle(g, [p], null, null);
     }
@@ -239,5 +241,5 @@ export function boot() {
     screen('setup'); requestAnimationFrame(tick);
     window.__taq = { S, choose, tap, like, chat, Legs, get legs() { return legs && [...legs].map(([p, l]) => [p.id, l.total, +l.e.toFixed(2)]); }, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), Race,
         /** للفحص: مباراة بعدد معيّن مباشرة */
-        quick(n, play) { CFG = { ...CFG, maxPlayers: 24, guest: play, bots: 0 }; toLobby(); NAMES.slice(0, n - (play ? 1 : 0)).forEach(x => join('bot:' + x, x, { bot: true })); start(); } };
+        quick(n, play) { CFG = { ...CFG, maxPlayers: 24, guest: play, bots: 0 }; toLobby(); NAMES.slice(0, n - (play ? 1 : 0)).forEach(x => join('bot:' + x, x, { bot: true })); start(); $('begin').click(); } };
 }

@@ -52,13 +52,19 @@ export function createAudio() {
         /** نبضة التصفيق من الأهزوجة نفسها (أو null لو ما هي شغّالة) */
         songBeat() { return src ? Math.max(0, ac.currentTime - t0) * SONG.bpm / 60 : null; },
         stop() { mode = null; if (ac) music.gain.setTargetAtTime(0, ac.currentTime, .03); endSong(); },
-        sfx(k) {
+        sfx(k, delay = 0) {
             if (!ac) return; const t = ac.currentTime;
             if (k === 'drop') { hit(t, 160, .16, .5, out); nz(t, 700, 1, .1, .3, out); }
             if (k === 'tick') { hit(t, 210, .22, .8, out); nz(t, 1800, 1, .06, .3, out); }
             if (k === 'pick') hit(t, 620, .1, .22, out);
             if (k === 'go') { hit(t, 60, .5, 1, out); nz(t, 4200, .6, .45, .35, out); }
             if (k === 'catch') { hit(t, 95, .3, .9, out); clapOut(t); }
+            if (k === 'sad') {   // زعل: الأولاد يقولون «أووه» نازلة، ومعها السمسمية نغمات نازلة بطيئة
+                const o = t + delay, voice = ac.createGain(); voice.gain.setValueAtTime(0, o); voice.gain.linearRampToValueAtTime(.5, o + .12); voice.gain.setValueAtTime(.5, o + .55); voice.gain.linearRampToValueAtTime(0, o + 1.35); voice.connect(out);
+                const F = [[480, 5, 1], [900, 7, .55], [2700, 9, .1]].map(([f, q, v]) => { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(f * 1.25, o); b.frequency.linearRampToValueAtTime(f * .8, o + 1.1); b.Q.value = q; g.gain.value = v; b.connect(g); g.connect(voice); return b; });
+                [1, 1.012, .985, 1.26, .75].forEach((m, i) => { const s = ac.createOscillator(), g = ac.createGain(), q = o + i * .025; s.type = 'sawtooth'; s.frequency.setValueAtTime(392 * m, q); s.frequency.setValueAtTime(392 * m, q + .2); s.frequency.exponentialRampToValueAtTime(247 * m, q + 1.15); g.gain.value = .32; s.connect(g); F.forEach(b => g.connect(b)); s.start(q); s.stop(o + 1.45); });
+                [7, 4, 2, 0].forEach((n, i) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = pluckBuf(D * 2 ** (S[n] / 1200)); g.gain.value = .5; s.connect(g); g.connect(out); s.start(o + .1 + i * .27); });
+            }
             if (k === 'win') [0, 2, 4, 7, 4, 7].forEach((n, i) => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = pluckBuf(D * 2 * 2 ** (S[n] / 1200)); g.gain.value = .6; o.connect(g); g.connect(out); o.start(t + i * .13); });
             function clapOut(q) { for (let i = 0; i < 5; i++) nz(q + .1 + i * .11, 1300, 1.1, .08, .3, out); }
         },

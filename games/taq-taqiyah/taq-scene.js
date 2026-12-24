@@ -414,7 +414,7 @@ export function createScene(el, quality) {
         view(v, id) { view = v; focus = id || null; }, /** الكاميرا تقطع للّقطة الجاية بدون ما تمشي لها */ cut() { frames = 0; gfx.rest(); }, safeGlow(v) { safeOn = v; },
         render,
     };
-    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); let t = 0, frames = 0;
+    const pos = new T.Vector3(0, 9, 20), look = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wl = new T.Vector3(); let t = 0, frames = 0, camA = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function render(dt, beat) {
         t += dt; R += (Rto - R) * ease(dt, 3); const L = laneR();
         rings[0].userData.set(R - .95); rings[1].userData.set(L + 2); const q = clamp(R * .95, 1.6, 4.4); rug.scale.set(q * 1.15, 1, q * .85); mid.scale.setScalar(clamp(R / 4, .65, 1));
@@ -423,12 +423,13 @@ export function createScene(el, quality) {
         for (const k of kids.values()) k.update(dt, t, beat);
         for (const d of drops) if (d.t < 1) { d.t = Math.min(1, d.t + dt / .38); d.m.position.lerpVectors(d.from, d.to, d.t); d.m.position.y += Math.sin(d.t * Math.PI) * .5; d.m.rotation.y = d.t * 5; if (d.t === 1) puff(d.to.x, d.to.z, 4, .1, .5); }
         stepFx(dust, dt); stepFx(conf, dt);
-        // الكاميرا ثابتة من فوق وتشوف الدائرة كاملة: ما تدور مع اللاعب (أخف على الجهاز وعلى ضغط فيديو البث، والأرقام تبقى مقروءة).
-        // تقرب شوي بس لما الدائرة تصغر، ولقطة الفائز لحالها
-        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, k = view === 'win' && kids.get(focus); let p, d;
-        if (k) { p = .5; d = 11 * Math.max(1, .95 / cam.aspect); wl.copy(k.g.position).setY(2.5); }
-        else { const o = Rto + LANE + 1.7; p = tall ? 1 : .84; d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.1, o / (tv * cam.aspect) * 1.12); wl.set(0, 1.2, tall ? 0 : -o * .1); }   // يترك فوق مكان لبطاقة الكلام
-        wp.set(wl.x, wl.y + Math.sin(p) * d, wl.z + Math.cos(p) * d); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
+        // الكاميرا من فوق وتشوف الدائرة، وحركتها هادية: تتمايل شوي وتميل مع صاحب الطاقية وتقرب شوي بالسباق.
+        // ما تلف لفة كاملة: اللف يثقل على ضغط فيديو البث ويضيّع أماكن الأرقام
+        const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, f = kids.get(focus), k = view === 'win' && f, race = view === 'race'; let p, d, a = calm ? 0 : Math.sin(t * .22) * .13;
+        if (k) { p = .5; a *= 2.4; d = 11 * Math.max(1, .95 / cam.aspect); wl.copy(k.g.position).setY(2.5); }
+        else { const o = Rto + LANE + 1.7; p = tall ? 1 : .84; d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.1, o / (tv * cam.aspect) * 1.12); wl.set(0, 1.2, tall ? 0 : -o * .1);   // يترك فوق مكان لبطاقة الكلام
+            if (f && !calm) { const u = race ? .13 : .05; a += Math.sin(f.a) * (race ? .34 : .24); wl.x += f.g.position.x * u * (tall ? .4 : 1); wl.z += f.g.position.z * u; if (race && !tall) d *= .95; } }
+        camA += (a - camA) * ease(dt, .8); if (frames < 2) camA = a; const h = Math.cos(p) * d; wp.set(wl.x + Math.sin(camA) * h, wl.y + Math.sin(p) * d, wl.z + Math.cos(camA) * h); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
         pos.lerp(wp, ease(dt, 1.6)); look.lerp(wl, ease(dt, 1.6)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7); scene.fog.near = d + 14; scene.fog.far = d + 75;
         r.render(scene, cam);
     }

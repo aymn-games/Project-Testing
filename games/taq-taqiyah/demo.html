@@ -14,8 +14,8 @@
 html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:500 17px/1.5 "IBM Plex Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #ask,#say,.chip b,#nums b{font-family:Lalezar,"IBM Plex Sans Arabic",sans-serif;font-weight:400}
 :root{--hh:64px}#stage{position:fixed;inset:var(--hh) 0 0;touch-action:none}#stage canvas{width:100%;height:100%;display:block}
-#hud button,#nums button,#go{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
-#hud button:focus-visible,#nums button:focus-visible,#go:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#hud button,#nums button,#go,#begin{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+#hud button:focus-visible,#nums button:focus-visible,#go:focus-visible,#begin:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 /* شريط السدو */
 .sadu{height:18px;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath fill='%231d1210' d='M0 0h36v2H0zM0 16h36v2H0z'/%3E%3Cpath fill='%23f7e8c6' d='M18 3l8 6-8 6-8-6zM0 3l8 6-8 6zM36 3l-8 6 8 6z'/%3E%3Cpath fill='%23a3161c' d='M18 6l4 3-4 3-4-3z'/%3E%3C/svg%3E")}
 .card{position:fixed;background:var(--plaster);border-radius:6px;overflow:hidden;box-shadow:0 10px 34px rgba(50,24,8,.45)}
@@ -32,6 +32,7 @@ html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:5
 #nums{display:flex;flex-wrap:wrap;gap:7px;flex:1}#nums button{flex:1 0 62px;max-width:92px;background:#ead3a2;border-radius:6px;padding:5px 4px;line-height:1.15;display:grid;justify-items:center}#nums b{font-size:27px;line-height:1}#nums span{font-size:13px}#nums button[aria-pressed=true]{background:var(--green);color:#fff6df}
 #likes{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:4px;font-weight:700}#likes div{display:flex;gap:6px;align-items:baseline;font-size:19px}#likes span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#likes i{font-style:normal;color:#ff6b57}#likes b{min-width:2.2ch;font-variant-numeric:tabular-nums;text-align:start}
 #dash{position:fixed;bottom:26px;inset-inline-end:max(24px,4vw);display:grid;justify-items:center;gap:10px}
+#begin{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);min-width:240px;height:76px;padding:6px 44px 0;border-radius:10px;background:var(--red);color:#fff6df;font:400 40px/1 Lalezar,sans-serif;box-shadow:0 6px 0 #5c0b0f;z-index:6}#begin:active{transform:translate(-50%,5px);box-shadow:0 1px 0 #5c0b0f}#begin[hidden]{display:none}
 #go{width:158px;height:158px;border-radius:50%;background:var(--red);color:#fff6df;font:400 40px/1 Lalezar,sans-serif;border:7px solid var(--plaster);box-shadow:0 8px 0 #5c0b0f,0 14px 26px rgba(50,24,8,.5);touch-action:none}#go:active{transform:translateY(7px);box-shadow:0 1px 0 #5c0b0f}
 .pw{width:158px;height:14px;background:rgba(43,26,16,.65);border-radius:7px;overflow:hidden}#pow{height:100%;background:var(--gold);transform-origin:right}
 #count{position:fixed;inset:0;display:grid;place-content:center;font:400 min(42vh,60vw)/1 Lalezar,sans-serif;color:#fff6df;-webkit-text-stroke:10px var(--red);paint-order:stroke fill;pointer-events:none;animation:cnt .8s ease-out both}@keyframes cnt{from{transform:scale(1.5);opacity:0}25%{transform:none;opacity:1}80%{opacity:1}to{opacity:0}}
@@ -42,6 +43,7 @@ html,body{height:100%;overflow:hidden;background:#0e0a08;color:var(--ink);font:5
 <div id="stage" aria-label="ساحة السوق"></div>
 <div id="cap" aria-live="polite"><div id="say"></div><div id="sub"></div><div id="bar"><div id="time"></div></div><div id="likes" hidden></div></div>
 <header id="hud" hidden><div class="grp"><button id="back" class="chip">خروج</button><button id="snd" class="chip" aria-pressed="false">الصوت شغّال</button></div><img src="../../assets/site/logo-t.png" alt="ألعاب أيمن"><div class="grp end"><button id="kick" hidden></button><div class="chip">الجولة <b id="num">1</b></div><div class="chip">الباقين <b id="left">10</b></div></div></header>
+<button id="begin" hidden>ابدأ</button>
 <section id="picker" class="card" hidden><div class="sadu"></div><div class="in"><h2 id="ask">اختر رقمين</h2><div id="nums"></div></div></section>
 <div id="count" hidden></div>
 <div id="dash" hidden><div class="pw"><div id="pow"></div></div><button id="go">كبّس!</button></div>
