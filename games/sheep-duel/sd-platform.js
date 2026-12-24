@@ -66,7 +66,7 @@
     var RATIO = 4.96, TAB_W = 26, TAB_H = 46;   // عرض بطاقة الإطار ÷ حجم صورتها، ومقاس لسان الإقصاء
     function rowH(w) { return Math.max(64, Math.round(w * 0.29)); }
     /** عدد البطاقات بالصف: كمبيوتر 4، آيباد (لمس) 3، والأصغر 2 ثم 1. */
-    function perRow() { var w = innerWidth; return matchMedia('(pointer: coarse)').matches ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1280 ? 4 : w >= 900 ? 3 : w >= 600 ? 2 : 1); }
+    function perRow() { var w = innerWidth; return matchMedia('(hover: none) and (pointer: coarse)').matches ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1100 ? 4 : w >= 860 ? 3 : w >= 600 ? 2 : 1); }
     var KICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
     function kickBtn(p) { return '<button type="button" class="lob-kick" data-kick="' + esc(p.id) + '" aria-label="إقصاء ' + esc(p.name) + '" title="إقصاء">' + KICK + '</button>'; }
     function framed(p) { return !!(AGP.playerCard && p.frame && p.frame.imageFilename); }

@@ -172,7 +172,7 @@ class Component extends DCLogic {
   reg = ER.createRegistry();
   // كم بطاقة بالصف: البطاقة ثابتة الحجم بكل الشاشات، والصف ياخذ اللي يكفي (لين 3)، وبالجوال تصير فوق بعض
   // عدد البطاقات بالصف: كمبيوتر 4، آيباد (شاشة لمس) 3، والأصغر 2 ثم 1 — والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
-  perRow(){ const w=this.state.vw, touch=matchMedia('(pointer: coarse)').matches; return touch ? (w>=1000?3:w>=600?2:1) : (w>=1280?4:w>=900?3:w>=600?2:1); }
+  perRow(){ const w=this.state.vw, touch=matchMedia('(hover: none) and (pointer: coarse)').matches; return touch ? (w>=1000?3:w>=600?2:1) : (w>=1100?4:w>=860?3:w>=600?2:1); }
   componentDidMount(){ this.fit=()=>this.setState({narrow:innerWidth<820,phone:innerWidth<560,vw:innerWidth}); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     ER.watchLobbyRows(); // صف فيه إطار طويل يتوسع له، فما فيه تراكب

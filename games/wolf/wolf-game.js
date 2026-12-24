@@ -532,7 +532,7 @@ function join(id, name, extra) {
 }
 function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
 let toastT = 0; function toast(t) { let e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 2200); }
-function perRow() { const w = innerWidth, touch = matchMedia('(pointer: coarse)').matches; return touch ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1280 ? 4 : w >= 900 ? 3 : w >= 600 ? 2 : 1); } // كمبيوتر 4 بالصف، آيباد 3، والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
+function perRow() { const w = innerWidth, touch = matchMedia('(hover: none) and (pointer: coarse)').matches; return touch ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1100 ? 4 : w >= 860 ? 3 : w >= 600 ? 2 : 1); } // كمبيوتر 4 بالصف، آيباد 3، والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
 function plainCard(p) {
     const ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
     const d = el('div', 'lob-plain', `<div class="lob-pill"><span class="lob-av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="lob-nm" dir="rtl">${esc(p.name)}</span></div><button type="button" class="lob-kick" aria-label="إقصاء ${esc(p.name)}" title="إقصاء">${KICK_SVG}</button>`);

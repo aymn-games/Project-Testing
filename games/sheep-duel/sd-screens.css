@@ -52,7 +52,7 @@
 .lob-kw{box-sizing:border-box;min-width:min(100%,260px);max-width:100%;padding:8px 28px;border-radius:16px;text-align:center;background:var(--agps-well-deep);border:1.5px dashed var(--t);box-shadow:var(--agps-sh-press);font-size:clamp(24px,2.4vw,32px);font-weight:700;line-height:1.3;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lob-area{flex:1;border-top:1px solid var(--agps-line-soft);padding:clamp(30px,4vh,42px) 0 clamp(18px,2.4vh,26px)}
 .lob-empty{min-height:160px;display:grid;place-items:center;box-sizing:border-box;border-radius:20px;background:var(--agps-well-deep);border:1.5px dashed var(--agps-well-line);box-shadow:var(--agps-sh-press);color:var(--agps-muted);font-size:15px;font-weight:500;text-align:center;padding:20px}
-.lob-grid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,359px));grid-auto-rows:auto;align-items:center;justify-content:space-evenly;gap:clamp(30px,4vh,44px) clamp(24px,2.6vw,40px)}
+.lob-grid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,359px));grid-auto-rows:auto;align-items:center;justify-content:space-evenly;gap:clamp(48px,6.5vh,72px) clamp(24px,2.6vw,40px)}
 .lob-cell{min-width:0;height:100%;display:flex;align-items:center;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both}
 /* لاعب بدون إطار: كبسولة + لسان الإقصاء */
 .lob-p{direction:ltr;width:100%;min-width:0;display:flex;align-items:center;margin-top:calc(var(--ra,35px) - 35px);margin-bottom:calc(var(--rowh,70px) - var(--ra,35px) - 35px)}
