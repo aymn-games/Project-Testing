@@ -1092,7 +1092,7 @@ migrateSingleCardTable('user_win_cards');
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
     { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
-    // إطار + بطاقة إقصاء متحركة (دخان) بصوت + بطاقة فوز.
+    // إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
     { name: 'عزوز الزعيم', frameImage: 'frame-azooz-boss.png', cardKey: 'azooz-boss' },
     // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
     { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },

@@ -131,19 +131,31 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarBg: '#111216',
             sound: 'elim-card-azooz.mp3'
         },
-        // عزوز الزعيم (زعيم بقبعة ومسدسات يطلع منها دخان) — منح محدود. WebP متحرك
-        // 1104×645 يتكرر. «عزوز» مطبوعة باللوح وما فيه مكان لجملة، فبدون textBox.
-        // الصوت من مقطع صاحب المشروع كامل (7.5 ثانية)، والبطاقة تبقى لين يخلص.
+        // عزوز الزعيم — منح محدود. مقطع صاحب المشروع (736×384، 24 لقطة/ثانية، 6 ثواني)
+        // فُرّغ من خلفيته السوداء: الزعيم يدف دائرة المقصى لين تطيح من البطاقة.
+        // video مثل «كوين هارت»، وtracks.target.xf = حركة الدائرة وميلانها بكل لقطة
+        // (متتبّعة من المقطع نفسه)، فصورة المقصى تطيح معها وتختفي عند gone.
+        // edgeFade: الدائرة تطلع من طرف المقطع، فالطرف يتلاشى بدل ما ينقص بخط حاد.
+        // الصوت أول 6 ثواني من مقطع صاحب المشروع بنص مستواه (50%).
         'azooz-boss': {
-            durationMs: 7500, // طول الصوت — الألعاب تخلي نافذة الإقصاء لين يخلص (holdMs)
-            image: 'elim-card-azooz-smoke.webp',
-            width: 1104,
-            height: 645,
-            actorHole: { x: 731, y: 270, w: 178, h: 184 },   // right circle
-            targetHole: { x: 194, y: 269, w: 179, h: 185 },  // left circle
-            holeBleed: 6,
+            durationMs: 6000,
+            image: 'elim-card-azooz-boss.webp',
+            video: 'elim-card-azooz-boss.mp4',
+            fps: 24,
+            width: 736,
+            height: 384,
+            actorHole: { x: 488.4, y: 126.0, w: 120.2, h: 120.2 },   // right circle
+            targetHole: { x: 130.1, y: 125.6, w: 120.5, h: 120.5 },  // left circle (the boss throws it)
+            holeBleed: 4,
+            edgeFade: true,
+            textBox: { x: 190, y: 264, w: 356, h: 58 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#d9dce2 50%,#9aa0ab 100%)',
+            targetColor: 'linear-gradient(180deg,#ffd9d4 0%,#ff7a6b 50%,#c9382c 100%)',
+            fontScale: 1.4,
+            wideLatin: true,
             avatarBg: '#111216',
-            sound: 'elim-card-azooz-boss.mp3'
+            sound: 'elim-card-azooz-boss.mp3',
+            tracks: { target: { from: 40, gone: 122, xf: [[0,0,0,1],[-0.4,-0.0,-0.1,1.0],[-0.8,-0.0,-0.2,1.0],[-1.5,-0.1,-0.4,1.0],[-2.7,-0.2,-0.7,1.001],[-4.2,-0.4,-1.2,1.001],[-5.9,-0.6,-1.7,1.001],[-7.6,-0.8,-2.2,1.001],[-9.3,-0.9,-2.8,1.001],[-11.0,-1.0,-3.3,1.001],[-12.8,-1.1,-3.9,1.001],[-14.7,-1.2,-4.4,1.002],[-16.8,-1.3,-5.0,1.002],[-18.9,-1.4,-5.7,1.002],[-21.2,-1.5,-6.3,1.002],[-23.5,-1.6,-7.0,1.002],[-25.7,-1.7,-7.6,1.002],[-28.1,-1.7,-8.3,1.003],[-30.6,-1.7,-8.9,1.003],[-33.3,-1.8,-9.7,1.003],[-36.1,-1.8,-10.4,1.004],[-39.2,-1.7,-11.2,1.004],[-42.4,-1.5,-12.0,1.003],[-45.6,-1.3,-12.8,1.004],[-48.8,-1.0,-13.7,1.005],[-51.8,-0.7,-14.4,1.006],[-54.6,-0.4,-15.1,1.006],[-57.3,-0.0,-15.8,1.006],[-59.8,0.5,-16.4,1.007],[-62.3,1.0,-17.1,1.008],[-65.0,1.6,-17.8,1.009],[-67.8,2.2,-18.6,1.01],[-70.7,3.0,-19.5,1.01],[-73.9,3.9,-20.3,1.01],[-77.2,5.0,-21.3,1.01],[-80.7,6.4,-22.4,1.01],[-84.3,7.9,-23.5,1.011],[-87.8,9.7,-24.4,1.012],[-91.3,11.7,-25.4,1.012],[-94.8,14.0,-26.4,1.013],[-98.1,16.5,-27.3,1.014],[-101.4,19.2,-28.1,1.014],[-104.5,21.9,-28.9,1.014],[-107.5,24.8,-29.7,1.014],[-110.8,28.0,-30.3,1.014],[-113.9,31.4,-30.9,1.014],[-116.3,35.0,-32.1,1.015],[-119.0,39.1,-33.3,1.016],[-121.8,43.5,-34.2,1.015],[-124.1,48.0,-34.9,1.016],[-126.3,52.8,-35.5,1.018],[-128.6,57.9,-35.9,1.018],[-130.4,63.1,-36.5,1.016],[-132.0,68.5,-37.5,1.017],[-133.9,74.3,-38.3,1.018],[-135.5,80.4,-39.1,1.019],[-136.4,86.4,-40.1,1.019],[-137.4,92.6,-41.2,1.019],[-138.3,99.4,-42.0,1.019],[-139.3,108.2,-41.9,1.02],[-140.3,118.7,-41.3,1.02],[-140.2,123.0,-42.2,1.019],[-139.7,127.4,-43.9,1.017],[-138.9,134.5,-44.2,1.018],[-137.6,142.3,-43.7,1.029],[-136.7,150.9,-44.0,1.045],[-135.8,161.5,-44.7,1.062],[-133.9,170.7,-44.9,1.079],[-131.6,178.2,-45.1,1.091],[-129.0,185.7,-45.2,1.095],[-125.6,191.9,-46.0,1.095],[-121.1,197.4,-47.5,1.095],[-116.7,205.5,-48.0,1.095],[-111.9,214.2,-48.4,1.095],[-106.9,218.9,-50.0,1.095],[-101.9,223.5,-51.3,1.095],[-95.9,232.9,-51.0,1.095],[-87.3,240.4,-52.3,1.095],[-74.9,239.0,-58.2,1.095],[-62.6,237.6,-58.2,1.095],[-50.2,236.2,-58.2,1.095],[-37.8,234.8,-58.2,1.095]] } }
         },
         // القطة الزرقاء — منح محدود. 1642×958. "عملية إقصاء" مطبوعة باللوح
         // الأوسط، فالبطاقة بدون textBox (الصورتين فقط) مثل البجعة الوردية.
@@ -503,6 +515,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             'color:#e9c77b;font-weight:800;font-size:6cqw;}',
             // بطاقات الفيديو (tpl.video): الصورتين تنقص عند حافة المقطع مثل الدوائر.
             '.agp-ec-clip{position:absolute;inset:0;z-index:1;overflow:hidden;}',
+            '.agp-ec-edgefade{-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(0deg,transparent,#000 6%);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(0deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask-composite:intersect;}',
             'agp-ec-video{position:absolute;inset:0;z-index:2;display:block;pointer-events:none;}',
             'agp-ec-video canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}',
             '.agp-elimcard-text{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;',
@@ -687,8 +700,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     // Font shrinks for long names so the sentence always fits the banner
     // (3.4cqw fits ~20 characters across textBox.w).
-    function fontSizeFor(text, scale) {
-        var len = Array.from(text).length;
+    // wideLatin (اختياري): الحروف اللاتينية أعرض من العربية، فتنحسب بعرضها.
+    function fontSizeFor(text, scale, wideLatin) {
+        var chars = Array.from(text);
+        var len = !wideLatin ? chars.length : chars.reduce(function (n, c) {
+            return n + (/[MWmw@]/.test(c) ? 1.95 : /[A-Z0-9_]/.test(c) ? 1.4 : /[a-z]/.test(c) ? 1.2 : 1);
+        }, 0);
         var k = scale || 1;
         return (Math.max(1.2, Math.min(3.4, 64 / Math.max(len, 1))) * k).toFixed(2) + 'cqw';
     }
@@ -760,10 +777,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var src = ASSETS_BASE + tpl.video;
         if (_blobs[src]) src = url = URL.createObjectURL(_blobs[src]);
         video.muted = true; video.playsInline = true; video.preload = 'auto';
-        var slot = tpl.actorHole.w + tpl.holeBleed * 2;
+        var slot = tpl.actorHole.w + tpl.holeBleed * 2, slotH = tpl.actorHole.h + tpl.holeBleed * 2;
         var place = function (who, n) {
             var t = tpl.tracks && tpl.tracks[who], av = card.querySelector('[data-ec-who="' + who + '"] .agp-elimcard-avatar');
             if (!t || !av) return;
+            if (t.xf) { // xf: [x, y, ميلان°, تكبير] لكل لقطة — الدائرة تنقلب وتطيح، والصورة معها.
+                var m = n <= t.from ? [0, 0, 0, 1] : t.xf[Math.min(n - t.from, t.xf.length - 1)];
+                av.style.visibility = t.gone && n >= t.gone ? 'hidden' : '';
+                av.style.transform = 'translate(' + (m[0] / slot * 100).toFixed(3) + '%,' + (m[1] / slotH * 100).toFixed(3) + '%) rotate(' + m[2] + 'deg) scale(' + m[3] + ')';
+                return;
+            }
             var dx = n <= t.from ? 0 : t.dx[Math.min(n - t.from, t.dx.length - 1)];
             av.style.transform = 'translateX(' + (dx / slot * 100).toFixed(3) + '%)';
         };
@@ -1064,7 +1087,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 var text = parts.join(' ');
                 var textStyle = 'left:' + pct(tb.x, tpl.width) + ';top:' + pct(tb.y, tpl.height) +
                     ';width:' + pct(tb.w, tpl.width) + ';height:' + pct(tb.h, tpl.height) +
-                    ';font-size:' + fontSizeFor(text, tpl.fontScale) + ';background-image:' + tpl.textColor + ';' +
+                    ';font-size:' + fontSizeFor(text, tpl.fontScale, tpl.wideLatin) + ';background-image:' + tpl.textColor + ';' +
                     (tpl.textFilter ? 'filter:' + tpl.textFilter + ';' : '');
                 // actorColor/targetColor (اختياري): كل اسم بلونه عشان يتميّز المُقصي عن المُقصى.
                 var inner = escapeHtml(text);
@@ -1120,7 +1143,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
             var z = Number(tpl.zoom) || 1;
             var zoomCss = z > 1 ? 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;' : '';
-            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + (tpl.show ? ' agp-ec-show' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + (tpl.show ? ' agp-ec-show' : '') + (tpl.edgeFade ? ' agp-ec-edgefade' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
                 (tpl.show ? '--out:' + tpl.show.outMs + 'ms;--tout:' + tpl.show.targetOutMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +

@@ -628,7 +628,7 @@ var ELIM_CARD_CATALOG = [
   { key: 'cerberus', displayNameAr: 'بطاقة الإقصاء — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-cerberus.webp', limited: true },
   { key: 'hathat', displayNameAr: 'بطاقة الإقصاء — حتحت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-hathat.webp', limited: true },
   { key: 'andromeda', displayNameAr: 'بطاقة الإقصاء — كوين هارت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-andromeda.webp', limited: true },
-  { key: 'azooz-boss', displayNameAr: 'بطاقة الإقصاء — عزوز الزعيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-azooz-smoke.webp', limited: true },
+  { key: 'azooz-boss', displayNameAr: 'بطاقة الإقصاء — عزوز الزعيم (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-azooz-boss.webp', limited: true },
   { key: 'silver', displayNameAr: 'بطاقة الإقصاء — سيلفر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-silver.webp', limited: true }
 ];
 
