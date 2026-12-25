@@ -287,6 +287,23 @@ html[data-agps-theme="dark"] .agps-theme .agps-moon{display:none}
   font:inherit;font-size:14px;font-weight:600;transition:transform .15s;
 }
 
+/* هدية تيك توك (type:'gift'): مربع الهدية يسار، واسمها وسعرها جنبه — يفتح نافذة الاختيار */
+.agps-gift{
+  flex-shrink:0;box-sizing:border-box;display:inline-flex;align-items:center;gap:12px;min-height:var(--agps-ctl);padding:4px 14px 4px 4px;
+  border-radius:16px;border:1px solid var(--agps-well-line);background:var(--agps-well-deep);box-shadow:var(--agps-sh-press);
+  color:var(--agps-text);font:inherit;cursor:pointer;transition:border-color .2s, transform .15s;
+}
+@media (hover:hover){.agps-gift:hover{border-color:rgba(167,139,250,.5)}}
+.agps-gift:active{transform:scale(.97)}
+.agps-gift-txt{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.3}
+.agps-gift-txt b{font-size:15px;font-weight:700}
+.agps-gift-txt small{font-size:12px;font-weight:600;color:var(--agps-muted)}
+.agps-gift-img{
+  width:calc(var(--agps-ctl) + 4px);height:calc(var(--agps-ctl) + 4px);flex-shrink:0;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(180deg, var(--agps-raised-top), var(--agps-raised-bot));box-shadow:var(--agps-sh-knob);color:var(--agps-accent);font-size:22px;font-weight:700;
+}
+.agps-gift-img img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+
 /* مفتاح التشغيل */
 .agps-switch{
   box-sizing:border-box;flex-shrink:0;width:62px;height:36px;padding:4px;border:none;border-radius:999px;cursor:pointer;display:flex;

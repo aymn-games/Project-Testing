@@ -27,6 +27,8 @@
 - ملف إعدادات للعبة (مثل `rps-settings.js`) فيه `S = { FIELDS, SECTIONS, sanitize, defaults, load, save }`:
   - `FIELDS`: `{ key, type, section, label, desc?, default, options?, min?, max?, step?, showIf? }`.
     الأنواع: `text`، `number`، `toggle`، `choice` (`options: [[قيمة, 'نص'], ...]`)، و`info` (شرح بس، مع `badge`/`color` اختياري).
+    و`gift` (هدية تيك توك: مربع يفتح نافذة الاختيار `js/agp-gift-picker.js` — حمّلها بالصفحة، والحقل فيه `gifts()` ترجع `[{ id, name, coins, img }]`).
+    خيارات إضافية: `dot: '#لون'` (نقطة ملوّنة جنب العنوان)، و`showIf` (لو كل صفوف القسم مخفية، الكرت كله ينخفي).
   - `SECTIONS`: `[{ n, title, full? }]` (`full` = القسم بعرض الشاشة). أيقونة كل قسم تنختار من عنوانه.
 - الصفحة: حمّل `agp-settings-screen.css` + `agp-screens.css` + `agp-settings-theme.js` + `agp-screens.js` + ملف الإعدادات، ثم:
 ```js

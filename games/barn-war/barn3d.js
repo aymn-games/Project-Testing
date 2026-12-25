@@ -35,7 +35,7 @@ export function mountBarn(el, opts) {
     FENCE = teams.length >= 3 ? { rx: 31, rz: 20.5 } : { rx: 30, rz: 19 };
     // بـ3 فرق القن وساحة الدجاج ينزلون شوي (ناحية الكاميرا) عشان يبعدون عن الحظيرة الثالثة اللي ورا القن
     const FZ = teams.length === 3 ? 3 : 0;
-    let pref = opts.quality || 'auto', quality = 'mid';   // pref: اختيار المضيف (auto/low/mid/high)، quality: المستوى المطبّق فعلاً
+    let pref = opts.quality || 'auto', quality = 'mid';   // pref: اختيار المضيف (AGPGfx.OPTIONS: auto/min/low/mid/high)، quality: المستوى المطبّق فعلاً
     loadClips(opts.clipsBase || '../birthday-party/anims/').catch(() => null);
 
     // ---------------------------------------------------------------- المحرك
@@ -427,10 +427,10 @@ export function mountBarn(el, opts) {
     function addPlayer(p) {
         if (!MODELS) { pendingAdd.push(p); return; }
         if (players.has(p.id)) return;
-        const lite = quality === 'low' || (opts.playerCount || 0) > 24;
+        const lite = quality === 'low' || quality === 'min' || (opts.playerCount || 0) > 24;
         const kind = p.character === 'boy' ? MODELS.boy : MODELS.girl;
         const rig = makeVrmRig(kind, { n: p.n || 0, look: p.look || null, lite });
-        shadowy(rig.root, quality !== 'low', false);
+        shadowy(rig.root, quality !== 'low' && quality !== 'min', false);
         const b = barns[p.team], home = homeSpot(p.team, p.slot || 0);
         // طول الرجل (ارتفاع الورك عن الأرض) لوضعية القعدة على الدكة
         rig.root.updateMatrixWorld(true);
@@ -620,7 +620,7 @@ export function mountBarn(el, opts) {
     }
     const autoDrop = { t: 0, n: 0, done: false };
     function watchFps(dt) {
-        if (pref !== 'auto' || autoDrop.done || quality === 'low' || document.hidden) return;
+        if (pref !== 'auto' || autoDrop.done || quality === 'low' || quality === 'min' || document.hidden) return;
         autoDrop.t += dt; autoDrop.n++;
         if (autoDrop.t < 4) return;
         const fps = autoDrop.n / autoDrop.t; autoDrop.t = 0; autoDrop.n = 0;
@@ -628,8 +628,8 @@ export function mountBarn(el, opts) {
     }
     function applyLevel(q) {
         const many = (opts.playerCount || 0) > 40;
-        renderer.setPixelRatio(q === 'low' ? 1 : q === 'mid' ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 2));
-        renderer.shadowMap.enabled = q !== 'low' && !many;
+        renderer.setPixelRatio(q === 'min' ? .75 : q === 'low' ? 1 : q === 'mid' ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = q !== 'low' && q !== 'min' && !many;
         sun.castShadow = renderer.shadowMap.enabled;
         sun.shadow.mapSize.set(q === 'high' ? 2048 : 1024, q === 'high' ? 2048 : 1024);
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
@@ -637,7 +637,7 @@ export function mountBarn(el, opts) {
         fit();
     }
     function applyQuality(q) {
-        pref = q; quality = q === 'auto' ? guessQuality() : q;
+        pref = q; quality = q === 'auto' ? (window.AGPGfx ? window.AGPGfx.KEYS[window.AGPGfx.guess()] : guessQuality()) : q;   // «تلقائي» = درجة الجهاز من js/agp-gfx.js
         autoDrop.t = 0; autoDrop.n = 0; autoDrop.done = false;
         applyLevel(quality);
     }

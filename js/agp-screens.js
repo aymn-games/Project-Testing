@@ -117,6 +117,11 @@
             if (f.type === 'info') return f.badge ? '<span class="agps-badge"' + (f.color ? ' style="background:' + esc(f.color) + '"' : '') + '>' + esc(f.badge) + '</span>' : '';   // صف شرح بدون تحكم (بشارة اختيارية)
             if (f.type === 'text') return '<input class="agps-input" data-k="' + f.key + '" value="' + esc(v) + '" placeholder="' + esc(f.placeholder || '') + '" maxlength="40"' + L + '>';
             if (f.type === 'number') return '<div class="agps-stepper"><button type="button" class="agps-step" data-dec="' + f.key + '" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" data-n="' + f.key + '" value="' + v + '"' + L + '><button type="button" class="agps-step" data-inc="' + f.key + '" aria-label="زيادة">+</button></div>';
+            if (f.type === 'gift') {   // هدية تيك توك: مربع يفتح نافذة الاختيار (js/agp-gift-picker.js)، f.gifts() = [{id, name, coins, img}]
+                var g = (f.gifts ? f.gifts() : []).find(function (x) { return x.id === v; }) || {};
+                return '<button type="button" class="agps-gift" data-g="' + f.key + '" aria-label="اختيار هدية ' + esc(f.label) + '"><span class="agps-gift-txt"><b>' + esc(g.name || 'اختيار') + '</b>' +
+                    (g.coins ? '<small>' + Number(g.coins).toLocaleString('en') + ' عملة</small>' : '') + '</span><span class="agps-gift-img">' + (g.img ? '<img src="' + esc(g.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '+') + '</span></button>';
+            }
             if (f.type === 'toggle') return '<button type="button" class="agps-switch' + (v ? ' on' : '') + '" role="switch" aria-checked="' + !!v + '" data-t="' + f.key + '"' + L + '><span class="agps-knob"></span></button>';
             return '<div class="agps-seg" role="group"' + L + '>' + f.options.map(function (o, i) { return '<button type="button" data-k="' + f.key + '" data-i="' + i + '" aria-pressed="' + (v === o[0]) + '" class="agps-seg-btn' + (v === o[0] ? ' on' : '') + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
         }
@@ -136,7 +141,8 @@
         ui.render = function () {
             S.SECTIONS.forEach(function (sec, si) {
                 var html = S.FIELDS.filter(function (f) { return f.section === sec.n && shown(f); })
-                    .map(function (f) { var h = opt.hint && opt.hint[f.key], d = h ? h(ui.values[f.key]) : f.descs ? f.descs[ui.values[f.key]] : f.desc; return '<div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + esc(f.label) + '</span>' + (d ? '<span class="agps-hint">' + esc(d) + '</span>' : '') + '</div></div>' + control(f) + '</div>'; }).join('');
+                    .map(function (f) { var h = opt.hint && opt.hint[f.key], d = h ? h(ui.values[f.key]) : f.descs ? f.descs[ui.values[f.key]] : f.desc; return '<div class="agps-row"><div class="agps-label">' + (f.dot ? '<span class="agps-dot" style="background:' + esc(f.dot) + ';box-shadow:0 0 10px ' + esc(f.dot) + '"></span>' : '') + '<div class="agps-label-text"><span class="agps-name">' + esc(f.label) + '</span>' + (d ? '<span class="agps-hint">' + esc(d) + '</span>' : '') + '</div></div>' + control(f) + '</div>'; }).join('');
+                bodies[si].parentNode.style.display = html ? '' : 'none';   // قسم كل صفوفه مخفية (showIf) ما يطلع كرت فاضي
                 var shape = html.replace(/ (?:class|aria-pressed|aria-checked|value)="[^"]*"/g, '');
                 if (bodies[si].__shape === shape) return sync(bodies[si]);
                 bodies[si].__shape = shape; bodies[si].innerHTML = html;
@@ -146,6 +152,7 @@
         function set(k, v) { ui.values[k] = v; if (opt.fix) opt.fix(ui.values, k); if (opt.change) opt.change(k); ui.render(); }
         grid.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b) return; var f, k, at = b.dataset, q = at.i != null ? '[data-k="' + at.k + '"][data-i="' + at.i + '"]' : at.t ? 'button[data-t="' + at.t + '"]' : at.inc ? '[data-inc="' + at.inc + '"]' : '[data-dec="' + at.dec + '"]';
+            if (at.g) { f = field(at.g); if (window.AGPGiftPicker) AGPGiftPicker.open({ gifts: f.gifts ? f.gifts() : [], selected: ui.values[at.g], title: 'هدية ' + f.label, onPick: function (x) { set(at.g, x.id); } }); return; }
             if (at.i != null) set(at.k, field(at.k).options[+at.i][0]);
             else if (at.t) set(at.t, !ui.values[at.t]);
             else if ((k = at.inc || at.dec)) { f = field(k); set(k, Math.max(f.min, Math.min(f.max, (+ui.values[k] || f.min) + (at.inc ? (f.step || 1) : -(f.step || 1))))); }

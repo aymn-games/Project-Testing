@@ -133,6 +133,7 @@ function applyZoom() { document.documentElement.style.setProperty('--z', uiZoom(
 applyZoom(); addEventListener('resize', applyZoom);
 
 // ---------------------------------------------------------------- المشهد
+if (BS.quality) PREF.quality = BS.quality;   // «جودة الرسومات» من شاشة الإعدادات (barn-settings.js)
 const world = mountBarn($('#stage'), { teams: G.teams, quality: PREF.quality, playerCount: G.players.size });
 G.players.forEach(p => world.addPlayer(p));
 G.teams.forEach(t => world.setBarnCount(t.i, 0));
@@ -359,7 +360,7 @@ function showIntro() {
     const withPlayers = G.teams.filter(t => teamPlayers(t.i).length).length;
     const mins = BS.minutes + ' دقائق';
     $('#introSum').textContent = `اللاعبون: ${G.players.size} · الفرق: ${withPlayers} من ${G.teams.length} · ${mins}`;
-    $('#result').classList.remove('in'); $('#intro').classList.add('in'); $('#startBtn').hidden = true;
+    if (WIN) WIN.hide(); $('#intro').classList.add('in'); $('#startBtn').hidden = true;
 }
 // «فهمت» يسكّر الشرح بس، ويطلع زر البداية
 function closeIntro() { if (G.phase !== 'intro') return; $('#intro').classList.remove('in'); $('#startBtn').hidden = false; }
@@ -426,63 +427,44 @@ function finish(winner) {
     if (winner) world.cheer(teamPlayers(winner.i).map(p => p.id));
     renderScore();
     const scores = [...G.teams].sort((a, b) => b.score - a.score).map(t => t.score);
-    $('#wLab').textContent = winner ? '🏆 الفريق الفائز في لعبة "غارة الدجاج"' : '🏆 انتهت لعبة "غارة الدجاج"';
-    $('#wTitle').textContent = winner ? winner.name : 'تعادل!';
-    $('#wTitle').style.setProperty('--c', winner ? winner.color : '#fff');
-    $('#wSub').textContent = `${scores[0]} دجاجة مقابل ${scores.slice(1).join(' مقابل ')}`;
-    $('#wCards').innerHTML = winCards(winner);
-    { const n = $('#wCards').children.length; $('#wCards').style.setProperty('--n', innerWidth < 700 ? Math.min(2, n) : n); }
-    $('#wPts').textContent = '';
-    setTimeout(() => $('#result').classList.add('in'), 1200);
+    const sub = `${scores[0]} دجاجة مقابل ${scores.slice(1).join(' مقابل ')}`;
+    const real = realPlayers().some(p => String(p.id).indexOf('tiktok:') === 0);
+    setTimeout(() => showWin(winner, sub, real ? 'pending' : null), 1200);
     report(winner);
 }
-// بطاقات الفوز (تنسيق روليت الإقصاء): لاعبين الفريق الفائز مرتبين بنقاطهم، أفضل لاعب أول وعليه التاج.
-// مين ياخذ بطاقة: اللي ساهم فعلاً (جاب نقاط أو سرق) من الفريق الفائز، مرتبين بالنقاط ثم السرقات،
-// وأقصى 6 بطاقات بالشاشة العريضة (صف واحد) و4 بالجوال — وباقي الفريق الفائز تنكتب أسماؤهم تحت البطاقات.
-// لو محد ساهم: يطلع أول لاعب بالفريق بس. بالتعادل: أفضل لاعب من كل فريق.
-const CROWN = '<svg viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
+// شاشة الفوز الموحّدة (AGPScreens.mountTeamWin — docs/SETTINGS_LOBBY_STYLE.md): لاعبين الفريق الفائز مرتبين بنقاطهم ثم سرقاتهم،
+// وأفضل لاعب (MVP) اللي جاب أكثر. بالتعادل: أفضل لاعب من كل فريق.
+// «إعادة بنفس اللاعبين» = جولة جديدة، «مباراة جديدة» = اللوبي، «خروج» = مكتبة الألعاب.
 const byPts = (a, b) => b.pts - a.pts || b.steals - a.steals;
-function winCards(winner) {
-    const cap = innerWidth < 700 ? 4 : 6;
-    const team = winner ? teamPlayers(winner.i).sort(byPts) : G.teams.map(t => teamPlayers(t.i).sort(byPts)[0]).filter(Boolean).sort(byPts);
-    let list = (winner ? team.filter(p => p.pts || p.steals) : team).slice(0, cap);
-    if (!list.length) list = team.slice(0, 1);
-    const rest = winner ? team.filter(p => !list.includes(p)) : [];
-    $('#wRest').textContent = rest.length ? 'ومع الفريق: ' + rest.slice(0, 12).map(p => p.name).join('، ') + (rest.length > 12 ? ` و${rest.length - 12} لاعبين ثانيين` : '') : '';
-    const WC = A.winCard;
-    return list.map((p, k) => {
-        const t = G.teams[p.team], mvp = k === 0 && (p.pts || p.steals);
-        const lines = [`${p.pts} نقطة للفريق · ${p.steals} سرقات`, mvp ? 'أفضل لاعب' : t.name, 'غارة الدجاج'];
-        const me = { id: p.id, name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
-        if (WC && WC.canShow && WC.canShow(me)) return `<div class="wc own">${WC.renderHtml(me, lines, { pop: false })}</div>`;
-        const ini = esc([...String(p.name)].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join(''));
-        const k1 = mvp ? '#fbbf24' : '#a78bfa', k2 = mvp ? '#b45309' : '#6d28d9';
-        return `<div class="wc" style="--k:${k1};--kd:${k2};--c:${t.color}">${mvp ? `<div class="crown">${CROWN}</div>` : ''}<div class="box"><div class="shine"></div><div class="in">
-            <span class="lbl">${mvp ? 'MVP' : 'WINNER'}</span>
-            <span class="av">${ini}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
-            <span class="nm">${esc(p.name)}</span><span class="tm">${esc(t.name)}</span>
-            <div class="ft"><b>${p.pts}</b><small>نقطة للفريق · ${p.steals} سرقات</small></div></div></div></div>`;
-    }).join('');
+let WIN = null, winPts = null;
+function showWin(winner, sub, pts) {
+    if (G.phase !== 'over') return;
+    if (!WIN) WIN = window.AGPScreens.mountTeamWin({ game: 'غارة الدجاج', onAgain: newRound, onNew: () => { location.href = 'lobby.html'; }, onExit: () => { location.href = B.libraryUrl; } });
+    const list = winner ? teamPlayers(winner.i).sort(byPts) : G.teams.map(t => teamPlayers(t.i).sort(byPts)[0]).filter(Boolean).sort(byPts);
+    const mvp = list[0] && (list[0].pts || list[0].steals) ? list[0].id : null;
+    WIN.show({ team: winner ? { name: winner.name, color: winner.color } : null, mvpId: mvp, sub, points: winPts !== null ? winPts : pts,
+        line: 'تعادل بين الفرق', unit: () => 'نقطة',
+        players: list.map(p => ({ id: p.id, name: p.name, avatar: p.avatar || null, winCard: p.winCard || null, value: p.pts })) });
 }
 // نقاط المنصة (القاعدة الثابتة بـ CLAUDE.md): كل المشاركين + لاعبين الفريق الفائز، لعبة فريقين
 function report(winner) {
-    if (G.reported) return; G.reported = true;
+    if (G.reported) return; G.reported = true; winPts = null;
     const players = realPlayers().map(p => ({ id: p.id, name: p.name }));
     const Auth = window.AGPAuth;
     if (!players.length || !Auth || typeof Auth.reportMatchPoints !== 'function') return;
+    const winnerIds = winner ? realPlayers().filter(p => p.team === winner.i).map(p => p.id) : [];
+    const done = v => { winPts = v; if (WIN && WIN.isOpen()) WIN.setPoints(v); };
     try {
-        Auth.reportMatchPoints({
-            players, teamGame: true, game: 'barn-war', durationMs: now() - G.startedAt,
-            winnerIds: winner ? realPlayers().filter(p => p.team === winner.i).map(p => p.id) : []
-        }).then(res => { if (res && res.qualified === false) $('#wPts').textContent = 'المباراة ما تنحسب بالنقاط (أقل من 4 لاعبين أو 3 دقائق)'; }).catch(() => { });
-    } catch (e) { }
+        Promise.resolve(Auth.reportMatchPoints({ players, teamGame: true, game: 'barn-war', durationMs: now() - G.startedAt, winnerIds }))
+            .then(res => done(window.AGPScreens ? window.AGPScreens.awarded(res, winnerIds) : null), () => done(null));
+    } catch (e) { done(null); }
 }
 function endNow() {
     if (G.phase !== 'play') return;
     const top = leaders();
     finish(top.length === 1 ? top[0] : null);
 }
-function newRound() { $('#result').classList.remove('in'); if (G.phase === 'play') { G.phase = 'over'; SFX.music(false); } resetRound(); showIntro(); }
+function newRound() { if (WIN) WIN.hide(); if (G.phase === 'play') { G.phase = 'over'; SFX.music(false); } resetRound(); showIntro(); }
 
 // ---------------------------------------------------------------- الشات والهدايا
 B.connect();
@@ -512,13 +494,15 @@ $('#pEnd').onclick = () => { panel(false); endNow(); };
 $('#pNew').onclick = () => { panel(false); newRound(); };
 function paintPrefs() {
     document.querySelectorAll('#pQuality button').forEach(b => b.classList.toggle('on', b.dataset.q === PREF.quality));
-    const QN = { low: 'خفيف', mid: 'متوازن', high: 'عالي' };
+    const QN = { min: 'ضعيف جداً', low: 'خفيف', mid: 'متوازن', high: 'عالي' };
     $('#pAutoLbl').textContent = PREF.quality === 'auto' && world.getQuality ? 'الحين: ' + QN[world.getQuality()] : 'حسب جهازك';
     [['#pSfx', PREF.sfx], ['#pMusic', PREF.music], ['#pHide', PREF.hideUi]].forEach(([s, v]) => { $(s).classList.toggle('on', !!v); $(s).setAttribute('aria-checked', String(!!v)); });
     $('#pVol').value = PREF.vol; $('#pVolV').textContent = PREF.vol;
     body.classList.toggle('noui', !!PREF.hideUi);
 }
-document.querySelectorAll('#pQuality button').forEach(b => b.onclick = () => { PREF.quality = b.dataset.q; world.setQuality(PREF.quality); savePref(); paintPrefs(); });
+document.querySelectorAll('#pQuality button').forEach(b => b.onclick = () => { PREF.quality = b.dataset.q; world.setQuality(PREF.quality); savePref(); saveQuality(); paintPrefs(); });
+// تغيير الجودة من لوحة المضيف ينحفظ بالإعدادات بعد (نفس خيار «جودة الرسومات» بشاشة الإعدادات)
+function saveQuality() { const s = B.readJSON(B.keys.setup, null); if (!s) return; s.quality = PREF.quality; if (s.raw) s.raw.quality = PREF.quality; B.writeJSON(B.keys.setup, s); }
 $('#pSfx').onclick = () => { PREF.sfx = !PREF.sfx; SFX.unlock(); SFX.apply(); savePref(); paintPrefs(); };
 $('#pMusic').onclick = () => { PREF.music = !PREF.music; SFX.unlock(); SFX.apply(); SFX.music(PREF.music && G.phase === 'play'); savePref(); paintPrefs(); };
 $('#pHide').onclick = () => { PREF.hideUi = !PREF.hideUi; savePref(); paintPrefs(); };
@@ -526,10 +510,6 @@ $('#pVol').oninput = e => { PREF.vol = +e.target.value; SFX.apply(); savePref();
 paintPrefs();
 $('#startBtn').onclick = start;
 $('#introOk').onclick = closeIntro;
-$('#again').onclick = newRound;
-$('#toLobby').onclick = () => { location.href = 'lobby.html'; };
-$('#toSettings').onclick = () => { location.href = 'index.html'; };
-$('#toGames').onclick = () => { location.href = B.libraryUrl; };
 $('#pQuit').onclick = () => { location.href = B.libraryUrl; };
 
 // ---------------------------------------------------------------- التحكم عن بعد (js/agp-remote-control.js)
