@@ -37,6 +37,8 @@ var scr = AGPScreens.mountSettings({ title: 'اسم اللعبة', S: S, values:
     onExit: function () { AGPScreens.askExit('بترجع لمكتبة الألعاب', function () { location.href = '../../games.html'; }); } });
 ```
 - الصفوف تلتزم بقاعدة CLAUDE.md تلقائياً: العنوان يمين، والتحكم يسار، والشرح الرمادي تحت العنوان.
+- **اللوبي ثابت الحجم**: `mountLobby` و`mountTeamLobby` بقد الشاشة مهما كثر اللاعبين، والبطاقات تتمرّر داخل الكرت
+  (`.lob-fit` بـ`css/agp-screens.css`). لوبي منسوخ داخل لعبة ياخذ كلاس `lob-fit` ونفس القواعد.
 - **صفحة لها تصميمها الخاص وترسم صفوفها بنفسها** (مثل صفحات دعوة بلنتي وأسرع إجابة بين بثين): تحمّل
   `agp-settings-screen.css` و`agp-screens.css`، وتحط `class="agps-vars"` على الحاوية (الألوان بس، بدون `position:fixed`
   حق `.agps`)، وتطلّع نفس الماركب: `agps-grid` ← `agps-card` (`agps-card-head` + `agps-card-ico` + `agps-card-title`)

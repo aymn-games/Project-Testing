@@ -118,3 +118,11 @@
 .wb-bar .wb-again:hover,.wb-bar .wb-again:active{color:#ede9fe;border-color:rgba(167,139,250,.6);background:rgba(139,92,246,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 30px -14px rgba(139,92,246,.7)}
 .wb-bar .wb-exit:hover,.wb-bar .wb-exit:active{color:#fff;border-color:rgba(248,113,113,.6);background:rgba(220,38,38,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(220,38,38,.7)}
 @media (max-width:560px){.wb-bar{grid-template-columns:1fr 1fr;gap:10px}.wb-bar .wb-new{grid-column:1 / -1}.wb-bar .wb-again{grid-column:1;grid-row:2}.wb-bar .wb-exit{grid-column:2;grid-row:2}.wb-bar button{height:50px;font-size:14px}}
+
+/* لوبي ثابت (نفس css/agp-screens.css ← .lob-fit): اللوبي بقد الشاشة مهما كثر اللاعبين، والبطاقات تتمرّر داخل الكرت */
+.lob-fit .agps-page{display:flex;flex-direction:column;height:calc(100dvh/var(--agp-wide-zoom,1) - var(--agps-head-h));min-height:0}
+.lob-fit .agps-body{flex:1 1 auto;min-height:0;padding-bottom:4px}
+.lob-fit .agps-grid{min-height:0;grid-template-rows:minmax(0,1fr)}
+.lob-fit .lob-card{min-height:0;overflow:hidden}
+.lob-fit .lob-area{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(167,139,250,.45) transparent;padding-inline:4px;margin-inline:-4px}
+@media (max-width:759px),(max-height:600px){.lob-fit .agps-page{height:auto;min-height:calc(100dvh - var(--agps-head-h))}.lob-fit .agps-grid{grid-template-rows:none}.lob-fit .lob-card{overflow:visible}.lob-fit .lob-area{flex:none;max-height:62dvh}}

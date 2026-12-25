@@ -250,3 +250,11 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 .pz-box p{ margin:0 0 20px; color:#c9c3dc; font-size:14px; }
 #pzGo{ font:400 1.5em/1 Lalezar; padding:14px 34px; border-radius:16px; border:0; cursor:pointer; color:#fff; background:linear-gradient(90deg,#7c3aed,#a855f7); box-shadow:0 10px 28px rgba(139,92,246,.45); }
 #pzGo:hover,#pzGo:focus-visible{ transform:translateY(-2px); outline:3px solid #fff; outline-offset:2px; }
+
+/* لوبي ثابت (نفس css/agp-screens.css ← .lob-fit): اللوبي بقد الشاشة مهما كثر اللاعبين، والبطاقات تتمرّر داخل الكرت */
+.lob-fit .agps-page{display:flex;flex-direction:column;height:calc(100dvh/var(--agp-wide-zoom,1) - var(--agps-head-h));min-height:0}
+.lob-fit .agps-body{flex:1 1 auto;min-height:0;padding-bottom:4px}
+.lob-fit .agps-grid{min-height:0;grid-template-rows:minmax(0,1fr)}
+.lob-fit .lob-card{min-height:0;overflow:hidden}
+.lob-fit .lob-players{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(167,139,250,.45) transparent;padding-inline:4px;margin-inline:-4px}
+@media (max-width:759px),(max-height:600px){.lob-fit .agps-page{height:auto;min-height:calc(100dvh - var(--agps-head-h))}.lob-fit .agps-grid{grid-template-rows:none}.lob-fit .lob-card{overflow:visible}.lob-fit .lob-players{flex:none;max-height:62dvh}}

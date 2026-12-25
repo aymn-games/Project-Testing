@@ -148,13 +148,14 @@
 @media (min-width:1300px){.lob-teams[style*="--teams:3"] .agps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:759px){.lob-teams .agps-grid{grid-template-columns:minmax(0,1fr)}}
 .lob-teams.lob-ltr .agps-grid{direction:ltr}.lob-teams.lob-ltr .lob-team{direction:rtl}
-/* fit: اللوبي بقد الشاشة مهما كثر اللاعبين؛ بطاقات كل فريق تتمرّر داخل كرته (الكمبيوتر والآيباد)، وبالجوال كل كرت له حد أعلى */
+/* لوبي ثابت (الافتراضي بكل الألعاب): اللوبي بقد الشاشة مهما كثر اللاعبين؛ البطاقات تتمرّر داخل الكرت.
+   بالجوال الكروت تحت بعض والصفحة تتمرّر، وقائمة اللاعبين بكل كرت لها حد أعلى. */
 .lob-fit .agps-page{display:flex;flex-direction:column;height:calc(100dvh/var(--agp-wide-zoom,1) - var(--agps-head-h));min-height:0}
 .lob-fit .agps-body{flex:1 1 auto;min-height:0;padding-bottom:4px}
 .lob-fit .agps-grid{min-height:0;grid-template-rows:minmax(0,1fr)}
-.lob-fit .lob-team{min-height:0;overflow:hidden}
+.lob-fit .lob-card{min-height:0;overflow:hidden}
 .lob-fit .lob-area{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--t) 45%,transparent) transparent;padding-inline:4px;margin-inline:-4px}
-@media (max-width:759px){.lob-fit .agps-page{height:auto;min-height:calc(100dvh - var(--agps-head-h))}.lob-fit .agps-grid{grid-template-rows:none}.lob-fit .lob-team{max-height:74dvh}}
+@media (max-width:759px),(max-height:600px){.lob-fit .agps-page{height:auto;min-height:calc(100dvh - var(--agps-head-h))}.lob-fit .agps-grid{grid-template-rows:none}.lob-fit .lob-card{overflow:visible}.lob-fit .lob-area{flex:none;max-height:62dvh}}
 .lob-team{grid-column:auto;border-color:color-mix(in srgb,var(--t) 50%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 50px color-mix(in srgb,var(--t) 18%,transparent)}
 .lob-team .lob-glow{background:color-mix(in srgb,var(--t) 18%,transparent)}
 .lob-team .agps-card-title{color:var(--t)}

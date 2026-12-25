@@ -193,7 +193,7 @@
         var joinHtml = '<div class="qj"><div class="qj-info"><span class="agps-name">ادخل من جوالك</span><ol class="qj-steps"><li><b>1</b>امسح الباركود بكاميرا الجوال</li><li><b>2</b>أو افتح&nbsp;<span class="url"></span>&nbsp;واكتب رقم الغرفة</li><li><b>3</b>اكتب اسمك وادخل اللوبي</li></ol></div>' +
             '<div class="qj-qr"><img class="qj-img" alt="باركود الدخول"></div><div class="qj-code"><small>رقم الغرفة</small><span class="qj-num">----</span></div></div>';
         var kwHtml = '<div class="agps-row"><div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span></div></div><span class="lob-kw"></span></div>';
-        var root = el('<div class="agps lob" dir="rtl">' +
+        var root = el('<div class="agps lob' + (opt.fit === false ? '' : ' lob-fit') + '" dir="rtl">' +
             '<header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" aria-label="خروج">' + ICON.out + '<span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="' + ROOT + 'assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"></div></header>' +
             '<main class="agps-main"><div class="agps-page"><div class="agps-body"><div class="agps-grid"><section class="agps-card lob-card"><span class="lob-glow"></span>' +
             '<div class="agps-card-head"><span class="agps-card-ico" data-t="الدخول" aria-hidden="true"></span><h1 class="agps-card-title"></h1><span class="lob-n"><b class="lob-count">0</b><span>/ <span class="lob-max">100</span> لاعب</span></span></div>' +
@@ -237,7 +237,7 @@
     /**
      * opt: { host, teams:[{name, keyword, color, max}], startLabel, onStart, onExit, onKick(id, teamIndex), alt(p), ltr }
      *   ltr: الفريق الأول على اليسار (مثل شد الحبل: الأيسر والأيمن)؛ بدونه الأول على اليمين.
-     *   fit: حجم اللوبي ثابت بقد الشاشة مهما كثر اللاعبين، وكل فريق يتمرّر داخل كرته (مثل لوبي مباريات البثين).
+     *   اللوبي ثابت بقد الشاشة مهما كثر اللاعبين، وكل فريق يتمرّر داخل كرته (fit:false يرجعه يكبر مع العدد).
      * ترجع { root, render([[players], ...]), setStart(enabled), setTeam(i, {name, keyword, max}), show(on), toast }.
      */
     function mountTeamLobby(opt) {
@@ -248,7 +248,7 @@
                 '<div class="agps-row"><div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span></div></div><span class="lob-kw"></span></div>' +
                 '<div class="lob-area"><div class="lob-empty">بانتظار انضمام اللاعبين…</div><div class="lob-grid" hidden></div></div></section>';
         };
-        var root = el('<div class="agps lob lob-teams' + (opt.ltr ? ' lob-ltr' : '') + (opt.fit ? ' lob-fit' : '') + '" dir="rtl" style="--teams:' + teams.length + '">' +
+        var root = el('<div class="agps lob lob-teams' + (opt.ltr ? ' lob-ltr' : '') + (opt.fit === false ? '' : ' lob-fit') + '" dir="rtl" style="--teams:' + teams.length + '">' +
             '<header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" aria-label="خروج">' + ICON.out + '<span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="' + ROOT + 'assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"></div></header>' +
             '<main class="agps-main"><div class="agps-page"><div class="agps-body"><div class="agps-grid">' + teams.map(card).join('') + '</div></div>' +
             '<div class="agps-actions"><button type="button" class="agps-start" disabled>' + esc(opt.startLabel || 'ابدأ المباراة') + ICON.next + '</button></div></div></main></div>');
