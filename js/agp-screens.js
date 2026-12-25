@@ -237,6 +237,7 @@
     /**
      * opt: { host, teams:[{name, keyword, color, max}], startLabel, onStart, onExit, onKick(id, teamIndex), alt(p), ltr }
      *   ltr: الفريق الأول على اليسار (مثل شد الحبل: الأيسر والأيمن)؛ بدونه الأول على اليمين.
+     *   fit: حجم اللوبي ثابت بقد الشاشة مهما كثر اللاعبين، وكل فريق يتمرّر داخل كرته (مثل لوبي مباريات البثين).
      * ترجع { root, render([[players], ...]), setStart(enabled), setTeam(i, {name, keyword, max}), show(on), toast }.
      */
     function mountTeamLobby(opt) {
@@ -247,7 +248,7 @@
                 '<div class="agps-row"><div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint">يكتبها المشاهد بالشات عشان يدخل</span></div></div><span class="lob-kw"></span></div>' +
                 '<div class="lob-area"><div class="lob-empty">بانتظار انضمام اللاعبين…</div><div class="lob-grid" hidden></div></div></section>';
         };
-        var root = el('<div class="agps lob lob-teams' + (opt.ltr ? ' lob-ltr' : '') + '" dir="rtl" style="--teams:' + teams.length + '">' +
+        var root = el('<div class="agps lob lob-teams' + (opt.ltr ? ' lob-ltr' : '') + (opt.fit ? ' lob-fit' : '') + '" dir="rtl" style="--teams:' + teams.length + '">' +
             '<header class="agps-head"><div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" aria-label="خروج">' + ICON.out + '<span class="agps-exit-txt">خروج</span></button></div><div class="agps-logo"><img src="' + ROOT + 'assets/site/logo-t.png" alt="ألعاب أيمن"></div><div class="agps-head-end"></div></header>' +
             '<main class="agps-main"><div class="agps-page"><div class="agps-body"><div class="agps-grid">' + teams.map(card).join('') + '</div></div>' +
             '<div class="agps-actions"><button type="button" class="agps-start" disabled>' + esc(opt.startLabel || 'ابدأ المباراة') + ICON.next + '</button></div></div></main></div>');
@@ -338,15 +339,18 @@
     /**
      * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel }
      * show({ team:{name, color} | null (تعادل), players:[{id, name, avatar, winCard}], mvpId, points, line, sub (سطر قبل العدد، مثل سبب الفوز) })
+     *   مباريات البثين (js/agp-challenge-win.js): streamer:{name, tiktok, avatar} يطلع فوق بصورته الكبيرة، scoreHtml بدل سطر النقاط،
+     *   p.value + unit(n) رقم كل لاعب (أهداف/نقاط) تحت اسمه، reward:{href} كود جائزة الفوز المغبّش.
+     *   opt: exitLabel لنص زر الخروج، وبدون onNew يطلع زر الخروج لحاله.
      * ترجع { root, show, setPoints(v), hide(), isOpen() }.
      */
     function mountTeamWin(opt) {
         var host = opt.host || document.body;
         var bg = el('<div class="ws-bg" hidden></div>'), root = el('<div class="ws-ov tw-ov" role="dialog" aria-modal="true" hidden><div class="ws-in tw-in">' +
-            '<div class="tw-game"></div><div class="tw-team"></div><div class="tw-meta"></div><div class="tw-cards"></div><div class="tw-grid"></div>' +
+            '<div class="tw-hero" hidden></div><div class="tw-game"></div><div class="tw-team"></div><div class="tw-meta"></div><div class="tw-cards"></div><div class="tw-grid"></div><div class="tw-rw" hidden></div>' +
             '<div class="wb-bar"><button class="wb-again" type="button">' + ICON.again + esc(opt.againLabel || 'إعادة بنفس اللاعبين') + '</button>' +
             '<button class="wb-new" type="button">' + esc(opt.newLabel || 'مباراة جديدة') + ICON.next + '</button>' +
-            '<button class="wb-exit" type="button">' + ICON.out.replace('<svg ', '<svg width="18" height="18" ') + 'خروج</button></div></div></div>');
+            '<button class="wb-exit" type="button">' + ICON.out.replace('<svg ', '<svg width="18" height="18" ') + esc(opt.exitLabel || 'خروج') + '</button></div></div></div>');
         bg.appendChild(fx()); host.appendChild(bg); host.appendChild(root);
         var q = function (s) { return root.querySelector(s); }, cur = null, pts = null;
         q('.tw-game').textContent = opt.game || '';
@@ -354,11 +358,14 @@
         q('.wb-new').onclick = function () { if (opt.onNew) opt.onNew(); };
         q('.wb-exit').onclick = function () { if (opt.onExit) opt.onExit(); };
         if (!opt.onAgain) { q('.wb-again').hidden = true; q('.wb-bar').classList.add('two'); }
+        if (!opt.onNew) { q('.wb-new').hidden = true; q('.wb-bar').classList.add('one'); }
         function ptsText() {
             return pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? '<b>+' + pts + '</b> نقاط لكل لاعب'
                 : pts ? 'النقاط للمباراة اللي فيها ' + pts.minPlayers + ' لاعبين وتطول ' + pts.minMinutes + ' دقائق على الأقل' : 'النقاط للحسابات الموثّقة في الموقع';
         }
-        function meta() { if (!cur) return; var n = cur.players.length; q('.tw-meta').innerHTML = (cur.sub ? esc(cur.sub) + ' · ' : '') + (cur.team ? '<b>' + n + '</b> لاعب فازوا · ' + ptsText() : esc(cur.line || 'ما فيه فريق فاز')); }
+        function meta() { if (!cur) return; var n = cur.players.length;
+            if (cur.scoreHtml != null) { q('.tw-meta').innerHTML = '<span class="tw-score">' + cur.scoreHtml + '</span><span class="tw-sep">·</span><b>' + n + '</b> لاعب بالفريق'; return; }
+            q('.tw-meta').innerHTML = (cur.sub ? esc(cur.sub) + ' · ' : '') + (cur.team ? '<b>' + n + '</b> لاعب فازوا · ' + ptsText() : esc(cur.line || 'ما فيه فريق فاز')); }
         // كل بطاقة تاخذ مساحة زخارفها الطالعة برا حدودها، وتصغر لين يوسع الصف، فما تتراكب
         function fitCards() {
             var cs = Array.from(root.querySelectorAll('.tw-cw'));
@@ -376,6 +383,14 @@
             if (!cur) return; var W = AGP.winCard, w = innerWidth, h = innerHeight, t = cur.team, col = (t && t.color) || '#a78bfa';
             root.style.setProperty('--tc', col);
             q('.tw-team').textContent = t ? t.name : 'تعادل!';
+            var S = cur.streamer, hero = q('.tw-hero');
+            hero.hidden = !S; root.classList.toggle('tw-has-hero', !!S);
+            hero.innerHTML = S ? '<div class="tw-hero-pic"><span class="tw-crown" aria-hidden="true">👑</span><span class="tw-hero-ring"><i>' + esc(initials(S.name, 2)) +
+                (S.avatar ? '<img src="' + esc(S.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</i></span></div>' +
+                '<div class="tw-hero-txt"><span class="tw-hero-tag">الستريمر الفائز</span><b class="tw-hero-name">' + esc(S.name) + '</b>' + (S.tiktok ? '<bdi class="tw-hero-at">@' + esc(S.tiktok) + '</bdi>' : '') + '</div>' : '';
+            var rw = q('.tw-rw'); rw.hidden = !cur.reward;
+            rw.innerHTML = cur.reward ? '<div class="t"><b>🎁 جائزة الفوز: كود إطار لفريقك</b><small>الكود مخفي عن البث. افتحه من بروفايلك وانسخه للاعبين — لازم يكون عندهم حساب بالموقع مربوط بتيك توك، ويستردونه من بروفايلهم ← «استرداد كود».</small>' +
+                '<span class="code" aria-hidden="true">AGP-XXXX-XXXX</span></div><a href="' + esc(cur.reward.href) + '" target="_blank" rel="noopener">اذهب لكشف كود الاسترداد</a>' : '';
             var owners = [], rest = [];
             cur.players.forEach(function (p) { var own = { id: p.id, name: p.name, avatarUrl: p.avatar || null, winCard: p.winCard || null };
                 (W && p.winCard && W.canShow(own) ? owners : rest).push(p); });
@@ -392,7 +407,8 @@
             q('.tw-cards').hidden = !owners.length;
             q('.tw-grid').innerHTML = rest.map(function (p) {
                 return '<div class="tw-p' + (p.id === cur.mvpId ? ' mvp' : '') + '"><span class="tw-ring"><i>' + esc(initials(p.name, 2)) + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</i>' +
-                    (p.id === cur.mvpId ? '<span class="tw-badge">MVP</span>' : '') + '</span><span class="tw-nm">' + esc(p.name) + '</span></div>';
+                    (p.id === cur.mvpId ? '<span class="tw-badge">MVP</span>' : '') + '</span><span class="tw-nm">' + esc(p.name) + '</span>' +
+                    (p.value != null ? '<span class="tw-v' + (p.value ? '' : ' zero') + '"><b>' + p.value + '</b> ' + esc(cur.unit ? cur.unit(p.value) : '') + '</span>' : '') + '</div>';
             }).join('');
             meta(); fit(); setTimeout(fit, 600);
         }

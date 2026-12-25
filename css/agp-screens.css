@@ -148,6 +148,13 @@
 @media (min-width:1300px){.lob-teams[style*="--teams:3"] .agps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:759px){.lob-teams .agps-grid{grid-template-columns:minmax(0,1fr)}}
 .lob-teams.lob-ltr .agps-grid{direction:ltr}.lob-teams.lob-ltr .lob-team{direction:rtl}
+/* fit: اللوبي بقد الشاشة مهما كثر اللاعبين؛ بطاقات كل فريق تتمرّر داخل كرته (الكمبيوتر والآيباد)، وبالجوال كل كرت له حد أعلى */
+.lob-fit .agps-page{display:flex;flex-direction:column;height:calc(100dvh/var(--agp-wide-zoom,1) - var(--agps-head-h));min-height:0}
+.lob-fit .agps-body{flex:1 1 auto;min-height:0;padding-bottom:4px}
+.lob-fit .agps-grid{min-height:0;grid-template-rows:minmax(0,1fr)}
+.lob-fit .lob-team{min-height:0;overflow:hidden}
+.lob-fit .lob-area{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--t) 45%,transparent) transparent;padding-inline:4px;margin-inline:-4px}
+@media (max-width:759px){.lob-fit .agps-page{height:auto;min-height:calc(100dvh - var(--agps-head-h))}.lob-fit .agps-grid{grid-template-rows:none}.lob-fit .lob-team{max-height:74dvh}}
 .lob-team{grid-column:auto;border-color:color-mix(in srgb,var(--t) 50%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 50px color-mix(in srgb,var(--t) 18%,transparent)}
 .lob-team .lob-glow{background:color-mix(in srgb,var(--t) 18%,transparent)}
 .lob-team .agps-card-title{color:var(--t)}
@@ -182,3 +189,36 @@
 .tw-p.mvp .tw-ring{background:conic-gradient(from 0deg,rgba(253,230,138,.1),#fde68a 70%,rgba(253,230,138,.1) 71%);box-shadow:0 0 24px rgba(253,224,71,.25)}
 .tw-badge{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:999px;font:900 10px/1.5 'Alexandria',sans-serif;letter-spacing:1px;color:#1c1400;background:linear-gradient(180deg,#fde68a,#f59e0b);border:2px solid #0a0f1f}
 .tw-nm{margin-top:8px;max-width:100%;font:700 clamp(12px,1.5vh,15px)/1.3 'Alexandria','IBM Plex Sans Arabic',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e5e7eb}
+/* مباريات البثين: الستريمر الفائز فوق بصورة كبيرة بحلقة لون فريقه، وتاج، واسمه وحسابه؛ ورقم كل لاعب تحت اسمه */
+.tw-hero{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:clamp(8px,1.6vh,18px);animation:agpsRise .5s cubic-bezier(.2,1,.3,1) both}
+.tw-hero[hidden]{display:none}
+.tw-hero-pic{position:relative;padding-top:20px}
+.tw-crown{position:absolute;top:-8px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:clamp(30px,4.4vh,42px);line-height:1;filter:drop-shadow(0 4px 12px rgba(251,191,36,.5));z-index:2}
+.tw-hero-ring{--hs:clamp(104px,16vh,150px);position:relative;display:block;width:var(--hs);height:var(--hs);border-radius:50%;padding:5px;box-sizing:border-box;
+  background:conic-gradient(from 210deg,var(--tc),#fde68a,var(--tc),color-mix(in srgb,var(--tc) 30%,#fff),var(--tc));
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--tc) 14%,transparent),0 0 60px color-mix(in srgb,var(--tc) 55%,transparent),0 24px 50px -20px rgba(0,0,0,.8)}
+.tw-hero-ring i{position:relative;overflow:hidden;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:3px solid #0a0812;box-sizing:border-box;
+  background:color-mix(in srgb,var(--tc) 30%,#0b0a14);font:800 calc(var(--hs)*.3)/1 'Alexandria','IBM Plex Sans Arabic',sans-serif;font-style:normal;color:#fff}
+.tw-hero-ring img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tw-hero-txt{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tw-hero-tag{padding:3px 12px;border-radius:999px;font:700 12px/1.6 'Alexandria','IBM Plex Sans Arabic',sans-serif;letter-spacing:.5px;color:#1c1400;background:linear-gradient(180deg,#fde68a,#f59e0b)}
+.tw-hero-name{margin-top:4px;font:800 clamp(22px,min(2.6vw,3.6vh),34px)/1.2 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#fff}
+.tw-hero-at{direction:ltr;unicode-bidi:isolate;font:500 14px 'IBM Plex Sans Arabic',sans-serif;color:#a59bc9}
+.tw-has-hero .tw-game{margin-bottom:2px}
+.tw-has-hero .tw-team{font-size:clamp(30px,min(4.4vw,6vh),68px)}
+.tw-score{color:#b3adc6}.tw-score b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.tw-sep{margin:0 8px;opacity:.5}
+.tw-v{margin-top:3px;font:500 12px 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#a59bc9;white-space:nowrap}
+.tw-v b{font-size:16px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.tw-v.zero b{color:#6f6a7c}
+.tw-rw{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;width:min(640px,100%);margin:clamp(18px,3vh,32px) auto 0;padding:14px 18px;box-sizing:border-box;border-radius:18px;text-align:right;
+  background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.35)}
+.tw-rw[hidden]{display:none}
+.tw-rw .t{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 260px}
+.tw-rw .t b{font:700 16px 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#fde7a8}
+.tw-rw .t small{font:500 12.5px/1.7 'IBM Plex Sans Arabic',sans-serif;color:#c9c4d6}
+.tw-rw .code{font:700 18px monospace;letter-spacing:2px;direction:ltr;color:#fff;filter:blur(7px);user-select:none;pointer-events:none}
+.tw-rw a{flex:0 0 auto;height:44px;padding:0 18px;border-radius:14px;display:inline-flex;align-items:center;font:700 14px 'IBM Plex Sans Arabic',sans-serif;text-decoration:none;color:#1a1206;background:linear-gradient(90deg,#fbbf24,#fde68a)}
+.wb-bar.one{grid-template-columns:minmax(0,1fr);width:min(340px,100%)}
+.wb-bar.one .wb-exit{grid-column:1;grid-row:1;color:#fff;border-color:transparent;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 34px -12px rgba(124,58,237,.85)}
+.wb-bar.one .wb-exit:hover,.wb-bar.one .wb-exit:active{border-color:transparent;background:linear-gradient(90deg,#7c3aed,#a855f7);filter:brightness(1.1)}

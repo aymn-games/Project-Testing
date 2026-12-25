@@ -578,7 +578,7 @@ class Component extends DCLogic {
       this._comms=window.AGPChallengeComms.create({container:bar,matchId:CHALLENGE,send:o=>{ const ws=this.ws; if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)); },toast:t=>this.toastMsg(t),colors:['#a78bfa','#38bdf8']}); }
     return this._comms; }
   chShowWin(M){ const st=M.state, w=st.winner, stats=st.playerStats||{}, info=st.playerInfo||{}, W=window.AGPChallengeWin;
-    W.show({ color:['#a78bfa','#38bdf8'][w], teamName:st.teams[w].name, streamer:M.sides[w],
+    W.show({ game:'أسرع إجابة · مباراة بين بثين', color:['#a78bfa','#38bdf8'][w], teamName:st.teams[w].name, streamer:M.sides[w],
       scoreHtml:'النقاط <b>'+st.teams[w].score+'</b> مقابل <b>'+st.teams[1-w].score+'</b> ضد '+String(st.teams[1-w].name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
       players:st.teams[w].players.map(n=>({name:n,avatar:info[n]&&info[n].avatar,value:(stats[n]&&stats[n].pts)||0})),
       unit:W.arabicUnit('نقطة','نقطتين','نقاط'),

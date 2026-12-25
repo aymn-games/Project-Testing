@@ -255,6 +255,7 @@
         LOB = AGPScreens.mountTeamLobby({
             teams: [0, 1].map(function (k) { return { name: '', keyword: '', color: COLORS[sideAt(k)], max: M.state.settings.maxPlayers }; }),
             startLabel: 'ابدأ المباراة الآن',
+            fit: true,   // اللوبي ما يكبر مهما كثر اللاعبين: كل فريق يتمرّر داخل كرته
             onStart: function () { action('start'); },
             onExit: askLeave,
             onKick: function (name, k) { if (k === 0) send({ type: 'action', action: 'kick', name: name }); }
