@@ -131,7 +131,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             avatarBg: '#111216',
             sound: 'elim-card-azooz.mp3'
         },
-        // عزوز الزعيم — منح محدود. مقطع صاحب المشروع (736×384، 24 لقطة/ثانية، 6 ثواني)
+        // عزوز الزعيم — منح محدود. مقطع صاحب المشروع (24 لقطة/ثانية، 6 ثواني؛ مكبّر 1.5× ومفتّح على الشخصية عشان توضح ملامحها)
         // فُرّغ من خلفيته السوداء: الزعيم يدف دائرة المقصى لين تطيح من البطاقة.
         // video مثل «كوين هارت»، وtracks.target.xf = حركة الدائرة وميلانها بكل لقطة
         // (متتبّعة من المقطع نفسه)، فصورة المقصى تطيح معها وتختفي عند gone.
@@ -142,6 +142,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             image: 'elim-card-azooz-boss.webp',
             video: 'elim-card-azooz-boss.mp4',
             fps: 24,
+            videoScale: 1.5,
             width: 736,
             height: 384,
             actorHole: { x: 488.4, y: 126.0, w: 120.2, h: 120.2 },   // right circle
@@ -771,7 +772,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var tpl = CARD_TEMPLATES[el.getAttribute('key')];
         if (!tpl || !tpl.video) return null;
         var card = el.parentNode, canvas = document.createElement('canvas'), video = document.createElement('video');
-        canvas.width = tpl.width; canvas.height = tpl.height;
+        var k = tpl.videoScale || 1; // المقطع بدقة أعلى من مقاس القالب
+        canvas.width = Math.round(tpl.width * k); canvas.height = Math.round(tpl.height * k);
         var painter = glPainter(canvas), still = el.querySelector('img'), stopped = false, url = null;
         if (!painter) return null;
         var src = ASSETS_BASE + tpl.video;
