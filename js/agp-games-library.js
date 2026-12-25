@@ -76,6 +76,15 @@
     c: { label: 'تحديات', hue: 150 },
     q: { label: 'أسئلة وكلمات', hue: 255 }
   };
+  // تصنيفات أزرار المكتبة (طريقة اللعب). أي لعبة مو مكتوبة هنا = ألعاب الشات.
+  // phone: اللاعبين يدخلون من جوالاتهم بالباركود أو رقم الغرفة.
+  // streamer: الستريمر نفسه يلعب بيده وجمهوره معه أو ضده.
+  var PLAY_LABELS = { chat: 'ألعاب الشات', phone: 'ألعاب الجوال', streamer: 'ألعاب الستريمر' };
+  var PLAY_BY_ID = {
+    'mafia': 'phone', 'intruder': 'phone', 'out-of-coverage': 'phone', 'color-match': 'phone',
+    'robo-cleaner': 'streamer', 'wolf': 'streamer', 'draw': 'streamer'
+  };
+  function playOf(id){ return PLAY_BY_ID[id] || 'chat'; }
 
   // [آخر التحديثات] سجل تحديثات الألعاب — الأحدث أولاً. كل ما تتعدل لعبة
   // نضيف لها سطر هنا بأعلى القائمة: قسم "آخر التحديثات" فوق الشبكة يعرض
@@ -299,9 +308,9 @@
     // لون البطاقة من هوية ألعاب أيمن (بنفسجي ثابت بالـCSS)، ولون التصنيف
     // يظهر بس على شارة التصنيف.
     card.style.setProperty('--cat-hue', cat.hue);
-    card.dataset.cat = info.cat;
+    card.dataset.play = playOf(g.id);
     card.dataset.gameId = g.id;   // للوصول لبطاقة لعبة معيّنة (مثل تبويب «لعبة جديدة» — js/agp-new-game-tab.js)
-    card.dataset.search = norm(info.name + ' ' + info.desc + ' ' + cat.label);
+    card.dataset.search = norm(info.name + ' ' + info.desc + ' ' + cat.label + ' ' + PLAY_LABELS[playOf(g.id)]);
     card.innerHTML =
       '<span class="gl-glow"></span>' +
       '<span class="gl-bgicon gl-ms">' + info.icon + '</span>' +
@@ -411,28 +420,39 @@
 
   /* ---------- الشبكة والتصنيفات والبحث ---------- */
   var grid = $('#lib-grid');
-  var CATS = [['all', 'كل الألعاب'], ['fav', 'المفضلة'], ['r', CARD_CATS.r.label], ['q', CARD_CATS.q.label], ['c', CARD_CATS.c.label]];
+  var CATS = [['all', 'كل الألعاب'], ['chat', PLAY_LABELS.chat], ['phone', PLAY_LABELS.phone], ['streamer', PLAY_LABELS.streamer], ['fav', 'المفضلة']];
+  function catSvg(d){ return '<svg viewBox="0 0 24 24">' + d + '</svg>'; }
+  var CAT_ICONS = {
+    all: catSvg('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+    chat: catSvg('<path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.5 3.8v-3.8h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 12.3h5"/>'),
+    phone: catSvg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.3h3"/>'),
+    streamer: catSvg('<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M8.5 21.5h7"/>'),
+    fav: catSvg('<path d="M12 20.2s-7.4-4.5-9.1-9.1C1.7 7.9 3.7 4.7 7 4.5c2-.1 3.6 1 5 2.8 1.4-1.8 3-2.9 5-2.8 3.3.2 5.3 3.4 4.1 6.6-1.7 4.6-9.1 9.1-9.1 9.1z"/>')
+  };
+  function gamesCount(n){ return n === 0 ? 'ما فيه ألعاب' : n === 1 ? 'لعبة وحدة' : n === 2 ? 'لعبتين' : n + (n <= 10 ? ' ألعاب' : ' لعبة'); }
   var cat = 'all', query = '';
   function counts(){
-    var n = { all: REAL_GAMES.length, fav: 0, r: 0, q: 0, c: 0 };
-    REAL_GAMES.forEach(function(g){ var i = CARD_INFO[g.id]; n[i ? i.cat : 'c']++; if (favs.indexOf(g.id) !== -1) n.fav++; });
+    var n = { all: REAL_GAMES.length, fav: 0, chat: 0, phone: 0, streamer: 0 };
+    REAL_GAMES.forEach(function(g){ n[playOf(g.id)]++; if (favs.indexOf(g.id) !== -1) n.fav++; });
     return n;
   }
   function renderCats(){
     var n = counts(), box = $('#lib-cats');
     if (!box) return;
     box.innerHTML = CATS.map(function(c){
-      return '<button class="lib-cat' + (c[0] === 'fav' ? ' lib-cat-fav' : '') + '" role="tab" type="button" data-cat="' + c[0] + '" aria-selected="' + (c[0] === cat) + '">' + (c[0] === 'fav' ? HEART_SVG : '') + c[1] + '<small class="num">' + n[c[0]] + '</small></button>';
+      var ic = CAT_ICONS[c[0]];
+      return '<button class="lib-cat" role="tab" type="button" data-cat="' + c[0] + '" aria-selected="' + (c[0] === cat) + '">' +
+        '<span class="lib-cat-bg" aria-hidden="true">' + ic + '</span><span class="lib-cat-ic" aria-hidden="true">' + ic + '</span>' +
+        '<span class="lib-cat-tx"><b>' + c[1] + '</b><small>' + gamesCount(n[c[0]]) + '</small></span></button>';
     }).join('');
   }
   function filter(){
     var q = norm(query.trim()), shown = 0;
     Array.prototype.forEach.call(grid.querySelectorAll('.gl-card'), function(card){
-      var on = (cat === 'all' || (cat === 'fav' ? card.dataset.fav === '1' : card.dataset.cat === cat)) && (!q || card.dataset.search.indexOf(q) > -1);
+      var on = (cat === 'all' || (cat === 'fav' ? card.dataset.fav === '1' : card.dataset.play === cat)) && (!q || card.dataset.search.indexOf(q) > -1);
       card.hidden = !on;
       if (on) { card.style.setProperty('--i', Math.min(shown, 16)); shown++; }
     });
-    $('#gl-n').textContent = shown;
     var empty = $('#lib-empty'), favEmpty = cat === 'fav' && !q;
     empty.hidden = shown > 0;
     empty.querySelector('b').textContent = favEmpty ? 'ما عندك ألعاب مفضلة للحين' : 'ما لقينا لعبة بهالاسم';
@@ -451,7 +471,6 @@
       if (!b) return;
       cat = b.dataset.cat;
       Array.prototype.forEach.call(this.children, function(x){ x.setAttribute('aria-selected', String(x === b)); });
-      b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
       filter();
     });
     $('#gl-q').addEventListener('input', function(){ query = this.value; filter(); });

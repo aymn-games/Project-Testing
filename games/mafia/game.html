@@ -848,7 +848,8 @@ body.vres .caption .role { margin-top: 4px; padding: 3px 14px; font-size: 16px; 
 import { createStage } from './mafia-scene.js';
 window.__mafiaStage = createStage(document.getElementById('stage'), function () { return window.__mafiaFrame(); }, {
     onCue: function (k, d) { window.MafiaSFX.cue(k, d); }, onAmbience: function (m) { window.MafiaSFX.ambience(m); },
-    photoOf: function (id) { return (window.__mafiaPhotos || {})[id] || null; }
+    photoOf: function (id) { return (window.__mafiaPhotos || {})[id] || null; },
+    gfx: (window.MafiaNet.setup() || {}).gfx || 'auto'   // الرسومات من شاشة الإعدادات
 });
 </script>
 <script>

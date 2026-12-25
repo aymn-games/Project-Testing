@@ -7,8 +7,9 @@
 const BW=1.6;
 // جودة الرسومات تلقائياً حسب قوة الجهاز: 0 منخفضة · 1 متوازنة · 2 قوية.
 // pr = دقة الرسم (نسبة البكسل) · sh = حجم خريطة الظلال (0 = بدون ظلال) · sea = تحديث موج البحر كل كم إطار
-const GFX=[{name:'low',pr:.75,sh:0,sea:2},{name:'balanced',pr:1,sh:1024,sea:1},{name:'high',pr:1.5,sh:2048,sea:1}];
-const GFX_KEY='ship-gfx-v1'; // آخر مستوى ثبت على هالجهاز، عشان المرة الجاية يبدأ منه على طول
+// المستويات نفس خيارات كل الألعاب الثري دي: ضعيفة جداً / ضعيفة / متوازنة / قوية (والتلقائي يختار ويخفّف لحاله)
+const GFX=[{name:'min',pr:.6,sh:0,sea:2},{name:'low',pr:.75,sh:0,sea:2},{name:'balanced',pr:1,sh:1024,sea:1},{name:'high',pr:1.5,sh:2048,sea:1}];
+const GFX_KEY='ship-gfx-v2', GFX_PICK='ship-gfx-choice'; // آخر مستوى ثبت على هالجهاز، عشان المرة الجاية يبدأ منه على طول
 class Ship3D extends HTMLElement {
   static get observedAttributes(){ return ['scene']; }
   constructor(){ super(); this.data={players:[],focus:null}; this.figs=new Map(); this.ang=0; }
@@ -37,7 +38,10 @@ class Ship3D extends HTMLElement {
     spark.material.map.wrapS=spark.material.map.wrapT=T.RepeatWrapping; spark.material.map.repeat.set(14,14); spark.rotation.x=-Math.PI/2; spark.position.y=.35; sc.add(spark); this.spark=spark;
     this.buildShip(); this.buildFx();
     let saved=null; try{ const v=localStorage.getItem(GFX_KEY); if(v!=null&&GFX[+v]) saved=+v; }catch(e){}
-    this.ceil=GFX.length-1; this.setGfx(saved!=null?saved:this.guessGfx(r));
+    // اختيار الستريمر بالإعدادات (0 تلقائي، 1–4 مستوى ثابت بدون تغيير تلقائي)
+    let pick=0; try{ pick=+localStorage.getItem(GFX_PICK)||0; }catch(e){}
+    if(pick>0&&GFX[pick-1]){ this.fixed=true; this.ceil=pick-1; this.setGfx(pick-1); }
+    else { this.ceil=GFX.length-1; this.setGfx(saved!=null?saved:this.guessGfx(r)); }
     this.ro=new ResizeObserver(()=>{ const w=this.clientWidth||1,h=this.clientHeight||1; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }); this.ro.observe(this);
     this.clock=new T.Clock(); this.camLook=new T.Vector3(0,2,0); // حد 30 إطار/ث: البث نفسه 30، فالرسم الزايد على شاشات 60/144 هرتز يستهلك كرت الشاشة بدون فايدة (نص الشغل تقريباً)
     // الإطارات تنحسب على جدول ثابت (كل 33.3ms) مو من آخر إطار، عشان تطلع 30/ث فعلاً حتى على شاشات 75 أو 144 هرتز — وقياس الأداء تحت يعتمد على هذا
@@ -132,7 +136,7 @@ class Ship3D extends HTMLElement {
     // n من اسم اللاعب (مو رقمه بالمباراة) عشان اللي ما خصّص شكله ياخذ نفس الشكل العشوائي باللوبي والمباراة وكل مرة يلعب
     let h=0; const id=String(d.name||d.id); for(let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))|0;
     // شكل اللاعب من البروفايل (characterLook)، وإلا شكل عشوائي ثابت. lite (مثلثات أقل) مع العدد الكبير أو الرسومات المنخفضة
-    const rig=this.V.make(this.V.M[kind],{n:Math.abs(h),look:d.vrmLook||null,lite:this.gfx===0||(this.data.players||[]).length>16});
+    const rig=this.V.make(this.V.M[kind],{n:Math.abs(h),look:d.vrmLook||null,lite:this.gfx<=1||(this.data.players||[]).length>16});
     rig.root.scale.setScalar(kind==='boy'?2.65/1.7:2.5/1.62); rig.root.visible=true;
     // الشخصية أكبر بنسبة CHAR_SIZE: الاسم والطوق (حول الخصر) يرتفعون معها
     const cs=this.V.size; U.buoyY=cs; U.sp.position.y=3.4*cs;
@@ -158,9 +162,9 @@ class Ship3D extends HTMLElement {
   // كمبيوتر بكرت شاشة منفصل (NVIDIA / Radeon / Apple M / Intel Arc) ومعالج 8 أنوية وذاكرة 8 جيجا = قوية، والباقي متوازنة
   guessGfx(r){ try{ const gl=r.getContext(), e=gl.getExtension('WEBGL_debug_renderer_info'), g=String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'').toLowerCase();
       const c=navigator.hardwareConcurrency||4, m=navigator.deviceMemory||8, mob=/android|iphone|ipad|mobile/i.test(navigator.userAgent);
-      if(/swiftshader|llvmpipe|software|basic render/.test(g)||c<=2||m<=2) return 0;
-      if(!mob&&c>=8&&m>=8&&/nvidia|geforce|rtx|gtx|radeon|rx ?\d|apple m\d|intel.*arc/.test(g)) return 2;
-      return 1; }catch(e){ return 1; } }
+      if(/swiftshader|llvmpipe|software|basic render/.test(g)||c<=2||m<=2) return 1;
+      if(!mob&&c>=8&&m>=8&&/nvidia|geforce|rtx|gtx|radeon|rx ?\d|apple m\d|intel.*arc/.test(g)) return 3;
+      return 2; }catch(e){ return 2; } }
   // تطبيق مستوى الرسومات (يتغير وقت اللعب بدون ما يعيد بناء المشهد). منخفضة تضيف ship-lite للصفحة (تشيل التغبيش بالـ CSS)
   setGfx(i){ const G=GFX[i], r=this.r, sun=this.sun, shOn=!!G.sh, flip=shOn!==r.shadowMap.enabled; this.gfx=i; this.dataset.gfx=G.name;
     r.setPixelRatio(G.pr<1?G.pr:Math.min(devicePixelRatio||1,G.pr));
@@ -168,12 +172,12 @@ class Ship3D extends HTMLElement {
     if(shOn&&sun.shadow.mapSize.x!==G.sh){ if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } sun.shadow.mapSize.set(G.sh,G.sh); }
     r.setSize(this.clientWidth||1,this.clientHeight||1,false);
     if(flip) this.sc.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.needsUpdate=true; }); });
-    try{ document.documentElement.classList.toggle('ship-lite',i===0); }catch(e){} }
+    try{ document.documentElement.classList.toggle('ship-lite',i<=1); }catch(e){} }
   // مراقبة الأداء وقت اللعب (الهدف 30 إطار/ث): كل ثانيتين نحسب المتوسط (بعد أول 3 ث من البداية أو من آخر تغيير).
   // · تحت 24 مرتين ورا بعض، أو تحت 18 مرة وحدة = ينزل مستوى، وما يرجع له مرة ثانية بنفس الجلسة (عشان ما يتذبذب)
   // · ثابت على 27+ لمدة 20 ثانية = يجرب يطلع مستوى (لين أعلى مستوى ما نزل منه)
   // المستوى ينحفظ بالجهاز. والتبويب المخفي (raw كبير) ما ينحسب
-  perf(raw){ const p=this.pf||(this.pf={n:0,s:0,w:0,bad:0,good:0}); if(raw>.5){ p.n=p.s=0; return; }
+  perf(raw){ if(this.fixed) return; const p=this.pf||(this.pf={n:0,s:0,w:0,bad:0,good:0}); if(raw>.5){ p.n=p.s=0; return; }
     p.w+=raw; if(p.w<3) return; p.n++; p.s+=raw; if(p.s<2) return;
     const fps=p.n/p.s; p.n=p.s=0;
     const move=i=>{ this.setGfx(i); p.w=0; p.bad=p.good=0; try{ localStorage.setItem(GFX_KEY,String(i)); }catch(e){} };

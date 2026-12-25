@@ -10,7 +10,7 @@
 //   الجار، تلويح، تصفيق، قفز، صدمة، حزن، رقصة الفوز.
 // المخرج: لقطات ناعمة (تقديم من فوق ← مائلة، اختيار بحركة بطيئة، اقتراب عند انتهاء الوقت، قريبة للإقصاء،
 //   بناء الصف الجديد، لقطة الفائز). كل المدد بالوقت الحقيقي، فاختلاف الجودة ما يغيّر توقيت اللعبة.
-// الجودة: auto / low / balanced / high — auto يقيس معدل الإطارات الفعلي وينزل/يطلع درجة بدرجة.
+// الجودة: auto / min / low / balanced / high — auto يقيس معدل الإطارات الفعلي وينزل/يطلع درجة بدرجة.
 //
 // API: mountPyramid(el, { quality, onEvent(name, data), onQuality(info) }) → {
 //   setPlayers, startMatch, choosing, setUrgency, pick, timeUp, moveIn, eliminate, roulette, survived,
@@ -43,11 +43,12 @@ export const colorOf = id => PLAYER_COLORS[hash(id) % PLAYER_COLORS.length];
 // ================================================================ مستويات الجودة
 // الاختلاف بصري وأدائي فقط. TIERS = إعداد كل مستوى، LADDER = درجات «تلقائي» من الأقوى للأخف.
 const TIERS = {
-    low: { prMax: .85, shadow: 0, particles: 320, crowd: .28, decor: 0, beams: 2, rigSkip: 2, stars: .35, label: 'منخفضة' },
+    min: { prMax: .6, shadow: 0, particles: 120, crowd: .12, decor: 0, beams: 1, rigSkip: 3, stars: .2, label: 'ضعيفة جداً' },
+    low: { prMax: .85, shadow: 0, particles: 320, crowd: .28, decor: 0, beams: 2, rigSkip: 2, stars: .35, label: 'ضعيفة' },
     balanced: { prMax: 1.25, shadow: 1024, particles: 1000, crowd: .6, decor: 1, beams: 4, rigSkip: 1, stars: .7, label: 'متوازنة' },
     high: { prMax: 2, shadow: 2048, particles: 2200, crowd: 1, decor: 2, beams: 6, rigSkip: 1, stars: 1, label: 'قوية' },
 };
-const LADDER = [{ tier: 'high', prK: 1 }, { tier: 'balanced', prK: 1 }, { tier: 'balanced', prK: .8 }, { tier: 'low', prK: 1 }, { tier: 'low', prK: .72 }];
+const LADDER = [{ tier: 'high', prK: 1 }, { tier: 'balanced', prK: 1 }, { tier: 'balanced', prK: .8 }, { tier: 'low', prK: 1 }, { tier: 'low', prK: .72 }, { tier: 'min', prK: 1 }, { tier: 'min', prK: .8 }];
 // فحص أولي للجهاز (مؤشر فقط — القرار الحقيقي من قياس السلاسة أثناء التشغيل)
 function probeGPU() {
     const o = { renderer: '', software: false, maxTex: 4096, cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0 };
@@ -71,12 +72,12 @@ export async function mountPyramid(el, opts = {}) {
 
     // ---------- الجودة
     const probe = probeGPU();
-    let mode = ['auto', 'low', 'balanced', 'high'].includes(opts.quality) ? opts.quality : 'auto';
+    let mode = ['auto', 'min', 'low', 'balanced', 'high'].includes(opts.quality) ? opts.quality : 'auto';
     let ladderIdx = probe.startIdx;
     const cur = () => mode === 'auto' ? LADDER[ladderIdx] : { tier: mode, prK: 1 };
     let cfg = TIERS[cur().tier];
 
-    const r = new T.WebGLRenderer({ antialias: !(probe.software || mode === 'low'), powerPreference: 'high-performance' });
+    const r = new T.WebGLRenderer({ antialias: !(probe.software || mode === 'low' || mode === 'min'), powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
     el.appendChild(r.domElement); r.domElement.style.cssText = 'display:block;width:100%;height:100%';
@@ -770,7 +771,7 @@ export async function mountPyramid(el, opts = {}) {
     { const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; r.setSize(w, h, false); aspect = w / h; cam.aspect = aspect; cam.updateProjectionMatrix(); }
     const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (running && !raf) { clock.getDelta(); loop(); } };
     document.addEventListener('visibilitychange', onVis);
-    applyTier(mode === 'auto' ? (probe.software ? 'رسوم برمجية: بدأنا بالمنخفضة' : 'بدأنا بالمتوازنة ونقيس أداء جهازك') : '');
+    applyTier(mode === 'auto' ? (probe.software ? 'رسوم برمجية: بدأنا بالضعيفة' : 'بدأنا بالمتوازنة ونقيس أداء جهازك') : '');
     setShot(lobbyShot());
     loop();
 
@@ -1047,7 +1048,7 @@ export async function mountPyramid(el, opts = {}) {
         for (const a of actors.values()) a.dispose(); actors.clear();
         setShot(lobbyShot());
     }
-    function setQuality(m) { if (!['auto', 'low', 'balanced', 'high'].includes(m)) return; mode = m; if (m === 'auto') { ladderIdx = probe.startIdx; gov.banned.clear(); gov.cool = 3; } applyTier(m === 'auto' ? 'نقيس أداء جهازك من جديد' : ''); }
+    function setQuality(m) { if (!['auto', 'min', 'low', 'balanced', 'high'].includes(m)) return; mode = m; if (m === 'auto') { ladderIdx = probe.startIdx; gov.banned.clear(); gov.cool = 3; } applyTier(m === 'auto' ? 'نقيس أداء جهازك من جديد' : ''); }
     // موقع راس لاعب على الشاشة (لتبويبات HTML)
     function headScreen(id) { const a = actors.get(String(id)); if (!a) return null; const p = a.pos.clone().setY(a.pos.y + a.extraY + 2.05 * (a.baseScale || 1)).project(cam); if (p.z > 1) return null; const b = r.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; }
     // إخفاء/إظهار اسم الشخصية الصغير فوق راسها (لما تطلع فقاعة الاسم الكبيرة)

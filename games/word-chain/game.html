@@ -22,6 +22,10 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="wc-words.js"></script>
 <script src="wch-platform.js"></script>
 <script src="./support.js"></script>
@@ -178,7 +182,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
       </div>
     </div>
   </sc-if>
-  <sc-if value="{{ winOpen }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding:16px;overflow-y:auto;box-sizing:border-box;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'Zain','IBM Plex Sans Arabic',sans-serif;font-size:18px;animation:{{ winOv }}">
       <div style="margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center">
         <sc-if value="{{ hasWinVideo }}" hint-placeholder-val="{{ false }}">
@@ -429,7 +433,16 @@ class Component extends DCLogic {
     answerSec:[15,20,25,30,45].includes(+(SETUP&&SETUP.answerSec))?+SETUP.answerSec:30, hints:!(SETUP&&SETUP.hints===false), hint:null, noRepeat:!(SETUP&&SETUP.noRepeatPlayer===false), sound:!(SETUP&&SETUP.sound===false),
     winOpen:false, introOpen:false, lockOpen:false, narrow:innerWidth<820, joinOpen:false, joined:[], exitOpen:false, eventsOpen:false,
     scale:1, logo:false, settingsOpen:false, setTab:0, pending:[], log:[], toast:null };
-  componentDidMount(){
+  // شاشة الفوز الموحّدة (js/agp-screens.js) — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(); this.WIN=AGPScreens.mountWin({ game:'سلسلة الكلمات', onAgain:()=>V().replaySame(), onNew:()=>V().newMatch(), onExit:()=>V().winExit() }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ const W=this.WIN; if(!W) return; const s=this.state, open=!!s.winOpen, name=open?s.winner:'';
+    if(!open||!name){ if(W.isOpen()) W.hide(); this._wk=null; return; }
+    const key=(s.winRun||0)+':'+name;
+    if(this._wk!==key){ this._wk=key; this._wp=s.pts; const p=this.reg.player(name), vid=(this.reg.winVideo&&this.reg.winVideo(name))||null;
+      W.show({ player:{id:p.id,name:name,avatar:p.avatarUrl||null,winCard:p.winCard||null,winVideo:vid}, total:this.participants?this.participants.size:1, points:s.pts }); }
+    else if(this._wp!==s.pts){ this._wp=s.pts; W.setPoints(s.pts); } }
+  componentDidMount(){ this.mountWinScr();
     this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820,vw:innerWidth}); this.fit(); addEventListener('resize',this.fit);
     this.everIn=new Set(this.state.players); this.participants=new Set(this.state.players);
     this.state.players.forEach(n=>{ try{ window.AymanGamesPlatform.winCard?.preloadFor(this.reg.player(n)); }catch(e){} });

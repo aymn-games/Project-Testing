@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="../../js/agp-wide-scale.js" data-min-height="680"></script>
 <title>الطمع — ألعاب أيمن</title>
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-events.js"></script>
@@ -25,62 +24,31 @@
 <script src="../../js/agp-elim-card.js"></script>
 <script src="greed-platform.js"></script>
 <script src="greed-settings.js"></script>
-<script src="greed-screens.js"></script>
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- نفس لوبي «أنا الذيب باكلكم» (css/agp-settings-screen.css)، بدرجة غامقة ثابتة -->
+<!-- اللوبي الموحّد المعتمد (js/agp-screens.js — docs/SETTINGS_LOBBY_STYLE.md): دخول بكلمة بالشات -->
 <link rel="stylesheet" href="../../css/agp-settings-screen.css">
-<link rel="stylesheet" href="greed-screens.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<script src="../../js/agp-screens.js"></script>
 <style>html,body{margin:0;height:100%;background:#07060b;overflow:hidden}</style>
 </head>
-<body>
-<div id="lobby" class="agps lob" dir="rtl" data-agps-theme="dark">
-  <header class="agps-head">
-    <div class="agps-head-start"><button type="button" class="agps-hbtn agps-exit" id="lobExit" aria-label="رجوع للإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button></div>
-    <div class="agps-logo"><img src="../../logo.png" alt="ألعاب أيمن"></div>
-    <div class="agps-head-end"></div>
-  </header>
-  <main class="agps-main"><div class="agps-page">
-    <div class="agps-body"><div class="agps-grid">
-      <section class="agps-card lob-card"><span class="lob-glow"></span>
-        <div class="agps-card-head"><span class="agps-card-ico" data-t="الدخول" aria-hidden="true"></span><h1 class="agps-card-title">الطمع</h1><span class="lob-n"><b id="lobbyCount">0</b><span>/ <span id="lobbyMax">100</span> لاعب</span></span></div>
-        <div class="agps-row"><div class="agps-label"><span class="agps-dot lob-dot"></span><div class="agps-label-text"><span class="agps-name">كلمة الدخول</span><span class="agps-hint" id="kwHint">يكتبها المشاهد بالشات عشان يدخل</span></div></div><span class="lob-kw" id="kwWord"></span></div>
-        <div class="lob-area"><div class="lob-empty" id="lobEmpty">بانتظار انضمام اللاعبين…</div><div class="lob-grid" id="roster" hidden></div></div>
-      </section>
-    </div></div>
-    <div class="agps-actions"><button type="button" class="agps-start" id="startBtn" disabled>ابدأ المباراة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
-  </div></main>
-  <div id="toast" class="stoast" role="status"></div>
-</div>
+<body data-agps-theme="dark">
 <script>
 (function () {
     'use strict';
-    var P = window.GreedScreens, S = window.GreedSettings; if (!P || !S || !window.GR) return;
+    var X = window.AGPScreens, S = window.GreedSettings; if (!X || !S || !window.GR) return;
+    document.documentElement.setAttribute('data-agps-theme', 'dark');
     // بدون إعدادات محفوظة (كلمة الدخول) نرجع لشاشة الإعدادات
     if (!S.has() || !S.load().keyword) { location.replace('index.html'); return; }
-    var SET = S.load(), reg = GR.createRegistry(), roster = [], cells = new Map();
-    var $ = function (s) { return document.querySelector(s); };
-    $('#lobby').prepend(P.fx());
-    function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('in'); }, 2400); }
-    $('#kwWord').textContent = SET.keyword; $('#lobbyMax').textContent = SET.maxPlayers;
-    if (SET.who === 'followers') $('#kwHint').textContent = 'للمتابعين بس: يكتبها المتابع بالشات عشان يدخل';
-
-    function card(n) {
-        var fr = reg.framed(n);
-        return P.lobbyCard({ id: n, name: n, avatar: reg.avatar(n), frame: fr ? fr.frame : null });
-    }
-    function render() {
-        var box = $('#roster');
-        cells.forEach(function (e, n) { if (roster.indexOf(n) < 0) { e.remove(); cells.delete(n); } });
-        roster.forEach(function (n) { if (!cells.has(n)) { var e = card(n); cells.set(n, e); box.appendChild(e); if (e.fit) e.fit(); } });
-        box.style.setProperty('--n', P.perRow()); P.alignLobby(box);
-        $('#lobEmpty').hidden = roster.length > 0; box.hidden = !roster.length;
-        $('#lobbyCount').textContent = roster.length; $('#startBtn').disabled = roster.length < 2;
-    }
+    var SET = S.load(), reg = GR.createRegistry(), roster = [];
+    var LOB = X.mountLobby({ title: 'الطمع', keyword: SET.keyword, max: SET.maxPlayers, startLabel: 'ابدأ المباراة',
+        onStart: function () { start(); },
+        onKick: function (n) { kick(n); },
+        onExit: function () { X.askExit('بترجع لشاشة الإعدادات واللاعبين اللي دخلوا بيطلعون', function () { location.href = 'index.html'; }); } });
+    function card(n) { var fr = reg.framed(n); return { id: n, name: n, avatar: reg.avatar(n) || null, frame: fr ? fr.frame : null }; }
+    function render() { LOB.render(roster.map(card)); LOB.setStart(roster.length >= 2); }
     function kick(n) { roster = roster.filter(function (x) { return x !== n; }); render(); }
-    $('#roster').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); });
-    var rz = 0; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { cells.forEach(function (e) { if (e.fit) e.fit(); }); render(); }, 150); });
 
     // الشات من البث المتصل بمكتبة الألعاب: كتابة كلمة الدخول = انضمام
     GR.connect();
@@ -88,18 +56,16 @@
         if (GR.norm(p.text) !== GR.norm(SET.keyword)) { reg.nameFor(p); return; }
         if (SET.who === 'followers' && !p.isFollower) return;
         var n = reg.nameFor(p); if (roster.indexOf(n) >= 0) return;
-        if (roster.length >= SET.maxPlayers) return toast('اكتمل العدد');
+        if (roster.length >= SET.maxPlayers) return LOB.toast('اكتمل العدد');
         roster.push(n); render();
     });
 
     function start() {
-        if (roster.length < 2) { toast('تحتاج لاعبين اثنين على الأقل'); return false; }
+        if (roster.length < 2) { LOB.toast('تحتاج لاعبين اثنين على الأقل'); return false; }
         var all = reg.all(), pl = {}; roster.forEach(function (n) { pl[n] = all[n]; });
         GR.writeJSON(GR.keys.roster, roster); GR.writeJSON(GR.keys.players, pl);
         location.href = 'game.html'; return true;
     }
-    $('#startBtn').onclick = start;
-    $('#lobExit').onclick = function () { P.askExit('بترجع لشاشة الإعدادات واللاعبين اللي دخلوا بيطلعون', function () { location.href = 'index.html'; }); };
     render();
 
     // التحكم عن بعد: نفس أوامر اللوبي (ابدأ، طرد، رجوع)
@@ -116,7 +82,7 @@
             { names: ['رجوع', 'الاعدادات'], label: 'رجوع للإعدادات', icon: '↩', run: function () { setTimeout(function () { location.href = 'index.html'; }, 700); return 'رجوع للإعدادات'; } }
         ] });
 
-    // تجربة بدون بث: ?demo=1 يدخّل لاعبين وهميين (بعضهم بإطار) عشان تشوف شكل اللوبي
+    // تجربة بدون بث: ?demo=1 يدخّل لاعبين وهميين عشان تشوف شكل اللوبي
     if (/[?&]demo=1\b/.test(location.search)) ['سارة', 'محمد', 'نورة', 'فهد', 'ريم', 'خالد', 'لمى'].forEach(function (n, i) {
         setTimeout(function () { reg.nameFor({ id: 'demo:' + i, name: n }); roster.push(n); render(); }, 300 + i * 250);
     });
