@@ -282,7 +282,8 @@
 
     // ---------- شاشة الفوز
     /**
-     * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel }
+     * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel, clear }
+     *   clear: خلفية معتمة شفافة، فمشهد اللعبة يبان وراها (بدونها خلفية المنصة الغامقة).
      * ترجع { show({player, alt, total, line3}), setPoints(v), hide(), root }.
      *   player: { id, name, avatar, winCard, winVideo }   v: 'pending' | رقم | {qualified:false, minPlayers, minMinutes} | null
      */
@@ -293,7 +294,7 @@
             '<div class="wb-bar"><button class="wb-again" type="button">' + ICON.again + esc(opt.againLabel || 'إعادة بنفس اللاعبين') + '</button>' +
             '<button class="wb-new" type="button">' + esc(opt.newLabel || 'مباراة جديدة') + ICON.next + '</button>' +
             '<button class="wb-exit" type="button">' + ICON.out.replace('<svg ', '<svg width="18" height="18" ') + 'خروج</button></div></div></div>');
-        bg.appendChild(fx()); host.appendChild(bg); host.appendChild(root);
+        if (opt.clear) { bg.classList.add('clear'); root.classList.add('clear'); } else bg.appendChild(fx()); host.appendChild(bg); host.appendChild(root);
         var q = function (s) { return root.querySelector(s); }, cur = null, pts = null;
         q('.ws-game').textContent = opt.game || '';
         q('.wb-again').onclick = function () { if (opt.onAgain) opt.onAgain(); };
