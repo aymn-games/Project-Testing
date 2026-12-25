@@ -140,9 +140,6 @@
 .rk.g1 .pos { color: #fcd34d; }
 .rk.g2 .pos { color: #e5e7eb; }
 .rk.g3 .pos { color: #fdba74; }
-.winbox { text-align: center; }
-.winbox .crown { font-size: clamp(56px,6vw,84px); animation: popIn .6s ease; }
-.winbox .wn { font: 700 clamp(32px,4vw,56px)/1.2 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fde68a, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .cta.sm { width: auto; min-width: 220px; padding: 0 28px; }
 .cta.ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
@@ -157,7 +154,7 @@ body.has3d #play { padding-top: 10px; }
 body.has3d #play .top { position: absolute; top: 10px; inset-inline: clamp(12px,2.5vw,32px); width: auto; max-width: none; pointer-events: none; }
 body.has3d .stagebox > div:first-child:not(.center) { max-width: min(640px, calc(100% - 340px)); }
 body.has3d .stagebox { max-width: none; }
-body.has3d .stagebox > div:first-child:not(.center):not(.winbox), body.has3d .center > div, body.has3d .winbox { padding: 10px 26px 12px; border-radius: 22px; background: rgba(18,12,26,.62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.has3d .stagebox > div:first-child:not(.center), body.has3d .center > div { padding: 10px 26px 12px; border-radius: 22px; background: rgba(18,12,26,.62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 body.has3d .stage-t { font-size: clamp(24px,2.6vw,38px); }
 body.has3d .center { flex: none; margin-top: 2vh; }
 body.has3d .big-n { font-size: clamp(90px,12vw,160px); }
