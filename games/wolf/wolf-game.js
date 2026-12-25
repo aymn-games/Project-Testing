@@ -358,7 +358,7 @@ function reportMatch(winner) {
  *  p = الفايز، أو null لو فاز الذيب. pr = وعد نقاط المنصة (reportMatch) عشان نعرض نقاطه. */
 function showWinScreen(p, pr) {
     const box = $('#winscr'), card = $('#wsCard'), n = players.length, GAME = 'أنا الذيب باكلكم';
-    $('#wsTitle').textContent = p ? `🏆 الفائز في لعبة «${GAME}»` : `🐺 الذيب أكلهم كلهم!`;
+    const T = $('#wsTitle'); T.className = p ? 'ws-title' : ''; if (p) T.innerHTML = `<span class="ws-mvp" dir="ltr">MVP</span><span class="ws-game">${GAME}</span>`; else T.textContent = '🐺 الذيب أكلهم كلهم!';
     let pts = p && /^tiktok:/.test(p.id) && pr ? 'pending' : null;
     const wc = window.AymanGamesPlatform && AymanGamesPlatform.winCard, owner = p && { name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
     const ptsLine = () => pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? `+${pts} نقطة` : 'النقاط للحسابات الموثّقة في الموقع';
@@ -367,9 +367,8 @@ function showWinScreen(p, pr) {
         const ini = p ? [...p.name].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join('') : '🐺';
         const main = !p ? `${n} لاعب` : pts === 'pending' ? '…' : typeof pts === 'number' ? `+${pts} نقطة` : '—';
         const sub = !p ? 'انأكلوا كلهم' : pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? 'تظهر في بروفايلك' : 'النقاط للحسابات الموثّقة في الموقع';
-        card.innerHTML = `<div class="ws-std${first ? ' pop' : ''}${p ? '' : ' wolf'}"><svg class="ws-crown" width="60" height="40" viewBox="0 0 60 40" aria-hidden="true"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36"/><circle cx="6" cy="13" r="4"/><circle cx="30" cy="4" r="4"/><circle cx="54" cy="13" r="4"/></svg>
-            <div class="ws-body"><i class="ws-shine"></i><span class="ws-tag">WINNER</span><span class="ws-av">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
-            <b class="ws-name">${esc(p ? p.name : 'الذيب')}</b><div class="ws-pts"><b class="${typeof pts === 'number' ? 'num' : ''}">${main}</b><small>${sub}</small></div></div></div>`;
+        card.innerHTML = `<div class="ws-ring${first ? ' pop' : ''}${p ? '' : ' wolf'}"><div class="ws-seal"><span class="ws-av"><span class="ws-av-in">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span></span>${p ? '<span class="ws-rank" dir="ltr">#1</span>' : ''}</div>
+            <b class="ws-name">${esc(p ? p.name : 'الذيب')}</b><div class="ws-pts"><b class="${typeof pts === 'number' || !p ? 'num' : ''}">${main}</b><span class="ws-dot">·</span>${sub}</div></div>`;
     };
     draw(true); box.hidden = false; void box.offsetWidth; box.classList.add('show'); document.body.dataset.ws = '1';
     if (pts === 'pending') pr.then(res => {
@@ -511,7 +510,7 @@ function buildFx() {
 }
 
 // ================================================================ اللوبي (نفس لوبي روليت الإقصاء)
-const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: حجم ثابت بكل الشاشات
+const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: CARD_W أقصى عرض لها
 const rowH = w => Math.max(64, Math.round(w * .29));
 const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
 /** شكل البروفايل يوصل مع كل تعليق: لو اللاعب غيّره وهو باللوبي أو باللعبة، يتحدّث.
@@ -533,17 +532,17 @@ function join(id, name, extra) {
 }
 function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
 let toastT = 0; function toast(t) { let e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 2200); }
-function perRow() { const vw = innerWidth, w = Math.min(vw, 1560) - 28 - 2 * Math.min(30, Math.max(18, vw * .024)) - 4, g = Math.min(40, Math.max(24, vw * .026)); return Math.max(1, Math.min(3, Math.floor((w + g) / (CARD_W + g)))); }
+function perRow() { const w = innerWidth, touch = matchMedia('(hover: none) and (pointer: coarse)').matches; return touch ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1100 ? 4 : w >= 860 ? 3 : w >= 600 ? 2 : 1); } // كمبيوتر 4 بالصف، آيباد 3، والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
 function plainCard(p) {
     const ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
     const d = el('div', 'lob-plain', `<div class="lob-pill"><span class="lob-av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="lob-nm" dir="rtl">${esc(p.name)}</span></div><button type="button" class="lob-kick" aria-label="إقصاء ${esc(p.name)}" title="إقصاء">${KICK_SVG}</button>`);
-    d.dir = 'ltr'; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
+    d.dir = 'ltr'; d.dataset.a = d.dataset.b = 35; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
 }
 /** بطاقة بإطار اللاعب (AGP.playerCard) — نفس ER.frameCard: لوح الاسم بنص الصف، ولسان الإقصاء ملتصق بنهاية الإطار */
 function framedCard(p, cell) {
     const PC = window.AymanGamesPlatform && AymanGamesPlatform.playerCard; if (!PC) return plainCard(p);
     const w = Math.floor(cell.clientWidth) || CARD_W, H = rowH(w);
-    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = H + 'px'; box.style.visibility = 'hidden';
+    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = `var(--rowh, ${H}px)`; box.style.visibility = 'hidden';
     box.innerHTML = '<div>' + PC.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar, frame: p.frame }, { showFrame: true, fullFrame: true, basePath: '../../', size: Math.max(20, Math.floor((w - TAB_W) / RATIO)) }) + '</div>';
     const k = el('button', 'lob-kick', KICK_SVG); k.type = 'button'; k.title = 'إقصاء'; k.setAttribute('aria-label', 'إقصاء ' + p.name); k.onclick = () => kick(p.id); box.append(k); d.append(box);
     requestAnimationFrame(() => {
@@ -551,9 +550,9 @@ function framedCard(p, cell) {
         plates.forEach(pl => { const ph = pl.clientHeight; if (ph) { pl.style.fontSize = Math.max(9, Math.min(22, Math.round(ph * .65))) + 'px'; pl.style.lineHeight = '1.2'; } });
         try { PC.fitAllNames(box); } catch (e) { }
         const bb = box.getBoundingClientRect(), pl = plates[0];
-        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(); box.style.marginTop = Math.round(H / 2 - (rr.top - bb.top + rr.height / 2)) + 'px'; k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
+        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(), cy = Math.round(rr.top - bb.top + rr.height / 2); box.style.marginTop = `calc(var(--ra, ${H / 2}px) - ${cy}px)`; d.dataset.a = Math.round(Math.max(H / 2, cy - (c.top - bb.top))); d.dataset.b = Math.round(Math.max(H / 2, c.bottom - bb.top - cy)); k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
         else { k.style.left = Math.round(box.firstChild.getBoundingClientRect().right - bb.left) + 'px'; k.style.top = Math.round(H / 2 - TAB_H / 2) + 'px'; }
-        box.style.visibility = 'visible';
+        box.style.visibility = 'visible'; alignRows();
     });
     return d;
 }
@@ -561,11 +560,21 @@ function lobbyUI() {
     $('#lKey').textContent = CFG.keyword; $('#lMax').textContent = CFG.max; $('#lCount').textContent = lobby.length;
     $('.lob-card').classList.toggle('has', lobby.length > 0); const n = lobby.length;
     $('#start').style.opacity = n < 2 ? .4 : 1;
-    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, min(${CARD_W}px, 100%))`;
+    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, minmax(0, ${CARD_W}px))`;
     if ($('body').dataset.phase !== 'lobby') return;
     const have = new Map([...L.children].map(x => [x.dataset.id, x]));
     have.forEach((x, id) => { if (!lobby.some(p => p.id === id)) x.remove(); });
     lobby.forEach(p => { if (have.has(p.id)) return; const cell = el('div', 'lob-cell'); cell.dataset.id = p.id; L.append(cell); cell.append(p.frame ? framedCard(p, cell) : plainCard(p)); });
+    alignRows();
+}
+/** كل صف ياخذ ارتفاعه من أطول بطاقة فيه (data-a فوق خط الاسم، data-b تحته) — فالإطار الطويل ما يركب على
+ *  الصف اللي فوقه أو تحته، وخط الأسماء يبقى واحد. القيم متغيرات CSS على الخانة: --ra فوق الخط و--rowh ارتفاع الصف */
+function alignRows() {
+    const L = $('#lList'), cells = [...L.children].filter(c => c.firstChild && c.firstChild.dataset.a), n = perRow();
+    for (let i = 0; i < cells.length; i += n) {
+        const row = cells.slice(i, i + n), A = Math.max(...row.map(c => +c.firstChild.dataset.a)), B = Math.max(...row.map(c => +c.firstChild.dataset.b));
+        row.forEach(c => { c.style.setProperty('--ra', A + 'px'); c.style.setProperty('--rowh', A + B + 'px'); });
+    }
 }
 function relayoutLobby() { $('#lList').innerHTML = ''; lobbyUI(); }
 function toLobby() { document.documentElement.removeAttribute('data-agps-theme'); ui.phase('lobby'); relayoutLobby(); } // اللوبي درجته ثابتة دائماً

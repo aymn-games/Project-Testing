@@ -53,7 +53,10 @@
         return PRESENTATION_RE.test(first) || /[️‍]|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]/u.test(seq);
     }
 
+    // الإيموجي اللي فشلت صورته يبقى نص: بدون هذا يرجع المراقب يحوّله صورة، وتفشل، وترجع نص... وتظل الصفحة ترمش
+    var failed = Object.create(null);
     function onImgError() {
+        failed[this.alt] = true;
         if (this.parentNode) this.parentNode.replaceChild(document.createTextNode(this.alt), this);
     }
 
@@ -85,7 +88,7 @@
         SEQ_RE.lastIndex = 0;
         var frag = null, last = 0, m;
         while ((m = SEQ_RE.exec(text))) {
-            if (!isEmojiSeq(m[0])) continue;
+            if (!isEmojiSeq(m[0]) || failed[m[0]]) continue;
             if (!frag) frag = document.createDocumentFragment();
             if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
             frag.appendChild(makeImg(m[0]));

@@ -17,6 +17,12 @@
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="../../js/agp-screens.js"></script>
 <script src="mafia-net.js"></script>
 <script src="mafia-host.js"></script>
 <script src="village-roles.js"></script>
@@ -209,6 +215,7 @@
             $('startBtn').disabled = !okV;
             $('startTxt').textContent = okV ? 'اختر الأدوار ووزّعها' : 'تحتاج 5 لاعبين (' + list.length + '/5)';
             if (picker) picker.refresh();
+            syncULob();
             return;
         }
         // نسخة ألعاب أيمن: الأعداد تنختار ببطاقات «اختر الأدوار» قبل التوزيع (نفس القرية)
@@ -217,6 +224,25 @@
         $('startBtn').disabled = !ok;
         $('startTxt').textContent = ok ? 'اختر الأدوار ووزّعها' : 'تحتاج 5 لاعبين (' + list.length + '/5)';
         if (picker) picker.refresh();
+        syncULob();
+    }
+    // ---- لوبي الباركود الموحّد (js/agp-screens.js) فوق اللوبي القديم؛ المنطق كله على عناصره ----
+    // يختفي وقت نافذة «اختر الأدوار» ويرجع لما تنقفل.
+    var ULOB = null, ulobKey = '';
+    function syncULob() {
+        var SC = window.AGPScreens, R = S.room; if (!SC || !R || !S.code) return;
+        var max = String(R.settings.maxPlayers || 200);
+        if (!ULOB) { ULOB = SC.mountLobby({ title: 'المافيا', max: max, startLabel: 'اختر الأدوار ووزّعها',
+            join: { code: S.code, url: location.origin + '/', link: function (c) { return siteJoin() + '?room=' + c; } },
+            onStart: function () { $('startBtn').click(); syncULob(); },
+            onKick: function (id) { net.send({ t: 'kick', id: id }); },
+            onExit: function () { SC.askExit('ترجع للإعدادات؟', function () { location.href = 'index.html'; }); } });
+        ULOB.root.style.zIndex = '60'; }   // فوق هيدر اللوبي القديم (.hdr = 50)
+        ULOB.show(!picker); if (picker) return;
+        var key = S.code + '|' + siteJoin() + '|' + max + '|' + R.players.map(function (p) { var ph = photoOf(p); return p.id + p.name + (ph ? ph.length : 0) + (p.frame ? p.frame.imageFilename : ''); }).join(',');
+        if (key !== ulobKey) { ulobKey = key; ULOB.setJoin(S.code, location.origin + '/'); ULOB.setMax(max);
+            ULOB.render(R.players.map(function (p) { return { id: p.id, name: p.name, avatar: photoOf(p), frame: p.frame || null }; })); }
+        ULOB.setStart(!$('startBtn').disabled);
     }
     // البطاقات بإطار تنحسب من عرض الخانة — نعيد رسمها لو تغيّر العرض
     if (window.ResizeObserver) new ResizeObserver(function () {
@@ -243,7 +269,7 @@
                     localStorage.setItem(k, JSON.stringify(c));
                 } catch (e) { }
             },
-            onClose: function () { picker = null; }
+            onClose: function () { picker = null; syncULob(); }
         });
     };
 

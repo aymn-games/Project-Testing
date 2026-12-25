@@ -12,7 +12,7 @@
         { key: 'keyword', type: 'text', section: 2, label: 'كلمة الدخول', placeholder: 'اكتب كلمة الدخول', default: 'دخول', desc: 'المشاهد يكتبها بالشات عشان يدخل وياخذ رقم.' },
         { key: 'maxPlayers', type: 'number', section: 2, label: 'الحد الأقصى للاعبين', min: 2, max: 100, default: 100 },
         { key: 'who', type: 'choice', section: 2, label: 'من يمكنه الانضمام؟', default: 'all', options: [['all', 'الجميع'], ['followers', 'المتابعون فقط']] },
-        { key: 'quality', type: 'choice', section: 3, label: 'جودة الرسومات', default: 'auto', options: [['auto', 'تلقائي'], ['high', 'عالية'], ['mid', 'متوازنة'], ['low', 'ضعيفة'], ['min', 'ضعيفة جداً']],
+        { key: 'quality', type: 'choice', section: 3, label: 'جودة الرسومات', default: 'auto', options: [['auto', 'تلقائي'], ['min', 'ضعيفة جداً'], ['low', 'ضعيفة'], ['mid', 'متوازنة'], ['high', 'قوية']],
           desc: 'تلقائي: يختار اللي يناسب الجهاز. وبكل الخيارات تخف لحالها لو صار تقطيع.' },
         { key: 'sound', type: 'toggle', section: 3, label: 'الأصوات', default: true, desc: 'ثغاء الأغنام والحوافر والنطحة والطبول والجمهور.', options: [[false, 'متوقفة'], [true, 'مفعّلة']] }
     ];

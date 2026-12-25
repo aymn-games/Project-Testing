@@ -287,8 +287,10 @@ function ensurePlayerId(){
 const $ = (sel) => document.querySelector(sel);
 const $all = (sel) => Array.from(document.querySelectorAll(sel));
 
+const ULob = { ui: null, key: "" };   // لوبي الباركود الموحّد لشاشة المضيف (syncULob)
 function showScreen(id){
   $all(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  if(id !== "screen-lobby" && ULob.ui) ULob.ui.show(false);
 }
 
 function toast(msg, ms = 2600){
@@ -916,6 +918,39 @@ function renderLobby(room){
   }
 
   renderRoomQrCode();
+  syncULob(room, ids, ready);
+}
+
+/* لوبي الباركود الموحّد (js/agp-screens.js) لشاشة المضيف بس — جوالات اللاعبين وشاشة العرض على اللوبي القديم.
+   المنطق كله على أزرار اللوبي القديم: البدء والحذف والرجوع للإعدادات. المضيف لاعب فما له زر حذف. */
+function syncULob(room, ids, ready){
+  const SC = window.AGPScreens;
+  if(!SC) return;
+  const on = state.isHost && !state.isSpectator;
+  if(!ULob.ui){
+    if(!on) return;
+    ULob.ui = SC.mountLobby({ title: "من الأمبوستر؟", max: "∞", startLabel: "الدخول وبدء المباراة",
+      join: { code: state.roomCode, url: location.origin + "/", link: () => roomJoinUrl() },
+      onStart: () => $("#btn-start-game").click(),
+      onKick: (id) => { if(id !== (state.roomData || {}).hostId) kickPlayer(id); },
+      onExit: () => $("#btn-back-settings").click() });
+    ULob.ui.root.style.zIndex = "150";   // فوق صفحة اللعبة وتحت نوافذها (.modal-overlay = 200)
+  }
+  ULob.ui.show(on);
+  if(!on) return;
+  const players = room.players || {};
+  const key = state.roomCode + "|" + ids.map(id => id + players[id].name + playerColor(room, id)).join(",");
+  if(key !== ULob.key){
+    ULob.key = key;
+    ULob.ui.setJoin(state.roomCode, location.origin + "/");
+    ULob.ui.render(ids.map(id => ({ id, name: players[id].name, noKick: id === room.hostId, avatar: avatarSvg(room, id) })));
+  }
+  ULob.ui.setStart(ready);
+}
+/** صورة اللاعب باللوبي الموحّد: دائرة بلونه وأول حرف (نفس avatarHtml) */
+function avatarSvg(room, id){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="${playerColor(room, id)}"/><text x="60" y="80" font-size="56" font-family="IBM Plex Sans Arabic,sans-serif" font-weight="700" fill="#fff" text-anchor="middle">${escapeHtml(initialsOf(playerName(room, id)))}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
 function renderRoomQrCode(){

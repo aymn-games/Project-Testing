@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نموذج 2 — إعدادات روليت الإقصاء</title>
+<!-- نموذج تجريبي فقط: ما هو مربوط بالبث ولا يحفظ شي. الصفحة الحقيقية: games/elimination-roulette/index.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// الفاتح/الغامق: اختيار المستخدم المحفوظ، وإلا الفاتح (الألوان الأساسية) — يتطبق قبل الرسم عشان ما يومض
+(function(){ var t=null; try{ t=localStorage.getItem('agp-theme'); }catch(e){}
+  if(t!=='light'&&t!=='dark') t='light';
+  document.documentElement.setAttribute('data-theme',t); })();
+</script>
+<script src="../assets/tiktok-gifts/tiktok-gifts.js"></script>
+<style>
+/* ═════════ الوضع الفاتح (الافتراضي): زجاج ناعم ═════════ */
+:root{
+  --bg:#0b0914;
+  /* أضواء ملونة ناعمة خلف الزجاج — بدونها الزجاج يطلع باهت */
+  --bg-glow-1:rgba(124,92,255,.30);
+  --bg-glow-2:rgba(214,120,255,.16);
+  --bg-glow-3:rgba(70,200,200,.10);
+  --header-bg:rgba(16,13,28,.55);
+  --header-line:rgba(255,255,255,.08);
+  --surface-top:rgba(255,255,255,.085);   /* زجاج */
+  --surface-bot:rgba(255,255,255,.035);
+  --surface-sheen:rgba(200,185,255,.10);
+  --glass-blur:blur(24px) saturate(1.5);
+  --raised-top:rgba(255,255,255,.14);     /* أزرار زجاجية بارزة (+ − ×) */
+  --raised-bot:rgba(255,255,255,.06);
+  --tile-top:rgba(255,255,255,.08);
+  --tile-bot:rgba(255,255,255,.03);
+  --tile-on-top:rgba(140,110,255,.30);
+  --tile-on-bot:rgba(110,80,240,.16);
+  --well:rgba(8,6,18,.38);                /* أرضية محفورة شفافة */
+  --well-line:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.10);
+  --line-soft:rgba(255,255,255,.06);
+  --line-strong:rgba(255,255,255,.18);
+  --rim:rgba(255,255,255,.16);   /* حافة الضوء العلوية */
+  --text:#f6f3ff;
+  --text-2:#e4def4;
+  --muted:#b4adca;
+  --placeholder:#a39cba;
+  --accent:#b9a8ff;
+  --accent-a:#7a5af0;
+  --accent-b:#5f43dc;
+  --accent-fill:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%), linear-gradient(180deg, var(--accent-a), var(--accent-b));
+  --on-accent:#ffffff;
+  --accent-ink:#ece6ff;
+  --accent-tint:rgba(150,125,255,.14);
+  --accent-line:rgba(170,150,255,.45);
+  --danger:#ffadb8;
+  --danger-tint:rgba(255,140,160,.10);
+  --danger-line:rgba(255,150,170,.32);
+  --ok:#8ff0c6;
+  --ok-tint:rgba(110,235,180,.10);
+  --ok-line:rgba(120,235,185,.30);
+  --info:#a8c8ff;
+  --knob-top:#ffffff;
+  --knob-bot:#ebe6f7;
+  --backdrop:rgba(8,5,20,.5);
+  --grain-opacity:.03;
+
+  --sh-raise:inset 0 1px 0 var(--rim), inset 0 0 0 1px rgba(255,255,255,.02), 0 20px 50px -20px rgba(0,0,0,.6);
+  --sh-press:inset 0 2px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04);
+  --sh-knob:inset 0 1px 0 rgba(255,255,255,.4), 0 1px 1px rgba(0,0,0,.2), 0 6px 14px -4px rgba(0,0,0,.45);
+  --sh-btn:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(30,10,90,.2), 0 2px 4px rgba(0,0,0,.3), 0 18px 36px -16px rgba(0,0,0,.7);
+}
+/* ═════════ الوضع الغامق: نفس الزجاج بدرجة أعمق ═════════ */
+[data-theme="dark"]{
+  --bg:#050409;
+  --bg-glow-1:rgba(110,80,240,.18);
+  --bg-glow-2:rgba(190,100,240,.08);
+  --bg-glow-3:rgba(60,180,180,.05);
+  --header-bg:rgba(6,5,12,.62);
+  --header-line:rgba(255,255,255,.06);
+  --surface-top:rgba(255,255,255,.055);
+  --surface-bot:rgba(255,255,255,.02);
+  --surface-sheen:rgba(190,175,255,.06);
+  --glass-blur:blur(24px) saturate(1.4);
+  --raised-top:rgba(255,255,255,.10);
+  --raised-bot:rgba(255,255,255,.04);
+  --tile-top:rgba(255,255,255,.06);
+  --tile-bot:rgba(255,255,255,.02);
+  --tile-on-top:rgba(120,90,240,.26);
+  --tile-on-bot:rgba(95,65,220,.14);
+  --well:rgba(0,0,0,.45);
+  --well-line:rgba(255,255,255,.05);
+  --line:rgba(255,255,255,.08);
+  --line-soft:rgba(255,255,255,.05);
+  --line-strong:rgba(255,255,255,.14);
+  --rim:rgba(255,255,255,.11);
+  --text:#eeebf7;
+  --text-2:#d9d4e8;
+  --muted:#a69fbc;
+  --placeholder:#958ead;
+  --accent:#ab9bf8;
+  --accent-a:#6e4fe8;
+  --accent-b:#5338cf;
+  --accent-fill:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0) 55%), linear-gradient(180deg, var(--accent-a), var(--accent-b));
+  --on-accent:#ffffff;
+  --accent-ink:#e2dbff;
+  --accent-tint:rgba(140,115,250,.12);
+  --accent-line:rgba(160,140,250,.38);
+  --danger:#f6a3ae;
+  --danger-tint:rgba(255,140,160,.08);
+  --danger-line:rgba(255,150,170,.26);
+  --ok:#84e2ba;
+  --ok-tint:rgba(110,235,180,.08);
+  --ok-line:rgba(120,235,185,.24);
+  --info:#9dbcf5;
+  --knob-top:#f6f3fc;
+  --knob-bot:#ddd8ea;
+  --backdrop:rgba(0,0,0,.6);
+  --grain-opacity:.03;
+
+  --sh-raise:inset 0 1px 0 var(--rim), inset 0 0 0 1px rgba(255,255,255,.015), 0 22px 54px -20px rgba(0,0,0,.8);
+  --sh-press:inset 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03);
+  --sh-knob:inset 0 1px 0 rgba(255,255,255,.32), 0 1px 1px rgba(0,0,0,.3), 0 6px 14px -4px rgba(0,0,0,.6);
+  --sh-btn:inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(30,10,90,.24), 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -16px rgba(0,0,0,.85);
+}
+:root{
+  --gap:clamp(14px, 1.8vw, 24px);
+  --pad-card:clamp(18px, 2.4vw, 30px);
+  --fs-section:clamp(17px, 1.4vw, 19px);
+  --fs-label:clamp(15px, 1.2vw, 17px);
+  --fs-hint:clamp(13px, 1vw, 14px);
+  --ctl:46px;
+  --header-h:clamp(60px, 7.5vh, 80px);
+  --radius-card:28px;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (pointer:coarse){ :root{ --ctl:48px; } }
+@media (max-height:520px){ :root{ --header-h:54px; --ctl:42px; } }
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:dark}
+body{
+  margin:0;min-height:100dvh;background:var(--bg);color:var(--text);
+  font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(60vmax 45vmax at 85% -10%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(50vmax 40vmax at 0% 40%, var(--bg-glow-2), transparent 62%),
+    radial-gradient(55vmax 40vmax at 70% 115%, var(--bg-glow-3), transparent 60%);
+  background-attachment:fixed;
+  transition:background-color .35s var(--ease), color .35s var(--ease);
+}
+/* حبيبات خفيفة جداً فوق الخلفية: تعطي ملمس بدل لون مسطّح */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:var(--grain-opacity);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body > *{position:relative;z-index:1}
+body > .top{position:sticky;z-index:40}
+::selection{background:var(--accent-line);color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:14px}
+html{scrollbar-color:var(--accent-line) transparent;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--accent-line);border-radius:10px;border:3px solid var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* ───────── الهيدر ───────── */
+.top{
+  top:0;height:calc(var(--header-h) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"start logo end";align-items:center;gap:12px;
+  background:var(--header-bg);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+}
+/* خط سفلي يتلاشى من الوسط للأطراف */
+.top::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg, transparent, var(--line-strong) 20%, var(--line-strong) 80%, transparent)}
+.top-start{grid-area:start;display:flex;align-items:center;gap:14px;min-width:0}
+.top-end{grid-area:end;justify-self:end;display:flex;align-items:center;gap:10px}
+.top .logo{grid-area:logo;height:calc(var(--header-h) - 24px);max-width:30vw;object-fit:contain;justify-self:center}
+.game-name{flex:1;margin:0;min-width:0;font-size:clamp(17px, 1.6vw, 22px);font-weight:700;letter-spacing:-.01em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+
+.hbtn{
+  flex-shrink:0;height:calc(var(--ctl) - 6px);min-width:calc(var(--ctl) - 6px);padding:0 14px;border-radius:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;white-space:nowrap;
+  border:1px solid var(--line);background:linear-gradient(180deg, var(--raised-top), var(--raised-bot));box-shadow:var(--sh-knob);color:var(--text-2);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:border-color .2s, transform .15s var(--ease);
+}
+.hbtn:active{transform:translateY(1px)}
+.hbtn svg{width:18px;height:18px;flex-shrink:0}
+.hbtn.exit{color:var(--danger)}
+@media (hover:hover){.hbtn:hover{border-color:var(--line-strong)}.hbtn.exit:hover{border-color:var(--danger-line)}}
+/* زر الفاتح/الغامق: الأيقونة تتبدل */
+.theme-btn{padding:0;width:calc(var(--ctl) - 6px)}
+.theme-btn .moon{display:none}
+[data-theme="dark"] .theme-btn .moon{display:block}
+[data-theme="dark"] .theme-btn .sun{display:none}
+.theme-btn svg{transition:transform .5s var(--ease)}
+.theme-btn:active svg{transform:rotate(-30deg)}
+
+.chip{height:calc(var(--ctl) - 6px);padding:0 14px;border-radius:14px;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;border:1px solid;white-space:nowrap;text-decoration:none}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--ok-tint)}
+.chip.live{color:var(--ok);background:var(--ok-tint);border-color:var(--ok-line)}
+.chip.live .dot{animation:pulse 2.4s var(--ease) infinite}
+.chip.off{color:var(--danger);background:var(--danger-tint);border-color:var(--danger-line)}
+.chip.off .dot{box-shadow:0 0 0 3px var(--danger-tint)}
+@media (hover:hover){a.chip.off:hover{border-color:var(--danger)}}
+.chip .short{display:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+@media (max-width:640px){
+  .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"start end"}
+  .top .logo{display:none}
+  .top-start{gap:10px}
+  .hbtn.exit .txt{display:none}
+  .hbtn.exit{width:calc(var(--ctl) - 6px);padding:0}
+  .top-end{gap:8px}
+}
+@media (max-width:420px){ .chip .long{display:none} .chip .short{display:inline} .chip{padding:0 10px} .game-name{font-size:16px} }
+
+/* ───────── الصفحة ───────── */
+.page{width:100%;max-width:1140px;margin-inline:auto;padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left))}
+.grid{display:grid;grid-template-columns:1fr;gap:var(--gap);align-items:start;padding-top:clamp(18px, 3.6vh, 38px)}
+@media (min-width:760px){ .grid{grid-template-columns:1fr 1fr} .card.full{grid-column:1 / -1} }
+@media (max-height:520px) and (min-width:560px){ .grid{grid-template-columns:1fr 1fr} .card.full{grid-column:1 / -1} }
+
+.card{
+  container-type:inline-size;position:relative;isolation:isolate;
+  padding:calc(var(--pad-card) - 4px) var(--pad-card) calc(var(--pad-card) - 8px);
+  border-radius:var(--radius-card);
+  background:linear-gradient(180deg, var(--surface-top), var(--surface-bot));
+  border:1px solid var(--line);box-shadow:var(--sh-raise);
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  transition:background .35s var(--ease), box-shadow .35s var(--ease);
+}
+/* لمعة ناعمة أعلى الكرت */
+.card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 50% 0%, var(--surface-sheen), transparent 60%)}
+.card h2{margin:0 0 6px;padding:4px 0 16px;display:flex;align-items:center;gap:12px;font-size:var(--fs-section);font-weight:700;color:var(--text);border-bottom:1px solid var(--line)}
+.card h2 .ico{
+  width:40px;height:40px;flex-shrink:0;border-radius:13px;display:grid;place-items:center;color:var(--accent);
+  background:linear-gradient(180deg, var(--accent-tint), transparent), var(--well);
+  box-shadow:inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--accent-tint);
+}
+.card h2 .ico svg{width:20px;height:20px}
+
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px 18px;min-height:70px;padding:12px 0}
+.row + .row,.row.sep{border-top:1px solid var(--line-soft)}
+.label{display:flex;align-items:flex-start;gap:10px;min-width:0;text-align:right;flex:1 1 auto}
+.label .tag{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:10px}
+.label-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.label-text .name{font-size:var(--fs-label);font-weight:600;color:var(--text-2)}
+.label-text .hint{font-size:var(--fs-hint);color:var(--muted);line-height:1.65;text-wrap:pretty;max-width:54ch}
+.ctl{flex:0 0 auto}
+@container (max-width:340px){
+  .row.stack{flex-direction:column;align-items:stretch}
+  .row.stack .ctl{width:100%}
+  .row.stack .seg{display:flex}
+  .row.stack .seg button{flex:1}
+  .row.stack .field{width:100%}
+}
+
+.field{position:relative;width:min(230px, 48cqi)}
+.field input{
+  width:100%;height:var(--ctl);border-radius:16px;border:1px solid var(--well-line);background:var(--well);box-shadow:var(--sh-press);
+  padding:0 16px;text-align:center;font-weight:600;font-size:16px;transition:border-color .2s, box-shadow .2s;
+}
+.field input::placeholder{color:var(--placeholder)}
+.field input:focus{outline:none;border-color:var(--accent-line);box-shadow:var(--sh-press), 0 0 0 4px var(--accent-tint)}
+.field.invalid input{border-color:var(--danger);box-shadow:var(--sh-press), 0 0 0 4px var(--danger-tint)}
+.err{display:none;margin-top:8px;font-size:13px;color:var(--danger);text-align:center}
+.field.invalid .err{display:block}
+
+.stepper{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:16px;background:var(--well);box-shadow:var(--sh-press);border:1px solid var(--well-line)}
+.stepper button{
+  width:calc(var(--ctl) - 8px);height:calc(var(--ctl) - 8px);border:none;border-radius:12px;display:grid;place-items:center;color:var(--text-2);
+  background:linear-gradient(180deg, var(--raised-top), var(--raised-bot));box-shadow:var(--sh-knob);transition:transform .15s var(--ease), color .2s;
+}
+.stepper button svg{width:18px;height:18px}
+@media (hover:hover){.stepper button:not(:disabled):hover{color:var(--accent)}}
+.stepper button:active:not(:disabled){transform:translateY(1px) scale(.96)}
+.stepper button:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.stepper input{width:3.4ch;min-width:52px;height:calc(var(--ctl) - 8px);border:none;background:transparent;text-align:center;font-weight:700;font-size:18px;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.stepper input:focus{outline:none}
+.stepper:focus-within{border-color:var(--accent-line)}
+
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:16px;background:var(--well);box-shadow:var(--sh-press);border:1px solid var(--well-line)}
+.seg button{
+  min-height:calc(var(--ctl) - 8px);padding:0 18px;border:none;border-radius:12px;background:transparent;
+  color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;transition:background .3s var(--ease), color .25s, box-shadow .3s;
+}
+@media (hover:hover){.seg button:not([aria-checked="true"]):hover{color:var(--text)}}
+.seg button[aria-checked="true"]{background:var(--accent-fill);color:var(--on-accent);font-weight:700;box-shadow:var(--sh-knob)}
+.seg .num{font-variant-numeric:tabular-nums}
+
+.switch{width:62px;height:36px;border:none;border-radius:999px;padding:4px;display:flex;background:var(--well);box-shadow:var(--sh-press);transition:background .3s var(--ease)}
+.switch::after{content:"";width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg, var(--knob-top), var(--knob-bot));box-shadow:var(--sh-knob);transition:transform .35s var(--ease)}
+.switch[aria-checked="true"]{background:var(--accent-fill);box-shadow:inset 0 1px 3px rgba(40,20,110,.25)}
+.switch[aria-checked="true"]::after{transform:translateX(-26px)}
+
+.support{display:none;gap:16px;align-items:center;padding:4px 0 16px}
+.support.show{display:flex}
+.gift-box{
+  flex-shrink:0;width:clamp(88px, 22cqi, 112px);aspect-ratio:1;border-radius:22px;border:1.5px dashed var(--accent-line);
+  background:var(--well);box-shadow:var(--sh-press);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;
+  color:var(--text-2);transition:transform .25s var(--ease), border-color .2s;
+}
+.gift-box.chosen{border:1px solid var(--accent-line);background:linear-gradient(180deg, var(--tile-on-top), var(--tile-on-bot));box-shadow:var(--sh-knob)}
+.gift-box img{width:52%;aspect-ratio:1;object-fit:contain}
+.gift-box .plus{width:30px;height:30px;color:var(--accent)}
+.gift-box .gname{max-width:100%;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.gift-box:hover{transform:translateY(-2px)}}
+.support-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.support-info .name{font-weight:700;font-size:var(--fs-label)}
+.support-info .sub{font-size:var(--fs-hint);color:var(--muted)}
+.support-count{display:none;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.support.has .support-count{display:flex}
+.support-count span{font-size:14px;font-weight:600;color:var(--text-2)}
+
+.actions{
+  position:sticky;bottom:0;z-index:30;margin-top:var(--gap);
+  /* يمتد بعرض الشاشة كاملة عشان التدرّج ما يرسم مستطيل */
+  margin-inline:calc(50% - 50vw);padding:16px max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  background:linear-gradient(to top, var(--bg) 55%, transparent);
+}
+.start{
+  width:min(100%, 440px);height:clamp(56px, 7.4vh, 64px);border:none;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:var(--accent-fill);color:var(--on-accent);font-weight:700;font-size:clamp(17px, 1.6vw, 20px);
+  box-shadow:var(--sh-btn);transition:transform .2s var(--ease), filter .2s;
+}
+@media (hover:hover){.start:hover{filter:brightness(.95)}}
+.start:active{transform:translateY(1px)}
+.start svg{width:20px;height:20px}
+.start-note{margin:0;font-size:13px;color:var(--muted);text-align:center}
+@media (max-height:520px){ .actions{padding-top:8px} .start{height:50px} }
+
+dialog.sheet{
+  padding:0;border:1px solid var(--line-strong);background:linear-gradient(180deg, var(--surface-top), var(--surface-bot));color:var(--text);
+  width:min(880px, calc(100vw - 32px));max-height:min(80dvh, 740px);border-radius:28px;box-shadow:var(--sh-raise);overflow:hidden;
+  background-color:rgba(20,16,36,.72);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+}
+dialog.sheet[open]{display:flex;flex-direction:column;animation:popIn .35s var(--ease)}
+dialog.sheet::backdrop{background:var(--backdrop);backdrop-filter:blur(8px)}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 22px 14px}
+.sheet-head h3{margin:0;font-size:20px}
+.icon-btn{width:calc(var(--ctl) - 4px);height:calc(var(--ctl) - 4px);border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg, var(--raised-top), var(--raised-bot));box-shadow:var(--sh-knob);display:grid;place-items:center}
+.icon-btn svg{width:18px;height:18px}
+.gift-grid{overflow-y:auto;overscroll-behavior:contain;padding:4px 22px 22px;display:grid;grid-template-columns:repeat(auto-fill, minmax(100px, 1fr));gap:12px}
+.gift{
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;min-width:0;border-radius:18px;
+  border:1px solid var(--line);background:linear-gradient(180deg, var(--tile-top), var(--tile-bot));box-shadow:inset 0 1px 0 var(--rim);
+  transition:border-color .2s, transform .2s var(--ease);
+}
+@media (hover:hover){.gift:hover{transform:translateY(-2px);border-color:var(--line-strong)}}
+.gift[aria-pressed="true"]{border-color:var(--accent-line);background:linear-gradient(180deg, var(--tile-on-top), var(--tile-on-bot))}
+.gift img{width:46px;height:46px;object-fit:contain}
+.gift .gname{max-width:100%;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gift .coins{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  dialog.sheet{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:28px 28px 0 0;border-bottom:none;max-height:78dvh;padding-bottom:env(safe-area-inset-bottom)}
+  dialog.sheet[open]{animation:sheetUp .45s var(--ease)}
+  .sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line-strong)}
+  .gift-grid{grid-template-columns:repeat(auto-fill, minmax(88px, 1fr))}
+}
+@keyframes popIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+
+.toast{
+  position:fixed;left:50%;top:calc(var(--header-h) + env(safe-area-inset-top) + 12px);z-index:60;transform:translate(-50%,-8px);
+  max-width:calc(100vw - 32px);padding:12px 22px;border-radius:16px;background:linear-gradient(180deg, var(--surface-top), var(--surface-bot));
+  border:1px solid var(--danger-line);color:var(--danger);font-weight:600;font-size:14px;text-align:center;box-shadow:var(--sh-raise);
+  background-color:rgba(20,16,36,.8);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .3s var(--ease);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-start">
+  <button class="hbtn exit" type="button" aria-label="خروج إلى مكتبة الألعاب">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7" transform="matrix(-1 0 0 1 24 0)"/><line x1="15" y1="12" x2="3" y2="12" transform="matrix(-1 0 0 1 24 0)"/></svg>
+    <span class="txt">خروج</span>
+  </button>
+  <h1 class="game-name">روليت الإقصاء</h1>
+  </div>
+  <img class="logo" src="../logo.png" alt="ألعاب أيمن">
+  <div class="top-end">
+    <div id="status" style="display:flex"></div>
+    <button class="hbtn theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الفاتح والغامق">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="grid">
+    <section class="card" aria-labelledby="s-entry">
+      <h2 id="s-entry"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>الدخول</h2>
+      <div class="rows">
+        <div class="row stack">
+          <div class="label"><div class="label-text"><label class="name" for="keyword">كلمة الدخول</label><span class="hint">يكتبها المشاهد بالتعليقات عشان يدخل</span></div></div>
+          <div class="ctl field" id="kwField">
+            <input id="keyword" type="text" placeholder="مثلاً: دخول" autocomplete="off" enterkeyhint="done" aria-describedby="kwErr">
+            <div class="err" id="kwErr" role="alert">اكتب كلمة الدخول</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label"><div class="label-text"><span class="name" id="l-max">الحد الأقصى للاعبين</span><span class="hint">من 2 إلى 200</span></div></div>
+          <div class="ctl stepper" role="group" aria-labelledby="l-max">
+            <button type="button" data-step="-1" aria-label="إنقاص"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            <input id="maxPlayers" type="text" inputmode="numeric" value="100" aria-labelledby="l-max">
+            <button type="button" data-step="1" aria-label="زيادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+        <div class="row stack">
+          <div class="label"><div class="label-text"><span class="name" id="l-who">المسموح لهم</span></div></div>
+          <div class="ctl seg" role="radiogroup" aria-labelledby="l-who" data-key="who">
+            <button type="button" role="radio" aria-checked="false">المتابعين فقط</button>
+            <button type="button" role="radio" aria-checked="true">الجميع</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="s-match">
+      <h2 id="s-match"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/></svg></span>المباراة</h2>
+      <div class="rows">
+        <div class="row stack">
+          <div class="label"><div class="label-text"><span class="name" id="l-mode">شكل العجلة</span></div></div>
+          <div class="ctl seg" role="radiogroup" aria-labelledby="l-mode" data-key="mode">
+            <button type="button" role="radio" aria-checked="true">روليت</button>
+            <button type="button" role="radio" aria-checked="false">سكرول</button>
+          </div>
+        </div>
+        <div class="row stack">
+          <div class="label"><div class="label-text"><span class="name" id="l-sec">وقت الإقصاء</span><span class="hint">بالثواني</span></div></div>
+          <div class="ctl seg" role="radiogroup" aria-labelledby="l-sec" data-key="elimSec">
+            <button type="button" role="radio" aria-checked="false"><span class="num">20</span></button>
+            <button type="button" role="radio" aria-checked="true"><span class="num">25</span></button>
+            <button type="button" role="radio" aria-checked="false"><span class="num">35</span></button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label"><div class="label-text"><span class="name" id="l-sound">الأصوات</span></div></div>
+          <button class="ctl switch" type="button" role="switch" aria-checked="true" aria-labelledby="l-sound"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card full" aria-labelledby="s-back">
+      <h2 id="s-back"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg></span>الرجوع للعبة</h2>
+      <div class="rows">
+        <div>
+          <div class="row">
+            <div class="label"><span class="tag" style="background:var(--ok)"></span><div class="label-text"><span class="name" id="l-sup">الرجوع عن طريق الدعم</span><span class="hint">اللاعب المُقصى يرجع للعبة إذا أرسل الدعم المحدد</span></div></div>
+            <button class="ctl switch" id="supOn" type="button" role="switch" aria-checked="false" aria-labelledby="l-sup" aria-controls="support"></button>
+          </div>
+          <div class="support" id="support">
+            <button class="gift-box" id="giftBox" type="button" aria-haspopup="dialog" aria-label="اختيار نوع الدعم">
+              <svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span class="gname">اختر الدعم</span>
+            </button>
+            <div class="support-info">
+              <div><div class="name" id="supTitle">ما اخترت نوع الدعم</div><div class="sub" id="supSub">اضغط المربع واختر الهدية</div></div>
+              <div class="support-count">
+                <span id="l-supc">عدد مرات الرجوع لكل لاعب</span>
+                <div class="stepper" role="group" aria-labelledby="l-supc">
+                  <button type="button" data-step="-1" aria-label="إنقاص"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+                  <input id="supCount" type="text" inputmode="numeric" value="1" aria-labelledby="l-supc">
+                  <button type="button" data-step="1" aria-label="زيادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row sep">
+          <div class="label"><span class="tag" style="background:var(--info)"></span><div class="label-text"><span class="name" id="l-fr">إرجاع صديق عند تكرار الاختيار</span><span class="hint">إذا توقفت العجلة على نفس اللاعب في دورتين متتاليتين، يختار لاعب مُقصى ليرجعه للعبة. وإذا ما فيه لاعب مُقصى، يختار لاعب ليقصيه</span></div></div>
+          <button class="ctl switch" type="button" role="switch" aria-checked="false" aria-labelledby="l-fr"></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="actions">
+    <button class="start" id="start" type="button">
+      ابدأ — افتح اللوبي
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <p class="start-note" id="startNote" hidden></p>
+  </div>
+</main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <h3 id="sheetTitle">اختر نوع الدعم</h3>
+    <button class="icon-btn" type="button" id="sheetClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="gift-grid" id="giftGrid"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  // للنموذج فقط: ?live=0 يعرض حالة "غير متصل بالبث"
+  var live = new URLSearchParams(location.search).get('live') !== '0';
+
+  // الفاتح/الغامق
+  var root=document.documentElement, tb=$('#themeBtn');
+  function syncTheme(){ var light=root.getAttribute('data-theme')==='light'; tb.setAttribute('aria-pressed', light?'true':'false'); tb.title = light?'الوضع الغامق':'الوضع الفاتح'; }
+  tb.addEventListener('click', function(){ var t=root.getAttribute('data-theme')==='light'?'dark':'light'; root.setAttribute('data-theme',t); try{ localStorage.setItem('agp-theme',t); }catch(e){} syncTheme(); });
+  syncTheme();
+
+  // حالة البث
+  $('#status').innerHTML = live
+    ? '<span class="chip live" title="متصل بالبث"><span class="dot"></span><span class="long">متصل بالبث</span><span class="short">متصل</span></span>'
+    : '<a class="chip off" href="#" title="ابدأ البث ونتصل تلقائياً"><span class="dot"></span><span class="long">غير متصل · ابدأ البث</span><span class="short">ابدأ البث</span></a>';
+  if (!live){ var n=$('#startNote'); n.hidden=false; n.textContent='ابدأ البث على حسابك المربوط أولاً — نتصل تلقائياً'; }
+
+  // أزرار الاختيار
+  document.querySelectorAll('.seg').forEach(function(g){
+    var btns = g.querySelectorAll('button');
+    btns.forEach(function(b){ b.addEventListener('click', function(){ btns.forEach(function(x){ x.setAttribute('aria-checked', x===b?'true':'false'); }); }); });
+  });
+
+  // مفاتيح التشغيل
+  document.querySelectorAll('.switch').forEach(function(s){
+    s.addEventListener('click', function(){ s.setAttribute('aria-checked', s.getAttribute('aria-checked')==='true'?'false':'true'); s.dispatchEvent(new Event('change')); });
+  });
+  $('#supOn').addEventListener('change', function(){ $('#support').classList.toggle('show', this.getAttribute('aria-checked')==='true'); });
+
+  // العدّادات
+  function bindStepper(input, min, max){
+    var wrap = input.parentNode, up = wrap.querySelector('[data-step="1"]'), down = wrap.querySelector('[data-step="-1"]');
+    function set(v){ v = Math.max(min, Math.min(max, parseInt(String(v).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632;}),10) || min)); input.value=v; up.disabled = v>=max; down.disabled = v<=min; }
+    up.addEventListener('click', function(){ set(+input.value+1); });
+    down.addEventListener('click', function(){ set(+input.value-1); });
+    input.addEventListener('change', function(){ set(input.value); });
+    set(input.value);
+  }
+  bindStepper($('#maxPlayers'), 2, 200);
+  bindStepper($('#supCount'), 1, 10);
+
+  // الدعم
+  var gifts = ((window.AymanGamesPlatform||{}).tiktokGifts||{}).list || [];
+  var G = window.AymanGamesPlatform.tiktokGifts, chosen = null;
+  var grid = $('#giftGrid'), sheet = $('#sheet');
+  grid.innerHTML = gifts.map(function(g,i){
+    return '<button class="gift" type="button" aria-pressed="false" data-i="'+i+'"><img src="'+G.iconUrl(g)+'" alt="" loading="lazy"><span class="gname">'+g.label+'</span><span class="coins">'+g.coins+' كوينز</span></button>';
+  }).join('');
+  grid.addEventListener('click', function(e){
+    var b = e.target.closest('.gift'); if(!b) return;
+    chosen = gifts[+b.dataset.i];
+    grid.querySelectorAll('.gift').forEach(function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+    var box = $('#giftBox');
+    box.classList.add('chosen');
+    box.innerHTML = '<img src="'+G.iconUrl(chosen)+'" alt=""><span class="gname">'+chosen.label+'</span>';
+    box.setAttribute('aria-label','نوع الدعم: '+chosen.label+' — تغيير');
+    $('#supTitle').textContent = chosen.label;
+    $('#supSub').textContent = chosen.coins+' كوينز · اضغط المربع للتغيير';
+    $('#support').classList.add('has');
+    sheet.close();
+  });
+  $('#giftBox').addEventListener('click', function(){ sheet.showModal(); });
+  $('#sheetClose').addEventListener('click', function(){ sheet.close(); });
+  sheet.addEventListener('click', function(e){ if(e.target===sheet) sheet.close(); });
+
+  // التنبيه
+  var tt;
+  function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove('show'); }, 2600); }
+
+  // كلمة الدخول: الخطأ يطلع تحت الخانة نفسها، ويختفي أول ما يكتب
+  $('#keyword').addEventListener('input', function(){ $('#kwField').classList.remove('invalid'); });
+
+  // البدء
+  $('#start').addEventListener('click', function(){
+    if (!live) return toast('ابدأ البث أولاً — نتصل تلقائياً');
+    if (!$('#keyword').value.trim()){
+      $('#kwField').classList.add('invalid');
+      $('#keyword').focus({preventScroll:true});
+      $('#keyword').scrollIntoView({block:'center', behavior:'smooth'});
+      return;
+    }
+    if ($('#supOn').getAttribute('aria-checked')==='true' && !chosen){ toast('اختر نوع الدعم أو أوقف الرجوع عن طريق الدعم'); $('#giftBox').focus(); return; }
+    toast('نموذج فقط — بالصفحة الحقيقية هنا يفتح اللوبي');
+  });
+})();
+</script>
+</body>
+</html>

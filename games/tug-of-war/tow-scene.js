@@ -69,8 +69,10 @@ function shipFigure(d) {
 
 export function createTugScene(container, opts = {}) {
     const colors = (opts.colors || ['#e8776a', '#5aaee6']).slice();
-    const r = new T.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: !!opts.capture });
-    r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    // جودة الرسوم (نفس خيارات كل الألعاب الثري دي): 0 ضعيفة جداً · 1 ضعيفة · 2 متوازنة · 3 قوية — التلقائي حسب الجهاز (js/agp-gfx.js)
+    const TIER = window.AGPGfx ? AGPGfx.tierOf(opts.quality || 'auto') : 2;
+    const r = new T.WebGLRenderer({ antialias: TIER >= 2, alpha: false, preserveDrawingBuffer: !!opts.capture });
+    r.setPixelRatio(Math.min(devicePixelRatio, [.6, .85, 1.25, 1.5][TIER])); r.shadowMap.enabled = TIER >= 2; r.shadowMap.type = TIER >= 3 ? T.PCFSoftShadowMap : T.PCFShadowMap;
     r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.outputColorSpace = T.SRGBColorSpace;
     container.appendChild(r.domElement); r.domElement.style.cssText = 'display:block;width:100%;height:100%';
     const sc = new T.Scene();
@@ -78,7 +80,7 @@ export function createTugScene(container, opts = {}) {
     sc.fog = new T.Fog('#1a1236', 30, 80);
     const cam = new T.PerspectiveCamera(36, 1, .1, 100); cam.position.set(0, 3.6, 11); cam.lookAt(0, 1.25, 0);
     sc.add(new T.HemisphereLight('#d9ccff', '#1b1230', 1.05));
-    const sun = new T.DirectionalLight('#fff4e6', 2.1); sun.position.set(3, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    const sun = new T.DirectionalLight('#fff4e6', 2.1); sun.position.set(3, 10, 7); sun.castShadow = TIER >= 2; sun.shadow.mapSize.set(TIER >= 3 ? 2048 : 1024, TIER >= 3 ? 2048 : 1024);
     Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 8, bottom: -8, near: 1, far: 30 }); sc.add(sun);
     const glowL = new T.PointLight(colors[0], 18, 14); glowL.position.set(-6, 3, 2); sc.add(glowL);
     const glowR = new T.PointLight(colors[1], 18, 14); glowR.position.set(6, 3, 2); sc.add(glowR);

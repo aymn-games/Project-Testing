@@ -572,7 +572,8 @@ body.is-over .qr-mini, body.is-over .timer { display: none !important; }
 import { createStage } from './mafia-scene.js';
 window.__mafiaStage = createStage(document.getElementById('stage'), function () { return window.__mafiaFrame(); }, {
     onCue: function (k, d) { window.MafiaSFX.cue(k, d); }, onAmbience: function (m) { window.MafiaSFX.ambience(m); },
-    photoOf: function (id) { return (window.__mafiaPhotos || {})[id] || null; }
+    photoOf: function (id) { return (window.__mafiaPhotos || {})[id] || null; },
+    gfx: (window.MafiaNet.setup() || {}).gfx || 'auto'   // الرسومات من شاشة الإعدادات
 });
 </script>
 </body>

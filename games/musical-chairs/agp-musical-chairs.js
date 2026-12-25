@@ -2093,15 +2093,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var durationMs = _startedAt ? (Date.now() - _startedAt) : 0;
         var pointsPromise = Promise.resolve(null);
 
-        if (window.AGPAuth && typeof window.AGPAuth.reportRoundCompletion === 'function') {
-            var allPlayers = AGP.gameManager.getPlayers();
-            var participants = allPlayers.map(function (p) {
-                return { tiktokUsername: tiktokUsernameFor(p), won: Boolean(winner) && p.id === winner.id };
-            }).filter(function (p) { return p.tiktokUsername; });
-
-            if (participants.length) {
-                pointsPromise = window.AGPAuth.reportRoundCompletion(participants, durationMs).catch(function () { return null; });
-            }
+        // نظام نقاط المنصة الموحّد (CLAUDE.md): reportMatchPoints تستخرج يوزر تيك توك من id وتتجاهل لاعبين كيك/تويتش،
+        // وما ترمي خطأ أبداً (ترجع null).
+        if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
+            pointsPromise = window.AGPAuth.reportMatchPoints({
+                players: AGP.gameManager.getPlayers(),
+                winnerIds: winner ? [winner.id] : [],
+                teamGame: false,
+                durationMs: durationMs
+            });
         }
 
         AGP.events.emit('game:roundEnded', { id: GAME_ID });
@@ -2223,6 +2223,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         overlay.style.display = 'flex';
 
         if (winner) wireWinnerVideo();
+        // شاشة الفوز الموحّدة (js/agp-screens.js — mirrorWin): القديمة تبقى شغّالة مخفية وأزرارها هي اللي تنضغط
+        if (window.AGPScreens && AGPScreens.mirrorWin && winner) {
+            var _wp = winner, _rest = [];
+            AGPScreens.mirrorWin({ overlay: overlay, game: GAME_NAME, again: 'mc-replay-same-btn', neu: 'mc-new-match-btn', exit: 'mc-exit-btn',
+                player: { id: _wp.id, name: playerLabel(_wp), avatar: _wp.avatarUrl || _wp.avatar || null, winCard: _wp.winCard || null, winVideo: _wp.winVideo || null },
+                total: AGP.gameManager.getPlayers().length, points: AGPScreens.awarded(pointsResult, [_wp.id]),
+                line2: 'آخر واحد قعد على كرسي' });
+        }
         document.getElementById('mc-exit-btn').onclick = function () {
             stopWinnerVideo();
             homeNavigate();
