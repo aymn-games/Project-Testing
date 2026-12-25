@@ -335,6 +335,11 @@ function grantFromStore(userId, months, orderId) {
     return { success: true, mode: mode };
 }
 
+/** هل ينفع هذا الحساب ياخذ اشتراك؟ (نفس شرط تفعيل الكود) */
+function canSubscribe(userId) {
+    return canRedeem(db.prepare('SELECT id, role, is_streamer, permissions FROM users WHERE id = ?').get(userId));
+}
+
 /**
  * تفعيل كود اشتراك. لحسابات الستريمر وصلاحيتي «تشغيل كامل» و«غرفة الجوالات» فقط.
  * mode (للاشتراك الفعّال):
@@ -642,6 +647,7 @@ module.exports = {
     listPlans: listPlans,
     savePlan: savePlan,
     grantFromStore: grantFromStore,
+    canSubscribe: canSubscribe,
     hasActiveSubscription: hasActiveSubscription,
     isEnforced: isEnforced,
     accessForUser: accessForUser,
