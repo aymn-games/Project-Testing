@@ -157,8 +157,7 @@ button{font-family:inherit;cursor:pointer}
 .mlist .row{width:100%;height:3.8em}
 .toast{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:90;padding:10px 22px;border-radius:999px;background:rgba(12,11,18,.94);border:1px solid rgba(248,113,113,.45);color:#fca5a5;font:600 14px 'IBM Plex Sans Arabic';display:none}
 /* الإعدادات داخل اللعبة: نفس نافذة «أنا الذيب باكلكم» (شاشة كاملة بكروت شاشة الإعدادات)، واللعبة توقف وهي مفتوحة */
-#setScr{z-index:70;font-size:16px;line-height:normal;color:var(--agps-text)}#setScr[hidden]{display:none}
-#setScr .set-note{margin:14px 0 0;text-align:center;font-size:14px;color:var(--agps-muted)}
+#setScr{font-size:16px;line-height:normal}
 .set-tabs{display:flex;justify-content:center;margin:16px auto 0}.set-tabs .agps-seg-btn{min-width:150px}
 #setScr .agps-body[hidden]{display:none}
 .pl-row .agps-label{gap:12px}
@@ -206,7 +205,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="card" id="order"><div class="oh"><span class="who">يلعبون أولًا</span><span class="nms" id="orderNames"></span></div><span class="cnt" id="orderCnt"></span><button class="cta" id="playBtn"><span class="pi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span>ابدأ اللعب</span></button></div>
 
 <div id="setScr" dir="rtl" class="agps" data-agps-theme="dark" hidden role="dialog" aria-modal="true" aria-labelledby="setT">
-  <header class="agps-head"><div class="agps-head-start"><h1 class="agps-title" id="setT">إعدادات المباراة</h1></div><div class="agps-logo"><img src="../../logo.png" alt=""></div><div class="agps-head-end"><button type="button" class="agps-hbtn" id="setX" aria-label="رجوع للعبة" title="رجوع للعبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header>
+  <header class="agps-head"><div class="agps-head-start"><h1 class="agps-title" id="setT">إعدادات المباراة</h1></div><div class="agps-head-end"><button type="button" class="agps-hbtn" id="setX" aria-label="رجوع للعبة" title="رجوع للعبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header>
   <main class="agps-main"><div class="agps-page">
     <p class="set-note">اللعبة متوقفة وأنت هنا. التعديل يتطبّق على طول.</p>
     <div class="agps-seg set-tabs" role="tablist" id="setTabs"><button type="button" role="tab" class="agps-seg-btn on" data-tab="0">الإعدادات</button><button type="button" role="tab" class="agps-seg-btn" data-tab="1">اللاعبين</button></div>
@@ -215,6 +214,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="agps-actions"><button type="button" class="agps-start" id="setGo">رجوع للعبة<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
   </div></main>
 </div>
+<div id="setBg"></div>
 <div class="modal" id="pauseM" style="top:80px;z-index:55"><div class="box"><h3>لوحة النقاط</h3><div class="mlist" id="pList"></div><div class="mb" style="grid-template-columns:1fr"><button class="blue" id="resumeBtn">متابعة اللعب</button></div></div></div>
 <div class="modal" id="exitM"><div class="box"><h3>الخروج من المباراة؟</h3><p>بترجع لمكتبة الألعاب وتنتهي المباراة الحالية</p><div class="mb"><button data-close>إلغاء</button><button class="red" id="exitYes">خروج</button></div></div></div>
 <div class="toast" id="toast"></div>
@@ -581,7 +581,7 @@ function kickActive(i){ const s=S.slots[i]; if(S.phase!=='play'||!s||!s.p||froze
   removePlayer(s.p.name); layoutWaiting(); renderUI(); }
 function closeDrawer(){ if($('setScr').hidden) return; $('setScr').hidden=true; S.menu=false; if(S.pending.length){ S.pending.forEach(removePlayer); S.pending=[]; layoutWaiting(); }
   const w=S.players.find(p=>p.total>=cfg.target); if(w&&S.phase==='play') return win(w,-1); renderUI(); }
-$('setX').onclick=$('setGo').onclick=closeDrawer; addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('setScr').hidden) closeDrawer(); });
+$('setX').onclick=$('setGo').onclick=$('setBg').onclick=closeDrawer; addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('setScr').hidden) closeDrawer(); });
 $('skipBtn').onclick=()=>{ if(S.phase!=='play') return toast('ما فيه أدوار حالية'); closeDrawer(); S.slots.forEach((s,i)=>{ if(s.p&&!s.busy){ s.busy=true; endTurn(i,s.rolled&&s.turnPts>0); } }); };
 // الدخول التلقائي (زر بالهيدر): مفعّل = أي لاعب جديد يكتب كلمة الدخول بالشات ينضم للعبة مباشرة · مغلق = ما يدخل أحد
 function renderAutoJoin(){ const on=S.autoJoin; $('ajBtn').classList.toggle('on',on); $('ajBtn').setAttribute('aria-checked',on?'true':'false');
