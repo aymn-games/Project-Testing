@@ -47,7 +47,7 @@
         var back = document.activeElement, d = el('<div class="sexit" role="dialog" aria-modal="true" aria-label="الخروج؟"><div><span class="ic">' + ICON.out.replace('<svg ', '<svg width="28" height="28" ') + '</span><b>الخروج؟</b><p>' + esc(sub) + '</p><div class="bs"><button type="button" class="n">إلغاء</button><button type="button" class="y">خروج</button></div></div></div>');
         function shut() { d.classList.add('out'); removeEventListener('keydown', key); setTimeout(function () { d.remove(); }, 260); if (back && back.focus) back.focus({ preventScroll: true }); }
         function key(e) { if (e.key === 'Escape') shut(); }
-        d.onclick = function (e) { if (e.target === d || e.target.closest('.n')) shut(); else if (e.target.closest('.y')) go(); };
+        d.onclick = function (e) { if (e.target === d || e.target.closest('.n')) shut(); else if (e.target.closest('.y')) { shut(); go(); } };   // نقفلها أول: فيه ألعاب ترجع للإعدادات بنفس الصفحة
         d.style.zIndex = '2147482000';   // فوق أي لوبي/فوز مرفوع فوق هيدر لعبته (9000–100000)
         addEventListener('keydown', key); document.body.appendChild(d); d.querySelector('.n').focus({ preventScroll: true });
     }
