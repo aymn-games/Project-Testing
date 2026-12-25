@@ -133,8 +133,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
         // عزوز الزعيم (زعيم بقبعة ومسدسات يطلع منها دخان) — منح محدود. WebP متحرك
         // 1104×645 يتكرر. «عزوز» مطبوعة باللوح وما فيه مكان لجملة، فبدون textBox.
-        // الصوت صوت بطاقة «عزوز» الأولى.
+        // الصوت من مقطع صاحب المشروع كامل (7.5 ثانية)، والبطاقة تبقى لين يخلص.
         'azooz-boss': {
+            durationMs: 7500, // طول الصوت — الألعاب تخلي نافذة الإقصاء لين يخلص (holdMs)
             image: 'elim-card-azooz-smoke.webp',
             width: 1104,
             height: 645,
@@ -142,7 +143,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             targetHole: { x: 194, y: 269, w: 179, h: 185 },  // left circle
             holeBleed: 6,
             avatarBg: '#111216',
-            sound: 'elim-card-azooz.mp3'
+            sound: 'elim-card-azooz-boss.mp3'
         },
         // القطة الزرقاء — منح محدود. 1642×958. "عملية إقصاء" مطبوعة باللوح
         // الأوسط، فالبطاقة بدون textBox (الصورتين فقط) مثل البجعة الوردية.
