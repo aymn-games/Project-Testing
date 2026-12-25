@@ -63,7 +63,8 @@
     function rowH(w) { return Math.max(64, Math.round(w * 0.29)); }
     /** عدد البطاقات بالصف: كمبيوتر 4، آيباد (لمس) 3، والأصغر 2 ثم 1. w = عرض الصندوق (افتراضياً عرض الشاشة). */
     function perRow(w) { w = w || innerWidth; return matchMedia('(hover: none) and (pointer: coarse)').matches ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1100 ? 4 : w >= 860 ? 3 : w >= 600 ? 2 : 1); }
-    function kickBtn(p) { return '<button type="button" class="lob-kick" data-kick="' + esc(p.id) + '" aria-label="إقصاء ' + esc(p.name) + '" title="إقصاء">' + ICON.kick + '</button>'; }
+    // p.noKick: لاعب ما ينطرد (مثل المضيف بالأمبوستر) — بدون زر إقصاء
+    function kickBtn(p) { if (p.noKick) return ''; return '<button type="button" class="lob-kick" data-kick="' + esc(p.id) + '" aria-label="إقصاء ' + esc(p.name) + '" title="إقصاء">' + ICON.kick + '</button>'; }
     function framed(p) { return !!(AGP.playerCard && p.frame && p.frame.imageFilename); }
     /** بطاقة لاعب باللوبي: إطاره من المنصة لو عنده، وإلا الكبسولة. alt: صورة بديلة (شخصيته) لو ما عنده صورة حساب. */
     function lobbyCard(p, alt) {
