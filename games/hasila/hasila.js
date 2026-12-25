@@ -399,7 +399,37 @@
         if (S.screen === 'question') tick();
         if (S.screen === 'win') fillWinCards();
         if (S.screen === 'lobby') fillFrames();
+        syncScreens();
     }
+    // ----- اللوبي وشاشة الفوز الموحّدين (js/agp-screens.js) -----
+    // لوبي الفريقين (mountTeamLobby) وفوز الفريق (mountTeamWin) فوق شاشات اللعبة؛ المنطق كله نفس دوال ACT.
+    var TL = null, TW = null, TWPTS = null, tlKey = '';
+    function syncScreens() {
+        var SC = window.AGPScreens; if (!SC) return;
+        if (S.screen === 'lobby') {
+            if (!TL) { TL = SC.mountTeamLobby({ teams: [0, 1].map(function (k) { return { name: 'الفريق ' + teamName(k), keyword: S.settings.teams[k].kw, color: TEAM_HEX[k], max: '∞' }; }),
+                startLabel: 'ابدأ المباراة', onStart: function () { ACT.start(); },
+                onKick: function (id) { ACT.kick({ dataset: { id: id } }); },
+                onExit: function () { SC.askExit('ترجع لاختيار الفئات؟', function () { ACT.toCats(); }); } });
+                TL.root.style.zIndex = '9000'; }
+            [0, 1].forEach(function (k) { TL.setTeam(k, { name: 'الفريق ' + teamName(k), keyword: S.settings.teams[k].kw, max: '∞' }); });
+            var rosters = [0, 1].map(function (k) { return membersOf(k).map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar || null, frame: p.frame && p.frame.imageFilename ? p.frame : null }; }); });
+            var key = JSON.stringify(rosters) + teamName(0) + teamName(1);
+            if (key !== tlKey) { tlKey = key; TL.render(rosters); }
+            TL.setStart(lobbyReady()); TL.show(true);
+        } else if (TL) { TL.show(false); tlKey = ''; }
+        var w = S.screen === 'win' ? winnerTeam() : -1;
+        if (w >= 0) {
+            if (!TW) { TW = SC.mountTeamWin({ game: 'حصيلة', onAgain: function () { ACT.restart(); }, onNew: function () { ACT.toCats(); }, onExit: function () { ACT.exit(); } });
+                TW.root.style.zIndex = '9000'; }
+            if (!TW.isOpen()) {
+                var mem = membersOf(w).slice().sort(function (x, y) { return y.correct - x.correct; });
+                TW.show({ team: { name: 'الفريق ' + teamName(w), color: TEAM_HEX[w] }, players: mem.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar || null, winCard: p.winCard || null }; }),
+                    mvpId: mem.length && mem[0].correct > 0 ? mem[0].id : null, points: TWPTS, sub: fmtNum(S.teams[w].score) + ' نقطة مقابل ' + fmtNum(S.teams[1 - w].score) });
+            }
+        } else if (TW && TW.isOpen()) { TW.hide(); TWPTS = null; }
+    }
+    if (window.AGPScreens) AGPScreens.watchPoints(function (v) { TWPTS = v; if (TW && TW.isOpen()) TW.setPoints(v); });
     var ICON = {
         exit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         gear: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
@@ -536,6 +566,7 @@
         var b = $('startBtn'); if (b) b.style.opacity = lobbyReady() ? 1 : .4;
         fillFrames();
         renderHeader();
+        syncScreens();
     }
 
     // ----- شريط الفريقين (اللوحة والسؤال) -----

@@ -66,7 +66,7 @@
     var RATIO = 4.96, TAB_W = 26, TAB_H = 46;   // عرض بطاقة الإطار ÷ حجم صورتها، ومقاس لسان الإقصاء
     function rowH(w) { return Math.max(64, Math.round(w * 0.29)); }
     /** عدد البطاقات بالصف: كمبيوتر 4، آيباد (لمس) 3، والأصغر 2 ثم 1. */
-    function perRow() { var w = innerWidth; return matchMedia('(pointer: coarse)').matches ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1280 ? 4 : w >= 900 ? 3 : w >= 600 ? 2 : 1); }
+    function perRow() { var w = innerWidth; return matchMedia('(hover: none) and (pointer: coarse)').matches ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1100 ? 4 : w >= 860 ? 3 : w >= 600 ? 2 : 1); }
     var KICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
     function kickBtn(p) { return '<button type="button" class="lob-kick" data-kick="' + esc(p.id) + '" aria-label="إقصاء ' + esc(p.name) + '" title="إقصاء">' + KICK + '</button>'; }
     function framed(p) { return !!(AGP.playerCard && p.frame && p.frame.imageFilename); }
@@ -127,10 +127,20 @@
             var c = document.createElement('section'); c.className = 'agps-card'; c.style.cssText = 'grid-column:' + (sec.full ? '1 / -1' : 'auto') + ';animation-delay:' + (i * .07) + 's';
             c.innerHTML = '<div class="agps-card-head"><span class="agps-card-ico" data-t="' + sec.title + '" aria-hidden="true"></span><span class="agps-card-title">' + sec.title + '</span></div><div></div>'; grid.appendChild(c); return c.lastChild;
         });
+        // الصفوف نفسها لو ما تغيّرت: نحدّث حالة الأزرار بمكانها (بدون إعادة رسم)، فالدائرة تنزلق وما يرمش شي
+        function sync(body) {
+            body.querySelectorAll('.agps-seg-btn').forEach(function (b) { var on = field(b.dataset.k).options[+b.dataset.i][0] === ui.values[b.dataset.k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+            body.querySelectorAll('.agps-switch').forEach(function (b) { var on = !!ui.values[b.dataset.t]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+            body.querySelectorAll('.agps-num').forEach(function (i) { if (document.activeElement !== i) i.value = ui.values[i.dataset.n]; });
+            body.querySelectorAll('.agps-input').forEach(function (i) { if (document.activeElement !== i) i.value = ui.values[i.dataset.k]; });
+        }
         ui.render = function () {
             S.SECTIONS.forEach(function (sec, si) {
-                bodies[si].innerHTML = S.FIELDS.filter(function (f) { return f.section === sec.n && (!f.showIf || ui.values[f.showIf[0]] === f.showIf[1]); })
+                var html = S.FIELDS.filter(function (f) { return f.section === sec.n && (!f.showIf || ui.values[f.showIf[0]] === f.showIf[1]); })
                     .map(function (f) { var h = opt.hint && opt.hint[f.key], d = h ? h(ui.values[f.key]) : f.desc; return '<div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + esc(f.label) + '</span>' + (d ? '<span class="agps-hint">' + esc(d) + '</span>' : '') + '</div></div>' + control(f) + '</div>'; }).join('');
+                var shape = html.replace(/ (?:class|aria-pressed|aria-checked|value)="[^"]*"/g, '');
+                if (bodies[si].__shape === shape) return sync(bodies[si]);
+                bodies[si].__shape = shape; bodies[si].innerHTML = html;
             });
         };
         ui.reset = function (v) { ui.values = Object.assign({}, v); ui.render(); };

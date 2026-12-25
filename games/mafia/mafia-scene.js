@@ -208,7 +208,10 @@ export function createStage(container, getFrame, opts) {
     const onCue = opts.onCue || (() => {}), onAmbience = opts.onAmbience || (() => {});
     // خفة: بدون antialias (الصورة تمر على composer فما كان له أثر أصلاً)، دقة أقل شوي، وظلال PCF عادية بدل الناعمة
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+    // الرسومات (إعداد gfx): تلقائي = متوازنة وتنزل لحالها لو طاحت الإطارات، ضعيفة = وضع الأداء من البداية،
+    // ضعيفة جداً = وضع الأداء بدقة 0.6، متوازنة/قوية = ثابتة (قوية بدقة أعلى)
+    const gfx = ['min', 'low', 'mid', 'high'].indexOf(opts.gfx) >= 0 ? opts.gfx : 'auto';
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfx === 'high' ? 2 : 1.25));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1423,8 +1426,8 @@ export function createStage(container, getFrame, opts) {
     // opts.lite (جوال اللاعب): يبدأ خفيف على طول — بدون ظلال وتوهّج وبدقة 1، عشان البطارية والحرارة
     let lite = false, pfT = 0, pfN = 0, pfS = 0;
     function perf(dt) {
-        if (lite) return;
-        if (!opts.lite) {
+        if (lite || gfx === 'mid' || gfx === 'high') return;
+        if (!opts.lite && gfx === 'auto') {
             pfT += dt; if (pfT < 3) return;
             pfN++; pfS += dt;
             if (pfS < 2) return;
@@ -1432,7 +1435,7 @@ export function createStage(container, getFrame, opts) {
             if (fps >= 45) return;
         }
         lite = true;
-        renderer.shadowMap.enabled = false; bloom.enabled = false; renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false; bloom.enabled = false; renderer.setPixelRatio(gfx === 'min' ? 0.6 : 1);
         scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
         resize();
     }

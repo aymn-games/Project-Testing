@@ -941,7 +941,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (countEl) countEl.textContent = players.length;
         });
         refreshLobbyStartButton();
+        syncUnifiedLobby();
     }
+    // ---------- اللوبي وشاشة الفوز الموحّدين (js/agp-screens.js) ----------
+    // لوبي الفريقين فوق لوبي اللعبة القديم (اللي يبقى مرسوم تحته)، والمنطق كله نفس دواله.
+    var _TL = null, _TW = null, _TWPTS = null, _tlKey = '';
+    function syncUnifiedLobby() {
+        var SC = window.AGPScreens; if (!SC) return;
+        if (_screen !== 'lobby') { if (_TL) { _TL.show(false); _tlKey = ''; } return; }
+        if (_TW && _TW.isOpen()) { _TW.hide(); _TWPTS = null; }
+        var teams = [TEAM1, TEAM2];
+        if (!_TL) {
+            _TL = SC.mountTeamLobby({ teams: teams.map(function (t) { return { name: teamName(t), keyword: teamCode(t), color: teamColor(t), max: '∞' }; }),
+                startLabel: 'ابدأ المباراة', onStart: handleStartGame,
+                onKick: function (id) { AGP.player.removePlayer(id); },
+                onExit: function () { SC.askExit('ترجع للإعدادات؟ ينقطع الاتصال الحالي بالبث', function () { window.location.reload(); }); } });
+            _TL.root.style.zIndex = '9000';
+        }
+        teams.forEach(function (t, i) { _TL.setTeam(i, { name: teamName(t), keyword: teamCode(t), max: '∞' }); });
+        var rosters = teams.map(function (t) { return getTeamPlayers(t).map(function (p) { return { id: p.id, name: playerLabel(p), avatar: p.avatarUrl || null, frame: p.frame && p.frame.imageFilename ? p.frame : null }; }); });
+        var key = JSON.stringify(rosters);
+        if (key !== _tlKey) { _tlKey = key; _TL.render(rosters); }
+        _TL.setStart(rosters[0].length > 0 && rosters[1].length > 0); _TL.show(true);
+    }
+    if (window.AGPScreens) AGPScreens.watchPoints(function (v) { _TWPTS = v; if (_TW && _TW.isOpen()) _TW.setPoints(v); });
     function refreshLobbyStartButton() {
         var btn = el('lc-start-game-btn');
         if (!btn) return;
@@ -1548,6 +1571,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     function renderGameScreen() {
+        syncUnifiedLobby();
+        if (_TW && _TW.isOpen()) { _TW.hide(); _TWPTS = null; }
         ensureBody();
         var root = ensureRoot();
 
@@ -1948,6 +1973,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('lc-result-restart').addEventListener('click', restartGame);
         el('lc-result-replay').addEventListener('click', goToGame);
         el('lc-result-exit').addEventListener('click', goToLibrary); // شاشة الفوز: خروج مباشر بدون تأكيد
+        // شاشة فوز الفريق الموحّدة (mountTeamWin) بدل نافذة الفوز النهائية؛ نافذة «فاز بالجولة» بين الجولات باقية كما هي
+        var SC = window.AGPScreens; if (!SC) return;
+        if (!_TW) { _TW = SC.mountTeamWin({ game: GAME_NAME, onAgain: function () { el('lc-result-replay').click(); }, onNew: function () { el('lc-result-restart').click(); }, onExit: function () { el('lc-result-exit').click(); } });
+            _TW.root.style.zIndex = '9000'; }
+        var ov = document.querySelector('.lc-win-overlay'); if (ov) ov.style.display = 'none';
+        _TW.show({ team: { name: teamName(winningTeam), color: teamColor(winningTeam) },
+            players: getTeamPlayers(winningTeam).map(function (p) { return { id: p.id, name: playerLabel(p), avatar: p.avatarUrl || null, winCard: p.winCard || null }; }),
+            mvpId: null, points: _TWPTS, sub: score });
     }
 
     // ================================================================

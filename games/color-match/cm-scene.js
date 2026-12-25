@@ -22,7 +22,7 @@
  *
  * createStage(container, getFrame, opts) — getFrame() يرجع كل فريم {G, room, side}:
  *   G = نسخة المذيع من حالة المباراة (null باللوبي) · room = الغرفة · side = عرض اللوحة الجانبية (0–1)
- *   opts.gfx = 'auto' | 'high' | 'low' (تلقائي: ينزل لوضع الأداء لو طاحت الإطارات)
+ *   opts.gfx = 'auto' | 'min' | 'low' | 'mid' | 'high' (تلقائي: ينزل لوضع الأداء لو طاحت الإطارات؛ ضعيفة جداً = ضعيفة بدقة 0.6)
  * المشهد عرض بس: يقرأ الحالة ويحرّك الشخصيات واللوحات والكاميرا. يرجع { dispose() }
  */
 import * as THREE from 'three';
@@ -566,8 +566,8 @@ function layoutFor(n) {
 // ---------------------------------------------------------------- المشهد
 export function createStage(container, getFrame, opts) {
     opts = opts || {};
-    const gfx = opts.gfx === 'low' || opts.gfx === 'high' ? opts.gfx : 'auto';
-    const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const gfx = ['min', 'low', 'mid', 'high'].indexOf(opts.gfx) >= 0 ? opts.gfx : 'auto', liteGfx = gfx === 'low' || gfx === 'min';
+    const r = new THREE.WebGLRenderer({ antialias: gfx !== 'min', powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, gfx === 'high' ? 2 : 1.5));
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -889,7 +889,7 @@ export function createStage(container, getFrame, opts) {
             composer.addPass(new OutputPass());
         } catch (e) { composer = null; }
     }
-    if (gfx !== 'low') makeComposer();
+    if (!liteGfx) makeComposer();
     // وضع الأداء: لو الإطارات تحت 24/ث وهو «تلقائي» ← بدون توهّج وظلال أخف ودقة أقل
     const pf = { n: 0, s: 0, w: 0 };
     function perf(raw) {
@@ -899,9 +899,9 @@ export function createStage(container, getFrame, opts) {
     function goLite() {
         lite = true; if (composer) { composer.dispose(); composer = null; }
         sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
-        r.setPixelRatio(1); lamps.forEach((l, i) => { if (i % 2) l.visible = false; }); resize();
+        r.setPixelRatio(gfx === 'min' ? 0.6 : 1); lamps.forEach((l, i) => { if (i % 2) l.visible = false; }); resize();
     }
-    if (gfx === 'low') goLite();
+    if (liteGfx) goLite();
 
     // ---- الحلقة
     const clock = new THREE.Clock();

@@ -150,3 +150,23 @@ test('محاولات أكواد غلط كثيرة تنقفل مؤقتاً', func
     assert.equal(pid.checkCode(u, 'PID-AAAA-AAAA').error, 'rate_limited');
     pid._resetFails();
 });
+
+test('البحث قبل الشراء: بدون كود، يعرف الفئة، ويقترح المتوفر', function () {
+    var key = tag + 'ip', id = freeId(3);
+    var r = pid.lookup(key, { id: id });
+    assert.deepEqual(r, { success: true, tier: 3, id: id, available: true });
+    assert.ok(pid.reserve(id, 'test').success); reserved.push(id);
+    r = pid.lookup(key, { id: id.replace(/\d/g, function (d) { return String.fromCharCode(1632 + Number(d)); }) });
+    assert.equal(r.available, false);
+    assert.equal(r.reason, undefined, 'ما نكشف السبب');
+    var ids = r.groups.reduce(function (a, g) { return a.concat(g.ids); }, []);
+    assert.ok(ids.length && ids.indexOf(id) === -1);
+    ids.forEach(function (x) { assert.equal(pid.lookup(tag + 'z' + x, { id: x }).available, true); });
+    assert.ok(pid.lookup(key, { tier: '4' }).groups[0].ids.every(function (x) { return x.length === 4; }));
+    assert.equal(pid.lookup(key, { id: '012' }).error, 'leading_zero');
+    ['123456', 'abc', '1 OR 1'].forEach(function (x) { assert.equal(pid.lookup(key, { id: x }).error, 'invalid_id'); });
+    assert.equal(pid.lookup(key, { tier: '9' }).error, 'invalid_id');
+    for (var i = 0; i < 60; i++) r = pid.lookup(key, { id: '5' });
+    assert.equal(r.error, 'rate_limited');
+    assert.equal(pid.lookup(key + '2', { id: '5' }).success, true);
+});

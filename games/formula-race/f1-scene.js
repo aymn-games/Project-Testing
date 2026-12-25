@@ -375,7 +375,7 @@ function disposeCar(o) {
 // ---------- المشهد ----------
 export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J = null }) {
     const W = () => el.clientWidth || 1, H = () => el.clientHeight || 1;
-    const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const r = new T.WebGLRenderer({ antialias: quality !== 'min', powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     r.setSize(W(), H(), false);
     r.outputColorSpace = T.SRGBColorSpace;
@@ -771,7 +771,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
         }
     }
     function tickSky(dt) {
-        if (qName !== 'light') tickFlags(performance.now() / 1000);
+        if (qName !== 'low' && qName !== 'min') tickFlags(performance.now() / 1000);
         tickMetro(dt);
         skyDome.position.copy(camera.position);
         sunSprite.position.copy(camera.position).addScaledVector(sunDir, 3800);
@@ -1145,7 +1145,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
         if (linesOn) {
             const I = feelOf(o), diag = Math.hypot(w, h) / 2;
             const cx = w / 2, cy = h * (camMode === 'onboard' ? 0.5 : 0.44);
-            const n = Math.round(lines.length * I * (qName === 'light' ? 0.5 : 1));
+            const n = Math.round(lines.length * I * (qName === 'low' || qName === 'min' ? 0.5 : 1));
             fxCtx.lineCap = 'round';
             for (let i = 0; i < lines.length; i++) {
                 const L = lines[i];
@@ -1163,7 +1163,7 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
     /** شرار تحت أرضية السيارة بالسرعات العالية (مثل الفورمولا الحقيقية) — للسيارات القريبة من الكاميرا بس. */
     const _sf = new T.Vector3();
     function sparks(dt) {
-        if (qName === 'light' || cer || phase !== 'race') return;
+        if (qName === 'low' || qName === 'min' || cer || phase !== 'race') return;
         for (const [, o] of cars) {
             const g = o.group, spd = g.userData.speed || 0;
             if (spd < 30 || (g.userData.fx && g.userData.fx.stop > 0) || g.position.distanceToSquared(camera.position) > 3600) continue;
@@ -1373,18 +1373,20 @@ export function mountRace(el, { track, trackPoint, quality = 'balanced', jump: J
     }
 
     let fogFar = 3400;
-    // ---- وضع الرسوم (خفيف / متوازن / سينمائي) — يتغير وقت السباق بدون إعادة تحميل ----
+    // ---- وضع الرسوم (ضعيفة جداً / ضعيفة / متوازنة / قوية) — يتغير وقت السباق بدون إعادة تحميل ----
     function setQuality(q) {
         const Q = {
-            light: { pr: 0.75, shadow: false, map: 512, decor: false, fogFar: 2800 },
+            min: { pr: 0.6, shadow: false, map: 512, decor: false, fogFar: 2400 },
+            low: { pr: 0.75, shadow: false, map: 512, decor: false, fogFar: 2800 },
             balanced: { pr: 1, shadow: true, map: 1024, decor: true, fogFar: 3400 },
-            cinematic: { pr: 2, shadow: true, map: 2048, decor: true, fogFar: 3800 }
-        }[q] || null;
+            high: { pr: 2, shadow: true, map: 2048, decor: true, fogFar: 3800 }
+        }[{ light: 'low', cinematic: 'high' }[q] || q] || null;
+        q = { light: 'low', cinematic: 'high' }[q] || q;
         if (!Q) return;
         qName = q;
         // السينمائي على الشاشات العادية (1x) يرسم بدقة 1.5x (تنعيم أوضح للحواف)، وعلى شاشات 2x بدقتها الكاملة
         const dpr = window.devicePixelRatio || 1;
-        r.setPixelRatio(q === 'cinematic' ? Math.min(2, Math.max(dpr, 1.5)) : Math.min(dpr, Q.pr));
+        r.setPixelRatio(q === 'high' ? Math.min(2, Math.max(dpr, 1.5)) : Math.min(dpr, Q.pr));
         r.setSize(W(), H(), false);
         sun.castShadow = Q.shadow;
         if (sun.shadow.mapSize.x !== Q.map) { sun.shadow.mapSize.set(Q.map, Q.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }

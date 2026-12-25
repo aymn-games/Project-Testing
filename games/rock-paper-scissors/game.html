@@ -255,6 +255,9 @@
         .opt{ padding:8px; gap:6px; } .opt .e{ display:none; }
         .champ{ padding:14px 14px 14px; } .champ .av{ width:64px; height:64px; font-size:28px; } .cbtn{ height:46px; font-size:15px; }
     }
+    /* اللوبي وشاشة الفوز الموحّدة (js/agp-screens.js) بدل لوبي الساحة القديم وكرت البطل */
+    .lob{ z-index:45; }
+    .kw,.lobby-info,.go-btn,#champ{ display:none !important; }
 </style>
 </head>
 <body>
@@ -342,6 +345,14 @@
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-apple-emoji.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<script src="../../js/agp-screens.js"></script>
+<script src="../../js/agp-gfx.js"></script>
+<script src="../../js/agp-win-card.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
 <script src="rps-engine.js"></script>
 <script src="rps-sfx.js"></script>
 <script>
@@ -361,7 +372,7 @@
     function readJSON(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
     function clampInt(v, a, b, d) { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(a, Math.min(b, v)); }
     var saved = readJSON(SETTINGS_KEY, {}) || {};
-    var S = { keyword: String(saved.keyword || '').trim(), pickSec: clampInt(saved.pickSec, 5, 60, DEF.pickSec), maxPlayers: clampInt(saved.maxPlayers, 2, 64, DEF.maxPlayers) };
+    var S = { keyword: String(saved.keyword || '').trim(), pickSec: clampInt(saved.pickSec, 5, 60, DEF.pickSec), maxPlayers: clampInt(saved.maxPlayers, 2, 64, DEF.maxPlayers), quality: saved.quality || 'auto' };
 
     // كلمة الدخول إجبارية (من الإعدادات) — بدونها نرجع للإعدادات
     if (!S.keyword) { location.replace('index.html'); return; }
@@ -378,6 +389,7 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     // ---------------------------------------------------------------- الحالة
+    var SCR = window.AGPScreens, LOB = null, WIN = null;
     var G, phase, phaseEnds, timers = [], openIds, joinedAt, matchStartedAt, reported, revealInfo, cur, gone, koKind, outcome, dooming = false, hl = {}, flickId = null;
     function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -389,7 +401,7 @@
         banned = {};
         phase = 'join'; phaseEnds = 0; hl = {}; flickId = null; openIds = {}; joinedAt = {}; reported = false; revealInfo = {}; cur = -1; gone = {}; koKind = 1; outcome = null; dooming = false; doomOverlay(false);
         matchStartedAt = 0;
-        $('champ').classList.add('hidden'); hideBanner(); $('shout').classList.add('hidden');
+        if (WIN) WIN.hide(); hideBanner(); $('shout').classList.add('hidden');
         render();
     }
 
@@ -404,7 +416,7 @@
             if (FOLLOWERS && !p.isFollower) return;
             if (banned[p.id]) return; // انقصى يدوياً من الإعدادات: ما يرجع بنفس المباراة
             if (G.player(p.id)) { G.touch(p); return; }
-            if (G.join({ id: p.id, name: p.name || p.uniqueId || p.id, avatarUrl: p.avatarUrl })) { joinedAt[p.id] = Date.now(); var AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) AE.play(p, { rejoin: true }); G.player(p.id).g = genderOf(p); G.player(p.id).look = p.characterLook || null; G.player(p.id).user = p.uniqueId || (/^tiktok:/.test(p.id) ? p.id.slice(7) : ''); sfx('join'); showJoined(G.player(p.id).name); render(); later(render, 2300); }
+            if (G.join({ id: p.id, name: p.name || p.uniqueId || p.id, avatarUrl: p.avatarUrl })) { joinedAt[p.id] = Date.now(); var AE = window.AymanGamesPlatform && window.AymanGamesPlatform.entrance; if (AE) AE.play(p, { rejoin: true }); G.player(p.id).g = genderOf(p); G.player(p.id).frame = p.frame || null; G.player(p.id).winCard = p.winCard || null; G.player(p.id).winVideo = p.winVideo || null; G.player(p.id).look = p.characterLook || null; G.player(p.id).user = p.uniqueId || (/^tiktok:/.test(p.id) ? p.id.slice(7) : ''); sfx('join'); showJoined(G.player(p.id).name); render(); later(render, 2300); }
             else if (G.players.length >= G.maxPlayers) toast('اكتمل العدد');
             return;
         }
@@ -543,27 +555,12 @@
     }
     function crown() {
         phase = 'champion'; phaseEnds = 0;
-        var c = G.player(G.champion) || {};
-        $('champ-nm').textContent = c.name || '';
-        $('champ-user').textContent = c.user ? '@' + c.user : '';
-        // صورة حسابه بتيك توك، ولو ما تحمّلت أول حرف من اسمه
-        var av = $('champ-av'); av.textContent = (Array.from(String(c.name || '').replace(/[\s_.@\d]/g, ''))[0] || '؟');
-        if (c.avatarUrl) { var img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = function () { img.remove(); }; img.src = c.avatarUrl; av.appendChild(img); }
-        $('champ').classList.remove('hidden'); sfx('champion');
-        render();
-        reportPoints();
-    }
-    function reportPoints() {
-        if (reported) return; reported = true;
-        var A = window.AGPAuth;
-        if (A && typeof A.reportMatchPoints === 'function') {
-            A.reportMatchPoints({
-                players: G.players.map(function (p) { return { id: p.id, name: p.name }; }),
-                winnerIds: G.champion ? [G.champion] : [],
-                teamGame: false,
-                durationMs: Date.now() - (matchStartedAt || Date.now())
-            });
-        }
+        var c = G.player(G.champion) || {}, pts = null;
+        sfx('champion'); render();
+        // نقاط المنصة (قاعدة إلزامية) — مرة وحدة لكل مباراة
+        if (!reported && G.champion) { reported = true; SCR.reportPoints(G.players, [G.champion], matchStartedAt || Date.now(), false, function (v) { pts = v; if (WIN && WIN.isOpen()) WIN.setPoints(v); }); }
+        // شاشة الفوز الموحّدة بعد ما يحتفل البطل شوي على المنصة
+        later(function () { if (phase === 'champion' && WIN) WIN.show({ player: { id: c.id, name: c.name || '', avatar: c.avatarUrl || null, winCard: c.winCard || null, winVideo: c.winVideo || null }, total: G.players.length, points: pts }); }, 2600);
     }
 
     // ---------------------------------------------------------------- الواجهة
@@ -598,6 +595,7 @@
         document.body.classList.toggle('lobby', inJoin);
         document.body.classList.toggle('won', phase === 'champion');
         $('go').classList.toggle('hidden', !inJoin);
+        if (LOB) { LOB.show(inJoin); if (inJoin) { LOB.render(players.map(function (p) { return { id: p.id, name: p.name, avatar: p.avatarUrl || null, frame: p.frame || null }; })); LOB.setStart(players.length >= 2); } }
         $('count-n').textContent = inJoin ? players.length : alive.length;
         $('lobby-n').textContent = players.length; $('lobby-l').textContent = 'من ' + G.maxPlayers + ' لاعب';
         $('count-l').textContent = inJoin ? ('لاعب من ' + G.maxPlayers) : 'باقي من ' + players.length;
@@ -730,6 +728,17 @@
 
     // ---------------------------------------------------------------- الأزرار
     $('go').addEventListener('click', startTournament);
+    // اللوبي وشاشة الفوز: الشاشات الموحّدة (js/agp-screens.js — نفس روليت الإقصاء، docs/SETTINGS_LOBBY_STYLE.md)
+    LOB = SCR.mountLobby({ title: 'حجرة ورقة مقص', keyword: S.keyword, max: S.maxPlayers, startLabel: 'ابدأ البطولة',
+        onKick: function (id) { kickPlayer(id); }, onStart: startTournament, onExit: function () { SCR.askExit('بترجع لمكتبة الألعاب', function () { go('../../games.html'); }); } });
+    // إعادة بنفس اللاعبين: بطولة جديدة، واللاعبين يرجعون للوبي بنفس شخصياتهم بدون ما يكتبون كلمة الدخول
+    function again() {
+        var keep = ['g', 'look', 'user', 'frame', 'winCard', 'winVideo'], old = G.players.map(function (p) { var o = { id: p.id, name: p.name, avatarUrl: p.avatarUrl }; keep.forEach(function (k) { o[k] = p[k]; }); return o; });
+        reset();
+        old.forEach(function (o) { if (G.join({ id: o.id, name: o.name, avatarUrl: o.avatarUrl })) { var p = G.player(o.id); keep.forEach(function (k) { p[k] = o[k]; }); joinedAt[o.id] = 0; } });
+        render();
+    }
+    WIN = SCR.mountWin({ game: 'حجرة ورقة مقص', onAgain: again, onNew: reset, onExit: function () { go('../../games.html'); } });
     $('btn-new').addEventListener('click', reset);                       // مباراة جديدة ← اللوبي بنفس الشاشة وبنفس كلمة الدخول
     $('btn-out').addEventListener('click', function () { go('../../games.html'); }); // مكتبة الألعاب مباشرة
     $('exit').addEventListener('click', function () { go('../../games.html'); }); // خروج أثناء المباراة → مكتبة الألعاب
@@ -874,7 +883,7 @@
     // ---------------------------------------------------------------- المشهد
     window.__rpsBoot = function (mod) {
         try {
-            arena = mod.createArena($('stage'));
+            arena = mod.createArena($('stage'), { quality: S.quality });
             pushScene();
         } catch (e) { log('rps: 3D failed', e); useFlat(); }
     };

@@ -11,7 +11,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, easeOut = k => 1 - Math.pow(1 - k, 3), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const RAM = 1.28, START = 7.2, MEET = 2.02;   // حجم الكبش · وين يوقف قبل النطحة · بُعده عن النص وقت التلاحم
-// وش تعني كل درجة رسومات (الاختيار والنزول التلقائي بـ sd-gfx.js):
+// وش تعني كل درجة رسومات (الاختيار والنزول التلقائي بـ js/agp-gfx.js):
 // pr دقة البكسل (وmax حد البكسلات للشاشات الكبيرة) · sh الظل · full كم شخصية كاملة قبل ما تندمج · flat خامات خفيفة · fps حد الإطارات
 const TIER = [
     { pr: .55, max: 4.5e5, sh: 0, full: 0, parts: 16, herds: 110, flat: true, fps: 30 },
@@ -21,7 +21,7 @@ const TIER = [
 const FLOCK_MAX = 300, POT = 24, R0 = 15.6;   // المرسوم بالكثير: الكل · بالقطعان · رهان كل لاعب (العدد الحقيقي فوق راس اللاعب)
 
 export async function createScene(el, { quality = 'auto', emit = () => { } } = {}) {
-    const gfx = window.SDGfx.create(quality, () => apply()), Q = () => TIER[gfx.tier];
+    const gfx = window.AGPGfx.create(quality, () => apply()), Q = () => TIER[gfx.tier];
     const r = new T.WebGLRenderer({ antialias: gfx.tier > 1, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true; r.shadowMap.type = gfx.tier > 2 ? T.PCFSoftShadowMap : T.PCFShadowMap; el.appendChild(r.domElement); r.domElement.style.cssText = 'display:block;width:100%;height:100%';
