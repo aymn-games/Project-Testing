@@ -307,6 +307,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#160a33',
             fallbackColor: '#f6cf8a'
         },
+        // أكا AKA (نيون بنفسجي) — منح محدود. الأصل JPG 896×1152 بخلفية سوداء: فُرّغ
+        // الأسود بشفافية التوهج نفسه، وبقي جسم الحلقة واللوح شبه صلبين عشان يبانون على
+        // أي خلفية. حافة الصورة تختفي تحت الحلقة (مركزها 452,518). لوح واحد فيه الاسم
+        // بس (بدون نقاط ولا ترتيب) بطلب صاحب المشروع.
+        'aka': {
+            image: 'win-card-aka.webp',
+            width: 896,
+            height: 1152,
+            photoHole: { x: 200, y: 266, w: 504, h: 504 },
+            holeBleed: 6,
+            nameBox: { x: 187, y: 890, w: 540, h: 136 },
+            nameScale: 1.2,
+            maxLines: 0,                                       // الاسم بس
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#f6e6ff 55%,#e3b8ff 100%)',
+            fallbackBg: '#12052a',
+            fallbackColor: '#e3b8ff'
+        },
         // عزوز الثاني — منح محدود. 490×485. «عزوز» مطبوعة باللوح، فـprintedName
         // يخفي اسم الفايز فوقها (يبقى كـtitle)، وما فيه كرت سفلي للأسطر.
         'azooz-boss': {
@@ -672,9 +689,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             injectStyles();
 
             var name = playerName(player);
+            // nameScale (اختياري): يكبّر خط الاسم للوح طويل.
             // printedName: الاسم مطبوع بصورة البطاقة نفسها — لا نكتب اسم الفايز فوقه (يبقى كـtitle).
             var nameHtml = tpl.printedName ? '' :
-                '<div class="agp-wincard-text" style="' + boxStyle(tpl.nameBox, tpl) + 'font-size:' + nameFontSize(name) +
+                '<div class="agp-wincard-text" style="' + boxStyle(tpl.nameBox, tpl) + 'font-size:' + (tpl.nameScale ? (parseFloat(nameFontSize(name)) * tpl.nameScale).toFixed(2) + 'cqw' : nameFontSize(name)) +
                 ';background-image:' + tpl.textColor + ';">' + escapeHtml(name) + '</div>';
 
             var list = normalizeLines(lines);

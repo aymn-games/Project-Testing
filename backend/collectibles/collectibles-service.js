@@ -637,7 +637,8 @@ var ELIM_CARD_CATALOG = [
   { key: 'hathat', displayNameAr: 'بطاقة الإقصاء — حتحت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-hathat.webp', limited: true },
   { key: 'andromeda', displayNameAr: 'بطاقة الإقصاء — كوين هارت (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-andromeda.webp', limited: true },
   { key: 'azooz-boss', displayNameAr: 'بطاقة الإقصاء — عزوز الثاني (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-azooz-boss.webp', limited: true },
-  { key: 'silver', displayNameAr: 'بطاقة الإقصاء — سيلفر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-silver.webp', limited: true }
+  { key: 'silver', displayNameAr: 'بطاقة الإقصاء — سيلفر (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-silver.webp', limited: true },
+  { key: 'aka', displayNameAr: 'بطاقة الإقصاء — أكا AKA (منح محدود)', imageFilename: 'assets/elim-cards/elim-card-aka.webp', limited: true }
 ];
 
 // الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).
@@ -778,7 +779,8 @@ var WIN_CARD_CATALOG = [
   { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true },
   { key: 'andromeda', displayNameAr: 'بطاقة الفوز — كوين هارت (منح محدود)', imageFilename: 'assets/win-cards/win-card-andromeda.webp', limited: true },
   { key: 'azooz-boss', displayNameAr: 'بطاقة الفوز — عزوز الثاني (منح محدود)', imageFilename: 'assets/win-cards/win-card-azooz-boss.png', limited: true },
-  { key: 'hathat1', displayNameAr: 'بطاقة الفوز — حتحت1 (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat1.png', limited: true }
+  { key: 'hathat1', displayNameAr: 'بطاقة الفوز — حتحت1 (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat1.png', limited: true },
+  { key: 'aka', displayNameAr: 'بطاقة الفوز — أكا AKA (منح محدود)', imageFilename: 'assets/win-cards/win-card-aka.webp', limited: true }
 ];
 
 // الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).
