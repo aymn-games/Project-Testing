@@ -1,27 +1,27 @@
 /**
  * «طاق طاق طاقية» — القوانين. شاشة عرض للبث: كل اللاعبين يلعبون من بث الستريمر:
- *   يدخلون بكلمة الدخول، ويختارون الرقمين بالشات (chat)، ويركضون بالتكبيس (like). الكلام على الشاشة موجّه للمشاهدين وبدون تذكير أو تأنيث.
- *   للتجربة بدون بث: لاعبين آليين، و«مشاهد تجريبي» (me) يلعب من نفس الشاشة. للتجربة: ‎index.html?demo=1. ما هي مضافة لمكتبة الألعاب للحين.
+ *   يدخلون بكلمة الدخول، ويختارون الأرقام بالشات (chat)، ويركضون بالتكبيس (like). الكلام على الشاشة موجّه للمشاهدين وبدون تذكير أو تأنيث.
+ *   للتجربة بدون بث: لاعبين آليين، و«مشاهد تجريبي» (me) يلعب من نفس الشاشة. للتجربة: ‎index.html?demo=1.
  *
- * الجولة: لاعب واحد يدور بالطاقية والباقي جالسين ← يختار رقمين ← يحط الطاقية وراهم ← توقف الموسيقى
+ * الجولة: لاعب واحد يدور بالطاقية والباقي جالسين ← يختار رقمين (أو 3 أو 4 من الإعدادات: picks) ← يحط الطاقية وراهم ← توقف الموسيقى
  *   (مدة اللف = مدة الأهزوجة؛ لو خلصت وما اختار ينقصي لحاله، والستريمر يقدر يقصيه بالزر لو مو موجود)
- *   ← الثلاثة يصطفون عند «الأمان» (الهارب على السجادة والاثنين وراه) ← عد 3 ← لفة كاملة حول الدائرة لين يرجع للأمان:
- *   - وصل «الأمان» قبل لا ينمسك: يفوز، والاثنين يطلعون.
- *   - واحد مسكه: الماسك يبقى، والمطارد الثاني والممسوك يطلعون.
+ *   ← المتسابقين يصطفون عند «الأمان» (الهارب على السجادة والمطاردين وراه) ← عد 3 ← لفة كاملة حول الدائرة لين يرجع للأمان:
+ *   - وصل «الأمان» قبل لا ينمسك: يفوز، والمطاردين كلهم يطلعون.
+ *   - واحد مسكه: الماسك يبقى، والممسوك وباقي المطاردين يطلعون.
  * دائرة الزون تصغر مرتين بس بالمباراة: لما يبقى ثلثين اللاعبين، ولما يبقى الثلث.
  * الركض كله من التكبيس: كل لايك يوصل من صاحبه ('stream:likeReceived') يدخل رصيده، وكل ما كبّس أسرع ركض أسرع. بدون تكبيس يمشي مشي.
  * بعد كل إقصاء تطلع بطاقة بالمقصيين، والجولة الجاية تبدأ بزر «التالي»، أو لحالها لو «اللعب التلقائي» بالهيدر شغّال.
- * كل سباق يطلّع اثنين. لو بقى اثنين بس: طاقية وحدة ومطارد واحد. آخر واحد هو الفائز.
+ * كل سباق يطلّع بعدد الأرقام المختارة. ولو الباقين أقل من كذا، يختار كل الجالسين (بقى اثنين: مطارد واحد). آخر واحد هو الفائز.
  */
 import { createScene, seatRadius, LANE } from './taq-scene.js';
 import { createAudio, SONG } from './taq-audio.js';
 import { gfxHint } from './taq-gfx.js';
-import { DEMO, S as SETS, norm } from './taq-settings.js';
+import { DEMO, S as SETS, norm, hints } from './taq-settings.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
-export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, GRACE: 2.5, BEHIND: 4.4, SIDE: 1.05, WALK_IN: .8, MIN: 3 };
-const GIRLS = ['نورة', 'حصة', 'موضي', 'شيخة', 'لولوة', 'دانة', 'وضحى', 'منيرة', 'هيا', 'العنود', 'سارة', 'ريم'];
-const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم'];
+export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, CROWD: .02, GRACE: 2.5, BEHIND: 4.4, WALK_IN: .8, MIN: 3 };
+const GIRLS = ['نورة', 'حصة', 'موضي', 'شيخة', 'لولوة', 'دانة', 'وضحى', 'منيرة', 'هيا', 'العنود', 'سارة', 'ريم', 'مريم', 'عائشة', 'فاطمة', 'لطيفة', 'أمل', 'جواهر', 'هند', 'مشاعل'];
+const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم', 'حمد', 'مريم', 'يوسف', 'عائشة', 'علي', 'فاطمة', 'سالم', 'لطيفة', 'منصور', 'أمل', 'عمر', 'جواهر', 'صالح', 'هند', 'طلال', 'مشاعل'];
 const ARC = (a) => ((a % TAU) + TAU) % TAU;
 
 /** نفس الشخص بشكلين: 'tiktok:user' من البث و'user' من الإحصائيات */
@@ -38,11 +38,12 @@ export class Legs {
     }
 }
 
-/** السباق كحساب بحت (بدون رسم): مسافات بالمتر من مكان بداية الهارب. المطارد يعطى سرعة تعوّض تأخره عند البداية */
+/** السباق كحساب بحت (بدون رسم): مسافات بالمتر من مكان بداية الهارب. المطارد يعطى سرعة تعوّض تأخره عند البداية.
+ *  CROWD: مع 3 أو 4 مطاردين كل واحد أبطأ شوي، فتبقى فرصة الهارب قريبة من النص (بدونها تنزل للثلث) */
 export class Race {
     constructor(dist, gaps, legs) {
         this.dist = dist; this.t = 0; this.done = null; this.run = { s: 0, legs: legs[0], v: 0 };
-        this.ch = gaps.map((g, i) => { return { s: -g, v: 0, k: 1 + (g - RULES.CATCH) / dist - RULES.EDGE, legs: legs[i + 1] }; });
+        this.ch = gaps.map((g, i) => { return { s: -g, v: 0, k: 1 + (g - RULES.CATCH) / dist - RULES.EDGE - Math.max(0, gaps.length - 2) * RULES.CROWD, legs: legs[i + 1] }; });
     }
     step(dt) {
         if (this.done) return; this.t += dt; const r = this.run; r.v = r.legs.step(dt); r.s += r.v * dt;
@@ -60,15 +61,19 @@ export function boot() {
     const say = (h, sub = '', p = null) => { $('say').textContent = h; $('sub').textContent = sub; $('cap').classList.toggle('on', !!h); const f = $('face'); f.hidden = !p; f.textContent = ''; if (p) f.append(badge(p, p === carrier ? 'run' : '')); };
     /** صورة اللاعب ومعها رقمه */
     const badge = (p, c) => { const w = document.createElement('span'), n = document.createElement('b'), src = pic(p); w.className = 'bdg ' + c; if (src) { const m = new Image(); m.src = src; m.alt = ''; w.append(m); } n.textContent = p.num; w.append(n); return w; };
-    const nm = (p) => '\u2068' + p.name + '\u2069', who = (l) => l.map(nm).join(' و ');   // عزل الاتجاه: الاسم الإنجليزي ما يخربط الجملة
+    const nm = (p) => '\u2068' + p.name + '\u2069', who = (l) => l.length > 2 ? 'الأرقام ' + l.map(p => p.num).join(' و ') : l.map(nm).join(' و ');   // عزل الاتجاه: الاسم الإنجليزي ما يخربط الجملة. وفوق اثنين بالأرقام بس، عشان ما يطول السطر
+    const nums = (n, one) => n === 1 ? one : n === 2 ? 'رقمين' : n + ' أرقام';
     const show = (id, v) => { $(id).hidden = !v; };
 
     // ---- الشاشات المعتمدة (js/agp-screens.js): الإعدادات واللوبي والفوز
     const GAME = 'طاق طاق طاقية', leave = (sub, go) => X.askExit(sub, () => { document.querySelector('.sexit .n').click(); go(); });   // نقفل النافذة أول، لأننا نبقى بنفس الصفحة
     const toast = (m) => (phase === 'setup' ? SET : LOB).toast(m);
     const saved = () => { try { const d = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); return d && d.username ? d : null; } catch (e) { return null; } };
-    const SET = X.mountSettings({ title: GAME, S: SETS, values: CFG, demo: DEMO, live: () => !!saved(), startLabel: 'الدخول للوبي', hint: { quality: (v) => gfxHint(v, S.gfx) },
-        change: () => { SETS.save(SET.ui.values); }, onStart: enter, onExit: () => leave('بترجع لمكتبة الألعاب', library) });
+    let ui = null; const tips = { maxPlayers: (v) => hints.maxPlayers(v, (ui ? ui.values : CFG).picks), picks: hints.picks };
+    /** العدد ينكتب باليد: الشرح يتحدّث بمكانه بدون إعادة رسم الصف */
+    const retip = () => { const n = SET.root.querySelector('[data-n=maxPlayers]'), h = n && n.closest('.agps-row').querySelector('.agps-hint'); if (h) h.textContent = tips.maxPlayers(SET.ui.values.maxPlayers); };
+    const SET = X.mountSettings({ title: GAME, S: SETS, values: CFG, demo: DEMO, live: () => !!saved(), startLabel: 'الدخول للوبي', hint: { ...tips, quality: (v) => gfxHint(v, S.gfx) },
+        change: () => { SETS.save(SET.ui.values); retip(); }, onStart: enter, onExit: () => leave('بترجع لمكتبة الألعاب', library) }); ui = SET.ui;
     const LOB = X.mountLobby({ title: GAME, keyword: CFG.keyword, max: CFG.maxPlayers, startLabel: 'ابدأ المباراة', alt: (p) => pic(p), onStart: start,
         onKick: (id) => { roster = roster.filter(p => p.id !== id); lobbyUI(); }, onExit: () => leave('بترجع للإعدادات واللاعبين اللي باللوبي يطلعون', quit) });
     const WIN = X.mountWin({ game: GAME, clear: true, onAgain: start, onNew: toLobby, onExit: library });
@@ -118,12 +123,12 @@ export function boot() {
     const AUTO = 'taq-taqiyah:auto'; let auto = false; try { auto = localStorage.getItem(AUTO) === '1'; } catch (e) { /* بدون تخزين */ }
     function setAuto(v) { auto = v; $('auto').setAttribute('aria-checked', v); try { localStorage.setItem(AUTO, v ? '1' : '0'); } catch (e) { /* بدون تخزين */ } }
 
-    /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للثلاثة اللي بالسباق، من بداية العد */
+    /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للي بالسباق، من بداية العد */
     function like(id, n = 1) { if (!legs || (phase !== 'count' && phase !== 'race')) return; const key = idKey(id); for (const [p, l] of legs) if (idKey(p.id) === key) l.like(n); }
-    /** بطاقات التكبيس: لكل واحد من الثلاثة صورته ورقمه وعدد تكبيساته، والشريط تحته سرعته الحين */
+    /** بطاقات التكبيس: لكل واحد من المتسابقين صورته ورقمه وعدد تكبيساته، والشريط تحته سرعته الحين */
     let cards = [];
     function likesUI(build) {
-        if (build) { const w = $('likes'); w.textContent = ''; cards = [...legs].map(([p, l]) => { const d = document.createElement('div'), n = document.createElement('span'), t = document.createElement('strong'), b = document.createElement('b'), h = document.createElement('i'), s = document.createElement('u'); d.className = 'lk ' + (p === carrier ? 'run' : 'ch'); n.className = 'nm'; n.textContent = p.name; h.textContent = '♥'; b.textContent = '0'; t.append(b, h); d.append(badge(p, p === carrier ? 'run' : 'ch'), n, t, s); w.append(d); return { l, b, h, s }; }); }
+        if (build) { const w = $('likes'); w.textContent = ''; $('cap').classList.toggle('many', legs.size > 3); cards = [...legs].map(([p, l]) => { const d = document.createElement('div'), n = document.createElement('span'), t = document.createElement('strong'), b = document.createElement('b'), h = document.createElement('i'), s = document.createElement('u'); d.className = 'lk ' + (p === carrier ? 'run' : 'ch'); n.className = 'nm'; n.textContent = p.name; h.textContent = '♥'; b.textContent = '0'; t.append(b, h); d.append(badge(p, p === carrier ? 'run' : 'ch'), n, t, s); w.append(d); return { l, b, h, s }; }); }
         for (const c of cards) { c.s.style.transform = `scaleX(${phase === 'count' ? 1 - Math.exp(-c.l.bank / 7) : c.l.e})`; if (c.b.textContent !== String(c.l.total)) { c.b.textContent = c.l.total; if (c.h.animate) c.h.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], 200); } }
     }
 
@@ -137,7 +142,7 @@ export function boot() {
     }
 
     async function round(g) {
-        run++; board(); need = alive.length === 2 ? 1 : 2; picks = []; race = legs = null; show('likes', false); const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
+        run++; board(); need = Math.min(CFG.picks, alive.length - 1); picks = []; race = legs = null; show('likes', false); const c = kid(carrier); c.act = 'idle'; c.sitTo = 0; c.tag.userData.draw('runner'); S.giveCaps(carrier.id, need); S.view('walk', carrier.id);
         const mine = carrier === me; walk = { on: true }; phase = 'music'; A.play('song'); seated().forEach(p => { kid(p).act = 'clap'; });
         say(nm(carrier), ask(), carrier);
         show('bar', true); canPick = mine; if (mine) buildPicker(); show('picker', mine); kicked = false; $('kick').textContent = $('kick').title = 'إقصاء ' + nm(carrier); show('kick', true);
@@ -147,14 +152,15 @@ export function boot() {
         show('kick', false); if (g !== game) return; if (picks.length < need) { await timeUp(g); return; }
         canPick = false; await wait(700); if (g !== game) return; show('picker', false); show('bar', false);
 
-        // يحط الطاقية ورا الأول ثم الثاني، بترتيب يخلي المسافة بينهم أقل من نص الدائرة
-        let [x, y] = picks.map(by); if (y && ARC(y.a - x.a) > Math.PI) [x, y] = [y, x]; const order = y ? [x, y] : [x];
+        // يحط الطاقية وراهم بالترتيب: الاثنين تكون المسافة بينهم أقل من نص الدائرة، والأكثر حسب طريقه بلفة وحدة
+        const order = picks.map(by), ahead = (p) => { const d = ARC(p.a - c.a); return d < .12 ? d + TAU : d; };
+        if (order.length > 2) order.sort((x, y) => ahead(x) - ahead(y)); else if (order[1] && ARC(order[1].a - order[0].a) > Math.PI) order.reverse();
         for (const p of order) { let gap = ARC(p.a - c.a); if (gap < .12) gap += TAU; const goal = c.a + gap; walk.fast = true; while (c.a < goal && g === game) await wait(16); if (g !== game) return; c.act = 'drop'; S.dropCap(carrier.id, p.a); A.sfx('drop'); setTimeout(() => { if (c.act === 'drop') c.act = 'idle'; }, 380); }
         walk.fast = false; await wait(420 + Math.random() * 750); if (g !== game) return;
 
         // توقف الموسيقى ← يكتشفون ← يبدأ السباق
         A.stop(); walk = null; c.speed = 0; seated().forEach(p => { const k = kid(p); k.act = 'peek'; k.look = Math.random() < .5 ? 1.1 : -1.1; }); say('وقفت الموسيقى!', 'مين اللي وراه الطاقية؟'); await wait(900); if (g !== game) return;
-        const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => order.length < 2 ? 0 : i ? -RULES.SIDE : RULES.SIDE;
+        const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => [[0], [1.05, -1.05], [1.25, 0, -1.25], [1.65, .55, -.55, -1.65]][order.length - 1][i];
         order.forEach(p => { const k = kid(p); k.tag.userData.draw('chaser'); k.sitTo = 0; k.act = 'idle'; k.look = 0; }); seated().forEach(p => { if (!order.includes(p)) { kid(p).act = 'cheer'; kid(p).look = 0; } });
         // يصطفون: صاحب الطاقية على سجادة الأمان، والمطاردين وراه بنفس المسافة
         phase = 'lineup'; S.view('line', carrier.id, [carrier, ...order].map(p => p.id)); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كبّسوا من أول ما يبدأ العد التنازلي، ينحسب لكم وتنطلقون أسرع');
@@ -180,15 +186,15 @@ export function boot() {
     /** انتهت الأهزوجة وما اختار، أو أقصاه الستريمر: صاحب الطاقية يطلع لحاله والطاقية تروح لغيره */
     async function timeUp(g) {
         const p = carrier, k = kid(p); canPick = false; show('picker', false); show('bar', false); A.stop(); A.sfx('catch'); A.sfx('sad', .3); phase = 'result'; walk = null; k.speed = 0; k.act = 'sad'; k.mood('sad');
-        seated().forEach(q => { kid(q).act = 'peek'; kid(q).tag.userData.draw('sit'); }); say(kicked ? 'إقصاء ' + nm(p) : 'انتهى الوقت!', kicked ? 'الطاقية تنتقل للاعب ثاني' : 'خروج ' + nm(p) + ': خلصت الأهزوجة بدون اختيار رقمين', p); await wait(1100); if (g !== game) return;
-        await notice(g, [p], kicked ? 'بقرار من الستريمر' : 'خلصت الأهزوجة بدون اختيار ' + (need === 1 ? 'الرقم' : 'رقمين')); if (g !== game) return;
+        seated().forEach(q => { kid(q).act = 'peek'; kid(q).tag.userData.draw('sit'); }); say(kicked ? 'إقصاء ' + nm(p) : 'انتهى الوقت!', kicked ? 'الطاقية تنتقل للاعب ثاني' : 'خروج ' + nm(p) + ': خلصت الأهزوجة بدون اختيار ' + nums(need, 'الرقم'), p); await wait(1100); if (g !== game) return;
+        await notice(g, [p], kicked ? 'بقرار من الستريمر' : 'خلصت الأهزوجة بدون اختيار ' + nums(need, 'الرقم')); if (g !== game) return;
         await settle(g, [p], null, null);
     }
     /** بطاقة الإقصاء بنص الساحة: تبقى لين زر «التالي»، أو HOLD بس لو اللعب تلقائي أو كان هذا آخر إقصاء (ما بعده جولة) */
     const HOLD = 2600;
     async function notice(g, out, why) {
         race = legs = null; say(''); const last = alive.length - out.length < 2, w = $('outs'); w.textContent = '';
-        $('outH').textContent = out.length > 1 ? 'إقصاء لاعبين' : 'إقصاء لاعب'; $('outWhy').textContent = why; $('left').textContent = alive.length - out.length;
+        $('outH').textContent = out.length > 2 ? 'إقصاء ' + out.length + ' لاعبين' : out.length > 1 ? 'إقصاء لاعبين' : 'إقصاء لاعب'; w.className = out.length > 2 ? 'many' : ''; $('outWhy').textContent = why; $('left').textContent = alive.length - out.length;
         for (const p of out) { const d = document.createElement('div'), n = document.createElement('span'); n.textContent = p.name; d.append(badge(p, 'run'), n); w.append(d); }
         // الزر يطلع بعد شوي عشان اللي يكبّس بسرعة ما يضغطه بالغلط
         let go = false; const t0 = Date.now(), nx = $('next'); nx.style.visibility = 'hidden'; nx.onclick = () => { go = true; }; show('next', !last && !auto); show('out', true);
@@ -211,28 +217,29 @@ export function boot() {
     /** السطر الموجّه لصاحب الدور */
     function ask() {
         const got = picks.map(id => by(id).num);
-        return got.length >= need ? 'الاختيار: ' + got.join(' و ') : got.length ? 'وصل رقم ' + got[0] + '، باقي رقم ثاني' : need === 1 ? 'اكتب الرقم ' + seated()[0].num + ' بالشات' : 'اكتب رقمين من الجالسين بالشات';
+        return got.length >= need ? 'الاختيار: ' + got.join(' و ') : got.length ? 'وصل رقم ' + got.join(' و ') + '، باقي ' + nums(need - got.length, need > 2 ? 'رقم واحد' : 'رقم ثاني') : need === 1 ? 'اكتب الرقم ' + seated()[0].num + ' بالشات' : 'اكتب ' + nums(need) + ' من الجالسين بالشات';
     }
     function setPicks(l) { picks = l; A.sfx('pick'); seated().forEach(p => kid(p).tag.userData.draw(picks.includes(p.id) ? 'pick' : 'sit')); document.querySelectorAll('#nums button').forEach(b => b.setAttribute('aria-pressed', picks.includes(b.dataset.id))); $('sub').textContent = ask(); }
     function autoPick() { const s = seated().filter(p => !picks.includes(p.id)), l = picks.slice(); while (l.length < need && s.length) l.push(s.splice(Math.floor(Math.random() * s.length), 1)[0].id); setPicks(l); }
     function choose(id) { if (!canPick) return; if (picks.includes(id)) setPicks(picks.filter(x => x !== id)); else if (picks.length < need) setPicks([...picks, id]); }
-    /** رقمين ملزوقين «36» = 3 و6: ينقسم بس إذا ما فيه لاعب موجود بهذا الرقم وله تقسيمة وحدة صحيحة؛ «123» له أكثر من معنى فيبقى كما هو وما ينحسب */
+    /** أرقام ملزوقة «36» = 3 و6: تنقسم بس إذا ما فيه لاعب موجود بهذا الرقم ولها تقسيمة وحدة صحيحة (الأولوية للي بعدد الأرقام المطلوبة).
+     *  «123» والمطلوب رقمين لها أكثر من معنى فتبقى كما هي وما تنحسب، والمطلوب 3 = 1 و2 و3 */
     function unglue(n) {
-        if (alive.some(p => p.num === +n)) return [n]; const on = (x) => x[0] !== '0' && seated().some(p => p.num === +x), cuts = [];
-        for (let i = 1; i < n.length; i++) { const a = n.slice(0, i), b = n.slice(i); if (a !== b && on(a) && on(b)) cuts.push([a, b]); }
-        return cuts.length === 1 ? cuts[0] : [n];
+        if (n.length > 8 || alive.some(p => p.num === +n)) return [n]; const on = (x) => x[0] !== '0' && seated().some(p => p.num === +x), cuts = [];
+        const cut = (s, l) => { if (!s) { if (l.length > 1) cuts.push(l); return; } if (l.length < need) for (const k of [1, 2]) { const a = s.slice(0, k); if (a.length === k && on(a) && !l.includes(a)) cut(s.slice(k), [...l, a]); } }; cut(n, []);
+        const full = cuts.filter(l => l.length === need), l = full.length ? full : cuts; return l.length === 1 ? l[0] : [n];
     }
     /** تعليق من الشات: كلمة الدخول باللوبي، والأرقام من صاحب الدور (مع بعض «3 5» أو ملزوقة «35» أو كل رقم بتعليق) */
     function chat(p) {
         const id = String(p.id), text = String(p.text == null ? '' : p.text);
         if (phase === 'lobby') { const k = norm(CFG.keyword), hit = k ? norm(text) === k : text.trim() === CFG.keyword; if (hit && !(CFG.who === 'followers' && !p.isFollower)) join(id, String(p.name || '').trim() || 'لاعب', { avatar: p.avatarUrl, look: p.characterLook, frame: p.frame, winCard: p.winCard }); return; }
         if (phase !== 'music' || kicked || idKey(id) !== idKey(carrier.id)) return; const l = picks.slice();
-        let nums = text.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0).match(/\d+/g) || [];
-        if (nums.length === 1 && need === 2 && !l.length) nums = unglue(nums[0]);
-        for (const n of nums) { const q = seated().find(x => x.num === +n); if (q && l.length < need && !l.includes(q.id)) l.push(q.id); }
+        let got = text.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0).match(/\d+/g) || [];
+        if (got.length === 1 && need > 1 && !l.length) got = unglue(got[0]);
+        for (const n of got) { const q = seated().find(x => x.num === +n); if (q && l.length < need && !l.includes(q.id)) l.push(q.id); }
         if (l.length > picks.length) setPicks(l);
     }
-    function buildPicker() { $('ask').textContent = need === 2 ? 'تجربة: اختر رقمين' : 'تجربة: اختر الرقم'; const w = $('nums'); w.textContent = ''; seated().slice().sort((a, b) => a.num - b.num).forEach(p => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = p.num; s.textContent = p.name; b.append(n, s); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => choose(p.id); w.append(b); }); }
+    function buildPicker() { $('ask').textContent = 'تجربة: اختر ' + nums(need, 'الرقم'); const w = $('nums'); w.textContent = ''; seated().slice().sort((a, b) => a.num - b.num).forEach(p => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = p.num; s.textContent = p.name; b.append(n, s); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => choose(p.id); w.append(b); }); }
     function finish() { const w = alive[0], k = kid(w); phase = 'win'; moving = []; k.act = 'win'; k.sitTo = 0; k.speed = 0; k.tag.visible = false; S.view('win', w.id); S.cut(); A.sfx('win'); A.play('walk'); S.confetti(k.g.position.x, k.g.position.z); say('مبروك ' + nm(w) + '!', 'آخر من بقى بالدائرة'); k.g.rotation.y = .3;
         // الاحتفال بالساحة شوي، وبعدها شاشة الفوز الشفافة فوقها
         const g = game; setTimeout(() => { if (g !== game) return; say(''); WIN.show({ player: { id: w.id, name: w.name, avatar: w.avatar, winCard: w.winCard }, alt: pic(w), total: P.length, points: pts }); }, 3200);
@@ -305,5 +312,5 @@ export function boot() {
     live(); screen('setup'); requestAnimationFrame(tick);
     window.__taq = { S, choose, tap, like, chat, Legs, get legs() { return legs && [...legs].map(([p, l]) => [p.id, l.total, +l.e.toFixed(2)]); }, get st() { return { phase, alive: alive.length, picks, carrier: carrier && carrier.id, me: me && alive.includes(me), run }; }, seated: () => seated().map(p => p.id), Race,
         /** للفحص: مباراة بعدد معيّن مباشرة */
-        quick(n, play) { CFG = { ...CFG, maxPlayers: 24, guest: play, bots: 0 }; toLobby(); NAMES.slice(0, n - (play ? 1 : 0)).forEach(x => join('bot:' + x, x, { bot: true })); start(); $('begin').click(); } };
+        quick(n, play, picks = 2) { CFG = { ...CFG, maxPlayers: 40, picks, guest: play, bots: 0 }; toLobby(); NAMES.slice(0, n - (play ? 1 : 0)).forEach(x => join('bot:' + x, x, { bot: true })); start(); $('begin').click(); } };
 }

@@ -15,7 +15,8 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math
 const ease = (dt, r) => 1 - Math.exp(-dt * r);
 const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** نص قطر دائرة الجلوس حسب العدد (الجالسين + فراغ الأمان)، ومسار الجري برا الدائرة */
-export const seatRadius = (seated) => Math.max(3, (seated + 1) * SEAT_GAP / TAU);
+/* فوق 24 تكبر شوي بس والمسافات بينهم تتقارب، عشان تبقى داخل الساحة واللفة ما تطول كثير */
+export const seatRadius = (seated) => Math.max(3, Math.min(24, seated + 1) * SEAT_GAP / TAU + Math.max(0, seated - 23) * .17);
 export const LANE = 2.95;
 /** زاوية التصوير: من ركن الساحة (AZ حول الدائرة) وميلان من فوق (PITCH) */
 const AZ = -.62, PITCH = .4;
@@ -415,7 +416,7 @@ export function createScene(el, quality) {
     const api = {
         kids, portrait, gfx, get fps() { return Q().fps; }, get R() { return R; }, laneR, puff, confetti, scene, cam, renderer: r,
         reset(players, meId) { api.clearCaps(); for (const id of [...kids.keys()]) api.remove(id); for (const F of [dust, conf]) F.q.forEach(q => { if (q.l > 0) q.l = 1e-4; }); for (const p of players) { const k = new Kid(p, p.id === meId, players.length > 14 || gfx.tier < 2, gfx.tier < 2); kids.set(p.id, k); scene.add(k.g); } apply(); },
-        setRadius(v, now) { Rto = v; if (now) R = v; },
+        setRadius(v, now) { Rto = v; { const c = sun.shadow.camera, h = v > 9.5 ? 19 : 16; if (c.right !== h) { c.left = c.bottom = -h; c.right = c.top = h; c.updateProjectionMatrix(); } } if (now) R = v; },
         place(id, a, d, yaw) { const k = kids.get(id), [x, z] = at(a, d); k.g.position.set(x, 0, z); if (yaw != null) k.g.rotation.y = yaw; k.a = a; k.d = d; },
         giveCaps(id, n) { const k = kids.get(id); for (let i = 0; i < n; i++) { const m = makeTaqiyah(); m.scale.setScalar(1.15); m.position.set(0, -1.12 - i * .16, 0); m.rotation.x = Math.PI; k.c.armR.add(m); k.caps.push(m); } },
         dropCap(id, a) { const k = kids.get(id), m = k.caps.pop(); if (!m) return; const w = new T.Vector3(); m.getWorldPosition(w); m.removeFromParent(); m.scale.setScalar(1); scene.add(m); m.position.copy(w); m.rotation.set(0, 0, 0); const [x, z] = at(a, R + .98); drops.push({ m, from: w.clone(), to: new T.Vector3(x, .03, z), t: 0 }); },
@@ -441,7 +442,7 @@ export function createScene(el, quality) {
         const tv = Math.tan(cam.fov * Math.PI / 360), tall = cam.aspect < 1, f = kids.get(focus), win = view === 'win' && f, close = view === 'line' || view === 'race' || view === 'hold'; let p, d, a = calm ? 0 : Math.sin(t * .2) * .1, rate = 1.5;
         if (win) { p = .24; d = 9.6 * Math.max(1, .95 / cam.aspect); a = calm ? .3 : .3 + Math.sin(since * .35) * .45; wl.copy(f.g.position).setY(2.75); }
         else {
-            const o = Rto + LANE + 1.7; p = (tall ? .72 : PITCH) + clamp((o - 9) / 6, 0, 1) * .16; if (view === 'ready' && !calm) p += .5 * Math.exp(-since * .7);   // الدائرة الكبيرة: أعلى شوي عشان ما يغطي الصف القدامي على اللي وراه
+            const o = Rto + LANE + 1.7, big = clamp((o - 14.1) / 2.6, 0, 1); p = (tall ? .72 : PITCH) + clamp((o - 9) / 6, 0, 1) * .16 + big * (tall ? .12 : .24); if (view === 'ready' && !calm) p += .5 * Math.exp(-since * .7);   // الدائرة الكبيرة: أعلى شوي عشان ما يغطي الصف القدامي على اللي وراه
             d = Math.max(o * (Math.sin(p) / tv + Math.cos(p)) * 1.16, o / (tv * cam.aspect) * 1.14); const up = tall ? 0 : -o * .06; a += AZ; wl.set(Math.sin(AZ) * up, tall ? 1.2 : 2, Math.cos(AZ) * up);
             if (f && !calm) {
                 mid3.set(0, 0, 0); let n = 0; for (const id of cast) { const k = kids.get(id); if (k) { mid3.add(k.g.position); n++; } } if (n) mid3.divideScalar(n); else mid3.copy(f.g.position);
@@ -450,7 +451,8 @@ export function createScene(el, quality) {
             }
         }
         camA += (a - camA) * ease(dt, 1); if (frames < 2) camA = a; const h = Math.cos(p) * d; wp.set(wl.x + Math.sin(camA) * h, wl.y + Math.sin(p) * d, wl.z + Math.cos(camA) * h); if (frames++ < 2) { pos.copy(wp); look.copy(wl); }
-        pos.lerp(wp, ease(dt, rate)); look.lerp(wl, ease(dt, rate)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7); scene.fog.near = d + 14; scene.fog.far = d + 75;
+        pos.lerp(wp, ease(dt, rate)); look.lerp(wl, ease(dt, rate)); cam.position.copy(pos); cam.lookAt(look); tagK.v = clamp(pos.distanceTo(look) / 19, 1, 1.7) * (1 - .2 * clamp((R - 9.5) / 2.6, 0, 1));   // فوق 24 لاعب: الكاميرا أعلى والأرقام أصغر شوي عشان ما تغطي بعض
+        scene.fog.near = d + 14; scene.fog.far = d + 75;
         r.render(scene, cam);
     }
     /** خامة خفيفة بدل الأصلية بالدرجات الضعيفة (والأصلية ترجع لو ارتفعت الدرجة). ملامح الوجه والقماش المتحرك ما تتغيّر */
