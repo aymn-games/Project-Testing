@@ -7,7 +7,7 @@
  *
  * المشهد عرض بس: ما فيه أي منطق لعبة. createStage(container, getFrame, opts) → { avatarSVG, dispose }
  *   getFrame() → { G, room, now, level}   (level = قوة الصوت الشغّال 0..1)
- *   opts.gfx: 'auto' | 'low' | 'high'
+ *   opts.gfx: 'auto' | 'min' | 'low' | 'mid' | 'high' (js/agp-gfx.js)
  */
 import * as THREE from 'three';
 import { makeVrmRig, seededLook } from '../../js/agp-vrm-characters.js';
@@ -86,11 +86,12 @@ const WARM = '#ffd27a';
 
 export function createStage(container, getFrame, opts) {
     opts = opts || {};
-    const gfx = opts.gfx === 'low' || opts.gfx === 'high' ? opts.gfx : 'auto';
-    const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, gfx === 'high' ? 2 : 1.5));
+    // 0 ضعيفة جداً: دقة أقل وبدون ظلال · 1 ضعيفة · 2 متوازنة · 3 قوية
+    const gfx = ['min', 'low', 'mid', 'high'].indexOf(opts.gfx) >= 0 ? opts.gfx : 'auto', TIER = window.AGPGfx ? window.AGPGfx.tierOf(gfx) : 2, PR = [0.6, 1, 1.5, 2][TIER];
+    const r = new THREE.WebGLRenderer({ antialias: TIER > 0, powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, PR));
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = TIER > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
     const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0509');
     const cam = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 90);
@@ -349,11 +350,11 @@ export function createStage(container, getFrame, opts) {
     // ---- الأداء: لو الإطارات تحت 24 بالثانية وهو «تلقائي» ← دقة وظلال أقل
     const pf = { n: 0, s: 0, w: 0 };
     function perf(raw) { if (lite || gfx !== 'auto' || raw > 0.5) return; pf.w += raw; if (pf.w < 4) return; pf.n++; pf.s += raw; if (pf.s >= 3) { if (pf.n / pf.s < 24) goLite(); pf.n = 0; pf.s = 0; } }
-    function goLite() { lite = true; r.setPixelRatio(1); key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } beams.forEach((b, i) => { b.visible = i % 3 === 0; }); resize(); }
+    function goLite() { lite = true; r.setPixelRatio(Math.min(1, PR)); key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } beams.forEach((b, i) => { b.visible = i % 3 === 0; }); resize(); }
 
     const clock = new THREE.Clock(); let raf = 0, alive = true, errd = false;
     function resize() { const w = container.clientWidth || 1, h = container.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    const ro = new ResizeObserver(resize); ro.observe(container); resize(); if (gfx === 'low') goLite();
+    const ro = new ResizeObserver(resize); ro.observe(container); resize(); if (TIER < 2) goLite();
     // باللوبي المسرح مغطى: نجهّز الشخصيات ونرسم مرة بالثانية بس، عشان ما ياخذ من جهاز المذيع
     let idleT = 0;
     function frame() {

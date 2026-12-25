@@ -1,5 +1,5 @@
 /* «قلّدها» — شاشة اللعب: طبقة خفيفة فوق المسرح (sm-scene.js) بألوان اللعبة نفسها. يتحمّل بعد color-match/cm-host.css.
-   الإعدادات واللوبي والفوز بـ sm-screens.css (تنسيق المنصة). من نظام المنصة هنا بس أسلوب الأسطح: تدريج الكرت
+   الإعدادات واللوبي والفوز من js/agp-screens.js (تنسيق المنصة). من نظام المنصة هنا بس أسلوب الأسطح: تدريج الكرت
    ولمعته وعمقه (نفس قيم .agps-card و.agps-step)، بدون ألوانها. */
 :root {
     --k-top: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.035)); --k-raised: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
@@ -129,6 +129,7 @@ body.has3d .tbtns { position: absolute; bottom: 24px; inset-inline-end: clamp(12
 @media (max-width: 720px) { .cards { top: 70px; --cw: min(74px, 13.5vw); } .pc { padding: 3px; border-radius: 9px; } .cards .pc b { font-size: 12px; } .cards .pc em { font-size: 19px; } #take { width: 100%; } #play .clock { width: 56px; } .bdc .pc { transform: rotate(calc(var(--r) * .25)); } body.has3d .tbtns { position: static; } body.has3d #who { position: static; max-width: none; text-align: center; } .sc { top: auto; bottom: 90px; transform: none; inset-inline: 12px; width: auto; animation: rise .4s ease both; padding: 14px 18px; } .sc .big { font-size: 70px; } .low { min-width: 0; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .sc, .low, .bd { animation-duration: .01s; } }
 body.in-lobby #stage { visibility: hidden; }
+.agps.lob { zoom: var(--agp-wide-zoom, 1); }   /* اللوبي بالشاشات الأعرض من 1920 (js/agp-wide-scale.js بوضع shell) */
 .toast { z-index: 90; }
 /* رقم الجولة: كبسولة زجاجية فوق على اليمين */
 #play .top { align-items: flex-start; }

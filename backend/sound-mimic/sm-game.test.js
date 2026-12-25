@@ -45,6 +45,16 @@ test('التطابق مو عشوائي: نفس التسجيل نفس النسب�
     assert.ok(m[m.length >> 1] < 30 && m[m.length - 1] < 80, 'hum ' + m[m.length >> 1] + '/' + m[m.length - 1]);
 });
 
+test('الإعدادات: حقول الشاشة (games/sound-mimic/sm-settings.js) نفس مخطط الخادم', function () {
+    require('../../games/sound-mimic/sm-settings.js'); var UI = globalThis.SMSettings, n = 0;
+    Settings.SCHEMA.forEach(function (g) { g.f.forEach(function (f) {
+        var u = UI.FIELDS.filter(function (x) { return x.key === f.k; })[0]; n++; assert.ok(u, f.k); assert.equal(u.default, f.d);
+        if (f.t === 'pick') { assert.deepEqual(u.options, f.o.map(function (o) { return [o.v, o.n]; })); f.o.forEach(function (o) { assert.equal(u.descs[o.v], o.d); }); }
+        else assert.deepEqual([u.min, u.max, u.step], [f.min, f.max, f.step]);
+    }); });
+    assert.equal(UI.FIELDS.length, n + 1);   // + جودة الرسومات (للمتصفح بس)
+});
+
 test('المكتبة: كل صوت له ملف وبصمة وطول، وأصوات المباراة ما تتكرر', function () {
     var fs = require('node:fs'), path = require('node:path');
     Game.LIB.forEach(function (s) {

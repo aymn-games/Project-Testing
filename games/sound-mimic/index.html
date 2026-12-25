@@ -3,76 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../../css/agp-settings-screen.css">
-<script src="../../js/agp-settings-theme.js"></script>
-<script src="../../js/agp-wide-scale.js" data-min-height="900"></script>
 <title>قلّدها — ألعاب أيمن</title>
 <link rel="icon" href="../../favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<script src="../../js/agp-wide-scale.js" data-min-height="900"></script>
 <script src="../../auth/auth-client.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-live-presence.js" data-game="sound-mimic"></script>
-<link rel="stylesheet" href="sm-screens.css">
+<script src="../../js/agp-screens.js"></script>
+<script src="../../js/agp-gfx.js"></script>
+<script src="sm-settings.js"></script>
 <script src="sm-net.js"></script>
-<script src="sm-ui.js"></script>
+<style>html,body{margin:0;height:100%;background:#07060b;overflow:hidden}</style>
 </head>
 <body>
-<!-- التسلسل: 1) الإعدادات (هنا) ← 2) game.html (اللوبي بالباركود ورقم الغرفة، ثم المباراة).
-     التنسيق: docs/SETTINGS_LOBBY_STYLE.md، والمرجع games/elimination-roulette/index.html -->
-<div dir="rtl" class="agps">
-  <div aria-hidden="true" id="fx"></div>
-  <header class="agps-head">
-    <div class="agps-head-start">
-      <button type="button" id="exitBtn" class="agps-hbtn agps-exit" aria-label="خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span class="agps-exit-txt">خروج</span></button>
-      <h1 class="agps-title">قلّدها</h1>
-    </div>
-    <div class="agps-logo"><img src="../../logo.png" alt=""></div>
-    <div class="agps-head-end">
-      <span class="agps-live" id="live"></span>
-      <a class="agps-golive" id="golive" href="../../games.html"><span class="agps-long">ابدأ البث ونتصل تلقائياً</span><span class="agps-short">ابدأ البث</span></a>
-      <button type="button" class="agps-hbtn agps-theme" data-agps-theme-toggle aria-label="الوضع الفاتح والغامق" title="الوضع الفاتح والغامق"><svg class="agps-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="agps-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
-    </div>
-  </header>
-  <main class="agps-main">
-    <div class="agps-page">
-      <div class="agps-body"><div class="agps-grid" id="sections"></div><p id="admin" hidden style="text-align:center;margin:18px 0 0"><a class="agps-hbtn" href="admin-sounds.html" style="display:inline-flex;text-decoration:none">رفع أصوات جديدة وإدارتها</a></p></div>
-      <div class="agps-actions"><button type="button" class="agps-start" id="goBtn" disabled style="opacity:.4">الدخول للوبي<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button></div>
-    </div>
-  </main>
-</div>
-
-<div class="ov" id="exitOv">
-  <div class="dlg" role="dialog" aria-label="الخروج">
-    <span class="dlg-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span>
-    <b>الخروج؟</b><p>بترجع لمكتبة الألعاب</p>
-    <div class="dlg-two"><button type="button" class="dlg-no" data-close>إلغاء</button><button type="button" class="dlg-yes" id="exitYes">خروج</button></div>
-  </div>
-</div>
-
+<!-- التسلسل: 1) الإعدادات (هنا) ← 2) game.html (اللوبي بالباركود ورقم الغرفة، ثم المباراة والفوز).
+     الشاشات الثلاث من js/agp-screens.js (docs/SETTINGS_LOBBY_STYLE.md) -->
 <script>
 (function () {
     'use strict';
-    var NET = window.SMNet, UI = window.SMUI, ready = false;
-    var $ = function (id) { return document.getElementById(id); };
-    UI.fx($('fx')); UI.liveBadge($('live'), $('golive'));
-    // مخطط الإعدادات من الخادم (هو المرجع للحدود والقيم الافتراضية)
-    var net = NET.connect(function (m) {
-        if (m.t !== 'schema' || ready) return;
-        ready = true; UI.Settings($('sections'), m.schema);
-        // أدمن المنصة: رابط رفع الأصوات
-        if (window.AGPAuth && AGPAuth.getToken && AGPAuth.getToken()) Promise.resolve(AGPAuth.me()).then(function (r) { $('admin').hidden = !AGPAuth.canAccessDashboard(r && r.user); }, function () { });
-        $('goBtn').disabled = false; $('goBtn').style.opacity = 1;
-    }, function () { net.send({ t: 'schema' }); });
-    $('goBtn').onclick = function () { location.href = 'game.html'; };
-    $('exitBtn').onclick = function () { $('exitOv').classList.add('on'); };
-    $('exitOv').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('on'); });
-    $('exitYes').onclick = function () {
-        var h = NET.hostSession();
-        if (h) { net.send({ t: 'host', code: h.code, token: h.token }); net.send({ t: 'close' }); NET.hostSession(null); }
-        setTimeout(function () { location.href = '../../games.html'; }, 200);
-    };
+    var S = window.SMSettings, X = window.AGPScreens, NET = window.SMNet, A = window.AGPAuth;
+    function connected() { try { var c = JSON.parse(localStorage.getItem('agp:agp-stream-connection') || 'null'); return !!(c && c.username); } catch (e) { return false; } }
+    // demo: اللعبة تشتغل بالجوالات حتى بدون بث، فزر الدخول ما يبهت
+    var scr = X.mountSettings({ title: 'قلّدها', S: S, values: S.save(S.load()), demo: true, live: connected, startLabel: 'الدخول للوبي',
+        hint: { quality: function (v) { return window.AGPGfx ? AGPGfx.hint(v) : ''; } },
+        change: function () { S.save(scr.ui.values); },
+        onStart: function (v) { S.save(v); location.href = 'game.html'; },
+        onExit: function () { X.askExit(NET.hostSession() ? 'الغرفة بتنقفل، وبترجع لمكتبة الألعاب' : 'بترجع لمكتبة الألعاب', leave); } });
+    function leave() {
+        var h = NET.hostSession(), go = function () { location.href = '../../games.html'; }; if (!h) return go();
+        // غرفة مفتوحة من قبل: نقفلها ثم نطلع
+        var net = NET.connect(function () { }, function () { net.send({ t: 'host', code: h.code, token: h.token }); net.send({ t: 'close' }); NET.hostSession(null); setTimeout(go, 200); });
+        setTimeout(go, 2500);
+    }
+    // أدمن المنصة: رابط رفع الأصوات
+    if (A && A.getToken && A.getToken()) Promise.resolve(A.me()).then(function (r) {
+        if (A.canAccessDashboard(r && r.user)) scr.root.querySelector('.agps-body').appendChild(X.el('<p style="text-align:center;margin:18px 0 0"><a class="agps-hbtn" href="admin-sounds.html" style="display:inline-flex;text-decoration:none">رفع أصوات جديدة وإدارتها</a></p>'));
+    }, function () { });
 })();
 </script>
 </body>

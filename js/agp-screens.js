@@ -186,7 +186,8 @@
     /**
      * opt: { host, title, keyword, max, startLabel, join:{code, url}, onStart, onExit, onKick(id), alt(p) }
      *   join: لوبي الدخول بالباركود (رقم الغرفة + رابط الدخول) بدل كلمة الدخول.
-     * ترجع { root, render(players), setKeyword, setMax, setCount, setJoin, setStart(enabled), show(on), toast }.
+     * ترجع { root, render(players), setKeyword, setMax, setCount, setJoin, setStart(enabled, label?), show(on), toast }.
+     *   اللاعب p.off: انقطع جواله (بطاقته تبهت).
      */
     function mountLobby(opt) {
         var host = opt.host || document.body;
@@ -209,7 +210,7 @@
         function render(players) {
             var ids = new Set(players.map(function (p) { return String(p.id); }));
             cells.forEach(function (e, id) { if (!ids.has(id)) { e.remove(); cells.delete(id); } });
-            players.forEach(function (p) { var id = String(p.id); if (!cells.has(id)) { var e = lobbyCard(p, opt.alt ? opt.alt(p) : null); cells.set(id, e); grid.appendChild(e); if (e.fit) e.fit(); } });
+            players.forEach(function (p) { var id = String(p.id); if (!cells.has(id)) { var e = lobbyCard(p, opt.alt ? opt.alt(p) : null); cells.set(id, e); grid.appendChild(e); if (e.fit) e.fit(); } cells.get(id).classList.toggle('off', !!p.off); });
             grid.style.setProperty('--n', perRow()); align(grid);
             q('.lob-empty').hidden = players.length > 0; grid.hidden = !players.length; q('.lob-count').textContent = players.length;
         }
@@ -228,7 +229,7 @@
             root: root, render: render, toast: toast, setJoin: setJoin,
             setKeyword: function (k) { var x = q('.lob-kw'); if (x) x.textContent = k; },
             setMax: function (m) { q('.lob-max').textContent = m; },
-            setStart: function (on) { q('.agps-start').disabled = !on; },
+            setStart: function (on, label) { var b = q('.agps-start'); b.disabled = !on; if (label) b.firstChild.nodeValue = label; },
             show: function (on) { root.hidden = !on; if (on) { grid.style.setProperty('--n', perRow()); align(grid); } }
         };
     }
@@ -338,7 +339,8 @@
     // ---------- شاشة فوز الفريق (ألعاب الفرق): اسم الفريق الفايز كبير بلونه، بطاقات الفوز للي يملكونها، ودوائر لباقي اللاعبين
     /**
      * opt: { host, game, onAgain, onNew, onExit, againLabel, newLabel }
-     * show({ team:{name, color} | null (تعادل), players:[{id, name, avatar, winCard}], mvpId, points, line, sub (سطر قبل العدد، مثل سبب الفوز) })
+     * show({ team:{name, color} | null (تعادل), players:[{id, name, avatar, winCard}], mvpId, points, line, sub (سطر قبل العدد، مثل سبب الفوز),
+     *   title (بدل «تعادل!» لو team فاضي) })
      *   مباريات البثين (js/agp-challenge-win.js): streamer:{name, tiktok, avatar} يطلع فوق بصورته الكبيرة، scoreHtml بدل سطر النقاط،
      *   p.value + unit(n) رقم كل لاعب (أهداف/نقاط) تحت اسمه، reward:{href} كود جائزة الفوز المغبّش.
      *   opt: exitLabel لنص زر الخروج، وبدون onNew يطلع زر الخروج لحاله.
@@ -382,7 +384,7 @@
         function render() {
             if (!cur) return; var W = AGP.winCard, w = innerWidth, h = innerHeight, t = cur.team, col = (t && t.color) || '#a78bfa';
             root.style.setProperty('--tc', col);
-            q('.tw-team').textContent = t ? t.name : 'تعادل!';
+            q('.tw-team').textContent = t ? t.name : cur.title || 'تعادل!';
             var S = cur.streamer, hero = q('.tw-hero');
             hero.hidden = !S; root.classList.toggle('tw-has-hero', !!S);
             hero.innerHTML = S ? '<div class="tw-hero-pic"><span class="tw-crown" aria-hidden="true">👑</span><span class="tw-hero-ring"><i>' + esc(initials(S.name, 2)) +

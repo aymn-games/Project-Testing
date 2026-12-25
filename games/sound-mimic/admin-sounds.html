@@ -11,11 +11,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="../../auth/auth-client.js"></script>
 <script src="sm-net.js"></script>
-<script src="sm-ui.js"></script>
+<script src="../../js/agp-screens.js"></script>
 <!-- أصوات «قلّدها» المرفوعة (أدمن المنصة): يختار ملف صوت أو فيديو، المتصفح يفك صوته ويقصّه، والخادم يحفظه
      (backend/sound-mimic/sm-bank.js) ويدخل المباريات على طول. ولو الملف فيديو ناخذ منه لقطة تطلع فوق الصوت باللعبة. الرابط من شاشة إعدادات اللعبة (يظهر للأدمن بس) -->
-<link rel="stylesheet" href="sm-screens.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
 <style>
+html, body { margin: 0; height: 100%; background: #07060b; overflow: hidden; }
 body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-head-start .agps-exit { width: auto; padding: 0 16px; border-radius: 999px; text-decoration: none; }
 .agps [hidden] { display: none !important; }
 .drop { display: grid; place-items: center; gap: 6px; padding: 26px 16px; border-radius: 18px; border: 1.5px dashed rgba(167,139,250,.45); background: var(--agps-well, rgba(255,255,255,.035)); text-align: center; cursor: pointer; color: var(--agps-label); font-weight: 600; }
@@ -69,11 +70,11 @@ body, .agps { font-family: 'IBM Plex Sans Arabic', sans-serif; } .agps .agps-hea
 <script>
 (function () {
     'use strict';
-    var A = window.AGPAuth, UI = window.SMUI, esc = UI.esc, SR = 24000, MAX = 6, MIN = 0.4, $ = function (id) { return document.getElementById(id); };
+    var A = window.AGPAuth, X = window.AGPScreens, esc = X.esc, SR = 24000, MAX = 6, MIN = 0.4, $ = function (id) { return document.getElementById(id); };
     var CATS = [['clips', 'مقطع'], ['reactions', 'ريأكشن'], ['quotes', 'مقولة'], ['effects', 'مؤثر'], ['animals', 'حيوان'], ['phrases', 'لهجة']];
     var ERR = { name: 'اكتب اسم الصوت', cat: 'اختر النوع', too_long: 'المقطع طويل، أقصى شي 6 ثواني', silent: 'المقطع ما فيه صوت واضح', full: 'وصلت الحد الأعلى، احذف أصوات قديمة', storage_unavailable: 'تعذّر الحفظ بالخادم', unauthorized: 'سجّل دخولك من جديد', forbidden: 'الصفحة لأدمن المنصة بس' };
     var ctx = null, buf = null, pk = [], a = 0, b = 1, cat = 'clips', src = null, drag = null, view = [0, 1], aud = null;
-    UI.fx($('fx'));
+    $('fx').replaceWith(X.fx());
     function msg(t, bad) { $('msg').textContent = t || ''; $('msg').classList.toggle('bad', !!bad); }
     function err(r) { return ERR[r && r.error] || 'صار خطأ، جرّب مرة ثانية'; }
     function ac() { return ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)()); }

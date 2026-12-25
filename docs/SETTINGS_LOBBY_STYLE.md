@@ -55,8 +55,8 @@ var scr = AGPScreens.mountSettings({ title: 'اسم اللعبة', S: S, values:
 | دخول من الجوال بباركود | `mountLobby({ ..., join: { code, url, link(code) } })` — رقم الغرفة كبير جنب الباركود، ويحتاج `qrcode-generator` |
 | فريقين أو أكثر | `mountTeamLobby({ teams: [{ name, keyword, color, max }], startLabel, onStart, onKick(id, teamIndex), onExit, ltr? })` |
 
-- ترجع `render(players)` (أو `render([[فريق1],[فريق2]])` للفرق) + `setStart(bool)` + `show(bool)` + `toast(msg)`.
-- اللاعب: `{ id, name, avatar, frame, noKick }`. الإطار يطلع تلقائياً من `frame` (لو `agp-player-card.js` محمّل)،
+- ترجع `render(players)` (أو `render([[فريق1],[فريق2]])` للفرق) + `setStart(bool, نص الزر؟)` + `show(bool)` + `toast(msg)`.
+- اللاعب: `{ id, name, avatar, frame, noKick, off }` (`off` = انقطع جواله، فتبهت بطاقته). الإطار يطلع تلقائياً من `frame` (لو `agp-player-card.js` محمّل)،
   و`noKick` يخفي زر الإقصاء (مثل المضيف).
 - كل الأحجام والترتيب (عدد البطاقات بالصف، الإطارات على خط واحد، الآيباد) محسوبة بالملف المشترك. المواصفات تحت للاطلاع.
 
