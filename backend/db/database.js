@@ -1105,7 +1105,10 @@ migrateSingleCardTable('user_win_cards');
     // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
     { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
-    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
+    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true },
+    // إطار AKA مرفوع من صفحة التصاميم (رابطه = image_filename بصفه، موجود بقاعدة الإنتاج بس)
+    // + بطاقة إقصاء متحركة بصوت + بطاقة فوز (الاسم بس). بقاعدة ما فيها الإطار ما ينضاف الباكج.
+    { name: 'بكج AKA', frameImage: 'https://res.cloudinary.com/qh7ovk7y/image/upload/v1797457729/agp-designs/136ef2b82c9811d0d4a3d11f.webp', cardKey: 'aka' }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);
