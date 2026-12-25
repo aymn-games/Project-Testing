@@ -157,12 +157,12 @@ export function boot() {
         const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => order.length < 2 ? 0 : i ? -RULES.SIDE : RULES.SIDE;
         order.forEach(p => { const k = kid(p); k.tag.userData.draw('chaser'); k.sitTo = 0; k.act = 'idle'; k.look = 0; }); seated().forEach(p => { if (!order.includes(p)) { kid(p).act = 'cheer'; kid(p).look = 0; } });
         // يصطفون: صاحب الطاقية على سجادة الأمان، والمطاردين وراه بنفس المسافة
-        phase = 'lineup'; S.view('line', carrier.id, [carrier, ...order].map(p => p.id)); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كل واحد على مكانه عند الأمان');
+        phase = 'lineup'; S.view('line', carrier.id, [carrier, ...order].map(p => p.id)); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كبّسوا من أول ما يبدأ العد التنازلي، ينحسب لكم وتنطلقون أسرع');
         const near = (a) => { const d = ARC(a + Math.PI) - Math.PI; return d; };
         line = [{ k: c, a: 0, d: L }, ...order.map((p, i) => ({ k: kid(p), a: -RULES.BEHIND / L, d: L + slot(i) }))].map(m => { const a0 = near(m.k.a), da = near(m.a - a0); return { ...m, a0, d0: m.k.d, da, t: 0, T: Math.max(1.3, Math.min(2.6, Math.abs(da) * L / 7)) }; });
         while (g === game && line.some(m => m.t < 1)) await wait(16); if (g !== game) return; await wait(250); if (g !== game) return;
         // عد 3
-        phase = 'count'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); likesUI(true); show('likes', true); show('dash', !!inRace); say('استعدوا للتكبيس!', 'اللي يكبّس على البث أسرع يركض أسرع');
+        phase = 'count'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); likesUI(true); show('likes', true); show('dash', !!inRace); say('كبّسوا من الحين، ينحسب لكم!');
         for (const n of [3, 2, 1]) { const q = $('count'); q.textContent = n; show('count', true); q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; A.sfx('tick'); await wait(850); if (g !== game) { show('count', false); return; } } show('count', false); line = null;
         race = new Race(TAU * L, order.map(() => RULES.BEHIND), [...legs.values()]); const ch = order; Object.assign(race, { a0: 0, L, ch2: ch, side: order.map((p, i) => slot(i)) });
         A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id, [carrier, ...order].map(p => p.id)); say('كبّسوا كبّسوا!', who(order) + ' ورا ' + nm(carrier));
