@@ -378,13 +378,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             nameLeftPct: 43.28, nameTopPct: 38.88, nameWidthPct: 32.23, nameHeightPct: 33.72,
             printedName: true
         },
-        // إطار "عزوز الزعيم" — منح محدود، ضمن باكج «عزوز الزعيم». «عزوز» مطبوعة
-        // باللوح، فـprintedName يخفي اسم اللاعب فوقها مثل إطار "عزوز".
+        // إطار "عزوز الزعيم" — منح محدود، ضمن باكج «عزوز الزعيم». متحرك: WebP (12 لقطة
+        // بالثانية، 6 ثواني يتكرر بدون قفزة) من مقطع صاحب المشروع بخلفية خضراء: العصا
+        // تلف وراسها يلمع، والباقي ثابت. الفراغ تحت لوح «عزوز» انعبّى رخام أسود وصار
+        // لوح اسم اللاعب (وانشالت الزخرفة المدلّاة بنصه)، وطرف العصا تحت الكرسي مخفي.
+        // الـpng لقطة ثابتة بنفس المقاسات للمعاينات. مركز الفتحة 238,258.5 على 1140×498.
         'frame-azooz-boss.png': {
-            canvasW: 1773, canvasH: 786, contentTop: 12, contentHeight: 762,
-            avatarLeftPct: 10.04, avatarTopPct: 29.27, avatarWidthPct: 21.38, avatarHeightPct: 46.33,
-            nameLeftPct: 41.17, nameTopPct: 31.23, nameWidthPct: 25.94, nameHeightPct: 24.93,
-            printedName: true,
+            canvasW: 1140, canvasH: 498, contentTop: 8, contentHeight: 484,
+            avatarLeftPct: 9.82, avatarTopPct: 25.62, avatarWidthPct: 22.11, avatarHeightPct: 52.07,
+            nameLeftPct: 41.23, nameTopPct: 59.50, nameWidthPct: 23.33, nameHeightPct: 15.29,
+            anim: 'frame-azooz-boss.webp',
+            fitFont: true, shrinkName: true,
+            kickPos: [95, 14],                                // × باللوبي يمين القبعة، بعيد عن الاسم والعصا
             overflowTop: true
         },
         // إطار "الخفاش البرونزي" — منح محدود (خارج المتجر وعرض الإطارات).
